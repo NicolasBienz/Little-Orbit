@@ -7,7 +7,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(fp&&e.button===1){e.preventDefault();aimCenter();const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');}else{const d=pickSphere();if(d)addPin(d);}return;}
   if(fp&&fp.inRocket&&!fp.tp&&!flight){if(document.pointerLockElement!==canvas){lockPointer();return;}if(!ENG.cine&&e.button===0)screenClick(innerWidth/2,innerHeight/2);return;}
   if(fp&&(fp.inRocket||flight)){fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};return;}
-  if(fp){fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};if(document.pointerLockElement!==canvas)lockPointer();else fpInteract('click');return;}
+  if(fp){fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};if(document.pointerLockElement!==canvas)lockPointer();else fpInteract(e.button===2?'rclick':'click');return;}
   closePop();canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};aim(pointer);
   if(e.button===0&&tool==='pick'&&selLot){const side=pickArrow();if(side==='move'){const g0=pickSphere();if(g0){drag={type:'lotmove',lot:selLot,orig:JSON.parse(JSON.stringify(state.lots[selLot])),g0,ok:true,t:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}if(side&&side!=='move'){drag={type:'resize',lot:selLot,side,k:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}
   if(e.button===0&&tool==='pick'){const r=ripeAt();if(r&&!clickable()){toast('Gather and harvest in the world · press B or Go back to world');return;}}
