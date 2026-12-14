@@ -127,9 +127,12 @@ function rebuildFills(){fillG.clear();fillShapes.clear();if(!state)return;state.
     if(f.levels.includes(0)&&!f.clr){f.clr=1;let moved=0;for(const[k,it]of Object.entries(state.items)){if(it.lot||it.type==='wreck'||!it.p)continue;const uv=fillUV(S,new V3(...it.p).normalize());if(!uv||uv[0]<-.05||uv[0]>1.05||uv[1]<-.05||uv[1]>1.05)continue;if(!isWild(it)){stash(it.type);moved++;}delete state.items[k];removeObj('items',k);}
       if(moved)setTimeout(()=>toast(`${moved} thing${moved>1?'s':''} under your connector went to storage`,true),800);save();}const g=fillMesh(S,f);g.traverse(o=>{o.userData.kind='fills';o.userData.key=id;});fillG.add(g);}uploadLots();}
 /* walking: floors on each level and the roof are surfaces; the two side walls block */
-function fillSurfaces(d){const out=[];for(const S of fillShapes.values()){const u0=fillUV(S,d);if(!u0||u0[0]<-.3||u0[0]>1.3||u0[1]<-.3||u0[1]>1.3)continue;
-    /* each floor is looked up at its own height */
-    for(const Y of[...S.levels.map(l=>l*WALL_H+.04),S.top]){const uv=fillUVy(S,d,S.hAt(cl01(u0[0]),cl01(u0[1]),Y));if(!uv||uv[0]<-.01||uv[0]>1.01||uv[1]<0||uv[1]>1)continue;out.push(S.hAt(uv[0],uv[1],Y));}}return out;}
+function fillSurfaces(d){const out=[];for(const S of fillShapes.values()){
+    /* each floor (and the roof) is looked up at its own height: a connector between two lots that meet at an angle is a wedge,
+       so where it is under you depends on how high up you are */
+    for(const Y of[...S.levels.map(l=>l*WALL_H+.04),S.top]){let uv=fillUVy(S,d,S.hAt(.5,.5,Y));if(!uv)continue;
+      for(let k=0;k<2;k++){const n=fillUVy(S,d,S.hAt(cl01(uv[0]),cl01(uv[1]),Y));if(!n)break;uv=n;}
+      if(uv[0]<-.01||uv[0]>1.01||uv[1]<0||uv[1]>1)continue;out.push(S.hAt(uv[0],uv[1],Y));}}return out;}
 function fillPen(d,y){for(const S of fillShapes.values()){const uv=fillUVy(S,d,y<-1e8?0:y);if(!uv||uv[1]<-.02||uv[1]>1.02)continue;const L=S.at(0,uv[1],0).distanceTo(S.at(1,uv[1],0));
     for(const u of[0,1]){const dist=Math.abs(uv[0]-u)*L;if(dist<.32&&y<S.hAt(u,uv[1],S.top)-.05)return .32-dist+.01;}}return 0;}
 function fillCross(p0,p1,y){for(const S of fillShapes.values()){const a=fillUVy(S,p0,y),b=fillUVy(S,p1,y);if(!a||!b)continue;
