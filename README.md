@@ -32,9 +32,11 @@ Saves are stored in your browser's local storage.
 | `src/js/10-bridges-connectors-storage.js` | Sky bridges, connectors, rocket storage, copy/paste |
 | `src/js/11-walking.js` | First-person movement and collision |
 | `src/js/12-inventory-hotbar-intro.js` | Inventory, crafting, hotbar, crash intro |
+| `src/js/12b-log-builds.js` | Log builds: walls, floors, stairs, bridges, connectors, sky bridges and lot foundations made from the Blender logs |
 | `src/js/13-loop.js` | Main loop |
 | `src/js/14-other-worlds.js` | Pip's planet, Inkwell, friends, telescope, flights |
 | `models/*.glb` | 3D models (made in Blender), embedded by the build |
+| `blender/make_logs.py` | Generates `logs.blend` / `logs.glb` (bark logs and split half-logs, with their textures): run with Blender's Python |
 
 The JS files are joined in order into one module, so they share one scope: a function or variable
 from one file can be used in any other.

@@ -21,7 +21,8 @@ function skyPath(ka,kb){const A=doorInfo(ka),B=doorInfo(kb);if(!A||!B||ka===kb)r
 /* where you are relative to a bridge: distance from its centre line, deck height there, and whether you're past either end */
 function skyNear(P,d){let best=null;for(let q=0;q<P.N;q++){const a=P.dirs[q],b=P.dirs[q+1],ab=b.clone().sub(a),t0=d.clone().sub(a).dot(ab)/ab.lengthSq(),t=Math.max(0,Math.min(1,t0));
     const c=a.clone().lerp(b,t),lat=c.distanceTo(d)*R;if(!best||lat<best.lat)best={lat,h:P.hs[q]+(P.hs[q+1]-P.hs[q])*t,out:(q===0&&t0<0)?-t0*ab.length()*R:(q===P.N-1&&t0>1)?(t0-1)*ab.length()*R:0};}return best;}
-function skyGeo(P){const side=[],up=[];for(let q=0;q<=P.N;q++){const tg=P.pts[Math.min(P.N,q+1)].clone().sub(P.pts[Math.max(0,q-1)]).normalize();const U=P.ups[q];tg.addScaledVector(U,-tg.dot(U)).normalize();side.push(new V3().crossVectors(tg,U).normalize());up.push(U);}
+function skyGeo(P,style){const side=[],up=[];for(let q=0;q<=P.N;q++){const tg=P.pts[Math.min(P.N,q+1)].clone().sub(P.pts[Math.max(0,q-1)]).normalize();const U=P.ups[q];tg.addScaledVector(U,-tg.dot(U)).normalize();side.push(new V3().crossVectors(tg,U).normalize());up.push(U);}
+  if(style==='log'&&LOGM.ready){const lg=new THREE.Group();logSky(P,side,up,lg);return lg;}
   const g=new THREE.Group(),pos=[],uv=[],idx=[];let acc=0,n0=0;const hw=SKY_W/2,th=.14;
   const ring=(q,s0)=>{const c=P.pts[q],S=side[q],U=up[q];return[c.clone().addScaledVector(S,-hw),c.clone().addScaledVector(S,hw),c.clone().addScaledVector(S,hw).addScaledVector(U,-th),c.clone().addScaledVector(S,-hw).addScaledVector(U,-th)];};
   for(let q=0;q<=P.N;q++){if(q)acc+=P.pts[q].distanceTo(P.pts[q-1]);const r=ring(q);for(const[k,v]of r.entries()){pos.push(v.x,v.y,v.z);uv.push(acc/1.2,[0,1,1,0][k]*1.04);}}
@@ -40,7 +41,7 @@ function skyGeo(P){const side=[],up=[];for(let q=0;q<=P.N;q++){const tg=P.pts[Ma
   return g;}
 const skyPaths=new Map();
 function rebuildSky(){skyG.clear();skyPaths.clear();if(!state)return;state.bridges=state.bridges||{};
-  for(const[id,b]of Object.entries(state.bridges)){const P=skyPath(b.a,b.b);if(!P)continue;skyPaths.set(id,P);const g=skyGeo(P);g.traverse(o=>{o.userData.kind='bridges';o.userData.key=id;});skyG.add(g);}}
+  for(const[id,b]of Object.entries(state.bridges)){const P=skyPath(b.a,b.b);if(!P)continue;skyPaths.set(id,P);const g=skyGeo(P,b.style);g.traverse(o=>{o.userData.kind='bridges';o.userData.key=id;});skyG.add(g);}}
 function skySurface(d,y,tol){let h=-1e9;for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.lat<=SKY_W/2-.02&&q.out<.2&&q.h<=y+tol&&q.h>h)h=q.h;}return h;}
 function onSkyDeck(d,y){for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.out<=0&&q.lat<=SKY_W/2&&Math.abs(y-q.h)<.6)return true;}return false;}
 function skyPen(d,y){for(const P of skyPaths.values()){const q=skyNear(P,d);if(!q||q.out>0.01||Math.abs(y-q.h)>.6)continue;const e=SKY_W/2-.12;if(q.lat>e&&q.lat<SKY_W/2+.5)return q.lat-e+.01;}return 0;}
@@ -100,11 +101,14 @@ function fillMesh(S,f,ghostMat){/* in the editor's cut-away view, match the hous
       for(let i=0;i<=su;i++)for(let j=0;j<=sv;j++){const p=S.at((a+i/su)/nU,(b+j/sv)/nV,Y);pos.push(p.x,p.y,p.z);uv.push(i/su,j/sv);}
       for(let i=0;i<su;i++)for(let j=0;j<sv;j++){const q=i*(sv+1)+j,r=q+sv+1;idx.push(q,r,q+1,r,r+1,q+1);}
       const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));ge.setIndex(idx);ge.computeVertexNormals();
-      const tk=lk+'|'+a+'|'+b,m=new THREE.Mesh(ge,ghostMat||FMATS[f.tiles?.[tk]||f.floor]||FMATS.oak);m.userData.tile=tk;g.add(m);}};
+      const tk=lk+'|'+a+'|'+b,st=f.tiles?.[tk]||f.floor,logT=!ghostMat&&st==='logf'&&LOGM.ready;
+      /* a split-log tile keeps its flat sheet, unseen, so you can still click it to repaint */
+      const m=new THREE.Mesh(ge,ghostMat||(logT?LOG_PICK:FMATS[st]||FMATS.oak));m.userData.tile=tk;g.add(m);if(logT)logFillTile(S,a,b,nU,nV,Y,g);}};
   for(const l of lv){tiles(l*WALL_H+.04,l);sheet(l*WALL_H-.1,FILL_ROOF,true);}
   if(topY>=S.top){tiles(S.top,'r');sheet(S.top-.08,FILL_ROOF,true);}
   /* the two open sides: walls from under the ground up to the roof, built on the same verticals as the two lots
      (blending from one to the other), so their edges meet the houses' corners all the way down */
+  if(!ghostMat&&f.wall==='logw'&&LOGM.ready){logFillWalls(S,g,topY>=S.top?S.top+.05:topY);return g;}
   for(const u of[0,1]){const pos=[],uv=[],idx=[],NH=6,TY=topY>=S.top?S.top+.05:topY,base=S.levels[0]*WALL_H;
     for(let j=0;j<=NV;j++){const v=j/NV,d=S.at(u,v,0).normalize(),Yb=Math.min(groundH(d)-S.hAt(u,v,0),base)-1.4;
       for(let k=0;k<=NH;k++){const Y=Yb+(TY-Yb)*k/NH,p=S.at(u,v,Y);pos.push(p.x,p.y,p.z);uv.push(v*S.gap/2,(Y-base)/WALL_H);}}

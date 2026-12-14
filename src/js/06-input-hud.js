@@ -32,11 +32,11 @@ canvas.addEventListener('pointerdown',e=>{
     const P=skyPath(skyFrom,k);if(!P)return toast('Those doors are too close or too far apart for a bridge');
     if(Object.values(state.bridges||{}).some(b=>(b.a===skyFrom&&b.b===k)||(b.a===k&&b.b===skyFrom)))return toast('Those doors are already connected');
     const cost=Math.ceil(P.len)*SKY_PRICE;if(state.credits<cost)return toast(`Not enough credits · this bridge costs ₵${fmt(cost)}`);
-    begin();changed();state.credits-=cost;state.bridges=state.bridges||{};state.bridges['B'+Date.now().toString(36)]={a:skyFrom,b:k};skyFrom=null;clearGhost();rebuild();commit();doneTool();toast(`Sky bridge built · ${P.len.toFixed(1)} m · ₵${fmt(cost)}`,true);return;}
+    begin();changed();state.credits-=cost;state.bridges=state.bridges||{};state.bridges['B'+Date.now().toString(36)]=skyStyle==='log'?{a:skyFrom,b:k,style:'log'}:{a:skyFrom,b:k};skyFrom=null;clearGhost();rebuild();commit();doneTool();toast(`Sky bridge built · ${P.len.toFixed(1)} m · ₵${fmt(cost)}`,true);return;}
   hoverKey='~';updateHover();
   if(tool==='lot'){if(!hover?.rec)return;const{rec,bad}=hover,cost=lotPrice(rec.w,rec.h);
     if(bad)return toast(state.credits<cost?'Not enough credits':'Lots need open, dry ground · keep clear of water, other lots and things you built (trees and rocks are cleared away)');
-    begin();changed();state.credits-=cost;const cleared=clearNature(rec);state.lots['L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]=rec;rebuild();commit();toast(`Lot laid · ₵${fmt(cost)}`+(cleared?` · cleared ${cleared} natural thing${cleared>1?'s':''}`:''),true);doneTool();return;}
+    begin();changed();state.credits-=cost;const cleared=clearNature(rec);if(lotStyle==='log')rec.style='log';state.lots['L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]=rec;rebuild();commit();toast(`Lot laid · ₵${fmt(cost)}`+(cleared?` · cleared ${cleared} natural thing${cleared>1?'s':''}`:''),true);doneTool();return;}
   if(tool==='pin'){const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');return;}const dir=pickSphere();if(!dir)return;addPin(dir);return;}
   if(tool==='select'){const dir=pickSphere();if(!dir)return;selArea=null;drag={type:'select',c:dir,r:1};return;}
   if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='money'?`You need ₵${fmt(clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h),0))} for the lots`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
@@ -175,6 +175,8 @@ function renderTray(){
     h=toolList().map(([id,n,g])=>card('tool:'+id,tool===id,{txt:g},n)).join('');
     if(tool==='lot'||tool==='pick')h+='<span class="sep"></span>'+card('snap:1',!!lotSnap,{txt:'⊞'},lotSnap?'Align lots: on':'Align lots: off');
     if(tool==='lot')h+='<span class="sep"></span>'+LOT_SIZES.filter(n=>n<=maxSide()).map(n=>card('lot:'+n,lotSize===n,{style:`background-image:url(${lotIcon[n]})`},`${n} × ${n} lot`,lotPrice(n,n))).join('');
+    if(tool==='lot'&&theme==='earth')h+='<span class="sep"></span>'+card('lotst:earth',lotStyle!=='log',{txt:'▤'},'Earth foundation')+card('lotst:log',lotStyle==='log',{style:WALL_BY_ID.logw?.icon||''},'Log foundation');
+    if(tool==='skybridge'&&theme==='earth')h+='<span class="sep"></span>'+card('skyst:plank',skyStyle!=='log',{txt:'⌒'},'Plank sky bridge')+card('skyst:log',skyStyle==='log',{style:`background-image:url(${FLOOR_BY_ID.logf?.icon||''})`},'Log sky bridge');
     if(tool==='wall')h+='<span class="sep"></span>'+WALLS.filter(avail).map(s=>card('wall:'+s.id,wallStyle===s.id,{style:s.icon},s.name,'Free')).join('');
     if(tool==='ceiling')h+='<span class="sep"></span>'+CEILS.filter(avail).map(s=>card('ceil:'+s.id,ceilStyle===s.id,{style:`background-image:url(${s.icon})`},s.name,'Free')).join('');
     if(tool==='floor')h+='<span class="sep"></span>'+FLOORS.filter(avail).map(s=>card('floor:'+s.id,floorStyle===s.id,{style:`background-image:url(${s.icon})`},s.name,'Free')).join('');
@@ -206,7 +208,7 @@ $('tray').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if
   if(k==='sell'){const x=ITEM_BY[v]||DOOR_BY[v]||WIN_BY[v];if(!x||!stored(v))return;begin();changed();state.storage[v]--;if(!state.storage[v])delete state.storage[v];const half=Math.floor(x.price/2);state.credits+=half;commit();renderTray();toast(`Sold ${x.name} · +₵${fmt(half)}`,true);return;}
   /* clicking the selected card again deselects it */
   if((k==='item'&&tool==='item'&&itemType===v)||(k==='door'&&tool==='door'&&doorType===v)||(k==='win'&&tool==='window'&&windowType===v)||(k==='tool'&&tool===v&&v!=='look')){setTool('look');canvas.focus();return;}
-  if(k==='tool')setTool(v);else if(k==='ceil'){ceilStyle=v;renderTray();}else if(k==='snap'){lotSnap=!lotSnap;try{localStorage.setItem('neon-orbit-lotsnap',lotSnap?'1':'0');}catch(e){}hoverKey='~';renderTray();toast(lotSnap?'Lots now line up with the nearest lot':'Lots move freely');}else if(k==='lot'){lotSize=+v;hoverKey='~';renderTray();}else if(k==='wall'){wallStyle=v;renderTray();}else if(k==='floor'){floorStyle=v;renderTray();}
+  if(k==='tool')setTool(v);else if(k==='ceil'){ceilStyle=v;renderTray();}else if(k==='snap'){lotSnap=!lotSnap;try{localStorage.setItem('neon-orbit-lotsnap',lotSnap?'1':'0');}catch(e){}hoverKey='~';renderTray();toast(lotSnap?'Lots now line up with the nearest lot':'Lots move freely');}else if(k==='lot'){lotSize=+v;hoverKey='~';renderTray();}else if(k==='wall'){wallStyle=v;renderTray();}else if(k==='lotst'){lotStyle=v;hoverKey='~';renderTray();}else if(k==='skyst'){skyStyle=v;renderTray();}else if(k==='floor'){floorStyle=v;renderTray();}
   else if(k==='item'){itemType=v;rot=0;setTool('item');}else if(k==='door'){doorType=v;setTool('door');}else if(k==='win'){windowType=v;setTool('window');}canvas.focus();});
 $('bPin').onclick=()=>setTool(tool==='pin'?'look':'pin');$('bUndo').onclick=undo;$('bRedo').onclick=redo;
 $('bHelpX').onclick=$('bHelpX2').onclick=()=>closeMenu();

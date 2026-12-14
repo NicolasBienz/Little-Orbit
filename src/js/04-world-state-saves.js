@@ -48,24 +48,27 @@ let wallCutT=0;function wallCutStep(dt){if(fp||viewMode!=='up'){wallCutState.cle
 function makeWall(rec,gm){
   const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,h=wallCut(rec)?.7:WALL_H,M=WMATS[rec.style]||WMATS.log,g=new THREE.Group();
   const key=wk(rec.lot,rec.i,rec.j,rec.d,rec.l),door=gm?null:state.doors[key];
-  const part=(t0,t1,y0,y1,th,m)=>{const o=new THREE.Mesh(wallGeo(F,rec,t0,t1,L+y0,L+y1,th,th/2+.01),m);o.userData.own=1;g.add(o);};
+  const LOGW=!gm&&WALL_BY_LOG(rec.style)&&LOGM.ready,rects=[];
+  const part=(t0,t1,y0,y1,th,m)=>{if(LOGW){if(m===M.body){rects.push([t0,t1,L+y0,L+y1]);return;}if(m===M.bot)return;if(m===M.top&&y0>=h-.08)return;}const o=new THREE.Mesh(wallGeo(F,rec,t0,t1,L+y0,L+y1,th,th/2+.01),m);o.userData.own=1;g.add(o);};
   /* a window cuts its opening out of the full-height wall (cut-away walls just stay low and plain) */
   const win=!gm&&!door&&h>=WALL_H-.01?state.windows?.[key]:null,WD=win&&WIN_BY[win.type];
   if(WD){const[e0,e1]=edgeEnds(rec),seg=lp(F,...e0,L).distanceTo(lp(F,...e1,L)),t0=.5-WD.w/2/seg,t1=.5+WD.w/2/seg,y0=WD.y0,y1=Math.min(h-.08,WD.y0+WD.h);
     part(0,t0,0,h,.16,M.body);part(t1,1,0,h,.16,M.body);part(t0,t1,0,y0,.16,M.body);part(t0,t1,y1,h,.16,M.body);part(0,1,.01,.11,.2,M.bot);part(0,1,h-.07,h,.2,M.top);
-    g.add(makeWindow(rec,win.type,key,win,M.body));return g;}
+    g.add(makeWindow(rec,win.type,key,win,M.body));if(LOGW)logWallRects(rec,F,rects,g);return g;}
   const segs=door?[[0,.25],[.75,1]]:[[0,1]];
   for(const[t0,t1]of segs){part(t0,t1,0,h,.16,gm||M.body);part(t0,t1,.01,.11,.2,gm||M.bot);if(door&&h<2.25)part(t0,t1,h-.07,h,.2,gm||M.top);}
   if(door&&h>=2.25){part(.25,.75,2.1,h,.16,gm||M.body);part(0,1,h-.07,h,.2,M.top);}
   if(door){const fh=Math.min(h,2.14);part(.225,.255,0,fh,.22,gm||M.top);part(.745,.775,0,fh,.22,gm||M.top);if(h>=2.25)part(.225,.775,2.08,2.15,.22,gm||M.top);}
   if(!door)part(0,1,h-.07,h,.2,gm||M.top);
   if(door){const dg=makeDoor(rec,door.type,h,key,door);if(door.bp&&!rec.bp)blueprintify(dg,door.bp);g.add(dg);}
+  if(LOGW)logWallRects(rec,F,rects,g);
   return g;}
 /* like the Sims: a floor tile right above stairs (or a ceiling over them) is left out, so there's a hole to climb through */
 const isStair=r=>!!r&&!!ITEM_BY[r.type]?.stairs;
 function overStairs(rec){if(!rec?.lot)return false;const l=rec.l||0;return rec.ceil?isStair(state.items[fk(rec.lot,rec.i,rec.j,l)]):l>0&&isStair(state.items[fk(rec.lot,rec.i,rec.j,l-1)]);}
 function refreshHole(key){const[lot,i,j,l]=key.split('|');for(const k of[fk(lot,+i,+j,+l+1),fk(lot,+i,+j,+l)+'|c'])if(state.floors[k]&&objs.floors.has(k)){removeObj('floors',k);addObj('floors',k,state.floors[k]);}}
 function makeFloor(rec){if(overStairs(rec)){const g=new THREE.Group();g.userData.hole=1;return g;}if(rec.ceil){const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],((rec.l||0)+1)*WALL_H-.04,false),FMATS[rec.style]||FMATS.plaster);o.userData.own=1;o.userData.ceil=1;return o;}
+  if(rec.style==='logf'&&LOGM.ready){const g=new THREE.Group();logFloorTile(LF.get(rec.lot),rec.i,rec.j,.04+(rec.l||0)*WALL_H,g);return g;}
   const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],.04+(rec.l||0)*WALL_H,false),FMATS[rec.style]||FMATS.oak);o.userData.own=1;return o;}
 const lotY=(rec)=>(rec.l||0)*WALL_H+(state.floors[fk(rec.lot,rec.i,rec.j,rec.l)]?.04:rec.l?0:.015);
 function makeItem(rec){const g=ITEM_BY[rec.type].make(rec);
@@ -89,7 +92,9 @@ function slab(F,top,sideMat,topMat){
   edge(0,0,F.w,0,ez.clone().negate());edge(F.w,F.h,0,F.h,ez.clone());edge(0,F.h,0,0,ex.clone().negate());edge(F.w,0,F.w,F.h,ex.clone());
   const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   const sk=new THREE.Mesh(sg,theme==='cyber'?sideMat:FWALL.earth);sk.userData.own=1;g.add(sk);return g;}
-function makeLot(rec,key){return slab(LF.get(key),.015,FSIDE[theme]||FSIDE.earth,FOUND[theme]||FOUND.earth);}
+function makeLot(rec,key){const g=slab(LF.get(key),.015,FSIDE[theme]||FSIDE.earth,FOUND[theme]||FOUND.earth);
+  /* log foundation: the earth skirt becomes a crib of stacked logs */
+  if(rec.style==='log'&&LOGM.ready){const sk=g.children[1];if(sk)g.remove(sk);logLotSkirt(LF.get(key),.015,g);}return g;}
 function addObj(kind,key,rec){const o=kind==='walls'?makeWall(rec):kind==='floors'?makeFloor(rec):kind==='lots'?makeLot(rec,key):makeItem(rec);if(rec.bp)blueprintify(o,rec.bp);
   Object.assign(o.userData,{kind,key,l:rec.l||0});o.visible=showAll||(rec.l||0)<=lvl;groups[kind].add(o);objs[kind].set(key,o);if(o.userData.anim&&!rec.bp)anims.add(o);if(kind==='items'&&rec.lot&&isStair(rec)){o.userData.stairHole=1;refreshHole(key);}}
 function removeObj(kind,key){const o=objs[kind].get(key);if(!o)return;o.removeFromParent();anims.delete(o);o.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});objs[kind].delete(key);if(kind==='items'&&o.userData.stairHole)setTimeout(()=>refreshHole(key),0);}

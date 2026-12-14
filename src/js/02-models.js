@@ -76,7 +76,7 @@ function useModel(name,cb){if(MODEL[name])cb(MODEL[name]);else(modelWait[name]=m
 /* the models (made in Blender) are stored inside this page, so nothing has to be fetched */
 function loadModel(name,file,prep){const el=document.getElementById('model-'+file.replace(/\.json$/,''));if(!el){console.warn('missing model',file);return;}
   const bin=atob(el.textContent.trim()),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-  new GLTFLoader().parse(u8.buffer,'',gl=>{gl.scene.traverse(o=>{if(o.isMesh)o.geometry.computeVertexNormals();});prep(gl.scene);MODEL[name]=gl.scene;(modelWait[name]||[]).splice(0).forEach(f=>f(gl.scene));const ids={tree:['pine'],apple:['apple']}[name];if(ids&&typeof iconFor==='function'){setTimeout(()=>{ids.forEach(id=>iconFor(ITEM_BY[id]));try{renderTray();}catch(e){}},0);}},err=>console.warn(file,err));}
+  new GLTFLoader().parse(u8.buffer,'',gl=>{gl.scene.traverse(o=>{if(o.isMesh)o.geometry.computeVertexNormals();});prep(gl.scene);MODEL[name]=gl.scene;(modelWait[name]||[]).splice(0).forEach(f=>f(gl.scene));const ids={tree:['pine'],apple:['apple'],logs:['logstairs','logbridge','longlogbridge']}[name];if(ids&&typeof iconFor==='function'){setTimeout(()=>{ids.forEach(id=>iconFor(ITEM_BY[id]));try{renderTray();}catch(e){}},0);}},err=>console.warn(file,err));}
 {const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;};
   /* leaf: midrib, side veins and a slightly darker rim, multiplied over each leaf's own colour */
   const leafTex=tex(128,256,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(0,0,0,.16)');g.addColorStop(.18,'rgba(0,0,0,0)');g.addColorStop(.82,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.16)');x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -276,6 +276,7 @@ const ITEMS=[
    for(let k=0;k<12;k++){const x=-.65+(k%6)*.26,z=k<6?-.18:.18;cy(g,.015,.3,LEAF,x,.3,z);sp(g,cols[k%5],x,.46,z,.08);}return g;}},
  /* stairs */
  {id:'stairs',name:'Plank stairs',cat:'stairs',th:'earth',price:300,stairs:true,make(){const g=new THREE.Group();steps(g,WOOD);return g;}},
+ {id:'logstairs',name:'Log stairs',cat:'stairs',th:'earth',price:320,stairs:true,make(){const g=new THREE.Group();logStairs(g);return g;}},
  {id:'ladder',name:'Ladder',cat:'stairs',th:'earth',price:120,stairs:true,make(){const g=new THREE.Group();for(const x of[-.32,.32])bx(g,.07,3.2,.07,WOOD,x,1.6,-.75);for(let k=1;k<=10;k++)bx(g,.64,.05,.06,WOOD,0,k*.3,-.75);return g;}},
  {id:'spiral',name:'Spiral stairs',cat:'stairs',th:'earth',price:450,stairs:true,make(){const g=new THREE.Group();cy(g,.07,3.2,WOOD_D,0,1.6,0);
    for(let k=0;k<12;k++){const a=k*.5,s=bx(g,.8,.06,.32,WOOD,Math.cos(a)*.45,(k+1)*.25-.03,-Math.sin(a)*.45);s.rotation.y=a;}return g;}},
@@ -294,6 +295,8 @@ const ITEMS=[
    bx(g,1.8,.06,.04,WOOD_D,0,2.4,-.9);for(const x of[-.88,.88])bx(g,.05,.9,.05,WOOD_D,x,1.95,-.88);return g;}},
  {id:'bridge',name:'Plank bridge',cat:'stairs',th:'earth',price:250,bridge:true,make(rec){const g=new THREE.Group();archBridge(g,4,tint(rec,WOODS),WOOD_D,false);return g;}},
  {id:'longbridge',name:'Long bridge',cat:'stairs',th:'earth',price:450,bridge:true,make(rec){const g=new THREE.Group();archBridge(g,6.5,tint(rec,WOODS),WOOD_D,false);return g;}},
+ {id:'logbridge',name:'Log bridge',cat:'stairs',th:'earth',price:270,bridge:true,make(){const g=new THREE.Group();logBridge(g,4);return g;}},
+ {id:'longlogbridge',name:'Long log bridge',cat:'stairs',th:'earth',price:480,bridge:true,make(){const g=new THREE.Group();logBridge(g,6.5);return g;}},
  {id:'stonebridge',name:'Stone arch bridge',cat:'stairs',th:'earth',price:600,bridge:true,make(){const g=new THREE.Group();archBridge(g,4.5,STONE,mat(0x6d6a66),true);return g;}},
  {id:'neonbridge',name:'Neon bridge',cat:'stairs',th:'cyber',price:1200,bridge:true,make(rec){const g=new THREE.Group();archBridge(g,6,DARK2,tint(rec,NEONC,c=>glow(c)),false,true);return g;}},
  {id:'wreck',name:'Your rocket',cat:'wreck',th:'earth',price:0,make(rec){const g=new THREE.Group(),inner=new THREE.Group();if(rec&&rec.away)return g;const rk=rocketModel(rec&&(rec.land||rec.float)?'patched':'junk');inner.add(rk);g.add(inner);
