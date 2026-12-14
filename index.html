@@ -287,6 +287,10 @@ body.rkout #rhint{display:none!important}
 .tiOrbit .tiO{width:1.05em;height:1.05em;margin:0 -.04em -.07em -.06em;overflow:visible;color:var(--cy)}
 @media (prefers-reduced-motion:reduce){.tiLittle span{animation:none}}
 body.rkTrans #introCap,body.rkTrans #introSkip,body.rkTrans #introOut,body.rkTrans #introInv,body.rkTrans #introRegen{display:none!important}
+#fpbar{display:none!important}
+.pinTop{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}.pinTop button{min-height:46px;font-size:15px;font-weight:700;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:8px}
+.pinTop kbd{display:inline-block;min-width:20px;padding:1px 6px;border-radius:5px;background:#e8f7ff;color:#07060f;font:800 12px system-ui}
+.pinH{margin:2px 0 6px;font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 </style>
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -311,7 +315,7 @@ body.rkTrans #introCap,body.rkTrans #introSkip,body.rkTrans #introOut,body.rkTra
 <label>Field of view: open ground <output id="oFov"></output><input id="sFov" type="range" min="55" max="130" step="1"></label>
 <label>Field of view: on a lot <output id="oFovL"></output><input id="sFovL" type="range" min="55" max="130" step="1"></label>
 <label>Mouse sensitivity <output id="oSens"></output><input id="sSens" type="range" min="20" max="250" step="5"></label>
-<label class="chk"><input id="sHex" type="checkbox"> Show a triangle grid on the ground in building mode <span class="mnote">(G)</span></label>
+<label class="chk"><input id="sHex" type="checkbox"> Show a pentagon grid on the ground in building mode <span class="mnote">(G)</span></label>
 <p class="mnote">Press <b>Esc</b> any time to open this menu.</p></div>
 <section id="charSet" class="help" hidden>
   <h3>Eyes</h3><div class="lookrow" data-look="pupil">
@@ -395,7 +399,7 @@ body.rkTrans #introCap,body.rkTrans #introSkip,body.rkTrans #introOut,body.rkTra
 <div id="toast" role="status"></div>
 <div id="hotbar" aria-label="Hotbar"></div><div id="hotbarName"></div>
 <div id="fpbar" class="panel"><span>WASD walk · Space jump · C dive · Shift run · click to pick up, chop or open doors · 1–6 or wheel hotbar · T emote · F friends · I inventory · M map · Tab pins · P view · Esc menu</span><button id="bFriends">👥 Friends</button><button id="bInv2">Inventory</button><button id="bEdit" style="color:var(--gr)">Planet editor (B)</button></div>
-<span id="credits" aria-label="Coins">₵ 4,000</span><section id="pins" class="panel" hidden aria-label="Map pins"><header><h2>Map pins</h2><button id="pinsX">Close</button></header><div id="pinsList"></div><button id="pinHere" style="margin-top:8px">📍 Pin where I am</button></section><section id="rinv" class="panel" hidden aria-label="Storage"><header><h2>📦 Storage</h2><button id="rinvX">Close</button></header><p class="rnote">Left-click a stack to pick it all up · right-click to pick up one more each time · click the other side to put it down.</p><div class="stCols"><div><h3>Storage</h3><div id="rinvList" class="stGrid" data-w="S"></div></div><div><h3>Your bag</h3><div id="rinvBag" class="stGrid" data-w="B"></div></div></div></section><div id="fillPanel" class="panel" hidden role="dialog" aria-label="Connector"></div><div id="cross"></div><div id="quest" role="status"></div><div id="minimap" aria-hidden="true"><div id="mmPins"></div><div id="mmArrow"></div><span id="mmKey">M</span></div><div id="pinHud" aria-hidden="true"></div><div id="bpTip"></div><div id="aBub" aria-hidden="true"></div>
+<span id="credits" aria-label="Coins">₵ 4,000</span><section id="pins" class="panel" hidden aria-label="Menu"><header><h2>Menu</h2><button id="pinsX">Close</button></header><div class="pinTop"><button id="pFriends">👥 Friends <kbd>F</kbd></button><button id="pEdit">🛠 Planet editor <kbd>B</kbd></button></div><h3 class="pinH">Map pins</h3><div id="pinsList"></div><button id="pinHere" style="margin-top:8px">📍 Pin where I am</button></section><section id="rinv" class="panel" hidden aria-label="Storage"><header><h2>📦 Storage</h2><button id="rinvX">Close</button></header><p class="rnote">Left-click a stack to pick it all up · right-click to pick up one more each time · click the other side to put it down.</p><div class="stCols"><div><h3>Storage</h3><div id="rinvList" class="stGrid" data-w="S"></div></div><div><h3>Your bag</h3><div id="rinvBag" class="stGrid" data-w="B"></div></div></div></section><div id="fillPanel" class="panel" hidden role="dialog" aria-label="Connector"></div><div id="cross"></div><div id="quest" role="status"></div><div id="minimap" aria-hidden="true"><div id="mmPins"></div><div id="mmArrow"></div><span id="mmKey">M</span></div><div id="pinHud" aria-hidden="true"></div><div id="bpTip"></div><div id="aBub" aria-hidden="true"></div>
 <div id="title" hidden><div class="tiLogo" role="img" aria-label="Little Orbit">
  <div class="tiLittle" aria-hidden="true"><span>l</span><span>i</span><span>t</span><span>t</span><span>l</span><span>e</span></div>
  <div class="tiOrbit" aria-hidden="true"><svg class="tiO" viewBox="-64 -64 128 128">
@@ -2495,15 +2499,35 @@ function engineUpdate(){const C=ENG.cine;if(!C)return null;const now=performance
 $('rcOut').onclick=exitRocket;
 $('engX').onclick=closeEngine;$('engBody').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b&&!b.disabled)engMove(b.dataset.e);});
 /* ---------- the hoe: dig open ground (or a dirt floor); sometimes there's birdseed in it ---------- */
-const tilled=[],TILL_GEO=(()=>{const g=new THREE.CircleGeometry(.3,14),P=g.attributes.position;for(let k=1;k<P.count;k++){const f=.8+Math.random()*.35;P.setXY(k,P.getX(k)*f*1.25,P.getY(k)*f*.85);}return g.rotateX(-Math.PI/2);})(),TILL_MAT=new THREE.MeshStandardMaterial({color:0x6e4a2c,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const tilled=[],TILL_LIFE=60000;
+/* tilled farmland: dark, moist soil raked into neat furrows with crumbly clods, ready for seeds */
+const TILL_TEX=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#3f2817';x.fillRect(0,0,256,256);
+  for(let i=0;i<5000;i++){const v=40+Math.random()*40;x.fillStyle=`rgba(${v+30},${v+8},${v-12},${.25+Math.random()*.35})`;x.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*2,1+Math.random()*2);}
+  const rows=6;for(let r=0;r<rows;r++){const y=r*256/rows,h=256/rows;const g=x.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'rgba(20,10,4,.55)');g.addColorStop(.25,'rgba(0,0,0,0)');g.addColorStop(.55,'rgba(120,80,48,.28)');g.addColorStop(.8,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(20,10,4,.55)');x.fillStyle=g;x.fillRect(0,y,256,h);
+    for(let i=0;i<26;i++){const cx=Math.random()*256,cy=y+h*.35+Math.random()*h*.35,rr=1.5+Math.random()*3.2;x.fillStyle=`rgba(${90+Math.random()*30},${58+Math.random()*20},${34+Math.random()*12},.9)`;x.beginPath();x.ellipse(cx,cy,rr*1.3,rr,0,0,7);x.fill();x.fillStyle='rgba(20,10,4,.45)';x.beginPath();x.ellipse(cx+rr*.4,cy+rr*.5,rr*1.1,rr*.5,0,0,7);x.fill();}}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;})();
+function tillMesh(ci){const G=pentGrid(),cl=G.cells[ci],c=cl.c,[e1,e2]=basisAt(c),ring=cl.poly.map(p=>c.clone().lerp(p,.94).normalize());
+  const hAt=d=>R+Math.max(groundH(d),-.2)+.03,P=d=>d.clone().multiplyScalar(hAt(d)),pos=[],uv=[],idx=[],uvOf=d=>{const k=d.dot(c);return[d.dot(e1)/k*R/1.1,d.dot(e2)/k*R/1.1];};
+  /* the soil is raked up a little: centre and inner ring raised, edge flush with the grass */
+  const pts=[c.clone().multiplyScalar(hAt(c)+.05)];const uvs=[uvOf(c)];
+  for(const r of ring){const m=c.clone().lerp(r,.7).normalize();pts.push(m.clone().multiplyScalar(hAt(m)+.045));uvs.push(uvOf(m));}
+  for(const r of ring){pts.push(P(r));uvs.push(uvOf(r));}
+  for(const p of pts)pos.push(p.x,p.y,p.z);for(const u of uvs)uv.push(u[0],u[1]);
+  for(let k=0;k<5;k++){const a=1+k,b=1+(k+1)%5,A=6+k,B=6+(k+1)%5;idx.push(0,a,b,a,A,B,a,B,b);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:TILL_TEX,roughness:.95,transparent:true,opacity:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));return m;}
 function hoeDig(){aimCenter();const h=ray.intersectObject(planet,false)[0];if(!h||h.distance>4.5)return toast('Aim the hoe at the ground in front of you');const d=h.point.clone().normalize();
   if(waterDist(d)<.25)return toast('Too wet to dig here');
   for(const[id,F]of LF){if(!insideLot(F,d,0))continue;const L=lotLocal(F,d),fl=state.floors[fk(id,Math.floor(L.X/T+F.w/2),Math.floor(L.Z/T+F.h/2),0)];if(fl&&fl.style!=='dirt')return toast('Dig on open ground or a dirt floor');}
-  const now=Date.now();if(tilled.some(t=>now-t.t<300000&&t.d.angleTo(d)*R<.75))return toast('Already dug here · try a fresh spot');
-  hotUse('hoe');spearThrust=.35;sfx('leaf');const m=new THREE.Mesh(TILL_GEO,TILL_MAT);freeFrame(m,d,basisAt(d)[0],groundH(d)+.015);scene.add(m);tilled.push({d,t:now,m});
+  const ci=pentAt(d);if(ci<0)return;if(tilled.some(t=>t.ci===ci&&!t.fade))return toast('Already tilled · plant a seed in it');
+  hotUse('hoe');spearThrust=.35;sfx('leaf');const m=tillMesh(ci);scene.add(m);tilled.push({ci,d:pentGrid().cells[ci].c.clone(),t:Date.now(),m});
   const r=Math.random();if(r<.3){const n=r<.08?2:1;profile.res.birdseed=(profile.res.birdseed||0)+n;saveProfile();renderInv();toast(`Found ${n} birdseed! 🌻`,true);sfx('pick');}
-  while(tilled.length>40){const t=tilled.shift();scene.remove(t.m);}}
-function tillStep(){const now=Date.now();while(tilled.length&&now-tilled[0].t>300000){scene.remove(tilled.shift().m);}}
+  while(tilled.length>40){const t=tilled.shift();scene.remove(t.m);t.m.geometry.dispose();t.m.material.dispose();}}
+/* a tilled cell with nothing planted in it for a minute goes back to grass (fading out); a planted one stays tilled */
+function planted(ci){for(const it of Object.values(state.items)){if(it.lot||!it.p||!ITEM_BY[it.type]?.plant||it.type==='pine')continue;if(pentGrid().cells[ci].c.dot(new V3(...it.p).normalize())<Math.cos(1.2/R))continue;if(pentAt(new V3(...it.p).normalize())===ci)return true;}return false;}
+let tillCheck=0;
+function tillStep(){const now=Date.now();if(now-tillCheck>500){tillCheck=now;for(const t of tilled){if(t.fade)continue;if(now-t.t>TILL_LIFE){if(planted(t.ci))t.t=now;else t.fade=now;}}}
+  for(let i=tilled.length-1;i>=0;i--){const t=tilled[i];if(!t.fade)continue;const k=(now-t.fade)/1500;if(k>=1){scene.remove(t.m);t.m.geometry.dispose();t.m.material.dispose();tilled.splice(i,1);}else t.m.material.opacity=1-k;}}
 function renderRocket(){
   const L=profile.level,r=profile.res,c=upCost(L+1),can=c.wood<=r.wood&&c.stone<=r.stone&&c.food<=r.food,need=Object.entries(c).filter(([,v])=>v).map(([k,v])=>`${v} ${k}`).join(' · ');
   $('rkBody').innerHTML=`<p><b>Level ${L}</b> of ${MAXLEVEL} · new planets up to <b>${maxPlanet()} m</b>${L<4?' · the neon city unlocks at level 4':''}</p><p>You have ${r.wood} wood, ${r.stone} stone and ${r.food} food. Chop pine trees, mine boulders and harvest crops to collect more.</p>`+
@@ -2705,6 +2729,7 @@ const pinList=()=>allPins().filter(q=>!q.hidden);
 const PIN_ICONS=[['','Pin'],['🍗','Food'],['🏠','House'],['🚀','Rocket'],['💧','Water'],['🧑‍🤝‍🧑','Friend'],['🔨','Tool'],['😊','Happy'],['😈','Devil']];
 const PIN_COLS=['#ff4b5c','#ff9a3c','#ffd84a','#5ee06a','#19f0ff','#4f8bff','#a66bff','#ff6bd6','#ffffff'];
 const pinCol=q=>q.color||'#ff4b5c';
+$('pFriends').onclick=()=>{$('pins').hidden=true;$('bFriends').click();};$('pEdit').onclick=()=>{$('pins').hidden=true;$('bEdit').click();};
 function togglePins(){const P=$('pins');if(!P.hidden){P.hidden=true;canvas.focus();return;}if(!state)return;P.hidden=false;$('pinHere').hidden=!fp;renderPins();if(fp)try{document.exitPointerLock();}catch(e){}}
 let pinOpen='';
 function renderPins(){if($('pins').hidden)return;const L=allPins();
@@ -3026,8 +3051,7 @@ $('sFov').oninput=e=>{SET.fov=+e.target.value;saveSet();showSet();};
 $('sFovL').oninput=e=>{SET.fovLot=+e.target.value;saveSet();showSet();};
 $('sSens').oninput=e=>{SET.sens=+e.target.value;saveSet();showSet();};
 $('sHex').onchange=e=>{SET.hex=e.target.checked;saveSet();hexRefresh();};
-/* ---------- hexagon grid over the ground (building mode, optional) ----------
-   a geodesic grid: the dual of a subdivided icosahedron, so the cells are hexagons (and 12 pentagons) about 2 m across, laid over the terrain */
+/* ---------- pentagon grid over the ground (building mode, optional): see pentGrid() below ---------- */
 const hexG=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.32,depthWrite:false}));hexG.renderOrder=2;hexG.visible=false;scene.add(hexG);
 
 /* ---------- sky bridges: a curved walkway from one door to another ----------
@@ -3193,17 +3217,34 @@ $('fillPanel').addEventListener('click',e=>{const E=fillEdit;if(!E)return;const 
     if(moved)toast(`${moved} thing${moved>1?'s':''} under the connector went to your storage`,true);}closeFillPanel();rebuild();commit();doneTool();toast(was?'Connector updated':`Connector built · ₵${fmt(cost)}`,true);}});
 function lotUnder(){for(const h of ray.intersectObjects(groups.lots.children,true)){let a=h.object;while(a&&!a.userData.kind)a=a.parent;if(a?.userData.kind==='lots')return{lot:a.userData.key,d:h.point.clone().normalize()};}return null;}
 let hexSig='';
-function hexRefresh(){try{SET;}catch(e){return;}if(!SET.hex){hexG.visible=false;return;}
-  const sig=R+'|'+JSON.stringify(state.water||0)+'|'+JSON.stringify(state.lots);if(sig===hexSig)return;hexSig=sig;
-  /* triangles about 2 m a side: an icosahedron subdivided until each face is that size */
+/* the building grid: pentagons all over the planet. Start from a geodesic triangle grid (an icosahedron subdivided
+   to ~2 m triangles) and split every triangle into three pentagons around its centre (the "gyro" construction,
+   the round-world cousin of the Cairo pentagon tiling). The hoe tills one of these cells */
+let PENT=null;
+function pentGrid(){if(PENT&&PENT.R===R)return PENT;
   const det=Math.max(2,Math.min(48,Math.round(Math.sqrt(4*Math.PI*R*R/1.73/20))-1));
   const ico=new THREE.IcosahedronGeometry(1,det),P=ico.attributes.position,map=new Map(),vid=[],verts=[];
   for(let k=0;k<P.count;k++){const v=new V3().fromBufferAttribute(P,k).normalize(),key=v.toArray().map(x=>x.toFixed(4)).join();if(!map.has(key)){map.set(key,verts.length);verts.push(v);}vid.push(map.get(key));}
-  const cent=[],edges=new Map();
-  for(let t=0;t<vid.length/3;t++){const a=vid[3*t],b=vid[3*t+1],c=vid[3*t+2];cent.push(verts[a].clone().add(verts[b]).add(verts[c]).normalize());
-    for(const[x,y]of[[a,b],[b,c],[c,a]]){const k=x<y?x+'_'+y:y+'_'+x;if(edges.has(k))edges.get(k).push(t);else edges.set(k,[t]);}}
-  ico.dispose();const pos=[],S=3,ok=d=>waterDist(d)>.15&&![...LF.values()].some(F=>insideLot(F,d,.15)),at=d=>d.clone().multiplyScalar(R+Math.max(groundH(d),-.2)+.04);
-  for(const ek of edges.keys()){const[x,y]=ek.split('_').map(Number),A=verts[x],B=verts[y];let prev=A,pOk=ok(A);
+  ico.dispose();const X=(p,q)=>verts[p].clone().multiplyScalar(2).add(verts[q]).normalize(),faces=[],cells=[];
+  for(let t=0;t<vid.length/3;t++){const v=[vid[3*t],vid[3*t+1],vid[3*t+2]],C=verts[v[0]].clone().add(verts[v[1]]).add(verts[v[2]]).normalize(),ids=[];
+    for(let k=0;k<3;k++){const a=v[k],b=v[(k+1)%3],c=v[(k+2)%3];
+      /* the pentagon on edge a→b: centre, a third of the way along ab from each end, corner b, a third along bc */
+      cells.push({c:null,poly:[C,X(a,b),X(b,a),verts[b],X(b,c)],ids:['c'+t,'x'+a+'_'+b,'x'+b+'_'+a,'v'+b,'x'+b+'_'+c],f:t});ids.push(cells.length-1);}
+    faces.push({c:C,cells:ids});}
+  for(const cl of cells)cl.c=cl.poly.reduce((s,p)=>s.add(p),new V3()).normalize();
+  return PENT={R,faces,cells};}
+/* which pentagon a point on the planet is in */
+function pentAt(d){const G=pentGrid();let best=-1,bd=-2;for(let f=0;f<G.faces.length;f++){const q=G.faces[f].c.dot(d);if(q>bd){bd=q;best=f;}}
+  /* the right cell is in this face or a neighbour: test the cells of the faces whose centres are close */
+  const near=[];for(let f=0;f<G.faces.length;f++)if(G.faces[f].c.dot(d)>bd-.02)near.push(f);
+  for(const f of near)for(const ci of G.faces[f].cells){const cl=G.cells[ci],[e1,e2]=basisAt(cl.c),pr=p=>{const k=p.dot(cl.c);return[p.dot(e1)/k,p.dot(e2)/k];},q=pr(d);
+    let inside=true;for(let k=0;k<5;k++){const a=pr(cl.poly[k]),b=pr(cl.poly[(k+1)%5]);if((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0])<0){inside=false;break;}}if(inside)return ci;}
+  /* fallback: the nearest cell centre */let bc=-1,bv=-2;for(const f of near)for(const ci of G.faces[f].cells){const v=G.cells[ci].c.dot(d);if(v>bv){bv=v;bc=ci;}}return bc;}
+function hexRefresh(){try{SET;}catch(e){return;}if(!SET.hex){hexG.visible=false;return;}
+  const sig=R+'|'+JSON.stringify(state.water||0)+'|'+JSON.stringify(state.lots);if(sig===hexSig)return;hexSig=sig;
+  const G=pentGrid(),seen=new Set(),pos=[],S=2,ok=d=>waterDist(d)>.15&&![...LF.values()].some(F=>insideLot(F,d,.15)),at=d=>d.clone().multiplyScalar(R+Math.max(groundH(d),-.2)+.04);
+  for(const cl of G.cells)for(let k=0;k<5;k++){const ia=cl.ids[k],ib=cl.ids[(k+1)%5],key=ia<ib?ia+'|'+ib:ib+'|'+ia;if(seen.has(key))continue;seen.add(key);
+    const A=cl.poly[k],B=cl.poly[(k+1)%5];let prev=A,pOk=ok(A);
     for(let s2=1;s2<=S;s2++){const cur=A.clone().lerp(B,s2/S).normalize(),cOk=ok(cur);if(pOk&&cOk){const p=at(prev),q=at(cur);pos.push(p.x,p.y,p.z,q.x,q.y,q.z);}prev=cur;pOk=cOk;}}
   hexG.geometry.dispose();hexG.geometry=new THREE.BufferGeometry();hexG.geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));}
 function menuTab(m){document.querySelectorAll('#menuTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('menuSet').hidden=m!=='set';$('ctl').hidden=m!=='ctl';$('tut').hidden=m!=='tut';$('charSet').hidden=m!=='char';if(m==='char')renderLook();}
@@ -3671,7 +3712,12 @@ function wreckInfo(){if(!state)return null;const k=Object.keys(state.items).find
 function finishLanding(){const I=intro;if(!I)return;const W=I.land.W,cp=camera.position.clone(),cq=camera.quaternion.clone();
   scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro','rkTrans');W.o.visible=true;
   /* hand over to the normal view, gliding from where the landing camera was */
-  cam.f.copy(W.P);cam.t.copy(basisAt(W.P)[0]);cam.dist=18;cam.pitch=.82;camBlendFrom(cp,cq,1.4,W.P.clone().multiplyScalar(R+1.2));}
+  cam.f.copy(W.P);cam.t.copy(basisAt(W.P)[0]);cam.dist=18;cam.pitch=.82;
+  /* straight into the world: you're standing in front of your rocket, looking at it */
+  let spot=W.P;const mdl=W.o.getObjectByName('Hull')?.parent;if(mdl){mdl.updateMatrixWorld(true);const win=mdl.localToWorld(GLASS_C.clone()),N=mdl.localToWorld(GLASS_C.clone().add(new V3(0,0,1))).sub(win).normalize();spot=win.clone().addScaledVector(N,2.6).normalize();}
+  else spot=W.P.clone().applyAxisAngle(basisAt(W.P)[1],2.6/R);
+  if(waterDist(spot)<.3){const s=nearestShore(spot,1);if(s)spot=s;}
+  enterFP(spot,W.P.clone().multiplyScalar(R+1.2));camBlendFrom(cp,cq,1.4,W.P.clone().multiplyScalar(R+1.2));}
 function endIntro(){if(!intro)return;const I=intro;$('introInv').style.display='none';$('rinv').hidden=true;document.body.classList.remove('regen');$('introRegen').style.display='none';scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');
   profile.introDone=1;saveProfile();
   if(!Object.values(state.items).some(x=>x.type==='wreck')){state.items.wreck={type:'wreck',p:I.P.toArray(),f:I.e[0].toArray()};addObj('items','wreck',state.items.wreck);save();}
@@ -3687,7 +3733,7 @@ function playFromTitle(){$('title').hidden=true;document.body.classList.remove('
   if(intro.first){intro.menu=false;intro.t=0;intro.ast.visible=true;return;}/* first landing: the asteroid hits and the crash plays on */
   const I=intro,W=wreckInfo();
   if(W&&W.ok){I.menu=false;document.body.classList.add('rkTrans');I.land={t:0,W,p0:I.g.position.clone(),q0:I.g.quaternion.clone()};I.rk.position.y=W.ly;I.flame.visible=true;W.o.visible=false;return;}
-  scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');}
+  scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');enterFP();}
 /* Esc menu → Main menu: you dash into the rocket, it takes off and becomes the menu's rocket */
 function goMainMenu(){closeMenu();const W=wreckInfo();if(fp&&fp.inRocket)exitRocket();
   if(!W||!W.ok){if(fp)exitFP();startTitle();return;}

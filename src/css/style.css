@@ -278,3 +278,7 @@ body.rkout #rhint{display:none!important}
 .tiOrbit .tiO{width:1.05em;height:1.05em;margin:0 -.04em -.07em -.06em;overflow:visible;color:var(--cy)}
 @media (prefers-reduced-motion:reduce){.tiLittle span{animation:none}}
 body.rkTrans #introCap,body.rkTrans #introSkip,body.rkTrans #introOut,body.rkTrans #introInv,body.rkTrans #introRegen{display:none!important}
+#fpbar{display:none!important}
+.pinTop{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}.pinTop button{min-height:46px;font-size:15px;font-weight:700;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:8px}
+.pinTop kbd{display:inline-block;min-width:20px;padding:1px 6px;border-radius:5px;background:#e8f7ff;color:#07060f;font:800 12px system-ui}
+.pinH{margin:2px 0 6px;font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}

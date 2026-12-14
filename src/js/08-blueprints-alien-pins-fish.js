@@ -186,6 +186,7 @@ const pinList=()=>allPins().filter(q=>!q.hidden);
 const PIN_ICONS=[['','Pin'],['🍗','Food'],['🏠','House'],['🚀','Rocket'],['💧','Water'],['🧑‍🤝‍🧑','Friend'],['🔨','Tool'],['😊','Happy'],['😈','Devil']];
 const PIN_COLS=['#ff4b5c','#ff9a3c','#ffd84a','#5ee06a','#19f0ff','#4f8bff','#a66bff','#ff6bd6','#ffffff'];
 const pinCol=q=>q.color||'#ff4b5c';
+$('pFriends').onclick=()=>{$('pins').hidden=true;$('bFriends').click();};$('pEdit').onclick=()=>{$('pins').hidden=true;$('bEdit').click();};
 function togglePins(){const P=$('pins');if(!P.hidden){P.hidden=true;canvas.focus();return;}if(!state)return;P.hidden=false;$('pinHere').hidden=!fp;renderPins();if(fp)try{document.exitPointerLock();}catch(e){}}
 let pinOpen='';
 function renderPins(){if($('pins').hidden)return;const L=allPins();

@@ -1,5 +1,4 @@
-/* ---------- hexagon grid over the ground (building mode, optional) ----------
-   a geodesic grid: the dual of a subdivided icosahedron, so the cells are hexagons (and 12 pentagons) about 2 m across, laid over the terrain */
+/* ---------- pentagon grid over the ground (building mode, optional): see pentGrid() below ---------- */
 const hexG=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.32,depthWrite:false}));hexG.renderOrder=2;hexG.visible=false;scene.add(hexG);
 
 /* ---------- sky bridges: a curved walkway from one door to another ----------
@@ -165,17 +164,34 @@ $('fillPanel').addEventListener('click',e=>{const E=fillEdit;if(!E)return;const 
     if(moved)toast(`${moved} thing${moved>1?'s':''} under the connector went to your storage`,true);}closeFillPanel();rebuild();commit();doneTool();toast(was?'Connector updated':`Connector built · ₵${fmt(cost)}`,true);}});
 function lotUnder(){for(const h of ray.intersectObjects(groups.lots.children,true)){let a=h.object;while(a&&!a.userData.kind)a=a.parent;if(a?.userData.kind==='lots')return{lot:a.userData.key,d:h.point.clone().normalize()};}return null;}
 let hexSig='';
-function hexRefresh(){try{SET;}catch(e){return;}if(!SET.hex){hexG.visible=false;return;}
-  const sig=R+'|'+JSON.stringify(state.water||0)+'|'+JSON.stringify(state.lots);if(sig===hexSig)return;hexSig=sig;
-  /* triangles about 2 m a side: an icosahedron subdivided until each face is that size */
+/* the building grid: pentagons all over the planet. Start from a geodesic triangle grid (an icosahedron subdivided
+   to ~2 m triangles) and split every triangle into three pentagons around its centre (the "gyro" construction,
+   the round-world cousin of the Cairo pentagon tiling). The hoe tills one of these cells */
+let PENT=null;
+function pentGrid(){if(PENT&&PENT.R===R)return PENT;
   const det=Math.max(2,Math.min(48,Math.round(Math.sqrt(4*Math.PI*R*R/1.73/20))-1));
   const ico=new THREE.IcosahedronGeometry(1,det),P=ico.attributes.position,map=new Map(),vid=[],verts=[];
   for(let k=0;k<P.count;k++){const v=new V3().fromBufferAttribute(P,k).normalize(),key=v.toArray().map(x=>x.toFixed(4)).join();if(!map.has(key)){map.set(key,verts.length);verts.push(v);}vid.push(map.get(key));}
-  const cent=[],edges=new Map();
-  for(let t=0;t<vid.length/3;t++){const a=vid[3*t],b=vid[3*t+1],c=vid[3*t+2];cent.push(verts[a].clone().add(verts[b]).add(verts[c]).normalize());
-    for(const[x,y]of[[a,b],[b,c],[c,a]]){const k=x<y?x+'_'+y:y+'_'+x;if(edges.has(k))edges.get(k).push(t);else edges.set(k,[t]);}}
-  ico.dispose();const pos=[],S=3,ok=d=>waterDist(d)>.15&&![...LF.values()].some(F=>insideLot(F,d,.15)),at=d=>d.clone().multiplyScalar(R+Math.max(groundH(d),-.2)+.04);
-  for(const ek of edges.keys()){const[x,y]=ek.split('_').map(Number),A=verts[x],B=verts[y];let prev=A,pOk=ok(A);
+  ico.dispose();const X=(p,q)=>verts[p].clone().multiplyScalar(2).add(verts[q]).normalize(),faces=[],cells=[];
+  for(let t=0;t<vid.length/3;t++){const v=[vid[3*t],vid[3*t+1],vid[3*t+2]],C=verts[v[0]].clone().add(verts[v[1]]).add(verts[v[2]]).normalize(),ids=[];
+    for(let k=0;k<3;k++){const a=v[k],b=v[(k+1)%3],c=v[(k+2)%3];
+      /* the pentagon on edge a→b: centre, a third of the way along ab from each end, corner b, a third along bc */
+      cells.push({c:null,poly:[C,X(a,b),X(b,a),verts[b],X(b,c)],ids:['c'+t,'x'+a+'_'+b,'x'+b+'_'+a,'v'+b,'x'+b+'_'+c],f:t});ids.push(cells.length-1);}
+    faces.push({c:C,cells:ids});}
+  for(const cl of cells)cl.c=cl.poly.reduce((s,p)=>s.add(p),new V3()).normalize();
+  return PENT={R,faces,cells};}
+/* which pentagon a point on the planet is in */
+function pentAt(d){const G=pentGrid();let best=-1,bd=-2;for(let f=0;f<G.faces.length;f++){const q=G.faces[f].c.dot(d);if(q>bd){bd=q;best=f;}}
+  /* the right cell is in this face or a neighbour: test the cells of the faces whose centres are close */
+  const near=[];for(let f=0;f<G.faces.length;f++)if(G.faces[f].c.dot(d)>bd-.02)near.push(f);
+  for(const f of near)for(const ci of G.faces[f].cells){const cl=G.cells[ci],[e1,e2]=basisAt(cl.c),pr=p=>{const k=p.dot(cl.c);return[p.dot(e1)/k,p.dot(e2)/k];},q=pr(d);
+    let inside=true;for(let k=0;k<5;k++){const a=pr(cl.poly[k]),b=pr(cl.poly[(k+1)%5]);if((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0])<0){inside=false;break;}}if(inside)return ci;}
+  /* fallback: the nearest cell centre */let bc=-1,bv=-2;for(const f of near)for(const ci of G.faces[f].cells){const v=G.cells[ci].c.dot(d);if(v>bv){bv=v;bc=ci;}}return bc;}
+function hexRefresh(){try{SET;}catch(e){return;}if(!SET.hex){hexG.visible=false;return;}
+  const sig=R+'|'+JSON.stringify(state.water||0)+'|'+JSON.stringify(state.lots);if(sig===hexSig)return;hexSig=sig;
+  const G=pentGrid(),seen=new Set(),pos=[],S=2,ok=d=>waterDist(d)>.15&&![...LF.values()].some(F=>insideLot(F,d,.15)),at=d=>d.clone().multiplyScalar(R+Math.max(groundH(d),-.2)+.04);
+  for(const cl of G.cells)for(let k=0;k<5;k++){const ia=cl.ids[k],ib=cl.ids[(k+1)%5],key=ia<ib?ia+'|'+ib:ib+'|'+ia;if(seen.has(key))continue;seen.add(key);
+    const A=cl.poly[k],B=cl.poly[(k+1)%5];let prev=A,pOk=ok(A);
     for(let s2=1;s2<=S;s2++){const cur=A.clone().lerp(B,s2/S).normalize(),cOk=ok(cur);if(pOk&&cOk){const p=at(prev),q=at(cur);pos.push(p.x,p.y,p.z,q.x,q.y,q.z);}prev=cur;pOk=cOk;}}
   hexG.geometry.dispose();hexG.geometry=new THREE.BufferGeometry();hexG.geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));}
 function menuTab(m){document.querySelectorAll('#menuTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('menuSet').hidden=m!=='set';$('ctl').hidden=m!=='ctl';$('tut').hidden=m!=='tut';$('charSet').hidden=m!=='char';if(m==='char')renderLook();}

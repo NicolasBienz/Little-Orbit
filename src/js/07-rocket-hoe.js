@@ -372,15 +372,35 @@ function engineUpdate(){const C=ENG.cine;if(!C)return null;const now=performance
 $('rcOut').onclick=exitRocket;
 $('engX').onclick=closeEngine;$('engBody').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b&&!b.disabled)engMove(b.dataset.e);});
 /* ---------- the hoe: dig open ground (or a dirt floor); sometimes there's birdseed in it ---------- */
-const tilled=[],TILL_GEO=(()=>{const g=new THREE.CircleGeometry(.3,14),P=g.attributes.position;for(let k=1;k<P.count;k++){const f=.8+Math.random()*.35;P.setXY(k,P.getX(k)*f*1.25,P.getY(k)*f*.85);}return g.rotateX(-Math.PI/2);})(),TILL_MAT=new THREE.MeshStandardMaterial({color:0x6e4a2c,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const tilled=[],TILL_LIFE=60000;
+/* tilled farmland: dark, moist soil raked into neat furrows with crumbly clods, ready for seeds */
+const TILL_TEX=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#3f2817';x.fillRect(0,0,256,256);
+  for(let i=0;i<5000;i++){const v=40+Math.random()*40;x.fillStyle=`rgba(${v+30},${v+8},${v-12},${.25+Math.random()*.35})`;x.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*2,1+Math.random()*2);}
+  const rows=6;for(let r=0;r<rows;r++){const y=r*256/rows,h=256/rows;const g=x.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'rgba(20,10,4,.55)');g.addColorStop(.25,'rgba(0,0,0,0)');g.addColorStop(.55,'rgba(120,80,48,.28)');g.addColorStop(.8,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(20,10,4,.55)');x.fillStyle=g;x.fillRect(0,y,256,h);
+    for(let i=0;i<26;i++){const cx=Math.random()*256,cy=y+h*.35+Math.random()*h*.35,rr=1.5+Math.random()*3.2;x.fillStyle=`rgba(${90+Math.random()*30},${58+Math.random()*20},${34+Math.random()*12},.9)`;x.beginPath();x.ellipse(cx,cy,rr*1.3,rr,0,0,7);x.fill();x.fillStyle='rgba(20,10,4,.45)';x.beginPath();x.ellipse(cx+rr*.4,cy+rr*.5,rr*1.1,rr*.5,0,0,7);x.fill();}}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;})();
+function tillMesh(ci){const G=pentGrid(),cl=G.cells[ci],c=cl.c,[e1,e2]=basisAt(c),ring=cl.poly.map(p=>c.clone().lerp(p,.94).normalize());
+  const hAt=d=>R+Math.max(groundH(d),-.2)+.03,P=d=>d.clone().multiplyScalar(hAt(d)),pos=[],uv=[],idx=[],uvOf=d=>{const k=d.dot(c);return[d.dot(e1)/k*R/1.1,d.dot(e2)/k*R/1.1];};
+  /* the soil is raked up a little: centre and inner ring raised, edge flush with the grass */
+  const pts=[c.clone().multiplyScalar(hAt(c)+.05)];const uvs=[uvOf(c)];
+  for(const r of ring){const m=c.clone().lerp(r,.7).normalize();pts.push(m.clone().multiplyScalar(hAt(m)+.045));uvs.push(uvOf(m));}
+  for(const r of ring){pts.push(P(r));uvs.push(uvOf(r));}
+  for(const p of pts)pos.push(p.x,p.y,p.z);for(const u of uvs)uv.push(u[0],u[1]);
+  for(let k=0;k<5;k++){const a=1+k,b=1+(k+1)%5,A=6+k,B=6+(k+1)%5;idx.push(0,a,b,a,A,B,a,B,b);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:TILL_TEX,roughness:.95,transparent:true,opacity:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));return m;}
 function hoeDig(){aimCenter();const h=ray.intersectObject(planet,false)[0];if(!h||h.distance>4.5)return toast('Aim the hoe at the ground in front of you');const d=h.point.clone().normalize();
   if(waterDist(d)<.25)return toast('Too wet to dig here');
   for(const[id,F]of LF){if(!insideLot(F,d,0))continue;const L=lotLocal(F,d),fl=state.floors[fk(id,Math.floor(L.X/T+F.w/2),Math.floor(L.Z/T+F.h/2),0)];if(fl&&fl.style!=='dirt')return toast('Dig on open ground or a dirt floor');}
-  const now=Date.now();if(tilled.some(t=>now-t.t<300000&&t.d.angleTo(d)*R<.75))return toast('Already dug here · try a fresh spot');
-  hotUse('hoe');spearThrust=.35;sfx('leaf');const m=new THREE.Mesh(TILL_GEO,TILL_MAT);freeFrame(m,d,basisAt(d)[0],groundH(d)+.015);scene.add(m);tilled.push({d,t:now,m});
+  const ci=pentAt(d);if(ci<0)return;if(tilled.some(t=>t.ci===ci&&!t.fade))return toast('Already tilled · plant a seed in it');
+  hotUse('hoe');spearThrust=.35;sfx('leaf');const m=tillMesh(ci);scene.add(m);tilled.push({ci,d:pentGrid().cells[ci].c.clone(),t:Date.now(),m});
   const r=Math.random();if(r<.3){const n=r<.08?2:1;profile.res.birdseed=(profile.res.birdseed||0)+n;saveProfile();renderInv();toast(`Found ${n} birdseed! 🌻`,true);sfx('pick');}
-  while(tilled.length>40){const t=tilled.shift();scene.remove(t.m);}}
-function tillStep(){const now=Date.now();while(tilled.length&&now-tilled[0].t>300000){scene.remove(tilled.shift().m);}}
+  while(tilled.length>40){const t=tilled.shift();scene.remove(t.m);t.m.geometry.dispose();t.m.material.dispose();}}
+/* a tilled cell with nothing planted in it for a minute goes back to grass (fading out); a planted one stays tilled */
+function planted(ci){for(const it of Object.values(state.items)){if(it.lot||!it.p||!ITEM_BY[it.type]?.plant||it.type==='pine')continue;if(pentGrid().cells[ci].c.dot(new V3(...it.p).normalize())<Math.cos(1.2/R))continue;if(pentAt(new V3(...it.p).normalize())===ci)return true;}return false;}
+let tillCheck=0;
+function tillStep(){const now=Date.now();if(now-tillCheck>500){tillCheck=now;for(const t of tilled){if(t.fade)continue;if(now-t.t>TILL_LIFE){if(planted(t.ci))t.t=now;else t.fade=now;}}}
+  for(let i=tilled.length-1;i>=0;i--){const t=tilled[i];if(!t.fade)continue;const k=(now-t.fade)/1500;if(k>=1){scene.remove(t.m);t.m.geometry.dispose();t.m.material.dispose();tilled.splice(i,1);}else t.m.material.opacity=1-k;}}
 function renderRocket(){
   const L=profile.level,r=profile.res,c=upCost(L+1),can=c.wood<=r.wood&&c.stone<=r.stone&&c.food<=r.food,need=Object.entries(c).filter(([,v])=>v).map(([k,v])=>`${v} ${k}`).join(' · ');
   $('rkBody').innerHTML=`<p><b>Level ${L}</b> of ${MAXLEVEL} · new planets up to <b>${maxPlanet()} m</b>${L<4?' · the neon city unlocks at level 4':''}</p><p>You have ${r.wood} wood, ${r.stone} stone and ${r.food} food. Chop pine trees, mine boulders and harvest crops to collect more.</p>`+

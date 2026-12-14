@@ -179,7 +179,12 @@ function wreckInfo(){if(!state)return null;const k=Object.keys(state.items).find
 function finishLanding(){const I=intro;if(!I)return;const W=I.land.W,cp=camera.position.clone(),cq=camera.quaternion.clone();
   scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro','rkTrans');W.o.visible=true;
   /* hand over to the normal view, gliding from where the landing camera was */
-  cam.f.copy(W.P);cam.t.copy(basisAt(W.P)[0]);cam.dist=18;cam.pitch=.82;camBlendFrom(cp,cq,1.4,W.P.clone().multiplyScalar(R+1.2));}
+  cam.f.copy(W.P);cam.t.copy(basisAt(W.P)[0]);cam.dist=18;cam.pitch=.82;
+  /* straight into the world: you're standing in front of your rocket, looking at it */
+  let spot=W.P;const mdl=W.o.getObjectByName('Hull')?.parent;if(mdl){mdl.updateMatrixWorld(true);const win=mdl.localToWorld(GLASS_C.clone()),N=mdl.localToWorld(GLASS_C.clone().add(new V3(0,0,1))).sub(win).normalize();spot=win.clone().addScaledVector(N,2.6).normalize();}
+  else spot=W.P.clone().applyAxisAngle(basisAt(W.P)[1],2.6/R);
+  if(waterDist(spot)<.3){const s=nearestShore(spot,1);if(s)spot=s;}
+  enterFP(spot,W.P.clone().multiplyScalar(R+1.2));camBlendFrom(cp,cq,1.4,W.P.clone().multiplyScalar(R+1.2));}
 function endIntro(){if(!intro)return;const I=intro;$('introInv').style.display='none';$('rinv').hidden=true;document.body.classList.remove('regen');$('introRegen').style.display='none';scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');
   profile.introDone=1;saveProfile();
   if(!Object.values(state.items).some(x=>x.type==='wreck')){state.items.wreck={type:'wreck',p:I.P.toArray(),f:I.e[0].toArray()};addObj('items','wreck',state.items.wreck);save();}
@@ -195,7 +200,7 @@ function playFromTitle(){$('title').hidden=true;document.body.classList.remove('
   if(intro.first){intro.menu=false;intro.t=0;intro.ast.visible=true;return;}/* first landing: the asteroid hits and the crash plays on */
   const I=intro,W=wreckInfo();
   if(W&&W.ok){I.menu=false;document.body.classList.add('rkTrans');I.land={t:0,W,p0:I.g.position.clone(),q0:I.g.quaternion.clone()};I.rk.position.y=W.ly;I.flame.visible=true;W.o.visible=false;return;}
-  scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');}
+  scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');enterFP();}
 /* Esc menu → Main menu: you dash into the rocket, it takes off and becomes the menu's rocket */
 function goMainMenu(){closeMenu();const W=wreckInfo();if(fp&&fp.inRocket)exitRocket();
   if(!W||!W.ok){if(fp)exitFP();startTitle();return;}
