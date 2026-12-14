@@ -161,13 +161,13 @@ function realGlass(root){const old=root.getObjectByName('GlassCracked');const hu
   const e=glassHole().map(([u,v])=>new V3(u,v,0));e.push(e[0].clone());const edge=new THREE.Line(new THREE.BufferGeometry().setFromPoints(e),new THREE.LineBasicMaterial({color:0xe8f6fb,transparent:true,opacity:.9}));edge.name='GlassReal';g.add(edge);
   P.add(g);}
 /* ---------- getting in: a running dive, head first through the hole in the porthole... and stuck, legs kicking, then *plop* ---------- */
-function enterRocket(){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R0.o.getObjectByName('Hull')?.parent;if(!mdl)return toast('The rocket is still loading');
-  if(!TOON.tpl||fp.dive)return enterRocketNow();
+function enterRocket(opt={}){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R0.o.getObjectByName('Hull')?.parent;if(!mdl)return toast('The rocket is still loading');
+  if(!TOON.tpl||fp.dive)return opt.then?opt.then():enterRocketNow();
   if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);
   mdl.updateMatrixWorld(true);const W=mdl.localToWorld(GLASS_C.clone()),N=mdl.localToWorld(GLASS_C.clone().add(new V3(0,0,1))).sub(W).normalize(),U=mdl.localToWorld(new V3(0,1,0)).sub(mdl.localToWorld(new V3())).normalize();
   const S=fp.p.clone().multiplyScalar(R+fp.y),up=fp.up?fp.up.clone():fp.p.clone();
-  fp.dive={t:0,W,N,U,S,up,ph:0,snd:{}};document.body.classList.add('diving');}
-function diveUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;
+  fp.dive={t:0,W,N,U,S,up,ph:0,snd:{},fast:!!opt.fast,then:opt.then};document.body.classList.add('diving');}
+function diveUpdate(dt){const D=fp.dive;dt*=D.fast?1.8:1;const t=(D.t+=dt),T=TOON.av,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;
   const HL=1.2,toW=D.W.clone().sub(D.S),fwd0=toW.clone().addScaledVector(D.up,-toW.dot(D.up)).normalize();
   const basis=(yb,zb)=>{const y=yb.clone().normalize(),z=zb.clone().addScaledVector(y,-zb.dot(y)).normalize(),x=new V3().crossVectors(y,z);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));};
   const qStand=basis(D.up,fwd0),qDive=basis(D.N.clone().negate(),D.U.clone().negate());
@@ -183,7 +183,7 @@ function diveUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av,once=(k,f)=>{if(!D
     if(k>.25&&k<1.2)once('g'+Math.floor(k*3),()=>tone(220+Math.random()*60,160,.18,'sawtooth',.04));}
   else if(t<2.65){/* plop! */const k=(t-2.3)/.35;head=D.W.clone().addScaledVector(D.N,-.28-k*1.6);q=qDive;squeeze=1;st={speed:1,air:false,vy:0,swim:false};
     once('pop',()=>{tone(260,980,.14,'sine',.12);noise(.1,3000,1,.06,'highpass');});avatar.visible=k<.75;}
-  else{fp.dive=null;document.body.classList.remove('diving');avatar.visible=false;enterRocketNow();return;}
+  else{fp.dive=null;document.body.classList.remove('diving');avatar.visible=false;if(D.then)D.then();else enterRocketNow();return;}
   avatar.quaternion.copy(q);const yb=new V3(0,1,0).applyQuaternion(q);avatar.position.copy(head).addScaledVector(yb,-HL);
   toonAnim(T,dt*(squeeze?2.6:1),st);if(squeeze){T.hips.scale.x*=.62;T.hips.scale.z*=.62;}
   /* the camera watches from outside, off to one side */

@@ -125,7 +125,26 @@ function puff(pos,col,sz,vel,life,grav){const m=new THREE.Mesh(SPH,new THREE.Mes
 const bez=(a,b,c,t)=>a.clone().multiplyScalar((1-t)*(1-t)).addScaledVector(b,2*t*(1-t)).addScaledVector(c,t*t);
 function introUpdate(dt){
   const I=intro;I.t+=dt;const t=I.t,P=I.P,end=I.end,Y=new V3(0,1,0);let rp,look,camPos,cap;
-  if(I.menu){/* title menu: the rocket cruising through deep space, seen from the planet side so only stars are behind it */
+  if(I.land){/* Play: the menu rocket flies down and lands where you left it */const L=I.land,W=L.W,lt=(L.t+=dt),base=W.P.clone().multiplyScalar(R),qEnd=poseAt(W.P,W.f),above=W.P.clone().multiplyScalar(R+7),side=basisAt(W.P)[0];
+    if(lt<2.4){const e=sst(0,2.4,lt);rp=bez(L.p0,L.p0.clone().lerp(above,.5).addScaledVector(W.P,R*.6),above,e);I.g.quaternion.copy(L.q0.clone().slerp(qEnd,sst(.2,2.1,lt)));I.flame.scale.y=.9+Math.random()*.6;
+      if(Math.random()<.7)puff(rp.clone().addScaledVector(W.P,-.4),0xffb060,.22,null,.4);}
+    else if(lt<4.6){const k=(lt-2.4)/2.2,e=1-(1-k)*(1-k);rp=above.clone().lerp(base,e);I.g.quaternion.copy(qEnd);I.flame.scale.y=1.2+Math.random()*.9;
+      if(k>.55&&Math.random()<.9){const tv=new V3().randomDirection();tv.addScaledVector(W.P,-tv.dot(W.P)).normalize();puff(base.clone().addScaledVector(W.P,.1),0xd8cbb4,.25+Math.random()*.2,tv.multiplyScalar(2+Math.random()*2.5),1.1);}
+      if(k>.95)once_(L,'thud',()=>{try{noise(.25,400,1,.2,'lowpass');}catch(e){}});}
+    else{rp=base;I.g.quaternion.copy(qEnd);I.flame.visible=false;if(lt>5.3){finishLanding();return rp.clone();}}
+    cap='';camPos=base.clone().addScaledVector(side,8.5).addScaledVector(W.P,3.6);look=rp.clone().addScaledVector(W.P,1.2);}
+  else if(I.takeoff){/* Main menu: you're in, the rocket rumbles and blasts off into space */const K=I.takeoff,W=K.W,kt=(K.t+=dt),base=W.P.clone().multiplyScalar(R),side=basisAt(W.P)[0];I.g.quaternion.copy(K.q0);
+    if(kt<.9){rp=base.clone().addScaledVector(side,(Math.random()-.5)*.05*kt);I.flame.visible=true;I.flame.scale.y=.4+kt+Math.random()*.4;
+      if(Math.random()<.9){const tv=new V3().randomDirection();tv.addScaledVector(W.P,-tv.dot(W.P)).normalize();puff(base.clone().addScaledVector(W.P,.15),0xd8cbb4,.3+Math.random()*.25,tv.multiplyScalar(1.5+Math.random()*2),1.3);}
+      once_(K,'rumble',()=>{try{noise(1.2,160,.7,.3,'lowpass');}catch(e){}});}
+    else{const s2=kt-.9,h=2.2*s2*s2*s2+3*s2*s2,drift=.35*s2*s2;rp=base.clone().addScaledVector(W.P,h).addScaledVector(K.dir,drift);
+      const vel=W.P.clone().multiplyScalar(6.6*s2*s2+6*s2).addScaledVector(K.dir,.7*s2).normalize();I.g.quaternion.setFromUnitVectors(new V3(0,1,0),vel);K.vel=vel;
+      I.flame.scale.y=1.6+Math.random()*1.2;if(Math.random()<.95)puff(rp.clone().addScaledVector(vel,-.6),Math.random()<.5?0xffb060:0x9a9a9a,.3+s2*.1,vel.clone().multiplyScalar(-2),1.2);
+      once_(K,'roar',()=>{try{noise(2.6,300,.8,.35,'lowpass');tone(90,420,2.4,'sawtooth',.05);}catch(e){}});
+      if(kt>3.6){/* high above the planet: it becomes the menu's cruising rocket */I.takeoff=null;I.menu=true;I.t=0;I.S0=rp.clone();I.C=rp.clone().addScaledVector(K.vel,R*3);
+        document.body.classList.remove('rkTrans');$('title').hidden=false;document.body.classList.add('title');setTimeout(()=>$('tiPlay').focus(),50);}}
+    cap='';const climb=Math.min(1,Math.max(0,kt-.9)/2.7);camPos=base.clone().addScaledVector(side,9-3*climb).addScaledVector(W.P,3+rp.distanceTo(base)*.55);look=rp.clone();}
+  else if(I.menu){/* title menu: the rocket cruising through deep space, seen from the planet side so only stars are behind it */
     const dv=I.C.clone().sub(I.S0).normalize(),rad=I.S0.clone().normalize(),side=new V3().crossVectors(rad,dv).normalize();
     rp=I.S0.clone().addScaledVector(rad,Math.sin(t*.9)*.12);I.g.quaternion.setFromUnitVectors(Y,dv);I.g.rotateY(t*.35);
     if(Math.random()<.8)puff(rp.clone().addScaledVector(dv,-1.5),Math.random()<.5?0xffb060:0xff7a2a,.18+Math.random()*.1,dv.clone().multiplyScalar(-6-Math.random()*3),.7);
@@ -152,6 +171,15 @@ function introUpdate(dt){
   for(const p of I.parts.filter(p=>p.age>=p.life)){I.fx.remove(p.m);p.m.material.dispose();}I.parts=I.parts.filter(p=>p.age<p.life);
   $('introCap').textContent=cap;I.cp=I.cp?I.cp.lerp(camPos,Math.min(1,dt*2.2)):camPos.clone();I.lk=I.lk?I.lk.lerp(look,Math.min(1,dt*4)):look.clone();
   camera.position.copy(I.cp);camera.up.copy(I.cp.clone().normalize());camera.lookAt(I.lk);return I.lk.clone();}
+function once_(o,k,f){o.snd=o.snd||{};if(!o.snd[k]){o.snd[k]=1;f();}}
+function poseAt(P,f){const up=P.clone().normalize(),z=f.clone().addScaledVector(up,-f.dot(up)).normalize(),x=new V3().crossVectors(up,z);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,z));}
+/* your rocket in this world, where it stands */
+function wreckInfo(){if(!state)return null;const k=Object.keys(state.items).find(k=>state.items[k].type==='wreck');if(!k)return null;const rec=state.items[k],o=objs.items.get(k);if(!o||rec.away)return null;
+  return{k,rec,o,P:new V3(...rec.p).normalize(),f:new V3(...rec.f),kind:(rec.land||rec.float)?'patched':'junk',ly:rec.float?-.2:.33,ok:!!(rec.land||rec.float)};}
+function finishLanding(){const I=intro;if(!I)return;const W=I.land.W,cp=camera.position.clone(),cq=camera.quaternion.clone();
+  scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro','rkTrans');W.o.visible=true;
+  /* hand over to the normal view, gliding from where the landing camera was */
+  cam.f.copy(W.P);cam.t.copy(basisAt(W.P)[0]);cam.dist=18;cam.pitch=.82;camBlendFrom(cp,cq,1.4,W.P.clone().multiplyScalar(R+1.2));}
 function endIntro(){if(!intro)return;const I=intro;$('introInv').style.display='none';$('rinv').hidden=true;document.body.classList.remove('regen');$('introRegen').style.display='none';scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');
   profile.introDone=1;saveProfile();
   if(!Object.values(state.items).some(x=>x.type==='wreck')){state.items.wreck={type:'wreck',p:I.P.toArray(),f:I.e[0].toArray()};addObj('items','wreck',state.items.wreck);save();}
@@ -161,14 +189,28 @@ function endIntro(){if(!intro)return;const I=intro;$('introInv').style.display='
   toast('Swim to shore · then gather sticks, small rocks and leaves (I for inventory)',true);}
 $('introSkip').onclick=endIntro;
 /* ---------- title menu: Play, Settings, Character customization, Credits ---------- */
-function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=false;}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
+function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=false;if(!intro.first){const W=wreckInfo();if(W&&W.ok){intro.flame.userData.keep=1;swapRocket(intro.rk,W.kind);}}}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
 function playFromTitle(){$('title').hidden=true;document.body.classList.remove('title');tiCredClose();
   if(!intro)return;
   if(intro.first){intro.menu=false;intro.t=0;intro.ast.visible=true;return;}/* first landing: the asteroid hits and the crash plays on */
-  const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');}
+  const I=intro,W=wreckInfo();
+  if(W&&W.ok){I.menu=false;document.body.classList.add('rkTrans');I.land={t:0,W,p0:I.g.position.clone(),q0:I.g.quaternion.clone()};I.rk.position.y=W.ly;I.flame.visible=true;W.o.visible=false;return;}
+  scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');}
+/* Esc menu → Main menu: you dash into the rocket, it takes off and becomes the menu's rocket */
+function goMainMenu(){closeMenu();const W=wreckInfo();if(fp&&fp.inRocket)exitRocket();
+  if(!W||!W.ok){if(fp)exitFP();startTitle();return;}
+  if(fp&&TOON.tpl&&!fp.dive){const mdl=W.o.getObjectByName('Hull')?.parent;if(mdl){mdl.updateMatrixWorld(true);const win=mdl.localToWorld(GLASS_C.clone()),N=mdl.localToWorld(GLASS_C.clone().add(new V3(0,0,1))).sub(win).normalize();
+      const spot=win.clone().addScaledVector(N,2.4).normalize();fp.p.copy(spot);fp.y=null;fp.vy=0;const to=W.P.clone().sub(spot);to.addScaledVector(spot,-to.dot(spot));fp.f.copy(to.normalize());
+      enterRocket({fast:true,then:()=>takeoff(W)});return;}}
+  takeoff(W);}
+function takeoff(W){if(fp)exitFP();const cp=camera.position.clone();startIntro();const I=intro;if(!I)return startTitle();
+  I.flame.userData.keep=1;swapRocket(I.rk,W.kind);I.rk.position.y=W.ly;I.ast.visible=false;W.o.visible=false;
+  I.g.position.copy(W.P.clone().multiplyScalar(R));const q0=poseAt(W.P,W.f);I.g.quaternion.copy(q0);I.cp=cp;
+  I.takeoff={t:0,W,q0,dir:basisAt(W.P)[1].clone()};document.body.classList.add('rkTrans');$('introCap').textContent='';}
+$('mainMenu').onclick=goMainMenu;
 function tiCredOpen(){const r=$('tiCredits').querySelector('.tiRoll');r.style.animation='none';void r.offsetWidth;r.style.animation='';$('tiCredits').hidden=false;}
 function tiCredClose(){$('tiCredits').hidden=true;if(!$('title').hidden)$('tiPlay').focus();}
-$('tiPlay').onclick=playFromTitle;$('tiSet').onclick=()=>{$('title').hidden=true;openMenu('set');$('menuX').textContent='Back';$('unstuck').hidden=true;};$('tiChar').onclick=()=>{$('title').hidden=true;custOpen();showChar();};$('tiCred').onclick=tiCredOpen;
+$('tiPlay').onclick=playFromTitle;$('tiSet').onclick=()=>{$('title').hidden=true;openMenu('set');$('menuX').textContent='Back';$('unstuck').hidden=true;$('mainMenu').hidden=true;};$('tiChar').onclick=()=>{$('title').hidden=true;custOpen();showChar();};$('tiCred').onclick=tiCredOpen;
 $('tiCredits').onclick=tiCredClose;$('tiCredits').querySelector('.tiRoll').addEventListener('animationend',tiCredClose);$('introOut').onclick=endIntro;
 /* first landing only: don't like the planet? roll a fresh one (new lakes, rivers, trees and rocks; water stays 20-50%) and land again */
 $('introRegen').onclick=()=>{if(!intro?.first)return;const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;

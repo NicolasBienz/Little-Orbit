@@ -277,3 +277,4 @@ body.rkout #rhint{display:none!important}
 .tiOrbit{display:flex;align-items:flex-end;font-weight:800;letter-spacing:-.02em;color:var(--cy);filter:drop-shadow(0 4px 24px rgba(0,0,0,.7))}
 .tiOrbit .tiO{width:1.05em;height:1.05em;margin:0 -.04em -.07em -.06em;overflow:visible;color:var(--cy)}
 @media (prefers-reduced-motion:reduce){.tiLittle span{animation:none}}
+body.rkTrans #introCap,body.rkTrans #introSkip,body.rkTrans #introOut,body.rkTrans #introInv,body.rkTrans #introRegen{display:none!important}

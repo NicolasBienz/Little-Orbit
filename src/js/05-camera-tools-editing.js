@@ -22,6 +22,15 @@ function fpRise(dy){if(!dy)return;
   const F=up?null:fpLotUp(1.6);if(F)up=F.c;if(!up){fp.y+=dy;return;}
   const P=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(up,dy),np=P.clone().normalize(),q=new THREE.Quaternion().setFromUnitVectors(fp.p,np);
   fp.p.copy(np);fp.y=P.length()-R;fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();}
+/* a short glide from one camera pose into whatever the camera does next, so scene changes don't cut */
+let CAMB=null;function camBlendFrom(p,q,dur=1,look=null){CAMB={p:p.clone(),q:q.clone(),t:0,dur,look:look&&look.clone()};}
+function camBlendApply(dt){if(!CAMB)return;CAMB.t+=dt;const k=Math.min(1,CAMB.t/CAMB.dur),e=k*k*(3-2*k);
+  if(CAMB.look){/* glide the point we look at, from the old target to where the camera now looks on the planet, so the view never swings off into the sky */
+    const dir=new V3();camera.getWorldDirection(dir);const o=camera.position,b=o.dot(dir),c=o.lengthSq()-R*R,disc=b*b-c,dd=disc>0?-b-Math.sqrt(disc):o.length();
+    const tgt=o.clone().addScaledVector(dir,Math.max(1,dd)),up=camera.up.clone();camera.position.lerpVectors(CAMB.p,o.clone(),e);
+    camera.up.copy(camera.position.clone().normalize().lerp(up,e).normalize());camera.lookAt(CAMB.look.clone().lerp(tgt,e));}
+  else{camera.position.lerpVectors(CAMB.p,camera.position,e);camera.quaternion.slerpQuaternions(CAMB.q,camera.quaternion,e);}
+  if(k>=1)CAMB=null;}
 function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCam();return;}if(fp&&fp.inRocket&&rkInside){rocketCam();return;}if(fp&&fp.dive){diveUpdate(Math.min(dt,.05));return;}
   let focus,cf=cam.f,ct=cam.t;
   if(intro){focus=introUpdate(dt);if(!intro)return;cf=focus.clone().normalize();ct=basisAt(cf)[0];}

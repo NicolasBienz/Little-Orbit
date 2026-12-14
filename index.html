@@ -286,6 +286,7 @@ body.rkout #rhint{display:none!important}
 .tiOrbit{display:flex;align-items:flex-end;font-weight:800;letter-spacing:-.02em;color:var(--cy);filter:drop-shadow(0 4px 24px rgba(0,0,0,.7))}
 .tiOrbit .tiO{width:1.05em;height:1.05em;margin:0 -.04em -.07em -.06em;overflow:visible;color:var(--cy)}
 @media (prefers-reduced-motion:reduce){.tiLittle span{animation:none}}
+body.rkTrans #introCap,body.rkTrans #introSkip,body.rkTrans #introOut,body.rkTrans #introInv,body.rkTrans #introRegen{display:none!important}
 </style>
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -304,7 +305,7 @@ body.rkout #rhint{display:none!important}
   </div>
 </header>
 
-<div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><h2>Menu</h2><span class="mh"><button id="unstuck" title="Move you to the nearest free spot">Unstuck</button><button id="menuX">Resume</button></span></header>
+<div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><h2>Menu</h2><span class="mh"><button id="mainMenu" title="Back to the title screen">Main menu</button><button id="unstuck" title="Move you to the nearest free spot">Unstuck</button><button id="menuX">Resume</button></span></header>
 <div id="menuTabs" role="tablist"><button role="tab" data-m="set" aria-selected="true">Settings</button><button role="tab" data-m="char" aria-selected="false">Character</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button><button role="tab" data-m="tut" aria-selected="false">Tutorial</button></div>
 <div id="menuSet"><label>Volume <output id="oVol"></output><input id="sVol" type="range" min="0" max="100" step="1"></label>
 <label>Field of view: open ground <output id="oFov"></output><input id="sFov" type="range" min="55" max="130" step="1"></label>
@@ -1492,6 +1493,15 @@ function fpRise(dy){if(!dy)return;
   const F=up?null:fpLotUp(1.6);if(F)up=F.c;if(!up){fp.y+=dy;return;}
   const P=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(up,dy),np=P.clone().normalize(),q=new THREE.Quaternion().setFromUnitVectors(fp.p,np);
   fp.p.copy(np);fp.y=P.length()-R;fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();}
+/* a short glide from one camera pose into whatever the camera does next, so scene changes don't cut */
+let CAMB=null;function camBlendFrom(p,q,dur=1,look=null){CAMB={p:p.clone(),q:q.clone(),t:0,dur,look:look&&look.clone()};}
+function camBlendApply(dt){if(!CAMB)return;CAMB.t+=dt;const k=Math.min(1,CAMB.t/CAMB.dur),e=k*k*(3-2*k);
+  if(CAMB.look){/* glide the point we look at, from the old target to where the camera now looks on the planet, so the view never swings off into the sky */
+    const dir=new V3();camera.getWorldDirection(dir);const o=camera.position,b=o.dot(dir),c=o.lengthSq()-R*R,disc=b*b-c,dd=disc>0?-b-Math.sqrt(disc):o.length();
+    const tgt=o.clone().addScaledVector(dir,Math.max(1,dd)),up=camera.up.clone();camera.position.lerpVectors(CAMB.p,o.clone(),e);
+    camera.up.copy(camera.position.clone().normalize().lerp(up,e).normalize());camera.lookAt(CAMB.look.clone().lerp(tgt,e));}
+  else{camera.position.lerpVectors(CAMB.p,camera.position,e);camera.quaternion.slerpQuaternions(CAMB.q,camera.quaternion,e);}
+  if(k>=1)CAMB=null;}
 function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCam();return;}if(fp&&fp.inRocket&&rkInside){rocketCam();return;}if(fp&&fp.dive){diveUpdate(Math.min(dt,.05));return;}
   let focus,cf=cam.f,ct=cam.t;
   if(intro){focus=introUpdate(dt);if(!intro)return;cf=focus.clone().normalize();ct=basisAt(cf)[0];}
@@ -2274,13 +2284,13 @@ function realGlass(root){const old=root.getObjectByName('GlassCracked');const hu
   const e=glassHole().map(([u,v])=>new V3(u,v,0));e.push(e[0].clone());const edge=new THREE.Line(new THREE.BufferGeometry().setFromPoints(e),new THREE.LineBasicMaterial({color:0xe8f6fb,transparent:true,opacity:.9}));edge.name='GlassReal';g.add(edge);
   P.add(g);}
 /* ---------- getting in: a running dive, head first through the hole in the porthole... and stuck, legs kicking, then *plop* ---------- */
-function enterRocket(){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R0.o.getObjectByName('Hull')?.parent;if(!mdl)return toast('The rocket is still loading');
-  if(!TOON.tpl||fp.dive)return enterRocketNow();
+function enterRocket(opt={}){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R0.o.getObjectByName('Hull')?.parent;if(!mdl)return toast('The rocket is still loading');
+  if(!TOON.tpl||fp.dive)return opt.then?opt.then():enterRocketNow();
   if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);
   mdl.updateMatrixWorld(true);const W=mdl.localToWorld(GLASS_C.clone()),N=mdl.localToWorld(GLASS_C.clone().add(new V3(0,0,1))).sub(W).normalize(),U=mdl.localToWorld(new V3(0,1,0)).sub(mdl.localToWorld(new V3())).normalize();
   const S=fp.p.clone().multiplyScalar(R+fp.y),up=fp.up?fp.up.clone():fp.p.clone();
-  fp.dive={t:0,W,N,U,S,up,ph:0,snd:{}};document.body.classList.add('diving');}
-function diveUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;
+  fp.dive={t:0,W,N,U,S,up,ph:0,snd:{},fast:!!opt.fast,then:opt.then};document.body.classList.add('diving');}
+function diveUpdate(dt){const D=fp.dive;dt*=D.fast?1.8:1;const t=(D.t+=dt),T=TOON.av,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;
   const HL=1.2,toW=D.W.clone().sub(D.S),fwd0=toW.clone().addScaledVector(D.up,-toW.dot(D.up)).normalize();
   const basis=(yb,zb)=>{const y=yb.clone().normalize(),z=zb.clone().addScaledVector(y,-zb.dot(y)).normalize(),x=new V3().crossVectors(y,z);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));};
   const qStand=basis(D.up,fwd0),qDive=basis(D.N.clone().negate(),D.U.clone().negate());
@@ -2296,7 +2306,7 @@ function diveUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av,once=(k,f)=>{if(!D
     if(k>.25&&k<1.2)once('g'+Math.floor(k*3),()=>tone(220+Math.random()*60,160,.18,'sawtooth',.04));}
   else if(t<2.65){/* plop! */const k=(t-2.3)/.35;head=D.W.clone().addScaledVector(D.N,-.28-k*1.6);q=qDive;squeeze=1;st={speed:1,air:false,vy:0,swim:false};
     once('pop',()=>{tone(260,980,.14,'sine',.12);noise(.1,3000,1,.06,'highpass');});avatar.visible=k<.75;}
-  else{fp.dive=null;document.body.classList.remove('diving');avatar.visible=false;enterRocketNow();return;}
+  else{fp.dive=null;document.body.classList.remove('diving');avatar.visible=false;if(D.then)D.then();else enterRocketNow();return;}
   avatar.quaternion.copy(q);const yb=new V3(0,1,0).applyQuaternion(q);avatar.position.copy(head).addScaledVector(yb,-HL);
   toonAnim(T,dt*(squeeze?2.6:1),st);if(squeeze){T.hips.scale.x*=.62;T.hips.scale.z*=.62;}
   /* the camera watches from outside, off to one side */
@@ -3201,7 +3211,7 @@ function renderLook(){document.querySelectorAll('#charSet .lookrow').forEach(r=>
 $('charSet').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;saveLook();renderLook();sfx('pick');});
 $('menuTabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b)menuTab(b.dataset.m);};
 function openMenu(tab){if(intro&&!intro.menu)return;closePop();$('inv').hidden=$('pins').hidden=true;showSet();menuTab(tab||'set');$('unstuck').disabled=!fp;$('menuWrap').hidden=false;if(fp)try{document.exitPointerLock();}catch(e){}}
-function closeMenu(){$('menuWrap').hidden=true;$('menuX').textContent='Resume';$('unstuck').hidden=false;if(intro&&intro.menu){$('title').hidden=false;$('tiSet').focus();return;}canvas.focus();}
+function closeMenu(){$('menuWrap').hidden=true;$('menuX').textContent='Resume';$('unstuck').hidden=false;$('mainMenu').hidden=false;if(intro&&intro.menu){$('title').hidden=false;$('tiSet').focus();return;}canvas.focus();}
 /* Unstuck: hop to the nearest spot where you fit, preferring the floor you're on, then anywhere dry */
 function unstuck(){if(!fp){toast('Unstuck works while you are walking around');return;}
   const P=fp.p.clone(),[e1,e2]=basisAt(P),y0=fp.y;
@@ -3607,7 +3617,26 @@ function puff(pos,col,sz,vel,life,grav){const m=new THREE.Mesh(SPH,new THREE.Mes
 const bez=(a,b,c,t)=>a.clone().multiplyScalar((1-t)*(1-t)).addScaledVector(b,2*t*(1-t)).addScaledVector(c,t*t);
 function introUpdate(dt){
   const I=intro;I.t+=dt;const t=I.t,P=I.P,end=I.end,Y=new V3(0,1,0);let rp,look,camPos,cap;
-  if(I.menu){/* title menu: the rocket cruising through deep space, seen from the planet side so only stars are behind it */
+  if(I.land){/* Play: the menu rocket flies down and lands where you left it */const L=I.land,W=L.W,lt=(L.t+=dt),base=W.P.clone().multiplyScalar(R),qEnd=poseAt(W.P,W.f),above=W.P.clone().multiplyScalar(R+7),side=basisAt(W.P)[0];
+    if(lt<2.4){const e=sst(0,2.4,lt);rp=bez(L.p0,L.p0.clone().lerp(above,.5).addScaledVector(W.P,R*.6),above,e);I.g.quaternion.copy(L.q0.clone().slerp(qEnd,sst(.2,2.1,lt)));I.flame.scale.y=.9+Math.random()*.6;
+      if(Math.random()<.7)puff(rp.clone().addScaledVector(W.P,-.4),0xffb060,.22,null,.4);}
+    else if(lt<4.6){const k=(lt-2.4)/2.2,e=1-(1-k)*(1-k);rp=above.clone().lerp(base,e);I.g.quaternion.copy(qEnd);I.flame.scale.y=1.2+Math.random()*.9;
+      if(k>.55&&Math.random()<.9){const tv=new V3().randomDirection();tv.addScaledVector(W.P,-tv.dot(W.P)).normalize();puff(base.clone().addScaledVector(W.P,.1),0xd8cbb4,.25+Math.random()*.2,tv.multiplyScalar(2+Math.random()*2.5),1.1);}
+      if(k>.95)once_(L,'thud',()=>{try{noise(.25,400,1,.2,'lowpass');}catch(e){}});}
+    else{rp=base;I.g.quaternion.copy(qEnd);I.flame.visible=false;if(lt>5.3){finishLanding();return rp.clone();}}
+    cap='';camPos=base.clone().addScaledVector(side,8.5).addScaledVector(W.P,3.6);look=rp.clone().addScaledVector(W.P,1.2);}
+  else if(I.takeoff){/* Main menu: you're in, the rocket rumbles and blasts off into space */const K=I.takeoff,W=K.W,kt=(K.t+=dt),base=W.P.clone().multiplyScalar(R),side=basisAt(W.P)[0];I.g.quaternion.copy(K.q0);
+    if(kt<.9){rp=base.clone().addScaledVector(side,(Math.random()-.5)*.05*kt);I.flame.visible=true;I.flame.scale.y=.4+kt+Math.random()*.4;
+      if(Math.random()<.9){const tv=new V3().randomDirection();tv.addScaledVector(W.P,-tv.dot(W.P)).normalize();puff(base.clone().addScaledVector(W.P,.15),0xd8cbb4,.3+Math.random()*.25,tv.multiplyScalar(1.5+Math.random()*2),1.3);}
+      once_(K,'rumble',()=>{try{noise(1.2,160,.7,.3,'lowpass');}catch(e){}});}
+    else{const s2=kt-.9,h=2.2*s2*s2*s2+3*s2*s2,drift=.35*s2*s2;rp=base.clone().addScaledVector(W.P,h).addScaledVector(K.dir,drift);
+      const vel=W.P.clone().multiplyScalar(6.6*s2*s2+6*s2).addScaledVector(K.dir,.7*s2).normalize();I.g.quaternion.setFromUnitVectors(new V3(0,1,0),vel);K.vel=vel;
+      I.flame.scale.y=1.6+Math.random()*1.2;if(Math.random()<.95)puff(rp.clone().addScaledVector(vel,-.6),Math.random()<.5?0xffb060:0x9a9a9a,.3+s2*.1,vel.clone().multiplyScalar(-2),1.2);
+      once_(K,'roar',()=>{try{noise(2.6,300,.8,.35,'lowpass');tone(90,420,2.4,'sawtooth',.05);}catch(e){}});
+      if(kt>3.6){/* high above the planet: it becomes the menu's cruising rocket */I.takeoff=null;I.menu=true;I.t=0;I.S0=rp.clone();I.C=rp.clone().addScaledVector(K.vel,R*3);
+        document.body.classList.remove('rkTrans');$('title').hidden=false;document.body.classList.add('title');setTimeout(()=>$('tiPlay').focus(),50);}}
+    cap='';const climb=Math.min(1,Math.max(0,kt-.9)/2.7);camPos=base.clone().addScaledVector(side,9-3*climb).addScaledVector(W.P,3+rp.distanceTo(base)*.55);look=rp.clone();}
+  else if(I.menu){/* title menu: the rocket cruising through deep space, seen from the planet side so only stars are behind it */
     const dv=I.C.clone().sub(I.S0).normalize(),rad=I.S0.clone().normalize(),side=new V3().crossVectors(rad,dv).normalize();
     rp=I.S0.clone().addScaledVector(rad,Math.sin(t*.9)*.12);I.g.quaternion.setFromUnitVectors(Y,dv);I.g.rotateY(t*.35);
     if(Math.random()<.8)puff(rp.clone().addScaledVector(dv,-1.5),Math.random()<.5?0xffb060:0xff7a2a,.18+Math.random()*.1,dv.clone().multiplyScalar(-6-Math.random()*3),.7);
@@ -3634,6 +3663,15 @@ function introUpdate(dt){
   for(const p of I.parts.filter(p=>p.age>=p.life)){I.fx.remove(p.m);p.m.material.dispose();}I.parts=I.parts.filter(p=>p.age<p.life);
   $('introCap').textContent=cap;I.cp=I.cp?I.cp.lerp(camPos,Math.min(1,dt*2.2)):camPos.clone();I.lk=I.lk?I.lk.lerp(look,Math.min(1,dt*4)):look.clone();
   camera.position.copy(I.cp);camera.up.copy(I.cp.clone().normalize());camera.lookAt(I.lk);return I.lk.clone();}
+function once_(o,k,f){o.snd=o.snd||{};if(!o.snd[k]){o.snd[k]=1;f();}}
+function poseAt(P,f){const up=P.clone().normalize(),z=f.clone().addScaledVector(up,-f.dot(up)).normalize(),x=new V3().crossVectors(up,z);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,z));}
+/* your rocket in this world, where it stands */
+function wreckInfo(){if(!state)return null;const k=Object.keys(state.items).find(k=>state.items[k].type==='wreck');if(!k)return null;const rec=state.items[k],o=objs.items.get(k);if(!o||rec.away)return null;
+  return{k,rec,o,P:new V3(...rec.p).normalize(),f:new V3(...rec.f),kind:(rec.land||rec.float)?'patched':'junk',ly:rec.float?-.2:.33,ok:!!(rec.land||rec.float)};}
+function finishLanding(){const I=intro;if(!I)return;const W=I.land.W,cp=camera.position.clone(),cq=camera.quaternion.clone();
+  scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro','rkTrans');W.o.visible=true;
+  /* hand over to the normal view, gliding from where the landing camera was */
+  cam.f.copy(W.P);cam.t.copy(basisAt(W.P)[0]);cam.dist=18;cam.pitch=.82;camBlendFrom(cp,cq,1.4,W.P.clone().multiplyScalar(R+1.2));}
 function endIntro(){if(!intro)return;const I=intro;$('introInv').style.display='none';$('rinv').hidden=true;document.body.classList.remove('regen');$('introRegen').style.display='none';scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');
   profile.introDone=1;saveProfile();
   if(!Object.values(state.items).some(x=>x.type==='wreck')){state.items.wreck={type:'wreck',p:I.P.toArray(),f:I.e[0].toArray()};addObj('items','wreck',state.items.wreck);save();}
@@ -3643,14 +3681,28 @@ function endIntro(){if(!intro)return;const I=intro;$('introInv').style.display='
   toast('Swim to shore · then gather sticks, small rocks and leaves (I for inventory)',true);}
 $('introSkip').onclick=endIntro;
 /* ---------- title menu: Play, Settings, Character customization, Credits ---------- */
-function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=false;}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
+function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=false;if(!intro.first){const W=wreckInfo();if(W&&W.ok){intro.flame.userData.keep=1;swapRocket(intro.rk,W.kind);}}}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
 function playFromTitle(){$('title').hidden=true;document.body.classList.remove('title');tiCredClose();
   if(!intro)return;
   if(intro.first){intro.menu=false;intro.t=0;intro.ast.visible=true;return;}/* first landing: the asteroid hits and the crash plays on */
-  const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');}
+  const I=intro,W=wreckInfo();
+  if(W&&W.ok){I.menu=false;document.body.classList.add('rkTrans');I.land={t:0,W,p0:I.g.position.clone(),q0:I.g.quaternion.clone()};I.rk.position.y=W.ly;I.flame.visible=true;W.o.visible=false;return;}
+  scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');}
+/* Esc menu → Main menu: you dash into the rocket, it takes off and becomes the menu's rocket */
+function goMainMenu(){closeMenu();const W=wreckInfo();if(fp&&fp.inRocket)exitRocket();
+  if(!W||!W.ok){if(fp)exitFP();startTitle();return;}
+  if(fp&&TOON.tpl&&!fp.dive){const mdl=W.o.getObjectByName('Hull')?.parent;if(mdl){mdl.updateMatrixWorld(true);const win=mdl.localToWorld(GLASS_C.clone()),N=mdl.localToWorld(GLASS_C.clone().add(new V3(0,0,1))).sub(win).normalize();
+      const spot=win.clone().addScaledVector(N,2.4).normalize();fp.p.copy(spot);fp.y=null;fp.vy=0;const to=W.P.clone().sub(spot);to.addScaledVector(spot,-to.dot(spot));fp.f.copy(to.normalize());
+      enterRocket({fast:true,then:()=>takeoff(W)});return;}}
+  takeoff(W);}
+function takeoff(W){if(fp)exitFP();const cp=camera.position.clone();startIntro();const I=intro;if(!I)return startTitle();
+  I.flame.userData.keep=1;swapRocket(I.rk,W.kind);I.rk.position.y=W.ly;I.ast.visible=false;W.o.visible=false;
+  I.g.position.copy(W.P.clone().multiplyScalar(R));const q0=poseAt(W.P,W.f);I.g.quaternion.copy(q0);I.cp=cp;
+  I.takeoff={t:0,W,q0,dir:basisAt(W.P)[1].clone()};document.body.classList.add('rkTrans');$('introCap').textContent='';}
+$('mainMenu').onclick=goMainMenu;
 function tiCredOpen(){const r=$('tiCredits').querySelector('.tiRoll');r.style.animation='none';void r.offsetWidth;r.style.animation='';$('tiCredits').hidden=false;}
 function tiCredClose(){$('tiCredits').hidden=true;if(!$('title').hidden)$('tiPlay').focus();}
-$('tiPlay').onclick=playFromTitle;$('tiSet').onclick=()=>{$('title').hidden=true;openMenu('set');$('menuX').textContent='Back';$('unstuck').hidden=true;};$('tiChar').onclick=()=>{$('title').hidden=true;custOpen();showChar();};$('tiCred').onclick=tiCredOpen;
+$('tiPlay').onclick=playFromTitle;$('tiSet').onclick=()=>{$('title').hidden=true;openMenu('set');$('menuX').textContent='Back';$('unstuck').hidden=true;$('mainMenu').hidden=true;};$('tiChar').onclick=()=>{$('title').hidden=true;custOpen();showChar();};$('tiCred').onclick=tiCredOpen;
 $('tiCredits').onclick=tiCredClose;$('tiCredits').querySelector('.tiRoll').addEventListener('animationend',tiCredClose);$('introOut').onclick=endIntro;
 /* first landing only: don't like the planet? roll a fresh one (new lakes, rivers, trees and rocks; water stays 20-50%) and land again */
 $('introRegen').onclick=()=>{if(!intro?.first)return;const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;
@@ -3768,7 +3820,7 @@ function frame(){
   else if(!intro){if(fw||st)camMove(fw*sp,st*sp);
   if(keys.has('KeyQ'))cam.t.applyAxisAngle(cam.f,1.6*dt);if(keys.has('KeyE'))cam.t.applyAxisAngle(cam.f,-1.6*dt);}
   if(flyTo&&!fp&&!intro){const a=cam.f.angleTo(flyTo);if(a<.002)flyTo=null;else{const ax=new V3().crossVectors(cam.f,flyTo).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,Math.min(a,a*6*dt+.001));cam.f.applyQuaternion(q);cam.t.applyQuaternion(q);cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();}}
-  planetMat.uniforms.uTime.value=t;friendStep(dt);updateCamera(dt);updateHover();updateBpTip(dt);leafUpdate(dt);avatarUpdate(dt);if(fp&&!$('pins').hidden&&(t*4|0)!==(frame.pt|0)){frame.pt=t*4;document.querySelectorAll('#pinsList .pinRow').forEach(r=>{const q=pinList().find(x=>x.id===r.dataset.id),el=r.querySelector('.pinDist');if(q&&el)el.textContent=distTxt(R*fp.p.angleTo(new V3(...q.p)));});}alienUpdate(dt,t);fishUpdate(dt,t);spearUpdate(dt);updateSky(t);
+  planetMat.uniforms.uTime.value=t;friendStep(dt);updateCamera(dt);camBlendApply(Math.min(dt,.05));updateHover();updateBpTip(dt);leafUpdate(dt);avatarUpdate(dt);if(fp&&!$('pins').hidden&&(t*4|0)!==(frame.pt|0)){frame.pt=t*4;document.querySelectorAll('#pinsList .pinRow').forEach(r=>{const q=pinList().find(x=>x.id===r.dataset.id),el=r.querySelector('.pinDist');if(q&&el)el.textContent=distTxt(R*fp.p.angleTo(new V3(...q.p)));});}alienUpdate(dt,t);fishUpdate(dt,t);spearUpdate(dt);updateSky(t);
   for(const o of anims)o.userData.anim(t);
   pinG.visible=!fp;composer.render();invMapFrame();if(fp&&!fp.tp&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();renderer.render(vmScene,vmCam);renderer.autoClear=ac;}renderMap();updatePinHud();alienBubble();requestAnimationFrame(frame);
 }
