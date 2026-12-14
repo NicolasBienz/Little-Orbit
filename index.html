@@ -250,6 +250,27 @@ body.fp #rocket:not([hidden]){display:block!important}body.fp #inv:not([hidden])
 .card .q{float:right;font-size:12px;color:var(--cy)}
 .sep{flex:none;width:1px;background:var(--line);margin:4px 2px}
 @media(max-width:700px){#hint{display:none}.card{width:86px}.ic{height:44px}}
+
+/* title menu: the rocket cruising through space behind it */
+#title{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;justify-content:center;gap:34px;padding:0 clamp(24px,8vw,120px);background:linear-gradient(90deg,rgba(4,6,16,.78),rgba(4,6,16,.25) 45%,transparent 70%);pointer-events:none}
+#title[hidden]{display:none}
+.tiLogo{font-size:clamp(44px,7vw,88px);font-weight:800;letter-spacing:-.02em;color:var(--ink);text-shadow:0 4px 30px #000c;line-height:1}
+.tiLogo span{color:var(--cy)}
+.tiNav{display:flex;flex-direction:column;align-items:flex-start;gap:12px;pointer-events:auto}
+.tiNav button{min-width:280px;min-height:48px;padding:10px 22px;text-align:left;font-size:19px;font-weight:600;color:var(--ink);background:rgba(9,9,22,.72);border:1px solid var(--line);border-radius:10px;cursor:pointer;transition:transform .12s,border-color .12s,background .12s}
+.tiNav button:hover,.tiNav button:focus-visible{transform:translateX(6px);border-color:var(--cy);background:rgba(25,240,255,.12);outline:none}
+.tiNav button.go{color:#04121a;background:var(--cy);border-color:var(--cy)}
+.tiNav button.go:hover,.tiNav button.go:focus-visible{background:#7ff7ff}
+body.title #intro{display:none!important}
+#tiCredits{position:fixed;inset:0;z-index:10;background:#000;overflow:hidden;cursor:pointer}
+#tiCredits[hidden]{display:none}
+.tiRoll{position:absolute;left:0;right:0;top:100%;text-align:center;animation:tiRoll 9s linear forwards}
+.tiRoll p{margin:0;font-size:clamp(36px,5vw,60px);font-weight:700;color:#fff;letter-spacing:.04em}
+@keyframes tiRoll{from{transform:translateY(0)}to{transform:translateY(calc(-100vh - 100%))}}
+#tiCredX{position:absolute;right:18px;bottom:18px;padding:8px 16px;min-height:40px;border-radius:8px;background:rgba(9,9,22,.7);border:1px solid var(--line);color:var(--mut);cursor:pointer}
+.tiNav button{transform:none}
+.tiNav button:hover,.tiNav button:focus-visible{transform:none;box-shadow:inset 4px 0 0 var(--cy)}
+.tiNav button.go:hover,.tiNav button.go:focus-visible{box-shadow:inset 4px 0 0 #04121a}
 </style>
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -359,6 +380,9 @@ body.fp #rocket:not([hidden]){display:block!important}body.fp #inv:not([hidden])
 <div id="hotbar" aria-label="Hotbar"></div><div id="hotbarName"></div>
 <div id="fpbar" class="panel"><span>WASD walk · Space jump · C dive · Shift run · click to pick up, chop or open doors · 1–6 or wheel hotbar · T emote · F friends · I inventory · M map · Tab pins · P view · Esc menu</span><button id="bFriends">👥 Friends</button><button id="bInv2">Inventory</button><button id="bEdit" style="color:var(--gr)">Planet editor (B)</button></div>
 <span id="credits" aria-label="Coins">₵ 4,000</span><section id="pins" class="panel" hidden aria-label="Map pins"><header><h2>Map pins</h2><button id="pinsX">Close</button></header><div id="pinsList"></div><button id="pinHere" style="margin-top:8px">📍 Pin where I am</button></section><section id="rinv" class="panel" hidden aria-label="Storage"><header><h2>📦 Storage</h2><button id="rinvX">Close</button></header><p class="rnote">Left-click a stack to pick it all up · right-click to pick up one more each time · click the other side to put it down.</p><div class="stCols"><div><h3>Storage</h3><div id="rinvList" class="stGrid" data-w="S"></div></div><div><h3>Your bag</h3><div id="rinvBag" class="stGrid" data-w="B"></div></div></div></section><div id="fillPanel" class="panel" hidden role="dialog" aria-label="Connector"></div><div id="cross"></div><div id="quest" role="status"></div><div id="minimap" aria-hidden="true"><div id="mmPins"></div><div id="mmArrow"></div><span id="mmKey">M</span></div><div id="pinHud" aria-hidden="true"></div><div id="bpTip"></div><div id="aBub" aria-hidden="true"></div>
+<div id="title" hidden><div class="tiLogo">Little <span>Orbit</span></div>
+<nav class="tiNav" aria-label="Main menu"><button id="tiPlay" class="go">Play</button><button id="tiSet">Settings</button><button id="tiChar">Character customization</button><button id="tiCred">Credits</button></nav></div>
+<div id="tiCredits" hidden><div class="tiRoll"><p>Sheyaa</p></div><button id="tiCredX">Back</button></div>
 <div id="intro"><div id="introCap"></div><button id="introSkip">Skip</button><button id="introRegen">New world</button><button id="introOut">Get out</button><button id="introInv">📦 Storage</button></div>
 <section id="inv" hidden aria-label="Inventory">
  <div class="ivSide ivL panel"><div class="ivHead">You</div><button id="custBtn" class="ivEdit" title="Customize your character" aria-label="Customize your character">✎</button><div id="charHome"><canvas id="charCv" width="200" height="280" aria-label="Your character"></canvas></div>
@@ -1908,6 +1932,7 @@ addEventListener('keydown',e=>{
   if((e.code==='Tab'||e.code==='Escape')&&!$('pins').hidden){e.preventDefault();togglePins();return;}
   if(e.target.closest&&e.target.closest('input,textarea'))return;
   const k=e.code;keys.add(k);
+  if(intro&&intro.menu||!$('title').hidden||!$('tiCredits').hidden){if(k==='Escape'){if(!$('tiCredits').hidden)tiCredClose();else if(!$('menuWrap').hidden)closeMenu();else if(!$('custom').hidden)custClose(false);}return;}
   if(intro){if(k==='Escape')endIntro();return;}
   if(k==='Escape'&&!$('menuWrap').hidden){closeMenu();return;}
   if(k==='KeyI'&&!e.ctrlKey){$('inv').hidden?openInv():closeInv();return;}
@@ -2524,7 +2549,7 @@ function makeFigure(){const skin=new THREE.MeshStandardMaterial({color:0xe2a978,
 function buildChar(){charScene=new THREE.Scene();charScene.add(new THREE.AmbientLight(0xffffff,1.1));const dl=new THREE.DirectionalLight(0xffffff,2);dl.position.set(2,3,4);charScene.add(dl);
   charCam=new THREE.PerspectiveCamera(32,200/280,.1,30);charCam.position.set(0,1.0,3.5);charCam.lookAt(0,.97,0);
   const f=makeFigure();charScene.add(f);charFig=f;}
-function charLoop(){if($('inv').hidden||!charR)return;if(TOON.tpl){if(!TOON.inv){TOON.inv=newToon();charScene.add(TOON.inv.root);}charFig.visible=false;TOON.inv.root.rotation.y=Math.sin(performance.now()/1400)*.7;toonAnim(TOON.inv,1/60,{speed:0,air:false,vy:0,swim:false});charCam.position.set(0,1.0,4.2);charCam.lookAt(0,.9,0);charR.render(charScene,charCam);requestAnimationFrame(charLoop);return;}const has=profile.outfit==='leaf';charFig.visible=has;charFig.rotation.y=Math.sin(performance.now()/1400)*.9;charR.render(charScene,charCam);requestAnimationFrame(charLoop);}
+function charLoop(){if(($('inv').hidden&&$('custom').hidden)||!charR)return;if(TOON.tpl){if(!TOON.inv){TOON.inv=newToon();charScene.add(TOON.inv.root);}charFig.visible=false;TOON.inv.root.rotation.y=Math.sin(performance.now()/1400)*.7;toonAnim(TOON.inv,1/60,{speed:0,air:false,vy:0,swim:false});charCam.position.set(0,1.0,4.2);charCam.lookAt(0,.9,0);charR.render(charScene,charCam);requestAnimationFrame(charLoop);return;}const has=profile.outfit==='leaf';charFig.visible=has;charFig.rotation.y=Math.sin(performance.now()/1400)*.9;charR.render(charScene,charCam);requestAnimationFrame(charLoop);}
 function showChar(){
   if(!charR){try{charR=new THREE.WebGLRenderer({canvas:$('charCv'),antialias:true,alpha:true});charR.setPixelRatio(Math.min(devicePixelRatio,2));charR.setSize(200,280,false);buildChar();}catch(e){return;}}
   if($('quest').textContent.includes('see your character'))quest('');requestAnimationFrame(charLoop);}
@@ -2839,8 +2864,8 @@ function menuTab(m){document.querySelectorAll('#menuTabs button').forEach(b=>b.s
 function renderLook(){document.querySelectorAll('#charSet .lookrow').forEach(r=>{const k=r.dataset.look;r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',TOON.cfg[k]===b.dataset.v));});}
 $('charSet').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;saveLook();renderLook();sfx('pick');});
 $('menuTabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b)menuTab(b.dataset.m);};
-function openMenu(tab){if(intro)return;closePop();$('inv').hidden=$('pins').hidden=true;showSet();menuTab(tab||'set');$('unstuck').disabled=!fp;$('menuWrap').hidden=false;if(fp)try{document.exitPointerLock();}catch(e){}}
-function closeMenu(){$('menuWrap').hidden=true;canvas.focus();}
+function openMenu(tab){if(intro&&!intro.menu)return;closePop();$('inv').hidden=$('pins').hidden=true;showSet();menuTab(tab||'set');$('unstuck').disabled=!fp;$('menuWrap').hidden=false;if(fp)try{document.exitPointerLock();}catch(e){}}
+function closeMenu(){$('menuWrap').hidden=true;$('menuX').textContent='Resume';$('unstuck').hidden=false;if(intro&&intro.menu){$('title').hidden=false;$('tiSet').focus();return;}canvas.focus();}
 /* Unstuck: hop to the nearest spot where you fit, preferring the floor you're on, then anywhere dry */
 function unstuck(){if(!fp){toast('Unstuck works while you are walking around');return;}
   const P=fp.p.clone(),[e1,e2]=basisAt(P),y0=fp.y;
@@ -2867,7 +2892,7 @@ function sfx(k){try{({pick:()=>{tone(660,880,.08,'triangle',.18);tone(990,1320,.
   craft:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,f,.18,'triangle',.14,i*.08));},built:()=>{[392,494,587].forEach(f=>tone(f,f,.5,'sine',.1));tone(784,784,.35,'triangle',.08,.12);},
   alien:()=>{tone(1200,1900,.07,'square',.06);tone(1500,2300,.07,'square',.06,.1);},leaf:()=>noise(.5,2500,.8,.12,'highpass'),
   splashOut:()=>noise(.35,1400,.8,.25,'bandpass')})[k]?.();}catch(e){}}
-try{if(!localStorage.getItem(KEY+'-esc')){localStorage.setItem(KEY+'-esc','1');setTimeout(()=>toast('Press Esc for the menu: controls, tutorial and settings'),4000);}}catch(e){}
+try{if(!localStorage.getItem(KEY+'-esc')){localStorage.setItem(KEY+'-esc','1');const escHint=()=>{if(!$('title').hidden||intro)return setTimeout(escHint,1500);toast('Press Esc for the menu: controls, tutorial and settings');};setTimeout(escHint,4000);}}catch(e){}
 /* ---------- rocket storage: what survived the crash ---------- */
 const RITEMS={appleseed:['🌱','Apple tree seeds','From Earth. Plant one to grow an apple tree (needs 1 seed and 1 stick).'],birdseed:['🌻','Birdseed','Rocket fuel, believe it or not: the engine runs on birdseed. Load it from inside the rocket. Grow more with sunflowers, or dig with a hoe.'],
   fabricator:['🖨️','Fabricator (broken)','It could make anything, if it worked. Sparks a little when you shake it.'],computer:['💻','Computer','The ship\'s computer. It needs a power supply to start.']};
@@ -3184,7 +3209,7 @@ let custSnap=null;
 function custOpen(){custSnap={...TOON.cfg};$('cuCtl').innerHTML=$('charSet').innerHTML.replace(/<p class="mnote">[\s\S]*?<\/p>/,'');$('cuPrev').appendChild($('charCv'));$('custom').hidden=false;custMark();}
 function custMark(){$('cuCtl').querySelectorAll('.lookrow').forEach(r=>{const k=r.dataset.look;r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',TOON.cfg[k]===b.dataset.v));});}
 function custRefresh(){if(TOON.inv){TOON.inv.root.removeFromParent();TOON.inv=null;}}
-function custClose(ok){if(!ok&&custSnap)Object.assign(TOON.cfg,custSnap);custSnap=null;$('charHome').appendChild($('charCv'));$('custom').hidden=true;custRefresh();if(ok){saveLook();toast('Looking good!',true);}renderLook();}
+function custClose(ok){if(!ok&&custSnap)Object.assign(TOON.cfg,custSnap);custSnap=null;$('charHome').appendChild($('charCv'));$('custom').hidden=true;custRefresh();if(ok){saveLook();toast('Looking good!',true);}renderLook();if(intro&&intro.menu){$('title').hidden=false;$('tiChar').focus();}}
 $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel').onclick=()=>custClose(false);
 $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;TOON.cfg[b.closest('.lookrow').dataset.look]=b.dataset.v;custMark();custRefresh();sfx('pick');});
 $('invCraft').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=RECIPES.find(x=>x.id===b.dataset.c);if(!c||!have(c.need))return;
@@ -3245,7 +3270,13 @@ function puff(pos,col,sz,vel,life,grav){const m=new THREE.Mesh(SPH,new THREE.Mes
 const bez=(a,b,c,t)=>a.clone().multiplyScalar((1-t)*(1-t)).addScaledVector(b,2*t*(1-t)).addScaledVector(c,t*t);
 function introUpdate(dt){
   const I=intro;I.t+=dt;const t=I.t,P=I.P,end=I.end,Y=new V3(0,1,0);let rp,look,camPos,cap;
-  if(t<3){const k=t/3,dv=I.C.clone().sub(I.S0).normalize();rp=I.S0.clone().lerp(I.C,k);I.ast.position.copy(I.A0.clone().lerp(I.C,k));I.ast.rotation.x+=dt;I.ast.rotation.y+=dt*.7;
+  if(I.menu){/* title menu: the rocket cruising through deep space, seen from the planet side so only stars are behind it */
+    const dv=I.C.clone().sub(I.S0).normalize(),rad=I.S0.clone().normalize(),side=new V3().crossVectors(rad,dv).normalize();
+    rp=I.S0.clone().addScaledVector(rad,Math.sin(t*.9)*.12);I.g.quaternion.setFromUnitVectors(Y,dv);I.g.rotateY(t*.35);
+    if(Math.random()<.8)puff(rp.clone().addScaledVector(dv,-1.5),Math.random()<.5?0xffb060:0xff7a2a,.18+Math.random()*.1,dv.clone().multiplyScalar(-6-Math.random()*3),.7);
+    I.flame.scale.y=.7+Math.random()*.6;cap='';const a=t*.08;
+    camPos=rp.clone().addScaledVector(rad,-3.2).addScaledVector(side,Math.cos(a)*6.5).addScaledVector(dv,Math.sin(a)*3+1.2);look=rp.clone().addScaledVector(side,-1.6);}
+  else if(t<3){const k=t/3,dv=I.C.clone().sub(I.S0).normalize();rp=I.S0.clone().lerp(I.C,k);I.ast.position.copy(I.A0.clone().lerp(I.C,k));I.ast.rotation.x+=dt;I.ast.rotation.y+=dt*.7;
     I.g.quaternion.setFromUnitVectors(Y,dv);if(Math.random()<.7)puff(rp.clone().addScaledVector(dv,-1.6),0xffb060,.22,null,.4);
     cap='Almost home…';camPos=I.C.clone().addScaledVector(P,R*1.1).addScaledVector(I.e[1],R*1.6);look=rp.clone().lerp(I.C,.35);}
   else if(t<7){const k=(t-3)/4;
@@ -3273,7 +3304,17 @@ function endIntro(){if(!intro)return;const I=intro;$('introInv').style.display='
   let tg=shore.clone().sub(wp);tg.addScaledVector(wp,-tg.dot(wp));if(tg.lengthSq()<1e-9)tg=basisAt(wp)[0];tg.normalize();
   const spawn=wp.clone().applyAxisAngle(new V3().crossVectors(wp,tg).normalize(),2/R);enterFP(spawn,shore);
   toast('Swim to shore · then gather sticks, small rocks and leaves (I for inventory)',true);}
-$('introSkip').onclick=endIntro;$('introOut').onclick=endIntro;
+$('introSkip').onclick=endIntro;
+/* ---------- title menu: Play, Settings, Character customization, Credits ---------- */
+function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=false;}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
+function playFromTitle(){$('title').hidden=true;document.body.classList.remove('title');tiCredClose();
+  if(!intro)return;
+  if(intro.first){intro.menu=false;intro.t=0;intro.ast.visible=true;return;}/* first landing: the asteroid hits and the crash plays on */
+  const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');}
+function tiCredOpen(){const r=$('tiCredits').querySelector('.tiRoll');r.style.animation='none';void r.offsetWidth;r.style.animation='';$('tiCredits').hidden=false;}
+function tiCredClose(){$('tiCredits').hidden=true;if(!$('title').hidden)$('tiPlay').focus();}
+$('tiPlay').onclick=playFromTitle;$('tiSet').onclick=()=>{$('title').hidden=true;openMenu('set');$('menuX').textContent='Back';$('unstuck').hidden=true;};$('tiChar').onclick=()=>{$('title').hidden=true;custOpen();showChar();};$('tiCred').onclick=tiCredOpen;
+$('tiCredits').onclick=tiCredClose;$('tiCredits').querySelector('.tiRoll').addEventListener('animationend',tiCredClose);$('introOut').onclick=endIntro;
 /* first landing only: don't like the planet? roll a fresh one (new lakes, rivers, trees and rocks; water stays 20-50%) and land again */
 $('introRegen').onclick=()=>{if(!intro?.first)return;const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;
   const old=state,st=starter(old.size||20,old.theme||'earth');st.name=old.name;st.credits=old.credits;enterWorld(st,active);
@@ -3281,7 +3322,7 @@ $('introRegen').onclick=()=>{if(!intro?.first)return;const I=intro;scene.remove(
 
 
 /* ---------- loop ---------- */
-applyLevel();rebuild();commit();renderTray();renderLevel();if(!profile.introDone)setTimeout(startIntro,500);
+applyLevel();rebuild();commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
 function frame(){
   hexG.visible=!!SET.hex&&!fp&&!intro;

@@ -106,6 +106,7 @@ addEventListener('keydown',e=>{
   if((e.code==='Tab'||e.code==='Escape')&&!$('pins').hidden){e.preventDefault();togglePins();return;}
   if(e.target.closest&&e.target.closest('input,textarea'))return;
   const k=e.code;keys.add(k);
+  if(intro&&intro.menu||!$('title').hidden||!$('tiCredits').hidden){if(k==='Escape'){if(!$('tiCredits').hidden)tiCredClose();else if(!$('menuWrap').hidden)closeMenu();else if(!$('custom').hidden)custClose(false);}return;}
   if(intro){if(k==='Escape')endIntro();return;}
   if(k==='Escape'&&!$('menuWrap').hidden){closeMenu();return;}
   if(k==='KeyI'&&!e.ctrlKey){$('inv').hidden?openInv():closeInv();return;}

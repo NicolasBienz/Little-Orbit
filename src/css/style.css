@@ -241,3 +241,24 @@ body.fp #rocket:not([hidden]){display:block!important}body.fp #inv:not([hidden])
 .card .q{float:right;font-size:12px;color:var(--cy)}
 .sep{flex:none;width:1px;background:var(--line);margin:4px 2px}
 @media(max-width:700px){#hint{display:none}.card{width:86px}.ic{height:44px}}
+
+/* title menu: the rocket cruising through space behind it */
+#title{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;justify-content:center;gap:34px;padding:0 clamp(24px,8vw,120px);background:linear-gradient(90deg,rgba(4,6,16,.78),rgba(4,6,16,.25) 45%,transparent 70%);pointer-events:none}
+#title[hidden]{display:none}
+.tiLogo{font-size:clamp(44px,7vw,88px);font-weight:800;letter-spacing:-.02em;color:var(--ink);text-shadow:0 4px 30px #000c;line-height:1}
+.tiLogo span{color:var(--cy)}
+.tiNav{display:flex;flex-direction:column;align-items:flex-start;gap:12px;pointer-events:auto}
+.tiNav button{min-width:280px;min-height:48px;padding:10px 22px;text-align:left;font-size:19px;font-weight:600;color:var(--ink);background:rgba(9,9,22,.72);border:1px solid var(--line);border-radius:10px;cursor:pointer;transition:transform .12s,border-color .12s,background .12s}
+.tiNav button:hover,.tiNav button:focus-visible{transform:translateX(6px);border-color:var(--cy);background:rgba(25,240,255,.12);outline:none}
+.tiNav button.go{color:#04121a;background:var(--cy);border-color:var(--cy)}
+.tiNav button.go:hover,.tiNav button.go:focus-visible{background:#7ff7ff}
+body.title #intro{display:none!important}
+#tiCredits{position:fixed;inset:0;z-index:10;background:#000;overflow:hidden;cursor:pointer}
+#tiCredits[hidden]{display:none}
+.tiRoll{position:absolute;left:0;right:0;top:100%;text-align:center;animation:tiRoll 9s linear forwards}
+.tiRoll p{margin:0;font-size:clamp(36px,5vw,60px);font-weight:700;color:#fff;letter-spacing:.04em}
+@keyframes tiRoll{from{transform:translateY(0)}to{transform:translateY(calc(-100vh - 100%))}}
+#tiCredX{position:absolute;right:18px;bottom:18px;padding:8px 16px;min-height:40px;border-radius:8px;background:rgba(9,9,22,.7);border:1px solid var(--line);color:var(--mut);cursor:pointer}
+.tiNav button{transform:none}
+.tiNav button:hover,.tiNav button:focus-visible{transform:none;box-shadow:inset 4px 0 0 var(--cy)}
+.tiNav button.go:hover,.tiNav button.go:focus-visible{box-shadow:inset 4px 0 0 #04121a}

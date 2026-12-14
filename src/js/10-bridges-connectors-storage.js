@@ -178,8 +178,8 @@ function menuTab(m){document.querySelectorAll('#menuTabs button').forEach(b=>b.s
 function renderLook(){document.querySelectorAll('#charSet .lookrow').forEach(r=>{const k=r.dataset.look;r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',TOON.cfg[k]===b.dataset.v));});}
 $('charSet').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;saveLook();renderLook();sfx('pick');});
 $('menuTabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b)menuTab(b.dataset.m);};
-function openMenu(tab){if(intro)return;closePop();$('inv').hidden=$('pins').hidden=true;showSet();menuTab(tab||'set');$('unstuck').disabled=!fp;$('menuWrap').hidden=false;if(fp)try{document.exitPointerLock();}catch(e){}}
-function closeMenu(){$('menuWrap').hidden=true;canvas.focus();}
+function openMenu(tab){if(intro&&!intro.menu)return;closePop();$('inv').hidden=$('pins').hidden=true;showSet();menuTab(tab||'set');$('unstuck').disabled=!fp;$('menuWrap').hidden=false;if(fp)try{document.exitPointerLock();}catch(e){}}
+function closeMenu(){$('menuWrap').hidden=true;$('menuX').textContent='Resume';$('unstuck').hidden=false;if(intro&&intro.menu){$('title').hidden=false;$('tiSet').focus();return;}canvas.focus();}
 /* Unstuck: hop to the nearest spot where you fit, preferring the floor you're on, then anywhere dry */
 function unstuck(){if(!fp){toast('Unstuck works while you are walking around');return;}
   const P=fp.p.clone(),[e1,e2]=basisAt(P),y0=fp.y;
@@ -206,7 +206,7 @@ function sfx(k){try{({pick:()=>{tone(660,880,.08,'triangle',.18);tone(990,1320,.
   craft:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,f,.18,'triangle',.14,i*.08));},built:()=>{[392,494,587].forEach(f=>tone(f,f,.5,'sine',.1));tone(784,784,.35,'triangle',.08,.12);},
   alien:()=>{tone(1200,1900,.07,'square',.06);tone(1500,2300,.07,'square',.06,.1);},leaf:()=>noise(.5,2500,.8,.12,'highpass'),
   splashOut:()=>noise(.35,1400,.8,.25,'bandpass')})[k]?.();}catch(e){}}
-try{if(!localStorage.getItem(KEY+'-esc')){localStorage.setItem(KEY+'-esc','1');setTimeout(()=>toast('Press Esc for the menu: controls, tutorial and settings'),4000);}}catch(e){}
+try{if(!localStorage.getItem(KEY+'-esc')){localStorage.setItem(KEY+'-esc','1');const escHint=()=>{if(!$('title').hidden||intro)return setTimeout(escHint,1500);toast('Press Esc for the menu: controls, tutorial and settings');};setTimeout(escHint,4000);}}catch(e){}
 /* ---------- rocket storage: what survived the crash ---------- */
 const RITEMS={appleseed:['🌱','Apple tree seeds','From Earth. Plant one to grow an apple tree (needs 1 seed and 1 stick).'],birdseed:['🌻','Birdseed','Rocket fuel, believe it or not: the engine runs on birdseed. Load it from inside the rocket. Grow more with sunflowers, or dig with a hoe.'],
   fabricator:['🖨️','Fabricator (broken)','It could make anything, if it worked. Sparks a little when you shake it.'],computer:['💻','Computer','The ship\'s computer. It needs a power supply to start.']};

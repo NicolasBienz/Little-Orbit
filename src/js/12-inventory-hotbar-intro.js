@@ -64,7 +64,7 @@ let custSnap=null;
 function custOpen(){custSnap={...TOON.cfg};$('cuCtl').innerHTML=$('charSet').innerHTML.replace(/<p class="mnote">[\s\S]*?<\/p>/,'');$('cuPrev').appendChild($('charCv'));$('custom').hidden=false;custMark();}
 function custMark(){$('cuCtl').querySelectorAll('.lookrow').forEach(r=>{const k=r.dataset.look;r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',TOON.cfg[k]===b.dataset.v));});}
 function custRefresh(){if(TOON.inv){TOON.inv.root.removeFromParent();TOON.inv=null;}}
-function custClose(ok){if(!ok&&custSnap)Object.assign(TOON.cfg,custSnap);custSnap=null;$('charHome').appendChild($('charCv'));$('custom').hidden=true;custRefresh();if(ok){saveLook();toast('Looking good!',true);}renderLook();}
+function custClose(ok){if(!ok&&custSnap)Object.assign(TOON.cfg,custSnap);custSnap=null;$('charHome').appendChild($('charCv'));$('custom').hidden=true;custRefresh();if(ok){saveLook();toast('Looking good!',true);}renderLook();if(intro&&intro.menu){$('title').hidden=false;$('tiChar').focus();}}
 $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel').onclick=()=>custClose(false);
 $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;TOON.cfg[b.closest('.lookrow').dataset.look]=b.dataset.v;custMark();custRefresh();sfx('pick');});
 $('invCraft').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=RECIPES.find(x=>x.id===b.dataset.c);if(!c||!have(c.need))return;
@@ -125,7 +125,13 @@ function puff(pos,col,sz,vel,life,grav){const m=new THREE.Mesh(SPH,new THREE.Mes
 const bez=(a,b,c,t)=>a.clone().multiplyScalar((1-t)*(1-t)).addScaledVector(b,2*t*(1-t)).addScaledVector(c,t*t);
 function introUpdate(dt){
   const I=intro;I.t+=dt;const t=I.t,P=I.P,end=I.end,Y=new V3(0,1,0);let rp,look,camPos,cap;
-  if(t<3){const k=t/3,dv=I.C.clone().sub(I.S0).normalize();rp=I.S0.clone().lerp(I.C,k);I.ast.position.copy(I.A0.clone().lerp(I.C,k));I.ast.rotation.x+=dt;I.ast.rotation.y+=dt*.7;
+  if(I.menu){/* title menu: the rocket cruising through deep space, seen from the planet side so only stars are behind it */
+    const dv=I.C.clone().sub(I.S0).normalize(),rad=I.S0.clone().normalize(),side=new V3().crossVectors(rad,dv).normalize();
+    rp=I.S0.clone().addScaledVector(rad,Math.sin(t*.9)*.12);I.g.quaternion.setFromUnitVectors(Y,dv);I.g.rotateY(t*.35);
+    if(Math.random()<.8)puff(rp.clone().addScaledVector(dv,-1.5),Math.random()<.5?0xffb060:0xff7a2a,.18+Math.random()*.1,dv.clone().multiplyScalar(-6-Math.random()*3),.7);
+    I.flame.scale.y=.7+Math.random()*.6;cap='';const a=t*.08;
+    camPos=rp.clone().addScaledVector(rad,-3.2).addScaledVector(side,Math.cos(a)*6.5).addScaledVector(dv,Math.sin(a)*3+1.2);look=rp.clone().addScaledVector(side,-1.6);}
+  else if(t<3){const k=t/3,dv=I.C.clone().sub(I.S0).normalize();rp=I.S0.clone().lerp(I.C,k);I.ast.position.copy(I.A0.clone().lerp(I.C,k));I.ast.rotation.x+=dt;I.ast.rotation.y+=dt*.7;
     I.g.quaternion.setFromUnitVectors(Y,dv);if(Math.random()<.7)puff(rp.clone().addScaledVector(dv,-1.6),0xffb060,.22,null,.4);
     cap='Almost home…';camPos=I.C.clone().addScaledVector(P,R*1.1).addScaledVector(I.e[1],R*1.6);look=rp.clone().lerp(I.C,.35);}
   else if(t<7){const k=(t-3)/4;
@@ -153,7 +159,17 @@ function endIntro(){if(!intro)return;const I=intro;$('introInv').style.display='
   let tg=shore.clone().sub(wp);tg.addScaledVector(wp,-tg.dot(wp));if(tg.lengthSq()<1e-9)tg=basisAt(wp)[0];tg.normalize();
   const spawn=wp.clone().applyAxisAngle(new V3().crossVectors(wp,tg).normalize(),2/R);enterFP(spawn,shore);
   toast('Swim to shore · then gather sticks, small rocks and leaves (I for inventory)',true);}
-$('introSkip').onclick=endIntro;$('introOut').onclick=endIntro;
+$('introSkip').onclick=endIntro;
+/* ---------- title menu: Play, Settings, Character customization, Credits ---------- */
+function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=false;}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
+function playFromTitle(){$('title').hidden=true;document.body.classList.remove('title');tiCredClose();
+  if(!intro)return;
+  if(intro.first){intro.menu=false;intro.t=0;intro.ast.visible=true;return;}/* first landing: the asteroid hits and the crash plays on */
+  const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');}
+function tiCredOpen(){const r=$('tiCredits').querySelector('.tiRoll');r.style.animation='none';void r.offsetWidth;r.style.animation='';$('tiCredits').hidden=false;}
+function tiCredClose(){$('tiCredits').hidden=true;if(!$('title').hidden)$('tiPlay').focus();}
+$('tiPlay').onclick=playFromTitle;$('tiSet').onclick=()=>{$('title').hidden=true;openMenu('set');$('menuX').textContent='Back';$('unstuck').hidden=true;};$('tiChar').onclick=()=>{$('title').hidden=true;custOpen();showChar();};$('tiCred').onclick=tiCredOpen;
+$('tiCredits').onclick=tiCredClose;$('tiCredits').querySelector('.tiRoll').addEventListener('animationend',tiCredClose);$('introOut').onclick=endIntro;
 /* first landing only: don't like the planet? roll a fresh one (new lakes, rivers, trees and rocks; water stays 20-50%) and land again */
 $('introRegen').onclick=()=>{if(!intro?.first)return;const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;
   const old=state,st=starter(old.size||20,old.theme||'earth');st.name=old.name;st.credits=old.credits;enterWorld(st,active);

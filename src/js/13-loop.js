@@ -1,5 +1,5 @@
 /* ---------- loop ---------- */
-applyLevel();rebuild();commit();renderTray();renderLevel();if(!profile.introDone)setTimeout(startIntro,500);
+applyLevel();rebuild();commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
 function frame(){
   hexG.visible=!!SET.hex&&!fp&&!intro;
