@@ -255,3 +255,6 @@ body.title #intro{display:none!important}
 .tiNav button.go:hover,.tiNav button.go:focus-visible{box-shadow:inset 4px 0 0 #04121a}
 #rdot{display:none;position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.65);z-index:5;pointer-events:none}
 body.inrocket:not(.flying) #rdot{display:block}
+body.diving #hotbar,body.diving #fpbar,body.diving #cross,body.diving #pinHud,body.diving #rdot{display:none!important}
+body.diving #bpTip{display:none!important}
+body.rkout #rdot{display:none!important}

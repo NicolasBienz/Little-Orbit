@@ -22,7 +22,7 @@ function fpRise(dy){if(!dy)return;
   const F=up?null:fpLotUp(1.6);if(F)up=F.c;if(!up){fp.y+=dy;return;}
   const P=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(up,dy),np=P.clone().normalize(),q=new THREE.Quaternion().setFromUnitVectors(fp.p,np);
   fp.p.copy(np);fp.y=P.length()-R;fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();}
-function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCam();return;}if(fp&&fp.inRocket&&rkInside){rocketCam();return;}
+function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCam();return;}if(fp&&fp.inRocket&&rkInside){rocketCam();return;}if(fp&&fp.dive){diveUpdate(Math.min(dt,.05));return;}
   let focus,cf=cam.f,ct=cam.t;
   if(intro){focus=introUpdate(dt);if(!intro)return;cf=focus.clone().normalize();ct=basisAt(cf)[0];}
   else if(fp){cf=fp.p;ct=fp.f;focus=fp.p.clone().multiplyScalar(R);

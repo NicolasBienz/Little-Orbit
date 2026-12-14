@@ -109,7 +109,7 @@ function genLoose(st){const R0=(st.size||20)/2,keepR=R;R=R0;let n=0;
 
 /* ---------- first-time intro: an asteroid hits your rocket, it crashes into the water and bobs back up ---------- */
 let intro=null;
-const RK_S=[1,1,1];const rkClone=m=>{const c=m.clone(true);c.scale.set(...RK_S);return c;};
+const RK_S=[1,1,1];const rkClone=m=>{const c=m.clone(true);c.scale.set(...RK_S);try{realGlass(c);}catch(e){}return c;};
 function rocketModel(kind='junk'){const g=new THREE.Group();g.userData.rk=kind;useModel('rocket_'+kind,m=>{if(g.userData.rk===kind)g.add(rkClone(m));});return g;}
 function swapRocket(g,kind){g.userData.rk=kind;for(const c of[...g.children])if(!c.userData.keep)g.remove(c);useModel('rocket_'+kind,m=>{if(g.userData.rk===kind)g.add(rkClone(m));});}
 function farthestWater(){let best=null,bd=0;for(const d of FIB){const w=waterDist(d);if(w<bd){bd=w;best=d;}}return best;}
