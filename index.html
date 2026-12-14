@@ -93,15 +93,6 @@ body.regen #introOut{transform:translateX(8px)}
 #flyV .port{position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,transparent 0 38vmin,#c9d2da 38.4vmin,#8d99a4 41vmin,#1b1f26 42vmin)}
 #dlg{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);width:min(640px,calc(100% - 30px));z-index:15;background:#f1ede3;color:#111;border:4px solid #111;border-radius:14px;padding:14px 18px 10px;box-shadow:6px 6px 0 #111;font-family:Georgia,'Times New Roman',serif}#dlg[hidden]{display:none}
 #dlgName{font:800 15px system-ui;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}#dlgText{font-size:20px;line-height:1.35}#dlgHint{font:600 12px system-ui;color:#555;text-align:right;margin-top:6px}
-#rrV[hidden]{display:none!important}#rrV{position:fixed;inset:0;z-index:12;display:grid;place-items:center;background:rgba(5,6,10,.55);pointer-events:none}#rrV .rrS{width:min(520px,90vw);height:auto;filter:drop-shadow(0 8px 30px #000)}
-#rrV .cap{position:absolute;left:50%;bottom:8vh;transform:translateX(-50%);color:#fff;font:700 18px system-ui;text-shadow:0 2px 6px #000}
-#rrV .rrHand{transform:translateX(-140px);transition:transform .8s cubic-bezier(.2,.8,.3,1)}#rrV.s1 .rrHand{transform:translateX(30px)}#rrV.s3 .rrHand{transform:translateX(-160px)}
-#rrV .rrSeedsHand{transition:transform .5s ease-in,opacity .5s}#rrV.s2 .rrSeedsHand{transform:translate(-2px,72px);opacity:0}#rrV.s2 .rrSeedsBowl{opacity:1;transition:opacity .2s .45s}#rrV.s4 .rrSeedsBowl{opacity:0;transition:opacity .8s}
-#rrV.s3 .rrHead{animation:rrPeck .4s ease-in-out 3}@keyframes rrPeck{50%{transform:rotate(-38deg) translate(-12px,40px)}}
-#rrV.s4 .rrSay{opacity:1;transition:opacity .15s}#rrV.s5 .rrSay{opacity:0;transition:opacity .3s .5s}
-#rrV.s5 .rrWheel{animation:rrSpin .18s linear infinite}@keyframes rrSpin{to{transform:rotate(-360deg)}}#rrV .rrLines{opacity:0}#rrV.s5 .rrLines{opacity:1;animation:rrLine .12s linear infinite}@keyframes rrLine{50%{transform:translateX(-14px)}}
-#rrV.s5 .rrLegs{opacity:0}#rrV.s5 .rrBlur{opacity:1;animation:rrSpinB .1s linear infinite;transform-origin:228px 228px}@keyframes rrSpinB{to{transform:rotate(360deg)}}#rrV.s5 .rrBird{animation:rrBob .12s ease-in-out infinite}@keyframes rrBob{50%{transform:translateY(-4px) rotate(-6deg)}}
-#rrV.s5 .rrS{animation:rrShake .08s linear infinite}@keyframes rrShake{25%{transform:translate(2px,-1px)}75%{transform:translate(-2px,1px)}}#rrV.s6{opacity:0;transition:opacity .6s}
 #fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20;transition:opacity .35s}
 body.flying #hotbar,body.flying #fpbar,body.flying #cross,body.flying #pinHud,body.flying #minimap,body.scoping #hotbar,body.scoping #fpbar,body.scoping #cross,body.scoping #pinHud{display:none!important}
 #rcock{position:fixed;right:16px;bottom:16px;width:min(380px,calc(100% - 32px));padding:14px 16px;z-index:9}#rcock header{display:flex;justify-content:space-between;align-items:center;gap:8px}#rcock h2{margin:0;font-size:18px;color:var(--cy)}
@@ -396,7 +387,7 @@ body.title #intro{display:none!important}
 <div id="craft" hidden><div class="panel"><canvas id="craftCv" width="360" height="270"></canvas><b id="craftT"></b></div></div>
 <section id="friends" class="panel" hidden aria-label="Friends"><header><h2>👥 Friends</h2><button id="frX">Close</button></header><div id="frBody"></div></section>
 <div id="scopeV" hidden><div class="ring"></div><div class="cap" id="scopeCap"></div></div>
-<div id="flyV" hidden><div class="port"></div><div class="cap" id="flyCap"></div></div><div id="fade"></div><div id="rrV" hidden></div><div id="dlg" hidden role="dialog" aria-live="polite"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgHint"></div></div>
+<div id="flyV" hidden><div class="port"></div><div class="cap" id="flyCap"></div></div><div id="fade"></div><div id="dlg" hidden role="dialog" aria-live="polite"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgHint"></div></div>
 <section id="rcock" class="panel" hidden aria-label="Inside your rocket"><header><h2>🚀 Cockpit</h2><button id="rcOut">Climb out (E)</button></header><div id="rcBody"></div></section>
 <section id="rocket" class="panel" hidden aria-label="Your rocket"><header><h2>Your rocket</h2><button id="rkInv">🚀 Storage</button><button id="rkX">Close</button></header><div id="rkBody"></div></section>
 <div id="pop" class="panel" hidden role="dialog" aria-label="Object options"><b id="popT"></b><div id="popC" aria-label="Colours"></div>
@@ -2076,11 +2067,13 @@ function enterRocket(){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R0.o
   rkInside={mdl,p:fp.p.clone(),y:fp.y,o:R0.o};fp.inRocket=1;camera.near=.01;camera.updateProjectionMatrix();
   /* from inside: hide the ink shells (they'd paint the cabin black) and the empty seat */
   R0.o.traverse(m=>{if(m.isMesh&&(m.userData.ink||m.name==='Seat'||m.name==='Cabin')){m.userData.hidIn=m.visible;m.visible=false;}});
-  document.body.classList.add('inrocket');try{document.exitPointerLock();}catch(e){}rkInside.pitch=-.5;mountScreen(mdl);renderCock();toast('Click the screen to fly · drag to look around · P outside view · E climb out',true);
+  document.body.classList.add('inrocket');try{document.exitPointerLock();}catch(e){}rkInside.pitch=-.5;mountScreen(mdl);mountEngine(mdl);renderCock();toast('Click the screen to fly · drag to look around · P outside view · E climb out',true);
   try{tone(880,880,.12,'square',.05);tone(660,660,.12,'square',.05,.16);tone(880,880,.2,'square',.05,.32);}catch(e){}}
-function exitRocket(){if(!rkInside)return;unmountScreen();rkInside.o.traverse(m=>{if(m.isMesh&&m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});
+function exitRocket(){if(!rkInside)return;unmountScreen();unmountEngine();rkInside.o.traverse(m=>{if(m.isMesh&&m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});
   fp.p.copy(rkInside.p);fp.y=rkInside.y;fp.vy=0;fp.inRocket=0;rkInside=null;camera.near=.1;camera.updateProjectionMatrix();document.body.classList.remove('inrocket');$('rcock').hidden=true;canvas.focus();}
-function rocketCam(){const m=rkInside.mdl,R0=rkInside;m.updateMatrixWorld(true);const out=!!fp.tp;
+function rocketCam(){const m=rkInside.mdl,R0=rkInside;m.updateMatrixWorld(true);
+  if(ENG.cine){const c=engineUpdate();if(c){if(R0.out){R0.out=false;R0.o.traverse(o=>{if(o.isMesh&&o.userData.hidIn!=null)o.visible=false;});camera.near=.01;camera.updateProjectionMatrix();}camera.position.copy(c.pos);camera.up.copy(m.localToWorld(new V3(0,1,0)).sub(m.localToWorld(new V3(0,0,0))).normalize());camera.lookAt(c.look);return;}}
+  const out=!!fp.tp;
   if(out!==R0.out){R0.out=out;R0.o.traverse(o=>{if(o.isMesh&&o.userData.hidIn!=null)o.visible=out?o.userData.hidIn:false;});camera.near=out?.1:.01;camera.updateProjectionMatrix();}
   const yw=R0.yaw||0,pt=R0.pitch||0,up=m.localToWorld(new V3(0,1,0)).sub(m.localToWorld(new V3(0,0,0))).normalize();
   if(out){/* outside: orbit the rocket */const c=m.localToWorld(new V3(0,.75,0)),off=new V3(Math.sin(yw)*5.5,2+pt*6,Math.cos(yw)*5.5),pos=m.localToWorld(off.add(new V3(0,0,0)));camera.position.copy(pos);camera.up.copy(up);camera.lookAt(c);return;}
@@ -2108,7 +2101,7 @@ function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d')
   txt('ROCKET OS 1.0',28,34,28);txt(`BIRDSEED  BAG ${B}  HOLD ${Hs}`,W-28,34,22,G,'right');x.fillStyle=D;x.fillRect(28,58,W-56,3);
   const msg=L<1?'ENGINE OFFLINE · REPAIR TO LEVEL 1':rkDest?'DESTINATION SET · FEED THE ENGINE':'WHERE TO? · CHOOSE A DESTINATION';txt('> '+msg+(Math.floor(Date.now()/500)%2?'_':''),28,92,24,A);
   txt('1. DESTINATION',28,140,22,D);let bx_=28;for(const[k,n,req]of dests){const ok=L>=req,lab=ok?(rkDest===k?'▶ ':'')+n:`${n} · LVL ${req}`,w=Math.min(360,Math.max(200,lab.length*14+40));btn('d:'+k,lab,bx_,160,w,58,ok,rkDest===k);bx_+=w+14;}
-  txt('2. FEED THE ENGINE · 1 BIRDSEED PER TRIP',28,252,22,D);btn('feed','FEED ROADRUNNER & LAUNCH',28,272,W-56,70,!!can,true);
+  txt('2. FEED THE ENGINE · 1 BIRDSEED PER TRIP',28,252,22,D);btn('feed','FEED THE ENGINE & LAUNCH',28,272,W-56,70,!!can,true);
   if(!(B+Hs))txt('NO BIRDSEED · GROW SUNFLOWERS OR DIG WITH A HOE',28,366,20,A);
   btn('repair','REPAIRS',28,400,230,62);btn('store','STORAGE',274,400,230,62);btn('out','CLIMB OUT',520,400,252,62);
   CK.tex.needsUpdate=true;}
@@ -2119,39 +2112,103 @@ function screenHover(cx,cy){const b=screenHit(cx,cy),id=b?.id||null;canvas.style
 function screenClick(cx,cy){const b=screenHit(cx,cy);if(!b?.id)return;const k=b.id,S=rinv();try{tone(660,880,.06,'square',.04);}catch(e){}
   if(k.startsWith('d:')){rkDest=k.slice(2);renderCock();return;}
   if(k==='feed'){if(profile.level<1||!rkDest)return;const src=(profile.res.birdseed||0)>0?profile.res:(S.birdseed||0)>0?S:null;if(!src)return toast('No birdseed');src.birdseed--;saveProfile();renderInv();
-    const dest=rkDest;prepareDest(dest);playRoadrunner(()=>startFlight(dest));return;}
+    const dest=rkDest;prepareDest(dest);playEngine(()=>startFlight(dest));return;}
   if(k==='repair'){$('rocket').hidden=false;renderRocket();return;}if(k==='store'){openRinv();return;}if(k==='out'){canvas.style.cursor='';exitRocket();}}
 setInterval(()=>{if(rkInside&&!flight)renderCock();},500);
-/* ---------- the engine: a tiny cartoon roadrunner in a running wheel. Hand it birdseed and it runs the rocket into space ---------- */
-const RR_SVG=`<svg viewBox="0 0 400 300" class="rrS" aria-label="A tiny roadrunner in the rocket's engine wheel">
- <defs><radialGradient id="rrBg" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#3a3f4a"/><stop offset="1" stop-color="#15171c"/></radialGradient></defs>
- <circle cx="200" cy="150" r="146" fill="url(#rrBg)" stroke="#c9d2da" stroke-width="8"/>
- ${Array.from({length:10},(_,i)=>{const a=i/10*Math.PI*2;return`<circle cx="${200+Math.cos(a)*138}" cy="${150+Math.sin(a)*138}" r="3.5" fill="#8d99a4"/>`;}).join('')}
- <g class="rrWheel" style="transform-origin:230px 160px"><circle cx="230" cy="160" r="92" fill="none" stroke="#c87a2a" stroke-width="7"/><circle cx="230" cy="160" r="84" fill="none" stroke="#7a4a1a" stroke-width="2" stroke-dasharray="6 10"/>
-  ${Array.from({length:8},(_,i)=>{const a=i/8*Math.PI*2;return`<line x1="230" y1="160" x2="${230+Math.cos(a)*88}" y2="${160+Math.sin(a)*88}" stroke="#a8692a" stroke-width="3"/>`;}).join('')}<circle cx="230" cy="160" r="9" fill="#5a3a1a"/></g>
- <g class="rrLines">${[0,1,2,3].map(i=>`<line x1="${110-i*8}" y1="${178+i*14}" x2="${60-i*8}" y2="${178+i*14}" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>`).join('')}</g>
- <ellipse cx="110" cy="236" rx="24" ry="8" fill="#6b4a2a"/><path d="M86 232 Q110 250 134 232" fill="#8a5a32"/><g class="rrSeedsBowl" opacity="0">${[0,1,2,3,4].map(i=>`<ellipse cx="${100+i*5}" cy="${231-(i%2)*2}" rx="3" ry="2" fill="#e8c86a"/>`).join('')}</g>
- <g class="rrBird" style="transform-origin:230px 230px">
-  <g class="rrLegs"><path d="M222 206 L214 236 L204 240 M214 236 L222 241" stroke="#e8a04a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M236 206 L242 236 L232 241 M242 236 L252 240" stroke="#e8a04a" stroke-width="4" fill="none" stroke-linecap="round"/></g>
-  <ellipse class="rrBlur" cx="228" cy="228" rx="26" ry="14" fill="none" stroke="#e8a04a" stroke-width="5" stroke-dasharray="10 6" opacity="0"/>
-  <path d="M250 182 Q300 150 316 112 Q300 150 262 196 Z" fill="#5a4a3a"/><path d="M252 186 Q296 162 306 128" stroke="#e8dcc8" stroke-width="3" fill="none"/>
-  <ellipse cx="230" cy="190" rx="34" ry="22" fill="#8a6a48"/><ellipse cx="226" cy="198" rx="22" ry="12" fill="#efe4cc"/>
-  ${[[218,180],[232,176],[244,184],[226,188],[240,192],[212,190]].map(([x,y])=>`<path d="M${x} ${y} l5 3 l-5 3" stroke="#3a2a1a" stroke-width="2" fill="none"/>`).join('')}
-  <g class="rrHead" style="transform-origin:208px 172px">
-   <path d="M212 176 Q200 150 198 132" stroke="#8a6a48" stroke-width="16" fill="none" stroke-linecap="round"/>
-   <circle cx="196" cy="124" r="20" fill="#8a6a48"/><path d="M186 108 L180 88 L192 104 L194 82 L200 104 L210 88 L206 108 Z" fill="#3a2a1a"/>
-   <path d="M180 126 L132 132 L180 134 Z" fill="#3a2a1a"/><path d="M180 128 L140 131" stroke="#6a5a4a" stroke-width="1.5"/>
-   <ellipse cx="194" cy="121" rx="9" ry="10" fill="#fff"/><circle class="rrPupil" cx="191" cy="122" r="4.5" fill="#111"/><circle cx="189" cy="120" r="1.5" fill="#fff"/>
-   <path d="M202 126 q6 2 8 8" stroke="#4a8ad8" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M206 134 q4 2 4 6" stroke="#e0503a" stroke-width="3" fill="none" stroke-linecap="round"/></g></g>
- <g class="rrHand"><path d="M-10 170 L60 162 Q78 158 86 166 Q94 176 84 184 L60 190 L-10 196 Z" fill="#fbfbf6" stroke="#1a1412" stroke-width="3"/>
-  <path d="M62 168 q8 -10 18 -6" stroke="#1a1412" stroke-width="2" fill="none"/><g class="rrSeedsHand">${[0,1,2,3,4].map(i=>`<ellipse cx="${70+i*5}" cy="${160-(i%2)*3}" rx="3" ry="2" fill="#e8c86a"/>`).join('')}</g></g>
- <g class="rrSay" opacity="0"><path d="M120 60 h120 a12 12 0 0 1 12 12 v26 a12 12 0 0 1 -12 12 h-80 l-16 16 l2 -16 h-26 a12 12 0 0 1 -12 -12 v-26 a12 12 0 0 1 12 -12z" fill="#fff" stroke="#1a1412" stroke-width="3"/><text x="180" y="92" text-anchor="middle" font-family="system-ui" font-weight="800" font-size="22" fill="#1a1412">Coo-coo-coo!</text></g>
-</svg>`;
-function playRoadrunner(done){const el=$('rrV');el.innerHTML=RR_SVG+'<div class="cap">Feeding the engine…</div>';el.hidden=false;el.className='';
-  const step=(c,ms)=>new Promise(r=>setTimeout(()=>{el.classList.add(c);r();},ms));
-  (async()=>{await step('s1',50);try{noise(.25,2500,1,.05,'highpass');}catch(e){}await step('s2',900);await step('s3',600);try{[0,.3,.6].forEach(t=>tone(1400,900,.06,'square',.03,t));}catch(e){}
-    await step('s4',1300);try{tone(700,1100,.12,'triangle',.08);tone(700,1100,.12,'triangle',.08,.18);tone(700,1100,.16,'triangle',.08,.36);}catch(e){}el.querySelector('.cap').textContent='The roadrunner is running!';
-    await step('s5',900);try{noise(2.2,300,.8,.4,'lowpass');tone(120,520,2,'sawtooth',.05);}catch(e){}await step('s6',2000);el.hidden=true;el.innerHTML='';done();})();}
+/* ---------- the engine: a little box on the cabin floor. Inside, a round, goggled bird in a running wheel.
+   The box stays shut until you feed the engine; then the hatch drops open, it eats, and it runs the rocket into space ---------- */
+const ENG={g:null,box:null,hatch:null,bird:null,wheel:null,seeds:[],lines:null,cine:null},ENG_S=.065,ENG_P=new V3(.21,.27,.36);
+const eMat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:0},o));
+const ENG_INK=new THREE.MeshBasicMaterial({color:0x14100c,side:THREE.BackSide});
+/* cartoon outline: a slightly bigger black copy drawn from the inside */
+function engInk(m,k=1.07){const o=new THREE.Mesh(m.geometry,ENG_INK);o.scale.setScalar(k);m.add(o);return m;}
+function makeEngineBird(){const B=new THREE.Group(),SP=new THREE.SphereGeometry(1,20,14),
+    ORA=eMat(0xf28c28),CRM=eMat(0xfff1d6),YEL=eMat(0xffc13b),TEAL=eMat(0x1fb5a8),WHT=eMat(0xffffff),BLK=eMat(0x111111),BRS=eMat(0xc9a24a,{metalness:.5,roughness:.35}),DRK=eMat(0x5a3a22);
+  const sph=(mat,r,x,y,z,sx=1,sy=1,sz=1,par=B,ink=true)=>{const m=new THREE.Mesh(SP,mat);m.scale.set(r*sx,r*sy,r*sz);m.position.set(x,y,z);par.add(m);if(ink)engInk(m);return m;};
+  const body=new THREE.Group();body.position.y=.62;B.add(body);
+  sph(ORA,.42,0,0,0,1,.95,1.05,body);sph(CRM,.3,0,-.06,.2,1,.95,.6,body,false);
+  /* a little fan of tail feathers */
+  for(let i=-1;i<=1;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(.08,.34,10),eMat(0xd8661e));t.position.set(i*.09,.12,-.44);t.rotation.set(-1.1,0,i*.35);body.add(engInk(t));}
+  const wings=[-1,1].map(sd=>{const pv=new THREE.Group();pv.position.set(sd*.38,.12,0);body.add(pv);sph(eMat(0xe07a22),.22,sd*.05,-.14,0,.35,.85,.6,pv);return pv;});
+  const head=new THREE.Group();head.position.set(0,.47,.08);body.add(head);
+  sph(ORA,.3,0,0,0,1,1,1,head);
+  const curl=new THREE.Mesh(new THREE.TorusGeometry(.1,.035,8,20,Math.PI*1.6),eMat(0xd8661e));curl.position.set(0,.36,-.02);curl.rotation.set(0,Math.PI/2,.6);head.add(engInk(curl,1.12));
+  const beak=new THREE.Mesh(new THREE.ConeGeometry(.11,.22,12),YEL);beak.rotation.x=Math.PI/2;beak.position.set(0,-.05,.33);beak.scale.set(1.2,1,.7);head.add(engInk(beak));
+  const eyes=[-1,1].map(sd=>{const e=sph(WHT,.085,sd*.12,.06,.25,1,1.1,.7,head,false);const pu=sph(BLK,.042,sd*.12,.05,.31,1,1.1,.6,head,false);return[e,pu];});
+  /* aviator goggles: up on the forehead until it's time to run */
+  const gog=new THREE.Group();head.add(gog);
+  const strap=new THREE.Mesh(new THREE.TorusGeometry(.305,.028,8,32),DRK);strap.rotation.x=Math.PI/2;strap.position.y=.06;gog.add(strap);
+  for(const sd of[-1,1]){const r=new THREE.Mesh(new THREE.TorusGeometry(.085,.028,10,20),BRS);r.position.set(sd*.12,.06,.29);gog.add(engInk(r,1.1));
+    const gl=new THREE.Mesh(new THREE.CircleGeometry(.085,20),eMat(0x7fe3e8,{transparent:true,opacity:.45,metalness:.2,roughness:.1}));gl.position.set(sd*.12,.06,.3);gog.add(gl);}
+  const legs=[-1,1].map(sd=>{const hip=new THREE.Group();hip.position.set(sd*.15,.34,0);B.add(hip);
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.24,8),YEL);leg.position.y=-.12;hip.add(leg);
+    const shoe=sph(TEAL,.13,0,-.27,.06,.95,.6,1.55,hip);const sole=new THREE.Mesh(new THREE.BoxGeometry(.24,.045,.42),WHT);sole.position.set(0,-.315,.06);hip.add(sole);
+    const lace=new THREE.Mesh(new THREE.BoxGeometry(.14,.025,.05),WHT);lace.position.set(0,-.2,.14);hip.add(lace);return hip;});
+  B.userData={body,head,wings,legs,gog,eyes};return B;}
+function makeEngine(){const g=new THREE.Group(),MET=eMat(0x3a4048,{metalness:.55,roughness:.45}),IN=eMat(0x23262c,{emissive:0x0c0d10}),RIV=eMat(0xaab3bc,{metalness:.7,roughness:.3});
+  const W=2.2,H=2.1,D=1.2,z0=-.55,t=.08;
+  const panel=(w,h,d,x,y,z,m=MET)=>{const p=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);p.position.set(x,y,z);g.add(p);return p;};
+  panel(W,t,D,0,-t/2,z0+D/2,IN);panel(W,t,D,0,H+t/2,z0+D/2);panel(W,H,t,0,H/2,z0-t/2,IN);panel(t,H,D,-W/2-t/2,H/2,z0+D/2);panel(t,H,D,W/2+t/2,H/2,z0+D/2);
+  for(const x of[-W/2-t/2,W/2+t/2])for(const y of[.15,H-.15])for(const z of[z0+.12,z0+D-.12]){const r=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),RIV);r.position.set(x+(x<0?-.04:.04),y,z);g.add(r);}
+  /* a warm lamp inside so you can see it once it's open */
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:0xffe6a0}));lamp.position.set(0,H-.1,z0+.2);g.add(lamp);
+  /* the running wheel, turning about the axis that points at you */
+  const wheel=new THREE.Group();wheel.position.set(0,.95,0);g.add(wheel);const COP=eMat(0xc87a2a,{metalness:.4,roughness:.4});
+  for(const z of[-.32,.32]){const rim=new THREE.Mesh(new THREE.TorusGeometry(.9,.035,8,48),COP);rim.position.z=z;wheel.add(rim);}
+  for(let i=0;i<18;i++){const a=i/18*Math.PI*2,r=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.64,6),COP);r.rotation.x=Math.PI/2;r.position.set(Math.cos(a)*.9,Math.sin(a)*.9,0);wheel.add(r);}
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2,sp=new THREE.Mesh(new THREE.BoxGeometry(.9,.03,.03),COP);sp.position.set(Math.cos(a)*.45,Math.sin(a)*.45,-.32);sp.rotation.z=a;wheel.add(sp);}
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.25,12),COP);hub.rotation.x=Math.PI/2;hub.position.z=-.42;wheel.add(hub);
+  /* the dish at the front, and the bird */
+  const dish=new THREE.Mesh(new THREE.CylinderGeometry(.22,.15,.1,16),eMat(0x8a5a32));dish.position.set(.75,.05,.38);g.add(dish);
+  const bird=makeEngineBird();bird.position.set(0,.06,0);g.add(bird);
+  /* speed lines behind it while it runs */
+  const lines=new THREE.Group();for(let i=0;i<4;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(.45,.025,.025),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0}));l.position.set(-.6,.35+i*.22,.1);lines.add(l);}g.add(lines);
+  /* the hatch: hinged at the bottom front edge, it drops toward you */
+  const hatch=new THREE.Group();hatch.position.set(0,0,z0+D+.02);g.add(hatch);
+  const hp=new THREE.Mesh(new THREE.BoxGeometry(W+.18,H+.12,t),MET);hp.position.y=(H+.12)/2;hatch.add(hp);
+  const cv=document.createElement('canvas');cv.width=256;cv.height=256;const x=cv.getContext('2d');x.fillStyle='#3a4048';x.fillRect(0,0,256,256);
+  for(let i=-4;i<12;i++){x.fillStyle=i%2?'#f2c230':'#1a1a1a';x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32+32,0);x.lineTo(i*32-8,40);x.lineTo(i*32-40,40);x.fill();}
+  x.fillStyle='#f2c230';x.font='900 44px system-ui,sans-serif';x.textAlign='center';x.fillText('ENGINE',128,120);x.font='700 26px system-ui,sans-serif';x.fillStyle='#d8dee4';x.fillText('feed me birdseed',128,170);
+  x.strokeStyle='#aab3bc';x.lineWidth=6;x.strokeRect(10,52,236,190);
+  const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;const face=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshStandardMaterial({map:tx,roughness:.6,metalness:.3}));face.position.set(0,(H+.12)/2,t/2+.005);hatch.add(face);
+  const handle=new THREE.Mesh(new THREE.TorusGeometry(.16,.035,8,16,Math.PI),RIV);handle.position.set(0,H-.15,t/2+.02);hatch.add(handle);
+  g.scale.setScalar(ENG_S);bird.visible=false;
+  Object.assign(ENG,{g,hatch,bird,wheel,lines,dish,seeds:[]});return g;}
+function mountEngine(mdl){unmountEngine();const g=makeEngine();g.position.copy(ENG_P);
+  /* face the seat */const to=CK_EYE.clone().sub(ENG_P);to.y=0;g.rotation.y=Math.atan2(to.x,to.z);mdl.add(g);}
+function unmountEngine(){if(ENG.g){ENG.g.parent?.remove(ENG.g);ENG.g=null;}ENG.cine=null;}
+function engineChirp(d=0){try{tone(2300,3100,.05,'sine',.05,d);tone(2600,3400,.05,'sine',.05,d+.08);}catch(e){}}
+/* the show: camera to the box, hatch opens, seeds, pecking, goggles down, run */
+function playEngine(done){if(!ENG.g||!rkInside){done();return;}rkInside.yaw=0;
+  ENG.cine={t:0,last:performance.now(),done,snd:{}};ENG.bird.visible=true;
+  const s=ENG.seeds;s.forEach(m=>ENG.g.remove(m));s.length=0;
+  for(let i=0;i<7;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),eMat(0xe8c86a));m.scale.set(1,.7,1.3);m.visible=false;m.userData={x:.75+(Math.random()-.5)*.18,z:.38+(Math.random()-.5)*.14,d:i*.07};ENG.g.add(m);s.push(m);}}
+const sst=(a,b,t)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k);};
+function engineUpdate(){const C=ENG.cine;if(!C)return null;const now=performance.now(),dt=Math.min(.05,(now-C.last)/1000);C.last=now;C.t+=dt;const t=C.t,U=ENG.bird.userData,once=(k,f)=>{if(!C.snd[k]){C.snd[k]=1;f();}};
+  /* hatch */ENG.hatch.rotation.x=1.72*sst(.7,1.4,t);once('open',()=>{try{noise(.3,900,1,.08,'bandpass');}catch(e){}});
+  /* seeds pour into the dish (1.5-2.1), then get eaten one by one (2.2-3.4) */
+  ENG.seeds.forEach((m,i)=>{const td=1.5+m.userData.d,fall=sst(td,td+.35,t);m.visible=t>td&&t<2.3+i*.16;m.position.set(m.userData.x,.1+(1-fall)*1.6,m.userData.z);});
+  if(t>1.5)once('pour',()=>{try{noise(.6,3000,1,.05,'highpass');}catch(e){}});
+  const B=ENG.bird;let face=0,lean=0,run=0;
+  if(t<1.4){face=0;U.head.rotation.x=.25;}/* dozing */
+  else if(t<2.1){face=.9*sst(1.4,1.8,t);U.head.rotation.x=.25*(1-sst(1.4,1.7,t));once('wake',()=>engineChirp());}
+  else if(t<3.5){face=.9;const pk=Math.max(0,Math.sin((t-2.1)*Math.PI*4.3));lean=.55*pk;U.head.rotation.x=.4*pk;if(pk>.95)once('pk'+Math.floor((t-2.1)*4.3),()=>{try{noise(.05,4000,1,.06,'highpass');}catch(e){}});}
+  else if(t<4.2){const k=sst(3.5,4.1,t);face=.9+(Math.PI/2-.9)*k;U.head.rotation.x=0;U.gog.rotation.x=-.75*(1-sst(3.7,4.0,t));once('gog',()=>engineChirp(.05));}
+  else{face=Math.PI/2;run=sst(4.2,6.2,t);lean=.28*run;U.gog.rotation.x=0;}
+  if(t<3.7)U.gog.rotation.x=-.75;
+  B.rotation.y=face;U.body.rotation.x=lean;
+  /* run cycle: legs, wings, a little bounce; the wheel turns with it */
+  const sp=run*26;C.ph=(C.ph||0)+sp*dt;U.legs[0].rotation.x=Math.sin(C.ph)*1.1*Math.min(1,run*3);U.legs[1].rotation.x=-Math.sin(C.ph)*1.1*Math.min(1,run*3);
+  U.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(run>0?.5+Math.sin(C.ph*1.3)*.5:.1*Math.sin(t*2)));B.position.y=.06+Math.abs(Math.sin(C.ph))*.06*run;
+  ENG.wheel.rotation.z-=sp*dt*.34;ENG.lines.children.forEach((l,i)=>{l.material.opacity=run>.3?.4+.4*Math.sin(t*30+i*2):0;l.position.x=-.55-((t*6+i*.3)%1)*.5;});
+  if(t>4.2)once('run',()=>{try{tone(700,1100,.1,'triangle',.07);tone(900,1300,.1,'triangle',.07,.14);noise(2.4,300,.8,.35,'lowpass');tone(110,480,2.3,'sawtooth',.05,.2);}catch(e){}});
+  /* camera: from the seat to a close look at the open box, shaking as the engine spins up */
+  const m=rkInside.mdl,eye=m.localToWorld(CK_EYE.clone()),g=ENG.g;g.updateMatrixWorld(true);
+  const tgt=g.localToWorld(new V3(0,.95,0)),near=g.localToWorld(new V3(.15,1.25,4.2)),k=sst(0,.8,t);
+  const pos=eye.clone().lerp(near,k),shake=run*run*.004;pos.x+=(Math.random()-.5)*shake;pos.y+=(Math.random()-.5)*shake;pos.z+=(Math.random()-.5)*shake;
+  const look=m.localToWorld(CK_EYE.clone().add(new V3(0,-.35,1))).lerp(tgt,k);
+  if(t>6.3){const d=C.done;ENG.cine=null;ENG.hatch.rotation.x=0;ENG.bird.visible=false;ENG.seeds.forEach(s=>s.visible=false);ENG.lines.children.forEach(l=>l.material.opacity=0);d();return null;}
+  return{pos,look};}
 $('rcOut').onclick=exitRocket;
 /* ---------- the hoe: dig open ground (or a dirt floor); sometimes there's birdseed in it ---------- */
 const tilled=[],TILL_GEO=(()=>{const g=new THREE.CircleGeometry(.3,14),P=g.attributes.position;for(let k=1;k<P.count;k++){const f=.8+Math.random()*.35;P.setXY(k,P.getX(k)*f*1.25,P.getY(k)*f*.85);}return g.rotateX(-Math.PI/2);})(),TILL_MAT=new THREE.MeshStandardMaterial({color:0x6e4a2c,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});

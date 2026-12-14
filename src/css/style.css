@@ -84,15 +84,6 @@ body.regen #introOut{transform:translateX(8px)}
 #flyV .port{position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,transparent 0 38vmin,#c9d2da 38.4vmin,#8d99a4 41vmin,#1b1f26 42vmin)}
 #dlg{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);width:min(640px,calc(100% - 30px));z-index:15;background:#f1ede3;color:#111;border:4px solid #111;border-radius:14px;padding:14px 18px 10px;box-shadow:6px 6px 0 #111;font-family:Georgia,'Times New Roman',serif}#dlg[hidden]{display:none}
 #dlgName{font:800 15px system-ui;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}#dlgText{font-size:20px;line-height:1.35}#dlgHint{font:600 12px system-ui;color:#555;text-align:right;margin-top:6px}
-#rrV[hidden]{display:none!important}#rrV{position:fixed;inset:0;z-index:12;display:grid;place-items:center;background:rgba(5,6,10,.55);pointer-events:none}#rrV .rrS{width:min(520px,90vw);height:auto;filter:drop-shadow(0 8px 30px #000)}
-#rrV .cap{position:absolute;left:50%;bottom:8vh;transform:translateX(-50%);color:#fff;font:700 18px system-ui;text-shadow:0 2px 6px #000}
-#rrV .rrHand{transform:translateX(-140px);transition:transform .8s cubic-bezier(.2,.8,.3,1)}#rrV.s1 .rrHand{transform:translateX(30px)}#rrV.s3 .rrHand{transform:translateX(-160px)}
-#rrV .rrSeedsHand{transition:transform .5s ease-in,opacity .5s}#rrV.s2 .rrSeedsHand{transform:translate(-2px,72px);opacity:0}#rrV.s2 .rrSeedsBowl{opacity:1;transition:opacity .2s .45s}#rrV.s4 .rrSeedsBowl{opacity:0;transition:opacity .8s}
-#rrV.s3 .rrHead{animation:rrPeck .4s ease-in-out 3}@keyframes rrPeck{50%{transform:rotate(-38deg) translate(-12px,40px)}}
-#rrV.s4 .rrSay{opacity:1;transition:opacity .15s}#rrV.s5 .rrSay{opacity:0;transition:opacity .3s .5s}
-#rrV.s5 .rrWheel{animation:rrSpin .18s linear infinite}@keyframes rrSpin{to{transform:rotate(-360deg)}}#rrV .rrLines{opacity:0}#rrV.s5 .rrLines{opacity:1;animation:rrLine .12s linear infinite}@keyframes rrLine{50%{transform:translateX(-14px)}}
-#rrV.s5 .rrLegs{opacity:0}#rrV.s5 .rrBlur{opacity:1;animation:rrSpinB .1s linear infinite;transform-origin:228px 228px}@keyframes rrSpinB{to{transform:rotate(360deg)}}#rrV.s5 .rrBird{animation:rrBob .12s ease-in-out infinite}@keyframes rrBob{50%{transform:translateY(-4px) rotate(-6deg)}}
-#rrV.s5 .rrS{animation:rrShake .08s linear infinite}@keyframes rrShake{25%{transform:translate(2px,-1px)}75%{transform:translate(-2px,1px)}}#rrV.s6{opacity:0;transition:opacity .6s}
 #fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20;transition:opacity .35s}
 body.flying #hotbar,body.flying #fpbar,body.flying #cross,body.flying #pinHud,body.flying #minimap,body.scoping #hotbar,body.scoping #fpbar,body.scoping #cross,body.scoping #pinHud{display:none!important}
 #rcock{position:fixed;right:16px;bottom:16px;width:min(380px,calc(100% - 32px));padding:14px 16px;z-index:9}#rcock header{display:flex;justify-content:space-between;align-items:center;gap:8px}#rcock h2{margin:0;font-size:18px;color:var(--cy)}
