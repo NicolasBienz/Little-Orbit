@@ -341,7 +341,8 @@ body.rkTrans #introCap,body.rkTrans #introSkip,body.rkTrans #introOut,body.rkTra
     <dt><kbd>Tab</kbd></dt><dd>Map pins</dd>
     <dt><kbd>P</kbd></dt><dd>First or third person</dd>
     <dt><kbd>1</kbd>–<kbd>6</kbd> · wheel</dt><dd>Pick a hotbar slot: the tool in it goes in your hand. Drag things from the inventory (I) onto the hotbar to arrange it · right-click a slot to empty it</dd>
-    <dt><kbd>T</kbd></dt><dd>Emote: your eyes spring out of your head (the camera swings round so you can see it)</dd>
+    <dt><kbd>T</kbd></dt><dd>Pocket telescope: look at your friend's planet (it takes no space in your inventory). T, E or Esc to put it away</dd>
+    <dt><kbd>Y</kbd></dt><dd>Emote: your eyes spring out of your head (the camera swings round so you can see it)</dd>
     <dt><kbd>B</kbd></dt><dd>Switch between walking and the planet editor</dd>
     <dt><kbd>Esc</kbd></dt><dd>This menu</dd>
   </dl>
@@ -398,7 +399,7 @@ body.rkTrans #introCap,body.rkTrans #introSkip,body.rkTrans #introOut,body.rkTra
 </section></section></div>
 <div id="toast" role="status"></div>
 <div id="hotbar" aria-label="Hotbar"></div><div id="hotbarName"></div>
-<div id="fpbar" class="panel"><span>WASD walk · Space jump · C dive · Shift run · click to pick up, chop or open doors · 1–6 or wheel hotbar · T emote · F friends · I inventory · M map · Tab pins · P view · Esc menu</span><button id="bFriends">👥 Friends</button><button id="bInv2">Inventory</button><button id="bEdit" style="color:var(--gr)">Planet editor (B)</button></div>
+<div id="fpbar" class="panel"><span>WASD walk · Space jump · C dive · Shift run · click to pick up, chop or open doors · 1–6 or wheel hotbar · T telescope · Y emote · F friends · I inventory · M map · Tab pins · P view · Esc menu</span><button id="bFriends">👥 Friends</button><button id="bInv2">Inventory</button><button id="bEdit" style="color:var(--gr)">Planet editor (B)</button></div>
 <span id="credits" aria-label="Coins">₵ 4,000</span><section id="pins" class="panel" hidden aria-label="Menu"><header><h2>Menu</h2><button id="pinsX">Close</button></header><div class="pinTop"><button id="pFriends">👥 Friends <kbd>F</kbd></button><button id="pEdit">🛠 Planet editor <kbd>B</kbd></button></div><h3 class="pinH">Map pins</h3><div id="pinsList"></div><button id="pinHere" style="margin-top:8px">📍 Pin where I am</button></section><section id="rinv" class="panel" hidden aria-label="Storage"><header><h2>📦 Storage</h2><button id="rinvX">Close</button></header><p class="rnote">Left-click a stack to pick it all up · right-click to pick up one more each time · click the other side to put it down.</p><div class="stCols"><div><h3>Storage</h3><div id="rinvList" class="stGrid" data-w="S"></div></div><div><h3>Your bag</h3><div id="rinvBag" class="stGrid" data-w="B"></div></div></div></section><div id="fillPanel" class="panel" hidden role="dialog" aria-label="Connector"></div><div id="cross"></div><div id="quest" role="status"></div><div id="minimap" aria-hidden="true"><div id="mmPins"></div><div id="mmArrow"></div><span id="mmKey">M</span></div><div id="pinHud" aria-hidden="true"></div><div id="bpTip"></div><div id="aBub" aria-hidden="true"></div>
 <div id="title" hidden><div class="tiLogo" role="img" aria-label="Little Orbit">
  <div class="tiLittle" aria-hidden="true"><span>l</span><span>i</span><span>t</span><span>t</span><span>l</span><span>e</span></div>
@@ -1129,7 +1130,7 @@ const atmo=new THREE.Mesh(new THREE.SphereGeometry(1.14,64,48),atmoMat);scene.ad
 const starMat=new THREE.PointsMaterial({size:1.8,sizeAttenuation:false,vertexColors:true,transparent:true});
 {const n=2600,p=new Float32Array(n*3),c=new Float32Array(n*3),v=new V3(),col=new THREE.Color();
  for(let k=0;k<n;k++){v.randomDirection().multiplyScalar(2600+Math.random()*600);p.set([v.x,v.y,v.z],k*3);col.setHSL([.55,.85,.12,.6][k%4],.6,.55+Math.random()*.4);c.set([col.r,col.g,col.b],k*3);}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));scene.add(new THREE.Points(g,starMat));}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));const sp=new THREE.Points(g,starMat);sp.layers.enable(5);scene.add(sp);}
 const giant=new THREE.Group();
 {const bands=cv(8,256,(c,w,h)=>{const cols=['#3a1450','#5a2068','#2a1040','#6a2a70','#40185a','#7a3a7a','#301248'];for(let y=0;y<h;y+=4){c.fillStyle=cols[Math.floor((Math.sin(y*.09)+Math.sin(y*.031)*2+3)*1.1)%cols.length];c.fillRect(0,y,w,4);}});
  giant.position.set(-1500,620,-1900);giant.add(new THREE.Mesh(new THREE.SphereGeometry(380,64,48),new THREE.MeshBasicMaterial({map:tex(bands)})));
@@ -2005,9 +2006,9 @@ addEventListener('keydown',e=>{
   if(k==='KeyF'&&!e.ctrlKey&&!intro){toggleFriends();return;}
   if(k==='Escape'&&fillEdit){closeFillPanel();return;}
   if(flight){if(k==='KeyP')togglePerson();return;}
-  if(fp&&scope){if(k==='Escape'||k==='KeyE')exitScope();return;}
+  if(fp&&scope){if(k==='Escape'||k==='KeyE'||k==='KeyT')exitScope();return;}
   if(fp&&fp.inRocket){if(!$('engPanel').hidden){if(k==='Escape'||k==='KeyE')closeEngine();return;}if(k==='KeyE'&&engAimed()){openEngine();return;}if(k==='Escape'||k==='KeyE')exitRocket();else if(k==='KeyP')togglePerson();return;}
-  if(fp){if(k==='Escape'){openMenu();return;}{const hk=/^Digit([1-6])$/.exec(k);if(hk)hotSelect(+hk[1]-1);}if(k==='KeyT'&&fp.emote==null){fp.emote=0;tone(260,180,.22,'sawtooth',.18);tone(200,330,.32,'sawtooth',.2,.26);tone(260,180,.22,'sawtooth',.18,.75);tone(200,330,.32,'sawtooth',.2,1.01);}if(k==='KeyE')fpInteract('key');if(k==='KeyP')togglePerson();if(k==='KeyM'){mapBig=!mapBig;$('minimap').classList.toggle('big',mapBig);}if(k==='Space'){e.preventDefault();const gh=groundH(fp.p),floatY=-.35+.22-1.6;if(fp.swim){if(fp.y>floatY-.25){fp.vy=7.2;sfx('jump');}}else if(fp.wr&&!(fp.wj>0)){/* kick off the wall (once per jump, so you can't climb out over walls) */fp.wj=1;fp.vy=4.2;fp.kick=fp.wr.n.clone().multiplyScalar(3.6);fp.wr=null;fp.wrT=Math.max(fp.wrT||0,.5);fp.flipT=null;sfx('jump');}
+  if(fp){if(k==='Escape'){openMenu();return;}{const hk=/^Digit([1-6])$/.exec(k);if(hk)hotSelect(+hk[1]-1);}if(k==='KeyT'){enterScope();return;}if(k==='KeyY'&&fp.emote==null){fp.emote=0;tone(260,180,.22,'sawtooth',.18);tone(200,330,.32,'sawtooth',.2,.26);tone(260,180,.22,'sawtooth',.18,.75);tone(200,330,.32,'sawtooth',.2,1.01);}if(k==='KeyE')fpInteract('key');if(k==='KeyP')togglePerson();if(k==='KeyM'){mapBig=!mapBig;$('minimap').classList.toggle('big',mapBig);}if(k==='Space'){e.preventDefault();const gh=groundH(fp.p),floatY=-.35+.22-1.6;if(fp.swim){if(fp.y>floatY-.25){fp.vy=7.2;sfx('jump');}}else if(fp.wr&&!(fp.wj>0)){/* kick off the wall (once per jump, so you can't climb out over walls) */fp.wj=1;fp.vy=4.2;fp.kick=fp.wr.n.clone().multiplyScalar(3.6);fp.wr=null;fp.wrT=Math.max(fp.wrT||0,.5);fp.flipT=null;sfx('jump');}
     else if(fp.y<=Math.max(gh,fp.gnd??gh)+.02){fp.vy=fp.y<-.65?5.6:5;fp.dj=0;sfx('jump');}
     else if(!fp.dj){/* double jump, with a somersault */fp.dj=1;fp.vy=Math.max(fp.vy,0)*.3+4.8;fp.flipT=0;sfx('jump');}}return;}
   if((e.ctrlKey||e.metaKey)&&(k==='KeyY'||(k==='KeyZ'&&e.shiftKey))){e.preventDefault();redo();return;}
@@ -4044,9 +4045,15 @@ function renderFriends(){const P=npcPose(12),lv=profile.level,bs=(profile.res.bi
 $('frX').onclick=()=>{$('friends').hidden=true;canvas.focus();};$('bFriends').onclick=toggleFriends;
 /* ---- the telescope ---- */
 let scope=null;
-function enterScope(o){if(!miniAim())return toast('Nothing to look at right now');o.updateMatrixWorld(true);scope={o,fov:9,yaw:0,pitch:0,eye:o.localToWorld(new V3(0,1.25,0))};document.body.classList.add('scoping');$('scopeV').hidden=false;scopeCaption();
-  toast('Wheel to zoom · move the mouse to look around · E or Esc to stop',true);}
-function exitScope(){scope=null;clouds.visible=(state.theme||'earth')!=='cyber';document.body.classList.remove('scoping');$('scopeV').hidden=true;camera.fov=fpFovNow();camera.updateProjectionMatrix();}
+/* the pocket telescope (T, any time you're walking; it takes no inventory space) or a placed one (click it).
+   Through the lens only the far planet, the stars and the light are drawn, so nothing in between can block the view */
+const SCOPE_L=5;
+function enterScope(o){if(!miniAim())return toast('Nothing to look at right now');let eye;
+  if(o){o.updateMatrixWorld(true);eye=o.localToWorld(new V3(0,1.25,0));}else{if(!fp||fp.inRocket||fp.dive||flight||dlg)return;eye=fp.p.clone().multiplyScalar(R+(fp.y||0)+1.6);}
+  scope={o,fov:9,yaw:0,pitch:0,eye};for(const m of minis.values())m.g.traverse(x=>x.layers.enable(SCOPE_L));scene.traverse(x=>{if(x.isLight)x.layers.enable(SCOPE_L);});camera.layers.set(SCOPE_L);
+  document.body.classList.add('scoping');$('scopeV').hidden=false;scopeCaption();try{tone(900,1300,.08,'sine',.05);}catch(e){}
+  toast('Wheel to zoom · move the mouse to look around · T, E or Esc to stop',true);}
+function exitScope(){scope=null;camera.layers.set(0);clouds.visible=(state.theme||'earth')!=='cyber';document.body.classList.remove('scoping');$('scopeV').hidden=true;camera.fov=fpFovNow();camera.updateProjectionMatrix();}
 function scopeLook(dx,dy){if(!scope)return;const k=.0006*scope.fov/9;scope.yaw=Math.max(-.09,Math.min(.09,scope.yaw-dx*k));scope.pitch=Math.max(-.09,Math.min(.09,scope.pitch-dy*k));}
 function scopeCam(){clouds.visible=false;const tgt=miniAim(),e=scope.eye,dir=tgt.clone().sub(e).normalize(),up0=e.clone().normalize(),rt=new V3().crossVectors(dir,up0).normalize(),up=new V3().crossVectors(rt,dir);
   dir.applyAxisAngle(up,scope.yaw).applyAxisAngle(rt,scope.pitch);camera.position.copy(e);camera.up.copy(up);camera.lookAt(e.clone().add(dir));camera.fov=scope.fov;camera.updateProjectionMatrix();}

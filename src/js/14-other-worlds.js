@@ -172,9 +172,15 @@ function renderFriends(){const P=npcPose(12),lv=profile.level,bs=(profile.res.bi
 $('frX').onclick=()=>{$('friends').hidden=true;canvas.focus();};$('bFriends').onclick=toggleFriends;
 /* ---- the telescope ---- */
 let scope=null;
-function enterScope(o){if(!miniAim())return toast('Nothing to look at right now');o.updateMatrixWorld(true);scope={o,fov:9,yaw:0,pitch:0,eye:o.localToWorld(new V3(0,1.25,0))};document.body.classList.add('scoping');$('scopeV').hidden=false;scopeCaption();
-  toast('Wheel to zoom · move the mouse to look around · E or Esc to stop',true);}
-function exitScope(){scope=null;clouds.visible=(state.theme||'earth')!=='cyber';document.body.classList.remove('scoping');$('scopeV').hidden=true;camera.fov=fpFovNow();camera.updateProjectionMatrix();}
+/* the pocket telescope (T, any time you're walking; it takes no inventory space) or a placed one (click it).
+   Through the lens only the far planet, the stars and the light are drawn, so nothing in between can block the view */
+const SCOPE_L=5;
+function enterScope(o){if(!miniAim())return toast('Nothing to look at right now');let eye;
+  if(o){o.updateMatrixWorld(true);eye=o.localToWorld(new V3(0,1.25,0));}else{if(!fp||fp.inRocket||fp.dive||flight||dlg)return;eye=fp.p.clone().multiplyScalar(R+(fp.y||0)+1.6);}
+  scope={o,fov:9,yaw:0,pitch:0,eye};for(const m of minis.values())m.g.traverse(x=>x.layers.enable(SCOPE_L));scene.traverse(x=>{if(x.isLight)x.layers.enable(SCOPE_L);});camera.layers.set(SCOPE_L);
+  document.body.classList.add('scoping');$('scopeV').hidden=false;scopeCaption();try{tone(900,1300,.08,'sine',.05);}catch(e){}
+  toast('Wheel to zoom · move the mouse to look around · T, E or Esc to stop',true);}
+function exitScope(){scope=null;camera.layers.set(0);clouds.visible=(state.theme||'earth')!=='cyber';document.body.classList.remove('scoping');$('scopeV').hidden=true;camera.fov=fpFovNow();camera.updateProjectionMatrix();}
 function scopeLook(dx,dy){if(!scope)return;const k=.0006*scope.fov/9;scope.yaw=Math.max(-.09,Math.min(.09,scope.yaw-dx*k));scope.pitch=Math.max(-.09,Math.min(.09,scope.pitch-dy*k));}
 function scopeCam(){clouds.visible=false;const tgt=miniAim(),e=scope.eye,dir=tgt.clone().sub(e).normalize(),up0=e.clone().normalize(),rt=new V3().crossVectors(dir,up0).normalize(),up=new V3().crossVectors(rt,dir);
   dir.applyAxisAngle(up,scope.yaw).applyAxisAngle(rt,scope.pitch);camera.position.copy(e);camera.up.copy(up);camera.lookAt(e.clone().add(dir));camera.fov=scope.fov;camera.updateProjectionMatrix();}

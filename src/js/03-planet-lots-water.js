@@ -73,7 +73,7 @@ const atmo=new THREE.Mesh(new THREE.SphereGeometry(1.14,64,48),atmoMat);scene.ad
 const starMat=new THREE.PointsMaterial({size:1.8,sizeAttenuation:false,vertexColors:true,transparent:true});
 {const n=2600,p=new Float32Array(n*3),c=new Float32Array(n*3),v=new V3(),col=new THREE.Color();
  for(let k=0;k<n;k++){v.randomDirection().multiplyScalar(2600+Math.random()*600);p.set([v.x,v.y,v.z],k*3);col.setHSL([.55,.85,.12,.6][k%4],.6,.55+Math.random()*.4);c.set([col.r,col.g,col.b],k*3);}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));scene.add(new THREE.Points(g,starMat));}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));const sp=new THREE.Points(g,starMat);sp.layers.enable(5);scene.add(sp);}
 const giant=new THREE.Group();
 {const bands=cv(8,256,(c,w,h)=>{const cols=['#3a1450','#5a2068','#2a1040','#6a2a70','#40185a','#7a3a7a','#301248'];for(let y=0;y<h;y+=4){c.fillStyle=cols[Math.floor((Math.sin(y*.09)+Math.sin(y*.031)*2+3)*1.1)%cols.length];c.fillRect(0,y,w,4);}});
  giant.position.set(-1500,620,-1900);giant.add(new THREE.Mesh(new THREE.SphereGeometry(380,64,48),new THREE.MeshBasicMaterial({map:tex(bands)})));
