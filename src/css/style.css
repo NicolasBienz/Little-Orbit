@@ -236,8 +236,6 @@ body.fp #rocket:not([hidden]){display:block!important}body.fp #inv:not([hidden])
 /* title menu: the rocket cruising through space behind it */
 #title{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;justify-content:center;gap:34px;padding:0 clamp(24px,8vw,120px);background:linear-gradient(90deg,rgba(4,6,16,.78),rgba(4,6,16,.25) 45%,transparent 70%);pointer-events:none}
 #title[hidden]{display:none}
-.tiLogo{font-size:clamp(44px,7vw,88px);font-weight:800;letter-spacing:-.02em;color:var(--ink);text-shadow:0 4px 30px #000c;line-height:1}
-.tiLogo span{color:var(--cy)}
 .tiNav{display:flex;flex-direction:column;align-items:flex-start;gap:12px;pointer-events:auto}
 .tiNav button{min-width:280px;min-height:48px;padding:10px 22px;text-align:left;font-size:19px;font-weight:600;color:var(--ink);background:rgba(9,9,22,.72);border:1px solid var(--line);border-radius:10px;cursor:pointer;transition:transform .12s,border-color .12s,background .12s}
 .tiNav button:hover,.tiNav button:focus-visible{transform:translateX(6px);border-color:var(--cy);background:rgba(25,240,255,.12);outline:none}
@@ -267,3 +265,15 @@ body.rkout #rdot{display:none!important}
 .engN{font-size:34px;font-weight:800;color:var(--ink)}.engBtns{display:flex;gap:10px;flex-wrap:wrap}.engBtns button{flex:1;min-height:46px;font-size:16px;font-weight:700;border-radius:10px}
 .engBtns button.go{background:var(--cy);color:#04121a;border-color:var(--cy)}.engBtns button:disabled{opacity:.4;cursor:default}
 body.rkout #rhint{display:none!important}
+
+/* the logo: a little cartoon "little", and "Orbit" whose O has a rocket circling it */
+.tiLogo{display:flex;flex-direction:column;align-items:flex-start;line-height:1;font-size:clamp(52px,8vw,104px);color:var(--ink);text-shadow:none}
+.tiLittle{display:flex;gap:.01em;margin:0 0 -.12em .12em;font-family:"Fredoka","Baloo 2","Arial Rounded MT Bold","Comic Sans MS","Chalkboard SE",system-ui,sans-serif;font-weight:900;font-size:.42em;color:#ffd24a;
+  -webkit-text-stroke:.09em #1a1206;paint-order:stroke fill;filter:drop-shadow(0 .06em 0 #1a1206)}
+.tiLittle span{display:inline-block;animation:tiBob 2.4s ease-in-out infinite}
+.tiLittle span:nth-child(odd){transform:rotate(-8deg)}.tiLittle span:nth-child(even){transform:rotate(7deg) translateY(.04em)}
+.tiLittle span:nth-child(1){animation-delay:0s}.tiLittle span:nth-child(2){animation-delay:.12s}.tiLittle span:nth-child(3){animation-delay:.24s}.tiLittle span:nth-child(4){animation-delay:.36s}.tiLittle span:nth-child(5){animation-delay:.48s}.tiLittle span:nth-child(6){animation-delay:.6s}
+@keyframes tiBob{0%,100%{translate:0 0}50%{translate:0 -.08em}}
+.tiOrbit{display:flex;align-items:flex-end;font-weight:800;letter-spacing:-.02em;color:var(--cy);filter:drop-shadow(0 4px 24px rgba(0,0,0,.7))}
+.tiOrbit .tiO{width:1.05em;height:1.05em;margin:0 -.04em -.07em -.06em;overflow:visible;color:var(--cy)}
+@media (prefers-reduced-motion:reduce){.tiLittle span{animation:none}}
