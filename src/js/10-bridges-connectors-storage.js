@@ -194,12 +194,12 @@ function hexRefresh(){try{SET;}catch(e){return;}if(!SET.hex){hexG.visible=false;
     const A=cl.poly[k],B=cl.poly[(k+1)%5];let prev=A,pOk=ok(A);
     for(let s2=1;s2<=S;s2++){const cur=A.clone().lerp(B,s2/S).normalize(),cOk=ok(cur);if(pOk&&cOk){const p=at(prev),q=at(cur);pos.push(p.x,p.y,p.z,q.x,q.y,q.z);}prev=cur;pOk=cOk;}}
   hexG.geometry.dispose();hexG.geometry=new THREE.BufferGeometry();hexG.geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));}
-function menuTab(m){document.querySelectorAll('#menuTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('menuSet').hidden=m!=='set';$('ctl').hidden=m!=='ctl';$('tut').hidden=m!=='tut';$('charSet').hidden=m!=='char';if(m==='char')renderLook();}
+function menuTab(m){document.querySelectorAll('#menuTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('menuSet').hidden=m!=='set';$('ctl').hidden=m!=='ctl';$('tut').hidden=m!=='tut';$('charSet').hidden=m!=='char';if(m==='char'){renderLook();$('charPrevSlot').appendChild($('charCv'));custRefresh();showChar();}else if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));}
 function renderLook(){document.querySelectorAll('#charSet .lookrow').forEach(r=>{const k=r.dataset.look;r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',TOON.cfg[k]===b.dataset.v));});}
-$('charSet').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;saveLook();renderLook();sfx('pick');});
+$('charSet').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;saveLook();renderLook();custRefresh();sfx('pick');});
 $('menuTabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b)menuTab(b.dataset.m);};
 function openMenu(tab){if(intro&&!intro.menu)return;closePop();$('inv').hidden=$('pins').hidden=true;showSet();menuTab(tab||'set');$('unstuck').disabled=!fp;$('menuWrap').hidden=false;if(fp)try{document.exitPointerLock();}catch(e){}}
-function closeMenu(){$('menuWrap').hidden=true;$('menuX').textContent='Resume';$('unstuck').hidden=false;$('mainMenu').hidden=false;if(intro&&intro.menu){$('title').hidden=false;$('tiSet').focus();return;}canvas.focus();}
+function closeMenu(){$('menuWrap').hidden=true;if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));$('menuX').textContent='Resume';$('unstuck').hidden=false;$('mainMenu').hidden=false;if(intro&&intro.menu){$('title').hidden=false;$('tiSet').focus();return;}canvas.focus();}
 /* Unstuck: hop to the nearest spot where you fit, preferring the floor you're on, then anywhere dry */
 function unstuck(){if(!fp){toast('Unstuck works while you are walking around');return;}
   const P=fp.p.clone(),[e1,e2]=basisAt(P),y0=fp.y;

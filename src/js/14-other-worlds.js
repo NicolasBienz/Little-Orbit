@@ -195,6 +195,12 @@ function towRocket(k){const rec=state.items[k];if(!rec)return;if(!profile.towRop
 function waterSpot(st,near){const W=st.water;let best=null,bd=1e9;for(const L of W.lakes||[]){const c=new V3(L[0],L[1],L[2]),dd=near?c.angleTo(near):0;if(dd<bd){bd=dd;best=L;}}
   if(!best)return near||new V3(0,1,0);const c=new V3(best[0],best[1],best[2]);if(!near)return c;const keep=R;R=(st.size||20)/2;
   try{const ax=new V3().crossVectors(c,near).normalize();if(ax.lengthSq()<1e-6)return c;let d=c.clone();for(let a=0;a<c.angleTo(near);a+=.01){const q=c.clone().applyAxisAngle(ax,a);if(waterDist(q,W)<-1.2)d=q;else break;}return d;}finally{R=keep;}}
+/* open, dry ground near a spot: away from water, lots and things standing there (only the very first landing ends in a lake) */
+function drySpot(st,near){const keep=R;R=(st.size||20)/2;try{const W=st.water||{lakes:[],rivers:[]},c0=(near||new V3(0,1,0)).clone().normalize(),[e1,e2]=basisAt(c0);
+    const lots=Object.values(st.lots||{}).map(l=>({c:new V3(...l.c).normalize(),r:(Math.max(l.w,l.h)*T/2+2.2)/R})),its=Object.values(st.items||{}).filter(x=>x.p&&!x.lot&&x.type!=='wreck').map(x=>new V3(...x.p).normalize());
+    const ok=q=>waterDist(q,W)>1.4&&lots.every(L=>L.c.angleTo(q)>L.r)&&its.every(p=>p.angleTo(q)*R>1.6);
+    for(let r=0;r<=R*2.6;r+=.8)for(let k=0;k<(r?Math.ceil(r*2.5):1);k++){const a=k/Math.max(1,Math.ceil(r*2.5))*Math.PI*2,q=c0.clone().addScaledVector(e1,Math.cos(a)*r/R).addScaledVector(e2,Math.sin(a)*r/R).normalize();if(ok(q))return q;}
+    return c0;}finally{R=keep;}}
 /* ---- flying: first person from the rocket, this world shrinking behind, the next one growing ahead ---- */
 let flight=null;
 /* start getting the destination ready the moment you launch: its planet mesh, its models and its shaders, in small steps so this world keeps running smoothly */
@@ -204,7 +210,7 @@ function prepareDest(id){const dst=minis.get(id)?.st||loadWorld(id);if(!dst)retu
 function openFlight(id){id=id||(here()==='home'?'pip':'home');const W=WORLDS[id];if(W&&profile.level<W.req)return toast(`Repair your rocket to level ${W.req} first`);startFlight(id);}
 function landNear(id,dst){if(id==='home'){const w=Object.values(dst.items).find(x=>x.type==='wreck');return w?new V3(...w.p):null;}return dst.landing?new V3(...dst.landing):null;}
 function startFlight(dest){const m=minis.get(dest);if(!m||!rkInside)return toast('Could not find the way');const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
-  const landD=waterSpot(dst,landNear(dest,dst));
+  const landD=drySpot(dst,landNear(dest,dst)||waterSpot(dst,null));
   exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,dst};
   {const rk=new THREE.Group(),rm=rocketModel('patched');rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
    const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];scene.add(rk);flight.rk=rk;}document.body.classList.add('flying');$('flyV').hidden=false;
@@ -228,19 +234,19 @@ function arrive(){const F=flight;flight=null;if(F.rk)scene.remove(F.rk);document
   /* leave where we were */
   if(F.from==='home'){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){w[1].away=1;}homeSlot=active;flush();}
   else{const st=state,key=WORLDS[F.from].key;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];delete st.visit;try{localStorage.setItem(key,JSON.stringify(st));}catch(e){}}
-  /* and come down on the water at the destination */
+  /* and come down on dry ground at the destination */
   const d=F.landD.clone().normalize();
   if(F.dest==='home'){const home=slotState(homeSlot)||F.dst,w=Object.entries(home.items).find(([,x])=>x.type==='wreck');
-    if(w){Object.assign(w[1],{p:d.toArray(),land:1,float:1});delete w[1].away;}else home.items.wreck={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1,float:1};enterWorld(home,homeSlot);save();}
-  else{const st=WORLDS[F.dest].load();st.visit=F.dest;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1,float:1};enterWorld(st,active);}
+    if(w){Object.assign(w[1],{p:d.toArray(),land:1});delete w[1].float;delete w[1].away;}else home.items.wreck={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};enterWorld(home,homeSlot);save();}
+  else{const st=WORLDS[F.dest].load();st.visit=F.dest;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};enterWorld(st,active);}
   refreshMini();const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();
   if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},120);
-  let msg=F.dest==='home'?'Home again! Haul the rocket ashore with a rope':F.dest==='pip'?`Splashdown on ${FRIEND.planet}! Swim ashore · haul the rocket in with a rope · press F to see what ${FRIEND.name} is up to`:'Splashdown in Inkwell. Swim ashore…';
+  let msg=F.dest==='home'?'Home again!':F.dest==='pip'?`Touchdown on ${FRIEND.planet}! Press F to see what ${FRIEND.name} is up to`:'Touchdown in Inkwell.';
   if(F.dest==='noir'&&!profile.noir){profile.noir=1;saveProfile();renderTray();setTimeout(()=>toast('New building style unlocked: Ink & Paper. Walls, floors, stairs and furniture, in every world',true),3500);}
   toast(msg,true);}
 /* a rocket that was left "away" (page closed mid-visit) comes home on its own */
-{const w=Object.values(state.items||{}).find(x=>x.type==='wreck'&&x.away);if(w){delete w.away;w.float=1;}}
+{const w=Object.values(state.items||{}).find(x=>x.type==='wreck'&&x.away);if(w){delete w.away;delete w.float;w.land=1;}}
 setTimeout(refreshMini,1500);
 setTool('pick');$('boot').remove();frame();
 }

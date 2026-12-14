@@ -292,6 +292,8 @@ body.rkTrans #introCap,body.rkTrans #introSkip,body.rkTrans #introOut,body.rkTra
 .pinTop kbd{display:inline-block;min-width:20px;padding:1px 6px;border-radius:5px;background:#e8f7ff;color:#07060f;font:800 12px system-ui}
 .pinH{margin:2px 0 6px;font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .lookrow.txt button{min-width:74px;min-height:38px;padding:6px 12px;font-size:14px;font-weight:600}
+#charSet .charPrev{float:right;width:200px;height:280px;margin:0 0 10px 14px;border-radius:12px;background:radial-gradient(circle at 50% 35%,rgba(25,240,255,.12),rgba(0,0,0,.25));border:1px solid var(--line)}
+#charSet .charPrev canvas{width:100%;height:100%;display:block}
 </style>
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -319,6 +321,7 @@ body.rkTrans #introCap,body.rkTrans #introSkip,body.rkTrans #introOut,body.rkTra
 <label class="chk"><input id="sHex" type="checkbox"> Show a pentagon grid on the ground in building mode <span class="mnote">(G)</span></label>
 <p class="mnote">Press <b>Esc</b> any time to open this menu.</p></div>
 <section id="charSet" class="help" hidden>
+  <div id="charPrevSlot" class="charPrev" aria-label="Preview of your character"></div>
   <h3>Eyes</h3><div class="lookrow" data-look="pupil">
     <button data-v="pie" title="Classic" aria-label="Classic eyes"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><ellipse cx="20" cy="20" rx="12" ry="16" fill="#fff" stroke="#111" stroke-width="2.5"/><path d="M20 9 A7 11 0 1 0 25.5 12 L20 20 Z" fill="#111"/></svg></button><button data-v="dot" title="Dots" aria-label="Dot eyes"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><ellipse cx="20" cy="20" rx="12" ry="16" fill="#fff" stroke="#111" stroke-width="2.5"/><circle cx="20" cy="21" r="4" fill="#111"/></svg></button><button data-v="heart" title="Hearts" aria-label="Heart eyes"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><ellipse cx="20" cy="20" rx="12" ry="16" fill="#fff" stroke="#111" stroke-width="2.5"/><path d="M20 28 C11 21 13 13 20 17 C27 13 29 21 20 28 Z" fill="#e0304a"/></svg></button><button data-v="sleepy" title="Sleepy" aria-label="Sleepy eyes"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><ellipse cx="20" cy="20" rx="12" ry="16" fill="#fff" stroke="#111" stroke-width="2.5"/><ellipse cx="20" cy="23" rx="7" ry="4.5" fill="#111"/><path d="M8 16 Q20 10 32 16" stroke="#111" stroke-width="2.5" fill="none"/></svg></button></div>
   <h3>Top</h3><div class="lookrow txt" data-look="top"><button data-v="none">None</button><button data-v="overalls">Overalls</button><button data-v="hoodie">Hoodie</button><button data-v="vest">Vest</button><button data-v="scarf">Scarf</button></div>
@@ -2150,7 +2153,15 @@ function enterRocketNow(){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R
   document.body.classList.add('inrocket');lockPointer();rkInside.pitch=-.45;mountScreen(mdl);mountEngine(mdl);mountCabin(mdl);rkInside.yaw=-.22;renderCock();toast('Look around with the mouse · aim the dot at a screen button and click · P outside view · E climb out',true);
   try{tone(880,880,.12,'square',.05);tone(660,660,.12,'square',.05,.16);tone(880,880,.2,'square',.05,.32);}catch(e){}}
 function exitRocket(){if(!rkInside)return;$('engPanel').hidden=true;$('rhint').hidden=true;ENG.aim=false;unmountScreen();unmountEngine();unmountCabin();rkInside.o.traverse(m=>{if(m.isMesh&&m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});
-  fp.p.copy(rkInside.p);fp.y=rkInside.y;fp.vy=0;fp.inRocket=0;rkInside=null;camera.near=.1;camera.updateProjectionMatrix();document.body.classList.remove('inrocket');$('rcock').hidden=true;canvas.focus();}
+  const mdl=rkInside.mdl;fp.p.copy(rkInside.p);fp.y=rkInside.y;fp.vy=0;fp.inRocket=0;rkInside=null;camera.near=.1;camera.updateProjectionMatrix();document.body.classList.remove('inrocket');$('rcock').hidden=true;canvas.focus();
+  /* climbing out: the same squeeze through the broken window, the other way round */
+  if(TOON.tpl&&mdl)startClimbOut(mdl);}
+function startClimbOut(mdl){mdl.updateMatrixWorld(true);const W=mdl.localToWorld(GLASS_C.clone()),N=mdl.localToWorld(GLASS_C.clone().add(new V3(0,0,1))).sub(W).normalize(),U=mdl.localToWorld(new V3(0,1,0)).sub(mdl.localToWorld(new V3())).normalize();
+  let spot=W.clone().addScaledVector(N,2.2).normalize();if(waterDist(spot)<.3){const s=nearestShore(spot,1);if(s)spot=s;}
+  if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);
+  const up=spot.clone(),S=spot.clone().multiplyScalar(R+Math.max(groundH(spot),-.35));fp.p.copy(spot);fp.y=null;fp.vy=0;
+  const f=N.clone().addScaledVector(up,-N.dot(up));if(f.lengthSq()>1e-6)fp.f.copy(f.normalize());
+  fp.dive={out:true,t:0,W,N,U,S,up,snd:{}};document.body.classList.add('diving');}
 function rocketCam(){const m=rkInside.mdl,R0=rkInside;m.updateMatrixWorld(true);
   if(ENG.cine){const c=engineUpdate();if(c){if(R0.out){R0.out=false;R0.o.traverse(o=>{if(o.isMesh&&o.userData.hidIn!=null)o.visible=false;});camera.near=.01;camera.updateProjectionMatrix();}camera.position.copy(c.pos);camera.up.copy(m.localToWorld(new V3(0,1,0)).sub(m.localToWorld(new V3(0,0,0))).normalize());camera.lookAt(c.look);return;}}
   const out=!!fp.tp;cabinUpdate(m);
@@ -2292,6 +2303,26 @@ function realGlass(root){const old=root.getObjectByName('GlassCracked');const hu
   /* the broken edge catches the light */
   const e=glassHole().map(([u,v])=>new V3(u,v,0));e.push(e[0].clone());const edge=new THREE.Line(new THREE.BufferGeometry().setFromPoints(e),new THREE.LineBasicMaterial({color:0xe8f6fb,transparent:true,opacity:.9}));edge.name='GlassReal';g.add(edge);
   P.add(g);}
+/* ---------- getting out: head first through the window, stuck at the waist with arms flailing, then *pop*, a tumble and a landing ---------- */
+function climbOutUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;
+  const HL=1.2,basis=(yb,zb)=>{const y=yb.clone().normalize(),z=zb.clone().addScaledVector(y,-zb.dot(y)).normalize(),x=new V3().crossVectors(y,z);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));};
+  const fwd=D.N.clone().addScaledVector(D.up,-D.N.dot(D.up)).normalize(),qOut=basis(D.N,D.U.clone().negate()),qStand=basis(D.up,fwd);
+  let head,q=qOut,squeeze=0,st={speed:0,air:false,vy:0,swim:false};
+  if(t<.35){const k=t/.35;head=D.W.clone().addScaledVector(D.N,-.25+.75*k);squeeze=1;once('push',()=>tone(240,320,.15,'square',.05));}
+  else if(t<1.65){const k=t-.35;head=D.W.clone().addScaledVector(D.N,.5+.04*Math.sin(k*11)+.02*Math.sin(k*27));squeeze=1;
+    q=qOut.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),.3*Math.sin(k*8)));st={speed:1,air:false,vy:0,swim:true};
+    once('stuck',()=>{noise(.12,600,1,.18,'lowpass');tone(180,90,.15,'sine',.12);});if(k>.2&&k<1.1)once('g'+Math.floor(k*3),()=>tone(240+Math.random()*60,170,.18,'sawtooth',.04));}
+  else if(t<2.35){/* pop! out it shoots, tumbling once, and lands on its feet in front of the rocket */const k=(t-1.65)/.7,e=k*k*(3-2*k);
+    const H0=D.W.clone().addScaledVector(D.N,.5),H1=D.S.clone().addScaledVector(D.up,HL);head=H0.lerp(H1,e).addScaledVector(D.up,Math.sin(Math.PI*k)*.8);
+    q=qOut.clone().slerp(qStand,e).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),Math.sin(Math.PI*k)*Math.PI*.6*(1-e)));st={speed:0,air:true,vy:2,swim:false};
+    once('pop',()=>{tone(980,260,.16,'sine',.12);noise(.1,3000,1,.06,'highpass');});}
+  else if(t<2.7){head=D.S.clone().addScaledVector(D.up,HL);q=qStand;st={speed:0,air:false,vy:0,swim:false};once('land',()=>{noise(.12,500,1,.15,'lowpass');T.sqv-=3;});}
+  else{fp.dive=null;document.body.classList.remove('diving');lockPointer();return;}
+  avatar.quaternion.copy(q);const yb=new V3(0,1,0).applyQuaternion(q);avatar.position.copy(head).addScaledVector(yb,-HL);
+  toonAnim(T,dt*(squeeze?2.4:1),st);if(squeeze&&t<1.65){T.hips.scale.x*=.62;T.hips.scale.z*=.62;}
+  const side=new V3().crossVectors(D.U,D.N).normalize(),fol=Math.min(1,Math.max(0,(t-1.65)/.8)),fe=fol*fol*(3-2*fol),
+    cp=D.W.clone().addScaledVector(D.N,2.4+1.6*fe).addScaledVector(side,1.6+1.4*fe).addScaledVector(D.U,.6+.3*fe),look=D.W.clone().addScaledVector(D.N,.9).addScaledVector(D.U,-.25).lerp(D.S.clone().addScaledVector(D.up,1),fe);
+  D.cp=D.cp?D.cp.lerp(cp,Math.min(1,dt*3)):camera.position.clone().lerp(cp,.15);camera.position.copy(D.cp);camera.up.copy(D.U);camera.lookAt(look);}
 /* ---------- getting in: a running dive, head first through the hole in the porthole... and stuck, legs kicking, then *plop* ---------- */
 function enterRocket(opt={}){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R0.o.getObjectByName('Hull')?.parent;if(!mdl)return toast('The rocket is still loading');
   if(!TOON.tpl||fp.dive)return opt.then?opt.then():enterRocketNow();
@@ -2299,7 +2330,7 @@ function enterRocket(opt={}){const R0=rocketObj();if(!R0?.o||!fp)return;const md
   mdl.updateMatrixWorld(true);const W=mdl.localToWorld(GLASS_C.clone()),N=mdl.localToWorld(GLASS_C.clone().add(new V3(0,0,1))).sub(W).normalize(),U=mdl.localToWorld(new V3(0,1,0)).sub(mdl.localToWorld(new V3())).normalize();
   const S=fp.p.clone().multiplyScalar(R+fp.y),up=fp.up?fp.up.clone():fp.p.clone();
   fp.dive={t:0,W,N,U,S,up,ph:0,snd:{},fast:!!opt.fast,then:opt.then};document.body.classList.add('diving');}
-function diveUpdate(dt){const D=fp.dive;dt*=D.fast?1.8:1;const t=(D.t+=dt),T=TOON.av,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;
+function diveUpdate(dt){const D=fp.dive;if(D.out)return climbOutUpdate(dt);dt*=D.fast?1.8:1;const t=(D.t+=dt),T=TOON.av,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;
   const HL=1.2,toW=D.W.clone().sub(D.S),fwd0=toW.clone().addScaledVector(D.up,-toW.dot(D.up)).normalize();
   const basis=(yb,zb)=>{const y=yb.clone().normalize(),z=zb.clone().addScaledVector(y,-zb.dot(y)).normalize(),x=new V3().crossVectors(y,z);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));};
   const qStand=basis(D.up,fwd0),qDive=basis(D.N.clone().negate(),D.U.clone().negate());
@@ -2921,7 +2952,7 @@ function makeFigure(){const skin=new THREE.MeshStandardMaterial({color:0xe2a978,
 function buildChar(){charScene=new THREE.Scene();charScene.add(new THREE.AmbientLight(0xffffff,1.1));const dl=new THREE.DirectionalLight(0xffffff,2);dl.position.set(2,3,4);charScene.add(dl);
   charCam=new THREE.PerspectiveCamera(32,200/280,.1,30);charCam.position.set(0,1.0,3.5);charCam.lookAt(0,.97,0);
   const f=makeFigure();charScene.add(f);charFig=f;}
-function charLoop(){if(($('inv').hidden&&$('custom').hidden)||!charR)return;if(TOON.tpl){if(!TOON.inv){TOON.inv=newToon();charScene.add(TOON.inv.root);}charFig.visible=false;TOON.inv.root.rotation.y=Math.sin(performance.now()/1400)*.7;toonAnim(TOON.inv,1/60,{speed:0,air:false,vy:0,swim:false});charCam.position.set(0,1.0,4.2);charCam.lookAt(0,.9,0);charR.render(charScene,charCam);requestAnimationFrame(charLoop);return;}const has=profile.outfit==='leaf';charFig.visible=has;charFig.rotation.y=Math.sin(performance.now()/1400)*.9;charR.render(charScene,charCam);requestAnimationFrame(charLoop);}
+function charLoop(){const inMenu=!$('menuWrap').hidden&&!$('charSet').hidden;if(($('inv').hidden&&$('custom').hidden&&!inMenu)||!charR)return;if(TOON.tpl){if(!TOON.inv){TOON.inv=newToon();charScene.add(TOON.inv.root);}charFig.visible=false;TOON.inv.root.rotation.y=Math.sin(performance.now()/1400)*.7;toonAnim(TOON.inv,1/60,{speed:0,air:false,vy:0,swim:false});charCam.position.set(0,1.0,4.2);charCam.lookAt(0,.9,0);charR.render(charScene,charCam);requestAnimationFrame(charLoop);return;}const has=profile.outfit==='leaf';charFig.visible=has;charFig.rotation.y=Math.sin(performance.now()/1400)*.9;charR.render(charScene,charCam);requestAnimationFrame(charLoop);}
 function showChar(){
   if(!charR){try{charR=new THREE.WebGLRenderer({canvas:$('charCv'),antialias:true,alpha:true});charR.setPixelRatio(Math.min(devicePixelRatio,2));charR.setSize(200,280,false);buildChar();}catch(e){return;}}
   if($('quest').textContent.includes('see your character'))quest('');requestAnimationFrame(charLoop);}
@@ -3279,12 +3310,12 @@ function hexRefresh(){try{SET;}catch(e){return;}if(!SET.hex){hexG.visible=false;
     const A=cl.poly[k],B=cl.poly[(k+1)%5];let prev=A,pOk=ok(A);
     for(let s2=1;s2<=S;s2++){const cur=A.clone().lerp(B,s2/S).normalize(),cOk=ok(cur);if(pOk&&cOk){const p=at(prev),q=at(cur);pos.push(p.x,p.y,p.z,q.x,q.y,q.z);}prev=cur;pOk=cOk;}}
   hexG.geometry.dispose();hexG.geometry=new THREE.BufferGeometry();hexG.geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));}
-function menuTab(m){document.querySelectorAll('#menuTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('menuSet').hidden=m!=='set';$('ctl').hidden=m!=='ctl';$('tut').hidden=m!=='tut';$('charSet').hidden=m!=='char';if(m==='char')renderLook();}
+function menuTab(m){document.querySelectorAll('#menuTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('menuSet').hidden=m!=='set';$('ctl').hidden=m!=='ctl';$('tut').hidden=m!=='tut';$('charSet').hidden=m!=='char';if(m==='char'){renderLook();$('charPrevSlot').appendChild($('charCv'));custRefresh();showChar();}else if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));}
 function renderLook(){document.querySelectorAll('#charSet .lookrow').forEach(r=>{const k=r.dataset.look;r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',TOON.cfg[k]===b.dataset.v));});}
-$('charSet').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;saveLook();renderLook();sfx('pick');});
+$('charSet').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;saveLook();renderLook();custRefresh();sfx('pick');});
 $('menuTabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b)menuTab(b.dataset.m);};
 function openMenu(tab){if(intro&&!intro.menu)return;closePop();$('inv').hidden=$('pins').hidden=true;showSet();menuTab(tab||'set');$('unstuck').disabled=!fp;$('menuWrap').hidden=false;if(fp)try{document.exitPointerLock();}catch(e){}}
-function closeMenu(){$('menuWrap').hidden=true;$('menuX').textContent='Resume';$('unstuck').hidden=false;$('mainMenu').hidden=false;if(intro&&intro.menu){$('title').hidden=false;$('tiSet').focus();return;}canvas.focus();}
+function closeMenu(){$('menuWrap').hidden=true;if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));$('menuX').textContent='Resume';$('unstuck').hidden=false;$('mainMenu').hidden=false;if(intro&&intro.menu){$('title').hidden=false;$('tiSet').focus();return;}canvas.focus();}
 /* Unstuck: hop to the nearest spot where you fit, preferring the floor you're on, then anywhere dry */
 function unstuck(){if(!fp){toast('Unstuck works while you are walking around');return;}
   const P=fp.p.clone(),[e1,e2]=basisAt(P),y0=fp.y;
@@ -4105,6 +4136,12 @@ function towRocket(k){const rec=state.items[k];if(!rec)return;if(!profile.towRop
 function waterSpot(st,near){const W=st.water;let best=null,bd=1e9;for(const L of W.lakes||[]){const c=new V3(L[0],L[1],L[2]),dd=near?c.angleTo(near):0;if(dd<bd){bd=dd;best=L;}}
   if(!best)return near||new V3(0,1,0);const c=new V3(best[0],best[1],best[2]);if(!near)return c;const keep=R;R=(st.size||20)/2;
   try{const ax=new V3().crossVectors(c,near).normalize();if(ax.lengthSq()<1e-6)return c;let d=c.clone();for(let a=0;a<c.angleTo(near);a+=.01){const q=c.clone().applyAxisAngle(ax,a);if(waterDist(q,W)<-1.2)d=q;else break;}return d;}finally{R=keep;}}
+/* open, dry ground near a spot: away from water, lots and things standing there (only the very first landing ends in a lake) */
+function drySpot(st,near){const keep=R;R=(st.size||20)/2;try{const W=st.water||{lakes:[],rivers:[]},c0=(near||new V3(0,1,0)).clone().normalize(),[e1,e2]=basisAt(c0);
+    const lots=Object.values(st.lots||{}).map(l=>({c:new V3(...l.c).normalize(),r:(Math.max(l.w,l.h)*T/2+2.2)/R})),its=Object.values(st.items||{}).filter(x=>x.p&&!x.lot&&x.type!=='wreck').map(x=>new V3(...x.p).normalize());
+    const ok=q=>waterDist(q,W)>1.4&&lots.every(L=>L.c.angleTo(q)>L.r)&&its.every(p=>p.angleTo(q)*R>1.6);
+    for(let r=0;r<=R*2.6;r+=.8)for(let k=0;k<(r?Math.ceil(r*2.5):1);k++){const a=k/Math.max(1,Math.ceil(r*2.5))*Math.PI*2,q=c0.clone().addScaledVector(e1,Math.cos(a)*r/R).addScaledVector(e2,Math.sin(a)*r/R).normalize();if(ok(q))return q;}
+    return c0;}finally{R=keep;}}
 /* ---- flying: first person from the rocket, this world shrinking behind, the next one growing ahead ---- */
 let flight=null;
 /* start getting the destination ready the moment you launch: its planet mesh, its models and its shaders, in small steps so this world keeps running smoothly */
@@ -4114,7 +4151,7 @@ function prepareDest(id){const dst=minis.get(id)?.st||loadWorld(id);if(!dst)retu
 function openFlight(id){id=id||(here()==='home'?'pip':'home');const W=WORLDS[id];if(W&&profile.level<W.req)return toast(`Repair your rocket to level ${W.req} first`);startFlight(id);}
 function landNear(id,dst){if(id==='home'){const w=Object.values(dst.items).find(x=>x.type==='wreck');return w?new V3(...w.p):null;}return dst.landing?new V3(...dst.landing):null;}
 function startFlight(dest){const m=minis.get(dest);if(!m||!rkInside)return toast('Could not find the way');const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
-  const landD=waterSpot(dst,landNear(dest,dst));
+  const landD=drySpot(dst,landNear(dest,dst)||waterSpot(dst,null));
   exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,dst};
   {const rk=new THREE.Group(),rm=rocketModel('patched');rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
    const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];scene.add(rk);flight.rk=rk;}document.body.classList.add('flying');$('flyV').hidden=false;
@@ -4138,19 +4175,19 @@ function arrive(){const F=flight;flight=null;if(F.rk)scene.remove(F.rk);document
   /* leave where we were */
   if(F.from==='home'){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){w[1].away=1;}homeSlot=active;flush();}
   else{const st=state,key=WORLDS[F.from].key;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];delete st.visit;try{localStorage.setItem(key,JSON.stringify(st));}catch(e){}}
-  /* and come down on the water at the destination */
+  /* and come down on dry ground at the destination */
   const d=F.landD.clone().normalize();
   if(F.dest==='home'){const home=slotState(homeSlot)||F.dst,w=Object.entries(home.items).find(([,x])=>x.type==='wreck');
-    if(w){Object.assign(w[1],{p:d.toArray(),land:1,float:1});delete w[1].away;}else home.items.wreck={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1,float:1};enterWorld(home,homeSlot);save();}
-  else{const st=WORLDS[F.dest].load();st.visit=F.dest;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1,float:1};enterWorld(st,active);}
+    if(w){Object.assign(w[1],{p:d.toArray(),land:1});delete w[1].float;delete w[1].away;}else home.items.wreck={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};enterWorld(home,homeSlot);save();}
+  else{const st=WORLDS[F.dest].load();st.visit=F.dest;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};enterWorld(st,active);}
   refreshMini();const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();
   if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},120);
-  let msg=F.dest==='home'?'Home again! Haul the rocket ashore with a rope':F.dest==='pip'?`Splashdown on ${FRIEND.planet}! Swim ashore · haul the rocket in with a rope · press F to see what ${FRIEND.name} is up to`:'Splashdown in Inkwell. Swim ashore…';
+  let msg=F.dest==='home'?'Home again!':F.dest==='pip'?`Touchdown on ${FRIEND.planet}! Press F to see what ${FRIEND.name} is up to`:'Touchdown in Inkwell.';
   if(F.dest==='noir'&&!profile.noir){profile.noir=1;saveProfile();renderTray();setTimeout(()=>toast('New building style unlocked: Ink & Paper. Walls, floors, stairs and furniture, in every world',true),3500);}
   toast(msg,true);}
 /* a rocket that was left "away" (page closed mid-visit) comes home on its own */
-{const w=Object.values(state.items||{}).find(x=>x.type==='wreck'&&x.away);if(w){delete w.away;w.float=1;}}
+{const w=Object.values(state.items||{}).find(x=>x.type==='wreck'&&x.away);if(w){delete w.away;delete w.float;w.land=1;}}
 setTimeout(refreshMini,1500);
 setTool('pick');$('boot').remove();frame();
 }
