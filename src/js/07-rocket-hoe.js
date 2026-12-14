@@ -15,7 +15,7 @@ function enterRocketNow(){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R
   rkInside={mdl,p:fp.p.clone(),y:fp.y,o:R0.o};fp.inRocket=1;camera.near=.01;camera.updateProjectionMatrix();
   /* the metal cabin below replaces the model's own interior: keep only the porthole */
   R0.o.traverse(m=>{if((m.isMesh||m.isLine)&&m.name!=='GlassCracked'&&m.name!=='MetalRim'&&m.name!=='GlassReal'){m.userData.hidIn=m.visible;m.visible=false;}});
-  document.body.classList.add('inrocket');lockPointer();rkInside.pitch=-.45;mountScreen(mdl);mountEngine(mdl);mountCabin(mdl);renderCock();toast('Look around with the mouse · aim the dot at a screen button and click · P outside view · E climb out',true);
+  document.body.classList.add('inrocket');lockPointer();rkInside.pitch=-.45;mountScreen(mdl);mountEngine(mdl);mountCabin(mdl);rkInside.yaw=-.22;renderCock();toast('Look around with the mouse · aim the dot at a screen button and click · P outside view · E climb out',true);
   try{tone(880,880,.12,'square',.05);tone(660,660,.12,'square',.05,.16);tone(880,880,.2,'square',.05,.32);}catch(e){}}
 function exitRocket(){if(!rkInside)return;unmountScreen();unmountEngine();unmountCabin();rkInside.o.traverse(m=>{if(m.isMesh&&m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});
   fp.p.copy(rkInside.p);fp.y=rkInside.y;fp.vy=0;fp.inRocket=0;rkInside=null;camera.near=.1;camera.updateProjectionMatrix();document.body.classList.remove('inrocket');$('rcock').hidden=true;canvas.focus();}
@@ -87,7 +87,6 @@ function mountCabin(mdl){unmountCabin();const g=new THREE.Group();g.position.cop
   const floor=new THREE.Mesh(new THREE.CircleGeometry(CAB_R,40),new THREE.MeshStandardMaterial({map:cabPlateTex(),metalness:.5,roughness:.6}));floor.rotation.x=-Math.PI/2;floor.position.y=CAB_Y0+.002;g.add(floor);
   /* ribs and stringers */
   for(const y of[.2,.93]){const r=new THREE.Mesh(new THREE.TorusGeometry(CAB_R-.006,.01,6,64),STEEL);r.rotation.x=Math.PI/2;r.position.y=y;g.add(r);}
-  {const r=new THREE.Mesh(new THREE.TorusGeometry(CAB_R-.006,.009,6,48,Math.PI*2-2*win),STEEL);r.rotation.set(Math.PI/2,0,-(Math.PI/2+win)+Math.PI);r.position.y=.56;g.add(r);}
   for(let i=0;i<10;i++){const a=i/10*Math.PI*2+.31;if(Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<win+.05)continue;const b=new THREE.Mesh(new THREE.BoxGeometry(.022,H,.014),STEEL);b.position.set(Math.sin(a)*(CAB_R-.008),CAB_Y0+H/2,Math.cos(a)*(CAB_R-.008));b.rotation.y=a;g.add(b);}
   /* the torn panel: a jagged flap of wall peeled inward from the hole */
   {const a=T.hole*Math.PI*2,sh=new THREE.Shape();sh.moveTo(0,0);[[.12,.01],[.14,.05],[.11,.09],[.13,.13],[.06,.16],[.02,.12],[-.01,.06]].forEach(([u,v])=>sh.lineTo(u,v));sh.closePath();
@@ -107,7 +106,7 @@ function mountCabin(mdl){unmountCabin();const g=new THREE.Group();g.position.cop
     for(const k of[0,12]){const cl=new THREE.Mesh(new THREE.TorusGeometry(.024,.006,6,12),STEEL);cl.position.copy(pts[k]);cl.lookAt(pts[k===0?1:11].clone().add(CAB_C));g.add(cl);}
     CAB.steamAt=pts[6].clone();}
   /* the gauge cluster on the left wall: cracked glass, needles twitching */
-  {const a=-Math.PI*.42,pn=new THREE.Group();pn.position.set(Math.sin(a)*(CAB_R-.02),.62,Math.cos(a)*(CAB_R-.02));pn.rotation.y=a+Math.PI;g.add(pn);
+  {const a=-Math.PI*.66,pn=new THREE.Group();pn.position.set(Math.sin(a)*(CAB_R-.02),.62,Math.cos(a)*(CAB_R-.02));pn.rotation.y=a+Math.PI;g.add(pn);
     const back=new THREE.Mesh(new THREE.BoxGeometry(.2,.09,.012),DARK);pn.add(back);CAB.gauges=[];
     for(let i=0;i<3;i++){const rim=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.012,20),STEEL);rim.rotation.x=Math.PI/2;rim.position.set(-.065+i*.065,0,.008);pn.add(rim);
       const face=new THREE.Mesh(new THREE.CircleGeometry(.025,24),new THREE.MeshBasicMaterial({map:cabGaugeTex(i)}));face.position.set(-.065+i*.065,0,.0145);pn.add(face);
@@ -192,38 +191,49 @@ function diveUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av,once=(k,f)=>{if(!D
 let rkDest=null;
 /* ---------- the rocket's computer: a little screen under the porthole, drawn on a canvas and clicked in the world ---------- */
 const CK_EYE=new V3(0,.6,.18),CK={cv:null,tex:null,g:null,scr:null,btns:[],hover:null};
-function mountScreen(mdl){if(!CK.cv){CK.cv=document.createElement('canvas');CK.cv.width=800;CK.cv.height=500;CK.tex=new THREE.CanvasTexture(CK.cv);CK.tex.colorSpace=THREE.SRGBColorSpace;CK.tex.anisotropy=4;}
-  unmountScreen();const g=new THREE.Group(),W=.2,H=.125;g.position.set(0,.39,.36);
-  const bez=new THREE.Mesh(new THREE.BoxGeometry(W+.02,H+.02,.015),new THREE.MeshStandardMaterial({color:0x2a2f38,roughness:.5,metalness:.4}));bez.position.z=-.009;g.add(bez);
+const CK_W=1024,CK_H=768,CK_P=new V3(-.25,.5,.275);
+function mountScreen(mdl){if(!CK.cv){CK.cv=document.createElement('canvas');CK.cv.width=CK_W;CK.cv.height=CK_H;CK.tex=new THREE.CanvasTexture(CK.cv);CK.tex.colorSpace=THREE.SRGBColorSpace;CK.tex.anisotropy=8;}
+  unmountScreen();const g=new THREE.Group(),W=.2,H=.15;g.position.copy(CK_P);
+  const MET=new THREE.MeshStandardMaterial({color:0x2a2f38,roughness:.45,metalness:.5});
+  const bez=new THREE.Mesh(new THREE.BoxGeometry(W+.024,H+.024,.02),MET);bez.position.z=-.011;g.add(bez);
   const scr=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({map:CK.tex,toneMapped:false}));g.add(scr);
-  const arm=new THREE.Mesh(new THREE.BoxGeometry(.02,.06,.02),new THREE.MeshStandardMaterial({color:0x2a2f38}));arm.position.set(0,-.07,-.01);g.add(arm);
+  /* a wall bracket behind it, with four bolts on the bezel */
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,.07),MET);arm.position.set(0,0,-.05);g.add(arm);
+  for(const[x,y]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.006,8),new THREE.MeshStandardMaterial({color:0x9aa3ac,metalness:.7,roughness:.3}));b.rotation.x=Math.PI/2;b.position.set(x*(W/2+.006),y*(H/2+.006),.001);g.add(b);}
   /* face the seat, upright in the rocket's own frame */const z=CK_EYE.clone().sub(g.position).normalize(),y=new V3(0,1,0).addScaledVector(z,-z.y).normalize(),x=new V3().crossVectors(y,z);g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
   mdl.add(g);CK.g=g;CK.scr=scr;}
 function unmountScreen(){if(CK.g){CK.g.parent?.remove(CK.g);CK.g=null;CK.scr=null;}}
-function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d'),W=800,H=500,S=rinv(),B=profile.res.birdseed||0,Hs=S.birdseed||0,L=profile.level,dests=['home','pip','noir'].filter(id=>id!==here()).map(id=>[id,worldName(id).toUpperCase(),WORLDS[id]?.req||1]);
-  if(rkDest&&!dests.some(d=>d[0]===rkDest&&L>=d[2]))rkDest=null;const can=L>=1&&rkDest&&(B+Hs)>0;CK.btns=[];
-  x.fillStyle='#06140c';x.fillRect(0,0,W,H);for(let y=0;y<H;y+=4){x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,y,W,2);}
-  const G='#6dff9c',D='#2f7a4a',A='#ffd24a';x.textBaseline='middle';
-  const txt=(t,X,Y,sz=26,c=G,al='left')=>{x.font=`700 ${sz}px ui-monospace,Menlo,Consolas,monospace`;x.fillStyle=c;x.textAlign=al;x.fillText(t,X,Y);};
-  const btn=(id,label,X,Y,w,h,on=true,hot=false)=>{const hv=CK.hover===id&&on;x.strokeStyle=on?(hot?A:G):D;x.lineWidth=4;x.fillStyle=hv?(hot?'rgba(255,210,74,.25)':'rgba(109,255,156,.2)'):hot&&on?'rgba(255,210,74,.08)':'rgba(0,0,0,0)';
-    x.fillRect(X,Y,w,h);x.strokeRect(X,Y,w,h);txt(label,X+w/2,Y+h/2,24,on?(hot?A:G):D,'center');if(on)CK.btns.push({id,X,Y,w,h});};
-  txt('ROCKET OS 1.0',28,34,28);txt(`BIRDSEED  BAG ${B}  HOLD ${Hs}`,W-28,34,22,G,'right');x.fillStyle=D;x.fillRect(28,58,W-56,3);
-  const msg=L<1?'ENGINE OFFLINE · REPAIR TO LEVEL 1':rkDest?'DESTINATION SET · FEED THE ENGINE':'WHERE TO? · CHOOSE A DESTINATION';txt('> '+msg+(Math.floor(Date.now()/500)%2?'_':''),28,92,24,A);
-  txt('1. DESTINATION',28,140,22,D);let bx_=28;for(const[k,n,req]of dests){const ok=L>=req,lab=ok?(rkDest===k?'▶ ':'')+n:`${n} · LVL ${req}`,w=Math.min(360,Math.max(200,lab.length*14+40));btn('d:'+k,lab,bx_,160,w,58,ok,rkDest===k);bx_+=w+14;}
-  txt('2. FEED THE ENGINE · 1 BIRDSEED PER TRIP',28,252,22,D);btn('feed','FEED THE ENGINE & LAUNCH',28,272,W-56,70,!!can,true);
-  if(!(B+Hs))txt('NO BIRDSEED · GROW SUNFLOWERS OR DIG WITH A HOE',28,366,20,A);
-  btn('repair','REPAIRS',28,400,230,62);btn('store','STORAGE',274,400,230,62);btn('out','CLIMB OUT',520,400,252,62);
+/* what a world's row says, and whether you can fly there */
+function worldRow(id){const L=profile.level,req=id==='home'?0:WORLDS[id]?.req||1,fuel=(profile.res.birdseed||0)+(rinv().birdseed||0);
+  if(id===here())return{ok:false,note:"You're here"};if(L<1)return{ok:false,note:'Repair the rocket first'};if(L<req)return{ok:false,note:`Needs rocket level ${req}`};if(!fuel)return{ok:false,note:'No birdseed'};return{ok:true,note:'Fly ▶'};}
+const WORLD_DOT={home:['#5fd068','#2e8a3a'],pip:['#6aa8ff','#2f5fb8'],noir:['#f2f2f2','#222222']};
+function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d'),W=CK_W,H=CK_H;CK.btns=[];
+  /* a calm dark screen with a faint glow */
+  const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0e1a2a');bg.addColorStop(1,'#081019');x.fillStyle=bg;x.fillRect(0,0,W,H);
+  for(let y=0;y<H;y+=4){x.fillStyle='rgba(255,255,255,.018)';x.fillRect(0,y,W,1);}
+  const font=(w,sz)=>`${w} ${sz}px system-ui,'Segoe UI',Roboto,sans-serif`;x.textBaseline='middle';
+  x.font=font(800,72);x.fillStyle='#ffffff';x.textAlign='left';x.fillText('Worlds:',56,84);
+  const ids=['home','pip','noir'];let y=160;const rh=148,gap=18;
+  for(const id of ids){const r=worldRow(id),hv=CK.hover==='w:'+id&&r.ok;
+    /* the row */x.fillStyle=hv?'rgba(64,224,160,.22)':r.ok?'rgba(255,255,255,.07)':'rgba(255,255,255,.03)';const rr=(X,Y,w,h,rad)=>{x.beginPath();x.roundRect(X,Y,w,h,rad);};rr(40,y,W-80,rh,22);x.fill();
+    if(r.ok){x.lineWidth=hv?6:3;x.strokeStyle=hv?'#40e0a0':'rgba(64,224,160,.55)';rr(40,y,W-80,rh,22);x.stroke();}
+    /* the planet */const[c1,c2]=WORLD_DOT[id]||['#ccc','#666'],cx=40+84,cy=y+rh/2,gr=x.createRadialGradient(cx-14,cy-16,4,cx,cy,46);gr.addColorStop(0,c1);gr.addColorStop(1,c2);x.fillStyle=gr;x.beginPath();x.arc(cx,cy,44,0,7);x.fill();
+    if(id==='noir'){x.strokeStyle='#bbb';x.lineWidth=3;x.stroke();}
+    x.globalAlpha=r.ok||id===here()?1:.55;x.font=font(700,60);x.fillStyle='#ffffff';x.textAlign='left';x.fillText(worldName(id),cx+76,cy);
+    x.font=font(r.ok?800:600,r.ok?50:38);x.fillStyle=r.ok?'#40e0a0':id===here()?'#ffd24a':'#9fb0c2';x.textAlign='right';x.fillText(r.note,W-76,cy);x.globalAlpha=1;
+    if(r.ok)CK.btns.push({id:'w:'+id,X:40,Y:y,w:W-80,h:rh});y+=rh+gap;}
+  /* repairs: smaller, at the bottom */
+  const bw=300,bh=88,bx=(W-bw)/2,by=H-bh-30,hv=CK.hover==='repair';x.fillStyle=hv?'rgba(255,210,74,.25)':'rgba(255,255,255,.06)';x.beginPath();x.roundRect(bx,by,bw,bh,20);x.fill();x.lineWidth=hv?5:3;x.strokeStyle=hv?'#ffd24a':'rgba(255,210,74,.6)';x.beginPath();x.roundRect(bx,by,bw,bh,20);x.stroke();
+  x.font=font(700,46);x.fillStyle='#ffd24a';x.textAlign='center';x.fillText('🔧 Repairs',W/2,by+bh/2);CK.btns.push({id:'repair',X:bx,Y:by,w:bw,h:bh});
   CK.tex.needsUpdate=true;}
-/* clicks and hover on the screen: a ray from the mouse onto it */
+/* clicks and hover on the screen: a ray from the dot onto it */
 function screenHit(cx,cy){if(!CK.scr)return null;ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObject(CK.scr,false)[0];if(!h||!h.uv)return null;
-  const X=h.uv.x*800,Y=(1-h.uv.y)*500;return CK.btns.find(b=>X>=b.X&&X<=b.X+b.w&&Y>=b.Y&&Y<=b.Y+b.h)||{id:null};}
+  const X=h.uv.x*CK_W,Y=(1-h.uv.y)*CK_H;return CK.btns.find(b=>X>=b.X&&X<=b.X+b.w&&Y>=b.Y&&Y<=b.Y+b.h)||{id:null};}
 function screenHover(cx,cy){const b=screenHit(cx,cy),id=b?.id||null;canvas.style.cursor=id?'pointer':'';if(id!==CK.hover){CK.hover=id;renderCock();}}
 function screenClick(cx,cy){const b=screenHit(cx,cy);if(!b?.id)return;const k=b.id,S=rinv();try{tone(660,880,.06,'square',.04);}catch(e){}
-  if(k.startsWith('d:')){rkDest=k.slice(2);renderCock();return;}
-  if(k==='feed'){if(profile.level<1||!rkDest)return;const src=(profile.res.birdseed||0)>0?profile.res:(S.birdseed||0)>0?S:null;if(!src)return toast('No birdseed');src.birdseed--;saveProfile();renderInv();
-    const dest=rkDest;prepareDest(dest);playEngine(()=>startFlight(dest));return;}
-  if(k==='repair'||k==='store'){try{document.exitPointerLock();}catch(e){}}
-  if(k==='repair'){$('rocket').hidden=false;renderRocket();return;}if(k==='store'){openRinv();return;}if(k==='out'){canvas.style.cursor='';exitRocket();}}
+  if(k.startsWith('w:')){const dest=k.slice(2);if(!worldRow(dest).ok)return;const src=(profile.res.birdseed||0)>0?profile.res:(S.birdseed||0)>0?S:null;if(!src)return toast('No birdseed');
+    src.birdseed--;saveProfile();renderInv();rkDest=dest;renderCock();prepareDest(dest);playEngine(()=>startFlight(dest));return;}
+  if(k==='repair'){try{document.exitPointerLock();}catch(e){}$('rocket').hidden=false;renderRocket();}}
 setInterval(()=>{if(rkInside&&!flight)renderCock();},500);
 /* ---------- the engine: a little box on the cabin floor. Inside, a round, goggled bird in a running wheel.
    The box stays shut until you feed the engine; then the hatch drops open, it eats, and it runs the rocket into space ---------- */
