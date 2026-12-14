@@ -78,8 +78,14 @@ function invBilin(p,Q){const[a,b,d,cc]=Q,e=[b[0]-a[0],b[1]-a[1]],f=[d[0]-a[0],d[
 function fillUV(S,d){const p=S.pr(d);return p?invBilin(p,S.q):null;}
 /* where you are on a connector at radial height y: its ends and sides stand along the houses' verticals, so the spot over the ground shifts as you rise */
 const cl01=x=>Math.min(1.2,Math.max(-.2,x));
-function fillUVy(S,d,y){const u0=fillUV(S,d);if(!u0||y==null||!isFinite(y))return u0;let uv=u0.slice();
-  for(let k=0;k<4;k++){const Y=y-S.hAt(cl01(uv[0]),cl01(uv[1]),0),e=fillUV(S,S.at(uv[0],uv[1],Y).normalize());if(!e)break;const du=u0[0]-e[0],dv=u0[1]-e[1];uv=[uv[0]+du,uv[1]+dv];if(Math.abs(du)+Math.abs(dv)<1e-5)break;}return uv;}
+function fillUVy(S,d,y){if(y==null||!isFinite(y))return fillUV(S,d);const p=S.pr(d);if(!p)return null;
+  /* measure against the connector's outline at your own height: two flat lots on a round planet meet at an angle, so a
+     connector can be a wedge only centimetres wide at the floor but metres wide higher up */
+  let Y=y-S.hAt(.5,.5,0),uv=null;
+  for(let k=0;k<5;k++){const Q=[[0,0],[1,0],[0,1],[1,1]].map(([u,v])=>S.pr(S.at(u,v,Y).normalize()));if(Q.some(q=>!q))return null;
+    uv=invBilin(p,Q);if(!uv||!isFinite(uv[0])||!isFinite(uv[1]))return null;
+    const dY=y-S.hAt(cl01(uv[0]),cl01(uv[1]),Y);Y+=dY;if(Math.abs(dY)<1e-4)break;}
+  return uv;}
 function fillMesh(S,f,ghostMat){/* in the editor's cut-away view, match the houses: only up to the level you're on, walls cut low */
   const cut=!fp&&cutaway&&viewMode==='down',topY=cut?Math.min(S.top,lvl*WALL_H+.7):S.top,lv=cut?S.levels.filter(l=>l<=lvl):S.levels;
   const g=new THREE.Group(),NU=Math.max(2,Math.ceil(S.at(0,0,0).distanceTo(S.at(1,0,0))/1.5)),NV=Math.max(4,Math.ceil(S.gap/.35));
