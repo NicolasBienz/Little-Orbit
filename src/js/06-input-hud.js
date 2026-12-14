@@ -5,6 +5,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(intro)return;
   if(fp&&!$('inv').hidden){if(invHold){invHold=null;$('heldStack').hidden=true;renderBag();renderHot();}return;}
   if(fp&&e.button===1){e.preventDefault();aimCenter();const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');}else{const d=pickSphere();if(d)addPin(d);}return;}
+  if(fp&&fp.inRocket&&!fp.tp&&!flight){if(document.pointerLockElement!==canvas){lockPointer();return;}if(!ENG.cine&&e.button===0)screenClick(innerWidth/2,innerHeight/2);return;}
   if(fp&&(fp.inRocket||flight)){fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};return;}
   if(fp){fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};if(document.pointerLockElement!==canvas)lockPointer();else fpInteract('click');return;}
   closePop();canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};aim(pointer);
