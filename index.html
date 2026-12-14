@@ -271,7 +271,8 @@ body.fp #rocket:not([hidden]){display:block!important}body.fp #inv:not([hidden])
 <div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><h2>Menu</h2><span class="mh"><button id="unstuck" title="Move you to the nearest free spot">Unstuck</button><button id="menuX">Resume</button></span></header>
 <div id="menuTabs" role="tablist"><button role="tab" data-m="set" aria-selected="true">Settings</button><button role="tab" data-m="char" aria-selected="false">Character</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button><button role="tab" data-m="tut" aria-selected="false">Tutorial</button></div>
 <div id="menuSet"><label>Volume <output id="oVol"></output><input id="sVol" type="range" min="0" max="100" step="1"></label>
-<label>Field of view (walking) <output id="oFov"></output><input id="sFov" type="range" min="55" max="110" step="1"></label>
+<label>Field of view: open ground <output id="oFov"></output><input id="sFov" type="range" min="55" max="130" step="1"></label>
+<label>Field of view: on a lot <output id="oFovL"></output><input id="sFovL" type="range" min="55" max="130" step="1"></label>
 <label>Mouse sensitivity <output id="oSens"></output><input id="sSens" type="range" min="20" max="250" step="5"></label>
 <label class="chk"><input id="sHex" type="checkbox"> Show a triangle grid on the ground in building mode <span class="mnote">(G)</span></label>
 <p class="mnote">Press <b>Esc</b> any time to open this menu.</p></div>
@@ -1453,7 +1454,8 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     let upT=fp.p;/* on or jumping above a sky bridge: keep the planet's up, so the view doesn't swing toward a house */
     /* on a lot, stand along the lot's own up (only once you're actually on it) */
     /* over a connector (it's curved like the planet), use the planet's up too */
-    {const VF=fpLotUp();if(VF)upT=VF.c;}
+    {const VF=fpLotUp();if(VF)upT=VF.c;fp.onLot=!!VF;}
+    if(!scope){const ft=fpFovNow();if(Math.abs(camera.fov-ft)>.01){camera.fov+=(ft-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}}
     if(!fp.up)fp.up=fp.p.clone();fp.up.lerp(upT,Math.min(1,dt*5)).normalize();const U=fp.up;
     const fh=fp.f.clone().addScaledVector(U,-fp.f.dot(U)).normalize();
     const eye=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,EYE),look=fh.clone().multiplyScalar(Math.cos(fp.pitch)).addScaledVector(U,Math.sin(fp.pitch));tpEye.copy(eye);
@@ -2647,10 +2649,14 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);T.t+=dt;const wall=s
 
 /* ---------- settings (kept in this browser) and the Esc menu ---------- */
 const SET=Object.assign({vol:70,fov:72,sens:100,hex:false},(()=>{try{return JSON.parse(localStorage.getItem(KEY+'-settings')||'{}');}catch(e){return{};}})());
+if(SET.fovLot==null)SET.fovLot=SET.fov;
+/* walking field of view: one for the open, curved ground and one for standing on a lot; the view blends between them */
+const fpFovNow=()=>fp&&fp.onLot?SET.fovLot:SET.fov;
 function saveSet(){try{localStorage.setItem(KEY+'-settings',JSON.stringify(SET));}catch(e){}}
-function showSet(){$('sHex').checked=!!SET.hex;$('sVol').value=SET.vol;$('oVol').textContent=SET.vol+'%';$('sFov').value=SET.fov;$('oFov').textContent=SET.fov+'°';$('sSens').value=SET.sens;$('oSens').textContent=(SET.sens/100).toFixed(2)+'×';}
+function showSet(){$('sHex').checked=!!SET.hex;$('sVol').value=SET.vol;$('oVol').textContent=SET.vol+'%';$('sFov').value=SET.fov;$('oFov').textContent=SET.fov+'°';$('sFovL').value=SET.fovLot;$('oFovL').textContent=SET.fovLot+'°';$('sSens').value=SET.sens;$('oSens').textContent=(SET.sens/100).toFixed(2)+'×';}
 $('sVol').oninput=e=>{SET.vol=+e.target.value;saveSet();showSet();if(sfxGain)sfxGain.gain.value=SET.vol/100;sfx('pick');};
-$('sFov').oninput=e=>{SET.fov=+e.target.value;saveSet();showSet();if(fp){camera.fov=SET.fov;camera.updateProjectionMatrix();}};
+$('sFov').oninput=e=>{SET.fov=+e.target.value;saveSet();showSet();};
+$('sFovL').oninput=e=>{SET.fovLot=+e.target.value;saveSet();showSet();};
 $('sSens').oninput=e=>{SET.sens=+e.target.value;saveSet();showSet();};
 $('sHex').onchange=e=>{SET.hex=e.target.checked;saveSet();hexRefresh();};
 /* ---------- hexagon grid over the ground (building mode, optional) ----------
@@ -3445,7 +3451,7 @@ $('frX').onclick=()=>{$('friends').hidden=true;canvas.focus();};$('bFriends').on
 let scope=null;
 function enterScope(o){if(!miniAim())return toast('Nothing to look at right now');o.updateMatrixWorld(true);scope={o,fov:9,yaw:0,pitch:0,eye:o.localToWorld(new V3(0,1.25,0))};document.body.classList.add('scoping');$('scopeV').hidden=false;scopeCaption();
   toast('Wheel to zoom · move the mouse to look around · E or Esc to stop',true);}
-function exitScope(){scope=null;clouds.visible=(state.theme||'earth')!=='cyber';document.body.classList.remove('scoping');$('scopeV').hidden=true;camera.fov=SET.fov;camera.updateProjectionMatrix();}
+function exitScope(){scope=null;clouds.visible=(state.theme||'earth')!=='cyber';document.body.classList.remove('scoping');$('scopeV').hidden=true;camera.fov=fpFovNow();camera.updateProjectionMatrix();}
 function scopeLook(dx,dy){if(!scope)return;const k=.0006*scope.fov/9;scope.yaw=Math.max(-.09,Math.min(.09,scope.yaw-dx*k));scope.pitch=Math.max(-.09,Math.min(.09,scope.pitch-dy*k));}
 function scopeCam(){clouds.visible=false;const tgt=miniAim(),e=scope.eye,dir=tgt.clone().sub(e).normalize(),up0=e.clone().normalize(),rt=new V3().crossVectors(dir,up0).normalize(),up=new V3().crossVectors(rt,dir);
   dir.applyAxisAngle(up,scope.yaw).applyAxisAngle(rt,scope.pitch);camera.position.copy(e);camera.up.copy(up);camera.lookAt(e.clone().add(dir));camera.fov=scope.fov;camera.updateProjectionMatrix();}

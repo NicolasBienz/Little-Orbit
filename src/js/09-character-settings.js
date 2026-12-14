@@ -119,9 +119,13 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);T.t+=dt;const wall=s
 
 /* ---------- settings (kept in this browser) and the Esc menu ---------- */
 const SET=Object.assign({vol:70,fov:72,sens:100,hex:false},(()=>{try{return JSON.parse(localStorage.getItem(KEY+'-settings')||'{}');}catch(e){return{};}})());
+if(SET.fovLot==null)SET.fovLot=SET.fov;
+/* walking field of view: one for the open, curved ground and one for standing on a lot; the view blends between them */
+const fpFovNow=()=>fp&&fp.onLot?SET.fovLot:SET.fov;
 function saveSet(){try{localStorage.setItem(KEY+'-settings',JSON.stringify(SET));}catch(e){}}
-function showSet(){$('sHex').checked=!!SET.hex;$('sVol').value=SET.vol;$('oVol').textContent=SET.vol+'%';$('sFov').value=SET.fov;$('oFov').textContent=SET.fov+'°';$('sSens').value=SET.sens;$('oSens').textContent=(SET.sens/100).toFixed(2)+'×';}
+function showSet(){$('sHex').checked=!!SET.hex;$('sVol').value=SET.vol;$('oVol').textContent=SET.vol+'%';$('sFov').value=SET.fov;$('oFov').textContent=SET.fov+'°';$('sFovL').value=SET.fovLot;$('oFovL').textContent=SET.fovLot+'°';$('sSens').value=SET.sens;$('oSens').textContent=(SET.sens/100).toFixed(2)+'×';}
 $('sVol').oninput=e=>{SET.vol=+e.target.value;saveSet();showSet();if(sfxGain)sfxGain.gain.value=SET.vol/100;sfx('pick');};
-$('sFov').oninput=e=>{SET.fov=+e.target.value;saveSet();showSet();if(fp){camera.fov=SET.fov;camera.updateProjectionMatrix();}};
+$('sFov').oninput=e=>{SET.fov=+e.target.value;saveSet();showSet();};
+$('sFovL').oninput=e=>{SET.fovLot=+e.target.value;saveSet();showSet();};
 $('sSens').oninput=e=>{SET.sens=+e.target.value;saveSet();showSet();};
 $('sHex').onchange=e=>{SET.hex=e.target.checked;saveSet();hexRefresh();};

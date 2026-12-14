@@ -57,7 +57,8 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     let upT=fp.p;/* on or jumping above a sky bridge: keep the planet's up, so the view doesn't swing toward a house */
     /* on a lot, stand along the lot's own up (only once you're actually on it) */
     /* over a connector (it's curved like the planet), use the planet's up too */
-    {const VF=fpLotUp();if(VF)upT=VF.c;}
+    {const VF=fpLotUp();if(VF)upT=VF.c;fp.onLot=!!VF;}
+    if(!scope){const ft=fpFovNow();if(Math.abs(camera.fov-ft)>.01){camera.fov+=(ft-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}}
     if(!fp.up)fp.up=fp.p.clone();fp.up.lerp(upT,Math.min(1,dt*5)).normalize();const U=fp.up;
     const fh=fp.f.clone().addScaledVector(U,-fp.f.dot(U)).normalize();
     const eye=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,EYE),look=fh.clone().multiplyScalar(Math.cos(fp.pitch)).addScaledVector(U,Math.sin(fp.pitch));tpEye.copy(eye);

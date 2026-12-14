@@ -174,7 +174,7 @@ $('frX').onclick=()=>{$('friends').hidden=true;canvas.focus();};$('bFriends').on
 let scope=null;
 function enterScope(o){if(!miniAim())return toast('Nothing to look at right now');o.updateMatrixWorld(true);scope={o,fov:9,yaw:0,pitch:0,eye:o.localToWorld(new V3(0,1.25,0))};document.body.classList.add('scoping');$('scopeV').hidden=false;scopeCaption();
   toast('Wheel to zoom · move the mouse to look around · E or Esc to stop',true);}
-function exitScope(){scope=null;clouds.visible=(state.theme||'earth')!=='cyber';document.body.classList.remove('scoping');$('scopeV').hidden=true;camera.fov=SET.fov;camera.updateProjectionMatrix();}
+function exitScope(){scope=null;clouds.visible=(state.theme||'earth')!=='cyber';document.body.classList.remove('scoping');$('scopeV').hidden=true;camera.fov=fpFovNow();camera.updateProjectionMatrix();}
 function scopeLook(dx,dy){if(!scope)return;const k=.0006*scope.fov/9;scope.yaw=Math.max(-.09,Math.min(.09,scope.yaw-dx*k));scope.pitch=Math.max(-.09,Math.min(.09,scope.pitch-dy*k));}
 function scopeCam(){clouds.visible=false;const tgt=miniAim(),e=scope.eye,dir=tgt.clone().sub(e).normalize(),up0=e.clone().normalize(),rt=new V3().crossVectors(dir,up0).normalize(),up=new V3().crossVectors(rt,dir);
   dir.applyAxisAngle(up,scope.yaw).applyAxisAngle(rt,scope.pitch);camera.position.copy(e);camera.up.copy(up);camera.lookAt(e.clone().add(dir));camera.fov=scope.fov;camera.updateProjectionMatrix();}
