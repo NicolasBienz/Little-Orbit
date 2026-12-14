@@ -1,15 +1,41 @@
 /* ================= cartoon character (1930s rubber-hose style, original design) =================
    Smooth parts modelled in Blender (head, body, gloves, shoes); arms and legs are bendy hoses rebuilt every frame.
    Toon shading with black ink outlines. Eyes are big pie-eyes, kept as settings for later customisation. */
-const TOON={tpl:null,cfg:{eyeSize:1,eyeGap:1,pupil:'pie',skin:'#f2c8a0',shorts:'#d8342c',shirt:'#f4ead2',shoe:'#5a3218',glove:'#fbfbf6',hose:'#1a1412',hair:'#1a1412',dj:'flip'}};
+const TOON={tpl:null,cfg:{eyeSize:1,eyeGap:1,pupil:'pie',skin:'#f2c8a0',shorts:'#d8342c',shirt:'#f4ead2',shoe:'#5a3218',glove:'#fbfbf6',hose:'#1a1412',hair:'#1a1412',dj:'flip',top:'none',hat:'none',cloth:'#3a6ea5'}};
 /* your look (character menu), kept in this browser */
 try{Object.assign(TOON.cfg,JSON.parse(localStorage.getItem('neon-orbit-look')||'{}'));}catch(e){}
-function saveLook(){try{const{pupil,hair,dj}=TOON.cfg;localStorage.setItem('neon-orbit-look',JSON.stringify({pupil,hair,dj}));}catch(e){}if(TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}}
+function saveLook(){try{const{pupil,hair,dj,top,hat,cloth}=TOON.cfg;localStorage.setItem('neon-orbit-look',JSON.stringify({pupil,hair,dj,top,hat,cloth}));}catch(e){}if(TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}}
 loadModel('toon','toon.json',sc=>{TOON.tpl=sc;});
 const toonGrad=(()=>{const d=new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]);const t=new THREE.DataTexture(d,3,1,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t;})();
 const toonMat=c=>new THREE.MeshToonMaterial({color:new THREE.Color(c),gradientMap:toonGrad});
 const inkMat=(w=.012)=>{const m=new THREE.MeshBasicMaterial({color:0x0b0908,side:THREE.BackSide});m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*'+w.toFixed(4)+';');};m.customProgramCacheKey=()=>'ink'+w;return m;};
 const INK=inkMat(.019),INK_THIN=inkMat(.009);
+/* ---------- clothes: tops sit on the body (an egg about 41 cm wide, centred 20 cm up), hats on the head (centred 27 cm up) ---------- */
+function dressToon(body,head,C){const col=C.cloth||'#3a6ea5',dark=new THREE.Color(col).multiplyScalar(.6).getStyle(),SPH=(r,ts,tl,ps=0,pl=Math.PI*2)=>new THREE.SphereGeometry(r,28,18,ps,pl,ts,tl);
+  const add=(par,geo,c,x,y,z,sx=1,sy=1,sz=1,thin)=>{const m=inked(geo,c,thin);m.position.set(x,y,z);m.scale.set(sx,sy,sz);par.add(m);return m;};
+  /* the body egg is .207 × .249 × .167: a shell a little bigger than that */const shell=(ts,tl,ps,pl,k=1.06)=>[SPH(1,ts,tl,ps,pl),.207*k,.249*k,.167*k*1.04];
+  const top=C.top||'none';
+  if(top==='overalls'){const[g,sx,sy,sz]=shell(Math.PI*.52,Math.PI*.48);add(body,g,col,0,.2,0,sx,sy,sz);
+    const[b,bx,by,bz]=shell(Math.PI*.22,Math.PI*.34,Math.PI*.5-.55,1.1,1.07);add(body,b,col,0,.2,0,bx,by,bz);
+    for(const s of[-1,1]){const st=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(s*.1,.37,.15),new V3(s*.13,.46,.06),new V3(s*.12,.44,-.12),new V3(s*.09,.3,-.17)]),12,.018,6,false);add(body,st,col,0,0,0,1,1,1,true);
+      add(body,new THREE.CylinderGeometry(.02,.02,.012,12).rotateX(Math.PI/2),'#e8c060',s*.1,.36,.163,1,1,1,true);}
+    add(body,new THREE.BoxGeometry(.1,.06,.012),dark,0,.29,.172,1,1,1,true);}
+  else if(top==='hoodie'){const[g,sx,sy,sz]=shell(0,Math.PI*.78);add(body,g,col,0,.2,0,sx,sy,sz);
+    /* the hood, bunched up behind the neck */add(body,SPH(1,0,Math.PI),col,0,.47,-.14,.2,.12,.13);
+    add(body,new THREE.BoxGeometry(.2,.08,.012),dark,0,.15,.175,1,1,1,true);
+    for(const s of[-1,1])add(body,new THREE.CylinderGeometry(.008,.008,.12,6),'#f4ead2',s*.05,.39,.17,1,1,1,true);}
+  else if(top==='vest'){const[g,sx,sy,sz]=shell(Math.PI*.1,Math.PI*.62,Math.PI*.5+.42,Math.PI*2-.84,1.07);add(body,g,col,0,.2,0,sx,sy,sz);
+    for(const s of[-1,1])add(body,new THREE.CylinderGeometry(.016,.016,.01,12).rotateX(Math.PI/2),'#e8c060',s*.085,.2,.172,1,1,1,true);}
+  else if(top==='scarf'){add(body,new THREE.TorusGeometry(.13,.055,10,24).rotateX(Math.PI/2),col,0,.45,0);
+    const tail=add(body,new THREE.BoxGeometry(.09,.22,.04),col,.08,.34,.17);tail.rotation.z=.12;add(body,new THREE.BoxGeometry(.09,.02,.045),dark,.095,.24,.17,1,1,1,true);}
+  const hat=C.hat||'none';
+  if(hat==='cap'){add(head,SPH(1,0,Math.PI*.5),col,0,.38,0,.315,.25,.315);const br=add(head,new THREE.CylinderGeometry(.19,.2,.02,24,1,false,-Math.PI*.5,Math.PI),dark,0,.39,.18,1,1,1.2);br.rotation.x=.12;
+    add(head,SPH(.03),dark,0,.63,0,1,1,1,true);}
+  else if(hat==='beanie'){add(head,SPH(1,0,Math.PI*.5),col,0,.37,0,.32,.3,.32);add(head,new THREE.TorusGeometry(.31,.045,10,32).rotateX(Math.PI/2),dark,0,.39,0);add(head,SPH(.075),'#f4ead2',0,.7,0);}
+  else if(hat==='tophat'){const g=new THREE.Group();g.position.set(.02,.56,0);g.rotation.z=-.12;head.add(g);add(g,new THREE.CylinderGeometry(.27,.27,.025,28),'#2a2830',0,0,0);
+    add(g,new THREE.CylinderGeometry(.16,.17,.34,28),'#2a2830',0,.18,0);add(g,new THREE.CylinderGeometry(.172,.175,.06,28),col,0,.06,0,1,1,1,true);}
+  else if(hat==='straw'){const g=new THREE.Group();g.position.set(0,.5,0);g.rotation.x=-.08;head.add(g);add(g,new THREE.CylinderGeometry(.48,.5,.025,36),'#e3c271',0,0,0);
+    add(g,new THREE.CylinderGeometry(.2,.23,.17,28),'#e3c271',0,.09,0);add(g,new THREE.CylinderGeometry(.232,.236,.05,28),col,0,.03,0,1,1,1,true);}}
 function inked(geo,col,thin){const g=new THREE.Group(),m=new THREE.Mesh(geo,toonMat(col)),o=new THREE.Mesh(geo,thin?INK_THIN:INK);g.add(o,m);g.userData.mesh=m;return g;}
 /* a bendy hose: a tube along a quadratic curve, its vertices rewritten in place each frame */
 function makeHose(r,col){const S=14,Rn=8,pos=new Float32Array((S+1)*Rn*3),nor=new Float32Array((S+1)*Rn*3),idx=[];
@@ -52,6 +78,7 @@ function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geom
   const sh=[1,-1].map(()=>{const g=new THREE.Group();g.add(inked(get('T_Shoe'),C.shoe));g.add(inked(get('T_Sole'),'#2a1a10',true));root.add(g);return g;});
   const arms=[makeHose(.026,C.hose),makeHose(.026,C.hose)],legs=[makeHose(.03,C.hose),makeHose(.03,C.hose)];arms.forEach(a=>root.add(a));legs.forEach(l=>root.add(l));
   root.traverse(o=>{o.frustumCulled=false;});
+  dressToon(body,head,C);if(C.hat&&C.hat!=='none')hair.visible=false;
   Object.assign(T,{root,hips,body,head,eyes,smile,oh,gl,sh,arms,legs,t:0,ph:0,blink:0,nextBlink:2,look:new THREE.Vector2(),lookT:new THREE.Vector2(),nextLook:1.5,air:0,land:0,sq:1,sqv:0});
   return T;}
 /* ---------- cartoon animation: idle bob, springy strut, squash-and-stretch jumps, paddling ---------- */
