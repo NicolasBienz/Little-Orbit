@@ -2117,42 +2117,55 @@ function screenClick(cx,cy){const b=screenHit(cx,cy);if(!b?.id)return;const k=b.
 setInterval(()=>{if(rkInside&&!flight)renderCock();},500);
 /* ---------- the engine: a little box on the cabin floor. Inside, a round, goggled bird in a running wheel.
    The box stays shut until you feed the engine; then the hatch drops open, it eats, and it runs the rocket into space ---------- */
-const ENG={g:null,box:null,hatch:null,bird:null,wheel:null,seeds:[],lines:null,cine:null},ENG_S=.065,ENG_P=new V3(.21,.27,.36);
+const ENG={g:null,box:null,hatch:null,bird:null,wheel:null,seeds:[],lines:null,cine:null,dust:[]},ENG_S=.065,ENG_P=new V3(.21,.27,.36);
 const eMat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:0},o));
 const ENG_INK=new THREE.MeshBasicMaterial({color:0x14100c,side:THREE.BackSide});
 /* cartoon outline: a slightly bigger black copy drawn from the inside */
 function engInk(m,k=1.07){const o=new THREE.Mesh(m.geometry,ENG_INK);o.scale.setScalar(k);m.add(o);return m;}
-function makeEngineBird(){/* a cartoon ostrich, small enough for the wheel: fluffy body, long legs, long bare neck, big-eyed head */
-  const B=new THREE.Group(),SP=new THREE.SphereGeometry(1,20,14),
-    PLM=eMat(0x3b2f2a),WPL=eMat(0xfaf6ee),SKN=eMat(0xf0c3a8),BEK=eMat(0xf3a96b),TEAL=eMat(0x1fb5a8),WHT=eMat(0xffffff),BLK=eMat(0x111111),BRS=eMat(0xc9a24a,{metalness:.5,roughness:.35}),DRK=eMat(0x5a3a22);
-  const sph=(mat,r,x,y,z,sx=1,sy=1,sz=1,par=B,ink=true)=>{const m=new THREE.Mesh(SP,mat);m.scale.set(r*sx,r*sy,r*sz);m.position.set(x,y,z);par.add(m);if(ink)engInk(m);return m;};
-  const cyl=(mat,r,h,par,y)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.85,h,10),mat);m.position.y=y;par.add(engInk(m,1.12));return m;};
-  /* fluffy body with white plumes at the tail and on the wings */
-  const body=new THREE.Group();body.position.y=.94;B.add(body);
-  sph(PLM,.3,0,0,0,1.05,.82,1.25,body);
-  for(const[x,y,z,r]of[[0,.14,-.36,.13],[-.09,.08,-.4,.1],[.09,.08,-.4,.1],[0,.24,-.3,.09]])sph(WPL,r,x,y,z,1,1,1,body);
-  const wings=[-1,1].map(sd=>{const pv=new THREE.Group();pv.position.set(sd*.3,.06,-.02);body.add(pv);sph(PLM,.16,sd*.04,-.04,-.02,.45,.8,1.1,pv);sph(WPL,.08,sd*.05,-.12,-.16,1,1,1,pv);return pv;});
-  /* the long neck bends from its base, with a ruff of feathers where it meets the body */
-  const neck=new THREE.Group();neck.position.set(0,.14,.26);body.add(neck);sph(PLM,.11,0,0,0,1.2,.8,1.1,neck);
-  cyl(SKN,.045,.5,neck,.25);
-  const head=new THREE.Group();head.position.set(0,.54,.03);neck.add(head);
-  sph(SKN,.13,0,0,0,1,.95,1.1,head);
-  for(const[x,z]of[[-.03,0],[.03,.02],[0,-.04]])sph(PLM,.03,x,.13,z,1,1.6,1,head,false);/* a little fuzz on top */
-  const beak=sph(BEK,.085,0,-.035,.16,1.05,.33,1.6,head);
-  const eyes=[-1,1].map(sd=>{const e=sph(WHT,.065,sd*.062,.035,.1,1,1.15,.7,head);const pu=sph(BLK,.032,sd*.06,.03,.145,1,1.15,.6,head,false);
-    for(let i=0;i<3;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(.008,.04,.008),BLK);l.position.set(sd*(.035+i*.025),.11,.12);l.rotation.z=sd*(-.5+i*.4);head.add(l);}return[e,pu];});
+function makeEngineBird(){/* a cartoon ostrich in 1930s rubber-hose style: thick outlines, pie-cut eyes, gloved wing tips,
+   bendy noodle legs in big round shoes; small enough for the wheel */
+  const B=new THREE.Group(),SP=new THREE.SphereGeometry(1,22,16),
+    PLM=eMat(0x2e2622),WPL=eMat(0xfaf6ee),SKN=eMat(0xf0c3a8),BEK=eMat(0xf3a96b),SHOE=eMat(0x1fb5a8),WHT=eMat(0xffffff),BLK=eMat(0x0e0e0e),BRS=eMat(0xc9a24a,{metalness:.5,roughness:.35}),DRK=eMat(0x5a3a22);
+  const sph=(mat,r,x,y,z,sx=1,sy=1,sz=1,par=B,ink=1.1)=>{const m=new THREE.Mesh(SP,mat);m.scale.set(r*sx,r*sy,r*sz);m.position.set(x,y,z);par.add(m);if(ink)engInk(m,ink);return m;};
+  const glove=(par,x,y,z,sd)=>{const g=new THREE.Group();g.position.set(x,y,z);par.add(g);sph(WHT,.06,0,0,0,1,1,1.1,g,1.14);
+    for(let i=0;i<3;i++)sph(WHT,.028,sd*.015,-.035+i*.035,.06,1,1,1.4,g,1.16);sph(WHT,.05,0,0,-.07,.9,.9,.7,g,1.12);return g;};
+  /* pear-shaped fluffy body; white plumes at the tail */
+  const body=new THREE.Group();body.position.y=.96;B.add(body);
+  sph(PLM,.3,0,0,0,1.05,.85,1.2,body);
+  for(const[x,y,z,r]of[[0,.16,-.34,.12],[-.1,.1,-.37,.09],[.1,.1,-.37,.09],[0,.28,-.27,.08]])sph(WPL,r,x,y,z,1,1,1,body,1.12);
+  const wings=[-1,1].map(sd=>{const pv=new THREE.Group();pv.position.set(sd*.3,.06,0);body.add(pv);sph(PLM,.15,sd*.04,-.08,0,.45,.95,.9,pv);glove(pv,sd*.07,-.24,.04,sd);return pv;});
+  /* neck and head */
+  const neck=new THREE.Group();neck.position.set(0,.16,.24);body.add(neck);sph(WPL,.1,0,0,0,1.25,.75,1.15,neck,1.12);
+  const nk=new THREE.Mesh(new THREE.CylinderGeometry(.042,.05,.48,10),SKN);nk.position.y=.24;neck.add(engInk(nk,1.18));
+  const head=new THREE.Group();head.position.set(0,.53,.02);neck.add(head);
+  sph(SKN,.14,0,0,0,1,1.05,1.1,head);
+  for(const[x,z,r]of[[-.035,0,.026],[.035,.01,.026],[0,-.035,.024]])sph(PLM,r,x,.145,z,1,1.7,1,head,0);
+  /* wide grinning beak */
+  sph(BEK,.09,0,-.045,.16,1.15,.32,1.55,head);const smile=new THREE.Mesh(new THREE.TorusGeometry(.07,.008,6,16,Math.PI*.8),BLK);smile.position.set(0,-.045,.2);smile.rotation.set(Math.PI/2,0,Math.PI*1.1);head.add(smile);
+  /* pie-cut eyes: tall white ovals, black pupils with a little white notch */
+  const eyes=[-1,1].map(sd=>{const e=sph(WHT,.072,sd*.058,.045,.105,.85,1.35,.6,head,1.12);
+    const pu=sph(BLK,.036,sd*.052,.035,.15,.8,1.35,.5,head,0);const nt=new THREE.Mesh(new THREE.CircleGeometry(.014,3,0,Math.PI*.6),WHT);nt.position.set(sd*.045,.055,.17);nt.rotation.z=.6;head.add(nt);
+    for(let i=0;i<3;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(.01,.045,.01),BLK);l.position.set(sd*(.03+i*.027),.15,.12);l.rotation.z=sd*(-.55+i*.45);head.add(l);}return[e,pu];});
   /* aviator goggles: up on the forehead until it's time to run */
   const gog=new THREE.Group();head.add(gog);
-  const strap=new THREE.Mesh(new THREE.TorusGeometry(.135,.02,8,32),DRK);strap.rotation.x=Math.PI/2;strap.position.y=.04;gog.add(strap);
-  for(const sd of[-1,1]){const r=new THREE.Mesh(new THREE.TorusGeometry(.055,.018,10,20),BRS);r.position.set(sd*.062,.04,.13);gog.add(engInk(r,1.1));
-    const gl=new THREE.Mesh(new THREE.CircleGeometry(.055,20),eMat(0x7fe3e8,{transparent:true,opacity:.45,metalness:.2,roughness:.1}));gl.position.set(sd*.062,.04,.135);gog.add(gl);}
-  /* long legs with knees, ending in big sneakers */
-  const knees=[],legs=[-1,1].map(sd=>{const hip=new THREE.Group();hip.position.set(sd*.12,.84,0);B.add(hip);
-    sph(SKN,.07,0,-.02,0,1,1.5,1,hip);cyl(SKN,.05,.38,hip,-.19);
-    const knee=new THREE.Group();knee.position.y=-.38;hip.add(knee);knees.push(knee);cyl(SKN,.034,.42,knee,-.21);
-    sph(TEAL,.1,0,-.42,.06,.95,.6,1.6,knee);const sole=new THREE.Mesh(new THREE.BoxGeometry(.18,.035,.34),WHT);sole.position.set(0,-.455,.06);knee.add(sole);
-    const lace=new THREE.Mesh(new THREE.BoxGeometry(.11,.02,.04),WHT);lace.position.set(0,-.37,.12);knee.add(lace);return hip;});
-  B.userData={body,head:neck,wings,legs,knees,gog,eyes};return B;}
+  const strap=new THREE.Mesh(new THREE.TorusGeometry(.145,.02,8,32),DRK);strap.rotation.x=Math.PI/2;strap.position.y=.05;gog.add(strap);
+  for(const sd of[-1,1]){const r=new THREE.Mesh(new THREE.TorusGeometry(.06,.02,10,20),BRS);r.position.set(sd*.06,.05,.14);gog.add(engInk(r,1.12));
+    const gl=new THREE.Mesh(new THREE.CircleGeometry(.06,20),eMat(0x7fe3e8,{transparent:true,opacity:.45,metalness:.2,roughness:.1}));gl.position.set(sd*.06,.05,.145);gog.add(gl);}
+  /* rubber-hose legs: one smooth bendy tube from hip to shoe, rebuilt as the foot moves */
+  const legs=[-1,1].map(sd=>{const hip=new V3(sd*.11,.86,0),mesh=new THREE.Mesh(new THREE.BufferGeometry(),SKN),ink=new THREE.Mesh(new THREE.BufferGeometry(),ENG_INK);B.add(mesh,ink);
+    const shoe=new THREE.Group();B.add(shoe);sph(SHOE,.1,0,.06,.06,1.05,.75,1.6,shoe,1.12);const sole=new THREE.Mesh(new THREE.BoxGeometry(.2,.035,.36),WHT);sole.position.set(0,0,.06);shoe.add(engInk(sole,1.1));
+    sph(WHT,.03,0,.13,.15,1.6,.5,1,shoe,0);
+    /* blur ring: when the legs whirl too fast to see */
+    const blur=new THREE.Mesh(new THREE.TorusGeometry(.3,.05,8,28),new THREE.MeshBasicMaterial({color:0xe9b89a,transparent:true,opacity:0,depthWrite:false}));blur.rotation.y=Math.PI/2;blur.position.set(sd*.13,.42,.04);B.add(blur);
+    return{sd,hip,mesh,ink,shoe,blur};});
+  function setLegs(ph,run){for(const L of legs){const p=ph+(L.sd>0?Math.PI:0),r=Math.min(1,run*1.4);
+      const foot=new V3(L.sd*.12,.04+Math.max(0,Math.cos(p))*.3*r,.06+Math.sin(p)*.36*r);
+      L.shoe.position.copy(foot);L.shoe.position.y-=.0;L.shoe.rotation.x=-Math.cos(p)*.5*r;
+      const mid=L.hip.clone().lerp(foot,.5).add(new V3(0,0,.1+.08*Math.cos(p)*r)),cv=new THREE.QuadraticBezierCurve3(L.hip,mid,foot.clone().add(new V3(0,.08,.02)));
+      L.mesh.geometry.dispose();L.mesh.geometry=new THREE.TubeGeometry(cv,12,.032,8,false);L.ink.geometry.dispose();L.ink.geometry=new THREE.TubeGeometry(cv,12,.044,8,false);
+      L.blur.material.opacity=Math.max(0,(run-.55)/.45)*.55;L.mesh.visible=L.ink.visible=run<.9;}}
+  setLegs(0,0);
+  B.userData={body,head:neck,wings,legs:[],knees:[],gog,eyes,setLegs};return B;}
 function makeEngine(){const g=new THREE.Group(),MET=eMat(0x3a4048,{metalness:.55,roughness:.45}),IN=eMat(0x23262c,{emissive:0x0c0d10}),RIV=eMat(0xaab3bc,{metalness:.7,roughness:.3});
   const W=2.2,H=2.1,D=1.2,z0=-.55,t=.08;
   const panel=(w,h,d,x,y,z,m=MET)=>{const p=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);p.position.set(x,y,z);g.add(p);return p;};
@@ -2185,6 +2198,7 @@ function makeEngine(){const g=new THREE.Group(),MET=eMat(0x3a4048,{metalness:.55
 function mountEngine(mdl){unmountEngine();const g=makeEngine();g.position.copy(ENG_P);
   /* face the seat */const to=CK_EYE.clone().sub(ENG_P);to.y=0;g.rotation.y=Math.atan2(to.x,to.z);mdl.add(g);}
 function unmountEngine(){if(ENG.g){ENG.g.parent?.remove(ENG.g);ENG.g=null;}ENG.cine=null;}
+function engDust(){const m=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:0xe8dccb,transparent:true,opacity:.7,depthWrite:false}));m.position.set(-.15+(Math.random()-.5)*.2,.08,(Math.random()-.5)*.3);m.scale.setScalar(.05);m.userData.a=0;ENG.g.add(m);ENG.dust.push(m);}
 function engineChirp(d=0){try{tone(2300,3100,.05,'sine',.05,d);tone(2600,3400,.05,'sine',.05,d+.08);}catch(e){}}
 /* the show: camera to the box, hatch opens, seeds, pecking, goggles down, run */
 function playEngine(done){if(!ENG.g||!rkInside){done();return;}rkInside.yaw=0;
@@ -2206,16 +2220,17 @@ function engineUpdate(){const C=ENG.cine;if(!C)return null;const now=performance
   if(t<3.7)U.gog.rotation.x=-.75;
   B.rotation.y=face;U.body.rotation.x=lean;
   /* run cycle: legs, wings, a little bounce; the wheel turns with it */
-  const sp=run*26;C.ph=(C.ph||0)+sp*dt;const st_=Math.min(1,run*3);U.legs.forEach((h,i)=>{const ph=C.ph+(i?Math.PI:0);h.rotation.x=Math.sin(ph)*.9*st_;U.knees[i].rotation.x=(.55+.55*Math.cos(ph))*st_;});
-  U.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(run>0?.5+Math.sin(C.ph*1.3)*.5:.1*Math.sin(t*2)));B.position.y=.06+Math.abs(Math.sin(C.ph))*.06*run;
+  const sp=run*60;C.ph=(C.ph||0)+sp*dt;U.setLegs(C.ph,run);
+  U.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(run>0?.5+Math.sin(C.ph*1.3)*.5:.1*Math.sin(t*2)));B.position.y=.06+Math.abs(Math.sin(C.ph))*.05*run;U.body.scale.set(1-.08*run,1-.1*run+.04*Math.sin(C.ph*2)*run,1+.22*run);U.head.rotation.x=Math.max(U.head.rotation.x,.28*run);
+  if(run>.4&&Math.random()<run*.5)engDust();ENG.dust.forEach(d=>{d.userData.a+=dt;const k=d.userData.a/.5;d.position.x-=dt*2.2;d.position.y+=dt*.6;d.scale.setScalar(.05+.12*k);d.material.opacity=.7*(1-k);});ENG.dust=ENG.dust.filter(d=>{if(d.userData.a>=.5){ENG.g.remove(d);d.material.dispose();return false;}return true;});
   ENG.wheel.rotation.z-=sp*dt*.34;ENG.lines.children.forEach((l,i)=>{l.material.opacity=run>.3?.4+.4*Math.sin(t*30+i*2):0;l.position.x=-.55-((t*6+i*.3)%1)*.5;});
   if(t>4.2)once('run',()=>{try{tone(700,1100,.1,'triangle',.07);tone(900,1300,.1,'triangle',.07,.14);noise(2.4,300,.8,.35,'lowpass');tone(110,480,2.3,'sawtooth',.05,.2);}catch(e){}});
   /* camera: from the seat to a close look at the open box, shaking as the engine spins up */
   const m=rkInside.mdl,eye=m.localToWorld(CK_EYE.clone()),g=ENG.g;g.updateMatrixWorld(true);
-  const tgt=g.localToWorld(new V3(0,.95,0)),near=g.localToWorld(new V3(.15,1.25,4.2)),k=sst(0,.8,t);
+  const tgt=g.localToWorld(new V3(0,.95,0)),near=g.localToWorld(new V3(-.75,1.1,3.0)),k=sst(0,.8,t);
   const pos=eye.clone().lerp(near,k),shake=run*run*.004;pos.x+=(Math.random()-.5)*shake;pos.y+=(Math.random()-.5)*shake;pos.z+=(Math.random()-.5)*shake;
   const look=m.localToWorld(CK_EYE.clone().add(new V3(0,-.35,1))).lerp(tgt,k);
-  if(t>6.3){const d=C.done;ENG.cine=null;ENG.hatch.rotation.x=0;ENG.bird.visible=false;ENG.seeds.forEach(s=>s.visible=false);ENG.lines.children.forEach(l=>l.material.opacity=0);d();return null;}
+  if(t>6.3){const d=C.done;ENG.cine=null;ENG.hatch.rotation.x=0;ENG.bird.visible=false;ENG.seeds.forEach(s=>s.visible=false);ENG.lines.children.forEach(l=>l.material.opacity=0);ENG.dust.forEach(x=>ENG.g.remove(x));ENG.dust=[];ENG.bird.userData.setLegs(0,0);d();return null;}
   return{pos,look};}
 $('rcOut').onclick=exitRocket;
 /* ---------- the hoe: dig open ground (or a dirt floor); sometimes there's birdseed in it ---------- */
