@@ -1,0 +1,234 @@
+/* ---------- input ---------- */
+const keys=new Set();let flyTo=null;
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('pointerdown',e=>{
+  if(intro)return;
+  if(fp&&!$('inv').hidden){if(invHold){invHold=null;$('heldStack').hidden=true;renderBag();renderHot();}return;}
+  if(fp&&e.button===1){e.preventDefault();aimCenter();const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');}else{const d=pickSphere();if(d)addPin(d);}return;}
+  if(fp&&(fp.inRocket||flight)){fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};return;}
+  if(fp){fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};if(document.pointerLockElement!==canvas){try{const rq=canvas.requestPointerLock();rq&&rq.catch&&rq.catch(()=>{});}catch(err){}}else fpInteract('click');return;}
+  closePop();canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};aim(pointer);
+  if(e.button===0&&tool==='pick'&&selLot){const side=pickArrow();if(side==='move'){const g0=pickSphere();if(g0){drag={type:'lotmove',lot:selLot,orig:JSON.parse(JSON.stringify(state.lots[selLot])),g0,ok:true,t:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}if(side&&side!=='move'){drag={type:'resize',lot:selLot,side,k:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}
+  if(e.button===0&&tool==='pick'){const r=ripeAt();if(r&&!clickable()){toast('Gather and harvest in the world · press B or Go back to world');return;}}
+  if(e.button===0&&tool==='pick'&&!e.altKey){const wo=pickWall();if(wo&&!pickPin()){const key=wo.userData.key,r=wallRun(key),g=r&&gridAt(r.lot);
+      if(r&&g){const par=r.d?g.gj:g.gi,mode=par-r.a<.4?'start':r.b-par<.4?'end':'move';drag={type:'wallrun',r,mode,g0:g,sx:e.clientX,sy:e.clientY,moved:false,door:(o=>o?.userData.kind==='doors'?o:null)(clickable())};canvas.style.cursor=mode==='move'?'move':'ew-resize';return;}}}
+  if(e.button===0&&(tool==='look'||tool==='pick')&&!e.altKey){drag={type:'pan',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,obj:tool==='pick'?clickable():(o=>o?.userData.kind==='lots'?o:null)(clickable())};canvas.style.cursor='grabbing';return;}
+  if(e.button===2&&tool==='lot'){const dir=pickSphere();if(dir){drag={type:'lotturn',dir,rot0:lotRot,sx:e.clientX,sy:e.clientY};return;}}
+  if(e.button===2||e.button===1||(e.button===0&&e.altKey)){drag={type:'cam',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,btn:e.button};return;}
+  if(e.button!==0)return;
+  if(tool==='delete'){const fh=ray.intersectObject(fillG,true)[0];if(fh&&fh.distance<groundT()+2){const id=fh.object.userData.key;begin();changed();state.credits+=Math.floor(fillCost(state.fills[id])/2);delete state.fills[id];rebuild();commit();toast('Connector removed',true);doneTool();return;}
+    const sh=ray.intersectObject(skyG,true)[0];if(sh&&sh.distance<groundT()+2){const id=sh.object.userData.key,P=skyPaths.get(id);begin();changed();delete state.bridges[id];const back=P?Math.floor(Math.ceil(P.len)*SKY_PRICE/2):0;state.credits+=back;rebuild();commit();toast(`Sky bridge removed · +₵${fmt(back)}`,true);doneTool();return;}
+    begin();drag={type:'del'};hoverKey='~';updateHover();return;}
+  if(tool==='floor'){const fh=ray.intersectObject(fillG,true).find(h=>h.object.userData.tile!=null);if(fh&&fh.distance<groundT()+2){begin();changed();drag={type:'fillpaint'};paintFill(fh.object);return;}}
+  if(tool==='connect'){if(fillEdit)return;const L=lotUnder();if(!L)return toast(fillPick?'Click the other building':'Click the side of a building');const F=LF.get(L.lot),edge=edgeAt(F,L.d);
+    if(!fillPick){fillPick={lot:L.lot,edge};hoverKey='~';setHint();return toast('Now click the side of the other building that faces it',true);}
+    if(L.lot===fillPick.lot){fillPick={lot:L.lot,edge};hoverKey='~';return toast('Picked another side · now click the other building');}
+    const f={a:fillPick,b:{lot:L.lot,edge},levels:[0],floor:(FLOORS.find(x=>x.th===theme)||FLOORS[0]).id,wall:(WALLS.find(x=>x.th===theme)||WALLS[0]).id};fillPick=null;
+    if(!fillShape(f))return toast('Those two sides don\'t face each other (or are over 30 m apart) · pick the sides that look straight at each other');openFillPanel(f,null);setHint();return;}
+  if(tool==='skybridge'){const k=pickDoorAny();if(!k)return toast(skyFrom?'Click the door it should connect to':'Click a door to start the bridge');
+    if(!skyFrom){skyFrom=k;hoverKey='~';setHint();return toast('Now click the door on the other building',true);}
+    if(k===skyFrom){skyFrom=null;clearGhost();setHint();return toast('Bridge cancelled');}
+    const P=skyPath(skyFrom,k);if(!P)return toast('Those doors are too close or too far apart for a bridge');
+    if(Object.values(state.bridges||{}).some(b=>(b.a===skyFrom&&b.b===k)||(b.a===k&&b.b===skyFrom)))return toast('Those doors are already connected');
+    const cost=Math.ceil(P.len)*SKY_PRICE;if(state.credits<cost)return toast(`Not enough credits · this bridge costs ₵${fmt(cost)}`);
+    begin();changed();state.credits-=cost;state.bridges=state.bridges||{};state.bridges['B'+Date.now().toString(36)]={a:skyFrom,b:k};skyFrom=null;clearGhost();rebuild();commit();doneTool();toast(`Sky bridge built · ${P.len.toFixed(1)} m · ₵${fmt(cost)}`,true);return;}
+  hoverKey='~';updateHover();
+  if(tool==='lot'){if(!hover?.rec)return;const{rec,bad}=hover,cost=lotPrice(rec.w,rec.h);
+    if(bad)return toast(state.credits<cost?'Not enough credits':'Lots need open, dry ground · keep clear of water, other lots and things you built (trees and rocks are cleared away)');
+    begin();changed();state.credits-=cost;const cleared=clearNature(rec);state.lots['L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]=rec;rebuild();commit();toast(`Lot laid · ₵${fmt(cost)}`+(cleared?` · cleared ${cleared} natural thing${cleared>1?'s':''}`:''),true);doneTool();return;}
+  if(tool==='pin'){const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');return;}const dir=pickSphere();if(!dir)return;addPin(dir);return;}
+  if(tool==='select'){const dir=pickSphere();if(!dir)return;selArea=null;drag={type:'select',c:dir,r:1};return;}
+  if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='money'?`You need ₵${fmt(clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h),0))} for the lots`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
+  const P=pickLot();
+  if(tool==='wall'){if(!P)return toast('Walls go on a lot · lay one with the Lot tool');drag={type:'wall',lot:P.lot,si:cl(Math.round(P.gi),0,P.F.w),sj:cl(Math.round(P.gj),0,P.F.h)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
+  else if(tool==='floor'||tool==='ceiling'){if(!P)return toast((tool==='ceiling'?'Ceilings':'Floors')+' go on a lot · lay one with the Lot tool');drag={type:'floor',ceil:tool==='ceiling',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
+  else if(tool==='window'){if(!hover?.key)return;const{key}=hover,wd=WIN_BY[windowType];state.windows=state.windows||{};
+    if(!state.walls[key])return toast('Windows go in a wall');const old=state.windows[key];if(old&&old.type===windowType)return toast('That window is already there');const fs=stored(windowType)>0,wp=wd.price||0;
+    if(!fs&&state.credits<wp)return toast(`Not enough credits · ${wd.name} costs ₵${fmt(wp)}`);
+    begin();changed();if(old)stash(old.type);if(state.doors[key]){stash(state.doors[key].type);delete state.doors[key];toast('The door there went to your storage',true);}
+    state.windows[key]={type:windowType};if(fs)state.storage[windowType]--;else{state.credits-=wp;if(wp)toast(`${wd.name} fitted · ₵${fmt(wp)}`,true);}
+    removeObj('walls',key);addObj('walls',key,state.walls[key]);commit();renderTray();doneTool();}
+  else if(tool==='door'){if(!hover?.key)return;const{key}=hover,dd=DOOR_BY[doorType];if(state.windows?.[key]){stash(state.windows[key].type);delete state.windows[key];}
+    if(!state.walls[key])return toast('Doors go in a wall');const old=state.doors[key];if(old&&old.type===doorType)return toast('That door is already there');const fs=stored(doorType)>0;
+    const dp=dd?.price||0;if(!fs&&state.credits<dp)return toast(`Not enough credits · ${dd.name} costs ₵${fmt(dp)}`);
+    begin();changed();if(old)state.storage[old.type]=(state.storage[old.type]||0)+1;state.doors[key]={type:doorType};if(fs)state.storage[doorType]--;else{state.credits-=dp;if(dp)toast(`${dd.name} built · ₵${fmt(dp)}`,true);}if(old){toast(`Door replaced · the old ${DOOR_BY[old.type]?.name||'door'} is in your storage`,true);renderTray();}removeObj('walls',key);addObj('walls',key,state.walls[key]);commit();if(fs)renderTray();doneTool();}
+  else if(tool==='item'){if(!hover)return;const it=ITEM_BY[itemType],fs=stored(itemType)>0;
+    let key,rec;
+    if(hover.free){if(it.stairs)return toast('Stairs go on a lot');if(hover.bad)return toast(it.bridge?'Bridges go across a lake or river · put the middle over the water':waterDist(hover.dir)<radOf(itemType)*.6?'That spot is in the water':'Too close to something else');
+      key='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);rec={type:itemType,p:hover.dir.toArray(),f:hover.f.toArray()};}
+    else{if(it.bridge)return toast('Bridges go across a lake or river, not on a lot');const{lot,i,j}=hover.rec;key=fk(lot,i,j,lvl);if(state.items[key])return toast('That tile is taken');
+      if(it.stairs&&lvl>=maxLv()-1)return toast(theme==='earth'?'No level above · unlock the neon city for more':'No level above');
+      rec={lot,i,j,l:lvl,type:itemType,rot:Math.round(rot/2)%4};}
+    if(moving){const keep={...moving.rec};for(const f of['p','f','lot','i','j','l','rot'])delete keep[f];rec={...keep,...rec,t0:keep.t0??rec.t0};if(rec.t0==null)delete rec.t0;
+      pending=moving.snap;changed();moving=null;state.items[key]=rec;addObj('items',key,rec);commit();toast(`${it.name} moved`,true);setTool('pick');return;}
+    if(it.grow)rec.t0=Date.now();if(it.cat==='wild')rec.placed=1;
+    const ip=it.price||0;if(!fs&&state.credits<ip)return toast(`Not enough credits · ${it.name} costs ₵${fmt(ip)}`);
+    begin();changed();if(fs)state.storage[itemType]--;else{state.credits-=ip;if(ip)toast(`${it.name} · ₵${fmt(ip)}`,true);}state.items[key]=rec;addObj('items',key,rec);commit();if(fs)renderTray();doneTool();}
+});
+canvas.addEventListener('pointermove',e=>{
+  if(fp&&fp.inRocket&&!fpDrag&&!fp.tp)screenHover(e.clientX,e.clientY);
+  if(fp){if(fpDrag&&document.pointerLockElement!==canvas){if(fp.inRocket){rocketLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(scope){scopeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}fpLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;}return;}
+  if(drag?.type==='resize'){pointer={x:e.clientX,y:e.clientY};aim(pointer);resizePreview();return;}
+  if(drag?.type==='lotmove'){pointer={x:e.clientX,y:e.clientY};aim(pointer);lotMovePreview(drag);return;}
+  if(drag?.type==='wallrun'){pointer={x:e.clientX,y:e.clientY};aim(pointer);if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>4)drag.moved=true;if(drag.moved)showWallRunPlan(drag);return;}
+  if(drag?.type==='lotturn'){const st=Math.PI/36,n=Math.round((e.clientX-drag.sx)*.6/5);const r=drag.rot0+n*st;if(r!==lotRot){lotRot=r;hoverKey='~';}
+    const deg=((Math.round(lotRot/st)*5)%360+360)%360;setHint(`Turning the new lot · ${deg}° · let go, then click to place it`);pointer={x:drag.sx,y:drag.sy};return;}
+  if(drag?.type==='fillpaint'){pointer={x:e.clientX,y:e.clientY};aim(pointer);const fh=ray.intersectObject(fillG,true).find(h=>h.object.userData.tile!=null);if(fh)paintFill(fh.object);return;}
+  if(drag?.type==='cam'){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;cam.t.applyAxisAngle(cam.f,-dx*.005).normalize();cam.pitch=Math.max(.12,Math.min(1.45,cam.pitch+dy*.005));}
+  /* left-drag in Look mode grabs the ground: the planet follows the mouse */
+  if(drag?.type==='pan'){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+    const mpp=2*cam.dist*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/canvas.clientHeight;camMove(dy*mpp*1.4/R,-dx*mpp/R);flyTo=null;}
+  pointer={x:e.clientX,y:e.clientY};
+});
+canvas.addEventListener('pointerup',e=>{
+  if(fp){if(fpDrag&&document.pointerLockElement!==canvas&&Math.hypot(e.clientX-fpDrag.sx,e.clientY-fpDrag.sy)<5){if(fp.inRocket)screenClick(e.clientX,e.clientY);else fpInteract('click');}fpDrag=null;return;}
+  /* a middle click that didn't drag drops a pin there (or removes the pin you clicked) */
+  if(drag?.type==='cam'&&drag.btn===1&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5){drag=null;aim({x:e.clientX,y:e.clientY});const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');}else{const d=pickSphere();if(d)addPin(d);}return;}
+  /* a right click that didn't drag turns an item or stairs you're placing by 90°, and puts anything else back */
+  if(drag?.type==='cam'&&drag.btn===2&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5&&tool!=='look'){drag=null;if(tool==='item'){rot=(rot+2)%8;hoverKey='~';updateHover();return;}setTool('look');return;}
+  if(drag?.type==='wallrun'){const d=drag;drag=null;canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved)applyWallRun(d);else if(d.door&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){deselectLot();openPop(d.door,e.clientX,e.clientY);}return;}
+  if(drag?.type==='fillpaint'){drag=null;commit();doneTool();return;}
+  if(drag?.type==='lotturn'){const d=drag;drag=null;setHint();if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){setTool('look');}return;}
+  if(drag?.type==='resize'){const d=drag;drag=null;canvas.style.cursor='';clearGhost();setHint();applyResize(d.lot,d.side,d.k||0);return;}
+  if(drag?.type==='lotmove'){const d=drag;drag=null;canvas.style.cursor='';lotMoveEnd(d);return;}
+
+  if(drag?.type==='pan'){const d=drag;drag=null;canvas.style.cursor='';if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){
+    if(tool==='pick'){aim({x:e.clientX,y:e.clientY});const fh=ray.intersectObject(fillG,true)[0];if(fh&&fh.distance<groundT()+2){const id=fh.object.userData.key;closePop();return openFillPanel(state.fills[id],id);}}
+  if(tool!=='pick'){if(d.obj?.userData.kind==='lots'){setTool('pick');selectLot(d.obj.userData.key);toast('Lot selected · drag the arrows to resize, the yellow handle to move',true);}else deselectLot();return;}if(d.obj?.userData.kind==='lots')selectLot(d.obj.userData.key);else deselectLot();if(d.obj){const wr=state.items[d.obj.userData.key];if(wr?.type==='wreck'){if(!wr.land)toast('Your rocket is stuck in the water · build a boat and push it ashore first');else openPop(d.obj,e.clientX,e.clientY);}else openPop(d.obj,e.clientX,e.clientY);}}return;}
+  if(drag?.type==='del'){drag=null;pending=null;doneTool();return;}
+  if(drag?.type==='cam'){drag=null;pending=null;return;}finishDrag();});
+canvas.addEventListener('pointerleave',()=>{if(!drag){pointer=null;clearGhost();hoverKey='';hl.visible=marker.visible=foot.visible=false;}});
+canvas.addEventListener('wheel',e=>{e.preventDefault();if(scope){scope.fov=Math.max(1.2,Math.min(25,scope.fov*Math.pow(1.0015,e.deltaY)));return;}if(fp&&!intro){hotSelect(((profile.hotSel||0)+(e.deltaY>0?1:-1)+6)%6);return;}if(fp||intro)return;cam.dist=Math.max(6,Math.min(maxDist(),cam.dist*Math.pow(1.0015,e.deltaY)));},{passive:false});
+canvas.addEventListener('dblclick',e=>{if(fp||intro)return;aim({x:e.clientX,y:e.clientY});const d=pickSphere();if(d)flyTo=d;});
+addEventListener('keydown',e=>{
+  if(e.code==='Escape'&&!$('rinv').hidden){$('rinv').hidden=true;canvas.focus();return;}
+  if(e.code==='Escape'&&!$('menuWrap').hidden){closeMenu();return;}
+  if((e.code==='Tab'||e.code==='Escape')&&!$('pins').hidden){e.preventDefault();togglePins();return;}
+  if(e.target.closest&&e.target.closest('input,textarea'))return;
+  const k=e.code;keys.add(k);
+  if(intro){if(k==='Escape')endIntro();return;}
+  if(k==='Escape'&&!$('menuWrap').hidden){closeMenu();return;}
+  if(k==='KeyI'&&!e.ctrlKey){$('inv').hidden?openInv():closeInv();return;}
+  if(k==='Tab'){e.preventDefault();togglePins();return;}
+  if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit)return toast(`You're visiting ${worldName(here())} · you can only build at home`);if(fp)exitFP();else enterFP();return;}
+  if(k==='KeyF'&&!e.ctrlKey&&!intro){toggleFriends();return;}
+  if(k==='Escape'&&fillEdit){closeFillPanel();return;}
+  if(flight){if(k==='KeyP')togglePerson();return;}
+  if(fp&&scope){if(k==='Escape'||k==='KeyE')exitScope();return;}
+  if(fp&&fp.inRocket){if(k==='Escape'||k==='KeyE')exitRocket();else if(k==='KeyP')togglePerson();return;}
+  if(fp){if(k==='Escape'){openMenu();return;}{const hk=/^Digit([1-6])$/.exec(k);if(hk)hotSelect(+hk[1]-1);}if(k==='KeyT'&&fp.emote==null){fp.emote=0;tone(260,180,.22,'sawtooth',.18);tone(200,330,.32,'sawtooth',.2,.26);tone(260,180,.22,'sawtooth',.18,.75);tone(200,330,.32,'sawtooth',.2,1.01);}if(k==='KeyE')fpInteract('key');if(k==='KeyP')togglePerson();if(k==='KeyM'){mapBig=!mapBig;$('minimap').classList.toggle('big',mapBig);}if(k==='Space'){e.preventDefault();const gh=groundH(fp.p),floatY=-.35+.22-1.6;if(fp.swim){if(fp.y>floatY-.25){fp.vy=7.2;sfx('jump');}}else if(fp.wr&&!(fp.wj>0)){/* kick off the wall (once per jump, so you can't climb out over walls) */fp.wj=1;fp.vy=4.2;fp.kick=fp.wr.n.clone().multiplyScalar(3.6);fp.wr=null;fp.wrT=Math.max(fp.wrT||0,.5);fp.flipT=null;sfx('jump');}
+    else if(fp.y<=Math.max(gh,fp.gnd??gh)+.02){fp.vy=fp.y<-.65?5.6:5;fp.dj=0;sfx('jump');}
+    else if(!fp.dj){/* double jump, with a somersault */fp.dj=1;fp.vy=Math.max(fp.vy,0)*.3+4.8;fp.flipT=0;sfx('jump');}}return;}
+  if((e.ctrlKey||e.metaKey)&&(k==='KeyY'||(k==='KeyZ'&&e.shiftKey))){e.preventDefault();redo();return;}
+  if((e.ctrlKey||e.metaKey)&&k==='KeyZ'){e.preventDefault();undo();return;}
+  if(k==='KeyR'&&!e.ctrlKey){if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='paste')pasteRot+=Math.PI/12;else rot=(rot+(hover?.free?1:2))%8;hoverKey='~';}
+  if(k==='KeyC'&&!e.ctrlKey)toggleCut();
+  if(k==='KeyV'&&!e.ctrlKey)toggleAll();
+  if(k==='KeyG'&&!e.ctrlKey){SET.hex=!SET.hex;saveSet();hexRefresh();toast(SET.hex?'Triangle grid on · G hides it':'Triangle grid off',true);}
+  if(k==='PageUp'||k==='BracketRight'){e.preventDefault();setLvl(lvl+1);}
+  if(k==='PageDown'||k==='BracketLeft'){e.preventDefault();setLvl(lvl-1);}
+  if(k==='Escape'&&(popSel||selLot)){closePop();deselectLot();return;}
+  if(k==='Escape'){if(drag){drag=null;pending=null;clearGhost();setHint();}else if(tool!=='look'||moving)setTool('look');else openMenu();}
+  const dg={Digit1:'look',Digit2:'lot',Digit3:'wall',Digit4:'floor',Digit5:'delete',Digit6:'select'}[k];if(dg){tab='build';setTool(dg);}
+});
+addEventListener('keyup',e=>keys.delete(e.code));
+addEventListener('blur',()=>keys.clear());
+
+/* ---------- levels ---------- */
+function updLvl(){$('lvlN').textContent=`Level ${lvl+1} of ${maxLv()}`;$('lvlDn').disabled=lvl===0;$('lvlUp').disabled=lvl>=4;}
+function setLvl(n,force){
+  if(n<0)return;if(n>=maxLv()&&!force)return toast(theme==='earth'?'Unlock the 50 m neon planet to build higher':'Top level');
+  if(n===lvl&&!force)return;lvl=n;drag=null;pending=null;clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=false;rebuild();updLvl();setHint();
+}
+$('lvlUp').onclick=()=>setLvl(lvl+1);$('lvlDn').onclick=()=>setLvl(lvl-1);
+
+/* ---------- HUD ---------- */
+function hintFor(){
+  if(tool==='connect')return fillPick?'Now click the side of the other building that faces it':'Click the side of a building, then the side of the building across from it';
+  if(tool==='skybridge')return skyFrom?'Now click the door on the other building · click the first door again to cancel':`Click a door, then the door it should connect to · ₵${SKY_PRICE} a metre · works between floors and over long distances`;
+  if(tool==='pin')return'Click the ground to mark it on your map · click a pin to remove it';if(tool==='pick')return'Select: click a thing to sell, move, store, recolour or mark it · drag a wall to slide it, drag its end to stretch it · click a lot to resize it';if(tool==='look')return'Drag to move around · turn on Select (top bar) to change things · pick a card to build';if(moving&&tool==='item')return`Moving ${ITEM_BY[moving.rec.type]?.name} · click where it should go · right click turns it · Esc cancels`;
+  if(tool==='lot')return`Click open ground to lay a ${lotSize} × ${lotSize} lot · right-drag or R turns it 5° · ₵${fmt(lotPrice(lotSize,lotSize))}`;
+  if(tool==='wall')return`Drag along a lot's grid lines to build walls`+(lvl?' · needs a wall or floor below':'');
+  if(tool==='floor')return`Click or drag a rectangle on a lot to lay floor · click or drag over a connector's tiles to change them`;
+  if(tool==='delete')return'Furniture and doors go to Storage · walls and floors are refunded · trees and rocks can only be gathered in the world';
+  if(tool==='select')return'Drag a circle over lots and things to copy';
+  if(tool==='paste')return clip?`Click to paste · R turns it · lots ₵${fmt(clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h),0))}`:'Copy something with Select first';
+  if(tool==='door')return'Click a wall to fit the door';
+  if(tool==='window')return'Click a wall to fit the window · it replaces a door there';
+  return ITEM_BY[itemType].bridge?'Put the middle over a lake or river · right click or R turns it':ITEM_BY[itemType].stairs?'Stairs go on a lot and climb to the level above · right click turns 90°':'Place anywhere outside, or on a lot tile · right click turns 90° · Esc stops';
+}
+function setHint(s){$('hint').textContent=s||hintFor();}
+let toastT;function toast(s,good){const t=$('toast');t.textContent=s;t.classList.toggle('good',!!good);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200);}
+const toolList=()=>[['lot','Lot','▣'],['wall','Wall','▮'],['floor','Floor','▦'],['ceiling','Ceiling','▭'],['skybridge','Sky bridge','⌒'],['connect','Connector','⧉'],['select','Copy area','◌'],...(clip?[['paste','Paste','⎘']]:[])];
+const TABS=[['build','Build'],['farm','Farm'],['home','Home'],['doors','Doors & windows'],['stairs','Stairs'],['neon','Neon'],['storage','Storage']];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function card(act,on,ic,name,price,extra=''){return`<button class="card${on?' on':''}" data-act="${act}"><span class="ic" style="${ic.style||''}">${ic.txt||''}</span><span class="n">${esc(name)}</span>${extra}${price?`<span class="p">${typeof price==='string'?esc(price):'₵'+fmt(price)}</span>`:''}</button>`;}
+const iconOf=x=>x.icon?{style:`background-image:url(${x.icon})`}:{txt:'◆'};
+const lotIcon={};for(const n of LOT_SIZES)lotIcon[n]=cv(96,96,(c,w,h)=>{c.drawImage(stoneTex.image,0,0,w,h);c.strokeStyle='rgba(255,244,192,.8)';c.lineWidth=1.5;for(let k=0;k<=n;k++){const p=8+k*(w-16)/n;c.beginPath();c.moveTo(p,8);c.lineTo(p,h-8);c.moveTo(8,p);c.lineTo(w-8,p);c.stroke();}}).toDataURL();
+function renderTray(){
+  const sc=Object.values(state.storage).reduce((a,b)=>a+b,0);
+  $('tabs').innerHTML=TABS.filter(([id])=>id!=='neon'||theme==='cyber').map(([id,n])=>`<button data-tab="${id}" class="${tab===id?'on':''}">${n}${id==='storage'&&sc?` (${sc})`:''}</button>`).join('');
+  let h='';
+  if(tab==='build'){
+    h=toolList().map(([id,n,g])=>card('tool:'+id,tool===id,{txt:g},n)).join('');
+    if(tool==='lot'||tool==='pick')h+='<span class="sep"></span>'+card('snap:1',!!lotSnap,{txt:'⊞'},lotSnap?'Align lots: on':'Align lots: off');
+    if(tool==='lot')h+='<span class="sep"></span>'+LOT_SIZES.filter(n=>n<=maxSide()).map(n=>card('lot:'+n,lotSize===n,{style:`background-image:url(${lotIcon[n]})`},`${n} × ${n} lot`,lotPrice(n,n))).join('');
+    if(tool==='wall')h+='<span class="sep"></span>'+WALLS.filter(avail).map(s=>card('wall:'+s.id,wallStyle===s.id,{style:s.icon},s.name,'Free')).join('');
+    if(tool==='ceiling')h+='<span class="sep"></span>'+CEILS.filter(avail).map(s=>card('ceil:'+s.id,ceilStyle===s.id,{style:`background-image:url(${s.icon})`},s.name,'Free')).join('');
+    if(tool==='floor')h+='<span class="sep"></span>'+FLOORS.filter(avail).map(s=>card('floor:'+s.id,floorStyle===s.id,{style:`background-image:url(${s.icon})`},s.name,'Free')).join('');
+  }else if(tab==='storage'){
+    const list=[...ITEMS.map(x=>['item',x]),...DOORS.map(x=>['door',x]),...WINDOWS.map(x=>['win',x])].filter(([,x])=>stored(x.id)>0);
+    h=list.length?list.map(([k,x])=>{const on=(k==='item'?tool==='item'&&itemType===x.id:k==='win'?tool==='window'&&windowType===x.id:tool==='door'&&doorType===x.id),half=Math.floor(x.price/2);
+      return`<div class="card scard${on?' on':''}"><button class="pick" data-act="${k}:${x.id}" title="Place it"><span class="ic" style="${iconOf(x).style||''}"></span><span class="n">${esc(x.name)} <span class="q">×${stored(x.id)}</span></span></button><button class="sell" data-act="sell:${x.id}">Sell for ₵${fmt(half)}</button></div>`;}).join('')
+      :'<p style="margin:10px 6px;color:var(--mut)">Storage is empty. Click a placed thing and choose Put in storage, or pick it up with the Delete tool. Place it again for free, or sell it for half price.</p>';
+  }else if(tab==='doors')h=DOORS.filter(avail).map(d=>card('door:'+d.id,tool==='door'&&doorType===d.id,iconOf(d),d.name,'₵'+fmt(d.price||0),stored(d.id)?`<span class="y" style="color:var(--cy)">${stored(d.id)} in storage</span>`:'')).join('')
+    +'<span class="sep"></span>'+WINDOWS.filter(avail).map(d=>card('win:'+d.id,tool==='window'&&windowType===d.id,iconOf(d),d.name,'₵'+fmt(d.price||0),stored(d.id)?`<span class="y" style="color:var(--cy)">${stored(d.id)} in storage</span>`:'')).join('');
+  else h=ITEMS.filter(it=>(it.cat===tab||(tab==='farm'&&it.plant))&&avail(it)).map(it=>card('item:'+it.id,tool==='item'&&itemType===it.id,iconOf(it),it.name,'₵'+fmt(it.price||0),
+    (stored(it.id)?`<span class="y" style="color:var(--cy)">${stored(it.id)} in storage</span>`:'')+(it.grow?`<span class="y">₵${it.value} every ${it.grow<60?it.grow+'s':Math.round(it.grow/60*10)/10+' min'}</span>`:''))).join('');
+  $('tray').innerHTML=h;setHint();
+}
+function setTool(t){if(t==='look'&&selDefault)t='pick';closePop();skyFrom=null;fillPick=null;if(moving)cancelMove();if(t!=='pick')deselectLot();tool=t;$('bPick').classList.toggle('on',t==='pick');$('bDel').classList.toggle('on',t==='delete');$('bDel').setAttribute('aria-pressed',t==='delete');$('bPin').classList.toggle('on',t==='pin');$('bPin').setAttribute('aria-pressed',t==='pin');$('bPick').setAttribute('aria-pressed',t==='pick');clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=false;canvas.style.cursor='';overlay.visible=!(t==='look'||t==='pick')||lvl>0;renderTray();}
+/* three views: walls down (low cutaway walls), walls up, and every level at once */
+function setView(v){viewMode=v;const wasCut=cutaway,wasAll=showAll;cutaway=v!=='all';showAll=false;
+  const NAME={down:'Walls down',up:'Outer walls',all:'Walls up'},NEXT={down:'up',up:'all',all:'down'};document.querySelectorAll('#views [data-v]').forEach(x=>x.hidden=x.dataset.v!==v);
+  $('views').title=`${NAME[v]} · click for ${NAME[NEXT[v]].toLowerCase()} (C)`;$('views').setAttribute('aria-label','Wall view: '+NAME[v].toLowerCase());
+  rebuild(['walls']);if(wasAll!==showAll)for(const m of Object.values(objs))for(const o of m.values())o.visible=showAll||o.userData.l<=lvl;}
+const cycleView=()=>setView({down:'up',up:'all',all:'down'}[viewMode]);
+$('views').onclick=()=>{cycleView();canvas.focus();};
+function toggleAll(){setView(viewMode==='all'?'down':'all');}
+function toggleCut(){cycleView();}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;setTool(tool==='item'||tool==='door'||tool==='window'?'look':tool);});
+$('bPick').onclick=()=>{if(tool==='pick'){selDefault=false;saveSelDef();setTool('look');}else{selDefault=true;saveSelDef();setTool('pick');}canvas.focus();};
+$('bDel').onclick=()=>{setTool(tool==='delete'?'look':'delete');canvas.focus();};
+$('tray').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const[k,v]=b.dataset.act.split(':');
+  if(k==='sell'){const x=ITEM_BY[v]||DOOR_BY[v]||WIN_BY[v];if(!x||!stored(v))return;begin();changed();state.storage[v]--;if(!state.storage[v])delete state.storage[v];const half=Math.floor(x.price/2);state.credits+=half;commit();renderTray();toast(`Sold ${x.name} · +₵${fmt(half)}`,true);return;}
+  /* clicking the selected card again deselects it */
+  if((k==='item'&&tool==='item'&&itemType===v)||(k==='door'&&tool==='door'&&doorType===v)||(k==='win'&&tool==='window'&&windowType===v)||(k==='tool'&&tool===v&&v!=='look')){setTool('look');canvas.focus();return;}
+  if(k==='tool')setTool(v);else if(k==='ceil'){ceilStyle=v;renderTray();}else if(k==='snap'){lotSnap=!lotSnap;try{localStorage.setItem('neon-orbit-lotsnap',lotSnap?'1':'0');}catch(e){}hoverKey='~';renderTray();toast(lotSnap?'Lots now line up with the nearest lot':'Lots move freely');}else if(k==='lot'){lotSize=+v;hoverKey='~';renderTray();}else if(k==='wall'){wallStyle=v;renderTray();}else if(k==='floor'){floorStyle=v;renderTray();}
+  else if(k==='item'){itemType=v;rot=0;setTool('item');}else if(k==='door'){doorType=v;setTool('door');}else if(k==='win'){windowType=v;setTool('window');}canvas.focus();});
+$('bPin').onclick=()=>setTool(tool==='pin'?'look':'pin');$('bUndo').onclick=undo;$('bRedo').onclick=redo;
+$('bHelpX').onclick=$('bHelpX2').onclick=()=>closeMenu();
+function arm(b,label,fn){let tm;return()=>{if(!b.classList.contains('warn')){if(label()===false)return;b.classList.add('warn');tm=setTimeout(()=>{b.classList.remove('warn');commit();},3000);return;}
+  clearTimeout(tm);b.classList.remove('warn');fn();};}
+
+$('bWorlds').onclick=()=>{$('worlds').hidden=!$('worlds').hidden;renderWorlds();};$('bWorldsX').onclick=()=>{$('worlds').hidden=true;canvas.focus();};
+$('wlist').addEventListener('input',e=>{if(e.target.matches('[data-cs]')){cSize=+e.target.value;e.target.nextElementSibling.textContent=cSize+' m';}});
+$('wlist').addEventListener('click',e=>{const th=e.target.closest('[data-th]');if(th){if(!th.disabled){cTheme=th.dataset.th;renderWorlds();}return;}
+  const b=e.target.closest('[data-w]');if(!b)return;const k=+b.dataset.k,w=b.dataset.w;
+  if(w==='new'){creating=k;renderWorlds();return;}if(w==='cancelnew'){creating=null;renderWorlds();return;}
+  if(w==='create'){creating=null;flush();enterWorld(Object.assign(starter(cSize,cTheme),{name:`World ${k+1}`}),k);save();toast(`New ${cSize} m world created`,true);$('worlds').hidden=true;return;}
+  if(w==='save'){flush();toast('World saved',true);renderWorlds();}
+  else if(w==='play'){const st=slotState(k);if(!st)return toast('That save could not be read');flush();enterWorld(st,k);save();toast(`Playing ${st.name}`,true);$('worlds').hidden=true;}
+  else if(w==='copy'){const st=JSON.parse(JSON.stringify(state));st.name=(state.name||'World')+' copy';st.savedAt=Date.now();localSet(a=>{a.worlds[k]=st;});push(k,st);renderWorlds();toast('Copy saved',true);}
+  else if(w==='over'){if(!armed2(b,'Replace it?'))return;const st=JSON.parse(JSON.stringify(state));st.name=slotMeta(k)?.name||st.name;st.savedAt=Date.now();localSet(a=>{a.worlds[k]=st;});push(k,st);renderWorlds();toast('Overwritten with this world',true);}
+  else if(w==='del'){if(!armed2(b,'Delete forever?'))return;localSet(a=>{delete a.worlds[k];});delete cloudMeta['w'+k];if(cloudReady)writeChain=writeChain.then(()=>cloud.doc(docPath(k)).delete()).catch(()=>{});renderWorlds();toast('World deleted');}
+});
+$('wlist').addEventListener('change',e=>{const i=e.target.closest('.wn');if(!i||i.tagName!=='INPUT')return;const k=+i.dataset.k,name=i.value.trim().slice(0,28)||`World ${k+1}`;
+  if(k===active){state.name=name;commit();flush();}else{const st=slotState(k);if(st){st.name=name;st.savedAt=Date.now();localSet(a=>{a.worlds[k]=st;});push(k,st);}}renderWorlds();});
+$('wlist').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('wn'))e.target.blur();e.stopPropagation();});
+addEventListener('pagehide',()=>{try{flush();}catch(e){}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)try{flush();}catch(e){}});
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight,false);composer.setSize(innerWidth,innerHeight);farBlur.uniforms.uRes.value.set(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
+
+
+

@@ -1,0 +1,242 @@
+/* ---------- world state ---------- */
+let cutaway=true,showAll=false,viewMode='down',lvl=0,theme='',curR=0;
+const maxLv=()=>theme==='cyber'?5:2;
+const groups={lots:new THREE.Group(),walls:new THREE.Group(),floors:new THREE.Group(),items:new THREE.Group()};Object.values(groups).forEach(g=>scene.add(g));
+const objs={lots:new Map(),walls:new Map(),floors:new Map(),items:new Map()};const anims=new Set(),LF=new Map();
+const picks=new THREE.Group(),overlay=new THREE.Group();scene.add(overlay);
+const wk=(lot,i,j,d,l)=>`${lot}|${d}|${i}|${j}|${l||0}`,fk=(lot,i,j,l)=>`${lot}|${i}|${j}|${l||0}`;
+const RAD={stick:.3,pebble:.25,wreck:1.05,pine:.6,boulder:.7,bridge:.9,longbridge:.9,stonebridge:1,neonbridge:.9,wheat:.92,sunflower:.92,telescope:.5,ndesk:.85,nchair:.6,nfiling:.45,ncoat:.35,nlamp:.3,nhydrant:.3,nbench:.8,nplant:.3,ntree:.5,carrot:.92,corn:.92,pumpkin:.92,apple:.95,chicken:.55,coop:.85,scarecrow:.55,hay:.65,bed:.95,table:.75,bench:.8,barrel:.4,campfire:.65,lantern:.35,well:.75,flowers:.85,
+  vend:.6,sign:.5,pod:.95,desk:.8,plant:.35,lamp:.5,sofa:.9,rack:.6,holo:.6,palm:.7};
+const radOf=t=>RAD[t]||.8;
+const BOXG=new THREE.BoxGeometry(1,1,1);
+/* wall pieces are boxes in lot space bent onto the lot, so they meet cleanly at every corner */
+function wallGeo(F,w,t0,t1,y0,y1,th,ext){
+  const g=BOXG.clone(),P=g.attributes.position,N=g.attributes.normal,UV=g.attributes.uv,v=new V3(),e0=t0===0?ext:0,e1=t1===1?ext:0,s=w.d?-1:1,base=(w.l||0)*WALL_H;
+  for(let k=0;k<P.count;k++){const t=P.getX(k)<0?t0-e0/T:t1+e1/T,off=s*P.getZ(k)*th/T,Y=P.getY(k)<0?y0:y1;
+    /* texture coordinates from where the corner really is on the wall, so a piece cut around a door or window looks exactly like the same patch of a whole wall */
+    const nx=Math.abs(N.getX(k)),ny=Math.abs(N.getY(k));if(nx>.5)UV.setXY(k,P.getZ(k)*th/T+.5,(Y-base)/WALL_H);else if(ny>.5)UV.setXY(k,t,P.getZ(k)*th/T+.5);else UV.setXY(k,N.getZ(k)>0?t:1-t,(Y-base)/WALL_H);
+    lp(F,w.d?w.i+off:w.i+t,w.d?w.j+t:w.j+off,Y,v);P.setXYZ(k,v.x,v.y,v.z);}
+  g.computeVertexNormals();g.computeBoundingSphere();return g;}
+const edgeEnds=w=>[[w.i,w.j],[w.i+(w.d?0:1),w.j+(w.d?1:0)]];
+function winFrameAt(rec){const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,at=t=>rec.d?[rec.i,rec.j+t]:[rec.i+t,rec.j],m=at(.5);
+  const pA=lp(F,...at(0),L),pB=lp(F,...at(1),L),pM=lp(F,...m,L),up=lotUp(F,m[0],m[1],L),x=pB.clone().sub(pA);x.addScaledVector(up,-x.dot(up)).normalize();
+  const g=new THREE.Group();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,new V3().crossVectors(x,up)));g.position.copy(pM);return g;}
+function makeWindow(rec,type,key,wrec,bodyMat){const def=WIN_BY[type],g=winFrameAt(rec),m=def.make(wrec||{});m.position.y=def.y0;g.add(m);
+  /* round and arched windows: fill the square opening's corners with wall, leaving the round hole */
+  const sh=bodyMat&&winShapeOf(def);if(sh){const o=new THREE.Shape();o.moveTo(-def.w/2,0);o.lineTo(def.w/2,0);o.lineTo(def.w/2,def.h);o.lineTo(-def.w/2,def.h);o.lineTo(-def.w/2,0);o.holes.push(new THREE.Path(sh.getPoints(24)));
+    const eg=new THREE.ExtrudeGeometry(o,{depth:.16,bevelEnabled:false,curveSegments:24});{const P=eg.attributes.position,UV=eg.attributes.uv,F=LF.get(rec.lot),seg=F?lp(F,...edgeEnds(rec)[0],0).distanceTo(lp(F,...edgeEnds(rec)[1],0)):T;for(let k=0;k<P.count;k++)UV.setXY(k,.5+P.getX(k)/seg,(def.y0+P.getY(k))/WALL_H);}eg.translate(0,0,-.08);const f=new THREE.Mesh(eg,bodyMat);f.position.y=def.y0;g.add(f);}
+  Object.assign(g.userData,{kind:'windows',key,l:rec.l||0});return g;}
+function makeDoor(rec,type,h,key,drec){
+  /* sit the door on the curved lot itself (not on the straight line between the wall ends), filling the opening exactly */
+  const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,at=t=>rec.d?[rec.i,rec.j+t]:[rec.i+t,rec.j],m=at(.5);
+  const pA=lp(F,...at(.25),L),pB=lp(F,...at(.75),L),pM=lp(F,...m,L),up=lotUp(F,m[0],m[1],L),x=pB.clone().sub(pA),len=x.length();x.addScaledVector(up,-x.dot(up)).normalize();
+  const g=new THREE.Group();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,new V3().crossVectors(x,up)));g.position.copy(pM);
+  const d=DOOR_BY[type].make(drec);d.scale.set(len*1.02,Math.min(1,(h-.02)/2.1),1);const hinge=new THREE.Group();hinge.position.x=-len*.5;d.position.x=len*.5;hinge.add(d);g.add(hinge);if(openDoors.has(key))hinge.rotation.y=(doorSide.get(key)||-1)*1.35;
+  Object.assign(g.userData,{kind:'doors',key,l:rec.l||0,hinge});return g;}
+/* a wall is "inside" when there's a closed room on both sides of it */
+let roomCache=new Map();
+function insideWall(rec){const k=rec.lot+'|'+(rec.l||0);if(!roomCache.has(k))roomCache.set(k,new Set(roomCells(rec.lot,rec.l||0).map(([i,j])=>i+','+j)));const S=roomCache.get(k);
+  return rec.d?S.has((rec.i-1)+','+rec.j)&&S.has(rec.i+','+rec.j):S.has(rec.i+','+(rec.j-1))&&S.has(rec.i+','+rec.j);}
+/* "outer walls" (like the Sims 4): walls on the camera's side of the lot are cut low, the far ones stay up */
+function nearSide(rec){const F=LF.get(rec.lot);if(!F)return false;const C=lp(F,F.w/2,F.h/2,0),v=camera.position.clone().sub(C),cx=v.dot(F.ex),cz=v.dot(F.ez),n=Math.hypot(cx,cz)||1;
+  const mx=(rec.d?rec.i:rec.i+.5)-F.w/2,mz=(rec.d?rec.j+.5:rec.j)-F.h/2;return (mx*cx+mz*cz)/n>.15;}
+const wallCutState=new Map();
+const wallCut=rec=>cutaway&&(rec.l||0)===lvl&&(viewMode==='down'||nearSide(rec));
+/* follow the camera: re-cut only the walls whose side changed */
+let wallCutT=0;function wallCutStep(dt){if(fp||viewMode!=='up'){wallCutState.clear();return;}if((wallCutT-=dt)>0)return;wallCutT=.15;
+  for(const[k,w]of Object.entries(state.walls)){if((w.l||0)!==lvl)continue;const c=nearSide(w);if(wallCutState.get(k)!==c){const had=wallCutState.has(k);wallCutState.set(k,c);if(had&&objs.walls.has(k)){removeObj('walls',k);addObj('walls',k,w);}}}}
+function makeWall(rec,gm){
+  const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,h=wallCut(rec)?.7:WALL_H,M=WMATS[rec.style]||WMATS.log,g=new THREE.Group();
+  const key=wk(rec.lot,rec.i,rec.j,rec.d,rec.l),door=gm?null:state.doors[key];
+  const part=(t0,t1,y0,y1,th,m)=>{const o=new THREE.Mesh(wallGeo(F,rec,t0,t1,L+y0,L+y1,th,th/2+.01),m);o.userData.own=1;g.add(o);};
+  /* a window cuts its opening out of the full-height wall (cut-away walls just stay low and plain) */
+  const win=!gm&&!door&&h>=WALL_H-.01?state.windows?.[key]:null,WD=win&&WIN_BY[win.type];
+  if(WD){const[e0,e1]=edgeEnds(rec),seg=lp(F,...e0,L).distanceTo(lp(F,...e1,L)),t0=.5-WD.w/2/seg,t1=.5+WD.w/2/seg,y0=WD.y0,y1=Math.min(h-.08,WD.y0+WD.h);
+    part(0,t0,0,h,.16,M.body);part(t1,1,0,h,.16,M.body);part(t0,t1,0,y0,.16,M.body);part(t0,t1,y1,h,.16,M.body);part(0,1,.01,.11,.2,M.bot);part(0,1,h-.07,h,.2,M.top);
+    g.add(makeWindow(rec,win.type,key,win,M.body));return g;}
+  const segs=door?[[0,.25],[.75,1]]:[[0,1]];
+  for(const[t0,t1]of segs){part(t0,t1,0,h,.16,gm||M.body);part(t0,t1,.01,.11,.2,gm||M.bot);if(door&&h<2.25)part(t0,t1,h-.07,h,.2,gm||M.top);}
+  if(door&&h>=2.25){part(.25,.75,2.1,h,.16,gm||M.body);part(0,1,h-.07,h,.2,M.top);}
+  if(door){const fh=Math.min(h,2.14);part(.225,.255,0,fh,.22,gm||M.top);part(.745,.775,0,fh,.22,gm||M.top);if(h>=2.25)part(.225,.775,2.08,2.15,.22,gm||M.top);}
+  if(!door)part(0,1,h-.07,h,.2,gm||M.top);
+  if(door){const dg=makeDoor(rec,door.type,h,key,door);if(door.bp&&!rec.bp)blueprintify(dg,door.bp);g.add(dg);}
+  return g;}
+/* like the Sims: a floor tile right above stairs (or a ceiling over them) is left out, so there's a hole to climb through */
+const isStair=r=>!!r&&!!ITEM_BY[r.type]?.stairs;
+function overStairs(rec){if(!rec?.lot)return false;const l=rec.l||0;return rec.ceil?isStair(state.items[fk(rec.lot,rec.i,rec.j,l)]):l>0&&isStair(state.items[fk(rec.lot,rec.i,rec.j,l-1)]);}
+function refreshHole(key){const[lot,i,j,l]=key.split('|');for(const k of[fk(lot,+i,+j,+l+1),fk(lot,+i,+j,+l)+'|c'])if(state.floors[k]&&objs.floors.has(k)){removeObj('floors',k);addObj('floors',k,state.floors[k]);}}
+function makeFloor(rec){if(overStairs(rec)){const g=new THREE.Group();g.userData.hole=1;return g;}if(rec.ceil){const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],((rec.l||0)+1)*WALL_H-.04,false),FMATS[rec.style]||FMATS.plaster);o.userData.own=1;o.userData.ceil=1;return o;}
+  const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],.04+(rec.l||0)*WALL_H,false),FMATS[rec.style]||FMATS.oak);o.userData.own=1;return o;}
+const lotY=(rec)=>(rec.l||0)*WALL_H+(state.floors[fk(rec.lot,rec.i,rec.j,rec.l)]?.04:rec.l?0:.015);
+function makeItem(rec){const g=ITEM_BY[rec.type].make(rec);
+  if(rec.lot)frameOnLot(g,LF.get(rec.lot),rec.i+.5,rec.j+.5,lotY(rec),rec.rot||0);else freeFrame(g,new V3(...rec.p),new V3(...rec.f),0);return g;}
+const stoneTex=tex(cv(256,256,draw.stone)),grateTex=tex(cv(256,256,draw.grate));for(const t of[stoneTex,grateTex])t.wrapS=t.wrapT=THREE.RepeatWrapping;
+const bermTex=tex(cv(256,256,(x,w,h)=>{x.fillStyle='#4e7a2e';x.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const g=Math.random();x.fillStyle=g<.5?`rgba(${70+Math.random()*40},${120+Math.random()*50},${40+Math.random()*20},.8)`:g<.85?`rgba(40,${80+Math.random()*30},25,.7)`:`rgba(${110+Math.random()*40},${85+Math.random()*25},${50+Math.random()*20},.6)`;x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,2+Math.random()*4);}}));bermTex.wrapS=bermTex.wrapT=THREE.RepeatWrapping;
+const BERM_M=new THREE.MeshStandardMaterial({map:bermTex,roughness:1,side:THREE.DoubleSide});
+const FOUND={earth:new THREE.MeshStandardMaterial({map:stoneTex,roughness:.95}),cyber:new THREE.MeshStandardMaterial({map:grateTex,roughness:.4,metalness:.7})};
+const FSIDE={earth:new THREE.MeshStandardMaterial({color:0x7a746a,roughness:.95,side:THREE.DoubleSide}),cyber:new THREE.MeshStandardMaterial({color:0x2a2e3a,roughness:.4,metalness:.7,side:THREE.DoubleSide})};
+/* a lot: a flat top, and an earth mound sloping gently from its edges down to the ground (no gaps at the corners) */
+const BERM=1.25;
+const FWALL={earth:new THREE.MeshStandardMaterial({map:stoneTex,roughness:.95,side:THREE.DoubleSide})};
+function slab(F,top,sideMat,topMat){
+  /* a flat top with straight stone sides that drop down along the lot's own vertical until they're well under the ground */
+  const g=new THREE.Group(),o=new THREE.Mesh(lotGeo(F,allTiles(F),top,true),topMat);o.userData.own=1;g.add(o);const pos=[],nor=[],uv=[],P=(a,b,Y)=>lp(F,a,b,Y);
+  const down=E=>E.clone().addScaledVector(F.c,-(Math.max(0,E.length()-R)+.45));
+  const N=8,edge=(a0,b0,a1,b1,out)=>{const len=Math.hypot(a1-a0,b1-b0)*T;for(let k=0;k<N;k++){const A=P(a0+(a1-a0)*k/N,b0+(b1-b0)*k/N,top),B=P(a0+(a1-a0)*(k+1)/N,b0+(b1-b0)*(k+1)/N,top),Ad=down(A),Bd=down(B);
+    const u0=len*k/N*.5,u1=len*(k+1)/N*.5,hA=A.distanceTo(Ad)*.5,hB=B.distanceTo(Bd)*.5;
+    for(const[p,u,v]of[[A,u0,0],[Ad,u0,hA],[Bd,u1,hB],[A,u0,0],[Bd,u1,hB],[B,u1,0]]){pos.push(p.x,p.y,p.z);nor.push(out.x,out.y,out.z);uv.push(u,v);}}};
+  const ex=F.ex,ez=F.ez;
+  edge(0,0,F.w,0,ez.clone().negate());edge(F.w,F.h,0,F.h,ez.clone());edge(0,F.h,0,0,ex.clone().negate());edge(F.w,0,F.w,F.h,ex.clone());
+  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  const sk=new THREE.Mesh(sg,theme==='cyber'?sideMat:FWALL.earth);sk.userData.own=1;g.add(sk);return g;}
+function makeLot(rec,key){return slab(LF.get(key),.015,FSIDE[theme]||FSIDE.earth,FOUND[theme]||FOUND.earth);}
+function addObj(kind,key,rec){const o=kind==='walls'?makeWall(rec):kind==='floors'?makeFloor(rec):kind==='lots'?makeLot(rec,key):makeItem(rec);if(rec.bp)blueprintify(o,rec.bp);
+  Object.assign(o.userData,{kind,key,l:rec.l||0});o.visible=showAll||(rec.l||0)<=lvl;groups[kind].add(o);objs[kind].set(key,o);if(o.userData.anim&&!rec.bp)anims.add(o);if(kind==='items'&&rec.lot&&isStair(rec)){o.userData.stairHole=1;refreshHole(key);}}
+function removeObj(kind,key){const o=objs[kind].get(key);if(!o)return;o.removeFromParent();anims.delete(o);o.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});objs[kind].delete(key);if(kind==='items'&&o.userData.stairHole)setTimeout(()=>refreshHole(key),0);}
+const pickMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),gridMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.45});
+/* invisible pick surfaces (one per lot per level) tell which lot and which grid spot the mouse is over */
+function rebuildPicks(){
+  for(const m of[...picks.children])m.geometry.dispose();picks.clear();for(const m of[...overlay.children])m.geometry.dispose();overlay.clear();
+  for(const[id,F]of LF){for(let l=0;l<5;l++){const m=new THREE.Mesh(lotGeo(F,allTiles(F),l*WALL_H+.04,true,1),pickMat);m.userData={lot:id,l};picks.add(m);}
+    const pts=[],Y=lvl*WALL_H+.06,seg=(a0,b0,a1,b1)=>{for(let k=0;k<4;k++){pts.push(lp(F,a0+(a1-a0)*k/4,b0+(b1-b0)*k/4,Y),lp(F,a0+(a1-a0)*(k+1)/4,b0+(b1-b0)*(k+1)/4,Y));}};
+    for(let i=0;i<=F.w;i++)for(let j=0;j<F.h;j++)seg(i,j,i,j+1);for(let j=0;j<=F.h;j++)for(let i=0;i<F.w;i++)seg(i,j,i+1,j);
+    overlay.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),gridMat));}
+  overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;gridMat.color.set(theme==='cyber'?0x19e6ff:0xfff4c0);}
+function finishBlueprints(){if(!state)return;for(const k of['lots','walls','floors','items','doors'])for(const r of Object.values(state[k]||{}))if(r&&r.bp)delete r.bp;if(state.alien?.q)state.alien.q=[];}
+function rebuild(kinds=['lots','walls','floors','items']){finishBlueprints();roomCache=new Map();rebuildPins();
+  uploadWater();LF.clear();for(const[id,r]of Object.entries(state.lots))LF.set(id,prepLot(r));uploadLots();
+  for(const k of kinds){for(const key of[...objs[k].keys()])removeObj(k,key);
+    for(const[key,rec]of Object.entries(state[k])){if(k==='items'&&!ITEM_BY[rec.type])continue;if(rec.lot&&!LF.has(rec.lot))continue;addObj(k,key,rec);}}
+  rebuildPicks();if(selLot)showArrows();rebuildSky();rebuildFills();hexRefresh();}
+const wallRec=w=>state.walls[wk(w.lot,w.i,w.j,w.d,w.l)];
+/* an upper-level wall needs a wall right below it, or a floor tile below on either side of it */
+function supported(w){if(!w.l)return true;const b=w.l-1;if(state.walls[wk(w.lot,w.i,w.j,w.d,b)])return true;
+  return(w.d?[[w.i,w.j],[w.i-1,w.j]]:[[w.i,w.j],[w.i,w.j-1]]).some(([i,j])=>state.floors[fk(w.lot,i,j,b)]);}
+/* free items keep clear of each other and of lots */
+function freeOk(dir,r,skip){for(const[k,it]of Object.entries(state.items)){if(it.lot||k===skip)continue;if(dir.distanceTo(new V3(...it.p))*R<r+radOf(it.type)-.05)return false;}
+  for(const F of LF.values())if(insideLot(F,dir,r*.8))return false;return waterDist(dir)>r*.6;}
+/* bridges: the middle must be over a lake or river, clear of lots and other things */
+function bridgeOk(dir,r){if(waterDist(dir)>-.15)return false;for(const F of LF.values())if(insideLot(F,dir,r))return false;
+  for(const it of Object.values(state.items))if(!it.lot&&dir.distanceTo(new V3(...it.p))*R<r+radOf(it.type)-.05)return false;return true;}
+/* natural things (trees, rocks, sticks, pebbles that grew there on their own) don't stop a lot: they're cleared away when it's laid */
+const isWild=it=>ITEM_BY[it.type]?.cat==='wild'&&!it.placed&&!it.bp;
+function clearNature(rec){const F=prepLot(rec);let n=0;for(const[k,it]of Object.entries(state.items))if(!it.lot&&isWild(it)&&insideLot(F,new V3(...it.p),radOf(it.type)*.8)){delete state.items[k];removeObj('items',k);n++;}return n;}
+function lotValid(rec,skip){
+  if(Math.max(rec.w,rec.h)>maxSide())return false;const F=prepLot(rec),pts=G=>[[0,0],[G.w,0],[0,G.h],[G.w,G.h],[G.w/2,G.h/2]].map(([a,b])=>lp(G,a,b,0).normalize());
+  for(const[id,G]of LF){if(id===skip)continue;if(pts(F).some(d=>insideLot(G,d,.05))||pts(G).some(d=>insideLot(F,d,.05)))return false;}
+  for(const it of Object.values(state.items))if(!it.lot&&!isWild(it)&&insideLot(F,new V3(...it.p),radOf(it.type)*.8))return false;
+  /* check the whole footprint every 40 cm (plus a little margin) so even a thin river can't slip under a lot */
+  const nx=Math.ceil(F.w*T/.4),nz=Math.ceil(F.h*T/.4),m=.25/T;
+  for(let a=0;a<=nx;a++)for(let b=0;b<=nz;b++)if(waterDist(lp(F,-m+(F.w+2*m)*a/nx,-m+(F.h+2*m)*b/nz,0).normalize())<.2)return false;return true;}
+
+/* ---------- starting world: a log cabin on its lot, a farm around it ---------- */
+function starter(size=20,th='earth'){
+  const N_=th==='cyber',s={v:2,size,theme:th,name:'World 1',credits:4000,lots:{},walls:{},floors:{},items:{},doors:{},storage:{}},now=Date.now();
+  const at=(x,z)=>new V3(x,size/2,z).normalize();
+  s.lots.home={c:at(0,-2.2).toArray(),ex:[1,0,0],w:3,h:3};
+  const W=(i,j,d)=>{s.walls[wk('home',i,j,d,0)]={lot:'home',i,j,d,l:0,style:N_?'chrome':'log'};};
+  for(let i=0;i<3;i++){W(i,0,0);W(i,2,0);}for(let j=0;j<2;j++){W(0,j,1);W(3,j,1);}
+  s.doors[wk('home',1,2,0,0)]={type:N_?'slidedoor':'plankdoor'};
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)s.floors[fk('home',i,j,0)]={lot:'home',i,j,l:0,style:j<2?(N_?'neon':'oak'):(N_?'grate':'cobble')};
+  const LI=(type,i,j,r=0)=>{s.items[fk('home',i,j,0)]={lot:'home',i,j,l:0,type,rot:r};};
+  LI('bed',0,0);LI('table',1,0);LI('barrel',2,1);LI('bench',0,2);LI('lantern',2,2);
+  let n=0;const FI=(type,x,z,age,fz=[0,0,1])=>{const p=at(x,z),f=new V3(...fz);f.addScaledVector(p,-f.dot(p)).normalize();
+    s.items['f'+(n++)]={type,p:p.toArray(),f:f.toArray(),...(age!=null?{t0:now-age*1000}:{})};};
+  FI('wheat',-3,4.4,40);FI('wheat',-1,4.4,30);FI('carrot',1,4.4,20);FI('corn',3,4.4,10);FI('pumpkin',2,6.5,0);FI('scarecrow',-.6,6.6);
+  FI('chicken',5.4,1.6,45);FI('chicken',6,-.6,20);FI('coop',6.3,-2.7,null,[-1,0,0]);FI('apple',-5.6,-1,120);FI('well',-5,2.6);FI('campfire',4.2,2.2);FI('flowers',-4.4,1.6);FI('hay',-6.6,4.2);
+  s.water={v:4,lakes:[],rivers:[]};genWater(s);genNature(s);return s;
+}
+
+/* ---------- worlds: 10 save slots. Each is kept in this browser and, when the page can reach it,
+   in the player's own Claude account (private to them), so saves follow them to other devices ---------- */
+const FKEY='neon-orbit-friend-v1',KEY='neon-orbit-save-v3',LKEY='neon-orbit-worlds-v1',SLOTS=10;
+/* worlds from the old planet-wide grid move to lots: what was bought goes to Storage, walls and floors are refunded */
+const fixUp=o=>{if(!o||!o.items)return null;if(o.size==null){const L=OLD_LEVELS[o.level||0]||OLD_LEVELS[0];o.size=L.d;o.theme=L.th;}o.doors=o.doors||{};o.storage=o.storage||{};o.level=o.level||0;o.savedAt=o.savedAt||0;o.credits=o.credits||0;
+  if(o.v!==2){for(const it of Object.values(o.items||{}))if(ITEM_BY[it.type])o.storage[it.type]=(o.storage[it.type]||0)+1;
+    for(const d of Object.values(o.doors||{}))if(DOOR_BY[d.type])o.storage[d.type]=(o.storage[d.type]||0)+1;
+    for(const w of Object.values(o.walls||{}))o.credits+=WALL_BY[w.style]?.price||0;for(const f of Object.values(o.floors||{}))o.credits+=FLOOR_BY[f.style]?.price||0;
+    Object.assign(o,{v:2,lots:{},walls:{},floors:{},items:{},doors:{}});delete o.plats;o._moved=1;}
+  o.lots=o.lots||{};o.walls=o.walls||{};o.floors=o.floors||{};if(!o.water||o.water.v!==4){o.water={v:4,lakes:[],rivers:[]};genWater(o);}if(!o.nature)genNature(o);else if(!o.loose)genLoose(o);return o;};
+function localAll(){let a;try{a=JSON.parse(localStorage.getItem(LKEY)||'null');}catch(e){}
+  if(!a){a={active:0,worlds:{}};try{const old=fixUp(JSON.parse(localStorage.getItem(KEY)||'null'));if(old){old.name=old.name||'World 1';a.worlds[0]=old;}}catch(e){}}
+  return a;}
+function localSet(fn){try{const a=localAll();fn(a);localStorage.setItem(LKEY,JSON.stringify(a));}catch(e){}}
+const boot=localAll();let active=boot.active||0;
+let state=fixUp(boot.worlds[active])||Object.assign(starter(),{name:`World ${active+1}`});
+let cloud=null,uid=null,cloudReady=false,cloudMeta={},cloudT=null,writeChain=Promise.resolve();
+const docPath=k=>`data/users/${uid}/w${k}`;
+const payload=st=>({name:st.name||'World',size:st.size||20,theme:st.theme||'earth',credits:st.credits||0,savedAt:st.savedAt||Date.now(),data:JSON.stringify(st)});
+function push(k,st){if(!cloudReady)return;const doc=payload(st);writeChain=writeChain.then(()=>cloud.doc(docPath(k)).set(doc)).catch(()=>{$('wnote').textContent='Could not reach your Claude account just now · saved in this browser';});}
+function save(){if(state.visit){try{localStorage.setItem(WORLDS[here()].key,JSON.stringify(state));}catch(e){}return;}state.savedAt=Date.now();localSet(a=>{a.active=active;a.worlds[active]=persisted();});
+  if(cloudReady){clearTimeout(cloudT);const k=active;cloudT=setTimeout(()=>{if(k===active)push(k,persisted());},2500);}}
+function flush(){if(state.visit)return save();clearTimeout(cloudT);state.savedAt=Date.now();localSet(a=>{a.active=active;a.worlds[active]=persisted();});push(active,persisted());}
+/* newest copy of a slot, from the browser or the account */
+function slotState(k){const l=fixUp(localAll().worlds[k]),c=cloudMeta['w'+k];
+  if(c&&(!l||c.savedAt>l.savedAt)){try{return fixUp(JSON.parse(c.data));}catch(e){}}return l;}
+function slotMeta(k){const l=localAll().worlds[k],c=cloudMeta['w'+k];const m=c&&(!l||c.savedAt>(l.savedAt||0))?c:l;return m?{name:m.name||`World ${k+1}`,size:m.size||(OLD_LEVELS[m.level||0]||OLD_LEVELS[0]).d,theme:m.theme||(OLD_LEVELS[m.level||0]||OLD_LEVELS[0]).th,credits:m.credits||0,savedAt:m.savedAt||0}:null;}
+function enterWorld(st,k){active=k;state=st;alienP=null;alienBack=null;undoStack.length=0;pending=null;drag=null;clearGhost();if(lvl)setLvl(0,true);applyLevel();rebuild();commit();renderTray();renderWorlds();}
+(async()=>{try{if(!window.claude?.use)return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!db||!user){$('wnote').textContent='Saved in this browser only';return;}uid=await user.id();cloud=db;
+  cloud.collection(`data/users/${uid}`).onSnapshot(snap=>{
+    cloudMeta={};let cp=null;for(const d of snap.docs){if(/^w\d$/.test(d.id))cloudMeta[d.id]=d.data();else if(d.id==='profile')cp=d.data();}
+    if(cp&&cp.savedAt>(profile.savedAt||0)){try{profile=JSON.parse(cp.p);try{localStorage.setItem(PKEY,cp.p);}catch(e){}renderLevel();}catch(e){}}
+    if(!cloudReady&&!(snap.metadata&&snap.metadata.fromCache)){cloudReady=true;
+      /* reconcile: a newer copy in the account replaces the open world; slots only in this browser get uploaded */
+      const c=cloudMeta['w'+active];if(c&&c.savedAt>(state.savedAt||0)){try{const st=fixUp(JSON.parse(c.data));if(st){enterWorld(st,active);toast('Loaded your latest save',true);}}catch(e){}}
+      const L=localAll();for(let k=0;k<SLOTS;k++){const l=fixUp(L.worlds[k]),cm=cloudMeta['w'+k];if(l&&(!cm||l.savedAt>cm.savedAt))push(k,k===active?state:l);}
+      if(!cp||(profile.savedAt||0)>cp.savedAt)saveProfile();
+      $('wnote').textContent='Saved automatically to your Claude account · only you can see your worlds';}
+    renderWorlds();
+  },()=>{$('wnote').textContent='Saved in this browser only';});
+}catch(e){$('wnote').textContent='Saved in this browser only';}})();
+setTimeout(()=>{if(!cloudReady&&$('wnote').textContent.startsWith('Connecting'))$('wnote').textContent='Saved in this browser only (your account is not reachable right now)';renderWorlds();},10000);
+const ago=t=>{if(!t)return'';const s=(Date.now()-t)/1000;return s<60?'just now':s<3600?`${Math.round(s/60)} min ago`:s<86400?`${Math.round(s/3600)} h ago`:`${Math.round(s/86400)} d ago`;};
+let creating=null,cSize=20,cTheme='earth';
+function renderWorlds(){
+  if($('worlds').hidden)return;let n=0,h='';
+  for(let k=0;k<SLOTS;k++){const m=k===active?{name:state.name,size:state.size,theme:state.theme,credits:state.credits,savedAt:state.savedAt}:slotMeta(k);
+    if(!m&&creating===k){const mx=maxPlanet();cSize=Math.min(cSize,mx);if(profile.level<4)cTheme='earth';
+      h+=`<div class="wrow empty"><div class="newf"><span class="wn">New world in slot ${k+1}</span><label>Size <input type="range" min="20" max="${mx}" step="10" value="${cSize}" data-cs ${mx<=20?'disabled':''} aria-label="Planet size"><b>${cSize} m</b></label>
+        <div class="seg"><button data-th="earth" class="${cTheme==='earth'?'on':''}">Farm planet</button><button data-th="cyber" class="${cTheme==='cyber'?'on':''}" ${profile.level<4?'disabled title="Rocket level 4"':''}>Neon city</button></div>
+        <span class="wm">${mx<=20?'Upgrade your rocket to unlock bigger planets':`Your rocket allows up to ${mx} m`}${profile.level<4?' · neon city at rocket level 4':''}</span></div>
+        <div class="wb"><button class="go" data-w="create" data-k="${k}">Create</button><button data-w="cancelnew" data-k="${k}">Cancel</button></div></div>`;continue;}
+    if(!m){h+=`<div class="wrow empty"><div class="wi"><span class="wn" style="color:var(--mut)">Slot ${k+1}</span><span class="wm">Empty</span></div><div class="wb"><button data-w="new" data-k="${k}">New world</button><button data-w="copy" data-k="${k}">Save a copy here</button></div></div>`;continue;}
+    n++;const on=k===active;
+    h+=`<div class="wrow${on?' on':''}"><div class="wi"><input class="wn" data-k="${k}" value="${esc(m.name)}" maxlength="28" aria-label="World name"><span class="wm">${m.size} m ${m.theme==='cyber'?'neon':'farm'} planet · ₵${fmt(m.credits)} · saved ${ago(m.savedAt)}</span></div><div class="wb">`+
+      (on?`<span class="badge">Playing</span><button class="go" data-w="save" data-k="${k}">Save now</button>`:`<button class="go" data-w="play" data-k="${k}">Play</button><button data-w="over" data-k="${k}">Overwrite</button><button data-w="del" data-k="${k}">Delete</button>`)+`</div></div>`;}
+  $('wlist').innerHTML=h;$('wcount').textContent=`${n} of ${SLOTS}`;$('wcount').style.color='var(--mut)';
+}
+let armed=null,armT=null;
+function armed2(b,label){if(armed===b){clearTimeout(armT);armed=null;return true;}if(armed){armed.classList.remove('warn');armed.textContent=armed.dataset.l;}armed=b;b.dataset.l=b.textContent;b.textContent=label;b.classList.add('warn');
+  armT=setTimeout(()=>{if(armed){armed.classList.remove('warn');armed.textContent=armed.dataset.l;armed=null;}},3000);return false;}
+const undoStack=[];let pending=null,moving=null;
+/* what gets saved: a thing being moved still counts as where it was */
+const persisted=()=>moving&&!state.items[moving.key]?{...state,items:{...state.items,[moving.key]:moving.rec}}:state;
+const begin=()=>{pending=JSON.stringify(state);};
+const redoStack=[];
+const changed=()=>{if(pending){undoStack.push(pending);if(undoStack.length>80)undoStack.shift();redoStack.length=0;pending=null;}};
+function undo(){if(moving){setTool('look');return toast('Move cancelled');}const s=undoStack.pop();if(!s)return toast('Nothing to undo');redoStack.push(JSON.stringify(state));state=JSON.parse(s);applyLevel();rebuild();commit();renderTray();}
+function redo(){if(moving){setTool('look');}const s=redoStack.pop();if(!s)return toast('Nothing to redo');undoStack.push(JSON.stringify(state));state=JSON.parse(s);applyLevel();rebuild();commit();renderTray();}
+
+function commit(){save();$('credits').textContent='₵ '+fmt(state.credits);hoverKey='~';$('bUndo').disabled=!undoStack.length;$('bRedo').disabled=!redoStack.length;renderWorlds();
+  if(state._moved){delete state._moved;setTimeout(()=>toast('Buildings now go on lots · everything you owned is in Storage',true),600);}}
+
+/* ---------- theme ---------- */
+const SKY=new THREE.Color(0x9fd3ff),SPACE=new THREE.Color(0x05040c);
+const WALL_DEF={earth:'log',cyber:'chrome',noir:'nbrick'},FLOOR_DEF={earth:'oak',cyber:'grate',noir:'ncobble'};
+const avail=x=>x&&(x.th==='noir'?!!profile.noir:(x.th==='earth'||theme==='cyber'));
+function setTheme(th){
+  if(th===theme)return;theme=th;const E=th!=='cyber',NO=th==='noir';
+  planetMat.uniforms.uEarth.value=E?1:0;planetMat.uniforms.uNoir.value=NO?1:0;farBlur.uniforms.uNoir.value=NO?1:0;
+  atmoMat.uniforms.uA.value.set(E?0x7fc4ff:0xff26b3);atmoMat.uniforms.uB.value.set(E?0xe8f6ff:0x19d9ff);
+  bloom.strength=E?.18:.95;bloom.threshold=E?.92:.78;renderer.toneMappingExposure=E?1:1.15;
+  amb.color.set(E?0xdfe8ff:0x6b5aa8);amb.intensity=E?1.05:.75;sun.color.set(E?0xfff0d6:0xc8dcff);sun.intensity=E?2.6:1.7;rim.color.set(E?0xa8d4ff:0xff3fb8);rim.intensity=E?.5:.7;
+  cars.forEach(c=>c.im.visible=!E);clouds.visible=E;giant.visible=!E;
+  if(!avail(WALL_BY[wallStyle]))wallStyle=WALL_DEF[th];if(!avail(FLOOR_BY[floorStyle]))floorStyle=FLOOR_DEF[th];
+  if(tab==='neon'&&E)tab='build';
+}
+function applyLevel(){const r=(state.size||20)/2;setTheme(state.theme||'earth');
+  if(r!==curR){curR=R=r;buildPlanet();atmo.scale.setScalar(R);cam.dist=Math.min(cam.dist,maxDist());}
+  if(lvl>maxLv()-1)setLvl(maxLv()-1,true);else updLvl();}
+const maxDist=()=>R*4.2+20;
+

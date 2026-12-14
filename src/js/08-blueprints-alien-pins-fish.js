@@ -1,0 +1,377 @@
+/* ---------- blueprints: building in the editor only marks the spot; you finish it in the world with materials ---------- */
+const BPCOST={pine:{sticks:2,leaves:4},boulder:{stone:5,pebbles:3},wheat:{leaves:2},carrot:{leaves:2,sticks:1},corn:{leaves:3,sticks:2},pumpkin:{leaves:3,food:1},apple:{appleseed:1,sticks:1},chicken:{food:3},coop:{wood:6,rope:1},
+  scarecrow:{sticks:3,leaves:2,rope:1},hay:{leaves:6,rope:1},bed:{wood:5,leaves:4},table:{wood:4},bench:{wood:3},barrel:{wood:3,rope:1},campfire:{stone:3,sticks:3},
+  lantern:{wood:2,stone:1},well:{stone:8,wood:2,rope:2},flowers:{leaves:2,pebbles:2},stairs:{wood:6},ladder:{sticks:6,rope:2},spiral:{wood:8},lstairs:{wood:8},switchstairs:{wood:10},
+  bridge:{wood:6,rope:2},longbridge:{wood:10,rope:3},stonebridge:{stone:12},
+  log:{wood:2},plank:{wood:2},stone:{stone:2},tudor:{wood:2,stone:1},oak:{wood:1},cobble:{stone:1},dirt:{pebbles:1},terra:{stone:1},
+  plankdoor:{wood:2,rope:1},barndoor:{wood:3,rope:1},dutchdoor:{wood:3,rope:1},cottagedoor:{wood:3,pebbles:1}};
+function costOf(kind,rec){const id=kind==='walls'||kind==='floors'?rec.style:rec.type;if(BPCOST[id])return{...BPCOST[id]};
+  const pr=kind==='walls'?WALL_BY[id]?.price:kind==='floors'?FLOOR_BY[id]?.price:kind==='doors'?DOOR_BY[id]?.price:ITEM_BY[id]?.price;
+  return{stone:Math.max(1,Math.ceil((pr||100)/150)),wood:Math.max(1,Math.ceil((pr||100)/300))};}
+const RESN={appleseed:'apple seeds',wood:'wood',stone:'stone',food:'food',sticks:'sticks',pebbles:'small rocks',leaves:'leaves',rope:'rope'},RES1={appleseed:'apple seed',sticks:'stick',pebbles:'small rock',leaves:'leaf'};
+const needTxt=n=>Object.entries(n).filter(([,v])=>v>0).map(([k,v])=>`${v} ${v===1?(RES1[k]||RESN[k]||k):(RESN[k]||k)}`).join(', ');
+/* blueprints are gone: everything placed in building mode is built straight away */
+const bpNew=(kind,rec)=>undefined;
+const bpLeft=bp=>{const o={};for(const[k,v]of Object.entries(bp.need)){const r=v-(bp.have[k]||0);if(r>0)o[k]=r;}return o;};
+const bpProg=bp=>{let a=0,b=0;for(const[k,v]of Object.entries(bp.need)){a+=Math.min(v,bp.have[k]||0);b+=v;}return b?a/b:1;};
+function bpRefund(bp){if(!bp)return;if(bp.paid&&state){state.credits+=bp.paid;bp.paid=0;}for(const[k,v]of Object.entries(bp.have||{}))profile.res[k]=(profile.res[k]||0)+v;saveProfile();}
+const bpMat=p=>new THREE.MeshBasicMaterial({color:0x5ab8ff,transparent:true,opacity:.18+.4*p,depthWrite:false,side:THREE.DoubleSide});
+function blueprintify(o,bp){const m=bpMat(bpProg(bp));o.traverse(x=>{if(x.isMesh)x.material=m;});o.userData.bpM=m;return o;}
+const bpRec=(kind,key)=>kind==='doors'?state.doors[key]:state[kind]?.[key];
+function bpName(kind,rec){return kind==='walls'?(WALL_BY[rec.style]?.name||'Wall'):kind==='floors'?(FLOOR_BY[rec.style]?.name||'Floor')+' floor':kind==='doors'?DOOR_BY[rec.type]?.name:ITEM_BY[rec.type]?.name;}
+/* what blueprint is under the crosshair (walking) */
+function bpAt(maxD){const gT=Math.min(groundT()+.3,maxD);for(const h of ray.intersectObjects([groups.walls,groups.items,groups.floors],true)){if(h.distance>gT)break;let a=h.object;
+    while(a&&!a.userData.kind)a=a.parent;if(!a||a.userData.l)continue;const rec=bpRec(a.userData.kind,a.userData.key);if(rec?.bp)return{kind:a.userData.kind,key:a.userData.key,rec};
+    if(a.userData.kind==='walls'){const d=state.doors[a.userData.key];if(d?.bp&&h.object.parent&&isDoorMesh(h.object))return{kind:'doors',key:a.userData.key,rec:d};}
+    if(!h.object.material?.transparent)return null;}return null;}
+const isDoorMesh=m=>{let a=m;while(a){if(a.userData.kind==='doors')return true;a=a.parent;}return false;};
+function bpRedraw(kind,key,rec){if(kind==='items'){removeObj('items',key);if(state.items[key])addObj('items',key,rec);}else if(kind==='floors')rebuild(['floors']);else{removeObj('walls',key);if(state.walls[key])addObj('walls',key,state.walls[key]);}}
+function deposit(B){const{kind,key,rec}=B,left=bpLeft(rec.bp),R_=profile.res,got={};if(rec.bp.alien)return toast('The alien helper is building this one');
+  for(const[k,v]of Object.entries(left)){const n=Math.min(v,R_[k]||0);if(n>0){R_[k]-=n;rec.bp.have[k]=(rec.bp.have[k]||0)+n;got[k]=n;}}
+  if(!Object.keys(got).length)return toast(`${bpName(kind,rec)} needs ${needTxt(left)} · you have none of that yet`);
+  undoStack.length=0;redoStack.length=0;const rest=bpLeft(rec.bp);
+  if(!Object.keys(rest).length){sfx('built');delete rec.bp;if(kind==='items'&&ITEM_BY[rec.type]?.grow)rec.t0=Date.now();toast(`${bpName(kind,rec)} built!`,true);}
+  else toast(`Added ${needTxt(got)} · still needs ${needTxt(rest)}`,true);
+  saveProfile();bpRedraw(kind,key,rec);commit();renderInv();}
+let bpTipT=0;
+/* how far the rocket is from you, and whether you can see it from here (first thing the centre ray hits, up to 40 m) */
+function rocketDist(it){return new V3(...it.p).normalize().multiplyScalar(R+.6).distanceTo(fp.p.clone().multiplyScalar(R+fp.y+.9));}
+function farRocket(){const h=ray.intersectObjects([groups.items,groups.walls,planet],true).find(h=>h.object.visible!==false);if(!h||h.distance>40)return null;let a=h.object;while(a&&!a.userData.kind)a=a.parent;
+  if(!a||a.userData.kind!=='items')return null;const it=state.items[a.userData.key];return it?.type==='wreck'?{k:a.userData.key,it,dist:h.distance}:null;}
+const LMB_ICON='<svg viewBox="0 0 16 22" aria-label="Left mouse button"><rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="#dbeeff" stroke-width="1.5"/><path d="M8 1.2A6.8 6.8 0 0 0 1.2 8V9H8Z" fill="#8fd0ff"/><line x1="8" y1="1" x2="8" y2="9" stroke="#dbeeff" stroke-width="1.2"/><line x1="1" y1="9" x2="15" y2="9" stroke="#dbeeff" stroke-width="1.2"/></svg>';
+function updateBpTip(dt){bpTipT-=dt;if(bpTipT>0)return;bpTipT=.15;const el=$('bpTip');if(!fp){el.classList.remove('on');return;}
+  aimCenter();const B=bpAt(5);if(!B){{const fr=farRocket();if(fr&&fr.it.float&&fr.dist>5){el.innerHTML=`<b>Your rocket</b><div class="keys"><span>${LMB_ICON}Haul ashore</span></div>`;el.classList.add('on');return;}}{const o=pickObj([groups.items],5),it=o&&state.items[o.userData.key];if(it&&(it.type==='wreck'||it.type==='telescope')){const near=it.type==='wreck'&&rocketDist(it)<=3;el.innerHTML=it.type==='wreck'?`<b>Your rocket</b><div class="keys"><span>${LMB_ICON}${it.float?'Haul ashore':'Get inside'}</span><span style="opacity:${near?1:.45}"><kbd>E</kbd>${near?'Storage':'Storage (get closer)'}</span></div>`:`<b>Telescope</b><div class="keys"><span>${LMB_ICON}Look through</span></div>`;el.classList.add('on');return;}}const F=fishAt(6);if(F){el.innerHTML=`<b>Winged alien fish</b><br>${(profile.res.spear||0)>0?'Click to spear it':'You need a spear to catch it'}`;el.classList.add('on');}else el.classList.remove('on');return;}
+  const left=bpLeft(B.rec.bp),can=Object.keys(left).some(k=>(profile.res[k]||0)>0);
+  const A=B.rec.bp.alien;if(A){const q=alienQ(),pos=q.findIndex(j=>j.key===B.key&&j.kind===B.kind),left2=Math.max(0,Math.ceil((state.alien.t0+60000*(pos+1)-Date.now())/1000));
+    el.innerHTML=`<b>${esc(bpName(B.kind,B.rec))}</b> · the alien helper is on it<br>${pos===0?'Building':'Queued'} · ready in about ${left2>=60?Math.ceil(left2/60)+' min':left2+' s'}`;el.classList.add('on');return;}
+  el.innerHTML=`<b>${esc(bpName(B.kind,B.rec))} blueprint</b> · needs ${needTxt(left)}<br>${can?'Click to add materials':'Gather the materials first'} · ${alienReady()?`H: pay the alien ₵${fmt(alienPrice(B.kind,B.rec))}`:'the alien needs '+alienWants()}`;el.classList.add('on');}
+/* ---------- the alien helper: pay coins and he builds a blueprint for you, one minute per thing ---------- */
+const alienPrice=(kind,rec)=>Math.max(10,kind==='doors'?(DOOR_BY[rec.type]?.price||100):priceOf(kind,rec));
+const alienQ=()=>{if(!state.alien)state.alien={q:[],t0:0};return state.alien.q;};
+const ALIEN_FOOD=3,alienReady=()=>{alienQ();return!!state.alien.hammer&&(state.alien.food||0)>=ALIEN_FOOD;};
+const alienWants=()=>{alienQ();const A=state.alien,w=[];if((A.food||0)<ALIEN_FOOD)w.push(`${ALIEN_FOOD-(A.food||0)} food`);if(!A.hammer)w.push('a hammer');return w.join(' and ');};
+const jobRec=j=>bpRec(j.kind,j.key);
+function jobDir(j){const r=jobRec(j);if(!r)return null;if(j.kind==='items'&&!r.lot)return new V3(...r.p);
+  const w=j.kind==='doors'?state.walls[j.key]:r,F=w&&LF.get(w.lot);if(!F)return null;
+  return(j.kind==='walls'||j.kind==='doors'?lp(F,w.i+(w.d?0:.5),w.j+(w.d?.5:0),0):lp(F,w.i+.5,w.j+.5,0)).normalize();}
+function hireAlien(kind,key){const rec=bpRec(kind,key);if(!rec?.bp)return;if(!alienReady())return toast(`The alien needs ${alienWants()} before he can build · walk up to him and click him to give it`);if(rec.bp.alien)return toast('The alien helper is already on it');
+  const c=alienPrice(kind,rec);if(state.credits<c)return toast(`The alien wants ₵${fmt(c)} · you have ₵${fmt(state.credits)}`);
+  const q=alienQ();if(!q.length)state.alien.t0=Date.now();bpRefund(rec.bp);rec.bp.have={};rec.bp.alien=1;rec.bp.paid=c;state.credits-=c;q.push({kind,key});
+  undoStack.length=0;redoStack.length=0;bpRedraw(kind,key,rec);commit();
+  toast(q.length===1?`Paid ₵${fmt(c)} · the alien starts on it now (1 min)`:`Paid ₵${fmt(c)} · job ${q.length} in his queue · about ${q.length} min`,true);}
+/* finish jobs whose minute is up (this also catches up on time spent away) */
+function alienTick(){const q=alienQ(),A=state.alien;let changedAny=false;
+  while(q.length&&!jobRec(q[0])?.bp?.alien){q.shift();A.t0=Date.now();changedAny=true;}
+  while(q.length&&Date.now()>=A.t0+60000){const j=q.shift(),r=jobRec(j);A.t0+=60000;
+    if(r?.bp?.alien){sfx('built');delete r.bp;if(j.kind==='items'&&ITEM_BY[r.type]?.grow)r.t0=Date.now();bpRedraw(j.kind,j.key,r);toast(`The alien finished: ${bpName(j.kind,r)}`,true);}
+    while(q.length&&!jobRec(q[0])?.bp?.alien)q.shift();changedAny=true;undoStack.length=0;redoStack.length=0;}
+  if(changedAny)commit();}
+function alienModel(){const g=new THREE.Group(),body=new THREE.Group();g.add(body);body.scale.setScalar(.62);
+  /* a small, fluffy green alien: round furry body and head, big shiny black alien eyes, no mouth,
+     thin stick arms (like the very first one) with little three-fingered hands, and his pink antenna */
+  const GREEN=new THREE.Color(0x86e86f),skin=new THREE.MeshStandardMaterial({color:GREEN.clone().multiplyScalar(.6),roughness:1}),
+    limb=new THREE.MeshStandardMaterial({color:0x74d863,roughness:.8}),
+    eyeM=new THREE.MeshPhysicalMaterial({color:0x07080c,roughness:.05,clearcoat:1,clearcoatRoughness:.02,metalness:.1}),
+    shine=new THREE.MeshBasicMaterial({color:0xffffff});
+  const fur=(o,N,len,rep,f)=>{window.__furify?.(o,N,len,rep,GREEN,f);return o;};
+  const tor=new THREE.Mesh(new THREE.SphereGeometry(.2,28,20),skin);tor.scale.set(1,1.05,.92);tor.position.y=.27;body.add(fur(tor,34,.24,[3,3]));
+  /* a cute head, not a ball: a wide, soft gumdrop. Broad round forehead, chubby cheeks low on the sides,
+     a slightly flat top and a small soft chin */
+  const hg=new THREE.SphereGeometry(.26,40,30),hp=hg.attributes.position;
+  for(let v=0;v<hp.count;v++){let x=hp.getX(v),y=hp.getY(v),z=hp.getZ(v);const u=y/.26;
+    const w=1.2+.1*u-.16*Math.max(0,-u-.35)*Math.max(0,-u-.35)*4,cheek=.07*Math.exp(-((u+.25)**2)/.06)*Math.min(1,Math.abs(x)/.18);
+    x*=w+cheek;z*=.95+.05*u+cheek*.6;y*=.9;if(u>.55)y-=(u-.55)*(u-.55)*.09;hp.setXYZ(v,x,y,z);}
+  hg.computeVertexNormals();const hd=new THREE.Mesh(hg,skin);hd.position.y=.66;
+  /* big glossy almond eyes, set far apart on the sides of the face and tilted like a classic alien, with two sparkles */
+  const eyeAt=[];for(const sx of[-1,1]){const dir=new V3(sx*Math.sin(.82),.12,Math.cos(.82)).normalize();let best=0,bd=-9;
+    for(let v=0;v<hp.count;v++){const q=new V3(hp.getX(v),hp.getY(v),hp.getZ(v));const d=q.clone().normalize().dot(dir);if(d>bd){bd=d;best=v;}}
+    const P=new V3(hp.getX(best),hp.getY(best),hp.getZ(best)),Nn=new V3().fromBufferAttribute(hg.attributes.normal,best);eyeAt.push(P);
+    const e=new THREE.Group();e.position.copy(P).addScaledVector(Nn,.004);e.quaternion.setFromUnitVectors(new V3(0,0,1),Nn);e.rotateZ(sx*-.55);hd.add(e);
+    const ball=new THREE.Mesh(new THREE.SphereGeometry(.085,24,16),eyeM);ball.scale.set(.88,1.36,.55);e.add(ball);
+    const s1=new THREE.Mesh(new THREE.SphereGeometry(.022,10,8),shine);s1.position.set(-sx*.015,.045,.04);e.add(s1);
+    const s2=new THREE.Mesh(new THREE.SphereGeometry(.011,8,6),shine);s2.position.set(sx*.016,-.035,.043);e.add(s2);}
+  /* long fur everywhere, kept short around the eyes so they sit in soft fluffy hollows */
+  body.add(fur(hd,34,.22,[3.5,3],(x,y,z)=>{let d=9;for(const P of eyeAt)d=Math.min(d,Math.hypot(x-P.x,(y-P.y)*.75,z-P.z));return .08+.92*Math.min(1,Math.max(0,(d-.075)/.075));}));
+  /* antenna with the glowing pink ball */
+  /* antenna: a smooth bare stalk that curves up and then droops forward, with a glowing pink bulb at the end */
+  const ac=new THREE.CatmullRomCurve3([new V3(0,.86,0),new V3(0,1.12,-.01),new V3(0,1.27,.05),new V3(0,1.31,.16),new V3(0,1.26,.26)]);
+  const an=new THREE.Mesh(new THREE.TubeGeometry(ac,24,.013,8,false),limb);body.add(an);
+  const tip=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),glow(0xff4fd8,3.2));tip.position.set(0,1.245,.28);body.add(tip);
+  const halo=new THREE.Mesh(new THREE.SphereGeometry(.085,16,12),new THREE.MeshBasicMaterial({color:0xff2fc8,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending}));tip.add(halo);
+  const pl=new THREE.PointLight(0xff4fd8,.9,1.6,2);tip.add(pl);g.userData.tip=tip;
+  /* arms: thin and straight like the original, hanging a little outward, each ending in a mitten hand with three stubby fingers */
+  const mkArm=sx=>{const sh=new THREE.Group();sh.position.set(sx*.23,.36,0);body.add(sh);const up=new THREE.Group();up.rotation.z=sx*.3;sh.add(up);
+    const a=new THREE.Mesh(new THREE.CylinderGeometry(.03,.034,.27,10),limb);a.position.y=-.13;up.add(fur(a,18,.1,[1.2,2]));
+    const hand=new THREE.Group();hand.position.y=-.28;up.add(hand);
+    const end=new THREE.Mesh(new THREE.SphereGeometry(.034,12,8),limb);end.position.y=.012;hand.add(fur(end,16,.09,[1.5,1.5]));
+    return{sh,hand};};
+  const L=mkArm(-1),Rt=mkArm(1);L.sh.rotation.x=.1;
+  const hm=new THREE.Group();g.userData.hm=hm;bx(hm,.03,.3,.03,mat(0x8a5a32),0,.1,0);bx(hm,.14,.07,.07,mat(0x777b80),0,.25,0);
+  hm.position.set(0,-.02,.02);hm.rotation.set(-1.4,0,0);Rt.hand.add(hm);
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.26,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.28,depthWrite:false}));shadow.rotation.x=-Math.PI/2;g.add(shadow);
+  Object.assign(g.userData,{body,arm:Rt.sh,armL:L.sh,shadow});return g;}
+const alien=alienModel();scene.add(alien);let alienP=null,alienF=new V3(1,0,0),alienTickT=0;
+/* a map of where the alien can walk: dots spread over the planet, joined to their neighbours, water dots left out.
+   He lives on the biggest piece of land and walks around water, never through it. */
+let LG=null;const LAND_M=.45;
+function landGraph(){const sig=R+'|'+JSON.stringify(state.water||0);if(LG&&LG.sig===sig)return LG;
+  const area=4*Math.PI*R*R,sp=Math.max(.45,Math.sqrt(area/7000)),N=Math.round(area/(sp*sp)),pts=new Array(N),land=new Uint8Array(N),cs=sp*1.75/R,hash=new Map();
+  const hk=(x,y,z)=>Math.floor(x/cs)+','+Math.floor(y/cs)+','+Math.floor(z/cs);
+  for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),th=i*2.399963229728653,p=new V3(Math.cos(th)*r,y,Math.sin(th)*r);pts[i]=p;
+    land[i]=waterDist(p)>LAND_M?1:0;if(land[i]){const k=hk(p.x,p.y,p.z);(hash.get(k)||hash.set(k,[]).get(k)).push(i);}}
+  const near=(p,fn)=>{const cx=Math.floor(p.x/cs),cy=Math.floor(p.y/cs),cz=Math.floor(p.z/cs);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const L=hash.get((cx+a)+','+(cy+b)+','+(cz+c));if(L)for(const n of L)fn(n);}};
+  const nb=new Array(N),lim=cs*cs;for(let i=0;i<N;i++){if(!land[i])continue;const L=[];near(pts[i],n=>{if(n!==i&&pts[n].distanceToSquared(pts[i])<lim)L.push(n);});nb[i]=L;}
+  const comp=new Int32Array(N).fill(-1),size=[];for(let i=0;i<N;i++){if(!land[i]||comp[i]>=0)continue;const c=size.length;let n=0;const st=[i];comp[i]=c;
+    while(st.length){const a=st.pop();n++;for(const b of nb[a])if(comp[b]<0){comp[b]=c;st.push(b);}}size.push(n);}
+  const big=size.length?size.indexOf(Math.max(...size)):-1;
+  return LG={sig,pts,land,nb,comp,big,near};}
+/* the walkable dot on the main land closest to a direction */
+function landNode(d){const G=landGraph();let best=-1,bd=1e9;G.near(d,n=>{if(G.comp[n]!==G.big)return;const q=G.pts[n].distanceToSquared(d);if(q<bd){bd=q;best=n;}});
+  if(best<0)for(let n=0;n<G.pts.length;n++){if(G.comp[n]!==G.big)continue;const q=G.pts[n].distanceToSquared(d);if(q<bd){bd=q;best=n;}}return best;}
+function landPath(a,b){const G=landGraph(),prev=new Int32Array(G.pts.length).fill(-1),Q=[a];prev[a]=a;
+  for(let h=0;h<Q.length;h++){const x=Q[h];if(x===b)break;for(const y of G.nb[x])if(prev[y]<0){prev[y]=x;Q.push(y);}}
+  if(prev[b]<0)return[];const out=[];for(let x=b;x!==a;x=prev[x])out.push(x);return out.reverse();}
+function onMainLand(d){const G=landGraph();if(G.big<0)return true;let best=-1,bd=1e9;G.near(d,n=>{const q=G.pts[n].distanceToSquared(d);if(q<bd){bd=q;best=n;}});return best>=0&&G.comp[best]===G.big;}
+function alienHome(){const G=landGraph(),b=alienBase();if(G.big<0)return b;
+  const nodes=[];for(let n=0;n<G.pts.length;n++)if(G.comp[n]===G.big)nodes.push(n);nodes.sort((x,y)=>G.pts[x].distanceToSquared(b)-G.pts[y].distanceToSquared(b));
+  for(const n of nodes.slice(0,600)){const d=G.pts[n];if(waterDist(d)>1.2&&freeOk(d,1.2)&&!fpBlocked(d))return d.clone();}return G.pts[nodes[0]].clone();}
+function alienBase(){const w=Object.values(state.items).find(i=>i.type==='wreck'&&!i.lot);if(w)return new V3(...w.p).applyAxisAngle(basisAt(new V3(...w.p))[0],2.2/R).normalize();
+  const L=Object.values(state.lots)[0];if(L){const F=prepLot(L);return lp(F,F.w+.6,F.h/2,0).normalize();}return new V3(0,1,0);}
+let alienPath=null,alienPathFor='',alienBack=null;
+function alienStep(to,dt,stop=0,wet=false){const ang=alienP.angleTo(to);if(ang<=stop+1e-6)return true;const ax=new V3().crossVectors(alienP,to);if(ax.lengthSq()<1e-12)return true;
+  const st=Math.min(ang-stop,2.2*dt/R),nx=alienP.clone().applyAxisAngle(ax.normalize(),st).normalize();if(!wet&&waterDist(nx)<.15)return true;alienP.copy(nx);alienF=to.clone().sub(alienP);return ang-st<=stop+1e-6;}
+function alienUpdate(dt,t){if(!state)return;let chk=false;alienTickT-=dt;if(alienTickT<=0){alienTickT=.5;alienTick();chk=true;}
+  if(!alienP||alienP.lengthSq()<.5){alienP=alienHome();alienPath=null;}
+  const q=alienQ(),job=q[0],tgt=job?jobDir(job):null;let working=false;
+  if(tgt){const id=job.kind+'|'+job.key;if(alienPathFor!==id||!alienPath){alienPathFor=id;const a=landNode(alienP),b=landNode(tgt);alienPath=a>=0&&b>=0?landPath(a,b):[];}
+    const stop=(job.kind==='items'&&!jobRec(job).lot?radOf(jobRec(job).type)+.5:.9)/R;
+    if(alienPath.length){const G=landGraph(),wp=G.pts[alienPath[0]];if(alienStep(wp,dt))alienPath.shift();
+      if(alienPath.length&&alienP.angleTo(tgt)<=stop)alienPath.length=0;}
+    else{working=alienStep(tgt,dt,stop,true);alienF=tgt.clone().sub(alienP);} /* last stretch to the job: water is fine when there is work there (bridges, shores) */
+    const o=objs[job.kind==='doors'?'walls':job.kind].get(job.key);let m=null;o?.traverse(x=>{if(!m&&x.userData.bpM)m=x.userData.bpM;});if(m)m.opacity=.18+.6*Math.min(1,(Date.now()-state.alien.t0)/60000);}
+  else{alienPath=null;alienPathFor='';
+    /* nothing to do: never hang around in water or on a small island, walk back to the main land */
+    if(chk&&!alienBack&&(waterDist(alienP)<.3||!onMainLand(alienP))){const n=landNode(alienP);if(n>=0)alienBack=landGraph().pts[n].clone();}
+    if(alienBack&&alienStep(alienBack,dt,0,true))alienBack=null;}
+  alienF.addScaledVector(alienP,-alienF.dot(alienP));if(alienF.lengthSq()<1e-8)alienF=basisAt(alienP)[0];alienF.normalize();
+  const h=Math.max(groundH(alienP),-.3)+.32+.07*Math.sin(t*2.1);alien.position.copy(alienP).multiplyScalar(R+h);
+  alien.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(alienP,alienF),alienP,alienF).premultiply(new THREE.Matrix4()));
+  const U=alien.userData;U.shadow.position.y=Math.max(groundH(alienP),-.3)-h+.02;U.hm.visible=!!state.alien?.hammer;if(!alienReady())U.body.rotation.x=.18;else U.body.rotation.x=0;U.arm.rotation.x=working?-1.2+Math.abs(Math.sin(t*7))*1.4:.15*Math.sin(t*3);U.body.rotation.z=working?0:.06*Math.sin(t*4);if(U.armL)U.armL.rotation.x=.1+.15*Math.sin(t*3+1.3);if(U.tip){const k=1+.12*Math.sin(t*3.2);U.tip.scale.setScalar(k);U.tip.children[1].intensity=.7+.4*Math.sin(t*3.2);}}
+/* speech bubble over his head when you walk up to him and he still needs food or a hammer */
+function alienBubble(){const el=$('aBub');if(!fp||alienReady()){el.classList.remove('on');return;}
+  const head=alien.position.clone().addScaledVector(alien.position.clone().normalize(),1.3),dist=camera.position.distanceTo(alien.position);
+  const v=head.clone().project(camera);if(dist>6||v.z>1||Math.abs(v.x)>1.1||Math.abs(v.y)>1.1){el.classList.remove('on');return;}
+  const now=performance.now();if(now-(alienBubble.t||0)>200){alienBubble.t=now;const dir=alien.position.clone().addScaledVector(alien.position.clone().normalize(),.6).sub(camera.position),L=dir.length();
+    const rc=new THREE.Raycaster(camera.position.clone(),dir.normalize(),.1,L-.4);alienBubble.hid=rc.intersectObjects([groups.walls,groups.items,groups.lots,planet],true).some(h=>h.object.material?.transparent!==true);}
+  if(alienBubble.hid){el.classList.remove('on');return;}
+  const A=state.alien,f=ALIEN_FOOD-(A.food||0),html=(f>0?`🍗<small>×${f}</small>`:'')+(A.hammer?'':'🔨');
+  if(el.innerHTML!==html)el.innerHTML=html;el.style.left=((v.x+1)/2*innerWidth)+'px';el.style.top=((1-v.y)/2*innerHeight)+'px';el.classList.add('on');}
+function alienAt(maxD){const h=ray.intersectObject(alien,true)[0];return h&&h.distance<maxD;}
+function alienSay(){sfx('alien');const q=alienQ(),A=state.alien,r=profile.res;
+  if(!alienReady()){const gave=[];const f=Math.min(ALIEN_FOOD-(A.food||0),r.food||0);if(f>0){r.food-=f;A.food=(A.food||0)+f;gave.push(`${f} food`);}
+    if(!A.hammer&&(r.hammer||0)>0){r.hammer--;A.hammer=1;gave.push('your hammer');}
+    if(gave.length){saveProfile();renderInv();commit();}
+    if(alienReady())return toast(`You gave him ${gave.join(' and ')} · Zib zib! He is ready to build for coins`,true);
+    return toast(gave.length?`You gave him ${gave.join(' and ')} · he still needs ${alienWants()}`:`The alien looks hungry and has no tools · he needs ${alienWants()} (craft a hammer in your inventory)`,!!gave.length);}
+  if(!q.length)return toast('Zib zib! Nice planet you have here',true);
+  const left=Math.max(0,Math.ceil((state.alien.t0+60000-Date.now())/1000));toast(`Zib! Building ${bpName(q[0].kind,jobRec(q[0]))} · ${left}s left`+(q.length>1?` · ${q.length-1} more in my queue`:''),true);}
+/* ---------- map pins: mark places in the editor, find them while walking ---------- */
+const pinG=new THREE.Group();scene.add(pinG);
+/* every world has a pin on the rocket: it follows the rocket, can't be removed, only hidden (pins menu) */
+function allPins(){const L=state.pins||(state.pins=[]),wr=Object.values(state.items||{}).find(r=>r.type==='wreck');let q=L.find(x=>x.id==='rocket');
+  if(wr){if(!q){q={id:'rocket',name:'Rocket',icon:'🚀',color:'#ff9a3c',fixed:1,p:wr.p.slice()};L.unshift(q);}else if(q.p[0]!==wr.p[0]||q.p[1]!==wr.p[1]||q.p[2]!==wr.p[2])q.p=wr.p.slice();}
+  return L;}
+const pinList=()=>allPins().filter(q=>!q.hidden);
+const PIN_ICONS=[['','Pin'],['🍗','Food'],['🏠','House'],['🚀','Rocket'],['💧','Water'],['🧑‍🤝‍🧑','Friend'],['🔨','Tool'],['😊','Happy'],['😈','Devil']];
+const PIN_COLS=['#ff4b5c','#ff9a3c','#ffd84a','#5ee06a','#19f0ff','#4f8bff','#a66bff','#ff6bd6','#ffffff'];
+const pinCol=q=>q.color||'#ff4b5c';
+function togglePins(){const P=$('pins');if(!P.hidden){P.hidden=true;canvas.focus();return;}if(!state)return;P.hidden=false;$('pinHere').hidden=!fp;renderPins();if(fp)try{document.exitPointerLock();}catch(e){}}
+let pinOpen='';
+function renderPins(){if($('pins').hidden)return;const L=allPins();
+  $('pinsList').innerHTML=L.length?L.map(q=>{const d=fp?distTxt(R*fp.p.angleTo(new V3(...q.p))):'';
+    return`<div class="pinRow${pinOpen===q.id?' open':''}" data-id="${q.id}"><button class="pinIco" data-a="edit" title="Change icon and colour" aria-label="Change icon and colour" style="background:${pinCol(q)}">${q.icon||'📍'}</button>
+      <input data-a="name" maxlength="24" value="${esc(q.name)}" aria-label="Pin name"><span class="pinDist">${d}</span>${q.fixed?`<button data-a="vis" aria-pressed="${!q.hidden}" aria-label="${q.hidden?'Show':'Hide'} ${esc(q.name)}">${q.hidden?'Show':'Hide'}</button>`:`<button data-a="rm" class="warnb" aria-label="Remove ${esc(q.name)}">Remove</button>`}
+      <div class="pinEdit"><div class="row"><span>Icon</span>${PIN_ICONS.map(([ic,n])=>`<button class="ic${(q.icon||'')===ic?' on':''}" data-a="icon" data-v="${ic}" title="${n}" aria-label="${n}">${ic||'📍'}</button>`).join('')}</div>
+      <div class="row"><span>Colour</span>${PIN_COLS.map(c=>`<button class="cl${pinCol(q)===c?' on':''}" data-a="col" data-v="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('')}</div></div></div>`;}).join('')
+    :'<div id="pinsEmpty">No pins yet. Use the Pin tool in the editor, or Mark on map in any thing\'s menu'+(fp?', or pin where you stand':'')+'.</div>';}
+$('pinsX').onclick=()=>{$('pins').hidden=true;canvas.focus();};
+$('pinHere').onclick=()=>{if(fp){addPin(fp.p.clone());renderPins();}};
+$('pinsList').addEventListener('click',e=>{const b=e.target.closest('[data-a]'),row=e.target.closest('.pinRow');if(!b||!row)return;const q=allPins().find(x=>x.id===row.dataset.id);if(!q)return;const a=b.dataset.a;
+  if(a==='vis'){q.hidden=!q.hidden;rebuildPins();commit();renderPins();$('pinHud').innerHTML='';$('mmPins').innerHTML='';return;}
+  if(a==='edit'){pinOpen=pinOpen===q.id?'':q.id;renderPins();return;}
+  if(a==='rm'){removePin(q.id);renderPins();return;}
+  if(a==='icon')q.icon=b.dataset.v;if(a==='col')q.color=b.dataset.v;
+  if(a==='icon'||a==='col'){rebuildPins();commit();renderPins();$('pinHud').innerHTML='';$('mmPins').innerHTML='';}});
+$('pinsList').addEventListener('input',e=>{if(e.target.dataset.a!=='name')return;const row=e.target.closest('.pinRow'),q=allPins().find(x=>x.id===row.dataset.id);if(q){q.name=e.target.value.trim()||'Pin';commit();$('pinHud').innerHTML='';}});
+function makePin(pn){const g=new THREE.Group(),red=std(new THREE.Color(pinCol(pn)).getHex(),.4,0),wh=std(0xffffff,.5,0);
+  if(pn.icon){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='46px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(pn.icon,32,36);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.setScalar(.6);sp.position.y=1.75;g.add(sp);}
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),red);head.position.y=1.15;g.add(head);
+  const dot=new THREE.Mesh(new THREE.SphereGeometry(.08,10,8),wh);dot.position.set(0,1.18,.16);g.add(dot);
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.16,.9,12),red);tip.rotation.x=Math.PI;tip.position.y=.6;g.add(tip);
+  const d=new V3(...pn.p).normalize();g.position.copy(d).multiplyScalar(R+Math.max(groundH(d),-.35));g.quaternion.setFromUnitVectors(new V3(0,1,0),d);
+  g.userData={kind:'pins',key:pn.id};return g;}
+function rebuildPins(){while(pinG.children.length)pinG.remove(pinG.children[0]);if(!state)return;for(const pn of pinList())pinG.add(makePin(pn));}
+function pickPin(){const h=ray.intersectObject(pinG,true)[0];if(!h||h.distance>groundT()+.5)return null;let a=h.object;while(a&&!a.userData.kind)a=a.parent;return a;}
+function objDir(sel){if(sel.kind==='lots'){const F=LF.get(sel.key);return F&&lp(F,F.w/2,F.h/2,0).normalize();}
+  const r=state.items[sel.key];if(!r)return null;if(!r.lot)return new V3(...r.p).normalize();const F=LF.get(r.lot);return F&&lp(F,r.i+.5,r.j+.5,0).normalize();}
+function addPin(dir,name){const L=allPins();if(L.some(q=>new V3(...q.p).angleTo(dir)*R<.6)){toast('There is already a pin here');return;}
+  begin();changed();let n=1;while(L.some(q=>q.name==='Pin '+n))n++;L.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),p:dir.toArray(),name:name||'Pin '+n});rebuildPins();commit();
+  toast(`📍 ${name||'Pin '+n} marked · it shows on your map and while walking`,true);}
+function removePin(id){if(allPins().find(q=>q.id===id)?.fixed)return toast('The rocket pin can\'t be removed · you can hide it in the pins menu (Tab)');begin();changed();state.pins=allPins().filter(q=>q.id!==id);rebuildPins();commit();}
+const distTxt=m=>m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(m<10000?1:0)} km`;
+/* while walking: a floating tag for every pin with its distance, kept on screen at the edges */
+function updatePinHud(){const box=$('pinHud');if(!fp||!state){if(box.childElementCount)box.innerHTML='';return;}
+  const L=pinList();if(box.childElementCount!==L.length)box.innerHTML=L.map(q=>`<div class="pinTag" data-id="${q.id}"></div>`).join('');
+  const W=innerWidth,H=innerHeight;L.forEach((q,i)=>{const el=box.children[i],d=new V3(...q.p).normalize(),pos=d.clone().multiplyScalar(R+Math.max(groundH(d),-.35)+1.4);
+    const behind=pos.clone().applyMatrix4(camera.matrixWorldInverse).z>0,v=pos.project(camera);let x=v.x,y=v.y;if(behind){x=-x;y=-y;}
+    const m=Math.max(Math.abs(x)/.9,Math.abs(y)/.82);if(behind||m>1){const k=1/Math.max(m,1e-6);x*=k;y*=k;}
+    const dist=R*fp.p.angleTo(d),html=`${esc(q.name)}<br><b>${distTxt(dist)}</b>${q.icon?`<i class="e">${q.icon}</i>`:`<i style="background:${pinCol(q)}"></i>`}`;if(el.innerHTML!==html)el.innerHTML=html;
+    el.style.left=((x+1)/2*W)+'px';el.style.top=((1-y)/2*H)+'px';el.style.opacity=dist<1.2?.35:1;});}
+/* the map: the planet seen from straight above you, your heading pointing up, like holding a map in Minecraft */
+const mapCam=new THREE.OrthographicCamera(-10,10,10,-10,.1,500);let mapBig=false;
+function renderMap(){if(!fp)return;const el=$('minimap'),r=el.getBoundingClientRect(),bw=4,w=r.width-2*bw,h=r.height-2*bw;if(w<10)return;
+  const sz=mapBig?Math.min(R*1.08,80):Math.min(R*1.08,18);mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
+  mapCam.position.copy(fp.p).multiplyScalar(R+40);mapCam.up.copy(fp.f);mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
+  const cv=clouds.visible,av=atmo.visible,pv=pinG.visible;clouds.visible=atmo.visible=pinG.visible=false;
+  const x=r.left+bw,y=innerHeight-(r.top+bw)-h;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(scene,mapCam);
+  renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);clouds.visible=cv;atmo.visible=av;pinG.visible=pv;
+  const box=$('mmPins'),L=pinList();if(box.childElementCount!==L.length)box.innerHTML=L.map(q=>`<div class="mmPin${q.icon?' e':''}" style="background:${pinCol(q)}">${q.icon||''}</div>`).join('');
+  L.forEach((q,i)=>{const d=new V3(...q.p).normalize(),v=d.clone().multiplyScalar(R).project(mapCam);let px=v.x,py=v.y;const far=d.dot(fp.p)<0,m=Math.max(Math.abs(px),Math.abs(py))/.9;
+    if(far||m>1){const t=Math.hypot(px,py)||1;const dir2=far?[px/t||0,py/t||1]:[px,py];const k=.9/Math.max(Math.abs(dir2[0]),Math.abs(dir2[1]));px=dir2[0]*k;py=dir2[1]*k;}
+    const e=box.children[i];e.classList.toggle('edge',far||m>1);e.style.left=((px+1)/2*w)+'px';e.style.top=((1-py)/2*h)+'px';});}
+/* ---------- winged alien fish: they swim in lakes and rivers, sometimes leap and glide on little dragon wings ---------- */
+const fishG=new THREE.Group();scene.add(fishG);let fishes=[],fishSig='';
+/* crimson (as painted), green with golden wings, light blue with violet wings, purple with magenta wings */
+const FISH_PALS=[null,{body:[.4,1.7,.28],wing:[1.25,.85,.08]},{body:[1.6,3.4,4.6],wing:[.75,.45,1.5]},{body:[.85,.18,1.5],wing:[1.6,.15,.7]}];
+function fishModel(){const g=new THREE.Group();g.scale.setScalar(.8+Math.random()*.25);g.userData.U=null;
+  useModel('fish',m=>{const c=m.clone(true),M=window.__fishMats(FISH_PALS[Math.floor(Math.random()*FISH_PALS.length)]);g.userData.U=M.U;c.traverse(o=>{if(!o.isMesh)return;const n=o.name;o.material=n.startsWith('Wing')?M.Wing:n.startsWith('Body')?M.Body:n.startsWith('Eyes')?M.Eyes:M.Fins;o.frustumCulled=false;});g.add(c);});return g;}
+const FISH_SPACE=.75,FISH_GAP=.25+.32,fishDepthOk=d=>waterDist(d)<-FISH_GAP&&groundH(d)<-.35-.5;
+function fishSpot(c,rad,avoid){let best=null,bs=-1;for(let t=0;t<40;t++){const[e1,e2]=basisAt(c),a=Math.random()*6.283,r=Math.sqrt(Math.random())*rad/R;
+    const q=c.clone().applyAxisAngle(e1.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2,Math.sin(a)),r).normalize();if(!fishDepthOk(q))continue;
+    const sep=Math.min(9,...avoid.map(o=>o.distanceTo(q)*R));if(sep>2.5)return q;if(sep>bs){bs=sep;best=q;}}return best;}
+function spawnFish(){fishG.clear();fishes=[];if(!state?.water)return;const W=state.water,spots=[];
+  /* fewer fish, spread out: about one per 2 m of lake radius, and never closer than ~2.5 m to another when placed */
+  for(const L of W.lakes){const c=new V3(L[0],L[1],L[2]).normalize(),n=Math.max(1,Math.min(4,Math.round(L[3]*.45)));for(let k=0;k<n;k++)spots.push([c,L[3]*.8]);}
+  for(const rv of W.rivers)for(let i=4;i<rv.length-3;i+=14)if(rv[i][3]>1.2)spots.push([new V3(rv[i][0],rv[i][1],rv[i][2]).normalize(),rv[i][3]*.4]);
+  const placed=[];
+  for(const[c,rad]of spots.slice(0,18)){const d=fishSpot(c,rad,placed);if(!d)continue;placed.push(d);const[e1]=basisAt(d),m=fishModel();fishG.add(m);m.userData.i=fishes.length;
+    fishes.push({home:[c,rad],p:d,f:e1.clone(),y:-.9,v:.5,vT:.55,turn:0,turnT:0,tT:0,st:'swim',stT:0,ph:Math.random()*9,amp:.04,flap:0,fold:1,pitch:0,roll:0,yT:-.9,yv:0,gone:0,m});}}
+const BIG_LAKE=4;
+function lakeOf(d){const W=state.water;if(!W)return -1;let best=-1;W.lakes.forEach((L,i)=>{if(L[3]>=BIG_LAKE&&new V3(L[0],L[1],L[2]).normalize().angleTo(d)*R<L[3]*.95)best=i;});return best;}
+function migrationTarget(F){const here=lakeOf(F.p);if(here<0)return null;const W=state.water,opts=W.lakes.map((L,i)=>[L,i]).filter(([L,i])=>i!==here&&L[3]>=BIG_LAKE);if(!opts.length)return null;
+  const[L]=opts[Math.floor(Math.random()*opts.length)],c=new V3(L[0],L[1],L[2]).normalize();
+  for(let k=0;k<30;k++){const[e1,e2]=basisAt(c),a=Math.random()*6.283,q=c.clone().applyAxisAngle(e1.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2,Math.sin(a)),Math.random()*L[3]*.4/R).normalize();if(fishDepthOk(q))return q;}return null;}
+const ss01=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k);};
+function fishUpdate(dt,t){if(!state)return;const sig=R+'|'+JSON.stringify(state.water||0);if(sig!==fishSig){fishSig=sig;spawnFish();}
+  const now=Date.now(),surf=-.35;dt=Math.min(dt,.05);
+  for(const F of fishes){const m=F.m;if(F.gone){if(now<F.gone){m.visible=false;continue;}F.gone=0;m.visible=true;const d=fishSpot(F.home[0],F.home[1],fishes.filter(o=>o!==F&&!o.gone).map(o=>o.p));if(d)F.p.copy(d);F.st='swim';F.y=F.yT=-.9;F.v=.4;}
+    F.f.addScaledVector(F.p,-F.f.dot(F.p));if(F.f.lengthSq()<1e-6){const[e1]=basisAt(F.p);F.f.copy(e1);}F.f.normalize();
+    const bed=groundH(F.p),depth=surf-bed;F.stT+=dt;F.tT-=dt;
+    /* wandering: a new gentle course every few seconds; sometimes drift, sometimes dart */
+    if(F.tT<=0&&F.st==='swim'){F.tT=3+Math.random()*5;F.turnT=Math.random()<.35?0:(Math.random()-.5)*.9;F.vT=.35+Math.random()*.3;F.dart=0;
+      F.yT=Math.max(bed+.25,Math.min(surf-.25,bed+.25+(depth-.5)*Math.random()));if(Math.random()<.18&&depth>.8&&!fishes.some(O=>O!==F&&O.p.distanceTo(F.p)*R<FISH_SPACE*1.5)){F.st='pre';F.stT=0;F.mig=Math.random()<.07?migrationTarget(F):null;if(F.mig){F.f.copy(F.mig.clone().addScaledVector(F.p,-F.mig.dot(F.p)).normalize());F.turnT=0;}}}
+    if(F.dart>0){F.dart-=dt;if(F.dart<=0)F.vT=.5;}
+    /* steer away from the shore before reaching it */
+    const ahead=(ang,dist)=>{const f=F.f.clone().applyAxisAngle(F.p,ang);return F.p.clone().applyAxisAngle(new V3().crossVectors(F.p,f).normalize(),dist/R).normalize();};
+    if(F.st==='swim'||F.st==='dive'){const near=!fishDepthOk(ahead(0,1.1))||!fishDepthOk(ahead(.35,1))||!fishDepthOk(ahead(-.35,1)),far=near||!fishDepthOk(ahead(0,2.4));
+      if(far){if(!F.avoid){const l=waterDist(ahead(.8,1.6))+waterDist(ahead(.4,2)),r=waterDist(ahead(-.8,1.6))+waterDist(ahead(-.4,2));F.avoid=l<r?1:-1;}
+        F.turnT=F.avoid*(near?1.15:.6);F.vT=Math.min(F.vT,.4);F.tT=Math.max(F.tT,1.5);}else F.avoid=0;}
+    /* spreading out: every fish keeps heading for the most open water it can see, where the shore and the other fish
+       are both as far away as possible (weighed equally), so they share each lake out instead of bunching up */
+    if(F.st==='swim'&&!F.avoid){F.seekT=(F.seekT||0)-dt;
+      if(F.seekT<=0){F.seekT=.35+Math.random()*.2;
+        const open=q=>{let fd=1e9;for(const O of fishes){if(O===F||O.gone||O.st==='fly')continue;fd=Math.min(fd,O.p.distanceTo(q)*R);}return Math.min(-waterDist(q),fd*.5);};
+        const here=open(F.p);let bestA=0,bestS=-1e9;
+        for(const ang of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.3,-2.3,Math.PI]){const q=ahead(ang,1.4);if(!fishDepthOk(q))continue;const sc=open(q)-Math.abs(ang)*.05;if(sc>bestS){bestS=sc;bestA=ang;}}
+        /* only steer when it helps: a fish already in its open spot just drifts along slowly */
+        if(bestS>here+.03){F.turnT=Math.max(-1.1,Math.min(1.1,bestA*1.1));F.vT=Math.max(F.vT,.45);}
+        else{F.turnT*=.5;F.vT=Math.min(F.vT,.35);}
+        F.crowd=here;}
+      for(const O of fishes){if(O===F||O.gone||O.st==='fly')continue;if(O.p.distanceTo(F.p)*R<FISH_SPACE*1.4)F.yT+=(F.y>=O.y?1:-1)*dt*.4;}}
+    F.turn+=(F.turnT-F.turn)*Math.min(1,dt*1.2);F.v+=(F.vT-F.v)*Math.min(1,dt*(F.vT>1?5:1.2));if(F.st==='swim')F.v=Math.max(F.v,.25);
+    let air=false,yGoal=F.yT;
+    if(F.st==='pre'){F.vT=1.6;yGoal=surf-.15;if(F.stT>1.1&&!F.mig&&[1.2,2.2,3.2].some(d=>!fishDepthOk(F.p.clone().applyAxisAngle(new V3().crossVectors(F.p,F.f).normalize(),d/R).normalize()))){F.st='swim';F.tT=0;}else if(F.stT>1.1){if(F.mig){F.st='fly';F.from=F.p.clone();F.u=0;F.dist=Math.max(1,F.from.angleTo(F.mig)*R);}else{F.st='air';F.yv=4.2;}F.stT=0;}}
+    else if(F.st==='fly'){/* flying over land to another big lake: up, glide, flap, then dive in */
+      F.u=Math.min(1,F.u+dt*2.6/F.dist);const q=new THREE.Quaternion().setFromUnitVectors(F.from,F.mig),pu=F.from.clone().applyQuaternion(new THREE.Quaternion().slerp(q,F.u)).normalize();
+      const dir=F.mig.clone().sub(F.from);dir.addScaledVector(pu,-dir.dot(pu));if(dir.lengthSq()>1e-8)F.f.copy(dir.normalize());
+      const hTop=Math.min(4,1+F.dist*.25),y0=surf+.1,y1=Math.max(groundH(pu),surf)+.8,yy=y0+(hTop)*Math.sin(Math.PI*F.u);F.yv=(Math.max(yy,y1)-F.y)/Math.max(dt,1e-3);F.y=Math.max(yy,y1);F.p.copy(pu);F.v=2.6;
+      if(F.u>=1){F.st='dive';F.stT=0;F.mig=null;F.yv=-2.5;}}
+    else if(F.st==='air'){air=true;F.yv-=7*dt;F.vT=1.8;if(F.y<surf-.05&&F.stT>.3){F.st='dive';F.stT=0;}}
+    else if(F.st==='dive'){F.vT=.9;if(F.stT>.8){F.st='swim';F.tT=0;}}
+    const flying=F.st==='fly';const ax=new V3().crossVectors(F.p,F.f).normalize();
+    if(!flying){F.f.applyAxisAngle(F.p,F.turn*dt).addScaledVector(F.p,-F.f.dot(F.p)).normalize();const nx=F.p.clone().applyAxisAngle(ax,F.v*dt/R).normalize();
+    if(fishDepthOk(nx)||air)F.p.copy(nx);
+    else{/* blocked: find the most open heading nearby and ease toward it, without moving into the bank */
+      let best=null,bw=1e9;for(const a of[.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,Math.PI]){const w=waterDist(ahead(a,.7));if(w<bw&&fishDepthOk(ahead(a,.5))){bw=w;best=a;}}
+      if(best!=null){F.avoid=Math.sign(best)||1;F.turnT=F.avoid*1.3;F.turn+=(F.turnT-F.turn)*Math.min(1,dt*2);const nx2=F.p.clone().applyAxisAngle(new V3().crossVectors(F.p,F.f.clone().applyAxisAngle(F.p,best*.5)).normalize(),.25*dt/R).normalize();if(fishDepthOk(nx2))F.p.copy(nx2);}F.vT=.3;}
+    if(air)F.y+=F.yv*dt;else{F.yv+=((yGoal-F.y)*2.5-F.yv*2.2)*dt;F.y+=F.yv*dt;}
+    F.y=Math.max(F.y,groundH(F.p)+.15);if(!air)F.y=Math.min(F.y,surf-.1);
+    if(F.st!=='fly'&&F.st!=='air')for(const O of fishes){if(O===F||O.gone||O.st==='fly'||O.st==='air')continue;const dv=F.p.clone().sub(O.p),d=dv.length()*R;if(d>=FISH_SPACE||d<1e-5)continue;
+      dv.addScaledVector(F.p,-dv.dot(F.p)).normalize();const nx=F.p.clone().applyAxisAngle(new V3().crossVectors(F.p,dv).normalize(),Math.min((FISH_SPACE-d)*.5,1.5*dt)/R).normalize();if(fishDepthOk(nx))F.p.copy(nx);else if(d<FISH_SPACE*.6)F.yT+=(F.y>=O.y?1:-1)*dt;}}
+    /* animation: tail beat speed follows swimming speed; wings stay folded and still underwater, open for the jump */
+    const spd=Math.abs(F.v);F.ph+=dt*(5+spd*9);F.amp+=((.035+.03*Math.min(spd,1.8))-F.amp)*Math.min(1,dt*3);
+    const open=F.st==='pre'?.45+.55*ss01(.3,1.1,F.stT):F.st==='air'||F.st==='fly'?1:F.st==='dive'?1-.55*ss01(0,.6,F.stT):.45;F.fold=1-open;
+    F.row=(F.row||0)+((F.st==='swim'||F.st==='dive'?.32+.18*Math.min(1,spd):F.st==='pre'?.3*(1-ss01(.3,1.1,F.stT)):0)-(F.row||0))*Math.min(1,dt*3);
+    F.flap=F.st==='air'?Math.sin(F.stT*20)*.75+.15:F.st==='fly'?(Math.sin(F.stT*14)*(.55+.35*Math.max(0,Math.sin(F.stT*.9)))+.1):F.st==='pre'?open*Math.sin(F.stT*9)*.35:0;
+    F.pitch+=(Math.atan2(F.yv,Math.max(.3,spd))*.9-F.pitch)*Math.min(1,dt*4);F.roll+=(-F.turn*.35-F.roll)*Math.min(1,dt*3);
+    m.position.copy(F.p).multiplyScalar(R+F.y);
+    const fw=F.f.clone().applyAxisAngle(ax,-F.pitch),up=F.p.clone().applyAxisAngle(ax,-F.pitch).applyAxisAngle(fw,F.roll),rt=new V3().crossVectors(up,fw).normalize(),u2=new V3().crossVectors(fw,rt);
+    m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,u2,fw));
+    const U=m.userData.U;if(U){U.uPh.value=F.ph;U.uAmp.value=F.amp;U.uFlap.value=F.flap;U.uFold.value=F.fold;U.uRow.value=F.row;const zS=.08,tw=ss01(.12,-.36,zS);U.uSway.value=F.amp*(.12+tw*tw)*Math.sin(F.ph-zS*9);}}}
+function fishAt(maxD){const h=ray.intersectObject(fishG,true)[0];if(!h||h.distance>maxD)return null;let a=h.object;while(a&&a.userData.i==null)a=a.parent;return a?fishes[a.userData.i]:null;}
+function spearFish(F){const r=profile.res;if(!(r.spear>0))return toast('A winged alien fish! Craft a spear (2 sticks, a small rock, a rope) to catch it');
+  hotUse('spear');spearThrust=.35;F.gone=Date.now()+(300+Math.random()*300)*1000;F.m.visible=false;r.food=(r.food||0)+2;saveProfile();renderInv();toast('Caught a winged alien fish · +2 food',true);}
+/* the spear in your hand while walking */
+/* what's in your hand is drawn on top with its own fixed camera, so a wide field of view doesn't stretch it */
+const vmScene=new THREE.Scene(),vmCam=new THREE.PerspectiveCamera(62,1,.01,10);vmScene.add(new THREE.AmbientLight(0xffffff,1.15));{const l=new THREE.DirectionalLight(0xffffff,1.9);l.position.set(.6,1,.8);vmScene.add(l);}vmScene.add(vmCam);
+const spearVM=new THREE.Group();{const st=new THREE.Mesh(new THREE.CylinderGeometry(.016,.02,1.1,8),mat(0x8a5a32));st.rotation.x=Math.PI/2;st.position.z=.1;spearVM.add(st);
+  const hd=new THREE.Mesh(rockGeo(.06,4),rockMat);hd.scale.set(.8,.45,2.4);hd.position.z=-.58;spearVM.add(hd);
+  const rp=new THREE.Mesh(new THREE.TorusGeometry(.026,.01,5,10),mat(0xb89a5a));rp.position.z=-.45;spearVM.add(rp);}
+spearVM.position.set(.3,-.26,-.5);spearVM.rotation.set(.18,.1,0);spearVM.visible=false;vmCam.add(spearVM);scene.add(camera);let spearThrust=0;
+/* the other tools in your hand: a short handle with a stone head */
+const toolVM={};for(const kind of['axe','pickaxe','hammer','hoe']){const g=new THREE.Group(),st=new THREE.Mesh(new THREE.CylinderGeometry(.018,.022,.5,8),mat(0x8a5a32));g.add(st);const hd=new THREE.Group();hd.position.y=.22;g.add(hd);
+  if(kind==='axe'){const b=new THREE.Mesh(rockGeo(.07,1),rockMat);b.scale.set(1.6,1,.5);b.position.x=.07;hd.add(b);}
+  else if(kind==='hammer'){hd.add(new THREE.Mesh(new THREE.BoxGeometry(.17,.08,.08),rockMat));}
+  else if(kind==='hoe'){const b=new THREE.Mesh(new THREE.BoxGeometry(.15,.025,.1),mat(0x9a948a));b.position.set(.06,0,.04);hd.add(b);}
+  else{for(const sx of[-1,1]){const c=new THREE.Mesh(new THREE.ConeGeometry(.03,.16,6),mat(0x9a948a));c.rotation.z=-sx*Math.PI/2;c.position.x=sx*.09;hd.add(c);}hd.add(new THREE.Mesh(rockGeo(.04,2),rockMat));}
+  const rp=new THREE.Mesh(new THREE.TorusGeometry(.028,.01,5,10),mat(0xb89a5a));rp.rotation.x=Math.PI/2;rp.position.y=.18;g.add(rp);
+  g.scale.setScalar(.6);g.position.set(.3,-.27,-.6);g.rotation.set(.35,.2,-.35);g.visible=false;vmCam.add(g);toolVM[kind]=g;}
+function spearUpdate(dt){if(fp&&(frame.ht=(frame.ht||0)+dt)>.25){frame.ht=0;renderHot();}const held=fp&&!fp.tp&&!fp.inRocket&&!flight&&!scope&&$('inv').hidden?heldItem():null;tillStep();spearThrust=Math.max(0,spearThrust-dt);const k=spearThrust>0?Math.sin((1-spearThrust/.35)*Math.PI):0,bob=Math.sin(performance.now()/400)*.008;
+  for(const[kind,g]of Object.entries(toolVM)){g.visible=held===kind;if(g.visible){g.rotation.x=.35-k*1.3;g.position.y=-.27+bob;}}
+  const on=held==='spear';spearVM.visible=on;if(!on)return;spearVM.position.z=-.5-k*.4;spearVM.position.y=-.26+bob;}
+/* ---------- first landfall: a leaf drifts down in front of you. You lost your clothes in the crash, so it becomes your outfit ---------- */
+let leafEv=null;
+function quest(html){const q=$('quest');q.innerHTML=html||'';q.classList.toggle('on',!!html);}
+function leafMesh(){const sh=new THREE.Shape();sh.moveTo(0,0);sh.bezierCurveTo(.2,.08,.26,.32,0,.62);sh.bezierCurveTo(-.26,.32,-.2,.08,0,0);
+  const g=new THREE.Group(),m=new THREE.Mesh(new THREE.ShapeGeometry(sh,12),new THREE.MeshStandardMaterial({color:0x3f9a3a,side:THREE.DoubleSide,roughness:.6}));m.position.y=-.31;g.add(m);
+  const rib=new THREE.Mesh(new THREE.BoxGeometry(.012,.66,.006),new THREE.MeshStandardMaterial({color:0x9fd88a}));rib.position.set(0,-.02,.003);g.add(rib);g.scale.setScalar(1.15);return g;}
+function startLeaf(){if(leafEv||profile.leafDone)return;const m=leafMesh();scene.add(m);const at=fp.p.clone().applyAxisAngle(new V3().crossVectors(fp.p,fp.f).normalize(),1.7/R).normalize();
+  leafEv={m,at,y:6,t:0,landed:false};quest('Something is falling from the sky…');}
+function leafUpdate(dt){if(!leafEv)return;const L=leafEv,gh=Math.max(groundH(L.at),-.3);L.t+=dt;
+  if(!L.landed){L.y=Math.max(gh+.03,L.y-dt*1.45);if(L.y<=gh+.03){L.landed=true;quest('Pick up your clothes · press <kbd>E</kbd>');}}
+  const[e1,e2]=basisAt(L.at),sw=L.landed?0:1,pos=L.at.clone().multiplyScalar(R+L.y).addScaledVector(e1,Math.sin(L.t*1.9)*.6*sw).addScaledVector(e2,Math.cos(L.t*1.3)*.3*sw);
+  L.m.position.copy(pos);const q=new THREE.Quaternion().setFromUnitVectors(new V3(0,0,1),L.at);L.m.quaternion.copy(q);
+  if(!L.landed)L.m.rotateX(-1.2+Math.sin(L.t*2.6)*.7),L.m.rotateY(Math.sin(L.t*1.9)*.9);}
+function pickLeaf(){const L=leafEv;if(!L||!L.landed)return false;if(camera.position.distanceTo(L.m.position)>3.2)return false;
+  sfx('leaf');scene.remove(L.m);leafEv=null;profile.leafDone=1;profile.outfit='leaf';saveProfile();toast('You picked up the leaf · it will have to do',true);quest('Press <kbd>I</kbd> to see your character');return true;}
+/* your character, shown in the inventory */
+let charR=null,charScene=null,charCam=null,charFig=null;
+function makeFigure(){const skin=new THREE.MeshStandardMaterial({color:0xe2a978,roughness:.7}),hair=new THREE.MeshStandardMaterial({color:0x4a2e1c,roughness:.8}),dark=new THREE.MeshStandardMaterial({color:0x1d1a1a});
+  const f=new THREE.Group(),limb=(r,l,x,y,z,rz=0)=>{const piv=new THREE.Group();piv.position.set(x,y,z);piv.rotation.z=rz;const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,l,6,12),skin);m.position.y=-l/2-r*.3;piv.add(m);f.add(piv);return piv;};
+  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.2,.42,6,12),skin);torso.scale.set(1.1,1,.7);torso.position.y=1.18;f.add(torso);
+  const hips=new THREE.Mesh(new THREE.SphereGeometry(.21,16,12),skin);hips.scale.set(1.05,.62,.72);hips.position.y=.86;f.add(hips);
+  const legL=limb(.085,.62,-.11,.82,0),legR=limb(.085,.62,.11,.82,0),armL=limb(.065,.55,-.31,1.45,0,.12),armR=limb(.065,.55,.31,1.45,0,-.12);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.19,20,16),skin);head.position.y=1.68;f.add(head);const neck=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.08,4,8),skin);neck.position.y=1.5;f.add(neck);
+  const hr=new THREE.Mesh(new THREE.SphereGeometry(.2,20,12,0,Math.PI*2,0,Math.PI*.55),hair);hr.position.set(0,1.7,-.015);f.add(hr);
+  for(const x of[-.07,.07]){const e=new THREE.Mesh(new THREE.SphereGeometry(.024,8,6),dark);e.position.set(x,1.7,.17);f.add(e);}
+  const mouth=new THREE.Mesh(new THREE.TorusGeometry(.05,.01,6,12,Math.PI),dark);mouth.position.set(0,1.62,.175);mouth.rotation.z=Math.PI;f.add(mouth);
+  const lf=leafMesh();lf.scale.setScalar(.55);lf.position.set(0,.8,.17);lf.rotation.x=-.08;f.add(lf);
+  const vine=new THREE.Mesh(new THREE.TorusGeometry(.215,.008,5,28),new THREE.MeshStandardMaterial({color:0x3f7a30}));vine.rotation.x=Math.PI/2;vine.position.y=.9;vine.scale.set(1.05,.75,1);f.add(vine);
+  Object.assign(f.userData,{leaf:lf,vine,legL,legR,armL,armR});return f;}
+function buildChar(){charScene=new THREE.Scene();charScene.add(new THREE.AmbientLight(0xffffff,1.1));const dl=new THREE.DirectionalLight(0xffffff,2);dl.position.set(2,3,4);charScene.add(dl);
+  charCam=new THREE.PerspectiveCamera(32,200/280,.1,30);charCam.position.set(0,1.0,3.5);charCam.lookAt(0,.97,0);
+  const f=makeFigure();charScene.add(f);charFig=f;}
+function charLoop(){if($('inv').hidden||!charR)return;if(TOON.tpl){if(!TOON.inv){TOON.inv=newToon();charScene.add(TOON.inv.root);}charFig.visible=false;TOON.inv.root.rotation.y=Math.sin(performance.now()/1400)*.7;toonAnim(TOON.inv,1/60,{speed:0,air:false,vy:0,swim:false});charCam.position.set(0,1.0,4.2);charCam.lookAt(0,.9,0);charR.render(charScene,charCam);requestAnimationFrame(charLoop);return;}const has=profile.outfit==='leaf';charFig.visible=has;charFig.rotation.y=Math.sin(performance.now()/1400)*.9;charR.render(charScene,charCam);requestAnimationFrame(charLoop);}
+function showChar(){
+  if(!charR){try{charR=new THREE.WebGLRenderer({canvas:$('charCv'),antialias:true,alpha:true});charR.setPixelRatio(Math.min(devicePixelRatio,2));charR.setSize(200,280,false);buildChar();}catch(e){return;}}
+  if($('quest').textContent.includes('see your character'))quest('');requestAnimationFrame(charLoop);}

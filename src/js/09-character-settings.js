@@ -1,0 +1,127 @@
+/* ================= cartoon character (1930s rubber-hose style, original design) =================
+   Smooth parts modelled in Blender (head, body, gloves, shoes); arms and legs are bendy hoses rebuilt every frame.
+   Toon shading with black ink outlines. Eyes are big pie-eyes, kept as settings for later customisation. */
+const TOON={tpl:null,cfg:{eyeSize:1,eyeGap:1,pupil:'pie',skin:'#f2c8a0',shorts:'#d8342c',shirt:'#f4ead2',shoe:'#5a3218',glove:'#fbfbf6',hose:'#1a1412',hair:'#1a1412',dj:'flip'}};
+/* your look (character menu), kept in this browser */
+try{Object.assign(TOON.cfg,JSON.parse(localStorage.getItem('neon-orbit-look')||'{}'));}catch(e){}
+function saveLook(){try{const{pupil,hair,dj}=TOON.cfg;localStorage.setItem('neon-orbit-look',JSON.stringify({pupil,hair,dj}));}catch(e){}if(TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}}
+loadModel('toon','toon.json',sc=>{TOON.tpl=sc;});
+const toonGrad=(()=>{const d=new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]);const t=new THREE.DataTexture(d,3,1,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t;})();
+const toonMat=c=>new THREE.MeshToonMaterial({color:new THREE.Color(c),gradientMap:toonGrad});
+const inkMat=(w=.012)=>{const m=new THREE.MeshBasicMaterial({color:0x0b0908,side:THREE.BackSide});m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*'+w.toFixed(4)+';');};m.customProgramCacheKey=()=>'ink'+w;return m;};
+const INK=inkMat(.019),INK_THIN=inkMat(.009);
+function inked(geo,col,thin){const g=new THREE.Group(),m=new THREE.Mesh(geo,toonMat(col)),o=new THREE.Mesh(geo,thin?INK_THIN:INK);g.add(o,m);g.userData.mesh=m;return g;}
+/* a bendy hose: a tube along a quadratic curve, its vertices rewritten in place each frame */
+function makeHose(r,col){const S=14,Rn=8,pos=new Float32Array((S+1)*Rn*3),nor=new Float32Array((S+1)*Rn*3),idx=[];
+  for(let i=0;i<S;i++)for(let k=0;k<Rn;k++){const a=i*Rn+k,b=i*Rn+(k+1)%Rn,c=(i+1)*Rn+k,d=(i+1)*Rn+(k+1)%Rn;idx.push(a,c,b,b,c,d);}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setIndex(idx);
+  const g=inked(geo,col);g.userData.r=r;g.userData.S=S;g.userData.Rn=Rn;g.traverse(o=>o.frustumCulled=false);return g;}
+const _h={a:new V3(),b:new V3(),c:new V3(),p:new V3(),t:new V3(),n:new V3(),bn:new V3(),up:new V3(0,0,1)};
+function bendHose(h,p0,p1,ctrl){const{S,Rn,r}=h.userData,geo=h.userData.mesh.geometry,P=geo.attributes.position.array,N=geo.attributes.normal.array;
+  for(let i=0;i<=S;i++){const t=i/S,u=1-t;
+    _h.p.set(u*u*p0.x+2*u*t*ctrl.x+t*t*p1.x,u*u*p0.y+2*u*t*ctrl.y+t*t*p1.y,u*u*p0.z+2*u*t*ctrl.z+t*t*p1.z);
+    _h.t.set(2*u*(ctrl.x-p0.x)+2*t*(p1.x-ctrl.x),2*u*(ctrl.y-p0.y)+2*t*(p1.y-ctrl.y),2*u*(ctrl.z-p0.z)+2*t*(p1.z-ctrl.z)).normalize();
+    _h.n.crossVectors(_h.t,Math.abs(_h.t.z)>.9?_h.a.set(1,0,0):_h.up).normalize();_h.bn.crossVectors(_h.t,_h.n);
+    const rr=r*(1+.12*Math.sin(t*Math.PI));
+    for(let k=0;k<Rn;k++){const a=k/Rn*Math.PI*2,cx=Math.cos(a),sy=Math.sin(a),j=(i*Rn+k)*3;
+      const nx=_h.n.x*cx+_h.bn.x*sy,ny=_h.n.y*cx+_h.bn.y*sy,nz=_h.n.z*cx+_h.bn.z*sy;N[j]=nx;N[j+1]=ny;N[j+2]=nz;P[j]=_h.p.x+nx*rr;P[j+1]=_h.p.y+ny*rr;P[j+2]=_h.p.z+nz*rr;}}
+  geo.attributes.position.needsUpdate=true;geo.attributes.normal.needsUpdate=true;geo.computeBoundingSphere();}
+/* big pie-eyes: a white oval, a black pupil with a slice cut out, and a lid for blinking */
+function makeEye(cfg){const g=new THREE.Group(),s=cfg.eyeSize;
+  const white=inked(new THREE.SphereGeometry(1,24,16),'#ffffff',true);white.scale.set(.075*s,.105*s,.035*s);g.add(white);
+  /* classic pie-eye: a tall black oval with a slice cut out at the upper right */
+  const heart=()=>{const sh=new THREE.Shape();sh.moveTo(0,-.9);sh.bezierCurveTo(-1.3,.05,-.75,1.05,0,.45);sh.bezierCurveTo(.75,1.05,1.3,.05,0,-.9);return new THREE.ShapeGeometry(sh,12);};
+  const P=cfg.pupil,pg=P==='pie'?new THREE.CircleGeometry(1,32,Math.PI*.25+.38,Math.PI*2-.76):P==='heart'?heart():new THREE.CircleGeometry(1,24);
+  const pupil=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({color:P==='heart'?0xe0304a:0x0b0908}));pupil.scale.set(.04*s,.068*s,1);
+  if(P==='dot')pupil.scale.set(.026*s,.03*s,1);if(P==='heart')pupil.scale.set(.05*s,.05*s,1);if(P==='sleepy'){pupil.scale.set(.045*s,.03*s,1);pupil.position.y=-.02*s;}pupil.position.z=.037*s;g.add(pupil);
+  const shine=new THREE.Mesh(new THREE.CircleGeometry(1,12),new THREE.MeshBasicMaterial({color:0xffffff}));shine.scale.setScalar(.008*s);shine.position.set(-.012*s,.03*s,.038*s);g.add(shine);
+  g.userData={pupil,shine,white,s};return g;}
+function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geometry;
+  const root=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(hips);hips.add(body);body.add(head);
+  body.add(inked(get('T_Body'),C.shirt).translateY(.2));body.add(inked(get('T_Shorts'),C.shorts).translateY(.2));const bt=inked(get('T_Buttons'),'#f6d04a',true);bt.position.y=.2;body.add(bt);
+  head.position.y=.47;const hd=inked(get('T_Head'),C.skin);hd.position.y=.27;head.add(hd);
+  const nose=inked(get('T_Nose'),'#e06a4e',true);nose.position.set(0,.22,.31);head.add(nose);
+  const ears=inked(get('T_Ears'),C.skin,true);ears.position.y=.27;head.add(ears);const hair=inked(get('T_Hair'),C.hair,true);hair.position.y=.27;head.add(hair);
+  const eyes=[1,-1].map(sx=>{const e=makeEye(C);e.position.set(sx*.085*C.eyeGap,.34,.272);e.rotation.y=sx*.22;head.add(e);return e;});
+  /* mouth: a wide smile that can open into an "O" */
+  const smile=new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new V3(-.1,.17,.27),new V3(0,.085,.33),new V3(.1,.17,.27)),16,.011,6,false),new THREE.MeshBasicMaterial({color:0x0b0908}));head.add(smile);
+  const oh=new THREE.Group();const ohm=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0x2a0606}));ohm.scale.set(.04,.05,.02);oh.add(ohm);oh.position.set(0,.13,.3);oh.visible=false;head.add(oh);
+  const cheek=[1,-1].map(sx=>{const m=new THREE.Mesh(new THREE.CircleGeometry(.035,16),new THREE.MeshBasicMaterial({color:0xf08a7a,transparent:true,opacity:.55}));m.position.set(sx*.17,.18,.25);m.rotation.y=sx*.6;head.add(m);return m;});
+  /* hands and feet, plus the hoses that join them to the body */
+  const gl=[1,-1].map(sx=>{const g=inked(get('T_Glove'),C.glove);g.scale.set(sx,1,1);root.add(g);return g;});
+  const sh=[1,-1].map(()=>{const g=new THREE.Group();g.add(inked(get('T_Shoe'),C.shoe));g.add(inked(get('T_Sole'),'#2a1a10',true));root.add(g);return g;});
+  const arms=[makeHose(.026,C.hose),makeHose(.026,C.hose)],legs=[makeHose(.03,C.hose),makeHose(.03,C.hose)];arms.forEach(a=>root.add(a));legs.forEach(l=>root.add(l));
+  root.traverse(o=>{o.frustumCulled=false;});
+  Object.assign(T,{root,hips,body,head,eyes,smile,oh,gl,sh,arms,legs,t:0,ph:0,blink:0,nextBlink:2,look:new THREE.Vector2(),lookT:new THREE.Vector2(),nextLook:1.5,air:0,land:0,sq:1,sqv:0});
+  return T;}
+/* ---------- cartoon animation: idle bob, springy strut, squash-and-stretch jumps, paddling ---------- */
+const _v=[new V3(),new V3(),new V3(),new V3(),new V3(),new V3()];
+/* breaststroke key poses, in the body's own space (x out to the side, y toward the head, z toward the belly):
+   glide with arms ahead, sweep out, pull in under the chest, shoot forward again; the legs frog-kick as the arms recover */
+const BS_ARM=[[0,.06,.8,.06],[.3,.38,.64,.08],[.55,.15,.36,.22],[.75,.08,.52,.14],[1,.06,.8,.06]];
+const BS_LEG=[[0,.06,-.48,-.02],[.45,.07,-.46,-.02],[.68,.2,-.2,-.22],[.83,.36,-.42,-.06],[1,.06,-.48,-.02]];
+function bsKey(K,p){for(let i=0;i<K.length-1;i++)if(p<=K[i+1][0]){const a=K[i],b=K[i+1],t=(p-a[0])/(b[0]-a[0]),e=t*t*(3-2*t);return[a[1]+(b[1]-a[1])*e,a[2]+(b[2]-a[2])*e,a[3]+(b[3]-a[3])*e];}return K[0].slice(1);}
+function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);T.t+=dt;const wall=st.wall||0,flip=st.flip,sp=st.swim?0:wall?1:st.speed,air=st.air&&!st.swim&&!wall;
+  T.ph+=dt*(st.swim?5:4+sp*7)*Math.max(sp,st.swim?.6:.0001);const s=Math.sin(T.ph),c=Math.cos(T.ph);
+  /* landing squash: a spring on the body's height scale */
+  if(T.air&&!air){T.sqv-=2.6;}T.air=air;
+  const sqT=air?(st.vy>0?1.16:1.06):1+(sp>.05?.04*Math.abs(c):.025*Math.sin(T.t*2.4));
+  T.sqv+=(sqT-T.sq)*dt*180;T.sqv*=Math.pow(.0009,dt);T.sq+=T.sqv*dt;const sq=Math.max(.6,Math.min(1.4,T.sq)),wide=1/Math.sqrt(sq);
+  /* body: bounce, lean, squash */
+  const bounce=air?.06:sp>.05?Math.abs(s)*.075*sp:.012*Math.sin(T.t*2.4);
+  T.hips.position.y=.5+bounce;T.hips.scale.set(wide,sq,wide);T.hips.rotation.x=air?-.1:st.swim?1.3:sp*.16;if(st.swim)T.bs=(T.bs||0)+dt/1.35;T.hips.rotation.z=sp>.05?s*.06*sp:Math.sin(T.t*1.2)*.02;
+  /* wall run: lean out from the wall, chest forward · double jump: a full forward somersault */
+  if(wall){T.hips.rotation.z=wall*.42;T.hips.rotation.x=.22;}
+  const dj=TOON.cfg.dj||'flip';T.hips.rotation.y=0;
+  if(flip!=null){const e=flip<.5?2*flip*flip:1-2*(1-flip)*(1-flip);if(dj==='flip'){T.hips.rotation.x=e*Math.PI*2;T.hips.position.y+=.4*Math.sin(Math.PI*flip);}else if(dj==='spin'){T.hips.rotation.y=e*Math.PI*2;T.hips.position.y+=.12*Math.sin(Math.PI*flip);}else T.hips.position.y+=.1*Math.sin(Math.PI*flip);}
+  T.head.rotation.x=(flip!=null?0:-T.hips.rotation.x*.6)+(sp>.05?Math.sin(T.ph*2+.6)*.06:Math.sin(T.t*1.7)*.03);T.head.rotation.z=sp>.05?-s*.08:Math.sin(T.t*.9)*.04;if(st.swim){const bp=T.bs%1;T.head.rotation.x=-.85-.4*Math.max(0,Math.sin((bp-.4)/.4*Math.PI));T.head.rotation.z=0;}T.head.position.y=.47+(air&&st.vy>0?.03:0);
+  /* face: blinking, glancing, an "O" mouth in the air */
+  T.blink-=dt;if(T.blink<-.12){T.nextBlink-=dt;if(T.nextBlink<0){T.blink=.12;T.nextBlink=1.6+Math.random()*3.4;}}
+  const lid=T.blink>0?Math.max(.08,Math.abs(T.blink/.06-1)):1;T.nextLook-=dt;if(T.nextLook<0){T.lookT.set((Math.random()-.5)*1.4,(Math.random()-.5)*.8);T.nextLook=1+Math.random()*2.5;}
+  if(sp>.2||air)T.lookT.set(0,air?.6:0);T.look.lerp(T.lookT,Math.min(1,dt*10));
+  for(const e of T.eyes){e.scale.y=lid*(air?1.12:1);const u=e.userData;u.pupil.position.x=T.look.x*.025*u.s;u.pupil.position.y=T.look.y*.03*u.s;u.shine.position.x=-.012*u.s+T.look.x*.025*u.s;}
+  T.oh.visible=air&&flip==null;T.smile.visible=!T.oh.visible;
+  /* the "awooga" emote: eyes shoot out on springs, boing twice, then snap back */
+  {const em=st.emote;T.eyes.forEach((e,i)=>{const u=e.userData;if(!u.base){u.base=e.position.clone();u.ry=e.rotation.y;
+      const pts=[];for(let k=0;k<=140;k++){const a=k/140*Math.PI*2*7;pts.push(new V3(Math.cos(a)*.024,Math.sin(a)*.024,k/140));}
+      u.spring=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),280,.0055,5,false),new THREE.MeshBasicMaterial({color:0x1a1412}));u.spring.visible=false;e.parent.add(u.spring);}
+    let ext=0;if(em!=null){const t=em;
+      if(t<2.05){ext=.34*(1-Math.exp(-5*t)*Math.cos(17*t));for(const t0 of[.75,1.35])if(t>t0&&t<t0+.38)ext+=.11*Math.sin((t-t0)/.38*Math.PI);}
+      else{const r=(t-2.05)/.3;ext=Math.max(0,.34*(1-r))*(1+.15*Math.sin(r*9));}}
+    const dir=new V3(Math.sin(u.ry),0,Math.cos(u.ry));e.position.copy(u.base).addScaledVector(dir,ext);const sc=1+ext*1.7;if(ext>0)e.scale.set(sc,e.scale.y*sc,sc);else e.scale.x=e.scale.z=1;
+    u.spring.visible=ext>.012;if(u.spring.visible){u.spring.position.copy(u.base);u.spring.rotation.set(0,u.ry,0);u.spring.scale.set(1,1,ext);}});
+    if(em!=null&&em<2.2){T.oh.visible=true;T.smile.visible=false;T.oh.scale.set(1.5,1.9+.3*Math.sin(em*14),1.5);T.head.rotation.x-=.18*Math.exp(-3*em);}}T.oh.scale.setScalar(st.vy>0?1.1:.85);
+  /* limbs: work out shoulder/hip anchors in the character's own space after the body moved */
+  T.root.updateMatrixWorld(true);const inv=T.root.matrixWorld.clone().invert();
+  const anchor=(x,y,z,out)=>out.set(x,y,z).applyMatrix4(T.body.matrixWorld).applyMatrix4(inv);
+  for(let i=0;i<2;i++){const sx=i?-1:1,ph=i?Math.PI:0,ls=Math.sin(T.ph+ph),lc=Math.cos(T.ph+ph);
+    /* legs */
+    const hip=anchor(sx*.095,.02,0,_v[0]),foot=_v[1];
+    if(st.swim){const[x,y,z]=bsKey(BS_LEG,T.bs%1);anchor(sx*x,y,z,foot);}
+    else if(air)foot.set(sx*.13,st.vy>0?.3:.16,st.vy>0?.12:.04*ls);
+    else if(sp>.05)foot.set(sx*.11,.15+Math.max(0,lc)*.16*sp,ls*.26*sp);
+    else foot.set(sx*.12,.15,0);
+    if(wall)foot.set(sx*.11+wall*.09,.16+Math.max(0,lc)*.22,ls*.3);
+    if(flip!=null){if(dj==='flip')anchor(sx*.09,-.17,.18,foot);else if(dj==='spin')foot.set(sx*.06,.12,0);else foot.set(sx*.3,.1+.05*Math.sin(Math.PI*flip),0);}
+    const kneeOut=_v[2].copy(hip).lerp(foot,.5).add(_v[3].set(sx*(st.swim?.13:.04),st.swim?.05:0,st.swim?-.02:.09+(air?.08:0)));bendHose(T.legs[i],hip,_v[4].copy(foot).add(_v[5].set(0,.02,.0)),kneeOut);
+    T.sh[i].position.copy(foot);T.sh[i].rotation.x=air?-.4:sp>.05?-ls*.35*sp:0;T.sh[i].scale.setScalar(1);
+    /* arms */
+    const sho=anchor(sx*.2,.33,0,_v[0]),hand=_v[1];
+    if(st.swim){const[x,y,z]=bsKey(BS_ARM,T.bs%1);anchor(sx*x,y,z,hand);}
+    else if(air){hand.set(sx*.42,st.vy>0?1.45:1.15,.05);}
+    else if(sp>.05){hand.set(sx*(.3+Math.abs(ls)*.04),.62+Math.max(0,-ls)*.12*sp+bounce,-ls*.32*sp);}
+    else hand.set(sx*(.3+.01*Math.sin(T.t*1.3+i)),.6+.012*Math.sin(T.t*2.4+.5)+bounce,.03);
+    if(wall){if(sx===wall)hand.set(wall*.5,1.02+.03*Math.sin(T.t*10),.18);else hand.set(-wall*.4,.82,-ls*.3);}
+    if(flip!=null){if(dj==='flip')anchor(sx*.15,.02,.24,hand);else if(dj==='spin')hand.set(sx*.56,.95,0);else hand.set(sx*.48,1.38,0);}
+    const elbow=_v[2].copy(sho).lerp(hand,.5).add(_v[3].set(sx*.1,air?-.05:.02,-.06));bendHose(T.arms[i],sho,hand,elbow);
+    const g=T.gl[i];g.position.copy(hand);
+    g.rotation.set(air&&st.vy>0?Math.PI:sp>.05?ls*.6:0,0,air?sx*-.5:sx*-.15+(sp>.05?0:.06*Math.sin(T.t*2+i)));}}
+
+/* ---------- settings (kept in this browser) and the Esc menu ---------- */
+const SET=Object.assign({vol:70,fov:72,sens:100,hex:false},(()=>{try{return JSON.parse(localStorage.getItem(KEY+'-settings')||'{}');}catch(e){return{};}})());
+function saveSet(){try{localStorage.setItem(KEY+'-settings',JSON.stringify(SET));}catch(e){}}
+function showSet(){$('sHex').checked=!!SET.hex;$('sVol').value=SET.vol;$('oVol').textContent=SET.vol+'%';$('sFov').value=SET.fov;$('oFov').textContent=SET.fov+'°';$('sSens').value=SET.sens;$('oSens').textContent=(SET.sens/100).toFixed(2)+'×';}
+$('sVol').oninput=e=>{SET.vol=+e.target.value;saveSet();showSet();if(sfxGain)sfxGain.gain.value=SET.vol/100;sfx('pick');};
+$('sFov').oninput=e=>{SET.fov=+e.target.value;saveSet();showSet();if(fp){camera.fov=SET.fov;camera.updateProjectionMatrix();}};
+$('sSens').oninput=e=>{SET.sens=+e.target.value;saveSet();showSet();};
+$('sHex').onchange=e=>{SET.hex=e.target.checked;saveSet();hexRefresh();};

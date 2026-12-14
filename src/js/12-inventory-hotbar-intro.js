@@ -1,0 +1,162 @@
+/* ---------- inventory and crafting ----------
+   Loose sticks and small rocks lie near trees and boulders; leaves come off pines by hand.
+   Rope = 3 leaves. Axe = stick + rock + rope (chops pines). Pickaxe = stick + 2 rocks + rope (breaks boulders). */
+const INV=[['sticks','Sticks'],['pebbles','Small rocks'],['leaves','Leaves'],['rope','Rope'],['axe','Axe'],['pickaxe','Pickaxe'],['hammer','Hammer'],['spear','Spear'],['appleseed','Apple seeds'],['birdseed','Birdseed'],['hoe','Hoe'],['fabricator','Fabricator (broken)'],['computer','Computer'],['wood','Wood'],['stone','Stone'],['food','Food']];
+const RECIPES=[{id:'rope',name:'Rope',need:{leaves:3},note:'Twist leaves into rope'},{id:'axe',name:'Axe',need:{sticks:1,pebbles:1,rope:1},note:'Chops pine trees for wood'},{id:'pickaxe',name:'Pickaxe',need:{sticks:1,pebbles:2,rope:1},note:'Breaks boulders for stone'},{id:'hammer',name:'Hammer',need:{sticks:1,stone:1,rope:1},note:'The alien helper needs one to build'},{id:'spear',name:'Spear',need:{sticks:2,pebbles:1,rope:1},note:'Catches the winged fish in the water'},{id:'hoe',name:'Hoe',need:{sticks:2,pebbles:2,rope:1},note:'Digs the ground · sometimes turns up birdseed'}];
+if(profile.res.fuel){profile.res.birdseed=(profile.res.birdseed||0)+profile.res.fuel*2;delete profile.res.fuel;}
+for(const[k]of INV)profile.res[k]=profile.res[k]||0;
+/* ---------- hotbar: 6 slots of things you own; the picked one is in your hand ---------- */
+const ICON={sticks:'🥢',pebbles:'🪨',leaves:'🍃',rope:'🧶',axe:'🪓',pickaxe:'⛏️',hammer:'🔨',spear:'🔱',appleseed:'🌱',birdseed:'🌻',hoe:'🪏',fabricator:'⚙️',computer:'💻',wood:'🪵',stone:'🧱',food:'🍎'};
+const HOT_ORDER=['axe','pickaxe','spear','hoe','hammer','rope','food','appleseed','wood','stone','sticks','pebbles','leaves','birdseed','computer','fabricator'];
+if(!Array.isArray(profile.hot)||profile.hot.length!==6)profile.hot=[null,null,null,null,null,null];profile.hotSel=profile.hotSel||0;
+const heldItem=()=>{const k=profile.hot[profile.hotSel||0];return k&&(profile.res[k]||0)>0?k:null;};
+/* new things you pick up fill empty slots (tools first); used-up things leave their slot */
+function hotSync(){let ch=false;const h=profile.hot;for(let i=0;i<6;i++)if(h[i]&&h.indexOf(h[i])<i){h[i]=null;ch=true;}for(let i=0;i<6;i++)if(h[i]&&!((profile.res[h[i]]||0)>0)){h[i]=null;ch=true;}
+  for(const k of HOT_ORDER){if(!((profile.res[k]||0)>0)||h.includes(k)||(profile.hotSeen||[]).includes(k))continue;const i=h.indexOf(null);if(i<0)break;h[i]=k;ch=true;}
+  /* remember what you've already been offered, so emptying a slot by hand keeps it empty */
+  profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0&&(h.includes(k)||(profile.hotSeen||[]).includes(k)));return ch;}
+let hotSig='';
+function renderHot(){hotSync();const r=profile.res,sig=JSON.stringify([profile.hot,profile.hotSel,profile.hot.map(k=>k&&r[k])]);if(sig===hotSig)return;hotSig=sig;
+  $('hotbar').innerHTML=profile.hot.map((k,i)=>`<div class="hs${i===(profile.hotSel||0)?' on':''}${invHold&&invHold.w==='H'&&invHold.i===i?' lift':''}" data-i="${i}" ${k?'draggable="true"':''} title="${k?INV.find(x=>x[0]===k)[1]:'Empty'}"><i>${i+1}</i>${k?ICON[k]||'•':''}${k&&r[k]>1?`<b>${r[k]}</b>`:''}</div>`).join('');}
+function hotSelect(i){profile.hotSel=i;hotSig='';renderHot();saveProfile();const k=profile.hot[i],el=$('hotbarName');el.textContent=k?INV.find(x=>x[0]===k)[1]:'Empty hand';el.style.opacity=1;clearTimeout(hotSelect.t);hotSelect.t=setTimeout(()=>el.style.opacity=0,1200);}
+/* using a tool you own picks its slot, so you see it in your hand */
+function hotUse(k){const i=profile.hot.indexOf(k);if(i>=0&&i!==profile.hotSel)hotSelect(i);}
+$('hotbar').addEventListener('click',e=>{const b=e.target.closest('.hs');if(!b)return;if(!$('inv').hidden)slotClick('H',+b.dataset.i);else hotSelect(+b.dataset.i);});
+$('hotbar').addEventListener('contextmenu',e=>{e.preventDefault();const b=e.target.closest('.hs');if(!b)return;profile.hot[+b.dataset.i]=null;profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0);hotSig='';renderHot();saveProfile();});
+const have=n=>Object.entries(n).every(([k,v])=>(profile.res[k]||0)>=v);
+/* the bag: 8 rows of 6 slots under the hotbar. Everything you own that isn't on the hotbar sits in a slot; click (or drag) to move things between slots */
+function bagSync(){const r=profile.res,h=profile.hot;let o=profile.bag;if(!Array.isArray(o)||o.length!==48)o=profile.bag=Array(48).fill(null);
+  for(let i=0;i<48;i++){const k=o[i];if(k&&(!((r[k]||0)>0)||h.includes(k)))o[i]=null;}
+  for(const[k]of INV){if((r[k]||0)>0&&!h.includes(k)&&!o.includes(k)){const i=o.indexOf(null);if(i>=0)o[i]=k;}}}
+let invHold=null;
+const nameOf=k=>INV.find(x=>x[0]===k)?.[1]||k;
+function renderBag(){bagSync();const r=profile.res;$('invBag').innerHTML=profile.bag.map((k,i)=>`<div class="bs${invHold&&invHold.w==='G'&&invHold.i===i?' lift':''}" data-w="G" data-i="${i}" ${k?`draggable="true" title="${esc(nameOf(k))}"`:''}>${k?`${ICON[k]||'•'}${r[k]>1?`<b>${r[k]}</b>`:''}`:''}</div>`).join('');}
+const slotGet=(w,i)=>w==='H'?profile.hot[i]:profile.bag[i],slotSet=(w,i,k)=>{if(w==='H')profile.hot[i]=k;else profile.bag[i]=k;};
+function slotMove(a,b){if(a.w===b.w&&a.i===b.i)return;const ka=slotGet(a.w,a.i),kb=slotGet(b.w,b.i);slotSet(b.w,b.i,ka);slotSet(a.w,a.i,kb);profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0);saveProfile();sfx('pick');}
+function slotClick(w,i){if(!invHold){const k=slotGet(w,i);if(!k)return;invHold={w,i,k};const el=$('heldStack');el.innerHTML=`${ICON[k]||'•'}`;el.hidden=false;}
+  else{slotMove(invHold,{w,i});invHold=null;$('heldStack').hidden=true;}hotSig='';renderHot();renderBag();}
+$('invBag').addEventListener('click',e=>{const b=e.target.closest('.bs');if(b)slotClick('G',+b.dataset.i);});
+let slotDrag=null;
+for(const host of[$('invBag'),$('hotbar')]){
+  host.addEventListener('dragstart',e=>{const b=e.target.closest('.bs,.hs');if(!b)return;slotDrag={w:b.classList.contains('hs')?'H':'G',i:+b.dataset.i};e.dataTransfer.setData('text/plain','slot');e.dataTransfer.effectAllowed='move';});
+  host.addEventListener('dragover',e=>{if(slotDrag&&e.target.closest('.bs,.hs'))e.preventDefault();});
+  host.addEventListener('drop',e=>{e.preventDefault();const b=e.target.closest('.bs,.hs');if(!b||!slotDrag)return;slotMove(slotDrag,{w:b.classList.contains('hs')?'H':'G',i:+b.dataset.i});slotDrag=null;invHold=null;$('heldStack').hidden=true;hotSig='';renderHot();renderBag();});}
+document.addEventListener('dragend',()=>{slotDrag=null;});
+addEventListener('pointermove',e=>{if(invHold){const el=$('heldStack');el.style.left=e.clientX+'px';el.style.top=e.clientY+'px';}});
+function renderInv(){if($('inv').hidden)return;hotSig='';renderHot();renderBag();
+  $('invCraft').innerHTML=RECIPES.map(c=>`<div class="rec"><div><b>${c.name}</b><small>${c.note} · needs ${Object.entries(c.need).map(([k,v])=>`${v} ${v===1?({sticks:'stick',pebbles:'small rock',leaves:'leaf',rope:'rope',stone:'stone',wood:'wood',food:'food'})[k]:INV.find(x=>x[0]===k)[1].toLowerCase()}`).join(', ')}</small></div><button data-c="${c.id}" ${have(c.need)?'':'disabled'}>Craft</button></div>`).join('');}
+/* the inventory slides out like a drawer: the hotbar rises first and the rest follows from underneath it */
+function openInv(){const el=$('inv');el.hidden=false;fpDrag=null;keys.clear();requestAnimationFrame(()=>document.body.classList.add('invopen'));renderInv();showChar();renderInvMap();try{document.exitPointerLock();}catch(e){}}
+function closeInv(){if($('custom').hidden===false)custClose(false);dropHeldBack();invHold=null;$('heldStack').hidden=true;$('inv').hidden=true;document.body.classList.remove('invopen');canvas.focus();}
+$('bInv2').onclick=openInv;$('invX').onclick=closeInv;
+/* the map in the inventory: drawn straight into the frame under its box (like the corner minimap), with you and your pins on top */
+function renderInvMap(){}
+function invMapFrame(){if($('inv').hidden||!document.body.classList.contains('invopen'))return;const el=$('invMap'),r=el.getBoundingClientRect(),bw=2,w=r.width-2*bw,h=r.height-2*bw;if(w<20||r.bottom>innerHeight+5)return;
+  const P=fp?fp.p.clone():cam.f.clone().normalize(),fw=fp?fp.f.clone():basisAt(P)[0],sz=Math.min(R*1.05,30);mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
+  mapCam.position.copy(P).multiplyScalar(R+40);mapCam.up.copy(fw);mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
+  const cv=clouds.visible,av=atmo.visible,pv=pinG.visible;clouds.visible=atmo.visible=pinG.visible=false;const hid=[];for(const m of(typeof minis!=='undefined'?minis.values():[])){if(m.g.visible){m.g.visible=false;hid.push(m.g);}}
+  const x=r.left+bw,y=innerHeight-(r.top+bw)-h;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(scene,mapCam);
+  renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);clouds.visible=cv;atmo.visible=av;pinG.visible=pv;hid.forEach(g=>g.visible=true);
+  const c=$('invMapPins'),W=c.width,H=c.height,ctx=c.getContext('2d');ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(W/2,H/2);ctx.fillStyle='#fff';ctx.strokeStyle='#0b1220';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(10,10);ctx.lineTo(0,5);ctx.lineTo(-10,10);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
+  for(const q of pinList()){const d=new V3(...q.p).normalize();if(d.dot(P)<.2)continue;const v=d.clone().multiplyScalar(R).project(mapCam);if(Math.abs(v.x)>1||Math.abs(v.y)>1)continue;ctx.font='22px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(q.icon||'📍',(v.x+1)/2*W,(1-v.y)/2*H);}}
+/* customizing: the character stands right there and every change shows on it at once; Confirm keeps it, Cancel puts it back */
+let custSnap=null;
+function custOpen(){custSnap={...TOON.cfg};$('cuCtl').innerHTML=$('charSet').innerHTML.replace(/<p class="mnote">[\s\S]*?<\/p>/,'');$('cuPrev').appendChild($('charCv'));$('custom').hidden=false;custMark();}
+function custMark(){$('cuCtl').querySelectorAll('.lookrow').forEach(r=>{const k=r.dataset.look;r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',TOON.cfg[k]===b.dataset.v));});}
+function custRefresh(){if(TOON.inv){TOON.inv.root.removeFromParent();TOON.inv=null;}}
+function custClose(ok){if(!ok&&custSnap)Object.assign(TOON.cfg,custSnap);custSnap=null;$('charHome').appendChild($('charCv'));$('custom').hidden=true;custRefresh();if(ok){saveLook();toast('Looking good!',true);}renderLook();}
+$('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel').onclick=()=>custClose(false);
+$('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;TOON.cfg[b.closest('.lookrow').dataset.look]=b.dataset.v;custMark();custRefresh();sfx('pick');});
+$('invCraft').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=RECIPES.find(x=>x.id===b.dataset.c);if(!c||!have(c.need))return;
+  for(const[k,v]of Object.entries(c.need))profile.res[k]-=v;saveProfile();
+  const done=()=>{profile.res[c.id]++;saveProfile();renderInv();toast(`${c.name} crafted`,true);};
+  if(c.id==='rope')done();else playCraft(c.id,done);});
+/* the crafting animation: stick and rock come together, then rope winds round the joint */
+let craftR=null;
+function playCraft(kind,done){
+  $('craft').hidden=false;$('craftT').textContent='';
+  if(!craftR){try{craftR=new THREE.WebGLRenderer({canvas:$('craftCv'),antialias:true,alpha:true});craftR.setPixelRatio(Math.min(devicePixelRatio,2));craftR.setSize(360,270,false);}catch(e){$('craft').hidden=true;return done();}}
+  const sc=new THREE.Scene();sc.add(new THREE.AmbientLight(0xffffff,1.3));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(2,3,4);sc.add(dl);
+  const cm=new THREE.PerspectiveCamera(35,360/270,.1,50);cm.position.set(0,.2,4.2);cm.lookAt(0,.2,0);
+  const tool=new THREE.Group();sc.add(tool);
+  const stick=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,1.8,10),mat(0x8a5a32));tool.add(stick);
+  const rockM=rockMat,head=new THREE.Group();tool.add(head);
+  if(kind==='axe'){const b=new THREE.Mesh(rockGeo(.28,1),rockM);b.scale.set(1.5,1,.5);b.position.x=.22;head.add(b);}
+  else if(kind==='hammer'){const b=new THREE.Mesh(new THREE.BoxGeometry(.62,.3,.3),rockM);head.add(b);}
+  else if(kind==='hoe'){const b=new THREE.Mesh(new THREE.BoxGeometry(.5,.08,.34),mat(0x9a948a));b.position.set(.22,0,.12);head.add(b);}
+  else if(kind==='spear'){const b=new THREE.Mesh(rockGeo(.14,3),rockM);b.scale.set(.85,2.6,.45);b.position.y=.3;head.add(b);stick.scale.y=1.25;stick.position.y=-.2;}
+  else{for(const sx of[-1,1]){const c=new THREE.Mesh(new THREE.ConeGeometry(.12,.62,6),mat(0x9a948a));c.rotation.z=-sx*Math.PI/2;c.position.x=sx*.33;head.add(c);}const m=new THREE.Mesh(rockGeo(.15,2),rockM);head.add(m);}
+  const turns=6,curve=new THREE.CatmullRomCurve3(Array.from({length:turns*16+1},(_,i)=>{const a=i/16*Math.PI*2,y=.62+(i/(turns*16))*.36-.18;return new V3(Math.cos(a)*.13,y,Math.sin(a)*.13);}));
+  const rope=new THREE.Mesh(new THREE.TubeGeometry(curve,turns*40,.028,6),mat(0xb89a5a));tool.add(rope);const total=rope.geometry.index.count;rope.geometry.setDrawRange(0,0);
+  let t=0,last=performance.now();
+  const step=()=>{const now=performance.now();t+=(now-last)/1000;last=now;
+    const k1=Math.min(1,t/.9),e=1-Math.pow(1-k1,3);stick.position.set(-2.2*(1-e),kind==='spear'?-.2:0,0);head.position.set(2.4*(1-e),.8,0);head.rotation.y=(1-e)*2;
+    const k2=Math.max(0,Math.min(1,(t-1)/1.8));rope.geometry.setDrawRange(0,Math.floor(total*k2/6)*6);
+    tool.rotation.y=Math.sin(t*1.2)*.5;tool.rotation.z=.25;
+    if(t>1&&t<2.8)$('craftT').textContent='Wrapping the rope…';
+    if(t>=2.8){const k3=Math.min(1,(t-2.8)/.35);tool.scale.setScalar(1+.15*Math.sin(k3*Math.PI));$('craftT').textContent=({axe:'Axe',pickaxe:'Pickaxe',hammer:'Hammer',spear:'Spear',hoe:'Hoe'})[kind]+' crafted!';}
+    craftR.render(sc,cm);
+    if(t<4)requestAnimationFrame(step);else{$('craft').hidden=true;sc.traverse(o=>{if(o.isMesh){o.geometry.dispose();}});done();}};
+  requestAnimationFrame(step);
+}
+/* loose sticks and small rocks next to the trees and boulders; picked ones turn up again after a while */
+function genLoose(st){const R0=(st.size||20)/2,keepR=R;R=R0;let n=0;
+  try{for(const it of Object.values(st.items).filter(x=>x.type==='pine'||x.type==='boulder')){const base=new V3(...it.p),cnt=1+(Math.random()<.5?1:0);
+    for(let q=0;q<cnt;q++){const t=new V3().randomDirection();t.addScaledVector(base,-t.dot(base)).normalize();const d=base.clone().applyAxisAngle(new V3().crossVectors(base,t).normalize(),(1.1+Math.random()*.8)/R0);
+      if(waterDist(d,st.water)<.3)continue;const f=new V3().randomDirection();f.addScaledVector(d,-f.dot(d)).normalize();
+      st.items['x'+Date.now().toString(36)+(n++)]={type:it.type==='pine'?'stick':'pebble',p:d.toArray(),f:f.toArray(),t0:Date.now()-1e7};}}
+  }finally{R=keepR;}st.loose=1;}
+
+/* ---------- first-time intro: an asteroid hits your rocket, it crashes into the water and bobs back up ---------- */
+let intro=null;
+const RK_S=[1,1,1];const rkClone=m=>{const c=m.clone(true);c.scale.set(...RK_S);return c;};
+function rocketModel(kind='junk'){const g=new THREE.Group();g.userData.rk=kind;useModel('rocket_'+kind,m=>{if(g.userData.rk===kind)g.add(rkClone(m));});return g;}
+function swapRocket(g,kind){g.userData.rk=kind;for(const c of[...g.children])if(!c.userData.keep)g.remove(c);useModel('rocket_'+kind,m=>{if(g.userData.rk===kind)g.add(rkClone(m));});}
+function farthestWater(){let best=null,bd=0;for(const d of FIB){const w=waterDist(d);if(w<bd){bd=w;best=d;}}return best;}
+function startIntro(){
+  const P=farthestWater();if(!P){profile.introDone=1;saveProfile();return;}
+  closePop();deselectLot();setTool('look');if(fp)exitFP();if(lvl)setLvl(0,true);
+  const e=basisAt(P),g=new THREE.Group(),rk=rocketModel('intact'),flame=new THREE.Mesh(CONE,addM(0xff8a2a,2.2));flame.scale.set(.26,.8,.26);flame.rotation.x=Math.PI;flame.position.y=-.38;rk.add(flame);rk.position.y=-.85;g.add(rk);scene.add(g);
+  const ast=new THREE.Mesh(new THREE.IcosahedronGeometry(1.6,0),new THREE.MeshStandardMaterial({color:0x6a625a,roughness:1,flatShading:true}));scene.add(ast);
+  const C=P.clone().multiplyScalar(R*3.2).addScaledVector(e[0],R*1.2),S0=C.clone().addScaledVector(e[0],-R*3).addScaledVector(e[1],R*.8),A0=C.clone().addScaledVector(e[0],R*2.5).addScaledVector(e[1],-R*1.5);
+  const fx=new THREE.Group();scene.add(fx);intro={t:0,P,e,g,rk,flame,ast,C,S0,A0,fx,parts:[],end:P.clone().multiplyScalar(R)};
+  document.body.classList.add('intro');$('introOut').style.display='none';$('introRegen').style.display='none';$('introInv').style.display='none';intro.first=!profile.introDone;}
+function puff(pos,col,sz,vel,life,grav){const m=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.85,depthWrite:false}));m.position.copy(pos);m.scale.setScalar(sz);intro.fx.add(m);intro.parts.push({m,vel:vel||new V3(),life,age:0,sz,grav});}
+const bez=(a,b,c,t)=>a.clone().multiplyScalar((1-t)*(1-t)).addScaledVector(b,2*t*(1-t)).addScaledVector(c,t*t);
+function introUpdate(dt){
+  const I=intro;I.t+=dt;const t=I.t,P=I.P,end=I.end,Y=new V3(0,1,0);let rp,look,camPos,cap;
+  if(t<3){const k=t/3,dv=I.C.clone().sub(I.S0).normalize();rp=I.S0.clone().lerp(I.C,k);I.ast.position.copy(I.A0.clone().lerp(I.C,k));I.ast.rotation.x+=dt;I.ast.rotation.y+=dt*.7;
+    I.g.quaternion.setFromUnitVectors(Y,dv);if(Math.random()<.7)puff(rp.clone().addScaledVector(dv,-1.6),0xffb060,.22,null,.4);
+    cap='Almost home…';camPos=I.C.clone().addScaledVector(P,R*1.1).addScaledVector(I.e[1],R*1.6);look=rp.clone().lerp(I.C,.35);}
+  else if(t<7){const k=(t-3)/4;
+    if(!I.boom){I.boom=1;if(I.rk)swapRocket(I.rk,'junk');I.astV=I.C.clone().sub(I.A0).normalize().multiplyScalar(R*.7);for(let q=0;q<36;q++)puff(I.C,q%3?0xff8a2a:0x777777,.3+Math.random()*.4,new V3().randomDirection().multiplyScalar(2+Math.random()*5),.9+Math.random()*.6);}
+    I.ast.position.addScaledVector(I.astV,dt);I.ast.rotation.x+=dt*2;
+    rp=bez(I.C,I.C.clone().lerp(end,.5).addScaledVector(P,R*1.1).addScaledVector(I.e[1],R*.6),end,k*k);I.g.rotateX(dt*5);I.g.rotateZ(dt*3);
+    if(Math.random()<.85)puff(rp,0x555555,.3,null,1.6);I.flame.scale.y=.6+Math.random()*.8;
+    cap=t<4.4?'An asteroid!':'Hold on…';camPos=end.clone().addScaledVector(P,R*.9+6).addScaledVector(I.e[1],R*.8+8);look=rp;}
+  else{const k=t-7;
+    if(!I.splash){I.splash=1;I.flame.visible=false;for(let q=0;q<46;q++){const tv=new V3().randomDirection();tv.addScaledVector(P,-tv.dot(P)).normalize();puff(end,0xffffff,.12+Math.random()*.16,P.clone().multiplyScalar(3+Math.random()*5).addScaledVector(tv,1+Math.random()*3),1.3,1);}}
+    const y=k<1.2?-.35-1.6*Math.sin(Math.PI*k/1.2):-.3+.06*Math.sin(t*1.3);rp=P.clone().multiplyScalar(R+y);
+    const x=new V3().crossVectors(P,I.e[0]);I.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,P,I.e[0]));I.g.rotateX(1.3);I.rk.position.y=-1.4;
+    cap=k<1.6?'Splash!':I.first&&t>10.5?'Like this planet? Get out, or roll a new one':'…but it floats. Time to get out.';const a=.22*k+.8,z=I.first?ss(10.5,13,t):0;camPos=P.clone().multiplyScalar(R+3.5+(R*2.4+6)*z).addScaledVector(I.e[0],Math.cos(a)*(8+R*.8*z)).addScaledVector(I.e[1],Math.sin(a)*(8+R*.8*z));look=P.clone().multiplyScalar(R*(1-z));
+    if(t>10.5&&!I.out){I.out=1;$('introOut').style.display='block';$('introInv').style.display='block';if(I.first){$('introRegen').style.display='block';document.body.classList.add('regen');}}}
+  I.g.position.copy(rp);
+  for(const p of I.parts){p.age+=dt;if(p.grav)p.vel.addScaledVector(p.m.position.clone().normalize(),-9.8*dt);p.m.position.addScaledVector(p.vel,dt);p.vel.multiplyScalar(p.grav?1:.96);
+    const f=p.age/p.life;p.m.scale.setScalar(p.sz*(p.grav?1:1+f*2.5));p.m.material.opacity=.85*(1-f);}
+  for(const p of I.parts.filter(p=>p.age>=p.life)){I.fx.remove(p.m);p.m.material.dispose();}I.parts=I.parts.filter(p=>p.age<p.life);
+  $('introCap').textContent=cap;I.cp=I.cp?I.cp.lerp(camPos,Math.min(1,dt*2.2)):camPos.clone();I.lk=I.lk?I.lk.lerp(look,Math.min(1,dt*4)):look.clone();
+  camera.position.copy(I.cp);camera.up.copy(I.cp.clone().normalize());camera.lookAt(I.lk);return I.lk.clone();}
+function endIntro(){if(!intro)return;const I=intro;$('introInv').style.display='none';$('rinv').hidden=true;document.body.classList.remove('regen');$('introRegen').style.display='none';scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');
+  profile.introDone=1;saveProfile();
+  if(!Object.values(state.items).some(x=>x.type==='wreck')){state.items.wreck={type:'wreck',p:I.P.toArray(),f:I.e[0].toArray()};addObj('items','wreck',state.items.wreck);save();}
+  const w=Object.values(state.items).find(x=>x.type==='wreck'),wp=w?new V3(...w.p):I.P,shore=nearestShore(wp,1)||wp;
+  let tg=shore.clone().sub(wp);tg.addScaledVector(wp,-tg.dot(wp));if(tg.lengthSq()<1e-9)tg=basisAt(wp)[0];tg.normalize();
+  const spawn=wp.clone().applyAxisAngle(new V3().crossVectors(wp,tg).normalize(),2/R);enterFP(spawn,shore);
+  toast('Swim to shore · then gather sticks, small rocks and leaves (I for inventory)',true);}
+$('introSkip').onclick=endIntro;$('introOut').onclick=endIntro;
+/* first landing only: don't like the planet? roll a fresh one (new lakes, rivers, trees and rocks; water stays 20-50%) and land again */
+$('introRegen').onclick=()=>{if(!intro?.first)return;const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;
+  const old=state,st=starter(old.size||20,old.theme||'earth');st.name=old.name;st.credits=old.credits;enterWorld(st,active);
+  startIntro();if(!intro)return;Object.assign(intro,{t:7,boom:1,regened:1});intro.ast.visible=false;toast('A brand new planet',true);};$('bIntro').onclick=()=>{closeMenu();startIntro();};
+
+

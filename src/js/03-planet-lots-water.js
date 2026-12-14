@@ -1,0 +1,172 @@
+/* ---------- planet: no grid on the ground any more, just soft grass or asphalt ---------- */
+const MAXL=12,MAXRV=64;
+/* grass: a tileable texture of blades, clover and a few bare specks, wrapped round the planet from three sides */
+const grassTex=(()=>{const W=512,c=document.createElement('canvas');c.width=c.height=W;const x=c.getContext('2d');x.fillStyle='#3f6b26';x.fillRect(0,0,W,W);
+  const blade=(px,py,len,ang,col,lw)=>{for(const ox of[-W,0,W])for(const oy of[-W,0,W]){x.strokeStyle=col;x.lineWidth=lw;x.beginPath();x.moveTo(px+ox,py+oy);x.quadraticCurveTo(px+ox+Math.cos(ang)*len*.5+len*.15,py+oy+Math.sin(ang)*len*.5,px+ox+Math.cos(ang)*len,py+oy+Math.sin(ang)*len);x.stroke();}};
+  for(let i=0;i<260;i++){x.fillStyle=`rgba(${60+Math.random()*30},${70+Math.random()*30},${30+Math.random()*15},.35)`;const px=Math.random()*W,py=Math.random()*W,r=2+Math.random()*7;x.beginPath();x.arc(px,py,r,0,6.3);x.fill();}
+  for(let i=0;i<7000;i++){const g=Math.random(),col=g<.45?`rgb(${50+Math.random()*30},${100+Math.random()*50},${25+Math.random()*20})`:g<.8?`rgb(${70+Math.random()*40},${130+Math.random()*50},${35+Math.random()*25})`:g<.95?`rgb(${30+Math.random()*20},${70+Math.random()*30},${20+Math.random()*10})`:`rgb(${140+Math.random()*40},${150+Math.random()*40},${70+Math.random()*30})`;
+    blade(Math.random()*W,Math.random()*W,6+Math.random()*16,Math.random()*6.283,col,.8+Math.random()*1.4);}
+  for(let i=0;i<40;i++){const px=Math.random()*W,py=Math.random()*W;for(let k=0;k<3;k++){x.fillStyle=`rgba(${60+Math.random()*20},${130+Math.random()*30},${45},.85)`;x.beginPath();x.ellipse(px+Math.cos(k*2.1)*3.5,py+Math.sin(k*2.1)*3.5,3.5,2.6,k*2.1,0,6.3);x.fill();}}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;
+  {const D=x.getImageData(0,0,W,W).data,m=[0,0,0];const lin=v=>Math.pow(v/255,2.2);for(let i=0;i<D.length;i+=16){m[0]+=lin(D[i]);m[1]+=lin(D[i+1]);m[2]+=lin(D[i+2]);}const n=D.length/16;t.userData.mean=new V3(m[0]/n,m[1]/n,m[2]/n);}return t;})();
+const WU={uGrass:{value:grassTex},uGMean:{value:grassTex.userData.mean},uLight:{value:new V3(0,1,0)},uEarth:{value:1},uNoir:{value:0},uTime:{value:0},uR:{value:10},
+  uL:{value:Array.from({length:MAXL},()=>new THREE.Vector4())},uLN:{value:0},uRv:{value:Array.from({length:MAXRV},()=>new THREE.Vector4())},uRN:{value:0},
+  uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0}};
+/* shared by the ground and the water surface: distance to water (metres, negative inside) and how deep the bed is there */
+const WG=`uniform vec3 uLight;uniform float uEarth,uNoir,uTime,uR;uniform vec4 uL[${MAXL}];uniform int uLN;uniform vec4 uRv[${MAXRV}];uniform int uRN;uniform vec4 uLotC[24],uLotX[24],uLotH[24];uniform int uLotN;
+/* the ground under each flat lot is pressed down to just below the lot's top, so grass never pokes through.
+   uLotC: centre dir + sink, uLotX: x axis + half width, uLotH.x: half depth. Returns the radius to use */
+float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uLotC[i].xyz,ex=uLotX[i].xyz;float dc=dot(n,c);if(dc<.3)continue;
+  float pl=uR-uLotC[i].w;vec3 q=n*(pl/dc)-c*pl,ez=cross(ex,c);float qx=dot(q,ex),qz=dot(q,ez);bool sph=uLotH[i].y>.5;
+  if(abs(qx)<uLotX[i].w+.15&&abs(qz)<uLotH[i].x+.15)r=min(r,sph?pl-.04:pl/dc-.04);
+  else{vec2 qc=clamp(vec2(qx,qz),-vec2(uLotX[i].w,uLotH[i].x),vec2(uLotX[i].w,uLotH[i].x));float dd=length(vec2(qx,qz)-qc);if(dd<4.)r=min(r,(sph?pl:sqrt(pl*pl+dot(qc,qc)))-.04+dd*1.);}}return r;}
+ float shore(vec3 n,vec3 c){return 1.+.14*sin(n.x*7.+c.x*13.+n.y*5.)*sin(n.z*6.-n.x*4.+c.z*11.)+.07*sin(n.y*13.+c.y*17.);}
+ float waterD(vec3 n){float m=1e3;
+  for(int i=0;i<${MAXL};i++){if(i>=uLN)break;vec4 L=uL[i];m=min(m,acos(clamp(dot(n,L.xyz),-1.,1.))-L.w*shore(n,L.xyz));}
+  for(int i=0;i<${MAXRV-1};i++){if(i+1>=uRN)break;vec4 A=uRv[i],B=uRv[i+1];if(A.w<0.||B.w<0.)continue;vec3 ab=B.xyz-A.xyz;float t=clamp(dot(n-A.xyz,ab)/dot(ab,ab),0.,1.);m=min(m,length(n-A.xyz-ab*t)-mix(A.w,B.w,t));}
+  return m*uR;}
+ const float WL=.35; /* the water surface sits this far below the surrounding ground */
+ float wDepth(float wd){return wd>=0.?0.:3.4*(1.-exp(wd*1.1))*smoothstep(0.,-.5,wd);}
+ float ripple(vec3 p){return .5+.5*sin(uTime*1.6+dot(p,vec3(3.1,2.3,3.7)))*sin(uTime*1.1-dot(p,vec3(2.2,3.4,1.7)));}`;
+const planetMat=new THREE.ShaderMaterial({uniforms:WU,
+ vertexShader:`${WG}varying vec3 vP;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n))/uR));gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
+ fragmentShader:`${WG}uniform sampler2D uGrass;uniform vec3 uGMean;varying vec3 vP;
+ vec3 tri(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(6.));w/=w.x+w.y+w.z;return (texture2D(uGrass,p.yz*s).rgb*w.x+texture2D(uGrass,p.xz*s).rgb*w.y+texture2D(uGrass,p.xy*s).rgb*w.z);}
+ void main(){vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.);
+  float a=sin(vP.x*.9+sin(vP.y*.7)*2.)*sin(vP.z*.8+sin(vP.x*.6)*2.)*.5+.5,b=sin(vP.x*3.1+vP.y*2.3)*sin(vP.z*2.7-vP.y*1.9)*.5+.5;
+  vec3 cy=vec3(.04,.044,.064)*(.85+.3*a)*(.9+.15*b)*(.55+1.3*d);
+  vec3 gt=tri(vP,n,.42)*.65+tri(vP*1.0,n,.11)*.35;gt=pow(gt,vec3(2.2));
+  vec3 gr=mix(vec3(.13,.33,.08),vec3(.21,.44,.11),a)*(.9+.18*b)*(.45+.9*d);gr*=mix(vec3(1.),gt/uGMean,.75)*1.25;
+  float wd=waterD(n),gd=wDepth(wd),dp=max(gd-WL,0.),fade=exp(-dp*.28);
+  float caus=pow(abs(sin(vP.x*4.+uTime*1.3+sin(vP.z*3.+uTime))*sin(vP.z*4.-uTime*1.1+sin(vP.y*3.))),3.);
+  /* lake bed: sand at the shore turning to dark silt in the deep middle, with light ripples in the shallows */
+  vec3 sand=vec3(.62,.55,.36)*(.55+.8*d),bed=mix(vec3(.2,.17,.12),vec3(.55,.5,.34),fade)*(.55+.8*d)+vec3(.28)*caus*fade;bed*=mix(vec3(.2,.5,.62),vec3(.95,1.,1.),fade*fade);
+  gr=mix(gr,sand,smoothstep(.32,.08,wd));gr=mix(gr,sand*mix(1.,.7,smoothstep(.1,WL,gd)),smoothstep(.02,-.02,wd));gr=mix(gr,bed,smoothstep(0.,.06,gd-WL));
+  vec3 kerb=vec3(.12,.13,.16)*(.6+d);cy=mix(cy,kerb*mix(.4,1.,fade),smoothstep(.4,.25,wd));
+  if(uNoir>.5){/* ink and paper: off-white ground, hatching where the light falls away, little ink tufts, a bold ink shoreline */
+   vec3 q=vP*2.6;float h1=smoothstep(.62,.7,fract(q.x+q.y*.6+q.z*.3)),h2=smoothstep(.62,.7,fract(-q.x*.4+q.y+q.z*.8));
+   float ink=0.;ink=max(ink,h1*(1.-smoothstep(.35,.6,d)));ink=max(ink,h2*(1.-smoothstep(.12,.3,d)));
+   vec3 cl=floor(vP*5.);float r=fract(sin(dot(cl,vec3(12.9898,78.233,37.719)))*43758.5453);vec3 lp=fract(vP*5.)-.5;ink=max(ink,step(.93,r)*smoothstep(.06,.02,abs(lp.x+lp.z*.3))*step(abs(lp.y),.35));
+   float paper=.9+.06*b;vec3 col=vec3(paper*(1.-.88*ink));
+   col=mix(col,vec3(.14)*(1.-.5*h1),smoothstep(.02,-.04,wd));col=mix(col,vec3(.03),smoothstep(.07,.0,abs(wd-.01)));
+   gl_FragColor=vec4(col,1.);return;}
+  gl_FragColor=vec4(mix(cy,gr,uEarth),1.);}`});
+/* the water surface: a see-through shell that only draws over water, clearer in the shallows, darker where the bed is deep */
+const waterMat=new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite:false,
+ vertexShader:`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`${WG}varying vec3 vP;
+ void main(){vec3 n=normalize(vP);float wd=waterD(n);float dp=wDepth(wd)-WL;if(dp<=0.)discard;float k=1.-exp(-dp*.32),d=max(dot(n,normalize(uLight)),0.),sh=ripple(vP);
+  if(uNoir>.5){/* an ink lake: near-black, with white cartoon ripple lines */float l=smoothstep(.6,.78,sh);gl_FragColor=vec4(vec3(.05)+vec3(.85)*l,.9);return;}
+  vec3 e=mix(vec3(.35,.7,.72),vec3(.03,.18,.36),k)*(.6+.6*d)+vec3(.6,.8,.9)*sh*sh*.16;
+  vec3 c=mix(vec3(.02,.06,.09),vec3(0.,.008,.025),k)+vec3(.05,.25,.35)*sh*sh*.25;float rim=smoothstep(.25,.02,dp);c+=vec3(.1,.9,1.)*1.6*rim;
+  gl_FragColor=vec4(mix(c,e,uEarth),mix(.06+sh*sh*.06+.55*k,max(mix(.45,.97,k),rim),1.-uEarth));}`});
+const water=new THREE.Mesh(new THREE.BufferGeometry(),waterMat);water.renderOrder=1;
+const planet=new THREE.Mesh(new THREE.BufferGeometry(),planetMat);scene.add(planet);scene.add(water);
+const PGEO=new Map();function planetGeo(r){const det=Math.max(56,Math.min(80,Math.round(r*.9))),k=r+'|'+det;if(!PGEO.has(k))PGEO.set(k,new THREE.IcosahedronGeometry(r,det));return PGEO.get(k);}
+function buildPlanet(){planet.geometry=planetGeo(R);water.geometry=planet.geometry;water.scale.setScalar(1-.35/R);}
+const atmoMat=new THREE.ShaderMaterial({uniforms:{uFade:{value:1},uA:{value:new THREE.Color()},uB:{value:new THREE.Color()}},side:THREE.BackSide,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,
+ vertexShader:`varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform float uFade;uniform vec3 uA,uB;varying vec3 vN;void main(){float i=pow(clamp(.62-dot(vN,vec3(0,0,1.)),0.,1.5),4.);vec3 c=mix(uA,uB,clamp(i*.5,0.,1.));gl_FragColor=vec4(c*min(i,1.4)*.45*uFade,1.);}`});
+const atmo=new THREE.Mesh(new THREE.SphereGeometry(1.14,64,48),atmoMat);scene.add(atmo);
+
+/* sky: stars, gas giant and flying cars for the city; clouds for the farm */
+const starMat=new THREE.PointsMaterial({size:1.8,sizeAttenuation:false,vertexColors:true,transparent:true});
+{const n=2600,p=new Float32Array(n*3),c=new Float32Array(n*3),v=new V3(),col=new THREE.Color();
+ for(let k=0;k<n;k++){v.randomDirection().multiplyScalar(2600+Math.random()*600);p.set([v.x,v.y,v.z],k*3);col.setHSL([.55,.85,.12,.6][k%4],.6,.55+Math.random()*.4);c.set([col.r,col.g,col.b],k*3);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));scene.add(new THREE.Points(g,starMat));}
+const giant=new THREE.Group();
+{const bands=cv(8,256,(c,w,h)=>{const cols=['#3a1450','#5a2068','#2a1040','#6a2a70','#40185a','#7a3a7a','#301248'];for(let y=0;y<h;y+=4){c.fillStyle=cols[Math.floor((Math.sin(y*.09)+Math.sin(y*.031)*2+3)*1.1)%cols.length];c.fillRect(0,y,w,4);}});
+ giant.position.set(-1500,620,-1900);giant.add(new THREE.Mesh(new THREE.SphereGeometry(380,64,48),new THREE.MeshBasicMaterial({map:tex(bands)})));
+ const r=new THREE.Mesh(new THREE.RingGeometry(470,720,128),new THREE.MeshBasicMaterial({color:0x9a5cff,transparent:true,opacity:.22,side:THREE.DoubleSide}));r.rotation.set(1.2,.3,0);giant.add(r);scene.add(giant);}
+const orbiters=(n,fast)=>Array.from({length:n},()=>{const axis=new V3().randomDirection(),base=new V3().randomDirection();base.addScaledVector(axis,-base.dot(axis)).normalize();
+  return{axis,base,sp:(fast?.012+Math.random()*.02:.004+Math.random()*.008)*(Math.random()<.5?-1:1),alt:Math.random(),s:.8+Math.random()*.8};});
+const cars=[0xff2fb4,0x19f0ff,0xffd400].map(col=>{const im=new THREE.InstancedMesh(new THREE.BoxGeometry(.22,.22,.9),new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(3)}),28);im.frustumCulled=false;scene.add(im);return{im,list:orbiters(28,true)};});
+const clouds=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),66);clouds.frustumCulled=false;scene.add(clouds);
+const cloudList=orbiters(22,false);
+const dummy=new THREE.Object3D(),qq=new THREE.Quaternion();
+function orbit(c,t,r){qq.setFromAxisAngle(c.axis,t*c.sp);const p=c.base.clone().applyQuaternion(qq),tan=new V3().crossVectors(c.axis,p).normalize();
+  dummy.position.copy(p).multiplyScalar(r);dummy.up.copy(p);dummy.lookAt(dummy.position.clone().add(tan));return{p,tan};}
+function updateSky(t){
+  if(theme==='cyber'){for(const{im,list}of cars){list.forEach((c,k)=>{orbit(c,t,R+17+R*(.1+.2*c.alt));dummy.scale.set(1,1,1);dummy.updateMatrix();im.setMatrixAt(k,dummy.matrix);});im.instanceMatrix.needsUpdate=true;}}
+  else{/* clouds stay solid, except in building mode when you zoom in close: then they fade so they don't block your view */
+    const zf=(maxDist()-cam.dist)/(maxDist()-6),op=fp||intro?1:zf<=.25?1:zf>=.5?.15:1-(zf-.25)/.25*.85,cm=clouds.material;if(Math.abs(cm.opacity-op)>.004||cm.transparent!==(op<1)){cm.opacity=op;const tr=op<1;if(cm.transparent!==tr){cm.transparent=tr;cm.depthWrite=!tr;cm.needsUpdate=true;}}
+    let n=0;for(const c of cloudList){for(let k=-1;k<=1;k++){const z=(.45+R*.035)*c.s,{p,tan}=orbit(c,t,R+6.5+R*.25*c.alt);dummy.position.addScaledVector(tan,k*1.3*z).addScaledVector(p,k?0:.35*z);
+    const fd=Math.min(1,Math.max(0,(dummy.position.distanceTo(camera.position)-1.2*z)/(1.5*z)));dummy.scale.set((k?1.1:1.5)*z*fd,(k?.7:1)*z*fd,1.1*z*fd);dummy.updateMatrix();clouds.setMatrixAt(n++,dummy.matrix);}}clouds.instanceMatrix.needsUpdate=true;}
+}
+
+
+
+/* ---------- lots: a building plot placed anywhere, turned any way, with its own square grid ----------
+   A lot is partly flattened (FLAT of the way from the planet's curve to a flat plane), and big lots on small
+   planets flatten less so the plinth under their edges stays below MAXLIFT. */
+const T=2,FLAT=.65,MAXLIFT=.6,LOT_TILE=25,LOT_SIZES=[2,3,4,5,6,8,10,12];
+const maxSide=()=>Math.min(12,Math.floor(R*.9/T));
+function prepLot(rec){const c=new V3(...rec.c).normalize(),ex=new V3(...rec.ex);ex.addScaledVector(c,-ex.dot(c)).normalize();const ez=new V3().crossVectors(ex,c);
+  /* sink the flat lot until the middle of its edges meets the ground: sunk deep: the corners barely stand proud, the middle dips into the planet (the ground there is pressed down to match) */
+  const mid=.95*T*Math.hypot(rec.w,rec.h)/2,sink=Math.max(0,Math.sqrt(R*R+mid*mid)-R-.02);return{c,ex,ez,w:rec.w,h:rec.h,k:1,s:sink};}  /* completely flat: the lot is a true plane touching the planet at its centre */
+/* grid coords (corners run 0..w, 0..h) and height Y -> world */
+function lp(F,gi,gj,Y,out=new V3()){const X=(gi-F.w/2)*T,Z=(gj-F.h/2)*T;return out.copy(F.c).multiplyScalar(R-(F.s||0)+Y).addScaledVector(F.ex,X).addScaledVector(F.ez,Z);}
+const lotUp=(F,gi,gj,Y)=>lp(F,gi,gj,Y+1).sub(lp(F,gi,gj,Y)).normalize();
+/* a direction on the planet -> lot coords (X,Z in metres from the lot centre) */
+function lotLocal(F,dir){const dc=dir.dot(F.c);if(dc<=.2)return null;const pl=R-(F.s||0),q=dir.clone().multiplyScalar(pl/dc).addScaledVector(F.c,-pl);return{X:q.dot(F.ex),Z:q.dot(F.ez)};}
+/* where a body actually is in a lot's frame: walls stand straight up the lot's normal, so use the real 3D point of your feet (not its shadow on the floor) */
+function lotAt(F,d,y){const pl=R-(F.s||0),k=R+y;return{X:k*d.dot(F.ex),Z:k*d.dot(F.ez),H:k*d.dot(F.c)-pl};}
+/* where the line from the planet's centre through d meets the lot's plane at height Y: grid coords and radial height */
+function lotPlaneAt(F,d,Y){const dc=d.dot(F.c);if(dc<=.2)return null;const t=(R-(F.s||0)+Y)/dc;return{gi:t*d.dot(F.ex)/T+F.w/2,gj:t*d.dot(F.ez)/T+F.h/2,h:t-R};}
+const insideLot=(F,dir,m)=>{const L=lotLocal(F,dir);return!!L&&Math.abs(L.X)<F.w*T/2+m&&Math.abs(L.Z)<F.h*T/2+m;};
+function lotGeo(F,tiles,Y,gridUV,sub=2){const pos=[],uv=[],idx=[],p=new V3();let n=0;
+  for(const[i,j]of tiles)for(let a=0;a<sub;a++)for(let b=0;b<sub;b++){
+    for(const[u,v]of[[a/sub,b/sub],[(a+1)/sub,b/sub],[(a+1)/sub,(b+1)/sub],[a/sub,(b+1)/sub]]){lp(F,i+u,j+v,Y,p);pos.push(p.x,p.y,p.z);uv.push(gridUV?i+u:u,gridUV?j+v:v);}
+    idx.push(n,n+3,n+2,n,n+2,n+1);n+=4;}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;}
+const allTiles=F=>{const l=[];for(let i=0;i<F.w;i++)for(let j=0;j<F.h;j++)l.push([i,j]);return l;};
+function frameOnLot(o,F,gi,gj,Y,r){
+  const p=lp(F,gi,gj,Y),up=lotUp(F,gi,gj,Y),x=lp(F,gi+.5,gj,Y).sub(lp(F,gi-.5,gj,Y));x.addScaledVector(up,-x.dot(up)).normalize();
+  o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,new V3().crossVectors(x,up)));
+  o.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),r*Math.PI/2));o.position.copy(p);}
+/* free placement: stand upright on the planet, facing f */
+function freeFrame(o,dir,f,lift){const up=dir.clone().normalize(),z=f.clone();z.addScaledVector(up,-z.dot(up)).normalize();const x=new V3().crossVectors(up,z);
+  o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,z));o.position.copy(up).multiplyScalar(R+lift);}
+
+/* ---------- water: lakes (centre + radius in metres) and rivers (points + width in metres) ---------- */
+const shoreF=(n,c)=>1+.14*Math.sin(n.x*7+c[0]*13+n.y*5)*Math.sin(n.z*6-n.x*4+c[2]*11)+.07*Math.sin(n.y*13+c[1]*17);
+function waterDist(dir,W=state.water){if(!W)return 1e9;let m=1e9;const n=dir;
+  for(const L of W.lakes)m=Math.min(m,(Math.acos(Math.max(-1,Math.min(1,n.x*L[0]+n.y*L[1]+n.z*L[2])))-L[3]/R*shoreF(n,L))*R);
+  for(const rv of W.rivers)for(let i=0;i+1<rv.length;i++){const A=new V3(rv[i][0],rv[i][1],rv[i][2]),B=new V3(rv[i+1][0],rv[i+1][1],rv[i+1][2]),ab=B.clone().sub(A);
+    const t=Math.max(0,Math.min(1,n.clone().sub(A).dot(ab)/ab.lengthSq()));m=Math.min(m,(n.clone().sub(A).addScaledVector(ab,-t).length()-(rv[i][3]+(rv[i+1][3]-rv[i][3])*t)/R)*R);}
+  return m;}
+/* random water for a world, kept clear of its lots and things; growing the planet adds more in the new space */
+/* rivers narrow (and so get shallower) over their last stretch, ending as a thin creek */
+function taperRiver(pts){const n=pts.length,w=Math.max(...pts.slice(1,4).map(q=>q[3]));
+  pts.forEach((q,i)=>{const t=i/(n-1);if(t>.45)q[3]=w*Math.max(.06,Math.pow(1-(t-.45)/.55,1.3));});return pts;}
+const FIB=Array.from({length:1500},(_,i)=>{const y=1-2*(i+.5)/1500,r=Math.sqrt(1-y*y),a=i*2.39996;return new V3(Math.cos(a)*r,y,Math.sin(a)*r);});
+function genWater(st){
+  const R0=(st.size||20)/2,keepR=R;R=R0;
+  try{st.water=st.water||{lakes:[],rivers:[]};const W=st.water,sc=Math.sqrt(R0/10);
+    const lots=Object.values(st.lots||{}).map(prepLot),things=Object.values(st.items||{}).filter(x=>!x.lot).map(x=>[new V3(...x.p),RAD[x.type]||.8]);
+    const clear=(d,rad,lakes)=>{if(lots.some(F=>insideLot(F,d,rad)||d.angleTo(F.c)*R0<rad))return false;if(things.some(([p,rr])=>d.distanceTo(p)*R0<rad+rr))return false;
+      if(lakes&&W.lakes.some(L=>d.angleTo(new V3(L[0],L[1],L[2]))*R0<rad+L[3]*1.2+1.2))return false;return true;};
+    const nl=Math.min(MAXL,1+Math.round(R0/7)),nr=Math.min(4,1+Math.round(R0/30)),MINR=3;
+    /* water covers a set share of the planet: each world picks 24-44% once and lakes are added (merging into seas) until it is reached, never above 50% */
+    W.target=W.target||(.24+Math.random()*.2);const cov=()=>FIB.reduce((a,d)=>a+(waterDist(d,W)<0?1:0),0)/FIB.length;let c=cov();
+    for(let k=0;k<500&&c<W.target&&W.lakes.length<MAXL;k++){const d=new V3().randomDirection(),rr=Math.max(MINR,(.3+Math.random()*.5)*R0);
+      if(!clear(d,rr*1.2+.8,false))continue;W.lakes.push([...d.toArray(),rr]);const c2=cov();if(c2>.5){W.lakes.pop();continue;}c=c2;}
+    for(let k=0;k<200&&W.rivers.length<nr;k++){
+      if(!W.lakes.length)break;const L=W.lakes[(Math.random()*W.lakes.length)|0];let p=new V3(L[0],L[1],L[2]);
+      let h=new V3().randomDirection();h.addScaledVector(p,-h.dot(p)).normalize();const w=(.4+Math.random()*.3)*sc,pts=[];
+      for(let q=0;q<16;q++){const inLake=W.lakes.some(l=>p.angleTo(new V3(l[0],l[1],l[2]))*R0<l[3]*.9);if(!inLake&&!clear(p,w+.7,false))break;pts.push([...p.toArray(),w*(q===0?1.4:1)]);
+        h.applyAxisAngle(p,(Math.random()-.5)*.8);const ax=new V3().crossVectors(p,h).normalize(),st2=1.5*sc/R0;p=p.clone().applyAxisAngle(ax,st2).normalize();h.applyAxisAngle(ax,st2);h.addScaledVector(p,-h.dot(p)).normalize();}
+      if(pts.length>=10&&(MAXRV-W.rivers.reduce((a,r)=>a+r.length+1,0))>pts.length+1)W.rivers.push(taperRiver(pts));}
+  }finally{R=keepR;}
+}
+function uploadLots(){const U=planetMat.uniforms;let n=0;for(const F of LF.values()){if(n>=24)break;U.uLotC.value[n].set(F.c.x,F.c.y,F.c.z,F.s||0);U.uLotX.value[n].set(F.ex.x,F.ex.y,F.ex.z,F.w*T/2);U.uLotH.value[n].set(F.h*T/2,0,0,0);n++;}
+  let FS=null;try{FS=fillShapes;}catch(e){}
+  if(FS)for(const S of FS.values()){if(n>=24||S.levels[0]!==0)continue;const c=S.at(.5,.5,0).normalize(),ex=S.at(1,.5,0).sub(S.at(0,.5,0));ex.addScaledVector(c,-ex.dot(c));ex.normalize();const ez=new V3().crossVectors(ex,c);
+    /* the floor follows the planet, so press the ground to a set height under it (measured in the shader's own projection) */
+    let hmin=1e9,hw=0,ln=0;for(let a=0;a<=4;a++)for(let b=0;b<=8;b++){const u=a/4,v=b/8;hmin=Math.min(hmin,S.hAt(u,v,.04));const d=S.at(u,v,0).normalize(),dc=d.dot(c);if(dc<.3)continue;const q=d.clone().multiplyScalar(1/dc).sub(c).multiplyScalar(R);hw=Math.max(hw,Math.abs(q.dot(ex)));ln=Math.max(ln,Math.abs(q.dot(ez)));}
+    const depth=-(hmin-.12);U.uLotC.value[n].set(c.x,c.y,c.z,depth);U.uLotX.value[n].set(ex.x,ex.y,ex.z,hw*(R-depth)/R);U.uLotH.value[n].set(ln*(R-depth)/R+.05,1,0,0);n++;}
+  U.uLotN.value=n;}
+function uploadWater(){const W=state.water||{lakes:[],rivers:[]},U=planetMat.uniforms;
+  W.lakes.slice(0,MAXL).forEach((L,i)=>U.uL.value[i].set(L[0],L[1],L[2],L[3]/R));U.uLN.value=Math.min(MAXL,W.lakes.length);
+  let n=0;for(const rv of W.rivers){for(const q of rv){if(n>=MAXRV)break;U.uRv.value[n++].set(q[0],q[1],q[2],q[3]/R);}if(n<MAXRV)U.uRv.value[n++].set(0,0,0,-1);}U.uRN.value=n;U.uR.value=R;}
+

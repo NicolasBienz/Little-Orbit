@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Little Orbit</title>
+<meta name="claude:search" content="A playable prototype of a life-sim building game on a tiny round planet. Players start on a grassy planet with a log cabin, plant and harvest wheat, carrots, corn, pumpkins and apples, keep chickens, fit wooden doors, place stairs and build up to two storeys, then pay to grow the planet and unlock a neon cyberpunk world with more levels. It looks like The Sims build mode wrapped around a small planet. You play a bouncy rubber-hose cartoon character.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
+<!--@css-->
+</head><body>
+<div id="boot">Planting the planet…</div>
+<canvas id="c" tabindex="0"></canvas>
+<header id="top">
+  <div class="acts panel">
+    <button id="bUndo" class="ico" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 7H5V3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.4 7A8 8 0 1 1 4.6 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <button id="bRedo" class="ico" title="Redo (Ctrl+Y)" aria-label="Redo"><svg style="transform:scaleX(-1)" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 7H5V3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.4 7A8 8 0 1 1 4.6 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <button id="bWalk" style="color:var(--gr)">Go back to world</button>
+    <button id="bWorlds" style="color:var(--cy)">Worlds</button>
+    <button id="views" title="Walls down · click for walls up (C)" aria-label="Wall view: walls down"><span data-v="down"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><polygon points="4,18 16,12 28,18 16,24" fill="currentColor" fill-opacity=".55" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><polygon points="4,18 16,24 16,27 4,21" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><polygon points="16,24 28,18 28,21 16,27" fill="currentColor" fill-opacity=".15" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></span><span data-v="up" hidden><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><polygon points="4,18 16,12 16,3 4,9" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><polygon points="16,12 28,18 28,9 16,3" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><polygon points="4,18 16,12 28,18 16,24" fill="currentColor" fill-opacity=".55" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><polygon points="4,18 16,24 16,27 4,21" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><polygon points="16,24 28,18 28,21 16,27" fill="currentColor" fill-opacity=".15" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></span><span data-v="all" hidden><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><polygon points="16,4 28,10 16,16 4,10" fill="currentColor" fill-opacity=".55" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><polygon points="4,10 16,16 16,29 4,23" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><polygon points="16,16 28,10 28,23 16,29" fill="currentColor" fill-opacity=".15" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></span></button>
+    <span class="lvl" id="lvlBox"><button id="lvlDn" aria-label="Go down a level" disabled>▼</button><b id="lvlN">Level 1 of 2</b><button id="lvlUp" aria-label="Go up a level">▲</button></span>
+    <button id="bPick" title="Select: click things to sell, move, store, recolour or mark them" aria-label="Select" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 3l12 8-5.2 1.3L15.6 19l-2.3 1.1-2.8-6.7L6 17z" fill="currentColor" fill-opacity=".9" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/><path d="M15.5 3.2l1.2-1.7M18.6 5.6l1.9-.8M12.2 2.6l-.3-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    <button id="bDel" title="Delete: click or drag over things to remove them" aria-label="Delete" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g transform="rotate(-40 12 12)"><rect x="6.5" y="3" width="11" height="6" rx="1.2" fill="currentColor"/><rect x="11" y="9" width="2.4" height="12" rx="1" fill="currentColor" fill-opacity=".75"/></g><path d="M3 21l3-3.5 1.5 1.8L10 16M17.5 19.5l1.8-2.2 1.7 1.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="bPin" title="Pin: click the ground to mark it on your map (middle click pins anywhere)" aria-label="Pin" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 22s-6.5-7.2-6.5-12a6.5 6.5 0 0 1 13 0c0 4.8-6.5 12-6.5 12z" fill="currentColor" fill-opacity=".85"/><circle cx="12" cy="10" r="2.6" fill="#0b0f1a"/></svg></button>
+  </div>
+</header>
+
+<div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><h2>Menu</h2><span class="mh"><button id="unstuck" title="Move you to the nearest free spot">Unstuck</button><button id="menuX">Resume</button></span></header>
+<div id="menuTabs" role="tablist"><button role="tab" data-m="set" aria-selected="true">Settings</button><button role="tab" data-m="char" aria-selected="false">Character</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button><button role="tab" data-m="tut" aria-selected="false">Tutorial</button></div>
+<div id="menuSet"><label>Volume <output id="oVol"></output><input id="sVol" type="range" min="0" max="100" step="1"></label>
+<label>Field of view (walking) <output id="oFov"></output><input id="sFov" type="range" min="55" max="110" step="1"></label>
+<label>Mouse sensitivity <output id="oSens"></output><input id="sSens" type="range" min="20" max="250" step="5"></label>
+<label class="chk"><input id="sHex" type="checkbox"> Show a triangle grid on the ground in building mode <span class="mnote">(G)</span></label>
+<p class="mnote">Press <b>Esc</b> any time to open this menu.</p></div>
+<section id="charSet" class="help" hidden>
+  <h3>Eyes</h3><div class="lookrow" data-look="pupil">
+    <button data-v="pie" title="Classic" aria-label="Classic eyes"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><ellipse cx="20" cy="20" rx="12" ry="16" fill="#fff" stroke="#111" stroke-width="2.5"/><path d="M20 9 A7 11 0 1 0 25.5 12 L20 20 Z" fill="#111"/></svg></button><button data-v="dot" title="Dots" aria-label="Dot eyes"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><ellipse cx="20" cy="20" rx="12" ry="16" fill="#fff" stroke="#111" stroke-width="2.5"/><circle cx="20" cy="21" r="4" fill="#111"/></svg></button><button data-v="heart" title="Hearts" aria-label="Heart eyes"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><ellipse cx="20" cy="20" rx="12" ry="16" fill="#fff" stroke="#111" stroke-width="2.5"/><path d="M20 28 C11 21 13 13 20 17 C27 13 29 21 20 28 Z" fill="#e0304a"/></svg></button><button data-v="sleepy" title="Sleepy" aria-label="Sleepy eyes"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><ellipse cx="20" cy="20" rx="12" ry="16" fill="#fff" stroke="#111" stroke-width="2.5"/><ellipse cx="20" cy="23" rx="7" ry="4.5" fill="#111"/><path d="M8 16 Q20 10 32 16" stroke="#111" stroke-width="2.5" fill="none"/></svg></button></div>
+  <h3>Hair colour</h3><div class="lookrow" data-look="hair"><button data-v="#1a1412" class="sw" style="background:#1a1412" title="Black" aria-label="Black hair"></button><button data-v="#6b3d1c" class="sw" style="background:#6b3d1c" title="Brown" aria-label="Brown hair"></button><button data-v="#d9a441" class="sw" style="background:#d9a441" title="Blonde" aria-label="Blonde hair"></button><button data-v="#c8462c" class="sw" style="background:#c8462c" title="Red" aria-label="Red hair"></button><button data-v="#9a9a9a" class="sw" style="background:#9a9a9a" title="Grey" aria-label="Grey hair"></button><button data-v="#3a7bd5" class="sw" style="background:#3a7bd5" title="Blue" aria-label="Blue hair"></button><button data-v="#e05aa8" class="sw" style="background:#e05aa8" title="Pink" aria-label="Pink hair"></button><button data-v="#46b85a" class="sw" style="background:#46b85a" title="Green" aria-label="Green hair"></button></div>
+  <h3>Double jump</h3><div class="lookrow" data-look="dj">
+    <button data-v="flip" title="Somersault"><span class="big">↻</span><small>Somersault</small></button><button data-v="spin" title="Spin"><span class="big">⟲</span><small>Spin</small></button><button data-v="star" title="Star jump"><span class="big">✶</span><small>Star jump</small></button></div>
+  <p class="mnote">Changes show on your character right away (press P while walking to see yourself).</p>
+</section>
+<section id="ctl" class="help" hidden>
+  <h3>Walking around</h3>
+  <dl>
+    <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Walk (arrow keys work too)</dd>
+    <dt>Mouse</dt><dd>Look around</dd>
+    <dt><kbd>Shift</kbd></dt><dd>Run</dd>
+    <dt><kbd>Space</kbd></dt><dd>Jump · press again in the air to double jump · in deep water swim up, and at the surface leap out</dd>
+    <dt>Wall run</dt><dd>Jump next to a wall while holding <kbd>W</kbd> to run along it · <kbd>Space</kbd> kicks off the wall</dd>
+    <dt>Middle click</dt><dd>Drop a map pin where you're looking (click a pin to remove it)</dd>
+    <dt><kbd>C</kbd></dt><dd>Dive under water</dd>
+    <dt>Click · <kbd>E</kbd></dt><dd>Pick up, chop, harvest, open doors, catch fish, talk to the alien</dd>
+    <dt><kbd>I</kbd></dt><dd>Inventory and crafting</dd>
+    <dt><kbd>M</kbd></dt><dd>Big map</dd>
+    <dt><kbd>Tab</kbd></dt><dd>Map pins</dd>
+    <dt><kbd>P</kbd></dt><dd>First or third person</dd>
+    <dt><kbd>1</kbd>–<kbd>6</kbd> · wheel</dt><dd>Pick a hotbar slot: the tool in it goes in your hand. Drag things from the inventory (I) onto the hotbar to arrange it · right-click a slot to empty it</dd>
+    <dt><kbd>T</kbd></dt><dd>Emote: your eyes spring out of your head (the camera swings round so you can see it)</dd>
+    <dt><kbd>B</kbd></dt><dd>Switch between walking and the planet editor</dd>
+    <dt><kbd>Esc</kbd></dt><dd>This menu</dd>
+  </dl>
+  <h3>Planet editor</h3>
+  <dl>
+    <dt>Left-drag</dt><dd>Move around the planet (Look tool)</dd>
+    <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Travel over the planet</dd>
+    <dt><kbd>Q</kbd> <kbd>E</kbd></dt><dd>Turn the camera</dd>
+    <dt>Right-drag</dt><dd>Orbit and tilt</dd>
+    <dt>Scroll</dt><dd>Zoom in and out</dd>
+    <dt>Double-click</dt><dd>Fly to that spot</dd>
+    <dt>Middle click</dt><dd>Drop a map pin there (click a pin to remove it) · the pin button is next to Delete</dd>
+    <dt><kbd>1</kbd>–<kbd>6</kbd></dt><dd>Look, Lot, Wall, Floor, Delete, Select area</dd>
+    <dt>Right-click</dt><dd>Turn the item or stairs you're placing 90° · with other tools, put the tool down</dd>
+    <dt><kbd>R</kbd></dt><dd>Turn what you're placing (45° steps outside, 90° on a lot)</dd>
+    <dt>Lot tool</dt><dd>Hold right click and drag, or <kbd>R</kbd> / <kbd>Shift</kbd>+<kbd>R</kbd>, to turn a new lot</dd>
+    <dt><kbd>PageUp</kbd> <kbd>PageDown</kbd></dt><dd>Go up or down a level (<kbd>]</kbd> <kbd>[</kbd> too)</dd>
+    <dt><kbd>C</kbd></dt><dd>Next wall view: walls down, outer walls, walls up</dd>
+    <dt><kbd>V</kbd></dt><dd>Switch to walls up and back</dd>
+    <dt><kbd>G</kbd></dt><dd>Show or hide the triangle grid on the ground (also in Settings)</dd>
+    <dt><kbd>Ctrl</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Y</kbd></dt><dd>Undo · Redo</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Cancel what you're doing, or open this menu</dd>
+  </dl>
+  <button id="bHelpX">Back to game</button>
+</section>
+<section id="tut" class="help" hidden>
+  <h3>Getting started</h3>
+  <p>You crash-landed on a tiny planet. Farm and gather to earn credits and materials, repair your rocket, and grow the planet bigger. At 50 m it turns into a neon city with up to 5 levels.</p>
+  <h3>Your rocket</h3>
+  <p>It holds what survived the crash: apple tree seeds, rocket fuel, a broken fabricator and a computer that needs power. Click it and choose Storage. Bring it wood, stone and food to repair it; each level lets your planet grow 10 m bigger, up to level 10.</p>
+  <h3>Farming</h3>
+  <p>Crops, animals and decorations go anywhere outside. When something is ripe a ◆ appears: walk up and click it to harvest. Only walking can collect things, not the editor.</p>
+  <h3>Lots and houses</h3>
+  <p>Houses go on lots. Lay one with the Lot tool, turn it any way (trees, rocks and sticks under it are cleared away), then build walls, doors, floors and ceilings on its grid. Close a room with walls all the way around and it automatically gets a floor on the level above. To link two buildings, pick Sky bridge and click a door on each: a curved walkway is built between them, even between different floors or across a long distance (₵30 a metre; remove it with the Delete tool). Use Select to click a lot and drag its arrows to resize it or its yellow handle to move it; turn on Align lots to snap lots to a grid. Stairs and ladders climb to the level above: put a floor tile up there next to where they end so you can step off. Floor and ceiling tiles right above stairs are left out automatically so there's room to climb through.</p>
+  <h3>Building</h3>
+  <p>Anything you place in building mode is built straight away. Furniture, decorations, crops and doors cost their price in credits (free if they come from your storage); walls, floors and ceilings are free.</p>
+  <h3>Crafting</h3>
+  <p>Press <kbd>I</kbd> to craft: rope, an axe for trees, a pickaxe for rocks, a hammer and a spear.</p>
+  <h3>Fishing</h3>
+  <p>Little dragon fish swim in the lakes and rivers and sometimes leap out and glide. Craft a spear (2 sticks, a small rock, a rope) and click a fish to catch it for 2 food. Caught fish come back after a few minutes.</p>
+  <h3>The alien helper</h3>
+  <p>A furry little alien lives on your planet. Walk up to him and click him to say hello; give him 3 food and a hammer (a stick, a stone and a rope) and he'll be your friend.</p>
+  <h3>The Select button</h3>
+  <p>The mouse button in the top bar. Turn it on and click a thing to sell it, move it, store it, mark it on the map or change its colour. Drag the middle of a wall to slide it (doors move with it), or near its end to stretch it.</p>
+  <h3>Map pins</h3>
+  <p>Mark places with the pin button in the top bar (next to Delete), a middle click, or Mark on map in any thing's menu. Press <kbd>Tab</kbd> to rename pins and give them an icon and colour. While walking, the corner map shows your planet from above and pins float in view with their distance.</p>
+  <h3>Water</h3>
+  <p>Lakes and rivers stay clear: nothing can be built on them except bridges.</p>
+  <h3>Copy and paste</h3>
+  <p>Use Select area to copy part of your planet, then paste it into any world.</p>
+  <h3>Worlds</h3>
+  <p>Save, switch between worlds and grow your planet from the Worlds button.</p>
+  <button id="bIntro">Replay intro</button> <button id="bHelpX2">Back to game</button>
+</section></section></div>
+<div id="toast" role="status"></div>
+<div id="hotbar" aria-label="Hotbar"></div><div id="hotbarName"></div>
+<div id="fpbar" class="panel"><span>WASD walk · Space jump · C dive · Shift run · click to pick up, chop or open doors · 1–6 or wheel hotbar · T emote · F friends · I inventory · M map · Tab pins · P view · Esc menu</span><button id="bFriends">👥 Friends</button><button id="bInv2">Inventory</button><button id="bEdit" style="color:var(--gr)">Planet editor (B)</button></div>
+<span id="credits" aria-label="Coins">₵ 4,000</span><section id="pins" class="panel" hidden aria-label="Map pins"><header><h2>Map pins</h2><button id="pinsX">Close</button></header><div id="pinsList"></div><button id="pinHere" style="margin-top:8px">📍 Pin where I am</button></section><section id="rinv" class="panel" hidden aria-label="Storage"><header><h2>📦 Storage</h2><button id="rinvX">Close</button></header><p class="rnote">Left-click a stack to pick it all up · right-click to pick up one more each time · click the other side to put it down.</p><div class="stCols"><div><h3>Storage</h3><div id="rinvList" class="stGrid" data-w="S"></div></div><div><h3>Your bag</h3><div id="rinvBag" class="stGrid" data-w="B"></div></div></div></section><div id="fillPanel" class="panel" hidden role="dialog" aria-label="Connector"></div><div id="cross"></div><div id="quest" role="status"></div><div id="minimap" aria-hidden="true"><div id="mmPins"></div><div id="mmArrow"></div><span id="mmKey">M</span></div><div id="pinHud" aria-hidden="true"></div><div id="bpTip"></div><div id="aBub" aria-hidden="true"></div>
+<div id="intro"><div id="introCap"></div><button id="introSkip">Skip</button><button id="introRegen">New world</button><button id="introOut">Get out</button><button id="introInv">📦 Storage</button></div>
+<section id="inv" hidden aria-label="Inventory">
+ <div class="ivSide ivL panel"><div class="ivHead">You</div><button id="custBtn" class="ivEdit" title="Customize your character" aria-label="Customize your character">✎</button><div id="charHome"><canvas id="charCv" width="200" height="280" aria-label="Your character"></canvas></div>
+  <div class="ivHead" style="margin-top:6px">Crafting</div><div id="invCraft"></div></div>
+ <div id="invBag" aria-label="Bag: click a thing to pick it up, click another slot to put it there"></div>
+ <div class="ivSide ivR"><div class="ivHead">Map</div><div id="invMap" aria-label="Map of where you are"><canvas id="invMapPins" width="400" height="400"></canvas></div></div>
+ <button id="invX" class="ivClose" aria-label="Close inventory">✕</button>
+</section>
+<div id="custom" class="panel" hidden><div class="cuHead">Customize your character<span><button id="cuCancel">Cancel</button><button id="cuOk" class="go">Confirm</button></span></div><div class="cuBody"><div id="cuPrev"></div><div id="cuCtl"></div></div></div>
+<div id="heldStack" hidden></div>
+<div id="craft" hidden><div class="panel"><canvas id="craftCv" width="360" height="270"></canvas><b id="craftT"></b></div></div>
+<section id="friends" class="panel" hidden aria-label="Friends"><header><h2>👥 Friends</h2><button id="frX">Close</button></header><div id="frBody"></div></section>
+<div id="scopeV" hidden><div class="ring"></div><div class="cap" id="scopeCap"></div></div>
+<div id="flyV" hidden><div class="port"></div><div class="cap" id="flyCap"></div></div><div id="fade"></div><div id="rrV" hidden></div><div id="dlg" hidden role="dialog" aria-live="polite"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgHint"></div></div>
+<section id="rcock" class="panel" hidden aria-label="Inside your rocket"><header><h2>🚀 Cockpit</h2><button id="rcOut">Climb out (E)</button></header><div id="rcBody"></div></section>
+<section id="rocket" class="panel" hidden aria-label="Your rocket"><header><h2>Your rocket</h2><button id="rkInv">🚀 Storage</button><button id="rkX">Close</button></header><div id="rkBody"></div></section>
+<div id="pop" class="panel" hidden role="dialog" aria-label="Object options"><b id="popT"></b><div id="popC" aria-label="Colours"></div>
+  <div class="pb" id="popB"></div></div>
+<section id="worlds" class="panel" hidden aria-label="Worlds">
+  <header><h2>Worlds</h2><span id="wcount"></span><button id="bWorldsX">Close</button></header>
+  <p id="wnote">Connecting to your saves…</p>
+  <div id="wlist"></div>
+</section>
+
+<nav id="dock" class="panel">
+  <div class="tabs"><span id="tabs"></span><span id="hint"></span></div>
+  <div id="tray"></div>
+</nav>
+
+<!--@models-->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+<!--@js-->
+</script>
+</body></html>
