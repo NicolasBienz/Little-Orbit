@@ -20,24 +20,24 @@ def save_img(name, arr):
     img.pixels.foreach_set(rgba[::-1].ravel()); img.filepath_raw=os.path.join(OUT,name+'.png'); img.file_format='PNG'; img.save(); return img
 N=512
 u=np.arange(N)/N; U,V=np.meshgrid(u,u)
-n1=tile_noise(N,6,1); n2=tile_noise(N,4,2); n3=tile_noise(N,6,11)
+n1=tile_noise(N,4,1); n2=tile_noise(N,3,2); n3=tile_noise(N,4,11)
 warp=V+0.035*(n1-0.5)
 ridge=0.5+0.5*np.sin(warp*6.283*14+1.5*(n3-.5))                       # 9 ridges around the log, running along it
-breaks=np.clip((tile_noise(N,5,12)-0.35)*3,0,1)           # furrows break up along the length
+breaks=np.clip((tile_noise(N,3,12)-0.35)*3,0,1)           # furrows break up along the length
 fur=np.clip(1-ridge*1.35,0,1)**0.9*(0.6+0.4*breaks)     # deep, narrow furrows
-cross=np.clip(np.abs(np.sin((U*9+2*n3)*6.283))**80,0,1)*(ridge>0.6)*0.35  # little horizontal cracks across the plates
+cross=np.zeros_like(U)  # little horizontal cracks across the plates
 base=np.array([0.45,0.36,0.27]); lite=np.array([0.62,0.55,0.46]); dark=np.array([0.12,0.09,0.07])
 bark=base*(1-n2[...,None]*0.4)+lite*(n2[...,None]*0.4)
 bark=bark*(1-fur[...,None])+dark*fur[...,None]
 bark=bark*(1-0.45*cross[...,None])
-moss=((tile_noise(N,5,5)>0.78)*fur*0.7)[...,None]
+moss=((tile_noise(N,3,5)>0.78)*fur*0.6)[...,None]
 bark=bark*(1-moss)+np.array([0.26,0.32,0.13])*moss
-bark=bark*(0.88+0.24*tile_noise(N,8,6))[...,None]
+bark=bark*(0.9+0.2*tile_noise(N,4,6))[...,None]
 BARK_RIDGE=(ridge,breaks,warp)
 img_bark=save_img('Bark',bark)
 x=(np.arange(N)+.5)/N*2-1; X,Y=np.meshgrid(x,x); r=np.sqrt(X**2+Y**2); a=np.arctan2(Y,X)
-rr=r*(1+0.04*np.sin(a*3+1)+0.03*np.sin(a*5))+0.015*(tile_noise(N,5,7)-.5)
-rings=(0.5+0.5*np.sin(rr*2*math.pi*16))**3
+rr=r*(1+0.04*np.sin(a*3+1)+0.03*np.sin(a*5))+0.01*(tile_noise(N,3,7)-.5)
+rings=(0.5+0.5*np.sin(rr*2*math.pi*11))**2
 endc=np.array([0.82,0.64,0.42])*(1-0.25*rings[...,None])
 endc=endc*(1-0.35*np.clip((r-0.75)/0.2,0,1))[...,None]
 cracks=np.zeros_like(r)
@@ -46,17 +46,17 @@ for ang in rng.random(5)*6.283:
     cracks=np.maximum(cracks,(d<0.012)*(r<0.6+0.3*rng.random())*(r>0.05))
 endc=endc*(1-0.75*cracks)[...,None]
 saw=0.5+0.5*np.sin((X*0.8+Y)*90+6*tile_noise(N,3,8))
-endc=endc*(0.93+0.07*saw)[...,None]
+
 pith=(r<0.04)[...,None]; endc=endc*(1-pith)+np.array([0.35,0.24,0.14])*pith
 rim=(r>0.93)[...,None]; endc=endc*(1-rim)+np.array([0.16,0.11,0.07])*rim
 img_end=save_img('EndGrain',endc)
-sn=tile_noise(N,6,9)
-grain=0.5+0.5*np.sin((V*30+4*sn)*6.283)
+sn=tile_noise(N,4,9)
+grain=0.5+0.5*np.sin((V*16+3*sn)*6.283)
 split=np.array([0.80,0.67,0.49])*(0.82+0.18*grain[...,None])
 for _ in range(3):
     cx,cy=rng.random(2); d=np.sqrt(((U-cx+.5)%1-.5)**2*4+((V-cy+.5)%1-.5)**2*16)
     kn=np.clip(1-d/0.06,0,1)[...,None]; split=split*(1-0.6*kn)+np.array([0.3,0.18,0.1])*0.6*kn
-split=split*(0.9+0.1*tile_noise(N,8,10))[...,None]
+split=split*(0.93+0.07*tile_noise(N,4,10))[...,None]
 img_split=save_img('SplitWood',split)
 def mat(name,img,rough):
     m=bpy.data.materials.new(name); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']
@@ -124,5 +124,5 @@ def log_mesh(name, seed, half=False):
     ob=bpy.data.objects.new(name,me); bpy.context.scene.collection.objects.link(ob); return ob
 objs=[log_mesh('Log_%d'%i,i+1) for i in range(3)]+[log_mesh('Half_%d'%i,10+i,half=True) for i in range(2)]
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,'logs.blend'))
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,'logs.glb'),export_format='GLB',export_image_format='JPEG',export_jpeg_quality=82,export_yup=True,export_apply=True)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,'logs.glb'),export_format='GLB',export_image_format='JPEG',export_jpeg_quality=92,export_yup=True,export_apply=True)
 print('OK',[(o.name,len(o.data.vertices),len(o.data.polygons)) for o in objs])

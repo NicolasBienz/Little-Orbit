@@ -14,41 +14,47 @@ function logsInUse(){const S=state;if(!S)return false;return Object.values(S.wal
   Object.values(S.items||{}).some(i=>LOG_ITEMS.has(i.type))||Object.values(S.lots||{}).some(l=>l.style==='log')||Object.values(S.fills||{}).some(f=>f.wall==='logw'||f.floor==='logf'||Object.values(f.tiles||{}).includes('logf'))||Object.values(S.bridges||{}).some(b=>b.style==='log');}
 let skyStyle='plank',lotStyle='earth';
 const LOG_PICK=new THREE.MeshBasicMaterial({visible:false});
+/* chinking: the mortar packed between a real cabin's logs; a thin strip of it inside every log wall so you can never see through */
+const CHINK=new THREE.MeshStandardMaterial({color:0x8a8174,roughness:1,metalness:0});
 const WALL_BY_ID=Object.fromEntries(WALLS.map(w=>[w.id,w])),FLOOR_BY_ID=Object.fromEntries(FLOORS.map(f=>[f.id,f]));
 const WALL_BY_LOG=id=>id==='logw',LOG_ITEMS=new Set(['logstairs','logbridge','longlogbridge']);
 /* a batch of log pieces, merged into one mesh per material when done */
 function logBatch(){return{Bark:[],End:[],Split:[],n:0};}
 const _lx=new V3(),_ly=new V3(),_lz=new V3(),_lm=new THREE.Matrix4();
 /* a round log from A to B (centre line), diameter d; `up` only sets which way it rolls */
+/* texture shifts stay between 0 and 1: huge texture coordinates lose precision on the graphics card and turn into speckle */
 function logPiece(B,A,Bp,up,d,seed=0,dz){if(!LOGM.ready)return;const L=A.distanceTo(Bp);if(L<.02)return;
   const v=LOGM.log[Math.abs(seed)%LOGM.log.length];_lx.copy(Bp).sub(A).normalize();
-  _ly.copy(up).addScaledVector(_lx,-up.dot(_lx)).normalize();const roll=(seed*2.399)%6.283;_lz.crossVectors(_lx,_ly);
+  _ly.copy(up).addScaledVector(_lx,-up.dot(_lx)).normalize();/* stacked logs (dz given) keep their height axis upright; loose ones roll freely */const roll=dz?((seed&1)?Math.PI:0):(seed*2.399)%6.283;_lz.crossVectors(_lx,_ly);
   const y=_ly.clone().multiplyScalar(Math.cos(roll)).addScaledVector(_lz,Math.sin(roll)),z=new V3().crossVectors(_lx,y);
   _lm.makeBasis(_lx.clone().multiplyScalar(L),y.multiplyScalar(d),z.multiplyScalar(dz||d)).setPosition(A.clone().add(Bp).multiplyScalar(.5));
-  for(const k in v){const g=v[k].clone().applyMatrix4(_lm);if(k==='Bark'){const uv=g.attributes.uv;const f=L/(Math.PI*d)/2;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*f+seed*.37);}B[k].push(g);}B.n++;}
+  for(const k in v){const g=v[k].clone().applyMatrix4(_lm);if(k==='Bark'){const uv=g.attributes.uv;const f=L/(Math.PI*d)/2;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*f+((seed*.37)%1));}B[k].push(g);}B.n++;}
 /* a split half log lying flat: its sawn face on top, on the line A to B, `w` wide and `t` thick, bark underneath */
 function halfPiece(B,A,Bp,up,w,t,seed=0){if(!LOGM.ready)return;const L=A.distanceTo(Bp);if(L<.02)return;
   const v=LOGM.half[Math.abs(seed)%LOGM.half.length];_lx.copy(Bp).sub(A).normalize();
   const zUp=up.clone().addScaledVector(_lx,-up.dot(_lx)).normalize(),z=zUp.clone().negate(),y=new V3().crossVectors(z,_lx);
   _lm.makeBasis(_lx.clone().multiplyScalar(L),y.multiplyScalar(w),z.multiplyScalar(2*t)).setPosition(A.clone().add(Bp).multiplyScalar(.5));
   for(const k in v){const g=v[k].clone().applyMatrix4(_lm);if(k==='Bark'){const uv=g.attributes.uv;const f=L/(Math.PI*w)/2;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*f);}
-    if(k==='Split'){const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*L/1.2+seed*.21,uv.getY(i)*w/1.2+seed*.13);}B[k].push(g);}B.n++;}
+    if(k==='Split'){const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*L/1.2+((seed*.21)%1),uv.getY(i)*w/1.2+((seed*.13)%1));}B[k].push(g);}B.n++;}
 function logFinish(B,g,tag){if(!B.n)return g;for(const k of['Bark','End','Split']){if(!B[k].length)continue;const geo=mergeGeometries(B[k],false);B[k].forEach(x=>x.dispose());if(!geo)continue;geo.computeBoundingSphere();
     const m=new THREE.Mesh(geo,LOGM.mats[k]);m.userData.own=1;if(tag)Object.assign(m.userData,tag);g.add(m);}return g;}
 const lhash=(s)=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h);};
 
 /* ---- walls: courses of logs. The two directions sit half a log apart, so at every corner they cross like a real cabin's ---- */
 function logWallRects(rec,F,rects,g){if(!LOGM.ready)return false;const B=logBatch(),L=(rec.l||0)*WALL_H,up=F.c,d=LOG_D,dir=rec.d?1:0,ext=.2/T,seed0=lhash(wk(rec.lot,rec.i,rec.j,rec.d,rec.l));
+  /* where the wall carries on straight into the next piece, the logs stop flush (overlapping logs flicker) */
+  const nb=(di)=>!!state.walls[wk(rec.lot,rec.d?rec.i:rec.i+di,rec.d?rec.j+di:rec.j,rec.d,rec.l)],cont0=nb(-1),cont1=nb(1);
+  for(const[t0,t1,y0,y1]of rects){const m=new THREE.Mesh(wallGeo(F,rec,t0,t1,y0,y1,.1,0),CHINK);m.userData.own=1;g.add(m);}
   const at=(t,Y)=>lp(F,rec.d?rec.i:rec.i+t,rec.d?rec.j+t:rec.j,Y);
   for(const[t0,t1,y0,y1]of rects){const n=Math.ceil(WALL_H/d)+1;
     for(let k=-1;k<n;k++){const c=L+(dir?k*d:d/2+k*d);if(c<y0-d*.26||c>=y1-d*.26)continue;
-      const a=t0===0?-ext:t0,b=t1===1?1+ext:t1,s=seed0+k*7+Math.round(t0*13);
+      const a=t0===0?(cont0?0:-ext):t0,b=t1===1?(cont1?1:1+ext):t1,s=seed0+k*7+Math.round(t0*13),hh=d*(1.14+(s%4)*.015);
       /* alternate which end is thick, like a real stack of logs */
-      if(k%2)logPiece(B,at(b,c),at(a,c),up,d*(.96+(s%5)*.02),s);else logPiece(B,at(a,c),at(b,c),up,d*(.96+(s%5)*.02),s);}}
+      if(k%2)logPiece(B,at(b,c),at(a,c),up,hh,s,d*.98);else logPiece(B,at(a,c),at(b,c),up,hh,s,d*.98);}}
   logFinish(B,g);return true;}
 /* ---- floors: split logs, sawn side up ---- */
 function logFloorTile(F,i,j,Y,g){if(!LOGM.ready)return false;const B=logBatch(),n=5,up=F.c;
-  for(let k=0;k<n;k++){const a=i+(k+.5)/n,s=lhash(i*97+j*13+k);halfPiece(B,lp(F,a,j-.004,Y),lp(F,a,j+1.004,Y),up,T/n*1.04,.12,s);}
+  for(let k=0;k<n;k++){const a=i+(k+.5)/n,s=lhash(i*97+j*13+k),Yk=Y+(s%3)*.003;halfPiece(B,lp(F,a,j+.002,Yk),lp(F,a,j+.998,Yk),up,T/n*.995,.12,s);}
   logFinish(B,g);return true;}
 /* ---- stairs: two stringer logs and split-log treads (same 10 steps and hitboxes as the plank stairs) ---- */
 function logStairs(g){if(!LOGM.ready){steps(g,WOOD);return;}const B=logBatch(),up=new V3(0,1,0),run=1.8,n=10;
@@ -58,7 +64,7 @@ function logStairs(g){if(!LOGM.ready){steps(g,WOOD);return;}const B=logBatch(),u
   logFinish(B,g);}
 /* ---- bridges: the same arch as the plank bridges, built from split-log deck boards, log stringers, posts and rails ---- */
 function logBridge(g,len){if(!LOGM.ready){archBridge(g,len,WOOD,WOOD_D,false);return;}const B=logBatch(),H=.42,W=1.3,y=z=>.14+H*Math.cos(Math.PI*z/len),up=new V3(0,1,0);
-  const n=Math.round(len/.24);for(let k=0;k<n;k++){const z=-len/2+(k+.5)*len/n;halfPiece(B,new V3(-W/2,y(z)+.04,z),new V3(W/2,y(z)+.04,z),up,len/n*1.03,.1,k*5+1);}
+  const n=Math.round(len/.24);for(let k=0;k<n;k++){const z=-len/2+(k+.5)*len/n;halfPiece(B,new V3(-W/2,y(z)+.04+(k%3)*.003,z),new V3(W/2,y(z)+.04+(k%3)*.003,z),up,len/n*.99,.1,k*5+1);}
   const seg=8;for(const x of[-.42,.42]){for(let k=0;k<seg;k++){const z0=-len/2+k*len/seg,z1=z0+len/seg;logPiece(B,new V3(x,y(z0)-.12,z0-.02),new V3(x,y(z1)-.12,z1+.02),up,.16,k+(x>0?20:0));}}
   for(const x of[-W/2+.06,W/2-.06]){const posts=[];for(let z=-len/2+.15;z<=len/2-.1;z+=len/Math.round(len))posts.push(z);
     for(const z of posts)logPiece(B,new V3(x,y(z)-.02,z),new V3(x,y(z)+.72,z),new V3(0,0,1),.1,Math.round(z*10));
@@ -70,17 +76,17 @@ function logFillWalls(S,g,TY){if(!LOGM.ready)return false;const B=logBatch(),d=L
   for(const u of[0,1]){let Ymin=base;for(let j=0;j<=8;j++){const v=j/8,dd=S.at(u,v,0).normalize();Ymin=Math.min(Ymin,groundH(dd)-S.hAt(u,v,0)-.3);}
     for(let k=Math.floor((Ymin-base)/d);;k++){const Y=base+d/2+k*d;if(Y>TY-d*.3)break;
       for(let j=0;j<NV;j++){const v0=j/NV,v1=(j+1)/NV,a=S.at(u,v0-(j===0?.03:0),Y),b=S.at(u,v1+(j===NV-1?.03:.004),Y),up=S.at(u,(v0+v1)/2,Y+.5).sub(S.at(u,(v0+v1)/2,Y)).normalize();
-        logPiece(B,a,b,up,d*.98,k*5+j*3+u*17);}}}
+        logPiece(B,a,b,up,d*1.14,k*5+j*3+u*17,d*.98);}}}
   logFinish(B,g);return true;}
 function logFillTile(S,a,b,nU,nV,Y,g){if(!LOGM.ready)return false;const B=logBatch(),n=4;
   for(let k=0;k<n;k++){const u=(a+(k+.5)/n)/nU,v0=b/nV,v1=(b+1)/nV,A=S.at(u,v0,Y),Bp=S.at(u,v1,Y),up=S.at(u,(v0+v1)/2,Y+.5).sub(S.at(u,(v0+v1)/2,Y)).normalize();
-    const w=S.at(a/nU,(v0+v1)/2,Y).distanceTo(S.at((a+1)/nU,(v0+v1)/2,Y))/n;halfPiece(B,A,Bp,up,w*1.04,.11,a*31+b*7+k);}
+    const w=S.at(a/nU,(v0+v1)/2,Y).distanceTo(S.at((a+1)/nU,(v0+v1)/2,Y))/n,jy=((a+k)%3)*.003;halfPiece(B,A.addScaledVector(up,jy),Bp.addScaledVector(up,jy),up,w*.99,.11,a*31+b*7+k);}
   logFinish(B,g);return true;}
 /* ---- sky bridges: split-log deck across the walkway, log rails on log posts ---- */
 function logSky(P,side,up,g){if(!LOGM.ready)return false;const B=logBatch(),hw=SKY_W/2;let acc=0,next=0;const posts=[];
   for(let q=0;q<P.N;q++){const a=P.pts[q],b=P.pts[q+1],seg=a.distanceTo(b),n=Math.max(1,Math.round(seg/.24));
     for(let k=0;k<n;k++){const t=(k+.5)/n,c=a.clone().lerp(b,t),S=side[q].clone().lerp(side[q+1],t).normalize(),U=up[q].clone().lerp(up[q+1],t).normalize();
-      halfPiece(B,c.clone().addScaledVector(S,-hw),c.clone().addScaledVector(S,hw),U,seg/n*1.03,.11,q*9+k);}}
+      halfPiece(B,c.clone().addScaledVector(S,-hw),c.clone().addScaledVector(U,(k%3)*.003).addScaledVector(S,hw),U,seg/n*.99,.11,q*9+k);}}
   for(let q=0;q<=P.N;q++){if(q)acc+=P.pts[q].distanceTo(P.pts[q-1]);if(acc<next&&q!==P.N)continue;next=acc+1.1;posts.push(q);}
   for(const s2 of[-1,1]){const pt=(q,h)=>P.pts[q].clone().addScaledVector(side[q],s2*(hw-.06)).addScaledVector(up[q],h);
     for(const q of posts)logPiece(B,pt(q,-.02),pt(q,.95),side[q],.1,q+(s2>0?50:0));
@@ -94,5 +100,5 @@ function logLotSkirt(F,top,g){if(!LOGM.ready)return false;const B=logBatch(),d=L
   const n=Math.ceil(depth/d)+1;
   for(const[[a0,b0],[a1,b1],dir]of edges){const dx=(a1-a0)?ext:0,dz=(b1-b0)?ext:0;
     for(let k=0;k<n;k++){const Y=top-d/2-k*d-(dir?d/2:0)+.02,s=lhash(F.w*7+F.h*3+k*11+dir*5+a0+b0);
-      logPiece(B,lp(F,a0-dx,b0-dz,Y),lp(F,a1+dx,b1+dz,Y),up,d,s);}}
+      logPiece(B,lp(F,a0-dx,b0-dz,Y),lp(F,a1+dx,b1+dz,Y),up,d*1.12,s,d*.98);}}
   logFinish(B,g);return true;}

@@ -107,7 +107,7 @@ function fillMesh(S,f,ghostMat){/* in the editor's cut-away view, match the hous
   if(topY>=S.top){tiles(S.top,'r');sheet(S.top-.08,FILL_ROOF,true);}
   /* the two open sides: walls from under the ground up to the roof, built on the same verticals as the two lots
      (blending from one to the other), so their edges meet the houses' corners all the way down */
-  if(!ghostMat&&f.wall==='logw'&&LOGM.ready){logFillWalls(S,g,topY>=S.top?S.top+.05:topY);return g;}
+  if(!ghostMat&&f.wall==='logw'&&LOGM.ready){logFillWalls(S,g,topY>=S.top?S.top+.05:topY);wm.body=CHINK;}
   for(const u of[0,1]){const pos=[],uv=[],idx=[],NH=6,TY=topY>=S.top?S.top+.05:topY,base=S.levels[0]*WALL_H;
     for(let j=0;j<=NV;j++){const v=j/NV,d=S.at(u,v,0).normalize(),Yb=Math.min(groundH(d)-S.hAt(u,v,0),base)-1.4;
       for(let k=0;k<=NH;k++){const Y=Yb+(TY-Yb)*k/NH,p=S.at(u,v,Y);pos.push(p.x,p.y,p.z);uv.push(v*S.gap/2,(Y-base)/WALL_H);}}

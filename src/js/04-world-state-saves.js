@@ -94,7 +94,7 @@ function slab(F,top,sideMat,topMat){
   const sk=new THREE.Mesh(sg,theme==='cyber'?sideMat:FWALL.earth);sk.userData.own=1;g.add(sk);return g;}
 function makeLot(rec,key){const g=slab(LF.get(key),.015,FSIDE[theme]||FSIDE.earth,FOUND[theme]||FOUND.earth);
   /* log foundation: the earth skirt becomes a crib of stacked logs */
-  if(rec.style==='log'&&LOGM.ready){const sk=g.children[1];if(sk)g.remove(sk);logLotSkirt(LF.get(key),.015,g);}return g;}
+  if(rec.style==='log'&&LOGM.ready)logLotSkirt(LF.get(key),.015,g);return g;}
 function addObj(kind,key,rec){const o=kind==='walls'?makeWall(rec):kind==='floors'?makeFloor(rec):kind==='lots'?makeLot(rec,key):makeItem(rec);if(rec.bp)blueprintify(o,rec.bp);
   Object.assign(o.userData,{kind,key,l:rec.l||0});o.visible=showAll||(rec.l||0)<=lvl;groups[kind].add(o);objs[kind].set(key,o);if(o.userData.anim&&!rec.bp)anims.add(o);if(kind==='items'&&rec.lot&&isStair(rec)){o.userData.stairHole=1;refreshHole(key);}}
 function removeObj(kind,key){const o=objs[kind].get(key);if(!o)return;o.removeFromParent();anims.delete(o);o.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});objs[kind].delete(key);if(kind==='items'&&o.userData.stairHole)setTimeout(()=>refreshHole(key),0);}
