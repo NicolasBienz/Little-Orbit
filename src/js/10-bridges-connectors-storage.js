@@ -190,7 +190,7 @@ function unstuck(){if(!fp){toast('Unstuck works while you are walking around');r
       const h=pass?groundH(d):fpGround(d,y0+.5,.6);if(!pass&&Math.abs(h-y0)>1.2)continue;if(ok(d,h))pick=[d,h];}}if(pick)break;}
   if(!pick){const d=findSpot(P);pick=[d,groundH(d)];}
   const q=new THREE.Quaternion().setFromUnitVectors(fp.p,pick[0]);fp.p.copy(pick[0]);fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();
-  fp.y=pick[1];fp.vy=0;fp.wr=null;fp.kick=null;fp.grab=0;fp.dj=0;fp.wrT=0;closeMenu();try{const r=canvas.requestPointerLock();r&&r.catch&&r.catch(()=>{});}catch(e){}toast('Unstuck!');}
+  fp.y=pick[1];fp.vy=0;fp.wr=null;fp.kick=null;fp.grab=0;fp.dj=0;fp.wrT=0;closeMenu();lockPointer();toast('Unstuck!');}
 $('menuX').onclick=closeMenu;$('unstuck').onclick=unstuck;$('menuWrap').addEventListener('pointerdown',e=>{if(e.target===$('menuWrap'))closeMenu();});
 /* sound effects, made on the fly (no files) */
 let actx=null,sfxGain=null;

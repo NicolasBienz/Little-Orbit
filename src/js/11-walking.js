@@ -105,7 +105,7 @@ function enterFP(spawn,lookAt){if(fp)return;closePop();deselectLot();setTool('lo
   fpPrev={showAll,cutaway};showAll=true;cutaway=false;rebuild();overlay.visible=false;
   const p=(spawn||findSpot(cam.f.clone())).clone().normalize();let f=lookAt?lookAt.clone().sub(p):cam.t.clone();f.addScaledVector(p,-f.dot(p));if(f.lengthSq()<1e-8)f=basisAt(p)[0];f.normalize();
   fp={p,f,pitch:-Math.min(.6,Math.acos(R/(R+1.6))*.85),h:groundH(p),jy:0,vy:0,swim:false,tp:SET.view==='third'};lastP.copy(p);/* tiny planets: the horizon sits well below eye level */document.body.classList.add('fp');camera.fov=SET.fov;camera.updateProjectionMatrix();
-  try{const r=canvas.requestPointerLock();r&&r.catch&&r.catch(()=>{});}catch(e){}}
+  lockPointer();}
 function exitFP(){if(!fp)return;if(fp.inRocket)exitRocket();cam.f.copy(fp.p);cam.t.copy(fp.f);cam.dist=Math.min(cam.dist,24);fp=null;document.body.classList.remove('fp','swim');try{document.exitPointerLock();}catch(e){}
   camera.fov=50;camera.updateProjectionMatrix();showAll=fpPrev.showAll;cutaway=fpPrev.cutaway;rebuild();overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;}
 /* the door you're pointing at while walking, on any floor: hitting its frame or the wall it sits in counts too */
@@ -149,7 +149,19 @@ function fpInteract(how){if(dlg){advanceDlg();return;}if(pickLeaf())return;aimCe
   if(how!=='key'){const fr=farRocket();if(fr&&fr.it.float)return towRocket(fr.k);}if(alienAt(5))return alienSay();const B=bpAt(5);if(!B){const F=fishAt(6);if(F)return spearFish(F);}if(B)return deposit(B);const r=ripeAt(4.5);if(r)return harvest(r);
   {const dr=fpDoorAt(5);if(dr){clickDoor(dr);return;}}
   const o=pickObj([groups.walls,groups.items],5);if(!o||(heldItem()==='hoe'&&!(o.userData.kind==='doors'||state.items[o.userData.key]?.type==='wreck'))){if(heldItem()==='hoe')hoeDig();return;}if(o.userData.kind==='doors'){if(state.doors[o.userData.key]?.bp)return;return clickDoor(o);}const it_=state.items[o.userData.key];if(it_?.type==='wreck'){if(how==='key'){if(rocketDist(it_)>3)return toast('Get closer to the rocket to open its storage');openRinv();return;}if(it_.float)return towRocket(o.userData.key);enterRocket();return;}if(it_?.type==='telescope'){enterScope(o);return;}}
-document.addEventListener('mousemove',e=>{if(fp&&!$('inv').hidden)return;if(fp&&fp.inRocket&&document.pointerLockElement===canvas){rocketLook(e.movementX,e.movementY);return;}if(scope&&document.pointerLockElement===canvas){scopeLook(e.movementX,e.movementY);return;}if(fp&&document.pointerLockElement===canvas)fpLook(e.movementX,e.movementY);});
+/* mouse look: ask for raw mouse input (no OS acceleration, and it avoids a Chrome bug that sometimes reports one huge jump);
+   if raw input isn't supported, fall back to a normal lock */
+function lockPointer(){try{const r=canvas.requestPointerLock({unadjustedMovement:true});
+  if(r&&r.catch)r.catch(()=>{try{const r2=canvas.requestPointerLock();r2&&r2.catch&&r2.catch(()=>{});}catch(e){}});}
+  catch(e){try{canvas.requestPointerLock();}catch(e2){}}}
+/* backup: drop a lone mouse event far bigger than your recent movement (a real fast flick builds up over several events) */
+let mAvg=0,mOdd=0,mFresh=true;
+function lookDelta(e){const dx=e.movementX||0,dy=e.movementY||0,m=Math.hypot(dx,dy);
+  if(mFresh){mFresh=false;if(m>60)return null;}
+  if(m>150&&m>mAvg*6+60&&mOdd<2){mOdd++;return null;}
+  mOdd=0;mAvg=mAvg*.75+m*.25;return[dx,dy];}
+document.addEventListener('pointerlockchange',()=>{mFresh=true;mAvg=0;mOdd=0;});
+document.addEventListener('mousemove',e=>{if(fp&&!$('inv').hidden)return;if(document.pointerLockElement!==canvas)return;const D=lookDelta(e);if(!D)return;e={movementX:D[0],movementY:D[1]};if(fp&&fp.inRocket&&document.pointerLockElement===canvas){rocketLook(e.movementX,e.movementY);return;}if(scope&&document.pointerLockElement===canvas){scopeLook(e.movementX,e.movementY);return;}if(fp&&document.pointerLockElement===canvas)fpLook(e.movementX,e.movementY);});
 document.addEventListener('pointerlockchange',()=>{if(fp&&document.pointerLockElement!==canvas)setTimeout(()=>{if(fp&&!document.pointerLockElement&&$('inv').hidden&&$('pins').hidden&&$('craft').hidden&&$('rocket').hidden&&$('rinv').hidden&&$('menuWrap').hidden&&!fp.inRocket&&!scope&&!flight&&$('friends').hidden)openMenu();},60);});
 $('bWalk').onclick=()=>enterFP();$('bEdit').onclick=()=>{if(state.visit)return toast(`You're visiting ${worldName(here())} · you can only build at home`);exitFP();};
 
