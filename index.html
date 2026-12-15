@@ -2636,7 +2636,7 @@ function mountScreen(mdl){if(!CK.cv){CK.cv=document.createElement('canvas');CK.c
 function unmountScreen(){if(CK.g){CK.g.parent?.remove(CK.g);CK.g=null;CK.scr=null;}}
 /* what a world's row says, and whether you can fly there */
 function worldRow(id){const L=profile.level,req=id==='home'?0:WORLDS[id]?.req||1,fuel=(profile.engSeed||0)+(profile.res.birdseed||0)+(rinv().birdseed||0);
-  if(id===here())return{ok:false,note:"You're here"};if(id==='noir'&&!storyOpen('noir'))return{ok:false,note:'Locked'};if(L<1)return{ok:false,note:'Repair the rocket first'};if(L<req)return{ok:false,note:`Needs rocket level ${req}`};if(!fuel)return{ok:false,note:'No birdseed'};return{ok:true,note:'Fly ▶'};}
+  if(id===here())return{ok:false,note:"You're here"};if(id==='noir'&&!storyOpen('noir'))return{ok:false,note:'Locked'};if(L<1)return{ok:false,note:'Repair the rocket first'};if(L<req)return{ok:false,note:`Needs rocket level ${req}`};if(!fuel&&!isFriendWorld(id))return{ok:false,note:'No birdseed'};return{ok:true,note:'Fly ▶'};}
 const WORLD_DOT={home:['#5fd068','#2e8a3a'],pip:['#6aa8ff','#2f5fb8'],noir:['#f2f2f2','#222222'],nhome:['#ffd26a','#c9742a']};
 function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d'),W=CK_W,H=CK_H;CK.btns=[];
   /* a calm dark screen with a faint glow */
@@ -2669,9 +2669,12 @@ function screenClick(cx,cy){const b=screenHit(cx,cy);if(!b)return;
   if(k.startsWith('w:')){launchTo(k.slice(2));return;}
   if(k==='repair'){try{document.exitPointerLock();}catch(e){}$('rocket').hidden=false;renderRocket();}}
 /* the normal launch: the bird eats from its own store first, then from your bag, then from the rocket's storage, and runs us off */
-function launchTo(dest){if(!worldRow(dest).ok)return false;const S=rinv();
-  if((profile.engSeed||0)>0)profile.engSeed--;else{const src=(profile.res.birdseed||0)>0?profile.res:(S.birdseed||0)>0?S:null;if(!src){toast('No birdseed');return false;}src.birdseed--;}
-  saveProfile();engLabel();renderInv();rkDest=dest;renderCock();prepareDest(dest);playEngine(()=>startFlight(dest));return true;}
+/* visiting a friend is free: the engine bird is too excited to eat */
+const isFriendWorld=id=>id==='pip';
+function launchTo(dest){if(!worldRow(dest).ok)return false;const S=rinv(),free=isFriendWorld(dest);
+  if(free)setTimeout(()=>toast("Birdie is so excited to see your friend that she doesn't want food",true),300);
+  else if((profile.engSeed||0)>0)profile.engSeed--;else{const src=(profile.res.birdseed||0)>0?profile.res:(S.birdseed||0)>0?S:null;if(!src){toast('No birdseed');return false;}src.birdseed--;}
+  saveProfile();engLabel();renderInv();rkDest=dest;renderCock();prepareDest(dest);playEngine(()=>startFlight(dest),free);return true;}
 setInterval(()=>{if(rkInside&&!flight)renderCock();},500);
 /* ---------- the engine: a little box on the cabin floor. Inside, a round, goggled bird in a running wheel.
    The box stays shut until you feed the engine; then the hatch drops open, it eats, and it runs the rocket into space ---------- */
@@ -2774,16 +2777,16 @@ function engMove(op){const S=rinv(),from=()=>(profile.res.birdseed||0)>0?profile
   saveProfile();renderInv();renderEngine();renderCock();}
 function engineChirp(d=0){try{tone(2300,3100,.05,'sine',.05,d);tone(2600,3400,.05,'sine',.05,d+.08);}catch(e){}}
 /* the show: camera to the box, hatch opens, seeds, pecking, goggles down, run */
-function playEngine(done){if(!ENG.g||!rkInside){done();return;}rkInside.yaw=0;
-  ENG.cine={t:0,last:performance.now(),done,snd:{}};ENG.bird.visible=true;
+function playEngine(done,noFood){if(!ENG.g||!rkInside){done();return;}rkInside.yaw=0;
+  ENG.cine={t:0,last:performance.now(),done,snd:{},noFood:!!noFood};ENG.bird.visible=true;
   const s=ENG.seeds;s.forEach(m=>ENG.g.remove(m));s.length=0;
   for(let i=0;i<7;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),eMat(0xe8c86a));m.scale.set(1,.7,1.3);m.visible=false;m.userData={x:.75+(Math.random()-.5)*.18,z:.38+(Math.random()-.5)*.14,d:i*.07};ENG.g.add(m);s.push(m);}}
 const sst=(a,b,t)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k);};
 function engineUpdate(){const C=ENG.cine;if(!C)return null;const now=performance.now(),dt=Math.min(.05,(now-C.last)/1000);C.last=now;C.t+=dt;const t=C.t,U=ENG.bird.userData,once=(k,f)=>{if(!C.snd[k]){C.snd[k]=1;f();}};
   /* hatch */ENG.hatch.rotation.x=1.72*sst(.7,1.4,t);once('open',()=>{try{noise(.3,900,1,.08,'bandpass');}catch(e){}});
   /* seeds pour into the dish (1.5-2.1), then get eaten one by one (2.2-3.4) */
-  ENG.seeds.forEach((m,i)=>{const td=1.5+m.userData.d,fall=sst(td,td+.35,t);m.visible=t>td&&t<2.3+i*.16;m.position.set(m.userData.x,.1+(1-fall)*1.6,m.userData.z);});
-  if(t>1.5)once('pour',()=>{try{noise(.6,3000,1,.05,'highpass');}catch(e){}});
+  ENG.seeds.forEach((m,i)=>{const td=1.5+m.userData.d,fall=sst(td,td+.35,t);m.visible=!C.noFood&&t>td&&t<2.3+i*.16;m.position.set(m.userData.x,.1+(1-fall)*1.6,m.userData.z);});
+  if(t>1.5&&!C.noFood)once('pour',()=>{try{noise(.6,3000,1,.05,'highpass');}catch(e){}});
   const B=ENG.bird;let face=0,lean=0,run=0;
   if(t<1.4){face=0;U.head.rotation.x=.25;}/* dozing */
   else if(t<2.1){face=.9*sst(1.4,1.8,t);U.head.rotation.x=.25*(1-sst(1.4,1.7,t));once('wake',()=>engineChirp());}
