@@ -30,8 +30,8 @@ float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uL
     The shore slopes the same everywhere. Out from the shore, bigger planets get a sea floor with relief: rolling deeps and
     rises, trenches, and ridges that climb toward the light (none on the smallest planet). Mirrored by bedDepth() in 11-walking */
  float seaN(vec3 p){return .55*sin(.071*p.x+1.3+.6*sin(.05*p.z))*sin(.083*p.y+.4+.5*sin(.06*p.x))+.3*sin(.13*p.z+2.1+.9*sin(.09*p.x))*sin(.15*p.x-.7+.4*sin(.11*p.y))+.15*sin(.29*p.y+1.)*sin(.31*p.z+.3);}
- float seaR(vec3 p){float r=1.-abs(sin(.11*p.x+.17*p.y-.5+.7*sin(.07*p.z))*sin(.12*p.z-.09*p.x+1.7));return r*r*r;}
- float wDepth(float wd,vec3 n){if(wd>=0.)return 0.;float k=max(1.,uR/10.),base=3.4*k*(1.-exp(wd*1.1/k))*smoothstep(0.,-.5,wd);
+ float seaR(vec3 p){float s=sin(.11*p.x+.17*p.y-.5+.7*sin(.07*p.z))*sin(.12*p.z-.09*p.x+1.7),r=1.-s*s;r*=r;return r*r;}   /* rounded crests, no creases */
+ float wDepth(float wd,vec3 n){if(wd>=0.)return 0.;float k=max(1.,uR/10.),base=3.4*k*(1.-exp(wd*1.1/pow(k,1.6)))*smoothstep(0.,-.5*sqrt(k),wd);   /* bigger planets: a gentler, longer beach slope */
   float v=clamp((k-1.)/2.,0.,1.);if(v<=0.)return base;vec3 p=n*uR;float s=clamp((-wd-2.)/7.,0.,1.);s=s*s*(3.-2.*s);
   float d=base*(1.+v*s*.6*seaN(p))*(1.-v*s*.45*seaR(p));return max(d,min(base,1.1));}
  float ripple(vec3 p){return .5+.5*sin(uTime*1.6+dot(p,vec3(3.1,2.3,3.7)))*sin(uTime*1.1-dot(p,vec3(2.2,3.4,1.7)));}`;
@@ -73,7 +73,7 @@ const waterMat=new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite
   gl_FragColor=vec4(mix(c,e,uEarth),mix(.06+sh*sh*.06+.55*k,max(mix(.45,.97,k),rim),1.-uEarth));}`});
 const water=new THREE.Mesh(new THREE.BufferGeometry(),waterMat);water.renderOrder=1;
 const planet=new THREE.Mesh(new THREE.BufferGeometry(),planetMat);scene.add(planet);scene.add(water);
-const PGEO=new Map();function planetGeo(r){const det=Math.max(56,Math.min(80,Math.round(r*.9))),k=r+'|'+det;if(!PGEO.has(k))PGEO.set(k,new THREE.IcosahedronGeometry(r,det));return PGEO.get(k);}
+const PGEO=new Map();function planetGeo(r){const det=Math.max(56,Math.min(100,Math.round(r*1.6))),k=r+'|'+det;if(!PGEO.has(k))PGEO.set(k,new THREE.IcosahedronGeometry(r,det));return PGEO.get(k);}
 function buildPlanet(){planet.geometry=planetGeo(R);water.geometry=planet.geometry;water.scale.setScalar(1-.35/R);}
 const atmoMat=new THREE.ShaderMaterial({uniforms:{uFade:{value:1},uA:{value:new THREE.Color()},uB:{value:new THREE.Color()}},side:THREE.BackSide,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,
  vertexShader:`varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
