@@ -364,6 +364,20 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 #scanGo:hover{background:rgba(64,224,160,.32)}#scanGo:disabled{opacity:.45;cursor:default}
 #scanMsg{text-align:center;font-size:15px;min-height:20px;color:#ffd24a;margin-top:8px}
 #scan p{color:#9fb0c2;font-size:15px}
+
+/* rocket screen: story worlds to unlock, one per rocket level */
+#story{margin-top:18px;border-top:1px solid rgba(127,246,255,.18);padding-top:12px}
+#storyLeft{font-size:14px;color:#ffd26a;text-transform:none;letter-spacing:0;margin-left:8px}
+.storyNote{margin:0 0 10px;color:#9fb0c2;font-size:14px}
+#storyList{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.sw{display:flex;gap:12px;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:2px solid transparent;align-items:flex-start}
+.sw i{width:44px;height:44px;border-radius:50%;flex:none;box-shadow:inset -6px -8px 12px rgba(0,0,0,.35)}
+.sw .t{flex:1;min-width:0}.sw b{display:block;font-size:17px}.sw p{margin:3px 0 8px;font-size:13px;color:#b8c4d2;line-height:1.35}
+.sw .st{font-size:13px;color:#9fb0c2}.sw.on{border-color:rgba(255,210,106,.6);background:rgba(255,210,106,.08)}.sw.on .st{color:#ffd26a;font-weight:700}
+.sw.lock{opacity:.55}.sw.lock i{filter:grayscale(.85)}
+.sw button{font:inherit;font-size:14px;font-weight:700;border-radius:10px;padding:5px 12px;border:2px solid #40e0a0;background:rgba(64,224,160,.15);color:#40e0a0;cursor:pointer;margin-right:6px}
+.sw button:hover{background:rgba(64,224,160,.3)}.sw button.no{border-color:rgba(255,255,255,.3);color:#cfd8e2;background:none}
+.bw.soon span{color:#ffd26a}
 </style>
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -526,7 +540,8 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 <div id="bigScr" hidden role="dialog" aria-label="Rocket screen"><div class="mon">
   <header><b>🛰 Rocket screen</b><button id="bigX" aria-label="Close">✕</button></header>
   <div class="cols"><section><h3>Worlds</h3><div id="bigWorlds"></div></section>
-  <section id="scan"><h3>Planet scanner</h3><div id="scanBody"></div></section></div></div></div>
+  <section id="scan"><h3>Planet scanner</h3><div id="scanBody"></div></section></div>
+  <section id="story"><h3>Story worlds <span id="storyLeft"></span></h3><p class="storyNote">Every rocket level unlocks one of these. Choose carefully: the others stay locked until your next upgrade.</p><div id="storyList"></div></section></div></div>
 <div id="alienWarn" aria-hidden="true"><canvas id="alienWarnCv" width="200" height="230"></canvas><div id="alienWarnB"></div></div>
 <nav id="dock" aria-label="Build menu">
   <div id="bcats" aria-label="What to build"><span id="bcatBtns" role="tablist"></span><span id="hint"></span></div>
@@ -2809,7 +2824,7 @@ function upgradeRocket(){const L=profile.level,c=upCost(L+1),r=profile.res;if(L>
   r.wood-=c.wood;r.stone-=c.stone;r.food-=c.food;profile.level=L+1;saveProfile();
   if(L===0){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){const p=new V3(...w[1].p),s=nearestShore(p,1.6);if(s){w[1].p=s.toArray();const f=p.clone().sub(s);f.addScaledVector(s,-f.dot(s)).normalize();w[1].f=f.toArray();w[1].land=1;removeObj('items',w[0]);addObj('items',w[0],w[1]);save();}}
     toast('Rocket pushed ashore · level 1',true);}
-  else toast(`Rocket level ${L+1} · new planets up to ${maxPlanet()} m`+(L+1===4?' · neon city unlocked':''),true);renderRocket();}
+  else toast(`Rocket level ${L+1} · new planets up to ${maxPlanet()} m · choose a story world to unlock on the rocket screen`+(L+1===4?' · neon city unlocked':''),true);renderRocket();}
 $('rkX').onclick=()=>{$('rocket').hidden=true;canvas.focus();};
 $('rkBody').addEventListener('click',e=>{if(e.target.closest('[data-r="up"]'))upgradeRocket();});
 /* what a harvest gives: crops give credits and food, wild trees and boulders give wood and stone */
@@ -5138,9 +5153,33 @@ function openBigScreen(){try{document.exitPointerLock();}catch(e){}$('bigScr').h
 function closeBigScreen(){$('bigScr').hidden=true;if(SCAN.anim){cancelAnimationFrame(SCAN.anim);SCAN.anim=0;}try{lockPointer();}catch(e){}}
 const SCAN={water:25,size:0,name:'New Home',anim:0,seed:Math.random()*1000};
 function scanMin(){const H=slotState(homeSlot);return Math.round((H&&H.size)||(state.visit?20:state.size)||20);}
-function renderBigScreen(){
+/* ---- story worlds: one unlock per rocket level, chosen on the rocket screen. The worlds themselves aren't built yet:
+   an unlocked one shows on the screen as arriving in a future update ---- */
+const STORY_WORLDS=[
+  {id:'mosslight',name:'Mosslight',c:['#b48cff','#3b1f6e'],blurb:'A forest of glowing mushrooms under a violet sky. Something hums in the roots.'},
+  {id:'cinderpeak',name:'Cinderpeak',c:['#ff8a3c','#3a1208'],blurb:'Black rock, rivers of lava and warm ash snow. Old forges dot the slopes.'},
+  {id:'frostbell',name:'Frostbell',c:['#bfefff','#3a7aa8'],blurb:'A frozen sea and tall ice spires that ring when the wind blows.'},
+  {id:'saltwind',name:'Saltwind',c:['#f4d79a','#9a6a2e'],blurb:'Endless dunes and salt flats, with half-buried ruins of a city nobody remembers.'},
+  {id:'coralune',name:'Coralune',c:['#5ff0d6','#145a78'],blurb:'Almost all ocean: little islands, giant reefs and things swimming far below.'},
+  {id:'gearwood',name:'Gearwood',c:['#d9b26a','#4a3a22'],blurb:'A clockwork woodland where the trees tick and the birds are made of brass.'}];
+let storyAsk=null;
+const storyGot=()=>Array.isArray(profile.story)?profile.story:[];
+const storyLeft=()=>Math.max(0,(profile.level||0)-storyGot().length);
+function renderStory(){const got=storyGot(),left=storyLeft();
+  $('storyLeft').textContent=left?`${left} unlock${left>1?'s':''} available`:(profile.level||0)<1?'repair the rocket first':'';
+  $('storyList').innerHTML=STORY_WORLDS.map(W=>{const on=got.includes(W.id),ask=storyAsk===W.id;
+    const st=on?'<div class="st">✓ Unlocked · arrives in a future update</div>':ask?`<div><button data-yes="${W.id}">Unlock ${esc(W.name)}</button><button class="no" data-no="1">Cancel</button></div>`:left?`<div><button data-pick="${W.id}">Unlock</button></div>`:'<div class="st">🔒 Upgrade your rocket to unlock another world</div>';
+    return`<div class="sw${on?' on':!left?' lock':''}"><i style="background:radial-gradient(circle at 35% 30%,${W.c[0]},${W.c[1]})"></i><div class="t"><b>${esc(W.name)}</b><p>${esc(W.blurb)}</p>${st}</div></div>`;}).join('');}
+$('storyList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pick){storyAsk=b.dataset.pick;renderStory();return;}
+  if(b.dataset.no){storyAsk=null;renderStory();return;}
+  if(b.dataset.yes&&storyLeft()>0&&!storyGot().includes(b.dataset.yes)){profile.story=[...storyGot(),b.dataset.yes];storyAsk=null;saveProfile();
+    try{[523,659,784,1046].forEach((f,i)=>tone(f,f,.14,'square',.05,i*.09));}catch(err){}
+    toast(`${STORY_WORLDS.find(w=>w.id===b.dataset.yes).name} unlocked · you'll be able to fly there in a future update`,true);renderBigScreen();}});
+function renderBigScreen(){storyAsk=storyAsk&&!storyGot().includes(storyAsk)?storyAsk:null;renderStory();
   $('bigWorlds').innerHTML=['home','pip','noir',...(WORLDS.nhome?['nhome']:[])].map(id=>{const r=worldRow(id),[c1,c2]=WORLD_DOT[id]||['#ccc','#666'];
-    return`<div class="bw${r.ok?' ok':''}" data-w="${id}"><i style="background:radial-gradient(circle at 35% 30%,${c1},${c2})"></i><b>${esc(worldName(id))}</b><span>${esc(r.note)}</span></div>`;}).join('');
+    return`<div class="bw${r.ok?' ok':''}" data-w="${id}"><i style="background:radial-gradient(circle at 35% 30%,${c1},${c2})"></i><b>${esc(worldName(id))}</b><span>${esc(r.note)}</span></div>`;}).join('')
+    +STORY_WORLDS.filter(W=>storyGot().includes(W.id)).map(W=>`<div class="bw soon"><i style="background:radial-gradient(circle at 35% 30%,${W.c[0]},${W.c[1]})"></i><b>${esc(W.name)}</b><span>Coming soon</span></div>`).join('');
   const B=$('scanBody');
   if(profile.newHome){B.innerHTML=`<p>You found your home: <b style="color:#ffd26a">${esc(profile.newHome.name)}</b>, ${profile.newHome.size} m across, ${profile.newHome.water}% water. Fly there from the list.</p>`;return;}
   const mn=scanMin(),mx=Math.max(mn,maxPlanet());if(!SCAN.size||SCAN.size<mn||SCAN.size>mx)SCAN.size=Math.min(mx,Math.max(mn,Math.round((mn+mx)/2/5)*5));

@@ -450,7 +450,7 @@ function upgradeRocket(){const L=profile.level,c=upCost(L+1),r=profile.res;if(L>
   r.wood-=c.wood;r.stone-=c.stone;r.food-=c.food;profile.level=L+1;saveProfile();
   if(L===0){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){const p=new V3(...w[1].p),s=nearestShore(p,1.6);if(s){w[1].p=s.toArray();const f=p.clone().sub(s);f.addScaledVector(s,-f.dot(s)).normalize();w[1].f=f.toArray();w[1].land=1;removeObj('items',w[0]);addObj('items',w[0],w[1]);save();}}
     toast('Rocket pushed ashore · level 1',true);}
-  else toast(`Rocket level ${L+1} · new planets up to ${maxPlanet()} m`+(L+1===4?' · neon city unlocked':''),true);renderRocket();}
+  else toast(`Rocket level ${L+1} · new planets up to ${maxPlanet()} m · choose a story world to unlock on the rocket screen`+(L+1===4?' · neon city unlocked':''),true);renderRocket();}
 $('rkX').onclick=()=>{$('rocket').hidden=true;canvas.focus();};
 $('rkBody').addEventListener('click',e=>{if(e.target.closest('[data-r="up"]'))upgradeRocket();});
 /* what a harvest gives: crops give credits and food, wild trees and boulders give wood and stone */
