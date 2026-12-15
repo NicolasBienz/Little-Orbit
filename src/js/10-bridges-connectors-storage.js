@@ -257,7 +257,7 @@ for(const id of['rinvList','rinvBag']){const g=$(id);
 const FOOD={wheat:1,carrot:1,corn:2,pumpkin:3,apple:2,chicken:1};
 function harvest(x){const d=x.def,R_=profile.res,now=Date.now(),t=x.rec.type;
   if(t==='stick'||t==='pebble'){sfx('pick');R_[t==='stick'?'sticks':'pebbles']++;x.rec.t0=now;saveProfile();save();renderInv();toast(t==='stick'?'+1 stick':'+1 small rock',true);return;}
-  if(t==='pine'){if(R_.axe){hotUse('axe');spearThrust=.35;sfx('chop');R_.wood+=d.value;R_.leaves++;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} wood`,true);return;}
+  if(t==='pine'){if(R_.axe&&AXE.tpl&&fp&&axeChop(x))return;if(R_.axe){hotUse('axe');spearThrust=.35;sfx('chop');R_.wood+=d.value;R_.leaves++;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} wood`,true);return;}
     if(now-(x.rec.lt||0)<15000)return toast('No leaves left within reach · they grow back soon · an axe would fell the tree');
     sfx('leaf');R_.leaves+=2;x.rec.lt=now;saveProfile();save();renderInv();toast('+2 leaves · you need an axe to chop trees',true);return;}
   if(t==='boulder'){if(!R_.pickaxe)return toast('You need a pickaxe to break boulders · try picking up small rocks');hotUse('pickaxe');spearThrust=.35;sfx('mine');R_.stone+=d.value;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} stone`,true);return;}

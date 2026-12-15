@@ -82,7 +82,7 @@ function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geom
   Object.assign(T,{root,hips,body,head,eyes,smile,oh,gl,sh,arms,legs,t:0,ph:0,blink:0,nextBlink:2,look:new THREE.Vector2(),lookT:new THREE.Vector2(),nextLook:1.5,air:0,land:0,sq:1,sqv:0});
   return T;}
 /* ---------- cartoon animation: idle bob, springy strut, squash-and-stretch jumps, paddling ---------- */
-const _v=[new V3(),new V3(),new V3(),new V3(),new V3(),new V3()];
+const _v=[new V3(),new V3(),new V3(),new V3(),new V3(),new V3(),new V3(),new V3()];
 /* breaststroke key poses, in the body's own space (x out to the side, y toward the head, z toward the belly):
    glide with arms ahead, sweep out, pull in under the chest, shoot forward again; the legs frog-kick as the arms recover */
 const BS_ARM=[[0,.06,.8,.06],[.3,.38,.64,.08],[.55,.15,.36,.22],[.75,.08,.52,.14],[1,.06,.8,.06]];
@@ -118,6 +118,7 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);T.t+=dt;const wall=s
     const dir=new V3(Math.sin(u.ry),0,Math.cos(u.ry));e.position.copy(u.base).addScaledVector(dir,ext);const sc=1+ext*1.7;if(ext>0)e.scale.set(sc,e.scale.y*sc,sc);else e.scale.x=e.scale.z=1;
     u.spring.visible=ext>.012;if(u.spring.visible){u.spring.position.copy(u.base);u.spring.rotation.set(0,u.ry,0);u.spring.scale.set(1,1,ext);}});
     if(em!=null&&em<2.2){T.oh.visible=true;T.smile.visible=false;T.oh.scale.set(1.5,1.9+.3*Math.sin(em*14),1.5);T.head.rotation.x-=.18*Math.exp(-3*em);}}T.oh.scale.setScalar(st.vy>0?1.1:.85);
+  axeBody(T);
   /* limbs: work out shoulder/hip anchors in the character's own space after the body moved */
   T.root.updateMatrixWorld(true);const inv=T.root.matrixWorld.clone().invert();
   const anchor=(x,y,z,out)=>out.set(x,y,z).applyMatrix4(T.body.matrixWorld).applyMatrix4(inv);
@@ -140,6 +141,7 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);T.t+=dt;const wall=s
     else hand.set(sx*(.3+.01*Math.sin(T.t*1.3+i)),.6+.012*Math.sin(T.t*2.4+.5)+bounce,.03);
     if(wall){if(sx===wall)hand.set(wall*.5,1.02+.03*Math.sin(T.t*10),.18);else hand.set(-wall*.4,.82,-ls*.3);}
     if(flip!=null){if(dj==='flip')anchor(sx*.15,.02,.24,hand);else if(dj==='spin')hand.set(sx*.56,.95,0);else hand.set(sx*.48,1.38,0);}
+    axeHand(T,i,hand);
     const elbow=_v[2].copy(sho).lerp(hand,.5).add(_v[3].set(sx*.1,air?-.05:.02,-.06));bendHose(T.arms[i],sho,hand,elbow);
     const g=T.gl[i];g.position.copy(hand);
     g.rotation.set(air&&st.vy>0?Math.PI:sp>.05?ls*.6:0,0,air?sx*-.5:sx*-.15+(sp>.05?0:.06*Math.sin(T.t*2+i)));}}
