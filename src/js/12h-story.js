@@ -4,8 +4,9 @@
       (profile.alienAnswer: 'luck' or 'promise') for the story later.
    2. The first time you launch for your new home, Provisional Home blows up behind you. The flight stops, you watch it through
       the porthole: it trembles and glows, bursts in a flash and a shockwave, and its pieces swing round what's left of the core.
-      Press E to carry on to your new planet. Afterwards Provisional Home is gone from the sky and can't be flown to
-      (profile.homeBoom); its save is kept. */
+      Press E to carry on to your new planet. Afterwards (profile.homeBoom) Provisional Home's save is kept, but in the sky
+      there's only its debris, still circling the glowing core. You can fly over to look at it, and the alien helper is out
+      there, drifting round with the pieces. */
 
 /* ===== 1. the alien's request ===== */
 var ALS=null;   // the running alien scene
@@ -102,10 +103,49 @@ addEventListener('keydown',e=>{if(e.code==='KeyE'&&flight&&flight.boom&&flight.b
 /* once you've arrived, the debris and the hidden planet are cleaned up (the new world is drawn in their place) */
 function boomCleanup(){for(const o of BOOM.hidden)o.visible=true;BOOM.hidden=[];for(const c of BOOM.g.children.slice()){BOOM.g.remove(c);if(c.geometry&&c.geometry.dispose&&!(c.geometry.parameters&&c.geometry.type==='IcosahedronGeometry'&&false))c.geometry.dispose();}BOOM.bits=[];}
 
-/* ===== 3. the stowaway: the first time you're on your new home after the explosion, the alien climbs out of your rocket ===== */
-function alienCame(){if(profile.alienCame||!profile.homeBoom||!fp||flight||fp.inRocket||ALS)return;try{if(here()!=='nhome')return;}catch(e){return;}
-  profile.alienCame=1;saveProfile();alienP=alienBase();alienPath=null;
-  const show=(txt,at)=>setTimeout(()=>{alsBubble(txt);try{tone(820,1200,.09,'square',.05);}catch(e){}},at);
-  show('🙈🚀',600);show('😅👋',3200);show('🔨🏠',5800);setTimeout(()=>alsBubble(null),8300);
-  setTimeout(()=>toast(profile.alienAnswer==='promise'?"The alien helper couldn't wait for you to come back: it hid in your rocket!":'The alien helper hid in your rocket and came along anyway!',true),900);
-  const pin=()=>{alsPlace();if($('alsB')?.classList.contains('on'))requestAnimationFrame(pin);};setTimeout(pin,650);}
+
+/* ===== 3. the debris of Provisional Home: in the sky where the planet was, and a place you can fly to ===== */
+const DEB={g:null,sets:[],alien:null,t:0,Rh:10};
+function debRng(seed){let x=seed>>>0||1;return()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296);}
+function debrisBuild(){const g=new THREE.Group(),rnd=debRng(20261215),Rh=DEB.Rh=10;
+  const core=new THREE.Mesh(new THREE.IcosahedronGeometry(Rh*.28,2),new THREE.MeshBasicMaterial({color:0xffa040}));g.add(core);
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexC,color:0xff8a3a,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.8}));halo.scale.setScalar(Rh*1.6);g.add(halo);
+  /* the pieces orbit in a thick, slightly tilted ring: inner ones faster, as gravity would have it. One instanced mesh per material */
+  const axisQ=new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),new V3(.25,1,.15).normalize());g.userData.axisQ=axisQ;
+  const geoR=rockGeo(1,3),geoW=new THREE.BoxGeometry(1,.22,.22);DEB.sets=[];
+  for(const[mat,geo,n,smin,smax]of[[boomMats.rock,geoR,70,.035,.12],[boomMats.grass,geoR,50,.035,.1],[boomMats.wood,geoW,22,.08,.16],[boomMats.hot,geoR,14,.03,.07]]){
+    const im=new THREE.InstancedMesh(geo,mat,n);im.frustumCulled=false;const P=[];
+    for(let i=0;i<n;i++){const r=Rh*(.9+rnd()*2.4);P.push({r,a:rnd()*Math.PI*2,w:.55*Math.pow(Rh/r,1.5),y:(rnd()-.5)*Rh*.5*(r/Rh/2),s:Rh*(smin+rnd()*(smax-smin)),ax:new V3(rnd()-.5,rnd()-.5,rnd()-.5).normalize(),sp:.3+rnd()*1.8,q:new THREE.Quaternion().random()});}
+    g.add(im);DEB.sets.push({im,P});}
+  /* the alien helper, drifting round with the pieces */
+  const al=alienModel();al.scale.setScalar(2.2);g.add(al);DEB.alien={o:al,r:Rh*1.6,a:4.4,w:.35*Math.pow(1/1.6,1.5)};
+  scene.add(g);DEB.g=g;}
+const _dm=new THREE.Matrix4(),_dq=new THREE.Quaternion(),_dp=new V3(),_ds=new V3();
+function debrisTick(dt){let away=false;try{away=here()!=='home';}catch(e){}const want=!!profile.homeBoom&&away;
+  if(!want){if(DEB.g)DEB.g.visible=false;return;}if(!DEB.g)debrisBuild();DEB.g.visible=true;DEB.t+=dt;
+  DEB.g.position.copy(posOf('home'));const aq=DEB.g.userData.axisQ;
+  for(const S of DEB.sets){S.P.forEach((b,i)=>{const a=b.a+DEB.t*b.w;_dp.set(Math.cos(a)*b.r,b.y,Math.sin(a)*b.r).applyQuaternion(aq);_dq.setFromAxisAngle(b.ax,DEB.t*b.sp).multiply(b.q);_ds.setScalar(b.s);_dm.compose(_dp,_dq,_ds);S.im.setMatrixAt(i,_dm);});S.im.instanceMatrix.needsUpdate=true;}
+  const A=DEB.alien;if(A){const a=A.a+DEB.t*A.w;A.o.position.set(Math.cos(a)*A.r,Math.sin(DEB.t*.7)*1.2,Math.sin(a)*A.r).applyQuaternion(aq);A.o.rotation.set(Math.sin(DEB.t*.5)*.6,DEB.t*.35,Math.sin(DEB.t*.31)*.5);
+    const U=A.o.userData;if(U.arm)U.arm.rotation.x=-1.6+Math.sin(DEB.t*5)*.6;if(U.armL)U.armL.rotation.x=.4*Math.sin(DEB.t*2.3);if(U.shadow)U.shadow.visible=false;}}
+/* flying over to the debris: up and out to a spot beside it, then a slow circle round it. E takes you back down */
+function startDebrisFlight(){if(!rkInside)return;const eye=camera.position.clone(),up0=eye.clone().normalize();if(!DEB.g)debrisBuild();
+  const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');exitRocketQuiet();if(w)removeObj('items',w[0]);
+  const C=posOf('home').clone(),side=new V3().crossVectors(C,new V3(0,1,0)).normalize();if(side.lengthSq()<1e-6)side.set(1,0,0);
+  const view=C.clone().addScaledVector(C.clone().normalize(),-DEB.Rh*3.6).addScaledVector(side,DEB.Rh*1.2);
+  flight={debris:true,phase:'go',t:0,dur:9,eye,up0,C,view,wreck:w?w[0]:null,from:here(),dest:'home'};document.body.classList.add('flying');$('flyV').hidden=false;$('flyCap').textContent='Flying to the remains of Provisional Home…';
+  try{noise(2.5,180,.6,.5,'lowpass');tone(70,140,2.4,'sawtooth',.06);}catch(e){}}
+function debrisCam(F,dt){
+  if(F.phase==='go'){F.t=Math.min(1,F.t+dt/F.dur);const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2,hop=40;
+    const p=bez3(F.eye,F.eye.clone().addScaledVector(F.up0,hop),F.view.clone().addScaledVector(F.C.clone().normalize(),-25),F.view,k);
+    const look=new V3(0,0,0).lerp(F.C,Math.min(1,Math.max(0,(F.t-.15)/.5)));camera.position.copy(p);camera.up.copy(F.up0);camera.lookAt(look);
+    if(F.t>=1){F.phase='hold';F.ht=0;$('flyCap').innerHTML='The remains of Provisional Home · <b>Press E to fly back</b>';}}
+  else if(F.phase==='hold'){F.ht+=dt;const rel=F.view.clone().sub(F.C).applyAxisAngle(F.C.clone().normalize(),Math.sin(F.ht*.08)*.6),wide=F.C.clone().add(rel);
+    /* after a look at the whole field, the view drifts in to the alien helper, tumbling along with the pieces, the glowing core behind it */
+    let k=Math.min(1,Math.max(0,(F.ht-3)/4));k=k*k*(3-2*k);const A=DEB.alien.o.getWorldPosition(new V3()),out=A.clone().sub(F.C).normalize(),near=A.clone().addScaledVector(out,3.4).addScaledVector(F.up0,1);
+    camera.position.lerpVectors(wide,near,k);camera.up.copy(F.up0);camera.lookAt(F.C.clone().lerp(A,k));}
+  else if(F.phase==='back'){F.bt+=dt;if(F.bt>.7&&!F.done){F.done=1;debrisLand(F);}}}
+function debrisLand(F){flight=null;document.body.classList.remove('flying');$('flyV').hidden=true;
+  let d=fp?fp.p.clone():new V3(0,1,0);if(F.wreck&&state.items[F.wreck]){const rec=state.items[F.wreck];addObj('items',F.wreck,rec);d=new V3(...rec.p).normalize();}
+  const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
+  setTimeout(()=>{$('fade').style.opacity=0;},200);try{lockPointer();}catch(e){}toast(`Back on ${worldName(here())}`,true);}
+addEventListener('keydown',e=>{if(e.code==='KeyE'&&flight&&flight.debris&&flight.phase==='hold'){e.preventDefault();e.stopImmediatePropagation();flight.phase='back';flight.bt=0;$('fade').style.opacity=1;$('flyCap').textContent='Heading back…';}},true);

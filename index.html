@@ -2645,7 +2645,7 @@ function mountScreen(mdl){if(!CK.cv){CK.cv=document.createElement('canvas');CK.c
 function unmountScreen(){if(CK.g){CK.g.parent?.remove(CK.g);CK.g=null;CK.scr=null;}}
 /* what a world's row says, and whether you can fly there */
 function worldRow(id){const L=profile.level,req=id==='home'?0:WORLDS[id]?.req||1,fuel=(profile.engSeed||0)+(profile.res.birdseed||0)+(rinv().birdseed||0);
-  if(id===here())return{ok:false,note:"You're here"};if(id==='home'&&profile.homeBoom)return{ok:false,note:'💥 Destroyed'};if(id==='noir'&&!storyOpen('noir'))return{ok:false,note:'Locked'};if(L<1)return{ok:false,note:'Repair the rocket first'};if(L<req)return{ok:false,note:`Needs rocket level ${req}`};if(!fuel&&!isFriendWorld(id))return{ok:false,note:'No birdseed'};return{ok:true,note:'Fly ▶'};}
+  if(id===here())return{ok:false,note:"You're here"};if(id==='noir'&&!storyOpen('noir'))return{ok:false,note:'Locked'};if(L<1)return{ok:false,note:'Repair the rocket first'};if(L<req)return{ok:false,note:`Needs rocket level ${req}`};if(!fuel&&!isFriendWorld(id))return{ok:false,note:'No birdseed'};return{ok:true,note:'Fly ▶'};}
 const WORLD_DOT={home:['#5fd068','#2e8a3a'],pip:['#6aa8ff','#2f5fb8'],noir:['#f2f2f2','#222222'],nhome:['#ffd26a','#c9742a']};
 function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d'),W=CK_W,H=CK_H;CK.btns=[];
   /* a calm dark screen with a faint glow */
@@ -3005,9 +3005,9 @@ function alienBase(){const w=Object.values(state.items).find(i=>i.type==='wreck'
 let alienPath=null,alienPathFor='',alienBack=null;
 function alienStep(to,dt,stop=0,wet=false){const ang=alienP.angleTo(to);if(ang<=stop+1e-6)return true;const ax=new V3().crossVectors(alienP,to);if(ax.lengthSq()<1e-12)return true;
   const st=Math.min(ang-stop,2.2*dt/R),nx=alienP.clone().applyAxisAngle(ax.normalize(),st).normalize();if(!wet&&waterDist(nx)<.15)return true;alienP.copy(nx);alienF=to.clone().sub(alienP);return ang-st<=stop+1e-6;}
-/* where the alien is: on Provisional Home, and after it blew up, on your new home (it stowed away in the rocket) */
-function alienHere(){try{const h=here();return(h==='home'&&!profile.homeBoom)||(h==='nhome'&&!!profile.homeBoom);}catch(e){return false;}}
-function alienUpdate(dt,t){if(!state)return;alien.visible=alienHere();if(!alien.visible){alienP=null;return;}alienCame();let chk=false;alienTickT-=dt;if(alienTickT<=0){alienTickT=.5;alienTick();chk=true;}
+/* the alien lives on Provisional Home; once that blows up, it's out in the debris (12h), not on any world */
+function alienHere(){try{return here()==='home'&&!profile.homeBoom;}catch(e){return false;}}
+function alienUpdate(dt,t){if(!state)return;alien.visible=alienHere();if(!alien.visible){alienP=null;return;}let chk=false;alienTickT-=dt;if(alienTickT<=0){alienTickT=.5;alienTick();chk=true;}
   if(!alienP||alienP.lengthSq()<.5){alienP=alienHome();alienPath=null;}
   const sceneOn=alsUpdate(dt);/* the alien's request (12h) takes over while it runs */
   const q=sceneOn?[]:alienQ(),job=q[0],tgt=job?jobDir(job):null;let working=false;
@@ -4874,8 +4874,9 @@ const _cv1=new V3(),_cv2=new V3();
       (profile.alienAnswer: 'luck' or 'promise') for the story later.
    2. The first time you launch for your new home, Provisional Home blows up behind you. The flight stops, you watch it through
       the porthole: it trembles and glows, bursts in a flash and a shockwave, and its pieces swing round what's left of the core.
-      Press E to carry on to your new planet. Afterwards Provisional Home is gone from the sky and can't be flown to
-      (profile.homeBoom); its save is kept. */
+      Press E to carry on to your new planet. Afterwards (profile.homeBoom) Provisional Home's save is kept, but in the sky
+      there's only its debris, still circling the glowing core. You can fly over to look at it, and the alien helper is out
+      there, drifting round with the pieces. */
 
 /* ===== 1. the alien's request ===== */
 var ALS=null;   // the running alien scene
@@ -4972,20 +4973,59 @@ addEventListener('keydown',e=>{if(e.code==='KeyE'&&flight&&flight.boom&&flight.b
 /* once you've arrived, the debris and the hidden planet are cleaned up (the new world is drawn in their place) */
 function boomCleanup(){for(const o of BOOM.hidden)o.visible=true;BOOM.hidden=[];for(const c of BOOM.g.children.slice()){BOOM.g.remove(c);if(c.geometry&&c.geometry.dispose&&!(c.geometry.parameters&&c.geometry.type==='IcosahedronGeometry'&&false))c.geometry.dispose();}BOOM.bits=[];}
 
-/* ===== 3. the stowaway: the first time you're on your new home after the explosion, the alien climbs out of your rocket ===== */
-function alienCame(){if(profile.alienCame||!profile.homeBoom||!fp||flight||fp.inRocket||ALS)return;try{if(here()!=='nhome')return;}catch(e){return;}
-  profile.alienCame=1;saveProfile();alienP=alienBase();alienPath=null;
-  const show=(txt,at)=>setTimeout(()=>{alsBubble(txt);try{tone(820,1200,.09,'square',.05);}catch(e){}},at);
-  show('🙈🚀',600);show('😅👋',3200);show('🔨🏠',5800);setTimeout(()=>alsBubble(null),8300);
-  setTimeout(()=>toast(profile.alienAnswer==='promise'?"The alien helper couldn't wait for you to come back: it hid in your rocket!":'The alien helper hid in your rocket and came along anyway!',true),900);
-  const pin=()=>{alsPlace();if($('alsB')?.classList.contains('on'))requestAnimationFrame(pin);};setTimeout(pin,650);}
+
+/* ===== 3. the debris of Provisional Home: in the sky where the planet was, and a place you can fly to ===== */
+const DEB={g:null,sets:[],alien:null,t:0,Rh:10};
+function debRng(seed){let x=seed>>>0||1;return()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296);}
+function debrisBuild(){const g=new THREE.Group(),rnd=debRng(20261215),Rh=DEB.Rh=10;
+  const core=new THREE.Mesh(new THREE.IcosahedronGeometry(Rh*.28,2),new THREE.MeshBasicMaterial({color:0xffa040}));g.add(core);
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexC,color:0xff8a3a,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.8}));halo.scale.setScalar(Rh*1.6);g.add(halo);
+  /* the pieces orbit in a thick, slightly tilted ring: inner ones faster, as gravity would have it. One instanced mesh per material */
+  const axisQ=new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),new V3(.25,1,.15).normalize());g.userData.axisQ=axisQ;
+  const geoR=rockGeo(1,3),geoW=new THREE.BoxGeometry(1,.22,.22);DEB.sets=[];
+  for(const[mat,geo,n,smin,smax]of[[boomMats.rock,geoR,70,.035,.12],[boomMats.grass,geoR,50,.035,.1],[boomMats.wood,geoW,22,.08,.16],[boomMats.hot,geoR,14,.03,.07]]){
+    const im=new THREE.InstancedMesh(geo,mat,n);im.frustumCulled=false;const P=[];
+    for(let i=0;i<n;i++){const r=Rh*(.9+rnd()*2.4);P.push({r,a:rnd()*Math.PI*2,w:.55*Math.pow(Rh/r,1.5),y:(rnd()-.5)*Rh*.5*(r/Rh/2),s:Rh*(smin+rnd()*(smax-smin)),ax:new V3(rnd()-.5,rnd()-.5,rnd()-.5).normalize(),sp:.3+rnd()*1.8,q:new THREE.Quaternion().random()});}
+    g.add(im);DEB.sets.push({im,P});}
+  /* the alien helper, drifting round with the pieces */
+  const al=alienModel();al.scale.setScalar(2.2);g.add(al);DEB.alien={o:al,r:Rh*1.6,a:4.4,w:.35*Math.pow(1/1.6,1.5)};
+  scene.add(g);DEB.g=g;}
+const _dm=new THREE.Matrix4(),_dq=new THREE.Quaternion(),_dp=new V3(),_ds=new V3();
+function debrisTick(dt){let away=false;try{away=here()!=='home';}catch(e){}const want=!!profile.homeBoom&&away;
+  if(!want){if(DEB.g)DEB.g.visible=false;return;}if(!DEB.g)debrisBuild();DEB.g.visible=true;DEB.t+=dt;
+  DEB.g.position.copy(posOf('home'));const aq=DEB.g.userData.axisQ;
+  for(const S of DEB.sets){S.P.forEach((b,i)=>{const a=b.a+DEB.t*b.w;_dp.set(Math.cos(a)*b.r,b.y,Math.sin(a)*b.r).applyQuaternion(aq);_dq.setFromAxisAngle(b.ax,DEB.t*b.sp).multiply(b.q);_ds.setScalar(b.s);_dm.compose(_dp,_dq,_ds);S.im.setMatrixAt(i,_dm);});S.im.instanceMatrix.needsUpdate=true;}
+  const A=DEB.alien;if(A){const a=A.a+DEB.t*A.w;A.o.position.set(Math.cos(a)*A.r,Math.sin(DEB.t*.7)*1.2,Math.sin(a)*A.r).applyQuaternion(aq);A.o.rotation.set(Math.sin(DEB.t*.5)*.6,DEB.t*.35,Math.sin(DEB.t*.31)*.5);
+    const U=A.o.userData;if(U.arm)U.arm.rotation.x=-1.6+Math.sin(DEB.t*5)*.6;if(U.armL)U.armL.rotation.x=.4*Math.sin(DEB.t*2.3);if(U.shadow)U.shadow.visible=false;}}
+/* flying over to the debris: up and out to a spot beside it, then a slow circle round it. E takes you back down */
+function startDebrisFlight(){if(!rkInside)return;const eye=camera.position.clone(),up0=eye.clone().normalize();if(!DEB.g)debrisBuild();
+  const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');exitRocketQuiet();if(w)removeObj('items',w[0]);
+  const C=posOf('home').clone(),side=new V3().crossVectors(C,new V3(0,1,0)).normalize();if(side.lengthSq()<1e-6)side.set(1,0,0);
+  const view=C.clone().addScaledVector(C.clone().normalize(),-DEB.Rh*3.6).addScaledVector(side,DEB.Rh*1.2);
+  flight={debris:true,phase:'go',t:0,dur:9,eye,up0,C,view,wreck:w?w[0]:null,from:here(),dest:'home'};document.body.classList.add('flying');$('flyV').hidden=false;$('flyCap').textContent='Flying to the remains of Provisional Home…';
+  try{noise(2.5,180,.6,.5,'lowpass');tone(70,140,2.4,'sawtooth',.06);}catch(e){}}
+function debrisCam(F,dt){
+  if(F.phase==='go'){F.t=Math.min(1,F.t+dt/F.dur);const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2,hop=40;
+    const p=bez3(F.eye,F.eye.clone().addScaledVector(F.up0,hop),F.view.clone().addScaledVector(F.C.clone().normalize(),-25),F.view,k);
+    const look=new V3(0,0,0).lerp(F.C,Math.min(1,Math.max(0,(F.t-.15)/.5)));camera.position.copy(p);camera.up.copy(F.up0);camera.lookAt(look);
+    if(F.t>=1){F.phase='hold';F.ht=0;$('flyCap').innerHTML='The remains of Provisional Home · <b>Press E to fly back</b>';}}
+  else if(F.phase==='hold'){F.ht+=dt;const rel=F.view.clone().sub(F.C).applyAxisAngle(F.C.clone().normalize(),Math.sin(F.ht*.08)*.6),wide=F.C.clone().add(rel);
+    /* after a look at the whole field, the view drifts in to the alien helper, tumbling along with the pieces, the glowing core behind it */
+    let k=Math.min(1,Math.max(0,(F.ht-3)/4));k=k*k*(3-2*k);const A=DEB.alien.o.getWorldPosition(new V3()),out=A.clone().sub(F.C).normalize(),near=A.clone().addScaledVector(out,3.4).addScaledVector(F.up0,1);
+    camera.position.lerpVectors(wide,near,k);camera.up.copy(F.up0);camera.lookAt(F.C.clone().lerp(A,k));}
+  else if(F.phase==='back'){F.bt+=dt;if(F.bt>.7&&!F.done){F.done=1;debrisLand(F);}}}
+function debrisLand(F){flight=null;document.body.classList.remove('flying');$('flyV').hidden=true;
+  let d=fp?fp.p.clone():new V3(0,1,0);if(F.wreck&&state.items[F.wreck]){const rec=state.items[F.wreck];addObj('items',F.wreck,rec);d=new V3(...rec.p).normalize();}
+  const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
+  setTimeout(()=>{$('fade').style.opacity=0;},200);try{lockPointer();}catch(e){}toast(`Back on ${worldName(here())}`,true);}
+addEventListener('keydown',e=>{if(e.code==='KeyE'&&flight&&flight.debris&&flight.phase==='hold'){e.preventDefault();e.stopImmediatePropagation();flight.phase='back';flight.bt=0;$('fade').style.opacity=1;$('flyCap').textContent='Heading back…';}},true);
 /* ---------- loop ---------- */
 applyLevel();rebuild();commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
 function frame(){
   devTopUp();caveSync();
   hexG.visible=!!SET.hex&&!fp&&!intro;
-  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);wallCutStep(dt);
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);wallCutStep(dt);debrisTick(dt);
   const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
   const st=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
   if(fp){if(!fp.roll&&!ALS)fpStep(dt,fw,st);if(keys.has('KeyQ'))fpLook(-300*dt,0);}
@@ -5258,7 +5298,7 @@ function prepareDest(id){const dst=minis.get(id)?.st||loadWorld(id);if(!dst)retu
   const step=()=>{const t0=performance.now();while(i<types.length&&performance.now()-t0<6){try{ITEM_BY[types[i]].make({type:types[i],p:[0,1,0],f:[1,0,0]});}catch(e){}i++;}if(i<types.length)setTimeout(step,30);else try{renderer.compile(scene,camera);}catch(e){}};setTimeout(step,30);}
 function openFlight(id){id=id||(here()==='home'?'pip':'home');const W=WORLDS[id];if(W&&profile.level<W.req)return toast(`Repair your rocket to level ${W.req} first`);startFlight(id);}
 function landNear(id,dst){if(id==='home'){const w=Object.values(dst.items).find(x=>x.type==='wreck');return w?new V3(...w.p):null;}return dst.landing?new V3(...dst.landing):null;}
-function startFlight(dest){let m=minis.get(dest);if(!m&&rkInside){refreshMini();m=minis.get(dest);}if(!m||!rkInside)return toast('Could not find the way');miniWhole(m);const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
+function startFlight(dest){if(dest==='home'&&profile.homeBoom)return startDebrisFlight();let m=minis.get(dest);if(!m&&rkInside){refreshMini();m=minis.get(dest);}if(!m||!rkInside)return toast('Could not find the way');miniWhole(m);const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
   const landD=drySpot(dst,landNear(dest,dst)||waterSpot(dst,null));
   exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,dst,boomWanted:boomWanted(dest)};
   {const rk=new THREE.Group(),rm=rocketModel(rkFixedKind());rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
@@ -5266,7 +5306,7 @@ function startFlight(dest){let m=minis.get(dest);if(!m&&rkInside){refreshMini();
   $('flyCap').textContent=dest==='home'?'Heading back to Provisional Home…':`Flying to ${worldName(dest)}…`;try{noise(2.5,180,.6,.5,'lowpass');tone(70,140,2.4,'sawtooth',.06);}catch(e){}}
 function exitRocketQuiet(){if(!rkInside)return;fp.tpAfter=rkInside.tp0;unmountScreen();rkInside.o.traverse(m=>{if(m.isMesh&&m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});rkInside=null;fp.inRocket=0;document.body.classList.remove('inrocket');$('rcock').hidden=true;}
 const bez3=(a,b,c,d,t)=>{const u=1-t;return a.clone().multiplyScalar(u*u*u).addScaledVector(b,3*u*u*t).addScaledVector(c,3*u*t*t).addScaledVector(d,t*t*t);};
-function flightCam(dt){const F=flight,M=F.mini;
+function flightCam(dt){const F=flight,M=F.mini;if(F.debris){debrisCam(F,dt);return;}
   /* first trip to your new home: stop shortly after take-off and watch Provisional Home go (12h) */
   if(F.boomWanted&&!F.boom&&F.t>=.1){F.boom={t:0,p0:camera.position.clone(),up:camera.up.clone()};}
   if(F.boom&&!F.boom.go){boomStep(F,dt);return;}if(F.boom)boomBits(dt,R);
@@ -5355,7 +5395,7 @@ function renderWorldCards(){const left=storyLeft(),cards=[];
   if(mine==='nhome'){const f=flyStatus('nhome'),H=profile.newHome;
     const ren=renaming?`<div class="ren"><input id="renIn" maxlength="24" value="${esc(H.name)}" aria-label="New name"><button data-rensave="1">Save</button><button class="no" data-rencancel="1">Cancel</button></div>`:`<button class="pen" data-ren="1" title="Rename your planet">✏️ Rename</button>`;
     cards.push(worldCard('nhome',{name:H.name,c:WORLD_DOT.nhome,blurb:`Your home · ${H.size} m across · ${H.water}% water`,status:f.html,cls:'home big '+(f.ok&&!renaming?'ok':''),extra:ren,pre:globe}));}
-  {const f=flyStatus('home'),big=mine==='home';cards.push(worldCard('home',{name:worldName('home'),c:profile.homeBoom?['#6b5a4a','#2a1e16']:WORLD_DOT.home,blurb:profile.homeBoom?'Blown to pieces. Only a ring of debris is left.':"Where you crash-landed. It won't hold together much longer.",status:f.html,cls:(big?'home big ':'')+(f.ok?'ok':''),pre:big?globe:''}));}
+  {const f=flyStatus('home'),big=mine==='home';cards.push(worldCard('home',{name:worldName('home'),c:profile.homeBoom?['#6b5a4a','#2a1e16']:WORLD_DOT.home,blurb:profile.homeBoom?'Blown to pieces. Fly over to see its debris, still circling the core.':"Where you crash-landed. It won't hold together much longer.",status:f.html,cls:(big?'home big ':'')+(f.ok?'ok':''),pre:big?globe:''}));}
   {const f=flyStatus('pip');cards.push(worldCard('pip',{name:worldName('pip'),c:WORLD_DOT.pip,blurb:`Your friend ${FRIEND.name}'s planet.`,status:f.html,cls:f.ok?'ok':''}));}
   for(const W of STORY_WORLDS){const on=storyOpen(W.id),ask=storyAsk===W.id;let st,cls;
     if(on&&W.live){const f=flyStatus(W.id);st=f.html;cls='on '+(f.ok?'ok':'');}
