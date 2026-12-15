@@ -122,6 +122,14 @@ addEventListener('keydown',e=>{
   if(flight){if(k==='KeyP')togglePerson();return;}
   if(fp&&scope){if(k==='Escape'||k==='KeyE'||k==='KeyT')exitScope();return;}
   if(fp&&fp.inRocket){if(!$('engPanel').hidden){if(k==='Escape'||k==='KeyE')closeEngine();return;}if(k==='KeyE'&&engAimed()){openEngine();return;}if(k==='Escape'||k==='KeyE')exitRocket();else if(k==='KeyP')togglePerson();return;}
+  if(fp&&(k==='ControlLeft'||k==='ControlRight')){e.preventDefault();armCtrlGuard(true);
+    if(!fp.swim&&!fp.roll&&!fp.dive&&!fp.emote&&fp.y!=null&&fp.y<=(fp.gnd??groundH(fp.p))+.08&&performance.now()-(fp.rollEnd||0)>ROLL_CD*1000){
+      const up=fp.p.clone().normalize(),fwd=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(fwd,up).normalize();
+      const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0),st=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
+      const dir=(fw||st)?fwd.clone().multiplyScalar(fw).addScaledVector(rt,st).normalize():fwd;fp.roll={t:0,dir};fp.rollEnd=performance.now()+ROLL_T*1000;fp.flipT=null;
+      noise(.25,500,.8,.18,'lowpass');tone(140,90,.18,'sine',.12);}
+    return;}
+  if(fp&&e.ctrlKey&&['KeyS','KeyD','KeyF','KeyP','KeyA','KeyE','KeyG','KeyH','KeyJ','KeyK','KeyL','KeyO','KeyU','KeyB'].includes(k))e.preventDefault();
   if(fp){if(k==='Escape'){openMenu();return;}{const hk=/^Digit([1-6])$/.exec(k);if(hk)hotSelect(+hk[1]-1);}if(k==='KeyT'){enterScope();return;}if(k==='KeyY'&&fp.emote==null){fp.emote=0;tone(260,180,.22,'sawtooth',.18);tone(200,330,.32,'sawtooth',.2,.26);tone(260,180,.22,'sawtooth',.18,.75);tone(200,330,.32,'sawtooth',.2,1.01);}if(k==='KeyE')fpInteract('key');if(k==='KeyP')togglePerson();if(k==='KeyM'){mapBig=!mapBig;$('minimap').classList.toggle('big',mapBig);}if(k==='Space'){e.preventDefault();const gh=groundH(fp.p),floatY=-.35+.22-1.6;if(fp.swim){if(fp.y>floatY-.25){fp.vy=7.2;sfx('jump');}}else if(fp.wr&&!(fp.wj>0)){/* kick off the wall (once per jump, so you can't climb out over walls) */fp.wj=1;fp.vy=4.2;fp.kick=fp.wr.n.clone().multiplyScalar(3.6);fp.wr=null;fp.wrT=Math.max(fp.wrT||0,.5);fp.flipT=null;sfx('jump');}
     else if(fp.y<=Math.max(gh,fp.gnd??gh)+.02){fp.vy=fp.y<-.65?5.6:5;fp.dj=0;sfx('jump');}
     else if(!fp.dj){/* double jump, with a somersault */fp.dj=1;fp.vy=Math.max(fp.vy,0)*.3+4.8;fp.flipT=0;sfx('jump');}}return;}
@@ -137,7 +145,12 @@ addEventListener('keydown',e=>{
   if(k==='Escape'){if(drag){drag=null;pending=null;clearGhost();setHint();}else if(tool!=='look'||moving)setTool('look');else openMenu();}
   const dg={Digit1:'look',Digit2:'lot',Digit3:'wall',Digit4:'floor',Digit5:'delete',Digit6:'select'}[k];if(dg){tab='build';setTool(dg);}
 });
-addEventListener('keyup',e=>keys.delete(e.code));
+addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='ControlLeft'||e.code==='ControlRight')armCtrlGuard(false);});
+/* Ctrl+W closes the browser tab and no web page can stop that. While Ctrl is held in the game (rolling, diving), ask before the page
+   is left, so a slip onto W while holding Ctrl doesn't throw away your session */
+let ctrlGuard=false;function armCtrlGuard(on){ctrlGuard=on;}
+addEventListener('blur',()=>armCtrlGuard(false));
+addEventListener('beforeunload',e=>{if(ctrlGuard&&fp){e.preventDefault();e.returnValue='';}});
 addEventListener('blur',()=>keys.clear());
 
 /* ---------- levels ---------- */

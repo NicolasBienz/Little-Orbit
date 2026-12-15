@@ -23,6 +23,8 @@ function fpRise(dy){if(!dy)return;
   const P=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(up,dy),np=P.clone().normalize(),q=new THREE.Quaternion().setFromUnitVectors(fp.p,np);
   fp.p.copy(np);fp.y=P.length()-R;fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();}
 /* a short glide from one camera pose into whatever the camera does next, so scene changes don't cut */
+/* the roll (Ctrl, on land): how long it lasts and how fast it carries you */
+const ROLL_T=.62,ROLL_V=6.2,ROLL_CD=.25;
 let CAMB=null;function camBlendFrom(p,q,dur=1,look=null,av=false){CAMB={p:p.clone(),q:q.clone(),t:0,dur,look:look&&look.clone(),av};}
 /* gliding from a third-person shot into your eyes: keep your character in view almost all the way, and nothing in your hand until you're there */
 const camBlendAv=()=>!!(CAMB&&CAMB.av&&CAMB.t<CAMB.dur*.93),camBlendOn=()=>!!(CAMB&&CAMB.av);
@@ -42,9 +44,14 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     const gh=groundH(fp.p),surf=-.35,EYE=1.6,floatY=surf+.22-EYE,tt=performance.now()/1000;
     if(fp.y==null)fp.y=surf-gh>1.3?floatY:gh;
     const deep=surf-gh>1.3&&fp.y<surf-1.0;
-    if(deep!==fp.swim){sfx(deep?'splash':'splashOut');fp.swim=deep;document.body.classList.toggle('swim',deep);if(deep&&!fp.saidSwim){fp.saidSwim=1;toast('Swimming · C dives, Space swims up · Space at the surface jumps out');}}
-    if(deep){const dive=keys.has('KeyC'),rise=keys.has('Space');
-      if(dive)fp.vy=Math.max(fp.vy-6*dt,-1.8);else if(rise&&fp.y<floatY-.1)fp.vy=Math.min(fp.vy+6*dt,1.8);else fp.vy+=((floatY+.04*Math.sin(tt*2.2)-fp.y)*4-fp.vy*2.5)*dt;
+    if(deep!==fp.swim){sfx(deep?'splash':'splashOut');fp.swim=deep;document.body.classList.toggle('swim',deep);if(deep&&!fp.saidSwim){fp.saidSwim=1;toast('Swimming · look where you want to go · Ctrl dives, Space swims up · Space at the surface jumps out');}}
+    if(deep){fp.roll=null;/* you swim where you look: forward while looking down takes you down. Ctrl dives, Space swims up.
+         Underwater you hang where you stop (no more bobbing back up); at the surface you float */
+      const dive=keys.has('ControlLeft')||keys.has('ControlRight'),rise=keys.has('Space'),fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
+      const look=fw*Math.sin(fp.pitch)*1.7,tv=Math.max(-2,Math.min(2,look+(rise?1.8:0)-(dive?1.8:0))),atSurf=fp.y>floatY-.3;
+      if(atSurf&&tv<=.05&&!(tv<-.3))fp.vy+=((floatY+.04*Math.sin(tt*2.2)-fp.y)*4-fp.vy*2.5)*dt;   // floating at the surface
+      else if(atSurf&&tv>0&&fp.y>=floatY-.05&&fp.vy<3)fp.vy+=((floatY-fp.y)*4-fp.vy*2.5)*dt;           // can't swim higher than the surface (Space jumps out)
+      else fp.vy+=(tv-fp.vy)*Math.min(1,dt*4);
       {const y0=fp.y;fp.y+=fp.vy*dt;/* a cave's roof (or floor) stops you */if(cavePen(fp.p,fp.y)>Math.max(1e-4,cavePen(fp.p,y0))){fp.y=y0;fp.vy=0;}}if(fp.y<gh+.1){fp.y=gh+.1;fp.vy=Math.max(0,fp.vy);}}
     else{const wet=fp.y<surf-.3,tol=fp.vy>.5?0:.42+Math.max(0,-fp.vy)*dt*1.5,top=fpGround(fp.p,fp.y,tol),fl=top>fp.y+1.3?gh:top,airborne=fp.y>fl+.06;
       if(!airborne&&fp.vy<=0){fp.dj=0;fp.wrT=0;fp.wr=null;fp.wj=0;fp.grab=0;fp.wrDir=null;fp.wrLost=0;}
@@ -63,6 +70,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
       else{fp.wr=null;fp.wrDir=null;fp.vy-=(wet?7:14)*dt;}
       if(fp.kick){fpNudge(fp.kick.clone().multiplyScalar(dt));fp.kick.multiplyScalar(Math.pow(.08,dt));if(fp.kick.length()<.2)fp.kick=null;}
       if(fp.flipT!=null){fp.flipT+=dt/.5;if(fp.flipT>=1)fp.flipT=null;}
+      if(fp.roll){fp.roll.t+=dt;const k=fp.roll.t/ROLL_T;if(k>=1||fp.swim)fp.roll=null;else fpNudge(fp.roll.dir.clone().multiplyScalar(ROLL_V*(1-.55*k)*dt));}
       if(fp.vy>0){const head=fp.y+1.72;for(const sf of[...lotSurfaces(fp.p),...fillSurfaces(fp.p,fp.y).map(h=>({h}))]){if(sf.stair)continue;const under=sf.h-.06;if(under>fp.y+.6&&under<head+fp.vy*dt+.02){fp.y=Math.min(fp.y,under-1.73);fp.vy=0;break;}}}
       {let dy=fp.vy*dt;if(fp.y+dy<=fl){dy=fl-fp.y;fp.vy=Math.max(0,fp.vy);}fpRise(dy);if(fp.y<fl)fp.y=fl;}fp.gnd=fl;}
     fp.h=fp.y;fp.jy=fp.y<=(deep?gh:fp.gnd??gh)+.01?0:1;
@@ -90,6 +98,8 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
         tpRay.set(cp,dir.clone().negate());tpRay.far=len;for(const h of tpRay.intersectObjects(tg,true))if(okH(h))near=Math.min(near,stop(h,len-h.distance));
         if(near<len)cp.copy(eye).addScaledVector(dir,Math.max(.12,near));}
       camera.position.copy(cp);camera.up.copy(U);camera.lookAt(eye.clone().addScaledVector(look,1.5));}
+    else if(fp.roll){const k=Math.min(1,fp.roll.t/ROLL_T),e=k<.5?2*k*k:1-2*(1-k)*(1-k),a=-e*Math.PI*2,rt=new V3().crossVectors(fh,U).normalize();
+      const lk=look.clone().applyAxisAngle(rt,a),up=U.clone().applyAxisAngle(rt,a);camera.position.copy(eye).addScaledVector(U,-.95*Math.sin(Math.PI*k));camera.up.copy(up);camera.lookAt(camera.position.clone().add(lk));}
     else{camera.position.copy(eye);camera.up.copy(U);camera.lookAt(eye.add(look));}}
   else{if(!focusR)focusR=R;focusR+=(R+lvl*WALL_H-focusR)*Math.min(1,dt*6);focus=cam.f.clone().multiplyScalar(focusR);
     camera.position.copy(focus).addScaledVector(cam.t,-Math.cos(cam.pitch)*cam.dist).addScaledVector(cam.f,Math.sin(cam.pitch)*cam.dist);camera.up.copy(cam.f);camera.lookAt(focus);}
