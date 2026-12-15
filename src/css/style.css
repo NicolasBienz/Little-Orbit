@@ -322,3 +322,13 @@ body.rkTrans #introCap,body.rkTrans #introSkip,body.rkTrans #introOut,body.rkTra
 #bcore button.on{border-color:#7ff6ff;box-shadow:0 0 0 1px #7ff6ff inset,0 0 14px rgba(25,240,255,.35)}
 #bcore .gap{width:10px}
 #bcore button.small{width:58px;opacity:.85}
+
+/* ---------- the alien's warning in building mode on Provisional Home: emoji only ---------- */
+#alienWarn{position:fixed;left:14px;bottom:250px;width:330px;height:230px;z-index:3;pointer-events:none;transform:translateX(-380px);transition:transform .55s cubic-bezier(.2,1.4,.4,1)}
+#alienWarn.on{transform:none}
+body.fp #alienWarn,body.intro #alienWarn{display:none}
+#alienWarnCv{position:absolute;left:0;bottom:0;width:200px;height:230px}
+#alienWarnB{position:absolute;left:150px;top:6px;background:#fff;border-radius:22px;padding:8px 16px;font-size:40px;line-height:1.1;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35);
+  transform:scale(0);transform-origin:12% 100%;transition:transform .28s cubic-bezier(.2,1.6,.4,1)}
+#alienWarnB.on{transform:scale(1)}
+#alienWarnB::after{content:"";position:absolute;left:18px;bottom:-12px;border:12px solid transparent;border-top-color:#fff;border-bottom:0;border-left-width:4px}

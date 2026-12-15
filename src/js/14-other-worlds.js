@@ -43,7 +43,7 @@ function makeNoirWorld(){const size=26,s={v:2,noirV:1,size,theme:'noir',name:'In
 /* ---- the worlds you can fly between ---- */
 const WORLDS={pip:{name:FRIEND.planet,pos:MINI_POS,req:1,key:FKEY,load:friendState,dur:10},noir:{name:'Inkwell',pos:NOIR_POS,req:2,key:NKEY,load:noirState,dur:15}};
 const here=()=>state.visit?(state.visit===1?'pip':state.visit):'home';
-const worldName=id=>id==='home'?'Home':WORLDS[id].name;
+const worldName=id=>id==='home'?'Provisional Home':WORLDS[id].name;
 const posOf=id=>id==='home'?WORLDS[here()]?.pos||MINI_POS:WORLDS[id].pos;
 const loadWorld=id=>id==='home'?slotState(homeSlot)||null:WORLDS[id].load();
 let homeSlot=active,miniAnims=[];const minis=new Map();
@@ -216,7 +216,7 @@ function exitScope(){scope=null;camera.layers.set(0);clouds.visible=(state.theme
 function scopeLook(dx,dy){if(!scope)return;const k=.0006*scope.fov/9;scope.yaw=Math.max(-.09,Math.min(.09,scope.yaw-dx*k));scope.pitch=Math.max(-.09,Math.min(.09,scope.pitch-dy*k));}
 function scopeCam(){clouds.visible=false;const tgt=miniAim(),e=scope.eye,dir=tgt.clone().sub(e).normalize(),up0=e.clone().normalize(),rt=new V3().crossVectors(dir,up0).normalize(),up=new V3().crossVectors(rt,dir);
   dir.applyAxisAngle(up,scope.yaw).applyAxisAngle(rt,scope.pitch);camera.position.copy(e);camera.up.copy(up);camera.lookAt(e.clone().add(dir));camera.fov=scope.fov;camera.updateProjectionMatrix();}
-function scopeCaption(){if(!scope)return;const id=minis.has('pip')?'pip':'home',P=npcPose(12);$('scopeCap').textContent=`🔭 ${id==='home'?'Your home planet':FRIEND.planet} · live`+(id==='pip'?` · ${FRIEND.name} is ${P.act||'out and about'}`:'');}
+function scopeCaption(){if(!scope)return;const id=minis.has('pip')?'pip':'home',P=npcPose(12);$('scopeCap').textContent=`🔭 ${id==='home'?'Provisional Home':FRIEND.planet} · live`+(id==='pip'?` · ${FRIEND.name} is ${P.act||'out and about'}`:'');}
 /* ---- the rocket on the water: haul it ashore with a rope ---- */
 function towRocket(k){const rec=state.items[k];if(!rec)return;if(!profile.towRope&&!(profile.res.rope>0))return toast('Your rocket is bobbing in the water · craft a rope (3 leaves) to haul it ashore');
   /* the first rope you haul it in with stays in your pocket for good (not in the bag): every later haul uses it */
@@ -246,7 +246,7 @@ function startFlight(dest){const m=minis.get(dest);if(!m||!rkInside)return toast
   exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,dst};
   {const rk=new THREE.Group(),rm=rocketModel('patched');rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
    const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];scene.add(rk);flight.rk=rk;}document.body.classList.add('flying');$('flyV').hidden=false;
-  $('flyCap').textContent=dest==='home'?'Heading home…':`Flying to ${worldName(dest)}…`;try{noise(2.5,180,.6,.5,'lowpass');tone(70,140,2.4,'sawtooth',.06);}catch(e){}}
+  $('flyCap').textContent=dest==='home'?'Heading back to Provisional Home…':`Flying to ${worldName(dest)}…`;try{noise(2.5,180,.6,.5,'lowpass');tone(70,140,2.4,'sawtooth',.06);}catch(e){}}
 function exitRocketQuiet(){if(!rkInside)return;unmountScreen();rkInside.o.traverse(m=>{if(m.isMesh&&m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});rkInside=null;fp.inRocket=0;document.body.classList.remove('inrocket');$('rcock').hidden=true;}
 const bez3=(a,b,c,d,t)=>{const u=1-t;return a.clone().multiplyScalar(u*u*u).addScaledVector(b,3*u*u*t).addScaledVector(c,3*u*t*t).addScaledVector(d,t*t*t);};
 function flightCam(dt){const F=flight,M=F.mini;F.t=Math.min(1,F.t+dt/F.dur);const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;M.updateMatrixWorld(true);

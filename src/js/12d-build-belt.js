@@ -172,3 +172,25 @@ function beltSetup(){BELT={cat:'structure',room:null,view:'cat',slots:[],leaving
   cv.addEventListener('wheel',e=>{e.preventDefault();const G=BELT.G,wpp=2*G.halfW/Math.max(1,G.w);BELT.enter=null;BELT.off+=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*wpp*.9;},{passive:false});
   renderTray();requestAnimationFrame(beltLoop);}
 beltSetup();
+
+/* ---------- on Provisional Home, entering building mode brings the alien helper in from the side.
+   His bubble says, in emoji only: don't build here 🧱🔨❌ · this world will blow up 🌍💥 · leave by rocket 🚀⬆️ ---------- */
+var AW=null;
+const AW_LINES=['🧱🔨❌','🌍💥','🚀⬆️'],AW_STEP=2.3;
+function alienWarn(){try{if(here()!=='home'||intro)return;}catch(e){return;}
+  if(!AW){let r;try{r=new THREE.WebGLRenderer({canvas:$('alienWarnCv'),antialias:true,alpha:true});}catch(e){return;}
+    r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(200,230,false);r.setClearColor(0,0);r.toneMapping=THREE.ACESFilmicToneMapping;
+    const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xeaf2ff,0x3a3050,1.6));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(2,3,4);sc.add(dl);
+    const m=alienModel(),g=new THREE.Group();g.add(m);const b=new THREE.Box3().setFromObject(m),sz=b.getSize(new V3()),c=b.getCenter(new V3());m.position.sub(c);sc.add(g);
+    const cm=new THREE.PerspectiveCamera(30,200/230,.1,50);cm.position.set(0,sz.y*.15,sz.y*2.6);cm.lookAt(0,0,0);AW={r,sc,g,cm,t:0,run:false};}
+  AW.t=0;AW.shown=-1;$('alienWarnB').classList.remove('on');$('alienWarn').classList.add('on');try{sfx('alien');}catch(e){}
+  if(!AW.run){AW.run=true;AW.last=performance.now();requestAnimationFrame(alienWarnStep);}}
+function alienWarnStep(){if(!AW)return;const now=performance.now(),dt=Math.min(.5,(now-AW.last)/1000);AW.last=now;AW.t+=dt;const t=AW.t,el=$('alienWarn'),B=$('alienWarnB');
+  if(fp||!el.classList.contains('on')){el.classList.remove('on');AW.run=false;return;}
+  /* bob and wave while he talks, a little hop with each new bubble */
+  const k=Math.floor((t-.6)/AW_STEP),ph=(t-.6)-k*AW_STEP,hop=k>=0&&ph<.3?Math.sin(ph/.3*Math.PI)*.12:0;
+  AW.g.position.y=.04*Math.sin(t*3)+hop;AW.g.rotation.y=-.5+.25*Math.sin(t*1.7);AW.g.rotation.z=.08*Math.sin(t*5);
+  if(k>=0&&k<AW_LINES.length&&k!==AW.shown){AW.shown=k;B.classList.remove('on');B.textContent=AW_LINES[k];void B.offsetWidth;B.classList.add('on');try{tone(700+k*180,1100+k*180,.09,'square',.05);tone(900+k*180,1300+k*180,.08,'square',.04,.1);}catch(e){}}
+  if(k>=0&&ph>AW_STEP-.35&&k<AW_LINES.length-1)B.classList.remove('on');
+  if(t>.6+AW_STEP*AW_LINES.length+.8){B.classList.remove('on');el.classList.remove('on');AW.run=false;}
+  AW.r.render(AW.sc,AW.cm);if(AW.run)requestAnimationFrame(alienWarnStep);}

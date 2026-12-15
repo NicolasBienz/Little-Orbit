@@ -249,6 +249,13 @@ const runSegs=(r,line=r.line,a=r.a,b=r.b)=>{const o=[];for(let q=a;q<b;q++)o.pus
 const segKey=g=>wk(g.lot,g.i,g.j,g.d,g.l);
 function gridAt(lot){const F=LF.get(lot);if(!F)return null;const hit=ray.ray.intersectPlane(new THREE.Plane(F.c,-R),new V3());if(!hit)return null;const L=lotLocal(F,hit.normalize());return L&&{gi:L.X/T+F.w/2,gj:L.Z/T+F.h/2,F};}
 function wallRunPlan(d){const r=d.r,g=gridAt(r.lot);if(!g)return d.plan;const F=g.F,par=r.d?g.gj:g.gi,maxPar=r.d?F.h:F.w,maxLine=r.d?F.w:F.h;let line=r.line,a=r.a,b=r.b;
+  if(d.mode==='box'){/* pull out a box: this wall stays, a twin goes where you drag, and side walls join their ends */
+    const l2=r.line+Math.round((r.d?g.gi-d.g0.gi:g.gj-d.g0.gj)),lo=Math.min(r.line,l2),hi=Math.max(r.line,l2);
+    if(l2===r.line)return{line:l2,a,b,segs:[],add:[],bad:'',same:true,box:true};
+    const out=l2<0||l2>maxLine,segs=out?[]:[...runSegs(r,l2,a,b)];
+    if(!out)for(const end of[a,b])for(let q=lo;q<hi;q++)segs.push(r.d?{lot:r.lot,i:q,j:end,d:0,l:r.l}:{lot:r.lot,i:end,j:q,d:1,l:r.l});
+    const add=segs.filter(s2=>!state.walls[segKey(s2)]);let bad=out?'lot':'';for(const s2 of add)if(!supported(s2)){bad=bad||'support';}
+    return{line:l2,a,b,segs,add,bad,same:!add.length,box:true,depth:hi-lo};}
   if(d.mode==='move')line=r.line+Math.round((r.d?g.gi-d.g0.gi:g.gj-d.g0.gj));else if(d.mode==='start')a=Math.min(Math.round(par),r.b-1);else b=Math.max(Math.round(par),r.a+1);
   const out=line<0||line>maxLine||a<0||b>maxPar,old=new Set(runSegs(r).map(segKey)),segs=out?[]:runSegs(r,line,a,b);
   let bad=out?'lot':'';for(const g2 of segs){const k=segKey(g2);if(!old.has(k)&&(state.walls[k]||!supported(g2)))bad=bad||(state.walls[k]?'wall':'support');}
@@ -257,10 +264,12 @@ function wallRunPlan(d){const r=d.r,g=gridAt(r.lot);if(!g)return d.plan;const F=
 function showWallRunPlan(d){const P=d.plan=wallRunPlan(d),k='wr'+P.line+','+P.a+','+P.b;if(k===hoverKey)return;hoverKey=k;clearGhost();const style=state.walls[segKey(runSegs(d.r)[0])]?.style||wallStyle;
   for(const g2 of P.segs){const gw=makeWall({...g2,style},P.bad?ghostBad:ghostOk);gw.userData.disp=1;ghost.add(gw);}
   const n=P.b-P.a,o=d.r.b-d.r.a;setHint(P.bad==='lot'?'Walls can only go where there is lot · make the lot bigger first':P.bad==='wall'?'Another wall is in the way':P.bad==='support'?'Walls up here need a wall or floor below':P.bad==='above'?'There is a wall on top of this one':
-    d.mode==='move'?'Sliding the wall · let go to place it':`${n} segment${n===1?'':'s'}`+(n>o?` · ${n-o} new piece${n-o===1?'':'s'}`:n<o?` · ${o-n} removed`:''));}
+    d.mode==='box'?(P.same?'':`Room ${P.b-P.a} × ${P.depth||0}`):d.mode==='move'?'Sliding the wall · let go to place it':`${n} segment${n===1?'':'s'}`+(n>o?` · ${n-o} new piece${n-o===1?'':'s'}`:n<o?` · ${o-n} removed`:''));}
 function applyWallRun(d){const P=d.plan;if(!P||P.same)return;if(P.bad){toast(P.bad==='lot'?'Walls can only go where there is lot':P.bad==='wall'?'Another wall is in the way':P.bad==='support'?'Upper walls need a wall or floor below':'Remove the wall above first');return;}
   const r=d.r,oldSegs=runSegs(r);begin();changed();
-  if(d.mode==='move'){const moved=oldSegs.map(g2=>{const k=segKey(g2);return{rec:state.walls[k],door:state.doors[k],k};});
+  if(d.mode==='box'){const style=state.walls[segKey(oldSegs[0])].style;for(const g2 of P.add){const n={...g2,style};n.bp=bpNew('walls',n);state.walls[segKey(g2)]=n;}
+    toast(`Room walled in · ${P.add.length} new piece${P.add.length>1?'s':''}`,true);}
+  else if(d.mode==='move'){const moved=oldSegs.map(g2=>{const k=segKey(g2);return{rec:state.walls[k],door:state.doors[k],k};});
     for(const m of moved){delete state.walls[m.k];delete state.doors[m.k];}
     P.segs.forEach((g2,i)=>{const m=moved[i],k=segKey(g2);state.walls[k]={...m.rec,i:g2.i,j:g2.j};if(m.door)state.doors[k]=m.door;});toast('Wall moved',true);}
   else{const style=state.walls[segKey(oldSegs[0])].style,keep=new Set(P.segs.map(segKey));let add=0;

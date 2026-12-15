@@ -331,6 +331,16 @@ body.rkTrans #introCap,body.rkTrans #introSkip,body.rkTrans #introOut,body.rkTra
 #bcore button.on{border-color:#7ff6ff;box-shadow:0 0 0 1px #7ff6ff inset,0 0 14px rgba(25,240,255,.35)}
 #bcore .gap{width:10px}
 #bcore button.small{width:58px;opacity:.85}
+
+/* ---------- the alien's warning in building mode on Provisional Home: emoji only ---------- */
+#alienWarn{position:fixed;left:14px;bottom:250px;width:330px;height:230px;z-index:3;pointer-events:none;transform:translateX(-380px);transition:transform .55s cubic-bezier(.2,1.4,.4,1)}
+#alienWarn.on{transform:none}
+body.fp #alienWarn,body.intro #alienWarn{display:none}
+#alienWarnCv{position:absolute;left:0;bottom:0;width:200px;height:230px}
+#alienWarnB{position:absolute;left:150px;top:6px;background:#fff;border-radius:22px;padding:8px 16px;font-size:40px;line-height:1.1;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35);
+  transform:scale(0);transform-origin:12% 100%;transition:transform .28s cubic-bezier(.2,1.6,.4,1)}
+#alienWarnB.on{transform:scale(1)}
+#alienWarnB::after{content:"";position:absolute;left:18px;bottom:-12px;border:12px solid transparent;border-top-color:#fff;border-bottom:0;border-left-width:4px}
 </style>
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -490,6 +500,7 @@ body.rkTrans #introCap,body.rkTrans #introSkip,body.rkTrans #introOut,body.rkTra
   <div id="wlist"></div>
 </section>
 
+<div id="alienWarn" aria-hidden="true"><canvas id="alienWarnCv" width="200" height="230"></canvas><div id="alienWarnB"></div></div>
 <nav id="dock" aria-label="Build menu">
   <div id="bcats" aria-label="What to build"><span id="bcatBtns" role="tablist"></span><span id="hint"></span></div>
   <div id="belt">
@@ -1790,6 +1801,13 @@ const runSegs=(r,line=r.line,a=r.a,b=r.b)=>{const o=[];for(let q=a;q<b;q++)o.pus
 const segKey=g=>wk(g.lot,g.i,g.j,g.d,g.l);
 function gridAt(lot){const F=LF.get(lot);if(!F)return null;const hit=ray.ray.intersectPlane(new THREE.Plane(F.c,-R),new V3());if(!hit)return null;const L=lotLocal(F,hit.normalize());return L&&{gi:L.X/T+F.w/2,gj:L.Z/T+F.h/2,F};}
 function wallRunPlan(d){const r=d.r,g=gridAt(r.lot);if(!g)return d.plan;const F=g.F,par=r.d?g.gj:g.gi,maxPar=r.d?F.h:F.w,maxLine=r.d?F.w:F.h;let line=r.line,a=r.a,b=r.b;
+  if(d.mode==='box'){/* pull out a box: this wall stays, a twin goes where you drag, and side walls join their ends */
+    const l2=r.line+Math.round((r.d?g.gi-d.g0.gi:g.gj-d.g0.gj)),lo=Math.min(r.line,l2),hi=Math.max(r.line,l2);
+    if(l2===r.line)return{line:l2,a,b,segs:[],add:[],bad:'',same:true,box:true};
+    const out=l2<0||l2>maxLine,segs=out?[]:[...runSegs(r,l2,a,b)];
+    if(!out)for(const end of[a,b])for(let q=lo;q<hi;q++)segs.push(r.d?{lot:r.lot,i:q,j:end,d:0,l:r.l}:{lot:r.lot,i:end,j:q,d:1,l:r.l});
+    const add=segs.filter(s2=>!state.walls[segKey(s2)]);let bad=out?'lot':'';for(const s2 of add)if(!supported(s2)){bad=bad||'support';}
+    return{line:l2,a,b,segs,add,bad,same:!add.length,box:true,depth:hi-lo};}
   if(d.mode==='move')line=r.line+Math.round((r.d?g.gi-d.g0.gi:g.gj-d.g0.gj));else if(d.mode==='start')a=Math.min(Math.round(par),r.b-1);else b=Math.max(Math.round(par),r.a+1);
   const out=line<0||line>maxLine||a<0||b>maxPar,old=new Set(runSegs(r).map(segKey)),segs=out?[]:runSegs(r,line,a,b);
   let bad=out?'lot':'';for(const g2 of segs){const k=segKey(g2);if(!old.has(k)&&(state.walls[k]||!supported(g2)))bad=bad||(state.walls[k]?'wall':'support');}
@@ -1798,10 +1816,12 @@ function wallRunPlan(d){const r=d.r,g=gridAt(r.lot);if(!g)return d.plan;const F=
 function showWallRunPlan(d){const P=d.plan=wallRunPlan(d),k='wr'+P.line+','+P.a+','+P.b;if(k===hoverKey)return;hoverKey=k;clearGhost();const style=state.walls[segKey(runSegs(d.r)[0])]?.style||wallStyle;
   for(const g2 of P.segs){const gw=makeWall({...g2,style},P.bad?ghostBad:ghostOk);gw.userData.disp=1;ghost.add(gw);}
   const n=P.b-P.a,o=d.r.b-d.r.a;setHint(P.bad==='lot'?'Walls can only go where there is lot · make the lot bigger first':P.bad==='wall'?'Another wall is in the way':P.bad==='support'?'Walls up here need a wall or floor below':P.bad==='above'?'There is a wall on top of this one':
-    d.mode==='move'?'Sliding the wall · let go to place it':`${n} segment${n===1?'':'s'}`+(n>o?` · ${n-o} new piece${n-o===1?'':'s'}`:n<o?` · ${o-n} removed`:''));}
+    d.mode==='box'?(P.same?'':`Room ${P.b-P.a} × ${P.depth||0}`):d.mode==='move'?'Sliding the wall · let go to place it':`${n} segment${n===1?'':'s'}`+(n>o?` · ${n-o} new piece${n-o===1?'':'s'}`:n<o?` · ${o-n} removed`:''));}
 function applyWallRun(d){const P=d.plan;if(!P||P.same)return;if(P.bad){toast(P.bad==='lot'?'Walls can only go where there is lot':P.bad==='wall'?'Another wall is in the way':P.bad==='support'?'Upper walls need a wall or floor below':'Remove the wall above first');return;}
   const r=d.r,oldSegs=runSegs(r);begin();changed();
-  if(d.mode==='move'){const moved=oldSegs.map(g2=>{const k=segKey(g2);return{rec:state.walls[k],door:state.doors[k],k};});
+  if(d.mode==='box'){const style=state.walls[segKey(oldSegs[0])].style;for(const g2 of P.add){const n={...g2,style};n.bp=bpNew('walls',n);state.walls[segKey(g2)]=n;}
+    toast(`Room walled in · ${P.add.length} new piece${P.add.length>1?'s':''}`,true);}
+  else if(d.mode==='move'){const moved=oldSegs.map(g2=>{const k=segKey(g2);return{rec:state.walls[k],door:state.doors[k],k};});
     for(const m of moved){delete state.walls[m.k];delete state.doors[m.k];}
     P.segs.forEach((g2,i)=>{const m=moved[i],k=segKey(g2);state.walls[k]={...m.rec,i:g2.i,j:g2.j};if(m.door)state.doors[k]=m.door;});toast('Wall moved',true);}
   else{const style=state.walls[segKey(oldSegs[0])].style,keep=new Set(P.segs.map(segKey));let add=0;
@@ -1998,7 +2018,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(e.button===0&&tool==='pick'&&selLot){const side=pickArrow();if(side==='move'){const g0=pickSphere();if(g0){drag={type:'lotmove',lot:selLot,orig:JSON.parse(JSON.stringify(state.lots[selLot])),g0,ok:true,t:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}if(side&&side!=='move'){drag={type:'resize',lot:selLot,side,k:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}
   if(e.button===0&&tool==='pick'){const r=ripeAt();if(r&&!clickable()){toast('Gather and harvest in the world · press B or Go back to world');return;}}
   if(e.button===0&&tool==='pick'&&selWall&&!e.altKey){const side=pickWallArrow();if(side){const r=wallRun(selWall.key),g=r&&gridAt(r.lot);
-      if(r&&g){drag={type:'wallrun',r,mode:side,g0:g,sx:e.clientX,sy:e.clientY,moved:false,door:null,sel:true};wallSelG.visible=false;canvas.style.cursor=side==='move'?'move':'ew-resize';return;}}}
+      if(r&&g){drag={type:'wallrun',r,mode:side==='move'?'box':side,g0:g,sx:e.clientX,sy:e.clientY,moved:false,door:null,sel:true};wallSelG.visible=false;canvas.style.cursor=side==='move'?'move':'ew-resize';return;}}}
   if(e.button===0&&tool==='pick'&&!e.altKey){const wo=pickWall();if(wo&&!pickPin()){const key=wo.userData.key,r=wallRun(key),g=r&&gridAt(r.lot);
       if(r&&g){const par=r.d?g.gj:g.gi,mode=par-r.a<.4?'start':r.b-par<.4?'end':'move';drag={type:'wallrun',r,mode,g0:g,sx:e.clientX,sy:e.clientY,moved:false,door:(o=>o?.userData.kind==='doors'?o:null)(clickable())};canvas.style.cursor=mode==='move'?'move':'ew-resize';return;}}}
   if(e.button===0&&(tool==='look'||tool==='pick')&&!e.altKey){drag={type:'pan',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,obj:tool==='pick'?clickable():(o=>o?.userData.kind==='lots'?o:null)(clickable())};canvas.style.cursor='grabbing';return;}
@@ -3610,7 +3630,7 @@ function enterFP(spawn,lookAt){if(fp)return;closePop();deselectLot();setTool('lo
   fp={p,f,pitch:-Math.min(.6,Math.acos(R/(R+1.6))*.85),h:groundH(p),jy:0,vy:0,swim:false,tp:SET.view==='third'};lastP.copy(p);/* tiny planets: the horizon sits well below eye level */document.body.classList.add('fp');camera.fov=SET.fov;camera.updateProjectionMatrix();
   lockPointer();}
 function exitFP(){if(!fp)return;if(fp.inRocket)exitRocket();cam.f.copy(fp.p);cam.t.copy(fp.f);cam.dist=Math.min(cam.dist,24);fp=null;document.body.classList.remove('fp','swim');try{document.exitPointerLock();}catch(e){}
-  camera.fov=50;camera.updateProjectionMatrix();showAll=fpPrev.showAll;cutaway=fpPrev.cutaway;rebuild();overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;}
+  camera.fov=50;camera.updateProjectionMatrix();showAll=fpPrev.showAll;cutaway=fpPrev.cutaway;rebuild();overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;setTimeout(()=>{if(!fp&&!flight)alienWarn();},350);}
 /* the door you're pointing at while walking, on any floor: hitting its frame or the wall it sits in counts too */
 function doorObj(key){let d=null;objs.walls.get(key)?.traverse(x=>{if(!d&&x.userData.kind==='doors')d=x;});return d;}
 function fpDoorAt(maxD=5){const gT=Math.min(groundT()+.3,maxD);for(const h of ray.intersectObjects([groups.walls,groups.items],true)){if(h.distance>gT)break;let a=h.object,vis=true;for(let x=a;x;x=x.parent)if(!x.visible)vis=false;if(!vis)continue;
@@ -4406,6 +4426,28 @@ function beltSetup(){BELT={cat:'structure',room:null,view:'cat',slots:[],leaving
   cv.addEventListener('wheel',e=>{e.preventDefault();const G=BELT.G,wpp=2*G.halfW/Math.max(1,G.w);BELT.enter=null;BELT.off+=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*wpp*.9;},{passive:false});
   renderTray();requestAnimationFrame(beltLoop);}
 beltSetup();
+
+/* ---------- on Provisional Home, entering building mode brings the alien helper in from the side.
+   His bubble says, in emoji only: don't build here 🧱🔨❌ · this world will blow up 🌍💥 · leave by rocket 🚀⬆️ ---------- */
+var AW=null;
+const AW_LINES=['🧱🔨❌','🌍💥','🚀⬆️'],AW_STEP=2.3;
+function alienWarn(){try{if(here()!=='home'||intro)return;}catch(e){return;}
+  if(!AW){let r;try{r=new THREE.WebGLRenderer({canvas:$('alienWarnCv'),antialias:true,alpha:true});}catch(e){return;}
+    r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(200,230,false);r.setClearColor(0,0);r.toneMapping=THREE.ACESFilmicToneMapping;
+    const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xeaf2ff,0x3a3050,1.6));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(2,3,4);sc.add(dl);
+    const m=alienModel(),g=new THREE.Group();g.add(m);const b=new THREE.Box3().setFromObject(m),sz=b.getSize(new V3()),c=b.getCenter(new V3());m.position.sub(c);sc.add(g);
+    const cm=new THREE.PerspectiveCamera(30,200/230,.1,50);cm.position.set(0,sz.y*.15,sz.y*2.6);cm.lookAt(0,0,0);AW={r,sc,g,cm,t:0,run:false};}
+  AW.t=0;AW.shown=-1;$('alienWarnB').classList.remove('on');$('alienWarn').classList.add('on');try{sfx('alien');}catch(e){}
+  if(!AW.run){AW.run=true;AW.last=performance.now();requestAnimationFrame(alienWarnStep);}}
+function alienWarnStep(){if(!AW)return;const now=performance.now(),dt=Math.min(.5,(now-AW.last)/1000);AW.last=now;AW.t+=dt;const t=AW.t,el=$('alienWarn'),B=$('alienWarnB');
+  if(fp||!el.classList.contains('on')){el.classList.remove('on');AW.run=false;return;}
+  /* bob and wave while he talks, a little hop with each new bubble */
+  const k=Math.floor((t-.6)/AW_STEP),ph=(t-.6)-k*AW_STEP,hop=k>=0&&ph<.3?Math.sin(ph/.3*Math.PI)*.12:0;
+  AW.g.position.y=.04*Math.sin(t*3)+hop;AW.g.rotation.y=-.5+.25*Math.sin(t*1.7);AW.g.rotation.z=.08*Math.sin(t*5);
+  if(k>=0&&k<AW_LINES.length&&k!==AW.shown){AW.shown=k;B.classList.remove('on');B.textContent=AW_LINES[k];void B.offsetWidth;B.classList.add('on');try{tone(700+k*180,1100+k*180,.09,'square',.05);tone(900+k*180,1300+k*180,.08,'square',.04,.1);}catch(e){}}
+  if(k>=0&&ph>AW_STEP-.35&&k<AW_LINES.length-1)B.classList.remove('on');
+  if(t>.6+AW_STEP*AW_LINES.length+.8){B.classList.remove('on');el.classList.remove('on');AW.run=false;}
+  AW.r.render(AW.sc,AW.cm);if(AW.run)requestAnimationFrame(alienWarnStep);}
 /* ---------- loop ---------- */
 applyLevel();rebuild();commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
@@ -4467,7 +4509,7 @@ function makeNoirWorld(){const size=26,s={v:2,noirV:1,size,theme:'noir',name:'In
 /* ---- the worlds you can fly between ---- */
 const WORLDS={pip:{name:FRIEND.planet,pos:MINI_POS,req:1,key:FKEY,load:friendState,dur:10},noir:{name:'Inkwell',pos:NOIR_POS,req:2,key:NKEY,load:noirState,dur:15}};
 const here=()=>state.visit?(state.visit===1?'pip':state.visit):'home';
-const worldName=id=>id==='home'?'Home':WORLDS[id].name;
+const worldName=id=>id==='home'?'Provisional Home':WORLDS[id].name;
 const posOf=id=>id==='home'?WORLDS[here()]?.pos||MINI_POS:WORLDS[id].pos;
 const loadWorld=id=>id==='home'?slotState(homeSlot)||null:WORLDS[id].load();
 let homeSlot=active,miniAnims=[];const minis=new Map();
@@ -4640,7 +4682,7 @@ function exitScope(){scope=null;camera.layers.set(0);clouds.visible=(state.theme
 function scopeLook(dx,dy){if(!scope)return;const k=.0006*scope.fov/9;scope.yaw=Math.max(-.09,Math.min(.09,scope.yaw-dx*k));scope.pitch=Math.max(-.09,Math.min(.09,scope.pitch-dy*k));}
 function scopeCam(){clouds.visible=false;const tgt=miniAim(),e=scope.eye,dir=tgt.clone().sub(e).normalize(),up0=e.clone().normalize(),rt=new V3().crossVectors(dir,up0).normalize(),up=new V3().crossVectors(rt,dir);
   dir.applyAxisAngle(up,scope.yaw).applyAxisAngle(rt,scope.pitch);camera.position.copy(e);camera.up.copy(up);camera.lookAt(e.clone().add(dir));camera.fov=scope.fov;camera.updateProjectionMatrix();}
-function scopeCaption(){if(!scope)return;const id=minis.has('pip')?'pip':'home',P=npcPose(12);$('scopeCap').textContent=`🔭 ${id==='home'?'Your home planet':FRIEND.planet} · live`+(id==='pip'?` · ${FRIEND.name} is ${P.act||'out and about'}`:'');}
+function scopeCaption(){if(!scope)return;const id=minis.has('pip')?'pip':'home',P=npcPose(12);$('scopeCap').textContent=`🔭 ${id==='home'?'Provisional Home':FRIEND.planet} · live`+(id==='pip'?` · ${FRIEND.name} is ${P.act||'out and about'}`:'');}
 /* ---- the rocket on the water: haul it ashore with a rope ---- */
 function towRocket(k){const rec=state.items[k];if(!rec)return;if(!profile.towRope&&!(profile.res.rope>0))return toast('Your rocket is bobbing in the water · craft a rope (3 leaves) to haul it ashore');
   /* the first rope you haul it in with stays in your pocket for good (not in the bag): every later haul uses it */
@@ -4670,7 +4712,7 @@ function startFlight(dest){const m=minis.get(dest);if(!m||!rkInside)return toast
   exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,dst};
   {const rk=new THREE.Group(),rm=rocketModel('patched');rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
    const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];scene.add(rk);flight.rk=rk;}document.body.classList.add('flying');$('flyV').hidden=false;
-  $('flyCap').textContent=dest==='home'?'Heading home…':`Flying to ${worldName(dest)}…`;try{noise(2.5,180,.6,.5,'lowpass');tone(70,140,2.4,'sawtooth',.06);}catch(e){}}
+  $('flyCap').textContent=dest==='home'?'Heading back to Provisional Home…':`Flying to ${worldName(dest)}…`;try{noise(2.5,180,.6,.5,'lowpass');tone(70,140,2.4,'sawtooth',.06);}catch(e){}}
 function exitRocketQuiet(){if(!rkInside)return;unmountScreen();rkInside.o.traverse(m=>{if(m.isMesh&&m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});rkInside=null;fp.inRocket=0;document.body.classList.remove('inrocket');$('rcock').hidden=true;}
 const bez3=(a,b,c,d,t)=>{const u=1-t;return a.clone().multiplyScalar(u*u*u).addScaledVector(b,3*u*u*t).addScaledVector(c,3*u*t*t).addScaledVector(d,t*t*t);};
 function flightCam(dt){const F=flight,M=F.mini;F.t=Math.min(1,F.t+dt/F.dur);const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;M.updateMatrixWorld(true);
