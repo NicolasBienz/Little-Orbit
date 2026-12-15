@@ -44,16 +44,22 @@ function makeNoirWorld(){const size=26,s={v:2,noirV:1,size,theme:'noir',name:'In
 const WORLDS={pip:{name:FRIEND.planet,pos:MINI_POS,req:1,key:FKEY,load:friendState,dur:10},noir:{name:'Inkwell',pos:NOIR_POS,req:9,key:NKEY,load:noirState,dur:15}};
 /* ---- your new home: a planet made to order with the rocket's planet scanner (rocket level 2, while you have no home yet) ---- */
 const HKEY='neon-orbit-newhome-v1';
-function newHomeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(HKEY)||'null'));}catch(e){}return st;}
+/* the newest copy: this browser's or your Claude account's. If neither exists any more (browser storage can be wiped),
+   the planet is made again from what the scanner asked for, so the trip never dead-ends (savedAt 0: any real copy wins) */
+function newHomeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(HKEY)||'null'));}catch(e){}
+  const c=typeof cloudMeta!=='undefined'&&cloudMeta.nhome;if(c&&(!st||(c.savedAt||0)>(st.savedAt||0))){try{const cs=fixUp(JSON.parse(c.data));if(cs){st=cs;try{localStorage.setItem(HKEY,c.data);}catch(e){}}}catch(e){}}
+  if(!st&&profile.newHome){st=makeNewHome(profile.newHome);st.savedAt=0;st.remade=1;try{localStorage.setItem(HKEY,JSON.stringify(st));}catch(e){}}
+  return st;}
+function makeNewHome(o){const size=Math.round(o.size),R0=size/2,keepR=R;
+  const s={v:2,size,theme:'earth',name:o.name,credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:4,lakes:[],rivers:[],target:o.water/100}};
+  R=R0;try{genWater(s);genNature(s);}finally{R=keepR;}return s;}
 function registerNewHome(){const H=profile.newHome;if(!H)return;WORLDS.nhome={name:H.name,pos:new V3(...H.pos),req:2,key:HKEY,load:newHomeState,dur:12};}
 registerNewHome();
-function createNewHome(o){const size=Math.round(o.size),R0=size/2,keepR=R;
-  const s={v:2,size,theme:'earth',name:o.name,credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:4,lakes:[],rivers:[],target:o.water/100}};
-  R=R0;try{genWater(s);genNature(s);}finally{R=keepR;}
+function createNewHome(o){const size=Math.round(o.size),s=makeNewHome(o);s.savedAt=Date.now();
   /* your coins come with you */const home=slotState(homeSlot)||state;s.credits=home.credits||0;home.credits=0;
   /* it hangs in the sky away from the others, further out the bigger it is so it never fills the view */
   const dir=new V3(-.55,-.35,-.76).normalize(),pos=dir.multiplyScalar(170+size*2.4);
-  try{localStorage.setItem(HKEY,JSON.stringify(s));}catch(e){}profile.newHome={name:o.name,size,water:o.water,pos:pos.toArray()};saveProfile();registerNewHome();
+  try{localStorage.setItem(HKEY,JSON.stringify(s));}catch(e){}pushNewHome(s);profile.newHome={name:o.name,size,water:o.water,pos:pos.toArray()};saveProfile();registerNewHome();
   if(!state.visit)save();return s;}
 const here=()=>state.visit?(state.visit===1?'pip':state.visit):'home';
 const worldName=id=>id==='home'?'Provisional Home':WORLDS[id].name;
@@ -254,7 +260,7 @@ function prepareDest(id){const dst=minis.get(id)?.st||loadWorld(id);if(!dst)retu
   const step=()=>{const t0=performance.now();while(i<types.length&&performance.now()-t0<6){try{ITEM_BY[types[i]].make({type:types[i],p:[0,1,0],f:[1,0,0]});}catch(e){}i++;}if(i<types.length)setTimeout(step,30);else try{renderer.compile(scene,camera);}catch(e){}};setTimeout(step,30);}
 function openFlight(id){id=id||(here()==='home'?'pip':'home');const W=WORLDS[id];if(W&&profile.level<W.req)return toast(`Repair your rocket to level ${W.req} first`);startFlight(id);}
 function landNear(id,dst){if(id==='home'){const w=Object.values(dst.items).find(x=>x.type==='wreck');return w?new V3(...w.p):null;}return dst.landing?new V3(...dst.landing):null;}
-function startFlight(dest){const m=minis.get(dest);if(!m||!rkInside)return toast('Could not find the way');miniWhole(m);const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
+function startFlight(dest){let m=minis.get(dest);if(!m&&rkInside){refreshMini();m=minis.get(dest);}if(!m||!rkInside)return toast('Could not find the way');miniWhole(m);const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
   const landD=drySpot(dst,landNear(dest,dst)||waterSpot(dst,null));
   exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,dst};
   {const rk=new THREE.Group(),rm=rocketModel('patched');rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
@@ -278,7 +284,7 @@ function flightCam(dt){const F=flight,M=F.mini;F.t=Math.min(1,F.t+dt/F.dur);cons
 function arrive(){const F=flight;flight=null;if(F.rk)scene.remove(F.rk);document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();
   /* leave where we were */
   if(F.from==='home'){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){w[1].away=1;}homeSlot=active;flush();}
-  else{const st=state,key=WORLDS[F.from].key;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];delete st.visit;try{localStorage.setItem(key,JSON.stringify(st));}catch(e){}}
+  else{const st=state,key=WORLDS[F.from].key;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];delete st.visit;if(F.from==='nhome'){st.savedAt=Date.now();pushNewHome(st);}try{localStorage.setItem(key,JSON.stringify(st));}catch(e){}}
   /* and come down on dry ground at the destination */
   const d=F.landD.clone().normalize();
   if(F.dest==='home'){const home=slotState(homeSlot)||F.dst,w=Object.entries(home.items).find(([,x])=>x.type==='wreck');
@@ -335,7 +341,7 @@ $('bigX').onclick=closeBigScreen;
 $('bigWorlds').addEventListener('click',e=>{const w=e.target.closest('.bw.ok');if(!w)return;$('bigScr').hidden=true;try{lockPointer();}catch(err){}launchTo(w.dataset.w);});
 addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('bigScr').hidden){e.stopPropagation();closeBigScreen();}},true);
 /* living on your new home: start there, not on Provisional Home */
-if(profile.loc==='nhome'&&WORLDS.nhome){const st=newHomeState();if(st){st.visit='nhome';homeSlot=active;enterWorld(st,active);}}
+if(profile.loc==='nhome'&&WORLDS.nhome){const st=newHomeState();if(st&&Object.values(st.items||{}).some(x=>x.type==='wreck')){st.visit='nhome';homeSlot=active;enterWorld(st,active);}else{profile.loc='home';saveProfile();}}
 /* a rocket that was left "away" (page closed mid-visit) comes home on its own */
 if(!state.visit){const w=Object.values(state.items||{}).find(x=>x.type==='wreck'&&x.away);if(w){delete w.away;delete w.float;w.land=1;}}
 setTimeout(refreshMini,1500);

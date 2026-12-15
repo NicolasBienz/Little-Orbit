@@ -172,7 +172,10 @@ let cloud=null,uid=null,cloudReady=false,cloudMeta={},cloudT=null,writeChain=Pro
 const docPath=k=>`data/users/${uid}/w${k}`;
 const payload=st=>({name:st.name||'World',size:st.size||20,theme:st.theme||'earth',credits:st.credits||0,savedAt:st.savedAt||Date.now(),data:JSON.stringify(st)});
 function push(k,st){if(!cloudReady)return;const doc=payload(st);writeChain=writeChain.then(()=>cloud.doc(docPath(k)).set(doc)).catch(()=>{$('wnote').textContent='Could not reach your Claude account just now · saved in this browser';});}
-function save(){if(state.visit){try{localStorage.setItem(WORLDS[here()].key,JSON.stringify(state));}catch(e){}return;}state.savedAt=Date.now();localSet(a=>{a.active=active;a.worlds[active]=persisted();});
+/* your new home is kept in your Claude account too, not only in this browser */
+let nhT=null;function pushNewHome(st){if(!cloudReady||!st)return;const doc=payload(st);writeChain=writeChain.then(()=>cloud.doc(`data/users/${uid}/nhome`).set(doc)).catch(()=>{});}
+function save(){if(state.visit){if(state.visit==='nhome'){state.savedAt=Date.now();delete state.remade;}try{localStorage.setItem(WORLDS[here()].key,JSON.stringify(state));}catch(e){}
+    if(state.visit==='nhome'&&cloudReady){clearTimeout(nhT);const st=state;nhT=setTimeout(()=>{if(state===st)pushNewHome(st);},2500);}return;}state.savedAt=Date.now();localSet(a=>{a.active=active;a.worlds[active]=persisted();});
   if(cloudReady){clearTimeout(cloudT);const k=active;cloudT=setTimeout(()=>{if(k===active)push(k,persisted());},2500);}}
 function flush(){if(state.visit)return save();clearTimeout(cloudT);state.savedAt=Date.now();localSet(a=>{a.active=active;a.worlds[active]=persisted();});push(active,persisted());}
 /* newest copy of a slot, from the browser or the account */
@@ -183,13 +186,18 @@ function enterWorld(st,k){active=k;state=st;alienP=null;alienBack=null;undoStack
 (async()=>{try{if(!window.claude?.use)return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
   if(!db||!user){$('wnote').textContent='Saved in this browser only';return;}uid=await user.id();cloud=db;
   cloud.collection(`data/users/${uid}`).onSnapshot(snap=>{
-    cloudMeta={};let cp=null;for(const d of snap.docs){if(/^w\d$/.test(d.id))cloudMeta[d.id]=d.data();else if(d.id==='profile')cp=d.data();}
+    cloudMeta={};let cp=null;for(const d of snap.docs){if(/^w\d$/.test(d.id)||d.id==='nhome')cloudMeta[d.id]=d.data();else if(d.id==='profile')cp=d.data();}
     if(cp&&cp.savedAt>(profile.savedAt||0)){try{profile=JSON.parse(cp.p);try{localStorage.setItem(PKEY,cp.p);}catch(e){}renderLevel();}catch(e){}}
     if(!cloudReady&&!(snap.metadata&&snap.metadata.fromCache)){cloudReady=true;
       /* reconcile: a newer copy in the account replaces the open world; slots only in this browser get uploaded */
       const c=cloudMeta['w'+active];if(c&&c.savedAt>(state.savedAt||0)){try{const st=fixUp(JSON.parse(c.data));if(st){enterWorld(st,active);toast('Loaded your latest save',true);}}catch(e){}}
       const L=localAll();for(let k=0;k<SLOTS;k++){const l=fixUp(L.worlds[k]),cm=cloudMeta['w'+k];if(l&&(!cm||l.savedAt>cm.savedAt))push(k,k===active?state:l);}
       if(!cp||(profile.savedAt||0)>cp.savedAt)saveProfile();
+      /* the new home: upload this browser's copy if it's the newer one; if the account's is newer and you're standing on it, load it */
+      if(profile.newHome){let l=null;try{l=JSON.parse(localStorage.getItem(HKEY)||'null');}catch(e){}const cn=cloudMeta.nhome;
+        if(l&&!l.remade&&(!cn||(l.savedAt||0)>(cn.savedAt||0)))pushNewHome(state.visit==='nhome'?state:l);
+        else if(cn&&state.visit==='nhome'&&(cn.savedAt||0)>(state.savedAt||0)){const st=newHomeState();if(st){st.visit='nhome';enterWorld(st,active);}}
+        else if(cn&&!state.visit&&!flight)refreshMini();}
       $('wnote').textContent='Saved automatically to your Claude account · only you can see your worlds';}
     renderWorlds();
   },()=>{$('wnote').textContent='Saved in this browser only';});
