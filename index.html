@@ -1878,6 +1878,35 @@ function lotMoveEnd(d){moveMat.color.set(0xffd23f).multiplyScalar(1.3);
   state.lots[d.lot]=d.orig;begin();changed();clearNature(d.rec);state.lots[d.lot]=d.rec;rebuild();commit();showArrows();toast('Lot moved',true);}
 function selectLot(id){selLot=id;showArrows();}
 function deselectLot(){selLot=null;arrows.clear();}
+/* ---------- a selected wall, Sims style: the whole straight wall glows inside a bright frame, with handles on the floor:
+   the yellow two-way arrow across the middle slides it, the cyan arrows at its ends stretch it (more wall) or shorten it ---------- */
+let selWall=null;const wallSelG=new THREE.Group();scene.add(wallSelG);
+const wsFill=new THREE.MeshBasicMaterial({color:0x19f0ff,transparent:true,opacity:.25,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const wsLine=new THREE.MeshBasicMaterial({color:new THREE.Color(0x7ff6ff).multiplyScalar(1.5),depthTest:false,transparent:true,opacity:.95});
+function selectWall(key){if(!state.walls[key])return deselectWall();deselectLot();selWall={key};showWallSel();}
+function deselectWall(){selWall=null;wallSelG.clear();}
+function showWallSel(){wallSelG.clear();wallSelG.visible=true;if(!selWall)return;const r=wallRun(selWall.key),F=r&&LF.get(r.lot);if(!F){selWall=null;return;}
+  selWall.key=segKey(runSegs(r)[0]);const rec0=state.walls[selWall.key],L=r.l*WALL_H,h=wallCut(rec0)?.7:WALL_H;
+  for(const g2 of runSegs(r)){const gw=makeWall({...g2,style:rec0.style},wsFill);gw.traverse(m=>{m.renderOrder=2;});wallSelG.add(gw);}
+  const P=(t,Y)=>r.d?lp(F,r.line,t,Y):lp(F,t,r.line,Y),A0=P(r.a,L),B0=P(r.b,L),along=B0.clone().sub(A0).normalize(),up=lotUp(F,r.d?r.line:(r.a+r.b)/2,r.d?(r.a+r.b)/2:r.line,L);
+  along.addScaledVector(up,-along.dot(up)).normalize();const perp=new V3().crossVectors(up,along).normalize();
+  /* the frame: bars along the bottom and top and up both ends, a little proud of the wall on both faces */
+  const bar=(p,q,w=.07)=>{const m=new THREE.Mesh(BOX,wsLine),d=q.clone().sub(p),len=d.length();m.scale.set(w,len+w,w);m.position.copy(p).add(q).multiplyScalar(.5);
+    m.quaternion.setFromUnitVectors(new V3(0,1,0),d.normalize());m.renderOrder=4;wallSelG.add(m);};
+  for(const s of[-1,1]){const o=perp.clone().multiplyScalar(s*.14),A=A0.clone().add(o),B=B0.clone().add(o),At=P(r.a,L+h).add(o),Bt=P(r.b,L+h).add(o);bar(A,B);bar(At,Bt);bar(A,At);bar(B,Bt);}
+  /* handles on the floor */
+  const handle=(pos,dir,side,mat,two)=>{const g=new THREE.Group();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(dir,up,new V3().crossVectors(dir,up)));g.position.copy(pos);
+    if(two){bx(g,1.0,.1,.22,mat,0,0,0);for(const s of[-1,1]){const c=new THREE.Mesh(CONE,mat);c.scale.set(.3,.45,.3);c.rotation.z=-s*Math.PI/2;c.position.x=s*.66;g.add(c);}}
+    else{bx(g,.62,.1,.24,mat,-.12,0,0);const c=new THREE.Mesh(CONE,mat);c.scale.set(.34,.5,.34);c.rotation.z=-Math.PI/2;c.position.x=.42;g.add(c);}
+    /* a bigger invisible pad makes the handle easy to grab */
+    const pad=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({visible:false}));pad.scale.set(two?1.7:1.1,.5,.7);g.add(pad);
+    g.userData.wside=side;g.traverse(m=>{m.renderOrder=5;});wallSelG.add(g);return g;};
+  handle(A0.clone().addScaledVector(along,-.8).addScaledVector(up,.25),along.clone().negate(),'start',arrowMat);
+  handle(B0.clone().addScaledVector(along,.8).addScaledVector(up,.25),along.clone(),'end',arrowMat);
+  handle(P((r.a+r.b)/2,L+.25),perp.clone(),'move',moveMat,true);}
+function pickWallArrow(){if(!selWall||!wallSelG.visible)return null;for(const h of ray.intersectObjects(wallSelG.children,true)){let a=h.object;while(a&&!a.userData.wside)a=a.parent;if(a)return a.userData.wside;}return null;}
+function wallSelTick(t){if(!selWall)return;if(!state.walls[selWall.key]){deselectWall();return;}
+  wsFill.opacity=.18+.12*(.5+.5*Math.sin(t*4.2));wsLine.opacity=.75+.25*(.5+.5*Math.sin(t*4.2));}
 function pickArrow(){for(const h of ray.intersectObjects(arrows.children,true)){let a=h.object;while(a&&!a.userData.side)a=a.parent;if(a)return a.userData.side;}return null;}
 /* the lot after moving one side by k tiles (negative shrinks); the centre slides so the other sides stay put */
 function resized(id,side,k){const L=state.lots[id],F=prepLot(L),S=SIDES[side],X=S.ax==='ex';
@@ -1968,6 +1997,8 @@ canvas.addEventListener('pointerdown',e=>{
   closePop();canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};aim(pointer);
   if(e.button===0&&tool==='pick'&&selLot){const side=pickArrow();if(side==='move'){const g0=pickSphere();if(g0){drag={type:'lotmove',lot:selLot,orig:JSON.parse(JSON.stringify(state.lots[selLot])),g0,ok:true,t:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}if(side&&side!=='move'){drag={type:'resize',lot:selLot,side,k:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}
   if(e.button===0&&tool==='pick'){const r=ripeAt();if(r&&!clickable()){toast('Gather and harvest in the world · press B or Go back to world');return;}}
+  if(e.button===0&&tool==='pick'&&selWall&&!e.altKey){const side=pickWallArrow();if(side){const r=wallRun(selWall.key),g=r&&gridAt(r.lot);
+      if(r&&g){drag={type:'wallrun',r,mode:side,g0:g,sx:e.clientX,sy:e.clientY,moved:false,door:null,sel:true};wallSelG.visible=false;canvas.style.cursor=side==='move'?'move':'ew-resize';return;}}}
   if(e.button===0&&tool==='pick'&&!e.altKey){const wo=pickWall();if(wo&&!pickPin()){const key=wo.userData.key,r=wallRun(key),g=r&&gridAt(r.lot);
       if(r&&g){const par=r.d?g.gj:g.gi,mode=par-r.a<.4?'start':r.b-par<.4?'end':'move';drag={type:'wallrun',r,mode,g0:g,sx:e.clientX,sy:e.clientY,moved:false,door:(o=>o?.userData.kind==='doors'?o:null)(clickable())};canvas.style.cursor=mode==='move'?'move':'ew-resize';return;}}}
   if(e.button===0&&(tool==='look'||tool==='pick')&&!e.altKey){drag={type:'pan',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,obj:tool==='pick'?clickable():(o=>o?.userData.kind==='lots'?o:null)(clickable())};canvas.style.cursor='grabbing';return;}
@@ -2044,7 +2075,9 @@ canvas.addEventListener('pointerup',e=>{
   if(drag?.type==='cam'&&drag.btn===1&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5){drag=null;aim({x:e.clientX,y:e.clientY});const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');}else{const d=pickSphere();if(d)addPin(d);}return;}
   /* a right click that didn't drag turns an item or stairs you're placing by 90°, and puts anything else back */
   if(drag?.type==='cam'&&drag.btn===2&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5&&tool!=='look'){drag=null;if(tool==='item'){rot=(rot+2)%8;hoverKey='~';updateHover();return;}setTool('look');return;}
-  if(drag?.type==='wallrun'){const d=drag;drag=null;canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved)applyWallRun(d);else if(d.door&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){deselectLot();openPop(d.door,e.clientX,e.clientY);}return;}
+  if(drag?.type==='wallrun'){const d=drag;drag=null;canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved){applyWallRun(d);const s=d.plan&&!d.plan.bad&&d.plan.segs[0];if(s&&state.walls[segKey(s)])selectWall(segKey(s));else if(selWall)showWallSel();}
+    else if(d.door&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){deselectLot();deselectWall();openPop(d.door,e.clientX,e.clientY);}
+    else{selectWall(segKey(runSegs(d.r)[0]));if(d.sel)showWallSel();}return;}
   if(drag?.type==='fillpaint'){drag=null;commit();doneTool();return;}
   if(drag?.type==='lotturn'){const d=drag;drag=null;setHint();if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){setTool('look');}return;}
   if(drag?.type==='resize'){const d=drag;drag=null;canvas.style.cursor='';clearGhost();setHint();applyResize(d.lot,d.side,d.k||0);return;}
@@ -2052,7 +2085,7 @@ canvas.addEventListener('pointerup',e=>{
 
   if(drag?.type==='pan'){const d=drag;drag=null;canvas.style.cursor='';if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){
     if(tool==='pick'){aim({x:e.clientX,y:e.clientY});const fh=ray.intersectObject(fillG,true)[0];if(fh&&fh.distance<groundT()+2){const id=fh.object.userData.key;closePop();return openFillPanel(state.fills[id],id);}}
-  if(tool!=='pick'){if(d.obj?.userData.kind==='lots'){setTool('pick');selectLot(d.obj.userData.key);toast('Lot selected · drag the arrows to resize, the yellow handle to move',true);}else deselectLot();return;}if(d.obj?.userData.kind==='lots')selectLot(d.obj.userData.key);else deselectLot();if(d.obj){const wr=state.items[d.obj.userData.key];if(wr?.type==='wreck'){if(!wr.land)toast('Your rocket is stuck in the water · build a boat and push it ashore first');else openPop(d.obj,e.clientX,e.clientY);}else openPop(d.obj,e.clientX,e.clientY);}}return;}
+  if(tool!=='pick'){if(d.obj?.userData.kind==='lots'){setTool('pick');selectLot(d.obj.userData.key);toast('Lot selected · drag the arrows to resize, the yellow handle to move',true);}else deselectLot();return;}deselectWall();if(d.obj?.userData.kind==='lots')selectLot(d.obj.userData.key);else deselectLot();if(d.obj){const wr=state.items[d.obj.userData.key];if(wr?.type==='wreck'){if(!wr.land)toast('Your rocket is stuck in the water · build a boat and push it ashore first');else openPop(d.obj,e.clientX,e.clientY);}else openPop(d.obj,e.clientX,e.clientY);}}return;}
   if(drag?.type==='del'){drag=null;pending=null;doneTool();return;}
   if(drag?.type==='cam'){drag=null;pending=null;return;}finishDrag();});
 canvas.addEventListener('pointerleave',()=>{if(!drag){pointer=null;clearGhost();hoverKey='';hl.visible=marker.visible=foot.visible=false;}});
@@ -2086,7 +2119,7 @@ addEventListener('keydown',e=>{
   if(k==='KeyG'&&!e.ctrlKey){SET.hex=!SET.hex;saveSet();hexRefresh();toast(SET.hex?'Triangle grid on · G hides it':'Triangle grid off',true);}
   if(k==='PageUp'||k==='BracketRight'){e.preventDefault();setLvl(lvl+1);}
   if(k==='PageDown'||k==='BracketLeft'){e.preventDefault();setLvl(lvl-1);}
-  if(k==='Escape'&&(popSel||selLot)){closePop();deselectLot();return;}
+  if(k==='Escape'&&(popSel||selLot||selWall)){closePop();deselectLot();deselectWall();return;}
   if(k==='Escape'){if(drag){drag=null;pending=null;clearGhost();setHint();}else if(tool!=='look'||moving)setTool('look');else openMenu();}
   const dg={Digit1:'look',Digit2:'lot',Digit3:'wall',Digit4:'floor',Digit5:'delete',Digit6:'select'}[k];if(dg){tab='build';setTool(dg);}
 });
@@ -2125,7 +2158,7 @@ function card(act,on,ic,name,price,extra=''){return`<button class="card${on?' on
 const iconOf=x=>x.icon?{style:`background-image:url(${x.icon})`}:{txt:'◆'};
 const lotIcon={};for(const n of LOT_SIZES)lotIcon[n]=cv(96,96,(c,w,h)=>{c.drawImage(stoneTex.image,0,0,w,h);c.strokeStyle='rgba(255,244,192,.8)';c.lineWidth=1.5;for(let k=0;k<=n;k++){const p=8+k*(w-16)/n;c.beginPath();c.moveTo(p,8);c.lineTo(p,h-8);c.moveTo(8,p);c.lineTo(w-8,p);c.stroke();}}).toDataURL();
 function renderTray(){if(typeof beltRender==='function')beltRender();setHint();}
-function setTool(t){if(t==='look'&&selDefault)t='pick';closePop();skyFrom=null;fillPick=null;if(moving)cancelMove();if(t!=='pick')deselectLot();tool=t;$('bPick').classList.toggle('on',t==='pick');$('bDel').classList.toggle('on',t==='delete');$('bDel').setAttribute('aria-pressed',t==='delete');$('bPin').classList.toggle('on',t==='pin');$('bPin').setAttribute('aria-pressed',t==='pin');$('bPick').setAttribute('aria-pressed',t==='pick');clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=false;canvas.style.cursor='';overlay.visible=!(t==='look'||t==='pick')||lvl>0;renderTray();}
+function setTool(t){if(t==='look'&&selDefault)t='pick';closePop();if(t!=='pick')deselectWall();skyFrom=null;fillPick=null;if(moving)cancelMove();if(t!=='pick')deselectLot();tool=t;$('bPick').classList.toggle('on',t==='pick');$('bDel').classList.toggle('on',t==='delete');$('bDel').setAttribute('aria-pressed',t==='delete');$('bPin').classList.toggle('on',t==='pin');$('bPin').setAttribute('aria-pressed',t==='pin');$('bPick').setAttribute('aria-pressed',t==='pick');clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=false;canvas.style.cursor='';overlay.visible=!(t==='look'||t==='pick')||lvl>0;renderTray();}
 /* three views: walls down (low cutaway walls), walls up, and every level at once */
 function setView(v){viewMode=v;const wasCut=cutaway,wasAll=showAll;cutaway=v!=='all';showAll=false;
   const NAME={down:'Walls down',up:'Outer walls',all:'Walls up'},NEXT={down:'up',up:'all',all:'down'};document.querySelectorAll('#views [data-v]').forEach(x=>x.hidden=x.dataset.v!==v);
@@ -4385,7 +4418,7 @@ function frame(){
   else if(!intro){if(fw||st)camMove(fw*sp,st*sp);
   if(keys.has('KeyQ'))cam.t.applyAxisAngle(cam.f,1.6*dt);if(keys.has('KeyE'))cam.t.applyAxisAngle(cam.f,-1.6*dt);}
   if(flyTo&&!fp&&!intro){const a=cam.f.angleTo(flyTo);if(a<.002)flyTo=null;else{const ax=new V3().crossVectors(cam.f,flyTo).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,Math.min(a,a*6*dt+.001));cam.f.applyQuaternion(q);cam.t.applyQuaternion(q);cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();}}
-  planetMat.uniforms.uTime.value=t;friendStep(dt);updateCamera(dt);camBlendApply(Math.min(dt,.05));if(AXE.shake>.002&&fp){camera.rotateX((Math.random()-.5)*AXE.shake);camera.rotateZ((Math.random()-.5)*AXE.shake*.6);}updateHover();updateBpTip(dt);leafUpdate(dt);avatarUpdate(dt);if(fp&&!$('pins').hidden&&(t*4|0)!==(frame.pt|0)){frame.pt=t*4;document.querySelectorAll('#pinsList .pinRow').forEach(r=>{const q=pinList().find(x=>x.id===r.dataset.id),el=r.querySelector('.pinDist');if(q&&el)el.textContent=distTxt(R*fp.p.angleTo(new V3(...q.p)));});}alienUpdate(dt,t);fishUpdate(dt,t);spearUpdate(dt);updateSky(t);
+  planetMat.uniforms.uTime.value=t;friendStep(dt);updateCamera(dt);camBlendApply(Math.min(dt,.05));wallSelTick(t);if(AXE.shake>.002&&fp){camera.rotateX((Math.random()-.5)*AXE.shake);camera.rotateZ((Math.random()-.5)*AXE.shake*.6);}updateHover();updateBpTip(dt);leafUpdate(dt);avatarUpdate(dt);if(fp&&!$('pins').hidden&&(t*4|0)!==(frame.pt|0)){frame.pt=t*4;document.querySelectorAll('#pinsList .pinRow').forEach(r=>{const q=pinList().find(x=>x.id===r.dataset.id),el=r.querySelector('.pinDist');if(q&&el)el.textContent=distTxt(R*fp.p.angleTo(new V3(...q.p)));});}alienUpdate(dt,t);fishUpdate(dt,t);spearUpdate(dt);updateSky(t);
   for(const o of anims)o.userData.anim(t);
   pinG.visible=!fp;composer.render();invMapFrame();if(fp&&!fp.tp&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();renderer.render(vmScene,vmCam);renderer.autoClear=ac;}renderMap();updatePinHud();alienBubble();requestAnimationFrame(frame);
 }

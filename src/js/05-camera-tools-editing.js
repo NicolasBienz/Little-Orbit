@@ -337,6 +337,35 @@ function lotMoveEnd(d){moveMat.color.set(0xffd23f).multiplyScalar(1.3);
   state.lots[d.lot]=d.orig;begin();changed();clearNature(d.rec);state.lots[d.lot]=d.rec;rebuild();commit();showArrows();toast('Lot moved',true);}
 function selectLot(id){selLot=id;showArrows();}
 function deselectLot(){selLot=null;arrows.clear();}
+/* ---------- a selected wall, Sims style: the whole straight wall glows inside a bright frame, with handles on the floor:
+   the yellow two-way arrow across the middle slides it, the cyan arrows at its ends stretch it (more wall) or shorten it ---------- */
+let selWall=null;const wallSelG=new THREE.Group();scene.add(wallSelG);
+const wsFill=new THREE.MeshBasicMaterial({color:0x19f0ff,transparent:true,opacity:.25,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const wsLine=new THREE.MeshBasicMaterial({color:new THREE.Color(0x7ff6ff).multiplyScalar(1.5),depthTest:false,transparent:true,opacity:.95});
+function selectWall(key){if(!state.walls[key])return deselectWall();deselectLot();selWall={key};showWallSel();}
+function deselectWall(){selWall=null;wallSelG.clear();}
+function showWallSel(){wallSelG.clear();wallSelG.visible=true;if(!selWall)return;const r=wallRun(selWall.key),F=r&&LF.get(r.lot);if(!F){selWall=null;return;}
+  selWall.key=segKey(runSegs(r)[0]);const rec0=state.walls[selWall.key],L=r.l*WALL_H,h=wallCut(rec0)?.7:WALL_H;
+  for(const g2 of runSegs(r)){const gw=makeWall({...g2,style:rec0.style},wsFill);gw.traverse(m=>{m.renderOrder=2;});wallSelG.add(gw);}
+  const P=(t,Y)=>r.d?lp(F,r.line,t,Y):lp(F,t,r.line,Y),A0=P(r.a,L),B0=P(r.b,L),along=B0.clone().sub(A0).normalize(),up=lotUp(F,r.d?r.line:(r.a+r.b)/2,r.d?(r.a+r.b)/2:r.line,L);
+  along.addScaledVector(up,-along.dot(up)).normalize();const perp=new V3().crossVectors(up,along).normalize();
+  /* the frame: bars along the bottom and top and up both ends, a little proud of the wall on both faces */
+  const bar=(p,q,w=.07)=>{const m=new THREE.Mesh(BOX,wsLine),d=q.clone().sub(p),len=d.length();m.scale.set(w,len+w,w);m.position.copy(p).add(q).multiplyScalar(.5);
+    m.quaternion.setFromUnitVectors(new V3(0,1,0),d.normalize());m.renderOrder=4;wallSelG.add(m);};
+  for(const s of[-1,1]){const o=perp.clone().multiplyScalar(s*.14),A=A0.clone().add(o),B=B0.clone().add(o),At=P(r.a,L+h).add(o),Bt=P(r.b,L+h).add(o);bar(A,B);bar(At,Bt);bar(A,At);bar(B,Bt);}
+  /* handles on the floor */
+  const handle=(pos,dir,side,mat,two)=>{const g=new THREE.Group();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(dir,up,new V3().crossVectors(dir,up)));g.position.copy(pos);
+    if(two){bx(g,1.0,.1,.22,mat,0,0,0);for(const s of[-1,1]){const c=new THREE.Mesh(CONE,mat);c.scale.set(.3,.45,.3);c.rotation.z=-s*Math.PI/2;c.position.x=s*.66;g.add(c);}}
+    else{bx(g,.62,.1,.24,mat,-.12,0,0);const c=new THREE.Mesh(CONE,mat);c.scale.set(.34,.5,.34);c.rotation.z=-Math.PI/2;c.position.x=.42;g.add(c);}
+    /* a bigger invisible pad makes the handle easy to grab */
+    const pad=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({visible:false}));pad.scale.set(two?1.7:1.1,.5,.7);g.add(pad);
+    g.userData.wside=side;g.traverse(m=>{m.renderOrder=5;});wallSelG.add(g);return g;};
+  handle(A0.clone().addScaledVector(along,-.8).addScaledVector(up,.25),along.clone().negate(),'start',arrowMat);
+  handle(B0.clone().addScaledVector(along,.8).addScaledVector(up,.25),along.clone(),'end',arrowMat);
+  handle(P((r.a+r.b)/2,L+.25),perp.clone(),'move',moveMat,true);}
+function pickWallArrow(){if(!selWall||!wallSelG.visible)return null;for(const h of ray.intersectObjects(wallSelG.children,true)){let a=h.object;while(a&&!a.userData.wside)a=a.parent;if(a)return a.userData.wside;}return null;}
+function wallSelTick(t){if(!selWall)return;if(!state.walls[selWall.key]){deselectWall();return;}
+  wsFill.opacity=.18+.12*(.5+.5*Math.sin(t*4.2));wsLine.opacity=.75+.25*(.5+.5*Math.sin(t*4.2));}
 function pickArrow(){for(const h of ray.intersectObjects(arrows.children,true)){let a=h.object;while(a&&!a.userData.side)a=a.parent;if(a)return a.userData.side;}return null;}
 /* the lot after moving one side by k tiles (negative shrinks); the centre slides so the other sides stay put */
 function resized(id,side,k){const L=state.lots[id],F=prepLot(L),S=SIDES[side],X=S.ax==='ex';
