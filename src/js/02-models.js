@@ -170,23 +170,19 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 float fbm(vec3 p){return vn(p)*.55+vn(p*2.03)*.28+vn(p*4.1)*.17;}
 float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,e+w,x);}`)
     .replace('#include <color_fragment>',`{
+  /* 1930s cartoon paint: a few flat colours, hand-drawn wobbly edges and black ink lines round every shape */
   vec3 vc=vColor.rgb,P=vObjP;float lum=dot(vc,vec3(.333)),red=vc.r-max(vc.g,vc.b);
-  vec3 CREAM=vec3(.86,.8,.68),RED=vec3(.6,.055,.04),SOOT=vec3(.2,.16,.13),RUST=vec3(.55,.3,.15),DARK=vec3(.05,.045,.04);
-  /* red bands and nose: the old colours' red area, with a slightly wobbly painted edge */
-  float wob=(fbm(P*14.)-.5)*.06;float isRed=aa(.27,red+wob);
-  /* dirt: where the old colours went darker than clean cream, as hard-edged blotches with a ragged rim */
-  float dirt=clamp((.46-lum)/.26,0.,1.)*(1.-isRed);float n=fbm(P*9.+3.1);
-  float soot=aa(.9,dirt+(n-.5)*.35);float rust=aa(.74,dirt+(fbm(P*16.+7.)-.5)*.3);
-  vec3 col=mix(CREAM,RED,isRed);col=mix(col,RUST*(.8+.4*fbm(P*30.)),rust*(1.-soot)*.85);col=mix(col,SOOT*(.8+.5*n),soot);
-  /* fine rust specks and little scratches everywhere (fewer on clean metal) */
-  float sp=aa(.86,vn(P*70.)*.85+dirt*.35);col=mix(col,RUST*.7,sp*.7);
-  float scr=aa(.93,vn(vec3(P.x*140.,P.y*9.,P.z*140.)));col=mix(col,col*1.35+.05,scr*.5);
-  /* panel seams: rings up the body and lines down it, with rivets along them */
-  float ang=atan(P.z,P.x),ring=abs(fract(P.y/.24)-.5)*.24,line=abs(fract(ang/.5236)-.5)*.5236*length(P.xz);
-  float seam=1.-aa(.0045,min(ring,line));col*=1.-seam*.22;
-  float rv=length(vec2(fract(ang/.1309)-.5,(fract(P.y/.24+.5)-.5)*2.4));float riv=(1.-aa(.18,rv))*(1.-aa(.02,ring));col=mix(col,col*.55,riv*.8);
-  /* black parts of the old paint (openings, scorch) stay black */
-  col=mix(col,DARK,1.-aa(.07,lum));
+  vec3 CREAM=vec3(.93,.86,.7),RED=vec3(.78,.09,.06),PATCH=vec3(.6,.38,.22),INK=vec3(.05,.04,.035);
+  float wob=(vn(P*9.)-.5)*.07;float rv=red+wob;float isRed=aa(.27,rv);
+  float dv=clamp((.46-lum)/.26,0.,1.)*(1.-isRed)+(vn(P*6.+2.)-.5)*.2;float isPatch=aa(.8,dv);
+  vec3 col=mix(CREAM,RED,isRed);col=mix(col,PATCH,isPatch);
+  /* ink outlines along the edges of the stripes, nose and patches (width from how fast the value changes, so lines stay even) */
+  float wr=fwidth(rv)*1.6+.004,wd=fwidth(dv)*1.6+.004;
+  float inkR=1.-smoothstep(wr*.5,wr,abs(rv-.27)),inkD=1.-smoothstep(wd*.5,wd,abs(dv-.8));col=mix(col,INK,max(inkR,inkD)*.92);
+  /* a few cartoon rivet dots and a soft old-film grain */
+  float dots=1.-aa(.09,length(vec2(fract(atan(P.z,P.x)/.2618)-.5,(fract(P.y/.3)-.5)*1.6)));col=mix(col,INK,dots*.55*(1.-isRed));
+  col*=.97+.06*hh(floor(P*220.));
+  col=mix(col,INK,1.-aa(.07,lum));
   diffuseColor.rgb=col;}`);};
   RKM.Hull.customProgramCacheKey=()=>'rkhull-crisp';RKM.Metal.color.setScalar(1.35);RKM.Wood.color.setScalar(1.9);RKM.Rope.color.setScalar(1.7);
   /* the ink outline: a black shell pushed out along the normals, drawn back faces only */

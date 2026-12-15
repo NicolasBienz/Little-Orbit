@@ -29,10 +29,14 @@ float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uL
  float wDepth(float wd){return wd>=0.?0.:3.4*(1.-exp(wd*1.1))*smoothstep(0.,-.5,wd);}
  float ripple(vec3 p){return .5+.5*sin(uTime*1.6+dot(p,vec3(3.1,2.3,3.7)))*sin(uTime*1.1-dot(p,vec3(2.2,3.4,1.7)));}`;
 const planetMat=new THREE.ShaderMaterial({uniforms:WU,
- vertexShader:`${WG}varying vec3 vP;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n))/uR));gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
- fragmentShader:`${WG}uniform sampler2D uGrass;uniform vec3 uGMean;varying vec3 vP;
+ vertexShader:`${WG}varying vec3 vP,vW;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n))/uR));vW=n*rr;gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
+ fragmentShader:`${WG}uniform sampler2D uGrass;uniform vec3 uGMean;varying vec3 vP,vW;
+ /* per pixel: ground that would show above a lot's floor is not drawn. The pressing in the vertex shader only moves the
+    mesh's corners, and on big planets the triangles are big enough to bulge up between them, near a lot's edges */
+ bool aboveLot(vec3 w){vec3 n=normalize(w);float rw=length(w);for(int i=0;i<24;i++){if(i>=uLotN)break;if(uLotH[i].y>.5)continue;vec3 c=uLotC[i].xyz,ex=uLotX[i].xyz;float dc=dot(n,c);if(dc<.3)continue;
+   float pl=uR-uLotC[i].w;vec3 q=n*(pl/dc)-c*pl,ez=cross(ex,c);if(abs(dot(q,ex))<uLotX[i].w&&abs(dot(q,ez))<uLotH[i].x&&rw>pl/dc-.1)return true;}return false;}
  vec3 tri(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(6.));w/=w.x+w.y+w.z;return (texture2D(uGrass,p.yz*s).rgb*w.x+texture2D(uGrass,p.xz*s).rgb*w.y+texture2D(uGrass,p.xy*s).rgb*w.z);}
- void main(){vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.);
+ void main(){if(aboveLot(vW))discard;vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.);
   float a=sin(vP.x*.9+sin(vP.y*.7)*2.)*sin(vP.z*.8+sin(vP.x*.6)*2.)*.5+.5,b=sin(vP.x*3.1+vP.y*2.3)*sin(vP.z*2.7-vP.y*1.9)*.5+.5;
   vec3 cy=vec3(.04,.044,.064)*(.85+.3*a)*(.9+.15*b)*(.55+1.3*d);
   vec3 gt=tri(vP,n,.42)*.65+tri(vP*1.0,n,.11)*.35;gt=pow(gt,vec3(2.2));
@@ -102,8 +106,10 @@ function updateSky(t){
 const T=2,FLAT=.65,MAXLIFT=.6,LOT_TILE=25,LOT_SIZES=[2,3,4,5,6,8,10,12];
 const maxSide=()=>Math.min(12,Math.floor(R*.9/T));
 function prepLot(rec){const c=new V3(...rec.c).normalize(),ex=new V3(...rec.ex);ex.addScaledVector(c,-ex.dot(c)).normalize();const ez=new V3().crossVectors(ex,c);
-  /* sink the flat lot until the middle of its edges meets the ground: sunk deep: the corners barely stand proud, the middle dips into the planet (the ground there is pressed down to match) */
-  const mid=.95*T*Math.hypot(rec.w,rec.h)/2,sink=Math.max(0,Math.sqrt(R*R+mid*mid)-R-.02);return{c,ex,ez,w:rec.w,h:rec.h,k:1,s:sink};}  /* completely flat: the lot is a true plane touching the planet at its centre */
+  /* sink the flat lot only until the middle of its nearest edges sits just above the ground, so grass never rises over
+     the floor anywhere along its border; the corners stand proud on their stone base, the middle dips into the planet
+     (the ground there is pressed down to match) */
+  const mid=T*Math.min(rec.w,rec.h)/2,sink=Math.max(0,Math.sqrt(R*R+mid*mid)-R-.03);return{c,ex,ez,w:rec.w,h:rec.h,k:1,s:sink};}  /* completely flat: the lot is a true plane touching the planet at its centre */
 /* grid coords (corners run 0..w, 0..h) and height Y -> world */
 function lp(F,gi,gj,Y,out=new V3()){const X=(gi-F.w/2)*T,Z=(gj-F.h/2)*T;return out.copy(F.c).multiplyScalar(R-(F.s||0)+Y).addScaledVector(F.ex,X).addScaledVector(F.ez,Z);}
 const lotUp=(F,gi,gj,Y)=>lp(F,gi,gj,Y+1).sub(lp(F,gi,gj,Y)).normalize();
@@ -159,6 +165,9 @@ function genWater(st){
       if(pts.length>=10&&(MAXRV-W.rivers.reduce((a,r)=>a+r.length+1,0))>pts.length+1)W.rivers.push(taperRiver(pts));}
   }finally{R=keepR;}
 }
+/* the ground sits just under a lot's floor; at grazing angles the depth buffer can't tell them apart and the ground flickers
+   through in thin slivers, so the ground is drawn a hair further back than it really is */
+planetMat.polygonOffset=true;planetMat.polygonOffsetFactor=2;planetMat.polygonOffsetUnits=6;
 function uploadLots(){const U=planetMat.uniforms;let n=0;for(const F of LF.values()){if(n>=24)break;U.uLotC.value[n].set(F.c.x,F.c.y,F.c.z,F.s||0);U.uLotX.value[n].set(F.ex.x,F.ex.y,F.ex.z,F.w*T/2);U.uLotH.value[n].set(F.h*T/2,0,0,0);n++;}
   let FS=null;try{FS=fillShapes;}catch(e){}
   if(FS)for(const S of FS.values()){if(n>=24||S.levels[0]!==0)continue;const c=S.at(.5,.5,0).normalize(),ex=S.at(1,.5,0).sub(S.at(0,.5,0));ex.addScaledVector(c,-ex.dot(c));ex.normalize();const ez=new V3().crossVectors(ex,c);
