@@ -63,7 +63,7 @@ function buildMini(st){const g=new THREE.Group(),sv={R,state,cut:cutaway,show:sh
     if(st.npcs)for(const[id,n]of Object.entries(st.npcs)){const f=flatNpc(id),d=new V3(...n.p);f.position.copy(d).multiplyScalar(Rf+.02);const fw=new V3(...n.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));g.add(f);}
   }finally{R=sv.R;state=sv.state;cutaway=sv.cut;showAll=sv.show;LF.clear();for(const[k,v]of sv.LFe)LF.set(k,v);}
   g.userData.R=Rf;g.userData.anims=anims;return g;}
-function refreshMini(){for(const m of minis.values())scene.remove(m.g);minis.clear();const cur=here();
+function refreshMini(){miniWait=1e9;for(const m of minis.values())scene.remove(m.g);minis.clear();const cur=here();
   for(const id of['home','pip','noir']){if(id===cur)continue;try{const st=loadWorld(id);if(!st)continue;const g=buildMini(st);const pos=posOf(id);g.position.copy(pos);
     g.userData.q0=new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),pos.clone().negate().normalize());scene.add(g);const m={id,g,st,npc:null};
     if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}}
@@ -156,10 +156,13 @@ function advanceDlg(){if(!dlg)return;dlg.i++;if(dlg.i<dlg.lines.length){showDlg(
 function closeDlg(){dlg=null;const el=$('dlg');if(el)el.hidden=true;}
 /* ---- the lived-in side of each little world faces you, turning slowly about that line ---- */
 const miniSpin=new THREE.Quaternion();
-function friendStep(dt){const t=clock.elapsedTime;
+/* friends' planets seen in the sky only catch up every 2 minutes; through the telescope they're live */
+var MINI_EVERY=120,miniWait=1e9;
+function friendStep(dt){const t=clock.elapsedTime;miniWait+=dt;const live=!!scope,tick=live||miniWait>=MINI_EVERY,mdt=live?dt:Math.min(miniWait,5);if(tick)miniWait=0;
   for(const m of minis.values()){const g=m.g,U2=g.userData.U;miniSpin.setFromAxisAngle(new V3(0,1,0),Math.sin(Date.now()/1000*2*Math.PI/1200)*.6);g.quaternion.copy(g.userData.q0).multiply(miniSpin);
+    if(!tick)continue;
     if(U2){U2.uTime.value=WU.uTime.value;g.updateMatrixWorld(true);U2.uLight.value.copy(sun.position).sub(g.position).applyQuaternion(g.quaternion.clone().invert()).normalize();}
-    for(const o of g.userData.anims)o.userData.anim(t);if(m.npc)placeNpc(m.npc,g.userData.R,()=>.02,dt);}
+    for(const o of g.userData.anims)o.userData.anim(t);if(m.npc)placeNpc(m.npc,g.userData.R,()=>.02,mdt);}
   if(here()==='pip'){if(!npcMain){npcMain=makeNpc();scene.add(npcMain.g);}placeNpc(npcMain,R,d=>groundH(d),dt);}else if(npcMain){scene.remove(npcMain.g);npcMain=null;}
   if(here()==='noir'){if(!flats)noirEnter();noirStep(dt);}else if(flats)noirLeave();
   if(scope&&(frame.sc=(frame.sc||0)+dt)>.5){frame.sc=0;scopeCaption();}}
