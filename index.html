@@ -392,6 +392,15 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 .sw.big .hpcv{width:100%;height:100%;display:block}
 .sw.big b{font-size:24px}.sw.big p{font-size:15px}
 @media (max-width:640px){.sw.big{flex-direction:column}.sw.big .hprev{width:100%}}
+
+/* the alien's speech bubble, pinned over its head */
+#alsB{position:fixed;z-index:14;transform:translate(-50%,-100%) scale(.6);pointer-events:none;background:#fff;color:#111;font-size:38px;line-height:1;padding:10px 16px 12px;border-radius:22px;border:3px solid #111;box-shadow:4px 4px 0 #111;opacity:0;transition:transform .18s cubic-bezier(.3,1.6,.5,1),opacity .15s}
+#alsB.on{opacity:1;transform:translate(-50%,-100%) scale(1)}
+#alsB:after{content:'';position:absolute;left:50%;bottom:-14px;margin-left:-10px;border:10px solid transparent;border-top:14px solid #111}
+/* answer choices in the dialogue box */
+#dlgCh{display:flex;flex-direction:column;gap:8px;margin:10px 0 6px}#dlgCh[hidden]{display:none}
+#dlgCh button{font:inherit;font-size:17px;text-align:left;padding:9px 12px;border:3px solid #111;border-radius:10px;background:#fff;color:#111;cursor:pointer;box-shadow:3px 3px 0 #111}
+#dlgCh button:hover{background:#ffe9a8}#dlgCh button b{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:#111;color:#fff;font-size:14px;margin-right:8px}
 </style>
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -2636,7 +2645,7 @@ function mountScreen(mdl){if(!CK.cv){CK.cv=document.createElement('canvas');CK.c
 function unmountScreen(){if(CK.g){CK.g.parent?.remove(CK.g);CK.g=null;CK.scr=null;}}
 /* what a world's row says, and whether you can fly there */
 function worldRow(id){const L=profile.level,req=id==='home'?0:WORLDS[id]?.req||1,fuel=(profile.engSeed||0)+(profile.res.birdseed||0)+(rinv().birdseed||0);
-  if(id===here())return{ok:false,note:"You're here"};if(id==='noir'&&!storyOpen('noir'))return{ok:false,note:'Locked'};if(L<1)return{ok:false,note:'Repair the rocket first'};if(L<req)return{ok:false,note:`Needs rocket level ${req}`};if(!fuel&&!isFriendWorld(id))return{ok:false,note:'No birdseed'};return{ok:true,note:'Fly ▶'};}
+  if(id===here())return{ok:false,note:"You're here"};if(id==='home'&&profile.homeBoom)return{ok:false,note:'💥 Destroyed'};if(id==='noir'&&!storyOpen('noir'))return{ok:false,note:'Locked'};if(L<1)return{ok:false,note:'Repair the rocket first'};if(L<req)return{ok:false,note:`Needs rocket level ${req}`};if(!fuel&&!isFriendWorld(id))return{ok:false,note:'No birdseed'};return{ok:true,note:'Fly ▶'};}
 const WORLD_DOT={home:['#5fd068','#2e8a3a'],pip:['#6aa8ff','#2f5fb8'],noir:['#f2f2f2','#222222'],nhome:['#ffd26a','#c9742a']};
 function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d'),W=CK_W,H=CK_H;CK.btns=[];
   /* a calm dark screen with a faint glow */
@@ -2846,7 +2855,7 @@ function renderRocket(){
     (L>=MAXLEVEL?'<p>Your rocket is fully upgraded.</p>':L===0?`<p>Your rocket is stuck out in the water. Build a boat to push it ashore.</p><button class="go" data-r="up" ${can?'':'disabled'}>Craft a boat and push it ashore · ${need}</button>`
       :`<button class="go" data-r="up" ${can?'':'disabled'}>Upgrade to level ${L+1} · ${need}</button>`);}
 function upgradeRocket(){const L=profile.level,c=upCost(L+1),r=profile.res;if(L>=MAXLEVEL||c.wood>r.wood||c.stone>r.stone||c.food>r.food)return toast('Not enough resources yet');
-  r.wood-=c.wood;r.stone-=c.stone;r.food-=c.food;profile.level=L+1;saveProfile();if(L+1===2)rkRefit();
+  r.wood-=c.wood;r.stone-=c.stone;r.food-=c.food;profile.level=L+1;if(L===0&&!profile.alienAnswer)profile.alienAsk=1;saveProfile();if(L+1===2)rkRefit();
   if(L===0){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){const p=new V3(...w[1].p),s=nearestShore(p,1.6);if(s){w[1].p=s.toArray();const f=p.clone().sub(s);f.addScaledVector(s,-f.dot(s)).normalize();w[1].f=f.toArray();w[1].land=1;removeObj('items',w[0]);addObj('items',w[0],w[1]);save();}}
     toast('Rocket pushed ashore · level 1',true);}
   else toast(`Rocket level ${L+1} · new planets up to ${maxPlanet()} m · choose a story world to unlock on the rocket screen`+(L+1===4?' · neon city unlocked':''),true);renderRocket();}
@@ -2998,14 +3007,15 @@ function alienStep(to,dt,stop=0,wet=false){const ang=alienP.angleTo(to);if(ang<=
   const st=Math.min(ang-stop,2.2*dt/R),nx=alienP.clone().applyAxisAngle(ax.normalize(),st).normalize();if(!wet&&waterDist(nx)<.15)return true;alienP.copy(nx);alienF=to.clone().sub(alienP);return ang-st<=stop+1e-6;}
 function alienUpdate(dt,t){if(!state)return;let chk=false;alienTickT-=dt;if(alienTickT<=0){alienTickT=.5;alienTick();chk=true;}
   if(!alienP||alienP.lengthSq()<.5){alienP=alienHome();alienPath=null;}
-  const q=alienQ(),job=q[0],tgt=job?jobDir(job):null;let working=false;
+  const sceneOn=alsUpdate(dt);/* the alien's request (12h) takes over while it runs */
+  const q=sceneOn?[]:alienQ(),job=q[0],tgt=job?jobDir(job):null;let working=false;
   if(tgt){const id=job.kind+'|'+job.key;if(alienPathFor!==id||!alienPath){alienPathFor=id;const a=landNode(alienP),b=landNode(tgt);alienPath=a>=0&&b>=0?landPath(a,b):[];}
     const stop=(job.kind==='items'&&!jobRec(job).lot?radOf(jobRec(job).type)+.5:.9)/R;
     if(alienPath.length){const G=landGraph(),wp=G.pts[alienPath[0]];if(alienStep(wp,dt))alienPath.shift();
       if(alienPath.length&&alienP.angleTo(tgt)<=stop)alienPath.length=0;}
     else{working=alienStep(tgt,dt,stop,true);alienF=tgt.clone().sub(alienP);} /* last stretch to the job: water is fine when there is work there (bridges, shores) */
     const o=objs[job.kind==='doors'?'walls':job.kind].get(job.key);let m=null;o?.traverse(x=>{if(!m&&x.userData.bpM)m=x.userData.bpM;});if(m)m.opacity=.18+.6*Math.min(1,(Date.now()-state.alien.t0)/60000);}
-  else{alienPath=null;alienPathFor='';
+  else if(!sceneOn){alienPath=null;alienPathFor='';
     /* nothing to do: never hang around in water or on a small island, walk back to the main land */
     if(chk&&!alienBack&&(waterDist(alienP)<.3||!onMainLand(alienP))){const n=landNode(alienP);if(n>=0)alienBack=landGraph().pts[n].clone();}
     if(alienBack&&alienStep(alienBack,dt,0,true))alienBack=null;}
@@ -3878,7 +3888,7 @@ function lookDelta(e){const dx=e.movementX||0,dy=e.movementY||0,m=Math.hypot(dx,
   mOdd=0;mAvg=mAvg*.75+m*.25;return[dx,dy];}
 document.addEventListener('pointerlockchange',()=>{mFresh=true;mAvg=0;mOdd=0;});
 document.addEventListener('mousemove',e=>{if(fp&&!$('inv').hidden)return;if(document.pointerLockElement!==canvas)return;const D=lookDelta(e);if(!D)return;e={movementX:D[0],movementY:D[1]};if(fp&&fp.inRocket&&document.pointerLockElement===canvas){rocketLook(e.movementX,e.movementY);return;}if(scope&&document.pointerLockElement===canvas){scopeLook(e.movementX,e.movementY);return;}if(fp&&document.pointerLockElement===canvas)fpLook(e.movementX,e.movementY);});
-document.addEventListener('pointerlockchange',()=>{if(fp&&document.pointerLockElement!==canvas)setTimeout(()=>{if(fp&&!document.pointerLockElement&&$('inv').hidden&&$('pins').hidden&&$('craft').hidden&&$('rocket').hidden&&$('rinv').hidden&&$('menuWrap').hidden&&!fp.inRocket&&!scope&&!flight&&$('friends').hidden)openMenu();},60);});
+document.addEventListener('pointerlockchange',()=>{if(fp&&document.pointerLockElement!==canvas)setTimeout(()=>{if(fp&&!document.pointerLockElement&&$('inv').hidden&&$('pins').hidden&&$('craft').hidden&&$('rocket').hidden&&$('rinv').hidden&&$('menuWrap').hidden&&!fp.inRocket&&!scope&&!flight&&!ALS&&$('friends').hidden)openMenu();},60);});
 $('bWalk').onclick=()=>enterFP();$('bEdit').onclick=()=>{if(state.visit&&state.visit!=='nhome')return toast(`You're visiting ${worldName(here())} · you can only build at home`);exitFP();};
 
 /* ---------- inventory and crafting ----------
@@ -4856,6 +4866,109 @@ function cavePen(d,y){if(!CAVE.list.length||y==null||y<-1e8)return 0;const u=d.c
       if(!best||best.open)continue;const lo=best.r*.9-.32,hi=best.r+CAVE_WALL+.34;if(best.dist>lo&&best.dist<hi)pen=Math.max(pen,Math.min(best.dist-lo,hi-best.dist));}}
   return pen;}
 const _cv1=new V3(),_cv2=new V3();
+/* ---------- story moments ----------
+   1. When the boat pushes the rocket ashore (level 0 -> 1), the alien helper comes up to you: 🌍💥 (this planet is going to blow),
+      then 👽➡️🚀 (take me with you). You say there's no room for two, and choose your answer. The choice is kept
+      (profile.alienAnswer: 'luck' or 'promise') for the story later.
+   2. The first time you launch for your new home, Provisional Home blows up behind you. The flight stops, you watch it through
+      the porthole: it trembles and glows, bursts in a flash and a shockwave, and its pieces swing round what's left of the core.
+      Press E to carry on to your new planet. Afterwards Provisional Home is gone from the sky and can't be flown to
+      (profile.homeBoom); its save is kept. */
+
+/* ===== 1. the alien's request ===== */
+var ALS=null;   // the running alien scene
+const ALS_LINES=['🌍💥','👽➡️🚀'];
+function alsCheck(){if(ALS||!profile.alienAsk||profile.alienAnswer)return;
+  try{if(!fp||fp.inRocket||fp.dive||flight||dlg||intro||here()!=='home'||!$('rocket').hidden||!$('bigScr').hidden||!$('inv').hidden)return;}catch(e){return;}
+  if(!alienP)return;ALS={t:0,phase:'walk',shown:-1};}
+function alsUpdate(dt){alsCheck();if(!ALS)return false;ALS.t+=dt;const S=ALS;
+  if(!fp||flight){return true;}
+  /* the player turns to look at the alien */
+  const to=alienP.clone().sub(fp.p);to.addScaledVector(fp.p,-to.dot(fp.p));if(to.lengthSq()>1e-8){to.normalize();fp.f.lerp(to,Math.min(1,dt*2.5)).addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();fp.pitch+=(-.12-fp.pitch)*Math.min(1,dt*2);}
+  if(S.phase==='walk'){const there=alienStep(fp.p.clone(),dt,1.35/R,true);alienF=fp.p.clone().sub(alienP);if(there||S.t>14){S.phase='say';S.t=0;}}
+  else if(S.phase==='say'){alienF=fp.p.clone().sub(alienP);const k=Math.floor(S.t/2.3);
+    if(k<ALS_LINES.length&&k!==S.shown){S.shown=k;alsBubble(ALS_LINES[k]);try{tone(700+k*180,1100+k*180,.09,'square',.05);tone(900+k*180,1300+k*180,.08,'square',.04,.1);}catch(e){}}
+    if(k>=ALS_LINES.length){alsBubble(null);S.phase='ask';S.t=0;alsAsk();}}
+  else if(S.phase==='react'){alienF=fp.p.clone().sub(alienP);if(S.t>3.2){alsBubble(null);ALS=null;return false;}}
+  alsPlace();return true;}
+/* a speech bubble over the alien's head, pinned to it on screen */
+function alsBubble(txt){let el=$('alsB');if(!el){el=document.createElement('div');el.id='alsB';document.body.appendChild(el);}
+  if(!txt){el.classList.remove('on');return;}el.textContent=txt;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');}
+function alsPlace(){const el=$('alsB');if(!el||!el.classList.contains('on'))return;const p=alienP.clone().multiplyScalar(R+Math.max(groundH(alienP),-.3)+1.35).project(camera);
+  if(p.z>1){el.style.opacity=0;return;}el.style.opacity=1;el.style.left=Math.min(innerWidth-90,Math.max(90,(p.x+1)/2*innerWidth))+'px';el.style.top=Math.min(innerHeight*.6,Math.max(110,(1-p.y)/2*innerHeight))+'px';}   /* kept on screen when the alien is close */
+/* what you say back: your line, then two answers to pick from (click, or press 1 or 2) */
+function alsAsk(){try{document.exitPointerLock();}catch(e){}
+  const D=$('dlg');D.hidden=false;$('dlgName').textContent='You';$('dlgText').textContent="You want to come? I'm sorry, I don't have enough space for the both of us.";$('dlgHint').textContent='Choose your answer: click it, or press 1 or 2';
+  let C=$('dlgCh');if(!C){C=document.createElement('div');C.id='dlgCh';D.insertBefore(C,$('dlgHint'));}
+  C.innerHTML='<button data-a="luck"><b>1</b> Good luck with that 👍</button><button data-a="promise"><b>2</b> I will come back for you, I promise.</button>';C.hidden=false;
+  C.onclick=e=>{const b=e.target.closest('button');if(b)alsAnswer(b.dataset.a);};}
+function alsAnswer(a){if(!ALS||ALS.phase!=='ask')return;profile.alienAnswer=a;delete profile.alienAsk;saveProfile();
+  const C=$('dlgCh');if(C)C.hidden=true;$('dlgText').textContent=a==='luck'?'Good luck with that 👍':'I will come back for you, I promise.';$('dlgHint').textContent='';
+  setTimeout(()=>{if(!dlg)$('dlg').hidden=true;},2200);try{tone(330,300,.1,'triangle',.06);}catch(e){}
+  ALS.phase='react';ALS.t=0;setTimeout(()=>{alsBubble(a==='luck'?'😢':'🥹❤️');try{a==='luck'?tone(520,300,.4,'triangle',.06):[660,880,990].forEach((f,i)=>tone(f,f,.12,'sine',.05,i*.1));}catch(e){}},900);
+  try{lockPointer();}catch(e){}}
+addEventListener('keydown',e=>{if(ALS&&ALS.phase==='ask'&&(e.code==='Digit1'||e.code==='Digit2')){e.preventDefault();e.stopImmediatePropagation();alsAnswer(e.code==='Digit1'?'luck':'promise');}},true);
+
+/* ===== 2. Provisional Home blows up ===== */
+const BOOM={g:new THREE.Group(),bits:[],hidden:[]};scene.add(BOOM.g);
+const boomMats={rock:new THREE.MeshStandardMaterial({color:0x8a7560,emissive:0x2a1c12,roughness:.95,flatShading:true}),grass:new THREE.MeshStandardMaterial({color:0x5aa040,emissive:0x12260c,roughness:.95,flatShading:true}),
+  wood:new THREE.MeshStandardMaterial({color:0xa86c3a,emissive:0x2a160a,roughness:.9}),hot:new THREE.MeshBasicMaterial({color:0xff7a2a}),core:new THREE.MeshBasicMaterial({color:0xffb04a})};
+function boomWanted(dest){try{return dest==='nhome'&&here()==='home'&&!profile.homeBoom;}catch(e){return false;}}
+/* called by flightCam every frame while the flight is paused for the explosion; returns true while it's showing */
+function boomStep(F,dt){const B=F.boom;B.t+=dt;const t=B.t,Rp=R;
+  /* the camera drifts back to a safe distance, looking at the old planet */
+  const out=B.p0.clone().normalize(),far=out.clone().multiplyScalar(Rp*4.6+8),k=Math.min(1,t/2.2),e=k*k*(3-2*k);
+  const cp=B.p0.clone().lerp(far,e),shake=t>2.6&&t<4.6?(4.6-t)*.06*Rp/10:t<2.6&&t>1?.012*(t-1)*Rp/10:0;
+  camera.position.copy(cp).add(new V3((Math.random()-.5)*shake,(Math.random()-.5)*shake,(Math.random()-.5)*shake));camera.up.copy(B.up);camera.lookAt(0,0,0);
+  if(F.rk)F.rk.visible=false;$('flyV').hidden=false;
+  /* 1.0-2.8: it trembles and glows hot through its cracks */
+  if(t>1&&!B.glow){B.glow=new THREE.Mesh(new THREE.SphereGeometry(Rp*1.02,48,32),new THREE.MeshBasicMaterial({color:0xff5a1a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));BOOM.g.add(B.glow);
+    try{noise(1.8,120,.6,.35,'lowpass');tone(50,35,1.8,'sawtooth',.08);}catch(e){}$('flyCap').textContent='Provisional Home is breaking apart…';}
+  if(B.glow&&!B.burst){B.glow.material.opacity=Math.min(.75,(t-1)*.42)*(.8+.2*Math.sin(t*40));B.glow.scale.setScalar(1+.01*Math.sin(t*33));}
+  /* 2.8: the burst */
+  if(t>2.8&&!B.burst){B.burst=1;boomBurst(Rp,B);}
+  if(B.burst){const tb=t-2.8;
+    B.flash.material.opacity=Math.max(0,1-tb/.7);B.flash.scale.setScalar(Rp*(3+tb*14));
+    B.ball.material.opacity=Math.max(0,.9-tb*.45);B.ball.scale.setScalar(Rp*(1+tb*1.6));
+    B.ring.material.opacity=Math.max(0,.8-tb*.3);B.ring.scale.setScalar(Rp*(1+tb*3.2));B.ring.lookAt(camera.position);
+    if(B.glow){B.glow.material.opacity=Math.max(0,.75-tb*1.5);}
+    B.core.scale.setScalar(Rp*(.28+.03*Math.sin(t*6)));B.core.material.color.setHSL(.07,1,.5+.1*Math.sin(t*3));
+    boomBits(dt,Rp);
+    if(tb>4.5&&!B.canGo){B.canGo=1;$('flyCap').innerHTML='Provisional Home is gone… <b>Press E to continue your journey</b>';}}
+  return!B.go;}
+function boomBurst(Rp,B){profile.homeBoom=1;saveProfile();
+  try{noise(2.6,90,.4,.9,'lowpass');noise(.5,2400,1,.4,'highpass');tone(80,30,2.2,'sine',.6);}catch(e){}
+  /* hide the planet and everything on it (the rocket and the planets in the sky stay) */
+  const keep=new Set([F_rk(),BOOM.g,sunBall,sunGlow]);for(const m of minis.values()){keep.add(m.g);if(m.imp)keep.add(m.imp);}
+  const box=new THREE.Box3(),c=new V3(),sz=new V3();
+  for(const o of scene.children){if(keep.has(o)||o.isLight||!o.visible||o.isCamera)continue;box.setFromObject(o);if(box.isEmpty())continue;box.getCenter(c);box.getSize(sz);
+    if(c.length()<Rp*3&&sz.length()<Rp*10){o.visible=false;BOOM.hidden.push(o);}}
+  const add=(m,s)=>{m.scale.setScalar(s);BOOM.g.add(m);return m;};
+  B.flash=add(new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexC,color:0xfff2d0,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false})),Rp*3);
+  B.ball=add(new THREE.Mesh(new THREE.SphereGeometry(1,32,24),new THREE.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false})),Rp);
+  B.ring=add(new THREE.Mesh(new THREE.RingGeometry(.92,1,96),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.8,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false})),Rp);
+  B.core=add(new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),boomMats.core),Rp*.28);
+  /* the pieces: rock, turf and timber, flung out, then held by what's left of the planet's pull. They're given a sideways
+     push round a common axis, so they settle into a swirling ring instead of just raining back */
+  const axis=new V3(.25,1,.15).normalize();BOOM.bits=[];BOOM.axis=axis;
+  for(let i=0;i<140;i++){const d=new V3().randomDirection(),r0=Rp*(.6+Math.random()*.4),kind=Math.random();
+    const m=kind<.12?new THREE.Mesh(new THREE.BoxGeometry(1,.22,.22),boomMats.wood):new THREE.Mesh(rockGeo(1,i*7.3),kind<.45?boomMats.grass:kind<.9?boomMats.rock:boomMats.hot);
+    const s=Rp*(kind<.12?.07+Math.random()*.09:.035+Math.random()*.085);m.scale.setScalar(s);m.position.copy(d).multiplyScalar(r0);m.quaternion.random();m.castShadow=false;BOOM.g.add(m);
+    const tang=new V3().crossVectors(axis,d);if(tang.lengthSq()<1e-4)tang.set(1,0,0);tang.normalize();
+    const v=d.clone().multiplyScalar(Rp*(.5+Math.random()*1.1)).addScaledVector(tang,Rp*(.35+Math.random()*.35));
+    BOOM.bits.push({m,v,w:new V3().randomDirection().multiplyScalar(.5+Math.random()*2.5)});}}
+const F_rk=()=>flight&&flight.rk;
+function boomBits(dt,Rp){const G=Rp*Rp*Rp*.55;
+  for(const b of BOOM.bits){const p=b.m.position,r=Math.max(p.length(),Rp*.35);b.v.addScaledVector(p,-G/(r*r*r)*dt);
+    /* drag them gently toward the ring's plane, so the cloud flattens out over time */
+    b.v.addScaledVector(BOOM.axis,-p.dot(BOOM.axis)*.05*dt);b.v.multiplyScalar(Math.pow(.985,dt*60*.2));
+    p.addScaledVector(b.v,dt);if(p.length()<Rp*.32)p.setLength(Rp*.32);b.m.rotateOnAxis(_bx.copy(b.w).normalize(),b.w.length()*dt);}}
+const _bx=new V3();
+/* E: carry on to the new planet */
+addEventListener('keydown',e=>{if(e.code==='KeyE'&&flight&&flight.boom&&flight.boom.canGo&&!flight.boom.go){e.preventDefault();e.stopImmediatePropagation();flight.boom.go=1;flight.boomEnd={t:0,from:camera.position.clone()};
+  $('flyCap').textContent=`Flying to ${worldName('nhome')}…`;try{tone(70,140,2.4,'sawtooth',.06);noise(2,180,.6,.4,'lowpass');}catch(err){}}},true);
+/* once you've arrived, the debris and the hidden planet are cleaned up (the new world is drawn in their place) */
+function boomCleanup(){for(const o of BOOM.hidden)o.visible=true;BOOM.hidden=[];for(const c of BOOM.g.children.slice()){BOOM.g.remove(c);if(c.geometry&&c.geometry.dispose&&!(c.geometry.parameters&&c.geometry.type==='IcosahedronGeometry'&&false))c.geometry.dispose();}BOOM.bits=[];}
 /* ---------- loop ---------- */
 applyLevel();rebuild();commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
@@ -4865,7 +4978,7 @@ function frame(){
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);wallCutStep(dt);
   const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
   const st=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
-  if(fp){if(!fp.roll)fpStep(dt,fw,st);if(keys.has('KeyQ'))fpLook(-300*dt,0);}
+  if(fp){if(!fp.roll&&!ALS)fpStep(dt,fw,st);if(keys.has('KeyQ'))fpLook(-300*dt,0);}
   else if(!intro){if(fw||st)camMove(fw*sp,st*sp);
   if(keys.has('KeyQ'))cam.t.applyAxisAngle(cam.f,1.6*dt);if(keys.has('KeyE'))cam.t.applyAxisAngle(cam.f,-1.6*dt);}
   if(flyTo&&!fp&&!intro){const a=cam.f.angleTo(flyTo);if(a<.002)flyTo=null;else{const ax=new V3().crossVectors(cam.f,flyTo).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,Math.min(a,a*6*dt+.001));cam.f.applyQuaternion(q);cam.t.applyQuaternion(q);cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();}}
@@ -4964,7 +5077,7 @@ function buildMini(st,cull=true){const g=new THREE.Group(),sv={R,state,cut:cutaw
   }finally{R=sv.R;state=sv.state;cutaway=sv.cut;showAll=sv.show;LF.clear();for(const[k,v]of sv.LFe)LF.set(k,v);}
   g.userData.R=Rf;g.userData.anims=anims;g.userData.culled=cull;return g;}
 function refreshMini(){miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);if(m.imp)scene.remove(m.imp);}minis.clear();const cur=here();
-  for(const id of['home',...Object.keys(WORLDS)]){if(id===cur)continue;try{const st=loadWorld(id);if(!st)continue;const g=buildMini(st);const pos=posOf(id);g.position.copy(pos);
+  for(const id of['home',...Object.keys(WORLDS)]){if(id===cur||(id==='home'&&profile.homeBoom))continue;try{const st=loadWorld(id);if(!st)continue;const g=buildMini(st);const pos=posOf(id);g.position.copy(pos);
     g.userData.q0=new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),pos.clone().negate().normalize());scene.add(g);const m={id,g,st,npc:null};
     if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}}
   try{uploadWater();uploadLots();}catch(e){}}
@@ -5137,13 +5250,17 @@ function openFlight(id){id=id||(here()==='home'?'pip':'home');const W=WORLDS[id]
 function landNear(id,dst){if(id==='home'){const w=Object.values(dst.items).find(x=>x.type==='wreck');return w?new V3(...w.p):null;}return dst.landing?new V3(...dst.landing):null;}
 function startFlight(dest){let m=minis.get(dest);if(!m&&rkInside){refreshMini();m=minis.get(dest);}if(!m||!rkInside)return toast('Could not find the way');miniWhole(m);const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
   const landD=drySpot(dst,landNear(dest,dst)||waterSpot(dst,null));
-  exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,dst};
+  exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,dst,boomWanted:boomWanted(dest)};
   {const rk=new THREE.Group(),rm=rocketModel(rkFixedKind());rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
    const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];scene.add(rk);flight.rk=rk;}document.body.classList.add('flying');$('flyV').hidden=false;
   $('flyCap').textContent=dest==='home'?'Heading back to Provisional Home…':`Flying to ${worldName(dest)}…`;try{noise(2.5,180,.6,.5,'lowpass');tone(70,140,2.4,'sawtooth',.06);}catch(e){}}
 function exitRocketQuiet(){if(!rkInside)return;fp.tpAfter=rkInside.tp0;unmountScreen();rkInside.o.traverse(m=>{if(m.isMesh&&m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});rkInside=null;fp.inRocket=0;document.body.classList.remove('inrocket');$('rcock').hidden=true;}
 const bez3=(a,b,c,d,t)=>{const u=1-t;return a.clone().multiplyScalar(u*u*u).addScaledVector(b,3*u*u*t).addScaledVector(c,3*u*t*t).addScaledVector(d,t*t*t);};
-function flightCam(dt){const F=flight,M=F.mini;F.t=Math.min(1,F.t+dt/F.dur);const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;M.updateMatrixWorld(true);
+function flightCam(dt){const F=flight,M=F.mini;
+  /* first trip to your new home: stop shortly after take-off and watch Provisional Home go (12h) */
+  if(F.boomWanted&&!F.boom&&F.t>=.1){F.boom={t:0,p0:camera.position.clone(),up:camera.up.clone()};}
+  if(F.boom&&!F.boom.go){boomStep(F,dt);return;}if(F.boom)boomBits(dt,R);
+  F.t=Math.min(1,F.t+dt/F.dur);const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;M.updateMatrixWorld(true);
   const Rf=M.userData.R,landW=M.localToWorld(F.landD.clone().multiplyScalar(Rf+.8)),landUp=landW.clone().sub(M.position).normalize(),hop=Math.min(90,45+M.position.length()*.12);
   const p=bez3(F.eye,F.eye.clone().addScaledVector(F.up0,hop),landW.clone().addScaledVector(landUp,hop+10),landW,k);
   const lookHome=new V3(0,0,0),lookTo=landW.clone().addScaledVector(landUp,-2),w=Math.min(1,Math.max(0,(F.t-.18)/.4)),look=lookHome.clone().lerp(M.position,w).lerp(lookTo,Math.max(0,(F.t-.75)/.25));
@@ -5155,8 +5272,9 @@ function flightCam(dt){const F=flight,M=F.mini;F.t=Math.min(1,F.t+dt/F.dur);cons
   const tp=!!fp?.tp;rk.visible=tp;$('flyV').hidden=tp;
   if(tp){/* third person: behind and a little above the rocket, looking where it's going */const cp=p.clone().addScaledVector(tan,-3.8).addScaledVector(fwd,1.3).addScaledVector(side,2.8);camera.position.copy(cp);camera.up.copy(fwd.clone().lerp(up,.5).normalize());camera.lookAt(p.clone().addScaledVector(tan,1.2));}
   else{camera.position.copy(p).add(new V3((Math.random()-.5)*sh,(Math.random()-.5)*sh,(Math.random()-.5)*sh));camera.up.copy(up);camera.lookAt(look);}
+  if(F.boomEnd&&F.boomEnd.t<1.6){F.boomEnd.t+=dt;const k=Math.min(1,F.boomEnd.t/1.6),e=k*k*(3-2*k);camera.position.lerpVectors(F.boomEnd.from,camera.position,e);}
   if(F.t>.93&&!F.fade){F.fade=1;$('fade').style.opacity=1;}if(F.t>=1)arrive();}
-function arrive(){const F=flight;flight=null;if(F.rk)scene.remove(F.rk);document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();
+function arrive(){const F=flight;flight=null;if(F.rk)scene.remove(F.rk);if(F.boom)boomCleanup();document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();
   /* leave where we were */
   if(F.from==='home'){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){w[1].away=1;}homeSlot=active;flush();}
   else{const st=state,key=WORLDS[F.from].key;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];delete st.visit;if(F.from==='nhome'){st.savedAt=Date.now();pushNewHome(st);}try{localStorage.setItem(key,JSON.stringify(st));}catch(e){}}
@@ -5227,7 +5345,7 @@ function renderWorldCards(){const left=storyLeft(),cards=[];
   if(mine==='nhome'){const f=flyStatus('nhome'),H=profile.newHome;
     const ren=renaming?`<div class="ren"><input id="renIn" maxlength="24" value="${esc(H.name)}" aria-label="New name"><button data-rensave="1">Save</button><button class="no" data-rencancel="1">Cancel</button></div>`:`<button class="pen" data-ren="1" title="Rename your planet">✏️ Rename</button>`;
     cards.push(worldCard('nhome',{name:H.name,c:WORLD_DOT.nhome,blurb:`Your home · ${H.size} m across · ${H.water}% water`,status:f.html,cls:'home big '+(f.ok&&!renaming?'ok':''),extra:ren,pre:globe}));}
-  {const f=flyStatus('home'),big=mine==='home';cards.push(worldCard('home',{name:worldName('home'),c:WORLD_DOT.home,blurb:"Where you crash-landed. It won't hold together much longer.",status:f.html,cls:(big?'home big ':'')+(f.ok?'ok':''),pre:big?globe:''}));}
+  {const f=flyStatus('home'),big=mine==='home';cards.push(worldCard('home',{name:worldName('home'),c:profile.homeBoom?['#6b5a4a','#2a1e16']:WORLD_DOT.home,blurb:profile.homeBoom?'Blown to pieces. Only a ring of debris is left.':"Where you crash-landed. It won't hold together much longer.",status:f.html,cls:(big?'home big ':'')+(f.ok?'ok':''),pre:big?globe:''}));}
   {const f=flyStatus('pip');cards.push(worldCard('pip',{name:worldName('pip'),c:WORLD_DOT.pip,blurb:`Your friend ${FRIEND.name}'s planet.`,status:f.html,cls:f.ok?'ok':''}));}
   for(const W of STORY_WORLDS){const on=storyOpen(W.id),ask=storyAsk===W.id;let st,cls;
     if(on&&W.live){const f=flyStatus(W.id);st=f.html;cls='on '+(f.ok?'ok':'');}

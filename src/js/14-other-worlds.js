@@ -89,7 +89,7 @@ function buildMini(st,cull=true){const g=new THREE.Group(),sv={R,state,cut:cutaw
   }finally{R=sv.R;state=sv.state;cutaway=sv.cut;showAll=sv.show;LF.clear();for(const[k,v]of sv.LFe)LF.set(k,v);}
   g.userData.R=Rf;g.userData.anims=anims;g.userData.culled=cull;return g;}
 function refreshMini(){miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);if(m.imp)scene.remove(m.imp);}minis.clear();const cur=here();
-  for(const id of['home',...Object.keys(WORLDS)]){if(id===cur)continue;try{const st=loadWorld(id);if(!st)continue;const g=buildMini(st);const pos=posOf(id);g.position.copy(pos);
+  for(const id of['home',...Object.keys(WORLDS)]){if(id===cur||(id==='home'&&profile.homeBoom))continue;try{const st=loadWorld(id);if(!st)continue;const g=buildMini(st);const pos=posOf(id);g.position.copy(pos);
     g.userData.q0=new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),pos.clone().negate().normalize());scene.add(g);const m={id,g,st,npc:null};
     if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}}
   try{uploadWater();uploadLots();}catch(e){}}
@@ -262,13 +262,17 @@ function openFlight(id){id=id||(here()==='home'?'pip':'home');const W=WORLDS[id]
 function landNear(id,dst){if(id==='home'){const w=Object.values(dst.items).find(x=>x.type==='wreck');return w?new V3(...w.p):null;}return dst.landing?new V3(...dst.landing):null;}
 function startFlight(dest){let m=minis.get(dest);if(!m&&rkInside){refreshMini();m=minis.get(dest);}if(!m||!rkInside)return toast('Could not find the way');miniWhole(m);const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
   const landD=drySpot(dst,landNear(dest,dst)||waterSpot(dst,null));
-  exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,dst};
+  exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,dst,boomWanted:boomWanted(dest)};
   {const rk=new THREE.Group(),rm=rocketModel(rkFixedKind());rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
    const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];scene.add(rk);flight.rk=rk;}document.body.classList.add('flying');$('flyV').hidden=false;
   $('flyCap').textContent=dest==='home'?'Heading back to Provisional Home…':`Flying to ${worldName(dest)}…`;try{noise(2.5,180,.6,.5,'lowpass');tone(70,140,2.4,'sawtooth',.06);}catch(e){}}
 function exitRocketQuiet(){if(!rkInside)return;fp.tpAfter=rkInside.tp0;unmountScreen();rkInside.o.traverse(m=>{if(m.isMesh&&m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});rkInside=null;fp.inRocket=0;document.body.classList.remove('inrocket');$('rcock').hidden=true;}
 const bez3=(a,b,c,d,t)=>{const u=1-t;return a.clone().multiplyScalar(u*u*u).addScaledVector(b,3*u*u*t).addScaledVector(c,3*u*t*t).addScaledVector(d,t*t*t);};
-function flightCam(dt){const F=flight,M=F.mini;F.t=Math.min(1,F.t+dt/F.dur);const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;M.updateMatrixWorld(true);
+function flightCam(dt){const F=flight,M=F.mini;
+  /* first trip to your new home: stop shortly after take-off and watch Provisional Home go (12h) */
+  if(F.boomWanted&&!F.boom&&F.t>=.1){F.boom={t:0,p0:camera.position.clone(),up:camera.up.clone()};}
+  if(F.boom&&!F.boom.go){boomStep(F,dt);return;}if(F.boom)boomBits(dt,R);
+  F.t=Math.min(1,F.t+dt/F.dur);const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;M.updateMatrixWorld(true);
   const Rf=M.userData.R,landW=M.localToWorld(F.landD.clone().multiplyScalar(Rf+.8)),landUp=landW.clone().sub(M.position).normalize(),hop=Math.min(90,45+M.position.length()*.12);
   const p=bez3(F.eye,F.eye.clone().addScaledVector(F.up0,hop),landW.clone().addScaledVector(landUp,hop+10),landW,k);
   const lookHome=new V3(0,0,0),lookTo=landW.clone().addScaledVector(landUp,-2),w=Math.min(1,Math.max(0,(F.t-.18)/.4)),look=lookHome.clone().lerp(M.position,w).lerp(lookTo,Math.max(0,(F.t-.75)/.25));
@@ -280,8 +284,9 @@ function flightCam(dt){const F=flight,M=F.mini;F.t=Math.min(1,F.t+dt/F.dur);cons
   const tp=!!fp?.tp;rk.visible=tp;$('flyV').hidden=tp;
   if(tp){/* third person: behind and a little above the rocket, looking where it's going */const cp=p.clone().addScaledVector(tan,-3.8).addScaledVector(fwd,1.3).addScaledVector(side,2.8);camera.position.copy(cp);camera.up.copy(fwd.clone().lerp(up,.5).normalize());camera.lookAt(p.clone().addScaledVector(tan,1.2));}
   else{camera.position.copy(p).add(new V3((Math.random()-.5)*sh,(Math.random()-.5)*sh,(Math.random()-.5)*sh));camera.up.copy(up);camera.lookAt(look);}
+  if(F.boomEnd&&F.boomEnd.t<1.6){F.boomEnd.t+=dt;const k=Math.min(1,F.boomEnd.t/1.6),e=k*k*(3-2*k);camera.position.lerpVectors(F.boomEnd.from,camera.position,e);}
   if(F.t>.93&&!F.fade){F.fade=1;$('fade').style.opacity=1;}if(F.t>=1)arrive();}
-function arrive(){const F=flight;flight=null;if(F.rk)scene.remove(F.rk);document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();
+function arrive(){const F=flight;flight=null;if(F.rk)scene.remove(F.rk);if(F.boom)boomCleanup();document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();
   /* leave where we were */
   if(F.from==='home'){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){w[1].away=1;}homeSlot=active;flush();}
   else{const st=state,key=WORLDS[F.from].key;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];delete st.visit;if(F.from==='nhome'){st.savedAt=Date.now();pushNewHome(st);}try{localStorage.setItem(key,JSON.stringify(st));}catch(e){}}
@@ -352,7 +357,7 @@ function renderWorldCards(){const left=storyLeft(),cards=[];
   if(mine==='nhome'){const f=flyStatus('nhome'),H=profile.newHome;
     const ren=renaming?`<div class="ren"><input id="renIn" maxlength="24" value="${esc(H.name)}" aria-label="New name"><button data-rensave="1">Save</button><button class="no" data-rencancel="1">Cancel</button></div>`:`<button class="pen" data-ren="1" title="Rename your planet">✏️ Rename</button>`;
     cards.push(worldCard('nhome',{name:H.name,c:WORLD_DOT.nhome,blurb:`Your home · ${H.size} m across · ${H.water}% water`,status:f.html,cls:'home big '+(f.ok&&!renaming?'ok':''),extra:ren,pre:globe}));}
-  {const f=flyStatus('home'),big=mine==='home';cards.push(worldCard('home',{name:worldName('home'),c:WORLD_DOT.home,blurb:"Where you crash-landed. It won't hold together much longer.",status:f.html,cls:(big?'home big ':'')+(f.ok?'ok':''),pre:big?globe:''}));}
+  {const f=flyStatus('home'),big=mine==='home';cards.push(worldCard('home',{name:worldName('home'),c:profile.homeBoom?['#6b5a4a','#2a1e16']:WORLD_DOT.home,blurb:profile.homeBoom?'Blown to pieces. Only a ring of debris is left.':"Where you crash-landed. It won't hold together much longer.",status:f.html,cls:(big?'home big ':'')+(f.ok?'ok':''),pre:big?globe:''}));}
   {const f=flyStatus('pip');cards.push(worldCard('pip',{name:worldName('pip'),c:WORLD_DOT.pip,blurb:`Your friend ${FRIEND.name}'s planet.`,status:f.html,cls:f.ok?'ok':''}));}
   for(const W of STORY_WORLDS){const on=storyOpen(W.id),ask=storyAsk===W.id;let st,cls;
     if(on&&W.live){const f=flyStatus(W.id);st=f.html;cls='on '+(f.ok?'ok':'');}

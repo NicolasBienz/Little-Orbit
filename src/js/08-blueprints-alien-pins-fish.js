@@ -143,14 +143,15 @@ function alienStep(to,dt,stop=0,wet=false){const ang=alienP.angleTo(to);if(ang<=
   const st=Math.min(ang-stop,2.2*dt/R),nx=alienP.clone().applyAxisAngle(ax.normalize(),st).normalize();if(!wet&&waterDist(nx)<.15)return true;alienP.copy(nx);alienF=to.clone().sub(alienP);return ang-st<=stop+1e-6;}
 function alienUpdate(dt,t){if(!state)return;let chk=false;alienTickT-=dt;if(alienTickT<=0){alienTickT=.5;alienTick();chk=true;}
   if(!alienP||alienP.lengthSq()<.5){alienP=alienHome();alienPath=null;}
-  const q=alienQ(),job=q[0],tgt=job?jobDir(job):null;let working=false;
+  const sceneOn=alsUpdate(dt);/* the alien's request (12h) takes over while it runs */
+  const q=sceneOn?[]:alienQ(),job=q[0],tgt=job?jobDir(job):null;let working=false;
   if(tgt){const id=job.kind+'|'+job.key;if(alienPathFor!==id||!alienPath){alienPathFor=id;const a=landNode(alienP),b=landNode(tgt);alienPath=a>=0&&b>=0?landPath(a,b):[];}
     const stop=(job.kind==='items'&&!jobRec(job).lot?radOf(jobRec(job).type)+.5:.9)/R;
     if(alienPath.length){const G=landGraph(),wp=G.pts[alienPath[0]];if(alienStep(wp,dt))alienPath.shift();
       if(alienPath.length&&alienP.angleTo(tgt)<=stop)alienPath.length=0;}
     else{working=alienStep(tgt,dt,stop,true);alienF=tgt.clone().sub(alienP);} /* last stretch to the job: water is fine when there is work there (bridges, shores) */
     const o=objs[job.kind==='doors'?'walls':job.kind].get(job.key);let m=null;o?.traverse(x=>{if(!m&&x.userData.bpM)m=x.userData.bpM;});if(m)m.opacity=.18+.6*Math.min(1,(Date.now()-state.alien.t0)/60000);}
-  else{alienPath=null;alienPathFor='';
+  else if(!sceneOn){alienPath=null;alienPathFor='';
     /* nothing to do: never hang around in water or on a small island, walk back to the main land */
     if(chk&&!alienBack&&(waterDist(alienP)<.3||!onMainLand(alienP))){const n=landNode(alienP);if(n>=0)alienBack=landGraph().pts[n].clone();}
     if(alienBack&&alienStep(alienBack,dt,0,true))alienBack=null;}

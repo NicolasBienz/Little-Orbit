@@ -383,3 +383,12 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 .sw.big .hpcv{width:100%;height:100%;display:block}
 .sw.big b{font-size:24px}.sw.big p{font-size:15px}
 @media (max-width:640px){.sw.big{flex-direction:column}.sw.big .hprev{width:100%}}
+
+/* the alien's speech bubble, pinned over its head */
+#alsB{position:fixed;z-index:14;transform:translate(-50%,-100%) scale(.6);pointer-events:none;background:#fff;color:#111;font-size:38px;line-height:1;padding:10px 16px 12px;border-radius:22px;border:3px solid #111;box-shadow:4px 4px 0 #111;opacity:0;transition:transform .18s cubic-bezier(.3,1.6,.5,1),opacity .15s}
+#alsB.on{opacity:1;transform:translate(-50%,-100%) scale(1)}
+#alsB:after{content:'';position:absolute;left:50%;bottom:-14px;margin-left:-10px;border:10px solid transparent;border-top:14px solid #111}
+/* answer choices in the dialogue box */
+#dlgCh{display:flex;flex-direction:column;gap:8px;margin:10px 0 6px}#dlgCh[hidden]{display:none}
+#dlgCh button{font:inherit;font-size:17px;text-align:left;padding:9px 12px;border:3px solid #111;border-radius:10px;background:#fff;color:#111;cursor:pointer;box-shadow:3px 3px 0 #111}
+#dlgCh button:hover{background:#ffe9a8}#dlgCh button b{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:#111;color:#fff;font-size:14px;margin-right:8px}
