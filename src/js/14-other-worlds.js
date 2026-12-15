@@ -58,7 +58,8 @@ function buildMini(st){const g=new THREE.Group(),sv={R,state,cut:cutaway,show:sh
     g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;
     for(const rec of Object.values(st.walls||{}))g.add(makeWall(rec));
     for(const rec of Object.values(st.floors||{}))g.add(makeFloor(rec));
-    for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away)continue;try{const o=makeItem(rec);g.add(o);if(o.userData.anim)anims.push(o);}catch(e){}}
+    /* your rocket is never in a far-away copy: you're in it, and seeing it parked there before you land gives the game away */
+    for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;try{const o=makeItem(rec);g.add(o);if(o.userData.anim)anims.push(o);}catch(e){}}
     if(st.npcs)for(const[id,n]of Object.entries(st.npcs)){const f=flatNpc(id),d=new V3(...n.p);f.position.copy(d).multiplyScalar(Rf+.02);const fw=new V3(...n.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));g.add(f);}
   }finally{R=sv.R;state=sv.state;cutaway=sv.cut;showAll=sv.show;LF.clear();for(const[k,v]of sv.LFe)LF.set(k,v);}
   g.userData.R=Rf;g.userData.anims=anims;return g;}

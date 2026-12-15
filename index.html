@@ -3721,7 +3721,7 @@ function puff(pos,col,sz,vel,life,grav){const m=new THREE.Mesh(SPH,new THREE.Mes
 const bez=(a,b,c,t)=>a.clone().multiplyScalar((1-t)*(1-t)).addScaledVector(b,2*t*(1-t)).addScaledVector(c,t*t);
 function introUpdate(dt){
   const I=intro;I.t+=dt;const t=I.t,P=I.P,end=I.end,Y=new V3(0,1,0);let rp,look,camPos,cap;
-  if(I.land){/* Play: the menu rocket flies down and lands where you left it */const L=I.land,W=L.W,lt=(L.t+=dt),base=W.P.clone().multiplyScalar(R),qEnd=poseAt(W.P,W.f),above=W.P.clone().multiplyScalar(R+7),side=basisAt(W.P)[0];
+  if(I.land){/* Play: the menu rocket flies down and lands where you left it */const L=I.land,W=L.W,lt=(L.t+=dt),hid=(()=>{const o=objs.items.get(W.k);if(o){W.o=o;o.visible=false;}})(),base=W.P.clone().multiplyScalar(R),qEnd=poseAt(W.P,W.f),above=W.P.clone().multiplyScalar(R+7),side=basisAt(W.P)[0];
     if(lt<2.4){const e=sst(0,2.4,lt);rp=bez(L.p0,L.p0.clone().lerp(above,.5).addScaledVector(W.P,R*.6),above,e);I.g.quaternion.copy(L.q0.clone().slerp(qEnd,sst(.2,2.1,lt)));I.flame.scale.y=.9+Math.random()*.6;
       if(Math.random()<.7)puff(rp.clone().addScaledVector(W.P,-.4),0xffb060,.22,null,.4);}
     else if(lt<4.6){const k=(lt-2.4)/2.2,e=1-(1-k)*(1-k);rp=above.clone().lerp(base,e);I.g.quaternion.copy(qEnd);I.flame.scale.y=1.2+Math.random()*.9;
@@ -3740,7 +3740,7 @@ function introUpdate(dt){
       if(kt>3.6){/* high above the planet: it becomes the menu's cruising rocket */I.takeoff=null;I.menu=true;I.t=0;I.S0=rp.clone();I.C=rp.clone().addScaledVector(K.vel,R*3);
         document.body.classList.remove('rkTrans');$('title').hidden=false;document.body.classList.add('title');setTimeout(()=>$('tiPlay').focus(),50);}}
     cap='';const climb=Math.min(1,Math.max(0,kt-.9)/2.7);camPos=base.clone().addScaledVector(side,9-3*climb).addScaledVector(W.P,3+rp.distanceTo(base)*.55);look=rp.clone();}
-  else if(I.menu){/* title menu: the rocket cruising through deep space, seen from the planet side so only stars are behind it */
+  else if(I.menu){if(!I.first){const w=wreckInfo();if(w)w.o.visible=false;}/* title menu: the rocket cruising through deep space, seen from the planet side so only stars are behind it */
     const dv=I.C.clone().sub(I.S0).normalize(),rad=I.S0.clone().normalize(),side=new V3().crossVectors(rad,dv).normalize();
     rp=I.S0.clone().addScaledVector(rad,Math.sin(t*.9)*.12);I.g.quaternion.setFromUnitVectors(Y,dv);I.g.rotateY(t*.35);
     if(Math.random()<.8)puff(rp.clone().addScaledVector(dv,-1.5),Math.random()<.5?0xffb060:0xff7a2a,.18+Math.random()*.1,dv.clone().multiplyScalar(-6-Math.random()*3),.7);
@@ -3772,7 +3772,7 @@ function poseAt(P,f){const up=P.clone().normalize(),z=f.clone().addScaledVector(
 /* your rocket in this world, where it stands */
 function wreckInfo(){if(!state)return null;const k=Object.keys(state.items).find(k=>state.items[k].type==='wreck');if(!k)return null;const rec=state.items[k],o=objs.items.get(k);if(!o||rec.away)return null;
   return{k,rec,o,P:new V3(...rec.p).normalize(),f:new V3(...rec.f),kind:(rec.land||rec.float)?'patched':'junk',ly:rec.float?-.2:.33,ok:!!(rec.land||rec.float)};}
-function finishLanding(){const I=intro;if(!I)return;const W=I.land.W,cp=camera.position.clone(),cq=camera.quaternion.clone();
+function finishLanding(){const I=intro;if(!I)return;const W=I.land.W;W.o=objs.items.get(W.k)||W.o;const cp=camera.position.clone(),cq=camera.quaternion.clone();
   scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro','rkTrans');W.o.visible=true;
   /* hand over to the normal view, gliding from where the landing camera was */
   cam.f.copy(W.P);cam.t.copy(basisAt(W.P)[0]);cam.dist=18;cam.pitch=.82;
@@ -3794,7 +3794,8 @@ function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=f
 function playFromTitle(){$('title').hidden=true;document.body.classList.remove('title');tiCredClose();
   if(!intro)return;
   if(intro.first){intro.menu=false;intro.t=0;intro.ast.visible=true;return;}/* first landing: the asteroid hits and the crash plays on */
-  const I=intro,W=wreckInfo();
+  const I=intro;let W=wreckInfo();
+  if(W&&(W.rec.float||waterDist(W.P)<.6)){/* only the very first landing ends in the water */const d=drySpot(state,W.P);W.rec.p=d.toArray();W.rec.land=1;delete W.rec.float;W.rec.f=basisAt(d)[0].toArray();save();rebuild();W=wreckInfo();}
   if(W&&W.ok){I.menu=false;document.body.classList.add('rkTrans');I.land={t:0,W,p0:I.g.position.clone(),q0:I.g.quaternion.clone()};I.rk.position.y=W.ly;I.flame.visible=true;W.o.visible=false;return;}
   scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');enterFP();}
 /* Esc menu → Main menu: you dash into the rocket, it takes off and becomes the menu's rocket */
@@ -3999,7 +4000,8 @@ function buildMini(st){const g=new THREE.Group(),sv={R,state,cut:cutaway,show:sh
     g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;
     for(const rec of Object.values(st.walls||{}))g.add(makeWall(rec));
     for(const rec of Object.values(st.floors||{}))g.add(makeFloor(rec));
-    for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away)continue;try{const o=makeItem(rec);g.add(o);if(o.userData.anim)anims.push(o);}catch(e){}}
+    /* your rocket is never in a far-away copy: you're in it, and seeing it parked there before you land gives the game away */
+    for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;try{const o=makeItem(rec);g.add(o);if(o.userData.anim)anims.push(o);}catch(e){}}
     if(st.npcs)for(const[id,n]of Object.entries(st.npcs)){const f=flatNpc(id),d=new V3(...n.p);f.position.copy(d).multiplyScalar(Rf+.02);const fw=new V3(...n.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));g.add(f);}
   }finally{R=sv.R;state=sv.state;cutaway=sv.cut;showAll=sv.show;LF.clear();for(const[k,v]of sv.LFe)LF.set(k,v);}
   g.userData.R=Rf;g.userData.anims=anims;return g;}
