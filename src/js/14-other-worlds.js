@@ -49,21 +49,27 @@ const loadWorld=id=>id==='home'?slotState(homeSlot)||null:WORLDS[id].load();
 let homeSlot=active,miniAnims=[];const minis=new Map();
 function miniAim(){const m=minis.get('pip')||minis.get('home')||[...minis.values()][0];return m?m.g.position:null;}
 /* build a small live copy of a world: same makers as the real thing, with the planet radius swapped in for a moment */
-function buildMini(st){const g=new THREE.Group(),sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};const Rf=(st.size||20)/2,anims=[];
+/* far side culling: a far-away planet always shows the same half to your world, so whatever sits on the other half is never built */
+const MINI_CULL=-.12;
+function miniFacing(o,Rf){try{const c=new THREE.Box3().setFromObject(o).getCenter(new V3());return c.lengthSq()<1e-6||c.normalize().y>MINI_CULL;}catch(e){return true;}}
+function buildMini(st,cull=true){const g=new THREE.Group(),sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};const Rf=(st.size||20)/2,anims=[];
   try{R=Rf;state=st;cutaway=false;showAll=true;LF.clear();for(const[id,rec]of Object.entries(st.lots||{}))LF.set(id,prepLot(rec));
     /* the same ground and water shading as the real planet, with this world's lakes and lots: what you see from afar is what you land on */
     const U2=THREE.UniformsUtils.clone(WU);for(const k in WU){const v=WU[k].value;if(v&&v.isTexture)U2[k].value=v;else if(Array.isArray(v))U2[k].value=v.map(x=>x&&x.clone?x.clone():x);}
     const realU=planetMat.uniforms,fsE=[...fillShapes];fillShapes.clear();planetMat.uniforms=U2;try{uploadWater();uploadLots();}finally{planetMat.uniforms=realU;for(const[k,v]of fsE)fillShapes.set(k,v);}
     U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;const pm=planetMat.clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;const geo=planetGeo(Rf);
     g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;
-    for(const rec of Object.values(st.walls||{}))g.add(makeWall(rec));
-    for(const rec of Object.values(st.floors||{}))g.add(makeFloor(rec));
+    let culled=0;const keep=o=>{if(!cull||miniFacing(o,Rf)){g.add(o);return true;}culled++;return false;};
+    for(const rec of Object.values(st.walls||{}))keep(makeWall(rec));
+    for(const rec of Object.values(st.floors||{}))keep(makeFloor(rec));
     /* your rocket is never in a far-away copy: you're in it, and seeing it parked there before you land gives the game away */
-    for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;try{const o=makeItem(rec);g.add(o);if(o.userData.anim)anims.push(o);}catch(e){}}
-    if(st.npcs)for(const[id,n]of Object.entries(st.npcs)){const f=flatNpc(id),d=new V3(...n.p);f.position.copy(d).multiplyScalar(Rf+.02);const fw=new V3(...n.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));g.add(f);}
+    for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;
+      if(cull&&rec.p&&!rec.lot){const d=new V3(...rec.p);if(d.lengthSq()>0&&d.normalize().y<MINI_CULL){culled++;continue;}}   // never made at all
+      try{const o=makeItem(rec);if(keep(o)&&o.userData.anim)anims.push(o);}catch(e){}}
+    if(st.npcs)for(const[id,n]of Object.entries(st.npcs)){if(cull&&new V3(...n.p).normalize().y<MINI_CULL){culled++;continue;}const f=flatNpc(id),d=new V3(...n.p);f.position.copy(d).multiplyScalar(Rf+.02);const fw=new V3(...n.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));g.add(f);}
   }finally{R=sv.R;state=sv.state;cutaway=sv.cut;showAll=sv.show;LF.clear();for(const[k,v]of sv.LFe)LF.set(k,v);}
-  g.userData.R=Rf;g.userData.anims=anims;return g;}
-function refreshMini(){miniWait=1e9;for(const m of minis.values())scene.remove(m.g);minis.clear();const cur=here();
+  g.userData.R=Rf;g.userData.anims=anims;g.userData.culled=cull;return g;}
+function refreshMini(){miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);if(m.imp)scene.remove(m.imp);}minis.clear();const cur=here();
   for(const id of['home','pip','noir']){if(id===cur)continue;try{const st=loadWorld(id);if(!st)continue;const g=buildMini(st);const pos=posOf(id);g.position.copy(pos);
     g.userData.q0=new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),pos.clone().negate().normalize());scene.add(g);const m={id,g,st,npc:null};
     if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}}
@@ -156,16 +162,38 @@ function advanceDlg(){if(!dlg)return;dlg.i++;if(dlg.i<dlg.lines.length){showDlg(
 function closeDlg(){dlg=null;const el=$('dlg');if(el)el.hidden=true;}
 /* ---- the lived-in side of each little world faces you, turning slowly about that line ---- */
 const miniSpin=new THREE.Quaternion();
-/* friends' planets seen in the sky only catch up every 2 minutes; through the telescope they're live */
-var MINI_EVERY=120,miniWait=1e9;
-function friendStep(dt){const t=clock.elapsedTime;miniWait+=dt;const live=!!scope,tick=live||miniWait>=MINI_EVERY,mdt=live?dt:Math.min(miniWait,5);if(tick)miniWait=0;
+/* friends' planets seen in the sky only catch up every 2 minutes; through the telescope they're live.
+   The planets in the sky are a flat snapshot (one draw call each), retaken every 2 minutes. The real copy is only in the scene
+   while you look through the telescope or fly, so the hundreds of objects on it cost nothing the rest of the time. */
+var MINI_EVERY=120,miniWait=1e9,miniWasReal=false;const IMP_RES=384;
+function friendStep(dt){const t=clock.elapsedTime;miniWait+=dt;const real=!!scope||!!flight;if(miniWasReal&&!real)miniWait=1e9;miniWasReal=real;
+  const live=real,tick=live||miniWait>=MINI_EVERY,mdt=live?dt:Math.min(miniWait,5);if(tick)miniWait=0;
   for(const m of minis.values()){const g=m.g,U2=g.userData.U;miniSpin.setFromAxisAngle(new V3(0,1,0),Math.sin(Date.now()/1000*2*Math.PI/1200)*.6);g.quaternion.copy(g.userData.q0).multiply(miniSpin);
-    if(!tick)continue;
+    if(real){if(g.parent!==scene)scene.add(g);if(m.imp)m.imp.visible=false;}
+    else{if(m.imp)m.imp.visible=true;if(!tick&&m.imp){if(g.parent===scene)scene.remove(g);continue;}}
+    if(!tick&&real)continue;
     if(U2){U2.uTime.value=WU.uTime.value;g.updateMatrixWorld(true);U2.uLight.value.copy(sun.position).sub(g.position).applyQuaternion(g.quaternion.clone().invert()).normalize();}
-    for(const o of g.userData.anims)o.userData.anim(t);if(m.npc)placeNpc(m.npc,g.userData.R,()=>.02,mdt);}
+    for(const o of g.userData.anims)o.userData.anim(t);if(m.npc)placeNpc(m.npc,g.userData.R,()=>.02,mdt);
+    if(!real){snapMini(m);scene.remove(g);}}
   if(here()==='pip'){if(!npcMain){npcMain=makeNpc();scene.add(npcMain.g);}placeNpc(npcMain,R,d=>groundH(d),dt);}else if(npcMain){scene.remove(npcMain.g);npcMain=null;}
   if(here()==='noir'){if(!flats)noirEnter();noirStep(dt);}else if(flats)noirLeave();
   if(scope&&(frame.sc=(frame.sc||0)+dt)>.5){frame.sc=0;scopeCaption();}}
+function snapMini(m){const g=m.g;if(g.parent!==scene)scene.add(g);g.updateMatrixWorld(true);
+  if(!m.layered){g.traverse(x=>x.layers.enable(SCOPE_L));m.layered=1;}scene.traverse(x=>{if(x.isLight)x.layers.enable(SCOPE_L);});
+  /* frame the planet itself plus what stands on it (the planet mesh's own bounds are far too loose: its shader places the ground) */
+  if(!m.sph){let far=0;for(const o of g.children)far=Math.max(far,o.position.length());m.sph={center:new V3(),radius:Math.max(g.userData.R,far)+4.5};}
+  const rb=m.sph.radius,c=g.position.clone().add(m.sph.center),dir=g.position.clone().negate().normalize();
+  const oc=new THREE.OrthographicCamera(-rb,rb,rb,-rb,.1,rb*8);oc.position.copy(c).addScaledVector(dir,rb*3);
+  oc.up.copy(Math.abs(dir.y)>.95?new V3(1,0,0):new V3(0,1,0));oc.lookAt(c);oc.layers.set(SCOPE_L);oc.updateMatrixWorld();
+  if(!m.rt){m.rt=new THREE.WebGLRenderTarget(IMP_RES,IMP_RES,{samples:4});}
+  const bg=scene.background,cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha(),prev=renderer.getRenderTarget();
+  scene.background=null;renderer.setClearColor(0x000000,0);renderer.setRenderTarget(m.rt);renderer.clear();
+  try{renderer.render(scene,oc);}finally{renderer.setRenderTarget(prev);renderer.setClearColor(cc,ca);scene.background=bg;}
+  if(!m.imp){m.imp=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:m.rt.texture,transparent:true,premultipliedAlpha:true,depthWrite:false,fog:false}));scene.add(m.imp);}
+  m.imp.scale.setScalar(rb);m.imp.position.copy(c);m.imp.quaternion.copy(oc.quaternion);}
+/* flying there can bring you round to the far side, so the destination gets its whole surface for the trip */
+function miniWhole(m){if(!m.g.userData.culled)return;const old=m.g,g=buildMini(m.st,false);g.position.copy(old.position);g.userData.q0=old.userData.q0;g.quaternion.copy(old.quaternion);
+  if(m.npc){old.remove(m.npc.g);g.add(m.npc.g);}scene.remove(old);scene.add(g);m.g=g;m.sph=null;m.layered=0;}
 /* ---- friend list ---- */
 function toggleFriends(){const el=$('friends');if(!el.hidden){el.hidden=true;canvas.focus();return;}renderFriends();el.hidden=false;if(fp)try{document.exitPointerLock();}catch(e){}}
 function renderFriends(){const P=npcPose(12),lv=profile.level,bs=(profile.res.birdseed||0)+(rinv().birdseed||0),cur=here();
@@ -181,7 +209,7 @@ let scope=null;
 const SCOPE_L=5;
 function enterScope(o){if(!miniAim())return toast('Nothing to look at right now');let eye;
   if(o){o.updateMatrixWorld(true);eye=o.localToWorld(new V3(0,1.25,0));}else{if(!fp||fp.inRocket||fp.dive||flight||dlg)return;eye=fp.p.clone().multiplyScalar(R+(fp.y||0)+1.6);}
-  scope={o,fov:9,yaw:0,pitch:0,eye};for(const m of minis.values())m.g.traverse(x=>x.layers.enable(SCOPE_L));scene.traverse(x=>{if(x.isLight)x.layers.enable(SCOPE_L);});camera.layers.set(SCOPE_L);
+  scope={o,fov:9,yaw:0,pitch:0,eye};for(const m of minis.values()){if(m.g.parent!==scene)scene.add(m.g);if(m.imp)m.imp.visible=false;}for(const m of minis.values())m.g.traverse(x=>x.layers.enable(SCOPE_L));scene.traverse(x=>{if(x.isLight)x.layers.enable(SCOPE_L);});camera.layers.set(SCOPE_L);
   document.body.classList.add('scoping');$('scopeV').hidden=false;scopeCaption();try{tone(900,1300,.08,'sine',.05);}catch(e){}
   toast('Wheel to zoom · move the mouse to look around · T, E or Esc to stop',true);}
 function exitScope(){scope=null;camera.layers.set(0);clouds.visible=(state.theme||'earth')!=='cyber';document.body.classList.remove('scoping');$('scopeV').hidden=true;camera.fov=fpFovNow();camera.updateProjectionMatrix();}
@@ -213,7 +241,7 @@ function prepareDest(id){const dst=minis.get(id)?.st||loadWorld(id);if(!dst)retu
   const step=()=>{const t0=performance.now();while(i<types.length&&performance.now()-t0<6){try{ITEM_BY[types[i]].make({type:types[i],p:[0,1,0],f:[1,0,0]});}catch(e){}i++;}if(i<types.length)setTimeout(step,30);else try{renderer.compile(scene,camera);}catch(e){}};setTimeout(step,30);}
 function openFlight(id){id=id||(here()==='home'?'pip':'home');const W=WORLDS[id];if(W&&profile.level<W.req)return toast(`Repair your rocket to level ${W.req} first`);startFlight(id);}
 function landNear(id,dst){if(id==='home'){const w=Object.values(dst.items).find(x=>x.type==='wreck');return w?new V3(...w.p):null;}return dst.landing?new V3(...dst.landing):null;}
-function startFlight(dest){const m=minis.get(dest);if(!m||!rkInside)return toast('Could not find the way');const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
+function startFlight(dest){const m=minis.get(dest);if(!m||!rkInside)return toast('Could not find the way');miniWhole(m);const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
   const landD=drySpot(dst,landNear(dest,dst)||waterSpot(dst,null));
   exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,dst};
   {const rk=new THREE.Group(),rm=rocketModel('patched');rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
