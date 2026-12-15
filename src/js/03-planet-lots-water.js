@@ -26,7 +26,9 @@ float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uL
   for(int i=0;i<${MAXRV-1};i++){if(i+1>=uRN)break;vec4 A=uRv[i],B=uRv[i+1];if(A.w<0.||B.w<0.)continue;vec3 ab=B.xyz-A.xyz;float t=clamp(dot(n-A.xyz,ab)/dot(ab,ab),0.,1.);m=min(m,length(n-A.xyz-ab*t)-mix(A.w,B.w,t));}
   return m*uR;}
  const float WL=.35; /* the water surface sits this far below the surrounding ground */
- float wDepth(float wd){return wd>=0.?0.:3.4*(1.-exp(wd*1.1))*smoothstep(0.,-.5,wd);}
+/* water depth: 3.4 m deep at most on the smallest planet (radius 10 m), deeper in proportion to the planet's size.
+    The shore slopes the same everywhere; on bigger planets the bed just keeps going down further out */
+ float wDepth(float wd){float k=max(1.,uR/10.);return wd>=0.?0.:3.4*k*(1.-exp(wd*1.1/k))*smoothstep(0.,-.5,wd);}
  float ripple(vec3 p){return .5+.5*sin(uTime*1.6+dot(p,vec3(3.1,2.3,3.7)))*sin(uTime*1.1-dot(p,vec3(2.2,3.4,1.7)));}`;
 const planetMat=new THREE.ShaderMaterial({uniforms:WU,
  vertexShader:`${WG}varying vec3 vP,vW;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n))/uR));vW=n*rr;gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,

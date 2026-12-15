@@ -4,7 +4,8 @@ const BR={bridge:[4,.42],longbridge:[6.5,.42],logbridge:[4,.42],longlogbridge:[6
 function bridgeAt(d){for(const it of Object.values(state.items)){const B=BR[it.type];if(!B||it.lot||it.bp)continue;const p=new V3(...it.p);if(p.distanceTo(d)*R>B[0])continue;
   const f=new V3(...it.f);f.addScaledVector(p,-f.dot(p)).normalize();const x=new V3().crossVectors(p,f),v=d.clone().sub(p).multiplyScalar(R),z=v.dot(f);
   if(Math.abs(z)<B[0]/2&&Math.abs(v.dot(x))<.6)return .14+B[1]*Math.cos(Math.PI*z/B[0])+.04;}return null;}
-const bedDepth=wd=>{if(wd>=0)return 0;const t=Math.min(1,wd/-.5);return 3.4*(1-Math.exp(wd*1.1))*t*t*(3-2*t);};
+/* same as wDepth in the planet shader: deeper in proportion to the planet's size (3.4 m at most on the smallest) */
+const bedDepth=wd=>{if(wd>=0)return 0;const t=Math.min(1,wd/-.5),k=Math.max(1,R/10);return 3.4*k*(1-Math.exp(wd*1.1/k))*t*t*(3-2*t);};
 function groundH(d){const b=bridgeAt(d);if(b!=null)return b;
   let berm=-1e9,pit=1e9;
   for(const[id,F]of LF){const L=lotLocal(F,d);if(L){const hw=F.w*T/2,hh=F.h*T/2,ox=Math.max(0,Math.abs(L.X)-hw),oz=Math.max(0,Math.abs(L.Z)-hh);
