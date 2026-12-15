@@ -72,6 +72,8 @@ function rockGeo(s,seed=0){const g0=new THREE.DodecahedronGeometry(s,0),g=g0.ind
   g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('color',new THREE.BufferAttribute(col,3));return g;}
 /* ---------- the tree, modelled in Blender (tree.glb): a trunk with branches and 226 big separate leaves ---------- */
 const MODEL={},modelWait={};
+/* the rocket you fly: patched with planks at level 1, properly repaired from level 2 */
+function rkFixedKind(){try{return(profile.level||0)>=2?'repaired':'patched';}catch(e){return'patched';}}
 function useModel(name,cb){if(MODEL[name])cb(MODEL[name]);else(modelWait[name]=modelWait[name]||[]).push(cb);}
 /* the models (made in Blender) are stored inside this page, so nothing has to be fetched */
 function loadModel(name,file,prep){const el=document.getElementById('model-'+file.replace(/\.json$/,''));if(!el){console.warn('missing model',file);return;}
@@ -160,7 +162,7 @@ function loadModel(name,file,prep){const el=document.getElementById('model-'+fil
   /* the hull's paint used to be per-corner colours, smeared between far-apart corners. Now it is drawn per pixel:
      the same layout (cream body, red bands and nose, soot and rust where the old colours were dark), with crisp edges,
      fine rust specks, scratches, panel seams and rivets, so it stays sharp up close */
-  RKM.Hull.onBeforeCompile=sh=>{
+  const rkHullCompile=fixed=>sh=>{
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vObjP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvObjP=position;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vObjP;
@@ -183,8 +185,11 @@ float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,
   float dots=1.-aa(.09,length(vec2(fract(atan(P.z,P.x)/.2618)-.5,(fract(P.y/.3)-.5)*1.6)));col=mix(col,INK,dots*.55*(1.-isRed));
   col*=.97+.06*hh(floor(P*220.));
   col=mix(col,INK,1.-aa(.07,lum));
-  diffuseColor.rgb=col;}`);};
-  RKM.Hull.customProgramCacheKey=()=>'rkhull-crisp';RKM.Metal.color.setScalar(1.35);RKM.Wood.color.setScalar(1.9);RKM.Rope.color.setScalar(1.7);
+  diffuseColor.rgb=col;}`);
+    /* repaired (rocket level 2): the bare-metal damage is filled and primed in flat grey, smaller and neater, and the holes are plated over */
+    if(fixed)sh.fragmentShader=sh.fragmentShader.replace('PATCH=vec3(.6,.38,.22)','PATCH=mix(vec3(.7,.72,.74),vec3(.6,.38,.22),step(.5,length(vObjP.xz)))')   /* the fins keep their tan paint */.replace('float isPatch=aa(.8,dv);','float isPatch=aa(.9,dv);').replace('abs(dv-.8)','abs(dv-.9)').replace('col=mix(col,INK,1.-aa(.07,lum));','col=mix(col,vec3(.55,.57,.6),1.-aa(.07,lum));');};
+  RKM.Hull.onBeforeCompile=rkHullCompile(false);RKM.Hull.customProgramCacheKey=()=>'rkhull-crisp';
+  RKM.HullFixed=RKM.Hull.clone();RKM.HullFixed.onBeforeCompile=rkHullCompile(true);RKM.HullFixed.customProgramCacheKey=()=>'rkhull-fixed';RKM.Metal.color.setScalar(1.35);RKM.Wood.color.setScalar(1.9);RKM.Rope.color.setScalar(1.7);
   /* the ink outline: a black shell pushed out along the normals, drawn back faces only */
   const rkInk=new THREE.MeshBasicMaterial({color:0x0b0908,side:THREE.BackSide});rkInk.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*.017;');};rkInk.customProgramCacheKey=()=>'rkink';
   /* a bigger, see-through porthole: cut the hull (and the old little rim) away where the window goes, then add curved glass,
@@ -203,9 +208,56 @@ float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,
     const back=new THREE.Mesh(bend(WR+.05,-.2),RKM.Cabin);back.name='Cabin';sc.add(back);
     const seat=new THREE.Group();seat.name='SeatG';const sm=toonRk({color:0xc8462c});const s1=new THREE.Mesh(new THREE.BoxGeometry(.2,.04,.13),sm),s2=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.04),sm);
     s1.position.set(0,Y0-.13,Rc(Y0)-.17);s2.position.set(0,Y0-.03,Rc(Y0)-.25);s1.name=s2.name='Seat';seat.add(s1,s2);sc.add(seat);}
+  /* ---- rocket level 2: the patched rocket, properly repaired. The wooden planks become riveted steel plates bent to the hull,
+     the rope lashings and loose cables become neat steel cable and clamp bands, the cracked porthole gets new glass, and the
+     bare patches are filled and primed grey. Clearly fixed up, not new ---- */
+  const cPlate=tex(256,256,(x,w,h)=>{x.fillStyle='#a9b3bb';x.fillRect(0,0,w,h);
+    for(let i=0;i<70;i++){x.strokeStyle=`rgba(${Math.random()<.5?255:70},${Math.random()<.5?255:80},${Math.random()<.5?255:90},.18)`;x.lineWidth=1;x.beginPath();const y=rnd(0,h),x0=rnd(0,w);x.moveTo(x0,y);x.lineTo(x0+rnd(10,50),y+rnd(-3,3));x.stroke();}   // brushed scratches
+    x.fillStyle='rgba(120,80,40,.18)';for(let i=0;i<6;i++){x.beginPath();x.ellipse(rnd(0,w),rnd(0,h),rnd(6,18),rnd(3,8),rnd(0,3),0,7);x.fill();}   // a little weathering
+    x.strokeStyle='#4a5258';x.lineWidth=6;x.strokeRect(10,10,w-20,h-20);
+    for(const[px,py]of[[0,0],[1,0],[0,1],[1,1],[.5,0],[.5,1],[0,.5],[1,.5]]){const cx=22+px*(w-44),cy=22+py*(h-44);x.fillStyle='#3b4247';x.beginPath();x.arc(cx,cy,9,0,7);x.fill();x.fillStyle='#d4dbe0';x.beginPath();x.arc(cx-2,cy-2,4,0,7);x.fill();}});
+  const cCable=tex(128,64,(x,w,h)=>{x.fillStyle='#7e8992';x.fillRect(0,0,w,h);x.strokeStyle='#4c555c';x.lineWidth=5;for(let i=-4;i<12;i++){x.beginPath();x.moveTo(i*14,0);x.lineTo(i*14+h*.7,h);x.stroke();}
+    x.strokeStyle='rgba(230,240,245,.55)';x.lineWidth=2;for(let i=-4;i<12;i++){x.beginPath();x.moveTo(i*14+6,0);x.lineTo(i*14+6+h*.7,h);x.stroke();}});
+  cPlate.wrapS=cPlate.wrapT=cCable.wrapS=cCable.wrapT=THREE.RepeatWrapping;
+  RKM.Plate=toonRk({map:cPlate,side:THREE.DoubleSide});RKM.Plate.color.setScalar(1.15);RKM.Cable=toonRk({map:cCable});RKM.Cable.color.setScalar(1.2);
+  function rkRepaired(src){const sc=src.clone(true);sc.updateMatrixWorld(true);const hull=sc.getObjectByName('Hull');
+    const setMat=(o,m)=>{o.material=m;};
+    sc.traverse(o=>{if(!o.isMesh||o.userData.ink)return;const n=o.name;
+      if(n==='Hull')setMat(o,RKM.HullFixed);else if(n.startsWith('Rope'))setMat(o,RKM.Cable);else if(n.startsWith('GlassCracked'))setMat(o,RKM.Glass);});
+    /* the planks: find each patch of boards, and bolt a curved steel plate over the hull there instead */
+    const wood=[];sc.traverse(o=>{if(o.isMesh&&!o.userData.ink&&(o.name.startsWith('Wood')||o.name.startsWith('MetalNails')))wood.push(o);});
+    const pts=[];for(const o of wood)if(o.name.startsWith('Wood')){const P=o.geometry.attributes.position,v=new V3();for(let i=0;i<P.count;i+=3){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);pts.push(v.clone());}}
+    for(const o of wood)o.parent.remove(o);
+    const clusters=[];for(const p of pts){let c=clusters.find(c=>c.c.distanceTo(p)<.3);if(!c){c={c:p.clone(),ps:[]};clusters.push(c);}c.ps.push(p);c.c.multiplyScalar(c.ps.length-1).add(p).multiplyScalar(1/c.ps.length);}
+    const rc=new THREE.Raycaster(),hullR=(a,y)=>{const dir=new V3(Math.sin(a),0,Math.cos(a));rc.set(new V3(0,y,0).addScaledVector(dir,3),dir.clone().negate());const h=hull&&rc.intersectObject(hull,false)[0];return h?Math.hypot(h.point.x,h.point.z):.45;};
+    /* the torn wires hanging out of the side (bits of the Metal mesh that the intact rocket doesn't have): cut them away... */
+    let tornBox=null;
+    {const met=sc.getObjectByName('Metal');if(met){const g=met.geometry,P=g.attributes.position,I=g.index||{count:P.count,getX:i=>i},n=P.count,par=[...Array(n).keys()],fd=x=>{while(par[x]!==x)x=par[x]=par[par[x]];return x;};
+      const byK=new Map();for(let i=0;i<n;i++){const k=P.getX(i).toFixed(4)+','+P.getY(i).toFixed(4)+','+P.getZ(i).toFixed(4);if(byK.has(k))par[fd(i)]=fd(byK.get(k));else byK.set(k,i);}
+      for(let t=0;t<I.count;t+=3){par[fd(I.getX(t))]=fd(I.getX(t+1));par[fd(I.getX(t+1))]=fd(I.getX(t+2));}
+      const box=new Map();for(let i=0;i<n;i++){const r=fd(i);let b=box.get(r);if(!b){b={mn:new V3(1e9,1e9,1e9),mx:new V3(-1e9,-1e9,-1e9)};box.set(r,b);}const v=new V3(P.getX(i),P.getY(i),P.getZ(i));b.mn.min(v);b.mx.max(v);}
+      const torn=r=>{const b=box.get(r),c=b.mn.clone().add(b.mx).multiplyScalar(.5);return c.x>.3&&c.y>.05&&c.y<.4&&c.z<-.05&&c.z>-.4;};
+      const keep=[];for(let t=0;t<I.count;t+=3){const r=fd(I.getX(t));if(!torn(r))keep.push(I.getX(t),I.getX(t+1),I.getX(t+2));else{const bx=box.get(r);tornBox=tornBox?tornBox.union(new THREE.Box3(bx.mn,bx.mx)):new THREE.Box3(bx.mn.clone(),bx.mx.clone());}}
+      const ng=g.clone();ng.setIndex(keep);met.geometry=ng;for(const c of met.children)if(c.userData.ink)c.geometry=ng;}}
+    /* ...and a bolted service hatch where they came out, with the cables run neatly down the hull in a steel conduit */
+    {const tc=tornBox?tornBox.getCenter(new V3()):new V3(.42,.2,-.2),aw=Math.atan2(tc.x,tc.z),ty0=tornBox?tornBox.min.y-.05:.1,ty1=tornBox?tornBox.max.y+.13:.4;clusters.push({hatch:true,ac:aw,a0:-.3,a1:.3,y0:Math.max(.02,ty0),y1:ty1});
+      const pts=[];for(let k=0;k<=7;k++){const y=Math.max(.02,ty0)+.02-k*.016,a=aw+.06*Math.sin(k*.3);const r=hullR(a,y)+.02;pts.push(new V3(Math.sin(a)*r,y,Math.cos(a)*r));}
+      const tg=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,.018,8,false),tm=new THREE.Mesh(tg,RKM.Cable);tm.name='Conduit';const ink=new THREE.Mesh(tg,rkInk);ink.userData.ink=1;ink.raycast=()=>{};tm.add(ink);sc.add(tm);}
+    for(const C of clusters){if(!C.hatch&&(C.ps.length<6||!hull))continue;let a0=1e9,a1=-1e9,y0=1e9,y1=-1e9,ac;
+      if(C.hatch){({ac,a0,a1,y0,y1}=C);}
+      else{ac=Math.atan2(C.c.x,C.c.z);for(const p of C.ps){let a=Math.atan2(p.x,p.z)-ac;a=Math.atan2(Math.sin(a),Math.cos(a));a0=Math.min(a0,a);a1=Math.max(a1,a);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);}
+        a0-=.06;a1+=.06;y0-=.03;y1+=.03;}
+      const NA=10,NY=8,pos=[],uv=[],idx=[];
+      for(let j=0;j<=NY;j++)for(let i=0;i<=NA;i++){const a=ac+a0+(a1-a0)*i/NA,y=y0+(y1-y0)*j/NY,dir=new V3(Math.sin(a),0,Math.cos(a));
+        const q=new V3(0,y,0).addScaledVector(dir,hullR(a,y)+.014);pos.push(q.x,q.y,q.z);uv.push(i/NA,j/NY);}
+      for(let j=0;j<NY;j++)for(let i=0;i<NA;i++){const a=j*(NA+1)+i,b=a+1,c=a+NA+2,d=a+NA+1;idx.push(a,b,c,a,c,d);}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+      const m=new THREE.Mesh(g,RKM.Plate);m.name='MetalPlate';sc.add(m);}   /* no ink shell: a single sheet would show it from the front; the plate's own dark rim is its outline */
+    return sc;}
   for(const k of['intact','junk','patched'])loadModel('rocket_'+k,'rocket_'+k+'.json',sc=>{rkWindow(sc);const ms=[];sc.traverse(o=>{if(o.isMesh)ms.push(o);});
     for(const o of ms){const n=o.name;if(n==='Seat'){const ink=new THREE.Mesh(o.geometry,rkInk);ink.raycast=()=>{};o.add(ink);continue;}const key=Object.keys(RKM).sort((a,b)=>b.length-a.length).find(m=>n.startsWith(m))||'Metal';o.material=RKM[key];
-      if(key!=='Dark'&&key!=='Cabin'&&!key.startsWith('Glass')&&o.geometry.attributes.normal){const ink=new THREE.Mesh(o.geometry,rkInk);ink.userData.ink=1;ink.raycast=()=>{};o.add(ink);}}});
+      if(key!=='Dark'&&key!=='Cabin'&&!key.startsWith('Glass')&&o.geometry.attributes.normal){const ink=new THREE.Mesh(o.geometry,rkInk);ink.userData.ink=1;ink.raycast=()=>{};o.add(ink);}}
+    if(k==='patched')setTimeout(()=>{try{MODEL.rocket_repaired=rkRepaired(sc);(modelWait.rocket_repaired||[]).splice(0).forEach(f=>f(MODEL.rocket_repaired));}catch(e){console.warn('repaired rocket',e);}},0);});
   loadModel('fish','wingfish.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o.name.startsWith('Body')?skinM:o.name.startsWith('Eyes')?eyeM:o.name.startsWith('Fins')?finM:wingM;}));
   /* every fish gets its own copy of the materials, so each one can swim with its own rhythm */
   const BODY_GLSL=`float tw=1.-smoothstep(-.36,.12,transformed.z);transformed.x+=uAmp*(.12+tw*tw)*sin(uPh-transformed.z*9.);`;
@@ -339,7 +391,7 @@ const ITEMS=[
  {id:'longlogbridge',name:'Long log bridge',cat:'stairs',th:'earth',price:480,bridge:true,make(){const g=new THREE.Group();logBridge(g,6.5);return g;}},
  {id:'stonebridge',name:'Stone arch bridge',cat:'stairs',th:'earth',price:600,bridge:true,make(){const g=new THREE.Group();archBridge(g,4.5,STONE,mat(0x6d6a66),true);return g;}},
  {id:'neonbridge',name:'Neon bridge',cat:'stairs',th:'cyber',price:1200,bridge:true,make(rec){const g=new THREE.Group();archBridge(g,6,DARK2,tint(rec,NEONC,c=>glow(c)),false,true);return g;}},
- {id:'wreck',name:'Your rocket',cat:'wreck',th:'earth',price:0,make(rec){const g=new THREE.Group(),inner=new THREE.Group();if(rec&&rec.away)return g;const rk=rocketModel(rec&&(rec.land||rec.float)?'patched':'junk');inner.add(rk);g.add(inner);
+ {id:'wreck',name:'Your rocket',cat:'wreck',th:'earth',price:0,make(rec){const g=new THREE.Group(),inner=new THREE.Group();if(rec&&rec.away)return g;const rk=rocketModel(rec&&(rec.land||rec.float)?rkFixedKind():'junk');inner.add(rk);g.add(inner);
    if(rec&&rec.float){rk.position.y=-.2;const ph=Math.random()*6;g.userData.anim=t=>{inner.position.y=.05*Math.sin(t*1.4+ph);inner.rotation.z=.05*Math.sin(t*.8+ph);inner.rotation.x=.04*Math.sin(t*1.1+ph);};}
    else if(rec&&rec.land){rk.position.y=.33;}
    else{rk.position.y=-.85;inner.rotation.x=1.3;inner.position.y=-.3;const ph=Math.random()*6;g.userData.anim=t=>{inner.position.y=-.3+.06*Math.sin(t*1.3+ph);inner.rotation.z=.06*Math.sin(t*.9+ph);};}return g;}},

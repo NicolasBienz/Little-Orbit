@@ -177,7 +177,7 @@ function once_(o,k,f){o.snd=o.snd||{};if(!o.snd[k]){o.snd[k]=1;f();}}
 function poseAt(P,f){const up=P.clone().normalize(),z=f.clone().addScaledVector(up,-f.dot(up)).normalize(),x=new V3().crossVectors(up,z);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,z));}
 /* your rocket in this world, where it stands */
 function wreckInfo(){if(!state)return null;const k=Object.keys(state.items).find(k=>state.items[k].type==='wreck');if(!k)return null;const rec=state.items[k],o=objs.items.get(k);if(!o||rec.away)return null;
-  return{k,rec,o,P:new V3(...rec.p).normalize(),f:new V3(...rec.f),kind:(rec.land||rec.float)?'patched':'junk',ly:rec.float?-.2:.33,ok:!!(rec.land||rec.float)};}
+  return{k,rec,o,P:new V3(...rec.p).normalize(),f:new V3(...rec.f),kind:(rec.land||rec.float)?rkFixedKind():'junk',ly:rec.float?-.2:.33,ok:!!(rec.land||rec.float)};}
 function finishLanding(){const I=intro;if(!I)return;const W=I.land.W;W.o=objs.items.get(W.k)||W.o;const cp=camera.position.clone(),cq=camera.quaternion.clone();
   scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro','rkTrans');W.o.visible=true;
   /* hand over to the normal view, gliding from where the landing camera was */
