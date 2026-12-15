@@ -250,7 +250,7 @@ function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d')
   for(let y=0;y<H;y+=4){x.fillStyle='rgba(255,255,255,.018)';x.fillRect(0,y,W,1);}
   const font=(w,sz)=>`${w} ${sz}px system-ui,'Segoe UI',Roboto,sans-serif`;x.textBaseline='middle';
   x.font=font(800,72);x.fillStyle='#ffffff';x.textAlign='left';x.fillText('Worlds:',56,84);
-  const ids=['home',...(WORLDS.nhome?['nhome']:[]),'pip',...(storyOpen('noir')?['noir']:[])];let y=160;const gap=14,rh=Math.min(148,Math.floor((H-160-140)/ids.length)-gap);
+  const ids=['home',...(WORLDS.nhome?['nhome']:[]),...(storyOpen('noir')?['noir']:[])];let y=160;const gap=14,rh=Math.min(148,Math.floor((H-160-140)/ids.length)-gap);
   for(const id of ids){const r=worldRow(id),hv=CK.hover==='w:'+id&&r.ok;
     /* the row */x.fillStyle=hv?'rgba(64,224,160,.22)':r.ok?'rgba(255,255,255,.07)':'rgba(255,255,255,.03)';const rr=(X,Y,w,h,rad)=>{x.beginPath();x.roundRect(X,Y,w,h,rad);};rr(40,y,W-80,rh,22);x.fill();
     if(r.ok){x.lineWidth=hv?6:3;x.strokeStyle=hv?'#40e0a0':'rgba(64,224,160,.55)';rr(40,y,W-80,rh,22);x.stroke();}

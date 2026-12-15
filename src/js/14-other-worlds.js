@@ -304,7 +304,7 @@ function arrive(){const F=flight;flight=null;if(F.rk)scene.remove(F.rk);if(F.boo
   toast(msg,true);}
 /* ---------- the rocket screen brought up big: worlds to fly to, and (while you have no home of your own) the planet scanner.
    "Filtering planets" really makes one: the water share and size you pick, then the normal launch flies you there. ---------- */
-function openBigScreen(){try{document.exitPointerLock();}catch(e){}HP.stale=true;$('bigScr').hidden=false;renderBigScreen();}
+function openBigScreen(){try{document.exitPointerLock();}catch(e){}HP.stale=true;$('bigScr').hidden=false;bigFriends=false;$('friendsSec').hidden=true;$('worldsSec').hidden=false;$('bigFr').textContent='👥 Friends';renderBigScreen();}
 /* ---- the globe on your planet's card: a full little copy of the world (like the ones in the sky, but whole), turning slowly.
    Its own small renderer; built when the screen opens, and stopped while the screen is closed ---- */
 const HP={r:null,cv:null,sc:null,cam:null,piv:null,g:null,id:null,stale:true,raf:0,last:0,sun:new V3(.55,.5,.67).normalize()};
@@ -358,7 +358,6 @@ function renderWorldCards(){const left=storyLeft(),cards=[];
     const ren=renaming?`<div class="ren"><input id="renIn" maxlength="24" value="${esc(H.name)}" aria-label="New name"><button data-rensave="1">Save</button><button class="no" data-rencancel="1">Cancel</button></div>`:`<button class="pen" data-ren="1" title="Rename your planet">✏️ Rename</button>`;
     cards.push(worldCard('nhome',{name:H.name,c:WORLD_DOT.nhome,blurb:`Your home · ${H.size} m across · ${H.water}% water`,status:f.html,cls:'home big '+(f.ok&&!renaming?'ok':''),extra:ren,pre:globe}));}
   {const f=flyStatus('home'),big=mine==='home';cards.push(worldCard('home',{name:worldName('home'),c:profile.homeBoom?['#6b5a4a','#2a1e16']:WORLD_DOT.home,blurb:profile.homeBoom?'Blown to pieces. Fly over to see its debris, still circling the core.':"Where you crash-landed. It won't hold together much longer.",status:f.html,cls:(big?'home big ':'')+(f.ok?'ok':''),pre:big?globe:''}));}
-  {const f=flyStatus('pip');cards.push(worldCard('pip',{name:worldName('pip'),c:WORLD_DOT.pip,blurb:`Your friend ${FRIEND.name}'s planet.`,status:f.html,cls:f.ok?'ok':''}));}
   for(const W of STORY_WORLDS){const on=storyOpen(W.id),ask=storyAsk===W.id;let st,cls;
     if(on&&W.live){const f=flyStatus(W.id);st=f.html;cls='on '+(f.ok?'ok':'');}
     else if(on){st='<div class="st">✓ Unlocked · arrives in a future update</div>';cls='on';}
@@ -373,7 +372,13 @@ function renameHome(v){const n=String(v||'').trim().slice(0,24);renaming=false;i
   profile.newHome.name=n;if(WORLDS.nhome)WORLDS.nhome.name=n;saveProfile();
   if(state.visit==='nhome'){state.name=n;save();}else{try{const st=JSON.parse(localStorage.getItem(HKEY)||'null');if(st){st.name=n;st.savedAt=Date.now();localStorage.setItem(HKEY,JSON.stringify(st));pushNewHome(st);}}catch(e){}}
   toast(`Your planet is now called ${n}`,true);renderBigScreen();try{renderCock();}catch(e){}}
-function renderBigScreen(){storyAsk=storyAsk&&!storyOpen(storyAsk)?storyAsk:null;renderWorldCards();
+/* the Friends button swaps the worlds for your friends' planets */
+let bigFriends=false;
+function renderFriendCards(){$('bigFriends').innerHTML=[['pip',`${FRIEND.name}'s planet. Press F on the ground to see what ${FRIEND.name} is up to.`]].map(([id,blurb])=>{const f=flyStatus(id);return worldCard(id,{name:worldName(id),c:WORLD_DOT[id],blurb,status:f.html,cls:f.ok?'ok':''});}).join('');}
+function setBigView(fr){bigFriends=fr;$('friendsSec').hidden=!fr;$('worldsSec').hidden=fr;if(!profile.newHome)$('scan').hidden=fr;const b=$('bigFr');b.textContent=fr?'🌍 Worlds':'👥 Friends';b.setAttribute('aria-pressed',fr);if(fr)renderFriendCards();else renderBigScreen();}
+$('bigFr').onclick=()=>setBigView(!bigFriends);
+$('bigFriends').addEventListener('click',e=>{const w=e.target.closest('.sw.ok');if(!w)return;$('bigScr').hidden=true;try{lockPointer();}catch(err){}launchTo(w.dataset.w);});
+function renderBigScreen(){if(bigFriends){renderFriendCards();return;}storyAsk=storyAsk&&!storyOpen(storyAsk)?storyAsk:null;renderWorldCards();
   const B=$('scanBody');
   if(profile.newHome){$('scan').hidden=true;return;}$('scan').hidden=false;
   if(0){B.innerHTML=`<p>You found your home: <b style="color:#ffd26a">${esc(profile.newHome.name)}</b>, ${profile.newHome.size} m across, ${profile.newHome.water}% water. Fly there from the list.</p>`;return;}
