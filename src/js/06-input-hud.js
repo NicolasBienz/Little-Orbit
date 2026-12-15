@@ -130,7 +130,7 @@ addEventListener('keydown',e=>{
   if(k==='KeyR'&&!e.ctrlKey){if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='paste')pasteRot+=Math.PI/12;else rot=(rot+(hover?.free?1:2))%8;hoverKey='~';}
   if(k==='KeyC'&&!e.ctrlKey)toggleCut();
   if(k==='KeyV'&&!e.ctrlKey)toggleAll();
-  if(k==='KeyG'&&!e.ctrlKey){SET.hex=!SET.hex;saveSet();hexRefresh();toast(SET.hex?'Triangle grid on · G hides it':'Triangle grid off',true);}
+  if(k==='KeyG'&&!e.ctrlKey){SET.hex=!SET.hex;saveSet();hexRefresh();toast(SET.hex?'Ground grid on · G hides it':'Ground grid off',true);}
   if(k==='PageUp'||k==='BracketRight'){e.preventDefault();setLvl(lvl+1);}
   if(k==='PageDown'||k==='BracketLeft'){e.preventDefault();setLvl(lvl-1);}
   if(k==='Escape'&&(popSel||selLot||selWall)){closePop();deselectLot();deselectWall();return;}
