@@ -56,7 +56,7 @@ function makeNewHome(o){const size=Math.round(o.size),R0=size/2,keepR=R;
 function registerNewHome(){const H=profile.newHome;if(!H)return;WORLDS.nhome={name:H.name,pos:new V3(...H.pos),req:2,key:HKEY,load:newHomeState,dur:12};}
 registerNewHome();
 function createNewHome(o){const size=Math.round(o.size),s=makeNewHome(o);s.savedAt=Date.now();
-  /* your coins come with you */const home=slotState(homeSlot)||state;if(home.devReal!=null){s.credits=home.devReal;home.devReal=0;}else{s.credits=home.credits||0;home.credits=0;}
+  
   /* it hangs in the sky away from the others, further out the bigger it is so it never fills the view */
   const dir=new V3(-.55,-.35,-.76).normalize(),pos=dir.multiplyScalar(170+size*2.4);
   try{localStorage.setItem(HKEY,JSON.stringify(s));}catch(e){}pushNewHome(s);profile.newHome={name:o.name,size,water:o.water,pos:pos.toArray()};saveProfile();registerNewHome();

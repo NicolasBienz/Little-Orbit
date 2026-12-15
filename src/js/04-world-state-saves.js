@@ -156,7 +156,20 @@ function starter(size=20,th='earth'){
    in the player's own Claude account (private to them), so saves follow them to other devices ---------- */
 const FKEY='neon-orbit-friend-v1',KEY='neon-orbit-save-v3',LKEY='neon-orbit-worlds-v1',SLOTS=10;
 /* worlds from the old planet-wide grid move to lots: what was bought goes to Storage, walls and floors are refunded */
-const fixUp=o=>{if(!o||!o.items)return null;if(!DEV_CREDITS&&o.devReal!=null){o.credits=o.devReal;delete o.devReal;}if(o.size==null){const L=OLD_LEVELS[o.level||0]||OLD_LEVELS[0];o.size=L.d;o.theme=L.th;}o.doors=o.doors||{};o.storage=o.storage||{};o.level=o.level||0;o.savedAt=o.savedAt||0;o.credits=o.credits||0;
+/* ---- credits are your account's, not a planet's: one wallet in the profile (synced to your Claude account).
+   Every world's state.credits is a window onto it. The first time, the wallet starts with what all your worlds held */
+function worldCredits(o){if(!o)return 0;const own=Object.getOwnPropertyDescriptor(o,'credits');if(own&&own.get)return 0;return(o.devReal!=null?o.devReal:o.credits)||0;}
+function walletStart(){let n=0;try{const a=localAll();for(const[k,w]of Object.entries(a.worlds||{}))if(+k!==active||state.visit)n+=worldCredits(w);}catch(e){}if(!state.visit)n+=worldCredits(state);
+  try{n+=worldCredits(JSON.parse(localStorage.getItem('neon-orbit-newhome-v1')||'null'));}catch(e){}
+  for(const k in(typeof cloudMeta!=='undefined'?cloudMeta:{})){if(!/^w\d$/.test(k))continue;const l=localAll().worlds?.[k.slice(1)];if(!l)try{n+=worldCredits(JSON.parse(cloudMeta[k].data));}catch(e){}}
+  return Math.max(0,Math.round(n));}
+let walletT=null;
+function walletGet(){if(profile.credits==null){profile.credits=walletStart();saveProfile();}return profile.credits;}
+function walletSet(v){profile.credits=Math.max(0,Math.round(+v||0));clearTimeout(walletT);walletT=setTimeout(saveProfile,400);}
+function bindWallet(st){if(!st)return st;const d=Object.getOwnPropertyDescriptor(st,'credits');if(d&&d.get)return st;if(profile.credits==null)walletGet();/* count this world's coins before they move into the wallet */delete st.credits;delete st.devReal;
+  Object.defineProperty(st,'credits',{get:walletGet,set:walletSet,enumerable:false,configurable:true});return st;}
+const snapState=()=>JSON.stringify(Object.assign({},state,{credits:state.credits}));
+const fixUp=o=>{if(!o||!o.items)return null;if(o.size==null){const L=OLD_LEVELS[o.level||0]||OLD_LEVELS[0];o.size=L.d;o.theme=L.th;}o.doors=o.doors||{};o.storage=o.storage||{};o.level=o.level||0;o.savedAt=o.savedAt||0;o.credits=o.credits||0;
   if(o.v!==2){for(const it of Object.values(o.items||{}))if(ITEM_BY[it.type])o.storage[it.type]=(o.storage[it.type]||0)+1;
     for(const d of Object.values(o.doors||{}))if(DOOR_BY[d.type])o.storage[d.type]=(o.storage[d.type]||0)+1;
     for(const w of Object.values(o.walls||{}))o.credits+=WALL_BY[w.style]?.price||0;for(const f of Object.values(o.floors||{}))o.credits+=FLOOR_BY[f.style]?.price||0;
@@ -182,7 +195,7 @@ function flush(){if(state.visit)return save();clearTimeout(cloudT);state.savedAt
 function slotState(k){const l=fixUp(localAll().worlds[k]),c=cloudMeta['w'+k];
   if(c&&(!l||c.savedAt>l.savedAt)){try{return fixUp(JSON.parse(c.data));}catch(e){}}return l;}
 function slotMeta(k){const l=localAll().worlds[k],c=cloudMeta['w'+k];const m=c&&(!l||c.savedAt>(l.savedAt||0))?c:l;return m?{name:m.name||`World ${k+1}`,size:m.size||(OLD_LEVELS[m.level||0]||OLD_LEVELS[0]).d,theme:m.theme||(OLD_LEVELS[m.level||0]||OLD_LEVELS[0]).th,credits:m.credits||0,savedAt:m.savedAt||0}:null;}
-function enterWorld(st,k){active=k;state=st;alienP=null;alienBack=null;undoStack.length=0;pending=null;drag=null;clearGhost();if(lvl)setLvl(0,true);applyLevel();rebuild();commit();renderTray();renderWorlds();}
+function enterWorld(st,k){active=k;state=bindWallet(st);alienP=null;alienBack=null;undoStack.length=0;pending=null;drag=null;clearGhost();if(lvl)setLvl(0,true);applyLevel();rebuild();commit();renderTray();renderWorlds();}
 (async()=>{try{if(!window.claude?.use)return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
   if(!db||!user){$('wnote').textContent='Saved in this browser only';return;}uid=await user.id();cloud=db;
   cloud.collection(`data/users/${uid}`).onSnapshot(snap=>{
@@ -215,7 +228,7 @@ function renderWorlds(){
         <div class="wb"><button class="go" data-w="create" data-k="${k}">Create</button><button data-w="cancelnew" data-k="${k}">Cancel</button></div></div>`;continue;}
     if(!m){h+=`<div class="wrow empty"><div class="wi"><span class="wn" style="color:var(--mut)">Slot ${k+1}</span><span class="wm">Empty</span></div><div class="wb"><button data-w="new" data-k="${k}">New world</button><button data-w="copy" data-k="${k}">Save a copy here</button></div></div>`;continue;}
     n++;const on=k===active;
-    h+=`<div class="wrow${on?' on':''}"><div class="wi"><input class="wn" data-k="${k}" value="${esc(m.name)}" maxlength="28" aria-label="World name"><span class="wm">${m.size} m ${m.theme==='cyber'?'neon':'farm'} planet · ₵${fmt(m.credits)} · saved ${ago(m.savedAt)}</span></div><div class="wb">`+
+    h+=`<div class="wrow${on?' on':''}"><div class="wi"><input class="wn" data-k="${k}" value="${esc(m.name)}" maxlength="28" aria-label="World name"><span class="wm">${m.size} m ${m.theme==='cyber'?'neon':'farm'} planet · saved ${ago(m.savedAt)}</span></div><div class="wb">`+
       (on?`<span class="badge">Playing</span><button class="go" data-w="save" data-k="${k}">Save now</button>`:`<button class="go" data-w="play" data-k="${k}">Play</button><button data-w="over" data-k="${k}">Overwrite</button><button data-w="del" data-k="${k}">Delete</button>`)+`</div></div>`;}
   $('wlist').innerHTML=h;$('wcount').textContent=`${n} of ${SLOTS}`;$('wcount').style.color='var(--mut)';
 }
@@ -225,13 +238,13 @@ function armed2(b,label){if(armed===b){clearTimeout(armT);armed=null;return true
 const undoStack=[];let pending=null,moving=null;
 /* what gets saved: a thing being moved still counts as where it was */
 const persisted=()=>moving&&!state.items[moving.key]?{...state,items:{...state.items,[moving.key]:moving.rec}}:state;
-const begin=()=>{pending=JSON.stringify(state);};
+const begin=()=>{pending=snapState();};
 const redoStack=[];
 const changed=()=>{if(pending){undoStack.push(pending);if(undoStack.length>80)undoStack.shift();redoStack.length=0;pending=null;}};
-function undo(){if(moving){setTool('look');return toast('Move cancelled');}const s=undoStack.pop();if(!s)return toast('Nothing to undo');redoStack.push(JSON.stringify(state));state=JSON.parse(s);applyLevel();rebuild();commit();renderTray();}
-function redo(){if(moving){setTool('look');}const s=redoStack.pop();if(!s)return toast('Nothing to redo');undoStack.push(JSON.stringify(state));state=JSON.parse(s);applyLevel();rebuild();commit();renderTray();}
+function undo(){if(moving){setTool('look');return toast('Move cancelled');}const s=undoStack.pop();if(!s)return toast('Nothing to undo');redoStack.push(snapState());{const o=JSON.parse(s);const c=o.credits;state=bindWallet(o);if(c!=null)walletSet(c);}applyLevel();rebuild();commit();renderTray();}
+function redo(){if(moving){setTool('look');}const s=redoStack.pop();if(!s)return toast('Nothing to redo');undoStack.push(snapState());{const o=JSON.parse(s);const c=o.credits;state=bindWallet(o);if(c!=null)walletSet(c);}applyLevel();rebuild();commit();renderTray();}
 
-function commit(){devTopUp(state);save();$('credits').textContent=DEV_CREDITS?'₵ ∞':'₵ '+fmt(state.credits);hoverKey='~';$('bUndo').disabled=!undoStack.length;$('bRedo').disabled=!redoStack.length;renderWorlds();
+function commit(){bindWallet(state);devTopUp();save();$('credits').textContent=DEV_CREDITS?'₵ ∞':'₵ '+fmt(state.credits);hoverKey='~';$('bUndo').disabled=!undoStack.length;$('bRedo').disabled=!redoStack.length;renderWorlds();
   if(state._moved){delete state._moved;setTimeout(()=>toast('Buildings now go on lots · everything you owned is in Storage',true),600);}}
 
 /* ---------- theme ---------- */
