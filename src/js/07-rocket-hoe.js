@@ -182,12 +182,17 @@ function climbOutUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av,once=(k,f)=>{i
     q=qOut.clone().slerp(qStand,e).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),Math.sin(Math.PI*k)*Math.PI*.6*(1-e)));st={speed:0,air:true,vy:2,swim:false};
     once('pop',()=>{tone(980,260,.16,'sine',.12);noise(.1,3000,1,.06,'highpass');});}
   else if(t<2.7){head=D.S.clone().addScaledVector(D.up,HL);q=qStand;st={speed:0,air:false,vy:0,swim:false};once('land',()=>{noise(.12,500,1,.15,'lowpass');T.sqv-=3;});}
-  else{fp.dive=null;document.body.classList.remove('diving');lockPointer();return;}
+  else if(t<3.25){/* turn round to look back at the rocket, so the camera can slip in behind your head */const k=(t-2.7)/.55,e=k*k*(3-2*k);
+    head=D.S.clone().addScaledVector(D.up,HL);q=qStand.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),Math.PI*e));st={speed:.35*Math.sin(Math.PI*k),air:false,vy:0,swim:false};}
+  else{fp.dive=null;document.body.classList.remove('diving');fp.f.copy(fwd).negate();lockPointer();
+    camBlendFrom(camera.position,camera.quaternion,1.1,D.S.clone().addScaledVector(D.up,1.1).addScaledVector(fp.f,6),true);return;}
   avatar.quaternion.copy(q);const yb=new V3(0,1,0).applyQuaternion(q);avatar.position.copy(head).addScaledVector(yb,-HL);
   toonAnim(T,dt*(squeeze?2.4:1),st);if(squeeze&&t<1.65){T.hips.scale.x*=.62;T.hips.scale.z*=.62;}
   const side=new V3().crossVectors(D.U,D.N).normalize(),fol=Math.min(1,Math.max(0,(t-1.65)/.8)),fe=fol*fol*(3-2*fol),
     cp=D.W.clone().addScaledVector(D.N,2.4+1.6*fe).addScaledVector(side,1.6+1.4*fe).addScaledVector(D.U,.6+.3*fe),look=D.W.clone().addScaledVector(D.N,.9).addScaledVector(D.U,-.25).lerp(D.S.clone().addScaledVector(D.up,1),fe);
-  D.cp=D.cp?D.cp.lerp(cp,Math.min(1,dt*3)):camera.position.clone().lerp(cp,.15);camera.position.copy(D.cp);camera.up.copy(D.U);camera.lookAt(look);}
+  if(t>2.7){/* swing round behind your shoulder while you turn to face the rocket */const k=Math.min(1,(t-2.7)/.55),e=k*k*(3-2*k);
+    cp.lerp(D.S.clone().addScaledVector(D.up,1.75).addScaledVector(fwd,2.3).addScaledVector(side,.5),e);look.lerp(D.S.clone().addScaledVector(D.up,1.2).addScaledVector(fwd,-4),e);}
+  D.cp=D.cp?D.cp.lerp(cp,Math.min(1,dt*(t>2.7?6:3))):camera.position.clone().lerp(cp,.15);camera.position.copy(D.cp);camera.up.copy(D.U);camera.lookAt(look);}
 /* ---------- getting in: a running dive, head first through the hole in the porthole... and stuck, legs kicking, then *plop* ---------- */
 function enterRocket(opt={}){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R0.o.getObjectByName('Hull')?.parent;if(!mdl)return toast('The rocket is still loading');
   if(!TOON.tpl||fp.dive)return opt.then?opt.then():enterRocketNow();

@@ -184,7 +184,9 @@ function finishLanding(){const I=intro;if(!I)return;const W=I.land.W;W.o=objs.it
   let spot=W.P;const mdl=W.o.getObjectByName('Hull')?.parent;if(mdl){mdl.updateMatrixWorld(true);const win=mdl.localToWorld(GLASS_C.clone()),N=mdl.localToWorld(GLASS_C.clone().add(new V3(0,0,1))).sub(win).normalize();spot=win.clone().addScaledVector(N,2.6).normalize();}
   else spot=W.P.clone().applyAxisAngle(basisAt(W.P)[1],2.6/R);
   if(waterDist(spot)<.3){const s=nearestShore(spot,1);if(s)spot=s;}
-  enterFP(spot,W.P.clone().multiplyScalar(R+1.2));camBlendFrom(cp,cq,1.4,W.P.clone().multiplyScalar(R+1.2));}
+  enterFP(spot,W.P.clone().multiplyScalar(R+1.2));
+  /* you climb out of the window (seen from outside), then the camera glides into your eyes */
+  if(mdl&&TOON.tpl)startClimbOut(mdl);else camBlendFrom(cp,cq,1.4,W.P.clone().multiplyScalar(R+1.2));}
 function endIntro(){if(!intro)return;const I=intro;$('introInv').style.display='none';$('rinv').hidden=true;document.body.classList.remove('regen');$('introRegen').style.display='none';scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');
   profile.introDone=1;saveProfile();
   if(!Object.values(state.items).some(x=>x.type==='wreck')){state.items.wreck={type:'wreck',p:I.P.toArray(),f:I.e[0].toArray()};addObj('items','wreck',state.items.wreck);save();}

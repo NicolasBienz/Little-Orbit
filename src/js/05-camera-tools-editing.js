@@ -23,7 +23,9 @@ function fpRise(dy){if(!dy)return;
   const P=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(up,dy),np=P.clone().normalize(),q=new THREE.Quaternion().setFromUnitVectors(fp.p,np);
   fp.p.copy(np);fp.y=P.length()-R;fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();}
 /* a short glide from one camera pose into whatever the camera does next, so scene changes don't cut */
-let CAMB=null;function camBlendFrom(p,q,dur=1,look=null){CAMB={p:p.clone(),q:q.clone(),t:0,dur,look:look&&look.clone()};}
+let CAMB=null;function camBlendFrom(p,q,dur=1,look=null,av=false){CAMB={p:p.clone(),q:q.clone(),t:0,dur,look:look&&look.clone(),av};}
+/* gliding from a third-person shot into your eyes: keep your character in view almost all the way, and nothing in your hand until you're there */
+const camBlendAv=()=>!!(CAMB&&CAMB.av&&CAMB.t<CAMB.dur*.7);
 function camBlendApply(dt){if(!CAMB)return;CAMB.t+=dt;const k=Math.min(1,CAMB.t/CAMB.dur),e=k*k*(3-2*k);
   if(CAMB.look){/* glide the point we look at, from the old target to where the camera now looks on the planet, so the view never swings off into the sky */
     const dir=new V3();camera.getWorldDirection(dir);const o=camera.position,b=o.dot(dir),c=o.lengthSq()-R*R,disc=b*b-c,dd=disc>0?-b-Math.sqrt(disc):o.length();
