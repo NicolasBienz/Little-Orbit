@@ -143,7 +143,7 @@ function avatarUpdate(dt){autoDoors();if(fp&&fp.dive)return;if(fp&&fp.emote!=nul
   const U=avatar.userData,sw=Math.sin(walkPh)*(fp.swim?.9:.7)*Math.max(sp,fp.swim?.4:0);U.legL.rotation.x=sw;U.legR.rotation.x=-sw;U.armL.rotation.x=fp.swim?-2.2+Math.sin(walkPh)*.8:-sw*.8;U.armR.rotation.x=fp.swim?-2.2-Math.sin(walkPh)*.8:sw*.8;
   const has=profile.outfit==='leaf';U.leaf.visible=U.vine.visible=has;}
 const tpRay=new THREE.Raycaster();
-function togglePerson(){if(!fp)return;fp.tp=!fp.tp;SET.view=fp.tp?'third':'first';saveSet();lastP.copy(fp.p);toast(fp.tp?'Third person · P to switch back':'First person',true);}
+function togglePerson(){if(!fp)return;fp.tp=!fp.tp;if(!fp.inRocket){SET.view=fp.tp?'third':'first';saveSet();}lastP.copy(fp.p);toast(fp.tp?'Third person · P to switch back':'First person',true);}
 function fpInteract(how){if(dlg){advanceDlg();return;}if(pickLeaf())return;aimCenter();if(npcAt(5))return npcTalk();
   /* a rocket bobbing on the water: haul it in from anywhere you can see it */
   if(how==='key'){const fr=farRocket();if(fr&&fr.it.float)return towRocket(fr.k);}if(alienAt(5))return alienSay();const B=bpAt(5);if(!B){const F=fishAt(6);if(F)return spearFish(F);}if(B)return deposit(B);const r=ripeAt(4.5);if(r)return harvest(r);
