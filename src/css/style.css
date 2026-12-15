@@ -287,7 +287,7 @@ body.rkTrans #introCap,body.rkTrans #introSkip,body.rkTrans #introOut,body.rkTra
 #charSet .charPrev canvas{width:100%;height:100%;display:block}
 
 /* ---------- build menu: glass tabs, a 3D conveyor belt, and the core tools in small boxes underneath ---------- */
-#dock{background:none;border:0;box-shadow:none;padding:0;width:min(1100px,calc(100% - 24px));bottom:10px;pointer-events:none}
+#dock{background:none;border:0;box-shadow:none;padding:0;width:min(1100px,calc(100% - 24px));bottom:0;pointer-events:none}
 #dock>*{pointer-events:auto}
 #bcats{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:4px;position:relative}
 #bcats button{padding:7px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(20,16,34,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
@@ -297,7 +297,7 @@ body.rkTrans #introCap,body.rkTrans #introSkip,body.rkTrans #introOut,body.rkTra
 #bcats button.store{margin-left:10px}
 #bcatBtns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 #bcats #hint{flex-basis:100%;text-align:center;font-size:12px;color:#ece6ff;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none;min-height:15px}
-#belt{position:relative;height:236px;margin:0 auto;touch-action:none}
+#belt{position:relative;height:214px;margin:0 auto;touch-action:none}
 #beltCv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
 #beltCv.drag{cursor:grabbing}
 #beltLabels{position:absolute;inset:0;pointer-events:none}

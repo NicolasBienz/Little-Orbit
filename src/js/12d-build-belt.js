@@ -6,7 +6,7 @@
    Bottom: the tools used most (lot, walls, floor, ceiling, sky bridge, connector) in small boxes, always there.
    Picking one of those puts its styles on the belt. */
 var BELT=null;
-const BCATS=[['house','House'],['mining','Mining'],['factory','Factory'],['magic','Magic'],['cartoon','Cartoon']];
+const BCATS=[['structure','Structure'],['house','House'],['mining','Mining'],['factory','Factory'],['magic','Magic'],['cartoon','Cartoon']];
 const BROOMS={
   house:[['bedroom','Bedroom',['bed','nightstand','pod']],['kitchen','Kitchen',['table','stove','cupboard','barrel','vend']],['bathroom','Bathroom',['bathtub','toilet','sink']],
     ['living','Living room',['bench','sofa','telescope','desk','rack','holo']],['doors','Doors','DOORS'],['windows','Windows','WINDOWS'],
@@ -15,7 +15,8 @@ const BROOMS={
   mining:[],factory:[],magic:[]};
 const BEMPTY={mining:'Nothing to build for mining yet.',factory:'Nothing to build for factories yet.',magic:'Nothing magical to build yet.',cartoon:'Fly to Inkwell to unlock the cartoon builds.'};
 const STYLE_TOOLS=new Set(['lot','wall','floor','ceiling','skybridge']);
-const BCORE=[['lot','Lot'],['wall','Walls'],['floor','Floor'],['ceiling','Ceiling'],['skybridge','Sky bridge'],['connect','Connector']];
+const BCORE=[['lot','Lot'],['wall','Walls'],['floor','Floor'],['ceiling','Ceiling'],['skybridge','Sky bridge'],['connect','Connector'],['select','Copy area']];
+const BGLYPH={skybridge:'⌒',connect:'⧉',select:'◌',paste:'⎘'};
 
 /* ---- what is on the belt right now ---- */
 function beltRooms(cat){const used=new Set(),rooms=[];
@@ -48,6 +49,10 @@ function beltList(){const B=BELT;
   if(B.cat==='storage'){B.path='Storage';const out=[];
     for(const[kind,arr]of[['item',ITEMS],['door',DOORS],['win',WINDOWS]])for(const x of arr)if(stored(x.id)>0){const e=entryOf({kind,x});e.key='st:'+e.key;e.price=`×${stored(x.id)}`;e.sub='';e.sell=x.id;e.sellP=Math.floor(x.price/2);out.push(e);}
     return out;}
+  if(B.cat==='structure'){B.path='Structure';
+    const wi=iconUrl(WALL_BY_ID?.[wallStyle]?.icon)||iconUrl(WALLS.find(avail)?.icon),fi=(FLOOR_BY_ID?.[floorStyle]||FLOORS.find(avail))?.icon,ci=(CEILS.find(c=>c.id===ceilStyle)||CEILS.find(avail))?.icon;
+    const icon={lot:lotIcon[lotSize]||lotIcon[4],wall:wi,floor:fi,ceiling:ci},css={wall:WALL_BY_ID?.[wallStyle]?.icon};
+    return[...BCORE,...(clip?[['paste','Paste']]:[])].map(([id,n])=>({key:'tool:'+id,act:'tool:'+id,toolId:id,name:n,price:STYLE_TOOLS.has(id)?'Styles ›':'',icon:icon[id],css:css[id],glyph:BGLYPH[id],on:tool===id}));}
   const rooms=beltRooms(B.cat),name=BCATS.find(c=>c[0]===B.cat)[1];
   const R0=B.room&&rooms.find(r=>r.id===B.room);if(B.room&&!R0)B.room=null;
   if(!B.room){B.path=name;return rooms.map(r=>{const f=r.list[0].x;return{key:'room:'+r.id,act:'room:'+r.id,name:r.name,price:`${r.list.length} ${r.list.length===1?'style':'styles'}`,model:()=>f.make(),room:true,on:false};});}
@@ -83,6 +88,7 @@ function beltModel(e){let m;
   if(!m){/* a display panel for textures (wall, floor, ceiling and lot styles) */m=new THREE.Group();
     const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
     const hx=(e.css||'').match(/#[0-9a-f]{6}/gi)||[];x.fillStyle=hx[hx.length-1]||'#555';x.fillRect(0,0,128,128);if(hx[0]){x.fillStyle=hx[0];x.fillRect(0,23,128,8);x.fillRect(0,100,128,8);}
+    if(e.glyph&&!e.icon){x.fillStyle='#1b1830';x.fillRect(0,0,128,128);x.fillStyle='#7ff6ff';x.font='bold 84px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e.glyph,64,70);}
     if(e.icon){const im=new Image();im.onload=()=>{x.drawImage(im,0,0,128,128);tex.needsUpdate=true;};im.src=e.icon;}
     const fr=new THREE.MeshStandardMaterial({color:0x2a2734,roughness:.4,metalness:.7}),face=new THREE.MeshStandardMaterial({map:tex,roughness:.7});
     const p=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.06),[fr,fr,fr,fr,face,fr]);p.position.y=.62;p.rotation.x=-.12;m.add(p);
@@ -103,15 +109,8 @@ function makeSlot(e,i){const G=BELT.G,g=new THREE.Group();g.position.set(slotX(i
 function beltRender(){if(!BELT)return;const B=BELT;
   /* category tabs */
   const sc=Object.values(state.storage||{}).reduce((a,b)=>a+b,0);
-  const tabs=BCATS.map(([id,n])=>`<button data-cat="${id}" class="${B.cat===id&&B.view==='cat'?'on':''}" role="tab">${n}</button>`).join('')+`<button data-cat="storage" class="store${B.cat==='storage'&&B.view==='cat'?' on':''}">Storage${sc?` (${sc})`:''}</button>`;
+  const tabs=BCATS.map(([id,n])=>`<button data-cat="${id}" class="${B.cat===id&&(B.view==='cat'||id==='structure')?'on':''}" role="tab">${n}</button>`).join('')+`<button data-cat="storage" class="store${B.cat==='storage'&&B.view==='cat'?' on':''}">Storage${sc?` (${sc})`:''}</button>`;
   if($('bcatBtns').innerHTML!==tabs)$('bcatBtns').innerHTML=tabs;
-  /* core boxes, showing the style you have picked */
-  const wi=iconUrl(WALL_BY_ID?.[wallStyle]?.icon)||iconUrl(WALLS.find(avail)?.icon),fi=(FLOOR_BY_ID?.[floorStyle]||FLOORS.find(avail))?.icon,ci=(CEILS.find(c=>c.id===ceilStyle)||CEILS.find(avail))?.icon;
-  const ic={lot:`background-image:url(${lotIcon[lotSize]||lotIcon[4]})`,wall:wi?`background-image:url(${wi})`:(WALL_BY_ID?.[wallStyle]?.icon||''),floor:fi?`background-image:url(${fi})`:'',ceiling:ci?`background-image:url(${ci})`:'',skybridge:'',connect:''};
-  const gl={skybridge:'⌒',connect:'⧉',select:'◌',paste:'⎘'};
-  const core=BCORE.map(([id,n])=>`<button data-tool="${id}" class="${tool===id?'on':''}" title="${n}"><span class="ic" style="${ic[id]||''}">${ic[id]?'':gl[id]||''}</span>${n}</button>`).join('')+'<span class="gap"></span>'
-    +[['select','Copy area'],...(clip?[['paste','Paste']]:[])].map(([id,n])=>`<button data-tool="${id}" class="small${tool===id?' on':''}" title="${n}"><span class="ic">${gl[id]}</span>${n}</button>`).join('');
-  if($('bcore').innerHTML!==core)$('bcore').innerHTML=core;
   /* options and breadcrumb */
   if(B.view==='tool'&&!STYLE_TOOLS.has(tool))B.view='cat';
   const opts=tool==='lot'?`<button data-act="snap:1" class="${lotSnap?'on':''}">Align lots: ${lotSnap?'on':'off'}</button>`:'';if($('beltOpts').innerHTML!==opts)$('beltOpts').innerHTML=opts;
@@ -153,13 +152,12 @@ function beltHit(ev){const G=BELT.G,rc=G.cv.getBoundingClientRect();G.ptr.set((e
   const h=G.ray.intersectObjects(BELT.slots.map(s=>s.pick),false)[0];return h?h.object.userData.slot:null;}
 function beltPick(s){const e=s.e;
   if(e.room){BELT.room=e.act.split(':')[1];beltRender();return;}
+  if(e.toolId){const was=tool===e.toolId;BELT.cat='structure';doAct(e.act);BELT.view=!was&&STYLE_TOOLS.has(e.toolId)?'tool':'cat';renderTray();return;}
   doAct(e.act);renderTray();}
-function beltSetup(){BELT={cat:'house',room:null,view:'cat',slots:[],leaving:[],off:0,vel:0,key:'',G:null,hover:null,drag:null,enter:null,path:''};
+function beltSetup(){BELT={cat:'structure',room:null,view:'cat',slots:[],leaving:[],off:0,vel:0,key:'',G:null,hover:null,drag:null,enter:null,path:''};
   BELT.G=beltInit();
   $('bcats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;BELT.cat=b.dataset.cat;BELT.room=null;BELT.view='cat';
     if(tool==='item'||tool==='door'||tool==='window'||STYLE_TOOLS.has(tool))setTool('look');renderTray();canvas.focus();});
-  $('bcore').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(!b)return;const id=b.dataset.tool,was=tool===id;doAct('tool:'+id);
-    BELT.view=!was&&STYLE_TOOLS.has(id)?'tool':'cat';if(!was&&STYLE_TOOLS.has(id))BELT.room=BELT.room;renderTray();});
   $('beltBack').onclick=()=>{if(BELT.view==='tool'){BELT.view='cat';}else BELT.room=null;renderTray();canvas.focus();};
   $('beltOpts').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){doAct(b.dataset.act);renderTray();}});
   $('beltLabels').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){doAct(b.dataset.act);renderTray();}});
