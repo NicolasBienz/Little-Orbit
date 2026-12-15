@@ -12,7 +12,7 @@ const AXE={tpl:null,vm:null,tp:null,chop:null,shake:0,notches:new Map(),fx:[]};
       /* the rope gets its own pivot on the haft axis, so the crafting animation can loosen and cinch it */
       const rope=sc.getObjectByName('Rope'),root=rope.parent,piv=new THREE.Group();piv.name='RopePivot';root.add(piv);piv.add(rope);
       AXE.tpl=sc;axeReady();},err=>console.warn('axe',err));}}
-function axeClone(ownRope){const c=AXE.tpl.clone(true);if(ownRope){const r=c.getObjectByName('Rope');r.geometry=r.geometry.clone();}
+function axeClone(ownRope,tpl=AXE.tpl){const c=tpl.clone(true);if(ownRope){const r=c.getObjectByName('Rope');r.geometry=r.geometry.clone();}
   c.userData.stone=c.getObjectByName('StoneHead');c.userData.stone0=c.userData.stone.position.clone();c.userData.rope=c.getObjectByName('Rope');c.userData.piv=c.getObjectByName('RopePivot');return c;}
 function axeReady(){
   /* first person: swap the old stand-in in the tool slot for the real axe */
@@ -66,13 +66,15 @@ function axeVM(dt,held){AXE.shake*=Math.pow(.0005,dt);const g=AXE.vm;if(!g)retur
 const _v9=new V3(),_v10=new V3();
 
 /* third person: hook from toonAnim before the limbs are placed (body twist/lean while swinging) */
-function axeBody(T){if(T!==TOON.av)return;const C=AXE.chop,t=C&&C.tp?C.t:null;
-  const P=axePose(AXE_TP,t,_pt);T.body.rotation.y=P.tw;if(t!=null){T.hips.rotation.x+=P.ln;T.root.rotation.y=C.face||0;}else T.root.rotation.y*=.8;}
+/* which stone tool is swinging in third person: the axe, or the pickaxe (12f) */
+function swingTP(){if(heldItemTP()==='pickaxe'&&typeof PICK!=='undefined'&&PICK.tp)return{C:PICK.mine,K:PICK_TP,A:PICK.tp};return{C:AXE.chop,K:AXE_TP,A:AXE.tp};}
+function axeBody(T){if(T!==TOON.av)return;const S=swingTP(),C=S.C,t=C&&C.tp?C.t:null;
+  const P=axePose(S.K,t,_pt);T.body.rotation.y=P.tw;if(t!=null){T.hips.rotation.x+=P.ln;T.root.rotation.y=C.face||0;}else T.root.rotation.y*=.8;}
 /* ...and for each hand: i = 1 is the right hand. Moves the hand along the swing and carries the axe in it */
-function axeHand(T,i,hand){if(T!==TOON.av)return;const A=AXE.tp;
-  const on=!!A&&!!fp&&!fp.dive&&!fp.inRocket&&heldItemTP()==='axe';
-  if(A&&A.parent!==T.root){T.root.add(A);}if(A)A.visible=on;if(!on)return;
-  const C=AXE.chop,t=C&&C.tp?C.t:null,P=axePose(AXE_TP,t,_pt);
+function axeHand(T,i,hand){if(T!==TOON.av)return;const S=swingTP(),A=S.A,held=heldItemTP();
+  const on=!!A&&!!fp&&!fp.dive&&!fp.inRocket&&(held==='axe'||held==='pickaxe');
+  for(const B of[AXE.tp,typeof PICK!=='undefined'?PICK.tp:null]){if(!B)continue;if(B.parent!==T.root)T.root.add(B);B.visible=on&&B===A;}if(!on)return;
+  const C=S.C,t=C&&C.tp?C.t:null,P=axePose(S.K,t,_pt);
   if(i===1){if(t!=null)hand.copy(P.p).add(_v[6].set(P.jit*.01,0,0));else hand.lerp(_v[6].copy(P.p),.5);
     A.position.copy(hand);A.quaternion.copy(P.q);}
   else if(t!=null){/* free arm swings out for balance */const k=Math.min(1,t/CH.up);hand.lerp(_v[6].set(.36,.9-.15*k,.28),Math.min(1,t*3));}}
@@ -177,11 +179,11 @@ function fellStep(F,dt){const T1=1.25,k=Math.min(1,F.t/T1),a=1.5*k*k*k+(F.t>T1?M
   if(F.t>T1+.45){const s=Math.max(0,1-(F.t-T1-.45)/.35);F.piv.scale.setScalar(Math.max(.001,s));if(s<=0)F.done=true;}}
 
 /* ---------- crafting: haft, then the stone seated in the split, then the rope really wraps on, cinches, and the axe lands ---------- */
-function craftAxe(done){
+function craftAxe(done,kind='axe'){const NAME=kind==='pickaxe'?'Pickaxe':'Axe';
   const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xe6eeff,0x4a3a2a,1.25));
   const key=new THREE.DirectionalLight(0xfff1dc,2.8);key.position.set(1.5,2.5,3);sc.add(key);const rim=new THREE.DirectionalLight(0xbfd4ff,1.4);rim.position.set(-2,1.5,-2.5);sc.add(rim);
   const cm=new THREE.PerspectiveCamera(32,360/270,.02,20);
-  const holder=new THREE.Group();sc.add(holder);const a=axeClone(true);holder.add(a);
+  const holder=new THREE.Group();sc.add(holder);const a=kind==='pickaxe'?axeClone(true,PICK.tpl):axeClone(true);holder.add(a);
   const stone=a.userData.stone,s0=a.userData.stone0,rope=a.userData.rope,piv=a.userData.piv,ropeM=rope.material;
   const idx=rope.geometry.index,SEG=48,nSeg=Math.floor(idx.count/SEG),P=rope.geometry.attributes.position;
   rope.geometry.setDrawRange(0,0);stone.visible=false;
@@ -221,7 +223,7 @@ function craftAxe(done){
       holder.quaternion.slerpQuaternions(qFlat,qHero,ease(Math.min(1,k*1.4)));
       const drop=k<.62?-.12*Math.sin(k/.62*Math.PI)*.6:0,bounce=k>=.62?-.03*Math.exp(-(k-.62)*14)*Math.abs(Math.sin((k-.62)*28)):0;
       const kh=ease(Math.min(1,k*1.4));holder.position.set(-.17+.03*kh,-.12*kh+drop+bounce,0);
-      if(k>=.62&&!landed){landed=1;tone(110,55,.25,'sine',.35);noise(.12,600,1,.25,'lowpass');sfx('craft');msg('Axe crafted!');}}
+      if(k>=.62&&!landed){landed=1;tone(110,55,.25,'sine',.35);noise(.12,600,1,.25,'lowpass');sfx('craft');msg(NAME+' crafted!');}}
     const kf=t<T.fin[0]?0:ease(Math.min(1,(t-T.fin[0])/.8)),A0=_v6.lerpVectors(camFar[0],camFin[0],kf),L0=_v8.lerpVectors(camFar[1],camFin[1],kf);
     cm.position.lerpVectors(A0,camNear[0],cf);cm.lookAt(_v7.lerpVectors(L0,camNear[1],cf));
     craftR.render(sc,cm);

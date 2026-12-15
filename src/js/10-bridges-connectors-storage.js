@@ -256,7 +256,7 @@ function harvest(x){const d=x.def,R_=profile.res,now=Date.now(),t=x.rec.type;
   if(t==='pine'){if(R_.axe&&AXE.tpl&&fp&&axeChop(x))return;if(R_.axe){hotUse('axe');spearThrust=.35;sfx('chop');R_.wood+=d.value;R_.leaves++;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} wood`,true);return;}
     if(now-(x.rec.lt||0)<15000)return toast('No leaves left within reach · they grow back soon · an axe would fell the tree');
     sfx('leaf');R_.leaves+=2;x.rec.lt=now;saveProfile();save();renderInv();toast('+2 leaves · you need an axe to chop trees',true);return;}
-  if(t==='boulder'){if(!R_.pickaxe)return toast('You need a pickaxe to break boulders · try picking up small rocks');hotUse('pickaxe');spearThrust=.35;sfx('mine');R_.stone+=d.value;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} stone`,true);return;}
+  if(t==='boulder'){if(!R_.pickaxe)return toast('You need a pickaxe to break boulders · try picking up small rocks');if(PICK.tpl&&fp&&pickMine(x))return;hotUse('pickaxe');spearThrust=.35;sfx('mine');R_.stone+=d.value;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} stone`,true);return;}
   if(d.res){R_[d.res]+=d.value;saveProfile();x.rec.t0=now;save();toast(`+${d.value} ${d.res}`,true);return;}
   sfx('pick');if(x.rec.type==='apple'&&Math.random()<.35){profile.res.appleseed=(profile.res.appleseed||0)+1;toast('Found an apple seed',true);}state.credits+=d.value;profile.res.food+=FOOD[x.rec.type]||1;saveProfile();x.rec.t0=Date.now();commit();toast(`+₵${d.value} · +${FOOD[x.rec.type]||1} food · ${d.crop}`,true);}
 /* wild pines and boulders scattered over dry land, kept clear of water and builds */
