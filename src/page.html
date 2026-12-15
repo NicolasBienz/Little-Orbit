@@ -165,9 +165,17 @@
   <div id="wlist"></div>
 </section>
 
-<nav id="dock" class="panel">
-  <div class="tabs"><span id="tabs"></span><span id="hint"></span></div>
-  <div id="tray"></div>
+<nav id="dock" aria-label="Build menu">
+  <div id="bcats" aria-label="What to build"><span id="bcatBtns" role="tablist"></span><span id="hint"></span></div>
+  <div id="belt">
+    <canvas id="beltCv" aria-label="Conveyor belt of things to build: drag or scroll to slide it, click to pick"></canvas>
+    <div id="beltLabels"></div>
+    <div id="beltCrumb"><button id="beltBack" hidden>‹ Back</button><span id="beltPath"></span></div>
+    <div id="beltOpts"></div>
+    <p id="beltEmpty" hidden></p>
+  </div>
+  <div id="bcore" aria-label="Lots, walls and floors"></div>
+  <div class="tabs" hidden><span id="tabs"></span></div><div id="tray" hidden></div>
 </nav>
 
 <!--@models-->

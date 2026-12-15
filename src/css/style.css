@@ -285,3 +285,40 @@ body.rkTrans #introCap,body.rkTrans #introSkip,body.rkTrans #introOut,body.rkTra
 .lookrow.txt button{min-width:74px;min-height:38px;padding:6px 12px;font-size:14px;font-weight:600}
 #charSet .charPrev{float:right;width:200px;height:280px;margin:0 0 10px 14px;border-radius:12px;background:radial-gradient(circle at 50% 35%,rgba(25,240,255,.12),rgba(0,0,0,.25));border:1px solid var(--line)}
 #charSet .charPrev canvas{width:100%;height:100%;display:block}
+
+/* ---------- build menu: glass tabs, a 3D conveyor belt, and the core tools in small boxes underneath ---------- */
+#dock{background:none;border:0;box-shadow:none;padding:0;width:min(1100px,calc(100% - 24px));bottom:10px;pointer-events:none}
+#dock>*{pointer-events:auto}
+#bcats{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:4px;position:relative}
+#bcats button{padding:7px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(20,16,34,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  color:#efeaff;font-weight:600;font-size:13.5px;letter-spacing:.02em;text-shadow:0 1px 2px rgba(0,0,0,.6);transition:background .15s,border-color .15s,box-shadow .15s}
+#bcats button:hover{background:rgba(150,110,255,.22);border-color:rgba(190,160,255,.6)}
+#bcats button.on{background:rgba(150,110,255,.34);border-color:#b79bff;box-shadow:0 0 0 1px #b79bff inset,0 0 16px rgba(160,120,255,.45)}
+#bcats button.store{margin-left:10px}
+#bcatBtns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+#bcats #hint{flex-basis:100%;text-align:center;font-size:12px;color:#ece6ff;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none;min-height:15px}
+#belt{position:relative;height:236px;margin:0 auto;touch-action:none}
+#beltCv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+#beltCv.drag{cursor:grabbing}
+#beltLabels{position:absolute;inset:0;pointer-events:none}
+.blab{position:absolute;transform:translate(-50%,0);text-align:center;white-space:nowrap;font-size:12.5px;line-height:1.25;color:#f4f0ff;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.8);transition:opacity .2s}
+.blab b{display:block;font-weight:600}
+.blab i{font-style:normal;color:#ffd66b;font-size:12px}
+.blab em{font-style:normal;color:#8ff0c0;font-size:11.5px;display:block}
+.blab.on b{color:#7ff6ff}
+.blab button{pointer-events:auto;margin-top:2px;font-size:11px;padding:1px 7px;border-radius:6px;border:1px solid rgba(255,214,107,.5);background:rgba(30,24,10,.55);color:#ffd66b}
+#beltCrumb{position:absolute;left:8px;top:4px;display:flex;gap:8px;align-items:center;font-size:13px;color:#e6defc;text-shadow:0 1px 3px #000}
+#beltBack{padding:4px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(20,16,34,.4);color:#fff;font-weight:600}
+#beltBack:hover{background:rgba(150,110,255,.35)}
+#beltOpts{position:absolute;right:8px;top:4px;display:flex;gap:6px}
+#beltOpts button{padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(20,16,34,.4);color:#fff;font-size:12.5px}
+#beltOpts button.on{border-color:#7ff6ff;color:#7ff6ff}
+#beltEmpty{position:absolute;left:0;right:0;top:34%;text-align:center;color:#e6defc;font-size:14px;text-shadow:0 1px 4px #000;pointer-events:none;margin:0}
+#bcore{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:2px}
+#bcore button{width:66px;padding:5px 4px 4px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(20,16,34,.34);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  color:#efeaff;font-size:11.5px;line-height:1.15;display:flex;flex-direction:column;align-items:center;gap:3px}
+#bcore button .ic{width:34px;height:34px;border-radius:7px;background-size:cover;background-position:center;display:grid;place-items:center;font-size:20px;box-shadow:0 0 0 1px rgba(0,0,0,.35) inset}
+#bcore button:hover{border-color:rgba(190,160,255,.7)}
+#bcore button.on{border-color:#7ff6ff;box-shadow:0 0 0 1px #7ff6ff inset,0 0 14px rgba(25,240,255,.35)}
+#bcore .gap{width:10px}
+#bcore button.small{width:58px;opacity:.85}

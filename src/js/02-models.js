@@ -259,7 +259,19 @@ const ITEMS=[
    cy(g,.06,.12,mat(0xd8d0c0),.3,.85,.1);sp(g,RED,-.25,.83,-.1,.08);return g;}},
  {id:'bench',name:'Bench',cat:'home',th:'earth',price:80,colors:WOODS,make(rec){const g=new THREE.Group(),w=tint(rec,WOODS);bx(g,1.5,.08,.45,w,0,.45,0);bx(g,1.5,.3,.06,w,0,.78,-.2);for(const x of[-.65,.65]){bx(g,.08,.45,.4,WOOD_D,x,.22,0);bx(g,.06,.4,.06,WOOD_D,x,.65,-.2);}return g;}},
  {id:'barrel',name:'Barrel',cat:'home',th:'earth',price:50,colors:WOODS,make(rec){const g=new THREE.Group();cy(g,.35,.9,tint(rec,WOODS),0,.45,0);ring(g,.36,.02,IRON,.15);ring(g,.36,.02,IRON,.75);return g;}},
- {id:'campfire',name:'Campfire',cat:'home',th:'earth',price:120,make(){const g=new THREE.Group();for(let k=0;k<8;k++){const a=k/8*Math.PI*2;sp(g,STONE,Math.cos(a)*.45,.08,Math.sin(a)*.45,.13,.1,.13);}
+ {id:'bathtub',name:'Clawfoot bathtub',cat:'home',th:'earth',price:260,make(){const g=new THREE.Group(),P=mat(0xf4f1ea);bx(g,1.55,.48,.78,P,0,.46,0);bx(g,1.62,.07,.84,P,0,.71,0);bx(g,1.36,.03,.6,mat(0x9fd6ea),0,.69,0);
+   for(const x of[-.62,.62])for(const z of[-.28,.28])sp(g,IRON,x,.12,z,.08,.12,.08);cy(g,.03,.3,IRON,-.68,.9,0);bx(g,.16,.03,.03,IRON,-.62,1.04,0);sp(g,mat(0xffffff),.1,.72,.05,.12,.04,.1);return g;}},
+ {id:'toilet',name:'Porcelain toilet',cat:'home',th:'earth',price:140,make(){const g=new THREE.Group(),P=mat(0xf4f1ea);cy(g,.17,.4,P,0,.2,.08);sp(g,P,0,.42,.1,.25,.11,.31);const s=ring(g,.21,.035,WOOD,.52);s.position.z=.12;s.scale.set(1,1.22,1);
+   bx(g,.5,.48,.2,P,0,.72,-.24);bx(g,.54,.05,.24,P,0,.98,-.24);bx(g,.1,.03,.04,IRON,.16,.88,-.13);return g;}},
+ {id:'sink',name:'Washstand',cat:'home',th:'earth',price:120,colors:WOODS,make(rec){const g=new THREE.Group(),w=tint(rec,WOODS);bx(g,.85,.74,.5,w,0,.37,0);bx(g,.9,.05,.55,WOOD_D,0,.76,0);sp(g,mat(0xf4f1ea),0,.82,.02,.3,.08,.22);
+   cy(g,.025,.22,IRON,0,.92,-.17);bx(g,.03,.03,.12,IRON,0,1.02,-.12);bx(g,.66,.76,.05,WOOD_D,0,1.5,-.24);bx(g,.56,.66,.02,mat(0xc8e2ee),0,1.5,-.21);bx(g,.02,.5,.52,WOOD_D,0,.37,.26);return g;}},
+ {id:'stove',name:'Wood stove',cat:'home',th:'earth',price:220,make(){const g=new THREE.Group(),K=mat(0x2c2a2a);bx(g,.95,.78,.62,K,0,.45,0);bx(g,1.02,.06,.68,K,0,.86,0);for(const x of[-.4,.4])for(const z of[-.24,.24])bx(g,.07,.12,.07,K,x,.06,z);
+   bx(g,.36,.3,.03,mat(0x45403c),-.2,.45,.32);bx(g,.26,.18,.02,addM(0xff7a2a,1.3),-.2,.45,.33);cy(g,.06,1.3,K,.32,1.5,-.18);cy(g,.17,.16,IRON,-.15,.97,0);cy(g,.18,.02,IRON,-.15,1.06,0);return g;}},
+ {id:'cupboard',name:'Kitchen cupboard',cat:'home',th:'earth',price:160,colors:WOODS,make(rec){const g=new THREE.Group(),w=tint(rec,WOODS);bx(g,1.1,1.65,.5,w,0,.825,0);bx(g,1.16,.06,.56,WOOD_D,0,1.68,0);
+   bx(g,.02,1.5,.02,WOOD_D,0,.85,.26);bx(g,1.02,.02,.02,WOOD_D,0,.9,.26);for(const x of[-.08,.08])sp(g,IRON,x,1.15,.27,.03);for(const x of[-.08,.08])sp(g,IRON,x,.6,.27,.03);
+   for(const x of[-.3,0,.3])cy(g,.11,.02,mat(0xe8e0cf),x,1.73,0).rotation.x=Math.PI/2.4;return g;}},
+ {id:'nightstand',name:'Nightstand',cat:'home',th:'earth',price:70,colors:WOODS,make(rec){const g=new THREE.Group(),w=tint(rec,WOODS);bx(g,.5,.55,.45,w,0,.3,0);bx(g,.54,.04,.49,WOOD_D,0,.59,0);bx(g,.42,.02,.02,WOOD_D,0,.36,.23);sp(g,IRON,0,.44,.24,.03);
+   cy(g,.05,.16,mat(0xf6efe0),.1,.69,0);sp(g,addM(0xffc060,1.5),.1,.8,0,.025,.05,.025);bx(g,.18,.05,.13,mat(0x8a3a2a),-.1,.63,.04);return g;}}, {id:'campfire',name:'Campfire',cat:'home',th:'earth',price:120,make(){const g=new THREE.Group();for(let k=0;k<8;k++){const a=k/8*Math.PI*2;sp(g,STONE,Math.cos(a)*.45,.08,Math.sin(a)*.45,.13,.1,.13);}
    for(const a of[0,1.05,2.1]){const l=bx(g,.8,.1,.1,WOOD_D,0,.12,0);l.rotation.y=a;}const f=cn(g,addM(0xff8a2a,1.6),0,.45,0,.25,.6),f2=cn(g,addM(0xffd040,1.4),0,.38,0,.14,.4);
    const ph=Math.random()*6;g.userData.anim=t=>{const s=1+.15*Math.sin(t*13+ph)+.1*Math.sin(t*7);f.scale.set(.25,.6*s,.25);f2.scale.set(.14,.4*(2-s),.14);};return g;}},
  {id:'telescope',name:'Telescope',cat:'home',th:'earth',price:150,make(rec){const g=new THREE.Group(),brass=std(0xc8a050,.35,.8),wood=WOOD_D;

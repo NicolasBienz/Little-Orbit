@@ -167,30 +167,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function card(act,on,ic,name,price,extra=''){return`<button class="card${on?' on':''}" data-act="${act}"><span class="ic" style="${ic.style||''}">${ic.txt||''}</span><span class="n">${esc(name)}</span>${extra}${price?`<span class="p">${typeof price==='string'?esc(price):'₵'+fmt(price)}</span>`:''}</button>`;}
 const iconOf=x=>x.icon?{style:`background-image:url(${x.icon})`}:{txt:'◆'};
 const lotIcon={};for(const n of LOT_SIZES)lotIcon[n]=cv(96,96,(c,w,h)=>{c.drawImage(stoneTex.image,0,0,w,h);c.strokeStyle='rgba(255,244,192,.8)';c.lineWidth=1.5;for(let k=0;k<=n;k++){const p=8+k*(w-16)/n;c.beginPath();c.moveTo(p,8);c.lineTo(p,h-8);c.moveTo(8,p);c.lineTo(w-8,p);c.stroke();}}).toDataURL();
-function renderTray(){
-  const sc=Object.values(state.storage).reduce((a,b)=>a+b,0);
-  $('tabs').innerHTML=TABS.filter(([id])=>id!=='neon'||theme==='cyber').map(([id,n])=>`<button data-tab="${id}" class="${tab===id?'on':''}">${n}${id==='storage'&&sc?` (${sc})`:''}</button>`).join('');
-  let h='';
-  if(tab==='build'){
-    h=toolList().map(([id,n,g])=>card('tool:'+id,tool===id,{txt:g},n)).join('');
-    if(tool==='lot'||tool==='pick')h+='<span class="sep"></span>'+card('snap:1',!!lotSnap,{txt:'⊞'},lotSnap?'Align lots: on':'Align lots: off');
-    if(tool==='lot')h+='<span class="sep"></span>'+LOT_SIZES.filter(n=>n<=maxSide()).map(n=>card('lot:'+n,lotSize===n,{style:`background-image:url(${lotIcon[n]})`},`${n} × ${n} lot`,lotPrice(n,n))).join('');
-    if(tool==='lot'&&theme==='earth')h+='<span class="sep"></span>'+card('lotst:earth',lotStyle!=='log',{txt:'▤'},'Earth foundation')+card('lotst:log',lotStyle==='log',{style:WALL_BY_ID.logw?.icon||''},'Log foundation');
-    if(tool==='skybridge'&&theme==='earth')h+='<span class="sep"></span>'+card('skyst:plank',skyStyle!=='log',{txt:'⌒'},'Plank sky bridge')+card('skyst:log',skyStyle==='log',{style:`background-image:url(${FLOOR_BY_ID.logf?.icon||''})`},'Log sky bridge');
-    if(tool==='wall')h+='<span class="sep"></span>'+WALLS.filter(avail).map(s=>card('wall:'+s.id,wallStyle===s.id,{style:s.icon},s.name,'Free')).join('');
-    if(tool==='ceiling')h+='<span class="sep"></span>'+CEILS.filter(avail).map(s=>card('ceil:'+s.id,ceilStyle===s.id,{style:`background-image:url(${s.icon})`},s.name,'Free')).join('');
-    if(tool==='floor')h+='<span class="sep"></span>'+FLOORS.filter(avail).map(s=>card('floor:'+s.id,floorStyle===s.id,{style:`background-image:url(${s.icon})`},s.name,'Free')).join('');
-  }else if(tab==='storage'){
-    const list=[...ITEMS.map(x=>['item',x]),...DOORS.map(x=>['door',x]),...WINDOWS.map(x=>['win',x])].filter(([,x])=>stored(x.id)>0);
-    h=list.length?list.map(([k,x])=>{const on=(k==='item'?tool==='item'&&itemType===x.id:k==='win'?tool==='window'&&windowType===x.id:tool==='door'&&doorType===x.id),half=Math.floor(x.price/2);
-      return`<div class="card scard${on?' on':''}"><button class="pick" data-act="${k}:${x.id}" title="Place it"><span class="ic" style="${iconOf(x).style||''}"></span><span class="n">${esc(x.name)} <span class="q">×${stored(x.id)}</span></span></button><button class="sell" data-act="sell:${x.id}">Sell for ₵${fmt(half)}</button></div>`;}).join('')
-      :'<p style="margin:10px 6px;color:var(--mut)">Storage is empty. Click a placed thing and choose Put in storage, or pick it up with the Delete tool. Place it again for free, or sell it for half price.</p>';
-  }else if(tab==='doors')h=DOORS.filter(avail).map(d=>card('door:'+d.id,tool==='door'&&doorType===d.id,iconOf(d),d.name,'₵'+fmt(d.price||0),stored(d.id)?`<span class="y" style="color:var(--cy)">${stored(d.id)} in storage</span>`:'')).join('')
-    +'<span class="sep"></span>'+WINDOWS.filter(avail).map(d=>card('win:'+d.id,tool==='window'&&windowType===d.id,iconOf(d),d.name,'₵'+fmt(d.price||0),stored(d.id)?`<span class="y" style="color:var(--cy)">${stored(d.id)} in storage</span>`:'')).join('');
-  else h=ITEMS.filter(it=>(it.cat===tab||(tab==='farm'&&it.plant))&&avail(it)).map(it=>card('item:'+it.id,tool==='item'&&itemType===it.id,iconOf(it),it.name,'₵'+fmt(it.price||0),
-    (stored(it.id)?`<span class="y" style="color:var(--cy)">${stored(it.id)} in storage</span>`:'')+(it.grow?`<span class="y">₵${it.value} every ${it.grow<60?it.grow+'s':Math.round(it.grow/60*10)/10+' min'}</span>`:''))).join('');
-  $('tray').innerHTML=h;setHint();
-}
+function renderTray(){if(typeof beltRender==='function')beltRender();setHint();}
 function setTool(t){if(t==='look'&&selDefault)t='pick';closePop();skyFrom=null;fillPick=null;if(moving)cancelMove();if(t!=='pick')deselectLot();tool=t;$('bPick').classList.toggle('on',t==='pick');$('bDel').classList.toggle('on',t==='delete');$('bDel').setAttribute('aria-pressed',t==='delete');$('bPin').classList.toggle('on',t==='pin');$('bPin').setAttribute('aria-pressed',t==='pin');$('bPick').setAttribute('aria-pressed',t==='pick');clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=false;canvas.style.cursor='';overlay.visible=!(t==='look'||t==='pick')||lvl>0;renderTray();}
 /* three views: walls down (low cutaway walls), walls up, and every level at once */
 function setView(v){viewMode=v;const wasCut=cutaway,wasAll=showAll;cutaway=v!=='all';showAll=false;
@@ -204,12 +181,14 @@ function toggleCut(){cycleView();}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;setTool(tool==='item'||tool==='door'||tool==='window'?'look':tool);});
 $('bPick').onclick=()=>{if(tool==='pick'){selDefault=false;saveSelDef();setTool('look');}else{selDefault=true;saveSelDef();setTool('pick');}canvas.focus();};
 $('bDel').onclick=()=>{setTool(tool==='delete'?'look':'delete');canvas.focus();};
-$('tray').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const[k,v]=b.dataset.act.split(':');
+$('tray').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)doAct(b.dataset.act);});
+/* every pick in the build menu (belt, core boxes, storage) goes through here */
+function doAct(act){const[k,v]=act.split(':');
   if(k==='sell'){const x=ITEM_BY[v]||DOOR_BY[v]||WIN_BY[v];if(!x||!stored(v))return;begin();changed();state.storage[v]--;if(!state.storage[v])delete state.storage[v];const half=Math.floor(x.price/2);state.credits+=half;commit();renderTray();toast(`Sold ${x.name} · +₵${fmt(half)}`,true);return;}
   /* clicking the selected card again deselects it */
   if((k==='item'&&tool==='item'&&itemType===v)||(k==='door'&&tool==='door'&&doorType===v)||(k==='win'&&tool==='window'&&windowType===v)||(k==='tool'&&tool===v&&v!=='look')){setTool('look');canvas.focus();return;}
   if(k==='tool')setTool(v);else if(k==='ceil'){ceilStyle=v;renderTray();}else if(k==='snap'){lotSnap=!lotSnap;try{localStorage.setItem('neon-orbit-lotsnap',lotSnap?'1':'0');}catch(e){}hoverKey='~';renderTray();toast(lotSnap?'Lots now line up with the nearest lot':'Lots move freely');}else if(k==='lot'){lotSize=+v;hoverKey='~';renderTray();}else if(k==='wall'){wallStyle=v;renderTray();}else if(k==='lotst'){lotStyle=v;hoverKey='~';renderTray();}else if(k==='skyst'){skyStyle=v;renderTray();}else if(k==='floor'){floorStyle=v;renderTray();}
-  else if(k==='item'){itemType=v;rot=0;setTool('item');}else if(k==='door'){doorType=v;setTool('door');}else if(k==='win'){windowType=v;setTool('window');}canvas.focus();});
+  else if(k==='item'){itemType=v;rot=0;setTool('item');}else if(k==='door'){doorType=v;setTool('door');}else if(k==='win'){windowType=v;setTool('window');}canvas.focus();}
 $('bPin').onclick=()=>setTool(tool==='pin'?'look':'pin');$('bUndo').onclick=undo;$('bRedo').onclick=redo;
 $('bHelpX').onclick=$('bHelpX2').onclick=()=>closeMenu();
 function arm(b,label,fn){let tm;return()=>{if(!b.classList.contains('warn')){if(label()===false)return;b.classList.add('warn');tm=setTimeout(()=>{b.classList.remove('warn');commit();},3000);return;}
