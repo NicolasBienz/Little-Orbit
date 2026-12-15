@@ -27,11 +27,16 @@ float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uL
   return m*uR;}
  const float WL=.35; /* the water surface sits this far below the surrounding ground */
 /* water depth: 3.4 m deep at most on the smallest planet (radius 10 m), deeper in proportion to the planet's size.
-    The shore slopes the same everywhere; on bigger planets the bed just keeps going down further out */
- float wDepth(float wd){float k=max(1.,uR/10.);return wd>=0.?0.:3.4*k*(1.-exp(wd*1.1/k))*smoothstep(0.,-.5,wd);}
+    The shore slopes the same everywhere. Out from the shore, bigger planets get a sea floor with relief: rolling deeps and
+    rises, trenches, and ridges that climb toward the light (none on the smallest planet). Mirrored by bedDepth() in 11-walking */
+ float seaN(vec3 p){return .55*sin(.071*p.x+1.3+.6*sin(.05*p.z))*sin(.083*p.y+.4+.5*sin(.06*p.x))+.3*sin(.13*p.z+2.1+.9*sin(.09*p.x))*sin(.15*p.x-.7+.4*sin(.11*p.y))+.15*sin(.29*p.y+1.)*sin(.31*p.z+.3);}
+ float seaR(vec3 p){float r=1.-abs(sin(.11*p.x+.17*p.y-.5+.7*sin(.07*p.z))*sin(.12*p.z-.09*p.x+1.7));return r*r*r;}
+ float wDepth(float wd,vec3 n){if(wd>=0.)return 0.;float k=max(1.,uR/10.),base=3.4*k*(1.-exp(wd*1.1/k))*smoothstep(0.,-.5,wd);
+  float v=clamp((k-1.)/2.,0.,1.);if(v<=0.)return base;vec3 p=n*uR;float s=clamp((-wd-2.)/7.,0.,1.);s=s*s*(3.-2.*s);
+  float d=base*(1.+v*s*.6*seaN(p))*(1.-v*s*.45*seaR(p));return max(d,min(base,1.1));}
  float ripple(vec3 p){return .5+.5*sin(uTime*1.6+dot(p,vec3(3.1,2.3,3.7)))*sin(uTime*1.1-dot(p,vec3(2.2,3.4,1.7)));}`;
 const planetMat=new THREE.ShaderMaterial({uniforms:WU,
- vertexShader:`${WG}varying vec3 vP,vW;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n))/uR));vW=n*rr;gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
+ vertexShader:`${WG}varying vec3 vP,vW;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n),n)/uR));vW=n*rr;gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
  fragmentShader:`${WG}uniform sampler2D uGrass;uniform vec3 uGMean;varying vec3 vP,vW;
  /* per pixel: ground that would show above a lot's floor is not drawn. The pressing in the vertex shader only moves the
     mesh's corners, and on big planets the triangles are big enough to bulge up between them, near a lot's edges */
@@ -43,7 +48,7 @@ const planetMat=new THREE.ShaderMaterial({uniforms:WU,
   vec3 cy=vec3(.04,.044,.064)*(.85+.3*a)*(.9+.15*b)*(.55+1.3*d);
   vec3 gt=tri(vP,n,.42)*.65+tri(vP*1.0,n,.11)*.35;gt=pow(gt,vec3(2.2));
   vec3 gr=mix(vec3(.13,.33,.08),vec3(.21,.44,.11),a)*(.9+.18*b)*(.45+.9*d);gr*=mix(vec3(1.),gt/uGMean,.75)*1.25;
-  float wd=waterD(n),gd=wDepth(wd),dp=max(gd-WL,0.),fade=exp(-dp*.28);
+  float wd=waterD(n),gd=wDepth(wd,n),dp=max(gd-WL,0.),fade=exp(-dp*.28);
   float caus=pow(abs(sin(vP.x*4.+uTime*1.3+sin(vP.z*3.+uTime))*sin(vP.z*4.-uTime*1.1+sin(vP.y*3.))),3.);
   /* lake bed: sand at the shore turning to dark silt in the deep middle, with light ripples in the shallows */
   vec3 sand=vec3(.62,.55,.36)*(.55+.8*d),bed=mix(vec3(.2,.17,.12),vec3(.55,.5,.34),fade)*(.55+.8*d)+vec3(.28)*caus*fade;bed*=mix(vec3(.2,.5,.62),vec3(.95,1.,1.),fade*fade);
@@ -61,7 +66,7 @@ const planetMat=new THREE.ShaderMaterial({uniforms:WU,
 const waterMat=new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite:false,
  vertexShader:`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`${WG}varying vec3 vP;
- void main(){vec3 n=normalize(vP);float wd=waterD(n);float dp=wDepth(wd)-WL;if(dp<=0.)discard;float k=1.-exp(-dp*.32),d=max(dot(n,normalize(uLight)),0.),sh=ripple(vP);
+ void main(){vec3 n=normalize(vP);float wd=waterD(n);float dp=wDepth(wd,n)-WL;if(dp<=0.)discard;float k=1.-exp(-dp*.32),d=max(dot(n,normalize(uLight)),0.),sh=ripple(vP);
   if(uNoir>.5){/* an ink lake: near-black, with white cartoon ripple lines */float l=smoothstep(.6,.78,sh);gl_FragColor=vec4(vec3(.05)+vec3(.85)*l,.9);return;}
   vec3 e=mix(vec3(.35,.7,.72),vec3(.03,.18,.36),k)*(.6+.6*d)+vec3(.6,.8,.9)*sh*sh*.16;
   vec3 c=mix(vec3(.02,.06,.09),vec3(0.,.008,.025),k)+vec3(.05,.25,.35)*sh*sh*.25;float rim=smoothstep(.25,.02,dp);c+=vec3(.1,.9,1.)*1.6*rim;

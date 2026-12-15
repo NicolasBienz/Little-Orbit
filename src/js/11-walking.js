@@ -4,14 +4,19 @@ const BR={bridge:[4,.42],longbridge:[6.5,.42],logbridge:[4,.42],longlogbridge:[6
 function bridgeAt(d){for(const it of Object.values(state.items)){const B=BR[it.type];if(!B||it.lot||it.bp)continue;const p=new V3(...it.p);if(p.distanceTo(d)*R>B[0])continue;
   const f=new V3(...it.f);f.addScaledVector(p,-f.dot(p)).normalize();const x=new V3().crossVectors(p,f),v=d.clone().sub(p).multiplyScalar(R),z=v.dot(f);
   if(Math.abs(z)<B[0]/2&&Math.abs(v.dot(x))<.6)return .14+B[1]*Math.cos(Math.PI*z/B[0])+.04;}return null;}
-/* same as wDepth in the planet shader: deeper in proportion to the planet's size (3.4 m at most on the smallest) */
-const bedDepth=wd=>{if(wd>=0)return 0;const t=Math.min(1,wd/-.5),k=Math.max(1,R/10);return 3.4*k*(1-Math.exp(wd*1.1/k))*t*t*(3-2*t);};
+/* same as wDepth in the planet shader: deeper in proportion to the planet's size (3.4 m at most on the smallest),
+   with sea-floor relief on bigger planets */
+const _sin=Math.sin,seaN=(x,y,z)=>.55*_sin(.071*x+1.3+.6*_sin(.05*z))*_sin(.083*y+.4+.5*_sin(.06*x))+.3*_sin(.13*z+2.1+.9*_sin(.09*x))*_sin(.15*x-.7+.4*_sin(.11*y))+.15*_sin(.29*y+1)*_sin(.31*z+.3),
+  seaR=(x,y,z)=>{const r=1-Math.abs(_sin(.11*x+.17*y-.5+.7*_sin(.07*z))*_sin(.12*z-.09*x+1.7));return r*r*r;};
+const bedDepth=(wd,d)=>{if(wd>=0)return 0;const t=Math.min(1,wd/-.5),k=Math.max(1,R/10),base=3.4*k*(1-Math.exp(wd*1.1/k))*t*t*(3-2*t);
+  const v=Math.min(1,Math.max(0,(k-1)/2));if(v<=0||!d)return base;const il=R/Math.hypot(d.x,d.y,d.z),x=d.x*il,y=d.y*il,z=d.z*il;let s=Math.min(1,Math.max(0,(-wd-2)/7));s=s*s*(3-2*s);
+  return Math.max(base*(1+v*s*.6*seaN(x,y,z))*(1-v*s*.45*seaR(x,y,z)),Math.min(base,1.1));};
 function groundH(d){const b=bridgeAt(d);if(b!=null)return b;
   let berm=-1e9,pit=1e9;
   for(const[id,F]of LF){const L=lotLocal(F,d);if(L){const hw=F.w*T/2,hh=F.h*T/2,ox=Math.max(0,Math.abs(L.X)-hw),oz=Math.max(0,Math.abs(L.Z)-hh);
       if((ox>0||oz>0)&&ox<4&&oz<4){const cx=Math.max(-hw,Math.min(hw,L.X)),cz=Math.max(-hh,Math.min(hh,L.Z)),e=lp(F,cx/T+F.w/2,cz/T+F.h/2,.015).length()-R;pit=Math.min(pit,e+.015+Math.hypot(ox,oz)*1.-.04);}}
     if(insideLot(F,d,0)){const L=lotLocal(F,d),gi=L.X/T+F.w/2,gj=L.Z/T+F.h/2;return lp(F,gi,gj,.015).length()-R+(state.floors[fk(id,Math.floor(gi),Math.floor(gj),0)]&&!state.floors[fk(id,Math.floor(gi),Math.floor(gj),0)].bp?.03:0);}}
-  let g=Math.min(pit,Math.max(berm,-bedDepth(waterDist(d))));
+  let g=Math.min(pit,Math.max(berm,-bedDepth(waterDist(d),d)));
   /* the ground under a connector's filled ground floor is pressed down to it (the planet shader does the same) */
   let FS=null;try{FS=fillShapes;}catch(e){}if(FS)for(const S of FS.values()){if(S.levels[0]!==0)continue;const uv=fillUV(S,d);if(uv&&uv[0]>-.03&&uv[0]<1.03&&uv[1]>-.03&&uv[1]<1.03)g=Math.min(g,S.hAt(Math.min(1,Math.max(0,uv[0])),Math.min(1,Math.max(0,uv[1])),.04)-.04);}
   return g;}
@@ -71,6 +76,7 @@ function itemPen(key,p){const o=objs.items.get(key);if(!o)return 0;o.updateMatri
   if(h.x<.12&&h.z<.12)return 0;const out=Math.hypot(Math.max(dx,0),Math.max(dz,0)),inside=Math.min(Math.max(dx,dz),0);const dist=out>0?out:inside;return dist<rb?rb-dist+.005:0;}
 function fpBlocked(d,y=-1e9){
   if(bridgeAt(d)!=null)return 0;let pen=0;
+  {const cp=cavePen(d,y);if(cp>0)return cp;}
   {const sp=skyPen(d,y);if(sp>0)return sp;if(onSkyDeck(d,y))return 0;const fp2=fillPen(d,y);if(fp2>0)return fp2;}
   for(const it of Object.values(state.items)){if(it.lot||it.bp||BR[it.type]||it.type==='stick'||it.type==='pebble')continue;const r=radOf(it.type)*.55,dd=new V3(...it.p).distanceTo(d)*R;
     if(dd<r&&y<itemTop(it)-.3)pen=Math.max(pen,r-dd);}

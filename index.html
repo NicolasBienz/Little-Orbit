@@ -1220,11 +1220,16 @@ float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uL
   return m*uR;}
  const float WL=.35; /* the water surface sits this far below the surrounding ground */
 /* water depth: 3.4 m deep at most on the smallest planet (radius 10 m), deeper in proportion to the planet's size.
-    The shore slopes the same everywhere; on bigger planets the bed just keeps going down further out */
- float wDepth(float wd){float k=max(1.,uR/10.);return wd>=0.?0.:3.4*k*(1.-exp(wd*1.1/k))*smoothstep(0.,-.5,wd);}
+    The shore slopes the same everywhere. Out from the shore, bigger planets get a sea floor with relief: rolling deeps and
+    rises, trenches, and ridges that climb toward the light (none on the smallest planet). Mirrored by bedDepth() in 11-walking */
+ float seaN(vec3 p){return .55*sin(.071*p.x+1.3+.6*sin(.05*p.z))*sin(.083*p.y+.4+.5*sin(.06*p.x))+.3*sin(.13*p.z+2.1+.9*sin(.09*p.x))*sin(.15*p.x-.7+.4*sin(.11*p.y))+.15*sin(.29*p.y+1.)*sin(.31*p.z+.3);}
+ float seaR(vec3 p){float r=1.-abs(sin(.11*p.x+.17*p.y-.5+.7*sin(.07*p.z))*sin(.12*p.z-.09*p.x+1.7));return r*r*r;}
+ float wDepth(float wd,vec3 n){if(wd>=0.)return 0.;float k=max(1.,uR/10.),base=3.4*k*(1.-exp(wd*1.1/k))*smoothstep(0.,-.5,wd);
+  float v=clamp((k-1.)/2.,0.,1.);if(v<=0.)return base;vec3 p=n*uR;float s=clamp((-wd-2.)/7.,0.,1.);s=s*s*(3.-2.*s);
+  float d=base*(1.+v*s*.6*seaN(p))*(1.-v*s*.45*seaR(p));return max(d,min(base,1.1));}
  float ripple(vec3 p){return .5+.5*sin(uTime*1.6+dot(p,vec3(3.1,2.3,3.7)))*sin(uTime*1.1-dot(p,vec3(2.2,3.4,1.7)));}`;
 const planetMat=new THREE.ShaderMaterial({uniforms:WU,
- vertexShader:`${WG}varying vec3 vP,vW;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n))/uR));vW=n*rr;gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
+ vertexShader:`${WG}varying vec3 vP,vW;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n),n)/uR));vW=n*rr;gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
  fragmentShader:`${WG}uniform sampler2D uGrass;uniform vec3 uGMean;varying vec3 vP,vW;
  /* per pixel: ground that would show above a lot's floor is not drawn. The pressing in the vertex shader only moves the
     mesh's corners, and on big planets the triangles are big enough to bulge up between them, near a lot's edges */
@@ -1236,7 +1241,7 @@ const planetMat=new THREE.ShaderMaterial({uniforms:WU,
   vec3 cy=vec3(.04,.044,.064)*(.85+.3*a)*(.9+.15*b)*(.55+1.3*d);
   vec3 gt=tri(vP,n,.42)*.65+tri(vP*1.0,n,.11)*.35;gt=pow(gt,vec3(2.2));
   vec3 gr=mix(vec3(.13,.33,.08),vec3(.21,.44,.11),a)*(.9+.18*b)*(.45+.9*d);gr*=mix(vec3(1.),gt/uGMean,.75)*1.25;
-  float wd=waterD(n),gd=wDepth(wd),dp=max(gd-WL,0.),fade=exp(-dp*.28);
+  float wd=waterD(n),gd=wDepth(wd,n),dp=max(gd-WL,0.),fade=exp(-dp*.28);
   float caus=pow(abs(sin(vP.x*4.+uTime*1.3+sin(vP.z*3.+uTime))*sin(vP.z*4.-uTime*1.1+sin(vP.y*3.))),3.);
   /* lake bed: sand at the shore turning to dark silt in the deep middle, with light ripples in the shallows */
   vec3 sand=vec3(.62,.55,.36)*(.55+.8*d),bed=mix(vec3(.2,.17,.12),vec3(.55,.5,.34),fade)*(.55+.8*d)+vec3(.28)*caus*fade;bed*=mix(vec3(.2,.5,.62),vec3(.95,1.,1.),fade*fade);
@@ -1254,7 +1259,7 @@ const planetMat=new THREE.ShaderMaterial({uniforms:WU,
 const waterMat=new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite:false,
  vertexShader:`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`${WG}varying vec3 vP;
- void main(){vec3 n=normalize(vP);float wd=waterD(n);float dp=wDepth(wd)-WL;if(dp<=0.)discard;float k=1.-exp(-dp*.32),d=max(dot(n,normalize(uLight)),0.),sh=ripple(vP);
+ void main(){vec3 n=normalize(vP);float wd=waterD(n);float dp=wDepth(wd,n)-WL;if(dp<=0.)discard;float k=1.-exp(-dp*.32),d=max(dot(n,normalize(uLight)),0.),sh=ripple(vP);
   if(uNoir>.5){/* an ink lake: near-black, with white cartoon ripple lines */float l=smoothstep(.6,.78,sh);gl_FragColor=vec4(vec3(.05)+vec3(.85)*l,.9);return;}
   vec3 e=mix(vec3(.35,.7,.72),vec3(.03,.18,.36),k)*(.6+.6*d)+vec3(.6,.8,.9)*sh*sh*.16;
   vec3 c=mix(vec3(.02,.06,.09),vec3(0.,.008,.025),k)+vec3(.05,.25,.35)*sh*sh*.25;float rim=smoothstep(.25,.02,dp);c+=vec3(.1,.9,1.)*1.6*rim;
@@ -1689,7 +1694,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     if(deep!==fp.swim){sfx(deep?'splash':'splashOut');fp.swim=deep;document.body.classList.toggle('swim',deep);if(deep&&!fp.saidSwim){fp.saidSwim=1;toast('Swimming · C dives, Space swims up · Space at the surface jumps out');}}
     if(deep){const dive=keys.has('KeyC'),rise=keys.has('Space');
       if(dive)fp.vy=Math.max(fp.vy-6*dt,-1.8);else if(rise&&fp.y<floatY-.1)fp.vy=Math.min(fp.vy+6*dt,1.8);else fp.vy+=((floatY+.04*Math.sin(tt*2.2)-fp.y)*4-fp.vy*2.5)*dt;
-      fp.y+=fp.vy*dt;if(fp.y<gh+.1){fp.y=gh+.1;fp.vy=Math.max(0,fp.vy);}}
+      {const y0=fp.y;fp.y+=fp.vy*dt;/* a cave's roof (or floor) stops you */if(cavePen(fp.p,fp.y)>Math.max(1e-4,cavePen(fp.p,y0))){fp.y=y0;fp.vy=0;}}if(fp.y<gh+.1){fp.y=gh+.1;fp.vy=Math.max(0,fp.vy);}}
     else{const wet=fp.y<surf-.3,tol=fp.vy>.5?0:.42+Math.max(0,-fp.vy)*dt*1.5,top=fpGround(fp.p,fp.y,tol),fl=top>fp.y+1.3?gh:top,airborne=fp.y>fl+.06;
       if(!airborne&&fp.vy<=0){fp.dj=0;fp.wrT=0;fp.wr=null;fp.wj=0;fp.grab=0;}
       /* wall running: in the air, holding forward, beside a wall you're not facing away from */
@@ -1722,7 +1727,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     else if(fp.tp){const cp=eye.clone().addScaledVector(look,-3.4).addScaledVector(U,.45),cd=cp.clone().normalize(),minH=R+Math.max(groundH(cd),-.35)+.35;if(cp.length()<minH)cp.setLength(minH);
       /* keep the camera on your side of walls, floors, connectors and sky bridges. Cast both ways: one-sided panels
          (a connector's roof seen from below) only register from their front, so the reverse ray catches those */{const dir=cp.clone().sub(eye),len=dir.length();dir.divideScalar(len);
-        const okH=h=>h.object.visible&&!h.object.userData.bpMesh&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.6),tg=[groups.walls,groups.floors,fillG,skyG].filter(Boolean);
+        const okH=h=>h.object.visible&&!h.object.userData.bpMesh&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.6),tg=[groups.walls,groups.floors,fillG,skyG,CAVE.g].filter(Boolean);
         /* back off from the surface by a gap measured square to it, not along the ray: at a glancing angle .25 m along the ray
            leaves the lens a few cm from the wall, and the edge of the view pokes through it (you'd see outside, and yourself through the wall) */
         const _n=new V3(),stop=(h,d0)=>{let k=1;if(h.face){_n.copy(h.face.normal).transformDirection(h.object.matrixWorld);k=Math.max(.22,Math.abs(_n.dot(dir)));}return d0-.3/k;};
@@ -3633,14 +3638,19 @@ const BR={bridge:[4,.42],longbridge:[6.5,.42],logbridge:[4,.42],longlogbridge:[6
 function bridgeAt(d){for(const it of Object.values(state.items)){const B=BR[it.type];if(!B||it.lot||it.bp)continue;const p=new V3(...it.p);if(p.distanceTo(d)*R>B[0])continue;
   const f=new V3(...it.f);f.addScaledVector(p,-f.dot(p)).normalize();const x=new V3().crossVectors(p,f),v=d.clone().sub(p).multiplyScalar(R),z=v.dot(f);
   if(Math.abs(z)<B[0]/2&&Math.abs(v.dot(x))<.6)return .14+B[1]*Math.cos(Math.PI*z/B[0])+.04;}return null;}
-/* same as wDepth in the planet shader: deeper in proportion to the planet's size (3.4 m at most on the smallest) */
-const bedDepth=wd=>{if(wd>=0)return 0;const t=Math.min(1,wd/-.5),k=Math.max(1,R/10);return 3.4*k*(1-Math.exp(wd*1.1/k))*t*t*(3-2*t);};
+/* same as wDepth in the planet shader: deeper in proportion to the planet's size (3.4 m at most on the smallest),
+   with sea-floor relief on bigger planets */
+const _sin=Math.sin,seaN=(x,y,z)=>.55*_sin(.071*x+1.3+.6*_sin(.05*z))*_sin(.083*y+.4+.5*_sin(.06*x))+.3*_sin(.13*z+2.1+.9*_sin(.09*x))*_sin(.15*x-.7+.4*_sin(.11*y))+.15*_sin(.29*y+1)*_sin(.31*z+.3),
+  seaR=(x,y,z)=>{const r=1-Math.abs(_sin(.11*x+.17*y-.5+.7*_sin(.07*z))*_sin(.12*z-.09*x+1.7));return r*r*r;};
+const bedDepth=(wd,d)=>{if(wd>=0)return 0;const t=Math.min(1,wd/-.5),k=Math.max(1,R/10),base=3.4*k*(1-Math.exp(wd*1.1/k))*t*t*(3-2*t);
+  const v=Math.min(1,Math.max(0,(k-1)/2));if(v<=0||!d)return base;const il=R/Math.hypot(d.x,d.y,d.z),x=d.x*il,y=d.y*il,z=d.z*il;let s=Math.min(1,Math.max(0,(-wd-2)/7));s=s*s*(3-2*s);
+  return Math.max(base*(1+v*s*.6*seaN(x,y,z))*(1-v*s*.45*seaR(x,y,z)),Math.min(base,1.1));};
 function groundH(d){const b=bridgeAt(d);if(b!=null)return b;
   let berm=-1e9,pit=1e9;
   for(const[id,F]of LF){const L=lotLocal(F,d);if(L){const hw=F.w*T/2,hh=F.h*T/2,ox=Math.max(0,Math.abs(L.X)-hw),oz=Math.max(0,Math.abs(L.Z)-hh);
       if((ox>0||oz>0)&&ox<4&&oz<4){const cx=Math.max(-hw,Math.min(hw,L.X)),cz=Math.max(-hh,Math.min(hh,L.Z)),e=lp(F,cx/T+F.w/2,cz/T+F.h/2,.015).length()-R;pit=Math.min(pit,e+.015+Math.hypot(ox,oz)*1.-.04);}}
     if(insideLot(F,d,0)){const L=lotLocal(F,d),gi=L.X/T+F.w/2,gj=L.Z/T+F.h/2;return lp(F,gi,gj,.015).length()-R+(state.floors[fk(id,Math.floor(gi),Math.floor(gj),0)]&&!state.floors[fk(id,Math.floor(gi),Math.floor(gj),0)].bp?.03:0);}}
-  let g=Math.min(pit,Math.max(berm,-bedDepth(waterDist(d))));
+  let g=Math.min(pit,Math.max(berm,-bedDepth(waterDist(d),d)));
   /* the ground under a connector's filled ground floor is pressed down to it (the planet shader does the same) */
   let FS=null;try{FS=fillShapes;}catch(e){}if(FS)for(const S of FS.values()){if(S.levels[0]!==0)continue;const uv=fillUV(S,d);if(uv&&uv[0]>-.03&&uv[0]<1.03&&uv[1]>-.03&&uv[1]<1.03)g=Math.min(g,S.hAt(Math.min(1,Math.max(0,uv[0])),Math.min(1,Math.max(0,uv[1])),.04)-.04);}
   return g;}
@@ -3700,6 +3710,7 @@ function itemPen(key,p){const o=objs.items.get(key);if(!o)return 0;o.updateMatri
   if(h.x<.12&&h.z<.12)return 0;const out=Math.hypot(Math.max(dx,0),Math.max(dz,0)),inside=Math.min(Math.max(dx,dz),0);const dist=out>0?out:inside;return dist<rb?rb-dist+.005:0;}
 function fpBlocked(d,y=-1e9){
   if(bridgeAt(d)!=null)return 0;let pen=0;
+  {const cp=cavePen(d,y);if(cp>0)return cp;}
   {const sp=skyPen(d,y);if(sp>0)return sp;if(onSkyDeck(d,y))return 0;const fp2=fillPen(d,y);if(fp2>0)return fp2;}
   for(const it of Object.values(state.items)){if(it.lot||it.bp||BR[it.type]||it.type==='stick'||it.type==='pebble')continue;const r=radOf(it.type)*.55,dd=new V3(...it.p).distanceTo(d)*R;
     if(dd<r&&y<itemTop(it)-.3)pen=Math.max(pen,r-dd);}
@@ -4703,11 +4714,79 @@ function splitStep(F,dt){const o=F.o;
     axeChips(F.ctr,F.away,F.up,22,[0xbab4aa,0x8f8a82,0xd8d2c6,0x6d6861]);pickSparks(F.ctr.clone().addScaledVector(F.away,-F.r*.6),F.away.clone().negate(),F.up,10);
     pickDust(F.ctr,F.up,12,F.r*.75);}
   if(F.t>1.4)F.done=true;}
+/* ---------- sea caves: on planets big enough for them (radius 35 m and up), a few winding rock tunnels lie on the deep
+   sea floor, swelling into a chamber part way along, with glowing pods inside. More, and longer, the bigger the planet.
+   They come from the planet's own water layout (a seeded pattern), so nothing is saved and every visit finds them in the
+   same place. You can swim in at either end; the walls and roof are solid (cavePen), and the third-person camera stays inside. */
+const CAVE={st:null,R:0,n:-1,list:[],g:new THREE.Group()};scene.add(CAVE.g);
+const CAVE_MIN_R=35,CAVE_WALL=.6;
+const caveMat=new THREE.MeshStandardMaterial({color:0x8d877c,map:ROCK.map,bumpMap:ROCK.bump,bumpScale:2.2,roughness:.95,metalness:0,flatShading:true,side:THREE.DoubleSide});
+const podMats=[0x6af7ff,0x9bff7a,0xff8ef0].map(c=>new THREE.MeshBasicMaterial({color:c}));
+function caveRng(seed){let s=(seed>>>0)||1;return()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;}
+function caveSync(){const W=state&&state.water,n=W?W.lakes.length:0;if(CAVE.st===state&&CAVE.R===R&&CAVE.n===n)return;
+  CAVE.st=state;CAVE.R=R;CAVE.n=n;for(const c of CAVE.g.children.slice())c.traverse(o=>{if(o.geometry&&!o.userData.shared)o.geometry.dispose();});CAVE.g.clear();CAVE.list=[];
+  if(!W||R<CAVE_MIN_R||!n)return;try{buildCaves(W);}catch(e){console.warn('caves',e);}}
+function buildCaves(W){let h=7;for(const L of W.lakes)for(const v of L)h=(Math.imul(h,31)+Math.round(v*1e4))|0;const rnd=caveRng(h);
+  const want=Math.min(4,1+Math.floor((R-CAVE_MIN_R)/12)),lakes=[...W.lakes].sort((a,b)=>b[3]-a[3]);
+  for(let tries=0;tries<120&&CAVE.list.length<want;tries++){const L=lakes[tries%lakes.length],c=new V3(L[0],L[1],L[2]);
+    /* a start somewhere in the deeper part of the lake */
+    const off=new V3(rnd()-.5,rnd()-.5,rnd()-.5);off.addScaledVector(c,-off.dot(c)).normalize();const start=c.clone().applyAxisAngle(new V3().crossVectors(c,off).normalize(),rnd()*L[3]*.55/R).normalize();
+    const ri=1.5+rnd()*.35,len=Math.round(10+Math.min(14,(R-CAVE_MIN_R)*.35)+rnd()*5),need=ri*2+CAVE_WALL+1.7;
+    if(-groundH(start)<need)continue;
+    if(CAVE.list.some(C=>C.pts[0].clone().normalize().angleTo(start)*R<C.len+len+4))continue;
+    /* wander across the sea floor, staying where it is deep enough to cover the roof */
+    let p=start.clone(),hd=new V3(rnd()-.5,rnd()-.5,rnd()-.5);hd.addScaledVector(p,-hd.dot(p)).normalize();const dirs=[p.clone()],STEP=2;
+    for(let s=0;s<len/STEP;s++){hd.applyAxisAngle(p,(rnd()-.5)*.9);const ax=new V3().crossVectors(p,hd).normalize(),q=p.clone().applyAxisAngle(ax,STEP/R).normalize();
+      if(-groundH(q)<need-.4)break;hd.applyAxisAngle(ax,STEP/R);hd.addScaledVector(q,-hd.dot(q)).normalize();p=q;dirs.push(p.clone());}
+    if(dirs.length<5)continue;
+    /* both mouths must open onto fairly level sea floor, not a cliff */
+    const mouthOK=(a,b)=>{const out=a.clone().multiplyScalar(2).sub(b).normalize(),o2=a.clone().lerp(out,1.6).normalize();return Math.abs(groundH(out)-groundH(a))<.45&&Math.abs(groundH(o2)-groundH(a))<.8;};
+    if(!mouthOK(dirs[0],dirs[1])||!mouthOK(dirs[dirs.length-1],dirs[dirs.length-2]))continue;
+    makeCave(dirs,ri,rnd);}}
+/* the centre line sits on the bed, low enough that the tube's floor is buried and you swim along the real sea floor */
+function makeCave(dirs,ri,rnd){
+  const ctrl=dirs.map(d=>d.clone().multiplyScalar(R+groundH(d)+ri*.62));
+  const curve=new THREE.CatmullRomCurve3(ctrl,false,'centripetal'),N=Math.max(24,(ctrl.length-1)*7),pts=curve.getSpacedPoints(N);
+  const cham=.3+rnd()*.4;                                         // where along it the chamber swells
+  const rad=pts.map((_,i)=>{const t=i/N;return ri*(1+.55*Math.exp(-(((t-cham)/.13)**2))+.08*Math.sin(t*23+rnd()*6));});
+  /* frames along the path, "up" = away from the planet */
+  const T_=[],Nn=[],Bn=[];for(let i=0;i<=N;i++){const t=(i<N?pts[i+1].clone().sub(pts[i]):pts[i].clone().sub(pts[i-1])).normalize(),up=pts[i].clone().normalize(),b=new V3().crossVectors(t,up).normalize(),n=new V3().crossVectors(b,t);T_.push(t);Nn.push(n);Bn.push(b);}
+  const S=16,jag=(i,j,o)=>1+.09*Math.sin(i*1.7+j*2.3+o)+.06*Math.sin(i*.6-j*3.1+o*2);
+  const shell=(outer)=>{const pos=[],uv=[],idx=[];
+    for(let i=0;i<=N;i++)for(let j=0;j<=S;j++){const a=j/S*Math.PI*2,r=(outer?rad[i]+CAVE_WALL:rad[i])*jag(i,j,outer?4:0);
+      const v=pts[i].clone().addScaledVector(Nn[i],Math.cos(a)*r).addScaledVector(Bn[i],Math.sin(a)*r);pos.push(v.x,v.y,v.z);uv.push(i/4,j/S*3);}
+    for(let i=0;i<N;i++)for(let j=0;j<S;j++){const a=i*(S+1)+j,b=a+1,c=a+S+2,d=a+S+1;if(outer)idx.push(a,b,c,a,c,d);else idx.push(a,c,b,a,d,c);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;};
+  /* the lip at each open end, joining the inner and outer walls */
+  const lip=i=>{const pos=[],idx=[],uv=[];for(let j=0;j<=S;j++){const a=j/S*Math.PI*2;for(const[o,r0]of[[0,rad[i]*jag(i,j,0)],[1,(rad[i]+CAVE_WALL)*jag(i,j,4)]]){const v=pts[i].clone().addScaledVector(Nn[i],Math.cos(a)*r0).addScaledVector(Bn[i],Math.sin(a)*r0);pos.push(v.x,v.y,v.z);uv.push(j/S*3,o);}}
+    for(let j=0;j<S;j++){const a=j*2;idx.push(a,a+1,a+3,a,a+3,a+2);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;};
+  const grp=new THREE.Group();for(const g of[shell(false),shell(true),lip(0),lip(N)]){const m=new THREE.Mesh(g,caveMat);m.castShadow=m.receiveShadow=true;m.userData.cave=1;grp.add(m);}
+  /* glowing pods clinging to the walls and floor, thickest in the chamber */
+  const pg=new THREE.IcosahedronGeometry(1,1);pg.userData=pg.userData||{};
+  for(let k=0;k<14+Math.round(rnd()*8);k++){const t=Math.min(1,Math.max(0,cham+(rnd()-.5)*(k<8?.3:.9))),i=Math.round(t*N),a=Math.PI*(.75+rnd()*1.5)+(rnd()<.5?0:Math.PI*.5);
+    const r=rad[i]*.93,pp=pts[i].clone().addScaledVector(Nn[i],Math.cos(a)*r).addScaledVector(Bn[i],Math.sin(a)*r);
+    if(pp.length()<R+groundH(pp.clone().normalize())+.05)continue;                     // buried in the sea floor
+    const m=new THREE.Mesh(pg,podMats[(rnd()*3)|0]);m.position.copy(pp);m.scale.setScalar(.09+rnd()*.12);grp.add(m);}
+  CAVE.g.add(grp);
+  const ctr=pts[N>>1].clone();let br=0;for(const q of pts)br=Math.max(br,q.distanceTo(ctr));
+  CAVE.list.push({pts,rad,ctr,br:br+3,len:N*curve.getLength()/N,grp});}
+
+/* how far your body pushes into cave rock at d, feet at y (0 = free). Two spheres: hips and chest. Open at both ends */
+function cavePen(d,y){if(!CAVE.list.length||y==null||y<-1e8)return 0;const u=d.clone().normalize();let pen=0;
+  for(const C of CAVE.list){const P0=u.clone().multiplyScalar(R+y);if(P0.distanceTo(C.ctr)>C.br)continue;
+    for(const hgt of[.45,1.3]){const P=u.clone().multiplyScalar(R+y+hgt),L=C.pts.length-1;let best=null;
+      for(let i=0;i<L;i++){const A=C.pts[i],B=C.pts[i+1],ab=_cv1.copy(B).sub(A),t0=_cv2.copy(P).sub(A).dot(ab)/ab.lengthSq();
+        const t=Math.max(0,Math.min(1,t0)),dist=_cv2.copy(A).addScaledVector(ab,t).distanceTo(P);
+        if(!best||dist<best.dist)best={dist,r:C.rad[i]+(C.rad[i+1]-C.rad[i])*t,open:(i===0&&t0<0)||(i===L-1&&t0>1)};}
+      /* nearest to the line beyond one of its ends: you're in front of a mouth, which is open */
+      if(!best||best.open)continue;const lo=best.r*.9-.32,hi=best.r+CAVE_WALL+.34;if(best.dist>lo&&best.dist<hi)pen=Math.max(pen,Math.min(best.dist-lo,hi-best.dist));}}
+  return pen;}
+const _cv1=new V3(),_cv2=new V3();
 /* ---------- loop ---------- */
 applyLevel();rebuild();commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
 function frame(){
-  devTopUp();
+  devTopUp();caveSync();
   hexG.visible=!!SET.hex&&!fp&&!intro;
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);wallCutStep(dt);
   const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
