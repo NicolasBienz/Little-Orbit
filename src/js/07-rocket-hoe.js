@@ -419,7 +419,7 @@ function tillMesh(ci){const G=pentGrid(),cl=G.cells[ci],c=cl.c,[e1,e2]=basisAt(c
   for(const r of ring){const m=c.clone().lerp(r,.7).normalize();pts.push(m.clone().multiplyScalar(hAt(m)+.045));uvs.push(uvOf(m));}
   for(const r of ring){pts.push(P(r));uvs.push(uvOf(r));}
   for(const p of pts)pos.push(p.x,p.y,p.z);for(const u of uvs)uv.push(u[0],u[1]);
-  for(let k=0;k<5;k++){const a=1+k,b=1+(k+1)%5,A=6+k,B=6+(k+1)%5;idx.push(0,a,b,a,A,B,a,B,b);}
+  const n=ring.length;for(let k=0;k<n;k++){const a=1+k,b=1+(k+1)%n,A=1+n+k,B=1+n+(k+1)%n;idx.push(0,a,b,a,A,B,a,B,b);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
   const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:TILL_TEX,roughness:.95,transparent:true,opacity:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));return m;}
 function hoeDig(){aimCenter();const h=ray.intersectObject(planet,false)[0];if(!h||h.distance>4.5)return toast('Aim the hoe at the ground in front of you');const d=h.point.clone().normalize();
