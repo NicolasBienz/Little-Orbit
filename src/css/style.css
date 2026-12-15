@@ -376,3 +376,10 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 .sw .pen{margin-top:8px;border-color:rgba(255,210,106,.6);color:#ffd26a;background:rgba(255,210,106,.08)}
 .sw .ren{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.sw .ren input{flex:1;min-width:120px;font:inherit;font-size:15px;padding:5px 8px;border-radius:9px;border:2px solid rgba(255,210,106,.6);background:rgba(0,0,0,.35);color:#fff}
 #scanBody canvas{display:block;margin:0 auto;max-width:300px;width:100%}
+
+/* your planet's card: two columns wide, two rows tall, with the turning globe */
+.sw.big{grid-column:1/-1;grid-row:span 2;align-items:center;gap:18px}
+.sw.big .hprev{width:min(52%,380px);height:250px;flex:none;border-radius:14px;background:radial-gradient(circle at 50% 50%,rgba(127,246,255,.10),rgba(0,0,0,0) 70%)}
+.sw.big .hpcv{width:100%;height:100%;display:block}
+.sw.big b{font-size:24px}.sw.big p{font-size:15px}
+@media (max-width:640px){.sw.big{flex-direction:column}.sw.big .hprev{width:100%}}

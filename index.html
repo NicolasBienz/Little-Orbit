@@ -385,6 +385,13 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 .sw .pen{margin-top:8px;border-color:rgba(255,210,106,.6);color:#ffd26a;background:rgba(255,210,106,.08)}
 .sw .ren{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.sw .ren input{flex:1;min-width:120px;font:inherit;font-size:15px;padding:5px 8px;border-radius:9px;border:2px solid rgba(255,210,106,.6);background:rgba(0,0,0,.35);color:#fff}
 #scanBody canvas{display:block;margin:0 auto;max-width:300px;width:100%}
+
+/* your planet's card: two columns wide, two rows tall, with the turning globe */
+.sw.big{grid-column:1/-1;grid-row:span 2;align-items:center;gap:18px}
+.sw.big .hprev{width:min(52%,380px);height:250px;flex:none;border-radius:14px;background:radial-gradient(circle at 50% 50%,rgba(127,246,255,.10),rgba(0,0,0,0) 70%)}
+.sw.big .hpcv{width:100%;height:100%;display:block}
+.sw.big b{font-size:24px}.sw.big p{font-size:15px}
+@media (max-width:640px){.sw.big{flex-direction:column}.sw.big .hprev{width:100%}}
 </style>
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -5155,7 +5162,28 @@ function arrive(){const F=flight;flight=null;if(F.rk)scene.remove(F.rk);document
   toast(msg,true);}
 /* ---------- the rocket screen brought up big: worlds to fly to, and (while you have no home of your own) the planet scanner.
    "Filtering planets" really makes one: the water share and size you pick, then the normal launch flies you there. ---------- */
-function openBigScreen(){try{document.exitPointerLock();}catch(e){}$('bigScr').hidden=false;renderBigScreen();}
+function openBigScreen(){try{document.exitPointerLock();}catch(e){}HP.stale=true;$('bigScr').hidden=false;renderBigScreen();}
+/* ---- the globe on your planet's card: a full little copy of the world (like the ones in the sky, but whole), turning slowly.
+   Its own small renderer; built when the screen opens, and stopped while the screen is closed ---- */
+const HP={r:null,cv:null,sc:null,cam:null,piv:null,g:null,id:null,stale:true,raf:0,last:0,sun:new V3(.55,.5,.67).normalize()};
+function homeStateFor(id){if(id==='nhome')return state.visit==='nhome'?state:(WORLDS.nhome?WORLDS.nhome.load():null);return!state.visit?state:slotState(homeSlot);}
+function homePreview(id){const host=$('homePrev');if(!host)return;
+  if(!HP.cv){HP.cv=document.createElement('canvas');HP.cv.className='hpcv';
+    try{HP.r=new THREE.WebGLRenderer({canvas:HP.cv,antialias:true,alpha:true});HP.r.setPixelRatio(Math.min(devicePixelRatio,1.5));HP.r.setClearColor(0,0);HP.r.toneMapping=renderer.toneMapping;HP.r.toneMappingExposure=renderer.toneMappingExposure;}catch(e){HP.r=null;}
+    HP.sc=new THREE.Scene();HP.sc.add(new THREE.HemisphereLight(0xeaf2ff,0x3a3020,1.25));const dl=new THREE.DirectionalLight(0xfff2dc,2.6);dl.position.copy(HP.sun).multiplyScalar(10);HP.sc.add(dl);
+    HP.cam=new THREE.PerspectiveCamera(28,1,.1,8000);HP.piv=new THREE.Group();HP.piv.rotation.x=.38;HP.sc.add(HP.piv);}
+  if(!HP.r){host.innerHTML='<i style="'+dotCSS(...WORLD_DOT[id])+';width:120px;height:120px"></i>';return;}
+  host.appendChild(HP.cv);
+  if(HP.stale||HP.id!==id||!HP.g){if(HP.g)HP.piv.remove(HP.g);HP.g=null;const st=homeStateFor(id);if(st){try{HP.g=buildMini(st,false);HP.piv.add(HP.g);}catch(e){console.warn('globe',e);}}HP.id=id;HP.stale=false;}
+  const w=Math.max(80,host.clientWidth),h=Math.max(80,host.clientHeight);HP.r.setSize(w,h,false);HP.cam.aspect=w/h;HP.cam.updateProjectionMatrix();
+  if(HP.g&&HP.g.userData.br==null){let br=HP.g.userData.R;HP.g.traverse(o=>{if(o.isMesh&&o.geometry){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();o.updateWorldMatrix(true,false);const c=o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);br=Math.max(br,c.length()+o.geometry.boundingSphere.radius*o.getWorldScale(new V3()).x*.6);}});HP.g.userData.br=Math.min(br,HP.g.userData.R*1.8);}
+  const Rf=HP.g?HP.g.userData.br:10,fit=Rf*1.12/Math.tan(HP.cam.fov*Math.PI/360)/Math.min(1,HP.cam.aspect);HP.cam.position.set(0,0,fit);HP.cam.lookAt(0,0,0);
+  if(!HP.raf){HP.last=performance.now();HP.raf=requestAnimationFrame(homeSpin);}}
+const _hq=new THREE.Quaternion();
+function homeSpin(now){if($('bigScr').hidden||!HP.cv||!HP.cv.isConnected){HP.raf=0;return;}const dt=Math.min(.05,(now-HP.last)/1000);HP.last=now;
+  if(HP.g){HP.g.rotation.y+=dt*.32;const U=HP.g.userData.U;if(U){HP.g.updateMatrixWorld(true);HP.g.getWorldQuaternion(_hq).invert();U.uLight.value.copy(HP.sun).applyQuaternion(_hq);U.uTime.value=now/1000;}
+    for(const o of HP.g.userData.anims||[])try{o.userData.anim(dt);}catch(e){}}
+  HP.r.render(HP.sc,HP.cam);HP.raf=requestAnimationFrame(homeSpin);}
 function closeBigScreen(){$('bigScr').hidden=true;if(SCAN.anim){cancelAnimationFrame(SCAN.anim);SCAN.anim=0;}try{lockPointer();}catch(e){}}
 const SCAN={water:25,size:0,name:'New Home',anim:0,seed:Math.random()*1000};
 function scanMin(){const H=slotState(homeSlot);return Math.round((H&&H.size)||(state.visit?20:state.size)||20);}
@@ -5178,14 +5206,16 @@ const storyLeft=()=>Math.max(0,(profile.level||0)-storyPicked().length);
 const storyOpen=id=>storyGot().includes(id);
 const dotCSS=(c1,c2)=>`background:radial-gradient(circle at 35% 30%,${c1},${c2})`;
 /* every world as a card, two to a row: your homes, your friend's planet, then the story worlds (unlocked or not) */
-function worldCard(id,{name,c,blurb,status,cls='',extra=''}){return`<div class="sw ${cls}" data-w="${id}"><i style="${dotCSS(c[0],c[1])}"></i><div class="t"><b>${esc(name)}</b>${blurb?`<p>${esc(blurb)}</p>`:''}${status}${extra}</div></div>`;}
+function worldCard(id,{name,c,blurb,status,cls='',extra='',pre=''}){return`<div class="sw ${cls}" data-w="${id}">${pre||`<i style="${dotCSS(c[0],c[1])}"></i>`}<div class="t"><b>${esc(name)}</b>${blurb?`<p>${esc(blurb)}</p>`:''}${status}${extra}</div></div>`;}
 function flyStatus(id){const r=worldRow(id);return{ok:r.ok,html:`<div class="st${r.ok?' fly':''}">${esc(r.note)}</div>`};}
 function renderWorldCards(){const left=storyLeft(),cards=[];
   $('storyLeft').textContent=left?`${left} unlock${left>1?'s':''} available`:(profile.level||0)<1?'repair the rocket first':'';
-  {const f=flyStatus('home');cards.push(worldCard('home',{name:worldName('home'),c:WORLD_DOT.home,blurb:"Where you crash-landed. It won't hold together much longer.",status:f.html,cls:f.ok?'ok':''}));}
-  if(WORLDS.nhome&&profile.newHome){const f=flyStatus('nhome'),H=profile.newHome;
+  /* your planet comes first, twice the size, with a little turning globe of it (buildings and all) */
+  const mine=WORLDS.nhome&&profile.newHome?'nhome':'home',globe='<div id="homePrev" class="hprev" aria-label="Your planet, turning"></div>';
+  if(mine==='nhome'){const f=flyStatus('nhome'),H=profile.newHome;
     const ren=renaming?`<div class="ren"><input id="renIn" maxlength="24" value="${esc(H.name)}" aria-label="New name"><button data-rensave="1">Save</button><button class="no" data-rencancel="1">Cancel</button></div>`:`<button class="pen" data-ren="1" title="Rename your planet">✏️ Rename</button>`;
-    cards.push(worldCard('nhome',{name:H.name,c:WORLD_DOT.nhome,blurb:`Your home · ${H.size} m across · ${H.water}% water`,status:f.html,cls:'home '+(f.ok&&!renaming?'ok':''),extra:ren}));}
+    cards.push(worldCard('nhome',{name:H.name,c:WORLD_DOT.nhome,blurb:`Your home · ${H.size} m across · ${H.water}% water`,status:f.html,cls:'home big '+(f.ok&&!renaming?'ok':''),extra:ren,pre:globe}));}
+  {const f=flyStatus('home'),big=mine==='home';cards.push(worldCard('home',{name:worldName('home'),c:WORLD_DOT.home,blurb:"Where you crash-landed. It won't hold together much longer.",status:f.html,cls:(big?'home big ':'')+(f.ok?'ok':''),pre:big?globe:''}));}
   {const f=flyStatus('pip');cards.push(worldCard('pip',{name:worldName('pip'),c:WORLD_DOT.pip,blurb:`Your friend ${FRIEND.name}'s planet.`,status:f.html,cls:f.ok?'ok':''}));}
   for(const W of STORY_WORLDS){const on=storyOpen(W.id),ask=storyAsk===W.id;let st,cls;
     if(on&&W.live){const f=flyStatus(W.id);st=f.html;cls='on '+(f.ok?'ok':'');}
@@ -5194,7 +5224,7 @@ function renderWorldCards(){const left=storyLeft(),cards=[];
     else if(left){st=`<div><button data-pick="${W.id}">Unlock</button></div>`;cls='';}
     else{st=`<div class="st">🔒 ${(profile.level||0)<1?'Repair the rocket to unlock a world':'Upgrade your rocket to unlock another world'}</div>`;cls='lock';}
     cards.push(worldCard(W.id,{name:W.name,c:W.c,blurb:W.blurb,status:st,cls}));}
-  $('bigWorlds').innerHTML=cards.join('');
+  $('bigWorlds').innerHTML=cards.join('');homePreview(mine);
   if(renaming){const inp=$('renIn');if(inp){inp.focus();inp.select();inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')renameHome(inp.value);if(e.key==='Escape'){renaming=false;renderWorldCards();}};}}}
 /* rename your planet, any time after you found it */
 function renameHome(v){const n=String(v||'').trim().slice(0,24);renaming=false;if(!n||!profile.newHome){renderWorldCards();return;}
