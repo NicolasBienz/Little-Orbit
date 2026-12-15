@@ -72,8 +72,8 @@ function rockGeo(s,seed=0){const g0=new THREE.DodecahedronGeometry(s,0),g=g0.ind
   g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('color',new THREE.BufferAttribute(col,3));return g;}
 /* ---------- the tree, modelled in Blender (tree.glb): a trunk with branches and 226 big separate leaves ---------- */
 const MODEL={},modelWait={};
-/* the rocket you fly: patched with planks at level 1, properly repaired from level 2 */
-function rkFixedKind(){try{return(profile.level||0)>=2?'repaired':'patched';}catch(e){return'patched';}}
+/* the rocket you fly: patched with planks at level 1, good as new (the intact model) from level 2 */
+function rkFixedKind(){try{return(profile.level||0)>=2?'intact':'patched';}catch(e){return'patched';}}
 function useModel(name,cb){if(MODEL[name])cb(MODEL[name]);else(modelWait[name]=modelWait[name]||[]).push(cb);}
 /* the models (made in Blender) are stored inside this page, so nothing has to be fetched */
 function loadModel(name,file,prep){const el=document.getElementById('model-'+file.replace(/\.json$/,''));if(!el){console.warn('missing model',file);return;}
@@ -162,7 +162,7 @@ function loadModel(name,file,prep){const el=document.getElementById('model-'+fil
   /* the hull's paint used to be per-corner colours, smeared between far-apart corners. Now it is drawn per pixel:
      the same layout (cream body, red bands and nose, soot and rust where the old colours were dark), with crisp edges,
      fine rust specks, scratches, panel seams and rivets, so it stays sharp up close */
-  const rkHullCompile=fixed=>sh=>{
+  const rkHullCompile=()=>sh=>{
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vObjP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvObjP=position;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vObjP;
@@ -186,10 +186,8 @@ float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,
   col*=.97+.06*hh(floor(P*220.));
   col=mix(col,INK,1.-aa(.07,lum));
   diffuseColor.rgb=col;}`);
-    /* repaired (rocket level 2): the bare-metal damage is filled and primed in flat grey, smaller and neater, and the holes are plated over */
-    if(fixed)sh.fragmentShader=sh.fragmentShader.replace('PATCH=vec3(.6,.38,.22)','PATCH=mix(vec3(.7,.72,.74),vec3(.6,.38,.22),step(.5,length(vObjP.xz)))')   /* the fins keep their tan paint */.replace('float isPatch=aa(.8,dv);','float isPatch=aa(.9,dv);').replace('abs(dv-.8)','abs(dv-.9)').replace('col=mix(col,INK,1.-aa(.07,lum));','col=mix(col,vec3(.55,.57,.6),1.-aa(.07,lum));');};
-  RKM.Hull.onBeforeCompile=rkHullCompile(false);RKM.Hull.customProgramCacheKey=()=>'rkhull-crisp';
-  RKM.HullFixed=RKM.Hull.clone();RKM.HullFixed.onBeforeCompile=rkHullCompile(true);RKM.HullFixed.customProgramCacheKey=()=>'rkhull-fixed';RKM.Metal.color.setScalar(1.35);RKM.Wood.color.setScalar(1.9);RKM.Rope.color.setScalar(1.7);
+};
+  RKM.Hull.onBeforeCompile=rkHullCompile();RKM.Hull.customProgramCacheKey=()=>'rkhull-crisp';RKM.Metal.color.setScalar(1.35);RKM.Wood.color.setScalar(1.9);RKM.Rope.color.setScalar(1.7);
   /* the ink outline: a black shell pushed out along the normals, drawn back faces only */
   const rkInk=new THREE.MeshBasicMaterial({color:0x0b0908,side:THREE.BackSide});rkInk.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*.017;');};rkInk.customProgramCacheKey=()=>'rkink';
   /* a bigger, see-through porthole: cut the hull (and the old little rim) away where the window goes, then add curved glass,
@@ -208,30 +206,13 @@ float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,
     const back=new THREE.Mesh(bend(WR+.05,-.2),RKM.Cabin);back.name='Cabin';sc.add(back);
     const seat=new THREE.Group();seat.name='SeatG';const sm=toonRk({color:0xc8462c});const s1=new THREE.Mesh(new THREE.BoxGeometry(.2,.04,.13),sm),s2=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.04),sm);
     s1.position.set(0,Y0-.13,Rc(Y0)-.17);s2.position.set(0,Y0-.03,Rc(Y0)-.25);s1.name=s2.name='Seat';seat.add(s1,s2);sc.add(seat);}
-  /* ---- rocket level 2: the patched rocket, properly repaired. The wooden planks become riveted steel plates bent to the hull,
-     the rope lashings and loose cables become neat steel cable and clamp bands, the cracked porthole gets new glass, and the
-     bare patches are filled and primed grey. Clearly fixed up, not new ---- */
-  const cPlate=tex(256,256,(x,w,h)=>{x.fillStyle='#a9b3bb';x.fillRect(0,0,w,h);
-    for(let i=0;i<70;i++){x.strokeStyle=`rgba(${Math.random()<.5?255:70},${Math.random()<.5?255:80},${Math.random()<.5?255:90},.18)`;x.lineWidth=1;x.beginPath();const y=rnd(0,h),x0=rnd(0,w);x.moveTo(x0,y);x.lineTo(x0+rnd(10,50),y+rnd(-3,3));x.stroke();}   // brushed scratches
-    x.fillStyle='rgba(120,80,40,.18)';for(let i=0;i<6;i++){x.beginPath();x.ellipse(rnd(0,w),rnd(0,h),rnd(6,18),rnd(3,8),rnd(0,3),0,7);x.fill();}   // a little weathering
-    x.strokeStyle='#4a5258';x.lineWidth=6;x.strokeRect(10,10,w-20,h-20);
-    for(const[px,py]of[[0,0],[1,0],[0,1],[1,1],[.5,0],[.5,1],[0,.5],[1,.5]]){const cx=22+px*(w-44),cy=22+py*(h-44);x.fillStyle='#3b4247';x.beginPath();x.arc(cx,cy,9,0,7);x.fill();x.fillStyle='#d4dbe0';x.beginPath();x.arc(cx-2,cy-2,4,0,7);x.fill();}});
-  const cCable=tex(128,64,(x,w,h)=>{x.fillStyle='#7e8992';x.fillRect(0,0,w,h);x.strokeStyle='#4c555c';x.lineWidth=5;for(let i=-4;i<12;i++){x.beginPath();x.moveTo(i*14,0);x.lineTo(i*14+h*.7,h);x.stroke();}
-    x.strokeStyle='rgba(230,240,245,.55)';x.lineWidth=2;for(let i=-4;i<12;i++){x.beginPath();x.moveTo(i*14+6,0);x.lineTo(i*14+6+h*.7,h);x.stroke();}});
-  cPlate.wrapS=cPlate.wrapT=cCable.wrapS=cCable.wrapT=THREE.RepeatWrapping;
-  RKM.Plate=toonRk({map:cPlate,side:THREE.DoubleSide});RKM.Plate.color.setScalar(1.15);RKM.Cable=toonRk({map:cCable});RKM.Cable.color.setScalar(1.2);
-  /* files: rocket_intact (before the crash), rocket_level_0 (the wreck), rocket_level_1 (patched with planks and rope),
-     rocket_level_2 (repaired: steel plates, hatch and conduit, steel cable). Inside the game they keep their old kinds */
-  const RK_FILE={intact:'rocket_intact',junk:'rocket_level_0',patched:'rocket_level_1'};
+  /* files: rocket_level_0 (the wreck), rocket_level_1 (patched with planks and rope), rocket_level_2 (good as new: also the
+     rocket you arrive in, before the crash). Inside the game they keep their old kinds */
+  const RK_FILE={intact:'rocket_level_2',junk:'rocket_level_0',patched:'rocket_level_1'};
   for(const k of['intact','junk','patched'])loadModel('rocket_'+k,RK_FILE[k]+'.json',sc=>{rkWindow(sc);const ms=[];sc.traverse(o=>{if(o.isMesh)ms.push(o);});
     for(const o of ms){const n=o.name;if(n==='Seat'){const ink=new THREE.Mesh(o.geometry,rkInk);ink.raycast=()=>{};o.add(ink);continue;}const key=Object.keys(RKM).sort((a,b)=>b.length-a.length).find(m=>n.startsWith(m))||'Metal';o.material=RKM[key];
       if(key!=='Dark'&&key!=='Cabin'&&!key.startsWith('Glass')&&o.geometry.attributes.normal){const ink=new THREE.Mesh(o.geometry,rkInk);ink.userData.ink=1;ink.raycast=()=>{};o.add(ink);}}
 });
-  /* level 2 comes already cut for the porthole, with its cabin, seat, plates, hatch and conduit: just dress it */
-  loadModel('rocket_repaired','rocket_level_2.json',sc=>{const seatM=toonRk({color:0xc8462c}),MAP={Hull:'HullFixed',Rope:'Cable',Conduit:'Cable',MetalPlate:'Plate',GlassCracked:'Glass',MetalRim:'Metal',Cabin:'Cabin',Dark:'Dark',Metal:'Metal'};
-    const ms=[];sc.traverse(o=>{if(o.isMesh)ms.push(o);});
-    for(const o of ms){const n=o.name.replace(/[._]\d+$/,'');if(n==='Seat'){o.material=seatM;}else{o.material=RKM[MAP[n]||'Metal'];}
-      const noInk=n==='Dark'||n==='Cabin'||n==='GlassCracked'||n==='MetalPlate';if(!noInk&&o.geometry.attributes.normal){const ink=new THREE.Mesh(o.geometry,rkInk);ink.userData.ink=1;ink.raycast=()=>{};o.add(ink);}}});
   loadModel('fish','wingfish.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o.name.startsWith('Body')?skinM:o.name.startsWith('Eyes')?eyeM:o.name.startsWith('Fins')?finM:wingM;}));
   /* every fish gets its own copy of the materials, so each one can swim with its own rhythm */
   const BODY_GLSL=`float tw=1.-smoothstep(-.36,.12,transformed.z);transformed.x+=uAmp*(.12+tw*tw)*sin(uPh-transformed.z*9.);`;
