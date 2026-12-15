@@ -156,7 +156,7 @@ function starter(size=20,th='earth'){
    in the player's own Claude account (private to them), so saves follow them to other devices ---------- */
 const FKEY='neon-orbit-friend-v1',KEY='neon-orbit-save-v3',LKEY='neon-orbit-worlds-v1',SLOTS=10;
 /* worlds from the old planet-wide grid move to lots: what was bought goes to Storage, walls and floors are refunded */
-const fixUp=o=>{if(!o||!o.items)return null;if(o.size==null){const L=OLD_LEVELS[o.level||0]||OLD_LEVELS[0];o.size=L.d;o.theme=L.th;}o.doors=o.doors||{};o.storage=o.storage||{};o.level=o.level||0;o.savedAt=o.savedAt||0;o.credits=o.credits||0;
+const fixUp=o=>{if(!o||!o.items)return null;if(!DEV_CREDITS&&o.devReal!=null){o.credits=o.devReal;delete o.devReal;}if(o.size==null){const L=OLD_LEVELS[o.level||0]||OLD_LEVELS[0];o.size=L.d;o.theme=L.th;}o.doors=o.doors||{};o.storage=o.storage||{};o.level=o.level||0;o.savedAt=o.savedAt||0;o.credits=o.credits||0;
   if(o.v!==2){for(const it of Object.values(o.items||{}))if(ITEM_BY[it.type])o.storage[it.type]=(o.storage[it.type]||0)+1;
     for(const d of Object.values(o.doors||{}))if(DOOR_BY[d.type])o.storage[d.type]=(o.storage[d.type]||0)+1;
     for(const w of Object.values(o.walls||{}))o.credits+=WALL_BY[w.style]?.price||0;for(const f of Object.values(o.floors||{}))o.credits+=FLOOR_BY[f.style]?.price||0;
@@ -231,7 +231,7 @@ const changed=()=>{if(pending){undoStack.push(pending);if(undoStack.length>80)un
 function undo(){if(moving){setTool('look');return toast('Move cancelled');}const s=undoStack.pop();if(!s)return toast('Nothing to undo');redoStack.push(JSON.stringify(state));state=JSON.parse(s);applyLevel();rebuild();commit();renderTray();}
 function redo(){if(moving){setTool('look');}const s=redoStack.pop();if(!s)return toast('Nothing to redo');undoStack.push(JSON.stringify(state));state=JSON.parse(s);applyLevel();rebuild();commit();renderTray();}
 
-function commit(){save();$('credits').textContent='₵ '+fmt(state.credits);hoverKey='~';$('bUndo').disabled=!undoStack.length;$('bRedo').disabled=!redoStack.length;renderWorlds();
+function commit(){devTopUp(state);save();$('credits').textContent=DEV_CREDITS?'₵ ∞':'₵ '+fmt(state.credits);hoverKey='~';$('bUndo').disabled=!undoStack.length;$('bRedo').disabled=!redoStack.length;renderWorlds();
   if(state._moved){delete state._moved;setTimeout(()=>toast('Buildings now go on lots · everything you owned is in Storage',true),600);}}
 
 /* ---------- theme ---------- */

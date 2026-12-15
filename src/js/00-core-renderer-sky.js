@@ -10,6 +10,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 {
 const V3=THREE.Vector3;
 let R=10;const WALL_H=3;
+/* TESTING ONLY: endless credits while the game is being made. Set to false for release: each world then gets back
+   the credits it really had when this was first switched on (kept in devReal) */
+const DEV_CREDITS=true,DEV_CR=1e9;
+function devTopUp(st){if(!DEV_CREDITS||!st)return;if(st.devReal==null)st.devReal=st.credits||0;if(st.credits<DEV_CR/10)st.credits=DEV_CR;}
 /* planet sizes: the first three are the farm planet, 50 m and up is the neon city */
 const OLD_LEVELS=[{d:20,p:0,th:'earth'},{d:30,p:3000,th:'earth'},{d:40,p:8000,th:'earth'},{d:50,p:20000,th:'cyber'},{d:100,p:45000,th:'cyber'},{d:200,p:90000,th:'cyber'}];
 const $=id=>document.getElementById(id);

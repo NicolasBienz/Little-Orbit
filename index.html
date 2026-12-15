@@ -563,6 +563,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 {
 const V3=THREE.Vector3;
 let R=10;const WALL_H=3;
+/* TESTING ONLY: endless credits while the game is being made. Set to false for release: each world then gets back
+   the credits it really had when this was first switched on (kept in devReal) */
+const DEV_CREDITS=true,DEV_CR=1e9;
+function devTopUp(st){if(!DEV_CREDITS||!st)return;if(st.devReal==null)st.devReal=st.credits||0;if(st.credits<DEV_CR/10)st.credits=DEV_CR;}
 /* planet sizes: the first three are the farm planet, 50 m and up is the neon city */
 const OLD_LEVELS=[{d:20,p:0,th:'earth'},{d:30,p:3000,th:'earth'},{d:40,p:8000,th:'earth'},{d:50,p:20000,th:'cyber'},{d:100,p:45000,th:'cyber'},{d:200,p:90000,th:'cyber'}];
 const $=id=>document.getElementById(id);
@@ -1525,7 +1529,7 @@ function starter(size=20,th='earth'){
    in the player's own Claude account (private to them), so saves follow them to other devices ---------- */
 const FKEY='neon-orbit-friend-v1',KEY='neon-orbit-save-v3',LKEY='neon-orbit-worlds-v1',SLOTS=10;
 /* worlds from the old planet-wide grid move to lots: what was bought goes to Storage, walls and floors are refunded */
-const fixUp=o=>{if(!o||!o.items)return null;if(o.size==null){const L=OLD_LEVELS[o.level||0]||OLD_LEVELS[0];o.size=L.d;o.theme=L.th;}o.doors=o.doors||{};o.storage=o.storage||{};o.level=o.level||0;o.savedAt=o.savedAt||0;o.credits=o.credits||0;
+const fixUp=o=>{if(!o||!o.items)return null;if(!DEV_CREDITS&&o.devReal!=null){o.credits=o.devReal;delete o.devReal;}if(o.size==null){const L=OLD_LEVELS[o.level||0]||OLD_LEVELS[0];o.size=L.d;o.theme=L.th;}o.doors=o.doors||{};o.storage=o.storage||{};o.level=o.level||0;o.savedAt=o.savedAt||0;o.credits=o.credits||0;
   if(o.v!==2){for(const it of Object.values(o.items||{}))if(ITEM_BY[it.type])o.storage[it.type]=(o.storage[it.type]||0)+1;
     for(const d of Object.values(o.doors||{}))if(DOOR_BY[d.type])o.storage[d.type]=(o.storage[d.type]||0)+1;
     for(const w of Object.values(o.walls||{}))o.credits+=WALL_BY[w.style]?.price||0;for(const f of Object.values(o.floors||{}))o.credits+=FLOOR_BY[f.style]?.price||0;
@@ -1600,7 +1604,7 @@ const changed=()=>{if(pending){undoStack.push(pending);if(undoStack.length>80)un
 function undo(){if(moving){setTool('look');return toast('Move cancelled');}const s=undoStack.pop();if(!s)return toast('Nothing to undo');redoStack.push(JSON.stringify(state));state=JSON.parse(s);applyLevel();rebuild();commit();renderTray();}
 function redo(){if(moving){setTool('look');}const s=redoStack.pop();if(!s)return toast('Nothing to redo');undoStack.push(JSON.stringify(state));state=JSON.parse(s);applyLevel();rebuild();commit();renderTray();}
 
-function commit(){save();$('credits').textContent='₵ '+fmt(state.credits);hoverKey='~';$('bUndo').disabled=!undoStack.length;$('bRedo').disabled=!redoStack.length;renderWorlds();
+function commit(){devTopUp(state);save();$('credits').textContent=DEV_CREDITS?'₵ ∞':'₵ '+fmt(state.credits);hoverKey='~';$('bUndo').disabled=!undoStack.length;$('bRedo').disabled=!redoStack.length;renderWorlds();
   if(state._moved){delete state._moved;setTimeout(()=>toast('Buildings now go on lots · everything you owned is in Storage',true),600);}}
 
 /* ---------- theme ---------- */
@@ -4538,6 +4542,7 @@ function alienWarnStep(){if(!AW)return;const now=performance.now(),dt=Math.min(.
 applyLevel();rebuild();commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
 function frame(){
+  devTopUp(state);
   hexG.visible=!!SET.hex&&!fp&&!intro;
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);wallCutStep(dt);
   const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
@@ -4608,7 +4613,7 @@ function makeNewHome(o){const size=Math.round(o.size),R0=size/2,keepR=R;
 function registerNewHome(){const H=profile.newHome;if(!H)return;WORLDS.nhome={name:H.name,pos:new V3(...H.pos),req:2,key:HKEY,load:newHomeState,dur:12};}
 registerNewHome();
 function createNewHome(o){const size=Math.round(o.size),s=makeNewHome(o);s.savedAt=Date.now();
-  /* your coins come with you */const home=slotState(homeSlot)||state;s.credits=home.credits||0;home.credits=0;
+  /* your coins come with you */const home=slotState(homeSlot)||state;if(home.devReal!=null){s.credits=home.devReal;home.devReal=0;}else{s.credits=home.credits||0;home.credits=0;}
   /* it hangs in the sky away from the others, further out the bigger it is so it never fills the view */
   const dir=new V3(-.55,-.35,-.76).normalize(),pos=dir.multiplyScalar(170+size*2.4);
   try{localStorage.setItem(HKEY,JSON.stringify(s));}catch(e){}pushNewHome(s);profile.newHome={name:o.name,size,water:o.water,pos:pos.toArray()};saveProfile();registerNewHome();
