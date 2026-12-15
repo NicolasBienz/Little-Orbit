@@ -41,7 +41,20 @@ function makeNoirWorld(){const size=26,s={v:2,noirV:1,size,theme:'noir',name:'In
     genNature(s);for(const it of Object.values(s.items))if(it.type==='pine'){it.type='ntree';it.placed=1;}
   }finally{R=keep;}return s;}
 /* ---- the worlds you can fly between ---- */
-const WORLDS={pip:{name:FRIEND.planet,pos:MINI_POS,req:1,key:FKEY,load:friendState,dur:10},noir:{name:'Inkwell',pos:NOIR_POS,req:2,key:NKEY,load:noirState,dur:15}};
+const WORLDS={pip:{name:FRIEND.planet,pos:MINI_POS,req:1,key:FKEY,load:friendState,dur:10},noir:{name:'Inkwell',pos:NOIR_POS,req:9,key:NKEY,load:noirState,dur:15}};
+/* ---- your new home: a planet made to order with the rocket's planet scanner (rocket level 2, while you have no home yet) ---- */
+const HKEY='neon-orbit-newhome-v1';
+function newHomeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(HKEY)||'null'));}catch(e){}return st;}
+function registerNewHome(){const H=profile.newHome;if(!H)return;WORLDS.nhome={name:H.name,pos:new V3(...H.pos),req:2,key:HKEY,load:newHomeState,dur:12};}
+registerNewHome();
+function createNewHome(o){const size=Math.round(o.size),R0=size/2,keepR=R;
+  const s={v:2,size,theme:'earth',name:o.name,credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:4,lakes:[],rivers:[],target:o.water/100}};
+  R=R0;try{genWater(s);genNature(s);}finally{R=keepR;}
+  /* your coins come with you */const home=slotState(homeSlot)||state;s.credits=home.credits||0;home.credits=0;
+  /* it hangs in the sky away from the others, further out the bigger it is so it never fills the view */
+  const dir=new V3(-.55,-.35,-.76).normalize(),pos=dir.multiplyScalar(170+size*2.4);
+  try{localStorage.setItem(HKEY,JSON.stringify(s));}catch(e){}profile.newHome={name:o.name,size,water:o.water,pos:pos.toArray()};saveProfile();registerNewHome();
+  if(!state.visit)save();return s;}
 const here=()=>state.visit?(state.visit===1?'pip':state.visit):'home';
 const worldName=id=>id==='home'?'Provisional Home':WORLDS[id].name;
 const posOf=id=>id==='home'?WORLDS[here()]?.pos||MINI_POS:WORLDS[id].pos;
@@ -70,7 +83,7 @@ function buildMini(st,cull=true){const g=new THREE.Group(),sv={R,state,cut:cutaw
   }finally{R=sv.R;state=sv.state;cutaway=sv.cut;showAll=sv.show;LF.clear();for(const[k,v]of sv.LFe)LF.set(k,v);}
   g.userData.R=Rf;g.userData.anims=anims;g.userData.culled=cull;return g;}
 function refreshMini(){miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);if(m.imp)scene.remove(m.imp);}minis.clear();const cur=here();
-  for(const id of['home','pip','noir']){if(id===cur)continue;try{const st=loadWorld(id);if(!st)continue;const g=buildMini(st);const pos=posOf(id);g.position.copy(pos);
+  for(const id of['home',...Object.keys(WORLDS)]){if(id===cur)continue;try{const st=loadWorld(id);if(!st)continue;const g=buildMini(st);const pos=posOf(id);g.position.copy(pos);
     g.userData.q0=new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),pos.clone().negate().normalize());scene.add(g);const m={id,g,st,npc:null};
     if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}}
   try{uploadWater();uploadLots();}catch(e){}}
@@ -274,11 +287,57 @@ function arrive(){const F=flight;flight=null;if(F.rk)scene.remove(F.rk);document
   refreshMini();const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();
   if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},120);
-  let msg=F.dest==='home'?'Home again!':F.dest==='pip'?`Touchdown on ${FRIEND.planet}! Press F to see what ${FRIEND.name} is up to`:'Touchdown in Inkwell.';
+  profile.loc=F.dest==='home'?null:F.dest;saveProfile();
+  let msg=F.dest==='nhome'?`Welcome to ${worldName('nhome')} · your new home!`:F.dest==='home'?'Back on Provisional Home':F.dest==='pip'?`Touchdown on ${FRIEND.planet}! Press F to see what ${FRIEND.name} is up to`:'Touchdown in Inkwell.';
   if(F.dest==='noir'&&!profile.noir){profile.noir=1;saveProfile();renderTray();setTimeout(()=>toast('New building style unlocked: Ink & Paper. Walls, floors, stairs and furniture, in every world',true),3500);}
   toast(msg,true);}
+/* ---------- the rocket screen brought up big: worlds to fly to, and (while you have no home of your own) the planet scanner.
+   "Filtering planets" really makes one: the water share and size you pick, then the normal launch flies you there. ---------- */
+function openBigScreen(){try{document.exitPointerLock();}catch(e){}$('bigScr').hidden=false;renderBigScreen();}
+function closeBigScreen(){$('bigScr').hidden=true;if(SCAN.anim){cancelAnimationFrame(SCAN.anim);SCAN.anim=0;}try{lockPointer();}catch(e){}}
+const SCAN={water:25,size:0,name:'New Home',anim:0,seed:Math.random()*1000};
+function scanMin(){const H=slotState(homeSlot);return Math.round((H&&H.size)||(state.visit?20:state.size)||20);}
+function renderBigScreen(){
+  $('bigWorlds').innerHTML=['home','pip','noir',...(WORLDS.nhome?['nhome']:[])].map(id=>{const r=worldRow(id),[c1,c2]=WORLD_DOT[id]||['#ccc','#666'];
+    return`<div class="bw${r.ok?' ok':''}" data-w="${id}"><i style="background:radial-gradient(circle at 35% 30%,${c1},${c2})"></i><b>${esc(worldName(id))}</b><span>${esc(r.note)}</span></div>`;}).join('');
+  const B=$('scanBody');
+  if(profile.newHome){B.innerHTML=`<p>You found your home: <b style="color:#ffd26a">${esc(profile.newHome.name)}</b>, ${profile.newHome.size} m across, ${profile.newHome.water}% water. Fly there from the list.</p>`;return;}
+  const mn=scanMin();if(!SCAN.size||SCAN.size<mn)SCAN.size=Math.min(120,Math.max(mn,Math.round((mn+120)/2/5)*5));
+  B.innerHTML=`<p>Filter planets to find a new home before this one blows up.</p><canvas id="scanPrev" width="440" height="440"></canvas>
+    <div class="row"><label for="scW">Water <b id="scWv">${SCAN.water}%</b></label><input id="scW" type="range" min="5" max="60" step="1" value="${SCAN.water}"></div>
+    <div class="row"><label for="scS">Size <b id="scSv">${SCAN.size} m</b></label><input id="scS" type="range" min="${mn}" max="120" step="1" value="${SCAN.size}"></div>
+    <div class="row"><label for="scN">Name</label><input id="scN" type="text" maxlength="24" value="${esc(SCAN.name)}"></div>
+    <button id="scanGo">Scan & launch ▶</button><div id="scanMsg"></div>`;
+  $('scW').oninput=e=>{SCAN.water=+e.target.value;$('scWv').textContent=SCAN.water+'%';drawScan();};
+  $('scS').oninput=e=>{SCAN.size=+e.target.value;$('scSv').textContent=SCAN.size+' m';drawScan();};
+  $('scN').oninput=e=>{SCAN.name=e.target.value;};$('scanGo').onclick=runScan;drawScan();}
+/* the preview: a planet drawn to scale against the biggest size, with about the chosen share of water */
+function drawScan(sweep){const cv=$('scanPrev');if(!cv)return;const x=cv.getContext('2d'),W=cv.width,c=W/2;x.clearRect(0,0,W,W);
+  x.strokeStyle='rgba(64,224,160,.25)';x.lineWidth=2;for(const r of[.25,.5,.75,.98]){x.beginPath();x.arc(c,c,r*c,0,7);x.stroke();}
+  const mn=scanMin(),rad=c*(.32+.62*(SCAN.size-mn)/Math.max(1,120-mn));
+  x.save();x.beginPath();x.arc(c,c,rad,0,7);x.clip();const g=x.createRadialGradient(c-rad*.35,c-rad*.4,rad*.1,c,c,rad);g.addColorStop(0,'#7fd86e');g.addColorStop(1,'#2e7a34');x.fillStyle=g;x.fillRect(0,0,W,W);
+  /* seas: blobs whose total area is the chosen share of the disc */
+  let rnd=SCAN.seed;const R1=()=>(rnd=(rnd*9301+49297)%233280)/233280;const n=Math.max(2,Math.round(3+SCAN.water/10)),A=Math.PI*rad*rad*SCAN.water/100*1.25;
+  x.fillStyle='#3a8ee0';for(let k=0;k<n;k++){const a=R1()*7,d=Math.sqrt(R1())*rad*.8,r=Math.sqrt(A/n/Math.PI)*(.7+.6*R1());x.beginPath();x.ellipse(c+Math.cos(a)*d,c+Math.sin(a)*d,r,r*(.7+.5*R1()),R1()*3,0,7);x.fill();}
+  const sh=x.createRadialGradient(c-rad*.4,c-rad*.45,rad*.2,c,c,rad*1.05);sh.addColorStop(0,'rgba(255,255,255,.18)');sh.addColorStop(.7,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.45)');x.fillStyle=sh;x.fillRect(0,0,W,W);x.restore();
+  if(sweep!=null){x.save();x.translate(c,c);x.rotate(sweep);const sg=x.createLinearGradient(0,0,c,0);sg.addColorStop(0,'rgba(64,224,160,.55)');sg.addColorStop(1,'rgba(64,224,160,0)');
+    x.fillStyle=sg;x.beginPath();x.moveTo(0,0);x.arc(0,0,c*.98,-.5,0);x.closePath();x.fill();x.restore();}}
+function runScan(){const go=$('scanGo');if(!go||go.disabled)return;const name=(SCAN.name||'').trim()||'New Home',fuel=(profile.engSeed||0)+(profile.res.birdseed||0)+(rinv().birdseed||0);
+  if(!fuel){$('scanMsg').textContent='The bird needs birdseed to fly';return;}
+  go.disabled=true;$('scanMsg').textContent='Scanning…';const t0=performance.now();try{tone(300,900,1.4,'sine',.05);}catch(e){}
+  const step=()=>{const t=(performance.now()-t0)/1000;drawScan(t*5);
+    if(t<1.8){SCAN.anim=requestAnimationFrame(step);return;}SCAN.anim=0;
+    $('scanMsg').textContent=`Planet found: ${name} · ${SCAN.size} m · ${SCAN.water}% water`;try{[660,880,1100].forEach((f,i)=>tone(f,f,.12,'square',.05,i*.1));}catch(e){}
+    setTimeout(()=>{createNewHome({name,size:SCAN.size,water:SCAN.water});refreshMini();$('bigScr').hidden=true;try{lockPointer();}catch(e){}renderCock();
+      if(!launchTo('nhome'))toast('Could not launch');},1100);};
+  step();}
+$('bigX').onclick=closeBigScreen;
+$('bigWorlds').addEventListener('click',e=>{const w=e.target.closest('.bw.ok');if(!w)return;$('bigScr').hidden=true;try{lockPointer();}catch(err){}launchTo(w.dataset.w);});
+addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('bigScr').hidden){e.stopPropagation();closeBigScreen();}},true);
+/* living on your new home: start there, not on Provisional Home */
+if(profile.loc==='nhome'&&WORLDS.nhome){const st=newHomeState();if(st){st.visit='nhome';homeSlot=active;enterWorld(st,active);}}
 /* a rocket that was left "away" (page closed mid-visit) comes home on its own */
-{const w=Object.values(state.items||{}).find(x=>x.type==='wreck'&&x.away);if(w){delete w.away;delete w.float;w.land=1;}}
+if(!state.visit){const w=Object.values(state.items||{}).find(x=>x.type==='wreck'&&x.away);if(w){delete w.away;delete w.float;w.land=1;}}
 setTimeout(refreshMini,1500);
 setTool('pick');$('boot').remove();frame();
 }

@@ -150,7 +150,7 @@ function genWater(st){
     /* water covers a set share of the planet: each world picks 24-44% once and lakes are added (merging into seas) until it is reached, never above 50% */
     W.target=W.target||(.24+Math.random()*.2);const cov=()=>FIB.reduce((a,d)=>a+(waterDist(d,W)<0?1:0),0)/FIB.length;let c=cov();
     for(let k=0;k<500&&c<W.target&&W.lakes.length<MAXL;k++){const d=new V3().randomDirection(),rr=Math.max(MINR,(.3+Math.random()*.5)*R0);
-      if(!clear(d,rr*1.2+.8,false))continue;W.lakes.push([...d.toArray(),rr]);const c2=cov();if(c2>.5){W.lakes.pop();continue;}c=c2;}
+      if(!clear(d,rr*1.2+.8,false))continue;W.lakes.push([...d.toArray(),rr]);const c2=cov();if(c2>Math.max(.5,W.target+.06)){W.lakes.pop();continue;}c=c2;}
     for(let k=0;k<200&&W.rivers.length<nr;k++){
       if(!W.lakes.length)break;const L=W.lakes[(Math.random()*W.lakes.length)|0];let p=new V3(L[0],L[1],L[2]);
       let h=new V3().randomDirection();h.addScaledVector(p,-h.dot(p)).normalize();const w=(.4+Math.random()*.3)*sc,pts=[];

@@ -240,14 +240,14 @@ function unmountScreen(){if(CK.g){CK.g.parent?.remove(CK.g);CK.g=null;CK.scr=nul
 /* what a world's row says, and whether you can fly there */
 function worldRow(id){const L=profile.level,req=id==='home'?0:WORLDS[id]?.req||1,fuel=(profile.engSeed||0)+(profile.res.birdseed||0)+(rinv().birdseed||0);
   if(id===here())return{ok:false,note:"You're here"};if(L<1)return{ok:false,note:'Repair the rocket first'};if(L<req)return{ok:false,note:`Needs rocket level ${req}`};if(!fuel)return{ok:false,note:'No birdseed'};return{ok:true,note:'Fly ▶'};}
-const WORLD_DOT={home:['#5fd068','#2e8a3a'],pip:['#6aa8ff','#2f5fb8'],noir:['#f2f2f2','#222222']};
+const WORLD_DOT={home:['#5fd068','#2e8a3a'],pip:['#6aa8ff','#2f5fb8'],noir:['#f2f2f2','#222222'],nhome:['#ffd26a','#c9742a']};
 function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d'),W=CK_W,H=CK_H;CK.btns=[];
   /* a calm dark screen with a faint glow */
   const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0e1a2a');bg.addColorStop(1,'#081019');x.fillStyle=bg;x.fillRect(0,0,W,H);
   for(let y=0;y<H;y+=4){x.fillStyle='rgba(255,255,255,.018)';x.fillRect(0,y,W,1);}
   const font=(w,sz)=>`${w} ${sz}px system-ui,'Segoe UI',Roboto,sans-serif`;x.textBaseline='middle';
   x.font=font(800,72);x.fillStyle='#ffffff';x.textAlign='left';x.fillText('Worlds:',56,84);
-  const ids=['home','pip','noir'];let y=160;const rh=148,gap=18;
+  const ids=['home','pip','noir',...(WORLDS.nhome?['nhome']:[])];let y=160;const gap=14,rh=Math.min(148,Math.floor((H-160-140)/ids.length)-gap);
   for(const id of ids){const r=worldRow(id),hv=CK.hover==='w:'+id&&r.ok;
     /* the row */x.fillStyle=hv?'rgba(64,224,160,.22)':r.ok?'rgba(255,255,255,.07)':'rgba(255,255,255,.03)';const rr=(X,Y,w,h,rad)=>{x.beginPath();x.roundRect(X,Y,w,h,rad);};rr(40,y,W-80,rh,22);x.fill();
     if(r.ok){x.lineWidth=hv?6:3;x.strokeStyle=hv?'#40e0a0':'rgba(64,224,160,.55)';rr(40,y,W-80,rh,22);x.stroke();}
@@ -259,16 +259,22 @@ function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d')
   /* repairs: smaller, at the bottom */
   const bw=300,bh=88,bx=(W-bw)/2,by=H-bh-30,hv=CK.hover==='repair';x.fillStyle=hv?'rgba(255,210,74,.25)':'rgba(255,255,255,.06)';x.beginPath();x.roundRect(bx,by,bw,bh,20);x.fill();x.lineWidth=hv?5:3;x.strokeStyle=hv?'#ffd24a':'rgba(255,210,74,.6)';x.beginPath();x.roundRect(bx,by,bw,bh,20);x.stroke();
   x.font=font(700,46);x.fillStyle='#ffd24a';x.textAlign='center';x.fillText('🔧 Repairs',W/2,by+bh/2);CK.btns.push({id:'repair',X:bx,Y:by,w:bw,h:bh});
+  if(profile.level>=2){x.font=font(700,34);x.fillStyle=CK.hover==='big'?'#7ff6ff':'rgba(127,246,255,.75)';x.textAlign='right';x.fillText('🛰 ⤢',W-56,84);}
   CK.tex.needsUpdate=true;}
 /* clicks and hover on the screen: a ray from the dot onto it */
 function screenHit(cx,cy){if(!CK.scr)return null;ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObject(CK.scr,false)[0];if(!h||!h.uv)return null;
   const X=h.uv.x*CK_W,Y=(1-h.uv.y)*CK_H;return CK.btns.find(b=>X>=b.X&&X<=b.X+b.w&&Y>=b.Y&&Y<=b.Y+b.h)||{id:null};}
-function screenHover(cx,cy){const b=screenHit(cx,cy),id=b?.id||null;canvas.style.cursor=id?'pointer':'';if(id!==CK.hover){CK.hover=id;renderCock();}}
-function screenClick(cx,cy){const b=screenHit(cx,cy);if(!b?.id)return;const k=b.id,S=rinv();try{tone(660,880,.06,'square',.04);}catch(e){}
-  if(k.startsWith('w:')){const dest=k.slice(2);if(!worldRow(dest).ok)return;
-    /* the bird eats from its own store first, then from your bag, then from the rocket's storage */
-    if((profile.engSeed||0)>0)profile.engSeed--;else{const src=(profile.res.birdseed||0)>0?profile.res:(S.birdseed||0)>0?S:null;if(!src)return toast('No birdseed');src.birdseed--;}saveProfile();engLabel();renderInv();rkDest=dest;renderCock();prepareDest(dest);playEngine(()=>startFlight(dest));return;}
+function screenHover(cx,cy){const b=screenHit(cx,cy),id=b&&profile.level>=2&&b.id!=='repair'?'big':b?.id||null;canvas.style.cursor=id?'pointer':'';if(id!==CK.hover){CK.hover=id;renderCock();}}
+function screenClick(cx,cy){const b=screenHit(cx,cy);if(!b)return;
+  /* rocket level 2: the screen comes up big, with the worlds and the planet scanner */
+  if(profile.level>=2&&b.id!=='repair'){try{tone(520,980,.12,'sine',.06);}catch(e){}openBigScreen();return;}
+  if(!b.id)return;const k=b.id;try{tone(660,880,.06,'square',.04);}catch(e){}
+  if(k.startsWith('w:')){launchTo(k.slice(2));return;}
   if(k==='repair'){try{document.exitPointerLock();}catch(e){}$('rocket').hidden=false;renderRocket();}}
+/* the normal launch: the bird eats from its own store first, then from your bag, then from the rocket's storage, and runs us off */
+function launchTo(dest){if(!worldRow(dest).ok)return false;const S=rinv();
+  if((profile.engSeed||0)>0)profile.engSeed--;else{const src=(profile.res.birdseed||0)>0?profile.res:(S.birdseed||0)>0?S:null;if(!src){toast('No birdseed');return false;}src.birdseed--;}
+  saveProfile();engLabel();renderInv();rkDest=dest;renderCock();prepareDest(dest);playEngine(()=>startFlight(dest));return true;}
 setInterval(()=>{if(rkInside&&!flight)renderCock();},500);
 /* ---------- the engine: a little box on the cabin floor. Inside, a round, goggled bird in a running wheel.
    The box stays shut until you feed the engine; then the hatch drops open, it eats, and it runs the rocket into space ---------- */
