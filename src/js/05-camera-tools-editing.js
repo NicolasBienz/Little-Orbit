@@ -33,7 +33,7 @@ function camBlendApply(dt){if(!CAMB)return;CAMB.t+=dt;const k=Math.min(1,CAMB.t/
     camera.up.copy(camera.position.clone().normalize().lerp(up,e).normalize());camera.lookAt(CAMB.look.clone().lerp(tgt,e));}
   else{camera.position.lerpVectors(CAMB.p,camera.position,e);camera.quaternion.slerpQuaternions(CAMB.q,camera.quaternion,e);}
   if(k>=1)CAMB=null;}
-function updateCamera(dt){if(flight){flightCam(dt);return;}if(POCKET&&fp){pocketCam(dt);return;}if(scope&&fp){scopeCam();return;}if(fp&&fp.inRocket&&rkInside){rocketCam();return;}if(fp&&fp.dive){diveUpdate(Math.min(dt,.05));return;}
+function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCam();return;}if(fp&&fp.inRocket&&rkInside){rocketCam();return;}if(fp&&fp.dive){diveUpdate(Math.min(dt,.05));return;}
   let focus,cf=cam.f,ct=cam.t;
   if(intro){focus=introUpdate(dt);if(!intro)return;cf=focus.clone().normalize();ct=basisAt(cf)[0];}
   else if(fp){cf=fp.p;ct=fp.f;focus=fp.p.clone().multiplyScalar(R);

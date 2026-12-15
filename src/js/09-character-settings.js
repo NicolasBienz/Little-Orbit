@@ -141,7 +141,7 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);T.t+=dt;const wall=s
     else hand.set(sx*(.3+.01*Math.sin(T.t*1.3+i)),.6+.012*Math.sin(T.t*2.4+.5)+bounce,.03);
     if(wall){if(sx===wall)hand.set(wall*.5,1.02+.03*Math.sin(T.t*10),.18);else hand.set(-wall*.4,.82,-ls*.3);}
     if(flip!=null){if(dj==='flip')anchor(sx*.15,.02,.24,hand);else if(dj==='spin')hand.set(sx*.56,.95,0);else hand.set(sx*.48,1.38,0);}
-    axeHand(T,i,hand);pocketHand(T,i,hand);
+    axeHand(T,i,hand);
     const elbow=_v[2].copy(sho).lerp(hand,.5).add(_v[3].set(sx*.1,air?-.05:.02,-.06));bendHose(T.arms[i],sho,hand,elbow);
     const g=T.gl[i];g.position.copy(hand);
     g.rotation.set(air&&st.vy>0?Math.PI:sp>.05?ls*.6:0,0,air?sx*-.5:sx*-.15+(sp>.05?0:.06*Math.sin(T.t*2+i)));}}
@@ -152,10 +152,9 @@ if(SET.fovLot==null)SET.fovLot=SET.fov;
 /* walking field of view: one for the open, curved ground and one for standing on a lot; the view blends between them */
 const fpFovNow=()=>fp&&fp.onLot?SET.fovLot:SET.fov;
 function saveSet(){try{localStorage.setItem(KEY+'-settings',JSON.stringify(SET));}catch(e){}}
-function showSet(){$('sHex').checked=!!SET.hex;$('sPocket').checked=SET.pocket!==false;$('sVol').value=SET.vol;$('oVol').textContent=SET.vol+'%';$('sFov').value=SET.fov;$('oFov').textContent=SET.fov+'°';$('sFovL').value=SET.fovLot;$('oFovL').textContent=SET.fovLot+'°';$('sSens').value=SET.sens;$('oSens').textContent=(SET.sens/100).toFixed(2)+'×';}
+function showSet(){$('sHex').checked=!!SET.hex;$('sVol').value=SET.vol;$('oVol').textContent=SET.vol+'%';$('sFov').value=SET.fov;$('oFov').textContent=SET.fov+'°';$('sFovL').value=SET.fovLot;$('oFovL').textContent=SET.fovLot+'°';$('sSens').value=SET.sens;$('oSens').textContent=(SET.sens/100).toFixed(2)+'×';}
 $('sVol').oninput=e=>{SET.vol=+e.target.value;saveSet();showSet();if(sfxGain)sfxGain.gain.value=SET.vol/100;sfx('pick');};
 $('sFov').oninput=e=>{SET.fov=+e.target.value;saveSet();showSet();};
 $('sFovL').oninput=e=>{SET.fovLot=+e.target.value;saveSet();showSet();};
 $('sSens').oninput=e=>{SET.sens=+e.target.value;saveSet();showSet();};
 $('sHex').onchange=e=>{SET.hex=e.target.checked;saveSet();hexRefresh();};
-$('sPocket').onchange=e=>{SET.pocket=e.target.checked;saveSet();};

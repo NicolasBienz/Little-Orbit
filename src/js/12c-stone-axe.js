@@ -70,7 +70,7 @@ function axeBody(T){if(T!==TOON.av)return;const C=AXE.chop,t=C&&C.tp?C.t:null;
   const P=axePose(AXE_TP,t,_pt);T.body.rotation.y=P.tw;if(t!=null){T.hips.rotation.x+=P.ln;T.root.rotation.y=C.face||0;}else T.root.rotation.y*=.8;}
 /* ...and for each hand: i = 1 is the right hand. Moves the hand along the swing and carries the axe in it */
 function axeHand(T,i,hand){if(T!==TOON.av)return;const A=AXE.tp;
-  const on=!!A&&!!fp&&!fp.dive&&!fp.inRocket&&!POCKET&&heldItemTP()==='axe';
+  const on=!!A&&!!fp&&!fp.dive&&!fp.inRocket&&heldItemTP()==='axe';
   if(A&&A.parent!==T.root){T.root.add(A);}if(A)A.visible=on;if(!on)return;
   const C=AXE.chop,t=C&&C.tp?C.t:null,P=axePose(AXE_TP,t,_pt);
   if(i===1){if(t!=null)hand.copy(P.p).add(_v[6].set(P.jit*.01,0,0));else hand.lerp(_v[6].copy(P.p),.5);
