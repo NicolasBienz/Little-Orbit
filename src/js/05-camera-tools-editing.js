@@ -76,7 +76,12 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     if(fp.emote!=null){const fwd=fh.clone(),k=Math.min(1,fp.emote*4,(2.45-fp.emote)*4),back=eye.clone().addScaledVector(look,-3.4).addScaledVector(U,.45),front=eye.clone().addScaledVector(fwd,1.55).addScaledVector(U,-.15);
       camera.position.copy(back.lerp(front,k*k*(3-2*k)));camera.up.copy(U);camera.lookAt(eye.clone().addScaledVector(U,-.28));}
     else if(fp.tp){const cp=eye.clone().addScaledVector(look,-3.4).addScaledVector(U,.45),cd=cp.clone().normalize(),minH=R+Math.max(groundH(cd),-.35)+.35;if(cp.length()<minH)cp.setLength(minH);
-      /* keep the camera on your side of walls and floors */{const dir=cp.clone().sub(eye),len=dir.length();tpRay.set(eye,dir.divideScalar(len));tpRay.far=len;const hit=tpRay.intersectObjects([groups.walls,groups.floors].filter(Boolean),true).find(h=>h.object.visible&&!h.object.userData.bpMesh&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.6));if(hit)cp.copy(eye).addScaledVector(tpRay.ray.direction,Math.max(.25,hit.distance-.25));}
+      /* keep the camera on your side of walls, floors, connectors and sky bridges. Cast both ways: one-sided panels
+         (a connector's roof seen from below) only register from their front, so the reverse ray catches those */{const dir=cp.clone().sub(eye),len=dir.length();dir.divideScalar(len);
+        const okH=h=>h.object.visible&&!h.object.userData.bpMesh&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.6),tg=[groups.walls,groups.floors,fillG,skyG].filter(Boolean);
+        let near=Infinity;tpRay.set(eye,dir);tpRay.far=len;const h1=tpRay.intersectObjects(tg,true).find(okH);if(h1)near=h1.distance;
+        tpRay.set(cp,dir.clone().negate());tpRay.far=len;for(const h of tpRay.intersectObjects(tg,true))if(okH(h))near=Math.min(near,len-h.distance);
+        if(near<Infinity)cp.copy(eye).addScaledVector(dir,Math.max(.25,near-.25));}
       camera.position.copy(cp);camera.up.copy(U);camera.lookAt(eye.clone().addScaledVector(look,1.5));}
     else{camera.position.copy(eye);camera.up.copy(U);camera.lookAt(eye.add(look));}}
   else{if(!focusR)focusR=R;focusR+=(R+lvl*WALL_H-focusR)*Math.min(1,dt*6);focus=cam.f.clone().multiplyScalar(focusR);
