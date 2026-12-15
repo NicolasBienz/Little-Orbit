@@ -96,6 +96,12 @@ function wallNear(d,y,reach=.55){let best=null;
     for(const[k,w]of Object.entries(state.walls)){const bot=(w.l||0)*WALL_H;if(w.lot!==id||w.bp||!(ry<bot+WALL_H-.3&&ry+1.4>bot+.3))continue;const ax=w.d?gj-w.j:gi-w.i,off=w.d?gi-w.i:gj-w.j;if(ax<-.05||ax>1.05)continue;
       if(state.doors[k]&&Math.abs(ax-.5)<.3)continue;const dist=Math.abs(off)*T;if(dist>reach||(best&&dist>best.dist))continue;
       const nrm=(w.d?F.ex:F.ez).clone().multiplyScalar(off>=0?1:-1),along=(w.d?F.ez:F.ex).clone();best={n:nrm,along,dist};}}
+  /* the outside of a connector's side walls counts too */
+  let FS=null;try{FS=fillShapes;}catch(e){}
+  if(FS)for(const S of FS.values()){const uv=fillUVy(S,d,y);if(!uv||uv[1]<0||uv[1]>1||(uv[0]>=0&&uv[0]<=1))continue;const side=uv[0]<0?0:1,v=uv[1];
+    const a=S.at(side,v,0),o=S.at(1-side,v,0),wdt=a.distanceTo(o),dist=(side?uv[0]-1:-uv[0])*wdt;if(dist>reach||(best&&dist>best.dist))continue;
+    const base=S.levels[0]*WALL_H;if(!(y<S.hAt(side,v,S.top)-.3&&y+1.4>S.hAt(side,v,base)+.3))continue;
+    const nrm=a.clone().sub(o).normalize(),along=S.at(side,Math.min(1,v+.05),0).sub(S.at(side,Math.max(0,v-.05),0)).normalize();best={n:nrm,along,dist};}
   if(best){for(const v of[best.n,best.along])v.addScaledVector(d,-v.dot(d)).normalize();}return best;}
 /* slide along the planet by a tangent vector (metres), unless that pushes you deeper into something */
 function fpNudge(v){const L=v.length();if(L<1e-6)return;const ax=new V3().crossVectors(fp.p,v).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,L/R),np=fp.p.clone().applyQuaternion(q).normalize();

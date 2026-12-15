@@ -47,16 +47,20 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
       if(dive)fp.vy=Math.max(fp.vy-6*dt,-1.8);else if(rise&&fp.y<floatY-.1)fp.vy=Math.min(fp.vy+6*dt,1.8);else fp.vy+=((floatY+.04*Math.sin(tt*2.2)-fp.y)*4-fp.vy*2.5)*dt;
       {const y0=fp.y;fp.y+=fp.vy*dt;/* a cave's roof (or floor) stops you */if(cavePen(fp.p,fp.y)>Math.max(1e-4,cavePen(fp.p,y0))){fp.y=y0;fp.vy=0;}}if(fp.y<gh+.1){fp.y=gh+.1;fp.vy=Math.max(0,fp.vy);}}
     else{const wet=fp.y<surf-.3,tol=fp.vy>.5?0:.42+Math.max(0,-fp.vy)*dt*1.5,top=fpGround(fp.p,fp.y,tol),fl=top>fp.y+1.3?gh:top,airborne=fp.y>fl+.06;
-      if(!airborne&&fp.vy<=0){fp.dj=0;fp.wrT=0;fp.wr=null;fp.wj=0;fp.grab=0;}
+      if(!airborne&&fp.vy<=0){fp.dj=0;fp.wrT=0;fp.wr=null;fp.wj=0;fp.grab=0;fp.wrDir=null;fp.wrLost=0;}
       /* wall running: in the air, holding forward, beside a wall you're not facing away from */
       const nearSky=[...skyPaths.values()].some(P=>{const q=skyNear(P,fp.p);return q&&q.lat<SKY_W/2+.4&&q.out<.6&&fp.y>q.h-.3&&fp.y<q.h+2.5;});
       /* no wall running inside a lot (only on the outside of buildings) */
       const inLot=[...LF.values()].some(F=>insideLot(F,fp.p,-.05));
-      let W=null;if(airborne&&!wet&&!nearSky&&!inLot&&(keys.has('KeyW')||keys.has('ArrowUp'))&&(fp.wrT||0)<1.4){W=wallNear(fp.p,fp.y);if(W&&fp.f.dot(W.n)>.55)W=null;}
+      /* steadier: a wider reach to catch the wall, the facing test only when you first grab it (turning the camera mid-run
+         doesn't drop you), a short grace over seams, door gaps and corners, and the run keeps its direction */
+      const running=!!fp.wr;let W=null;
+      if(airborne&&!wet&&!nearSky&&!inLot&&!fp.kick&&(keys.has('KeyW')||keys.has('ArrowUp'))&&(fp.wrT||0)<1.4){W=wallNear(fp.p,fp.y,running?.85:.75);if(W&&!running&&fp.f.dot(W.n)>.55)W=null;}
+      if(!W&&running&&airborne&&!fp.kick&&(keys.has('KeyW')||keys.has('ArrowUp'))&&(fp.wrT||0)<1.4&&(fp.wrLost=(fp.wrLost||0)+dt)<.18)W=fp.wr;else if(W)fp.wrLost=0;
       if(W){if(!fp.wr){if(!fp.grab){fp.vy=Math.max(fp.vy,1.6);fp.grab=1;fp.dj=0;}sfx('pick');}fp.wr=W;fp.wrT=(fp.wrT||0)+dt;fp.vy=Math.max(fp.vy-(fp.vy>0?12:2.2)*dt,-.8);
-        const dir=W.along.clone().multiplyScalar(fp.f.dot(W.along)>=0?1:-1);fpNudge(dir.clone().multiplyScalar(2.6*dt));fpNudge(W.n.clone().multiplyScalar(-(W.dist-.36)*Math.min(1,dt*8)));
+        let sg=fp.wrDir?(fp.wrDir.dot(W.along)>=0?1:-1):(fp.f.dot(W.along)>=0?1:-1);const dir=W.along.clone().multiplyScalar(sg);fp.wrDir=dir.clone();fpNudge(dir.clone().multiplyScalar(2.6*dt));fpNudge(W.n.clone().multiplyScalar(-(W.dist-.36)*Math.min(1,dt*8)));
         const fh=fp.f.clone().lerp(dir,Math.min(1,dt*3));fp.f.copy(fh.addScaledVector(fp.p,-fh.dot(fp.p)).normalize());}
-      else{fp.wr=null;fp.vy-=(wet?7:14)*dt;}
+      else{fp.wr=null;fp.wrDir=null;fp.vy-=(wet?7:14)*dt;}
       if(fp.kick){fpNudge(fp.kick.clone().multiplyScalar(dt));fp.kick.multiplyScalar(Math.pow(.08,dt));if(fp.kick.length()<.2)fp.kick=null;}
       if(fp.flipT!=null){fp.flipT+=dt/.5;if(fp.flipT>=1)fp.flipT=null;}
       if(fp.vy>0){const head=fp.y+1.72;for(const sf of[...lotSurfaces(fp.p),...fillSurfaces(fp.p,fp.y).map(h=>({h}))]){if(sf.stair)continue;const under=sf.h-.06;if(under>fp.y+.6&&under<head+fp.vy*dt+.02){fp.y=Math.min(fp.y,under-1.73);fp.vy=0;break;}}}
