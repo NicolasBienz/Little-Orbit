@@ -2,7 +2,8 @@
    Level 0: floating where it crashed. Level 1: a boat pushes it to shore. Then upgrades cost wood, stone and food. */
 const PKEY='neon-orbit-profile',MAXLEVEL=10;
 let profile=(()=>{try{const p=JSON.parse(localStorage.getItem(PKEY)||'null');if(p&&p.res){p.level=Math.min(p.level||0,MAXLEVEL);if(!DEV_CREDITS&&p.devReal!=null){p.credits=p.devReal;delete p.devReal;}return p;}}catch(e){}return{level:0,res:{wood:0,stone:0,food:0},introDone:0,savedAt:0};})();
-const maxPlanet=()=>Math.min(100,20+10*Math.max(0,profile.level-1));
+/* the biggest planet the scanner can find (and a new world can be): 60 m at rocket level 1, 100 m at 2, 150 m at 3, 200 m at 4, then 50 m more a level */
+const maxPlanet=(L=profile.level)=>L<1?20:L===1?60:L===2?100:L===3?150:200+50*(L-4);
 const upCost=n=>n<=1?{wood:10,stone:0,food:0}:{wood:4+3*(n-1),stone:2+2*(n-1),food:3+3*(n-1)};
 let profT=null;
 function saveProfile(){profile.savedAt=Date.now();try{localStorage.setItem(PKEY,JSON.stringify(profile));}catch(e){}renderLevel();
@@ -259,15 +260,15 @@ function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d')
   /* repairs: smaller, at the bottom */
   const bw=300,bh=88,bx=(W-bw)/2,by=H-bh-30,hv=CK.hover==='repair';x.fillStyle=hv?'rgba(255,210,74,.25)':'rgba(255,255,255,.06)';x.beginPath();x.roundRect(bx,by,bw,bh,20);x.fill();x.lineWidth=hv?5:3;x.strokeStyle=hv?'#ffd24a':'rgba(255,210,74,.6)';x.beginPath();x.roundRect(bx,by,bw,bh,20);x.stroke();
   x.font=font(700,46);x.fillStyle='#ffd24a';x.textAlign='center';x.fillText('🔧 Repairs',W/2,by+bh/2);CK.btns.push({id:'repair',X:bx,Y:by,w:bw,h:bh});
-  if(profile.level>=2){x.font=font(700,34);x.fillStyle=CK.hover==='big'?'#7ff6ff':'rgba(127,246,255,.75)';x.textAlign='right';x.fillText('🛰 ⤢',W-56,84);}
+  if(profile.level>=1){x.font=font(700,34);x.fillStyle=CK.hover==='big'?'#7ff6ff':'rgba(127,246,255,.75)';x.textAlign='right';x.fillText('🛰 ⤢',W-56,84);}
   CK.tex.needsUpdate=true;}
 /* clicks and hover on the screen: a ray from the dot onto it */
 function screenHit(cx,cy){if(!CK.scr)return null;ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObject(CK.scr,false)[0];if(!h||!h.uv)return null;
   const X=h.uv.x*CK_W,Y=(1-h.uv.y)*CK_H;return CK.btns.find(b=>X>=b.X&&X<=b.X+b.w&&Y>=b.Y&&Y<=b.Y+b.h)||{id:null};}
-function screenHover(cx,cy){const b=screenHit(cx,cy),id=b&&profile.level>=2&&b.id!=='repair'?'big':b?.id||null;canvas.style.cursor=id?'pointer':'';if(id!==CK.hover){CK.hover=id;renderCock();}}
+function screenHover(cx,cy){const b=screenHit(cx,cy),id=b&&profile.level>=1&&b.id!=='repair'?'big':b?.id||null;canvas.style.cursor=id?'pointer':'';if(id!==CK.hover){CK.hover=id;renderCock();}}
 function screenClick(cx,cy){const b=screenHit(cx,cy);if(!b)return;
-  /* rocket level 2: the screen comes up big, with the worlds and the planet scanner */
-  if(profile.level>=2&&b.id!=='repair'){try{tone(520,980,.12,'sine',.06);}catch(e){}openBigScreen();return;}
+  /* from rocket level 1: the screen comes up big, with the worlds and the planet scanner */
+  if(profile.level>=1&&b.id!=='repair'){try{tone(520,980,.12,'sine',.06);}catch(e){}openBigScreen();return;}
   if(!b.id)return;const k=b.id;try{tone(660,880,.06,'square',.04);}catch(e){}
   if(k.startsWith('w:')){launchTo(k.slice(2));return;}
   if(k==='repair'){try{document.exitPointerLock();}catch(e){}$('rocket').hidden=false;renderRocket();}}

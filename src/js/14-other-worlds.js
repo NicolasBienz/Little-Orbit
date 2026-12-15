@@ -42,7 +42,7 @@ function makeNoirWorld(){const size=26,s={v:2,noirV:1,size,theme:'noir',name:'In
   }finally{R=keep;}return s;}
 /* ---- the worlds you can fly between ---- */
 const WORLDS={pip:{name:FRIEND.planet,pos:MINI_POS,req:1,key:FKEY,load:friendState,dur:10},noir:{name:'Inkwell',pos:NOIR_POS,req:9,key:NKEY,load:noirState,dur:15}};
-/* ---- your new home: a planet made to order with the rocket's planet scanner (rocket level 2, while you have no home yet) ---- */
+/* ---- your new home: a planet made to order with the rocket's planet scanner (from rocket level 1, while you have no home yet; how big depends on the level, see maxPlanet) ---- */
 const HKEY='neon-orbit-newhome-v1';
 /* the newest copy: this browser's or your Claude account's. If neither exists any more (browser storage can be wiped),
    the planet is made again from what the scanner asked for, so the trip never dead-ends (savedAt 0: any real copy wins) */
@@ -53,7 +53,7 @@ function newHomeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem
 function makeNewHome(o){const size=Math.round(o.size),R0=size/2,keepR=R;
   const s={v:2,size,theme:'earth',name:o.name,credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:4,lakes:[],rivers:[],target:o.water/100}};
   R=R0;try{genWater(s);genNature(s);}finally{R=keepR;}return s;}
-function registerNewHome(){const H=profile.newHome;if(!H)return;WORLDS.nhome={name:H.name,pos:new V3(...H.pos),req:2,key:HKEY,load:newHomeState,dur:12};}
+function registerNewHome(){const H=profile.newHome;if(!H)return;WORLDS.nhome={name:H.name,pos:new V3(...H.pos),req:1,key:HKEY,load:newHomeState,dur:12};}
 registerNewHome();
 function createNewHome(o){const size=Math.round(o.size),s=makeNewHome(o);s.savedAt=Date.now();
   
@@ -219,7 +219,7 @@ function renderFriends(){const P=npcPose(12),lv=profile.level,bs=(profile.res.bi
   $('frBody').innerHTML=`<div class="fr"><div class="av">${FRIEND.emoji}</div><div><b>${FRIEND.name}</b> · ${FRIEND.planet}<div class="on">● online · ${P.act||'out and about'}</div>
    <p>${cur==='pip'?`You're on ${FRIEND.name}'s planet. Haul your rocket ashore with a rope, then climb in to fly on.`:`${FRIEND.name}'s planet hangs in your sky. Place a 🔭 Telescope (Home tab) and click it to watch it live.`}</p>
    ${cur==='pip'?'':`<p>🚀 To visit: rocket level 1 (${lv>=1?'✓':'not yet'}) and 1 birdseed per trip (you have ${bs}). Climb into your rocket, choose ${FRIEND.planet} and feed the engine.</p>`}</div></div>
-   <p style="margin-top:12px">Further out there's a black-and-white world called Inkwell (rocket level 2). More friends will appear here once multiplayer arrives.</p>`;}
+   <p style="margin-top:12px">Further out there's a black-and-white world called Inkwell (rocket level 9). More friends will appear here once multiplayer arrives.</p>`;}
 $('frX').onclick=()=>{$('friends').hidden=true;canvas.focus();};$('bFriends').onclick=toggleFriends;
 /* ---- the telescope ---- */
 let scope=null;
@@ -308,10 +308,10 @@ function renderBigScreen(){
     return`<div class="bw${r.ok?' ok':''}" data-w="${id}"><i style="background:radial-gradient(circle at 35% 30%,${c1},${c2})"></i><b>${esc(worldName(id))}</b><span>${esc(r.note)}</span></div>`;}).join('');
   const B=$('scanBody');
   if(profile.newHome){B.innerHTML=`<p>You found your home: <b style="color:#ffd26a">${esc(profile.newHome.name)}</b>, ${profile.newHome.size} m across, ${profile.newHome.water}% water. Fly there from the list.</p>`;return;}
-  const mn=scanMin();if(!SCAN.size||SCAN.size<mn)SCAN.size=Math.min(120,Math.max(mn,Math.round((mn+120)/2/5)*5));
+  const mn=scanMin(),mx=Math.max(mn,maxPlanet());if(!SCAN.size||SCAN.size<mn||SCAN.size>mx)SCAN.size=Math.min(mx,Math.max(mn,Math.round((mn+mx)/2/5)*5));
   B.innerHTML=`<p>Filter planets to find a new home before this one blows up.</p><canvas id="scanPrev" width="440" height="440"></canvas>
     <div class="row"><label for="scW">Water <b id="scWv">${SCAN.water}%</b></label><input id="scW" type="range" min="5" max="60" step="1" value="${SCAN.water}"></div>
-    <div class="row"><label for="scS">Size <b id="scSv">${SCAN.size} m</b></label><input id="scS" type="range" min="${mn}" max="120" step="1" value="${SCAN.size}"></div>
+    <div class="row"><label for="scS">Size <b id="scSv">${SCAN.size} m</b></label><input id="scS" type="range" min="${mn}" max="${mx}" step="1" value="${SCAN.size}"></div>
     <div class="row"><label for="scN">Name</label><input id="scN" type="text" maxlength="24" value="${esc(SCAN.name)}"></div>
     <button id="scanGo">Scan & launch ▶</button><div id="scanMsg"></div>`;
   $('scW').oninput=e=>{SCAN.water=+e.target.value;$('scWv').textContent=SCAN.water+'%';drawScan();};
@@ -320,7 +320,7 @@ function renderBigScreen(){
 /* the preview: a planet drawn to scale against the biggest size, with about the chosen share of water */
 function drawScan(sweep){const cv=$('scanPrev');if(!cv)return;const x=cv.getContext('2d'),W=cv.width,c=W/2;x.clearRect(0,0,W,W);
   x.strokeStyle='rgba(64,224,160,.25)';x.lineWidth=2;for(const r of[.25,.5,.75,.98]){x.beginPath();x.arc(c,c,r*c,0,7);x.stroke();}
-  const mn=scanMin(),rad=c*(.32+.62*(SCAN.size-mn)/Math.max(1,120-mn));
+  const mn=scanMin(),rad=c*(.32+.62*(SCAN.size-mn)/Math.max(1,Math.max(mn,maxPlanet())-mn));
   x.save();x.beginPath();x.arc(c,c,rad,0,7);x.clip();const g=x.createRadialGradient(c-rad*.35,c-rad*.4,rad*.1,c,c,rad);g.addColorStop(0,'#7fd86e');g.addColorStop(1,'#2e7a34');x.fillStyle=g;x.fillRect(0,0,W,W);
   /* seas: blobs whose total area is the chosen share of the disc */
   let rnd=SCAN.seed;const R1=()=>(rnd=(rnd*9301+49297)%233280)/233280;const n=Math.max(2,Math.round(3+SCAN.water/10)),A=Math.PI*rad*rad*SCAN.water/100*1.25;
