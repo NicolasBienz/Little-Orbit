@@ -421,7 +421,13 @@ $('bigWorlds').addEventListener('click',e=>{const b=e.target.closest('button');
   const w=e.target.closest('.sw.ok');if(!w)return;$('bigScr').hidden=true;try{lockPointer();}catch(err){}launchTo(w.dataset.w);});
 addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('bigScr').hidden){e.stopPropagation();closeBigScreen();}},true);
 /* living on your new home: start there, not on Provisional Home */
-if(profile.loc==='nhome'&&WORLDS.nhome){const st=newHomeState();if(st&&Object.values(st.items||{}).some(x=>x.type==='wreck')){st.visit='nhome';homeSlot=active;enterWorld(st,active);}else{profile.loc='home';saveProfile();}}
+/* players who found their new home before the explosion existed: Provisional Home is gone for them too (no cinematic),
+   and if they were standing on it, they wake up on the new home, rocket parked on dry land */
+if(profile.newHome&&!profile.homeBoom){profile.homeBoom=1;if(profile.loc!=='nhome')profile.loc='nhome';saveProfile();}
+if(profile.loc==='nhome'&&WORLDS.nhome){const st=newHomeState();if(st){
+    if(!Object.values(st.items||{}).some(x=>x.type==='wreck')){try{const d=drySpot(st,landNear('nhome',st)||waterSpot(st,null)).normalize();st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};}catch(e){}}
+    st.visit='nhome';homeSlot=active;enterWorld(st,active);}
+  else{profile.loc='home';saveProfile();}}
 /* a rocket that was left "away" (page closed mid-visit) comes home on its own */
 if(!state.visit){const w=Object.values(state.items||{}).find(x=>x.type==='wreck'&&x.away);if(w){delete w.away;delete w.float;w.land=1;}}
 setTimeout(refreshMini,1500);

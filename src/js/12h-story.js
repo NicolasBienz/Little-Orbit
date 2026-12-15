@@ -101,3 +101,11 @@ addEventListener('keydown',e=>{if(e.code==='KeyE'&&flight&&flight.boom&&flight.b
   $('flyCap').textContent=`Flying to ${worldName('nhome')}…`;try{tone(70,140,2.4,'sawtooth',.06);noise(2,180,.6,.4,'lowpass');}catch(err){}}},true);
 /* once you've arrived, the debris and the hidden planet are cleaned up (the new world is drawn in their place) */
 function boomCleanup(){for(const o of BOOM.hidden)o.visible=true;BOOM.hidden=[];for(const c of BOOM.g.children.slice()){BOOM.g.remove(c);if(c.geometry&&c.geometry.dispose&&!(c.geometry.parameters&&c.geometry.type==='IcosahedronGeometry'&&false))c.geometry.dispose();}BOOM.bits=[];}
+
+/* ===== 3. the stowaway: the first time you're on your new home after the explosion, the alien climbs out of your rocket ===== */
+function alienCame(){if(profile.alienCame||!profile.homeBoom||!fp||flight||fp.inRocket||ALS)return;try{if(here()!=='nhome')return;}catch(e){return;}
+  profile.alienCame=1;saveProfile();alienP=alienBase();alienPath=null;
+  const show=(txt,at)=>setTimeout(()=>{alsBubble(txt);try{tone(820,1200,.09,'square',.05);}catch(e){}},at);
+  show('🙈🚀',600);show('😅👋',3200);show('🔨🏠',5800);setTimeout(()=>alsBubble(null),8300);
+  setTimeout(()=>toast(profile.alienAnswer==='promise'?"The alien helper couldn't wait for you to come back: it hid in your rocket!":'The alien helper hid in your rocket and came along anyway!',true),900);
+  const pin=()=>{alsPlace();if($('alsB')?.classList.contains('on'))requestAnimationFrame(pin);};setTimeout(pin,650);}

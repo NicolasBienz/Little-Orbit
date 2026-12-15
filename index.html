@@ -3005,7 +3005,9 @@ function alienBase(){const w=Object.values(state.items).find(i=>i.type==='wreck'
 let alienPath=null,alienPathFor='',alienBack=null;
 function alienStep(to,dt,stop=0,wet=false){const ang=alienP.angleTo(to);if(ang<=stop+1e-6)return true;const ax=new V3().crossVectors(alienP,to);if(ax.lengthSq()<1e-12)return true;
   const st=Math.min(ang-stop,2.2*dt/R),nx=alienP.clone().applyAxisAngle(ax.normalize(),st).normalize();if(!wet&&waterDist(nx)<.15)return true;alienP.copy(nx);alienF=to.clone().sub(alienP);return ang-st<=stop+1e-6;}
-function alienUpdate(dt,t){if(!state)return;let chk=false;alienTickT-=dt;if(alienTickT<=0){alienTickT=.5;alienTick();chk=true;}
+/* where the alien is: on Provisional Home, and after it blew up, on your new home (it stowed away in the rocket) */
+function alienHere(){try{const h=here();return(h==='home'&&!profile.homeBoom)||(h==='nhome'&&!!profile.homeBoom);}catch(e){return false;}}
+function alienUpdate(dt,t){if(!state)return;alien.visible=alienHere();if(!alien.visible){alienP=null;return;}alienCame();let chk=false;alienTickT-=dt;if(alienTickT<=0){alienTickT=.5;alienTick();chk=true;}
   if(!alienP||alienP.lengthSq()<.5){alienP=alienHome();alienPath=null;}
   const sceneOn=alsUpdate(dt);/* the alien's request (12h) takes over while it runs */
   const q=sceneOn?[]:alienQ(),job=q[0],tgt=job?jobDir(job):null;let working=false;
@@ -4969,6 +4971,14 @@ addEventListener('keydown',e=>{if(e.code==='KeyE'&&flight&&flight.boom&&flight.b
   $('flyCap').textContent=`Flying to ${worldName('nhome')}…`;try{tone(70,140,2.4,'sawtooth',.06);noise(2,180,.6,.4,'lowpass');}catch(err){}}},true);
 /* once you've arrived, the debris and the hidden planet are cleaned up (the new world is drawn in their place) */
 function boomCleanup(){for(const o of BOOM.hidden)o.visible=true;BOOM.hidden=[];for(const c of BOOM.g.children.slice()){BOOM.g.remove(c);if(c.geometry&&c.geometry.dispose&&!(c.geometry.parameters&&c.geometry.type==='IcosahedronGeometry'&&false))c.geometry.dispose();}BOOM.bits=[];}
+
+/* ===== 3. the stowaway: the first time you're on your new home after the explosion, the alien climbs out of your rocket ===== */
+function alienCame(){if(profile.alienCame||!profile.homeBoom||!fp||flight||fp.inRocket||ALS)return;try{if(here()!=='nhome')return;}catch(e){return;}
+  profile.alienCame=1;saveProfile();alienP=alienBase();alienPath=null;
+  const show=(txt,at)=>setTimeout(()=>{alsBubble(txt);try{tone(820,1200,.09,'square',.05);}catch(e){}},at);
+  show('🙈🚀',600);show('😅👋',3200);show('🔨🏠',5800);setTimeout(()=>alsBubble(null),8300);
+  setTimeout(()=>toast(profile.alienAnswer==='promise'?"The alien helper couldn't wait for you to come back: it hid in your rocket!":'The alien helper hid in your rocket and came along anyway!',true),900);
+  const pin=()=>{alsPlace();if($('alsB')?.classList.contains('on'))requestAnimationFrame(pin);};setTimeout(pin,650);}
 /* ---------- loop ---------- */
 applyLevel();rebuild();commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
@@ -5409,7 +5419,13 @@ $('bigWorlds').addEventListener('click',e=>{const b=e.target.closest('button');
   const w=e.target.closest('.sw.ok');if(!w)return;$('bigScr').hidden=true;try{lockPointer();}catch(err){}launchTo(w.dataset.w);});
 addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('bigScr').hidden){e.stopPropagation();closeBigScreen();}},true);
 /* living on your new home: start there, not on Provisional Home */
-if(profile.loc==='nhome'&&WORLDS.nhome){const st=newHomeState();if(st&&Object.values(st.items||{}).some(x=>x.type==='wreck')){st.visit='nhome';homeSlot=active;enterWorld(st,active);}else{profile.loc='home';saveProfile();}}
+/* players who found their new home before the explosion existed: Provisional Home is gone for them too (no cinematic),
+   and if they were standing on it, they wake up on the new home, rocket parked on dry land */
+if(profile.newHome&&!profile.homeBoom){profile.homeBoom=1;if(profile.loc!=='nhome')profile.loc='nhome';saveProfile();}
+if(profile.loc==='nhome'&&WORLDS.nhome){const st=newHomeState();if(st){
+    if(!Object.values(st.items||{}).some(x=>x.type==='wreck')){try{const d=drySpot(st,landNear('nhome',st)||waterSpot(st,null)).normalize();st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};}catch(e){}}
+    st.visit='nhome';homeSlot=active;enterWorld(st,active);}
+  else{profile.loc='home';saveProfile();}}
 /* a rocket that was left "away" (page closed mid-visit) comes home on its own */
 if(!state.visit){const w=Object.values(state.items||{}).find(x=>x.type==='wreck'&&x.away);if(w){delete w.away;delete w.float;w.land=1;}}
 setTimeout(refreshMini,1500);

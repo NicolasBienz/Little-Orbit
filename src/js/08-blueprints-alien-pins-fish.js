@@ -141,7 +141,9 @@ function alienBase(){const w=Object.values(state.items).find(i=>i.type==='wreck'
 let alienPath=null,alienPathFor='',alienBack=null;
 function alienStep(to,dt,stop=0,wet=false){const ang=alienP.angleTo(to);if(ang<=stop+1e-6)return true;const ax=new V3().crossVectors(alienP,to);if(ax.lengthSq()<1e-12)return true;
   const st=Math.min(ang-stop,2.2*dt/R),nx=alienP.clone().applyAxisAngle(ax.normalize(),st).normalize();if(!wet&&waterDist(nx)<.15)return true;alienP.copy(nx);alienF=to.clone().sub(alienP);return ang-st<=stop+1e-6;}
-function alienUpdate(dt,t){if(!state)return;let chk=false;alienTickT-=dt;if(alienTickT<=0){alienTickT=.5;alienTick();chk=true;}
+/* where the alien is: on Provisional Home, and after it blew up, on your new home (it stowed away in the rocket) */
+function alienHere(){try{const h=here();return(h==='home'&&!profile.homeBoom)||(h==='nhome'&&!!profile.homeBoom);}catch(e){return false;}}
+function alienUpdate(dt,t){if(!state)return;alien.visible=alienHere();if(!alien.visible){alienP=null;return;}alienCame();let chk=false;alienTickT-=dt;if(alienTickT<=0){alienTickT=.5;alienTick();chk=true;}
   if(!alienP||alienP.lengthSq()<.5){alienP=alienHome();alienPath=null;}
   const sceneOn=alsUpdate(dt);/* the alien's request (12h) takes over while it runs */
   const q=sceneOn?[]:alienQ(),job=q[0],tgt=job?jobDir(job):null;let working=false;
