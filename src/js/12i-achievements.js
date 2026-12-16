@@ -3,7 +3,7 @@
 const ACH=[
   {id:'catchall',name:'Gotta catch them all!',desc:'Recruit every alien helper',icon:'👽'},
   {id:'moon',name:'Fly me to the moon',desc:'Land on a moon',icon:'🌙'},
-  {id:'hero',name:'My hero',desc:"Save the green alien helper's planet before it explodes",icon:'🦸'},
+  {id:'hero',name:'My hero',desc:'Save the green alien helper',icon:'🦸'},
   {id:'outerwild',name:'That was (Outer) wild',desc:'Visit every planet',icon:'🪐'}];
 /* every planet you've set foot on is remembered (profile.visited); once that covers them all, "That was (Outer) wild" unlocks.
    The story worlds can't be visited yet, so for now it can't be earned */
