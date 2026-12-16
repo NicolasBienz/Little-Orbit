@@ -58,11 +58,11 @@ canvas.addEventListener('pointerdown',e=>{
   else if(tool==='item'){if(!hover)return;const it=ITEM_BY[itemType],fs=stored(itemType)>0;
     let key,rec;
     if(hover.free){if(it.stairs)return toast('Stairs go on a lot');if(hover.bad)return toast(it.bridge?'Bridges go across a lake or river · put the middle over the water':waterDist(hover.dir)<radOf(itemType)*.6?'That spot is in the water':'Too close to something else');
-      key='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);rec={type:itemType,p:hover.dir.toArray(),f:hover.f.toArray()};}
-    else{if(it.bridge)return toast('Bridges go across a lake or river, not on a lot');const{lot,i,j}=hover.rec;key=fk(lot,i,j,lvl);if(state.items[key])return toast('That tile is taken');
+      key='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);rec={type:itemType,p:hover.dir.toArray(),f:hover.f.toArray()};if(hover.top)rec.y=hover.top;}
+    else{if(it.bridge)return toast('Bridges go across a lake or river, not on a lot');const{lot,i,j}=hover.rec;key=fk(lot,i,j,lvl);if(hover.top)key+='|t';if(state.items[key])return toast(hover.top?'Something is already on that table':'That tile is taken');
       if(it.stairs&&lvl>=maxLv()-1)return toast(theme==='earth'?'No level above · unlock the neon city for more':'No level above');
-      rec={lot,i,j,l:lvl,type:itemType,rot:Math.round(rot/2)%4};}
-    if(moving){const keep={...moving.rec};for(const f of['p','f','lot','i','j','l','rot'])delete keep[f];rec={...keep,...rec,t0:keep.t0??rec.t0};if(rec.t0==null)delete rec.t0;
+      rec={lot,i,j,l:lvl,type:itemType,rot:Math.round(rot/2)%4};if(hover.top)rec.y=hover.top;}
+    if(moving){const keep={...moving.rec};for(const f of['p','f','lot','i','j','l','rot','y'])delete keep[f];rec={...keep,...rec,t0:keep.t0??rec.t0};if(rec.t0==null)delete rec.t0;
       pending=moving.snap;changed();moving=null;state.items[key]=rec;addObj('items',key,rec);commit();toast(`${it.name} moved`,true);setTool('pick');return;}
     if(it.grow)rec.t0=Date.now();if(it.cat==='wild')rec.placed=1;
     const ip=it.price||0;if(!fs&&state.credits<ip)return toast(`Not enough credits · ${it.name} costs ₵${fmt(ip)}`);

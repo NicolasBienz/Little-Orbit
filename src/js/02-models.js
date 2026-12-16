@@ -357,8 +357,9 @@ const ITEMS=[
  {id:'lantern',name:'Lantern post',cat:'home',th:'earth',price:110,colors:LIGHT,make(rec){const g=new THREE.Group();cy(g,.05,1.8,WOOD_D,0,.9,0);bx(g,.4,.05,.05,WOOD_D,.18,1.75,0);bx(g,.18,.25,.18,tint(rec,LIGHT,c=>glow(c,1.8)),.35,1.55,0);bx(g,.22,.04,.22,IRON,.35,1.7,0);return g;}},
  /* the player's own Blender statue (blender/statue): three figures, arms crossed, looking up, carved in pale stone on a
     plinth. The model is 1 tall, .89 wide, feet at 0, facing +Z */
- {id:'statue',name:'Statue',cat:'home',th:'earth',price:600,make(){const g=new THREE.Group();bx(g,1.45,.22,.95,STATUE_BASE_M,0,.11,0);bx(g,1.3,.06,.82,STATUE_M,0,.25,0);
-   useModel('statue',m=>{const c=m.clone(true);c.traverse(o=>{if(o.isMesh)o.material=STATUE_M;});c.scale.setScalar(1.3);c.position.y=.28;g.add(c);});return g;}},
+ {id:'statue',name:'Statue',cat:'home',th:'earth',price:600,make(rec){const G=new THREE.Group(),g=new THREE.Group();G.add(g);g.scale.setScalar(rec?.sz||1);/* the size slider: .1 to 2.22 (3 times the player) */
+   bx(g,1.45,.22,.95,STATUE_BASE_M,0,.11,0);bx(g,1.3,.06,.82,STATUE_M,0,.25,0);
+   useModel('statue',m=>{const c=m.clone(true);c.traverse(o=>{if(o.isMesh)o.material=STATUE_M;});c.scale.setScalar(1.3);c.position.y=.28;g.add(c);});return G;}},
  {id:'well',name:'Stone well',cat:'home',th:'earth',price:350,make(){const g=new THREE.Group();cy(g,.62,.7,STONE,0,.35,0);cy(g,.5,.02,WATER,0,.66,0);for(const x of[-.55,.55])bx(g,.08,1.4,.08,WOOD_D,x,1.05,0);
    roof(g,1.4,1,1.85,WOOD_D);cy(g,.04,1.1,WOOD,0,1.5,0).rotation.z=Math.PI/2;cy(g,.12,.18,WOOD,0,1.15,0);return g;}},
  {id:'flowers',name:'Flower bed',cat:'home',th:'earth',price:30,make(){const g=new THREE.Group();bx(g,1.6,.15,.8,SOIL,0,.075,0);const cols=[0xe04a6a,0xf0c838,0x9a5ce0,0xffffff,0xf08a3a].map(mat);

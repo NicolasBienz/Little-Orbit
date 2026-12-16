@@ -72,7 +72,7 @@ function makeFloor(rec){if(overStairs(rec)){const g=new THREE.Group();g.userData
   const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],.04+(rec.l||0)*WALL_H,false),FMATS[rec.style]||FMATS.oak);o.userData.own=1;return o;}
 const lotY=(rec)=>(rec.l||0)*WALL_H+(state.floors[fk(rec.lot,rec.i,rec.j,rec.l)]?.04:rec.l?0:.015);
 function makeItem(rec){const g=ITEM_BY[rec.type].make(rec);
-  if(rec.lot)frameOnLot(g,LF.get(rec.lot),rec.i+.5,rec.j+.5,lotY(rec),rec.rot||0);else freeFrame(g,new V3(...rec.p),new V3(...rec.f),0);return g;}
+  if(rec.lot)frameOnLot(g,LF.get(rec.lot),rec.i+.5,rec.j+.5,lotY(rec)+(rec.y||0),rec.rot||0);else freeFrame(g,new V3(...rec.p),new V3(...rec.f),rec.y||0);return g;}
 const stoneTex=tex(cv(256,256,draw.stone)),grateTex=tex(cv(256,256,draw.grate));for(const t of[stoneTex,grateTex])t.wrapS=t.wrapT=THREE.RepeatWrapping;
 const bermTex=tex(cv(256,256,(x,w,h)=>{x.fillStyle='#4e7a2e';x.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const g=Math.random();x.fillStyle=g<.5?`rgba(${70+Math.random()*40},${120+Math.random()*50},${40+Math.random()*20},.8)`:g<.85?`rgba(40,${80+Math.random()*30},25,.7)`:`rgba(${110+Math.random()*40},${85+Math.random()*25},${50+Math.random()*20},.6)`;x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,2+Math.random()*4);}}));bermTex.wrapS=bermTex.wrapT=THREE.RepeatWrapping;
 const BERM_M=new THREE.MeshStandardMaterial({map:bermTex,roughness:1,side:THREE.DoubleSide});
@@ -118,11 +118,17 @@ const wallRec=w=>state.walls[wk(w.lot,w.i,w.j,w.d,w.l)];
 function supported(w){if(!w.l)return true;const b=w.l-1;if(state.walls[wk(w.lot,w.i,w.j,w.d,b)])return true;
   return(w.d?[[w.i,w.j],[w.i-1,w.j]]:[[w.i,w.j],[w.i,w.j-1]]).some(([i,j])=>state.floors[fk(w.lot,i,j,b)]);}
 /* free items keep clear of each other and of lots */
-function freeOk(dir,r,skip){for(const[k,it]of Object.entries(state.items)){if(it.lot||k===skip)continue;if(dir.distanceTo(new V3(...it.p))*R<r+radOf(it.type)-.05)return false;}
+/* a statue's footprint grows and shrinks with its size; something standing on a table takes no ground of its own */
+const radRec=it=>radOf(it.type)*(it.sz||1);
+/* furniture with a flat top a small statue can stand on, and how high that top is */
+const TOP_H={table:.79,nightstand:.61,ndesk:.82,desk:.79};
+const ON_TOP_MAX=.4;   // statues this size or smaller fit on a table
+function tableUnder(dir){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||!TOP_H[it.type])continue;if(dir.distanceTo(new V3(...it.p))*R<radOf(it.type)*.75)return k;}return null;}
+function freeOk(dir,r,skip){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip)continue;if(dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;}
   for(const F of LF.values())if(insideLot(F,dir,r*.8))return false;return waterDist(dir)>r*.6;}
 /* bridges: the middle must be over a lake or river, clear of lots and other things */
 function bridgeOk(dir,r){if(waterDist(dir)>-.15)return false;for(const F of LF.values())if(insideLot(F,dir,r))return false;
-  for(const it of Object.values(state.items))if(!it.lot&&dir.distanceTo(new V3(...it.p))*R<r+radOf(it.type)-.05)return false;return true;}
+  for(const it of Object.values(state.items))if(!it.lot&&!it.y&&dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;return true;}
 /* natural things (trees, rocks, sticks, pebbles that grew there on their own) don't stop a lot: they're cleared away when it's laid */
 const isWild=it=>ITEM_BY[it.type]?.cat==='wild'&&!it.placed&&!it.bp;
 function clearNature(rec){const F=prepLot(rec);let n=0;for(const[k,it]of Object.entries(state.items))if(!it.lot&&isWild(it)&&insideLot(F,new V3(...it.p),radOf(it.type)*.8)){delete state.items[k];removeObj('items',k);n++;}return n;}
