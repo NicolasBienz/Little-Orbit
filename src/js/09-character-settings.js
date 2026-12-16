@@ -7,11 +7,11 @@ try{Object.assign(TOON.cfg,JSON.parse(localStorage.getItem('neon-orbit-look')||'
 function saveLook(){try{const{pupil,hair,dj,top,hat,cloth,model}=TOON.cfg;localStorage.setItem('neon-orbit-look',JSON.stringify({pupil,hair,dj,top,hat,cloth,model}));}catch(e){}if(TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}}
 loadModel('toon','toon.json',sc=>{TOON.tpl=sc;});
 /* Sunny: the packed parts keep a scale and offset on their nodes; bake them into the shapes */
-loadModel('sunny','sunny.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tpl3=sc;
+loadModel('sunny','sunny.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tpl3=sc;
   if(TOON.cfg.model==='sunny'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}});
-loadModel('guy','guy.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tplGuy=sc;
+loadModel('guy','guy.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tplGuy=sc;
   if(TOON.cfg.model==='guy'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}});
-loadModel('guybody','guybody.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tplGuyBody=sc;
+loadModel('guybody','guybody.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tplGuyBody=sc;
   if(TOON.cfg.model==='guy'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}});
 const GUYBODY={parts:[['G_Shirt','#cc7570',.78],['G_Collar','#f5ede6',.7],['G_Neck','#ffeb9e',.6],['G_Cord','#dbad4d',.45],['G_Jacket','#f2e8cc',.65],['G_Buttons','#f5e6c2',.35],
     ['G_Shorts','#5c3a2b',.75],['G_Belt','#33211a',.45],['G_Buckle','#e6c266',.3]],
