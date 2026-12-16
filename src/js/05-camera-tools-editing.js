@@ -442,7 +442,7 @@ function popInfo(sel){if(sel.kind==='lots'){const L=state.lots[sel.key];return L
   const rec=sel.kind==='items'?state.items[sel.key]:sel.kind==='windows'?state.windows?.[sel.key]:state.doors[sel.key];return rec&&{rec,def:sel.kind==='items'?ITEM_BY[rec.type]:sel.kind==='windows'?WIN_BY[rec.type]:DOOR_BY[rec.type]};}
 function startMove(key){const rec=state.items[key];if(!rec)return;if(rec.bp?.alien)return toast('The alien helper is building this one · move it when he is done');const snap=JSON.stringify(state);setTool('look');
   delete state.items[key];removeObj('items',key);itemType=rec.type;tool='item';const def=ITEM_BY[rec.type];tab=def.cat==='farm'||def.cat==='home'||def.cat==='neon'?def.cat:def.stairs||def.bridge?'stairs':tab;
-  setTool('item');moving={key,rec,snap};setHint();toast(`Moving ${def.name} · click where it should go · right click turns it · Esc cancels`,true);}
+  setTool('item');moving={key,rec,snap};setHint();toast(`Moving ${def.name} · let go or click where it should go · right click turns it · Esc cancels`,true);}
 function cancelMove(){const m=moving;moving=null;if(!m)return;state.items[m.key]=m.rec;addObj('items',m.key,m.rec);}
 function openPop(o,x,y){
   if(o.userData.kind==='pins'){const pn=pinList().find(q=>q.id===o.userData.key);if(!pn)return;popSel={kind:'pins',key:pn.id};$('popT').textContent='Map pin';$('popC').hidden=true;
@@ -453,10 +453,10 @@ function openPop(o,x,y){
   if(sel.kind==='items'&&def.stretch&&!rec.bp)sofaSelect(sel.key);else sofaDeselect();
   const pal=sel.kind!=='lots'&&def.colors,cur=pal?col(rec,pal):0;$('popC').hidden=!pal;
   $('popC').innerHTML=pal?pal.map(c=>`<button data-c="${c}" style="background:${hex(c)}" class="${c===cur?'on':''}" aria-label="Colour ${hex(c)}"></button>`).join(''):'';
-  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ₵${LOT_TILE} a tile</p><button data-p="pin">📍 Mark on map</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
-  else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="move">Move</button><button data-p="pin">📍 Mark on map</button><button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
-  else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it in the world: walk up to it and click it. It can't be sold or stored.</p><button data-p="move">Move</button><button data-p="pin">📍 Mark on map</button>`;}
-  else $('popB').innerHTML=`${rec.type==='statue'?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min=".1" max="${rec.y?ON_TOP_MAX:2.22}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:''}${sel.kind==='items'?'<button data-p="move">Move</button>':''}<button data-p="pin">📍 Mark on map</button><button data-p="store">Put in storage</button><button data-p="sell" class="sellb">Sell for ₵${fmt(Math.floor(def.price/2))}</button>`;
+  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ₵${LOT_TILE} a tile</p><button data-p="rmlot" class="warnb">Remove lot</button>`;}
+  else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
+  else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it in the world: walk up to it and click it. It can't be sold or stored. Drag it to move it.</p>`;}
+  else $('popB').innerHTML=`${rec.type==='statue'?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min=".1" max="${rec.y?ON_TOP_MAX:2.22}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:''}`;
   /* the statue's size slider: from an ornament for a table up to 3 times as tall as you. It resizes as you drag */
   if(rec.type==='statue'&&$('stSz')){const sl=$('stSz'),tx=()=>{$('stSzT').textContent=`· ${(1.58*rec.sz).toFixed(2)} m tall`;};rec.sz=rec.sz||1;tx();
     sl.oninput=()=>{let v=+sl.value;
@@ -464,12 +464,29 @@ function openPop(o,x,y){
       if(!rec.y&&v>rec.sz&&!freeOkSz(sel.key,rec,v)){let lo=rec.sz,hi=v;for(let k=0;k<12;k++){const m=(lo+hi)/2;if(freeOkSz(sel.key,rec,m))lo=m;else hi=m;}v=Math.floor(lo*100)/100;sl.value=v;if(!rec.fullT||Date.now()-rec.fullT>1500){toast('No room to make it any bigger here');}}
       rec.sz=v;tx();removeObj('items',sel.key);addObj('items',sel.key,rec);};
     sl.onchange=()=>{changed();commit();};}
+  /* Sims style: storage and sell are little icons floating over the thing (objIconsTick keeps them there); the menu itself
+     only opens when there's something else in it (colours, a size slider, a note) */
+  const plain=sel.kind!=='lots'&&!rec.bp&&rec.type!=='wreck';objIcons(plain?sel:null,def,rec);
+  if(plain&&$('popC').hidden&&!$('popB').innerHTML.trim()){$('pop').hidden=true;return;}
   const p=$('pop');p.hidden=false;if(sel.kind==='lots'||(sel.kind==='items'&&def.stretch)){x=-2;y=98;}/* lot and sofa menus sit in the corner so they never hide the arrows *//* lot menu sits in the corner so it never hides the arrows */
   p.style.left=Math.max(8,Math.min(x+14,innerWidth-p.offsetWidth-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';
 }
 /* room to grow a free-standing statue to size v */
 function freeOkSz(key,rec,v){if(rec.lot)return true;return freeOk(new V3(...rec.p),radOf(rec.type)*v,key);}
-function closePop(){sofaDeselect();if(!popSel)return;$('pop').hidden=true;popSel=null;}
+/* ---------- floating object icons (Sims style): put in storage, sell ---------- */
+const OI={el:null,sel:null};
+function objIcons(sel,def,rec){if(!OI.el){OI.el=document.createElement('div');OI.el.id='objIcons';OI.el.setAttribute('role','toolbar');OI.el.setAttribute('aria-label','Object actions');document.body.appendChild(OI.el);
+    OI.el.addEventListener('pointerdown',e=>e.stopPropagation());
+    OI.el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!popSel)return;const t=document.createElement('button');t.dataset.p=b.dataset.p;t.hidden=true;$('popB').appendChild(t);t.click();t.remove();});}
+  OI.sel=sel;if(!sel){OI.el.hidden=true;return;}
+  const half=Math.floor(def.price/2)+(sel.kind==='items'?sofaExtra(rec):0);
+  OI.el.innerHTML=`<button data-p="store" title="Put in storage" aria-label="Put in storage">📦</button><button data-p="sell" class="sell" title="Sell for ₵${fmt(half)}" aria-label="Sell for ${fmt(half)} credits">₵<small>${fmt(half)}</small></button>`;
+  OI.el.hidden=false;objIconsTick();}
+const _oiB=new THREE.Box3(),_oiV=new V3();
+function objIconsTick(){if(!OI.sel||!OI.el||OI.el.hidden)return;const o=OI.sel.kind==='items'?objs.items.get(OI.sel.key):objs.walls.get(OI.sel.key);if(!o||fp){OI.el.style.display='none';return;}
+  _oiB.setFromObject(o);_oiB.getCenter(_oiV);const up=_oiV.clone().normalize();_oiV.addScaledVector(up,_oiB.getSize(new V3()).length()*.35+.3);_oiV.project(camera);
+  if(_oiV.z>1){OI.el.style.display='none';return;}OI.el.style.display='';OI.el.style.left=((_oiV.x+1)/2*innerWidth)+'px';OI.el.style.top=((1-_oiV.y)/2*innerHeight)+'px';}
+function closePop(){sofaDeselect();objIcons(null);if(!popSel)return;$('pop').hidden=true;popSel=null;}
 $('pop').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!popSel)return;
   if(popSel.kind==='sel'){if(b.dataset.p==='copy'&&selArea){const c=makeClip(selArea.c,selArea.r);if(!c.lots.length&&!c.items.length){toast('Nothing in that circle to copy');}else{clip=c;try{localStorage.setItem(CKEY,JSON.stringify(clip));}catch(err){}toast('Copied · choose Paste in any world',true);renderTray();}}

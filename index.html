@@ -427,6 +427,14 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 #quitScr h2{font-size:34px;margin:0 0 10px;color:#7ff6ff}#quitScr p{color:#b8c4d2;margin:0 0 22px;font-size:16px}
 #quitScr button{font:inherit;font-size:16px;font-weight:700;padding:9px 18px;border-radius:12px;border:2px solid #7ff6ff;background:rgba(127,246,255,.1);color:#7ff6ff;cursor:pointer}
 body.quit #c{visibility:hidden}
+
+/* floating object icons (storage, sell) over a selected thing */
+#objIcons{position:fixed;z-index:30;display:flex;gap:8px;transform:translate(-50%,-100%);pointer-events:auto}
+#objIcons button{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(20,28,44,.88);color:#fff;font-size:20px;line-height:1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35);padding:0}
+#objIcons button:hover{transform:scale(1.12);border-color:#7ff6ff}
+#objIcons button.sell{color:#ffd23f;font-weight:700}
+#objIcons button.sell small{font-size:9px;color:#ffe9a0;font-weight:600;margin-top:1px}
 </style>
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -2233,7 +2241,7 @@ function popInfo(sel){if(sel.kind==='lots'){const L=state.lots[sel.key];return L
   const rec=sel.kind==='items'?state.items[sel.key]:sel.kind==='windows'?state.windows?.[sel.key]:state.doors[sel.key];return rec&&{rec,def:sel.kind==='items'?ITEM_BY[rec.type]:sel.kind==='windows'?WIN_BY[rec.type]:DOOR_BY[rec.type]};}
 function startMove(key){const rec=state.items[key];if(!rec)return;if(rec.bp?.alien)return toast('The alien helper is building this one · move it when he is done');const snap=JSON.stringify(state);setTool('look');
   delete state.items[key];removeObj('items',key);itemType=rec.type;tool='item';const def=ITEM_BY[rec.type];tab=def.cat==='farm'||def.cat==='home'||def.cat==='neon'?def.cat:def.stairs||def.bridge?'stairs':tab;
-  setTool('item');moving={key,rec,snap};setHint();toast(`Moving ${def.name} · click where it should go · right click turns it · Esc cancels`,true);}
+  setTool('item');moving={key,rec,snap};setHint();toast(`Moving ${def.name} · let go or click where it should go · right click turns it · Esc cancels`,true);}
 function cancelMove(){const m=moving;moving=null;if(!m)return;state.items[m.key]=m.rec;addObj('items',m.key,m.rec);}
 function openPop(o,x,y){
   if(o.userData.kind==='pins'){const pn=pinList().find(q=>q.id===o.userData.key);if(!pn)return;popSel={kind:'pins',key:pn.id};$('popT').textContent='Map pin';$('popC').hidden=true;
@@ -2244,10 +2252,10 @@ function openPop(o,x,y){
   if(sel.kind==='items'&&def.stretch&&!rec.bp)sofaSelect(sel.key);else sofaDeselect();
   const pal=sel.kind!=='lots'&&def.colors,cur=pal?col(rec,pal):0;$('popC').hidden=!pal;
   $('popC').innerHTML=pal?pal.map(c=>`<button data-c="${c}" style="background:${hex(c)}" class="${c===cur?'on':''}" aria-label="Colour ${hex(c)}"></button>`).join(''):'';
-  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ₵${LOT_TILE} a tile</p><button data-p="pin">📍 Mark on map</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
-  else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="move">Move</button><button data-p="pin">📍 Mark on map</button><button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
-  else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it in the world: walk up to it and click it. It can't be sold or stored.</p><button data-p="move">Move</button><button data-p="pin">📍 Mark on map</button>`;}
-  else $('popB').innerHTML=`${rec.type==='statue'?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min=".1" max="${rec.y?ON_TOP_MAX:2.22}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:''}${sel.kind==='items'?'<button data-p="move">Move</button>':''}<button data-p="pin">📍 Mark on map</button><button data-p="store">Put in storage</button><button data-p="sell" class="sellb">Sell for ₵${fmt(Math.floor(def.price/2))}</button>`;
+  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ₵${LOT_TILE} a tile</p><button data-p="rmlot" class="warnb">Remove lot</button>`;}
+  else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
+  else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it in the world: walk up to it and click it. It can't be sold or stored. Drag it to move it.</p>`;}
+  else $('popB').innerHTML=`${rec.type==='statue'?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min=".1" max="${rec.y?ON_TOP_MAX:2.22}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:''}`;
   /* the statue's size slider: from an ornament for a table up to 3 times as tall as you. It resizes as you drag */
   if(rec.type==='statue'&&$('stSz')){const sl=$('stSz'),tx=()=>{$('stSzT').textContent=`· ${(1.58*rec.sz).toFixed(2)} m tall`;};rec.sz=rec.sz||1;tx();
     sl.oninput=()=>{let v=+sl.value;
@@ -2255,12 +2263,29 @@ function openPop(o,x,y){
       if(!rec.y&&v>rec.sz&&!freeOkSz(sel.key,rec,v)){let lo=rec.sz,hi=v;for(let k=0;k<12;k++){const m=(lo+hi)/2;if(freeOkSz(sel.key,rec,m))lo=m;else hi=m;}v=Math.floor(lo*100)/100;sl.value=v;if(!rec.fullT||Date.now()-rec.fullT>1500){toast('No room to make it any bigger here');}}
       rec.sz=v;tx();removeObj('items',sel.key);addObj('items',sel.key,rec);};
     sl.onchange=()=>{changed();commit();};}
+  /* Sims style: storage and sell are little icons floating over the thing (objIconsTick keeps them there); the menu itself
+     only opens when there's something else in it (colours, a size slider, a note) */
+  const plain=sel.kind!=='lots'&&!rec.bp&&rec.type!=='wreck';objIcons(plain?sel:null,def,rec);
+  if(plain&&$('popC').hidden&&!$('popB').innerHTML.trim()){$('pop').hidden=true;return;}
   const p=$('pop');p.hidden=false;if(sel.kind==='lots'||(sel.kind==='items'&&def.stretch)){x=-2;y=98;}/* lot and sofa menus sit in the corner so they never hide the arrows *//* lot menu sits in the corner so it never hides the arrows */
   p.style.left=Math.max(8,Math.min(x+14,innerWidth-p.offsetWidth-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';
 }
 /* room to grow a free-standing statue to size v */
 function freeOkSz(key,rec,v){if(rec.lot)return true;return freeOk(new V3(...rec.p),radOf(rec.type)*v,key);}
-function closePop(){sofaDeselect();if(!popSel)return;$('pop').hidden=true;popSel=null;}
+/* ---------- floating object icons (Sims style): put in storage, sell ---------- */
+const OI={el:null,sel:null};
+function objIcons(sel,def,rec){if(!OI.el){OI.el=document.createElement('div');OI.el.id='objIcons';OI.el.setAttribute('role','toolbar');OI.el.setAttribute('aria-label','Object actions');document.body.appendChild(OI.el);
+    OI.el.addEventListener('pointerdown',e=>e.stopPropagation());
+    OI.el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!popSel)return;const t=document.createElement('button');t.dataset.p=b.dataset.p;t.hidden=true;$('popB').appendChild(t);t.click();t.remove();});}
+  OI.sel=sel;if(!sel){OI.el.hidden=true;return;}
+  const half=Math.floor(def.price/2)+(sel.kind==='items'?sofaExtra(rec):0);
+  OI.el.innerHTML=`<button data-p="store" title="Put in storage" aria-label="Put in storage">📦</button><button data-p="sell" class="sell" title="Sell for ₵${fmt(half)}" aria-label="Sell for ${fmt(half)} credits">₵<small>${fmt(half)}</small></button>`;
+  OI.el.hidden=false;objIconsTick();}
+const _oiB=new THREE.Box3(),_oiV=new V3();
+function objIconsTick(){if(!OI.sel||!OI.el||OI.el.hidden)return;const o=OI.sel.kind==='items'?objs.items.get(OI.sel.key):objs.walls.get(OI.sel.key);if(!o||fp){OI.el.style.display='none';return;}
+  _oiB.setFromObject(o);_oiB.getCenter(_oiV);const up=_oiV.clone().normalize();_oiV.addScaledVector(up,_oiB.getSize(new V3()).length()*.35+.3);_oiV.project(camera);
+  if(_oiV.z>1){OI.el.style.display='none';return;}OI.el.style.display='';OI.el.style.left=((_oiV.x+1)/2*innerWidth)+'px';OI.el.style.top=((1-_oiV.y)/2*innerHeight)+'px';}
+function closePop(){sofaDeselect();objIcons(null);if(!popSel)return;$('pop').hidden=true;popSel=null;}
 $('pop').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!popSel)return;
   if(popSel.kind==='sel'){if(b.dataset.p==='copy'&&selArea){const c=makeClip(selArea.c,selArea.r);if(!c.lots.length&&!c.items.length){toast('Nothing in that circle to copy');}else{clip=c;try{localStorage.setItem(CKEY,JSON.stringify(clip));}catch(err){}toast('Copied · choose Paste in any world',true);renderTray();}}
@@ -2294,7 +2319,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(fp){fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};if(document.pointerLockElement!==canvas)lockPointer();else fpInteract(e.button===2?'rclick':'click');return;}
   /* grabbing a selected sofa's end arrow keeps it selected (its menu closes, its arrows stay) */
   if(e.button===0&&tool==='pick'&&SOFA.sel){aim({x:e.clientX,y:e.clientY});const s=pickSofaArrow();if(s){const k=SOFA.sel;closePop();SOFA.sel=k;sofaShowHandles();canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};drag=sofaDragStart(s);if(drag){canvas.style.cursor='grabbing';hoverKey='~';return;}}}
-  closePop();canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};aim(pointer);
+  closePop();canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(err){}pointer={x:e.clientX,y:e.clientY};aim(pointer);
   if(e.button===0&&tool==='pick'&&selLot){const side=pickArrow();if(side==='move'){const g0=pickSphere();if(g0){drag={type:'lotmove',lot:selLot,orig:JSON.parse(JSON.stringify(state.lots[selLot])),g0,ok:true,t:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}if(side&&side!=='move'){drag={type:'resize',lot:selLot,side,k:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}
   if(e.button===0&&tool==='pick'){const r=ripeAt();if(r&&!clickable()){toast('Gather and harvest in the world · press B or Go back to world');return;}}
   if(e.button===0&&tool==='pick'&&selWall&&!e.altKey){const side=pickWallArrow();if(side){const r=wallRun(selWall.key),g=r&&gridAt(r.lot);
@@ -2336,11 +2361,11 @@ canvas.addEventListener('pointerdown',e=>{
     if(!fs&&state.credits<wp)return toast(`Not enough credits · ${wd.name} costs ₵${fmt(wp)}`);
     begin();changed();if(old)stash(old.type);if(state.doors[key]){stash(state.doors[key].type);delete state.doors[key];toast('The door there went to your storage',true);}
     state.windows[key]={type:windowType};if(fs)state.storage[windowType]--;else{state.credits-=wp;if(wp)toast(`${wd.name} fitted · ₵${fmt(wp)}`,true);}
-    removeObj('walls',key);addObj('walls',key,state.walls[key]);commit();renderTray();doneTool();}
+    removeObj('walls',key);addObj('walls',key,state.walls[key]);commit();renderTray();keepPlacing();}
   else if(tool==='door'){if(!hover?.key)return;const{key}=hover,dd=DOOR_BY[doorType];if(state.windows?.[key]){stash(state.windows[key].type);delete state.windows[key];}
     if(!state.walls[key])return toast('Doors go in a wall');const old=state.doors[key];if(old&&old.type===doorType)return toast('That door is already there');const fs=stored(doorType)>0;
     const dp=dd?.price||0;if(!fs&&state.credits<dp)return toast(`Not enough credits · ${dd.name} costs ₵${fmt(dp)}`);
-    begin();changed();if(old)state.storage[old.type]=(state.storage[old.type]||0)+1;state.doors[key]={type:doorType};if(fs)state.storage[doorType]--;else{state.credits-=dp;if(dp)toast(`${dd.name} built · ₵${fmt(dp)}`,true);}if(old){toast(`Door replaced · the old ${DOOR_BY[old.type]?.name||'door'} is in your storage`,true);renderTray();}removeObj('walls',key);addObj('walls',key,state.walls[key]);commit();if(fs)renderTray();doneTool();}
+    begin();changed();if(old)state.storage[old.type]=(state.storage[old.type]||0)+1;state.doors[key]={type:doorType};if(fs)state.storage[doorType]--;else{state.credits-=dp;if(dp)toast(`${dd.name} built · ₵${fmt(dp)}`,true);}if(old){toast(`Door replaced · the old ${DOOR_BY[old.type]?.name||'door'} is in your storage`,true);renderTray();}removeObj('walls',key);addObj('walls',key,state.walls[key]);commit();if(fs)renderTray();keepPlacing();}
   else if(tool==='item'){if(!hover)return;const it=ITEM_BY[itemType],fs=stored(itemType)>0;
     let key,rec;
     if(hover.free){if(it.stairs)return toast('Stairs go on a lot');if(hover.bad)return toast(it.bridge?'Bridges go across a lake or river · put the middle over the water':waterDist(hover.dir)<radOf(itemType)*.6?'That spot is in the water':'Too close to something else');
@@ -2353,8 +2378,11 @@ canvas.addEventListener('pointerdown',e=>{
       pending=moving.snap;changed();moving=null;state.items[key]=rec;addObj('items',key,rec);commit();toast(`${it.name} moved`,true);setTool('pick');return;}
     if(rec._snap){delete rec._snap;sofaSnapRec(rec);}if(it.grow)rec.t0=Date.now();if(it.cat==='wild')rec.placed=1;
     const ip=it.price||0;if(!fs&&state.credits<ip)return toast(`Not enough credits · ${it.name} costs ₵${fmt(ip)}`);
-    begin();changed();if(fs)state.storage[itemType]--;else{state.credits-=ip;if(ip)toast(`${it.name} · ₵${fmt(ip)}`,true);}state.items[key]=rec;addObj('items',key,rec);commit();if(fs)renderTray();doneTool();}
+    begin();changed();if(fs)state.storage[itemType]--;else{state.credits-=ip;if(ip)toast(`${it.name} · ₵${fmt(ip)}`,true);}state.items[key]=rec;addObj('items',key,rec);commit();if(fs)renderTray();keepPlacing();}
 });
+/* after placing something from the catalog it stays in your hand, so you can put down another straight away; Ctrl or
+   clicking it in the catalog again puts it away */
+function keepPlacing(){hoverKey='~';updateHover();setHint();}
 canvas.addEventListener('pointermove',e=>{
   if(fp&&fp.inRocket&&!fpDrag&&!fp.tp)screenHover(e.clientX,e.clientY);
   if(fp){if(fpDrag&&document.pointerLockElement!==canvas){if(fp.inRocket){rocketLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(scope){scopeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}fpLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;}return;}
@@ -2367,14 +2395,22 @@ canvas.addEventListener('pointermove',e=>{
   if(drag?.type==='fillpaint'){pointer={x:e.clientX,y:e.clientY};aim(pointer);const fh=ray.intersectObject(fillG,true).find(h=>h.object.userData.tile!=null);if(fh)paintFill(fh.object);return;}
   if(drag?.type==='cam'){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;cam.t.applyAxisAngle(cam.f,-dx*.005).normalize();cam.pitch=Math.max(.12,Math.min(1.45,cam.pitch+dy*.005));}
   /* left-drag in Look mode grabs the ground: the planet follows the mouse */
+  /* press on a thing and drag: it comes with you (the same as Move), and letting go puts it down */
+  if(drag?.type==='pan'&&tool==='pick'&&drag.obj?.userData.kind==='items'&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6){const k=drag.obj.userData.key;
+    if(state.items[k]){drag=null;canvas.style.cursor='';closePop();startMove(k);if(moving){moving.drag=true;pointer={x:e.clientX,y:e.clientY};hoverKey='~';updateHover();}return;}}
   if(drag?.type==='pan'){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
     const mpp=2*cam.dist*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/canvas.clientHeight;camMove(dy*mpp*1.4/R,-dx*mpp/R);flyTo=null;}
   pointer={x:e.clientX,y:e.clientY};
 });
 canvas.addEventListener('pointerup',e=>{
+  /* letting go of a thing you were dragging: place it there, the same as clicking (if it can't go there it stays with you) */
+  if(!fp&&moving?.drag&&tool==='item'&&e.button===0){moving.drag=false;canvas.dispatchEvent(new PointerEvent('pointerdown',{button:0,clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId,bubbles:true}));return;}
   if(fp){if(fpDrag&&document.pointerLockElement!==canvas&&Math.hypot(e.clientX-fpDrag.sx,e.clientY-fpDrag.sy)<5){if(fp.inRocket)screenClick(e.clientX,e.clientY);else fpInteract('click');}fpDrag=null;return;}
   /* a middle click that didn't drag drops a pin there (or removes the pin you clicked) */
-  if(drag?.type==='cam'&&drag.btn===1&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5){drag=null;aim({x:e.clientX,y:e.clientY});const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');}else{const d=pickSphere();if(d)addPin(d);}return;}
+  if(drag?.type==='cam'&&drag.btn===1&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5){drag=null;aim({x:e.clientX,y:e.clientY});const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');}
+    /* a middle click on a thing marks it on the map; on open ground it drops a pin there */
+    else{const o=clickable();if(o&&o.userData.kind!=='pins'){const sel={kind:o.userData.kind,key:o.userData.key},d=objDir(sel),nm=sel.kind==='lots'?'Lot':popInfo(sel)?.def?.name;if(d){addPin(d,nm);toast(`📍 ${nm||'It'} marked on the map`,true);}}
+      else{const d=pickSphere();if(d)addPin(d);}}return;}
   /* a right click that didn't drag turns an item or stairs you're placing by 90°, and puts anything else back */
   if(drag?.type==='cam'&&drag.btn===2&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5&&tool!=='look'){drag=null;if(tool==='item'){rot=(rot+2)%8;hoverKey='~';updateHover();return;}setTool('look');return;}
   if(drag?.type==='wallrun'){const d=drag;drag=null;canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved){applyWallRun(d);const s=d.plan&&!d.plan.bad&&d.plan.segs[0];if(s&&state.walls[segKey(s)])selectWall(segKey(s));else if(selWall)showWallSel();}
@@ -2430,6 +2466,7 @@ addEventListener('keydown',e=>{
   if(k==='KeyR'&&!e.ctrlKey){if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='paste')pasteRot+=Math.PI/12;else rot=(rot+(hover?.free?1:2))%8;hoverKey='~';}
   if(k==='KeyC'&&!e.ctrlKey)toggleCut();
   if(k==='KeyV'&&!e.ctrlKey)toggleAll();
+  if(!fp&&(k==='ControlLeft'||k==='ControlRight')&&!moving&&(tool==='item'||tool==='door'||tool==='window')){setTool('look');toast('Done placing',true);return;}
   if(k==='KeyG'&&!e.ctrlKey){SET.hex=!SET.hex;saveSet();hexRefresh();toast(SET.hex?'Grids on · G hides them':'Grids off',true);}
   if(k==='PageUp'||k==='BracketRight'){e.preventDefault();setLvl(lvl+1);}
   if(k==='PageDown'||k==='BracketLeft'){e.preventDefault();setLvl(lvl-1);}
@@ -2457,7 +2494,7 @@ $('lvlUp').onclick=()=>setLvl(lvl+1);$('lvlDn').onclick=()=>setLvl(lvl-1);
 function hintFor(){
   if(tool==='connect')return fillPick?'Now click the side of the other building that faces it':'Click the side of a building, then the side of the building across from it';
   if(tool==='skybridge')return skyFrom?'Now click the door on the other building · click the first door again to cancel':`Click a door, then the door it should connect to · ₵${SKY_PRICE} a metre · works between floors and over long distances`;
-  if(tool==='pin')return'Click the ground to mark it on your map · click a pin to remove it';if(tool==='pick')return'Select: click a thing to sell, move, store, recolour or mark it · drag a wall to slide it, drag its end to stretch it · click a lot to resize it';if(tool==='look')return'Drag to move around · turn on Select (top bar) to change things · pick a card to build';if(moving&&tool==='item')return`Moving ${ITEM_BY[moving.rec.type]?.name} · click where it should go · right click turns it · Esc cancels`;
+  if(tool==='pin')return'Click the ground to mark it on your map · click a pin to remove it';if(tool==='pick')return'Select: click a thing for its storage and sell buttons · drag it to move it · middle-click marks it on the map · drag a wall to slide it, drag its end to stretch it · click a lot to resize it';if(tool==='look')return'Drag to move around · turn on Select (top bar) to change things · pick a card to build';if(moving&&tool==='item')return`Moving ${ITEM_BY[moving.rec.type]?.name} · click where it should go · right click turns it · Esc cancels`;
   if(tool==='lot')return`Click open ground to lay a ${lotSize} × ${lotSize} lot · right-drag or R turns it 5° · ₵${fmt(lotPrice(lotSize,lotSize))}`;
   if(tool==='wall')return`Drag along a lot's grid lines to build walls`+(lvl?' · needs a wall or floor below':'');
   if(tool==='floor')return`Click or drag a rectangle on a lot to lay floor · click or drag over a connector's tiles to change them`;
@@ -5653,7 +5690,7 @@ function frame(){
   if(document.body.classList.contains('quit')){clock.getDelta();requestAnimationFrame(frame);return;}   /* quit: nothing runs or draws */
   devTopUp();caveSync();
   hexG.visible=!!SET.hex&&!fp&&!intro;
-  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);wallCutStep(dt);debrisTick(dt);galCheck();hingeTick(dt);if(typeof monkeyUpdate==='function')monkeyUpdate(dt);fineG.visible=!!SET.hex&&!fp;/* the fine floor grid shows with G, in the builder */
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);wallCutStep(dt);debrisTick(dt);galCheck();hingeTick(dt);if(typeof monkeyUpdate==='function')monkeyUpdate(dt);fineG.visible=!!SET.hex&&!fp;objIconsTick();/* the fine floor grid shows with G, in the builder */
   const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
   const st=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
   if(fp){if(!fp.roll&&!ALS)fpStep(dt,fw,st);if(keys.has('KeyQ'))fpLook(-300*dt,0);}

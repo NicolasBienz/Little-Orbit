@@ -418,3 +418,11 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 #quitScr h2{font-size:34px;margin:0 0 10px;color:#7ff6ff}#quitScr p{color:#b8c4d2;margin:0 0 22px;font-size:16px}
 #quitScr button{font:inherit;font-size:16px;font-weight:700;padding:9px 18px;border-radius:12px;border:2px solid #7ff6ff;background:rgba(127,246,255,.1);color:#7ff6ff;cursor:pointer}
 body.quit #c{visibility:hidden}
+
+/* floating object icons (storage, sell) over a selected thing */
+#objIcons{position:fixed;z-index:30;display:flex;gap:8px;transform:translate(-50%,-100%);pointer-events:auto}
+#objIcons button{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(20,28,44,.88);color:#fff;font-size:20px;line-height:1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35);padding:0}
+#objIcons button:hover{transform:scale(1.12);border-color:#7ff6ff}
+#objIcons button.sell{color:#ffd23f;font-weight:700}
+#objIcons button.sell small{font-size:9px;color:#ffe9a0;font-weight:600;margin-top:1px}
