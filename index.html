@@ -5392,12 +5392,15 @@ function scanMin(){const H=slotState(homeSlot);return Math.round((H&&H.size)||(s
    the others aren't built yet, so once unlocked they show as arriving in a future update ---- */
 const STORY_WORLDS=[
   {id:'noir',name:'Inkwell',c:['#f2f2f2','#222222'],blurb:'A world drawn in black ink on white paper. Visiting it unlocks the Ink & Paper building style.',live:true},
-  {id:'mosslight',name:'Mosslight',c:['#b48cff','#3b1f6e'],blurb:'A forest of glowing mushrooms under a violet sky. Something hums in the roots.'},
-  {id:'cinderpeak',name:'Cinderpeak',c:['#ff8a3c','#3a1208'],blurb:'Black rock, rivers of lava and warm ash snow. Old forges dot the slopes.'},
-  {id:'frostbell',name:'Frostbell',c:['#bfefff','#3a7aa8'],blurb:'A frozen sea and tall ice spires that ring when the wind blows.'},
-  {id:'saltwind',name:'Saltwind',c:['#f4d79a','#9a6a2e'],blurb:'Endless dunes and salt flats, with half-buried ruins of a city nobody remembers.'},
-  {id:'coralune',name:'Coralune',c:['#5ff0d6','#145a78'],blurb:'Almost all ocean: little islands, giant reefs and things swimming far below.'},
-  {id:'gearwood',name:'Gearwood',c:['#d9b26a','#4a3a22'],blurb:'A clockwork woodland where the trees tick and the birds are made of brass.'}];
+  {id:'trading',name:'Intergalactic Trading Facilities',c:['#ffd35a','#5a3a8a'],blurb:'A busy space port where ships from all over the galaxy dock to buy, sell and swap.'},
+  {id:'atlantis',name:'Atlantis',c:['#5ff0d6','#145a78'],blurb:'A drowned city of white towers and old temples, far under the waves.'},
+  {id:'mecharis',name:'Mecharis',c:['#c8d0d8','#3a4450'],blurb:'A planet of machines: gears, pipes and robots that never stop working.'},
+  {id:'mining',name:'Mining facilities',c:['#ff8a3c','#3a2a1e'],blurb:'Deep shafts, rail carts and drills, dug into rock rich with ore.'},
+  {id:'forest',name:'Forbidden Forest',c:['#4ad06a','#102a18'],blurb:'Giant dark trees and glowing eyes in the shadows. Nobody who goes in says much about it.'},
+  {id:'sparta',name:'Sparta',c:['#e0b070','#8a2a1a'],blurb:'Sun-baked stone, bronze shields and an arena where warriors train all day.'}];
+/* unlocks made under the old placeholder names carry over to the new worlds */
+{const OLD={mosslight:'forest',cinderpeak:'mining',frostbell:'trading',saltwind:'sparta',coralune:'atlantis',gearwood:'mecharis'};
+  if(Array.isArray(profile.story)&&profile.story.some(id=>OLD[id])){profile.story=profile.story.map(id=>OLD[id]||id);try{saveProfile();}catch(e){}}}
 let storyAsk=null,renaming=false;
 /* an Inkwell you had already been to before it became a choice stays open, without using an unlock */
 const storyFree=()=>profile.noir?['noir']:[];
