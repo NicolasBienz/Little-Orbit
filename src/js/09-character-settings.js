@@ -176,6 +176,7 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);T.t+=dt;const roll=s
   T.hips.position.y=.5+bounce;T.hips.scale.set(wide,sq,wide);T.hips.rotation.x=air?-.1:st.swim?1.3:sp*.16;if(st.swim)T.bs=(T.bs||0)+dt/1.35;T.hips.rotation.z=sp>.05?s*.06*sp:Math.sin(T.t*1.2)*.02;
   /* wall run: lean out from the wall, chest forward · double jump: a full forward somersault */
   if(wall){T.hips.rotation.z=wall*.42;T.hips.rotation.x=.22;}
+  if(st.sit){T.hips.position.y=.32;T.hips.rotation.x=-.06;T.hips.rotation.z=0;T.hips.scale.set(1,1,1);}   /* sitting: down on the cushion, leaning back a touch */
   const dj=roll!=null?'flip':TOON.cfg.dj||'flip';T.hips.rotation.y=0;
   if(flip!=null){const e=flip<.5?2*flip*flip:1-2*(1-flip)*(1-flip);if(dj==='flip'){T.hips.rotation.x=e*Math.PI*2;T.hips.position.y+=(roll!=null?-.42:.4)*Math.sin(Math.PI*flip);}   /* a roll tumbles low along the ground, a double jump flips high */else if(dj==='spin'){T.hips.rotation.y=e*Math.PI*2;T.hips.position.y+=.12*Math.sin(Math.PI*flip);}else T.hips.position.y+=.1*Math.sin(Math.PI*flip);}
   T.head.rotation.x=(flip!=null?0:-T.hips.rotation.x*.6)+(sp>.05?Math.sin(T.ph*2+.6)*.06:Math.sin(T.t*1.7)*.03);T.head.rotation.z=sp>.05?-s*.08:Math.sin(T.t*.9)*.04;if(st.swim){const bp=T.bs%1;T.head.rotation.x=-.85-.4*Math.max(0,Math.sin((bp-.4)/.4*Math.PI));T.head.rotation.z=0;}T.head.position.y=.47+(air&&st.vy>0?.03:0);
@@ -207,8 +208,9 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);T.t+=dt;const roll=s
     else if(sp>.05)foot.set(sx*.11,.15+Math.max(0,lc)*.16*sp,ls*.26*sp);
     else foot.set(sx*.12,.15,0);
     if(wall)foot.set(sx*.11+wall*.09,.16+Math.max(0,lc)*.22,ls*.3);
+    if(st.sit)foot.set(sx*.13,.08,.5);   /* sitting: feet on the floor in front of the seat */
     if(flip!=null){if(dj==='flip')anchor(sx*.09,-.17,.18,foot);else if(dj==='spin')foot.set(sx*.06,.12,0);else foot.set(sx*.3,.1+.05*Math.sin(Math.PI*flip),0);}
-    const kneeOut=_v[2].copy(hip).lerp(foot,.5).add(_v[3].set(sx*(st.swim?.13:.04),st.swim?.05:0,st.swim?-.02:.09+(air?.08:0)));bendHose(T.legs[i],hip,_v[4].copy(foot).add(_v[5].set(0,.02,.0)),kneeOut);
+    const kneeOut=st.sit?_v[2].set(hip.x,hip.y+.02,.5):_v[2].copy(hip).lerp(foot,.5).add(_v[3].set(sx*(st.swim?.13:.04),st.swim?.05:0,st.swim?-.02:.09+(air?.08:0)));bendHose(T.legs[i],hip,_v[4].copy(foot).add(_v[5].set(0,.02,.0)),kneeOut);
     T.sh[i].position.copy(foot);T.sh[i].rotation.x=air?-.4:sp>.05?-ls*.35*sp:0;T.sh[i].scale.setScalar(1);
     /* arms */
     const sho=anchor(sx*(T.shW||.2),.33,0,_v[0]),hand=_v[1];
