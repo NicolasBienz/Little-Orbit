@@ -4,24 +4,36 @@ const std=(c,r=.45,m=.6)=>new THREE.MeshStandardMaterial({color:c,roughness:r,me
 /* pale carved stone for the statue. The model has no texture coordinates, so the stone is made in the shader from the
    surface position: a fine grain of light and dark specks, soft blotchy mottling, a few faint veins, and weathering that
    darkens towards the bottom and in the folds (where the surface turns away from the sky) */
-var STATUE_M=(()=>{const m=std(0xd2ccbf,.92,0);m.onBeforeCompile=sh=>{
+var STATUE_M=(()=>{const m=std(0xefebe3,.78,0);m.onBeforeCompile=sh=>{
   sh.vertexShader='varying vec3 vSP;varying vec3 vSN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSP=(modelMatrix*vec4(position,1.)).xyz;vSN=normalize(mat3(modelMatrix)*normal);');
   sh.fragmentShader='varying vec3 vSP;varying vec3 vSN;\n'+`
     float sh3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
     float sn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
       return mix(mix(mix(sh3(i),sh3(i+vec3(1,0,0)),f.x),mix(sh3(i+vec3(0,1,0)),sh3(i+vec3(1,1,0)),f.x),f.y),
                  mix(mix(sh3(i+vec3(0,0,1)),sh3(i+vec3(1,0,1)),f.x),mix(sh3(i+vec3(0,1,1)),sh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-    float sfb(vec3 p){float v=0.,a=.5;for(int k=0;k<4;k++){v+=a*sn3(p);p*=2.03;a*=.5;}return v;}
+    float sfb(vec3 p){float v=0.,a=.5;for(int k=0;k<5;k++){v+=a*sn3(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return v;}
+    /* the height of the chiselled surface: a soft, slightly pitted grain */
+    float stoneH(vec3 p){return sfb(p*20.)*.75+sn3(p*90.)*.25;}
   `+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    {vec3 q=vSP;float mot=sfb(q*2.2),grain=sn3(q*95.),fine=sn3(q*240.);
-     float vein=1.-smoothstep(.0,.035,abs(sin((q.x*1.3+q.y*2.1+q.z*.7)*6.+sfb(q*3.)*6.)));
-     vec3 c=diffuseColor.rgb*(.72+.45*mot);
-     c*=.86+.22*grain;c=mix(c,c*.72,step(.93,fine)*.6);c=mix(c,c*1.08,step(fine,.05));   /* dark and light specks */
-     c=mix(c,c*.7,vein*.5);
-     float up=dot(normalize(vSN),normalize(vSP));c*=mix(.7,1.,smoothstep(-.6,.5,up));   /* folds and undersides */
-     diffuseColor.rgb=c;}`);};
+    {vec3 q=vSP;
+     /* marble: gentle cloudy tone, veins that wander (a sine bent by turbulence), a fine crystalline grain */
+     float cloud=sfb(q*1.6);
+     float t=sfb(q*2.4)*5.;float v1=abs(sin((q.x*.9+q.y*1.6+q.z*.6)*3.2+t));float vein=pow(1.-v1,9.);
+     float t2=sfb(q*5.+7.)*4.;float vein2=pow(1.-abs(sin((q.y*2.1-q.x*1.4+q.z)*5.+t2)),14.);
+     float grain=sn3(q*210.),spk=sn3(q*420.);
+     vec3 c=diffuseColor.rgb*(.94+.09*cloud);
+     c=mix(c,c*vec3(.74,.74,.76),vein*.55+vein2*.3);
+     c*=.975+.05*grain;c=mix(c,c*.86,smoothstep(.9,.97,spk)*.5);
+     /* weathering: a faint grey in the folds and under ledges, where rain doesn't wash */
+     float up=dot(normalize(vSN),normalize(vSP));c*=mix(.86,1.,smoothstep(-.5,.4,up));
+     diffuseColor.rgb=c;}`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    {/* a slightly rough, chiselled surface: tilt the normal by the slope of stoneH */
+     vec3 q=vSP;float e=.004,h0=stoneH(q);vec3 g=vec3(stoneH(q+vec3(e,0,0))-h0,stoneH(q+vec3(0,e,0))-h0,stoneH(q+vec3(0,0,e))-h0)/e;
+     vec3 gv=mat3(viewMatrix)*g;gv-=dot(gv,normal)*normal;normal=normalize(normal-gv*.0012);}
+    `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+    roughnessFactor=clamp(roughnessFactor+(sn3(vSP*60.)-.5)*.18,.55,.95);`);};
   m.customProgramCacheKey=()=>'statuestone';return m;})();
-var STATUE_BASE_M=(()=>{const m=STATUE_M.clone();m.color.set(0x9c968b);m.onBeforeCompile=STATUE_M.onBeforeCompile;m.customProgramCacheKey=STATUE_M.customProgramCacheKey;return m;})();   // the plinth: the same stone, a darker block
+var STATUE_BASE_M=(()=>{const m=STATUE_M.clone();m.color.set(0xc9c4ba);m.onBeforeCompile=STATUE_M.onBeforeCompile;m.customProgramCacheKey=STATUE_M.customProgramCacheKey;return m;})();   // the plinth: the same stone, a darker block
 const mat=c=>std(c,.85,0);
 const glow=(c,i=2.2)=>new THREE.MeshStandardMaterial({color:0,emissive:c,emissiveIntensity:i,roughness:.4});
 const addM=(c,v)=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(v),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
