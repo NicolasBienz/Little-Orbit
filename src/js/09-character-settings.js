@@ -13,6 +13,10 @@ loadModel('guy','guy.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.
   if(TOON.cfg.model==='guy'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}});
 loadModel('guybody','guybody.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tplGuyBody=sc;
   if(TOON.cfg.model==='guy'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}});
+const GUYBODY={parts:[['G_Shirt','#cc7570',.78],['G_Collar','#f5ede6',.7],['G_Neck','#ffeb9e',.6],['G_Cord','#dbad4d',.45],['G_Jacket','#f2e8cc',.65],['G_Buttons','#f5e6c2',.35],
+    ['G_Shorts','#5c3a2b',.75],['G_Belt','#33211a',.45],['G_Buckle','#e6c266',.3]],
+  mat:(c,r)=>new THREE.MeshStandardMaterial({color:new THREE.Color(c),roughness:r,metalness:0,envMapIntensity:.25}),
+  group(GB,list){const g=new THREE.Group();for(const[n,c,r]of list){const o=GB.getObjectByName(n);if(o)g.add(new THREE.Mesh(o.geometry,GUYBODY.mat(c,r)));}return g;}};
 const SUNNY={skin:'#f7e0b8',mouth:'#731417',teeth:'#f7f5eb',tongue:'#db5c5c',eye:'#f7f7f2',shirt:'#ed999e',collar:'#faf5eb',shorts:'#454f80',button:'#f7d46b',glove:'#f7f7f2',shoe:'#734229',sole:'#33211a'};
 const toonGrad=(()=>{const d=new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]);const t=new THREE.DataTexture(d,3,1,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t;})();
 const toonMat=c=>new THREE.MeshToonMaterial({color:new THREE.Color(c),gradientMap:toonGrad});
@@ -87,10 +91,10 @@ function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geom
       g.userData={pupil:pg,shine:new THREE.Object3D(),white,s:.45};return g;});
     smile=new THREE.Group();head.add(smile);oh=new THREE.Group();head.add(oh);cheek=[];}
   else if(C.model==='guy'&&TOON.tplGuy){/* Guy: the player's own head from Blender (blender/guy), textured, on the classic body */
-    /* his own body (blender/guy/body_guy.py): rose shirt, open cream jacket, string tie, brown shorts; the classic one until it loads */
+    /* his own body, designed around his head (blender/guy/body.py): rose shirt with a rounded collar and cord tie, an open
+       cream bolero jacket with rolled edges, puffy brown shorts with a belt. The classic body until it has loaded */
     const GB=TOON.tplGuyBody;
-    if(GB){const pm=(c,r)=>new THREE.MeshStandardMaterial({color:new THREE.Color(c),roughness:r,metalness:0,envMapIntensity:.2});
-      for(const[n,c,r]of[['G_Shirt','#cc8c91',.8],['G_Jacket','#ede3cf',.75],['G_Collar','#f7f2e6',.72],['G_Tie','#54332a',.55],['G_Shorts','#6b5445',.8]]){const m=new THREE.Mesh(GB.getObjectByName(n).geometry,pm(c,r));m.position.y=.2;body.add(m);}}
+    if(GB){for(const[n,c,r]of GUYBODY.parts){const o=GB.getObjectByName(n);if(!o)continue;const m=new THREE.Mesh(o.geometry,GUYBODY.mat(c,r));m.position.y=.2;body.add(m);}}
     else{body.add(inked(get('T_Body'),C.shirt).translateY(.2));body.add(inked(get('T_Shorts'),C.shorts).translateY(.2));const bt=inked(get('T_Buttons'),'#f6d04a',true);bt.position.y=.2;body.add(bt);}
     head.position.y=.47;const src=TOON.tplGuy.getObjectByName('G_Head'),g=new THREE.Group(),m=new THREE.Mesh(src.geometry,new THREE.MeshStandardMaterial({map:src.material.map,roughness:.7,metalness:0,envMapIntensity:.2}));
     /* soft shading and no ink shell: the outline shell shows through on this mesh */g.add(m);g.position.y=.27;head.add(g);
@@ -109,10 +113,12 @@ function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geom
   cheek=[1,-1].map(sx=>{const m=new THREE.Mesh(new THREE.CircleGeometry(.035,16),new THREE.MeshBasicMaterial({color:0xf08a7a,transparent:true,opacity:.55}));m.position.set(sx*.17,.18,.25);m.rotation.y=sx*.6;head.add(m);return m;});
   }
   /* hands and feet, plus the hoses that join them to the body */
-  const SG=S||(C.model==='guy'&&TOON.tplGuyBody&&TOON.tpl3?TOON.tpl3:null);
-  const gl=[1,-1].map(sx=>{const g=SG?new THREE.Mesh(SG.getObjectByName('S_Glove').geometry,new THREE.MeshStandardMaterial({color:new THREE.Color(SUNNY.glove),roughness:.55})):inked(get('T_Glove'),C.glove);g.scale.set(sx,1,1);root.add(g);return g;});
-  const sh=[1,-1].map(()=>{const g=new THREE.Group();if(SG){g.add(new THREE.Mesh(SG.getObjectByName('S_Shoe').geometry,new THREE.MeshStandardMaterial({color:new THREE.Color(SUNNY.shoe),roughness:.38})));g.add(new THREE.Mesh(SG.getObjectByName('S_Sole').geometry,new THREE.MeshStandardMaterial({color:new THREE.Color(SUNNY.sole),roughness:.6})));}else{g.add(inked(get('T_Shoe'),C.shoe));g.add(inked(get('T_Sole'),'#2a1a10',true));}root.add(g);return g;});
+  const SG=S,GB=C.model==='guy'&&TOON.tplGuy?TOON.tplGuyBody:null;
+  const gl=[1,-1].map(sx=>{const g=GB?GUYBODY.group(GB,[['G_Glove','#faf7f0',.5],['G_GloveCuff','#cc7570',.75]]):SG?new THREE.Mesh(SG.getObjectByName('S_Glove').geometry,new THREE.MeshStandardMaterial({color:new THREE.Color(SUNNY.glove),roughness:.55})):inked(get('T_Glove'),C.glove);g.scale.set(sx,1,1);root.add(g);return g;});
+  const sh=[1,-1].map(()=>{let g=new THREE.Group();if(GB){g=GUYBODY.group(GB,[['G_Shoe','#6b2e1f',.28],['G_Laces','#f5ede6',.6],['G_Sole','#2b1c14',.6]]);}else if(SG){g.add(new THREE.Mesh(SG.getObjectByName('S_Shoe').geometry,new THREE.MeshStandardMaterial({color:new THREE.Color(SUNNY.shoe),roughness:.38})));g.add(new THREE.Mesh(SG.getObjectByName('S_Sole').geometry,new THREE.MeshStandardMaterial({color:new THREE.Color(SUNNY.sole),roughness:.6})));}else{g.add(inked(get('T_Shoe'),C.shoe));g.add(inked(get('T_Sole'),'#2a1a10',true));}root.add(g);return g;});
   const arms=[makeHose(.026,C.hose),makeHose(.026,C.hose)],legs=[makeHose(.03,C.hose),makeHose(.03,C.hose)];arms.forEach(a=>root.add(a));legs.forEach(l=>root.add(l));
+  /* Guy's arms are his cream jacket sleeves and his legs dark socks, softly shaded like the rest of him (no ink shell) */
+  if(GB){for(const[h,c,r]of[...arms.map(a=>[a,'#f2e8cc',.034]),...legs.map(l=>[l,'#4d3326',.03])]){h.userData.r=r;h.children[0].visible=false;h.userData.mesh.material=GUYBODY.mat(c,.65);}}
   root.traverse(o=>{o.frustumCulled=false;});
   dressToon(body,head,C);if(C.hat&&C.hat!=='none')hair.visible=false;
   Object.assign(T,{root,hips,body,head,eyes,smile,oh,gl,sh,arms,legs,t:0,ph:0,blink:0,nextBlink:2,look:new THREE.Vector2(),lookT:new THREE.Vector2(),nextLook:1.5,air:0,land:0,sq:1,sqv:0});
