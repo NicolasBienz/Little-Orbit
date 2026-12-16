@@ -221,6 +221,11 @@ $('mainMenu').onclick=goMainMenu;
 function tiCredOpen(){const r=$('tiCredits').querySelector('.tiRoll');r.style.animation='none';void r.offsetWidth;r.style.animation='';$('tiCredits').hidden=false;}
 function tiCredClose(){$('tiCredits').hidden=true;if(!$('title').hidden)$('tiPlay').focus();}
 $('tiPlay').onclick=playFromTitle;$('tiSet').onclick=()=>{$('title').hidden=true;openMenu('set');$('menuX').textContent='Back';$('unstuck').hidden=true;$('mainMenu').hidden=true;};$('tiChar').onclick=()=>{$('title').hidden=true;custOpen();showChar();};$('tiCred').onclick=tiCredOpen;
+/* Quit: save everything, then close. A web page may only close a window it opened itself, so when the browser refuses
+   (it usually does), the game shuts down behind a goodbye screen instead: sound off, nothing drawn, ready to close the tab */
+$('tiQuit').onclick=()=>{try{flush();saveProfile();}catch(e){}try{if(sfxGain)sfxGain.gain.value=0;}catch(e){}
+  try{window.close();}catch(e){}setTimeout(()=>{$('quitScr').hidden=false;document.body.classList.add('quit');},150);};
+$('quitBack').onclick=()=>{$('quitScr').hidden=true;document.body.classList.remove('quit');try{if(sfxGain)sfxGain.gain.value=SET.vol/100;}catch(e){}};
 $('tiCredits').onclick=tiCredClose;$('tiCredits').querySelector('.tiRoll').addEventListener('animationend',tiCredClose);$('introOut').onclick=endIntro;
 /* first landing only: don't like the planet? roll a fresh one (new lakes, rivers, trees and rocks; water stays 20-50%) and land again */
 $('introRegen').onclick=()=>{if(!intro?.first)return;const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;

@@ -412,3 +412,9 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 #pinTabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}#pinTabs button{font:inherit;font-size:14px;padding:5px 12px;border-radius:10px;border:1px solid rgba(127,246,255,.35);background:rgba(255,255,255,.04);color:#cfe;cursor:pointer}
 #pinTabs button[aria-selected="true"]{background:rgba(127,246,255,.18);border-color:#7ff6ff;color:#fff}#pinMain[hidden]{display:none}
 #pins.wide{width:min(820px,calc(100% - 24px))}#pinExtra #charSet,#pinExtra #achList{margin-top:4px}
+
+#tiQuit{opacity:.85}
+#quitScr{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:#05070b;color:#fff;text-align:center;font-family:system-ui,sans-serif}#quitScr[hidden]{display:none}
+#quitScr h2{font-size:34px;margin:0 0 10px;color:#7ff6ff}#quitScr p{color:#b8c4d2;margin:0 0 22px;font-size:16px}
+#quitScr button{font:inherit;font-size:16px;font-weight:700;padding:9px 18px;border-radius:12px;border:2px solid #7ff6ff;background:rgba(127,246,255,.1);color:#7ff6ff;cursor:pointer}
+body.quit #c{visibility:hidden}
