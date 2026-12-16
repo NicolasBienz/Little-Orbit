@@ -7,17 +7,25 @@
 var FPH={tpl:null,done:new Set()};
 loadModel('userhands','userhands.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});FPH.tpl=sc;});
 /* the hand-drawn look: one flat colour (no shading at all, no shine) and a thick ink outline whose width wobbles like a
-   pen line. uEdge also inks the grooves between fingers and around the thumb, where the surface turns away from you */
-const DRAWN_V=`varying vec3 vN,vV;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`;
-const DRAWN_F=`uniform vec3 uCol,uInk;uniform float uEdge;varying vec3 vN,vV;
+   pen line. uEdge also inks the grooves between fingers and around the thumb, where the surface turns away from you.
+   The stick in the model stays in the mesh (cutting it out left holes and scraps): anything closer to the stick's axis
+   than uR*1.12 is painted the colour of the real handle, which runs through the same place, with an ink line where the
+   gloves meet it, and the outline skips it */
+const STICK_GLSL=`uniform vec3 uP0,uD;uniform float uR;float stickR(vec3 p){return length(cross(p-uP0,uD));}`;
+const DRAWN_V=`varying vec3 vN,vV,vP;void main(){vP=position;vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`;
+const DRAWN_F=`uniform vec3 uCol,uInk,uHaft;uniform float uEdge;varying vec3 vN,vV,vP;${STICK_GLSL}
 void main(){vec3 n=normalize(vN);float f=dot(n,normalize(vV));
-  float e=uEdge>0.?1.-smoothstep(uEdge-.06,uEdge+.02,abs(f)):0.;
-  gl_FragColor=vec4(mix(uCol,uInk,e),1.);}`;
-function drawnMat(col,edge){return new THREE.ShaderMaterial({uniforms:{uCol:{value:new THREE.Color(col)},uInk:{value:new THREE.Color('#15100d')},uEdge:{value:edge||0}},vertexShader:DRAWN_V,fragmentShader:DRAWN_F,side:THREE.DoubleSide});}
-const INK_PEN=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.0055}},
-  vertexShader:`uniform float uW;void main(){vec3 p=position;float w=uW*(.7+.45*sin(p.x*95.+p.y*61.)*sin(p.z*83.+p.y*37.)+.15*sin(p.y*210.));gl_Position=projectionMatrix*modelViewMatrix*vec4(p+normalize(normal)*w,1.);}`,
-  fragmentShader:`void main(){gl_FragColor=vec4(.08,.06,.05,1.);}`});
-const GLOVE_M=drawnMat('#fffdf3',.14),ARM_M=drawnMat('#2b221d');
+  float e=uEdge>0.?1.-smoothstep(uEdge-.06,uEdge+.02,abs(f)):0.;vec3 c=mix(uCol,uInk,e);
+  if(uR>0.){float r=stickR(vP),k=uR*1.12,w=fwidth(r);c=r<k?uHaft:mix(uInk,c,smoothstep(k+uR*.06,k+uR*.06+w,r));}
+  gl_FragColor=vec4(c,1.);}`;
+function drawnMat(col,edge,stick,haft){return new THREE.ShaderMaterial({uniforms:{uCol:{value:new THREE.Color(col)},uInk:{value:new THREE.Color('#15100d')},uEdge:{value:edge||0},
+  uHaft:{value:new THREE.Color(haft||'#1d1612')},uP0:{value:stick?stick.p0:new V3()},uD:{value:stick?stick.d:new V3(0,1,0)},uR:{value:stick?stick.R:0}},
+  vertexShader:DRAWN_V,fragmentShader:DRAWN_F,side:THREE.DoubleSide,extensions:{derivatives:true}});}
+function penMat(w,stick){return new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:w},uP0:{value:stick?stick.p0:new V3()},uD:{value:stick?stick.d:new V3(0,1,0)},uR:{value:stick?stick.R:0}},
+  vertexShader:`uniform float uW;varying vec3 vP;void main(){vec3 p=position;vP=p;float w=uW*(.7+.45*sin(p.x*95.+p.y*61.)*sin(p.z*83.+p.y*37.)+.15*sin(p.y*210.));gl_Position=projectionMatrix*modelViewMatrix*vec4(p+normalize(normal)*w,1.);}`,
+  fragmentShader:`varying vec3 vP;${STICK_GLSL}void main(){if(uR>0.&&stickR(vP)<uR*1.25)discard;gl_FragColor=vec4(.08,.06,.05,1.);}`});}
+const INK_PEN=penMat(.0055);
+const ARM_M=drawnMat('#2b221d');
 /* the stick in the model (prep.py prints these): a point on its axis, its direction, radius, and where along it the
    hands begin and end */
 const UH={p0:new V3(-.2096,.1602,.0336),d:new V3(.5918,.798,-.1138).normalize(),R:.0891,s0:-.283,s1:.575};
@@ -31,18 +39,21 @@ function uhCamMatrix(out){return out.compose(UH_CAM.p,new THREE.Quaternion().set
 /* the tool's resting pose that puts its handle along the stick, the head pointing the same way as before */
 function uhToolIdle(){const M=uhCamMatrix(_uhM),H=UH.d.clone().transformDirection(M),butt=UH.p0.clone().addScaledVector(UH.d,UH_CAM.butt).applyMatrix4(M);
   return {p:butt.addScaledVector(H,.13*.6),q:axeQ(H,new V3(-.75,.5,-.3))};}
-function fpHand(local){const g=new THREE.Group();
+function fpHand(local,haft){const g=new THREE.Group();
+  /* the stick's axis in the baked geometry's frame */
+  const st={p0:UH.p0.clone().applyMatrix4(local),d:UH.d.clone().transformDirection(local),R:UH.R*new V3().setFromMatrixScale(local).x};
+  const glove=drawnMat('#fffdf3',.14,st,haft),ink=penMat(.0055,st);
   FPH.tpl.traverse(o=>{if(!o.isMesh)return;const geo=o.geometry.clone().applyMatrix4(local);geo.computeVertexNormals();
-    g.add(new THREE.Mesh(geo,INK_PEN),new THREE.Mesh(geo,o.name==='UHArm'?ARM_M:GLOVE_M));});
+    g.add(new THREE.Mesh(geo,ink),new THREE.Mesh(geo,o.name==='UHArm'?ARM_M:glove));});
   g.traverse(o=>{o.frustumCulled=false;});return g;}
 function fpHandsAttach(){if(!FPH.tpl)return;
   const I=uhToolIdle();
-  for(const[vm,K]of[[typeof AXE!=='undefined'&&AXE.vm,typeof AXE_VM!=='undefined'&&AXE_VM],[typeof PICK!=='undefined'&&PICK.vm,typeof PICK_VM!=='undefined'&&PICK_VM]]){
+  for(const[vm,K,haft]of[[typeof AXE!=='undefined'&&AXE.vm,typeof AXE_VM!=='undefined'&&AXE_VM,'#4f321e'],[typeof PICK!=='undefined'&&PICK.vm,typeof PICK_VM!=='undefined'&&PICK_VM,'#1d1612']]){
     if(!vm||!K||FPH.done.has(vm))continue;const tool=vm.children[0];if(!tool)continue;
     K.idle.p.copy(I.p);K.idle.q.copy(I.q);
     /* hands in the tool's own frame: undo the tool's resting pose (and its .6 scale), then apply the camera placement */
     const G=new THREE.Matrix4().compose(I.p,I.q,new V3(.6,.6,.6)),local=G.invert().multiply(uhCamMatrix(new THREE.Matrix4()));
-    const h=fpHand(local);h.userData.fpHand=1;h.userData.local=local;tool.add(h);FPH.done.add(vm);}}
+    const h=fpHand(local,haft);h.userData.fpHand=1;h.userData.local=local;tool.add(h);FPH.done.add(vm);}}
 /* the arms: black rubber hoses from each wrist (the cut-off bottom of the model) back to a shoulder below the screen.
    They're out of view while the tool rests, and stretch cartoon-style to follow the hands through a swing */
 const UH_WRIST=[new V3(.15,.03,-.13),new V3(-.32,.0,.08)],UH_SHOULDER=[new V3(.2,-.34,.05),new V3(-.16,-.34,.05)];

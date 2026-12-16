@@ -1,6 +1,6 @@
 """Prepare the user's first-person hands (hands.fbx, made by the user in Blender) for the game.
-The model is two white cartoon gloves gripping a stick. The stick is removed (the real axe or pickaxe handle takes its
-place), the forearm stub below the cuff ring is split off so it can be drawn black, and the stick's axis and radius are
+The model is two white cartoon gloves gripping a stick. The stick is kept (the game paints it the handle's colour and the real
+handle runs through it), the forearm stub below the cuff ring is split off so it can be drawn black, and the stick's axis and radius are
 printed so the game can line the tool's handle up with it.
 Run: blender-python prep.py -- out.glb"""
 import bpy,bmesh,mathutils,math,sys,os
@@ -46,6 +46,6 @@ def part(name,idx):
     for p in me.polygons:p.use_smooth=True
     print('PART',name,len(me.polygons))
 allf={f.index for f in bm.faces}
-part('UHGlove',allf-stick-arm);part('UHArm',arm-stick)
+part('UHGlove',allf-arm);part('UHArm',arm)
 bpy.data.objects.remove(o)
 bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_materials='NONE',export_normals=True,export_texcoords=False)

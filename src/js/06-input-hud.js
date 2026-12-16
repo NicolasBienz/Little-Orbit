@@ -106,7 +106,10 @@ canvas.addEventListener('pointerleave',()=>{if(!drag){pointer=null;clearGhost();
 canvas.addEventListener('wheel',e=>{e.preventDefault();if(scope){scope.fov=Math.max(1.2,Math.min(25,scope.fov*Math.pow(1.0015,e.deltaY)));return;}if(fp&&!intro){hotSelect(((profile.hotSel||0)+(e.deltaY>0?1:-1)+6)%6);return;}if(fp||intro)return;cam.dist=Math.max(6,Math.min(maxDist(),cam.dist*Math.pow(1.0015,e.deltaY)));},{passive:false});
 canvas.addEventListener('dblclick',e=>{if(fp||intro)return;aim({x:e.clientX,y:e.clientY});const d=pickSphere();if(d)flyTo=d;});
 addEventListener('keydown',e=>{
-  if(e.code==='Escape'&&!$('rinv').hidden){$('rinv').hidden=true;canvas.focus();return;}
+  /* Esc closes whatever inventory or storage is open first, before it would open the Esc menu */
+  if(e.code==='Escape'&&!$('rinv').hidden){$('rinvX').click();return;}
+  if(e.code==='Escape'&&!$('inv').hidden&&$('menuWrap').hidden){e.preventDefault();closeInv();return;}
+  if(e.code==='Escape'&&!$('rocket').hidden){$('rkX').click();return;}
   if(e.code==='Escape'&&!$('menuWrap').hidden){closeMenu();return;}
   if((e.code==='Tab'||e.code==='Escape')&&!$('pins').hidden){e.preventDefault();togglePins();return;}
   if(e.target.closest&&e.target.closest('input,textarea'))return;
