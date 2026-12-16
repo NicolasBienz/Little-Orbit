@@ -14,7 +14,7 @@ loadModel('guy','guy.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.
 loadModel('guybody','guybody.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tplGuyBody=sc;
   if(TOON.cfg.model==='guy'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}});
 const GUYBODY={parts:[['G_Shirt','#cc7570',.78],['G_Collar','#f5ede6',.7],['G_Neck','#ffeb9e',.6],['G_Cord','#dbad4d',.45],['G_Jacket','#f2e8cc',.65],['G_Buttons','#f5e6c2',.35],
-    ['G_Shorts','#5c3a2b',.75],['G_Belt','#33211a',.45],['G_Buckle','#e6c266',.3]],
+    /* no shorts: just his legs below the belt */['G_Belt','#33211a',.45],['G_Buckle','#e6c266',.3]],
   mat:(c,r)=>new THREE.MeshStandardMaterial({color:new THREE.Color(c),roughness:r,metalness:0,envMapIntensity:.25}),
   group(GB,list){const g=new THREE.Group();for(const[n,c,r]of list){const o=GB.getObjectByName(n);if(o){const m=new THREE.Mesh(o.geometry,GUYBODY.mat(c,r));g.add(m);if(!/Laces/.test(n))guyInk(m);}}return g;}};
 const SUNNY={skin:'#f7e0b8',mouth:'#731417',teeth:'#f7f5eb',tongue:'#db5c5c',eye:'#f7f7f2',shirt:'#ed999e',collar:'#faf5eb',shorts:'#454f80',button:'#f7d46b',glove:'#f7f7f2',shoe:'#734229',sole:'#33211a'};
@@ -146,7 +146,7 @@ function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geom
   const sh=[1,-1].map(()=>{let g=new THREE.Group();if(GB){g=GUYBODY.group(GB,[['G_Shoe','#6b2e1f',.28],['G_Laces','#f5ede6',.6],['G_Sole','#2b1c14',.6]]);}else if(SG){g.add(new THREE.Mesh(SG.getObjectByName('S_Shoe').geometry,new THREE.MeshStandardMaterial({color:new THREE.Color(SUNNY.shoe),roughness:.38})));g.add(new THREE.Mesh(SG.getObjectByName('S_Sole').geometry,new THREE.MeshStandardMaterial({color:new THREE.Color(SUNNY.sole),roughness:.6})));}else{g.add(inked(get('T_Shoe'),C.shoe));g.add(inked(get('T_Sole'),'#2a1a10',true));}root.add(g);return g;});
   const arms=[makeHose(.026,C.hose),makeHose(.026,C.hose)],legs=[makeHose(.03,C.hose),makeHose(.03,C.hose)];arms.forEach(a=>root.add(a));legs.forEach(l=>root.add(l));
   /* Guy's arms are his cream jacket sleeves and his legs dark socks, softly shaded like the rest of him, with his outline */
-  if(GB){T.shW=.15;/* his slimmer shoulders */for(const[h,c,r]of[...arms.map(a=>[a,'#f2e8cc',.032]),...legs.map(l=>[l,'#4d3326',.03])]){h.userData.r=r;h.children[0].material=GUY_INK_HOSE;h.children[0].onBeforeRender=r=>{r.getDrawingBufferSize(_inkRes);GUY_INK_U.uRes.value.copy(_inkRes);};h.userData.mesh.material=GUYBODY.mat(c,.65);}}
+  if(GB){T.shW=.15;/* his slimmer shoulders */T.hipX=.06;T.hipY=.12;/* legs start up inside his shirt: he wears no shorts */for(const[h,c,r]of[...arms.map(a=>[a,'#f2e8cc',.032]),...legs.map(l=>[l,'#4d3326',.03])]){h.userData.r=r;h.children[0].material=GUY_INK_HOSE;h.children[0].onBeforeRender=r=>{r.getDrawingBufferSize(_inkRes);GUY_INK_U.uRes.value.copy(_inkRes);};h.userData.mesh.material=GUYBODY.mat(c,.65);}}
   root.traverse(o=>{o.frustumCulled=false;});
   dressToon(body,head,C);
   /* Guy's outline only round the outside: every ink shell is drawn after the world but before Guy himself and doesn't
@@ -197,7 +197,7 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);T.t+=dt;const roll=s
   const anchor=(x,y,z,out)=>out.set(x,y,z).applyMatrix4(T.body.matrixWorld).applyMatrix4(inv);
   for(let i=0;i<2;i++){const sx=i?-1:1,ph=i?Math.PI:0,ls=Math.sin(T.ph+ph),lc=Math.cos(T.ph+ph);
     /* legs */
-    const hip=anchor(sx*.095,.02,0,_v[0]),foot=_v[1];
+    const hip=anchor(sx*(T.hipX||.095),T.hipY||.02,0,_v[0]),foot=_v[1];
     if(st.swim){const[x,y,z]=bsKey(BS_LEG,T.bs%1);anchor(sx*x,y,z,foot);}
     else if(air)foot.set(sx*.13,st.vy>0?.3:.16,st.vy>0?.12:.04*ls);
     else if(sp>.05)foot.set(sx*.11,.15+Math.max(0,lc)*.16*sp,ls*.26*sp);
