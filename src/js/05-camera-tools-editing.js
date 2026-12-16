@@ -464,7 +464,7 @@ function openPop(o,x,y){
       if(!rec.y&&v>rec.sz&&!freeOkSz(sel.key,rec,v)){let lo=rec.sz,hi=v;for(let k=0;k<12;k++){const m=(lo+hi)/2;if(freeOkSz(sel.key,rec,m))lo=m;else hi=m;}v=Math.floor(lo*100)/100;sl.value=v;if(!rec.fullT||Date.now()-rec.fullT>1500){toast('No room to make it any bigger here');}}
       rec.sz=v;tx();removeObj('items',sel.key);addObj('items',sel.key,rec);};
     sl.onchange=()=>{changed();commit();};}
-  const p=$('pop');p.hidden=false;if(sel.kind==='lots'){x=-2;y=98;}/* lot menu sits in the corner so it never hides the arrows */
+  const p=$('pop');p.hidden=false;if(sel.kind==='lots'||(sel.kind==='items'&&def.stretch)){x=-2;y=98;}/* lot and sofa menus sit in the corner so they never hide the arrows *//* lot menu sits in the corner so it never hides the arrows */
   p.style.left=Math.max(8,Math.min(x+14,innerWidth-p.offsetWidth-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';
 }
 /* room to grow a free-standing statue to size v */

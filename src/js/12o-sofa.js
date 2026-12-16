@@ -38,10 +38,19 @@ function sofaDragMove(d){const rec=state.items[d.key],o=objs.items.get(d.key);if
   const up=new V3().setFromMatrixColumn(o.matrixWorld,1).normalize(),pos=new V3().setFromMatrixPosition(o.matrixWorld),hit=new V3();
   if(!ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(up,pos),hit))return;
   const x=o.worldToLocal(hit).x,fixed=d.off0-d.side*d.len0/2;
-  const len=Math.round(cl(d.side*(x-fixed),SOFA.MIN,SOFA.MAX)*20)/20;if(len===rec.len)return;
+  let len=Math.round(cl(d.side*(x-fixed),SOFA.MIN,SOFA.MAX)*20)/20;
+  /* growing stops short of walls and other things: rays from the fixed end along the sofa, at two heights across its depth */
+  if(len>d.len0){const room=sofaRoom(d,o,fixed);if(len>room){len=Math.max(d.len0,Math.floor(room*20)/20);if(!d.blockT||performance.now()-d.blockT>1500){d.blockT=performance.now();toast('Something is in the way');}}}
+  if(len===rec.len)return;
   rec.len=len;rec.off=fixed+d.side*len/2;d.moved=true;
   const now=performance.now();if(now-d.t<50)return;d.t=now;removeObj('items',d.key);addObj('items',d.key,rec);sofaShowHandles();
   toast(`Sofa · ${(len*SOFA.SC).toFixed(2)} m · ${Math.max(1,Math.floor((len-.355)/(1.645/3)+1e-6))} seats`);}
+function sofaRoom(d,o,fixed){const ax=new V3().setFromMatrixColumn(o.matrixWorld,0).normalize().multiplyScalar(d.side);let room=SOFA.MAX;
+  const targets=[groups.walls,groups.items].map(g=>g.children).flat().filter(c=>c.userData.key!==d.key);
+  for(const y of[.12,.45])for(const z of[-.36,0,.36]){const p0=o.localToWorld(new V3(fixed,y,z));
+    const rc=new THREE.Raycaster(p0,ax,0,SOFA.MAX*SOFA.SC+.5);const h=rc.intersectObjects(targets,true).find(h=>h.object.visible&&!h.object.material?.transparent);
+    if(h)room=Math.min(room,h.distance/SOFA.SC-.03);}
+  return room;}
 function sofaDragEnd(d){const rec=state.items[d.key];if(!rec)return;
   const cost=Math.round((( rec.len||2)-d.len0)*SOFA.SC*SOFA.PER_M);
   if(cost>0&&state.credits<cost){rec.len=d.len0;rec.off=d.off0;removeObj('items',d.key);addObj('items',d.key,rec);sofaShowHandles();return toast(`Not enough credits · ${fmt(cost)} more needed for that length`);}
