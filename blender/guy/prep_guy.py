@@ -1,4 +1,4 @@
-# Prepares the user's Blender head "Guy" for the game: keeps it pointing exactly as modelled,
+# Prepares the user's Blender head "Guy" for the game: turns it round its neck so the middle of the mouth is in front of the neck,
 # cuts off the bit of shirt under the chin, sizes it to the game body (chin where the classic head's chin is), shrinks
 # the texture to 2048 px JPEG and exports one mesh named G_Head. Run: python prep_guy.py -- in.glb out.glb
 import bpy,bmesh,math,sys
@@ -7,7 +7,7 @@ a=sys.argv[sys.argv.index('--')+1:];src,dst=a[0],a[1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
 o=[x for x in bpy.data.objects if x.type=='MESH'][0]
-o.data.transform(o.matrix_world)   # kept exactly as modelled (no turning);o.parent=None;o.matrix_world=Matrix()
+o.data.transform(o.matrix_world);o.parent=None;o.matrix_world=Matrix()
 CUT=.095
 # keep only the faces above the neck, copying each corner's texture position straight across (going through bmesh
 # scrambled this mesh's texture coordinates)
@@ -21,9 +21,17 @@ for i,l in enumerate(uvn.data):l.uv=uvs[i]
 for m in me.materials:nm.materials.append(m)
 o.data=nm
 S=.68
-xs=[v.co.x for v in o.data.vertices];ys=[v.co.y for v in o.data.vertices]
-cx=(max(xs)+min(xs))/2;cy=(max(ys)+min(ys))/2
-o.data.transform(Matrix.Translation((0,0,-.284))@Matrix.Scale(S,4)@Matrix.Translation((-cx,-cy,-CUT)))
+# turn the head round its neck until the middle of the mouth is straight in front of the neck, and seat the neck on the body's
+img_=[i for i in bpy.data.images if i.size[0]>0][0];W_,H_=img_.size;px_=img_.pixels[:];uv_=o.data.uv_layers.active.data
+def red(p):
+    r=g=b=0
+    for li in p.loop_indices:
+        u,v=uv_[li].uv;x=min(W_-1,max(0,int(u*W_)));y=min(H_-1,max(0,int(v*H_)));i=(y*W_+x)*4;r+=px_[i];g+=px_[i+1];b+=px_[i+2]
+    n=len(p.loop_indices);r,g,b=r/n,g/n,b/n;return r>.4 and g<.2 and b<.2
+neck=[v.co for v in o.data.vertices if v.co.z<CUT+.012];nx=sum(v.x for v in neck)/len(neck);ny=sum(v.y for v in neck)/len(neck)
+mouth=[p.center for p in o.data.polygons if red(p)];mx=sum(c.x for c in mouth)/len(mouth);my=sum(c.y for c in mouth)/len(mouth)
+turn=math.atan2(mx-nx,-(my-ny));print('TURN',round(math.degrees(turn),1))
+o.data.transform(Matrix.Translation((0,0,-.284))@Matrix.Scale(S,4)@Matrix.Translation((0,-.01/S,0))@Matrix.Rotation(-turn,4,'Z')@Matrix.Translation((-nx,-ny,-CUT)))
 o.name='G_Head';o.data.name='G_Head'
 for p in o.data.polygons:p.use_smooth=True
 # eyelids, so his painted eyes can blink: for each eye, the patch of head surface round it (found from the eye's white and
@@ -109,6 +117,6 @@ for name,cs,cen in(('G_LidR',A,c1),('G_LidL',B,c2)):
     print('LID',name,[round(x,3) for x in ctr],round(au,3),round(av,3))
 for img in bpy.data.images:
     if img.size[0]>2048:img.scale(2048,2048);img.pack()
-zs=[v.co.z for v in o.data.vertices];print('SIZE',round(max(xs)-min(xs),3)*S,round(min(zs),3),round(max(zs),3),len(o.data.polygons))
+xs=[v.co.x for v in o.data.vertices];zs=[v.co.z for v in o.data.vertices];print('SIZE',round(max(xs)-min(xs),3),round(min(zs),3),round(max(zs),3),len(o.data.polygons))
 o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=dst,export_format='GLB',use_selection=True,export_image_format='JPEG',export_jpeg_quality=88)
