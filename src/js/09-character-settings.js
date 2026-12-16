@@ -126,7 +126,7 @@ function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geom
   const sh=[1,-1].map(()=>{let g=new THREE.Group();if(GB){g=GUYBODY.group(GB,[['G_Shoe','#6b2e1f',.28],['G_Laces','#f5ede6',.6],['G_Sole','#2b1c14',.6]]);}else if(SG){g.add(new THREE.Mesh(SG.getObjectByName('S_Shoe').geometry,new THREE.MeshStandardMaterial({color:new THREE.Color(SUNNY.shoe),roughness:.38})));g.add(new THREE.Mesh(SG.getObjectByName('S_Sole').geometry,new THREE.MeshStandardMaterial({color:new THREE.Color(SUNNY.sole),roughness:.6})));}else{g.add(inked(get('T_Shoe'),C.shoe));g.add(inked(get('T_Sole'),'#2a1a10',true));}root.add(g);return g;});
   const arms=[makeHose(.026,C.hose),makeHose(.026,C.hose)],legs=[makeHose(.03,C.hose),makeHose(.03,C.hose)];arms.forEach(a=>root.add(a));legs.forEach(l=>root.add(l));
   /* Guy's arms are his cream jacket sleeves and his legs dark socks, softly shaded like the rest of him (no ink shell) */
-  if(GB){for(const[h,c,r]of[...arms.map(a=>[a,'#f2e8cc',.034]),...legs.map(l=>[l,'#4d3326',.03])]){h.userData.r=r;h.children[0].visible=false;h.userData.mesh.material=GUYBODY.mat(c,.65);}}
+  if(GB){T.shW=.15;/* his slimmer shoulders */for(const[h,c,r]of[...arms.map(a=>[a,'#f2e8cc',.032]),...legs.map(l=>[l,'#4d3326',.03])]){h.userData.r=r;h.children[0].visible=false;h.userData.mesh.material=GUYBODY.mat(c,.65);}}
   root.traverse(o=>{o.frustumCulled=false;});
   dressToon(body,head,C);if(C.hat&&C.hat!=='none')hair.visible=false;
   Object.assign(T,{root,hips,body,head,eyes,smile,oh,gl,sh,arms,legs,t:0,ph:0,blink:0,nextBlink:2,look:new THREE.Vector2(),lookT:new THREE.Vector2(),nextLook:1.5,air:0,land:0,sq:1,sqv:0});
@@ -184,7 +184,7 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);T.t+=dt;const roll=s
     const kneeOut=_v[2].copy(hip).lerp(foot,.5).add(_v[3].set(sx*(st.swim?.13:.04),st.swim?.05:0,st.swim?-.02:.09+(air?.08:0)));bendHose(T.legs[i],hip,_v[4].copy(foot).add(_v[5].set(0,.02,.0)),kneeOut);
     T.sh[i].position.copy(foot);T.sh[i].rotation.x=air?-.4:sp>.05?-ls*.35*sp:0;T.sh[i].scale.setScalar(1);
     /* arms */
-    const sho=anchor(sx*.2,.33,0,_v[0]),hand=_v[1];
+    const sho=anchor(sx*(T.shW||.2),.33,0,_v[0]),hand=_v[1];
     if(st.swim){const[x,y,z]=bsKey(BS_ARM,T.bs%1);anchor(sx*x,y,z,hand);}
     else if(air){hand.set(sx*.42,st.vy>0?1.45:1.15,.05);}
     else if(sp>.05){hand.set(sx*(.3+Math.abs(ls)*.04),.62+Math.max(0,-ls)*.12*sp+bounce,-ls*.32*sp);}

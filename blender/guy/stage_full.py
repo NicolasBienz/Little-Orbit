@@ -15,10 +15,10 @@ def move(objs,off):
 T,on=build_torso();move(T,(0,0,.7));move(build_jacket(on),(0,0,.7));move(build_shorts(),(0,0,.7))
 for s in(1,-1):
     g=build_glove()
-    for o in g:o.scale.x=s;o.location=(s*.36,-.04,.6)
+    for o in g:o.scale.x=s;o.location=(s*.31,-.04,.6)
     for o in build_shoe():o.location=(s*.12,-.02,.17)
-    hose('Arm',[(s*.2,0,.84),(s*.31,-.03,.8),(s*.36,-.045,.63)],.042,.03,'GJacket')
-    hose('Leg',[(s*.1,0,.36),(s*.115,-.03,.26),(s*.12,-.02,.17)],.032,.028,'GSock')
+    hose('Arm',[(s*.15,0,.84),(s*.26,-.03,.8),(s*.31,-.045,.63)],.038,.028,'GJacket')
+    hose('Leg',[(s*.09,0,.36),(s*.105,-.03,.26),(s*.11,-.02,.17)],.032,.028,'GSock')
 studio(640,40,floor=0,lift=.9,scale=1.7)
 out=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else '/tmp/gb'
 shoot(out+'_front.png',(0,-4.4,1.0),(0,0,.84),58)

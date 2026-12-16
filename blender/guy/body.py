@@ -47,7 +47,7 @@ def ellip(name,c,r,mat_name,seg=(32,20),rot=(0,0,0),subd=1):
     o=obj_from_bm(bm,name);shade_smooth(o);sub(o,subd);o.data.materials.append(mat(mat_name));return o
 
 # ---------------- the torso: a soft pear (narrow shoulders, a little round tummy), the same size as the game's body ----------------
-BW,BD,BH=.207,.167,.249
+BW,BD,BH=.152,.13,.249   # slimmer than the game's classic body (.207 x .167), to match his thin legs
 def torso_pt(d):
     x,y,z=d
     w=1-.16*sst(.2,1,z)+.05*math.exp(-((z+.25)**2)/.15)          # narrower at the shoulders, fuller low down
@@ -80,7 +80,7 @@ def build_torso():
             row=[]
             for i in range(N):
                 t=i/(N-1);a=math.radians(4+112*t)*s;k=r/(rows-1)
-                rad=.09+.105*k;z=.255-.075*k-.03*k*t+.014*math.sin(k*math.pi)
+                rad=.075+.085*k;z=.255-.075*k-.03*k*t+.014*math.sin(k*math.pi)
                 p=Vector((math.sin(a)*rad,-math.cos(a)*rad*.95,z));q=on(p,.012+.014*math.sin(k*math.pi*.9))
                 q.z=z;row.append(bm.verts.new(q))
             grid.append(row)
@@ -108,9 +108,9 @@ def build_jacket(on):
         d=v.co.copy()
         if d.z<-.16 or d.z>.86+.1*max(0,d.y):kill.append(v);continue
         if d.y<0 and abs(d.x)<opening(d)*max(0,-d.y)**.25:kill.append(v);continue
-        p=torso_pt(d)*1.07
-        p+=d*.03*math.exp(-((d.z-.55)**2)/.04)*min(1,abs(d.x)*2.5)         # puffed shoulders
-        p+=Vector((d.x,d.y,0))*.03*sst(.1,-.16,d.z)                       # the hem flares out a little
+        p=torso_pt(d)*1.06
+        p+=d*.014*math.exp(-((d.z-.55)**2)/.04)*min(1,abs(d.x)*2.5)        # softly rounded shoulders
+        p+=Vector((d.x,d.y,0))*.014*sst(.1,-.16,d.z)                      # the hem flares out a little
         v.co=p
     bmesh.ops.delete(bm,geom=kill,context='VERTS')
     jk=obj_from_bm(bm,'Jacket')
@@ -151,8 +151,8 @@ def build_jacket(on):
 
 def build_shorts():
     """puffy short trousers: hips and two round legs blended into one soft shape, the leg openings rolled, a belt"""
-    el=[((0,0,-.12),.26,2.0,(1.08,.92,.6)),((0,.02,-.2),.21,2.0,(1.02,.92,.6))]
-    for s in(1,-1):el+=[((s*.1,0,-.29),.15,2.2,(.9,.95,1.05)),((s*.11,-.005,-.34),.12,2.2)]
+    el=[((0,0,-.12),.21,2.0,(1.02,.92,.62)),((0,.02,-.2),.17,2.0,(1.0,.92,.62))]
+    for s in(1,-1):el+=[((s*.085,0,-.29),.125,2.2,(.9,.95,1.05)),((s*.095,-.005,-.34),.1,2.2)]
     sh=mball('Shorts',el,.009,voxel=.006)
     bm=bmesh.new();bm.from_mesh(sh.data)
     bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(0,0,-.395),plane_no=(0,0,1),clear_inner=True)
