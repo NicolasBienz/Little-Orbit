@@ -3097,7 +3097,9 @@ const RMB_ICON='<svg viewBox="0 0 16 22" aria-label="Right mouse button"><rect x
 function updateBpTip(dt){bpTipT-=dt;if(bpTipT>0)return;bpTipT=.15;const el=$('bpTip');if(!fp){el.classList.remove('on');return;}
   aimCenter();const B=bpAt(5);if(!B){
     /* the monkey: aim at him and his name shows */
-    if(typeof MONKEY!=='undefined'&&MONKEY.g.visible){const h=ray.intersectObject(MONKEY.g,true)[0];if(h&&h.distance<12){el.innerHTML=`<b>${MONKEY.name}</b><div class="keys"><span>${MONKEY.short}</span></div>`;el.classList.add('on');return;}}{const fr=farRocket();if(fr&&fr.it.float&&fr.dist>5){el.innerHTML=`<b>Your rocket</b><div class="keys"><span><kbd>E</kbd>Haul ashore</span></div>`;el.classList.add('on');return;}}{const o=pickObj([groups.items],5),it=o&&state.items[o.userData.key];if(it&&(it.type==='wreck'||it.type==='telescope')){const near=it.type==='wreck'&&rocketDist(it)<=3;el.innerHTML=it.type==='wreck'?`<b>Your rocket</b><div class="keys"><span><kbd>E</kbd>${it.float?'Haul ashore':'Get inside'}</span><span style="opacity:${near?1:.45}">${RMB_ICON}${near?'Storage':'Storage (get closer)'}</span></div>`:`<b>Telescope</b><div class="keys"><span>${LMB_ICON}Look through</span></div>`;el.classList.add('on');return;}}const F=fishAt(6);if(F){el.innerHTML=`<b>Winged alien fish</b><br>${(profile.res.spear||0)>0?'Click to spear it':'You need a spear to catch it'}`;el.classList.add('on');}else el.classList.remove('on');return;}
+    if(typeof MONKEY!=='undefined'&&MONKEY.g.visible){const near=monkeyNear(),h=near?null:ray.intersectObject(MONKEY.g,true)[0];if(near||(h&&h.distance<12)){
+      /* close by, he offers to be told to follow you (he won't) */
+      el.innerHTML=`<b>${MONKEY.name}</b><div class="keys">${near?`<span><kbd>E</kbd>Follow me</span>`:`<span>${MONKEY.short}</span>`}</div>`;el.classList.add('on');return;}}{const fr=farRocket();if(fr&&fr.it.float&&fr.dist>5){el.innerHTML=`<b>Your rocket</b><div class="keys"><span><kbd>E</kbd>Haul ashore</span></div>`;el.classList.add('on');return;}}{const o=pickObj([groups.items],5),it=o&&state.items[o.userData.key];if(it&&(it.type==='wreck'||it.type==='telescope')){const near=it.type==='wreck'&&rocketDist(it)<=3;el.innerHTML=it.type==='wreck'?`<b>Your rocket</b><div class="keys"><span><kbd>E</kbd>${it.float?'Haul ashore':'Get inside'}</span><span style="opacity:${near?1:.45}">${RMB_ICON}${near?'Storage':'Storage (get closer)'}</span></div>`:`<b>Telescope</b><div class="keys"><span>${LMB_ICON}Look through</span></div>`;el.classList.add('on');return;}}const F=fishAt(6);if(F){el.innerHTML=`<b>Winged alien fish</b><br>${(profile.res.spear||0)>0?'Click to spear it':'You need a spear to catch it'}`;el.classList.add('on');}else el.classList.remove('on');return;}
   const left=bpLeft(B.rec.bp),can=Object.keys(left).some(k=>(profile.res[k]||0)>0);
   const A=B.rec.bp.alien;if(A){const q=alienQ(),pos=q.findIndex(j=>j.key===B.key&&j.kind===B.kind),left2=Math.max(0,Math.ceil((state.alien.t0+60000*(pos+1)-Date.now())/1000));
     el.innerHTML=`<b>${esc(bpName(B.kind,B.rec))}</b> · the alien helper is on it<br>${pos===0?'Building':'Queued'} · ready in about ${left2>=60?Math.ceil(left2/60)+' min':left2+' s'}`;el.classList.add('on');return;}
@@ -4162,7 +4164,7 @@ function togglePerson(){if(!fp)return;
   else if(fp.tp&&!fp.front)fp.tp=false;else if(!fp.tp){fp.tp=true;fp.front=true;}else fp.front=false;
   if(!fp.inRocket){SET.view=!fp.tp?'first':fp.front?'front':'third';saveSet();}lastP.copy(fp.p);
   toast(!fp.tp?'First person':fp.front?'Third person · front':'Third person · behind',true);}
-function fpInteract(how){if(dlg){advanceDlg();return;}if(how==='key'&&fp.sit){sofaStand();return;}if(how==='key'&&!fp.inRocket){const s=sofaSeatAt();if(s){sofaSit(s);return;}}if(pickLeaf())return;aimCenter();if(npcAt(5))return npcTalk();
+function fpInteract(how){if(dlg){advanceDlg();return;}if(how==='key'&&fp.sit){sofaStand();return;}if(how==='key'&&monkeyNear()){toast(`${MONKEY.name} doesn't follow orders`);return;}if(how==='key'&&!fp.inRocket){const s=sofaSeatAt();if(s){sofaSit(s);return;}}if(pickLeaf())return;aimCenter();if(npcAt(5))return npcTalk();
   /* a rocket bobbing on the water: haul it in from anywhere you can see it */
   if(how==='key'){const fr=farRocket();if(fr&&fr.it.float)return towRocket(fr.k);}if(alienAt(5))return alienSay();const B=bpAt(5);if(!B){const F=fishAt(6);if(F)return spearFish(F);}if(B)return deposit(B);const r=ripeAt(4.5);if(r)return harvest(r);
   {const dr=fpDoorAt(5);if(dr){clickDoor(dr);return;}}
@@ -5561,6 +5563,8 @@ function monkeyUpdate(dt){const M=MONKEY,g=M.g;
   M.U.uAmp.value+=((M.walk?1:0)-M.U.uAmp.value)*Math.min(1,dt*5);M.U.uPh.value+=dt*Math.PI*2/.55*M.U.uAmp.value;
   const up=M.p,fw=M.f,rt=new V3().crossVectors(up,fw).normalize(),bob=Math.abs(Math.cos(M.U.uPh.value))*.025*M.U.uAmp.value*M.h;
   g.position.copy(up).multiplyScalar(R+groundH(up)+bob);g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));g.scale.setScalar(M.h);}
+/* close enough to talk to him: within 2.5 m of you, on foot */
+function monkeyNear(){const M=MONKEY;if(!fp||fp.inRocket||!M.g.visible)return false;return M.g.position.distanceTo(fp.p.clone().multiplyScalar(R+fp.y))<2.5;}
 /* ---------- the stretchy sofa: the player's own model (blender/sofa), 1 to 5 seats long, Paralives style ----------
    Click a sofa to select it: a cyan arrow sits off each armrest. Drag one and that end follows the mouse while the other
    end stays put. The armrests and throw pillows never change size. The frame between them is built from repeated pieces

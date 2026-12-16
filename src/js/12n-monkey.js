@@ -42,3 +42,5 @@ function monkeyUpdate(dt){const M=MONKEY,g=M.g;
   M.U.uAmp.value+=((M.walk?1:0)-M.U.uAmp.value)*Math.min(1,dt*5);M.U.uPh.value+=dt*Math.PI*2/.55*M.U.uAmp.value;
   const up=M.p,fw=M.f,rt=new V3().crossVectors(up,fw).normalize(),bob=Math.abs(Math.cos(M.U.uPh.value))*.025*M.U.uAmp.value*M.h;
   g.position.copy(up).multiplyScalar(R+groundH(up)+bob);g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));g.scale.setScalar(M.h);}
+/* close enough to talk to him: within 2.5 m of you, on foot */
+function monkeyNear(){const M=MONKEY;if(!fp||fp.inRocket||!M.g.visible)return false;return M.g.position.distanceTo(fp.p.clone().multiplyScalar(R+fp.y))<2.5;}
