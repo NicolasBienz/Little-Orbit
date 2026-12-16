@@ -3328,12 +3328,32 @@ loadModel('guybody','guybody.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o
 const GUYBODY={parts:[['G_Shirt','#cc7570',.78],['G_Collar','#f5ede6',.7],['G_Neck','#ffeb9e',.6],['G_Cord','#dbad4d',.45],['G_Jacket','#f2e8cc',.65],['G_Buttons','#f5e6c2',.35],
     ['G_Shorts','#5c3a2b',.75],['G_Belt','#33211a',.45],['G_Buckle','#e6c266',.3]],
   mat:(c,r)=>new THREE.MeshStandardMaterial({color:new THREE.Color(c),roughness:r,metalness:0,envMapIntensity:.25}),
-  group(GB,list){const g=new THREE.Group();for(const[n,c,r]of list){const o=GB.getObjectByName(n);if(o)g.add(new THREE.Mesh(o.geometry,GUYBODY.mat(c,r)));}return g;}};
+  group(GB,list){const g=new THREE.Group();for(const[n,c,r]of list){const o=GB.getObjectByName(n);if(o){const m=new THREE.Mesh(o.geometry,GUYBODY.mat(c,r));g.add(m);if(!/Laces/.test(n))guyInk(m);}}return g;}};
 const SUNNY={skin:'#f7e0b8',mouth:'#731417',teeth:'#f7f5eb',tongue:'#db5c5c',eye:'#f7f7f2',shirt:'#ed999e',collar:'#faf5eb',shorts:'#454f80',button:'#f7d46b',glove:'#f7f7f2',shoe:'#734229',sole:'#33211a'};
 const toonGrad=(()=>{const d=new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]);const t=new THREE.DataTexture(d,3,1,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t;})();
 const toonMat=c=>new THREE.MeshToonMaterial({color:new THREE.Color(c),gradientMap:toonGrad});
 const inkMat=(w=.012)=>{const m=new THREE.MeshBasicMaterial({color:0x0b0908,side:THREE.BackSide});m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*'+w.toFixed(4)+';');};m.customProgramCacheKey=()=>'ink'+w;return m;};
 const INK=inkMat(.019),INK_THIN=inkMat(.009);
+/* Guy's outline: a thick black line round every part of him that stays the same width on screen whichever way and from
+   however close you look (thinning a little when he's far away), like a cartoon drawn in ink. It's a shell of each part
+   drawn from behind, pushed out along the surface in screen space. Parts whose mesh is split along texture seams get
+   "inkN", a normal averaged over every copy of a vertex, so the shell doesn't crack open at the seams */
+const GUY_INK_U={uRes:{value:new THREE.Vector2(1280,720)},uPx:{value:7.5}};
+const guyInkMat=(seam,side)=>{const m=new THREE.ShaderMaterial({side:side||THREE.BackSide,uniforms:GUY_INK_U,
+  vertexShader:`uniform vec2 uRes;uniform float uPx;${seam?'attribute vec3 inkN;':''}
+    void main(){vec4 c=projectionMatrix*modelViewMatrix*vec4(position,1.);vec3 nv=normalize(normalMatrix*${seam?'inkN':'normal'});
+      vec2 d=(projectionMatrix*vec4(nv,0.)).xy;float l=length(d);if(l>1e-5)d/=l;
+      float px=uPx*(uRes.y/900.)*clamp(6./c.w,.7,1.);c.xy+=d*px*2./uRes*c.w;c.z+=.00002*c.w;gl_Position=c;}`,
+  fragmentShader:`void main(){gl_FragColor=vec4(.03,.025,.02,1.);}`});
+  return m;};
+const GUY_INK=guyInkMat(true),GUY_INK_HOSE=guyInkMat(false);
+const _inkRes=new THREE.Vector2();
+function inkNormals(geo){if(geo.attributes.inkN)return geo;const P=geo.attributes.position,N=geo.attributes.normal,acc=new Map(),key=i=>`${Math.round(P.getX(i)*2e4)},${Math.round(P.getY(i)*2e4)},${Math.round(P.getZ(i)*2e4)}`;
+  for(let i=0;i<P.count;i++){const k=key(i);let a=acc.get(k);if(!a)acc.set(k,a=new V3());a.x+=N.getX(i);a.y+=N.getY(i);a.z+=N.getZ(i);}
+  const out=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const a=acc.get(key(i)).clone().normalize();out[i*3]=a.x;out[i*3+1]=a.y;out[i*3+2]=a.z;}
+  geo.setAttribute('inkN',new THREE.BufferAttribute(out,3));return geo;}
+function guyInk(mesh){const o=new THREE.Mesh(inkNormals(mesh.geometry),GUY_INK);o.frustumCulled=false;
+  o.onBeforeRender=r=>{r.getDrawingBufferSize(_inkRes);GUY_INK_U.uRes.value.copy(_inkRes);};mesh.add(o);return o;}
 /* ---------- clothes: tops sit on the body (an egg about 41 cm wide, centred 20 cm up), hats on the head (centred 27 cm up) ---------- */
 function dressToon(body,head,C){const col=C.cloth||'#3a6ea5',dark=new THREE.Color(col).multiplyScalar(.6).getStyle(),SPH=(r,ts,tl,ps=0,pl=Math.PI*2)=>new THREE.SphereGeometry(r,28,18,ps,pl,ts,tl);
   const add=(par,geo,c,x,y,z,sx=1,sy=1,sz=1,thin)=>{const m=inked(geo,c,thin);m.position.set(x,y,z);m.scale.set(sx,sy,sz);par.add(m);return m;};
@@ -3363,7 +3383,7 @@ function dressToon(body,head,C){const col=C.cloth||'#3a6ea5',dark=new THREE.Colo
 function inked(geo,col,thin){const g=new THREE.Group(),m=new THREE.Mesh(geo,toonMat(col)),o=new THREE.Mesh(geo,thin?INK_THIN:INK);g.add(o,m);g.userData.mesh=m;return g;}
 /* a bendy hose: a tube along a quadratic curve, its vertices rewritten in place each frame */
 function makeHose(r,col){const S=14,Rn=8,pos=new Float32Array((S+1)*Rn*3),nor=new Float32Array((S+1)*Rn*3),idx=[];
-  for(let i=0;i<S;i++)for(let k=0;k<Rn;k++){const a=i*Rn+k,b=i*Rn+(k+1)%Rn,c=(i+1)*Rn+k,d=(i+1)*Rn+(k+1)%Rn;idx.push(a,c,b,b,c,d);}
+  for(let i=0;i<S;i++)for(let k=0;k<Rn;k++){const a=i*Rn+k,b=i*Rn+(k+1)%Rn,c=(i+1)*Rn+k,d=(i+1)*Rn+(k+1)%Rn;idx.push(a,b,c,b,d,c);}   /* wound so the outside faces the viewer */
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setIndex(idx);
   const g=inked(geo,col);g.userData.r=r;g.userData.S=S;g.userData.Rn=Rn;g.traverse(o=>o.frustumCulled=false);return g;}
 const _h={a:new V3(),b:new V3(),c:new V3(),p:new V3(),t:new V3(),n:new V3(),bn:new V3(),up:new V3(0,0,1)};
@@ -3406,10 +3426,10 @@ function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geom
     /* his own body, designed around his head (blender/guy/body.py): rose shirt with a rounded collar and cord tie, an open
        cream bolero jacket with rolled edges, puffy brown shorts with a belt. The classic body until it has loaded */
     const GB=TOON.tplGuyBody;
-    if(GB){for(const[n,c,r]of GUYBODY.parts){const o=GB.getObjectByName(n);if(!o)continue;const m=new THREE.Mesh(o.geometry,GUYBODY.mat(c,r));m.position.y=.2;body.add(m);}}
+    if(GB){for(const[n,c,r]of GUYBODY.parts){const o=GB.getObjectByName(n);if(!o)continue;const m=new THREE.Mesh(o.geometry,GUYBODY.mat(c,r));m.position.y=.2;body.add(m);if(!/Buttons|Cord/.test(n))guyInk(m);}}
     else{body.add(inked(get('T_Body'),C.shirt).translateY(.2));body.add(inked(get('T_Shorts'),C.shorts).translateY(.2));const bt=inked(get('T_Buttons'),'#f6d04a',true);bt.position.y=.2;body.add(bt);}
     head.position.y=.47;const src=TOON.tplGuy.getObjectByName('G_Head'),g=new THREE.Group(),m=new THREE.Mesh(src.geometry,new THREE.MeshStandardMaterial({map:src.material.map,roughness:.7,metalness:0,envMapIntensity:.2}));
-    /* soft shading and no ink shell: the outline shell shows through on this mesh */g.add(m);g.position.y=.27;g.rotation.y=-10*Math.PI/180;/* face turned 10° to his right (your left, looking at him from the front) */g.rotation.z=-12*Math.PI/180;/* head tilted 12° towards his left shoulder (your right, looking at him from the front), round the neck */head.add(g);
+    /* soft shading, with the screen-space outline (the old fixed-width shell showed through on this mesh) */g.add(m);guyInk(m);g.position.y=.27;g.rotation.y=-10*Math.PI/180;/* face turned 10° to his right (your left, looking at him from the front) */g.rotation.z=-12*Math.PI/180;/* head tilted 12° towards his left shoulder (your right, looking at him from the front), round the neck */head.add(g);
     /* his face is painted on, so the eyes and mouth don't move: stand-ins keep the animation code happy */
     hair=new THREE.Group();head.add(hair);eyes=[0,1].map(()=>{const e=new THREE.Group();e.userData={pupil:new THREE.Object3D(),shine:new THREE.Object3D(),s:1};head.add(e);return e;});
     /* blinking: a skin-coloured lid over each painted eye (made from the head's own surface, prep_guy.py), shown only above a
@@ -3437,8 +3457,8 @@ function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geom
   const gl=[1,-1].map(sx=>{const g=GB?GUYBODY.group(GB,[['G_Glove','#faf7f0',.5],['G_GloveCuff','#cc7570',.75]]):SG?new THREE.Mesh(SG.getObjectByName('S_Glove').geometry,new THREE.MeshStandardMaterial({color:new THREE.Color(SUNNY.glove),roughness:.55})):inked(get('T_Glove'),C.glove);g.scale.set(sx,1,1);root.add(g);return g;});
   const sh=[1,-1].map(()=>{let g=new THREE.Group();if(GB){g=GUYBODY.group(GB,[['G_Shoe','#6b2e1f',.28],['G_Laces','#f5ede6',.6],['G_Sole','#2b1c14',.6]]);}else if(SG){g.add(new THREE.Mesh(SG.getObjectByName('S_Shoe').geometry,new THREE.MeshStandardMaterial({color:new THREE.Color(SUNNY.shoe),roughness:.38})));g.add(new THREE.Mesh(SG.getObjectByName('S_Sole').geometry,new THREE.MeshStandardMaterial({color:new THREE.Color(SUNNY.sole),roughness:.6})));}else{g.add(inked(get('T_Shoe'),C.shoe));g.add(inked(get('T_Sole'),'#2a1a10',true));}root.add(g);return g;});
   const arms=[makeHose(.026,C.hose),makeHose(.026,C.hose)],legs=[makeHose(.03,C.hose),makeHose(.03,C.hose)];arms.forEach(a=>root.add(a));legs.forEach(l=>root.add(l));
-  /* Guy's arms are his cream jacket sleeves and his legs dark socks, softly shaded like the rest of him (no ink shell) */
-  if(GB){T.shW=.15;/* his slimmer shoulders */for(const[h,c,r]of[...arms.map(a=>[a,'#f2e8cc',.032]),...legs.map(l=>[l,'#4d3326',.03])]){h.userData.r=r;h.children[0].visible=false;h.userData.mesh.material=GUYBODY.mat(c,.65);}}
+  /* Guy's arms are his cream jacket sleeves and his legs dark socks, softly shaded like the rest of him, with his outline */
+  if(GB){T.shW=.15;/* his slimmer shoulders */for(const[h,c,r]of[...arms.map(a=>[a,'#f2e8cc',.032]),...legs.map(l=>[l,'#4d3326',.03])]){h.userData.r=r;h.children[0].material=GUY_INK_HOSE;h.children[0].onBeforeRender=r=>{r.getDrawingBufferSize(_inkRes);GUY_INK_U.uRes.value.copy(_inkRes);};h.userData.mesh.material=GUYBODY.mat(c,.65);}}
   root.traverse(o=>{o.frustumCulled=false;});
   dressToon(body,head,C);if(C.hat&&C.hat!=='none')hair.visible=false;
   Object.assign(T,{root,hips,body,head,eyes,smile,oh,gl,sh,arms,legs,t:0,ph:0,blink:0,nextBlink:2,look:new THREE.Vector2(),lookT:new THREE.Vector2(),nextLook:1.5,air:0,land:0,sq:1,sqv:0});
