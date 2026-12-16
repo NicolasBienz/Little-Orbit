@@ -3344,7 +3344,7 @@ const guyInkMat=(seam,side)=>{const m=new THREE.ShaderMaterial({side:side||THREE
     void main(){vec4 c=projectionMatrix*modelViewMatrix*vec4(position,1.);vec3 nv=normalize(normalMatrix*${seam?'inkN':'normal'});
       vec2 d=(projectionMatrix*vec4(nv,0.)).xy;float l=length(d);if(l>1e-5)d/=l;
       float px=uPx*(uRes.y/900.)*clamp(6./c.w,.7,1.);c.xy+=d*px*2./uRes*c.w;c.z+=.00002*c.w;gl_Position=c;}`,
-  fragmentShader:`void main(){gl_FragColor=vec4(.03,.025,.02,1.);}`});
+  fragmentShader:`void main(){gl_FragColor=vec4(.03,.025,.02,1.);}`,depthWrite:false});
   return m;};
 const GUY_INK=guyInkMat(true),GUY_INK_HOSE=guyInkMat(false);
 const _inkRes=new THREE.Vector2();
@@ -3460,7 +3460,10 @@ function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geom
   /* Guy's arms are his cream jacket sleeves and his legs dark socks, softly shaded like the rest of him, with his outline */
   if(GB){T.shW=.15;/* his slimmer shoulders */for(const[h,c,r]of[...arms.map(a=>[a,'#f2e8cc',.032]),...legs.map(l=>[l,'#4d3326',.03])]){h.userData.r=r;h.children[0].material=GUY_INK_HOSE;h.children[0].onBeforeRender=r=>{r.getDrawingBufferSize(_inkRes);GUY_INK_U.uRes.value.copy(_inkRes);};h.userData.mesh.material=GUYBODY.mat(c,.65);}}
   root.traverse(o=>{o.frustumCulled=false;});
-  dressToon(body,head,C);if(C.hat&&C.hat!=='none')hair.visible=false;
+  dressToon(body,head,C);
+  /* Guy's outline only round the outside: every ink shell is drawn after the world but before Guy himself and doesn't
+     mark the depth, so Guy then paints over every bit of it that falls on him, leaving just the ring round his silhouette */
+  if(GB)root.traverse(o=>{if(o.isMesh)o.renderOrder=o.material===GUY_INK||o.material===GUY_INK_HOSE?1:2;});if(C.hat&&C.hat!=='none')hair.visible=false;
   Object.assign(T,{root,hips,body,head,eyes,smile,oh,gl,sh,arms,legs,t:0,ph:0,blink:0,nextBlink:2,look:new THREE.Vector2(),lookT:new THREE.Vector2(),nextLook:1.5,air:0,land:0,sq:1,sqv:0});
   return T;}
 /* ---------- cartoon animation: idle bob, springy strut, squash-and-stretch jumps, paddling ---------- */
