@@ -50,6 +50,15 @@ function sofaRoom(d,o,fixed){const ax=new V3().setFromMatrixColumn(o.matrixWorld
   for(const y of[.12,.45])for(const z of[-.36,0,.36]){const p0=o.localToWorld(new V3(fixed,y,z));
     const rc=new THREE.Raycaster(p0,ax,0,SOFA.MAX*SOFA.SC+.5);const h=rc.intersectObjects(targets,true).find(h=>h.object.visible&&!h.object.material?.transparent);
     if(h)room=Math.min(room,h.distance/SOFA.SC-.03);}
+  /* walls, from the house plans: each wall's line in the sofa's own frame, clipped to the band the sofa covers (its
+     depth, plus half a wall's thickness); the sofa stops where its end would reach the nearest one */
+  const band=.42+.1/SOFA.SC;
+  for(const w of Object.values(state.walls)){const F=LF.get(w.lot);if(!F)continue;const[e0,e1]=edgeEnds(w),Y=(w.l||0)*WALL_H+.3;
+    const A=o.worldToLocal(lp(F,...e0,Y)),B=o.worldToLocal(lp(F,...e1,Y));if(Math.max(A.y,B.y)<-.5||Math.min(A.y,B.y)>1.6)continue;
+    let t0=0,t1=1;const dz=B.z-A.z;if(Math.abs(dz)<1e-6){if(Math.abs(A.z)>band)continue;}else{let ta=(-band-A.z)/dz,tb=(band-A.z)/dz;if(ta>tb)[ta,tb]=[tb,ta];t0=Math.max(0,ta);t1=Math.min(1,tb);if(t0>t1)continue;}
+    const xa=A.x+(B.x-A.x)*t0,xb=A.x+(B.x-A.x)*t1,near=Math.min(d.side*(xa-fixed),d.side*(xb-fixed)),far=Math.max(d.side*(xa-fixed),d.side*(xb-fixed));
+    if(far<=0)continue;/* behind the fixed end */if(near<d.len0-.02)continue;/* already overlapping it: don't trap the sofa */
+    room=Math.min(room,near-.1/SOFA.SC-.02);}
   return room;}
 function sofaDragEnd(d){const rec=state.items[d.key];if(!rec)return;
   const cost=Math.round((( rec.len||2)-d.len0)*SOFA.SC*SOFA.PER_M);
