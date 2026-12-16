@@ -2,7 +2,7 @@
 # rounded forms with a satin finish, so the body is built the same way: blended soft volumes (metaballs) turned into clean
 # even meshes (voxel remesh) and smoothed, with rolled edges on the clothes instead of sharp cuts.
 # Outfit carried on from the bit of clothing on the bust: dusty-rose shirt with a rounded collar and a mustard cord tie,
-# a short cream jacket worn open, puffy chocolate shorts with a belt, white four-finger gloves and big glossy shoes.
+# a short cream jacket worn open, short chocolate trunks with a belt, white four-finger gloves and big glossy shoes.
 # Units are the game's; Blender Z up, -Y front. Torso parts are centred on the body (the game lifts them .2 above the hips);
 # gloves and shoes are in the same frames as the game's classic ones.
 import sys,os;sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','sunny'))
@@ -150,16 +150,16 @@ def build_jacket(on):
     return out
 
 def build_shorts():
-    """puffy short trousers: hips and two round legs blended into one soft shape, the leg openings rolled, a belt"""
+    """short trunks round the hips (the legs below are thin hoses all the way down), the leg openings rolled, a belt"""
     el=[((0,0,-.12),.21,2.0,(1.02,.92,.62)),((0,.02,-.2),.17,2.0,(1.0,.92,.62))]
-    for s in(1,-1):el+=[((s*.085,0,-.29),.125,2.2,(.9,.95,1.05)),((s*.095,-.005,-.34),.1,2.2)]
+    for s in(1,-1):el+=[((s*.07,0,-.25),.085,2.2,(.95,.95,1.0))]
     sh=mball('Shorts',el,.009,voxel=.006)
     bm=bmesh.new();bm.from_mesh(sh.data)
-    bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(0,0,-.395),plane_no=(0,0,1),clear_inner=True)
+    bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(0,0,-.285),plane_no=(0,0,1),clear_inner=True)
     bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(0,0,-.045),plane_no=(0,0,-1),clear_inner=True)
     hem=[]
     for e in bm.edges:
-        if e.is_boundary and all(v.co.z<-.3 for v in e.verts):hem.append(e)
+        if e.is_boundary and all(v.co.z<-.25 for v in e.verts):hem.append(e)
     rings={1:[],-1:[]}
     for e in hem:
         for v in e.verts:rings[1 if v.co.x>0 else -1].append(v.co.copy())
