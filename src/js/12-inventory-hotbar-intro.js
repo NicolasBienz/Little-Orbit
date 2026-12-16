@@ -128,13 +128,19 @@ const bez=(a,b,c,t)=>a.clone().multiplyScalar((1-t)*(1-t)).addScaledVector(b,2*t
 function introUpdate(dt){
   const I=intro;I.t+=dt;const t=I.t,P=I.P,end=I.end,Y=new V3(0,1,0);let rp,look,camPos,cap;
   if(I.land){/* Play: the menu rocket flies down and lands where you left it */const L=I.land,W=L.W,lt=(L.t+=dt),hid=(()=>{const o=objs.items.get(W.k);if(o){W.o=o;o.visible=false;}})(),base=W.P.clone().multiplyScalar(R),qEnd=poseAt(W.P,W.f),above=W.P.clone().multiplyScalar(R+7),side=basisAt(W.P)[0];
-    if(lt<2.4){const e=sst(0,2.4,lt);rp=bez(L.p0,L.p0.clone().lerp(above,.5).addScaledVector(W.P,R*.6),above,e);I.g.quaternion.copy(L.q0.clone().slerp(qEnd,sst(.2,2.1,lt)));I.flame.scale.y=.9+Math.random()*.6;
+    /* the way down: round the planet if the landing spot is on its far side, never through it (12l) */
+    if(!L.path){const o0=keepOut(new V3(),R);L.path=safePath(L.p0,above,[o0],null,o0);L.T=Math.max(2.4,Math.min(6,L.path.getLength()/38));}const T1=L.T;
+    if(lt<T1){const e=sst(0,T1,lt),k2=Math.min(1,e+.004);rp=L.path.getPointAt(e);const tan=L.path.getPointAt(k2).sub(rp);
+      const qT=tan.lengthSq()>1e-8?new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),tan.normalize()):qEnd;I.g.quaternion.copy(L.q0.clone().slerp(qT,sst(0,.25*T1,lt)).slerp(qEnd,sst(.7*T1,T1,lt)));I.flame.scale.y=.9+Math.random()*.6;L.tan=tan;
       if(Math.random()<.7)puff(rp.clone().addScaledVector(W.P,-.4),0xffb060,.22,null,.4);}
-    else if(lt<4.6){const k=(lt-2.4)/2.2,e=1-(1-k)*(1-k);rp=above.clone().lerp(base,e);I.g.quaternion.copy(qEnd);I.flame.scale.y=1.2+Math.random()*.9;
+    else if(lt<T1+2.2){const k=(lt-T1)/2.2,e=1-(1-k)*(1-k);rp=above.clone().lerp(base,e);I.g.quaternion.copy(qEnd);I.flame.scale.y=1.2+Math.random()*.9;
       if(k>.55&&Math.random()<.9){const tv=new V3().randomDirection();tv.addScaledVector(W.P,-tv.dot(W.P)).normalize();puff(base.clone().addScaledVector(W.P,.1),0xd8cbb4,.25+Math.random()*.2,tv.multiplyScalar(2+Math.random()*2.5),1.1);}
       if(k>.95)once_(L,'thud',()=>{try{noise(.25,400,1,.2,'lowpass');}catch(e){}});}
-    else{rp=base;I.g.quaternion.copy(qEnd);I.flame.visible=false;if(lt>5.3){finishLanding();return rp.clone();}}
-    cap='';camPos=base.clone().addScaledVector(side,8.5).addScaledVector(W.P,3.6);look=rp.clone().addScaledVector(W.P,1.2);}
+    else{rp=base;I.g.quaternion.copy(qEnd);I.flame.visible=false;if(lt>T1+2.9){finishLanding();return rp.clone();}}
+    cap='';camPos=base.clone().addScaledVector(side,8.5).addScaledVector(W.P,3.6);look=rp.clone().addScaledVector(W.P,1.2);
+    /* on the way, the camera follows the rocket from behind and above, then settles on the landing spot; never inside the planet */
+    if(lt<T1&&L.tan){const up=rp.clone().normalize(),ch=camOutside(rp.clone().addScaledVector(L.tan.clone().normalize(),-9).addScaledVector(up,4),[[new V3(),R+3]]),w=sst(.55*T1,T1,lt);camPos=ch.lerp(camPos,w);}
+    camOutside(camPos,[[new V3(),R+1.5]]);}
   else if(I.takeoff){/* Main menu: you're in, the rocket rumbles and blasts off into space */const K=I.takeoff,W=K.W,kt=(K.t+=dt),base=W.P.clone().multiplyScalar(R),side=basisAt(W.P)[0];I.g.quaternion.copy(K.q0);
     if(kt<.9){rp=base.clone().addScaledVector(side,(Math.random()-.5)*.05*kt);I.flame.visible=true;I.flame.scale.y=.4+kt+Math.random()*.4;
       if(Math.random()<.9){const tv=new V3().randomDirection();tv.addScaledVector(W.P,-tv.dot(W.P)).normalize();puff(base.clone().addScaledVector(W.P,.15),0xd8cbb4,.3+Math.random()*.25,tv.multiplyScalar(1.5+Math.random()*2),1.3);}

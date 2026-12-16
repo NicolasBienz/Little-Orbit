@@ -4077,13 +4077,19 @@ const bez=(a,b,c,t)=>a.clone().multiplyScalar((1-t)*(1-t)).addScaledVector(b,2*t
 function introUpdate(dt){
   const I=intro;I.t+=dt;const t=I.t,P=I.P,end=I.end,Y=new V3(0,1,0);let rp,look,camPos,cap;
   if(I.land){/* Play: the menu rocket flies down and lands where you left it */const L=I.land,W=L.W,lt=(L.t+=dt),hid=(()=>{const o=objs.items.get(W.k);if(o){W.o=o;o.visible=false;}})(),base=W.P.clone().multiplyScalar(R),qEnd=poseAt(W.P,W.f),above=W.P.clone().multiplyScalar(R+7),side=basisAt(W.P)[0];
-    if(lt<2.4){const e=sst(0,2.4,lt);rp=bez(L.p0,L.p0.clone().lerp(above,.5).addScaledVector(W.P,R*.6),above,e);I.g.quaternion.copy(L.q0.clone().slerp(qEnd,sst(.2,2.1,lt)));I.flame.scale.y=.9+Math.random()*.6;
+    /* the way down: round the planet if the landing spot is on its far side, never through it (12l) */
+    if(!L.path){const o0=keepOut(new V3(),R);L.path=safePath(L.p0,above,[o0],null,o0);L.T=Math.max(2.4,Math.min(6,L.path.getLength()/38));}const T1=L.T;
+    if(lt<T1){const e=sst(0,T1,lt),k2=Math.min(1,e+.004);rp=L.path.getPointAt(e);const tan=L.path.getPointAt(k2).sub(rp);
+      const qT=tan.lengthSq()>1e-8?new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),tan.normalize()):qEnd;I.g.quaternion.copy(L.q0.clone().slerp(qT,sst(0,.25*T1,lt)).slerp(qEnd,sst(.7*T1,T1,lt)));I.flame.scale.y=.9+Math.random()*.6;L.tan=tan;
       if(Math.random()<.7)puff(rp.clone().addScaledVector(W.P,-.4),0xffb060,.22,null,.4);}
-    else if(lt<4.6){const k=(lt-2.4)/2.2,e=1-(1-k)*(1-k);rp=above.clone().lerp(base,e);I.g.quaternion.copy(qEnd);I.flame.scale.y=1.2+Math.random()*.9;
+    else if(lt<T1+2.2){const k=(lt-T1)/2.2,e=1-(1-k)*(1-k);rp=above.clone().lerp(base,e);I.g.quaternion.copy(qEnd);I.flame.scale.y=1.2+Math.random()*.9;
       if(k>.55&&Math.random()<.9){const tv=new V3().randomDirection();tv.addScaledVector(W.P,-tv.dot(W.P)).normalize();puff(base.clone().addScaledVector(W.P,.1),0xd8cbb4,.25+Math.random()*.2,tv.multiplyScalar(2+Math.random()*2.5),1.1);}
       if(k>.95)once_(L,'thud',()=>{try{noise(.25,400,1,.2,'lowpass');}catch(e){}});}
-    else{rp=base;I.g.quaternion.copy(qEnd);I.flame.visible=false;if(lt>5.3){finishLanding();return rp.clone();}}
-    cap='';camPos=base.clone().addScaledVector(side,8.5).addScaledVector(W.P,3.6);look=rp.clone().addScaledVector(W.P,1.2);}
+    else{rp=base;I.g.quaternion.copy(qEnd);I.flame.visible=false;if(lt>T1+2.9){finishLanding();return rp.clone();}}
+    cap='';camPos=base.clone().addScaledVector(side,8.5).addScaledVector(W.P,3.6);look=rp.clone().addScaledVector(W.P,1.2);
+    /* on the way, the camera follows the rocket from behind and above, then settles on the landing spot; never inside the planet */
+    if(lt<T1&&L.tan){const up=rp.clone().normalize(),ch=camOutside(rp.clone().addScaledVector(L.tan.clone().normalize(),-9).addScaledVector(up,4),[[new V3(),R+3]]),w=sst(.55*T1,T1,lt);camPos=ch.lerp(camPos,w);}
+    camOutside(camPos,[[new V3(),R+1.5]]);}
   else if(I.takeoff){/* Main menu: you're in, the rocket rumbles and blasts off into space */const K=I.takeoff,W=K.W,kt=(K.t+=dt),base=W.P.clone().multiplyScalar(R),side=basisAt(W.P)[0];I.g.quaternion.copy(K.q0);
     if(kt<.9){rp=base.clone().addScaledVector(side,(Math.random()-.5)*.05*kt);I.flame.visible=true;I.flame.scale.y=.4+kt+Math.random()*.4;
       if(Math.random()<.9){const tv=new V3().randomDirection();tv.addScaledVector(W.P,-tv.dot(W.P)).normalize();puff(base.clone().addScaledVector(W.P,.15),0xd8cbb4,.3+Math.random()*.25,tv.multiplyScalar(1.5+Math.random()*2),1.3);}
@@ -5068,8 +5074,9 @@ function startDebrisFlight(){if(!rkInside)return;const eye=camera.position.clone
   flight={debris:true,phase:'go',t:0,dur:9,eye,up0,C,view,wreck:w?w[0]:null,from:here(),dest:'home'};document.body.classList.add('flying');$('flyV').hidden=false;$('flyCap').textContent='Flying to the remains of Provisional Home…';
   try{noise(2.5,180,.6,.5,'lowpass');tone(70,140,2.4,'sawtooth',.06);}catch(e){}}
 function debrisCam(F,dt){
-  if(F.phase==='go'){F.t=Math.min(1,F.t+dt/F.dur);const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2,hop=40;
-    const p=bez3(F.eye,F.eye.clone().addScaledVector(F.up0,hop),F.view.clone().addScaledVector(F.C.clone().normalize(),-25),F.view,k);
+  if(F.phase==='go'){if(!F.path){const o0=keepOut(new V3(),R),o1={c:F.C.clone(),r:DEB.Rh*3.4};F.path=safePath(F.eye,F.view,[o0,o1],o0,null);}
+    F.t=Math.min(1,F.t+dt/F.dur);const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;
+    const p=F.path.getPointAt(k);
     const look=new V3(0,0,0).lerp(F.C,Math.min(1,Math.max(0,(F.t-.15)/.5)));camera.position.copy(p);camera.up.copy(F.up0);camera.lookAt(look);
     if(F.t>=1){F.phase='hold';F.ht=0;$('flyCap').innerHTML='The remains of Provisional Home · <b>Press E to fly back</b>';}}
   else if(F.phase==='hold'){F.ht+=dt;const rel=F.view.clone().sub(F.C).applyAxisAngle(F.C.clone().normalize(),Math.sin(F.ht*.08)*.6),wide=F.C.clone().add(rel);
@@ -5181,6 +5188,26 @@ function reachHand(T,i,pt,k=1){const sx=i?-1:1;T.root.updateMatrixWorld(true);co
   const sho=new V3(sx*.2,.33,0).applyMatrix4(T.body.matrixWorld).applyMatrix4(inv),to=pt.clone().applyMatrix4(inv),hand=T.gl[i].position.clone().lerp(to,k);
   const L=sho.distanceTo(hand),mx=.62;if(L>mx)hand.copy(sho).addScaledVector(hand.clone().sub(sho).normalize(),mx);
   const elbow=sho.clone().lerp(hand,.5).add(new V3(sx*.08,-.06,0));bendHose(T.arms[i],sho,hand,elbow);T.gl[i].position.copy(hand);}
+/* ---------- flight paths that never pass through a planet ----------
+   Each planet is a "keep out" ball a good bit bigger than the planet itself (room for trees, houses and the camera).
+   A path first climbs straight up from where it starts, then, if a planet is in the way, swings round it along an arc
+   until the way ahead is clear, and finally comes straight down onto where it lands. The corners are smoothed out */
+const keepOut=(c,R0)=>({c:c.clone(),r:R0*1.22+9,R0});
+function segHits(a,b,c,r){const ab=b.clone().sub(a),L2=ab.lengthSq();let t=L2>1e-9?c.clone().sub(a).dot(ab)/L2:0;t=Math.max(0,Math.min(1,t));return a.clone().addScaledVector(ab,t).distanceTo(c)<r;}
+/* A, B: start and end. onA, onB: the keep-out ball each one sits on (or null) */
+function safePath(A,B,obs,onA,onB){const lift=(P,o)=>o?o.c.clone().add(P.clone().sub(o.c).normalize().multiplyScalar(Math.max(P.distanceTo(o.c),o.r*1.08))):null;
+  const A1=lift(A,onA),B1=lift(B,onB),pts=[A];if(A1)pts.push(A1);let cur=A1||A;const tgt=B1||B;
+  for(let n=0;n<4;n++){const o=obs.find(o=>segHits(cur,tgt,o.c,o.r));if(!o)break;
+    /* swing round this planet at a safe height, in the plane holding its centre, where we are and where we're going */
+    const rr=Math.max(o.r*1.08,Math.min(cur.distanceTo(o.c),o.r*1.6)),d0=cur.clone().sub(o.c).normalize(),d1=tgt.clone().sub(o.c).normalize();
+    let ax=new V3().crossVectors(d0,d1);if(ax.lengthSq()<1e-8)ax=new V3().crossVectors(d0,Math.abs(d0.y)<.9?new V3(0,1,0):new V3(1,0,0));ax.normalize();
+    const st=.14;let p=o.c.clone().addScaledVector(d0,rr);if(p.distanceTo(cur)>.5)pts.push(p);
+    for(let a=st;a<Math.PI*2;a+=st){p=o.c.clone().addScaledVector(d0.clone().applyAxisAngle(ax,a),rr);pts.push(p);if(!segHits(p,tgt,o.c,o.r))break;}cur=p;}
+  if(B1)pts.push(B1);pts.push(B);
+  const clean=[pts[0]];for(const p of pts.slice(1))if(p.distanceTo(clean[clean.length-1])>.8)clean.push(p);if(clean.length<2)clean.push(B.clone());
+  return new THREE.CatmullRomCurve3(clean,false,'centripetal');}
+/* keep a camera outside every planet: anything inside one is pushed back out to just above its ground */
+function camOutside(p,planets){for(const[c,r]of planets){const d=p.clone().sub(c),L=d.length();if(L<r)p.copy(c).addScaledVector(L>1e-6?d.divideScalar(L):new V3(0,1,0),r);}return p;}
 /* ---------- loop ---------- */
 applyLevel();rebuild();commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
@@ -5485,17 +5512,20 @@ function flightCam(dt){const F=flight,M=F.mini;if(F.debris){debrisCam(F,dt);retu
   /* first trip to your new home: stop shortly after take-off and watch Provisional Home go (12h) */
   if(F.boomWanted&&!F.boom&&F.t>=.1){F.boom={t:0,p0:camera.position.clone(),up:camera.up.clone()};}
   if(F.boom&&!F.boom.go){boomStep(F,dt);return;}if(F.boom)boomBits(dt,R);
-  F.t=Math.min(1,F.t+dt/F.dur);const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;M.updateMatrixWorld(true);
-  const Rf=M.userData.R,landW=M.localToWorld(F.landD.clone().multiplyScalar(Rf+.8)),landUp=landW.clone().sub(M.position).normalize(),hop=Math.min(90,45+M.position.length()*.12);
-  const p=bez3(F.eye,F.eye.clone().addScaledVector(F.up0,hop),landW.clone().addScaledVector(landUp,hop+10),landW,k);
+  M.updateMatrixWorld(true);const Rf=M.userData.R,landW=M.localToWorld(F.landD.clone().multiplyScalar(Rf+.8)),landUp=landW.clone().sub(M.position).normalize();
+  /* the route: straight up off this planet, round it if the other one is behind it, then straight down onto the landing spot (12l) */
+  if(!F.path){const o0=keepOut(new V3(),R),o1=keepOut(M.position,Rf);F.path=safePath(F.eye,landW,[o0,o1],o0,o1);F.plan=[[new V3(),R+1.5],[M.position.clone(),Rf+1.5]];
+    const L=F.path.getLength();F.dur=Math.max(F.dur,Math.min(F.dur*2,L/28));}
+  F.t=Math.min(1,F.t+dt/F.dur);const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;
+  const p=F.path.getPointAt(k);
   const lookHome=new V3(0,0,0),lookTo=landW.clone().addScaledVector(landUp,-2),w=Math.min(1,Math.max(0,(F.t-.18)/.4)),look=lookHome.clone().lerp(M.position,w).lerp(lookTo,Math.max(0,(F.t-.75)/.25));
   const up=F.up0.clone().lerp(landUp,Math.min(1,Math.max(0,(F.t-.3)/.6))).normalize(),sh=(1-Math.abs(F.t*2-1))*.08;
   /* the rocket itself: pointing along its path, flame flickering */
-  const k2=Math.min(1,k+.01),p2=bez3(F.eye,F.eye.clone().addScaledVector(F.up0,hop),landW.clone().addScaledVector(landUp,hop+10),landW,k2),tan=p2.clone().sub(p);if(tan.lengthSq()<1e-8)tan.copy(up);tan.normalize();
+  const k2=Math.min(1,k+.004),p2=F.path.getPointAt(k2),tan=k2>k?p2.clone().sub(p):F.path.getTangentAt(k);if(tan.lengthSq()<1e-8)tan.copy(up);tan.normalize();
   const rk=F.rk,side=new V3().crossVectors(tan,up).normalize();if(side.lengthSq()<1e-6)side.set(1,0,0);const fwd=new V3().crossVectors(side,tan).normalize();
   rk.position.copy(p).addScaledVector(tan,-.6);rk.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(side,tan,fwd));const fs=.8+Math.random()*.5;rk.userData.fl.forEach(f=>f.scale.set(1,fs*(F.t>.9?.4:1),1));
   const tp=!!fp?.tp;rk.visible=tp;$('flyV').hidden=tp;
-  if(tp){/* third person: behind and a little above the rocket, looking where it's going */const cp=p.clone().addScaledVector(tan,-3.8).addScaledVector(fwd,1.3).addScaledVector(side,2.8);camera.position.copy(cp);camera.up.copy(fwd.clone().lerp(up,.5).normalize());camera.lookAt(p.clone().addScaledVector(tan,1.2));}
+  if(tp){/* third person: behind and a little above the rocket, looking where it's going */const cp=camOutside(p.clone().addScaledVector(tan,-3.8).addScaledVector(fwd,1.3).addScaledVector(side,2.8),F.plan);camera.position.copy(cp);camera.up.copy(fwd.clone().lerp(up,.5).normalize());camera.lookAt(p.clone().addScaledVector(tan,1.2));}
   else{camera.position.copy(p).add(new V3((Math.random()-.5)*sh,(Math.random()-.5)*sh,(Math.random()-.5)*sh));camera.up.copy(up);camera.lookAt(look);}
   if(F.boomEnd&&F.boomEnd.t<1.6){F.boomEnd.t+=dt;const k=Math.min(1,F.boomEnd.t/1.6),e=k*k*(3-2*k);camera.position.lerpVectors(F.boomEnd.from,camera.position,e);}
   if(F.t>.93&&!F.fade){F.fade=1;$('fade').style.opacity=1;}if(F.t>=1)arrive();}
