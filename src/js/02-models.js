@@ -1,6 +1,7 @@
 /* ---------- models (local y up, front = +z, footprint about 1.8 m) ---------- */
 const BOX=new THREE.BoxGeometry(1,1,1),CYL=new THREE.CylinderGeometry(1,1,1,20),SPH=new THREE.SphereGeometry(1,16,12),CONE=new THREE.ConeGeometry(1,1,8);
 const std=(c,r=.45,m=.6)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+var STATUE_M=std(0xc9c3b6,.85,0);   // pale carved stone for the statue
 const mat=c=>std(c,.85,0);
 const glow=(c,i=2.2)=>new THREE.MeshStandardMaterial({color:0,emissive:c,emissiveIntensity:i,roughness:.4});
 const addM=(c,v)=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(v),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
@@ -96,7 +97,8 @@ function loadModel(name,file,prep){const el=document.getElementById('model-'+fil
   loadModel('tree','tree.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o.name.startsWith('Leaves')?leafM:barkM;}));
   /* apple tree (an Earth tree, from seeds you brought): its own bark, glossy leaves, waxy apples */
   const appleLeafM=new THREE.MeshStandardMaterial({vertexColors:true,map:leafTex,side:THREE.DoubleSide,roughness:.45,color:new THREE.Color(1.9,1.9,1.6)}),appleM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.05});
-  loadModel('apple','apple_tree.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o.name.startsWith('Leaves')?appleLeafM:o.name.startsWith('Apple')?appleM:barkM;}));
+  loadModel('statue','statue.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();o.geometry.computeVertexNormals();}});});
+loadModel('apple','apple_tree.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o.name.startsWith('Leaves')?appleLeafM:o.name.startsWith('Apple')?appleM:barkM;}));
   /* winged fish: scaled skin, glowing eyes, glassy fins, leathery dragon-wing membranes */
   const scaleTex=tex(128,128,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);for(let r=0;r<9;r++)for(let c=0;c<9;c++){const cx=c*16+(r%2)*8,cy=r*16;x.strokeStyle='rgba(0,20,40,.35)';x.lineWidth=2;x.beginPath();x.arc(cx,cy,10,.15*Math.PI,.85*Math.PI);x.stroke();
     const g=x.createRadialGradient(cx,cy+3,1,cx,cy+3,9);g.addColorStop(0,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(cx-9,cy-6,18,18);}});
@@ -321,6 +323,10 @@ const ITEMS=[
    /* it swings round to point at your friend's planet in the sky */
    g.userData.anim=()=>{if(typeof miniAim!=='function')return;const tgt=miniAim();if(!tgt)return;head.updateMatrixWorld(true);const loc=head.worldToLocal(tgt.clone());if(loc.lengthSq()<1e-6)return;tube.lookAt(tube.position.clone().add(loc.normalize()));};return g;}},
  {id:'lantern',name:'Lantern post',cat:'home',th:'earth',price:110,colors:LIGHT,make(rec){const g=new THREE.Group();cy(g,.05,1.8,WOOD_D,0,.9,0);bx(g,.4,.05,.05,WOOD_D,.18,1.75,0);bx(g,.18,.25,.18,tint(rec,LIGHT,c=>glow(c,1.8)),.35,1.55,0);bx(g,.22,.04,.22,IRON,.35,1.7,0);return g;}},
+ /* the player's own Blender statue (blender/statue): three figures, arms crossed, looking up, carved in pale stone on a
+    plinth. The model is 1 tall, .89 wide, feet at 0, facing +Z */
+ {id:'statue',name:'Statue',cat:'home',th:'earth',price:600,make(){const g=new THREE.Group();bx(g,1.45,.22,.95,STONE,0,.11,0);bx(g,1.3,.06,.82,STATUE_M,0,.25,0);
+   useModel('statue',m=>{const c=m.clone(true);c.traverse(o=>{if(o.isMesh)o.material=STATUE_M;});c.scale.setScalar(1.3);c.position.y=.28;g.add(c);});return g;}},
  {id:'well',name:'Stone well',cat:'home',th:'earth',price:350,make(){const g=new THREE.Group();cy(g,.62,.7,STONE,0,.35,0);cy(g,.5,.02,WATER,0,.66,0);for(const x of[-.55,.55])bx(g,.08,1.4,.08,WOOD_D,x,1.05,0);
    roof(g,1.4,1,1.85,WOOD_D);cy(g,.04,1.1,WOOD,0,1.5,0).rotation.z=Math.PI/2;cy(g,.12,.18,WOOD,0,1.15,0);return g;}},
  {id:'flowers',name:'Flower bed',cat:'home',th:'earth',price:30,make(){const g=new THREE.Group();bx(g,1.6,.15,.8,SOIL,0,.075,0);const cols=[0xe04a6a,0xf0c838,0x9a5ce0,0xffffff,0xf08a3a].map(mat);
