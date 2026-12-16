@@ -32,22 +32,22 @@ def tube(name,pts,r,cyc=False):
 # Each finger, the thumb and the hand are separate shapes (not blended into one), so the game's ink outline draws a line
 # wherever one overlaps another: the drawn separations between the fingers of a cartoon glove
 parts=[]
-# the hand: a big, simple rounded mitt behind the handle (its back faces -Y)
-parts.append(mball('GripPalm',[((-.08,-.022,0),.095,2.0,(1.0,.66,.95)),((-.045,-.03,0),.075,2.0,(.7,.66,1.0))]))
-# three fat sausage fingers side by side, curling round the handle toward you; the middle one a touch longer
 RR=HR+FR*.82
-for k,z in enumerate((.055,0,-.055)):
-    span=math.radians(205 if k==1 else 195);el=[]
-    for j in range(14):
-        t=j/13;th=math.radians(-160)+span*t;r=RR*(1-.04*t)
-        el.append(((r*math.cos(th),r*math.sin(th),z*(1-.06*t)),FR*(1.04-.08*t),3.0))
+# the hand and the thumb are ONE soft shape (blended): a big rounded mitt behind the handle, with the thumb as a rounded
+# lobe of it lying along the handle on the near side. One curved ink line (below) marks where the thumb is
+hand=[((-.08,-.022,0),.095,2.0,(1.0,.66,.95)),((-.045,-.03,0),.075,2.0,(.7,.66,1.0))]
+for j in range(6):
+    t=j/5;th=math.radians(-150+12*t);r=RR+FR*.1
+    hand.append(((r*math.cos(th)-.02*(1-t),r*math.sin(th)-.006,.05+.06*t),FR*(1.15-.15*t),1.6))
+parts.append(mball('GripPalm',hand))
+# three fat fingers coming over the front of the handle (the side you see) from the hand, ending at its middle:
+# they don't wrap all the way round. Each its own shape, so ink lines separate them
+for k,z in enumerate((.052,-.004,-.06)):
+    el=[];a0,a1=math.radians(-172),math.radians(-88 if k==1 else -95)
+    for j in range(10):
+        t=j/9;th=a0+(a1-a0)*t;r=RR*(1+.04*math.sin(math.pi*t))
+        el.append(((r*math.cos(th),r*math.sin(th),z),FR*(1.05-.05*t),3.0))
     parts.append(mball('GripFinger%d'%k,el,ratio=.5))
-# the thumb: short and fat, lying along the handle on the near side, pointing up it
-el=[]
-for j in range(8):
-    t=j/7;th=math.radians(-118);r=RR+FR*.15
-    el.append(((r*math.cos(th)-.006*(1-t),r*math.sin(th),.075+.05*t),FR*(1.08-.12*t),3.0))
-parts.append(mball('GripThumb',el,ratio=.5))
 glove=parts[0]
 # the cuff: a flared, rolled cone round the wrist, opening back along the forearm (-X)
 bm=bmesh.new();prof=[(.05,-.125),(.056,-.135),(.062,-.148),(.063,-.158),(.058,-.166),(.05,-.162),(.046,-.148),(.045,-.13)];N=40;rings=[]
@@ -56,6 +56,14 @@ for a,b in zip(rings,rings[1:]):
     for i in range(N):bm.faces.new((a[i],a[(i+1)%N],b[(i+1)%N],b[i]))
 for i in range(N):bm.faces.new((rings[-1][i],rings[-1][(i+1)%N],rings[0][(i+1)%N],rings[0][i]))
 cuff=obj_from_bm(bm,'GripCuff');shade_smooth(cuff);sub(cuff,1)
+from mathutils.bvhtree import BVHTree
+pb=BVHTree.FromObject(parts[0],bpy.context.evaluated_depsgraph_get());pts=[]
+for j in range(9):
+    t=j/8;th=math.radians(-128-36*t);z=.098-.06*t-.012*math.sin(math.pi*t)
+    o_=Vector((.4*math.cos(th),.4*math.sin(th),z));h=pb.ray_cast(o_,(Vector((0,0,z))-o_).normalized())
+    if h[0] is not None:pts.append(h[0]+h[1]*.002)
+if len(pts)>2:
+    tl=tube('ThumbLine',pts,.0032);tl.name='GripLines';tl.data.name='GripLines'
 for o in bpy.data.objects:print('PART',o.name,len(o.data.polygons))
 if '--' in sys.argv:
     bpy.ops.object.select_all(action='SELECT')

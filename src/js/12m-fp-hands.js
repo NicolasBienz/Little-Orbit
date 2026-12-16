@@ -4,13 +4,12 @@
    follow every swing. Glove frame (three.js): the handle along +Y through the origin, the forearm along -X, back of the hand +Z */
 var FPH={tpl:null,done:new Set()};
 loadModel('gripglove','gripglove.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});FPH.tpl=sc;});
-/* the hand-drawn look: two flat tones with a crisp edge (no soft gradient, no shine), pen hatching in the shadow, and a
-   thick ink outline whose width wobbles like a pen line. Colours are given as they should appear on screen */
+/* the hand-drawn look: one flat colour (no shading at all, no shine) and a thick ink outline whose width wobbles like a
+   pen line; ink lines also appear wherever one part overlaps another. Colours are given as they should appear on screen */
 const DRAWN_V=`varying vec3 vN,vV;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`;
 const DRAWN_F=`uniform vec3 uCol,uShade,uInk;varying vec3 vN,vV;
 void main(){vec3 n=normalize(vN);if(dot(n,vV)<0.)n=-n;   /* always the side you're looking at */float d=dot(n,normalize(vec3(-.35,.35,.87)));
-  float s=smoothstep(.2,.27,d);vec3 c=mix(uShade,uCol,s);
-  float h=1.-s,st=fract((gl_FragCoord.x-gl_FragCoord.y)/9.);c=mix(c,uInk,step(st,.14)*step(.5,h)*.5);
+  vec3 c=uCol;   /* flat colour, no shadow: the ink lines do all the drawing */
   gl_FragColor=vec4(c,1.);}`;
 function drawnMat(col,shade){return new THREE.ShaderMaterial({uniforms:{uCol:{value:new THREE.Color(col)},uShade:{value:new THREE.Color(shade)},uInk:{value:new THREE.Color('#15100d')}},vertexShader:DRAWN_V,fragmentShader:DRAWN_F,side:THREE.DoubleSide});}
 const INK_PEN=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.0095}},
@@ -27,7 +26,7 @@ function fpHand(){const g=new THREE.Group(),T=FPH.tpl;
 /* where the hands sit on the handle (tool units: the grip is at 0, the butt end at -.13) and which way the forearms point */
 /* the right hand high on the handle with its arm from the bottom right; the left hand (a mirror image) down near the end
    with its arm from the bottom left, the way you'd really hold an axe or a pickaxe with both hands */
-const FPH_POSE=[{y:.2,ry:-.5,m:1},{y:-.04,ry:-2.4,m:-1}];
+const FPH_POSE=[{y:.2,ry:2.3,m:-1},{y:-.05,ry:2.9,m:-1}];
 function fpHandsAttach(){if(!FPH.tpl)return;
   for(const vm of[typeof AXE!=='undefined'&&AXE.vm,typeof PICK!=='undefined'&&PICK.vm]){if(!vm||FPH.done.has(vm))continue;const tool=vm.children[0];if(!tool)continue;
     for(const P of FPH_POSE){const h=fpHand();h.position.y=P.y;h.rotation.y=P.ry;h.scale.set(P.m,1,1);h.userData.fpHand=1;tool.add(h);}
