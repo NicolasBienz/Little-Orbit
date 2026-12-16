@@ -161,9 +161,9 @@ const clickable=()=>{const pn=pickPin();if(pn)return pn;const o=pickObj([groups.
 
 function updateHover(){
   if(fp||intro)return;
-  if(!pointer||drag?.type==='cam'||drag?.type==='pan'||drag?.type==='resize'||drag?.type==='lotmove')return;
+  if(!pointer||drag?.type==='cam'||drag?.type==='pan'||drag?.type==='resize'||drag?.type==='lotmove'||drag?.type==='sofa')return;
   aim(pointer);
-  if((tool==='look'||tool==='pick')){canvas.style.cursor=tool==='pick'?(selLot&&pickArrow()?'grab':clickable()?'pointer':wallCursor()):'';hl.visible=marker.visible=foot.visible=false;return;}
+  if((tool==='look'||tool==='pick')){canvas.style.cursor=tool==='pick'?((selLot&&pickArrow())||pickSofaArrow()?'grab':clickable()?'pointer':wallCursor()):'';hl.visible=marker.visible=foot.visible=false;return;}
   canvas.style.cursor='';
   if(tool==='connect'){hl.visible=marker.visible=foot.visible=false;if(fillEdit)return;const L=lotUnder(),edge=L?edgeAt(LF.get(L.lot),L.d):-1,hk='cn'+(L?.lot)+edge+JSON.stringify(fillPick);canvas.style.cursor=L?'pointer':'';if(hk===hoverKey)return;hoverKey=hk;clearGhost();
     const line=(lot,e,mat)=>{const F=LF.get(lot);if(!F)return;const[a,b]=lotEdgeG(F,e),pts=[];for(let k=0;k<=8;k++)pts.push(lp(F,a[0]+(b[0]-a[0])*k/8,a[1]+(b[1]-a[1])*k/8,.25));const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),16,.09,6),mat);m.userData.disp=1;ghost.add(m);};
@@ -246,7 +246,8 @@ function del(kind,key){
   if(kind==='windows'){const d=state.windows?.[key];if(!d)return;changed();stash(d.type);delete state.windows[key];removeObj('walls',key);if(state.walls[key])addObj('walls',key,state.walls[key]);commit();renderTray();return;}
   if(kind==='doors'){const d=state.doors[key];if(!d)return;changed();if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[key];removeObj('walls',key);if(state.walls[key])addObj('walls',key,state.walls[key]);commit();renderTray();return;}
   const rec=state[kind][key];if(!rec)return;changed();
-  if(rec.bp)bpRefund(rec.bp);else if(kind==='items')stash(rec.type);else state.credits+=priceOf(kind,rec);
+  if(rec.bp)bpRefund(rec.bp);else if(kind==='items'){stash(rec.type);state.credits+=sofaExtra(rec);}else state.credits+=priceOf(kind,rec);
+  if(kind==='items'&&SOFA.sel===key)sofaDeselect();
   if(kind==='walls'&&state.doors[key]){const d=state.doors[key];if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[key];}
   if(kind==='walls'&&state.windows?.[key]){stash(state.windows[key].type);delete state.windows[key];}
   delete state[kind][key];if(kind==='items')removeObj(kind,key);else rebuild();
@@ -449,6 +450,7 @@ function openPop(o,x,y){
     const pp=$('pop');pp.hidden=false;pp.style.left=Math.min(x+14,innerWidth-pp.offsetWidth-8)+'px';pp.style.top=Math.min(y+14,innerHeight-pp.offsetHeight-8)+'px';
     $('pinName').oninput=e=>{pn.name=e.target.value.trim()||'Pin';commit();};return;}
   const sel={kind:o.userData.kind,key:o.userData.key},I=popInfo(sel);if(!I)return;popSel=sel;const{rec,def}=I;$('popT').textContent=def.name;
+  if(sel.kind==='items'&&def.stretch&&!rec.bp)sofaSelect(sel.key);else sofaDeselect();
   const pal=sel.kind!=='lots'&&def.colors,cur=pal?col(rec,pal):0;$('popC').hidden=!pal;
   $('popC').innerHTML=pal?pal.map(c=>`<button data-c="${c}" style="background:${hex(c)}" class="${c===cur?'on':''}" aria-label="Colour ${hex(c)}"></button>`).join(''):'';
   if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ₵${LOT_TILE} a tile</p><button data-p="pin">📍 Mark on map</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
@@ -467,7 +469,7 @@ function openPop(o,x,y){
 }
 /* room to grow a free-standing statue to size v */
 function freeOkSz(key,rec,v){if(rec.lot)return true;return freeOk(new V3(...rec.p),radOf(rec.type)*v,key);}
-function closePop(){if(!popSel)return;$('pop').hidden=true;popSel=null;}
+function closePop(){sofaDeselect();if(!popSel)return;$('pop').hidden=true;popSel=null;}
 $('pop').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!popSel)return;
   if(popSel.kind==='sel'){if(b.dataset.p==='copy'&&selArea){const c=makeClip(selArea.c,selArea.r);if(!c.lots.length&&!c.items.length){toast('Nothing in that circle to copy');}else{clip=c;try{localStorage.setItem(CKEY,JSON.stringify(clip));}catch(err){}toast('Copied · choose Paste in any world',true);renderTray();}}
@@ -484,7 +486,7 @@ $('pop').addEventListener('click',e=>{
   if(p==='alien'){hireAlien(sel.kind,sel.key);return;}
   if(p==='cancelbp'){begin();del(sel.kind,sel.key);toast('Blueprint removed · materials you added are back in your inventory',true);return;}
   if(p==='store'){begin();del(sel.kind,sel.key);toast(`${def.name} put in storage`,true);}
-  else if(p==='sell'){const half=Math.floor(def.price/2);begin();changed();
+  else if(p==='sell'){const half=Math.floor(def.price/2)+(sel.kind==='items'?sofaExtra(state.items[sel.key]):0);begin();changed();if(SOFA.sel===sel.key)sofaDeselect();
     if(sel.kind==='items'){delete state.items[sel.key];removeObj('items',sel.key);}else{if(sel.kind==='windows')delete state.windows[sel.key];else delete state.doors[sel.key];removeObj('walls',sel.key);if(state.walls[sel.key])addObj('walls',sel.key,state.walls[sel.key]);}
     state.credits+=half;commit();toast(`Sold ${def.name} · +₵${fmt(half)}`,true);}
 });

@@ -1,0 +1,50 @@
+/* ---------- the stretchy sofa: the player's own model (blender/sofa), 1 to 10 m long, Paralives style ----------
+   Click a sofa to select it: a cyan arrow sits off each armrest. Drag one and that end follows the mouse while the other
+   end stays put. The armrests and throw pillows never change size. The frame between them is built from repeated pieces
+   (squeezed a little to fit) so its fabric never stretches. The seats: as many as fit at their original width (.55 m);
+   between those lengths they stretch, and the moment another seat fits a new one appears (and one goes when it no longer
+   does). Each extra meter costs ₵70 and you get it back when you shorten it.
+   rec.len: the length in meters (2 by default), rec.off: how far the middle has moved along the sofa from where it
+   was placed (dragging one end moves the middle) */
+var SOFA={sel:null,h:new THREE.Group(),MIN:1,MAX:10,PER_M:70};scene.add(SOFA.h);
+loadModel('sofa_stretch','sofa_stretch.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});
+  setTimeout(()=>{if(typeof iconFor==='function'&&ITEM_BY.sofa2){iconFor(ITEM_BY.sofa2);try{renderTray();}catch(e){}}},0);});
+/* lay out the parts for a sofa L meters long (model: 2 m, arms .18 wide, frame cut at +-.55, seats .548 apart) */
+function sofaBuild(g,L,m){const P={};m.traverse(o=>{if(o.isMesh)P[o.name]=o;});if(!P.S_EndL)return;
+  const add=(n,x,sx=1)=>{const s=P[n],k=new THREE.Mesh(s.geometry,s.material);k.position.x=x;k.scale.x=sx;k.castShadow=k.receiveShadow=true;g.add(k);};
+  const d=(L-2)/2;add('S_EndL',-d);add('S_EndR',d);add('S_FrameL',-d);add('S_FrameR',d);
+  const mid=L-2+1.1,M=Math.max(1,Math.round(mid/1.1)),w=mid/M;for(let k=0;k<M;k++)add('S_FrameM',-mid/2+(k+.5)*w,w/1.1*1.002);
+  const S=L-.355,s0=1.645/3,N=Math.max(1,Math.floor(S/s0+1e-6)),sw=S/N;
+  for(let k=0;k<N;k++){const x=-S/2+(k+.5)*sw-.0045;add('S_Seat',x,sw/s0);add('S_Back',x,sw/s0);}}
+function sofaMake(rec){const G=new THREE.Group(),g=new THREE.Group();G.add(g);g.position.x=rec?.off||0;const L=rec?.len||2;
+  useModel('sofa_stretch',m=>sofaBuild(g,L,m));return G;}
+/* the handles: one arrow off each end, pointing outwards */
+function sofaShowHandles(){SOFA.h.clear();const key=SOFA.sel,rec=key&&state.items[key],o=key&&objs.items.get(key);if(!rec||!o){SOFA.sel=null;return;}
+  o.updateMatrixWorld(true);const L=rec.len||2,off=rec.off||0;
+  for(const s of[-1,1]){const g=new THREE.Group();g.position.set(off+s*(L/2+.45),.12,.15);if(s<0)g.rotation.y=Math.PI;
+    bx(g,.5,.08,.2,arrowMat,-.1,0,0);const c=new THREE.Mesh(CONE,arrowMat);c.scale.set(.18,.34,.18);c.rotation.z=-Math.PI/2;c.position.x=.28;g.add(c);
+    const pad=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({visible:false}));pad.scale.set(.9,.5,.7);g.add(pad);
+    g.userData.sofaSide=s;g.traverse(m=>{m.renderOrder=5;});
+    /* handles live in the scene, placed with the sofa's own transform */
+    const w=new THREE.Group();w.matrixAutoUpdate=false;w.matrix.copy(o.matrixWorld);w.add(g);SOFA.h.add(w);}}
+function sofaSelect(key){SOFA.sel=key;sofaShowHandles();}
+function sofaDeselect(){SOFA.sel=null;SOFA.h.clear();}
+function pickSofaArrow(){if(!SOFA.sel)return 0;for(const h of ray.intersectObjects(SOFA.h.children,true)){let a=h.object;while(a&&!a.userData.sofaSide)a=a.parent;if(a)return a.userData.sofaSide;}return 0;}
+function sofaDragStart(side){const rec=state.items[SOFA.sel];if(!rec)return null;return{type:'sofa',key:SOFA.sel,side,len0:rec.len||2,off0:rec.off||0,t:0};}
+/* the dragged end follows the mouse along the sofa (on the sofa's floor plane); the other end stays where it is */
+function sofaDragMove(d){const rec=state.items[d.key],o=objs.items.get(d.key);if(!rec||!o)return;o.updateMatrixWorld(true);
+  const up=new V3().setFromMatrixColumn(o.matrixWorld,1).normalize(),pos=new V3().setFromMatrixPosition(o.matrixWorld),hit=new V3();
+  if(!ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(up,pos),hit))return;
+  const x=o.worldToLocal(hit).x,fixed=d.off0-d.side*d.len0/2;
+  const len=Math.round(cl(d.side*(x-fixed),SOFA.MIN,SOFA.MAX)*20)/20;if(len===rec.len)return;
+  rec.len=len;rec.off=fixed+d.side*len/2;d.moved=true;
+  const now=performance.now();if(now-d.t<50)return;d.t=now;removeObj('items',d.key);addObj('items',d.key,rec);sofaShowHandles();
+  toast(`Sofa · ${len.toFixed(2)} m · ${Math.max(1,Math.floor((len-.355)/(1.645/3)+1e-6))} seats`);}
+function sofaDragEnd(d){const rec=state.items[d.key];if(!rec)return;
+  const cost=Math.round((( rec.len||2)-d.len0)*SOFA.PER_M);
+  if(cost>0&&state.credits<cost){rec.len=d.len0;rec.off=d.off0;removeObj('items',d.key);addObj('items',d.key,rec);sofaShowHandles();return toast(`Not enough credits · ${fmt(cost)} more needed for that length`);}
+  removeObj('items',d.key);addObj('items',d.key,rec);sofaShowHandles();
+  if(!d.moved)return;const keep={...rec};rec.len=d.len0;rec.off=d.off0;begin();changed();rec.len=keep.len;rec.off=keep.off;state.credits-=cost;commit();
+  toast(cost>0?`Sofa lengthened · ₵${fmt(cost)}`:cost<0?`Sofa shortened · +₵${fmt(-cost)} back`:'Sofa resized',true);}
+/* what a sofa's extra length was worth, given back when it's sold or put away (it comes back out at 2 m) */
+const sofaExtra=rec=>rec&&rec.type==='sofa2'?Math.max(0,Math.round(((rec.len||2)-2)*SOFA.PER_M)):0;
