@@ -100,6 +100,14 @@ function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geom
     /* soft shading and no ink shell: the outline shell shows through on this mesh */g.add(m);g.position.y=.27;head.add(g);
     /* his face is painted on, so the eyes and mouth don't move: stand-ins keep the animation code happy */
     hair=new THREE.Group();head.add(hair);eyes=[0,1].map(()=>{const e=new THREE.Group();e.userData={pupil:new THREE.Object3D(),shine:new THREE.Object3D(),s:1};head.add(e);return e;});
+    /* blinking: a skin-coloured lid over each painted eye (made from the head's own surface, prep_guy.py), shown only above a
+       line that sweeps down over the eye and back up, with a dark lash line on its edge. Timed by the usual blink */
+    ['G_LidR','G_LidL'].forEach((n,i)=>{const lo=TOON.tplGuy.getObjectByName(n);if(!lo)return;lo.geometry.computeBoundingBox();const bb=lo.geometry.boundingBox,top=bb.max.y+.004,bot=bb.min.y+.003;
+      const U={uCut:{value:top}},lm=new THREE.MeshStandardMaterial({color:new THREE.Color('#ffe994'),roughness:.7,metalness:0,envMapIntensity:.2});
+      lm.onBeforeCompile=sh=>{sh.uniforms.uCut=U.uCut;sh.vertexShader='varying float vLY;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLY=position.y;');
+        sh.fragmentShader='uniform float uCut;varying float vLY;\n'+sh.fragmentShader.replace('void main() {','void main() {\nif(vLY<uCut)discard;').replace('#include <dithering_fragment>','if(vLY<uCut+.007)gl_FragColor.rgb=vec3(.07,.05,.04);\n#include <dithering_fragment>');};
+      lm.customProgramCacheKey=()=>'guylid';const lid=new THREE.Mesh(lo.geometry,lm);g.add(lid);const e=eyes[i];
+      lid.onBeforeRender=()=>{const k=Math.min(1,Math.max(0,(1-e.scale.y)/.9));U.uCut.value=top-k*(top-bot);};});
     smile=new THREE.Group();head.add(smile);oh=new THREE.Group();head.add(oh);cheek=[];}
   else{
   body.add(inked(get('T_Body'),C.shirt).translateY(.2));body.add(inked(get('T_Shorts'),C.shorts).translateY(.2));const bt=inked(get('T_Buttons'),'#f6d04a',true);bt.position.y=.2;body.add(bt);
