@@ -190,7 +190,14 @@ const PIN_ICONS=[['','Pin'],['🍗','Food'],['🏠','House'],['🚀','Rocket'],[
 const PIN_COLS=['#ff4b5c','#ff9a3c','#ffd84a','#5ee06a','#19f0ff','#4f8bff','#a66bff','#ff6bd6','#ffffff'];
 const pinCol=q=>q.color||'#ff4b5c';
 $('pFriends').onclick=()=>{$('pins').hidden=true;$('bFriends').click();};$('pEdit').onclick=()=>{$('pins').hidden=true;$('bEdit').click();};
-function togglePins(){const P=$('pins');if(!P.hidden){P.hidden=true;canvas.focus();return;}if(!state)return;P.hidden=false;$('pinHere').hidden=!fp;renderPins();if(fp)try{document.exitPointerLock();}catch(e){}}
+function togglePins(){const P=$('pins');if(!P.hidden){pinTab('map');P.hidden=true;canvas.focus();return;}if(!state)return;P.hidden=false;pinTab('map');$('pinHere').hidden=!fp;renderPins();if(fp)try{document.exitPointerLock();}catch(e){}}
+/* the Tab menu's pages: the map pins, your character (its customisation moved here from the Esc menu) and achievements */
+function pinTab(p){document.querySelectorAll('#pinTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));$('pinMain').hidden=p!=='map';$('pins').classList.toggle('wide',p==='char');
+  const X=$('pinExtra'),C=$('charSet'),A=$('achList');
+  if(p==='char'){X.appendChild(C);C.hidden=false;A.hidden=true;renderLook();$('charPrevSlot').appendChild($('charCv'));custRefresh();showChar();}
+  else{C.hidden=true;if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));}
+  if(p==='ach'){X.appendChild(A);A.hidden=false;renderAch();}else A.hidden=true;}
+$('pinTabs').onclick=e=>{const b=e.target.closest('[data-p]');if(b)pinTab(b.dataset.p);};
 let pinOpen='';
 function renderPins(){if($('pins').hidden)return;const L=allPins();
   $('pinsList').innerHTML=L.length?L.map(q=>{const d=fp?distTxt(R*fp.p.angleTo(new V3(...q.p))):'';
@@ -199,7 +206,7 @@ function renderPins(){if($('pins').hidden)return;const L=allPins();
       <div class="pinEdit"><div class="row"><span>Icon</span>${PIN_ICONS.map(([ic,n])=>`<button class="ic${(q.icon||'')===ic?' on':''}" data-a="icon" data-v="${ic}" title="${n}" aria-label="${n}">${ic||'📍'}</button>`).join('')}</div>
       <div class="row"><span>Colour</span>${PIN_COLS.map(c=>`<button class="cl${pinCol(q)===c?' on':''}" data-a="col" data-v="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('')}</div></div></div>`;}).join('')
     :'<div id="pinsEmpty">No pins yet. Use the Pin tool in the editor, or Mark on map in any thing\'s menu'+(fp?', or pin where you stand':'')+'.</div>';}
-$('pinsX').onclick=()=>{$('pins').hidden=true;canvas.focus();};
+$('pinsX').onclick=()=>{pinTab('map');$('pins').hidden=true;canvas.focus();};
 $('pinHere').onclick=()=>{if(fp){addPin(fp.p.clone());renderPins();}};
 $('pinsList').addEventListener('click',e=>{const b=e.target.closest('[data-a]'),row=e.target.closest('.pinRow');if(!b||!row)return;const q=allPins().find(x=>x.id===row.dataset.id);if(!q)return;const a=b.dataset.a;
   if(a==='vis'){q.hidden=!q.hidden;rebuildPins();commit();renderPins();$('pinHud').innerHTML='';$('mmPins').innerHTML='';return;}
@@ -376,7 +383,7 @@ function makeFigure(){const skin=new THREE.MeshStandardMaterial({color:0xe2a978,
 function buildChar(){charScene=new THREE.Scene();charScene.add(new THREE.AmbientLight(0xffffff,1.1));const dl=new THREE.DirectionalLight(0xffffff,2);dl.position.set(2,3,4);charScene.add(dl);
   charCam=new THREE.PerspectiveCamera(32,200/280,.1,30);charCam.position.set(0,1.0,3.5);charCam.lookAt(0,.97,0);
   const f=makeFigure();charScene.add(f);charFig=f;}
-function charLoop(){const inMenu=!$('menuWrap').hidden&&!$('charSet').hidden;if(($('inv').hidden&&$('custom').hidden&&!inMenu)||!charR)return;if(TOON.tpl){if(!TOON.inv){TOON.inv=newToon();charScene.add(TOON.inv.root);}charFig.visible=false;TOON.inv.root.rotation.y=Math.sin(performance.now()/1400)*.7;toonAnim(TOON.inv,1/60,{speed:0,air:false,vy:0,swim:false});charCam.position.set(0,1.0,4.2);charCam.lookAt(0,.9,0);charR.render(charScene,charCam);requestAnimationFrame(charLoop);return;}const has=profile.outfit==='leaf';charFig.visible=has;charFig.rotation.y=Math.sin(performance.now()/1400)*.9;charR.render(charScene,charCam);requestAnimationFrame(charLoop);}
+function charLoop(){const inMenu=!$('charSet').hidden&&(!$('menuWrap').hidden||!$('pins').hidden);if(($('inv').hidden&&$('custom').hidden&&!inMenu)||!charR)return;if(TOON.tpl){if(!TOON.inv){TOON.inv=newToon();charScene.add(TOON.inv.root);}charFig.visible=false;TOON.inv.root.rotation.y=Math.sin(performance.now()/1400)*.7;toonAnim(TOON.inv,1/60,{speed:0,air:false,vy:0,swim:false});charCam.position.set(0,1.0,4.2);charCam.lookAt(0,.9,0);charR.render(charScene,charCam);requestAnimationFrame(charLoop);return;}const has=profile.outfit==='leaf';charFig.visible=has;charFig.rotation.y=Math.sin(performance.now()/1400)*.9;charR.render(charScene,charCam);requestAnimationFrame(charLoop);}
 function showChar(){
   if(!charR){try{charR=new THREE.WebGLRenderer({canvas:$('charCv'),antialias:true,alpha:true});charR.setPixelRatio(Math.min(devicePixelRatio,2));charR.setSize(200,280,false);buildChar();}catch(e){return;}}
   if($('quest').textContent.includes('see your character'))quest('');requestAnimationFrame(charLoop);}
