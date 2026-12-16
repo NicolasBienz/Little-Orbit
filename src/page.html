@@ -25,7 +25,8 @@
 </header>
 
 <div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><h2>Menu</h2><span class="mh"><button id="mainMenu" title="Back to the title screen">Main menu</button><button id="unstuck" title="Move you to the nearest free spot">Unstuck</button><button id="menuX">Resume</button></span></header>
-<div id="menuTabs" role="tablist"><button role="tab" data-m="set" aria-selected="true">Settings</button><button role="tab" data-m="char" aria-selected="false">Character</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button><button role="tab" data-m="tut" aria-selected="false">Tutorial</button></div>
+<div id="menuTabs" role="tablist"><button role="tab" data-m="set" aria-selected="true">Settings</button><button role="tab" data-m="char" aria-selected="false">Character</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button><button role="tab" data-m="tut" aria-selected="false">Tutorial</button><button role="tab" data-m="ach" aria-selected="false">🏆 Achievements</button></div>
+<div id="achList" hidden></div>
 <div id="menuSet"><label>Volume <output id="oVol"></output><input id="sVol" type="range" min="0" max="100" step="1"></label>
 <label>Field of view: open ground <output id="oFov"></output><input id="sFov" type="range" min="55" max="130" step="1"></label>
 <label>Field of view: on a lot <output id="oFovL"></output><input id="sFovL" type="range" min="55" max="130" step="1"></label>

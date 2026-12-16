@@ -405,6 +405,17 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 #bigScr .hbtns{display:flex;gap:8px;align-items:center}#bigFr{font:inherit;font-size:16px;font-weight:700;background:rgba(127,246,255,.1);border:1px solid rgba(127,246,255,.45);color:#7ff6ff;border-radius:10px;padding:4px 12px;cursor:pointer}
 #bigFr:hover{background:rgba(127,246,255,.22)}#friendsSec[hidden],#worldsSec[hidden]{display:none}
 #bigFriends{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}@media (max-width:640px){#bigFriends{grid-template-columns:1fr}}
+
+/* achievements: the list in the menu, and the pop-up */
+#achList{display:flex;flex-direction:column;gap:8px}#achList[hidden]{display:none}
+.ach{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:2px solid transparent;opacity:.6}
+.ach.got{opacity:1;border-color:rgba(255,210,106,.55);background:rgba(255,210,106,.08)}
+.ach i{font-style:normal;font-size:30px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.3)}
+.ach b{display:block;font-size:16px}.ach span{display:block;font-size:13px;color:#b8c4d2}.ach small{display:block;font-size:12px;color:#ffd26a;margin-top:2px}
+#achPop{position:fixed;top:18px;left:50%;z-index:60;display:flex;gap:12px;align-items:center;padding:10px 18px 10px 12px;border-radius:16px;background:#14181f;color:#fff;border:2px solid #ffd26a;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translate(-50%,-140%);transition:transform .45s cubic-bezier(.3,1.4,.5,1);pointer-events:none}
+#achPop.on{transform:translate(-50%,0)}
+#achPop i{font-style:normal;font-size:34px;width:50px;height:50px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#c9842a)}
+#achPop small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#ffd26a}#achPop b{display:block;font-size:17px}#achPop span{display:block;font-size:13px;color:#b8c4d2}
 </style>
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -424,7 +435,8 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 </header>
 
 <div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><h2>Menu</h2><span class="mh"><button id="mainMenu" title="Back to the title screen">Main menu</button><button id="unstuck" title="Move you to the nearest free spot">Unstuck</button><button id="menuX">Resume</button></span></header>
-<div id="menuTabs" role="tablist"><button role="tab" data-m="set" aria-selected="true">Settings</button><button role="tab" data-m="char" aria-selected="false">Character</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button><button role="tab" data-m="tut" aria-selected="false">Tutorial</button></div>
+<div id="menuTabs" role="tablist"><button role="tab" data-m="set" aria-selected="true">Settings</button><button role="tab" data-m="char" aria-selected="false">Character</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button><button role="tab" data-m="tut" aria-selected="false">Tutorial</button><button role="tab" data-m="ach" aria-selected="false">🏆 Achievements</button></div>
+<div id="achList" hidden></div>
 <div id="menuSet"><label>Volume <output id="oVol"></output><input id="sVol" type="range" min="0" max="100" step="1"></label>
 <label>Field of view: open ground <output id="oFov"></output><input id="sFov" type="range" min="55" max="130" step="1"></label>
 <label>Field of view: on a lot <output id="oFovL"></output><input id="sFovL" type="range" min="55" max="130" step="1"></label>
@@ -3601,7 +3613,7 @@ function hexRefresh(){try{SET;}catch(e){return;}if(!SET.hex){hexG.visible=false;
     const A=cl.poly[k],B=cl.poly[(k+1)%n];let prev=A,pOk=ok(A);
     for(let s2=1;s2<=S;s2++){const cur=A.clone().lerp(B,s2/S).normalize(),cOk=ok(cur);if(pOk&&cOk){const p=at(prev),q=at(cur);pos.push(p.x,p.y,p.z,q.x,q.y,q.z);}prev=cur;pOk=cOk;}}}
   hexG.geometry.dispose();hexG.geometry=new THREE.BufferGeometry();hexG.geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));}
-function menuTab(m){document.querySelectorAll('#menuTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('menuSet').hidden=m!=='set';$('ctl').hidden=m!=='ctl';$('tut').hidden=m!=='tut';$('charSet').hidden=m!=='char';if(m==='char'){renderLook();$('charPrevSlot').appendChild($('charCv'));custRefresh();showChar();}else if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));}
+function menuTab(m){document.querySelectorAll('#menuTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('achList').hidden=m!=='ach';if(m==='ach')renderAch();$('menuSet').hidden=m!=='set';$('ctl').hidden=m!=='ctl';$('tut').hidden=m!=='tut';$('charSet').hidden=m!=='char';if(m==='char'){renderLook();$('charPrevSlot').appendChild($('charCv'));custRefresh();showChar();}else if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));}
 function renderLook(){document.querySelectorAll('#charSet .lookrow').forEach(r=>{const k=r.dataset.look;r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',TOON.cfg[k]===b.dataset.v));});}
 $('charSet').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;saveLook();renderLook();custRefresh();sfx('pick');});
 $('menuTabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b)menuTab(b.dataset.m);};
@@ -5028,6 +5040,22 @@ function debrisLand(F){flight=null;document.body.classList.remove('flying');$('f
   const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},200);try{lockPointer();}catch(e){}toast(`Back on ${worldName(here())}`,true);}
 addEventListener('keydown',e=>{if(e.code==='KeyE'&&flight&&flight.debris&&flight.phase==='hold'){e.preventDefault();e.stopImmediatePropagation();flight.phase='back';flight.bt=0;$('fade').style.opacity=1;$('flyCap').textContent='Heading back…';}},true);
+/* ---------- achievements: kept in your profile (profile.ach: id -> when), so they follow your Claude account.
+   Unlock one from anywhere with achieve('id'). Some can't be earned yet; their triggers come with the features they belong to ---------- */
+const ACH=[
+  {id:'catchall',name:'Gotta catch them all!',desc:'Recruit every alien helper',icon:'👽'},
+  {id:'moon',name:'Fly me to the moon',desc:'Land on a moon',icon:'🌙'},
+  {id:'hero',name:'My hero',desc:"Save the green alien helper's planet before it explodes",icon:'🦸'}];
+const ACH_BY=Object.fromEntries(ACH.map(a=>[a.id,a]));
+function achGot(id){return!!(profile.ach&&profile.ach[id]);}
+function achieve(id){const A=ACH_BY[id];if(!A||achGot(id))return false;profile.ach=profile.ach||{};profile.ach[id]=Date.now();saveProfile();achPop(A);if(!$('achList').hidden)renderAch();return true;}
+/* the pop-up: slides in at the top, holds, slides away */
+function achPop(A){let el=$('achPop');if(!el){el=document.createElement('div');el.id='achPop';el.setAttribute('role','status');document.body.appendChild(el);}
+  el.innerHTML=`<i>${A.icon}</i><div><small>Achievement unlocked</small><b>${esc(A.name)}</b><span>${esc(A.desc)}</span></div>`;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
+  try{[523,659,784,1046,1318].forEach((f,i)=>tone(f,f,.16,'triangle',.06,i*.08));}catch(e){}clearTimeout(achPop.t);achPop.t=setTimeout(()=>el.classList.remove('on'),4800);}
+function renderAch(){const n=ACH.filter(a=>achGot(a.id)).length;
+  $('achList').innerHTML=`<p class="mnote">${n} of ${ACH.length} unlocked</p>`+ACH.map(a=>{const got=achGot(a.id),when=got?new Date(profile.ach[a.id]).toLocaleDateString():'';
+    return`<div class="ach${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div><b>${esc(a.name)}</b><span>${esc(a.desc)}</span>${got?`<small>Unlocked ${when}</small>`:''}</div></div>`;}).join('');}
 /* ---------- loop ---------- */
 applyLevel();rebuild();commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();

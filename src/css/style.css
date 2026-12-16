@@ -396,3 +396,14 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 #bigScr .hbtns{display:flex;gap:8px;align-items:center}#bigFr{font:inherit;font-size:16px;font-weight:700;background:rgba(127,246,255,.1);border:1px solid rgba(127,246,255,.45);color:#7ff6ff;border-radius:10px;padding:4px 12px;cursor:pointer}
 #bigFr:hover{background:rgba(127,246,255,.22)}#friendsSec[hidden],#worldsSec[hidden]{display:none}
 #bigFriends{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}@media (max-width:640px){#bigFriends{grid-template-columns:1fr}}
+
+/* achievements: the list in the menu, and the pop-up */
+#achList{display:flex;flex-direction:column;gap:8px}#achList[hidden]{display:none}
+.ach{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:2px solid transparent;opacity:.6}
+.ach.got{opacity:1;border-color:rgba(255,210,106,.55);background:rgba(255,210,106,.08)}
+.ach i{font-style:normal;font-size:30px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.3)}
+.ach b{display:block;font-size:16px}.ach span{display:block;font-size:13px;color:#b8c4d2}.ach small{display:block;font-size:12px;color:#ffd26a;margin-top:2px}
+#achPop{position:fixed;top:18px;left:50%;z-index:60;display:flex;gap:12px;align-items:center;padding:10px 18px 10px 12px;border-radius:16px;background:#14181f;color:#fff;border:2px solid #ffd26a;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translate(-50%,-140%);transition:transform .45s cubic-bezier(.3,1.4,.5,1);pointer-events:none}
+#achPop.on{transform:translate(-50%,0)}
+#achPop i{font-style:normal;font-size:34px;width:50px;height:50px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#c9842a)}
+#achPop small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#ffd26a}#achPop b{display:block;font-size:17px}#achPop span{display:block;font-size:13px;color:#b8c4d2}
