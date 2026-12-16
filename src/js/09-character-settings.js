@@ -1,11 +1,13 @@
 /* ================= cartoon character (1930s rubber-hose style, original design) =================
    Smooth parts modelled in Blender (head, body, gloves, shoes); arms and legs are bendy hoses rebuilt every frame.
    Toon shading with black ink outlines. Eyes are big pie-eyes, kept as settings for later customisation. */
-const TOON={tpl:null,cfg:{eyeSize:1,eyeGap:1,pupil:'pie',skin:'#f2c8a0',shorts:'#d8342c',shirt:'#f4ead2',shoe:'#5a3218',glove:'#fbfbf6',hose:'#1a1412',hair:'#1a1412',dj:'flip',top:'none',hat:'none',cloth:'#3a6ea5'}};
+const TOON={tpl:null,cfg:{eyeSize:1,eyeGap:1,pupil:'pie',skin:'#f2c8a0',shorts:'#d8342c',shirt:'#f4ead2',shoe:'#5a3218',glove:'#fbfbf6',hose:'#1a1412',hair:'#1a1412',dj:'flip',top:'none',hat:'none',cloth:'#3a6ea5',model:'classic'}};
 /* your look (character menu), kept in this browser */
 try{Object.assign(TOON.cfg,JSON.parse(localStorage.getItem('neon-orbit-look')||'{}'));}catch(e){}
-function saveLook(){try{const{pupil,hair,dj,top,hat,cloth}=TOON.cfg;localStorage.setItem('neon-orbit-look',JSON.stringify({pupil,hair,dj,top,hat,cloth}));}catch(e){}if(TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}}
+function saveLook(){try{const{pupil,hair,dj,top,hat,cloth,model}=TOON.cfg;localStorage.setItem('neon-orbit-look',JSON.stringify({pupil,hair,dj,top,hat,cloth,model}));}catch(e){}if(TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}}
 loadModel('toon','toon.json',sc=>{TOON.tpl=sc;});
+loadModel('dapper','dapper.json',sc=>{/* the packed parts keep their scale and offset on the node: bake them into the shapes */sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tpl2=sc;if(TOON.cfg.model==='dapper'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}});
+const DAPPER={skin:'#f6e7bd',nose:'#f2d9a8',shirt:'#fbf5e6',shorts:'#33395c',bow:'#c8302c',straps:'#6a4128'};
 const toonGrad=(()=>{const d=new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]);const t=new THREE.DataTexture(d,3,1,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t;})();
 const toonMat=c=>new THREE.MeshToonMaterial({color:new THREE.Color(c),gradientMap:toonGrad});
 const inkMat=(w=.012)=>{const m=new THREE.MeshBasicMaterial({color:0x0b0908,side:THREE.BackSide});m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*'+w.toFixed(4)+';');};m.customProgramCacheKey=()=>'ink'+w;return m;};
@@ -64,15 +66,29 @@ function makeEye(cfg){const g=new THREE.Group(),s=cfg.eyeSize;
   g.userData={pupil,shine,white,s};return g;}
 function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geometry;
   const root=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(hips);hips.add(body);body.add(head);
+  /* Dapper (the second model, 12m): his own head, hair, grin and shirt with collar, bow tie and braces; same body size, so
+     tops and hats still fit. Hands, feet, shorts and the hose limbs are shared with the classic fellow */
+  const D=C.model==='dapper'&&TOON.tpl2?TOON.tpl2:null,g2=n=>D.getObjectByName(n).geometry;let hair,eyes,smile,oh,cheek,ears;
+  if(D){const add=(par,n,c,y,thin)=>{const m=inked(g2(n),c,thin);m.position.y=y;par.add(m);return m;};
+    add(body,'G_Body',DAPPER.shirt,.2);body.add(inked(get('T_Shorts'),DAPPER.shorts).translateY(.2));add(body,'G_Collar','#ffffff',.2,true);add(body,'G_Bow',DAPPER.bow,.2,true);
+    T.straps=add(body,'G_Straps',DAPPER.straps,.2,true);if(C.top&&C.top!=='none')T.straps.visible=false;
+    head.position.y=.47;add(head,'G_Head',DAPPER.skin,.27);add(head,'G_Ears',DAPPER.skin,.27,true);add(head,'G_Nose',DAPPER.nose,.27,true);
+    hair=new THREE.Group();head.add(hair);add(hair,'G_Hair',C.hair,.27);const hl=new THREE.Mesh(g2('G_HairLine'),new THREE.MeshBasicMaterial({color:new THREE.Color(C.hair).multiplyScalar(.35)}));hl.position.y=.27;hair.add(hl);
+    smile=new THREE.Group();head.add(smile);add(smile,'G_Mouth','#5c0d14',.27,true);/* flat paint for the teeth and tongue, like a drawn cartoon */for(const[n,c]of[['G_Teeth','#fffdf6'],['G_Tongue','#d9463f']]){const m=new THREE.Mesh(g2(n),new THREE.MeshBasicMaterial({color:c}));m.position.y=.27;smile.add(m);}
+    /* big pie-eyes sitting close together above the nose */
+    eyes=[1,-1].map(sx=>{const e=makeEye({...C,eyeSize:(C.eyeSize||1)*1.18});e.position.set(sx*.09*C.eyeGap,.352,.243);e.rotation.y=sx*.3;head.add(e);return e;});
+    oh=new THREE.Group();const ohm=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0x4a0a10}));ohm.scale.set(.06,.075,.025);oh.add(ohm);oh.position.set(0,.15,.262);oh.visible=false;head.add(oh);
+    cheek=[];ears=null;}
+  else{
   body.add(inked(get('T_Body'),C.shirt).translateY(.2));body.add(inked(get('T_Shorts'),C.shorts).translateY(.2));const bt=inked(get('T_Buttons'),'#f6d04a',true);bt.position.y=.2;body.add(bt);
   head.position.y=.47;const hd=inked(get('T_Head'),C.skin);hd.position.y=.27;head.add(hd);
   const nose=inked(get('T_Nose'),'#e06a4e',true);nose.position.set(0,.22,.31);head.add(nose);
-  const ears=inked(get('T_Ears'),C.skin,true);ears.position.y=.27;head.add(ears);const hair=inked(get('T_Hair'),C.hair,true);hair.position.y=.27;head.add(hair);
-  const eyes=[1,-1].map(sx=>{const e=makeEye(C);e.position.set(sx*.085*C.eyeGap,.34,.272);e.rotation.y=sx*.22;head.add(e);return e;});
+  ears=inked(get('T_Ears'),C.skin,true);ears.position.y=.27;head.add(ears);hair=inked(get('T_Hair'),C.hair,true);hair.position.y=.27;head.add(hair);
+  eyes=[1,-1].map(sx=>{const e=makeEye(C);e.position.set(sx*.085*C.eyeGap,.34,.272);e.rotation.y=sx*.22;head.add(e);return e;});
   /* mouth: a wide smile that can open into an "O" */
-  const smile=new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new V3(-.1,.17,.27),new V3(0,.085,.33),new V3(.1,.17,.27)),16,.011,6,false),new THREE.MeshBasicMaterial({color:0x0b0908}));head.add(smile);
-  const oh=new THREE.Group();const ohm=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0x2a0606}));ohm.scale.set(.04,.05,.02);oh.add(ohm);oh.position.set(0,.13,.3);oh.visible=false;head.add(oh);
-  const cheek=[1,-1].map(sx=>{const m=new THREE.Mesh(new THREE.CircleGeometry(.035,16),new THREE.MeshBasicMaterial({color:0xf08a7a,transparent:true,opacity:.55}));m.position.set(sx*.17,.18,.25);m.rotation.y=sx*.6;head.add(m);return m;});
+  smile=new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new V3(-.1,.17,.27),new V3(0,.085,.33),new V3(.1,.17,.27)),16,.011,6,false),new THREE.MeshBasicMaterial({color:0x0b0908}));head.add(smile);
+  oh=new THREE.Group();const ohm=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0x2a0606}));ohm.scale.set(.04,.05,.02);oh.add(ohm);oh.position.set(0,.13,.3);oh.visible=false;head.add(oh);
+  cheek=[1,-1].map(sx=>{const m=new THREE.Mesh(new THREE.CircleGeometry(.035,16),new THREE.MeshBasicMaterial({color:0xf08a7a,transparent:true,opacity:.55}));m.position.set(sx*.17,.18,.25);m.rotation.y=sx*.6;head.add(m);return m;});}
   /* hands and feet, plus the hoses that join them to the body */
   const gl=[1,-1].map(sx=>{const g=inked(get('T_Glove'),C.glove);g.scale.set(sx,1,1);root.add(g);return g;});
   const sh=[1,-1].map(()=>{const g=new THREE.Group();g.add(inked(get('T_Shoe'),C.shoe));g.add(inked(get('T_Sole'),'#2a1a10',true));root.add(g);return g;});

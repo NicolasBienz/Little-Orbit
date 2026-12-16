@@ -101,7 +101,7 @@ function npcPose(Rf){const at=(x,z)=>new V3(x,12,z).normalize(),pts=NPC_PATH.map
   let t=(Date.now()/1000)%total;for(const q of seg){if(t<q.w)return{d:q.a,f:q.b.clone().sub(q.a),act:q.act,moving:false};t-=q.w;const tt=q.L/sp;if(t<tt){const k=t/tt,ax=new V3().crossVectors(q.a,q.b).normalize(),d=q.a.clone().applyAxisAngle(ax,q.a.angleTo(q.b)*k);return{d,f:q.b.clone().sub(q.a),act:'walking about',moving:true};}t-=tt;}
   return{d:pts[0],f:pts[1].clone().sub(pts[0]),act:'',moving:false};}
 function makeNpc(){const g=new THREE.Group();let T=null;const C0=TOON.cfg;
-  if(TOON.tpl){TOON.cfg={...C0,shirt:'#3f7fd8',shorts:'#2f5a2a',skin:'#c8946a',hair:'#d9822b',eyeSize:.9,pupil:'dot'};try{T=newToon();g.add(T.root);}catch(e){T=null;}TOON.cfg=C0;}
+  if(TOON.tpl){TOON.cfg={...C0,model:'classic',shirt:'#3f7fd8',shorts:'#2f5a2a',skin:'#c8946a',hair:'#d9822b',eyeSize:.9,pupil:'dot'};try{T=newToon();g.add(T.root);}catch(e){T=null;}TOON.cfg=C0;}
   if(!T){const f=makeFigure();g.add(f);}return{g,T};}
 let npcMain=null;
 function placeNpc(N,Rf,ground,dt){const P=npcPose(Rf),up=P.d.clone(),fw=P.f.clone();fw.addScaledVector(up,-fw.dot(up)).normalize();if(fw.lengthSq()<1e-6)fw.copy(basisAt(up)[0]);const rt=new V3().crossVectors(up,fw);
