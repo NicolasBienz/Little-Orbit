@@ -1,4 +1,4 @@
-# Prepares the user's Blender head "Guy" for the game: turns it to face straight ahead (it was modelled turned ~38°),
+# Prepares the user's Blender head "Guy" for the game: keeps it pointing exactly as modelled,
 # cuts off the bit of shirt under the chin, sizes it to the game body (chin where the classic head's chin is), shrinks
 # the texture to 2048 px JPEG and exports one mesh named G_Head. Run: python prep_guy.py -- in.glb out.glb
 import bpy,bmesh,math,sys
@@ -7,7 +7,7 @@ a=sys.argv[sys.argv.index('--')+1:];src,dst=a[0],a[1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
 o=[x for x in bpy.data.objects if x.type=='MESH'][0]
-o.data.transform(Matrix.Rotation(math.radians(-38),4,'Z')@o.matrix_world);o.parent=None;o.matrix_world=Matrix()
+o.data.transform(o.matrix_world)   # kept exactly as modelled (no turning);o.parent=None;o.matrix_world=Matrix()
 CUT=.095
 # keep only the faces above the neck, copying each corner's texture position straight across (going through bmesh
 # scrambled this mesh's texture coordinates)
