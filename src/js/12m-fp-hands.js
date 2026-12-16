@@ -25,8 +25,10 @@ function fpHand(){const g=new THREE.Group(),T=FPH.tpl;
   const arm=new THREE.TubeGeometry(curve,24,.02,10,false);g.add(new THREE.Mesh(arm,ARM_M),new THREE.Mesh(arm,INK_PEN));
   g.traverse(o=>{o.frustumCulled=false;});return g;}
 /* where the hands sit on the handle (tool units: the grip is at 0, the butt end at -.13) and which way the forearms point */
-const FPH_POSE=[{y:.25,ry:-.5},{y:.1,ry:-.5}];
+/* the right hand high on the handle with its arm from the bottom right; the left hand (a mirror image) down near the end
+   with its arm from the bottom left, the way you'd really hold an axe or a pickaxe with both hands */
+const FPH_POSE=[{y:.27,ry:-.5,m:1},{y:.04,ry:.6,m:-1}];
 function fpHandsAttach(){if(!FPH.tpl)return;
   for(const vm of[typeof AXE!=='undefined'&&AXE.vm,typeof PICK!=='undefined'&&PICK.vm]){if(!vm||FPH.done.has(vm))continue;const tool=vm.children[0];if(!tool)continue;
-    for(const P of FPH_POSE){const h=fpHand();h.position.y=P.y;h.rotation.y=P.ry;h.scale.setScalar(1.35);h.userData.fpHand=1;tool.add(h);}
+    for(const P of FPH_POSE){const h=fpHand();h.position.y=P.y;h.rotation.y=P.ry;h.scale.set(1.35*P.m,1.35,1.35);h.userData.fpHand=1;tool.add(h);}
     FPH.done.add(vm);}}

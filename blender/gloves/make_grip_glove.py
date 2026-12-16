@@ -42,9 +42,10 @@ for k,z in enumerate((.038,0,-.038)):
         el.append(((r*math.cos(th),r*math.sin(th),z*(1-.08*t)),FR*(1.06-.1*t),3.0))
     parts.append(mball('GripFinger%d'%k,el,ratio=.5))
 el=[]
-for j in range(12):
-    t=j/11;th=math.radians(165)-math.radians(115)*t
-    r=RR+FR*.5;el.append(((r*math.cos(th)-.01*(1-t),r*math.sin(th),.062-.016*t),FR*(1.18-.14*t),3.0))
+# a short, stubby thumb: from the side of the hand just over the top of the index finger, not round the handle
+for j in range(8):
+    t=j/7;th=math.radians(158)-math.radians(48)*t
+    r=RR+FR*.45;el.append(((r*math.cos(th)-.012*(1-t),r*math.sin(th),.058-.008*t),FR*(1.15-.1*t),3.0))
 parts.append(mball('GripThumb',el,ratio=.5))
 glove=parts[0]
 # the cuff: a flared, rolled cone round the wrist, opening back along the forearm (-X)
