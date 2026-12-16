@@ -71,50 +71,26 @@ function alienTick(){const q=alienQ(),A=state.alien;let changedAny=false;
     if(r?.bp?.alien){sfx('built');delete r.bp;if(j.kind==='items'&&ITEM_BY[r.type]?.grow)r.t0=Date.now();bpRedraw(j.kind,j.key,r);toast(`The alien finished: ${bpName(j.kind,r)}`,true);}
     while(q.length&&!jobRec(q[0])?.bp?.alien)q.shift();changedAny=true;undoStack.length=0;redoStack.length=0;}
   if(changedAny)commit();}
-function alienModel(){const g=new THREE.Group(),body=new THREE.Group();g.add(body);body.scale.setScalar(.62);
-  /* a small, fluffy green alien: round furry body and head, big shiny black alien eyes, no mouth,
-     thin stick arms (like the very first one) with little three-fingered hands, and his pink antenna */
-  const GREEN=new THREE.Color(0x86e86f),skin=new THREE.MeshStandardMaterial({color:GREEN.clone().multiplyScalar(.6),roughness:1}),
-    limb=new THREE.MeshStandardMaterial({color:0x74d863,roughness:.8}),
-    eyeM=new THREE.MeshPhysicalMaterial({color:0x07080c,roughness:.05,clearcoat:1,clearcoatRoughness:.02,metalness:.1}),
-    shine=new THREE.MeshBasicMaterial({color:0xffffff});
-  const fur=(o,N,len,rep,f)=>{window.__furify?.(o,N,len,rep,GREEN,f);return o;};
-  const tor=new THREE.Mesh(new THREE.SphereGeometry(.2,28,20),skin);tor.scale.set(1,1.05,.92);tor.position.y=.27;body.add(fur(tor,34,.24,[3,3]));
-  /* a cute head, not a ball: a wide, soft gumdrop. Broad round forehead, chubby cheeks low on the sides,
-     a slightly flat top and a small soft chin */
-  const hg=new THREE.SphereGeometry(.26,40,30),hp=hg.attributes.position;
-  for(let v=0;v<hp.count;v++){let x=hp.getX(v),y=hp.getY(v),z=hp.getZ(v);const u=y/.26;
-    const w=1.2+.1*u-.16*Math.max(0,-u-.35)*Math.max(0,-u-.35)*4,cheek=.07*Math.exp(-((u+.25)**2)/.06)*Math.min(1,Math.abs(x)/.18);
-    x*=w+cheek;z*=.95+.05*u+cheek*.6;y*=.9;if(u>.55)y-=(u-.55)*(u-.55)*.09;hp.setXYZ(v,x,y,z);}
-  hg.computeVertexNormals();const hd=new THREE.Mesh(hg,skin);hd.position.y=.66;
-  /* big glossy almond eyes, set far apart on the sides of the face and tilted like a classic alien, with two sparkles */
-  const eyeAt=[];for(const sx of[-1,1]){const dir=new V3(sx*Math.sin(.82),.12,Math.cos(.82)).normalize();let best=0,bd=-9;
-    for(let v=0;v<hp.count;v++){const q=new V3(hp.getX(v),hp.getY(v),hp.getZ(v));const d=q.clone().normalize().dot(dir);if(d>bd){bd=d;best=v;}}
-    const P=new V3(hp.getX(best),hp.getY(best),hp.getZ(best)),Nn=new V3().fromBufferAttribute(hg.attributes.normal,best);eyeAt.push(P);
-    const e=new THREE.Group();e.position.copy(P).addScaledVector(Nn,.004);e.quaternion.setFromUnitVectors(new V3(0,0,1),Nn);e.rotateZ(sx*-.55);hd.add(e);
-    const ball=new THREE.Mesh(new THREE.SphereGeometry(.085,24,16),eyeM);ball.scale.set(.88,1.36,.55);e.add(ball);
-    const s1=new THREE.Mesh(new THREE.SphereGeometry(.022,10,8),shine);s1.position.set(-sx*.015,.045,.04);e.add(s1);
-    const s2=new THREE.Mesh(new THREE.SphereGeometry(.011,8,6),shine);s2.position.set(sx*.016,-.035,.043);e.add(s2);}
-  /* long fur everywhere, kept short around the eyes so they sit in soft fluffy hollows */
-  body.add(fur(hd,34,.22,[3.5,3],(x,y,z)=>{let d=9;for(const P of eyeAt)d=Math.min(d,Math.hypot(x-P.x,(y-P.y)*.75,z-P.z));return .08+.92*Math.min(1,Math.max(0,(d-.075)/.075));}));
-  /* antenna with the glowing pink ball */
-  /* antenna: a smooth bare stalk that curves up and then droops forward, with a glowing pink bulb at the end */
-  const ac=new THREE.CatmullRomCurve3([new V3(0,.86,0),new V3(0,1.12,-.01),new V3(0,1.27,.05),new V3(0,1.31,.16),new V3(0,1.26,.26)]);
-  const an=new THREE.Mesh(new THREE.TubeGeometry(ac,24,.013,8,false),limb);body.add(an);
-  const tip=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),glow(0xff4fd8,3.2));tip.position.set(0,1.245,.28);body.add(tip);
-  const halo=new THREE.Mesh(new THREE.SphereGeometry(.085,16,12),new THREE.MeshBasicMaterial({color:0xff2fc8,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending}));tip.add(halo);
-  const pl=new THREE.PointLight(0xff4fd8,.9,1.6,2);tip.add(pl);g.userData.tip=tip;
-  /* arms: thin and straight like the original, hanging a little outward, each ending in a mitten hand with three stubby fingers */
-  const mkArm=sx=>{const sh=new THREE.Group();sh.position.set(sx*.23,.36,0);body.add(sh);const up=new THREE.Group();up.rotation.z=sx*.3;sh.add(up);
-    const a=new THREE.Mesh(new THREE.CylinderGeometry(.03,.034,.27,10),limb);a.position.y=-.13;up.add(fur(a,18,.1,[1.2,2]));
-    const hand=new THREE.Group();hand.position.y=-.28;up.add(hand);
-    const end=new THREE.Mesh(new THREE.SphereGeometry(.034,12,8),limb);end.position.y=.012;hand.add(fur(end,16,.09,[1.5,1.5]));
-    return{sh,hand};};
-  const L=mkArm(-1),Rt=mkArm(1);L.sh.rotation.x=.1;
-  const hm=new THREE.Group();g.userData.hm=hm;bx(hm,.03,.3,.03,mat(0x8a5a32),0,.1,0);bx(hm,.14,.07,.07,mat(0x777b80),0,.25,0);
-  hm.position.set(0,-.02,.02);hm.rotation.set(-1.4,0,0);Rt.hand.add(hm);
-  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.26,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.28,depthWrite:false}));shadow.rotation.x=-Math.PI/2;g.add(shadow);
-  Object.assign(g.userData,{body,arm:Rt.sh,armL:L.sh,shadow});return g;}
+/* the alien helper: the player's own model (blender/alien), a little green alien with big ears, an antenna and a tail
+   instead of legs, so he floats. Model frame (three.js): 1 tall, bottom at 0, facing +Z; drawn .85 tall. userData keeps
+   what the rest of the game moves: body (he sways and bobs), a hammer when he has one, the glowing antenna tip, and his
+   ground shadow. arm/armL are kept as stand-ins (the model's arms are part of it) */
+const ALIEN_H=.85;
+loadModel('alien','alien.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();
+  const m=o.material;o.material=new THREE.MeshStandardMaterial({map:m.map,roughness:.7,metalness:0});}});});
+function alienModel(){const g=new THREE.Group(),body=new THREE.Group();g.add(body);
+  /* a stand-in box the size of the model (hidden), so anything measuring him before the model has loaded gets his size */
+  const ph=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({visible:false}));ph.scale.set(.95*ALIEN_H,ALIEN_H,.82*ALIEN_H);ph.position.y=ALIEN_H/2;body.add(ph);
+  useModel('alien',m=>{const c=m.clone(true);c.scale.setScalar(ALIEN_H);body.add(c);});
+  /* his antenna bulb glows softly */
+  const tip=new THREE.Group();tip.position.set(.08*ALIEN_H,.94*ALIEN_H,.38*ALIEN_H);body.add(tip);
+  const halo=new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),new THREE.MeshBasicMaterial({color:0xe8ffd8,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending}));tip.add(halo);
+  const pl=new THREE.PointLight(0xd8ffc0,.8,1.6,2);tip.add(pl);
+  const arm=new THREE.Group(),armL=new THREE.Group();body.add(arm,armL);
+  /* the hammer, held at his right side when he has one */
+  const hm=new THREE.Group();bx(hm,.03,.3,.03,mat(0x8a5a32),0,.1,0);bx(hm,.14,.07,.07,mat(0x777b80),0,.25,0);hm.position.set(-.34*ALIEN_H,.3*ALIEN_H,.18*ALIEN_H);hm.rotation.set(-.5,0,.3);body.add(hm);
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.3,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.22,depthWrite:false}));shadow.rotation.x=-Math.PI/2;g.add(shadow);
+  Object.assign(g.userData,{body,arm,armL,shadow,hm,tip,float:1});return g;}
 const alien=alienModel();scene.add(alien);let alienP=null,alienF=new V3(1,0,0),alienTickT=0;
 /* a map of where the alien can walk: dots spread over the planet, joined to their neighbours, water dots left out.
    He lives on the biggest piece of land and walks around water, never through it. */
@@ -162,9 +138,9 @@ function alienUpdate(dt,t){if(!state)return;alien.visible=alienHere();if(!alien.
     if(chk&&!alienBack&&(waterDist(alienP)<.3||!onMainLand(alienP))){const n=landNode(alienP);if(n>=0)alienBack=landGraph().pts[n].clone();}
     if(alienBack&&alienStep(alienBack,dt,0,true))alienBack=null;}
   alienF.addScaledVector(alienP,-alienF.dot(alienP));if(alienF.lengthSq()<1e-8)alienF=basisAt(alienP)[0];alienF.normalize();
-  const h=Math.max(groundH(alienP),-.3)+.32+.07*Math.sin(t*2.1);alien.position.copy(alienP).multiplyScalar(R+h);
+  const h=Math.max(groundH(alienP),-.3)+.42+.11*Math.sin(t*1.6);/* he floats: higher off the ground, bobbing slowly */alien.position.copy(alienP).multiplyScalar(R+h);
   alien.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(alienP,alienF),alienP,alienF).premultiply(new THREE.Matrix4()));
-  const U=alien.userData;U.shadow.position.y=Math.max(groundH(alienP),-.3)-h+.02;U.hm.visible=!!state.alien?.hammer;if(!alienReady())U.body.rotation.x=.18;else U.body.rotation.x=0;U.arm.rotation.x=working?-1.2+Math.abs(Math.sin(t*7))*1.4:.15*Math.sin(t*3);U.body.rotation.z=working?0:.06*Math.sin(t*4);if(U.armL)U.armL.rotation.x=.1+.15*Math.sin(t*3+1.3);if(U.tip){const k=1+.12*Math.sin(t*3.2);U.tip.scale.setScalar(k);U.tip.children[1].intensity=.7+.4*Math.sin(t*3.2);}}
+  const U=alien.userData;U.shadow.position.y=Math.max(groundH(alienP),-.3)-h+.02;U.hm.visible=!!state.alien?.hammer;if(!alienReady())U.body.rotation.x=.18;else U.body.rotation.x=.05*Math.sin(t*1.6+1);U.arm.rotation.x=working?-1.2+Math.abs(Math.sin(t*7))*1.4:.15*Math.sin(t*3);U.body.rotation.z=.07*Math.sin(t*1.1);U.body.rotation.y=.12*Math.sin(t*.7);if(working)U.body.rotation.x+= .15*Math.sin(t*7);if(U.armL)U.armL.rotation.x=.1+.15*Math.sin(t*3+1.3);if(U.tip){const k=1+.12*Math.sin(t*3.2);U.tip.scale.setScalar(k);U.tip.children[1].intensity=.6+.35*Math.sin(t*3.2);}}
 /* speech bubble over his head when you walk up to him and he still needs food or a hammer */
 function alienBubble(){const el=$('aBub');if(!fp||alienReady()){el.classList.remove('on');return;}
   const head=alien.position.clone().addScaledVector(alien.position.clone().normalize(),1.3),dist=camera.position.distanceTo(alien.position);
