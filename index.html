@@ -3409,7 +3409,7 @@ function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geom
     if(GB){for(const[n,c,r]of GUYBODY.parts){const o=GB.getObjectByName(n);if(!o)continue;const m=new THREE.Mesh(o.geometry,GUYBODY.mat(c,r));m.position.y=.2;body.add(m);}}
     else{body.add(inked(get('T_Body'),C.shirt).translateY(.2));body.add(inked(get('T_Shorts'),C.shorts).translateY(.2));const bt=inked(get('T_Buttons'),'#f6d04a',true);bt.position.y=.2;body.add(bt);}
     head.position.y=.47;const src=TOON.tplGuy.getObjectByName('G_Head'),g=new THREE.Group(),m=new THREE.Mesh(src.geometry,new THREE.MeshStandardMaterial({map:src.material.map,roughness:.7,metalness:0,envMapIntensity:.2}));
-    /* soft shading and no ink shell: the outline shell shows through on this mesh */g.add(m);g.position.y=.27;head.add(g);
+    /* soft shading and no ink shell: the outline shell shows through on this mesh */g.add(m);g.position.y=.27;g.rotation.y=20*Math.PI/180;/* face turned 20° to his left (your right, looking at him from the front) */head.add(g);
     /* his face is painted on, so the eyes and mouth don't move: stand-ins keep the animation code happy */
     hair=new THREE.Group();head.add(hair);eyes=[0,1].map(()=>{const e=new THREE.Group();e.userData={pupil:new THREE.Object3D(),shine:new THREE.Object3D(),s:1};head.add(e);return e;});
     /* blinking: a skin-coloured lid over each painted eye (made from the head's own surface, prep_guy.py), shown only above a
