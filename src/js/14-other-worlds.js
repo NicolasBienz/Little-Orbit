@@ -172,13 +172,25 @@ function flatTalk(){const id=dlg?dlg.id:flatAt(5);if(!id)return;if(dlg)return ad
   if(id==='slim'){if(profile.noirIntro)return openDlg('slim','Slim',[SLIM_AFTER.replace('What? ',''),"Go on, have a look around. Nobody's stopping you."]);openDlg('slim','Slim',SLIM_TALK,true);}
   else openDlg('newsie','Newsboy',[NEWSIE[(flatTalk.n=(flatTalk.n||0)+1)%NEWSIE.length]]);}
 function openDlg(id,name,lines,intro){dlg={id,name,lines,i:0,intro};$('dlg').hidden=false;showDlg();try{tone(330,300,.1,'triangle',.06);}catch(e){}}
-function showDlg(){$('dlgName').textContent=dlg.name;$('dlgText').textContent=dlg.lines[dlg.i];$('dlgHint').textContent=dlg.i<dlg.lines.length-1||dlg.intro?'Click or press E to continue':'Click or press E to close';}
-function advanceDlg(){if(!dlg)return;dlg.i++;if(dlg.i<dlg.lines.length){showDlg();try{tone(330,300,.08,'triangle',.05);}catch(e){}return;}
+/* dialogue types itself out letter by letter, with a soft blip for every couple of letters (a different pitch per speaker)
+   and little pauses after punctuation. Clicking or E while it's typing shows the whole line at once */
+const TW={timer:0,el:null,full:'',i:0,done:null,pitch:440};
+function typeLine(el,txt,done,pitch){twStop();TW.el=el;TW.full=[...String(txt)];TW.i=0;TW.done=done||null;TW.pitch=pitch||440;el.textContent='';twTick();}
+function twTick(){const T=TW;if(!T.el)return;if(T.i>=T.full.length){T.timer=0;const d=T.done;T.done=null;if(d)d();return;}
+  const ch=T.full[T.i++];T.el.textContent+=ch;
+  if(/[^\s]/.test(ch)&&T.i%2===1)try{tone(T.pitch*(.96+Math.random()*.08),T.pitch,.035,'square',.025);}catch(e){}
+  const wait=/[.!?…]/.test(ch)?260:/[,;:]/.test(ch)?140:/\s/.test(ch)?28:34;T.timer=setTimeout(twTick,wait);}
+function twBusy(){return!!TW.timer;}
+function twFinish(){if(!TW.timer)return;clearTimeout(TW.timer);TW.timer=0;if(TW.el)TW.el.textContent=TW.full.join('');const d=TW.done;TW.done=null;if(d)d();}
+function twStop(){if(TW.timer)clearTimeout(TW.timer);TW.timer=0;TW.done=null;}
+const DLG_PITCH={slim:300,newsie:620,pip:560,You:420};
+function showDlg(){$('dlgName').textContent=dlg.name;typeLine($('dlgText'),dlg.lines[dlg.i],null,DLG_PITCH[dlg.id]||480);$('dlgHint').textContent=dlg.i<dlg.lines.length-1||dlg.intro?'Click or press E to continue':'Click or press E to close';}
+function advanceDlg(){if(!dlg)return;if(twBusy()){twFinish();return;}dlg.i++;if(dlg.i<dlg.lines.length){showDlg();try{tone(330,300,.08,'triangle',.05);}catch(e){}return;}
   if(dlg.intro&&dlg.id==='slim'&&!dlg.spun){/* the reveal: a quick quarter turn with a paper "fwip", and he's a line */dlg.spun=1;const g=flats.slim;g.userData.spin=0;$('dlg').hidden=true;
     try{noise(.18,4200,1.5,.25,'bandpass');tone(900,1600,.12,'sine',.06,.05);}catch(e){}
     setTimeout(()=>{profile.noirIntro=1;saveProfile();dlg.lines=[SLIM_AFTER];dlg.i=0;dlg.intro=false;$('dlg').hidden=false;showDlg();},1100);return;}
   closeDlg();if(profile.noirIntro&&!advanceDlg.free){advanceDlg.free=1;toast('Inkwell is yours to explore',true);}}
-function closeDlg(){dlg=null;const el=$('dlg');if(el)el.hidden=true;}
+function closeDlg(){twStop();dlg=null;const el=$('dlg');if(el)el.hidden=true;}
 /* ---- the lived-in side of each little world faces you, turning slowly about that line ---- */
 const miniSpin=new THREE.Quaternion();
 /* friends' planets seen in the sky only catch up every 2 minutes; through the telescope they're live.

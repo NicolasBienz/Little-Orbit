@@ -31,16 +31,20 @@ function alsPlace(){const el=$('alsB');if(!el||!el.classList.contains('on'))retu
   if(p.z>1){el.style.opacity=0;return;}el.style.opacity=1;el.style.left=Math.min(innerWidth-90,Math.max(90,(p.x+1)/2*innerWidth))+'px';el.style.top=Math.min(innerHeight*.6,Math.max(110,(1-p.y)/2*innerHeight))+'px';}   /* kept on screen when the alien is close */
 /* what you say back: your line, then two answers to pick from (click, or press 1 or 2) */
 function alsAsk(){try{document.exitPointerLock();}catch(e){}
-  const D=$('dlg');D.hidden=false;$('dlgName').textContent='You';$('dlgText').textContent="You want to come? I'm sorry, I don't have enough space for the both of us.";$('dlgHint').textContent='Choose your answer: click it, or press 1 or 2';
+  const D=$('dlg');D.hidden=false;$('dlgName').textContent='You';$('dlgHint').textContent='';
   let C=$('dlgCh');if(!C){C=document.createElement('div');C.id='dlgCh';D.insertBefore(C,$('dlgHint'));}
-  C.innerHTML='<button data-a="luck"><b>1</b> Good luck with that 👍</button><button data-a="promise"><b>2</b> I will come back for you, I promise.</button>';C.hidden=false;
+  C.innerHTML='<button data-a="luck"><b>1</b> Good luck with that 👍</button><button data-a="promise"><b>2</b> I will come back for you, I promise.</button>';C.hidden=true;
+  /* the answers come up once your line has finished typing */
+  typeLine($('dlgText'),"You want to come? I'm sorry, I don't have enough space for the both of us.",()=>{if(ALS&&ALS.phase==='ask'){C.hidden=false;$('dlgHint').textContent='Choose your answer: click it, or press 1 or 2';}},420);
+  D.onclick=()=>{if(twBusy())twFinish();};
   C.onclick=e=>{const b=e.target.closest('button');if(b)alsAnswer(b.dataset.a);};}
 function alsAnswer(a){if(!ALS||ALS.phase!=='ask')return;profile.alienAnswer=a;delete profile.alienAsk;saveProfile();
-  const C=$('dlgCh');if(C)C.hidden=true;$('dlgText').textContent=a==='luck'?'Good luck with that 👍':'I will come back for you, I promise.';$('dlgHint').textContent='';
-  setTimeout(()=>{if(!dlg)$('dlg').hidden=true;},2200);try{tone(330,300,.1,'triangle',.06);}catch(e){}
+  const C=$('dlgCh');if(C||1){if(C)C.hidden=true;}typeLine($('dlgText'),a==='luck'?'Good luck with that 👍':'I will come back for you, I promise.',null,420);$('dlgHint').textContent='';$('dlg').onclick=null;
+  setTimeout(()=>{if(!dlg){twStop();$('dlg').hidden=true;}},3200);try{tone(330,300,.1,'triangle',.06);}catch(e){}
   ALS.phase='react';ALS.t=0;setTimeout(()=>{alsBubble(a==='luck'?'😢':'🥹❤️');try{a==='luck'?tone(520,300,.4,'triangle',.06):[660,880,990].forEach((f,i)=>tone(f,f,.12,'sine',.05,i*.1));}catch(e){}},900);
   try{lockPointer();}catch(e){}}
-addEventListener('keydown',e=>{if(ALS&&ALS.phase==='ask'&&(e.code==='Digit1'||e.code==='Digit2')){e.preventDefault();e.stopImmediatePropagation();alsAnswer(e.code==='Digit1'?'luck':'promise');}},true);
+addEventListener('keydown',e=>{if(ALS&&ALS.phase==='ask'&&twBusy()&&(e.code==='KeyE'||e.code==='Space'||e.code==='Enter')){e.preventDefault();e.stopImmediatePropagation();twFinish();return;}
+  if(ALS&&ALS.phase==='ask'&&!twBusy()&&(e.code==='Digit1'||e.code==='Digit2')){e.preventDefault();e.stopImmediatePropagation();alsAnswer(e.code==='Digit1'?'luck':'promise');}},true);
 
 /* ===== 2. Provisional Home blows up ===== */
 const BOOM={g:new THREE.Group(),bits:[],hidden:[]};scene.add(BOOM.g);
