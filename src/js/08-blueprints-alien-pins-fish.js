@@ -77,7 +77,7 @@ function alienTick(){const q=alienQ(),A=state.alien;let changedAny=false;
    ground shadow. arm/armL are kept as stand-ins (the model's arms are part of it) */
 const ALIEN_H=.85;
 loadModel('alien','alien.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();
-  const m=o.material;o.material=new THREE.MeshStandardMaterial({map:m.map,roughness:.7,metalness:0});}});});
+  const m=o.material;o.material=alienNodPatch(new THREE.MeshStandardMaterial({map:m.map,roughness:.7,metalness:0}));}});});
 function alienModel(){const g=new THREE.Group(),body=new THREE.Group();g.add(body);
   /* a stand-in box the size of the model (hidden), so anything measuring him before the model has loaded gets his size */
   const ph=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({visible:false}));ph.scale.set(.95*ALIEN_H,ALIEN_H,.82*ALIEN_H);ph.position.y=ALIEN_H/2;body.add(ph);
