@@ -5,7 +5,7 @@ const groups={lots:new THREE.Group(),walls:new THREE.Group(),floors:new THREE.Gr
 const objs={lots:new Map(),walls:new Map(),floors:new Map(),items:new Map()};const anims=new Set(),LF=new Map();
 const picks=new THREE.Group(),overlay=new THREE.Group();scene.add(overlay);
 const wk=(lot,i,j,d,l)=>`${lot}|${d}|${i}|${j}|${l||0}`,fk=(lot,i,j,l)=>`${lot}|${i}|${j}|${l||0}`;
-const RAD={sofa2:1.25,statue:.85,stick:.3,pebble:.25,wreck:1.05,pine:.6,boulder:.7,bridge:.9,longbridge:.9,stonebridge:1,neonbridge:.9,wheat:.92,sunflower:.92,telescope:.5,ndesk:.85,nchair:.6,nfiling:.45,ncoat:.35,nlamp:.3,nhydrant:.3,nbench:.8,nplant:.3,ntree:.5,carrot:.92,corn:.92,pumpkin:.92,apple:.95,chicken:.55,coop:.85,scarecrow:.55,hay:.65,bed:.95,table:.75,bench:.8,barrel:.4,campfire:.65,lantern:.35,well:.75,flowers:.85,
+const RAD={wplant:.3,sofa2:1.25,statue:.85,stick:.3,pebble:.25,wreck:1.05,pine:.6,boulder:.7,bridge:.9,longbridge:.9,stonebridge:1,neonbridge:.9,wheat:.92,sunflower:.92,telescope:.5,ndesk:.85,nchair:.6,nfiling:.45,ncoat:.35,nlamp:.3,nhydrant:.3,nbench:.8,nplant:.3,ntree:.5,carrot:.92,corn:.92,pumpkin:.92,apple:.95,chicken:.55,coop:.85,scarecrow:.55,hay:.65,bed:.95,table:.75,bench:.8,barrel:.4,campfire:.65,lantern:.35,well:.75,flowers:.85,
   vend:.6,sign:.5,pod:.95,desk:.8,plant:.35,lamp:.5,sofa:.9,rack:.6,holo:.6,palm:.7};
 const radOf=t=>RAD[t]||.8;
 const BOXG=new THREE.BoxGeometry(1,1,1);
@@ -201,7 +201,7 @@ function flush(){if(state.visit)return save();clearTimeout(cloudT);state.savedAt
 function slotState(k){let l=fixUp(localAll().worlds[k]);if(l&&l.visit)l=null;const c=cloudMeta['w'+k];
   if(c&&(!l||c.savedAt>l.savedAt)){try{return fixUp(JSON.parse(c.data));}catch(e){}}return l;}
 function slotMeta(k){const l=localAll().worlds[k],c=cloudMeta['w'+k];const m=c&&(!l||c.savedAt>(l.savedAt||0))?c:l;return m?{name:m.name||`World ${k+1}`,size:m.size||(OLD_LEVELS[m.level||0]||OLD_LEVELS[0]).d,theme:m.theme||(OLD_LEVELS[m.level||0]||OLD_LEVELS[0]).th,credits:m.credits||0,savedAt:m.savedAt||0}:null;}
-function enterWorld(st,k){active=k;state=bindWallet(st);alienP=null;alienBack=null;undoStack.length=0;pending=null;drag=null;clearGhost();if(lvl)setLvl(0,true);applyLevel();rebuild();commit();renderTray();renderWorlds();}
+function enterWorld(st,k){if(st&&st.visit==='nhome'&&!st.plants)genPlants(st);/* New Home grows wild plants (once) */active=k;state=bindWallet(st);alienP=null;alienBack=null;undoStack.length=0;pending=null;drag=null;clearGhost();if(lvl)setLvl(0,true);applyLevel();rebuild();commit();renderTray();renderWorlds();}
 (async()=>{try{if(!window.claude?.use)return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
   if(!db||!user){$('wnote').textContent='Saved in this browser only';return;}uid=await user.id();cloud=db;
   cloud.collection(`data/users/${uid}`).onSnapshot(snap=>{

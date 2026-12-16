@@ -78,7 +78,7 @@ function fpBlocked(d,y=-1e9){
   if(bridgeAt(d)!=null)return 0;let pen=0;
   {const cp=cavePen(d,y);if(cp>0)return cp;}
   {const sp=skyPen(d,y);if(sp>0)return sp;if(onSkyDeck(d,y))return 0;const fp2=fillPen(d,y);if(fp2>0)return fp2;}
-  for(const it of Object.values(state.items)){if(it.lot||it.bp||BR[it.type]||it.type==='stick'||it.type==='pebble')continue;const r=radOf(it.type)*.55,dd=new V3(...it.p).distanceTo(d)*R;
+  for(const it of Object.values(state.items)){if(it.lot||it.bp||BR[it.type]||it.type==='stick'||it.type==='pebble'||it.type==='wplant')continue;const r=radOf(it.type)*.55,dd=new V3(...it.p).distanceTo(d)*R;
     if(dd<r&&y<itemTop(it)-.3)pen=Math.max(pen,r-dd);}
   if(pen>0)return pen;
   for(const[id,F]of LF){if(d.dot(F.c)<=.2)continue;const L=y<-1e8?lotLocal(F,d):lotAt(F,d,y);if(!L||Math.abs(L.X)>F.w*T/2+1||Math.abs(L.Z)>F.h*T/2+1)continue;const gi=L.X/T+F.w/2,gj=L.Z/T+F.h/2;

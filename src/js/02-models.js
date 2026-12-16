@@ -399,6 +399,8 @@ const ITEMS=[
    const h=Math.abs(Math.sin((rec?.p?.[0]||0)*91.7+(rec?.p?.[2]||0)*37.3)),sc=.85+h*.3;top.rotation.y=h*40;
    useModel('tree',m=>{if(!top.children.length)top.add(m.clone(true));});const st=cy(g,.2,.35,WOOD,0,.17,0);
    g.userData.anim=()=>{const p=growP(rec,90),grown=p>.12;top.visible=grown;st.visible=!grown;if(grown)top.scale.setScalar((.35+.65*p)*sc);};g.userData.anim(0);return g;}},
+ /* wild plants (12p-plants.js): ferns, leafy plants, grass, wildflowers and flowering bushes; they grow wild on New Home */
+ {id:'wplant',name:'Wild plant',cat:'wild',th:'earth',price:25,plant:1,make(rec){return makePlant(rec||{v:3});}},
  {id:'stick',name:'Stick',cat:'wild',th:'earth',price:0,grow:60,value:1,res:'sticks',crop:'stick',make(rec){const g=new THREE.Group(),a=cy(g,.035,.9,WOOD_D,0,.04,0);a.rotation.z=Math.PI/2;const b=cy(g,.025,.35,WOOD_D,.2,.05,.08);b.rotation.set(0,.7,Math.PI/2);
    g.userData.anim=()=>{const v=growP(rec,60)>=1;a.visible=b.visible=v;};g.userData.anim(0);return g;}},
  {id:'pebble',name:'Small rock',cat:'wild',th:'earth',price:0,grow:60,value:1,res:'pebbles',crop:'rock',make(rec){const g=new THREE.Group(),m=rockMat;

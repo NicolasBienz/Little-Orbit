@@ -52,7 +52,7 @@ function newHomeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem
   return st;}
 function makeNewHome(o){const size=Math.round(o.size),R0=size/2,keepR=R;
   const s={v:2,size,theme:'earth',name:o.name,credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:4,lakes:[],rivers:[],target:o.water/100}};
-  R=R0;try{genWater(s);genNature(s);}finally{R=keepR;}return s;}
+  R=R0;try{genWater(s);genNature(s);genPlants(s);}finally{R=keepR;}return s;}
 function registerNewHome(){const H=profile.newHome;if(!H)return;WORLDS.nhome={name:H.name,pos:new V3(...H.pos),req:1,key:HKEY,load:newHomeState,dur:12};}
 registerNewHome();
 function createNewHome(o){const size=Math.round(o.size),s=makeNewHome(o);s.savedAt=Date.now();

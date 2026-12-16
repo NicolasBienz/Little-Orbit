@@ -1,9 +1,10 @@
-/* ---------- the monkey: the player's own model (blender/monkey), a little fellow who wanders your home planet ----------
+/* ---------- the monkey, Cool Ass Monkey (CAM for short): the player's own model (blender/monkey), who wanders your home
+   planet. Aim the crosshair at him and his name shows ----------
    A third of the player's height. The model has no skeleton, so the walk is done in the vertex shader: below the hips
    each leg swings forward and back about its hip (the left and right halves of the trousers, blended across the
    middle), the stepping foot lifts, the body sways side to side and bobs twice per stride, and the head nods.
    Model frame (three.js): 1 unit tall, feet at y = 0, facing +Z, hips at about y = .5 */
-var MONKEY={g:new THREE.Group(),m:null,U:{uPh:{value:0},uAmp:{value:0}},p:null,f:null,st:null,walk:true,t:4,h:.4,av:null};
+var MONKEY={name:'Cool Ass Monkey',short:'CAM',g:new THREE.Group(),m:null,U:{uPh:{value:0},uAmp:{value:0}},p:null,f:null,st:null,walk:true,t:4,h:.4,av:null};
 MONKEY.g.visible=false;scene.add(MONKEY.g);
 loadModel('monkey','monkey.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(!o.isMesh)return;
   o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();
