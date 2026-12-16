@@ -310,7 +310,7 @@ function arrive(){const F=flight;flight=null;if(F.rk)scene.remove(F.rk);if(F.boo
   refreshMini();const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();
   if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},120);
-  profile.loc=F.dest==='home'?null:F.dest;saveProfile();
+  profile.loc=F.dest==='home'?null:F.dest;saveProfile();try{achVisit(F.dest);}catch(e){}
   let msg=F.dest==='nhome'?`Welcome to ${worldName('nhome')} · your new home!`:F.dest==='home'?'Back on Provisional Home':F.dest==='pip'?`Touchdown on ${FRIEND.planet}! Press F to see what ${FRIEND.name} is up to`:'Touchdown in Inkwell.';
   if(F.dest==='noir'&&!profile.noir){profile.noir=1;saveProfile();renderTray();setTimeout(()=>toast('New building style unlocked: Ink & Paper. Walls, floors, stairs and furniture, in every world',true),3500);}
   toast(msg,true);}

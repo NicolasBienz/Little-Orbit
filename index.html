@@ -5045,7 +5045,12 @@ addEventListener('keydown',e=>{if(e.code==='KeyE'&&flight&&flight.debris&&flight
 const ACH=[
   {id:'catchall',name:'Gotta catch them all!',desc:'Recruit every alien helper',icon:'👽'},
   {id:'moon',name:'Fly me to the moon',desc:'Land on a moon',icon:'🌙'},
-  {id:'hero',name:'My hero',desc:"Save the green alien helper's planet before it explodes",icon:'🦸'}];
+  {id:'hero',name:'My hero',desc:"Save the green alien helper's planet before it explodes",icon:'🦸'},
+  {id:'outerwild',name:'That was (Outer) wild',desc:'Visit every planet',icon:'🪐'}];
+/* every planet you've set foot on is remembered (profile.visited); once that covers them all, "That was (Outer) wild" unlocks.
+   The story worlds can't be visited yet, so for now it can't be earned */
+function achVisit(id){profile.visited=profile.visited||{};if(!profile.visited[id]){profile.visited[id]=Date.now();saveProfile();}
+  const all=['home','nhome','pip',...STORY_WORLDS.map(w=>w.id)];if(all.every(w=>profile.visited[w]))achieve('outerwild');}
 const ACH_BY=Object.fromEntries(ACH.map(a=>[a.id,a]));
 function achGot(id){return!!(profile.ach&&profile.ach[id]);}
 function achieve(id){const A=ACH_BY[id];if(!A||achGot(id))return false;profile.ach=profile.ach||{};profile.ach[id]=Date.now();saveProfile();achPop(A);if(!$('achList').hidden)renderAch();return true;}
@@ -5385,7 +5390,7 @@ function arrive(){const F=flight;flight=null;if(F.rk)scene.remove(F.rk);if(F.boo
   refreshMini();const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();
   if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},120);
-  profile.loc=F.dest==='home'?null:F.dest;saveProfile();
+  profile.loc=F.dest==='home'?null:F.dest;saveProfile();try{achVisit(F.dest);}catch(e){}
   let msg=F.dest==='nhome'?`Welcome to ${worldName('nhome')} · your new home!`:F.dest==='home'?'Back on Provisional Home':F.dest==='pip'?`Touchdown on ${FRIEND.planet}! Press F to see what ${FRIEND.name} is up to`:'Touchdown in Inkwell.';
   if(F.dest==='noir'&&!profile.noir){profile.noir=1;saveProfile();renderTray();setTimeout(()=>toast('New building style unlocked: Ink & Paper. Walls, floors, stairs and furniture, in every world',true),3500);}
   toast(msg,true);}
