@@ -1,7 +1,27 @@
 /* ---------- models (local y up, front = +z, footprint about 1.8 m) ---------- */
 const BOX=new THREE.BoxGeometry(1,1,1),CYL=new THREE.CylinderGeometry(1,1,1,20),SPH=new THREE.SphereGeometry(1,16,12),CONE=new THREE.ConeGeometry(1,1,8);
 const std=(c,r=.45,m=.6)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-var STATUE_M=std(0xc9c3b6,.85,0);   // pale carved stone for the statue
+/* pale carved stone for the statue. The model has no texture coordinates, so the stone is made in the shader from the
+   surface position: a fine grain of light and dark specks, soft blotchy mottling, a few faint veins, and weathering that
+   darkens towards the bottom and in the folds (where the surface turns away from the sky) */
+var STATUE_M=(()=>{const m=std(0xd2ccbf,.92,0);m.onBeforeCompile=sh=>{
+  sh.vertexShader='varying vec3 vSP;varying vec3 vSN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSP=(modelMatrix*vec4(position,1.)).xyz;vSN=normalize(mat3(modelMatrix)*normal);');
+  sh.fragmentShader='varying vec3 vSP;varying vec3 vSN;\n'+`
+    float sh3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+    float sn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+      return mix(mix(mix(sh3(i),sh3(i+vec3(1,0,0)),f.x),mix(sh3(i+vec3(0,1,0)),sh3(i+vec3(1,1,0)),f.x),f.y),
+                 mix(mix(sh3(i+vec3(0,0,1)),sh3(i+vec3(1,0,1)),f.x),mix(sh3(i+vec3(0,1,1)),sh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+    float sfb(vec3 p){float v=0.,a=.5;for(int k=0;k<4;k++){v+=a*sn3(p);p*=2.03;a*=.5;}return v;}
+  `+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    {vec3 q=vSP;float mot=sfb(q*2.2),grain=sn3(q*95.),fine=sn3(q*240.);
+     float vein=1.-smoothstep(.0,.035,abs(sin((q.x*1.3+q.y*2.1+q.z*.7)*6.+sfb(q*3.)*6.)));
+     vec3 c=diffuseColor.rgb*(.72+.45*mot);
+     c*=.86+.22*grain;c=mix(c,c*.72,step(.93,fine)*.6);c=mix(c,c*1.08,step(fine,.05));   /* dark and light specks */
+     c=mix(c,c*.7,vein*.5);
+     float up=dot(normalize(vSN),normalize(vSP));c*=mix(.7,1.,smoothstep(-.6,.5,up));   /* folds and undersides */
+     diffuseColor.rgb=c;}`);};
+  m.customProgramCacheKey=()=>'statuestone';return m;})();
+var STATUE_BASE_M=(()=>{const m=STATUE_M.clone();m.color.set(0x9c968b);m.onBeforeCompile=STATUE_M.onBeforeCompile;m.customProgramCacheKey=STATUE_M.customProgramCacheKey;return m;})();   // the plinth: the same stone, a darker block
 const mat=c=>std(c,.85,0);
 const glow=(c,i=2.2)=>new THREE.MeshStandardMaterial({color:0,emissive:c,emissiveIntensity:i,roughness:.4});
 const addM=(c,v)=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(v),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
@@ -325,7 +345,7 @@ const ITEMS=[
  {id:'lantern',name:'Lantern post',cat:'home',th:'earth',price:110,colors:LIGHT,make(rec){const g=new THREE.Group();cy(g,.05,1.8,WOOD_D,0,.9,0);bx(g,.4,.05,.05,WOOD_D,.18,1.75,0);bx(g,.18,.25,.18,tint(rec,LIGHT,c=>glow(c,1.8)),.35,1.55,0);bx(g,.22,.04,.22,IRON,.35,1.7,0);return g;}},
  /* the player's own Blender statue (blender/statue): three figures, arms crossed, looking up, carved in pale stone on a
     plinth. The model is 1 tall, .89 wide, feet at 0, facing +Z */
- {id:'statue',name:'Statue',cat:'home',th:'earth',price:600,make(){const g=new THREE.Group();bx(g,1.45,.22,.95,STONE,0,.11,0);bx(g,1.3,.06,.82,STATUE_M,0,.25,0);
+ {id:'statue',name:'Statue',cat:'home',th:'earth',price:600,make(){const g=new THREE.Group();bx(g,1.45,.22,.95,STATUE_BASE_M,0,.11,0);bx(g,1.3,.06,.82,STATUE_M,0,.25,0);
    useModel('statue',m=>{const c=m.clone(true);c.traverse(o=>{if(o.isMesh)o.material=STATUE_M;});c.scale.setScalar(1.3);c.position.y=.28;g.add(c);});return g;}},
  {id:'well',name:'Stone well',cat:'home',th:'earth',price:350,make(){const g=new THREE.Group();cy(g,.62,.7,STONE,0,.35,0);cy(g,.5,.02,WATER,0,.66,0);for(const x of[-.55,.55])bx(g,.08,1.4,.08,WOOD_D,x,1.05,0);
    roof(g,1.4,1,1.85,WOOD_D);cy(g,.04,1.1,WOOD,0,1.5,0).rotation.z=Math.PI/2;cy(g,.12,.18,WOOD,0,1.15,0);return g;}},
