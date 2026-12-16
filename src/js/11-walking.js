@@ -117,7 +117,7 @@ function findSpot(d){if(!fpBlocked(d)&&waterDist(d)>.3)return d;return nearestSh
 function enterFP(spawn,lookAt){if(fp)return;closePop();deselectLot();setTool('look');$('worlds').hidden=$('rocket').hidden=true;if(lvl)setLvl(0,true);
   fpPrev={showAll,cutaway};showAll=true;cutaway=false;rebuild();overlay.visible=false;
   const p=(spawn||findSpot(cam.f.clone())).clone().normalize();let f=lookAt?lookAt.clone().sub(p):cam.t.clone();f.addScaledVector(p,-f.dot(p));if(f.lengthSq()<1e-8)f=basisAt(p)[0];f.normalize();
-  fp={p,f,pitch:-Math.min(.6,Math.acos(R/(R+1.6))*.85),h:groundH(p),jy:0,vy:0,swim:false,tp:SET.view==='third'};lastP.copy(p);/* tiny planets: the horizon sits well below eye level */document.body.classList.add('fp');camera.fov=SET.fov;camera.updateProjectionMatrix();
+  fp={p,f,pitch:-Math.min(.6,Math.acos(R/(R+1.6))*.85),h:groundH(p),jy:0,vy:0,swim:false,tp:SET.view==='third'||SET.view==='front',front:SET.view==='front'};lastP.copy(p);/* tiny planets: the horizon sits well below eye level */document.body.classList.add('fp');camera.fov=SET.fov;camera.updateProjectionMatrix();
   lockPointer();}
 function exitFP(){if(!fp)return;if(fp.inRocket)exitRocket();cam.f.copy(fp.p);cam.t.copy(fp.f);cam.dist=Math.min(cam.dist,24);fp=null;document.body.classList.remove('fp','swim');try{document.exitPointerLock();}catch(e){}
   camera.fov=50;camera.updateProjectionMatrix();showAll=fpPrev.showAll;cutaway=fpPrev.cutaway;rebuild();overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;setTimeout(()=>{if(!fp&&!flight)alienWarn();},350);}
@@ -156,7 +156,13 @@ function avatarUpdate(dt){autoDoors();if(fp&&fp.dive)return;if(fp&&fp.emote!=nul
   const U=avatar.userData,sw=Math.sin(walkPh)*(fp.swim?.9:.7)*Math.max(sp,fp.swim?.4:0);U.legL.rotation.x=sw;U.legR.rotation.x=-sw;U.armL.rotation.x=fp.swim?-2.2+Math.sin(walkPh)*.8:-sw*.8;U.armR.rotation.x=fp.swim?-2.2-Math.sin(walkPh)*.8:sw*.8;
   const has=profile.outfit==='leaf';U.leaf.visible=U.vine.visible=has;}
 const tpRay=new THREE.Raycaster();
-function togglePerson(){if(!fp)return;fp.tp=!fp.tp;if(!fp.inRocket){SET.view=fp.tp?'third':'first';saveSet();}lastP.copy(fp.p);toast(fp.tp?'Third person · P to switch back':'First person',true);}
+/* P cycles the view: third person from behind → first person → third person from the front → back again.
+   In the rocket it just swaps between your own eyes and looking at the rocket from outside */
+function togglePerson(){if(!fp)return;
+  if(fp.inRocket){fp.tp=!fp.tp;fp.front=false;}
+  else if(fp.tp&&!fp.front)fp.tp=false;else if(!fp.tp){fp.tp=true;fp.front=true;}else fp.front=false;
+  if(!fp.inRocket){SET.view=!fp.tp?'first':fp.front?'front':'third';saveSet();}lastP.copy(fp.p);
+  toast(!fp.tp?'First person':fp.front?'Third person · front':'Third person · behind',true);}
 function fpInteract(how){if(dlg){advanceDlg();return;}if(pickLeaf())return;aimCenter();if(npcAt(5))return npcTalk();
   /* a rocket bobbing on the water: haul it in from anywhere you can see it */
   if(how==='key'){const fr=farRocket();if(fr&&fr.it.float)return towRocket(fr.k);}if(alienAt(5))return alienSay();const B=bpAt(5);if(!B){const F=fishAt(6);if(F)return spearFish(F);}if(B)return deposit(B);const r=ripeAt(4.5);if(r)return harvest(r);
