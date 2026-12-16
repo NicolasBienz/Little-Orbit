@@ -1,4 +1,4 @@
-/* ---------- the stretchy sofa: the player's own model (blender/sofa), 1 to 10 m long, Paralives style ----------
+/* ---------- the stretchy sofa: the player's own model (blender/sofa), 1 to 5 seats long, Paralives style ----------
    Click a sofa to select it: a cyan arrow sits off each armrest. Drag one and that end follows the mouse while the other
    end stays put. The armrests and throw pillows never change size. The frame between them is built from repeated pieces
    (squeezed a little to fit) so its fabric never stretches. The seats: as many as fit at their original width (.55 m);
@@ -6,7 +6,9 @@
    does). Each extra meter costs ₵70 and you get it back when you shorten it.
    rec.len: the length in meters (2 by default), rec.off: how far the middle has moved along the sofa from where it
    was placed (dragging one end moves the middle) */
-var SOFA={sel:null,h:new THREE.Group(),MIN:1,MAX:10,PER_M:70};scene.add(SOFA.h);
+/* SC: the whole sofa is drawn this much bigger than the model so it fits the characters. Lengths in rec are in model
+   units (1 = the 1-seat armchair, 3.6 = 5 seats, the longest); what the player sees in meters is that times SC */
+var SOFA={sel:null,h:new THREE.Group(),MIN:1,MAX:3.6,PER_M:70,SC:1.3};scene.add(SOFA.h);
 loadModel('sofa_stretch','sofa_stretch.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});
   setTimeout(()=>{if(typeof iconFor==='function'&&ITEM_BY.sofa2){iconFor(ITEM_BY.sofa2);try{renderTray();}catch(e){}}},0);});
 /* lay out the parts for a sofa L meters long (model: 2 m, arms .18 wide, frame cut at +-.55, seats .548 apart) */
@@ -16,7 +18,7 @@ function sofaBuild(g,L,m){const P={};m.traverse(o=>{if(o.isMesh)P[o.name]=o;});i
   const mid=L-2+1.1,M=Math.max(1,Math.round(mid/1.1)),w=mid/M;for(let k=0;k<M;k++)add('S_FrameM',-mid/2+(k+.5)*w,w/1.1*1.002);
   const S=L-.355,s0=1.645/3,N=Math.max(1,Math.floor(S/s0+1e-6)),sw=S/N;
   for(let k=0;k<N;k++){const x=-S/2+(k+.5)*sw-.0045;add('S_Seat',x,sw/s0);add('S_Back',x,sw/s0);}}
-function sofaMake(rec){const G=new THREE.Group(),g=new THREE.Group();G.add(g);g.position.x=rec?.off||0;const L=rec?.len||2;
+function sofaMake(rec){const G=new THREE.Group(),g=new THREE.Group();G.add(g);G.scale.setScalar(SOFA.SC);g.position.x=rec?.off||0;const L=rec?.len||2;
   useModel('sofa_stretch',m=>sofaBuild(g,L,m));return G;}
 /* the handles: one arrow off each end, pointing outwards */
 function sofaShowHandles(){SOFA.h.clear();const key=SOFA.sel,rec=key&&state.items[key],o=key&&objs.items.get(key);if(!rec||!o){SOFA.sel=null;return;}
@@ -39,12 +41,12 @@ function sofaDragMove(d){const rec=state.items[d.key],o=objs.items.get(d.key);if
   const len=Math.round(cl(d.side*(x-fixed),SOFA.MIN,SOFA.MAX)*20)/20;if(len===rec.len)return;
   rec.len=len;rec.off=fixed+d.side*len/2;d.moved=true;
   const now=performance.now();if(now-d.t<50)return;d.t=now;removeObj('items',d.key);addObj('items',d.key,rec);sofaShowHandles();
-  toast(`Sofa · ${len.toFixed(2)} m · ${Math.max(1,Math.floor((len-.355)/(1.645/3)+1e-6))} seats`);}
+  toast(`Sofa · ${(len*SOFA.SC).toFixed(2)} m · ${Math.max(1,Math.floor((len-.355)/(1.645/3)+1e-6))} seats`);}
 function sofaDragEnd(d){const rec=state.items[d.key];if(!rec)return;
-  const cost=Math.round((( rec.len||2)-d.len0)*SOFA.PER_M);
+  const cost=Math.round((( rec.len||2)-d.len0)*SOFA.SC*SOFA.PER_M);
   if(cost>0&&state.credits<cost){rec.len=d.len0;rec.off=d.off0;removeObj('items',d.key);addObj('items',d.key,rec);sofaShowHandles();return toast(`Not enough credits · ${fmt(cost)} more needed for that length`);}
   removeObj('items',d.key);addObj('items',d.key,rec);sofaShowHandles();
   if(!d.moved)return;const keep={...rec};rec.len=d.len0;rec.off=d.off0;begin();changed();rec.len=keep.len;rec.off=keep.off;state.credits-=cost;commit();
   toast(cost>0?`Sofa lengthened · ₵${fmt(cost)}`:cost<0?`Sofa shortened · +₵${fmt(-cost)} back`:'Sofa resized',true);}
 /* what a sofa's extra length was worth, given back when it's sold or put away (it comes back out at 2 m) */
-const sofaExtra=rec=>rec&&rec.type==='sofa2'?Math.max(0,Math.round(((rec.len||2)-2)*SOFA.PER_M)):0;
+const sofaExtra=rec=>rec&&rec.type==='sofa2'?Math.max(0,Math.round(((rec.len||2)-2)*SOFA.SC*SOFA.PER_M)):0;
