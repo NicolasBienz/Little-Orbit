@@ -64,9 +64,10 @@ canvas.addEventListener('pointerdown',e=>{
     else{if(it.bridge)return toast('Bridges go across a lake or river, not on a lot');const{lot,i,j}=hover.rec;key=fk(lot,i,j,lvl);if(hover.top)key+='|t';if(state.items[key])return toast(hover.top?'Something is already on that table':'That tile is taken');
       if(it.stairs&&lvl>=maxLv()-1)return toast(theme==='earth'?'No level above · unlock the neon city for more':'No level above');
       rec={lot,i,j,l:lvl,type:itemType,rot:Math.round(rot/2)%4};if(hover.top)rec.y=hover.top;}
-    if(moving){const keep={...moving.rec};for(const f of['p','f','lot','i','j','l','rot','y'])delete keep[f];rec={...keep,...rec,t0:keep.t0??rec.t0};if(rec.t0==null)delete rec.t0;
+    if(rec.lot&&ITEM_BY[rec.type]?.stretch)rec._snap=1;
+    if(moving){const keep={...moving.rec};for(const f of['p','f','lot','i','j','l','rot','y'])delete keep[f];rec={...keep,...rec,t0:keep.t0??rec.t0};if(rec.t0==null)delete rec.t0;if(rec._snap){delete rec._snap;sofaSnapRec(rec);}
       pending=moving.snap;changed();moving=null;state.items[key]=rec;addObj('items',key,rec);commit();toast(`${it.name} moved`,true);setTool('pick');return;}
-    if(it.grow)rec.t0=Date.now();if(it.cat==='wild')rec.placed=1;
+    if(rec._snap){delete rec._snap;sofaSnapRec(rec);}if(it.grow)rec.t0=Date.now();if(it.cat==='wild')rec.placed=1;
     const ip=it.price||0;if(!fs&&state.credits<ip)return toast(`Not enough credits · ${it.name} costs ₵${fmt(ip)}`);
     begin();changed();if(fs)state.storage[itemType]--;else{state.credits-=ip;if(ip)toast(`${it.name} · ₵${fmt(ip)}`,true);}state.items[key]=rec;addObj('items',key,rec);commit();if(fs)renderTray();doneTool();}
 });
@@ -145,7 +146,7 @@ addEventListener('keydown',e=>{
   if(k==='KeyR'&&!e.ctrlKey){if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='paste')pasteRot+=Math.PI/12;else rot=(rot+(hover?.free?1:2))%8;hoverKey='~';}
   if(k==='KeyC'&&!e.ctrlKey)toggleCut();
   if(k==='KeyV'&&!e.ctrlKey)toggleAll();
-  if(k==='KeyG'&&!e.ctrlKey){SET.hex=!SET.hex;saveSet();hexRefresh();toast(SET.hex?'Ground grid on · G hides it':'Ground grid off',true);}
+  if(k==='KeyG'&&!e.ctrlKey){SET.hex=!SET.hex;saveSet();hexRefresh();toast(SET.hex?'Grids on · G hides them':'Grids off',true);}
   if(k==='PageUp'||k==='BracketRight'){e.preventDefault();setLvl(lvl+1);}
   if(k==='PageDown'||k==='BracketLeft'){e.preventDefault();setLvl(lvl-1);}
   if(k==='Escape'&&(popSel||selLot||selWall)){closePop();deselectLot();deselectWall();return;}

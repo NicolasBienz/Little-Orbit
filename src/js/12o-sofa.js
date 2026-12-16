@@ -18,7 +18,13 @@ function sofaBuild(g,L,m){const P={};m.traverse(o=>{if(o.isMesh)P[o.name]=o;});i
   const mid=L-2+1.1,M=Math.max(1,Math.round(mid/1.1)),w=mid/M;for(let k=0;k<M;k++)add('S_FrameM',-mid/2+(k+.5)*w,w/1.1*1.002);
   const S=L-.355,s0=1.645/3,N=Math.max(1,Math.floor(S/s0+1e-6)),sw=S/N;
   for(let k=0;k<N;k++){const x=-S/2+(k+.5)*sw-.0045;add('S_Seat',x,sw/s0);add('S_Back',x,sw/s0);}}
-function sofaMake(rec){const G=new THREE.Group(),g=new THREE.Group();G.add(g);G.scale.setScalar(SOFA.SC);g.position.x=rec?.off||0;const L=rec?.len||2;
+/* on a lot the sofa keeps to the fine floor grid (SUB squares, 3 per tile): it's a whole number of squares long (2 to 7)
+   and 2 deep, its ends on grid lines and its back on the tile's edge. Lines run at (m + 1/2) squares from a tile's middle */
+const SOFA_CELLS=[2,7],subLine=e=>(Math.round(e/SUB-.5)+.5)*SUB;
+const sofaCells=rec=>Math.round((rec.len||2)*SOFA.SC/SUB);
+function sofaSnapRec(rec){if(!rec.lot)return rec;const k=cl(Math.round((rec.len||2)*SOFA.SC/SUB),...SOFA_CELLS),c=(rec.off||0)*SOFA.SC;
+  const cW=k%2?Math.round(c/SUB)*SUB:subLine(c);rec.len=k*SUB/SOFA.SC;rec.off=cW/SOFA.SC;return rec;}
+function sofaMake(rec){const G=new THREE.Group(),g=new THREE.Group();G.add(g);G.scale.setScalar(SOFA.SC);g.position.x=rec?.off||0;if(rec?.lot)g.position.z=-(SUB/2)/SOFA.SC;const L=rec?.len||2;
   useModel('sofa_stretch',m=>sofaBuild(g,L,m));return G;}
 /* the handles: one arrow off each end, pointing outwards */
 function sofaShowHandles(){SOFA.h.clear();const key=SOFA.sel,rec=key&&state.items[key],o=key&&objs.items.get(key);if(!rec||!o){SOFA.sel=null;return;}
@@ -32,22 +38,25 @@ function sofaShowHandles(){SOFA.h.clear();const key=SOFA.sel,rec=key&&state.item
 function sofaSelect(key){SOFA.sel=key;sofaShowHandles();}
 function sofaDeselect(){SOFA.sel=null;SOFA.h.clear();}
 function pickSofaArrow(){if(!SOFA.sel)return 0;for(const h of ray.intersectObjects(SOFA.h.children,true)){let a=h.object;while(a&&!a.userData.sofaSide)a=a.parent;if(a)return a.userData.sofaSide;}return 0;}
-function sofaDragStart(side){const rec=state.items[SOFA.sel];if(!rec)return null;return{type:'sofa',key:SOFA.sel,side,len0:rec.len||2,off0:rec.off||0,t:0};}
+function sofaDragStart(side){const rec=state.items[SOFA.sel];if(!rec)return null;if(rec.lot){sofaSnapRec(rec);removeObj('items',SOFA.sel);addObj('items',SOFA.sel,rec);}return{type:'sofa',key:SOFA.sel,side,len0:rec.len||2,off0:rec.off||0,t:0};}
 /* the dragged end follows the mouse along the sofa (on the sofa's floor plane); the other end stays where it is */
 function sofaDragMove(d){const rec=state.items[d.key],o=objs.items.get(d.key);if(!rec||!o)return;o.updateMatrixWorld(true);
   const up=new V3().setFromMatrixColumn(o.matrixWorld,1).normalize(),pos=new V3().setFromMatrixPosition(o.matrixWorld),hit=new V3();
   if(!ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(up,pos),hit))return;
   const x=o.worldToLocal(hit).x,fixed=d.off0-d.side*d.len0/2;
   let len=Math.round(cl(d.side*(x-fixed),SOFA.MIN,SOFA.MAX)*20)/20;
+  /* on a lot: whole squares, the dragged end on a grid line */
+  if(rec.lot){const fW=fixed*SOFA.SC,k=cl(Math.round(d.side*(subLine(x*SOFA.SC)-fW)/SUB),...SOFA_CELLS);len=k*SUB/SOFA.SC;}
   /* growing stops short of walls and other things: rays from the fixed end along the sofa, at two heights across its depth */
-  if(len>d.len0){const room=sofaRoom(d,o,fixed);if(len>room){len=Math.max(d.len0,Math.floor(room*20)/20);if(!d.blockT||performance.now()-d.blockT>1500){d.blockT=performance.now();toast('Something is in the way');}}}
+  if(len>d.len0){const room=sofaRoom(d,o,fixed);if(len>room){len=Math.max(d.len0,rec.lot?Math.floor(room*SOFA.SC/SUB+1e-6)*SUB/SOFA.SC:Math.floor(room*20)/20);if(!d.blockT||performance.now()-d.blockT>1500){d.blockT=performance.now();toast('Something is in the way');}}}
   if(len===rec.len)return;
   rec.len=len;rec.off=fixed+d.side*len/2;d.moved=true;
   const now=performance.now();if(now-d.t<50)return;d.t=now;removeObj('items',d.key);addObj('items',d.key,rec);sofaShowHandles();
-  toast(`Sofa · ${(len*SOFA.SC).toFixed(2)} m · ${Math.max(1,Math.floor((len-.355)/(1.645/3)+1e-6))} seats`);}
+  toast(`Sofa · ${rec.lot?`${sofaCells(rec)}×2 squares · `:''}${(len*SOFA.SC).toFixed(2)} m · ${Math.max(1,Math.floor((len-.355)/(1.645/3)+1e-6))} seats`);}
 function sofaRoom(d,o,fixed){const ax=new V3().setFromMatrixColumn(o.matrixWorld,0).normalize().multiplyScalar(d.side);let room=SOFA.MAX;
   const targets=[groups.walls,groups.items].map(g=>g.children).flat().filter(c=>c.userData.key!==d.key);
-  for(const y of[.12,.45])for(const z of[-.36,0,.36]){const p0=o.localToWorld(new V3(fixed,y,z));
+  const zo=state.items[d.key]?.lot?-(SUB/2)/SOFA.SC:0;
+  for(const y of[.12,.45])for(const z of[-.36,0,.36]){const p0=o.localToWorld(new V3(fixed,y,z+zo));
     const rc=new THREE.Raycaster(p0,ax,0,SOFA.MAX*SOFA.SC+.5);const h=rc.intersectObjects(targets,true).find(h=>h.object.visible&&!h.object.material?.transparent);
     if(h)room=Math.min(room,h.distance/SOFA.SC-.03);}
   /* walls, from the house plans: each wall's line in the sofa's own frame, clipped to the band the sofa covers (its
@@ -55,7 +64,7 @@ function sofaRoom(d,o,fixed){const ax=new V3().setFromMatrixColumn(o.matrixWorld
   const band=.42+.1/SOFA.SC;
   for(const w of Object.values(state.walls)){const F=LF.get(w.lot);if(!F)continue;const[e0,e1]=edgeEnds(w),Y=(w.l||0)*WALL_H+.3;
     const A=o.worldToLocal(lp(F,...e0,Y)),B=o.worldToLocal(lp(F,...e1,Y));if(Math.max(A.y,B.y)<-.5||Math.min(A.y,B.y)>1.6)continue;
-    let t0=0,t1=1;const dz=B.z-A.z;if(Math.abs(dz)<1e-6){if(Math.abs(A.z)>band)continue;}else{let ta=(-band-A.z)/dz,tb=(band-A.z)/dz;if(ta>tb)[ta,tb]=[tb,ta];t0=Math.max(0,ta);t1=Math.min(1,tb);if(t0>t1)continue;}
+    A.z-=zo;B.z-=zo;let t0=0,t1=1;const dz=B.z-A.z;if(Math.abs(dz)<1e-6){if(Math.abs(A.z)>band)continue;}else{let ta=(-band-A.z)/dz,tb=(band-A.z)/dz;if(ta>tb)[ta,tb]=[tb,ta];t0=Math.max(0,ta);t1=Math.min(1,tb);if(t0>t1)continue;}
     const xa=A.x+(B.x-A.x)*t0,xb=A.x+(B.x-A.x)*t1,near=Math.min(d.side*(xa-fixed),d.side*(xb-fixed)),far=Math.max(d.side*(xa-fixed),d.side*(xb-fixed));
     if(far<=0)continue;/* behind the fixed end */if(near<d.len0-.02)continue;/* already overlapping it: don't trap the sofa */
     room=Math.min(room,near-.1/SOFA.SC-.02);}
