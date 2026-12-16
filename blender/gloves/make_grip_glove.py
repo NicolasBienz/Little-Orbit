@@ -10,7 +10,7 @@ from mathutils import Vector
 bpy.ops.wm.read_factory_settings(use_empty=True)
 from common import *
 HR=.02                     # handle radius at the grip
-FR=.021                    # finger radius: fat cartoon fingers
+FR=.029                    # finger radius: big, fat cartoon fingers
 def mball(name,elems,res=.0035,voxel=.0022,ratio=.35):
     mb=bpy.data.metaballs.new(name);mb.resolution=res;mb.render_resolution=res;mb.threshold=.6
     o=bpy.data.objects.new(name,mb);col().objects.link(o)
@@ -32,41 +32,30 @@ def tube(name,pts,r,cyc=False):
 # Each finger, the thumb and the hand are separate shapes (not blended into one), so the game's ink outline draws a line
 # wherever one overlaps another: the drawn separations between the fingers of a cartoon glove
 parts=[]
-# the hand: a big rounded mitt behind the handle, from the wrist to the knuckles (its back faces -Y)
-parts.append(mball('GripPalm',[((-.062,-.016,0),.075,2.0,(1.0,.62,.92)),((-.032,-.026,0),.06,2.0,(.7,.62,1.0))]))
-RR=HR+FR*.85
-for k,z in enumerate((.038,0,-.038)):
-    span=math.radians(215 if k==1 else 200);el=[]
+# the hand: a big, simple rounded mitt behind the handle (its back faces -Y)
+parts.append(mball('GripPalm',[((-.08,-.022,0),.095,2.0,(1.0,.66,.95)),((-.045,-.03,0),.075,2.0,(.7,.66,1.0))]))
+# three fat sausage fingers side by side, curling round the handle toward you; the middle one a touch longer
+RR=HR+FR*.82
+for k,z in enumerate((.055,0,-.055)):
+    span=math.radians(205 if k==1 else 195);el=[]
     for j in range(14):
-        t=j/13;th=math.radians(-160)+span*t;r=RR*(1-.05*t)
-        el.append(((r*math.cos(th),r*math.sin(th),z*(1-.08*t)),FR*(1.06-.1*t),3.0))
+        t=j/13;th=math.radians(-160)+span*t;r=RR*(1-.04*t)
+        el.append(((r*math.cos(th),r*math.sin(th),z*(1-.06*t)),FR*(1.04-.08*t),3.0))
     parts.append(mball('GripFinger%d'%k,el,ratio=.5))
+# the thumb: short and fat, lying along the handle on the near side, pointing up it
 el=[]
-# a short, stubby thumb: from the side of the hand just over the top of the index finger, not round the handle
 for j in range(8):
-    t=j/7;th=math.radians(158)-math.radians(48)*t
-    r=RR+FR*.45;el.append(((r*math.cos(th)-.012*(1-t),r*math.sin(th),.058-.008*t),FR*(1.15-.1*t),3.0))
+    t=j/7;th=math.radians(-118);r=RR+FR*.15
+    el.append(((r*math.cos(th)-.006*(1-t),r*math.sin(th),.075+.05*t),FR*(1.08-.12*t),3.0))
 parts.append(mball('GripThumb',el,ratio=.5))
 glove=parts[0]
 # the cuff: a flared, rolled cone round the wrist, opening back along the forearm (-X)
-bm=bmesh.new();prof=[(.038,-.095),(.041,-.108),(.046,-.12),(.05,-.128),(.047,-.134),(.04,-.13),(.036,-.115),(.034,-.1)];N=40;rings=[]
+bm=bmesh.new();prof=[(.05,-.125),(.056,-.135),(.062,-.148),(.063,-.158),(.058,-.166),(.05,-.162),(.046,-.148),(.045,-.13)];N=40;rings=[]
 for r,x in prof:rings.append([bm.verts.new((x,math.cos(2*math.pi*i/N)*r*.92-.006,math.sin(2*math.pi*i/N)*r)) for i in range(N)])
 for a,b in zip(rings,rings[1:]):
     for i in range(N):bm.faces.new((a[i],a[(i+1)%N],b[(i+1)%N],b[i]))
 for i in range(N):bm.faces.new((rings[-1][i],rings[-1][(i+1)%N],rings[0][(i+1)%N],rings[0][i]))
 cuff=obj_from_bm(bm,'GripCuff');shade_smooth(cuff);sub(cuff,1)
-# the three stitch lines on the back of the hand, lying on its surface
-from mathutils.bvhtree import BVHTree
-gb=BVHTree.FromObject(glove,bpy.context.evaluated_depsgraph_get());lines=[]
-for z in(-.022,0,.022):
-    pts=[]
-    for x in(-.1,-.08,-.06,-.042):
-        h=gb.ray_cast(Vector((x,-.3,z*(1+(x+.1)*2.5))),Vector((0,1,0)))
-        if h[0] is not None:pts.append(h[0]+h[1]*.0015)
-    if len(pts)>1:lines.append(tube('Line',pts,.003))
-bpy.ops.object.select_all(action='DESELECT')
-for o in lines:o.select_set(True)
-bpy.context.view_layer.objects.active=lines[0];bpy.ops.object.join();ln=bpy.context.view_layer.objects.active;ln.name='GripLines';ln.data.name='GripLines'
 for o in bpy.data.objects:print('PART',o.name,len(o.data.polygons))
 if '--' in sys.argv:
     bpy.ops.object.select_all(action='SELECT')

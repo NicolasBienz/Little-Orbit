@@ -25,7 +25,8 @@ function pickReady(){
 /* ---------- poses (same conventions as the axe: H = haft direction, E = where the point faces) ---------- */
 /* first person: carried upright on the right, point to the left; wound up over the shoulder with the point leading;
    driven down point-first into the rock low in front of you */
-const PICK_VM={idle:vk([.29,-.34,-.55],[-.2,.95,-.22],[-1,-.12,-.3]),
+const PICK_VM={idle:vk([.14,-.2,-.4],[.55,.75,-.38],[-.75,.5,-.3]),   // held across the body: handle from the bottom middle up to the top right
+  
   up:vk([.33,.0,-.4],[.1,.6,.8],[0,.8,-.6]),
   hit:vk([.1,-.24,-.5],[-.22,.22,-.95],[-.05,-.97,.2]),
   back:vk([.2,-.27,-.52],[-.2,.5,-.85],[-.1,-.86,-.5])};

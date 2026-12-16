@@ -28,7 +28,8 @@ function axeQ(H,E,out=new THREE.Quaternion()){const y=_ax.y.copy(H).normalize(),
   return out.setFromRotationMatrix(_ax.m.makeBasis(x,y,z));}
 const vk=(p,H,E)=>({p:new V3(...p),q:axeQ(new V3(...H),new V3(...E))});
 /* first-person viewmodel (camera space: +x right, +y up, -z forward). Held low on the right, head up, edge forward. */
-const AXE_VM={idle:vk([.29,-.34,-.55],[-.2,.95,-.22],[-1,-.12,-.3]),   // upright on the right, flat of the blade toward you, edge pointing left
+const AXE_VM={idle:vk([.14,-.2,-.4],[.55,.75,-.38],[-.75,.5,-.3]),   // held across the body: handle from the bottom middle up to the top right
+     // upright on the right, flat of the blade toward you, edge pointing left
   up:vk([.37,-.04,-.42],[.12,.52,.85],[-.9,.38,.1]),             // wound up over the right shoulder, head behind you
   hit:vk([.15,-.21,-.5],[-.55,.34,-.76],[-.55,-.8,.15]),          // swung down-left: the head bites into the trunk dead ahead
   back:vk([.23,-.25,-.5],[-.35,.55,-.76],[-.75,-.55,.1])};
