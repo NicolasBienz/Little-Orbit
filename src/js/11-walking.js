@@ -107,7 +107,11 @@ function wallNear(d,y,reach=.55){let best=null;
 /* slide along the planet by a tangent vector (metres), unless that pushes you deeper into something */
 function fpNudge(v){const L=v.length();if(L<1e-6)return;const ax=new V3().crossVectors(fp.p,v).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,L/R),np=fp.p.clone().applyQuaternion(q).normalize();
   if(fpBlocked(np,fp.y)>fpBlocked(fp.p,fp.y)+1e-4||fpCross(fp.p,np,fp.y))return;fp.p.copy(np);fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();}
-function fpLook(mx,my){const k=.0025*SET.sens/100;fp.f.applyAxisAngle(fp.p,-mx*k).normalize();fp.pitch=Math.max(-1.3,Math.min(1.3,fp.pitch-my*k));}
+function fpLook(mx,my){const k=.0025*SET.sens/100;fp.f.applyAxisAngle(fp.p,-mx*k).normalize();fp.pitch=Math.max(-1.3,Math.min(1.3,fp.pitch-my*k));
+  /* sitting in first person you can look round the half the sofa faces, no further (90° either side) */
+  if(fp.sit&&!fp.tp){const a=sitLookYaw();if(Math.abs(a)>Math.PI/2)fp.f.copy(fp.sit.f).applyAxisAngle(fp.p,Math.sign(a)*Math.PI/2).normalize();}}
+/* how far the look is turned from the way the sofa faces, + to the left */
+function sitLookYaw(){const f=fp.sit.f,l=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return Math.atan2(new V3().crossVectors(f,l).dot(fp.p),f.dot(l));}
 function fpStep(dt,fw,st){if(fp.sit){if(fw||st)sofaStand();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden)return;const sp=(fp.swim?1.7*Math.max(.3,Math.cos(fp.pitch)):keys.has('ShiftLeft')||keys.has('ShiftRight')?6:3)*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
   const mv=new V3().addScaledVector(fp.f,fw).addScaledVector(right,st).normalize().multiplyScalar(sp);
   const tryMove=m=>{if(m.lengthSq()<1e-10)return false;const q=new THREE.Quaternion().setFromAxisAngle(new V3().crossVectors(fp.p,m).normalize(),m.length()/R),np=fp.p.clone().applyQuaternion(q).normalize();
@@ -150,10 +154,10 @@ function swingStep(dt){for(const h of swingDoors){const u=h.userData,e=u.tgt-h.r
 /* third person (P): your body in the world, camera behind it */
 const avatar=makeFigure();avatar.visible=false;scene.add(avatar);let tpEye=new V3(),walkPh=0,lastP=new V3();
 function aimCenter(){ndc.set(0,0);ray.setFromCamera(ndc,camera);if(fp&&fp.tp)ray.ray.origin.copy(tpEye);}
-function avatarUpdate(dt){autoDoors();if(fp&&fp.dive)return;if(fp&&fp.emote!=null){fp.emote+=dt;if(fp.emote>2.45)fp.emote=null;}const on=!!fp&&!fp.inRocket&&!flight&&(!!fp.tp||fp.emote!=null||camBlendAv());avatar.visible=on;if(!on)return;const up=fp.up||fp.p,fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(up,fw);
+function avatarUpdate(dt){autoDoors();if(fp&&fp.dive)return;if(fp&&fp.emote!=null){fp.emote+=dt;if(fp.emote>2.45)fp.emote=null;}const on=!!fp&&!fp.inRocket&&!flight&&(!!fp.tp||fp.emote!=null||camBlendAv());avatar.visible=on;if(!on)return;const up=fp.up||fp.p,fw=(fp.sit?fp.sit.f:fp.f).clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(up,fw);
   avatar.position.copy(fp.p).multiplyScalar(R+fp.y);avatar.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));
   const moved=lastP.distanceTo(fp.p)*R/Math.max(dt,1e-3);lastP.copy(fp.p);const sp=Math.min(1,moved/3);walkPh+=dt*(fp.swim?4:8)*Math.max(sp,fp.swim?.3:0);
-  if(TOON.tpl){if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);toonAnim(TOON.av,dt,{sit:!!fp.sit,speed:fp.sit?0:sp,air:!!fp.jy&&!fp.swim,vy:fp.vy||0,swim:!!fp.swim,wall:fp.wr?-Math.sign(fp.wr.n.dot(rt))||1:0,flip:fp.flipT,roll:fp.roll?Math.min(1,fp.roll.t/ROLL_T):null,emote:fp.emote});return;}
+  if(TOON.tpl){if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);toonAnim(TOON.av,dt,{sit:!!fp.sit,headYaw:fp.sit?Math.max(-Math.PI/2,Math.min(Math.PI/2,sitLookYaw())):0,headPitch:fp.sit?fp.pitch:0,speed:fp.sit?0:sp,air:!!fp.jy&&!fp.swim,vy:fp.vy||0,swim:!!fp.swim,wall:fp.wr?-Math.sign(fp.wr.n.dot(rt))||1:0,flip:fp.flipT,roll:fp.roll?Math.min(1,fp.roll.t/ROLL_T):null,emote:fp.emote});return;}
   const U=avatar.userData,sw=Math.sin(walkPh)*(fp.swim?.9:.7)*Math.max(sp,fp.swim?.4:0);U.legL.rotation.x=sw;U.legR.rotation.x=-sw;U.armL.rotation.x=fp.swim?-2.2+Math.sin(walkPh)*.8:-sw*.8;U.armR.rotation.x=fp.swim?-2.2-Math.sin(walkPh)*.8:sw*.8;
   const has=profile.outfit==='leaf';U.leaf.visible=U.vine.visible=has;}
 const tpRay=new THREE.Raycaster();

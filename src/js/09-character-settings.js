@@ -180,6 +180,8 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);T.t+=dt;const roll=s
   const dj=roll!=null?'flip':TOON.cfg.dj||'flip';T.hips.rotation.y=0;
   if(flip!=null){const e=flip<.5?2*flip*flip:1-2*(1-flip)*(1-flip);if(dj==='flip'){T.hips.rotation.x=e*Math.PI*2;T.hips.position.y+=(roll!=null?-.42:.4)*Math.sin(Math.PI*flip);}   /* a roll tumbles low along the ground, a double jump flips high */else if(dj==='spin'){T.hips.rotation.y=e*Math.PI*2;T.hips.position.y+=.12*Math.sin(Math.PI*flip);}else T.hips.position.y+=.1*Math.sin(Math.PI*flip);}
   T.head.rotation.x=(flip!=null?0:-T.hips.rotation.x*.6)+(sp>.05?Math.sin(T.ph*2+.6)*.06:Math.sin(T.t*1.7)*.03);T.head.rotation.z=sp>.05?-s*.08:Math.sin(T.t*.9)*.04;if(st.swim){const bp=T.bs%1;T.head.rotation.x=-.85-.4*Math.max(0,Math.sin((bp-.4)/.4*Math.PI));T.head.rotation.z=0;}T.head.position.y=.47+(air&&st.vy>0?.03:0);
+  /* sitting: the body keeps still, the head turns towards where you look (up to 90° either side) and tips up or down a little */
+  if(st.sit){T.head.rotation.y=st.headYaw||0;T.head.rotation.x=-(st.headPitch||0)*.45;T.head.rotation.z=0;}else T.head.rotation.y=0;
   /* face: blinking, glancing, an "O" mouth in the air */
   T.blink-=dt;if(T.blink<-.12){T.nextBlink-=dt;if(T.nextBlink<0){T.blink=.12;T.nextBlink=1.6+Math.random()*3.4;}}
   const lid=T.blink>0?Math.max(.08,Math.abs(T.blink/.06-1)):1;T.nextLook-=dt;if(T.nextLook<0){T.lookT.set((Math.random()-.5)*1.4,(Math.random()-.5)*.8);T.nextLook=1+Math.random()*2.5;}
