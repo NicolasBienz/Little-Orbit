@@ -20,18 +20,31 @@ def apply_all(o):
 def solid(o,t,off=-1):
     m=o.modifiers.new('sol','SOLIDIFY');m.thickness=t;m.offset=off;m.use_even_offset=False
 sst=lambda a,b,x:(lambda k:k*k*(3-2*k))(min(1,max(0,(x-a)/(b-a))))
+def tube(name,pts,bev,res=5,ures=16,sub=1):
+    cu=bpy.data.curves.new(name,'CURVE');cu.dimensions='3D';cu.bevel_depth=bev;cu.bevel_resolution=res;cu.resolution_u=ures;cu.use_fill_caps=True
+    sp=cu.splines.new('BEZIER');sp.bezier_points.add(len(pts)-1)
+    for bp,(x,y,z,r) in zip(sp.bezier_points,pts):bp.co=(x,y,z);bp.handle_left_type=bp.handle_right_type='AUTO';bp.radius=r
+    o=bpy.data.objects.new(name,cu);col.objects.link(o)
+    bpy.ops.object.select_all(action='DESELECT');bpy.context.view_layer.objects.active=o;o.select_set(True);bpy.ops.object.convert(target='MESH');o=bpy.context.view_layer.objects.active
+    smooth(o,sub);apply_all(o);return o
 # ---------------- head: an egg with full cheeks, a soft jaw and a slightly narrower crown ----------------
 def head_shape(v):
+    # a tall egg: narrower at the crown, widest at the cheeks, a tapered rounded chin; the cheeks puff out at the
+    # corners of the grin and come forward round the mouth
     x,y,z=v.x,v.y,v.z
-    sx,sy,sz=.300,.285,.305
-    cheek=math.exp(-((z+.38)**2)/.09)*max(0,-y)**1.2          # front-lower: the cheeks
-    crown=sst(.35,1,z)                                          # top: a little narrower
-    k=1+.13*cheek-.08*crown
-    x*=sx*k;y*=sy*(1-.05*crown);z*=sz
-    y-=.035*cheek                                               # cheeks come forward
-    if z<0:y-=.02*sst(0,-.3,z)*max(0,-v.y)                      # a round chin
-    z-=.018*math.exp(-(v.x**2)/.2)*max(0,-v.y)*sst(-.2,-.9,v.z) # a soft jaw line
-    return Vector((x,y,z))
+    front=max(0,-y)
+    W=.262+.05*math.exp(-((z+.3)**2)/.16)-.03*sst(.2,1,z)
+    W*=1-.32*sst(-.45,-1,z)
+    D=.262+.02*math.exp(-((z+.3)**2)/.2)
+    H=.335
+    px,py,pz=x*W,y*D,z*H
+    # cheek puffs beside the grin
+    for s_ in(1,-1):
+        b=math.exp(-(((x-s_*.62)**2)/.07+((z+.32)**2)/.06))*front
+        px+=s_*.035*b;py-=.04*b
+    py-=.03*math.exp(-((z+.35)**2)/.12)*front**2               # the whole muzzle a little forward
+    if z>.2:pz+=.02*(z-.2)                                     # a slightly higher dome
+    return Vector((px,py,pz))
 bm=bmesh.new();bmesh.ops.create_uvsphere(bm,u_segments=40,v_segments=28,radius=1)
 for v in bm.verts:v.co=head_shape(v.co.copy())
 head=obj_from_bm(bm,'G_Head');smooth(head,2);apply_all(head)
@@ -63,7 +76,7 @@ def decal(name,outline,centre,lift,rings=6,thick=.006):
         for p in me.polygons:p.flip()
     smooth(o,0);solid(o,thick,1);apply_all(o);smooth(o,1);apply_all(o);return o
 # ---------------- the grin: wide, cheek to cheek, a gentle upward curve on top and a deep round bottom ----------------
-MW,MT,MB=.2,-.055,-.205   # half width, top (at the middle), bottom
+MW,MT,MB=.215,-.07,-.245   # half width, top (at the middle), bottom
 def grin_pt(a):  # a: 0..1 round the outline, starting at the left corner, along the top, then the bottom back
     if a<.5:
         u=a/.5;x=-MW+2*MW*u;z=MT+.05*(abs(2*u-1)**2.2)          # top lip: corners turn up
@@ -72,18 +85,25 @@ def grin_pt(a):  # a: 0..1 round the outline, starting at the left corner, along
     return (x,z)
 out_line=[grin_pt(i/72) for i in range(72)]
 mouth=decal('G_Mouth',out_line,(0,-.105),.004,rings=8)
-# teeth: one row along the top lip, split into separate teeth (the dark mouth shows between them)
-teeth=[]
+# teeth: one white band along the top lip, the teeth touching, a black line between each (drawn separately)
 TN=6
-for k in range(TN):
-    a0=.5*(k/TN)+.004;a1=.5*((k+1)/TN)-.004
-    top=[grin_pt(a0+(a1-a0)*j/6) for j in range(7)]
-    top=[(x,z-.004) for x,z in top]
-    depth=.055-.012*abs(k-(TN-1)/2)
-    bot=[(x,z-depth) for x,z in reversed(top)]
-    ol=top+[(bot[0][0],bot[0][1]+.008)]+bot[1:-1]+[(bot[-1][0],bot[-1][1]+.008)]
-    cx=sum(p[0] for p in ol)/len(ol);cz=sum(p[1] for p in ol)/len(ol)
-    teeth.append(decal('tooth%d'%k,ol,(cx,cz),.016,rings=3,thick=.006))
+def tooth_bottom(a):           # a: 0..0.5 along the top lip; each tooth's lower edge bulges down a little
+    u=a/.5;k=u*TN-math.floor(u*TN);x,z=grin_pt(a)
+    depth=.05-.016*abs(2*u-1)**1.5+.007*math.sin(math.pi*k)
+    return (x,z-.004-depth)
+top=[(lambda p:(p[0],p[1]-.003))(grin_pt(.004+.492*j/60)) for j in range(61)]
+bot=[tooth_bottom(.004+.492*j/60) for j in range(60,-1,-1)]
+ol=top+bot;cx=sum(p[0] for p in ol)/len(ol);cz=sum(p[1] for p in ol)/len(ol)
+teeth=[decal('G_Teeth',ol,(cx,cz),.016,rings=4,thick=.006)]
+# the lines between the teeth, and a soft line along their bottom edge
+seps=[]
+def inkline(name,pts2,lift,r):
+    pts=[]
+    for x,z in pts2:p,n=onface(x,z,lift);pts.append((p.x,p.y,p.z,1))
+    return tube(name,pts,r,2,4,0)
+for k in range(1,TN):
+    a=.004+.492*k/TN;x0,z0=grin_pt(a);x1,z1=tooth_bottom(a)
+    seps.append(inkline('sep',[(x0,z0-.002),((x0+x1)/2,(z0+z1)/2),(x1,z1+.001)],.024,.0045))
 # a tongue lying in the bottom of the mouth
 tong=[(.1*math.cos(2*math.pi*i/40),-.148+.045*math.sin(2*math.pi*i/40)*(1.25 if math.sin(2*math.pi*i/40)>0 else .7)) for i in range(40)]
 tongue=decal('G_Tongue',tong,(0,-.145),.015,rings=5)
@@ -92,57 +112,51 @@ bm=bmesh.new();bmesh.ops.create_uvsphere(bm,u_segments=20,v_segments=14,radius=1
 p,n=onface(0,-.012,0)
 for v in bm.verts:v.co=Vector((v.co.x*.045,v.co.y*.038,v.co.z*.04))+p+Vector((0,-.006,0))
 nose=obj_from_bm(bm,'G_Nose');smooth(nose,1);apply_all(nose)
-# ---------------- ears: round, cupped, sticking out a little ----------------
+# ---------------- ears: round and cupped, low on the head at cheek level ----------------
 ears=[]
-for s in(1,-1):
+for s_ in(1,-1):
+    side=head_shape(Vector((s_,0.05,-.28)).normalized())
     bm=bmesh.new();bmesh.ops.create_uvsphere(bm,u_segments=24,v_segments=16,radius=1)
     for v in bm.verts:
-        x,y,z=v.co;cup=.55*max(0,x*s)**2                       # hollow on the outer side
-        v.co=Vector((s*.305+(x*.035-s*.012*cup),y*.075+.02,z*.085-.06))
-    ears.append(obj_from_bm(bm,'ear'))
-    smooth(ears[-1],1);apply_all(ears[-1])
-# ---------------- hair: a cap over the crown and back with a wavy hairline, and a big swirl quiff on top ----------------
-bm=bmesh.new();bmesh.ops.create_uvsphere(bm,u_segments=48,v_segments=32,radius=1)
-kill=[]
-for v in bm.verts:
-    d=v.co.copy();front=max(0,-d.y);ang=math.atan2(d.x,-d.y)
-    line=.93*front+(-.08)*(1-front)+.035*math.sin(ang*6)                 # high at the forehead, low at the back, wavy
-    if d.z<line:kill.append(v)
-    else:v.co=head_shape(d)*1.03+Vector((0,0,.004))
-bmesh.ops.delete(bm,geom=kill,context='VERTS')
-cap=obj_from_bm(bm,'cap');smooth(cap,0);solid(cap,.022,1);apply_all(cap);smooth(cap,1);apply_all(cap)
-# the quiff: a fat rolled wave across the top of the forehead...
-def tube(name,pts,bev,res=5,ures=16,sub=1):
-    cu=bpy.data.curves.new(name,'CURVE');cu.dimensions='3D';cu.bevel_depth=bev;cu.bevel_resolution=res;cu.resolution_u=ures;cu.use_fill_caps=True
-    sp=cu.splines.new('BEZIER');sp.bezier_points.add(len(pts)-1)
-    for bp,(x,y,z,r) in zip(sp.bezier_points,pts):bp.co=(x,y,z);bp.handle_left_type=bp.handle_right_type='AUTO';bp.radius=r
-    o=bpy.data.objects.new(name,cu);col.objects.link(o)
-    bpy.ops.object.select_all(action='DESELECT');bpy.context.view_layer.objects.active=o;o.select_set(True);bpy.ops.object.convert(target='MESH');o=bpy.context.view_layer.objects.active
-    smooth(o,sub);apply_all(o);return o
-# the quiff: big smooth puffs of hair. A fat rounded one at the front of the crown, a little off centre, and a smaller one behind
-def puff(name,c,r,tilt=0):
-    bm=bmesh.new();bmesh.ops.create_uvsphere(bm,u_segments=32,v_segments=22,radius=1)
-    for v in bm.verts:
-        x,y,z=v.co;flat=1-.25*max(0,-z)                        # a slightly flat underside, resting on the head
-        q=Vector((x*r[0]*flat,y*r[1]*flat,z*r[2]));q.rotate(__import__('mathutils').Euler((tilt,0,0)));v.co=q+Vector(c)
-    o=obj_from_bm(bm,name);smooth(o,1);apply_all(o);return o
-roll=puff('puffA',(-.05,-.07,.3),(.17,.13,.12),.35)
-sw=puff('puffB',(.12,-.02,.30),(.12,.12,.1),.2)
-# an inked spiral drawn on the front of the big puff: the curl
-pb=BVHTree.FromObject(roll,bpy.context.evaluated_depsgraph_get());pts=[]
-for i in range(40):
-    t=i/39;th=math.pi*.9-t*math.pi*3.2;r=.11*(1-.88*t)
-    x=-.06+r*math.cos(th)*1.05;z=.32+r*math.sin(th)*.85
-    hit=pb.ray_cast(Vector((x,-1,z)),Vector((0,1,0)))
-    if hit[0] is not None:q=hit[0]+hit[1]*.004;pts.append((q.x,q.y,q.z,1-.5*t))
-line=tube('curl',pts,.0085,2,6,0) if len(pts)>4 else None
-lk=roll
+        x,y,z=v.co;cup=.55*max(0,x*s_)**2
+        v.co=Vector((side.x+s_*.012+(x*.034-s_*.012*cup),y*.07+side.y+.03,z*.08+side.z))
+    ears.append(obj_from_bm(bm,'ear'));smooth(ears[-1],1);apply_all(ears[-1])
+# ---------------- hair: big, smooth and rounded, sitting behind and above the face like a helmet ----------------
+# a thick cap over the crown, sides and back, cut with a clean slanted plane: high on the forehead, low at the nape
+bm=bmesh.new();bmesh.ops.create_uvsphere(bm,u_segments=64,v_segments=40,radius=1)
+for v in bm.verts:v.co=head_shape(v.co.copy())*1.05+Vector((0,.006,.006))
+r=bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(0,0,.1),plane_no=Vector((.0,.6,.8)).normalized(),clear_inner=True)
+cap=obj_from_bm(bm,'cap');smooth(cap,0);solid(cap,.035,1);apply_all(cap);smooth(cap,1);apply_all(cap)
+def blob(name,c,r,rot=(0,0,0),sub=2,seg=(28,18)):
+    bm=bmesh.new();bmesh.ops.create_uvsphere(bm,u_segments=seg[0],v_segments=seg[1],radius=1)
+    E=__import__('mathutils').Euler(rot)
+    for v in bm.verts:q=Vector((v.co.x*r[0],v.co.y*r[1],v.co.z*r[2]));q.rotate(E);v.co=q+Vector(c)
+    o=obj_from_bm(bm,name);smooth(o,sub);apply_all(o);return o
+parts=[cap]
+# rounded masses: the back of the head and both sides (the left one fuller), framing the face
+parts.append(blob('back',(0,.15,.15),(.27,.17,.25),sub=1))
+parts.append(blob('sideL',(-.225,.05,.06),(.115,.18,.23),(0,.2,0),sub=1))
+parts.append(blob('sideR',(.225,.06,.08),(.1,.16,.2),(0,-.2,0),sub=1))
+# the pompadour: one big rounded mass over the forehead, swept up and a little to the right...
+parts.append(blob('pomp',(.03,-.07,.33),(.27,.2,.15),(-.4,0,-.12),sub=1,seg=(36,24)))
+# ...and the curl on top of it, a round roll of hair at the top left
+curl=blob('curl',(-.1,-.1,.46),(.13,.115,.12),(-.45,0,.1),sub=1,seg=(32,22));parts.append(curl)
+# the curl seen end on: an inked spiral on its face
+pb=BVHTree.FromObject(curl,bpy.context.evaluated_depsgraph_get());pts=[]
+for i in range(44):
+    t=i/43;th=math.pi*.2+t*math.pi*3.1;r=.1*(1-.9*t)
+    x=-.1+r*math.cos(th)*1.05;z=.465+r*math.sin(th)*.95
+    hit=pb.ray_cast(Vector((x,-1,z+.3)),Vector((0,1,-.3)).normalized())
+    if hit[0] is not None:q=hit[0]+hit[1]*.004;pts.append((q.x,q.y,q.z,1-.45*t))
+line=tube('curlline',pts,.008,2,6,0) if len(pts)>4 else None
 def join(objs,name):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs:o.select_set(True)
     bpy.context.view_layer.objects.active=objs[0];bpy.ops.object.join();o=bpy.context.view_layer.objects.active;o.name=name;o.data.name=name;return o
-join([cap,sw,roll],'G_Hair')
-if line:line.name='G_HairLine';line.data.name='G_HairLine';join(ears,'G_Ears');join(teeth,'G_Teeth')
+join(parts,'G_Hair')
+join(seps,'G_TeethLine')
+if line:line.name='G_HairLine';line.data.name='G_HairLine'
+join(ears,'G_Ears')
 # ---------------- body: the classic egg (same size, so tops fit), a pointed collar, a bow tie and braces ----------------
 bm=bmesh.new();bmesh.ops.create_uvsphere(bm,u_segments=40,v_segments=28,radius=1)
 for v in bm.verts:
@@ -212,4 +226,4 @@ for o in bpy.data.objects:
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',use_selection=True,export_texcoords=False,export_materials='NONE',export_yup=True,export_apply=True)
 for o in bpy.data.objects:print('PART',o.name,len(o.data.vertices))
-for x,z in((.09,.1),(.09,.05),(.09,.15),(0,.1)):print('FACE',x,z,round(onface(x,z,0)[0].y,4))
+for x,z in((.09,.1),(.09,.05),(.095,.08),(.1,.12),(0,.0),(0,.2)):print('FACE',x,z,round(onface(x,z,0)[0].y,4))

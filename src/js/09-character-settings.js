@@ -13,7 +13,7 @@ const toonMat=c=>new THREE.MeshToonMaterial({color:new THREE.Color(c),gradientMa
 const inkMat=(w=.012)=>{const m=new THREE.MeshBasicMaterial({color:0x0b0908,side:THREE.BackSide});m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*'+w.toFixed(4)+';');};m.customProgramCacheKey=()=>'ink'+w;return m;};
 const INK=inkMat(.019),INK_THIN=inkMat(.009);
 /* ---------- clothes: tops sit on the body (an egg about 41 cm wide, centred 20 cm up), hats on the head (centred 27 cm up) ---------- */
-function dressToon(body,head,C){const col=C.cloth||'#3a6ea5',dark=new THREE.Color(col).multiplyScalar(.6).getStyle(),SPH=(r,ts,tl,ps=0,pl=Math.PI*2)=>new THREE.SphereGeometry(r,28,18,ps,pl,ts,tl);
+function dressToon(body,head,C,hatG){const col=C.cloth||'#3a6ea5',dark=new THREE.Color(col).multiplyScalar(.6).getStyle(),SPH=(r,ts,tl,ps=0,pl=Math.PI*2)=>new THREE.SphereGeometry(r,28,18,ps,pl,ts,tl);
   const add=(par,geo,c,x,y,z,sx=1,sy=1,sz=1,thin)=>{const m=inked(geo,c,thin);m.position.set(x,y,z);m.scale.set(sx,sy,sz);par.add(m);return m;};
   /* the body egg is .207 × .249 × .167: a shell a little bigger than that */const shell=(ts,tl,ps,pl,k=1.06)=>[SPH(1,ts,tl,ps,pl),.207*k,.249*k,.167*k*1.04];
   const top=C.top||'none';
@@ -30,7 +30,7 @@ function dressToon(body,head,C){const col=C.cloth||'#3a6ea5',dark=new THREE.Colo
     for(const s of[-1,1])add(body,new THREE.CylinderGeometry(.016,.016,.01,12).rotateX(Math.PI/2),'#e8c060',s*.085,.2,.172,1,1,1,true);}
   else if(top==='scarf'){add(body,new THREE.TorusGeometry(.13,.055,10,24).rotateX(Math.PI/2),col,0,.45,0);
     const tail=add(body,new THREE.BoxGeometry(.09,.22,.04),col,.08,.34,.17);tail.rotation.z=.12;add(body,new THREE.BoxGeometry(.09,.02,.045),dark,.095,.24,.17,1,1,1,true);}
-  const hat=C.hat||'none';
+  const hat=C.hat||'none';head=hatG||head;
   if(hat==='cap'){add(head,SPH(1,0,Math.PI*.5),col,0,.38,0,.315,.25,.315);const br=add(head,new THREE.CylinderGeometry(.19,.2,.02,24,1,false,-Math.PI*.5,Math.PI),dark,0,.39,.18,1,1,1.2);br.rotation.x=.12;
     add(head,SPH(.03),dark,0,.63,0,1,1,1,true);}
   else if(hat==='beanie'){add(head,SPH(1,0,Math.PI*.5),col,0,.37,0,.32,.3,.32);add(head,new THREE.TorusGeometry(.31,.045,10,32).rotateX(Math.PI/2),dark,0,.39,0);add(head,SPH(.075),'#f4ead2',0,.7,0);}
@@ -74,10 +74,10 @@ function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geom
     T.straps=add(body,'G_Straps',DAPPER.straps,.2,true);if(C.top&&C.top!=='none')T.straps.visible=false;
     head.position.y=.47;add(head,'G_Head',DAPPER.skin,.27);add(head,'G_Ears',DAPPER.skin,.27,true);add(head,'G_Nose',DAPPER.nose,.27,true);
     hair=new THREE.Group();head.add(hair);add(hair,'G_Hair',C.hair,.27);const hl=new THREE.Mesh(g2('G_HairLine'),new THREE.MeshBasicMaterial({color:new THREE.Color(C.hair).multiplyScalar(.35)}));hl.position.y=.27;hair.add(hl);
-    smile=new THREE.Group();head.add(smile);add(smile,'G_Mouth','#5c0d14',.27,true);/* flat paint for the teeth and tongue, like a drawn cartoon */for(const[n,c]of[['G_Teeth','#fffdf6'],['G_Tongue','#d9463f']]){const m=new THREE.Mesh(g2(n),new THREE.MeshBasicMaterial({color:c}));m.position.y=.27;smile.add(m);}
+    smile=new THREE.Group();head.add(smile);add(smile,'G_Mouth','#5c0d14',.27,true);{const m=new THREE.Mesh(g2('G_TeethLine'),new THREE.MeshBasicMaterial({color:0x0b0908}));m.position.y=.27;smile.add(m);}/* flat paint for the teeth and tongue, like a drawn cartoon */for(const[n,c]of[['G_Teeth','#fffdf6'],['G_Tongue','#d9463f']]){const m=new THREE.Mesh(g2(n),new THREE.MeshBasicMaterial({color:c}));m.position.y=.27;smile.add(m);}
     /* big pie-eyes sitting close together above the nose */
-    eyes=[1,-1].map(sx=>{const e=makeEye({...C,eyeSize:(C.eyeSize||1)*1.18});e.position.set(sx*.09*C.eyeGap,.352,.243);e.rotation.y=sx*.3;head.add(e);return e;});
-    oh=new THREE.Group();const ohm=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0x4a0a10}));ohm.scale.set(.06,.075,.025);oh.add(ohm);oh.position.set(0,.15,.262);oh.visible=false;head.add(oh);
+    eyes=[1,-1].map(sx=>{const e=makeEye({...C,eyeSize:(C.eyeSize||1)*1.25});e.position.set(sx*.095*C.eyeGap,.35,.23);e.rotation.y=sx*.32;head.add(e);return e;});
+    oh=new THREE.Group();const ohm=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0x4a0a10}));ohm.scale.set(.06,.075,.025);oh.add(ohm);oh.position.set(0,.14,.27);oh.visible=false;head.add(oh);
     cheek=[];ears=null;}
   else{
   body.add(inked(get('T_Body'),C.shirt).translateY(.2));body.add(inked(get('T_Shorts'),C.shorts).translateY(.2));const bt=inked(get('T_Buttons'),'#f6d04a',true);bt.position.y=.2;body.add(bt);
@@ -94,7 +94,7 @@ function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geom
   const sh=[1,-1].map(()=>{const g=new THREE.Group();g.add(inked(get('T_Shoe'),C.shoe));g.add(inked(get('T_Sole'),'#2a1a10',true));root.add(g);return g;});
   const arms=[makeHose(.026,C.hose),makeHose(.026,C.hose)],legs=[makeHose(.03,C.hose),makeHose(.03,C.hose)];arms.forEach(a=>root.add(a));legs.forEach(l=>root.add(l));
   root.traverse(o=>{o.frustumCulled=false;});
-  dressToon(body,head,C);if(C.hat&&C.hat!=='none')hair.visible=false;
+  let hatG=head;if(D){hatG=new THREE.Group();hatG.position.y=.06;head.add(hatG);}/* his head is taller: hats sit a little higher */dressToon(body,head,C,hatG);if(C.hat&&C.hat!=='none')hair.visible=false;
   Object.assign(T,{root,hips,body,head,eyes,smile,oh,gl,sh,arms,legs,t:0,ph:0,blink:0,nextBlink:2,look:new THREE.Vector2(),lookT:new THREE.Vector2(),nextLook:1.5,air:0,land:0,sq:1,sqv:0});
   return T;}
 /* ---------- cartoon animation: idle bob, springy strut, squash-and-stretch jumps, paddling ---------- */
