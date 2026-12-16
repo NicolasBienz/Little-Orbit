@@ -1,4 +1,4 @@
-// Pack blender/make_dapper.py output for the game: no materials or textures (the game paints it), quantized and meshopt-packed.
+// Pack export_game.py output for the game: no materials (the game paints it), quantized and meshopt-packed.
 import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS,EXTMeshoptCompression} from '@gltf-transform/extensions';
 import {quantize,prune,dedup,weld} from '@gltf-transform/functions';import {MeshoptEncoder,MeshoptDecoder} from 'meshoptimizer';
 await MeshoptEncoder.ready;await MeshoptDecoder.ready;
