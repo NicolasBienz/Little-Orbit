@@ -229,6 +229,9 @@ function updateHover(){
     const def=ITEM_BY[itemType],poor=!moving&&stored(itemType)<=0&&state.credits<(def?.price||0);
     if(P){const i=cl(Math.floor(P.gi),0,P.F.w-1),j=cl(Math.floor(P.gj),0,P.F.h-1),r4=Math.round(rot/2)%4,k=`i${P.lot},${i},${j},${itemType},${r4}`;if(k===hoverKey)return;hoverKey=k;
       const sz=moving?.rec.sz||1,under=state.items[fk(P.lot,i,j,lvl)],top=itemType==='statue'&&sz<=ON_TOP_MAX&&under&&TOP_H[under.type]&&!state.items[fk(P.lot,i,j,lvl)+'|t']?TOP_H[under.type]:0;
+      /* a painting hangs on a wall of the tile instead of standing on it */
+      if(def.wall){const side=paintingSide(P.lot,i,j,lvl,r4),rec={lot:P.lot,i,j,l:lvl},taken=side>=0&&!!state.items[fk(P.lot,i,j,lvl)+'|w'+side],bad=side<0||taken||poor;hover={rec,bad,wall:side,why:side<0?'nowall':taken?'taken':''};
+        clearGhost();const o=ghostify(def.make(),bad);frameOnLot(o,P.F,i+.5,j+.5,lotY(rec)+.01,side<0?r4:side);ghost.add(o);setHL(P.F,i,j,i,j,bad);return;}
       const rec={lot:P.lot,i,j,l:lvl},bad=(!!under&&!top)||poor||!!def.bridge||(def.stairs&&lvl>=maxLv()-1);hover={rec,bad,top};
       clearGhost();const o=ghostify(def.make({sz}),bad);frameOnLot(o,P.F,i+.5,j+.5,lotY(rec)+.01+top,r4);ghost.add(o);setHL(P.F,i,j,i,j,bad);return;}
     hl.visible=false;const dir=lvl?null:pickSphere();if(!dir){hideAll();hover=null;return;}

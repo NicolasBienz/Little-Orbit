@@ -59,11 +59,13 @@ canvas.addEventListener('pointerdown',e=>{
     begin();changed();if(old)state.storage[old.type]=(state.storage[old.type]||0)+1;state.doors[key]={type:doorType};if(fs)state.storage[doorType]--;else{state.credits-=dp;if(dp)toast(`${dd.name} built · ₵${fmt(dp)}`,true);}if(old){toast(`Door replaced · the old ${DOOR_BY[old.type]?.name||'door'} is in your storage`,true);renderTray();}removeObj('walls',key);addObj('walls',key,state.walls[key]);commit();if(fs)renderTray();keepPlacing();}
   else if(tool==='item'){if(!hover)return;const it=ITEM_BY[itemType],fs=stored(itemType)>0;
     let key,rec;
+    if(hover.free&&it.wall)return toast('Paintings hang on a wall inside a house · point at a floor tile next to a wall');
+    if(hover.wall!=null){if(hover.bad)return toast(hover.why==='nowall'?'No wall there · point at a floor tile next to a wall':hover.why==='taken'?'There is already a painting on that wall':'Not enough credits');}
     if(hover.free){if(it.stairs)return toast('Stairs go on a lot');if(hover.bad)return toast(it.bridge?'Bridges go across a lake or river · put the middle over the water':waterDist(hover.dir)<radOf(itemType)*.6?'That spot is in the water':'Too close to something else');
       key='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);rec={type:itemType,p:hover.dir.toArray(),f:hover.f.toArray()};if(hover.top)rec.y=hover.top;}
-    else{if(it.bridge)return toast('Bridges go across a lake or river, not on a lot');const{lot,i,j}=hover.rec;key=fk(lot,i,j,lvl);if(hover.top)key+='|t';if(state.items[key])return toast(hover.top?'Something is already on that table':'That tile is taken');
+    else{if(it.bridge)return toast('Bridges go across a lake or river, not on a lot');const{lot,i,j}=hover.rec;key=fk(lot,i,j,lvl);if(hover.top)key+='|t';if(hover.wall!=null)key+='|w'+hover.wall;if(state.items[key])return toast(hover.top?'Something is already on that table':'That tile is taken');
       if(it.stairs&&lvl>=maxLv()-1)return toast(theme==='earth'?'No level above · unlock the neon city for more':'No level above');
-      rec={lot,i,j,l:lvl,type:itemType,rot:Math.round(rot/2)%4};if(hover.top)rec.y=hover.top;}
+      rec={lot,i,j,l:lvl,type:itemType,rot:hover.wall!=null?hover.wall:Math.round(rot/2)%4};if(hover.top)rec.y=hover.top;}
     if(rec.lot&&ITEM_BY[rec.type]?.stretch)rec._snap=1;
     if(moving){const keep={...moving.rec};for(const f of['p','f','lot','i','j','l','rot','y'])delete keep[f];rec={...keep,...rec,t0:keep.t0??rec.t0};if(rec.t0==null)delete rec.t0;if(rec._snap){delete rec._snap;sofaSnapRec(rec);}
       pending=moving.snap;changed();moving=null;state.items[key]=rec;addObj('items',key,rec);commit();toast(`${it.name} moved`,true);setTool('pick');return;}
