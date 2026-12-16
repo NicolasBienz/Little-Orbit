@@ -151,7 +151,7 @@ function introUpdate(dt){
     rp=I.S0.clone().addScaledVector(rad,Math.sin(t*.9)*.12);I.g.quaternion.setFromUnitVectors(Y,dv);I.g.rotateY(t*.35);
     if(Math.random()<.8)puff(rp.clone().addScaledVector(dv,-1.5),Math.random()<.5?0xffb060:0xff7a2a,.18+Math.random()*.1,dv.clone().multiplyScalar(-6-Math.random()*3),.7);
     I.flame.scale.y=.7+Math.random()*.6;cap='';const a=t*.08;
-    camPos=rp.clone().addScaledVector(rad,-3.2).addScaledVector(side,Math.cos(a)*6.5).addScaledVector(dv,Math.sin(a)*3+1.2);look=rp.clone().addScaledVector(side,-1.6);}
+    camPos=rp.clone().addScaledVector(rad,-3.2).addScaledVector(side,Math.cos(a)*6.5).addScaledVector(dv,Math.sin(a)*3+1.2);look=rp.clone().addScaledVector(side,-1.6);galStep(dt,camPos,look,rad);}
   else if(t<3){const k=t/3,dv=I.C.clone().sub(I.S0).normalize();rp=I.S0.clone().lerp(I.C,k);I.ast.position.copy(I.A0.clone().lerp(I.C,k));I.ast.rotation.x+=dt;I.ast.rotation.y+=dt*.7;
     I.g.quaternion.setFromUnitVectors(Y,dv);if(Math.random()<.7)puff(rp.clone().addScaledVector(dv,-1.6),0xffb060,.22,null,.4);
     cap='Almost home…';camPos=I.C.clone().addScaledVector(P,R*1.1).addScaledVector(I.e[1],R*1.6);look=rp.clone().lerp(I.C,.35);}

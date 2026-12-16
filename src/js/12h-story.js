@@ -125,9 +125,9 @@ function debrisBuild(){const g=new THREE.Group(),rnd=debRng(20261215),Rh=DEB.Rh=
   const al=alienModel();al.scale.setScalar(2.2);g.add(al);DEB.alien={o:al,r:Rh*1.6,a:4.4,w:.35*Math.pow(1/1.6,1.5)};
   scene.add(g);DEB.g=g;}
 const _dm=new THREE.Matrix4(),_dq=new THREE.Quaternion(),_dp=new V3(),_ds=new V3();
-function debrisTick(dt){let away=false;try{away=here()!=='home';}catch(e){}const want=!!profile.homeBoom&&away;
+function debrisTick(dt){let away=false;try{away=here()!=='home';}catch(e){}const want=!!profile.homeBoom&&(away||!!DEB.at);
   if(!want){if(DEB.g)DEB.g.visible=false;return;}if(!DEB.g)debrisBuild();DEB.g.visible=true;DEB.t+=dt;
-  DEB.g.position.copy(posOf('home'));const aq=DEB.g.userData.axisQ;
+  DEB.g.position.copy(DEB.at||posOf('home'));DEB.g.scale.setScalar(DEB.sc||1);const aq=DEB.g.userData.axisQ;
   for(const S of DEB.sets){S.P.forEach((b,i)=>{const a=b.a+DEB.t*b.w;_dp.set(Math.cos(a)*b.r,b.y,Math.sin(a)*b.r).applyQuaternion(aq);_dq.setFromAxisAngle(b.ax,DEB.t*b.sp).multiply(b.q);_ds.setScalar(b.s);_dm.compose(_dp,_dq,_ds);S.im.setMatrixAt(i,_dm);});S.im.instanceMatrix.needsUpdate=true;}
   const A=DEB.alien;if(A){const a=A.a+DEB.t*A.w;A.o.position.set(Math.cos(a)*A.r,Math.sin(DEB.t*.7)*1.2,Math.sin(a)*A.r).applyQuaternion(aq);A.o.rotation.set(Math.sin(DEB.t*.5)*.6,DEB.t*.35,Math.sin(DEB.t*.31)*.5);
     const U=A.o.userData;if(U.arm)U.arm.rotation.x=-1.6+Math.sin(DEB.t*5)*.6;if(U.armL)U.armL.rotation.x=.4*Math.sin(DEB.t*2.3);if(U.shadow)U.shadow.visible=false;}}

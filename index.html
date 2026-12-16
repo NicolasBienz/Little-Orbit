@@ -4082,7 +4082,7 @@ function introUpdate(dt){
     rp=I.S0.clone().addScaledVector(rad,Math.sin(t*.9)*.12);I.g.quaternion.setFromUnitVectors(Y,dv);I.g.rotateY(t*.35);
     if(Math.random()<.8)puff(rp.clone().addScaledVector(dv,-1.5),Math.random()<.5?0xffb060:0xff7a2a,.18+Math.random()*.1,dv.clone().multiplyScalar(-6-Math.random()*3),.7);
     I.flame.scale.y=.7+Math.random()*.6;cap='';const a=t*.08;
-    camPos=rp.clone().addScaledVector(rad,-3.2).addScaledVector(side,Math.cos(a)*6.5).addScaledVector(dv,Math.sin(a)*3+1.2);look=rp.clone().addScaledVector(side,-1.6);}
+    camPos=rp.clone().addScaledVector(rad,-3.2).addScaledVector(side,Math.cos(a)*6.5).addScaledVector(dv,Math.sin(a)*3+1.2);look=rp.clone().addScaledVector(side,-1.6);galStep(dt,camPos,look,rad);}
   else if(t<3){const k=t/3,dv=I.C.clone().sub(I.S0).normalize();rp=I.S0.clone().lerp(I.C,k);I.ast.position.copy(I.A0.clone().lerp(I.C,k));I.ast.rotation.x+=dt;I.ast.rotation.y+=dt*.7;
     I.g.quaternion.setFromUnitVectors(Y,dv);if(Math.random()<.7)puff(rp.clone().addScaledVector(dv,-1.6),0xffb060,.22,null,.4);
     cap='Almost home…';camPos=I.C.clone().addScaledVector(P,R*1.1).addScaledVector(I.e[1],R*1.6);look=rp.clone().lerp(I.C,.35);}
@@ -5036,9 +5036,9 @@ function debrisBuild(){const g=new THREE.Group(),rnd=debRng(20261215),Rh=DEB.Rh=
   const al=alienModel();al.scale.setScalar(2.2);g.add(al);DEB.alien={o:al,r:Rh*1.6,a:4.4,w:.35*Math.pow(1/1.6,1.5)};
   scene.add(g);DEB.g=g;}
 const _dm=new THREE.Matrix4(),_dq=new THREE.Quaternion(),_dp=new V3(),_ds=new V3();
-function debrisTick(dt){let away=false;try{away=here()!=='home';}catch(e){}const want=!!profile.homeBoom&&away;
+function debrisTick(dt){let away=false;try{away=here()!=='home';}catch(e){}const want=!!profile.homeBoom&&(away||!!DEB.at);
   if(!want){if(DEB.g)DEB.g.visible=false;return;}if(!DEB.g)debrisBuild();DEB.g.visible=true;DEB.t+=dt;
-  DEB.g.position.copy(posOf('home'));const aq=DEB.g.userData.axisQ;
+  DEB.g.position.copy(DEB.at||posOf('home'));DEB.g.scale.setScalar(DEB.sc||1);const aq=DEB.g.userData.axisQ;
   for(const S of DEB.sets){S.P.forEach((b,i)=>{const a=b.a+DEB.t*b.w;_dp.set(Math.cos(a)*b.r,b.y,Math.sin(a)*b.r).applyQuaternion(aq);_dq.setFromAxisAngle(b.ax,DEB.t*b.sp).multiply(b.q);_ds.setScalar(b.s);_dm.compose(_dp,_dq,_ds);S.im.setMatrixAt(i,_dm);});S.im.instanceMatrix.needsUpdate=true;}
   const A=DEB.alien;if(A){const a=A.a+DEB.t*A.w;A.o.position.set(Math.cos(a)*A.r,Math.sin(DEB.t*.7)*1.2,Math.sin(a)*A.r).applyQuaternion(aq);A.o.rotation.set(Math.sin(DEB.t*.5)*.6,DEB.t*.35,Math.sin(DEB.t*.31)*.5);
     const U=A.o.userData;if(U.arm)U.arm.rotation.x=-1.6+Math.sin(DEB.t*5)*.6;if(U.armL)U.armL.rotation.x=.4*Math.sin(DEB.t*2.3);if(U.shadow)U.shadow.visible=false;}}
@@ -5085,6 +5085,39 @@ function achPop(A){let el=$('achPop');if(!el){el=document.createElement('div');e
 function renderAch(){const n=ACH.filter(a=>achGot(a.id)).length;
   $('achList').innerHTML=`<p class="mnote">${n} of ${ACH.length} unlocked</p>`+ACH.map(a=>{const got=achGot(a.id),when=got?new Date(profile.ach[a.id]).toLocaleDateString():'';
     return`<div class="ach${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div><b>${esc(a.name)}</b><span>${esc(a.desc)}</span>${got?`<small>Unlocked ${when}</small>`:''}</div></div>`;}).join('');}
+/* ---------- main menu backdrop: the planets you've already been to drift past the cruising rocket, as if it were
+   passing through your own little galaxy. Built when the menu opens, taken away when it closes. The planet the rocket
+   just left is behind the camera, so it isn't repeated; Provisional Home, once it has exploded, shows as its debris. ---------- */
+var GAL={on:false,list:[],t:0};
+const GAL_SPEED=4.5;
+function galVisited(){const v=new Set(Object.keys(profile.visited||{}));v.add('home');
+  if(profile.homeBoom||profile.newHome)v.add('nhome');if(profile.loc)v.add(profile.loc);
+  let cur='home';try{cur=here();}catch(e){}v.delete(cur);
+  return[...v].filter(id=>id==='home'||WORLDS[id]);}
+/* each planet sits at its own depth in front of the camera and slides across the view from left to right, the way the scenery goes by the left-pointing rocket, nearer ones
+   faster (parallax), then comes round again off screen. Spaced out so they turn up one after another */
+function galBuild(){galOff();GAL.on=true;GAL.t=0;GAL.list=[];
+  const ids=galVisited(),n=ids.length;if(!n)return;
+  ids.forEach((id,i)=>{let g=null,R0=10,deb=false;
+    if(id==='home'&&profile.homeBoom){deb=true;if(!DEB.g)debrisBuild();R0=DEB.Rh*3.3;}
+    else{try{const st=loadWorld(id);if(!st)return;g=buildMini(st,false);R0=g.userData.R;scene.add(g);}catch(e){console.warn('menu planet',id,e);return;}}
+    const size=deb?24:R0*2,D=80+((i*41)%5)*14,want=(5+2.4*Math.sqrt(size/20))*D/90,sc=want/R0,span=3.2*D;
+    const P={id,g,deb,sc,D,span,x0:.12*D+i*(span/n),y:((i%3)-1)*.16*D+(i%2?.05:-.05)*D,spin:new V3(Math.sin(i*2.1)*.3,1,Math.cos(i*1.3)*.3).normalize(),ang:i*1.7,w:.05+.03*(i%3)};
+    if(g){g.scale.setScalar(sc);g.traverse(o=>{o.frustumCulled=false;});}
+    GAL.list.push(P);});}
+function galOff(){if(!GAL.on)return;GAL.on=false;for(const P of GAL.list)if(P.g)scene.remove(P.g);GAL.list=[];DEB.at=null;DEB.sc=null;}
+const _gq=new THREE.Quaternion(),_gp=new V3(),_gF=new V3(),_gU=new V3(),_gR=new V3();
+/* called every frame while the title menu shows, with the menu camera's position and aim */
+function galStep(dt,camPos,look,up){if(!GAL.on)galBuild();GAL.t+=dt;
+  for(const m of minis.values()){if(m.imp)m.imp.visible=false;if(m.g.parent===scene)scene.remove(m.g);}/* the fixed sky copies would show twice */
+  _gF.copy(look).sub(camPos).normalize();_gR.crossVectors(_gF,up).normalize();_gU.crossVectors(_gR,_gF).normalize();
+  for(const P of GAL.list){const S=P.span;let x=((P.x0+GAL.t*GAL_SPEED+S/2)%S+S)%S-S/2;/* off screen at both ends, so the wrap is never seen */
+    _gp.copy(camPos).addScaledVector(_gF,P.D).addScaledVector(_gR,x).addScaledVector(_gU,P.y);
+    if(P.deb){DEB.at=_gp.clone();DEB.sc=P.sc;continue;}
+    const g=P.g;g.position.copy(_gp);P.ang+=dt*P.w;g.quaternion.setFromAxisAngle(P.spin,P.ang);
+    const U=g.userData.U;if(U){g.updateMatrixWorld(true);g.getWorldQuaternion(_gq).invert();U.uLight.value.copy(sunDir).applyQuaternion(_gq).normalize();U.uTime.value=WU.uTime.value;}
+    for(const o of g.userData.anims||[])try{o.userData.anim(clock.elapsedTime);}catch(e){}}}
+function galCheck(){if(GAL.on&&!(intro&&intro.menu))galOff();}
 /* ---------- loop ---------- */
 applyLevel();rebuild();commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
@@ -5092,7 +5125,7 @@ function frame(){
   if(document.body.classList.contains('quit')){clock.getDelta();requestAnimationFrame(frame);return;}   /* quit: nothing runs or draws */
   devTopUp();caveSync();
   hexG.visible=!!SET.hex&&!fp&&!intro;
-  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);wallCutStep(dt);debrisTick(dt);
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);wallCutStep(dt);debrisTick(dt);galCheck();
   const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
   const st=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
   if(fp){if(!fp.roll&&!ALS)fpStep(dt,fw,st);if(keys.has('KeyQ'))fpLook(-300*dt,0);}
