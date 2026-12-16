@@ -9,6 +9,8 @@ loadModel('toon','toon.json',sc=>{TOON.tpl=sc;});
 /* Sunny: the packed parts keep a scale and offset on their nodes; bake them into the shapes */
 loadModel('sunny','sunny.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tpl3=sc;
   if(TOON.cfg.model==='sunny'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}});
+loadModel('guy','guy.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tplGuy=sc;
+  if(TOON.cfg.model==='guy'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}});
 const SUNNY={skin:'#f7e0b8',mouth:'#731417',teeth:'#f7f5eb',tongue:'#db5c5c',eye:'#f7f7f2',shirt:'#ed999e',collar:'#faf5eb',shorts:'#454f80',button:'#f7d46b',glove:'#f7f7f2',shoe:'#734229',sole:'#33211a'};
 const toonGrad=(()=>{const d=new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]);const t=new THREE.DataTexture(d,3,1,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t;})();
 const toonMat=c=>new THREE.MeshToonMaterial({color:new THREE.Color(c),gradientMap:toonGrad});
@@ -81,6 +83,13 @@ function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geom
       const mk=(par,n,m)=>{const x=new THREE.Mesh(gs(n),m);x.position.copy(c).negate();par.add(x);return x;};
       const white=mk(g,'S_EyeWhite'+side,pm(P.eye,.25,{envMapIntensity:.5}));const pg=new THREE.Group();g.add(pg);mk(pg,'S_Pupil'+side,pm('#050404',.12));mk(pg,'S_Shine'+side,new THREE.MeshBasicMaterial({color:0xffffff}));mk(g,'S_Lids'+side,skin);
       g.userData={pupil:pg,shine:new THREE.Object3D(),white,s:.45};return g;});
+    smile=new THREE.Group();head.add(smile);oh=new THREE.Group();head.add(oh);cheek=[];}
+  else if(C.model==='guy'&&TOON.tplGuy){/* Guy: the player's own head from Blender (blender/guy), textured, on the classic body */
+    body.add(inked(get('T_Body'),C.shirt).translateY(.2));body.add(inked(get('T_Shorts'),C.shorts).translateY(.2));const bt=inked(get('T_Buttons'),'#f6d04a',true);bt.position.y=.2;body.add(bt);
+    head.position.y=.47;const src=TOON.tplGuy.getObjectByName('G_Head'),g=new THREE.Group(),m=new THREE.Mesh(src.geometry,new THREE.MeshStandardMaterial({map:src.material.map,roughness:.7,metalness:0,envMapIntensity:.2}));
+    /* soft shading and no ink shell: the outline shell shows through on this mesh */g.add(m);g.position.y=.27;head.add(g);
+    /* his face is painted on, so the eyes and mouth don't move: stand-ins keep the animation code happy */
+    hair=new THREE.Group();head.add(hair);eyes=[0,1].map(()=>{const e=new THREE.Group();e.userData={pupil:new THREE.Object3D(),shine:new THREE.Object3D(),s:1};head.add(e);return e;});
     smile=new THREE.Group();head.add(smile);oh=new THREE.Group();head.add(oh);cheek=[];}
   else{
   body.add(inked(get('T_Body'),C.shirt).translateY(.2));body.add(inked(get('T_Shorts'),C.shorts).translateY(.2));const bt=inked(get('T_Buttons'),'#f6d04a',true);bt.position.y=.2;body.add(bt);
