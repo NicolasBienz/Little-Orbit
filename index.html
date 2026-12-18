@@ -439,6 +439,37 @@ body.quit #c{visibility:hidden}
 /* Little's name in the character list, in the main menu's bouncing yellow letters */
 .lookrow button.littleBtn{padding:4px 12px}
 .tiLittle.mini{font-size:22px;margin:0;display:inline-flex}
+/* ---------- the Diary (J): a leather notebook, two paper pages and ribbon bookmarks down the right edge ---------- */
+#diary{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(20,14,8,.45),rgba(8,5,2,.78))}#diary[hidden]{display:none}
+#diary .dBook{position:relative;width:min(1040px,88vw,150vh);aspect-ratio:1.5;display:grid;grid-template-columns:1fr 1fr;padding:16px 18px;border-radius:16px 22px 22px 16px;
+  background:radial-gradient(circle at 30% 20%,#7a4b2a,#4a2a16 70%,#3a2010);box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 0 0 3px #2a170a,inset 0 0 0 7px #8a5a34,inset 0 0 0 9px #2a170a;
+  animation:dOpen .45s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes dOpen{from{transform:scale(.6) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+#diary .dPage{position:relative;overflow:auto;padding:22px 26px;color:#3a2a1a;font-family:"Segoe Print","Bradley Hand","Comic Sans MS","Chalkboard SE",cursive;
+  background:linear-gradient(#0000 0 0),repeating-linear-gradient(#0000 0 27px,rgba(70,110,160,.18) 27px 28px),#f1e6cc;scrollbar-width:thin;scrollbar-color:#b89b6e #0000}
+#diary .dL{border-radius:8px 2px 2px 8px;box-shadow:inset -26px 0 30px -18px rgba(60,35,10,.55),inset 0 0 40px rgba(120,80,30,.18)}
+#diary .dR{border-radius:2px 8px 8px 2px;box-shadow:inset 26px 0 30px -18px rgba(60,35,10,.55),inset 0 0 40px rgba(120,80,30,.18);display:flex;flex-direction:column;align-items:center;text-align:center}
+#diary .dL::before{content:"";position:absolute;left:44px;top:0;bottom:0;border-left:2px solid rgba(200,70,60,.35)}
+#diary .turn{animation:dTurn .38s ease-out}@keyframes dTurn{from{opacity:0;transform:perspective(900px) rotateY(-12deg) translateX(14px)}to{opacity:1;transform:none}}
+#diary h2{margin:0 0 2px 30px;font-size:30px;font-weight:700;color:#2e2014}#diary .dCount{margin:0 0 12px 30px;font-size:14px;opacity:.75}
+#diary .dGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-left:30px}
+#diary .dCard{font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 8px;background:rgba(255,250,235,.55);
+  border:2px dashed rgba(90,60,30,.35);border-radius:10px;transform:rotate(var(--r,0deg));transition:transform .15s,background .15s}
+#diary .dCard:nth-child(3n+1){--r:-1.2deg}#diary .dCard:nth-child(3n+2){--r:.8deg}#diary .dCard:hover{transform:scale(1.05) rotate(0)}
+#diary .dCard.on{background:#fffaf0;border:2px solid #6a4320;box-shadow:2px 3px 0 rgba(90,60,30,.35)}
+#diary .dCard small{font-size:11px;opacity:.7;align-self:flex-start}#diary .dCard img{width:72px;height:72px;object-fit:contain}
+#diary .dCard span{font-size:13px;line-height:1.15;text-align:center}#diary .dCard.lock span{opacity:.55;letter-spacing:2px}
+#diary .dCard i,#diary .dPic i{font-style:normal;font-size:44px;opacity:.4;width:72px;height:72px;display:grid;place-items:center}
+#diary .dPic{width:min(250px,60%);aspect-ratio:1;margin-top:6px;display:grid;place-items:center;background:radial-gradient(circle,rgba(255,255,255,.7),#0000 70%);border-radius:50%}
+#diary .dPic img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(3px 5px 0 rgba(60,40,20,.25))}
+#diary h3{margin:8px 0 6px;font-size:26px;color:#2e2014}#diary h3 small{display:block;font-size:13px;opacity:.65;font-weight:400}
+#diary .dR p{margin:4px 0;font-size:16px;line-height:28px;max-width:34em}#diary .dWhen{font-size:13px!important;opacity:.7;margin-top:10px!important}#diary .dHint{opacity:.7;font-style:italic}
+#diary .dMarks{position:absolute;right:-46px;top:46px;display:flex;flex-direction:column;gap:8px;z-index:-1}
+#diary .dMarks button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;width:40px;padding:12px 6px 14px 14px;color:#fff6e2;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,#000),var(--c) 35%);border-radius:0 9px 9px 0;box-shadow:3px 3px 0 rgba(0,0,0,.35);transform:translateX(-8px);transition:transform .18s}
+#diary .dMarks button:hover{transform:translateX(-2px)}#diary .dMarks button.on{transform:translateX(6px);filter:brightness(1.12)}
+#diary .dMarks b{writing-mode:vertical-rl;font:600 15px "Segoe Print","Bradley Hand","Comic Sans MS",cursive;letter-spacing:1px}#diary .dMarks span{font-size:18px}
+#diary .dX{all:unset;cursor:pointer;position:absolute;top:-14px;right:-14px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#2a170a;color:#f1e6cc;font-size:16px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
 </style>
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -457,7 +488,7 @@ body.quit #c{visibility:hidden}
   </div>
 </header>
 
-<div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><h2>Menu</h2><span class="mh"><button id="mainMenu" title="Back to the title screen">Main menu</button><button id="unstuck" title="Move you to the nearest free spot">Unstuck</button><button id="menuX">Resume</button></span></header>
+<div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><h2>Menu</h2><span class="mh"><button id="diaryBtn" title="Your Diary of planets, creatures and tools (J)">📔 Diary</button><button id="mainMenu" title="Back to the title screen">Main menu</button><button id="unstuck" title="Move you to the nearest free spot">Unstuck</button><button id="menuX">Resume</button></span></header>
 <div id="menuTabs" role="tablist"><button role="tab" data-m="set" aria-selected="true">Settings</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button><button role="tab" data-m="tut" aria-selected="false">Tutorial</button></div>
 <div id="achList" hidden></div>
 <div id="menuSet"><label>Volume <output id="oVol"></output><input id="sVol" type="range" min="0" max="100" step="1"></label>
@@ -2451,6 +2482,7 @@ addEventListener('keydown',e=>{
   /* Esc closes whatever inventory or storage is open first, before it would open the Esc menu */
   if(e.code==='Escape'&&!$('rinv').hidden){$('rinvX').click();return;}
   if(e.code==='Escape'&&!$('inv').hidden&&$('menuWrap').hidden){e.preventDefault();closeInv();return;}
+  if((e.code==='Escape'||e.code==='KeyJ')&&!$('diary').hidden){e.preventDefault();closeDiary();return;}
   if(e.code==='Escape'&&!$('rocket').hidden){$('rkX').click();return;}
   if(e.code==='Escape'&&!$('menuWrap').hidden){closeMenu();return;}
   if((e.code==='Tab'||e.code==='Escape')&&!$('pins').hidden){e.preventDefault();togglePins();return;}
@@ -2460,6 +2492,7 @@ addEventListener('keydown',e=>{
   if(intro){if(k==='Escape')endIntro();return;}
   if(k==='Escape'&&!$('menuWrap').hidden){closeMenu();return;}
   if(k==='KeyI'&&!e.ctrlKey){$('inv').hidden?openInv():closeInv();return;}
+  if(k==='KeyJ'&&!e.ctrlKey){openDiary();return;}
   if(k==='Tab'){e.preventDefault();togglePins();return;}
   if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit&&state.visit!=='nhome')return toast(`You're visiting ${worldName(here())} · you can only build at home`);if(fp)exitFP();else enterFP();return;}
   if(k==='KeyF'&&!e.ctrlKey&&!intro){toggleFriends();return;}
@@ -4079,7 +4112,7 @@ function fpLook(mx,my){const k=.0025*SET.sens/100;fp.f.applyAxisAngle(fp.p,-mx*k
   if(fp.sit&&!fp.tp){const a=sitLookYaw();if(Math.abs(a)>Math.PI/2)fp.f.copy(fp.sit.f).applyAxisAngle(fp.p,Math.sign(a)*Math.PI/2).normalize();}}
 /* how far the look is turned from the way the sofa faces, + to the left */
 function sitLookYaw(){const f=fp.sit.f,l=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return Math.atan2(new V3().crossVectors(f,l).dot(fp.p),f.dot(l));}
-function fpStep(dt,fw,st){if(fp.sit){if(fw||st)sofaStand();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden)return;const sp=(fp.swim?1.7*Math.max(.3,Math.cos(fp.pitch)):keys.has('ShiftLeft')||keys.has('ShiftRight')?6:3)*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
+function fpStep(dt,fw,st){if(fp.sit){if(fw||st)sofaStand();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.swim?1.7*Math.max(.3,Math.cos(fp.pitch)):keys.has('ShiftLeft')||keys.has('ShiftRight')?6:3)*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
   const mv=new V3().addScaledVector(fp.f,fw).addScaledVector(right,st).normalize().multiplyScalar(sp);
   const tryMove=m=>{if(m.lengthSq()<1e-10)return false;const q=new THREE.Quaternion().setFromAxisAngle(new V3().crossVectors(fp.p,m).normalize(),m.length()/R),np=fp.p.clone().applyQuaternion(q).normalize();
     if(fpCross(fp.p,np,fp.y))return false;
@@ -4154,7 +4187,7 @@ function lookDelta(e){const dx=e.movementX||0,dy=e.movementY||0,m=Math.hypot(dx,
   mOdd=0;mAvg=mAvg*.75+m*.25;return[dx,dy];}
 document.addEventListener('pointerlockchange',()=>{mFresh=true;mAvg=0;mOdd=0;});
 document.addEventListener('mousemove',e=>{if(fp&&!$('inv').hidden)return;if(document.pointerLockElement!==canvas)return;const D=lookDelta(e);if(!D)return;e={movementX:D[0],movementY:D[1]};if(fp&&fp.inRocket&&document.pointerLockElement===canvas){rocketLook(e.movementX,e.movementY);return;}if(scope&&document.pointerLockElement===canvas){scopeLook(e.movementX,e.movementY);return;}if(fp&&document.pointerLockElement===canvas)fpLook(e.movementX,e.movementY);});
-document.addEventListener('pointerlockchange',()=>{if(fp&&document.pointerLockElement!==canvas)setTimeout(()=>{if(fp&&!document.pointerLockElement&&$('inv').hidden&&$('pins').hidden&&$('craft').hidden&&$('rocket').hidden&&$('rinv').hidden&&$('menuWrap').hidden&&!fp.inRocket&&!scope&&!flight&&!ALS&&$('friends').hidden)openMenu();},60);});
+document.addEventListener('pointerlockchange',()=>{if(fp&&document.pointerLockElement!==canvas)setTimeout(()=>{if(fp&&!document.pointerLockElement&&$('inv').hidden&&$('diary').hidden&&$('pins').hidden&&$('craft').hidden&&$('rocket').hidden&&$('rinv').hidden&&$('menuWrap').hidden&&!fp.inRocket&&!scope&&!flight&&!ALS&&$('friends').hidden)openMenu();},60);});
 $('bWalk').onclick=()=>enterFP();$('bEdit').onclick=()=>{if(state.visit&&state.visit!=='nhome')return toast(`You're visiting ${worldName(here())} · you can only build at home`);exitFP();};
 
 /* ---------- inventory and crafting ----------
@@ -5810,6 +5843,96 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   const mid=.5*S,flip=st.roll!=null?st.roll:st.flip;T.mov.position.set(0,mid+Math.abs(Math.sin(T.ph))*.035*S*T.amp,0);
   T.mov.rotation.set(-T.swim*1.1,0,0);if(flip!=null){const k=Math.min(1,Math.max(0,flip))*Math.PI*2;if(TOON.cfg.dj==='spin')T.mov.rotation.y=k;else T.mov.rotation.x-=k;}
   T.mov.children.forEach(c=>{if(c.isMesh)c.position.y=-mid;});T.hips.position.y=-mid;}
+/* ---------- the Diary (J): a Pokédex-like notebook of the planets, creatures and tools you've found ----------
+   A leather book with three ribbon bookmarks down its right edge (Planets, Creatures, Tools), like the survival guide in
+   The Forest: click one to turn to that section. The left page lists the entries, numbered; ones you haven't found yet are a
+   dark silhouette and "???". Click one to read about it on the right page. What you've found is kept in profile.diary
+   ({p,c,t}: id → when you first found it), filled in by diaryTick: planets you've been to or unlocked, creatures you've
+   been near and tools you've had. The pictures are drawn from the game's own models with a small renderer of their own. */
+const DIARY_SEC=[{id:'p',name:'Planets',icon:'🪐',col:'#b8432f'},{id:'c',name:'Creatures',icon:'🐾',col:'#3f7d3a'},{id:'t',name:'Tools',icon:'🪓',col:'#2f5f8f'}];
+const DIARY_PLANET_COL={home:['#7fd36a','#2f6fa8'],nhome:['#9fe07a','#2a86c0'],pip:['#e8d36a','#5a9a3a']};
+function diaryPlanets(){const nh=profile.newHome;return[
+  {id:'home',name:'Provisional Home',desc:()=>profile.homeBoom?'Where it all began: the little planet you woke up on. It isn\'t there any more. It blew to pieces as you left, and the bits still drift in the sky.':'Where it all began: the little planet you woke up on.',hint:'Where you start.'},
+  {id:'nhome',name:nh&&nh.name||'New Home',desc:()=>nh?`Your home, made to order with the rocket's planet scanner: ${nh.size} m across, ${nh.water}% water. Wild plants grow here, and a certain monkey wanders about.`:'Your new home.',hint:'Find a new home with the rocket\'s planet scanner.'},
+  {id:'pip',name:FRIEND.planet,desc:()=>`${FRIEND.name}'s farm. Crops grow on the real clock while ${FRIEND.name} walks his rounds. Watch through a telescope, or fly there in your rocket.`,hint:'A friend lives out there. Fly over in your rocket.'},
+  ...STORY_WORLDS.map(w=>({id:w.id,name:w.name,desc:()=>w.blurb+(w.live?'':' Nobody has landed there yet.'),hint:'Unlock it from the rocket.'}))];}
+function diaryCreatures(){return[
+  {id:'monkey',name:'Cool Ass Monkey',model:'monkey',desc:'CAM for short. Wanders the planet as if he owns it, a third of your height and twice as cool. Doesn\'t follow orders.',hint:'Something small and cool wanders around at home.'},
+  {id:'alien',name:'Green alien helper',model:'alien',desc:'A little green alien who floats about whistling a tune and nodding along to it. Bring him a hammer and he builds things for you.',hint:'Someone at home needs rescuing.'},
+  {id:'fish',name:'Winged alien fish',model:'fish',desc:'Swims in lakes and rivers and now and then leaps out to glide on little dragon wings. Comes in crimson, green, light blue and purple. A spear catches one.',hint:'Something swims in the lakes.'},
+  {id:'pip',name:FRIEND.name,draw:'pip',desc:`Your farmer friend on ${FRIEND.planet}. Always out and about, tending his crops.`,hint:'A friend lives on another planet.'},
+  {id:'slim',name:'Slim',draw:'slim',desc:'Lanky, in a trench coat with his hat pulled low, leaning on a wall in Inkwell. He knows things, and he\'ll tell you, pal.',hint:'Somebody hangs around in the ink-drawn city.'},
+  {id:'newsie',name:'Newsboy',draw:'newsie',desc:'Sells the papers on the streets of Inkwell and shouts the headlines at anyone who passes.',hint:'Somebody hangs around in the ink-drawn city.'}];}
+function diaryTools(){return RECIPES.map(r=>({id:r.id,name:r.name,desc:r.note+'. Made from '+Object.entries(r.need).map(([k,v])=>v+' '+(v===1?{sticks:'stick',pebbles:'small rock',leaves:'leaf'}[k]||(INV.find(x=>x[0]===k)||[k,k])[1].toLowerCase():(INV.find(x=>x[0]===k)||[k,k])[1].toLowerCase())).join(', ')+'.',hint:'Craft it in your inventory (I).'}));}
+const DY={sec:'p',sel:{p:0,c:0,t:0},t:0,pics:{},R:null,first:true};
+function diaryData(){const d=profile.diary=profile.diary||{};d.p=d.p||{};d.c=d.c||{};d.t=d.t||{};return d;}
+function diaryList(s){return s==='p'?diaryPlanets():s==='c'?diaryCreatures():diaryTools();}
+/* ---- what you've found ---- */
+function planetFound(id){if(id==='home')return true;if(id==='nhome')return!!(profile.newHome||profile.homeBoom);const v=profile.visited||{};if(v[id]||profile.loc===id)return true;
+  return Array.isArray(profile.story)&&profile.story.includes(id)||id==='noir'&&!!profile.noir;}
+function diaryTick(dt){DY.t-=dt;if(DY.t>0)return;DY.t=.5;const D=diaryData();let ch=false,news=[];
+  const see=(s,id,name)=>{if(D[s][id])return;D[s][id]=Date.now();ch=true;if(!DY.first)news.push(name);};
+  for(const p of diaryPlanets())if(planetFound(p.id))see('p',p.id,p.name);
+  for(const r of RECIPES)if((profile.res[r.id]||0)>0)see('t',r.id,r.name);
+  let at='';try{at=here();}catch(e){}
+  if(at==='pip')see('c','pip',FRIEND.name);
+  if(fp&&typeof avatar!=='undefined'){const me=avatar.position,near=(o,r)=>o&&o.visible!==false&&o.position.distanceTo(me)<r;
+    if(typeof MONKEY!=='undefined'&&near(MONKEY.g,10))see('c','monkey','Cool Ass Monkey');
+    if(typeof alien!=='undefined'&&alien.parent&&near(alien,10))see('c','alien','Green alien helper');
+    if(typeof fishes!=='undefined')for(const F of fishes)if(F.m&&!F.gone&&F.m.position.distanceTo(me)<12){see('c','fish','Winged alien fish');break;}
+    if(typeof flats!=='undefined'&&flats)for(const id of['slim','newsie'])if(near(flats[id],10))see('c',id,id==='slim'?'Slim':'Newsboy');}
+  DY.first=false;if(ch){saveProfile();if(!$('diary').hidden)diaryRender();}
+  for(const n of news)toast(`📔 New in your Diary: ${n} · press J`);}
+/* ---- pictures ---- */
+function diaryRen(){if(DY.R)return DY.R;const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(256,256,false);r.outputColorSpace=THREE.SRGBColorSpace;
+  const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xfff4e0,0x6a5a48,1.7));const d=new THREE.DirectionalLight(0xffffff,1.8);d.position.set(2,3,4);sc.add(d);
+  return DY.R={r,sc,cam:new THREE.PerspectiveCamera(28,1,.01,100)};}
+function diaryShot(src,{yaw=.55,roll=0,pitch=.18}={}){const{r,sc,cam}=diaryRen(),o=src.clone(true);o.position.set(0,0,0);o.quaternion.identity();o.scale.setScalar(1);o.visible=true;
+  const h=new THREE.Group();o.rotation.set(0,yaw,roll);h.add(o);o.traverse(m=>{if(m.isSprite||m.isLight||m.isPoints)m.visible=false;if(m.isMesh&&m.material&&m.material.transparent&&m.material.opacity<.6)m.visible=false;});sc.add(h);h.updateMatrixWorld(true);
+  const bb=new THREE.Box3();o.traverse(m=>{if(m.isMesh&&m.visible){m.geometry.computeBoundingBox();bb.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld));}});
+  const c=bb.getCenter(new V3()),rad=bb.getSize(new V3()).length()/2||1,dist=rad/Math.sin(14*Math.PI/180);
+  cam.position.set(c.x,c.y+Math.sin(pitch)*dist,c.z+Math.cos(pitch)*dist);cam.near=dist/50;cam.far=dist*3;cam.updateProjectionMatrix();cam.lookAt(c);r.render(sc,cam);sc.remove(h);
+  /* crop to what was drawn and fit it to the picture, so long thin things and small ones fill it alike */
+  const tmp=document.createElement('canvas');tmp.width=tmp.height=256;const tx=tmp.getContext('2d');tx.drawImage(r.domElement,0,0);const px=tx.getImageData(0,0,256,256).data;
+  let x0=256,y0=256,x1=-1,y1=-1;for(let y=0;y<256;y++)for(let x=0;x<256;x++)if(px[(y*256+x)*4+3]>16){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  if(x1<0)return null;const w=x1-x0+1,hh=y1-y0+1,k=224/Math.max(w,hh);return diaryCanvas(x=>x.drawImage(tmp,x0,y0,w,hh,128-w*k/2,128-hh*k/2,w*k,hh*k));}
+function diaryCanvas(f){const cv=document.createElement('canvas');cv.width=cv.height=256;f(cv.getContext('2d'));return cv;}
+function diaryPlanetPic(id){const w=STORY_WORLDS.find(x=>x.id===id),[a,b]=w?w.c:DIARY_PLANET_COL[id]||['#ccc','#555'];
+  return diaryCanvas(x=>{const g=x.createRadialGradient(100,96,10,128,128,112);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.beginPath();x.arc(128,128,100,0,7);x.fill();
+    /* ink: a few continents and a line round the edge, as if drawn in the book */
+    x.save();x.beginPath();x.arc(128,128,100,0,7);x.clip();x.globalAlpha=.28;x.fillStyle=b;let s=[...id].reduce((h,c)=>h*31+c.charCodeAt(0)|0,7);const rnd=()=>((s=s*16807%2147483647)&65535)/65536;
+    for(let i=0;i<5;i++){x.beginPath();x.ellipse(50+rnd()*156,50+rnd()*156,14+rnd()*30,8+rnd()*18,rnd()*3,0,7);x.fill();}x.restore();
+    if(id==='home'&&profile.homeBoom){x.strokeStyle='#2a1a10';x.lineWidth=4;x.beginPath();x.moveTo(70,60);x.lineTo(118,118);x.lineTo(96,170);x.moveTo(118,118);x.lineTo(190,110);x.lineTo(206,150);x.stroke();}
+    x.strokeStyle='#2a1d12';x.lineWidth=5;x.beginPath();x.arc(128,128,100,0,7);x.stroke();});}
+function diaryPic(s,e){const k=s+':'+e.id;if(DY.pics[k])return DY.pics[k];let cv=null;
+  try{if(s==='p')cv=diaryPlanetPic(e.id);
+    else if(s==='c'){if(e.model&&MODEL[e.model])cv=diaryShot(MODEL[e.model],{yaw:e.id==='fish'?1.1:.45});
+      else if(e.draw==='slim'||e.draw==='newsie'){const im=flatTex(e.draw).image;cv=diaryCanvas(x=>{const k2=236/im.height;x.drawImage(im,128-im.width*k2/2,10,im.width*k2,im.height*k2);});}
+      else if(e.draw==='pip')cv=diaryCanvas(x=>{x.font='170px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(FRIEND.emoji,128,140);});}
+    else{const src={axe:AXE.tpl,pickaxe:PICK.tpl,hammer:toolVM.hammer,hoe:toolVM.hoe,spear:typeof spearVM!=='undefined'?spearVM:null}[e.id];
+      if(src)cv=diaryShot(src,{yaw:.9,roll:-.75,pitch:.05});
+      else cv=diaryCanvas(x=>{/* a coil of rope */x.strokeStyle='#a07a3e';x.lineWidth=14;for(let i=0;i<4;i++){x.beginPath();x.ellipse(128,150-i*16,84-i*6,40-i*3,0,0,7);x.stroke();}x.strokeStyle='#5a3f1c';x.lineWidth=3;for(let i=0;i<4;i++){x.beginPath();x.ellipse(128,150-i*16,84-i*6,40-i*3,0,0,7);x.stroke();}});}
+  }catch(err){console.warn('diary picture',k,err);}
+  if(!cv)return null;const pic={url:cv.toDataURL(),dark:diaryCanvas(x=>{x.drawImage(cv,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#2b2018';x.fillRect(0,0,256,256);}).toDataURL()};
+  return DY.pics[k]=pic;}
+/* ---- the book ---- */
+document.body.insertAdjacentHTML('beforeend',`<div id="diary" hidden><div class="dBook" role="dialog" aria-label="Diary"><div class="dPage dL" id="dLeft"></div><div class="dPage dR" id="dRight"></div>
+  <nav class="dMarks">${DIARY_SEC.map(s=>`<button data-s="${s.id}" style="--c:${s.col}" title="${s.name}"><span>${s.icon}</span><b>${s.name}</b></button>`).join('')}</nav><button class="dX" title="Close (J)">✕</button></div></div>`);
+function diaryRender(turn){const s=DY.sec,L=diaryList(s),D=diaryData()[s],sec=DIARY_SEC.find(x=>x.id===s),n=L.filter(e=>D[e.id]).length;
+  DY.sel[s]=Math.min(DY.sel[s],L.length-1);const e=L[DY.sel[s]],got=!!D[e.id],num=i=>'No. '+String(i+1).padStart(2,'0');
+  document.querySelectorAll('#diary .dMarks button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+  $('dLeft').innerHTML=`<h2>${sec.name}</h2><p class="dCount">Found ${n} of ${L.length}</p><div class="dGrid">${L.map((x,i)=>{const ok=!!D[x.id],p=diaryPic(s,x);
+    return`<button class="dCard${ok?'':' lock'}${i===DY.sel[s]?' on':''}" data-i="${i}"><small>${num(i)}</small>${p?`<img src="${ok?p.url:p.dark}" alt="">`:'<i>?</i>'}<span>${ok?esc(x.name):'???'}</span></button>`;}).join('')}</div>`;
+  const p=diaryPic(s,e),when=got?new Date(D[e.id]).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'}):'';
+  $('dRight').innerHTML=`<div class="dPic${got?'':' lock'}">${p?`<img src="${got?p.url:p.dark}" alt="">`:'<i>?</i>'}</div><h3><small>${num(DY.sel[s])}</small> ${got?esc(e.name):'???'}</h3>
+    ${got?`<p>${esc(typeof e.desc==='function'?e.desc():e.desc)}</p><p class="dWhen">First found ${when}</p>`:`<p class="dHint">Not found yet.</p><p class="dHint">${esc(e.hint)}</p>`}`;
+  if(turn){const r=$('dRight'),l=$('dLeft');[l,r].forEach(el=>{el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn');});}}
+function openDiary(){const el=$('diary');if(!el.hidden)return;diaryTick(1);el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}diaryRender();sfx('pick');}
+function closeDiary(){const el=$('diary');if(el.hidden)return;el.hidden=true;canvas.focus();}
+$('diary').addEventListener('click',e=>{const m=e.target.closest('.dMarks button');if(m){if(DY.sec!==m.dataset.s){DY.sec=m.dataset.s;diaryRender(true);sfx('pick');}return;}
+  const c=e.target.closest('.dCard');if(c){DY.sel[DY.sec]=+c.dataset.i;diaryRender();return;}
+  if(e.target.closest('.dX')||e.target.id==='diary')closeDiary();});
+$('diaryBtn').addEventListener('click',()=>{closeMenu();openDiary();});
 /* ---------- loop ---------- */
 applyLevel();rebuild();commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
@@ -5817,7 +5940,7 @@ function frame(){
   if(document.body.classList.contains('quit')){clock.getDelta();requestAnimationFrame(frame);return;}   /* quit: nothing runs or draws */
   devTopUp();caveSync();
   hexG.visible=!!SET.hex&&!fp&&!intro;
-  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);wallCutStep(dt);debrisTick(dt);galCheck();hingeTick(dt);if(typeof monkeyUpdate==='function')monkeyUpdate(dt);if(typeof alienTunes==='function')alienTunes(dt);fineG.visible=!!SET.hex&&!fp;objIconsTick();/* the fine floor grid shows with G, in the builder */
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);wallCutStep(dt);debrisTick(dt);galCheck();hingeTick(dt);if(typeof monkeyUpdate==='function')monkeyUpdate(dt);try{diaryTick(dt);}catch(e){}if(typeof alienTunes==='function')alienTunes(dt);fineG.visible=!!SET.hex&&!fp;objIconsTick();/* the fine floor grid shows with G, in the builder */
   const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
   const st=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
   if(fp){if(!fp.roll&&!ALS)fpStep(dt,fw,st);if(keys.has('KeyQ'))fpLook(-300*dt,0);}

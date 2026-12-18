@@ -127,6 +127,7 @@ addEventListener('keydown',e=>{
   /* Esc closes whatever inventory or storage is open first, before it would open the Esc menu */
   if(e.code==='Escape'&&!$('rinv').hidden){$('rinvX').click();return;}
   if(e.code==='Escape'&&!$('inv').hidden&&$('menuWrap').hidden){e.preventDefault();closeInv();return;}
+  if((e.code==='Escape'||e.code==='KeyJ')&&!$('diary').hidden){e.preventDefault();closeDiary();return;}
   if(e.code==='Escape'&&!$('rocket').hidden){$('rkX').click();return;}
   if(e.code==='Escape'&&!$('menuWrap').hidden){closeMenu();return;}
   if((e.code==='Tab'||e.code==='Escape')&&!$('pins').hidden){e.preventDefault();togglePins();return;}
@@ -136,6 +137,7 @@ addEventListener('keydown',e=>{
   if(intro){if(k==='Escape')endIntro();return;}
   if(k==='Escape'&&!$('menuWrap').hidden){closeMenu();return;}
   if(k==='KeyI'&&!e.ctrlKey){$('inv').hidden?openInv():closeInv();return;}
+  if(k==='KeyJ'&&!e.ctrlKey){openDiary();return;}
   if(k==='Tab'){e.preventDefault();togglePins();return;}
   if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit&&state.visit!=='nhome')return toast(`You're visiting ${worldName(here())} · you can only build at home`);if(fp)exitFP();else enterFP();return;}
   if(k==='KeyF'&&!e.ctrlKey&&!intro){toggleFriends();return;}
