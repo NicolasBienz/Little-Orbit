@@ -10,10 +10,13 @@ const plantLeafTex=(()=>{const c=document.createElement('canvas');c.width=64;c.h
   for(let v=14;v<h-6;v+=12)for(const sx of[-1,1]){x.beginPath();x.moveTo(w/2,v);x.quadraticCurveTo(w/2+sx*w*.2,v+5,w/2+sx*w*.45,v+15);x.stroke();}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
 /* the breeze: the higher up a plant a vertex is, the more it sways, each plant out of step with its neighbours */
-function plantSway(m){m.onBeforeCompile=sh=>{sh.uniforms.uT=PLANT_U.uT;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+function plantSway(m,amp=1){m.onBeforeCompile=sh=>{sh.uniforms.uT=PLANT_U.uT;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     {vec3 wp=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;float ph=dot(wp,vec3(1.7,2.3,1.1));float h=max(transformed.y,0.);
-     transformed.x+=h*h*.12*sin(uT*1.6+ph);transformed.z+=h*h*.09*sin(uT*1.3+ph*1.7);}`);};m.customProgramCacheKey=()=>'plantsway';return m;}
+     transformed.x+=h*h*(${(.12*amp).toFixed(4)})*sin(uT*1.6+ph);transformed.z+=h*h*(${(.09*amp).toFixed(4)})*sin(uT*1.3+ph*1.7);}`);};m.customProgramCacheKey=()=>'plantsway'+amp;return m;}
 const PLANT_LEAF_M=plantSway(new THREE.MeshStandardMaterial({vertexColors:true,map:plantLeafTex,side:THREE.DoubleSide,roughness:.7}));
+/* bushes are taller and woodier, so they sway less */
+const BUSH_LEAF_M=plantSway(new THREE.MeshStandardMaterial({vertexColors:true,map:plantLeafTex,side:THREE.DoubleSide,roughness:.75}),.3);
+const BUSH_BLOOM_M=plantSway(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.55}),.3);
 const PLANT_BLOOM_M=plantSway(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.55}));
 /* a leaf blade: a strip that leaves the stem at angle tilt (from upright) and droops by bend, widest a little below
    the middle, pointing out along yaw */
@@ -43,11 +46,15 @@ function makePlant(rec){const v=rec?.v??0,sc=rec?.sc||1;
     for(let k=0;k<5;k++)L.push(leafBlade(.18+rnd()*.08,.07,.9+rnd()*.4,.4,rnd()*6.28,0x467f34));
     for(let k=0;k<n;k++){const yaw=rnd()*6.28,tilt=.05+rnd()*.25,h=.32+rnd()*.25;L.push(leafBlade(h,.014,tilt,.1,yaw,0x4f8a38));
       const x=Math.sin(tilt)*h*Math.cos(yaw),z=-Math.sin(tilt)*h*Math.sin(yaw),y=Math.cos(tilt)*h;B.push(flowerHead(x,y,z,.085+rnd()*.025,col,tilt*.6,yaw));}}
-  else{const col=FLOWER_COLS[Math.floor(rnd()*FLOWER_COLS.length)];
-    for(let k=0;k<4;k++){const a=rnd()*6.28,r=.12+rnd()*.12;L.push(plantBlob(.2+rnd()*.08,0x35702d,Math.cos(a)*r,.2+rnd()*.12,Math.sin(a)*r));}
-    for(let k=0;k<14;k++){const a=rnd()*6.28,e=rnd()*1.1,r=.3;B.push(plantBlob(.035,col,Math.cos(a)*Math.cos(e)*r*1.05,.24+Math.sin(e)*r*.9,Math.sin(a)*Math.cos(e)*r*1.05,0));}}
+  else{/* flowering bush: one of three leafy clumps made in Blender (blender/bush/make_bush.py, about 1.1 tall),
+     shared by every bush, turned to its own angle, with flowers dotted over its upper half */
+    const col=FLOWER_COLS[Math.floor(rnd()*FLOWER_COLS.length)],which=Math.floor(rnd()*3),turn=rnd()*6.28,n=9+Math.floor(rnd()*6);
+    useModel('bush',sc=>{const src=sc.getObjectByName('Bush'+which)||sc.children[0];const m=new THREE.Mesh(src.geometry,BUSH_LEAF_M);m.rotation.y=turn;
+      m.userData.own=1;m.castShadow=true;m.onBeforeRender=()=>{PLANT_U.uT.value=performance.now()/1000;};G.add(m);});
+    for(let k=0;k<n;k++){const a=rnd()*6.28,e=.2+rnd()*1.15,x=Math.cos(a)*Math.cos(e)*.6,z=Math.sin(a)*Math.cos(e)*.6,y=.46+Math.sin(e)*.5;
+      B.push(flowerHead(x,y,z,.07+rnd()*.02,col,(Math.PI/2-e)*.7,-a));}}
   if(L.length){const m=new THREE.Mesh(mergeGeometries(L,false),PLANT_LEAF_M);m.onBeforeRender=()=>{PLANT_U.uT.value=performance.now()/1000;};G.add(m);L.forEach(g=>g.dispose());}
-  if(B.length){const m=new THREE.Mesh(mergeGeometries(B,false),PLANT_BLOOM_M);G.add(m);B.forEach(g=>g.dispose());}
+  if(B.length){const m=new THREE.Mesh(mergeGeometries(B,false),v===4?BUSH_BLOOM_M:PLANT_BLOOM_M);G.add(m);B.forEach(g=>g.dispose());}
   G.scale.setScalar(sc);G.traverse(o=>{if(o.isMesh){o.userData.own=1;o.castShadow=true;}});return G;}
 /* scatter plants over a planet in little patches, clear of water, lots and other things */
 function genPlants(st){const R0=(st.size||20)/2,keepR=R;R=R0;let n=0;
