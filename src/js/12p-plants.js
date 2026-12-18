@@ -16,6 +16,8 @@ function plantSway(m,amp=1){m.onBeforeCompile=sh=>{sh.uniforms.uT=PLANT_U.uT;sh.
 const PLANT_LEAF_M=plantSway(new THREE.MeshStandardMaterial({vertexColors:true,map:plantLeafTex,side:THREE.DoubleSide,roughness:.7}));
 /* bushes are taller and woodier, so they sway less */
 const BUSH_LEAF_M=plantSway(new THREE.MeshStandardMaterial({vertexColors:true,map:plantLeafTex,side:THREE.DoubleSide,roughness:.75}),.3);
+/* the bush's ink line: a slightly fatter shell of its puffs, drawn back faces only, so a dark rim shows round the edge */
+const BUSH_INK_M=plantSway(new THREE.MeshBasicMaterial({color:0x12210f,side:THREE.BackSide}),.3);
 const BUSH_BLOOM_M=plantSway(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.55}),.3);
 const PLANT_BLOOM_M=plantSway(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.55}));
 /* a leaf blade: a strip that leaves the stem at angle tilt (from upright) and droops by bend, widest a little below
@@ -46,13 +48,14 @@ function makePlant(rec){const v=rec?.v??0,sc=rec?.sc||1;
     for(let k=0;k<5;k++)L.push(leafBlade(.18+rnd()*.08,.07,.9+rnd()*.4,.4,rnd()*6.28,0x467f34));
     for(let k=0;k<n;k++){const yaw=rnd()*6.28,tilt=.05+rnd()*.25,h=.32+rnd()*.25;L.push(leafBlade(h,.014,tilt,.1,yaw,0x4f8a38));
       const x=Math.sin(tilt)*h*Math.cos(yaw),z=-Math.sin(tilt)*h*Math.sin(yaw),y=Math.cos(tilt)*h;B.push(flowerHead(x,y,z,.085+rnd()*.025,col,tilt*.6,yaw));}}
-  else{/* flowering bush: one of three leafy clumps made in Blender (blender/bush/make_bush.py, about 1.1 tall),
+  else{/* flowering bush: one of three puffy cartoon clumps made in Blender (blender/bush/make_bush.py, about 1.5 tall, ink-lined),
      shared by every bush, turned to its own angle, with flowers dotted over its upper half */
     const col=FLOWER_COLS[Math.floor(rnd()*FLOWER_COLS.length)],which=Math.floor(rnd()*3),turn=rnd()*6.28,n=9+Math.floor(rnd()*6);
     useModel('bush',sc=>{const src=sc.getObjectByName('Bush'+which)||sc.children[0];const m=new THREE.Mesh(src.geometry,BUSH_LEAF_M);m.rotation.y=turn;
-      m.userData.own=1;m.castShadow=true;m.onBeforeRender=()=>{PLANT_U.uT.value=performance.now()/1000;};G.add(m);});
-    for(let k=0;k<n;k++){const a=rnd()*6.28,e=.2+rnd()*1.15,x=Math.cos(a)*Math.cos(e)*.6,z=Math.sin(a)*Math.cos(e)*.6,y=.46+Math.sin(e)*.5;
-      B.push(flowerHead(x,y,z,.07+rnd()*.02,col,(Math.PI/2-e)*.7,-a));}}
+      m.userData.own=1;m.castShadow=true;m.onBeforeRender=()=>{PLANT_U.uT.value=performance.now()/1000;};G.add(m);
+      const ink=sc.getObjectByName('Bush'+which+'Ink');if(ink){const o=new THREE.Mesh(ink.geometry,BUSH_INK_M);o.rotation.y=turn;o.userData.own=1;G.add(o);}});
+    for(let k=0;k<n;k++){const a=rnd()*6.28,e=.2+rnd()*1.15,x=Math.cos(a)*Math.cos(e)*.84,z=Math.sin(a)*Math.cos(e)*.84,y=.6+Math.sin(e)*.72;
+      B.push(flowerHead(x,y,z,.09+rnd()*.025,col,(Math.PI/2-e)*.7,-a));}}
   if(L.length){const m=new THREE.Mesh(mergeGeometries(L,false),PLANT_LEAF_M);m.onBeforeRender=()=>{PLANT_U.uT.value=performance.now()/1000;};G.add(m);L.forEach(g=>g.dispose());}
   if(B.length){const m=new THREE.Mesh(mergeGeometries(B,false),v===4?BUSH_BLOOM_M:PLANT_BLOOM_M);G.add(m);B.forEach(g=>g.dispose());}
   G.scale.setScalar(sc);G.traverse(o=>{if(o.isMesh){o.userData.own=1;o.castShadow=true;}});return G;}
