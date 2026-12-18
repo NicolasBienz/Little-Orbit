@@ -5896,12 +5896,12 @@ function littleNotes(T,dt){for(let i=LNOTES.length-1;i>=0;i--){const N=LNOTES[i]
   const w=T.mov.localToWorld(m),up=w.clone().normalize(),side=new V3().randomDirection();side.addScaledVector(up,-side.dot(up)).normalize();
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:AT_NOTE_TEX,transparent:true,depthWrite:false}));sp.position.copy(w).addScaledVector(up,.06);sp.scale.setScalar(.16);scene.add(sp);LNOTES.push({s:sp,t:0,up,side});}
 /* ---------- the Diary (J): a Pokédex-like notebook of the planets, creatures and tools you've found ----------
-   A leather book with three ribbon bookmarks down its right edge (Planets, Creatures, Tools), like the survival guide in
+   A leather book with ribbon bookmarks down its right edge (Planets, Creatures, Tools, Rockets), like the survival guide in
    The Forest: click one to turn to that section. The left page lists the entries, numbered; ones you haven't found yet are a
    dark silhouette and "???". Click one to read about it on the right page. What you've found is kept in profile.diary
    ({p,c,t}: id → when you first found it), filled in by diaryTick: planets you've been to or unlocked, creatures you've
    been near and tools you've had. The pictures are drawn from the game's own models with a small renderer of their own. */
-const DIARY_SEC=[{id:'p',name:'Planets',icon:'🪐',col:'#b8432f'},{id:'c',name:'Creatures',icon:'🐾',col:'#3f7d3a'},{id:'t',name:'Tools',icon:'🪓',col:'#2f5f8f'}];
+const DIARY_SEC=[{id:'p',name:'Planets',icon:'🪐',col:'#b8432f'},{id:'c',name:'Creatures',icon:'🐾',col:'#3f7d3a'},{id:'t',name:'Tools',icon:'🪓',col:'#2f5f8f'},{id:'r',name:'Rockets',icon:'🚀',col:'#b07a1e'}];
 const DIARY_PLANET_COL={home:['#7fd36a','#2f6fa8'],nhome:['#9fe07a','#2a86c0'],pip:['#e8d36a','#5a9a3a']};
 function diaryPlanets(){const nh=profile.newHome;return[
   {id:'home',name:'Provisional Home',desc:()=>profile.homeBoom?'Where it all began: the little planet you woke up on. It isn\'t there any more. It blew to pieces as you left, and the bits still drift in the sky.':'Where it all began: the little planet you woke up on.',hint:'Where you start.'},
@@ -5915,10 +5915,15 @@ function diaryCreatures(){return[
   {id:'pip',name:FRIEND.name,draw:'pip',desc:`Your farmer friend on ${FRIEND.planet}. Always out and about, tending his crops.`,hint:'A friend lives on another planet.'},
   {id:'slim',name:'Slim',draw:'slim',desc:'Lanky, in a trench coat with his hat pulled low, leaning on a wall in Inkwell. He knows things, and he\'ll tell you, pal.',hint:'Somebody hangs around in the ink-drawn city.'},
   {id:'newsie',name:'Newsboy',draw:'newsie',desc:'Sells the papers on the streets of Inkwell and shouts the headlines at anyone who passes.',hint:'Somebody hangs around in the ink-drawn city.'}];}
+/* the rocket, one entry per model it goes through as you upgrade it */
+const DIARY_ROCKETS=[
+  {id:'junk',lv:0,name:'The wreck',desc:'Level 0. The rocket as you found it: crashed out in the water, battered and rusty. Build a boat to push it ashore.',hint:''},
+  {id:'patched',lv:1,name:'Patched-up rocket',desc:'Level 1. Pushed ashore and patched with wooden planks. It flies, just about: far enough to find yourself a new home.',hint:'Push the wreck ashore (rocket level 1).'},
+  {id:'intact',lv:2,name:'Rocket, good as new',desc:'Level 2 and up. Fully repaired and shining. Every upgrade from here lets it find bigger planets and fly farther.',hint:'Upgrade your rocket to level 2.'}];
 function diaryTools(){return RECIPES.map(r=>({id:r.id,name:r.name,desc:r.note+'. Made from '+Object.entries(r.need).map(([k,v])=>v+' '+(v===1?{sticks:'stick',pebbles:'small rock',leaves:'leaf'}[k]||(INV.find(x=>x[0]===k)||[k,k])[1].toLowerCase():(INV.find(x=>x[0]===k)||[k,k])[1].toLowerCase())).join(', ')+'.',hint:'Craft it in your inventory (I).'}));}
-const DY={sec:'p',sel:{p:0,c:0,t:0},t:0,pics:{},R:null,first:true};
-function diaryData(){const d=profile.diary=profile.diary||{};d.p=d.p||{};d.c=d.c||{};d.t=d.t||{};return d;}
-function diaryList(s){return s==='p'?diaryPlanets():s==='c'?diaryCreatures():diaryTools();}
+const DY={sec:'p',sel:{p:0,c:0,t:0,r:0},t:0,pics:{},R:null,first:true};
+function diaryData(){const d=profile.diary=profile.diary||{};d.p=d.p||{};d.c=d.c||{};d.t=d.t||{};d.r=d.r||{};return d;}
+function diaryList(s){return s==='p'?diaryPlanets():s==='c'?diaryCreatures():s==='r'?DIARY_ROCKETS:diaryTools();}
 /* ---- what you've found ---- */
 function planetFound(id){if(id==='home')return true;if(id==='nhome')return!!(profile.newHome||profile.homeBoom);const v=profile.visited||{};if(v[id]||profile.loc===id)return true;
   return Array.isArray(profile.story)&&profile.story.includes(id)||id==='noir'&&!!profile.noir;}
@@ -5926,6 +5931,7 @@ function diaryTick(dt){DY.t-=dt;if(DY.t>0)return;DY.t=.5;const D=diaryData();let
   const see=(s,id,name)=>{if(D[s][id])return;D[s][id]=Date.now();ch=true;if(!DY.first)news.push(name);};
   for(const p of diaryPlanets())if(planetFound(p.id))see('p',p.id,p.name);
   for(const r of RECIPES)if((profile.res[r.id]||0)>0)see('t',r.id,r.name);
+  for(const k of DIARY_ROCKETS)if((profile.level||0)>=k.lv)see('r',k.id,k.name);
   let at='';try{at=here();}catch(e){}
   if(at==='pip')see('c','pip',FRIEND.name);
   if(fp&&typeof avatar!=='undefined'){const me=avatar.position,near=(o,r)=>o&&o.visible!==false&&o.position.distanceTo(me)<r;
@@ -5961,6 +5967,7 @@ function diaryPic(s,e){const k=s+':'+e.id;if(DY.pics[k])return DY.pics[k];let cv
     else if(s==='c'){if(e.model&&MODEL[e.model])cv=diaryShot(MODEL[e.model],{yaw:e.id==='fish'?1.1:.45});
       else if(e.draw==='slim'||e.draw==='newsie'){const im=flatTex(e.draw).image;cv=diaryCanvas(x=>{const k2=236/im.height;x.drawImage(im,128-im.width*k2/2,10,im.width*k2,im.height*k2);});}
       else if(e.draw==='pip')cv=diaryCanvas(x=>{x.font='170px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(FRIEND.emoji,128,140);});}
+    else if(s==='r'){const m=MODEL['rocket_'+e.id];if(m)cv=diaryShot(m,{yaw:.6,pitch:.12});}
     else{const src={axe:AXE.tpl,pickaxe:PICK.tpl,hammer:toolVM.hammer,hoe:toolVM.hoe,spear:typeof spearVM!=='undefined'?spearVM:null}[e.id];
       if(src)cv=diaryShot(src,{yaw:.9,roll:-.75,pitch:.05});
       else cv=diaryCanvas(x=>{/* a coil of rope */x.strokeStyle='#a07a3e';x.lineWidth=14;for(let i=0;i<4;i++){x.beginPath();x.ellipse(128,150-i*16,84-i*6,40-i*3,0,0,7);x.stroke();}x.strokeStyle='#5a3f1c';x.lineWidth=3;for(let i=0;i<4;i++){x.beginPath();x.ellipse(128,150-i*16,84-i*6,40-i*3,0,0,7);x.stroke();}});}
