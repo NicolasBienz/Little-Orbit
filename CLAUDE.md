@@ -1,9 +1,76 @@
 # Working on Little Orbit
 
+A Sims-like building game on a tiny spherical planet, in a 1930s rubber-hose cartoon style, built with three.js
+(r160) as one self-contained page. It is published as a claude.ai artifact
+(slug 6a952877-fb93-4380-b988-e4069b27e447) and kept on GitHub (NicolasBienz/Little-Orbit, branch `main`).
+
+## Rules
+
 - Never edit `index.html` directly; edit `src/` and run `python3 build.py`. Commit both.
 - Find code with grep in `src/js/` and read only the section you need (files have long lines).
-- `src/js/*.js` are concatenated into one `<script type="module">`; they share top-level scope.
+- `src/js/*.js` are concatenated, in file-name order, into one `<script type="module">`; they share top-level scope.
 - Models live in `models/*.glb`, listed in `models/ORDER`; the build embeds them as base64
-  `<script id="model-NAME">` tags that the game reads.
-- After building: `node --check` on the extracted module, test in headless Chromium if available,
-  then republish the artifact (slug 6a952877-fb93-4380-b988-e4069b27e447) and push to `main`.
+  `<script id="model-NAME">` tags that the game reads (`loadModel(name, ...)`, then `MODEL[name]`).
+- After building: `node --check` on the extracted module, test in headless Chromium, then republish the artifact
+  (get its live version with get_artifact; it may be shared, so pass shared_live as it says) and push to `main`.
+- When telling the user, say "updated the artifact", not "published".
+
+## Setup in a fresh workspace
+
+`sh tools/setup.sh` from the repo root: installs three.js for the test server, the glb packers' deps, Playwright's
+Chromium and Blender (`bpy`, at `/tmp/bl/bin/python`), builds, makes the test copy and serves it on :8765.
+
+Each change after that:
+
+    python3 build.py && python3 tools/test_build.py && node --check /tmp/m.mjs
+    python3 tools/shoot.py /tmp/a.jpg --js "<setup JS>"      # look at it; prints page errors
+    git add -A src index.html models blender tools && git commit -m "..." && git push origin main
+
+- `tools/test_build.py` writes `/tmp/t/index.html` with `window.__t` exposing internals (state, fp, avatar, TOON,
+  profile, shot(eye,target,fov) → JPEG dataURL, toonAnim, ...). Add a getter there when a test needs one.
+- `tools/shoot.py` starts a game in third person and renders from in front of the player (`--ang/--dist/--h`) or
+  screenshots the page (`--page`). Restart the server (see setup.sh) if you get "connection refused".
+- To pose a character for a shot, call `__t.toonAnim(A, .02, {speed:3})` n times in the same evaluate as `shot`,
+  so the game loop can't overwrite the pose in between.
+- Shader compile errors show up only as console errors: read them from shoot.py's output.
+
+## The user's own models (blender/<name>/)
+
+Each has the user's source file, a `prep.py` (run with `/tmp/bl/bin/python prep.py -- out.glb`: usually shrinks
+the texture to 1024 JPEG and names the mesh), then `node tools/pack_textured.mjs out.glb models/<name>.glb`
+(`pack_plain.mjs` for models the game paints itself). Add the name to `models/ORDER` and load it with
+`loadModel('<name>','<name>.json',sc=>{bake world matrices into geometry; ...})`. Models with no skeleton (monkey,
+alien, Little) are animated in the vertex shader with `onBeforeCompile`.
+
+## Map of src/js
+
+- 00 renderer, sky · 01 textures · 02 models + item catalog `ITEM_BY` `{id,name,cat,th,price,make(rec)}`, `MODEL`
+- 03 planet, lots, water · 04 world state, saves, `RAD`/`radRec`/`freeOk` (lot collision), fine floor grid (`SUB`)
+- 05 builder camera, tools, object popups, floating 📦/₵ icons · 06 input, HUD, key bindings (I, J, P, Esc...)
+- 07 profile (`profile`, `PKEY`, `MAXLEVEL`), rocket levels/upgrades, hoe · 08 blueprints, alien helper, pins, fish
+- 09 avatars: `newToon`/`toonAnim`/`dressToon`, Guy and Classic, Customize (`#charSet`, `lookGroups`)
+- 10 pentagon grid, bridges, storage · 11 walking (`fp`), first/third person, sitting, `fpInteract` (E)
+- 12 inventory, crafting (`RECIPES`), hotbar, intro · 12b log builds · 12c axe · 12d build belt · 12f pickaxe
+- 12g sea caves · 12h story · 12i achievements · 12j main menu galaxy · 12k rocket window · 12l flight paths
+- 12m first-person hands · 12n Cool Ass Monkey · 12o stretchy sofa + sitting · 12p wild plants · 12q paintings
+- 12r alien's whistled tune · 12s Little (character model, strut, whistling face) · 12t Diary (J)
+- 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
+
+## Traps already hit
+
+- Files run in order, so a top-level `const` used from an earlier file's top level throws (TDZ). Use `var`, a
+  function, or build lists inside functions (e.g. the Diary's creature list needs `FRIEND` from file 14).
+- Same-named top-level variables in two files break the whole module (`inkMat`, `_pt` happened). Grep first.
+- When pasting numbers into GLSL with `.replace`, wrap them in parentheses: `x-` + `-0.4` gives `x--0.4`.
+- three.js `flipY` does nothing for glTF ImageBitmap textures: flip the UVs instead.
+- `mergeGeometries` returns null when indexed and non-indexed geometries are mixed (`toNonIndexed()` first).
+- Picture thumbnails: the Diary renders models with its own small WebGLRenderer and crops to the drawn pixels.
+- Little's head centre is (-.046, .80, -.077), radius .203 (model units, 1 tall); his grin is sculpted into the mesh,
+  so a faint crease shows while his whistling face covers it.
+
+## Ideas offered to the user but not taken up yet
+
+- Paintings go back to storage when the wall they hang on is removed.
+- A small statue standing on a table moves with the table.
+- Floor-grid sizes for furniture other than the sofa.
+- A quiet whistle sound for Little's strut (the alien already whistles via `whistle()` in 12r).

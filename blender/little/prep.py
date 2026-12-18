@@ -1,4 +1,4 @@
-"""Prepare the user's monkey (little_source.glb) for the game: shrink the 4096 texture to 1024, store it as JPEG, name
+"""Prepare the user's character Little (little_source.glb) for the game: shrink the 4096 texture to 1024, store it as JPEG, name
 the mesh. The model is 1 unit tall, feet at 0, facing -Y (the game's +Z). Run: blender-python prep.py -- out.glb"""
 import bpy,sys,os
 here=os.path.dirname(os.path.abspath(__file__));out=sys.argv[-1]
