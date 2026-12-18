@@ -4,11 +4,10 @@
 const TOON={tpl:null,cfg:{eyeSize:1,eyeGap:1,pupil:'pie',skin:'#f2c8a0',shorts:'#d8342c',shirt:'#f4ead2',shoe:'#5a3218',glove:'#fbfbf6',hose:'#1a1412',hair:'#1a1412',dj:'flip',top:'none',hat:'none',cloth:'#3a6ea5',model:'classic'}};
 /* your look (character menu), kept in this browser */
 try{Object.assign(TOON.cfg,JSON.parse(localStorage.getItem('neon-orbit-look')||'{}'));}catch(e){}
+/* Sunny was removed: anyone still set to him is back to the classic character */
+try{const l=JSON.parse(localStorage.getItem('neon-orbit-look')||'null');if(l?.model==='sunny'){l.model='classic';localStorage.setItem('neon-orbit-look',JSON.stringify(l));}}catch(e){}
 function saveLook(){try{const{pupil,hair,dj,top,hat,cloth,model}=TOON.cfg;localStorage.setItem('neon-orbit-look',JSON.stringify({pupil,hair,dj,top,hat,cloth,model}));}catch(e){}if(TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}}
 loadModel('toon','toon.json',sc=>{TOON.tpl=sc;});
-/* Sunny: the packed parts keep a scale and offset on their nodes; bake them into the shapes */
-loadModel('sunny','sunny.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tpl3=sc;
-  if(TOON.cfg.model==='sunny'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}});
 loadModel('guy','guy.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tplGuy=sc;
   if(TOON.cfg.model==='guy'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}});
 loadModel('guybody','guybody.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tplGuyBody=sc;
@@ -17,7 +16,6 @@ const GUYBODY={parts:[['G_Shirt','#cc7570',.78],['G_Collar','#f5ede6',.7],['G_Ne
     /* no shorts: just his legs below the belt */['G_Belt','#33211a',.45],['G_Buckle','#e6c266',.3]],
   mat:(c,r)=>new THREE.MeshStandardMaterial({color:new THREE.Color(c),roughness:r,metalness:0,envMapIntensity:.25}),
   group(GB,list){const g=new THREE.Group();for(const[n,c,r]of list){const o=GB.getObjectByName(n);if(o){const m=new THREE.Mesh(o.geometry,GUYBODY.mat(c,r));g.add(m);if(!/Laces/.test(n))guyInk(m);}}return g;}};
-const SUNNY={skin:'#f7e0b8',mouth:'#731417',teeth:'#f7f5eb',tongue:'#db5c5c',eye:'#f7f7f2',shirt:'#ed999e',collar:'#faf5eb',shorts:'#454f80',button:'#f7d46b',glove:'#f7f7f2',shoe:'#734229',sole:'#33211a'};
 const toonGrad=(()=>{const d=new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]);const t=new THREE.DataTexture(d,3,1,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t;})();
 const toonMat=c=>new THREE.MeshToonMaterial({color:new THREE.Color(c),gradientMap:toonGrad});
 const inkMat=(w=.012)=>{const m=new THREE.MeshBasicMaterial({color:0x0b0908,side:THREE.BackSide});m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*'+w.toFixed(4)+';');};m.customProgramCacheKey=()=>'ink'+w;return m;};
@@ -95,22 +93,11 @@ function makeEye(cfg){const g=new THREE.Group(),s=cfg.eyeSize;
   const shine=new THREE.Mesh(new THREE.CircleGeometry(1,12),new THREE.MeshBasicMaterial({color:0xffffff}));shine.scale.setScalar(.008*s);shine.position.set(-.012*s,.03*s,.038*s);g.add(shine);
   g.userData={pupil,shine,white,s};return g;}
 function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geometry;
+  /* Little (12s-little.js): his own model and animation; the classic character stands in until he has loaded */
+  if(C.model==='little'){const L=newLittle(C);if(L)return L;}
   const root=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(hips);hips.add(body);body.add(head);
-  /* Sunny (12m): the second character, sculpted in Blender (blender/sunny). Soft film-style paint instead of the flat cartoon
-     shading; his own head, face, hair, shirt, shorts, gloves and shoes. Same body size, so tops and hats still fit */
-  const S=C.model==='sunny'&&TOON.tpl3?TOON.tpl3:null;let nose,ears,hair,eyes,smile,oh,cheek,ohm;
-  if(S){const gs=n=>S.getObjectByName(n).geometry,P=SUNNY,pm=(c,r=.55,o={})=>new THREE.MeshStandardMaterial({color:new THREE.Color(c),roughness:Math.max(r,.4),metalness:0,envMapIntensity:.25,...o});
-    const add=(par,n,m,y)=>{const x=new THREE.Mesh(gs(n),m);x.position.y=y;par.add(x);return x;};
-    add(body,'S_Shirt',pm(P.shirt,.8),.2);add(body,'S_Collar',pm(P.collar,.7),.2);add(body,'S_Buttons',pm(P.button,.35),.2);add(body,'S_Shorts',pm(P.shorts,.8),.2);
-    head.position.y=.47;const skin=pm(P.skin,.72,{envMapIntensity:.15});add(head,'S_Head',skin,.27);add(head,'S_MouthIn',pm(P.mouth,.55),.27);add(head,'S_Teeth',pm(P.teeth,.3),.27);add(head,'S_Tongue',pm(P.tongue,.38),.27);
-    hair=new THREE.Group();head.add(hair);add(hair,'S_Hair',pm(C.hair,.45),.27);
-    /* each eye in its own group, centred on the eyeball, so it can blink (squash) and glance (the pupil slides a little) */
-    eyes=['R','L'].map(side=>{const wg=gs('S_EyeWhite'+side);wg.computeBoundingBox();const c=wg.boundingBox.getCenter(new V3());const g=new THREE.Group();g.position.set(c.x,c.y+.27,c.z);head.add(g);
-      const mk=(par,n,m)=>{const x=new THREE.Mesh(gs(n),m);x.position.copy(c).negate();par.add(x);return x;};
-      const white=mk(g,'S_EyeWhite'+side,pm(P.eye,.25,{envMapIntensity:.5}));const pg=new THREE.Group();g.add(pg);mk(pg,'S_Pupil'+side,pm('#050404',.12));mk(pg,'S_Shine'+side,new THREE.MeshBasicMaterial({color:0xffffff}));mk(g,'S_Lids'+side,skin);
-      g.userData={pupil:pg,shine:new THREE.Object3D(),white,s:.45};return g;});
-    smile=new THREE.Group();head.add(smile);oh=new THREE.Group();head.add(oh);cheek=[];}
-  else if(C.model==='guy'&&TOON.tplGuy){/* Guy: the player's own head from Blender (blender/guy), textured, on the classic body */
+  let nose,ears,hair,eyes,smile,oh,cheek,ohm;
+  if(C.model==='guy'&&TOON.tplGuy){/* Guy: the player's own head from Blender (blender/guy), textured, on the classic body */
     /* his own body, designed around his head (blender/guy/body.py): rose shirt with a rounded collar and cord tie, an open
        cream bolero jacket with rolled edges, puffy brown shorts with a belt. The classic body until it has loaded */
     const GB=TOON.tplGuyBody;
@@ -145,9 +132,9 @@ function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geom
   cheek=[1,-1].map(sx=>{const m=new THREE.Mesh(new THREE.CircleGeometry(.035,16),new THREE.MeshBasicMaterial({color:0xf08a7a,transparent:true,opacity:.55}));m.position.set(sx*.17,.18,.25);m.rotation.y=sx*.6;head.add(m);return m;});
   }
   /* hands and feet, plus the hoses that join them to the body */
-  const SG=S,GB=C.model==='guy'&&TOON.tplGuy?TOON.tplGuyBody:null;
-  const gl=[1,-1].map(sx=>{const g=GB?GUYBODY.group(GB,[['G_Glove','#faf7f0',.5],['G_GloveCuff','#cc7570',.75]]):SG?new THREE.Mesh(SG.getObjectByName('S_Glove').geometry,new THREE.MeshStandardMaterial({color:new THREE.Color(SUNNY.glove),roughness:.55})):inked(get('T_Glove'),C.glove);g.scale.set(sx,1,1);root.add(g);return g;});
-  const sh=[1,-1].map(()=>{let g=new THREE.Group();if(GB){g=GUYBODY.group(GB,[['G_Shoe','#6b2e1f',.28],['G_Laces','#f5ede6',.6],['G_Sole','#2b1c14',.6]]);}else if(SG){g.add(new THREE.Mesh(SG.getObjectByName('S_Shoe').geometry,new THREE.MeshStandardMaterial({color:new THREE.Color(SUNNY.shoe),roughness:.38})));g.add(new THREE.Mesh(SG.getObjectByName('S_Sole').geometry,new THREE.MeshStandardMaterial({color:new THREE.Color(SUNNY.sole),roughness:.6})));}else{g.add(inked(get('T_Shoe'),C.shoe));g.add(inked(get('T_Sole'),'#2a1a10',true));}root.add(g);return g;});
+  const GB=C.model==='guy'&&TOON.tplGuy?TOON.tplGuyBody:null;
+  const gl=[1,-1].map(sx=>{const g=GB?GUYBODY.group(GB,[['G_Glove','#faf7f0',.5],['G_GloveCuff','#cc7570',.75]]):inked(get('T_Glove'),C.glove);g.scale.set(sx,1,1);root.add(g);return g;});
+  const sh=[1,-1].map(()=>{let g=new THREE.Group();if(GB){g=GUYBODY.group(GB,[['G_Shoe','#6b2e1f',.28],['G_Laces','#f5ede6',.6],['G_Sole','#2b1c14',.6]]);}else{g.add(inked(get('T_Shoe'),C.shoe));g.add(inked(get('T_Sole'),'#2a1a10',true));}root.add(g);return g;});
   const arms=[makeHose(.026,C.hose),makeHose(.026,C.hose)],legs=[makeHose(.03,C.hose),makeHose(.03,C.hose)];arms.forEach(a=>root.add(a));legs.forEach(l=>root.add(l));
   /* Guy's arms are his cream jacket sleeves and his legs dark socks, softly shaded like the rest of him, with his outline */
   if(GB){T.shW=.15;/* his slimmer shoulders */T.hipX=.06;T.hipY=.12;/* legs start up inside his shirt: he wears no shorts */for(const[h,c,r]of[...arms.map(a=>[a,'#f2e8cc',.032]),...legs.map(l=>[l,'#4d3326',.03])]){h.userData.r=r;h.children[0].material=GUY_INK_HOSE;h.children[0].onBeforeRender=r=>{r.getDrawingBufferSize(_inkRes);GUY_INK_U.uRes.value.copy(_inkRes);};h.userData.mesh.material=GUYBODY.mat(c,.65);}}
@@ -165,7 +152,7 @@ const _v=[new V3(),new V3(),new V3(),new V3(),new V3(),new V3(),new V3(),new V3(
 const BS_ARM=[[0,.06,.8,.06],[.3,.38,.64,.08],[.55,.15,.36,.22],[.75,.08,.52,.14],[1,.06,.8,.06]];
 const BS_LEG=[[0,.06,-.48,-.02],[.45,.07,-.46,-.02],[.68,.2,-.2,-.22],[.83,.36,-.42,-.06],[1,.06,-.48,-.02]];
 function bsKey(K,p){for(let i=0;i<K.length-1;i++)if(p<=K[i+1][0]){const a=K[i],b=K[i+1],t=(p-a[0])/(b[0]-a[0]),e=t*t*(3-2*t);return[a[1]+(b[1]-a[1])*e,a[2]+(b[2]-a[2])*e,a[3]+(b[3]-a[3])*e];}return K[0].slice(1);}
-function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);T.t+=dt;const roll=st.roll,wall=st.wall||0,flip=roll!=null?roll:st.flip,sp=st.swim?0:wall?1:st.speed,air=st.air&&!st.swim&&!wall;
+function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleAnim(T,dt,st);return;}T.t+=dt;const roll=st.roll,wall=st.wall||0,flip=roll!=null?roll:st.flip,sp=st.swim?0:wall?1:st.speed,air=st.air&&!st.swim&&!wall;
   T.ph+=dt*(st.swim?5:4+sp*7)*Math.max(sp,st.swim?.6:.0001);const s=Math.sin(T.ph),c=Math.cos(T.ph);
   /* landing squash: a spring on the body's height scale */
   if(T.air&&!air){T.sqv-=2.6;}T.air=air;

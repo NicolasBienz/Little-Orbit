@@ -426,3 +426,7 @@ body.quit #c{visibility:hidden}
 #objIcons button:hover{transform:scale(1.12);border-color:#7ff6ff}
 #objIcons button.sell{color:#ffd23f;font-weight:700}
 #objIcons button.sell small{font-size:9px;color:#ffe9a0;font-weight:600;margin-top:1px}
+
+/* Little's name in the character list, in the main menu's bouncing yellow letters */
+.lookrow button.littleBtn{padding:4px 12px}
+.tiLittle.mini{font-size:22px;margin:0;display:inline-flex}

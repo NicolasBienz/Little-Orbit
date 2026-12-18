@@ -191,7 +191,10 @@ function hexRefresh(){try{SET;}catch(e){return;}if(!SET.hex){hexG.visible=false;
     for(let s2=1;s2<=S;s2++){const cur=A.clone().lerp(B,s2/S).normalize(),cOk=ok(cur);if(pOk&&cOk){const p=at(prev),q=at(cur);pos.push(p.x,p.y,p.z,q.x,q.y,q.z);}prev=cur;pOk=cOk;}}}
   hexG.geometry.dispose();hexG.geometry=new THREE.BufferGeometry();hexG.geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));}
 function menuTab(m){document.querySelectorAll('#menuTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('achList').hidden=m!=='ach';if(m==='ach')renderAch();$('menuSet').hidden=m!=='set';$('ctl').hidden=m!=='ctl';$('tut').hidden=m!=='tut';$('charSet').hidden=m!=='char';if(m==='char'){renderLook();$('charPrevSlot').appendChild($('charCv'));custRefresh();showChar();}else if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));}
-function renderLook(){document.querySelectorAll('#charSet .lookrow').forEach(r=>{const k=r.dataset.look;r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',TOON.cfg[k]===b.dataset.v));});}
+/* only the options a character can wear are shown: eyes, tops and colours are the classic character's; hats and double
+   jumps work for everyone */
+function lookGroups(el){el.querySelectorAll('.lookgrp').forEach(g=>{g.hidden=!g.dataset.for.split(' ').includes(TOON.cfg.model||'classic');});}
+function renderLook(){document.querySelectorAll('#charSet .lookrow').forEach(r=>{const k=r.dataset.look;r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',TOON.cfg[k]===b.dataset.v));});lookGroups($('charSet'));}
 $('charSet').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;saveLook();renderLook();custRefresh();sfx('pick');});
 $('menuTabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b)menuTab(b.dataset.m);};
 function openMenu(tab){if(intro&&!intro.menu)return;closePop();if(!$('pins').hidden)pinTab('map');$('inv').hidden=$('pins').hidden=true;showSet();menuTab(tab||'set');$('unstuck').disabled=!fp;$('menuWrap').hidden=false;if(fp)try{document.exitPointerLock();}catch(e){}}
