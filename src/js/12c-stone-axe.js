@@ -20,36 +20,50 @@ function axeReady(){
   a.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.depthWrite=true;}});
   /* third person: carried in the right hand of your character */
   AXE.tp=axeClone();AXE.tp.scale.setScalar(1.05);AXE.tp.visible=false;
+  toolInk(a);toolInk(AXE.tp);
   if(typeof iconFor==='function')try{iconFor(ITEM_BY.axe);}catch(e){}}
 
+/* a cartoon ink outline round a held tool: a slightly fatter copy of each part, only its back faces drawn, in dark ink */
+const TOOL_INK=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.011}},
+  vertexShader:`uniform float uW;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normalize(normal)*uW,1.);}`,fragmentShader:`void main(){gl_FragColor=vec4(.07,.05,.04,1.);}`});
+const TOOL_INK_W=.0065;   // in the tool model's own units (the axe is about .62 long)
+function toolInk(root){const ms=[];root.traverse(o=>{if(o.isMesh&&!o.userData.ink&&!o.userData.fpHand&&!/^(Rope|Twig)/.test(o.name))ms.push(o);});root.updateMatrixWorld(true);   // the thin rope and twig stay un-inked: a line round them turns into blobs
+  const rs=new V3().setFromMatrixScale(root.matrixWorld).x;
+  /* parts are stored compressed and scaled back up by their own node, so the push along the normal is per part */
+  for(const m of ms){const ps=new V3().setFromMatrixScale(m.matrixWorld).x/rs,mt=TOOL_INK.clone();mt.uniforms.uW.value=TOOL_INK_W/ps;
+    const k=new THREE.Mesh(m.geometry,mt);k.userData.ink=1;k.frustumCulled=false;k.castShadow=false;m.add(k);}}
 /* ---------- orientation keys: H = direction of the haft (grip -> head), E = direction the edge faces ---------- */
 const _ax={m:new THREE.Matrix4(),x:new V3(),y:new V3(),z:new V3()};
 function axeQ(H,E,out=new THREE.Quaternion()){const y=_ax.y.copy(H).normalize(),x=_ax.x.copy(E).addScaledVector(y,-E.dot(y)).normalize(),z=_ax.z.crossVectors(x,y);
   return out.setFromRotationMatrix(_ax.m.makeBasis(x,y,z));}
 const vk=(p,H,E)=>({p:new V3(...p),q:axeQ(new V3(...H),new V3(...E))});
 /* first-person viewmodel (camera space: +x right, +y up, -z forward). Held low on the right, head up, edge forward. */
-const AXE_VM={idle:vk([.14,-.2,-.4],[.55,.75,-.38],[-.75,.5,-.3]),   // held across the body: handle from the bottom middle up to the top right
-     // upright on the right, flat of the blade toward you, edge pointing left
-  up:vk([.37,-.04,-.42],[.12,.52,.85],[-.9,.38,.1]),             // wound up over the right shoulder, head behind you
-  hit:vk([.15,-.21,-.5],[-.55,.34,-.76],[-.55,-.8,.15]),          // swung down-left: the head bites into the trunk dead ahead
-  back:vk([.23,-.25,-.5],[-.35,.55,-.76],[-.75,-.55,.1])};
+const AXE_VM={idle:vk([.14,-.2,-.4],[.55,.75,-.38],[-.75,.5,-.3]),   // held across the body (replaced by the hands' grip, 12m)
+  up:vk([.12,-.14,-.42],[.35,.85,.4],[.3,.1,-.95]),               // wound up to the right: head up at the top right of the screen, edge forward
+  hit:vk([.08,-.19,-.32],[-.62,.18,-.76],[-.76,-.05,.62]),       // swept across right to left: the head bites into the trunk ahead
+  back:vk([0,-.21,-.34],[-.72,.3,-.62],[-.62,-.1,.75]),          // follow-through, pulled free to the left
+  /* sizes (cartoon): smaller while you just hold it, so it doesn't fill the screen; it pops up big as you wind up,
+     stays big through the swing and shrinks back as it settles. off: shifts the resting pose a little down and right */
+  s:{idle:.66,up:1.35,hit:1.3,back:1.15},off:new V3(.035,-.025,0)};
 /* third person (character space: +x = the character's left, +y up, +z forward). Right hand = -x. */
 const AXE_TP={idle:vk([-.31,.6,.1],[0,.82,.57],[0,-.57,.82]),
   up:vk([-.44,1.02,-.04],[-.5,.74,-.45],[.6,.6,.15]),        // raised high over the right shoulder, clear of the big head
   hit:vk([-.08,.8,.42],[.32,-.04,.95],[.95,0,-.3]),
   back:vk([-.18,.78,.3],[.15,.2,.97],[1,0,-.15])};
 /* swing timing (seconds): wind up, swing, bite & hold, yank free, settle */
-const CH={up:.34,swing:.13,hold:.17,yank:.16,settle:.27};CH.dur=CH.up+CH.swing+CH.hold+CH.yank+CH.settle;
+const CH={up:.46,swing:.14,hold:.17,yank:.16,settle:.3};CH.dur=CH.up+CH.swing+CH.hold+CH.yank+CH.settle;
 const ease=k=>k*k*(3-2*k),easeIn=k=>k*k*k,easeOut=k=>1-Math.pow(1-k,3);
 /* where the axe is at time t of a swing, for a set of keys; also returns body twist and lean */
-function axePose(K,t,out){const T1=CH.up,T2=T1+CH.swing,T3=T2+CH.hold,T4=T3+CH.yank;let a,b,k,tw,ln;
-  if(t==null||t>=CH.dur){out.p.copy(K.idle.p);out.q.copy(K.idle.q);out.tw=0;out.ln=0;out.jit=0;return out;}
-  if(t<T1){k=ease(t/T1);a=K.idle;b=K.up;tw=-.42*k;ln=-.08*k;}
-  else if(t<T2){k=easeIn((t-T1)/CH.swing);a=K.up;b=K.hit;tw=-.42+.8*k;ln=-.08+.3*k;}            // accelerating swing
-  else if(t<T3){k=1;a=K.hit;b=K.hit;tw=.38;ln=.22;}                                              // stuck in the wood
-  else if(t<T4){k=easeOut((t-T3)/CH.yank);a=K.hit;b=K.back;tw=.38-.2*k;ln=.22-.18*k;}           // yanked free
-  else{k=ease((t-T4)/CH.settle);a=K.back;b=K.idle;tw=.18*(1-k);ln=.04*(1-k);}
-  out.p.lerpVectors(a.p,b.p,k);out.q.slerpQuaternions(a.q,b.q,k);out.tw=tw;out.ln=ln;
+const backOut=x=>1+2.7*Math.pow(x-1,3)+1.7*Math.pow(x-1,2);   // overshoots a little past 1, then settles: a cartoon pop
+function axePose(K,t,out){const T1=CH.up,T2=T1+CH.swing,T3=T2+CH.hold,T4=T3+CH.yank,S=K.s;let a,b,k,tw,ln,s0=1,s1=1,sk;
+  if(t==null||t>=CH.dur){out.p.copy(K.idle.p);out.q.copy(K.idle.q);out.tw=0;out.ln=0;out.jit=0;out.s=S?S.idle:1;return out;}
+  if(t<T1){const u=t/T1;k=ease(Math.min(1,Math.max(0,(u-.3)/.7)));a=K.idle;b=K.up;tw=-.42*k;ln=-.08*k;   // first it grows where it is, then it's pulled back
+    if(S){s0=S.idle;s1=S.up;sk=backOut(Math.min(1,u/.45));}}
+  else if(t<T2){k=easeIn((t-T1)/CH.swing);a=K.up;b=K.hit;tw=-.42+.8*k;ln=-.08+.3*k;if(S){s0=S.up;s1=S.hit;}}            // accelerating swing
+  else if(t<T3){k=1;a=K.hit;b=K.hit;tw=.38;ln=.22;if(S){s0=s1=S.hit;}}                                              // stuck in the wood
+  else if(t<T4){k=easeOut((t-T3)/CH.yank);a=K.hit;b=K.back;tw=.38-.2*k;ln=.22-.18*k;if(S){s0=S.hit;s1=S.back;}}           // yanked free
+  else{k=ease((t-T4)/CH.settle);a=K.back;b=K.idle;tw=.18*(1-k);ln=.04*(1-k);if(S){s0=S.back;s1=S.idle;}}
+  out.p.lerpVectors(a.p,b.p,k);out.q.slerpQuaternions(a.q,b.q,k);out.tw=tw;out.ln=ln;out.s=s0+(s1-s0)*(sk!=null?sk:k);
   out.jit=t>=T2&&t<T3?Math.exp(-(t-T2)*28)*Math.sin((t-T2)*95):0;return out;}
 const _pv={p:new V3(),q:new THREE.Quaternion()},_pt={p:new V3(),q:new THREE.Quaternion()};
 
@@ -58,10 +72,10 @@ function axeVM(dt,held){AXE.shake*=Math.pow(.0005,dt);const g=AXE.vm;if(!g)retur
   if(AXE.chop)axeTick(dt);
   g.visible=held==='axe';if(!g.visible)return;
   const C=AXE.chop,t=C&&!C.tp?C.t:null,P=axePose(AXE_VM,t,_pv),bob=t==null?Math.sin(performance.now()/400)*.008:0;
-  g.position.copy(P.p);g.position.y+=bob;g.position.x+=P.jit*.006;g.quaternion.copy(P.q);
+  g.position.copy(P.p);g.position.y+=bob;g.position.x+=P.jit*.006;g.quaternion.copy(P.q);g.scale.setScalar(P.s);
   /* steer the bite onto the trunk wherever it is on screen: offset the whole arm toward it as the swing comes in */
   if(t!=null){const T1=CH.up,T4=CH.up+CH.swing+CH.hold+CH.yank,w=t<T1?ease(t/T1):t<T4?1:1-ease((t-T4)/CH.settle);
-    const hd=_v9.set(0,1,0).applyQuaternion(AXE_VM.hit.q).multiplyScalar(.215).add(AXE_VM.hit.p),nd=_v10.copy(C.H.p).project(camera);
+    const hd=_v9.set(0,1,0).applyQuaternion(AXE_VM.hit.q).multiplyScalar(.215*AXE_VM.s.hit).add(AXE_VM.hit.p),nd=_v10.copy(C.H.p).project(camera);
     if(nd.z<1){const ty=Math.tan(vmCam.fov*Math.PI/360),d=-hd.z,tx=nd.x*ty*vmCam.aspect*d,tyy=nd.y*ty*d;
       g.position.x+=w*Math.max(-.16,Math.min(.12,tx-hd.x));g.position.y+=w*Math.max(-.06,Math.min(.16,tyy-hd.y));}}}
 const _v9=new V3(),_v10=new V3();

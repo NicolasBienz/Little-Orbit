@@ -13,14 +13,18 @@ var PICK={tpl:null,vm:null,tp:null,mine:null,cracks:new Map(),fx:[]};
       PICK.raw=sc;pickWait();},err=>console.warn('pickaxe',err));}}
 /* wait for the axe too: its bark, end grain and rope materials dress the pickaxe */
 function pickWait(){if(!PICK.raw)return;if(!AXE.tpl){setTimeout(pickWait,200);return;}
-  const sc=PICK.raw,byName={};AXE.tpl.traverse(o=>{if(o.isMesh&&o.material)byName[o.material.name]=o.material;});
-  /* glTF splits a two-material mesh into a group of meshes, so match by material name: PickBark -> AxeBark, ... */
-  sc.traverse(o=>{if(!o.isMesh||!o.material)return;const m=byName[o.material.name.replace(/^Pick/,'Axe')];if(m&&o.material.name!=='PickStone')o.material=m;});
+  /* the handle, twig and rope are the axe's: each part takes the material of the axe part with the same name (matching
+     by material name had given the end grain and the rope the bark, which made the pickaxe look darker) */
+  const sc=PICK.raw,byMesh={};AXE.tpl.traverse(o=>{if(o.isMesh&&o.material)byMesh[o.name]=o;});
+  sc.traverse(o=>{if(!o.isMesh||!o.material||o.name==='StoneHead')return;const m=byMesh[o.name];if(!m)return;o.material=m.material;
+    /* the handle (and the twig on it) is the axe's very own mesh, same size and place, so it looks exactly the same */
+    if(/^(Handle|Twig)_/.test(o.name)){o.geometry=m.geometry;o.position.copy(m.position);o.quaternion.copy(m.quaternion);o.scale.copy(m.scale);}});
   PICK.tpl=sc;pickReady();}
 function pickReady(){
   const g=toolVM.pickaxe;g.clear();g.scale.setScalar(1);g.rotation.set(0,0,0);const a=axeClone(false,PICK.tpl);a.scale.setScalar(.6);g.add(a);PICK.vm=g;
   a.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.depthWrite=true;}});
-  PICK.tp=axeClone(false,PICK.tpl);PICK.tp.scale.setScalar(1.05);PICK.tp.visible=false;}
+  PICK.tp=axeClone(false,PICK.tpl);PICK.tp.scale.setScalar(1.05);PICK.tp.visible=false;
+  toolInk(a);toolInk(PICK.tp);}
 
 /* ---------- poses (same conventions as the axe: H = haft direction, E = where the point faces) ---------- */
 /* first person: carried upright on the right, point to the left; wound up over the shoulder with the point leading;
@@ -29,7 +33,8 @@ const PICK_VM={idle:vk([.14,-.2,-.4],[.55,.75,-.38],[-.75,.5,-.3]),   // held ac
   
   up:vk([.33,.0,-.4],[.1,.6,.8],[0,.8,-.6]),
   hit:vk([.1,-.24,-.5],[-.22,.22,-.95],[-.05,-.97,.2]),
-  back:vk([.2,-.27,-.52],[-.2,.5,-.85],[-.1,-.86,-.5])};
+  back:vk([.2,-.27,-.52],[-.2,.5,-.85],[-.1,-.86,-.5]),
+  s:{idle:.66,up:1.35,hit:1.3,back:1.15},off:new V3(.035,-.025,0)};   // the same sizes as the axe (12c)
 /* third person (character space: +x = character's left, +y up, +z forward; right hand = -x) */
 const PICK_TP={idle:vk([-.31,.6,.1],[0,.82,.57],[0,-.57,.82]),
   up:vk([-.42,1.05,-.06],[-.3,.8,-.5],[0,.55,.83]),
@@ -39,10 +44,10 @@ const PICK_TP={idle:vk([-.31,.6,.1],[0,.82,.57],[0,-.57,.82]),
 function pickVM(dt,held){const g=PICK.vm;if(PICK.mine)pickTick(dt);pickFxTick(dt);if(!g)return;
   g.visible=held==='pickaxe';if(!g.visible)return;
   const C=PICK.mine,t=C&&!C.tp?C.t:null,P=axePose(PICK_VM,t,_pv),bob=t==null?Math.sin(performance.now()/400)*.008:0;
-  g.position.copy(P.p);g.position.y+=bob;g.position.x+=P.jit*.006;g.quaternion.copy(P.q);
+  g.position.copy(P.p);g.position.y+=bob;g.position.x+=P.jit*.006;g.quaternion.copy(P.q);g.scale.setScalar(P.s);
   /* steer the point onto the rock wherever it is on screen */
   if(t!=null){const T1=CH.up,T4=CH.up+CH.swing+CH.hold+CH.yank,w=t<T1?ease(t/T1):t<T4?1:1-ease((t-T4)/CH.settle);
-    const hd=_pk1.set(0,1,0).applyQuaternion(PICK_VM.hit.q).multiplyScalar(.215).add(_pk3.set(1,0,0).applyQuaternion(PICK_VM.hit.q).multiplyScalar(.1)).add(PICK_VM.hit.p),nd=_pk2.copy(C.H.p).project(camera);
+    const hd=_pk1.set(0,1,0).applyQuaternion(PICK_VM.hit.q).multiplyScalar(.215*PICK_VM.s.hit).add(_pk3.set(1,0,0).applyQuaternion(PICK_VM.hit.q).multiplyScalar(.1*PICK_VM.s.hit)).add(PICK_VM.hit.p),nd=_pk2.copy(C.H.p).project(camera);
     if(nd.z<1){const ty=Math.tan(vmCam.fov*Math.PI/360),d=-hd.z,tx=nd.x*ty*vmCam.aspect*d,tyy=nd.y*ty*d;
       g.position.x+=w*Math.max(-.16,Math.min(.12,tx-hd.x));g.position.y+=w*Math.max(-.12,Math.min(.16,tyy-hd.y));}}}
 const _pk1=new V3(),_pk2=new V3(),_pk3=new V3();

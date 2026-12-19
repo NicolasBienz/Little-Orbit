@@ -50,7 +50,7 @@ function fpHandsAttach(){if(!FPH.tpl)return;
   const I=uhToolIdle();
   for(const[vm,K,haft]of[[typeof AXE!=='undefined'&&AXE.vm,typeof AXE_VM!=='undefined'&&AXE_VM,'#4f321e'],[typeof PICK!=='undefined'&&PICK.vm,typeof PICK_VM!=='undefined'&&PICK_VM,'#1d1612']]){
     if(!vm||!K||FPH.done.has(vm))continue;const tool=vm.children[0];if(!tool)continue;
-    K.idle.p.copy(I.p);K.idle.q.copy(I.q);
+    K.idle.p.copy(I.p);K.idle.q.copy(I.q);if(K.off)K.idle.p.add(K.off);
     /* hands in the tool's own frame: undo the tool's resting pose (and its .6 scale), then apply the camera placement */
     const G=new THREE.Matrix4().compose(I.p,I.q,new V3(.6,.6,.6)),local=G.invert().multiply(uhCamMatrix(new THREE.Matrix4()));
     const h=fpHand(local,haft);h.userData.fpHand=1;h.userData.local=local;tool.add(h);FPH.done.add(vm);}}
@@ -67,4 +67,6 @@ function fpArmsTick(held){
     h.updateWorldMatrix(true,false);const w=UH_WRIST[i].clone().applyMatrix4(h.userData.local);h.localToWorld(w);vmCam.worldToLocal(w);
     const s=UH_SHOULDER[i],m=w.clone().lerp(s,.5);m.y=Math.min(m.y,w.y)-.03;   // sag a little like a hose
     const g=new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(w.clone().addScaledVector(s.clone().sub(w).normalize(),-.006),m,s),16,.011,8,false);
-    a.geometry.dispose();a.geometry=g;a.children[0].geometry=g;});}
+    /* reshape the same tube every frame (same topology), instead of a new one each frame for the GPU to throw away */
+    if(!a.geometry.attributes.position){a.geometry.dispose();a.geometry=g;a.children[0].geometry=g;return;}
+    for(const k of['position','normal']){a.geometry.attributes[k].array.set(g.attributes[k].array);a.geometry.attributes[k].needsUpdate=true;}g.dispose();});}
