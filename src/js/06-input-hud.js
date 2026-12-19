@@ -67,8 +67,9 @@ canvas.addEventListener('pointerdown',e=>{
     if(hover.free){if(it.stairs)return toast('Stairs go on a lot');if(hover.bad)return toast(it.bridge?'Bridges go across a lake or river · put the middle over the water':waterDist(hover.dir)<radOf(itemType)*.6?'That spot is in the water':'Too close to something else');
       key='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);rec={type:itemType,p:hover.dir.toArray(),f:hover.f.toArray()};if(hover.top)rec.y=hover.top;}
     else{if(it.bridge)return toast('Bridges go across a lake or river, not on a lot');const{lot,i,j}=hover.rec;key=fk(lot,i,j,lvl);if(hover.top)key+='|t';if(hover.wall!=null)key+='|w'+hover.wall;if(state.items[key])return toast(hover.top?'Something is already on that table':'That tile is taken');
+      if(hover.bad&&(moving||fs||state.credits>=(it.price||0))&&!(it.stairs&&lvl>=maxLv()-1))return toast(it.stretch?'The sofa doesn\'t fit there · a wall or something else is in the way':itemType==='statue'?'No room for the statue at its size here':'It can\'t go there');
       if(it.stairs&&lvl>=maxLv()-1)return toast(theme==='earth'?'No level above · unlock the neon city for more':'No level above');
-      rec={lot,i,j,l:lvl,type:itemType,rot:hover.wall!=null?hover.wall:Math.round(rot/2)%4};if(hover.top)rec.y=hover.top;}
+      rec={lot,i,j,l:lvl,type:itemType,rot:hover.wall!=null?hover.wall:it.stairs?Math.round(rot/2)%4:(rot/2)%4};if(hover.top)rec.y=hover.top;}
     if(rec.lot&&ITEM_BY[rec.type]?.stretch)rec._snap=1;
     if(moving){const keep={...moving.rec};for(const f of['p','f','lot','i','j','l','rot','y'])delete keep[f];rec={...keep,...rec,t0:keep.t0??rec.t0};if(rec.t0==null)delete rec.t0;if(rec._snap){delete rec._snap;sofaSnapRec(rec);}
       pending=moving.snap;changed();moving=null;state.items[key]=rec;addObj('items',key,rec);commit();toast(`${it.name} moved`,true);setTool('pick');return;}
@@ -110,7 +111,7 @@ canvas.addEventListener('pointerup',e=>{
   /* a right click that didn't drag turns an item or stairs you're placing by 90°; on the thing you have selected it turns
      that 45° (and it stays selected); anywhere else it puts the tool back */
   if(drag?.type==='cam'&&drag.btn===2&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5&&tool!=='look'){drag=null;
-    if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){rotateItem(k);const o2=objs.items.get(k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){rot=(rot+2)%8;hoverKey='~';updateHover();return;}setTool('look');return;}
+    if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){rotateItem(k);const o2=objs.items.get(k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){rot=(rot+(ITEM_BY[itemType]?.stairs?2:1))%8;hoverKey='~';updateHover();return;}   /* 45° a turn (stairs 90°) */setTool('look');return;}
   if(drag?.type==='wallrun'){const d=drag;drag=null;canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved){applyWallRun(d);const s=d.plan&&!d.plan.bad&&d.plan.segs[0];if(s&&state.walls[segKey(s)])selectWall(segKey(s));else if(selWall)showWallSel();}
     else if(d.door&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){deselectLot();deselectWall();openPop(d.door,e.clientX,e.clientY);}
     else{selectWall(segKey(runSegs(d.r)[0]));if(d.sel)showWallSel();}return;}
