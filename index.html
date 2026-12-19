@@ -1227,6 +1227,7 @@ const ITEMS=[
    useModel('statue',m=>{const c=m.clone(true);c.traverse(o=>{if(o.isMesh)o.material=STATUE_M;});c.scale.setScalar(1.3);c.position.y=.28;g.add(c);});return G;}},
  /* the player's own sofa (12o-sofa.js): select it and drag an end to make it 1 to 10 m long */
  {id:'sofa2',name:'Sofa',cat:'home',th:'earth',price:260,stretch:1,make(rec){return sofaMake(rec);}},
+ {id:'hoverboard',name:'Hoverboard',cat:'home',th:'earth',price:900,make(rec){return boardMake(rec);}},
  /* the player's picture, framed, hung on a wall (12q-painting.js) */
  {id:'painting',name:'Painting',cat:'home',th:'earth',price:150,wall:1,make(rec){return makePainting(rec);}},
  {id:'well',name:'Stone well',cat:'home',th:'earth',price:350,make(){const g=new THREE.Group();cy(g,.62,.7,STONE,0,.35,0);cy(g,.5,.02,WATER,0,.66,0);for(const x of[-.55,.55])bx(g,.08,1.4,.08,WOOD_D,x,1.05,0);
@@ -1606,7 +1607,7 @@ const picks=new THREE.Group(),overlay=new THREE.Group();scene.add(overlay);
 const SUB=2/3,fineG=new THREE.Group();scene.add(fineG);
 const fineMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.28}),fineTileMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.7});
 const wk=(lot,i,j,d,l)=>`${lot}|${d}|${i}|${j}|${l||0}`,fk=(lot,i,j,l)=>`${lot}|${i}|${j}|${l||0}`;
-const RAD={wplant:.3,sofa2:1.25,statue:.85,stick:.3,pebble:.25,wreck:1.05,pine:.6,boulder:.7,bridge:.9,longbridge:.9,stonebridge:1,neonbridge:.9,wheat:.92,sunflower:.92,telescope:.5,ndesk:.85,nchair:.6,nfiling:.45,ncoat:.35,nlamp:.3,nhydrant:.3,nbench:.8,nplant:.3,ntree:.5,carrot:.92,corn:.92,pumpkin:.92,apple:.95,chicken:.55,coop:.85,scarecrow:.55,hay:.65,bed:.95,table:.75,bench:.8,barrel:.4,campfire:.65,lantern:.35,well:.75,flowers:.85,
+const RAD={hoverboard:.55,wplant:.3,sofa2:1.25,statue:.85,stick:.3,pebble:.25,wreck:1.05,pine:.6,boulder:.7,bridge:.9,longbridge:.9,stonebridge:1,neonbridge:.9,wheat:.92,sunflower:.92,telescope:.5,ndesk:.85,nchair:.6,nfiling:.45,ncoat:.35,nlamp:.3,nhydrant:.3,nbench:.8,nplant:.3,ntree:.5,carrot:.92,corn:.92,pumpkin:.92,apple:.95,chicken:.55,coop:.85,scarecrow:.55,hay:.65,bed:.95,table:.75,bench:.8,barrel:.4,campfire:.65,lantern:.35,well:.75,flowers:.85,
   vend:.6,sign:.5,pod:.95,desk:.8,plant:.35,lamp:.5,sofa:.9,rack:.6,holo:.6,palm:.7};
 const radOf=t=>RAD[t]||.8;
 const BOXG=new THREE.BoxGeometry(1,1,1);
@@ -1923,9 +1924,10 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
        hold C to dive, Space to swim up, and Space at the surface leaps you out, high enough to get up a bank */
     const gh=groundH(fp.p),surf=-.35,EYE=1.6,floatY=surf+.22-EYE,tt=performance.now()/1000;
     if(fp.y==null)fp.y=surf-gh>1.3?floatY:gh;
-    const deep=surf-gh>1.3&&fp.y<surf-1.0;
+    const deep=!fp.board&&surf-gh>1.3&&fp.y<surf-1.0;
     if(deep!==fp.swim){sfx(deep?'splash':'splashOut');fp.swim=deep;document.body.classList.toggle('swim',deep);if(deep&&!fp.saidSwim){fp.saidSwim=1;toast('Swimming · look where you want to go · Ctrl dives, Space swims up · Space at the surface jumps out');}}
-    if(deep){fp.roll=null;/* you swim where you look: forward while looking down takes you down. Ctrl dives, Space swims up.
+    if(fp.board)boardHover(dt,gh,surf);   /* on the hoverboard (12u): no gravity, no swimming, just floating */
+    else if(deep){fp.roll=null;/* you swim where you look: forward while looking down takes you down. Ctrl dives, Space swims up.
          Underwater you hang where you stop (no more bobbing back up); at the surface you float */
       const dive=keys.has('ControlLeft')||keys.has('ControlRight'),rise=keys.has('Space'),fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
       const look=fw*Math.sin(fp.pitch)*1.7,tv=Math.max(-2,Math.min(2,look+(rise?1.8:0)-(dive?1.8:0))),atSurf=fp.y>floatY-.3;
@@ -4143,7 +4145,7 @@ function fpBlocked(d,y=-1e9){
   if(bridgeAt(d)!=null)return 0;let pen=0;
   {const cp=cavePen(d,y);if(cp>0)return cp;}
   {const sp=skyPen(d,y);if(sp>0)return sp;if(onSkyDeck(d,y))return 0;const fp2=fillPen(d,y);if(fp2>0)return fp2;}
-  for(const[ik,it]of Object.entries(state.items)){if(it.lot||it.bp||BR[it.type]||it.type==='stick'||it.type==='pebble'||it.type==='wplant')continue;
+  for(const[ik,it]of Object.entries(state.items)){if(it.lot||it.bp||BR[it.type]||it.type==='stick'||it.type==='pebble'||it.type==='wplant'||it.type==='hoverboard')continue;
     if(it.type==='sofa2'){if(ik!==fp?.sit?.key&&y<itemTop(it)-.3){const ip=itemPen(ik,d.clone().multiplyScalar(R+(y>-1e8?y:groundH(d))+.3));if(ip>0)pen=Math.max(pen,ip);}continue;}const r=radOf(it.type)*.55,dd=new V3(...it.p).distanceTo(d)*R;
     if(dd<r&&y<itemTop(it)-.3)pen=Math.max(pen,r-dd);}
   if(pen>0)return pen;
@@ -4177,7 +4179,7 @@ function fpLook(mx,my){const k=.0025*SET.sens/100;fp.f.applyAxisAngle(fp.p,-mx*k
   if(fp.sit&&!fp.tp){const a=sitLookYaw();if(Math.abs(a)>Math.PI/2)fp.f.copy(fp.sit.f).applyAxisAngle(fp.p,Math.sign(a)*Math.PI/2).normalize();}}
 /* how far the look is turned from the way the sofa faces, + to the left */
 function sitLookYaw(){const f=fp.sit.f,l=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return Math.atan2(new V3().crossVectors(f,l).dot(fp.p),f.dot(l));}
-function fpStep(dt,fw,st){if(fp.sit){if(fw||st)sofaStand();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.swim?1.7*Math.max(.3,Math.cos(fp.pitch)):keys.has('ShiftLeft')||keys.has('ShiftRight')?6:3)*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
+function fpStep(dt,fw,st){if(fp.sit){if(fw||st)sofaStand();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED:fp.swim?1.7*Math.max(.3,Math.cos(fp.pitch)):keys.has('ShiftLeft')||keys.has('ShiftRight')?6:3)*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
   const mv=new V3().addScaledVector(fp.f,fw).addScaledVector(right,st).normalize().multiplyScalar(sp);
   const tryMove=m=>{if(m.lengthSq()<1e-10)return false;const q=new THREE.Quaternion().setFromAxisAngle(new V3().crossVectors(fp.p,m).normalize(),m.length()/R),np=fp.p.clone().applyQuaternion(q).normalize();
     if(fpCross(fp.p,np,fp.y))return false;
@@ -4189,7 +4191,7 @@ function enterFP(spawn,lookAt){if(fp)return;closePop();deselectLot();setTool('lo
   const p=(spawn||findSpot(cam.f.clone())).clone().normalize();let f=lookAt?lookAt.clone().sub(p):cam.t.clone();f.addScaledVector(p,-f.dot(p));if(f.lengthSq()<1e-8)f=basisAt(p)[0];f.normalize();
   fp={p,f,pitch:-Math.min(.6,Math.acos(R/(R+1.6))*.85),h:groundH(p),jy:0,vy:0,swim:false,tp:SET.view==='third'||SET.view==='front',front:SET.view==='front'};lastP.copy(p);/* tiny planets: the horizon sits well below eye level */document.body.classList.add('fp');camera.fov=SET.fov;camera.updateProjectionMatrix();
   lockPointer();}
-function exitFP(){if(!fp)return;if(fp.inRocket)exitRocket();cam.f.copy(fp.p);cam.t.copy(fp.f);cam.dist=Math.min(cam.dist,24);fp=null;document.body.classList.remove('fp','swim');try{document.exitPointerLock();}catch(e){}
+function exitFP(){if(!fp)return;if(fp.inRocket)exitRocket();if(BOARD.ride)boardOff();cam.f.copy(fp.p);cam.t.copy(fp.f);cam.dist=Math.min(cam.dist,24);fp=null;document.body.classList.remove('fp','swim');try{document.exitPointerLock();}catch(e){}
   camera.fov=50;camera.updateProjectionMatrix();showAll=fpPrev.showAll;cutaway=fpPrev.cutaway;rebuild();overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;setTimeout(()=>{if(!fp&&!flight)alienWarn();},350);}
 /* the door you're pointing at while walking, on any floor: hitting its frame or the wall it sits in counts too */
 function doorObj(key){let d=null;objs.walls.get(key)?.traverse(x=>{if(!d&&x.userData.kind==='doors')d=x;});return d;}
@@ -4219,10 +4221,11 @@ function swingStep(dt){for(const h of swingDoors){const u=h.userData,e=u.tgt-h.r
 /* third person (P): your body in the world, camera behind it */
 const avatar=makeFigure();avatar.visible=false;scene.add(avatar);let tpEye=new V3(),walkPh=0,lastP=new V3();
 function aimCenter(){ndc.set(0,0);ray.setFromCamera(ndc,camera);if(fp&&fp.tp)ray.ray.origin.copy(tpEye);}
-function avatarUpdate(dt){autoDoors();if(fp&&fp.dive)return;if(fp&&fp.emote!=null){fp.emote+=dt;if(fp.emote>2.45)fp.emote=null;}const on=!!fp&&!fp.inRocket&&!flight&&(!!fp.tp||fp.emote!=null||camBlendAv());avatar.visible=on;if(!on)return;const up=fp.up||fp.p,fw=(fp.sit?fp.sit.f:fp.f).clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(up,fw);
+function avatarUpdate(dt){autoDoors();boardTick(dt);if(fp&&fp.dive)return;if(fp&&fp.emote!=null){fp.emote+=dt;if(fp.emote>2.45)fp.emote=null;}const on=!!fp&&!fp.inRocket&&!flight&&(!!fp.tp||fp.emote!=null||camBlendAv());avatar.visible=on;if(!on)return;const up=fp.up||fp.p,fw=(fp.sit?fp.sit.f:fp.f).clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(up,fw);
   avatar.position.copy(fp.p).multiplyScalar(R+fp.y);avatar.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));
+  if(fp.board){avatar.rotateZ(BOARD.bank*.7);avatar.rotateX(.12);}   /* surfing it: leaning forward and into the turns */
   const moved=lastP.distanceTo(fp.p)*R/Math.max(dt,1e-3);lastP.copy(fp.p);const sp=Math.min(1,moved/3);walkPh+=dt*(fp.swim?4:8)*Math.max(sp,fp.swim?.3:0);
-  if(TOON.tpl){if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);toonAnim(TOON.av,dt,{sit:!!fp.sit,headYaw:fp.sit?Math.max(-Math.PI/2,Math.min(Math.PI/2,sitLookYaw())):0,headPitch:fp.sit?fp.pitch:0,speed:fp.sit?0:sp,air:!!fp.jy&&!fp.swim,vy:fp.vy||0,swim:!!fp.swim,wall:fp.wr?-Math.sign(fp.wr.n.dot(rt))||1:0,flip:fp.flipT,roll:fp.roll?Math.min(1,fp.roll.t/ROLL_T):null,emote:fp.emote});return;}
+  if(TOON.tpl){if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);toonAnim(TOON.av,dt,{board:!!fp.board,sit:!!fp.sit,headYaw:fp.sit?Math.max(-Math.PI/2,Math.min(Math.PI/2,sitLookYaw())):0,headPitch:fp.sit?fp.pitch:0,speed:fp.sit||fp.board?0:sp,air:!!fp.jy&&!fp.swim,vy:fp.vy||0,swim:!!fp.swim,wall:fp.wr?-Math.sign(fp.wr.n.dot(rt))||1:0,flip:fp.flipT,roll:fp.roll?Math.min(1,fp.roll.t/ROLL_T):null,emote:fp.emote});return;}
   const U=avatar.userData,sw=Math.sin(walkPh)*(fp.swim?.9:.7)*Math.max(sp,fp.swim?.4:0);U.legL.rotation.x=sw;U.legR.rotation.x=-sw;U.armL.rotation.x=fp.swim?-2.2+Math.sin(walkPh)*.8:-sw*.8;U.armR.rotation.x=fp.swim?-2.2-Math.sin(walkPh)*.8:sw*.8;
   const has=profile.outfit==='leaf';U.leaf.visible=U.vine.visible=has;}
 const tpRay=new THREE.Raycaster();
@@ -4233,7 +4236,7 @@ function togglePerson(){if(!fp)return;
   else if(fp.tp&&!fp.front)fp.tp=false;else if(!fp.tp){fp.tp=true;fp.front=true;}else fp.front=false;
   if(!fp.inRocket){SET.view=!fp.tp?'first':fp.front?'front':'third';saveSet();}lastP.copy(fp.p);
   toast(!fp.tp?'First person':fp.front?'Third person · front':'Third person · behind',true);}
-function fpInteract(how){if(dlg){advanceDlg();return;}if(how==='key'&&fp.sit){sofaStand();return;}if(how==='key'&&monkeyNear()){toast(`${MONKEY.name} doesn't follow orders`);return;}if(how==='key'&&!fp.inRocket){const s=sofaSeatAt();if(s){sofaSit(s);return;}}if(pickLeaf())return;aimCenter();if(npcAt(5))return npcTalk();
+function fpInteract(how){if(dlg){advanceDlg();return;}if(how==='key'&&fp.sit){sofaStand();return;}if(how==='key'&&fp.board){boardOff();return;}if(how==='key'&&!fp.inRocket&&!fp.swim){const b=boardNear();if(b){boardOn(b);return;}}if(how==='key'&&monkeyNear()){toast(`${MONKEY.name} doesn't follow orders`);return;}if(how==='key'&&!fp.inRocket){const s=sofaSeatAt();if(s){sofaSit(s);return;}}if(pickLeaf())return;aimCenter();if(npcAt(5))return npcTalk();
   /* a rocket bobbing on the water: haul it in from anywhere you can see it */
   if(how==='key'){const fr=farRocket();if(fr&&fr.it.float)return towRocket(fr.k);}if(alienAt(5))return alienSay();const B=bpAt(5);if(!B){const F=fishAt(6);if(F)return spearFish(F);}if(B)return deposit(B);const r=ripeAt(4.5);if(r)return harvest(r);
   {const dr=fpDoorAt(5);if(dr){clickDoor(dr);return;}}
@@ -4858,7 +4861,7 @@ var BELT=null;
 const BCATS=[['structure','Structure'],['house','House'],['mining','Mining'],['factory','Factory'],['magic','Magic'],['cartoon','Cartoon']];
 const BROOMS={
   house:[['bedroom','Bedroom',['bed','nightstand','pod']],['kitchen','Kitchen',['table','stove','cupboard','barrel','vend']],['bathroom','Bathroom',['bathtub','toilet','sink']],
-    ['living','Living room',['bench','sofa','telescope','desk','rack','holo']],['doors','Doors','DOORS'],['windows','Windows','WINDOWS'],
+    ['living','Living room',['bench','sofa','telescope','desk','rack','holo']],['rides','Rides',['hoverboard']],['doors','Doors','DOORS'],['windows','Windows','WINDOWS'],
     ['stairs','Stairs & bridges','STAIRS'],['lights','Lights & signs',['lantern','lamp','sign']],['garden','Garden',['flowers','well','campfire','plant','palm']],['farm','Farm','FARM']],
   cartoon:[['inkoffice','Inkwell office',['ndesk','nchair','nfiling','ncoat']],['inkstreet','Inkwell street',['nlamp','nhydrant','nbench','nplant','ntree','nstairs']]],
   mining:[],factory:[],magic:[]};
@@ -6086,6 +6089,67 @@ $('diary').addEventListener('click',e=>{const m=e.target.closest('.dMarks button
   const c=e.target.closest('.dCard');if(c){DY.sel[DY.sec]=+c.dataset.i;diaryRender();return;}
   if(e.target.closest('.dX')||e.target.id==='diary')closeDiary();});
 $('diaryBtn').addEventListener('click',()=>{closeMenu();openDiary();});
+/* ---------- the hoverboard: a cartoon board that floats a hand's width off the ground ----------
+   Build it (House > Rides), walk up to it and press E to hop on. It glides twice as fast as you run (Shift), over grass,
+   floors and water alike, banking into turns; E again hops off and it waits, bobbing, where you left it.
+   Made here in code: a chunky teal deck with turned-up nose and tail, yellow rails, a purple belly, two orange stripes,
+   and two hover pads with glowing cyan rings and a soft glow underneath; a dark ink outline round the deck and pads.
+   Model frame: long along +Z (the way you ride), deck top at y = 0 of the inner group */
+const BOARD={SPEED:12,H:.3,LEN:1.05,W:.36,ride:null,yaw:0,bank:0};
+const BOARD_INK=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.016}},
+  vertexShader:`uniform float uW;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normalize(normal)*uW,1.);}`,fragmentShader:`void main(){gl_FragColor=vec4(.07,.05,.06,1.);}`});
+/* the deck: a box cut into a stadium (round ends), its nose and tail bent up */
+const BOARD_DECK=(()=>{const L=BOARD.LEN,W=BOARD.W,T=.055,r=W/2,g=new THREE.BoxGeometry(W,T,L,6,1,28),P=g.attributes.position,C=[];
+  const top=new THREE.Color(0x2ec4b6),rim=new THREE.Color(0xffcc33),belly=new THREE.Color(0x6b3fa0),N=g.attributes.normal;
+  for(let i=0;i<P.count;i++){let x=P.getX(i),y=P.getY(i),z=P.getZ(i);const e=Math.max(0,Math.abs(z)-(L/2-r)),half=Math.sqrt(Math.max(0,r*r-e*e));
+    x=x/(W/2)*Math.max(.02,half);const bend=Math.max(0,Math.abs(z)-.3);y+=bend*bend*1.6-T/2;P.setXYZ(i,x,y,z);
+    const ny=N.getY(i),c=ny>.5?top:ny<-.5?belly:rim;C.push(c.r,c.g,c.b);}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();return g;})();
+const BOARD_M={deck:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.05}),stripe:new THREE.MeshStandardMaterial({color:0xff7a2f,roughness:.5}),
+  pad:new THREE.MeshStandardMaterial({color:0x3a3d4a,roughness:.45,metalness:.3}),ring:new THREE.MeshBasicMaterial({color:0x7ff9ff})};
+function boardMake(rec){const G=new THREE.Group(),inner=new THREE.Group();G.add(inner);
+  const deck=new THREE.Mesh(BOARD_DECK,BOARD_M.deck);inner.add(deck);
+  for(const z of[-.2,.2]){const s=new THREE.Mesh(new THREE.BoxGeometry(BOARD.W*.86,.006,.05),BOARD_M.stripe);s.position.set(0,.002,z);inner.add(s);}
+  const glows=[];
+  for(const z of[-.3,.3]){const pad=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.06,24),BOARD_M.pad);pad.position.set(0,-.085,z);inner.add(pad);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.1,.016,8,28),BOARD_M.ring);ring.rotation.x=Math.PI/2;ring.position.set(0,-.118,z);inner.add(ring);
+    const gm=new THREE.MeshBasicMaterial({color:0x6ff7ff,transparent:true,opacity:.45,blending:THREE.AdditiveBlending,depthWrite:false}),gl=new THREE.Mesh(new THREE.CircleGeometry(.2,24),gm);
+    gl.rotation.x=Math.PI/2;gl.position.set(0,-.16,z);inner.add(gl);glows.push(gl);}
+  /* ink outline round the deck and pads */
+  inner.children.filter(m=>m.isMesh&&(m.geometry===BOARD_DECK||m.geometry.type==='CylinderGeometry')).forEach(m=>{const k=new THREE.Mesh(m.geometry,BOARD_INK);m.add(k);});
+  inner.traverse(o=>{if(o.isMesh)o.castShadow=o.material!==BOARD_INK&&!glows.includes(o);});
+  /* parked over water, it floats over the surface instead of on the lake bed */
+  let lift=0;if(rec&&rec.p&&typeof waterDist==='function'){const d=new V3(...rec.p).normalize();if(waterDist(d)<0)lift=Math.max(0,-.35-groundH(d));}
+  const ph=Math.random()*6;G.userData.board=inner;
+  G.userData.anim=t=>{const riding=BOARD.ride&&BOARD.ride.o===G;if(!riding){inner.position.y=BOARD.H+lift+.04*Math.sin(t*2.1+ph);inner.rotation.set(.03*Math.sin(t*1.3+ph),0,.04*Math.sin(t*1.7+ph));}
+    const k=.38+.12*Math.sin(t*9+ph)+(riding?.2:0);glows.forEach(g=>{g.material.opacity=k;g.scale.setScalar(1+.08*Math.sin(t*9+ph));});};
+  return G;}
+/* the board you're standing next to (within 1.8 m), if any */
+function boardNear(){if(!fp||BOARD.ride)return null;let best=null,bd=1.8;
+  for(const[k,it]of Object.entries(state.items)){if(it.type!=='hoverboard'||it.bp)continue;const d=new V3(...it.p).distanceTo(fp.p)*R;if(d<bd){bd=d;best=k;}}return best;}
+function boardOn(key){const o=objs.items.get(key),rec=state.items[key];if(!o||!rec)return;
+  BOARD.ride={key,o,rec};fp.board=1;fp.vy=0;fp.roll=null;fp.wr=null;
+  const f=new V3(...(rec.f||fp.f.toArray()));f.addScaledVector(fp.p,-f.dot(fp.p));if(f.lengthSq()>1e-6)fp.f.copy(f.normalize());
+  try{ctone([[0,180],[.35,620]],{type:'triangle',g:.08,vib:[14,30]});}catch(e){}
+  toast('On the hoverboard · glide with WASD (twice your running speed) · E to hop off');}
+function boardOff(){const B=BOARD.ride;BOARD.ride=null;if(fp){fp.board=0;fp.vy=0;}if(!B)return;
+  const rec=state.items[B.key];if(rec&&fp){rec.p=fp.p.toArray();rec.f=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize().toArray();
+    removeObj('items',B.key);addObj('items',B.key,rec);commit();}
+  try{ctone([[0,560],[.3,170]],{type:'triangle',g:.07,vib:[14,30]});}catch(e){}}
+/* every frame while riding: the board under your feet, turned the way you face, banking into turns and tipping its nose
+   up as you speed off. The save keeps up with it, so it's where you left it even if you leave mid-ride */
+function boardTick(dt){const B=BOARD.ride;if(!B)return;if(!fp||!state.items[B.key]||!objs.items.get(B.key)){BOARD.ride=null;if(fp)fp.board=0;return;}
+  const o=objs.items.get(B.key);if(o!==B.o)B.o=o;const up=fp.p,fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(up,fw);
+  const yaw=Math.atan2(fw.dot(basisAt(up)[1]),fw.dot(basisAt(up)[0])),dy=Math.atan2(Math.sin(yaw-BOARD.yaw),Math.cos(yaw-BOARD.yaw));BOARD.yaw=yaw;
+  const speed=lastBoardP?lastBoardP.distanceTo(fp.p)*R/Math.max(dt,1e-3):0;lastBoardP=fp.p.clone();
+  BOARD.bank+=(Math.max(-.45,Math.min(.45,-dy/Math.max(dt,1e-3)*.06))-BOARD.bank)*Math.min(1,dt*6);
+  o.position.copy(up).multiplyScalar(R+fp.y-BOARD.H);o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));
+  const inner=o.userData.board;if(inner){inner.position.y=BOARD.H+.015*Math.sin(performance.now()/180);inner.rotation.set(-Math.min(.12,speed/BOARD.SPEED*.1),0,BOARD.bank);}
+  const rec=B.rec;rec.p=up.toArray();rec.f=fw.toArray();}
+let lastBoardP=null;
+/* height while riding: a hand's width over whatever is below (ground, a floor, or the water's surface) */
+function boardHover(dt,gh,surf){const top=Math.max(fpGround(fp.p,fp.y,.6),gh),base=waterDist(fp.p)<0?Math.max(top,surf):top,want=base+BOARD.H;
+  fp.y+=(want-fp.y)*Math.min(1,dt*12);fp.vy=0;fp.gnd=fp.y;fp.wr=null;fp.roll=null;}
 /* ---------- loop ---------- */
 applyLevel();rebuild();commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
