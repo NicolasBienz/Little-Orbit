@@ -2793,16 +2793,17 @@ function climbOutUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av,once=(k,f)=>{i
   const fwd=D.N.clone().addScaledVector(D.up,-D.N.dot(D.up)).normalize(),qOut=basis(D.N,D.U.clone().negate()),qStand=basis(D.up,fwd);
   if(!D.init){D.init=1;sqzPatch(T);cabinDeep(D.mdl,true);hingeTo(D.mdl,0);}
   let head,q=qOut,squeeze=1,st={speed:0,air:false,vy:0,swim:false},arms=null;const O=.45;
-  if(t<O){/* a push from inside and the window swings open */head=D.W.clone().addScaledVector(D.N,-.55);st={speed:0,air:false,vy:0,swim:false};if(t>.12)once('open',()=>hingeTo(D.mdl,WIN_OPEN));}
-  else if(t<O+.35){const k=(t-O)/.35,e=k*k*(3-2*k);head=D.W.clone().addScaledVector(D.N,-.55+1.05*e);arms='ahead';once('push',()=>tone(240,320,.15,'square',.05));}
+  if(t<O){/* a push from inside and the window swings open */head=D.W.clone().addScaledVector(D.N,-.55);st={speed:0,air:false,vy:0,swim:false};if(t>.12)once('open',()=>{hingeTo(D.mdl,WIN_OPEN);OUTSND.creak(0);});}
+  else if(t<O+.35){const k=(t-O)/.35,e=k*k*(3-2*k);head=D.W.clone().addScaledVector(D.N,-.55+1.05*e);arms='ahead';once('push',()=>{OUTSND.stretch(0);OUTSND.squeak(.2,1100);});}
   else if(t<O+1.65){const k=t-O-.35;head=D.W.clone().addScaledVector(D.N,.5+.04*Math.sin(k*11)+.02*Math.sin(k*27));
     q=qOut.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),.3*Math.sin(k*8)));st={speed:1,air:false,vy:0,swim:true};
-    once('stuck',()=>{noise(.12,600,1,.18,'lowpass');tone(180,90,.15,'sine',.12);});if(k>.2&&k<1.1)once('g'+Math.floor(k*3),()=>tone(240+Math.random()*60,170,.18,'sawtooth',.04));}
+    once('stuck',()=>{noise(.12,600,1,.18,'lowpass');ctone([[0,180],[.15,95]],{g:.12});});/* wriggle: a rubbery squeak on every twist, two straining grunts, then a rising squeal just before the pop */
+    const w=Math.floor(k*8/Math.PI);if(k>.08&&k<.85)once('w'+w,()=>OUTSND.squeak(0,780+Math.random()*420));if(k>.15)once('g1',()=>OUTSND.grunt(0,150));if(k>.55)once('g2',()=>OUTSND.grunt(0,175));if(k>.86)once('strain',()=>OUTSND.strain(0));}
   else if(t<O+2.35){/* pop! out it shoots, tumbling once, and lands on its feet in front of the rocket */const k=(t-O-1.65)/.7,e=k*k*(3-2*k);
     const H0=D.W.clone().addScaledVector(D.N,.5),H1=D.S.clone().addScaledVector(D.up,HL);head=H0.lerp(H1,e).addScaledVector(D.up,Math.sin(Math.PI*k)*.8);
     q=qOut.clone().slerp(qStand,e).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),Math.sin(Math.PI*k)*Math.PI*.6*(1-e)));st={speed:0,air:true,vy:2,swim:false};
-    once('pop',()=>{tone(980,260,.16,'sine',.12);noise(.1,3000,1,.06,'highpass');});}
-  else if(t<O+2.7){head=D.S.clone().addScaledVector(D.up,HL);q=qStand;squeeze=0;st={speed:0,air:false,vy:0,swim:false};once('land',()=>{noise(.12,500,1,.15,'lowpass');T.sqv-=3;});}
+    once('pop',()=>{OUTSND.pop(0);OUTSND.whistle(.04);});}
+  else if(t<O+2.7){head=D.S.clone().addScaledVector(D.up,HL);q=qStand;squeeze=0;st={speed:0,air:false,vy:0,swim:false};once('land',()=>{OUTSND.boing(0);T.sqv-=3;});}
   else if(t<O+3.25){/* turn round to look back at the rocket (the window swings shut), so the camera can slip in behind your head */const k=(t-O-2.7)/.55,e=k*k*(3-2*k);squeeze=0;
     once('shut',()=>hingeTo(D.mdl,0));head=D.S.clone().addScaledVector(D.up,HL);q=qStand.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),Math.PI*e));st={speed:.35*Math.sin(Math.PI*k),air:false,vy:0,swim:false};}
   else{fp.dive=null;sqzSet(0);cabinDeep(D.mdl,false);hingeTo(D.mdl,0);document.body.classList.remove('diving');fp.f.copy(fwd).negate();lockPointer();if(fp.tpAfter!=null){fp.tp=fp.tpAfter;fp.tpAfter=null;}
@@ -3910,6 +3911,26 @@ function tone(f0,f1,dur,type='sine',g=.25,at=0){const A=audio();if(!A||!SET.vol)
   v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.01);v.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(v).connect(sfxGain);o.start(t);o.stop(t+dur+.02);}
 function noise(dur,freq,q=1,g=.3,type='lowpass',at=0){const A=audio();if(!A||!SET.vol)return;const t=A.currentTime+at,n=A.createBufferSource(),b=A.createBuffer(1,Math.ceil(A.sampleRate*dur),A.sampleRate),d=b.getChannelData(0);
   for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=b;const fl=A.createBiquadFilter();fl.type=type;fl.frequency.value=freq;fl.Q.value=q;const v=A.createGain();v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);n.connect(fl).connect(v).connect(sfxGain);n.start(t);}
+/* cartoon voice for one sound: pitch follows the points F=[[time,Hz],...], with optional vibrato vib=[rate,cents-ish Hz depth],
+   wobbling loudness am=[rate,depth 0..1] (rubbing, straining) and a filter flt=[type,Hz,Q] */
+function ctone(F,{type='sine',g=.2,at=0,vib=null,am=null,flt=null,atk=.01}={}){const A=audio();if(!A||!SET.vol)return;const t=A.currentTime+at,dur=F[F.length-1][0],o=A.createOscillator(),v=A.createGain();o.type=type;
+  o.frequency.setValueAtTime(F[0][1],t);for(let i=1;i<F.length;i++)o.frequency.exponentialRampToValueAtTime(Math.max(20,F[i][1]),t+F[i][0]);
+  const nodes=[o];if(vib){const l=A.createOscillator(),lg=A.createGain();l.frequency.value=vib[0];lg.gain.value=vib[1];l.connect(lg).connect(o.frequency);nodes.push(l);}
+  let out=o;if(flt){const f=A.createBiquadFilter();f.type=flt[0];f.frequency.value=flt[1];f.Q.value=flt[2]||1;out.connect(f);out=f;}
+  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+atk);v.gain.setValueAtTime(g,t+Math.max(atk,dur*.7));v.gain.exponentialRampToValueAtTime(.001,t+dur);
+  if(am){const w=A.createGain(),l=A.createOscillator(),lg=A.createGain();w.gain.value=1-am[1]/2;l.frequency.value=am[0];lg.gain.value=am[1]/2;l.connect(lg).connect(w.gain);out.connect(w);out=w;nodes.push(l);}
+  out.connect(v).connect(sfxGain);nodes.forEach(n=>{n.start(t);n.stop(t+dur+.03);});}
+/* the sounds of a cartoon squeezing out through a too-small porthole */
+const OUTSND={
+  creak:at=>ctone([[0,190],[.18,240],[.34,205]],{type:'sawtooth',g:.05,at,vib:[23,30],flt:['bandpass',900,6]}),            // hinge
+  stretch:at=>ctone([[0,520],[.32,1250]],{type:'triangle',g:.09,at,vib:[16,45],am:[34,.8]}),                                  // rubber pulled taut
+  squeak:(at,f=900)=>ctone([[0,f],[.06,f*1.45],[.13,f*.8]],{type:'square',g:.035,at,flt:['bandpass',f*1.3,4],am:[45,.9]}),  // rubbing against the rim
+  grunt:(at,f=150)=>ctone([[0,f],[.12,f*1.25],[.3,f*.85]],{type:'sawtooth',g:.07,at,vib:[9,10],flt:['bandpass',520,3],atk:.04}), // "hnnngh"
+  strain:at=>ctone([[0,380],[.42,1700]],{type:'sine',g:.06,at,vib:[11,60]}),                                                  // "eeeeEEE!"
+  pop:at=>{ctone([[0,1500],[.05,320]],{g:.16,at});noise(.06,2600,1,.22,'highpass',at);ctone([[0,90],[.1,45]],{g:.18,at})},   // cork pop
+  whistle:at=>ctone([[0,560],[.3,1500],[.62,640]],{type:'sine',g:.06,at:at,vib:[6,22]}),                                     // slide whistle through the tumble
+  boing:at=>{noise(.12,450,1,.16,'lowpass',at);ctone([[0,210],[.45,150]],{type:'triangle',g:.1,at,vib:[18,55]});}           // landing spring
+};
 function sfx(k){try{({pick:()=>{tone(660,880,.08,'triangle',.18);tone(990,1320,.1,'triangle',.15,.07);},
   chop:()=>{noise(.18,900,1,.45);tone(140,70,.16,'sine',.35);},mine:()=>{noise(.12,3200,2,.35,'bandpass');tone(420,260,.1,'square',.08);},
   splash:()=>{noise(.9,1100,.7,.4,'bandpass');noise(.4,400,1,.3);},jump:()=>tone(260,420,.14,'sine',.12),

@@ -219,6 +219,26 @@ function tone(f0,f1,dur,type='sine',g=.25,at=0){const A=audio();if(!A||!SET.vol)
   v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.01);v.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(v).connect(sfxGain);o.start(t);o.stop(t+dur+.02);}
 function noise(dur,freq,q=1,g=.3,type='lowpass',at=0){const A=audio();if(!A||!SET.vol)return;const t=A.currentTime+at,n=A.createBufferSource(),b=A.createBuffer(1,Math.ceil(A.sampleRate*dur),A.sampleRate),d=b.getChannelData(0);
   for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=b;const fl=A.createBiquadFilter();fl.type=type;fl.frequency.value=freq;fl.Q.value=q;const v=A.createGain();v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);n.connect(fl).connect(v).connect(sfxGain);n.start(t);}
+/* cartoon voice for one sound: pitch follows the points F=[[time,Hz],...], with optional vibrato vib=[rate,cents-ish Hz depth],
+   wobbling loudness am=[rate,depth 0..1] (rubbing, straining) and a filter flt=[type,Hz,Q] */
+function ctone(F,{type='sine',g=.2,at=0,vib=null,am=null,flt=null,atk=.01}={}){const A=audio();if(!A||!SET.vol)return;const t=A.currentTime+at,dur=F[F.length-1][0],o=A.createOscillator(),v=A.createGain();o.type=type;
+  o.frequency.setValueAtTime(F[0][1],t);for(let i=1;i<F.length;i++)o.frequency.exponentialRampToValueAtTime(Math.max(20,F[i][1]),t+F[i][0]);
+  const nodes=[o];if(vib){const l=A.createOscillator(),lg=A.createGain();l.frequency.value=vib[0];lg.gain.value=vib[1];l.connect(lg).connect(o.frequency);nodes.push(l);}
+  let out=o;if(flt){const f=A.createBiquadFilter();f.type=flt[0];f.frequency.value=flt[1];f.Q.value=flt[2]||1;out.connect(f);out=f;}
+  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+atk);v.gain.setValueAtTime(g,t+Math.max(atk,dur*.7));v.gain.exponentialRampToValueAtTime(.001,t+dur);
+  if(am){const w=A.createGain(),l=A.createOscillator(),lg=A.createGain();w.gain.value=1-am[1]/2;l.frequency.value=am[0];lg.gain.value=am[1]/2;l.connect(lg).connect(w.gain);out.connect(w);out=w;nodes.push(l);}
+  out.connect(v).connect(sfxGain);nodes.forEach(n=>{n.start(t);n.stop(t+dur+.03);});}
+/* the sounds of a cartoon squeezing out through a too-small porthole */
+const OUTSND={
+  creak:at=>ctone([[0,190],[.18,240],[.34,205]],{type:'sawtooth',g:.05,at,vib:[23,30],flt:['bandpass',900,6]}),            // hinge
+  stretch:at=>ctone([[0,520],[.32,1250]],{type:'triangle',g:.09,at,vib:[16,45],am:[34,.8]}),                                  // rubber pulled taut
+  squeak:(at,f=900)=>ctone([[0,f],[.06,f*1.45],[.13,f*.8]],{type:'square',g:.035,at,flt:['bandpass',f*1.3,4],am:[45,.9]}),  // rubbing against the rim
+  grunt:(at,f=150)=>ctone([[0,f],[.12,f*1.25],[.3,f*.85]],{type:'sawtooth',g:.07,at,vib:[9,10],flt:['bandpass',520,3],atk:.04}), // "hnnngh"
+  strain:at=>ctone([[0,380],[.42,1700]],{type:'sine',g:.06,at,vib:[11,60]}),                                                  // "eeeeEEE!"
+  pop:at=>{ctone([[0,1500],[.05,320]],{g:.16,at});noise(.06,2600,1,.22,'highpass',at);ctone([[0,90],[.1,45]],{g:.18,at})},   // cork pop
+  whistle:at=>ctone([[0,560],[.3,1500],[.62,640]],{type:'sine',g:.06,at:at,vib:[6,22]}),                                     // slide whistle through the tumble
+  boing:at=>{noise(.12,450,1,.16,'lowpass',at);ctone([[0,210],[.45,150]],{type:'triangle',g:.1,at,vib:[18,55]});}           // landing spring
+};
 function sfx(k){try{({pick:()=>{tone(660,880,.08,'triangle',.18);tone(990,1320,.1,'triangle',.15,.07);},
   chop:()=>{noise(.18,900,1,.45);tone(140,70,.16,'sine',.35);},mine:()=>{noise(.12,3200,2,.35,'bandpass');tone(420,260,.1,'square',.08);},
   splash:()=>{noise(.9,1100,.7,.4,'bandpass');noise(.4,400,1,.3);},jump:()=>tone(260,420,.14,'sine',.12),
