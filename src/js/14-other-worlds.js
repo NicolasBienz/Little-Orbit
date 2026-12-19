@@ -41,7 +41,8 @@ function makeNoirWorld(){const size=26,s={v:2,noirV:1,size,theme:'noir',name:'In
     genNature(s);for(const it of Object.values(s.items))if(it.type==='pine'){it.type='ntree';it.placed=1;}
   }finally{R=keep;}return s;}
 /* ---- the worlds you can fly between ---- */
-const WORLDS={pip:{name:FRIEND.planet,pos:MINI_POS,req:1,key:FKEY,load:friendState,dur:10},noir:{name:'Inkwell',pos:NOIR_POS,req:1,key:NKEY,load:noirState,dur:15}};
+const WORLDS={pip:{name:FRIEND.planet,pos:MINI_POS,req:1,key:FKEY,load:friendState,dur:10},noir:{name:'Inkwell',pos:NOIR_POS,req:1,key:NKEY,load:noirState,dur:15},
+  store:{name:'Intergalactic Corner Store',pos:STORE_POS,req:1,key:SKEY,load:storeState,dur:14}};/* the desert city (13c), open to everyone */
 /* ---- your new home: a planet made to order with the rocket's planet scanner (from rocket level 1, while you have no home yet; how big depends on the level, see maxPlanet) ---- */
 const HKEY='neon-orbit-newhome-v1';
 /* the newest copy: this browser's or your Claude account's. If neither exists any more (browser storage can be wiped),
@@ -76,7 +77,7 @@ function buildMini(st,cull=true){const g=new THREE.Group(),sv={R,state,cut:cutaw
     /* the same ground and water shading as the real planet, with this world's lakes and lots: what you see from afar is what you land on */
     const U2=THREE.UniformsUtils.clone(WU);for(const k in WU){const v=WU[k].value;if(v&&v.isTexture)U2[k].value=v;else if(Array.isArray(v))U2[k].value=v.map(x=>x&&x.clone?x.clone():x);}
     const realU=planetMat.uniforms,fsE=[...fillShapes];fillShapes.clear();planetMat.uniforms=U2;try{uploadWater();uploadLots();}finally{planetMat.uniforms=realU;for(const[k,v]of fsE)fillShapes.set(k,v);}
-    U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;const pm=planetMat.clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;const geo=planetGeo(Rf);
+    U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;U2.uDesert.value=st.theme==='desert'?1:0;const pm=planetMat.clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;const geo=planetGeo(Rf);
     g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;
     let culled=0;const keep=o=>{if(!cull||miniFacing(o,Rf)){g.add(o);return true;}culled++;return false;};
     for(const rec of Object.values(st.walls||{}))keep(makeWall(rec));
@@ -314,7 +315,7 @@ function arrive(){const F=flight;flight=null;if(F.rk)scene.remove(F.rk);if(F.boo
   if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},120);
   profile.loc=F.dest==='home'?null:F.dest;saveProfile();try{achVisit(F.dest);}catch(e){}
-  let msg=F.dest==='nhome'?`Welcome to ${worldName('nhome')} · your new home!`:F.dest==='home'?'Back on Provisional Home':F.dest==='pip'?`Touchdown on ${FRIEND.planet}! Press F to see what ${FRIEND.name} is up to`:'Touchdown in Inkwell.';
+  let msg=F.dest==='store'?(storeMine()?'Back at the Intergalactic Corner Store · press B to work on your store':'Welcome to the Intergalactic Corner Store! Empty lots are for sale · walk up to a FOR SALE sign and press E'):F.dest==='nhome'?`Welcome to ${worldName('nhome')} · your new home!`:F.dest==='home'?'Back on Provisional Home':F.dest==='pip'?`Touchdown on ${FRIEND.planet}! Press F to see what ${FRIEND.name} is up to`:'Touchdown in Inkwell.';
   if(F.dest==='noir'&&!profile.noir){profile.noir=1;saveProfile();renderTray();setTimeout(()=>toast('New building style unlocked: Ink & Paper. Walls, floors, stairs and furniture, in every world',true),3500);}
   toast(msg,true);}
 /* ---------- the rocket screen brought up big: worlds to fly to, and (while you have no home of your own) the planet scanner.
@@ -376,6 +377,7 @@ function renderWorldCards(){const left=storyLeft(),cards=[];
     const ren=renaming?`<div class="ren"><input id="renIn" maxlength="24" value="${esc(H.name)}" aria-label="New name"><button data-rensave="1">Save</button><button class="no" data-rencancel="1">Cancel</button></div>`:`<button class="pen" data-ren="1" title="Rename your planet">✏️ Rename</button>`;
     cards.push(worldCard('nhome',{name:H.name,c:WORLD_DOT.nhome,blurb:`Your home · ${H.size} m across · ${H.water}% water`,status:f.html,cls:'home big '+(f.ok&&!renaming?'ok':''),extra:ren,pre:globe}));}
   {const f=flyStatus('home'),big=mine==='home';cards.push(worldCard('home',{name:worldName('home'),c:profile.homeBoom?['#6b5a4a','#2a1e16']:WORLD_DOT.home,blurb:profile.homeBoom?'Blown to pieces. Fly over to see its debris, still circling the core.':"Where you crash-landed. It won't hold together much longer.",status:f.html,cls:(big?'home big ':'')+(f.ok?'ok':''),pre:big?globe:''}));}
+  {const f=flyStatus('store'),mine=storeLotOwned();cards.push(worldCard('store',{name:WORLDS.store.name,c:WORLD_DOT.store,blurb:'A neon city in the desert. Buy an empty lot and open your own store there.'+(mine?' You own a lot here.':''),status:f.html,cls:f.ok?'ok':''}));}
   for(const W of STORY_WORLDS){const on=storyOpen(W.id),ask=storyAsk===W.id;let st,cls;
     if(on&&W.live){const f=flyStatus(W.id);st=f.html;cls='on '+(f.ok?'ok':'');}
     else if(on){st='<div class="st">✓ Unlocked · arrives in a future update</div>';cls='on';}

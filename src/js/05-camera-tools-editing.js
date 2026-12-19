@@ -115,7 +115,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
   const dayK=ss(-.2,.25,focus.clone().normalize().dot(sunDir));
   planetMat.uniforms.uLight.value.copy(sun.position).sub(focus).normalize();
   const cr=camera.position.length();atmoMat.uniforms.uFade.value=ss(R*1.16,R*1.6,cr);
-  if(theme==='earth'){const k=Math.max(ss(R*1.5,R*4.2,cr),(1-dayK)*.92);scene.background.copy(SKY).lerp(SPACE,k);starMat.opacity=k;amb.intensity=.75+.35*dayK;rim.intensity=.5+.35*(1-dayK);}else{scene.background.copy(SPACE);starMat.opacity=1;}
+  if(theme==='earth'||theme==='desert'){const k=Math.max(ss(R*1.5,R*4.2,cr),(1-dayK)*.92);scene.background.copy(theme==='desert'?DSKY:SKY).lerp(SPACE,k);starMat.opacity=k;amb.intensity=.75+.35*dayK;rim.intensity=.5+.35*(1-dayK);}else{scene.background.copy(SPACE);starMat.opacity=1;}
 }
 
 /* ---------- tools & hover ---------- */
@@ -249,7 +249,7 @@ function updateHover(){
     if(P){const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?.rec.sz||1;
       /* a painting hangs on the wall of the tile nearest the mouse, slid along it a small square at a time */
       if(def.wall){const sp=paintSpot(P.lot,P.F,P.gi,P.gj,lvl),k=`w${P.lot},${sp.rec.gx},${sp.rec.gy},${sp.side},${sp.bad}`;if(k===hoverKey)return;hoverKey=k;
-        const bad=sp.bad||poor;hover={rec:sp.rec,bad,wall:sp.side,why:sp.why||(poor?'poor':'')};
+        const nb=storeBlocks(P.lot),bad=sp.bad||poor||nb;hover={rec:sp.rec,bad,wall:sp.side,why:nb?'notyours':sp.why||(poor?'poor':'')};
         clearGhost();const o=ghostify(def.make(),bad),po=sp.side<0?[0,0]:paintWallOff(sp.rec,sp.side);frameOnLot(o,P.F,sp.rec.gx+po[0],sp.rec.gy+po[1],lotY(sp.rec)+.01,sp.side<0?r4:sp.side);ghost.add(o);setHLRect(P.F,sp.hl,bad);return;}
       /* everything else keeps to the small squares: as many as its real size covers, centred on the mouse */
       const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...(ext?{len:ext.len,off:ext.off}:{})};
@@ -259,14 +259,14 @@ function updateHover(){
       const rec={lot:P.lot,i,j,l:lvl,...(def.stairs||(t&&t.gx==null)?{}:{gx:c[0],gy:c[1]}),...(ext?{len:ext.len,off:ext.off}:{})};Object.assign(full,rec);
       const k=`i${P.lot},${c[0]},${c[1]},${itemType},${rq},${top}`;if(k===hoverKey)return;hoverKey=k;
       const fit=top?{ok:true,why:'',f:footRect(full)}:lotFits(P.F,full,moving?.key);
-      let bad=!fit.ok||poor||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;
+      let bad=!fit.ok||poor||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;if(storeBlocks(P.lot)){bad=true;why='notyours';}/* the desert city: only your own lot */
       /* a statue that's been made big also needs room up to the ceiling */
       if(itemType==='statue'&&!top&&sz>1&&!freeOkSz(moving?.key||'~',full,sz)){bad=true;why=why||freeWhy;}
       hover={rec,bad,top,why};
       clearGhost();const o=placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{})},sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rq);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
     hl.visible=false;const dir=lvl?null:pickSphere();if(!dir){hideAll();hover=null;return;}
     const sz=moving?.rec.sz||1,tk=itemType==='statue'&&sz<=ON_TOP_MAX?tableUnder(dir):null,top=tk?TOP_H[state.items[tk].type]:0;
-    const f=fFor(dir),r=Math.max(radOf(itemType)*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),bad=poor||!!def.stairs||(!top&&(def.bridge?!bridgeOk(dir,r):!freeOk(dir,r)));hover={dir,f,bad,free:1,top};
+    const f=fFor(dir),r=Math.max(radOf(itemType)*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),bad=poor||!!def.stairs||storeHere()||(!top&&(def.bridge?!bridgeOk(dir,r):!freeOk(dir,r)));hover={dir,f,bad,free:1,top};
     const k='f'+dir.toArray().map(x=>x.toFixed(3))+itemType+rot+top+bad;if(k!==hoverKey){hoverKey=k;clearGhost();const o=placeModel(def,{},sz,bad);freeFrame(o,dir,f,.01+top);ghost.add(o);}
     freeFrame(foot,dir,f,.03);foot.scale.setScalar(r);ringMat.color.set(bad?0xff3355:0x19f0ff);foot.visible=true;
   }
@@ -481,7 +481,7 @@ function startMove(key){const rec=state.items[key];if(!rec)return;if(rec.bp?.ali
     const a=Math.atan2(new V3().crossVectors(f0,new V3(...rec.f)).dot(d),f0.dot(new V3(...rec.f)));rot=((Math.round(a/(Math.PI/4))%8)+8)%8;}
   setHint();toast(`Moving ${def.name} · let go or click where it should go · right click turns it · Esc cancels`,true);}
 function cancelMove(){const m=moving;moving=null;if(!m)return;state.items[m.key]=m.rec;addObj('items',m.key,m.rec);}
-function openPop(o,x,y){
+function openPop(o,x,y){/* the desert city's own buildings and signs aren't yours to move or sell */{const r=o.userData.kind==='items'&&state.items[o.userData.key];if(r&&ITEM_BY[r.type]?.city)return;}
   if(o.userData.kind==='pins'){const pn=pinList().find(q=>q.id===o.userData.key);if(!pn)return;popSel={kind:'pins',key:pn.id};$('popT').textContent='Map pin';$('popC').hidden=true;
     $('popB').innerHTML=`<input id="pinName" maxlength="24" value="${esc(pn.name)}" aria-label="Pin name" style="width:100%;margin:0 0 6px;padding:7px 9px;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:inherit"><button data-p="rmpin" class="warnb">Remove pin</button>`;
     const pp=$('pop');pp.hidden=false;pp.style.left=Math.min(x+14,innerWidth-pp.offsetWidth-8)+'px';pp.style.top=Math.min(y+14,innerHeight-pp.offsetHeight-8)+'px';

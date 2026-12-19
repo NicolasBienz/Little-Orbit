@@ -484,6 +484,13 @@ body.quit #c{visibility:hidden}
 #invBag{grid-template-rows:30px}
 /* no instruction line under the build tabs, and no name of the open submenu over the belt (the player asked for both gone) */
 #bcats #hint,#beltPath{display:none!important}
+/* buying a lot on the Intergalactic Corner Store */
+.buyLot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,4,12,.45);z-index:60}
+.buyLot[hidden]{display:none}
+.buyCard{background:#140c22;border:2px solid #3cff9a;border-radius:16px;padding:20px 24px;max-width:360px;color:#fff;box-shadow:0 0 30px rgba(60,255,154,.25)}
+.buyCard h3{margin:0 0 8px;color:#3cff9a}.buyCard p{margin:0 0 16px;line-height:1.45}
+.buyRow{display:flex;gap:10px}.buyRow button{flex:1;padding:10px;border-radius:10px;border:0;font:inherit;font-weight:700;cursor:pointer;background:#3cff9a;color:#08130d}
+.buyRow button.no{background:rgba(255,255,255,.1);color:#fff}
 </style>
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -631,6 +638,7 @@ body.quit #c{visibility:hidden}
  <div class="ivSide ivR"><div class="ivHead">Map</div><div id="invMap" aria-label="Map of where you are"><canvas id="invMapPins" width="400" height="400"></canvas></div></div>
  <button id="invX" class="ivClose" aria-label="Close inventory">✕</button>
 </section>
+<div id="buyLot" class="buyLot" role="dialog" aria-modal="true" aria-labelledby="buyH" hidden><div class="buyCard"><h3 id="buyH">Buy this lot?</h3><p id="buyTxt"></p><div class="buyRow"><button id="buyYes">Buy</button><button id="buyNo" class="no">Not now</button></div></div></div>
 <div id="custom" class="panel" hidden><div class="cuHead">Customize your character<span><button id="cuCancel">Cancel</button><button id="cuOk" class="go">Confirm</button></span></div><div class="cuBody"><div id="cuPrev"></div><div id="cuCtl"></div></div></div>
 <div id="heldStack" hidden></div>
 <div id="craft" hidden><div class="panel"><canvas id="craftCv" width="360" height="270"></canvas><b id="craftT"></b></div></div>
@@ -1414,11 +1422,11 @@ const grassTex=(()=>{const W=512,c=document.createElement('canvas');c.width=c.he
   for(let i=0;i<40;i++){const px=Math.random()*W,py=Math.random()*W;for(let k=0;k<3;k++){x.fillStyle=`rgba(${60+Math.random()*20},${130+Math.random()*30},${45},.85)`;x.beginPath();x.ellipse(px+Math.cos(k*2.1)*3.5,py+Math.sin(k*2.1)*3.5,3.5,2.6,k*2.1,0,6.3);x.fill();}}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;
   {const D=x.getImageData(0,0,W,W).data,m=[0,0,0];const lin=v=>Math.pow(v/255,2.2);for(let i=0;i<D.length;i+=16){m[0]+=lin(D[i]);m[1]+=lin(D[i+1]);m[2]+=lin(D[i+2]);}const n=D.length/16;t.userData.mean=new V3(m[0]/n,m[1]/n,m[2]/n);}return t;})();
-const WU={uGrass:{value:grassTex},uGMean:{value:grassTex.userData.mean},uLight:{value:new V3(0,1,0)},uEarth:{value:1},uNoir:{value:0},uTime:{value:0},uR:{value:10},
+const WU={uGrass:{value:grassTex},uGMean:{value:grassTex.userData.mean},uLight:{value:new V3(0,1,0)},uEarth:{value:1},uNoir:{value:0},uDesert:{value:0},uTime:{value:0},uR:{value:10},
   uL:{value:Array.from({length:MAXL},()=>new THREE.Vector4())},uLN:{value:0},uRv:{value:Array.from({length:MAXRV},()=>new THREE.Vector4())},uRN:{value:0},
   uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0}};
 /* shared by the ground and the water surface: distance to water (metres, negative inside) and how deep the bed is there */
-const WG=`uniform vec3 uLight;uniform float uEarth,uNoir,uTime,uR;uniform vec4 uL[${MAXL}];uniform int uLN;uniform vec4 uRv[${MAXRV}];uniform int uRN;uniform vec4 uLotC[24],uLotX[24],uLotH[24];uniform int uLotN;
+const WG=`uniform vec3 uLight;uniform float uEarth,uNoir,uDesert,uTime,uR;uniform vec4 uL[${MAXL}];uniform int uLN;uniform vec4 uRv[${MAXRV}];uniform int uRN;uniform vec4 uLotC[24],uLotX[24],uLotH[24];uniform int uLotN;
 /* the ground under each flat lot is pressed down to just below the lot's top, so grass never pokes through.
    uLotC: centre dir + sink, uLotX: x axis + half width, uLotH.x: half depth. Returns the radius to use */
 float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uLotC[i].xyz,ex=uLotX[i].xyz;float dc=dot(n,c);if(dc<.3)continue;
@@ -1455,6 +1463,11 @@ const planetMat=new THREE.ShaderMaterial({uniforms:WU,
   vec3 cy=vec3(.04,.044,.064)*(.85+.3*a)*(.9+.15*b)*(.55+1.3*d);
   vec3 gt=tri(vP,n,.42)*.65+tri(vP*1.0,n,.11)*.35;gt=pow(gt,vec3(2.2));
   vec3 gr=mix(vec3(.13,.33,.08),vec3(.21,.44,.11),a)*(.9+.18*b)*(.45+.9*d);gr*=mix(vec3(1.),gt/uGMean,.75)*1.25;
+  if(uDesert>.5){/* the desert planet: warm sand with wind-blown ripples (bold cartoon bands) and big soft dunes */
+   float rip=sin(dot(vP,vec3(.83,.21,.52))*6.5+sin(dot(vP,vec3(.1,.9,.4))*1.3)*2.2+a*1.5),band=smoothstep(.55,.8,rip);
+   float dune=sin(vP.x*.45+sin(vP.z*.37)*1.8)*sin(vP.z*.41+sin(vP.y*.33)*1.6)*.5+.5;
+   vec3 lit=mix(vec3(.82,.55,.29),vec3(.93,.68,.38),dune),sh=vec3(.66,.4,.2);
+   gr=mix(lit,sh,band*.55)*(.9+.12*b)*(.5+.75*d);}
   float wd=waterD(n),gd=wDepth(wd,n),dp=max(gd-WL,0.),fade=exp(-dp*.28);
   float caus=pow(abs(sin(vP.x*4.+uTime*1.3+sin(vP.z*3.+uTime))*sin(vP.z*4.-uTime*1.1+sin(vP.y*3.))),3.);
   /* lake bed: sand at the shore turning to dark silt in the deep middle, with light ripples in the shallows */
@@ -1633,7 +1646,7 @@ function uploadWater(){const W=state.water||{lakes:[],rivers:[]},U=planetMat.uni
 
 /* ---------- world state ---------- */
 let cutaway=true,showAll=false,viewMode='down',lvl=0,theme='',curR=0;
-const maxLv=()=>theme==='cyber'?5:2;
+const maxLv=()=>theme==='cyber'?5:theme==='desert'?3:2;
 const groups={lots:new THREE.Group(),walls:new THREE.Group(),floors:new THREE.Group(),items:new THREE.Group()};Object.values(groups).forEach(g=>scene.add(g));
 const objs={lots:new Map(),walls:new Map(),floors:new Map(),items:new Map()};const anims=new Set(),LF=new Map();
 const picks=new THREE.Group(),overlay=new THREE.Group();scene.add(overlay);
@@ -1712,8 +1725,8 @@ function makeItem(rec){const g=ITEM_BY[rec.type].make(rec);
 const stoneTex=tex(cv(256,256,draw.stone)),grateTex=tex(cv(256,256,draw.grate));for(const t of[stoneTex,grateTex])t.wrapS=t.wrapT=THREE.RepeatWrapping;
 const bermTex=tex(cv(256,256,(x,w,h)=>{x.fillStyle='#4e7a2e';x.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const g=Math.random();x.fillStyle=g<.5?`rgba(${70+Math.random()*40},${120+Math.random()*50},${40+Math.random()*20},.8)`:g<.85?`rgba(40,${80+Math.random()*30},25,.7)`:`rgba(${110+Math.random()*40},${85+Math.random()*25},${50+Math.random()*20},.6)`;x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,2+Math.random()*4);}}));bermTex.wrapS=bermTex.wrapT=THREE.RepeatWrapping;
 const BERM_M=new THREE.MeshStandardMaterial({map:bermTex,roughness:1,side:THREE.DoubleSide});
-const FOUND={earth:new THREE.MeshStandardMaterial({map:stoneTex,roughness:.95}),cyber:new THREE.MeshStandardMaterial({map:grateTex,roughness:.4,metalness:.7})};
-const FSIDE={earth:new THREE.MeshStandardMaterial({color:0x7a746a,roughness:.95,side:THREE.DoubleSide}),cyber:new THREE.MeshStandardMaterial({color:0x2a2e3a,roughness:.4,metalness:.7,side:THREE.DoubleSide})};
+const FOUND={earth:new THREE.MeshStandardMaterial({map:stoneTex,roughness:.95}),cyber:new THREE.MeshStandardMaterial({map:grateTex,roughness:.4,metalness:.7})};FOUND.desert=new THREE.MeshStandardMaterial({map:grateTex,color:0xd8cfc4,roughness:.5,metalness:.5});/* the desert city's lots: light metal decking */
+const FSIDE={earth:new THREE.MeshStandardMaterial({color:0x7a746a,roughness:.95,side:THREE.DoubleSide}),cyber:new THREE.MeshStandardMaterial({color:0x2a2e3a,roughness:.4,metalness:.7,side:THREE.DoubleSide})};FSIDE.desert=FSIDE.cyber;
 /* a lot: a flat top, and an earth mound sloping gently from its edges down to the ground (no gaps at the corners) */
 const BERM=1.25;
 const FWALL={earth:new THREE.MeshStandardMaterial({map:stoneTex,roughness:.95,side:THREE.DoubleSide})};
@@ -1727,7 +1740,7 @@ function slab(F,top,sideMat,topMat){
   const ex=F.ex,ez=F.ez;
   edge(0,0,F.w,0,ez.clone().negate());edge(F.w,F.h,0,F.h,ez.clone());edge(0,F.h,0,0,ex.clone().negate());edge(F.w,0,F.w,F.h,ex.clone());
   const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-  const sk=new THREE.Mesh(sg,theme==='cyber'?sideMat:FWALL.earth);sk.userData.own=1;g.add(sk);return g;}
+  const sk=new THREE.Mesh(sg,theme==='cyber'||theme==='desert'?sideMat:FWALL.earth);sk.userData.own=1;g.add(sk);return g;}
 function makeLot(rec,key){const g=slab(LF.get(key),.015,FSIDE[theme]||FSIDE.earth,FOUND[theme]||FOUND.earth);
   /* log foundation: the earth skirt becomes a crib of stacked logs */
   if(rec.style==='log'&&LOGM.ready)logLotSkirt(LF.get(key),.015,g);return g;}
@@ -1891,20 +1904,22 @@ const changed=()=>{if(pending){undoStack.push(pending);if(undoStack.length>80)un
 function undo(){if(moving){setTool('look');return toast('Move cancelled');}const s=undoStack.pop();if(!s)return toast('Nothing to undo');redoStack.push(snapState());{const o=JSON.parse(s);const c=o.credits;state=bindWallet(o);if(c!=null)walletSet(c);}applyLevel();rebuild();commit();renderTray();}
 function redo(){if(moving){setTool('look');}const s=redoStack.pop();if(!s)return toast('Nothing to redo');undoStack.push(snapState());{const o=JSON.parse(s);const c=o.credits;state=bindWallet(o);if(c!=null)walletSet(c);}applyLevel();rebuild();commit();renderTray();}
 
-function commit(){bindWallet(state);devTopUp();save();$('credits').textContent=DEV_CREDITS?'₵ ∞':'₵ '+fmt(state.credits);hoverKey='~';$('bUndo').disabled=!undoStack.length;$('bRedo').disabled=!redoStack.length;renderWorlds();
+function commit(){if(!storeCheck())return;bindWallet(state);devTopUp();save();$('credits').textContent=DEV_CREDITS?'₵ ∞':'₵ '+fmt(state.credits);hoverKey='~';$('bUndo').disabled=!undoStack.length;$('bRedo').disabled=!redoStack.length;renderWorlds();
   if(state._moved){delete state._moved;setTimeout(()=>toast('Buildings now go on lots · everything you owned is in Storage',true),600);}}
 
 /* ---------- theme ---------- */
-const SKY=new THREE.Color(0x9fd3ff),SPACE=new THREE.Color(0x05040c);
-const WALL_DEF={earth:'log',cyber:'chrome',noir:'nbrick'},FLOOR_DEF={earth:'oak',cyber:'grate',noir:'ncobble'};
-const avail=x=>x&&(x.th==='noir'?!!profile.noir:(x.th==='earth'||theme==='cyber'));
+const SKY=new THREE.Color(0x9fd3ff),SPACE=new THREE.Color(0x05040c),DSKY=new THREE.Color(0xf2a070);/* DSKY: the desert city's dusty orange sky */
+const WALL_DEF={earth:'log',cyber:'chrome',noir:'nbrick',desert:'chrome'},FLOOR_DEF={earth:'oak',cyber:'grate',noir:'ncobble',desert:'grate'};
+const avail=x=>x&&!x.city&&(x.th==='noir'?!!profile.noir:(x.th==='earth'||theme==='cyber'||theme==='desert'));/* the desert city sells both farm and neon things */
 function setTheme(th){
-  if(th===theme)return;theme=th;const E=th!=='cyber',NO=th==='noir';
-  planetMat.uniforms.uEarth.value=E?1:0;planetMat.uniforms.uNoir.value=NO?1:0;farBlur.uniforms.uNoir.value=NO?1:0;
-  atmoMat.uniforms.uA.value.set(E?0x7fc4ff:0xff26b3);atmoMat.uniforms.uB.value.set(E?0xe8f6ff:0x19d9ff);
-  bloom.strength=E?.18:.95;bloom.threshold=E?.92:.78;renderer.toneMappingExposure=E?1:1.15;
-  amb.color.set(E?0xdfe8ff:0x6b5aa8);amb.intensity=E?1.05:.75;sun.color.set(E?0xfff0d6:0xc8dcff);sun.intensity=E?2.6:1.7;rim.color.set(E?0xa8d4ff:0xff3fb8);rim.intensity=E?.5:.7;
-  cars.forEach(c=>c.im.visible=!E);clouds.visible=E;giant.visible=!E;
+  if(th===theme)return;theme=th;const DS=th==='desert',E=th!=='cyber'&&!DS,NO=th==='noir';
+  /* the desert city: sunny sand and blue water like the farm planets, but a hot orange-pink sky glow, neon that blooms,
+     flying cars overhead and no clouds */
+  planetMat.uniforms.uEarth.value=th==='cyber'?0:1;planetMat.uniforms.uNoir.value=NO?1:0;planetMat.uniforms.uDesert.value=DS?1:0;farBlur.uniforms.uNoir.value=NO?1:0;
+  atmoMat.uniforms.uA.value.set(DS?0xff8a3c:E?0x7fc4ff:0xff26b3);atmoMat.uniforms.uB.value.set(DS?0xff4fd8:E?0xe8f6ff:0x19d9ff);
+  bloom.strength=DS?.55:E?.18:.95;bloom.threshold=DS?.86:E?.92:.78;renderer.toneMappingExposure=DS?1.05:E?1:1.15;
+  amb.color.set(DS?0xffd8c0:E?0xdfe8ff:0x6b5aa8);amb.intensity=DS?.95:E?1.05:.75;sun.color.set(DS?0xffc890:E?0xfff0d6:0xc8dcff);sun.intensity=DS?2.5:E?2.6:1.7;rim.color.set(DS?0xff5fc8:E?0xa8d4ff:0xff3fb8);rim.intensity=DS?.7:E?.5:.7;
+  cars.forEach(c=>c.im.visible=!E);clouds.visible=E;giant.visible=!E&&!DS;
   if(!avail(WALL_BY[wallStyle]))wallStyle=WALL_DEF[th];if(!avail(FLOOR_BY[floorStyle]))floorStyle=FLOOR_DEF[th];
   if(tab==='neon'&&E)tab='build';
 }
@@ -2030,7 +2045,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
   const dayK=ss(-.2,.25,focus.clone().normalize().dot(sunDir));
   planetMat.uniforms.uLight.value.copy(sun.position).sub(focus).normalize();
   const cr=camera.position.length();atmoMat.uniforms.uFade.value=ss(R*1.16,R*1.6,cr);
-  if(theme==='earth'){const k=Math.max(ss(R*1.5,R*4.2,cr),(1-dayK)*.92);scene.background.copy(SKY).lerp(SPACE,k);starMat.opacity=k;amb.intensity=.75+.35*dayK;rim.intensity=.5+.35*(1-dayK);}else{scene.background.copy(SPACE);starMat.opacity=1;}
+  if(theme==='earth'||theme==='desert'){const k=Math.max(ss(R*1.5,R*4.2,cr),(1-dayK)*.92);scene.background.copy(theme==='desert'?DSKY:SKY).lerp(SPACE,k);starMat.opacity=k;amb.intensity=.75+.35*dayK;rim.intensity=.5+.35*(1-dayK);}else{scene.background.copy(SPACE);starMat.opacity=1;}
 }
 
 /* ---------- tools & hover ---------- */
@@ -2164,7 +2179,7 @@ function updateHover(){
     if(P){const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?.rec.sz||1;
       /* a painting hangs on the wall of the tile nearest the mouse, slid along it a small square at a time */
       if(def.wall){const sp=paintSpot(P.lot,P.F,P.gi,P.gj,lvl),k=`w${P.lot},${sp.rec.gx},${sp.rec.gy},${sp.side},${sp.bad}`;if(k===hoverKey)return;hoverKey=k;
-        const bad=sp.bad||poor;hover={rec:sp.rec,bad,wall:sp.side,why:sp.why||(poor?'poor':'')};
+        const nb=storeBlocks(P.lot),bad=sp.bad||poor||nb;hover={rec:sp.rec,bad,wall:sp.side,why:nb?'notyours':sp.why||(poor?'poor':'')};
         clearGhost();const o=ghostify(def.make(),bad),po=sp.side<0?[0,0]:paintWallOff(sp.rec,sp.side);frameOnLot(o,P.F,sp.rec.gx+po[0],sp.rec.gy+po[1],lotY(sp.rec)+.01,sp.side<0?r4:sp.side);ghost.add(o);setHLRect(P.F,sp.hl,bad);return;}
       /* everything else keeps to the small squares: as many as its real size covers, centred on the mouse */
       const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...(ext?{len:ext.len,off:ext.off}:{})};
@@ -2174,14 +2189,14 @@ function updateHover(){
       const rec={lot:P.lot,i,j,l:lvl,...(def.stairs||(t&&t.gx==null)?{}:{gx:c[0],gy:c[1]}),...(ext?{len:ext.len,off:ext.off}:{})};Object.assign(full,rec);
       const k=`i${P.lot},${c[0]},${c[1]},${itemType},${rq},${top}`;if(k===hoverKey)return;hoverKey=k;
       const fit=top?{ok:true,why:'',f:footRect(full)}:lotFits(P.F,full,moving?.key);
-      let bad=!fit.ok||poor||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;
+      let bad=!fit.ok||poor||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;if(storeBlocks(P.lot)){bad=true;why='notyours';}/* the desert city: only your own lot */
       /* a statue that's been made big also needs room up to the ceiling */
       if(itemType==='statue'&&!top&&sz>1&&!freeOkSz(moving?.key||'~',full,sz)){bad=true;why=why||freeWhy;}
       hover={rec,bad,top,why};
       clearGhost();const o=placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{})},sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rq);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
     hl.visible=false;const dir=lvl?null:pickSphere();if(!dir){hideAll();hover=null;return;}
     const sz=moving?.rec.sz||1,tk=itemType==='statue'&&sz<=ON_TOP_MAX?tableUnder(dir):null,top=tk?TOP_H[state.items[tk].type]:0;
-    const f=fFor(dir),r=Math.max(radOf(itemType)*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),bad=poor||!!def.stairs||(!top&&(def.bridge?!bridgeOk(dir,r):!freeOk(dir,r)));hover={dir,f,bad,free:1,top};
+    const f=fFor(dir),r=Math.max(radOf(itemType)*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),bad=poor||!!def.stairs||storeHere()||(!top&&(def.bridge?!bridgeOk(dir,r):!freeOk(dir,r)));hover={dir,f,bad,free:1,top};
     const k='f'+dir.toArray().map(x=>x.toFixed(3))+itemType+rot+top+bad;if(k!==hoverKey){hoverKey=k;clearGhost();const o=placeModel(def,{},sz,bad);freeFrame(o,dir,f,.01+top);ghost.add(o);}
     freeFrame(foot,dir,f,.03);foot.scale.setScalar(r);ringMat.color.set(bad?0xff3355:0x19f0ff);foot.visible=true;
   }
@@ -2396,7 +2411,7 @@ function startMove(key){const rec=state.items[key];if(!rec)return;if(rec.bp?.ali
     const a=Math.atan2(new V3().crossVectors(f0,new V3(...rec.f)).dot(d),f0.dot(new V3(...rec.f)));rot=((Math.round(a/(Math.PI/4))%8)+8)%8;}
   setHint();toast(`Moving ${def.name} · let go or click where it should go · right click turns it · Esc cancels`,true);}
 function cancelMove(){const m=moving;moving=null;if(!m)return;state.items[m.key]=m.rec;addObj('items',m.key,m.rec);}
-function openPop(o,x,y){
+function openPop(o,x,y){/* the desert city's own buildings and signs aren't yours to move or sell */{const r=o.userData.kind==='items'&&state.items[o.userData.key];if(r&&ITEM_BY[r.type]?.city)return;}
   if(o.userData.kind==='pins'){const pn=pinList().find(q=>q.id===o.userData.key);if(!pn)return;popSel={kind:'pins',key:pn.id};$('popT').textContent='Map pin';$('popC').hidden=true;
     $('popB').innerHTML=`<input id="pinName" maxlength="24" value="${esc(pn.name)}" aria-label="Pin name" style="width:100%;margin:0 0 6px;padding:7px 9px;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:inherit"><button data-p="rmpin" class="warnb">Remove pin</button>`;
     const pp=$('pop');pp.hidden=false;pp.style.left=Math.min(x+14,innerWidth-pp.offsetWidth-8)+'px';pp.style.top=Math.min(y+14,innerHeight-pp.offsetHeight-8)+'px';
@@ -2565,6 +2580,7 @@ canvas.addEventListener('pointerdown',e=>{
     begin();changed();if(old)state.storage[old.type]=(state.storage[old.type]||0)+1;state.doors[key]={type:doorType};if(fs)state.storage[doorType]--;else{state.credits-=dp;if(dp)toast(`${dd.name} built · ₵${fmt(dp)}`,true);}if(old){toast(`Door replaced · the old ${DOOR_BY[old.type]?.name||'door'} is in your storage`,true);renderTray();}removeObj('walls',key);addObj('walls',key,state.walls[key]);commit();if(fs)renderTray();keepPlacing();}
   else if(tool==='item'){if(!hover)return;const it=ITEM_BY[itemType],fs=stored(itemType)>0;
     let key,rec;
+    if(hover.why==='notyours'||(hover.free&&storeHere()))return toast(storeMine()?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and press E');
     if(hover.free&&it.wall)return toast('Paintings hang on a wall inside a house · point at a floor tile next to a wall');
     if(hover.wall!=null){if(hover.bad)return toast(hover.why==='nowall'?'No wall there · point at a floor tile next to a wall':hover.why==='taken'?'There is already a painting on that wall':'Not enough credits');}
     if(hover.free){if(it.stairs)return toast('Stairs go on a lot');if(hover.bad)return toast(it.bridge?'Bridges go across a lake or river · put the middle over the water':waterDist(hover.dir)<radOf(itemType)*.6?'That spot is in the water':'Too close to something else');
@@ -2649,7 +2665,7 @@ addEventListener('keydown',e=>{
   if(k==='KeyI'&&!e.ctrlKey){$('inv').hidden?openInv():closeInv();return;}
   if(k==='KeyJ'&&!e.ctrlKey){openDiary();return;}
   if(k==='Tab'){e.preventDefault();togglePins();return;}
-  if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit&&state.visit!=='nhome')return toast(`You're visiting ${worldName(here())} · you can only build at home`);if(fp)exitFP();else enterFP();return;}
+  if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and press E');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store')return toast(`You're visiting ${worldName(here())} · you can only build at home`);if(fp)exitFP();else enterFP();return;}
   if(k==='KeyF'&&!e.ctrlKey&&!intro){toggleFriends();return;}
   if(k==='Escape'&&fillEdit){closeFillPanel();return;}
   if(flight){if(k==='KeyP')togglePerson();return;}
@@ -3030,14 +3046,14 @@ function unmountScreen(){if(CK.g){CK.g.parent?.remove(CK.g);CK.g=null;CK.scr=nul
 /* what a world's row says, and whether you can fly there */
 function worldRow(id){const L=profile.level,req=id==='home'?0:WORLDS[id]?.req||1,fuel=(profile.engSeed||0)+(profile.res.birdseed||0)+(rinv().birdseed||0);
   if(id===here())return{ok:false,note:"You're here"};if(id==='noir'&&!storyOpen('noir'))return{ok:false,note:'Locked'};if(L<1)return{ok:false,note:'Repair the rocket first'};if(L<req)return{ok:false,note:`Needs rocket level ${req}`};if(!fuel&&!isFriendWorld(id))return{ok:false,note:'No birdseed'};return{ok:true,note:'Fly ▶'};}
-const WORLD_DOT={home:['#5fd068','#2e8a3a'],pip:['#6aa8ff','#2f5fb8'],noir:['#f2f2f2','#222222'],nhome:['#ffd26a','#c9742a']};
+const WORLD_DOT={home:['#5fd068','#2e8a3a'],pip:['#6aa8ff','#2f5fb8'],noir:['#f2f2f2','#222222'],nhome:['#ffd26a','#c9742a'],store:['#ffb35a','#ff3fb8']};
 function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d'),W=CK_W,H=CK_H;CK.btns=[];
   /* a calm dark screen with a faint glow */
   const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0e1a2a');bg.addColorStop(1,'#081019');x.fillStyle=bg;x.fillRect(0,0,W,H);
   for(let y=0;y<H;y+=4){x.fillStyle='rgba(255,255,255,.018)';x.fillRect(0,y,W,1);}
   const font=(w,sz)=>`${w} ${sz}px system-ui,'Segoe UI',Roboto,sans-serif`;x.textBaseline='middle';
   x.font=font(800,72);x.fillStyle='#ffffff';x.textAlign='left';x.fillText('Worlds:',56,84);
-  const ids=['home',...(WORLDS.nhome?['nhome']:[]),...(storyOpen('noir')?['noir']:[])];let y=160;const gap=14,rh=Math.min(148,Math.floor((H-160-140)/ids.length)-gap);
+  const ids=['home',...(WORLDS.nhome?['nhome']:[]),'store',...(storyOpen('noir')?['noir']:[])];let y=160;const gap=14,rh=Math.min(148,Math.floor((H-160-140)/ids.length)-gap);
   for(const id of ids){const r=worldRow(id),hv=CK.hover==='w:'+id&&r.ok;
     /* the row */x.fillStyle=hv?'rgba(64,224,160,.22)':r.ok?'rgba(255,255,255,.07)':'rgba(255,255,255,.03)';const rr=(X,Y,w,h,rad)=>{x.beginPath();x.roundRect(X,Y,w,h,rad);};rr(40,y,W-80,rh,22);x.fill();
     if(r.ok){x.lineWidth=hv?6:3;x.strokeStyle=hv?'#40e0a0':'rgba(64,224,160,.55)';rr(40,y,W-80,rh,22);x.stroke();}
@@ -4347,7 +4363,7 @@ function togglePerson(){if(!fp)return;
   else if(fp.tp&&!fp.front)fp.tp=false;else if(!fp.tp){fp.tp=true;fp.front=true;}else fp.front=false;
   if(!fp.inRocket){SET.view=!fp.tp?'first':fp.front?'front':'third';saveSet();}lastP.copy(fp.p);
   toast(!fp.tp?'First person':fp.front?'Third person · front':'Third person · behind',true);}
-function fpInteract(how){if(dlg){advanceDlg();return;}if(how==='key'&&fp.sit){sofaStand();return;}if(how==='key'&&fp.board){boardOff();return;}if(how==='key'&&!fp.inRocket&&!fp.swim){const b=boardNear();if(b){boardOn(b);return;}}if(how==='key'&&monkeyNear()){toast(`${MONKEY.name} doesn't follow orders`);return;}if(how==='key'&&!fp.inRocket){const s=sofaSeatAt();if(s){sofaSit(s);return;}}if(pickLeaf())return;aimCenter();if(npcAt(5))return npcTalk();
+function fpInteract(how){if(dlg){advanceDlg();return;}if(how==='key'&&fp.sit){sofaStand();return;}if(how==='key'&&fp.board){boardOff();return;}if(how==='key'&&!fp.inRocket&&!fp.swim){const b=boardNear();if(b){boardOn(b);return;}}if(how==='key'&&!fp.inRocket&&storeSignNear())return;if(how==='key'&&monkeyNear()){toast(`${MONKEY.name} doesn't follow orders`);return;}if(how==='key'&&!fp.inRocket){const s=sofaSeatAt();if(s){sofaSit(s);return;}}if(pickLeaf())return;aimCenter();if(npcAt(5))return npcTalk();
   /* a rocket bobbing on the water: haul it in from anywhere you can see it */
   if(how==='key'){const fr=farRocket();if(fr&&fr.it.float)return towRocket(fr.k);}if(alienAt(5))return alienSay();const B=bpAt(5);if(!B){const F=fishAt(6);if(F)return spearFish(F);}if(B)return deposit(B);const r=ripeAt(4.5);if(r)return harvest(r);
   {const dr=fpDoorAt(5);if(dr){clickDoor(dr);return;}}
@@ -4367,7 +4383,7 @@ function lookDelta(e){const dx=e.movementX||0,dy=e.movementY||0,m=Math.hypot(dx,
 document.addEventListener('pointerlockchange',()=>{mFresh=true;mAvg=0;mOdd=0;});
 document.addEventListener('mousemove',e=>{if(fp&&!$('inv').hidden)return;if(document.pointerLockElement!==canvas)return;const D=lookDelta(e);if(!D)return;e={movementX:D[0],movementY:D[1]};if(fp&&fp.inRocket&&document.pointerLockElement===canvas){rocketLook(e.movementX,e.movementY);return;}if(scope&&document.pointerLockElement===canvas){scopeLook(e.movementX,e.movementY);return;}if(fp&&document.pointerLockElement===canvas)fpLook(e.movementX,e.movementY);});
 document.addEventListener('pointerlockchange',()=>{if(fp&&document.pointerLockElement!==canvas)setTimeout(()=>{if(fp&&!document.pointerLockElement&&$('inv').hidden&&$('diary').hidden&&$('pins').hidden&&$('craft').hidden&&$('rocket').hidden&&$('rinv').hidden&&$('menuWrap').hidden&&!fp.inRocket&&!scope&&!flight&&!ALS&&$('friends').hidden)openMenu();},60);});
-$('bWalk').onclick=()=>enterFP();$('bEdit').onclick=()=>{if(state.visit&&state.visit!=='nhome')return toast(`You're visiting ${worldName(here())} · you can only build at home`);exitFP();};
+$('bWalk').onclick=()=>enterFP();$('bEdit').onclick=()=>{if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and press E');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store')return toast(`You're visiting ${worldName(here())} · you can only build at home`);exitFP();};
 
 /* ---------- inventory and crafting ----------
    Loose sticks and small rocks lie near trees and boulders; leaves come off pines by hand.
@@ -6611,7 +6627,7 @@ function frame(){
   if(document.body.classList.contains('quit')){clock.getDelta();requestAnimationFrame(frame);return;}   /* quit: nothing runs or draws */
   devTopUp();caveSync();
   hexG.visible=!!SET.hex&&!fp&&!intro;
-  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);if(state&&!state.grid&&(!window.modelsPending||t>20))try{gridMigrateNow();}catch(e){state.grid=1;console.warn(e);}wallCutStep(dt);debrisTick(dt);galCheck();hingeTick(dt);if(typeof monkeyUpdate==='function')monkeyUpdate(dt);try{diaryTick(dt);}catch(e){}if(typeof alienTunes==='function')alienTunes(dt);fineG.visible=(!!SET.hex||(tool==='item'&&!!hover&&!hover.free))&&!fp;/* also while you place something on a lot */objIconsTick();popCamCheck();/* the fine floor grid shows with G, in the builder */
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);if(state&&!state.grid&&(!window.modelsPending||t>20))try{gridMigrateNow();}catch(e){state.grid=1;console.warn(e);}wallCutStep(dt);debrisTick(dt);galCheck();hingeTick(dt);if(typeof monkeyUpdate==='function')monkeyUpdate(dt);try{diaryTick(dt);}catch(e){}if(typeof alienTunes==='function')alienTunes(dt);fineG.visible=(!!SET.hex||(tool==='item'&&!!hover&&!hover.free))&&!fp;/* also while you place something on a lot */objIconsTick();popCamCheck();cityTick(dt);/* the fine floor grid shows with G, in the builder */
   const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
   const st=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
   if(fp){if(!fp.roll&&!ALS)fpStep(dt,fw,st);if(keys.has('KeyQ'))fpLook(-300*dt,0);}
@@ -6622,6 +6638,168 @@ function frame(){
   for(const o of anims)o.userData.anim(t);
   pinG.visible=!fp;composer.render();invMapFrame();if(fp&&!fp.tp&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();vmRenderPass();renderer.autoClear=ac;toolOutlinePass();}renderMap();updatePinHud();alienBubble();requestAnimationFrame(frame);
 }
+/* ===================== the Intergalactic Corner Store: a cyberpunk desert planet =====================
+   A sand planet (about 20% water) with a neon downtown: a plaza ringed by towers wearing giant animated screens (Times
+   Square style), more towers dotted over the dunes, cacti, and empty lots of different sizes for sale, where players
+   open their own stores. Open to fly to from the start (rocket level 1, like any trip).
+   Lots: each has a hologram FOR SALE sign out front; walk up and press E to buy. One lot per player, and you can only
+   build on the lot you own: anything else you try to change here is put back (storeCheck, from commit).
+   Its items are the city's own (city:1): never in the build menus, never sold or moved */
+var SKEY='neon-orbit-store-v1',STORE_POS=new V3(210,-70,150);
+var CITY={ads:[],t:0,on:false};
+/* ---- the city's look ---- */
+const cityCv=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);return c;};
+const cityTex=c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;};
+/* tower facades: dark glass with rows of lit windows, one colour scheme per variant. The same picture is its glow */
+const TOWER_COL=[['#19f0ff','#0b1d2e'],['#ff3fb8','#25102a'],['#ffc84a','#2a1d0c'],['#9a6bff','#170f2e']];
+const TOWER_TEX=TOWER_COL.map(([lit,bg],v)=>{const c=cityCv(128,128,(x,w,h)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);let s=v*97+11;const rnd=()=>(s=(s*9301+49297)%233280)/233280;
+  for(let r=0;r<4;r++)for(let k=0;k<4;k++){const on=rnd()<.62;x.fillStyle=on?lit:'#05070c';x.globalAlpha=on?.55+.45*rnd():1;x.fillRect(k*32+5,r*32+7,22,16);}
+  x.globalAlpha=1;x.fillStyle='rgba(255,255,255,.06)';for(let k=0;k<4;k++)x.fillRect(k*32,0,2,h);});
+  const t=cityTex(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;});
+const TOWER_M=TOWER_TEX.map(t=>new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.85,roughness:.35,metalness:.4}));
+const NEON_M=TOWER_COL.map(([c])=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(2.2),toneMapped:false}));
+const ROOF_M=std(0x161925,.6,.5),FRAME_M=std(0x0d0f16,.5,.6),POLE_M=std(0x2a2f3c,.4,.7),CITY_INK=new THREE.MeshBasicMaterial({color:0x07060a,side:THREE.BackSide});
+/* a box whose window texture keeps its real size (about 2 m a window) on every face */
+function towerBox(g,w,h,d,m,x,y,z){const geo=new THREE.BoxGeometry(w,h,d),uv=geo.attributes.uv,n=geo.attributes.normal;
+  for(let i=0;i<uv.count;i++){const ax=Math.abs(n.getX(i))>.5?d:w,ay=Math.abs(n.getY(i))>.5?d:h;uv.setXY(i,uv.getX(i)*ax/2.2,uv.getY(i)*ay/2.6);}
+  const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);g.add(o);
+  /* its cartoon ink line: a slightly bigger box, back faces only */
+  const k=new THREE.Mesh(BOX,CITY_INK);k.scale.set(w+.12,h+.12,d+.12);k.position.set(x,y,z);g.add(k);return o;}
+/* ---- the giant screens: animated adverts, each a small canvas redrawn a dozen times a second ---- */
+const AD_W=320,AD_H=180;
+const ADS=[
+  (x,t)=>{/* the store itself */const g=x.createLinearGradient(0,0,0,AD_H);g.addColorStop(0,'#2a0a4a');g.addColorStop(1,'#ff3f8a');x.fillStyle=g;x.fillRect(0,0,AD_W,AD_H);
+    for(let i=0;i<14;i++){const a=i/14*6.283+t*.6;x.strokeStyle=i%2?'#ffd84a':'#19f0ff';x.lineWidth=6;x.beginPath();x.moveTo(160,90);x.lineTo(160+Math.cos(a)*260,90+Math.sin(a)*260);x.stroke();}
+    x.fillStyle='#120a1e';x.fillRect(20,52,280,78);x.fillStyle='#ffd84a';x.font='900 30px system-ui';x.textAlign='center';x.fillText('INTERGALACTIC',160,86);
+    x.fillStyle='#19f0ff';x.font='900 26px system-ui';x.fillText('CORNER STORE',160,118);x.globalAlpha=Math.sin(t*6)>0?1:.25;x.fillStyle='#fff';x.font='800 18px system-ui';x.fillText('OPEN 24/7 · ALL GALAXIES',160,160);x.globalAlpha=1;},
+  (x,t)=>{/* space cola */x.fillStyle='#d8141e';x.fillRect(0,0,AD_W,AD_H);for(let i=0;i<9;i++){const b=(t*40+i*37)%200;x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.arc(40+i*30,AD_H-b,4+i%3*2,0,7);x.fill();}
+    const by=Math.sin(t*3)*8;x.save();x.translate(250,92+by);x.rotate(Math.sin(t*2)*.12);x.fillStyle='#3a1608';x.beginPath();x.roundRect(-22,-60,44,120,16);x.fill();x.fillStyle='#fff';x.fillRect(-22,-12,44,22);x.fillStyle='#d8141e';x.font='900 12px system-ui';x.textAlign='center';x.fillText('COLA',0,4);x.fillStyle='#c8c8c8';x.fillRect(-10,-74,20,16);x.restore();
+    x.fillStyle='#fff';x.font='italic 900 40px Georgia,serif';x.textAlign='left';x.fillText('Space',20,70);x.fillText('Cola!',40,115);x.font='700 15px system-ui';x.fillText('Tastes like a supernova',20,150);},
+  (x,t)=>{/* neon noodles */x.fillStyle='#0c1a14';x.fillRect(0,0,AD_W,AD_H);x.strokeStyle='#3cff9a';x.lineWidth=4;x.strokeRect(8,8,AD_W-16,AD_H-16);
+    for(let i=0;i<3;i++){x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=3;x.beginPath();const sx=200+i*22;x.moveTo(sx,70);for(let k=0;k<6;k++)x.quadraticCurveTo(sx+10*Math.sin(t*3+k+i),62-k*8,sx,56-k*8);x.stroke();}
+    x.fillStyle='#ff9a2e';x.beginPath();x.ellipse(222,110,64,32,0,0,Math.PI);x.fill();x.fillStyle='#ffe08a';x.fillRect(158,100,128,10);x.save();x.translate(250,70);x.rotate(-.6+Math.sin(t*4)*.08);x.fillStyle='#c88a4a';x.fillRect(-2,-60,5,110);x.fillRect(8,-60,5,110);x.restore();
+    x.fillStyle='#3cff9a';x.font='900 34px system-ui';x.textAlign='left';x.fillText('NEON',24,72);x.fillStyle='#ff5fd2';x.fillText('NOODLES',24,112);x.fillStyle='#fff';x.font='700 15px system-ui';x.fillText('slurp at light speed',24,146);},
+  (x,t)=>{/* buy a lot */x.fillStyle=Math.sin(t*5)>0?'#ffd84a':'#ff7a1a';x.fillRect(0,0,AD_W,AD_H);x.fillStyle='#120a1e';x.font='900 38px system-ui';x.textAlign='center';x.fillText('BUY A LOT',160,62);x.fillText('TODAY!',160,104);
+    const ax=40+Math.sin(t*6)*10;x.beginPath();x.moveTo(ax,140);x.lineTo(ax+40,124);x.lineTo(ax+40,156);x.fill();x.font='800 18px system-ui';x.fillText('open your own store · press E at a sign',178,146);},
+  (x,t)=>{/* Zorp's parts: an alien that winks */x.fillStyle='#16224a';x.fillRect(0,0,AD_W,AD_H);x.fillStyle='#7cf06a';x.beginPath();x.ellipse(80,96,52,60,0,0,7);x.fill();
+    const blink=(t%3)<.18;x.fillStyle='#fff';x.beginPath();x.ellipse(62,86,15,blink?2:18,0,0,7);x.fill();x.beginPath();x.ellipse(100,86,15,18,0,0,7);x.fill();x.fillStyle='#000';if(!blink){x.beginPath();x.arc(64+Math.sin(t)*4,90,7,0,7);x.fill();}x.beginPath();x.arc(102+Math.sin(t)*4,90,7,0,7);x.fill();
+    x.strokeStyle='#000';x.lineWidth=4;x.beginPath();x.arc(82,118,18,.2,2.9);x.stroke();x.strokeStyle='#7cf06a';x.lineWidth=5;x.beginPath();x.moveTo(70,40);x.lineTo(60,14+Math.sin(t*4)*4);x.stroke();
+    x.fillStyle='#ffd84a';x.font='900 30px system-ui';x.textAlign='left';x.fillText("ZORP'S",156,70);x.fillText('PARTS',156,104);x.fillStyle='#fff';x.font='700 14px system-ui';x.fillText('robots fixed · no questions',156,138);},
+  (x,t)=>{/* news ticker */x.fillStyle='#05060c';x.fillRect(0,0,AD_W,AD_H);x.fillStyle='#19f0ff';x.font='900 26px system-ui';x.textAlign='left';x.fillText('ORBIT NEWS',16,40);
+    for(let i=0;i<4;i++){const up=Math.sin(t*.7+i*2)>0;x.fillStyle=up?'#3cff9a':'#ff4f6a';x.font='800 18px ui-monospace,monospace';x.fillText(['BIRDSEED','SPACE COLA','ROCKETS','NOODLES'][i]+(up?' ▲ ':' ▼ ')+(3+Math.abs(Math.sin(t*.3+i))*9).toFixed(1)+'%',16,74+i*22);}
+    x.fillStyle='#ffd84a';x.fillRect(0,AD_H-30,AD_W,30);x.fillStyle='#05060c';x.font='800 17px system-ui';const msg='  ★ NEW LOTS FOR SALE DOWNTOWN ★ VISIT THE CORNER STORE ★ PIP SAYS HI ★ SANDSTORM ZERO PERCENT ★';const w=x.measureText(msg).width;const o=(t*70)%w;x.fillText(msg,-o,AD_H-9);x.fillText(msg,w-o,AD_H-9);}];
+function adMat(i){let a=CITY.ads[i%ADS.length];if(!a){const c=cityCv(AD_W,AD_H,()=>{}),tex=cityTex(c);a={c,x:c.getContext('2d'),tex,draw:ADS[i%ADS.length],m:new THREE.MeshBasicMaterial({map:tex,toneMapped:false})};a.draw(a.x,0);tex.needsUpdate=true;CITY.ads[i%ADS.length]=a;}return a.m;}
+/* the screens play while you're on the planet (or looking at it close up) */
+function cityTick(dt){if(theme!=='desert'||!CITY.ads.length)return;CITY.t+=dt;CITY.acc=(CITY.acc||0)+dt;if(CITY.acc<.08)return;CITY.acc=0;for(const a of CITY.ads){if(!a)continue;a.draw(a.x,CITY.t);a.tex.needsUpdate=true;}}
+function cityScreen(g,w,h,ad,x,y,z,ry){const s=new THREE.Group();s.position.set(x,y,z);s.rotation.y=ry;g.add(s);
+  bx(s,w+.3,h+.3,.25,FRAME_M,0,0,-.13);const k=new THREE.Mesh(BOX,CITY_INK);k.scale.set(w+.42,h+.42,.37);k.position.z=-.13;s.add(k);
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),adMat(ad));p.position.z=.005;s.add(p);return s;}
+/* ---- the city's things ---- */
+const CITY_ITEMS=[
+  /* a tower: two or three stacked blocks of glowing windows, neon on its corners, an antenna; rec.h its height, rec.v its
+     colours, rec.scr the screens on its faces [{side 0 front .. 3, y, w, h, ad}] */
+  {id:'ctower',name:'Tower',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group(),v=(rec?.v||0)%4,H=rec?.h||10,W=3.4,m=TOWER_M[v],ne=NEON_M[v];
+    const t1=H*.55,t2=H*.3,t3=H-t1-t2;towerBox(g,W,t1,W,m,0,t1/2,0);towerBox(g,W*.8,t2,W*.8,m,0,t1+t2/2,0);towerBox(g,W*.55,t3,W*.55,m,0,t1+t2+t3/2,0);
+    for(const[a,b]of[[1,1],[1,-1],[-1,1],[-1,-1]])bx(g,.12,t1,.12,ne,a*(W/2+.02),t1/2,b*(W/2+.02));
+    for(const[w,y]of[[W,t1],[W*.8,t1+t2],[W*.55,H]]){bx(g,w+.1,.12,w+.1,ne,0,y,0);bx(g,w,.06,w,ROOF_M,0,y+.06,0);}
+    cy(g,.05,1.6,POLE_M,0,H+.8,0);sp(g,NEON_M[1],0,H+1.65,0,.14);
+    for(const s of rec?.scr||[]){const a=[0,Math.PI/2,Math.PI,-Math.PI/2][s.side],r=(s.side%2?W:W)/2+.16+(s.y>t1?-(W-W*.8)/2:0);cityScreen(g,s.w,s.h,s.ad,Math.sin(a)*r,s.y,Math.cos(a)*r,a);}
+    return g;}},
+  /* a giant billboard on two legs */
+  {id:'cboard',name:'Billboard',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group(),w=rec?.w||6,h=rec?.h||3.4,y=rec?.by||4;
+    for(const x of[-w*.32,w*.32]){cy(g,.12,y,POLE_M,x,y/2,-.2);const k=new THREE.Mesh(CYL,CITY_INK);k.scale.set(.17,y,.17);k.position.set(x,y/2,-.2);g.add(k);}
+    cityScreen(g,w,h,rec?.ad||0,0,y+h/2,0,0);return g;}},
+  /* a hologram sign in front of an empty lot: its size and price, glowing */
+  {id:'csale',name:'For sale sign',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group();cy(g,.06,1.3,POLE_M,0,.65,0);
+    const c=cityCv(256,160,(x,w,h)=>{x.fillStyle='rgba(6,20,26,.92)';x.fillRect(0,0,w,h);x.strokeStyle='#3cff9a';x.lineWidth=6;x.strokeRect(5,5,w-10,h-10);
+      x.fillStyle='#3cff9a';x.font='900 36px system-ui';x.textAlign='center';x.fillText('FOR SALE',w/2,50);x.fillStyle='#fff';x.font='800 26px system-ui';
+      x.fillText(`${rec?.w||3} × ${rec?.hh||3} lot · ₵${fmt(rec?.price||0)}`,w/2,92);x.fillStyle='#ffd84a';x.font='700 20px system-ui';x.fillText('press E to buy',w/2,130);});
+    /* readable from both sides (a double-sided plane would show it mirrored from behind) */const sm=new THREE.MeshBasicMaterial({map:cityTex(c),toneMapped:false,transparent:true,opacity:.95});
+    for(const r of[0,Math.PI]){const p=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1),sm);p.position.set(0,1.75,r?-.045:.005);p.rotation.y=r;g.add(p);}
+    const k=new THREE.Mesh(BOX,CITY_INK);k.scale.set(1.66,1.06,.03);k.position.set(0,1.75,-.02);g.add(k);return g;}},
+  /* a cartoon saguaro */
+  {id:'cactus',name:'Cactus',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group(),s=rec?.s||1,m=std(0x3f9a4a,.7,0),h=1.8*s;
+    const part=(r,len,x,y,z,rz)=>{const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,6,12),m);o.position.set(x,y,z);o.rotation.z=rz;g.add(o);const k=new THREE.Mesh(o.geometry,CITY_INK);k.position.copy(o.position);k.rotation.copy(o.rotation);k.scale.setScalar(1.08);g.add(k);};
+    part(.22*s,h,0,h/2+.1,0,0);part(.14*s,.5*s,.34*s,h*.55,0,0);part(.14*s,.3*s,.2*s,h*.42,0,Math.PI/2);part(.13*s,.45*s,-.3*s,h*.7,0,0);part(.13*s,.22*s,-.18*s,h*.6,0,Math.PI/2);return g;}}];
+for(const x of CITY_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}
+Object.assign(RAD,{ctower:3.3,cboard:.6,csale:.3,cactus:.4});
+/* ---- making the planet ---- */
+function storeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(SKEY)||'null'));}catch(e){}if(!st||!st.storeV){st=makeStoreWorld();try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}return st;}
+function LOT_PRICE(w,h){return w*h*120;}
+function makeStoreWorld(){const size=40,s={v:2,storeV:1,size,theme:'desert',name:'Intergalactic Corner Store',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},
+    water:{v:6,lakes:[],rivers:[],target:.2}},keep=R;R=size/2;
+  try{genWater(s);let n=0;const W=s.water,dry=(q,m)=>waterDist(q,W)>m;
+    const put=(type,p,f,extra={})=>{const ff=f.clone().addScaledVector(p,-f.dot(p)).normalize();s.items['c'+(n++)]={type,p:p.toArray(),f:ff.toArray(),placed:1,...extra};};
+    const move=(p,dirT,m)=>{const ax=new V3().crossVectors(p,dirT).normalize();return p.clone().applyAxisAngle(ax,m/R).normalize();};
+    const toward=(p,q)=>{const t=q.clone().sub(p);t.addScaledVector(p,-t.dot(p));return t.lengthSq()<1e-9?basisAt(p)[0]:t.normalize();};
+    const dist=(a,b)=>a.angleTo(b)*R;
+    /* points spread evenly over the planet to choose from */
+    const N=900,pts=[];for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),a=i*2.39996;pts.push(new V3(Math.cos(a)*r,y,Math.sin(a)*r));}
+    /* downtown: the driest spot, with room round it */
+    let P0=pts[0],best=-1;for(const p of pts){const d=waterDist(p,W);if(d>best){best=d;P0=p;}}
+    const towers=[];/* [point, radius] of everything big already standing */
+    /* Times Square: seven towers round the plaza, each with a giant screen (or two) facing in; the gap is the way in */
+    const ringR=11,ax0=basisAt(P0)[0];
+    for(let k=0;k<8;k++){if(k===0)continue;const dirT=ax0.clone().applyAxisAngle(P0,k/8*Math.PI*2),p=move(P0,dirT,ringR),f=toward(p,P0);
+      const H=11+((k*5)%4)*2,scr=[{side:0,y:H*.32,w:3.1,h:1.9,ad:k%ADS.length}];if(k%2)scr.push({side:0,y:H*.32+2.6,w:2.5,h:1.5,ad:(k+3)%ADS.length});if(k%3===0)scr.push({side:1,y:H*.45,w:2.8,h:1.7,ad:(k+1)%ADS.length});
+      put('ctower',p,f,{v:k%4,h:H,scr});towers.push([p,3]);}
+    /* the way in: two billboards flanking the gap, and street things round the plaza */
+    {const dirT=ax0.clone(),gate=move(P0,dirT,ringR+1);for(const sgn of[-1,1]){const side=new V3().crossVectors(P0,dirT).normalize().multiplyScalar(sgn),p=move(gate,side,4.2);put('cboard',p,toward(p,P0).negate().applyAxisAngle(p,sgn*.5),{ad:sgn<0?0:3,w:4.6,h:2.6,by:3.2});towers.push([p,1.5]);}
+      s.landing=move(P0,dirT,ringR+7).toArray();}
+    for(let k=0;k<6;k++){const dirT=ax0.clone().applyAxisAngle(P0,(k+.5)/6*Math.PI*2+.3),p=move(P0,dirT,6.2);put(k%3===0?'vend':k%3===1?'lamp':'holo',p,toward(p,P0));}
+    /* the empty lots for sale, biggest first, round downtown: dry all over, clear of each other and of the towers */
+    const SIZES=[[5,5],[4,5],[4,4],[3,5],[3,4],[3,4],[3,3],[3,3],[2,4],[2,3],[2,3],[2,2],[2,2]],lots=[];
+    const cand=pts.filter(p=>dist(p,P0)>ringR+6).sort((a,b)=>dist(a,P0)-dist(b,P0));let id=0;
+    for(const[w,h]of SIZES){const rl=T*Math.hypot(w,h)/2;
+      for(const c of cand){if(dist(c,P0)<ringR+4+rl)continue;if(lots.some(([q,r])=>dist(q,c)<r+rl+3.5)||towers.some(([q,r])=>dist(q,c)<r+rl+2))continue;
+        const ez=toward(c,P0),ex=new V3().crossVectors(c,ez).normalize();let ok=true;
+        for(const a of[-1,-.5,0,.5,1])for(const b of[-1,-.5,0,.5,1]){const q=move(move(c,ex,a*w*T/2),ez,b*h*T/2);if(!dry(q,1.2)){ok=false;break;}}
+        const sign=move(c,ez,h*T/2+1.3);if(!ok||!dry(sign,.8))continue;
+        const lid='plot'+(++id);s.lots[lid]={c:c.toArray(),ex:ex.toArray(),w,h,sale:1,price:LOT_PRICE(w,h)};lots.push([c,rl]);
+        put('csale',sign,ez,{sale:lid,w,hh:h,price:LOT_PRICE(w,h)});break;}}
+    /* more towers over the dunes, some with screens */
+    let tk=0;for(const p of pts){if(tk>=16)break;if(dist(p,P0)<ringR+5||!dry(p,3.5))continue;if(lots.some(([q,r])=>dist(q,p)<r+4.5)||towers.some(([q,r])=>dist(q,p)<r+4))continue;
+      if(((p.x*73+p.z*41)%1+1)%1<.45)continue;const H=7+(tk*3)%8,f=toward(p,P0),scr=tk%3===0?[{side:0,y:H*.4,w:2.6,h:1.6,ad:tk%ADS.length}]:[];put('ctower',p,f,{v:(tk+2)%4,h:H,scr});towers.push([p,3]);tk++;}
+    /* nature: cacti instead of trees, a few rocks; palms by the water; nothing in the way of the city */
+    genNature(s);
+    for(const[k,it]of Object.entries(s.items)){if(it.type==='ctower'||it.type==='cboard'||it.type==='csale'||it.type==='vend'||it.type==='lamp'||it.type==='holo')continue;const p=new V3(...it.p);
+      const clash=towers.some(([q,r])=>dist(q,p)<r+1.5)||lots.some(([q,r])=>dist(q,p)<r+1.5)||dist(p,P0)<ringR-2;if(clash){delete s.items[k];continue;}
+      if(it.type==='pine'){it.type='cactus';it.placed=1;it.s=.8+((p.x*91+p.y*37)%1+1)%1*.6;}}
+    let pk=0;for(const p of pts){if(pk>=10)break;const d=waterDist(p,W);if(d<.6||d>2.2)continue;if(towers.some(([q,r])=>dist(q,p)<r+2)||lots.some(([q,r])=>dist(q,p)<r+2))continue;if((pk*7+Math.round(p.y*50))%3)continue;put('palm',p,basisAt(p)[0]);pk++;}
+  }finally{R=keep;}return s;}
+/* ---- owning a lot ---- */
+function storeHere(){return typeof state!=='undefined'&&!!state&&state.visit==='store';}
+function storeMine(){return storeHere()?Object.keys(state.lots||{}).find(k=>state.lots[k].owner==='you')||null:null;}
+/* building is only for your own lot here */
+function storeBlocks(lot){return storeHere()&&(!lot||state.lots[lot]?.owner!=='you');}
+var storeBypass=false,storeLen=0;
+/* after each change on this planet: anything that touched something other than your lot is put back */
+function storeCheck(){if(!storeHere()||storeBypass){storeLen=undoStack.length;return true;}
+  if(undoStack.length<=storeLen){storeLen=undoStack.length;return true;}storeLen=undoStack.length;
+  let prev;try{prev=JSON.parse(undoStack[undoStack.length-1]);}catch(e){return true;}
+  const mine=storeMine(),lotOfKey=k=>k.split('|')[0],okRec=(r,k,kind)=>{if(!r)return true;if(kind==='lots')return false;
+    if(kind==='items'){if(!r.lot){const d=ITEM_BY[r.type];return r.type==='wreck'||(d&&d.cat==='wild'&&!d.city);}return r.lot===mine;}
+    return (r.lot||lotOfKey(k))===mine;};
+  let bad=false;for(const kind of['lots','walls','floors','items','doors','windows']){const A=prev[kind]||{},B=state[kind]||{};
+    for(const k of new Set([...Object.keys(A),...Object.keys(B)])){const a=A[k],b=B[k];if(JSON.stringify(a)===JSON.stringify(b))continue;
+      if(kind==='doors'||kind==='windows'){if(lotOfKey(k)!==mine)bad=true;}else if(!okRec(a,k,kind)||!okRec(b,k,kind))bad=true;if(bad)break;}if(bad)break;}
+  if(!bad)return true;
+  const visit=state.visit;Object.assign(state,prev,{visit});undoStack.pop();storeLen=undoStack.length;rebuild();
+  toast(mine?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and press E');return false;}
+/* walking up to a FOR SALE sign and pressing E */
+function storeSignNear(){if(!storeHere()||!fp)return false;let best=null,bd=3.2;
+  for(const[k,it]of Object.entries(state.items)){if(it.type!=='csale')continue;const d=new V3(...it.p).distanceTo(fp.p)*R;if(d<bd){bd=d;best=[k,it];}}
+  if(!best)return false;const[k,it]=best,L=state.lots[it.sale];if(!L){return false;}
+  const mine=storeMine();if(mine){toast(`You already own a lot here · one each (yours is the ${state.lots[mine].w} × ${state.lots[mine].h})`);return true;}
+  try{document.exitPointerLock();}catch(e){}
+  $('buyTxt').innerHTML=`A <b>${L.w} × ${L.h}</b> lot (${L.w*L.h} tiles) for <b>₵${fmt(L.price)}</b>.<br>You can own one lot on this planet, and build your store on it.`;
+  $('buyLot').hidden=false;$('buyYes').onclick=()=>{$('buyLot').hidden=true;storeBuy(it.sale,k);try{lockPointer();}catch(e){}};$('buyNo').onclick=()=>{$('buyLot').hidden=true;try{lockPointer();}catch(e){}};$('buyYes').focus();return true;}
+function storeBuy(lid,signKey){const L=state.lots[lid];if(!L||L.owner||storeMine())return;
+  if(!DEV_CREDITS&&state.credits<L.price)return toast(`Not enough credits · this lot costs ₵${fmt(L.price)}`);
+  storeBypass=true;try{begin();changed();if(!DEV_CREDITS)state.credits-=L.price;L.owner='you';delete L.sale;delete state.items[signKey];removeObj('items',signKey);profile.storeLot=lid;saveProfile();rebuild();commit();}finally{storeBypass=false;storeLen=undoStack.length;}
+  try{[523,659,784,1046].forEach((f,i)=>tone(f,f,.14,'square',.05,i*.09));}catch(e){}toast(`The ${L.w} × ${L.h} lot is yours! Press B to build your store on it`,true);}
+/* do you own a lot there (for the rocket screen's card), without loading the planet */
+function storeLotOwned(){if(storeHere())return!!storeMine();return!!profile.storeLot;}
 /* ===================== other worlds: Pip's planet (an NPC friend) and Inkwell (the far-off noir planet) =====================
    Each is a real world (made like a new one) that hangs in your sky as a small live copy of itself: same ground, same buildings,
    crops growing and Pip walking his rounds on the real clock. Watch through a telescope; fly there in your rocket. */
@@ -6665,7 +6843,8 @@ function makeNoirWorld(){const size=26,s={v:2,noirV:1,size,theme:'noir',name:'In
     genNature(s);for(const it of Object.values(s.items))if(it.type==='pine'){it.type='ntree';it.placed=1;}
   }finally{R=keep;}return s;}
 /* ---- the worlds you can fly between ---- */
-const WORLDS={pip:{name:FRIEND.planet,pos:MINI_POS,req:1,key:FKEY,load:friendState,dur:10},noir:{name:'Inkwell',pos:NOIR_POS,req:1,key:NKEY,load:noirState,dur:15}};
+const WORLDS={pip:{name:FRIEND.planet,pos:MINI_POS,req:1,key:FKEY,load:friendState,dur:10},noir:{name:'Inkwell',pos:NOIR_POS,req:1,key:NKEY,load:noirState,dur:15},
+  store:{name:'Intergalactic Corner Store',pos:STORE_POS,req:1,key:SKEY,load:storeState,dur:14}};/* the desert city (13c), open to everyone */
 /* ---- your new home: a planet made to order with the rocket's planet scanner (from rocket level 1, while you have no home yet; how big depends on the level, see maxPlanet) ---- */
 const HKEY='neon-orbit-newhome-v1';
 /* the newest copy: this browser's or your Claude account's. If neither exists any more (browser storage can be wiped),
@@ -6700,7 +6879,7 @@ function buildMini(st,cull=true){const g=new THREE.Group(),sv={R,state,cut:cutaw
     /* the same ground and water shading as the real planet, with this world's lakes and lots: what you see from afar is what you land on */
     const U2=THREE.UniformsUtils.clone(WU);for(const k in WU){const v=WU[k].value;if(v&&v.isTexture)U2[k].value=v;else if(Array.isArray(v))U2[k].value=v.map(x=>x&&x.clone?x.clone():x);}
     const realU=planetMat.uniforms,fsE=[...fillShapes];fillShapes.clear();planetMat.uniforms=U2;try{uploadWater();uploadLots();}finally{planetMat.uniforms=realU;for(const[k,v]of fsE)fillShapes.set(k,v);}
-    U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;const pm=planetMat.clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;const geo=planetGeo(Rf);
+    U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;U2.uDesert.value=st.theme==='desert'?1:0;const pm=planetMat.clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;const geo=planetGeo(Rf);
     g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;
     let culled=0;const keep=o=>{if(!cull||miniFacing(o,Rf)){g.add(o);return true;}culled++;return false;};
     for(const rec of Object.values(st.walls||{}))keep(makeWall(rec));
@@ -6938,7 +7117,7 @@ function arrive(){const F=flight;flight=null;if(F.rk)scene.remove(F.rk);if(F.boo
   if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},120);
   profile.loc=F.dest==='home'?null:F.dest;saveProfile();try{achVisit(F.dest);}catch(e){}
-  let msg=F.dest==='nhome'?`Welcome to ${worldName('nhome')} · your new home!`:F.dest==='home'?'Back on Provisional Home':F.dest==='pip'?`Touchdown on ${FRIEND.planet}! Press F to see what ${FRIEND.name} is up to`:'Touchdown in Inkwell.';
+  let msg=F.dest==='store'?(storeMine()?'Back at the Intergalactic Corner Store · press B to work on your store':'Welcome to the Intergalactic Corner Store! Empty lots are for sale · walk up to a FOR SALE sign and press E'):F.dest==='nhome'?`Welcome to ${worldName('nhome')} · your new home!`:F.dest==='home'?'Back on Provisional Home':F.dest==='pip'?`Touchdown on ${FRIEND.planet}! Press F to see what ${FRIEND.name} is up to`:'Touchdown in Inkwell.';
   if(F.dest==='noir'&&!profile.noir){profile.noir=1;saveProfile();renderTray();setTimeout(()=>toast('New building style unlocked: Ink & Paper. Walls, floors, stairs and furniture, in every world',true),3500);}
   toast(msg,true);}
 /* ---------- the rocket screen brought up big: worlds to fly to, and (while you have no home of your own) the planet scanner.
@@ -7000,6 +7179,7 @@ function renderWorldCards(){const left=storyLeft(),cards=[];
     const ren=renaming?`<div class="ren"><input id="renIn" maxlength="24" value="${esc(H.name)}" aria-label="New name"><button data-rensave="1">Save</button><button class="no" data-rencancel="1">Cancel</button></div>`:`<button class="pen" data-ren="1" title="Rename your planet">✏️ Rename</button>`;
     cards.push(worldCard('nhome',{name:H.name,c:WORLD_DOT.nhome,blurb:`Your home · ${H.size} m across · ${H.water}% water`,status:f.html,cls:'home big '+(f.ok&&!renaming?'ok':''),extra:ren,pre:globe}));}
   {const f=flyStatus('home'),big=mine==='home';cards.push(worldCard('home',{name:worldName('home'),c:profile.homeBoom?['#6b5a4a','#2a1e16']:WORLD_DOT.home,blurb:profile.homeBoom?'Blown to pieces. Fly over to see its debris, still circling the core.':"Where you crash-landed. It won't hold together much longer.",status:f.html,cls:(big?'home big ':'')+(f.ok?'ok':''),pre:big?globe:''}));}
+  {const f=flyStatus('store'),mine=storeLotOwned();cards.push(worldCard('store',{name:WORLDS.store.name,c:WORLD_DOT.store,blurb:'A neon city in the desert. Buy an empty lot and open your own store there.'+(mine?' You own a lot here.':''),status:f.html,cls:f.ok?'ok':''}));}
   for(const W of STORY_WORLDS){const on=storyOpen(W.id),ask=storyAsk===W.id;let st,cls;
     if(on&&W.live){const f=flyStatus(W.id);st=f.html;cls='on '+(f.ok?'ok':'');}
     else if(on){st='<div class="st">✓ Unlocked · arrives in a future update</div>';cls='on';}

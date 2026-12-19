@@ -475,3 +475,10 @@ body.quit #c{visibility:hidden}
 #invBag{grid-template-rows:30px}
 /* no instruction line under the build tabs, and no name of the open submenu over the belt (the player asked for both gone) */
 #bcats #hint,#beltPath{display:none!important}
+/* buying a lot on the Intergalactic Corner Store */
+.buyLot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,4,12,.45);z-index:60}
+.buyLot[hidden]{display:none}
+.buyCard{background:#140c22;border:2px solid #3cff9a;border-radius:16px;padding:20px 24px;max-width:360px;color:#fff;box-shadow:0 0 30px rgba(60,255,154,.25)}
+.buyCard h3{margin:0 0 8px;color:#3cff9a}.buyCard p{margin:0 0 16px;line-height:1.45}
+.buyRow{display:flex;gap:10px}.buyRow button{flex:1;padding:10px;border-radius:10px;border:0;font:inherit;font-weight:700;cursor:pointer;background:#3cff9a;color:#08130d}
+.buyRow button.no{background:rgba(255,255,255,.1);color:#fff}

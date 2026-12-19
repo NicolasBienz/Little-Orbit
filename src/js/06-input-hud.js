@@ -62,6 +62,7 @@ canvas.addEventListener('pointerdown',e=>{
     begin();changed();if(old)state.storage[old.type]=(state.storage[old.type]||0)+1;state.doors[key]={type:doorType};if(fs)state.storage[doorType]--;else{state.credits-=dp;if(dp)toast(`${dd.name} built · ₵${fmt(dp)}`,true);}if(old){toast(`Door replaced · the old ${DOOR_BY[old.type]?.name||'door'} is in your storage`,true);renderTray();}removeObj('walls',key);addObj('walls',key,state.walls[key]);commit();if(fs)renderTray();keepPlacing();}
   else if(tool==='item'){if(!hover)return;const it=ITEM_BY[itemType],fs=stored(itemType)>0;
     let key,rec;
+    if(hover.why==='notyours'||(hover.free&&storeHere()))return toast(storeMine()?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and press E');
     if(hover.free&&it.wall)return toast('Paintings hang on a wall inside a house · point at a floor tile next to a wall');
     if(hover.wall!=null){if(hover.bad)return toast(hover.why==='nowall'?'No wall there · point at a floor tile next to a wall':hover.why==='taken'?'There is already a painting on that wall':'Not enough credits');}
     if(hover.free){if(it.stairs)return toast('Stairs go on a lot');if(hover.bad)return toast(it.bridge?'Bridges go across a lake or river · put the middle over the water':waterDist(hover.dir)<radOf(itemType)*.6?'That spot is in the water':'Too close to something else');
@@ -146,7 +147,7 @@ addEventListener('keydown',e=>{
   if(k==='KeyI'&&!e.ctrlKey){$('inv').hidden?openInv():closeInv();return;}
   if(k==='KeyJ'&&!e.ctrlKey){openDiary();return;}
   if(k==='Tab'){e.preventDefault();togglePins();return;}
-  if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit&&state.visit!=='nhome')return toast(`You're visiting ${worldName(here())} · you can only build at home`);if(fp)exitFP();else enterFP();return;}
+  if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and press E');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store')return toast(`You're visiting ${worldName(here())} · you can only build at home`);if(fp)exitFP();else enterFP();return;}
   if(k==='KeyF'&&!e.ctrlKey&&!intro){toggleFriends();return;}
   if(k==='Escape'&&fillEdit){closeFillPanel();return;}
   if(flight){if(k==='KeyP')togglePerson();return;}

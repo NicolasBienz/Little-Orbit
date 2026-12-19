@@ -9,11 +9,11 @@ const grassTex=(()=>{const W=512,c=document.createElement('canvas');c.width=c.he
   for(let i=0;i<40;i++){const px=Math.random()*W,py=Math.random()*W;for(let k=0;k<3;k++){x.fillStyle=`rgba(${60+Math.random()*20},${130+Math.random()*30},${45},.85)`;x.beginPath();x.ellipse(px+Math.cos(k*2.1)*3.5,py+Math.sin(k*2.1)*3.5,3.5,2.6,k*2.1,0,6.3);x.fill();}}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;
   {const D=x.getImageData(0,0,W,W).data,m=[0,0,0];const lin=v=>Math.pow(v/255,2.2);for(let i=0;i<D.length;i+=16){m[0]+=lin(D[i]);m[1]+=lin(D[i+1]);m[2]+=lin(D[i+2]);}const n=D.length/16;t.userData.mean=new V3(m[0]/n,m[1]/n,m[2]/n);}return t;})();
-const WU={uGrass:{value:grassTex},uGMean:{value:grassTex.userData.mean},uLight:{value:new V3(0,1,0)},uEarth:{value:1},uNoir:{value:0},uTime:{value:0},uR:{value:10},
+const WU={uGrass:{value:grassTex},uGMean:{value:grassTex.userData.mean},uLight:{value:new V3(0,1,0)},uEarth:{value:1},uNoir:{value:0},uDesert:{value:0},uTime:{value:0},uR:{value:10},
   uL:{value:Array.from({length:MAXL},()=>new THREE.Vector4())},uLN:{value:0},uRv:{value:Array.from({length:MAXRV},()=>new THREE.Vector4())},uRN:{value:0},
   uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0}};
 /* shared by the ground and the water surface: distance to water (metres, negative inside) and how deep the bed is there */
-const WG=`uniform vec3 uLight;uniform float uEarth,uNoir,uTime,uR;uniform vec4 uL[${MAXL}];uniform int uLN;uniform vec4 uRv[${MAXRV}];uniform int uRN;uniform vec4 uLotC[24],uLotX[24],uLotH[24];uniform int uLotN;
+const WG=`uniform vec3 uLight;uniform float uEarth,uNoir,uDesert,uTime,uR;uniform vec4 uL[${MAXL}];uniform int uLN;uniform vec4 uRv[${MAXRV}];uniform int uRN;uniform vec4 uLotC[24],uLotX[24],uLotH[24];uniform int uLotN;
 /* the ground under each flat lot is pressed down to just below the lot's top, so grass never pokes through.
    uLotC: centre dir + sink, uLotX: x axis + half width, uLotH.x: half depth. Returns the radius to use */
 float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uLotC[i].xyz,ex=uLotX[i].xyz;float dc=dot(n,c);if(dc<.3)continue;
@@ -50,6 +50,11 @@ const planetMat=new THREE.ShaderMaterial({uniforms:WU,
   vec3 cy=vec3(.04,.044,.064)*(.85+.3*a)*(.9+.15*b)*(.55+1.3*d);
   vec3 gt=tri(vP,n,.42)*.65+tri(vP*1.0,n,.11)*.35;gt=pow(gt,vec3(2.2));
   vec3 gr=mix(vec3(.13,.33,.08),vec3(.21,.44,.11),a)*(.9+.18*b)*(.45+.9*d);gr*=mix(vec3(1.),gt/uGMean,.75)*1.25;
+  if(uDesert>.5){/* the desert planet: warm sand with wind-blown ripples (bold cartoon bands) and big soft dunes */
+   float rip=sin(dot(vP,vec3(.83,.21,.52))*6.5+sin(dot(vP,vec3(.1,.9,.4))*1.3)*2.2+a*1.5),band=smoothstep(.55,.8,rip);
+   float dune=sin(vP.x*.45+sin(vP.z*.37)*1.8)*sin(vP.z*.41+sin(vP.y*.33)*1.6)*.5+.5;
+   vec3 lit=mix(vec3(.82,.55,.29),vec3(.93,.68,.38),dune),sh=vec3(.66,.4,.2);
+   gr=mix(lit,sh,band*.55)*(.9+.12*b)*(.5+.75*d);}
   float wd=waterD(n),gd=wDepth(wd,n),dp=max(gd-WL,0.),fade=exp(-dp*.28);
   float caus=pow(abs(sin(vP.x*4.+uTime*1.3+sin(vP.z*3.+uTime))*sin(vP.z*4.-uTime*1.1+sin(vP.y*3.))),3.);
   /* lake bed: sand at the shore turning to dark silt in the deep middle, with light ripples in the shallows */

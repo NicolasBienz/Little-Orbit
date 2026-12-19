@@ -67,6 +67,10 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 12w lot things on the 3×3 small squares: `rec.gx/gy` (tile units; none = tile middle), `footRect` (squares covered,
   from the model's measured size), `snapOrigin`, `lotFits` (lot edge, walls, other things), `itemKeyFor` (always use it
   for lot item keys), `paintSpot` (paintings slide along walls), `gridMigrateNow` (old saves, once models are loaded)
+- 13c Intergalactic Corner Store (desert city world, theme 'desert', `makeStoreWorld`, city items `ctower`/`cboard`/`csale`/
+  `cactus` with `city:1`, animated ads `ADS`/`cityTick`, lots for sale bought with E at a sign (`storeSignNear`/`storeBuy`), one per
+  player; `storeCheck` (from commit) puts back any change outside your own lot). Helpers there are functions/vars: commit
+  runs at boot, before 13c's consts would exist
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
 
 ## Traps already hit

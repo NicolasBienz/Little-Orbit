@@ -1,6 +1,6 @@
 /* ---------- world state ---------- */
 let cutaway=true,showAll=false,viewMode='down',lvl=0,theme='',curR=0;
-const maxLv=()=>theme==='cyber'?5:2;
+const maxLv=()=>theme==='cyber'?5:theme==='desert'?3:2;
 const groups={lots:new THREE.Group(),walls:new THREE.Group(),floors:new THREE.Group(),items:new THREE.Group()};Object.values(groups).forEach(g=>scene.add(g));
 const objs={lots:new Map(),walls:new Map(),floors:new Map(),items:new Map()};const anims=new Set(),LF=new Map();
 const picks=new THREE.Group(),overlay=new THREE.Group();scene.add(overlay);
@@ -79,8 +79,8 @@ function makeItem(rec){const g=ITEM_BY[rec.type].make(rec);
 const stoneTex=tex(cv(256,256,draw.stone)),grateTex=tex(cv(256,256,draw.grate));for(const t of[stoneTex,grateTex])t.wrapS=t.wrapT=THREE.RepeatWrapping;
 const bermTex=tex(cv(256,256,(x,w,h)=>{x.fillStyle='#4e7a2e';x.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const g=Math.random();x.fillStyle=g<.5?`rgba(${70+Math.random()*40},${120+Math.random()*50},${40+Math.random()*20},.8)`:g<.85?`rgba(40,${80+Math.random()*30},25,.7)`:`rgba(${110+Math.random()*40},${85+Math.random()*25},${50+Math.random()*20},.6)`;x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,2+Math.random()*4);}}));bermTex.wrapS=bermTex.wrapT=THREE.RepeatWrapping;
 const BERM_M=new THREE.MeshStandardMaterial({map:bermTex,roughness:1,side:THREE.DoubleSide});
-const FOUND={earth:new THREE.MeshStandardMaterial({map:stoneTex,roughness:.95}),cyber:new THREE.MeshStandardMaterial({map:grateTex,roughness:.4,metalness:.7})};
-const FSIDE={earth:new THREE.MeshStandardMaterial({color:0x7a746a,roughness:.95,side:THREE.DoubleSide}),cyber:new THREE.MeshStandardMaterial({color:0x2a2e3a,roughness:.4,metalness:.7,side:THREE.DoubleSide})};
+const FOUND={earth:new THREE.MeshStandardMaterial({map:stoneTex,roughness:.95}),cyber:new THREE.MeshStandardMaterial({map:grateTex,roughness:.4,metalness:.7})};FOUND.desert=new THREE.MeshStandardMaterial({map:grateTex,color:0xd8cfc4,roughness:.5,metalness:.5});/* the desert city's lots: light metal decking */
+const FSIDE={earth:new THREE.MeshStandardMaterial({color:0x7a746a,roughness:.95,side:THREE.DoubleSide}),cyber:new THREE.MeshStandardMaterial({color:0x2a2e3a,roughness:.4,metalness:.7,side:THREE.DoubleSide})};FSIDE.desert=FSIDE.cyber;
 /* a lot: a flat top, and an earth mound sloping gently from its edges down to the ground (no gaps at the corners) */
 const BERM=1.25;
 const FWALL={earth:new THREE.MeshStandardMaterial({map:stoneTex,roughness:.95,side:THREE.DoubleSide})};
@@ -94,7 +94,7 @@ function slab(F,top,sideMat,topMat){
   const ex=F.ex,ez=F.ez;
   edge(0,0,F.w,0,ez.clone().negate());edge(F.w,F.h,0,F.h,ez.clone());edge(0,F.h,0,0,ex.clone().negate());edge(F.w,0,F.w,F.h,ex.clone());
   const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-  const sk=new THREE.Mesh(sg,theme==='cyber'?sideMat:FWALL.earth);sk.userData.own=1;g.add(sk);return g;}
+  const sk=new THREE.Mesh(sg,theme==='cyber'||theme==='desert'?sideMat:FWALL.earth);sk.userData.own=1;g.add(sk);return g;}
 function makeLot(rec,key){const g=slab(LF.get(key),.015,FSIDE[theme]||FSIDE.earth,FOUND[theme]||FOUND.earth);
   /* log foundation: the earth skirt becomes a crib of stacked logs */
   if(rec.style==='log'&&LOGM.ready)logLotSkirt(LF.get(key),.015,g);return g;}
@@ -258,20 +258,22 @@ const changed=()=>{if(pending){undoStack.push(pending);if(undoStack.length>80)un
 function undo(){if(moving){setTool('look');return toast('Move cancelled');}const s=undoStack.pop();if(!s)return toast('Nothing to undo');redoStack.push(snapState());{const o=JSON.parse(s);const c=o.credits;state=bindWallet(o);if(c!=null)walletSet(c);}applyLevel();rebuild();commit();renderTray();}
 function redo(){if(moving){setTool('look');}const s=redoStack.pop();if(!s)return toast('Nothing to redo');undoStack.push(snapState());{const o=JSON.parse(s);const c=o.credits;state=bindWallet(o);if(c!=null)walletSet(c);}applyLevel();rebuild();commit();renderTray();}
 
-function commit(){bindWallet(state);devTopUp();save();$('credits').textContent=DEV_CREDITS?'₵ ∞':'₵ '+fmt(state.credits);hoverKey='~';$('bUndo').disabled=!undoStack.length;$('bRedo').disabled=!redoStack.length;renderWorlds();
+function commit(){if(!storeCheck())return;bindWallet(state);devTopUp();save();$('credits').textContent=DEV_CREDITS?'₵ ∞':'₵ '+fmt(state.credits);hoverKey='~';$('bUndo').disabled=!undoStack.length;$('bRedo').disabled=!redoStack.length;renderWorlds();
   if(state._moved){delete state._moved;setTimeout(()=>toast('Buildings now go on lots · everything you owned is in Storage',true),600);}}
 
 /* ---------- theme ---------- */
-const SKY=new THREE.Color(0x9fd3ff),SPACE=new THREE.Color(0x05040c);
-const WALL_DEF={earth:'log',cyber:'chrome',noir:'nbrick'},FLOOR_DEF={earth:'oak',cyber:'grate',noir:'ncobble'};
-const avail=x=>x&&(x.th==='noir'?!!profile.noir:(x.th==='earth'||theme==='cyber'));
+const SKY=new THREE.Color(0x9fd3ff),SPACE=new THREE.Color(0x05040c),DSKY=new THREE.Color(0xf2a070);/* DSKY: the desert city's dusty orange sky */
+const WALL_DEF={earth:'log',cyber:'chrome',noir:'nbrick',desert:'chrome'},FLOOR_DEF={earth:'oak',cyber:'grate',noir:'ncobble',desert:'grate'};
+const avail=x=>x&&!x.city&&(x.th==='noir'?!!profile.noir:(x.th==='earth'||theme==='cyber'||theme==='desert'));/* the desert city sells both farm and neon things */
 function setTheme(th){
-  if(th===theme)return;theme=th;const E=th!=='cyber',NO=th==='noir';
-  planetMat.uniforms.uEarth.value=E?1:0;planetMat.uniforms.uNoir.value=NO?1:0;farBlur.uniforms.uNoir.value=NO?1:0;
-  atmoMat.uniforms.uA.value.set(E?0x7fc4ff:0xff26b3);atmoMat.uniforms.uB.value.set(E?0xe8f6ff:0x19d9ff);
-  bloom.strength=E?.18:.95;bloom.threshold=E?.92:.78;renderer.toneMappingExposure=E?1:1.15;
-  amb.color.set(E?0xdfe8ff:0x6b5aa8);amb.intensity=E?1.05:.75;sun.color.set(E?0xfff0d6:0xc8dcff);sun.intensity=E?2.6:1.7;rim.color.set(E?0xa8d4ff:0xff3fb8);rim.intensity=E?.5:.7;
-  cars.forEach(c=>c.im.visible=!E);clouds.visible=E;giant.visible=!E;
+  if(th===theme)return;theme=th;const DS=th==='desert',E=th!=='cyber'&&!DS,NO=th==='noir';
+  /* the desert city: sunny sand and blue water like the farm planets, but a hot orange-pink sky glow, neon that blooms,
+     flying cars overhead and no clouds */
+  planetMat.uniforms.uEarth.value=th==='cyber'?0:1;planetMat.uniforms.uNoir.value=NO?1:0;planetMat.uniforms.uDesert.value=DS?1:0;farBlur.uniforms.uNoir.value=NO?1:0;
+  atmoMat.uniforms.uA.value.set(DS?0xff8a3c:E?0x7fc4ff:0xff26b3);atmoMat.uniforms.uB.value.set(DS?0xff4fd8:E?0xe8f6ff:0x19d9ff);
+  bloom.strength=DS?.55:E?.18:.95;bloom.threshold=DS?.86:E?.92:.78;renderer.toneMappingExposure=DS?1.05:E?1:1.15;
+  amb.color.set(DS?0xffd8c0:E?0xdfe8ff:0x6b5aa8);amb.intensity=DS?.95:E?1.05:.75;sun.color.set(DS?0xffc890:E?0xfff0d6:0xc8dcff);sun.intensity=DS?2.5:E?2.6:1.7;rim.color.set(DS?0xff5fc8:E?0xa8d4ff:0xff3fb8);rim.intensity=DS?.7:E?.5:.7;
+  cars.forEach(c=>c.im.visible=!E);clouds.visible=E;giant.visible=!E&&!DS;
   if(!avail(WALL_BY[wallStyle]))wallStyle=WALL_DEF[th];if(!avail(FLOOR_BY[floorStyle]))floorStyle=FLOOR_DEF[th];
   if(tab==='neon'&&E)tab='build';
 }
