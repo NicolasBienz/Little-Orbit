@@ -47,14 +47,10 @@ const TO={rt:null,mA:new THREE.MeshBasicMaterial({color:0xff0000}),mH:new THREE.
 TO.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),TO.mat));
 function toolOutlinePass(){const g=typeof AXE!=='undefined'&&AXE.vm&&AXE.vm.visible?AXE.vm:typeof PICK!=='undefined'&&PICK.vm&&PICK.vm.visible?PICK.vm:null;if(!g)return;
   renderer.getDrawingBufferSize(TO.sz);if(!TO.rt||TO.rt.width!==TO.sz.x||TO.rt.height!==TO.sz.y){if(TO.rt)TO.rt.dispose();TO.rt=new THREE.WebGLRenderTarget(TO.sz.x,TO.sz.y);}
-  /* the mask: the tool red, the gloves and arms green (in front of the tool where they hold it), everything else empty */
-  const swap=[],hid=[];const put=(o,m)=>{swap.push([o,o.material]);o.material=m;};
-  g.traverse(o=>{if(!o.isMesh||!o.visible)return;if(o.userData.ink){hid.push(o);o.visible=false;return;}let hand=false;for(let a=o;a;a=a.parent)if(a.userData.fpHand){hand=true;break;}put(o,hand?TO.mH:TO.mA);});
-  for(const a of(typeof FPA!=='undefined'?FPA.arms:[]))if(a.visible){put(a,TO.mH);for(const c of a.children){hid.push(c);c.visible=false;}}
-  const others=vmCam.children.filter(c=>c!==g&&c.visible&&!(typeof FPA!=='undefined'&&FPA.arms.includes(c)));others.forEach(c=>c.visible=false);
-  const ca=renderer.getClearAlpha();renderer.getClearColor(TO.cc);const ac=renderer.autoClear;
-  renderer.setRenderTarget(TO.rt);renderer.setClearColor(0x000000,0);renderer.clear(true,true,true);renderer.render(vmScene,vmCam);renderer.setRenderTarget(null);
-  for(const[o,m]of swap)o.material=m;for(const o of hid)o.visible=true;others.forEach(c=>c.visible=true);renderer.setClearColor(TO.cc,ca);
+  /* the mask: the tool red, the gloves and arms green, drawn in the same order as the view (gloves on top of the tool) */
+  const ca=renderer.getClearAlpha();renderer.getClearColor(TO.cc);const ac=renderer.autoClear;renderer.autoClear=false;
+  renderer.setRenderTarget(TO.rt);renderer.setClearColor(0x000000,0);renderer.clear(true,true,true);vmRenderPass([TO.mA,TO.mH]);renderer.setRenderTarget(null);
+  renderer.setClearColor(TO.cc,ca);renderer.autoClear=ac;
   /* the ink: background pixels within a few pixels of the tool */
   TO.mat.uniforms.tM.value=TO.rt.texture;TO.mat.uniforms.px.value.set(1/TO.sz.x,1/TO.sz.y);TO.mat.uniforms.r.value=Math.max(3,4*renderer.getPixelRatio());   // about as thick as the gloves' ink
   renderer.autoClear=false;renderer.render(TO.scene,TO.cam);renderer.autoClear=ac;}

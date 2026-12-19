@@ -70,3 +70,17 @@ function fpArmsTick(held){
     /* reshape the same tube every frame (same topology), instead of a new one each frame for the GPU to throw away */
     if(!a.geometry.attributes.position){a.geometry.dispose();a.geometry=g;a.children[0].geometry=g;return;}
     for(const k of['position','normal']){a.geometry.attributes[k].array.set(g.attributes[k].array);a.geometry.attributes[k].needsUpdate=true;}g.dispose();});}
+
+/* drawing the first-person view: the tool first, then the gloves and arms on top of it (their own depth only). The
+   handle is a slightly crooked branch while the gloves were shaped round a straight stick, so drawn together the two cut
+   into each other: glove white showing on the handle, the handle poking out between the fingers. Drawn in this order, the
+   gloves always close round the handle. `mask` (optional): [tool material, glove material] for the outline's mask */
+function vmParts(){const tool=[],hand=[];for(const g of vmCam.children){if(!g.visible)continue;if(typeof FPA!=='undefined'&&FPA.arms.includes(g)){g.traverse(o=>{if(o.isMesh)hand.push(o);});continue;}
+    g.traverse(o=>{if(!o.isMesh||!o.visible)return;let h=false;for(let a=o;a;a=a.parent)if(a.userData.fpHand){h=true;break;}(h?hand:tool).push(o);});}return{tool,hand};}
+function vmRenderPass(mask){const{tool,hand}=vmParts(),swap=[],hid=[];
+  if(mask){for(const o of tool){if(o.userData.ink){hid.push(o);continue;}swap.push([o,o.material]);o.material=mask[0];}
+    for(const o of hand){if(o.material&&o.material.side===THREE.BackSide){hid.push(o);continue;}swap.push([o,o.material]);o.material=mask[1];}hid.forEach(o=>o.visible=false);}
+  hand.forEach(o=>{if(o.visible){o.userData._v=1;o.visible=false;}});renderer.render(vmScene,vmCam);
+  renderer.clearDepth();hand.forEach(o=>{if(o.userData._v){o.visible=true;delete o.userData._v;}});
+  tool.forEach(o=>{if(o.visible){o.userData._t=1;o.visible=false;}});if(hand.length)renderer.render(vmScene,vmCam);tool.forEach(o=>{if(o.userData._t){o.visible=true;delete o.userData._t;}});
+  if(mask){for(const[o,m]of swap)o.material=m;hid.forEach(o=>o.visible=true);}}

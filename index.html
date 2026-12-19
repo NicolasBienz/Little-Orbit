@@ -4676,14 +4676,10 @@ const TO={rt:null,mA:new THREE.MeshBasicMaterial({color:0xff0000}),mH:new THREE.
 TO.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),TO.mat));
 function toolOutlinePass(){const g=typeof AXE!=='undefined'&&AXE.vm&&AXE.vm.visible?AXE.vm:typeof PICK!=='undefined'&&PICK.vm&&PICK.vm.visible?PICK.vm:null;if(!g)return;
   renderer.getDrawingBufferSize(TO.sz);if(!TO.rt||TO.rt.width!==TO.sz.x||TO.rt.height!==TO.sz.y){if(TO.rt)TO.rt.dispose();TO.rt=new THREE.WebGLRenderTarget(TO.sz.x,TO.sz.y);}
-  /* the mask: the tool red, the gloves and arms green (in front of the tool where they hold it), everything else empty */
-  const swap=[],hid=[];const put=(o,m)=>{swap.push([o,o.material]);o.material=m;};
-  g.traverse(o=>{if(!o.isMesh||!o.visible)return;if(o.userData.ink){hid.push(o);o.visible=false;return;}let hand=false;for(let a=o;a;a=a.parent)if(a.userData.fpHand){hand=true;break;}put(o,hand?TO.mH:TO.mA);});
-  for(const a of(typeof FPA!=='undefined'?FPA.arms:[]))if(a.visible){put(a,TO.mH);for(const c of a.children){hid.push(c);c.visible=false;}}
-  const others=vmCam.children.filter(c=>c!==g&&c.visible&&!(typeof FPA!=='undefined'&&FPA.arms.includes(c)));others.forEach(c=>c.visible=false);
-  const ca=renderer.getClearAlpha();renderer.getClearColor(TO.cc);const ac=renderer.autoClear;
-  renderer.setRenderTarget(TO.rt);renderer.setClearColor(0x000000,0);renderer.clear(true,true,true);renderer.render(vmScene,vmCam);renderer.setRenderTarget(null);
-  for(const[o,m]of swap)o.material=m;for(const o of hid)o.visible=true;others.forEach(c=>c.visible=true);renderer.setClearColor(TO.cc,ca);
+  /* the mask: the tool red, the gloves and arms green, drawn in the same order as the view (gloves on top of the tool) */
+  const ca=renderer.getClearAlpha();renderer.getClearColor(TO.cc);const ac=renderer.autoClear;renderer.autoClear=false;
+  renderer.setRenderTarget(TO.rt);renderer.setClearColor(0x000000,0);renderer.clear(true,true,true);vmRenderPass([TO.mA,TO.mH]);renderer.setRenderTarget(null);
+  renderer.setClearColor(TO.cc,ca);renderer.autoClear=ac;
   /* the ink: background pixels within a few pixels of the tool */
   TO.mat.uniforms.tM.value=TO.rt.texture;TO.mat.uniforms.px.value.set(1/TO.sz.x,1/TO.sz.y);TO.mat.uniforms.r.value=Math.max(3,4*renderer.getPixelRatio());   // about as thick as the gloves' ink
   renderer.autoClear=false;renderer.render(TO.scene,TO.cam);renderer.autoClear=ac;}
@@ -5662,6 +5658,20 @@ function fpArmsTick(held){
     /* reshape the same tube every frame (same topology), instead of a new one each frame for the GPU to throw away */
     if(!a.geometry.attributes.position){a.geometry.dispose();a.geometry=g;a.children[0].geometry=g;return;}
     for(const k of['position','normal']){a.geometry.attributes[k].array.set(g.attributes[k].array);a.geometry.attributes[k].needsUpdate=true;}g.dispose();});}
+
+/* drawing the first-person view: the tool first, then the gloves and arms on top of it (their own depth only). The
+   handle is a slightly crooked branch while the gloves were shaped round a straight stick, so drawn together the two cut
+   into each other: glove white showing on the handle, the handle poking out between the fingers. Drawn in this order, the
+   gloves always close round the handle. `mask` (optional): [tool material, glove material] for the outline's mask */
+function vmParts(){const tool=[],hand=[];for(const g of vmCam.children){if(!g.visible)continue;if(typeof FPA!=='undefined'&&FPA.arms.includes(g)){g.traverse(o=>{if(o.isMesh)hand.push(o);});continue;}
+    g.traverse(o=>{if(!o.isMesh||!o.visible)return;let h=false;for(let a=o;a;a=a.parent)if(a.userData.fpHand){h=true;break;}(h?hand:tool).push(o);});}return{tool,hand};}
+function vmRenderPass(mask){const{tool,hand}=vmParts(),swap=[],hid=[];
+  if(mask){for(const o of tool){if(o.userData.ink){hid.push(o);continue;}swap.push([o,o.material]);o.material=mask[0];}
+    for(const o of hand){if(o.material&&o.material.side===THREE.BackSide){hid.push(o);continue;}swap.push([o,o.material]);o.material=mask[1];}hid.forEach(o=>o.visible=false);}
+  hand.forEach(o=>{if(o.visible){o.userData._v=1;o.visible=false;}});renderer.render(vmScene,vmCam);
+  renderer.clearDepth();hand.forEach(o=>{if(o.userData._v){o.visible=true;delete o.userData._v;}});
+  tool.forEach(o=>{if(o.visible){o.userData._t=1;o.visible=false;}});if(hand.length)renderer.render(vmScene,vmCam);tool.forEach(o=>{if(o.userData._t){o.visible=true;delete o.userData._t;}});
+  if(mask){for(const[o,m]of swap)o.material=m;hid.forEach(o=>o.visible=true);}}
 /* ---------- the monkey, Cool Ass Monkey (CAM for short): the player's own model (blender/monkey), who wanders your home
    planet. Aim the crosshair at him and his name shows ----------
    A third of the player's height. The model has no skeleton, so the walk is done in the vertex shader: below the hips
@@ -6256,7 +6266,7 @@ function frame(){
   if(flyTo&&!fp&&!intro){const a=cam.f.angleTo(flyTo);if(a<.002)flyTo=null;else{const ax=new V3().crossVectors(cam.f,flyTo).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,Math.min(a,a*6*dt+.001));cam.f.applyQuaternion(q);cam.t.applyQuaternion(q);cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();}}
   planetMat.uniforms.uTime.value=t;friendStep(dt);updateCamera(dt);camBlendApply(Math.min(dt,.05));wallSelTick(t);if(AXE.shake>.002&&fp){camera.rotateX((Math.random()-.5)*AXE.shake);camera.rotateZ((Math.random()-.5)*AXE.shake*.6);}updateHover();updateBpTip(dt);leafUpdate(dt);avatarUpdate(dt);if(fp&&!$('pins').hidden&&(t*4|0)!==(frame.pt|0)){frame.pt=t*4;document.querySelectorAll('#pinsList .pinRow').forEach(r=>{const q=pinList().find(x=>x.id===r.dataset.id),el=r.querySelector('.pinDist');if(q&&el)el.textContent=distTxt(R*fp.p.angleTo(new V3(...q.p)));});}alienUpdate(dt,t);fishUpdate(dt,t);spearUpdate(dt);updateSky(t);
   for(const o of anims)o.userData.anim(t);
-  pinG.visible=!fp;composer.render();invMapFrame();if(fp&&!fp.tp&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();renderer.render(vmScene,vmCam);renderer.autoClear=ac;toolOutlinePass();}renderMap();updatePinHud();alienBubble();requestAnimationFrame(frame);
+  pinG.visible=!fp;composer.render();invMapFrame();if(fp&&!fp.tp&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();vmRenderPass();renderer.autoClear=ac;toolOutlinePass();}renderMap();updatePinHud();alienBubble();requestAnimationFrame(frame);
 }
 /* ===================== other worlds: Pip's planet (an NPC friend) and Inkwell (the far-off noir planet) =====================
    Each is a real world (made like a new one) that hangs in your sky as a small live copy of itself: same ground, same buildings,
