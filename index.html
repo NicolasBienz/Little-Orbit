@@ -1963,7 +1963,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     else if(deep){fp.roll=null;/* you swim where you look: forward while looking down takes you down. Ctrl dives, Space swims up.
          Underwater you hang where you stop (no more bobbing back up); at the surface you float */
       const dive=keys.has('ControlLeft')||keys.has('ControlRight'),rise=keys.has('Space'),fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
-      const look=fw*Math.sin(fp.pitch)*1.7,tv=Math.max(-2,Math.min(2,look+(rise?1.8:0)-(dive?1.8:0))),atSurf=fp.y>floatY-.3;
+      const look=fw*Math.sin(fp.pitch)*1.7,tv=Math.max(-2,Math.min(2,look+(rise?1.8:0)-(dive?1.8:0))),atSurf=fp.y>floatY-.3;fp.under=!atSurf;/* head under water (the swim animation picks its stroke from this) */
       if(atSurf&&tv<=.05&&!(tv<-.3))fp.vy+=((floatY+.04*Math.sin(tt*2.2)-fp.y)*4-fp.vy*2.5)*dt;   // floating at the surface
       else if(atSurf&&tv>0&&fp.y>=floatY-.05&&fp.vy<3)fp.vy+=((floatY-fp.y)*4-fp.vy*2.5)*dt;           // can't swim higher than the surface (Space jumps out)
       else fp.vy+=(tv-fp.vy)*Math.min(1,dt*4);
@@ -4335,7 +4335,7 @@ function avatarUpdate(dt){autoDoors();boardTick(dt);if(fp&&fp.dive)return;if(fp&
   avatar.position.copy(fp.p).multiplyScalar(R+fp.y);avatar.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));
   if(fp.board){avatar.rotateZ(BOARD.bank*.7);avatar.rotateX(.12);}   /* surfing it: leaning forward and into the turns */
   const moved=lastP.distanceTo(fp.p)*R/Math.max(dt,1e-3);lastP.copy(fp.p);const sp=Math.min(1,moved/3);walkPh+=dt*(fp.swim?4:8)*Math.max(sp,fp.swim?.3:0);
-  if(TOON.tpl){if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);toonAnim(TOON.av,dt,{board:!!fp.board,sit:!!fp.sit,headYaw:fp.sit?Math.max(-Math.PI/2,Math.min(Math.PI/2,sitLookYaw())):0,headPitch:fp.sit?fp.pitch:0,speed:fp.sit||fp.board?0:sp,air:!!fp.jy&&!fp.swim,vy:fp.vy||0,swim:!!fp.swim,wall:fp.wr?-Math.sign(fp.wr.n.dot(rt))||1:0,flip:fp.flipT,roll:fp.roll?Math.min(1,fp.roll.t/ROLL_T):null,emote:fp.emote});return;}
+  if(TOON.tpl){if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);toonAnim(TOON.av,dt,{board:!!fp.board,sit:!!fp.sit,headYaw:fp.sit?Math.max(-Math.PI/2,Math.min(Math.PI/2,sitLookYaw())):0,headPitch:fp.sit?fp.pitch:0,speed:fp.sit||fp.board?0:sp,air:!!fp.jy&&!fp.swim,vy:fp.vy||0,swim:!!fp.swim,under:!!fp.under,wall:fp.wr?-Math.sign(fp.wr.n.dot(rt))||1:0,flip:fp.flipT,roll:fp.roll?Math.min(1,fp.roll.t/ROLL_T):null,emote:fp.emote});return;}
   const U=avatar.userData,sw=Math.sin(walkPh)*(fp.swim?.9:.7)*Math.max(sp,fp.swim?.4:0);U.legL.rotation.x=sw;U.legR.rotation.x=-sw;U.armL.rotation.x=fp.swim?-2.2+Math.sin(walkPh)*.8:-sw*.8;U.armR.rotation.x=fp.swim?-2.2-Math.sin(walkPh)*.8:sw*.8;
   const has=profile.outfit==='leaf';U.leaf.visible=U.vine.visible=has;}
 const tpRay=new THREE.Raycaster();
@@ -6173,7 +6173,9 @@ const LITTLE_LEG=`vec3 littleLeg(vec3 p,float sd,float t,float leg,float fm,floa
      and the feet kicked apart, ready to land */
   float jr=clamp(uJv,0.,1.)*uJump,jf=clamp(-uJv*1.4,0.,1.)*uJump;
   p.y+=jf*.06*leg*low;p.z+=jf*.07*leg*bow;p.x+=sd*(.035*jf-.012*jr)*leg*t;
-  float a=-.5*ls*walk*leg-1.45*uSit*leg+(.22*jr-.75*jf)*leg;y=p.y-.3;z=p.z;p.y=.3+y*cos(a)-z*sin(a);p.z=y*sin(a)+z*cos(a);
+  /* swimming: a frog kick (uKick bends both knees up, uSpread opens them) or a flutter kick (uFlut, the legs opposite) */
+  p.z+=uKick*.06*bow*leg;p.x+=sd*uSpread*leg*t;
+  float a=-.5*ls*walk*leg-1.45*uSit*leg+(.22*jr-.75*jf)*leg-(uKick+sd*uFlut)*leg;y=p.y-.3;z=p.z;p.y=.3+y*cos(a)-z*sin(a);p.z=y*sin(a)+z*cos(a);
   return p;}
 `;
 const LITTLE_GLSL=`{vec3 o=transformed,p=o;vLo=o;
@@ -6195,8 +6197,10 @@ const LITTLE_GLSL=`{vec3 o=transformed,p=o;vLo=o;
   /* arms. The hanging one (his right, on the -x side) and the waving one (his left, +x), each about its shoulder */
   float jr=clamp(uJv,0.,1.)*uJump,jf=clamp(-uJv*1.4,0.,1.)*uJump;   /* jumping: going up / coming down */
   float bob=.1*s2;
-  float th=-(.38+bob)*walk*la-(2.5*jr+1.9*jf+.25*jf*sin(uT*21.))*la;float dx=p.x+.15,dy=p.y-.56;p.x=-.15+dx*cos(th)-dy*sin(th);p.y=.56+dx*sin(th)+dy*cos(th);
-  float tr=(-2.1+.38+bob)*walk*ra+uWave*.32*sin(uT*7.)*ra;tr+=(.35*jr+.25*jf*sin(uT*19.+1.))*ra;dx=p.x-.13;dy=p.y-.56;p.x=.13+dx*cos(tr)-dy*sin(tr);p.y=.56+dx*sin(tr)+dy*cos(tr);
+  float th=-uAbR*la-(.38+bob)*walk*la-(2.5*jr+1.9*jf+.25*jf*sin(uT*21.))*la;float dx=p.x+.15,dy=p.y-.56;p.x=-.15+dx*cos(th)-dy*sin(th);p.y=.56+dx*sin(th)+dy*cos(th);
+  float tr=(-2.1+.38+bob)*walk*ra+uWave*.32*sin(uT*7.)*ra;tr+=(.35*jr+.25*jf*sin(uT*19.+1.))*ra+(-2.1+uAbL)*uSwim*ra;dx=p.x-.13;dy=p.y-.56;p.x=.13+dx*cos(tr)-dy*sin(tr);p.y=.56+dx*sin(tr)+dy*cos(tr);
+  /* swimming strokes: each arm swung forward (+) or back about its shoulder, after being raised out to the side (uAb) */
+  {float pa=-(uPiR*la+uPiL*ra);y=p.y-.56;z=p.z;p.y=.56+y*cos(pa)-z*sin(pa);p.z=y*sin(pa)+z*cos(pa);}
   /* elbows loosely bent: the forearms come forward a little, and the arms swing gently against the legs */
   float fa=(la*smoothstep(.45,.35,o.y)+ra*smoothstep(.26,.4,o.x))*.35*walk;p.z+=fa*.12;
   float sw=(la-ra)*s*.22*walk;y=p.y-.56;z=p.z;p.y=.56+y*cos(sw)-z*sin(sw);p.z=y*sin(sw)+z*cos(sw);
@@ -6218,9 +6222,9 @@ const LITTLE_SKIN=`{vec3 dn=normalize(vLo-vec3(-.046,.8,-.077));float face=smoot
   float k=smoothstep(.16,.11,lm)*smoothstep(.07,.035,sat)*(1.-face);diffuseColor.rgb=mix(cc,vec3(.0215,.0205,.0235),k);}`;
 function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,T={little:1};
   const root=new THREE.Group(),mov=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(mov);mov.add(hips);hips.add(body);body.add(head);
-  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0}};
+  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0}};
   L.traverse(o=>{if(!o.isMesh)return;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3});
-    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv;\nattribute float aPart,aSide;\nvarying vec3 vLo;\n'+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
+    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uPiR,uPiL,uKick,uSpread,uFlut;\nattribute float aPart,aSide;\nvarying vec3 vLo;\n'+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
       sh.fragmentShader='varying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN);};
     m.customProgramCacheKey=()=>'little';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;mov.add(k);});
   /* a head the size of the classic one, where his is, for hats: his head is .2 across, its middle .81 up */
@@ -6232,6 +6236,39 @@ function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,
   root.traverse(o=>{o.frustumCulled=false;});
   Object.assign(T,{root,mov,hips,body,head,U,eyes:[],smile:new THREE.Group(),oh:new THREE.Group(),gl,sh,arms,legs,t:0,ph:0,amp:0,sit:0,swim:0,jv:0,airT:0,blink:0,nextBlink:2,look:new THREE.Vector2(),lookT:new THREE.Vector2(),nextLook:1.5,air:0,land:0,sq:1,sqv:0});
   return T;}
+/* swimming. Three strokes, blended as he goes from one to the other:
+   - under water: breaststroke, lying flat. Arms out in front glide, sweep out to the sides, tuck in under his chin
+     and shoot forward again; the legs frog kick as the arms shoot out. Slower when he's just hanging there
+   - at the surface, still: a gentle upright breaststroke to stay afloat, arms sculling out and in at chest height,
+     a slow frog kick, bobbing
+   - at the surface, moving: front crawl with his head up: arms windmill half a turn apart, the body rolls with them,
+     the legs flutter kick
+   Angles go to the shader (arms: uAb raises an arm out to the side, uPi swings it forward; legs: uKick, uSpread, uFlut) */
+function littleSwim(T,dt,st){const sw=T.sw||(T.sw={br:0,tr:0,cr:0,ph:0,pitch:0,yaw:0,roll:0,bob:0,head:0}),U=T.U,on=st.swim?1:0,mv=Math.min(1,(st.speed||0)*1.6);
+  const k=Math.min(1,dt*5),tb=on*(st.under?1:0),tt=on*(st.under?0:1)*(1-mv),tc=on*(st.under?0:1)*mv;
+  sw.br+=(tb-sw.br)*k;sw.tr+=(tt-sw.tr)*k;sw.cr+=(tc-sw.cr)*k;const W=sw.br+sw.tr+sw.cr;
+  sw.ph+=dt*(sw.br*(st.under&&mv<.2?.45:.8)+sw.tr*.55+sw.cr*.85)/Math.max(.001,W)*Math.min(1,W*3);
+  const u=sw.ph%1,ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);},PI=Math.PI;
+  /* breaststroke (arms swung forward by pi = straight out past his head as he lies flat): glide → sweep out to the sides →
+     hands tucked in under his chin → shoot forward again. The legs frog kick as the arms shoot */
+  let bAb,bPi,bKick,bSp;
+  if(u<.35){const t=ss(0,.35,u);bAb=t*PI*.5;bPi=PI-t*PI*.5;bKick=0;bSp=0;}
+  else if(u<.55){const t=ss(.35,.55,u);bAb=PI*.5-t*1.3;bPi=PI*.5+t*1.0;bKick=t*.9;bSp=t*.05;}
+  else if(u<.75){const t=ss(.55,.75,u);bAb=(PI*.5-1.3)*(1-t);bPi=PI*.5+1.0+t*(PI*.5-1.0);bKick=.9*(1-t);bSp=.05*(1-t);}
+  else{bAb=0;bPi=PI;bKick=0;bSp=0;}
+  /* treading: arms forward at chest height (swung forward 1.3, half out) sculling apart and together; slow frog kick */
+  const q=Math.sin(u*PI*2),tAb=.55+.45*q,tPi=1.25,tKick=.35+.3*Math.sin(u*PI*2+1.3),tSp=.04+.03*Math.sin(u*PI*2+1.3);
+  /* crawl: each arm windmills forward over the top: swung from overhead (pi) down past the hip and round again */
+  const cPiR=PI-u*PI*2,cPiL=PI-((u+.5)%1)*PI*2,cAb=.25;
+  const n=1/Math.max(1e-3,W),b=sw.br*n,t=sw.tr*n,c=sw.cr*n,on2=Math.min(1,W);
+  U.uSwim.value=on2;U.uAbR.value=on2*(b*bAb+t*tAb+c*cAb);U.uAbL.value=on2*(b*bAb+t*tAb+c*cAb);
+  U.uPiR.value=on2*(b*bPi+t*tPi+c*cPiR);U.uPiL.value=on2*(b*bPi+t*tPi+c*cPiL);
+  U.uKick.value=on2*(b*bKick+t*tKick);U.uSpread.value=on2*(b*bSp+t*tSp);U.uFlut.value=on2*c*.35*Math.sin(u*PI*8);
+  /* the body: flat for both strokes that travel, upright treading; the crawl rolls side to side; he bobs */
+  sw.pitch=on2*(b*1.45+t*.22+c*1.3);sw.roll=on2*c*.3*Math.sin(u*PI*2);sw.yaw=0;
+  sw.bob=on2*(t*.03*Math.sin(u*PI*2+2)+b*.02*Math.sin(u*PI*2));
+  /* in the crawl his head stays up out of the water, looking ahead; flat under water he looks a little ahead too */
+  sw.head=on2*(c*2.3+b*1.2);}
 function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T.t+=dt;
   /* a single jump (not the double jump's flip): the walk stops while he's in the air and the jump pose takes over */
   const jumping=!!st.air&&st.flip==null&&st.roll==null&&!st.swim&&!st.sit;T.air+=((jumping?1:0)-T.air)*Math.min(1,dt*(jumping?16:22));
@@ -6239,12 +6276,13 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   T.jv+=((jumping?Math.max(-1,Math.min(1,(st.vy||0)/5)):0)-(T.jv||0))*Math.min(1,dt*12)||0;
   T.amp+=((sp>.05&&!jumping?Math.min(1,sp/3+.35):0)-T.amp)*Math.min(1,dt*(jumping?14:8));T.ph+=dt*(2.25+sp*2.3)*(sp>.05&&!jumping?1:0);
   T.sit+=((st.sit?1:0)-T.sit)*Math.min(1,dt*10);T.swim+=((st.swim?1:0)-T.swim)*Math.min(1,dt*4);
+  littleSwim(T,dt,st);
   const walk=T.amp*(1-T.sit)*(1-T.swim),s=Math.sin(T.ph),c=Math.cos(T.ph);
-  U.uPh.value=T.ph;U.uAmp.value=T.amp*(1-T.swim)*(1-T.air);U.uJump.value=T.air;U.uJv.value=T.jv||0;U.uT.value=T.t;U.uWave.value=(1-T.amp)*(1-T.sit)*(1-T.swim);U.uSit.value=T.sit;U.uYaw.value=st.headYaw||0;U.uPit.value=st.headPitch||0;
+  U.uPh.value=T.ph;U.uAmp.value=T.amp*(1-T.swim)*(1-T.air);U.uJump.value=T.air;U.uJv.value=T.jv||0;U.uT.value=T.t;U.uWave.value=(1-T.amp)*(1-T.sit)*(1-T.swim);U.uSit.value=T.sit;U.uYaw.value=st.headYaw||0;U.uPit.value=(st.headPitch||0)+T.sw.head;
   /* the whole body: a springy bounce on each step (highest as the legs pass), his weight shifting side to side,
      leaning into a swim, and turning about his middle for a double jump */
   const mid=.5*S,flip=st.roll!=null?st.roll:st.flip;T.mov.position.set(Math.sin(T.ph)*.015*S*walk,mid+(Math.pow(Math.abs(c),1.5)*.065+.01)*S*walk,0);
-  T.mov.rotation.set(-T.swim*1.1,0,-s*.07*walk*(1-T.air));
+  T.mov.rotation.set(T.sw.pitch,T.sw.yaw,-s*.07*walk*(1-T.air)+T.sw.roll);T.mov.position.y+=T.sw.bob*S;
   /* rubber-hose stretch on the way up, round at the top, squash on landing that springs back with a wobble */
   {const up=Math.max(0,T.jv||0)*T.air,dn=Math.max(0,-(T.jv||0))*T.air;if(T.land>0)T.land=Math.max(0,T.land-dt/.42);
    const L=T.land>0?Math.sin((1-T.land)*Math.PI*2.2)*T.land:0,sy=1+.3*up-.06*dn-.32*L,sx=1-.14*up+.05*dn+.24*L;

@@ -56,7 +56,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 12 inventory, crafting (`RECIPES`), hotbar, intro · 12b log builds · 12c axe · 12d build belt · 12f pickaxe
 - 12g sea caves · 12h story · 12i achievements · 12j main menu galaxy · 12k rocket window · 12l flight paths
 - 12m first-person hands · 12n Cool Ass Monkey · 12o stretchy sofa + sitting · 12p wild plants · 12q paintings
-- 12r alien's whistled tune · 12s Little (character model, strut, smooth skin) · 12t Diary (J)
+- 12r alien's whistled tune · 12s Little (character model, strut, smooth skin; `aPart`/`aSide` label his separate
+  pieces and legs, `littleLeg` blends both legs' motion, single-jump pose, `littleSwim`: breaststroke under water, treading
+  at the surface, head-up front crawl) · 12t Diary (J)
 - Cartoon wood furniture: `blender/table` (wood_tex.py paints the grain), `blender/chair`, `blender/bed` (both use
   `blender/woodkit.py`), loaded by `woodModel(name, g, {mesh: colour|material})` in 02 (shared grain texture, tint, ink shell).
   The Log cabin wall ('log' style) is built from cartoon logs (`blender/logs_cartoon`, `LOGC` in 12b, with an ink shell);
