@@ -54,6 +54,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
       else if(atSurf&&tv>0&&fp.y>=floatY-.05&&fp.vy<3)fp.vy+=((floatY-fp.y)*4-fp.vy*2.5)*dt;           // can't swim higher than the surface (Space jumps out)
       else fp.vy+=(tv-fp.vy)*Math.min(1,dt*4);
       {const y0=fp.y;fp.y+=fp.vy*dt;/* a cave's roof (or floor) stops you */if(cavePen(fp.p,fp.y)>Math.max(1e-4,cavePen(fp.p,y0))){fp.y=y0;fp.vy=0;}}if(fp.y<gh+.1){fp.y=gh+.1;fp.vy=Math.max(0,fp.vy);}}
+    else if(fp.sit&&fp.sit.hy!=null){fp.y=fp.sit.hy;fp.vy=0;}   /* sitting on a chair: held at the seat (gravity would pull you through it) */
     else{const wet=fp.y<surf-.3,tol=fp.vy>.5?0:.42+Math.max(0,-fp.vy)*dt*1.5,top=fpGround(fp.p,fp.y,tol),fl=top>fp.y+1.3?gh:top,airborne=fp.y>fl+.06;
       if(!airborne&&fp.vy<=0){fp.dj=0;fp.wrT=0;fp.wr=null;fp.wj=0;fp.grab=0;fp.wrDir=null;fp.wrLost=0;}
       /* wall running: in the air, holding forward, beside a wall you're not facing away from */
@@ -526,6 +527,11 @@ function freeOkSz(key,rec,v){freeWhy='';if(rec.y)return true;/* on a table: its 
   const d=lp(F,C0[0],C0[1],0).normalize(),b=freeBlocker(d,r,key);if(b){freeWhy=b;return false;}return true;}
 function freeBlocker(d,r,skip){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip)continue;if(d.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return 'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase();}return '';}   /* the loose thing in the way, if any */
 /* ---------- floating object icons (Sims style): put in storage, sell ---------- */
+/* turning, tilting, zooming or panning the view closes a selected thing's buttons and popup */
+const _pcP=new V3(),_pcQ=new THREE.Quaternion();let popCamOn=false;
+function popCamCheck(){if(!popSel||fp){popCamOn=false;return;}
+  if(!popCamOn){popCamOn=true;_pcP.copy(camera.position);_pcQ.copy(camera.quaternion);return;}
+  if(camera.position.distanceTo(_pcP)>.03*Math.max(1,cam.dist)||camera.quaternion.angleTo(_pcQ)>.01){popCamOn=false;closePop();}}
 const OI={el:null,sel:null};
 function objIcons(sel,def,rec){if(!OI.el){OI.el=document.createElement('div');OI.el.id='objIcons';OI.el.setAttribute('role','toolbar');OI.el.setAttribute('aria-label','Object actions');document.body.appendChild(OI.el);
     OI.el.addEventListener('pointerdown',e=>e.stopPropagation());

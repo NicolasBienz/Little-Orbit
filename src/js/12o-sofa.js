@@ -93,10 +93,13 @@ const sofaExtra=rec=>rec&&rec.type==='sofa2'?Math.max(0,Math.round(((rec.len||2)
 function sofaSeats(rec){const L=rec.len||2,off=rec.off||0,S=L-.355,N=Math.max(1,Math.floor(S/(1.645/3)+1e-6)),sw=S/N;return{N,sw,x0:off-S/2-.0045,zo:rec.lot?-(SUB/2)/SOFA.SC:0};}
 function sofaSeatAt(){aimCenter();const me=fp.p.clone().multiplyScalar(R+fp.y);
   for(const h of ray.intersectObjects(groups.items.children,true)){let a=h.object;while(a&&!a.userData.key)a=a.parent;if(!a||!a.userData.key)continue;
-    const rec=state.items[a.userData.key];if(!rec||rec.type!=='sofa2')return null;if(h.point.distanceTo(me)>3.2)return null;
+    const rec=state.items[a.userData.key];if(!rec||(rec.type!=='sofa2'&&rec.type!=='chair'))return null;if(h.point.distanceTo(me)>3.2)return null;
+    /* a chair: one seat, in its middle. Its hard seat is higher than the sofa's squashy cushion, so you sit a little higher */
+    if(rec.type==='chair')return{key:a.userData.key,k:0,x:0,y:CHAIR_SIT_Y,zo:-.11,o:a};
     const s=sofaSeats(rec),lx=a.worldToLocal(h.point.clone()).x,k=cl(Math.floor((lx-s.x0)/s.sw),0,s.N-1);return{key:a.userData.key,k,x:s.x0+(k+.5)*s.sw,zo:s.zo,o:a};}
   return null;}
-function sofaSit(s){const P=s.o.localToWorld(new V3(s.x,0,s.zo+.13)),f=new V3(0,0,1).transformDirection(s.o.matrixWorld);
+var CHAIR_SIT_Y=.12;
+function sofaSit(s){const P=s.o.localToWorld(new V3(s.x,s.y||0,s.zo+.13)),f=new V3(0,0,1).transformDirection(s.o.matrixWorld);
   const d=P.clone().normalize();fp.p.copy(d);fp.y=P.length()-R;fp.vy=0;fp.jy=0;f.addScaledVector(d,-f.dot(d)).normalize();fp.f.copy(f);fp.pitch=0;
-  fp.sit={key:s.key,x:s.x,zo:s.zo,f:f.clone()};toast('Sitting · press E or walk to get up');}
+  fp.sit={key:s.key,x:s.x,zo:s.zo,f:f.clone(),hy:s.y?fp.y:null};toast('Sitting · press E or walk to get up');}
 function sofaStand(){const S=fp.sit;fp.sit=null;const o=S&&objs.items.get(S.key);if(!o)return;const P=o.localToWorld(new V3(S.x,0,S.zo+.42+.4));fp.p.copy(P.normalize());fp.y=null;}
