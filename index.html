@@ -439,9 +439,9 @@ body.quit #c{visibility:hidden}
 /* Little's name in the character list, in the main menu's bouncing yellow letters */
 .lookrow button.littleBtn{padding:4px 12px}
 .tiLittle.mini{font-size:22px;margin:0;display:inline-flex}
-/* ---------- the Diary (J): a leather notebook, two paper pages and ribbon bookmarks down the right edge ---------- */
+/* ---------- the Diary (J): a leather notebook, two paper pages and ribbon bookmarks sticking out of the top edge ---------- */
 #diary{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(20,14,8,.45),rgba(8,5,2,.78))}#diary[hidden]{display:none}
-#diary .dBook{position:relative;width:min(1040px,88vw,150vh);aspect-ratio:1.5;display:grid;grid-template-columns:1fr 1fr;padding:16px 18px;border-radius:16px 22px 22px 16px;
+#diary .dBook{position:relative;margin-top:44px;width:min(1040px,88vw,132vh);aspect-ratio:1.5;display:grid;grid-template-columns:1fr 1fr;padding:16px 18px;border-radius:16px 22px 22px 16px;
   background:radial-gradient(circle at 30% 20%,#7a4b2a,#4a2a16 70%,#3a2010);box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 0 0 3px #2a170a,inset 0 0 0 7px #8a5a34,inset 0 0 0 9px #2a170a;
   animation:dOpen .45s cubic-bezier(.2,.9,.3,1.15)}
 @keyframes dOpen{from{transform:scale(.6) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
@@ -464,11 +464,11 @@ body.quit #c{visibility:hidden}
 #diary .dPic img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(3px 5px 0 rgba(60,40,20,.25))}
 #diary h3{margin:8px 0 6px;font-size:26px;color:#2e2014}#diary h3 small{display:block;font-size:13px;opacity:.65;font-weight:400}
 #diary .dR p{margin:4px 0;font-size:16px;line-height:28px;max-width:34em}#diary .dWhen{font-size:13px!important;opacity:.7;margin-top:10px!important}#diary .dHint{opacity:.7;font-style:italic}
-#diary .dMarks{position:absolute;right:-46px;top:46px;display:flex;flex-direction:column;gap:8px;z-index:-1}
-#diary .dMarks button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;width:40px;padding:12px 6px 14px 14px;color:#fff6e2;
-  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,#000),var(--c) 35%);border-radius:0 9px 9px 0;box-shadow:3px 3px 0 rgba(0,0,0,.35);transform:translateX(-8px);transition:transform .18s}
-#diary .dMarks button:hover{transform:translateX(-2px)}#diary .dMarks button.on{transform:translateX(6px);filter:brightness(1.12)}
-#diary .dMarks b{writing-mode:vertical-rl;font:600 15px "Segoe Print","Bradley Hand","Comic Sans MS",cursive;letter-spacing:1px}#diary .dMarks span{font-size:18px}
+#diary .dMarks{position:absolute;left:64px;top:-42px;display:flex;flex-direction:row;gap:8px;z-index:-1}
+#diary .dMarks button{all:unset;cursor:pointer;display:flex;flex-direction:row;align-items:center;gap:6px;height:30px;padding:8px 14px 14px;color:#fff6e2;
+  background:linear-gradient(180deg,var(--c) 65%,color-mix(in srgb,var(--c) 70%,#000));border-radius:9px 9px 0 0;box-shadow:3px -2px 0 rgba(0,0,0,.3);transform:translateY(8px);transition:transform .18s}
+#diary .dMarks button:hover{transform:translateY(2px)}#diary .dMarks button.on{transform:translateY(-6px);filter:brightness(1.12)}
+#diary .dMarks b{font:600 15px "Segoe Print","Bradley Hand","Comic Sans MS",cursive;letter-spacing:1px;white-space:nowrap}#diary .dMarks span{font-size:18px}
 #diary .dX{all:unset;cursor:pointer;position:absolute;top:-14px;right:-14px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#2a170a;color:#f1e6cc;font-size:16px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
 </style>
 </head><body>
