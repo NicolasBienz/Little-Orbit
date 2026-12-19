@@ -54,6 +54,12 @@ function cityTick(dt){if(theme!=='desert'||!CITY.ads.length)return;CITY.t+=dt;CI
 function cityScreen(g,w,h,ad,x,y,z,ry){const s=new THREE.Group();s.position.set(x,y,z);s.rotation.y=ry;g.add(s);
   bx(s,w+.3,h+.3,.25,FRAME_M,0,0,-.13);const k=new THREE.Mesh(BOX,CITY_INK);k.scale.set(w+.42,h+.42,.37);k.position.z=-.13;s.add(k);
   const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),adMat(ad));p.position.z=.005;s.add(p);return s;}
+/* towers are built from many small parts: they're merged into one mesh per material, so a planet full of them stays quick */
+function cityMerge(g){g.updateMatrixWorld(true);const by=new Map(),keep=[];
+  g.traverse(o=>{if(!o.isMesh)return;let geo=o.geometry.clone().applyMatrix4(o.matrixWorld);if(geo.index)geo=geo.toNonIndexed();for(const k of Object.keys(geo.attributes))if(!['position','normal','uv'].includes(k))geo.deleteAttribute(k);
+    if(!geo.attributes.uv)geo.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));
+    const l=by.get(o.material)||[];l.push(geo);by.set(o.material,l);});
+  const out=new THREE.Group();for(const[m,l]of by){const geo=mergeGeometries(l,false);if(!geo)continue;const me=new THREE.Mesh(geo,m);out.add(me);}return out;}
 /* ---- the city's things ---- */
 const CITY_ITEMS=[
   /* a tower: two or three stacked blocks of glowing windows, neon on its corners, an antenna; rec.h its height, rec.v its
@@ -64,11 +70,11 @@ const CITY_ITEMS=[
     for(const[w,y]of[[W,t1],[W*.8,t1+t2],[W*.55,H]]){bx(g,w+.1,.12,w+.1,ne,0,y,0);bx(g,w,.06,w,ROOF_M,0,y+.06,0);}
     cy(g,.05,1.6,POLE_M,0,H+.8,0);sp(g,NEON_M[1],0,H+1.65,0,.14);
     for(const s of rec?.scr||[]){const a=[0,Math.PI/2,Math.PI,-Math.PI/2][s.side],r=(s.side%2?W:W)/2+.16+(s.y>t1?-(W-W*.8)/2:0);cityScreen(g,s.w,s.h,s.ad,Math.sin(a)*r,s.y,Math.cos(a)*r,a);}
-    return g;}},
+    return cityMerge(g);}},
   /* a giant billboard on two legs */
   {id:'cboard',name:'Billboard',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group(),w=rec?.w||6,h=rec?.h||3.4,y=rec?.by||4;
     for(const x of[-w*.32,w*.32]){cy(g,.12,y,POLE_M,x,y/2,-.2);const k=new THREE.Mesh(CYL,CITY_INK);k.scale.set(.17,y,.17);k.position.set(x,y/2,-.2);g.add(k);}
-    cityScreen(g,w,h,rec?.ad||0,0,y+h/2,0,0);return g;}},
+    cityScreen(g,w,h,rec?.ad||0,0,y+h/2,0,0);return cityMerge(g);}},
   /* a hologram sign in front of an empty lot: its size and price, glowing */
   {id:'csale',name:'For sale sign',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group();cy(g,.06,1.3,POLE_M,0,.65,0);
     const c=cityCv(256,160,(x,w,h)=>{x.fillStyle='rgba(6,20,26,.92)';x.fillRect(0,0,w,h);x.strokeStyle='#3cff9a';x.lineWidth=6;x.strokeRect(5,5,w-10,h-10);
@@ -84,48 +90,53 @@ const CITY_ITEMS=[
 for(const x of CITY_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}
 Object.assign(RAD,{ctower:3.3,cboard:.6,csale:.3,cactus:.4});
 /* ---- making the planet ---- */
-function storeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(SKEY)||'null'));}catch(e){}if(!st||!st.storeV){st=makeStoreWorld();try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}return st;}
+function storeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(SKEY)||'null'));}catch(e){}if(!st||!st.storeV||st.storeV<2){st=makeStoreWorld();if(profile.storeLot){delete profile.storeLot;saveProfile();}/* v2: the planet grew to the biggest size; it's made anew */try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}return st;}
 function LOT_PRICE(w,h){return w*h*120;}
-function makeStoreWorld(){const size=40,s={v:2,storeV:1,size,theme:'desert',name:'Intergalactic Corner Store',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},
+/* the biggest planet there is: as wide as a planet can get (a top-level rocket's limit, maxPlanet at MAXLEVEL). The city is
+   spread over it in districts: each a plaza ringed by towers with giant screens, lots for sale round it, more towers
+   beyond. The first district (where you land) is downtown, with the most lots */
+function makeStoreWorld(){const size=maxPlanet(MAXLEVEL),s={v:2,storeV:2,size,theme:'desert',name:'Intergalactic Corner Store',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},
     water:{v:6,lakes:[],rivers:[],target:.2}},keep=R;R=size/2;
   try{genWater(s);let n=0;const W=s.water,dry=(q,m)=>waterDist(q,W)>m;
     const put=(type,p,f,extra={})=>{const ff=f.clone().addScaledVector(p,-f.dot(p)).normalize();s.items['c'+(n++)]={type,p:p.toArray(),f:ff.toArray(),placed:1,...extra};};
     const move=(p,dirT,m)=>{const ax=new V3().crossVectors(p,dirT).normalize();return p.clone().applyAxisAngle(ax,m/R).normalize();};
-    const toward=(p,q)=>{const t=q.clone().sub(p);t.addScaledVector(p,-t.dot(p));return t.lengthSq()<1e-9?basisAt(p)[0]:t.normalize();};
+    const toward=(p,q)=>{const t=q.clone().sub(p);t.addScaledVector(p,-t.dot(p));return t.lengthSq()<1e-12?basisAt(p)[0]:t.normalize();};
     const dist=(a,b)=>a.angleTo(b)*R;
-    /* points spread evenly over the planet to choose from */
-    const N=900,pts=[];for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),a=i*2.39996;pts.push(new V3(Math.cos(a)*r,y,Math.sin(a)*r));}
-    /* downtown: the driest spot, with room round it */
-    let P0=pts[0],best=-1;for(const p of pts){const d=waterDist(p,W);if(d>best){best=d;P0=p;}}
-    const towers=[];/* [point, radius] of everything big already standing */
-    /* Times Square: seven towers round the plaza, each with a giant screen (or two) facing in; the gap is the way in */
-    const ringR=11,ax0=basisAt(P0)[0];
-    for(let k=0;k<8;k++){if(k===0)continue;const dirT=ax0.clone().applyAxisAngle(P0,k/8*Math.PI*2),p=move(P0,dirT,ringR),f=toward(p,P0);
-      const H=11+((k*5)%4)*2,scr=[{side:0,y:H*.32,w:3.1,h:1.9,ad:k%ADS.length}];if(k%2)scr.push({side:0,y:H*.32+2.6,w:2.5,h:1.5,ad:(k+3)%ADS.length});if(k%3===0)scr.push({side:1,y:H*.45,w:2.8,h:1.7,ad:(k+1)%ADS.length});
-      put('ctower',p,f,{v:k%4,h:H,scr});towers.push([p,3]);}
-    /* the way in: two billboards flanking the gap, and street things round the plaza */
-    {const dirT=ax0.clone(),gate=move(P0,dirT,ringR+1);for(const sgn of[-1,1]){const side=new V3().crossVectors(P0,dirT).normalize().multiplyScalar(sgn),p=move(gate,side,4.2);put('cboard',p,toward(p,P0).negate().applyAxisAngle(p,sgn*.5),{ad:sgn<0?0:3,w:4.6,h:2.6,by:3.2});towers.push([p,1.5]);}
-      s.landing=move(P0,dirT,ringR+7).toArray();}
-    for(let k=0;k<6;k++){const dirT=ax0.clone().applyAxisAngle(P0,(k+.5)/6*Math.PI*2+.3),p=move(P0,dirT,6.2);put(k%3===0?'vend':k%3===1?'lamp':'holo',p,toward(p,P0));}
-    /* the empty lots for sale, biggest first, round downtown: dry all over, clear of each other and of the towers */
-    const SIZES=[[5,5],[4,5],[4,4],[3,5],[3,4],[3,4],[3,3],[3,3],[2,4],[2,3],[2,3],[2,2],[2,2]],lots=[];
-    const cand=pts.filter(p=>dist(p,P0)>ringR+6).sort((a,b)=>dist(a,P0)-dist(b,P0));let id=0;
-    for(const[w,h]of SIZES){const rl=T*Math.hypot(w,h)/2;
-      for(const c of cand){if(dist(c,P0)<ringR+4+rl)continue;if(lots.some(([q,r])=>dist(q,c)<r+rl+3.5)||towers.some(([q,r])=>dist(q,c)<r+rl+2))continue;
-        const ez=toward(c,P0),ex=new V3().crossVectors(c,ez).normalize();let ok=true;
-        for(const a of[-1,-.5,0,.5,1])for(const b of[-1,-.5,0,.5,1]){const q=move(move(c,ex,a*w*T/2),ez,b*h*T/2);if(!dry(q,1.2)){ok=false;break;}}
-        const sign=move(c,ez,h*T/2+1.3);if(!ok||!dry(sign,.8))continue;
-        const lid='plot'+(++id);s.lots[lid]={c:c.toArray(),ex:ex.toArray(),w,h,sale:1,price:LOT_PRICE(w,h)};lots.push([c,rl]);
-        put('csale',sign,ez,{sale:lid,w,hh:h,price:LOT_PRICE(w,h)});break;}}
-    /* more towers over the dunes, some with screens */
-    let tk=0;for(const p of pts){if(tk>=16)break;if(dist(p,P0)<ringR+5||!dry(p,3.5))continue;if(lots.some(([q,r])=>dist(q,p)<r+4.5)||towers.some(([q,r])=>dist(q,p)<r+4))continue;
-      if(((p.x*73+p.z*41)%1+1)%1<.45)continue;const H=7+(tk*3)%8,f=toward(p,P0),scr=tk%3===0?[{side:0,y:H*.4,w:2.6,h:1.6,ad:tk%ADS.length}]:[];put('ctower',p,f,{v:(tk+2)%4,h:H,scr});towers.push([p,3]);tk++;}
-    /* nature: cacti instead of trees, a few rocks; palms by the water; nothing in the way of the city */
+    /* points in rings round a centre, r0 to r1 metres out, about step metres apart */
+    const around=(c,r0,r1,step)=>{const e=basisAt(c)[0],out=[];for(let r=r0;r<=r1;r+=step){const k=Math.max(6,Math.round(2*Math.PI*r/step));for(let i=0;i<k;i++)out.push(move(c,e.clone().applyAxisAngle(c,(i+(r%2)*.5)/k*Math.PI*2),r));}return out;};
+    const towers=[],lots=[];let lid=0;
+    /* district centres: the driest spots, well apart */
+    const N=5000,pts=[];for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),a=i*2.39996;pts.push(new V3(Math.cos(a)*r,y,Math.sin(a)*r));}
+    const byDry=pts.map(p=>[p,waterDist(p,W)]).sort((a,b)=>b[1]-a[1]),centres=[];
+    for(const[p,d]of byDry){if(centres.length>=8)break;if(d<26)break;if(centres.some(c=>dist(c,p)<110))continue;centres.push(p);}
+    const ringR=11,SIZES=[[[5,5],[4,5],[4,4],[3,5],[3,4],[3,4],[3,3],[3,3],[2,4],[2,3],[2,3],[2,2],[2,2]],[[4,5],[4,4],[3,4],[3,3],[3,3],[2,4],[2,3],[2,2]]];
+    centres.forEach((P0,di)=>{const ax0=basisAt(P0)[0];
+      /* Times Square: seven towers round the plaza, giant screens facing in; the gap is the way in */
+      for(let k=1;k<8;k++){const dirT=ax0.clone().applyAxisAngle(P0,k/8*Math.PI*2),p=move(P0,dirT,ringR),f=toward(p,P0);
+        const H=11+((k*5+di)%4)*2,scr=[{side:0,y:H*.32,w:3.1,h:1.9,ad:(k+di)%ADS.length}];if(k%2)scr.push({side:0,y:H*.32+2.6,w:2.5,h:1.5,ad:(k+di+3)%ADS.length});if(k%3===0)scr.push({side:1,y:H*.45,w:2.8,h:1.7,ad:(k+1)%ADS.length});
+        put('ctower',p,f,{v:(k+di)%4,h:H,scr});towers.push([p,3]);}
+      {const gate=move(P0,ax0,ringR+1);for(const sgn of[-1,1]){const side=new V3().crossVectors(P0,ax0).normalize().multiplyScalar(sgn),p=move(gate,side,4.2);
+        put('cboard',p,toward(p,P0).negate().applyAxisAngle(p,sgn*.5),{ad:(sgn<0?0:3+di)%ADS.length,w:4.6,h:2.6,by:3.2});towers.push([p,1.5]);}
+        if(di===0)s.landing=move(P0,ax0,ringR+7).toArray();}
+      for(let k=0;k<6;k++){const dirT=ax0.clone().applyAxisAngle(P0,(k+.5)/6*Math.PI*2+.3),p=move(P0,dirT,6.2);put(k%3===0?'vend':k%3===1?'lamp':'holo',p,toward(p,P0));}
+      /* its lots for sale, biggest first */
+      const cand=around(P0,ringR+8,ringR+48,3.2).sort((a,b)=>dist(a,P0)-dist(b,P0));
+      for(const[w,h]of SIZES[di?1:0]){const rl=T*Math.hypot(w,h)/2;
+        for(const c of cand){if(dist(c,P0)<ringR+4+rl)continue;if(lots.some(([q,r])=>dist(q,c)<r+rl+3.5)||towers.some(([q,r])=>dist(q,c)<r+rl+2))continue;
+          const ez=toward(c,P0),ex=new V3().crossVectors(c,ez).normalize();let ok=true;
+          for(const a of[-1,-.5,0,.5,1]){for(const b of[-1,-.5,0,.5,1]){const q=move(move(c,ex,a*w*T/2),ez,b*h*T/2);if(!dry(q,1.2)){ok=false;break;}}if(!ok)break;}
+          const sign=move(c,ez,h*T/2+1.3);if(!ok||!dry(sign,.8))continue;
+          const id='plot'+(++lid);s.lots[id]={c:c.toArray(),ex:ex.toArray(),w,h,sale:1,price:LOT_PRICE(w,h)};lots.push([c,rl]);
+          put('csale',sign,ez,{sale:id,w,hh:h,price:LOT_PRICE(w,h)});break;}}
+      /* more towers round the district, some with screens */
+      let tk=0;for(const p of around(P0,ringR+16,ringR+70,6)){if(tk>=(di?6:9))break;if(!dry(p,3.5))continue;if(lots.some(([q,r])=>dist(q,p)<r+4.5)||towers.some(([q,r])=>dist(q,p)<r+4))continue;
+        if(((p.x*731+p.z*413)%1+1)%1<.5)continue;const H=7+(tk*3+di)%8,scr=tk%3===0?[{side:0,y:H*.4,w:2.6,h:1.6,ad:(tk+di)%ADS.length}]:[];put('ctower',p,toward(p,P0),{v:(tk+2+di)%4,h:H,scr});towers.push([p,3]);tk++;}});
+    /* nature: cacti instead of trees, a few rocks, palms by the water; nothing in the way of the city */
     genNature(s);
-    for(const[k,it]of Object.entries(s.items)){if(it.type==='ctower'||it.type==='cboard'||it.type==='csale'||it.type==='vend'||it.type==='lamp'||it.type==='holo')continue;const p=new V3(...it.p);
-      const clash=towers.some(([q,r])=>dist(q,p)<r+1.5)||lots.some(([q,r])=>dist(q,p)<r+1.5)||dist(p,P0)<ringR-2;if(clash){delete s.items[k];continue;}
+    for(const[k,it]of Object.entries(s.items)){if(['ctower','cboard','csale','vend','lamp','holo'].includes(it.type))continue;const p=new V3(...it.p);
+      if(towers.some(([q,r])=>dist(q,p)<r+1.5)||lots.some(([q,r])=>dist(q,p)<r+1.5)||centres.some(c=>dist(c,p)<ringR-2)){delete s.items[k];continue;}
       if(it.type==='pine'){it.type='cactus';it.placed=1;it.s=.8+((p.x*91+p.y*37)%1+1)%1*.6;}}
-    let pk=0;for(const p of pts){if(pk>=10)break;const d=waterDist(p,W);if(d<.6||d>2.2)continue;if(towers.some(([q,r])=>dist(q,p)<r+2)||lots.some(([q,r])=>dist(q,p)<r+2))continue;if((pk*7+Math.round(p.y*50))%3)continue;put('palm',p,basisAt(p)[0]);pk++;}
+    let pk=0;for(const p of pts){if(pk>=40)break;const d=waterDist(p,W);if(d<.6||d>2.2)continue;if(towers.some(([q,r])=>dist(q,p)<r+2)||lots.some(([q,r])=>dist(q,p)<r+2))continue;put('palm',p,basisAt(p)[0]);pk++;}
   }finally{R=keep;}return s;}
 /* ---- owning a lot ---- */
 function storeHere(){return typeof state!=='undefined'&&!!state&&state.visit==='store';}
