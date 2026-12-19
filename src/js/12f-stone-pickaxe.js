@@ -24,7 +24,7 @@ function pickReady(){
   const g=toolVM.pickaxe;g.clear();g.scale.setScalar(1);g.rotation.set(0,0,0);const a=axeClone(false,PICK.tpl);a.scale.setScalar(.6);g.add(a);PICK.vm=g;
   a.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.depthWrite=true;}});
   PICK.tp=axeClone(false,PICK.tpl);PICK.tp.scale.setScalar(1.05);PICK.tp.visible=false;
-  toolInk(a);toolInk(PICK.tp);}
+  toolInk(PICK.tp);}
 
 /* ---------- poses (same conventions as the axe: H = haft direction, E = where the point faces) ---------- */
 /* first person: carried upright on the right, point to the left; wound up over the shoulder with the point leading;

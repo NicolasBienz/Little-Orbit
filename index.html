@@ -4649,18 +4649,44 @@ function axeReady(){
   a.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.depthWrite=true;}});
   /* third person: carried in the right hand of your character */
   AXE.tp=axeClone();AXE.tp.scale.setScalar(1.05);AXE.tp.visible=false;
-  toolInk(a);toolInk(AXE.tp);
+  toolInk(AXE.tp);   /* third person: a shell outline. First person gets a real silhouette outline (toolOutlinePass) */
   if(typeof iconFor==='function')try{iconFor(ITEM_BY.axe);}catch(e){}}
 
-/* a cartoon ink outline round a held tool: a slightly fatter copy of each part, only its back faces drawn, in dark ink */
-const TOOL_INK=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.011}},
+/* cartoon ink outline round a held tool.
+   Third person (small on screen): a slightly fatter copy of each part with only its back faces drawn. Its normals are
+   smoothed across the tool's hard edges first, so the shell stays closed (no gaps at the corners).
+   First person: a true silhouette line (toolOutlinePass): the tool and the gloves are drawn into a mask, and ink goes only
+   on background pixels next to the tool's edge, so it hugs the outline with no gap and never covers the tool or the gloves */
+const TOOL_INK=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.0055}},
   vertexShader:`uniform float uW;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normalize(normal)*uW,1.);}`,fragmentShader:`void main(){gl_FragColor=vec4(.07,.05,.04,1.);}`});
-const TOOL_INK_W=.0065;   // in the tool model's own units (the axe is about .62 long)
-function toolInk(root){const ms=[];root.traverse(o=>{if(o.isMesh&&!o.userData.ink&&!o.userData.fpHand&&!/^(Rope|Twig)/.test(o.name))ms.push(o);});root.updateMatrixWorld(true);   // the thin rope and twig stay un-inked: a line round them turns into blobs
+const TOOL_INK_W=.006;   // in the tool model's own units (the axe is about .62 long)
+function toolInk(root){const ms=[];root.traverse(o=>{if(o.isMesh&&!o.userData.ink&&!o.userData.fpHand&&!/^(Rope|Twig)/.test(o.name))ms.push(o);});root.updateMatrixWorld(true);   // the thin rope and twig stay un-inked
   const rs=new V3().setFromMatrixScale(root.matrixWorld).x;
-  /* parts are stored compressed and scaled back up by their own node, so the push along the normal is per part */
   for(const m of ms){const ps=new V3().setFromMatrixScale(m.matrixWorld).x/rs,mt=TOOL_INK.clone();mt.uniforms.uW.value=TOOL_INK_W/ps;
-    const k=new THREE.Mesh(m.geometry,mt);k.userData.ink=1;k.frustumCulled=false;k.castShadow=false;m.add(k);}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',m.geometry.attributes.position);if(m.geometry.index)g.setIndex(m.geometry.index);smoothSeamNormals(g);
+    const k=new THREE.Mesh(g,mt);k.userData.ink=1;k.frustumCulled=false;k.castShadow=false;m.add(k);}}
+const TO={rt:null,mA:new THREE.MeshBasicMaterial({color:0xff0000}),mH:new THREE.MeshBasicMaterial({color:0x00ff00}),sz:new THREE.Vector2(),cc:new THREE.Color(),
+  cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),scene:new THREE.Scene(),mat:new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
+  uniforms:{tM:{value:null},px:{value:new THREE.Vector2()},r:{value:3}},
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader:`uniform sampler2D tM;uniform vec2 px;uniform float r;varying vec2 vUv;
+    void main(){vec4 c=texture2D(tM,vUv);if(c.r>.02||c.g>.5)discard;float h=0.;
+      for(int i=0;i<24;i++){float a=float(i)*.2618;vec2 o=vec2(cos(a),sin(a))*px;h=max(h,texture2D(tM,vUv+o*r).r);h=max(h,texture2D(tM,vUv+o*r*.6).r);h=max(h,texture2D(tM,vUv+o*r*.3).r);}
+      if(h<.05)discard;gl_FragColor=vec4(.07,.05,.04,smoothstep(.05,.6,h));}`})};
+TO.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),TO.mat));
+function toolOutlinePass(){const g=typeof AXE!=='undefined'&&AXE.vm&&AXE.vm.visible?AXE.vm:typeof PICK!=='undefined'&&PICK.vm&&PICK.vm.visible?PICK.vm:null;if(!g)return;
+  renderer.getDrawingBufferSize(TO.sz);if(!TO.rt||TO.rt.width!==TO.sz.x||TO.rt.height!==TO.sz.y){if(TO.rt)TO.rt.dispose();TO.rt=new THREE.WebGLRenderTarget(TO.sz.x,TO.sz.y);}
+  /* the mask: the tool red, the gloves and arms green (in front of the tool where they hold it), everything else empty */
+  const swap=[],hid=[];const put=(o,m)=>{swap.push([o,o.material]);o.material=m;};
+  g.traverse(o=>{if(!o.isMesh||!o.visible)return;if(o.userData.ink){hid.push(o);o.visible=false;return;}let hand=false;for(let a=o;a;a=a.parent)if(a.userData.fpHand){hand=true;break;}put(o,hand?TO.mH:TO.mA);});
+  for(const a of(typeof FPA!=='undefined'?FPA.arms:[]))if(a.visible){put(a,TO.mH);for(const c of a.children){hid.push(c);c.visible=false;}}
+  const others=vmCam.children.filter(c=>c!==g&&c.visible&&!(typeof FPA!=='undefined'&&FPA.arms.includes(c)));others.forEach(c=>c.visible=false);
+  const ca=renderer.getClearAlpha();renderer.getClearColor(TO.cc);const ac=renderer.autoClear;
+  renderer.setRenderTarget(TO.rt);renderer.setClearColor(0x000000,0);renderer.clear(true,true,true);renderer.render(vmScene,vmCam);renderer.setRenderTarget(null);
+  for(const[o,m]of swap)o.material=m;for(const o of hid)o.visible=true;others.forEach(c=>c.visible=true);renderer.setClearColor(TO.cc,ca);
+  /* the ink: background pixels within a few pixels of the tool */
+  TO.mat.uniforms.tM.value=TO.rt.texture;TO.mat.uniforms.px.value.set(1/TO.sz.x,1/TO.sz.y);TO.mat.uniforms.r.value=Math.max(3,4*renderer.getPixelRatio());   // about as thick as the gloves' ink
+  renderer.autoClear=false;renderer.render(TO.scene,TO.cam);renderer.autoClear=ac;}
 /* ---------- orientation keys: H = direction of the haft (grip -> head), E = direction the edge faces ---------- */
 const _ax={m:new THREE.Matrix4(),x:new V3(),y:new V3(),z:new V3()};
 function axeQ(H,E,out=new THREE.Quaternion()){const y=_ax.y.copy(H).normalize(),x=_ax.x.copy(E).addScaledVector(y,-E.dot(y)).normalize(),z=_ax.z.crossVectors(x,y);
@@ -5096,7 +5122,7 @@ function pickReady(){
   const g=toolVM.pickaxe;g.clear();g.scale.setScalar(1);g.rotation.set(0,0,0);const a=axeClone(false,PICK.tpl);a.scale.setScalar(.6);g.add(a);PICK.vm=g;
   a.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.depthWrite=true;}});
   PICK.tp=axeClone(false,PICK.tpl);PICK.tp.scale.setScalar(1.05);PICK.tp.visible=false;
-  toolInk(a);toolInk(PICK.tp);}
+  toolInk(PICK.tp);}
 
 /* ---------- poses (same conventions as the axe: H = haft direction, E = where the point faces) ---------- */
 /* first person: carried upright on the right, point to the left; wound up over the shoulder with the point leading;
@@ -6230,7 +6256,7 @@ function frame(){
   if(flyTo&&!fp&&!intro){const a=cam.f.angleTo(flyTo);if(a<.002)flyTo=null;else{const ax=new V3().crossVectors(cam.f,flyTo).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,Math.min(a,a*6*dt+.001));cam.f.applyQuaternion(q);cam.t.applyQuaternion(q);cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();}}
   planetMat.uniforms.uTime.value=t;friendStep(dt);updateCamera(dt);camBlendApply(Math.min(dt,.05));wallSelTick(t);if(AXE.shake>.002&&fp){camera.rotateX((Math.random()-.5)*AXE.shake);camera.rotateZ((Math.random()-.5)*AXE.shake*.6);}updateHover();updateBpTip(dt);leafUpdate(dt);avatarUpdate(dt);if(fp&&!$('pins').hidden&&(t*4|0)!==(frame.pt|0)){frame.pt=t*4;document.querySelectorAll('#pinsList .pinRow').forEach(r=>{const q=pinList().find(x=>x.id===r.dataset.id),el=r.querySelector('.pinDist');if(q&&el)el.textContent=distTxt(R*fp.p.angleTo(new V3(...q.p)));});}alienUpdate(dt,t);fishUpdate(dt,t);spearUpdate(dt);updateSky(t);
   for(const o of anims)o.userData.anim(t);
-  pinG.visible=!fp;composer.render();invMapFrame();if(fp&&!fp.tp&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();renderer.render(vmScene,vmCam);renderer.autoClear=ac;}renderMap();updatePinHud();alienBubble();requestAnimationFrame(frame);
+  pinG.visible=!fp;composer.render();invMapFrame();if(fp&&!fp.tp&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();renderer.render(vmScene,vmCam);renderer.autoClear=ac;toolOutlinePass();}renderMap();updatePinHud();alienBubble();requestAnimationFrame(frame);
 }
 /* ===================== other worlds: Pip's planet (an NPC friend) and Inkwell (the far-off noir planet) =====================
    Each is a real world (made like a new one) that hangs in your sky as a small live copy of itself: same ground, same buildings,
