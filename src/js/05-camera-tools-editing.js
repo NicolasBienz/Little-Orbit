@@ -514,6 +514,14 @@ function objIconsTick(){if(!OI.sel||!OI.el||OI.el.hidden)return;const o=OI.sel.k
     OI.top=b.isEmpty()?1:b.max.y;OI.cx=b.isEmpty()?0:(b.min.x+b.max.x)/2;OI.cz=b.isEmpty()?0:(b.min.z+b.max.z)/2;}
   _oiV.set(OI.cx,OI.top+.15,OI.cz);o.localToWorld(_oiV);_oiV.project(camera);
   if(_oiV.z>1){OI.el.style.display='none';return;}OI.el.style.display='';OI.el.style.left=((_oiV.x+1)/2*innerWidth)+'px';OI.el.style.top=((1-_oiV.y)/2*innerHeight)+'px';}
+/* turning a selected thing (right click on it): 45° at a time; on a lot its rot is in quarter turns, out in the open
+   it's the way it faces. Stairs turn 90° (their steps line up with the floor squares); paintings stay flat on their wall */
+function rotateItem(key){const rec=state.items[key],def=rec&&ITEM_BY[rec.type];if(!def||rec.bp)return false;
+  if(def.wall){toast('Paintings hang flat on their wall');return false;}
+  begin();
+  if(rec.lot){const step=def.stairs?1:.5;rec.rot=(((rec.rot||0)+step)%4+4)%4;}
+  else{const up=new V3(...rec.p).normalize(),f=rec.f?new V3(...rec.f):basisAt(up)[0];f.applyAxisAngle(up,-Math.PI/4);f.addScaledVector(up,-f.dot(up)).normalize();rec.f=f.toArray();}
+  changed();removeObj('items',key);addObj('items',key,rec);commit();sfx('pick');return true;}
 function closePop(){sofaDeselect();objIcons(null);if(!popSel)return;$('pop').hidden=true;popSel=null;}
 $('pop').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!popSel)return;

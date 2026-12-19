@@ -1,8 +1,11 @@
+let rotSel=null;   // the selected thing when the right button went down
 /* ---------- input ---------- */
 const keys=new Set();let flyTo=null;
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{
   if(intro)return;
+  /* remember what was selected: a right click on it turns it (on release, if the mouse didn't drag the camera) */
+  rotSel=e.button===2&&!fp&&tool==='pick'&&popSel&&popSel.kind==='items'?{...popSel}:null;
   if(fp&&!$('inv').hidden){if(invHold){invHold=null;$('heldStack').hidden=true;renderBag();renderHot();}return;}
   if(fp&&e.button===1){e.preventDefault();aimCenter();const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');}else{const d=pickSphere();if(d)addPin(d);}return;}
   if(fp&&fp.inRocket&&!fp.tp&&!flight){if(document.pointerLockElement!==canvas){lockPointer();return;}if(!ENG.cine&&e.button===0)screenClick(innerWidth/2,innerHeight/2);return;}
@@ -104,8 +107,10 @@ canvas.addEventListener('pointerup',e=>{
     /* a middle click on a thing marks it on the map; on open ground it drops a pin there */
     else{const o=clickable();if(o&&o.userData.kind!=='pins'){const sel={kind:o.userData.kind,key:o.userData.key},d=objDir(sel),nm=sel.kind==='lots'?'Lot':popInfo(sel)?.def?.name;if(d){addPin(d,nm);toast(`📍 ${nm||'It'} marked on the map`,true);}}
       else{const d=pickSphere();if(d)addPin(d);}}return;}
-  /* a right click that didn't drag turns an item or stairs you're placing by 90°, and puts anything else back */
-  if(drag?.type==='cam'&&drag.btn===2&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5&&tool!=='look'){drag=null;if(tool==='item'){rot=(rot+2)%8;hoverKey='~';updateHover();return;}setTool('look');return;}
+  /* a right click that didn't drag turns an item or stairs you're placing by 90°; on the thing you have selected it turns
+     that 45° (and it stays selected); anywhere else it puts the tool back */
+  if(drag?.type==='cam'&&drag.btn===2&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5&&tool!=='look'){drag=null;
+    if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){rotateItem(k);const o2=objs.items.get(k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){rot=(rot+2)%8;hoverKey='~';updateHover();return;}setTool('look');return;}
   if(drag?.type==='wallrun'){const d=drag;drag=null;canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved){applyWallRun(d);const s=d.plan&&!d.plan.bad&&d.plan.segs[0];if(s&&state.walls[segKey(s)])selectWall(segKey(s));else if(selWall)showWallSel();}
     else if(d.door&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){deselectLot();deselectWall();openPop(d.door,e.clientX,e.clientY);}
     else{selectWall(segKey(runSegs(d.r)[0]));if(d.sel)showWallSel();}return;}
