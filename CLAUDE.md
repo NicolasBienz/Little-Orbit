@@ -79,7 +79,6 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 
 ## Ideas offered to the user but not taken up yet
 
-- A statue on a table is left floating when the table is moved (it should go with the table).
 
 - Paintings go back to storage when the wall they hang on is removed.
 - A small statue standing on a table moves with the table.
