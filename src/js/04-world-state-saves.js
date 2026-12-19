@@ -51,7 +51,7 @@ let wallCutT=0;function wallCutStep(dt){if(fp||viewMode!=='up'){wallCutState.cle
 function makeWall(rec,gm){
   const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,h=wallCut(rec)?.7:WALL_H,M=WMATS[rec.style]||WMATS.log,g=new THREE.Group();
   const key=wk(rec.lot,rec.i,rec.j,rec.d,rec.l),door=gm?null:state.doors[key];
-  const LOGW=!gm&&WALL_BY_LOG(rec.style)&&LOGM.ready,rects=[];
+  const LOGW=!gm&&((WALL_BY_LOG(rec.style)&&LOGM.ready)||(rec.style==='log'&&LOGC.ready)),rects=[];/* the Log cabin wall: cartoon logs (12b) */
   const part=(t0,t1,y0,y1,th,m)=>{if(LOGW){if(m===M.body){rects.push([t0,t1,L+y0,L+y1]);return;}if(m===M.bot)return;if(m===M.top&&y0>=h-.08)return;}const o=new THREE.Mesh(wallGeo(F,rec,t0,t1,L+y0,L+y1,th,th/2+.01),m);o.userData.own=1;g.add(o);};
   /* a window cuts its opening out of the full-height wall (cut-away walls just stay low and plain) */
   const win=!gm&&!door&&h>=WALL_H-.01?state.windows?.[key]:null,WD=win&&WIN_BY[win.type];

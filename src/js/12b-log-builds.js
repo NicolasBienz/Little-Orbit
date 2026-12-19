@@ -19,29 +19,43 @@ const CHINK=new THREE.MeshStandardMaterial({color:0x8a8174,roughness:1,metalness
 const WALL_BY_ID=Object.fromEntries(WALLS.map(w=>[w.id,w])),FLOOR_BY_ID=Object.fromEntries(FLOORS.map(f=>[f.id,f]));
 const WALL_BY_LOG=id=>id==='logw',LOG_ITEMS=new Set(['logstairs','logbridge','longlogbridge']);
 /* a batch of log pieces, merged into one mesh per material when done */
-function logBatch(){return{Bark:[],End:[],Split:[],n:0};}
+/* the cartoon logs of the Log cabin wall (blender/logs_cartoon): the same pieces, smoother and chunkier, hand-painted
+   in the farm table's style, with an ink line. Batches carry the set they're cut from */
+const LOGC={ready:false,log:[],half:[],mats:null,ink:null};
+loadModel('logs_cartoon','logs_cartoon.json',sc=>{logSetLoad(LOGC,sc);if(typeof state!=='undefined'&&state&&Object.values(state.walls||{}).some(w=>w.style==='log')){try{rebuild();}catch(e){}}});
+function logSetLoad(S,sc){sc.updateMatrixWorld(true);const maps={};
+  for(const top of[...sc.children]){const parts={};top.traverse(o=>{if(!o.isMesh)return;const n=o.material?.name||'Bark';maps[n]=maps[n]||o.material.map;const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);parts[n]=g;});
+    if(top.name.startsWith('Log'))S.log.push(parts);else if(top.name.startsWith('Half'))S.half.push(parts);}
+  const M=(map,rough)=>{if(map){map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=8;}return new THREE.MeshStandardMaterial({map,roughness:rough,metalness:0});};
+  S.mats={Bark:M(maps.Bark,.9),End:M(maps.End,.85),Split:M(maps.Split,.8)};S.ready=true;}
+function logBatch(set){return{Bark:[],End:[],Split:[],n:0,set:set||LOGM};}
 const _lx=new V3(),_ly=new V3(),_lz=new V3(),_lm=new THREE.Matrix4();
 /* a round log from A to B (centre line), diameter d; `up` only sets which way it rolls */
 /* texture shifts stay between 0 and 1: huge texture coordinates lose precision on the graphics card and turn into speckle */
-function logPiece(B,A,Bp,up,d,seed=0,dz){if(!LOGM.ready)return;const L=A.distanceTo(Bp);if(L<.02)return;
-  const v=LOGM.log[Math.abs(seed)%LOGM.log.length];_lx.copy(Bp).sub(A).normalize();
+function logPiece(B,A,Bp,up,d,seed=0,dz){if(!B.set.ready)return;const L=A.distanceTo(Bp);if(L<.02)return;
+  const v=B.set.log[Math.abs(seed)%B.set.log.length];_lx.copy(Bp).sub(A).normalize();
   _ly.copy(up).addScaledVector(_lx,-up.dot(_lx)).normalize();/* stacked logs (dz given) keep their height axis upright; loose ones roll freely */const roll=dz?((seed&1)?Math.PI:0):(seed*2.399)%6.283;_lz.crossVectors(_lx,_ly);
   const y=_ly.clone().multiplyScalar(Math.cos(roll)).addScaledVector(_lz,Math.sin(roll)),z=new V3().crossVectors(_lx,y);
   _lm.makeBasis(_lx.clone().multiplyScalar(L),y.multiplyScalar(d),z.multiplyScalar(dz||d)).setPosition(A.clone().add(Bp).multiplyScalar(.5));
   for(const k in v){const g=v[k].clone().applyMatrix4(_lm);if(k==='Bark'){const uv=g.attributes.uv;const f=L/(Math.PI*d)/2;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*f+((seed*.37)%1));}B[k].push(g);}B.n++;}
 /* a split half log lying flat: its sawn face on top, on the line A to B, `w` wide and `t` thick, bark underneath */
-function halfPiece(B,A,Bp,up,w,t,seed=0){if(!LOGM.ready)return;const L=A.distanceTo(Bp);if(L<.02)return;
-  const v=LOGM.half[Math.abs(seed)%LOGM.half.length];_lx.copy(Bp).sub(A).normalize();
+function halfPiece(B,A,Bp,up,w,t,seed=0){if(!B.set.ready)return;const L=A.distanceTo(Bp);if(L<.02)return;
+  const v=B.set.half[Math.abs(seed)%B.set.half.length];_lx.copy(Bp).sub(A).normalize();
   const zUp=up.clone().addScaledVector(_lx,-up.dot(_lx)).normalize(),z=zUp.clone().negate(),y=new V3().crossVectors(z,_lx);
   _lm.makeBasis(_lx.clone().multiplyScalar(L),y.multiplyScalar(w),z.multiplyScalar(2*t)).setPosition(A.clone().add(Bp).multiplyScalar(.5));
   for(const k in v){const g=v[k].clone().applyMatrix4(_lm);if(k==='Bark'){const uv=g.attributes.uv;const f=L/(Math.PI*w)/2;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*f);}
     if(k==='Split'){const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*L/1.2+((seed*.21)%1),uv.getY(i)*w/1.2+((seed*.13)%1));}B[k].push(g);}B.n++;}
-function logFinish(B,g,tag){if(!B.n)return g;for(const k of['Bark','End','Split']){if(!B[k].length)continue;const geo=mergeGeometries(B[k],false);B[k].forEach(x=>x.dispose());if(!geo)continue;geo.computeBoundingSphere();
-    const m=new THREE.Mesh(geo,LOGM.mats[k]);m.userData.own=1;if(tag)Object.assign(m.userData,tag);g.add(m);}return g;}
+function logFinish(B,g,tag){if(!B.n)return g;const ink=[];for(const k of['Bark','End','Split']){if(!B[k].length)continue;const geo=mergeGeometries(B[k],false);B[k].forEach(x=>x.dispose());if(!geo)continue;geo.computeBoundingSphere();
+    const m=new THREE.Mesh(geo,B.set.mats[k]);m.userData.own=1;if(tag)Object.assign(m.userData,tag);g.add(m);
+    if(B.set!==LOGC)continue;const ig=new THREE.BufferGeometry();ig.setAttribute('position',geo.attributes.position);if(geo.index)ig.setIndex(geo.index);ink.push(geo.index?ig:ig.toNonIndexed());}
+  /* the cartoon logs' ink line: one dark back-face shell over all the logs, its normals smoothed across the bark and the cut ends */
+  if(ink.length){const ig=ink.length>1?mergeGeometries(ink.map(x=>x.index?x.toNonIndexed():x),false):ink[0];if(ig){smoothSeamNormals(ig);ig.computeBoundingSphere();
+    if(!LOGC.ink){LOGC.ink=TOOL_INK.clone();LOGC.ink.uniforms.uW.value=.012;}const k=new THREE.Mesh(ig,LOGC.ink);k.userData.own=1;k.userData.ink=1;k.castShadow=false;if(tag)Object.assign(k.userData,tag);g.add(k);}}
+  return g;}
 const lhash=(s)=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h);};
 
 /* ---- walls: courses of logs. The two directions sit half a log apart, so at every corner they cross like a real cabin's ---- */
-function logWallRects(rec,F,rects,g){if(!LOGM.ready)return false;const B=logBatch(),L=(rec.l||0)*WALL_H,up=F.c,d=LOG_D,dir=rec.d?1:0,ext=.2/T,seed0=lhash(wk(rec.lot,rec.i,rec.j,rec.d,rec.l));
+function logWallRects(rec,F,rects,g){const set=rec.style==='log'?LOGC:LOGM;if(!set.ready)return false;const B=logBatch(set),L=(rec.l||0)*WALL_H,up=F.c,d=LOG_D,dir=rec.d?1:0,ext=.2/T,seed0=lhash(wk(rec.lot,rec.i,rec.j,rec.d,rec.l));
   /* where the wall carries on straight into the next piece, the logs stop flush (overlapping logs flicker) */
   const nb=(di)=>!!state.walls[wk(rec.lot,rec.d?rec.i:rec.i+di,rec.d?rec.j+di:rec.j,rec.d,rec.l)],cont0=nb(-1),cont1=nb(1);
   for(const[t0,t1,y0,y1]of rects){const m=new THREE.Mesh(wallGeo(F,rec,t0,t1,y0,y1,.1,0),CHINK);m.userData.own=1;g.add(m);}
