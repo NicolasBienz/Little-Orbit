@@ -286,10 +286,12 @@ function harvest(x){const d=x.def,R_=profile.res,now=Date.now(),t=x.rec.type;
 function genNature(st){const R0=(st.size||20)/2,keepR=R;R=R0;
   try{const things=Object.values(st.items).filter(x=>!x.lot).map(x=>[new V3(...x.p),RAD[x.type]||.8]),lots=Object.values(st.lots||{}).map(prepLot);
     const want=[['pine',Math.min(60,Math.round(R0*R0*.09))],['boulder',Math.min(40,Math.round(R0*R0*.05))]];let n=0;
-    for(const[type,count]of want){let made=0;for(let k=0;k<count*30&&made<count;k++){const d=new V3().randomDirection(),r=RAD[type];
+    for(const[type,count0]of want){let made=0;const count=count0-Object.values(st.items).filter(x=>x.type===type&&isWild(x)).length;/* a top-up only adds what's missing */for(let k=0;k<count*30&&made<count;k++){const d=new V3().randomDirection(),r=RAD[type];
       if(waterDist(d,st.water)<r+.6)continue;if(lots.some(F=>insideLot(F,d,r+.5)))continue;if(things.some(([p,rr])=>d.distanceTo(p)*R0<r+rr+.3))continue;
       const f=new V3().randomDirection();f.addScaledVector(d,-f.dot(d)).normalize();st.items['w'+Date.now().toString(36)+(n++)]={type,p:d.toArray(),f:f.toArray(),t0:Date.now()-1e7};things.push([d,r]);made++;}}
-  }finally{R=keepR;}st.nature=1;genLoose(st);}
+  }finally{R=keepR;}st.nature=1;if(!st.loose)genLoose(st);}
+/* after the water moved: grow back trees, rocks and wild plants on the land it left */
+function topUpNature(st){genNature(st);if(st.plants){const have=Object.values(st.items).filter(x=>x.type==='wplant').length;genPlants(st,have);}}
 function nearestShore(P,margin=.8){if(waterDist(P)>margin)return P.clone();const[e1,e2]=basisAt(P);
   for(let a=.03;a<Math.PI;a+=.03)for(let b=0;b<24;b++){const t=b/24*Math.PI*2,ax=e1.clone().multiplyScalar(Math.cos(t)).addScaledVector(e2,Math.sin(t)),d=P.clone().applyAxisAngle(new V3().crossVectors(P,ax).normalize(),a);
     if(waterDist(d)>margin&&!fpBlocked(d))return d;}return null;}
