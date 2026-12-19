@@ -465,7 +465,7 @@ function openPop(o,x,y){
   if(rec.type==='statue'&&$('stSz')){const sl=$('stSz'),tx=()=>{$('stSzT').textContent=`· ${(1.58*rec.sz).toFixed(2)} m tall`;};rec.sz=rec.sz||1;tx();
     sl.oninput=()=>{let v=+sl.value;
       /* growing into something else stops at the biggest size that still fits */
-      if(!rec.y&&v>rec.sz&&!freeOkSz(sel.key,rec,v)){let lo=rec.sz,hi=v;for(let k=0;k<12;k++){const m=(lo+hi)/2;if(freeOkSz(sel.key,rec,m))lo=m;else hi=m;}v=Math.floor(lo*100)/100;sl.value=v;if(!rec.fullT||Date.now()-rec.fullT>1500){toast('No room to make it any bigger here');}}
+      if(!rec.y&&v>rec.sz&&!freeOkSz(sel.key,rec,v)){let lo=rec.sz,hi=v;for(let k=0;k<12;k++){const m=(lo+hi)/2;if(freeOkSz(sel.key,rec,m))lo=m;else hi=m;}v=Math.floor(lo*100)/100;sl.value=v;if(!rec.fullT||Date.now()-rec.fullT>1500){toast(`No room to make it any bigger · ${freeWhy||'something'} is in the way`);}}
       rec.sz=v;tx();removeObj('items',sel.key);addObj('items',sel.key,rec);};
     sl.onchange=()=>{changed();commit();};}
   /* Sims style: storage and sell are little icons floating over the thing (objIconsTick keeps them there); the menu itself
@@ -476,7 +476,27 @@ function openPop(o,x,y){
   p.style.left=Math.max(8,Math.min(x+14,innerWidth-p.offsetWidth-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';
 }
 /* room to grow a free-standing statue to size v */
-function freeOkSz(key,rec,v){if(rec.lot)return true;return freeOk(new V3(...rec.p),radOf(rec.type)*v,key);}
+/* is there room for the statue at size v? It can't grow through anything: on a lot, not through a wall, not up through
+   the floor or roof above it (a ceiling is the next storey's floor), and not into the things on the tiles round it or
+   the things just outside the lot; out in the open, not into trees, rocks or other things, and not onto a lot.
+   STAT: its half-width and height at size 1 (it is 1.45 wide, .95 deep and 1.58 tall: the circle is a little generous
+   along its depth, so it can still stand close to things in front and behind) */
+const STAT={r:.62,h:1.58};let freeWhy='';   // what stopped it, for the message
+function freeOkSz(key,rec,v){freeWhy='';if(rec.y)return true;/* on a table: its size is capped there (ON_TOP_MAX) */const r=STAT.r*v,top=STAT.h*v;
+  if(!rec.lot){const d=new V3(...rec.p).normalize();if(!freeOk(d,radOf(rec.type)*v,key)){freeWhy=freeBlocker(d,radOf(rec.type)*v,key)||'a building or the water';return false;}for(const F of LF.values())if(insideLot(F,d,r)){freeWhy='a building';return false;}return true;}
+  const F=LF.get(rec.lot);if(!F)return true;const l=rec.l||0,cx=(rec.i+.5)*T,cy=(rec.j+.5)*T;
+  /* the storey above: any floor (or roof) over a tile it reaches, once it's taller than the room */
+  if(top>WALL_H-.06){const n=Math.ceil(r/T);for(let i=rec.i-n;i<=rec.i+n;i++)for(let j=rec.j-n;j<=rec.j+n;j++){
+    const nx=Math.max(i*T,Math.min(cx,(i+1)*T)),ny=Math.max(j*T,Math.min(cy,(j+1)*T));if(Math.hypot(nx-cx,ny-cy)<r&&state.floors[fk(rec.lot,i,j,l+1)]){freeWhy='the ceiling';return false;}}}
+  /* walls on this storey: each sits on a tile edge (d 1: the line x = i, from j to j+1; d 0: the line y = j, from i to i+1) */
+  for(const w of Object.values(state.walls)){if(w.lot!==rec.lot||(w.l||0)!==l)continue;const ax=w.i*T,ay=w.j*T,bx=w.d===1?ax:ax+T,by=w.d===1?ay+T:ay;
+    const t=Math.max(0,Math.min(1,((cx-ax)*(bx-ax)+(cy-ay)*(by-ay))/(T*T))),dx=cx-(ax+(bx-ax)*t),dy=cy-(ay+(by-ay)*t);if(Math.hypot(dx,dy)<r+.06){freeWhy='a wall';return false;}}
+  /* the things on the tiles round it (paintings hang on walls, which are already checked; things on a table go with the table) */
+  for(const[k,it]of Object.entries(state.items)){if(k===key||k.startsWith(key+'|')||it.lot!==rec.lot||(it.l||0)!==l||it.y||/\|w\d$/.test(k))continue;
+    if(Math.hypot((it.i+.5)*T-cx,(it.j+.5)*T-cy)<r+Math.min(radRec(it),.9)-.05){freeWhy='the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase();return false;}}
+  /* and what's just outside the lot */
+  const d=lp(F,rec.i+.5,rec.j+.5,0).normalize(),b=freeBlocker(d,r,key);if(b){freeWhy=b;return false;}return true;}
+function freeBlocker(d,r,skip){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip)continue;if(d.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return 'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase();}return '';}   /* the loose thing in the way, if any */
 /* ---------- floating object icons (Sims style): put in storage, sell ---------- */
 const OI={el:null,sel:null};
 function objIcons(sel,def,rec){if(!OI.el){OI.el=document.createElement('div');OI.el.id='objIcons';OI.el.setAttribute('role','toolbar');OI.el.setAttribute('aria-label','Object actions');document.body.appendChild(OI.el);
