@@ -5949,7 +5949,11 @@ const LITTLE_GLSL=`{vec3 o=transformed,p=o;vLo=o;
   float s=sin(uPh),s2=sin(uPh*2.),walk=uAmp*(1.-uSit);
   vec3 hc=vec3(-.046,.8,-.077);float hm=smoothstep(.219,.21,length(o-hc));
   float la=smoothstep(-.155,-.18,o.x)*smoothstep(.62,.5,o.y)*smoothstep(.12,.145,o.y)*(1.-hm),xm=mix(.14,.05,smoothstep(.6,.64,o.y)),ra=smoothstep(xm,xm+.04,o.x)*(1.-hm)*smoothstep(.45,.52,o.y);
-  float side=smoothstep(-.06,-.01,o.x)*2.-1.,leg=smoothstep(.44,.32,o.y)*(1.-hm)*(1.-la)*(1.-ra);
+  /* which leg: split along the real gap between them (measured on the model): at the shoes it lies between x -.045 and
+     -.011, so the blend stays inside that empty space and neither shoe is ever partly moved with the other leg; higher
+     up, where the thighs touch, the split follows the seam between them */
+  float sc=mix(-.028,-.035,smoothstep(.24,.36,o.y)),sw0=mix(.012,.02,smoothstep(.16,.36,o.y));
+  float side=smoothstep(sc-sw0,sc+sw0,o.x)*2.-1.,leg=smoothstep(.44,.32,o.y)*(1.-hm)*(1.-la)*(1.-ra);
   float lp=uPh+3.14159*(1.-side)*.5,ls=sin(lp),lc=cos(lp);           /* this leg's own phase */
   float t=clamp((.42-o.y)/.3,0.,1.),bow=sin(3.14159*t),low=t*t*(3.-2.*t);  /* t: 0 at the hip, 1 at the ankle and all the shoe */
   float lift=max(0.,lc)*walk*leg;
