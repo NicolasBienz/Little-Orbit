@@ -21,7 +21,7 @@ function makeNoirWorld(){const size=26,s={v:2,noirV:1,size,theme:'noir',name:'In
     s.doors[wk('office',1,2,0,0)]={type:'plankdoor'};for(const[i,j,d]of[[0,0,0],[2,0,0],[0,2,0],[2,2,0],[0,1,1],[3,1,1]])s.windows[wk('office',i,j,d,0)]={type:'nblindwin'};
     for(let i=0;i<3;i++)for(let j=0;j<3;j++)s.floors[fk('office',i,j,0)]={lot:'office',i,j,l:0,style:j<2?'ncheck':'ncobble'};
     const LI=(type,i,j,r=0)=>{s.items[fk('office',i,j,0)]={lot:'office',i,j,l:0,type,rot:r};};LI('ndesk',1,0);LI('nfiling',0,0);LI('ncoat',2,1);LI('nchair',2,0,2);LI('nplant',0,1);
-    s.water={v:5,lakes:[],rivers:[]};genWater(s);
+    s.water={v:6,lakes:[],rivers:[]};genWater(s);
     /* the alley: a stretch of brick wall a few steps from a lake shore, facing the water */
     const office=at(0,-3),F0=prepLot(s.lots.office);let alley=null;
     const lakes=(s.water.lakes||[]).map(L=>new V3(L[0],L[1],L[2])).sort((a,b)=>a.angleTo(office)-b.angleTo(office));
@@ -51,7 +51,7 @@ function newHomeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem
   if(!st&&profile.newHome){st=makeNewHome(profile.newHome);st.savedAt=0;st.remade=1;try{localStorage.setItem(HKEY,JSON.stringify(st));}catch(e){}}
   return st;}
 function makeNewHome(o){const size=Math.round(o.size),R0=size/2,keepR=R;
-  const s={v:2,size,theme:'earth',name:o.name,credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:5,lakes:[],rivers:[],target:o.water/100}};
+  const s={v:2,size,theme:'earth',name:o.name,credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[],rivers:[],target:o.water/100}};
   R=R0;try{genWater(s);genNature(s);genPlants(s);}finally{R=keepR;}return s;}
 function registerNewHome(){const H=profile.newHome;if(!H)return;WORLDS.nhome={name:H.name,pos:new V3(...H.pos),req:1,key:HKEY,load:newHomeState,dur:12};}
 registerNewHome();

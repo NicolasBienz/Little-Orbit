@@ -20,7 +20,9 @@ float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uL
   float pl=uR-uLotC[i].w;vec3 q=n*(pl/dc)-c*pl,ez=cross(ex,c);float qx=dot(q,ex),qz=dot(q,ez);bool sph=uLotH[i].y>.5;
   if(abs(qx)<uLotX[i].w+.15&&abs(qz)<uLotH[i].x+.15)r=min(r,sph?pl-.04:pl/dc-.04);
   else{vec2 qc=clamp(vec2(qx,qz),-vec2(uLotX[i].w,uLotH[i].x),vec2(uLotX[i].w,uLotH[i].x));float dd=length(vec2(qx,qz)-qc);if(dd<4.)r=min(r,(sph?pl:sqrt(pl*pl+dot(qc,qc)))-.04+dd*1.);}}return r;}
- float shore(vec3 n,vec3 c){return 1.+.14*sin(n.x*7.+c.x*13.+n.y*5.)*sin(n.z*6.-n.x*4.+c.z*11.)+.07*sin(n.y*13.+c.y*17.);}
+ /* a lake's outline: bulges and bays round its own centre (so small lakes get them too), plus a slow planet-wide wobble. Mirrored by shoreF */
+ float shore(vec3 n,vec3 c){vec3 e1=normalize(cross(abs(c.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),c)),e2=cross(c,e1);float th=atan(dot(n,e2),dot(n,e1)),h=c.x*12.9898+c.y*78.233+c.z*37.719;
+  return 1.+.17*sin(2.*th+h)+.1*sin(3.*th+h*1.7)+.05*sin(5.*th+h*2.3)+.04*sin(n.x*7.+c.x*13.+n.y*5.)*sin(n.z*6.-n.x*4.+c.z*11.);}
  float waterD(vec3 n){float m=1e3;
   for(int i=0;i<${MAXL};i++){if(i>=uLN)break;vec4 L=uL[i];m=min(m,acos(clamp(dot(n,L.xyz),-1.,1.))-L.w*shore(n,L.xyz));}
   for(int i=0;i<${MAXRV-1};i++){if(i+1>=uRN)break;vec4 A=uRv[i],B=uRv[i+1];if(A.w<0.||B.w<0.)continue;vec3 ab=B.xyz-A.xyz;float t=clamp(dot(n-A.xyz,ab)/dot(ab,ab),0.,1.);m=min(m,length(n-A.xyz-ab*t)-mix(A.w,B.w,t));}
@@ -142,7 +144,9 @@ function freeFrame(o,dir,f,lift){const up=dir.clone().normalize(),z=f.clone();z.
   o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,z));o.position.copy(up).multiplyScalar(R+lift);}
 
 /* ---------- water: lakes (centre + radius in metres) and rivers (points + width in metres) ---------- */
-const shoreF=(n,c)=>1+.14*Math.sin(n.x*7+c[0]*13+n.y*5)*Math.sin(n.z*6-n.x*4+c[2]*11)+.07*Math.sin(n.y*13+c[1]*17);
+const shoreF=(n,c)=>{const cx=c[0],cy=c[1],cz=c[2];let ex,ey,ez;if(Math.abs(cy)<.9){ex=cz;ey=0;ez=-cx;}else{ex=0;ey=-cz;ez=cy;}const el=Math.hypot(ex,ey,ez);ex/=el;ey/=el;ez/=el;
+  const fx=cy*ez-cz*ey,fy=cz*ex-cx*ez,fz=cx*ey-cy*ex,th=Math.atan2(n.x*fx+n.y*fy+n.z*fz,n.x*ex+n.y*ey+n.z*ez),h=cx*12.9898+cy*78.233+cz*37.719;
+  return 1+.17*Math.sin(2*th+h)+.1*Math.sin(3*th+h*1.7)+.05*Math.sin(5*th+h*2.3)+.04*Math.sin(n.x*7+cx*13+n.y*5)*Math.sin(n.z*6-n.x*4+cz*11);};
 function waterDist(dir,W=state.water){if(!W)return 1e9;let m=1e9;const n=dir,nx=n.x,ny=n.y,nz=n.z;
   for(const L of W.lakes)m=Math.min(m,(Math.acos(Math.max(-1,Math.min(1,nx*L[0]+ny*L[1]+nz*L[2])))-L[3]/R*shoreF(n,L))*R);
   for(const rv of W.rivers)for(let i=0;i+1<rv.length;i++){const A=rv[i],B=rv[i+1],bx=B[0]-A[0],by=B[1]-A[1],bz=B[2]-A[2],px=nx-A[0],py=ny-A[1],pz=nz-A[2];
@@ -160,7 +164,7 @@ function genWater(st){
     /* things the planet grew itself (isWild) don't block water: they're cleared out of it afterwards (see waterMigrate) */
     const lots=Object.values(st.lots||{}).map(prepLot),things=Object.entries(st.items||{}).filter(([k,x])=>!x.lot&&!isWild(x)).map(([k,x])=>[new V3(...x.p),RAD[x.type]||.8]);
     const clear=(d,rad,lakes)=>{if(lots.some(F=>insideLot(F,d,rad)||d.angleTo(F.c)*R0<rad))return false;if(things.some(([p,rr])=>d.distanceTo(p)*R0<rad+rr))return false;
-      if(lakes&&W.lakes.some(L=>d.angleTo(new V3(L[0],L[1],L[2]))*R0<rad+L[3]*1.15+1.6))return false;return true;};
+      if(lakes&&W.lakes.some(L=>d.angleTo(new V3(L[0],L[1],L[2]))*R0<rad+L[3]*1.35+1.2))return false;return true;};
     const nr=Math.min(8,2+Math.round(R0/8)),MINR=1.6;
     /* water covers a set share of the planet (each world picks 24-44% once). It comes as one middling lake (for the fish and the sea caves),
        a scatter of small lakes and ponds kept apart from each other, and rivers that wind off them, some running on into another lake */
@@ -170,10 +174,10 @@ function genWater(st){
     const mark=part=>{FIB.forEach((d,i)=>{if(!wet[i]&&waterDist(d,part)<0){wet[i]=1;c+=1/FIB.length;}});};
     const lakeTo=(goal,big)=>{for(let k=0;k<600&&c<goal&&W.lakes.length<MAXL;k++){const d=new V3().randomDirection(),
         rr=big&&!W.lakes.length?Math.max(4.2,(.28+Math.random()*.08)*R0):Math.max(MINR,(.09+Math.pow(Math.random(),1.6)*.15)*R0);
-      if(!clear(d,rr*1.2+.8,true))continue;const L=[...d.toArray(),rr],part={lakes:[L],rivers:[]};
+      if(!clear(d,rr*1.36+.8,true))continue;const L=[...d.toArray(),rr],part={lakes:[L],rivers:[]};
       /* about half get a second, overlapping lobe so they come out kidney- or peanut-shaped rather than round */
       if(W.lakes.length+1<MAXL&&Math.random()<.55){let t=new V3().randomDirection();t.addScaledVector(d,-t.dot(d)).normalize();const r2=rr*(.5+Math.random()*.3),
-        d2=d.clone().applyAxisAngle(new V3().crossVectors(d,t).normalize(),rr*(.75+Math.random()*.35)/R0);if(clear(d2,r2*1.2+.8,false))part.lakes.push([...d2.toArray(),r2]);}
+        d2=d.clone().applyAxisAngle(new V3().crossVectors(d,t).normalize(),rr*(.75+Math.random()*.35)/R0);if(clear(d2,r2*1.36+.8,false))part.lakes.push([...d2.toArray(),r2]);}
       if(c+add(part)>W.target+.03)continue;W.lakes.push(...part.lakes);mark(part);}};
     mark(W);/* a planet that grew already has water: count it */
     lakeTo(W.target*.55,true);
@@ -186,13 +190,26 @@ function genWater(st){
         h.applyAxisAngle(p,(Math.random()-.5)*.8);const ax=new V3().crossVectors(p,h).normalize(),st2=1.5*sc/R0;p=p.clone().applyAxisAngle(ax,st2).normalize();h.applyAxisAngle(ax,st2);h.addScaledVector(p,-h.dot(p)).normalize();}
       if(pts.length<(joined?5:10)||(MAXRV-W.rivers.reduce((a,r)=>a+r.length+1,0))<=pts.length+1)continue;
       const rv=joined?pts:taperRiver(pts),part={lakes:[],rivers:[rv]};if(c+add(part)>W.target+.03)continue;W.rivers.push(rv);mark(part);}
+    lakeTo(W.target*.85,false);
+    /* now and then two neighbouring lakes are joined by a short, slightly bent channel, a bit narrower in the middle */
+    const ctr=L=>new V3(L[0],L[1],L[2]),pairs=[];
+    W.lakes.forEach((A,i)=>W.lakes.forEach((B,j)=>{if(j<=i)return;const gap=ctr(A).angleTo(ctr(B))*R0-A[3]-B[3];if(gap>.5&&gap<Math.max(5,R0*.45))pairs.push([gap,A,B]);}));
+    pairs.sort((a,b)=>a[0]-b[0]);const linked=new Set();
+    for(const[gap,A,B]of pairs){if(c>=W.target-.01)break;if(Math.random()>=(linked.has(A)&&linked.has(B)?.15:.6))continue;/* most first links happen, a second one for a lake rarely */
+      const a=ctr(A),b=ctr(B),ab=a.angleTo(b),ax=new V3().crossVectors(a,b).normalize(),p0=a.clone().applyAxisAngle(ax,A[3]*.75/R0),p2=a.clone().applyAxisAngle(ax,ab-B[3]*.75/R0);
+      const mid=p0.clone().add(p2).normalize(),side=new V3().crossVectors(mid,ax).normalize(),p1=mid.clone().addScaledVector(side,(Math.random()-.5)*.7*gap/R0).normalize();
+      const len=p0.angleTo(p2)*R0,n=Math.max(3,Math.min(9,Math.ceil(len/(1.3*sc)))),w=(.35+Math.random()*.45)*sc,pts=[];let ok=true;
+      for(let i=0;i<=n;i++){const t=i/n,q=p0.clone().multiplyScalar((1-t)*(1-t)).addScaledVector(p1,2*t*(1-t)).addScaledVector(p2,t*t).normalize();
+        const inLake=W.lakes.some(l=>q.angleTo(ctr(l))*R0<l[3]*.8);if(!inLake&&!clear(q,w+.6,false)){ok=false;break;}pts.push([...q.toArray(),w*(1-.35*Math.sin(Math.PI*t))]);}
+      if(!ok||(MAXRV-W.rivers.reduce((s2,r)=>s2+r.length+1,0))<=pts.length+1)continue;
+      const part={lakes:[],rivers:[pts]};if(c+add(part)>W.target+.03)continue;W.rivers.push(pts);mark(part);linked.add(A);linked.add(B);}
     lakeTo(W.target,false);
     /* out of room for more lakes before reaching the share: let the small ones spread a little */
     for(let k=0;k<12&&c<W.target-.02;k++){W.lakes.forEach((L,i)=>{if(i)L[3]*=1.06;});wet.fill(0);c=0;mark(W);}
   }finally{R=keepR;}
 }
 /* an older world gets the new water: wild things the water now covers go, and the planet grows fresh ones on the land it gained */
-function waterMigrate(st){st.water={v:5,lakes:[],rivers:[]};genWater(st);const R0=(st.size||20)/2,keepR=R;R=R0;
+function waterMigrate(st){st.water={v:6,lakes:[],rivers:[]};genWater(st);const R0=(st.size||20)/2,keepR=R;R=R0;
   try{for(const[k,x]of Object.entries(st.items||{}))if(!x.lot&&isWild(x)&&waterDist(new V3(...x.p),st.water)<(x.type==='pine'||x.type==='boulder'?(RAD[x.type]||.8)+.3:.2))delete st.items[k];}finally{R=keepR;}
   topUpNature(st);}
 /* the ground sits just under a lot's floor; at grazing angles the depth buffer can't tell them apart and the ground flickers

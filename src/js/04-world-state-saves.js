@@ -163,7 +163,7 @@ function starter(size=20,th='earth'){
     s.items['f'+(n++)]={type,p:p.toArray(),f:f.toArray(),...(age!=null?{t0:now-age*1000}:{})};};
   FI('wheat',-3,4.4,40);FI('wheat',-1,4.4,30);FI('carrot',1,4.4,20);FI('corn',3,4.4,10);FI('pumpkin',2,6.5,0);FI('scarecrow',-.6,6.6);
   FI('chicken',5.4,1.6,45);FI('chicken',6,-.6,20);FI('coop',6.3,-2.7,null,[-1,0,0]);FI('apple',-5.6,-1,120);FI('well',-5,2.6);FI('campfire',4.2,2.2);FI('flowers',-4.4,1.6);FI('hay',-6.6,4.2);
-  s.water={v:5,lakes:[],rivers:[]};genWater(s);genNature(s);return s;
+  s.water={v:6,lakes:[],rivers:[]};genWater(s);genNature(s);return s;
 }
 
 /* ---------- worlds: 10 save slots. Each is kept in this browser and, when the page can reach it,
@@ -188,7 +188,7 @@ const fixUp=o=>{if(!o||!o.items)return null;if(o.size==null){const L=OLD_LEVELS[
     for(const d of Object.values(o.doors||{}))if(DOOR_BY[d.type])o.storage[d.type]=(o.storage[d.type]||0)+1;
     for(const w of Object.values(o.walls||{}))o.credits+=WALL_BY[w.style]?.price||0;for(const f of Object.values(o.floors||{}))o.credits+=FLOOR_BY[f.style]?.price||0;
     Object.assign(o,{v:2,lots:{},walls:{},floors:{},items:{},doors:{}});delete o.plats;o._moved=1;}
-  o.lots=o.lots||{};o.walls=o.walls||{};o.floors=o.floors||{};if(!o.water||o.water.v!==5){if(o.water&&o.nature)waterMigrate(o);else{o.water={v:5,lakes:[],rivers:[]};genWater(o);}}if(!o.nature)genNature(o);else if(!o.loose)genLoose(o);return o;};
+  o.lots=o.lots||{};o.walls=o.walls||{};o.floors=o.floors||{};if(!o.water||o.water.v!==6){if(o.water&&o.nature)waterMigrate(o);else{o.water={v:6,lakes:[],rivers:[]};genWater(o);}}if(!o.nature)genNature(o);else if(!o.loose)genLoose(o);return o;};
 function localAll(){let a;try{a=JSON.parse(localStorage.getItem(LKEY)||'null');}catch(e){}
   if(!a){a={active:0,worlds:{}};try{const old=fixUp(JSON.parse(localStorage.getItem(KEY)||'null'));if(old){old.name=old.name||'World 1';a.worlds[0]=old;}}catch(e){}}
   return a;}
