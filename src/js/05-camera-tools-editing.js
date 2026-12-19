@@ -250,7 +250,7 @@ function updateHover(){
       /* a painting hangs on the wall of the tile nearest the mouse, slid along it a small square at a time */
       if(def.wall){const sp=paintSpot(P.lot,P.F,P.gi,P.gj,lvl),k=`w${P.lot},${sp.rec.gx},${sp.rec.gy},${sp.side},${sp.bad}`;if(k===hoverKey)return;hoverKey=k;
         const bad=sp.bad||poor;hover={rec:sp.rec,bad,wall:sp.side,why:sp.why||(poor?'poor':'')};
-        clearGhost();const o=ghostify(def.make(),bad);frameOnLot(o,P.F,sp.rec.gx,sp.rec.gy,lotY(sp.rec)+.01,sp.side<0?r4:sp.side);ghost.add(o);setHLRect(P.F,sp.hl,bad);return;}
+        clearGhost();const o=ghostify(def.make(),bad),po=sp.side<0?[0,0]:paintWallOff(sp.rec,sp.side);frameOnLot(o,P.F,sp.rec.gx+po[0],sp.rec.gy+po[1],lotY(sp.rec)+.01,sp.side<0?r4:sp.side);ghost.add(o);setHLRect(P.F,sp.hl,bad);return;}
       /* everything else keeps to the small squares: as many as its real size covers, centred on the mouse */
       const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...(ext?{len:ext.len,off:ext.off}:{})};
       /* a small statue over a table goes on top of it, in its middle */

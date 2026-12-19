@@ -1705,7 +1705,7 @@ function makeFloor(rec){if(overStairs(rec)){const g=new THREE.Group();g.userData
   const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],.04+(rec.l||0)*WALL_H,false),FMATS[rec.style]||FMATS.oak);o.userData.own=1;return o;}
 const lotY=(rec)=>(rec.l||0)*WALL_H+(state.floors[fk(rec.lot,rec.i,rec.j,rec.l)]?.04:rec.l?0:.015);
 function makeItem(rec){const g=ITEM_BY[rec.type].make(rec);
-  if(rec.lot){const c=itemC(rec);frameOnLot(g,LF.get(rec.lot),c[0],c[1],lotY(rec)+(rec.y||0),rec.rot||0);}else freeFrame(g,new V3(...rec.p),new V3(...rec.f),rec.y||0);return g;}
+  if(rec.lot){const c=itemC(rec);if(ITEM_BY[rec.type].wall){const o=paintWallOff(rec);c[0]+=o[0];c[1]+=o[1];}frameOnLot(g,LF.get(rec.lot),c[0],c[1],lotY(rec)+(rec.y||0),rec.rot||0);}else freeFrame(g,new V3(...rec.p),new V3(...rec.f),rec.y||0);return g;}
 const stoneTex=tex(cv(256,256,draw.stone)),grateTex=tex(cv(256,256,draw.grate));for(const t of[stoneTex,grateTex])t.wrapS=t.wrapT=THREE.RepeatWrapping;
 const bermTex=tex(cv(256,256,(x,w,h)=>{x.fillStyle='#4e7a2e';x.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const g=Math.random();x.fillStyle=g<.5?`rgba(${70+Math.random()*40},${120+Math.random()*50},${40+Math.random()*20},.8)`:g<.85?`rgba(40,${80+Math.random()*30},25,.7)`:`rgba(${110+Math.random()*40},${85+Math.random()*25},${50+Math.random()*20},.6)`;x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,2+Math.random()*4);}}));bermTex.wrapS=bermTex.wrapT=THREE.RepeatWrapping;
 const BERM_M=new THREE.MeshStandardMaterial({map:bermTex,roughness:1,side:THREE.DoubleSide});
@@ -2162,7 +2162,7 @@ function updateHover(){
       /* a painting hangs on the wall of the tile nearest the mouse, slid along it a small square at a time */
       if(def.wall){const sp=paintSpot(P.lot,P.F,P.gi,P.gj,lvl),k=`w${P.lot},${sp.rec.gx},${sp.rec.gy},${sp.side},${sp.bad}`;if(k===hoverKey)return;hoverKey=k;
         const bad=sp.bad||poor;hover={rec:sp.rec,bad,wall:sp.side,why:sp.why||(poor?'poor':'')};
-        clearGhost();const o=ghostify(def.make(),bad);frameOnLot(o,P.F,sp.rec.gx,sp.rec.gy,lotY(sp.rec)+.01,sp.side<0?r4:sp.side);ghost.add(o);setHLRect(P.F,sp.hl,bad);return;}
+        clearGhost();const o=ghostify(def.make(),bad),po=sp.side<0?[0,0]:paintWallOff(sp.rec,sp.side);frameOnLot(o,P.F,sp.rec.gx+po[0],sp.rec.gy+po[1],lotY(sp.rec)+.01,sp.side<0?r4:sp.side);ghost.add(o);setHLRect(P.F,sp.hl,bad);return;}
       /* everything else keeps to the small squares: as many as its real size covers, centred on the mouse */
       const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...(ext?{len:ext.len,off:ext.off}:{})};
       /* a small statue over a table goes on top of it, in its middle */
@@ -6485,6 +6485,11 @@ function paintSpot(lot,F,gi,gj,l){const i=cl(Math.floor(gi),0,F.w-1),j=cl(Math.f
     const c=itemC(it),pc=horiz?c[1]:c[0];if(Math.abs(pc-(horiz?rec.gy:rec.gx))>.01)continue;const ob=footBox(it),oc=(horiz?c[0]:c[1])+sg*(ob.x0+ob.x1)/2/T,oh=(ob.x1-ob.x0)/T/2;
     if(Math.abs(oc-mA)<n/6+oh-.02){bad=true;why='taken';break;}}
   return{rec,side,bad,why,hl};}
+/* a painting on a log wall hangs out in front of the round logs (they bulge past the wall's line), not inside them:
+   how far to move it into the room, in tile units */
+function paintWallOff(rec,side){const c=itemC(rec),r=Math.round(side??rec.rot??0),w=state.walls[sideWall(rec.lot,Math.floor(c[0]+1e-6),Math.floor(c[1]+1e-6),rec.l,r)];
+  const logs=w&&((w.style==='log'&&typeof LOGC!=='undefined'&&LOGC.ready)||(w.style==='logw'&&typeof LOGM!=='undefined'&&LOGM.ready));if(!logs)return[0,0];
+  const o=.13/T,th=r*Math.PI/2;return[Math.sin(th)*o,Math.cos(th)*o];}
 /* the blue (or red) squares under the thing you're placing */
 function setHLRect(F,f,bad){const pos=[],idx=[],p=new V3(),Y=lvl*WALL_H+.07,e=.02;let n=0;
   for(let a=0;a<f.w;a++)for(let b=0;b<f.h;b++){const x=f.x0+a/3,y=f.y0+b/3;
