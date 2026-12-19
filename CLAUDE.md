@@ -58,6 +58,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 12m first-person hands · 12n Cool Ass Monkey · 12o stretchy sofa + sitting · 12p wild plants · 12q paintings
 - 12r alien's whistled tune · 12s Little (character model, strut, smooth skin) · 12t Diary (J)
 - 12u hoverboard (ride with E, `BOARD`) · 12v farm auto-sell, stack sizes (`stackTxt`, `stackCls`, 1T max)
+- 12w lot things on the 3×3 small squares: `rec.gx/gy` (tile units; none = tile middle), `footRect` (squares covered,
+  from the model's measured size), `snapOrigin`, `lotFits` (lot edge, walls, other things), `itemKeyFor` (always use it
+  for lot item keys), `paintSpot` (paintings slide along walls), `gridMigrateNow` (old saves, once models are loaded)
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
 
 ## Traps already hit
@@ -75,6 +78,8 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   silhouette (`toolOutlinePass`). A script named like a stdlib module (`inspect.py`) crashes bpy: name scripts carefully.
 
 ## Ideas offered to the user but not taken up yet
+
+- A statue on a table is left floating when the table is moved (it should go with the table).
 
 - Paintings go back to storage when the wall they hang on is removed.
 - A small statue standing on a table moves with the table.

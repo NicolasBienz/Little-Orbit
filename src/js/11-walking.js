@@ -89,7 +89,7 @@ function fpBlocked(d,y=-1e9){
     for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp||!hit((w.l||0)*WALL_H,(w.l||0)*WALL_H+WALL_H))continue;const ax=w.d?gj-w.j:gi-w.i,off=w.d?gi-w.i:gj-w.j,t=Math.max(0,Math.min(1,ax));
       const dist=Math.hypot(ax-t,off)*T;if(dist>.32)continue;if(state.doors[k]&&(openDoors.has(k)||state.doors[k].bp)&&Math.abs(ax-.5)<.24)continue;return .33-dist;}
     {const sp=stairPen(F,id,gi,gj,ry);if(sp>0)return sp;}
-    for(const[ik,it]of Object.entries(state.items)){if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs||!hit((it.l||0)*WALL_H,(it.l||0)*WALL_H+1.5))continue;if(Math.hypot(gi-it.i-.5,gj-it.j-.5)*T>2.2)continue;const ip=itemPen(ik,lp(F,gi,gj,(it.l||0)*WALL_H+.3));if(ip>0)return ip;}}
+    for(const[ik,it]of Object.entries(state.items)){if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs||!hit((it.l||0)*WALL_H,(it.l||0)*WALL_H+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2)continue;}const ip=itemPen(ik,lp(F,gi,gj,(it.l||0)*WALL_H+.3));if(ip>0)return ip;}}
   return 0;}
 /* the nearest built wall right beside you on your storey: its normal (pointing at you) and direction along it, for wall running */
 function wallNear(d,y,reach=.55){let best=null;

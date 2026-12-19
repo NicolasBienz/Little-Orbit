@@ -324,7 +324,7 @@ function applyPaste(plan){begin();changed();state.credits-=clip.lots.reduce((a,L
   for(const L of plan.lots){const id='L'+nid();state.lots[id]=L.rec;
     for(const w of L.src.walls){const n={...w,lot:id};delete n.door;delete n.bp;const k=wk(id,n.i,n.j,n.d,n.l);state.walls[k]=BP('walls',n);if(w.door){const dd={type:w.door.type};if(w.door.color!=null)dd.color=w.door.color;state.doors[k]=BP('doors',dd);}}
     for(const f of L.src.floors){const n={...f,lot:id};delete n.bp;state.floors[fk(id,f.i,f.j,f.l)]=BP('floors',n);}
-    for(const it of L.src.items){const n={...it,lot:id};delete n.bp;if(ITEM_BY[n.type]?.grow)n.t0=now;state.items[fk(id,n.i,n.j,n.l)]=BP('items',n);}}
+    for(const it of L.src.items){const n={...it,lot:id};delete n.bp;if(ITEM_BY[n.type]?.grow)n.t0=now;state.items[itemKeyFor(n)]=BP('items',n);}}
   for(const it of plan.items){if(!ITEM_BY[it.type])continue;const n={type:it.type,p:it.p.toArray(),f:it.f.toArray()};if(it.color!=null)n.color=it.color;if(ITEM_BY[it.type].grow)n.t0=now;state.items['f'+nid()]=BP('items',n);}
   rebuild();commit();renderTray();toast('Pasted',true);}
 function openSelPop(){const S=selContents(selArea.c,selArea.r);popSel={kind:'sel'};$('popT').textContent='Selection';$('popC').hidden=true;

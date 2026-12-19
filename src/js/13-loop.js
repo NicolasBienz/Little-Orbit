@@ -5,7 +5,7 @@ function frame(){
   if(document.body.classList.contains('quit')){clock.getDelta();requestAnimationFrame(frame);return;}   /* quit: nothing runs or draws */
   devTopUp();caveSync();
   hexG.visible=!!SET.hex&&!fp&&!intro;
-  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);wallCutStep(dt);debrisTick(dt);galCheck();hingeTick(dt);if(typeof monkeyUpdate==='function')monkeyUpdate(dt);try{diaryTick(dt);}catch(e){}if(typeof alienTunes==='function')alienTunes(dt);fineG.visible=!!SET.hex&&!fp;objIconsTick();/* the fine floor grid shows with G, in the builder */
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);if(state&&!state.grid&&(!window.modelsPending||t>20))try{gridMigrateNow();}catch(e){state.grid=1;console.warn(e);}wallCutStep(dt);debrisTick(dt);galCheck();hingeTick(dt);if(typeof monkeyUpdate==='function')monkeyUpdate(dt);try{diaryTick(dt);}catch(e){}if(typeof alienTunes==='function')alienTunes(dt);fineG.visible=(!!SET.hex||(tool==='item'&&!!hover&&!hover.free))&&!fp;/* also while you place something on a lot */objIconsTick();/* the fine floor grid shows with G, in the builder */
   const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
   const st=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
   if(fp){if(!fp.roll&&!ALS)fpStep(dt,fw,st);if(keys.has('KeyQ'))fpLook(-300*dt,0);}

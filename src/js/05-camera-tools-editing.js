@@ -134,7 +134,7 @@ const foot=new THREE.Mesh(new THREE.RingGeometry(.9,1,48).rotateX(-Math.PI/2),ri
 /* what follows the mouse while you place something: a blue (or red) see-through hologram for a new thing from the
    build menu; the real thing itself, exactly as it is (its size, length, colours), while you move one you've placed */
 function placeModel(def,extra,sz,bad){if(moving){const o=def.make({...moving.rec,...extra,p:undefined,f:undefined,rot:undefined,y:undefined,lot:extra.lot});o.traverse(m=>{if(m.isMesh&&m.material)m.material=m.material.clone();});return o;}
-  return ghostify(def.make({sz}),bad);}
+  return ghostify(def.make(extra.len?{sz,...extra}:{sz}),bad);}
 /* does a (long) sofa fit on a lot at rec (i, j, rot in quarter turns, len, off)? Every point along it must be on the lot,
    on a square that's free (apart from itself), with no wall between them. box: the squares it covers, for the highlight */
 function sofaLotFits(F,rec,selfKey){const th=(rec.rot||0)*Math.PI/2,ax=[Math.cos(th),-Math.sin(th)],az=[Math.sin(th),Math.cos(th)],SC=SOFA.SC;
@@ -245,18 +245,24 @@ function updateHover(){
   }
   if(tool==='item'){
     const def=ITEM_BY[itemType],poor=!moving&&stored(itemType)<=0&&state.credits<(def?.price||0);
-    if(P){const i=cl(Math.floor(P.gi),0,P.F.w-1),j=cl(Math.floor(P.gj),0,P.F.h-1),r4=Math.round(rot/2)%4,k=`i${P.lot},${i},${j},${itemType},${r4}`;if(k===hoverKey)return;hoverKey=k;
-      const sz=moving?.rec.sz||1,under=state.items[fk(P.lot,i,j,lvl)],top=itemType==='statue'&&sz<=ON_TOP_MAX&&under&&TOP_H[under.type]&&!state.items[fk(P.lot,i,j,lvl)+'|t']?TOP_H[under.type]:0;
-      /* a painting hangs on a wall of the tile instead of standing on it */
-      if(def.wall){const side=paintingSide(P.lot,i,j,lvl,r4),rec={lot:P.lot,i,j,l:lvl},taken=side>=0&&!!state.items[fk(P.lot,i,j,lvl)+'|w'+side],bad=side<0||taken||poor;hover={rec,bad,wall:side,why:side<0?'nowall':taken?'taken':''};
-        clearGhost();const o=ghostify(def.make(),bad);frameOnLot(o,P.F,i+.5,j+.5,lotY(rec)+.01,side<0?r4:side);ghost.add(o);setHL(P.F,i,j,i,j,bad);return;}
-      const rq=def.stairs?r4:(rot/2)%4,rec={lot:P.lot,i,j,l:lvl};let bad=(!!under&&!top)||poor||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),box=[i,j,i,j];
-      /* a long sofa covers several squares: all of them must be on the lot, free, and with no wall across it */
-      if(def.stretch&&!top){const sr=sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}),fit=sofaLotFits(P.F,{...rec,rot:rq,len:sr.len,off:sr.off},moving?.key);box=fit.box;if(!fit.ok)bad=true;}
-      /* a statue that's been made big needs room for its size (walls, ceiling, things round it) */
-      if(itemType==='statue'&&!top&&sz>1&&!freeOkSz(moving?.key||'~',{type:'statue',...rec},sz))bad=true;
-      hover={rec,bad,top};
-      clearGhost();const o=placeModel(def,{lot:P.lot},sz,bad);frameOnLot(o,P.F,i+.5,j+.5,lotY(rec)+.01+top,rq);ghost.add(o);setHL(P.F,box[0],box[1],box[2],box[3],bad);return;}
+    if(P){const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?.rec.sz||1;
+      /* a painting hangs on the wall of the tile nearest the mouse, slid along it a small square at a time */
+      if(def.wall){const sp=paintSpot(P.lot,P.F,P.gi,P.gj,lvl),k=`w${P.lot},${sp.rec.gx},${sp.rec.gy},${sp.side},${sp.bad}`;if(k===hoverKey)return;hoverKey=k;
+        const bad=sp.bad||poor;hover={rec:sp.rec,bad,wall:sp.side,why:sp.why||(poor?'poor':'')};
+        clearGhost();const o=ghostify(def.make(),bad);frameOnLot(o,P.F,sp.rec.gx,sp.rec.gy,lotY(sp.rec)+.01,sp.side<0?r4:sp.side);ghost.add(o);setHLRect(P.F,sp.hl,bad);return;}
+      /* everything else keeps to the small squares: as many as its real size covers, centred on the mouse */
+      const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...(ext?{len:ext.len,off:ext.off}:{})};
+      /* a small statue over a table goes on top of it, in its middle */
+      let top=0,tk=itemType==='statue'&&sz<=ON_TOP_MAX?lotTableAt(P.lot,lvl,P.gi,P.gj):null;if(tk&&state.items[tk+'|t'])tk=null;if(tk)top=TOP_H[state.items[tk].type];
+      const t=tk&&state.items[tk],c=t?itemC(t):snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:tileOf(P.F,c);
+      const rec={lot:P.lot,i,j,l:lvl,...(def.stairs||(t&&t.gx==null)?{}:{gx:c[0],gy:c[1]}),...(ext?{len:ext.len,off:ext.off}:{})};Object.assign(full,rec);
+      const k=`i${P.lot},${c[0]},${c[1]},${itemType},${rq},${top}`;if(k===hoverKey)return;hoverKey=k;
+      const fit=top?{ok:true,why:'',f:footRect(full)}:lotFits(P.F,full,moving?.key);
+      let bad=!fit.ok||poor||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;
+      /* a statue that's been made big also needs room up to the ceiling */
+      if(itemType==='statue'&&!top&&sz>1&&!freeOkSz(moving?.key||'~',full,sz)){bad=true;why=why||freeWhy;}
+      hover={rec,bad,top,why};
+      clearGhost();const o=placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{})},sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rq);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
     hl.visible=false;const dir=lvl?null:pickSphere();if(!dir){hideAll();hover=null;return;}
     const sz=moving?.rec.sz||1,tk=itemType==='statue'&&sz<=ON_TOP_MAX?tableUnder(dir):null,top=tk?TOP_H[state.items[tk].type]:0;
     const f=fFor(dir),r=Math.max(radOf(itemType)*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),bad=poor||!!def.stairs||(!top&&(def.bridge?!bridgeOk(dir,r):!freeOk(dir,r)));hover={dir,f,bad,free:1,top};
@@ -449,7 +455,7 @@ function shiftLot(id,di,dj){if(!di&&!dj)return;const W={},D={},Fl={},It={};
   for(const[k,d]of Object.entries(state.doors))if(state.walls[k]?.lot!==id)D[k]=d;
   for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id){W[k]=w;continue;}const n={...w,i:w.i+di,j:w.j+dj},nk=wk(id,n.i,n.j,n.d,n.l);W[nk]=n;if(state.doors[k])D[nk]=state.doors[k];}
   for(const[k,f]of Object.entries(state.floors)){if(f.lot!==id){Fl[k]=f;continue;}const n={...f,i:f.i+di,j:f.j+dj};Fl[fk(id,n.i,n.j,n.l)]=n;}
-  for(const[k,it]of Object.entries(state.items)){if(it.lot!==id){It[k]=it;continue;}const n={...it,i:it.i+di,j:it.j+dj};It[fk(id,n.i,n.j,n.l)]=n;}
+  for(const[k,it]of Object.entries(state.items)){if(it.lot!==id){It[k]=it;continue;}const n={...it,i:it.i+di,j:it.j+dj};if(n.gx!=null){n.gx+=di;n.gy+=dj;}It[itemKeyFor(n)]=n;}
   Object.assign(state,{walls:W,doors:D,floors:Fl,items:It});}
 function applyResize(id,side,k){if(!k)return;const R2=resized(id,side,k),why=resizeOk(id,side,k,R2);
   if(why)return toast({size:`Lots here can be 1 to ${maxSide()} tiles on a side`,busy:'Clear that strip of the lot first',room:'Not enough room · keep clear of water, other lots and things',money:'Not enough credits'}[why]);
@@ -510,18 +516,14 @@ function openPop(o,x,y){
 const STAT={r:.62,h:1.58};let freeWhy='';   // what stopped it, for the message
 function freeOkSz(key,rec,v){freeWhy='';if(rec.y)return true;/* on a table: its size is capped there (ON_TOP_MAX) */const r=STAT.r*v,top=STAT.h*v;
   if(!rec.lot){const d=new V3(...rec.p).normalize();if(!freeOk(d,radOf(rec.type)*v,key)){freeWhy=freeBlocker(d,radOf(rec.type)*v,key)||'a building or the water';return false;}for(const F of LF.values())if(insideLot(F,d,r)){freeWhy='a building';return false;}return true;}
-  const F=LF.get(rec.lot);if(!F)return true;const l=rec.l||0,cx=(rec.i+.5)*T,cy=(rec.j+.5)*T;
+  const F=LF.get(rec.lot);if(!F)return true;const l=rec.l||0,C0=itemC(rec),cx=C0[0]*T,cy=C0[1]*T,ci=Math.floor(C0[0]),cj=Math.floor(C0[1]);
   /* the storey above: any floor (or roof) over a tile it reaches, once it's taller than the room */
-  if(top>WALL_H-.06){const n=Math.ceil(r/T);for(let i=rec.i-n;i<=rec.i+n;i++)for(let j=rec.j-n;j<=rec.j+n;j++){
+  if(top>WALL_H-.06){const n=Math.ceil(r/T);for(let i=ci-n;i<=ci+n;i++)for(let j=cj-n;j<=cj+n;j++){
     const nx=Math.max(i*T,Math.min(cx,(i+1)*T)),ny=Math.max(j*T,Math.min(cy,(j+1)*T));if(Math.hypot(nx-cx,ny-cy)<r&&state.floors[fk(rec.lot,i,j,l+1)]){freeWhy='the ceiling';return false;}}}
-  /* walls on this storey: each sits on a tile edge (d 1: the line x = i, from j to j+1; d 0: the line y = j, from i to i+1) */
-  for(const w of Object.values(state.walls)){if(w.lot!==rec.lot||(w.l||0)!==l)continue;const ax=w.i*T,ay=w.j*T,bx=w.d===1?ax:ax+T,by=w.d===1?ay+T:ay;
-    const t=Math.max(0,Math.min(1,((cx-ax)*(bx-ax)+(cy-ay)*(by-ay))/(T*T))),dx=cx-(ax+(bx-ax)*t),dy=cy-(ay+(by-ay)*t);if(Math.hypot(dx,dy)<r+.06){freeWhy='a wall';return false;}}
-  /* the things on the tiles round it (paintings hang on walls, which are already checked; things on a table go with the table) */
-  for(const[k,it]of Object.entries(state.items)){if(k===key||k.startsWith(key+'|')||it.lot!==rec.lot||(it.l||0)!==l||it.y||/\|w\d$/.test(k))continue;
-    if(Math.hypot((it.i+.5)*T-cx,(it.j+.5)*T-cy)<r+Math.min(radRec(it),.9)-.05){freeWhy='the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase();return false;}}
+  /* walls and the things round it: the small squares it covers at that size (it may reach past the lot's edge) */
+  {const fr=lotFits(F,{...rec,sz:v},key,{edge:false});if(!fr.ok){freeWhy=fr.why;return false;}}
   /* and what's just outside the lot */
-  const d=lp(F,rec.i+.5,rec.j+.5,0).normalize(),b=freeBlocker(d,r,key);if(b){freeWhy=b;return false;}return true;}
+  const d=lp(F,C0[0],C0[1],0).normalize(),b=freeBlocker(d,r,key);if(b){freeWhy=b;return false;}return true;}
 function freeBlocker(d,r,skip){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip)continue;if(d.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return 'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase();}return '';}   /* the loose thing in the way, if any */
 /* ---------- floating object icons (Sims style): put in storage, sell ---------- */
 const OI={el:null,sel:null};
@@ -544,10 +546,18 @@ function objIconsTick(){if(!OI.sel||!OI.el||OI.el.hidden)return;const o=OI.sel.k
    it's the way it faces. Stairs turn 90° (their steps line up with the floor squares); paintings stay flat on their wall */
 function rotateItem(key){const rec=state.items[key],def=rec&&ITEM_BY[rec.type];if(!def||rec.bp)return false;
   if(def.wall){toast('Paintings hang flat on their wall');return false;}
-  begin();
-  if(rec.lot){const step=def.stairs?1:.5;rec.rot=(((rec.rot||0)+step)%4+4)%4;}
-  else{const up=new V3(...rec.p).normalize(),f=rec.f?new V3(...rec.f):basisAt(up)[0];f.applyAxisAngle(up,-Math.PI/4);f.addScaledVector(up,-f.dot(up)).normalize();rec.f=f.toArray();}
-  changed();removeObj('items',key);addObj('items',key,rec);commit();sfx('pick');return true;}
+  if(rec.lot){const step=def.stairs?1:.5,r=(((rec.rot||0)+step)%4+4)%4,F=LF.get(rec.lot);
+    /* on a lot it keeps to the small squares: turned, it may cover others (a long thing turns about its middle), and they must be free */
+    let n={...rec,rot:r};if(F&&!def.stairs&&!rec.y){const f=footRect(rec),q=fitNear(F,rec,key,(f.x0+f.x1)/2,(f.y0+f.y1)/2,r),fit=q.fit;n=q.m;
+      if(!fit.ok){toast(fit.why==='edge'?'No room to turn it here · it would go off the lot':`No room to turn it here · ${fit.why} is in the way`);return false;}}
+    const nk=itemKeyFor(n);begin();changed();
+    if(nk!==key){delete state.items[key];removeObj('items',key);
+      /* what stands on it goes with it */
+      const tk=key+'|t',t=state.items[tk];if(t){delete state.items[tk];removeObj('items',tk);const m={...t,i:n.i,j:n.j};if(n.gx!=null){m.gx=n.gx;m.gy=n.gy;}state.items[nk+'|t']=m;addObj('items',nk+'|t',m);}}
+    else removeObj('items',key);
+    state.items[nk]=n;addObj('items',nk,n);commit();sfx('pick');if(SOFA.sel===key)sofaSelect(nk);return nk;}
+  begin();{const up=new V3(...rec.p).normalize(),f=rec.f?new V3(...rec.f):basisAt(up)[0];f.applyAxisAngle(up,-Math.PI/4);f.addScaledVector(up,-f.dot(up)).normalize();rec.f=f.toArray();}
+  changed();removeObj('items',key);addObj('items',key,rec);commit();sfx('pick');return key;}
 function closePop(){sofaDeselect();objIcons(null);if(!popSel)return;$('pop').hidden=true;popSel=null;}
 $('pop').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!popSel)return;

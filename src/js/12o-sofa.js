@@ -49,6 +49,9 @@ function sofaDragMove(d){const rec=state.items[d.key],o=objs.items.get(d.key);if
   if(rec.lot){const fW=fixed*SOFA.SC,k=cl(Math.round(d.side*(subLine(x*SOFA.SC)-fW)/SUB),...SOFA_CELLS);len=k*SUB/SOFA.SC;}
   /* growing stops short of walls and other things: rays from the fixed end along the sofa, at two heights across its depth */
   if(len>d.len0){const room=sofaRoom(d,o,fixed);if(len>room){len=Math.max(d.len0,rec.lot?Math.floor(room*SOFA.SC/SUB+1e-6)*SUB/SOFA.SC:Math.floor(room*20)/20);if(!d.blockT||performance.now()-d.blockT>1500){d.blockT=performance.now();toast('Something is in the way');}}}
+  /* on a lot the squares it grows onto must be free and on the lot too */
+  if(rec.lot&&len>d.len0){const F=LF.get(rec.lot);let cut=false;while(F&&len>d.len0+1e-6&&!lotFits(F,{...rec,len,off:fixed+d.side*len/2},d.key).ok){len=Math.max(d.len0,len-SUB/SOFA.SC);cut=true;}
+    if(cut&&(!d.blockT||performance.now()-d.blockT>1500)){d.blockT=performance.now();toast('Something is in the way');}}
   if(len===rec.len)return;
   rec.len=len;rec.off=fixed+d.side*len/2;d.moved=true;
   const now=performance.now();if(now-d.t<50)return;d.t=now;removeObj('items',d.key);addObj('items',d.key,rec);sofaShowHandles();
