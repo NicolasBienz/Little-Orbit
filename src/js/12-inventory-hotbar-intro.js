@@ -30,12 +30,24 @@ function bagSync(){const r=profile.res,h=profile.hot;let o=profile.bag;if(!Array
   for(const[k]of INV){if((r[k]||0)>0&&!h.includes(k)&&!o.includes(k)){const i=o.indexOf(null);if(i>=0)o[i]=k;}}}
 let invHold=null;
 const nameOf=k=>INV.find(x=>x[0]===k)?.[1]||k;
-function renderBag(){bagSync();const r=profile.res;$('invBag').innerHTML=profile.bag.map((k,i)=>`<div class="bs${k?stackCls(r[k]):''}${invHold&&invHold.w==='G'&&invHold.i===i?' lift':''}" data-w="G" data-i="${i}" ${k?`draggable="true" title="${esc(nameOf(k))}${r[k]>=1e3?' · '+fmt(r[k]):''}"`:''}>${k?`${ICON[k]||'•'}${r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}`:''}</div>`).join('');}
-const slotGet=(w,i)=>w==='H'?profile.hot[i]:profile.bag[i],slotSet=(w,i,k)=>{if(w==='H')profile.hot[i]=k;else profile.bag[i]=k;};
-function slotMove(a,b){if(a.w===b.w&&a.i===b.i)return;const ka=slotGet(a.w,a.i),kb=slotGet(b.w,b.i);slotSet(b.w,b.i,ka);slotSet(a.w,a.i,kb);profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0);saveProfile();sfx('pick');}
+/* sorting the bag: your own order (as you arranged it), most items first, or most valuable item first (an item's own
+   worth, not the whole stack's: its credit value where it has one, otherwise 1). Ties keep your order. Sorting only
+   changes what you see; your arrangement stays as it was */
+const BAG_SORTS=[['mine','Your order'],['count','Most items'],['worth','Most worth']];
+const ITEM_WORTH={};   // credit value of one of each inventory item, as they get one
+const itemWorth=k=>ITEM_WORTH[k]??ITEM_BY[k]?.value??1;
+function bagView(){const o=profile.bag,m=profile.bagSort||'mine';if(m==='mine')return o;const r=profile.res,ks=o.map((k,i)=>[k,i]).filter(x=>x[0]);
+  ks.sort((a,b)=>(m==='count'?(r[b[0]]||0)-(r[a[0]]||0):itemWorth(b[0])-itemWorth(a[0]))||a[1]-b[1]);const v=ks.map(x=>x[0]);while(v.length<o.length)v.push(null);return v;}
+function renderBag(){bagSync();const r=profile.res,V=bagView(),m=profile.bagSort||'mine';
+  $('invBag').innerHTML=`<div class="bagSort" role="group" aria-label="Sort the bag">${BAG_SORTS.map(([id,nm])=>`<button data-sort="${id}" class="${id===m?'on':''}" aria-pressed="${id===m}">${nm}</button>`).join('')}</div>`+V.map((k,i)=>`<div class="bs${k?stackCls(r[k]):''}${invHold&&invHold.w==='G'&&invHold.i===i?' lift':''}" data-w="G" data-i="${i}" ${k?`draggable="true" title="${esc(nameOf(k))}${r[k]>=1e3?' · '+fmt(r[k]):''}"`:''}>${k?`${ICON[k]||'•'}${r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}`:''}</div>`).join('');}
+/* a bag slot as you see it (sorted or not) maps back onto your own arrangement */
+const slotGet=(w,i)=>w==='H'?profile.hot[i]:bagView()[i],slotSet=(w,i,k)=>{if(w==='H'){profile.hot[i]=k;return;}
+  if(!profile.bagSort||profile.bagSort==='mine'){profile.bag[i]=k;return;}
+  const was=bagView()[i],j=was?profile.bag.indexOf(was):profile.bag.indexOf(null);if(j>=0)profile.bag[j]=k;};
+function slotMove(a,b){if(a.w===b.w&&a.i===b.i)return;if(a.w==='G'&&b.w==='G'&&profile.bagSort&&profile.bagSort!=='mine'){toast('Switch to “Your order” to rearrange the bag');return;}const ka=slotGet(a.w,a.i),kb=slotGet(b.w,b.i);slotSet(b.w,b.i,ka);slotSet(a.w,a.i,kb);profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0);saveProfile();sfx('pick');}
 function slotClick(w,i){if(!invHold){const k=slotGet(w,i);if(!k)return;invHold={w,i,k};const el=$('heldStack');el.innerHTML=`${ICON[k]||'•'}`;el.hidden=false;}
   else{slotMove(invHold,{w,i});invHold=null;$('heldStack').hidden=true;}hotSig='';renderHot();renderBag();}
-$('invBag').addEventListener('click',e=>{const b=e.target.closest('.bs');if(b)slotClick('G',+b.dataset.i);});
+$('invBag').addEventListener('click',e=>{const s=e.target.closest('[data-sort]');if(s){profile.bagSort=s.dataset.sort;saveProfile();renderBag();sfx('pick');return;}const b=e.target.closest('.bs');if(b)slotClick('G',+b.dataset.i);});
 let slotDrag=null;
 for(const host of[$('invBag'),$('hotbar')]){
   host.addEventListener('dragstart',e=>{const b=e.target.closest('.bs,.hs');if(!b)return;slotDrag={w:b.classList.contains('hs')?'H':'G',i:+b.dataset.i};e.dataTransfer.setData('text/plain','slot');e.dataTransfer.effectAllowed='move';});

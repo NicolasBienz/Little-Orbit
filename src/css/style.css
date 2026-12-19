@@ -125,7 +125,7 @@ body.inrocket #hotbar,body.inrocket #fpbar,body.inrocket #cross,body.inrocket #p
 .ritem button{border:1px solid var(--line);border-radius:6px;padding:6px 12px}#rinvBag .ritem{opacity:.95}
 #introInv{position:absolute;pointer-events:auto;border-radius:8px;font-weight:600;left:50%;bottom:calc(7% - 40px);transform:translateX(-50%);padding:9px 20px;background:rgba(9,9,22,.75);border:1px solid var(--line);color:#fff;font-size:15px;display:none}
 #quest{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);display:none;z-index:4;padding:10px 18px;border-radius:10px;background:rgba(10,20,30,.78);border:1px solid #ffd84a;color:#fff;font-size:16px;font-weight:600;text-align:center;pointer-events:none}body.fp #quest.on{display:block}#quest kbd{display:inline-block;padding:1px 7px;margin:0 2px;border-radius:4px;background:#ffd84a;color:#222;font:inherit}
-:root{--sl:clamp(34px,calc((100vh - 190px)/9.7),54px);--bagH:calc(var(--sl)*8 + 54px)}
+:root{--sl:clamp(34px,calc((100vh - 226px)/9.7),54px);--bagH:calc(var(--sl)*8 + 90px)}   /* + the sort row (30px and its gap) */
 #inv{position:fixed;left:0;right:0;bottom:14px;z-index:7;display:flex;justify-content:center;align-items:flex-end;gap:14px;pointer-events:none;transform:translateY(calc(100% + 30px));visibility:hidden;transition:transform .5s cubic-bezier(.2,.85,.25,1),visibility 0s linear .55s}
 body.invopen #inv{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.2,.85,.25,1),visibility 0s}#inv>*{pointer-events:auto}
 #invBag{display:grid;grid-template-columns:repeat(6,var(--sl));grid-auto-rows:var(--sl);gap:6px;padding:6px;border-radius:12px;background:rgba(8,10,20,.72);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(4px)}
@@ -467,3 +467,9 @@ body.quit #c{visibility:hidden}
 #hotbar .hs.tierM,#invBag .bs.tierM,.stGrid .slot.tierM{background:linear-gradient(160deg,rgba(170,90,255,.6),rgba(90,30,160,.5));border-color:rgba(205,150,255,.85)}
 #hotbar .hs.tierB,#invBag .bs.tierB,.stGrid .slot.tierB{background:linear-gradient(160deg,rgba(255,215,80,.75),rgba(190,120,10,.6));border-color:rgba(255,230,140,.95);box-shadow:0 0 10px rgba(255,200,60,.45)}
 #hotbar .hs.on.tierK,#hotbar .hs.on.tierM,#hotbar .hs.on.tierB{box-shadow:0 0 0 2px var(--cy),0 0 10px rgba(0,229,255,.35)}
+
+/* the bag's sort buttons, a row across the top of the bag */
+#invBag .bagSort{grid-column:1/-1;display:flex;gap:6px;height:28px;align-self:center}
+#invBag .bagSort button{flex:1;font:600 12px system-ui;color:#cfd6e6;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:7px;cursor:pointer;padding:0 6px}
+#invBag .bagSort button:hover{border-color:rgba(0,229,255,.6)}#invBag .bagSort button.on{color:#fff;background:rgba(0,229,255,.2);border-color:var(--cy)}
+#invBag{grid-template-rows:30px}
