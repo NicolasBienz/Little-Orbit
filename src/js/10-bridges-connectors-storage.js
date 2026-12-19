@@ -266,7 +266,7 @@ function stClick(w,k,right){const I=invOf(w);
   sfx('pick');saveProfile();save();renderHeld();renderRinv();renderInv();renderTray();}
 function renderRinv(){if($('rinv').hidden)return;const keys=ST_KEYS();
   for(const[w,id]of[['S','rinvList'],['B','rinvBag']]){const I=invOf(w),list=keys.filter(k=>(I[k]||0)>0);
-    $(id).innerHTML=list.length?list.map(k=>`<div class="slot" data-k="${k}" title="${esc(stName(k))}"><span class="ic">${stIcon(k)}</span><b>${I[k]}</b><span>${esc(stName(k))}</span></div>`).join(''):'<p class="rnote" style="grid-column:1/-1">Empty.</p>';}}
+    $(id).innerHTML=list.length?list.map(k=>`<div class="slot${stackCls(I[k])}" data-k="${k}" title="${esc(stName(k))}${I[k]>=1e3?' · '+fmt(I[k]):''}"><span class="ic">${stIcon(k)}</span><b>${stackTxt(I[k])}</b><span>${esc(stName(k))}</span></div>`).join(''):'<p class="rnote" style="grid-column:1/-1">Empty.</p>';}}
 $('rkInv').onclick=()=>{$('rocket').hidden=true;openRinv();};
 $('rinvX').onclick=()=>{dropHeldBack();$('rinv').hidden=true;canvas.focus();};
 $('introInv').onclick=openRinv;

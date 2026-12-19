@@ -17,7 +17,7 @@ function hotSync(){let ch=false;const h=profile.hot;for(let i=0;i<6;i++)if(h[i]&
   profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0&&(h.includes(k)||(profile.hotSeen||[]).includes(k)));return ch;}
 let hotSig='';
 function renderHot(){hotSync();const r=profile.res,sig=JSON.stringify([profile.hot,profile.hotSel,profile.hot.map(k=>k&&r[k])]);if(sig===hotSig)return;hotSig=sig;
-  $('hotbar').innerHTML=profile.hot.map((k,i)=>`<div class="hs${i===(profile.hotSel||0)?' on':''}${invHold&&invHold.w==='H'&&invHold.i===i?' lift':''}" data-i="${i}" ${k?'draggable="true"':''} title="${k?INV.find(x=>x[0]===k)[1]:'Empty'}"><i>${i+1}</i>${k?ICON[k]||'•':''}${k&&r[k]>1?`<b>${r[k]}</b>`:''}</div>`).join('');}
+  $('hotbar').innerHTML=profile.hot.map((k,i)=>`<div class="hs${i===(profile.hotSel||0)?' on':''}${k?stackCls(r[k]):''}${invHold&&invHold.w==='H'&&invHold.i===i?' lift':''}" data-i="${i}" ${k?'draggable="true"':''} title="${k?INV.find(x=>x[0]===k)[1]+(r[k]>=1e3?' · '+fmt(r[k]):''):'Empty'}"><i>${i+1}</i>${k?ICON[k]||'•':''}${k&&r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}</div>`).join('');}
 function hotSelect(i){profile.hotSel=i;hotSig='';renderHot();saveProfile();const k=profile.hot[i],el=$('hotbarName');el.textContent=k?INV.find(x=>x[0]===k)[1]:'Empty hand';el.style.opacity=1;clearTimeout(hotSelect.t);hotSelect.t=setTimeout(()=>el.style.opacity=0,1200);}
 /* using a tool you own picks its slot, so you see it in your hand */
 function hotUse(k){const i=profile.hot.indexOf(k);if(i>=0&&i!==profile.hotSel)hotSelect(i);}
@@ -30,7 +30,7 @@ function bagSync(){const r=profile.res,h=profile.hot;let o=profile.bag;if(!Array
   for(const[k]of INV){if((r[k]||0)>0&&!h.includes(k)&&!o.includes(k)){const i=o.indexOf(null);if(i>=0)o[i]=k;}}}
 let invHold=null;
 const nameOf=k=>INV.find(x=>x[0]===k)?.[1]||k;
-function renderBag(){bagSync();const r=profile.res;$('invBag').innerHTML=profile.bag.map((k,i)=>`<div class="bs${invHold&&invHold.w==='G'&&invHold.i===i?' lift':''}" data-w="G" data-i="${i}" ${k?`draggable="true" title="${esc(nameOf(k))}"`:''}>${k?`${ICON[k]||'•'}${r[k]>1?`<b>${r[k]}</b>`:''}`:''}</div>`).join('');}
+function renderBag(){bagSync();const r=profile.res;$('invBag').innerHTML=profile.bag.map((k,i)=>`<div class="bs${k?stackCls(r[k]):''}${invHold&&invHold.w==='G'&&invHold.i===i?' lift':''}" data-w="G" data-i="${i}" ${k?`draggable="true" title="${esc(nameOf(k))}${r[k]>=1e3?' · '+fmt(r[k]):''}"`:''}>${k?`${ICON[k]||'•'}${r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}`:''}</div>`).join('');}
 const slotGet=(w,i)=>w==='H'?profile.hot[i]:profile.bag[i],slotSet=(w,i,k)=>{if(w==='H')profile.hot[i]=k;else profile.bag[i]=k;};
 function slotMove(a,b){if(a.w===b.w&&a.i===b.i)return;const ka=slotGet(a.w,a.i),kb=slotGet(b.w,b.i);slotSet(b.w,b.i,ka);slotSet(a.w,a.i,kb);profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0);saveProfile();sfx('pick');}
 function slotClick(w,i){if(!invHold){const k=slotGet(w,i);if(!k)return;invHold={w,i,k};const el=$('heldStack');el.innerHTML=`${ICON[k]||'•'}`;el.hidden=false;}

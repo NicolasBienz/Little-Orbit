@@ -461,3 +461,9 @@ body.quit #c{visibility:hidden}
 #diary .dMarks button:hover{transform:translateY(2px)}#diary .dMarks button.on{transform:translateY(-6px);filter:brightness(1.12)}
 #diary .dMarks b{font:600 15px "Segoe Print","Bradley Hand","Comic Sans MS",cursive;letter-spacing:1px;white-space:nowrap}#diary .dMarks span{font-size:18px}
 #diary .dX{all:unset;cursor:pointer;position:absolute;top:-14px;right:-14px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#2a170a;color:#f1e6cc;font-size:16px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+
+/* inventory stacks: the bigger the stack, the richer the slot (12v): grey under 1k, blue under 1M, purple under 1B, gold from 1B */
+#hotbar .hs.tierK,#invBag .bs.tierK,.stGrid .slot.tierK{background:linear-gradient(160deg,rgba(70,140,255,.55),rgba(30,70,170,.45));border-color:rgba(130,180,255,.8)}
+#hotbar .hs.tierM,#invBag .bs.tierM,.stGrid .slot.tierM{background:linear-gradient(160deg,rgba(170,90,255,.6),rgba(90,30,160,.5));border-color:rgba(205,150,255,.85)}
+#hotbar .hs.tierB,#invBag .bs.tierB,.stGrid .slot.tierB{background:linear-gradient(160deg,rgba(255,215,80,.75),rgba(190,120,10,.6));border-color:rgba(255,230,140,.95);box-shadow:0 0 10px rgba(255,200,60,.45)}
+#hotbar .hs.on.tierK,#hotbar .hs.on.tierM,#hotbar .hs.on.tierB{box-shadow:0 0 0 2px var(--cy),0 0 10px rgba(0,229,255,.35)}

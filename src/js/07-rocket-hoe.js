@@ -6,7 +6,7 @@ let profile=(()=>{try{const p=JSON.parse(localStorage.getItem(PKEY)||'null');if(
 const maxPlanet=(L=profile.level)=>L<1?20:L===1?60:L===2?100:L===3?150:200+50*(L-4);
 const upCost=n=>n<=1?{wood:10,stone:0,food:0}:{wood:4+3*(n-1),stone:2+2*(n-1),food:3+3*(n-1)};
 let profT=null;
-function saveProfile(){profile.savedAt=Date.now();try{localStorage.setItem(PKEY,JSON.stringify(profile));}catch(e){}renderLevel();
+function saveProfile(){profile.savedAt=Date.now();/* a stack holds at most 1 trillion */for(const k in profile.res)if(profile.res[k]>1e12)profile.res[k]=1e12;try{localStorage.setItem(PKEY,JSON.stringify(profile));}catch(e){}renderLevel();
   clearTimeout(profT);profT=setTimeout(()=>{if(cloudReady)writeChain=writeChain.then(()=>cloud.doc(`data/users/${uid}/profile`).set({p:JSON.stringify(profile),savedAt:profile.savedAt})).catch(()=>{});},2000);}
 /* level 2: the parked rocket swaps to the repaired model (once you're out of it, so the cabin view isn't disturbed) */
 function rkRefit(){if(rkInside||flight){setTimeout(rkRefit,500);return;}const R0=rocketObj();if(!R0?.o)return;R0.o.traverse(o=>{if(o.userData.rk&&o.userData.rk!=='junk'&&o.userData.rk!==rkFixedKind())swapRocket(o,rkFixedKind());});}

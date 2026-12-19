@@ -470,6 +470,12 @@ body.quit #c{visibility:hidden}
 #diary .dMarks button:hover{transform:translateY(2px)}#diary .dMarks button.on{transform:translateY(-6px);filter:brightness(1.12)}
 #diary .dMarks b{font:600 15px "Segoe Print","Bradley Hand","Comic Sans MS",cursive;letter-spacing:1px;white-space:nowrap}#diary .dMarks span{font-size:18px}
 #diary .dX{all:unset;cursor:pointer;position:absolute;top:-14px;right:-14px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#2a170a;color:#f1e6cc;font-size:16px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+
+/* inventory stacks: the bigger the stack, the richer the slot (12v): grey under 1k, blue under 1M, purple under 1B, gold from 1B */
+#hotbar .hs.tierK,#invBag .bs.tierK,.stGrid .slot.tierK{background:linear-gradient(160deg,rgba(70,140,255,.55),rgba(30,70,170,.45));border-color:rgba(130,180,255,.8)}
+#hotbar .hs.tierM,#invBag .bs.tierM,.stGrid .slot.tierM{background:linear-gradient(160deg,rgba(170,90,255,.6),rgba(90,30,160,.5));border-color:rgba(205,150,255,.85)}
+#hotbar .hs.tierB,#invBag .bs.tierB,.stGrid .slot.tierB{background:linear-gradient(160deg,rgba(255,215,80,.75),rgba(190,120,10,.6));border-color:rgba(255,230,140,.95);box-shadow:0 0 10px rgba(255,200,60,.45)}
+#hotbar .hs.on.tierK,#hotbar .hs.on.tierM,#hotbar .hs.on.tierB{box-shadow:0 0 0 2px var(--cy),0 0 10px rgba(0,229,255,.35)}
 </style>
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -2663,7 +2669,7 @@ let profile=(()=>{try{const p=JSON.parse(localStorage.getItem(PKEY)||'null');if(
 const maxPlanet=(L=profile.level)=>L<1?20:L===1?60:L===2?100:L===3?150:200+50*(L-4);
 const upCost=n=>n<=1?{wood:10,stone:0,food:0}:{wood:4+3*(n-1),stone:2+2*(n-1),food:3+3*(n-1)};
 let profT=null;
-function saveProfile(){profile.savedAt=Date.now();try{localStorage.setItem(PKEY,JSON.stringify(profile));}catch(e){}renderLevel();
+function saveProfile(){profile.savedAt=Date.now();/* a stack holds at most 1 trillion */for(const k in profile.res)if(profile.res[k]>1e12)profile.res[k]=1e12;try{localStorage.setItem(PKEY,JSON.stringify(profile));}catch(e){}renderLevel();
   clearTimeout(profT);profT=setTimeout(()=>{if(cloudReady)writeChain=writeChain.then(()=>cloud.doc(`data/users/${uid}/profile`).set({p:JSON.stringify(profile),savedAt:profile.savedAt})).catch(()=>{});},2000);}
 /* level 2: the parked rocket swaps to the repaired model (once you're out of it, so the cabin view isn't disturbed) */
 function rkRefit(){if(rkInside||flight){setTimeout(rkRefit,500);return;}const R0=rocketObj();if(!R0?.o)return;R0.o.traverse(o=>{if(o.userData.rk&&o.userData.rk!=='junk'&&o.userData.rk!==rkFixedKind())swapRocket(o,rkFixedKind());});}
@@ -4000,7 +4006,7 @@ function stClick(w,k,right){const I=invOf(w);
   sfx('pick');saveProfile();save();renderHeld();renderRinv();renderInv();renderTray();}
 function renderRinv(){if($('rinv').hidden)return;const keys=ST_KEYS();
   for(const[w,id]of[['S','rinvList'],['B','rinvBag']]){const I=invOf(w),list=keys.filter(k=>(I[k]||0)>0);
-    $(id).innerHTML=list.length?list.map(k=>`<div class="slot" data-k="${k}" title="${esc(stName(k))}"><span class="ic">${stIcon(k)}</span><b>${I[k]}</b><span>${esc(stName(k))}</span></div>`).join(''):'<p class="rnote" style="grid-column:1/-1">Empty.</p>';}}
+    $(id).innerHTML=list.length?list.map(k=>`<div class="slot${stackCls(I[k])}" data-k="${k}" title="${esc(stName(k))}${I[k]>=1e3?' · '+fmt(I[k]):''}"><span class="ic">${stIcon(k)}</span><b>${stackTxt(I[k])}</b><span>${esc(stName(k))}</span></div>`).join(''):'<p class="rnote" style="grid-column:1/-1">Empty.</p>';}}
 $('rkInv').onclick=()=>{$('rocket').hidden=true;openRinv();};
 $('rinvX').onclick=()=>{dropHeldBack();$('rinv').hidden=true;canvas.focus();};
 $('introInv').onclick=openRinv;
@@ -4277,7 +4283,7 @@ function hotSync(){let ch=false;const h=profile.hot;for(let i=0;i<6;i++)if(h[i]&
   profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0&&(h.includes(k)||(profile.hotSeen||[]).includes(k)));return ch;}
 let hotSig='';
 function renderHot(){hotSync();const r=profile.res,sig=JSON.stringify([profile.hot,profile.hotSel,profile.hot.map(k=>k&&r[k])]);if(sig===hotSig)return;hotSig=sig;
-  $('hotbar').innerHTML=profile.hot.map((k,i)=>`<div class="hs${i===(profile.hotSel||0)?' on':''}${invHold&&invHold.w==='H'&&invHold.i===i?' lift':''}" data-i="${i}" ${k?'draggable="true"':''} title="${k?INV.find(x=>x[0]===k)[1]:'Empty'}"><i>${i+1}</i>${k?ICON[k]||'•':''}${k&&r[k]>1?`<b>${r[k]}</b>`:''}</div>`).join('');}
+  $('hotbar').innerHTML=profile.hot.map((k,i)=>`<div class="hs${i===(profile.hotSel||0)?' on':''}${k?stackCls(r[k]):''}${invHold&&invHold.w==='H'&&invHold.i===i?' lift':''}" data-i="${i}" ${k?'draggable="true"':''} title="${k?INV.find(x=>x[0]===k)[1]+(r[k]>=1e3?' · '+fmt(r[k]):''):'Empty'}"><i>${i+1}</i>${k?ICON[k]||'•':''}${k&&r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}</div>`).join('');}
 function hotSelect(i){profile.hotSel=i;hotSig='';renderHot();saveProfile();const k=profile.hot[i],el=$('hotbarName');el.textContent=k?INV.find(x=>x[0]===k)[1]:'Empty hand';el.style.opacity=1;clearTimeout(hotSelect.t);hotSelect.t=setTimeout(()=>el.style.opacity=0,1200);}
 /* using a tool you own picks its slot, so you see it in your hand */
 function hotUse(k){const i=profile.hot.indexOf(k);if(i>=0&&i!==profile.hotSel)hotSelect(i);}
@@ -4290,7 +4296,7 @@ function bagSync(){const r=profile.res,h=profile.hot;let o=profile.bag;if(!Array
   for(const[k]of INV){if((r[k]||0)>0&&!h.includes(k)&&!o.includes(k)){const i=o.indexOf(null);if(i>=0)o[i]=k;}}}
 let invHold=null;
 const nameOf=k=>INV.find(x=>x[0]===k)?.[1]||k;
-function renderBag(){bagSync();const r=profile.res;$('invBag').innerHTML=profile.bag.map((k,i)=>`<div class="bs${invHold&&invHold.w==='G'&&invHold.i===i?' lift':''}" data-w="G" data-i="${i}" ${k?`draggable="true" title="${esc(nameOf(k))}"`:''}>${k?`${ICON[k]||'•'}${r[k]>1?`<b>${r[k]}</b>`:''}`:''}</div>`).join('');}
+function renderBag(){bagSync();const r=profile.res;$('invBag').innerHTML=profile.bag.map((k,i)=>`<div class="bs${k?stackCls(r[k]):''}${invHold&&invHold.w==='G'&&invHold.i===i?' lift':''}" data-w="G" data-i="${i}" ${k?`draggable="true" title="${esc(nameOf(k))}${r[k]>=1e3?' · '+fmt(r[k]):''}"`:''}>${k?`${ICON[k]||'•'}${r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}`:''}</div>`).join('');}
 const slotGet=(w,i)=>w==='H'?profile.hot[i]:profile.bag[i],slotSet=(w,i,k)=>{if(w==='H')profile.hot[i]=k;else profile.bag[i]=k;};
 function slotMove(a,b){if(a.w===b.w&&a.i===b.i)return;const ka=slotGet(a.w,a.i),kb=slotGet(b.w,b.i);slotSet(b.w,b.i,ka);slotSet(a.w,a.i,kb);profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0);saveProfile();sfx('pick');}
 function slotClick(w,i){if(!invHold){const k=slotGet(w,i);if(!k)return;invHold={w,i,k};const el=$('heldStack');el.innerHTML=`${ICON[k]||'•'}`;el.hidden=false;}
@@ -6150,6 +6156,42 @@ let lastBoardP=null;
 /* height while riding: a hand's width over whatever is below (ground, a floor, or the water's surface) */
 function boardHover(dt,gh,surf){const top=Math.max(fpGround(fp.p,fp.y,.6),gh),base=waterDist(fp.p)<0?Math.max(top,surf):top,want=base+BOARD.H;
   fp.y+=(want-fp.y)*Math.min(1,dt*12);fp.vy=0;fp.gnd=fp.y;fp.wr=null;fp.roll=null;}
+/* ---------- money makes itself: anything on your farm that earns credits (crops, the apple tree, chickens) pays out the
+   moment it's ready, without being clicked: the credits, its food and any seeds it drops (apple seeds) go straight to
+   you, and it starts growing again. While you were away it kept going: every time it would have been ready counts.
+   A gold "+₵" floats up off it. Visiting someone else's planet, nothing there pays you.
+   Also here: inventory stacks go up to 1 trillion, shown short (999, then 1k … 999k, 1M, 1B, 1T) on a background that
+   says how big the stack is (grey under 1k, blue under 1M, purple under 1B, gold from 1B up) ---------- */
+const STACK_MAX=1e12;
+/* 999 · 1k … 999k · 1M … 999M · 1B … 999B · 1T (rounded down, so it never shows "1000k") */
+function stackTxt(n){n=Math.floor(n||0);if(n<1e3)return String(n);for(const[v,s]of[[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'k']])if(n>=v)return Math.floor(n/v)+s;return String(n);}
+function stackCls(n){return n>=1e9?' tierB':n>=1e6?' tierM':n>=1e3?' tierK':'';}
+/* what earns money when it's ready: has a growing time and a value, and isn't a raw resource (wood, stone, birdseed) */
+const earns=d=>!!(d&&d.grow&&d.value&&!d.res&&d.cat==='farm');
+function autoHarvest(){if(!state||!state.items||(state.visit&&state.visit!=='nhome'))return;const now=Date.now(),R_=profile.res;let got=0,any=false;
+  for(const[k,rec]of Object.entries(state.items)){const d=ITEM_BY[rec.type];if(!earns(d)||rec.bp)continue;
+    const per=d.grow*1000;let n;
+    if(!rec.t0)n=1;else{n=Math.floor((now-rec.t0)/per);if(n<1)continue;}
+    n=Math.min(n,1e7);
+    const money=d.value*n;state.credits+=money;got+=money;
+    R_.food=Math.min(STACK_MAX,(R_.food||0)+(FOOD[rec.type]||1)*n);
+    if(rec.type==='apple'){let s=0;if(n<=30){for(let i=0;i<n;i++)if(Math.random()<.35)s++;}else s=Math.round(n*.35);if(s)R_.appleseed=Math.min(STACK_MAX,(R_.appleseed||0)+s);}
+    rec.t0=rec.t0?rec.t0+n*per:now;any=true;
+    const o=objs.items.get(k);if(o)moneyPop(o,money);}
+  if(any){sfx('pick');saveProfile();commit();renderInv();}}
+setInterval(()=>{try{autoHarvest();}catch(e){console.warn('autoHarvest',e);}},1000);
+/* "+₵30" in gold, floating up off the thing that earned it */
+const MPOP=[];
+function moneyPop(o,v){const c=document.createElement('canvas');c.width=256;c.height=96;const x=c.getContext('2d');x.font='bold 56px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';
+  const t='+₵'+(v>=1e3?stackTxt(v):v);x.lineWidth=10;x.strokeStyle='rgba(40,25,0,.85)';x.strokeText(t,128,50);x.fillStyle='#ffd43b';x.fillText(t,128,50);
+  const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));
+  o.updateMatrixWorld(true);const p=o.getWorldPosition(new V3()),up=p.clone().normalize();s.position.copy(p).addScaledVector(up,1.6);s.scale.set(1.2,.45,1);scene.add(s);MPOP.push({s,up,t:0});
+  if(MPOP.length===1)requestAnimationFrame(moneyPopTick);}
+let mpLast=0;
+function moneyPopTick(ts){const dt=Math.min(.05,mpLast?(ts-mpLast)/1000:.016);mpLast=ts;
+  for(let i=MPOP.length-1;i>=0;i--){const P=MPOP[i];P.t+=dt;P.s.position.addScaledVector(P.up,dt*.9);P.s.material.opacity=Math.max(0,1-Math.max(0,P.t-.9)/.8);
+    if(P.t>1.7){P.s.removeFromParent();P.s.material.map.dispose();P.s.material.dispose();MPOP.splice(i,1);}}
+  if(MPOP.length)requestAnimationFrame(moneyPopTick);else mpLast=0;}
 /* ---------- loop ---------- */
 applyLevel();rebuild();commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
