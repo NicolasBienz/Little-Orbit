@@ -86,13 +86,17 @@ const lhash=(s)=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;re
 function logWallRects(rec,F,rects,g,holes){const set=rec.style==='log'?LOGC:LOGM;if(!set.ready)return false;const B=logBatch(set),L=(rec.l||0)*WALL_H,up=F.c,d=LOG_D,dir=rec.d?1:0,ext=.2/T,seed0=lhash(wk(rec.lot,rec.i,rec.j,rec.d,rec.l));
   /* where the wall carries on straight into the next piece, the logs stop flush (overlapping logs flicker) */
   const nb=(di)=>!!state.walls[wk(rec.lot,rec.d?rec.i:rec.i+di,rec.d?rec.j+di:rec.j,rec.d,rec.l)],cont0=nb(-1),cont1=nb(1);
+  /* where this wall's end meets the middle of a straight wall running across it (a T), its logs stop just short of that wall's
+     middle (11 cm), inside its logs, instead of poking out through it or showing in the grooves between them; only a real corner of the building (an L) shows crossed log ends */
+  const W=(i,j,d)=>!!state.walls[wk(rec.lot,i,j,d,rec.l)],thru=(x,y)=>rec.d?(W(x-1,y,0)&&W(x,y,0)):(W(x,y-1,1)&&W(x,y,1));
+  const thru0=thru(rec.i,rec.j),thru1=rec.d?thru(rec.i,rec.j+1):thru(rec.i+1,rec.j);
   for(const[t0,t1,y0,y1]of rects){const m=new THREE.Mesh(wallGeo(F,rec,t0,t1,y0,y1,.1,0),CHINK);m.userData.own=1;g.add(m);}
   const at=(t,Y)=>lp(F,rec.d?rec.i:rec.i+t,rec.d?rec.j+t:rec.j,Y);
   /* every course runs the whole wall, as if there were no opening (same logs, same look); a door or window then just cuts
      its stretch out of the courses it crosses (holes: [t0, t1, y0, y1], heights from this storey's floor) */
   const Y0=Math.min(...rects.map(r=>r[2])),Y1=Math.max(...rects.map(r=>r[3])),n=Math.ceil(WALL_H/d)+1;
   for(let k=-1;k<n;k++){const c=L+(dir?k*d:d/2+k*d);if(c<Y0-d*.26||c>=Y1-d*.26)continue;
-    const a=cont0?0:-ext,b=cont1?1:1+ext,s=seed0+k*7,hh=d*(1.14+(s%4)*.015),rev=k%2;
+    const a=cont0?0:thru0?.055:-ext,b=cont1?1:thru1?.945:1+ext,s=seed0+k*7,hh=d*(1.14+(s%4)*.015),rev=k%2;
     /* alternate which end is thick, like a real stack of logs */
     const X=t=>(rev?(b-t):(t-a))/(b-a)-.5;let keep=null;
     for(const[h0,h1,hy0,hy1]of holes||[]){if(c<L+hy0-d*.26||c>=L+hy1-d*.26)continue;const xa=Math.min(X(h0),X(h1)),xb=Math.max(X(h0),X(h1));
