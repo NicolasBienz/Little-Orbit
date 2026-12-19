@@ -103,14 +103,16 @@ const LITTLE_GLSL=`{vec3 o=transformed,p=o;vLo=o;
    teeth and red shoes keep their texture exactly; the game's lighting does the shading */
 const LITTLE_SKIN=`{vec3 dn=normalize(vLo-vec3(-.046,.8,-.077));float face=smoothstep(.235,.215,length(vLo-vec3(-.046,.8,-.077)))*smoothstep(.0,.25,dn.z);
   vec3 cc=diffuseColor.rgb;float lm=dot(cc,vec3(.2126,.7152,.0722)),sat=max(cc.r,max(cc.g,cc.b))-min(cc.r,min(cc.g,cc.b));
-  float k=smoothstep(.16,.11,lm)*smoothstep(.07,.035,sat)*(1.-face);diffuseColor.rgb=mix(cc,vec3(.0215,.0205,.0235),k);}`;
+  /* his skin colour (uSkin, chosen in Customize). On the front of his head only the grey skin texels change: his eyes
+     and mouth are drawn in pure black there, and stay black */
+  float dk=smoothstep(.16,.11,lm)*smoothstep(.07,.035,sat),k=dk*((1.-face)+face*smoothstep(.003,.008,lm));diffuseColor.rgb=mix(cc,uSkin,k);}`;
 function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,T={little:1};
   const root=new THREE.Group(),mov=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(mov);mov.add(hips);hips.add(body);body.add(head);
-  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0}};
+  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')}};
   L.traverse(o=>{if(!o.isMesh)return;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3});
     m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uPiR,uPiL,uKick,uSpread,uFlut;\nattribute float aPart,aSide;\nvarying vec3 vLo;\n'+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
-      sh.fragmentShader='varying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN);};
-    m.customProgramCacheKey=()=>'little';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;mov.add(k);});
+      sh.fragmentShader='uniform vec3 uSkin;\nvarying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN);};
+    m.customProgramCacheKey=()=>'little2';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;mov.add(k);});
   /* a head the size of the classic one, where his is, for hats: his head is .2 across, its middle .81 up */
   const hk=.2*S/.29;head.scale.setScalar(hk);head.position.y=.81*S-.27*hk;
   dressToon(body,head,{...C,top:'none'});
