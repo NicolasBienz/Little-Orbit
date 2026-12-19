@@ -42,6 +42,9 @@ the texture to 1024 JPEG and names the mesh), then `node tools/pack_textured.mjs
 `loadModel('<name>','<name>.json',sc=>{bake world matrices into geometry; ...})`. Models with no skeleton (monkey,
 alien, Little) are animated in the vertex shader with `onBeforeCompile`.
 
+Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, thumbs_up, crossed_fingers) are in
+`models/hands/*.glb`, split from the user's sheet by `blender/hands9/split_hands.py` (see its README). Not embedded yet.
+
 ## Map of src/js
 
 - 00 renderer, sky · 01 textures · 02 models + item catalog `ITEM_BY` `{id,name,cat,th,price,make(rec)}`, `MODEL`
