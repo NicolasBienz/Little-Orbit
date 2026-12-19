@@ -59,15 +59,22 @@ function sofaRoom(d,o,fixed){const ax=new V3().setFromMatrixColumn(o.matrixWorld
   for(const y of[.12,.45])for(const z of[-.36,0,.36]){const p0=o.localToWorld(new V3(fixed,y,z+zo));
     const rc=new THREE.Raycaster(p0,ax,0,SOFA.MAX*SOFA.SC+.5);const h=rc.intersectObjects(targets,true).find(h=>h.object.visible&&!h.object.material?.transparent);
     if(h)room=Math.min(room,h.distance/SOFA.SC-.03);}
-  /* walls, from the house plans: each wall's line in the sofa's own frame, clipped to the band the sofa covers (its
-     depth, plus half a wall's thickness); the sofa stops where its end would reach the nearest one */
-  const band=.42+.1/SOFA.SC;
+  /* walls, from the house plans, in the sofa's own frame (x along it, z across its depth, which is .42 either side):
+     - a wall crossing the sofa's path ahead of the growing end stops it, half a wall short; that includes one the end
+       touches or pokes into (before, a sofa pushed flush against a wall could stretch straight through it);
+     - a wall running along the sofa only stops it if it lies inside the sofa's depth: one at its back or front (the
+       sofa against a wall) never does, so a sofa can still stretch along the wall it stands against */
+  const HD=.42,WT=.1/SOFA.SC;
   for(const w of Object.values(state.walls)){const F=LF.get(w.lot);if(!F)continue;const[e0,e1]=edgeEnds(w),Y=(w.l||0)*WALL_H+.3;
     const A=o.worldToLocal(lp(F,...e0,Y)),B=o.worldToLocal(lp(F,...e1,Y));if(Math.max(A.y,B.y)<-.5||Math.min(A.y,B.y)>1.6)continue;
-    A.z-=zo;B.z-=zo;let t0=0,t1=1;const dz=B.z-A.z;if(Math.abs(dz)<1e-6){if(Math.abs(A.z)>band)continue;}else{let ta=(-band-A.z)/dz,tb=(band-A.z)/dz;if(ta>tb)[ta,tb]=[tb,ta];t0=Math.max(0,ta);t1=Math.min(1,tb);if(t0>t1)continue;}
-    const xa=A.x+(B.x-A.x)*t0,xb=A.x+(B.x-A.x)*t1,near=Math.min(d.side*(xa-fixed),d.side*(xb-fixed)),far=Math.max(d.side*(xa-fixed),d.side*(xb-fixed));
-    if(far<=0)continue;/* behind the fixed end */if(near<d.len0-.02)continue;/* already overlapping it: don't trap the sofa */
-    room=Math.min(room,near-.1/SOFA.SC-.02);}
+    A.z-=zo;B.z-=zo;const dx=B.x-A.x,dz=B.z-A.z;
+    if(Math.abs(dz)<Math.abs(dx)){/* along the sofa */if(Math.abs((A.z+B.z)/2)>HD-.02)continue;
+      const lo=Math.min(d.side*(A.x-fixed),d.side*(B.x-fixed)),hi=Math.max(d.side*(A.x-fixed),d.side*(B.x-fixed));if(hi<=0)continue;
+      room=Math.min(room,Math.max(0,lo)-WT-.02);continue;}
+    /* across it: where it crosses the sofa's depth band */
+    let t0=Math.max(0,(-(HD+WT)-A.z)/dz),t1=Math.min(1,((HD+WT)-A.z)/dz);if(t0>t1)[t0,t1]=[Math.max(0,((HD+WT)-A.z)/dz),Math.min(1,(-(HD+WT)-A.z)/dz)];if(t0>t1)continue;
+    const xa=A.x+dx*t0,xb=A.x+dx*t1,near=Math.min(d.side*(xa-fixed),d.side*(xb-fixed));if(near<d.len0*.5)continue;/* in the half by the end that stays put (or behind it): not in the growing end's way. One the growing end touches or already pokes into does count */
+    room=Math.min(room,near-WT-.02);}
   return room;}
 function sofaDragEnd(d){const rec=state.items[d.key];if(!rec)return;
   const cost=Math.round((( rec.len||2)-d.len0)*SOFA.SC*SOFA.PER_M);
