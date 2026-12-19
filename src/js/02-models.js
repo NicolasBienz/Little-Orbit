@@ -107,6 +107,14 @@ function rockGeo(s,seed=0){const g0=new THREE.DodecahedronGeometry(s,0),g=g0.ind
 const MODEL={},modelWait={};
 /* the rocket you fly: patched with planks at level 1, good as new (the intact model) from level 2 */
 function rkFixedKind(){try{return(profile.level||0)>=2?'intact':'patched';}catch(e){return'patched';}}
+/* the farm table, made in Blender (blender/table/make_table.py): planks, apron, splayed legs, an H stretcher, hand-painted
+   grain. Its texture is near-white, tinted with the wood colour chosen for it; a dark back-face shell draws its ink line */
+var TABLE_M={},TABLE_INK=null;
+function tableModel(g,c){useModel('table',sc=>{const src=sc.getObjectByName('Table')||sc.children.find(o=>o.isMesh);if(!src)return;
+  const m=new THREE.Mesh(src.geometry,TABLE_M[c]||(TABLE_M[c]=new THREE.MeshStandardMaterial({color:c,map:src.material.map,roughness:.85,metalness:0})));m.castShadow=m.receiveShadow=true;g.add(m);
+  if(!TABLE_INK){const ge=new THREE.BufferGeometry();ge.setAttribute('position',src.geometry.attributes.position);if(src.geometry.index)ge.setIndex(src.geometry.index);smoothSeamNormals(ge);
+    const mt=TOOL_INK.clone();mt.uniforms.uW.value=.011;TABLE_INK={ge,mt};}
+  const k=new THREE.Mesh(TABLE_INK.ge,TABLE_INK.mt);k.userData.ink=1;k.castShadow=false;g.add(k);});}
 function useModel(name,cb){if(MODEL[name])cb(MODEL[name]);else(modelWait[name]=modelWait[name]||[]).push(cb);}
 /* the models (made in Blender) are stored inside this page, so nothing has to be fetched */
 /* packed models store positions and normals as small whole numbers. Recomputing normals adds up tiny per-face values,
@@ -116,7 +124,7 @@ function floatGeo(g){for(const k of['position','normal']){const a=g.attributes[k
 function loadModel(name,file,prep){const el=document.getElementById('model-'+file.replace(/\.json$/,''));if(!el){console.warn('missing model',file);return;}
   window.modelsPending=(window.modelsPending||0)+1;
   const bin=atob(el.textContent.trim()),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-  const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(u8.buffer,'',gl=>{gl.scene.traverse(o=>{if(o.isMesh){floatGeo(o.geometry);o.geometry.computeVertexNormals();}});prep(gl.scene);MODEL[name]=gl.scene;window.modelsPending--;(modelWait[name]||[]).splice(0).forEach(f=>f(gl.scene));const ids={tree:['pine'],apple:['apple'],logs:['logstairs','logbridge','longlogbridge']}[name];if(ids&&typeof iconFor==='function'){setTimeout(()=>{ids.forEach(id=>iconFor(ITEM_BY[id]));try{renderTray();}catch(e){}},0);}},err=>console.warn(file,err));}
+  const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(u8.buffer,'',gl=>{gl.scene.traverse(o=>{if(o.isMesh){floatGeo(o.geometry);o.geometry.computeVertexNormals();}});prep(gl.scene);MODEL[name]=gl.scene;window.modelsPending--;(modelWait[name]||[]).splice(0).forEach(f=>f(gl.scene));const ids={tree:['pine'],apple:['apple'],table:['table'],logs:['logstairs','logbridge','longlogbridge']}[name];if(ids&&typeof iconFor==='function'){setTimeout(()=>{ids.forEach(id=>iconFor(ITEM_BY[id]));try{renderTray();}catch(e){}},0);}},err=>console.warn(file,err));}
 {const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;};
   /* leaf: midrib, side veins and a slightly darker rim, multiplied over each leaf's own colour */
   const leafTex=tex(128,256,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(0,0,0,.16)');g.addColorStop(.18,'rgba(0,0,0,0)');g.addColorStop(.82,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.16)');x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -127,7 +135,8 @@ function loadModel(name,file,prep){const el=document.getElementById('model-'+fil
     let yy=0,xx=px;while(yy<h){yy+=8+Math.random()*10;xx+=(Math.random()-.5)*4;x.lineTo(xx,yy);}x.stroke();}});
   barkTex.wrapS=barkTex.wrapT=THREE.RepeatWrapping;
   const barkM=new THREE.MeshStandardMaterial({vertexColors:true,map:barkTex,roughness:.95}),leafM=new THREE.MeshStandardMaterial({vertexColors:true,map:leafTex,side:THREE.DoubleSide,roughness:.62});
-  loadModel('bush','bush.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});});   /* flowering bushes (12p-plants.js) */
+  loadModel('table','table.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh)o.geometry.applyMatrix4(o.matrixWorld);});});   /* the farm table (blender/table) */
+loadModel('bush','bush.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});});   /* flowering bushes (12p-plants.js) */
   loadModel('tree','tree.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o.name.startsWith('Leaves')?leafM:barkM;}));
   /* apple tree (an Earth tree, from seeds you brought): its own bark, glossy leaves, waxy apples */
   const appleLeafM=new THREE.MeshStandardMaterial({vertexColors:true,map:leafTex,side:THREE.DoubleSide,roughness:.45,color:new THREE.Color(1.9,1.9,1.6)}),appleM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.05});
@@ -330,8 +339,8 @@ const ITEMS=[
  {id:'hay',name:'Hay bale',cat:'farm',th:'earth',price:40,make(){const g=new THREE.Group();cy(g,.42,1.1,STRAW,0,.42,0).rotation.z=Math.PI/2;for(const x of[-.25,.25]){const b=ring(g,.43,.02,WOOD_D,.42);b.rotation.set(0,Math.PI/2,0);b.position.x=x;}return g;}},
  /* home */
  {id:'bed',name:'Wooden bed',cat:'home',th:'earth',price:300,colors:FABRIC,make(rec){const g=new THREE.Group();bx(g,1.05,.35,1.8,WOOD,0,.2,0);bx(g,.95,.15,1.7,WHITE,0,.43,0);bx(g,.97,.1,1.1,tint(rec,FABRIC),0,.52,.3);bx(g,.6,.1,.3,WHITE,0,.56,-.62);bx(g,1.05,.75,.08,WOOD_D,0,.55,-.88);return g;}},
- {id:'table',name:'Farm table',cat:'home',th:'earth',price:140,colors:WOODS,make(rec){const g=new THREE.Group();bx(g,1.3,.08,.8,tint(rec,WOODS),0,.75,0);for(const x of[-.55,.55])for(const z of[-.3,.3])bx(g,.08,.75,.08,WOOD_D,x,.375,z);
-   cy(g,.06,.12,mat(0xd8d0c0),.3,.85,.1);sp(g,RED,-.25,.83,-.1,.08);return g;}},
+ {id:'table',name:'Farm table',cat:'home',th:'earth',price:140,colors:WOODS,make(rec){const g=new THREE.Group();tableModel(g,col(rec,WOODS));
+   cy(g,.06,.12,mat(0xd8d0c0),.3,.85,.1);sp(g,RED,-.25,.87,-.1,.08);return g;}},
  {id:'bench',name:'Bench',cat:'home',th:'earth',price:80,colors:WOODS,make(rec){const g=new THREE.Group(),w=tint(rec,WOODS);bx(g,1.5,.08,.45,w,0,.45,0);bx(g,1.5,.3,.06,w,0,.78,-.2);for(const x of[-.65,.65]){bx(g,.08,.45,.4,WOOD_D,x,.22,0);bx(g,.06,.4,.06,WOOD_D,x,.65,-.2);}return g;}},
  {id:'barrel',name:'Barrel',cat:'home',th:'earth',price:50,colors:WOODS,make(rec){const g=new THREE.Group();cy(g,.35,.9,tint(rec,WOODS),0,.45,0);ring(g,.36,.02,IRON,.15);ring(g,.36,.02,IRON,.75);return g;}},
  {id:'bathtub',name:'Clawfoot bathtub',cat:'home',th:'earth',price:260,make(){const g=new THREE.Group(),P=mat(0xf4f1ea);bx(g,1.55,.48,.78,P,0,.46,0);bx(g,1.62,.07,.84,P,0,.71,0);bx(g,1.36,.03,.6,mat(0x9fd6ea),0,.69,0);

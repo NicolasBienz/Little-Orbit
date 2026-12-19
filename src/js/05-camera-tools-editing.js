@@ -149,7 +149,7 @@ function sofaLotFits(F,rec,selfKey){const th=(rec.rot||0)*Math.PI/2,ax=[Math.cos
     for(const n of[b+1<P[a].length?P[a][b+1]:null,a+1<P.length?P[a+1][b]:null])if(n)for(const[w0,w1]of walls)if(cross(q,n,w0,w1))ok=false;}
   if(i0>i1){i0=i1=rec.i;j0=j1=rec.j;}return{ok,box:[Math.max(0,i0),Math.max(0,j0),Math.min(F.w-1,i1),Math.min(F.h-1,j1)]};}
 const clearGhost=()=>{for(const c of ghost.children)if(c.userData.disp)c.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});ghost.clear();};
-const ghostify=(o,bad)=>{o.traverse(m=>{if(m.isMesh)m.material=bad?ghostBad:ghostOk;});return o;};
+const ghostify=(o,bad)=>{o.traverse(m=>{if(m.userData.ink)m.visible=false;else if(m.isMesh)m.material=bad?ghostBad:ghostOk;});return o;};
 const hideAll=()=>{if(hoverKey){hoverKey='';clearGhost();}hl.visible=marker.visible=foot.visible=false;};
 function setHL(F,i0,j0,i1,j1,bad){const l=[];for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)l.push([i,j]);hl.geometry.dispose();hl.geometry=lotGeo(F,l,lvl*WALL_H+.07,false,2);hlMat.color.set(bad?0xff3355:0x19f0ff).multiplyScalar(.6);hl.visible=true;}
 function placeMarker(F,gi,gj){marker.position.copy(lp(F,gi,gj,lvl*WALL_H+.08));marker.quaternion.setFromUnitVectors(new V3(0,1,0),lotUp(F,gi,gj,lvl*WALL_H));marker.visible=true;}
