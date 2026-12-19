@@ -102,7 +102,8 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
       camera.position.copy(cp);camera.up.copy(U);camera.lookAt(fp.front&&!fp.inRocket?eye.clone().addScaledVector(U,-.15):eye.clone().addScaledVector(look,1.5));}
     else if(fp.roll){const k=Math.min(1,fp.roll.t/ROLL_T),e=k<.5?2*k*k:1-2*(1-k)*(1-k),a=-e*Math.PI*2,rt=new V3().crossVectors(fh,U).normalize();
       const lk=look.clone().applyAxisAngle(rt,a),up=U.clone().applyAxisAngle(rt,a);camera.position.copy(eye).addScaledVector(U,-.95*Math.sin(Math.PI*k));camera.up.copy(up);camera.lookAt(camera.position.clone().add(lk));}
-    else{camera.position.copy(eye);camera.up.copy(U);camera.lookAt(eye.add(look));}}
+    else{camera.position.copy(eye);camera.up.copy(U);camera.lookAt(eye.add(look));}
+    zenCam(U,fh);}
   else{if(!focusR)focusR=R;focusR+=(R+lvl*WALL_H-focusR)*Math.min(1,dt*6);focus=cam.f.clone().multiplyScalar(focusR);
     camera.position.copy(focus).addScaledVector(cam.t,-Math.cos(cam.pitch)*cam.dist).addScaledVector(cam.f,Math.sin(cam.pitch)*cam.dist);camera.up.copy(cam.f);camera.lookAt(focus);}
   const right=new V3().crossVectors(ct,cf);

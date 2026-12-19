@@ -482,3 +482,5 @@ body.quit #c{visibility:hidden}
 .buyCard h3{margin:0 0 8px;color:#3cff9a}.buyCard p{margin:0 0 16px;line-height:1.45}
 .buyRow{display:flex;gap:10px}.buyRow button{flex:1;padding:10px;border-radius:10px;border:0;font:inherit;font-weight:700;cursor:pointer;background:#3cff9a;color:#08130d}
 .buyRow button.no{background:rgba(255,255,255,.1);color:#fff}
+/* meditating (12x): on a wide screen the Esc menu moves right and the player floats on the left, unblurred */
+@media (min-width:900px){body.zenOn #menuWrap{justify-content:flex-end;padding-right:5vw;background:linear-gradient(90deg,rgba(4,8,18,0) 30%,rgba(4,8,18,.55) 62%);backdrop-filter:none}}

@@ -67,6 +67,10 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 12w lot things on the 3×3 small squares: `rec.gx/gy` (tile units; none = tile middle), `footRect` (squares covered,
   from the model's measured size), `snapOrigin`, `lotFits` (lot edge, walls, other things), `itemKeyFor` (always use it
   for lot item keys), `paintSpot` (paintings slide along walls), `gridMigrateNow` (old saves, once models are loaded)
+- 12x meditating: while the Esc menu is open (walking only) the player floats up cross-legged (`ZEN.e` 0..1 → `st.zen` for
+  `toonAnim`; Little uses the shader uniform `uZen`), a glow ring under him, the camera orbits out front (`zenCam`, called at the
+  end of the walking camera in 05) and wide screens frame him left of the menu (`setViewOffset`, CSS `body.zenOn`).
+  For future enemies: `playerIgnored()` is true after `ZEN_IGNORE_DELAY` (5) seconds of meditating, false once the menu closes
 - 13c Intergalactic Corner Store (desert city world, theme 'desert', `makeStoreWorld`, city items `ctower`/`cboard`/`csale`/
   `cactus` with `city:1`, animated ads `ADS`/`cityTick`, lots for sale bought with E at a sign (`storeSignNear`/`storeBuy`), one per
   player; `storeCheck` (from commit) puts back any change outside your own lot). Helpers there are functions/vars: commit

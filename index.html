@@ -491,6 +491,8 @@ body.quit #c{visibility:hidden}
 .buyCard h3{margin:0 0 8px;color:#3cff9a}.buyCard p{margin:0 0 16px;line-height:1.45}
 .buyRow{display:flex;gap:10px}.buyRow button{flex:1;padding:10px;border-radius:10px;border:0;font:inherit;font-weight:700;cursor:pointer;background:#3cff9a;color:#08130d}
 .buyRow button.no{background:rgba(255,255,255,.1);color:#fff}
+/* meditating (12x): on a wide screen the Esc menu moves right and the player floats on the left, unblurred */
+@media (min-width:900px){body.zenOn #menuWrap{justify-content:flex-end;padding-right:5vw;background:linear-gradient(90deg,rgba(4,8,18,0) 30%,rgba(4,8,18,.55) 62%);backdrop-filter:none}}
 </style>
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -2056,7 +2058,8 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
       camera.position.copy(cp);camera.up.copy(U);camera.lookAt(fp.front&&!fp.inRocket?eye.clone().addScaledVector(U,-.15):eye.clone().addScaledVector(look,1.5));}
     else if(fp.roll){const k=Math.min(1,fp.roll.t/ROLL_T),e=k<.5?2*k*k:1-2*(1-k)*(1-k),a=-e*Math.PI*2,rt=new V3().crossVectors(fh,U).normalize();
       const lk=look.clone().applyAxisAngle(rt,a),up=U.clone().applyAxisAngle(rt,a);camera.position.copy(eye).addScaledVector(U,-.95*Math.sin(Math.PI*k));camera.up.copy(up);camera.lookAt(camera.position.clone().add(lk));}
-    else{camera.position.copy(eye);camera.up.copy(U);camera.lookAt(eye.add(look));}}
+    else{camera.position.copy(eye);camera.up.copy(U);camera.lookAt(eye.add(look));}
+    zenCam(U,fh);}
   else{if(!focusR)focusR=R;focusR+=(R+lvl*WALL_H-focusR)*Math.min(1,dt*6);focus=cam.f.clone().multiplyScalar(focusR);
     camera.position.copy(focus).addScaledVector(cam.t,-Math.cos(cam.pitch)*cam.dist).addScaledVector(cam.f,Math.sin(cam.pitch)*cam.dist);camera.up.copy(cam.f);camera.lookAt(focus);}
   const right=new V3().crossVectors(ct,cf);
@@ -3803,13 +3806,13 @@ function newToon(){const C=TOON.cfg,T={},get=n=>TOON.tpl.getObjectByName(n).geom
   Object.assign(T,{root,hips,body,head,eyes,smile,oh,gl,sh,arms,legs,t:0,ph:0,blink:0,nextBlink:2,look:new THREE.Vector2(),lookT:new THREE.Vector2(),nextLook:1.5,air:0,land:0,sq:1,sqv:0});
   return T;}
 /* ---------- cartoon animation: idle bob, springy strut, squash-and-stretch jumps, paddling ---------- */
-const _v=[new V3(),new V3(),new V3(),new V3(),new V3(),new V3(),new V3(),new V3()];
+const _v=[new V3(),new V3(),new V3(),new V3(),new V3(),new V3(),new V3(),new V3()],_zv=new V3();
 /* breaststroke key poses, in the body's own space (x out to the side, y toward the head, z toward the belly):
    glide with arms ahead, sweep out, pull in under the chest, shoot forward again; the legs frog-kick as the arms recover */
 const BS_ARM=[[0,.06,.8,.06],[.3,.38,.64,.08],[.55,.15,.36,.22],[.75,.08,.52,.14],[1,.06,.8,.06]];
 const BS_LEG=[[0,.06,-.48,-.02],[.45,.07,-.46,-.02],[.68,.2,-.2,-.22],[.83,.36,-.42,-.06],[1,.06,-.48,-.02]];
 function bsKey(K,p){for(let i=0;i<K.length-1;i++)if(p<=K[i+1][0]){const a=K[i],b=K[i+1],t=(p-a[0])/(b[0]-a[0]),e=t*t*(3-2*t);return[a[1]+(b[1]-a[1])*e,a[2]+(b[2]-a[2])*e,a[3]+(b[3]-a[3])*e];}return K[0].slice(1);}
-function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleAnim(T,dt,st);return;}T.t+=dt;const roll=st.roll,wall=st.wall||0,flip=roll!=null?roll:st.flip,sp=st.swim?0:wall?1:st.speed,air=st.air&&!st.swim&&!wall;
+function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleAnim(T,dt,st);return;}T.t+=dt;const z=st.zen||0;   /* z: meditating (Esc menu, 12x), 0 to 1 */const roll=st.roll,wall=st.wall||0,flip=roll!=null?roll:st.flip,sp=st.swim?0:wall?1:st.speed,air=st.air&&!st.swim&&!wall;
   T.ph+=dt*(st.swim?5:4+sp*7)*Math.max(sp,st.swim?.6:.0001);const s=Math.sin(T.ph),c=Math.cos(T.ph);
   /* landing squash: a spring on the body's height scale */
   if(T.air&&!air){T.sqv-=2.6;}T.air=air;
@@ -3821,14 +3824,17 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleA
   /* wall run: lean out from the wall, chest forward · double jump: a full forward somersault */
   if(wall){T.hips.rotation.z=wall*.42;T.hips.rotation.x=.22;}
   if(st.sit){T.hips.position.y=.32;T.hips.rotation.x=-.06;T.hips.rotation.z=0;T.hips.scale.set(1,1,1);}   /* sitting: down on the cushion, leaning back a touch */
+  /* meditating: sitting up straight in the air, breathing slowly */
+  if(z>0){T.hips.position.y+=(.44-T.hips.position.y)*z;T.hips.rotation.x*=1-z;T.hips.rotation.z*=1-z;const b=1+.02*Math.sin(T.t*1.3);T.hips.scale.set(T.hips.scale.x+(1-T.hips.scale.x)*z,T.hips.scale.y+(b-T.hips.scale.y)*z,T.hips.scale.z+(1-T.hips.scale.z)*z);}
   const dj=roll!=null?'flip':TOON.cfg.dj||'flip';T.hips.rotation.y=0;
   if(flip!=null){const e=flip<.5?2*flip*flip:1-2*(1-flip)*(1-flip);if(dj==='flip'){T.hips.rotation.x=e*Math.PI*2;T.hips.position.y+=(roll!=null?-.42:.4)*Math.sin(Math.PI*flip);}   /* a roll tumbles low along the ground, a double jump flips high */else if(dj==='spin'){T.hips.rotation.y=e*Math.PI*2;T.hips.position.y+=.12*Math.sin(Math.PI*flip);}else T.hips.position.y+=.1*Math.sin(Math.PI*flip);}
   T.head.rotation.x=(flip!=null?0:-T.hips.rotation.x*.6)+(sp>.05?Math.sin(T.ph*2+.6)*.06:Math.sin(T.t*1.7)*.03);T.head.rotation.z=sp>.05?-s*.08:Math.sin(T.t*.9)*.04;if(st.swim){const bp=T.bs%1;T.head.rotation.x=-.85-.4*Math.max(0,Math.sin((bp-.4)/.4*Math.PI));T.head.rotation.z=0;}T.head.position.y=.47+(air&&st.vy>0?.03:0);
   /* sitting: the body keeps still, the head turns towards where you look (up to 90° either side) and tips up or down a little */
   if(st.sit){T.head.rotation.y=st.headYaw||0;T.head.rotation.x=-(st.headPitch||0)*.45;T.head.rotation.z=0;}else T.head.rotation.y=0;
+  if(z>0){T.head.rotation.x+=(.14+.02*Math.sin(T.t*1.3)-T.head.rotation.x)*z;T.head.rotation.z*=1-z;}   /* meditating: head bowed a little */
   /* face: blinking, glancing, an "O" mouth in the air */
   T.blink-=dt;if(T.blink<-.12){T.nextBlink-=dt;if(T.nextBlink<0){T.blink=.12;T.nextBlink=1.6+Math.random()*3.4;}}
-  const lid=T.blink>0?Math.max(.08,Math.abs(T.blink/.06-1)):1;T.nextLook-=dt;if(T.nextLook<0){T.lookT.set((Math.random()-.5)*1.4,(Math.random()-.5)*.8);T.nextLook=1+Math.random()*2.5;}
+  const lid=(T.blink>0?Math.max(.08,Math.abs(T.blink/.06-1)):1)*(1-z)+.07*z;   /* eyes closed while meditating */T.nextLook-=dt;if(T.nextLook<0){T.lookT.set((Math.random()-.5)*1.4,(Math.random()-.5)*.8);T.nextLook=1+Math.random()*2.5;}
   if(sp>.2||air)T.lookT.set(0,air?.6:0);T.look.lerp(T.lookT,Math.min(1,dt*10));
   for(const e of T.eyes){e.scale.y=lid*(air?1.12:1);const u=e.userData;u.pupil.position.x=T.look.x*.025*u.s;u.pupil.position.y=T.look.y*.03*u.s;u.shine.position.x=-.012*u.s+T.look.x*.025*u.s;}
   T.oh.visible=air&&flip==null;T.smile.visible=!T.oh.visible;
@@ -3856,8 +3862,10 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleA
     if(wall)foot.set(sx*.11+wall*.09,.16+Math.max(0,lc)*.22,ls*.3);
     if(st.sit)foot.set(sx*.13,.08,.5);   /* sitting: feet on the floor in front of the seat */
     if(flip!=null){if(dj==='flip')anchor(sx*.09,-.17,.18,foot);else if(dj==='spin')foot.set(sx*.06,.12,0);else foot.set(sx*.3,.1+.05*Math.sin(Math.PI*flip),0);}
-    const kneeOut=st.sit?_v[2].set(hip.x,hip.y+.02,.5):_v[2].copy(hip).lerp(foot,.5).add(_v[3].set(sx*(st.swim?.13:.04),st.swim?.05:0,st.swim?-.02:.09+(air?.08:0)));bendHose(T.legs[i],hip,_v[4].copy(foot).add(_v[5].set(0,.02,.0)),kneeOut);
-    T.sh[i].position.copy(foot);T.sh[i].rotation.x=air?-.4:sp>.05?-ls*.35*sp:0;T.sh[i].scale.setScalar(1);
+    /* meditating: legs crossed, each foot tucked in under the other knee, knees out wide */
+    if(z>0)foot.lerp(_zv.set(-sx*.09,T.hips.position.y-.15+(i?.045:0),.27),z);
+    const kneeOut=st.sit?_v[2].set(hip.x,hip.y+.02,.5):_v[2].copy(hip).lerp(foot,.5).add(_v[3].set(sx*(st.swim?.13:.04),st.swim?.05:0,st.swim?-.02:.09+(air?.08:0)));if(z>0)kneeOut.lerp(_zv.set(sx*.34,T.hips.position.y-.06,.22),z);bendHose(T.legs[i],hip,_v[4].copy(foot).add(_v[5].set(0,.02,.0)),kneeOut);
+    T.sh[i].position.copy(foot);T.sh[i].rotation.x=air?-.4:sp>.05?-ls*.35*sp:0;T.sh[i].rotation.x*=1-z;T.sh[i].rotation.y=-sx*1.25*z;T.sh[i].scale.setScalar(1);
     /* arms */
     const sho=anchor(sx*(T.shW||.2),.33,0,_v[0]),hand=_v[1];
     if(st.swim){const[x,y,z]=bsKey(BS_ARM,T.bs%1);anchor(sx*x,y,z,hand);}
@@ -3867,9 +3875,10 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleA
     if(wall){if(sx===wall)hand.set(wall*.5,1.02+.03*Math.sin(T.t*10),.18);else hand.set(-wall*.4,.82,-ls*.3);}
     if(flip!=null){if(dj==='flip')anchor(sx*.15,.02,.24,hand);else if(dj==='spin')hand.set(sx*.56,.95,0);else hand.set(sx*.48,1.38,0);}
     axeHand(T,i,hand);
-    const elbow=_v[2].copy(sho).lerp(hand,.5).add(_v[3].set(sx*.1,air?-.05:.02,-.06));bendHose(T.arms[i],sho,hand,elbow);
+    if(z>0)hand.lerp(_zv.set(sx*.29,T.hips.position.y-.01,.24),z);   /* meditating: hands resting on the knees */
+    const elbow=_v[2].copy(sho).lerp(hand,.5).add(_v[3].set(sx*.1,air?-.05:.02,-.06));if(z>0)elbow.lerp(_zv.set(sx*.36,(sho.y+hand.y)*.5,.03),z);bendHose(T.arms[i],sho,hand,elbow);
     const g=T.gl[i];g.position.copy(hand);
-    g.rotation.set(air&&st.vy>0?Math.PI:sp>.05?ls*.6:0,0,air?sx*-.5:sx*-.15+(sp>.05?0:.06*Math.sin(T.t*2+i)));}}
+    g.rotation.set(air&&st.vy>0?Math.PI:sp>.05?ls*.6:0,0,air?sx*-.5:sx*-.15+(sp>.05?0:.06*Math.sin(T.t*2+i)));if(z>0){g.rotation.x*=1-z;g.rotation.z=g.rotation.z*(1-z)-sx*1.2*z;}}}
 
 /* ---------- settings (kept in this browser) and the Esc menu ---------- */
 const SET=Object.assign({vol:70,fov:72,sens:100,hex:false},(()=>{try{return JSON.parse(localStorage.getItem(KEY+'-settings')||'{}');}catch(e){return{};}})());
@@ -4372,11 +4381,11 @@ function swingStep(dt){for(const h of swingDoors){const u=h.userData,e=u.tgt-h.r
 /* third person (P): your body in the world, camera behind it */
 const avatar=makeFigure();avatar.visible=false;scene.add(avatar);let tpEye=new V3(),walkPh=0,lastP=new V3();
 function aimCenter(){ndc.set(0,0);ray.setFromCamera(ndc,camera);if(fp&&fp.tp)ray.ray.origin.copy(tpEye);}
-function avatarUpdate(dt){autoDoors();boardTick(dt);if(fp&&fp.dive)return;if(fp&&fp.emote!=null){fp.emote+=dt;if(fp.emote>2.45)fp.emote=null;}const on=!!fp&&!fp.inRocket&&!flight&&(!!fp.tp||fp.emote!=null||camBlendAv());avatar.visible=on;if(!on)return;const up=fp.up||fp.p,fw=(fp.sit?fp.sit.f:fp.f).clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(up,fw);
+function avatarUpdate(dt){autoDoors();boardTick(dt);if(fp&&fp.dive)return;if(fp&&fp.emote!=null){fp.emote+=dt;if(fp.emote>2.45)fp.emote=null;}const on=!!fp&&!fp.inRocket&&!flight&&(!!fp.tp||fp.emote!=null||camBlendAv()||ZEN.k>0);avatar.visible=on;if(!on)return;const up=fp.up||fp.p,fw=(fp.sit?fp.sit.f:fp.f).clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(up,fw);
   avatar.position.copy(fp.p).multiplyScalar(R+fp.y);avatar.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));
   if(fp.board){avatar.rotateZ(BOARD.bank*.7);avatar.rotateX(.12);}   /* surfing it: leaning forward and into the turns */
   const moved=lastP.distanceTo(fp.p)*R/Math.max(dt,1e-3);lastP.copy(fp.p);const sp=Math.min(1,moved/3);walkPh+=dt*(fp.swim?4:8)*Math.max(sp,fp.swim?.3:0);
-  if(TOON.tpl){if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);toonAnim(TOON.av,dt,{board:!!fp.board,sit:!!fp.sit,headYaw:fp.sit?Math.max(-Math.PI/2,Math.min(Math.PI/2,sitLookYaw())):0,headPitch:fp.sit?fp.pitch:0,speed:fp.sit||fp.board?0:sp,air:!!fp.jy&&!fp.swim,vy:fp.vy||0,swim:!!fp.swim,under:!!fp.under,wall:fp.wr?-Math.sign(fp.wr.n.dot(rt))||1:0,flip:fp.flipT,roll:fp.roll?Math.min(1,fp.roll.t/ROLL_T):null,emote:fp.emote});return;}
+  if(TOON.tpl){if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);TOON.av.root.position.y=zenLift();toonAnim(TOON.av,dt,zenSt({board:!!fp.board,sit:!!fp.sit,headYaw:fp.sit?Math.max(-Math.PI/2,Math.min(Math.PI/2,sitLookYaw())):0,headPitch:fp.sit?fp.pitch:0,speed:fp.sit||fp.board?0:sp,air:!!fp.jy&&!fp.swim,vy:fp.vy||0,swim:!!fp.swim,under:!!fp.under,wall:fp.wr?-Math.sign(fp.wr.n.dot(rt))||1:0,flip:fp.flipT,roll:fp.roll?Math.min(1,fp.roll.t/ROLL_T):null,emote:fp.emote}));return;}
   const U=avatar.userData,sw=Math.sin(walkPh)*(fp.swim?.9:.7)*Math.max(sp,fp.swim?.4:0);U.legL.rotation.x=sw;U.legR.rotation.x=-sw;U.armL.rotation.x=fp.swim?-2.2+Math.sin(walkPh)*.8:-sw*.8;U.armR.rotation.x=fp.swim?-2.2-Math.sin(walkPh)*.8:sw*.8;
   const has=profile.outfit==='leaf';U.leaf.visible=U.vine.visible=has;}
 const tpRay=new THREE.Raycaster();
@@ -6220,7 +6229,14 @@ const LITTLE_LEG=`vec3 littleLeg(vec3 p,float sd,float t,float leg,float fm,floa
   p.y+=jf*.06*leg*low;p.z+=jf*.07*leg*bow;p.x+=sd*(.035*jf-.012*jr)*leg*t;
   /* swimming: a frog kick (uKick bends both knees up, uSpread opens them) or a flutter kick (uFlut, the legs opposite) */
   p.z+=uKick*.06*bow*leg;p.x+=sd*uSpread*leg*t;
-  float a=-.5*ls*walk*leg-1.45*uSit*leg+(.22*jr-.75*jf)*leg-(uKick+sd*uFlut)*leg;y=p.y-.3;z=p.z;p.y=.3+y*cos(a)-z*sin(a);p.z=y*sin(a)+z*cos(a);
+  vec3 p0=p;float a=-.5*ls*walk*leg-1.45*uSit*leg-.9*uZen*leg+(.22*jr-.75*jf)*leg-(uKick+sd*uFlut)*leg;y=p.y-.3;z=p.z;p.y=.3+y*cos(a)-z*sin(a);p.z=y*sin(a)+z*cos(a);
+  /* meditating (uZen): sitting cross-legged. The legs swing forward from the hips (above) and bow out into knees; each
+     shoe stays level, turns about its ankle to point across him and crosses to the other side, his left one a little
+     higher, over the right */
+  float zl=uZen*leg;if(zl>0.){float ya=-sd*1.3*zl,cs=cos(ya),sn=sin(ya),az=-.9*zl;vec3 an=vec3(-.028+sd*.065,.13,-.02);
+    vec3 aR=vec3(an.x,.3+(an.y-.3)*cos(az)-an.z*sin(az),(an.y-.3)*sin(az)+an.z*cos(az)),cr=vec3(-sd*.06,sd*.025,0.)*zl;
+    vec2 d=p0.xz-an.xz;vec3 ps=vec3(an.x+d.x*cs+d.y*sn,p0.y,an.z-d.x*sn+d.y*cs)+(aR-an)+cr;
+    vec3 pl=p+cr*low+vec3(sd*.06,.02,.04)*bow*zl;p=mix(pl,ps,fm);}
   return p;}
 `;
 const LITTLE_GLSL=`{vec3 o=transformed,p=o;vLo=o;
@@ -6245,6 +6261,8 @@ const LITTLE_GLSL=`{vec3 o=transformed,p=o;vLo=o;
   float th=-uAbR*la-(.38+bob)*walk*la-(2.5*jr+1.9*jf+.25*jf*sin(uT*21.))*la;float dx=p.x+.15,dy=p.y-.56;p.x=-.15+dx*cos(th)-dy*sin(th);p.y=.56+dx*sin(th)+dy*cos(th);
   float tr=(-2.1+.38+bob)*walk*ra+uWave*.32*sin(uT*7.)*ra;tr+=(.35*jr+.25*jf*sin(uT*19.+1.))*ra+(-2.1+uAbL)*uSwim*ra;dx=p.x-.13;dy=p.y-.56;p.x=.13+dx*cos(tr)-dy*sin(tr);p.y=.56+dx*sin(tr)+dy*cos(tr);
   /* swimming strokes: each arm swung forward (+) or back about its shoulder, after being raised out to the side (uAb) */
+  /* meditating: the waving arm is shorter than the other, so it stretches (rubber hose) to reach down to his knee */
+  {float w=clamp(length(o.xy-vec2(.13,.56))/.2,0.,1.)*ra*uZen;p.y-=.03*w;p.z+=.04*w;}
   {float pa=-(uPiR*la+uPiL*ra);y=p.y-.56;z=p.z;p.y=.56+y*cos(pa)-z*sin(pa);p.z=y*sin(pa)+z*cos(pa);}
   /* elbows loosely bent: the forearms come forward a little, and the arms swing gently against the legs */
   float fa=(la*smoothstep(.45,.35,o.y)+ra*smoothstep(.26,.4,o.x))*.35*walk;p.z+=fa*.12;
@@ -6275,11 +6293,11 @@ const LITTLE_SKIN=`{vec3 dn=normalize(vLo-vec3(-.046,.8,-.077));float face=smoot
   float feat=face*smoothstep(10.,11.,nb);diffuseColor.rgb=mix(mix(cc,uSkin,k*(1.-feat)),vec3(.004),feat*smoothstep(.2,.1,lm));}`;
 function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,T={little:1};
   const root=new THREE.Group(),mov=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(mov);mov.add(hips);hips.add(body);body.add(head);
-  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
+  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
   L.traverse(o=>{if(!o.isMesh)return;const iw=o.material.map?.image?.width;if(iw)U.uTx.value=1/iw;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3});
-    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uPiR,uPiL,uKick,uSpread,uFlut;\nattribute float aPart,aSide;\nvarying vec3 vLo;\n'+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
+    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uPiR,uPiL,uKick,uSpread,uFlut,uZen;\nattribute float aPart,aSide;\nvarying vec3 vLo;\n'+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
       sh.fragmentShader='uniform vec3 uSkin;uniform float uTx;\nvarying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN);};
-    m.customProgramCacheKey=()=>'little3';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;mov.add(k);});
+    m.customProgramCacheKey=()=>'little4';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;mov.add(k);});
   /* a head the size of the classic one, where his is, for hats: his head is .2 across, its middle .81 up */
   const hk=.2*S/.29;head.scale.setScalar(hk);head.position.y=.81*S-.27*hk;
   dressToon(body,head,{...C,top:'none'});
@@ -6332,6 +6350,8 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   littleSwim(T,dt,st);
   const walk=T.amp*(1-T.sit)*(1-T.swim),s=Math.sin(T.ph),c=Math.cos(T.ph);
   U.uPh.value=T.ph;U.uAmp.value=T.amp*(1-T.swim)*(1-T.air);U.uJump.value=T.air;U.uJv.value=T.jv||0;U.uT.value=T.t;U.uWave.value=(1-T.amp)*(1-T.sit)*(1-T.swim);U.uSit.value=T.sit;U.uYaw.value=st.headYaw||0;U.uPit.value=(st.headPitch||0)+T.sw.head;
+  /* meditating (Esc menu, 12x): the raised arm comes down, both hands rest on his knees, legs crossed (uZen), head bowed */
+  {const z=st.zen||0;if(z>0){U.uSwim.value+=(1-U.uSwim.value)*z;U.uAbR.value+=(-.5-U.uAbR.value)*z;U.uAbL.value+=(0.-U.uAbL.value)*z;U.uPiR.value+=(.5-U.uPiR.value)*z;U.uPiL.value+=(-.55-U.uPiL.value)*z;U.uWave.value*=1-z;U.uSit.value*=1-z;U.uPit.value+=(-.35-U.uPit.value)*z;}U.uZen.value=z;}
   /* the whole body: a springy bounce on each step (highest as the legs pass), his weight shifting side to side,
      leaning into a swim, and turning about his middle for a double jump */
   const mid=.5*S,flip=st.roll!=null?st.roll:st.flip;T.mov.position.set(Math.sin(T.ph)*.015*S*walk,mid+(Math.pow(Math.abs(c),1.5)*.065+.01)*S*walk,0);
@@ -6342,7 +6362,7 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
    T.mov.scale.set(sx,sy,sx);T.mov.position.y=mid*sy+(T.mov.position.y-mid)*(1-T.air);}if(flip!=null){const k=Math.min(1,Math.max(0,flip))*Math.PI*2;if(TOON.cfg.dj==='spin')T.mov.rotation.y=k;else T.mov.rotation.x-=k;}
   T.mov.children.forEach(o=>{if(o.isMesh)o.position.y=-mid;});T.hips.position.y=-mid;
   /* the hat follows his head the way the shader moves it: yaw, sway, chin up, and the lean back from the hips */
-  {const W=walk*(1-T.sit),h=(st.headYaw||0)+.05*s*W,rl=.07*s*W,pt=-(st.headPitch||0)*.45-.2*W,lb=-.13*W,cen=[0,.81];
+  {const W=walk*(1-T.sit),h=(st.headYaw||0)+.05*s*W,rl=.07*s*W,hp=(st.headPitch||0)+(-.35-(st.headPitch||0))*(st.zen||0),pt=-hp*.45-.2*W,lb=-.13*W,cen=[0,.81];
     const rx=(q,ang,cy,cz)=>{const y=q[1]-cy,z=q[2]-cz;return[q[0],cy+y*Math.cos(ang)-z*Math.sin(ang),cz+y*Math.sin(ang)+z*Math.cos(ang)];};
     let q=[-.046,.8,-.077];q=[q[0],.62+(q[1]-.62)*Math.cos(rl),q[2]];q=rx(q,pt,.62,0);q=rx(q,lb,.42,0);
     T.head.rotation.set(pt+lb,h,rl,'YXZ');const off=new V3(0,-.27*T.head.scale.y,0).applyEuler(T.head.rotation);
@@ -6644,6 +6664,49 @@ function gridMigrateNow(){state.grid=1;let n=0;
     const f=footRect(it),q=fitNear(F,it,k,(f.x0+f.x1)/2,(f.y0+f.y1)/2,it.rot||0);if(!q.fit.ok)continue;const m=q.m,nk=itemKeyFor(m);if(nk!==k&&state.items[nk])continue;
     delete state.items[k];state.items[nk]=m;const t=state.items[k+'|t'];if(t){delete state.items[k+'|t'];state.items[nk+'|t']={...t,i:m.i,j:m.j,gx:m.gx,gy:m.gy};}n++;}
   if(n)rebuild();}
+/* ---------- meditating: while the Esc menu is open, the player floats up and sits cross-legged in the air like a monk ----------
+   He rises over about a second and a half, bobs gently, breathes, and a soft glow ring pulses on the ground under him. The
+   camera swings out to look at him from the front (or from the clearest side, if a wall, tree or house is in the way),
+   swaying slowly round him, and on a wide screen it frames him on the left with
+   the menu moved to the right. Closing the menu brings him down and the view back.
+   For enemies (none yet): playerIgnored() is true once he has meditated for ZEN_IGNORE_DELAY seconds without a break,
+   and false again the moment the menu closes. Enemy code should leave him alone (stop chasing, forget him) while it's true */
+var ZEN_IGNORE_DELAY=5;
+var ZEN={t:0,k:0,e:0,a:0,base:null,off:false,ring:null};
+function zenWanted(){return !!fp&&!intro&&!$('menuWrap').hidden&&!fp.inRocket&&!fp.dive&&!fp.board&&!fp.sit&&!flight&&!scope;}
+function playerIgnored(){return ZEN.t>=ZEN_IGNORE_DELAY;}
+/* how high he floats (m above where he stood), bobbing. In the water he rises out of it and floats over the surface */
+function zenLift(){return ZEN.e*((ZEN.lb||.5)+.06*Math.sin(performance.now()/1000*1.4));}
+function zenRing(){if(ZEN.ring)return ZEN.ring;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);
+  g.addColorStop(0,'rgba(255,240,200,.35)');g.addColorStop(.55,'rgba(255,226,160,.22)');g.addColorStop(.72,'rgba(255,250,230,.75)');g.addColorStop(.8,'rgba(255,220,150,.25)');g.addColorStop(1,'rgba(255,220,150,0)');
+  x.fillStyle=g;x.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.5).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));
+  m.renderOrder=3;m.frustumCulled=false;scene.add(m);return ZEN.ring=m;}
+function zenTick(dt){const on=zenWanted();ZEN.t=on?ZEN.t+dt:0;document.body.classList.toggle('zenOn',on);
+  ZEN.k+=((on?1:0)-ZEN.k)*Math.min(1,dt*(on?1.3:3.5));if(!on&&ZEN.k<.002)ZEN.k=0;ZEN.e=ZEN.k*ZEN.k*(3-2*ZEN.k);if(fp){const lb=fp.swim?Math.max(.5,-.25-fp.y):.5;ZEN.lb=ZEN.lb==null||!ZEN.k?lb:ZEN.lb+(lb-ZEN.lb)*Math.min(1,dt*3);}ZEN.a+=dt*ZEN.e;if(!ZEN.k){ZEN.a=0;ZEN.base=null;}
+  if(!fp&&ZEN.off){camera.clearViewOffset();ZEN.off=false;}
+  const r=ZEN.k>0?zenRing():ZEN.ring;if(r){r.visible=ZEN.k>0&&!!fp;if(r.visible){const up=avatar.position.clone().normalize();r.position.copy(up).multiplyScalar(R+(fp.swim?Math.max(fp.y,-.33):fp.y)+.04);   /* on the water's surface when he's in it */r.quaternion.copy(avatar.quaternion);
+    const p=performance.now()/1000;r.scale.setScalar(.85+.08*Math.sin(p*1.4)+.15*ZEN.e);r.material.opacity=ZEN.e*(.75+.25*Math.sin(p*1.4+1));}}}
+/* the state handed to the character's animation: still, out of the water, and meditating */
+function zenSt(st){if(!(ZEN.k>0))return st;return Object.assign(st,{zen:ZEN.e,speed:0,air:false,swim:false,under:false,wall:0,flip:null,roll:null,headPitch:0});}
+/* after the normal camera has been placed: blend it out to a slow orbit in front of him */
+var zenHit=h=>h.object.visible&&!h.object.userData.bpMesh&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.6);
+function zenCam(U,fh){if(!(ZEN.k>0)||!fp){if(ZEN.off){camera.clearViewOffset();ZEN.off=false;}return;}const e=ZEN.e;
+  const tgt=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,zenLift()+.62);
+  /* once, as he starts: the side to watch from. Front and a little to one side if that's clear for 3.5 m, else the clearest */
+  if(ZEN.base==null){let best=-1;const tg=[groups.walls,groups.floors,groups.items,fillG,skyG,CAVE.g,planet].filter(Boolean);
+    for(let i=0;i<16;i++){const a=.55+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/8,d=fh.clone().applyAxisAngle(U,a).multiplyScalar(3).addScaledVector(U,.5).normalize();
+      tpRay.set(tgt,d);tpRay.far=3.6;const h=tpRay.intersectObjects(tg,true).find(zenHit),c=h?h.distance:3.6;if(c>best+.05){best=c;ZEN.base=a;}if(c>=3.6)break;}}
+  const dir=fh.clone().applyAxisAngle(U,ZEN.base+.3*Math.sin(ZEN.a*.16));
+  const cp=tgt.clone().addScaledVector(dir,3).addScaledVector(U,.5);
+  /* stay on his side of walls, floors and bridges */
+  {const d=cp.clone().sub(tgt),len=d.length();d.divideScalar(len);tpRay.set(tgt,d);tpRay.far=len;
+    const h=tpRay.intersectObjects([groups.walls,groups.floors,fillG,skyG,CAVE.g].filter(Boolean),true).find(zenHit);
+    if(h)cp.copy(tgt).addScaledVector(d,Math.max(.6,h.distance-.3));}
+  const p0=camera.position.clone(),q0=camera.quaternion.clone();camera.position.copy(cp);camera.up.copy(U);camera.lookAt(tgt);const q1=camera.quaternion.clone();
+  camera.position.lerpVectors(p0,cp,e);camera.quaternion.copy(q0).slerp(q1,e);
+  /* wide screens: him on the left, the menu on the right (see .zenOn in the stylesheet) */
+  const W=innerWidth,H=innerHeight;if(W>=900){camera.setViewOffset(W,H,W*.2*e,0,W,H);ZEN.off=true;}else if(ZEN.off){camera.clearViewOffset();ZEN.off=false;}}
 /* ---------- loop ---------- */
 applyLevel();rebuild();commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
@@ -6654,13 +6717,13 @@ function frame(){
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);if(state&&!state.grid&&(!window.modelsPending||t>20))try{gridMigrateNow();}catch(e){state.grid=1;console.warn(e);}wallCutStep(dt);debrisTick(dt);galCheck();hingeTick(dt);if(typeof monkeyUpdate==='function')monkeyUpdate(dt);try{diaryTick(dt);}catch(e){}if(typeof alienTunes==='function')alienTunes(dt);fineG.visible=(!!SET.hex||(tool==='item'&&!!hover&&!hover.free))&&!fp;/* also while you place something on a lot */objIconsTick();popCamCheck();cityTick(dt);/* the fine floor grid shows with G, in the builder */
   const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
   const st=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
-  if(fp){if(!fp.roll&&!ALS)fpStep(dt,fw,st);if(keys.has('KeyQ'))fpLook(-300*dt,0);}
+  if(fp){if(!fp.roll&&!ALS)fpStep(dt,ZEN.k?0:fw,ZEN.k?0:st);if(keys.has('KeyQ')&&!ZEN.k)fpLook(-300*dt,0);}
   else if(!intro){if(fw||st)camMove(fw*sp,st*sp);
   if(keys.has('KeyQ'))cam.t.applyAxisAngle(cam.f,1.6*dt);if(keys.has('KeyE'))cam.t.applyAxisAngle(cam.f,-1.6*dt);}
   if(flyTo&&!fp&&!intro){const a=cam.f.angleTo(flyTo);if(a<.002)flyTo=null;else{const ax=new V3().crossVectors(cam.f,flyTo).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,Math.min(a,a*6*dt+.001));cam.f.applyQuaternion(q);cam.t.applyQuaternion(q);cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();}}
-  planetMat.uniforms.uTime.value=t;friendStep(dt);updateCamera(dt);camBlendApply(Math.min(dt,.05));wallSelTick(t);if(AXE.shake>.002&&fp){camera.rotateX((Math.random()-.5)*AXE.shake);camera.rotateZ((Math.random()-.5)*AXE.shake*.6);}updateHover();updateBpTip(dt);leafUpdate(dt);avatarUpdate(dt);if(fp&&!$('pins').hidden&&(t*4|0)!==(frame.pt|0)){frame.pt=t*4;document.querySelectorAll('#pinsList .pinRow').forEach(r=>{const q=pinList().find(x=>x.id===r.dataset.id),el=r.querySelector('.pinDist');if(q&&el)el.textContent=distTxt(R*fp.p.angleTo(new V3(...q.p)));});}alienUpdate(dt,t);fishUpdate(dt,t);spearUpdate(dt);updateSky(t);
+  planetMat.uniforms.uTime.value=t;friendStep(dt);zenTick(dt);updateCamera(dt);camBlendApply(Math.min(dt,.05));wallSelTick(t);if(AXE.shake>.002&&fp){camera.rotateX((Math.random()-.5)*AXE.shake);camera.rotateZ((Math.random()-.5)*AXE.shake*.6);}updateHover();updateBpTip(dt);leafUpdate(dt);avatarUpdate(dt);if(fp&&!$('pins').hidden&&(t*4|0)!==(frame.pt|0)){frame.pt=t*4;document.querySelectorAll('#pinsList .pinRow').forEach(r=>{const q=pinList().find(x=>x.id===r.dataset.id),el=r.querySelector('.pinDist');if(q&&el)el.textContent=distTxt(R*fp.p.angleTo(new V3(...q.p)));});}alienUpdate(dt,t);fishUpdate(dt,t);spearUpdate(dt);updateSky(t);
   for(const o of anims)o.userData.anim(t);
-  pinG.visible=!fp;composer.render();invMapFrame();if(fp&&!fp.tp&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();vmRenderPass();renderer.autoClear=ac;toolOutlinePass();}renderMap();updatePinHud();alienBubble();requestAnimationFrame(frame);
+  pinG.visible=!fp;composer.render();invMapFrame();if(fp&&!fp.tp&&!ZEN.k&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();vmRenderPass();renderer.autoClear=ac;toolOutlinePass();}renderMap();updatePinHud();alienBubble();requestAnimationFrame(frame);
 }
 /* ===================== the Intergalactic Corner Store: a cyberpunk desert planet =====================
    A sand planet (about 20% water) with a neon downtown: a plaza ringed by towers wearing giant animated screens (Times
