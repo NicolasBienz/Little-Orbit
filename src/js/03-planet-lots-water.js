@@ -9,7 +9,24 @@ const grassTex=(()=>{const W=512,c=document.createElement('canvas');c.width=c.he
   for(let i=0;i<40;i++){const px=Math.random()*W,py=Math.random()*W;for(let k=0;k<3;k++){x.fillStyle=`rgba(${60+Math.random()*20},${130+Math.random()*30},${45},.85)`;x.beginPath();x.ellipse(px+Math.cos(k*2.1)*3.5,py+Math.sin(k*2.1)*3.5,3.5,2.6,k*2.1,0,6.3);x.fill();}}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;
   {const D=x.getImageData(0,0,W,W).data,m=[0,0,0];const lin=v=>Math.pow(v/255,2.2);for(let i=0;i<D.length;i+=16){m[0]+=lin(D[i]);m[1]+=lin(D[i+1]);m[2]+=lin(D[i+2]);}const n=D.length/16;t.userData.mean=new V3(m[0]/n,m[1]/n,m[2]/n);}return t;})();
-const WU={uGrass:{value:grassTex},uGMean:{value:grassTex.userData.mean},uLight:{value:new V3(0,1,0)},uEarth:{value:1},uNoir:{value:0},uDesert:{value:0},uTime:{value:0},uR:{value:10},
+/* desert sand, seen up close: soft blotches of colour at several sizes, fine wind ripples running one way (bent by the
+   wind), and single grains here and there: dark mineral specks, pale quartz, a few reddish ones. Tiles seamlessly */
+const sandTex=(()=>{const W=512,c=document.createElement('canvas');c.width=c.height=W;const x=c.getContext('2d'),img=x.createImageData(W,W),D=img.data;
+  let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  /* periodic value noise: a random lattice that wraps, smoothly interpolated */
+  const lat=n=>{const g=new Float32Array(n*n);for(let i=0;i<n*n;i++)g[i]=rnd();return(u,v)=>{const X=u*n,Y=v*n,x0=Math.floor(X),y0=Math.floor(Y),fx=X-x0,fy=Y-y0,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy),
+    a=(i,j)=>g[((j%n+n)%n)*n+((i%n+n)%n)];return(a(x0,y0)*(1-sx)+a(x0+1,y0)*sx)*(1-sy)+(a(x0,y0+1)*(1-sx)+a(x0+1,y0+1)*sx)*sy;};};
+  const N=[lat(4),lat(8),lat(16),lat(32),lat(64),lat(128)],warp=lat(6);
+  for(let j=0;j<W;j++)for(let i=0;i<W;i++){const u=i/W,v=j/W;let n=0,a=.5,t=0;for(const f of N){n+=f(u,v)*a;t+=a;a*=.6;}n/=t;
+    /* ripples: crests about 14 to a tile, wavy, sharper on the lee side */
+    const ph=(v*14+warp(u,v)*2.2+u*1.5)%1,rip=ph<.7?ph/.7:(1-ph)/.3,r2=rip*rip*(3-2*rip);
+    let L=.88+.2*(n-.5)+.045*(r2-.5),R=218,G=190,B=146;
+    const g=rnd();if(g<.008){L*=.55;R=120;G=100;B=84;}else if(g<.016){L*=1.08;R=236;G=226;B=206;}else if(g<.021){R=200;G=140;B=100;}else if(g<.3)L*=.95+.1*rnd();
+    const k=(j*W+i)*4;D[k]=Math.min(255,R*L);D[k+1]=Math.min(255,G*L);D[k+2]=Math.min(255,B*L);D[k+3]=255;}
+  x.putImageData(img,0,0);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;
+  {const m=[0,0,0];const lin=v=>Math.pow(v/255,2.2);for(let i=0;i<D.length;i+=16){m[0]+=lin(D[i]);m[1]+=lin(D[i+1]);m[2]+=lin(D[i+2]);}const n=D.length/16;t.userData.mean=new V3(m[0]/n,m[1]/n,m[2]/n);}return t;})();
+const WU={uGrass:{value:grassTex},uGMean:{value:grassTex.userData.mean},uLight:{value:new V3(0,1,0)},uEarth:{value:1},uNoir:{value:0},uDesert:{value:0},uSand:{value:sandTex},uSMean:{value:sandTex.userData.mean},uTime:{value:0},uR:{value:10},
   uL:{value:Array.from({length:MAXL},()=>new THREE.Vector4())},uLN:{value:0},uRv:{value:Array.from({length:MAXRV},()=>new THREE.Vector4())},uRN:{value:0},
   uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0}};
 /* shared by the ground and the water surface: distance to water (metres, negative inside) and how deep the bed is there */
@@ -39,26 +56,33 @@ float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uL
  float ripple(vec3 p){return .5+.5*sin(uTime*1.6+dot(p,vec3(3.1,2.3,3.7)))*sin(uTime*1.1-dot(p,vec3(2.2,3.4,1.7)));}`;
 const planetMat=new THREE.ShaderMaterial({uniforms:WU,
  vertexShader:`${WG}varying vec3 vP,vW;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n),n)/uR));vW=n*rr;gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
- fragmentShader:`${WG}uniform sampler2D uGrass;uniform vec3 uGMean;varying vec3 vP,vW;
+ fragmentShader:`${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,vW;
  /* per pixel: ground that would show above a lot's floor is not drawn. The pressing in the vertex shader only moves the
     mesh's corners, and on big planets the triangles are big enough to bulge up between them, near a lot's edges */
  bool aboveLot(vec3 w){vec3 n=normalize(w);float rw=length(w);for(int i=0;i<24;i++){if(i>=uLotN)break;if(uLotH[i].y>.5)continue;vec3 c=uLotC[i].xyz,ex=uLotX[i].xyz;float dc=dot(n,c);if(dc<.3)continue;
    float pl=uR-uLotC[i].w;vec3 q=n*(pl/dc)-c*pl,ez=cross(ex,c);if(abs(dot(q,ex))<uLotX[i].w&&abs(dot(q,ez))<uLotH[i].x&&rw>pl/dc-.1)return true;}return false;}
  vec3 tri(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(6.));w/=w.x+w.y+w.z;return (texture2D(uGrass,p.yz*s).rgb*w.x+texture2D(uGrass,p.xz*s).rgb*w.y+texture2D(uGrass,p.xy*s).rgb*w.z);}
+ vec3 triS(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(6.));w/=w.x+w.y+w.z;return (texture2D(uSand,p.yz*s).rgb*w.x+texture2D(uSand,p.xz*s).rgb*w.y+texture2D(uSand,p.xy*s).rgb*w.z);}
+ float duneH(vec3 p){return sin(p.x*.45+sin(p.z*.37)*1.8)*sin(p.z*.41+sin(p.y*.33)*1.6)+.35*sin(p.x*1.1+p.y*.8)*sin(p.z*.95-p.x*.6);}
  void main(){if(aboveLot(vW))discard;vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.);
   float a=sin(vP.x*.9+sin(vP.y*.7)*2.)*sin(vP.z*.8+sin(vP.x*.6)*2.)*.5+.5,b=sin(vP.x*3.1+vP.y*2.3)*sin(vP.z*2.7-vP.y*1.9)*.5+.5;
   vec3 cy=vec3(.04,.044,.064)*(.85+.3*a)*(.9+.15*b)*(.55+1.3*d);
   vec3 gt=tri(vP,n,.42)*.65+tri(vP*1.0,n,.11)*.35;gt=pow(gt,vec3(2.2));
   vec3 gr=mix(vec3(.13,.33,.08),vec3(.21,.44,.11),a)*(.9+.18*b)*(.45+.9*d);gr*=mix(vec3(1.),gt/uGMean,.75)*1.25;
-  if(uDesert>.5){/* the desert planet: warm sand with wind-blown ripples (bold cartoon bands) and big soft dunes */
-   float rip=sin(dot(vP,vec3(.83,.21,.52))*6.5+sin(dot(vP,vec3(.1,.9,.4))*1.3)*2.2+a*1.5),band=smoothstep(.55,.8,rip);
-   float dune=sin(vP.x*.45+sin(vP.z*.37)*1.8)*sin(vP.z*.41+sin(vP.y*.33)*1.6)*.5+.5;
-   vec3 lit=mix(vec3(.82,.55,.29),vec3(.93,.68,.38),dune),sh=vec3(.66,.4,.2);
-   gr=mix(lit,sh,band*.55)*(.9+.12*b)*(.5+.75*d);}
+  if(uDesert>.5){/* the desert planet: real-looking sand. Big soft dunes light up on the side facing the sun (their slope
+     bends the light), the sand texture at two scales gives ripples, colour drift and single grains, and now and then a
+     grain catches the sun and glints */
+   float e=.06,h0=duneH(vP);vec3 gx=vec3(duneH(vP+vec3(e,0,0))-h0,duneH(vP+vec3(0,e,0))-h0,duneH(vP+vec3(0,0,e))-h0)/e;gx-=n*dot(gx,n);
+   vec3 pn=normalize(n-gx*.34);float dd=max(dot(pn,normalize(uLight)),0.);
+   vec3 st=(triS(vP,n,.55)*.55+triS(vP,n,.14)*.45)/uSMean;/* the texture is read already in linear colour: no extra gamma here */
+   vec3 base=mix(vec3(.55,.42,.27),vec3(.76,.62,.42),smoothstep(-1.,1.2,h0));
+   gr=base*st*(.4+.62*dd)*(.95+.08*a);
+   vec3 cl=floor(vP*38.);float hs=fract(sin(dot(cl,vec3(12.9898,78.233,37.719)))*43758.5453);
+   gr+=vec3(1.,.95,.85)*step(.9996,hs)*smoothstep(.25,.7,dd)*(.6+.4*sin(uTime*2.5+hs*60.))*.7;}
   float wd=waterD(n),gd=wDepth(wd,n),dp=max(gd-WL,0.),fade=exp(-dp*.28);
   float caus=pow(abs(sin(vP.x*4.+uTime*1.3+sin(vP.z*3.+uTime))*sin(vP.z*4.-uTime*1.1+sin(vP.y*3.))),3.);
   /* lake bed: sand at the shore turning to dark silt in the deep middle, with light ripples in the shallows */
-  vec3 sand=vec3(.62,.55,.36)*(.55+.8*d),bed=mix(vec3(.2,.17,.12),vec3(.55,.5,.34),fade)*(.55+.8*d)+vec3(.28)*caus*fade;bed*=mix(vec3(.2,.5,.62),vec3(.95,1.,1.),fade*fade);
+  vec3 sand=mix(vec3(.62,.55,.36)*(.55+.8*d),gr*vec3(.9,.86,.82),uDesert),bed=mix(vec3(.2,.17,.12),vec3(.55,.5,.34),fade)*(.55+.8*d)+vec3(.28)*caus*fade;bed*=mix(vec3(.2,.5,.62),vec3(.95,1.,1.),fade*fade);
   gr=mix(gr,sand,smoothstep(.32,.08,wd));gr=mix(gr,sand*mix(1.,.7,smoothstep(.1,WL,gd)),smoothstep(.02,-.02,wd));gr=mix(gr,bed,smoothstep(0.,.06,gd-WL));
   vec3 kerb=vec3(.12,.13,.16)*(.6+d);cy=mix(cy,kerb*mix(.4,1.,fade),smoothstep(.4,.25,wd));
   if(uNoir>.5){/* ink and paper: off-white ground, hatching where the light falls away, little ink tufts, a bold ink shoreline */

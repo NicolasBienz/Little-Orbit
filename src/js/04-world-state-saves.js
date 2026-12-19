@@ -79,7 +79,7 @@ function makeItem(rec){const g=ITEM_BY[rec.type].make(rec);
 const stoneTex=tex(cv(256,256,draw.stone)),grateTex=tex(cv(256,256,draw.grate));for(const t of[stoneTex,grateTex])t.wrapS=t.wrapT=THREE.RepeatWrapping;
 const bermTex=tex(cv(256,256,(x,w,h)=>{x.fillStyle='#4e7a2e';x.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const g=Math.random();x.fillStyle=g<.5?`rgba(${70+Math.random()*40},${120+Math.random()*50},${40+Math.random()*20},.8)`:g<.85?`rgba(40,${80+Math.random()*30},25,.7)`:`rgba(${110+Math.random()*40},${85+Math.random()*25},${50+Math.random()*20},.6)`;x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,2+Math.random()*4);}}));bermTex.wrapS=bermTex.wrapT=THREE.RepeatWrapping;
 const BERM_M=new THREE.MeshStandardMaterial({map:bermTex,roughness:1,side:THREE.DoubleSide});
-const FOUND={earth:new THREE.MeshStandardMaterial({map:stoneTex,roughness:.95}),cyber:new THREE.MeshStandardMaterial({map:grateTex,roughness:.4,metalness:.7})};FOUND.desert=new THREE.MeshStandardMaterial({map:grateTex,color:0xd8cfc4,roughness:.5,metalness:.5});/* the desert city's lots: light metal decking */
+const FOUND={earth:new THREE.MeshStandardMaterial({map:stoneTex,roughness:.95}),cyber:new THREE.MeshStandardMaterial({map:grateTex,roughness:.4,metalness:.7})};FOUND.desert=new THREE.MeshStandardMaterial({map:stoneTex,color:0xd9cfc0,roughness:.85,metalness:.05});/* the desert city's lots: pale paved stone */
 const FSIDE={earth:new THREE.MeshStandardMaterial({color:0x7a746a,roughness:.95,side:THREE.DoubleSide}),cyber:new THREE.MeshStandardMaterial({color:0x2a2e3a,roughness:.4,metalness:.7,side:THREE.DoubleSide})};FSIDE.desert=FSIDE.cyber;
 /* a lot: a flat top, and an earth mound sloping gently from its edges down to the ground (no gaps at the corners) */
 const BERM=1.25;
@@ -262,7 +262,7 @@ function commit(){if(!storeCheck())return;bindWallet(state);devTopUp();save();$(
   if(state._moved){delete state._moved;setTimeout(()=>toast('Buildings now go on lots · everything you owned is in Storage',true),600);}}
 
 /* ---------- theme ---------- */
-const SKY=new THREE.Color(0x9fd3ff),SPACE=new THREE.Color(0x05040c),DSKY=new THREE.Color(0xf2a070);/* DSKY: the desert city's dusty orange sky */
+const SKY=new THREE.Color(0x9fd3ff),SPACE=new THREE.Color(0x05040c),DSKY=new THREE.Color(0xf4cfa8);/* DSKY: the desert city's pale, dusty sky */
 const WALL_DEF={earth:'log',cyber:'chrome',noir:'nbrick',desert:'chrome'},FLOOR_DEF={earth:'oak',cyber:'grate',noir:'ncobble',desert:'grate'};
 const avail=x=>x&&!x.city&&(x.th==='noir'?!!profile.noir:(x.th==='earth'||theme==='cyber'||theme==='desert'));/* the desert city sells both farm and neon things */
 function setTheme(th){
@@ -270,9 +270,9 @@ function setTheme(th){
   /* the desert city: sunny sand and blue water like the farm planets, but a hot orange-pink sky glow, neon that blooms,
      flying cars overhead and no clouds */
   planetMat.uniforms.uEarth.value=th==='cyber'?0:1;planetMat.uniforms.uNoir.value=NO?1:0;planetMat.uniforms.uDesert.value=DS?1:0;farBlur.uniforms.uNoir.value=NO?1:0;
-  atmoMat.uniforms.uA.value.set(DS?0xff8a3c:E?0x7fc4ff:0xff26b3);atmoMat.uniforms.uB.value.set(DS?0xff4fd8:E?0xe8f6ff:0x19d9ff);
-  bloom.strength=DS?.55:E?.18:.95;bloom.threshold=DS?.86:E?.92:.78;renderer.toneMappingExposure=DS?1.05:E?1:1.15;
-  amb.color.set(DS?0xffd8c0:E?0xdfe8ff:0x6b5aa8);amb.intensity=DS?.95:E?1.05:.75;sun.color.set(DS?0xffc890:E?0xfff0d6:0xc8dcff);sun.intensity=DS?2.5:E?2.6:1.7;rim.color.set(DS?0xff5fc8:E?0xa8d4ff:0xff3fb8);rim.intensity=DS?.7:E?.5:.7;
+  atmoMat.uniforms.uA.value.set(DS?0x8a5e3c:E?0x7fc4ff:0xff26b3);atmoMat.uniforms.uB.value.set(DS?0xc8a07a:E?0xe8f6ff:0x19d9ff);
+  bloom.strength=DS?.45:E?.18:.95;bloom.threshold=DS?.92:E?.92:.78;renderer.toneMappingExposure=DS?1.05:E?1:1.15;
+  amb.color.set(DS?0xfff0e2:E?0xdfe8ff:0x6b5aa8);amb.intensity=DS?.95:E?1.05:.75;sun.color.set(DS?0xfff1dc:E?0xfff0d6:0xc8dcff);sun.intensity=DS?2.5:E?2.6:1.7;rim.color.set(DS?0xff5fc8:E?0xa8d4ff:0xff3fb8);rim.intensity=DS?.7:E?.5:.7;
   cars.forEach(c=>c.im.visible=!E);clouds.visible=E;giant.visible=!E&&!DS;
   if(!avail(WALL_BY[wallStyle]))wallStyle=WALL_DEF[th];if(!avail(FLOOR_BY[floorStyle]))floorStyle=FLOOR_DEF[th];
   if(tab==='neon'&&E)tab='build';
