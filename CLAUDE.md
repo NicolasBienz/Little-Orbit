@@ -56,7 +56,8 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 12 inventory, crafting (`RECIPES`), hotbar, intro · 12b log builds · 12c axe · 12d build belt · 12f pickaxe
 - 12g sea caves · 12h story · 12i achievements · 12j main menu galaxy · 12k rocket window · 12l flight paths
 - 12m first-person hands · 12n Cool Ass Monkey · 12o stretchy sofa + sitting · 12p wild plants · 12q paintings
-- 12r alien's whistled tune · 12s Little (character model, strut, whistling face) · 12t Diary (J)
+- 12r alien's whistled tune · 12s Little (character model, strut, smooth skin) · 12t Diary (J)
+- 12u hoverboard (ride with E, `BOARD`) · 12v farm auto-sell, stack sizes (`stackTxt`, `stackCls`, 1T max)
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
 
 ## Traps already hit
@@ -68,12 +69,13 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - three.js `flipY` does nothing for glTF ImageBitmap textures: flip the UVs instead.
 - `mergeGeometries` returns null when indexed and non-indexed geometries are mixed (`toNonIndexed()` first).
 - Picture thumbnails: the Diary renders models with its own small WebGLRenderer and crops to the drawn pixels.
-- Little's head centre is (-.046, .80, -.077), radius .203 (model units, 1 tall); his grin is sculpted into the mesh,
-  so a faint crease shows while his whistling face covers it.
+- Little's head centre is (-.046, .80, -.077), radius .203 (model units, 1 tall). His legs split along the measured gap
+  between them (x about -.028); his hanging hand and his right shoe are told apart by height (hand above y .13).
+- First-person tools: the tool is drawn first, then the gloves on top (`vmRenderPass`), and the outline is a screen-space
+  silhouette (`toolOutlinePass`). A script named like a stdlib module (`inspect.py`) crashes bpy: name scripts carefully.
 
 ## Ideas offered to the user but not taken up yet
 
 - Paintings go back to storage when the wall they hang on is removed.
 - A small statue standing on a table moves with the table.
 - Floor-grid sizes for furniture other than the sofa.
-- A quiet whistle sound for Little's strut (the alien already whistles via `whistle()` in 12r).
