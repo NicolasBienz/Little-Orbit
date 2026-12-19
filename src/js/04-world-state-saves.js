@@ -57,14 +57,14 @@ function makeWall(rec,gm){
   const win=!gm&&!door&&h>=WALL_H-.01?state.windows?.[key]:null,WD=win&&WIN_BY[win.type];
   if(WD){const[e0,e1]=edgeEnds(rec),seg=lp(F,...e0,L).distanceTo(lp(F,...e1,L)),t0=.5-WD.w/2/seg,t1=.5+WD.w/2/seg,y0=WD.y0,y1=Math.min(h-.08,WD.y0+WD.h);
     part(0,t0,0,h,.16,M.body);part(t1,1,0,h,.16,M.body);part(t0,t1,0,y0,.16,M.body);part(t0,t1,y1,h,.16,M.body);part(0,1,.01,.11,.2,M.bot);part(0,1,h-.07,h,.2,M.top);
-    g.add(makeWindow(rec,win.type,key,win,M.body));if(LOGW)logWallRects(rec,F,rects,g);return g;}
+    g.add(makeWindow(rec,win.type,key,win,M.body));if(LOGW)logWallRects(rec,F,rects,g,[[t0,t1,y0,y1]]);return g;}
   const segs=door?[[0,.25],[.75,1]]:[[0,1]];
   for(const[t0,t1]of segs){part(t0,t1,0,h,.16,gm||M.body);part(t0,t1,.01,.11,.2,gm||M.bot);if(door&&h<2.25)part(t0,t1,h-.07,h,.2,gm||M.top);}
   if(door&&h>=2.25){part(.25,.75,2.1,h,.16,gm||M.body);part(0,1,h-.07,h,.2,M.top);}
   if(door){const fh=Math.min(h,2.14);part(.225,.255,0,fh,.22,gm||M.top);part(.745,.775,0,fh,.22,gm||M.top);if(h>=2.25)part(.225,.775,2.08,2.15,.22,gm||M.top);}
   if(!door)part(0,1,h-.07,h,.2,gm||M.top);
   if(door){const dg=makeDoor(rec,door.type,h,key,door);if(door.bp&&!rec.bp)blueprintify(dg,door.bp);g.add(dg);}
-  if(LOGW)logWallRects(rec,F,rects,g);
+  if(LOGW)logWallRects(rec,F,rects,g,door?[[.25,.75,0,h>=2.25?2.1:h+1]]:null);
   return g;}
 /* like the Sims: a floor tile right above stairs (or a ceiling over them) is left out, so there's a hole to climb through */
 const isStair=r=>!!r&&!!ITEM_BY[r.type]?.stairs;
