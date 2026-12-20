@@ -75,7 +75,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   (`blender/fingergun/prep.py` from `models/hands/finger_gun.glb`, `WGUN.vm` in the viewmodel, tip `WGUN_TIP`) kicks with each
   shot; cel-shaded water blobs (`waterBlob`) arc to the crosshair and splash (`wgSplash`). Held tools hide while it's out.
   Enemies: push `{pos:()=>V3, r, hit(o)}` onto `ENEMIES`; blobs home in within `WATER_AIM` and call `hit({dmg:WATER_DMG,p,dir})`
-- 13c Intergalactic Corner Store (desert city world, theme 'desert', `makeStoreWorld`, city items `ctower`/`cboard`/`csale`/
+- 13c Intergalactic Corner Store (desert city world, 300 m across (`STORE_SIZE`), theme 'desert', `makeStoreWorld`, city items `ctower`/`cboard`/`csale`/
   `cactus` with `city:1`, animated ads `ADS`/`cityTick`, lots for sale bought with E at a sign (`storeSignNear`/`storeBuy`), one per
   player; `storeCheck` (from commit) puts back any change outside your own lot). Helpers there are functions/vars: commit
   runs at boot, before 13c's consts would exist

@@ -90,12 +90,15 @@ const CITY_ITEMS=[
 for(const x of CITY_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}
 Object.assign(RAD,{ctower:3.3,cboard:.6,csale:.3,cactus:.4});
 /* ---- making the planet ---- */
-function storeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(SKEY)||'null'));}catch(e){}if(!st||!st.storeV||st.storeV<2){st=makeStoreWorld();if(profile.storeLot){delete profile.storeLot;saveProfile();}/* v2: the planet grew to the biggest size; it's made anew */try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}return st;}
+function storeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(SKEY)||'null'));}catch(e){}if(!st||!st.storeV||st.storeV<3){/* v3: 300 m across (v2 was 500): it's made anew. A lot you'd bought is paid back, and your credits there carry over */
+  const old=st;st=makeStoreWorld();if(old){const mine=Object.values(old.lots||{}).find(L=>L.owner==='you'),back=mine?.price||0;st.credits=(old.credits||0)+back;if(back)setTimeout(()=>toast(`The Corner Store was rebuilt smaller · your lot is gone and its ₵${fmt(back)} were paid back`,true),2500);}
+  if(profile.storeLot){delete profile.storeLot;saveProfile();}try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}return st;}
 function LOT_PRICE(w,h){return w*h*120;}
-/* the biggest planet there is: as wide as a planet can get (a top-level rocket's limit, maxPlanet at MAXLEVEL). The city is
+/* a big planet, 300 m across (STORE_SIZE; a level 6 rocket's home planet size, 15× the starting planet). The city is
    spread over it in districts: each a plaza ringed by towers with giant screens, lots for sale round it, more towers
    beyond. The first district (where you land) is downtown, with the most lots */
-function makeStoreWorld(){const size=maxPlanet(MAXLEVEL),s={v:2,storeV:2,size,theme:'desert',name:'Intergalactic Corner Store',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},
+var STORE_SIZE=300;
+function makeStoreWorld(){const size=STORE_SIZE,s={v:2,storeV:3,size,theme:'desert',name:'Intergalactic Corner Store',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},
     water:{v:6,lakes:[],rivers:[],target:.2}},keep=R;R=size/2;
   try{genWater(s);let n=0;const W=s.water,dry=(q,m)=>waterDist(q,W)>m;
     const put=(type,p,f,extra={})=>{const ff=f.clone().addScaledVector(p,-f.dot(p)).normalize();s.items['c'+(n++)]={type,p:p.toArray(),f:ff.toArray(),placed:1,...extra};};
