@@ -91,6 +91,12 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   `mkit.py`: flat vertex colours per part, moving parts with pivot/axis node extras; `models/m_drill|m_wind|m_gen`), shown by
   `machineModel(name,g)` (toon + ink, Glow unlit) and animated with `machSpin`/`machSlide`/`machGlow`. Machines (`machine:1`, `grow`, `value`, `yield:{stone}`) earn through `autoHarvest`. Teleporter pads (`teleNear`/
   `teleGo` from `fpInteract` E), spring pads (`springTick`). House things are always free (the user's rule)
+- 12zt factory (Factory nodes f6 belts, f7 Fabricator): pieces `fbelt`/`fturnl`/`fturnr`/`fsplit2`/`fsplit3`/`floader`/`fsell`/`fstore`/`ffab`
+  (`facItem`, models from `blender/machines/make_factory.py` → `models/m_belt_s|l|r`, `m_split2|3`, `m_loader|sell|store|fab`). `facIndex` maps
+  lot small squares → nodes every .5 s (belts need whole quarter turns, `def.quarter` makes rotateItem turn them 90°); a belt's
+  front is grid dir `FAC_D[rot]`, its left `rot+1`. `facTick` moves cargo (`R.items` {t,p,o}, routes from `facRoutes`), `facTake`
+  hands it on; drills put stone on a belt leading away (`facFed` stops autoHarvest's stone for them). Products planks/bricks/bolts/
+  glass/chips (`FAC_GOODS`, `FAC_RECIPES`, `rec.recipe`; loader `rec.res`), E opens `facOpen`. Cargo isn't saved.
 - 13c Intergalactic Corner Store (desert city world, 300 m across (`STORE_SIZE`), theme 'desert', `makeStoreWorld`, city items `ctower`/`cboard`/`csale`/
   `cactus` with `city:1`, animated ads `ADS`/`cityTick`, tower bodies merged once per colour+height and shared (`TOWER_C`), lots for sale bought with E at a sign (`storeSignNear`/`storeBuy`), one per
   player; `storeCheck` (from commit) puts back any change outside your own lot). Helpers there are functions/vars: commit

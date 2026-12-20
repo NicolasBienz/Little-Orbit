@@ -502,3 +502,9 @@ body.quit #c{visibility:hidden}
 .skNote{margin:14px 2px 0;font-size:12.5px;opacity:.7}
 #skHud{position:fixed;left:16px;top:62px;z-index:8;display:flex;align-items:center;gap:7px;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:#eef3fa;font:12px system-ui,sans-serif;cursor:pointer}
 #skHud[hidden]{display:none}#skHud .skBar{width:60px;height:6px}#skHud em{font-style:normal;background:#ffd34d;color:#1a1400;border-radius:8px;padding:0 6px;font-weight:700}
+.facPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;width:min(420px,92vw);max-height:86vh;overflow:auto;padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:#eef3fa;font:13px system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.facPanel[hidden]{display:none}.facPanel h3{margin:0 0 6px;font-size:17px}.facPanel p{margin:0 0 10px;opacity:.8;line-height:1.35}
+.facPanel button[data-f]{display:grid;grid-template-columns:36px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:8px;width:100%;text-align:left;margin:0 0 6px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:inherit;font:inherit;cursor:pointer}
+.facPanel button[data-f]:hover{background:rgba(255,255,255,.1)}.facPanel button.on{border-color:#ffd34d;background:rgba(255,211,77,.14)}
+.facPanel .fi{grid-row:1/3;font-size:24px;text-align:center}.facPanel small{opacity:.7}.facPanel .st{margin:8px 0;font-size:12px}
+.facPanel .x{margin-top:4px;padding:7px 16px;border-radius:9px;border:0;background:#ffd34d;color:#1a1400;font-weight:700;cursor:pointer}

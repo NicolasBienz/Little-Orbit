@@ -27,3 +27,12 @@ fingergun
 m_drill
 m_wind
 m_gen
+m_fab
+m_belt_s
+m_belt_l
+m_belt_r
+m_split2
+m_split3
+m_loader
+m_sell
+m_store

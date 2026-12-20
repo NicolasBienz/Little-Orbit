@@ -575,7 +575,7 @@ function objIconsTick(){if(!OI.sel||!OI.el||OI.el.hidden)return;const o=OI.sel.k
    it's the way it faces. Stairs turn 90° (their steps line up with the floor squares); paintings stay flat on their wall */
 function rotateItem(key){const rec=state.items[key],def=rec&&ITEM_BY[rec.type];if(!def||rec.bp)return false;
   if(def.wall){toast('Paintings hang flat on their wall');return false;}
-  if(rec.lot){const step=def.stairs?1:.5,r=(((rec.rot||0)+step)%4+4)%4,F=LF.get(rec.lot);
+  if(rec.lot){const step=def.stairs||def.quarter?1:.5,r=(((rec.rot||0)+step)%4+4)%4,F=LF.get(rec.lot);
     /* on a lot it keeps to the small squares: turned, it may cover others (a long thing turns about its middle), and they must be free */
     let n={...rec,rot:r};if(F&&!def.stairs&&!rec.y){const f=footRect(rec),q=fitNear(F,rec,key,(f.x0+f.x1)/2,(f.y0+f.y1)/2,r),fit=q.fit;n=q.m;
       if(!fit.ok){toast(fit.why==='edge'?'No room to turn it here · it would go off the lot':`No room to turn it here · ${fit.why} is in the way`);return false;}}
