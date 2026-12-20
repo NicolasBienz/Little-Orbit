@@ -10,6 +10,9 @@ argv=sys.argv[sys.argv.index('--')+1:];WHICH,OUT=argv[0],argv[1];PREV=argv[2] if
 Y,YD,RD,IR,ST,BR,BK,CR,WD,GL=0xf2c12e,0xd9961e,0xd9472b,0x3a3a42,0xa3acb4,0xcfa23a,0x202024,0xf1e8d2,0x8a5a33,0xff9a2a
 BLU,BLL,GREEN,COP,TEAL=0x3d6a94,0x5b93c4,0x4f8a4a,0xc87533,0x2f8f8a
 S=2/3;H=S/2;BY=.3
+# dark metal to match the Fabricator: grey steel rails with light steel lips, gunmetal and black bodies, muted orange
+DKm,GMm,GRm,LGm,ORm=0x2c2e33,0x4b4f57,0x7f858e,0xaab0b8,0xb86e2c
+Y,YD,RD,CR,GREEN,BLL,BLU,IR,ST,BR=GRm,LGm,ORm,GMm,DKm,GMm,DKm,DKm,LGm,0xb8953a
 reset()
 def chevrons(x,y0,y1,z,side,n=2):
     for i in range(n):
@@ -177,13 +180,13 @@ elif WHICH=='loader':
     tgt=(0,0,.35);dist=2.0
 elif WHICH=='sell':
     box(.56,.56,.08,(0,0,.04),IR,bev=.015)
-    box(.46,.46,.5,(0,0,.33),RD,bev=.04);box(.5,.5,.05,(0,0,.6),Y,bev=.02)
+    box(.46,.46,.5,(0,0,.33),DKm,bev=.04);box(.5,.5,.05,(0,0,.6),GMm,bev=.02);box(.47,.47,.03,(0,0,.12),ORm,bev=.01)
     for s in(-1,1):
         box(.3,.02,.14,(0,s*.235,.3),BK,bev=.004)
         for i in range(4):box(.07,.01,.13,(-.11+i*.073,s*.247,.3),0x3b3b40,bev=0)
-        box(.34,.03,.03,(0,s*.24,.385),Y,bev=.006)
+        box(.34,.03,.03,(0,s*.24,.385),ORm,bev=.006)
     for s in(-1,1):box(.02,.3,.16,(s*.235,0,.33),CR,bev=.008)
-    cyl(.025,.1,(0,0,.67),IR);cyl(.13,.03,(0,0,.8),0xf2c94c,'Coin',rot=(math.pi/2,0,0),n=28);cyl(.1,.034,(0,0,.8),0xd9a92e,'Coin',rot=(math.pi/2,0,0),n=28)
+    cyl(.025,.1,(0,0,.67),IR);cyl(.13,.03,(0,0,.8),0xc9a23a,'Coin',rot=(math.pi/2,0,0),n=28);cyl(.1,.034,(0,0,.8),0xa8842a,'Coin',rot=(math.pi/2,0,0),n=28)
     box(.03,.04,.12,(0,0,.8),0xa87a1e,'Coin',bev=0)
     box(.16,.01,.04,(0,-.003,.64),BK,bev=0)
     finish({'Coin':((0,0,.8),(0,0,1))});tgt=(0,0,.4);dist=2.0
@@ -191,12 +194,12 @@ elif WHICH=='store':
     box(.56,.56,.08,(0,0,.04),IR,bev=.015)
     box(.48,.48,.46,(0,0,.31),BLL,bev=.03)
     for s in(-1,1):
-        for x in(-.18,.18):box(.05,.02,.44,(x,s*.24,.31),WD,bev=.006)
+        for x in(-.18,.18):box(.05,.02,.44,(x,s*.24,.31),GRm,bev=.006)
         box(.3,.02,.14,(0,s*.245,.27),BK,bev=.004)
         for i in range(4):box(.07,.01,.13,(-.11+i*.073,s*.257,.27),0x3b3b40,bev=0)
-    for s in(-1,1):box(.02,.3,.12,(s*.245,0,.4),CR,bev=.008);box(.012,.16,.1,(s*.258,0,.4),WD,bev=0)
+    for s in(-1,1):box(.02,.3,.12,(s*.245,0,.4),CR,bev=.008);box(.012,.16,.1,(s*.258,0,.4),ORm,bev=0)
     box(.52,.52,.05,(0,.04,.58),BLU,rot=(.18,0,0),bev=.02);box(.1,.04,.04,(0,-.2,.56),BR,bev=.01)
-    for i in range(3):box(.12,.1,.06,(-.12+i*.12,.06,.58),[0xd9472b,0xf2c12e,0x4f8a4a][i],rot=(.18,0,0),bev=.01)
+    for i in range(3):box(.12,.1,.06,(-.12+i*.12,.06,.58),[0x8e3a2e,0xb8953a,0x4a6b4f][i],rot=(.18,0,0),bev=.01)
     cyl(.025,.04,(.19,.19,.63),IR);sph(.035,(.19,.19,.66),0x8ad8ff,'Glow',half=True)
     tgt=(0,0,.35);dist=2.0
 if GROUPS:finish({})

@@ -52,7 +52,7 @@ function facSurface(kind){if(FAC_SURF[kind])return FAC_SURF[kind];const W=.44,P=
   /* make sure it faces up whichever way the strip was wound */
   const nr=g.attributes.normal;for(let i=0;i<nr.count;i++)nr.setXYZ(i,0,1,0);return FAC_SURF[kind]=g;}
 /* ---- the pieces ---- */
-function facItem(id,name,price,model,kind,o={}){return Object.assign({id,name,cat:'home',th:'earth',price,skill:o.skill||'f6',fac:kind,quarter:1,model,make(rec){const g=new THREE.Group();const P=machineModel(model,g,{metal:kind==='fab'});
+function facItem(id,name,price,model,kind,o={}){return Object.assign({id,name,cat:'home',th:'earth',price,skill:o.skill||'f6',fac:kind,quarter:1,model,make(rec){const g=new THREE.Group();const P=machineModel(model,g,{metal:true});
     if(['s','l','r','s2','s3'].includes(kind)){const m=new THREE.Mesh(facSurface(kind),facBeltMat());m.receiveShadow=true;g.add(m);}
     g.userData.facG=1;if(rec)FAC_OBJ.set(rec,g);
     g.userData.anim=t=>{const R=rec&&FAC_RT_BY.get(rec);
