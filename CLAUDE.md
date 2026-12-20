@@ -80,7 +80,8 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 12z rocket engine sound: noise synthesis (brown-noise roar through an opening low-pass + overdrive, hiss, flame crackle,
   sub-bass, flicker LFOs), `rengIgnite()`, `rengSet(level,secs)`, `rengStop(secs)`; used by flights (`flightCam` throttle curve,
   stopped in `arrive`/`debrisLand`), the engine test after feeding and the main-menu take-off. Other sfx are still simple
-  oscillator beeps (`tone`/`ctone`/`noise` in 10)
+  oscillator beeps (`tone`/`ctone`/`noise` in 10), except the porthole squeeze in and out of the rocket: `PSND` in 12z (plop,
+  suck, squelch, stretch, creak, grunt, strain, whoosh, boing, thunk; `OUTSND` in 10 maps onto it)
 - 13c Intergalactic Corner Store (desert city world, 300 m across (`STORE_SIZE`), theme 'desert', `makeStoreWorld`, city items `ctower`/`cboard`/`csale`/
   `cactus` with `city:1`, animated ads `ADS`/`cityTick`, tower bodies merged once per colour+height and shared (`TOWER_C`), lots for sale bought with E at a sign (`storeSignNear`/`storeBuy`), one per
   player; `storeCheck` (from commit) puts back any change outside your own lot). Helpers there are functions/vars: commit

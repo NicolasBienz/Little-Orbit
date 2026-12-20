@@ -19,7 +19,7 @@ function enterRocketNow(){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R
   /* the metal cabin below replaces the model's own interior: keep only the porthole */
   R0.o.traverse(m=>{if((m.isMesh||m.isLine)&&m.name!=='GlassCracked'&&m.name!=='MetalRim'&&m.name!=='GlassReal'){m.userData.hidIn=m.visible;m.visible=false;}});
   document.body.classList.add('inrocket');lockPointer();rkInside.pitch=-.45;mountScreen(mdl);mountEngine(mdl);mountCabin(mdl);rkInside.yaw=-.22;renderCock();toast('Look around with the mouse · aim the dot at a screen button and click · P outside view · E climb out',true);
-  try{tone(880,880,.12,'square',.05);tone(660,660,.12,'square',.05,.16);tone(880,880,.2,'square',.05,.32);}catch(e){}}
+  try{PSND.thunk(0);PSND.creak(.12);}catch(e){}}
 function exitRocket(){if(!rkInside)return;$('engPanel').hidden=true;$('rhint').hidden=true;ENG.aim=false;unmountScreen();unmountEngine();unmountCabin();rkInside.o.traverse(m=>{if(m.isMesh&&m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});
   const mdl=rkInside.mdl;fp.p.copy(rkInside.p);fp.y=rkInside.y;fp.vy=0;fp.inRocket=0;fp.tp=rkInside.tp0;/* back to the view you had before climbing in */rkInside=null;camera.near=.1;camera.updateProjectionMatrix();document.body.classList.remove('inrocket');$('rcock').hidden=true;canvas.focus();
   /* climbing out: the same squeeze through the broken window, the other way round */
@@ -182,7 +182,7 @@ function climbOutUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av,once=(k,f)=>{i
   else if(t<O+.35){const k=(t-O)/.35,e=k*k*(3-2*k);head=D.W.clone().addScaledVector(D.N,-.55+1.05*e);arms='ahead';once('push',()=>{OUTSND.stretch(0);OUTSND.squeak(.2,1100);});}
   else if(t<O+1.65){const k=t-O-.35;head=D.W.clone().addScaledVector(D.N,.5+.04*Math.sin(k*11)+.02*Math.sin(k*27));
     q=qOut.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),.3*Math.sin(k*8)));st={speed:1,air:false,vy:0,swim:true};
-    once('stuck',()=>{noise(.12,600,1,.18,'lowpass');ctone([[0,180],[.15,95]],{g:.12});});/* wriggle: a rubbery squeak on every twist, two straining grunts, then a rising squeal just before the pop */
+    once('stuck',()=>PSND.thunk(0));/* wriggle: a rubbery squeak on every twist, two straining grunts, then a rising squeal just before the pop */
     const w=Math.floor(k*8/Math.PI);if(k>.08&&k<.85)once('w'+w,()=>OUTSND.squeak(0,780+Math.random()*420));if(k>.15)once('g1',()=>OUTSND.grunt(0,150));if(k>.55)once('g2',()=>OUTSND.grunt(0,175));if(k>.86)once('strain',()=>OUTSND.strain(0));}
   else if(t<O+2.35){/* pop! out it shoots, tumbling once, and lands on its feet in front of the rocket */const k=(t-O-1.65)/.7,e=k*k*(3-2*k);
     const H0=D.W.clone().addScaledVector(D.N,.5),H1=D.S.clone().addScaledVector(D.up,HL);head=H0.lerp(H1,e).addScaledVector(D.up,Math.sin(Math.PI*k)*.8);
@@ -226,15 +226,15 @@ function diveUpdate(dt){const D=fp.dive;if(D.out)return climbOutUpdate(dt);dt*=D
   else if(t<C){/* the leap: a hop from the window's foot, turning head first, arms out ahead */const k=(t-B)/.6,e=k*k*(3-2*k);
     const H0=D.Sw.clone().addScaledVector(D.upW,HL),H1=D.W.clone().addScaledVector(D.N,.05);head=H0.lerp(H1,e).addScaledVector(D.upW,Math.sin(Math.PI*k)*.45);
     q=qStand.clone().slerp(qDive,Math.min(1,e*1.3));st={speed:0,air:true,vy:2,swim:false};squeeze=1;arms=Math.min(1,k*2);
-    if(k<.25)T.sqv-=dt*40;once('whee',()=>{tone(500,1200,.35,'triangle',.06);noise(.3,1500,1,.06,'bandpass');});}
+    if(k<.25)T.sqv-=dt*40;once('whee',()=>PSND.whoosh(0,true));}
   else if(t<E){/* in goes the head, shoulders squashing to fit the hole */const k=(t-C)/.2;head=D.W.clone().addScaledVector(D.N,.05-.62*k);q=qDive;squeeze=1;arms=1;st={speed:0,air:true,vy:0,swim:false};}
   else if(t<F){/* stuck! the hips won't go, legs kicking out of the window */const k=t-E;squeeze=1;
     const tug=.05*Math.sin(k*9)+.03*Math.sin(k*23);head=D.W.clone().addScaledVector(D.N,-.57-tug);
     q=qDive.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),.3*Math.sin(k*7)));
-    st={speed:1,air:false,vy:0,swim:false};once('thunk',()=>{noise(.12,600,1,.18,'lowpass');tone(180,90,.15,'sine',.12);});
-    if(k>.25&&k<1.1)once('g'+Math.floor(k*3),()=>tone(220+Math.random()*60,160,.18,'sawtooth',.04));}
+    st={speed:1,air:false,vy:0,swim:false};once('thunk',()=>{PSND.thunk(0);PSND.squelch(.08,.8);});
+    if(k>.25&&k<1.1)once('g'+Math.floor(k*3),()=>{PSND.squelch(0,.7+Math.random()*.5);PSND.grunt(.05,110+Math.random()*25);});}
   else if(t<G){/* plop! the rest slides in after; the window swings shut behind */const k=(t-F)/.45,e=k*k;head=D.W.clone().addScaledVector(D.N,-.57-e*1.9);q=qDive;squeeze=1;st={speed:1,air:false,vy:0,swim:false};
-    once('pop',()=>{tone(260,980,.14,'sine',.12);noise(.1,3000,1,.06,'highpass');});}
+    once('pop',()=>PSND.suck(0));}
   else{fp.dive=null;sqzSet(0);cabinDeep(D.mdl,false);hingeTo(D.mdl,0);document.body.classList.remove('diving');avatar.visible=false;if(D.then)D.then();else enterRocketNow();return;}
   avatar.quaternion.copy(q);const yb=new V3(0,1,0).applyQuaternion(q);avatar.position.copy(head).addScaledVector(yb,-HL);sqzSet(squeeze,D.W,D.N);
   toonAnim(T,dt*(t>E&&t<G?2.6:1),st);

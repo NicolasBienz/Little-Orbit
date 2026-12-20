@@ -229,16 +229,8 @@ function ctone(F,{type='sine',g=.2,at=0,vib=null,am=null,flt=null,atk=.01}={}){c
   if(am){const w=A.createGain(),l=A.createOscillator(),lg=A.createGain();w.gain.value=1-am[1]/2;l.frequency.value=am[0];lg.gain.value=am[1]/2;l.connect(lg).connect(w.gain);out.connect(w);out=w;nodes.push(l);}
   out.connect(v).connect(sfxGain);nodes.forEach(n=>{n.start(t);n.stop(t+dur+.03);});}
 /* the sounds of a cartoon squeezing out through a too-small porthole */
-const OUTSND={
-  creak:at=>ctone([[0,190],[.18,240],[.34,205]],{type:'sawtooth',g:.05,at,vib:[23,30],flt:['bandpass',900,6]}),            // hinge
-  stretch:at=>ctone([[0,520],[.32,1250]],{type:'triangle',g:.09,at,vib:[16,45],am:[34,.8]}),                                  // rubber pulled taut
-  squeak:(at,f=900)=>ctone([[0,f],[.06,f*1.45],[.13,f*.8]],{type:'square',g:.035,at,flt:['bandpass',f*1.3,4],am:[45,.9]}),  // rubbing against the rim
-  grunt:(at,f=150)=>ctone([[0,f],[.12,f*1.25],[.3,f*.85]],{type:'sawtooth',g:.07,at,vib:[9,10],flt:['bandpass',520,3],atk:.04}), // "hnnngh"
-  strain:at=>ctone([[0,380],[.42,1700]],{type:'sine',g:.06,at,vib:[11,60]}),                                                  // "eeeeEEE!"
-  pop:at=>{ctone([[0,1500],[.05,320]],{g:.16,at});noise(.06,2600,1,.22,'highpass',at);ctone([[0,90],[.1,45]],{g:.18,at})},   // cork pop
-  whistle:at=>ctone([[0,560],[.3,1500],[.62,640]],{type:'sine',g:.06,at:at,vib:[6,22]}),                                     // slide whistle through the tumble
-  boing:at=>{noise(.12,450,1,.16,'lowpass',at);ctone([[0,210],[.45,150]],{type:'triangle',g:.1,at,vib:[18,55]});}           // landing spring
-};
+const OUTSND={creak:at=>PSND.creak(at),stretch:at=>PSND.stretch(at),squeak:(at,f=900)=>PSND.squelch(at,f/900),grunt:(at,f=150)=>PSND.grunt(at,f*.8),
+  strain:at=>PSND.strain(at),pop:at=>PSND.plop(at),whistle:at=>PSND.whoosh(at,false),boing:at=>PSND.boing(at)};   /* low and rubbery, no beeps: the sounds are PSND in 12z */
 function sfx(k){try{({pick:()=>{tone(660,880,.08,'triangle',.18);tone(990,1320,.1,'triangle',.15,.07);},
   chop:()=>{noise(.18,900,1,.45);tone(140,70,.16,'sine',.35);},mine:()=>{noise(.12,3200,2,.35,'bandpass');tone(420,260,.1,'square',.08);},
   splash:()=>{noise(.9,1100,.7,.4,'bandpass');noise(.4,400,1,.3);},jump:()=>tone(260,420,.14,'sine',.12),
