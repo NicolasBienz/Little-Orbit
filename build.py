@@ -5,13 +5,16 @@
   src/css/*.css      styles (joined in name order)
   src/js/*.js        game code, joined in name order into one module (they share one scope)
   models/*.glb       3D models, embedded as base64 (order from models/ORDER)
+  fonts/*.woff2      fonts (variable weight), embedded as @font-face with the file's name as the family (Fredoka: OFL)
   sounds/*.mp3       sound effects, embedded as base64 <script id="snd-NAME"> (see sounds/README.md)
 """
 import base64, glob, os
 here = os.path.dirname(os.path.abspath(__file__))
 p = lambda *a: os.path.join(here, *a)
 page = open(p('src/page.html')).read()
-css = ''.join(open(f).read() for f in sorted(glob.glob(p('src/css/*.css'))))
+fonts = ''.join('@font-face{font-family:"%s";src:url(data:font/woff2;base64,%s) format("woff2");font-weight:300 700;font-display:block}\n'
+                % (os.path.basename(f)[:-6], base64.b64encode(open(f, 'rb').read()).decode()) for f in sorted(glob.glob(p('fonts', '*.woff2'))))
+css = fonts + ''.join(open(f).read() for f in sorted(glob.glob(p('src/css/*.css'))))
 js = ''.join(open(f).read() for f in sorted(glob.glob(p('src/js/*.js'))))
 order = [n for n in open(p('models/ORDER')).read().split() if n]
 models = '\n'.join(f'<script type="application/octet-stream" id="model-{n}">'
