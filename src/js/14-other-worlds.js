@@ -43,7 +43,8 @@ function makeNoirWorld(){const size=26,s={v:2,noirV:1,size,theme:'noir',name:'In
 /* ---- the worlds you can fly between ---- */
 const WORLDS={pip:{name:FRIEND.planet,pos:MINI_POS,req:1,key:FKEY,load:friendState,dur:10},noir:{name:'Inkwell',pos:NOIR_POS,req:1,key:NKEY,load:noirState,dur:15},
   store:{name:'Intergalactic Corner Store',pos:STORE_POS,req:1,key:SKEY,load:storeState,dur:14},
-  sparta:{name:'Sparta',pos:SPARTA_POS,req:1,key:SPKEY,load:spartaState,dur:18}};/* Sparta (13f): made anew on every visit *//* the desert city (13c), open to everyone */
+  sparta:{name:'Sparta',pos:SPARTA_POS,req:1,key:SPKEY,load:spartaState,dur:18},
+  mining:{name:'Mining facilities',pos:MINING_POS,req:1,key:MKEY,load:miningState,dur:14}};/* hills and caves (13g) *//* Sparta (13f): made anew on every visit *//* the desert city (13c), open to everyone */
 /* ---- your new home: a planet made to order with the rocket's planet scanner (from rocket level 1, while you have no home yet; how big depends on the level, see maxPlanet) ---- */
 const HKEY='neon-orbit-newhome-v1';
 /* the newest copy: this browser's or your Claude account's. If neither exists any more (browser storage can be wiped),
@@ -90,7 +91,7 @@ function miniCtx(st,lf,fn){const sv={R,state,cut:cutaway,show:showAll,LFe:[...LF
 function buildMini(st,cull=true,face=MINI_UP){const g=new THREE.Group(),sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};const Rf=(st.size||20)/2,anims=[];
   try{R=Rf;state=st;cutaway=false;showAll=true;LF.clear();for(const[id,rec]of Object.entries(st.lots||{}))LF.set(id,prepLot(rec));
     /* the same ground and water shading as the real planet, with this world's lakes and lots: what you see from afar is what you land on */
-    const U2=THREE.UniformsUtils.clone(WU);for(const k in WU){const v=WU[k].value;if(v&&v.isTexture)U2[k].value=v;else if(Array.isArray(v))U2[k].value=v.map(x=>x&&x.clone?x.clone():x);}U2.uShOn={value:0};U2.uShMap={value:null};U2.uDry={value:st.sparta?1:0};
+    const U2=THREE.UniformsUtils.clone(WU);for(const k in WU){const v=WU[k].value;if(v&&v.isTexture)U2[k].value=v;else if(Array.isArray(v))U2[k].value=v.map(x=>x&&x.clone?x.clone():x);}U2.uShOn={value:0};U2.uShMap={value:null};U2.uDry={value:st.sparta?1:0};U2.uMine={value:st.mine?1:0};if(st.mine)mineUpload(st,U2,Rf);else{U2.uHN.value=0;U2.uTN.value=0;}
     const realU=planetMat.uniforms,fsE=[...fillShapes];fillShapes.clear();planetMat.uniforms=U2;try{uploadWater();uploadLots();}finally{planetMat.uniforms=realU;for(const[k,v]of fsE)fillShapes.set(k,v);}
     U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;U2.uDesert.value=st.theme==='desert'?1:0;const pm=planetMat.clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;const geo=planetGeo(Rf);
     g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;
@@ -365,7 +366,7 @@ const STORY_WORLDS=[
   {id:'trading',name:'Intergalactic Trading Facilities',c:['#ffd35a','#5a3a8a'],blurb:'A busy space port where ships from all over the galaxy dock to buy, sell and swap.'},
   {id:'atlantis',name:'Atlantis',c:['#5ff0d6','#145a78'],blurb:'A drowned city of white towers and old temples, far under the waves.'},
   {id:'mecharis',name:'Mecharis',c:['#c8d0d8','#3a4450'],blurb:'A planet of machines: gears, pipes and robots that never stop working.'},
-  {id:'mining',name:'Mining facilities',c:['#ff8a3c','#3a2a1e'],blurb:'Deep shafts, rail carts and drills, dug into rock rich with ore.'},
+  {id:'mining',name:'Mining facilities',c:['#ff8a3c','#3a2a1e'],blurb:'A rocky world of hills, with caves running underneath them and crystals glowing in the dark.',live:true},
   {id:'forest',name:'Forbidden Forest',c:['#4ad06a','#102a18'],blurb:'Giant dark trees and glowing eyes in the shadows. Nobody who goes in says much about it.'},
   {id:'sparta',name:'Sparta',c:['#e0b070','#8a2a1a'],blurb:'A 500 m battle planet, different every visit. Land on the safe spot; soldiers roam everywhere else, and one champion waits on the far side.',live:true}];
 /* unlocks made under the old placeholder names carry over to the new worlds */

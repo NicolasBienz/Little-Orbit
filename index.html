@@ -1677,8 +1677,17 @@ const sandTex=(()=>{const W=512,c=document.createElement('canvas');c.width=c.hei
   {const m=[0,0,0];const lin=v=>Math.pow(v/255,2.2);for(let i=0;i<D.length;i+=16){m[0]+=lin(D[i]);m[1]+=lin(D[i+1]);m[2]+=lin(D[i+2]);}const n=D.length/16;t.userData.mean=new V3(m[0]/n,m[1]/n,m[2]/n);}return t;})();
 const WU={uGrass:{value:grassTex},uGMean:{value:grassTex.userData.mean},uLight:{value:new V3(0,1,0)},uEarth:{value:1},uNoir:{value:0},uDesert:{value:0},uSand:{value:sandTex},uSMean:{value:sandTex.userData.mean},uTime:{value:0},uR:{value:10},
   uL:{value:Array.from({length:MAXL},()=>new THREE.Vector4())},uLN:{value:0},uRv:{value:Array.from({length:MAXRV},()=>new THREE.Vector4())},uRN:{value:0},
-  uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0},uShMap:{value:null},uShM:{value:new THREE.Matrix4()},uShOn:{value:0},uShTx:{value:1/2048},uHzC:{value:new THREE.Color()},uSunDir:{value:new V3(1,0,0)},uCamP:{value:new V3()},uDry:{value:0}};
+  uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0},uShMap:{value:null},uShM:{value:new THREE.Matrix4()},uShOn:{value:0},uShTx:{value:1/2048},uHzC:{value:new THREE.Color()},uSunDir:{value:new V3(1,0,0)},uCamP:{value:new V3()},uDry:{value:0},uMine:{value:0},uHc:{value:Array.from({length:10},()=>new THREE.Vector4())},uHe1:{value:Array.from({length:10},()=>new THREE.Vector4())},uHe2:{value:Array.from({length:10},()=>new THREE.Vector4())},uHN:{value:0},uTa:{value:Array.from({length:48},()=>new THREE.Vector4())},uTb:{value:Array.from({length:48},()=>new THREE.Vector4())},uTN:{value:0}};WU.uRh=WU.uR;/* the hills' own copy of the radius (a far copy sets its own, 13g mineUpload) */
 /* shared by the ground and the water surface: distance to water (metres, negative inside) and how deep the bed is there */
+/* the mining planet's hills and tunnel holes (13g); its tunnel tubes use the same text */
+const HILL_GLSL=`
+uniform float uMine;uniform float uRh;uniform vec4 uHc[10],uHe1[10],uHe2[10],uTa[48],uTb[48];uniform int uHN,uTN;
+/* hills (13g mineH: keep the two the same) */
+float hillH(vec3 n){float H=0.;for(int i=0;i<10;i++){if(i>=uHN)break;vec4 c=uHc[i];if(dot(n,c.xyz)<.3)continue;float x=dot(n,uHe1[i].xyz)*uRh,y=dot(n,uHe2[i].xyz)*uRh,th=atan(y,x),ph=uHe2[i].w;
+ float rr=c.w*(1.+.22*sin(3.*th+ph)+.1*sin(5.*th+2.1*ph)+.06*sin(9.*th+3.7*ph)),t=sqrt(x*x+y*y)/rr;if(t>=1.)continue;float b=1.-t*t;b*=b;H+=uHe1[i].w*b*(1.+.12*sin(x*.35+ph)*sin(y*.31-ph));}return H;}
+/* inside a tunnel's tube (13g): the hillside is cut away there */
+bool inTunnel(vec3 w){for(int i=0;i<48;i++){if(i>=uTN)break;vec3 a=uTa[i].xyz,ab=uTb[i].xyz-a;float t=clamp(dot(w-a,ab)/dot(ab,ab),0.,1.);float r=mix(uTa[i].w,uTb[i].w,t);if(length(w-a-ab*t)<r*.97)return true;}return false;}
+`;
 const WG=`uniform vec3 uLight,uHzC,uSunDir,uCamP;uniform float uDry,uEarth,uNoir,uDesert,uTime,uR;uniform vec4 uL[${MAXL}];uniform int uLN;uniform vec4 uRv[${MAXRV}];uniform int uRN;uniform vec4 uLotC[24],uLotX[24],uLotH[24];uniform int uLotN;
 /* the ground under each flat lot is pressed down to just below the lot's top, so grass never pokes through.
    uLotC: centre dir + sink, uLotX: x axis + half width, uLotH.x: half depth. Returns the radius to use */
@@ -1702,9 +1711,10 @@ float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uL
  float wDepth(float wd,vec3 n){if(wd>=0.)return 0.;float k=max(1.,uR/10.),base=3.4*k*(1.-exp(wd*1.1/pow(k,1.6)))*smoothstep(0.,-.5*sqrt(k),wd);   /* bigger planets: a gentler, longer beach slope */
   float v=clamp((k-1.)/2.,0.,1.);if(v<=0.)return base;vec3 p=n*uR;float s=clamp((-wd-2.)/7.,0.,1.);s=s*s*(3.-2.*s);
   float d=base*(1.+v*s*.6*seaN(p))*(1.-v*s*.45*seaR(p));return max(d,min(base,1.1));}
- float ripple(vec3 p){return .5+.5*sin(uTime*1.6+dot(p,vec3(3.1,2.3,3.7)))*sin(uTime*1.1-dot(p,vec3(2.2,3.4,1.7)));}`;
+ float ripple(vec3 p){return .5+.5*sin(uTime*1.6+dot(p,vec3(3.1,2.3,3.7)))*sin(uTime*1.1-dot(p,vec3(2.2,3.4,1.7)));}
+${HILL_GLSL}`;
 const planetMat=new THREE.ShaderMaterial({uniforms:WU,
- vertexShader:`${WG}varying vec3 vP,vW;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n),n)/uR));vW=n*rr;gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
+ vertexShader:`${WG}varying vec3 vP,vW;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n),n)/uR))+hillH(n);vW=n*rr;gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
  fragmentShader:`#include <packing>
 ${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,vW;
  /* per pixel: ground that would show above a lot's floor is not drawn. The pressing in the vertex shader only moves the
@@ -1723,7 +1733,11 @@ ${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,v
  float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh3(i),hh3(i+vec3(1,0,0)),f.x),mix(hh3(i+vec3(0,1,0)),hh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh3(i+vec3(0,0,1)),hh3(i+vec3(1,0,1)),f.x),mix(hh3(i+vec3(0,1,1)),hh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
  float fbm3(vec3 p){return vn3(p)*.55+vn3(p*2.03)*.28+vn3(p*4.1)*.17;}
  float duneH(vec3 p){return sin(p.x*.45+sin(p.z*.37)*1.8)*sin(p.z*.41+sin(p.y*.33)*1.6)+.35*sin(p.x*1.1+p.y*.8)*sin(p.z*.95-p.x*.6);}
- void main(){if(aboveLot(vW))discard;vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.)*planetShadow(vW,n);
+ void main(){if(aboveLot(vW))discard;if(uTN>0&&inTunnel(vW))discard;vec3 n=normalize(vP);
+  /* on hills the light follows the slope: the surface normal from the height a little way off in two directions */
+  vec3 tn=n;float hh=0.;if(uHN>0){vec3 ax=abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),t1=normalize(cross(n,ax)),t2=cross(n,t1);float ee=.35/uR;vec3 n1=normalize(n+t1*ee),n2=normalize(n+t2*ee);
+   hh=hillH(n);vec3 P0=n*(uR+hh),P1=n1*(uR+hillH(n1)),P2=n2*(uR+hillH(n2));tn=normalize(cross(P1-P0,P2-P0));if(dot(tn,n)<0.)tn=-tn;}
+  float d=max(dot(tn,normalize(uLight)),0.)*planetShadow(vW,n);
   float a=sin(vP.x*.9+sin(vP.y*.7)*2.)*sin(vP.z*.8+sin(vP.x*.6)*2.)*.5+.5,b=sin(vP.x*3.1+vP.y*2.3)*sin(vP.z*2.7-vP.y*1.9)*.5+.5;
   vec3 cy=vec3(.04,.044,.064)*(.85+.3*a)*(.9+.15*b)*(.55+1.3*d);
   vec3 gt=tri(vP,n,.42)*.65+tri(vP*1.0,n,.11)*.35;gt=pow(gt,vec3(2.2));
@@ -1732,6 +1746,11 @@ ${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,v
    float pg=smoothstep(.48,.72,fbm3(vP*.06)),st=smoothstep(.62,.8,fbm3(vP*.21+vec3(7.)));
    vec3 dirt=mix(vec3(.46,.31,.17),vec3(.62,.46,.27),a)*(.88+.2*b),straw=mix(vec3(.55,.47,.22),vec3(.66,.58,.3),b)*mix(vec3(1.),gt/uGMean,.6);
    gr=mix(mix(dirt,straw,pg*.8),vec3(.72,.66,.55),st*.5)*(.45+.9*d);}
+  if(uMine>.5){/* the mining planet: gravel and packed dirt on the flat, bare layered rock on the slopes and hill tops, rusty ore streaks */
+   float sl=1.-dot(tn,n),rk=clamp(smoothstep(.1,.32,sl)+smoothstep(2.,9.,hh)*.55,0.,1.),strata=.5+.5*sin(hh*3.1+fbm3(vP*.4)*3.);
+   vec3 grav=mix(vec3(.4,.35,.29),vec3(.52,.46,.38),a)*(.85+.25*b)*mix(vec3(1.),gt/uGMean,.35),rock=mix(vec3(.38,.36,.35),vec3(.55,.5,.45),strata)*(.85+.3*fbm3(vP*1.7));
+   float ore=smoothstep(.72,.82,fbm3(vP*.9+vec3(3.)))*rk;vec3 col=mix(grav,rock,rk);col=mix(col,vec3(.75,.36,.12),ore*.8);
+   gr=col*(.42+.95*d);}
   if(uDesert>.5){/* the city planet: nothing but street. Five avenues circle it (the same axes as CITY_AVE in 13c): wet
      asphalt with a double yellow middle line, dashed white lanes, kerbs and wide pavements; between them concrete paving
      slabs. Puddles catch the neon (magenta and cyan), and a few manholes and drains */
@@ -2337,7 +2356,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     else if(fp.tp){/* from behind, or (fp.front) out in front looking back at your face; looking up or down swings it round you */const cp=fp.front&&!fp.inRocket?eye.clone().addScaledVector(fh,3*Math.cos(fp.pitch)).addScaledVector(U,.3-3*Math.sin(fp.pitch)):eye.clone().addScaledVector(look,-3.4).addScaledVector(U,.45),cd=cp.clone().normalize(),minH=R+Math.max(groundH(cd),-.35)+.35;if(cp.length()<minH)cp.setLength(minH);
       /* keep the camera on your side of walls, floors, connectors and sky bridges. Cast both ways: one-sided panels
          (a connector's roof seen from below) only register from their front, so the reverse ray catches those */{const dir=cp.clone().sub(eye),len=dir.length();dir.divideScalar(len);
-        const okH=h=>h.object.visible&&!h.object.userData.bpMesh&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.6),tg=[groups.walls,groups.floors,fillG,skyG,CAVE.g].filter(Boolean);
+        const okH=h=>h.object.visible&&!h.object.userData.bpMesh&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.6),tg=[groups.walls,groups.floors,fillG,skyG,CAVE.g,typeof MW!=='undefined'&&MW.on?MW.g:null].filter(Boolean);
         /* back off from the surface by a gap measured square to it, not along the ray: at a glancing angle .25 m along the ray
            leaves the lens a few cm from the wall, and the edge of the view pokes through it (you'd see outside, and yourself through the wall) */
         const _n=new V3(),stop=(h,d0)=>{let k=1;if(h.face){_n.copy(h.face.normal).transformDirection(h.object.matrixWorld);k=Math.max(.22,Math.abs(_n.dot(dir)));}return d0-.3/k;};
@@ -3456,8 +3475,8 @@ function mountScreen(mdl){if(!CK.cv){CK.cv=document.createElement('canvas');CK.c
 function unmountScreen(){if(CK.g){CK.g.parent?.remove(CK.g);CK.g=null;CK.scr=null;}}
 /* what a world's row says, and whether you can fly there */
 function worldRow(id){const L=profile.level,req=id==='home'?0:WORLDS[id]?.req||1,fuel=(profile.engSeed||0)+(profile.res.birdseed||0)+(rinv().birdseed||0);
-  if(id===here())return{ok:false,note:"You're here"};if((id==='noir'||id==='sparta')&&!storyOpen(id))return{ok:false,note:'Locked'};if(L<1)return{ok:false,note:'Repair the rocket first'};if(L<req)return{ok:false,note:`Needs rocket level ${req}`};if(!fuel&&!isFriendWorld(id))return{ok:false,note:'No birdseed'};return{ok:true,note:'Fly ▶'};}
-const WORLD_DOT={home:['#5fd068','#2e8a3a'],pip:['#6aa8ff','#2f5fb8'],noir:['#f2f2f2','#222222'],nhome:['#ffd26a','#c9742a'],store:['#ffb35a','#ff3fb8'],sparta:['#e0b070','#8a2a1a']};
+  if(id===here())return{ok:false,note:"You're here"};if((id==='noir'||id==='sparta'||id==='mining')&&!storyOpen(id))return{ok:false,note:'Locked'};if(L<1)return{ok:false,note:'Repair the rocket first'};if(L<req)return{ok:false,note:`Needs rocket level ${req}`};if(!fuel&&!isFriendWorld(id))return{ok:false,note:'No birdseed'};return{ok:true,note:'Fly ▶'};}
+const WORLD_DOT={home:['#5fd068','#2e8a3a'],pip:['#6aa8ff','#2f5fb8'],noir:['#f2f2f2','#222222'],nhome:['#ffd26a','#c9742a'],store:['#ffb35a','#ff3fb8'],sparta:['#e0b070','#8a2a1a'],mining:['#ff8a3c','#3a2a1e']};
 function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d'),W=CK_W,H=CK_H;CK.btns=[];
   /* a calm dark screen with a faint glow */
   const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0e1a2a');bg.addColorStop(1,'#081019');x.fillStyle=bg;x.fillRect(0,0,W,H);
@@ -8147,7 +8166,7 @@ function frame(){
   else if(!intro){if(fw||st)camMove(fw*sp,st*sp);
   if(keys.has('KeyQ'))cam.t.applyAxisAngle(cam.f,1.6*dt);if(keys.has('KeyE'))cam.t.applyAxisAngle(cam.f,-1.6*dt);}
   if(flyTo&&!fp&&!intro){const a=cam.f.angleTo(flyTo);if(a<.002)flyTo=null;else{const ax=new V3().crossVectors(cam.f,flyTo).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,Math.min(a,a*6*dt+.001));cam.f.applyQuaternion(q);cam.t.applyQuaternion(q);cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();}}
-  planetMat.uniforms.uTime.value=t;friendStep(dt);try{spartaTick(dt);}catch(e){if(!window._spErr){window._spErr=1;console.error(e);}}zenTick(dt);updateCamera(dt);camBlendApply(Math.min(dt,.05));wallSelTick(t);if(AXE.shake>.002&&fp){camera.rotateX((Math.random()-.5)*AXE.shake);camera.rotateZ((Math.random()-.5)*AXE.shake*.6);}updateHover();updateBpTip(dt);leafUpdate(dt);avatarUpdate(dt);if(fp&&!$('pins').hidden&&(t*4|0)!==(frame.pt|0)){frame.pt=t*4;document.querySelectorAll('#pinsList .pinRow').forEach(r=>{const q=pinList().find(x=>x.id===r.dataset.id),el=r.querySelector('.pinDist');if(q&&el)el.textContent=distTxt(R*fp.p.angleTo(new V3(...q.p)));});}alienUpdate(dt,t);fishUpdate(dt,t);spearUpdate(dt);updateSky(t);
+  planetMat.uniforms.uTime.value=t;friendStep(dt);try{mineTick(dt);}catch(e){if(!window._mwErr){window._mwErr=1;console.error(e);}}try{spartaTick(dt);}catch(e){if(!window._spErr){window._spErr=1;console.error(e);}}zenTick(dt);updateCamera(dt);camBlendApply(Math.min(dt,.05));wallSelTick(t);if(AXE.shake>.002&&fp){camera.rotateX((Math.random()-.5)*AXE.shake);camera.rotateZ((Math.random()-.5)*AXE.shake*.6);}updateHover();updateBpTip(dt);leafUpdate(dt);avatarUpdate(dt);if(fp&&!$('pins').hidden&&(t*4|0)!==(frame.pt|0)){frame.pt=t*4;document.querySelectorAll('#pinsList .pinRow').forEach(r=>{const q=pinList().find(x=>x.id===r.dataset.id),el=r.querySelector('.pinDist');if(q&&el)el.textContent=distTxt(R*fp.p.angleTo(new V3(...q.p)));});}alienUpdate(dt,t);fishUpdate(dt,t);spearUpdate(dt);updateSky(t);
   for(const o of anims)o.userData.anim(t);
   pinG.visible=!fp;{const sk=$('skills');/* the skill tree covers the whole screen: no need to draw the world behind it */if(!sk||sk.hidden){try{lightTick(dt);}catch(e){if(!window._litErr){window._litErr=1;console.error(e);}}composer.render();}}invMapFrame();if(fp&&!fp.tp&&!ZEN.k&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();vmRenderPass();renderer.autoClear=ac;toolOutlinePass();}renderMap();updatePinHud();alienBubble();requestAnimationFrame(frame);
 }
@@ -8881,7 +8900,7 @@ function mshopBuy(kind,k,n){const p=(kind==='r'?mshopResPrice(k):mshopItemPrice(
    apart so no two orbits ever cross. Far-off copies are still built only on the side facing you: as they spin and orbit
    that side turns, and orbTick rebuilds the copy a few things per frame once it has turned ORB_REB away ---------- */
 var ORB={S:new V3(-330,-20,90),T0:1800,list:null,key:'',rb:null};
-var ORB_REB=.35,ORB_ORDER=['home','pip','noir','store','nhome','sparta'],ORB_SPIN={home:360,pip:420,noir:540,store:1500,nhome:480,sparta:1900};
+var ORB_REB=.35,ORB_ORDER=['home','pip','noir','store','nhome','sparta','mining'],ORB_SPIN={home:360,pip:420,noir:540,store:1500,nhome:480,sparta:1900,mining:600};
 function orbNow(){return Date.now()/1000;}
 function orbBase(id){if(id==='home')return new V3(0,0,0);const W=WORLDS[id];return W&&W.pos?W.pos:null;}
 function orbAll(){const key=ORB_ORDER.map(id=>{const b=orbBase(id);return b?b.toArray().join(','):'-';}).join('|');if(ORB.list&&ORB.key===key)return ORB.list;
@@ -8977,7 +8996,7 @@ function litEnvBuild(up){if(!LIT.pm){LIT.pm=new THREE.PMREMGenerator(renderer);
   const old=LIT.env;LIT.env=LIT.pm.fromScene(LIT.envScene,0,.1,100);scene.environment=LIT.env.texture;if(old)old.dispose();
   LIT.envUp.copy(up);LIT.envDay=LIT.dayK;LIT.envT=performance.now()/1000;}
 /* ---- lamps ---- */
-var LIT_LAMP={lamp:[0xffc27a,5,7,1.6],lantern:[0xffb35a,4,6,.9],nlamp:[0xfff2d8,5,7,2.3],campfire:[0xff8a3a,7,8,.5,1],mlantern:[0xffb35a,4,6,.9],gcandles:[0xffc070,2.5,5,.6,1],xled:[0xff4fd0,3,6,1],xledarch:[0x4ff0ff,4,7,2.5],ssafe:[0xff9a40,9,16,1.7,1]};
+var LIT_LAMP={lamp:[0xffc27a,5,7,1.6],lantern:[0xffb35a,4,6,.9],nlamp:[0xfff2d8,5,7,2.3],campfire:[0xff8a3a,7,8,.5,1],mlantern:[0xffb35a,4,6,.9],gcandles:[0xffc070,2.5,5,.6,1],xled:[0xff4fd0,3,6,1],xledarch:[0x4ff0ff,4,7,2.5],ssafe:[0xff9a40,9,16,1.7,1],gcrystal:[0x7af0ff,4,8,.7]};
 function litLamps(dt){const P=GFX.P,t=performance.now()/1000;if(t-LIT.lampT>.5){LIT.lampT=t;const cp=camera.position,list=[];
     if(state&&state.items&&typeof objs!=='undefined')for(const[k,it]of Object.entries(state.items)){const L=LIT_LAMP[it.type];if(!L)continue;const o=objs.items.get(k);if(!o||!o.visible)continue;
       const w=new THREE.Vector3();o.getWorldPosition(w);const d=w.distanceTo(cp);if(d>40)continue;w.addScaledVector(w.clone().normalize(),L[3]);list.push({w,d,L,k});}
@@ -9172,6 +9191,104 @@ function spPose(E,dt,speed){const m=E.m,U=m.userData,up=E.p;m.position.copy(up).
 function spBonk(E,me){const away=me.clone().sub(E.p);away.addScaledVector(me,-away.dot(me));if(away.lengthSq()<1e-8)return;away.normalize();
   const ax=new THREE.Vector3().crossVectors(me,away).normalize();fp.p.applyAxisAngle(ax,(E.boss?3.2:1.6)/R).normalize();fp.vy=Math.max(fp.vy||0,E.boss?6:4);
   try{tone(180,90,.18,'sawtooth',.08);}catch(e){}toast(E.boss?'💥 The champion sends you flying!':'💢 Ouch!');}
+/* ---------- Mining facilities (13g): a rocky 140 m planet with real hills, and caves running under them ----------
+   The first world with height in its ground. st.mine.hills: round hills with ragged, ridged outlines (the radius wobbles
+   with the angle round the centre) and a gentle swell; their height (mineH) is the same sum in JS (walking, placing) and in the
+   planet shader (hillH in 03: the ground is pushed up, lit by the slope, painted as rock and gravel by uMine).
+   st.mine.tunnels: under the bigger hills, a rock tube from one foot of the hill to the other, swelling into a chamber with
+   glowing crystals under the top. Its floor is level with the plain; the shader cuts the hillside away where the tube comes out
+   (inTunnel), so the mouths are real holes. Inside: groundH gives the tunnel floor while you're down there (MW.inT), the tube's
+   sides stop you (minePen), and the camera keeps inside it (05 raycasts MW.g). Walk over the hill instead and you're on top.
+   The world is made once and saved (MKEY), like your own planets */
+var MINING_POS=new THREE.Vector3(-260,-40,120),MKEY='neon-orbit-mining-v1',MAXHILL=10,MAXTSEG=48;
+var MINE_TV=new WeakMap();var MW={on:false,inT:false,g:new THREE.Group(),st:null,tun:[]};scene.add(MW.g);
+function miningState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(MKEY)||'null'));}catch(e){}
+  if(!st||!st.mine||st.mineV!==1){st=makeMiningWorld();try{localStorage.setItem(MKEY,JSON.stringify(st));}catch(e){}}return st;}
+/* height of the hills at unit direction n, metres above the plain (the planet radius Rr) */
+function mineH(n,M,Rr){M=M||(state&&state.mine);if(!M)return 0;Rr=Rr||R;let H=0;
+  for(const h of M.hills){const c=h.c,dc=n.x*c[0]+n.y*c[1]+n.z*c[2];if(dc<.3)continue;
+    const x=(n.x*h.e1[0]+n.y*h.e1[1]+n.z*h.e1[2])*Rr,y=(n.x*h.e2[0]+n.y*h.e2[1]+n.z*h.e2[2])*Rr,th=Math.atan2(y,x),ph=h.ph;
+    const rr=h.r*(1+.22*Math.sin(3*th+ph)+.1*Math.sin(5*th+2.1*ph)+.06*Math.sin(9*th+3.7*ph)),t=Math.sqrt(x*x+y*y)/rr;if(t>=1)continue;
+    let b=1-t*t;b*=b;H+=h.h*b*(1+.12*Math.sin(x*.35+ph)*Math.sin(y*.31-ph));}return H;}
+function makeMiningWorld(){const size=140,R0=size/2,keepR=R;
+  const s={v:2,size,theme:'earth',mineV:1,name:'Mining facilities',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[],rivers:[],target:.05},nature:1,loose:1,plantsV:99,mine:{hills:[],tunnels:[]}};
+  R=R0;try{genWater(s);const M=s.mine;
+    /* hills: big ones first, kept apart and off the water */
+    const want=[[26,15],[24,14],[22,13],[20,12],[17,10],[15,8],[13,7],[11,6],[10,5]];
+    for(const[r0,h0]of want){for(let k=0;k<300;k++){const c=new THREE.Vector3().randomDirection();if(waterDist(c,s.water)<r0+4)continue;
+        if(M.hills.some(h=>c.angleTo(new THREE.Vector3(...h.c))*R0<(h.r+r0)*.8))continue;
+        const[e1,e2]=basisAt(c);M.hills.push({c:c.toArray(),e1:e1.toArray(),e2:e2.toArray(),r:r0*(.9+Math.random()*.25),h:h0*(.85+Math.random()*.3),ph:Math.random()*6.28});break;}}
+    /* tunnels under the four biggest hills */
+    M.hills.slice(0,4).forEach((h,hi)=>{const c=new THREE.Vector3(...h.c),e1=new THREE.Vector3(...h.e1),e2=new THREE.Vector3(...h.e2),a0=Math.random()*6.28;
+      const at=(a,f)=>c.clone().addScaledVector(e1,Math.cos(a)*h.r*f/R0).addScaledVector(e2,Math.sin(a)*h.r*f/R0).normalize();
+      const ctrl=[at(a0,1.15),at(a0+.35,.55),at(a0+1.6,.12),at(a0+Math.PI+.45,.55),at(a0+Math.PI+.2,1.15)];
+      const curve=new THREE.CatmullRomCurve3(ctrl.map(d=>d.clone().multiplyScalar(R0)),false,'centripetal'),N=64,pts=[],rad=[];
+      const mid=curve.getPoint(.5);
+      for(let i=0;i<=N;i++){const p=curve.getPoint(i/N),d=p.clone().normalize(),dm=p.distanceTo(mid),r=1.9+1.7*Math.exp(-(dm*dm)/30);
+        pts.push(d.clone().multiplyScalar(R0+r*.72).toArray());rad.push(r);}
+      /* trim the ends to just inside the hillside: the tube starts where the hill rises over its roof */
+      /* trim the ends where the hill has fallen away to nothing: past there it's open ground */
+      const hH=i=>mineH(new THREE.Vector3(...pts[i]).normalize(),M,R0);let i0=0,i1=N;while(i0<N/2&&hH(i0+1)<.05)i0++;while(i1>N/2&&hH(i1-1)<.05)i1--;
+      if(i1-i0<8)return;M.tunnels.push({pts:pts.slice(i0,i1+1),rad:rad.slice(i0,i1+1),hill:hi});});
+    let n=0;const things=[];const put=(type,d,extra)=>{const f=new THREE.Vector3().randomDirection();f.addScaledVector(d,-f.dot(d)).normalize();
+      s.items['m'+(n++)]=Object.assign({type,p:d.toArray(),f:f.toArray(),t0:Date.now()-1e7,y:mineH(d,M,R0)},extra||{});things.push([d.clone(),RAD[type]||.8]);};
+    const ends=[];for(const T of M.tunnels)for(const k of[0,T.pts.length-1])ends.push(new THREE.Vector3(...T.pts[k]).normalize());
+    const free=(d,r)=>waterDist(d,s.water)>r+1&&!things.some(([p,rr])=>d.distanceTo(p)*R0<r+rr+.4)&&!ends.some(e=>e.distanceTo(d)*R0<7);/* the cave mouths stay clear */
+    /* the landing spot: flat, dry, clear of hills */
+    let land=null;for(let k=0;k<600&&!land;k++){const d=new THREE.Vector3().randomDirection();if(waterDist(d,s.water)>8&&mineH(d,M,R0)<.02&&!M.hills.some(h=>d.angleTo(new THREE.Vector3(...h.c))*R0<h.r*1.5+6))land=d;}
+    s.landing=(land||new THREE.Vector3(0,1,0)).toArray();things.push([new THREE.Vector3(...s.landing),6]);
+    /* at each tunnel mouth: a timber entrance frame facing out, a lantern; crystals in the chamber */
+    for(const T of M.tunnels){for(const end of[0,1]){const k=end?T.pts.length-1:0,kk=end?T.pts.length-4:3,a=new THREE.Vector3(...T.pts[k]).normalize(),b=new THREE.Vector3(...T.pts[kk]).normalize(),out=a.clone().sub(b);out.addScaledVector(a,-out.dot(a)).normalize();
+        const side=new THREE.Vector3().crossVectors(a,out).normalize(),lp=a.clone().addScaledVector(out,1.2/R0).addScaledVector(side,2.4/R0).normalize();put('mlantern',lp,{placed:1});}
+      const m=Math.floor(T.pts.length/2),cdir=new THREE.Vector3(...T.pts[m]).normalize(),[e1]=basisAt(cdir);
+      for(const o of[-1.6,1.6]){const d=cdir.clone().addScaledVector(e1,o/R0).normalize();s.items['m'+(n++)]={type:'gcrystal',p:d.toArray(),f:e1.toArray(),y:0,placed:1};}}
+    for(const[type,count]of[['boulder',70],['mrocks',26],['pine',22],['mcart',6]]){let made=0;for(let k=0;k<count*30&&made<count;k++){const d=new THREE.Vector3().randomDirection();if(!free(d,RAD[type]||.8))continue;
+      if(mineTun(d,M,R0))continue;if(type==='pine'&&mineH(d,M,R0)>3)continue;put(type,d);made++;}}
+  }finally{R=keepR;}return s;}
+/* is direction d over a tunnel's floor? → {i, lat (sideways metres from the line), half (floor half-width), ceil (roof height)} */
+function mineTun(d,M,Rr){M=M||(state&&state.mine);if(!M||!M.tunnels.length)return null;Rr=Rr||R;const u=d.clone?d.clone().normalize():d;let best=null;
+  for(const T of M.tunnels){let P=MINE_TV.get(T);if(!P){P=T.pts.map(p=>new THREE.Vector3(...p).normalize());MINE_TV.set(T,P);}/* cached off the saved data, so nothing extra gets saved */if(u.dot(P[(P.length/2)|0])<Math.cos(40/Rr))continue;
+    for(let i=0;i<P.length-1;i++){const A=P[i],B=P[i+1],ab=B.clone().sub(A),t=Math.max(0,Math.min(1,u.clone().sub(A).dot(ab)/ab.lengthSq())),q=A.clone().addScaledVector(ab,t),lat=q.distanceTo(u)*Rr;
+      if(!best||lat<best.lat){const r=T.rad[i]+(T.rad[i+1]-T.rad[i])*t;best={lat,r,half:r*.69,ceil:r*1.72,end:(i===0&&t<=0)||(i===P.length-2&&t>=1)};}}}
+  return best&&best.lat<best.r+1.5&&!best.end?best:null;}
+/* ---- walking: the tunnel floor while you're down in it, the hill otherwise; the tube's sides stop you ---- */
+{const gH0=groundH;groundH=function(d){const g=gH0(d);if(!MW.on)return g;const T=MW.inT?mineTun(d):null;if(T&&T.lat<T.half+.6)return Math.min(g,0)+0;return g+mineH(d.clone().normalize());};}
+function minePen(d,y){if(!MW.on||!MW.inT)return 0;const T=mineTun(d);if(!T)return 0;return T.lat>T.half?T.lat-T.half+.01:0;}
+{const fb0=fpBlocked;fpBlocked=function(d,y){const p=minePen(d,y);if(p>0)return p;return fb0(d,y);};}
+function mineTick(dt){const on=!!(state&&state.mine);try{planetMat.uniforms.uMine.value=on?1:0;}catch(e){}
+  if(on!==MW.on||MW.st!==state){MW.on=on;MW.st=state;mineBuild();}
+  if(!on){MW.inT=false;return;}
+  if(fp&&fp.y!=null){const T=mineTun(fp.p);const was=MW.inT;MW.inT=!!(T&&T.lat<T.half+.3&&fp.y<T.ceil-.6);if(MW.inT&&!was&&!MW.said){MW.said=1;toast('⛏️ A cave under the hill · glowing crystals deeper in');}}}
+/* the tube meshes and the planet shader's copy of the hills and tunnels */
+function mineBuild(){for(const c of MW.g.children.slice()){c.traverse(o=>{if(o.geometry)o.geometry.dispose();});}MW.g.clear();MW.tun=[];
+  const U=planetMat.uniforms;if(!MW.on){if(U.uHN)U.uHN.value=0;if(U.uTN)U.uTN.value=0;return;}
+  mineUpload(state,U,R);
+  const rockM=mineMat(new THREE.MeshStandardMaterial({color:0x8d877c,map:ROCK.map,bumpMap:ROCK.bump,bumpScale:2.2,roughness:.95,metalness:0,flatShading:true,side:THREE.DoubleSide}),'rock');
+  const floorM=mineMat(new THREE.MeshStandardMaterial({color:0x6a5a48,roughness:1,metalness:0}),'floor');
+  for(const T of state.mine.tunnels){const P=T.pts.map(p=>new THREE.Vector3(...p)),N=P.length,RS=18,pos=[],idx=[],fpos=[],fidx=[];
+    for(let i=0;i<N;i++){const c=P[i],up=c.clone().normalize(),tg=(i<N-1?P[i+1].clone().sub(c):c.clone().sub(P[i-1])).normalize(),sd=new THREE.Vector3().crossVectors(tg,up).normalize(),u2=new THREE.Vector3().crossVectors(sd,tg).normalize(),r=T.rad[i];
+      for(let k=0;k<RS;k++){const a=k/RS*Math.PI*2,j=1+.1*Math.sin(i*1.7+k*2.3)+.06*Math.sin(i*.6+k*5.1);const v=c.clone().addScaledVector(sd,Math.cos(a)*r*j).addScaledVector(u2,Math.sin(a)*r*j);pos.push(v.x,v.y,v.z);}
+      const fl=c.clone().addScaledVector(up,-r*.72+.02),hw=r*.69;for(const s of[-1,1]){const v=fl.clone().addScaledVector(sd,s*hw);fpos.push(v.x,v.y,v.z);}}
+    for(let i=0;i<N-1;i++){for(let k=0;k<RS;k++){const a=i*RS+k,b=i*RS+(k+1)%RS,c=(i+1)*RS+k,d=(i+1)*RS+(k+1)%RS;idx.push(a,c,b,b,c,d);}const f0=i*2;fidx.push(f0,f0+2,f0+1,f0+1,f0+2,f0+3);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+    const uv=[];for(let i=0;i<N;i++)for(let k=0;k<RS;k++)uv.push(i/4,k/RS*3);g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    const tube=new THREE.Mesh(g,rockM);MW.g.add(tube);
+    const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(fpos,3));fg.setIndex(fidx);fg.computeVertexNormals();
+    const fv=fg.attributes.normal;for(let i=0;i<fv.count;i++){const p=new THREE.Vector3(fpos[i*3],fpos[i*3+1],fpos[i*3+2]).normalize();fv.setXYZ(i,p.x,p.y,p.z);}MW.g.add(new THREE.Mesh(fg,floorM));}}
+/* hills and tunnel segments into a planet material's uniforms (also used for the far copy in the sky) */
+function mineUpload(st,U,Rr){if(!U.uHN)return;if(U.uRh&&U.uRh!==U.uR)U.uRh.value=Rr;const M=st&&st.mine;if(!M){U.uHN.value=0;U.uTN.value=0;return;}
+  const k=Rr/((st.size||140)/2);/* a far copy is smaller: everything scales */
+  M.hills.slice(0,MAXHILL).forEach((h,i)=>{U.uHc.value[i].set(h.c[0],h.c[1],h.c[2],h.r*k);U.uHe1.value[i].set(h.e1[0],h.e1[1],h.e1[2],h.h*k);U.uHe2.value[i].set(h.e2[0],h.e2[1],h.e2[2],h.ph);});U.uHN.value=Math.min(MAXHILL,M.hills.length);
+  let n=0;for(const T of M.tunnels){const step=Math.max(1,Math.ceil((T.pts.length-1)/12));for(let i=0;i<T.pts.length-1&&n<MAXTSEG;i+=step){const j=Math.min(T.pts.length-1,i+step),a=T.pts[i],b=T.pts[j];
+      U.uTa.value[n].set(a[0]*k,a[1]*k,a[2]*k,T.rad[i]*k);U.uTb.value[n].set(b[0]*k,b[1]*k,b[2]*k,T.rad[j]*k);n++;}}U.uTN.value=n;}
+/* tunnel materials: whatever part of the tube or its floor sits above the hill's surface is not drawn, so out on the slope
+   only the hole shows (the planet shader cuts the hillside there), never the tube's outside */
+var MINE_MATS={};
+function mineMat(m,k){if(MINE_MATS[k])return MINE_MATS[k];const U=planetMat.uniforms;
+  m.onBeforeCompile=sh=>{for(const n of['uHc','uHe1','uHe2','uHN','uRh','uTa','uTb','uTN','uMine'])sh.uniforms[n]=U[n];
+    sh.vertexShader='varying vec3 vMineW;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvMineW=(modelMatrix*vec4(transformed,1.)).xyz;');
+    sh.fragmentShader='varying vec3 vMineW;\n'+HILL_GLSL+'\n'+sh.fragmentShader.replace('void main() {','void main() {\n float mineDeep=uRh+hillH(normalize(vMineW))-length(vMineW);if(mineDeep<-.04)discard;').replace('#include <dithering_fragment>','gl_FragColor.rgb*=mix(1.,.32,smoothstep(.5,4.,mineDeep));/* daylight fades the deeper under the hill you are */\n#include <dithering_fragment>');};
+  m.customProgramCacheKey=()=>'mine-'+k;MINE_MATS[k]=m;return m;}
 /* ===================== other worlds: Pip's planet (an NPC friend) and Inkwell (the far-off noir planet) =====================
    Each is a real world (made like a new one) that hangs in your sky as a small live copy of itself: same ground, same buildings,
    crops growing and Pip walking his rounds on the real clock. Watch through a telescope; fly there in your rocket. */
@@ -9217,7 +9334,8 @@ function makeNoirWorld(){const size=26,s={v:2,noirV:1,size,theme:'noir',name:'In
 /* ---- the worlds you can fly between ---- */
 const WORLDS={pip:{name:FRIEND.planet,pos:MINI_POS,req:1,key:FKEY,load:friendState,dur:10},noir:{name:'Inkwell',pos:NOIR_POS,req:1,key:NKEY,load:noirState,dur:15},
   store:{name:'Intergalactic Corner Store',pos:STORE_POS,req:1,key:SKEY,load:storeState,dur:14},
-  sparta:{name:'Sparta',pos:SPARTA_POS,req:1,key:SPKEY,load:spartaState,dur:18}};/* Sparta (13f): made anew on every visit *//* the desert city (13c), open to everyone */
+  sparta:{name:'Sparta',pos:SPARTA_POS,req:1,key:SPKEY,load:spartaState,dur:18},
+  mining:{name:'Mining facilities',pos:MINING_POS,req:1,key:MKEY,load:miningState,dur:14}};/* hills and caves (13g) *//* Sparta (13f): made anew on every visit *//* the desert city (13c), open to everyone */
 /* ---- your new home: a planet made to order with the rocket's planet scanner (from rocket level 1, while you have no home yet; how big depends on the level, see maxPlanet) ---- */
 const HKEY='neon-orbit-newhome-v1';
 /* the newest copy: this browser's or your Claude account's. If neither exists any more (browser storage can be wiped),
@@ -9264,7 +9382,7 @@ function miniCtx(st,lf,fn){const sv={R,state,cut:cutaway,show:showAll,LFe:[...LF
 function buildMini(st,cull=true,face=MINI_UP){const g=new THREE.Group(),sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};const Rf=(st.size||20)/2,anims=[];
   try{R=Rf;state=st;cutaway=false;showAll=true;LF.clear();for(const[id,rec]of Object.entries(st.lots||{}))LF.set(id,prepLot(rec));
     /* the same ground and water shading as the real planet, with this world's lakes and lots: what you see from afar is what you land on */
-    const U2=THREE.UniformsUtils.clone(WU);for(const k in WU){const v=WU[k].value;if(v&&v.isTexture)U2[k].value=v;else if(Array.isArray(v))U2[k].value=v.map(x=>x&&x.clone?x.clone():x);}U2.uShOn={value:0};U2.uShMap={value:null};U2.uDry={value:st.sparta?1:0};
+    const U2=THREE.UniformsUtils.clone(WU);for(const k in WU){const v=WU[k].value;if(v&&v.isTexture)U2[k].value=v;else if(Array.isArray(v))U2[k].value=v.map(x=>x&&x.clone?x.clone():x);}U2.uShOn={value:0};U2.uShMap={value:null};U2.uDry={value:st.sparta?1:0};U2.uMine={value:st.mine?1:0};if(st.mine)mineUpload(st,U2,Rf);else{U2.uHN.value=0;U2.uTN.value=0;}
     const realU=planetMat.uniforms,fsE=[...fillShapes];fillShapes.clear();planetMat.uniforms=U2;try{uploadWater();uploadLots();}finally{planetMat.uniforms=realU;for(const[k,v]of fsE)fillShapes.set(k,v);}
     U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;U2.uDesert.value=st.theme==='desert'?1:0;const pm=planetMat.clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;const geo=planetGeo(Rf);
     g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;
@@ -9539,7 +9657,7 @@ const STORY_WORLDS=[
   {id:'trading',name:'Intergalactic Trading Facilities',c:['#ffd35a','#5a3a8a'],blurb:'A busy space port where ships from all over the galaxy dock to buy, sell and swap.'},
   {id:'atlantis',name:'Atlantis',c:['#5ff0d6','#145a78'],blurb:'A drowned city of white towers and old temples, far under the waves.'},
   {id:'mecharis',name:'Mecharis',c:['#c8d0d8','#3a4450'],blurb:'A planet of machines: gears, pipes and robots that never stop working.'},
-  {id:'mining',name:'Mining facilities',c:['#ff8a3c','#3a2a1e'],blurb:'Deep shafts, rail carts and drills, dug into rock rich with ore.'},
+  {id:'mining',name:'Mining facilities',c:['#ff8a3c','#3a2a1e'],blurb:'A rocky world of hills, with caves running underneath them and crystals glowing in the dark.',live:true},
   {id:'forest',name:'Forbidden Forest',c:['#4ad06a','#102a18'],blurb:'Giant dark trees and glowing eyes in the shadows. Nobody who goes in says much about it.'},
   {id:'sparta',name:'Sparta',c:['#e0b070','#8a2a1a'],blurb:'A 500 m battle planet, different every visit. Land on the safe spot; soldiers roam everywhere else, and one champion waits on the far side.',live:true}];
 /* unlocks made under the old placeholder names carry over to the new worlds */

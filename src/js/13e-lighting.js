@@ -68,7 +68,7 @@ function litEnvBuild(up){if(!LIT.pm){LIT.pm=new THREE.PMREMGenerator(renderer);
   const old=LIT.env;LIT.env=LIT.pm.fromScene(LIT.envScene,0,.1,100);scene.environment=LIT.env.texture;if(old)old.dispose();
   LIT.envUp.copy(up);LIT.envDay=LIT.dayK;LIT.envT=performance.now()/1000;}
 /* ---- lamps ---- */
-var LIT_LAMP={lamp:[0xffc27a,5,7,1.6],lantern:[0xffb35a,4,6,.9],nlamp:[0xfff2d8,5,7,2.3],campfire:[0xff8a3a,7,8,.5,1],mlantern:[0xffb35a,4,6,.9],gcandles:[0xffc070,2.5,5,.6,1],xled:[0xff4fd0,3,6,1],xledarch:[0x4ff0ff,4,7,2.5],ssafe:[0xff9a40,9,16,1.7,1]};
+var LIT_LAMP={lamp:[0xffc27a,5,7,1.6],lantern:[0xffb35a,4,6,.9],nlamp:[0xfff2d8,5,7,2.3],campfire:[0xff8a3a,7,8,.5,1],mlantern:[0xffb35a,4,6,.9],gcandles:[0xffc070,2.5,5,.6,1],xled:[0xff4fd0,3,6,1],xledarch:[0x4ff0ff,4,7,2.5],ssafe:[0xff9a40,9,16,1.7,1],gcrystal:[0x7af0ff,4,8,.7]};
 function litLamps(dt){const P=GFX.P,t=performance.now()/1000;if(t-LIT.lampT>.5){LIT.lampT=t;const cp=camera.position,list=[];
     if(state&&state.items&&typeof objs!=='undefined')for(const[k,it]of Object.entries(state.items)){const L=LIT_LAMP[it.type];if(!L)continue;const o=objs.items.get(k);if(!o||!o.visible)continue;
       const w=new THREE.Vector3();o.getWorldPosition(w);const d=w.distanceTo(cp);if(d>40)continue;w.addScaledVector(w.clone().normalize(),L[3]);list.push({w,d,L,k});}

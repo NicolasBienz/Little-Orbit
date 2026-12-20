@@ -28,8 +28,17 @@ const sandTex=(()=>{const W=512,c=document.createElement('canvas');c.width=c.hei
   {const m=[0,0,0];const lin=v=>Math.pow(v/255,2.2);for(let i=0;i<D.length;i+=16){m[0]+=lin(D[i]);m[1]+=lin(D[i+1]);m[2]+=lin(D[i+2]);}const n=D.length/16;t.userData.mean=new V3(m[0]/n,m[1]/n,m[2]/n);}return t;})();
 const WU={uGrass:{value:grassTex},uGMean:{value:grassTex.userData.mean},uLight:{value:new V3(0,1,0)},uEarth:{value:1},uNoir:{value:0},uDesert:{value:0},uSand:{value:sandTex},uSMean:{value:sandTex.userData.mean},uTime:{value:0},uR:{value:10},
   uL:{value:Array.from({length:MAXL},()=>new THREE.Vector4())},uLN:{value:0},uRv:{value:Array.from({length:MAXRV},()=>new THREE.Vector4())},uRN:{value:0},
-  uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0},uShMap:{value:null},uShM:{value:new THREE.Matrix4()},uShOn:{value:0},uShTx:{value:1/2048},uHzC:{value:new THREE.Color()},uSunDir:{value:new V3(1,0,0)},uCamP:{value:new V3()},uDry:{value:0}};
+  uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0},uShMap:{value:null},uShM:{value:new THREE.Matrix4()},uShOn:{value:0},uShTx:{value:1/2048},uHzC:{value:new THREE.Color()},uSunDir:{value:new V3(1,0,0)},uCamP:{value:new V3()},uDry:{value:0},uMine:{value:0},uHc:{value:Array.from({length:10},()=>new THREE.Vector4())},uHe1:{value:Array.from({length:10},()=>new THREE.Vector4())},uHe2:{value:Array.from({length:10},()=>new THREE.Vector4())},uHN:{value:0},uTa:{value:Array.from({length:48},()=>new THREE.Vector4())},uTb:{value:Array.from({length:48},()=>new THREE.Vector4())},uTN:{value:0}};WU.uRh=WU.uR;/* the hills' own copy of the radius (a far copy sets its own, 13g mineUpload) */
 /* shared by the ground and the water surface: distance to water (metres, negative inside) and how deep the bed is there */
+/* the mining planet's hills and tunnel holes (13g); its tunnel tubes use the same text */
+const HILL_GLSL=`
+uniform float uMine;uniform float uRh;uniform vec4 uHc[10],uHe1[10],uHe2[10],uTa[48],uTb[48];uniform int uHN,uTN;
+/* hills (13g mineH: keep the two the same) */
+float hillH(vec3 n){float H=0.;for(int i=0;i<10;i++){if(i>=uHN)break;vec4 c=uHc[i];if(dot(n,c.xyz)<.3)continue;float x=dot(n,uHe1[i].xyz)*uRh,y=dot(n,uHe2[i].xyz)*uRh,th=atan(y,x),ph=uHe2[i].w;
+ float rr=c.w*(1.+.22*sin(3.*th+ph)+.1*sin(5.*th+2.1*ph)+.06*sin(9.*th+3.7*ph)),t=sqrt(x*x+y*y)/rr;if(t>=1.)continue;float b=1.-t*t;b*=b;H+=uHe1[i].w*b*(1.+.12*sin(x*.35+ph)*sin(y*.31-ph));}return H;}
+/* inside a tunnel's tube (13g): the hillside is cut away there */
+bool inTunnel(vec3 w){for(int i=0;i<48;i++){if(i>=uTN)break;vec3 a=uTa[i].xyz,ab=uTb[i].xyz-a;float t=clamp(dot(w-a,ab)/dot(ab,ab),0.,1.);float r=mix(uTa[i].w,uTb[i].w,t);if(length(w-a-ab*t)<r*.97)return true;}return false;}
+`;
 const WG=`uniform vec3 uLight,uHzC,uSunDir,uCamP;uniform float uDry,uEarth,uNoir,uDesert,uTime,uR;uniform vec4 uL[${MAXL}];uniform int uLN;uniform vec4 uRv[${MAXRV}];uniform int uRN;uniform vec4 uLotC[24],uLotX[24],uLotH[24];uniform int uLotN;
 /* the ground under each flat lot is pressed down to just below the lot's top, so grass never pokes through.
    uLotC: centre dir + sink, uLotX: x axis + half width, uLotH.x: half depth. Returns the radius to use */
@@ -53,9 +62,10 @@ float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uL
  float wDepth(float wd,vec3 n){if(wd>=0.)return 0.;float k=max(1.,uR/10.),base=3.4*k*(1.-exp(wd*1.1/pow(k,1.6)))*smoothstep(0.,-.5*sqrt(k),wd);   /* bigger planets: a gentler, longer beach slope */
   float v=clamp((k-1.)/2.,0.,1.);if(v<=0.)return base;vec3 p=n*uR;float s=clamp((-wd-2.)/7.,0.,1.);s=s*s*(3.-2.*s);
   float d=base*(1.+v*s*.6*seaN(p))*(1.-v*s*.45*seaR(p));return max(d,min(base,1.1));}
- float ripple(vec3 p){return .5+.5*sin(uTime*1.6+dot(p,vec3(3.1,2.3,3.7)))*sin(uTime*1.1-dot(p,vec3(2.2,3.4,1.7)));}`;
+ float ripple(vec3 p){return .5+.5*sin(uTime*1.6+dot(p,vec3(3.1,2.3,3.7)))*sin(uTime*1.1-dot(p,vec3(2.2,3.4,1.7)));}
+${HILL_GLSL}`;
 const planetMat=new THREE.ShaderMaterial({uniforms:WU,
- vertexShader:`${WG}varying vec3 vP,vW;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n),n)/uR));vW=n*rr;gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
+ vertexShader:`${WG}varying vec3 vP,vW;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n),n)/uR))+hillH(n);vW=n*rr;gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
  fragmentShader:`#include <packing>
 ${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,vW;
  /* per pixel: ground that would show above a lot's floor is not drawn. The pressing in the vertex shader only moves the
@@ -74,7 +84,11 @@ ${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,v
  float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh3(i),hh3(i+vec3(1,0,0)),f.x),mix(hh3(i+vec3(0,1,0)),hh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh3(i+vec3(0,0,1)),hh3(i+vec3(1,0,1)),f.x),mix(hh3(i+vec3(0,1,1)),hh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
  float fbm3(vec3 p){return vn3(p)*.55+vn3(p*2.03)*.28+vn3(p*4.1)*.17;}
  float duneH(vec3 p){return sin(p.x*.45+sin(p.z*.37)*1.8)*sin(p.z*.41+sin(p.y*.33)*1.6)+.35*sin(p.x*1.1+p.y*.8)*sin(p.z*.95-p.x*.6);}
- void main(){if(aboveLot(vW))discard;vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.)*planetShadow(vW,n);
+ void main(){if(aboveLot(vW))discard;if(uTN>0&&inTunnel(vW))discard;vec3 n=normalize(vP);
+  /* on hills the light follows the slope: the surface normal from the height a little way off in two directions */
+  vec3 tn=n;float hh=0.;if(uHN>0){vec3 ax=abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),t1=normalize(cross(n,ax)),t2=cross(n,t1);float ee=.35/uR;vec3 n1=normalize(n+t1*ee),n2=normalize(n+t2*ee);
+   hh=hillH(n);vec3 P0=n*(uR+hh),P1=n1*(uR+hillH(n1)),P2=n2*(uR+hillH(n2));tn=normalize(cross(P1-P0,P2-P0));if(dot(tn,n)<0.)tn=-tn;}
+  float d=max(dot(tn,normalize(uLight)),0.)*planetShadow(vW,n);
   float a=sin(vP.x*.9+sin(vP.y*.7)*2.)*sin(vP.z*.8+sin(vP.x*.6)*2.)*.5+.5,b=sin(vP.x*3.1+vP.y*2.3)*sin(vP.z*2.7-vP.y*1.9)*.5+.5;
   vec3 cy=vec3(.04,.044,.064)*(.85+.3*a)*(.9+.15*b)*(.55+1.3*d);
   vec3 gt=tri(vP,n,.42)*.65+tri(vP*1.0,n,.11)*.35;gt=pow(gt,vec3(2.2));
@@ -83,6 +97,11 @@ ${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,v
    float pg=smoothstep(.48,.72,fbm3(vP*.06)),st=smoothstep(.62,.8,fbm3(vP*.21+vec3(7.)));
    vec3 dirt=mix(vec3(.46,.31,.17),vec3(.62,.46,.27),a)*(.88+.2*b),straw=mix(vec3(.55,.47,.22),vec3(.66,.58,.3),b)*mix(vec3(1.),gt/uGMean,.6);
    gr=mix(mix(dirt,straw,pg*.8),vec3(.72,.66,.55),st*.5)*(.45+.9*d);}
+  if(uMine>.5){/* the mining planet: gravel and packed dirt on the flat, bare layered rock on the slopes and hill tops, rusty ore streaks */
+   float sl=1.-dot(tn,n),rk=clamp(smoothstep(.1,.32,sl)+smoothstep(2.,9.,hh)*.55,0.,1.),strata=.5+.5*sin(hh*3.1+fbm3(vP*.4)*3.);
+   vec3 grav=mix(vec3(.4,.35,.29),vec3(.52,.46,.38),a)*(.85+.25*b)*mix(vec3(1.),gt/uGMean,.35),rock=mix(vec3(.38,.36,.35),vec3(.55,.5,.45),strata)*(.85+.3*fbm3(vP*1.7));
+   float ore=smoothstep(.72,.82,fbm3(vP*.9+vec3(3.)))*rk;vec3 col=mix(grav,rock,rk);col=mix(col,vec3(.75,.36,.12),ore*.8);
+   gr=col*(.42+.95*d);}
   if(uDesert>.5){/* the city planet: nothing but street. Five avenues circle it (the same axes as CITY_AVE in 13c): wet
      asphalt with a double yellow middle line, dashed white lanes, kerbs and wide pavements; between them concrete paving
      slabs. Puddles catch the neon (magenta and cyan), and a few manholes and drains */

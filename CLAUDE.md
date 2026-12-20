@@ -176,6 +176,14 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   Models `spModel` share materials/shapes (`spInk`, `SP_MAT/SP_GEO`); only soldiers within 110 m (boss 160) are in the scene. AI: wander, chase within 18 m
   (boss 28) when you're off the plaza and not meditating, never step on the plaza (`spMove`), knock you back (`spBonk`); water shot via `ENEMIES` (3 hits, boss 30);
   beaten soldiers topple and respawn elsewhere after 40 s
+- 13g Mining facilities (story world, `live`, saved under `MKEY`, `st.mineV` 1): 140 m, the first world with real terrain height. `st.mine.hills`
+  ({c,e1,e2,r,h,ph}: ragged outline from sines of the angle round the centre) → `mineH` in JS = `hillH` in the planet shader (`HILL_GLSL` in 03, shared
+  with the tunnel materials; uniforms `uHc/uHe1/uHe2/uHN`, radius `uRh`): the vertex shader pushes the ground up, the fragment lights it by the slope
+  (normal from finite differences) and paints rock/gravel/ore (`uMine`). `st.mine.tunnels` (pts/rad, under the 4 biggest hills, floor level with the plain,
+  chamber with 'gcrystal' in the middle): tube + floor meshes in `MW.g` (`mineBuild`), materials `mineMat` discard whatever is above the hill surface and
+  darken with depth; the planet discards the hillside inside the tubes (`inTunnel`, `uTa/uTb/uTN`) so mouths are holes. Walking: `groundH` is wrapped
+  (hill height, or the tunnel floor while `MW.inT`), `fpBlocked` wrapped with `minePen` (tube sides), `mineTick` in the loop; the camera raycasts `MW.g`.
+  Items carry their hill height in `rec.y`. Far copies get the hills via `mineUpload(st,U2,Rf)`
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
   At boot (14) the game reopens `profile.loc` (any world in `WORLDS`), or your new home once `profile.homeBoom`; never Provisional Home after it blew up.
   Worlds with no water (the market planet) give the title rocket a spot a quarter round from the parked rocket (`startIntro`).
