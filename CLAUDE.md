@@ -9,7 +9,7 @@ A Sims-like building game on a tiny spherical planet, in a 1930s rubber-hose car
 - Never edit `index.html` directly; edit `src/` and run `python3 build.py`. Commit both.
 - Find code with grep in `src/js/` and read only the section you need (files have long lines).
 - `src/js/*.js` are concatenated, in file-name order, into one `<script type="module">`; they share top-level scope.
-- Models live in `models/*.glb`, listed in `models/ORDER`; the build embeds them as base64
+- Sounds live in `sounds/*.mp3` (64 kbps mono; build.py embeds every one). Models live in `models/*.glb`, listed in `models/ORDER`; the build embeds them as base64
   `<script id="model-NAME">` tags that the game reads (`loadModel(name, ...)`, then `MODEL[name]`).
 - After building: `node --check` on the extracted module, test in headless Chromium, then republish the artifact
   (get its live version with get_artifact; it may be shared, so pass shared_live as it says) and push to `main`.
@@ -80,8 +80,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 12z rocket engine sound: noise synthesis (brown-noise roar through an opening low-pass + overdrive, hiss, flame crackle,
   sub-bass, flicker LFOs), `rengIgnite()`, `rengSet(level,secs)`, `rengStop(secs)`; used by flights (`flightCam` throttle curve,
   stopped in `arrive`/`debrisLand`), the engine test after feeding and the main-menu take-off. Other sfx are still simple
-  oscillator beeps (`tone`/`ctone`/`noise` in 10), except the porthole squeeze in and out of the rocket: `PSND` in 12z (plop,
-  suck, squelch, stretch, creak, grunt, strain, whoosh, boing, thunk; `OUTSND` in 10 maps onto it)
+  oscillator beeps (`tone`/`ctone`/`noise` in 10), except the porthole squeeze in and out of the rocket: `PSND` in 12z, built from
+  recorded samples. Recorded sounds: `sounds/*.mp3` (CC0, SFX Kit by Wyzowl, cloned to /home/claude/wyzowl/sfx-kit: 320 WAVs,
+  see its catalogue.md), embedded by build.py as `<script id="snd-NAME">`, played with `sample(name,{at,rate,g,off,dur})`
 - 13c Intergalactic Corner Store (desert city world, 300 m across (`STORE_SIZE`), theme 'desert', `makeStoreWorld`, city items `ctower`/`cboard`/`csale`/
   `cactus` with `city:1`, animated ads `ADS`/`cityTick`, tower bodies merged once per colour+height and shared (`TOWER_C`), lots for sale bought with E at a sign (`storeSignNear`/`storeBuy`), one per
   player; `storeCheck` (from commit) puts back any change outside your own lot). Helpers there are functions/vars: commit
