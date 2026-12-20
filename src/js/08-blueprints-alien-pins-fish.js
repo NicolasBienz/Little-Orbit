@@ -236,7 +236,8 @@ const fishG=new THREE.Group();scene.add(fishG);let fishes=[],fishSig='';
 /* crimson (as painted), green with golden wings, light blue with violet wings, purple with magenta wings */
 const FISH_PALS=[null,{body:[.4,1.7,.28],wing:[1.25,.85,.08]},{body:[1.6,3.4,4.6],wing:[.75,.45,1.5]},{body:[.85,.18,1.5],wing:[1.6,.15,.7]}];
 function fishModel(){const g=new THREE.Group();g.scale.setScalar(.8+Math.random()*.25);g.userData.U=null;
-  useModel('fish',m=>{const c=m.clone(true),M=window.__fishMats(FISH_PALS[Math.floor(Math.random()*FISH_PALS.length)]);g.userData.U=M.U;c.traverse(o=>{if(!o.isMesh)return;const n=o.name;o.material=n.startsWith('Wing')?M.Wing:n.startsWith('Body')?M.Body:n.startsWith('Eyes')?M.Eyes:M.Fins;o.frustumCulled=false;});g.add(c);});return g;}
+  useModel('fish',m=>{const c=m.clone(true),M=window.__fishMats(FISH_PALS[Math.floor(Math.random()*FISH_PALS.length)]);g.userData.U=M.U;c.traverse(o=>{if(!o.isMesh)return;const n=o.name;o.material=n.startsWith('Wing')?M.Wing:n.startsWith('Body')?M.Body:n.startsWith('Eyes')?M.Eyes:M.Fins;o.frustumCulled=false;
+    if(n.startsWith('Body')||n.startsWith('Eyes')){const k=new THREE.Mesh(o.geometry,M.Ink);k.frustumCulled=false;k.raycast=()=>{};k.userData.ink=1;o.add(k);}});g.add(c);});return g;}
 const FISH_SPACE=.75,FISH_GAP=.25+.32,fishDepthOk=d=>waterDist(d)<-FISH_GAP&&groundH(d)<-.35-.5;
 function fishSpot(c,rad,avoid){let best=null,bs=-1;for(let t=0;t<40;t++){const[e1,e2]=basisAt(c),a=Math.random()*6.283,r=Math.sqrt(Math.random())*rad/R;
     const q=c.clone().applyAxisAngle(e1.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2,Math.sin(a)),r).normalize();if(!fishDepthOk(q))continue;
