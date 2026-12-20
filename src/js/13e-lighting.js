@@ -52,7 +52,7 @@ function litSweep(){if(!renderer.shadowMap.enabled)return;
       if(m.blending===THREE.AdditiveBlending||(m.transparent&&m.opacity<.9)||m.alphaTest>0&&m.transparent)cast=false;
       if(m.colorWrite===false||m.visible===false)cast=false;if(litMatOk(m))recv=true;
       if(m.isMeshStandardMaterial&&m.userData.envSet!==1){m.userData.envSet=1;const glass=m.transparent||m.roughness<.18;m.envMapIntensity=glass?1.1:m.metalness>.4?.85:.45;}}
-    o.castShadow=cast;o.receiveShadow=recv;});}
+    o.castShadow=cast;o.receiveShadow=recv&&!o.userData.noRecv;});}
 LIT.sw=1;
 /* ---- the environment: the local sky (scene background colour, already blended to space at night or from orbit), a
    brighter horizon, the ground colour below, a soft warm glow round the sun ---- */

@@ -48,7 +48,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 ## Map of src/js
 
 - 00 renderer, sky · 01 textures · 02 models + item catalog `ITEM_BY` `{id,name,cat,th,price,make(rec)}`, `MODEL`
-- 03 planet, lots, water · 04 world state, saves, `RAD`/`radRec`/`freeOk` (lot collision), fine floor grid (`SUB`)
+- 03 planet, lots, water; clouds (`cloudGeo`: smooth union of blobs with a flat base as a distance field, an icosphere pushed out to it; toon `cloudMat` + ink `cloudInk`, 3 shapes instanced in `CLOUD_IM`; they cast shadows, don't receive) · 04 world state, saves, `RAD`/`radRec`/`freeOk` (lot collision), fine floor grid (`SUB`)
 - 05 builder camera, tools, object popups, floating 📦/₵ icons, the wall tool's comic pillar on the corner (`comicPillar`, `markerTick`) · 06 input, HUD, key bindings (I, J, P, Esc...)
 - 07 profile (`profile`, `PKEY`, `MAXLEVEL`), rocket levels/upgrades, hoe · 08 blueprints, alien helper, pins, fish
 - 09 avatars: `newToon`/`toonAnim`/`dressToon`, Customize (`#charSet`, `lookGroups`). Little is the only player character (`TOON.cfg.model` forced to 'little' at load);
