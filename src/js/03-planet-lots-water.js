@@ -325,7 +325,12 @@ function waterMigrate(st){st.water={v:6,lakes:[],rivers:[]};genWater(st);const R
 /* the ground sits just under a lot's floor; at grazing angles the depth buffer can't tell them apart and the ground flickers
    through in thin slivers, so the ground is drawn a hair further back than it really is */
 planetMat.polygonOffset=true;planetMat.polygonOffsetFactor=2;planetMat.polygonOffsetUnits=6;
-function uploadLots(){const U=planetMat.uniforms;let n=0;for(const F of LF.values()){if(n>=24)break;U.uLotC.value[n].set(F.c.x,F.c.y,F.c.z,F.s||0);U.uLotX.value[n].set(F.ex.x,F.ex.y,F.ex.z,F.w*T/2);U.uLotH.value[n].set(F.h*T/2,0,0,0);n++;}
+/* the shader has room for 24 lots (it presses the ground down and hides it under each one). A planet with more (the market planet
+   has ~170) sends the 24 nearest the camera, refreshed as you move (lotNearTick, 13e): a lot it didn't know about had the ground
+   poking up through its floor */
+function lotsNearest(){const all=[...LF.values()];if(all.length<=24)return all;const f=(typeof camera!=='undefined'?camera.position.clone():new V3(0,1,0)).normalize();
+  return all.map(F=>[F,F.c.dot(f)]).sort((a,b)=>b[1]-a[1]).slice(0,24).map(x=>x[0]);}
+function uploadLots(){const U=planetMat.uniforms;let n=0;for(const F of lotsNearest()){if(n>=24)break;U.uLotC.value[n].set(F.c.x,F.c.y,F.c.z,F.s||0);U.uLotX.value[n].set(F.ex.x,F.ex.y,F.ex.z,F.w*T/2);U.uLotH.value[n].set(F.h*T/2,0,0,0);n++;}
   let FS=null;try{FS=fillShapes;}catch(e){}
   if(FS)for(const S of FS.values()){if(n>=24||S.levels[0]!==0)continue;const c=S.at(.5,.5,0).normalize(),ex=S.at(1,.5,0).sub(S.at(0,.5,0));ex.addScaledVector(c,-ex.dot(c));ex.normalize();const ez=new V3().crossVectors(ex,c);
     /* the floor follows the planet, so press the ground to a set height under it (measured in the shader's own projection) */

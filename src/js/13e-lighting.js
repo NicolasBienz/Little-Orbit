@@ -124,7 +124,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   /* reflections */
   const now=performance.now()/1000;if(now-LIT.envT>12||(up.angleTo(LIT.envUp)>.2&&now-LIT.envT>.5)||Math.abs(dayK-LIT.envDay)>.08)litEnvBuild(up);
   if(now-LIT.sweepT>.5||LIT.sweepT===0){LIT.sweepT=now;litSweep();}
-  litLamps(dt);try{litTowerShadows(focus);}catch(e){}
+  litLamps(dt);try{litTowerShadows(focus);}catch(e){}try{lotNearTick();}catch(e){}
   /* post: haze in the sky's colour, the sun on screen for shafts */
   const F=farBlur.uniforms;F.uHazeC.value.copy(scene.background).lerp(new THREE.Color(1,1,1),.15);F.uHazeK.value=theme==='noir'?0:inSpace?0:(theme==='earth'?.004:theme==='desert'?.006:.004)*Math.min(1,40/Math.max(R,10));F.uHazeMax.value=theme==='earth'?.35:.45;F.uHazeZ.value=R*3.2;
   F.uInvP.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);
@@ -151,6 +151,10 @@ function litTowerShadows(focus){const now=performance.now()/1000;
   for(let i=0;i<n;i++){const o=list[i],e=basisAt(o.p)[0].applyAxisAngle(o.p,o.a),ez=new THREE.Vector3().crossVectors(e,o.p).normalize();
     m.makeBasis(e.clone().multiplyScalar(o.w*.96),o.p.clone().multiplyScalar(o.h),ez.multiplyScalar(o.d*.96)).setPosition(o.p.clone().multiplyScalar(R-.05));P.setMatrixAt(i,m);}
   P.count=n;P.instanceMatrix.needsUpdate=true;}
+/* more lots than the planet shader has room for: keep the nearest 24 uploaded as you move (uploadLots, 03) */
+var LOTNEAR={t:0,sig:''};
+function lotNearTick(){if(LF.size<=24)return;const now=performance.now();if(now-LOTNEAR.t<400)return;LOTNEAR.t=now;
+  const sig=lotsNearest().map(F=>F.c.x.toFixed(4)).join(',');if(sig===LOTNEAR.sig)return;LOTNEAR.sig=sig;uploadLots();}
 /* the graphics quality setting (Settings) */
 function gfxSet(q){if(!GFX_Q[q])return;GFX.q=q;try{SET.gfx=q;saveSet();}catch(e){}gfxApply();}
 try{const el=$('sGfx');el.value=GFX.q;el.onchange=e=>{gfxSet(e.target.value);sfx('pick');};}catch(e){}

@@ -205,6 +205,9 @@ normalises the peak and writes the mp3s. Add a sound to the catalogue when you a
 - The minimap (`renderMap`, 08) renders into `MAPRT.rt` every 4th frame and is pasted in between; `mapCam.far` 80, not through the planet.
 - `planet.raycast` is an exact sphere test (03): the CPU mesh is a plain sphere, and testing its ~200k triangles cost milliseconds per aim ray.
 - Exposure read-back is asynchronous (PBO + fence in `litMeasure`); a plain readPixels stalled the CPU on the GPU every 15 frames.
+- The planet shader holds 24 lots (`uLotC/X/H`: `lotPress` pushes the ground down under each, `aboveLot` hides it). Lots are flat and sit
+  below the curved ground in the middle (big ones by .3 m), so an unlisted lot had the ground bulging through it. With more than 24 lots,
+  `lotsNearest` (03) sends the 24 nearest the camera and `lotNearTick` (13e) re-uploads as you move.
 - `updateBpTip` limits `ray.far` to 6.5 m. Profile JS per frame with /tmp/tests/prof.py (wraps named functions, ms/frame).
 
 ## Looking good from far away
