@@ -97,7 +97,10 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   front is grid dir `FAC_D[rot]`, its left `rot+1`. `facTick` moves cargo (`R.items` {t,p,o}, routes from `facRoutes`), `facTake`
   hands it on; drills put stone on a belt leading away (`facFed` stops autoHarvest's stone for them). Products planks/bricks/bolts/
   glass/chips (`FAC_GOODS`, `FAC_RECIPES`, `rec.recipe`; loader `rec.res`), E opens `facOpen`. Cargo isn't saved. Factory pieces are centred on
-  their squares (`footRect` gives them dx=dy=0). Splitter arrows are parts `Arr0..2` (left, ahead, right) lit green from `R.lit`.
+  their squares (`footRect` gives them dx=dy=0). Two levels: ramps `frampu`/`frampd` (kinds u/d, 1x2 squares, `FAC_E` .7 up) go between the floor and the upper level; a belt
+  placed where an upper-level piece hands out gets `rec.el` (`facElevFor`, from placement in 05), floats (Legs part hidden, model raised)
+  and may share squares with floor belts (`facApart` in lotFits; key ends '|e'). Nodes have `lin`/`lout` levels, `occ` keys carry the level,
+  machines only trade on level 0. Splitter arrows are parts `Arr0..2` (left, ahead, right) lit green from `R.lit`.
   All factory pieces use the metal finish (`machineModel(..,{metal:true})`, `machMetal`). The Storage box is 3x3.
 - Floors 'Factory floor' (`ffloor`) and 'Metal tread plate' (`fmetal`) in 01: 1024 px canvases with a height picture turned into a
   normal map (`floorFactory`, `floorMetal`, `hgtNormal`, `floorMake`; a FLOORS entry with `make`).

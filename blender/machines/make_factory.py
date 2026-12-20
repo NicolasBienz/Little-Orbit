@@ -20,7 +20,8 @@ def chevrons(x,y0,y1,z,side,n=2):
         y=y0+(i+.5)*(y1-y0)/n
         for s in(-1,1):box(.012,.06,.018,(x+side*.006,y+s*.016,z+s*.0),BK,rot=(s*.7,0,0),bev=0)
 def legs(pts,top=.22):
-    for x,y in pts:box(.045,.045,top,(x,y,top/2),IR,bev=.006);box(.09,.09,.02,(x,y,.01),IR,bev=.004)
+    # its own part (Legs): a belt lifted onto the upper level floats, and the game hides them
+    for x,y in pts:box(.045,.045,top,(x,y,top/2),IR,'Legs',bev=.006);box(.09,.09,.02,(x,y,.01),IR,'Legs',bev=.004)
 def straight_rails(y0,y1,sides=(-1,1)):
     for s in sides:
         box(.035,y1-y0,.1,(s*.25,(y0+y1)/2,BY-.01),Y,bev=.008);box(.05,y1-y0,.015,(s*.25,(y0+y1)/2,BY+.045),YD,bev=.004)
@@ -71,7 +72,28 @@ def splitter(outs):
         for s in(-1,1):box(.06,.03,.015,(ca*.14-sa*s*.018-ca*.02,sa*.14+ca*s*.018-sa*.02,BY+.255),BK,grp,rot=(0,0,a+s*2.4),bev=0)
     for i,o in enumerate(outs):arrow(*( (o,0) if o else (0,-1) ),'Arr%d'%i)
     sph(.03,(0,0,BY+.27),0x7dff7a,'Glow',half=True)
-if WHICH=='belt_s':
+E=.7   # how much higher the upper level is (the game's FAC_E)
+def ramp(up):
+    # two squares long, rising (or falling) E from the back edge to the front edge: rails, tray, rollers, legs and braces
+    y0,y1=H*2,-H*2;z0,z1=(BY,BY+E) if up else (BY+E,BY)
+    for s_ in(-1,1):
+        beam((s_*.25,y0,z0-.01),(s_*.25,y1,z1-.01),.035,Y,d=.1);beam((s_*.25,y0,z0+.045),(s_*.25,y1,z1+.045),.05,YD,d=.015)
+        for k in(.2,.4,.6,.8):
+            yy=y0+(y1-y0)*k;zz=z0+(z1-z0)*k
+            for t in(-1,1):box(.012,.06,.018,(s_*.27+s_*.006,yy+t*.016,zz-.01),BK,rot=(t*.7,0,0),bev=0)
+    beam((0,y0,z0-.05),(0,y1,z1-.05),.46,0x2a2a2e,d=.04)
+    for y,z in((y0-.03*(1 if up else 1),z0),(y1+.03,z1)):cyl(.035,.48,(0,y,z-.02),ST,rot=(0,math.pi/2,0),n=12)
+    lo,hi=(y0-.05,y1+.05) if up else (y1+.05,y0-.05)
+    for yy,top in((lo,BY-.08),(0,BY+E/2-.08),(hi,BY+E-.08)):
+        for x in(-.25,.25):box(.045,.045,top,(x,yy,top/2),IR,bev=.006);box(.09,.09,.02,(x,yy,.01),IR,bev=.004)
+        box(.5,.04,.04,(0,yy,top-.02),IR,bev=.006)
+    for x in(-.25,.25):beam((x,lo,.05),(x,hi,BY+E-.12),.025,IR)
+    # a little lamp at the top end
+    zt=BY+E+.05;yt=hi
+    cyl(.02,.06,(.27,yt,zt),IR);sph(.025,(.27,yt,zt+.04),0x7dff7a,'Glow',half=True)
+if WHICH in('ramp_u','ramp_d'):
+    ramp(WHICH=='ramp_u');tgt=(0,0,.5);dist=2.6
+elif WHICH=='belt_s':
     straight_rails(-H,H);roller(H-.03);roller(-H+.03);legs([(-.25,-.25),(.25,-.25),(-.25,.25),(.25,.25)]);tgt=(0,0,.2);dist=1.8
 elif WHICH in('belt_l','belt_r'):
     side=1 if WHICH=='belt_l' else -1;turn(side);legs([(-side*.25,.25),(-side*.25,-.25),(side*.25,-.25)]);tgt=(0,0,.2);dist=1.8
