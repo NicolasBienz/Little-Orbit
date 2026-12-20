@@ -16,7 +16,7 @@ function alienNodPatch(m){m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,AT.U)
      float sd=q.x<0.?-1.:1.,ear=smoothstep(.27,.42,abs(q.x))*smoothstep(.42,.52,q.y)*(1.-smoothstep(.18,.3,q.z));
      float fl=(sin(t*2.6+sd*.9)*.2+pow(abs(sin(t*.55+sd*.4)),30.)*.55)*ear*sd;vec2 pq=vec2(transformed.x-sd*.27,transformed.y-.62);
      transformed.x=sd*.27+pq.x*cos(fl)-pq.y*sin(fl);transformed.y=.62+pq.x*sin(fl)+pq.y*cos(fl);
-     float tail=smoothstep(-.2,-.32,q.z)*(1.-smoothstep(.36,.5,q.y));transformed.x+=tail*sin(t*3.1)*(-.2-q.z)*.45;transformed.y+=tail*cos(t*3.1)*(-.2-q.z)*.15;
+     float tail=smoothstep(-.2,-.32,q.z)*(1.-smoothstep(.36,.5,q.y));transformed.x+=tail*(sin(t*3.1)*.6+sin(t*17.)*pow(abs(sin(t*1.3)),10.)*1.4)*(-.2-q.z)*.45;/* quick squirrel flicks now and then */transformed.y+=tail*cos(t*3.1)*(-.2-q.z)*.15;
      float ant=smoothstep(.8,.95,q.y);transformed.x+=ant*sin(t*3.6)*(q.y-.8)*.25;transformed.z+=ant*cos(t*2.9)*(q.y-.8)*.15;}
     {float w=smoothstep(.42,.62,transformed.y)*uAmp,b=abs(sin(uNod*3.14159)),a=w*.16*b,s=w*.07*sin(uNod*1.5708);
      float y=transformed.y-.5,z=transformed.z;transformed.y=.5+y*cos(a)-z*sin(a);transformed.z=y*sin(a)+z*cos(a);

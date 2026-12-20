@@ -256,10 +256,10 @@ float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,
   float lnw=fwidth(P.y)*1.2+.0035;float seam=max(1.-smoothstep(lnw*.6,lnw,dy-.0),1.-smoothstep(lnw*.6,lnw,dx));
   col=mix(col,INK,seam*.6*body*clear);float lip=(1.-smoothstep(.004,.012,abs(fract(py)-.5)*.3-.01))*step(.5,fract(py));col=mix(col,col*1.12+.03,lip*body*(1.-seam));
   /* two rows of rivets beside every ring */
-  float ra=TAUf/64.,rx=(fract(ang/ra)-.5)*ra*rr;for(int k=0;k<2;k++){float ry=dy-.026;float d=length(vec2(rx,ry));float rv2=1.-aa(.0075,d);
+  float ra=TAUf/64.,rx=(fract(ang/ra)-.5)*ra*rr;{float ry=dy-.026;float d=length(vec2(rx,ry));float rv2=1.-aa(.0075,d);
     col=mix(col,mix(INK,vec3(.75,.72,.66),.25),rv2*body*clear*.85);col=mix(col,vec3(1.),(1.-aa(.003,length(vec2(rx+.002,ry-.002))))*body*clear*.5);}
   /* access hatches on both sides, low down, with four screws each */
-  for(int k=0;k<2;k++){float ca=k==0?1.65:-1.65;vec2 q=vec2((ang-ca)*rr,P.y-.26);vec2 b=abs(q)-vec2(.085,.065);float sd=length(max(b,0.))+min(max(b.x,b.y),0.)-.015;
+  {float ca=1.65*sign(ang);vec2 q=vec2((ang-ca)*rr,P.y-.26);vec2 b=abs(q)-vec2(.085,.065);float sd=length(max(b,0.))+min(max(b.x,b.y),0.)-.015;
     float wq=fwidth(sd)*1.4+.002;col=mix(col,col*.9,(1.-aa(0.,sd))*body);col=mix(col,INK,(1.-smoothstep(wq*.5,wq,abs(sd)))*body);
     vec2 sq=abs(q)-vec2(.07,.05);col=mix(col,INK,(1.-aa(.008,length(sq)))*body);}
   /* a red cartoon star on the back */

@@ -121,7 +121,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   he then lives on New Home (`alienHere` in 08, `alienMoveIn` gives him his hammer once, `profile.alienMoved`). `DEB.freeze` stops his orbit.
 - The alien helper (08): `blender/alien/prep.py` repaints his skin one even green (the texture had baked shading per unwrap piece);
   his normals are smoothed across seams; his idle (breathing, ear flaps and twitches, tail swish, antenna wobble) is in the vertex
-  shader of `alienNodPatch` (12r), driven by `AT.U.uIdle`. Skin look: `alienSkin` (MeshPhysical with sheen and a little clear coat;
+  shader of `alienNodPatch` (12r), driven by `AT.U.uIdle`. Squirrel moods (`SQ`, `squirrel(dt)` in 08): quick darts (`alienStep` speed 4.6) round `SQ.anchor`, freezes with head flicks, grooming, standing up; hops from distance moved (`SQ.hop`), squash on landing. Skin look: `alienSkin` (MeshPhysical with sheen and a little clear coat;
   on skin-green texels: mottling, fine pores, rim and thin-part glow, saturated shadow fill).
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
 
@@ -133,6 +133,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - When pasting numbers into GLSL with `.replace`, wrap them in parentheses: `x-` + `-0.4` gives `x--0.4`.
 - three.js `flipY` does nothing for glTF ImageBitmap textures: flip the UVs instead.
 - `mergeGeometries` returns null when indexed and non-indexed geometries are mixed (`toNonIndexed()` first).
+- SwiftShader (headless tests) crashed the page with `for` loops holding `fwidth` in the rocket hull shader: unroll such loops.
 - Picture thumbnails: the Diary renders models with its own small WebGLRenderer and crops to the drawn pixels.
 - Little's head centre is (-.046, .80, -.077), radius .203 (model units, 1 tall). His legs split along the measured gap
   between them (x about -.028); his hanging hand and his right shoe are told apart by height (hand above y .13).
