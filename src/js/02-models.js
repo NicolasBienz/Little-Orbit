@@ -241,9 +241,39 @@ float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,
   float dots=1.-aa(.09,length(vec2(fract(atan(P.z,P.x)/.2618)-.5,(fract(P.y/.3)-.5)*1.6)));col=mix(col,INK,dots*.55*(1.-isRed));
   col*=.97+.06*hh(floor(P*220.));
   col=mix(col,INK,1.-aa(.07,lum));
+#ifdef RK_NEW
+  {/* the repaired rocket (level 2 and up): red fins, riveted panels, access hatches, a star, soot at the bottom */
+  float rr=length(P.xz),ang=atan(P.x,P.z),TAUf=6.2831853;
+  float fin=aa(.433,rr+wob*.1)*(1.-aa(.13,P.y));
+  /* the fins' paint is a dark red in the model (it read as rust): all of it red, like the nose */
+  fin=max(fin,aa(.1,vc.r)*(1.-aa(.07,max(vc.g,vc.b)))*(1.-aa(.45,P.y)));
+  col=mix(col,RED,fin);float wf=fwidth(rr)*1.6+.003;col=mix(col,INK,(1.-smoothstep(wf*.5,wf,abs(rr-.433)))*(1.-aa(.13,P.y))*.9);
+  float body=(1.-fin)*(1.-aa(.44,rr))*aa(-.02,P.y);
+  /* no seams or rivets across the portholes (the upper one is only on the level 3 rocket) */
+  float clear=aa(.25,min(length(vec2(ang*rr,P.y-.56)),length(vec2(ang*rr,P.y-1.5))));
+  /* panel seams: rings up the body and lines round it, a lighter lip above each ring like overlapping plates */
+  float py=P.y/.3+.35,dy=abs(fract(py)-.5)*.3,sa=TAUf/12.,dx=abs(fract(ang/sa+.5)-.5)*sa*rr;
+  float lnw=fwidth(P.y)*1.2+.0035;float seam=max(1.-smoothstep(lnw*.6,lnw,dy-.0),1.-smoothstep(lnw*.6,lnw,dx));
+  col=mix(col,INK,seam*.6*body*clear);float lip=(1.-smoothstep(.004,.012,abs(fract(py)-.5)*.3-.01))*step(.5,fract(py));col=mix(col,col*1.12+.03,lip*body*(1.-seam));
+  /* two rows of rivets beside every ring */
+  float ra=TAUf/64.,rx=(fract(ang/ra)-.5)*ra*rr;for(int k=0;k<2;k++){float ry=dy-.026;float d=length(vec2(rx,ry));float rv2=1.-aa(.0075,d);
+    col=mix(col,mix(INK,vec3(.75,.72,.66),.25),rv2*body*clear*.85);col=mix(col,vec3(1.),(1.-aa(.003,length(vec2(rx+.002,ry-.002))))*body*clear*.5);}
+  /* access hatches on both sides, low down, with four screws each */
+  for(int k=0;k<2;k++){float ca=k==0?1.65:-1.65;vec2 q=vec2((ang-ca)*rr,P.y-.26);vec2 b=abs(q)-vec2(.085,.065);float sd=length(max(b,0.))+min(max(b.x,b.y),0.)-.015;
+    float wq=fwidth(sd)*1.4+.002;col=mix(col,col*.9,(1.-aa(0.,sd))*body);col=mix(col,INK,(1.-smoothstep(wq*.5,wq,abs(sd)))*body);
+    vec2 sq=abs(q)-vec2(.07,.05);col=mix(col,INK,(1.-aa(.008,length(sq)))*body);}
+  /* a red cartoon star on the back */
+  {float ab=ang<0.?ang+6.2831853:ang;vec2 q=vec2((ab-3.14159)*rr,P.y-.6);float a=atan(q.x,q.y),r=length(q),k=TAUf/5.,m=abs(mod(a+k*.5,k)-k*.5);float st=r-.11*(.48+.52*pow(cos(m*1.25),4.));
+    float ws=fwidth(st)*1.4+.002;col=mix(col,RED,(1.-aa(0.,st))*body);col=mix(col,INK,(1.-smoothstep(ws*.5,ws,abs(st)))*body);}
+  /* soot and streaks round the bottom, a little grime in every seam */
+  float soot=(1.-aa(.16,P.y+(fbm(vec3(ang*3.,P.y*6.,1.))-.5)*.12))*(.55+.25*vn(vec3(ang*9.,P.y*2.,3.)));col=mix(col,INK*1.6,soot*.55);
+  col*=.94+.08*fbm(P*14.);}
+#endif
   diffuseColor.rgb=col;}`);
 };
-  RKM.Hull.onBeforeCompile=rkHullCompile();RKM.Hull.customProgramCacheKey=()=>'rkhull-crisp';RKM.Metal.color.setScalar(1.35);RKM.Wood.color.setScalar(1.9);RKM.Rope.color.setScalar(1.7);
+  RKM.Hull.onBeforeCompile=rkHullCompile();RKM.Hull.customProgramCacheKey=()=>'rkhull-crisp';
+  /* the repaired rockets' hull: the same paint plus the details under RK_NEW (rkHullNew) */
+  const rkHullNew=RKM.Hull.clone();rkHullNew.defines={RK_NEW:1};rkHullNew.onBeforeCompile=rkHullCompile();rkHullNew.customProgramCacheKey=()=>'rkhull-new';RKM.Metal.color.setScalar(1.35);RKM.Wood.color.setScalar(1.9);RKM.Rope.color.setScalar(1.7);
   /* the ink outline: a black shell pushed out along the normals, drawn back faces only */
   const rkInk=new THREE.MeshBasicMaterial({color:0x0b0908,side:THREE.BackSide});rkInk.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*.017;');};rkInk.customProgramCacheKey=()=>'rkink';
   /* a bigger, see-through porthole: cut the hull (and the old little rim) away where the window goes, then add curved glass,
@@ -269,7 +299,7 @@ float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,
      rocket you arrive in, before the crash). Inside the game they keep their old kinds */
   const RK_FILE={intact:'rocket_level_2',junk:'rocket_level_0',patched:'rocket_level_1',big:'rocket_level_3'};
   for(const k of['intact','junk','patched','big'])loadModel('rocket_'+k,RK_FILE[k]+'.json',sc=>{/* packed models keep their quantization scale on the node: bake it in first */sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});rkWindow(sc);const ms=[];sc.traverse(o=>{if(o.isMesh)ms.push(o);});
-    for(const o of ms){const n=o.name;if(n==='Seat'){const ink=new THREE.Mesh(o.geometry,rkInk);ink.raycast=()=>{};o.add(ink);continue;}const key=Object.keys(RKM).sort((a,b)=>b.length-a.length).find(m=>n.startsWith(m))||'Metal';o.material=RKM[key];
+    for(const o of ms){const n=o.name;if(n==='Seat'){const ink=new THREE.Mesh(o.geometry,rkInk);ink.raycast=()=>{};o.add(ink);continue;}const key=Object.keys(RKM).sort((a,b)=>b.length-a.length).find(m=>n.startsWith(m))||'Metal';o.material=RKM[key];if(key==='Hull'&&(k==='intact'||k==='big'))o.material=rkHullNew;
       if(key!=='Dark'&&key!=='Cabin'&&!key.startsWith('Glass')&&o.geometry.attributes.normal){const ink=new THREE.Mesh(o.geometry,rkInk);ink.userData.ink=1;ink.raycast=()=>{};o.add(ink);}}
 });
   loadModel('fish','wingfish.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o.name.startsWith('Body')?skinM:o.name.startsWith('Eyes')?eyeM:o.name.startsWith('Fins')?finM:wingM;}));
