@@ -1,7 +1,12 @@
 /* ---------- walking: first person on the planet ---------- */
 let fp=null,fpPrev=null,fpDrag=null;const openDoors=new Set(),doorSide=new Map(),doorAuto=new Set();
 const BR={bridge:[4,.42],longbridge:[6.5,.42],logbridge:[4,.42],longlogbridge:[6.5,.42],stonebridge:[4.5,.55],neonbridge:[6,.42]};
-function bridgeAt(d){for(const it of Object.values(state.items)){const B=BR[it.type];if(!B||it.lot||it.bp)continue;const p=new V3(...it.p);if(p.distanceTo(d)*R>B[0])continue;
+/* the bridges on the planet, looked up again at most ten times a second (and whenever the planet changes): groundH asks
+   for them thousands of times while a world is built, and going through every item each time (500 of them in the city)
+   made arriving at the Corner Store take half a second longer */
+var _brC={st:null,t:-1e9,list:[]};
+function bridgeItems(){const now=performance.now();if(_brC.st!==state||now-_brC.t>100){_brC.st=state;_brC.t=now;_brC.list=state?Object.values(state.items).filter(it=>BR[it.type]&&!it.lot&&!it.bp):[];}return _brC.list;}
+function bridgeAt(d){for(const it of bridgeItems()){const B=BR[it.type];const p=new V3(...it.p);if(p.distanceTo(d)*R>B[0])continue;
   const f=new V3(...it.f);f.addScaledVector(p,-f.dot(p)).normalize();const x=new V3().crossVectors(p,f),v=d.clone().sub(p).multiplyScalar(R),z=v.dot(f);
   if(Math.abs(z)<B[0]/2&&Math.abs(v.dot(x))<.6)return .14+B[1]*Math.cos(Math.PI*z/B[0])+.04;}return null;}
 /* same as wDepth in the planet shader: deeper in proportion to the planet's size (3.4 m at most on the smallest),
@@ -158,7 +163,7 @@ function avatarUpdate(dt){autoDoors();boardTick(dt);if(fp&&fp.dive)return;if(fp&
   avatar.position.copy(fp.p).multiplyScalar(R+fp.y);avatar.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));
   if(fp.board){avatar.rotateZ(BOARD.bank*.7);avatar.rotateX(.12);}   /* surfing it: leaning forward and into the turns */
   const moved=lastP.distanceTo(fp.p)*R/Math.max(dt,1e-3);lastP.copy(fp.p);const sp=Math.min(1,moved/3);walkPh+=dt*(fp.swim?4:12)*Math.max(sp,fp.swim?.3:0);
-  if(TOON.tpl){if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);TOON.av.root.position.y=zenLift();toonAnim(TOON.av,dt,zenSt({board:!!fp.board,sit:!!fp.sit,headYaw:fp.sit?Math.max(-Math.PI/2,Math.min(Math.PI/2,sitLookYaw())):0,headPitch:fp.sit?fp.pitch:0,speed:fp.sit||fp.board?0:sp,air:!!fp.jy&&!fp.swim,vy:fp.vy||0,swim:!!fp.swim,under:!!fp.under,wall:fp.wr?-Math.sign(fp.wr.n.dot(rt))||1:0,flip:fp.flipT,roll:fp.roll?Math.min(1,fp.roll.t/ROLL_T):null,emote:fp.emote}));return;}
+  if(TOON.tpl){if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);TOON.av.root.position.y=zenLift();toonAnim(TOON.av,dt,zenSt({board:!!fp.board,sit:!!fp.sit,headYaw:fp.sit?Math.max(-Math.PI/2,Math.min(Math.PI/2,sitLookYaw())):0,headPitch:fp.sit?fp.pitch:0,speed:fp.sit||fp.board?0:sp,run:fp.sit||fp.board||fp.swim?0:Math.max(0,Math.min(1,(moved-3.6)/1.6)),air:!!fp.jy&&!fp.swim,vy:fp.vy||0,swim:!!fp.swim,under:!!fp.under,wall:fp.wr?-Math.sign(fp.wr.n.dot(rt))||1:0,flip:fp.flipT,roll:fp.roll?Math.min(1,fp.roll.t/ROLL_T):null,emote:fp.emote}));return;}
   const U=avatar.userData,sw=Math.sin(walkPh)*(fp.swim?.9:.7)*Math.max(sp,fp.swim?.4:0);U.legL.rotation.x=sw;U.legR.rotation.x=-sw;U.armL.rotation.x=fp.swim?-2.2+Math.sin(walkPh)*.8:-sw*.8;U.armR.rotation.x=fp.swim?-2.2-Math.sin(walkPh)*.8:sw*.8;
   const has=profile.outfit==='leaf';U.leaf.visible=U.vine.visible=has;}
 const tpRay=new THREE.Raycaster();

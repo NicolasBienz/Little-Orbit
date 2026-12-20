@@ -3837,14 +3837,15 @@ const BS_ARM=[[0,.06,.8,.06],[.3,.38,.64,.08],[.55,.15,.36,.22],[.75,.08,.52,.14
 const BS_LEG=[[0,.06,-.48,-.02],[.45,.07,-.46,-.02],[.68,.2,-.2,-.22],[.83,.36,-.42,-.06],[1,.06,-.48,-.02]];
 function bsKey(K,p){for(let i=0;i<K.length-1;i++)if(p<=K[i+1][0]){const a=K[i],b=K[i+1],t=(p-a[0])/(b[0]-a[0]),e=t*t*(3-2*t);return[a[1]+(b[1]-a[1])*e,a[2]+(b[2]-a[2])*e,a[3]+(b[3]-a[3])*e];}return K[0].slice(1);}
 function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleAnim(T,dt,st);return;}T.t+=dt;const z=st.zen||0;   /* z: meditating (Esc menu, 12x), 0 to 1 */const roll=st.roll,wall=st.wall||0,flip=roll!=null?roll:st.flip,sp=st.swim?0:wall?1:st.speed,air=st.air&&!st.swim&&!wall;
-  T.ph+=dt*(st.swim?5:(4+sp*7)*1.5)*Math.max(sp,st.swim?.6:.0001);   /* steps 50% quicker than they were, so the feet keep up with the ground */const s=Math.sin(T.ph),c=Math.cos(T.ph);
+  T.run=(T.run||0)+((st.run||0)-(T.run||0))*Math.min(1,dt*6);const rn=st.swim||air?0:T.run;   /* running: blends in a run (see the limbs below) */
+  T.ph+=dt*(st.swim?5:(4+sp*7)*1.5*(1+.5*rn))*Math.max(sp,st.swim?.6:.0001);   /* steps 50% quicker than they were, so the feet keep up with the ground */const s=Math.sin(T.ph),c=Math.cos(T.ph);
   /* landing squash: a spring on the body's height scale */
   if(T.air&&!air){T.sqv-=2.6;}T.air=air;
   const sqT=air?(st.vy>0?1.16:1.06):1+(sp>.05?.04*Math.abs(c):.025*Math.sin(T.t*2.4));
   T.sqv+=(sqT-T.sq)*dt*180;T.sqv*=Math.pow(.0009,dt);T.sq+=T.sqv*dt;const sq=Math.max(.6,Math.min(1.4,T.sq)),wide=1/Math.sqrt(sq);
   /* body: bounce, lean, squash */
   const bounce=air?.06:sp>.05?Math.abs(s)*.075*sp:.012*Math.sin(T.t*2.4);
-  T.hips.position.y=.5+bounce;T.hips.scale.set(wide,sq,wide);T.hips.rotation.x=air?-.1:st.swim?1.3:sp*.16;if(st.swim)T.bs=(T.bs||0)+dt/1.35;T.hips.rotation.z=sp>.05?s*.06*sp:Math.sin(T.t*1.2)*.02;
+  T.hips.position.y=.5+bounce*(1-rn)+rn*.1*(1-Math.abs(c));   /* running: in the air between steps, lowest as a foot lands */T.hips.scale.set(wide,sq,wide);T.hips.rotation.x=air?-.1:st.swim?1.3:sp*.16+rn*.22;if(st.swim)T.bs=(T.bs||0)+dt/1.35;T.hips.rotation.z=sp>.05?s*.06*sp:Math.sin(T.t*1.2)*.02;
   /* wall run: lean out from the wall, chest forward · double jump: a full forward somersault */
   if(wall){T.hips.rotation.z=wall*.42;T.hips.rotation.x=.22;}
   if(st.sit){T.hips.position.y=.32;T.hips.rotation.x=-.06;T.hips.rotation.z=0;T.hips.scale.set(1,1,1);}   /* sitting: down on the cushion, leaning back a touch */
@@ -3883,12 +3884,14 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleA
     else if(air)foot.set(sx*.13,st.vy>0?.3:.16,st.vy>0?.12:.04*ls);
     else if(sp>.05)foot.set(sx*.11,.15+Math.max(0,lc)*.16*sp,ls*.26*sp);
     else foot.set(sx*.12,.15,0);
+    /* running: the foot pushes off behind with the heel kicked up, then the knee drives forward and up before it lands */
+    if(rn>0&&!st.swim&&!air&&sp>.05){const sw=Math.max(0,lc),bk=Math.max(0,-ls);foot.lerp(_zv.set(sx*.1,.15+sw*.24+sw*bk*.14,ls*.36-sw*bk*.1),rn);}
     if(wall)foot.set(sx*.11+wall*.09,.16+Math.max(0,lc)*.22,ls*.3);
     if(st.sit)foot.set(sx*.13,.08,.5);   /* sitting: feet on the floor in front of the seat */
     if(flip!=null){if(dj==='flip')anchor(sx*.09,-.17,.18,foot);else if(dj==='spin')foot.set(sx*.06,.12,0);else foot.set(sx*.3,.1+.05*Math.sin(Math.PI*flip),0);}
     /* meditating: legs crossed, each foot tucked in under the other knee, knees out wide */
     if(z>0)foot.lerp(_zv.set(-sx*.09,T.hips.position.y-.15+(i?.045:0),.27),z);
-    const kneeOut=st.sit?_v[2].set(hip.x,hip.y+.02,.5):_v[2].copy(hip).lerp(foot,.5).add(_v[3].set(sx*(st.swim?.13:.04),st.swim?.05:0,st.swim?-.02:.09+(air?.08:0)));if(z>0)kneeOut.lerp(_zv.set(sx*.34,T.hips.position.y-.06,.22),z);bendHose(T.legs[i],hip,_v[4].copy(foot).add(_v[5].set(0,.02,.0)),kneeOut);
+    const kneeOut=st.sit?_v[2].set(hip.x,hip.y+.02,.5):_v[2].copy(hip).lerp(foot,.5).add(_v[3].set(sx*(st.swim?.13:.04),st.swim?.05:0,st.swim?-.02:.09+(air?.08:0)));if(z>0)kneeOut.lerp(_zv.set(sx*.34,T.hips.position.y-.06,.22),z);if(rn>0&&sp>.05)kneeOut.z+=rn*(.08+.08*Math.max(0,lc));bendHose(T.legs[i],hip,_v[4].copy(foot).add(_v[5].set(0,.02,.0)),kneeOut);
     T.sh[i].position.copy(foot);T.sh[i].rotation.x=air?-.4:sp>.05?-ls*.35*sp:0;T.sh[i].rotation.x*=1-z;T.sh[i].rotation.y=-sx*1.25*z;T.sh[i].scale.setScalar(1);
     /* arms */
     const sho=anchor(sx*(T.shW||.2),.33,0,_v[0]),hand=_v[1];
@@ -3896,11 +3899,13 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleA
     else if(air){hand.set(sx*.42,st.vy>0?1.45:1.15,.05);}
     else if(sp>.05){hand.set(sx*(.3+Math.abs(ls)*.04),.62+Math.max(0,-ls)*.12*sp+bounce,-ls*.32*sp);}
     else hand.set(sx*(.3+.01*Math.sin(T.t*1.3+i)),.6+.012*Math.sin(T.t*2.4+.5)+bounce,.03);
+    /* running: arms bent at the elbow, pumping forward and back against the legs, close to the body */
+    if(rn>0&&!st.swim&&!air&&sp>.05)hand.lerp(_zv.set(sx*.24,.66+Math.max(0,-ls)*.1+bounce,-ls*.3+.04),rn);
     if(wall){if(sx===wall)hand.set(wall*.5,1.02+.03*Math.sin(T.t*10),.18);else hand.set(-wall*.4,.82,-ls*.3);}
     if(flip!=null){if(dj==='flip')anchor(sx*.15,.02,.24,hand);else if(dj==='spin')hand.set(sx*.56,.95,0);else hand.set(sx*.48,1.38,0);}
     axeHand(T,i,hand);
     if(z>0)hand.lerp(_zv.set(sx*.29,T.hips.position.y-.01,.24),z);   /* meditating: hands resting on the knees */
-    const elbow=_v[2].copy(sho).lerp(hand,.5).add(_v[3].set(sx*.1,air?-.05:.02,-.06));if(z>0)elbow.lerp(_zv.set(sx*.36,(sho.y+hand.y)*.5,.03),z);bendHose(T.arms[i],sho,hand,elbow);
+    const elbow=_v[2].copy(sho).lerp(hand,.5).add(_v[3].set(sx*.1,air?-.05:.02,-.06));if(z>0)elbow.lerp(_zv.set(sx*.36,(sho.y+hand.y)*.5,.03),z);if(rn>0&&sp>.05)elbow.lerp(_zv.set(sx*.3,sho.y-.2,Math.min(sho.z,hand.z)-.08),rn*.85);bendHose(T.arms[i],sho,hand,elbow);
     const g=T.gl[i];g.position.copy(hand);
     g.rotation.set(air&&st.vy>0?Math.PI:sp>.05?ls*.6:0,0,air?sx*-.5:sx*-.15+(sp>.05?0:.06*Math.sin(T.t*2+i)));if(z>0){g.rotation.x*=1-z;g.rotation.z=g.rotation.z*(1-z)-sx*1.2*z;}}}
 
@@ -4252,7 +4257,12 @@ function openSelPop(){const S=selContents(selArea.c,selArea.r);popSel={kind:'sel
 /* ---------- walking: first person on the planet ---------- */
 let fp=null,fpPrev=null,fpDrag=null;const openDoors=new Set(),doorSide=new Map(),doorAuto=new Set();
 const BR={bridge:[4,.42],longbridge:[6.5,.42],logbridge:[4,.42],longlogbridge:[6.5,.42],stonebridge:[4.5,.55],neonbridge:[6,.42]};
-function bridgeAt(d){for(const it of Object.values(state.items)){const B=BR[it.type];if(!B||it.lot||it.bp)continue;const p=new V3(...it.p);if(p.distanceTo(d)*R>B[0])continue;
+/* the bridges on the planet, looked up again at most ten times a second (and whenever the planet changes): groundH asks
+   for them thousands of times while a world is built, and going through every item each time (500 of them in the city)
+   made arriving at the Corner Store take half a second longer */
+var _brC={st:null,t:-1e9,list:[]};
+function bridgeItems(){const now=performance.now();if(_brC.st!==state||now-_brC.t>100){_brC.st=state;_brC.t=now;_brC.list=state?Object.values(state.items).filter(it=>BR[it.type]&&!it.lot&&!it.bp):[];}return _brC.list;}
+function bridgeAt(d){for(const it of bridgeItems()){const B=BR[it.type];const p=new V3(...it.p);if(p.distanceTo(d)*R>B[0])continue;
   const f=new V3(...it.f);f.addScaledVector(p,-f.dot(p)).normalize();const x=new V3().crossVectors(p,f),v=d.clone().sub(p).multiplyScalar(R),z=v.dot(f);
   if(Math.abs(z)<B[0]/2&&Math.abs(v.dot(x))<.6)return .14+B[1]*Math.cos(Math.PI*z/B[0])+.04;}return null;}
 /* same as wDepth in the planet shader: deeper in proportion to the planet's size (3.4 m at most on the smallest),
@@ -4409,7 +4419,7 @@ function avatarUpdate(dt){autoDoors();boardTick(dt);if(fp&&fp.dive)return;if(fp&
   avatar.position.copy(fp.p).multiplyScalar(R+fp.y);avatar.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));
   if(fp.board){avatar.rotateZ(BOARD.bank*.7);avatar.rotateX(.12);}   /* surfing it: leaning forward and into the turns */
   const moved=lastP.distanceTo(fp.p)*R/Math.max(dt,1e-3);lastP.copy(fp.p);const sp=Math.min(1,moved/3);walkPh+=dt*(fp.swim?4:12)*Math.max(sp,fp.swim?.3:0);
-  if(TOON.tpl){if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);TOON.av.root.position.y=zenLift();toonAnim(TOON.av,dt,zenSt({board:!!fp.board,sit:!!fp.sit,headYaw:fp.sit?Math.max(-Math.PI/2,Math.min(Math.PI/2,sitLookYaw())):0,headPitch:fp.sit?fp.pitch:0,speed:fp.sit||fp.board?0:sp,air:!!fp.jy&&!fp.swim,vy:fp.vy||0,swim:!!fp.swim,under:!!fp.under,wall:fp.wr?-Math.sign(fp.wr.n.dot(rt))||1:0,flip:fp.flipT,roll:fp.roll?Math.min(1,fp.roll.t/ROLL_T):null,emote:fp.emote}));return;}
+  if(TOON.tpl){if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);TOON.av.root.position.y=zenLift();toonAnim(TOON.av,dt,zenSt({board:!!fp.board,sit:!!fp.sit,headYaw:fp.sit?Math.max(-Math.PI/2,Math.min(Math.PI/2,sitLookYaw())):0,headPitch:fp.sit?fp.pitch:0,speed:fp.sit||fp.board?0:sp,run:fp.sit||fp.board||fp.swim?0:Math.max(0,Math.min(1,(moved-3.6)/1.6)),air:!!fp.jy&&!fp.swim,vy:fp.vy||0,swim:!!fp.swim,under:!!fp.under,wall:fp.wr?-Math.sign(fp.wr.n.dot(rt))||1:0,flip:fp.flipT,roll:fp.roll?Math.min(1,fp.roll.t/ROLL_T):null,emote:fp.emote}));return;}
   const U=avatar.userData,sw=Math.sin(walkPh)*(fp.swim?.9:.7)*Math.max(sp,fp.swim?.4:0);U.legL.rotation.x=sw;U.legR.rotation.x=-sw;U.armL.rotation.x=fp.swim?-2.2+Math.sin(walkPh)*.8:-sw*.8;U.armR.rotation.x=fp.swim?-2.2-Math.sin(walkPh)*.8:sw*.8;
   const has=profile.outfit==='leaf';U.leaf.visible=U.vine.visible=has;}
 const tpRay=new THREE.Raycaster();
@@ -6244,6 +6254,9 @@ const LITTLE_LEG=`vec3 littleLeg(vec3 p,float sd,float t,float leg,float fm,floa
   /* swinging through: the foot comes up and the leg bends into a soft arc, knee forward (his legs are short, about .15
      from crotch to shoe, so the bend stays gentle: a bigger one pinched the leg into a spike) */
   p.y+=lift*.07*low;p.z+=lift*.05*bow;
+  /* running (uRun): the foot leaves the ground behind him with the heel kicked up, then the knee drives forward and up
+     before the leg reaches out for the next landing */
+  float rl=max(0.,lc)*uRun*walk*leg,bk=max(0.,-ls);p.y+=rl*(.11+.08*bk)*low;p.z+=rl*(.08*bow-.08*bk*low);
   /* rubber-hose wobble: the shins bow outward and jiggle side to side and back and forth */
   p.x+=walk*leg*bow*(sd*.018+.022*sin(2.*lp+1.)+.01*sin(uT*13.+sd*2.));p.z+=walk*leg*bow*.015*sin(3.*lp);
   /* long strides from the hip, or both legs out in front when sitting */
@@ -6253,7 +6266,7 @@ const LITTLE_LEG=`vec3 littleLeg(vec3 p,float sd,float t,float leg,float fm,floa
   p.y+=jf*.06*leg*low;p.z+=jf*.07*leg*bow;p.x+=sd*(.035*jf-.012*jr)*leg*t;
   /* swimming: a frog kick (uKick bends both knees up, uSpread opens them) or a flutter kick (uFlut, the legs opposite) */
   p.z+=uKick*.06*bow*leg;p.x+=sd*uSpread*leg*t;
-  vec3 p0=p;float a=-.5*ls*walk*leg-1.45*uSit*leg-.9*uZen*leg+(.22*jr-.75*jf)*leg-(uKick+sd*uFlut)*leg;y=p.y-.3;z=p.z;p.y=.3+y*cos(a)-z*sin(a);p.z=y*sin(a)+z*cos(a);
+  vec3 p0=p;float a=-(.5+.3*uRun)*ls*walk*leg-1.45*uSit*leg-.9*uZen*leg+(.22*jr-.75*jf)*leg-(uKick+sd*uFlut)*leg;y=p.y-.3;z=p.z;p.y=.3+y*cos(a)-z*sin(a);p.z=y*sin(a)+z*cos(a);
   /* meditating (uZen): sitting cross-legged. The legs swing forward from the hips (above) and bow out into knees; each
      shoe stays level, turns about its ankle to point across him and crosses to the other side, his left one a little
      higher, over the right */
@@ -6287,6 +6300,8 @@ const LITTLE_GLSL=`{vec3 o=transformed,p=o;vLo=o;
   /* swimming strokes: each arm swung forward (+) or back about its shoulder, after being raised out to the side (uAb) */
   /* meditating: the waving arm is shorter than the other, so it stretches (rubber hose) to reach down to his knee */
   {float w=clamp(length(o.xy-vec2(.13,.56))/.2,0.,1.)*ra*uZen;p.y-=.03*w;p.z+=.04*w;}
+  /* running: both arms pump forward and back, each against the leg on its side, elbows bent */
+  {float pr=uRun*uAmp*(1.1*sin(uPh)+-.25),pl=uRun*uAmp*(-1.1*sin(uPh)+-.25),pa=-(pr*la+pl*ra);y=p.y-.56;z=p.z;p.y=.56+y*cos(pa)-z*sin(pa);p.z=y*sin(pa)+z*cos(pa);}
   {float pa=-(uPiR*la+uPiL*ra);y=p.y-.56;z=p.z;p.y=.56+y*cos(pa)-z*sin(pa);p.z=y*sin(pa)+z*cos(pa);}
   /* elbows loosely bent: the forearms come forward a little, and the arms swing gently against the legs */
   float fa=(la*smoothstep(.45,.35,o.y)+ra*smoothstep(.26,.4,o.x))*.35*walk;p.z+=fa*.12;
@@ -6317,11 +6332,11 @@ const LITTLE_SKIN=`{vec3 dn=normalize(vLo-vec3(-.046,.8,-.077));float face=smoot
   float feat=face*smoothstep(10.,11.,nb);diffuseColor.rgb=mix(mix(cc,uSkin,k*(1.-feat)),vec3(.004),feat*smoothstep(.2,.1,lm));}`;
 function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,T={little:1};
   const root=new THREE.Group(),mov=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(mov);mov.add(hips);hips.add(body);body.add(head);
-  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
+  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
   L.traverse(o=>{if(!o.isMesh)return;const iw=o.material.map?.image?.width;if(iw)U.uTx.value=1/iw;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3});
-    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uPiR,uPiL,uKick,uSpread,uFlut,uZen;\nattribute float aPart,aSide;\nvarying vec3 vLo;\n'+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
+    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun;\nattribute float aPart,aSide;\nvarying vec3 vLo;\n'+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
       sh.fragmentShader='uniform vec3 uSkin;uniform float uTx;\nvarying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN);};
-    m.customProgramCacheKey=()=>'little4';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;mov.add(k);});
+    m.customProgramCacheKey=()=>'little5';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;mov.add(k);});
   /* a head the size of the classic one, where his is, for hats: his head is .2 across, its middle .81 up */
   const hk=.2*S/.29;head.scale.setScalar(hk);head.position.y=.81*S-.27*hk;
   dressToon(body,head,{...C,top:'none'});
@@ -6369,17 +6384,18 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   const jumping=!!st.air&&st.flip==null&&st.roll==null&&!st.swim&&!st.sit;T.air+=((jumping?1:0)-T.air)*Math.min(1,dt*(jumping?16:22));
   if(jumping){T.airT=(T.airT||0)+dt;}else{if((T.airT||0)>.12&&!st.swim&&st.flip==null)T.land=1;T.airT=0;}
   T.jv+=((jumping?Math.max(-1,Math.min(1,(st.vy||0)/5)):0)-(T.jv||0))*Math.min(1,dt*12)||0;
-  T.amp+=((sp>.05&&!jumping?Math.min(1,sp/3+.35):0)-T.amp)*Math.min(1,dt*(jumping?14:8));T.ph+=dt*(2.25+sp*2.3)*1.5*(sp>.05&&!jumping?1:0);
+  T.amp+=((sp>.05&&!jumping?Math.min(1,sp/3+.35):0)-T.amp)*Math.min(1,dt*(jumping?14:8));T.ph+=dt*(2.25+sp*2.3)*1.5*(1+.5*(T.run||0))*(sp>.05&&!jumping?1:0);
+  T.run=(T.run||0)+((st.run||0)-(T.run||0))*Math.min(1,dt*6);   /* running (st.run, from how fast you're going): blends in the run */
   T.sit+=((st.sit?1:0)-T.sit)*Math.min(1,dt*10);T.swim+=((st.swim?1:0)-T.swim)*Math.min(1,dt*4);
   littleSwim(T,dt,st);
   const walk=T.amp*(1-T.sit)*(1-T.swim),s=Math.sin(T.ph),c=Math.cos(T.ph);
-  U.uPh.value=T.ph;U.uAmp.value=T.amp*(1-T.swim)*(1-T.air);U.uJump.value=T.air;U.uJv.value=T.jv||0;U.uT.value=T.t;U.uWave.value=(1-T.amp)*(1-T.sit)*(1-T.swim);U.uSit.value=T.sit;U.uYaw.value=st.headYaw||0;U.uPit.value=(st.headPitch||0)+T.sw.head;
+  U.uPh.value=T.ph;U.uRun.value=T.run*(1-T.air)*(1-T.swim);U.uAmp.value=T.amp*(1-T.swim)*(1-T.air);U.uJump.value=T.air;U.uJv.value=T.jv||0;U.uT.value=T.t;U.uWave.value=(1-T.amp)*(1-T.sit)*(1-T.swim);U.uSit.value=T.sit;U.uYaw.value=st.headYaw||0;U.uPit.value=(st.headPitch||0)+T.sw.head;
   /* meditating (Esc menu, 12x): the raised arm comes down, both hands rest on his knees, legs crossed (uZen), head bowed */
   {const z=st.zen||0;if(z>0){U.uSwim.value+=(1-U.uSwim.value)*z;U.uAbR.value+=(-.5-U.uAbR.value)*z;U.uAbL.value+=(0.-U.uAbL.value)*z;U.uPiR.value+=(.5-U.uPiR.value)*z;U.uPiL.value+=(-.55-U.uPiL.value)*z;U.uWave.value*=1-z;U.uSit.value*=1-z;U.uPit.value+=(-.35-U.uPit.value)*z;}U.uZen.value=z;}
   /* the whole body: a springy bounce on each step (highest as the legs pass), his weight shifting side to side,
      leaning into a swim, and turning about his middle for a double jump */
-  const mid=.5*S,flip=st.roll!=null?st.roll:st.flip;T.mov.position.set(Math.sin(T.ph)*.015*S*walk,mid+(Math.pow(Math.abs(c),1.5)*.065+.01)*S*walk,0);
-  T.mov.rotation.set(T.sw.pitch,T.sw.yaw,-s*.07*walk*(1-T.air)+T.sw.roll);T.mov.position.y+=T.sw.bob*S;
+  const mid=.5*S,flip=st.roll!=null?st.roll:st.flip;const Rn=T.run*(1-T.air),pc=Math.pow(Math.abs(c),1.5);T.mov.position.set(Math.sin(T.ph)*.015*S*walk,mid+((1-Rn)*(pc*.065+.01)+Rn*((1-pc)*.1+0))*S*walk,0);   /* running: lowest as a foot takes his weight, up in the air between steps (both feet off the ground) */
+  T.mov.rotation.set(T.sw.pitch+.35*Rn*walk,T.sw.yaw,-s*.07*walk*(1-T.air)+T.sw.roll);T.mov.position.y+=T.sw.bob*S;
   /* rubber-hose stretch on the way up, round at the top, squash on landing that springs back with a wobble */
   {const up=Math.max(0,T.jv||0)*T.air,dn=Math.max(0,-(T.jv||0))*T.air;if(T.land>0)T.land=Math.max(0,T.land-dt/.42);
    const L=T.land>0?Math.sin((1-T.land)*Math.PI*2.2)*T.land:0,sy=1+.3*up-.06*dn-.32*L,sx=1-.14*up+.05*dn+.24*L;
@@ -6898,17 +6914,23 @@ function cityMerge(g){g.updateMatrixWorld(true);const by=new Map(),keep=[];
     if(!geo.attributes.uv)geo.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));
     const l=by.get(o.material)||[];l.push(geo);by.set(o.material,l);});
   const out=new THREE.Group();for(const[m,l]of by){const geo=mergeGeometries(l,false);if(!geo)continue;const me=new THREE.Mesh(geo,m);out.add(me);}return out;}
+var TOWER_C=new Map();
 /* ---- the city's things ---- */
 const CITY_ITEMS=[
   /* a tower: two or three stacked blocks of glowing windows, neon on its corners, an antenna; rec.h its height, rec.v its
      colours, rec.scr the screens on its faces [{side 0 front .. 3, y, w, h, ad}] */
-  {id:'ctower',name:'Tower',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group(),v=(rec?.v||0)%4,H=rec?.h||10,W=3.4,m=TOWER_M[v],ne=NEON_M[v];
+  {id:'ctower',name:'Tower',cat:'city',th:'desert',city:1,price:0,make(rec){const v=(rec?.v||0)%4,H=rec?.h||10,W=3.4,m=TOWER_M[v],ne=NEON_M[v];
+    /* the tower itself is the same for every tower of one colour and height: built and merged once, then shared (the
+       city has about a hundred towers, and merging each one made arriving slow); only its screens are its own */
+    const ck=v+'|'+H;if(!TOWER_C.has(ck)){const g=new THREE.Group();
     const t1=H*.55,t2=H*.3,t3=H-t1-t2;towerBox(g,W,t1,W,m,0,t1/2,0);towerBox(g,W*.8,t2,W*.8,m,0,t1+t2/2,0);towerBox(g,W*.55,t3,W*.55,m,0,t1+t2+t3/2,0);
     for(const[a,b]of[[1,1],[1,-1],[-1,1],[-1,-1]])bx(g,.12,t1,.12,ne,a*(W/2+.02),t1/2,b*(W/2+.02));
     for(const[w,y]of[[W,t1],[W*.8,t1+t2],[W*.55,H]]){bx(g,w+.1,.12,w+.1,ne,0,y,0);bx(g,w,.06,w,ROOF_M,0,y+.06,0);}
-    cy(g,.05,1.6,POLE_M,0,H+.8,0);sp(g,NEON_M[1],0,H+1.65,0,.14);
+    cy(g,.05,1.6,POLE_M,0,H+.8,0);sp(g,NEON_M[1],0,H+1.65,0,.14);TOWER_C.set(ck,cityMerge(g));}
+    const out=new THREE.Group();for(const me of TOWER_C.get(ck).children)out.add(new THREE.Mesh(me.geometry,me.material));
+    const g=new THREE.Group(),t1=H*.55;
     for(const s of rec?.scr||[]){const a=[0,Math.PI/2,Math.PI,-Math.PI/2][s.side],r=(s.side%2?W:W)/2+.16+(s.y>t1?-(W-W*.8)/2:0);cityScreen(g,s.w,s.h,s.ad,Math.sin(a)*r,s.y,Math.cos(a)*r,a);}
-    return cityMerge(g);}},
+    if(g.children.length)for(const me of cityMerge(g).children)out.add(me);return out;}},
   /* a giant billboard on two legs */
   {id:'cboard',name:'Billboard',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group(),w=rec?.w||6,h=rec?.h||3.4,y=rec?.by||4;
     for(const x of[-w*.32,w*.32]){cy(g,.12,y,POLE_M,x,y/2,-.2);const k=new THREE.Mesh(CYL,CITY_INK);k.scale.set(.17,y,.17);k.position.set(x,y/2,-.2);g.add(k);}

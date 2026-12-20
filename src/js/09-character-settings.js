@@ -153,14 +153,15 @@ const BS_ARM=[[0,.06,.8,.06],[.3,.38,.64,.08],[.55,.15,.36,.22],[.75,.08,.52,.14
 const BS_LEG=[[0,.06,-.48,-.02],[.45,.07,-.46,-.02],[.68,.2,-.2,-.22],[.83,.36,-.42,-.06],[1,.06,-.48,-.02]];
 function bsKey(K,p){for(let i=0;i<K.length-1;i++)if(p<=K[i+1][0]){const a=K[i],b=K[i+1],t=(p-a[0])/(b[0]-a[0]),e=t*t*(3-2*t);return[a[1]+(b[1]-a[1])*e,a[2]+(b[2]-a[2])*e,a[3]+(b[3]-a[3])*e];}return K[0].slice(1);}
 function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleAnim(T,dt,st);return;}T.t+=dt;const z=st.zen||0;   /* z: meditating (Esc menu, 12x), 0 to 1 */const roll=st.roll,wall=st.wall||0,flip=roll!=null?roll:st.flip,sp=st.swim?0:wall?1:st.speed,air=st.air&&!st.swim&&!wall;
-  T.ph+=dt*(st.swim?5:(4+sp*7)*1.5)*Math.max(sp,st.swim?.6:.0001);   /* steps 50% quicker than they were, so the feet keep up with the ground */const s=Math.sin(T.ph),c=Math.cos(T.ph);
+  T.run=(T.run||0)+((st.run||0)-(T.run||0))*Math.min(1,dt*6);const rn=st.swim||air?0:T.run;   /* running: blends in a run (see the limbs below) */
+  T.ph+=dt*(st.swim?5:(4+sp*7)*1.5*(1+.5*rn))*Math.max(sp,st.swim?.6:.0001);   /* steps 50% quicker than they were, so the feet keep up with the ground */const s=Math.sin(T.ph),c=Math.cos(T.ph);
   /* landing squash: a spring on the body's height scale */
   if(T.air&&!air){T.sqv-=2.6;}T.air=air;
   const sqT=air?(st.vy>0?1.16:1.06):1+(sp>.05?.04*Math.abs(c):.025*Math.sin(T.t*2.4));
   T.sqv+=(sqT-T.sq)*dt*180;T.sqv*=Math.pow(.0009,dt);T.sq+=T.sqv*dt;const sq=Math.max(.6,Math.min(1.4,T.sq)),wide=1/Math.sqrt(sq);
   /* body: bounce, lean, squash */
   const bounce=air?.06:sp>.05?Math.abs(s)*.075*sp:.012*Math.sin(T.t*2.4);
-  T.hips.position.y=.5+bounce;T.hips.scale.set(wide,sq,wide);T.hips.rotation.x=air?-.1:st.swim?1.3:sp*.16;if(st.swim)T.bs=(T.bs||0)+dt/1.35;T.hips.rotation.z=sp>.05?s*.06*sp:Math.sin(T.t*1.2)*.02;
+  T.hips.position.y=.5+bounce*(1-rn)+rn*.1*(1-Math.abs(c));   /* running: in the air between steps, lowest as a foot lands */T.hips.scale.set(wide,sq,wide);T.hips.rotation.x=air?-.1:st.swim?1.3:sp*.16+rn*.22;if(st.swim)T.bs=(T.bs||0)+dt/1.35;T.hips.rotation.z=sp>.05?s*.06*sp:Math.sin(T.t*1.2)*.02;
   /* wall run: lean out from the wall, chest forward · double jump: a full forward somersault */
   if(wall){T.hips.rotation.z=wall*.42;T.hips.rotation.x=.22;}
   if(st.sit){T.hips.position.y=.32;T.hips.rotation.x=-.06;T.hips.rotation.z=0;T.hips.scale.set(1,1,1);}   /* sitting: down on the cushion, leaning back a touch */
@@ -199,12 +200,14 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleA
     else if(air)foot.set(sx*.13,st.vy>0?.3:.16,st.vy>0?.12:.04*ls);
     else if(sp>.05)foot.set(sx*.11,.15+Math.max(0,lc)*.16*sp,ls*.26*sp);
     else foot.set(sx*.12,.15,0);
+    /* running: the foot pushes off behind with the heel kicked up, then the knee drives forward and up before it lands */
+    if(rn>0&&!st.swim&&!air&&sp>.05){const sw=Math.max(0,lc),bk=Math.max(0,-ls);foot.lerp(_zv.set(sx*.1,.15+sw*.24+sw*bk*.14,ls*.36-sw*bk*.1),rn);}
     if(wall)foot.set(sx*.11+wall*.09,.16+Math.max(0,lc)*.22,ls*.3);
     if(st.sit)foot.set(sx*.13,.08,.5);   /* sitting: feet on the floor in front of the seat */
     if(flip!=null){if(dj==='flip')anchor(sx*.09,-.17,.18,foot);else if(dj==='spin')foot.set(sx*.06,.12,0);else foot.set(sx*.3,.1+.05*Math.sin(Math.PI*flip),0);}
     /* meditating: legs crossed, each foot tucked in under the other knee, knees out wide */
     if(z>0)foot.lerp(_zv.set(-sx*.09,T.hips.position.y-.15+(i?.045:0),.27),z);
-    const kneeOut=st.sit?_v[2].set(hip.x,hip.y+.02,.5):_v[2].copy(hip).lerp(foot,.5).add(_v[3].set(sx*(st.swim?.13:.04),st.swim?.05:0,st.swim?-.02:.09+(air?.08:0)));if(z>0)kneeOut.lerp(_zv.set(sx*.34,T.hips.position.y-.06,.22),z);bendHose(T.legs[i],hip,_v[4].copy(foot).add(_v[5].set(0,.02,.0)),kneeOut);
+    const kneeOut=st.sit?_v[2].set(hip.x,hip.y+.02,.5):_v[2].copy(hip).lerp(foot,.5).add(_v[3].set(sx*(st.swim?.13:.04),st.swim?.05:0,st.swim?-.02:.09+(air?.08:0)));if(z>0)kneeOut.lerp(_zv.set(sx*.34,T.hips.position.y-.06,.22),z);if(rn>0&&sp>.05)kneeOut.z+=rn*(.08+.08*Math.max(0,lc));bendHose(T.legs[i],hip,_v[4].copy(foot).add(_v[5].set(0,.02,.0)),kneeOut);
     T.sh[i].position.copy(foot);T.sh[i].rotation.x=air?-.4:sp>.05?-ls*.35*sp:0;T.sh[i].rotation.x*=1-z;T.sh[i].rotation.y=-sx*1.25*z;T.sh[i].scale.setScalar(1);
     /* arms */
     const sho=anchor(sx*(T.shW||.2),.33,0,_v[0]),hand=_v[1];
@@ -212,11 +215,13 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleA
     else if(air){hand.set(sx*.42,st.vy>0?1.45:1.15,.05);}
     else if(sp>.05){hand.set(sx*(.3+Math.abs(ls)*.04),.62+Math.max(0,-ls)*.12*sp+bounce,-ls*.32*sp);}
     else hand.set(sx*(.3+.01*Math.sin(T.t*1.3+i)),.6+.012*Math.sin(T.t*2.4+.5)+bounce,.03);
+    /* running: arms bent at the elbow, pumping forward and back against the legs, close to the body */
+    if(rn>0&&!st.swim&&!air&&sp>.05)hand.lerp(_zv.set(sx*.24,.66+Math.max(0,-ls)*.1+bounce,-ls*.3+.04),rn);
     if(wall){if(sx===wall)hand.set(wall*.5,1.02+.03*Math.sin(T.t*10),.18);else hand.set(-wall*.4,.82,-ls*.3);}
     if(flip!=null){if(dj==='flip')anchor(sx*.15,.02,.24,hand);else if(dj==='spin')hand.set(sx*.56,.95,0);else hand.set(sx*.48,1.38,0);}
     axeHand(T,i,hand);
     if(z>0)hand.lerp(_zv.set(sx*.29,T.hips.position.y-.01,.24),z);   /* meditating: hands resting on the knees */
-    const elbow=_v[2].copy(sho).lerp(hand,.5).add(_v[3].set(sx*.1,air?-.05:.02,-.06));if(z>0)elbow.lerp(_zv.set(sx*.36,(sho.y+hand.y)*.5,.03),z);bendHose(T.arms[i],sho,hand,elbow);
+    const elbow=_v[2].copy(sho).lerp(hand,.5).add(_v[3].set(sx*.1,air?-.05:.02,-.06));if(z>0)elbow.lerp(_zv.set(sx*.36,(sho.y+hand.y)*.5,.03),z);if(rn>0&&sp>.05)elbow.lerp(_zv.set(sx*.3,sho.y-.2,Math.min(sho.z,hand.z)-.08),rn*.85);bendHose(T.arms[i],sho,hand,elbow);
     const g=T.gl[i];g.position.copy(hand);
     g.rotation.set(air&&st.vy>0?Math.PI:sp>.05?ls*.6:0,0,air?sx*-.5:sx*-.15+(sp>.05?0:.06*Math.sin(T.t*2+i)));if(z>0){g.rotation.x*=1-z;g.rotation.z=g.rotation.z*(1-z)-sx*1.2*z;}}}
 

@@ -52,13 +52,15 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 05 builder camera, tools, object popups, floating 📦/₵ icons, the wall tool's comic pillar on the corner (`comicPillar`, `markerTick`) · 06 input, HUD, key bindings (I, J, P, Esc...)
 - 07 profile (`profile`, `PKEY`, `MAXLEVEL`), rocket levels/upgrades, hoe · 08 blueprints, alien helper, pins, fish
 - 09 avatars: `newToon`/`toonAnim`/`dressToon`, Guy and Classic, Customize (`#charSet`, `lookGroups`)
-- 10 pentagon grid, bridges, storage · 11 walking (`fp`), first/third person, sitting, `fpInteract` (E)
+- 10 pentagon grid, bridges, storage · 11 walking (`fp`), first/third person, sitting, `fpInteract` (E); `groundH` → `bridgeAt`
+  reads a cached bridge list (`bridgeItems`, refreshed at most 10×/s): scanning every item per call made big worlds slow to enter
 - 12 inventory, crafting (`RECIPES`), hotbar, intro · 12b log builds · 12c axe · 12d build belt · 12f pickaxe
 - 12g sea caves · 12h story · 12i achievements · 12j main menu galaxy · 12k rocket window · 12l flight paths
 - 12m first-person hands · 12n Cool Ass Monkey · 12o stretchy sofa + sitting · 12p wild plants · 12q paintings
 - 12r alien's whistled tune · 12s Little (character model, strut, smooth skin; `aPart`/`aSide` label his separate
   pieces and legs, `littleLeg` blends both legs' motion, single-jump pose, `littleSwim`: breaststroke under water, treading
-  at the surface, head-up front crawl) · 12t Diary (J)
+  at the surface, head-up front crawl, `uRun` run cycle: heel kick, knee drive, flight phase, pumping arms; `st.run` 0..1 from
+  speed over 3.6 m/s, also used by Classic/Guy in `toonAnim`) · 12t Diary (J)
 - Cartoon wood furniture: `blender/table` (wood_tex.py paints the grain), `blender/chair`, `blender/bed` (both use
   `blender/woodkit.py`), loaded by `woodModel(name, g, {mesh: colour|material})` in 02 (shared grain texture, tint, ink shell).
   The Log cabin wall ('log' style) is built from cartoon logs (`blender/logs_cartoon`, `LOGC` in 12b, with an ink shell);
@@ -76,7 +78,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   shot; cel-shaded water blobs (`waterBlob`) arc to the crosshair and splash (`wgSplash`). Held tools hide while it's out.
   Enemies: push `{pos:()=>V3, r, hit(o)}` onto `ENEMIES`; blobs home in within `WATER_AIM` and call `hit({dmg:WATER_DMG,p,dir})`
 - 13c Intergalactic Corner Store (desert city world, 300 m across (`STORE_SIZE`), theme 'desert', `makeStoreWorld`, city items `ctower`/`cboard`/`csale`/
-  `cactus` with `city:1`, animated ads `ADS`/`cityTick`, lots for sale bought with E at a sign (`storeSignNear`/`storeBuy`), one per
+  `cactus` with `city:1`, animated ads `ADS`/`cityTick`, tower bodies merged once per colour+height and shared (`TOWER_C`), lots for sale bought with E at a sign (`storeSignNear`/`storeBuy`), one per
   player; `storeCheck` (from commit) puts back any change outside your own lot). Helpers there are functions/vars: commit
   runs at boot, before 13c's consts would exist
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)

@@ -60,17 +60,23 @@ function cityMerge(g){g.updateMatrixWorld(true);const by=new Map(),keep=[];
     if(!geo.attributes.uv)geo.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));
     const l=by.get(o.material)||[];l.push(geo);by.set(o.material,l);});
   const out=new THREE.Group();for(const[m,l]of by){const geo=mergeGeometries(l,false);if(!geo)continue;const me=new THREE.Mesh(geo,m);out.add(me);}return out;}
+var TOWER_C=new Map();
 /* ---- the city's things ---- */
 const CITY_ITEMS=[
   /* a tower: two or three stacked blocks of glowing windows, neon on its corners, an antenna; rec.h its height, rec.v its
      colours, rec.scr the screens on its faces [{side 0 front .. 3, y, w, h, ad}] */
-  {id:'ctower',name:'Tower',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group(),v=(rec?.v||0)%4,H=rec?.h||10,W=3.4,m=TOWER_M[v],ne=NEON_M[v];
+  {id:'ctower',name:'Tower',cat:'city',th:'desert',city:1,price:0,make(rec){const v=(rec?.v||0)%4,H=rec?.h||10,W=3.4,m=TOWER_M[v],ne=NEON_M[v];
+    /* the tower itself is the same for every tower of one colour and height: built and merged once, then shared (the
+       city has about a hundred towers, and merging each one made arriving slow); only its screens are its own */
+    const ck=v+'|'+H;if(!TOWER_C.has(ck)){const g=new THREE.Group();
     const t1=H*.55,t2=H*.3,t3=H-t1-t2;towerBox(g,W,t1,W,m,0,t1/2,0);towerBox(g,W*.8,t2,W*.8,m,0,t1+t2/2,0);towerBox(g,W*.55,t3,W*.55,m,0,t1+t2+t3/2,0);
     for(const[a,b]of[[1,1],[1,-1],[-1,1],[-1,-1]])bx(g,.12,t1,.12,ne,a*(W/2+.02),t1/2,b*(W/2+.02));
     for(const[w,y]of[[W,t1],[W*.8,t1+t2],[W*.55,H]]){bx(g,w+.1,.12,w+.1,ne,0,y,0);bx(g,w,.06,w,ROOF_M,0,y+.06,0);}
-    cy(g,.05,1.6,POLE_M,0,H+.8,0);sp(g,NEON_M[1],0,H+1.65,0,.14);
+    cy(g,.05,1.6,POLE_M,0,H+.8,0);sp(g,NEON_M[1],0,H+1.65,0,.14);TOWER_C.set(ck,cityMerge(g));}
+    const out=new THREE.Group();for(const me of TOWER_C.get(ck).children)out.add(new THREE.Mesh(me.geometry,me.material));
+    const g=new THREE.Group(),t1=H*.55;
     for(const s of rec?.scr||[]){const a=[0,Math.PI/2,Math.PI,-Math.PI/2][s.side],r=(s.side%2?W:W)/2+.16+(s.y>t1?-(W-W*.8)/2:0);cityScreen(g,s.w,s.h,s.ad,Math.sin(a)*r,s.y,Math.cos(a)*r,a);}
-    return cityMerge(g);}},
+    if(g.children.length)for(const me of cityMerge(g).children)out.add(me);return out;}},
   /* a giant billboard on two legs */
   {id:'cboard',name:'Billboard',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group(),w=rec?.w||6,h=rec?.h||3.4,y=rec?.by||4;
     for(const x of[-w*.32,w*.32]){cy(g,.12,y,POLE_M,x,y/2,-.2);const k=new THREE.Mesh(CYL,CITY_INK);k.scale.set(.17,y,.17);k.position.set(x,y/2,-.2);g.add(k);}
