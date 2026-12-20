@@ -546,3 +546,5 @@ body.lotcam #cross{display:none!important}
 .mshR button{grid-row:1/3;background:#2a1d4a;border:1px solid #6a4aa8;color:#f2ecff;border-radius:7px;padding:6px 11px;cursor:pointer;font:inherit;font-size:13px}.mshR button:disabled{opacity:.35;cursor:default}
 
 .hatgrp[hidden]{display:none}
+
+#menuSet select{display:block;width:100%;margin-top:6px;padding:7px 9px;border-radius:8px;background:#141826;color:inherit;border:1px solid #39425a;font:inherit;font-size:14px}

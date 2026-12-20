@@ -28,9 +28,9 @@ const sandTex=(()=>{const W=512,c=document.createElement('canvas');c.width=c.hei
   {const m=[0,0,0];const lin=v=>Math.pow(v/255,2.2);for(let i=0;i<D.length;i+=16){m[0]+=lin(D[i]);m[1]+=lin(D[i+1]);m[2]+=lin(D[i+2]);}const n=D.length/16;t.userData.mean=new V3(m[0]/n,m[1]/n,m[2]/n);}return t;})();
 const WU={uGrass:{value:grassTex},uGMean:{value:grassTex.userData.mean},uLight:{value:new V3(0,1,0)},uEarth:{value:1},uNoir:{value:0},uDesert:{value:0},uSand:{value:sandTex},uSMean:{value:sandTex.userData.mean},uTime:{value:0},uR:{value:10},
   uL:{value:Array.from({length:MAXL},()=>new THREE.Vector4())},uLN:{value:0},uRv:{value:Array.from({length:MAXRV},()=>new THREE.Vector4())},uRN:{value:0},
-  uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0}};
+  uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0},uShMap:{value:null},uShM:{value:new THREE.Matrix4()},uShOn:{value:0},uShTx:{value:1/2048},uHzC:{value:new THREE.Color()},uSunDir:{value:new V3(1,0,0)},uCamP:{value:new V3()}};
 /* shared by the ground and the water surface: distance to water (metres, negative inside) and how deep the bed is there */
-const WG=`uniform vec3 uLight;uniform float uEarth,uNoir,uDesert,uTime,uR;uniform vec4 uL[${MAXL}];uniform int uLN;uniform vec4 uRv[${MAXRV}];uniform int uRN;uniform vec4 uLotC[24],uLotX[24],uLotH[24];uniform int uLotN;
+const WG=`uniform vec3 uLight,uHzC,uSunDir,uCamP;uniform float uEarth,uNoir,uDesert,uTime,uR;uniform vec4 uL[${MAXL}];uniform int uLN;uniform vec4 uRv[${MAXRV}];uniform int uRN;uniform vec4 uLotC[24],uLotX[24],uLotH[24];uniform int uLotN;
 /* the ground under each flat lot is pressed down to just below the lot's top, so grass never pokes through.
    uLotC: centre dir + sink, uLotX: x axis + half width, uLotH.x: half depth. Returns the radius to use */
 float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uLotC[i].xyz,ex=uLotX[i].xyz;float dc=dot(n,c);if(dc<.3)continue;
@@ -56,9 +56,16 @@ float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uL
  float ripple(vec3 p){return .5+.5*sin(uTime*1.6+dot(p,vec3(3.1,2.3,3.7)))*sin(uTime*1.1-dot(p,vec3(2.2,3.4,1.7)));}`;
 const planetMat=new THREE.ShaderMaterial({uniforms:WU,
  vertexShader:`${WG}varying vec3 vP,vW;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n),n)/uR));vW=n*rr;gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
- fragmentShader:`${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,vW;
+ fragmentShader:`#include <packing>
+${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,vW;
  /* per pixel: ground that would show above a lot's floor is not drawn. The pressing in the vertex shader only moves the
     mesh's corners, and on big planets the triangles are big enough to bulge up between them, near a lot's edges */
+ /* the sun's shadow (13e): the same map the things on the planet use, 5 taps with a little blur */
+ uniform sampler2D uShMap;uniform mat4 uShM;uniform float uShOn,uShTx;
+ float shTap(vec2 uv,float z){return step(z,unpackRGBAToDepth(texture2D(uShMap,uv)));}
+ float planetShadow(vec3 w,vec3 n){if(uShOn<.5)return 1.;vec4 s=uShM*vec4(w+n*.03,1.);vec3 q=s.xyz/s.w;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.||q.z>1.)return 1.;float z=q.z-.0006,o=uShTx*1.5;
+  float v=(shTap(q.xy,z)*2.+shTap(q.xy+vec2(o,0.),z)+shTap(q.xy-vec2(o,0.),z)+shTap(q.xy+vec2(0.,o),z)+shTap(q.xy-vec2(0.,o),z)+shTap(q.xy+vec2(o,o)*.7,z)+shTap(q.xy-vec2(o,o)*.7,z))/8.;
+  vec2 e=min(q.xy,1.-q.xy);return mix(1.,v,smoothstep(0.,.04,min(e.x,e.y)));}
  bool aboveLot(vec3 w){vec3 n=normalize(w);float rw=length(w);for(int i=0;i<24;i++){if(i>=uLotN)break;if(uLotH[i].y>.5)continue;vec3 c=uLotC[i].xyz,ex=uLotX[i].xyz;float dc=dot(n,c);if(dc<.3)continue;
    float pl=uR-uLotC[i].w;vec3 q=n*(pl/dc)-c*pl,ez=cross(ex,c);if(abs(dot(q,ex))<uLotX[i].w&&abs(dot(q,ez))<uLotH[i].x&&rw>pl/dc-.1)return true;}return false;}
  vec3 tri(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(6.));w/=w.x+w.y+w.z;return (texture2D(uGrass,p.yz*s).rgb*w.x+texture2D(uGrass,p.xz*s).rgb*w.y+texture2D(uGrass,p.xy*s).rgb*w.z);}
@@ -67,7 +74,7 @@ const planetMat=new THREE.ShaderMaterial({uniforms:WU,
  float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh3(i),hh3(i+vec3(1,0,0)),f.x),mix(hh3(i+vec3(0,1,0)),hh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh3(i+vec3(0,0,1)),hh3(i+vec3(1,0,1)),f.x),mix(hh3(i+vec3(0,1,1)),hh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
  float fbm3(vec3 p){return vn3(p)*.55+vn3(p*2.03)*.28+vn3(p*4.1)*.17;}
  float duneH(vec3 p){return sin(p.x*.45+sin(p.z*.37)*1.8)*sin(p.z*.41+sin(p.y*.33)*1.6)+.35*sin(p.x*1.1+p.y*.8)*sin(p.z*.95-p.x*.6);}
- void main(){if(aboveLot(vW))discard;vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.);
+ void main(){if(aboveLot(vW))discard;vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.)*planetShadow(vW,n);
   float a=sin(vP.x*.9+sin(vP.y*.7)*2.)*sin(vP.z*.8+sin(vP.x*.6)*2.)*.5+.5,b=sin(vP.x*3.1+vP.y*2.3)*sin(vP.z*2.7-vP.y*1.9)*.5+.5;
   vec3 cy=vec3(.04,.044,.064)*(.85+.3*a)*(.9+.15*b)*(.55+1.3*d);
   vec3 gt=tri(vP,n,.42)*.65+tri(vP*1.0,n,.11)*.35;gt=pow(gt,vec3(2.2));
@@ -115,8 +122,12 @@ const waterMat=new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite
  void main(){vec3 n=normalize(vP);float wd=waterD(n);float dp=wDepth(wd,n)-WL;if(dp<=0.)discard;float k=1.-exp(-dp*.32),d=max(dot(n,normalize(uLight)),0.),sh=ripple(vP);
   if(uNoir>.5){/* an ink lake: near-black, with white cartoon ripple lines */float l=smoothstep(.6,.78,sh);gl_FragColor=vec4(vec3(.05)+vec3(.85)*l,.9);return;}
   vec3 e=mix(vec3(.35,.7,.72),vec3(.03,.18,.36),k)*(.6+.6*d)+vec3(.6,.8,.9)*sh*sh*.16;
+  /* reflections (13e): the sky's colour, stronger at grazing angles (Fresnel), and the sun's glint off the ripples */
+  vec3 V=normalize(uCamP-vP),Nw=normalize(n+(vec3(sin(vP.x*3.+uTime*1.3),0.,cos(vP.z*3.1-uTime*1.1))*.035+vec3(0.,sin(vP.y*2.7+uTime),0.)*.02)*(1.-abs(dot(n,vec3(0.,1.,0.)))*.0)) ;
+  float fr=.03+.97*pow(1.-max(dot(V,Nw),0.),5.);vec3 Rf=reflect(-V,Nw);float gl=pow(max(dot(Rf,normalize(uSunDir)),0.),180.)*smoothstep(-.05,.15,dot(n,normalize(uSunDir)));
+  e=mix(e,uHzC*1.05,fr*.75)+vec3(1.,.95,.85)*gl*2.2;
   vec3 c=mix(vec3(.02,.06,.09),vec3(0.,.008,.025),k)+vec3(.05,.25,.35)*sh*sh*.25;float rim=smoothstep(.25,.02,dp);c+=vec3(.1,.9,1.)*1.6*rim;
-  gl_FragColor=vec4(mix(c,e,uEarth),mix(.06+sh*sh*.06+.55*k,max(mix(.45,.97,k),rim),1.-uEarth));}`});
+  gl_FragColor=vec4(mix(c,e,uEarth),mix(min(1.,.06+sh*sh*.06+.55*k+fr*.55+gl),max(mix(.45,.97,k),rim),1.-uEarth));}`});
 const water=new THREE.Mesh(new THREE.BufferGeometry(),waterMat);water.renderOrder=1;
 const planet=new THREE.Mesh(new THREE.BufferGeometry(),planetMat);scene.add(planet);scene.add(water);
 const PGEO=new Map();function planetGeo(r){const det=Math.max(56,Math.min(100,Math.round(r*1.6))),k=r+'|'+det;if(!PGEO.has(k))PGEO.set(k,new THREE.IcosahedronGeometry(r,det));return PGEO.get(k);}

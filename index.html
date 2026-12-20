@@ -555,6 +555,8 @@ body.lotcam #cross{display:none!important}
 .mshR button{grid-row:1/3;background:#2a1d4a;border:1px solid #6a4aa8;color:#f2ecff;border-radius:7px;padding:6px 11px;cursor:pointer;font:inherit;font-size:13px}.mshR button:disabled{opacity:.35;cursor:default}
 
 .hatgrp[hidden]{display:none}
+
+#menuSet select{display:block;width:100%;margin-top:6px;padding:7px 9px;border-radius:8px;background:#141826;color:inherit;border:1px solid #39425a;font:inherit;font-size:14px}
 </style>
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -580,6 +582,7 @@ body.lotcam #cross{display:none!important}
 <label>Field of view: open ground <output id="oFov"></output><input id="sFov" type="range" min="55" max="130" step="1"></label>
 <label>Field of view: on a lot <output id="oFovL"></output><input id="sFovL" type="range" min="55" max="130" step="1"></label>
 <label>Mouse sensitivity <output id="oSens"></output><input id="sSens" type="range" min="20" max="250" step="5"></label>
+<label>Graphics quality <select id="sGfx"><option value="low">Low: no shadows, fastest</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra: sharpest shadows, most lamps</option></select></label>
 <label class="chk"><input id="sHex" type="checkbox"> Show a hexagon grid on the ground in building mode <span class="mnote">(G)</span></label>
 <p class="mnote">Press <b>Esc</b> any time to open this menu.</p></div>
 <section id="charSet" class="help" hidden>
@@ -828,12 +831,34 @@ const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.1,7000);
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
 /* distance haze: things far away (other planets) go softly out of focus, more the farther they are; the moon and everything nearby stay sharp */
 for(const rt of[composer.renderTarget1,composer.renderTarget2]){rt.depthTexture=new THREE.DepthTexture(innerWidth,innerHeight);rt.depthTexture.type=THREE.UnsignedIntType;}composer.setSize(innerWidth,innerHeight);
-const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null},uNear:{value:.1},uFar:{value:7000},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uOn:{value:1},uStart:{value:70},uSpan:{value:420},uMax:{value:5},uNoir:{value:0},uT:{value:0}},
+/* ambient occlusion from the depth buffer (13e): half resolution, a spiral of samples round each pixel in a world-size
+   radius, counted when they rise above the surface (normal rebuilt from the depth of the nearer neighbours, so edges hold) */
+const aoMat=new THREE.ShaderMaterial({uniforms:{tDepth:{value:null},uNear:{value:.1},uFar:{value:7000},uR:{value:.75},uN:{value:12},uStr:{value:1},uInvP:{value:new THREE.Vector2(1,1)},uTx:{value:new THREE.Vector2(1/1024,1/1024)},uMode:{value:0}},
+ vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+ fragmentShader:`#include <packing>
+ uniform sampler2D tDepth;uniform float uNear,uFar,uR,uN,uStr,uMode;uniform vec2 uInvP,uTx;varying vec2 vUv;
+ float vz(vec2 uv){float d=texture2D(tDepth,uv).x;if(d>=1.)return 1e9;return -perspectiveDepthToViewZ(d,uNear,uFar);}
+ vec3 vp(vec2 uv,float z){vec2 n=uv*2.-1.;return vec3(n.x*uInvP.x*z,n.y*uInvP.y*z,-z);}
+ void main(){float z=vz(vUv);if(z>260.){gl_FragColor=vec4(1.);return;}vec3 P=vp(vUv,z);
+  vec2 ox=vec2(uTx.x,0.),oy=vec2(0.,uTx.y);vec3 pr=vp(vUv+ox,vz(vUv+ox))-P,pl=P-vp(vUv-ox,vz(vUv-ox)),pu=vp(vUv+oy,vz(vUv+oy))-P,pd=P-vp(vUv-oy,vz(vUv-oy));
+  vec3 dx=abs(pr.z)<abs(pl.z)?pr:pl,dy=abs(pu.z)<abs(pd.z)?pu:pd;vec3 N=normalize(cross(dx,dy));if(dot(N,P)>0.)N=-N;
+  if(uMode>.5){gl_FragColor=uMode<1.5?vec4(N*.5+.5,1.):vec4(fract(P*.5),1.);return;}
+  float rad=uR*clamp(z*.04,.35,2.5);vec2 sc=vec2(rad/(z*uInvP.x),rad/(z*uInvP.y))*.5;float k=min(1.,.08/max(sc.y,1e-5));sc*=k;rad*=k;
+  float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));float ao=0.;
+  for(int i=0;i<16;i++){if(float(i)>=uN)break;float a=(float(i)+ign)*2.39996+ign*6.2832,r=(float(i)+.5)/uN;vec2 q=vUv+vec2(cos(a),sin(a))*r*sc;float zq=vz(q);if(zq>1e8)continue;
+   vec3 v=vp(q,zq)-P;float vv=dot(v,v),vn=dot(v,N);float f=max(0.,1.-vv/(rad*rad));ao+=f*max(0.,vn-.002*z-.01)/(vv+.03*rad*rad);}
+  ao=clamp(1.-uStr*ao*rad*3.6/uN,0.,1.);ao=ao*ao;gl_FragColor=vec4(ao,ao,ao,1.);}`});
+const aoQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),aoMat),aoCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);let aoRT=null,postFrame=0;
+const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null},uNear:{value:.1},uFar:{value:7000},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uOn:{value:1},uStart:{value:70},uSpan:{value:420},uMax:{value:5},uNoir:{value:0},uT:{value:0},
+  tAO:{value:null},uAOOn:{value:0},uAOStr:{value:1},uAOR:{value:.75},uAOTx:{value:new THREE.Vector2(1/512,1/512)},uInvP:{value:new THREE.Vector2(1,1)},
+  uHazeC:{value:new THREE.Color()},uHazeK:{value:0},uHazeMax:{value:.4},uHazeZ:{value:200},uSunUV:{value:new THREE.Vector3()},uShaftK:{value:0},uShaftC:{value:new THREE.Color(1,.9,.7)},uShaftN:{value:0},uDbg:{value:0}},
  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`#include <packing>
- uniform sampler2D tDiffuse,tDepth;uniform float uNear,uFar,uOn,uStart,uSpan,uMax,uNoir,uT;uniform vec2 uRes;varying vec2 vUv;
+ uniform sampler2D tDiffuse,tDepth,tAO;uniform float uNear,uFar,uOn,uStart,uSpan,uMax,uNoir,uT,uAOOn,uAOStr,uHazeK,uHazeMax,uHazeZ,uShaftK,uShaftN;uniform vec2 uRes,uAOTx;uniform vec3 uHazeC,uSunUV,uShaftC;uniform float uDbg;varying vec2 vUv;
  float dist(vec2 uv){float d=texture2D(tDepth,uv).x;if(d>=1.)return 1e9;return -perspectiveDepthToViewZ(d,uNear,uFar);}
  float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
+ /* the occlusion, blurred over 3×3 half-resolution texels, keeping to texels at about the same depth */
+ float aoAt(vec2 uv,float z){float s=0.,w=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 o=vec2(float(i),float(j))*uAOTx;float a=texture2D(tAO,uv+o).r,zz=dist(uv+o);float ww=exp(-abs(zz-z)/(z*.04+.04));s+=a*ww;w+=ww;}return s/max(w,1e-4);}
  /* the noir look (only on the noir planet): grey ink-on-paper tones, bold black lines wherever depth jumps (silhouettes), film grain, a soft vignette */
  vec4 noir(vec4 c,float z){vec2 px=1.4/uRes;float e=0.,el=0.,g0=lum(c.rgb),zc=min(z,9000.);
   for(int i=0;i<4;i++){vec2 o=i==0?vec2(px.x,0.):i==1?vec2(-px.x,0.):i==2?vec2(0.,px.y):vec2(0.,-px.y);float zz=min(dist(vUv+o),9000.);e=max(e,abs(zz-zc)/max(min(zc,zz),.4));el=max(el,abs(lum(texture2D(tDiffuse,vUv+o).rgb)-g0));}
@@ -842,11 +867,24 @@ const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null
  void main(){vec4 c=texture2D(tDiffuse,vUv);float z=dist(vUv);
   if(!(uOn<.5||z<uStart||z>2500.)){float r=clamp((z-uStart)/uSpan,0.,1.)*uMax;vec4 acc=c;float w=1.;
    for(int i=0;i<12;i++){float a=float(i)*2.39996,rr=sqrt(float(i)+.5)/3.5*r;vec2 o=vec2(cos(a),sin(a))*rr/uRes;float zz=dist(vUv+o);if(zz<uStart)continue;acc+=texture2D(tDiffuse,vUv+o);w+=1.;}c=acc/w;}
-  gl_FragColor=uNoir>.5?noir(c,z):c;}`});
-farBlur.render=function(r,wb,rb,dt,m){this.uniforms.tDepth.value=rb.depthTexture;this.uniforms.uT.value=(this.uniforms.uT.value+.37)%100;this.uniforms.uNear.value=camera.near;this.uniforms.uFar.value=camera.far;this.uniforms.uOn.value=(typeof scope!=='undefined'&&scope)?0:1;ShaderPass.prototype.render.call(this,r,wb,rb,dt,m);};
+  /* occlusion darkens corners and contacts; bright glowing things (neon, lamps) are left as they are */
+  if(uAOOn>.5&&z<260.){float a=aoAt(vUv,z);c.rgb*=mix(1.,a,(1.-smoothstep(1.,3.,lum(c.rgb)))*uAOStr);}
+  /* air: far ground fades a little towards the sky's colour (not the sky itself, not other planets) */
+  if(z<uHazeZ){float h=(1.-exp(-z*uHazeK))*uHazeMax;c.rgb=mix(c.rgb,uHazeC,h);}
+  /* light shafts: march towards the sun on screen, gathering bright sky; anything in the way leaves a darker ray */
+  if(uShaftK>0.&&uSunUV.z>.5&&uShaftN>.5){vec2 dl=uSunUV.xy-vUv;float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),acc=0.;
+   for(int i=0;i<28;i++){if(float(i)>=uShaftN)break;float t=(float(i)+ign)/uShaftN;vec2 p=vUv+dl*t;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.)continue;float sk=dist(p)>uHazeZ*1.5?1.:0.;acc+=sk*min(lum(texture2D(tDiffuse,p).rgb),3.)*(1.-.5*t);}
+   acc/=uShaftN;float fall=exp(-length(dl*vec2(uRes.x/uRes.y,1.))*2.4);c.rgb+=uShaftC*acc*fall*uShaftK;}
+  gl_FragColor=uNoir>.5?noir(c,z):c;if(uDbg>.5)gl_FragColor=vec4(vec3(z<260.?aoAt(vUv,z):1.),1.);if(uDbg>1.5)gl_FragColor=vec4(texture2D(tAO,vUv).rgb,1.);}`});
+farBlur.render=function(r,wb,rb,dt,m){const U=this.uniforms;U.tDepth.value=rb.depthTexture;U.uT.value=(U.uT.value+.37)%100;U.uNear.value=camera.near;U.uFar.value=camera.far;U.uOn.value=(typeof scope!=='undefined'&&scope)?0:1;
+  if(U.uAOOn.value>.5){const w=Math.max(1,rb.width>>1),h=Math.max(1,rb.height>>1);if(!aoRT||aoRT.width!==w||aoRT.height!==h){if(aoRT)aoRT.dispose();aoRT=new THREE.WebGLRenderTarget(w,h,{depthBuffer:false,type:THREE.HalfFloatType});}
+    const A=aoMat.uniforms;A.tDepth.value=rb.depthTexture;A.uNear.value=camera.near;A.uFar.value=camera.far;A.uInvP.value.copy(U.uInvP.value);A.uTx.value.set(1/rb.width,1/rb.height);A.uR.value=U.uAOR.value;
+    r.setRenderTarget(aoRT);r.render(aoQuad,aoCam);U.tAO.value=aoRT.texture;U.uAOTx.value.set(1/w,1/h);}
+  if((postFrame++%15)===0&&typeof litMeasure==='function')try{litMeasure(rb.texture);}catch(e){}
+  ShaderPass.prototype.render.call(this,r,wb,rb,dt,m);};
 composer.addPass(farBlur);
 
-const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.95,0.55,0.78);composer.addPass(bloom);composer.addPass(new OutputPass());
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.6,0.5,0.82);composer.addPass(bloom);composer.addPass(new OutputPass());
 const amb=new THREE.AmbientLight(0xffffff,1);scene.add(amb);
 const sun=new THREE.DirectionalLight(0xffffff,2);scene.add(sun,sun.target);
 const rim=new THREE.DirectionalLight(0xffffff,.6);scene.add(rim,rim.target);
@@ -1638,9 +1676,9 @@ const sandTex=(()=>{const W=512,c=document.createElement('canvas');c.width=c.hei
   {const m=[0,0,0];const lin=v=>Math.pow(v/255,2.2);for(let i=0;i<D.length;i+=16){m[0]+=lin(D[i]);m[1]+=lin(D[i+1]);m[2]+=lin(D[i+2]);}const n=D.length/16;t.userData.mean=new V3(m[0]/n,m[1]/n,m[2]/n);}return t;})();
 const WU={uGrass:{value:grassTex},uGMean:{value:grassTex.userData.mean},uLight:{value:new V3(0,1,0)},uEarth:{value:1},uNoir:{value:0},uDesert:{value:0},uSand:{value:sandTex},uSMean:{value:sandTex.userData.mean},uTime:{value:0},uR:{value:10},
   uL:{value:Array.from({length:MAXL},()=>new THREE.Vector4())},uLN:{value:0},uRv:{value:Array.from({length:MAXRV},()=>new THREE.Vector4())},uRN:{value:0},
-  uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0}};
+  uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0},uShMap:{value:null},uShM:{value:new THREE.Matrix4()},uShOn:{value:0},uShTx:{value:1/2048},uHzC:{value:new THREE.Color()},uSunDir:{value:new V3(1,0,0)},uCamP:{value:new V3()}};
 /* shared by the ground and the water surface: distance to water (metres, negative inside) and how deep the bed is there */
-const WG=`uniform vec3 uLight;uniform float uEarth,uNoir,uDesert,uTime,uR;uniform vec4 uL[${MAXL}];uniform int uLN;uniform vec4 uRv[${MAXRV}];uniform int uRN;uniform vec4 uLotC[24],uLotX[24],uLotH[24];uniform int uLotN;
+const WG=`uniform vec3 uLight,uHzC,uSunDir,uCamP;uniform float uEarth,uNoir,uDesert,uTime,uR;uniform vec4 uL[${MAXL}];uniform int uLN;uniform vec4 uRv[${MAXRV}];uniform int uRN;uniform vec4 uLotC[24],uLotX[24],uLotH[24];uniform int uLotN;
 /* the ground under each flat lot is pressed down to just below the lot's top, so grass never pokes through.
    uLotC: centre dir + sink, uLotX: x axis + half width, uLotH.x: half depth. Returns the radius to use */
 float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uLotC[i].xyz,ex=uLotX[i].xyz;float dc=dot(n,c);if(dc<.3)continue;
@@ -1666,9 +1704,16 @@ float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uL
  float ripple(vec3 p){return .5+.5*sin(uTime*1.6+dot(p,vec3(3.1,2.3,3.7)))*sin(uTime*1.1-dot(p,vec3(2.2,3.4,1.7)));}`;
 const planetMat=new THREE.ShaderMaterial({uniforms:WU,
  vertexShader:`${WG}varying vec3 vP,vW;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n),n)/uR));vW=n*rr;gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
- fragmentShader:`${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,vW;
+ fragmentShader:`#include <packing>
+${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,vW;
  /* per pixel: ground that would show above a lot's floor is not drawn. The pressing in the vertex shader only moves the
     mesh's corners, and on big planets the triangles are big enough to bulge up between them, near a lot's edges */
+ /* the sun's shadow (13e): the same map the things on the planet use, 5 taps with a little blur */
+ uniform sampler2D uShMap;uniform mat4 uShM;uniform float uShOn,uShTx;
+ float shTap(vec2 uv,float z){return step(z,unpackRGBAToDepth(texture2D(uShMap,uv)));}
+ float planetShadow(vec3 w,vec3 n){if(uShOn<.5)return 1.;vec4 s=uShM*vec4(w+n*.03,1.);vec3 q=s.xyz/s.w;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.||q.z>1.)return 1.;float z=q.z-.0006,o=uShTx*1.5;
+  float v=(shTap(q.xy,z)*2.+shTap(q.xy+vec2(o,0.),z)+shTap(q.xy-vec2(o,0.),z)+shTap(q.xy+vec2(0.,o),z)+shTap(q.xy-vec2(0.,o),z)+shTap(q.xy+vec2(o,o)*.7,z)+shTap(q.xy-vec2(o,o)*.7,z))/8.;
+  vec2 e=min(q.xy,1.-q.xy);return mix(1.,v,smoothstep(0.,.04,min(e.x,e.y)));}
  bool aboveLot(vec3 w){vec3 n=normalize(w);float rw=length(w);for(int i=0;i<24;i++){if(i>=uLotN)break;if(uLotH[i].y>.5)continue;vec3 c=uLotC[i].xyz,ex=uLotX[i].xyz;float dc=dot(n,c);if(dc<.3)continue;
    float pl=uR-uLotC[i].w;vec3 q=n*(pl/dc)-c*pl,ez=cross(ex,c);if(abs(dot(q,ex))<uLotX[i].w&&abs(dot(q,ez))<uLotH[i].x&&rw>pl/dc-.1)return true;}return false;}
  vec3 tri(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(6.));w/=w.x+w.y+w.z;return (texture2D(uGrass,p.yz*s).rgb*w.x+texture2D(uGrass,p.xz*s).rgb*w.y+texture2D(uGrass,p.xy*s).rgb*w.z);}
@@ -1677,7 +1722,7 @@ const planetMat=new THREE.ShaderMaterial({uniforms:WU,
  float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh3(i),hh3(i+vec3(1,0,0)),f.x),mix(hh3(i+vec3(0,1,0)),hh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh3(i+vec3(0,0,1)),hh3(i+vec3(1,0,1)),f.x),mix(hh3(i+vec3(0,1,1)),hh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
  float fbm3(vec3 p){return vn3(p)*.55+vn3(p*2.03)*.28+vn3(p*4.1)*.17;}
  float duneH(vec3 p){return sin(p.x*.45+sin(p.z*.37)*1.8)*sin(p.z*.41+sin(p.y*.33)*1.6)+.35*sin(p.x*1.1+p.y*.8)*sin(p.z*.95-p.x*.6);}
- void main(){if(aboveLot(vW))discard;vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.);
+ void main(){if(aboveLot(vW))discard;vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.)*planetShadow(vW,n);
   float a=sin(vP.x*.9+sin(vP.y*.7)*2.)*sin(vP.z*.8+sin(vP.x*.6)*2.)*.5+.5,b=sin(vP.x*3.1+vP.y*2.3)*sin(vP.z*2.7-vP.y*1.9)*.5+.5;
   vec3 cy=vec3(.04,.044,.064)*(.85+.3*a)*(.9+.15*b)*(.55+1.3*d);
   vec3 gt=tri(vP,n,.42)*.65+tri(vP*1.0,n,.11)*.35;gt=pow(gt,vec3(2.2));
@@ -1725,8 +1770,12 @@ const waterMat=new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite
  void main(){vec3 n=normalize(vP);float wd=waterD(n);float dp=wDepth(wd,n)-WL;if(dp<=0.)discard;float k=1.-exp(-dp*.32),d=max(dot(n,normalize(uLight)),0.),sh=ripple(vP);
   if(uNoir>.5){/* an ink lake: near-black, with white cartoon ripple lines */float l=smoothstep(.6,.78,sh);gl_FragColor=vec4(vec3(.05)+vec3(.85)*l,.9);return;}
   vec3 e=mix(vec3(.35,.7,.72),vec3(.03,.18,.36),k)*(.6+.6*d)+vec3(.6,.8,.9)*sh*sh*.16;
+  /* reflections (13e): the sky's colour, stronger at grazing angles (Fresnel), and the sun's glint off the ripples */
+  vec3 V=normalize(uCamP-vP),Nw=normalize(n+(vec3(sin(vP.x*3.+uTime*1.3),0.,cos(vP.z*3.1-uTime*1.1))*.035+vec3(0.,sin(vP.y*2.7+uTime),0.)*.02)*(1.-abs(dot(n,vec3(0.,1.,0.)))*.0)) ;
+  float fr=.03+.97*pow(1.-max(dot(V,Nw),0.),5.);vec3 Rf=reflect(-V,Nw);float gl=pow(max(dot(Rf,normalize(uSunDir)),0.),180.)*smoothstep(-.05,.15,dot(n,normalize(uSunDir)));
+  e=mix(e,uHzC*1.05,fr*.75)+vec3(1.,.95,.85)*gl*2.2;
   vec3 c=mix(vec3(.02,.06,.09),vec3(0.,.008,.025),k)+vec3(.05,.25,.35)*sh*sh*.25;float rim=smoothstep(.25,.02,dp);c+=vec3(.1,.9,1.)*1.6*rim;
-  gl_FragColor=vec4(mix(c,e,uEarth),mix(.06+sh*sh*.06+.55*k,max(mix(.45,.97,k),rim),1.-uEarth));}`});
+  gl_FragColor=vec4(mix(c,e,uEarth),mix(min(1.,.06+sh*sh*.06+.55*k+fr*.55+gl),max(mix(.45,.97,k),rim),1.-uEarth));}`});
 const water=new THREE.Mesh(new THREE.BufferGeometry(),waterMat);water.renderOrder=1;
 const planet=new THREE.Mesh(new THREE.BufferGeometry(),planetMat);scene.add(planet);scene.add(water);
 const PGEO=new Map();function planetGeo(r){const det=Math.max(56,Math.min(100,Math.round(r*1.6))),k=r+'|'+det;if(!PGEO.has(k))PGEO.set(k,new THREE.IcosahedronGeometry(r,det));return PGEO.get(k);}
@@ -2154,7 +2203,7 @@ function setTheme(th){
   planetMat.uniforms.uEarth.value=th==='cyber'?0:1;planetMat.uniforms.uNoir.value=NO?1:0;planetMat.uniforms.uDesert.value=DS?1:0;farBlur.uniforms.uNoir.value=NO?1:0;
   /* the city planet ('desert' theme, from when it was sand): a smoggy violet dusk so the neon and the screens glow */
   atmoMat.uniforms.uA.value.set(DS?0x6a2a7a:E?0x7fc4ff:0xff26b3);atmoMat.uniforms.uB.value.set(DS?0x2a6a8a:E?0xe8f6ff:0x19d9ff);
-  bloom.strength=DS?.8:E?.18:.95;bloom.threshold=DS?.82:E?.92:.78;renderer.toneMappingExposure=DS?1.1:E?1:1.15;
+  bloom.strength=DS?.55:E?.14:.6;bloom.threshold=DS?.86:E?.95:.82;renderer.toneMappingExposure=DS?1.1:E?1:1.15;
   amb.color.set(DS?0x9a8ad8:E?0xdfe8ff:0x6b5aa8);amb.intensity=DS?.75:E?1.05:.75;sun.color.set(DS?0xffb88a:E?0xfff0d6:0xc8dcff);sun.intensity=DS?1.5:E?2.6:1.7;rim.color.set(DS?0xff3fb8:E?0xa8d4ff:0xff3fb8);rim.intensity=DS?1.1:E?.5:.7;
   cars.forEach(c=>c.im.visible=!E);clouds.visible=E;giant.visible=!E&&!DS;
   if(!avail(WALL_BY[wallStyle]))wallStyle=WALL_DEF[th];if(!avail(FLOOR_BY[floorStyle]))floorStyle=FLOOR_DEF[th];
@@ -8071,7 +8120,7 @@ function frame(){
   if(flyTo&&!fp&&!intro){const a=cam.f.angleTo(flyTo);if(a<.002)flyTo=null;else{const ax=new V3().crossVectors(cam.f,flyTo).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,Math.min(a,a*6*dt+.001));cam.f.applyQuaternion(q);cam.t.applyQuaternion(q);cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();}}
   planetMat.uniforms.uTime.value=t;friendStep(dt);zenTick(dt);updateCamera(dt);camBlendApply(Math.min(dt,.05));wallSelTick(t);if(AXE.shake>.002&&fp){camera.rotateX((Math.random()-.5)*AXE.shake);camera.rotateZ((Math.random()-.5)*AXE.shake*.6);}updateHover();updateBpTip(dt);leafUpdate(dt);avatarUpdate(dt);if(fp&&!$('pins').hidden&&(t*4|0)!==(frame.pt|0)){frame.pt=t*4;document.querySelectorAll('#pinsList .pinRow').forEach(r=>{const q=pinList().find(x=>x.id===r.dataset.id),el=r.querySelector('.pinDist');if(q&&el)el.textContent=distTxt(R*fp.p.angleTo(new V3(...q.p)));});}alienUpdate(dt,t);fishUpdate(dt,t);spearUpdate(dt);updateSky(t);
   for(const o of anims)o.userData.anim(t);
-  pinG.visible=!fp;{const sk=$('skills');/* the skill tree covers the whole screen: no need to draw the world behind it */if(!sk||sk.hidden)composer.render();}invMapFrame();if(fp&&!fp.tp&&!ZEN.k&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();vmRenderPass();renderer.autoClear=ac;toolOutlinePass();}renderMap();updatePinHud();alienBubble();requestAnimationFrame(frame);
+  pinG.visible=!fp;{const sk=$('skills');/* the skill tree covers the whole screen: no need to draw the world behind it */if(!sk||sk.hidden){try{lightTick(dt);}catch(e){if(!window._litErr){window._litErr=1;console.error(e);}}composer.render();}}invMapFrame();if(fp&&!fp.tp&&!ZEN.k&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();vmRenderPass();renderer.autoClear=ac;toolOutlinePass();}renderMap();updatePinHud();alienBubble();requestAnimationFrame(frame);
 }
 /* ===================== the Intergalactic Corner Store: a cyberpunk city planet =====================
    A city all the way round, no desert and no water: avenues circling the planet, districts where they cross (plazas ringed
@@ -8540,7 +8589,7 @@ function skyGroup(sky,Rr,cull,lite,items){const bins=new Map(),mw=new THREE.Matr
     g.traverse(m=>{if(!m.isMesh)return;const k=ck+'|'+m.geometry.uuid+'|'+m.material.uuid;let b=bins.get(k);if(!b){b={geo:m.geometry,mat:m.material,a:[]};bins.set(k,b);}
       for(const v of m.matrixWorld.elements)b.a.push(v);});}
   const out=new THREE.Group();for(const b of bins.values()){const n=b.a.length/16,im=new THREE.InstancedMesh(b.geo,b.mat,n);im.instanceMatrix.array.set(b.a);im.instanceMatrix.needsUpdate=true;
-    im.computeBoundingSphere();im.receiveShadow=true;out.add(im);}return out;}
+    im.computeBoundingSphere();im.receiveShadow=true;if(!lite){im.userData.noShadow=1;im.userData.recvShadow=1;}/* shadows come from box stand-ins near you (litTowerShadows, 13e) */out.add(im);}return out;}
 function skyAddBox(c,a,w,d){/* a footprint for bumping into: centre, its axis along the ground, half sizes */const e=basisAt(c)[0].applyAxisAngle(c,a),ez=new V3().crossVectors(c,e).normalize();
   const B={c:c.clone(),e,ez,hw:w/2+.6,hd:d/2+.6},s=CSKY.cell,k=(v)=>Math.floor(v*R/s);
   const key=[k(c.x),k(c.y),k(c.z)].join(',');const l=CSKY.grid.get(key)||[];l.push(B);CSKY.grid.set(key,l);}
@@ -8829,6 +8878,152 @@ function orbTick(){if(ORB.rb){const B=ORB.rb;if(!minis.get(B.m.id)||B.m.g!==B.g)
       if(B.m.layered)B.out.g.traverse(x=>x.layers.enable(SCOPE_L));ORB.rb=null;break;}}return;}
   for(const m of minis.values()){const g=m.g;if(!g.userData.culled||!g.userData.face)continue;const f=orbFace(g);
     if(f.angleTo(g.userData.face)>ORB_REB){const out={g:new THREE.Group(),anims:[]};ORB.rb={m,g,face:f,out,it:miniContent(m.st,f,true,out)};return;}}}
+/* ---------- lighting (13e): sun shadows, sky and bounce light, reflections, lamps, exposure, graphics quality ----------
+   What the pipeline does each frame (lightTick, called from the loop just before the composer renders):
+   - the sun: a DirectionalLight whose shadow map covers a box round where you are (sized from the camera distance), snapped
+     to whole shadow texels so edges don't crawl as you move. The planet ground is a custom shader, so it samples the same map
+     itself (planetShadow in 03). The sun's strength follows its height in YOUR sky (the planet is round): it fades out across
+     the terminator and warms to orange near the horizon, on top of each planet's own sun colour (setTheme in 04).
+   - sky and bounce: a HemisphereLight pointing along the local up: the sky's own colour from above, the ground's colour from
+     below (light bounced off grass, street or paper). The old flat ambient stays only as a small floor.
+   - reflections: an environment map (PMREM) of the local sky, ground and sun glow, rebuilt when you've moved far enough
+     round the planet or the light has changed. Metal, glass and paint reflect it; water reflects the sky in its own shader.
+   - lamps: a few point lights (how many: quality) move to the lamps, lanterns, campfires and candles nearest the camera,
+     brighter at night, campfires and candles flicker.
+   - post (farBlur in 00): ambient occlusion from the depth buffer (half resolution, blurred keeping edges), haze with distance
+     in the sky's colour, light shafts round the sun, and exposure that adapts to a measured average brightness.
+   Quality (GFX, Settings): low / medium / high / ultra */
+var GFX_Q={low:{sh:0,ao:0,shaft:0,lamps:2,pr:1},medium:{sh:1024,ao:8,shaft:12,lamps:3,pr:1.5},high:{sh:2048,ao:12,shaft:20,lamps:4,pr:2},ultra:{sh:4096,ao:16,shaft:28,lamps:6,pr:2}};
+var GFX={q:'high',P:null};
+var LIT={th:null,base:null,hemi:null,pool:[],env:null,envUp:new THREE.Vector3(),envT:-99,envDay:-1,pm:null,envScene:null,envMat:null,sweepT:0,lampT:0,lamps:[],
+  exp:1,expT:1,lumRT:null,lumBuf:null,lumQ:null,lumN:0,dayK:1,up:new THREE.Vector3(0,1,0)};
+/* sky above / ground below for the bounce light and the reflections, per planet look */
+var LIT_GROUND={earth:0x3d6a28,desert:0x24232c,cyber:0x141226,noir:0xbdbab2};
+var LIT_HEMI={earth:[.85,.55],desert:[.75,.45],cyber:[.65,.4],noir:[.9,.6]};/* [hemisphere strength, how much of the old flat ambient stays] */
+function gfxLoad(){try{const q=(typeof SET!=='undefined'&&SET.gfx)||'high';GFX.q=GFX_Q[q]?q:'high';}catch(e){GFX.q='high';}GFX.P=GFX_Q[GFX.q];}
+gfxLoad();
+function gfxApply(){GFX.P=GFX_Q[GFX.q];const P=GFX.P;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,P.pr));renderer.setSize(innerWidth,innerHeight,false);composer.setPixelRatio?composer.setPixelRatio(Math.min(devicePixelRatio,P.pr)):0;composer.setSize(innerWidth,innerHeight);
+  const on=P.sh>0;if(renderer.shadowMap.enabled!==on){renderer.shadowMap.enabled=on;scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(m=>m.needsUpdate=true);});}
+  sun.castShadow=on;if(on&&sun.shadow.mapSize.x!==P.sh){sun.shadow.mapSize.set(P.sh,P.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
+  /* the lamp pool: a fixed number of lights (changing the count recompiles every shader, so only here) */
+  while(LIT.pool.length<P.lamps){const l=new THREE.PointLight(0xffc27a,0,7,2);l.visible=true;scene.add(l);LIT.pool.push(l);}
+  while(LIT.pool.length>P.lamps){const l=LIT.pool.pop();scene.remove(l);l.dispose&&l.dispose();}
+  farBlur.uniforms.uAOOn.value=P.ao?1:0;farBlur.uniforms.uShaftN.value=P.shaft;}
+/* ---- setup ---- */
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;sun.shadow.camera.near=.5;
+LIT.hemi=new THREE.HemisphereLight(0xbfdfff,0x3d6a28,.8);scene.add(LIT.hemi);
+for(const o of[sunBall,moon])o.userData.noShadow=1;
+gfxApply();
+/* ---- which things cast and catch shadows ----
+   every mesh that is lit and solid casts and catches; ink outlines (back faces), see-through and glowing (additive) things
+   don't cast; custom-shader things (planet, water, sky) are left alone. New things are picked up by a sweep twice a second */
+function litMatOk(m){return m&&(m.isMeshStandardMaterial||m.isMeshToonMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshPhysicalMaterial);}
+function litSweep(){if(!renderer.shadowMap.enabled)return;
+  scene.traverse(o=>{if(o.userData.lsw===LIT.sw)return;
+    /* faint guide lines (grids, outlines) must not write depth, or the occlusion sees them */
+    if(o.isLine||o.isPoints){o.userData.lsw=LIT.sw;const m=o.material;if(m&&m.transparent&&m.depthWrite){m.depthWrite=false;}return;}
+    if(!o.isMesh)return;o.userData.lsw=LIT.sw;
+    if(o.userData.noShadow||o.isSprite){o.castShadow=false;o.receiveShadow=!!o.userData.recvShadow;return;}
+    const ms=Array.isArray(o.material)?o.material:[o.material];let cast=true,recv=false;
+    for(const m of ms){if(!m){cast=false;continue;}if(m.isShaderMaterial||m.isRawShaderMaterial){cast=false;continue;}
+      if(m.side===THREE.BackSide&&m.isMeshBasicMaterial)cast=false;/* ink */
+      if(m.blending===THREE.AdditiveBlending||(m.transparent&&m.opacity<.9)||m.alphaTest>0&&m.transparent)cast=false;
+      if(m.colorWrite===false||m.visible===false)cast=false;if(litMatOk(m))recv=true;
+      if(m.isMeshStandardMaterial&&m.userData.envSet!==1){m.userData.envSet=1;const glass=m.transparent||m.roughness<.18;m.envMapIntensity=glass?1.1:m.metalness>.4?.85:.45;}}
+    o.castShadow=cast;o.receiveShadow=recv;});}
+LIT.sw=1;
+/* ---- the environment: the local sky (scene background colour, already blended to space at night or from orbit), a
+   brighter horizon, the ground colour below, a soft warm glow round the sun ---- */
+function litEnvBuild(up){if(!LIT.pm){LIT.pm=new THREE.PMREMGenerator(renderer);
+    LIT.envMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{uUp:{value:new THREE.Vector3()},uSun:{value:new THREE.Vector3()},uSky:{value:new THREE.Color()},uGround:{value:new THREE.Color()},uSunC:{value:new THREE.Color()}},
+      vertexShader:'varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:`uniform vec3 uUp,uSun,uSky,uGround,uSunC;varying vec3 vD;void main(){vec3 d=normalize(vD);float h=dot(d,uUp);
+        vec3 c=mix(uSky*1.35,uSky*.9,smoothstep(0.,.6,h));c=mix(uGround,c,smoothstep(-.06,.04,h));
+        float s=max(dot(d,uSun),0.);c+=uSunC*(pow(s,12.)*.9+pow(s,400.)*6.)*step(-.05,h);gl_FragColor=vec4(c,1.);}`});
+    LIT.envScene=new THREE.Scene();LIT.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),LIT.envMat));}
+  const U=LIT.envMat.uniforms;U.uUp.value.copy(up);U.uSun.value.copy(sunDir);U.uSky.value.copy(scene.background);
+  U.uGround.value.set(LIT_GROUND[theme]||LIT_GROUND.earth).multiplyScalar(.25+.75*LIT.dayK);U.uSunC.value.copy(sun.color).multiplyScalar(LIT.dayK);
+  const old=LIT.env;LIT.env=LIT.pm.fromScene(LIT.envScene,0,.1,100);scene.environment=LIT.env.texture;if(old)old.dispose();
+  LIT.envUp.copy(up);LIT.envDay=LIT.dayK;LIT.envT=performance.now()/1000;}
+/* ---- lamps ---- */
+var LIT_LAMP={lamp:[0xffc27a,5,7,1.6],lantern:[0xffb35a,4,6,.9],nlamp:[0xfff2d8,5,7,2.3],campfire:[0xff8a3a,7,8,.5,1],mlantern:[0xffb35a,4,6,.9],gcandles:[0xffc070,2.5,5,.6,1],xled:[0xff4fd0,3,6,1],xledarch:[0x4ff0ff,4,7,2.5]};
+function litLamps(dt){const P=GFX.P,t=performance.now()/1000;if(t-LIT.lampT>.5){LIT.lampT=t;const cp=camera.position,list=[];
+    if(state&&state.items&&typeof objs!=='undefined')for(const[k,it]of Object.entries(state.items)){const L=LIT_LAMP[it.type];if(!L)continue;const o=objs.items.get(k);if(!o||!o.visible)continue;
+      const w=new THREE.Vector3();o.getWorldPosition(w);const d=w.distanceTo(cp);if(d>40)continue;w.addScaledVector(w.clone().normalize(),L[3]);list.push({w,d,L,k});}
+    list.sort((a,b)=>a.d-b.d);LIT.lamps=list.slice(0,P.lamps);}
+  const night=.35+.65*(1-LIT.dayK);
+  LIT.pool.forEach((l,i)=>{const s=LIT.lamps[i];if(!s){l.intensity=0;return;}l.position.copy(s.w);l.color.set(s.L[0]);l.distance=s.L[2];
+    const fl=s.L[4]?(.82+.18*Math.sin(t*11+i*3.1)*Math.sin(t*7.3+i)):1;l.intensity=s.L[1]*night*fl;});}
+/* ---- exposure: average brightness of the frame (log average of a 16×16 grid), read back four times a second, the exposure
+   eases towards a target around each planet's own setting, so a dark room or night opens up a little and bright noon
+   calms down, never more than about a stop either way ---- */
+function litMeasure(tex){if(!LIT.lumRT){LIT.lumRT=new THREE.WebGLRenderTarget(16,16,{type:THREE.FloatType,depthBuffer:false});LIT.lumBuf=new Float32Array(16*16*4);
+    LIT.lumQ=new FullScreenQuadLite(new THREE.ShaderMaterial({uniforms:{tD:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader:`uniform sampler2D tD;varying vec2 vUv;void main(){float s=0.;for(int i=0;i<4;i++)for(int j=0;j<4;j++){vec3 c=texture2D(tD,vUv+(vec2(i,j)-1.5)/64.).rgb;s+=log(dot(c,vec3(.2126,.7152,.0722))+.0005);}gl_FragColor=vec4(s/16.,0.,0.,1.);}`}));}
+  LIT.lumQ.material.uniforms.tD.value=tex;const prev=renderer.getRenderTarget();renderer.setRenderTarget(LIT.lumRT);LIT.lumQ.render(renderer);
+  try{renderer.readRenderTargetPixels(LIT.lumRT,0,0,16,16,LIT.lumBuf);let s=0;for(let i=0;i<256;i++)s+=LIT.lumBuf[i*4];LIT.avg=Math.exp(s/256);}catch(e){}
+  renderer.setRenderTarget(prev);}
+function FullScreenQuadLite(mat){const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat),c=new THREE.OrthographicCamera(-1,1,1,-1,0,1);this.material=mat;this.render=r=>r.render(m,c);}
+var LIT_KEY={earth:.2,desert:.075,cyber:.05,noir:.3};
+/* ---- each frame ---- */
+function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.lengthSq()>1e-6?focus.clone().normalize():new THREE.Vector3(0,1,0);LIT.up.copy(up);
+  if(theme!==LIT.th){/* setTheme has just set this planet's own sun, ambient and exposure: keep them as the base */
+    LIT.th=theme;LIT.base={sun:sun.intensity,sunC:sun.color.clone(),amb:amb.intensity,ambC:amb.color.clone(),exp:renderer.toneMappingExposure,rim:rim.intensity};LIT.exp=LIT.base.exp;LIT.envT=-99;}
+  const B=LIT.base,elev=up.dot(sunDir),inSpace=camera.position.length()>R*3.5;/* well out in space: no air between you and things */
+  const dayK=THREE.MathUtils.smoothstep(elev,-.1,.18);LIT.dayK=dayK;
+  /* the sky over where you are: day colour, to space at night or from high up (was in 05) */
+  if(theme==='earth'||theme==='desert'){const cr=camera.position.length(),k=Math.max(THREE.MathUtils.smoothstep(cr,R*1.5,R*4.2),(1-dayK)*.92);scene.background.copy(theme==='desert'?DSKY:SKY).lerp(SPACE,k);starMat.opacity=k;rim.intensity=B.rim*(.6+.5*(1-dayK));}
+  /* the sun: theme colour, warmer and weaker low in the sky (more air to go through), gone below the horizon */
+  const warm=THREE.MathUtils.smoothstep(elev,-.05,.5);const tint=new THREE.Color(1,.62+.38*warm,.38+.62*warm);
+  sun.color.copy(B.sunC).multiply(tint);sun.intensity=B.sun*1.15*dayK*(.55+.45*THREE.MathUtils.smoothstep(elev,-.05,.35));
+  const H=LIT_HEMI[theme]||LIT_HEMI.earth;LIT.hemi.position.copy(up);
+  LIT.hemi.color.copy(scene.background).lerp(new THREE.Color(1,1,1),.35);LIT.hemi.groundColor.set(LIT_GROUND[theme]||LIT_GROUND.earth);
+  LIT.hemi.intensity=H[0]*(.3+.7*dayK)*(theme==='noir'?1:1);amb.color.copy(B.ambC);amb.intensity=B.amb*H[1]*(.75+.25*dayK);
+  /* shadows: the sun's box round the focus, sized to what you can see, snapped to whole texels */
+  if(P.sh&&dayK>0){const cd=camera.position.distanceTo(focus),S=Math.max(14,Math.min(theme==='desert'?60:90,cd*1.15+8)),D=S*2+40,c=sun.shadow.camera;
+    if(c.right!==S){c.left=-S;c.right=S;c.top=S;c.bottom=-S;c.far=D*2+S;c.updateProjectionMatrix();}
+    const fwd=sunDir.clone().negate(),rt=new THREE.Vector3().crossVectors(c.up,fwd).normalize(),u2=new THREE.Vector3().crossVectors(fwd,rt),tx=2*S/P.sh;
+    const a=focus.dot(rt),b=focus.dot(u2),sf=focus.clone().addScaledVector(rt,Math.round(a/tx)*tx-a).addScaledVector(u2,Math.round(b/tx)*tx-b);
+    sun.target.position.copy(sf);sun.position.copy(sf).addScaledVector(sunDir,D);sun.castShadow=true;}
+  else sun.castShadow=false;
+  sun.target.updateMatrixWorld();sun.updateMatrixWorld();planetMat.uniforms.uLight.value.copy(sunDir);
+  /* the planet ground's own copy of the shadow map (filled after this frame's shadow pass: one frame behind, unnoticeable) */
+  const WUu=planetMat.uniforms;WUu.uHzC.value.copy(scene.background).lerp(new THREE.Color(1,1,1),.2);WUu.uSunDir.value.copy(sunDir);WUu.uCamP.value.copy(camera.position);if(WUu.uShOn){const m=sun.shadow.map;WUu.uShOn.value=sun.castShadow&&m?1:0;if(m){WUu.uShMap.value=m.texture;WUu.uShM.value.copy(sun.shadow.matrix);WUu.uShTx.value=1/P.sh;}}
+  /* reflections */
+  const now=performance.now()/1000;if(now-LIT.envT>12||(up.angleTo(LIT.envUp)>.2&&now-LIT.envT>.5)||Math.abs(dayK-LIT.envDay)>.08)litEnvBuild(up);
+  if(now-LIT.sweepT>.5||LIT.sweepT===0){LIT.sweepT=now;litSweep();}
+  litLamps(dt);try{litTowerShadows(focus);}catch(e){}
+  /* post: haze in the sky's colour, the sun on screen for shafts */
+  const F=farBlur.uniforms;F.uHazeC.value.copy(scene.background).lerp(new THREE.Color(1,1,1),.15);F.uHazeK.value=theme==='noir'?0:inSpace?0:(theme==='earth'?.004:theme==='desert'?.006:.004)*Math.min(1,40/Math.max(R,10));F.uHazeMax.value=theme==='earth'?.35:.45;F.uHazeZ.value=R*3.2;
+  F.uInvP.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);
+  const sp=sunBall.position.clone().project(camera),vis=sp.z<1&&camera.getWorldDirection(new THREE.Vector3()).dot(sunBall.position.clone().sub(camera.position).normalize())>0;
+  F.uSunUV.value.set(sp.x*.5+.5,sp.y*.5+.5,vis?1:0);F.uShaftK.value=(theme==='noir'?0:theme==='earth'?.5:.38)*dayK*(inSpace?.3:1);F.uShaftC.value.copy(sun.color).multiplyScalar(.6);
+  F.uAOStr.value=theme==='noir'?.5:theme==='earth'?.85:.8;F.uAOR.value=theme==='desert'?1.1:.75;
+  /* exposure: ease towards the target */
+  if(LIT.avg){/* the frame is measured before tone mapping, so the reading doesn't depend on the exposure itself */const key=LIT_KEY[theme]||.15;const r=Math.pow(key/Math.max(LIT.avg,1e-4),.5);LIT.expT=B.exp*Math.min(1+.35*LIT.dayK+.15,Math.max(.7,r));}
+  LIT.exp+=(LIT.expT-LIT.exp)*Math.min(1,dt*1.2);renderer.toneMappingExposure=LIT.exp;}
+/* ---- city towers' shadows: the skyline is drawn as a few huge instanced batches (a sixth of the planet each), far too much
+   to draw again into the shadow map every frame. Instead plain boxes the size of each tower near you cast the shadows; they
+   live on a layer only the sun's shadow camera sees ---- */
+var LIT_PROXY={im:null,t:0,N:160};
+function litTowerShadows(focus){const now=performance.now()/1000;
+  if(theme!=='desert'||!renderer.shadowMap.enabled||!state||!state.sky){if(LIT_PROXY.im)LIT_PROXY.im.visible=false;return;}
+  if(!LIT_PROXY.im){const g=new THREE.BoxGeometry(1,1,1).translate(0,.5,0);LIT_PROXY.im=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial(),LIT_PROXY.N);LIT_PROXY.im.layers.set(2);
+    LIT_PROXY.im.castShadow=true;LIT_PROXY.im.frustumCulled=false;LIT_PROXY.im.userData.lsw=-1;scene.add(LIT_PROXY.im);sun.shadow.camera.layers.enable(2);}
+  const P=LIT_PROXY.im;P.visible=true;if(now-LIT_PROXY.t<.6)return;LIT_PROXY.t=now;
+  const f=focus.clone().normalize(),lim=Math.cos(Math.min(1.2,95/R)),list=[];
+  for(const t of state.sky){const p=new THREE.Vector3(t[0],t[1],t[2]).normalize();if(p.dot(f)>lim)list.push(skyUnpack(t));}
+  for(const it of Object.values(state.items))if(it.type==='ctower'){const p=new THREE.Vector3(...it.p).normalize();if(p.dot(f)<=lim)continue;const fv=new THREE.Vector3(...it.f),e0=basisAt(p)[0];
+    list.push({p,a:Math.atan2(new THREE.Vector3().crossVectors(e0,fv).dot(p),e0.dot(fv))-Math.PI/2,w:it.w||8,d:it.d||it.w||8,h:it.h||30});}
+  list.sort((a,b)=>b.p.dot(f)-a.p.dot(f));const m=new THREE.Matrix4(),n=Math.min(list.length,LIT_PROXY.N);
+  for(let i=0;i<n;i++){const o=list[i],e=basisAt(o.p)[0].applyAxisAngle(o.p,o.a),ez=new THREE.Vector3().crossVectors(e,o.p).normalize();
+    m.makeBasis(e.clone().multiplyScalar(o.w*.96),o.p.clone().multiplyScalar(o.h),ez.multiplyScalar(o.d*.96)).setPosition(o.p.clone().multiplyScalar(R-.05));P.setMatrixAt(i,m);}
+  P.count=n;P.instanceMatrix.needsUpdate=true;}
+/* the graphics quality setting (Settings) */
+function gfxSet(q){if(!GFX_Q[q])return;GFX.q=q;try{SET.gfx=q;saveSet();}catch(e){}gfxApply();}
+try{const el=$('sGfx');el.value=GFX.q;el.onchange=e=>{gfxSet(e.target.value);sfx('pick');};}catch(e){}
 /* ===================== other worlds: Pip's planet (an NPC friend) and Inkwell (the far-off noir planet) =====================
    Each is a real world (made like a new one) that hangs in your sky as a small live copy of itself: same ground, same buildings,
    crops growing and Pip walking his rounds on the real clock. Watch through a telescope; fly there in your rocket. */
@@ -8920,7 +9115,7 @@ function miniCtx(st,lf,fn){const sv={R,state,cut:cutaway,show:showAll,LFe:[...LF
 function buildMini(st,cull=true,face=MINI_UP){const g=new THREE.Group(),sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};const Rf=(st.size||20)/2,anims=[];
   try{R=Rf;state=st;cutaway=false;showAll=true;LF.clear();for(const[id,rec]of Object.entries(st.lots||{}))LF.set(id,prepLot(rec));
     /* the same ground and water shading as the real planet, with this world's lakes and lots: what you see from afar is what you land on */
-    const U2=THREE.UniformsUtils.clone(WU);for(const k in WU){const v=WU[k].value;if(v&&v.isTexture)U2[k].value=v;else if(Array.isArray(v))U2[k].value=v.map(x=>x&&x.clone?x.clone():x);}
+    const U2=THREE.UniformsUtils.clone(WU);for(const k in WU){const v=WU[k].value;if(v&&v.isTexture)U2[k].value=v;else if(Array.isArray(v))U2[k].value=v.map(x=>x&&x.clone?x.clone():x);}U2.uShOn={value:0};U2.uShMap={value:null};
     const realU=planetMat.uniforms,fsE=[...fillShapes];fillShapes.clear();planetMat.uniforms=U2;try{uploadWater();uploadLots();}finally{planetMat.uniforms=realU;for(const[k,v]of fsE)fillShapes.set(k,v);}
     U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;U2.uDesert.value=st.theme==='desert'?1:0;const pm=planetMat.clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;const geo=planetGeo(Rf);
     g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;

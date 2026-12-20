@@ -30,12 +30,34 @@ const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.1,7000);
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
 /* distance haze: things far away (other planets) go softly out of focus, more the farther they are; the moon and everything nearby stay sharp */
 for(const rt of[composer.renderTarget1,composer.renderTarget2]){rt.depthTexture=new THREE.DepthTexture(innerWidth,innerHeight);rt.depthTexture.type=THREE.UnsignedIntType;}composer.setSize(innerWidth,innerHeight);
-const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null},uNear:{value:.1},uFar:{value:7000},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uOn:{value:1},uStart:{value:70},uSpan:{value:420},uMax:{value:5},uNoir:{value:0},uT:{value:0}},
+/* ambient occlusion from the depth buffer (13e): half resolution, a spiral of samples round each pixel in a world-size
+   radius, counted when they rise above the surface (normal rebuilt from the depth of the nearer neighbours, so edges hold) */
+const aoMat=new THREE.ShaderMaterial({uniforms:{tDepth:{value:null},uNear:{value:.1},uFar:{value:7000},uR:{value:.75},uN:{value:12},uStr:{value:1},uInvP:{value:new THREE.Vector2(1,1)},uTx:{value:new THREE.Vector2(1/1024,1/1024)},uMode:{value:0}},
+ vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+ fragmentShader:`#include <packing>
+ uniform sampler2D tDepth;uniform float uNear,uFar,uR,uN,uStr,uMode;uniform vec2 uInvP,uTx;varying vec2 vUv;
+ float vz(vec2 uv){float d=texture2D(tDepth,uv).x;if(d>=1.)return 1e9;return -perspectiveDepthToViewZ(d,uNear,uFar);}
+ vec3 vp(vec2 uv,float z){vec2 n=uv*2.-1.;return vec3(n.x*uInvP.x*z,n.y*uInvP.y*z,-z);}
+ void main(){float z=vz(vUv);if(z>260.){gl_FragColor=vec4(1.);return;}vec3 P=vp(vUv,z);
+  vec2 ox=vec2(uTx.x,0.),oy=vec2(0.,uTx.y);vec3 pr=vp(vUv+ox,vz(vUv+ox))-P,pl=P-vp(vUv-ox,vz(vUv-ox)),pu=vp(vUv+oy,vz(vUv+oy))-P,pd=P-vp(vUv-oy,vz(vUv-oy));
+  vec3 dx=abs(pr.z)<abs(pl.z)?pr:pl,dy=abs(pu.z)<abs(pd.z)?pu:pd;vec3 N=normalize(cross(dx,dy));if(dot(N,P)>0.)N=-N;
+  if(uMode>.5){gl_FragColor=uMode<1.5?vec4(N*.5+.5,1.):vec4(fract(P*.5),1.);return;}
+  float rad=uR*clamp(z*.04,.35,2.5);vec2 sc=vec2(rad/(z*uInvP.x),rad/(z*uInvP.y))*.5;float k=min(1.,.08/max(sc.y,1e-5));sc*=k;rad*=k;
+  float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));float ao=0.;
+  for(int i=0;i<16;i++){if(float(i)>=uN)break;float a=(float(i)+ign)*2.39996+ign*6.2832,r=(float(i)+.5)/uN;vec2 q=vUv+vec2(cos(a),sin(a))*r*sc;float zq=vz(q);if(zq>1e8)continue;
+   vec3 v=vp(q,zq)-P;float vv=dot(v,v),vn=dot(v,N);float f=max(0.,1.-vv/(rad*rad));ao+=f*max(0.,vn-.002*z-.01)/(vv+.03*rad*rad);}
+  ao=clamp(1.-uStr*ao*rad*3.6/uN,0.,1.);ao=ao*ao;gl_FragColor=vec4(ao,ao,ao,1.);}`});
+const aoQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),aoMat),aoCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);let aoRT=null,postFrame=0;
+const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null},uNear:{value:.1},uFar:{value:7000},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uOn:{value:1},uStart:{value:70},uSpan:{value:420},uMax:{value:5},uNoir:{value:0},uT:{value:0},
+  tAO:{value:null},uAOOn:{value:0},uAOStr:{value:1},uAOR:{value:.75},uAOTx:{value:new THREE.Vector2(1/512,1/512)},uInvP:{value:new THREE.Vector2(1,1)},
+  uHazeC:{value:new THREE.Color()},uHazeK:{value:0},uHazeMax:{value:.4},uHazeZ:{value:200},uSunUV:{value:new THREE.Vector3()},uShaftK:{value:0},uShaftC:{value:new THREE.Color(1,.9,.7)},uShaftN:{value:0},uDbg:{value:0}},
  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`#include <packing>
- uniform sampler2D tDiffuse,tDepth;uniform float uNear,uFar,uOn,uStart,uSpan,uMax,uNoir,uT;uniform vec2 uRes;varying vec2 vUv;
+ uniform sampler2D tDiffuse,tDepth,tAO;uniform float uNear,uFar,uOn,uStart,uSpan,uMax,uNoir,uT,uAOOn,uAOStr,uHazeK,uHazeMax,uHazeZ,uShaftK,uShaftN;uniform vec2 uRes,uAOTx;uniform vec3 uHazeC,uSunUV,uShaftC;uniform float uDbg;varying vec2 vUv;
  float dist(vec2 uv){float d=texture2D(tDepth,uv).x;if(d>=1.)return 1e9;return -perspectiveDepthToViewZ(d,uNear,uFar);}
  float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
+ /* the occlusion, blurred over 3×3 half-resolution texels, keeping to texels at about the same depth */
+ float aoAt(vec2 uv,float z){float s=0.,w=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 o=vec2(float(i),float(j))*uAOTx;float a=texture2D(tAO,uv+o).r,zz=dist(uv+o);float ww=exp(-abs(zz-z)/(z*.04+.04));s+=a*ww;w+=ww;}return s/max(w,1e-4);}
  /* the noir look (only on the noir planet): grey ink-on-paper tones, bold black lines wherever depth jumps (silhouettes), film grain, a soft vignette */
  vec4 noir(vec4 c,float z){vec2 px=1.4/uRes;float e=0.,el=0.,g0=lum(c.rgb),zc=min(z,9000.);
   for(int i=0;i<4;i++){vec2 o=i==0?vec2(px.x,0.):i==1?vec2(-px.x,0.):i==2?vec2(0.,px.y):vec2(0.,-px.y);float zz=min(dist(vUv+o),9000.);e=max(e,abs(zz-zc)/max(min(zc,zz),.4));el=max(el,abs(lum(texture2D(tDiffuse,vUv+o).rgb)-g0));}
@@ -44,11 +66,24 @@ const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null
  void main(){vec4 c=texture2D(tDiffuse,vUv);float z=dist(vUv);
   if(!(uOn<.5||z<uStart||z>2500.)){float r=clamp((z-uStart)/uSpan,0.,1.)*uMax;vec4 acc=c;float w=1.;
    for(int i=0;i<12;i++){float a=float(i)*2.39996,rr=sqrt(float(i)+.5)/3.5*r;vec2 o=vec2(cos(a),sin(a))*rr/uRes;float zz=dist(vUv+o);if(zz<uStart)continue;acc+=texture2D(tDiffuse,vUv+o);w+=1.;}c=acc/w;}
-  gl_FragColor=uNoir>.5?noir(c,z):c;}`});
-farBlur.render=function(r,wb,rb,dt,m){this.uniforms.tDepth.value=rb.depthTexture;this.uniforms.uT.value=(this.uniforms.uT.value+.37)%100;this.uniforms.uNear.value=camera.near;this.uniforms.uFar.value=camera.far;this.uniforms.uOn.value=(typeof scope!=='undefined'&&scope)?0:1;ShaderPass.prototype.render.call(this,r,wb,rb,dt,m);};
+  /* occlusion darkens corners and contacts; bright glowing things (neon, lamps) are left as they are */
+  if(uAOOn>.5&&z<260.){float a=aoAt(vUv,z);c.rgb*=mix(1.,a,(1.-smoothstep(1.,3.,lum(c.rgb)))*uAOStr);}
+  /* air: far ground fades a little towards the sky's colour (not the sky itself, not other planets) */
+  if(z<uHazeZ){float h=(1.-exp(-z*uHazeK))*uHazeMax;c.rgb=mix(c.rgb,uHazeC,h);}
+  /* light shafts: march towards the sun on screen, gathering bright sky; anything in the way leaves a darker ray */
+  if(uShaftK>0.&&uSunUV.z>.5&&uShaftN>.5){vec2 dl=uSunUV.xy-vUv;float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),acc=0.;
+   for(int i=0;i<28;i++){if(float(i)>=uShaftN)break;float t=(float(i)+ign)/uShaftN;vec2 p=vUv+dl*t;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.)continue;float sk=dist(p)>uHazeZ*1.5?1.:0.;acc+=sk*min(lum(texture2D(tDiffuse,p).rgb),3.)*(1.-.5*t);}
+   acc/=uShaftN;float fall=exp(-length(dl*vec2(uRes.x/uRes.y,1.))*2.4);c.rgb+=uShaftC*acc*fall*uShaftK;}
+  gl_FragColor=uNoir>.5?noir(c,z):c;if(uDbg>.5)gl_FragColor=vec4(vec3(z<260.?aoAt(vUv,z):1.),1.);if(uDbg>1.5)gl_FragColor=vec4(texture2D(tAO,vUv).rgb,1.);}`});
+farBlur.render=function(r,wb,rb,dt,m){const U=this.uniforms;U.tDepth.value=rb.depthTexture;U.uT.value=(U.uT.value+.37)%100;U.uNear.value=camera.near;U.uFar.value=camera.far;U.uOn.value=(typeof scope!=='undefined'&&scope)?0:1;
+  if(U.uAOOn.value>.5){const w=Math.max(1,rb.width>>1),h=Math.max(1,rb.height>>1);if(!aoRT||aoRT.width!==w||aoRT.height!==h){if(aoRT)aoRT.dispose();aoRT=new THREE.WebGLRenderTarget(w,h,{depthBuffer:false,type:THREE.HalfFloatType});}
+    const A=aoMat.uniforms;A.tDepth.value=rb.depthTexture;A.uNear.value=camera.near;A.uFar.value=camera.far;A.uInvP.value.copy(U.uInvP.value);A.uTx.value.set(1/rb.width,1/rb.height);A.uR.value=U.uAOR.value;
+    r.setRenderTarget(aoRT);r.render(aoQuad,aoCam);U.tAO.value=aoRT.texture;U.uAOTx.value.set(1/w,1/h);}
+  if((postFrame++%15)===0&&typeof litMeasure==='function')try{litMeasure(rb.texture);}catch(e){}
+  ShaderPass.prototype.render.call(this,r,wb,rb,dt,m);};
 composer.addPass(farBlur);
 
-const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.95,0.55,0.78);composer.addPass(bloom);composer.addPass(new OutputPass());
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.6,0.5,0.82);composer.addPass(bloom);composer.addPass(new OutputPass());
 const amb=new THREE.AmbientLight(0xffffff,1);scene.add(amb);
 const sun=new THREE.DirectionalLight(0xffffff,2);scene.add(sun,sun.target);
 const rim=new THREE.DirectionalLight(0xffffff,.6);scene.add(rim,rim.target);

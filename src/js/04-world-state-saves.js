@@ -272,7 +272,7 @@ function setTheme(th){
   planetMat.uniforms.uEarth.value=th==='cyber'?0:1;planetMat.uniforms.uNoir.value=NO?1:0;planetMat.uniforms.uDesert.value=DS?1:0;farBlur.uniforms.uNoir.value=NO?1:0;
   /* the city planet ('desert' theme, from when it was sand): a smoggy violet dusk so the neon and the screens glow */
   atmoMat.uniforms.uA.value.set(DS?0x6a2a7a:E?0x7fc4ff:0xff26b3);atmoMat.uniforms.uB.value.set(DS?0x2a6a8a:E?0xe8f6ff:0x19d9ff);
-  bloom.strength=DS?.8:E?.18:.95;bloom.threshold=DS?.82:E?.92:.78;renderer.toneMappingExposure=DS?1.1:E?1:1.15;
+  bloom.strength=DS?.55:E?.14:.6;bloom.threshold=DS?.86:E?.95:.82;renderer.toneMappingExposure=DS?1.1:E?1:1.15;
   amb.color.set(DS?0x9a8ad8:E?0xdfe8ff:0x6b5aa8);amb.intensity=DS?.75:E?1.05:.75;sun.color.set(DS?0xffb88a:E?0xfff0d6:0xc8dcff);sun.intensity=DS?1.5:E?2.6:1.7;rim.color.set(DS?0xff3fb8:E?0xa8d4ff:0xff3fb8);rim.intensity=DS?1.1:E?.5:.7;
   cars.forEach(c=>c.im.visible=!E);clouds.visible=E;giant.visible=!E&&!DS;
   if(!avail(WALL_BY[wallStyle]))wallStyle=WALL_DEF[th];if(!avail(FLOOR_BY[floorStyle]))floorStyle=FLOOR_DEF[th];

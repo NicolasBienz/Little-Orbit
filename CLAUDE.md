@@ -159,6 +159,17 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   `g.userData.cont` via the `miniContent` generator inside `miniCtx`); `orbTick` rebuilds one a few things per frame once `orbFace` turns
   `ORB_REB` away. Sky snapshots retaken every `MINI_EVERY` (20 s, per-world timers), `impPose` keeps them on the moving world. Lite city skylines
   are built all round, one batch per material.
+- 13e lighting (`lightTick` before every composer render): sun shadow map (PCF soft, box round the focus sized from camera distance, texel
+  snapped; `GFX_Q` sizes) with `litSweep` (every .5 s: lit solid meshes cast and receive; ink, see-through, additive, custom shaders don't;
+  transparent lines stop writing depth; Standard materials get `envMapIntensity`); the planet ground samples the same map itself
+  (`planetShadow` in 03, uniforms `uShMap/uShM/uShOn`). Sun strength/colour follow its height in YOUR sky (`dayK`, warm near the horizon)
+  on top of setTheme's per-planet base (captured in `LIT.base` on theme change); `HemisphereLight` along the local up (sky colour / `LIT_GROUND`);
+  PMREM environment of the local sky (`litEnvBuild`, rebuilt as you move round); lamp pool (`LIT_LAMP` types → nearest N point lights,
+  brighter at night); city towers cast shadows through box stand-ins on layer 2 (`litTowerShadows`), the skyline batches don't.
+  Post (farBlur in 00): half-res depth AO (`aoMat`, edge-aware 3×3 blur), haze to the sky colour, sun shafts, debug `uDbg` 1 AO /2 raw;
+  exposure adapts from a 16×16 log-luminance read-back (`litMeasure`, `LIT_KEY` per theme, limited at night). Water reflects the sky
+  (Fresnel) with a sun glint. Settings → Graphics quality (`SET.gfx`, `gfxSet`). Test harness renders: /tmp/tests/lit.py (GFX=medium env for
+  the city: SwiftShader runs out of memory on big shadow passes)
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
   At boot (14) the game reopens `profile.loc` (any world in `WORLDS`), or your new home once `profile.homeBoom`; never Provisional Home after it blew up.
   Worlds with no water (the market planet) give the title rocket a spot a quarter round from the parked rocket (`startIntro`).
