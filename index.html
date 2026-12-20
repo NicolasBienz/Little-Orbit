@@ -8435,14 +8435,14 @@ function adObj(i,port){const L=port?ADSP:ADS,key=(port?'p':'l')+(i%L.length);let
      float sb=floor(f.x*3.);vec3 mk=vec3(sb==0.?1.:0.,sb==1.?1.:0.,sb==2.?1.:0.)*2.2+.12;float gap=smoothstep(.0,.14,f.y)*smoothstep(1.,.86,f.y)*smoothstep(.0,.05,fract(f.x*3.))*smoothstep(1.,.95,fract(f.x*3.));
      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mk*gap,near*.9);
      /* a faint sheen of glass across it and slightly darker edges */vec2 e=abs(vMapUv-.5)*2.;diffuseColor.rgb*=1.-.18*pow(max(e.x,e.y),6.);diffuseColor.rgb+=vec3(.04,.05,.07)*smoothstep(.2,.0,abs(vMapUv.x-vMapUv.y*.6-.35));}`);};
-  m.customProgramCacheKey=()=>'cityled'+W;a.m=m;CITY.ads.push(a);return a;}
+  m.customProgramCacheKey=()=>'cityled'+W;a.m=m;m.onBeforeRender=()=>{a.seen=performance.now();};/* drawn this frame: worth animating */CITY.ads.push(a);return a;}
 function adMat(i,port){return adObj(i,port).m;}
 /* the screens play while you're on the planet: a few redrawn each frame, so every one moves about 10 times a second */
-function cityTick(dt){skyTick();if(!CITY.ads.length)return;CITY.t+=dt;CITY.acc=(CITY.acc||0)+dt;
+function cityTick(dt){skyTick();try{skyCull();hzItems();}catch(e){}if(!CITY.ads.length)return;CITY.t+=dt;CITY.acc=(CITY.acc||0)+dt;
   /* away from the city only the screens you built at home (Neon City branch) play, about 10 times a second */
   if(theme!=='desert'){if(CITY.acc<.1)return;CITY.acc=0;for(const a of CITY.ads)if(a&&a.home){a.draw(a.x,CITY.t,a.W,a.H);a.tex.needsUpdate=true;}return;}
-  if(CITY.acc<.03)return;CITY.acc=0;
-  const n=CITY.ads.length,k=Math.max(1,Math.ceil(n/3));for(let i=0;i<k;i++){const a=CITY.ads[(CITY.rr=((CITY.rr||0)+1)%n)];if(!a)continue;a.draw(a.x,CITY.t,a.W,a.H);a.tex.needsUpdate=true;}}
+  /* only adverts that were on screen in the last half second, each about 12 times a second, at most two per frame */
+  const now=performance.now(),n=CITY.ads.length;let done=0;for(let i=0;i<n&&done<2;i++){const a=CITY.ads[(CITY.rr=((CITY.rr||0)+1)%n)];if(!a||!(now-(a.seen||0)<500)||now-(a.last||0)<80)continue;a.last=now;a.draw(a.x,CITY.t,a.W,a.H);a.tex.needsUpdate=true;done++;}}
 /* a screen on a wall: a dark bezel of LED panels with seams, brackets, a little catwalk with spotlights under big ones */
 function cityScreen(g,w,h,ad,x,y,z,ry,port){const s=new THREE.Group();s.position.set(x,y,z);s.rotation.y=ry;g.add(s);
   bx(s,w+.5,h+.5,.35,FRAME_M,0,0,-.18);const k=new THREE.Mesh(BOX,CITY_INK);k.scale.set(w+.66,h+.66,.5);k.position.z=-.18;s.add(k);
@@ -8630,14 +8630,32 @@ function skyGroup(sky,Rr,cull,lite,items){const bins=new Map(),mw=new THREE.Matr
   /* the plaza towers ('ctower' things) are drawn the same way */
   for(const it of Object.values(items||{}))if(it.type==='ctower'){const p=new V3(...it.p).normalize(),f=new V3(...it.f),e0=basisAt(p)[0];
     specs.push({p,a:Math.atan2(new V3().crossVectors(e0,f).dot(p),e0.dot(f))-Math.PI/2,w:it.w||8,d:it.d||it.w||8,h:it.h||30,v:it.v||0,seed:it.seed||0,scr:it.scr||[],blade:it.blade});}
-  for(const o of specs){if(cull&&o.p.y<MINI_CULL-.05)continue;if(lite){o.lite=1;o.scr=[];}const g=new THREE.Group();towerBuild(g,o);
-    const e=basisAt(o.p)[0].applyAxisAngle(o.p,o.a),ez=new V3().crossVectors(e,o.p).normalize();g.matrix.makeBasis(e,o.p,ez).setPosition(o.p.clone().multiplyScalar(Rr-.05));g.matrixAutoUpdate=false;g.updateMatrixWorld(true);
-    /* six patches of the planet (by its biggest axis), so the far side can be skipped */
-    const ax=Math.abs(o.p.x)>Math.abs(o.p.y)?(Math.abs(o.p.x)>Math.abs(o.p.z)?0:2):(Math.abs(o.p.y)>Math.abs(o.p.z)?1:2),ck=lite?0:ax*2+(o.p.getComponent(ax)>0?1:0);/* far-off copies: one batch per material */
-    g.traverse(m=>{if(!m.isMesh)return;const k=ck+'|'+m.geometry.uuid+'|'+m.material.uuid;let b=bins.get(k);if(!b){b={geo:m.geometry,mat:m.material,a:[]};bins.set(k,b);}
-      for(const v of m.matrixWorld.elements)b.a.push(v);});}
-  const out=new THREE.Group();for(const b of bins.values()){const n=b.a.length/16,im=new THREE.InstancedMesh(b.geo,b.mat,n);im.instanceMatrix.array.set(b.a);im.instanceMatrix.needsUpdate=true;
-    im.computeBoundingSphere();im.receiveShadow=true;if(!lite){im.userData.noShadow=1;im.userData.recvShadow=1;}/* shadows come from box stand-ins near you (litTowerShadows, 13e) */out.add(im);}return out;}
+  /* on its own planet the skyline is cut into 54 patches (each side of a cube, 3×3), each with a full and a plain far version:
+     skyCull (every frame) hides patches below your horizon and swaps far ones for the plain version. Far-off copies: one batch per material */
+  const cells=new Map();
+  const addTo=(ck,lod,g)=>g.traverse(m=>{if(!m.isMesh)return;const k=ck+'|'+lod+'|'+m.geometry.uuid+'|'+m.material.uuid;let b=bins.get(k);if(!b){b={geo:m.geometry,mat:m.material,a:[],ck,lod};bins.set(k,b);}for(const v of m.matrixWorld.elements)b.a.push(v);});
+  for(const o of specs){if(cull&&o.p.y<MINI_CULL-.05)continue;if(lite){o.lite=1;o.scr=[];}
+    const e=basisAt(o.p)[0].applyAxisAngle(o.p,o.a),ez=new V3().crossVectors(e,o.p).normalize(),place=g=>{g.matrix.makeBasis(e,o.p,ez).setPosition(o.p.clone().multiplyScalar(Rr-.05));g.matrixAutoUpdate=false;g.updateMatrixWorld(true);};
+    const g=new THREE.Group();towerBuild(g,o);place(g);
+    if(lite){addTo(0,0,g);continue;}
+    const ax=Math.abs(o.p.x)>Math.abs(o.p.y)?(Math.abs(o.p.x)>Math.abs(o.p.z)?0:2):(Math.abs(o.p.y)>Math.abs(o.p.z)?1:2),m=Math.abs(o.p.getComponent(ax)),a1=(ax+1)%3,a2=(ax+2)%3;
+    const iu=Math.min(2,Math.floor((o.p.getComponent(a1)/m+1)/2*3)),iv=Math.min(2,Math.floor((o.p.getComponent(a2)/m+1)/2*3)),ck=((ax*2+(o.p.getComponent(ax)>0?1:0))*9+iu*3+iv)+1;
+    let C=cells.get(ck);if(!C){C={dirs:[],h:0};cells.set(ck,C);}C.dirs.push(o.p.clone());C.h=Math.max(C.h,o.h+10);/* rooftop signs and holograms stand above the roof */
+    addTo(ck,0,g);const gl=new THREE.Group();towerBuild(gl,Object.assign({},o,{lite:1,scr:[]}));place(gl);addTo(ck,1,gl);}
+  /* each patch: its middle, how wide it is (an angle) and its tallest tower */
+  for(const C of cells.values()){const c=new V3();C.dirs.forEach(d=>c.add(d));c.normalize();let a=0;for(const d of C.dirs)a=Math.max(a,d.angleTo(c));C.c=c;C.a=a+.03;delete C.dirs;}
+  const out=new THREE.Group();out.userData.cells=cells;for(const b of bins.values()){const n=b.a.length/16,im=new THREE.InstancedMesh(b.geo,b.mat,n);im.instanceMatrix.array.set(b.a);im.instanceMatrix.needsUpdate=true;
+    im.computeBoundingSphere();im.receiveShadow=true;if(!lite){im.userData.noShadow=1;im.userData.recvShadow=1;im.userData.cell=cells.get(b.ck);im.userData.lod=b.lod;}/* shadows come from box stand-ins near you (litTowerShadows, 13e) */out.add(im);}return out;}
+/* what you can see from the camera: things past the planet's edge (below your horizon) aren't drawn. hz(c): the angle round the
+   planet from the point under the camera to its horizon; something h metres tall stays in view up to hz + acos(R/(R+h)) beyond */
+var SKY_FULL=130;
+function hzAngle(r){return Math.acos(Math.min(1,R/Math.max(r,R)));}
+function skyCull(){if(!CSKY.g)return;const cp=camera.position,rc=cp.length(),cu=cp.clone().divideScalar(rc||1),hc=hzAngle(rc);
+  for(const im of CSKY.g.children){const C=im.userData.cell;if(!C)continue;
+    if(C.f!==CSKY.frame){C.f=CSKY.frame;const ang=Math.acos(Math.max(-1,Math.min(1,cu.dot(C.c))));C.vis=ang-C.a<hc+hzAngle(R+C.h)+.02;
+      const near=Math.max(0,ang-C.a)*R;C.full=C.vis&&Math.hypot(near,Math.max(0,rc-R-C.h))<SKY_FULL;}
+    im.visible=C.vis&&(im.userData.lod===1?!C.full:C.full);}
+  CSKY.frame=(CSKY.frame||0)+1;}
 function skyAddBox(c,a,w,d){/* a footprint for bumping into: centre, its axis along the ground, half sizes */const e=basisAt(c)[0].applyAxisAngle(c,a),ez=new V3().crossVectors(c,e).normalize();
   const B={c:c.clone(),e,ez,hw:w/2+.6,hd:d/2+.6},s=CSKY.cell,k=(v)=>Math.floor(v*R/s);
   const key=[k(c.x),k(c.y),k(c.z)].join(',');const l=CSKY.grid.get(key)||[];l.push(B);CSKY.grid.set(key,l);}
@@ -8893,6 +8911,20 @@ function mshopBuy(kind,k,n){const p=(kind==='r'?mshopResPrice(k):mshopItemPrice(
   state.credits-=p;if(kind==='r'){profile.res[k]=(profile.res[k]||0)+n;saveProfile();try{renderInv();renderHot&&(hotSig='',renderHot());}catch(e){}}
   else{state.storage[k]=(state.storage[k]||0)+n;try{save();}catch(e){}}
   try{sample('celebration-popper',{g:.25,rate:1.4});}catch(e){}toast(`Bought ${n>1?n+' × ':''}${kind==='r'?(INV.find(x=>x[0]===k)?.[1]||k):ITEM_BY[k].name} for ₵${fmt(p)}`,true);mshopRender();}
+
+/* street things (signs, billboards, shops, your lot's walls and floors) below your horizon aren't drawn either; sticks, pebbles
+   and plants only within 60 m. Only on planets big enough for it to matter. Whatever this hides it shows again itself */
+var HZ_FAR={stick:60,pebble:60,wplant:60,flowers:60,csale:160,cshop:140,pine:260,boulder:260};/* how far each kind of thing is drawn at all (metres) */
+function hzItems(){if(R<60){if(HZ_ITEMS_ON){HZ_ITEMS_ON=false;for(const m of[objs.items,objs.walls,objs.floors,objs.lots])for(const o of m.values())if(o.userData.hzOff){o.userData.hzOff=0;o.visible=true;}}return;}
+  HZ_ITEMS_ON=true;const cp=camera.position,rc=cp.length(),cu=cp.clone().divideScalar(rc||1),hc=hzAngle(rc),tmp=new V3();
+  for(const m of[objs.items,objs.walls,objs.floors,objs.lots]){if(!showAll&&m!==objs.items)continue;/* storeys are being shown/hidden by the lot view: leave those alone */
+   for(const[k,o]of m){let U=o.userData;if(m===objs.items&&!showAll&&state.items[k]&&state.items[k].lot)continue;
+    if(U.hzD==null){const b=new THREE.Box3().setFromObject(o);if(b.isEmpty()){U.hzD=false;continue;}const c=b.getCenter(new V3());U.hzD=c.clone().normalize();U.hzR=b.getSize(tmp).length()/2;U.hzH=Math.max(1,c.length()+U.hzR-R);
+      const rec=m===objs.items&&state.items[k];U.hzFar=(rec&&HZ_FAR[rec.type])||0;}
+    if(!U.hzD)continue;const ang=Math.acos(Math.max(-1,Math.min(1,cu.dot(U.hzD))))-U.hzR/R;let show=ang<hc+hzAngle(R+U.hzH)+.02;
+    if(show&&U.hzFar)show=U.hzD.clone().multiplyScalar(R).distanceTo(cp)<U.hzFar;
+    if(!show&&o.visible){o.visible=false;U.hzOff=1;}else if(show&&U.hzOff){U.hzOff=0;o.visible=true;}}}}
+var HZ_ITEMS_ON=false;
 /* ---------- the solar system: every world orbits one sun (ORB.S), on its own circle, the far ones slower (Kepler-ish:
    period ∝ radius^1.5), and spins on its own tilted axis. The world you're on stays put at the centre of the scene, so the
    others are drawn where they are now relative to it (orbRel, which posOf uses). Time is the real clock, so every visit and

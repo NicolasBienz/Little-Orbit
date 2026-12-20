@@ -128,7 +128,10 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   `storeSignNear`/`storeBuy`, one per player; `storeCheck` puts back changes outside your lot). The skyline (`st.sky`, ~1400 compact
   towers) and the ctower things are drawn instanced by `skyGroup` (towerBuild parts → InstancedMesh per patch+geometry+material;
   facades get UVs from instance scale, `sizedUV`), mounted by `skyTick` (`CSKY`), bumped into via `cityPen` (in fpBlocked); minis
-  get a lite version. Screens: canvases `ADS` (640×360) / `ADSP` (portrait), `adObj` with an LED sub-pixel shader, redrawn round
+  get a lite version. Drawing only what you can see: on its own planet the skyline is 54 patches (cube side 3×3) × full/plain versions (`skyGroup` cells;
+  `skyCull` each frame hides patches below your horizon (`hzAngle`) and shows full detail only within `SKY_FULL` 130 m); `hzItems` hides items, walls,
+  floors and lots below the horizon on any planet with R ≥ 60, and per-type beyond `HZ_FAR` metres; adverts redraw only if drawn in the last .5 s
+  (`a.seen` from the material's onBeforeRender), ~12×/s, two per frame. Screens: canvases `ADS` (640×360) / `ADSP` (portrait), `adObj` with an LED sub-pixel shader, redrawn round
   robin in `cityTick`; `cityScreen` adds bezel/seams/catwalk; blade signs `BLADE_MS`. Helpers there are functions/vars: commit runs at boot
 - Market shops (end of 13c): a 'cshop' counter in front of every plaza tower (`storeShops`, added once per save, `st.shopsV`), kind `rec.shop`
   → `MSHOPS` (8 shops, one per planet/theme: name, icon, colour, keeper tint, greeting, `res` materials, `items` things). The keeper is the alien
