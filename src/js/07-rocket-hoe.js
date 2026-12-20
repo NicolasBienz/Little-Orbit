@@ -18,7 +18,7 @@ function enterRocketNow(){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R
   rkInside={mdl,p:fp.p.clone(),y:fp.y,o:R0.o,tp0:!!fp.tp};fp.inRocket=1;/* you always climb in looking through your own eyes; P still gives the outside view */fp.tp=false;camera.near=.01;camera.updateProjectionMatrix();
   /* the metal cabin below replaces the model's own interior: keep only the porthole */
   R0.o.traverse(m=>{if((m.isMesh||m.isLine)&&m.name!=='GlassCracked'&&m.name!=='MetalRim'&&m.name!=='GlassReal'){m.userData.hidIn=m.visible;m.visible=false;}});
-  document.body.classList.add('inrocket');lockPointer();rkInside.pitch=-.45;mountScreen(mdl);mountEngine(mdl);mountCabin(mdl);rkInside.yaw=-.22;renderCock();toast('Look around with the mouse · aim the dot at a screen button and click · P outside view · E climb out',true);
+  document.body.classList.add('inrocket');lockPointer();rkInside.pitch=-.45;mountScreen(mdl);mountEngine(mdl);mountCabin(mdl);rkInside.yaw=-.22;renderCock();toast('Look around with the mouse · aim the dot at a screen button and click · P outside view · E climb out'+(CAB.two?' · Space climb the ladder':''),true);
   try{PSND.creak(0);PSND.thunk(.1);}catch(e){}}
 function exitRocket(){if(!rkInside)return;$('engPanel').hidden=true;$('rhint').hidden=true;ENG.aim=false;unmountScreen();unmountEngine();unmountCabin();rkInside.o.traverse(m=>{if(m.isMesh&&m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});
   const mdl=rkInside.mdl;fp.p.copy(rkInside.p);fp.y=rkInside.y;fp.vy=0;fp.inRocket=0;fp.tp=rkInside.tp0;/* back to the view you had before climbing in */rkInside=null;camera.near=.1;camera.updateProjectionMatrix();document.body.classList.remove('inrocket');$('rcock').hidden=true;canvas.focus();
@@ -36,15 +36,15 @@ function rocketCam(){const m=rkInside.mdl,R0=rkInside;m.updateMatrixWorld(true);
   if(out!==R0.out){R0.out=out;R0.o.traverse(o=>{if(o.isMesh&&o.userData.hidIn!=null)o.visible=out?o.userData.hidIn:false;});camera.near=out?.1:.01;camera.updateProjectionMatrix();}
   const yw=R0.yaw||0,pt=R0.pitch||0,up=m.localToWorld(new V3(0,1,0)).sub(m.localToWorld(new V3(0,0,0))).normalize();
   if(out){/* outside: orbit the rocket */const c=m.localToWorld(new V3(0,.75,0)),off=new V3(Math.sin(yw)*5.5,2+pt*6,Math.cos(yw)*5.5),pos=m.localToWorld(off.add(new V3(0,0,0)));camera.position.copy(pos);camera.up.copy(up);camera.lookAt(c);return;}
-  if(document.pointerLockElement===canvas&&!ENG.cine)screenHover(innerWidth/2,innerHeight/2);
+  if(document.pointerLockElement===canvas&&!ENG.cine&&!CAB.deck&&!CAB.climb)screenHover(innerWidth/2,innerHeight/2);
   {const on=engAimed();if(on!==ENG.aim){ENG.aim=on;$('rhint').hidden=!on;}}
-  const eye=m.localToWorld(CK_EYE.clone()),dir=new V3(Math.sin(yw)*Math.cos(pt),Math.sin(pt),Math.cos(yw)*Math.cos(pt)),look=m.localToWorld(CK_EYE.clone().add(dir));
+  const cl=rkClimbLook(),yw2=cl?cl.yaw:yw,pt2=cl?cl.pt:pt,E=rkEyeNow(),eye=m.localToWorld(E.clone()),dir=new V3(Math.sin(yw2)*Math.cos(pt2),Math.sin(pt2),Math.cos(yw2)*Math.cos(pt2)),look=m.localToWorld(E.clone().add(dir));
   camera.position.copy(eye);camera.up.copy(up);camera.lookAt(look);}
 function rocketLook(dx,dy){if(!rkInside)return;const k=.004,out=!!fp.tp;const sens=.0028*(SET.sens||100)/100;rkInside.yaw=out?(rkInside.yaw||0)-dx*k:Math.max(-2.5,Math.min(2.5,(rkInside.yaw||0)-dx*sens));rkInside.pitch=Math.max(out?-.3:-1.3,Math.min(out?.6:1.2,(rkInside.pitch||0)-dy*(out?k:sens)));}
 /* ---------- the cabin from the inside: dented, riveted steel, scorched and rusted after the crash ---------- */
 const CAB={g:null,fx:[],t:0,last:0,sparks:null,steam:[],gauges:[],lampM:null},CAB_C=new V3(0,0,.18),CAB_R=.37,CAB_Y0=.12,CAB_Y1=1.0;
 /* the cabin lights live in the scene all the time (switching lights on and off makes every material rebuild); they're only bright while you're inside */
-const cabLight=new THREE.PointLight(0xffdcae,0,1.6,2),cabRed=new THREE.PointLight(0xff2a1a,0,1.4,2);scene.add(cabLight,cabRed);
+const cabLight=new THREE.PointLight(0xffdcae,0,1.6,2),cabRed=new THREE.PointLight(0xff2a1a,0,1.4,2),cabUp=new THREE.PointLight(0xfff0d8,0,1.8,2);scene.add(cabLight,cabRed,cabUp);
 function cabCanvas(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return c;}
 const cRnd=(a,b)=>a+Math.random()*(b-a);
 /* the wall plates: drawn twice from the same random seed-free layout, once in colour and once as a height map for the bump */
@@ -78,14 +78,14 @@ function cabGaugeTex(n){return new THREE.CanvasTexture(cabCanvas(128,128,(x)=>{x
     for(let i=0;i<=10;i++){const a=Math.PI*.75+i/10*Math.PI*1.5;x.beginPath();x.moveTo(64+Math.cos(a)*48,64+Math.sin(a)*48);x.lineTo(64+Math.cos(a)*56,64+Math.sin(a)*56);x.stroke();}
     x.fillStyle='#b32';x.beginPath();x.arc(64,64,52,Math.PI*1.95,Math.PI*2.25);x.lineTo(64,64);x.fill();x.fillStyle='#222';x.font='bold 16px monospace';x.textAlign='center';x.fillText(['FUEL','PSI','TEMP'][n],64,96);
     /* cracked glass */x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=1.2;const cx=cRnd(40,88),cy=cRnd(40,80);for(let k=0;k<7;k++){const a=cRnd(0,7);x.beginPath();x.moveTo(cx,cy);let px=cx,py=cy;for(let s=0;s<3;s++){px+=Math.cos(a+cRnd(-.4,.4))*cRnd(10,22);py+=Math.sin(a+cRnd(-.4,.4))*cRnd(10,22);x.lineTo(px,py);}x.stroke();}}));}
-function mountCabin(mdl){unmountCabin();const g=new THREE.Group();g.position.copy(CAB_C);
+function mountCabin(mdl){unmountCabin();const g=new THREE.Group();g.position.copy(CAB_C);const two=rkTwo(mdl);CAB.two=two;CAB.deck=0;
   const T=CAB.tex||(CAB.tex=cabWallTex()),MET=new THREE.MeshStandardMaterial({map:T.map,bumpMap:T.bump,bumpScale:2.2,metalness:.45,roughness:.55,side:THREE.BackSide}),
     STEEL=new THREE.MeshStandardMaterial({color:0x7d858d,metalness:.6,roughness:.4}),DARK=new THREE.MeshStandardMaterial({color:0x2c3035,metalness:.5,roughness:.6}),RUST=new THREE.MeshStandardMaterial({color:0x7a4426,metalness:.2,roughness:.9});
   /* the curved wall, open at the front where the porthole is */
-  const H=CAB_Y1-CAB_Y0,win=.86,front=Math.PI/2;/* three's cylinder: theta 0 points at +z... measured from +z toward +x */
+  const H=(two?RK_UP_Y0:CAB_Y1)-CAB_Y0,win=.86,front=Math.PI/2;/* three's cylinder: theta 0 points at +z... measured from +z toward +x */
   const band=(y0,y1,t0,tl)=>{const geo=new THREE.CylinderGeometry(CAB_R,CAB_R,y1-y0,48,4,true,t0,tl);const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++){uv.setX(i,(t0+uv.getX(i)*tl)/(Math.PI*2));uv.setY(i,((y0-CAB_Y0)+uv.getY(i)*(y1-y0))/H);}
     const m=new THREE.Mesh(geo,MET);m.position.y=(y0+y1)/2;g.add(m);return m;};
-  band(CAB_Y0,.2,0,Math.PI*2);band(.2,.93,win,Math.PI*2-2*win);band(.93,CAB_Y1,0,Math.PI*2);
+  band(CAB_Y0,.2,0,Math.PI*2);band(.2,.93,win,Math.PI*2-2*win);band(.93,two?RK_UP_Y0:CAB_Y1,0,Math.PI*2);
   /* a flat bulkhead in front, with a round bolted frame around the porthole */
   {const PZ=.41-CAB_C.z,sh=new THREE.Shape();sh.moveTo(-.31,.2);sh.lineTo(.31,.2);sh.lineTo(.31,.935);sh.lineTo(-.31,.935);sh.closePath();const hl=new THREE.Path();hl.absarc(0,.56,.2,0,Math.PI*2,true);sh.holes.push(hl);
     const geo=new THREE.ShapeGeometry(sh,48),uv=geo.attributes.uv,ps=geo.attributes.position;for(let i=0;i<uv.count;i++){uv.setX(i,.45+ps.getX(i)/(2*Math.PI*CAB_R));uv.setY(i,(ps.getY(i)-CAB_Y0)/H);}
@@ -93,9 +93,10 @@ function mountCabin(mdl){unmountCabin();const g=new THREE.Group();g.position.cop
     const fr=new THREE.Mesh(new THREE.TorusGeometry(.205,.014,10,48),STEEL);fr.position.set(0,.56,PZ-.006);g.add(fr);
     for(let i=0;i<14;i++){const a=i/14*Math.PI*2,b=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.01,6),STEEL);b.rotation.x=Math.PI/2;b.position.set(Math.cos(a)*.232,.56+Math.sin(a)*.232,PZ-.006);g.add(b);}}
   /* domed ceiling with a hatch, and a tread-plate floor */
+  if(two)cabUpperDeck(g,STEEL,RUST);else{
   const dome=new THREE.Mesh(new THREE.SphereGeometry(CAB_R,40,12,0,Math.PI*2,0,Math.PI/2),MET);dome.scale.y=.35;dome.position.y=CAB_Y1;g.add(dome);
   const hatch=new THREE.Mesh(new THREE.TorusGeometry(.1,.012,8,32),STEEL);hatch.rotation.x=Math.PI/2;hatch.position.y=CAB_Y1+.115;g.add(hatch);
-  const wheelH=new THREE.Mesh(new THREE.TorusGeometry(.05,.006,6,24),RUST);wheelH.rotation.x=Math.PI/2;wheelH.position.y=CAB_Y1+.11;g.add(wheelH);
+  const wheelH=new THREE.Mesh(new THREE.TorusGeometry(.05,.006,6,24),RUST);wheelH.rotation.x=Math.PI/2;wheelH.position.y=CAB_Y1+.11;g.add(wheelH);}
   const floor=new THREE.Mesh(new THREE.CircleGeometry(CAB_R,40),new THREE.MeshStandardMaterial({map:cabPlateTex(),metalness:.5,roughness:.6}));floor.rotation.x=-Math.PI/2;floor.position.y=CAB_Y0+.002;g.add(floor);
   /* ribs and stringers */
   for(const y of[.2,.93]){const r=new THREE.Mesh(new THREE.TorusGeometry(CAB_R-.006,.01,6,64),STEEL);r.rotation.x=Math.PI/2;r.position.y=y;g.add(r);}
@@ -133,13 +134,82 @@ function mountCabin(mdl){unmountCabin();const g=new THREE.Group();g.position.cop
   g.traverse(o=>{if(o.isMesh)o.raycast=()=>{};});/* never in the way of the screen's buttons */
     /* you, sitting behind the porthole: only shown when the camera is outside, so your face peers out of the window */
   if(TOON.tpl){const me=newToon();me.root.scale.setScalar(.38);me.root.position.set(0,CAB_Y0-.02,-.02);g.add(me.root);me.root.visible=false;CAB.me=me;}
-  mdl.add(g);CAB.g=g;CAB.last=performance.now();cabLight.intensity=.55;cabRed.intensity=0;}
-function unmountCabin(){document.body.classList.remove('rkout');CAB.out=undefined;if(CAB.g){CAB.g.parent?.remove(CAB.g);CAB.g=null;}CAB.steam.forEach(s=>s.parent?.remove(s));CAB.steam=[];cabLight.intensity=0;cabRed.intensity=0;}
+  mdl.add(g);CAB.g=g;CAB.last=performance.now();cabLight.intensity=.55;cabRed.intensity=0;cabUp.intensity=two?.45:0;}
+/* ---------- the level 3 rocket's second deck: a clean new cabin above the old one, a ladder up through a round hatch,
+   and a passenger seat behind its own porthole (RK_UP_Y). Space climbs up or down (rkClimb) ---------- */
+function cabUpperDeck(g,STEEL,RUST){const Y0=RK_UP_Y0,Y1=RK_UP_CEIL,H=Y1-Y0,PZ=.41-CAB_C.z,LX=RK_LAD.x,LZ=RK_LAD.z,HR=.105,win=.86;
+  const T=CAB.upTex||(CAB.upTex=cabUpTex()),WALL=new THREE.MeshStandardMaterial({map:T,metalness:.35,roughness:.5,side:THREE.BackSide}),
+    PLATE=new THREE.MeshStandardMaterial({map:cabPlateTex(),metalness:.5,roughness:.6}),BRASS=new THREE.MeshStandardMaterial({color:0xc49a3a,metalness:.7,roughness:.35});
+  const band=(y0,y1,t0,tl)=>{const geo=new THREE.CylinderGeometry(CAB_R,CAB_R,y1-y0,48,2,true,t0,tl),uv=geo.attributes.uv;for(let i=0;i<uv.count;i++){uv.setX(i,(t0+uv.getX(i)*tl)/(Math.PI*2)*3);uv.setY(i,((y0-Y0)+uv.getY(i)*(y1-y0))/H);}
+    const m=new THREE.Mesh(geo,WALL);m.position.y=(y0+y1)/2;g.add(m);};
+  band(Y0,Y0+.08,0,Math.PI*2);band(Y0+.08,Y1-.03,win,Math.PI*2-2*win);band(Y1-.03,Y1,0,Math.PI*2);
+  /* front bulkhead round the upper porthole */
+  {const sh=new THREE.Shape();sh.moveTo(-.31,Y0+.08);sh.lineTo(.31,Y0+.08);sh.lineTo(.31,Y1-.025);sh.lineTo(-.31,Y1-.025);sh.closePath();const hl=new THREE.Path();hl.absarc(0,RK_UP_Y,.2,0,Math.PI*2,true);sh.holes.push(hl);
+    const geo=new THREE.ShapeGeometry(sh,48),uv=geo.attributes.uv,ps=geo.attributes.position;for(let i=0;i<uv.count;i++){uv.setX(i,1.35+ps.getX(i)/(2*Math.PI*CAB_R)*3);uv.setY(i,(ps.getY(i)-Y0)/H);}
+    const bh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:T,metalness:.35,roughness:.5,side:THREE.DoubleSide}));bh.position.z=PZ;g.add(bh);
+    const fr=new THREE.Mesh(new THREE.TorusGeometry(.205,.016,10,48),BRASS);fr.position.set(0,RK_UP_Y,PZ-.006);g.add(fr);
+    for(let i=0;i<12;i++){const a=i/12*Math.PI*2,b=new THREE.Mesh(new THREE.SphereGeometry(.009,8,6),BRASS);b.position.set(Math.cos(a)*.235,RK_UP_Y+Math.sin(a)*.235,PZ-.006);g.add(b);}}
+  /* dome ceiling with a lamp */
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(CAB_R,40,12,0,Math.PI*2,0,Math.PI/2),WALL);dome.scale.y=.3;dome.position.y=Y1;g.add(dome);
+  {const lamp=new THREE.Mesh(new THREE.SphereGeometry(.045,16,10,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xfff3d6,emissive:0xffe6b0,emissiveIntensity:1}));lamp.rotation.x=Math.PI;lamp.position.set(0,Y1+.1,.05);g.add(lamp);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.046,.006,6,24),BRASS);ring.rotation.x=Math.PI/2;ring.position.copy(lamp.position);g.add(ring);}
+  /* the deck between the two floors: tread plate on top, steel underneath, a round hole for the ladder */
+  {const sh=new THREE.Shape();sh.absarc(0,0,CAB_R,0,Math.PI*2,false);const hl=new THREE.Path();hl.absarc(LX,-LZ,HR,0,Math.PI*2,true);sh.holes.push(hl);
+    const top=new THREE.Mesh(new THREE.ShapeGeometry(sh,48),PLATE);top.rotation.x=-Math.PI/2;top.position.y=Y0+.002;g.add(top);
+    const bot=new THREE.Mesh(new THREE.ShapeGeometry(sh,48),new THREE.MeshStandardMaterial({color:0x5b6168,metalness:.5,roughness:.6,side:THREE.BackSide}));bot.rotation.x=-Math.PI/2;bot.position.y=Y0-.1;g.add(bot);
+    const well=new THREE.Mesh(new THREE.CylinderGeometry(HR,HR,.1,32,1,true),new THREE.MeshStandardMaterial({color:0x4a5056,metalness:.5,roughness:.6,side:THREE.DoubleSide}));well.position.set(LX,Y0-.05,LZ);g.add(well);
+    for(const y of[Y0+.004,Y0-.1]){const r=new THREE.Mesh(new THREE.TorusGeometry(HR+.006,.01,8,32),y>Y0?BRASS:STEEL);r.rotation.x=Math.PI/2;r.position.set(LX,y,LZ);g.add(r);}
+    /* the hatch lid, swung open against the wall */
+    const lid=new THREE.Group();lid.position.set(LX,Y0+.01,LZ-HR);const disc=new THREE.Mesh(new THREE.CylinderGeometry(HR+.01,HR+.01,.016,32),STEEL);disc.position.set(0,HR+.01,0);disc.rotation.x=Math.PI/2;lid.add(disc);
+    const wh=new THREE.Mesh(new THREE.TorusGeometry(.05,.007,6,24),RUST);wh.position.set(0,HR+.01,.012);lid.add(wh);lid.rotation.x=-.18;g.add(lid);}
+  /* ribs and stringers, a little cleaner than downstairs */
+  for(const y of[Y0+.08,Y1-.03]){const r=new THREE.Mesh(new THREE.TorusGeometry(CAB_R-.006,.01,6,64),STEEL);r.rotation.x=Math.PI/2;r.position.y=y;g.add(r);}
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2+.31;if(Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<win+.05)continue;const b=new THREE.Mesh(new THREE.BoxGeometry(.022,H,.014),STEEL);b.position.set(Math.sin(a)*(CAB_R-.008),Y0+H/2,Math.cos(a)*(CAB_R-.008));b.rotation.y=a;g.add(b);}
+  /* the ladder: from the lower floor up through the hatch, rails sticking out above it to hold on to */
+  {const y0=CAB_Y0,y1=Y0+.3,lz=LZ-.05,rail=x=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,y1-y0,8),STEEL);m.position.set(LX+x,(y0+y1)/2,lz);g.add(m);};rail(-.055);rail(.055);
+    for(let y=y0+.09;y<y1-.05;y+=.09){const r=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.11,6),BRASS);r.rotation.z=Math.PI/2;r.position.set(LX,y,lz);g.add(r);}
+    for(const x of[-.055,.055]){const t=new THREE.Mesh(new THREE.TorusGeometry(.03,.009,6,12,Math.PI),STEEL);t.position.set(LX+x,y1,lz+.03);t.rotation.y=Math.PI/2;g.add(t);}}
+  /* the passenger seat, facing its porthole, with a seat belt and a little brass plate */
+  {const st=new THREE.Group();st.position.set(0,Y0,-.02);g.add(st);const CUSH=new THREE.MeshStandardMaterial({color:0x2c78c8,roughness:.7});
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(.03,.05,.14,12),STEEL);base.position.y=.07;st.add(base);
+    const seat=new THREE.Mesh(new THREE.BoxGeometry(.2,.045,.17),CUSH);seat.position.y=.16;st.add(seat);
+    const back=new THREE.Mesh(new THREE.BoxGeometry(.2,.22,.045),CUSH);back.position.set(0,.28,-.13);back.rotation.x=-.12;st.add(back);
+    for(const x of[-.11,.11]){const arm=new THREE.Mesh(new THREE.BoxGeometry(.025,.025,.15),STEEL);arm.position.set(x,.22,0);st.add(arm);}
+    CAB.upSeat=st;}
+  {const c=cabCanvas(256,64,(x,W,H)=>{x.fillStyle='#c49a3a';x.fillRect(0,0,W,H);x.strokeStyle='#5a4210';x.lineWidth=6;x.strokeRect(4,4,W-8,H-8);x.fillStyle='#3a2a08';x.font='bold 30px monospace';x.textAlign='center';x.textBaseline='middle';x.fillText('PASSENGER',W/2,H/2+2);});
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const a=Math.PI*.62,pl=new THREE.Mesh(new THREE.PlaneGeometry(.16,.04),new THREE.MeshStandardMaterial({map:t,metalness:.5,roughness:.4}));
+    pl.position.set(Math.sin(a)*(CAB_R-.02),Y0+.5,Math.cos(a)*(CAB_R-.02));pl.rotation.y=a+Math.PI;g.add(pl);}
+  /* a porthole-side cubby: a thermos and a folded map, so it looks lived in */
+  {const a=-Math.PI*.55,sh=new THREE.Mesh(new THREE.BoxGeometry(.16,.012,.07),STEEL);sh.position.set(Math.sin(a)*(CAB_R-.04),Y0+.34,Math.cos(a)*(CAB_R-.04));sh.rotation.y=a;g.add(sh);
+    const th=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.07,12),new THREE.MeshStandardMaterial({color:0xc83a24,roughness:.5}));th.position.copy(sh.position).add(new V3(0,.04,0));g.add(th);
+    const mp=new THREE.Mesh(new THREE.BoxGeometry(.06,.008,.045),new THREE.MeshStandardMaterial({color:0xe8dcb0,roughness:.9}));mp.position.copy(sh.position).add(new V3(.04*Math.cos(a),.011,-.04*Math.sin(a)));mp.rotation.y=a+.3;g.add(mp);}}
+function cabUpTex(){/* fresh riveted panels, cream and pale steel: the new deck hasn't crashed anywhere yet */
+  const c=cabCanvas(512,256,(x,W,H)=>{x.fillStyle='#a9b0b6';x.fillRect(0,0,W,H);
+    for(let i=0;i<4;i++)for(let j=0;j<2;j++){const px=i*128,py=j*128;x.fillStyle=j?'#9aa2a9':'#b4bac0';x.fillRect(px+4,py+4,120,120);x.strokeStyle='#6c747b';x.lineWidth=3;x.strokeRect(px+3,py+3,122,122);
+      x.fillStyle='rgba(255,255,255,.25)';x.fillRect(px+6,py+6,116,3);for(let k=0;k<6;k++)for(const ry of[py+12,py+116]){x.fillStyle='#7e868d';x.beginPath();x.arc(px+12+k*20.8,ry,3.2,0,7);x.fill();x.fillStyle='rgba(255,255,255,.6)';x.beginPath();x.arc(px+11+k*20.8,ry-1,1.2,0,7);x.fill();}}
+    x.fillStyle='#e8e0cc';x.fillRect(0,118,W,20);x.fillStyle='#c8462c';x.fillRect(0,124,W,8);});
+  const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}
+/* where your eyes are inside the rocket (model units): in the pilot's seat, in the passenger seat, or on the ladder in between */
+const UP_EYE=new V3(0,RK_UP_Y+.04,.15);
+function rkEyeNow(){const C=CAB.climb;if(!C)return CAB.deck?UP_EYE.clone():CK_EYE.clone();
+  const k=Math.min(1,(performance.now()-C.t0)/C.dur),P=C.pts,seg=[.22,.8,1];let i=0;while(i<2&&k>seg[i])i++;const a=i?seg[i-1]:0,u=(k-a)/(seg[i]-a),e=u*u*(3-2*u);
+  const p=P[i].clone().lerp(P[i+1],e);if(i===1)p.y+=Math.sin(u*Math.PI*6)*.012;/* a little bob on every rung */return p;}
+function rkClimb(){if(!CAB.two||CAB.climb||!rkInside||rkInside.out||ENG.cine)return;const up=!CAB.deck,lad=CAB_C.clone().add(new V3(RK_LAD.x,0,RK_LAD.z+.04)),
+    lo=CK_EYE.clone(),loF=new V3(lad.x,CK_EYE.y-.02,lad.z),hiF=new V3(lad.x,RK_UP_Y0+.42,lad.z),hi=UP_EYE.clone();
+  const pts=up?[lo,loF,hiF,hi]:[hi,hiF,loF,lo],y0=rkInside.yaw||0;
+  CAB.climb={t0:performance.now(),dur:1900,pts,up,y0,yb:y0>=0?Math.PI:-Math.PI,p0:rkInside.pitch||0};canvas.style.cursor='';CK.hover=null;
+  try{PSND.latch(0);for(let i=0;i<5;i++)sample('impact-light',{at:.45+i*.22,rate:1.1+i*.04,g:.35});PSND.thunk(1.75);}catch(e){}}
+/* while climbing the view turns round to face the ladder, looks up (or down) the hatch, then turns back to the front */
+function rkClimbLook(){const C=CAB.climb;if(!C)return null;const k=Math.min(1,(performance.now()-C.t0)/C.dur);
+  if(k>=1){CAB.deck=C.up?1:0;CAB.climb=null;rkInside.yaw=0;rkInside.pitch=C.up?-.3:-.45;renderCock();return null;}
+  const sm=u=>u*u*(3-2*u),yaw=k<.22?C.y0+(C.yb-C.y0)*sm(k/.22):k<.8?C.yb:C.yb+(-C.yb)*sm((k-.8)/.2)*1,pt=k<.22?C.p0+((C.up?.9:-.9)-C.p0)*sm(k/.22):k<.8?(C.up?.9:-.9):(C.up?.9:-.9)*(1-sm((k-.8)/.2))+(C.up?-.3:-.45)*sm((k-.8)/.2);
+  return{yaw,pt};}
+function unmountCabin(){document.body.classList.remove('rkout');CAB.out=undefined;if(CAB.g){CAB.g.parent?.remove(CAB.g);CAB.g=null;}CAB.steam.forEach(s=>s.parent?.remove(s));CAB.steam=[];cabLight.intensity=0;cabRed.intensity=0;cabUp.intensity=0;CAB.two=false;CAB.deck=0;CAB.climb=null;}
 function cabinUpdate(m){if(!CAB.g)return;const now=performance.now(),dt=Math.min(.05,(now-CAB.last)/1000);CAB.last=now;CAB.t+=dt;const t=CAB.t;
   /* outside view: only you in the seat shows through the window (the metal cabin would poke through the hull); inside: the cabin, not you */
   {const out=!!(rkInside&&rkInside.out);if(CAB.out!==out){CAB.out=out;document.body.classList.toggle('rkout',out);CAB.g.children.forEach(ch=>ch.visible=CAB.me&&ch===CAB.me.root?out:!out);ENG.g&&(ENG.g.visible=!out);if(CK.g)CK.g.visible=!out;}
    if(out&&CAB.me)toonAnim(CAB.me,dt,{speed:0,air:false,vy:0,swim:false});}
-  const W=p=>CAB.g.localToWorld(p.clone());cabLight.position.copy(W(new V3(0,CAB_Y1-.05,0)));
+  const W=p=>CAB.g.localToWorld(p.clone());cabLight.position.copy(W(new V3(0,CAB_Y1-.05,0)));if(CAB.two)cabUp.position.copy(W(new V3(0,RK_UP_CEIL-.08,.05)));
   /* the warning lamp pulses, with the odd stutter */const pulse=(.5+.5*Math.sin(t*5))*(Math.random()<.04?0:1);CAB.lampM.emissiveIntensity=.3+pulse*1.6;cabRed.position.copy(W(CAB.lampAt));cabRed.intensity=pulse*.35;
   /* the main light flickers now and then */cabLight.intensity=Math.random()<.015?.12:.55;
   /* sparks from the cut cable, in bursts */const S=CAB.sparks;if(t>S.next){S.next=t+cRnd(.6,2.4);S.grp.children.forEach(s=>{s.visible=true;s.position.copy(S.at);s.userData.v.set(cRnd(-.4,.4),cRnd(-.2,.5),cRnd(-.4,.4));s.userData.a=0;});try{noise(.08,5000,2,.04,'highpass');}catch(e){}}
@@ -287,7 +357,7 @@ function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d')
 function screenHit(cx,cy){if(!CK.scr)return null;ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObject(CK.scr,false)[0];if(!h||!h.uv)return null;
   const X=h.uv.x*CK_W,Y=(1-h.uv.y)*CK_H;return CK.btns.find(b=>X>=b.X&&X<=b.X+b.w&&Y>=b.Y&&Y<=b.Y+b.h)||{id:null};}
 function screenHover(cx,cy){const b=screenHit(cx,cy),id=b&&profile.level>=1&&b.id!=='repair'?'big':b?.id||null;canvas.style.cursor=id?'pointer':'';if(id!==CK.hover){CK.hover=id;renderCock();}}
-function screenClick(cx,cy){const b=screenHit(cx,cy);if(!b)return;
+function screenClick(cx,cy){if(CAB.deck||CAB.climb)return;const b=screenHit(cx,cy);if(!b)return;
   /* from rocket level 1: the screen comes up big, with the worlds and the planet scanner */
   if(profile.level>=1&&b.id!=='repair'){try{tone(520,980,.12,'sine',.06);}catch(e){}openBigScreen();return;}
   if(!b.id)return;const k=b.id;try{tone(660,880,.06,'square',.04);}catch(e){}
@@ -387,7 +457,7 @@ function mountEngine(mdl){unmountEngine();const g=makeEngine();g.position.copy(E
 function unmountEngine(){if(ENG.g){ENG.g.parent?.remove(ENG.g);ENG.g=null;}ENG.cine=null;}
 function engDust(){const m=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:0xe8dccb,transparent:true,opacity:.7,depthWrite:false}));m.position.set(-.15+(Math.random()-.5)*.2,.08,(Math.random()-.5)*.3);m.scale.setScalar(.05);m.userData.a=0;ENG.g.add(m);ENG.dust.push(m);}
 /* ---------- the engine's own birdseed store: aim at the box and press E ---------- */
-function engAimed(){if(!ENG.g||!rkInside||rkInside.out||ENG.cine)return false;ndc.set(0,0);ray.setFromCamera(ndc,camera);const h=ray.intersectObject(ENG.g,true)[0];return!!h&&h.distance<1.2;}
+function engAimed(){if(!ENG.g||!rkInside||rkInside.out||ENG.cine||CAB.deck||CAB.climb)return false;ndc.set(0,0);ray.setFromCamera(ndc,camera);const h=ray.intersectObject(ENG.g,true)[0];return!!h&&h.distance<1.2;}
 function engLabel(){/* the count, painted on the hatch */if(!ENG.lab)return;const x=ENG.lab.getContext('2d'),n=profile.engSeed||0;x.clearRect(0,0,256,64);x.fillStyle='rgba(10,14,20,.85)';x.beginPath();x.roundRect(6,4,244,56,12);x.fill();
   x.font='800 34px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle=n?'#7dff9c':'#ff8a6a';x.fillText(n?`STORED: ${n}`:'EMPTY',128,34);ENG.labT.needsUpdate=true;}
 function openEngine(){try{document.exitPointerLock();}catch(e){}$('engPanel').hidden=false;renderEngine();}
@@ -467,14 +537,14 @@ function tillStep(){const now=Date.now();if(now-tillCheck>500){tillCheck=now;for
   for(let i=tilled.length-1;i>=0;i--){const t=tilled[i];if(!t.fade)continue;const k=(now-t.fade)/1500;if(k>=1){scene.remove(t.m);t.m.geometry.dispose();t.m.material.dispose();tilled.splice(i,1);}else t.m.material.opacity=1-k;}}
 function renderRocket(){
   const L=profile.level,r=profile.res,c=upCost(L+1),can=c.wood<=r.wood&&c.stone<=r.stone&&c.food<=r.food,need=Object.entries(c).filter(([,v])=>v).map(([k,v])=>`${v} ${k}`).join(' · ');
-  $('rkBody').innerHTML=`<p><b>Level ${L}</b> of ${MAXLEVEL} · new planets up to <b>${maxPlanet()} m</b>${L<4?' · the neon city unlocks at level 4':''}</p><p>You have ${r.wood} wood, ${r.stone} stone and ${r.food} food. Chop pine trees, mine boulders and harvest crops to collect more.</p>`+
+  $('rkBody').innerHTML=`<p><b>Level ${L}</b> of ${MAXLEVEL} · new planets up to <b>${maxPlanet()} m</b>${L<4?' · the neon city unlocks at level 4':''}</p>${L<3?'<p>Level 3 makes your rocket taller, with a second deck and a passenger seat: room to bring someone along.</p>':''}<p>You have ${r.wood} wood, ${r.stone} stone and ${r.food} food. Chop pine trees, mine boulders and harvest crops to collect more.</p>`+
     (L>=MAXLEVEL?'<p>Your rocket is fully upgraded.</p>':L===0?`<p>Your rocket is stuck out in the water. Build a boat to push it ashore.</p><button class="go" data-r="up" ${can?'':'disabled'}>Craft a boat and push it ashore · ${need}</button>`
       :`<button class="go" data-r="up" ${can?'':'disabled'}>Upgrade to level ${L+1} · ${need}</button>`);}
 function upgradeRocket(){const L=profile.level,c=upCost(L+1),r=profile.res;if(L>=MAXLEVEL||c.wood>r.wood||c.stone>r.stone||c.food>r.food)return toast('Not enough resources yet');
-  r.wood-=c.wood;r.stone-=c.stone;r.food-=c.food;profile.level=L+1;if(L===0&&!profile.alienAnswer)profile.alienAsk=1;saveProfile();if(L+1===2)rkRefit();
+  r.wood-=c.wood;r.stone-=c.stone;r.food-=c.food;profile.level=L+1;if(L===0&&!profile.alienAnswer)profile.alienAsk=1;saveProfile();if(L+1===2||L+1===3)rkRefit();
   if(L===0){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){const p=new V3(...w[1].p),s=nearestShore(p,1.6);if(s){w[1].p=s.toArray();const f=p.clone().sub(s);f.addScaledVector(s,-f.dot(s)).normalize();w[1].f=f.toArray();w[1].land=1;removeObj('items',w[0]);addObj('items',w[0],w[1]);save();}}
     toast('Rocket pushed ashore · level 1',true);}
-  else toast(`Rocket level ${L+1} · new planets up to ${maxPlanet()} m · choose a story world to unlock on the rocket screen`+(L+1===4?' · neon city unlocked':''),true);renderRocket();}
+  else toast(`Rocket level ${L+1} · new planets up to ${maxPlanet()} m · choose a story world to unlock on the rocket screen`+(L+1===3?' · two decks now, room for a passenger · fly to the wreck of your old home to rescue the alien':'')+(L+1===4?' · neon city unlocked':''),true);renderRocket();}
 $('rkX').onclick=()=>{$('rocket').hidden=true;canvas.focus();};
 $('rkBody').addEventListener('click',e=>{if(e.target.closest('[data-r="up"]'))upgradeRocket();});
 /* what a harvest gives: crops give credits and food, wild trees and boulders give wood and stone */

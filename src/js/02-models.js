@@ -106,7 +106,10 @@ function rockGeo(s,seed=0){const g0=new THREE.DodecahedronGeometry(s,0),g=g0.ind
 /* ---------- the tree, modelled in Blender (tree.glb): a trunk with branches and 226 big separate leaves ---------- */
 const MODEL={},modelWait={};
 /* the rocket you fly: patched with planks at level 1, good as new (the intact model) from level 2 */
-function rkFixedKind(){try{return(profile.level||0)>=2?'intact':'patched';}catch(e){return'patched';}}
+function rkFixedKind(){try{const L=profile.level||0;return L>=3?'big':L>=2?'intact':'patched';}catch(e){return'patched';}}
+/* the level 3 rocket: two decks. The upper deck's porthole centre (model units, same as the lower one at .56) and its floor */
+var RK_UP_Y=1.5,RK_UP_Y0=1.1,RK_UP_CEIL=1.85,RK_LAD=new THREE.Vector3(-.07,0,-.25);/* ladder: cabin-local x,z */
+function rkTwo(mdl){const h=mdl&&mdl.getObjectByName('Hull');if(!h)return false;if(!h.geometry.boundingBox)h.geometry.computeBoundingBox();return h.geometry.boundingBox.max.y>2;}
 /* the cartoon wooden furniture made in Blender (blender/table, blender/chair, blender/bed; blender/woodkit.py): the
    wood shares the table's hand-painted grain texture, near-white, tinted with the wood colour chosen; fabric parts get
    plain materials. A dark back-face shell round every part draws the ink line.
@@ -246,23 +249,26 @@ float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,
   /* a bigger, see-through porthole: cut the hull (and the old little rim) away where the window goes, then add curved glass,
      a new rim and a dark cockpit with a seat behind it */
   function rkWindow(sc){const hull=sc.getObjectByName('Hull'),glass=sc.getObjectByName('Glass')||sc.getObjectByName('GlassCracked');if(!hull||!glass)return;
-    sc.updateMatrixWorld(true);const Y0=.56,WR=.2,rc=new THREE.Raycaster(),rad=y=>{rc.set(new V3(0,y,0),new V3(0,0,1));const h=rc.intersectObject(hull,false)[0];return h?h.point.z:.44;},r0=rad(Y0-.2),r1=rad(Y0+.2),Rc=y=>r0+(r1-r0)*(y-(Y0-.2))/.4;
+    sc.updateMatrixWorld(true);hull.geometry.computeBoundingBox();
+    /* the level 3 rocket (taller, two decks) gets a second porthole for the upper deck */
+    const Ys=hull.geometry.boundingBox.max.y>2?[.56,RK_UP_Y]:[.56];
+    Ys.forEach((Y0,wi)=>{const WR=.2,rc=new THREE.Raycaster(),rad=y=>{rc.set(new V3(0,y,0),new V3(0,0,1));const h=rc.intersectObject(hull,false)[0];return h?h.point.z:.44;},r0=rad(Y0-.2),r1=rad(Y0+.2),Rc=y=>r0+(r1-r0)*(y-(Y0-.2))/.4;
     const cut=(m,depth)=>{if(!m)return;let g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();const P=g.attributes.position,keep=[];const n=P.count/3;
       for(let t=0;t<n;t++){let cx=0,cy=0,cz=0;for(let k=0;k<3;k++){cx+=P.getX(3*t+k)/3;cy+=P.getY(3*t+k)/3;cz+=P.getZ(3*t+k)/3;}if(cz>Rc(cy)-depth&&Math.hypot(cx,cy-Y0)<WR+.004)continue;keep.push(t);}
       const ng=new THREE.BufferGeometry();for(const[nm,at]of Object.entries(g.attributes)){const a=new at.array.constructor(keep.length*3*at.itemSize);keep.forEach((t,i)=>{for(let k=0;k<3*at.itemSize;k++)a[i*3*at.itemSize+k]=at.array[t*3*at.itemSize+k];});ng.setAttribute(nm,new THREE.BufferAttribute(a,at.itemSize,at.normalized));}
       ng.computeBoundingSphere();m.geometry=ng;};
     cut(hull,.12);cut(sc.getObjectByName('Metal'),.12);cut(sc.getObjectByName('Dark'),.2);
     const bend=(r,off,seg=48)=>{const g=new THREE.CircleGeometry(r,seg),P=g.attributes.position;for(let k=0;k<P.count;k++){const x=P.getX(k),y=Y0+P.getY(k),R2=Rc(y)+off,a=x/R2;P.setXYZ(k,R2*Math.sin(a),y,R2*Math.cos(a));}g.computeVertexNormals();return g;};
-    glass.geometry=bend(WR,.004);
+    const gl=wi?glass.clone():glass;gl.geometry=bend(WR,.004);if(wi){gl.name=glass.name;sc.add(gl);}
     const ring=[];for(let k=0;k<=64;k++){const a=k/64*Math.PI*2,x=Math.cos(a)*WR,y=Y0+Math.sin(a)*WR,R2=Rc(y)+.006,b=x/R2;ring.push(new V3(R2*Math.sin(b),y,R2*Math.cos(b)));}
     const rim=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring,true),96,.022,8,true),RKM.Metal);rim.name='MetalRim';rim.geometry.setAttribute('color',new THREE.Float32BufferAttribute(new Array(rim.geometry.attributes.position.count*3).fill(.62),3));sc.add(rim);
     const back=new THREE.Mesh(bend(WR+.05,-.2),RKM.Cabin);back.name='Cabin';sc.add(back);
-    const seat=new THREE.Group();seat.name='SeatG';const sm=toonRk({color:0xc8462c});const s1=new THREE.Mesh(new THREE.BoxGeometry(.2,.04,.13),sm),s2=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.04),sm);
-    s1.position.set(0,Y0-.13,Rc(Y0)-.17);s2.position.set(0,Y0-.03,Rc(Y0)-.25);s1.name=s2.name='Seat';seat.add(s1,s2);sc.add(seat);}
+    const seat=new THREE.Group();seat.name='SeatG';const sm=toonRk({color:wi?0x2c78c8:0xc8462c});const s1=new THREE.Mesh(new THREE.BoxGeometry(.2,.04,.13),sm),s2=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.04),sm);
+    s1.position.set(0,Y0-.13,Rc(Y0)-.17);s2.position.set(0,Y0-.03,Rc(Y0)-.25);s1.name=s2.name='Seat';seat.add(s1,s2);sc.add(seat);});}
   /* files: rocket_level_0 (the wreck), rocket_level_1 (patched with planks and rope), rocket_level_2 (good as new: also the
      rocket you arrive in, before the crash). Inside the game they keep their old kinds */
-  const RK_FILE={intact:'rocket_level_2',junk:'rocket_level_0',patched:'rocket_level_1'};
-  for(const k of['intact','junk','patched'])loadModel('rocket_'+k,RK_FILE[k]+'.json',sc=>{rkWindow(sc);const ms=[];sc.traverse(o=>{if(o.isMesh)ms.push(o);});
+  const RK_FILE={intact:'rocket_level_2',junk:'rocket_level_0',patched:'rocket_level_1',big:'rocket_level_3'};
+  for(const k of['intact','junk','patched','big'])loadModel('rocket_'+k,RK_FILE[k]+'.json',sc=>{/* packed models keep their quantization scale on the node: bake it in first */sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});rkWindow(sc);const ms=[];sc.traverse(o=>{if(o.isMesh)ms.push(o);});
     for(const o of ms){const n=o.name;if(n==='Seat'){const ink=new THREE.Mesh(o.geometry,rkInk);ink.raycast=()=>{};o.add(ink);continue;}const key=Object.keys(RKM).sort((a,b)=>b.length-a.length).find(m=>n.startsWith(m))||'Metal';o.material=RKM[key];
       if(key!=='Dark'&&key!=='Cabin'&&!key.startsWith('Glass')&&o.geometry.attributes.normal){const ink=new THREE.Mesh(o.geometry,rkInk);ink.userData.ink=1;ink.raycast=()=>{};o.add(ink);}}
 });
