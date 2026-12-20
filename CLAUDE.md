@@ -166,10 +166,16 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   on top of setTheme's per-planet base (captured in `LIT.base` on theme change); `HemisphereLight` along the local up (sky colour / `LIT_GROUND`);
   PMREM environment of the local sky (`litEnvBuild`, rebuilt as you move round); lamp pool (`LIT_LAMP` types → nearest N point lights,
   brighter at night); city towers cast shadows through box stand-ins on layer 2 (`litTowerShadows`), the skyline batches don't.
-  Post (farBlur in 00): half-res depth AO (`aoMat`, edge-aware 3×3 blur), haze to the sky colour, sun shafts, debug `uDbg` 1 AO /2 raw;
+  Post (farBlur in 00): half-res depth AO (`aoMat`, lookups snapped to depth texel centres or rows stripe; off-screen samples skipped; edge-aware 3×3 blur), haze to the sky colour, sun shafts, debug `uDbg` 1 AO /2 raw;
   exposure adapts from a 16×16 log-luminance read-back (`litMeasure`, `LIT_KEY` per theme, limited at night). Water reflects the sky
   (Fresnel) with a sun glint. Settings → Graphics quality (`SET.gfx`, `gfxSet`). Test harness renders: /tmp/tests/lit.py (GFX=medium env for
   the city: SwiftShader runs out of memory on big shadow passes)
+- 13f Sparta (story world, `live`): 500 m, `spartaNew()` makes it fresh on every arrival (arrive in 14; `spartaState` caches one for the sky copy and boot);
+  `st.sparta` → planet `uDry` (sun-baked ground); safe spot 'ssafe' (plaza bent to the planet, 8 columns, braziers, glowing ring, `SP_SAFE_R` 13 m, `st.landing`),
+  column ruins 'scol', boss ring at `st.spBoss`. Enemies aren't saved: `spartaTick` (loop) spawns `SP_N` (140) soldiers + one boss on arrival, clears on leaving.
+  Models `spModel` share materials/shapes (`spInk`, `SP_MAT/SP_GEO`); only soldiers within 110 m (boss 160) are in the scene. AI: wander, chase within 18 m
+  (boss 28) when you're off the plaza and not meditating, never step on the plaza (`spMove`), knock you back (`spBonk`); water shot via `ENEMIES` (3 hits, boss 30);
+  beaten soldiers topple and respawn elsewhere after 40 s
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
   At boot (14) the game reopens `profile.loc` (any world in `WORLDS`), or your new home once `profile.homeBoom`; never Provisional Home after it blew up.
   Worlds with no water (the market planet) give the title rocket a spot a quarter round from the parked rocket (`startIntro`).

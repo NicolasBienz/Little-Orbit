@@ -5,7 +5,7 @@
    apart so no two orbits ever cross. Far-off copies are still built only on the side facing you: as they spin and orbit
    that side turns, and orbTick rebuilds the copy a few things per frame once it has turned ORB_REB away ---------- */
 var ORB={S:new V3(-330,-20,90),T0:1800,list:null,key:'',rb:null};
-var ORB_REB=.35,ORB_ORDER=['home','pip','noir','store','nhome'],ORB_SPIN={home:360,pip:420,noir:540,store:1500,nhome:480};
+var ORB_REB=.35,ORB_ORDER=['home','pip','noir','store','nhome','sparta'],ORB_SPIN={home:360,pip:420,noir:540,store:1500,nhome:480,sparta:1900};
 function orbNow(){return Date.now()/1000;}
 function orbBase(id){if(id==='home')return new V3(0,0,0);const W=WORLDS[id];return W&&W.pos?W.pos:null;}
 function orbAll(){const key=ORB_ORDER.map(id=>{const b=orbBase(id);return b?b.toArray().join(','):'-';}).join('|');if(ORB.list&&ORB.key===key)return ORB.list;

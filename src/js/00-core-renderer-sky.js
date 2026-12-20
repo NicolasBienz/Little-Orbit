@@ -38,14 +38,15 @@ const aoMat=new THREE.ShaderMaterial({uniforms:{tDepth:{value:null},uNear:{value
  uniform sampler2D tDepth;uniform float uNear,uFar,uR,uN,uStr,uMode;uniform vec2 uInvP,uTx;varying vec2 vUv;
  float vz(vec2 uv){float d=texture2D(tDepth,uv).x;if(d>=1.)return 1e9;return -perspectiveDepthToViewZ(d,uNear,uFar);}
  vec3 vp(vec2 uv,float z){vec2 n=uv*2.-1.;return vec3(n.x*uInvP.x*z,n.y*uInvP.y*z,-z);}
- void main(){float z=vz(vUv);if(z>260.){gl_FragColor=vec4(1.);return;}vec3 P=vp(vUv,z);
-  vec2 ox=vec2(uTx.x,0.),oy=vec2(0.,uTx.y);vec3 pr=vp(vUv+ox,vz(vUv+ox))-P,pl=P-vp(vUv-ox,vz(vUv-ox)),pu=vp(vUv+oy,vz(vUv+oy))-P,pd=P-vp(vUv-oy,vz(vUv-oy));
+ void main(){/* on the depth buffer's own texel centres: a half-res pixel falls exactly between two depth texels, and which one a nearest lookup picks flips row by row (striped bands) */
+  vec2 uv0=(floor(vUv/uTx)+.5)*uTx;float z=vz(uv0);if(z>260.){gl_FragColor=vec4(1.);return;}vec3 P=vp(uv0,z);
+  vec2 ox=vec2(uTx.x,0.),oy=vec2(0.,uTx.y);vec3 pr=vp(uv0+ox,vz(uv0+ox))-P,pl=P-vp(uv0-ox,vz(uv0-ox)),pu=vp(uv0+oy,vz(uv0+oy))-P,pd=P-vp(uv0-oy,vz(uv0-oy));
   vec3 dx=abs(pr.z)<abs(pl.z)?pr:pl,dy=abs(pu.z)<abs(pd.z)?pu:pd;vec3 N=normalize(cross(dx,dy));if(dot(N,P)>0.)N=-N;
   if(uMode>.5){gl_FragColor=uMode<1.5?vec4(N*.5+.5,1.):vec4(fract(P*.5),1.);return;}
   float rad=uR*clamp(z*.04,.35,2.5);vec2 sc=vec2(rad/(z*uInvP.x),rad/(z*uInvP.y))*.5;float k=min(1.,.08/max(sc.y,1e-5));sc*=k;rad*=k;
   float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));float ao=0.;
-  for(int i=0;i<16;i++){if(float(i)>=uN)break;float a=(float(i)+ign)*2.39996+ign*6.2832,r=(float(i)+.5)/uN;vec2 q=vUv+vec2(cos(a),sin(a))*r*sc;float zq=vz(q);if(zq>1e8)continue;
-   vec3 v=vp(q,zq)-P;float vv=dot(v,v),vn=dot(v,N);float f=max(0.,1.-vv/(rad*rad));ao+=f*max(0.,vn-.002*z-.01)/(vv+.03*rad*rad);}
+  for(int i=0;i<16;i++){if(float(i)>=uN)break;float a=(float(i)+ign)*2.39996+ign*6.2832,r=(float(i)+.5)/uN;vec2 q=uv0+vec2(cos(a),sin(a))*r*sc;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)continue;/* off screen: no data, not occlusion */q=(floor(q/uTx)+.5)*uTx;float zq=vz(q);if(zq>1e8)continue;
+   vec3 v=vp(q,zq)-P;float vv=dot(v,v),vn=dot(v,N);float f=max(0.,1.-vv/(rad*rad));ao+=f*max(0.,vn-.003*z-.01)/(vv+.03*rad*rad);}
   ao=clamp(1.-uStr*ao*rad*3.6/uN,0.,1.);ao=ao*ao;gl_FragColor=vec4(ao,ao,ao,1.);}`});
 const aoQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),aoMat),aoCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);let aoRT=null,postFrame=0;
 const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null},uNear:{value:.1},uFar:{value:7000},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uOn:{value:1},uStart:{value:70},uSpan:{value:420},uMax:{value:5},uNoir:{value:0},uT:{value:0},
@@ -74,7 +75,7 @@ const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null
   if(uShaftK>0.&&uSunUV.z>.5&&uShaftN>.5){vec2 dl=uSunUV.xy-vUv;float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),acc=0.;
    for(int i=0;i<28;i++){if(float(i)>=uShaftN)break;float t=(float(i)+ign)/uShaftN;vec2 p=vUv+dl*t;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.)continue;float sk=dist(p)>uHazeZ*1.5?1.:0.;acc+=sk*min(lum(texture2D(tDiffuse,p).rgb),3.)*(1.-.5*t);}
    acc/=uShaftN;float fall=exp(-length(dl*vec2(uRes.x/uRes.y,1.))*2.4);c.rgb+=uShaftC*acc*fall*uShaftK;}
-  gl_FragColor=uNoir>.5?noir(c,z):c;if(uDbg>.5)gl_FragColor=vec4(vec3(z<260.?aoAt(vUv,z):1.),1.);if(uDbg>1.5)gl_FragColor=vec4(texture2D(tAO,vUv).rgb,1.);}`});
+  gl_FragColor=uNoir>.5?noir(c,z):c;if(uDbg>.5)gl_FragColor=vec4(vec3(z<260.?aoAt(vUv,z):1.),1.);if(uDbg>1.5)gl_FragColor=vec4(texture2D(tAO,vUv).rgb,1.);if(uDbg>2.5)gl_FragColor=vec4(fract(z*.5),fract(z*.05),z>1e8?1.:0.,1.);if(uDbg>3.5)gl_FragColor=vec4(z/100.,fract(z),texture2D(tDepth,vUv).x>.999?1.:0.,1.);}`});
 farBlur.render=function(r,wb,rb,dt,m){const U=this.uniforms;U.tDepth.value=rb.depthTexture;U.uT.value=(U.uT.value+.37)%100;U.uNear.value=camera.near;U.uFar.value=camera.far;U.uOn.value=(typeof scope!=='undefined'&&scope)?0:1;
   if(U.uAOOn.value>.5){const w=Math.max(1,rb.width>>1),h=Math.max(1,rb.height>>1);if(!aoRT||aoRT.width!==w||aoRT.height!==h){if(aoRT)aoRT.dispose();aoRT=new THREE.WebGLRenderTarget(w,h,{depthBuffer:false,type:THREE.HalfFloatType});}
     const A=aoMat.uniforms;A.tDepth.value=rb.depthTexture;A.uNear.value=camera.near;A.uFar.value=camera.far;A.uInvP.value.copy(U.uInvP.value);A.uTx.value.set(1/rb.width,1/rb.height);A.uR.value=U.uAOR.value;
