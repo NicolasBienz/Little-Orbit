@@ -130,29 +130,29 @@ const ghostOk=new THREE.MeshBasicMaterial({color:0x19f0ff,transparent:true,opaci
 const ghostBad=new THREE.MeshBasicMaterial({color:0xff3355,transparent:true,opacity:.45,depthWrite:false,side:THREE.DoubleSide});
 const hlMat=new THREE.MeshBasicMaterial({color:0x19f0ff,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false});
 const hl=new THREE.Mesh(new THREE.BufferGeometry(),hlMat);hl.visible=false;scene.add(hl);
-/* where a wall will start or end: a comic-book arrow (flat yellow, orange sides, thick black ink outline, a white glint)
-   bouncing down onto the corner, squashing as it lands, turned to face you; a little yellow-and-ink target dot on the corner */
-function comicArrow(){const g=new THREE.Group(),bob=new THREE.Group(),spin=new THREE.Group();g.add(bob);bob.add(spin);
-  /* the arrow's outline, pointing down with its tip at 0: shaft half-width w up to height top, head half-width hw from hh down to the tip */
-  const shape=(w,hw,hh,top,tip)=>{const s=new THREE.Shape();s.moveTo(0,tip);s.lineTo(hw,hh);s.lineTo(w,hh);s.lineTo(w,top);s.quadraticCurveTo(w,top+w*.5,0,top+w*.5);s.quadraticCurveTo(-w,top+w*.5,-w,top);s.lineTo(-w,hh);s.lineTo(-hw,hh);s.closePath();return s;};
-  const ex=(sh,d,b)=>{const e=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:2,curveSegments:10});e.translate(0,0,-d/2);return e;};
-  const body=new THREE.Mesh(ex(shape(.1,.26,.3,.66,0),.1,.025),[new THREE.MeshBasicMaterial({color:0xffcc22}),new THREE.MeshBasicMaterial({color:0xe07a10})]);
-  const ink=new THREE.Mesh(ex(shape(.155,.34,.33,.69,-.075),.17,.03),new THREE.MeshBasicMaterial({color:0x14100c,side:THREE.BackSide}));
-  const glint=new THREE.Mesh(new THREE.PlaneGeometry(.045,.24),new THREE.MeshBasicMaterial({color:0xfffbe8}));glint.position.set(-.045,.52,.081);glint.rotation.z=.04;
-  const gl2=new THREE.Mesh(new THREE.CircleGeometry(.024,12),new THREE.MeshBasicMaterial({color:0xfffbe8}));gl2.position.set(-.045,.36,.081);
-  spin.add(ink,body,glint,gl2);
-  /* the target on the corner: a yellow dot ringed in ink, lying on the floor */
-  const dot=new THREE.Group();dot.add(new THREE.Mesh(new THREE.CircleGeometry(.13,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x14100c})));
-  const dy=new THREE.Mesh(new THREE.CircleGeometry(.085,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffcc22}));dy.position.y=.004;dot.add(dy);g.add(dot);
-  g.traverse(o=>{if(o.isMesh){o.renderOrder=4;o.frustumCulled=false;}});g.userData={bob,spin,dot};return g;}
-const marker=comicArrow();marker.visible=false;scene.add(marker);
-/* bounce: up and down on a hop, stretched tall in the air and squashed flat as the tip lands on the corner */
-function markerTick(t){if(!marker.visible)return;const U=marker.userData,ph=(t*2.2)%1,up=Math.sin(ph*Math.PI),land=Math.max(0,1-ph/.18)+Math.max(0,(ph-.9)/.1);
-  U.bob.position.y=.05+.28*up;const sy=1+.12*up-.28*land*land,sx=1-.06*up+.2*land*land;U.bob.scale.set(sx,sy,sx);U.dot.scale.setScalar(1+.25*land*land);
-  /* turn the flat arrow to face the camera (about its tip) */
-  /* the same size on screen whether you're zoomed in or out (within reason) */
-  marker.scale.setScalar(fp?1:Math.max(.9,Math.min(3,cam.dist/7)));
-  marker.updateMatrixWorld();const c=marker.worldToLocal(camera.getWorldPosition(new V3()));U.spin.rotation.set(-.8*Math.atan2(c.y,Math.hypot(c.x,c.z)),Math.atan2(c.x,c.z),0,'YXZ');}   /* and leaning back toward you when you look from above, so it still reads as an arrow */
+/* where a wall will start or end: a wall-high comic-book pillar standing on the corner, like the Sims' wall cursor. A round
+   yellow post (two-tone cel shading, thick black ink outline, a white shine down the side facing you) that ends in an
+   arrowhead pointing down at the corner, with a yellow-and-ink dot on the floor. It pops (squash and stretch) each time it
+   moves to a new corner, and the arrowhead gives a little nudge down every second */
+function comicPillar(){const g=new THREE.Group(),pop=new THREE.Group(),spin=new THREE.Group();g.add(pop);
+  /* outline of the post, from the arrow's tip at 0 up to a rounded top a little under the wall's height */
+  const H=WALL_H-.15,prof=(o,tip)=>{const p=[new THREE.Vector2(0,tip)];p.push(new THREE.Vector2(.22+o,.34+o*.4),new THREE.Vector2(.095+o,.34+o*.4),new THREE.Vector2(.095+o,H-.08));
+    for(let i=1;i<=6;i++){const a=i/6*Math.PI/2;p.push(new THREE.Vector2((.095+o)*Math.cos(a),H-.08+(.095+o)*Math.sin(a)));}return p;};
+  const body=new THREE.Mesh(new THREE.LatheGeometry(prof(0,0),20),new THREE.MeshToonMaterial({color:0xffd02a,emissive:0xa06400}));
+  const ink=new THREE.Mesh(new THREE.LatheGeometry(prof(.028,-.07),20),new THREE.MeshBasicMaterial({color:0x14100c,side:THREE.BackSide}));
+  const shine=new THREE.Mesh(new THREE.PlaneGeometry(.026,H-.55),new THREE.MeshBasicMaterial({color:0xfffbe8}));shine.position.set(-.045,.42+(H-.55)/2,.084);shine.rotation.y=-.45;
+  const sh2=new THREE.Mesh(new THREE.PlaneGeometry(.05,.14),new THREE.MeshBasicMaterial({color:0xfffbe8}));sh2.position.set(-.08,.27,.12);sh2.rotation.set(-.55,-.5,0);
+  spin.add(shine,sh2);pop.add(ink,body,spin);
+  const dot=new THREE.Group();dot.add(new THREE.Mesh(new THREE.CircleGeometry(.17,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x14100c})));
+  const dy=new THREE.Mesh(new THREE.CircleGeometry(.12,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffc21a}));dy.position.y=.004;dot.add(dy);g.add(dot);
+  g.traverse(o=>{if(o.isMesh){o.renderOrder=4;o.frustumCulled=false;}});g.userData={pop,spin,dot,popT:9,at:''};return g;}
+const marker=comicPillar();marker.visible=false;scene.add(marker);
+function markerTick(t){if(!marker.visible)return;const U=marker.userData,k=marker.position.toArray().map(v=>v.toFixed(2)).join();if(k!==U.at){U.at=k;U.popT=0;}
+  /* the pop on arriving at a corner: squashed, stretched tall, settling with a wobble */
+  U.popT+=1/60;const e=Math.exp(-U.popT*7),w=Math.sin(U.popT*26)*e,ph=(t*1.1)%1,nud=ph<.15?Math.sin(ph/.15*Math.PI):0;
+  U.pop.scale.set(1+.22*w,1-.16*w,1+.22*w);U.pop.position.y=.06*nud;U.dot.scale.setScalar(1+.3*nud+.3*Math.max(0,w));
+  /* the shine stays on the side facing the camera */
+  marker.updateMatrixWorld();const c=marker.worldToLocal(camera.getWorldPosition(new V3()));U.spin.rotation.y=Math.atan2(c.x,c.z);}
 const ringMat=new THREE.MeshBasicMaterial({color:0x19f0ff,transparent:true,opacity:.7,depthWrite:false});
 const foot=new THREE.Mesh(new THREE.RingGeometry(.9,1,48).rotateX(-Math.PI/2),ringMat);foot.visible=false;scene.add(foot);
 /* what follows the mouse while you place something: a blue (or red) see-through hologram for a new thing from the
@@ -176,7 +176,7 @@ const clearGhost=()=>{for(const c of ghost.children)if(c.userData.disp)c.travers
 const ghostify=(o,bad)=>{o.traverse(m=>{if(m.userData.ink)m.visible=false;else if(m.isMesh)m.material=bad?ghostBad:ghostOk;});return o;};
 const hideAll=()=>{if(hoverKey){hoverKey='';clearGhost();}hl.visible=marker.visible=foot.visible=false;};
 function setHL(F,i0,j0,i1,j1,bad){const l=[];for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)l.push([i,j]);hl.geometry.dispose();hl.geometry=lotGeo(F,l,lvl*WALL_H+.07,false,2);hlMat.color.set(bad?0xff3355:0x19f0ff).multiplyScalar(.6);hl.visible=true;}
-function placeMarker(F,gi,gj){marker.position.copy(lp(F,gi,gj,lvl*WALL_H+.03));marker.quaternion.setFromUnitVectors(new V3(0,1,0),lotUp(F,gi,gj,lvl*WALL_H));marker.visible=true;}
+function placeMarker(F,gi,gj){marker.position.copy(lp(F,gi,gj,lvl*WALL_H+.07));marker.quaternion.setFromUnitVectors(new V3(0,1,0),lotUp(F,gi,gj,lvl*WALL_H));marker.visible=true;}
 function wallPath(d){const o=[];if(Math.abs(d.ci-d.si)>=Math.abs(d.cj-d.sj)){for(let i=Math.min(d.si,d.ci);i<Math.max(d.si,d.ci);i++)o.push({lot:d.lot,i,j:d.sj,d:0,l:lvl});}else{for(let j=Math.min(d.sj,d.cj);j<Math.max(d.sj,d.cj);j++)o.push({lot:d.lot,i:d.si,j,d:1,l:lvl});}return o;}
 const rect=d=>[Math.min(d.si,d.ci),Math.min(d.sj,d.cj),Math.max(d.si,d.ci),Math.max(d.sj,d.cj)];
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
