@@ -128,6 +128,12 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   his normals are smoothed across seams; his idle (breathing, ear flaps and twitches, tail swish, antenna wobble) is in the vertex
   shader of `alienNodPatch` (12r), driven by `AT.U.uIdle`. The hammer sits in his right hand nub (`U.hm`, model (-.19,.2,.27)). Squirrel moods (`SQ`, `squirrel(dt)` in 08): quick darts (`alienStep` speed 4.6) round `SQ.anchor`, freezes with head flicks, grooming, standing up; hops from distance moved (`SQ.hop`), squash on landing. Skin look: `alienSkin` (MeshPhysical with sheen and a little clear coat;
   on skin-green texels: mottling, fine pores, rim and thin-part glow, saturated shadow fill).
+- 13d orbits: every world circles one sun (`ORB.S`, `orbAll` from the old fixed positions, orbits pushed apart, period ∝ r^1.5,
+  real clock `orbNow`) and spins on a tilted axis (`orbSpin`, `ORB_SPIN` periods). `posOf(id)` = `orbRel` (relative to the world you're on, which
+  stays at the centre). Far copies (`buildMini(st,cull,face)`) are built only on the side facing you (`MINI_CULL` -.45 past the edge, content in
+  `g.userData.cont` via the `miniContent` generator inside `miniCtx`); `orbTick` rebuilds one a few things per frame once `orbFace` turns
+  `ORB_REB` away. Sky snapshots retaken every `MINI_EVERY` (20 s, per-world timers), `impPose` keeps them on the moving world. Lite city skylines
+  are built all round, one batch per material.
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
 
 ## Traps already hit

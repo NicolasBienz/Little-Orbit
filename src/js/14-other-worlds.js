@@ -64,35 +64,42 @@ function createNewHome(o){const size=Math.round(o.size),s=makeNewHome(o);s.saved
   if(!state.visit)save();return s;}
 const here=()=>state.visit?(state.visit===1?'pip':state.visit):'home';
 const worldName=id=>id==='home'?'Provisional Home':WORLDS[id].name;
-const posOf=id=>id==='home'?WORLDS[here()]?.pos||MINI_POS:WORLDS[id].pos;
+const posOf=id=>orbRel(id);/* where a world is now, seen from the one you're on (13d: they all orbit the sun) */
 const loadWorld=id=>id==='home'?slotState(homeSlot)||null:WORLDS[id].load();
 let homeSlot=active,miniAnims=[];const minis=new Map();
 function miniAim(){const m=minis.get('pip')||minis.get('home')||[...minis.values()][0];return m?m.g.position:null;}
 /* build a small live copy of a world: same makers as the real thing, with the planet radius swapped in for a moment */
 /* far side culling: a far-away planet always shows the same half to your world, so whatever sits on the other half is never built */
-const MINI_CULL=-.12;
-function miniFacing(o,Rf){try{const c=new THREE.Box3().setFromObject(o).getCenter(new V3());return c.lengthSq()<1e-6||c.normalize().y>MINI_CULL;}catch(e){return true;}}
-function buildMini(st,cull=true){const g=new THREE.Group(),sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};const Rf=(st.size||20)/2,anims=[];
+/* far-off copies are only built on the side that faces you (a little past the edge, MINI_CULL): `face` is that side's
+   direction in the world's own frame. As worlds spin and orbit, that side turns away and the copy is rebuilt */
+const MINI_CULL=-.45,MINI_UP=new V3(0,1,0);
+function miniFacing(o,face=MINI_UP){try{const c=new THREE.Box3().setFromObject(o).getCenter(new V3());return c.lengthSq()<1e-6||c.normalize().dot(face)>MINI_CULL;}catch(e){return true;}}
+/* the things standing on a far-off world (walls, floors, items, people), made a few at a time: run inside miniCtx */
+function* miniContent(st,face,cull,out){const Rf=(st.size||20)/2,keep=o=>{if(!cull||miniFacing(o,face)){out.g.add(o);return true;}return false;};let n=0;
+  for(const rec of Object.values(st.walls||{})){keep(makeWall(rec));if(++n%12===0)yield;}
+  for(const rec of Object.values(st.floors||{})){keep(makeFloor(rec));if(++n%12===0)yield;}
+  /* your rocket is never in a far-off copy: you're in it, and seeing it parked there before you land gives the game away */
+  for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;
+    if(cull&&rec.p&&!rec.lot){const d=new V3(...rec.p);if(d.lengthSq()>0&&d.normalize().dot(face)<MINI_CULL)continue;}   // never made at all
+    try{const o=makeItem(rec);if(keep(o)&&o.userData.anim)out.anims.push(o);}catch(e){}if(++n%12===0)yield;}
+  if(st.npcs)for(const[id,nn]of Object.entries(st.npcs)){const d=new V3(...nn.p);if(cull&&d.clone().normalize().dot(face)<MINI_CULL)continue;const f=flatNpc(id);f.position.copy(d).multiplyScalar(Rf+.02);const fw=new V3(...nn.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));out.g.add(f);}}
+/* run fn as if the far-off world st were the one you're on (its size, its state, its lots) */
+function miniCtx(st,lf,fn){const sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};try{R=(st.size||20)/2;state=st;cutaway=false;showAll=true;LF.clear();for(const[k,v]of lf)LF.set(k,v);return fn();}
+  finally{R=sv.R;state=sv.state;cutaway=sv.cut;showAll=sv.show;LF.clear();for(const[k,v]of sv.LFe)LF.set(k,v);}}
+function buildMini(st,cull=true,face=MINI_UP){const g=new THREE.Group(),sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};const Rf=(st.size||20)/2,anims=[];
   try{R=Rf;state=st;cutaway=false;showAll=true;LF.clear();for(const[id,rec]of Object.entries(st.lots||{}))LF.set(id,prepLot(rec));
     /* the same ground and water shading as the real planet, with this world's lakes and lots: what you see from afar is what you land on */
     const U2=THREE.UniformsUtils.clone(WU);for(const k in WU){const v=WU[k].value;if(v&&v.isTexture)U2[k].value=v;else if(Array.isArray(v))U2[k].value=v.map(x=>x&&x.clone?x.clone():x);}
     const realU=planetMat.uniforms,fsE=[...fillShapes];fillShapes.clear();planetMat.uniforms=U2;try{uploadWater();uploadLots();}finally{planetMat.uniforms=realU;for(const[k,v]of fsE)fillShapes.set(k,v);}
     U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;U2.uDesert.value=st.theme==='desert'?1:0;const pm=planetMat.clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;const geo=planetGeo(Rf);
     g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;
-    let culled=0;const keep=o=>{if(!cull||miniFacing(o,Rf)){g.add(o);return true;}culled++;return false;};
-    if(st.sky)try{g.add(skyGroup(st.sky,Rf,cull,true,st.items));}catch(e){console.warn('sky',e);}/* the city planet's skyline, plain from afar */
-    for(const rec of Object.values(st.walls||{}))keep(makeWall(rec));
-    for(const rec of Object.values(st.floors||{}))keep(makeFloor(rec));
-    /* your rocket is never in a far-away copy: you're in it, and seeing it parked there before you land gives the game away */
-    for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;
-      if(cull&&rec.p&&!rec.lot){const d=new V3(...rec.p);if(d.lengthSq()>0&&d.normalize().y<MINI_CULL){culled++;continue;}}   // never made at all
-      try{const o=makeItem(rec);if(keep(o)&&o.userData.anim)anims.push(o);}catch(e){}}
-    if(st.npcs)for(const[id,n]of Object.entries(st.npcs)){if(cull&&new V3(...n.p).normalize().y<MINI_CULL){culled++;continue;}const f=flatNpc(id),d=new V3(...n.p);f.position.copy(d).multiplyScalar(Rf+.02);const fw=new V3(...n.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));g.add(f);}
+    if(st.sky)try{g.add(skyGroup(st.sky,Rf,false,true,st.items));}catch(e){console.warn('sky',e);}/* the city planet's skyline, plain from afar (all round: it's cheap, and the planet turns) */
+    g.userData.lf=[...LF];const out={g:new THREE.Group(),anims};for(const _ of miniContent(st,face,cull,out));g.add(out.g);g.userData.cont=out.g;g.userData.face=face.clone();
   }finally{R=sv.R;state=sv.state;cutaway=sv.cut;showAll=sv.show;LF.clear();for(const[k,v]of sv.LFe)LF.set(k,v);}
   g.userData.R=Rf;g.userData.anims=anims;g.userData.culled=cull;return g;}
 function refreshMini(){miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);if(m.imp)scene.remove(m.imp);}minis.clear();const cur=here();
-  for(const id of['home',...Object.keys(WORLDS)]){if(id===cur||(id==='home'&&profile.homeBoom))continue;try{const st=loadWorld(id);if(!st)continue;const g=buildMini(st);const pos=posOf(id);g.position.copy(pos);
-    g.userData.q0=new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),pos.clone().negate().normalize());scene.add(g);const m={id,g,st,npc:null};
+  for(const id of['home',...Object.keys(WORLDS)]){if(id===cur||(id==='home'&&profile.homeBoom))continue;try{const st=loadWorld(id);if(!st)continue;const pos=posOf(id),q=orbSpin(id),face=pos.clone().negate().normalize().applyQuaternion(q.clone().invert());
+    const g=buildMini(st,true,face);g.position.copy(pos);g.quaternion.copy(q);scene.add(g);const m={id,g,st,npc:null,snapT:1e9};
     if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}}
   try{uploadWater();uploadLots();}catch(e){}}
 /* ---- Pip: walks his rounds on a loop set by the real clock, so the telescope and a visit always agree ---- */
@@ -198,10 +205,12 @@ const miniSpin=new THREE.Quaternion();
 /* friends' planets seen in the sky only catch up every 2 minutes; through the telescope they're live.
    The planets in the sky are a flat snapshot (one draw call each), retaken every 2 minutes. The real copy is only in the scene
    while you look through the telescope or fly, so the hundreds of objects on it cost nothing the rest of the time. */
-var MINI_EVERY=120,miniWait=1e9,miniWasReal=false;const IMP_RES=384;
-function friendStep(dt){const t=clock.elapsedTime;miniWait+=dt;const real=!!scope||!!flight;if(miniWasReal&&!real)miniWait=1e9;miniWasReal=real;
-  const live=real,tick=live||miniWait>=MINI_EVERY,mdt=live?dt:Math.min(miniWait,5);if(tick)miniWait=0;
-  for(const m of minis.values()){const g=m.g,U2=g.userData.U;miniSpin.setFromAxisAngle(new V3(0,1,0),Math.sin(Date.now()/1000*2*Math.PI/1200)*.6);g.quaternion.copy(g.userData.q0).multiply(miniSpin);
+/* each world's snapshot is retaken every MINI_EVERY seconds (their own timers, so not all at once) */
+var MINI_EVERY=20,miniWait=1e9,miniWasReal=false;const IMP_RES=384;
+function friendStep(dt){const t=clock.elapsedTime;const real=!!scope||!!flight;if(miniWasReal&&!real)for(const m of minis.values())m.snapT=1e9;miniWasReal=real;
+  const T=orbNow();orbTick();
+  for(const m of minis.values()){const g=m.g,U2=g.userData.U;/* where it is on its orbit, how it's turned on its axis */g.position.copy(posOf(m.id));g.quaternion.copy(orbSpin(m.id,T));if(m.imp)impPose(m);
+    m.snapT=(m.snapT??1e9)+dt;const tick=real||m.snapT>=MINI_EVERY,mdt=real?dt:Math.min(m.snapT,5);if(tick&&!real)m.snapT=Math.random()*3;
     if(real){if(g.parent!==scene)scene.add(g);if(m.imp)m.imp.visible=false;}
     else{if(m.imp)m.imp.visible=true;if(!tick&&m.imp){if(g.parent===scene)scene.remove(g);continue;}}
     if(!tick&&real)continue;
@@ -223,9 +232,9 @@ function snapMini(m){const g=m.g;if(g.parent!==scene)scene.add(g);g.updateMatrix
   scene.background=null;renderer.setClearColor(0x000000,0);renderer.setRenderTarget(m.rt);renderer.clear();
   try{renderer.render(scene,oc);}finally{renderer.setRenderTarget(prev);renderer.setClearColor(cc,ca);scene.background=bg;}
   if(!m.imp){m.imp=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:m.rt.texture,transparent:true,premultipliedAlpha:true,depthWrite:false,fog:false}));scene.add(m.imp);}
-  m.imp.scale.setScalar(rb);m.imp.position.copy(c);m.imp.quaternion.copy(oc.quaternion);}
+  m.imp.scale.setScalar(rb);impPose(m);}
 /* flying there can bring you round to the far side, so the destination gets its whole surface for the trip */
-function miniWhole(m){if(!m.g.userData.culled)return;const old=m.g,g=buildMini(m.st,false);g.position.copy(old.position);g.userData.q0=old.userData.q0;g.quaternion.copy(old.quaternion);
+function miniWhole(m){if(!m.g.userData.culled)return;const old=m.g,g=buildMini(m.st,false);g.position.copy(old.position);g.quaternion.copy(old.quaternion);
   if(m.npc){old.remove(m.npc.g);g.add(m.npc.g);}scene.remove(old);scene.add(g);m.g=g;m.sph=null;m.layered=0;}
 /* ---- friend list ---- */
 function toggleFriends(){const el=$('friends');if(!el.hidden){el.hidden=true;canvas.focus();return;}renderFriends();el.hidden=false;if(fp)try{document.exitPointerLock();}catch(e){}}

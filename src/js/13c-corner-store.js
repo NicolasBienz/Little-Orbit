@@ -400,7 +400,7 @@ function skyGroup(sky,Rr,cull,lite,items){const bins=new Map(),mw=new THREE.Matr
   for(const o of specs){if(cull&&o.p.y<MINI_CULL-.05)continue;if(lite){o.lite=1;o.scr=[];}const g=new THREE.Group();towerBuild(g,o);
     const e=basisAt(o.p)[0].applyAxisAngle(o.p,o.a),ez=new V3().crossVectors(e,o.p).normalize();g.matrix.makeBasis(e,o.p,ez).setPosition(o.p.clone().multiplyScalar(Rr-.05));g.matrixAutoUpdate=false;g.updateMatrixWorld(true);
     /* six patches of the planet (by its biggest axis), so the far side can be skipped */
-    const ax=Math.abs(o.p.x)>Math.abs(o.p.y)?(Math.abs(o.p.x)>Math.abs(o.p.z)?0:2):(Math.abs(o.p.y)>Math.abs(o.p.z)?1:2),ck=ax*2+(o.p.getComponent(ax)>0?1:0);
+    const ax=Math.abs(o.p.x)>Math.abs(o.p.y)?(Math.abs(o.p.x)>Math.abs(o.p.z)?0:2):(Math.abs(o.p.y)>Math.abs(o.p.z)?1:2),ck=lite?0:ax*2+(o.p.getComponent(ax)>0?1:0);/* far-off copies: one batch per material */
     g.traverse(m=>{if(!m.isMesh)return;const k=ck+'|'+m.geometry.uuid+'|'+m.material.uuid;let b=bins.get(k);if(!b){b={geo:m.geometry,mat:m.material,a:[]};bins.set(k,b);}
       for(const v of m.matrixWorld.elements)b.a.push(v);});}
   const out=new THREE.Group();for(const b of bins.values()){const n=b.a.length/16,im=new THREE.InstancedMesh(b.geo,b.mat,n);im.instanceMatrix.array.set(b.a);im.instanceMatrix.needsUpdate=true;
