@@ -116,7 +116,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   All factory pieces use the metal finish (`machineModel(..,{metal:true})`, `machMetal`). The Storage box is 3x3.
 - Floors 'Factory floor' (`ffloor`) and 'Metal tread plate' (`fmetal`) in 01: 1024 px canvases with a height picture turned into a
   normal map (`floorFactory`, `floorMetal`, `hgtNormal`, `floorMake`; a FLOORS entry with `make`).
-- 13c Intergalactic Corner Store: a cyberpunk city all round (theme key still 'desert'; no water; storeV 5: fewer towers (~500 in st.sky), ~230 lots:
+- 13c Intergalactic Corner Store: a cyberpunk city all round (theme key still 'desert'; no water; storeV 6: lots for sale 4×4 to 10×10 tiles (`SIZES`, `AV_SIZES`); upgrading from v5 keeps the lot you own and everything on it (`storeKeepLot`), storage and credits carry over; storeV 5: fewer towers (~500 in st.sky), ~230 lots:
   round the districts and along both sides of every avenue). Towers: 5 neutral building styles (`TOWER_STYLE`: glass, concrete flats, steel panels,
   old brick, megablock; picture + separate light picture) × 2 neon colours = `TOWER_M` (10, `towerNeon(v)`); colour comes from light: `sizedUV(..,wash)`
   adds the neon's glow near the strips (top/bottom of each block, corners; `WASH_U` strength). `towerBuild` adds per-style detail (fins, balconies,

@@ -499,8 +499,12 @@ function cityPen(d){if(!CSKY.for||!CSKY.grid.size)return 0;const s=CSKY.cell,k=v
     for(const B of l){if(d.dot(B.c)<.9)continue;const v=d.clone().sub(B.c).multiplyScalar(R),x=Math.abs(v.dot(B.e)),z=Math.abs(v.dot(B.ez));if(x<B.hw&&z<B.hd)pen=Math.max(pen,Math.min(B.hw-x,B.hd-z));}}
   return pen;}
 /* ---- making the planet ---- */
-function storeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(SKEY)||'null'));}catch(e){}if(!st||!st.storeV||st.storeV<5){/* v4: the desert became a city all round; v5: fewer towers, many more lots, the rocket car park. It's made anew. A lot you'd bought is paid back, and your credits there carry over */
-  const old=st;st=makeStoreWorld();if(old){const mine=Object.values(old.lots||{}).find(L=>L.owner==='you'),back=mine?.price||0;st.credits=(old.credits||0)+back;if(back)setTimeout(()=>toast(`The Corner Store planet was rebuilt · your lot is gone and its ₵${fmt(back)} were paid back`,true),2500);}
+function storeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(SKEY)||'null'));}catch(e){}if(!st||!st.storeV||st.storeV<6){/* v4: the desert became a city all round; v5: fewer towers, many more lots, the rocket car park; v6: bigger lots (4×4 to 10×10). It's made anew.
+  From v5 on, a lot you'd bought stays where it was with everything on it (storeKeepLot); before that it's paid back. Your credits and storage there carry over */
+  const old=st;st=makeStoreWorld();const mine=old&&old.storeV>=5&&Object.keys(old.lots||{}).find(k=>old.lots[k].owner==='you');
+  if(old){st.storage=Object.assign({},old.storage||{});st.credits=old.credits||0;}
+  if(mine){storeKeepLot(st,old,mine);setTimeout(()=>toast('The market planet\'s lots for sale got bigger · your own lot and everything on it stayed',true),2500);}
+  else if(old){const mine=Object.values(old.lots||{}).find(L=>L.owner==='you'),back=mine?.price||0;st.credits=(old.credits||0)+back;if(back)setTimeout(()=>toast(`The Corner Store planet was rebuilt · your lot is gone and its ₵${fmt(back)} were paid back`,true),2500);}
   if(profile.storeLot){delete profile.storeLot;saveProfile();}try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}
   if(st&&st.shopsV!==1){storeShops(st);try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}return st;}
 function LOT_PRICE(w,h){return w*h*120;}
@@ -508,7 +512,7 @@ function LOT_PRICE(w,h){return w*h*120;}
    (a plaza ringed by tall towers wearing giant screens, Times Square style, with lots for sale round it), and towers fill
    every block in between. The first district is downtown, where you land, with the most lots */
 var STORE_SIZE=300;
-function makeStoreWorld(){const size=STORE_SIZE,s={v:2,storeV:5,size,theme:'desert',name:'Intergalactic Corner Store',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},
+function makeStoreWorld(){const size=STORE_SIZE,s={v:2,storeV:6,size,theme:'desert',name:'Intergalactic Corner Store',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},
     water:{v:6,lakes:[],rivers:[],target:0},sky:[]},keep=R;R=size/2;
   try{let n=0;let seed=4242;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
     const put=(type,p,f,extra={})=>{const ff=f.clone().addScaledVector(p,-f.dot(p)).normalize();s.items['c'+(n++)]={type,p:p.toArray(),f:ff.toArray(),placed:1,...extra};};
@@ -520,8 +524,9 @@ function makeStoreWorld(){const size=STORE_SIZE,s={v:2,storeV:5,size,theme:'dese
     /* districts: where two avenues cross, well apart */
     const cross=[];for(let i=0;i<CITY_AVE.length;i++)for(let j=i+1;j<CITY_AVE.length;j++){const c=new V3().crossVectors(CITY_AVE[i],CITY_AVE[j]).normalize();cross.push(c,c.clone().negate());}
     const centres=[];for(const c of cross){if(centres.length>=7)break;if(centres.some(q=>dist(q,c)<95))continue;centres.push(c);}
-    const ringR=24,SIZES=[[[5,5],[4,5],[4,4],[4,4],[3,5],[3,4],[3,4],[3,4],[3,3],[3,3],[3,3],[3,3],[2,4],[2,4],[2,3],[2,3],[2,3],[2,2],[2,2],[2,2],[4,5],[3,4]],
-      [[4,5],[4,4],[3,4],[3,4],[3,3],[3,3],[3,3],[2,4],[2,3],[2,3],[2,2],[2,2],[3,3],[2,2]]];
+    /* lots for sale: 4×4 tiles at the smallest, up to 10×10 (storeV 6) */
+    const ringR=24,SIZES=[[[10,10],[9,10],[9,9],[8,10],[8,8],[8,8],[7,9],[7,8],[7,7],[6,8],[6,7],[6,6],[6,6],[5,7],[5,6],[5,5],[5,5],[4,6],[4,5],[4,4],[4,4],[4,4]],
+      [[10,10],[8,9],[8,8],[7,8],[7,7],[6,7],[6,6],[6,6],[5,6],[5,5],[5,5],[4,5],[4,4],[4,4]]];
     /* the rocket car park: a deck of 12 bays beside an avenue (PARK_* sizes), off the avenues and clear of the plaza.
        Your rocket lands in bay 1 (s.landing); the others are for everyone else who visits ('cpark' draws their rockets) */
     const park=(P0,ax0)=>{for(const[dirSign,sideSign]of[[1,1],[1,-1],[-1,1],[-1,-1],[1,1]]){const ax=ax0.clone().multiplyScalar(dirSign),a=move(P0,ax,ringR+30),
@@ -551,7 +556,7 @@ function makeStoreWorld(){const size=STORE_SIZE,s={v:2,storeV:5,size,theme:'dese
           const id='plot'+(++lid);s.lots[id]={c:c.toArray(),ex:ex.toArray(),w,h,sale:1,price:LOT_PRICE(w,h)};lots.push([c,rl]);
           put('csale',sign,ez,{sale:id,w,hh:h,price:LOT_PRICE(w,h)});break;}}});
     /* more lots along the avenues between the districts, facing the street */
-    {const AV_SIZES=[[2,2],[2,3],[3,3],[3,3],[3,4],[4,4],[2,4],[4,5],[3,5]];
+    {const AV_SIZES=[[4,4],[4,4],[4,5],[5,5],[5,6],[6,6],[4,6],[6,7],[7,7],[6,8],[8,8],[8,10],[10,10]];
       for(const A of CITY_AVE){const u=new V3(Math.abs(A.x)<.9?1:0,Math.abs(A.x)<.9?0:1,0).cross(A).normalize(),v2=new V3().crossVectors(A,u),steps=Math.round(2*Math.PI*R/19);
         for(let k=0;k<steps;k++){const th=k/steps*2*Math.PI,q=u.clone().multiplyScalar(Math.cos(th)).addScaledVector(v2,Math.sin(th));
           for(const sg of[-1,1]){if(rnd()<.55)continue;const[w,h]=AV_SIZES[(rnd()*AV_SIZES.length)|0],rl=T*Math.hypot(w,h)/2,dirA=A.clone().multiplyScalar(sg);
@@ -753,3 +758,15 @@ function hzItems(){if(R<60){if(HZ_ITEMS_ON){HZ_ITEMS_ON=false;for(const m of[obj
     if(show&&U.hzFar)show=U.hzD.clone().multiplyScalar(R).distanceTo(cp)<U.hzFar;
     if(!show&&o.visible){o.visible=false;U.hzOff=1;}else if(show&&U.hzOff){U.hzOff=0;o.visible=true;}}}}
 var HZ_ITEMS_ON=false;
+
+/* a rebuilt market planet keeps the lot you own: clear the new layout around it (lots for sale and their signs, towers, street
+   things; never the car park), then copy the lot and everything built on it across */
+function storeKeepLot(st,old,id){const L=old.lots[id],c=new V3(...L.c).normalize(),Rr=(st.size||STORE_SIZE)/2,rl=2*Math.hypot(L.w,L.h)/2,d=p=>new V3(...p).normalize().angleTo(c)*Rr;
+  for(const[k,l]of Object.entries(st.lots)){if(d(l.c)<rl+2*Math.hypot(l.w,l.h)/2+3){delete st.lots[k];for(const[ik,it]of Object.entries(st.items))if(it.type==='csale'&&it.sale===k)delete st.items[ik];}}
+  for(const[k,it]of Object.entries(st.items)){if(it.type==='cpark'||!it.p)continue;if(d(it.p)<rl+(it.type==='ctower'?(it.w||8)*.75+2:3))delete st.items[k];}
+  if(st.sky)st.sky=st.sky.filter(t=>d([t[0],t[1],t[2]])>rl+Math.hypot(t[4],t[5])/2+2);
+  /* a new lot for sale that happens to have the same name moves aside */
+  if(st.lots[id]){const nid=id+'n';st.lots[nid]=st.lots[id];delete st.lots[id];for(const it of Object.values(st.items))if(it.type==='csale'&&it.sale===id)it.sale=nid;}
+  st.lots[id]=L;const pre=id+'|';
+  for(const kind of['walls','floors','items']){st[kind]=st[kind]||{};for(const[k,r]of Object.entries(old[kind]||{}))if(r.lot===id||k.startsWith(pre))st[kind][k]=r;}
+  for(const kind of['doors','windows']){st[kind]=st[kind]||{};for(const[k,r]of Object.entries(old[kind]||{}))if(st.walls[k]||k.startsWith(pre))st[kind][k]=r;}}
