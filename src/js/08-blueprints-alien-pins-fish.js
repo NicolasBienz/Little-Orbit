@@ -79,7 +79,25 @@ function alienTick(){const q=alienQ(),A=state.alien;let changedAny=false;
 const ALIEN_H=.85;
 loadModel('alien','alien.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();
   /* the unwrap splits him into pieces with their own normals: smooth them across the seams so no lines show in his shading */smoothSeamNormals(o.geometry);
-  const m=o.material;o.material=alienNodPatch(new THREE.MeshStandardMaterial({map:m.map,roughness:.7,metalness:0}));}});});
+  const m=o.material;o.material=alienSkin(alienNodPatch(new THREE.MeshPhysicalMaterial({map:m.map,roughness:.42,metalness:0,sheen:.6,sheenColor:new THREE.Color(0x7cff5a),sheenRoughness:.4,clearcoat:.18,clearcoatRoughness:.3})));}});});
+/* skin, not plaster: on the skin-green parts of his texture (eyes and the antenna bulb are left alone) a little mottling,
+   fine pores in the light, a soft sheen and a damp clear coat (in the material), light that seems to shine through where
+   he's thin and at his edges (ears, antenna, outline), and shadows that stay a deep saturated green instead of going grey */
+function alienSkin(m){const prev=m.onBeforeCompile;m.onBeforeCompile=sh=>{prev&&prev(sh);
+  sh.vertexShader='varying vec3 vSkP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSkP=position;');
+  sh.fragmentShader='varying vec3 vSkP;\nfloat skH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat skN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(skH(i),skH(i+vec3(1,0,0)),f.x),mix(skH(i+vec3(0,1,0)),skH(i+vec3(1,1,0)),f.x),f.y),mix(mix(skH(i+vec3(0,0,1)),skH(i+vec3(1,0,1)),f.x),mix(skH(i+vec3(0,1,1)),skH(i+vec3(1,1,1)),f.x),f.y),f.z);}\nfloat skinK=0.;\n'
+   +sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    {vec3 SK=vec3(.107,.624,.102);skinK=1.-smoothstep(.06,.16,distance(diffuseColor.rgb,SK));
+     float mo=skN(vSkP*9.)*.6+skN(vSkP*23.)*.4;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.03+.16*(mo-.5),.97+.2*(mo-.5),.88+.08*(mo-.5)),skinK);
+     /* a touch lighter and warmer on his belly and face, a touch deeper on his back */
+     diffuseColor.rgb*=mix(1.,1.+.08*smoothstep(0.,.35,vSkP.z)-.06*smoothstep(0.,-.3,vSkP.z),skinK);}`)
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    {vec3 pp=vSkP*140.;normal=normalize(normal+skinK*.05*vec3(skN(pp)-.5,skN(pp+7.3)-.5,skN(pp+13.1)-.5));}`)
+   .replace('#include <opaque_fragment>',`{vec3 Vd=normalize(vViewPosition);float fr=pow(1.-clamp(dot(normal,Vd),0.,1.),2.2);
+     float thin=smoothstep(.3,.45,abs(vSkP.x))+smoothstep(.8,.95,vSkP.y);
+     outgoingLight+=skinK*(vec3(.3,.85,.12)*fr*.22+vec3(.3,.8,.08)*thin*.1+diffuseColor.rgb*vec3(.06,.16,.03));}
+    #include <opaque_fragment>`);};
+  m.customProgramCacheKey=()=>'alien-skin';return m;}
 function alienModel(){const g=new THREE.Group(),body=new THREE.Group();g.add(body);
   /* a stand-in box the size of the model (hidden), so anything measuring him before the model has loaded gets his size */
   const ph=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({visible:false}));ph.scale.set(.95*ALIEN_H,ALIEN_H,.82*ALIEN_H);ph.position.y=ALIEN_H/2;body.add(ph);
