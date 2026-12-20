@@ -52,7 +52,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 05 builder camera, tools, object popups, floating 📦/₵ icons, the wall tool's comic pillar on the corner (`comicPillar`, `markerTick`) · 06 input, HUD, key bindings (I, J, P, Esc...)
 - 07 profile (`profile`, `PKEY`, `MAXLEVEL`), rocket levels/upgrades, hoe · 08 blueprints, alien helper, pins, fish
 - 09 avatars: `newToon`/`toonAnim`/`dressToon`, Guy and Classic, Customize (`#charSet`, `lookGroups`)
-- 10 pentagon grid, bridges, storage · 11 walking (`fp`), first/third person, sitting, `fpInteract` (E); `groundH` → `bridgeAt`
+- 10 pentagon grid, bridges, storage · 11 walking (`fp`), first/third person, sitting, `fpInteract` (E); bumping into things slides you along them (`fpSlide`: open side from `fpBlocked` depth either side, the step turned up to 80° that way, length × cos); `groundH` → `bridgeAt`
   reads a cached bridge list (`bridgeItems`, refreshed at most 10×/s): scanning every item per call made big worlds slow to enter
 - 12 inventory, crafting (`RECIPES`), hotbar, intro · 12b log builds · 12c axe · 12d build belt · 12f pickaxe
 - 12g sea caves · 12h story · 12i achievements · 12j main menu galaxy · 12k rocket window · 12l flight paths
