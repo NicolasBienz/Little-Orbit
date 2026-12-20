@@ -69,6 +69,24 @@ function skHud(){let b=$('skHud');if(!b){b=document.createElement('button');b.id
 setInterval(()=>{try{skHud();}catch(e){}},1000);
 
 /* ---- the things the skills unlock ---- */
+/* the Blender-made machines (blender/machines/make_machines.py): one flat colour per part (vertex colours), toon shaded,
+   an ink outline; the parts that move come with a pivot and an axis (node extras), Glow is drawn unlit */
+var MACH={mats:null,ig:{}};
+function machMats(){if(MACH.mats)return MACH.mats;const d=new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]),gr=new THREE.DataTexture(d,3,1);gr.needsUpdate=true;
+  const ink=TOOL_INK.clone();ink.uniforms.uW.value=.011;
+  return MACH.mats={toon:new THREE.MeshToonMaterial({vertexColors:true,gradientMap:gr}),glow:new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}),ink};}
+function machineModel(name,g){const P={};useModel(name,sc=>{const M=machMats();
+  sc.traverse(o=>{if(!o.isMesh)return;const piv=o.userData.pivot,w=new THREE.Group();g.add(w);
+    const glow=o.name==='Glow',mt=glow?M.glow.clone():M.toon,m=new THREE.Mesh(o.geometry,mt);m.castShadow=!glow;m.receiveShadow=true;w.add(m);
+    if(!glow){let ig=MACH.ig[o.geometry.uuid];if(!ig){ig=new THREE.BufferGeometry();ig.setAttribute('position',o.geometry.attributes.position);if(o.geometry.index)ig.setIndex(o.geometry.index);smoothSeamNormals(ig);MACH.ig[o.geometry.uuid]=ig;}
+      const k=new THREE.Mesh(ig,M.ink);k.userData.ink=1;k.castShadow=false;k.raycast=()=>{};w.add(k);}
+    if(piv)w.position.set(...piv);P[o.name]={w,p:new V3(...(piv||[0,0,0])),ax:new V3(...(o.userData.axis||[0,1,0])).normalize(),mt};});});return P;}
+function machSpin(X,a){if(X)X.w.quaternion.setFromAxisAngle(X.ax,a);}
+function machSlide(X,d){if(X)X.w.position.copy(X.p).addScaledVector(X.ax.y>.9?new V3(0,1,0):X.ax,d);}
+function machGlow(X,k){if(X)X.mt.color.setScalar(k);}
+for(const n of['m_drill','m_wind','m_gen'])loadModel(n,n+'.json',sc=>{/* bake the quantization transform, then move each moving part's pivot to its origin */
+  sc.updateMatrixWorld(true);sc.traverse(o=>{if(!o.isMesh)return;o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();
+    const p=o.userData.pivot;if(p)o.geometry.translate(-p[0],-p[1],-p[2]);});});
 var SKM={};function skm(c,o={}){const k=c+JSON.stringify(o);return SKM[k]||(SKM[k]=new THREE.MeshStandardMaterial({color:c,roughness:.75,metalness:0,...o}));}
 const skGlow=(c,i=1.4)=>skm(c,{emissive:c,emissiveIntensity:i,roughness:.4});
 function skTorus(g,r,t,m,x,y,z,rx=Math.PI/2){const o=new THREE.Mesh(new THREE.TorusGeometry(r,t,10,28),m);o.position.set(x,y,z);o.rotation.x=rx;g.add(o);return o;}
@@ -91,18 +109,12 @@ const SKILL_ITEMS=[
     bx(g,1.3,.06,.6,skm(SK_WD),0,.25,0);bx(g,.22,.12,.16,skm(SK_MD,{metalness:.5}),.55,.96,.3);bx(g,.05,.05,.2,skm(SK_MT,{metalness:.5}),.55,.96,.42);
     const h=new THREE.Group();h.position.set(-.3,.92,.05);h.rotation.y=.4;bx(h,.4,.035,.035,skm(SK_WD),0,0,0);bx(h,.07,.06,.14,skm(SK_IR),.2,0,0);g.add(h);
     for(let i=0;i<4;i++)bx(g,.08,.02,.03,skm(0xd0b060),.1+i*.06,.91,-.2);return g;}},
-  {id:'fcoalgen',name:'Coal generator',cat:'home',th:'earth',price:900,skill:'f4',machine:1,grow:30,value:12,make(){const g=new THREE.Group();const red=skm(0xb5432f,{roughness:.6});
-    const b=cy(g,.42,1.1,red,0,.75,0);b.rotation.z=Math.PI/2;for(const x of[-.5,0,.5])skTorus(g,.43,.03,skm(SK_IR),x,.75,0,0).rotation.y=Math.PI/2;
-    bx(g,1.2,.2,.7,skm(SK_MD),0,.1,0);cy(g,.1,1.1,skm(SK_IR),.35,1.6,0);cy(g,.14,.08,skm(SK_IR),.35,2.15,0);
-    const door=bx(g,.3,.26,.04,skGlow(0xff7a1a,1.2),-.56,.7,0);door.rotation.y=Math.PI/2;bx(g,.04,.34,.38,skm(SK_IR),-.58,.7,0);
-    for(let i=0;i<6;i++)sp(g,skm(0x1c1c1c,{roughness:.9}),-.75+Math.sin(i*2)*.12,.08+.04*(i%2),.25+Math.cos(i*3)*.1,.09);
-    const puffs=[];for(let i=0;i<4;i++){const p=sp(g,skm(0x9a9a9a,{transparent:true,opacity:.7,roughness:1}),.35,2.3,0,.12);puffs.push(p);}
-    g.userData.anim=t=>{door.material.emissiveIntensity=1+.6*Math.sin(t*9)+.3*Math.sin(t*23);puffs.forEach((p,i)=>{const k=(t*.45+i/4)%1;p.position.set(.35+k*.3,2.25+k*1.4,Math.sin(i*2.1+t*.3)*.15*k);p.scale.setScalar(.1+k*.3);p.material.opacity=.7*(1-k);});};return g;}},
-  {id:'fwind',name:'Wind turbine',cat:'home',th:'earth',price:1500,skill:'f5',machine:1,grow:30,value:25,make(){const g=new THREE.Group();const W=skm(0xf2f2ee,{roughness:.5});
-    cy(g,.4,.18,skm(SK_MD),0,.09,0);const tw=cy(g,.1,4.2,W,0,2.2,0);tw.scale.set(.12,4.2,.12);cy(g,.075,.01,W,0,4.3,0);bx(g,.3,.3,.7,W,0,4.35,-.05);
-    const hub=new THREE.Group();hub.position.set(0,4.35,.33);g.add(hub);sp(hub,skm(0xd8402c),0,0,.04,.12,.12,.14);
-    for(let i=0;i<3;i++){const a=new THREE.Group();a.rotation.z=i*Math.PI*2/3;const bl=bx(a,.16,1.7,.04,W,0,.95,0);bl.scale.set(.16,1.7,.04);bx(a,.17,.25,.05,skm(0xd8402c),0,1.7,0);hub.add(a);}
-    g.userData.anim=t=>{hub.rotation.z=-t*2.2;};return g;}},
+  {id:'fcoalgen',name:'Coal generator',cat:'home',th:'earth',price:900,skill:'f4',machine:1,grow:30,value:12,make(){const g=new THREE.Group();const P=machineModel('m_gen',g);
+    const puffs=[];for(let i=0;i<5;i++){const p=sp(g,skm(0x9a9a9a,{transparent:true,opacity:.7,roughness:1}),-.62,2.4,-.05,.12);puffs.push(p);}
+    g.userData.anim=t=>{const a=t*3.2;machSpin(P.Fly,a);machSlide(P.Piston,.07*Math.cos(a));machSpin(P.Needle,.15*Math.sin(t*.7)+.04*Math.sin(t*13));machGlow(P.Glow,1+.35*Math.sin(t*9)+.2*Math.sin(t*23));
+      puffs.forEach((p,i)=>{const k=(t*.4+i/5)%1;p.position.set(-.62+k*.35,2.38+k*1.5,-.05+Math.sin(i*2.1+t*.3)*.15*k);p.scale.setScalar(.1+k*.32);p.material.opacity=.7*(1-k);});};return g;}},
+  {id:'fwind',name:'Wind turbine',cat:'home',th:'earth',price:1500,skill:'f5',machine:1,grow:30,value:25,make(){const g=new THREE.Group();const P=machineModel('m_wind',g);
+    g.userData.anim=t=>{machSpin(P.Rotor,-t*1.6);machSpin(P.Cups,t*5);machGlow(P.Glow,Math.sin(t*2.2)>.6?1.4:.75);};return g;}},
   /* mining */
   {id:'mrocks',name:'Rock pile',cat:'home',th:'earth',price:30,skill:'m1',make(){const g=new THREE.Group();[[0,.25,0,.35],[.32,.16,.1,.24],[-.3,.15,.12,.22],[.1,.12,-.3,.2],[-.12,.5,.02,.2]].forEach(([x,y,z,s],i)=>sp(g,skm(i%2?0x8f8a84:0x76726d,{roughness:.95}),x,y,z,s,s*.8,s));return g;}},
   {id:'mlantern',name:'Mine lantern post',cat:'home',th:'earth',price:60,skill:'m1',make(){const g=new THREE.Group();bx(g,.12,1.7,.12,skm(SK_WD),0,.85,0);bx(g,.5,.08,.08,skm(SK_WD),.2,1.62,0);
@@ -116,11 +128,8 @@ const SKILL_ITEMS=[
     sp(g,skm(0x7f7a72,{roughness:1}),0,.7,-.55,1.5,1.1,.7);bx(g,1.5,1.8,.05,skm(0x0b0a09),0,.9,-.06);
     for(const x of[-.8,.8])bx(g,.2,2,.2,W,x,1,0);bx(g,2,.24,.24,W,0,2.05,0);for(const s of[-1,1]){const b=bx(g,.12,.6,.12,W,s*.6,1.8,0);b.rotation.z=s*.8;}
     const sg=bx(g,.8,.3,.04,skm(SK_WL),0,2.35,.08);sg.rotation.z=.05;for(const x of[-.25,.25])bx(g,.05,.05,1.6,skm(SK_MD),x,.03,.7);return g;}},
-  {id:'mdrill',name:'Drill rig',cat:'home',th:'earth',price:800,skill:'m4',machine:1,grow:20,value:4,yield:{stone:1},make(){const g=new THREE.Group();const Y=skm(0xf0c020,{roughness:.55});
-    for(let i=0;i<3;i++){const a=i/3*Math.PI*2,l=bx(g,.08,2.3,.08,Y,Math.cos(a)*.45,1.05,Math.sin(a)*.45);l.rotation.set(-Math.sin(a)*.2,0,Math.cos(a)*.2);}
-    bx(g,.45,.4,.45,skm(0xc8402c),0,1.9,0);const bit=new THREE.Group();g.add(bit);cy(bit,.06,1.4,skm(SK_MT,{metalness:.6,roughness:.35}),0,.9,0);skCone(bit,.1,.25,skm(SK_MD,{metalness:.6}),0,.12,0).rotation.x=Math.PI;
-    for(let i=0;i<5;i++)sp(g,skm(0x7a6a5a,{roughness:1}),Math.cos(i*1.3)*.3,.05,Math.sin(i*1.3)*.3,.12,.06,.12);
-    g.userData.anim=t=>{bit.rotation.y=t*14;bit.position.y=-.05+.05*Math.sin(t*6);};return g;}},
+  {id:'mdrill',name:'Drill rig',cat:'home',th:'earth',price:800,skill:'m4',machine:1,grow:20,value:4,yield:{stone:1},make(){const g=new THREE.Group();const P=machineModel('m_drill',g);
+    g.userData.anim=t=>{machSpin(P.Bit,t*9);machSlide(P.Bit,-.04+.04*Math.sin(t*5));machSpin(P.Wheel,-t*12);machGlow(P.Glow,(t*1.4)%1<.5?1.4:.6);};return g;}},
   {id:'mexcav',name:'Excavator',cat:'home',th:'earth',price:1800,skill:'m5',machine:1,grow:20,value:10,yield:{stone:3},make(){const g=new THREE.Group();const Y=skm(0xf2b413,{roughness:.55}),D=skm(0x2a2a2e,{roughness:.8});
     for(const z of[-.45,.45]){bx(g,1.6,.3,.3,D,0,.2,z);for(const x of[-.7,.7]){const w=cy(g,.17,.32,D,x,.2,z);w.rotation.x=Math.PI/2;}}
     const top=new THREE.Group();top.position.y=.4;g.add(top);bx(top,1.2,.5,1,Y,-.1,.3,0);bx(top,.5,.55,.55,Y,.15,.8,.2);bx(top,.46,.4,.02,skm(0x9fd3ef,{roughness:.1,metalness:.2}),.15,.85,.48);bx(top,.04,.4,.5,skm(0x9fd3ef,{roughness:.1}),.41,.85,.2);

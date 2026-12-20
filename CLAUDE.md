@@ -87,7 +87,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   lot), levels (`xpLevel`, 80+40·L XP each, a point per level), `SKILL_TREES` Factory/Mining/Magic/Cartoon, all open, each
   node needs the one above (`skillBuy`, `profile.skills`, `profile.skillFree` for Inkwell builds grandfathered from
   `profile.noir`). Items with `.skill` only pass `avail` once unlocked; their belt rooms are in `BROOMS` factory/mining/magic/
-  cartoon. Machines (`machine:1`, `grow`, `value`, `yield:{stone}`) earn through `autoHarvest`. Teleporter pads (`teleNear`/
+  cartoon. The Drill rig, Wind turbine and Coal generator are Blender models (`blender/machines/make_machines.py` with
+  `mkit.py`: flat vertex colours per part, moving parts with pivot/axis node extras; `models/m_drill|m_wind|m_gen`), shown by
+  `machineModel(name,g)` (toon + ink, Glow unlit) and animated with `machSpin`/`machSlide`/`machGlow`. Machines (`machine:1`, `grow`, `value`, `yield:{stone}`) earn through `autoHarvest`. Teleporter pads (`teleNear`/
   `teleGo` from `fpInteract` E), spring pads (`springTick`). House things are always free (the user's rule)
 - 13c Intergalactic Corner Store (desert city world, 300 m across (`STORE_SIZE`), theme 'desert', `makeStoreWorld`, city items `ctower`/`cboard`/`csale`/
   `cactus` with `city:1`, animated ads `ADS`/`cityTick`, tower bodies merged once per colour+height and shared (`TOWER_C`), lots for sale bought with E at a sign (`storeSignNear`/`storeBuy`), one per
