@@ -80,6 +80,7 @@ function buildMini(st,cull=true){const g=new THREE.Group(),sv={R,state,cut:cutaw
     U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;U2.uDesert.value=st.theme==='desert'?1:0;const pm=planetMat.clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;const geo=planetGeo(Rf);
     g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;
     let culled=0;const keep=o=>{if(!cull||miniFacing(o,Rf)){g.add(o);return true;}culled++;return false;};
+    if(st.sky)try{g.add(skyGroup(st.sky,Rf,cull,true,st.items));}catch(e){console.warn('sky',e);}/* the city planet's skyline, plain from afar */
     for(const rec of Object.values(st.walls||{}))keep(makeWall(rec));
     for(const rec of Object.values(st.floors||{}))keep(makeFloor(rec));
     /* your rocket is never in a far-away copy: you're in it, and seeing it parked there before you land gives the game away */
@@ -213,7 +214,7 @@ function friendStep(dt){const t=clock.elapsedTime;miniWait+=dt;const real=!!scop
 function snapMini(m){const g=m.g;if(g.parent!==scene)scene.add(g);g.updateMatrixWorld(true);
   if(!m.layered){g.traverse(x=>x.layers.enable(SCOPE_L));m.layered=1;}scene.traverse(x=>{if(x.isLight)x.layers.enable(SCOPE_L);});
   /* frame the planet itself plus what stands on it (the planet mesh's own bounds are far too loose: its shader places the ground) */
-  if(!m.sph){let far=0;for(const o of g.children)far=Math.max(far,o.position.length());m.sph={center:new V3(),radius:Math.max(g.userData.R,far)+4.5};}
+  if(!m.sph){let far=0;for(const o of g.children)far=Math.max(far,o.position.length());m.sph={center:new V3(),radius:Math.max(g.userData.R+(m.st&&m.st.sky?62:0),far)+4.5};/* the city planet's towers stand up to ~60 m */}
   const rb=m.sph.radius,c=g.position.clone().add(m.sph.center),dir=g.position.clone().negate().normalize();
   const oc=new THREE.OrthographicCamera(-rb,rb,rb,-rb,.1,rb*8);oc.position.copy(c).addScaledVector(dir,rb*3);
   oc.up.copy(Math.abs(dir.y)>.95?new V3(1,0,0):new V3(0,1,0));oc.lookAt(c);oc.layers.set(SCOPE_L);oc.updateMatrixWorld();

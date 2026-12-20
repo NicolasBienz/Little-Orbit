@@ -104,10 +104,14 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   All factory pieces use the metal finish (`machineModel(..,{metal:true})`, `machMetal`). The Storage box is 3x3.
 - Floors 'Factory floor' (`ffloor`) and 'Metal tread plate' (`fmetal`) in 01: 1024 px canvases with a height picture turned into a
   normal map (`floorFactory`, `floorMetal`, `hgtNormal`, `floorMake`; a FLOORS entry with `make`).
-- 13c Intergalactic Corner Store (desert city world, 300 m across (`STORE_SIZE`), theme 'desert', `makeStoreWorld`, city items `ctower`/`cboard`/`csale`/
-  `cactus` with `city:1`, animated ads `ADS`/`cityTick`, tower bodies merged once per colour+height and shared (`TOWER_C`), lots for sale bought with E at a sign (`storeSignNear`/`storeBuy`), one per
-  player; `storeCheck` (from commit) puts back any change outside your own lot). Helpers there are functions/vars: commit
-  runs at boot, before 13c's consts would exist
+- 13c Intergalactic Corner Store: a cyberpunk city all round (theme key still 'desert'; no water; storeV 4). Five avenues are great
+  circles (`CITY_AVE`, `aveDist`; the planet shader's uDesert branch paints roads, pavements, puddles with the same axes); districts
+  sit where two cross (plaza ringed by `ctower` things with screens, billboards `cboard`, lots for sale with `csale` signs bought with E,
+  `storeSignNear`/`storeBuy`, one per player; `storeCheck` puts back changes outside your lot). The skyline (`st.sky`, ~1400 compact
+  towers) and the ctower things are drawn instanced by `skyGroup` (towerBuild parts → InstancedMesh per patch+geometry+material;
+  facades get UVs from instance scale, `sizedUV`), mounted by `skyTick` (`CSKY`), bumped into via `cityPen` (in fpBlocked); minis
+  get a lite version. Screens: canvases `ADS` (640×360) / `ADSP` (portrait), `adObj` with an LED sub-pixel shader, redrawn round
+  robin in `cityTick`; `cityScreen` adds bezel/seams/catwalk; blade signs `BLADE_MS`. Helpers there are functions/vars: commit runs at boot
 - Rocket models: `rocket_level_0` junk, `_1` patched, `_2` intact, `_3` 'big' (level 3+, `blender/rocket_level_3/make_level3.py` stretches level 2's
   tube by .85 between the decks). `rkFixedKind`, `rkTwo(mdl)`, `RK_UP_Y`/`RK_UP_Y0`/`RK_UP_CEIL`/`RK_LAD` in 02; `rkWindow` cuts a second
   porthole when the hull is taller than 2. Rocket loaders bake node matrices first (packed glbs keep a quantization scale on the node).

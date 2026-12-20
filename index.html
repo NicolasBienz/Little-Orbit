@@ -1636,22 +1636,37 @@ const planetMat=new THREE.ShaderMaterial({uniforms:WU,
    float pl=uR-uLotC[i].w;vec3 q=n*(pl/dc)-c*pl,ez=cross(ex,c);if(abs(dot(q,ex))<uLotX[i].w&&abs(dot(q,ez))<uLotH[i].x&&rw>pl/dc-.1)return true;}return false;}
  vec3 tri(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(6.));w/=w.x+w.y+w.z;return (texture2D(uGrass,p.yz*s).rgb*w.x+texture2D(uGrass,p.xz*s).rgb*w.y+texture2D(uGrass,p.xy*s).rgb*w.z);}
  vec3 triS(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(6.));w/=w.x+w.y+w.z;return (texture2D(uSand,p.yz*s).rgb*w.x+texture2D(uSand,p.xz*s).rgb*w.y+texture2D(uSand,p.xy*s).rgb*w.z);}
+ float hh3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh3(i),hh3(i+vec3(1,0,0)),f.x),mix(hh3(i+vec3(0,1,0)),hh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh3(i+vec3(0,0,1)),hh3(i+vec3(1,0,1)),f.x),mix(hh3(i+vec3(0,1,1)),hh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ float fbm3(vec3 p){return vn3(p)*.55+vn3(p*2.03)*.28+vn3(p*4.1)*.17;}
  float duneH(vec3 p){return sin(p.x*.45+sin(p.z*.37)*1.8)*sin(p.z*.41+sin(p.y*.33)*1.6)+.35*sin(p.x*1.1+p.y*.8)*sin(p.z*.95-p.x*.6);}
  void main(){if(aboveLot(vW))discard;vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.);
   float a=sin(vP.x*.9+sin(vP.y*.7)*2.)*sin(vP.z*.8+sin(vP.x*.6)*2.)*.5+.5,b=sin(vP.x*3.1+vP.y*2.3)*sin(vP.z*2.7-vP.y*1.9)*.5+.5;
   vec3 cy=vec3(.04,.044,.064)*(.85+.3*a)*(.9+.15*b)*(.55+1.3*d);
   vec3 gt=tri(vP,n,.42)*.65+tri(vP*1.0,n,.11)*.35;gt=pow(gt,vec3(2.2));
   vec3 gr=mix(vec3(.13,.33,.08),vec3(.21,.44,.11),a)*(.9+.18*b)*(.45+.9*d);gr*=mix(vec3(1.),gt/uGMean,.75)*1.25;
-  if(uDesert>.5){/* the desert planet: real-looking sand. Big soft dunes light up on the side facing the sun (their slope
-     bends the light), the sand texture at two scales gives ripples, colour drift and single grains, and now and then a
-     grain catches the sun and glints */
-   float e=.06,h0=duneH(vP);vec3 gx=vec3(duneH(vP+vec3(e,0,0))-h0,duneH(vP+vec3(0,e,0))-h0,duneH(vP+vec3(0,0,e))-h0)/e;gx-=n*dot(gx,n);
-   vec3 pn=normalize(n-gx*.34);float dd=max(dot(pn,normalize(uLight)),0.);
-   vec3 st=(triS(vP,n,.55)*.55+triS(vP,n,.14)*.45)/uSMean;/* the texture is read already in linear colour: no extra gamma here */
-   vec3 base=mix(vec3(.55,.42,.27),vec3(.76,.62,.42),smoothstep(-1.,1.2,h0));
-   gr=base*st*(.4+.62*dd)*(.95+.08*a);
-   vec3 cl=floor(vP*38.);float hs=fract(sin(dot(cl,vec3(12.9898,78.233,37.719)))*43758.5453);
-   gr+=vec3(1.,.95,.85)*step(.9996,hs)*smoothstep(.25,.7,dd)*(.6+.4*sin(uTime*2.5+hs*60.))*.7;}
+  if(uDesert>.5){/* the city planet: nothing but street. Five avenues circle it (the same axes as CITY_AVE in 13c): wet
+     asphalt with a double yellow middle line, dashed white lanes, kerbs and wide pavements; between them concrete paving
+     slabs. Puddles catch the neon (magenta and cyan), and a few manholes and drains */
+   vec3 AX[5];AX[0]=vec3(1,0,0);AX[1]=vec3(0,1,0);AX[2]=vec3(0,0,1);AX[3]=normalize(vec3(.577,.577,.577));AX[4]=normalize(vec3(-.577,.577,.577));
+   float dm=1e9,sAlong=0.;for(int i=0;i<5;i++){float da=abs(dot(n,AX[i]))*uR;if(da<dm){dm=da;vec3 rf=abs(AX[i].y)<.9?vec3(0,1,0):vec3(1,0,0),b1=normalize(cross(AX[i],rf)),b2=cross(AX[i],b1);sAlong=atan(dot(n,b2),dot(n,b1))*uR;}}
+   float nz=fbm3(vP*.6),nz2=fbm3(vP*3.1),lit=.35+.8*d;
+   /* pavement slabs (1.5 m), each a little different, dark joints */
+   vec3 ab=abs(n);vec2 q=ab.x>ab.y&&ab.x>ab.z?vP.yz:ab.y>ab.z?vP.xz:vP.xy;vec2 cell=floor(q/1.5),fq=fract(q/1.5);float hs=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);
+   float joint=1.-smoothstep(.0,.035,min(min(fq.x,1.-fq.x),min(fq.y,1.-fq.y)));
+   vec3 walk=vec3(.2,.205,.225)*(.85+.25*hs)*(.85+.3*nz2);walk*=1.-.55*joint;
+   /* the road */
+   vec3 asph=vec3(.055,.058,.068)*(.8+.4*nz2)*(.9+.2*nz);
+   float yl=1.-smoothstep(.05,.09,abs(dm-.22)),wl=(1.-smoothstep(.06,.1,abs(dm-2.6)))*step(.5,fract(sAlong/6.));
+   float stop=0.;asph=mix(asph,vec3(.85,.66,.12),yl*.9);asph=mix(asph,vec3(.8),wl*.8);
+   float kerb=smoothstep(4.95,5.0,dm)*(1.-smoothstep(5.3,5.35,dm));
+   vec3 col=dm<5.?asph:dm<5.35?vec3(.32,.33,.35):walk;col=mix(col,vec3(.42,.43,.45),kerb*.6);
+   /* puddles that mirror the neon, more of them on the road */
+   float pud=smoothstep(.56,.68,fbm3(vP*.35+vec3(3.1)))*(dm<5.?1.:.45);vec3 neon=mix(vec3(1.,.15,.7),vec3(.1,.9,1.),smoothstep(.3,.7,fbm3(vP*.08)));
+   col=mix(col*lit,vec3(.02,.02,.035)+neon*(.18+.12*sin(uTime*.7+vP.x*.3)),pud*.85);
+   /* manholes on the road, drains along the kerb */
+   vec2 mc=vec2(sAlong/23.,0.);float mh=length(vec2((fract(mc.x)-.5)*23.,dm-1.3));col=mix(col,vec3(.03),1.-smoothstep(.55,.6,mh));col=mix(col,vec3(.1),(1.-smoothstep(.4,.45,mh))*step(.5,fract(mh*8.))*step(dm,5.));
+   gr=col*(pud>.5?1.:1.);}
   float wd=waterD(n),gd=wDepth(wd,n),dp=max(gd-WL,0.),fade=exp(-dp*.28);
   float caus=pow(abs(sin(vP.x*4.+uTime*1.3+sin(vP.z*3.+uTime))*sin(vP.z*4.-uTime*1.1+sin(vP.y*3.))),3.);
   /* lake bed: sand at the shore turning to dark silt in the deep middle, with light ripples in the shallows */
@@ -1702,7 +1717,7 @@ const dummy=new THREE.Object3D(),qq=new THREE.Quaternion();
 function orbit(c,t,r){qq.setFromAxisAngle(c.axis,t*c.sp);const p=c.base.clone().applyQuaternion(qq),tan=new V3().crossVectors(c.axis,p).normalize();
   dummy.position.copy(p).multiplyScalar(r);dummy.up.copy(p);dummy.lookAt(dummy.position.clone().add(tan));return{p,tan};}
 function updateSky(t){
-  if(theme==='cyber'){for(const{im,list}of cars){list.forEach((c,k)=>{orbit(c,t,R+17+R*(.1+.2*c.alt));dummy.scale.set(1,1,1);dummy.updateMatrix();im.setMatrixAt(k,dummy.matrix);});im.instanceMatrix.needsUpdate=true;}}
+  if(theme==='cyber'||theme==='desert'){const DSk=theme==='desert';for(const{im,list}of cars){list.forEach((c,k)=>{orbit(c,t*(DSk?.35:1),DSk?R+22+38*c.alt:R+17+R*(.1+.2*c.alt));dummy.scale.setScalar(DSk?5:1);dummy.updateMatrix();im.setMatrixAt(k,dummy.matrix);});im.instanceMatrix.needsUpdate=true;}}
   else{/* clouds stay solid, except in building mode when you zoom in close: then they fade so they don't block your view */
     const zf=(maxDist()-cam.dist)/(maxDist()-6),op=fp||intro?1:zf<=.25?1:zf>=.5?.15:1-(zf-.25)/.25*.85,cm=clouds.material;if(Math.abs(cm.opacity-op)>.004||cm.transparent!==(op<1)){cm.opacity=op;const tr=op<1;if(cm.transparent!==tr){cm.transparent=tr;cm.depthWrite=!tr;cm.needsUpdate=true;}}
     let n=0;for(const c of cloudList){for(let k=-1;k<=1;k++){const z=(.45+R*.035)*c.s,{p,tan}=orbit(c,t,R+6.5+R*.25*c.alt);dummy.position.addScaledVector(tan,k*1.3*z).addScaledVector(p,k?0:.35*z);
@@ -2092,7 +2107,7 @@ function commit(){if(!storeCheck())return;try{xpBuildCheck();}catch(e){}bindWall
   if(state._moved){delete state._moved;setTimeout(()=>toast('Buildings now go on lots · everything you owned is in Storage',true),600);}}
 
 /* ---------- theme ---------- */
-const SKY=new THREE.Color(0x9fd3ff),SPACE=new THREE.Color(0x05040c),DSKY=new THREE.Color(0xf4cfa8);/* DSKY: the desert city's pale, dusty sky */
+const SKY=new THREE.Color(0x9fd3ff),SPACE=new THREE.Color(0x05040c),DSKY=new THREE.Color(0x3a2a5e);/* DSKY: the city planet's smoggy violet sky */
 const WALL_DEF={earth:'log',cyber:'chrome',noir:'nbrick',desert:'chrome'},FLOOR_DEF={earth:'oak',cyber:'grate',noir:'ncobble',desert:'grate'};
 const avail=x=>x&&!x.city&&(x.skill?skillHas(x.skill):x.th==='noir'?!!profile.noir:(x.th==='earth'||theme==='cyber'||theme==='desert'));/* the desert city sells both farm and neon things */
 function setTheme(th){
@@ -2100,9 +2115,10 @@ function setTheme(th){
   /* the desert city: sunny sand and blue water like the farm planets, but a hot orange-pink sky glow, neon that blooms,
      flying cars overhead and no clouds */
   planetMat.uniforms.uEarth.value=th==='cyber'?0:1;planetMat.uniforms.uNoir.value=NO?1:0;planetMat.uniforms.uDesert.value=DS?1:0;farBlur.uniforms.uNoir.value=NO?1:0;
-  atmoMat.uniforms.uA.value.set(DS?0x8a5e3c:E?0x7fc4ff:0xff26b3);atmoMat.uniforms.uB.value.set(DS?0xc8a07a:E?0xe8f6ff:0x19d9ff);
-  bloom.strength=DS?.45:E?.18:.95;bloom.threshold=DS?.92:E?.92:.78;renderer.toneMappingExposure=DS?1.05:E?1:1.15;
-  amb.color.set(DS?0xfff0e2:E?0xdfe8ff:0x6b5aa8);amb.intensity=DS?.95:E?1.05:.75;sun.color.set(DS?0xfff1dc:E?0xfff0d6:0xc8dcff);sun.intensity=DS?2.5:E?2.6:1.7;rim.color.set(DS?0xff5fc8:E?0xa8d4ff:0xff3fb8);rim.intensity=DS?.7:E?.5:.7;
+  /* the city planet ('desert' theme, from when it was sand): a smoggy violet dusk so the neon and the screens glow */
+  atmoMat.uniforms.uA.value.set(DS?0x6a2a7a:E?0x7fc4ff:0xff26b3);atmoMat.uniforms.uB.value.set(DS?0x2a6a8a:E?0xe8f6ff:0x19d9ff);
+  bloom.strength=DS?.8:E?.18:.95;bloom.threshold=DS?.82:E?.92:.78;renderer.toneMappingExposure=DS?1.1:E?1:1.15;
+  amb.color.set(DS?0x9a8ad8:E?0xdfe8ff:0x6b5aa8);amb.intensity=DS?.75:E?1.05:.75;sun.color.set(DS?0xffb88a:E?0xfff0d6:0xc8dcff);sun.intensity=DS?1.5:E?2.6:1.7;rim.color.set(DS?0xff3fb8:E?0xa8d4ff:0xff3fb8);rim.intensity=DS?1.1:E?.5:.7;
   cars.forEach(c=>c.im.visible=!E);clouds.visible=E;giant.visible=!E&&!DS;
   if(!avail(WALL_BY[wallStyle]))wallStyle=WALL_DEF[th];if(!avail(FLOOR_BY[floorStyle]))floorStyle=FLOOR_DEF[th];
   if(tab==='neon'&&E)tab='build';
@@ -4562,6 +4578,7 @@ function itemPen(key,p){const o=objs.items.get(key);if(!o)return 0;o.updateMatri
 function fpBlocked(d,y=-1e9){
   if(bridgeAt(d)!=null)return 0;let pen=0;
   {const cp=cavePen(d,y);if(cp>0)return cp;}
+  {const tp=typeof cityPen==='function'?cityPen(d):0;if(tp>0)return tp;}/* the city planet's towers */
   {const sp=skyPen(d,y);if(sp>0)return sp;if(onSkyDeck(d,y))return 0;const fp2=fillPen(d,y);if(fp2>0)return fp2;}
   for(const[ik,it]of Object.entries(state.items)){if(it.lot||it.bp||BR[it.type]||it.type==='stick'||it.type==='pebble'||it.type==='wplant'||it.type==='hoverboard')continue;
     if(it.type==='sofa2'){if(ik!==fp?.sit?.key&&y<itemTop(it)-.3){const ip=itemPen(ik,d.clone().multiplyScalar(R+(y>-1e8?y:groundH(d))+.3));if(ip>0)pen=Math.max(pen,ip);}continue;}const r=radOf(it.type)*.55,dd=new V3(...it.p).distanceTo(d)*R;
@@ -7610,10 +7627,10 @@ function frame(){
   for(const o of anims)o.userData.anim(t);
   pinG.visible=!fp;composer.render();invMapFrame();if(fp&&!fp.tp&&!ZEN.k&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();vmRenderPass();renderer.autoClear=ac;toolOutlinePass();}renderMap();updatePinHud();alienBubble();requestAnimationFrame(frame);
 }
-/* ===================== the Intergalactic Corner Store: a cyberpunk desert planet =====================
-   A sand planet (about 20% water) with a neon downtown: a plaza ringed by towers wearing giant animated screens (Times
-   Square style), more towers dotted over the dunes, cacti, and empty lots of different sizes for sale, where players
-   open their own stores. Open to fly to from the start (rocket level 1, like any trip).
+/* ===================== the Intergalactic Corner Store: a cyberpunk city planet =====================
+   A city all the way round, no desert and no water: avenues circling the planet, districts where they cross (plazas ringed
+   by tall towers wearing giant LED screens, Times Square style), a skyline of towers filling every block, blade signs and
+   screens everywhere, and empty lots of different sizes for sale round the plazas, where players open their own stores. Open to fly to from the start (rocket level 1, like any trip).
    Lots: each has a hologram FOR SALE sign out front; walk up and press E to buy. One lot per player, and you can only
    build on the lot you own: anything else you try to change here is put back (storeCheck, from commit).
    Its items are the city's own (city:1): never in the build menus, never sold or moved */
@@ -7621,77 +7638,214 @@ var SKEY='neon-orbit-store-v1',STORE_POS=new V3(210,-70,150).normalize().multipl
 var CITY={ads:[],t:0,on:false};
 /* ---- the city's look ---- */
 const cityCv=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);return c;};
-const cityTex=c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;};
-/* tower facades: dark glass with rows of lit windows, one colour scheme per variant. The same picture is its glow */
-const TOWER_COL=[['#19f0ff','#0b1d2e'],['#ff3fb8','#25102a'],['#ffc84a','#2a1d0c'],['#9a6bff','#170f2e']];
-const TOWER_TEX=TOWER_COL.map(([lit,bg],v)=>{const c=cityCv(128,128,(x,w,h)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);let s=v*97+11;const rnd=()=>(s=(s*9301+49297)%233280)/233280;
-  for(let r=0;r<4;r++)for(let k=0;k<4;k++){const on=rnd()<.62;x.fillStyle=on?lit:'#05070c';x.globalAlpha=on?.55+.45*rnd():1;x.fillRect(k*32+5,r*32+7,22,16);}
-  x.globalAlpha=1;x.fillStyle='rgba(255,255,255,.06)';for(let k=0;k<4;k++)x.fillRect(k*32,0,2,h);});
+const cityTex=c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;};
+/* the avenues: great circles round the planet (every point a distance |n·axis|·R from one). Towers keep off them; the
+   ground shader paints them as roads (CITY_AVE there too). Districts sit where two avenues cross */
+var CITY_AVE=[[1,0,0],[0,1,0],[0,0,1],[.577,.577,.577],[-.577,.577,.577]].map(a=>new V3(...a).normalize());
+var AVE_ROAD=5,AVE_WALK=3.2;/* half the road's width, then the pavement on each side (metres) */
+function aveDist(p){let m=1e9;for(const a of CITY_AVE)m=Math.min(m,Math.abs(p.dot(a))*R);return m;}
+/* tower facades, 512 px: floors of dark glass in mullions, lit windows in a few warm and cool tones, blinds, a few
+   bright ad strips; the same picture is its glow. One colour scheme per variant */
+const TOWER_COL=[['#19f0ff','#0a1622','#86f4ff'],['#ff3fb8','#1d0c22','#ffb3e4'],['#ffc84a','#1f160b','#ffe7a8'],['#9a6bff','#120c26','#d3c0ff'],['#3cff9a','#0a1a14','#b8ffd8']];
+const TOWER_TEX=TOWER_COL.map(([lit,bg,pale],v)=>{const c=cityCv(512,512,(x,w,h)=>{let s=v*97+11;const rnd=()=>(s=(s*9301+49297)%233280)/233280;
+    x.fillStyle=bg;x.fillRect(0,0,w,h);const fl=8,cols=8,fw=w/cols,fh=h/fl;
+    for(let j=0;j<fl;j++){/* a floor slab */x.fillStyle='#05060a';x.fillRect(0,j*fh,w,fh*.12);x.fillStyle='rgba(255,255,255,.06)';x.fillRect(0,j*fh+fh*.12,w,2);
+      const zone=rnd();for(let i=0;i<cols;i++){const X=i*fw+fw*.08,Y=j*fh+fh*.2,W=fw*.84,H=fh*.72,r=rnd();
+        const g=x.createLinearGradient(X,Y,X+W,Y+H);
+        if(r<.42+zone*.25){const warm=rnd()<.5,c1=warm?'#ffd9a0':pale,c2=warm?'#c8782a':lit;g.addColorStop(0,c1);g.addColorStop(1,c2);x.fillStyle=g;x.globalAlpha=.55+rnd()*.45;x.fillRect(X,Y,W,H);x.globalAlpha=1;
+          /* blinds, a plant, a silhouette */if(rnd()<.35){x.fillStyle='rgba(0,0,0,.35)';for(let k=0;k<5;k++)x.fillRect(X,Y+k*H/5,W,H/12);}
+          if(rnd()<.15){x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.arc(X+W*.5,Y+H*.45,H*.12,0,7);x.fill();x.fillRect(X+W*.38,Y+H*.55,W*.24,H*.45);}}
+        else{g.addColorStop(0,'#1a2230');g.addColorStop(.5,'#0b0f17');g.addColorStop(1,'#141b28');x.fillStyle=g;x.fillRect(X,Y,W,H);x.fillStyle='rgba(120,160,220,.08)';x.beginPath();x.moveTo(X,Y+H);x.lineTo(X+W*.4,Y);x.lineTo(X+W*.6,Y);x.lineTo(X+W*.2,Y+H);x.fill();}
+        x.strokeStyle='#06070b';x.lineWidth=3;x.strokeRect(X,Y,W,H);x.beginPath();x.moveTo(X+W/2,Y);x.lineTo(X+W/2,Y+H);x.stroke();}
+      /* an AC unit or two hanging under the windows */for(let k=0;k<2;k++)if(rnd()<.4){const X=rnd()*(w-30);x.fillStyle='#3a3f4a';x.fillRect(X,j*fh+fh*.9,26,10);x.fillStyle='#22252c';x.fillRect(X+3,j*fh+fh*.92,20,3);}}
+    /* a lit ad strip across one floor */if(v%2===0){x.fillStyle=lit;x.globalAlpha=.85;x.fillRect(0,fh*3+fh*.2,w,fh*.18);x.globalAlpha=1;}
+    x.fillStyle='#04050a';for(let i=0;i<=cols;i++)x.fillRect(i*fw-3,0,6,h);});
   const t=cityTex(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;});
-const TOWER_M=TOWER_TEX.map(t=>new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.85,roughness:.35,metalness:.4}));
-const NEON_M=TOWER_COL.map(([c])=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(2.2),toneMapped:false}));
-const ROOF_M=std(0x161925,.6,.5),FRAME_M=std(0x0d0f16,.5,.6),POLE_M=std(0x2a2f3c,.4,.7),CITY_INK=new THREE.MeshBasicMaterial({color:0x07060a,side:THREE.BackSide});
-/* a box whose window texture keeps its real size (about 2 m a window) on every face */
-function towerBox(g,w,h,d,m,x,y,z){const geo=new THREE.BoxGeometry(w,h,d),uv=geo.attributes.uv,n=geo.attributes.normal;
-  for(let i=0;i<uv.count;i++){const ax=Math.abs(n.getX(i))>.5?d:w,ay=Math.abs(n.getY(i))>.5?d:h;uv.setXY(i,uv.getX(i)*ax/2.2,uv.getY(i)*ay/2.6);}
-  const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);g.add(o);
-  /* its cartoon ink line: a slightly bigger box, back faces only */
-  const k=new THREE.Mesh(BOX,CITY_INK);k.scale.set(w+.12,h+.12,d+.12);k.position.set(x,y,z);g.add(k);return o;}
-/* ---- the giant screens: animated adverts, each a small canvas redrawn a dozen times a second ---- */
-const AD_W=320,AD_H=180;
+/* the city is drawn instanced (one shared box, scaled and placed per part), so the facades work out their own texture
+   coordinates from each box's size: a window grid that keeps its real size (8 floors to 30 m) on every face */
+function sizedUV(m,sx,sy,podium){m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+  {vec3 isc=vec3(1.);
+  #ifdef USE_INSTANCING
+  isc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+  #endif
+  vec3 lp=position*isc,an=abs(normal);vec2 fu=an.x>.5?vec2(lp.z,lp.y):an.y>.5?vec2(lp.x,lp.z):vec2(lp.x,lp.y);fu/=vec2(${sx.toFixed(1)},${sy.toFixed(1)});
+  ${podium?'fu.y=position.y+.5;':''}
+  #ifdef USE_MAP
+  vMapUv=fu;
+  #endif
+  #ifdef USE_EMISSIVEMAP
+  vEmissiveMapUv=fu;
+  #endif
+  }`);};m.customProgramCacheKey=()=>'sizeduv'+sx+sy+(podium?1:0);return m;}
+const TOWER_M=TOWER_TEX.map(t=>sizedUV(new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.9,roughness:.25,metalness:.55}),15,20));
+const NEON_M=TOWER_COL.map(([c])=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(2.4),toneMapped:false}));
+const ROOF_M=std(0x1b1e28,.6,.5),FRAME_M=std(0x0d0f16,.45,.7),POLE_M=std(0x2a2f3c,.4,.7),CITY_INK=new THREE.MeshBasicMaterial({color:0x07060a,side:THREE.BackSide}),
+  CONC_M=std(0x3a3d46,.85,.1),RED_LAMP=new THREE.MeshBasicMaterial({color:new THREE.Color(0xff2a2a).multiplyScalar(2.5),toneMapped:false});
+/* shop fronts along the bottom of every tower: lit windows, shutters, a sign band */
+const SHOP_TEX=(()=>{const c=cityCv(512,128,(x,w,h)=>{x.fillStyle='#0b0d14';x.fillRect(0,0,w,h);const hues=['#ff3fb8','#19f0ff','#ffc84a','#3cff9a','#ff7a2a','#9a6bff'];
+    for(let i=0;i<4;i++){const X=i*128+6;x.fillStyle=hues[i%6];x.fillRect(X,8,116,22);x.fillStyle='#05060a';x.font='900 15px system-ui';x.textAlign='center';x.fillText(['NOODLES','24/7','PARTS','BAR'][i],X+58,25);
+      if(i===2){x.fillStyle='#2b2f38';x.fillRect(X,36,116,86);x.fillStyle='#1c1f26';for(let k=0;k<9;k++)x.fillRect(X,40+k*9,116,4);}
+      else{const g=x.createLinearGradient(0,36,0,122);g.addColorStop(0,'#ffe2b0');g.addColorStop(1,'#b8662a');x.fillStyle=g;x.fillRect(X,36,116,86);x.fillStyle='rgba(0,0,0,.5)';x.fillRect(X+10,70,30,52);x.fillRect(X+60,90,40,6);}
+      x.strokeStyle='#05060a';x.lineWidth=5;x.strokeRect(X,36,116,86);}});const t=cityTex(c);t.wrapS=THREE.RepeatWrapping;return t;})();
+const SHOP_M=sizedUV(new THREE.MeshStandardMaterial({map:SHOP_TEX,emissiveMap:SHOP_TEX,emissive:0xffffff,emissiveIntensity:1,roughness:.4,metalness:.3}),8,3.6,true);
+/* vertical blade signs hanging off tower corners: one atlas of neon lettering, 8 signs side by side */
+const BLADE_N=8,BLADE_TEX=(()=>{const words=['ホテル','ラーメン','BAR','バー','CLUB','寿司','ZORP','カラオケ'],cols=['#ff3fb8','#19f0ff','#ffc84a','#3cff9a','#ff5a3a','#9a6bff','#ff3fb8','#19f0ff'];
+  const c=cityCv(128*BLADE_N,512,(x,w,h)=>{for(let i=0;i<BLADE_N;i++){const X=i*128;x.fillStyle='#0a0b12';x.fillRect(X,0,128,512);x.strokeStyle=cols[i];x.lineWidth=6;x.shadowColor=cols[i];x.shadowBlur=14;x.strokeRect(X+10,10,108,492);
+    x.fillStyle=cols[i];x.textAlign='center';const wd=[...words[i]],n=wd.length,fs=Math.min(92,440/n);x.font=`900 ${fs}px "Hiragino Sans","Noto Sans JP",system-ui,sans-serif`;
+    wd.forEach((ch,k)=>{x.shadowBlur=22;x.fillText(ch,X+64,40+(k+.8)*(460/n));x.shadowBlur=0;x.fillStyle='#fff';x.globalAlpha=.55;x.fillText(ch,X+64,40+(k+.8)*(460/n));x.globalAlpha=1;x.fillStyle=cols[i];});x.shadowBlur=0;}});
+  return cityTex(c);})();
+/* one material per sign, each showing its slice of the atlas */
+const BLADE_MS=[...Array(BLADE_N)].map((_,i)=>{const t=BLADE_TEX.clone();t.repeat.set(1/BLADE_N,1);t.offset.set(i/BLADE_N,0);t.needsUpdate=true;const m=new THREE.MeshBasicMaterial({map:t,toneMapped:false});m.color.setScalar(1.6);return m;});
+const PLANE1=new THREE.PlaneGeometry(1,1);
+/* a box whose window texture keeps its real size (8 floors of windows to 30 m) on every face */
+function towerBox(g,w,h,d,m,x,y,z){return bx(g,w,h,d,m,x,y,z);}
+/* ---- the giant screens: animated adverts on canvases, redrawn a few at a time; their material makes them look like
+   real LED walls up close (a grid of red, green and blue sub-pixels with dark gaps, which melts into a smooth picture
+   further away), bright enough to bloom ---- */
+const AD_W=640,AD_H=360,ADP_W=320,ADP_H=576;
+const adGlow=(x,t,X,Y,font,col,blur=18)=>{x.font=font;x.shadowColor=col;x.shadowBlur=blur;x.fillStyle=col;x.fillText(t,X,Y);x.shadowBlur=0;x.fillStyle='rgba(255,255,255,.75)';x.fillText(t,X,Y);};
+const bokeh=(x,w,h,t,cols,n=26,seed=1)=>{for(let i=0;i<n;i++){const s=Math.sin(i*12.9898+seed*78.233)*43758.5453,f=s-Math.floor(s),X=(f*w+t*(8+i%5*4))%w,Y=(Math.sin(i*4.1+seed)*.5+.5)*h,r=8+(i%7)*6;
+  const g=x.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,cols[i%cols.length]);g.addColorStop(1,'rgba(0,0,0,0)');x.globalAlpha=.35;x.fillStyle=g;x.beginPath();x.arc(X,Y,r,0,7);x.fill();x.globalAlpha=1;}};
 const ADS=[
-  (x,t)=>{/* the store itself */const g=x.createLinearGradient(0,0,0,AD_H);g.addColorStop(0,'#2a0a4a');g.addColorStop(1,'#ff3f8a');x.fillStyle=g;x.fillRect(0,0,AD_W,AD_H);
-    for(let i=0;i<14;i++){const a=i/14*6.283+t*.6;x.strokeStyle=i%2?'#ffd84a':'#19f0ff';x.lineWidth=6;x.beginPath();x.moveTo(160,90);x.lineTo(160+Math.cos(a)*260,90+Math.sin(a)*260);x.stroke();}
-    x.fillStyle='#120a1e';x.fillRect(20,52,280,78);x.fillStyle='#ffd84a';x.font='900 30px system-ui';x.textAlign='center';x.fillText('INTERGALACTIC',160,86);
-    x.fillStyle='#19f0ff';x.font='900 26px system-ui';x.fillText('CORNER STORE',160,118);x.globalAlpha=Math.sin(t*6)>0?1:.25;x.fillStyle='#fff';x.font='800 18px system-ui';x.fillText('OPEN 24/7 · ALL GALAXIES',160,160);x.globalAlpha=1;},
-  (x,t)=>{/* space cola */x.fillStyle='#d8141e';x.fillRect(0,0,AD_W,AD_H);for(let i=0;i<9;i++){const b=(t*40+i*37)%200;x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.arc(40+i*30,AD_H-b,4+i%3*2,0,7);x.fill();}
-    const by=Math.sin(t*3)*8;x.save();x.translate(250,92+by);x.rotate(Math.sin(t*2)*.12);x.fillStyle='#3a1608';x.beginPath();x.roundRect(-22,-60,44,120,16);x.fill();x.fillStyle='#fff';x.fillRect(-22,-12,44,22);x.fillStyle='#d8141e';x.font='900 12px system-ui';x.textAlign='center';x.fillText('COLA',0,4);x.fillStyle='#c8c8c8';x.fillRect(-10,-74,20,16);x.restore();
-    x.fillStyle='#fff';x.font='italic 900 40px Georgia,serif';x.textAlign='left';x.fillText('Space',20,70);x.fillText('Cola!',40,115);x.font='700 15px system-ui';x.fillText('Tastes like a supernova',20,150);},
-  (x,t)=>{/* neon noodles */x.fillStyle='#0c1a14';x.fillRect(0,0,AD_W,AD_H);x.strokeStyle='#3cff9a';x.lineWidth=4;x.strokeRect(8,8,AD_W-16,AD_H-16);
-    for(let i=0;i<3;i++){x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=3;x.beginPath();const sx=200+i*22;x.moveTo(sx,70);for(let k=0;k<6;k++)x.quadraticCurveTo(sx+10*Math.sin(t*3+k+i),62-k*8,sx,56-k*8);x.stroke();}
-    x.fillStyle='#ff9a2e';x.beginPath();x.ellipse(222,110,64,32,0,0,Math.PI);x.fill();x.fillStyle='#ffe08a';x.fillRect(158,100,128,10);x.save();x.translate(250,70);x.rotate(-.6+Math.sin(t*4)*.08);x.fillStyle='#c88a4a';x.fillRect(-2,-60,5,110);x.fillRect(8,-60,5,110);x.restore();
-    x.fillStyle='#3cff9a';x.font='900 34px system-ui';x.textAlign='left';x.fillText('NEON',24,72);x.fillStyle='#ff5fd2';x.fillText('NOODLES',24,112);x.fillStyle='#fff';x.font='700 15px system-ui';x.fillText('slurp at light speed',24,146);},
-  (x,t)=>{/* buy a lot */x.fillStyle=Math.sin(t*5)>0?'#ffd84a':'#ff7a1a';x.fillRect(0,0,AD_W,AD_H);x.fillStyle='#120a1e';x.font='900 38px system-ui';x.textAlign='center';x.fillText('BUY A LOT',160,62);x.fillText('TODAY!',160,104);
-    const ax=40+Math.sin(t*6)*10;x.beginPath();x.moveTo(ax,140);x.lineTo(ax+40,124);x.lineTo(ax+40,156);x.fill();x.font='800 18px system-ui';x.fillText('open your own store · press E at a sign',178,146);},
-  (x,t)=>{/* Zorp's parts: an alien that winks */x.fillStyle='#16224a';x.fillRect(0,0,AD_W,AD_H);x.fillStyle='#7cf06a';x.beginPath();x.ellipse(80,96,52,60,0,0,7);x.fill();
-    const blink=(t%3)<.18;x.fillStyle='#fff';x.beginPath();x.ellipse(62,86,15,blink?2:18,0,0,7);x.fill();x.beginPath();x.ellipse(100,86,15,18,0,0,7);x.fill();x.fillStyle='#000';if(!blink){x.beginPath();x.arc(64+Math.sin(t)*4,90,7,0,7);x.fill();}x.beginPath();x.arc(102+Math.sin(t)*4,90,7,0,7);x.fill();
-    x.strokeStyle='#000';x.lineWidth=4;x.beginPath();x.arc(82,118,18,.2,2.9);x.stroke();x.strokeStyle='#7cf06a';x.lineWidth=5;x.beginPath();x.moveTo(70,40);x.lineTo(60,14+Math.sin(t*4)*4);x.stroke();
-    x.fillStyle='#ffd84a';x.font='900 30px system-ui';x.textAlign='left';x.fillText("ZORP'S",156,70);x.fillText('PARTS',156,104);x.fillStyle='#fff';x.font='700 14px system-ui';x.fillText('robots fixed · no questions',156,138);},
-  (x,t)=>{/* news ticker */x.fillStyle='#05060c';x.fillRect(0,0,AD_W,AD_H);x.fillStyle='#19f0ff';x.font='900 26px system-ui';x.textAlign='left';x.fillText('ORBIT NEWS',16,40);
-    for(let i=0;i<4;i++){const up=Math.sin(t*.7+i*2)>0;x.fillStyle=up?'#3cff9a':'#ff4f6a';x.font='800 18px ui-monospace,monospace';x.fillText(['BIRDSEED','SPACE COLA','ROCKETS','NOODLES'][i]+(up?' ▲ ':' ▼ ')+(3+Math.abs(Math.sin(t*.3+i))*9).toFixed(1)+'%',16,74+i*22);}
-    x.fillStyle='#ffd84a';x.fillRect(0,AD_H-30,AD_W,30);x.fillStyle='#05060c';x.font='800 17px system-ui';const msg='  ★ NEW LOTS FOR SALE DOWNTOWN ★ VISIT THE CORNER STORE ★ PIP SAYS HI ★ SANDSTORM ZERO PERCENT ★';const w=x.measureText(msg).width;const o=(t*70)%w;x.fillText(msg,-o,AD_H-9);x.fillText(msg,w-o,AD_H-9);}];
-function adMat(i){let a=CITY.ads[i%ADS.length];if(!a){const c=cityCv(AD_W,AD_H,()=>{}),tex=cityTex(c);a={c,x:c.getContext('2d'),tex,draw:ADS[i%ADS.length],m:new THREE.MeshBasicMaterial({map:tex,toneMapped:false})};a.draw(a.x,0);tex.needsUpdate=true;CITY.ads[i%ADS.length]=a;}return a.m;}
-/* the screens play while you're on the planet (or looking at it close up) */
-function cityTick(dt){if(theme!=='desert'||!CITY.ads.length)return;CITY.t+=dt;CITY.acc=(CITY.acc||0)+dt;if(CITY.acc<.08)return;CITY.acc=0;for(const a of CITY.ads){if(!a)continue;a.draw(a.x,CITY.t);a.tex.needsUpdate=true;}}
-function cityScreen(g,w,h,ad,x,y,z,ry){const s=new THREE.Group();s.position.set(x,y,z);s.rotation.y=ry;g.add(s);
-  bx(s,w+.3,h+.3,.25,FRAME_M,0,0,-.13);const k=new THREE.Mesh(BOX,CITY_INK);k.scale.set(w+.42,h+.42,.37);k.position.z=-.13;s.add(k);
-  const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),adMat(ad));p.position.z=.005;s.add(p);return s;}
+  (x,t,W,H)=>{/* the Corner Store */const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#16052e');g.addColorStop(1,'#5a0a48');x.fillStyle=g;x.fillRect(0,0,W,H);
+    for(let i=0;i<18;i++){const a=i/18*6.283+t*.4;x.fillStyle=i%2?'rgba(255,216,74,.12)':'rgba(25,240,255,.1)';x.beginPath();x.moveTo(W/2,H/2);x.arc(W/2,H/2,700,a,a+.17);x.fill();}
+    bokeh(x,W,H,t,['#ff3fb8','#19f0ff','#ffd84a'],30,2);
+    x.fillStyle='rgba(8,4,18,.75)';x.beginPath();x.roundRect(60,96,520,168,22);x.fill();x.strokeStyle='#19f0ff';x.lineWidth=4;x.stroke();
+    x.textAlign='center';adGlow(x,'INTERGALACTIC',W/2,166,'900 60px system-ui','#ffd84a',26);adGlow(x,'CORNER STORE',W/2,228,'900 50px system-ui','#19f0ff',26);
+    x.globalAlpha=Math.sin(t*5)>0?1:.35;adGlow(x,'OPEN 24/7 · ALL GALAXIES',W/2,320,'800 26px system-ui','#ff3fb8',14);x.globalAlpha=1;},
+  (x,t,W,H)=>{/* Space Cola: a glossy bottle turning, bubbles, a slogan */const g=x.createRadialGradient(W*.7,H*.5,10,W*.7,H*.5,420);g.addColorStop(0,'#ff3a2e');g.addColorStop(1,'#5a0408');x.fillStyle=g;x.fillRect(0,0,W,H);
+    for(let i=0;i<40;i++){const b=(t*60+i*53)%(H+40),X=360+((i*97)%240);x.strokeStyle='rgba(255,255,255,.45)';x.lineWidth=2;x.beginPath();x.arc(X,H+20-b,3+i%4*2,0,7);x.stroke();}
+    x.save();x.translate(470,190+Math.sin(t*2)*8);x.rotate(Math.sin(t*1.3)*.1);const bg=x.createLinearGradient(-48,0,48,0);bg.addColorStop(0,'#1a0503');bg.addColorStop(.25,'#6a1a0c');bg.addColorStop(.45,'#ffb07a');bg.addColorStop(.55,'#8a2a12');bg.addColorStop(1,'#120302');
+    x.fillStyle=bg;x.beginPath();x.moveTo(-20,-150);x.lineTo(20,-150);x.lineTo(22,-110);x.quadraticCurveTo(50,-80,48,-30);x.lineTo(48,130);x.quadraticCurveTo(48,150,28,150);x.lineTo(-28,150);x.quadraticCurveTo(-48,150,-48,130);x.lineTo(-48,-30);x.quadraticCurveTo(-50,-80,-22,-110);x.closePath();x.fill();
+    x.fillStyle='#f4f0ea';x.fillRect(-48,-6,96,52);x.fillStyle='#d8141e';x.font='italic 900 26px Georgia,serif';x.textAlign='center';x.fillText('Cola',0,30);x.fillStyle='#c8c8c8';x.fillRect(-22,-168,44,20);
+    x.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<14;i++){x.beginPath();x.ellipse(-30+(i*37)%60,-80+(i*53)%200,2,3.5,0,0,7);x.fill();}x.restore();
+    x.textAlign='left';adGlow(x,'Space',40,130,'italic 900 78px Georgia,serif','#ffffff',20);adGlow(x,'Cola!',70,210,'italic 900 78px Georgia,serif','#ffe08a',20);
+    x.fillStyle='#fff';x.font='700 24px system-ui';x.fillText('Tastes like a supernova',44,270);x.font='600 16px system-ui';x.globalAlpha=.7;x.fillText('★★★★★  now with 30% more gravity',44,300);x.globalAlpha=1;},
+  (x,t,W,H)=>{/* Neon Noodles: a steaming bowl */x.fillStyle='#07130f';x.fillRect(0,0,W,H);bokeh(x,W,H,t,['#3cff9a','#ff5fd2','#ffc84a'],22,3);
+    for(let i=0;i<4;i++){x.strokeStyle='rgba(255,255,255,.28)';x.lineWidth=8;x.beginPath();const sx=420+i*36;x.moveTo(sx,170);for(let k=0;k<6;k++)x.quadraticCurveTo(sx+18*Math.sin(t*2+k+i),150-k*20,sx,140-k*20);x.stroke();}
+    const bg=x.createLinearGradient(330,0,610,0);bg.addColorStop(0,'#6a1a10');bg.addColorStop(.5,'#e84a2a');bg.addColorStop(1,'#5a120a');x.fillStyle=bg;x.beginPath();x.ellipse(470,220,140,90,0,0,Math.PI);x.fill();
+    x.fillStyle='#ffd48a';x.beginPath();x.ellipse(470,220,140,30,0,0,7);x.fill();x.strokeStyle='#e8b060';x.lineWidth=3;for(let i=0;i<10;i++){x.beginPath();x.moveTo(350+i*24,214);x.bezierCurveTo(370+i*24,230,380+i*24,200,400+i*24,222);x.stroke();}
+    x.fillStyle='#fff';x.beginPath();x.ellipse(430,214,28,12,0,0,7);x.fill();x.fillStyle='#ffb020';x.beginPath();x.arc(430,214,9,0,7);x.fill();x.fillStyle='#3a8a3a';for(let i=0;i<6;i++){x.beginPath();x.arc(500+i*12,206+i%2*6,5,0,7);x.fill();}
+    x.save();x.translate(520,120);x.rotate(-.55+Math.sin(t*3)*.06);x.fillStyle='#c88a4a';x.fillRect(-3,-100,7,190);x.fillRect(14,-100,7,190);x.restore();
+    x.textAlign='left';adGlow(x,'NEON',36,110,'900 70px system-ui','#3cff9a',24);adGlow(x,'NOODLES',36,180,'900 70px system-ui','#ff5fd2',24);adGlow(x,'ラーメン',40,250,'900 44px "Hiragino Sans","Noto Sans JP",system-ui','#ffc84a',16);
+    x.fillStyle='#fff';x.font='700 20px system-ui';x.fillText('slurp at light speed · ₵9',40,300);},
+  (x,t,W,H)=>{/* lots for sale */const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#ff8a1a');g.addColorStop(1,'#ffd84a');x.fillStyle=g;x.fillRect(0,0,W,H);
+    x.fillStyle='#1a0f2e';for(let i=0;i<16;i++){const bw=30+(i*17)%30,bh=60+(i*53)%150;x.fillRect(i*42,H-bh,bw,bh);}x.fillStyle='#ffd84a';for(let i=0;i<60;i++)x.fillRect((i*37)%W,H-20-(i*61)%140,4,6);
+    x.textAlign='center';x.fillStyle='#1a0f2e';x.font='900 72px system-ui';x.fillText(Math.sin(t*4)>0?'LOTS FOR SALE':'BUILD YOUR STORE',W/2,110);
+    x.font='800 28px system-ui';x.fillText('walk up to a FOR SALE sign · press E',W/2,160);x.font='900 34px ui-monospace,monospace';x.fillText('FROM ₵'+fmt(LOT_PRICE(2,2)),W/2,210);},
+  (x,t,W,H)=>{/* Zorp's Parts: a robot arm and a winking alien */x.fillStyle='#0e1636';x.fillRect(0,0,W,H);x.strokeStyle='rgba(25,240,255,.18)';x.lineWidth=1;for(let i=0;i<W;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,H);x.stroke();}for(let i=0;i<H;i+=32){x.beginPath();x.moveTo(0,i);x.lineTo(W,i);x.stroke();}
+    const a1=Math.sin(t*1.5)*.6-.6,a2=Math.sin(t*2.1)*.8+.6;x.save();x.translate(470,320);x.strokeStyle='#ffd84a';x.lineWidth=18;x.lineCap='round';x.beginPath();x.moveTo(0,0);const p1=[Math.cos(a1-1.2)*120,Math.sin(a1-1.2)*120];x.lineTo(...p1);x.lineTo(p1[0]+Math.cos(a1+a2-1.2)*100,p1[1]+Math.sin(a1+a2-1.2)*100);x.stroke();
+    x.fillStyle='#19f0ff';x.beginPath();x.arc(0,0,16,0,7);x.arc(...p1,12,0,7);x.fill();x.restore();
+    x.fillStyle='#7cf06a';x.beginPath();x.ellipse(110,190,70,82,0,0,7);x.fill();const bl=(t%3)<.18;x.fillStyle='#fff';x.beginPath();x.ellipse(86,176,20,bl?3:24,0,0,7);x.fill();x.beginPath();x.ellipse(136,176,20,24,0,0,7);x.fill();
+    x.fillStyle='#000';if(!bl){x.beginPath();x.arc(90+Math.sin(t)*5,182,9,0,7);x.fill();}x.beginPath();x.arc(140+Math.sin(t)*5,182,9,0,7);x.fill();x.strokeStyle='#000';x.lineWidth=5;x.beginPath();x.arc(112,218,22,.2,2.9);x.stroke();
+    x.textAlign='left';adGlow(x,"ZORP'S",220,120,'900 60px system-ui','#ffd84a',20);adGlow(x,'PARTS',220,184,'900 60px system-ui','#ffd84a',20);x.fillStyle='#fff';x.font='700 20px system-ui';x.fillText('robots fixed · no questions asked',222,226);},
+  (x,t,W,H)=>{/* Orbit News: an anchor, a chart, a ticker */x.fillStyle='#04060d';x.fillRect(0,0,W,H);const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#0a2a4a');g.addColorStop(1,'#02060c');x.fillStyle=g;x.fillRect(0,0,W,H-46);
+    x.fillStyle='#19f0ff';x.fillRect(0,0,W,40);x.fillStyle='#04060d';x.font='900 26px system-ui';x.textAlign='left';x.fillText('ORBIT NEWS · LIVE',16,30);x.fillStyle='#ff2a4a';x.beginPath();x.arc(W-28,20,9*(Math.sin(t*6)>0?1:.5),0,7);x.fill();
+    x.fillStyle='#1d2a3a';x.beginPath();x.arc(150,180,54,0,7);x.fill();x.fillRect(80,230,140,90);x.fillStyle='#e8c8a8';x.beginPath();x.arc(150,175,40,0,7);x.fill();x.fillStyle='#2a1a10';x.beginPath();x.arc(150,160,42,Math.PI,0);x.fill();
+    x.strokeStyle='#3cff9a';x.lineWidth=4;x.beginPath();for(let i=0;i<=40;i++){const X=300+i*8,Y=250-60*Math.sin(i*.35+t)*Math.exp(-i*.01)-i*2;i?x.lineTo(X,Y):x.moveTo(X,Y);}x.stroke();
+    for(let i=0;i<3;i++){const up=Math.sin(t*.7+i*2)>0;x.fillStyle=up?'#3cff9a':'#ff4f6a';x.font='800 20px ui-monospace,monospace';x.fillText(['BIRDSEED','SPACE COLA','ROCKETS'][i]+(up?' ▲ ':' ▼ ')+(3+Math.abs(Math.sin(t*.3+i))*9).toFixed(1)+'%',300,80+i*28);}
+    x.fillStyle='#ffd84a';x.fillRect(0,H-46,W,46);x.fillStyle='#04060d';x.font='800 24px system-ui';const msg='  ★ NEW LOTS FOR SALE DOWNTOWN ★ VISIT THE CORNER STORE ★ PIP SAYS HI ★ SMOG LEVEL: CRUNCHY ★';const w=x.measureText(msg).width,o=(t*90)%w;x.fillText(msg,-o,H-15);x.fillText(msg,w-o,H-15);},
+  (x,t,W,H)=>{/* NEXUS optics: an eye, its iris turning, scan rings */x.fillStyle='#020308';x.fillRect(0,0,W,H);const cx=420,cy=H/2;
+    const eg=x.createRadialGradient(cx,cy,10,cx,cy,170);eg.addColorStop(0,'#fff');eg.addColorStop(.7,'#dfe6f0');eg.addColorStop(1,'#3a4252');x.fillStyle=eg;x.beginPath();x.ellipse(cx,cy,190,110,0,0,7);x.fill();
+    const ig=x.createRadialGradient(cx,cy,8,cx,cy,90);ig.addColorStop(0,'#000');ig.addColorStop(.25,'#0a3a4a');ig.addColorStop(.7,'#19f0ff');ig.addColorStop(1,'#063848');x.fillStyle=ig;x.beginPath();x.arc(cx,cy,90,0,7);x.fill();
+    x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;for(let i=0;i<24;i++){const a=i/24*6.283+t*.5;x.beginPath();x.moveTo(cx+Math.cos(a)*30,cy+Math.sin(a)*30);x.lineTo(cx+Math.cos(a)*86,cy+Math.sin(a)*86);x.stroke();}
+    x.fillStyle='#000';x.beginPath();x.arc(cx,cy,26+Math.sin(t*1.7)*6,0,7);x.fill();x.fillStyle='rgba(255,255,255,.9)';x.beginPath();x.arc(cx-30,cy-30,12,0,7);x.fill();
+    x.strokeStyle='#ff3fb8';x.lineWidth=3;for(let k=0;k<3;k++){x.beginPath();x.arc(cx,cy,110+k*26,t*(k+1)*.6,t*(k+1)*.6+2.2);x.stroke();}
+    const sy=(t*120)%H;x.fillStyle='rgba(25,240,255,.18)';x.fillRect(0,sy,W,6);
+    x.textAlign='left';adGlow(x,'NEXUS',30,120,'900 64px system-ui','#19f0ff',22);x.fillStyle='#fff';x.font='700 22px system-ui';x.fillText('OPTICS',34,156);x.font='600 18px system-ui';x.globalAlpha=.8;x.fillText('see further.',34,300);x.fillText('zoom ×40 · night mode',34,326);x.globalAlpha=1;},
+  (x,t,W,H)=>{/* Hover Grand Prix: speed lines and a racer */x.fillStyle='#120018';x.fillRect(0,0,W,H);for(let i=0;i<40;i++){const y=(i*37)%H,l=80+(i*53)%200,X=(W-((t*900+i*97)%(W+l)));x.fillStyle=i%3?'rgba(255,63,184,.6)':'rgba(25,240,255,.6)';x.fillRect(X,y,l,3);}
+    x.save();x.translate(400+Math.sin(t*2)*20,200+Math.sin(t*3)*8);x.rotate(-.08);x.fillStyle='#ffd84a';x.beginPath();x.roundRect(-150,-10,300,26,13);x.fill();x.fillStyle='#ff3fb8';x.fillRect(-120,16,40,10);x.fillRect(80,16,40,10);
+    x.fillStyle='rgba(25,240,255,.7)';x.fillRect(-120,26,40,8+Math.random()*10);x.fillRect(80,26,40,8+Math.random()*10);x.fillStyle='#1a1030';x.beginPath();x.ellipse(-10,-60,26,44,0,0,7);x.fill();x.beginPath();x.arc(-6,-118,20,0,7);x.fill();x.restore();
+    x.textAlign='left';x.save();x.transform(1,0,-.2,1,0,0);adGlow(x,'HOVER',70,90,'italic 900 64px system-ui','#19f0ff',22);adGlow(x,'GRAND PRIX',70,330,'italic 900 52px system-ui','#ff3fb8',22);x.restore();},
+  (x,t,W,H)=>{/* Synth Sushi: a conveyor of sushi */x.fillStyle='#1a0a06';x.fillRect(0,0,W,H);const g=x.createLinearGradient(0,220,0,300);g.addColorStop(0,'#3a2418');g.addColorStop(1,'#120804');x.fillStyle=g;x.fillRect(0,230,W,70);
+    for(let i=0;i<6;i++){const X=((i*130+t*60)%(W+140))-70;x.fillStyle='#f4f2ea';x.beginPath();x.roundRect(X,214,90,34,10);x.fill();x.fillStyle=['#ff7a5a','#ffb08a','#e84a3a'][i%3];x.beginPath();x.roundRect(X-4,200,98,24,12);x.fill();
+      x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=3;for(let k=0;k<4;k++){x.beginPath();x.moveTo(X+10+k*20,204);x.lineTo(X+22+k*20,220);x.stroke();}}
+    x.textAlign='center';adGlow(x,'SYNTH SUSHI',W/2,100,'900 62px system-ui','#ff7a5a',22);adGlow(x,'寿司 · 100% real fish-ish',W/2,150,'700 26px "Hiragino Sans","Noto Sans JP",system-ui','#ffd8b0',10);},
+  (x,t,W,H)=>{/* a holo idol concert: a singer in light beams, an equaliser */const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1a0636');g.addColorStop(1,'#050212');x.fillStyle=g;x.fillRect(0,0,W,H);
+    for(let i=0;i<6;i++){const a=Math.sin(t*1.2+i)*.4;x.save();x.translate(80+i*100,0);x.rotate(a);const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,['rgba(255,63,184,.5)','rgba(25,240,255,.5)'][i%2]);bg.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=bg;x.beginPath();x.moveTo(-8,0);x.lineTo(8,0);x.lineTo(60,H);x.lineTo(-60,H);x.fill();x.restore();}
+    x.fillStyle='rgba(180,240,255,.85)';x.save();x.translate(W/2,150);const sw=Math.sin(t*3)*.15;x.rotate(sw);x.beginPath();x.arc(0,-40,28,0,7);x.fill();x.beginPath();x.moveTo(-34,-6);x.lineTo(34,-6);x.lineTo(46,110);x.lineTo(-46,110);x.fill();
+    x.lineWidth=10;x.strokeStyle='rgba(180,240,255,.85)';x.beginPath();x.moveTo(30,0);x.lineTo(70,-50+Math.sin(t*4)*10);x.stroke();x.restore();
+    for(let i=0;i<32;i++){const h=20+Math.abs(Math.sin(t*5+i*.7)*Math.sin(t*2.3+i))*90;x.fillStyle=i%2?'#ff3fb8':'#19f0ff';x.fillRect(16+i*19.5,H-h,14,h);}
+    x.textAlign='left';adGlow(x,'STELLA ✦ LIVE',24,60,'900 40px system-ui','#ff8ad8',20);x.fillStyle='#fff';x.font='700 18px system-ui';x.fillText('tonight · orbit arena',26,88);}];
+const ADSP=[
+  (x,t,W,H)=>{/* hotel, vertical */x.fillStyle='#0a0612';x.fillRect(0,0,W,H);x.textAlign='center';adGlow(x,'HOTEL',W/2,110,'900 72px system-ui','#ff3fb8',26);for(let i=0;i<5;i++){x.globalAlpha=Math.sin(t*3+i)>-.3?1:.3;adGlow(x,'★',W/2-100+i*50,180,'900 40px system-ui','#ffd84a',14);}x.globalAlpha=1;
+    adGlow(x,'ホテル',W/2,300,'900 70px "Hiragino Sans","Noto Sans JP",system-ui','#19f0ff',24);x.fillStyle='#fff';x.font='700 26px system-ui';x.fillText('ROOMS ₵40',W/2,400);x.fillText('VACANCY',W/2,450);adGlow(x,Math.sin(t*2)>0?'OPEN':'',W/2,530,'900 40px system-ui','#3cff9a',18);},
+  (x,t,W,H)=>{/* cola can, vertical */const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#ff3a2e');g.addColorStop(1,'#3a0204');x.fillStyle=g;x.fillRect(0,0,W,H);
+    x.save();x.translate(W/2,290);x.rotate(Math.sin(t)*.12);const cg=x.createLinearGradient(-70,0,70,0);cg.addColorStop(0,'#5a0a08');cg.addColorStop(.3,'#ff6a4a');cg.addColorStop(.45,'#fff0e0');cg.addColorStop(.6,'#d8141e');cg.addColorStop(1,'#3a0204');x.fillStyle=cg;x.beginPath();x.roundRect(-70,-150,140,300,18);x.fill();
+    x.fillStyle='#d8d8d8';x.fillRect(-60,-162,120,16);x.fillStyle='#fff';x.font='italic 900 34px Georgia,serif';x.textAlign='center';x.fillText('Cola',0,10);x.restore();x.textAlign='center';adGlow(x,'ICE COLD',W/2,70,'900 44px system-ui','#ffffff',16);adGlow(x,'₵3',W/2,520,'900 60px system-ui','#ffe08a',18);},
+  (x,t,W,H)=>{/* a bar: cocktail */x.fillStyle='#06101a';x.fillRect(0,0,W,H);x.textAlign='center';adGlow(x,'BAR',W/2,120,'900 96px system-ui','#19f0ff',28);
+    x.strokeStyle='#ff3fb8';x.lineWidth=8;x.shadowColor='#ff3fb8';x.shadowBlur=20;x.beginPath();x.moveTo(W/2-80,200);x.lineTo(W/2+80,200);x.lineTo(W/2,300);x.closePath();x.moveTo(W/2,300);x.lineTo(W/2,400);x.moveTo(W/2-50,400);x.lineTo(W/2+50,400);x.stroke();x.shadowBlur=0;
+    x.fillStyle='#ffd84a';x.beginPath();x.arc(W/2+40+Math.sin(t*2)*4,190,14,0,7);x.fill();adGlow(x,'バー',W/2,500,'900 64px "Hiragino Sans","Noto Sans JP",system-ui','#ffd84a',20);},
+  (x,t,W,H)=>{/* noodles, vertical with kanji */x.fillStyle='#120a04';x.fillRect(0,0,W,H);x.textAlign='center';['ラ','ー','メ','ン'].forEach((c,i)=>adGlow(x,c,W/2,110+i*110,'900 100px "Hiragino Sans","Noto Sans JP",system-ui',i%2?'#ffc84a':'#ff5a3a',26));
+    x.globalAlpha=.6+.4*Math.sin(t*4);x.strokeStyle='#ffc84a';x.lineWidth=4;x.strokeRect(14,14,W-28,H-28);x.globalAlpha=1;}];
+function adObj(i,port){const L=port?ADSP:ADS,key=(port?'p':'l')+(i%L.length);let a=CITY.ads.find(q=>q&&q.key===key);if(a)return a;
+  const W=port?ADP_W:AD_W,H=port?ADP_H:AD_H,c=cityCv(W,H,()=>{}),tex=cityTex(c);tex.generateMipmaps=true;tex.minFilter=THREE.LinearMipmapLinearFilter;
+  a={key,c,x:c.getContext('2d'),tex,W,H,draw:L[i%L.length]};a.draw(a.x,0,W,H);tex.needsUpdate=true;
+  /* the LED look: a sub-pixel grid (about one LED per 2.5 cm on a 10 m screen) that fades into a smooth picture with distance */
+  const m=new THREE.MeshBasicMaterial({map:tex,toneMapped:false});m.color.setScalar(1.55);
+  m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    {vec2 px=vMapUv*vec2(${(W/1.4).toFixed(1)},${(H/1.4).toFixed(1)});vec2 f=fract(px);float w=max(fwidth(px.x),fwidth(px.y));float near=1.-smoothstep(.25,.75,w);
+     float sb=floor(f.x*3.);vec3 mk=vec3(sb==0.?1.:0.,sb==1.?1.:0.,sb==2.?1.:0.)*2.2+.12;float gap=smoothstep(.0,.14,f.y)*smoothstep(1.,.86,f.y)*smoothstep(.0,.05,fract(f.x*3.))*smoothstep(1.,.95,fract(f.x*3.));
+     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mk*gap,near*.9);
+     /* a faint sheen of glass across it and slightly darker edges */vec2 e=abs(vMapUv-.5)*2.;diffuseColor.rgb*=1.-.18*pow(max(e.x,e.y),6.);diffuseColor.rgb+=vec3(.04,.05,.07)*smoothstep(.2,.0,abs(vMapUv.x-vMapUv.y*.6-.35));}`);};
+  m.customProgramCacheKey=()=>'cityled'+W;a.m=m;CITY.ads.push(a);return a;}
+function adMat(i,port){return adObj(i,port).m;}
+/* the screens play while you're on the planet: a few redrawn each frame, so every one moves about 10 times a second */
+function cityTick(dt){skyTick();if(theme!=='desert'||!CITY.ads.length)return;CITY.t+=dt;CITY.acc=(CITY.acc||0)+dt;if(CITY.acc<.03)return;CITY.acc=0;
+  const n=CITY.ads.length,k=Math.max(1,Math.ceil(n/3));for(let i=0;i<k;i++){const a=CITY.ads[(CITY.rr=((CITY.rr||0)+1)%n)];if(!a)continue;a.draw(a.x,CITY.t,a.W,a.H);a.tex.needsUpdate=true;}}
+/* a screen on a wall: a dark bezel of LED panels with seams, brackets, a little catwalk with spotlights under big ones */
+function cityScreen(g,w,h,ad,x,y,z,ry,port){const s=new THREE.Group();s.position.set(x,y,z);s.rotation.y=ry;g.add(s);
+  bx(s,w+.5,h+.5,.35,FRAME_M,0,0,-.18);const k=new THREE.Mesh(BOX,CITY_INK);k.scale.set(w+.66,h+.66,.5);k.position.z=-.18;s.add(k);
+  const p=new THREE.Mesh(PLANE1,adMat(ad,port));p.scale.set(w,h,1);p.position.z=.005;s.add(p);
+  for(let i=1;i<Math.round(w/2.5);i++)bx(s,.03,h,.02,FRAME_M,-w/2+i*w/Math.round(w/2.5),0,.012);for(let j=1;j<Math.round(h/2.5);j++)bx(s,w,.03,.02,FRAME_M,0,-h/2+j*h/Math.round(h/2.5),.012);
+  for(const sx of[-1,1])bx(s,.25,h*.8,.5,FRAME_M,sx*w*.42,0,-.45);
+  if(w>5){bx(s,w,.08,.9,POLE_M,0,-h/2-.6,.35);bx(s,w,.5,.04,POLE_M,0,-h/2-.36,.78);for(let i=0;i<4;i++){const lx=-w*.38+i*w*.25;cy(s,.12,.25,FRAME_M,lx,-h/2-.45,.6);sp(s,NEON_M[2],lx,-h/2-.32,.62,.09);}}
+  return s;}
 /* towers are built from many small parts: they're merged into one mesh per material, so a planet full of them stays quick */
-function cityMerge(g){g.updateMatrixWorld(true);const by=new Map(),keep=[];
+function cityMerge(g,into){g.updateMatrixWorld(true);const by=into||new Map();
   g.traverse(o=>{if(!o.isMesh)return;let geo=o.geometry.clone().applyMatrix4(o.matrixWorld);if(geo.index)geo=geo.toNonIndexed();for(const k of Object.keys(geo.attributes))if(!['position','normal','uv'].includes(k))geo.deleteAttribute(k);
     if(!geo.attributes.uv)geo.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));
     const l=by.get(o.material)||[];l.push(geo);by.set(o.material,l);});
-  const out=new THREE.Group();for(const[m,l]of by){const geo=mergeGeometries(l,false);if(!geo)continue;const me=new THREE.Mesh(geo,m);out.add(me);}return out;}
+  if(into)return into;const out=new THREE.Group();for(const[m,l]of by){const geo=mergeGeometries(l,false);if(!geo)continue;out.add(new THREE.Mesh(geo,m));}return out;}
+/* ---- one tower, in its own frame (y up, base at 0): a lit shop podium, a shaft of glowing windows that steps back once or
+   twice, neon on its corners and ledges, roof clutter (AC units, a water tank, masts with red lights, sometimes a helipad),
+   a vertical blade sign on a corner, and its screens. o: {w,d,h,v,seed,scr:[{side,y,w,h,ad,port}],blade} ---- */
+function towerBuild(g,o){let s=(o.seed|0)*7919+13;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  const v=(o.v||0)%TOWER_M.length,m=TOWER_M[v],ne=NEON_M[v],W=o.w,D=o.d,H=o.h,pod=3.6;
+  if(o.lite){/* far away (another planet's sky): just the blocks and their neon */const h1=pod+(H-pod)*(.55+r()*.2),w2=W*(.72+r()*.12),d2=D*(.72+r()*.12);
+    towerBox(g,W,h1,D,m,0,h1/2,0);towerBox(g,w2,H-h1,d2,m,0,(h1+H)/2,0);bx(g,W+.25,.3,D+.25,ne,0,h1,0);return;}
+  towerBox(g,W+1,pod,D+1,SHOP_M,0,pod/2,0);bx(g,W+1.4,.3,D+1.4,CONC_M,0,pod+.15,0);bx(g,W+1.5,.12,D+1.5,ne,0,pod+.36,0);
+  for(const sx of[-1,1]){bx(g,W+1.2,.12,.9,POLE_M,0,pod-.4,sx*(D/2+.9));}/* awnings */
+  const h1=pod+(H-pod)*(.55+r()*.2),h2=h1+(H-h1)*(.55+r()*.2),w2=W*(.72+r()*.12),d2=D*(.72+r()*.12),w3=w2*(.7+r()*.1),d3=d2*(.7+r()*.1);
+  towerBox(g,W,h1-pod,D,m,0,(pod+h1)/2,0);towerBox(g,w2,h2-h1,d2,m,0,(h1+h2)/2,0);towerBox(g,w3,H-h2,d3,m,0,(h2+H)/2,0);
+  /* neon on the corners and on every ledge, a dark parapet */
+  for(const[a,b]of[[1,1],[1,-1],[-1,1],[-1,-1]]){bx(g,.18,h1-pod,.18,ne,a*(W/2+.03),(pod+h1)/2,b*(D/2+.03));if(r()<.6)bx(g,.14,h2-h1,.14,ne,a*(w2/2+.03),(h1+h2)/2,b*(d2/2+.03));}
+  for(const[w,d,y]of[[W,D,h1],[w2,d2,h2],[w3,d3,H]]){bx(g,w+.25,.18,d+.25,ne,0,y,0);bx(g,w+.1,.7,d+.1,FRAME_M,0,y+.35,0);bx(g,w-.3,.1,d-.3,ROOF_M,0,y+.05,0);
+    /* roof clutter */for(let k=0;k<2+(r()*3|0);k++){const ax=(r()-.5)*(w-1.6),az=(r()-.5)*(d-1.6);bx(g,.9+r(),.8,.7+r()*.6,ROOF_M,ax,y+.45,az);bx(g,.5,.06,.5,FRAME_M,ax,y+.88,az);}}
+  if(r()<.5){cy(g,.9,1.6,POLE_M,w3*.2,H+.85,-d3*.15);cy(g,.95,.1,FRAME_M,w3*.2,H+1.7,-d3*.15);}
+  const masts=1+(r()*2|0);for(let k=0;k<masts;k++){const mx=(r()-.5)*w3*.6,mz=(r()-.5)*d3*.6,mh=3+r()*7;cy(g,.08,mh,POLE_M,mx,H+mh/2,mz);sp(g,RED_LAMP,mx,H+mh,mz,.2);}
+  if(r()<.2&&w3>5){cy(g,Math.min(w3,d3)*.42,.15,CONC_M,0,H+.2,0);bx(g,.3,.02,2,NEON_M[2],0,H+.29,0);bx(g,1.3,.02,.3,NEON_M[2],0,H+.29,0);}
+  /* a blade sign hanging off a corner, both sides lit */
+  if(o.blade!=null){const bi=o.blade%BLADE_N,bh=Math.min(14,(h1-pod)*.7),by=pod+1.5+bh/2,c1=r()<.5?1:-1;
+    const bxp=c1*(W/2+1.4),bz=D/2-1.2;bx(g,2.4,bh+.3,.35,FRAME_M,bxp,by,bz);for(const sd of[1,-1]){const p=new THREE.Mesh(PLANE1,BLADE_MS[bi]);p.scale.set(2.2,bh,1);p.position.set(bxp,by,bz+sd*.19);if(sd<0)p.rotation.y=Math.PI;g.add(p);}
+    for(const yy of[by+bh*.35,by-bh*.35])bx(g,1.4,.12,.12,POLE_M,c1*(W/2+.4),yy,bz);}
+  /* screens on its faces */
+  for(const q of o.scr||[]){const a=[0,Math.PI/2,Math.PI,-Math.PI/2][q.side],half=(q.side%2?W:D)/2,face=q.y>h2?(q.side%2?w3:d3)/2:q.y>h1?(q.side%2?w2:d2)/2:half;
+    cityScreen(g,q.w,q.h,q.ad,Math.sin(a)*(face+.45),q.y,Math.cos(a)*(face+.45),a,q.port);}}
+/* a tower's screens: big landscape ones and tall portrait ones, on one or two faces */
+function towerScreens(H,W,D,seed,big){let s=seed*9301+7;const r=()=>(s=(s*16807+3)%2147483647)/2147483647,out=[];
+  const n=big?2+(r()*2|0):(r()<.55?1:0)+(r()<.25?1:0);for(let i=0;i<n;i++){const side=big&&i===0?0:(r()*4)|0,face=side%2?D:W,port=r()<.3;
+    const w=port?Math.min(face*.55,4+r()*3):Math.min(face*.9,6+r()*(big?10:6)),h=port?w*1.8:w*.5625,y=4.2+h/2+r()*Math.max(0,H*.5-h);
+    if(y+h/2>H-1)continue;if(out.some(q=>q.side===side&&Math.abs(q.y-y)<(q.h+h)/2+.6))continue;out.push({side,y,w,h,ad:(r()*(port?ADSP.length:ADS.length))|0,port});}
+  return out;}
 var TOWER_C=new Map();
 /* ---- the city's things ---- */
 const CITY_ITEMS=[
-  /* a tower: two or three stacked blocks of glowing windows, neon on its corners, an antenna; rec.h its height, rec.v its
-     colours, rec.scr the screens on its faces [{side 0 front .. 3, y, w, h, ad}] */
-  {id:'ctower',name:'Tower',cat:'city',th:'desert',city:1,price:0,make(rec){const v=(rec?.v||0)%4,H=rec?.h||10,W=3.4,m=TOWER_M[v],ne=NEON_M[v];
-    /* the tower itself is the same for every tower of one colour and height: built and merged once, then shared (the
-       city has about a hundred towers, and merging each one made arriving slow); only its screens are its own */
-    const ck=v+'|'+H;if(!TOWER_C.has(ck)){const g=new THREE.Group();
-    const t1=H*.55,t2=H*.3,t3=H-t1-t2;towerBox(g,W,t1,W,m,0,t1/2,0);towerBox(g,W*.8,t2,W*.8,m,0,t1+t2/2,0);towerBox(g,W*.55,t3,W*.55,m,0,t1+t2+t3/2,0);
-    for(const[a,b]of[[1,1],[1,-1],[-1,1],[-1,-1]])bx(g,.12,t1,.12,ne,a*(W/2+.02),t1/2,b*(W/2+.02));
-    for(const[w,y]of[[W,t1],[W*.8,t1+t2],[W*.55,H]]){bx(g,w+.1,.12,w+.1,ne,0,y,0);bx(g,w,.06,w,ROOF_M,0,y+.06,0);}
-    cy(g,.05,1.6,POLE_M,0,H+.8,0);sp(g,NEON_M[1],0,H+1.65,0,.14);TOWER_C.set(ck,cityMerge(g));}
-    const out=new THREE.Group();for(const me of TOWER_C.get(ck).children)out.add(new THREE.Mesh(me.geometry,me.material));
-    const g=new THREE.Group(),t1=H*.55;
-    for(const s of rec?.scr||[]){const a=[0,Math.PI/2,Math.PI,-Math.PI/2][s.side],r=(s.side%2?W:W)/2+.16+(s.y>t1?-(W-W*.8)/2:0);cityScreen(g,s.w,s.h,s.ad,Math.sin(a)*r,s.y,Math.cos(a)*r,a);}
-    if(g.children.length)for(const me of cityMerge(g).children)out.add(me);return out;}},
-  /* a giant billboard on two legs */
-  {id:'cboard',name:'Billboard',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group(),w=rec?.w||6,h=rec?.h||3.4,y=rec?.by||4;
-    for(const x of[-w*.32,w*.32]){cy(g,.12,y,POLE_M,x,y/2,-.2);const k=new THREE.Mesh(CYL,CITY_INK);k.scale.set(.17,y,.17);k.position.set(x,y/2,-.2);g.add(k);}
+  /* a tower round a plaza: rec.h height, rec.w/rec.d size, rec.v colours, rec.scr screens, rec.blade a sign */
+  {id:'ctower',name:'Tower',cat:'city',th:'desert',city:1,price:0,make(rec){/* drawn with the rest of the skyline (skyGroup), instanced */return new THREE.Group();}},
+  /* a giant billboard on a truss tower */
+  {id:'cboard',name:'Billboard',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group(),w=rec?.w||10,h=rec?.h||5.6,y=rec?.by||6;
+    for(const x of[-w*.3,w*.3]){bx(g,.5,y,.5,POLE_M,x,y/2,-.4);for(let k=0;k<Math.floor(y/1.5);k++){const b=bx(g,.06,1.9,.06,POLE_M,x,k*1.5+.75,-.4);b.rotation.z=k%2?.7:-.7;}const kk=new THREE.Mesh(BOX,CITY_INK);kk.scale.set(.62,y,.62);kk.position.set(x,y/2,-.4);g.add(kk);}
     cityScreen(g,w,h,rec?.ad||0,0,y+h/2,0,0);return cityMerge(g);}},
   /* a hologram sign in front of an empty lot: its size and price, glowing */
   {id:'csale',name:'For sale sign',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group();cy(g,.06,1.3,POLE_M,0,.65,0);
@@ -7701,63 +7855,90 @@ const CITY_ITEMS=[
     /* readable from both sides (a double-sided plane would show it mirrored from behind) */const sm=new THREE.MeshBasicMaterial({map:cityTex(c),toneMapped:false,transparent:true,opacity:.95});
     for(const r of[0,Math.PI]){const p=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1),sm);p.position.set(0,1.75,r?-.045:.005);p.rotation.y=r;g.add(p);}
     const k=new THREE.Mesh(BOX,CITY_INK);k.scale.set(1.66,1.06,.03);k.position.set(0,1.75,-.02);g.add(k);return g;}},
-  /* a cartoon saguaro */
-  {id:'cactus',name:'Cactus',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group(),s=rec?.s||1,m=std(0x3f9a4a,.7,0),h=1.8*s;
-    const part=(r,len,x,y,z,rz)=>{const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,6,12),m);o.position.set(x,y,z);o.rotation.z=rz;g.add(o);const k=new THREE.Mesh(o.geometry,CITY_INK);k.position.copy(o.position);k.rotation.copy(o.rotation);k.scale.setScalar(1.08);g.add(k);};
-    part(.22*s,h,0,h/2+.1,0,0);part(.14*s,.5*s,.34*s,h*.55,0,0);part(.14*s,.3*s,.2*s,h*.42,0,Math.PI/2);part(.13*s,.45*s,-.3*s,h*.7,0,0);part(.13*s,.22*s,-.18*s,h*.6,0,Math.PI/2);return g;}}];
+  /* (old saves only: the desert's cacti) */
+  {id:'cactus',name:'Cactus',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group();return g;}}];
 for(const x of CITY_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}
-Object.assign(RAD,{ctower:3.3,cboard:.6,csale:.3,cactus:.4});
+Object.assign(RAD,{ctower:.2,cboard:.6,csale:.3,cactus:.01});
+/* ---- the skyline: all the towers that fill the planet between the avenues. They aren't things in the world's list
+   (there are over a thousand): st.sky holds them compactly, they're built into a few merged meshes per patch of the planet
+   when you arrive, and you bump into them through cityPen (11's fpBlocked). Towers round the plazas are ordinary
+   'ctower' things, and bump the same way ---- */
+var CSKY={g:null,for:null,grid:new Map(),cell:14};
+function skyUnpack(t){return{p:new V3(t[0],t[1],t[2]).normalize(),a:t[3],w:t[4],d:t[5],h:t[6],v:t[7],seed:t[8],scr:t[9]?towerScreens(t[6],t[4],t[5],t[8],false):[],blade:t[10]};}
+/* the merged skyline of a world's towers (on its own planet's frame); cull: leave out what faces away (far-off copies) */
+function skyGroup(sky,Rr,cull,lite,items){const bins=new Map(),mw=new THREE.Matrix4();
+  const specs=(sky||[]).map(skyUnpack);
+  /* the plaza towers ('ctower' things) are drawn the same way */
+  for(const it of Object.values(items||{}))if(it.type==='ctower'){const p=new V3(...it.p).normalize(),f=new V3(...it.f),e0=basisAt(p)[0];
+    specs.push({p,a:Math.atan2(new V3().crossVectors(e0,f).dot(p),e0.dot(f))-Math.PI/2,w:it.w||8,d:it.d||it.w||8,h:it.h||30,v:it.v||0,seed:it.seed||0,scr:it.scr||[],blade:it.blade});}
+  for(const o of specs){if(cull&&o.p.y<MINI_CULL-.05)continue;if(lite){o.lite=1;o.scr=[];}const g=new THREE.Group();towerBuild(g,o);
+    const e=basisAt(o.p)[0].applyAxisAngle(o.p,o.a),ez=new V3().crossVectors(e,o.p).normalize();g.matrix.makeBasis(e,o.p,ez).setPosition(o.p.clone().multiplyScalar(Rr-.05));g.matrixAutoUpdate=false;g.updateMatrixWorld(true);
+    /* six patches of the planet (by its biggest axis), so the far side can be skipped */
+    const ax=Math.abs(o.p.x)>Math.abs(o.p.y)?(Math.abs(o.p.x)>Math.abs(o.p.z)?0:2):(Math.abs(o.p.y)>Math.abs(o.p.z)?1:2),ck=ax*2+(o.p.getComponent(ax)>0?1:0);
+    g.traverse(m=>{if(!m.isMesh)return;const k=ck+'|'+m.geometry.uuid+'|'+m.material.uuid;let b=bins.get(k);if(!b){b={geo:m.geometry,mat:m.material,a:[]};bins.set(k,b);}
+      for(const v of m.matrixWorld.elements)b.a.push(v);});}
+  const out=new THREE.Group();for(const b of bins.values()){const n=b.a.length/16,im=new THREE.InstancedMesh(b.geo,b.mat,n);im.instanceMatrix.array.set(b.a);im.instanceMatrix.needsUpdate=true;
+    im.computeBoundingSphere();im.receiveShadow=true;out.add(im);}return out;}
+function skyAddBox(c,a,w,d){/* a footprint for bumping into: centre, its axis along the ground, half sizes */const e=basisAt(c)[0].applyAxisAngle(c,a),ez=new V3().crossVectors(c,e).normalize();
+  const B={c:c.clone(),e,ez,hw:w/2+.6,hd:d/2+.6},s=CSKY.cell,k=(v)=>Math.floor(v*R/s);
+  const key=[k(c.x),k(c.y),k(c.z)].join(',');const l=CSKY.grid.get(key)||[];l.push(B);CSKY.grid.set(key,l);}
+function skyMount(){skyUnmount();CSKY.for=state;CSKY.grid.clear();if(!state.sky)return;
+  CSKY.g=skyGroup(state.sky,R,false,false,state.items);scene.add(CSKY.g);for(const t of state.sky){const p=new V3(t[0],t[1],t[2]).normalize();skyAddBox(p,t[3],t[4]+1,t[5]+1);}
+  for(const it of Object.values(state.items))if(it.type==='ctower'){const p=new V3(...it.p).normalize(),f=new V3(...it.f),e0=basisAt(p)[0];let a=Math.atan2(new V3().crossVectors(e0,f).dot(p),e0.dot(f))-Math.PI/2;skyAddBox(p,a,(it.w||8)+1,(it.d||it.w||8)+1);}}
+function skyUnmount(){if(CSKY.g){scene.remove(CSKY.g);CSKY.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();});}CSKY.g=null;CSKY.for=null;CSKY.grid.clear();}
+function skyTick(){const on=storeHere();if(on&&CSKY.for!==state)skyMount();else if(!on&&CSKY.for)skyUnmount();}
+/* how far d (a direction) is inside a tower, 0 if outside. The grid cells are bigger than any tower's half size, so the
+   neighbouring cells are enough */
+function cityPen(d){if(!CSKY.for||!CSKY.grid.size)return 0;const s=CSKY.cell,k=v=>Math.floor(v*R/s),x0=k(d.x),y0=k(d.y),z0=k(d.z);let pen=0;
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let q=-1;q<=1;q++){const l=CSKY.grid.get((x0+i)+','+(y0+j)+','+(z0+q));if(!l)continue;
+    for(const B of l){if(d.dot(B.c)<.9)continue;const v=d.clone().sub(B.c).multiplyScalar(R),x=Math.abs(v.dot(B.e)),z=Math.abs(v.dot(B.ez));if(x<B.hw&&z<B.hd)pen=Math.max(pen,Math.min(B.hw-x,B.hd-z));}}
+  return pen;}
 /* ---- making the planet ---- */
-function storeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(SKEY)||'null'));}catch(e){}if(!st||!st.storeV||st.storeV<3){/* v3: 300 m across (v2 was 500): it's made anew. A lot you'd bought is paid back, and your credits there carry over */
-  const old=st;st=makeStoreWorld();if(old){const mine=Object.values(old.lots||{}).find(L=>L.owner==='you'),back=mine?.price||0;st.credits=(old.credits||0)+back;if(back)setTimeout(()=>toast(`The Corner Store was rebuilt smaller · your lot is gone and its ₵${fmt(back)} were paid back`,true),2500);}
+function storeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(SKEY)||'null'));}catch(e){}if(!st||!st.storeV||st.storeV<4){/* v4: the desert became a city all round; it's made anew. A lot you'd bought is paid back, and your credits there carry over */
+  const old=st;st=makeStoreWorld();if(old){const mine=Object.values(old.lots||{}).find(L=>L.owner==='you'),back=mine?.price||0;st.credits=(old.credits||0)+back;if(back)setTimeout(()=>toast(`The Corner Store planet was rebuilt as a city · your lot is gone and its ₵${fmt(back)} were paid back`,true),2500);}
   if(profile.storeLot){delete profile.storeLot;saveProfile();}try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}return st;}
 function LOT_PRICE(w,h){return w*h*120;}
-/* a big planet, 300 m across (STORE_SIZE; a level 6 rocket's home planet size, 15× the starting planet). The city is
-   spread over it in districts: each a plaza ringed by towers with giant screens, lots for sale round it, more towers
-   beyond. The first district (where you land) is downtown, with the most lots */
+/* a big planet, 300 m across (STORE_SIZE), a city all the way round: five avenues circle it, districts sit where two cross
+   (a plaza ringed by tall towers wearing giant screens, Times Square style, with lots for sale round it), and towers fill
+   every block in between. The first district is downtown, where you land, with the most lots */
 var STORE_SIZE=300;
-function makeStoreWorld(){const size=STORE_SIZE,s={v:2,storeV:3,size,theme:'desert',name:'Intergalactic Corner Store',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},
-    water:{v:6,lakes:[],rivers:[],target:.2}},keep=R;R=size/2;
-  try{genWater(s);let n=0;const W=s.water,dry=(q,m)=>waterDist(q,W)>m;
+function makeStoreWorld(){const size=STORE_SIZE,s={v:2,storeV:4,size,theme:'desert',name:'Intergalactic Corner Store',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},
+    water:{v:6,lakes:[],rivers:[],target:0},sky:[]},keep=R;R=size/2;
+  try{let n=0;let seed=4242;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
     const put=(type,p,f,extra={})=>{const ff=f.clone().addScaledVector(p,-f.dot(p)).normalize();s.items['c'+(n++)]={type,p:p.toArray(),f:ff.toArray(),placed:1,...extra};};
     const move=(p,dirT,m)=>{const ax=new V3().crossVectors(p,dirT).normalize();return p.clone().applyAxisAngle(ax,m/R).normalize();};
     const toward=(p,q)=>{const t=q.clone().sub(p);t.addScaledVector(p,-t.dot(p));return t.lengthSq()<1e-12?basisAt(p)[0]:t.normalize();};
-    const dist=(a,b)=>a.angleTo(b)*R;
-    /* points in rings round a centre, r0 to r1 metres out, about step metres apart */
+    const dist=(a,b)=>a.angleTo(b)*R,road=AVE_ROAD+AVE_WALK;
     const around=(c,r0,r1,step)=>{const e=basisAt(c)[0],out=[];for(let r=r0;r<=r1;r+=step){const k=Math.max(6,Math.round(2*Math.PI*r/step));for(let i=0;i<k;i++)out.push(move(c,e.clone().applyAxisAngle(c,(i+(r%2)*.5)/k*Math.PI*2),r));}return out;};
     const towers=[],lots=[];let lid=0;
-    /* district centres: the driest spots, well apart */
-    const N=5000,pts=[];for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),a=i*2.39996;pts.push(new V3(Math.cos(a)*r,y,Math.sin(a)*r));}
-    const byDry=pts.map(p=>[p,waterDist(p,W)]).sort((a,b)=>b[1]-a[1]),centres=[];
-    for(const[p,d]of byDry){if(centres.length>=8)break;if(d<26)break;if(centres.some(c=>dist(c,p)<110))continue;centres.push(p);}
-    const ringR=11,SIZES=[[[5,5],[4,5],[4,4],[3,5],[3,4],[3,4],[3,3],[3,3],[2,4],[2,3],[2,3],[2,2],[2,2]],[[4,5],[4,4],[3,4],[3,3],[3,3],[2,4],[2,3],[2,2]]];
-    centres.forEach((P0,di)=>{const ax0=basisAt(P0)[0];
-      /* Times Square: seven towers round the plaza, giant screens facing in; the gap is the way in */
-      for(let k=1;k<8;k++){const dirT=ax0.clone().applyAxisAngle(P0,k/8*Math.PI*2),p=move(P0,dirT,ringR),f=toward(p,P0);
-        const H=11+((k*5+di)%4)*2,scr=[{side:0,y:H*.32,w:3.1,h:1.9,ad:(k+di)%ADS.length}];if(k%2)scr.push({side:0,y:H*.32+2.6,w:2.5,h:1.5,ad:(k+di+3)%ADS.length});if(k%3===0)scr.push({side:1,y:H*.45,w:2.8,h:1.7,ad:(k+1)%ADS.length});
-        put('ctower',p,f,{v:(k+di)%4,h:H,scr});towers.push([p,3]);}
-      {const gate=move(P0,ax0,ringR+1);for(const sgn of[-1,1]){const side=new V3().crossVectors(P0,ax0).normalize().multiplyScalar(sgn),p=move(gate,side,4.2);
-        put('cboard',p,toward(p,P0).negate().applyAxisAngle(p,sgn*.5),{ad:(sgn<0?0:3+di)%ADS.length,w:4.6,h:2.6,by:3.2});towers.push([p,1.5]);}
-        if(di===0)s.landing=move(P0,ax0,ringR+7).toArray();}
-      for(let k=0;k<6;k++){const dirT=ax0.clone().applyAxisAngle(P0,(k+.5)/6*Math.PI*2+.3),p=move(P0,dirT,6.2);put(k%3===0?'vend':k%3===1?'lamp':'holo',p,toward(p,P0));}
-      /* its lots for sale, biggest first */
-      const cand=around(P0,ringR+8,ringR+48,3.2).sort((a,b)=>dist(a,P0)-dist(b,P0));
+    /* districts: where two avenues cross, well apart */
+    const cross=[];for(let i=0;i<CITY_AVE.length;i++)for(let j=i+1;j<CITY_AVE.length;j++){const c=new V3().crossVectors(CITY_AVE[i],CITY_AVE[j]).normalize();cross.push(c,c.clone().negate());}
+    const centres=[];for(const c of cross){if(centres.length>=7)break;if(centres.some(q=>dist(q,c)<95))continue;centres.push(c);}
+    const ringR=24,SIZES=[[[5,5],[4,5],[4,4],[3,5],[3,4],[3,4],[3,3],[3,3],[2,4],[2,3],[2,3],[2,2],[2,2]],[[4,5],[4,4],[3,4],[3,3],[3,3],[2,4],[2,3],[2,2]]];
+    centres.forEach((P0,di)=>{/* the gate faces down one of the avenues through it */let ax0=null;for(const a of CITY_AVE)if(Math.abs(P0.dot(a))<.02){ax0=new V3().crossVectors(a,P0).normalize();break;}if(!ax0)ax0=basisAt(P0)[0];
+      /* Times Square: tall towers round the plaza wearing giant screens, leaving the avenues open */
+      for(let k=0;k<16;k++){const dirT=ax0.clone().applyAxisAngle(P0,(k+.5)/16*Math.PI*2),p=move(P0,dirT,ringR+5);if(aveDist(p)<road+5)continue;if(towers.some(([q,r])=>dist(q,p)<r+5))continue;
+        const W=8+rnd()*3,H=34+rnd()*22,sd=(di*31+k*7)|0,scr=towerScreens(H,W,W,sd,true);put('ctower',p,toward(p,P0),{v:(k+di)%TOWER_M.length,w:W,d:W,h:H,seed:sd,scr,blade:rnd()<.6?(k+di)%BLADE_N:null});towers.push([p,W*.75]);}
+      /* billboards on truss towers either side of the way in */
+      {const gate=move(P0,ax0,ringR-6);for(const sgn of[-1,1]){const side=new V3().crossVectors(P0,ax0).normalize().multiplyScalar(sgn),p=move(gate,side,AVE_ROAD+AVE_WALK+2);
+        put('cboard',p,toward(p,P0).negate().applyAxisAngle(p,sgn*.5),{ad:(sgn<0?0:3+di)%ADS.length,w:11,h:6.2,by:7});towers.push([p,2]);}
+        if(di===0)s.landing=move(P0,ax0,ringR+16).toArray();}
+      for(let k=0;k<8;k++){const dirT=ax0.clone().applyAxisAngle(P0,(k+.5)/8*Math.PI*2+.3),p=move(P0,dirT,9);if(aveDist(p)<AVE_ROAD+1)continue;put(k%3===0?'vend':k%3===1?'lamp':'holo',p,toward(p,P0));}
+      /* its lots for sale, biggest first, between the plaza towers and the blocks round them */
+      const cand=around(P0,ringR+12,ringR+50,3.2).sort((a,b)=>dist(a,P0)-dist(b,P0));
       for(const[w,h]of SIZES[di?1:0]){const rl=T*Math.hypot(w,h)/2;
-        for(const c of cand){if(dist(c,P0)<ringR+4+rl)continue;if(lots.some(([q,r])=>dist(q,c)<r+rl+3.5)||towers.some(([q,r])=>dist(q,c)<r+rl+2))continue;
-          const ez=toward(c,P0),ex=new V3().crossVectors(c,ez).normalize();let ok=true;
-          for(const a of[-1,-.5,0,.5,1]){for(const b of[-1,-.5,0,.5,1]){const q=move(move(c,ex,a*w*T/2),ez,b*h*T/2);if(!dry(q,1.2)){ok=false;break;}}if(!ok)break;}
-          const sign=move(c,ez,h*T/2+1.3);if(!ok||!dry(sign,.8))continue;
+        for(const c of cand){if(dist(c,P0)<ringR+8+rl)continue;if(lots.some(([q,r])=>dist(q,c)<r+rl+3.5)||towers.some(([q,r])=>dist(q,c)<r+rl+2))continue;if(aveDist(c)<road+rl+1)continue;
+          const ez=toward(c,P0),ex=new V3().crossVectors(c,ez).normalize();const sign=move(c,ez,h*T/2+1.3);if(aveDist(sign)<AVE_ROAD+.5)continue;
           const id='plot'+(++lid);s.lots[id]={c:c.toArray(),ex:ex.toArray(),w,h,sale:1,price:LOT_PRICE(w,h)};lots.push([c,rl]);
-          put('csale',sign,ez,{sale:id,w,hh:h,price:LOT_PRICE(w,h)});break;}}
-      /* more towers round the district, some with screens */
-      let tk=0;for(const p of around(P0,ringR+16,ringR+70,6)){if(tk>=(di?6:9))break;if(!dry(p,3.5))continue;if(lots.some(([q,r])=>dist(q,p)<r+4.5)||towers.some(([q,r])=>dist(q,p)<r+4))continue;
-        if(((p.x*731+p.z*413)%1+1)%1<.5)continue;const H=7+(tk*3+di)%8,scr=tk%3===0?[{side:0,y:H*.4,w:2.6,h:1.6,ad:(tk+di)%ADS.length}]:[];put('ctower',p,toward(p,P0),{v:(tk+2+di)%4,h:H,scr});towers.push([p,3]);tk++;}});
-    /* nature: cacti instead of trees, a few rocks, palms by the water; nothing in the way of the city */
-    genNature(s);
-    for(const[k,it]of Object.entries(s.items)){if(['ctower','cboard','csale','vend','lamp','holo'].includes(it.type))continue;const p=new V3(...it.p);
-      if(towers.some(([q,r])=>dist(q,p)<r+1.5)||lots.some(([q,r])=>dist(q,p)<r+1.5)||centres.some(c=>dist(c,p)<ringR-2)){delete s.items[k];continue;}
-      if(it.type==='pine'){it.type='cactus';it.placed=1;it.s=.8+((p.x*91+p.y*37)%1+1)%1*.6;}}
-    let pk=0;for(const p of pts){if(pk>=40)break;const d=waterDist(p,W);if(d<.6||d>2.2)continue;if(towers.some(([q,r])=>dist(q,p)<r+2)||lots.some(([q,r])=>dist(q,p)<r+2))continue;put('palm',p,basisAt(p)[0]);pk++;}
+          put('csale',sign,ez,{sale:id,w,hh:h,price:LOT_PRICE(w,h)});break;}}});
+    /* the skyline: blocks of towers everywhere else, off the avenues, the plazas and the lots; taller near the districts */
+    const N=2600;for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,rr=Math.sqrt(1-y*y),a=i*2.39996,p=new V3(Math.cos(a)*rr,y,Math.sin(a)*rr);
+      const W=6+rnd()*3.5,D=6+rnd()*3.5,half=Math.hypot(W,D)/2;if(aveDist(p)<road+half)continue;
+      if(centres.some(c=>dist(c,p)<ringR+12+half))continue;if(lots.some(([q,r])=>dist(q,p)<r+half+3))continue;if(towers.some(([q,r])=>dist(q,p)<r+half+1))continue;
+      if(s.landing&&dist(new V3(...s.landing),p)<10)continue;
+      const near=Math.min(...centres.map(c=>dist(c,p))),H=14+rnd()*16+Math.max(0,24-near*.25)*rnd();
+      /* face along the nearest avenue */let best=null,bd=1e9;for(const q of CITY_AVE){const dd=Math.abs(p.dot(q));if(dd<bd){bd=dd;best=q;}}const along=new V3().crossVectors(best,p).normalize(),e0=basisAt(p)[0],ang=Math.atan2(new V3().crossVectors(e0,along).dot(p),e0.dot(along));
+      const r4=v=>Math.round(v*1e4)/1e4,sd=(i*13+7)|0;s.sky.push([r4(p.x),r4(p.y),r4(p.z),r4(ang),r4(W),r4(D),Math.round(H*10)/10,i%TOWER_M.length,sd,rnd()<.45?1:0,rnd()<.3?(i%BLADE_N):null]);}
   }finally{R=keep;}return s;}
 /* ---- owning a lot ---- */
 function storeHere(){return typeof state!=='undefined'&&!!state&&state.visit==='store';}
@@ -7874,6 +8055,7 @@ function buildMini(st,cull=true){const g=new THREE.Group(),sv={R,state,cut:cutaw
     U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;U2.uDesert.value=st.theme==='desert'?1:0;const pm=planetMat.clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;const geo=planetGeo(Rf);
     g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;
     let culled=0;const keep=o=>{if(!cull||miniFacing(o,Rf)){g.add(o);return true;}culled++;return false;};
+    if(st.sky)try{g.add(skyGroup(st.sky,Rf,cull,true,st.items));}catch(e){console.warn('sky',e);}/* the city planet's skyline, plain from afar */
     for(const rec of Object.values(st.walls||{}))keep(makeWall(rec));
     for(const rec of Object.values(st.floors||{}))keep(makeFloor(rec));
     /* your rocket is never in a far-away copy: you're in it, and seeing it parked there before you land gives the game away */
@@ -8007,7 +8189,7 @@ function friendStep(dt){const t=clock.elapsedTime;miniWait+=dt;const real=!!scop
 function snapMini(m){const g=m.g;if(g.parent!==scene)scene.add(g);g.updateMatrixWorld(true);
   if(!m.layered){g.traverse(x=>x.layers.enable(SCOPE_L));m.layered=1;}scene.traverse(x=>{if(x.isLight)x.layers.enable(SCOPE_L);});
   /* frame the planet itself plus what stands on it (the planet mesh's own bounds are far too loose: its shader places the ground) */
-  if(!m.sph){let far=0;for(const o of g.children)far=Math.max(far,o.position.length());m.sph={center:new V3(),radius:Math.max(g.userData.R,far)+4.5};}
+  if(!m.sph){let far=0;for(const o of g.children)far=Math.max(far,o.position.length());m.sph={center:new V3(),radius:Math.max(g.userData.R+(m.st&&m.st.sky?62:0),far)+4.5};/* the city planet's towers stand up to ~60 m */}
   const rb=m.sph.radius,c=g.position.clone().add(m.sph.center),dir=g.position.clone().negate().normalize();
   const oc=new THREE.OrthographicCamera(-rb,rb,rb,-rb,.1,rb*8);oc.position.copy(c).addScaledVector(dir,rb*3);
   oc.up.copy(Math.abs(dir.y)>.95?new V3(1,0,0):new V3(0,1,0));oc.lookAt(c);oc.layers.set(SCOPE_L);oc.updateMatrixWorld();

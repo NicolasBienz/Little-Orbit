@@ -63,22 +63,37 @@ const planetMat=new THREE.ShaderMaterial({uniforms:WU,
    float pl=uR-uLotC[i].w;vec3 q=n*(pl/dc)-c*pl,ez=cross(ex,c);if(abs(dot(q,ex))<uLotX[i].w&&abs(dot(q,ez))<uLotH[i].x&&rw>pl/dc-.1)return true;}return false;}
  vec3 tri(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(6.));w/=w.x+w.y+w.z;return (texture2D(uGrass,p.yz*s).rgb*w.x+texture2D(uGrass,p.xz*s).rgb*w.y+texture2D(uGrass,p.xy*s).rgb*w.z);}
  vec3 triS(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(6.));w/=w.x+w.y+w.z;return (texture2D(uSand,p.yz*s).rgb*w.x+texture2D(uSand,p.xz*s).rgb*w.y+texture2D(uSand,p.xy*s).rgb*w.z);}
+ float hh3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh3(i),hh3(i+vec3(1,0,0)),f.x),mix(hh3(i+vec3(0,1,0)),hh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh3(i+vec3(0,0,1)),hh3(i+vec3(1,0,1)),f.x),mix(hh3(i+vec3(0,1,1)),hh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ float fbm3(vec3 p){return vn3(p)*.55+vn3(p*2.03)*.28+vn3(p*4.1)*.17;}
  float duneH(vec3 p){return sin(p.x*.45+sin(p.z*.37)*1.8)*sin(p.z*.41+sin(p.y*.33)*1.6)+.35*sin(p.x*1.1+p.y*.8)*sin(p.z*.95-p.x*.6);}
  void main(){if(aboveLot(vW))discard;vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.);
   float a=sin(vP.x*.9+sin(vP.y*.7)*2.)*sin(vP.z*.8+sin(vP.x*.6)*2.)*.5+.5,b=sin(vP.x*3.1+vP.y*2.3)*sin(vP.z*2.7-vP.y*1.9)*.5+.5;
   vec3 cy=vec3(.04,.044,.064)*(.85+.3*a)*(.9+.15*b)*(.55+1.3*d);
   vec3 gt=tri(vP,n,.42)*.65+tri(vP*1.0,n,.11)*.35;gt=pow(gt,vec3(2.2));
   vec3 gr=mix(vec3(.13,.33,.08),vec3(.21,.44,.11),a)*(.9+.18*b)*(.45+.9*d);gr*=mix(vec3(1.),gt/uGMean,.75)*1.25;
-  if(uDesert>.5){/* the desert planet: real-looking sand. Big soft dunes light up on the side facing the sun (their slope
-     bends the light), the sand texture at two scales gives ripples, colour drift and single grains, and now and then a
-     grain catches the sun and glints */
-   float e=.06,h0=duneH(vP);vec3 gx=vec3(duneH(vP+vec3(e,0,0))-h0,duneH(vP+vec3(0,e,0))-h0,duneH(vP+vec3(0,0,e))-h0)/e;gx-=n*dot(gx,n);
-   vec3 pn=normalize(n-gx*.34);float dd=max(dot(pn,normalize(uLight)),0.);
-   vec3 st=(triS(vP,n,.55)*.55+triS(vP,n,.14)*.45)/uSMean;/* the texture is read already in linear colour: no extra gamma here */
-   vec3 base=mix(vec3(.55,.42,.27),vec3(.76,.62,.42),smoothstep(-1.,1.2,h0));
-   gr=base*st*(.4+.62*dd)*(.95+.08*a);
-   vec3 cl=floor(vP*38.);float hs=fract(sin(dot(cl,vec3(12.9898,78.233,37.719)))*43758.5453);
-   gr+=vec3(1.,.95,.85)*step(.9996,hs)*smoothstep(.25,.7,dd)*(.6+.4*sin(uTime*2.5+hs*60.))*.7;}
+  if(uDesert>.5){/* the city planet: nothing but street. Five avenues circle it (the same axes as CITY_AVE in 13c): wet
+     asphalt with a double yellow middle line, dashed white lanes, kerbs and wide pavements; between them concrete paving
+     slabs. Puddles catch the neon (magenta and cyan), and a few manholes and drains */
+   vec3 AX[5];AX[0]=vec3(1,0,0);AX[1]=vec3(0,1,0);AX[2]=vec3(0,0,1);AX[3]=normalize(vec3(.577,.577,.577));AX[4]=normalize(vec3(-.577,.577,.577));
+   float dm=1e9,sAlong=0.;for(int i=0;i<5;i++){float da=abs(dot(n,AX[i]))*uR;if(da<dm){dm=da;vec3 rf=abs(AX[i].y)<.9?vec3(0,1,0):vec3(1,0,0),b1=normalize(cross(AX[i],rf)),b2=cross(AX[i],b1);sAlong=atan(dot(n,b2),dot(n,b1))*uR;}}
+   float nz=fbm3(vP*.6),nz2=fbm3(vP*3.1),lit=.35+.8*d;
+   /* pavement slabs (1.5 m), each a little different, dark joints */
+   vec3 ab=abs(n);vec2 q=ab.x>ab.y&&ab.x>ab.z?vP.yz:ab.y>ab.z?vP.xz:vP.xy;vec2 cell=floor(q/1.5),fq=fract(q/1.5);float hs=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);
+   float joint=1.-smoothstep(.0,.035,min(min(fq.x,1.-fq.x),min(fq.y,1.-fq.y)));
+   vec3 walk=vec3(.2,.205,.225)*(.85+.25*hs)*(.85+.3*nz2);walk*=1.-.55*joint;
+   /* the road */
+   vec3 asph=vec3(.055,.058,.068)*(.8+.4*nz2)*(.9+.2*nz);
+   float yl=1.-smoothstep(.05,.09,abs(dm-.22)),wl=(1.-smoothstep(.06,.1,abs(dm-2.6)))*step(.5,fract(sAlong/6.));
+   float stop=0.;asph=mix(asph,vec3(.85,.66,.12),yl*.9);asph=mix(asph,vec3(.8),wl*.8);
+   float kerb=smoothstep(4.95,5.0,dm)*(1.-smoothstep(5.3,5.35,dm));
+   vec3 col=dm<5.?asph:dm<5.35?vec3(.32,.33,.35):walk;col=mix(col,vec3(.42,.43,.45),kerb*.6);
+   /* puddles that mirror the neon, more of them on the road */
+   float pud=smoothstep(.56,.68,fbm3(vP*.35+vec3(3.1)))*(dm<5.?1.:.45);vec3 neon=mix(vec3(1.,.15,.7),vec3(.1,.9,1.),smoothstep(.3,.7,fbm3(vP*.08)));
+   col=mix(col*lit,vec3(.02,.02,.035)+neon*(.18+.12*sin(uTime*.7+vP.x*.3)),pud*.85);
+   /* manholes on the road, drains along the kerb */
+   vec2 mc=vec2(sAlong/23.,0.);float mh=length(vec2((fract(mc.x)-.5)*23.,dm-1.3));col=mix(col,vec3(.03),1.-smoothstep(.55,.6,mh));col=mix(col,vec3(.1),(1.-smoothstep(.4,.45,mh))*step(.5,fract(mh*8.))*step(dm,5.));
+   gr=col*(pud>.5?1.:1.);}
   float wd=waterD(n),gd=wDepth(wd,n),dp=max(gd-WL,0.),fade=exp(-dp*.28);
   float caus=pow(abs(sin(vP.x*4.+uTime*1.3+sin(vP.z*3.+uTime))*sin(vP.z*4.-uTime*1.1+sin(vP.y*3.))),3.);
   /* lake bed: sand at the shore turning to dark silt in the deep middle, with light ripples in the shallows */
@@ -129,7 +144,7 @@ const dummy=new THREE.Object3D(),qq=new THREE.Quaternion();
 function orbit(c,t,r){qq.setFromAxisAngle(c.axis,t*c.sp);const p=c.base.clone().applyQuaternion(qq),tan=new V3().crossVectors(c.axis,p).normalize();
   dummy.position.copy(p).multiplyScalar(r);dummy.up.copy(p);dummy.lookAt(dummy.position.clone().add(tan));return{p,tan};}
 function updateSky(t){
-  if(theme==='cyber'){for(const{im,list}of cars){list.forEach((c,k)=>{orbit(c,t,R+17+R*(.1+.2*c.alt));dummy.scale.set(1,1,1);dummy.updateMatrix();im.setMatrixAt(k,dummy.matrix);});im.instanceMatrix.needsUpdate=true;}}
+  if(theme==='cyber'||theme==='desert'){const DSk=theme==='desert';for(const{im,list}of cars){list.forEach((c,k)=>{orbit(c,t*(DSk?.35:1),DSk?R+22+38*c.alt:R+17+R*(.1+.2*c.alt));dummy.scale.setScalar(DSk?5:1);dummy.updateMatrix();im.setMatrixAt(k,dummy.matrix);});im.instanceMatrix.needsUpdate=true;}}
   else{/* clouds stay solid, except in building mode when you zoom in close: then they fade so they don't block your view */
     const zf=(maxDist()-cam.dist)/(maxDist()-6),op=fp||intro?1:zf<=.25?1:zf>=.5?.15:1-(zf-.25)/.25*.85,cm=clouds.material;if(Math.abs(cm.opacity-op)>.004||cm.transparent!==(op<1)){cm.opacity=op;const tr=op<1;if(cm.transparent!==tr){cm.transparent=tr;cm.depthWrite=!tr;cm.needsUpdate=true;}}
     let n=0;for(const c of cloudList){for(let k=-1;k<=1;k++){const z=(.45+R*.035)*c.s,{p,tan}=orbit(c,t,R+6.5+R*.25*c.alt);dummy.position.addScaledVector(tan,k*1.3*z).addScaledVector(p,k?0:.35*z);
