@@ -258,13 +258,13 @@ const changed=()=>{if(pending){undoStack.push(pending);if(undoStack.length>80)un
 function undo(){if(moving){setTool('look');return toast('Move cancelled');}const s=undoStack.pop();if(!s)return toast('Nothing to undo');redoStack.push(snapState());{const o=JSON.parse(s);const c=o.credits;state=bindWallet(o);if(c!=null)walletSet(c);}applyLevel();rebuild();commit();renderTray();}
 function redo(){if(moving){setTool('look');}const s=redoStack.pop();if(!s)return toast('Nothing to redo');undoStack.push(snapState());{const o=JSON.parse(s);const c=o.credits;state=bindWallet(o);if(c!=null)walletSet(c);}applyLevel();rebuild();commit();renderTray();}
 
-function commit(){if(!storeCheck())return;bindWallet(state);devTopUp();save();$('credits').textContent=DEV_CREDITS?'₵ ∞':'₵ '+fmt(state.credits);hoverKey='~';$('bUndo').disabled=!undoStack.length;$('bRedo').disabled=!redoStack.length;renderWorlds();
+function commit(){if(!storeCheck())return;try{xpBuildCheck();}catch(e){}bindWallet(state);devTopUp();save();$('credits').textContent=DEV_CREDITS?'₵ ∞':'₵ '+fmt(state.credits);hoverKey='~';$('bUndo').disabled=!undoStack.length;$('bRedo').disabled=!redoStack.length;renderWorlds();
   if(state._moved){delete state._moved;setTimeout(()=>toast('Buildings now go on lots · everything you owned is in Storage',true),600);}}
 
 /* ---------- theme ---------- */
 const SKY=new THREE.Color(0x9fd3ff),SPACE=new THREE.Color(0x05040c),DSKY=new THREE.Color(0xf4cfa8);/* DSKY: the desert city's pale, dusty sky */
 const WALL_DEF={earth:'log',cyber:'chrome',noir:'nbrick',desert:'chrome'},FLOOR_DEF={earth:'oak',cyber:'grate',noir:'ncobble',desert:'grate'};
-const avail=x=>x&&!x.city&&(x.th==='noir'?!!profile.noir:(x.th==='earth'||theme==='cyber'||theme==='desert'));/* the desert city sells both farm and neon things */
+const avail=x=>x&&!x.city&&(x.skill?skillHas(x.skill):x.th==='noir'?!!profile.noir:(x.th==='earth'||theme==='cyber'||theme==='desert'));/* the desert city sells both farm and neon things */
 function setTheme(th){
   if(th===theme)return;theme=th;const DS=th==='desert',E=th!=='cyber'&&!DS,NO=th==='noir';
   /* the desert city: sunny sand and blue water like the farm planets, but a hot orange-pink sky glow, neon that blooms,

@@ -231,7 +231,7 @@ function ctone(F,{type='sine',g=.2,at=0,vib=null,am=null,flt=null,atk=.01}={}){c
 /* the sounds of a cartoon squeezing out through a too-small porthole */
 const OUTSND={creak:at=>PSND.creak(at),stretch:at=>PSND.stretch(at),squeak:(at,f=900)=>PSND.squelch(at,f/900),grunt:(at,f=150)=>PSND.grunt(at,f*.8),
   strain:at=>PSND.strain(at),pop:at=>PSND.plop(at),whistle:at=>PSND.whoosh(at,false),boing:at=>PSND.boing(at)};   /* low and rubbery, no beeps: the sounds are PSND in 12z */
-function sfx(k){try{({pick:()=>{tone(660,880,.08,'triangle',.18);tone(990,1320,.1,'triangle',.15,.07);},
+function sfx(k){try{const xp={chop:3,mine:3,built:8,craft:6}[k];if(xp&&typeof xpGain==='function')xpGain(xp);}catch(e){}try{({pick:()=>{tone(660,880,.08,'triangle',.18);tone(990,1320,.1,'triangle',.15,.07);},
   chop:()=>{noise(.18,900,1,.45);tone(140,70,.16,'sine',.35);},mine:()=>{noise(.12,3200,2,.35,'bandpass');tone(420,260,.1,'square',.08);},
   splash:()=>{noise(.9,1100,.7,.4,'bandpass');noise(.4,400,1,.3);},jump:()=>tone(260,420,.14,'sine',.12),
   craft:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,f,.18,'triangle',.14,i*.08));},built:()=>{[392,494,587].forEach(f=>tone(f,f,.5,'sine',.1));tone(784,784,.35,'triangle',.08,.12);},

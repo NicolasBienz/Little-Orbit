@@ -83,6 +83,12 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   oscillator beeps (`tone`/`ctone`/`noise` in 10), except the porthole squeeze in and out of the rocket: `PSND` in 12z, built from
   recorded samples. Recorded sounds: `sounds/*.mp3` (CC0, SFX Kit by Wyzowl, cloned to /home/claude/wyzowl/sfx-kit: 320 WAVs,
   see its catalogue.md), embedded by build.py as `<script id="snd-NAME">`, played with `sample(name,{at,rate,g,off,dur})`
+- 12zs skills (K): XP (`xpGain`; from `sfx` chop/mine/built/craft, `xpBuildCheck` in commit, `autoHarvest`, buying a store
+  lot), levels (`xpLevel`, 80+40·L XP each, a point per level), `SKILL_TREES` Factory/Mining/Magic/Cartoon, all open, each
+  node needs the one above (`skillBuy`, `profile.skills`, `profile.skillFree` for Inkwell builds grandfathered from
+  `profile.noir`). Items with `.skill` only pass `avail` once unlocked; their belt rooms are in `BROOMS` factory/mining/magic/
+  cartoon. Machines (`machine:1`, `grow`, `value`, `yield:{stone}`) earn through `autoHarvest`. Teleporter pads (`teleNear`/
+  `teleGo` from `fpInteract` E), spring pads (`springTick`). House things are always free (the user's rule)
 - 13c Intergalactic Corner Store (desert city world, 300 m across (`STORE_SIZE`), theme 'desert', `makeStoreWorld`, city items `ctower`/`cboard`/`csale`/
   `cactus` with `city:1`, animated ads `ADS`/`cityTick`, tower bodies merged once per colour+height and shared (`TOWER_C`), lots for sale bought with E at a sign (`storeSignNear`/`storeBuy`), one per
   player; `storeCheck` (from commit) puts back any change outside your own lot). Helpers there are functions/vars: commit
