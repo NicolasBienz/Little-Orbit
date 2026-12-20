@@ -46,7 +46,7 @@ function nearSide(rec){const F=LF.get(rec.lot);if(!F)return false;const C=lp(F,F
 const wallCutState=new Map();
 const wallCut=rec=>cutaway&&(rec.l||0)===lvl&&(viewMode==='down'||nearSide(rec));
 /* follow the camera: re-cut only the walls whose side changed */
-let wallCutT=0;function wallCutStep(dt){if(fp||viewMode!=='up'){wallCutState.clear();return;}if((wallCutT-=dt)>0)return;wallCutT=.15;
+let wallCutT=0;function wallCutStep(dt){if((fp&&!LOTCAM.on)||viewMode!=='up'){wallCutState.clear();return;}if((wallCutT-=dt)>0)return;wallCutT=.15;
   for(const[k,w]of Object.entries(state.walls)){if((w.l||0)!==lvl)continue;const c=nearSide(w);if(wallCutState.get(k)!==c){const had=wallCutState.has(k);wallCutState.set(k,c);if(had&&objs.walls.has(k)){removeObj('walls',k);addObj('walls',k,w);}}}}
 function makeWall(rec,gm){
   const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,h=wallCut(rec)?.7:WALL_H,M=WMATS[rec.style]||WMATS.log,g=new THREE.Group();

@@ -8,7 +8,7 @@ function frame(){
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);if(state&&!state.grid&&(!window.modelsPending||t>20))try{gridMigrateNow();}catch(e){state.grid=1;console.warn(e);}wallCutStep(dt);debrisTick(dt);galCheck();hingeTick(dt);if(typeof monkeyUpdate==='function')monkeyUpdate(dt);try{diaryTick(dt);}catch(e){}if(typeof alienTunes==='function')alienTunes(dt);fineG.visible=(!!SET.hex||(tool==='item'&&!!hover&&!hover.free))&&!fp;/* also while you place something on a lot */objIconsTick();popCamCheck();cityTick(dt);markerTick(t);wgTick(dt);/* the fine floor grid shows with G, in the builder */
   const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
   const st=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
-  if(fp){if(!fp.roll&&!ALS)fpStep(dt,ZEN.k?0:fw,ZEN.k?0:st);if(keys.has('KeyQ')&&!ZEN.k)fpLook(-300*dt,0);}
+  lotCamTick(dt);lotMarkTick(dt);if(fp){if(!fp.roll&&!ALS&&!lotCamWalk(dt,ZEN.k?0:fw,ZEN.k?0:st))fpStep(dt,ZEN.k?0:fw,ZEN.k?0:st);if(keys.has('KeyQ')&&!ZEN.k)fpLook(-300*dt,0);}
   else if(!intro){if(fw||st)camMove(fw*sp,st*sp);
   if(keys.has('KeyQ'))cam.t.applyAxisAngle(cam.f,1.6*dt);if(keys.has('KeyE'))cam.t.applyAxisAngle(cam.f,-1.6*dt);}
   if(flyTo&&!fp&&!intro){const a=cam.f.angleTo(flyTo);if(a<.002)flyTo=null;else{const ax=new V3().crossVectors(cam.f,flyTo).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,Math.min(a,a*6*dt+.001));cam.f.applyQuaternion(q);cam.t.applyQuaternion(q);cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();}}

@@ -72,6 +72,10 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 12x meditating: while the Esc menu is open (walking only) the player floats up cross-legged (`ZEN.e` 0..1 → `st.zen` for
   `toonAnim`; Little uses the shader uniform `uZen`), a glow ring under him, the camera orbits out front (`zenCam`, called at the
   end of the walking camera in 05) and wide screens frame him left of the menu (`setViewOffset`, CSS `body.zenOn`).
+  Lot camera (12x2, Sims 4 style): in third person on a lot (`lotCamWanted`, `fp.onLot`) the pointer unlocks, the camera rises behind you
+  (`lotCam` blends it in after the walking camera, `LOTCAM.dir/pitch/dist`), right drag turns, wheel zooms, WASD walk camera-relative and
+  left click walks there (`lotCamWalk`, `LOTCAM.goto`), `aimCenter` aims at the pointer; walls cut on the near side (`viewMode` 'up' +
+  `wallCutStep`) and upper storeys/ceilings hide (`showAll` false, `lvl` = your storey). `lotCamLeave` restores everything and relocks.
   For future enemies: `playerIgnored()` is true after `ZEN_IGNORE_DELAY` (5) seconds of meditating, false once the menu closes
 - 12y water shot: right click while walking (hold = keep firing; on the rocket it still opens storage). The finger-gun glove
   (`blender/fingergun/prep.py` from `models/hands/finger_gun.glb`, `WGUN.vm` in the viewmodel, tip `WGUN_TIP`) kicks with each
