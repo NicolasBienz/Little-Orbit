@@ -107,8 +107,8 @@ function alienModel(){const g=new THREE.Group(),body=new THREE.Group();g.add(bod
   const halo=new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),new THREE.MeshBasicMaterial({color:0xe8ffd8,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending}));tip.add(halo);
   const pl=new THREE.PointLight(0xd8ffc0,.8,1.6,2);tip.add(pl);
   const arm=new THREE.Group(),armL=new THREE.Group();body.add(arm,armL);
-  /* the hammer, held at his right side when he has one */
-  const hm=new THREE.Group();bx(hm,.03,.3,.03,mat(0x8a5a32),0,.1,0);bx(hm,.14,.07,.07,mat(0x777b80),0,.25,0);hm.position.set(-.34*ALIEN_H,.3*ALIEN_H,.18*ALIEN_H);hm.rotation.set(-.5,0,.3);body.add(hm);
+  /* the hammer, gripped in his little right hand (the nub at the front of his body, model (-.19,.2,.27)) when he has one, head up */
+  const hm=new THREE.Group();bx(hm,.034,.3,.034,mat(0x8a5a32),0,.09,0);bx(hm,.15,.075,.075,mat(0x777b80),0,.24,0);bx(hm,.05,.05,.05,mat(0x5a3a22),0,-.06,0);hm.position.set(-.19*ALIEN_H,.2*ALIEN_H,.29*ALIEN_H);hm.rotation.set(.35,0,.3);body.add(hm);
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(.3,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.22,depthWrite:false}));shadow.rotation.x=-Math.PI/2;g.add(shadow);
   Object.assign(g.userData,{body,arm,armL,shadow,hm,tip,float:1});return g;}
 const alien=alienModel();scene.add(alien);

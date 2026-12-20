@@ -104,7 +104,12 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   All factory pieces use the metal finish (`machineModel(..,{metal:true})`, `machMetal`). The Storage box is 3x3.
 - Floors 'Factory floor' (`ffloor`) and 'Metal tread plate' (`fmetal`) in 01: 1024 px canvases with a height picture turned into a
   normal map (`floorFactory`, `floorMetal`, `hgtNormal`, `floorMake`; a FLOORS entry with `make`).
-- 13c Intergalactic Corner Store: a cyberpunk city all round (theme key still 'desert'; no water; storeV 4). Five avenues are great
+- 13c Intergalactic Corner Store: a cyberpunk city all round (theme key still 'desert'; no water; storeV 5: fewer towers (~500 in st.sky), ~230 lots:
+  round the districts and along both sides of every avenue). Towers: 5 neutral building styles (`TOWER_STYLE`: glass, concrete flats, steel panels,
+  old brick, megablock; picture + separate light picture) × 2 neon colours = `TOWER_M` (10, `towerNeon(v)`); colour comes from light: `sizedUV(..,wash)`
+  adds the neon's glow near the strips (top/bottom of each block, corners; `WASH_U` strength). `towerBuild` adds per-style detail (fins, balconies,
+  ledges, fire escape, AC units, pipes) and roof clutter. Rocket car park downtown: 'cpark' item (`parkMake`, `PARK_W/D/BAYS`, deck bent to the planet,
+  `parkTex`), `st.park`/`st.bays`, you land in bay P1 (`st.landing`), visitors' rockets come and go (`parkAnim`). For-sale sign pictures shared (`SALE_M`). Five avenues are great
   circles (`CITY_AVE`, `aveDist`; the planet shader's uDesert branch paints roads, pavements, puddles with the same axes); districts
   sit where two cross (plaza ringed by `ctower` things with screens, billboards `cboard`, lots for sale with `csale` signs bought with E,
   `storeSignNear`/`storeBuy`, one per player; `storeCheck` puts back changes outside your lot). The skyline (`st.sky`, ~1400 compact
@@ -121,7 +126,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   he then lives on New Home (`alienHere` in 08, `alienMoveIn` gives him his hammer once, `profile.alienMoved`). `DEB.freeze` stops his orbit.
 - The alien helper (08): `blender/alien/prep.py` repaints his skin one even green (the texture had baked shading per unwrap piece);
   his normals are smoothed across seams; his idle (breathing, ear flaps and twitches, tail swish, antenna wobble) is in the vertex
-  shader of `alienNodPatch` (12r), driven by `AT.U.uIdle`. Squirrel moods (`SQ`, `squirrel(dt)` in 08): quick darts (`alienStep` speed 4.6) round `SQ.anchor`, freezes with head flicks, grooming, standing up; hops from distance moved (`SQ.hop`), squash on landing. Skin look: `alienSkin` (MeshPhysical with sheen and a little clear coat;
+  shader of `alienNodPatch` (12r), driven by `AT.U.uIdle`. The hammer sits in his right hand nub (`U.hm`, model (-.19,.2,.27)). Squirrel moods (`SQ`, `squirrel(dt)` in 08): quick darts (`alienStep` speed 4.6) round `SQ.anchor`, freezes with head flicks, grooming, standing up; hops from distance moved (`SQ.hop`), squash on landing. Skin look: `alienSkin` (MeshPhysical with sheen and a little clear coat;
   on skin-green texels: mottling, fine pores, rim and thin-part glow, saturated shadow fill).
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
 
