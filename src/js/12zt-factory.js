@@ -52,11 +52,11 @@ function facSurface(kind){if(FAC_SURF[kind])return FAC_SURF[kind];const W=.44,P=
   /* make sure it faces up whichever way the strip was wound */
   const nr=g.attributes.normal;for(let i=0;i<nr.count;i++)nr.setXYZ(i,0,1,0);return FAC_SURF[kind]=g;}
 /* ---- the pieces ---- */
-function facItem(id,name,price,model,kind,o={}){return Object.assign({id,name,cat:'home',th:'earth',price,skill:o.skill||'f6',fac:kind,quarter:1,model,make(rec){const g=new THREE.Group();const P=machineModel(model,g);
+function facItem(id,name,price,model,kind,o={}){return Object.assign({id,name,cat:'home',th:'earth',price,skill:o.skill||'f6',fac:kind,quarter:1,model,make(rec){const g=new THREE.Group();const P=machineModel(model,g,{metal:kind==='fab'});
     if(['s','l','r','s2','s3'].includes(kind)){const m=new THREE.Mesh(facSurface(kind),facBeltMat());m.receiveShadow=true;g.add(m);}
     g.userData.facG=1;if(rec)FAC_OBJ.set(rec,g);
     g.userData.anim=t=>{const R=rec&&FAC_RT_BY.get(rec);
-      if(kind==='fab'){const on=R&&R.busy>0;const k=on?Math.max(0,Math.sin(t*9)):0;machSlide(P.Press,-.11*k);if(on){R.ga=(R.ga||0)+.03;}machSpin(P.Gear,(R?.ga||0)*1.2);machSpin(P.Gear2,-(R?.ga||0)*2.1);
+      if(kind==='fab'){const on=R&&R.busy>0;const k=on?Math.max(0,Math.sin(t*9)):0;machSlide(P.Press,-.15*k);if(on){R.ga=(R.ga||0)+.03;}machSpin(P.Gear,(R?.ga||0)*1.2);machSpin(P.Gear2,-(R?.ga||0)*2.1);
         machGlow(P.Glow,on?1.2+.2*Math.sin(t*6):R&&R.out>=FAC_OUT_MAX?.5+.5*((t*2)%1<.5):.85);if(R&&R.icon!==(rec.recipe||'planks'))facIcon(g,rec,R);}
       else if(kind==='sell')machSpin(P.Coin,t*2.5);
       else if(kind==='loader'||kind==='store')machGlow(P.Glow,R&&R.blink>0?1.5:.8);
@@ -78,7 +78,7 @@ for(const x of FAC_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}
   add({id:'f7',name:'Fabricator',cost:3,items:['ffab'],desc:'Turns wood and stone into planks, bricks, bolts and glass, and glass and bolts into chips'});}
 BROOMS.factory.push(['flogi','Belts & machines',['fbelt','fturnl','fturnr','fsplit2','fsplit3','floader','fsell','fstore','ffab']]);
 /* the recipe's icon floating over a fabricator */
-function facIcon(g,rec,R){R.icon=rec.recipe||'planks';let s=g.userData.iconS;if(!s){s=new THREE.Sprite(new THREE.SpriteMaterial({depthWrite:false}));s.scale.set(.45,.45,1);s.position.set(0,1.95,0);g.add(s);g.userData.iconS=s;}
+function facIcon(g,rec,R){R.icon=rec.recipe||'planks';let s=g.userData.iconS;if(!s){s=new THREE.Sprite(new THREE.SpriteMaterial({depthWrite:false}));s.scale.set(.45,.45,1);s.position.set(0,2.95,0);g.add(s);g.userData.iconS=s;}
   const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle='rgba(255,250,235,.92)';x.beginPath();x.arc(48,48,44,0,7);x.fill();x.lineWidth=5;x.strokeStyle='#202024';x.stroke();
   x.font='52px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(FAC_GOODS[rec.recipe||'planks']?.i||'⚙️',48,52);
   s.material.map?.dispose();s.material.map=new THREE.CanvasTexture(c);s.material.map.colorSpace=THREE.SRGBColorSpace;s.material.needsUpdate=true;}

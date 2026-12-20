@@ -75,9 +75,15 @@ var MACH={mats:null,ig:{}};
 function machMats(){if(MACH.mats)return MACH.mats;const d=new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]),gr=new THREE.DataTexture(d,3,1);gr.needsUpdate=true;
   const ink=TOOL_INK.clone();ink.uniforms.uW.value=.011;
   return MACH.mats={toon:new THREE.MeshToonMaterial({vertexColors:true,gradientMap:gr}),glow:new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}),ink};}
-function machineModel(name,g){const P={};useModel(name,sc=>{const M=machMats();
+/* metal finish (the fabricator): the same colours, with a sheen from a soft sky-to-floor reflection */
+function machMetal(){if(MACH.metal)return MACH.metal;let env=null;try{const pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene(),geo=new THREE.SphereGeometry(10,32,16),c=[],P=geo.attributes.position;
+    for(let i=0;i<P.count;i++){const y=P.getY(i)/10,k=Math.max(0,y);const v=y>0?.55+.45*k:.18+.1*(1+y);c.push(v,v*1.02,v*1.06);}geo.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
+    es.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));const b=new THREE.Mesh(new THREE.BoxGeometry(6,.3,1),new THREE.MeshBasicMaterial({color:0xffffff}));b.position.set(3,6,-4);es.add(b);
+    env=pm.fromScene(es,.02).texture;pm.dispose();}catch(e){}
+  return MACH.metal=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.6,roughness:.38,envMap:env,envMapIntensity:1.1});}
+function machineModel(name,g,opt={}){const P={};useModel(name,sc=>{const M=machMats();
   sc.traverse(o=>{if(!o.isMesh)return;const piv=o.userData.pivot,w=new THREE.Group();g.add(w);
-    const glow=o.name==='Glow',mt=glow?M.glow.clone():M.toon,m=new THREE.Mesh(o.geometry,mt);m.castShadow=!glow;m.receiveShadow=true;w.add(m);
+    const glow=o.name==='Glow',mt=glow?M.glow.clone():opt.metal?machMetal():M.toon,m=new THREE.Mesh(o.geometry,mt);m.castShadow=!glow;m.receiveShadow=true;w.add(m);
     if(!glow){let ig=MACH.ig[o.geometry.uuid];if(!ig){ig=new THREE.BufferGeometry();ig.setAttribute('position',o.geometry.attributes.position);if(o.geometry.index)ig.setIndex(o.geometry.index);smoothSeamNormals(ig);MACH.ig[o.geometry.uuid]=ig;}
       const k=new THREE.Mesh(ig,M.ink);k.userData.ink=1;k.castShadow=false;k.raycast=()=>{};w.add(k);}
     if(piv)w.position.set(...piv);P[o.name]={w,p:new V3(...(piv||[0,0,0])),ax:new V3(...(o.userData.axis||[0,1,0])).normalize(),mt};});});return P;}

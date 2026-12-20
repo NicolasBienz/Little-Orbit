@@ -73,58 +73,96 @@ elif WHICH in('belt_l','belt_r'):
 elif WHICH in('split2','split3'):
     splitter([1,-1] if WHICH=='split2' else [1,0,-1]);legs([(-.27,-.27),(.27,-.27),(-.27,.27),(.27,.27)]);tgt=(0,0,.25);dist=1.8
 elif WHICH=='fab':
-    # plinth with hazard stripes and corner bolts
-    box(1.88,1.88,.1,(0,0,.05),IR,bev=.02)
-    for i in range(18):box(1.88/18,.02,.07,(-.94+(i+.5)*1.88/18,-.945,.05),Y if i%2 else BK,bev=0)
-    for x in(-.85,.85):
-        for y in(-.85,.85):nut((x,y,.11),.03,ST)
-    # the body: blue panels round an open bay at the front where the press stamps
-    bz=.1;Hb=1.05
-    box(.42,1.3,Hb,(-.54,.05,bz+Hb/2),BLU,bev=.04);box(.42,1.3,Hb,(.54,.05,bz+Hb/2),BLU,bev=.04)
-    box(.68,.5,Hb,(0,.45,bz+Hb/2),BLU,bev=.04);box(.7,1.3,.3,(0,.05,bz+Hb-.15),BLU,bev=.04)
-    box(.7,.85,.06,(0,-.18,bz+.03),0x2a2a30,bev=.01)
-    box(1.56,1.38,.08,(0,.05,bz+Hb+.04),IR,bev=.02);box(1.6,1.42,.03,(0,.05,bz+Hb+.095),Y,bev=.01)
+    # dark metal with grey steel and a few muted orange panels, like a Satisfactory constructor
+    DK,GM,GR,LG,OR,RM,HZ=0x2c2e33,0x4b4f57,0x7f858e,0xaab0b8,0xb86e2c,0x8e3a2e,0xb8953a
+    # the skid: two long I-beams front to back, cross members, a tread-plate deck, foot pads
+    for x in(-.8,.8):
+        box(.12,1.86,.03,(x,0,.015),DK);box(.03,1.86,.09,(x,0,.075),DK);box(.12,1.86,.03,(x,0,.135),DK)
+        for y in(-.86,.86):box(.2,.12,.02,(x,y,.01),GM,bev=.005)
+        for y in(-.6,-.2,.2,.6):nut((x,y-.0,.155),.016,LG)
+    for y in(-.7,0,.7):box(1.5,.1,.06,(0,y,.12),DK)
+    box(1.7,1.7,.04,(0,0,.17),GM,bev=.012)
+    for i in range(9):
+        for j in range(9):box(.07,.014,.006,(-.7+i*.175,-.7+j*.175,.193),0x5b6068,rot=(0,0,.7 if (i+j)%2 else -.7),bev=0)
     for s in(-1,1):
-        for z in(.35,.65,.95):box(.006,1.2,.02,(s*.752,.05,bz+z),0x2f5578,bev=0)
-        for y in(-.45,-.15,.15,.45):
-            for z in(.2,.5,.8,1.05):sph(.014,(s*.755,y+.05,bz+z),ST,seg=6,ring=4)
-    # inside the bay: an anvil, the press (moves up and down) on two guide rods, a rubber curtain at the front
-    box(.4,.4,.18,(0,-.18,bz+.15),IR,bev=.02);box(.3,.3,.03,(0,-.18,bz+.255),ST,bev=.008)
-    for x in(-.24,.24):rod((x,-.18,bz+.24),(x,-.18,bz+Hb-.3),.02,ST)
-    box(.42,.3,.16,(0,-.18,bz+.55),RD,'Press',bev=.02);box(.26,.22,.05,(0,-.18,bz+.445),ST,'Press',bev=.008)
-    rod((0,-.18,bz+.63),(0,-.18,bz+Hb-.29),.04,ST,'Press')
-    for x in(-.24,.24):cyl(.04,.06,(x,-.18,bz+.55),BR,'Press')
-    for i in range(6):box(.1,.012,.2,(-.27+i*.108,-.63,bz+.24),0x2b2b2e,rot=(0,0,0),bev=.004)
-    box(.7,.04,.05,(0,-.63,bz+.36),IR,bev=.008)
-    # the output lip at the front middle, level with a belt's top
-    box(.5,.22,.05,(0,-.85,.28),ST,bev=.01);box(.04,.22,.1,(-.25,-.85,.31),Y,bev=.008);box(.04,.22,.1,(.25,-.85,.31),Y,bev=.008)
-    box(.46,.3,.2,(0,-.76,.14),IR,bev=.015)
-    # the hopper at the back: a funnel on top and an intake mouth with flaps at the bottom
-    cyl(.34,.42,(0,.38,bz+Hb+.33),Y,r2=.13,n=24,rot=(math.pi,0,0),caps=True);torus(.34,.02,(0,.38,bz+Hb+.54),YD,n=32,m=6)
-    cyl(.3,.02,(0,.38,bz+Hb+.535),0x2a2a2e,n=24)
-    box(.5,.1,.32,(0,.75,.3),IR,bev=.015);box(.42,.02,.22,(0,.8,.3),BK,bev=0)
-    for i in range(5):box(.075,.01,.2,(-.17+i*.085,.805,.3),0x3b3b40,bev=0)
-    # gears on the right side (they turn), pipes and a pressure gauge on the left, a control screen and a lamp
-    gc=(.78,.15,.75);g2=(.78,-.2,.42)
-    def gear(c,R,n,col,grp):
-        cyl(R,.05,c,col,grp,rot=(0,math.pi/2,0),n=32,bev=.006)
-        for i in range(n):a=i*TAU/n;box(.05,.06,.06,(c[0],c[1]+math.cos(a)*(R+.02),c[2]+math.sin(a)*(R+.02)),col,grp,rot=(a,0,0),bev=0)
-        for i in range(5):a=i*TAU/5;cyl(R*.16,.06,(c[0]+.003,c[1]+math.cos(a)*R*.55,c[2]+math.sin(a)*R*.55),0x2a2a30,grp,rot=(0,math.pi/2,0),n=10)
-        cyl(R*.22,.08,c,ST,grp,rot=(0,math.pi/2,0),n=12);nut((c[0]+.045,c[1],c[2]),R*.1,BR,grp,rot=(0,math.pi/2,0))
-    gear(gc,.22,16,BR,'Gear');gear(g2,.13,10,COP,'Gear2')
-    tube([(-.76,.6,.3),(-.85,.4,.5),(-.8,.1,.9),(-.6,-.1,1.25),(-.3,-.1,1.3)],.035,COP);tube([(-.76,.4,.25),(-.86,.0,.45),(-.86,-.3,.4)],.025,COP)
-    cyl(.07,.03,(-.79,-.35,.75),BR,rot=(0,math.pi/2,0));cyl(.06,.01,(-.805,-.35,.75),CR,rot=(0,math.pi/2,0));box(.005,.006,.045,(-.812,-.35,.765),RD,rot=(0,0,0),bev=0)
-    box(.34,.04,.24,(.5,-.63,.95),IR,rot=(.3,0,0),bev=.02);box(.28,.01,.17,(.5,-.66,.95),0x66e0a0,'Glow',rot=(.3,0,0),bev=0)
-    for i,c in enumerate((RD,Y,GREEN)):cyl(.022,.02,(-.48+i*.07,-.66,.95),c,rot=(math.pi/2,0,0))
-    box(.24,.03,.18,(-.4,-.63,.95),IR,bev=.015)
-    for x in(-.38,.5):
-        pass
-    cyl(.05,.05,(.55,.45,1.27),IR);sph(.06,(.55,.45,1.3),0x7dff7a,'Glow',half=True,sc=(1,1,1.2))
-    for k in range(3):rod((.55+math.cos(k*2.1)*.06,.45+math.sin(k*2.1)*.06,1.3),(.55+math.cos(k*2.1)*.06,.45+math.sin(k*2.1)*.06,1.38),.006,IR)
-    for x in(-.45,-.2):cyl(.06,.4,(x,.45,1.43),IR,n=16);cyl(.085,.04,(x,.45,1.65),BK,n=16)
-    # a warning sign over the bay
-    box(.24,.02,.2,(0,-.63,1.2),Y,rot=(0,0,0),bev=.01);box(.04,.012,.1,(0,-.645,1.21),BK,bev=0);box(.04,.012,.03,(0,-.645,1.14),BK,bev=0)
-    finish({'Press':((0,0,0),(0,0,1)),'Gear':(gc,(1,0,0)),'Gear2':(g2,(1,0,0))});tgt=(0,0,.7);dist=4.2
+        for i in range(8):box(.06,.02,.04,(s*(.62+i*0)+0,-.86+0,.2),HZ,bev=0) if False else None
+    for i in range(10):box(.08,.02,.035,(-.4+i*.09,-.85,.205),HZ if i%2 else DK,bev=0)
+    # the body: a rounded dark block with chamfered corners, panel seams, vents and rivets
+    def rbox(cx,cy,cz,sx,sy,sz,col,r=.1,grp='Body'):
+        """a box with round vertical edges"""
+        box(sx-2*r,sy,sz,(cx,cy,cz),col,grp,bev=.02);box(sx,sy-2*r,sz,(cx,cy,cz),col,grp,bev=.02)
+        for x in(-1,1):
+            for y in(-1,1):cyl(r,sz,(cx+x*(sx/2-r),cy+y*(sy/2-r),cz),col,grp,n=16,bev=.02)
+    rbox(0,.08,.58,1.2,1.1,.74,DK,r=.16)
+    rbox(0,.08,.97,1.3,1.2,.06,GM,r=.18)
+    for s in(-1,1):
+        for z in(.38,.62,.84):box(.006,.8,.012,(s*.602,.08,z),0x1d1e22,bev=0)
+        for i in range(6):box(.008,.06,.012,(s*.603,.35,.32+i*.035),0x16171a,bev=0)
+        for y in(-.2,.15,.45):
+            for z in(.28,.9):sph(.012,(s*.603,y,z),LG,seg=6,ring=4)
+    # the front: a round-topped portal, dark inside, a rubber curtain set back in it, the output belt coming out
+    pz,pw=.2,.29
+    box(.62,.06,.02,(0,-.47,.2),DK)
+    box(.58,.04,.5,(0,-.455,.45),0x121214,bev=0)
+    for s in(-1,1):box(.1,.1,.34,(s*(pw+.05),-.5,.37),GR,bev=.02)
+    torus(pw+.05,.05,(0,-.5,.54),GR,rot=(math.pi/2,0,0),n=32,m=8,arc=math.pi)
+    torus(pw+.11,.018,(0,-.53,.54),OR,rot=(math.pi/2,0,0),n=32,m=6,arc=math.pi)
+    for s in(-1,1):box(.03,.03,.34,(s*(pw+.11),-.53,.37),OR,bev=.006)
+    cyl(pw,.03,(0,-.44,.54),0x121214,rot=(math.pi/2,0,0),n=24)
+    for i in range(7):box(.075,.012,.27,(-.24+i*.08,-.43,.34),0x26262a,bev=.003)
+    box(.6,.04,.04,(0,-.43,.49),GM,bev=.008)
+    # the output belt stub: rails, rollers and a dark tray; the game draws nothing here, so it's modelled
+    box(.46,.52,.035,(0,-.7,.265),0x1d1d20,bev=.004)
+    for s in(-1,1):box(.035,.52,.09,(s*.25,-.7,.29),GM,bev=.008);box(.05,.52,.012,(s*.25,-.7,.338),GR,bev=.003)
+    for y in(-.5,-.93):cyl(.03,.48,(0,y,.27),LG,rot=(0,math.pi/2,0),n=12)
+    for s in(-1,1):box(.05,.05,.24,(s*.25,-.9,.13),DK,bev=.006)
+    # four steel pillars up to a rounded top frame with orange panels and hazard plates
+    P=[(-.5,-.36),(.5,-.36),(.5,.5),(-.5,.5)]
+    for x,y in P:
+        cyl(.065,1.0,(x,y,1.5),GR,n=16);cyl(.085,.06,(x,y,1.02),GM,n=16);cyl(.085,.06,(x,y,1.98),GM,n=16)
+        for z in(1.25,1.7):torus(.068,.01,(x,y,z),DK,n=16,m=6)
+    tz=2.05
+    for (a,b) in zip(P,P[1:]+P[:1]):beam((a[0],a[1],tz),(b[0],b[1],tz),.1,DK,d=.14)
+    for x,y in P:cyl(.1,.14,(x,y,tz),GM,n=16)
+    for s in(-1,1):
+        box(.12,.72,.16,(s*.5,.07,tz+.12),OR,bev=.03)
+        for i in range(6):box(.13,.05,.02,(s*.5,-.2+i*.1,tz+.21),HZ if i%2 else DK,rot=(.6,0,0),bev=0)
+    box(.86,.12,.14,(0,.5,tz+.1),GM,bev=.03);box(.86,.12,.14,(0,-.36,tz+.1),GM,bev=.03)
+    box(.3,.02,.1,(0,-.425,tz+.1),HZ,bev=.004);box(.06,.012,.06,(0,-.437,tz+.1),DK,bev=0)
+    # the press: a heavy round head on a thick rod that slams down onto the die on the body (it moves)
+    cyl(.36,.08,(0,.07,1.06),GM,n=40);torus(.36,.02,(0,.07,1.1),LG,n=40,m=6);cyl(.24,.03,(0,.07,1.115),DK,n=32)
+    cyl(.27,.1,(0,.07,tz-.05),GM,n=32)
+    cyl(.26,.16,(0,.07,1.42),GR,'Press',n=40,bev=.02);torus(.262,.02,(0,.07,1.48),OR,'Press',n=40,m=6)
+    cyl(.2,.05,(0,.07,1.32),LG,'Press',n=32);cyl(.09,.5,(0,.07,1.74),LG,'Press',n=20)
+    ring_of(8,.2,1.51,lambda p,a:nut((p.x,p.y+.07,p.z),.018,DK,'Press'))
+    # hydraulic rams on both sides (red), hoses, a cooling fan behind a grille (spins) on the right
+    for s in(-1,1):
+        rod((s*.62,-.15,.4),(s*.62,.25,1.35),.05,RM);rod((s*.62,.25,1.35),(s*.62,.37,1.65),.028,LG)
+        cyl(.05,.06,(s*.62,-.15,.4),DK,rot=(0,math.pi/2,0),n=12);cyl(.05,.06,(s*.62,.37,1.65),DK,rot=(0,math.pi/2,0),n=12)
+        tube([(s*.62,-.1,.5),(s*.72,-.3,.8),(s*.66,-.3,1.25),(s*.55,-.36,1.4)],.018,0x1a1a1d)
+    fc=(.63,.2,.62)
+    cyl(.2,.06,(fc[0]-.02,fc[1],fc[2]),GM,rot=(0,math.pi/2,0),n=32);torus(.2,.02,(fc[0]+.01,fc[1],fc[2]),GR,rot=(0,math.pi/2,0),n=32,m=6)
+    for i in range(5):box(.01,.38-abs(i-2)*.08,.012,(fc[0]+.025,fc[1],fc[2]-.14+i*.07),LG,bev=0)
+    for i in range(5):a=i*TAU/5;box(.012,.07,.16,(fc[0]+.005,fc[1]+math.cos(a)*.08,fc[2]+math.sin(a)*.08),GR,'Gear',rot=(a,.0,0),bev=0)
+    cyl(.04,.04,(fc[0],fc[1],fc[2]),DK,'Gear',rot=(0,math.pi/2,0),n=12)
+    # the intake at the back: a mouth with flaps for belts, a funnel on top for good measure
+    box(.6,.14,.36,(0,.66,.34),GM,bev=.03);box(.48,.02,.24,(0,.735,.33),0x121214,bev=0)
+    for i in range(6):box(.07,.01,.22,(-.2+i*.08,.742,.33),0x26262a,bev=0)
+    cyl(.28,.34,(-.0,.3,tz+.42),GR,r2=.1,n=24,rot=(math.pi,0,0));torus(.28,.02,(0,.3,tz+.59),DK,n=32,m=6);cyl(.26,.01,(0,.3,tz+.585),0x121214,n=24)
+    rod((0,.3,tz+.25),(0,.3,tz-.02),.05,GR)
+    # a flywheel at the back left (it turns), exhaust stacks, a control panel, lamps
+    g2=(-.63,.35,.75)
+    torus(.14,.025,g2,DK,'Gear2',rot=(0,math.pi/2,0),n=28,m=8);cyl(.04,.06,g2,LG,'Gear2',rot=(0,math.pi/2,0),n=12)
+    for i in range(5):a=i*TAU/5;beam((g2[0],g2[1]+math.cos(a)*.03,g2[2]+math.sin(a)*.03),(g2[0],g2[1]+math.cos(a)*.13,g2[2]+math.sin(a)*.13),.02,GR,'Gear2')
+    for x in(-.32,.32):cyl(.045,.5,(x,.6,1.25),DK,n=16);cyl(.06,.04,(x,.6,1.52),GM,n=16);box(.1,.01,.06,(x,.6,1.56),DK,rot=(.5,0,0),bev=0)
+    box(.26,.05,.2,(-.55,-.47,.78),GM,rot=(.25,0,0),bev=.02);box(.2,.01,.13,(-.55,-.5,.79),0x5fd49a,'Glow',rot=(.25,0,0),bev=0)
+    for i,c in enumerate((0xb23a2a,0xc9a23a,0x3f8a4a)):cyl(.018,.02,(-.62+i*.06,-.5,.66),c,rot=(math.pi/2,0,0),n=10)
+    box(.22,.04,.14,(.52,-.46,.78),GM,bev=.02);cyl(.05,.01,(.52,-.485,.79),0xe9e3d2,rot=(math.pi/2,0,0));torus(.052,.006,(.52,-.49,.79),LG,rot=(math.pi/2,0,0),n=20,m=6)
+    box(.005,.006,.04,(.52,-.495,.8),RM,rot=(0,.5,0),bev=0)
+    for x,y in((-.5,-.36),(.5,.5)):cyl(.035,.04,(x,y,tz+.21),DK);sph(.045,(x,y,tz+.24),0xffa640,'Glow',half=True,sc=(1,1,1.2))
+    # cable tray up the back pillars
+    for x in(-.5,.5):box(.06,.04,.9,(x,.57,1.45),DK,bev=.005)
+    finish({'Press':((0,0,0),(0,0,1)),'Gear':(fc,(1,0,0)),'Gear2':(g2,(1,0,0))});tgt=(0,0,.9);dist=4.6
 elif WHICH=='loader':
     box(.56,.56,.08,(0,0,.04),IR,bev=.015)
     box(.46,.42,.42,(0,.04,.31),GREEN,bev=.03);box(.48,.44,.04,(0,.04,.53),IR,bev=.01)
