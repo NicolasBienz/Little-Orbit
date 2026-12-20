@@ -5,7 +5,7 @@
    Lots: each has a hologram FOR SALE sign out front; walk up and press E to buy. One lot per player, and you can only
    build on the lot you own: anything else you try to change here is put back (storeCheck, from commit).
    Its items are the city's own (city:1): never in the build menus, never sold or moved */
-var SKEY='neon-orbit-store-v1',STORE_POS=new V3(210,-70,150);
+var SKEY='neon-orbit-store-v1',STORE_POS=new V3(210,-70,150).normalize().multiplyScalar(950);/* far out: it's 300 m across, so it has to be far away not to fill the sky */
 var CITY={ads:[],t:0,on:false};
 /* ---- the city's look ---- */
 const cityCv=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);return c;};
