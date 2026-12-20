@@ -150,9 +150,8 @@ loadModel('apple','apple_tree.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o
   const scaleTex=tex(128,128,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);for(let r=0;r<9;r++)for(let c=0;c<9;c++){const cx=c*16+(r%2)*8,cy=r*16;x.strokeStyle='rgba(0,20,40,.35)';x.lineWidth=2;x.beginPath();x.arc(cx,cy,10,.15*Math.PI,.85*Math.PI);x.stroke();
     const g=x.createRadialGradient(cx,cy+3,1,cx,cy+3,9);g.addColorStop(0,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(cx-9,cy-6,18,18);}});
   scaleTex.wrapS=scaleTex.wrapT=THREE.RepeatWrapping;
-  /* the winged fish (blender/wingfish/make_fish.py): cartoon, so plain painted colours, no scales or metal; an ink outline on the body and eyes */
-  const skinM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:0}),eyeM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.15,metalness:0}),
-    finM=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.5}),wingM=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.6});
+  const skinM=new THREE.MeshStandardMaterial({vertexColors:true,map:scaleTex,roughness:.42,metalness:.3}),eyeM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.08,metalness:.2}),
+    finM=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:.82,roughness:.4}),wingM=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.7,color:new THREE.Color(2.6,1.7,1.8)});
   /* the alien: layered fur (a stack of see-through shells), wet eyes and mouth, glowing pink antenna ball */
   const furTex=tex(256,256,(x,w,h)=>{const id=x.createImageData(w,h),d=id.data;for(let i=0;i<w*h;i++){const v=Math.random();d[i*4]=d[i*4+1]=d[i*4+2]=180+75*Math.random();d[i*4+3]=v<.72?Math.floor(255*Math.pow(Math.random(),.6)):0;}x.putImageData(id,0,0);});
   furTex.wrapS=furTex.wrapT=THREE.RepeatWrapping;furTex.magFilter=THREE.NearestFilter;
@@ -282,9 +281,7 @@ float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,
   window.__fishMats=(pal)=>{const U={uPh:{value:0},uAmp:{value:0},uFlap:{value:0},uFold:{value:1},uSway:{value:0},uRow:{value:0}};
     const mk=(m,kind,tint)=>{const c=m.clone(),tu={uTint:{value:new THREE.Color(...(tint||[1,0,0]))},uMix:{value:tint?1:0}};c.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,tu);sh.vertexShader='uniform float uPh,uAmp,uFlap,uFold,uSway,uRow;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+(kind==='w'?WING_GLSL:BODY_GLSL));
         if(tint)sh.fragmentShader='uniform vec3 uTint;uniform float uMix;\n'+sh.fragmentShader.replace('#include <color_fragment>',RECOLOR);};c.customProgramCacheKey=()=>'fish-'+kind+m.uuid+(tint?'t':'');return c;};
-    /* the ink outline: a black shell pushed out along the normals, swimming the same way as the body */
-    const ink=new THREE.MeshBasicMaterial({color:0x0c0a0a,side:THREE.BackSide});ink.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='uniform float uPh,uAmp,uFlap,uFold,uSway,uRow;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+BODY_GLSL+'transformed+=normalize(normal)*.0075;');};ink.customProgramCacheKey=()=>'fish-ink';
-    const P=pal||{};return{U,Body:mk(skinM,'b',P.body),Eyes:mk(eyeM,'b'),Fins:mk(finM,'b',P.wing),Wing:mk(wingM,'w',P.wing),Ink:ink};};}
+    const P=pal||{};return{U,Body:mk(skinM,'b',P.body),Eyes:mk(eyeM,'b'),Fins:mk(finM,'b',P.wing),Wing:mk(wingM,'w',P.wing)};};}
 /* noir models: flat grey toon shading in three tones, and a thick black ink outline round every part */
 const NOIR_GRAD=(()=>{const d=new Uint8Array([70,70,70,255,170,170,170,255,255,255,255,255]);const t=new THREE.DataTexture(d,3,1,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t;})();
 const NG=v=>new THREE.MeshToonMaterial({color:new THREE.Color(v,v,v),gradientMap:NOIR_GRAD}),NK=NG(.05),NW=NG(.93),NL=NG(.72),NM=NG(.45),ND=NG(.2);
