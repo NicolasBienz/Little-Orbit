@@ -2,7 +2,8 @@
 Loader, the Sell box and the Storage box. Same cartoon kit as make_machines.py (mkit.py).
 /tmp/bl/bin/python make_factory.py -- fab|belt_s|belt_l|belt_r|split2|split3|loader|sell|store out.glb [preview.png]
 Belts are one small square (2/3 m); the game draws the moving rubber belt itself, its top at BELT_Y (.3) and .44 wide,
-flowing from the back edge (Blender +Y) to the front (Blender -Y); 'left' leaves towards Blender +X (glTF +X)."""
+flowing from the back edge (Blender +Y) to the front (Blender -Y); 'left' leaves towards Blender +X (glTF +X).
+The Storage box is 3x3 small squares with an intake in the middle of every side."""
 import sys,os,math;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from mkit import *
 from mathutils import Vector
@@ -191,17 +192,73 @@ elif WHICH=='sell':
     box(.16,.01,.04,(0,-.003,.64),BK,bev=0)
     finish({'Coin':((0,0,.8),(0,0,1))});tgt=(0,0,.4);dist=2.0
 elif WHICH=='store':
-    box(.56,.56,.08,(0,0,.04),IR,bev=.015)
-    box(.48,.48,.46,(0,0,.31),BLL,bev=.03)
+    # a 3x3 storage container: skid, corrugated dark walls between corner posts, an intake with flaps in the middle of
+    # every side (belt height), a window with crates behind it, a level display, a ladder to a roof with a hatch and vents
+    HZ=0xb8953a;W=1.56;Z0,Z1=.16,1.3
+    for x in(-.84,.84):box(.1,1.84,.12,(x,0,.06),DKm)
+    for y in(-.84,.84):box(1.84,.1,.12,(0,y,.06),DKm)
+    box(1.76,1.76,.04,(0,0,.14),GMm,bev=.01)
+    for x in(-.84,.84):
+        for y in(-.84,.84):box(.2,.2,.02,(x,y,.01),GMm,bev=.005);nut((x,y,.13),.02,LGm)
+    for i in range(14):box(.12,.02,.05,(-.78+i*.12,-.89,.08),HZ if i%2 else DKm,bev=0)
+    box(W,W,Z1-Z0,(0,0,(Z0+Z1)/2),GMm,bev=.02)
+    # corrugation: ribs up every wall, broken where the intake and the window are
+    for side in range(4):
+        a=side*math.pi/2;ca,sa=math.cos(a),math.sin(a)
+        for i in range(15):
+            t=-.7+i*.1
+            if abs(t)<.3:
+                segs=[(.5,Z1-.05)] if side else [(.5,.68)]
+            else:segs=[(Z0+.02,Z1-.05)]
+            if side==0 and abs(t)>=.3 and abs(t)<.62:segs=[(Z0+.02,.68)]
+            for z0,z1 in segs:
+                x,y=t*ca-(W/2+.012)*sa,t*sa+(W/2+.012)*ca
+                box(.04,.024,z1-z0,(x,-y if False else y,(z0+z1)/2),GRm if i%2 else 0x5d626b,rot=(0,0,a),bev=.004)
+    # corner posts and frame rails
+    for x in(-1,1):
+        for y in(-1,1):box(.14,.14,Z1-Z0+.08,(x*(W/2),y*(W/2),(Z0+Z1)/2+.02),DKm,bev=.02);box(.18,.18,.05,(x*(W/2),y*(W/2),Z1+.08),GMm,bev=.01)
     for s in(-1,1):
-        for x in(-.18,.18):box(.05,.02,.44,(x,s*.24,.31),GRm,bev=.006)
-        box(.3,.02,.14,(0,s*.245,.27),BK,bev=.004)
-        for i in range(4):box(.07,.01,.13,(-.11+i*.073,s*.257,.27),0x3b3b40,bev=0)
-    for s in(-1,1):box(.02,.3,.12,(s*.245,0,.4),CR,bev=.008);box(.012,.16,.1,(s*.258,0,.4),ORm,bev=0)
-    box(.52,.52,.05,(0,.04,.58),BLU,rot=(.18,0,0),bev=.02);box(.1,.04,.04,(0,-.2,.56),BR,bev=.01)
-    for i in range(3):box(.12,.1,.06,(-.12+i*.12,.06,.58),[0x8e3a2e,0xb8953a,0x4a6b4f][i],rot=(.18,0,0),bev=.01)
-    cyl(.025,.04,(.19,.19,.63),IR);sph(.035,(.19,.19,.66),0x8ad8ff,'Glow',half=True)
-    tgt=(0,0,.35);dist=2.0
+        box(W,.1,.08,(0,s*(W/2),Z1+.02),DKm,bev=.01);box(.1,W,.08,(s*(W/2),0,Z1+.02),DKm,bev=.01)
+        box(W,.08,.06,(0,s*(W/2),Z0+.03),DKm,bev=.01);box(.08,W,.06,(s*(W/2),0,Z0+.03),DKm,bev=.01)
+    # the intakes, one in the middle of every side
+    for side in range(4):
+        a=side*math.pi/2;ca,sa=math.cos(a),math.sin(a);d=W/2+.05
+        def at(u,v,z):return(u*ca-v*sa,u*sa+v*ca,z)
+        box(.62,.12,.42,at(0,-d,.33),GRm,rot=(0,0,a),bev=.03);box(.5,.02,.28,at(0,-d-.055,.31),0x121214,rot=(0,0,a),bev=0)
+        for i in range(6):box(.075,.012,.26,at(-.21+i*.084,-d-.062,.31),0x26262a,rot=(0,0,a),bev=.003)
+        box(.62,.13,.04,at(0,-d,.55),ORm,rot=(0,0,a),bev=.01)
+        box(.5,.14,.03,at(0,-d-.02,.24-.11),LGm,rot=(0,0,a),bev=.006)
+        # an arrow pointing in, over the mouth
+        box(.04,.012,.1,at(0,-d-.055,.68),HZ,rot=(0,0,a),bev=0)
+        for s in(-1,1):box(.04,.012,.07,at(s*.025,-d-.055,.64),HZ,rot=(s*.0,0,a),bev=0) if False else box(.012,.012,.07,at(s*.024,-d-.055,.65),HZ,rot=(0,s*.8,a),bev=0)
+    # front: a window with crates stacked behind it, a level display and a stencilled crate sign
+    box(.9,.03,.36,(0,-W/2-.01,.9),DKm,bev=.01);box(.82,.02,.3,(0,-W/2-.022,.9),0x3d5866,bev=0)
+    for i,(x,z,c) in enumerate([(-.28,.8,0x8a5a33),(-.1,.8,0x8a5a33),(.1,.8,0x9a6a3a),(.3,.8,0x8a5a33),(-.2,.98,0x7f858e),(.02,.98,0x8a5a33),(.22,.98,0xb86e2c)]):
+        box(.16,.012,.15,(x,-W/2-.034,z),c,bev=.004);box(.16,.013,.02,(x,-W/2-.036,z),0x5a3a20,bev=0)
+    for x in(-.14,.14):box(.02,.02,.3,(x,-W/2-.04,.9),DKm,bev=0)
+    box(.92,.02,.02,(0,-W/2-.04,.9),DKm,bev=0)
+    box(.26,.04,.34,(.6,-W/2-.02,.9),DKm,bev=.015)
+    for i in range(5):box(.16,.01,.04,(.6,-W/2-.045,.78+i*.055),0x5fd49a if i<3 else 0x2a3a30,'Glow' if i<3 else 'Body',bev=0)
+    box(.24,.02,.14,(-.6,-W/2-.02,1.12),ORm,bev=.01)
+    for i,(x,z) in enumerate([(-.65,1.09),(-.56,1.09),(-.605,1.15)]):box(.07,.012,.05,(x,-W/2-.034,z),DKm,bev=0)
+    # a ladder up the right side, a cable conduit up the back
+    for y in(-.12,.12):box(.03,.03,1.24,(W/2+.13,y,.78),LGm,bev=.005);box(.12,.025,.025,(W/2+.07,y,1.3),LGm,bev=0)
+    for z in range(9):box(.022,.24,.022,(W/2+.13,0,.32+z*.12),GRm,bev=0)
+    for y in(-.12,.12):
+        for z in(.35,1.15):box(.12,.02,.02,(W/2+.07,y,z),DKm,bev=0)
+    rod((-.45,W/2+.04,.2),(-.45,W/2+.04,1.25),.03,DKm);rod((-.45,W/2+.04,1.25),(-.45,.4,1.36),.03,DKm)
+    box(.18,.08,.22,(-.45,W/2+.06,.6),GMm,bev=.015);sph(.02,(-.45,W/2+.1,.64),0xb23a2a)
+    # the roof: a raised hatch with a handwheel, two vent boxes, a lamp, a railing at the ladder
+    box(W-.1,W-.1,.04,(0,0,Z1+.03),GRm,bev=.01)
+    cyl(.28,.1,(0,0,Z1+.1),GMm,n=32);cyl(.26,.05,(0,0,Z1+.17),LGm,n=32,bev=.01);torus(.12,.015,(0,0,Z1+.22),ORm,n=24,m=6)
+    for k in range(4):beam((0,0,Z1+.22),(math.cos(k*TAU/4)*.12,math.sin(k*TAU/4)*.12,Z1+.22),.015,ORm)
+    for x in(-.5,.5):
+        box(.36,.3,.16,(x,.45,Z1+.13),DKm,bev=.02)
+        for i in range(5):box(.3,.02,.02,(x,.3-.0+i*0,Z1+.08+i*.03),GRm,bev=0) if False else box(.012,.26,.1,(x-.13+i*.065,.45,Z1+.22),GRm,bev=0)
+    cyl(.035,.06,(-.6,-.6,Z1+.1),DKm);sph(.05,(-.6,-.6,Z1+.14),0x8ad8ff,'Glow',half=True,sc=(1,1,1.2))
+    for y in(-.3,.3):rod((W/2-.06,y,Z1+.05),(W/2-.06,y,Z1+.4),.012,LGm)
+    rod((W/2-.06,-.3,Z1+.4),(W/2-.06,.3,Z1+.4),.012,LGm)
+    tgt=(0,0,.7);dist=4.4
 if GROUPS:finish({})
 export(OUT)
 if PREV:preview(PREV,target=tgt,dist=dist,h=dist*.45,ang=-.5)
