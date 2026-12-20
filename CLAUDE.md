@@ -128,6 +128,11 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   facades get UVs from instance scale, `sizedUV`), mounted by `skyTick` (`CSKY`), bumped into via `cityPen` (in fpBlocked); minis
   get a lite version. Screens: canvases `ADS` (640×360) / `ADSP` (portrait), `adObj` with an LED sub-pixel shader, redrawn round
   robin in `cityTick`; `cityScreen` adds bezel/seams/catwalk; blade signs `BLADE_MS`. Helpers there are functions/vars: commit runs at boot
+- Market shops (end of 13c): a 'cshop' counter in front of every plaza tower (`storeShops`, added once per save, `st.shopsV`), kind `rec.shop`
+  → `MSHOPS` (8 shops, one per planet/theme: name, icon, colour, keeper tint, greeting, `res` materials, `items` things). The keeper is the alien
+  model with its green hue-rotated at the end of the fragment shader (`mshopKeeper`, drawn within 45 m). E at a counter (`mshopNear` in `fpInteract`)
+  opens `#mshop`; prices `mshopResPrice` (`MSHOP_RES`, at least worth×15) and `mshopItemPrice` (price×6, at least 800); materials go to `profile.res`,
+  things to this world's `state.storage`.
 - Rocket look (12k2, 🎨 Customize on the rocket screen `#bigCust` → `rkcOpen`): `profile.rkLook` {model, body, paint, wings, win, ant,
   st:[{k,a,y,s}]}. `rkFixedKind` = chosen shell if unlocked, `rkTopKind` = best level (features: two decks, rescue). `myRocket()` is the
   player's rocket everywhere (wreck item, flights, rescue); `rkApplyLook` recolours via the hull shader's `uRkBody/uRkPaint` uniforms

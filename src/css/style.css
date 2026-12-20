@@ -535,3 +535,12 @@ body.lotcam #cross{display:none!important}
 /* the Diary's planet notes: written by you, on lined paper */
 #diary .dNote{display:block;width:min(34em,100%);min-height:180px;margin:8px 0 0;padding:4px 2px;border:none;resize:vertical;background:repeating-linear-gradient(transparent 0 27px,rgba(90,60,30,.22) 27px 28px);
   font:inherit;font-size:16px;line-height:28px;color:#2c1d10;outline:none}#diary .dNote::placeholder{color:rgba(60,40,20,.45);font-style:italic}#diary .dNote:focus{background-color:rgba(255,250,235,.35)}
+
+/* the market planet's shops (13c) */
+#mshop{position:fixed;inset:0;z-index:74;display:grid;place-items:center;background:rgba(4,4,14,.55)}#mshop[hidden]{display:none}
+.mshBox{width:min(620px,94vw);max-height:86vh;overflow:auto;background:linear-gradient(#1a1030,#0b0716);border:1px solid #4a3a6a;border-radius:14px;padding:14px 18px;color:#f2ecff;box-shadow:0 0 40px #ff3fb833}
+.mshBox header{display:flex;align-items:center;gap:12px;font-size:19px}#mshW{margin-left:auto;font-size:14px;color:#ffd34d}#mshX{background:transparent;border:1px solid #5a4a7a;color:inherit;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px}
+#mshG{margin:8px 0 10px;font-style:italic;color:#cbb8ff}.mshNote{font-size:12px;opacity:.65;margin:10px 0 0}
+.mshR{display:grid;grid-template-columns:40px 1fr auto auto auto;align-items:center;gap:4px 10px;padding:7px 4px;border-top:1px solid #ffffff12}.mshR small{grid-column:2;font-size:11.5px;opacity:.6}.mshR b{grid-column:2;grid-row:1}
+.mshI{grid-row:1/3;font-size:26px;text-align:center}.mshI img{width:38px;height:38px}.mshR em{grid-row:1/3;grid-column:3;font-style:normal;color:#ffd34d;font-weight:700}
+.mshR button{grid-row:1/3;background:#2a1d4a;border:1px solid #6a4aa8;color:#f2ecff;border-radius:7px;padding:6px 11px;cursor:pointer;font:inherit;font-size:13px}.mshR button:disabled{opacity:.35;cursor:default}

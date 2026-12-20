@@ -483,7 +483,8 @@ function cityPen(d){if(!CSKY.for||!CSKY.grid.size)return 0;const s=CSKY.cell,k=v
 /* ---- making the planet ---- */
 function storeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(SKEY)||'null'));}catch(e){}if(!st||!st.storeV||st.storeV<5){/* v4: the desert became a city all round; v5: fewer towers, many more lots, the rocket car park. It's made anew. A lot you'd bought is paid back, and your credits there carry over */
   const old=st;st=makeStoreWorld();if(old){const mine=Object.values(old.lots||{}).find(L=>L.owner==='you'),back=mine?.price||0;st.credits=(old.credits||0)+back;if(back)setTimeout(()=>toast(`The Corner Store planet was rebuilt · your lot is gone and its ₵${fmt(back)} were paid back`,true),2500);}
-  if(profile.storeLot){delete profile.storeLot;saveProfile();}try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}return st;}
+  if(profile.storeLot){delete profile.storeLot;saveProfile();}try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}
+  if(st&&st.shopsV!==1){storeShops(st);try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}return st;}
 function LOT_PRICE(w,h){return w*h*120;}
 /* a big planet, 300 m across (STORE_SIZE), a city all the way round: five avenues circle it, districts sit where two cross
    (a plaza ringed by tall towers wearing giant screens, Times Square style, with lots for sale round it), and towers fill
@@ -648,3 +649,75 @@ SKILL_TREES.push({id:'city',name:'Neon City',col:'#ff3fb8',nodes:[
 {const T=SKILL_TREES[SKILL_TREES.length-1];T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});}
 BCATS.push(['city','Neon City']);BROOMS.city=[['xlights','Lights & screens',['xled','xledarch','xscreen','xwscreen']],['xstreet','Street',['xvend','xhwy','xhwyramp','xshop']]];BEMPTY.city='Unlock Neon City builds in the skill tree: press K';
 setTimeout(()=>{for(const x of XITEMS)try{iconFor(x);}catch(e){}},0);
+
+/* ---------- shops on the plaza towers' ground floors: each run by an alien shopkeeper, each selling the goods of one
+   planet (materials into your bag, things into this planet's storage, to put on your lot here), all at galactic prices.
+   'cshop' things (rec.shop = which shop), added in front of every plaza tower (storeShops, once per save); E at the
+   counter opens the shop (mshopOpen). The keepers are the alien helper's model in other colours, only drawn up close ---------- */
+var MSHOPS=[
+  {n:'Provisional Home Supply',i:'🌲',c:'#5fd36a',tint:0x7cff6a,greet:'Fresh from the little green planet! Sticks, stones, the works.',res:['sticks','pebbles','leaves','wood','stone','food','appleseed'],items:['well','flowers']},
+  {n:"Pip's Farm Market",i:'🌾',c:'#ffd84a',tint:0xffd04a,greet:"Straight off Pip's farm. Birdseed? Best in the galaxy.",res:['birdseed','food','appleseed','rope'],items:[]},
+  {n:'Inkwell Curios',i:'🖋️',c:'#f2f2f2',tint:0xd8d8d8,greet:'Genuine black and white, from Inkwell. No colour, no refunds.',res:[],items:['nlamp','nhydrant','nbench','nplant','ntree','ndesk','nchair','nfiling','ncoat','cbomb']},
+  {n:'Mining Supplies',i:'⛏️',c:'#9aa3ad',tint:0x9ab0c8,greet:'Rocks! Lanterns! Carts! Dug up somewhere very far away.',res:['stone','pebbles','pickaxe'],items:['mrocks','mlantern','mcart','mentrance']},
+  {n:'Factory Surplus',i:'🏭',c:'#e0873a',tint:0xff9a4a,greet:'Factory fresh, slightly dented. Planks, bricks, bolts, chips.',res:['planks','bricks','bolts','glass','chips','rope'],items:['fcrate','fpallet','fpipes','fgauge','fbench']},
+  {n:'Magic Emporium',i:'✨',c:'#a77bf0',tint:0xb48aff,greet:'Crystals that hum and candles that never go out. Mostly.',res:[],items:['gcrystal','gcandles','gcauldron','grunes','gorb']},
+  {n:'Neon Wares',i:'💡',c:'#ff3fb8',tint:0xff6ad0,greet:'Lights! Screens! Everything glows if you pay enough.',res:[],items:['xled','xledarch','xwscreen','xscreen','xvend']},
+  {n:'Space Tools & Co.',i:'🚀',c:'#19f0ff',tint:0x6ae8ff,greet:'Tools for the travelling builder. Rope, axes, the lot.',res:['axe','pickaxe','hammer','spear','hoe','rope','birdseed'],items:[]}];
+/* galactic prices: a lot more than anything's worth at home */
+var MSHOP_RES={sticks:40,pebbles:40,leaves:25,rope:160,wood:90,stone:90,food:120,appleseed:220,birdseed:300,axe:1500,pickaxe:1500,hammer:1400,spear:1800,hoe:1200,planks:260,bricks:320,bolts:420,glass:480,chips:1300};
+function mshopResPrice(k){return Math.max(MSHOP_RES[k]||0,Math.round((ITEM_WORTH[k]||0)*15))||100;}
+function mshopItemPrice(t){const d=ITEM_BY[t];return Math.max(800,Math.round(((d&&d.price)||100)*6/10)*10);}
+var MSHOP_SKIN={};
+function mshopKeeper(si,g){const S=MSHOPS[si%MSHOPS.length],h=new THREE.Group();g.add(h);
+  useModel('alien',m=>{const c=m.clone(true);c.scale.setScalar(.95);c.traverse(o=>{if(!o.isMesh)return;const key=si+'|'+o.material.uuid;let mt=MSHOP_SKIN[key];
+      if(!mt){mt=o.material.clone();const pre=o.material.onBeforeCompile,pk=o.material.customProgramCacheKey?o.material.customProgramCacheKey():'',tc=new THREE.Color(S.tint),f=v=>v.toFixed(3);
+        /* his skin in this shop's colour: the finished green pixels turn round the colour wheel to the shop's hue (Inkwell's go grey) */
+        const hsl={};tc.getHSL(hsl);const ang=(hsl.h-.33)*6.2832,sat=hsl.s<.1?0:1.15;
+        mt.onBeforeCompile=function(sh,r){if(pre)pre.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>',`{vec3 c=gl_FragColor.rgb;float gm=smoothstep(.0,.08,c.g-max(c.r,c.b));
+          float Y=dot(c,vec3(.299,.587,.114)),I=dot(c,vec3(.596,-.274,-.322)),Q=dot(c,vec3(.211,-.523,.312));float ca=cos(${f(ang)}),sa=sin(${f(ang)});vec2 iq=vec2(I*ca-Q*sa,I*sa+Q*ca)*${f(sat)};
+          vec3 h=vec3(Y+.956*iq.x+.621*iq.y,Y-.272*iq.x-.647*iq.y,Y-1.106*iq.x+1.703*iq.y);gl_FragColor.rgb=mix(c,max(h,0.),gm);}
+          #include <dithering_fragment>`);};
+        mt.customProgramCacheKey=()=>pk+'|tint'+si;MSHOP_SKIN[key]=mt;}o.material=mt;});h.add(c);});
+  return h;}
+function mshopSignTex(si){const S=MSHOPS[si%MSHOPS.length];const c=cityCv(512,128,(x,w,h)=>{x.fillStyle='#0a0810';x.fillRect(0,0,w,h);x.strokeStyle=S.c;x.lineWidth=6;x.shadowColor=S.c;x.shadowBlur=14;x.strokeRect(8,8,w-16,h-16);
+  x.font='64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.shadowBlur=0;x.fillText(S.i,64,68);
+  const T=S.n.toUpperCase();let fs=44;x.font=`900 ${fs}px system-ui`;while(x.measureText(T).width>370&&fs>18){fs-=2;x.font=`900 ${fs}px system-ui`;}x.fillStyle=S.c;x.shadowBlur=14;x.fillText(T,300,68);x.shadowBlur=0;x.fillStyle='rgba(255,255,255,.55)';x.fillText(T,300,68);});return cityTex(c);}
+var MSHOP_SIGN={};
+{const def={id:'cshop',name:'Shop counter',cat:'city',th:'desert',city:1,price:0,make(rec){const si=(rec&&rec.shop)||0,S=MSHOPS[si%MSHOPS.length],g=new THREE.Group(),neon=new THREE.MeshBasicMaterial({color:new THREE.Color(S.c).multiplyScalar(2.2),toneMapped:false});
+    bx(g,2.8,.85,.7,std(0x3a3550,.55,.3),0,.425,.35);bx(g,2.9,.08,.8,std(0x5a5468,.3,.5),0,.89,.35);bx(g,2.8,.06,.04,neon,0,.8,.72);bx(g,2.8,.04,.04,neon,0,.06,.72);
+    for(let i=0;i<4;i++)bx(g,.6,.5,.02,std(new THREE.Color(S.c).multiplyScalar(.35).getHex(),.7,.1),-1.05+i*.7,.42,.71);
+    /* goods on the counter */for(let i=0;i<5;i++){const c=new THREE.Color(S.c).offsetHSL(i*.07,0,(i%2)*.1);bx(g,.22,.16+(i%3)*.08,.2,std(c.getHex(),.6,.1),[-1.15,-.8,.8,1.15,-.45][i],1.01+(i%3)*.04,.55);}
+    for(const sx of[-1,1])cy(g,.05,3,POLE_M,sx*1.4,1.5,.65);bx(g,3.1,.12,1.2,std(0x23262e,.6,.4),0,3.02,.15);bx(g,3.1,.05,.05,neon,0,2.95,.75);
+    const sm=MSHOP_SIGN[si]||(MSHOP_SIGN[si]=new THREE.MeshBasicMaterial({map:mshopSignTex(si),toneMapped:false}));sm.color.setScalar(1.4);const sg=new THREE.Mesh(PLANE1,sm);sg.scale.set(2.6,.65,1);sg.position.set(0,2.55,.76);g.add(sg);
+    const st=cityMerge(g),keep=new THREE.Group();keep.add(st);const k=mshopKeeper(si,keep);k.position.set(0,.95,-.2);k.rotation.y=Math.PI;
+    keep.userData.anim=t=>{const show=camera.position.distanceTo(keep.getWorldPosition(_mshV))<45;k.visible=show;if(show){k.position.y=.97+.05*Math.sin(t*2.2+si);k.rotation.y=Math.PI+.25*Math.sin(t*.7+si*1.7);}};return keep;}};
+  ITEMS.push(def);ITEM_BY.cshop=def;RAD.cshop=1.3;}
+var _mshV=new V3();
+/* every plaza tower gets a shop in front of its ground floor, the kinds taking turns */
+function storeShops(st){if(!st||st.shopsV===1)return st;let i=0,keep=R;R=(st.size||STORE_SIZE)/2;
+  try{const tw=Object.entries(st.items).filter(([,x])=>x.type==='ctower');for(const[k,t]of tw){const p=new V3(...t.p).normalize(),f=new V3(...t.f);f.addScaledVector(p,-f.dot(p)).normalize();
+      const d=(t.d||t.w||8)/2+2.2,ax=new V3().crossVectors(p,f).normalize(),q=p.clone().applyAxisAngle(ax,d/R).normalize();
+      st.items['shop'+(i)]={type:'cshop',p:q.toArray(),f:f.toArray(),placed:1,shop:i%MSHOPS.length};i++;}}finally{R=keep;}
+  st.shopsV=1;return st;}
+/* the counter you're standing at, if any */
+function mshopNear(){if(!storeHere()||!fp)return null;let best=null,bd=3.4;for(const[k,it]of Object.entries(state.items)){if(it.type!=='cshop')continue;const d=new V3(...it.p).distanceTo(fp.p)*R;if(d<bd){bd=d;best=[k,it];}}return best;}
+setInterval(()=>{try{const n=mshopNear();if(n&&MSHOPS[n[1].shop]&&mshopNear.last!==n[0]){mshopNear.last=n[0];toast(`${MSHOPS[n[1].shop].i} ${MSHOPS[n[1].shop].n} · press E to shop`);}if(!n)mshopNear.last=null;}catch(e){}},500);
+/* ---- the shop window ---- */
+var MSH={si:0};
+function mshopEl(){let el=$('mshop');if(el)return el;el=document.createElement('section');el.id='mshop';el.hidden=true;el.setAttribute('role','dialog');
+  el.innerHTML='<div class="mshBox"><header><span id="mshT"></span><span id="mshW"></span><button id="mshX">Close</button></header><p id="mshG"></p><div id="mshL"></div><p class="mshNote">Materials go into your bag. Things go into your storage on this planet: place them on your lot here from the build menu.</p></div>';
+  document.body.appendChild(el);$('mshX').onclick=mshopClose;el.addEventListener('pointerdown',e=>{if(e.target===el)mshopClose();});
+  el.addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyE'){e.stopPropagation();e.preventDefault();mshopClose();}});
+  $('mshL').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const[kind,k,n]=b.dataset.buy.split(':');mshopBuy(kind,k,+n);});return el;}
+function mshopOpen(si){MSH.si=si;const el=mshopEl();el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}mshopRender();try{sfx('alien');}catch(e){}el.tabIndex=-1;el.focus();}
+function mshopClose(){const el=$('mshop');if(!el||el.hidden)return;el.hidden=true;if(fp&&!LOTCAM.on)try{lockPointer();}catch(e){}canvas.focus();}
+function mshopRender(){const S=MSHOPS[MSH.si],w=state.credits;$('mshT').innerHTML=`<b style="color:${S.c}">${S.i} ${S.n}</b>`;$('mshW').textContent=`You have ₵${fmt(w)}`;$('mshG').textContent=`👽 “${S.greet}”`;
+  const rows=[];for(const k of S.res){const p=mshopResPrice(k),nm=INV.find(x=>x[0]===k)?.[1]||k;rows.push(`<div class="mshR"><span class="mshI">${ICON[k]||'•'}</span><b>${nm}</b><small>in your bag: ${fmt((profile.res&&profile.res[k])||0)}</small><em>₵${fmt(p)}</em>
+      <button data-buy="r:${k}:1" ${w<p?'disabled':''}>Buy</button><button data-buy="r:${k}:10" ${w<p*10?'disabled':''}>×10</button></div>`);}
+  for(const t of S.items){const d=ITEM_BY[t];if(!d)continue;const p=mshopItemPrice(t);rows.push(`<div class="mshR"><span class="mshI">${d.icon?`<img src="${d.icon}" alt="">`:'📦'}</span><b>${esc(d.name)}</b><small>in storage here: ${state.storage[t]||0}</small><em>₵${fmt(p)}</em>
+      <button data-buy="i:${t}:1" ${w<p?'disabled':''}>Buy</button></div>`);}
+  $('mshL').innerHTML=rows.join('')||'<p>Sold out!</p>';}
+function mshopBuy(kind,k,n){const p=(kind==='r'?mshopResPrice(k):mshopItemPrice(k))*n;if(state.credits<p)return toast(`Not enough credits · that costs ₵${fmt(p)}`);
+  state.credits-=p;if(kind==='r'){profile.res[k]=(profile.res[k]||0)+n;saveProfile();try{renderInv();renderHot&&(hotSig='',renderHot());}catch(e){}}
+  else{state.storage[k]=(state.storage[k]||0)+n;try{save();}catch(e){}}
+  try{sample('celebration-popper',{g:.25,rate:1.4});}catch(e){}toast(`Bought ${n>1?n+' × ':''}${kind==='r'?(INV.find(x=>x[0]===k)?.[1]||k):ITEM_BY[k].name} for ₵${fmt(p)}`,true);mshopRender();}
