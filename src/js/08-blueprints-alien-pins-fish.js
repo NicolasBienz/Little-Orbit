@@ -403,7 +403,18 @@ function makeFigure(){const skin=new THREE.MeshStandardMaterial({color:0xe2a978,
 function buildChar(){charScene=new THREE.Scene();charScene.add(new THREE.AmbientLight(0xffffff,1.1));const dl=new THREE.DirectionalLight(0xffffff,2);dl.position.set(2,3,4);charScene.add(dl);
   charCam=new THREE.PerspectiveCamera(32,200/280,.1,30);charCam.position.set(0,1.0,3.5);charCam.lookAt(0,.97,0);
   const f=makeFigure();charScene.add(f);charFig=f;}
-function charLoop(){const inMenu=!$('charSet').hidden&&(!$('menuWrap').hidden||!$('pins').hidden);if(($('inv').hidden&&$('custom').hidden&&!inMenu)||!charR)return;if(TOON.tpl){if(!TOON.inv){TOON.inv=newToon();charScene.add(TOON.inv.root);}charFig.visible=false;TOON.inv.root.rotation.y=Math.sin(performance.now()/1400)*.7;toonAnim(TOON.inv,1/60,{speed:0,air:false,vy:0,swim:false});charCam.position.set(0,1.0,4.2);charCam.lookAt(0,.9,0);charR.render(charScene,charCam);requestAnimationFrame(charLoop);return;}const has=profile.outfit==='leaf';charFig.visible=has;charFig.rotation.y=Math.sin(performance.now()/1400)*.9;charR.render(charScene,charCam);requestAnimationFrame(charLoop);}
+function charLoop(){const inMenu=!$('charSet').hidden&&(!$('menuWrap').hidden||!$('pins').hidden);if(($('inv').hidden&&$('custom').hidden&&!inMenu)||!charR)return;if(TOON.tpl){if(!TOON.inv){TOON.inv=newToon();charScene.add(TOON.inv.root);}charFig.visible=false;const dp=charDjStep();if(dp){TOON.inv.root.rotation.y=dp.yaw;TOON.inv.root.position.y=dp.y;toonAnim(TOON.inv,dp.dt,dp.st);}else{TOON.inv.root.position.y=0;TOON.inv.root.rotation.y=Math.sin(performance.now()/1400)*.7;toonAnim(TOON.inv,1/60,{speed:0,air:false,vy:0,swim:false});}
+    {const k=CDJ.cam;charCam.position.set(0,1.0+.45*k,4.2+1.6*k);charCam.lookAt(0,.9+.35*k,0);}charR.render(charScene,charCam);requestAnimationFrame(charLoop);return;}const has=profile.outfit==='leaf';charFig.visible=has;charFig.rotation.y=Math.sin(performance.now()/1400)*.9;charR.render(charScene,charCam);requestAnimationFrame(charLoop);}
+/* the double jump preview: picking a double jump in Customize plays it on the preview a few times (jump, then the double jump
+   in the air with the chosen move, landing), side on so the move reads; heights are the game's, scaled down to fit the frame */
+var CDJ={t:-1,n:0,last:0,cam:0};
+function charDjPreview(){CDJ.t=0;CDJ.n=3;CDJ.last=performance.now();}
+function charDjStep(){const now=performance.now(),rdt=Math.min(.05,(now-CDJ.last)/1000);CDJ.last=now;CDJ.cam+=((CDJ.t>=0?1:0)-CDJ.cam)*Math.min(1,rdt*5);if(CDJ.t<0)return null;
+  CDJ.t+=rdt;const T1=.3,G=12,v0=4.6,v1=(v0-G*T1)*.3+4.8,y1=v0*T1-G/2*T1*T1;let t=CDJ.t,y,vy,flip=null,air=true;
+  if(t<.25){y=0;vy=0;air=false;}/* a beat standing first */
+  else{t-=.25;if(t<T1){y=v0*t-G/2*t*t;vy=v0-G*t;}else{const u=t-T1;y=y1+v1*u-G/2*u*u;vy=v1-G*u;if(u<.5)flip=u/.5;}
+    if(y<=0&&t>T1){y=0;vy=0;air=false;if(t>T1+v1/G*2+.05+.6){if(--CDJ.n>0)CDJ.t=0;else CDJ.t=-1;}}}
+  const dj=TOON.cfg.dj||'flip';return{dt:rdt,yaw:dj==='flip'?Math.PI/2*.85:dj==='spin'?.4:.12,y:Math.max(0,y)*.5,st:{speed:0,air,vy,swim:false,flip}};}
 function showChar(){
   if(!charR){try{charR=new THREE.WebGLRenderer({canvas:$('charCv'),antialias:true,alpha:true});charR.setPixelRatio(Math.min(devicePixelRatio,2));charR.setSize(200,280,false);buildChar();}catch(e){return;}}
   if($('quest').textContent.includes('see your character'))quest('');requestAnimationFrame(charLoop);}

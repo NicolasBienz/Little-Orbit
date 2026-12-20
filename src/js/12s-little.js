@@ -195,7 +195,8 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   /* rubber-hose stretch on the way up, round at the top, squash on landing that springs back with a wobble */
   {const up=Math.max(0,T.jv||0)*T.air,dn=Math.max(0,-(T.jv||0))*T.air;if(T.land>0)T.land=Math.max(0,T.land-dt/.42);
    const L=T.land>0?Math.sin((1-T.land)*Math.PI*2.2)*T.land:0,sy=1+.3*up-.06*dn-.32*L,sx=1-.14*up+.05*dn+.24*L;
-   T.mov.scale.set(sx,sy,sx);T.mov.position.y=mid*sy+(T.mov.position.y-mid)*(1-T.air);}if(flip!=null){const k=Math.min(1,Math.max(0,flip))*Math.PI*2;if(TOON.cfg.dj==='spin')T.mov.rotation.y=k;else T.mov.rotation.x-=k;}
+   T.mov.scale.set(sx,sy,sx);T.mov.position.y=mid*sy+(T.mov.position.y-mid)*(1-T.air);}if(flip!=null){const k=Math.min(1,Math.max(0,flip))*Math.PI*2;if(st.roll==null&&TOON.cfg.dj==='star'){/* star jump: he bursts wide and flat in mid-air, then snaps back */const b=Math.sin(Math.min(1,Math.max(0,flip))*Math.PI);T.mov.scale.x*=1+.45*b;T.mov.scale.z*=1+.2*b;T.mov.scale.y*=1-.22*b;T.mov.rotation.z+=.25*Math.sin(k*2);}
+   else if(TOON.cfg.dj==='spin'&&st.roll==null)T.mov.rotation.y=k;else T.mov.rotation.x-=k;}
   T.mov.children.forEach(o=>{if(o.isMesh)o.position.y=-mid;});T.hips.position.y=-mid;
   /* the hat follows his head the way the shader moves it: yaw, sway, chin up, and the lean back from the hips */
   {const W=walk*(1-T.sit),h=(st.headYaw||0)+.05*s*W,rl=.07*s*W,hp=(st.headPitch||0)+(-.1-(st.headPitch||0))*(st.zen||0),pt=-hp*.45-.2*W,lb=-.13*W,cen=[0,.81];

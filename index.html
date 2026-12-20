@@ -4002,7 +4002,18 @@ function makeFigure(){const skin=new THREE.MeshStandardMaterial({color:0xe2a978,
 function buildChar(){charScene=new THREE.Scene();charScene.add(new THREE.AmbientLight(0xffffff,1.1));const dl=new THREE.DirectionalLight(0xffffff,2);dl.position.set(2,3,4);charScene.add(dl);
   charCam=new THREE.PerspectiveCamera(32,200/280,.1,30);charCam.position.set(0,1.0,3.5);charCam.lookAt(0,.97,0);
   const f=makeFigure();charScene.add(f);charFig=f;}
-function charLoop(){const inMenu=!$('charSet').hidden&&(!$('menuWrap').hidden||!$('pins').hidden);if(($('inv').hidden&&$('custom').hidden&&!inMenu)||!charR)return;if(TOON.tpl){if(!TOON.inv){TOON.inv=newToon();charScene.add(TOON.inv.root);}charFig.visible=false;TOON.inv.root.rotation.y=Math.sin(performance.now()/1400)*.7;toonAnim(TOON.inv,1/60,{speed:0,air:false,vy:0,swim:false});charCam.position.set(0,1.0,4.2);charCam.lookAt(0,.9,0);charR.render(charScene,charCam);requestAnimationFrame(charLoop);return;}const has=profile.outfit==='leaf';charFig.visible=has;charFig.rotation.y=Math.sin(performance.now()/1400)*.9;charR.render(charScene,charCam);requestAnimationFrame(charLoop);}
+function charLoop(){const inMenu=!$('charSet').hidden&&(!$('menuWrap').hidden||!$('pins').hidden);if(($('inv').hidden&&$('custom').hidden&&!inMenu)||!charR)return;if(TOON.tpl){if(!TOON.inv){TOON.inv=newToon();charScene.add(TOON.inv.root);}charFig.visible=false;const dp=charDjStep();if(dp){TOON.inv.root.rotation.y=dp.yaw;TOON.inv.root.position.y=dp.y;toonAnim(TOON.inv,dp.dt,dp.st);}else{TOON.inv.root.position.y=0;TOON.inv.root.rotation.y=Math.sin(performance.now()/1400)*.7;toonAnim(TOON.inv,1/60,{speed:0,air:false,vy:0,swim:false});}
+    {const k=CDJ.cam;charCam.position.set(0,1.0+.45*k,4.2+1.6*k);charCam.lookAt(0,.9+.35*k,0);}charR.render(charScene,charCam);requestAnimationFrame(charLoop);return;}const has=profile.outfit==='leaf';charFig.visible=has;charFig.rotation.y=Math.sin(performance.now()/1400)*.9;charR.render(charScene,charCam);requestAnimationFrame(charLoop);}
+/* the double jump preview: picking a double jump in Customize plays it on the preview a few times (jump, then the double jump
+   in the air with the chosen move, landing), side on so the move reads; heights are the game's, scaled down to fit the frame */
+var CDJ={t:-1,n:0,last:0,cam:0};
+function charDjPreview(){CDJ.t=0;CDJ.n=3;CDJ.last=performance.now();}
+function charDjStep(){const now=performance.now(),rdt=Math.min(.05,(now-CDJ.last)/1000);CDJ.last=now;CDJ.cam+=((CDJ.t>=0?1:0)-CDJ.cam)*Math.min(1,rdt*5);if(CDJ.t<0)return null;
+  CDJ.t+=rdt;const T1=.3,G=12,v0=4.6,v1=(v0-G*T1)*.3+4.8,y1=v0*T1-G/2*T1*T1;let t=CDJ.t,y,vy,flip=null,air=true;
+  if(t<.25){y=0;vy=0;air=false;}/* a beat standing first */
+  else{t-=.25;if(t<T1){y=v0*t-G/2*t*t;vy=v0-G*t;}else{const u=t-T1;y=y1+v1*u-G/2*u*u;vy=v1-G*u;if(u<.5)flip=u/.5;}
+    if(y<=0&&t>T1){y=0;vy=0;air=false;if(t>T1+v1/G*2+.05+.6){if(--CDJ.n>0)CDJ.t=0;else CDJ.t=-1;}}}
+  const dj=TOON.cfg.dj||'flip';return{dt:rdt,yaw:dj==='flip'?Math.PI/2*.85:dj==='spin'?.4:.12,y:Math.max(0,y)*.5,st:{speed:0,air,vy,swim:false,flip}};}
 function showChar(){
   if(!charR){try{charR=new THREE.WebGLRenderer({canvas:$('charCv'),antialias:true,alpha:true});charR.setPixelRatio(Math.min(devicePixelRatio,2));charR.setSize(200,280,false);buildChar();}catch(e){return;}}
   if($('quest').textContent.includes('see your character'))quest('');requestAnimationFrame(charLoop);}
@@ -4442,7 +4453,7 @@ function menuTab(m){document.querySelectorAll('#menuTabs button').forEach(b=>b.s
    jumps work for everyone */
 function lookGroups(el){el.querySelectorAll('.lookgrp').forEach(g=>{g.hidden=!g.dataset.for.split(' ').includes(TOON.cfg.model||'classic');});}
 function renderLook(){document.querySelectorAll('#charSet .lookrow').forEach(r=>{const k=r.dataset.look;r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',TOON.cfg[k]===b.dataset.v));});lookGroups($('charSet'));}
-$('charSet').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;saveLook();renderLook();custRefresh();sfx('pick');});
+$('charSet').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;saveLook();renderLook();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
 $('menuTabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b)menuTab(b.dataset.m);};
 function openMenu(tab){if(intro&&!intro.menu)return;closePop();if(!$('pins').hidden)pinTab('map');$('inv').hidden=$('pins').hidden=true;showSet();menuTab(tab||'set');$('unstuck').disabled=!fp;$('menuWrap').hidden=false;if(fp)try{document.exitPointerLock();}catch(e){}}
 function closeMenu(){$('menuWrap').hidden=true;if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));$('menuX').textContent='Resume';$('unstuck').hidden=false;$('mainMenu').hidden=false;if(intro&&intro.menu){$('title').hidden=false;$('tiSet').focus();return;}canvas.focus();}
@@ -4860,7 +4871,7 @@ function custMark(){$('cuCtl').querySelectorAll('.lookrow').forEach(r=>{const k=
 function custRefresh(){if(TOON.inv){TOON.inv.root.removeFromParent();TOON.inv=null;}}
 function custClose(ok){if(!ok&&custSnap)Object.assign(TOON.cfg,custSnap);custSnap=null;$('charHome').appendChild($('charCv'));$('custom').hidden=true;custRefresh();if(ok){saveLook();toast('Looking good!',true);}renderLook();if(intro&&intro.menu){$('title').hidden=false;$('tiChar').focus();}}
 $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel').onclick=()=>custClose(false);
-$('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;TOON.cfg[b.closest('.lookrow').dataset.look]=b.dataset.v;custMark();custRefresh();sfx('pick');});
+$('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;custMark();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
 $('invCraft').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=RECIPES.find(x=>x.id===b.dataset.c);if(!c||!have(c.need))return;
   for(const[k,v]of Object.entries(c.need))profile.res[k]-=v;saveProfile();
   const done=()=>{profile.res[c.id]++;saveProfile();renderInv();toast(`${c.name} crafted`,true);};
@@ -6919,7 +6930,8 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   /* rubber-hose stretch on the way up, round at the top, squash on landing that springs back with a wobble */
   {const up=Math.max(0,T.jv||0)*T.air,dn=Math.max(0,-(T.jv||0))*T.air;if(T.land>0)T.land=Math.max(0,T.land-dt/.42);
    const L=T.land>0?Math.sin((1-T.land)*Math.PI*2.2)*T.land:0,sy=1+.3*up-.06*dn-.32*L,sx=1-.14*up+.05*dn+.24*L;
-   T.mov.scale.set(sx,sy,sx);T.mov.position.y=mid*sy+(T.mov.position.y-mid)*(1-T.air);}if(flip!=null){const k=Math.min(1,Math.max(0,flip))*Math.PI*2;if(TOON.cfg.dj==='spin')T.mov.rotation.y=k;else T.mov.rotation.x-=k;}
+   T.mov.scale.set(sx,sy,sx);T.mov.position.y=mid*sy+(T.mov.position.y-mid)*(1-T.air);}if(flip!=null){const k=Math.min(1,Math.max(0,flip))*Math.PI*2;if(st.roll==null&&TOON.cfg.dj==='star'){/* star jump: he bursts wide and flat in mid-air, then snaps back */const b=Math.sin(Math.min(1,Math.max(0,flip))*Math.PI);T.mov.scale.x*=1+.45*b;T.mov.scale.z*=1+.2*b;T.mov.scale.y*=1-.22*b;T.mov.rotation.z+=.25*Math.sin(k*2);}
+   else if(TOON.cfg.dj==='spin'&&st.roll==null)T.mov.rotation.y=k;else T.mov.rotation.x-=k;}
   T.mov.children.forEach(o=>{if(o.isMesh)o.position.y=-mid;});T.hips.position.y=-mid;
   /* the hat follows his head the way the shader moves it: yaw, sway, chin up, and the lean back from the hips */
   {const W=walk*(1-T.sit),h=(st.headYaw||0)+.05*s*W,rl=.07*s*W,hp=(st.headPitch||0)+(-.1-(st.headPitch||0))*(st.zen||0),pt=-hp*.45-.2*W,lb=-.13*W,cen=[0,.81];

@@ -78,7 +78,7 @@ function custMark(){$('cuCtl').querySelectorAll('.lookrow').forEach(r=>{const k=
 function custRefresh(){if(TOON.inv){TOON.inv.root.removeFromParent();TOON.inv=null;}}
 function custClose(ok){if(!ok&&custSnap)Object.assign(TOON.cfg,custSnap);custSnap=null;$('charHome').appendChild($('charCv'));$('custom').hidden=true;custRefresh();if(ok){saveLook();toast('Looking good!',true);}renderLook();if(intro&&intro.menu){$('title').hidden=false;$('tiChar').focus();}}
 $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel').onclick=()=>custClose(false);
-$('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;TOON.cfg[b.closest('.lookrow').dataset.look]=b.dataset.v;custMark();custRefresh();sfx('pick');});
+$('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;custMark();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
 $('invCraft').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=RECIPES.find(x=>x.id===b.dataset.c);if(!c||!have(c.need))return;
   for(const[k,v]of Object.entries(c.need))profile.res[k]-=v;saveProfile();
   const done=()=>{profile.res[c.id]++;saveProfile();renderInv();toast(`${c.name} crafted`,true);};
