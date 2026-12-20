@@ -154,6 +154,13 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   are built all round, one batch per material.
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
 
+## Sound effects folder
+
+`sound-effects/` holds every sound effect as an mp3, in folders by when it plays, with a README table (for the user to listen to).
+They're rendered from the game's own sound code: `tools/sfx/catalogue.py` lists each one (folder, name, when, seconds, [[time, JS]]),
+`python3 tools/sfx/render.py` (test server on :8765 running) plays each into an OfflineAudioContext (suspend/resume for timed steps),
+normalises the peak and writes the mp3s. Add a sound to the catalogue when you add one to the game, then re-render and rebuild the README.
+
 ## Traps already hit
 
 - Files run in order, so a top-level `const` used from an earlier file's top level throws (TDZ). Use `var`, a
