@@ -8054,8 +8054,47 @@ function sizedUV(m,sx,sy,podium,wash){m.onBeforeCompile=sh=>{sh.vertexShader=sh.
     float w=1.3*exp(-dT/1.3)+.9*exp(-dB/1.7)+.6*exp(-dE/.55);totalEmissiveRadiance+=vec3(${k(c.r)},${k(c.g)},${k(c.b)})*w*uWash*(diffuseColor.rgb*1.5+.035);}}`);}};
   m.customProgramCacheKey=()=>'sizeduv'+sx+sy+(podium?1:0)+(wash||'');return m;}
 var WASH_U={value:1};
+/* rooms behind the windows (interior mapping): every window looks into a little room with depth (back wall, side walls,
+   floor, a ceiling light) traced from your eye, lit warm, cool, office white or neon, or dark; furniture or someone standing
+   inside, blinds now and then, and dark glass that reflects the purple sky at a slant. Per style: the window grid of its
+   picture (columns and rows per 15 × 20 m tile, the glass's place inside each cell), room depth and how many are lit */
+var ROOM_SPEC=[{c:16,r:8,u0:.05,u1:.95,f0:.02,f1:.79,D:3.6,lit:.55},{c:8,r:8,u0:.19,u1:.81,f0:.23,f1:.77,D:3,lit:.45},{c:16,r:8,u0:.04,u1:.96,f0:.29,f1:.57,D:4,lit:.5},
+  {c:8,r:8,u0:.23,u1:.77,f0:.18,f1:.74,D:3,lit:.5},{c:24,r:16,u0:.17,u1:.83,f0:.21,f1:.75,D:2.6,lit:.55}];
+function towerRooms(m,sty){const S=ROOM_SPEC[sty],pre=m.onBeforeCompile,key=m.customProgramCacheKey(),f=v=>v.toFixed(3);
+  m.onBeforeCompile=function(sh,r){pre.call(this,sh,r);
+    sh.vertexShader='varying vec2 vRU;varying vec3 vRV;flat varying float vRS;\n'+sh.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+  {vec3 isc=vec3(1.);mat4 mi=modelMatrix;
+  #ifdef USE_INSTANCING
+  isc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));mi=modelMatrix*instanceMatrix;
+  #endif
+  vec3 lp=position*isc,an=abs(normal);vRU=(an.x>.5?vec2(lp.z,lp.y):vec2(lp.x,lp.y))/vec2(15.,20.);
+  vec3 wp=(mi*vec4(position,1.)).xyz;mat3 R3=mat3(normalize(mi[0].xyz),normalize(mi[1].xyz),normalize(mi[2].xyz));vRV=transpose(R3)*(wp-cameraPosition);vRS=floor(fract(sin(dot(floor(mi[3].xyz*.37),vec3(12.9898,78.233,37.719)))*43758.5453)*97.);}`);
+    sh.fragmentShader='varying vec2 vRU;varying vec3 vRV;flat varying float vRS;float rWin=0.;vec3 rEm=vec3(0.);\nfloat rh2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n'+sh.fragmentShader
+    .replace('#include <map_fragment>',`#include <map_fragment>
+  {vec3 an=abs(vWN);vec2 g=vRU*vec2(${f(S.c)},${f(S.r)}),cid=floor(g),cf=fract(g);
+   if(an.y<.5&&cf.x>${f(S.u0)}&&cf.x<${f(S.u1)}&&cf.y>${f(S.f0)}&&cf.y<${f(S.f1)}){
+    float cw=${f(15/S.c)},rh=${f(20/S.r)},D=${f(S.D)};vec3 n=normalize(vWN),ax=an.x>.5?vec3(0.,0.,1.):vec3(1.,0.,0.),V=normalize(vRV);
+    float dz=-dot(V,n);vec3 d=vec3(dot(V,ax),V.y,max(dz,.03)),o=vec3(cf.x*cw,cf.y*rh,0.);
+    float tx=d.x>0.?(cw-o.x)/d.x:o.x/max(-d.x,1e-4),ty=d.y>0.?(rh-o.y)/d.y:o.y/max(-d.y,1e-4),tz=D/d.z,t=min(min(tx,ty),tz);vec3 h=o+d*t;
+    vec2 ci=cid+vec2(vRS*13.,vRS*7.);float s1=rh2(ci),s2=rh2(ci+vec2(41.,17.)),s3=rh2(ci+vec2(-23.,59.)),dk=h.z/D;
+    vec3 L=s2<.45?vec3(1.,.72,.42):s2<.8?vec3(.76,.88,1.):s2<.92?vec3(.95,1.,.96):(s3<.5?vec3(1.,.22,.72):vec3(.2,.9,1.));
+    vec3 wall=mix(vec3(.6,.56,.5),vec3(.42,.48,.56),s3),c;bool ceil=false;
+    if(t==tz){c=wall;vec2 q=h.xy/vec2(cw,rh);if(s3>.55&&abs(q.x-.5)<.17&&abs(q.y-.62)<.11)c=mix(vec3(.12),vec3(.85,.42,.3),s2);/* a picture */
+      if(s3<.2&&abs(q.x-.3)<.2&&q.y<.55)c=vec3(.18,.2,.24);/* shelves */}
+    else if(t==ty){if(d.y<0.)c=mix(vec3(.3,.22,.16),vec3(.22,.24,.3),s3);else{c=vec3(.8);ceil=true;}}else c=wall*.75;
+    float zf=D*(.42+.3*s2),tf=zf/d.z;bool fur=false;if(tf<t){vec2 p=(o+d*tf).xy/vec2(cw,rh);float k=fract(s3*7.3);
+      if(k<.3)fur=abs(p.x-.5)<.3&&p.y<.36&&p.y>.0;else if(k<.55)fur=length((p-vec2(.4,.66))*vec2(cw,rh))<.13||(abs(p.x-.4)*cw<.17&&p.y<.6);else if(k<.75)fur=abs(p.x-.78)<.12&&p.y<.82;}
+    vec3 col;
+    if(s1<${f(S.lit)}){col=c*L*(1.3-.6*dk);if(ceil){vec2 cp=h.xz/vec2(cw,D);if(abs(cp.x-.5)<.22&&abs(cp.y-.4)<.18)col=L*3.;}
+      if(fur)col=L*.05;if(s2>.68&&s3<.4)col=mix(col,L*.55,.6*step(.5,fract(cf.y*rh*6.)));}
+    else{col=c*vec3(.012,.014,.024)*(1.-.5*dk);if(s2>.93)col+=vec3(.04,.1,.28)*(1.-dk)*(.7+.3*sin(vRS*50.+cid.x));/* a TV on in the dark */}
+    float fr=.05+.6*pow(1.-clamp(dz,0.,1.),4.);vec3 refl=mix(vec3(.03,.02,.07),vec3(.38,.2,.55),clamp(-V.y*.5+.5,0.,1.));
+    rEm=col*(1.-fr)+refl*fr*.6;rWin=1.;diffuseColor.rgb=vec3(.015,.02,.03);}}`)
+    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.06,rWin);metalnessFactor=mix(metalnessFactor,.1,rWin);')
+    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(rWin>.5)totalEmissiveRadiance=rEm;');};
+  m.customProgramCacheKey=()=>key+'|rooms'+sty;return m;}
 const TOWER_M=[...Array(10)].map((_,v)=>{const st=TOWER_STYLE[v%5];
-  return sizedUV(new THREE.MeshStandardMaterial({map:st.a,emissiveMap:st.l,emissive:0xffffff,emissiveIntensity:1.3,roughness:st.rough,metalness:st.metal}),15,20,false,NEON_COL[towerNeon(v)]);});
+  return towerRooms(sizedUV(new THREE.MeshStandardMaterial({map:st.a,emissiveMap:st.l,emissive:0xffffff,emissiveIntensity:1.3,roughness:st.rough,metalness:st.metal}),15,20,false,NEON_COL[towerNeon(v)]),v%5);});
 const NEON_M=NEON_COL.map(c=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(2.4),toneMapped:false}));
 const ROOF_M=std(0x1b1e28,.6,.5),FRAME_M=std(0x0d0f16,.45,.7),POLE_M=std(0x2a2f3c,.4,.7),CITY_INK=new THREE.MeshBasicMaterial({color:0x07060a,side:THREE.BackSide}),
   CONC_M=std(0x3a3d46,.85,.1),RED_LAMP=new THREE.MeshBasicMaterial({color:new THREE.Color(0xff2a2a).multiplyScalar(2.5),toneMapped:false});
@@ -8075,6 +8114,16 @@ const BLADE_N=8,BLADE_TEX=(()=>{const words=['ホテル','ラーメン','BAR','�
 /* one material per sign, each showing its slice of the atlas */
 const BLADE_MS=[...Array(BLADE_N)].map((_,i)=>{const t=BLADE_TEX.clone();t.repeat.set(1/BLADE_N,1);t.offset.set(i/BLADE_N,0);t.needsUpdate=true;const m=new THREE.MeshBasicMaterial({map:t,toneMapped:false});m.color.setScalar(1.6);return m;});
 const PLANE1=new THREE.PlaneGeometry(1,1);
+/* light boxes: signs that stick out from the walls, lit both sides, one atlas of 12 */
+const LBOX_N=12,LBOX_TEX=(()=>{const words=[['ホテル','#ff3fb8'],['BAR','#19f0ff'],['24H','#ffc84a'],['ラーメン','#ff5a3a'],['CLUB','#9a6bff'],['寿司','#3cff9a'],['TECH','#19f0ff'],['カラオケ','#ff3fb8'],['NOODLE','#ffc84a'],['薬','#3cff9a'],['CAFE','#ff7a2a'],['ZORP','#9a6bff']];
+  const c=cityCv(256*4,128*3,(x)=>{words.forEach(([w,col],i)=>{const X=(i%4)*256,Y=Math.floor(i/4)*128;const g=x.createLinearGradient(0,Y,0,Y+128);g.addColorStop(0,'#14101e');g.addColorStop(1,'#070510');x.fillStyle=g;x.fillRect(X,Y,256,128);
+    x.strokeStyle=col;x.lineWidth=5;x.shadowColor=col;x.shadowBlur=12;x.strokeRect(X+8,Y+8,240,112);x.fillStyle=col;x.textAlign='center';x.textBaseline='middle';const n=[...w].length;x.font=`900 ${Math.min(70,220/Math.max(2,n*.62))}px "Hiragino Sans","Noto Sans JP",system-ui,sans-serif`;
+    x.shadowBlur=18;x.fillText(w,X+128,Y+66);x.shadowBlur=0;x.fillStyle='rgba(255,255,255,.6)';x.fillText(w,X+128,Y+66);});});return cityTex(c);})();
+const LBOX_MS=[...Array(LBOX_N)].map((_,i)=>{const t=LBOX_TEX.clone();t.repeat.set(1/4,1/3);t.offset.set((i%4)/4,1-(Math.floor(i/4)+1)/3);t.needsUpdate=true;const m=new THREE.MeshBasicMaterial({map:t,toneMapped:false});m.color.setScalar(1.5);return m;});
+/* rooftop holograms: an advert floating over the roof, see-through and glowing (the screens' own animated pictures) */
+var HOLO_M={};
+function holoMat(i){if(HOLO_M[i])return HOLO_M[i];const a=adObj(i);return HOLO_M[i]=new THREE.MeshBasicMaterial({map:a.tex,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});HOLO_M[i].color.setScalar(1.4);return HOLO_M[i];}
+
 /* a box whose window texture keeps its real size (8 floors of windows to 30 m) on every face */
 function towerBox(g,w,h,d,m,x,y,z){return bx(g,w,h,d,m,x,y,z);}
 /* ---- the giant screens: animated adverts on canvases, redrawn a few at a time; their material makes them look like
@@ -8246,6 +8295,15 @@ function towerBuild(g,o){let s=(o.seed|0)*7919+13;const r=()=>(s=(s*16807)%21474
     for(const a of[-1,1])bx(g,.2,sy+sh/2-H,.2,POLE_M,a*sw*.4,(H+sy+sh/2)/2,sz-.3);bx(g,sw,sh,.15,FRAME_M,0,sy,sz);
     bx(g,sw,.1,.1,ne,0,sy+sh/2,sz+.1);bx(g,sw,.1,.1,ne,0,sy-sh/2,sz+.1);bx(g,.1,sh,.1,ne,-sw/2,sy,sz+.1);bx(g,.1,sh,.1,ne,sw/2,sy,sz+.1);
     const n2=NEON_M[(towerNeon(v)+2)%5];for(let i=0;i<4;i++)bx(g,sw*.15,sh*.45,.06,n2,-sw*.3+i*sw*.2,sy,sz+.1);}
+  /* light boxes sticking out of the walls of the lower blocks, and strips of LED up some corners */
+  {const nb=1+(r()*4|0);for(let k=0;k<nb;k++){const ti=r()<.7?0:1,[w,d,y0,y1]=tiers[ti];if(y1-y0<5)continue;const f=(r()*4)|0,fw=f%2?d:w,u=(r()-.5)*(fw-1.6),sw=.9+r()*.9,sh=sw*(.45+r()*.25),y=y0+2+r()*(y1-y0-4),out=sw*.5+.25;
+    const nrm=[[0,1],[1,0],[0,-1],[-1,0]][f],off=(f%2?w:d)/2+out,px=f%2?nrm[0]*off:u,pz=f%2?-u:nrm[1]*off,rot=f%2?0:Math.PI/2,mi=(o.seed*7+k*5)%LBOX_N;
+    const fr=bx(g,f%2?sw+.1:.14,sh+.1,f%2?.14:sw+.1,FRAME_M,px,y,pz);for(const sd of[1,-1]){const p=new THREE.Mesh(PLANE1,LBOX_MS[mi]);p.scale.set(sw,sh,1);p.rotation.y=rot+(sd<0?Math.PI:0);
+      p.position.set(px+(f%2?0:sd*.075),y,pz+(f%2?sd*.075:0));g.add(p);}
+    onFace(w,d,f,u,y+sh/2+.12,.06,.06,out+.1,POLE_M);onFace(w,d,f,u,y-sh/2-.12,.06,.06,out+.1,POLE_M);}}
+  /* a hologram advert floating over the roof */
+  if(r()<.3&&w3>4){const hs=Math.min(w3,d3)*(1.3+r()*.6),hy=H+2.2+hs*.3,ai=(o.seed*3)%ADS.length,hm=holoMat(ai);cy(g,.5,.4,FRAME_M,0,H+.2,0);sp(g,NEON_M[0],0,H+.45,0,.25);
+    for(const a of[0,Math.PI/2]){const p=new THREE.Mesh(PLANE1,hm);p.scale.set(hs,hs*.5625,1);p.position.set(0,hy,0);p.rotation.y=a+(o.seed%3)*.4;g.add(p);}}
   /* a blade sign hanging off a corner, both sides lit */
   if(o.blade!=null){const bi=o.blade%BLADE_N,bh=Math.min(14,(h1-pod)*.7),by=pod+1.5+bh/2,c1=r()<.5?1:-1;
     const bxp=c1*(W/2+1.4),bz=D/2-1.2;bx(g,2.4,bh+.3,.35,FRAME_M,bxp,by,bz);for(const sd of[1,-1]){const p=new THREE.Mesh(PLANE1,BLADE_MS[bi]);p.scale.set(2.2,bh,1);p.position.set(bxp,by,bz+sd*.19);if(sd<0)p.rotation.y=Math.PI;g.add(p);}

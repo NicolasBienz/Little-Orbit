@@ -114,7 +114,8 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   round the districts and along both sides of every avenue). Towers: 5 neutral building styles (`TOWER_STYLE`: glass, concrete flats, steel panels,
   old brick, megablock; picture + separate light picture) × 2 neon colours = `TOWER_M` (10, `towerNeon(v)`); colour comes from light: `sizedUV(..,wash)`
   adds the neon's glow near the strips (top/bottom of each block, corners; `WASH_U` strength). `towerBuild` adds per-style detail (fins, balconies,
-  ledges, fire escape, AC units, pipes) and roof clutter. Rocket car park downtown: 'cpark' item (`parkMake`, `PARK_W/D/BAYS`, deck bent to the planet,
+  ledges, fire escape, AC units, pipes), roof clutter, light-box signs sticking out (`LBOX_MS` atlas) and rooftop hologram adverts (`holoMat`). Windows are
+  interior-mapped rooms (`towerRooms`, `ROOM_SPEC` per style: window grid, room depth, share lit; the hash seed is a `flat` varying, or interpolation noise scrambles it). Rocket car park downtown: 'cpark' item (`parkMake`, `PARK_W/D/BAYS`, deck bent to the planet,
   `parkTex`), `st.park`/`st.bays`, you land in bay P1 (`st.landing`), visitors' rockets come and go (`parkAnim`). For-sale sign pictures shared (`SALE_M`). Five avenues are great
   circles (`CITY_AVE`, `aveDist`; the planet shader's uDesert branch paints roads, pavements, puddles with the same axes); districts
   sit where two cross (plaza ringed by `ctower` things with screens, billboards `cboard`, lots for sale with `csale` signs bought with E,
