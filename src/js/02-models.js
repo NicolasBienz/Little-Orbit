@@ -106,7 +106,12 @@ function rockGeo(s,seed=0){const g0=new THREE.DodecahedronGeometry(s,0),g=g0.ind
 /* ---------- the tree, modelled in Blender (tree.glb): a trunk with branches and 226 big separate leaves ---------- */
 const MODEL={},modelWait={};
 /* the rocket you fly: patched with planks at level 1, good as new (the intact model) from level 2 */
-function rkFixedKind(){try{const L=profile.level||0;return L>=3?'big':L>=2?'intact':'patched';}catch(e){return'patched';}}
+function rkTopKind(){try{const L=profile.level||0;return L>=3?'big':L>=2?'intact':'patched';}catch(e){return'patched';}}
+/* the model your rocket wears: the one you picked in the customizer (12k2) if you've unlocked it, else your best. What it can do
+   always comes from your rocket level (rkTopKind), whichever shell it wears */
+function rkFixedKind(){const top=rkTopKind();try{const m=profile.rkLook&&profile.rkLook.model,ord=['patched','intact','big'];if(m&&ord.indexOf(m)>=0&&ord.indexOf(m)<=ord.indexOf(top))return m;}catch(e){}return top;}
+/* the hull's paint colours and what's cut away for custom parts, per material (userData.rk); these are the factory ones */
+var RK_DEFU={body:{value:new THREE.Color(.93,.86,.7)},paint:{value:new THREE.Color(.78,.09,.06)}},RK_TOON=null,RK_INKM=null;
 /* the level 3 rocket: two decks. The upper deck's porthole centre (model units, same as the lower one at .56) and its floor */
 var RK_UP_Y=1.5,RK_UP_Y0=1.1,RK_UP_CEIL=1.85,RK_LAD=new THREE.Vector3(-.07,0,-.25);/* ladder: cabin-local x,z */
 function rkTwo(mdl){const h=mdl&&mdl.getObjectByName('Hull');if(!h)return false;if(!h.geometry.boundingBox)h.geometry.computeBoundingBox();return h.geometry.boundingBox.max.y>2;}
@@ -205,7 +210,7 @@ loadModel('apple','apple_tree.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o
     x.strokeStyle='#14202a';x.lineCap='round';x.lineJoin='round';const cx=w*.55,cy=h*.55;
     for(let k=0;k<7;k++){let px=cx,py=cy,a=k*.9+rnd(-.3,.3);x.lineWidth=5;x.beginPath();x.moveTo(px,py);for(let s=0;s<4;s++){a+=rnd(-.5,.5);px+=Math.cos(a)*rnd(20,38);py+=Math.sin(a)*rnd(20,38);x.lineTo(px,py);x.lineWidth=Math.max(2,5-s);}x.stroke();}
     x.lineWidth=3;x.beginPath();x.arc(cx,cy,30,0,7);x.stroke();});
-  const toonRk=(o)=>new THREE.MeshToonMaterial({gradientMap:rkGrad,...o});
+  const toonRk=(o)=>new THREE.MeshToonMaterial({gradientMap:rkGrad,...o});RK_TOON=toonRk;
   const RKM={
     Hull:toonRk({vertexColors:true,side:THREE.DoubleSide}),
     Dark:new THREE.MeshBasicMaterial({color:0x14100e,side:THREE.BackSide}),
@@ -218,7 +223,7 @@ loadModel('apple','apple_tree.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o
   /* the hull's paint used to be per-corner colours, smeared between far-apart corners. Now it is drawn per pixel:
      the same layout (cream body, red bands and nose, soot and rust where the old colours were dark), with crisp edges,
      fine rust specks, scratches, panel seams and rivets, so it stays sharp up close */
-  const rkHullCompile=()=>sh=>{
+  const rkHullCompile=()=>function(sh){const U=(this&&this.userData&&this.userData.rk)||RK_DEFU;sh.uniforms.uRkBody=U.body;sh.uniforms.uRkPaint=U.paint;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vObjP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvObjP=position;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vObjP;
@@ -226,11 +231,12 @@ float hh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
   return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){return vn(p)*.55+vn(p*2.03)*.28+vn(p*4.1)*.17;}
-float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,e+w,x);}`)
+float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,e+w,x);}
+uniform vec3 uRkBody,uRkPaint;`)
     .replace('#include <color_fragment>',`{
   /* 1930s cartoon paint: a few flat colours, hand-drawn wobbly edges and black ink lines round every shape */
   vec3 vc=vColor.rgb,P=vObjP;float lum=dot(vc,vec3(.333)),red=vc.r-max(vc.g,vc.b);
-  vec3 CREAM=vec3(.93,.86,.7),RED=vec3(.78,.09,.06),PATCH=vec3(.6,.38,.22),INK=vec3(.05,.04,.035);
+  vec3 CREAM=uRkBody,RED=uRkPaint,PATCH=vec3(.6,.38,.22),INK=vec3(.05,.04,.035);
   float wob=(vn(P*9.)-.5)*.07;float rv=red+wob;float isRed=aa(.27,rv);
   float dv=clamp((.46-lum)/.26,0.,1.)*(1.-isRed)+(vn(P*6.+2.)-.5)*.2;float isPatch=aa(.8,dv);
   vec3 col=mix(CREAM,RED,isRed);col=mix(col,PATCH,isPatch);
@@ -262,9 +268,6 @@ float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,
   {float ca=1.65*sign(ang);vec2 q=vec2((ang-ca)*rr,P.y-.26);vec2 b=abs(q)-vec2(.085,.065);float sd=length(max(b,0.))+min(max(b.x,b.y),0.)-.015;
     float wq=fwidth(sd)*1.4+.002;col=mix(col,col*.9,(1.-aa(0.,sd))*body);col=mix(col,INK,(1.-smoothstep(wq*.5,wq,abs(sd)))*body);
     vec2 sq=abs(q)-vec2(.07,.05);col=mix(col,INK,(1.-aa(.008,length(sq)))*body);}
-  /* a red cartoon star on the back */
-  {float ab=ang<0.?ang+6.2831853:ang;vec2 q=vec2((ab-3.14159)*rr,P.y-.6);float a=atan(q.x,q.y),r=length(q),k=TAUf/5.,m=abs(mod(a+k*.5,k)-k*.5);float st=r-.11*(.48+.52*pow(cos(m*1.25),4.));
-    float ws=fwidth(st)*1.4+.002;col=mix(col,RED,(1.-aa(0.,st))*body);col=mix(col,INK,(1.-smoothstep(ws*.5,ws,abs(st)))*body);}
   /* soot and streaks round the bottom, a little grime in every seam */
   float soot=(1.-aa(.16,P.y+(fbm(vec3(ang*3.,P.y*6.,1.))-.5)*.12))*(.55+.25*vn(vec3(ang*9.,P.y*2.,3.)));col=mix(col,INK*1.6,soot*.55);
   col*=.94+.08*fbm(P*14.);}
@@ -275,7 +278,7 @@ float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,
   /* the repaired rockets' hull: the same paint plus the details under RK_NEW (rkHullNew) */
   const rkHullNew=RKM.Hull.clone();rkHullNew.defines={RK_NEW:1};rkHullNew.onBeforeCompile=rkHullCompile();rkHullNew.customProgramCacheKey=()=>'rkhull-new';RKM.Metal.color.setScalar(1.35);RKM.Wood.color.setScalar(1.9);RKM.Rope.color.setScalar(1.7);
   /* the ink outline: a black shell pushed out along the normals, drawn back faces only */
-  const rkInk=new THREE.MeshBasicMaterial({color:0x0b0908,side:THREE.BackSide});rkInk.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*.017;');};rkInk.customProgramCacheKey=()=>'rkink';
+  const rkInk=new THREE.MeshBasicMaterial({color:0x0b0908,side:THREE.BackSide});rkInk.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*.017;');};rkInk.customProgramCacheKey=()=>'rkink';RK_INKM=rkInk;
   /* a bigger, see-through porthole: cut the hull (and the old little rim) away where the window goes, then add curved glass,
      a new rim and a dark cockpit with a seat behind it */
   function rkWindow(sc){const hull=sc.getObjectByName('Hull'),glass=sc.getObjectByName('Glass')||sc.getObjectByName('GlassCracked');if(!hull||!glass)return;
@@ -446,7 +449,7 @@ const ITEMS=[
  {id:'longlogbridge',name:'Long log bridge',cat:'stairs',th:'earth',price:480,bridge:true,make(){const g=new THREE.Group();logBridge(g,6.5);return g;}},
  {id:'stonebridge',name:'Stone arch bridge',cat:'stairs',th:'earth',price:600,bridge:true,make(){const g=new THREE.Group();archBridge(g,4.5,STONE,mat(0x6d6a66),true);return g;}},
  {id:'neonbridge',name:'Neon bridge',cat:'stairs',th:'cyber',price:1200,bridge:true,make(rec){const g=new THREE.Group();archBridge(g,6,DARK2,tint(rec,NEONC,c=>glow(c)),false,true);return g;}},
- {id:'wreck',name:'Your rocket',cat:'wreck',th:'earth',price:0,make(rec){const g=new THREE.Group(),inner=new THREE.Group();if(rec&&rec.away)return g;const rk=rocketModel(rec&&(rec.land||rec.float)?rkFixedKind():'junk');inner.add(rk);g.add(inner);
+ {id:'wreck',name:'Your rocket',cat:'wreck',th:'earth',price:0,make(rec){const g=new THREE.Group(),inner=new THREE.Group();if(rec&&rec.away)return g;const rk=rec&&(rec.land||rec.float)?myRocket():rocketModel('junk');inner.add(rk);g.add(inner);
    if(rec&&rec.float){rk.position.y=-.2;const ph=Math.random()*6;g.userData.anim=t=>{inner.position.y=.05*Math.sin(t*1.4+ph);inner.rotation.z=.05*Math.sin(t*.8+ph);inner.rotation.x=.04*Math.sin(t*1.1+ph);};}
    else if(rec&&rec.land){rk.position.y=.33;}
    else{rk.position.y=-.85;inner.rotation.x=1.3;inner.position.y=-.3;const ph=Math.random()*6;g.userData.anim=t=>{inner.position.y=-.3+.06*Math.sin(t*1.3+ph);inner.rotation.z=.06*Math.sin(t*.9+ph);};}return g;}},

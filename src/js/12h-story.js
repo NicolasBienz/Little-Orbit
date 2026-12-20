@@ -113,14 +113,14 @@ const DEB={g:null,sets:[],alien:null,t:0,Rh:10};
 /* ---------- the rescue (rocket level 3): at the debris the alien waves from a floating rock, your two-deck rocket pulls
    alongside, he hops in through the upper porthole and you fly him home. Afterwards (profile.alienSaved) he lives on
    New Home as your helper (alienHere in 08) ---------- */
-function rescueCan(){try{return!!profile.homeBoom&&!profile.alienSaved&&rkFixedKind()==='big';}catch(e){return false;}}
+function rescueCan(){try{return!!profile.homeBoom&&!profile.alienSaved&&rkTopKind()==='big';}catch(e){return false;}}
 function rescueStart(F){const al=DEB.alien.o,S=2.2;DEB.freeze=1;scene.attach(al);al.updateMatrixWorld(true);
   const A0=al.position.clone(),out=A0.clone().sub(F.C).normalize(),u=F.up0.clone().addScaledVector(out,-F.up0.dot(out)).normalize(),side=new V3().crossVectors(u,out).normalize();
   al.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(u,out),u,out));al.scale.setScalar(S);
   const rock=new THREE.Mesh(rockGeo(1,7),boomMats.rock);rock.scale.set(1.5,.55,1.3);rock.position.copy(A0).addScaledVector(u,-.45);rock.quaternion.copy(al.quaternion);scene.add(rock);
   const grass=new THREE.Mesh(rockGeo(1,8),boomMats.grass);grass.scale.set(1.25,.2,1.1);grass.position.copy(A0).addScaledVector(u,-.12);grass.quaternion.copy(al.quaternion);scene.add(grass);
   /* the rocket, the same size as everything out here, with a flame under it */
-  const rk=new THREE.Group(),rm=rocketModel('big');rk.add(rm);rk.scale.setScalar(S);
+  const rk=new THREE.Group(),rm=myRocket();rk.add(rm);rk.scale.setScalar(S);
   const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
   const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);
   /* the alien's little twin in the upper seat, hidden till he's hopped in */

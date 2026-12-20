@@ -9,7 +9,7 @@ let profT=null;
 function saveProfile(){profile.savedAt=Date.now();/* a stack holds at most 1 trillion */for(const k in profile.res)if(profile.res[k]>1e12)profile.res[k]=1e12;try{localStorage.setItem(PKEY,JSON.stringify(profile));}catch(e){}renderLevel();
   clearTimeout(profT);profT=setTimeout(()=>{if(cloudReady)writeChain=writeChain.then(()=>cloud.doc(`data/users/${uid}/profile`).set({p:JSON.stringify(profile),savedAt:profile.savedAt})).catch(()=>{});},2000);}
 /* level 2: the parked rocket swaps to the repaired model (once you're out of it, so the cabin view isn't disturbed) */
-function rkRefit(){if(rkInside||flight){setTimeout(rkRefit,500);return;}const R0=rocketObj();if(!R0?.o)return;R0.o.traverse(o=>{if(o.userData.rk&&o.userData.rk!=='junk'&&o.userData.rk!==rkFixedKind())swapRocket(o,rkFixedKind());});}
+function rkRefit(){if(rkInside||flight){setTimeout(rkRefit,500);return;}const R0=rocketObj();if(!R0?.o)return;let old=false;R0.o.traverse(o=>{if(o.userData.mine&&o.userData.lookSig!==rkLookSig())old=true;if(o.userData.rk&&o.userData.rk!=='junk'&&o.userData.rk!==rkFixedKind())old=true;});if(old)rkLookRefit();}
 function renderLevel(){if(!$('rocket').hidden)renderRocket();}
 /* ---------- inside the rocket: sit behind the porthole; the ship asks for birdseed ---------- */
 const FUEL_MAX=10;let rkInside=null;
@@ -78,7 +78,7 @@ function cabGaugeTex(n){return new THREE.CanvasTexture(cabCanvas(128,128,(x)=>{x
     for(let i=0;i<=10;i++){const a=Math.PI*.75+i/10*Math.PI*1.5;x.beginPath();x.moveTo(64+Math.cos(a)*48,64+Math.sin(a)*48);x.lineTo(64+Math.cos(a)*56,64+Math.sin(a)*56);x.stroke();}
     x.fillStyle='#b32';x.beginPath();x.arc(64,64,52,Math.PI*1.95,Math.PI*2.25);x.lineTo(64,64);x.fill();x.fillStyle='#222';x.font='bold 16px monospace';x.textAlign='center';x.fillText(['FUEL','PSI','TEMP'][n],64,96);
     /* cracked glass */x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=1.2;const cx=cRnd(40,88),cy=cRnd(40,80);for(let k=0;k<7;k++){const a=cRnd(0,7);x.beginPath();x.moveTo(cx,cy);let px=cx,py=cy;for(let s=0;s<3;s++){px+=Math.cos(a+cRnd(-.4,.4))*cRnd(10,22);py+=Math.sin(a+cRnd(-.4,.4))*cRnd(10,22);x.lineTo(px,py);}x.stroke();}}));}
-function mountCabin(mdl){unmountCabin();const g=new THREE.Group();g.position.copy(CAB_C);const two=rkTwo(mdl);CAB.two=two;CAB.deck=0;
+function mountCabin(mdl){unmountCabin();const g=new THREE.Group();g.position.copy(CAB_C);const two=rkTwo(mdl)||rkTopKind()==='big';/* two decks come with level 3, whichever shell it wears */CAB.two=two;CAB.deck=0;
   const T=CAB.tex||(CAB.tex=cabWallTex()),MET=new THREE.MeshStandardMaterial({map:T.map,bumpMap:T.bump,bumpScale:2.2,metalness:.45,roughness:.55,side:THREE.BackSide}),
     STEEL=new THREE.MeshStandardMaterial({color:0x7d858d,metalness:.6,roughness:.4}),DARK=new THREE.MeshStandardMaterial({color:0x2c3035,metalness:.5,roughness:.6}),RUST=new THREE.MeshStandardMaterial({color:0x7a4426,metalness:.2,roughness:.9});
   /* the curved wall, open at the front where the porthole is */

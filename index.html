@@ -524,6 +524,19 @@ body.quit #c{visibility:hidden}
 .facPanel button[data-f]:hover{background:rgba(255,255,255,.1)}.facPanel button.on{border-color:#ffd34d;background:rgba(255,211,77,.14)}
 .facPanel .fi{grid-row:1/3;font-size:24px;text-align:center}.facPanel small{opacity:.7}.facPanel .st{margin:8px 0;font-size:12px}
 .facPanel .x{margin-top:4px;padding:7px 16px;border-radius:9px;border:0;background:#ffd34d;color:#1a1400;font-weight:700;cursor:pointer}
+
+/* rocket customizer (12k2) */
+#rkCust{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(4,8,18,.66)}#rkCust[hidden]{display:none}
+.rkcBox{width:min(1080px,96vw);height:min(680px,92vh);display:flex;flex-direction:column;background:linear-gradient(#141b2b,#0b101c);border:1px solid #2c3a55;border-radius:14px;color:#eef3fa;box-shadow:0 20px 60px #000a;overflow:hidden}
+.rkcBox header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #22304a;font-size:17px}.rkcBox header span{display:flex;gap:8px}
+.rkcBox button{background:#1c2638;border:1px solid #33435f;color:#eef3fa;border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit;font-size:13.5px}.rkcBox button.on{border-color:#ffd34d;background:#3a3218;color:#ffe9a8}
+.rkcBox button.pri{background:#ffd34d;color:#1a1408;border-color:#ffd34d;font-weight:700}.rkcBox button:disabled{opacity:.35;cursor:default}.rkcBox button.sm{padding:5px 9px;font-size:12px}
+.rkcMain{flex:1;display:grid;grid-template-columns:1fr 1.1fr;min-height:0}@media(max-width:760px){.rkcMain{grid-template-columns:1fr;grid-template-rows:45% 55%}}
+.rkcPrev{position:relative;background:radial-gradient(#2a3a5a,#0b101c 70%)}#rkcCv{width:100%;height:100%;display:block;cursor:grab;touch-action:none}#rkcHint{position:absolute;left:0;right:0;bottom:8px;margin:0;text-align:center;font-size:12.5px;opacity:.75;pointer-events:none}
+#rkcOpts{overflow:auto;padding:6px 16px 16px}#rkcOpts h4{margin:14px 0 6px;font-size:13px;letter-spacing:.04em;color:#9fc4ff;text-transform:uppercase}#rkcOpts h4 small{text-transform:none;letter-spacing:0;color:#ffd34d;font-weight:500;margin-left:6px}
+.rkcRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rkcRow.stk button{font-size:22px;padding:3px 7px;line-height:1.2}.rkcNote{font-size:12px;opacity:.7;margin:6px 0 0}
+.rkcRow .sw{width:30px;height:30px;padding:0;border-radius:50%;background:var(--c);border:2px solid #0008}.rkcRow .sw.on{background:var(--c);border-color:#ffd34d;box-shadow:0 0 0 2px #ffd34d66}
+.rkcRow input[type=color]{width:38px;height:30px;padding:0;border:1px solid #33435f;border-radius:8px;background:none;cursor:pointer}.rkcRow label{display:flex;align-items:center;gap:6px;font-size:13px}
 </style>
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -691,7 +704,7 @@ body.quit #c{visibility:hidden}
 </section>
 
 <div id="bigScr" hidden role="dialog" aria-label="Rocket screen"><div class="mon">
-  <header><b>🛰 Rocket screen</b><span class="hbtns"><button id="bigFr" aria-pressed="false">👥 Friends</button><button id="bigX" aria-label="Close">✕</button></span></header>
+  <header><b>🛰 Rocket screen</b><span class="hbtns"><button id="bigCust" title="Colours, wings, windows, antenna and stickers">🎨 Customize</button><button id="bigFr" aria-pressed="false">👥 Friends</button><button id="bigX" aria-label="Close">✕</button></span></header>
   <section id="friendsSec" hidden><h3>Friends' planets</h3><p class="storyNote">Visiting a friend costs no birdseed. More friends will appear here once multiplayer arrives.</p><div id="bigFriends"></div></section>
   <section id="worldsSec"><h3>Worlds <span id="storyLeft"></span></h3><p class="storyNote">Every rocket level unlocks one story world. Choose carefully: the others stay locked until your next upgrade.</p><div id="bigWorlds"></div></section>
   <section id="scan"><h3>Planet scanner</h3><div id="scanBody"></div></section></div></div>
@@ -1128,7 +1141,12 @@ function rockGeo(s,seed=0){const g0=new THREE.DodecahedronGeometry(s,0),g=g0.ind
 /* ---------- the tree, modelled in Blender (tree.glb): a trunk with branches and 226 big separate leaves ---------- */
 const MODEL={},modelWait={};
 /* the rocket you fly: patched with planks at level 1, good as new (the intact model) from level 2 */
-function rkFixedKind(){try{const L=profile.level||0;return L>=3?'big':L>=2?'intact':'patched';}catch(e){return'patched';}}
+function rkTopKind(){try{const L=profile.level||0;return L>=3?'big':L>=2?'intact':'patched';}catch(e){return'patched';}}
+/* the model your rocket wears: the one you picked in the customizer (12k2) if you've unlocked it, else your best. What it can do
+   always comes from your rocket level (rkTopKind), whichever shell it wears */
+function rkFixedKind(){const top=rkTopKind();try{const m=profile.rkLook&&profile.rkLook.model,ord=['patched','intact','big'];if(m&&ord.indexOf(m)>=0&&ord.indexOf(m)<=ord.indexOf(top))return m;}catch(e){}return top;}
+/* the hull's paint colours and what's cut away for custom parts, per material (userData.rk); these are the factory ones */
+var RK_DEFU={body:{value:new THREE.Color(.93,.86,.7)},paint:{value:new THREE.Color(.78,.09,.06)}},RK_TOON=null,RK_INKM=null;
 /* the level 3 rocket: two decks. The upper deck's porthole centre (model units, same as the lower one at .56) and its floor */
 var RK_UP_Y=1.5,RK_UP_Y0=1.1,RK_UP_CEIL=1.85,RK_LAD=new THREE.Vector3(-.07,0,-.25);/* ladder: cabin-local x,z */
 function rkTwo(mdl){const h=mdl&&mdl.getObjectByName('Hull');if(!h)return false;if(!h.geometry.boundingBox)h.geometry.computeBoundingBox();return h.geometry.boundingBox.max.y>2;}
@@ -1227,7 +1245,7 @@ loadModel('apple','apple_tree.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o
     x.strokeStyle='#14202a';x.lineCap='round';x.lineJoin='round';const cx=w*.55,cy=h*.55;
     for(let k=0;k<7;k++){let px=cx,py=cy,a=k*.9+rnd(-.3,.3);x.lineWidth=5;x.beginPath();x.moveTo(px,py);for(let s=0;s<4;s++){a+=rnd(-.5,.5);px+=Math.cos(a)*rnd(20,38);py+=Math.sin(a)*rnd(20,38);x.lineTo(px,py);x.lineWidth=Math.max(2,5-s);}x.stroke();}
     x.lineWidth=3;x.beginPath();x.arc(cx,cy,30,0,7);x.stroke();});
-  const toonRk=(o)=>new THREE.MeshToonMaterial({gradientMap:rkGrad,...o});
+  const toonRk=(o)=>new THREE.MeshToonMaterial({gradientMap:rkGrad,...o});RK_TOON=toonRk;
   const RKM={
     Hull:toonRk({vertexColors:true,side:THREE.DoubleSide}),
     Dark:new THREE.MeshBasicMaterial({color:0x14100e,side:THREE.BackSide}),
@@ -1240,7 +1258,7 @@ loadModel('apple','apple_tree.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o
   /* the hull's paint used to be per-corner colours, smeared between far-apart corners. Now it is drawn per pixel:
      the same layout (cream body, red bands and nose, soot and rust where the old colours were dark), with crisp edges,
      fine rust specks, scratches, panel seams and rivets, so it stays sharp up close */
-  const rkHullCompile=()=>sh=>{
+  const rkHullCompile=()=>function(sh){const U=(this&&this.userData&&this.userData.rk)||RK_DEFU;sh.uniforms.uRkBody=U.body;sh.uniforms.uRkPaint=U.paint;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vObjP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvObjP=position;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vObjP;
@@ -1248,11 +1266,12 @@ float hh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
   return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){return vn(p)*.55+vn(p*2.03)*.28+vn(p*4.1)*.17;}
-float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,e+w,x);}`)
+float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,e+w,x);}
+uniform vec3 uRkBody,uRkPaint;`)
     .replace('#include <color_fragment>',`{
   /* 1930s cartoon paint: a few flat colours, hand-drawn wobbly edges and black ink lines round every shape */
   vec3 vc=vColor.rgb,P=vObjP;float lum=dot(vc,vec3(.333)),red=vc.r-max(vc.g,vc.b);
-  vec3 CREAM=vec3(.93,.86,.7),RED=vec3(.78,.09,.06),PATCH=vec3(.6,.38,.22),INK=vec3(.05,.04,.035);
+  vec3 CREAM=uRkBody,RED=uRkPaint,PATCH=vec3(.6,.38,.22),INK=vec3(.05,.04,.035);
   float wob=(vn(P*9.)-.5)*.07;float rv=red+wob;float isRed=aa(.27,rv);
   float dv=clamp((.46-lum)/.26,0.,1.)*(1.-isRed)+(vn(P*6.+2.)-.5)*.2;float isPatch=aa(.8,dv);
   vec3 col=mix(CREAM,RED,isRed);col=mix(col,PATCH,isPatch);
@@ -1284,9 +1303,6 @@ float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,
   {float ca=1.65*sign(ang);vec2 q=vec2((ang-ca)*rr,P.y-.26);vec2 b=abs(q)-vec2(.085,.065);float sd=length(max(b,0.))+min(max(b.x,b.y),0.)-.015;
     float wq=fwidth(sd)*1.4+.002;col=mix(col,col*.9,(1.-aa(0.,sd))*body);col=mix(col,INK,(1.-smoothstep(wq*.5,wq,abs(sd)))*body);
     vec2 sq=abs(q)-vec2(.07,.05);col=mix(col,INK,(1.-aa(.008,length(sq)))*body);}
-  /* a red cartoon star on the back */
-  {float ab=ang<0.?ang+6.2831853:ang;vec2 q=vec2((ab-3.14159)*rr,P.y-.6);float a=atan(q.x,q.y),r=length(q),k=TAUf/5.,m=abs(mod(a+k*.5,k)-k*.5);float st=r-.11*(.48+.52*pow(cos(m*1.25),4.));
-    float ws=fwidth(st)*1.4+.002;col=mix(col,RED,(1.-aa(0.,st))*body);col=mix(col,INK,(1.-smoothstep(ws*.5,ws,abs(st)))*body);}
   /* soot and streaks round the bottom, a little grime in every seam */
   float soot=(1.-aa(.16,P.y+(fbm(vec3(ang*3.,P.y*6.,1.))-.5)*.12))*(.55+.25*vn(vec3(ang*9.,P.y*2.,3.)));col=mix(col,INK*1.6,soot*.55);
   col*=.94+.08*fbm(P*14.);}
@@ -1297,7 +1313,7 @@ float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,
   /* the repaired rockets' hull: the same paint plus the details under RK_NEW (rkHullNew) */
   const rkHullNew=RKM.Hull.clone();rkHullNew.defines={RK_NEW:1};rkHullNew.onBeforeCompile=rkHullCompile();rkHullNew.customProgramCacheKey=()=>'rkhull-new';RKM.Metal.color.setScalar(1.35);RKM.Wood.color.setScalar(1.9);RKM.Rope.color.setScalar(1.7);
   /* the ink outline: a black shell pushed out along the normals, drawn back faces only */
-  const rkInk=new THREE.MeshBasicMaterial({color:0x0b0908,side:THREE.BackSide});rkInk.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*.017;');};rkInk.customProgramCacheKey=()=>'rkink';
+  const rkInk=new THREE.MeshBasicMaterial({color:0x0b0908,side:THREE.BackSide});rkInk.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*.017;');};rkInk.customProgramCacheKey=()=>'rkink';RK_INKM=rkInk;
   /* a bigger, see-through porthole: cut the hull (and the old little rim) away where the window goes, then add curved glass,
      a new rim and a dark cockpit with a seat behind it */
   function rkWindow(sc){const hull=sc.getObjectByName('Hull'),glass=sc.getObjectByName('Glass')||sc.getObjectByName('GlassCracked');if(!hull||!glass)return;
@@ -1468,7 +1484,7 @@ const ITEMS=[
  {id:'longlogbridge',name:'Long log bridge',cat:'stairs',th:'earth',price:480,bridge:true,make(){const g=new THREE.Group();logBridge(g,6.5);return g;}},
  {id:'stonebridge',name:'Stone arch bridge',cat:'stairs',th:'earth',price:600,bridge:true,make(){const g=new THREE.Group();archBridge(g,4.5,STONE,mat(0x6d6a66),true);return g;}},
  {id:'neonbridge',name:'Neon bridge',cat:'stairs',th:'cyber',price:1200,bridge:true,make(rec){const g=new THREE.Group();archBridge(g,6,DARK2,tint(rec,NEONC,c=>glow(c)),false,true);return g;}},
- {id:'wreck',name:'Your rocket',cat:'wreck',th:'earth',price:0,make(rec){const g=new THREE.Group(),inner=new THREE.Group();if(rec&&rec.away)return g;const rk=rocketModel(rec&&(rec.land||rec.float)?rkFixedKind():'junk');inner.add(rk);g.add(inner);
+ {id:'wreck',name:'Your rocket',cat:'wreck',th:'earth',price:0,make(rec){const g=new THREE.Group(),inner=new THREE.Group();if(rec&&rec.away)return g;const rk=rec&&(rec.land||rec.float)?myRocket():rocketModel('junk');inner.add(rk);g.add(inner);
    if(rec&&rec.float){rk.position.y=-.2;const ph=Math.random()*6;g.userData.anim=t=>{inner.position.y=.05*Math.sin(t*1.4+ph);inner.rotation.z=.05*Math.sin(t*.8+ph);inner.rotation.x=.04*Math.sin(t*1.1+ph);};}
    else if(rec&&rec.land){rk.position.y=.33;}
    else{rk.position.y=-.85;inner.rotation.x=1.3;inner.position.y=-.3;const ph=Math.random()*6;g.userData.anim=t=>{inner.position.y=-.3+.06*Math.sin(t*1.3+ph);inner.rotation.z=.06*Math.sin(t*.9+ph);};}return g;}},
@@ -3025,7 +3041,7 @@ let profT=null;
 function saveProfile(){profile.savedAt=Date.now();/* a stack holds at most 1 trillion */for(const k in profile.res)if(profile.res[k]>1e12)profile.res[k]=1e12;try{localStorage.setItem(PKEY,JSON.stringify(profile));}catch(e){}renderLevel();
   clearTimeout(profT);profT=setTimeout(()=>{if(cloudReady)writeChain=writeChain.then(()=>cloud.doc(`data/users/${uid}/profile`).set({p:JSON.stringify(profile),savedAt:profile.savedAt})).catch(()=>{});},2000);}
 /* level 2: the parked rocket swaps to the repaired model (once you're out of it, so the cabin view isn't disturbed) */
-function rkRefit(){if(rkInside||flight){setTimeout(rkRefit,500);return;}const R0=rocketObj();if(!R0?.o)return;R0.o.traverse(o=>{if(o.userData.rk&&o.userData.rk!=='junk'&&o.userData.rk!==rkFixedKind())swapRocket(o,rkFixedKind());});}
+function rkRefit(){if(rkInside||flight){setTimeout(rkRefit,500);return;}const R0=rocketObj();if(!R0?.o)return;let old=false;R0.o.traverse(o=>{if(o.userData.mine&&o.userData.lookSig!==rkLookSig())old=true;if(o.userData.rk&&o.userData.rk!=='junk'&&o.userData.rk!==rkFixedKind())old=true;});if(old)rkLookRefit();}
 function renderLevel(){if(!$('rocket').hidden)renderRocket();}
 /* ---------- inside the rocket: sit behind the porthole; the ship asks for birdseed ---------- */
 const FUEL_MAX=10;let rkInside=null;
@@ -3094,7 +3110,7 @@ function cabGaugeTex(n){return new THREE.CanvasTexture(cabCanvas(128,128,(x)=>{x
     for(let i=0;i<=10;i++){const a=Math.PI*.75+i/10*Math.PI*1.5;x.beginPath();x.moveTo(64+Math.cos(a)*48,64+Math.sin(a)*48);x.lineTo(64+Math.cos(a)*56,64+Math.sin(a)*56);x.stroke();}
     x.fillStyle='#b32';x.beginPath();x.arc(64,64,52,Math.PI*1.95,Math.PI*2.25);x.lineTo(64,64);x.fill();x.fillStyle='#222';x.font='bold 16px monospace';x.textAlign='center';x.fillText(['FUEL','PSI','TEMP'][n],64,96);
     /* cracked glass */x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=1.2;const cx=cRnd(40,88),cy=cRnd(40,80);for(let k=0;k<7;k++){const a=cRnd(0,7);x.beginPath();x.moveTo(cx,cy);let px=cx,py=cy;for(let s=0;s<3;s++){px+=Math.cos(a+cRnd(-.4,.4))*cRnd(10,22);py+=Math.sin(a+cRnd(-.4,.4))*cRnd(10,22);x.lineTo(px,py);}x.stroke();}}));}
-function mountCabin(mdl){unmountCabin();const g=new THREE.Group();g.position.copy(CAB_C);const two=rkTwo(mdl);CAB.two=two;CAB.deck=0;
+function mountCabin(mdl){unmountCabin();const g=new THREE.Group();g.position.copy(CAB_C);const two=rkTwo(mdl)||rkTopKind()==='big';/* two decks come with level 3, whichever shell it wears */CAB.two=two;CAB.deck=0;
   const T=CAB.tex||(CAB.tex=cabWallTex()),MET=new THREE.MeshStandardMaterial({map:T.map,bumpMap:T.bump,bumpScale:2.2,metalness:.45,roughness:.55,side:THREE.BackSide}),
     STEEL=new THREE.MeshStandardMaterial({color:0x7d858d,metalness:.6,roughness:.4}),DARK=new THREE.MeshStandardMaterial({color:0x2c3035,metalness:.5,roughness:.6}),RUST=new THREE.MeshStandardMaterial({color:0x7a4426,metalness:.2,roughness:.9});
   /* the curved wall, open at the front where the porthole is */
@@ -5953,14 +5969,14 @@ const DEB={g:null,sets:[],alien:null,t:0,Rh:10};
 /* ---------- the rescue (rocket level 3): at the debris the alien waves from a floating rock, your two-deck rocket pulls
    alongside, he hops in through the upper porthole and you fly him home. Afterwards (profile.alienSaved) he lives on
    New Home as your helper (alienHere in 08) ---------- */
-function rescueCan(){try{return!!profile.homeBoom&&!profile.alienSaved&&rkFixedKind()==='big';}catch(e){return false;}}
+function rescueCan(){try{return!!profile.homeBoom&&!profile.alienSaved&&rkTopKind()==='big';}catch(e){return false;}}
 function rescueStart(F){const al=DEB.alien.o,S=2.2;DEB.freeze=1;scene.attach(al);al.updateMatrixWorld(true);
   const A0=al.position.clone(),out=A0.clone().sub(F.C).normalize(),u=F.up0.clone().addScaledVector(out,-F.up0.dot(out)).normalize(),side=new V3().crossVectors(u,out).normalize();
   al.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(u,out),u,out));al.scale.setScalar(S);
   const rock=new THREE.Mesh(rockGeo(1,7),boomMats.rock);rock.scale.set(1.5,.55,1.3);rock.position.copy(A0).addScaledVector(u,-.45);rock.quaternion.copy(al.quaternion);scene.add(rock);
   const grass=new THREE.Mesh(rockGeo(1,8),boomMats.grass);grass.scale.set(1.25,.2,1.1);grass.position.copy(A0).addScaledVector(u,-.12);grass.quaternion.copy(al.quaternion);scene.add(grass);
   /* the rocket, the same size as everything out here, with a flame under it */
-  const rk=new THREE.Group(),rm=rocketModel('big');rk.add(rm);rk.scale.setScalar(S);
+  const rk=new THREE.Group(),rm=myRocket();rk.add(rm);rk.scale.setScalar(S);
   const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
   const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);
   /* the alien's little twin in the upper seat, hidden till he's hopped in */
@@ -6150,6 +6166,130 @@ function reachHand(T,i,pt,k=1){const sx=i?-1:1;T.root.updateMatrixWorld(true);co
   const sho=new V3(sx*.2,.33,0).applyMatrix4(T.body.matrixWorld).applyMatrix4(inv),to=pt.clone().applyMatrix4(inv),hand=T.gl[i].position.clone().lerp(to,k);
   const L=sho.distanceTo(hand),mx=.62;if(L>mx)hand.copy(sho).addScaledVector(hand.clone().sub(sho).normalize(),mx);
   const elbow=sho.clone().lerp(hand,.5).add(new V3(sx*.08,-.06,0));bendHose(T.arms[i],sho,hand,elbow);T.gl[i].position.copy(hand);}
+/* ---------- your rocket's look (the 🎨 Customize button on the rocket screen) ----------
+   profile.rkLook: {model, body, paint, wings, win, ant, st:[{k,a,y,s}]}. model picks the shell among the ones you've
+   unlocked (rkFixedKind in 02); what the rocket can do still comes from your best level (rkTopKind). body/paint recolour the
+   hull's cream and red (uniforms of the hull shader, per material). wings/win/ant swap the fins, add frames or portholes
+   round the window and swap the antenna: the model's own fins and antenna are cut away in the shader (rkCutMat) and
+   new ones built here. Stickers are little curved decals on the hull, placed by clicking the preview.
+   myRocket() is your rocket wherever it shows (parked, flying, the rescue); visitors' rockets stay factory-made */
+var RK_WINGS=[['classic','Classic'],['swept','Swept'],['delta','Delta'],['round','Round'],['tiny','Stubby'],['big','Big']],
+  RK_WINS=[['classic','Porthole'],['bolted','Bolted'],['triple','Three portholes'],['visor','Visor']],
+  RK_ANTS=[['classic','Classic'],['none','None'],['twin','Twin'],['dish','Dish'],['zigzag','Zigzag'],['beacon','Beacon']],
+  RK_STK=['⭐','⚡','❤️','😀','🔥','👽','🌈','🍀','💀','🚀','🌙','🎯','🍕','👑','🐱','💎','☮️','🦄'],
+  RK_SW_BODY=['#f8eedb','#ffffff','#2b2f3a','#7fc8ff','#ffd84a','#9be37a','#ff9ad8','#c9a0ff'],RK_SW_PAINT=['#e8401f','#1f6fe8','#19c37a','#ffb400','#8a3dff','#ff3fb8','#111111','#f2f2f2'];
+function rkLook(){const L=profile&&profile.rkLook||{};return{model:L.model||null,body:L.body||null,paint:L.paint||null,wings:L.wings||'classic',win:L.win||'classic',ant:L.ant||'classic',st:L.st||[]};}
+function rkLookSig(){try{return JSON.stringify(profile.rkLook||{})+'|'+rkFixedKind();}catch(e){return'';}}
+const rkHex=c=>'#'+c.clone().convertLinearToSRGB().getHexString();
+function rkColors(L){return{body:L.body?new THREE.Color(L.body):RK_DEFU.body.value.clone(),paint:L.paint?new THREE.Color(L.paint):RK_DEFU.paint.value.clone()};}
+/* your rocket */
+function myRocket(L=rkLook(),kind=rkFixedKind()){
+  const g=rocketModel(kind);g.userData.mine=1;g.userData.lookSig=rkLookSig();useModel('rocket_'+kind,()=>{try{rkApplyLook(g,kind,L);}catch(e){console.warn('rocket look',e);}});return g;}
+/* a material that keeps its own look but cuts away the model's fins (finR: how far out from the axis counts as fin, below
+   y .5) and anything above cutY (the antenna) */
+function rkCutMat(base,U,finR){const m=base.clone();m.userData={rk:U};const pre=base.onBeforeCompile,key=base.customProgramCacheKey?base.customProgramCacheKey():'';
+  m.onBeforeCompile=function(sh,r){if(pre)pre.call(this,sh,r);sh.uniforms.uCut=U.cut;
+    sh.vertexShader='varying vec3 vCutP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCutP=position;');
+    sh.fragmentShader='varying vec3 vCutP;uniform vec3 uCut;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+      if(uCut.x>.5&&length(vCutP.xz)>(vCutP.y<.06?${(finR-.012).toFixed(3)}:${finR.toFixed(3)})&&vCutP.y<.5)discard;if(vCutP.y>uCut.y)discard;`);};
+  m.customProgramCacheKey=()=>key+'|rkcut'+finR;return m;}
+/* the hull's radius at height y (from the model: the body, not the fins) */
+function rkProfile(mdl){const h=mdl.getObjectByName('Hull');if(!h)return y=>.43;if(h.userData.prof)return h.userData.prof;const P=h.geometry.attributes.position,B={};
+  for(let i=0;i<P.count;i++){const y=P.getY(i),r=Math.hypot(P.getX(i),P.getZ(i));if(r>.445&&y<.5)continue;const b=Math.round(y*20);B[b]=Math.max(B[b]||0,r);}
+  const ks=Object.keys(B).map(Number).sort((a,b)=>a-b),f=y=>{const b=y*20,i0=Math.floor(b),t=b-i0;const r0=B[i0]??B[ks.reduce((p,k)=>Math.abs(k-i0)<Math.abs(p-i0)?k:p,ks[0])],r1=B[i0+1]??r0;return r0+(r1-r0)*t;};
+  h.geometry.computeBoundingBox();f.top=h.geometry.boundingBox.max.y;f.bot=h.geometry.boundingBox.min.y;h.userData.prof=f;return f;}
+var RK_STK_TX={};
+function rkStickerTex(k){if(RK_STK_TX[k])return RK_STK_TX[k];const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';x.font='84px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
+  /* die-cut: a white outline all round, then the picture */x.filter='brightness(0) invert(1)';for(let a=0;a<16;a++)x.fillText(k,64+Math.cos(a/16*6.283)*6,68+Math.sin(a/16*6.283)*6);x.filter='none';x.fillText(k,64,68);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return RK_STK_TX[k]=t;}
+function rkApplyLook(g,kind,L){const mdl=g.children.find(c=>!c.userData.rkDecor);if(!mdl)return;for(const c of[...g.children])if(c.userData.rkDecor)g.remove(c);
+  const prof=rkProfile(mdl),top=prof.top,C=rkColors(L),wings=L.wings!=='classic',ant=L.ant!=='classic';
+  const U={body:{value:C.body},paint:{value:C.paint},cut:{value:new V3(wings?1:0,ant?top+.015:99,0)}};
+  const need=wings||ant;
+  mdl.traverse(o=>{if(!o.isMesh||o.userData.rkOwn)return;const n=o.name||'',parent=o.parent;
+    if(o.userData.ink){const pn=parent&&parent.name||'';if(need&&!/^(MetalRim|Glass|Cabin|Seat)/.test(pn)){o.material=rkCutMat(o.material,U,pn.startsWith('Hull')?.433:.5);}o.userData.rkOwn=1;return;}
+    if(n.startsWith('Hull')){o.material=rkCutMat(o.material,U,.433);if(!need)U.cut.value.set(0,99,0);}
+    else if(need&&!/^(MetalRim|Glass|Cabin|Seat)/.test(n))o.material=rkCutMat(o.material,U,.5);o.userData.rkOwn=1;});
+  const D=new THREE.Group();D.userData.rkDecor=1;g.add(D);
+  const toon=c=>RK_TOON?RK_TOON({color:c}):new THREE.MeshToonMaterial({color:c}),PAINT=toon(C.paint),METAL=toon(new THREE.Color(.62,.64,.68)),DARKG=toon(new THREE.Color(.05,.07,.1));
+  const ink=(mesh,w=.017)=>{if(!RK_INKM)return;const k=new THREE.Mesh(mesh.geometry,RK_INKM);k.userData.ink=1;k.raycast=()=>{};mesh.add(k);};
+  const add=(geo,mat,ik=true)=>{const m=new THREE.Mesh(geo,mat);m.castShadow=true;D.add(m);if(ik)ink(m);return m;};
+  const surf=(a,y,off=0)=>{const r=prof(y)+off;return new V3(r*Math.sin(a),y,r*Math.cos(a));};
+  /* fins */
+  if(wings){const SH={swept:[[0,.78],[0,.05],[.44,-.33],[.53,-.33],[.2,.28]],delta:[[0,.88],[0,-.08],[.5,-.33],[.58,-.33]],tiny:[[0,.36],[0,-.05],[.22,-.33],[.29,-.33],[.16,.05]],
+      big:[[0,.95],[0,-.02],[.52,-.33],[.66,-.33],[.66,.08],[.32,.52]],round:null}[L.wings];
+    const shape=new THREE.Shape();if(SH){shape.moveTo(...SH[0]);for(const p of SH.slice(1))shape.lineTo(...p);shape.closePath();}
+    else{shape.moveTo(0,.8);shape.quadraticCurveTo(.62,.55,.5,-.33);shape.lineTo(.36,-.33);shape.quadraticCurveTo(.3,.05,0,-.04);shape.closePath();}
+    const geo=new THREE.ExtrudeGeometry(shape,{depth:.055,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:1,curveSegments:10});geo.translate(0,0,-.0275);
+    /* three, where the model's own fins were (so their roots are hidden) */for(let i=0;i<3;i++){const a=Math.PI+i*Math.PI*2/3+(kind==='patched'?(i===1?-.15:i===2?.15:0):0),f=add(geo,PAINT);const r0=prof(.1)-.03;f.position.set(Math.sin(a)*r0,0,Math.cos(a)*r0);f.rotation.y=a-Math.PI/2;}}
+  /* the window(s): frames and extra portholes round the model's own */
+  const Ys=[.56];if(top>2)Ys.push(1.5);
+  for(const Y0 of Ys){if(L.win==='bolted'){for(let k=0;k<10;k++){const t=k/10*6.283,y=Y0+Math.sin(t)*.255,a=Math.cos(t)*.255/prof(y);const b=add(new THREE.SphereGeometry(.022,8,6),METAL,false);b.position.copy(surf(a,y,.012));}
+      const ring=[];for(let k=0;k<=48;k++){const t=k/48*6.283,y=Y0+Math.sin(t)*.235,a=Math.cos(t)*.235/prof(y);ring.push(surf(a,y,.008));}add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring,true),64,.02,6,true),PAINT);}
+    if(L.win==='triple')for(const s of[-1,1]){const a=s*.62,y=Y0-.04,c=surf(a,y,.004),n=new V3(Math.sin(a),0,Math.cos(a));
+      const gl=add(new THREE.CircleGeometry(.085,24),toon(new THREE.Color(.55,.8,.95)),false);gl.position.copy(c);gl.lookAt(c.clone().add(n));
+      const rim=add(new THREE.TorusGeometry(.09,.016,6,24),METAL);rim.position.copy(c);rim.lookAt(c.clone().add(n));}
+    if(L.win==='visor'){const pts=[];for(let k=0;k<=24;k++){const t=Math.PI*(.08+.84*k/24),y=Y0+Math.sin(t)*.27,a=Math.cos(t)*.29/prof(y);pts.push(surf(a,y,.03));}add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),40,.04,8,false),PAINT);}}
+  /* antenna */
+  if(ant){const T=top-.01,rod=(x,z,h,lean)=>{const m=add(new THREE.CylinderGeometry(.012,.016,h,6),METAL,false);m.position.set(x+Math.sin(lean)*h/2,T+Math.cos(lean)*h/2,z);m.rotation.z=-lean;return m;};
+    if(L.ant==='twin'){for(const s of[-1,1]){rod(0,0,.32,s*.35);const b=add(new THREE.SphereGeometry(.035,10,8),PAINT);b.position.set(Math.sin(s*.35)*.32,T+Math.cos(.35)*.32,0);}}
+    if(L.ant==='dish'){rod(0,0,.16,0);const d=add(new THREE.SphereGeometry(.12,16,8,0,Math.PI*2,0,Math.PI*.38),METAL);d.material=d.material.clone();d.material.side=THREE.DoubleSide;d.position.set(0,T+.12,0);d.rotation.x=-.9;
+      const f=add(new THREE.CylinderGeometry(.006,.006,.12,4),METAL,false);f.position.set(0,T+.2,.05);f.rotation.x=.9;}
+    if(L.ant==='zigzag'){const pts=[[0,0],[.05,.09],[-.04,.16],[.05,.25],[-.02,.33]].map(([x,y])=>new V3(x,T+y,0));add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'catmullrom',0),20,.014,6,false),toon(new THREE.Color(1,.75,.05)));}
+    if(L.ant==='beacon'){rod(0,0,.08,0);const b=add(new THREE.SphereGeometry(.06,14,10,0,Math.PI*2,0,Math.PI/2),new THREE.MeshBasicMaterial({color:new THREE.Color(1,.15,.1).multiplyScalar(2.2),toneMapped:false}),true);b.position.set(0,T+.08,0);
+      g.userData.anim2=t=>{b.visible=Math.sin(t*5)>-.2;};}}
+  /* stickers */
+  for(const S of L.st||[]){if(!RK_STK.includes(S.k))continue;const s=S.s||.16,y=Math.max(prof.bot+.12,Math.min(top-.2,S.y)),r=prof(y)+.007,th=s/r;
+    const geo=new THREE.CylinderGeometry(prof(y+s/2)+.007,prof(y-s/2)+.007,s,10,1,true,S.a-th/2,th);
+    const m=add(geo,new THREE.MeshToonMaterial({map:rkStickerTex(S.k),transparent:true,alphaTest:.4,gradientMap:null}),false);m.position.y=y;m.userData.sticker=S;}}
+/* the parked rocket takes its new look once you're out of it */
+function rkLookRefit(){if(rkInside||flight){setTimeout(rkLookRefit,600);return;}try{const R0=rocketObj();if(!R0)return;const rec=R0.rec;if(!(rec.land||rec.float))return;removeObj('items',R0.k);addObj('items',R0.k,rec);}catch(e){console.warn(e);}}
+
+/* ---- the customizer: a turning preview on the left (drag to turn it; with a sticker chosen, click the hull to stick it,
+   click a sticker to peel it off), the choices on the right ---- */
+var RKC={el:null,r:null,sc:null,cam:null,g:null,yaw:.4,pitch:.12,drag:null,stk:null,ss:.16,raf:0,L:null};
+function rkcOpen(){const el=rkcEl();RKC.L=JSON.parse(JSON.stringify(profile.rkLook||{}));el.hidden=false;rkcUI();rkcBuild();if(!RKC.raf)rkcLoop();}
+function rkcClose(){if(RKC.el)RKC.el.hidden=true;}
+function rkcEl(){if(RKC.el)return RKC.el;const el=document.createElement('section');el.id='rkCust';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Customize your rocket');
+  el.innerHTML=`<div class="rkcBox"><header><b>🎨 Customize your rocket</b><span><button id="rkcReset">Reset</button><button id="rkcDone" class="pri">Done</button></span></header>
+    <div class="rkcMain"><div class="rkcPrev"><canvas id="rkcCv"></canvas><p id="rkcHint">Drag to turn it</p></div><div id="rkcOpts"></div></div></div>`;
+  document.body.appendChild(el);RKC.el=el;$('rkcDone').onclick=()=>{rkcSave();rkcClose();};$('rkcReset').onclick=()=>{RKC.L={};rkcUI();rkcBuild();};
+  el.addEventListener('keydown',e=>{if(e.code==='Escape'){e.stopPropagation();rkcSave();rkcClose();}});
+  const cv=$('rkcCv');cv.addEventListener('pointerdown',e=>{RKC.drag={x:e.clientX,y:e.clientY,yaw:RKC.yaw,pitch:RKC.pitch,moved:false};cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointermove',e=>{const D=RKC.drag;if(!D)return;const dx=e.clientX-D.x,dy=e.clientY-D.y;if(Math.hypot(dx,dy)>4)D.moved=true;if(D.moved){RKC.yaw=D.yaw-dx*.01;RKC.pitch=Math.max(-.5,Math.min(.8,D.pitch+dy*.006));}});
+  cv.addEventListener('pointerup',e=>{const D=RKC.drag;RKC.drag=null;if(D&&!D.moved)rkcClick(e);});
+  $('rkcOpts').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const[o,v]=b.dataset.o.split(':');const L=RKC.L;
+    if(o==='stk'){RKC.stk=RKC.stk===v?null:v;rkcUI();return;}if(o==='clear'){L.st=[];}else if(o==='body'||o==='paint'){L[o]=v==='def'?null:v;}else L[o]=v;rkcUI();rkcBuild();});
+  $('rkcOpts').addEventListener('input',e=>{const t=e.target;if(t.dataset.c){RKC.L[t.dataset.c]=t.value;rkcBuild();}if(t.id==='rkcSize'){RKC.ss=+t.value;}});
+  return el;}
+function rkcUI(){const L=RKC.L,top=rkTopKind(),ord=['patched','intact','big'],names={patched:'Level 1 · Patched',intact:'Level 2 · Classic',big:'Level 3 · Two-deck'},cur=L.model&&ord.indexOf(L.model)<=ord.indexOf(top)?L.model:top;
+  const btns=(o,list,cv)=>list.map(([v,n])=>`<button data-o="${o}:${v}" class="${cv===v?'on':''}">${n}</button>`).join('');
+  const C=rkColors({body:L.body,paint:L.paint}),sw=(o,list,val)=>list.map(c=>`<button class="sw${(val||'').toLowerCase()===c?' on':''}" data-o="${o}:${c}" style="--c:${c}" aria-label="${c}"></button>`).join('')+`<input type="color" data-c="${o}" value="${val||rkHex(C[o])}" aria-label="Any colour"><button data-o="${o}:def" class="sm">Factory</button>`;
+  $('rkcOpts').innerHTML=`<h4>Model</h4><div class="rkcRow">${ord.map(k=>`<button data-o="model:${k}" class="${cur===k?'on':''}" ${ord.indexOf(k)>ord.indexOf(top)?'disabled title="Upgrade your rocket to unlock"':''}>${names[k]}</button>`).join('')}</div>
+    <p class="rkcNote">Whichever shell you pick, your rocket keeps everything your best level can do${top==='big'?' (two decks, the passenger seat)':''}.</p>
+    <h4>Body colour</h4><div class="rkcRow">${sw('body',RK_SW_BODY,L.body)}</div><h4>Paint (nose, stripes, fins)</h4><div class="rkcRow">${sw('paint',RK_SW_PAINT,L.paint)}</div>
+    <h4>Wings</h4><div class="rkcRow">${btns('wings',RK_WINGS,L.wings||'classic')}</div><h4>Windows</h4><div class="rkcRow">${btns('win',RK_WINS,L.win||'classic')}</div>
+    <h4>Antenna</h4><div class="rkcRow">${btns('ant',RK_ANTS,L.ant||'classic')}</div>
+    <h4>Stickers <small>${RKC.stk?'click the rocket to stick it on':'choose one, then click the rocket'}</small></h4><div class="rkcRow stk">${RK_STK.map(k=>`<button data-o="stk:${k}" class="${RKC.stk===k?'on':''}">${k}</button>`).join('')}</div>
+    <div class="rkcRow"><label>Size <input id="rkcSize" type="range" min=".08" max=".3" step=".01" value="${RKC.ss}"></label><button data-o="clear:1" class="sm">Peel them all off</button><span class="rkcNote">${(L.st||[]).length} on · click one to peel it off</span></div>`;
+  $('rkcHint').textContent=RKC.stk?`Click the rocket to stick on ${RKC.stk} · drag to turn it`:'Drag to turn it';}
+function rkcBuild(){if(!RKC.sc){RKC.sc=new THREE.Scene();RKC.sc.add(new THREE.HemisphereLight(0xdfe8ff,0x3a3040,1.3));const d=new THREE.DirectionalLight(0xffffff,2.3);d.position.set(3,5,4);RKC.sc.add(d);const d2=new THREE.DirectionalLight(0x9ab8ff,.8);d2.position.set(-4,2,-3);RKC.sc.add(d2);
+    const fl=new THREE.Mesh(new THREE.CircleGeometry(1.6,40),new THREE.MeshStandardMaterial({color:0x2a3040,roughness:.9}));fl.rotation.x=-Math.PI/2;RKC.sc.add(fl);RKC.cam=new THREE.PerspectiveCamera(30,1,.05,50);}
+  if(RKC.g)RKC.sc.remove(RKC.g);const L=Object.assign({wings:'classic',win:'classic',ant:'classic',st:[]},RKC.L),top=rkTopKind(),ord=['patched','intact','big'];
+  const kind=L.model&&ord.indexOf(L.model)<=ord.indexOf(top)?L.model:top;const g=rocketModel(kind);useModel('rocket_'+kind,()=>{try{rkApplyLook(g,kind,L);}catch(e){console.warn(e);}});
+  const piv=new THREE.Group();g.position.y=.33;piv.add(g);RKC.g=piv;RKC.kind=kind;RKC.sc.add(piv);}
+function rkcLoop(){if(!RKC.el||RKC.el.hidden){RKC.raf=0;return;}RKC.raf=requestAnimationFrame(rkcLoop);const cv=$('rkcCv'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+  if(!RKC.r){RKC.r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});RKC.r.toneMapping=THREE.ACESFilmicToneMapping;RKC.r.setPixelRatio(Math.min(2,devicePixelRatio));}
+  if(cv.width!==Math.round(W*RKC.r.getPixelRatio())||cv.height!==Math.round(H*RKC.r.getPixelRatio()))RKC.r.setSize(W,H,false);
+  if(!RKC.drag&&!RKC.stk)RKC.yaw+=.004;const tall=RKC.kind==='big'?1:0,cy=1.05+tall*.4,d=4.2+tall*1.2;RKC.cam.aspect=W/H;RKC.cam.updateProjectionMatrix();
+  RKC.cam.position.set(Math.sin(RKC.yaw)*Math.cos(RKC.pitch)*d,cy+Math.sin(RKC.pitch)*d,Math.cos(RKC.yaw)*Math.cos(RKC.pitch)*d);RKC.cam.lookAt(0,cy,0);
+  const a2=RKC.g&&RKC.g.children[0]&&RKC.g.children[0].userData.anim2;if(a2)a2(performance.now()/1000);RKC.r.render(RKC.sc,RKC.cam);}
+function rkcClick(e){if(!RKC.g)return;const cv=$('rkcCv'),r=cv.getBoundingClientRect(),m=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),ray=new THREE.Raycaster();ray.setFromCamera(m,RKC.cam);
+  const L=RKC.L;L.st=L.st||[];const hits=ray.intersectObject(RKC.g,true);const st=hits.find(h=>h.object.userData.sticker);
+  if(st&&!RKC.stk||st&&hits[0]===st){const S=st.object.userData.sticker,i=L.st.findIndex(q=>q.a===S.a&&q.y===S.y&&q.k===S.k);if(i>=0)L.st.splice(i,1);rkcUI();rkcBuild();return;}
+  if(!RKC.stk)return;const h=hits.find(q=>q.object.name&&q.object.name.startsWith('Hull'));if(!h)return;const mdl=RKC.g.children[0];const p=mdl.worldToLocal(h.point.clone());
+  if(L.st.length>=24)return toast('That\'s plenty of stickers · peel one off first');L.st.push({k:RKC.stk,a:+Math.atan2(p.x,p.z).toFixed(3),y:+p.y.toFixed(3),s:RKC.ss});try{sample('shimmer-short-soft',{g:.5});}catch(err){}rkcUI();rkcBuild();}
+function rkcSave(){const L=RKC.L||{};for(const k of Object.keys(L))if(L[k]==null||L[k]==='classic'||(Array.isArray(L[k])&&!L[k].length))delete L[k];profile.rkLook=L;saveProfile();rkLookRefit();toast('Your rocket has its new look',true);}
 /* ---------- flight paths that never pass through a planet ----------
    Each planet is a "keep out" ball a good bit bigger than the planet itself (room for trees, houses and the camera).
    A path first climbs straight up from where it starts, then, if a planet is in the way, swings round it along an arc
@@ -8723,7 +8863,7 @@ function landNear(id,dst){if(id==='home'){const w=Object.values(dst.items).find(
 function startFlight(dest){if(dest==='home'&&profile.homeBoom)return startDebrisFlight();let m=minis.get(dest);if(!m&&rkInside){refreshMini();m=minis.get(dest);}if(!m||!rkInside)return toast('Could not find the way');miniWhole(m);const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
   const landD=drySpot(dst,landNear(dest,dst)||waterSpot(dst,null));
   exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,dst,boomWanted:boomWanted(dest)};
-  {const rk=new THREE.Group(),rm=rocketModel(rkFixedKind());rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
+  {const rk=new THREE.Group(),rm=myRocket();rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
    const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];scene.add(rk);flight.rk=rk;}document.body.classList.add('flying');$('flyV').hidden=false;
   $('flyCap').textContent=dest==='home'?'Heading back to Provisional Home…':`Flying to ${worldName(dest)}…`;try{rengIgnite();rengSet(1,1.2);}catch(e){}}
 function exitRocketQuiet(){if(!rkInside)return;fp.tpAfter=rkInside.tp0;unmountScreen();rkInside.o.traverse(m=>{if(m.isMesh&&m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});rkInside=null;fp.inRocket=0;document.body.classList.remove('inrocket');$('rcock').hidden=true;}
@@ -8768,6 +8908,7 @@ function arrive(){const F=flight;flight=null;try{rengStop(.9);}catch(e){}if(F.rk
   toast(msg,true);}
 /* ---------- the rocket screen brought up big: worlds to fly to, and (while you have no home of your own) the planet scanner.
    "Filtering planets" really makes one: the water share and size you pick, then the normal launch flies you there. ---------- */
+$('bigCust')&&($('bigCust').onclick=()=>rkcOpen());
 function openBigScreen(){try{document.exitPointerLock();}catch(e){}HP.stale=true;$('bigScr').hidden=false;bigFriends=false;$('friendsSec').hidden=true;$('worldsSec').hidden=false;$('bigFr').textContent='👥 Friends';renderBigScreen();}
 /* ---- the globe on your planet's card: a full little copy of the world (like the ones in the sky, but whole), turning slowly.
    Its own small renderer; built when the screen opens, and stopped while the screen is closed ---- */
@@ -8897,6 +9038,11 @@ addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('bigScr').hidden){e.stop
 /* players who found their new home before the explosion existed: Provisional Home is gone for them too (no cinematic),
    and if they were standing on it, they wake up on the new home, rocket parked on dry land */
 if(profile.newHome&&!profile.homeBoom){profile.homeBoom=1;if(profile.loc!=='nhome')profile.loc='nhome';saveProfile();}
+/* and again whenever the profile changes under us (a copy from your Claude account arriving later, an old save): once you've
+   been to your new home, Provisional Home is gone, cutscene or not. Not while you're standing on it */
+function homeBoomCheck(){try{if(profile.homeBoom||flight||!(profile.newHome||profile.visited?.nhome||profile.loc==='nhome'||here()==='nhome'))return;if(here()==='home')return;
+  profile.homeBoom=1;saveProfile();refreshMini();}catch(e){}}
+setInterval(homeBoomCheck,2000);
 if(profile.loc==='nhome'&&WORLDS.nhome){const st=newHomeState();if(st){
     if(!Object.values(st.items||{}).some(x=>x.type==='wreck')){try{const d=drySpot(st,landNear('nhome',st)||waterSpot(st,null)).normalize();st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};}catch(e){}}
     st.visit='nhome';homeSlot=active;enterWorld(st,active);}

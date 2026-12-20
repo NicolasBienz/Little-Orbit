@@ -515,3 +515,16 @@ body.quit #c{visibility:hidden}
 .facPanel button[data-f]:hover{background:rgba(255,255,255,.1)}.facPanel button.on{border-color:#ffd34d;background:rgba(255,211,77,.14)}
 .facPanel .fi{grid-row:1/3;font-size:24px;text-align:center}.facPanel small{opacity:.7}.facPanel .st{margin:8px 0;font-size:12px}
 .facPanel .x{margin-top:4px;padding:7px 16px;border-radius:9px;border:0;background:#ffd34d;color:#1a1400;font-weight:700;cursor:pointer}
+
+/* rocket customizer (12k2) */
+#rkCust{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(4,8,18,.66)}#rkCust[hidden]{display:none}
+.rkcBox{width:min(1080px,96vw);height:min(680px,92vh);display:flex;flex-direction:column;background:linear-gradient(#141b2b,#0b101c);border:1px solid #2c3a55;border-radius:14px;color:#eef3fa;box-shadow:0 20px 60px #000a;overflow:hidden}
+.rkcBox header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #22304a;font-size:17px}.rkcBox header span{display:flex;gap:8px}
+.rkcBox button{background:#1c2638;border:1px solid #33435f;color:#eef3fa;border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit;font-size:13.5px}.rkcBox button.on{border-color:#ffd34d;background:#3a3218;color:#ffe9a8}
+.rkcBox button.pri{background:#ffd34d;color:#1a1408;border-color:#ffd34d;font-weight:700}.rkcBox button:disabled{opacity:.35;cursor:default}.rkcBox button.sm{padding:5px 9px;font-size:12px}
+.rkcMain{flex:1;display:grid;grid-template-columns:1fr 1.1fr;min-height:0}@media(max-width:760px){.rkcMain{grid-template-columns:1fr;grid-template-rows:45% 55%}}
+.rkcPrev{position:relative;background:radial-gradient(#2a3a5a,#0b101c 70%)}#rkcCv{width:100%;height:100%;display:block;cursor:grab;touch-action:none}#rkcHint{position:absolute;left:0;right:0;bottom:8px;margin:0;text-align:center;font-size:12.5px;opacity:.75;pointer-events:none}
+#rkcOpts{overflow:auto;padding:6px 16px 16px}#rkcOpts h4{margin:14px 0 6px;font-size:13px;letter-spacing:.04em;color:#9fc4ff;text-transform:uppercase}#rkcOpts h4 small{text-transform:none;letter-spacing:0;color:#ffd34d;font-weight:500;margin-left:6px}
+.rkcRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rkcRow.stk button{font-size:22px;padding:3px 7px;line-height:1.2}.rkcNote{font-size:12px;opacity:.7;margin:6px 0 0}
+.rkcRow .sw{width:30px;height:30px;padding:0;border-radius:50%;background:var(--c);border:2px solid #0008}.rkcRow .sw.on{background:var(--c);border-color:#ffd34d;box-shadow:0 0 0 2px #ffd34d66}
+.rkcRow input[type=color]{width:38px;height:30px;padding:0;border:1px solid #33435f;border-radius:8px;background:none;cursor:pointer}.rkcRow label{display:flex;align-items:center;gap:6px;font-size:13px}

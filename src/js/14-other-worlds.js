@@ -286,7 +286,7 @@ function landNear(id,dst){if(id==='home'){const w=Object.values(dst.items).find(
 function startFlight(dest){if(dest==='home'&&profile.homeBoom)return startDebrisFlight();let m=minis.get(dest);if(!m&&rkInside){refreshMini();m=minis.get(dest);}if(!m||!rkInside)return toast('Could not find the way');miniWhole(m);const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
   const landD=drySpot(dst,landNear(dest,dst)||waterSpot(dst,null));
   exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,dst,boomWanted:boomWanted(dest)};
-  {const rk=new THREE.Group(),rm=rocketModel(rkFixedKind());rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
+  {const rk=new THREE.Group(),rm=myRocket();rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
    const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];scene.add(rk);flight.rk=rk;}document.body.classList.add('flying');$('flyV').hidden=false;
   $('flyCap').textContent=dest==='home'?'Heading back to Provisional Home…':`Flying to ${worldName(dest)}…`;try{rengIgnite();rengSet(1,1.2);}catch(e){}}
 function exitRocketQuiet(){if(!rkInside)return;fp.tpAfter=rkInside.tp0;unmountScreen();rkInside.o.traverse(m=>{if(m.isMesh&&m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});rkInside=null;fp.inRocket=0;document.body.classList.remove('inrocket');$('rcock').hidden=true;}
@@ -331,6 +331,7 @@ function arrive(){const F=flight;flight=null;try{rengStop(.9);}catch(e){}if(F.rk
   toast(msg,true);}
 /* ---------- the rocket screen brought up big: worlds to fly to, and (while you have no home of your own) the planet scanner.
    "Filtering planets" really makes one: the water share and size you pick, then the normal launch flies you there. ---------- */
+$('bigCust')&&($('bigCust').onclick=()=>rkcOpen());
 function openBigScreen(){try{document.exitPointerLock();}catch(e){}HP.stale=true;$('bigScr').hidden=false;bigFriends=false;$('friendsSec').hidden=true;$('worldsSec').hidden=false;$('bigFr').textContent='👥 Friends';renderBigScreen();}
 /* ---- the globe on your planet's card: a full little copy of the world (like the ones in the sky, but whole), turning slowly.
    Its own small renderer; built when the screen opens, and stopped while the screen is closed ---- */
@@ -460,6 +461,11 @@ addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('bigScr').hidden){e.stop
 /* players who found their new home before the explosion existed: Provisional Home is gone for them too (no cinematic),
    and if they were standing on it, they wake up on the new home, rocket parked on dry land */
 if(profile.newHome&&!profile.homeBoom){profile.homeBoom=1;if(profile.loc!=='nhome')profile.loc='nhome';saveProfile();}
+/* and again whenever the profile changes under us (a copy from your Claude account arriving later, an old save): once you've
+   been to your new home, Provisional Home is gone, cutscene or not. Not while you're standing on it */
+function homeBoomCheck(){try{if(profile.homeBoom||flight||!(profile.newHome||profile.visited?.nhome||profile.loc==='nhome'||here()==='nhome'))return;if(here()==='home')return;
+  profile.homeBoom=1;saveProfile();refreshMini();}catch(e){}}
+setInterval(homeBoomCheck,2000);
 if(profile.loc==='nhome'&&WORLDS.nhome){const st=newHomeState();if(st){
     if(!Object.values(st.items||{}).some(x=>x.type==='wreck')){try{const d=drySpot(st,landNear('nhome',st)||waterSpot(st,null)).normalize();st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};}catch(e){}}
     st.visit='nhome';homeSlot=active;enterWorld(st,active);}
