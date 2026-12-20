@@ -66,8 +66,13 @@ function diaryPlanetPic(id){const w=STORY_WORLDS.find(x=>x.id===id),[a,b]=w?w.c:
     for(let i=0;i<5;i++){x.beginPath();x.ellipse(50+rnd()*156,50+rnd()*156,14+rnd()*30,8+rnd()*18,rnd()*3,0,7);x.fill();}x.restore();
     if(id==='home'&&profile.homeBoom){x.strokeStyle='#2a1a10';x.lineWidth=4;x.beginPath();x.moveTo(70,60);x.lineTo(118,118);x.lineTo(96,170);x.moveTo(118,118);x.lineTo(190,110);x.lineTo(206,150);x.stroke();}
     x.strokeStyle='#2a1d12';x.lineWidth=5;x.beginPath();x.arc(128,128,100,0,7);x.stroke();});}
-function diaryPic(s,e){const k=s+':'+e.id;if(DY.pics[k])return DY.pics[k];let cv=null;
-  try{if(s==='p')cv=diaryPlanetPic(e.id);
+/* a photo of the planet itself, as it is now (what's built on it and all), for the planets you've found; the blown-up first
+   home shows its drifting pieces. Ones not found yet keep the drawn outline */
+function diaryPlanetPhoto(id){try{if(id==='home'&&profile.homeBoom){if(typeof DEB!=='undefined'&&DEB.g)return diaryShot(DEB.g,{yaw:.4,pitch:.25});return null;}
+  let cur='home';try{cur=here();}catch(e){}const st=id===cur?state:loadWorld(id);if(!st)return null;const g=buildMini(st,false);
+  if(g.userData.U&&g.userData.U.uLight)g.userData.U.uLight.value.set(.45,.55,.7).normalize();return diaryShot(g,{yaw:.5,pitch:.35});}catch(e){console.warn('diary photo',id,e);return null;}}
+function diaryPic(s,e){const k=s+':'+e.id+(s==='p'&&diaryData().p[e.id]?':photo':'');if(DY.pics[k])return DY.pics[k];let cv=null;
+  try{if(s==='p')cv=(diaryData().p[e.id]&&diaryPlanetPhoto(e.id))||diaryPlanetPic(e.id);
     else if(s==='c'){if(e.model&&MODEL[e.model])cv=diaryShot(MODEL[e.model],{yaw:e.id==='fish'?1.1:.45});
       else if(e.draw==='slim'||e.draw==='newsie'){const im=flatTex(e.draw).image;cv=diaryCanvas(x=>{const k2=236/im.height;x.drawImage(im,128-im.width*k2/2,10,im.width*k2,im.height*k2);});}
       else if(e.draw==='pip')cv=diaryCanvas(x=>{x.font='170px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(FRIEND.emoji,128,140);});}
@@ -88,11 +93,17 @@ function diaryRender(turn){const s=DY.sec,L=diaryList(s),D=diaryData()[s],sec=DI
     return`<button class="dCard${ok?'':' lock'}${i===DY.sel[s]?' on':''}" data-i="${i}"><small>${num(i)}</small>${p?`<img src="${ok?p.url:p.dark}" alt="">`:'<i>?</i>'}<span>${ok?esc(x.name):'???'}</span></button>`;}).join('')}</div>`;
   const p=diaryPic(s,e),when=got?new Date(D[e.id]).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'}):'';
   $('dRight').innerHTML=`<div class="dPic${got?'':' lock'}">${p?`<img src="${got?p.url:p.dark}" alt="">`:'<i>?</i>'}</div><h3><small>${num(DY.sel[s])}</small> ${got?esc(e.name):'???'}</h3>
-    ${got?`<p>${esc(typeof e.desc==='function'?e.desc():e.desc)}</p><p class="dWhen">First found ${when}</p>`:`<p class="dHint">Not found yet.</p><p class="dHint">${esc(e.hint)}</p>`}`;
+    ${got?(s==='p'?`<textarea class="dNote" data-note="${e.id}" placeholder="Write about this planet…" aria-label="Your notes on ${esc(e.name)}">${esc((profile.diaryNotes||{})[e.id]||'')}</textarea><p class="dWhen">First found ${when}</p>`
+      :s==='r'?`<p class="dWhen">Unlocked ${when}</p>`:`<p>${esc(typeof e.desc==='function'?e.desc():e.desc)}</p><p class="dWhen">First found ${when}</p>`):`<p class="dHint">Not found yet.</p><p class="dHint">${esc(e.hint)}</p>`}`;
   if(turn){const r=$('dRight'),l=$('dLeft');[l,r].forEach(el=>{el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn');});}}
-function openDiary(){const el=$('diary');if(!el.hidden)return;diaryTick(1);el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}diaryRender();sfx('pick');}
+function openDiary(){const el=$('diary');if(!el.hidden)return;diaryTick(1);/* a fresh photo of the planet you're on (you may have built since) */try{delete DY.pics['p:'+here()+':photo'];}catch(e){}el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}diaryRender();sfx('pick');}
 function closeDiary(){const el=$('diary');if(el.hidden)return;el.hidden=true;canvas.focus();}
 $('diary').addEventListener('click',e=>{const m=e.target.closest('.dMarks button');if(m){if(DY.sec!==m.dataset.s){DY.sec=m.dataset.s;diaryRender(true);sfx('pick');}return;}
   const c=e.target.closest('.dCard');if(c){DY.sel[DY.sec]=+c.dataset.i;diaryRender();return;}
   if(e.target.closest('.dX')||e.target.id==='diary')closeDiary();});
 $('diaryBtn').addEventListener('click',()=>{closeMenu();openDiary();});
+
+/* the planets' pages are yours to write: what you type is kept with your profile (profile.diaryNotes) */
+$('diary').addEventListener('input',e=>{const t=e.target.closest('.dNote');if(!t)return;profile.diaryNotes=profile.diaryNotes||{};profile.diaryNotes[t.dataset.note]=t.value.slice(0,2000);
+  clearTimeout(DY.noteT);DY.noteT=setTimeout(saveProfile,600);});
+$('diary').addEventListener('keydown',e=>{if(e.target.closest('.dNote')){e.stopPropagation();if(e.key==='Escape')e.target.blur();}});

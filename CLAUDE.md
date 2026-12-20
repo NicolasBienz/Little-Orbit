@@ -60,7 +60,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 12r alien's whistled tune · 12s Little (character model, strut, smooth skin; `aPart`/`aSide` label his separate
   pieces and legs, `littleLeg` blends both legs' motion, single-jump pose, `littleSwim`: breaststroke under water, treading
   at the surface, head-up front crawl, `uRun` run cycle: heel kick, knee drive, flight phase, pumping arms; `st.run` 0..1 from
-  speed over 3.6 m/s, also used by Classic/Guy in `toonAnim`) · 12t Diary (J)
+  speed over 3.6 m/s, also used by Classic/Guy in `toonAnim`) · 12t Diary (J): planets show a real photo (`diaryPlanetPhoto`: `buildMini` of the world through `diaryShot`, the current one retaken on open; debris for the blown-up home) and a page the player writes (`.dNote` → `profile.diaryNotes`); rockets show only when they were unlocked
 - Cartoon wood furniture: `blender/table` (wood_tex.py paints the grain), `blender/chair`, `blender/bed` (both use
   `blender/woodkit.py`), loaded by `woodModel(name, g, {mesh: colour|material})` in 02 (shared grain texture, tint, ink shell).
   The Log cabin wall ('log' style) is built from cartoon logs (`blender/logs_cartoon`, `LOGC` in 12b, with an ink shell);

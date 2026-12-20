@@ -531,3 +531,7 @@ body.quit #c{visibility:hidden}
 
 /* the Sims-style lot camera (12x2): the pointer is free, no crosshair */
 body.lotcam #cross{display:none!important}
+
+/* the Diary's planet notes: written by you, on lined paper */
+#diary .dNote{display:block;width:min(34em,100%);min-height:180px;margin:8px 0 0;padding:4px 2px;border:none;resize:vertical;background:repeating-linear-gradient(transparent 0 27px,rgba(90,60,30,.22) 27px 28px);
+  font:inherit;font-size:16px;line-height:28px;color:#2c1d10;outline:none}#diary .dNote::placeholder{color:rgba(60,40,20,.45);font-style:italic}#diary .dNote:focus{background-color:rgba(255,250,235,.35)}
