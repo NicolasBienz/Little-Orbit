@@ -425,7 +425,7 @@ function engineUpdate(){const C=ENG.cine;if(!C)return null;const now=performance
   U.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(run>0?.5+Math.sin(C.ph*1.3)*.5:.1*Math.sin(t*2)));B.position.y=.06+Math.abs(Math.sin(C.ph))*.05*run;U.body.scale.set(1-.08*run,1-.1*run+.04*Math.sin(C.ph*2)*run,1+.22*run);U.head.rotation.x=Math.max(U.head.rotation.x,.28*run);
   if(run>.4&&Math.random()<run*.5)engDust();ENG.dust.forEach(d=>{d.userData.a+=dt;const k=d.userData.a/.5;d.position.x-=dt*2.2;d.position.y+=dt*.6;d.scale.setScalar(.05+.12*k);d.material.opacity=.7*(1-k);});ENG.dust=ENG.dust.filter(d=>{if(d.userData.a>=.5){ENG.g.remove(d);d.material.dispose();return false;}return true;});
   ENG.wheel.rotation.z-=sp*dt*.34;ENG.lines.children.forEach((l,i)=>{l.material.opacity=run>.3?.4+.4*Math.sin(t*30+i*2):0;l.position.x=-.55-((t*6+i*.3)%1)*.5;});
-  if(t>4.2)once('run',()=>{try{tone(700,1100,.1,'triangle',.07);tone(900,1300,.1,'triangle',.07,.14);noise(2.4,300,.8,.35,'lowpass');tone(110,480,2.3,'sawtooth',.05,.2);}catch(e){}});
+  if(t>4.2)once('run',()=>{try{rengIgnite();rengSet(.9,.5);setTimeout(()=>rengStop(1),2200);}catch(e){}});
   /* camera: from the seat to a close look at the open box, shaking as the engine spins up */
   const m=rkInside.mdl,eye=m.localToWorld(CK_EYE.clone()),g=ENG.g;g.updateMatrixWorld(true);
   const tgt=g.localToWorld(new V3(0,.95,0)),near=g.localToWorld(new V3(-.75,1.1,3.0)),k=sst(0,.8,t);

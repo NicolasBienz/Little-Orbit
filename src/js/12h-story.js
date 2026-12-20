@@ -149,7 +149,7 @@ function debrisCam(F,dt){
     let k=Math.min(1,Math.max(0,(F.ht-3)/4));k=k*k*(3-2*k);const A=DEB.alien.o.getWorldPosition(new V3()),out=A.clone().sub(F.C).normalize(),near=A.clone().addScaledVector(out,3.4).addScaledVector(F.up0,1);
     camera.position.lerpVectors(wide,near,k);camera.up.copy(F.up0);camera.lookAt(F.C.clone().lerp(A,k));}
   else if(F.phase==='back'){F.bt+=dt;if(F.bt>.7&&!F.done){F.done=1;debrisLand(F);}}}
-function debrisLand(F){flight=null;document.body.classList.remove('flying');$('flyV').hidden=true;
+function debrisLand(F){flight=null;try{rengStop(.6);}catch(e){}document.body.classList.remove('flying');$('flyV').hidden=true;
   let d=fp?fp.p.clone():new V3(0,1,0);if(F.wreck&&state.items[F.wreck]){const rec=state.items[F.wreck];addObj('items',F.wreck,rec);d=new V3(...rec.p).normalize();}
   const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},200);try{lockPointer();}catch(e){}toast(`Back on ${worldName(here())}`,true);}

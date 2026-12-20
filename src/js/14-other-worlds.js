@@ -278,7 +278,7 @@ function startFlight(dest){if(dest==='home'&&profile.homeBoom)return startDebris
   exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,dst,boomWanted:boomWanted(dest)};
   {const rk=new THREE.Group(),rm=rocketModel(rkFixedKind());rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
    const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];scene.add(rk);flight.rk=rk;}document.body.classList.add('flying');$('flyV').hidden=false;
-  $('flyCap').textContent=dest==='home'?'Heading back to Provisional Home…':`Flying to ${worldName(dest)}…`;try{noise(2.5,180,.6,.5,'lowpass');tone(70,140,2.4,'sawtooth',.06);}catch(e){}}
+  $('flyCap').textContent=dest==='home'?'Heading back to Provisional Home…':`Flying to ${worldName(dest)}…`;try{rengIgnite();rengSet(1,1.2);}catch(e){}}
 function exitRocketQuiet(){if(!rkInside)return;fp.tpAfter=rkInside.tp0;unmountScreen();rkInside.o.traverse(m=>{if(m.isMesh&&m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});rkInside=null;fp.inRocket=0;document.body.classList.remove('inrocket');$('rcock').hidden=true;}
 const bez3=(a,b,c,d,t)=>{const u=1-t;return a.clone().multiplyScalar(u*u*u).addScaledVector(b,3*u*u*t).addScaledVector(c,3*u*t*t).addScaledVector(d,t*t*t);};
 function flightCam(dt){const F=flight,M=F.mini;if(F.debris){debrisCam(F,dt);return;}
@@ -289,7 +289,7 @@ function flightCam(dt){const F=flight,M=F.mini;if(F.debris){debrisCam(F,dt);retu
   /* the route: straight up off this planet, round it if the other one is behind it, then straight down onto the landing spot (12l) */
   if(!F.path){const o0=keepOut(new V3(),R),o1=keepOut(M.position,Rf);F.path=safePath(F.eye,landW,[o0,o1],o0,o1);F.plan=[[new V3(),R+1.5],[M.position.clone(),Rf+1.5]];
     const L=F.path.getLength();F.dur=Math.max(F.dur,Math.min(F.dur*2,L/28));}
-  F.t=Math.min(1,F.t+dt/F.dur);const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;
+  F.t=Math.min(1,F.t+dt/F.dur);/* the engine: full power lifting off, eased back cruising, a landing burn coming in */try{rengSet(F.t<.15?1:F.t<.25?1-(F.t-.15)*3.5:F.t<.78?.65:F.t<.86?.65+(F.t-.78)*3.5:.93,.4);}catch(e){}const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;
   const p=F.path.getPointAt(k);
   const lookHome=new V3(0,0,0),lookTo=landW.clone().addScaledVector(landUp,-2),w=Math.min(1,Math.max(0,(F.t-.18)/.4)),look=lookHome.clone().lerp(M.position,w).lerp(lookTo,Math.max(0,(F.t-.75)/.25));
   const up=F.up0.clone().lerp(landUp,Math.min(1,Math.max(0,(F.t-.3)/.6))).normalize(),sh=(1-Math.abs(F.t*2-1))*.08;
@@ -302,7 +302,7 @@ function flightCam(dt){const F=flight,M=F.mini;if(F.debris){debrisCam(F,dt);retu
   else{camera.position.copy(p).add(new V3((Math.random()-.5)*sh,(Math.random()-.5)*sh,(Math.random()-.5)*sh));camera.up.copy(up);camera.lookAt(look);}
   if(F.boomEnd&&F.boomEnd.t<1.6){F.boomEnd.t+=dt;const k=Math.min(1,F.boomEnd.t/1.6),e=k*k*(3-2*k);camera.position.lerpVectors(F.boomEnd.from,camera.position,e);}
   if(F.t>.93&&!F.fade){F.fade=1;$('fade').style.opacity=1;}if(F.t>=1)arrive();}
-function arrive(){const F=flight;flight=null;if(F.rk)scene.remove(F.rk);if(F.boom)boomCleanup();document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();
+function arrive(){const F=flight;flight=null;try{rengStop(.9);}catch(e){}if(F.rk)scene.remove(F.rk);if(F.boom)boomCleanup();document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();
   /* leave where we were */
   if(F.from==='home'){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){w[1].away=1;}homeSlot=active;flush();}
   else{const st=state,key=WORLDS[F.from].key;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];delete st.visit;if(F.from==='nhome'){st.savedAt=Date.now();pushNewHome(st);}try{localStorage.setItem(key,JSON.stringify(st));}catch(e){}}

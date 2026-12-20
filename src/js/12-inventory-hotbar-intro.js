@@ -156,12 +156,12 @@ function introUpdate(dt){
   else if(I.takeoff){/* Main menu: you're in, the rocket rumbles and blasts off into space */const K=I.takeoff,W=K.W,kt=(K.t+=dt),base=W.P.clone().multiplyScalar(R),side=basisAt(W.P)[0];I.g.quaternion.copy(K.q0);
     if(kt<.9){rp=base.clone().addScaledVector(side,(Math.random()-.5)*.05*kt);I.flame.visible=true;I.flame.scale.y=.4+kt+Math.random()*.4;
       if(Math.random()<.9){const tv=new V3().randomDirection();tv.addScaledVector(W.P,-tv.dot(W.P)).normalize();puff(base.clone().addScaledVector(W.P,.15),0xd8cbb4,.3+Math.random()*.25,tv.multiplyScalar(1.5+Math.random()*2),1.3);}
-      once_(K,'rumble',()=>{try{noise(1.2,160,.7,.3,'lowpass');}catch(e){}});}
+      once_(K,'rumble',()=>{try{rengIgnite();rengSet(.45,.4);}catch(e){}});}
     else{const s2=kt-.9,h=2.2*s2*s2*s2+3*s2*s2,drift=.35*s2*s2;rp=base.clone().addScaledVector(W.P,h).addScaledVector(K.dir,drift);
       const vel=W.P.clone().multiplyScalar(6.6*s2*s2+6*s2).addScaledVector(K.dir,.7*s2).normalize();I.g.quaternion.setFromUnitVectors(new V3(0,1,0),vel);K.vel=vel;
       I.flame.scale.y=1.6+Math.random()*1.2;if(Math.random()<.95)puff(rp.clone().addScaledVector(vel,-.6),Math.random()<.5?0xffb060:0x9a9a9a,.3+s2*.1,vel.clone().multiplyScalar(-2),1.2);
-      once_(K,'roar',()=>{try{noise(2.6,300,.8,.35,'lowpass');tone(90,420,2.4,'sawtooth',.05);}catch(e){}});
-      if(kt>3.6){/* high above the planet: it becomes the menu's cruising rocket */I.takeoff=null;I.menu=true;I.t=0;I.S0=rp.clone();I.C=rp.clone().addScaledVector(K.vel,R*3);
+      once_(K,'roar',()=>{try{rengSet(1,.6);}catch(e){}});
+      if(kt>3.6){/* high above the planet: it becomes the menu's cruising rocket */try{rengStop(2.5);}catch(e){}I.takeoff=null;I.menu=true;I.t=0;I.S0=rp.clone();I.C=rp.clone().addScaledVector(K.vel,R*3);
         document.body.classList.remove('rkTrans');$('title').hidden=false;document.body.classList.add('title');setTimeout(()=>$('tiPlay').focus(),50);}}
     cap='';const climb=Math.min(1,Math.max(0,kt-.9)/2.7);camPos=base.clone().addScaledVector(side,9-3*climb).addScaledVector(W.P,3+rp.distanceTo(base)*.55);look=rp.clone();}
   else if(I.menu){if(!I.first){const w=wreckInfo();if(w)w.o.visible=false;}/* title menu: the rocket cruising through deep space, seen from the planet side so only stars are behind it */
