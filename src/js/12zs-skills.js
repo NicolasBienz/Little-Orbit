@@ -48,18 +48,140 @@ function skillMigrate(){if(!profile)return;profile.skills=profile.skills||{};if(
 function skillBuy(id){skillMigrate();const N=SKILL_BY[id];if(!N||skillHas(id))return;if(N.prev&&!skillHas(N.prev))return toast(`Unlock ${SKILL_BY[N.prev].name} first`);
   if(skillPoints()<N.cost)return toast(`${N.name} needs ${N.cost} skill point${N.cost>1?'s':''} · level up by building, chopping, mining and farming`);
   profile.skills[id]=1;saveProfile();try{sample('shimmer-short-soft',{g:.9});}catch(e){}toast(`Unlocked: ${N.name} · find it in the build menu (B), ${N.tree.name} tab`,true);skRender();try{beltRender();}catch(e){}}
-/* ---- the panel ---- */
+/* ---- the medallion's picture: you, meditating (the skill tree makes you meditate, like the Esc menu: 12x), floating in
+   front of the planet of the branch you've put most points into. Your character is drawn live into it: the main renderer
+   draws only him (layer PORT_L) into a small float target, read back, tone mapped like the screen and laid over the
+   painted planet, about 12 times a second while the tree is open ---- */
+var PORT_L=6,PORT={rt:null,buf:null,img:null,cv:null,bg:{},t:0,raf:0,lit:false};
+function skMainBranch(){let best=null,bs=0;for(const T of SKILL_TREES){const s=T.nodes.reduce((a,n)=>a+(skillHas(n.id)&&!profile.skillFree?.[n.id]?n.cost:0),0);if(s>bs){bs=s;best=T.id;}}return best;}
+/* the planet behind you: home's green world until you specialise, then the branch's own world */
+function portBg(id){id=id||'home';if(PORT.bg[id])return PORT.bg[id];const S=384,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');let sd=11+id.length*7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const TH={home:['#cfffb0','#3f8f4a','#0d2416','#9fe07a','#3f8f3c','#123a1c'],factory:['#ffcf8a','#a0461c','#26100a','#e0873a','#8a3d1c','#2a1208'],mining:['#c8d6e8','#4a5a6a','#0c1218','#b8c0c8','#6a727c','#22262c'],
+    magic:['#f0c8ff','#6a2fa8','#120624','#c79cff','#6a3fb8','#1c0c3a'],cartoon:['#ffffff','#8a8a8a','#0c0c0c','#f2f2f2','#9a9a9a','#1a1a1a'],city:['#ffb0f0','#5a1a7a','#0a0620','#7a6aa8','#3a2a5e','#120a24']}[id]||[];
+  let g=x.createRadialGradient(S*.5,S*.35,8,S*.5,S*.5,S*.62);g.addColorStop(0,TH[0]);g.addColorStop(.45,TH[1]);g.addColorStop(1,TH[2]);x.fillStyle=g;x.fillRect(0,0,S,S);
+  for(let i=0;i<140;i++){x.fillStyle=`rgba(255,255,255,${.15+rnd()*.6})`;x.beginPath();x.arc(rnd()*S,rnd()*S*.6,rnd()*1.4+.3,0,7);x.fill();}
+  const cx=S*.5,cy=S*1.02,R=S*.56;g=x.createRadialGradient(cx-R*.3,cy-R*.5,R*.1,cx,cy,R);g.addColorStop(0,TH[3]);g.addColorStop(.6,TH[4]);g.addColorStop(1,TH[5]);x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,7);x.fill();
+  const on=(a,h)=>[cx+Math.sin(a)*R,cy-Math.cos(a)*R,a];/* a point on the rim, a degrees from the top */
+  const rimDo=(a,fn)=>{const[px,py]=on(a);x.save();x.translate(px,py);x.rotate(a);fn();x.restore();};
+  if(id==='home'){x.fillStyle='#2f7fbf';x.beginPath();x.ellipse(cx-R*.35,cy-R*.62,R*.2,R*.06,.1,0,7);x.fill();for(const a of[-.55,-.3,.35,.6])rimDo(a,()=>{x.fillStyle='#1f5a2a';x.beginPath();x.moveTo(-10,0);x.lineTo(0,-34);x.lineTo(10,0);x.fill();});}
+  if(id==='factory'){for(const a of[-.62,-.38,.42,.66])rimDo(a,()=>{x.fillStyle='#3a1a0e';x.fillRect(-9,-60,18,60);x.fillStyle='#ff7a2a';x.fillRect(-9,-52,18,4);for(let k=0;k<5;k++){x.fillStyle=`rgba(80,60,50,${.45-k*.07})`;x.beginPath();x.arc(4+k*7,-70-k*16,9+k*4,0,7);x.fill();}});
+    x.strokeStyle='rgba(255,170,90,.35)';x.lineWidth=6;for(let k=0;k<3;k++){x.beginPath();x.arc(cx-R*.3+k*R*.3,cy-R*.75,14,0,7);x.stroke();}}
+  if(id==='mining'){for(let k=0;k<14;k++){const a=(rnd()-.5)*1.5,d=R*(.65+rnd()*.3),px=cx+Math.sin(a)*d,py=cy-Math.cos(a)*d;x.fillStyle='rgba(20,24,30,.5)';x.beginPath();x.ellipse(px,py,6+rnd()*14,3+rnd()*6,a,0,7);x.fill();}
+    for(const a of[-.5,.55])rimDo(a,()=>{x.strokeStyle='#2a2f36';x.lineWidth=5;x.beginPath();x.moveTo(-18,0);x.lineTo(0,-70);x.lineTo(18,0);x.moveTo(-12,-24);x.lineTo(12,-24);x.moveTo(-6,-48);x.lineTo(6,-48);x.stroke();x.fillStyle='#ffc84a';x.beginPath();x.arc(0,-72,5,0,7);x.fill();});}
+  if(id==='magic'){for(let k=0;k<9;k++){const a=-.8+k*.2+(rnd()-.5)*.1;rimDo(a,()=>{x.fillStyle=k%2?'#d8a8ff':'#8ff0ff';x.globalAlpha=.85;x.beginPath();x.moveTo(-7,0);x.lineTo(0,-20-rnd()*30);x.lineTo(7,0);x.fill();x.globalAlpha=1;});}
+    x.strokeStyle='rgba(220,180,255,.5)';x.lineWidth=2;x.beginPath();x.ellipse(cx,cy-R*.86,R*.5,R*.1,0,0,7);x.stroke();for(let i=0;i<40;i++){x.fillStyle='rgba(240,210,255,.7)';x.fillRect(rnd()*S,rnd()*S*.7,2,2);}}
+  if(id==='cartoon'){x.strokeStyle='#0c0c0c';x.lineWidth=5;x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();for(const a of[-.62,-.42,-.18,.2,.4,.62])rimDo(a,()=>{const h=40+rnd()*50,w=22+rnd()*16;x.fillStyle='#f2f2f2';x.fillRect(-w/2,-h,w,h);x.lineWidth=4;x.strokeRect(-w/2,-h,w,h);x.fillStyle='#1a1a1a';for(let r=0;r<3;r++)x.fillRect(-w/2+5,-h+8+r*14,w-10,6);});
+    for(let i=0;i<300;i++){x.fillStyle='rgba(0,0,0,.08)';x.beginPath();x.arc((i*37)%S,(i*53)%(S*.6),3,0,7);x.fill();}}
+  if(id==='city'){for(let k=0;k<12;k++){const a=-.85+k*.155;rimDo(a,()=>{const h=40+rnd()*70,w=14+rnd()*12;x.fillStyle='#120a20';x.fillRect(-w/2,-h,w,h);for(let r=0;r<6;r++){x.fillStyle=['#19f0ff','#ff3fb8','#ffc84a'][(r+k)%3];x.globalAlpha=.7;x.fillRect(-w/2+3,-h+6+r*9,w-6,3);x.globalAlpha=1;}});}}
+  g=x.createRadialGradient(cx,cy,R*.96,cx,cy,R*1.12);g.addColorStop(0,TH[0]+'66');g.addColorStop(1,TH[0]+'00');x.fillStyle=g;x.beginPath();x.arc(cx,cy,R*1.12,0,7);x.fill();
+  return PORT.bg[id]=c;}
+function portDraw(){const cv=document.getElementById('skPort');if(!cv)return;const x=cv.getContext('2d'),S=cv.width;x.drawImage(portBg(skMainBranch()),0,0,S,S);
+  const ok=typeof fp!=='undefined'&&fp&&avatar&&avatar.visible&&!fp.inRocket;if(!ok){if(!PORT.lit){x.fillStyle='rgba(0,0,0,.35)';x.font='600 18px system-ui';x.textAlign='center';x.fillStyle='#fff8';x.fillText('walk around to see yourself here',S/2,S*.32);}return;}
+  const N=320;if(!PORT.rt){PORT.rt=new THREE.WebGLRenderTarget(N,N,{type:THREE.FloatType});PORT.buf=new Float32Array(N*N*4);PORT.cv=document.createElement('canvas');PORT.cv.width=PORT.cv.height=N;PORT.img=PORT.cv.getContext('2d').createImageData(N,N);}
+  avatar.traverse(o=>o.layers.enable(PORT_L));if(ZEN.ring)ZEN.ring.layers.enable(PORT_L);if(!PORT.lit){scene.traverse(o=>{if(o.isLight)o.layers.enable(PORT_L);});PORT.lit=true;}
+  avatar.updateMatrixWorld(true);const up=avatar.position.clone().normalize(),fw=new V3(0,0,1).applyQuaternion(avatar.quaternion),c=avatar.position.clone().addScaledVector(up,zenLift()+.5);
+  const cam=PORT.cam||(PORT.cam=new THREE.PerspectiveCamera(30,1,.05,50));cam.layers.set(PORT_L);cam.position.copy(c).addScaledVector(fw,4.1).addScaledVector(up,.45);cam.up.copy(up);cam.lookAt(c);cam.updateMatrixWorld();
+  const prev=renderer.getRenderTarget(),bg=scene.background,fogS=scene.fog,cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha();
+  scene.background=null;scene.fog=null;renderer.setClearColor(0,0);renderer.setRenderTarget(PORT.rt);renderer.clear();
+  try{renderer.render(scene,cam);renderer.readRenderTargetPixels(PORT.rt,0,0,N,N,PORT.buf);}finally{renderer.setRenderTarget(prev);renderer.setClearColor(cc,ca);scene.background=bg;scene.fog=fogS;}
+  const B=PORT.buf,D=PORT.img.data,ex=renderer.toneMappingExposure||1,tm=v=>{v*=ex*.6;v=(v*(2.51*v+.03))/(v*(2.43*v+.59)+.14);v=Math.max(0,Math.min(1,v));return v<=.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055;};
+  for(let y=0;y<N;y++){const sy=(N-1-y)*N*4,dy=y*N*4;for(let i=0;i<N*4;i+=4){const a=B[sy+i+3];if(a<=0.002){D[dy+i+3]=0;continue;}const k=1/Math.max(a,1e-3);D[dy+i]=tm(B[sy+i]*k)*255;D[dy+i+1]=tm(B[sy+i+1]*k)*255;D[dy+i+2]=tm(B[sy+i+2]*k)*255;D[dy+i+3]=Math.min(1,a)*255;}}
+  PORT.cv.getContext('2d').putImageData(PORT.img,0,0);x.drawImage(PORT.cv,0,0,S,S);}
+function portLoop(){const el=$('skills');if(!el||el.hidden){PORT.raf=0;return;}PORT.raf=requestAnimationFrame(portLoop);const t=performance.now();if(t-PORT.t<80)return;PORT.t=t;try{portDraw();}catch(e){console.warn('portrait',e);}}
+/* ---- the panel: a passive tree in the style of Path of Exile 2. A round medallion in the middle (a painting of a little
+   planet in an ornate frame) with a socket for each branch; each branch's skills run outward from its socket along curved
+   gold paths, the cheap decorations close in, the machines that earn far out, the biggest at the end. Faint paths and dots
+   between the branches are only decoration. Drag to pan, wheel to zoom, hover for details, click to unlock ---- */
+var SKV={x:0,y:0,s:1,fit:true,drag:null,hov:null};
+const SK_ANG={factory:-150,city:-90,mining:-30,magic:30,cartoon:150},SK_RC=150;
+function skLayout(){const L={nodes:[],links:[],sockets:[]};
+  for(const T of SKILL_TREES){const a0=(SK_ANG[T.id]??0)*Math.PI/180,dir=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
+    const sock=dir(a0,SK_RC+4);L.sockets.push({T,x:sock[0],y:sock[1],a:a0});let prev={x:sock[0],y:sock[1],sock:true};const n=T.nodes.length;
+    T.nodes.forEach((N,i)=>{const r=SK_RC+92+i*86,a=a0+.13*Math.sin(i*1.25+a0*2),[x,y]=dir(a,r),big=N.cost>=3||i===n-1?2:N.cost>=2?1:0;
+      const P={N,T,x,y,big,i,last:i===n-1};L.nodes.push(P);L.links.push({a:prev,b:P,T});prev=P;});}
+  return L;}
+/* the painting in the middle: a little planet with its cabin and rocket, in a green glow among the stars */
+var SK_ART=null;
+function skArt(){if(SK_ART)return SK_ART;const S=512,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  let g=x.createRadialGradient(S*.5,S*.42,10,S*.5,S*.5,S*.6);g.addColorStop(0,'#d8ffb0');g.addColorStop(.25,'#5fbf5a');g.addColorStop(.6,'#14361f');g.addColorStop(1,'#03080a');x.fillStyle=g;x.fillRect(0,0,S,S);
+  for(let i=0;i<160;i++){x.fillStyle=`rgba(230,255,220,${.2+rnd()*.6})`;const r=rnd()*1.8+.4;x.beginPath();x.arc(rnd()*S,rnd()*S,r,0,7);x.fill();}
+  /* light rays */x.save();x.translate(S*.5,S*.3);for(let i=0;i<9;i++){x.rotate(.7);x.fillStyle='rgba(220,255,190,.05)';x.beginPath();x.moveTo(0,0);x.lineTo(S,-40);x.lineTo(S,40);x.fill();}x.restore();
+  /* the planet */const cx=S*.5,cy=S*.66,R=S*.27;g=x.createRadialGradient(cx-R*.35,cy-R*.4,R*.1,cx,cy,R);g.addColorStop(0,'#9fe07a');g.addColorStop(.6,'#3f8f3c');g.addColorStop(1,'#123a1c');x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,7);x.fill();
+  x.fillStyle='#2f7fbf';for(const[a,b,w,h]of[[-.45,.2,.28,.12],[.35,.45,.22,.1],[.1,-.1,.14,.07]]){x.beginPath();x.ellipse(cx+a*R,cy+b*R,w*R,h*R,.3,0,7);x.fill();}
+  x.strokeStyle='#0b1a10';x.lineWidth=5;x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();
+  /* the cabin on top, and the rocket beside it */x.save();x.translate(cx-R*.18,cy-R*.98);x.fillStyle='#8a5a32';x.fillRect(-34,-30,68,34);x.fillStyle='#5a3418';x.beginPath();x.moveTo(-44,-28);x.lineTo(0,-62);x.lineTo(44,-28);x.fill();
+  x.fillStyle='#ffd88a';x.fillRect(-22,-20,14,12);x.fillStyle='#3a2210';x.fillRect(6,-22,14,26);x.strokeStyle='#160c04';x.lineWidth=4;x.strokeRect(-34,-30,68,34);x.restore();
+  x.save();x.translate(cx+R*.42,cy-R*.86);x.rotate(.35);x.fillStyle='#f2ead8';x.beginPath();x.moveTo(0,-70);x.quadraticCurveTo(22,-40,18,10);x.lineTo(-18,10);x.quadraticCurveTo(-22,-40,0,-70);x.fill();
+  x.fillStyle='#d8323a';x.beginPath();x.moveTo(0,-70);x.quadraticCurveTo(12,-58,15,-44);x.lineTo(-15,-44);x.quadraticCurveTo(-12,-58,0,-70);x.fill();x.beginPath();x.moveTo(-18,0);x.lineTo(-30,22);x.lineTo(-14,12);x.fill();x.beginPath();x.moveTo(18,0);x.lineTo(30,22);x.lineTo(14,12);x.fill();
+  x.fillStyle='#7fd6ff';x.beginPath();x.arc(0,-26,8,0,7);x.fill();x.strokeStyle='#160c04';x.lineWidth=3;x.stroke();x.fillStyle='#ffb43a';x.beginPath();x.moveTo(-9,12);x.lineTo(0,34+rnd()*6);x.lineTo(9,12);x.fill();x.restore();
+  /* an orbit ring round it */x.strokeStyle='rgba(255,236,170,.55)';x.lineWidth=3;x.beginPath();x.ellipse(cx,cy,R*1.45,R*.32,-.18,Math.PI*1.04,Math.PI*1.96);x.stroke();
+  g=x.createRadialGradient(cx,cy,R*.95,cx,cy,R*1.25);g.addColorStop(0,'rgba(190,255,150,.35)');g.addColorStop(1,'rgba(190,255,150,0)');x.fillStyle=g;x.beginPath();x.arc(cx,cy,R*1.25,0,7);x.fill();
+  SK_ART=c.toDataURL('image/jpeg',.9);return SK_ART;}
 function skEl(){let el=$('skills');if(el)return el;el=document.createElement('section');el.id='skills';el.hidden=true;el.setAttribute('aria-label','Skill tree');
-  el.innerHTML='<div class="skBox panel"><header><h2>Skill tree</h2><div id="skLvl"></div><button id="skX">Close</button></header><div id="skCols"></div><p class="skNote">Earn XP by building, chopping, mining, farming and crafting. Every level gives a skill point. Each skill needs the one above it. House things are always free.</p></div>';
-  document.body.appendChild(el);$('skX').onclick=skClose;el.addEventListener('pointerdown',e=>{if(e.target===el)skClose();});
-  $('skCols').addEventListener('click',e=>{const b=e.target.closest('[data-sk]');if(b)skillBuy(b.dataset.sk);});return el;}
+  el.innerHTML='<svg id="skSvg" xmlns="http://www.w3.org/2000/svg"></svg><header class="skTop"><h2>Skill tree</h2><div id="skLvl"></div><button id="skFit" title="Show the whole tree">Fit</button><button id="skX">Close</button></header>'
+    +'<div id="skTip" hidden></div><p class="skNote">Earn XP by building, chopping, mining, farming and crafting: every level gives a skill point. Each branch starts at the circle and gets more useful the further out you go; each skill needs the one before it. Drag to look around, wheel to zoom.</p>';
+  document.body.appendChild(el);$('skX').onclick=skClose;$('skFit').onclick=()=>{SKV.fit=true;skView();};
+  const sv=$('skSvg');
+  sv.addEventListener('click',e=>{if(SKV.moved)return;const b=e.target.closest('[data-sk]');if(b)skillBuy(b.dataset.sk);});
+  sv.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest('[data-sk]');if(b){e.preventDefault();skillBuy(b.dataset.sk);}});
+  sv.addEventListener('pointerdown',e=>{SKV.drag={x:e.clientX,y:e.clientY,vx:SKV.x,vy:SKV.y};SKV.moved=false;});
+  addEventListener('pointermove',e=>{const D=SKV.drag;if(D&&!el.hidden){const dx=e.clientX-D.x,dy=e.clientY-D.y;if(Math.hypot(dx,dy)>4)SKV.moved=true;if(SKV.moved){SKV.fit=false;SKV.x=D.vx-dx/SKV.s;SKV.y=D.vy-dy/SKV.s;skView();}}
+    const n=e.target.closest&&e.target.closest('#skSvg [data-sk]');skTip(n?n.dataset.sk:null,e);});
+  addEventListener('pointerup',()=>{SKV.drag=null;});
+  sv.addEventListener('wheel',e=>{e.preventDefault();const r=sv.getBoundingClientRect(),mx=e.clientX-r.left-r.width/2,my=e.clientY-r.top-r.height/2,wx=SKV.x+mx/SKV.s,wy=SKV.y+my/SKV.s;
+    SKV.s=Math.max(.35,Math.min(2.4,SKV.s*Math.exp(-e.deltaY*.0015)));SKV.x=wx-mx/SKV.s;SKV.y=wy-my/SKV.s;SKV.fit=false;skView();},{passive:false});
+  addEventListener('resize',()=>{if(!el.hidden)skView();});return el;}
+function skView(){const sv=$('skSvg');if(!sv)return;const r=sv.getBoundingClientRect(),W=r.width||innerWidth,H=r.height||innerHeight;
+  if(SKV.fit){const L=skLayout();let mx=SK_RC+40,my=SK_RC+40;for(const P of L.nodes){mx=Math.max(mx,Math.abs(P.x)+75);my=Math.max(my,Math.abs(P.y)+75);}mx+=40;my+=40;SKV.s=Math.min(1.25,W/2/mx,(H-130)/2/my);SKV.x=0;SKV.y=-20/SKV.s;}
+  sv.setAttribute('viewBox',`${SKV.x-W/2/SKV.s} ${SKV.y-H/2/SKV.s} ${W/SKV.s} ${H/SKV.s}`);}
+function skTip(id,e){const t=$('skTip');if(!t)return;if(!id){t.hidden=true;SKV.hov=null;return;}const N=SKILL_BY[id];if(!N)return;
+  if(SKV.hov!==id){SKV.hov=id;const has=skillHas(id),open=!N.prev||skillHas(N.prev),pts=skillPoints();
+    const its=N.items.map(k=>ITEM_BY[k]).filter(Boolean).map(it=>`<span class="skIt">${it.icon?`<img src="${it.icon}" alt="">`:''}${it.name}</span>`).join('');
+    t.style.setProperty('--c',N.tree.col);
+    t.innerHTML=`<h4>${N.name}</h4><div class="skTb">${N.tree.name} · ${N.cost} point${N.cost>1?'s':''}</div><p>${N.desc}</p><div class="skIts">${its}</div><div class="skSt">${has?'✓ Unlocked · in the build menu (B), '+N.tree.name+' tab':open?(pts>=N.cost?'Click to unlock':`Needs ${N.cost} point${N.cost>1?'s':''} · you have ${pts}`):'Unlock '+SKILL_BY[N.prev].name+' first'}</div>`;}
+  t.hidden=false;const W=innerWidth,H=innerHeight,w=t.offsetWidth,h=t.offsetHeight;let x=e.clientX+18,y=e.clientY+18;if(x+w>W-8)x=e.clientX-w-18;if(y+h>H-8)y=H-h-8;t.style.left=x+'px';t.style.top=y+'px';}
 function skRender(){const el=skEl();if(el.hidden)return;const{L,into,need}=xpLevel(profile.xp||0),pts=skillPoints();
   $('skLvl').innerHTML=`<b>Level ${L}</b><span class="skBar"><i style="width:${Math.round(into/need*100)}%"></i></span><span>${into} / ${need} XP</span><b class="skPts">${pts} point${pts===1?'':'s'}</b>`;
-  $('skCols').innerHTML=SKILL_TREES.map(T=>`<div class="skCol" style="--c:${T.col}"><h3>${T.name}</h3>${T.nodes.map(n=>{const has=skillHas(n.id),open=!n.prev||skillHas(n.prev),can=open&&!has&&pts>=n.cost;
-    const names=n.items.map(k=>ITEM_BY[k]?.name).filter(Boolean).join(', ');
-    return `<button class="skNode ${has?'own':open?'open':'shut'}${can?' can':''}" data-sk="${n.id}" ${has?'aria-pressed="true"':''}><b>${n.name}</b><span>${n.desc}</span><small>${has?'Unlocked':`${n.cost} point${n.cost>1?'s':''}${open?'':' · needs the one above'}`}${names?' · '+names:''}</small></button>`;}).join('<i class="skLink"></i>')}</div>`).join('');}
-function skOpen(){if(intro||!profile)return;skillMigrate();const el=skEl();el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}skRender();try{sample('appear-flip-quick',{g:.6});}catch(e){}}
-function skClose(){const el=$('skills');if(!el||el.hidden)return;el.hidden=true;canvas.focus();}
+  const LY=skLayout(),o=[],RC=SK_RC;let sd=3;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  o.push(`<defs><radialGradient id="skBg"><stop offset="0" stop-color="#0d1a24"/><stop offset=".6" stop-color="#060b14"/><stop offset="1" stop-color="#02040a"/></radialGradient>
+    <linearGradient id="skGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc93"/><stop offset=".5" stop-color="#b8893e"/><stop offset="1" stop-color="#6e4f22"/></linearGradient>
+    <filter id="skGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="skGrey"><feColorMatrix type="saturate" values=".15"/><feComponentTransfer><feFuncR type="linear" slope=".55"/><feFuncG type="linear" slope=".55"/><feFuncB type="linear" slope=".6"/></feComponentTransfer></filter>
+    <clipPath id="skMed"><circle r="${RC-14}"/></clipPath>${LY.nodes.map((P,i)=>`<clipPath id="skC${i}"><circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${[15,20,26][P.big]}"/></clipPath>`).join('')}</defs>`);
+  o.push(`<rect x="-4000" y="-4000" width="8000" height="8000" fill="url(#skBg)"/>`);
+  /* stars, and the faint web between the branches (decoration) */
+  for(let i=0;i<260;i++){const a=rnd()*6.283,r=RC+rnd()*900;o.push(`<circle cx="${(Math.cos(a)*r).toFixed(0)}" cy="${(Math.sin(a)*r).toFixed(0)}" r="${(.4+rnd()*1.1).toFixed(1)}" fill="#9fb4c8" opacity="${(.15+rnd()*.35).toFixed(2)}"/>`);}
+  for(const rr of[RC+60,RC+230,RC+410,RC+600]){o.push(`<circle r="${rr}" fill="none" stroke="#2a2618" stroke-width="1.2" opacity=".55"/>`);
+    for(let k=0;k<Math.round(rr/18);k++){const a=k/Math.round(rr/18)*6.283+rr;if(LY.sockets.some(S=>Math.abs(Math.atan2(Math.sin(a-S.a),Math.cos(a-S.a)))<.2))continue;if(rnd()<.55)continue;
+      o.push(`<circle cx="${(Math.cos(a)*rr).toFixed(1)}" cy="${(Math.sin(a)*rr).toFixed(1)}" r="${rnd()<.15?5:2.6}" fill="#1b1a14" stroke="#4a4130" stroke-width="1.2"/>`);}}
+  for(const S of LY.sockets)for(const k of[-1,1]){const a=S.a+k*.42,p=[Math.cos(a)*(RC+60),Math.sin(a)*(RC+60)],q=[Math.cos(a+k*.2)*(RC+300),Math.sin(a+k*.2)*(RC+300)];
+    o.push(`<path d="M${(Math.cos(S.a)*(RC+8)).toFixed(1)} ${(Math.sin(S.a)*(RC+8)).toFixed(1)} Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}" fill="none" stroke="#2c271b" stroke-width="2"/>`);}
+  /* the paths of each branch: lit gold where both ends are yours, a pulsing gold where you could go next */
+  for(const K of LY.links){const a=K.a,b=K.b,own=(a.sock||skillHas(a.N.id))&&skillHas(b.N.id),next=(a.sock||skillHas(a.N.id))&&!skillHas(b.N.id);
+    const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dx=b.x-a.x,dy=b.y-a.y,bend=.18*(b.i%2?1:-1),cx=mx-dy*bend,cy=my+dx*bend,d=`M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+    o.push(`<path d="${d}" fill="none" stroke="#000" stroke-width="7" opacity=".6"/><path d="${d}" fill="none" stroke="${own?'#f0cd78':next?'#b08a45':'#4d4130'}" stroke-width="${own?4:3}"${own?' filter="url(#skGlow)"':''}${next?' class="skNext"':''}/>`);}
+  /* the medallion */
+  o.push(`<circle r="${RC+16}" fill="#05070b"/><foreignObject x="${-(RC-14)}" y="${-(RC-14)}" width="${2*(RC-14)}" height="${2*(RC-14)}"><canvas id="skPort" xmlns="http://www.w3.org/1999/xhtml" width="384" height="384" style="width:100%;height:100%;border-radius:50%;display:block"></canvas></foreignObject>
+    <circle r="${RC-12}" fill="none" stroke="#1a140a" stroke-width="5"/><circle r="${RC-6}" fill="none" stroke="url(#skGold)" stroke-width="7"/><circle r="${RC+3}" fill="none" stroke="#3a2c14" stroke-width="5"/>
+    <circle r="${RC+9}" fill="none" stroke="url(#skGold)" stroke-width="2.5" stroke-dasharray="2 7"/>`);
+  for(let k=0;k<16;k++){const a=k/16*6.283+.2;o.push(`<circle cx="${(Math.cos(a)*(RC+3)).toFixed(1)}" cy="${(Math.sin(a)*(RC+3)).toFixed(1)}" r="3.4" fill="url(#skGold)" stroke="#1a1208"/>`);}
+  for(const S of LY.sockets){const x=S.x,y=S.y,col=S.T.col,any=S.T.nodes.some(n=>skillHas(n.id));
+    o.push(`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(S.a*180/Math.PI+90).toFixed(1)})"><path d="M0 -22 L14 -6 L22 0 L14 6 L0 22 L-14 6 L-22 0 L-14 -6 Z" fill="#120d06" stroke="url(#skGold)" stroke-width="3"/>
+      <circle r="8" fill="${any?col:'#2a2418'}" ${any?'filter="url(#skGlow)"':''} stroke="#e8c770" stroke-width="2"/></g>`);
+    const lastR=SK_RC+92+(S.T.nodes.length-1)*86+62,tx=Math.cos(S.a)*lastR,ty=Math.sin(S.a)*lastR;o.push(`<text x="${tx.toFixed(1)}" y="${(ty+4).toFixed(1)}" class="skBranch" fill="${col}" text-anchor="middle">${S.T.name.toUpperCase()}</text>`);}
+  /* the skills */
+  LY.nodes.forEach((P,i)=>{const N=P.N,has=skillHas(N.id),open=!N.prev||skillHas(N.prev),can=open&&!has&&pts>=N.cost,r=[15,20,26][P.big],it=N.items.map(k=>ITEM_BY[k]).find(q=>q&&q.icon),col=P.T.col;
+    o.push(`<g class="skN ${has?'own':open?'open':'shut'}${can?' can':''}" data-sk="${N.id}" tabindex="0" role="button" aria-label="${N.name}${has?', unlocked':''}">`);
+    if(has)o.push(`<circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r+12}" fill="${col}" opacity=".22" filter="url(#skGlow)"/>`);
+    if(can)o.push(`<circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r+9}" fill="none" stroke="#ffd34d" stroke-width="2.5" class="skPulse"/>`);
+    o.push(`<circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r+5}" fill="#0b0906" stroke="${has?'#f2d27e':P.big?'url(#skGold)':'#7a6640'}" stroke-width="${P.big?4.5:3}"/>`);
+    o.push(`<circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r}" fill="${has?col:'#1c1a16'}" opacity="${has?.35:1}"/>`);
+    if(it)o.push(`<image href="${it.icon}" clip-path="url(#skC${i})" x="${(P.x-r*1.25).toFixed(1)}" y="${(P.y-r*1.25).toFixed(1)}" width="${(r*2.5).toFixed(1)}" height="${(r*2.5).toFixed(1)}" ${has?'':'filter="url(#skGrey)"'}/>`);
+    if(P.big===2)for(let k=0;k<8;k++){const a=k/8*6.283,x=P.x+Math.cos(a)*(r+7),y=P.y+Math.sin(a)*(r+7);o.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="${has?'#f6dc93':'#8a7346'}"/>`);}
+    o.push(`<text x="${P.x.toFixed(1)}" y="${(P.y+r+19).toFixed(1)}" class="skLbl${has?' own':''}" text-anchor="middle">${N.name}</text></g>`);});
+  $('skSvg').innerHTML=o.join('');skView();try{portDraw();}catch(e){}if(SKV.hov){const h=SKV.hov;SKV.hov=null;const t=$('skTip');if(t&&!t.hidden)skTip(h,{clientX:parseFloat(t.style.left)-18,clientY:parseFloat(t.style.top)-18});}}
+function skOpen(){if(intro||!profile)return;skillMigrate();const el=skEl();el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}SKV.fit=true;skRender();if(!PORT.raf)portLoop();try{sample('appear-flip-quick',{g:.6});}catch(e){}}
+function skClose(){const el=$('skills');if(!el||el.hidden)return;el.hidden=true;const t=$('skTip');if(t)t.hidden=true;canvas.focus();}
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;const el=$('skills'),open=el&&!el.hidden;
   if(e.code==='Escape'&&open){e.preventDefault();e.stopImmediatePropagation();skClose();return;}
   if(e.code==='KeyK'&&!e.ctrlKey&&!e.metaKey&&!intro&&$('title').hidden){e.preventDefault();e.stopImmediatePropagation();open?skClose():skOpen();}},true);

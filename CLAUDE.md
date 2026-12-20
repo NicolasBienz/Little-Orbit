@@ -83,6 +83,12 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   oscillator beeps (`tone`/`ctone`/`noise` in 10), except the porthole squeeze in and out of the rocket: `PSND` in 12z, built from
   recorded samples. Recorded sounds: `sounds/*.mp3` (CC0, SFX Kit by Wyzowl, cloned to /home/claude/wyzowl/sfx-kit: 320 WAVs,
   see its catalogue.md), embedded by build.py as `<script id="snd-NAME">`, played with `sample(name,{at,rate,g,off,dur})`
+- Skill tree panel (12zs): full-screen SVG in Path of Exile 2 style (`skLayout`: a branch per `SK_ANG` angle running out from the
+  medallion's sockets, `skRender`, pan/zoom `SKV`, tooltip `skTip`). The medallion is a live portrait (`portDraw`, ~12 fps): the
+  avatar drawn alone on layer `PORT_L` into a float target, read back and tone mapped in JS, over a painted planet for the branch
+  with most points (`skMainBranch`, `portBg`). Opening the tree makes you meditate (`zenWanted`) and skips the world's render.
+  Neon City branch (x1..x5) and its items (`XITEMS`: LED bars/arch, vending machine, LED screens, highway section/ramp, store
+  front) are defined at the end of 13c with the city's materials; home-built screens play via `adObj(..).home` in `cityTick`.
 - 12zs skills (K): XP (`xpGain`; from `sfx` chop/mine/built/craft, `xpBuildCheck` in commit, `autoHarvest`, buying a store
   lot), levels (`xpLevel`, 80+40·L XP each, a point per level), `SKILL_TREES` Factory/Mining/Magic/Cartoon, all open, each
   node needs the one above (`skillBuy`, `profile.skills`, `profile.skillFree` for Inkwell builds grandfathered from

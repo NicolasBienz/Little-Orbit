@@ -7,7 +7,7 @@
    and false again the moment the menu closes. Enemy code should leave him alone (stop chasing, forget him) while it's true */
 var ZEN_IGNORE_DELAY=5;
 var ZEN={t:0,k:0,e:0,a:0,base:null,off:false,ring:null};
-function zenWanted(){return !!fp&&!intro&&!$('menuWrap').hidden&&!fp.inRocket&&!fp.dive&&!fp.board&&!fp.sit&&!flight&&!scope;}
+function zenWanted(){const sk=$('skills');return !!fp&&!intro&&(!$('menuWrap').hidden||!!sk&&!sk.hidden)&&!fp.inRocket&&!fp.dive&&!fp.board&&!fp.sit&&!flight&&!scope;}
 function playerIgnored(){return ZEN.t>=ZEN_IGNORE_DELAY;}
 /* how high he floats (m above where he stood), bobbing. In the water he rises out of it and floats over the surface */
 function zenLift(){return ZEN.e*((ZEN.lb||.5)+.06*Math.sin(performance.now()/1000*1.4));}
