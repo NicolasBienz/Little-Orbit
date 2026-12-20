@@ -128,7 +128,9 @@ function rocketModel(kind='junk'){const g=new THREE.Group();g.userData.rk=kind;u
 function swapRocket(g,kind){g.userData.rk=kind;for(const c of[...g.children])if(!c.userData.keep)g.remove(c);useModel('rocket_'+kind,m=>{if(g.userData.rk===kind)g.add(rkClone(m));});}
 function farthestWater(){let best=null,bd=0;for(const d of FIB){const w=waterDist(d);if(w<bd){bd=w;best=d;}}return best;}
 function startIntro(){
-  const P=farthestWater();if(!P){profile.introDone=1;saveProfile();return;}
+  let P=farthestWater();if(!P){if(!profile.introDone){profile.introDone=1;saveProfile();return;}
+    /* a world with no water (the market planet): the title rocket hovers a quarter of the way round from where you parked */
+    const W=wreckInfo(),c=W?W.P.clone().normalize():new V3(0,1,0);P=c.clone().applyAxisAngle(basisAt(c)[0],Math.PI/2).normalize();}
   closePop();deselectLot();setTool('look');if(fp)exitFP();if(lvl)setLvl(0,true);
   const e=basisAt(P),g=new THREE.Group(),rk=rocketModel('intact'),flame=new THREE.Mesh(CONE,addM(0xff8a2a,2.2));flame.scale.set(.26,.8,.26);flame.rotation.x=Math.PI;flame.position.y=-.38;rk.add(flame);rk.position.y=-.85;g.add(rk);scene.add(g);
   const ast=new THREE.Mesh(new THREE.IcosahedronGeometry(1.6,0),new THREE.MeshStandardMaterial({color:0x6a625a,roughness:1,flatShading:true}));scene.add(ast);
@@ -218,7 +220,7 @@ $('introSkip').onclick=endIntro;
 /* ---------- title menu: Play, Settings, Character customization, Credits ---------- */
 function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=false;if(!intro.first){const W=wreckInfo();if(W&&W.ok){intro.flame.userData.keep=1;swapRocket(intro.rk,W.kind);}}}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
 function playFromTitle(){$('title').hidden=true;document.body.classList.remove('title');tiCredClose();
-  if(!intro)return;
+  if(!intro){if(!fp)enterFP();return;}
   if(intro.first){intro.menu=false;intro.t=0;intro.ast.visible=true;return;}/* first landing: the asteroid hits and the crash plays on */
   const I=intro;let W=wreckInfo();
   if(W&&(W.rec.float||waterDist(W.P)<.6)){/* only the very first landing ends in the water */const d=drySpot(state,W.P);W.rec.p=d.toArray();W.rec.land=1;delete W.rec.float;W.rec.f=basisAt(d)[0].toArray();save();rebuild();W=wreckInfo();}

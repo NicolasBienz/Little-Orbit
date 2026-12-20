@@ -158,6 +158,8 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   `ORB_REB` away. Sky snapshots retaken every `MINI_EVERY` (20 s, per-world timers), `impPose` keeps them on the moving world. Lite city skylines
   are built all round, one batch per material.
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
+  At boot (14) the game reopens `profile.loc` (any world in `WORLDS`), or your new home once `profile.homeBoom`; never Provisional Home after it blew up.
+  Worlds with no water (the market planet) give the title rocket a spot a quarter round from the parked rocket (`startIntro`).
 
 ## Sound effects folder
 

@@ -466,10 +466,14 @@ if(profile.newHome&&!profile.homeBoom){profile.homeBoom=1;if(profile.loc!=='nhom
 function homeBoomCheck(){try{if(profile.homeBoom||flight||!(profile.newHome||profile.visited?.nhome||profile.loc==='nhome'||here()==='nhome'))return;if(here()==='home')return;
   profile.homeBoom=1;saveProfile();refreshMini();}catch(e){}}
 setInterval(homeBoomCheck,2000);
-if(profile.loc==='nhome'&&WORLDS.nhome){const st=newHomeState();if(st){
-    if(!Object.values(st.items||{}).some(x=>x.type==='wreck')){try{const d=drySpot(st,landNear('nhome',st)||waterSpot(st,null)).normalize();st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};}catch(e){}}
-    st.visit='nhome';homeSlot=active;enterWorld(st,active);}
-  else{profile.loc='home';saveProfile();}}
+/* start where you last were: any visited world (the market planet, Pip's, Inkwell, your new home); once Provisional Home has blown up,
+   never there: your new home instead */
+{let L=profile.loc&&profile.loc!=='home'&&WORLDS[profile.loc]?profile.loc:null;if(!L&&profile.homeBoom&&WORLDS.nhome)L='nhome';
+  let st=null;if(L)try{st=WORLDS[L].load();}catch(e){st=null;}
+  if(st){if(!Object.values(st.items||{}).some(x=>x.type==='wreck')){try{const n=landNear(L,st),d=(L==='store'&&n?n:drySpot(st,n||(L==='nhome'?waterSpot(st,null):null))).normalize();
+        st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};}catch(e){}}
+    st.visit=L;homeSlot=active;enterWorld(st,active);if(profile.loc!==L){profile.loc=L;saveProfile();}}
+  else if(profile.loc&&profile.loc!=='home'){profile.loc=null;saveProfile();}}
 /* a rocket that was left "away" (page closed mid-visit) comes home on its own */
 if(!state.visit){const w=Object.values(state.items||{}).find(x=>x.type==='wreck'&&x.away);if(w){delete w.away;delete w.float;w.land=1;}}
 setTimeout(refreshMini,1500);
