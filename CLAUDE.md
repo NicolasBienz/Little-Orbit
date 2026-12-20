@@ -71,6 +71,10 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   `toonAnim`; Little uses the shader uniform `uZen`), a glow ring under him, the camera orbits out front (`zenCam`, called at the
   end of the walking camera in 05) and wide screens frame him left of the menu (`setViewOffset`, CSS `body.zenOn`).
   For future enemies: `playerIgnored()` is true after `ZEN_IGNORE_DELAY` (5) seconds of meditating, false once the menu closes
+- 12y water shot: right click while walking (hold = keep firing; on the rocket it still opens storage). The finger-gun glove
+  (`blender/fingergun/prep.py` from `models/hands/finger_gun.glb`, `WGUN.vm` in the viewmodel, tip `WGUN_TIP`) kicks with each
+  shot; cel-shaded water blobs (`waterBlob`) arc to the crosshair and splash (`wgSplash`). Held tools hide while it's out.
+  Enemies: push `{pos:()=>V3, r, hit(o)}` onto `ENEMIES`; blobs home in within `WATER_AIM` and call `hit({dmg:WATER_DMG,p,dir})`
 - 13c Intergalactic Corner Store (desert city world, theme 'desert', `makeStoreWorld`, city items `ctower`/`cboard`/`csale`/
   `cactus` with `city:1`, animated ads `ADS`/`cityTick`, lots for sale bought with E at a sign (`storeSignNear`/`storeBuy`), one per
   player; `storeCheck` (from commit) puts back any change outside your own lot). Helpers there are functions/vars: commit

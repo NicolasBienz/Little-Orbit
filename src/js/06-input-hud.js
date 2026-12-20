@@ -10,7 +10,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(fp&&e.button===1){e.preventDefault();aimCenter();const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');}else{const d=pickSphere();if(d)addPin(d);}return;}
   if(fp&&fp.inRocket&&!fp.tp&&!flight){if(document.pointerLockElement!==canvas){lockPointer();return;}if(!ENG.cine&&e.button===0)screenClick(innerWidth/2,innerHeight/2);return;}
   if(fp&&(fp.inRocket||flight)){fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};return;}
-  if(fp){fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};if(document.pointerLockElement!==canvas)lockPointer();else fpInteract(e.button===2?'rclick':'click');return;}
+  if(fp){fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};if(document.pointerLockElement!==canvas)lockPointer();else if(e.button===2)wgPress();else fpInteract('click');return;}
   /* grabbing a selected sofa's end arrow keeps it selected (its menu closes, its arrows stay) */
   if(e.button===0&&tool==='pick'&&SOFA.sel){aim({x:e.clientX,y:e.clientY});const s=pickSofaArrow();if(s){const k=SOFA.sel;closePop();SOFA.sel=k;sofaShowHandles();canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};drag=sofaDragStart(s);if(drag){canvas.style.cursor='grabbing';hoverKey='~';return;}}}
   closePop();canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(err){}pointer={x:e.clientX,y:e.clientY};aim(pointer);
