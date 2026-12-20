@@ -93,6 +93,13 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   `cactus` with `city:1`, animated ads `ADS`/`cityTick`, tower bodies merged once per colour+height and shared (`TOWER_C`), lots for sale bought with E at a sign (`storeSignNear`/`storeBuy`), one per
   player; `storeCheck` (from commit) puts back any change outside your own lot). Helpers there are functions/vars: commit
   runs at boot, before 13c's consts would exist
+- Rocket models: `rocket_level_0` junk, `_1` patched, `_2` intact, `_3` 'big' (level 3+, `blender/rocket_level_3/make_level3.py` stretches level 2's
+  tube by .85 between the decks). `rkFixedKind`, `rkTwo(mdl)`, `RK_UP_Y`/`RK_UP_Y0`/`RK_UP_CEIL`/`RK_LAD` in 02; `rkWindow` cuts a second
+  porthole when the hull is taller than 2. Rocket loaders bake node matrices first (packed glbs keep a quantization scale on the node).
+  Inside (07): `cabUpperDeck` builds the passenger deck, Space → `rkClimb` (eye from `rkEyeNow`, view from `rkClimbLook`), `CAB.deck` 0/1;
+  the screen and engine only answer on the lower deck. Light `cabUp`.
+- Alien rescue (12h): at the debris with the big rocket, `rescueStart`/`rescueCam` (steps wave, come, hop, wave2, go) → `profile.alienSaved`;
+  he then lives on New Home (`alienHere` in 08, `alienMoveIn` gives him his hammer once, `profile.alienMoved`). `DEB.freeze` stops his orbit.
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
 
 ## Traps already hit

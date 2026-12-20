@@ -110,6 +110,61 @@ function boomCleanup(){for(const o of BOOM.hidden)o.visible=true;BOOM.hidden=[];
 
 /* ===== 3. the debris of Provisional Home: in the sky where the planet was, and a place you can fly to ===== */
 const DEB={g:null,sets:[],alien:null,t:0,Rh:10};
+/* ---------- the rescue (rocket level 3): at the debris the alien waves from a floating rock, your two-deck rocket pulls
+   alongside, he hops in through the upper porthole and you fly him home. Afterwards (profile.alienSaved) he lives on
+   New Home as your helper (alienHere in 08) ---------- */
+function rescueCan(){try{return!!profile.homeBoom&&!profile.alienSaved&&rkFixedKind()==='big';}catch(e){return false;}}
+function rescueStart(F){const al=DEB.alien.o,S=2.2;DEB.freeze=1;scene.attach(al);al.updateMatrixWorld(true);
+  const A0=al.position.clone(),out=A0.clone().sub(F.C).normalize(),u=F.up0.clone().addScaledVector(out,-F.up0.dot(out)).normalize(),side=new V3().crossVectors(u,out).normalize();
+  al.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(u,out),u,out));al.scale.setScalar(S);
+  const rock=new THREE.Mesh(rockGeo(1,7),boomMats.rock);rock.scale.set(1.5,.55,1.3);rock.position.copy(A0).addScaledVector(u,-.45);rock.quaternion.copy(al.quaternion);scene.add(rock);
+  const grass=new THREE.Mesh(rockGeo(1,8),boomMats.grass);grass.scale.set(1.25,.2,1.1);grass.position.copy(A0).addScaledVector(u,-.12);grass.quaternion.copy(al.quaternion);scene.add(grass);
+  /* the rocket, the same size as everything out here, with a flame under it */
+  const rk=new THREE.Group(),rm=rocketModel('big');rk.add(rm);rk.scale.setScalar(S);
+  const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
+  const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);
+  /* the alien's little twin in the upper seat, hidden till he's hopped in */
+  const mini=alienModel();mini.scale.setScalar(.4);mini.position.set(0,RK_UP_Y-.17,.24);mini.visible=false;mini.userData.shadow.visible=false;{const L=[];mini.traverse(o=>{if(o.isLight)L.push(o);});L.forEach(o=>o.parent.remove(o));}rk.add(mini);
+  /* where it stops: beside the rock, its upper porthole at his chest, facing him */
+  const qEnd=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(u,side.clone().negate()),u,side.clone().negate())),
+    P1=A0.clone().addScaledVector(side,3.1).addScaledVector(u,1.05-RK_UP_Y*S),P0=P1.clone().addScaledVector(side,46).addScaledVector(u,10).addScaledVector(out,-14),
+    dir=P1.clone().sub(P0).normalize(),qGo=new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),dir);
+  rk.position.copy(P0);rk.quaternion.copy(qGo);scene.add(rk);
+  F.R={t:0,step:'wave',A0,out,u,side,S,rock,grass,rk,fl:[fl,fl2],mini,qEnd,qGo,P0,P1,cam0:camera.position.clone(),look0:A0.clone()};
+  $('flyCap').innerHTML='He\'s seen you! 👽👋';try{PSND.boing(0);}catch(e){}}
+function rescueCam(F,dt){const X=F.R;X.t+=dt;const t=X.t,al=DEB.alien.o,U=al.userData,sm=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);};
+  const bob=Math.sin(DEB.t*1.3)*.08,mid=X.A0.clone().addScaledVector(X.side,1.6);
+  for(const o of[X.rock,X.grass])o.position.y+=0;/* (the rock keeps still; the alien bobs on it) */
+  const fl=a=>{X.fl.forEach((f,i)=>{f.visible=a>.02;f.scale.set(1,.3+a*(.9+Math.random()*.3),1);f.material.opacity=.85*Math.min(1,a*1.5);});};
+  if(X.step==='wave'){/* waving with both arms, hopping a little */al.position.copy(X.A0).addScaledVector(X.u,Math.abs(Math.sin(t*4))*.25+bob);
+    if(U.arm)U.arm.rotation.x=-2.4+Math.sin(t*9)*.5;if(U.armL)U.armL.rotation.x=-2.4+Math.sin(t*9+2)*.5;
+    const k=sm(t/2.2);camera.position.lerpVectors(X.cam0,X.A0.clone().addScaledVector(X.out,4.2).addScaledVector(X.u,.9),k);camera.up.copy(X.u);camera.lookAt(X.A0.clone().addScaledVector(X.u,.9));
+    fl(0);X.rk.visible=false;if(t>2.6){X.step='come';X.t=0;X.cam0=camera.position.clone();$('flyCap').textContent='Pulling alongside…';try{rengIgnite();rengSet(.8,.6);}catch(e){}}}
+  else if(X.step==='come'){const k=Math.min(1,t/4.2),e=1-Math.pow(1-k,3);X.rk.visible=true;
+    X.rk.position.lerpVectors(X.P0,X.P1,e);X.rk.quaternion.copy(X.qGo).slerp(X.qEnd,sm((k-.45)/.5));fl(k<.75?1:Math.max(0,1-(k-.75)*4));
+    al.position.copy(X.A0).addScaledVector(X.u,Math.abs(Math.sin(t*5))*.2*(1-k)+bob);if(U.arm)U.arm.rotation.x=-2.4+Math.sin(t*9)*.5*(1-k);if(U.armL)U.armL.rotation.x=-2.4+Math.sin(t*9+2)*.5*(1-k);
+    const W=mid.clone().addScaledVector(X.out,11.5).addScaledVector(X.u,2.2);camera.position.lerpVectors(X.cam0,W,sm(t/2));camera.up.copy(X.u);camera.lookAt(mid.clone().addScaledVector(X.u,1.4));
+    if(k>.8&&!X.slow){X.slow=1;try{rengSet(.2,.8);}catch(e){}}
+    if(k>=1){X.step='hop';X.t=0;try{rengStop(.6);PSND.latch(0);}catch(e){}$('flyCap').textContent=profile.alienAnswer==='promise'?'You kept your promise! 👽❤️':'👽🚀🙏';}}
+  else if(X.step==='hop'){/* a crouch, a big springy hop over the gap, a squeeze in through the porthole */
+    X.rk.updateMatrixWorld(true);const W0=X.rk.localToWorld(new V3(0,RK_UP_Y,.46)),k=Math.max(0,(t-.35)/1.15);
+    if(t<.35){al.position.copy(X.A0).addScaledVector(X.u,bob-.1*Math.sin(t/.35*Math.PI));al.scale.set(X.S*1.12,X.S*.8,X.S*1.12);if(U.arm)U.arm.rotation.x=.3;if(U.armL)U.armL.rotation.x=.3;}
+    else if(k<1){if(!X.jumped){X.jumped=1;try{PSND.boing(0);PSND.whoosh(.2);}catch(e){}al.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(X.u,X.side),X.u,X.side));}
+      const p=X.A0.clone().lerp(W0.clone().addScaledVector(X.u,-.6),k).addScaledVector(X.u,Math.sin(k*Math.PI)*1.6);al.position.copy(p);
+      const sq=k>.75?1-(k-.75)/.25*.85:1;al.scale.set(X.S*sq*(k>.75?.7:1),X.S*(k<.2?1.25:1)*Math.max(.15,sq),X.S*sq*(k>.75?.7:1));if(U.arm)U.arm.rotation.x=-2.8;if(U.armL)U.armL.rotation.x=-2.8;}
+    else if(!X.inside){X.inside=1;al.visible=false;X.mini.visible=true;try{PSND.suck(0);PSND.plop(.35);sample('celebration-popper',{at:.6,g:.7});}catch(e){}}
+    camera.position.lerp(mid.clone().addScaledVector(X.out,8.5).addScaledVector(X.u,2.4),Math.min(1,dt*1.5));camera.up.copy(X.u);camera.lookAt(mid.clone().addScaledVector(X.u,1.6));
+    if(X.inside&&t>2.1){X.step='wave2';X.t=0;X.cam0=camera.position.clone();}}
+  else if(X.step==='wave2'){/* a look through the upper porthole: he's in his seat, waving */const W0=X.rk.localToWorld(new V3(0,RK_UP_Y,.46)),M=X.mini.userData;
+    if(M.arm)M.arm.rotation.x=-2.4+Math.sin(t*8)*.5;camera.position.lerpVectors(X.cam0,W0.clone().addScaledVector(X.side,-3.2).addScaledVector(X.u,.2),sm(t/1.6));camera.up.copy(X.u);camera.lookAt(W0);
+    if(t>3.4){X.step='go';X.t=0;X.cam0=camera.position.clone();$('flyCap').textContent='Taking him home…';try{rengIgnite();rengSet(1,1);}catch(e){}}}
+  else if(X.step==='go'){/* off it goes, nose up: you follow it out */const a=Math.min(1,t/1.2);
+    X.rk.position.addScaledVector(X.u,dt*(1+t*t*9));fl(a);camera.lookAt(X.rk.position.clone().addScaledVector(X.u,2.5));
+    if(t>2.4&&!X.done){X.done=1;rescueDone(F);}}}
+function rescueDone(F){profile.alienSaved=1;profile.alienMoved=0;saveProfile();try{xpGain(60);}catch(e){}
+  F.phase='back';F.bt=0;$('fade').style.opacity=1;$('flyCap').textContent='Heading home…';}
+function rescueClean(F){const X=F&&F.R;if(!X)return;for(const o of[X.rk,X.rock,X.grass])scene.remove(o);const al=DEB.alien.o;al.visible=false;al.scale.setScalar(2.2);if(DEB.g)DEB.g.attach(al);DEB.freeze=0;F.R=null;
+  toast('🎉 You rescued the alien! He\'s moved in on New Home, ready to help you build again',true);}
 function debRng(seed){let x=seed>>>0||1;return()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296);}
 function debrisBuild(){const g=new THREE.Group(),rnd=debRng(20261215),Rh=DEB.Rh=10;
   const core=new THREE.Mesh(new THREE.IcosahedronGeometry(Rh*.28,2),new THREE.MeshBasicMaterial({color:0xffa040}));g.add(core);
@@ -129,7 +184,7 @@ function debrisTick(dt){let away=false;try{away=here()!=='home';}catch(e){}const
   if(!want){if(DEB.g)DEB.g.visible=false;return;}if(!DEB.g)debrisBuild();DEB.g.visible=true;DEB.t+=dt;
   DEB.g.position.copy(DEB.at||posOf('home'));DEB.g.scale.setScalar(DEB.sc||1);const aq=DEB.g.userData.axisQ;
   for(const S of DEB.sets){S.P.forEach((b,i)=>{const a=b.a+DEB.t*b.w;_dp.set(Math.cos(a)*b.r,b.y,Math.sin(a)*b.r).applyQuaternion(aq);_dq.setFromAxisAngle(b.ax,DEB.t*b.sp).multiply(b.q);_ds.setScalar(b.s);_dm.compose(_dp,_dq,_ds);S.im.setMatrixAt(i,_dm);});S.im.instanceMatrix.needsUpdate=true;}
-  const A=DEB.alien;if(A){const a=A.a+DEB.t*A.w;A.o.position.set(Math.cos(a)*A.r,Math.sin(DEB.t*.7)*1.2,Math.sin(a)*A.r).applyQuaternion(aq);A.o.rotation.set(Math.sin(DEB.t*.5)*.6,DEB.t*.35,Math.sin(DEB.t*.31)*.5);
+  const A=DEB.alien;if(A&&!DEB.freeze)A.o.visible=!profile.alienSaved;if(A&&!DEB.freeze&&!profile.alienSaved){const a=A.a+DEB.t*A.w;A.o.position.set(Math.cos(a)*A.r,Math.sin(DEB.t*.7)*1.2,Math.sin(a)*A.r).applyQuaternion(aq);A.o.rotation.set(Math.sin(DEB.t*.5)*.6,DEB.t*.35,Math.sin(DEB.t*.31)*.5);
     const U=A.o.userData;if(U.arm)U.arm.rotation.x=-1.6+Math.sin(DEB.t*5)*.6;if(U.armL)U.armL.rotation.x=.4*Math.sin(DEB.t*2.3);if(U.shadow)U.shadow.visible=false;}}
 /* flying over to the debris: up and out to a spot beside it, then a slow circle round it. E takes you back down */
 function startDebrisFlight(){if(!rkInside)return;const eye=camera.position.clone(),up0=eye.clone().normalize();if(!DEB.g)debrisBuild();
@@ -143,13 +198,15 @@ function debrisCam(F,dt){
     F.t=Math.min(1,F.t+dt/F.dur);const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;
     const p=F.path.getPointAt(k);
     const look=new V3(0,0,0).lerp(F.C,Math.min(1,Math.max(0,(F.t-.15)/.5)));camera.position.copy(p);camera.up.copy(F.up0);camera.lookAt(look);
-    if(F.t>=1){F.phase='hold';F.ht=0;$('flyCap').innerHTML='The remains of Provisional Home · <b>Press E to fly back</b>';}}
+    if(F.t>=1){F.phase='hold';F.ht=0;$('flyCap').innerHTML='The remains of Provisional Home · '+(profile.alienSaved?'':rescueCan()?'the alien is still out there… ':(profile.level||0)<3?'the alien is still out there! A level 3 rocket, with room for two, could bring him back · ':'')+'<b>Press E to fly back</b>';}}
   else if(F.phase==='hold'){F.ht+=dt;const rel=F.view.clone().sub(F.C).applyAxisAngle(F.C.clone().normalize(),Math.sin(F.ht*.08)*.6),wide=F.C.clone().add(rel);
     /* after a look at the whole field, the view drifts in to the alien helper, tumbling along with the pieces, the glowing core behind it */
     let k=Math.min(1,Math.max(0,(F.ht-3)/4));k=k*k*(3-2*k);const A=DEB.alien.o.getWorldPosition(new V3()),out=A.clone().sub(F.C).normalize(),near=A.clone().addScaledVector(out,3.4).addScaledVector(F.up0,1);
-    camera.position.lerpVectors(wide,near,k);camera.up.copy(F.up0);camera.lookAt(F.C.clone().lerp(A,k));}
+    camera.position.lerpVectors(wide,near,k);camera.up.copy(F.up0);camera.lookAt(F.C.clone().lerp(A,k));
+    if(F.ht>7.2&&rescueCan()){F.phase='rescue';rescueStart(F);}}
+  else if(F.phase==='rescue'){if(F.R)rescueCam(F,dt);}
   else if(F.phase==='back'){F.bt+=dt;if(F.bt>.7&&!F.done){F.done=1;debrisLand(F);}}}
-function debrisLand(F){flight=null;try{rengStop(.6);}catch(e){}document.body.classList.remove('flying');$('flyV').hidden=true;
+function debrisLand(F){flight=null;rescueClean(F);try{rengStop(.6);}catch(e){}document.body.classList.remove('flying');$('flyV').hidden=true;
   let d=fp?fp.p.clone():new V3(0,1,0);if(F.wreck&&state.items[F.wreck]){const rec=state.items[F.wreck];addObj('items',F.wreck,rec);d=new V3(...rec.p).normalize();}
   const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},200);try{lockPointer();}catch(e){}toast(`Back on ${worldName(here())}`,true);}

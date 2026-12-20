@@ -198,7 +198,7 @@ function rkClimb(){if(!CAB.two||CAB.climb||!rkInside||rkInside.out||ENG.cine)ret
     lo=CK_EYE.clone(),loF=new V3(lad.x,CK_EYE.y-.02,lad.z),hiF=new V3(lad.x,RK_UP_Y0+.42,lad.z),hi=UP_EYE.clone();
   const pts=up?[lo,loF,hiF,hi]:[hi,hiF,loF,lo],y0=rkInside.yaw||0;
   CAB.climb={t0:performance.now(),dur:1900,pts,up,y0,yb:y0>=0?Math.PI:-Math.PI,p0:rkInside.pitch||0};canvas.style.cursor='';CK.hover=null;
-  try{PSND.latch(0);for(let i=0;i<5;i++)sample('impact-light',{at:.45+i*.22,rate:1.1+i*.04,g:.35});PSND.thunk(1.75);}catch(e){}}
+  try{PSND.latch(0);for(let i=0;i<5;i++)sample('impact-light-soft',{at:.45+i*.22,rate:1.1+i*.04,g:.35});PSND.thunk(1.75);}catch(e){}}
 /* while climbing the view turns round to face the ladder, looks up (or down) the hatch, then turns back to the front */
 function rkClimbLook(){const C=CAB.climb;if(!C)return null;const k=Math.min(1,(performance.now()-C.t0)/C.dur);
   if(k>=1){CAB.deck=C.up?1:0;CAB.climb=null;rkInside.yaw=0;rkInside.pitch=C.up?-.3:-.45;renderCock();return null;}
