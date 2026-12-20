@@ -47,7 +47,7 @@ CAT=[
 ('5-talking','alien-speech-bubbles','Each new speech bubble from the alien (it rises with every bubble: here 4 in a row).',2.8,[[k*.7,f"tone({700+k*180},{1100+k*180},.09,'square',.05);tone({900+k*180},{1300+k*180},.08,'square',.04,.1)"] for k in range(4)]),
 ('5-talking','alien-is-happy','You answer the alien kindly (promise / sure): he is touched.',0.5,[[0,"[660,880,990].forEach((f,i)=>tone(f,f,.12,'sine',.05,i*.1))"]]),
 ('5-talking','alien-is-sad','You tell the alien "good luck": he is sad.',0.6,[[0,"tone(520,300,.4,'triangle',.06)"]]),
-('5-talking','alien-whistled-tune','The alien helper whistles this tune while he floats from place to place (full tune).',13.0,None),
+('5-talking','alien-whistled-tune','The alien helper whistles this tune while he floats from place to place (full tune).',9.6,None),
 # --- the rocket ---
 ('6-rocket','climb-in','You climb into the rocket.',0.8,[[0,"PSND.creak(0);PSND.thunk(.1)"]]),
 ('6-rocket','ladder-between-decks','Level 3 rocket: you climb the ladder between the decks.',2.3,[[0,"PSND.latch(0);for(let i=0;i<5;i++)sample('impact-light-soft',{at:.45+i*.22,rate:1.1+i*.04,g:.35});PSND.thunk(1.75)"]]),
