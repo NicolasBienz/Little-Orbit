@@ -49,7 +49,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 
 - 00 renderer, sky · 01 textures · 02 models + item catalog `ITEM_BY` `{id,name,cat,th,price,make(rec)}`, `MODEL`
 - 03 planet, lots, water · 04 world state, saves, `RAD`/`radRec`/`freeOk` (lot collision), fine floor grid (`SUB`)
-- 05 builder camera, tools, object popups, floating 📦/₵ icons · 06 input, HUD, key bindings (I, J, P, Esc...)
+- 05 builder camera, tools, object popups, floating 📦/₵ icons, the wall tool's bouncing comic arrow (`comicArrow`, `markerTick`) · 06 input, HUD, key bindings (I, J, P, Esc...)
 - 07 profile (`profile`, `PKEY`, `MAXLEVEL`), rocket levels/upgrades, hoe · 08 blueprints, alien helper, pins, fish
 - 09 avatars: `newToon`/`toonAnim`/`dressToon`, Guy and Classic, Customize (`#charSet`, `lookGroups`)
 - 10 pentagon grid, bridges, storage · 11 walking (`fp`), first/third person, sitting, `fpInteract` (E)
