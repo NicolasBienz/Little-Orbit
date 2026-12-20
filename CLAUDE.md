@@ -207,6 +207,15 @@ normalises the peak and writes the mp3s. Add a sound to the catalogue when you a
 - Exposure read-back is asynchronous (PBO + fence in `litMeasure`); a plain readPixels stalled the CPU on the GPU every 15 frames.
 - `updateBpTip` limits `ray.far` to 6.5 m. Profile JS per frame with /tmp/tests/prof.py (wraps named functions, ms/frame).
 
+## Looking good from far away
+
+- SMAA at the end of the composer (`smaa` in 00, off on Low): the composer's buffers have no multisampling.
+- Planet shader: `fw` = metres per pixel (`fwidth(vP)`); fine patterns (grass texture `gt`, the fast `b` pattern, noir hatching and tufts, ore)
+  fade to their average as `fw` grows (`fine`, `mid`), so distance gives a smooth colour instead of grain. Water does the same (`rf`) and works
+  out its view direction in world space (`vWp`, `vCen`, `cameraPosition`) so far copies reflect correctly.
+- Sky snapshots of other planets (`snapMini`): 512 px with mipmaps and anisotropy (they sparkled when shown smaller than the snapshot).
+- Ground textures get the maximum anisotropic filtering (13e).
+
 ## Traps already hit
 
 - Files run in order, so a top-level `const` used from an earlier file's top level throws (TDZ). Use `var`, a

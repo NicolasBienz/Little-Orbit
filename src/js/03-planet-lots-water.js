@@ -89,9 +89,12 @@ ${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,v
   vec3 tn=n;float hh=0.;if(uHN>0){vec3 ax=abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),t1=normalize(cross(n,ax)),t2=cross(n,t1);float ee=.35/uR;vec3 n1=normalize(n+t1*ee),n2=normalize(n+t2*ee);
    hh=hillH(n);vec3 P0=n*(uR+hh),P1=n1*(uR+hillH(n1)),P2=n2*(uR+hillH(n2));tn=normalize(cross(P1-P0,P2-P0));if(dot(tn,n)<0.)tn=-tn;}
   float d=max(dot(tn,normalize(uLight)),0.)*planetShadow(vW,n);
-  float a=sin(vP.x*.9+sin(vP.y*.7)*2.)*sin(vP.z*.8+sin(vP.x*.6)*2.)*.5+.5,b=sin(vP.x*3.1+vP.y*2.3)*sin(vP.z*2.7-vP.y*1.9)*.5+.5;
+  /* far away a pixel covers metres of ground: fine patterns (grass blades, ripples, ink hatching, gravel) are faded to their average
+     before they break up into grain and shimmer. fw = metres per pixel here */
+  float fw=length(fwidth(vP)),fine=1.-smoothstep(.08,.45,fw),mid=1.-smoothstep(.4,2.,fw);
+  float a=sin(vP.x*.9+sin(vP.y*.7)*2.)*sin(vP.z*.8+sin(vP.x*.6)*2.)*.5+.5,b=mix(.5,sin(vP.x*3.1+vP.y*2.3)*sin(vP.z*2.7-vP.y*1.9)*.5+.5,mid);
   vec3 cy=vec3(.04,.044,.064)*(.85+.3*a)*(.9+.15*b)*(.55+1.3*d);
-  vec3 gt=tri(vP,n,.42)*.65+tri(vP*1.0,n,.11)*.35;gt=pow(gt,vec3(2.2));
+  vec3 gt=tri(vP,n,.42)*.65+tri(vP*1.0,n,.11)*.35;gt=pow(gt,vec3(2.2));gt=mix(uGMean,gt,fine*.85+.15*mid);
   vec3 gr=mix(vec3(.13,.33,.08),vec3(.21,.44,.11),a)*(.9+.18*b)*(.45+.9*d);gr*=mix(vec3(1.),gt/uGMean,.75)*1.25;
   if(uDry>.5){/* Sparta: sun-baked ochre earth, patches of dry straw-coloured grass, pale stony streaks */
    float pg=smoothstep(.48,.72,fbm3(vP*.06)),st=smoothstep(.62,.8,fbm3(vP*.21+vec3(7.)));
@@ -100,7 +103,7 @@ ${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,v
   if(uMine>.5){/* the mining planet: gravel and packed dirt on the flat, bare layered rock on the slopes and hill tops, rusty ore streaks */
    float sl=1.-dot(tn,n),rk=clamp(smoothstep(.1,.32,sl)+smoothstep(2.,9.,hh)*.55,0.,1.),strata=.5+.5*sin(hh*3.1+fbm3(vP*.4)*3.);
    vec3 grav=mix(vec3(.4,.35,.29),vec3(.52,.46,.38),a)*(.85+.25*b)*mix(vec3(1.),gt/uGMean,.35),rock=mix(vec3(.38,.36,.35),vec3(.55,.5,.45),strata)*(.85+.3*fbm3(vP*1.7));
-   float ore=smoothstep(.72,.82,fbm3(vP*.9+vec3(3.)))*rk;vec3 col=mix(grav,rock,rk);col=mix(col,vec3(.75,.36,.12),ore*.8);
+   float ore=smoothstep(.72,.82,fbm3(vP*.9+vec3(3.)))*rk*mid;vec3 col=mix(grav,rock,rk);col=mix(col,vec3(.75,.36,.12),ore*.8);
    gr=col*(.42+.95*d);}
   if(uDesert>.5){/* the city planet: nothing but street. Five avenues circle it (the same axes as CITY_AVE in 13c): wet
      asphalt with a double yellow middle line, dashed white lanes, kerbs and wide pavements; between them concrete paving
@@ -132,23 +135,24 @@ ${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,v
   vec3 kerb=vec3(.12,.13,.16)*(.6+d);cy=mix(cy,kerb*mix(.4,1.,fade),smoothstep(.4,.25,wd));
   if(uNoir>.5){/* ink and paper: off-white ground, hatching where the light falls away, little ink tufts, a bold ink shoreline */
    vec3 q=vP*2.6;float h1=smoothstep(.62,.7,fract(q.x+q.y*.6+q.z*.3)),h2=smoothstep(.62,.7,fract(-q.x*.4+q.y+q.z*.8));
+   /* hatching too fine for the pixels turns into its average grey instead of a speckle */float hf=1.-smoothstep(.06,.25,fw);h1=mix(.3,h1,hf);h2=mix(.3,h2,hf);
    float ink=0.;ink=max(ink,h1*(1.-smoothstep(.35,.6,d)));ink=max(ink,h2*(1.-smoothstep(.12,.3,d)));
-   vec3 cl=floor(vP*5.);float r=fract(sin(dot(cl,vec3(12.9898,78.233,37.719)))*43758.5453);vec3 lp=fract(vP*5.)-.5;ink=max(ink,step(.93,r)*smoothstep(.06,.02,abs(lp.x+lp.z*.3))*step(abs(lp.y),.35));
+   vec3 cl=floor(vP*5.);float r=fract(sin(dot(cl,vec3(12.9898,78.233,37.719)))*43758.5453);vec3 lp=fract(vP*5.)-.5;ink=max(ink,step(.93,r)*smoothstep(.06,.02,abs(lp.x+lp.z*.3))*step(abs(lp.y),.35)*(1.-smoothstep(.03,.12,fw)));
    float paper=.9+.06*b;vec3 col=vec3(paper*(1.-.88*ink));
-   col=mix(col,vec3(.14)*(1.-.5*h1),smoothstep(.02,-.04,wd));col=mix(col,vec3(.03),smoothstep(.07,.0,abs(wd-.01)));
+   col=mix(col,vec3(.14)*(1.-.5*h1),smoothstep(.02,-.04,wd));col=mix(col,vec3(.03),smoothstep(.07+fw*.02,.0,abs(wd-.01)));
    gl_FragColor=vec4(col,1.);return;}
   gl_FragColor=vec4(mix(cy,gr,uEarth),1.);}`});
 /* the water surface: a see-through shell that only draws over water, clearer in the shallows, darker where the bed is deep */
 const waterMat=new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite:false,
- vertexShader:`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`${WG}varying vec3 vP;
- void main(){vec3 n=normalize(vP);float wd=waterD(n);float dp=wDepth(wd,n)-WL;if(dp<=0.)discard;float k=1.-exp(-dp*.32),d=max(dot(n,normalize(uLight)),0.),sh=ripple(vP);
+ vertexShader:`varying vec3 vP,vWp,vCen;void main(){vP=position;vWp=(modelMatrix*vec4(position,1.)).xyz;vCen=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`${WG}varying vec3 vP,vWp,vCen;
+ void main(){vec3 n=normalize(vP);float wd=waterD(n);float dp=wDepth(wd,n)-WL;if(dp<=0.)discard;float fw=length(fwidth(vP)),rf=1.-smoothstep(.1,.6,fw);float k=1.-exp(-dp*.32),d=max(dot(n,normalize(uLight)),0.),sh=mix(.45,ripple(vP),rf);
   if(uNoir>.5){/* an ink lake: near-black, with white cartoon ripple lines */float l=smoothstep(.6,.78,sh);gl_FragColor=vec4(vec3(.05)+vec3(.85)*l,.9);return;}
   vec3 e=mix(vec3(.35,.7,.72),vec3(.03,.18,.36),k)*(.6+.6*d)+vec3(.6,.8,.9)*sh*sh*.16;
   /* reflections (13e): the sky's colour, stronger at grazing angles (Fresnel), and the sun's glint off the ripples */
-  vec3 V=normalize(uCamP-vP),Nw=normalize(n+(vec3(sin(vP.x*3.+uTime*1.3),0.,cos(vP.z*3.1-uTime*1.1))*.035+vec3(0.,sin(vP.y*2.7+uTime),0.)*.02)*(1.-abs(dot(n,vec3(0.,1.,0.)))*.0)) ;
-  float fr=.03+.97*pow(1.-max(dot(V,Nw),0.),5.);vec3 Rf=reflect(-V,Nw);float gl=pow(max(dot(Rf,normalize(uSunDir)),0.),180.)*smoothstep(-.05,.15,dot(n,normalize(uSunDir)));
-  e=mix(e,uHzC*1.05,fr*.75)+vec3(1.,.95,.85)*gl*2.2;
+  /* in world space, so far copies of planets in the sky reflect the right way too */vec3 nW=normalize(vWp-vCen),V=normalize(cameraPosition-vWp),Nw=normalize(nW+(vec3(sin(vP.x*3.+uTime*1.3),0.,cos(vP.z*3.1-uTime*1.1))*.035+vec3(0.,sin(vP.y*2.7+uTime),0.)*.02)*rf);
+  float fr=.03+.97*pow(1.-max(dot(V,Nw),0.),5.);vec3 Rf=reflect(-V,Nw);float gl=pow(max(dot(Rf,normalize(uSunDir)),0.),180.)*smoothstep(-.05,.15,dot(nW,normalize(uSunDir)))*rf;
+  e=mix(e,uHzC*1.05,fr*.6)+vec3(1.,.95,.85)*gl*2.2;
   vec3 c=mix(vec3(.02,.06,.09),vec3(0.,.008,.025),k)+vec3(.05,.25,.35)*sh*sh*.25;float rim=smoothstep(.25,.02,dp);c+=vec3(.1,.9,1.)*1.6*rim;
   gl_FragColor=vec4(mix(c,e,uEarth),mix(min(1.,.06+sh*sh*.06+.55*k+fr*.55+gl),max(mix(.45,.97,k),rim),1.-uEarth));}`});
 const water=new THREE.Mesh(new THREE.BufferGeometry(),waterMat);water.renderOrder=1;

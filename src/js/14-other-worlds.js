@@ -208,7 +208,7 @@ const miniSpin=new THREE.Quaternion();
    The planets in the sky are a flat snapshot (one draw call each), retaken every 2 minutes. The real copy is only in the scene
    while you look through the telescope or fly, so the hundreds of objects on it cost nothing the rest of the time. */
 /* each world's snapshot is retaken every MINI_EVERY seconds (their own timers, so not all at once) */
-var MINI_EVERY=20,miniWait=1e9,miniWasReal=false;const IMP_RES=384;
+var MINI_EVERY=20,miniWait=1e9,miniWasReal=false;const IMP_RES=512;
 function friendStep(dt){const t=clock.elapsedTime;const real=!!scope||!!flight;if(miniWasReal&&!real)for(const m of minis.values())m.snapT=1e9;miniWasReal=real;
   const T=orbNow();orbTick();
   for(const m of minis.values()){const g=m.g,U2=g.userData.U;/* where it is on its orbit, how it's turned on its axis */g.position.copy(posOf(m.id));g.quaternion.copy(orbSpin(m.id,T));if(m.imp)impPose(m);
@@ -229,7 +229,8 @@ function snapMini(m){const g=m.g;if(g.parent!==scene)scene.add(g);g.updateMatrix
   const rb=m.sph.radius,c=g.position.clone().add(m.sph.center),dir=g.position.clone().negate().normalize();
   const oc=new THREE.OrthographicCamera(-rb,rb,rb,-rb,.1,rb*8);oc.position.copy(c).addScaledVector(dir,rb*3);
   oc.up.copy(Math.abs(dir.y)>.95?new V3(1,0,0):new V3(0,1,0));oc.lookAt(c);oc.layers.set(SCOPE_L);oc.updateMatrixWorld();
-  if(!m.rt){m.rt=new THREE.WebGLRenderTarget(IMP_RES,IMP_RES,{samples:4});}
+  /* mipmaps: shown smaller than the snapshot, it was sampled without them and sparkled */
+  if(!m.rt){m.rt=new THREE.WebGLRenderTarget(IMP_RES,IMP_RES,{samples:4,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});m.rt.texture.anisotropy=renderer.capabilities.getMaxAnisotropy();}
   const bg=scene.background,cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha(),prev=renderer.getRenderTarget();
   scene.background=null;renderer.setClearColor(0x000000,0);renderer.setRenderTarget(m.rt);renderer.clear();
   try{renderer.render(scene,oc);}finally{renderer.setRenderTarget(prev);renderer.setClearColor(cc,ca);scene.background=bg;}

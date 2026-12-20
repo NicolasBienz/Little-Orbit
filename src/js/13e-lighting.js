@@ -29,7 +29,7 @@ function gfxApply(){GFX.P=GFX_Q[GFX.q];const P=GFX.P;
   /* the lamp pool: a fixed number of lights (changing the count recompiles every shader, so only here) */
   while(LIT.pool.length<P.lamps){const l=new THREE.PointLight(0xffc27a,0,7,2);l.visible=true;scene.add(l);LIT.pool.push(l);}
   while(LIT.pool.length>P.lamps){const l=LIT.pool.pop();scene.remove(l);l.dispose&&l.dispose();}
-  farBlur.uniforms.uAOOn.value=P.ao?1:0;farBlur.uniforms.uShaftN.value=P.shaft;}
+  farBlur.uniforms.uAOOn.value=P.ao?1:0;farBlur.uniforms.uShaftN.value=P.shaft;smaa.enabled=P.sh>0;/* anti-aliasing from Medium up */}
 /* ---- setup ---- */
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 /* the shadow map is drawn once a frame (lightTick asks for it), not again for every other render (minimap, hands, previews) */
@@ -38,6 +38,8 @@ sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;sun.shadow.camera.near=.5;
 LIT.hemi=new THREE.HemisphereLight(0xbfdfff,0x3d6a28,.8);scene.add(LIT.hemi);
 for(const o of[sunBall,moon])o.userData.noShadow=1;
 gfxApply();
+/* the ground's textures seen at a slant: anisotropic filtering keeps them sharp instead of smearing or sparkling */
+try{const an=renderer.capabilities.getMaxAnisotropy();for(const t of[grassTex,sandTex])if(t){t.anisotropy=an;t.needsUpdate=true;}}catch(e){}
 /* ---- which things cast and catch shadows ----
    every mesh that is lit and solid casts and catches; ink outlines (back faces), see-through and glowing (additive) things
    don't cast; custom-shader things (planet, water, sky) are left alone. New things are picked up by a sweep twice a second */

@@ -4,6 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -85,6 +86,9 @@ farBlur.render=function(r,wb,rb,dt,m){const U=this.uniforms;U.tDepth.value=rb.de
 composer.addPass(farBlur);
 
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.6,0.5,0.82);composer.addPass(bloom);composer.addPass(new OutputPass());
+/* anti-aliasing (SMAA) on the finished picture: the composer's buffers have no multisampling, so every edge (shorelines,
+   outlines, silhouettes) came out jagged. Off on the Low setting (13e gfxApply) */
+const smaa=new SMAAPass(innerWidth*renderer.getPixelRatio(),innerHeight*renderer.getPixelRatio());composer.addPass(smaa);
 const amb=new THREE.AmbientLight(0xffffff,1);scene.add(amb);
 const sun=new THREE.DirectionalLight(0xffffff,2);scene.add(sun,sun.target);
 const rim=new THREE.DirectionalLight(0xffffff,.6);scene.add(rim,rim.target);
