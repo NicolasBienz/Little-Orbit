@@ -198,6 +198,15 @@ They're rendered from the game's own sound code: `tools/sfx/catalogue.py` lists 
 `python3 tools/sfx/render.py` (test server on :8765 running) plays each into an OfflineAudioContext (suspend/resume for timed steps),
 normalises the peak and writes the mp3s. Add a sound to the catalogue when you add one to the game, then re-render and rebuild the README.
 
+## Performance notes
+
+- The shadow map is drawn once a frame (`renderer.shadowMap.autoUpdate=false`, `needsUpdate` set in `lightTick`); with autoUpdate on, every other
+  `renderer.render` of a scene with lights (minimap, previews) redrew it.
+- The minimap (`renderMap`, 08) renders into `MAPRT.rt` every 4th frame and is pasted in between; `mapCam.far` 80, not through the planet.
+- `planet.raycast` is an exact sphere test (03): the CPU mesh is a plain sphere, and testing its ~200k triangles cost milliseconds per aim ray.
+- Exposure read-back is asynchronous (PBO + fence in `litMeasure`); a plain readPixels stalled the CPU on the GPU every 15 frames.
+- `updateBpTip` limits `ray.far` to 6.5 m. Profile JS per frame with /tmp/tests/prof.py (wraps named functions, ms/frame).
+
 ## Traps already hit
 
 - Files run in order, so a top-level `const` used from an earlier file's top level throws (TDZ). Use `var`, a

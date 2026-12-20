@@ -41,6 +41,8 @@ function farRocket(){const h=ray.intersectObjects([groups.items,groups.walls,pla
 const LMB_ICON='<svg viewBox="0 0 16 22" aria-label="Left mouse button"><rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="#dbeeff" stroke-width="1.5"/><path d="M8 1.2A6.8 6.8 0 0 0 1.2 8V9H8Z" fill="#8fd0ff"/><line x1="8" y1="1" x2="8" y2="9" stroke="#dbeeff" stroke-width="1.2"/><line x1="1" y1="9" x2="15" y2="9" stroke="#dbeeff" stroke-width="1.2"/></svg>';
 const RMB_ICON='<svg viewBox="0 0 16 22" aria-label="Right mouse button"><rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="#dbeeff" stroke-width="1.5"/><path d="M8 1.2A6.8 6.8 0 0 1 14.8 8V9H8Z" fill="#8fd0ff"/><line x1="8" y1="1" x2="8" y2="9" stroke="#dbeeff" stroke-width="1.2"/><line x1="1" y1="9" x2="15" y2="9" stroke="#dbeeff" stroke-width="1.2"/></svg>';
 function updateBpTip(dt){bpTipT-=dt;if(bpTipT>0)return;bpTipT=.15;const el=$('bpTip');if(!fp){el.classList.remove('on');return;}
+  /* only things within reach are worth testing: a short ray skips everything else by its bounding sphere */const f0=ray.far;ray.far=6.5;try{updateBpTip0(el);}finally{ray.far=f0;}}
+function updateBpTip0(el){
   {const fx=typeof facNear==='function'&&facNear();if(fx){el.innerHTML=fx.kind==='fab'?`<b>Fabricator</b> · making ${FAC_GOODS[fx.rec.recipe||'planks'].n.toLowerCase()}<div class="keys"><span><kbd>E</kbd>Choose what it makes</span></div>`:`<b>Loader</b> · loading ${(FAC_GOODS[fx.rec.res||'stone'].n).toLowerCase()}<div class="keys"><span><kbd>E</kbd>Choose what it loads</span></div>`;el.classList.add('on');return;}}
   aimCenter();const B=bpAt(5);if(!B){
     /* the monkey: aim at him and his name shows */
@@ -261,12 +263,19 @@ function updatePinHud(){const box=$('pinHud');if(!fp||!state){if(box.childElemen
     el.style.left=((x+1)/2*W)+'px';el.style.top=((1-y)/2*H)+'px';el.style.opacity=dist<1.2?.35:1;});}
 /* the map: the planet seen from straight above you, your heading pointing up, like holding a map in Minecraft */
 const mapCam=new THREE.OrthographicCamera(-10,10,10,-10,.1,500);let mapBig=false;
+var MAPRT={rt:null,n:0};
 function renderMap(){if(!fp)return;const el=$('minimap'),r=el.getBoundingClientRect(),bw=4,w=r.width-2*bw,h=r.height-2*bw;if(w<10)return;
   const sz=mapBig?Math.min(R*1.08,80):Math.min(R*1.08,18);mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
   mapCam.position.copy(fp.p).multiplyScalar(R+40);mapCam.up.copy(fp.f);mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
-  const cv=clouds.visible,av=atmo.visible,pv=pinG.visible;clouds.visible=atmo.visible=pinG.visible=false;
-  const x=r.left+bw,y=innerHeight-(r.top+bw)-h;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(scene,mapCam);
-  renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);clouds.visible=cv;atmo.visible=av;pinG.visible=pv;
+  /* the map is drawn into its own small picture every 4th frame (it was a second full render of the world every frame) and pasted
+     onto the screen in between; it looks 40 m down and a little past the ground, not through the planet to the far side */
+  mapCam.far=80;mapCam.updateProjectionMatrix();const pr=renderer.getPixelRatio(),W=Math.round(w*pr),H=Math.round(h*pr);
+  if(!MAPRT.rt||MAPRT.rt.width!==W||MAPRT.rt.height!==H){if(MAPRT.rt)MAPRT.rt.dispose();MAPRT.rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType});MAPRT.n=0;
+    if(!MAPRT.q){MAPRT.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({depthTest:false,depthWrite:false}));MAPRT.s=new THREE.Scene();MAPRT.s.add(MAPRT.q);MAPRT.c=new THREE.OrthographicCamera(-1,1,1,-1,0,1);}MAPRT.q.material.map=MAPRT.rt.texture;MAPRT.q.material.needsUpdate=true;}
+  if((MAPRT.n++)%4===0){const cv=clouds.visible,av=atmo.visible,pv=pinG.visible;clouds.visible=atmo.visible=pinG.visible=false;const prev=renderer.getRenderTarget();
+    renderer.setRenderTarget(MAPRT.rt);renderer.render(scene,mapCam);renderer.setRenderTarget(prev);clouds.visible=cv;atmo.visible=av;pinG.visible=pv;}
+  const x=r.left+bw,y=innerHeight-(r.top+bw)-h,ac=renderer.autoClear;renderer.autoClear=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(MAPRT.s,MAPRT.c);
+  renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);renderer.autoClear=ac;
   const box=$('mmPins'),L=pinList();if(box.childElementCount!==L.length)box.innerHTML=L.map(q=>`<div class="mmPin${q.icon?' e':''}" style="background:${pinCol(q)}">${q.icon||''}</div>`).join('');
   L.forEach((q,i)=>{const d=new V3(...q.p).normalize(),v=d.clone().multiplyScalar(R).project(mapCam);let px=v.x,py=v.y;const far=d.dot(fp.p)<0,m=Math.max(Math.abs(px),Math.abs(py))/.9;
     if(far||m>1){const t=Math.hypot(px,py)||1;const dir2=far?[px/t||0,py/t||1]:[px,py];const k=.9/Math.max(Math.abs(dir2[0]),Math.abs(dir2[1]));px=dir2[0]*k;py=dir2[1]*k;}

@@ -13,7 +13,7 @@
    - post (farBlur in 00): ambient occlusion from the depth buffer (half resolution, blurred keeping edges), haze with distance
      in the sky's colour, light shafts round the sun, and exposure that adapts to a measured average brightness.
    Quality (GFX, Settings): low / medium / high / ultra */
-var GFX_Q={low:{sh:0,ao:0,shaft:0,lamps:2,pr:1},medium:{sh:1024,ao:8,shaft:12,lamps:3,pr:1.5},high:{sh:2048,ao:12,shaft:20,lamps:4,pr:2},ultra:{sh:4096,ao:16,shaft:28,lamps:6,pr:2}};
+var GFX_Q={low:{sh:0,ao:0,shaft:0,lamps:2,pr:1},medium:{sh:1024,ao:8,shaft:12,lamps:3,pr:1.5},high:{sh:2048,ao:12,shaft:20,lamps:4,pr:1.5},ultra:{sh:4096,ao:16,shaft:28,lamps:6,pr:2}};
 var GFX={q:'high',P:null};
 var LIT={th:null,base:null,hemi:null,pool:[],env:null,envUp:new THREE.Vector3(),envT:-99,envDay:-1,pm:null,envScene:null,envMat:null,sweepT:0,lampT:0,lamps:[],
   exp:1,expT:1,lumRT:null,lumBuf:null,lumQ:null,lumN:0,dayK:1,up:new THREE.Vector3(0,1,0)};
@@ -32,6 +32,8 @@ function gfxApply(){GFX.P=GFX_Q[GFX.q];const P=GFX.P;
   farBlur.uniforms.uAOOn.value=P.ao?1:0;farBlur.uniforms.uShaftN.value=P.shaft;}
 /* ---- setup ---- */
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+/* the shadow map is drawn once a frame (lightTick asks for it), not again for every other render (minimap, hands, previews) */
+renderer.shadowMap.autoUpdate=false;
 sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;sun.shadow.camera.near=.5;
 LIT.hemi=new THREE.HemisphereLight(0xbfdfff,0x3d6a28,.8);scene.add(LIT.hemi);
 for(const o of[sunBall,moon])o.userData.noShadow=1;
@@ -82,8 +84,14 @@ function litLamps(dt){const P=GFX.P,t=performance.now()/1000;if(t-LIT.lampT>.5){
 function litMeasure(tex){if(!LIT.lumRT){LIT.lumRT=new THREE.WebGLRenderTarget(16,16,{type:THREE.FloatType,depthBuffer:false});LIT.lumBuf=new Float32Array(16*16*4);
     LIT.lumQ=new FullScreenQuadLite(new THREE.ShaderMaterial({uniforms:{tD:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader:`uniform sampler2D tD;varying vec2 vUv;void main(){float s=0.;for(int i=0;i<4;i++)for(int j=0;j<4;j++){vec3 c=texture2D(tD,vUv+(vec2(i,j)-1.5)/64.).rgb;s+=log(dot(c,vec3(.2126,.7152,.0722))+.0005);}gl_FragColor=vec4(s/16.,0.,0.,1.);}`}));}
+  /* read back without waiting: the pixels go into a buffer on the graphics card, and a fence says when they're there; reading
+     them straight away (readPixels) made the processor sit and wait for the whole frame to finish, a stutter every 15 frames */
+  const gl=renderer.getContext();
+  if(LIT.fence){const st=gl.clientWaitSync(LIT.fence,0,0);if(st===gl.TIMEOUT_EXPIRED)return;gl.deleteSync(LIT.fence);LIT.fence=null;
+    try{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,LIT.pbo);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,LIT.lumBuf);let s=0;for(let i=0;i<256;i++)s+=LIT.lumBuf[i*4];if(isFinite(s))LIT.avg=Math.exp(s/256);}catch(e){}finally{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);}return;}
+  if(!LIT.pbo){LIT.pbo=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,LIT.pbo);gl.bufferData(gl.PIXEL_PACK_BUFFER,16*16*4*4,gl.STREAM_READ);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);}
   LIT.lumQ.material.uniforms.tD.value=tex;const prev=renderer.getRenderTarget();renderer.setRenderTarget(LIT.lumRT);LIT.lumQ.render(renderer);
-  try{renderer.readRenderTargetPixels(LIT.lumRT,0,0,16,16,LIT.lumBuf);let s=0;for(let i=0;i<256;i++)s+=LIT.lumBuf[i*4];LIT.avg=Math.exp(s/256);}catch(e){}
+  try{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,LIT.pbo);gl.readPixels(0,0,16,16,gl.RGBA,gl.FLOAT,0);LIT.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();}catch(e){}finally{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);}
   renderer.setRenderTarget(prev);}
 function FullScreenQuadLite(mat){const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat),c=new THREE.OrthographicCamera(-1,1,1,-1,0,1);this.material=mat;this.render=r=>r.render(m,c);}
 var LIT_KEY={earth:.2,desert:.075,cyber:.05,noir:.3};
@@ -108,7 +116,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
     const a=focus.dot(rt),b=focus.dot(u2),sf=focus.clone().addScaledVector(rt,Math.round(a/tx)*tx-a).addScaledVector(u2,Math.round(b/tx)*tx-b);
     sun.target.position.copy(sf);sun.position.copy(sf).addScaledVector(sunDir,D);sun.castShadow=true;}
   else sun.castShadow=false;
-  sun.target.updateMatrixWorld();sun.updateMatrixWorld();planetMat.uniforms.uLight.value.copy(sunDir);
+  sun.target.updateMatrixWorld();sun.updateMatrixWorld();planetMat.uniforms.uLight.value.copy(sunDir);renderer.shadowMap.needsUpdate=true;
   /* the planet ground's own copy of the shadow map (filled after this frame's shadow pass: one frame behind, unnoticeable) */
   const WUu=planetMat.uniforms;WUu.uHzC.value.copy(scene.background).lerp(new THREE.Color(1,1,1),.2);WUu.uSunDir.value.copy(sunDir);WUu.uCamP.value.copy(camera.position);if(WUu.uShOn){const m=sun.shadow.map;WUu.uShOn.value=sun.castShadow&&m?1:0;if(m){WUu.uShMap.value=m.texture;WUu.uShM.value.copy(sun.shadow.matrix);WUu.uShTx.value=1/P.sh;}}
   /* reflections */
