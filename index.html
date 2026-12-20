@@ -3837,7 +3837,7 @@ const BS_ARM=[[0,.06,.8,.06],[.3,.38,.64,.08],[.55,.15,.36,.22],[.75,.08,.52,.14
 const BS_LEG=[[0,.06,-.48,-.02],[.45,.07,-.46,-.02],[.68,.2,-.2,-.22],[.83,.36,-.42,-.06],[1,.06,-.48,-.02]];
 function bsKey(K,p){for(let i=0;i<K.length-1;i++)if(p<=K[i+1][0]){const a=K[i],b=K[i+1],t=(p-a[0])/(b[0]-a[0]),e=t*t*(3-2*t);return[a[1]+(b[1]-a[1])*e,a[2]+(b[2]-a[2])*e,a[3]+(b[3]-a[3])*e];}return K[0].slice(1);}
 function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleAnim(T,dt,st);return;}T.t+=dt;const z=st.zen||0;   /* z: meditating (Esc menu, 12x), 0 to 1 */const roll=st.roll,wall=st.wall||0,flip=roll!=null?roll:st.flip,sp=st.swim?0:wall?1:st.speed,air=st.air&&!st.swim&&!wall;
-  T.ph+=dt*(st.swim?5:4+sp*7)*Math.max(sp,st.swim?.6:.0001);const s=Math.sin(T.ph),c=Math.cos(T.ph);
+  T.ph+=dt*(st.swim?5:(4+sp*7)*1.5)*Math.max(sp,st.swim?.6:.0001);   /* steps 50% quicker than they were, so the feet keep up with the ground */const s=Math.sin(T.ph),c=Math.cos(T.ph);
   /* landing squash: a spring on the body's height scale */
   if(T.air&&!air){T.sqv-=2.6;}T.air=air;
   const sqT=air?(st.vy>0?1.16:1.06):1+(sp>.05?.04*Math.abs(c):.025*Math.sin(T.t*2.4));
@@ -4408,7 +4408,7 @@ function aimCenter(){ndc.set(0,0);ray.setFromCamera(ndc,camera);if(fp&&fp.tp)ray
 function avatarUpdate(dt){autoDoors();boardTick(dt);if(fp&&fp.dive)return;if(fp&&fp.emote!=null){fp.emote+=dt;if(fp.emote>2.45)fp.emote=null;}const on=!!fp&&!fp.inRocket&&!flight&&(!!fp.tp||fp.emote!=null||camBlendAv()||ZEN.k>0);avatar.visible=on;if(!on)return;const up=fp.up||fp.p,fw=(fp.sit?fp.sit.f:fp.f).clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(up,fw);
   avatar.position.copy(fp.p).multiplyScalar(R+fp.y);avatar.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));
   if(fp.board){avatar.rotateZ(BOARD.bank*.7);avatar.rotateX(.12);}   /* surfing it: leaning forward and into the turns */
-  const moved=lastP.distanceTo(fp.p)*R/Math.max(dt,1e-3);lastP.copy(fp.p);const sp=Math.min(1,moved/3);walkPh+=dt*(fp.swim?4:8)*Math.max(sp,fp.swim?.3:0);
+  const moved=lastP.distanceTo(fp.p)*R/Math.max(dt,1e-3);lastP.copy(fp.p);const sp=Math.min(1,moved/3);walkPh+=dt*(fp.swim?4:12)*Math.max(sp,fp.swim?.3:0);
   if(TOON.tpl){if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);TOON.av.root.position.y=zenLift();toonAnim(TOON.av,dt,zenSt({board:!!fp.board,sit:!!fp.sit,headYaw:fp.sit?Math.max(-Math.PI/2,Math.min(Math.PI/2,sitLookYaw())):0,headPitch:fp.sit?fp.pitch:0,speed:fp.sit||fp.board?0:sp,air:!!fp.jy&&!fp.swim,vy:fp.vy||0,swim:!!fp.swim,under:!!fp.under,wall:fp.wr?-Math.sign(fp.wr.n.dot(rt))||1:0,flip:fp.flipT,roll:fp.roll?Math.min(1,fp.roll.t/ROLL_T):null,emote:fp.emote}));return;}
   const U=avatar.userData,sw=Math.sin(walkPh)*(fp.swim?.9:.7)*Math.max(sp,fp.swim?.4:0);U.legL.rotation.x=sw;U.legR.rotation.x=-sw;U.armL.rotation.x=fp.swim?-2.2+Math.sin(walkPh)*.8:-sw*.8;U.armR.rotation.x=fp.swim?-2.2-Math.sin(walkPh)*.8:sw*.8;
   const has=profile.outfit==='leaf';U.leaf.visible=U.vine.visible=has;}
@@ -6369,7 +6369,7 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   const jumping=!!st.air&&st.flip==null&&st.roll==null&&!st.swim&&!st.sit;T.air+=((jumping?1:0)-T.air)*Math.min(1,dt*(jumping?16:22));
   if(jumping){T.airT=(T.airT||0)+dt;}else{if((T.airT||0)>.12&&!st.swim&&st.flip==null)T.land=1;T.airT=0;}
   T.jv+=((jumping?Math.max(-1,Math.min(1,(st.vy||0)/5)):0)-(T.jv||0))*Math.min(1,dt*12)||0;
-  T.amp+=((sp>.05&&!jumping?Math.min(1,sp/3+.35):0)-T.amp)*Math.min(1,dt*(jumping?14:8));T.ph+=dt*(2.25+sp*2.3)*(sp>.05&&!jumping?1:0);
+  T.amp+=((sp>.05&&!jumping?Math.min(1,sp/3+.35):0)-T.amp)*Math.min(1,dt*(jumping?14:8));T.ph+=dt*(2.25+sp*2.3)*1.5*(sp>.05&&!jumping?1:0);
   T.sit+=((st.sit?1:0)-T.sit)*Math.min(1,dt*10);T.swim+=((st.swim?1:0)-T.swim)*Math.min(1,dt*4);
   littleSwim(T,dt,st);
   const walk=T.amp*(1-T.sit)*(1-T.swim),s=Math.sin(T.ph),c=Math.cos(T.ph);
