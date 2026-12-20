@@ -78,6 +78,7 @@ function alienTick(){const q=alienQ(),A=state.alien;let changedAny=false;
    ground shadow. arm/armL are kept as stand-ins (the model's arms are part of it) */
 const ALIEN_H=.85;
 loadModel('alien','alien.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();
+  /* the unwrap splits him into pieces with their own normals: smooth them across the seams so no lines show in his shading */smoothSeamNormals(o.geometry);
   const m=o.material;o.material=alienNodPatch(new THREE.MeshStandardMaterial({map:m.map,roughness:.7,metalness:0}));}});});
 function alienModel(){const g=new THREE.Group(),body=new THREE.Group();g.add(body);
   /* a stand-in box the size of the model (hidden), so anything measuring him before the model has loaded gets his size */
@@ -127,7 +128,7 @@ function alienHere(){try{return here()==='home'&&!profile.homeBoom||here()==='nh
 /* the first time you're on New Home after rescuing him: he moves in, with the hammer he never let go of */
 function alienMoveIn(){if(!profile.alienSaved||profile.alienMoved||here()!=='nhome')return;profile.alienMoved=1;saveProfile();alienQ();state.alien.hammer=1;try{save();}catch(e){}
   setTimeout(()=>toast('👽 The alien has moved in! He still has his hammer: give him food and he\'ll build blueprints for you (H)',true),1200);}
-function alienUpdate(dt,t){if(!state)return;alien.visible=alienHere();if(alien.visible)alienMoveIn();if(!alien.visible){alienP=null;return;}let chk=false;alienTickT-=dt;if(alienTickT<=0){alienTickT=.5;alienTick();chk=true;}
+function alienUpdate(dt,t){AT.U.uIdle.value+=dt;if(!state)return;alien.visible=alienHere();if(alien.visible)alienMoveIn();if(!alien.visible){alienP=null;return;}let chk=false;alienTickT-=dt;if(alienTickT<=0){alienTickT=.5;alienTick();chk=true;}
   if(!alienP||alienP.lengthSq()<.5){alienP=alienHome();alienPath=null;}
   const sceneOn=alsUpdate(dt);/* the alien's request (12h) takes over while it runs */
   const q=sceneOn?[]:alienQ(),job=q[0],tgt=job?jobDir(job):null;let working=false;

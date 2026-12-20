@@ -119,6 +119,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   the screen and engine only answer on the lower deck. Light `cabUp`.
 - Alien rescue (12h): at the debris with the big rocket, `rescueStart`/`rescueCam` (steps wave, come, hop, wave2, go) → `profile.alienSaved`;
   he then lives on New Home (`alienHere` in 08, `alienMoveIn` gives him his hammer once, `profile.alienMoved`). `DEB.freeze` stops his orbit.
+- The alien helper (08): `blender/alien/prep.py` repaints his skin one even green (the texture had baked shading per unwrap piece);
+  his normals are smoothed across seams; his idle (breathing, ear flaps and twitches, tail swish, antenna wobble) is in the vertex
+  shader of `alienNodPatch` (12r), driven by `AT.U.uIdle`.
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
 
 ## Traps already hit

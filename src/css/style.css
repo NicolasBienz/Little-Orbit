@@ -421,6 +421,7 @@ body.quit #c{visibility:hidden}
 
 /* floating object icons (storage, sell) over a selected thing */
 #objIcons{position:fixed;z-index:30;display:flex;gap:8px;transform:translate(-50%,-100%);pointer-events:auto}
+#objIcons[hidden]{display:none!important}
 #objIcons button{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(20,28,44,.88);color:#fff;font-size:20px;line-height:1;
   display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35);padding:0}
 #objIcons button:hover{transform:scale(1.12);border-color:#7ff6ff}
