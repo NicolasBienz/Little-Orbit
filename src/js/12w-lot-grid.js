@@ -26,7 +26,7 @@ function footRect(rec,c,r){c=c||itemC(rec);r=r??(rec.rot||0);
   const b=footBox(rec),th=r*Math.PI/2,cs=Math.cos(th),sn=Math.sin(th);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const x of[b.x0,b.x1])for(const z of[b.z0,b.z1]){const u=(x*cs+z*sn)/T,v=(z*cs-x*sn)/T;x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v);}
   /* a few centimeters over a square's edge doesn't take the next square */
-  const w=Math.max(1,Math.ceil((x1-x0)*3-.15)),h=Math.max(1,Math.ceil((y1-y0)*3-.15)),dx=(x0+x1)/2,dy=(y0+y1)/2,mx=c[0]+dx,my=c[1]+dy;
+  const w=Math.max(1,Math.ceil((x1-x0)*3-.15)),h=Math.max(1,Math.ceil((y1-y0)*3-.15)),dx=ITEM_BY[rec.type]?.fac?0:(x0+x1)/2,dy=ITEM_BY[rec.type]?.fac?0:(y0+y1)/2,mx=c[0]+dx,my=c[1]+dy;/* factory pieces sit centred on their squares, so belts and ports line up exactly */
   return{x0:mx-w/6,x1:mx+w/6,y0:my-h/6,y1:my+h/6,w,h,dx,dy};}
 /* where it stands when the mouse is at (gi, gj): its squares centred on the mouse, snapped to the grid, kept on the lot */
 function snapOrigin(rec,gi,gj,r,F){if(ITEM_BY[rec.type]?.stairs)return[cl(Math.floor(gi),0,F.w-1)+.5,cl(Math.floor(gj),0,F.h-1)+.5];

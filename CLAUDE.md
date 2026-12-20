@@ -96,7 +96,11 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   lot small squares → nodes every .5 s (belts need whole quarter turns, `def.quarter` makes rotateItem turn them 90°); a belt's
   front is grid dir `FAC_D[rot]`, its left `rot+1`. `facTick` moves cargo (`R.items` {t,p,o}, routes from `facRoutes`), `facTake`
   hands it on; drills put stone on a belt leading away (`facFed` stops autoHarvest's stone for them). Products planks/bricks/bolts/
-  glass/chips (`FAC_GOODS`, `FAC_RECIPES`, `rec.recipe`; loader `rec.res`), E opens `facOpen`. Cargo isn't saved.
+  glass/chips (`FAC_GOODS`, `FAC_RECIPES`, `rec.recipe`; loader `rec.res`), E opens `facOpen`. Cargo isn't saved. Factory pieces are centred on
+  their squares (`footRect` gives them dx=dy=0). Splitter arrows are parts `Arr0..2` (left, ahead, right) lit green from `R.lit`.
+  All factory pieces use the metal finish (`machineModel(..,{metal:true})`, `machMetal`). The Storage box is 3x3.
+- Floors 'Factory floor' (`ffloor`) and 'Metal tread plate' (`fmetal`) in 01: 1024 px canvases with a height picture turned into a
+  normal map (`floorFactory`, `floorMetal`, `hgtNormal`, `floorMake`; a FLOORS entry with `make`).
 - 13c Intergalactic Corner Store (desert city world, 300 m across (`STORE_SIZE`), theme 'desert', `makeStoreWorld`, city items `ctower`/`cboard`/`csale`/
   `cactus` with `city:1`, animated ads `ADS`/`cityTick`, tower bodies merged once per colour+height and shared (`TOWER_C`), lots for sale bought with E at a sign (`storeSignNear`/`storeBuy`), one per
   player; `storeCheck` (from commit) puts back any change outside your own lot). Helpers there are functions/vars: commit

@@ -47,9 +47,70 @@ Object.assign(draw,{
 const FLOORS=[
  {id:'oak',name:'Oak boards',th:'earth',price:10},{id:'logf',name:'Split-log floor',th:'earth',price:14,logs:true},{id:'cobble',name:'Cobblestone',th:'earth',price:12},{id:'dirt',name:'Packed dirt',th:'earth',price:5},{id:'terra',name:'Terracotta',th:'earth',price:14},
  {id:'grate',name:'Steel grate',th:'cyber',price:15},{id:'neon',name:'Neon tile',th:'cyber',price:15},{id:'hex',name:'Hex plate',th:'cyber',price:15},{id:'deck',name:'Synth deck',th:'cyber',price:15},
+ {id:'ffloor',name:'Factory floor',th:'earth',price:16,make:()=>floorFactory()},{id:'fmetal',name:'Metal tread plate',th:'earth',price:18,make:()=>floorMetal()},
  {id:'ncheck',name:'Ink checkerboard',th:'noir',price:14},{id:'nboard',name:'Inked boards',th:'noir',price:12},{id:'ncarpet',name:'Diamond carpet',th:'noir',price:14},{id:'ncobble',name:'Ink cobbles',th:'noir',price:12}];
+/* ---------- the factory floors: drawn at 1024 px per tile with a height picture turned into a normal map, so seams,
+   bolts and tread stand out in the light; ink outlines keep them cartoon. One canvas pair per floor: colour (C) and
+   height (Hh, grey: 128 flat, lighter is higher) ---------- */
+function hgtNormal(hc,str){const w=hc.width,h=hc.height,src=hc.getContext('2d').getImageData(0,0,w,h).data,o=new ImageData(w,h),d=o.data,H=(x,y)=>src[(((y+h)%h)*w+((x+w)%w))*4]/255;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(H(x+1,y)-H(x-1,y))*str,dy=(H(x,y+1)-H(x,y-1))*str,l=Math.hypot(dx,dy,1),i=(y*w+x)*4;
+    d[i]=(-dx/l*.5+.5)*255;d[i+1]=(dy/l*.5+.5)*255;d[i+2]=(1/l*.5+.5)*255;d[i+3]=255;}
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(o,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.NoColorSpace;t.anisotropy=4;return t;}
+function hexBolt(C,Hh,x,y,r){for(const[c,col,hi]of[[C,null,0],[Hh,null,1]]){c.save();c.translate(x,y);c.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3+.3;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();
+    if(hi){c.fillStyle='#e8e8e8';c.fill();}else{const g=c.createLinearGradient(-r,-r,r,r);g.addColorStop(0,'#d7dce0');g.addColorStop(1,'#5d636a');c.fillStyle=g;c.fill();c.lineWidth=r*.28;c.strokeStyle='#17181b';c.stroke();
+      c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.arc(-r*.25,-r*.25,r*.22,0,7);c.fill();}c.restore();}}
+function floorFactory(){const S=1024,C=cv(S,S,()=>{}),Hh=cv(S,S,()=>{}),c=C.getContext('2d'),h=Hh.getContext('2d');
+  /* concrete-grey base with speckle */c.fillStyle='#8b8e91';c.fillRect(0,0,S,S);h.fillStyle='#808080';h.fillRect(0,0,S,S);
+  for(let i=0;i<9000;i++){const v=Math.random();c.fillStyle=v<.5?`rgba(255,255,255,${rnd(.03,.09)})`:`rgba(0,0,0,${rnd(.03,.1)})`;const s=rnd(1,3.5);c.fillRect(rnd(0,S),rnd(0,S),s,s);}
+  /* four panels, each a slightly different shade, chamfered edges, an ink seam between them */
+  const P=S/2;for(let i=0;i<2;i++)for(let j=0;j<2;j++){const x=i*P,y=j*P;c.fillStyle=`rgba(${[0,20,0,10][i*2+j]},${[0,10,20,10][i*2+j]},20,.06)`;c.fillRect(x,y,P,P);
+    const g=c.createLinearGradient(x,y,x+P,y+P);g.addColorStop(0,'rgba(255,255,255,.07)');g.addColorStop(1,'rgba(0,0,0,.08)');c.fillStyle=g;c.fillRect(x,y,P,P);
+    c.fillStyle='rgba(255,255,255,.28)';c.fillRect(x+6,y+6,P-12,5);c.fillRect(x+6,y+6,5,P-12);c.fillStyle='rgba(0,0,0,.28)';c.fillRect(x+6,y+P-11,P-12,5);c.fillRect(x+P-11,y+6,5,P-12);
+    h.fillStyle='#909090';h.fillRect(x+8,y+8,P-16,P-16);h.fillStyle='#868686';h.fillRect(x+5,y+5,P-10,P-10);h.fillStyle='#909090';h.fillRect(x+11,y+11,P-22,P-22);
+    /* bolts in the corners */for(const[a,b]of[[28,28],[P-28,28],[28,P-28],[P-28,P-28]])hexBolt(c,h,x+a,y+b,11);}
+  c.fillStyle='#232428';for(let k=0;k<=2;k++){c.fillRect(k*P-4,0,8,S);c.fillRect(0,k*P-4,S,8);}h.fillStyle='#202020';for(let k=0;k<=2;k++){h.fillRect(k*P-5,0,10,S);h.fillRect(0,k*P-5,S,10);}
+  /* a round drain in one panel, an inspection hatch in another, a stencilled arrow, worn yellow walkway paint */
+  {const x=P*1.5,y=P*.5,r=82;c.fillStyle='#5d6268';c.beginPath();c.arc(x,y,r+14,0,7);c.fill();c.lineWidth=6;c.strokeStyle='#17181b';c.stroke();c.fillStyle='#1b1c1f';c.beginPath();c.arc(x,y,r,0,7);c.fill();
+    h.fillStyle='#a0a0a0';h.beginPath();h.arc(x,y,r+14,0,7);h.fill();h.fillStyle='#303030';h.beginPath();h.arc(x,y,r,0,7);h.fill();
+    c.fillStyle='#7c8288';h.fillStyle='#a8a8a8';for(let k=-3;k<=3;k++){const yy=y+k*22,hw=Math.sqrt(r*r-(k*22)**2)-6;c.fillRect(x-hw,yy-5,hw*2,10);h.fillRect(x-hw,yy-5,hw*2,10);}
+    for(let k=0;k<6;k++){const a=k*Math.PI/3;hexBolt(c,h,x+Math.cos(a)*(r+7),y+Math.sin(a)*(r+7),6);}}
+  {const x=P*.5,y=P*1.5,s=150;c.fillStyle='#7a7f85';rr(c,x-s/2,y-s/2,s,s,14);c.lineWidth=6;c.strokeStyle='#17181b';c.stroke();h.fillStyle='#9a9a9a';rr(h,x-s/2,y-s/2,s,s,14);
+    c.fillStyle='rgba(255,255,255,.3)';c.fillRect(x-s/2+10,y-s/2+8,s-20,5);for(let k=0;k<5;k++){c.fillStyle='#5f646a';c.fillRect(x-s/2+18,y-s/2+30+k*22,s-36,8);h.fillStyle='#a6a6a6';h.fillRect(x-s/2+18,y-s/2+30+k*22,s-36,8);}
+    c.fillStyle='#c9a23a';c.fillRect(x-30,y+s/2-28,60,14);c.lineWidth=3;c.strokeStyle='#17181b';c.strokeRect(x-30,y+s/2-28,60,14);}
+  c.save();c.globalAlpha=.75;c.fillStyle='#c9a23a';c.fillRect(0,P-46,S,14);c.fillRect(0,P+32,S,14);c.globalAlpha=1;
+  for(let i=0;i<260;i++){c.fillStyle='#8b8e91';c.fillRect(rnd(0,S),P-46+rnd(0,14)-2+(Math.random()<.5?78:0),rnd(3,16),rnd(2,6));}c.restore();
+  c.save();c.translate(P*1.5,P*1.5);c.fillStyle='rgba(235,232,220,.55)';c.beginPath();c.moveTo(0,-90);c.lineTo(60,-20);c.lineTo(24,-20);c.lineTo(24,80);c.lineTo(-24,80);c.lineTo(-24,-20);c.lineTo(-60,-20);c.closePath();c.fill();c.restore();
+  /* oil stains, scuffs and a few inked cracks */
+  for(let i=0;i<4;i++){const x=rnd(60,S-60),y=rnd(60,S-60),r=rnd(25,60),g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(20,18,16,.28)');g.addColorStop(1,'rgba(20,18,16,0)');c.fillStyle=g;c.beginPath();c.ellipse(x,y,r,r*.7,rnd(0,3),0,7);c.fill();}
+  c.strokeStyle='rgba(0,0,0,.12)';c.lineWidth=2;for(let i=0;i<30;i++){const x=rnd(0,S),y=rnd(0,S);c.beginPath();c.moveTo(x,y);c.lineTo(x+rnd(-40,40),y+rnd(-8,8));c.stroke();}
+  c.strokeStyle='#26272b';c.lineWidth=2.5;h.strokeStyle='#606060';h.lineWidth=3;for(let i=0;i<5;i++){let x=rnd(40,S-40),y=rnd(40,S-40);c.beginPath();h.beginPath();c.moveTo(x,y);h.moveTo(x,y);for(let k=0;k<5;k++){x+=rnd(-22,22);y+=rnd(-22,22);c.lineTo(x,y);h.lineTo(x,y);}c.stroke();h.stroke();}
+  return{C,Hh,mat:{roughness:.85,metalness:.05,ns:5}};}
+function floorMetal(){const S=1024,C=cv(S,S,()=>{}),Hh=cv(S,S,()=>{}),c=C.getContext('2d'),h=Hh.getContext('2d');
+  /* brushed steel, two plates per tile with a welded seam down the middle */
+  const g=c.createLinearGradient(0,0,S,S);g.addColorStop(0,'#a9b0b7');g.addColorStop(.5,'#8f969e');g.addColorStop(1,'#a2a9b0');c.fillStyle=g;c.fillRect(0,0,S,S);h.fillStyle='#808080';h.fillRect(0,0,S,S);
+  for(let i=0;i<1400;i++){c.strokeStyle=`rgba(255,255,255,${rnd(.02,.07)})`;c.lineWidth=1;const y=rnd(0,S),x=rnd(0,S);c.beginPath();c.moveTo(x,y);c.lineTo(x+rnd(30,140),y+rnd(-1,1));c.stroke();}
+  /* diamond tread: little raised lozenges, alternating directions, each with a lit edge, a shaded edge and an ink line */
+  const step=44;for(let j=0;j*step<S+step;j++)for(let i=0;i*step<S+step;i++){const x=i*step+(j%2)*step/2,y=j*step,a=((i+j)%2?1:-1)*Math.PI/4;
+    for(const[ctx,hi]of[[c,0],[h,1]]){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.beginPath();ctx.ellipse(0,0,17,5.2,0,0,7);
+      if(hi){ctx.fillStyle='#d8d8d8';ctx.fill();}else{const gg=ctx.createLinearGradient(0,-5,0,5);gg.addColorStop(0,'#e4e9ee');gg.addColorStop(.5,'#a3aab2');gg.addColorStop(1,'#5f666e');ctx.fillStyle=gg;ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle='rgba(23,24,27,.75)';ctx.stroke();}
+      ctx.restore();}}
+  /* the plate edges: a bevelled border, a welded seam, countersunk rivets */
+  c.lineWidth=10;c.strokeStyle='#5e656c';c.strokeRect(5,5,S-10,S-10);c.lineWidth=4;c.strokeStyle='#17181b';c.strokeRect(2,2,S-4,S-4);
+  c.fillStyle='rgba(255,255,255,.35)';c.fillRect(10,10,S-20,4);c.fillRect(10,10,4,S-20);h.lineWidth=12;h.strokeStyle='#5a5a5a';h.strokeRect(6,6,S-12,S-12);
+  c.fillStyle='#6d747b';c.fillRect(S/2-9,0,18,S);h.fillStyle='#9c9c9c';h.fillRect(S/2-9,0,18,S);
+  for(let y=0;y<S;y+=9){c.fillStyle=y%18?'#7f868d':'#596067';c.beginPath();c.ellipse(S/2,y,8,4.5,0,0,7);c.fill();}c.strokeStyle='#17181b';c.lineWidth=2.5;c.beginPath();c.moveTo(S/2-10,0);c.lineTo(S/2-10,S);c.moveTo(S/2+10,0);c.lineTo(S/2+10,S);c.stroke();
+  for(let k=0;k<12;k++){const t=34+k*(S-68)/11;for(const[x,y]of[[t,26],[t,S-26],[26,t],[S-26,t],[S/2-34,t],[S/2+34,t]]){
+    c.fillStyle='#5b6168';c.beginPath();c.arc(x,y,8,0,7);c.fill();c.fillStyle='#c4cad0';c.beginPath();c.arc(x-1,y-1,5.5,0,7);c.fill();c.lineWidth=1.8;c.strokeStyle='#17181b';c.beginPath();c.arc(x,y,8,0,7);c.stroke();
+    h.fillStyle='#707070';h.beginPath();h.arc(x,y,8,0,7);h.fill();h.fillStyle='#a0a0a0';h.beginPath();h.arc(x,y,5,0,7);h.fill();}}
+  /* wear: worn bright patches where feet go, a few dark scratches */
+  for(let i=0;i<5;i++){const x=rnd(100,S-100),y=rnd(100,S-100),r=rnd(60,130),gg=c.createRadialGradient(x,y,0,x,y,r);gg.addColorStop(0,'rgba(255,255,255,.14)');gg.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=gg;c.fillRect(x-r,y-r,r*2,r*2);}
+  c.strokeStyle='rgba(30,30,34,.35)';c.lineWidth=1.5;for(let i=0;i<40;i++){const x=rnd(0,S),y=rnd(0,S);c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+rnd(-30,30),y+rnd(-30,30),x+rnd(-60,60),y+rnd(-60,60));c.stroke();}
+  return{C,Hh,mat:{roughness:.42,metalness:.55,ns:7}};}
+function floorMake(fl,f){const{C,Hh,mat}=f(),small=cv(256,256,c=>c.drawImage(C,0,0,256,256));
+  FMATS[fl.id]=new THREE.MeshStandardMaterial({map:tex(C),normalMap:hgtNormal(Hh,mat.ns),normalScale:new THREE.Vector2(1,1),roughness:mat.roughness,metalness:mat.metalness,side:THREE.DoubleSide});
+  fl.icon=small.toDataURL();}
 const FMATS={};
-for(const fl of FLOORS){const b=cv(256,256,draw[fl.id]);
+for(const fl of FLOORS){if(fl.make){floorMake(fl,fl.make);continue;}const b=cv(256,256,draw[fl.id]);
   if(glowDraw[fl.id]){const g=cv(256,256,(c,w,h)=>{c.fillStyle='#000';c.fillRect(0,0,w,h);glowDraw[fl.id](c,w,h);});
     FMATS[fl.id]=new THREE.MeshStandardMaterial({map:tex(b),emissiveMap:tex(g),emissive:0xffffff,emissiveIntensity:1.5,roughness:.35,metalness:.55});
     fl.icon=cv(128,128,c=>{c.drawImage(b,0,0,128,128);c.globalCompositeOperation='lighter';c.drawImage(g,0,0,128,128);}).toDataURL();}

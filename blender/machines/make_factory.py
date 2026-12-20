@@ -64,11 +64,12 @@ def splitter(outs):
         for y in(-.2,.2):box(.05,.05,.28,(x,y,BY+.04),IR,bev=.008)
     box(.48,.48,.05,(0,0,BY+.2),RD,bev=.015);box(.4,.4,.03,(0,0,BY+.235),CR,bev=.01)
     # arrows on the roof to every way out
-    def arrow(dx,dy):
+    # one arrow per way out, each its own part (Arr0, Arr1, ...: left, ahead, right) so the game can light it green
+    def arrow(dx,dy,grp):
         a=math.atan2(dy,dx);ca,sa=math.cos(a),math.sin(a)
-        box(.11,.035,.015,(ca*.08,sa*.08,BY+.255),BK,rot=(0,0,a),bev=0)
-        for s in(-1,1):box(.06,.03,.015,(ca*.14-sa*s*.018-ca*.02,sa*.14+ca*s*.018-sa*.02,BY+.255),BK,rot=(0,0,a+s*2.4),bev=0)
-    for o in outs:arrow(*( (o,0) if o else (0,-1) ))
+        box(.11,.035,.015,(ca*.08,sa*.08,BY+.255),BK,grp,rot=(0,0,a),bev=0)
+        for s in(-1,1):box(.06,.03,.015,(ca*.14-sa*s*.018-ca*.02,sa*.14+ca*s*.018-sa*.02,BY+.255),BK,grp,rot=(0,0,a+s*2.4),bev=0)
+    for i,o in enumerate(outs):arrow(*( (o,0) if o else (0,-1) ),'Arr%d'%i)
     sph(.03,(0,0,BY+.27),0x7dff7a,'Glow',half=True)
 if WHICH=='belt_s':
     straight_rails(-H,H);roller(H-.03);roller(-H+.03);legs([(-.25,-.25),(.25,-.25),(-.25,.25),(.25,.25)]);tgt=(0,0,.2);dist=1.8
@@ -116,10 +117,11 @@ elif WHICH=='fab':
     for i in range(7):box(.075,.012,.27,(-.24+i*.08,-.43,.34),0x26262a,bev=.003)
     box(.6,.04,.04,(0,-.43,.49),GM,bev=.008)
     # the output belt stub: rails, rollers and a dark tray; the game draws nothing here, so it's modelled
-    box(.46,.52,.035,(0,-.7,.265),0x1d1d20,bev=.004)
-    for s in(-1,1):box(.035,.52,.09,(s*.25,-.7,.29),GM,bev=.008);box(.05,.52,.012,(s*.25,-.7,.338),GR,bev=.003)
-    for y in(-.5,-.93):cyl(.03,.48,(0,y,.27),LG,rot=(0,math.pi/2,0),n=12)
-    for s in(-1,1):box(.05,.05,.24,(s*.25,-.9,.13),DK,bev=.006)
+    # it reaches right to the edge of the machine's 3x3 squares (y = -1), where the next belt starts
+    box(.46,.555,.035,(0,-.7175,.265),0x1d1d20,bev=.004)
+    for s in(-1,1):box(.035,.555,.09,(s*.25,-.7175,.29),GM,bev=.008);box(.05,.555,.012,(s*.25,-.7175,.338),GR,bev=.003)
+    for y in(-.5,-.968):cyl(.03,.48,(0,y,.27),LG,rot=(0,math.pi/2,0),n=12)
+    for s in(-1,1):box(.05,.05,.24,(s*.25,-.93,.13),DK,bev=.006)
     # four steel pillars up to a rounded top frame with orange panels and hazard plates
     P=[(-.5,-.36),(.5,-.36),(.5,.5),(-.5,.5)]
     for x,y in P:
@@ -208,9 +210,9 @@ elif WHICH=='store':
         for i in range(15):
             t=-.7+i*.1
             if abs(t)<.3:
-                segs=[(.5,Z1-.05)] if side else [(.5,.68)]
+                segs=[(.5,Z1-.05)] if side!=2 else [(.5,.68)]
             else:segs=[(Z0+.02,Z1-.05)]
-            if side==0 and abs(t)>=.3 and abs(t)<.62:segs=[(Z0+.02,.68)]
+            if side==2 and abs(t)>=.3 and abs(t)<.62:segs=[(Z0+.02,.68)]
             for z0,z1 in segs:
                 x,y=t*ca-(W/2+.012)*sa,t*sa+(W/2+.012)*ca
                 box(.04,.024,z1-z0,(x,-y if False else y,(z0+z1)/2),GRm if i%2 else 0x5d626b,rot=(0,0,a),bev=.004)

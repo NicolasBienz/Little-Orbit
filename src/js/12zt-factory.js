@@ -60,7 +60,9 @@ function facItem(id,name,price,model,kind,o={}){return Object.assign({id,name,ca
         machGlow(P.Glow,on?1.2+.2*Math.sin(t*6):R&&R.out>=FAC_OUT_MAX?.5+.5*((t*2)%1<.5):.85);if(R&&R.icon!==(rec.recipe||'planks'))facIcon(g,rec,R);}
       else if(kind==='sell')machSpin(P.Coin,t*2.5);
       else if(kind==='loader'||kind==='store')machGlow(P.Glow,R&&R.blink>0?1.5:.8);
-      else machGlow(P.Glow,1+.3*Math.sin(t*4));};
+      else{machGlow(P.Glow,1+.3*Math.sin(t*4));
+        /* splitters: each way's arrow lights up green while things are going out that way */
+        for(let i=0;i<3;i++){const A=P['Arr'+i];if(!A)continue;const k=Math.max(0,Math.min(1,(R?.lit?.[i]||0)/.4));A.mt.color.setRGB(.12+k*.18,.12+k*1.1,.13+k*.25);}}};
     return g;}},o);}
 var FAC_OBJ=new WeakMap(),FAC_RT_BY=new WeakMap();
 const FAC_OUT_MAX=8;
@@ -114,7 +116,7 @@ function facTake(N,t,fx,fy){if(!N)return false;
   if(N.belt){if(!N.square||N.back[0]!==fx||N.back[1]!==fy||!facRoom(N))return false;
     let o=0;if(N.outs.length>1){/* splitters share things out in turn between the ways that lead somewhere */
       const live=N.outs.map((d,i)=>facNext(N,i)?i:-1).filter(i=>i>=0);if(!live.length)o=N.R.rr++%N.outs.length;else o=live[N.R.rr++%live.length];}
-    N.R.items.push({t,p:0,o});return true;}
+    N.R.items.push({t,p:0,o});if(N.outs.length>1)(N.R.lit||(N.R.lit=[0,0,0]))[o]=1.6;return true;}
   const R=N.R;
   if(N.kind==='fab'){const rc=FAC_REC_BY[N.rec.recipe||'planks'],need=rc.need[t];if(!need||(R.inv[t]||0)>=need*3)return false;R.inv[t]=(R.inv[t]||0)+1;return true;}
   if(N.kind==='sell'){const v=FAC_GOODS[t]?.w||itemWorth(t);state.credits+=v;FAC.gain.set(N.k,(FAC.gain.get(N.k)||0)+v);FAC.dirtySave=1;return true;}
@@ -129,7 +131,8 @@ function facTick(dt){if(!state)return;FAC.idx-=dt;if(FAC.idx<=0){FAC.idx=.5;try{
         if(i>0){const a=it[i-1];if((a.o||0)===(c.o||0)||a.p*N.lens[a.o||0]<FAC_H+.01)lim=Math.min(1,(a.p*N.lens[a.o||0]-FAC_GAP)/L);}
         c.p=Math.max(c.p,Math.min(lim,c.p+FAC_SPEED*dt/L));}
       /* the front one hands over when there's room */
-      for(let i=0;i<it.length;i++){const c=it[i];if(c.p<1)continue;const nx=facNext(N,c.o||0);if(nx&&facTake(nx,c.t,N.sx0,N.sy0)){it.splice(i,1);i--;}}
+      for(let i=0;i<it.length;i++){const c=it[i];if(c.p<1)continue;const nx=facNext(N,c.o||0);if(nx&&facTake(nx,c.t,N.sx0,N.sy0)){it.splice(i,1);i--;if(N.outs.length>1){(R.lit||(R.lit=[0,0,0]))[c.o||0]=1.2;}}}
+      if(R.lit)for(let i=0;i<3;i++)R.lit[i]=Math.max(0,R.lit[i]-dt);
       continue;}
     if(N.kind==='fab'){const rc=FAC_REC_BY[N.rec.recipe||'planks'];
       if(R.busy>0){R.busy-=dt;if(R.busy<=0){R.busy=0;R.out+=rc.n;R.made=rc.id;}}
