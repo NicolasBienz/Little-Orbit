@@ -544,3 +544,5 @@ body.lotcam #cross{display:none!important}
 .mshR{display:grid;grid-template-columns:40px 1fr auto auto auto;align-items:center;gap:4px 10px;padding:7px 4px;border-top:1px solid #ffffff12}.mshR small{grid-column:2;font-size:11.5px;opacity:.6}.mshR b{grid-column:2;grid-row:1}
 .mshI{grid-row:1/3;font-size:26px;text-align:center}.mshI img{width:38px;height:38px}.mshR em{grid-row:1/3;grid-column:3;font-style:normal;color:#ffd34d;font-weight:700}
 .mshR button{grid-row:1/3;background:#2a1d4a;border:1px solid #6a4aa8;color:#f2ecff;border-radius:7px;padding:6px 11px;cursor:pointer;font:inherit;font-size:13px}.mshR button:disabled{opacity:.35;cursor:default}
+
+.hatgrp[hidden]{display:none}

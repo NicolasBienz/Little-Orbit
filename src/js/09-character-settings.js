@@ -1,12 +1,14 @@
 /* ================= cartoon character (1930s rubber-hose style, original design) =================
    Smooth parts modelled in Blender (head, body, gloves, shoes); arms and legs are bendy hoses rebuilt every frame.
    Toon shading with black ink outlines. Eyes are big pie-eyes, kept as settings for later customisation. */
-const TOON={tpl:null,cfg:{eyeSize:1,eyeGap:1,pupil:'pie',skin:'#f2c8a0',shorts:'#d8342c',shirt:'#f4ead2',shoe:'#5a3218',glove:'#fbfbf6',hose:'#1a1412',hair:'#1a1412',dj:'flip',top:'none',hat:'none',cloth:'#3a6ea5',model:'classic',lskin:'#28272b'}};
+const TOON={tpl:null,cfg:{eyeSize:1,eyeGap:1,pupil:'pie',skin:'#f2c8a0',shorts:'#d8342c',shirt:'#f4ead2',shoe:'#5a3218',glove:'#fbfbf6',hose:'#1a1412',hair:'#1a1412',dj:'flip',top:'none',hat:'none',cloth:'#3a6ea5',model:'little',lskin:'#28272b',hatCol:'#3a7bd5',hatDes:'plain'}};
 /* your look (character menu), kept in this browser */
 try{Object.assign(TOON.cfg,JSON.parse(localStorage.getItem('neon-orbit-look')||'{}'));}catch(e){}
+/* Little is the only player character; Classic and Guy stay in the code for NPCs later (newToon reads cfg.model) */
+TOON.cfg.model='little';if(!TOON.cfg.hatCol)TOON.cfg.hatCol='#3a7bd5';
 /* Sunny was removed: anyone still set to him is back to the classic character */
 try{const l=JSON.parse(localStorage.getItem('neon-orbit-look')||'null');if(l?.model==='sunny'){l.model='classic';localStorage.setItem('neon-orbit-look',JSON.stringify(l));}}catch(e){}
-function saveLook(){try{const{pupil,hair,dj,top,hat,cloth,model,lskin}=TOON.cfg;localStorage.setItem('neon-orbit-look',JSON.stringify({pupil,hair,dj,top,hat,cloth,model,lskin}));}catch(e){}if(TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}}
+function saveLook(){try{const{pupil,hair,dj,top,hat,cloth,model,lskin,hatCol,hatDes}=TOON.cfg;localStorage.setItem('neon-orbit-look',JSON.stringify({pupil,hair,dj,top,hat,cloth,model,lskin,hatCol,hatDes}));}catch(e){}if(TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}}
 loadModel('toon','toon.json',sc=>{TOON.tpl=sc;});
 loadModel('guy','guy.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tplGuy=sc;
   if(TOON.cfg.model==='guy'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}});
@@ -58,14 +60,46 @@ function dressToon(body,head,C){const col=C.cloth||'#3a6ea5',dark=new THREE.Colo
     for(const s of[-1,1])add(body,new THREE.CylinderGeometry(.016,.016,.01,12).rotateX(Math.PI/2),'#e8c060',s*.085,.2,.172,1,1,1,true);}
   else if(top==='scarf'){add(body,new THREE.TorusGeometry(.13,.055,10,24).rotateX(Math.PI/2),col,0,.45,0);
     const tail=add(body,new THREE.BoxGeometry(.09,.22,.04),col,.08,.34,.17);tail.rotation.z=.12;add(body,new THREE.BoxGeometry(.09,.02,.045),dark,.095,.24,.17,1,1,1,true);}
-  const hat=C.hat||'none';
-  if(hat==='cap'){add(head,SPH(1,0,Math.PI*.5),col,0,.38,0,.315,.25,.315);const br=add(head,new THREE.CylinderGeometry(.19,.2,.02,24,1,false,-Math.PI*.5,Math.PI),dark,0,.39,.18,1,1,1.2);br.rotation.x=.12;
-    add(head,SPH(.03),dark,0,.63,0,1,1,1,true);}
-  else if(hat==='beanie'){add(head,SPH(1,0,Math.PI*.5),col,0,.37,0,.32,.3,.32);add(head,new THREE.TorusGeometry(.31,.045,10,32).rotateX(Math.PI/2),dark,0,.39,0);add(head,SPH(.075),'#f4ead2',0,.7,0);}
-  else if(hat==='tophat'){const g=new THREE.Group();g.position.set(.02,.56,0);g.rotation.z=-.12;head.add(g);add(g,new THREE.CylinderGeometry(.27,.27,.025,28),'#2a2830',0,0,0);
-    add(g,new THREE.CylinderGeometry(.16,.17,.34,28),'#2a2830',0,.18,0);add(g,new THREE.CylinderGeometry(.172,.175,.06,28),col,0,.06,0,1,1,1,true);}
-  else if(hat==='straw'){const g=new THREE.Group();g.position.set(0,.5,0);g.rotation.x=-.08;head.add(g);add(g,new THREE.CylinderGeometry(.48,.5,.025,36),'#e3c271',0,0,0);
-    add(g,new THREE.CylinderGeometry(.2,.23,.17,28),'#e3c271',0,.09,0);add(g,new THREE.CylinderGeometry(.232,.236,.05,28),col,0,.03,0,1,1,1,true);}}
+  const hat=C.hat||'none';if(hat!=='none')dressHat(head,hat,C,add,SPH);}
+/* hats: a colour (C.hatCol, or the clothes colour) and a design (C.hatDes): plain, two-tone (cream brim and band), stripes,
+   panels (six, like a baseball cap), propeller (red/blue/yellow panels, green brim, a spinning propeller on beads on top).
+   Panels and stripes are separate pieces, so their ink lines read as seams */
+var HAT_CREAM='#f4ead2',PROP_PANELS=['#2a49a8','#f2b233','#d42a2a','#2a49a8','#f2b233','#d42a2a'];
+function dressHat(head,hat,C,add,SPH){const des=C.hatDes||'plain',col=C.hatCol||C.cloth||'#3a6ea5',dark=new THREE.Color(col).multiplyScalar(.6).getStyle(),prop=des==='propeller';
+  const trim=prop?'#1f9a4a':des==='twotone'?HAT_CREAM:dark;/* brim and band */
+  const panelCol=i=>prop?PROP_PANELS[i%6]:des==='panels'?(i%2?HAT_CREAM:col):col;
+  /* a dome (top of a sphere, down to thetaLen) or the side of a cylinder, in panels or stripes as the design asks */
+  const dome=(par,y,sx,sy,sz,tl=Math.PI*.5)=>{if(des==='panels'||prop){for(let i=0;i<6;i++)add(par,SPH(1,0,tl,i*Math.PI/3,Math.PI/3),panelCol(i),0,y,0,sx,sy,sz);}
+      else if(des==='stripes'){const n=4;for(let i=0;i<n;i++)add(par,SPH(1,tl*i/n,tl/n),i%2?HAT_CREAM:col,0,y,0,sx,sy,sz);}else add(par,SPH(1,0,tl),col,0,y,0,sx,sy,sz);};
+  const tube=(par,rt,rb,h,y)=>{if(des==='panels'||prop){for(let i=0;i<6;i++)add(par,new THREE.CylinderGeometry(rt,rb,h,8,1,false,i*Math.PI/3,Math.PI/3),panelCol(i),0,y,0);}
+      else if(des==='stripes'){const n=4;for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n;add(par,new THREE.CylinderGeometry(rb+(rt-rb)*b,rb+(rt-rb)*a,h/n,28),i%2?HAT_CREAM:col,0,y-h/2+h*(a+b)/2,0);}}
+      else add(par,new THREE.CylinderGeometry(rt,rb,h,28),col,0,y,0);};
+  let top=null;/* where a propeller goes: [parent, y] */
+  if(hat==='cap'){dome(head,.37,.322,.27,.322);
+    /* the bill: flat, sticking out in front from the crown's edge, curved down at the sides and tipped down a little */
+    const sh=new THREE.Shape(),ri=.3,A=1.35;for(let k=0;k<=16;k++){const a=-A+2*A*k/16;sh[k?'lineTo':'moveTo'](ri*Math.sin(a),ri*Math.cos(a));}
+    for(let k=0;k<=20;k++){const a=1.72-3.44*k/20;sh.lineTo(.3*Math.sin(a),.1+.42*Math.cos(a));}
+    const g=new THREE.ExtrudeGeometry(sh,{depth:.022,bevelEnabled:true,bevelThickness:.006,bevelSize:.006,bevelSegments:1,curveSegments:4}).rotateX(Math.PI/2);
+    const P=g.attributes.position;for(let k=0;k<P.count;k++){const x=P.getX(k);P.setY(k,P.getY(k)-.45*x*x);}g.computeVertexNormals();
+    const br=add(head,g,trim,0,.4,0);br.rotation.x=-.26;/* the bill tipped up a little, clear of the eyes */
+    add(head,SPH(.03),prop?'#d42a2a':trim,0,.64,0,1,1,1,true);top=[head,.66];}
+  else if(hat==='beanie'){dome(head,.37,.32,.3,.32);add(head,new THREE.TorusGeometry(.31,.045,10,32).rotateX(Math.PI/2),trim,0,.39,0);if(!prop)add(head,SPH(.075),des==='twotone'?col:HAT_CREAM,0,.7,0);top=[head,.67];}
+  else if(hat==='tophat'){const g=new THREE.Group();g.position.set(.02,.56,0);g.rotation.z=-.12;head.add(g);const base=des==='plain'?'#2a2830':col;
+    add(g,new THREE.CylinderGeometry(.27,.27,.025,28),des==='plain'?base:trim,0,0,0);if(des==='plain')add(g,new THREE.CylinderGeometry(.16,.17,.34,28),base,0,.18,0);else tube(g,.16,.17,.34,.18);
+    add(g,new THREE.CylinderGeometry(.172,.175,.06,28),des==='plain'?col:trim,0,.06,0,1,1,1,true);top=[g,.36];}
+  else if(hat==='straw'){const g=new THREE.Group();g.position.set(0,.5,0);g.rotation.x=-.08;head.add(g);const straw=des==='plain'?'#e3c271':col;
+    add(g,new THREE.CylinderGeometry(.48,.5,.025,36),des==='plain'?straw:trim,0,0,0);if(des==='plain')add(g,new THREE.CylinderGeometry(.2,.23,.17,28),straw,0,.09,0);else tube(g,.2,.23,.17,.09);
+    add(g,new THREE.CylinderGeometry(.232,.236,.05,28),des==='plain'?col:trim,0,.03,0,1,1,1,true);top=[g,.19];}
+  if(prop&&top)hatProp(top[0],top[1],add,SPH);}
+/* the propeller: three beads on a stalk, two twisted red blades, spinning (faster while it's moving) */
+function hatProp(par,y,add,SPH){const g=new THREE.Group();g.position.y=y;par.add(g);
+  ['#f2c533','#5ab4e0','#f28a2e'].forEach((c,i)=>add(g,SPH(1),c,0,.025+i*.042,0,.026,.022,.026,true));
+  const rot=new THREE.Group();rot.position.y=.14;g.add(rot);add(rot,SPH(.016),'#d42a2a',0,0,0,1,1,1,true);
+  for(const s of[-1,1]){const bl=new THREE.BoxGeometry(.26,.007,.065,8,1,1),P=bl.attributes.position;for(let k=0;k<P.count;k++){const x=P.getX(k),z=P.getZ(k),t=.5*x/.13;/* twist and taper */
+      P.setZ(k,z*(1-.3*Math.abs(x)/.13));P.setY(k,P.getY(k)+z*Math.sin(t)*s*.9);}bl.computeVertexNormals();add(rot,bl,'#d42a2a',s*.14,0,0,1,1,1,true);}
+  const m=rot.children[0].userData.mesh;let last=performance.now(),prevW=null;
+  m.onBeforeRender=()=>{const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;const w=new V3();rot.getWorldPosition(w);const v=prevW?w.distanceTo(prevW)/Math.max(dt,1e-3):0;prevW=w;
+    rot.rotation.y+=dt*(5+Math.min(30,v*6));};return g;}
 function inked(geo,col,thin){const g=new THREE.Group(),m=new THREE.Mesh(geo,toonMat(col)),o=new THREE.Mesh(geo,thin?INK_THIN:INK);g.add(o,m);g.userData.mesh=m;return g;}
 /* a bendy hose: a tube along a quadratic curve, its vertices rewritten in place each frame */
 function makeHose(r,col){const S=14,Rn=8,pos=new Float32Array((S+1)*Rn*3),nor=new Float32Array((S+1)*Rn*3),idx=[];

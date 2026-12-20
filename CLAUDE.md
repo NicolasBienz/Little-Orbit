@@ -51,7 +51,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 03 planet, lots, water · 04 world state, saves, `RAD`/`radRec`/`freeOk` (lot collision), fine floor grid (`SUB`)
 - 05 builder camera, tools, object popups, floating 📦/₵ icons, the wall tool's comic pillar on the corner (`comicPillar`, `markerTick`) · 06 input, HUD, key bindings (I, J, P, Esc...)
 - 07 profile (`profile`, `PKEY`, `MAXLEVEL`), rocket levels/upgrades, hoe · 08 blueprints, alien helper, pins, fish
-- 09 avatars: `newToon`/`toonAnim`/`dressToon`, Guy and Classic, Customize (`#charSet`, `lookGroups`); picking a double jump plays it 3× on the preview (`charDjPreview`/`charDjStep`, `CDJ` in 08's `charLoop`: side on for the somersault, front on for spin/star). Little's star jump: a wide splat in mid-air (12s)
+- 09 avatars: `newToon`/`toonAnim`/`dressToon`, Customize (`#charSet`, `lookGroups`). Little is the only player character (`TOON.cfg.model` forced to 'little' at load);
+  Classic and Guy stay in the code for future NPCs, their Customize options are gone. Hats: `dressHat` (colour `cfg.hatCol`, design `cfg.hatDes` plain/twotone/stripes/panels/propeller;
+  panels and stripes are separate inked pieces; the cap's bill is an extruded shape tipped up; `hatProp` spins a propeller, faster when moving); the hat rows hide with no hat (`.hatgrp`); picking a double jump plays it 3× on the preview (`charDjPreview`/`charDjStep`, `CDJ` in 08's `charLoop`: side on for the somersault, front on for spin/star). Little's star jump: a wide splat in mid-air (12s)
 - 10 pentagon grid, bridges, storage · 11 walking (`fp`), first/third person, sitting, `fpInteract` (E); bumping into things slides you along them (`fpSlide`: open side from `fpBlocked` depth either side, the step turned up to 80° that way, length × cos); `groundH` → `bridgeAt`
   reads a cached bridge list (`bridgeItems`, refreshed at most 10×/s): scanning every item per call made big worlds slow to enter
 - 12 inventory, crafting (`RECIPES`), hotbar, intro · 12b log builds · 12c axe · 12d build belt · 12f pickaxe

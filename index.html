@@ -553,6 +553,8 @@ body.lotcam #cross{display:none!important}
 .mshR{display:grid;grid-template-columns:40px 1fr auto auto auto;align-items:center;gap:4px 10px;padding:7px 4px;border-top:1px solid #ffffff12}.mshR small{grid-column:2;font-size:11.5px;opacity:.6}.mshR b{grid-column:2;grid-row:1}
 .mshI{grid-row:1/3;font-size:26px;text-align:center}.mshI img{width:38px;height:38px}.mshR em{grid-row:1/3;grid-column:3;font-style:normal;color:#ffd34d;font-weight:700}
 .mshR button{grid-row:1/3;background:#2a1d4a;border:1px solid #6a4aa8;color:#f2ecff;border-radius:7px;padding:6px 11px;cursor:pointer;font:inherit;font-size:13px}.mshR button:disabled{opacity:.35;cursor:default}
+
+.hatgrp[hidden]{display:none}
 </style>
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -582,14 +584,10 @@ body.lotcam #cross{display:none!important}
 <p class="mnote">Press <b>Esc</b> any time to open this menu.</p></div>
 <section id="charSet" class="help" hidden>
   <div id="charPrevSlot" class="charPrev" aria-label="Preview of your character"></div>
-  <h3>Character</h3><div class="lookrow txt" data-look="model"><button data-v="classic">Classic</button><button data-v="guy">Guy</button><button data-v="little" class="littleBtn" aria-label="Little"><span class="tiLittle mini" aria-hidden="true"><span>L</span><span>i</span><span>t</span><span>t</span><span>l</span><span>e</span></span></button></div>
-  <div class="lookgrp" data-for="classic"><h3>Eyes</h3><div class="lookrow" data-look="pupil">
-    <button data-v="pie" title="Classic" aria-label="Classic eyes"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><ellipse cx="20" cy="20" rx="12" ry="16" fill="#fff" stroke="#111" stroke-width="2.5"/><path d="M20 9 A7 11 0 1 0 25.5 12 L20 20 Z" fill="#111"/></svg></button><button data-v="dot" title="Dots" aria-label="Dot eyes"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><ellipse cx="20" cy="20" rx="12" ry="16" fill="#fff" stroke="#111" stroke-width="2.5"/><circle cx="20" cy="21" r="4" fill="#111"/></svg></button><button data-v="heart" title="Hearts" aria-label="Heart eyes"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><ellipse cx="20" cy="20" rx="12" ry="16" fill="#fff" stroke="#111" stroke-width="2.5"/><path d="M20 28 C11 21 13 13 20 17 C27 13 29 21 20 28 Z" fill="#e0304a"/></svg></button><button data-v="sleepy" title="Sleepy" aria-label="Sleepy eyes"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><ellipse cx="20" cy="20" rx="12" ry="16" fill="#fff" stroke="#111" stroke-width="2.5"/><ellipse cx="20" cy="23" rx="7" ry="4.5" fill="#111"/><path d="M8 16 Q20 10 32 16" stroke="#111" stroke-width="2.5" fill="none"/></svg></button></div></div>
-  <div class="lookgrp" data-for="classic"><h3>Top</h3><div class="lookrow txt" data-look="top"><button data-v="none">None</button><button data-v="overalls">Overalls</button><button data-v="hoodie">Hoodie</button><button data-v="vest">Vest</button><button data-v="scarf">Scarf</button></div></div>
   <h3>Hat</h3><div class="lookrow txt" data-look="hat"><button data-v="none">None</button><button data-v="cap">Cap</button><button data-v="beanie">Beanie</button><button data-v="tophat">Top hat</button><button data-v="straw">Straw hat</button></div>
-  <div class="lookgrp" data-for="classic"><h3>Clothes colour</h3><div class="lookrow" data-look="cloth"><button data-v="#3a6ea5" class="sw" style="background:#3a6ea5" title="Blue" aria-label="Blue clothes"></button><button data-v="#c0392b" class="sw" style="background:#c0392b" title="Red" aria-label="Red clothes"></button><button data-v="#2e8b57" class="sw" style="background:#2e8b57" title="Green" aria-label="Green clothes"></button><button data-v="#7d4fb0" class="sw" style="background:#7d4fb0" title="Purple" aria-label="Purple clothes"></button><button data-v="#e6b422" class="sw" style="background:#e6b422" title="Mustard" aria-label="Mustard clothes"></button><button data-v="#e07a3a" class="sw" style="background:#e07a3a" title="Orange" aria-label="Orange clothes"></button><button data-v="#333a44" class="sw" style="background:#333a44" title="Charcoal" aria-label="Charcoal clothes"></button></div></div>
+  <div class="hatgrp"><h3>Hat colour</h3><div class="lookrow" data-look="hatCol"><button data-v="#d42a2a" class="sw" style="background:#d42a2a" title="Red" aria-label="Red hat"></button><button data-v="#e07a3a" class="sw" style="background:#e07a3a" title="Orange" aria-label="Orange hat"></button><button data-v="#f2b233" class="sw" style="background:#f2b233" title="Yellow" aria-label="Yellow hat"></button><button data-v="#2e8b57" class="sw" style="background:#2e8b57" title="Green" aria-label="Green hat"></button><button data-v="#3a7bd5" class="sw" style="background:#3a7bd5" title="Blue" aria-label="Blue hat"></button><button data-v="#7d4fb0" class="sw" style="background:#7d4fb0" title="Purple" aria-label="Purple hat"></button><button data-v="#e05aa8" class="sw" style="background:#e05aa8" title="Pink" aria-label="Pink hat"></button><button data-v="#6b3d1c" class="sw" style="background:#6b3d1c" title="Brown" aria-label="Brown hat"></button><button data-v="#2a2830" class="sw" style="background:#2a2830" title="Black" aria-label="Black hat"></button><button data-v="#f4ead2" class="sw" style="background:#f4ead2" title="Cream" aria-label="Cream hat"></button></div>
+  <h3>Hat design</h3><div class="lookrow txt" data-look="hatDes"><button data-v="plain">Plain</button><button data-v="twotone">Two-tone</button><button data-v="stripes">Stripes</button><button data-v="panels">Panels</button><button data-v="propeller">Propeller</button></div></div>
   <div class="lookgrp" data-for="little"><h3>Skin colour</h3><div class="lookrow" data-look="lskin"><button data-v="#28272b" class="sw" style="background:#28272b" title="Ink black" aria-label="Ink black skin"></button><button data-v="#5b3a29" class="sw" style="background:#5b3a29" title="Cocoa" aria-label="Cocoa skin"></button><button data-v="#8d5a3b" class="sw" style="background:#8d5a3b" title="Brown" aria-label="Brown skin"></button><button data-v="#c98e5f" class="sw" style="background:#c98e5f" title="Tan" aria-label="Tan skin"></button><button data-v="#f0c29b" class="sw" style="background:#f0c29b" title="Peach" aria-label="Peach skin"></button><button data-v="#ffe3cc" class="sw" style="background:#ffe3cc" title="Light" aria-label="Light skin"></button><button data-v="#6fae4f" class="sw" style="background:#6fae4f" title="Green" aria-label="Green skin"></button><button data-v="#4a7fd0" class="sw" style="background:#4a7fd0" title="Blue" aria-label="Blue skin"></button><button data-v="#9a5bc4" class="sw" style="background:#9a5bc4" title="Purple" aria-label="Purple skin"></button><button data-v="#9aa0a8" class="sw" style="background:#9aa0a8" title="Grey" aria-label="Grey skin"></button></div></div>
-  <div class="lookgrp" data-for="classic"><h3>Hair colour</h3><div class="lookrow" data-look="hair"><button data-v="#1a1412" class="sw" style="background:#1a1412" title="Black" aria-label="Black hair"></button><button data-v="#6b3d1c" class="sw" style="background:#6b3d1c" title="Brown" aria-label="Brown hair"></button><button data-v="#d9a441" class="sw" style="background:#d9a441" title="Blonde" aria-label="Blonde hair"></button><button data-v="#c8462c" class="sw" style="background:#c8462c" title="Red" aria-label="Red hair"></button><button data-v="#9a9a9a" class="sw" style="background:#9a9a9a" title="Grey" aria-label="Grey hair"></button><button data-v="#3a7bd5" class="sw" style="background:#3a7bd5" title="Blue" aria-label="Blue hair"></button><button data-v="#e05aa8" class="sw" style="background:#e05aa8" title="Pink" aria-label="Pink hair"></button><button data-v="#46b85a" class="sw" style="background:#46b85a" title="Green" aria-label="Green hair"></button></div></div>
   <h3>Double jump</h3><div class="lookrow" data-look="dj">
     <button data-v="flip" title="Somersault"><span class="big">↻</span><small>Somersault</small></button><button data-v="spin" title="Spin"><span class="big">⟲</span><small>Spin</small></button><button data-v="star" title="Star jump"><span class="big">✶</span><small>Star jump</small></button></div>
   <p class="mnote">Changes show on your character right away (press P while walking to see yourself).</p>
@@ -4020,12 +4018,14 @@ function showChar(){
 /* ================= cartoon character (1930s rubber-hose style, original design) =================
    Smooth parts modelled in Blender (head, body, gloves, shoes); arms and legs are bendy hoses rebuilt every frame.
    Toon shading with black ink outlines. Eyes are big pie-eyes, kept as settings for later customisation. */
-const TOON={tpl:null,cfg:{eyeSize:1,eyeGap:1,pupil:'pie',skin:'#f2c8a0',shorts:'#d8342c',shirt:'#f4ead2',shoe:'#5a3218',glove:'#fbfbf6',hose:'#1a1412',hair:'#1a1412',dj:'flip',top:'none',hat:'none',cloth:'#3a6ea5',model:'classic',lskin:'#28272b'}};
+const TOON={tpl:null,cfg:{eyeSize:1,eyeGap:1,pupil:'pie',skin:'#f2c8a0',shorts:'#d8342c',shirt:'#f4ead2',shoe:'#5a3218',glove:'#fbfbf6',hose:'#1a1412',hair:'#1a1412',dj:'flip',top:'none',hat:'none',cloth:'#3a6ea5',model:'little',lskin:'#28272b',hatCol:'#3a7bd5',hatDes:'plain'}};
 /* your look (character menu), kept in this browser */
 try{Object.assign(TOON.cfg,JSON.parse(localStorage.getItem('neon-orbit-look')||'{}'));}catch(e){}
+/* Little is the only player character; Classic and Guy stay in the code for NPCs later (newToon reads cfg.model) */
+TOON.cfg.model='little';if(!TOON.cfg.hatCol)TOON.cfg.hatCol='#3a7bd5';
 /* Sunny was removed: anyone still set to him is back to the classic character */
 try{const l=JSON.parse(localStorage.getItem('neon-orbit-look')||'null');if(l?.model==='sunny'){l.model='classic';localStorage.setItem('neon-orbit-look',JSON.stringify(l));}}catch(e){}
-function saveLook(){try{const{pupil,hair,dj,top,hat,cloth,model,lskin}=TOON.cfg;localStorage.setItem('neon-orbit-look',JSON.stringify({pupil,hair,dj,top,hat,cloth,model,lskin}));}catch(e){}if(TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}}
+function saveLook(){try{const{pupil,hair,dj,top,hat,cloth,model,lskin,hatCol,hatDes}=TOON.cfg;localStorage.setItem('neon-orbit-look',JSON.stringify({pupil,hair,dj,top,hat,cloth,model,lskin,hatCol,hatDes}));}catch(e){}if(TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}}
 loadModel('toon','toon.json',sc=>{TOON.tpl=sc;});
 loadModel('guy','guy.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tplGuy=sc;
   if(TOON.cfg.model==='guy'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}});
@@ -4077,14 +4077,46 @@ function dressToon(body,head,C){const col=C.cloth||'#3a6ea5',dark=new THREE.Colo
     for(const s of[-1,1])add(body,new THREE.CylinderGeometry(.016,.016,.01,12).rotateX(Math.PI/2),'#e8c060',s*.085,.2,.172,1,1,1,true);}
   else if(top==='scarf'){add(body,new THREE.TorusGeometry(.13,.055,10,24).rotateX(Math.PI/2),col,0,.45,0);
     const tail=add(body,new THREE.BoxGeometry(.09,.22,.04),col,.08,.34,.17);tail.rotation.z=.12;add(body,new THREE.BoxGeometry(.09,.02,.045),dark,.095,.24,.17,1,1,1,true);}
-  const hat=C.hat||'none';
-  if(hat==='cap'){add(head,SPH(1,0,Math.PI*.5),col,0,.38,0,.315,.25,.315);const br=add(head,new THREE.CylinderGeometry(.19,.2,.02,24,1,false,-Math.PI*.5,Math.PI),dark,0,.39,.18,1,1,1.2);br.rotation.x=.12;
-    add(head,SPH(.03),dark,0,.63,0,1,1,1,true);}
-  else if(hat==='beanie'){add(head,SPH(1,0,Math.PI*.5),col,0,.37,0,.32,.3,.32);add(head,new THREE.TorusGeometry(.31,.045,10,32).rotateX(Math.PI/2),dark,0,.39,0);add(head,SPH(.075),'#f4ead2',0,.7,0);}
-  else if(hat==='tophat'){const g=new THREE.Group();g.position.set(.02,.56,0);g.rotation.z=-.12;head.add(g);add(g,new THREE.CylinderGeometry(.27,.27,.025,28),'#2a2830',0,0,0);
-    add(g,new THREE.CylinderGeometry(.16,.17,.34,28),'#2a2830',0,.18,0);add(g,new THREE.CylinderGeometry(.172,.175,.06,28),col,0,.06,0,1,1,1,true);}
-  else if(hat==='straw'){const g=new THREE.Group();g.position.set(0,.5,0);g.rotation.x=-.08;head.add(g);add(g,new THREE.CylinderGeometry(.48,.5,.025,36),'#e3c271',0,0,0);
-    add(g,new THREE.CylinderGeometry(.2,.23,.17,28),'#e3c271',0,.09,0);add(g,new THREE.CylinderGeometry(.232,.236,.05,28),col,0,.03,0,1,1,1,true);}}
+  const hat=C.hat||'none';if(hat!=='none')dressHat(head,hat,C,add,SPH);}
+/* hats: a colour (C.hatCol, or the clothes colour) and a design (C.hatDes): plain, two-tone (cream brim and band), stripes,
+   panels (six, like a baseball cap), propeller (red/blue/yellow panels, green brim, a spinning propeller on beads on top).
+   Panels and stripes are separate pieces, so their ink lines read as seams */
+var HAT_CREAM='#f4ead2',PROP_PANELS=['#2a49a8','#f2b233','#d42a2a','#2a49a8','#f2b233','#d42a2a'];
+function dressHat(head,hat,C,add,SPH){const des=C.hatDes||'plain',col=C.hatCol||C.cloth||'#3a6ea5',dark=new THREE.Color(col).multiplyScalar(.6).getStyle(),prop=des==='propeller';
+  const trim=prop?'#1f9a4a':des==='twotone'?HAT_CREAM:dark;/* brim and band */
+  const panelCol=i=>prop?PROP_PANELS[i%6]:des==='panels'?(i%2?HAT_CREAM:col):col;
+  /* a dome (top of a sphere, down to thetaLen) or the side of a cylinder, in panels or stripes as the design asks */
+  const dome=(par,y,sx,sy,sz,tl=Math.PI*.5)=>{if(des==='panels'||prop){for(let i=0;i<6;i++)add(par,SPH(1,0,tl,i*Math.PI/3,Math.PI/3),panelCol(i),0,y,0,sx,sy,sz);}
+      else if(des==='stripes'){const n=4;for(let i=0;i<n;i++)add(par,SPH(1,tl*i/n,tl/n),i%2?HAT_CREAM:col,0,y,0,sx,sy,sz);}else add(par,SPH(1,0,tl),col,0,y,0,sx,sy,sz);};
+  const tube=(par,rt,rb,h,y)=>{if(des==='panels'||prop){for(let i=0;i<6;i++)add(par,new THREE.CylinderGeometry(rt,rb,h,8,1,false,i*Math.PI/3,Math.PI/3),panelCol(i),0,y,0);}
+      else if(des==='stripes'){const n=4;for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n;add(par,new THREE.CylinderGeometry(rb+(rt-rb)*b,rb+(rt-rb)*a,h/n,28),i%2?HAT_CREAM:col,0,y-h/2+h*(a+b)/2,0);}}
+      else add(par,new THREE.CylinderGeometry(rt,rb,h,28),col,0,y,0);};
+  let top=null;/* where a propeller goes: [parent, y] */
+  if(hat==='cap'){dome(head,.37,.322,.27,.322);
+    /* the bill: flat, sticking out in front from the crown's edge, curved down at the sides and tipped down a little */
+    const sh=new THREE.Shape(),ri=.3,A=1.35;for(let k=0;k<=16;k++){const a=-A+2*A*k/16;sh[k?'lineTo':'moveTo'](ri*Math.sin(a),ri*Math.cos(a));}
+    for(let k=0;k<=20;k++){const a=1.72-3.44*k/20;sh.lineTo(.3*Math.sin(a),.1+.42*Math.cos(a));}
+    const g=new THREE.ExtrudeGeometry(sh,{depth:.022,bevelEnabled:true,bevelThickness:.006,bevelSize:.006,bevelSegments:1,curveSegments:4}).rotateX(Math.PI/2);
+    const P=g.attributes.position;for(let k=0;k<P.count;k++){const x=P.getX(k);P.setY(k,P.getY(k)-.45*x*x);}g.computeVertexNormals();
+    const br=add(head,g,trim,0,.4,0);br.rotation.x=-.26;/* the bill tipped up a little, clear of the eyes */
+    add(head,SPH(.03),prop?'#d42a2a':trim,0,.64,0,1,1,1,true);top=[head,.66];}
+  else if(hat==='beanie'){dome(head,.37,.32,.3,.32);add(head,new THREE.TorusGeometry(.31,.045,10,32).rotateX(Math.PI/2),trim,0,.39,0);if(!prop)add(head,SPH(.075),des==='twotone'?col:HAT_CREAM,0,.7,0);top=[head,.67];}
+  else if(hat==='tophat'){const g=new THREE.Group();g.position.set(.02,.56,0);g.rotation.z=-.12;head.add(g);const base=des==='plain'?'#2a2830':col;
+    add(g,new THREE.CylinderGeometry(.27,.27,.025,28),des==='plain'?base:trim,0,0,0);if(des==='plain')add(g,new THREE.CylinderGeometry(.16,.17,.34,28),base,0,.18,0);else tube(g,.16,.17,.34,.18);
+    add(g,new THREE.CylinderGeometry(.172,.175,.06,28),des==='plain'?col:trim,0,.06,0,1,1,1,true);top=[g,.36];}
+  else if(hat==='straw'){const g=new THREE.Group();g.position.set(0,.5,0);g.rotation.x=-.08;head.add(g);const straw=des==='plain'?'#e3c271':col;
+    add(g,new THREE.CylinderGeometry(.48,.5,.025,36),des==='plain'?straw:trim,0,0,0);if(des==='plain')add(g,new THREE.CylinderGeometry(.2,.23,.17,28),straw,0,.09,0);else tube(g,.2,.23,.17,.09);
+    add(g,new THREE.CylinderGeometry(.232,.236,.05,28),des==='plain'?col:trim,0,.03,0,1,1,1,true);top=[g,.19];}
+  if(prop&&top)hatProp(top[0],top[1],add,SPH);}
+/* the propeller: three beads on a stalk, two twisted red blades, spinning (faster while it's moving) */
+function hatProp(par,y,add,SPH){const g=new THREE.Group();g.position.y=y;par.add(g);
+  ['#f2c533','#5ab4e0','#f28a2e'].forEach((c,i)=>add(g,SPH(1),c,0,.025+i*.042,0,.026,.022,.026,true));
+  const rot=new THREE.Group();rot.position.y=.14;g.add(rot);add(rot,SPH(.016),'#d42a2a',0,0,0,1,1,1,true);
+  for(const s of[-1,1]){const bl=new THREE.BoxGeometry(.26,.007,.065,8,1,1),P=bl.attributes.position;for(let k=0;k<P.count;k++){const x=P.getX(k),z=P.getZ(k),t=.5*x/.13;/* twist and taper */
+      P.setZ(k,z*(1-.3*Math.abs(x)/.13));P.setY(k,P.getY(k)+z*Math.sin(t)*s*.9);}bl.computeVertexNormals();add(rot,bl,'#d42a2a',s*.14,0,0,1,1,1,true);}
+  const m=rot.children[0].userData.mesh;let last=performance.now(),prevW=null;
+  m.onBeforeRender=()=>{const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;const w=new V3();rot.getWorldPosition(w);const v=prevW?w.distanceTo(prevW)/Math.max(dt,1e-3):0;prevW=w;
+    rot.rotation.y+=dt*(5+Math.min(30,v*6));};return g;}
 function inked(geo,col,thin){const g=new THREE.Group(),m=new THREE.Mesh(geo,toonMat(col)),o=new THREE.Mesh(geo,thin?INK_THIN:INK);g.add(o,m);g.userData.mesh=m;return g;}
 /* a bendy hose: a tube along a quadratic curve, its vertices rewritten in place each frame */
 function makeHose(r,col){const S=14,Rn=8,pos=new Float32Array((S+1)*Rn*3),nor=new Float32Array((S+1)*Rn*3),idx=[];
@@ -4451,7 +4483,7 @@ function hexRefresh(){try{SET;}catch(e){return;}if(!SET.hex){hexG.visible=false;
 function menuTab(m){document.querySelectorAll('#menuTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('achList').hidden=m!=='ach';if(m==='ach')renderAch();$('menuSet').hidden=m!=='set';$('ctl').hidden=m!=='ctl';$('tut').hidden=m!=='tut';$('charSet').hidden=m!=='char';if(m==='char'){renderLook();$('charPrevSlot').appendChild($('charCv'));custRefresh();showChar();}else if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));}
 /* only the options a character can wear are shown: eyes, tops and colours are the classic character's; hats and double
    jumps work for everyone */
-function lookGroups(el){el.querySelectorAll('.lookgrp').forEach(g=>{g.hidden=!g.dataset.for.split(' ').includes(TOON.cfg.model||'classic');});}
+function lookGroups(el){el.querySelectorAll('.lookgrp').forEach(g=>{g.hidden=!g.dataset.for.split(' ').includes(TOON.cfg.model||'classic');});el.querySelectorAll('.hatgrp').forEach(g=>{g.hidden=(TOON.cfg.hat||'none')==='none';});}
 function renderLook(){document.querySelectorAll('#charSet .lookrow').forEach(r=>{const k=r.dataset.look;r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',TOON.cfg[k]===b.dataset.v));});lookGroups($('charSet'));}
 $('charSet').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;saveLook();renderLook();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
 $('menuTabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b)menuTab(b.dataset.m);};
