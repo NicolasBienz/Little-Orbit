@@ -260,7 +260,9 @@ body.title #intro{display:none!important}
 .tiRoll{position:absolute;left:0;right:0;top:100%;text-align:center;color:#ffd84a;font-family:var(--cartoon);font-weight:700;animation:tiRoll 18s linear forwards}
 .tiRoll p{margin:0 0 .4em}
 .tiRoll .tiCrSm{font-size:clamp(40px,6vw,76px);letter-spacing:.03em}
-.tiRoll .tiCrName{margin-top:.35em;font-size:clamp(90px,15vw,190px);letter-spacing:.06em;-webkit-text-stroke:2px #b8860b}
+.tiRoll .tiCrName{margin-top:.35em;font-size:clamp(90px,15vw,190px);letter-spacing:.06em;
+  /* the outline is drawn behind the fill: drawn on top, Fredoka's overlapping letter parts showed as lines inside the letters */
+  -webkit-text-stroke:.07em #7a4f06;paint-order:stroke fill;text-shadow:0 .05em 0 #7a4f06}
 @keyframes tiRoll{from{transform:translateY(0)}to{transform:translateY(-320vh)}}
 #tiCredX{position:absolute;right:18px;bottom:18px;padding:8px 16px;min-height:40px;border-radius:8px;background:rgba(9,9,22,.7);border:1px solid var(--line);color:var(--mut);cursor:pointer}
 #rdot{display:none;position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.65);z-index:5;pointer-events:none}
