@@ -4,7 +4,7 @@
    Made here in code: a chunky teal deck with turned-up nose and tail, yellow rails, a purple belly, two orange stripes,
    and two hover pads with glowing cyan rings and a soft glow underneath; a dark ink outline round the deck and pads.
    Model frame: long along +Z (the way you ride), deck top at y = 0 of the inner group */
-const BOARD={SPEED:12,H:.3,LEN:1.05,W:.36,ride:null,yaw:0,bank:0};
+const BOARD={SPEED:12,H:.3,LEN:1.05,W:.36,ride:null,yaw:0,bank:0,jy:0,jv:0,snd:null};
 const BOARD_INK=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.016}},
   vertexShader:`uniform float uW;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normalize(normal)*uW,1.);}`,fragmentShader:`void main(){gl_FragColor=vec4(.07,.05,.06,1.);}`});
 /* the deck: a box cut into a stadium (round ends), its nose and tail bent up */
@@ -40,22 +40,42 @@ function boardOn(key){const o=objs.items.get(key),rec=state.items[key];if(!o||!r
   BOARD.ride={key,o,rec};fp.board=1;fp.vy=0;fp.roll=null;fp.wr=null;
   const f=new V3(...(rec.f||fp.f.toArray()));f.addScaledVector(fp.p,-f.dot(fp.p));if(f.lengthSq()>1e-6)fp.f.copy(f.normalize());
   try{ctone([[0,180],[.35,620]],{type:'triangle',g:.08,vib:[14,30]});}catch(e){}
-  toast('On the hoverboard · glide with WASD (twice your running speed) · E to hop off');}
-function boardOff(){const B=BOARD.ride;BOARD.ride=null;if(fp){fp.board=0;fp.vy=0;}if(!B)return;
+  boardHum(true);BOARD.jy=BOARD.jv=0;toast('On the hoverboard · glide with WASD (twice your running speed) · Space jumps · E to hop off');}
+function boardOff(){const B=BOARD.ride;BOARD.ride=null;boardHum(false);BOARD.jy=BOARD.jv=0;if(fp){fp.board=0;fp.vy=0;}if(!B)return;
   const rec=state.items[B.key];if(rec&&fp){rec.p=fp.p.toArray();rec.f=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize().toArray();
     removeObj('items',B.key);addObj('items',B.key,rec);commit();}
   try{ctone([[0,560],[.3,170]],{type:'triangle',g:.07,vib:[14,30]});}catch(e){}}
 /* every frame while riding: the board under your feet, turned the way you face, banking into turns and tipping its nose
    up as you speed off. The save keeps up with it, so it's where you left it even if you leave mid-ride */
-function boardTick(dt){const B=BOARD.ride;if(!B)return;if(!fp||!state.items[B.key]||!objs.items.get(B.key)){BOARD.ride=null;if(fp)fp.board=0;return;}
+function boardTick(dt){const B=BOARD.ride;if(!B)return;if(!fp||!state.items[B.key]||!objs.items.get(B.key)){BOARD.ride=null;boardHum(false);BOARD.jy=BOARD.jv=0;if(fp)fp.board=0;return;}
   const o=objs.items.get(B.key);if(o!==B.o)B.o=o;const up=fp.p,fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(up,fw);
   const yaw=Math.atan2(fw.dot(basisAt(up)[1]),fw.dot(basisAt(up)[0])),dy=Math.atan2(Math.sin(yaw-BOARD.yaw),Math.cos(yaw-BOARD.yaw));BOARD.yaw=yaw;
   const speed=lastBoardP?lastBoardP.distanceTo(fp.p)*R/Math.max(dt,1e-3):0;lastBoardP=fp.p.clone();
   BOARD.bank+=(Math.max(-.45,Math.min(.45,-dy/Math.max(dt,1e-3)*.06))-BOARD.bank)*Math.min(1,dt*6);
   o.position.copy(up).multiplyScalar(R+fp.y-BOARD.H);o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));
   const inner=o.userData.board;if(inner){inner.position.y=BOARD.H+.015*Math.sin(performance.now()/180);inner.rotation.set(-Math.min(.12,speed/BOARD.SPEED*.1),0,BOARD.bank);}
-  const rec=B.rec;rec.p=up.toArray();rec.f=fw.toArray();}
+  boardHumTick(speed);const rec=B.rec;rec.p=up.toArray();rec.f=fw.toArray();}
 let lastBoardP=null;
 /* height while riding: a hand's width over whatever is below (ground, a floor, or the water's surface) */
-function boardHover(dt,gh,surf){const top=Math.max(fpGround(fp.p,fp.y,.6),gh),base=waterDist(fp.p)<0?Math.max(top,surf):top,want=base+BOARD.H;
+function boardHover(dt,gh,surf){const top=Math.max(fpGround(fp.p,fp.y,.6),gh),base=waterDist(fp.p)<0?Math.max(top,surf):top;
+  /* a jump: one hop up and back down onto the cushion of air (no second jump until it's back down) */
+  if(BOARD.jv||BOARD.jy>0){BOARD.jv-=15*dt;BOARD.jy+=BOARD.jv*dt;if(BOARD.jy<=0){BOARD.jy=0;BOARD.jv=0;try{noise(.12,500,.8,.05,'lowpass');}catch(e){}}}
+  const want=base+BOARD.H+BOARD.jy;if(BOARD.jy>0){fp.y=want;fp.vy=0;fp.gnd=base+BOARD.H;fp.wr=null;fp.roll=null;return;}
   fp.y+=(want-fp.y)*Math.min(1,dt*12);fp.vy=0;fp.gnd=fp.y;fp.wr=null;fp.roll=null;}
+
+/* Space while riding: one jump (none in the air) */
+function boardJump(){if(!BOARD.ride||BOARD.jy>0||BOARD.jv)return;BOARD.jv=5.2;BOARD.jy=.001;try{ctone([[0,260],[.22,520]],{type:'sine',g:.05,vib:[10,20]});noise(.2,1800,1,.03,'bandpass');}catch(e){}}
+addEventListener('keydown',e=>{if(e.code!=='Space'||!BOARD.ride||!fp||e.repeat)return;e.preventDefault();e.stopImmediatePropagation();boardJump();},true);
+/* the hover hum: a soft, steady, futuristic drone the whole ride, quiet. Two detuned low tones and a sine an octave up through a
+   gentle low-pass that opens with speed, a slow wobble, and a breath of airy noise; jumps lift its pitch a little */
+function boardHum(on){const A=audio();if(on){if(!A||!SET.vol||BOARD.snd)return;const t=A.currentTime,out=A.createGain();out.gain.value=0;out.connect(sfxGain);
+    const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=520;lp.Q.value=4;lp.connect(out);const os=[];
+    for(const[f,ty,g]of[[82,'sawtooth',.18],[82.7,'sawtooth',.18],[164,'sine',.35],[247,'triangle',.08]]){const o=A.createOscillator(),v=A.createGain();o.type=ty;o.frequency.value=f;v.gain.value=g;o.connect(v).connect(lp);o.start(t);os.push(o);}
+    const lfo=A.createOscillator(),lg=A.createGain();lfo.frequency.value=.9;lg.gain.value=90;lfo.connect(lg).connect(lp.frequency);lfo.start(t);os.push(lfo);
+    const n=A.createBufferSource(),nb=A.createBuffer(1,A.sampleRate*2,A.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=nb;n.loop=true;
+    const bp=A.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2400;bp.Q.value=.8;const ng=A.createGain();ng.gain.value=.05;n.connect(bp).connect(ng).connect(out);n.start(t);os.push(n);
+    out.gain.linearRampToValueAtTime(.045,t+.6);BOARD.snd={out,lp,os,base:os.slice(0,4).map(o=>o.frequency.value)};}
+  else if(BOARD.snd){const S=BOARD.snd;BOARD.snd=null;if(!A)return;const t=A.currentTime;S.out.gain.cancelScheduledValues(t);S.out.gain.setValueAtTime(S.out.gain.value,t);S.out.gain.linearRampToValueAtTime(0,t+.35);
+    setTimeout(()=>{S.os.forEach(o=>{try{o.stop();}catch(e){}});S.out.disconnect();},500);}}
+function boardHumTick(speed){const S=BOARD.snd,A=actx;if(!S||!A)return;const k=Math.min(1,speed/BOARD.SPEED),t=A.currentTime,up=BOARD.jy>0?1.12:1;
+  S.lp.frequency.setTargetAtTime(480+900*k,t,.15);S.os.slice(0,4).forEach((o,i)=>o.frequency.setTargetAtTime(S.base[i]*(1+.18*k)*up,t,.2));}

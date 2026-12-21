@@ -264,7 +264,7 @@ function commit(){if(!storeCheck())return;try{xpBuildCheck();}catch(e){}bindWall
 /* ---------- theme ---------- */
 const SKY=new THREE.Color(0x9fd3ff),SPACE=new THREE.Color(0x05040c),DSKY=new THREE.Color(0x3a2a5e);/* DSKY: the city planet's smoggy violet sky */
 const WALL_DEF={earth:'log',cyber:'chrome',noir:'nbrick',desert:'chrome'},FLOOR_DEF={earth:'oak',cyber:'grate',noir:'ncobble',desert:'grate'};
-const avail=x=>x&&!x.city&&(x.skill?skillHas(x.skill):x.th==='noir'?!!profile.noir:(x.th==='earth'||theme==='cyber'||theme==='desert'));/* the desert city sells both farm and neon things */
+const avail=x=>x&&!x.city&&!x.craftOnly&&(x.skill?skillHas(x.skill):x.th==='noir'?!!profile.noir:(x.th==='earth'||theme==='cyber'||theme==='desert'));/* the desert city sells both farm and neon things */
 function setTheme(th){
   if(th===theme)return;theme=th;const DS=th==='desert',E=th!=='cyber'&&!DS,NO=th==='noir';
   /* the desert city: sunny sand and blue water like the farm planets, but a hot orange-pink sky glow, neon that blooms,

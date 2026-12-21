@@ -2,7 +2,8 @@
    Loose sticks and small rocks lie near trees and boulders; leaves come off pines by hand.
    Rope = 3 leaves. Axe = stick + rock + rope (chops pines). Pickaxe = stick + 2 rocks + rope (breaks boulders). */
 const INV=[['sticks','Sticks'],['pebbles','Small rocks'],['leaves','Leaves'],['rope','Rope'],['axe','Axe'],['pickaxe','Pickaxe'],['hammer','Hammer'],['spear','Spear'],['appleseed','Apple seeds'],['birdseed','Birdseed'],['hoe','Hoe'],['fabricator','Fabricator (broken)'],['computer','Computer'],['wood','Wood'],['stone','Stone'],['food','Food']];
-const RECIPES=[{id:'rope',name:'Rope',need:{leaves:3},note:'Twist leaves into rope'},{id:'axe',name:'Axe',need:{sticks:1,pebbles:1,rope:1},note:'Chops pine trees for wood'},{id:'pickaxe',name:'Pickaxe',need:{sticks:1,pebbles:2,rope:1},note:'Breaks boulders for stone'},{id:'hammer',name:'Hammer',need:{sticks:1,stone:1,rope:1},note:'The alien helper needs one to build'},{id:'spear',name:'Spear',need:{sticks:2,pebbles:1,rope:1},note:'Catches the winged fish in the water'},{id:'hoe',name:'Hoe',need:{sticks:2,pebbles:2,rope:1},note:'Digs the ground · sometimes turns up birdseed'}];
+const RECIPES=[{id:'rope',name:'Rope',need:{leaves:3},note:'Twist leaves into rope'},{id:'axe',name:'Axe',need:{sticks:1,pebbles:1,rope:1},note:'Chops pine trees for wood'},{id:'pickaxe',name:'Pickaxe',need:{sticks:1,pebbles:2,rope:1},note:'Breaks boulders for stone'},{id:'hammer',name:'Hammer',need:{sticks:1,stone:1,rope:1},note:'The alien helper needs one to build'},{id:'spear',name:'Spear',need:{sticks:2,pebbles:1,rope:1},note:'Catches the winged fish in the water'},{id:'hoe',name:'Hoe',need:{sticks:2,pebbles:2,rope:1},note:'Digs the ground · sometimes turns up birdseed'},
+  {id:'hoverboard',name:'Hoverboard',need:{chips:3,iron:4},note:'Glides at twice your running speed · goes to storage in the build menu (B)',skill:'hb',store:1}];
 if(profile.res.fuel){profile.res.birdseed=(profile.res.birdseed||0)+profile.res.fuel*2;delete profile.res.fuel;}
 for(const[k]of INV)profile.res[k]=profile.res[k]||0;
 /* ---------- hotbar: 6 slots of things you own; the picked one is in your hand ---------- */
@@ -56,7 +57,7 @@ for(const host of[$('invBag'),$('hotbar')]){
 document.addEventListener('dragend',()=>{slotDrag=null;});
 addEventListener('pointermove',e=>{if(invHold){const el=$('heldStack');el.style.left=e.clientX+'px';el.style.top=e.clientY+'px';}});
 function renderInv(){if($('inv').hidden)return;hotSig='';renderHot();renderBag();
-  $('invCraft').innerHTML=RECIPES.map(c=>`<div class="rec"><div><b>${c.name}</b><small>${c.note} · needs ${Object.entries(c.need).map(([k,v])=>`${v} ${v===1?({sticks:'stick',pebbles:'small rock',leaves:'leaf',rope:'rope',stone:'stone',wood:'wood',food:'food'})[k]:INV.find(x=>x[0]===k)[1].toLowerCase()}`).join(', ')}</small></div><button data-c="${c.id}" ${have(c.need)?'':'disabled'}>Craft</button></div>`).join('');}
+  $('invCraft').innerHTML=RECIPES.filter(c=>!c.skill||(typeof skillHas==='function'&&skillHas(c.skill))).map(c=>`<div class="rec"><div><b>${c.name}</b><small>${c.note} · needs ${Object.entries(c.need).map(([k,v])=>`${v} ${v===1?({sticks:'stick',pebbles:'small rock',leaves:'leaf',rope:'rope',stone:'stone',wood:'wood',food:'food'})[k]:INV.find(x=>x[0]===k)[1].toLowerCase()}`).join(', ')}</small></div><button data-c="${c.id}" ${have(c.need)?'':'disabled'}>Craft</button></div>`).join('');}
 /* the inventory slides out like a drawer: the hotbar rises first and the rest follows from underneath it */
 function openInv(){const el=$('inv');el.hidden=false;fpDrag=null;keys.clear();invaOpen();renderInv();showChar();renderInvMap();try{document.exitPointerLock();}catch(e){}}
 function closeInv(){if($('custom').hidden===false)custClose(false);dropHeldBack();invHold=null;$('heldStack').hidden=true;$('inv').hidden=true;document.body.classList.remove('invopen');invaClose();canvas.focus();}
@@ -90,8 +91,8 @@ $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel'
 $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;custMark();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
 $('invCraft').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=RECIPES.find(x=>x.id===b.dataset.c);if(!c||!have(c.need))return;
   for(const[k,v]of Object.entries(c.need))profile.res[k]-=v;saveProfile();
-  const done=()=>{profile.res[c.id]++;saveProfile();renderInv();toast(`${c.name} crafted`,true);};
-  if(c.id==='rope')done();else playCraft(c.id,done);});
+  const done=()=>{if(c.store){state.storage[c.id]=(state.storage[c.id]||0)+1;save();renderInv();try{renderTray();}catch(e){}toast(`${c.name} crafted · it's in Storage in the build menu (B)`,true);return;}profile.res[c.id]++;saveProfile();renderInv();toast(`${c.name} crafted`,true);};
+  if(c.id==='rope'||c.store)done();else playCraft(c.id,done);});
 /* the crafting animation: stick and rock come together, then rope winds round the joint */
 let craftR=null;
 function playCraft(kind,done){

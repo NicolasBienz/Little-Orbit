@@ -480,7 +480,7 @@ const ITEMS=[
    useModel('statue',m=>{const c=m.clone(true);c.traverse(o=>{if(o.isMesh)o.material=STATUE_M;});c.scale.setScalar(1.3);c.position.y=.28;g.add(c);});return G;}},
  /* the player's own sofa (12o-sofa.js): select it and drag an end to make it 1 to 10 m long */
  {id:'sofa2',name:'Sofa',cat:'home',th:'earth',price:260,stretch:1,make(rec){return sofaMake(rec);}},
- {id:'hoverboard',name:'Hoverboard',cat:'home',th:'earth',price:900,make(rec){return boardMake(rec);}},
+ {id:'hoverboard',name:'Hoverboard',cat:'home',th:'earth',price:900,craftOnly:1,make(rec){return boardMake(rec);}},   /* crafted (chips + iron, skill 'hb'), not bought */
  /* the player's picture, framed, hung on a wall (12q-painting.js) */
  {id:'painting',name:'Painting',cat:'home',th:'earth',price:150,wall:1,make(rec){return makePainting(rec);}},
  {id:'well',name:'Stone well',cat:'home',th:'earth',price:350,make(){const g=new THREE.Group();cy(g,.62,.7,STONE,0,.35,0);cy(g,.5,.02,WATER,0,.66,0);for(const x of[-.55,.55])bx(g,.08,1.4,.08,WOOD_D,x,1.05,0);

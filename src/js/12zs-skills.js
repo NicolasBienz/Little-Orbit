@@ -6,6 +6,8 @@
    the one before it in its branch. House things are always free. profile.xp, profile.skills {id:1} (saved with the
    profile). Items with a .skill only show in the build menu once it's unlocked (avail in 04) */
 var SKILL_TREES=[
+  /* between Magic and Cartoon: open from the first skill of either path */
+  {id:'hover',name:'Hoverboard',col:'#7fe0ff',between:['g1','c1'],nodes:[{id:'hb',name:'Hoverboard',cost:2,items:[],prevAny:['g1','c1'],desc:'Lets you craft a hoverboard in your inventory (I): 3 chips and 4 iron. Glide at twice your running speed and jump with Space'}]},
   {id:'warzone',name:'War Zone',col:'#d8463a',soon:true,nodes:[]},
   {id:'atlantis',name:'Atlantis',col:'#3ec8d8',soon:true,nodes:[]},
   {id:'factory',name:'Factory',col:'#e0873a',nodes:[
@@ -47,9 +49,10 @@ function xpBuildCheck(){if(!state||state.visit&&state.visit!=='nhome'&&state.vis
   if(XPB.st!==state){XPB.st=state;XPB.n=n;return;}if(n>XPB.n)xpGain(Math.min(30,2*(n-XPB.n)));XPB.n=Math.max(XPB.n,n);}
 /* the old saves: Inkwell's cartoon builds were unlocked by visiting it; keep them unlocked, free */
 function skillMigrate(){if(!profile)return;profile.skills=profile.skills||{};if(profile.noir&&!profile.skillMig){profile.skillMig=1;profile.skillFree=profile.skillFree||{};for(const k of['c1','c2']){profile.skills[k]=1;profile.skillFree[k]=1;}saveProfile();}}
-function skillBuy(id){skillMigrate();const N=SKILL_BY[id];if(!N||skillHas(id))return;if(N.prev&&!skillHas(N.prev))return toast(`Unlock ${SKILL_BY[N.prev].name} first`);
+function skOpenN(N){return N.prevAny?N.prevAny.some(skillHas):!N.prev||skillHas(N.prev);}
+function skillBuy(id){skillMigrate();const N=SKILL_BY[id];if(!N||skillHas(id))return;if(N.prev&&!skillHas(N.prev))return toast(`Unlock ${SKILL_BY[N.prev].name} first`);if(N.prevAny&&!skOpenN(N))return toast(`Unlock ${N.prevAny.map(i=>SKILL_BY[i].name).join(' or ')} first`);
   if(skillPoints()<N.cost)return toast(`${N.name} needs ${N.cost} skill point${N.cost>1?'s':''} · level up by building, chopping, mining and farming`);
-  profile.skills[id]=1;saveProfile();try{sample('shimmer-short-soft',{g:.9});}catch(e){}toast(`Unlocked: ${N.name} · find it in the build menu (B), ${N.tree.name} tab`,true);skRender();skSpendSync();try{beltRender();}catch(e){}}
+  profile.skills[id]=1;saveProfile();try{sample('shimmer-short-soft',{g:.9});}catch(e){}toast(N.id==='hb'?'Unlocked: Hoverboard · craft one in your inventory (I)':`Unlocked: ${N.name} · find it in the build menu (B), ${N.tree.name} tab`,true);skRender();skSpendSync();try{beltRender();}catch(e){}}
 /* ---- the medallion's picture: you, meditating (the skill tree makes you meditate, like the Esc menu: 12x), floating in
    front of the planet of the branch you've put most points into. Your character is drawn live into it: the main renderer
    draws only him (layer PORT_L) into a small float target, read back, tone mapped like the screen and laid over the
@@ -98,10 +101,13 @@ var SKV={x:0,y:0,s:1,fit:true,drag:null,hov:null};
 /* round the circle clockwise from the top: Mining, Factory, Neon City, Cartoon, Magic, War Zone, Atlantis (the user's order) */
 const SK_ANG={},SK_RC=150;['mining','factory','city','cartoon','magic','warzone','atlantis'].forEach((k,i)=>SK_ANG[k]=-90+i*360/7);
 function skLayout(){const L={nodes:[],links:[],sockets:[]};
-  for(const T of SKILL_TREES){const a0=(SK_ANG[T.id]??0)*Math.PI/180,dir=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
+  for(const T of SKILL_TREES){if(T.between)continue;const a0=(SK_ANG[T.id]??0)*Math.PI/180,dir=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
     const sock=dir(a0,SK_RC+4);L.sockets.push({T,x:sock[0],y:sock[1],a:a0});let prev={x:sock[0],y:sock[1],sock:true};const n=T.nodes.length;
     T.nodes.forEach((N,i)=>{const r=SK_RC+92+i*86,a=a0+.13*Math.sin(i*1.25+a0*2),[x,y]=dir(a,r),big=N.cost>=3||i===n-1?2:N.cost>=2?1:0;
       const P={N,T,x,y,big,i,last:i===n-1};L.nodes.push(P);L.links.push({a:prev,b:P,T});prev=P;});}
+  /* a skill between two branches: out past the first skills of both, linked to each */
+  for(const T of SKILL_TREES){if(!T.between)continue;const ends=T.between.map(id=>L.nodes.find(P=>P.N.id===id)).filter(Boolean);if(ends.length<2)continue;
+    const mx=(ends[0].x+ends[1].x)/2,my=(ends[0].y+ends[1].y)/2,r=Math.hypot(mx,my),k=(r+120)/r;T.nodes.forEach((N,i)=>{const P={N,T,x:mx*k,y:my*k,big:1,i:1,last:true};L.nodes.push(P);for(const E of ends)L.links.push({a:E,b:P,T});});}
   return L;}
 /* the painting in the middle: a little planet with its cabin and rocket, in a green glow among the stars */
 var SK_ART=null;
@@ -138,10 +144,10 @@ function skView(){const sv=$('skSvg');if(!sv)return;const r=sv.getBoundingClient
   if(SKV.fit){const L=skLayout();let mx=SK_RC+40,my=SK_RC+40;for(const P of L.nodes){mx=Math.max(mx,Math.abs(P.x)+75);my=Math.max(my,Math.abs(P.y)+75);}mx+=40;my+=40;SKV.s=Math.min(1.25,W/2/mx,(H-130)/2/my);SKV.x=0;SKV.y=-20/SKV.s;}
   sv.setAttribute('viewBox',`${SKV.x-W/2/SKV.s} ${SKV.y-H/2/SKV.s} ${W/SKV.s} ${H/SKV.s}`);}
 function skTip(id,e){const t=$('skTip');if(!t)return;if(!id){t.hidden=true;SKV.hov=null;return;}const N=SKILL_BY[id];if(!N)return;
-  if(SKV.hov!==id){SKV.hov=id;const has=skillHas(id),open=!N.prev||skillHas(N.prev),pts=skillPoints();
+  if(SKV.hov!==id){SKV.hov=id;const has=skillHas(id),open=skOpenN(N),pts=skillPoints();
     const its=N.items.map(k=>ITEM_BY[k]).filter(Boolean).map(it=>`<span class="skIt">${it.icon?`<img src="${it.icon}" alt="">`:''}${it.name}</span>`).join('');
     t.style.setProperty('--c',N.tree.col);
-    t.innerHTML=`<h4>${N.name}</h4><div class="skTb">${N.tree.name} · ${N.cost} point${N.cost>1?'s':''}</div><p>${N.desc}</p><div class="skIts">${its}</div><div class="skSt">${has?'✓ Unlocked · in the build menu (B), '+N.tree.name+' tab':open?(pts>=N.cost?'Click to unlock':`Needs ${N.cost} point${N.cost>1?'s':''} · you have ${pts}`):'Unlock '+SKILL_BY[N.prev].name+' first'}</div>`;}
+    t.innerHTML=`<h4>${N.name}</h4><div class="skTb">${N.tree.name} · ${N.cost} point${N.cost>1?'s':''}</div><p>${N.desc}</p><div class="skIts">${its}</div><div class="skSt">${has?'✓ Unlocked · in the build menu (B), '+N.tree.name+' tab':open?(pts>=N.cost?'Click to unlock':`Needs ${N.cost} point${N.cost>1?'s':''} · you have ${pts}`):'Unlock '+(N.prevAny?N.prevAny.map(i=>SKILL_BY[i].name).join(' or '):SKILL_BY[N.prev].name)+' first'}</div>`;}
   t.hidden=false;const W=innerWidth,H=innerHeight,w=t.offsetWidth,h=t.offsetHeight;let x=e.clientX+18,y=e.clientY+18;if(x+w>W-8)x=e.clientX-w-18;if(y+h>H-8)y=H-h-8;t.style.left=x+'px';t.style.top=y+'px';}
 function skRender(){const el=skEl();if(el.hidden)return;const{L,into,need}=xpLevel(profile.xp||0),pts=skillPoints();
   $('skLvl').innerHTML=`<b>Level ${L}</b><span class="skBar"><i style="width:${Math.round(into/need*100)}%"></i></span><span>${into} / ${need} XP</span><b class="skPts">${pts} point${pts===1?'':'s'}</b>`;
@@ -175,7 +181,7 @@ function skRender(){const el=skEl();if(el.hidden)return;const{L,into,need}=xpLev
     const nTot=SKSPEND.tot?(+SKSPEND.tot[S.T.id]||0):null;if(nTot!=null)o.push(`<text x="${tx.toFixed(1)}" y="${(ty+25).toFixed(1)}" class="skCount" fill="${col}" text-anchor="middle">(${fmt(nTot)})</text>`);
     if(S.T.soon)o.push(`<text x="${tx.toFixed(1)}" y="${(ty+(nTot!=null?45:24)).toFixed(1)}" class="skLbl" text-anchor="middle" opacity=".7">coming soon</text>`);}
   /* the skills */
-  LY.nodes.forEach((P,i)=>{const N=P.N,has=skillHas(N.id),open=!N.prev||skillHas(N.prev),can=open&&!has&&pts>=N.cost,r=[15,20,26][P.big],it=N.items.map(k=>ITEM_BY[k]).find(q=>q&&q.icon),col=P.T.col;
+  LY.nodes.forEach((P,i)=>{const N=P.N,has=skillHas(N.id),open=skOpenN(N),can=open&&!has&&pts>=N.cost,r=[15,20,26][P.big],it=N.items.map(k=>ITEM_BY[k]).find(q=>q&&q.icon),col=P.T.col;
     o.push(`<g class="skN ${has?'own':open?'open':'shut'}${can?' can':''}" data-sk="${N.id}" tabindex="0" role="button" aria-label="${N.name}${has?', unlocked':''}">`);
     if(has)o.push(`<circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r+12}" fill="${col}" opacity=".22" filter="url(#skGlow)"/>`);
     if(can)o.push(`<circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r+9}" fill="none" stroke="#ffd34d" stroke-width="2.5" class="skPulse"/>`);
