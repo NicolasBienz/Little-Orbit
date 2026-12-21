@@ -550,3 +550,8 @@ body.lotcam #cross{display:none!important}
 .hatgrp[hidden]{display:none}
 
 #menuSet select{display:block;width:100%;margin-top:6px;padding:7px 9px;border-radius:8px;background:#141826;color:inherit;border:1px solid #39425a;font:inherit;font-size:14px}
+
+/* item names on hover: cartoon lettering by the pointer, no box (12v2) */
+#hoverName{position:fixed;z-index:90;pointer-events:none;font-family:var(--cartoon,"Fredoka",system-ui);font-weight:700;font-size:21px;letter-spacing:.01em;color:#fff;
+  -webkit-text-stroke:5px #14112b;paint-order:stroke fill;filter:drop-shadow(0 3px 0 #14112b);white-space:nowrap;transform:translate(16px,-120%) rotate(-3deg);transform-origin:left bottom}
+#hoverName[hidden]{display:none}

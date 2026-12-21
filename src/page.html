@@ -24,7 +24,7 @@
   </div>
 </header>
 
-<div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><h2>Menu</h2><span class="mh"><button id="diaryBtn" title="Your Diary of planets, creatures and tools (J)">Diary</button><button id="mainMenu" title="Back to the title screen">Main menu</button><button id="unstuck" title="Move you to the nearest free spot">Unstuck</button><button id="menuX">Resume</button></span></header>
+<div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><span class="mh"><button id="diaryBtn" title="Your Diary of planets, creatures and tools (J)">Diary</button><button id="mainMenu" title="Back to the title screen">Main menu</button><button id="unstuck" title="Move you to the nearest free spot">Unstuck</button></span></header>
 <div id="menuTabs" role="tablist"><button role="tab" data-m="set" aria-selected="true">Settings</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button></div>
 <div id="achList" hidden></div>
 <div id="menuSet"><label>Volume <output id="oVol"></output><input id="sVol" type="range" min="0" max="100" step="1"></label>
@@ -33,7 +33,7 @@
 <label>Mouse sensitivity <output id="oSens"></output><input id="sSens" type="range" min="20" max="250" step="5"></label>
 <label>Graphics quality <select id="sGfx"><option value="low">Low: no shadows, fastest</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra: sharpest shadows, most lamps</option></select></label>
 <label class="chk"><input id="sHex" type="checkbox"> Show a hexagon grid on the ground in building mode <span class="mnote">(G)</span></label>
-<p class="mnote">Press <b>Esc</b> any time to open this menu.</p></div>
+</div>
 <section id="charSet" class="help" hidden>
   <div id="charPrevSlot" class="charPrev" aria-label="Preview of your character"></div>
   <h3>Hat</h3><div class="lookrow txt" data-look="hat"><button data-v="none">None</button><button data-v="cap">Cap</button><button data-v="beanie">Beanie</button><button data-v="tophat">Top hat</button><button data-v="straw">Straw hat</button></div>
@@ -87,8 +87,8 @@
     <dt><kbd>Ctrl</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Y</kbd></dt><dd>Undo · Redo</dd>
     <dt><kbd>Esc</kbd></dt><dd>Cancel what you're doing, or open this menu</dd>
   </dl>
-  <button id="bHelpX">Back to game</button>
 </section>
+<footer class="mfoot"><button id="menuX">Resume</button></footer>
 </section></div>
 <div id="toast" role="status"></div>
 <div id="hotbar" aria-label="Hotbar"></div><div id="hotbarName"></div>

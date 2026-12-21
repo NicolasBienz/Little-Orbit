@@ -240,7 +240,7 @@ function doAct(act){const[k,v]=act.split(':');
   if(k==='tool')setTool(v);else if(k==='ceil'){ceilStyle=v;renderTray();}else if(k==='snap'){lotSnap=!lotSnap;try{localStorage.setItem('neon-orbit-lotsnap',lotSnap?'1':'0');}catch(e){}hoverKey='~';renderTray();toast(lotSnap?'Lots now line up with the nearest lot':'Lots move freely');}else if(k==='lot'){lotSize=+v;hoverKey='~';renderTray();}else if(k==='wall'){wallStyle=v;renderTray();}else if(k==='lotst'){lotStyle=v;hoverKey='~';renderTray();}else if(k==='skyst'){skyStyle=v;renderTray();}else if(k==='floor'){floorStyle=v;renderTray();}
   else if(k==='item'){itemType=v;rot=0;setTool('item');}else if(k==='door'){doorType=v;setTool('door');}else if(k==='win'){windowType=v;setTool('window');}canvas.focus();}
 $('bPin').onclick=()=>setTool(tool==='pin'?'look':'pin');$('bUndo').onclick=undo;$('bRedo').onclick=redo;
-$('bHelpX').onclick=()=>closeMenu();
+
 function arm(b,label,fn){let tm;return()=>{if(!b.classList.contains('warn')){if(label()===false)return;b.classList.add('warn');tm=setTimeout(()=>{b.classList.remove('warn');commit();},3000);return;}
   clearTimeout(tm);b.classList.remove('warn');fn();};}
 

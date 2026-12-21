@@ -1,6 +1,6 @@
 /* ---------- meditating: while the Esc menu is open, the player floats up and sits cross-legged in the air like a monk ----------
    He rises over about a second and a half, bobs gently, breathes, and a soft glow ring pulses on the ground under him. The
-   camera swings out to look at him from the front (or from the clearest side, if a wall, tree or house is in the way),
+   view stays where it was (ZEN_CAM off; it used to swing out to look at him from the front, or the clearest side),
    swaying slowly round him, and on a wide screen it frames him on the left with
    the menu moved to the right. Closing the menu brings him down and the view back.
    For enemies (none yet): playerIgnored() is true once he has meditated for ZEN_IGNORE_DELAY seconds without a break,
@@ -25,7 +25,10 @@ function zenTick(dt){const on=zenWanted();ZEN.t=on?ZEN.t+dt:0;document.body.clas
 function zenSt(st){if(!(ZEN.k>0))return st;return Object.assign(st,{zen:ZEN.e,speed:0,air:false,swim:false,under:false,wall:0,flip:null,roll:null,headPitch:0});}
 /* after the normal camera has been placed: blend it out to a slow orbit in front of him */
 var zenHit=h=>h.object.visible&&!h.object.userData.bpMesh&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.6);
-function zenCam(U,fh){if(!(ZEN.k>0)||!fp){if(ZEN.off){camera.clearViewOffset();ZEN.off=false;}return;}const e=ZEN.e;
+/* the player's own view doesn't move while they meditate (the user's call): whatever perspective you were in, you stay in.
+   The old swing out to the front (ZEN_CAM) is kept for a cutscene or a photo mode */
+var ZEN_CAM=false;
+function zenCam(U,fh){if(!ZEN_CAM||!(ZEN.k>0)||!fp){if(ZEN.off){camera.clearViewOffset();ZEN.off=false;}return;}const e=ZEN.e;
   const tgt=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,zenLift()+.62);
   /* once, as he starts: the side to watch from. Front and a little to one side if that's clear for 3.5 m, else the clearest */
   if(ZEN.base==null){let best=-1;const tg=[groups.walls,groups.floors,groups.items,fillG,skyG,CAVE.g,planet].filter(Boolean);

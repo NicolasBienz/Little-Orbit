@@ -41,7 +41,11 @@ function wgRelease(){WGUN.hold=false;}
 addEventListener('mouseup',e=>{if(e.button===2)wgRelease();});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)wgRelease();});
 function wgFire(){WGUN.cool=.24;WGUN.idle=0;WGUN.kick=1;
   /* where it's going: the crosshair, or an enemy right by it */
-  ndc.set(0,0);WGUN.rc.setFromCamera(ndc,camera);if(fp.tp)WGUN.rc.ray.origin.copy(tpEye);const O=WGUN.rc.ray.origin.clone(),D=WGUN.rc.ray.direction.clone();
+  ndc.set(0,0);WGUN.rc.setFromCamera(ndc,camera);if(fp.tp)WGUN.rc.ray.origin.copy(tpEye);
+  /* third person from the front: the camera looks back at you, so aim where Little is looking instead (his facing, tipped by the look pitch) */
+  if(fp.tp&&fp.front){const U0=(fp.up||fp.p).clone().normalize(),fw=fp.f.clone().addScaledVector(U0,-fp.f.dot(U0)).normalize(),pt=fp.pitch||0;
+    WGUN.rc.ray.direction.copy(fw.multiplyScalar(Math.cos(pt)).addScaledVector(U0,Math.sin(pt))).normalize();}
+  const O=WGUN.rc.ray.origin.clone(),D=WGUN.rc.ray.direction.clone();
   WGUN.rc.far=45;const h=WGUN.rc.intersectObjects([groups.walls,groups.items,groups.floors,planet],true).find(h=>h.object.visible&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.3));
   let tgt=h?h.point.clone():O.clone().addScaledVector(D,45),foe=null,best=WATER_AIM;
   for(const E of ENEMIES){const p=E.pos(),v=p.clone().sub(O),a=v.angleTo(D);if(a<best&&v.length()<45){best=a;foe=E;tgt=p;}}

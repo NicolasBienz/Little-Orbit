@@ -74,8 +74,8 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   from the model's measured size), `snapOrigin`, `lotFits` (lot edge, walls, other things), `itemKeyFor` (always use it
   for lot item keys), `paintSpot` (paintings slide along walls), `gridMigrateNow` (old saves, once models are loaded)
 - 12x meditating: while the Esc menu is open (walking only) the player floats up cross-legged (`ZEN.e` 0..1 → `st.zen` for
-  `toonAnim`; Little uses the shader uniform `uZen`), a glow ring under him, the camera orbits out front (`zenCam`, called at the
-  end of the walking camera in 05) and wide screens frame him left of the menu (`setViewOffset`, CSS `body.zenOn`).
+  `toonAnim`; Little uses the shader uniform `uZen`), a glow ring under him; the player's view does NOT change (the user's rule: `zenCam` is a no-op unless `ZEN_CAM`, which keeps the old
+  orbit out front with `setViewOffset`).
   Little's lotus (12s `littleLeg`): legs on cubic curves to raised knees, shins crossing, shoes under the opposite knees rolled onto their outer edges (soles to
   the sides); hands raised clear of the shoes; his grin closes: `littleMouthPatch` (a skin cap over the mouth, aPart -1, collapsed unless uZen) + a calm line drawn in LITTLE_SKIN.
   Lot camera (12x2, Sims 4 style): in third person on a lot (`lotCamWanted`, `fp.onLot`) the pointer unlocks, the camera rises behind you
