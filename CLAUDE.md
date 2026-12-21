@@ -231,10 +231,15 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - Little's left arm (12s `littleArmSwap` at load): the left arm tube is re-aimed and the left glove replaced by the mirrored right glove,
   so both arms are mirror images; the arm shader block bends both elbows the same way (walk/run/swim); `littleHandR` follows the same maths
 - Tools swing in the air with nothing to hit (`toolAirSwing`, 12f2); the axe swings left to right
-- 12z4 inventory animation (`invaOpen`/`invaClose` from openInv/closeInv): first person, the held view model drops (`invaVMProj` bends vmCam's
-  projection: tools are vmCam's children), then SVG glove fingers (`#ivHands`) grip the outer edges of the side panels as they slide up; third
-  person (and `st.inv` for other players), a sack in front of Little and both arms digging (`invaLittle`, called from littleHeld). XP bar fixed at
-  the bottom (the inventory sits 30px up to leave it room); the level badge is a plain number (the user's rule)
+- 12z4 inventory animation (`invaOpen`/`invaClose` from openInv/closeInv), the user's script for first person: the tool in hand is flicked away to
+  the right (tumbling out of frame), the hands open (the user's `glove_open`, blender/gloves), reach up and grab the hotbar's top edge (`glove_grab`),
+  press it down a touch, then yank it up (that's when 'invopen' is added); they let go part way and drop out of view. Closing: the inventory slides
+  down on its own, then the tool comes back up from the lower right in the hands. The hands are drawn on their own canvas above the page
+  (`INVH.cv`, own WebGLRenderer, z-index 9) so they can be in front of the hotbar; poses `INVH_POSE`, cuff points `INVH.wrist`, sequence
+  `invhStep` (timings tR0/tR1/tG1/tP1/tE). The tool's drop/away/pick moves the view model itself: `invaVMProj` takes over each visible vmCam
+  child's matrix for one frame (handed back by `invaVMDone` after the draw). Tests freeze it with `INVH.tFix` (open) / `INVH.pFix` (pick-up).
+  Third person (and `st.inv` for other players): a sack in front of Little and both arms digging (`invaLittle`, called from littleHeld). XP bar
+  fixed at the bottom (the inventory sits 30px up to leave it room); the level badge is a plain number (the user's rule)
 - 12q4 Swiss first-aid kit ('swisskit', wall item, Bathroom room): E opens `#swissKit` (cheese/chocolate eaten on click, back after `SWK.regrow`;
   the marmot freed with E → `profile.marmot` {w,p}, only one ever), `MARMOT`/`marmotTick` wanders and yodels (`swissYodel`), Diary creature 'marmot' (`mk`)
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
