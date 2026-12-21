@@ -60,7 +60,7 @@ function makePlant(rec){const v=rec?.v??0,sc=rec?.sc||1;
   if(B.length){const m=new THREE.Mesh(mergeGeometries(B,false),v===4?BUSH_BLOOM_M:PLANT_BLOOM_M);G.add(m);B.forEach(g=>g.dispose());}
   G.scale.setScalar(sc);G.traverse(o=>{if(o.isMesh){o.userData.own=1;o.castShadow=true;}});return G;}
 /* scatter plants over a planet in little patches, clear of water, lots and other things */
-function genPlants(st,have=0){const R0=(st.size||20)/2,keepR=R;R=R0;let n=have;/* have: wild plants already there (a top-up) */
+function genPlants(st,have=0){if(noNature(st)){st.plants=1;return;}const R0=(st.size||20)/2,keepR=R;R=R0;let n=have;/* have: wild plants already there (a top-up) */
   try{const things=Object.values(st.items).filter(x=>!x.lot).map(x=>[new V3(...x.p),RAD[x.type]||.8]),lots=Object.values(st.lots||{}).map(prepLot);
     const patches=Math.min(60,Math.round(R0*R0*.09));
     for(let k=0;k<patches*20&&n<patches*5;k++){const c=new V3().randomDirection();if(waterDist(c,st.water)<1)continue;

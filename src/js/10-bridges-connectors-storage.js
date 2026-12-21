@@ -288,7 +288,9 @@ function harvest(x){const d=x.def,R_=profile.res,now=Date.now(),t=x.rec.type;
   if(d.res){R_[d.res]+=d.value;saveProfile();x.rec.t0=now;save();toast(`+${d.value} ${d.res}`,true);return;}
   sfx('pick');if(x.rec.type==='apple'&&Math.random()<.35){profile.res.appleseed=(profile.res.appleseed||0)+1;toast('Found an apple seed',true);}state.credits+=d.value;profile.res.food+=FOOD[x.rec.type]||1;saveProfile();x.rec.t0=Date.now();commit();toast(`+₵${d.value} · +${FOOD[x.rec.type]||1} food · ${d.crop}`,true);}
 /* wild pines and boulders scattered over dry land, kept clear of water and builds */
-function genNature(st){const R0=(st.size||20)/2,keepR=R;R=R0;
+/* the market planet is a city: nothing wild grows or lies about there */
+function noNature(st){return !!(st&&st.storeV);}
+function genNature(st){if(noNature(st)){st.nature=1;st.loose=1;return;}const R0=(st.size||20)/2,keepR=R;R=R0;
   try{const things=Object.values(st.items).filter(x=>!x.lot).map(x=>[new V3(...x.p),RAD[x.type]||.8]),lots=Object.values(st.lots||{}).map(prepLot);
     const want=[['pine',Math.min(60,Math.round(R0*R0*.09))],['boulder',Math.min(40,Math.round(R0*R0*.05))]];let n=0;
     for(const[type,count0]of want){let made=0;const count=count0-Object.values(st.items).filter(x=>x.type===type&&isWild(x)).length;/* a top-up only adds what's missing */for(let k=0;k<count*30&&made<count;k++){const d=new V3().randomDirection(),r=RAD[type];

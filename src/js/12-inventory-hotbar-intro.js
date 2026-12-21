@@ -114,7 +114,7 @@ function playCraft(kind,done){
   requestAnimationFrame(step);
 }
 /* loose sticks and small rocks next to the trees and boulders; picked ones turn up again after a while */
-function genLoose(st){const R0=(st.size||20)/2,keepR=R;R=R0;let n=0;
+function genLoose(st){if(noNature(st)){st.loose=1;return;}const R0=(st.size||20)/2,keepR=R;R=R0;let n=0;
   try{for(const it of Object.values(st.items).filter(x=>x.type==='pine'||x.type==='boulder')){const base=new V3(...it.p),cnt=1+(Math.random()<.5?1:0);
     for(let q=0;q<cnt;q++){const t=new V3().randomDirection();t.addScaledVector(base,-t.dot(base)).normalize();const d=base.clone().applyAxisAngle(new V3().crossVectors(base,t).normalize(),(1.1+Math.random()*.8)/R0);
       if(waterDist(d,st.water)<.3)continue;const f=new V3().randomDirection();f.addScaledVector(d,-f.dot(d)).normalize();

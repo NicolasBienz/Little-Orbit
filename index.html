@@ -4854,7 +4854,9 @@ function harvest(x){const d=x.def,R_=profile.res,now=Date.now(),t=x.rec.type;
   if(d.res){R_[d.res]+=d.value;saveProfile();x.rec.t0=now;save();toast(`+${d.value} ${d.res}`,true);return;}
   sfx('pick');if(x.rec.type==='apple'&&Math.random()<.35){profile.res.appleseed=(profile.res.appleseed||0)+1;toast('Found an apple seed',true);}state.credits+=d.value;profile.res.food+=FOOD[x.rec.type]||1;saveProfile();x.rec.t0=Date.now();commit();toast(`+₵${d.value} · +${FOOD[x.rec.type]||1} food · ${d.crop}`,true);}
 /* wild pines and boulders scattered over dry land, kept clear of water and builds */
-function genNature(st){const R0=(st.size||20)/2,keepR=R;R=R0;
+/* the market planet is a city: nothing wild grows or lies about there */
+function noNature(st){return !!(st&&st.storeV);}
+function genNature(st){if(noNature(st)){st.nature=1;st.loose=1;return;}const R0=(st.size||20)/2,keepR=R;R=R0;
   try{const things=Object.values(st.items).filter(x=>!x.lot).map(x=>[new V3(...x.p),RAD[x.type]||.8]),lots=Object.values(st.lots||{}).map(prepLot);
     const want=[['pine',Math.min(60,Math.round(R0*R0*.09))],['boulder',Math.min(40,Math.round(R0*R0*.05))]];let n=0;
     for(const[type,count0]of want){let made=0;const count=count0-Object.values(st.items).filter(x=>x.type===type&&isWild(x)).length;/* a top-up only adds what's missing */for(let k=0;k<count*30&&made<count;k++){const d=new V3().randomDirection(),r=RAD[type];
@@ -5228,7 +5230,7 @@ function playCraft(kind,done){
   requestAnimationFrame(step);
 }
 /* loose sticks and small rocks next to the trees and boulders; picked ones turn up again after a while */
-function genLoose(st){const R0=(st.size||20)/2,keepR=R;R=R0;let n=0;
+function genLoose(st){if(noNature(st)){st.loose=1;return;}const R0=(st.size||20)/2,keepR=R;R=R0;let n=0;
   try{for(const it of Object.values(st.items).filter(x=>x.type==='pine'||x.type==='boulder')){const base=new V3(...it.p),cnt=1+(Math.random()<.5?1:0);
     for(let q=0;q<cnt;q++){const t=new V3().randomDirection();t.addScaledVector(base,-t.dot(base)).normalize();const d=base.clone().applyAxisAngle(new V3().crossVectors(base,t).normalize(),(1.1+Math.random()*.8)/R0);
       if(waterDist(d,st.water)<.3)continue;const f=new V3().randomDirection();f.addScaledVector(d,-f.dot(d)).normalize();
@@ -6963,7 +6965,7 @@ function makePlant(rec){const v=rec?.v??0,sc=rec?.sc||1;
   if(B.length){const m=new THREE.Mesh(mergeGeometries(B,false),v===4?BUSH_BLOOM_M:PLANT_BLOOM_M);G.add(m);B.forEach(g=>g.dispose());}
   G.scale.setScalar(sc);G.traverse(o=>{if(o.isMesh){o.userData.own=1;o.castShadow=true;}});return G;}
 /* scatter plants over a planet in little patches, clear of water, lots and other things */
-function genPlants(st,have=0){const R0=(st.size||20)/2,keepR=R;R=R0;let n=have;/* have: wild plants already there (a top-up) */
+function genPlants(st,have=0){if(noNature(st)){st.plants=1;return;}const R0=(st.size||20)/2,keepR=R;R=R0;let n=have;/* have: wild plants already there (a top-up) */
   try{const things=Object.values(st.items).filter(x=>!x.lot).map(x=>[new V3(...x.p),RAD[x.type]||.8]),lots=Object.values(st.lots||{}).map(prepLot);
     const patches=Math.min(60,Math.round(R0*R0*.09));
     for(let k=0;k<patches*20&&n<patches*5;k++){const c=new V3().randomDirection();if(waterDist(c,st.water)<1)continue;
@@ -8921,6 +8923,9 @@ function storeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(S
   if(mine){storeKeepLot(st,old,mine);setTimeout(()=>toast('The market planet\'s lots for sale got bigger · your own lot and everything on it stayed',true),2500);}
   else if(old){const mine=Object.values(old.lots||{}).find(L=>L.owner==='you'),back=mine?.price||0;st.credits=(old.credits||0)+back;if(back)setTimeout(()=>toast(`The Corner Store planet was rebuilt · your lot is gone and its ₵${fmt(back)} were paid back`,true),2500);}
   if(profile.storeLot){delete profile.storeLot;saveProfile();}try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}
+  /* no rocks, bushes, trees, sticks or pebbles in the city (older saves had them sprinkled about) */
+  if(st){let gone=0;for(const[k,x]of Object.entries(st.items||{}))if(!x.lot&&['pine','boulder','wplant','stick','pebble','flowers'].includes(x.type)&&!x.placed&&!x.owner){delete st.items[k];gone++;}
+    st.nature=st.plants=st.loose=1;if(gone)try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}
   if(st&&st.shopsV!==1){storeShops(st);try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}return st;}
 function LOT_PRICE(w,h){return w*h*120;}
 /* a big planet, 300 m across (STORE_SIZE), a city all the way round: five avenues circle it, districts sit where two cross

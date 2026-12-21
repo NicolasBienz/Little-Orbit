@@ -506,6 +506,9 @@ function storeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(S
   if(mine){storeKeepLot(st,old,mine);setTimeout(()=>toast('The market planet\'s lots for sale got bigger · your own lot and everything on it stayed',true),2500);}
   else if(old){const mine=Object.values(old.lots||{}).find(L=>L.owner==='you'),back=mine?.price||0;st.credits=(old.credits||0)+back;if(back)setTimeout(()=>toast(`The Corner Store planet was rebuilt · your lot is gone and its ₵${fmt(back)} were paid back`,true),2500);}
   if(profile.storeLot){delete profile.storeLot;saveProfile();}try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}
+  /* no rocks, bushes, trees, sticks or pebbles in the city (older saves had them sprinkled about) */
+  if(st){let gone=0;for(const[k,x]of Object.entries(st.items||{}))if(!x.lot&&['pine','boulder','wplant','stick','pebble','flowers'].includes(x.type)&&!x.placed&&!x.owner){delete st.items[k];gone++;}
+    st.nature=st.plants=st.loose=1;if(gone)try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}
   if(st&&st.shopsV!==1){storeShops(st);try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}return st;}
 function LOT_PRICE(w,h){return w*h*120;}
 /* a big planet, 300 m across (STORE_SIZE), a city all the way round: five avenues circle it, districts sit where two cross
