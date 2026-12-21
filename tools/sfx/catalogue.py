@@ -1,5 +1,22 @@
 # (folder, file, when it plays, duration s, [[time, js], ...])
 P=lambda *a:a
+
+def OSTRICH_RUN(t0):
+  """the engine ostrich starting to run (07 engineUpdate + 12z2): honk, claw scramble, footfalls on its leg cycle, the wheel, the engine catching"""
+  sst=lambda a,b,t:(lambda k:k*k*(3-2*k))(min(1,max(0,(t-a)/(b-a))))
+  st=[[t0,"osrStart();osrHonk(0);osrScramble(.08)"],[t0+.65,"rengIgnite();rengSet(.62,.9)"],[t0+2.15,"rengStop(1)"],[t0+2.1,"osrStop(.5)"]]
+  ph=0;n0=0;last=-1;t=t0;dt=1/120
+  while t<t0+2.1:
+    run=sst(t0,t0+2,t);ph+=60*run*dt;n=int(ph//3.14159265)
+    if n!=n0:
+      n0=n
+      if run>.12 and t-last>.068:last=t;st.append([round(t,4),"osrStep(%.3f,%d)"%(.45+.55*run,1 if n%2 else -1)])
+    if abs((t-t0)%0.1)<dt:st.append([round(t,4),"osrSet(%.3f)"%run])
+    t+=dt
+  # one suspend per render quantum (128 frames): commands falling in the same one are joined
+  q={}
+  for t,c in sorted(st):k=round(t*44100/128);q.setdefault(k,[t,[]]);q[k][1].append(c)
+  return [[v[0],';'.join(v[1])] for v in q.values()]
 CAT=[
 # --- moving around ---
 ('1-moving-around','jump','You jump (Space).',0.4,[[0,"sfx('jump')"]]),
@@ -57,8 +74,9 @@ CAT=[
 ('6-rocket','window-creaks-open','The rocket window (porthole) creaks open.',0.6,[[0,"tone(330,190,.35,'sawtooth',.025);noise(.25,900,3,.05,'bandpass')"]]),
 ('6-rocket','window-clunks-shut','The rocket window clunks shut.',0.3,[[0,"noise(.1,500,1,.18,'lowpass');tone(160,90,.1,'square',.05)"]]),
 ('6-rocket','engine-bird-chirps','The engine bird chirps (when you feed it birdseed).',0.3,[[0,"tone(2300,3100,.05,'sine',.05);tone(2600,3400,.05,'sine',.05,.08)"]]),
+('6-rocket','engine-ostrich-run','The engine ostrich starting to run on its wheel: a startled honk, claws scrambling for grip, its footfalls and the wheel spinning up, the engine catching underneath.',3.6,[[t-3.9,c] for t,c in OSTRICH_RUN(4.2)]),
 ('6-rocket','engine-feeding-and-test-run','Feeding the engine: the hatch opens, seed pours in, the bird wakes, pecks, puts its goggles on and the engine fires up for a test.',8.0,
-  [[0,"noise(.3,900,1,.08,'bandpass')"],[1.5,"noise(.6,3000,1,.05,'highpass')"],[1.6,"engineChirp()"]]+[[2.1+(i+.37)/4.3,"noise(.05,4000,1,.06,'highpass')"] for i in range(6)]+[[3.6,"engineChirp(.05)"],[4.2,"rengIgnite();rengSet(.9,.5)"],[6.4,"rengStop(1)"]]),
+  [[0,"noise(.3,900,1,.08,'bandpass')"],[1.5,"noise(.6,3000,1,.05,'highpass')"],[1.6,"engineChirp()"]]+[[2.1+(i+.37)/4.3,"noise(.05,4000,1,.06,'highpass')"] for i in range(6)]+[[3.6,"engineChirp(.05)"]]+OSTRICH_RUN(4.2)),
 ('6-rocket','flight-between-worlds','A whole flight to another world: ignition, full power lifting off, eased back cruising, a landing burn, engine off.',13.0,
   [[0,"rengIgnite();rengSet(1,1.2)"],[1.5,"rengSet(1,.4)"],[2.4,"rengSet(.82,.6)"],[3.2,"rengSet(.65,.6)"],[9.0,"rengSet(.8,.5)"],[10.0,"rengSet(.93,.4)"],[11.2,"rengStop(.9)"]]),
 ('6-rocket','main-menu-take-off','The main menu: you get in and the rocket blasts off into space.',7.0,[[0,"rengIgnite();rengSet(.45,.4)"],[1.8,"rengSet(1,.6)"],[3.6,"rengStop(2.5)"]]),

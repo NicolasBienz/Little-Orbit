@@ -90,6 +90,7 @@ To make these again after the sounds change: see *Sound effects folder* in CLAUD
 | [`window-creaks-open.mp3`](6-rocket/window-creaks-open.mp3) | The rocket window (porthole) creaks open. |
 | [`window-clunks-shut.mp3`](6-rocket/window-clunks-shut.mp3) | The rocket window clunks shut. |
 | [`engine-bird-chirps.mp3`](6-rocket/engine-bird-chirps.mp3) | The engine bird chirps (when you feed it birdseed). |
+| [`engine-ostrich-run.mp3`](6-rocket/engine-ostrich-run.mp3) | The engine ostrich starting to run on its wheel: a startled honk, claws scrambling for grip, its footfalls and the wheel spinning up, the engine catching underneath. |
 | [`engine-feeding-and-test-run.mp3`](6-rocket/engine-feeding-and-test-run.mp3) | Feeding the engine: the hatch opens, seed pours in, the bird wakes, pecks, puts its goggles on and the engine fires up for a test. |
 | [`flight-between-worlds.mp3`](6-rocket/flight-between-worlds.mp3) | A whole flight to another world: ignition, full power lifting off, eased back cruising, a landing burn, engine off. |
 | [`main-menu-take-off.mp3`](6-rocket/main-menu-take-off.mp3) | The main menu: you get in and the rocket blasts off into space. |

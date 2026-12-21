@@ -104,6 +104,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   oscillator beeps (`tone`/`ctone`/`noise` in 10), except the porthole squeeze in and out of the rocket: `PSND` in 12z, built from
   recorded samples. Recorded sounds: `sounds/*.mp3` (CC0, SFX Kit by Wyzowl, cloned to /home/claude/wyzowl/sfx-kit: 320 WAVs,
   see its catalogue.md), embedded by build.py as `<script id="snd-NAME">`, played with `sample(name,{at,rate,g,off,dur})`
+- 12z2 the engine ostrich's run (`OSR`): footfalls `osrStep` on its leg cycle (engineUpdate in 07), `osrHonk`, `osrScramble`, wheel `osrStart/osrSet/osrStop`; its own compressor and small metal-room reverb (`osrBus`). `tools/sfx/catalogue.py` `OSTRICH_RUN` schedules the same for the mp3s (`SFX_ONLY=name,...` renders just those)
 - Skill tree panel (12zs): full-screen SVG in Path of Exile 2 style (`skLayout`: a branch per `SK_ANG` angle running out from the
   medallion's sockets, `skRender`, pan/zoom `SKV`, tooltip `skTip`). The medallion is a live portrait (`portDraw`, ~12 fps): the
   avatar drawn alone on layer `PORT_L` into a float target, read back and tone mapped in JS, over a painted planet for the branch

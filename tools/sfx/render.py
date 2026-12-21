@@ -20,6 +20,7 @@ async def main():
     print('samples decoded',await pg.evaluate("__t.evalT("+json.dumps(SETUP)+")"))
     os.makedirs('/tmp/sfx/wav',exist_ok=True);done=[]
     for folder,name,when,dur,steps in CAT:
+      if os.environ.get('SFX_ONLY') and name not in os.environ['SFX_ONLY'].split(','):continue
       if steps is None:steps=await pg.evaluate("__t.evalT('__tune()')")
       r=await pg.evaluate("([s,d])=>__t.evalT('__rend')(s,d)",[steps,dur])
       wav=f'/tmp/sfx/wav/{folder}__{name}.wav';open(wav,'wb').write(base64.b64decode(r[0]))
