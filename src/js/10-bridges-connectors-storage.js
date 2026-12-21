@@ -200,16 +200,29 @@ $('menuTabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b)menuTab(b.da
 function openMenu(tab){if(intro&&!intro.menu)return;closePop();if(!$('pins').hidden)pinTab('map');$('inv').hidden=$('pins').hidden=true;showSet();menuTab(tab||'set');$('unstuck').disabled=!fp;$('menuWrap').hidden=false;if(fp)try{document.exitPointerLock();}catch(e){}}
 function closeMenu(){$('menuWrap').hidden=true;if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));$('menuX').textContent='Resume';$('unstuck').hidden=false;$('mainMenu').hidden=false;if(intro&&intro.menu){$('title').hidden=false;$('tiSet').focus();return;}canvas.focus();}
 /* Unstuck: hop to the nearest spot where you fit, preferring the floor you're on, then anywhere dry */
+/* Unstuck: puts you on the nearest spot where you're free AND can walk away (a step works in most directions: walls, things,
+   steep ground and lot edges all count), clearing whatever state could hold you (sofa, hoverboard, rocket cabin, rolls) */
+function unstuckFree(d,h){const P=fp.p,f0=new V3().crossVectors(d,Math.abs(d.y)<.9?new V3(0,1,0):new V3(1,0,0)).normalize();let n=0;
+  for(let k=0;k<8;k++){const ax=f0.clone().applyAxisAngle(d,k*Math.PI/4),q=new THREE.Quaternion().setFromAxisAngle(new V3().crossVectors(d,ax).normalize(),.45/R),np=d.clone().applyQuaternion(q).normalize();
+    if(fpCross(d,np,h)||fpBlocked(np,h)>0)continue;const g=fpGround(np,h+.5,.6);if(g-h>.45)continue;if(!fp.swim&&waterDist(np)<=.1)continue;n++;}
+  return n>=5;}
 function unstuck(){if(!fp){toast('Unstuck works while you are walking around');return;}
-  const P=fp.p.clone(),[e1,e2]=basisAt(P),y0=fp.y;
+  if(fp.dive){toast('Wait until you are through the window');return;}
+  if(fp.inRocket&&rkInside){const ri=rkInside;exitRocketQuiet();try{unmountEngine();unmountCabin();}catch(e){}$('engPanel').hidden=true;$('rhint').hidden=true;
+    fp.p.copy(ri.p);fp.y=ri.y;fp.tp=ri.tp0;camera.near=.1;camera.updateProjectionMatrix();}
+  if(fp.board)try{boardOff();}catch(e){fp.board=0;}
+  fp.sit=null;fp.roll=null;fp.emote=null;fp.flipT=null;fp.inRocket=0;
+  const P=fp.p.clone(),[e1,e2]=basisAt(P),y0=fp.y??groundH(P);
   const at=(r,a)=>P.clone().addScaledVector(e1,Math.cos(a)*r/R).addScaledVector(e2,Math.sin(a)*r/R).normalize();
-  const ok=(d,h)=>fpBlocked(d,h)===0&&!(fpBlocked(d,h+.8)>0)&&(fp.swim||waterDist(d)>.3);
+  const ok=(d,h)=>fpBlocked(d,h)===0&&!(fpBlocked(d,h+.8)>0)&&(fp.swim||waterDist(d)>.3)&&unstuckFree(d,h);
   let pick=null;
-  for(const pass of[0,1]){for(let r=0;r<=10&&!pick;r+=.25){const n=r?Math.max(8,Math.round(r*10)):1;for(let k=0;k<n&&!pick;k++){const d=at(r,k/n*Math.PI*2+r);
-      const h=pass?groundH(d):fpGround(d,y0+.5,.6);if(!pass&&Math.abs(h-y0)>1.2)continue;if(ok(d,h))pick=[d,h];}}if(pick)break;}
+  /* first a spot on your own level (a storey, a bridge), then plain ground, further out, then the nearest shore */
+  for(const[pass,rMax]of[[0,10],[1,12],[1,40]]){for(let r=pass&&rMax>12?12:0;r<=rMax&&!pick;r+=r<12?.25:1){const n=r?Math.max(8,Math.round(r*(r<12?10:3))):1;
+      for(let k=0;k<n&&!pick;k++){const d=at(r,k/n*Math.PI*2+r);const h=pass?groundH(d):fpGround(d,y0+.5,.6);if(!pass&&Math.abs(h-y0)>1.2)continue;if(ok(d,h))pick=[d,h];}}if(pick)break;}
   if(!pick){const d=findSpot(P);pick=[d,groundH(d)];}
+  const moved=pick[0].distanceTo(P)*R;
   const q=new THREE.Quaternion().setFromUnitVectors(fp.p,pick[0]);fp.p.copy(pick[0]);fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();
-  fp.y=pick[1];fp.vy=0;fp.wr=null;fp.kick=null;fp.grab=0;fp.dj=0;fp.wrT=0;closeMenu();lockPointer();toast('Unstuck!');}
+  fp.y=pick[1];fp.vy=0;fp.gnd=pick[1];fp.wr=null;fp.kick=null;fp.grab=0;fp.dj=0;fp.wrT=0;closeMenu();lockPointer();toast(moved>.2?'Unstuck!':'Unstuck! (you were already free here)');}
 $('menuX').onclick=closeMenu;$('unstuck').onclick=unstuck;$('menuWrap').addEventListener('pointerdown',e=>{if(e.target===$('menuWrap'))closeMenu();});
 /* sound effects, made on the fly (no files) */
 let actx=null,sfxGain=null;
