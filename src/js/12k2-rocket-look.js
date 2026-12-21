@@ -26,19 +26,27 @@ function rkCutMat(base,U,finR,finPaint=false){const m=base.clone();m.userData={r
       if(uCut.x>.5&&length(vCutP.xz)>(vCutP.y<.06?${(finR-.012).toFixed(3)}:${finR.toFixed(3)})&&vCutP.y<.5)discard;if(vCutP.y>uCut.y)discard;`)
       /* the model's own fins (out past the hull, below the window) take the paint colour all over */
       .replace('#include <alphamap_fragment>',(finPaint?'if(length(vCutP.xz)>.446&&vCutP.y<.5&&vCutP.y>-.45)diffuseColor.rgb=uRkFin;':'')+'\n#include <alphamap_fragment>');
-    rkFinishInject(sh);};
-  m.customProgramCacheKey=()=>key+'|rkcut'+finR+(finPaint?'f':'');return m;}
+    rkFinishInject(sh,true);};
+  m.customProgramCacheKey=()=>key+'|rkcut2'+finR+(finPaint?'f':'');return m;}
 /* the paint's finish (profile.rkLook.fin): matte is the plain cartoon paint; metallic reflects a cartoon sky-and-ground band with a soft
    highlight; glossy keeps the colour and adds a crisp white highlight and a bright rim. A fixed light from the upper left keeps it graphic */
-function rkFinishInject(sh){if(!/uFin/.test(sh.fragmentShader))sh.fragmentShader='uniform float uFin;\n'+sh.fragmentShader;
+function rkFinishInject(sh,hull){if(!/uFin/.test(sh.fragmentShader))sh.fragmentShader='uniform float uFin;\n'+sh.fragmentShader;
+  /* the hull is a body of turning: its normal round the axis comes from the position itself (exact between vertices), only
+     the up-down tilt from the mesh. With the mesh normal alone the thin highlights followed the polygons in little steps */
+  if(hull){sh.vertexShader='varying vec3 vRkR,vRkU;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRkR=normalMatrix*vec3(position.x,0.,position.z);vRkU=normalMatrix*vec3(0.,1.,0.);');
+    sh.fragmentShader='varying vec3 vRkR,vRkU;\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      {vec3 U=normalize(vRkU),rad=vRkR-dot(vRkR,U)*U;float rl=length(rad);if(rl>1e-4){rad/=rl;float ny=clamp(dot(normal,U),-.999,.999);vec3 Na=normalize(rad*sqrt(1.-ny*ny)+U*ny);
+       float k=smoothstep(.8,.95,dot(normalize(normal-U*ny+1e-5),rad));normal=normalize(mix(normal,Na,k));}}`);}   /* the light and shade too, not just the shine */
   sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`if(uFin>.5){vec3 Nn=normalize(normal),Vv=normalize(vViewPosition),Ld=normalize(vec3(-.5,.8,.6)),Hh=normalize(Ld+Vv);
+    ${hull?`{vec3 U=normalize(vRkU),rad=vRkR-dot(vRkR,U)*U;float rl=length(rad);if(rl>1e-4){rad/=rl;float ny=clamp(dot(Nn,U),-.999,.999);vec3 Na=normalize(rad*sqrt(1.-ny*ny)+U*ny);
+      float k=smoothstep(.8,.95,dot(normalize(Nn-U*ny+1e-5),rad));Nn=normalize(mix(Nn,Na,k));}}`:''}
     float sp=max(dot(Nn,Hh),0.),fr=pow(1.-max(dot(Nn,Vv),0.),3.);
     /* cartoon shine, not a mirror: the wide see-through stripe and the reflected horizon read as smears on the round hull.
        glossy: one crisp thin highlight line and a fainter one beside it, a little rim sheen.
        metallic: chrome bands (a bright and a dark streak running along the hull, from which way the surface faces), a thin glint */
-    float l1=smoothstep(.988,.993,sp),sp2=max(dot(Nn,normalize(normalize(vec3(-.8,.55,.6))+Vv)),0.),l2=smoothstep(.99,.994,sp2);
+    float e1=fwidth(sp)*1.2,l1=smoothstep(.987-e1,.993+e1,sp),sp2=max(dot(Nn,normalize(normalize(vec3(-.8,.55,.6))+Vv)),0.),e2=fwidth(sp2)*1.2,l2=smoothstep(.989-e2,.994+e2,sp2);
     if(uFin>1.5){outgoingLight=outgoingLight*1.03+vec3(1.)*(l1*.85+l2*.45)+vec3(1.)*fr*.12;}
-    else{vec3 Rr=reflect(-Vv,Nn);float v=Rr.x,hi=smoothstep(.12,.2,v)*(1.-smoothstep(.42,.5,v)),dk=smoothstep(-.4,-.32,v)*(1.-smoothstep(-.1,-.02,v));
+    else{vec3 Rr=reflect(-Vv,Nn);float v=Rr.x,ev=fwidth(v),hi=smoothstep(.12-ev,.2+ev,v)*(1.-smoothstep(.42-ev,.5+ev,v)),dk=smoothstep(-.4-ev,-.32+ev,v)*(1.-smoothstep(-.1-ev,-.02+ev,v));
       outgoingLight=outgoingLight*(.84+.6*hi-.38*dk)+vec3(1.)*l1*.7+vec3(.9,.92,1.)*fr*.14;}}
 #include <opaque_fragment>`);}
 /* the hull's radius at height y (from the model: the body, not the fins) */
