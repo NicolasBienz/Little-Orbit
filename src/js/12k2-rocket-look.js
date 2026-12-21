@@ -96,13 +96,15 @@ function rkLookRefit(){if(rkInside||flight){setTimeout(rkLookRefit,600);return;}
 /* ---- the customizer: a turning preview on the left (drag to turn it; with a sticker chosen, click the hull to stick it,
    click a sticker to peel it off), the choices on the right ---- */
 var RKC={el:null,r:null,sc:null,cam:null,g:null,yaw:.4,pitch:.12,drag:null,stk:null,ss:.16,raf:0,L:null};
-function rkcOpen(){const el=rkcEl();RKC.L=JSON.parse(JSON.stringify(profile.rkLook||{}));el.hidden=false;rkcUI();rkcBuild();if(!RKC.raf)rkcLoop();}
+function rkcOpen(o){const el=rkcEl();RKC.menu=!!(o&&o.menu);el.querySelector('.cuTabs').hidden=!RKC.menu;el.querySelector('header b').textContent=RKC.menu?'Customization':'🎨 Customize your rocket';RKC.L=JSON.parse(JSON.stringify(profile.rkLook||{}));el.hidden=false;rkcUI();rkcBuild();if(!RKC.raf)rkcLoop();}
 function rkcClose(){if(RKC.el)RKC.el.hidden=true;}
+/* Done: keep it; opened from the main menu's Customization, back to the title screen */
+function rkcExit(){rkcSave();rkcClose();if(RKC.menu){RKC.menu=0;if(typeof CUST!=='undefined'){CUST.menu=0;custTabs();}if(intro&&intro.menu){$('title').hidden=false;$('tiChar').focus();}}}
 function rkcEl(){if(RKC.el)return RKC.el;const el=document.createElement('section');el.id='rkCust';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Customize your rocket');
-  el.innerHTML=`<div class="rkcBox"><header><b>🎨 Customize your rocket</b><span><button id="rkcReset">Reset</button><button id="rkcDone" class="pri">Done</button></span></header>
+  el.innerHTML=`<div class="rkcBox"><header><b>🎨 Customize your rocket</b><div class="cuTabs" hidden role="tablist"><button data-tab="char" role="tab">Character</button><button data-tab="rocket" class="on" role="tab">Rocket</button></div><span><button id="rkcReset">Reset</button><button id="rkcDone" class="pri">Done</button></span></header>
     <div class="rkcMain"><div class="rkcPrev"><canvas id="rkcCv"></canvas><p id="rkcHint">Drag to turn it</p></div><div id="rkcOpts"></div></div></div>`;
-  document.body.appendChild(el);RKC.el=el;$('rkcDone').onclick=()=>{rkcSave();rkcClose();};$('rkcReset').onclick=()=>{RKC.L={};rkcUI();rkcBuild();};
-  el.addEventListener('keydown',e=>{if(e.code==='Escape'){e.stopPropagation();rkcSave();rkcClose();}});
+  document.body.appendChild(el);RKC.el=el;$('rkcDone').onclick=rkcExit;$('rkcReset').onclick=()=>{RKC.L={};rkcUI();rkcBuild();};
+  el.addEventListener('keydown',e=>{if(e.code==='Escape'){e.stopPropagation();rkcExit();}});
   const cv=$('rkcCv');cv.addEventListener('pointerdown',e=>{RKC.drag={x:e.clientX,y:e.clientY,yaw:RKC.yaw,pitch:RKC.pitch,moved:false};cv.setPointerCapture(e.pointerId);});
   cv.addEventListener('pointermove',e=>{const D=RKC.drag;if(!D)return;const dx=e.clientX-D.x,dy=e.clientY-D.y;if(Math.hypot(dx,dy)>4)D.moved=true;if(D.moved){RKC.yaw=D.yaw-dx*.01;RKC.pitch=Math.max(-.5,Math.min(.8,D.pitch+dy*.006));}});
   cv.addEventListener('pointerup',e=>{const D=RKC.drag;RKC.drag=null;if(D&&!D.moved)rkcClick(e);});
@@ -137,4 +139,4 @@ function rkcClick(e){if(!RKC.g)return;const cv=$('rkcCv'),r=cv.getBoundingClient
   if(st&&!RKC.stk||st&&hits[0]===st){const S=st.object.userData.sticker,i=L.st.findIndex(q=>q.a===S.a&&q.y===S.y&&q.k===S.k);if(i>=0)L.st.splice(i,1);rkcUI();rkcBuild();return;}
   if(!RKC.stk)return;const h=hits.find(q=>q.object.name&&q.object.name.startsWith('Hull'));if(!h)return;const mdl=RKC.g.children[0];const p=mdl.worldToLocal(h.point.clone());
   if(L.st.length>=RK_STK_MAX)return toast(`${RK_STK_MAX} stickers at most · click one to peel it off first`);L.st.push({k:RKC.stk,a:+Math.atan2(p.x,p.z).toFixed(3),y:+p.y.toFixed(3),s:RKC.ss});try{sample('shimmer-short-soft',{g:.5});}catch(err){}rkcUI();rkcBuild();}
-function rkcSave(){const L=RKC.L||{};for(const k of Object.keys(L))if(L[k]==null||L[k]==='classic'||(k==='fin'&&L[k]==='matte')||(Array.isArray(L[k])&&!L[k].length))delete L[k];profile.rkLook=L;saveProfile();rkLookRefit();toast('Your rocket has its new look',true);}
+function rkcSave(quiet){const L=RKC.L||{};for(const k of Object.keys(L))if(L[k]==null||L[k]==='classic'||(k==='fin'&&L[k]==='matte')||(Array.isArray(L[k])&&!L[k].length))delete L[k];profile.rkLook=L;saveProfile();rkLookRefit();if(!quiet)toast('Your rocket has its new look',true);}

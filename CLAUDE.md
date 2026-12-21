@@ -202,6 +202,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 
 ## Menu buttons
 
+Main menu Customization (`tiChar`): `CUST.menu` shows the Character | Rocket tabs (`.cuTabs`, `custTab`) in `#custom` (made big, `.big`) and in the rocket customizer (`rkcOpen({menu:1})`, `rkcExit` back to the title); changing tab saves the tab you leave.
 Title screen (`.tiNav`) and Esc menu buttons are cartoon space buttons: ink outline, hard drop shadow, starry fill, a round badge
 with a minimal icon (flat fill + one ink outline, no shading or faces: the user wants them cartoonish but minimal). ui_buttons.py writes both
 the title nav markup in `src/page.html` (`TITLE_ICON`) and the data-URI icons (`ICON`, `::before`, Esc menu header and tabs). Their CSS is

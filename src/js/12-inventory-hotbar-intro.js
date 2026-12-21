@@ -76,7 +76,16 @@ let custSnap=null;
 function custOpen(){custSnap={...TOON.cfg};$('cuCtl').innerHTML=$('charSet').innerHTML.replace(/<p class="mnote">[\s\S]*?<\/p>/,'');$('cuPrev').appendChild($('charCv'));$('custom').hidden=false;custMark();}
 function custMark(){$('cuCtl').querySelectorAll('.lookrow').forEach(r=>{const k=r.dataset.look;r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',TOON.cfg[k]===b.dataset.v));});lookGroups($('cuCtl'));}
 function custRefresh(){if(TOON.inv){TOON.inv.root.removeFromParent();TOON.inv=null;}}
-function custClose(ok){if(!ok&&custSnap)Object.assign(TOON.cfg,custSnap);custSnap=null;$('charHome').appendChild($('charCv'));$('custom').hidden=true;custRefresh();if(ok){saveLook();toast('Looking good!',true);}renderLook();if(intro&&intro.menu){$('title').hidden=false;$('tiChar').focus();}}
+function custClose(ok,stay){if(!ok&&custSnap)Object.assign(TOON.cfg,custSnap);custSnap=null;$('charHome').appendChild($('charCv'));$('custom').hidden=true;custRefresh();if(ok){saveLook();if(!stay)toast('Looking good!',true);}renderLook();
+  if(!stay){CUST.menu=0;custTabs();if(intro&&intro.menu){$('title').hidden=false;$('tiChar').focus();}}}
+/* the main menu's Customization: two tabs, your character and your rocket (the rocket screen's customizer, 12k2, with its turning preview).
+   Changing tab keeps what you did on the tab you leave */
+var CUST={menu:0};
+function custTabs(){const on=!!CUST.menu;document.querySelectorAll('.cuTabs').forEach(t=>t.hidden=!on);$('custom').classList.toggle('big',on);$('cuTitle').textContent=on?'Customization':'Customize your character';}
+function custTab(t){if(t==='rocket'){if($('custom').hidden)return;custClose(true,true);rkcOpen({menu:1});}
+  else{if(typeof RKC==='undefined'||!RKC.el||RKC.el.hidden)return;rkcSave(true);rkcClose();custOpen();showChar();}
+  document.querySelectorAll('.cuTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));}
+document.addEventListener('click',e=>{const b=e.target.closest('.cuTabs button');if(b&&!b.classList.contains('on'))custTab(b.dataset.tab);});
 $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel').onclick=()=>custClose(false);
 $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;custMark();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
 $('invCraft').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=RECIPES.find(x=>x.id===b.dataset.c);if(!c||!have(c.need))return;
@@ -240,7 +249,7 @@ function takeoff(W){if(fp)exitFP();const cp=camera.position.clone();startIntro()
 $('mainMenu').onclick=goMainMenu;
 function tiCredOpen(){const r=$('tiCredits').querySelector('.tiRoll');r.style.animation='none';void r.offsetWidth;r.style.animation='';$('tiCredits').hidden=false;}
 function tiCredClose(){$('tiCredits').hidden=true;if(!$('title').hidden)$('tiPlay').focus();}
-$('tiPlay').onclick=playFromTitle;$('tiSet').onclick=()=>{$('title').hidden=true;openMenu('set');$('menuX').textContent='Back';$('unstuck').hidden=true;$('mainMenu').hidden=true;};$('tiChar').onclick=()=>{$('title').hidden=true;custOpen();showChar();};$('tiCred').onclick=tiCredOpen;
+$('tiPlay').onclick=playFromTitle;$('tiSet').onclick=()=>{$('title').hidden=true;openMenu('set');$('menuX').textContent='Back';$('unstuck').hidden=true;$('mainMenu').hidden=true;};$('tiChar').onclick=()=>{$('title').hidden=true;CUST.menu=1;custTabs();document.querySelectorAll('.cuTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab==='char'));custOpen();showChar();};$('tiCred').onclick=tiCredOpen;
 /* Quit: save everything, then close. A web page may only close a window it opened itself, so when the browser refuses
    (it usually does), the game shuts down behind a goodbye screen instead: sound off, nothing drawn, ready to close the tab */
 $('tiQuit').onclick=()=>{try{flush();saveProfile();}catch(e){}try{if(sfxGain)sfxGain.gain.value=0;}catch(e){}

@@ -425,5 +425,5 @@ function charDjStep(){const now=performance.now(),rdt=Math.min(.05,(now-CDJ.last
     if(y<=0&&t>T1){y=0;vy=0;air=false;if(t>T1+v1/G*2+.05+.6){if(--CDJ.n>0)CDJ.t=0;else CDJ.t=-1;}}}
   const dj=TOON.cfg.dj||'flip';return{dt:rdt,yaw:dj==='flip'?Math.PI/2*.85:dj==='spin'?.4:.12,y:Math.max(0,y)*.5,st:{speed:0,air,vy,swim:false,flip}};}
 function showChar(){
-  if(!charR){try{charR=new THREE.WebGLRenderer({canvas:$('charCv'),antialias:true,alpha:true});charR.setPixelRatio(Math.min(devicePixelRatio,2));charR.setSize(200,280,false);buildChar();}catch(e){return;}}
+  if(!charR){try{charR=new THREE.WebGLRenderer({canvas:$('charCv'),antialias:true,alpha:true});charR.setPixelRatio(Math.min(devicePixelRatio,2));charR.setSize(300,420,false);buildChar();}catch(e){return;}}
   if($('quest').textContent.includes('see your character'))quest('');requestAnimationFrame(charLoop);}

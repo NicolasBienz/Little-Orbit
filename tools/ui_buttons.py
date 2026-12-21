@@ -66,7 +66,7 @@ TITLE_ICON = {
                '<path d="M0 -17 C8 -10 8 3 5 11 H-5 C-8 3 -8 -10 0 -17Z" fill="#fff"/>'
                '<circle cy="-3" r="3.6" fill="currentColor"/></g></g></g>'),
     'tiSet': ('', 'Settings', f'<g {TI}><g class="gr"><path d="{gear6(11, 16)}" fill="#fff"/><circle r="5" fill="currentColor"/></g></g>'),
-    'tiChar': ('', 'Character customization', f'<g {TI}><circle r="14" fill="#fff"/>'
+    'tiChar': ('', 'Customization', f'<g {TI}><circle r="14" fill="#fff"/>'
                f'<ellipse cx="-5" cy="-2" rx="2" ry="3.4" fill="{K}" stroke="none"/><ellipse cx="5" cy="-2" rx="2" ry="3.4" fill="{K}" stroke="none"/>'
                '<path d="M-5.5 5 Q0 10 5.5 5" fill="none"/></g>'),
     'tiCred': ('', 'Credits', f'<g {TI}><path d="{star(17, 7.6, 1.5)}" fill="#fff"/></g>'),
