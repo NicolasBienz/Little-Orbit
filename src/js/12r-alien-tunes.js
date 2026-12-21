@@ -3,9 +3,14 @@
    so does the music ---------- */
 const AT={U:{uNod:{value:0},uAmp:{value:0},uIdle:{value:0},uHeadM:{value:new THREE.Matrix3()},uArmRM:{value:new THREE.Matrix3()},uArmLM:{value:new THREE.Matrix3()},uNeck:{value:new THREE.Vector2(.27,.36)}},prev:new V3(),beat:0,nextNote:0,step:0,notes:[],on:0};
 const AT_BPM=112,AT_BEAT=60/AT_BPM;
-/* the tune: [semitones above G5 (null = rest), length in beats]: a cheery 8-bar whistle */
-const AT_TUNE=[[0,.5],[4,.5],[7,1],[4,.5],[5,.5],[7,1],[9,.5],[7,.5],[5,.5],[4,.5],[2,1],[null,1],
-  [0,.5],[4,.5],[7,1],[12,1],[11,.5],[9,.5],[7,1],[5,.5],[4,.5],[2,.5],[4,.5],[0,1.5],[null,.5]];
+/* the tune: [semitones above G5 (null = rest), length in beats]: his own little song, three phrases (A, B, a minor-ish bridge) that
+   come round again. It carries on where it left off when he pauses (he moves in short darts); after 10 s of quiet it starts over */
+const AT_TUNE=[[0,.5],[2,.5],[4,1],[7,1],[4,.5],[2,.5],[0,1],[-3,.5],[-1,.5],[0,2],
+  [2,.5],[4,.5],[5,1],[9,1],[7,.5],[5,.5],[4,1.5],[2,.5],[4,2],
+  [7,.5],[9,.5],[11,1],[12,1],[11,.5],[9,.5],[7,1],[4,.5],[5,.5],[7,2],
+  [9,.5],[7,.5],[5,.5],[4,.5],[2,1],[5,1],[4,1],[2,1],[0,1.5],[null,.5],
+  [-3,.5],[0,.5],[4,1],[2,.5],[0,.5],[-1,1],[0,.75],[2,.25],[4,.5],[2,.5],[-1,2],
+  [-3,.5],[0,.5],[4,1],[7,.5],[5,.5],[4,1],[2,1],[4,.5],[2,.5],[0,2],[null,1]];
 /* head bob: the model's head (above the neck, about half way up) nods forward on each beat and tips side to side
    every other beat; it's done on the vertices, since the model is one piece */
 /* his pose (alienPose): the head turns on the neck, each arm swings from its shoulder. Weights from the rest position
@@ -86,16 +91,16 @@ const AT_NOTE_TEX=(()=>{const c=document.createElement('canvas');c.width=c.heigh
 function alienTunes(dt){const a=typeof alien!=='undefined'&&alien;if(!a||!a.visible){AT.U.uAmp.value=0;AT.on=0;return;}
   /* travelling? (sideways speed, not the bobbing) */
   const p=a.position,up=p.clone().normalize(),d=p.clone().sub(AT.prev);AT.prev.copy(p);d.addScaledVector(up,-d.dot(up));const moving=dt>0&&d.length()/dt>.3&&d.length()<1;
-  AT.on=moving?Math.min(1,AT.on+dt*3):Math.max(0,AT.on-dt*2);AT.U.uAmp.value=AT.on;
+  AT.on=moving?Math.min(1,AT.on+dt*3):Math.max(0,AT.on-dt*.6);/* he keeps whistling a moment after he stops */AT.U.uAmp.value=AT.on;
   /* the antenna's glow rides on the nodding head (the same turn the shader gives the model) */
   {const tip=a.userData.tip;if(tip){if(!tip.userData.base)tip.userData.base=tip.position.clone();const b=tip.userData.base.clone().divideScalar(ALIEN_H),w=AT.on,
      an=w*.16*Math.abs(Math.sin(AT.beat*Math.PI)),sn=w*.07*Math.sin(AT.beat*Math.PI/2);let y=b.y-.5,z=b.z;b.y=.5+y*Math.cos(an)-z*Math.sin(an);b.z=y*Math.sin(an)+z*Math.cos(an);
      const x=b.x;y=b.y-.5;b.x=x*Math.cos(sn)-y*Math.sin(sn);b.y=.5+x*Math.sin(sn)+y*Math.cos(sn);tip.position.copy(alienHeadPt(b).multiplyScalar(ALIEN_H));}}
-  if(AT.on<=0){AT.step=0;AT.nextNote=0;return;}
+  if(AT.on<=0){AT.quiet=(AT.quiet||0)+dt;if(AT.quiet>10){AT.step=0;AT.nextNote=0;}return;}AT.quiet=0;
   AT.beat+=dt/AT_BEAT;AT.U.uNod.value=AT.beat;
   /* how loud: fades out by 14 m from the camera */
   const dist=camera.getWorldPosition(new V3()).distanceTo(p),vol=.07*Math.pow(Math.max(0,1-dist/14),2)*AT.on;
-  AT.nextNote-=dt;if(AT.nextNote<=0&&moving){const[n,len]=AT_TUNE[AT.step%AT_TUNE.length];AT.step++;const dur=len*AT_BEAT;AT.nextNote=dur;
+  AT.nextNote-=dt;if(AT.nextNote<=0&&(moving||AT.on>.35)){const[n,len]=AT_TUNE[AT.step%AT_TUNE.length];AT.step++;const dur=len*AT_BEAT;AT.nextNote=dur;
     if(n!=null){whistle(783.99*Math.pow(2,n/12),dur*.92,vol);
       /* a note floats up off him every so often */
       if(AT.step%2===0){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:AT_NOTE_TEX,transparent:true,depthWrite:false}));const side=new V3().randomDirection();side.addScaledVector(up,-side.dot(up)).normalize();

@@ -158,9 +158,26 @@ function alienFaceTick(dt){if(!alienFace){alienFace=alienF.clone();return;}alien
   /* accelerate towards the turn rate the remaining angle allows (so he slows down into the new heading), never faster than AL_TURN */
   const want=Math.sign(a)*Math.min(AL_TURN,Math.sqrt(2*AL_TURN_A*Math.abs(a))*.9);alienTurnV+=Math.max(-AL_TURN_A*dt,Math.min(AL_TURN_A*dt,want-alienTurnV));
   let step=alienTurnV*dt;if(Math.abs(step)>Math.abs(a))step=a,alienTurnV=0;alienFace.applyAxisAngle(alienP,step).normalize();}
-function alienStep(to,dt,stop=0,wet=false,spd=3.4){const ang=alienP.angleTo(to);if(ang<=stop+1e-6)return true;const ax=new V3().crossVectors(alienP,to);if(ax.lengthSq()<1e-12)return true;
+/* the rocket: he never goes within 1 m of its hull (keep-out circle round its middle: hull radius from the model + 1 m) */
+var ALIEN_RK={t:0,c:null,r:0};
+function alienRocket(){const now=performance.now();if(now-ALIEN_RK.t<500)return ALIEN_RK;ALIEN_RK.t=now;ALIEN_RK.c=null;
+  const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(!w)return ALIEN_RK;const c=new V3(...w[1].p).normalize(),o=objs.items.get(w[0]);
+  /* the hull's reach from its middle line: measured once per rocket model from its vertices (its widest point); measured again every 5 s, in case the model was still loading */
+  if(o&&(ALIEN_RK.o!==o||now-(ALIEN_RK.mt||0)>5000)){ALIEN_RK.o=o;ALIEN_RK.mt=now;const cen=c.clone().multiplyScalar(R),ds=[],v=new V3();o.updateMatrixWorld(true);
+    o.traverse(m=>{if(!m.isMesh||!m.geometry||!m.visible)return;const P=m.geometry.attributes.position;if(!P)return;const st=Math.max(1,Math.floor(P.count/400));
+      for(let i=0;i<P.count;i+=st){v.fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld).sub(cen);const h=v.dot(c);if(h<-.2||h>8)continue;v.addScaledVector(c,-h);ds.push(v.length());}});
+    ds.sort((a,b)=>a-b);ALIEN_RK.hr=ds.length?Math.max(.6,Math.min(3,ds[ds.length-1])):1;}
+  ALIEN_RK.c=c;ALIEN_RK.r=(ALIEN_RK.hr||1)+1;return ALIEN_RK;}
+/* a point pushed out of the keep-out circle, if it's inside */
+function alienOutOfRocket(d){const K=alienRocket();if(!K.c)return d;const a=d.angleTo(K.c)*R;if(a>=K.r)return d;const ax=new V3().crossVectors(K.c,d);if(ax.lengthSq()<1e-12)ax.set(0,1,0).cross(K.c);
+  return K.c.clone().applyAxisAngle(ax.normalize(),(K.r+.05)/R).normalize();}
+function alienStep(to,dt,stop=0,wet=false,spd=3.4){to=alienOutOfRocket(to);{const K=alienRocket();if(K.c&&alienP.angleTo(K.c)*R<K.r-.02)alienP.copy(alienOutOfRocket(alienP));}const ang=alienP.angleTo(to);if(ang<=stop+1e-6)return true;const ax=new V3().crossVectors(alienP,to);if(ax.lengthSq()<1e-12)return true;
   /* he only goes full speed once he faces the way he's going (he turns in alienFaceTick) */if(alienFace){const want=to.clone().sub(alienP);want.addScaledVector(alienP,-want.dot(alienP));if(want.lengthSq()>1e-12){const c=alienFace.dot(want.normalize());spd*=Math.max(.2,Math.min(1,(c+.35)/1.1));}}
-  const st=Math.min(ang-stop,spd*dt/R),nx=alienP.clone().applyAxisAngle(ax.normalize(),st).normalize();if(!wet&&waterDist(nx)<.15)return true;alienP.copy(nx);alienF=to.clone().sub(alienP);return ang-st<=stop+1e-6;}
+  const st=Math.min(ang-stop,spd*dt/R),nx=alienP.clone().applyAxisAngle(ax.normalize(),st).normalize();if(!wet&&waterDist(nx)<.15)return true;
+  /* about to cross into the rocket's circle: go round it instead, along the circle, the way that's closer to where he's heading */
+  {const K=alienRocket();if(K.c&&nx.angleTo(K.c)*R<K.r){const dir=to.clone().sub(alienP);const tg=new V3().crossVectors(alienP,K.c).normalize();/* tangent on the sphere round the rocket */
+      const side=tg.dot(dir)>=0?1:-1,step=spd*dt/R;let q=alienP.clone().addScaledVector(tg,side*step).normalize();q=alienOutOfRocket(q);if(!wet&&waterDist(q)<.15)return true;alienF=q.clone().sub(alienP);alienP.copy(q);return false;}}
+  alienP.copy(nx);alienF=to.clone().sub(alienP);return ang-st<=stop+1e-6;}
 /* the alien lives on Provisional Home; once that blows up, it's out in the debris (12h), not on any world */
 function alienHere(){try{return here()==='home'&&!profile.homeBoom||here()==='nhome'&&!!profile.alienSaved;}catch(e){return false;}}
 /* the first time you're on New Home after rescuing him: he moves in, with the hammer he never let go of */
