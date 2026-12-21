@@ -214,6 +214,7 @@ loadModel('bush','bush.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(
   /* apple tree (an Earth tree, from seeds you brought): its own bark, glossy leaves, waxy apples */
   const appleLeafM=new THREE.MeshStandardMaterial({vertexColors:true,map:leafTex,side:THREE.DoubleSide,roughness:.45,color:new THREE.Color(1.9,1.9,1.6)}),appleM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.05});
   loadModel('statue','statue.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();o.geometry.computeVertexNormals();}});});
+loadModel('jukebox','jukebox.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});});
 loadModel('apple','apple_tree.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o.name.startsWith('Leaves')?appleLeafM:o.name.startsWith('Apple')?appleM:barkM;}));
   /* winged fish: scaled skin, glowing eyes, glassy fins, leathery dragon-wing membranes */
   const scaleTex=tex(128,128,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);for(let r=0;r<9;r++)for(let c=0;c<9;c++){const cx=c*16+(r%2)*8,cy=r*16;x.strokeStyle='rgba(0,20,40,.35)';x.lineWidth=2;x.beginPath();x.arc(cx,cy,10,.15*Math.PI,.85*Math.PI);x.stroke();
@@ -513,6 +514,7 @@ const ITEMS=[
  {id:'pdirt',name:'Dirt path',cat:'home',th:'earth',price:20,over:1,make(){return pathMake('dirt');}},
  {id:'prock',name:'Stepping stones',cat:'home',th:'earth',price:30,over:1,make(){return pathMake('rock');}},
  {id:'pbrick',name:'Brick path',cat:'home',th:'earth',price:45,over:1,make(){return pathMake('brick');}},
+ {id:'jukebox',name:'Jukebox',cat:'home',th:'earth',price:650,make(rec){return jbMake(rec);}},
  {id:'mlampf',name:'Floor lamp',cat:'home',th:'earth',price:160,make(rec){return lampMake(rec,lampFloor);}},
  {id:'mlampt',name:'Table lamp',cat:'home',th:'earth',price:90,make(rec){return lampMake(rec,lampTable);}},
  {id:'mlampa',name:'Arc lamp',cat:'home',th:'earth',price:220,make(rec){return lampMake(rec,lampArc);}},
