@@ -11,3 +11,11 @@
   a broken spine, a thorn pair, warty lumps at the root, a second small barb on the bulb, the curl leaning to one side.
 - `monster_stinger.glb` / `.blend`: the result (skinned, ready to animate). `preview.jpg`: four views.
 Not in the game yet.
+
+## Animations (`animate.py`)
+`/tmp/bl/bin/python animate.py -- monster_animated.glb monster_animated.blend` adds a hinged lower jaw (bone `Jaw` under the
+head) and seven animations, 30 fps, baked to plain bone keys (legs were driven by IK so the feet stay planted):
+Idle (3 s loop), Walk (1 s loop, in place: move the model -X at .25 units/s), Crawl (1.6 s loop for walls and ceilings:
+pressed flat, legs splayed, wave gait; turn the model so its belly faces the surface; .1 units/s), Sting (1.4 s),
+Bite (1.2 s), Jump (1.6 s, leaps 0.9 units forward as root motion on `tripo::Root`), JumpBite (the leap with a bite at
+the top of the arc). `animations.jpg` shows four frames of each. The monster faces -X and is about 1 unit long.
