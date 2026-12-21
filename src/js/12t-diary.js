@@ -17,6 +17,7 @@ function diaryCreatures(){return[
   {id:'fish',name:'Winged alien fish',model:'fish',desc:'Swims in lakes and rivers and now and then leaps out to glide on little dragon wings. Comes in crimson, green, light blue and purple. A spear catches one.',hint:'Something swims in the lakes.'},
   {id:'pip',name:FRIEND.name,draw:'pip',desc:`Your farmer friend on ${FRIEND.planet}. Always out and about, tending his crops.`,hint:'A friend lives on another planet.'},
   {id:'slim',name:'Slim',draw:'slim',desc:'Lanky, in a trench coat with his hat pulled low, leaning on a wall in Inkwell. He knows things, and he\'ll tell you, pal.',hint:'Somebody hangs around in the ink-drawn city.'},
+  {id:'marmot',name:'Yodelling marmot',mk:()=>marmotModel(),desc:'A marmot in lederhosen and a feathered hat, freed from a first-aid kit. He potters about in the grass and yodels when he thinks nobody is listening. There is only one of him.',hint:'Something Swiss is hiding in a first-aid kit.'},
   {id:'newsie',name:'Newsboy',draw:'newsie',desc:'Sells the papers on the streets of Inkwell and shouts the headlines at anyone who passes.',hint:'Somebody hangs around in the ink-drawn city.'}];}
 /* the rocket, one entry per model it goes through as you upgrade it */
 const DIARY_ROCKETS=[
@@ -40,7 +41,7 @@ function diaryTick(dt){DY.t-=dt;if(DY.t>0)return;DY.t=.5;const D=diaryData();let
   if(at==='pip')see('c','pip',FRIEND.name);
   if(fp&&typeof avatar!=='undefined'){const me=avatar.position,near=(o,r)=>o&&o.visible!==false&&o.position.distanceTo(me)<r;
     if(typeof MONKEY!=='undefined'&&near(MONKEY.g,10))see('c','monkey','Cool Ass Monkey');
-    if(typeof alien!=='undefined'&&alien.parent&&near(alien,10))see('c','alien','Green alien helper');
+    if(typeof alien!=='undefined'&&alien.parent&&near(alien,10))see('c','alien','Green alien helper');if(typeof MARMOT!=='undefined'&&MARMOT.g&&near(MARMOT.g,10))see('c','marmot','Yodelling marmot');
     if(typeof fishes!=='undefined')for(const F of fishes)if(F.m&&!F.gone&&F.m.position.distanceTo(me)<12){see('c','fish','Winged alien fish');break;}
     if(typeof flats!=='undefined'&&flats)for(const id of['slim','newsie'])if(near(flats[id],10))see('c',id,id==='slim'?'Slim':'Newsboy');}
   DY.first=false;if(ch){saveProfile();if(!$('diary').hidden)diaryRender();}
@@ -82,7 +83,7 @@ function diaryPump(){if(DY.pt)return;const run=()=>{DY.pt=null;const job=DY.q.sh
     if(DY.q.length)DY.pt=setTimeout(run,$('diary').hidden?400:40);};DY.pt=setTimeout(run,60);}
 function diaryPic(s,e){const photo=s==='p'&&!!diaryData().p[e.id],k=s+':'+e.id+(photo?':photo':'');if(DY.pics[k])return Object.assign({k},DY.pics[k]);let cv=null,make=null;
   try{if(s==='p'){if(photo)make=()=>diaryPlanetPhoto(e.id);const dk='p:'+e.id;if(!DY.pics[dk])DY.pics[dk]=diaryPicOf(diaryPlanetPic(e.id));if(make){diaryQueue(k,make);return Object.assign({k},DY.pics[dk]);}return Object.assign({k:dk},DY.pics[dk]);}
-    else if(s==='c'){if(e.model&&MODEL[e.model])make=()=>diaryShot(MODEL[e.model],{yaw:e.id==='fish'?1.1:.45});
+    else if(s==='c'){if(e.mk)make=()=>diaryShot(e.mk(),{yaw:.45});else if(e.model&&MODEL[e.model])make=()=>diaryShot(MODEL[e.model],{yaw:e.id==='fish'?1.1:.45});
       else if(e.draw==='slim'||e.draw==='newsie'){const im=flatTex(e.draw).image;cv=diaryCanvas(x=>{const k2=236/im.height;x.drawImage(im,128-im.width*k2/2,10,im.width*k2,im.height*k2);});}
       else if(e.draw==='pip')cv=diaryCanvas(x=>{x.font='170px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(FRIEND.emoji,128,140);});}
     else if(s==='r'){const m=MODEL['rocket_'+e.id];if(m)make=()=>diaryShot(m,{yaw:.6,pitch:.12});}

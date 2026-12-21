@@ -585,3 +585,18 @@ body.lotcam #cross{display:none!important}
 #ivHands.up .ivHand{visibility:visible;transform:rotate(var(--r));transition:transform .12s ease-out}
 #ivHands.let .ivHand{visibility:hidden;transform:rotate(var(--r)) translateY(64px);transition:transform .3s cubic-bezier(.5,0,.9,.4),visibility 0s .3s}
 #ivHands.down .ivHand{visibility:visible;transform:rotate(var(--r));transition:transform .1s}
+/* the Swiss first-aid kit (12q4) */
+#swissKit{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(5,8,16,.55);font-family:var(--cartoon,"Fredoka",system-ui)}#swissKit[hidden]{display:none}
+#swissKit .swBox{position:relative;display:flex;gap:0;filter:drop-shadow(8px 8px 0 #15100d)}
+#swissKit .swDoor{width:150px;height:440px;background:#d6202a;border:5px solid #15100d;border-radius:14px 0 0 14px;display:grid;place-items:center;transform:perspective(700px) rotateY(48deg);transform-origin:right;margin-right:-6px}
+#swissKit .swDoor svg{width:96px;height:96px}
+#swissKit .swIn{width:440px;height:440px;background:#f4efe4;border:7px solid #d6202a;outline:5px solid #15100d;border-radius:4px 14px 14px 4px;display:flex;flex-direction:column;padding:16px;box-sizing:border-box;gap:14px}
+#swissKit .swShelf{flex:1;display:flex;align-items:flex-end;justify-content:space-around;border-bottom:7px solid #c9b48c;padding-bottom:4px}#swissKit .swLow{flex:1.7}
+#swissKit button{background:none;border:0;padding:0;cursor:pointer;transition:transform .15s cubic-bezier(.3,1.8,.5,1)}#swissKit button:hover,#swissKit button:focus-visible{transform:scale(1.1) rotate(-3deg);outline:none}
+#swissKit .swShelf button svg{width:150px;height:auto;display:block}#swissKit .swM svg{width:150px;height:190px}
+#swissKit .swM{position:relative}#swissKit .swM i{position:absolute;left:120px;top:0;white-space:nowrap;font-style:normal;font-weight:700;color:#15100d;background:#fff;border:3px solid #15100d;border-radius:14px;padding:4px 10px;animation:swSing 1.2s ease-in-out infinite}
+@keyframes swSing{50%{transform:translateY(-6px) rotate(3deg)}}
+#swissKit .swMarmot .swMouth{animation:swMouth .35s ease-in-out infinite alternate;transform-origin:80px 92px}@keyframes swMouth{to{transform:scaleY(.4)}}
+#swissKit .swGone{color:#8a7a5a;font-size:14px;font-style:italic;padding:0 10px 12px}
+#swissKit .swHint{position:absolute;bottom:24px;left:0;right:0;text-align:center;color:#fff;font-size:14px;text-shadow:0 2px 0 #15100d}
+#swissKit .swX{position:absolute;top:24px;right:30px;width:44px;height:44px;border-radius:50%!important;background:#fff!important;border:3px solid #15100d!important;font-size:20px}
