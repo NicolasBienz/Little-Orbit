@@ -10,7 +10,8 @@
 var MINING_POS=new THREE.Vector3(-260,-40,120),MKEY='neon-orbit-mining-v1',MAXHILL=10,MAXTSEG=48;
 var MINE_TV=new WeakMap();var MW={on:false,inT:false,g:new THREE.Group(),st:null,tun:[]};scene.add(MW.g);
 function miningState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(MKEY)||'null'));}catch(e){}
-  if(!st||!st.mine||st.mineV!==1){st=makeMiningWorld();try{localStorage.setItem(MKEY,JSON.stringify(st));}catch(e){}}return st;}
+  if(!st||!st.mine||st.mineV!==1){st=makeMiningWorld();try{localStorage.setItem(MKEY,JSON.stringify(st));}catch(e){}}
+  if(mineExtras(st))try{localStorage.setItem(MKEY,JSON.stringify(st));}catch(e){}return st;}
 /* height of the hills at unit direction n, metres above the plain (the planet radius Rr) */
 function mineH(n,M,Rr){M=M||(state&&state.mine);if(!M)return 0;Rr=Rr||R;let H=0;
   for(const h of M.hills){const c=h.c,dc=n.x*c[0]+n.y*c[1]+n.z*c[2];if(dc<.3)continue;

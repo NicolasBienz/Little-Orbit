@@ -383,7 +383,7 @@ const toolVM={};for(const kind of['axe','pickaxe','hammer','hoe']){const g=new T
   const rp=new THREE.Mesh(new THREE.TorusGeometry(.028,.01,5,10),mat(0xb89a5a));rp.rotation.x=Math.PI/2;rp.position.y=.18;g.add(rp);
   g.scale.setScalar(.6);g.position.set(.3,-.27,-.6);g.rotation.set(.35,.2,-.35);g.visible=false;vmCam.add(g);toolVM[kind]=g;}
 function spearUpdate(dt){if(fp&&(frame.ht=(frame.ht||0)+dt)>.25){frame.ht=0;renderHot();}const held=fp&&!fp.tp&&!fp.inRocket&&!fp.dive&&!fp.roll&&!flight&&!scope&&!camBlendOn()&&!(WGUN.out>.02||WGUN.idle<1.1)?heldItem():null;tillStep();spearThrust=Math.max(0,spearThrust-dt);const k=spearThrust>0?Math.sin((1-spearThrust/.35)*Math.PI):0,bob=Math.sin(performance.now()/400)*.008;
-  axeFxTick(dt);axeVM(dt,held);pickVM(dt,held);if(typeof fpHandsAttach==='function'&&FPH.tpl&&FPH.done.size<2)fpHandsAttach();if(typeof fpArmsTick==='function')fpArmsTick(held);for(const[kind,g]of Object.entries(toolVM)){if(kind==='axe'&&AXE.vm)continue;if(kind==='pickaxe'&&PICK.vm)continue;g.visible=held===kind;if(g.visible){g.rotation.x=.35-k*1.3;g.position.y=-.27+bob;}}
+  axeFxTick(dt);axeVM(dt,held);pickVM(dt,held);drillTick(dt,held);if(typeof fpHandsAttach==='function'&&FPH.tpl&&FPH.done.size<2)fpHandsAttach();if(typeof fpArmsTick==='function')fpArmsTick(held);for(const[kind,g]of Object.entries(toolVM)){if(kind==='axe'&&AXE.vm)continue;if(kind==='pickaxe'&&PICK.vm)continue;g.visible=held===kind;if(g.visible){g.rotation.x=.35-k*1.3;g.position.y=-.27+bob;}}
   const on=held==='spear';spearVM.visible=on;if(!on)return;spearVM.position.z=-.5-k*.4;spearVM.position.y=-.26+bob;}
 /* ---------- first landfall: a leaf drifts down in front of you. You lost your clothes in the crash, so it becomes your outfit ---------- */
 let leafEv=null;
