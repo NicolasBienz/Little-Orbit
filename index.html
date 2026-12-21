@@ -8712,6 +8712,13 @@ setInterval(()=>{try{mmusTick();}catch(e){}},200);
 /* the first click or key press on the title creates the audio context, so the music can begin right away */
 addEventListener('pointerdown',()=>{if(mmusWant()){try{audio();actx&&actx.resume&&actx.resume();smpLoad('music-menu-flute');}catch(e){}}},{capture:true});
 addEventListener('keydown',()=>{if(mmusWant()){try{audio();actx&&actx.resume&&actx.resume();smpLoad('music-menu-flute');}catch(e){}}},{capture:true});
+/* the menu rocket's engine, quiet, under the music: a low background rumble while it cruises on the title screen, a little
+   stronger while it comes down to land after Play; it dies away once you're on the ground. Take-off keeps its own (12) */
+var MENG={on:false};
+function mengTick(){const I=typeof intro!=='undefined'?intro:null,A=actx;if(!A||A.state!=='running'||!SET.vol)return;
+  const lvl=I&&!I.takeoff&&(I.menu?.15:I.flame&&I.flame.visible?.3:0);
+  if(lvl){rengSet(lvl,MENG.on?.6:2.5);MENG.on=true;}else if(MENG.on){MENG.on=false;if(!(I&&I.takeoff))rengStop(1.6);}}
+setInterval(()=>{try{mengTick();}catch(e){}},250);
 /* ---------- skills: XP, levels and the skill tree (K) ----------
    You earn XP by playing: chopping, mining, building, finishing blueprints, crafting, harvests (also the automatic ones),
    buying a lot. Every level up gives a skill point. The tree (K) has four branches, all open at once: Factory, Mining,
