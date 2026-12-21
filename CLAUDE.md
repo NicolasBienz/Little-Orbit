@@ -130,8 +130,8 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   old brick, megablock; picture + separate light picture) × 2 neon colours = `TOWER_M` (10, `towerNeon(v)`); colour comes from light: `sizedUV(..,wash)`
   adds the neon's glow near the strips (top/bottom of each block, corners; `WASH_U` strength). `towerBuild` adds per-style detail (fins, balconies,
   ledges, fire escape, AC units, pipes), roof clutter, light-box signs sticking out (`LBOX_MS` atlas) and rooftop hologram adverts (`holoMat`). Windows are
-  interior-mapped rooms (`towerRooms`, `ROOM_SPEC` per style: window grid, room depth, share lit; the hash seed is a `flat` varying, or interpolation noise scrambles it). Rocket car park downtown: 'cpark' item (`parkMake`, `PARK_W/D/BAYS`, deck bent to the planet,
-  `parkTex`), `st.park`/`st.bays`, you land in bay P1 (`st.landing`), visitors' rockets come and go (`parkAnim`). For-sale sign pictures shared (`SALE_M`). Five avenues are great
+  interior-mapped rooms (`towerRooms`, `ROOM_SPEC` per style: window grid, room depth, share lit; the hash seed is a `flat` varying, or interpolation noise scrambles it). Rocket car park downtown (storeV 7: 36 bays, 4 rows of `PARK_COLS` along `PARK_ROWS`): 'cpark' item (`parkMake`: deck bent to the planet,
+  `parkTex`, landing plates, service posts, lamp posts, kerb, gate `parkGateMat`, control tower with a turning radar dish), `st.park`/`st.bays`, you land in bay P1 (`st.landing`), visitors' rockets come and go (`parkAnim`). For-sale sign pictures shared (`SALE_M`). Five avenues are great
   circles (`CITY_AVE`, `aveDist`; the planet shader's uDesert branch paints roads, pavements, puddles with the same axes); districts
   sit where two cross (plaza ringed by `ctower` things with screens, billboards `cboard`, lots for sale with `csale` signs bought with E,
   `storeSignNear`/`storeBuy`, one per player; `storeCheck` puts back changes outside your lot). The skyline (`st.sky`, ~1400 compact

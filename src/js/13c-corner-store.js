@@ -367,59 +367,100 @@ function towerScreens(H,W,D,seed,big){let s=seed*9301+7;const r=()=>(s=(s*16807+
   return out;}
 var TOWER_C=new Map(),SALE_M=new Map();
 /* ---- the city's things ---- */
-/* ---- the rocket car park (downtown, beside the avenue): a deck of 12 landing bays, PARK_W × PARK_D metres, bent to the
-   planet. Bay 1 is kept for your rocket (makeStoreWorld lands you there); the other bays are for everyone else who visits:
-   their rockets come and go on their own timetable (parkAnim), taking off and landing with flames ---- */
-var PARK_W=22,PARK_D=11,PARK_BAYS=[...Array(12)].map((_,i)=>[-9.35+(i%6)*3.74,i<6?2.75:-2.75]);
+/* ---- the rocket car park (downtown, beside the avenue): a big deck of 36 landing bays, PARK_W × PARK_D metres, bent to the
+   planet. Four rows of nine: two face the main walkway down the middle, two more the footpaths beyond them. Each bay has a
+   raised landing plate with a glowing ring and a service post with its number; lamp posts along the walkways, glowing rails
+   round the edge, a gate with the park's sign, a control tower with a turning radar dish, the pay booth and the sign pylon.
+   Bay 1 is kept for your rocket (makeStoreWorld lands you there); the rest are for everyone else who visits: their rockets
+   come and go on their own timetable (parkAnim), taking off and landing with flames (storeV 7) ---- */
+var PARK_COLS=9,PARK_SP=4.2,PARK_W=PARK_COLS*PARK_SP+3.4,PARK_D=23.2,PARK_ROWS=[3.45,-3.45,9.05,-9.05],
+  PARK_BAYS=PARK_ROWS.flatMap(z=>[...Array(PARK_COLS)].map((_,i)=>[(i-(PARK_COLS-1)/2)*PARK_SP,z]));
 var PARK_TX=null;
-function parkTex(){if(PARK_TX)return PARK_TX;const S=32,W=PARK_W*S,H=PARK_D*S,X=x=>(x+PARK_W/2)*S,Z=z=>(z+PARK_D/2)*S;let sd=5;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
-  const A=cityCv(W,H,(a)=>{a.fillStyle='#25272c';a.fillRect(0,0,W,H);
-    for(let i=0;i<9000;i++){a.fillStyle=rnd()<.5?'#3a3d44':'#141518';a.globalAlpha=.08+rnd()*.15;const z=1+rnd()*3;a.fillRect(rnd()*W,rnd()*H,z,z);}a.globalAlpha=1;
-    for(let i=0;i<14;i++){const g=a.createRadialGradient(0,0,0,0,0,30+rnd()*60);g.addColorStop(0,'rgba(8,8,10,.35)');g.addColorStop(1,'rgba(8,8,10,0)');a.save();a.translate(rnd()*W,rnd()*H);a.scale(1,.6+rnd()*.6);a.fillStyle=g;a.beginPath();a.arc(0,0,90,0,7);a.fill();a.restore();}
-    /* the walkway down the middle */a.fillStyle='#30343c';a.fillRect(0,Z(-.75),W,Z(.75)-Z(-.75));});
+function parkTex(){if(PARK_TX)return PARK_TX;const S=32,W=Math.round(PARK_W*S),H=Math.round(PARK_D*S),X=x=>(x+PARK_W/2)*S,Z=z=>(z+PARK_D/2)*S;let sd=5;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const A=cityCv(W,H,(a)=>{a.fillStyle='#2a2c32';a.fillRect(0,0,W,H);
+    /* poured concrete: slabs 4 m square with dark joints, each a slightly different shade, speckles and old stains */
+    for(let x=0;x<W;x+=4*S)for(let z=0;z<H;z+=4*S){a.fillStyle=`rgba(${rnd()<.5?'255,255,255':'0,0,0'},${.02+rnd()*.04})`;a.fillRect(x,z,4*S,4*S);}
+    for(let i=0;i<16000;i++){a.fillStyle=rnd()<.5?'#3d4048':'#16171b';a.globalAlpha=.08+rnd()*.15;const z=1+rnd()*2.5;a.fillRect(rnd()*W,rnd()*H,z,z);}a.globalAlpha=1;
+    for(let i=0;i<26;i++){const r0=20+rnd()*60,g=a.createRadialGradient(0,0,0,0,0,r0);g.addColorStop(0,'rgba(8,8,10,.3)');g.addColorStop(1,'rgba(8,8,10,0)');a.save();a.translate(rnd()*W,rnd()*H);a.scale(1,.5+rnd()*.7);a.fillStyle=g;a.beginPath();a.arc(0,0,r0,0,7);a.fill();a.restore();}
+    a.strokeStyle='rgba(8,8,10,.55)';a.lineWidth=3;for(let x=0;x<=W;x+=4*S){a.beginPath();a.moveTo(x,0);a.lineTo(x,H);a.stroke();}for(let z=0;z<=H;z+=4*S){a.beginPath();a.moveTo(0,z);a.lineTo(W,z);a.stroke();}
+    /* the walkways: smooth darker strips */a.fillStyle='#34373f';a.fillRect(0,Z(-1.15),W,Z(1.15)-Z(-1.15));for(const zc of[6.25,-6.25])a.fillRect(0,Z(zc-.5),W,S);});
   const L=cityCv(W/2,H/2,(l)=>{l.fillStyle='#000';l.fillRect(0,0,W/2,H/2);});
   const a=A.getContext('2d'),l=L.getContext('2d');
   /* paint: drawn on the picture and (dimmer) on the light picture, so the markings glow a little in the dark */
   const paint=(fn,al=.75)=>{fn(a,1);l.save();l.scale(.5,.5);l.globalAlpha=al;fn(l,1);l.restore();};
-  paint(x=>{x.fillStyle='#19f0ff';for(let i=0;i<W;i+=48){x.fillRect(i,Z(-.75),26,4);x.fillRect(i,Z(.75)-4,26,4);}},.5);
+  /* walkway edges and arrows pointing to the gate (at -x) */
+  paint(x=>{x.fillStyle='#19f0ff';for(let i=0;i<W;i+=48){x.fillRect(i,Z(-1.15),26,4);x.fillRect(i,Z(1.15)-4,26,4);}
+    x.fillStyle='rgba(25,240,255,.55)';for(let i=96;i<W-40;i+=8*S){const cx=i,cz=Z(0);x.beginPath();x.moveTo(cx-18,cz);x.lineTo(cx+6,cz-16);x.lineTo(cx+6,cz-6);x.lineTo(cx+26,cz-6);x.lineTo(cx+26,cz+6);x.lineTo(cx+6,cz+6);x.lineTo(cx+6,cz+16);x.closePath();x.fill();}},.5);
+  paint(x=>{x.fillStyle='#ffc84a';for(const zc of[6.25,-6.25])for(let i=0;i<W;i+=40){x.fillRect(i,Z(zc)-2,22,4);}},.35);
   /* hazard stripes round the edge */
-  a.save();a.beginPath();a.rect(0,0,W,H);a.rect(13,13,W-26,H-26);a.clip('evenodd');for(let i=-H;i<W+H;i+=26){a.fillStyle='#e8b81a';a.beginPath();a.moveTo(i,0);a.lineTo(i+13,0);a.lineTo(i+13-H,H);a.lineTo(i-H,H);a.fill();}a.restore();
-  PARK_BAYS.forEach(([bx,bz],i)=>{const cx=X(bx),cz=Z(bz),front=bz>0;
-    /* scorch marks where rockets sit */const g=a.createRadialGradient(cx,cz,3,cx,cz,40);g.addColorStop(0,'rgba(5,5,6,.85)');g.addColorStop(.6,'rgba(20,16,14,.5)');g.addColorStop(1,'rgba(0,0,0,0)');a.fillStyle=g;a.beginPath();a.arc(cx,cz,40,0,7);a.fill();
-    paint(x=>{x.strokeStyle='#f2f2ee';x.lineWidth=4;x.strokeRect(cx-1.78*S,front?Z(.95):Z(-5.15),3.56*S,4.2*S);
-      x.strokeStyle=i===0?'#3cff9a':'#ffc84a';x.lineWidth=5;x.beginPath();x.arc(cx,cz,1.3*S,0,7);x.stroke();x.lineWidth=2;x.beginPath();x.arc(cx,cz,1.02*S,0,7);x.stroke();
-      for(let k=0;k<4;k++){const an=k*Math.PI/2+Math.PI/4;x.beginPath();x.moveTo(cx+Math.cos(an)*1.05*S,cz+Math.sin(an)*1.05*S);x.lineTo(cx+Math.cos(an)*1.6*S,cz+Math.sin(an)*1.6*S);x.stroke();}
-      /* the bay's number by the walkway, readable from it */x.save();x.translate(cx,front?Z(1.45):Z(-1.45));if(!front)x.rotate(Math.PI);x.fillStyle=i===0?'#3cff9a':'#f2f2ee';x.font='900 20px system-ui';x.textAlign='center';x.textBaseline='middle';
+  a.save();a.beginPath();a.rect(0,0,W,H);a.rect(14,14,W-28,H-28);a.clip('evenodd');for(let i=-H;i<W+H;i+=28){a.fillStyle='#e8b81a';a.beginPath();a.moveTo(i,0);a.lineTo(i+14,0);a.lineTo(i+14-H,H);a.lineTo(i-H,H);a.fill();}a.restore();
+  PARK_BAYS.forEach(([bx,bz],i)=>{const cx=X(bx),cz=Z(bz),inward=Math.abs(bz)<6?(bz>0?-1:1):(bz>0?-1:1),wz=bz+inward*2.3;
+    /* scorch marks where rockets sit */const g=a.createRadialGradient(cx,cz,3,cx,cz,58);g.addColorStop(0,'rgba(5,5,6,.9)');g.addColorStop(.55,'rgba(22,16,12,.5)');g.addColorStop(1,'rgba(0,0,0,0)');a.fillStyle=g;a.beginPath();a.arc(cx,cz,58,0,7);a.fill();
+    paint(x=>{x.strokeStyle='#f2f2ee';x.lineWidth=4;x.strokeRect(cx-2*S,cz-2.25*S,4*S,4.5*S);
+      /* chevrons leading in from the walkway */x.strokeStyle=i===0?'#3cff9a':'#ffc84a';x.lineWidth=4;for(let k=0;k<2;k++){const zz=Z(wz)-inward*(k*.45*S);x.beginPath();x.moveTo(cx-.6*S,zz+inward*.35*S);x.lineTo(cx,zz);x.lineTo(cx+.6*S,zz+inward*.35*S);x.stroke();}
+      x.save();x.translate(cx-1.55*S,cz);x.rotate(inward>0?-Math.PI/2:Math.PI/2);x.fillStyle=i===0?'#3cff9a':'#f2f2ee';x.font='900 22px system-ui';x.textAlign='center';x.textBaseline='middle';
       x.fillText('P'+(i+1)+(i===0?' · YOU':''),0,0);x.restore();});});
-  const ta=cityTex(A),tl=cityTex(L);PARK_TX={a:ta,l:tl};return PARK_TX;}
-var PARK_SIGN=null;
+  const ta=cityTex(A),tl=cityTex(L);ta.anisotropy=tl.anisotropy=8;PARK_TX={a:ta,l:tl};return PARK_TX;}
+var PARK_SIGN=null,PARK_GATE=null;
 function parkSignMat(){if(PARK_SIGN)return PARK_SIGN;const c=cityCv(256,640,(x,w,h)=>{x.fillStyle='#08070f';x.fillRect(0,0,w,h);x.strokeStyle='#19f0ff';x.lineWidth=8;x.shadowColor='#19f0ff';x.shadowBlur=18;x.strokeRect(10,10,w-20,h-20);
     x.fillStyle='#19f0ff';x.beginPath();x.arc(w/2,120,82,0,7);x.fill();x.shadowBlur=0;x.fillStyle='#08070f';x.font='900 130px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('P',w/2,128);
     x.shadowColor='#ff3fb8';x.shadowBlur=16;x.fillStyle='#ff3fb8';x.font='900 46px system-ui';['ROCKET','PARKING'].forEach((t,i)=>x.fillText(t,w/2,268+i*58));x.shadowBlur=0;
-    x.fillStyle='#ffc84a';x.font='800 26px system-ui';['12 BAYS','ALL GALAXIES','FREE FOR','VISITORS'].forEach((t,i)=>x.fillText(t,w/2,410+i*48));});
+    x.fillStyle='#ffc84a';x.font='800 26px system-ui';[PARK_BAYS.length+' BAYS','ALL GALAXIES','FREE FOR','VISITORS'].forEach((t,i)=>x.fillText(t,w/2,410+i*48));});
   PARK_SIGN=new THREE.MeshBasicMaterial({map:cityTex(c),toneMapped:false});PARK_SIGN.color.setScalar(1.4);return PARK_SIGN;}
-function parkMake(rec){const g=new THREE.Group(),Rr=rec?.R||R,drop=(x,z)=>-(x*x+z*z)/(2*Rr);
-  /* the deck, bent to the ground */const geo=new THREE.PlaneGeometry(PARK_W,PARK_D,32,16);geo.rotateX(-Math.PI/2);const pa=geo.attributes.position;
+function parkGateMat(){if(PARK_GATE)return PARK_GATE;const c=cityCv(1024,160,(x,w,h)=>{x.fillStyle='#07060e';x.fillRect(0,0,w,h);x.strokeStyle='#ff3fb8';x.lineWidth=7;x.shadowColor='#ff3fb8';x.shadowBlur=20;x.strokeRect(8,8,w-16,h-16);
+    x.textAlign='center';x.textBaseline='middle';x.font='900 92px system-ui';x.fillStyle='#19f0ff';x.shadowColor='#19f0ff';x.shadowBlur=26;x.fillText('ROCKET PARK',w/2-60,h/2+4);x.shadowBlur=0;x.fillStyle='#e8fbff';x.globalAlpha=.6;x.fillText('ROCKET PARK',w/2-60,h/2+4);x.globalAlpha=1;
+    x.fillStyle='#ffc84a';x.beginPath();x.arc(w-110,h/2,52,0,7);x.fill();x.fillStyle='#07060e';x.font='900 74px system-ui';x.fillText('P',w-110,h/2+4);});
+  PARK_GATE=new THREE.MeshBasicMaterial({map:cityTex(c),toneMapped:false});PARK_GATE.color.setScalar(1.3);return PARK_GATE;}
+const PARK_PAD_M=std(0x5b6270,.35,.8),PARK_GLASS=new THREE.MeshStandardMaterial({color:0x0c2a3a,emissive:0x1b8fb0,emissiveIntensity:.9,roughness:.08,metalness:.4}),
+  PARK_OCT=(()=>{const g=new THREE.CylinderGeometry(1,1,1,8);g.rotateY(Math.PI/8);return g;})(),PARK_RING=new THREE.TorusGeometry(1,.035,4,40).rotateX(Math.PI/2);
+function parkMake(rec){const g=new THREE.Group(),Rr=rec?.R||R,drop=(x,z)=>-(x*x+z*z)/(2*Rr),W2=PARK_W/2,D2=PARK_D/2;
+  /* the deck, bent to the ground */const geo=new THREE.PlaneGeometry(PARK_W,PARK_D,48,28);geo.rotateX(-Math.PI/2);const pa=geo.attributes.position;
   for(let i=0;i<pa.count;i++)pa.setY(i,.07+drop(pa.getX(i),pa.getZ(i)));geo.computeVertexNormals();const T2=parkTex();
   const deck=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:T2.a,emissiveMap:T2.l,emissive:0xffffff,emissiveIntensity:1,roughness:.85,metalness:.1}));deck.receiveShadow=true;
-  const st=new THREE.Group();
-  /* bollards with lights round the edge, lamp posts, the sign pylon, the pay booth */
-  for(let x=-PARK_W/2+1;x<=PARK_W/2-1;x+=3.3)for(const z of[-PARK_D/2+.4,PARK_D/2-.4]){const y=drop(x,z);cy(st,.14,.9,POLE_M,x,y+.45,z);sp(st,z>0?NEON_M[0]:NEON_M[1],x,y+.95,z,.12);}
-  for(let z=-PARK_D/2+2;z<=PARK_D/2-2;z+=3.2)for(const x of[-PARK_W/2+.4,PARK_W/2-.4]){const y=drop(x,z);cy(st,.14,.9,POLE_M,x,y+.45,z);sp(st,NEON_M[0],x,y+.95,z,.12);}
-  for(const[x,z]of[[-PARK_W/2+.5,0],[PARK_W/2-.5,0]]){const y=drop(x,z);cy(st,.1,5.5,POLE_M,x,y+2.75,z);bx(st,.1,.1,2.4,POLE_M,x,y+5.5,z);for(const s of[-1,1]){bx(st,.4,.15,.55,FRAME_M,x,y+5.42,z+s*1.1);bx(st,.34,.04,.46,NEON_M[2],x,y+5.33,z+s*1.1);}}
-  {const x=PARK_W/2+1.2,z=PARK_D/2-1,y=drop(x,z);cy(st,.25,9,POLE_M,x,y+4.5,z);bx(st,2.7,6.6,.5,FRAME_M,x,y+6,z);for(const s of[1,-1]){const p=new THREE.Mesh(PLANE1,parkSignMat());p.scale.set(2.5,6.25,1);p.position.set(x,y+6,z+s*.26);if(s<0)p.rotation.y=Math.PI;st.add(p);}
+  const st=new THREE.Group(),at=(o,x,z,y=0)=>{o.position.set(x,drop(x,z)+y,z);o.quaternion.setFromUnitVectors(new V3(0,1,0),new V3(x/Rr,1,z/Rr).normalize());st.add(o);return o;};
+  /* a curb round the deck: a dark kerb with a thin glowing strip, open at the walkways */
+  const gaps=[[-1.15,1.15],[5.75,6.75],[-6.75,-5.75]];
+  for(let x=-W2;x<W2-.01;x+=2){const cx=x+1;for(const z of[-D2+.12,D2-.12]){const k=at(new THREE.Mesh(BOX,FRAME_M),cx,z,.1);k.scale.set(2.02,.2,.24);const n=at(new THREE.Mesh(BOX,NEON_M[0]),cx,z+(z>0?-.13:.13),.15);n.scale.set(2,.04,.03);}}
+  for(let z=-D2;z<D2-.01;z+=1){const cz=z+.5;if(gaps.some(([a,b])=>cz>a-.3&&cz<b+.3))continue;for(const x of[-W2+.12,W2-.12]){const k=at(new THREE.Mesh(BOX,FRAME_M),x,cz,.1);k.scale.set(.24,.2,1.02);}}
+  /* landing plates: a raised octagon of steel with a glowing ring, and a service post at the walkway end with the bay's number light */
+  PARK_BAYS.forEach(([x,z],i)=>{const p=at(new THREE.Mesh(PARK_OCT,PARK_PAD_M),x,z,.1);p.scale.set(1.62,.06,1.62);
+    const r=at(new THREE.Mesh(PARK_RING,i===0?NEON_M[3]:NEON_M[2]),x,z,.135);r.scale.set(1.5,1,1.5);
+    const inward=z>0?-1:1,pz=z+inward*2.05,px=x+1.6;const post=at(new THREE.Mesh(BOX,POLE_M),px,pz,.65);post.scale.set(.32,1.3,.32);
+    const cap=at(new THREE.Mesh(BOX,FRAME_M),px,pz,1.34);cap.scale.set(.42,.08,.42);const lamp=at(new THREE.Mesh(BOX,i===0?NEON_M[3]:NEON_M[0]),px,pz+inward*.165,1.05);lamp.scale.set(.22,.3,.02);
+    const hose=at(new THREE.Mesh(new THREE.TorusGeometry(.16,.035,5,12,Math.PI*1.4),RAIL_M),px+.17,pz,.55);hose.rotation.y=Math.PI/2;});
+  /* lamp posts along the walkways: a pole, an arm over the path and a glowing head */
+  for(let x=-W2+4;x<W2-2;x+=8)for(const[z,sd]of[[-1.35,1],[1.35,-1],[6.95,-1],[-6.95,1]]){if(Math.abs(z)>6&&((x/8|0)%2))continue;
+    const pl=at(new THREE.Mesh(CYL,POLE_M),x,z,2.4);pl.scale.set(.07,4.8,.07);const arm=at(new THREE.Mesh(BOX,POLE_M),x,z+sd*.45,4.75);arm.scale.set(.07,.07,.9);
+    const hd=at(new THREE.Mesh(BOX,FRAME_M),x,z+sd*.9,4.7);hd.scale.set(.34,.12,.5);const lt=at(new THREE.Mesh(BOX,NEON_M[2]),x,z+sd*.9,4.63);lt.scale.set(.28,.03,.42);}
+  /* the gate over the main walkway, at the -x end */
+  {const x=-W2-.6;for(const z of[-1.9,1.9]){const c=at(new THREE.Mesh(BOX,FRAME_M),x,z,2.6);c.scale.set(.6,5.2,.6);const n=at(new THREE.Mesh(BOX,NEON_M[1]),x+.31,z,2.6);n.scale.set(.03,5,.12);}
+    const b=at(new THREE.Mesh(BOX,FRAME_M),x,0,5.6);b.scale.set(.7,1.3,5.2);for(const sd of[1,-1]){const p=at(new THREE.Mesh(PLANE1,parkGateMat()),x+sd*.36,0,5.6);p.scale.set(4.9,.77,1);p.rotateY(sd>0?Math.PI/2:-Math.PI/2);}
+    const k=at(new THREE.Mesh(BOX,CITY_INK),x,0,5.6);k.scale.set(.82,1.42,5.32);}
+  /* the control tower at the far end: a stem, a glass cab with a roof, a mast with a red light (the radar dish turns, below) */
+  const TX=W2+3.2,TZ=-D2+3;{const s1=at(new THREE.Mesh(CYL,CONC_M),TX,TZ,4.5);s1.scale.set(1.2,9,1.2);for(let k=0;k<4;k++){const b=at(new THREE.Mesh(CYL,FRAME_M),TX,TZ,1.5+k*2.2);b.scale.set(1.26,.18,1.26);}
+    const base=at(new THREE.Mesh(CYL,FRAME_M),TX,TZ,9.1);base.scale.set(2.2,.3,2.2);const cab=at(new THREE.Mesh(CYL,PARK_GLASS),TX,TZ,10.1);cab.scale.set(2.05,1.7,2.05);
+    for(let k=0;k<8;k++){const a=k/8*Math.PI*2,m=at(new THREE.Mesh(BOX,FRAME_M),TX+Math.cos(a)*2.06,TZ+Math.sin(a)*2.06,10.1);m.scale.set(.12,1.7,.12);}
+    const roof=at(new THREE.Mesh(CYL,ROOF_M),TX,TZ,11.1);roof.scale.set(2.45,.35,2.45);const rn=at(new THREE.Mesh(CYL,NEON_M[1]),TX,TZ,10.94);rn.scale.set(2.47,.05,2.47);
+    const mast=at(new THREE.Mesh(CYL,POLE_M),TX+1,TZ,12.6);mast.scale.set(.05,2.6,.05);const rl=at(new THREE.Mesh(SPH,RED_LAMP),TX+1,TZ,13.95);rl.scale.setScalar(.14);
+    const ink=at(new THREE.Mesh(CYL,CITY_INK),TX,TZ,4.5);ink.scale.set(1.3,9.05,1.3);}
+  /* the sign pylon and the pay booth */
+  {const x=W2+1.4,z=D2-1.4,y=drop(x,z);cy(st,.25,9,POLE_M,x,y+4.5,z);bx(st,2.7,6.6,.5,FRAME_M,x,y+6,z);for(const s of[1,-1]){const p=new THREE.Mesh(PLANE1,parkSignMat());p.scale.set(2.5,6.25,1);p.position.set(x,y+6,z+s*.26);if(s<0)p.rotation.y=Math.PI;st.add(p);}
     const k=new THREE.Mesh(BOX,CITY_INK);k.scale.set(2.85,6.75,.6);k.position.set(x,y+6,z);st.add(k);}
-  {const x=-PARK_W/2-1.5,z=-PARK_D/2+1.4,y=drop(x,z);bx(st,2.4,2.6,2,ROOF_M,x,y+1.3,z);bx(st,2.8,.2,2.4,FRAME_M,x,y+2.7,z);bx(st,1.6,.9,.05,NEON_M[2],x,y+1.6,z+1.01);bx(st,2.6,.1,.1,NEON_M[1],x,y+2.6,z+1.2);}
+  {const x=-W2-1.6,z=-4,y=drop(x,z);bx(st,2.4,2.6,2,ROOF_M,x,y+1.3,z);bx(st,2.8,.2,2.4,FRAME_M,x,y+2.7,z);bx(st,.05,.9,1.6,NEON_M[2],x+1.21,y+1.6,z);bx(st,.1,.1,2.6,NEON_M[1],x+1.4,y+2.6,z);}
   g.add(deck);g.add(cityMerge(st));
+  /* the radar dish on the tower turns */
+  const dish=new THREE.Group();{const d=new THREE.Mesh(new THREE.SphereGeometry(.9,16,8,0,Math.PI*2,0,Math.PI/2.6),DISH_M);d.rotation.x=-Math.PI/2+.5;d.position.z=.3;dish.add(d);
+    const arm=new THREE.Mesh(CYL,POLE_M);arm.scale.set(.06,.8,.06);arm.position.y=-.4;dish.add(arm);}
+  dish.position.set(TX-.8,drop(TX,TZ)+12.25,TZ);g.add(dish);
   /* the visitors' rockets: one holder per bay, standing upright on the planet there */
-  const bays=PARK_BAYS.map(([x,z],i)=>{const h=new THREE.Group();h.position.set(x,drop(x,z),z);h.quaternion.setFromUnitVectors(new V3(0,1,0),new V3(x/Rr,1,z/Rr).normalize());g.add(h);
+  const bays=PARK_BAYS.map(([x,z],i)=>{const h=new THREE.Group();h.position.set(x,drop(x,z)+.07,z);h.quaternion.setFromUnitVectors(new V3(0,1,0),new V3(x/Rr,1,z/Rr).normalize());g.add(h);
     const fl=new THREE.Group(),f1=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85,toneMapped:false})),f2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0,toneMapped:false}));
     f1.rotation.x=f2.rotation.x=Math.PI;f1.position.y=-.45;f2.position.y=-.3;fl.add(f1,f2);fl.visible=false;h.add(fl);return{h,fl,rk:null,kind:null};});
-  g.userData.anim=t=>parkAnim(bays,t);parkAnim(bays,0);return g;}
+  g.userData.anim=t=>{dish.rotation.y=t*.9;parkAnim(bays,t);};parkAnim(bays,0);return g;}
 const PARK_KIND=['patched','intact','big','intact'];
 function parkHash(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 function parkAnim(bays,t){for(let j=1;j<bays.length;j++){const B=bays[j],P=70+parkHash(j)*90,tt=t+parkHash(j+31)*P,c=Math.floor(tt/P),u=tt-c*P;
-  const occ=k=>parkHash(j*97+k*13.7)<.72,kind=k=>PARK_KIND[Math.floor(parkHash(j*7.3+k*29.1)*PARK_KIND.length)];
+  const occ=k=>parkHash(j*97+k*13.7)<.5,kind=k=>PARK_KIND[Math.floor(parkHash(j*7.3+k*29.1)*PARK_KIND.length)];
   let show=null,y=0,fire=0;if(u<P-20){if(occ(c))show=kind(c);}else if(u<P-12){if(occ(c)){const s=u-(P-20);show=kind(c);y=1.1*s*s;fire=1;}}
   else if(u>=P-8){if(occ(c+1)){const s=P-u;show=kind(c+1);y=1.1*s*s;fire=1;}}
   if(show&&B.kind!==show){if(B.rk)B.h.remove(B.rk);B.rk=rocketModel(show);B.rk.position.y=.33;B.h.add(B.rk);B.kind=show;}
@@ -499,11 +540,11 @@ function cityPen(d){if(!CSKY.for||!CSKY.grid.size)return 0;const s=CSKY.cell,k=v
     for(const B of l){if(d.dot(B.c)<.9)continue;const v=d.clone().sub(B.c).multiplyScalar(R),x=Math.abs(v.dot(B.e)),z=Math.abs(v.dot(B.ez));if(x<B.hw&&z<B.hd)pen=Math.max(pen,Math.min(B.hw-x,B.hd-z));}}
   return pen;}
 /* ---- making the planet ---- */
-function storeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(SKEY)||'null'));}catch(e){}if(!st||!st.storeV||st.storeV<6){/* v4: the desert became a city all round; v5: fewer towers, many more lots, the rocket car park; v6: bigger lots (4×4 to 10×10). It's made anew.
+function storeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(SKEY)||'null'));}catch(e){}if(!st||!st.storeV||st.storeV<7){/* v7: the rocket car park got bigger (36 bays) *//* v4: the desert became a city all round; v5: fewer towers, many more lots, the rocket car park; v6: bigger lots (4×4 to 10×10). It's made anew.
   From v5 on, a lot you'd bought stays where it was with everything on it (storeKeepLot); before that it's paid back. Your credits and storage there carry over */
   const old=st;st=makeStoreWorld();const mine=old&&old.storeV>=5&&Object.keys(old.lots||{}).find(k=>old.lots[k].owner==='you');
   if(old){st.storage=Object.assign({},old.storage||{});st.credits=old.credits||0;}
-  if(mine){storeKeepLot(st,old,mine);setTimeout(()=>toast('The market planet\'s lots for sale got bigger · your own lot and everything on it stayed',true),2500);}
+  if(mine){storeKeepLot(st,old,mine);setTimeout(()=>toast(old.storeV>=6?'The market planet\'s rocket car park was rebuilt bigger · your own lot and everything on it stayed':'The market planet\'s lots for sale got bigger · your own lot and everything on it stayed',true),2500);}
   else if(old){const mine=Object.values(old.lots||{}).find(L=>L.owner==='you'),back=mine?.price||0;st.credits=(old.credits||0)+back;if(back)setTimeout(()=>toast(`The Corner Store planet was rebuilt · your lot is gone and its ₵${fmt(back)} were paid back`,true),2500);}
   if(profile.storeLot){delete profile.storeLot;saveProfile();}try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}
   /* no rocks, bushes, trees, sticks or pebbles in the city (older saves had them sprinkled about) */
@@ -515,7 +556,7 @@ function LOT_PRICE(w,h){return w*h*120;}
    (a plaza ringed by tall towers wearing giant screens, Times Square style, with lots for sale round it), and towers fill
    every block in between. The first district is downtown, where you land, with the most lots */
 var STORE_SIZE=300;
-function makeStoreWorld(){const size=STORE_SIZE,s={v:2,storeV:6,size,theme:'desert',name:'Intergalactic Corner Store',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},
+function makeStoreWorld(){const size=STORE_SIZE,s={v:2,storeV:7,size,theme:'desert',name:'Intergalactic Corner Store',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},
     water:{v:6,lakes:[],rivers:[],target:0},sky:[]},keep=R;R=size/2;
   try{let n=0;let seed=4242;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
     const put=(type,p,f,extra={})=>{const ff=f.clone().addScaledVector(p,-f.dot(p)).normalize();s.items['c'+(n++)]={type,p:p.toArray(),f:ff.toArray(),placed:1,...extra};};
