@@ -5273,7 +5273,12 @@ const avatar=makeFigure();avatar.visible=false;scene.add(avatar);let tpEye=new V
 function aimCenter(){if(fp&&LOTCAM.on){/* on a lot: what's under the pointer, measured from near you */const r=canvas.getBoundingClientRect();ndc.set((LOTCAM.mx-r.left)/r.width*2-1,-(LOTCAM.my-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
     const o=ray.ray.origin,d=ray.ray.direction,t0=Math.max(0,tpEye.clone().sub(o).dot(d)-2.5);o.addScaledVector(d,t0);return;}
   ndc.set(0,0);ray.setFromCamera(ndc,camera);if(fp&&fp.tp)ray.ray.origin.copy(tpEye);}
-function avatarUpdate(dt){autoDoors();boardTick(dt);if(fp&&fp.dive)return;if(fp&&fp.emote!=null){fp.emote+=dt;if(fp.emote>2.45)fp.emote=null;}const on=!!fp&&!fp.inRocket&&!flight&&(!!fp.tp||fp.emote!=null||camBlendAv()||ZEN.k>0);avatar.visible=on;if(!on)return;const up=fp.up||fp.p,fw=(fp.sit?fp.sit.f:fp.f).clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(up,fw);
+/* in first person your own figure is only out for others to see (meditating): your camera skips it, hat, clothes and held
+   things included. It moves to layer SELF_L, which the main camera doesn't draw but the sun's shadow camera does */
+const SELF_L=7;var SELF_HID=false;
+function selfHide(h){if(!h&&!SELF_HID)return;SELF_HID=h;avatar.traverse(o=>{if(h){o.layers.disable(0);o.layers.enable(SELF_L);}else{o.layers.enable(0);o.layers.disable(SELF_L);}});
+  try{sun.shadow.camera.layers.enable(SELF_L);}catch(e){}}
+function avatarUpdate(dt){autoDoors();boardTick(dt);if(fp&&fp.dive)return;if(fp&&fp.emote!=null){fp.emote+=dt;if(fp.emote>2.45)fp.emote=null;}const on=!!fp&&!fp.inRocket&&!flight&&(!!fp.tp||fp.emote!=null||camBlendAv()||ZEN.k>0);avatar.visible=on;selfHide(on&&!fp.tp&&fp.emote==null&&!camBlendAv());if(!on)return;const up=fp.up||fp.p,fw=(fp.sit?fp.sit.f:fp.f).clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(up,fw);
   avatar.position.copy(fp.p).multiplyScalar(R+fp.y);avatar.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));
   if(fp.board){avatar.rotateZ(BOARD.bank*.7);avatar.rotateX(.12);}   /* surfing it: leaning forward and into the turns */
   const moved=lastP.distanceTo(fp.p)*R/Math.max(dt,1e-3);lastP.copy(fp.p);const sp=Math.min(1,moved/3);walkPh+=dt*(fp.swim?4:12)*Math.max(sp,fp.swim?.3:0);
