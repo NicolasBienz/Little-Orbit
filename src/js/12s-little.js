@@ -229,7 +229,7 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   const jumping=!!st.air&&st.flip==null&&st.roll==null&&!st.swim&&!st.sit;T.air+=((jumping?1:0)-T.air)*Math.min(1,dt*(jumping?16:22));
   if(jumping){T.airT=(T.airT||0)+dt;}else{if((T.airT||0)>.12&&!st.swim&&st.flip==null)T.land=1;T.airT=0;}
   T.jv+=((jumping?Math.max(-1,Math.min(1,(st.vy||0)/5)):0)-(T.jv||0))*Math.min(1,dt*12)||0;
-  T.amp+=((sp>.05&&!jumping?Math.min(1,sp/3+.35):0)-T.amp)*Math.min(1,dt*(jumping?14:8));T.ph+=dt*(2.25+sp*2.3)*1.5*(1+.5*(T.run||0))*(sp>.05&&!jumping?1:0);
+  T.amp+=((sp>.05&&!jumping&&!(st.air&&!st.swim)?Math.min(1,sp/3+.35):0)-T.amp)*Math.min(1,dt*(jumping?14:8));T.ph+=dt*(2.25+sp*2.3)*1.5*(1+.5*(T.run||0))*(sp>.05&&!jumping?1:0);
   T.run=(T.run||0)+((st.run||0)-(T.run||0))*Math.min(1,dt*6);   /* running (st.run, from how fast you're going): blends in the run */
   T.sit+=((st.sit?1:0)-T.sit)*Math.min(1,dt*10);T.swim+=((st.swim?1:0)-T.swim)*Math.min(1,dt*4);
   littleSwim(T,dt,st);
@@ -242,6 +242,22 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   /* walking like an old cartoon (the user's Mickey reference): the arms swing wide against the legs, further forward
      (nearly level) than back; uPiR/uPiL swing an arm forward about its shoulder. The run's own pump (shader) takes over as he speeds up */
   {const ws=Math.min(1,walk*1.5)*(1-T.run)*(1-T.air),sw=v=>v>0?1.15*v:.6*v;U.uPiR.value+=ws*(sw(s)+.1);U.uPiL.value+=ws*(.7*sw(-s)+.05);}   /* his left arm rests bent up, so it swings less or the glove comes up to his face */U.uSit.value=T.sit;U.uYaw.value=st.headYaw||0;U.uPit.value=(st.headPitch||0)+T.sw.head;
+  /* double jumps, posed for Little himself (the body's turn is further down): uAb raises an arm out to the side, uPi swings
+     it forward; uKick brings both knees up, uFlut one more than the other, uSpread opens the legs.
+     somersault: arms thrown up, then a tight tuck (knees to his chest, arms hugging them), opening out with arms wide to land
+     spin: arms straight out like a skater, one knee up (passé)  · star: arms flung out wide, a little up, and legs wide: a big X in mid-air */
+  {const f=st.roll==null&&st.flip!=null?Math.min(1,Math.max(0,st.flip)):null;
+    if(f!=null){const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);},env=sm(0,.1,f)*(1-sm(.82,1,f)),dj=st.dj||TOON.cfg.dj||'flip';
+      const set=(k,v,w)=>{U[k].value+=(v-U[k].value)*w;};
+      /* his left arm's side raise only works through the swim gate (uSwim); there uAbL .38 is where it hangs, so it takes the right arm's angle + .38 */
+      if(U.uSwim.value<.01)U.uAbL.value=.38;U.uSwim.value=Math.max(U.uSwim.value,env);
+      if(dj==='spin'){set('uAbR',1.45,env);set('uAbL',1.83,env);set('uPiR',.12,env);set('uPiL',.12,env);set('uKick',.25,env);set('uFlut',-.55,env);}
+      else if(dj==='star'){const b=sm(0,.25,f)*(1-sm(.7,1,f));set('uAbR',1.75,b);set('uAbL',2.1,b);set('uPiR',-.1,b);set('uPiL',-.1,b);set('uSpread',.1,b);set('uKick',0,b);}
+      else{const tk=sm(.12,.3,f)*(1-sm(.68,.86,f)),up=sm(0,.08,f)*(1-sm(.1,.24,f)),out=sm(.7,.9,f)*(1-sm(.92,1,f));
+        set('uPiR',2.7,up);set('uPiL',2.7,up);set('uPiR',.95,tk);set('uPiL',.95,tk);set('uAbR',.15,tk);set('uAbL',.53,tk);
+        set('uAbR',1.25,out);set('uAbL',1.63,out);set('uKick',1.45,tk);set('uSpread',.035,tk);T.tuck=tk;}
+      U.uArmDn.value*=1-env;U.uWave.value*=1-env;}
+    if(f==null||(st.dj||TOON.cfg.dj||'flip')!=='flip')T.tuck=0;}
   /* meditating (Esc menu, 12x): the raised arm comes down, arms held out to his sides with the hands at his knees, legs in the lotus pose (uZen) */
   {const z=st.zen||0;if(z>0){U.uSwim.value+=(1-U.uSwim.value)*z;U.uAbR.value+=(1.0-U.uAbR.value)*z;U.uAbL.value+=(1.8-U.uAbL.value)*z;U.uPiR.value+=(.3-U.uPiR.value)*z;U.uPiL.value+=(-.45-U.uPiL.value)*z;U.uWave.value*=1-z;U.uArmDn.value*=1-z;U.uSit.value*=1-z;U.uPit.value+=(-.1-U.uPit.value)*z;}U.uZen.value=z;}
   /* the whole body: a springy bounce on each step (highest as the legs pass), his weight shifting side to side,
@@ -252,8 +268,8 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   /* rubber-hose stretch on the way up, round at the top, squash on landing that springs back with a wobble */
   {const up=Math.max(0,T.jv||0)*T.air,dn=Math.max(0,-(T.jv||0))*T.air;if(T.land>0)T.land=Math.max(0,T.land-dt/.42);
    const L=T.land>0?Math.sin((1-T.land)*Math.PI*2.2)*T.land:0,sy=1+.3*up-.06*dn-.32*L,sx=1-.14*up+.05*dn+.24*L;
-   const wq=(1-Rn)*walk*(1-T.air)*(bn-.5)*2;T.mov.scale.set(sx*(1-.022*wq),sy*(1+.045*wq),sx*(1-.022*wq));T.mov.position.y=mid*sy+(T.mov.position.y-mid)*(1-T.air);}if(flip!=null){const k=Math.min(1,Math.max(0,flip))*Math.PI*2;if(st.roll==null&&TOON.cfg.dj==='star'){/* star jump: he bursts wide and flat in mid-air, then snaps back */const b=Math.sin(Math.min(1,Math.max(0,flip))*Math.PI);T.mov.scale.x*=1+.45*b;T.mov.scale.z*=1+.2*b;T.mov.scale.y*=1-.22*b;T.mov.rotation.z+=.25*Math.sin(k*2);}
-   else if(TOON.cfg.dj==='spin'&&st.roll==null)T.mov.rotation.y=k;else T.mov.rotation.x-=k;}
+   const wq=(1-Rn)*walk*(1-T.air)*(bn-.5)*2;T.mov.scale.set(sx*(1-.022*wq),sy*(1+.045*wq),sx*(1-.022*wq));T.mov.position.y=mid*sy+(T.mov.position.y-mid)*(1-T.air);}if(flip!=null){const k=Math.min(1,Math.max(0,flip))*Math.PI*2;if(st.roll==null&&(st.dj||TOON.cfg.dj)==='star'){/* star jump: he bursts wide and flat in mid-air, then snaps back */const b=Math.sin(Math.min(1,Math.max(0,flip))*Math.PI);T.mov.scale.x*=1+.12*b;T.mov.scale.z*=1+.06*b;T.mov.scale.y*=1-.06*b;T.mov.rotation.z+=.25*Math.sin(k*2);}
+   else if((st.dj||TOON.cfg.dj)==='spin'&&st.roll==null)T.mov.rotation.y=k;else{T.mov.rotation.x-=k;const tk=T.tuck||0;T.mov.scale.y*=1-.1*tk;T.mov.scale.x*=1+.04*tk;}}
   T.mov.children.forEach(o=>{if(o.isMesh)o.position.y=-mid;});T.hips.position.y=-mid;
   /* the hat follows his head the way the shader moves it: yaw, sway, chin up, and the lean back from the hips */
   {const W=walk*(1-T.sit),h=(st.headYaw||0)+.05*s*W,rl=.07*s*W,hp=(st.headPitch||0)+(-.1-(st.headPitch||0))*(st.zen||0),pt=-hp*.45-.2*W,lb=-.13*W,cen=[0,.81];
