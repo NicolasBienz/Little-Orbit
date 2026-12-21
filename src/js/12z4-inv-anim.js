@@ -22,7 +22,7 @@ function invhSetup(){if(INVH.r)return true;if(!INVH.geo.open||!INVH.geo.grab||ty
   let r;try{r=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});}catch(e){cv.remove();return false;}
   r.setClearColor(0x000000,0);r.setPixelRatio(Math.min(2,devicePixelRatio||1));
   const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,1,.01,10);sc.add(cam);
-  const white=drawnMat('#fffdf3',.14),ink=penMat(.0055),armM=drawnMat('#2b221d'),armInk=penMat(.0045);
+  const white=drawnMat('#fffdf3',.14),ink=penMat(.0055),armM=drawnMat(fpArmCol()),armInk=penMat(.0045);INVH.armM=armM;
   /* where each pose's wrist (the cuff) is, in the hand's own frame: the middle of the lowest few millimetres of the glove */
   const _m=new THREE.Matrix4(),_v=new V3();
   for(const pn of['open','grab']){const q=INVH_POSE[pn],P=new THREE.Object3D();P.rotation.order='ZXY';P.rotation.set(q.p*D2R,0,q.r*D2R);P.updateMatrix();
@@ -50,8 +50,10 @@ function invhHand(h,px,py,pose,sq=1){const hb=$('hotbar').getBoundingClientRect(
   const g=new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(w.clone().addScaledVector(dir,.006),m,S),20,.0105,8,false),a=h.arm;a.visible=true;
   if(!a.geometry.attributes.position){a.geometry.dispose();a.geometry=g;a.children[0].geometry=g;return;}
   for(const k of['position','normal']){a.geometry.attributes[k].array.set(g.attributes[k].array);a.geometry.attributes[k].needsUpdate=true;}g.dispose();}
+/* the arms are your character's skin colour (Customize), read each time they're drawn */
+function fpArmCol(){return (typeof TOON!=='undefined'&&TOON.cfg.lskin)||'#28272b';}
 function invhHide(){if(INVH.hands)for(const h of INVH.hands){h.H.visible=false;h.arm.visible=false;}if(INVH.cv)INVH.cv.style.display='none';}
-function invhDraw(){const r=INVH.r,k=innerWidth+'x'+innerHeight;if(INVH.size!==k){INVH.size=k;r.setSize(innerWidth,innerHeight,false);INVH.cam.aspect=innerWidth/innerHeight;INVH.cam.updateProjectionMatrix();}
+function invhDraw(){if(INVH.armM)INVH.armM.uniforms.uCol.value.set(fpArmCol());const r=INVH.r,k=innerWidth+'x'+innerHeight;if(INVH.size!==k){INVH.size=k;r.setSize(innerWidth,innerHeight,false);INVH.cam.aspect=innerWidth/innerHeight;INVH.cam.updateProjectionMatrix();}
   INVH.cv.style.display='block';r.render(INVH.sc,INVH.cam);}
 /* the tool in your hand (a view model other than the arms and the water-shot hand), its gloves, and where its hands are on screen */
 function invhHeld(){if(typeof vmCam==='undefined')return null;for(const g of vmCam.children){if(!g.visible||(typeof FPA!=='undefined'&&FPA.arms.includes(g))||(typeof WGUN!=='undefined'&&g===WGUN.vm))continue;

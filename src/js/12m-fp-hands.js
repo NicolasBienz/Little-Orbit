@@ -63,6 +63,7 @@ function fpArmsTick(held){
   const vm=held==='axe'&&typeof AXE!=='undefined'?AXE.vm:held==='pickaxe'&&typeof PICK!=='undefined'?PICK.vm:null;
   const h=vm&&vm.visible&&vm.children[0]&&vm.children[0].children.find(c=>c.userData.fpHand);
   if(!FPA.arms.length)for(let i=0;i<2;i++){const a=new THREE.Mesh(new THREE.BufferGeometry(),ARM_M),k=new THREE.Mesh(a.geometry,INK_ARM);a.add(k);a.frustumCulled=k.frustumCulled=false;a.visible=false;vmCam.add(a);FPA.arms.push(a);}
+  if(h&&typeof fpArmCol==='function')ARM_M.uniforms.uCol.value.set(fpArmCol());
   FPA.arms.forEach((a,i)=>{a.visible=!!h;if(!h)return;
     h.updateWorldMatrix(true,false);const w=UH_WRIST[i].clone().applyMatrix4(h.userData.local);h.localToWorld(w);vmCam.worldToLocal(w);
     const s=UH_SHOULDER[i],m=w.clone().lerp(s,.5),dir=w.clone().sub(s),dist=dir.length();dir.divideScalar(dist||1);

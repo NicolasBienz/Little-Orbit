@@ -37,23 +37,26 @@ function littleParts(g){const P=g.attributes.position,I=g.index,n=P.count,key=ne
    hanging the same way), and the waving glove is swapped for a mirror copy of the hanging right glove (aPart 4). Both arms
    then share one set of arm maths in the shader, mirrored about LITTLE_X0 (half way between the shoulders) */
 var LITTLE_X0=-.0255;
-function littleArmSwap(g){const P=g.attributes.position,N=g.attributes.normal,A=g.attributes.aPart,n=P.count,X0=LITTLE_X0;
-  const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
-  const S0=new V3(.125,.536,.002),W0=new V3(.169,.529,.06),W1=new V3(2*X0+.214,.416,-.143);
-  const d0=W0.clone().sub(S0),L0=d0.length();d0.normalize();const d1=W1.clone().sub(S0),L1=d1.length();d1.normalize();const q=new THREE.Quaternion().setFromUnitVectors(d0,d1),q0=new THREE.Quaternion(),qw=new THREE.Quaternion();
-  const hc=new V3(-.046,.8,-.077),v=new V3(),nn=new V3();
-  for(let i=0;i<n;i++){if(A.getX(i)!==0)continue;v.fromBufferAttribute(P,i);const hm=ss(.219,.21,v.distanceTo(hc)),xm=.14+(.05-.14)*ss(.6,.64,v.y),w0=ss(Math.min(xm,.095),Math.min(xm,.095)+.025,v.x)*(1-hm)*ss(.45,.52,v.y);if(w0<=0)continue;
-    /* turned and stretched about its own root at the shoulder (which stays put): the further along the arm, the more it follows, so the root never shears */
-    const r=v.clone().sub(S0),al=r.dot(d0),w=w0*ss(-.012,.03,al);if(w<=0)continue;const perp=r.clone().addScaledVector(d0,-al).applyQuaternion(q);const np=S0.clone().addScaledVector(d1,Math.max(al,0)*L1/L0).add(perp);v.lerp(np,w);P.setXYZ(i,v.x,v.y,v.z);
-    qw.slerpQuaternions(q0,q,w);nn.fromBufferAttribute(N,i).applyQuaternion(qw);N.setXYZ(i,nn.x,nn.y,nn.z);}
-  /* the glove swap: drop every triangle on the waving glove, add the right glove mirrored (winding reversed) */
-  const I=g.index?Array.from(g.index.array):[...Array(n).keys()],keep=[],gl=[];
-  for(let t=0;t<I.length;t+=3){const a=I[t],b=I[t+1],c=I[t+2],pa=A.getX(a),pb=A.getX(b),pc=A.getX(c);if(pa===4||pb===4||pc===4)continue;keep.push(a,b,c);if(pa===3&&pb===3&&pc===3)gl.push(a,b,c);}
-  const src=[...new Set(gl)],map=new Map(src.map((s,k)=>[s,n+k])),m=src.length;
+/* both arms the same: the model's left arm was raised in a wave. Every triangle of the left arm (beyond the shoulder line) and of
+   the left glove is dropped, and the right arm and glove are copied across, mirrored about his middle (x = X0), winding reversed.
+   */
+function littleArmSwap(g){const P=g.attributes.position,A=g.attributes.aPart,n=P.count,X0=LITTLE_X0;const hc=new V3(-.046,.8,-.077);
+  /* each triangle of the upper body (not the head) by its centre: the left arm's go, the right arm's are copied across mirrored,
+     starting a little nearer his middle than the cut, so old body and new arm overlap at the shoulder (no gap, no torn edge) */
+  const c=new V3(),b=new V3(),d=new V3(),upper=()=>c.y>.40&&c.y<.69&&c.distanceTo(hc)>.215;
+  const I=g.index?Array.from(g.index.array):[...Array(n).keys()],keep=[],cp=[];
+  for(let t=0;t<I.length;t+=3){const a=I[t],bb=I[t+1],cc=I[t+2],pa=A.getX(a),pb=A.getX(bb),pc=A.getX(cc);
+    if(pa===4||pb===4||pc===4)continue;                              /* the left glove */
+    const body=pa===0&&pb===0&&pc===0;c.fromBufferAttribute(P,a).add(b.fromBufferAttribute(P,bb)).add(d.fromBufferAttribute(P,cc)).divideScalar(3);
+    const xl=c.x-X0,xr=X0-c.x,sh=c.y>.58;
+    if(body&&upper()&&xl>(sh?.065:c.y<.5?.145:.12))continue;                    /* the left arm, cut off at the shoulder */
+    keep.push(a,bb,cc);
+    if((pa===3&&pb===3&&pc===3)||(body&&upper()&&xr>(sh?.06:c.y<.5?.125:.095)))cp.push(a,bb,cc);}   /* the right glove and arm, to copy: from a little further in, so the copy overlaps the body at the seam and leaves no gap */
+  const src=[...new Set(cp)],map=new Map(src.map((q,k)=>[q,n+k])),m=src.length;
   for(const[name,att]of Object.entries(g.attributes)){const k=att.itemSize,arr=new Float32Array((n+m)*k);for(let i=0;i<n;i++)for(let j=0;j<k;j++)arr[i*k+j]=att.getComponent?att.getComponent(i,j):att.array[i*k+j];
-    src.forEach((s,o)=>{for(let j=0;j<k;j++){let val=att.getComponent?att.getComponent(s,j):att.array[s*k+j];if((name==='position')&&j===0)val=2*X0-val;if(name==='normal'&&j===0)val=-val;if(name==='aPart')val=4;arr[(n+o)*k+j]=val;}});
+    src.forEach((q,o)=>{for(let j=0;j<k;j++){let val=att.getComponent?att.getComponent(q,j):att.array[q*k+j];if(name==='position'&&j===0)val=2*X0-val;if(name==='normal'&&j===0)val=-val;if(name==='aPart'&&val===3)val=4;arr[(n+o)*k+j]=val;}});
     g.setAttribute(name,new THREE.BufferAttribute(arr,k,att.normalized));}
-  for(let t=0;t<gl.length;t+=3)keep.push(map.get(gl[t]),map.get(gl[t+2]),map.get(gl[t+1]));
+  for(let t=0;t<cp.length;t+=3)keep.push(map.get(cp[t]),map.get(cp[t+2]),map.get(cp[t+1]));
   g.setIndex(keep);g.computeBoundingSphere();}
 loadModel('little','little.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);smoothSeamNormals(o.geometry);littleParts(o.geometry);littleArmSwap(o.geometry);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});
   TOON.tplLittle=sc;if(TOON.cfg.model==='little'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}if(TOON.inv){TOON.inv.root.removeFromParent();TOON.inv=null;}});

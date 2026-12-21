@@ -228,14 +228,15 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   modes wander/chase/attack/jump/wall lurkers, `ENEMIES` 6 hp), treasure 'mzchest' at the antipode
 - Skill tree branches round the circle (`SK_ANG`, the user's order): Mining, Factory, Neon City, Cartoon, Magic, War Zone, Atlantis
   (the last two are empty `soon` branches for now). No note at the bottom of the panel (the user's rule)
-- Little's left arm (12s `littleArmSwap` at load): the left arm tube is re-aimed and the left glove replaced by the mirrored right glove,
+- Little's left arm (12s `littleArmSwap` at load): the left arm's triangles (upper body, by centroid, past a cut a little left of the middle) are dropped and the
+  right arm's (from a little further in, so they overlap at the shoulder) copied mirrored, and the left glove replaced by the mirrored right glove,
   so both arms are mirror images; the arm shader block bends both elbows the same way (walk/run/swim); `littleHandR` follows the same maths
 - Tools swing in the air with nothing to hit (`toolAirSwing`, 12f2); the axe swings left to right
 - 12z4 inventory animation (`invaOpen`/`invaClose` from openInv/closeInv), the user's script for first person: the tool in hand is flicked away to
   the right (tumbling out of frame), the hands open (the user's `glove_open`, blender/gloves), reach up and grab the hotbar's top edge (`glove_grab`),
   press it down a touch, then yank it up (that's when 'invopen' is added); they let go part way and drop out of view. Closing: the inventory slides
   down on its own, then the tool comes back up from the lower right in the hands. The hands are drawn on their own canvas above the page
-  (`INVH.cv`, own WebGLRenderer, z-index 9) so they can be in front of the hotbar; poses `INVH_POSE`, cuff points `INVH.wrist`, sequence
+  (`INVH.cv`, own WebGLRenderer, z-index 9; arms in the player's skin colour `fpArmCol()` = `TOON.cfg.lskin`, also used by the walking arms `ARM_M`) so they can be in front of the hotbar; poses `INVH_POSE`, cuff points `INVH.wrist`, sequence
   `invhStep` (timings tR0/tR1/tG1/tP1/tE). The tool's drop/away/pick moves the view model itself: `invaVMProj` takes over each visible vmCam
   child's matrix for one frame (handed back by `invaVMDone` after the draw). Tests freeze it with `INVH.tFix` (open) / `INVH.pFix` (pick-up).
   Third person (and `st.inv` for other players): a sack in front of Little and both arms digging (`invaLittle`, called from littleHeld). XP bar
