@@ -1,14 +1,14 @@
 /* ================= cartoon character (1930s rubber-hose style, original design) =================
    Smooth parts modelled in Blender (head, body, gloves, shoes); arms and legs are bendy hoses rebuilt every frame.
    Toon shading with black ink outlines. Eyes are big pie-eyes, kept as settings for later customisation. */
-const TOON={tpl:null,cfg:{eyeSize:1,eyeGap:1,pupil:'pie',skin:'#f2c8a0',shorts:'#d8342c',shirt:'#f4ead2',shoe:'#5a3218',glove:'#fbfbf6',hose:'#1a1412',hair:'#1a1412',dj:'flip',top:'none',hat:'none',cloth:'#3a6ea5',model:'little',lskin:'#28272b',hatCol:'#3a7bd5',hatDes:'plain'}};
+const TOON={tpl:null,cfg:{eyeSize:1,eyeGap:1,pupil:'pie',skin:'#f2c8a0',shorts:'#d8342c',shirt:'#f4ead2',shoe:'#5a3218',glove:'#fbfbf6',hose:'#1a1412',hair:'#1a1412',dj:'flip',top:'none',hat:'none',cloth:'#3a6ea5',model:'little',lskin:'#28272b',mouth:'grin',hatCol:'#3a7bd5',hatDes:'plain'}};
 /* your look (character menu), kept in this browser */
 try{Object.assign(TOON.cfg,JSON.parse(localStorage.getItem('neon-orbit-look')||'{}'));}catch(e){}
 /* Little is the only player character; Classic and Guy stay in the code for NPCs later (newToon reads cfg.model) */
 TOON.cfg.model='little';if(!TOON.cfg.hatCol)TOON.cfg.hatCol='#3a7bd5';
 /* Sunny was removed: anyone still set to him is back to the classic character */
 try{const l=JSON.parse(localStorage.getItem('neon-orbit-look')||'null');if(l?.model==='sunny'){l.model='classic';localStorage.setItem('neon-orbit-look',JSON.stringify(l));}}catch(e){}
-function saveLook(){try{const{pupil,hair,dj,top,hat,cloth,model,lskin,hatCol,hatDes}=TOON.cfg;localStorage.setItem('neon-orbit-look',JSON.stringify({pupil,hair,dj,top,hat,cloth,model,lskin,hatCol,hatDes}));}catch(e){}if(TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}}
+function saveLook(){try{const{pupil,hair,dj,top,hat,cloth,model,lskin,hatCol,hatDes,mouth}=TOON.cfg;localStorage.setItem('neon-orbit-look',JSON.stringify({pupil,hair,dj,top,hat,cloth,model,lskin,hatCol,hatDes,mouth}));}catch(e){}if(TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}}
 loadModel('toon','toon.json',sc=>{TOON.tpl=sc;});
 loadModel('guy','guy.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tplGuy=sc;
   if(TOON.cfg.model==='guy'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}});

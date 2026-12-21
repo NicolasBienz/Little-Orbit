@@ -92,10 +92,11 @@ vec3 littleLeg(vec3 p,float sd,float t,float leg,float fm,float walk){
     p=mix(p,mix(C+off,ps,fz),min(1.,leg*3.)*smoothstep(0.,.15,u));}
   return p;}
 `;
-const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed,smoothstep(.3,.6,uZen));
+var LITTLE_MOUTHS=['grin','smile','open','tongue','smirk','oh'];   /* uMouth: index here (0 = the model's own grin) */
+const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed,max(smoothstep(.3,.6,uZen),step(.5,uMouth)));
   /* meditating: the open grin (a hollow with teeth in it) is pressed out onto the head's round surface and closes */
   if(uZen>0.){vec3 dh=transformed-vec3(-.046,.8,-.077);float lh=max(length(dh),1e-4);vec2 mq=(transformed.xy-${MOUTH_C})/(${MOUTH_R}*1.12);
-    vec2 m4=mq*mq*mq*mq;float mz=smoothstep(.35,.75,uZen)*smoothstep(1.,.9,pow(m4.x+m4.y,.25))*step(transformed.y,.79)*step(.15,dh.z/lh)*step(lh,.203)*step(aPart,.5);
+    vec2 m4=mq*mq*mq*mq;float mz=max(smoothstep(.35,.75,uZen),step(.5,uMouth))*smoothstep(1.,.9,pow(m4.x+m4.y,.25))*step(transformed.y,.79)*step(.15,dh.z/lh)*step(lh,.203)*step(aPart,.5);
     if(mz>0.){transformed=mix(transformed,vec3(-.046,.8,-.077)+dh/lh*.205,mz);
 #ifndef FLAT_SHADED
     vNormal=normalize(mix(vNormal,normalMatrix*(dh/lh),mz));
@@ -165,10 +166,29 @@ const LITTLE_SKIN=`{vec3 dn=normalize(vLo-vec3(-.046,.8,-.077));float face=smoot
   float feat=max(face*smoothstep(10.,11.,nb),ins*smoothstep(1.5,3.5,nb));diffuseColor.rgb=mix(mix(cc,uSkin,k*(1.-feat)),vec3(.004),feat*smoothstep(.3,.2,lm));
   /* meditating: his grin closes. The open mouth (teeth and all) is painted over with skin, and a calm closed mouth is
      drawn instead, a thin line with the corners turned up a touch, a shade lighter than dark skin (darker than light skin) */
-  float zc=smoothstep(.35,.75,uZen)*face;if(zc>0.){vec2 q=vLo.xy-${MOUTH_C};vec2 q4=q/${MOUTH_R};q4*=q4;q4*=q4;float inM=smoothstep(1.06,.96,pow(q4.x+q4.y,.25));
-    float ly=-.008+.012*pow(clamp(abs(q.x)/.075,0.,1.),2.),dl=abs(q.y-ly),ln=smoothstep(.005,.0022,dl)*smoothstep(.08,.066,abs(q.x));
+  /* a mouth of his own (Customize, uMouth 1..5), or the calm closed mouth while meditating: the grin (teeth and all) is painted
+     over with skin and the new mouth drawn on it. Lines and rims are a shade lighter than dark skin (darker than light skin) so
+     they show on any skin; inside the mouth is dark red, the tongue pink, teeth white */
+  float zz=smoothstep(.35,.75,uZen),zc=max(zz,step(.5,uMouth))*face;if(zc>0.){vec2 q=vLo.xy-${MOUTH_C};vec2 q4=q/${MOUTH_R};q4*=q4;q4*=q4;float inM=smoothstep(1.06,.96,pow(q4.x+q4.y,.25));
     float sl=dot(uSkin,vec3(.2126,.7152,.0722));vec3 lc=sl<.25?mix(uSkin,vec3(.55,.53,.56),.55):uSkin*.25;
-    diffuseColor.rgb=mix(diffuseColor.rgb,mix(uSkin,lc,ln),zc*max(inM,ln));}}`;
+    vec3 col=uSkin;float ax=abs(q.x);
+    /* a line: y(x) curve, half-length w, thickness t */
+    #define LIT_LINE(yy,w,t) (smoothstep(t,t*.45,abs(q.y-(yy)))*smoothstep(w,w-.012,ax))
+    float m=uMouth*(1.-zz);
+    if(zz>.5||m<.5){float ly=-.008+.012*pow(clamp(ax/.075,0.,1.),2.);col=mix(col,lc,LIT_LINE(ly,.08,.005));}
+    else if(m<1.5){/* smile: a wide closed smile, corners up, little dimples */float ly=-.012+.034*pow(clamp(ax/.09,0.,1.),2.);
+      float dm=smoothstep(.006,.003,length(vec2(ax-.093,q.y-.024)));col=mix(col,lc,max(LIT_LINE(ly,.095,.0065),dm));}
+    else if(m<2.5||m<3.5){/* open smile (D shape); with a tongue (3) */float top=-.004+.012*pow(clamp(ax/.085,0.,1.),2.),bot=-.062+.07*pow(clamp(ax/.085,0.,1.),2.);
+      float ins=smoothstep(.0,.003,top-q.y)*smoothstep(.0,.003,q.y-bot)*step(ax,.085);float rim=max(LIT_LINE(top,.088,.006),LIT_LINE(bot,.088,.006));
+      vec3 c2=vec3(.22,.03,.05);if(m>2.5){float tg=smoothstep(.034,.03,length((q-vec2(.012,-.05))*vec2(1.,1.25)));c2=mix(c2,vec3(.93,.36,.42),tg);}
+      else{float th=step(top-.016,q.y)*step(ax,.06);c2=mix(c2,vec3(.96,.94,.9),th);}
+      col=mix(mix(col,c2,ins),lc,rim);}
+    else if(m<4.5){/* smirk: one side up */float t=clamp((q.x+.07)/.14,0.,1.),ly=-.016+.04*t*t;col=mix(col,lc,LIT_LINE(ly,.075,.006));
+      col=mix(col,lc,smoothstep(.006,.003,length(vec2(q.x-.078,q.y-.028))));}
+    else{/* oh! a small round open mouth */vec2 e=q-vec2(0.,-.02);float r=length(e*vec2(1.,.82));float ins=smoothstep(.032,.029,r),rim=smoothstep(.004,.0015,abs(r-.032));
+      col=mix(mix(col,vec3(.22,.03,.05),ins),lc,rim);}
+    #undef LIT_LINE
+    diffuseColor.rgb=mix(diffuseColor.rgb,col,zc*max(inM,step(.5,uMouth)*smoothstep(.15,.12,length(q))));}}`;
 /* meditating, his mouth closes: a thin patch of skin shaped like his grin, lying just on the head's round surface over
    the mouth (the grin is a hollow with teeth, and the model has a crack in it that paint can't hide). It goes through
    the same shader (aPart -1), so it moves with his head; it shrinks to nothing inside his head unless he meditates.
@@ -186,11 +206,11 @@ function littleMouthPatch(g){if(LITTLE.patch!==undefined)return LITTLE.patch;LIT
   return LITTLE.patch=G;}
 function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,T={little:1};
   const root=new THREE.Group(),mov=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(mov);mov.add(hips);hips.add(body);body.add(head);
-  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
+  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin')>0?LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin'):0},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
   L.traverse(o=>{if(!o.isMesh)return;const iw=o.material.map?.image?.width;if(iw)U.uTx.value=1/iw;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3});
-    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn;\nattribute float aPart,aSide;\nvarying vec3 vLo;\n'+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
-      sh.fragmentShader='uniform vec3 uSkin;uniform float uTx,uZen;\nvarying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN);};
-    m.customProgramCacheKey=()=>'little7';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
+    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uMouth;\nattribute float aPart,aSide;\nvarying vec3 vLo;\n'+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
+      sh.fragmentShader='uniform vec3 uSkin;uniform float uTx,uZen,uMouth;\nvarying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN);};
+    m.customProgramCacheKey=()=>'little8';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
   /* a head the size of the classic one, where his is, for hats: his head is .2 across, its middle .81 up */
   const hk=.2*S/.29;head.scale.setScalar(hk);head.position.y=.81*S-.27*hk;
   dressToon(body,head,{...C,top:'none'});
