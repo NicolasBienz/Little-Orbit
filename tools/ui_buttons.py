@@ -11,7 +11,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 
 
 def uri(body, vb='-12 -12 24 24'):
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}"><g stroke="{K}" stroke-width="2" '
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}"><g stroke="{K}" stroke-width="2.2" '
            f'stroke-linejoin="round" stroke-linecap="round">{body}</g></svg>')
     return 'url("data:image/svg+xml,' + urllib.parse.quote(svg, safe=' =:/-.,') + '")'
 
@@ -25,38 +25,69 @@ def gear(r1, r2, n, cx=0, cy=0):
     return 'M' + ' L'.join(pts) + 'Z'
 
 
+def gear6(r1, r2, n=6):
+    pts = []
+    for i in range(n * 4):
+        a = (i + .5) / (n * 4) * 2 * math.pi
+        r = r2 if (i % 4) in (1, 2) else r1
+        pts.append(f'{r * math.cos(a):.2f} {r * math.sin(a):.2f}')
+    return 'M' + ' L'.join(pts) + 'Z'
+
+
+def star(ro, ri, dy=0):
+    p = []
+    for i in range(10):
+        a = -math.pi / 2 + i * math.pi / 5
+        r = ro if i % 2 == 0 else ri
+        p.append(f'{r * math.cos(a):.2f} {r * math.sin(a) + dy:.2f}')
+    return 'M' + ' L'.join(p) + 'Z'
+
+
+# Minimal cartoon icons: a flat fill, one bold ink outline, nothing else.
 ICON = {
-    # Esc menu header
-    'diary': '<rect x="-8" y="-10" width="15" height="20" rx="2.5" fill="#ff6fcf"/>'
-             '<path d="M7 -8 L9 -8 L9 10 L-6 10" fill="#fff6e0"/>'
-             '<path d="M-1 -5 L0.4 -2 L3.6 -1.6 L1.2 0.6 L1.8 3.8 L-1 2.2 L-3.8 3.8 L-3.2 0.6 L-5.6 -1.6 L-2.4 -2Z" fill="#ffd24a" stroke-width="1.4"/>',
-    'home': '<circle r="6.5" fill="#8a7dff"/><path d="M-4 -2.5 Q-1 -4.5 1.5 -3" fill="none" stroke="#fff" stroke-width="1.6"/>'
-            '<ellipse rx="11" ry="3.6" transform="rotate(-18)" fill="none"/>'
-            '<path d="M-6.2 1.2 A6.5 6.5 0 0 0 6.2 -1.9" fill="none"/>',
-    'unstuck': '<ellipse cy="7" rx="9" ry="3.4" fill="#2a2550"/>'
-               '<path d="M-2.6 7 V-1 H-6.5 L0 -10 L6.5 -1 H2.6 V7Z" fill="#7ee06a"/>',
-    'play': '<path d="M-4.5 -7.5 Q-6 -8 -6 -6 L-6 6 Q-6 8 -4.5 7.5 L7 1.3 Q8.6 0 7 -1.3Z" fill="#fff"/>',
-    'back': '<path d="M9 -2.5 H-1 V-8 L-10 0 L-1 8 V2.5 H9Z" fill="#fff"/>',
-    # Esc menu tabs
-    'gear': f'<path d="{gear(6.2, 9, 8)}" fill="#dfe6f0"/><circle r="3" fill="#19f0ff"/>',
-    'keys': '<rect x="-10" y="-6" width="20" height="13" rx="3" fill="#dfe6f0"/>'
-            '<path d="M-6 -2 H-4 M-1 -2 H1 M4 -2 H6 M-5 3 H5" fill="none" stroke-width="2.2"/>',
-    'help': '<path d="M-9 -1 A9 8 0 1 1 -3 7 L-8 10 L-6.5 5 A9 8 0 0 1 -9 -1Z" fill="#ffd24a"/>'
-            '<path d="M-2.4 -3.6 Q-2 -6.6 0.6 -6.4 Q3.4 -6.2 3 -3.6 Q2.6 -1.6 0.4 -1 V1" fill="none" stroke-width="2.2"/>'
-            '<circle cy="4.2" r=".6" fill="{K}"/>'.replace('{K}', K),
-    # planet doodle in the corner of the title buttons
-    'planet': '<g opacity=".95"><circle r="7" fill="#ffffff" fill-opacity=".16" stroke="#fff" stroke-opacity=".55" stroke-width="1.4"/>'
-              '<ellipse rx="11.5" ry="3.4" transform="rotate(-20)" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.4"/>'
-              '<path d="M-6.6 1.8 A7 7 0 0 0 6.4 -2.4" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.4"/></g>',
-    'spark': '<path d="M0 -11 Q1.2 -1.2 11 0 Q1.2 1.2 0 11 Q-1.2 1.2 -11 0 Q-1.2 -1.2 0 -11Z" fill="#fff6b0" stroke-width="1.8"/>',
+    'diary': '<rect x="-7" y="-9" width="14" height="18" rx="2.5" fill="#ff6fcf"/><path d="M-3 -9 V9" fill="none"/>',
+    'home': '<g transform="rotate(-20)"><ellipse rx="10.5" ry="3.2" fill="none"/></g><circle r="6" fill="#a99cff"/>'
+            '<g transform="rotate(-20)"><path d="M-10.5 0 A10.5 3.2 0 0 0 10.5 0" fill="none"/></g>',
+    'unstuck': '<path d="M0 -10 L8 -1 H3 V9 H-3 V-1 H-8Z" fill="#7ee06a"/>',
+    'play': '<path d="M-5 -8 L8 0 L-5 8Z" fill="#fff"/>',
+    'back': '<path d="M9 -3 H0 V-8 L-9 0 L0 8 V3 H9Z" fill="#fff"/>',
+    'gear': f'<path d="{gear6(6.5, 9.5)}" fill="#fff"/><circle r="2.8" fill="#26245e"/>',
+    'keys': '<rect x="-10" y="-6.5" width="20" height="13" rx="3" fill="#fff"/><path d="M-5 -2 H-4.9 M0 -2 H.1 M5 -2 H5.1 M-4 2.5 H4" fill="none" stroke-width="2.4"/>',
+    'help': '<circle r="9.5" fill="#ffd24a"/><path d="M-3 -2.5 Q-3 -6 0 -6 Q3 -6 3 -3 Q3 -1 0 0 V1.5" fill="none" stroke-width="2.4"/>'
+            '<circle cy="5" r=".4" fill="none" stroke-width="2.6"/>',
 }
+
+# Title screen icons (inline SVG, viewBox -24 -24 48 48); the badge behind them is the button's --ac colour.
+TI = 'stroke="%s" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"' % K
+TITLE_ICON = {
+    'tiPlay': ('go', 'Play', f'<g {TI}><g class="rk"><g transform="rotate(45)">'
+               '<path class="fl" d="M-3.5 11 Q0 21 3.5 11Z" fill="#ffd24a"/>'
+               '<path d="M-5 3 L-11 12 H-4 Z M5 3 L11 12 H4 Z" fill="#fff"/>'
+               '<path d="M0 -17 C8 -10 8 3 5 11 H-5 C-8 3 -8 -10 0 -17Z" fill="#fff"/>'
+               '<circle cy="-3" r="3.6" fill="currentColor"/></g></g></g>'),
+    'tiSet': ('', 'Settings', f'<g {TI}><g class="gr"><path d="{gear6(11, 16)}" fill="#fff"/><circle r="5" fill="currentColor"/></g></g>'),
+    'tiChar': ('', 'Character customization', f'<g {TI}><circle r="14" fill="#fff"/>'
+               f'<ellipse cx="-5" cy="-2" rx="2" ry="3.4" fill="{K}" stroke="none"/><ellipse cx="5" cy="-2" rx="2" ry="3.4" fill="{K}" stroke="none"/>'
+               '<path d="M-5.5 5 Q0 10 5.5 5" fill="none"/></g>'),
+    'tiCred': ('', 'Credits', f'<g {TI}><path d="{star(17, 7.6, 1.5)}" fill="#fff"/></g>'),
+    'tiQuit': ('', 'Quit', f'<g {TI}><rect x="-15" y="-15" width="16" height="30" rx="2" fill="#fff"/>'
+               '<path d="M-5 0 H16 M10 -6 L16 0 L10 6" fill="none"/></g>'),
+}
+nav = '<nav class="tiNav" aria-label="Main menu">' + ''.join(
+    f'<button id="{i}"' + (f' class="{c}"' if c else '') + f'><i class="tbShine"></i><span class="tbIco">'
+    f'<svg viewBox="-24 -24 48 48" aria-hidden="true">{svg}</svg></span><span class="tbTxt">{t}</span></button>'
+    for i, (c, t, svg) in TITLE_ICON.items()) + '</nav>'
+pg = os.path.join(here, '..', 'src', 'page.html')
+html = open(pg).read()
+i0 = html.index('<nav class="tiNav"'); i1 = html.index('</nav>', i0) + 6
+open(pg, 'w').write(html[:i0] + nav + html[i1:])
 
 css = f"""/* Cartoon space buttons (generated by tools/ui_buttons.py: edit it, not this file) */
 :root{{--ink2:{K};--cartoon:"Fredoka","Baloo 2","Arial Rounded MT Bold",system-ui,sans-serif}}
 
 /* ---- title screen ---- */
 .tiNav{{gap:14px;padding:4px 0 10px;align-items:stretch;width:max-content;zoom:.75}}
-.tiNav button{{--ac:#19f0ff;position:relative;display:flex;align-items:center;gap:14px;min-width:320px;min-height:60px;margin:0;padding:6px 64px 6px 8px;
+.tiNav button{{--ac:#19f0ff;position:relative;display:flex;align-items:center;gap:14px;min-width:320px;min-height:60px;margin:0;padding:6px 28px 6px 8px;
   text-align:left;font-family:var(--cartoon);font-size:23px;font-weight:600;letter-spacing:.01em;color:#fff;text-shadow:0 2px 0 {K};
   background:
     radial-gradient(1.3px 1.3px at 18% 28%,#fff 60%,transparent 70%),radial-gradient(1px 1px at 47% 74%,#fff 60%,transparent 70%),
@@ -72,26 +103,17 @@ css = f"""/* Cartoon space buttons (generated by tools/ui_buttons.py: edit it, n
 .tiNav button:nth-child(4){{animation-delay:.26s}}.tiNav button:nth-child(5){{animation-delay:.33s}}
 @keyframes tbIn{{from{{opacity:0;transform:translateX(-40px) scale(.9)}}to{{opacity:1;transform:none}}}}
 #tiSet{{--ac:#19f0ff}}#tiChar{{--ac:#ff6fcf}}#tiCred{{--ac:#ffd24a}}#tiQuit{{--ac:#ff7a6b}}
-/* shine streak, corner planet, sparkle */
-.tiNav .tbShine{{position:absolute;left:66px;right:34%;top:5px;height:7px;border-radius:9px;background:rgba(255,255,255,.2);pointer-events:none}}
-.tiNav .tbShine::after{{content:"";position:absolute;right:-16px;top:0;width:7px;height:7px;border-radius:50%;background:inherit}}
-.tiNav button::after{{content:"";position:absolute;right:14px;top:50%;width:40px;height:40px;margin-top:-20px;background:{uri(ICON['planet'])} center/contain no-repeat;
-  opacity:.55;transition:transform .3s cubic-bezier(.3,1.8,.5,1),opacity .2s;pointer-events:none}}
-.tiNav .tbSpark{{position:absolute;right:4px;top:-9px;width:22px;height:22px;background:{uri(ICON['spark'])} center/contain no-repeat;
-  transform:scale(0) rotate(-40deg);transition:transform .25s cubic-bezier(.3,1.8,.5,1);pointer-events:none}}
+/* shine streak */
+.tiNav .tbShine{{position:absolute;left:66px;right:30%;top:5px;height:7px;border-radius:9px;background:rgba(255,255,255,.18);pointer-events:none}}
 /* the round porthole badge holding the icon */
 .tiNav .tbIco{{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:3px solid {K};
-  background:radial-gradient(circle at 34% 28%,color-mix(in srgb,var(--ac) 45%,#fff),var(--ac) 52%,color-mix(in srgb,var(--ac) 62%,#000));
-  box-shadow:inset 0 -4px 0 rgba(0,0,0,.22),inset 0 3px 0 rgba(255,255,255,.45),0 2px 0 {K}}}
-.tiNav .tbIco svg{{width:41px;height:41px;overflow:visible;transition:transform .2s}}
+  background:var(--ac);color:var(--ac);box-shadow:0 2px 0 {K}}}
+.tiNav .tbIco svg{{width:40px;height:40px;overflow:visible;transition:transform .2s}}
 .tiNav .tbTxt{{position:relative}}
 .tiNav button:hover,.tiNav button:focus-visible{{outline:none;transform:translateY(-3px) rotate(-1deg);
   box-shadow:0 9px 0 {K},0 16px 24px rgba(0,0,0,.4),0 0 0 3px color-mix(in srgb,var(--ac) 70%,transparent),inset 0 -5px 0 rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.16)}}
-.tiNav button:hover::after,.tiNav button:focus-visible::after{{opacity:.95;transform:rotate(-24deg) scale(1.15)}}
-.tiNav button:hover .tbSpark,.tiNav button:focus-visible .tbSpark{{transform:scale(1) rotate(0);animation:tbTw 1.1s ease-in-out .25s infinite}}
 .tiNav button:hover .tbIco svg,.tiNav button:focus-visible .tbIco svg{{animation:tbWig .5s ease-in-out}}
 .tiNav button:active{{transform:translateY(4px);box-shadow:0 2px 0 {K},0 4px 8px rgba(0,0,0,.3),inset 0 -3px 0 rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.16);transition-duration:.05s}}
-@keyframes tbTw{{0%,100%{{transform:scale(1) rotate(0)}}50%{{transform:scale(.7) rotate(45deg)}}}}
 @keyframes tbWig{{0%{{transform:rotate(0)}}25%{{transform:rotate(-14deg) scale(1.08)}}55%{{transform:rotate(10deg) scale(1.08)}}80%{{transform:rotate(-4deg)}}100%{{transform:rotate(0)}}}}
 #tiSet:hover .tbIco svg .gr,#tiSet:focus-visible .tbIco svg .gr{{animation:tbSpin 1.2s linear infinite}}
 #tiSet .gr{{transform-box:fill-box;transform-origin:center}}
@@ -100,12 +122,10 @@ css = f"""/* Cartoon space buttons (generated by tools/ui_buttons.py: edit it, n
 .tiNav button.go{{--ac:#ff4d5e;min-width:340px;min-height:70px;font-size:28px;font-weight:700;color:{K};text-shadow:0 2px 0 rgba(255,255,255,.55);
   background:radial-gradient(circle,rgba(255,255,255,.28) 1.1px,transparent 1.7px) 0 0/8px 8px,
     linear-gradient(180deg,#fff0a0,#ffd24a 38%,#ffb020 78%,#ff9a1c)}}
-.tiNav button.go::after{{opacity:.35;filter:brightness(0)}}
-.tiNav button.go:hover::after,.tiNav button.go:focus-visible::after{{opacity:.5}}
 .tiNav button.go .tbShine{{background:rgba(255,255,255,.55)}}
-.tiNav button.go .tbIco{{width:54px;height:54px}}.tiNav button.go .tbIco svg{{width:46px;height:46px}}
+.tiNav button.go .tbIco{{width:54px;height:54px}}.tiNav button.go .tbIco svg{{width:45px;height:45px}}
 .tiNav .rk{{animation:tbBob 2.2s ease-in-out infinite;transform-origin:center}}
-.tiNav .fl{{transform-origin:0 12px;animation:tbFl .18s steps(2) infinite}}
+.tiNav .fl{{transform-box:fill-box;transform-origin:50% 0;animation:tbFl .18s steps(2) infinite}}
 .tiNav button.go:hover .fl,.tiNav button.go:focus-visible .fl{{animation-duration:.09s;scale:1.5}}
 .tiNav button.go:hover .rk,.tiNav button.go:focus-visible .rk{{animation:tbShake .12s linear infinite}}
 @keyframes tbBob{{0%,100%{{translate:0 0}}50%{{translate:1.5px -1.5px}}}}
@@ -151,7 +171,7 @@ body.title #menuX::before{{background-image:{uri(ICON['back'])}}}
 #menuTabs button[aria-selected=true]:hover{{transform:translateY(0) rotate(-1deg)}}
 .help button{{padding:5px 14px}}
 
-@media (prefers-reduced-motion:reduce){{.tiNav button,.tiNav .rk,.tiNav .fl,.tiNav button:hover .tbSpark,.tiNav button:hover .tbIco svg{{animation:none!important}}}}
+@media (prefers-reduced-motion:reduce){{.tiNav button,.tiNav .rk,.tiNav .fl,.tiNav button:hover .tbIco svg{{animation:none!important}}}}
 """
 open(os.path.join(here, '..', 'src', 'css', 'z-buttons.css'), 'w').write(css)
 print('wrote src/css/z-buttons.css', len(css), 'bytes')
