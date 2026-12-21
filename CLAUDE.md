@@ -59,9 +59,22 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 10 pentagon grid, bridges, storage · 11 walking (`fp`), first/third person, sitting, `fpInteract` (E); bumping into things slides you along them (`fpSlide`: open side from `fpBlocked` depth either side, the step turned up to 80° that way, length × cos); `groundH` → `bridgeAt`
   reads a cached bridge list (`bridgeItems`, refreshed at most 10×/s): scanning every item per call made big worlds slow to enter
 - 12 inventory, crafting (`RECIPES`), hotbar, intro · 12b log builds · 12c axe · 12d build belt · 12f pickaxe
+- 12f2 the drill (Mining facilities): `drillModel` (procedural cartoon power drill, spinning auger `userData.bit`), first person `drillVM`/`drillHeld`
+  (the user's fist glove `models/fist.glb`, blender/fist, closed round the grip: `FIST_AT`), third person through `lhMake('drill')`. `mineExtras(st)` (called
+  by `miningState`, once per save via `st.drillV`) adds ~34 mineral veins on the hills and some along the tunnel walls ('mvein', `rec.min` iron/copper/
+  gold/crystal, `MINERALS`, regrows like a crop; geometry shared/merged in `veinMake`) and the 'mdrillbox' crate by the landing (E: `drillBoxOpen` gives
+  `profile.res.drill`). E/click on a ripe vein with the drill → `harvest` → `drillStart`; `drillTick` (from spearUpdate) runs it for `DRILL_T` s with sparks,
+  grit, chips (`drillFx`) and the motor sound (`drillSound`), then `drillEnd` pays out. Headless tests: the mining world can run SwiftShader out of
+  memory; test the drill on the home world (put a crate and veins in `state.items` and `addObj` them)
 - 12g sea caves · 12h story · 12i achievements · 12j main menu galaxy · 12k rocket window · 12l flight paths
 - 12m first-person hands · 12n Cool Ass Monkey · 12o stretchy sofa + sitting · 12p wild plants · 12q paintings
-- 12r alien's whistled tune · 12s Little (character model, strut, smooth skin; `aPart`/`aSide` label his separate
+- 12q3 rocket parking lot ('rkpark', build mode → Rockets room): one per planet (`onePerPlanet`), open ground only (`freeOnly`), `rec.bays`
+  1–32 from its menu (`rkparkPop`), rows of up to 8 (`rkpDims`), deck bent to the planet. `rkparkBay(st)` → first bay with no other rocket
+  (`rec.rocketOf` items) in it; `startFlight` lands there (`flight.bay`, `landF`), else the usual dry spot. `radRec` sizes it from the bay count
+- 12r alien's whistled tune; his pose (`alienPose`, called at the end of alienUpdate): the head turns on the neck (`uHeadM`, pivot (0,.36,.02),
+  looks round in flicks, drifts, cocks, follows the camera within 5.5 m) and each arm swings from its shoulder (`uArmRM`/`uArmLM`, capsule weights
+  `apArm` in `AP_GLSL`, normals turned too). Arms point along directions (`tgt`, right-arm x; the left mirrors) for idle/walk/whistle/groom/sit-up/
+  hammering, and he waves (`AP.wave`) when you come up (25 s cooldown). The hammer and the antenna glow follow (`alienHeadPt`) · 12s Little (character model, strut, smooth skin; `aPart`/`aSide` label his separate
   pieces and legs, `littleLeg` blends both legs' motion, single-jump pose, `littleSwim`: breaststroke under water, treading
   at the surface, head-up front crawl, `uRun` run cycle: heel kick, knee drive, flight phase, pumping arms; `st.run` 0..1 from
   speed over 3.6 m/s, also used by Classic/Guy in `toonAnim`); his wave is an occasional idle gesture (`T.gt`, `uArmDn`)
