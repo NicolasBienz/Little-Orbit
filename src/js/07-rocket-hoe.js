@@ -48,13 +48,13 @@ const cabLight=new THREE.PointLight(0xffdcae,0,1.6,2),cabRed=new THREE.PointLigh
 function cabCanvas(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return c;}
 const cRnd=(a,b)=>a+Math.random()*(b-a);
 /* the wall plates: drawn twice from the same random seed-free layout, once in colour and once as a height map for the bump */
-function cabWallTex(){const W=2048,H=640,cols=10,rows=3,plates=[],scr=[],rust=[],burns=[],dents=[],tape=[];
+function cabWallTex(fixed){const W=2048,H=640,cols=10,rows=3,plates=[],scr=[],rust=[],burns=[],dents=[],tape=[];
   for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)plates.push({x:i*W/cols,y:j*H/rows,w:W/cols,h:H/rows,g:cRnd(-14,14)});
-  for(let i=0;i<140;i++)scr.push([cRnd(0,W),cRnd(0,H),cRnd(-.6,.6),cRnd(10,90)]);
-  for(let i=0;i<26;i++)rust.push([cRnd(0,W),cRnd(0,H*.8),cRnd(30,140),cRnd(3,9)]);
-  for(let i=0;i<7;i++)burns.push([cRnd(0,W),cRnd(0,H),cRnd(60,170)]);
-  for(let i=0;i<12;i++)dents.push([cRnd(0,W),cRnd(0,H),cRnd(18,55)]);
-  tape.push([W*.12,H*.55],[W*.63,H*.3],[W*.86,H*.7]);
+  if(!fixed)for(let i=0;i<140;i++)scr.push([cRnd(0,W),cRnd(0,H),cRnd(-.6,.6),cRnd(10,90)]);
+  if(!fixed)for(let i=0;i<26;i++)rust.push([cRnd(0,W),cRnd(0,H*.8),cRnd(30,140),cRnd(3,9)]);
+  if(!fixed)for(let i=0;i<7;i++)burns.push([cRnd(0,W),cRnd(0,H),cRnd(60,170)]);
+  if(!fixed)for(let i=0;i<12;i++)dents.push([cRnd(0,W),cRnd(0,H),cRnd(18,55)]);
+  if(!fixed)tape.push([W*.12,H*.55],[W*.63,H*.3],[W*.86,H*.7]);
   const hole=[W*.555,H*.5];/* where the torn panel was ripped open */
   const draw=(x,bump)=>{
     for(const p of plates){const g=bump?128:120+p.g;x.fillStyle=bump?'#808080':`rgb(${g},${g+4},${g+10})`;x.fillRect(p.x,p.y,p.w,p.h);
@@ -67,20 +67,22 @@ function cabWallTex(){const W=2048,H=640,cols=10,rows=3,plates=[],scr=[],rust=[]
       for(const[bx,by,r]of burns){const gr=x.createRadialGradient(bx,by,2,bx,by,r);gr.addColorStop(0,'rgba(10,8,6,.85)');gr.addColorStop(.5,'rgba(30,22,14,.5)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.beginPath();x.arc(bx,by,r,0,7);x.fill();}
       for(const[tx,ty]of tape){x.save();x.translate(tx,ty);for(const a of[.7,-.7]){x.rotate(a);x.fillStyle='rgba(176,178,170,.92)';x.fillRect(-60,-11,120,22);x.strokeStyle='rgba(90,90,85,.5)';x.lineWidth=1;for(let k=-56;k<60;k+=6){x.beginPath();x.moveTo(k,-11);x.lineTo(k,11);x.stroke();}x.rotate(-a);}x.restore();}}
     /* the torn hole: dark, with a jagged bright edge */
-    x.beginPath();for(let k=0;k<=24;k++){const a=k/24*Math.PI*2,r=58+((k*37)%11)*4;x.lineTo(hole[0]+Math.cos(a)*r*1.4,hole[1]+Math.sin(a)*r);}x.closePath();x.fillStyle=bump?'#000':'#0b0b0c';x.fill();x.strokeStyle=bump?'#fff':'#b9c2ca';x.lineWidth=3;x.stroke();};
+    if(!fixed){x.beginPath();for(let k=0;k<=24;k++){const a=k/24*Math.PI*2,r=58+((k*37)%11)*4;x.lineTo(hole[0]+Math.cos(a)*r*1.4,hole[1]+Math.sin(a)*r);}x.closePath();x.fillStyle=bump?'#000':'#0b0b0c';x.fill();x.strokeStyle=bump?'#fff':'#b9c2ca';x.lineWidth=3;x.stroke();}};
   const col=cabCanvas(W,H,x=>draw(x,false)),bmp=cabCanvas(W,H,x=>draw(x,true));
   const t1=new THREE.CanvasTexture(col),t2=new THREE.CanvasTexture(bmp);t1.colorSpace=THREE.SRGBColorSpace;t1.anisotropy=t2.anisotropy=4;return{map:t1,bump:t2,hole:hole[0]/W};}
 function cabPlateTex(){/* diamond tread plate for the floor */const c=cabCanvas(256,256,(x,W,H)=>{x.fillStyle='#5d6268';x.fillRect(0,0,W,H);
     for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.save();x.translate(i*32+(j%2)*16+8,j*32+16);x.rotate(j%2?.8:-.8);x.fillStyle='#868d94';x.fillRect(-10,-3,20,6);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(-10,2,20,2);x.restore();}
     for(let i=0;i<40;i++){x.fillStyle=`rgba(0,0,0,${cRnd(.05,.2)})`;x.beginPath();x.arc(cRnd(0,W),cRnd(0,H),cRnd(4,24),0,7);x.fill();}});
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.colorSpace=THREE.SRGBColorSpace;return t;}
-function cabGaugeTex(n){return new THREE.CanvasTexture(cabCanvas(128,128,(x)=>{x.fillStyle='#e9e3d2';x.beginPath();x.arc(64,64,60,0,7);x.fill();x.strokeStyle='#222';x.lineWidth=3;
+function cabGaugeTex(n,fixed){return new THREE.CanvasTexture(cabCanvas(128,128,(x)=>{x.fillStyle='#e9e3d2';x.beginPath();x.arc(64,64,60,0,7);x.fill();x.strokeStyle='#222';x.lineWidth=3;
     for(let i=0;i<=10;i++){const a=Math.PI*.75+i/10*Math.PI*1.5;x.beginPath();x.moveTo(64+Math.cos(a)*48,64+Math.sin(a)*48);x.lineTo(64+Math.cos(a)*56,64+Math.sin(a)*56);x.stroke();}
     x.fillStyle='#b32';x.beginPath();x.arc(64,64,52,Math.PI*1.95,Math.PI*2.25);x.lineTo(64,64);x.fill();x.fillStyle='#222';x.font='bold 16px monospace';x.textAlign='center';x.fillText(['FUEL','PSI','TEMP'][n],64,96);
-    /* cracked glass */x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=1.2;const cx=cRnd(40,88),cy=cRnd(40,80);for(let k=0;k<7;k++){const a=cRnd(0,7);x.beginPath();x.moveTo(cx,cy);let px=cx,py=cy;for(let s=0;s<3;s++){px+=Math.cos(a+cRnd(-.4,.4))*cRnd(10,22);py+=Math.sin(a+cRnd(-.4,.4))*cRnd(10,22);x.lineTo(px,py);}x.stroke();}}));}
+    /* cracked glass */if(!fixed){x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=1.2;const cx=cRnd(40,88),cy=cRnd(40,80);for(let k=0;k<7;k++){const a=cRnd(0,7);x.beginPath();x.moveTo(cx,cy);let px=cx,py=cy;for(let s=0;s<3;s++){px+=Math.cos(a+cRnd(-.4,.4))*cRnd(10,22);py+=Math.sin(a+cRnd(-.4,.4))*cRnd(10,22);x.lineTo(px,py);}x.stroke();}}}));}
 function mountCabin(mdl){unmountCabin();const g=new THREE.Group();g.position.copy(CAB_C);const two=rkTwo(mdl)||rkTopKind()==='big';/* two decks come with level 3, whichever shell it wears */CAB.two=two;CAB.deck=0;
-  const T=CAB.tex||(CAB.tex=cabWallTex()),MET=new THREE.MeshStandardMaterial({map:T.map,bumpMap:T.bump,bumpScale:2.2,metalness:.45,roughness:.55,side:THREE.BackSide}),
-    STEEL=new THREE.MeshStandardMaterial({color:0x7d858d,metalness:.6,roughness:.4}),DARK=new THREE.MeshStandardMaterial({color:0x2c3035,metalness:.5,roughness:.6}),RUST=new THREE.MeshStandardMaterial({color:0x7a4426,metalness:.2,roughness:.9});
+  /* from level 2 on the ship has been repaired: clean plates, a whole pipe, no torn panel, no loose cables, no warning light */
+  const fixed=rkFixedKind()!=='patched';CAB.fixed=fixed;
+  const T=fixed?(CAB.texF||(CAB.texF=cabWallTex(true))):(CAB.tex||(CAB.tex=cabWallTex(false))),MET=new THREE.MeshStandardMaterial({map:T.map,bumpMap:T.bump,bumpScale:2.2,metalness:.45,roughness:.55,side:THREE.BackSide}),
+    STEEL=new THREE.MeshStandardMaterial({color:0x7d858d,metalness:.6,roughness:.4}),DARK=new THREE.MeshStandardMaterial({color:0x2c3035,metalness:.5,roughness:.6}),RUST=fixed?STEEL:new THREE.MeshStandardMaterial({color:0x7a4426,metalness:.2,roughness:.9});
   /* the curved wall, open at the front where the porthole is */
   const H=(two?RK_UP_Y0:CAB_Y1)-CAB_Y0,win=.86,front=Math.PI/2;/* three's cylinder: theta 0 points at +z... measured from +z toward +x */
   const band=(y0,y1,t0,tl)=>{const geo=new THREE.CylinderGeometry(CAB_R,CAB_R,y1-y0,48,4,true,t0,tl);const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++){uv.setX(i,(t0+uv.getX(i)*tl)/(Math.PI*2));uv.setY(i,((y0-CAB_Y0)+uv.getY(i)*(y1-y0))/H);}
@@ -102,35 +104,35 @@ function mountCabin(mdl){unmountCabin();const g=new THREE.Group();g.position.cop
   for(const y of[.2,.93]){const r=new THREE.Mesh(new THREE.TorusGeometry(CAB_R-.006,.01,6,64),STEEL);r.rotation.x=Math.PI/2;r.position.y=y;g.add(r);}
   for(let i=0;i<10;i++){const a=i/10*Math.PI*2+.31;if(Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<win+.05)continue;const b=new THREE.Mesh(new THREE.BoxGeometry(.022,H,.014),STEEL);b.position.set(Math.sin(a)*(CAB_R-.008),CAB_Y0+H/2,Math.cos(a)*(CAB_R-.008));b.rotation.y=a;g.add(b);}
   /* the torn panel: a jagged flap of wall peeled inward from the hole */
-  {const a=T.hole*Math.PI*2,sh=new THREE.Shape();sh.moveTo(0,0);[[.12,.01],[.14,.05],[.11,.09],[.13,.13],[.06,.16],[.02,.12],[-.01,.06]].forEach(([u,v])=>sh.lineTo(u,v));sh.closePath();
+  if(!fixed){const a=T.hole*Math.PI*2,sh=new THREE.Shape();sh.moveTo(0,0);[[.12,.01],[.14,.05],[.11,.09],[.13,.13],[.06,.16],[.02,.12],[-.01,.06]].forEach(([u,v])=>sh.lineTo(u,v));sh.closePath();
     const flap=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshStandardMaterial({color:0x8a9299,metalness:.55,roughness:.5,side:THREE.DoubleSide}));
     const pv=new THREE.Group();pv.position.set(Math.sin(a)*(CAB_R-.01),.6,Math.cos(a)*(CAB_R-.01));pv.rotation.y=a+Math.PI;pv.add(flap);flap.position.x=-.05;flap.rotation.x=-.9;flap.rotation.z=.25;g.add(pv);
     /* wires spilling out of it */
     for(const[c,dx]of[[0xd23a2a,-.02],[0xe3c22a,.01],[0x2a6ad2,.03]]){const p0=new V3(Math.sin(a)*(CAB_R+.01)+dx,.6,Math.cos(a)*(CAB_R+.01)),p1=new V3(Math.sin(a)*(CAB_R-.12)+dx,.42,Math.cos(a)*(CAB_R-.12)),p2=new V3(Math.sin(a)*(CAB_R-.16)+dx*2,.3,Math.cos(a)*(CAB_R-.15));
       const t=new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(p0,p1,p2),14,.006,6,false),new THREE.MeshStandardMaterial({color:c,roughness:.5}));g.add(t);}}
   /* cables torn loose from the ceiling, one sparking at its cut end */
-  const cut=[];for(const[c,ang,len]of[[0x1a1a1a,2.4,.42],[0xc83a24,2.55,.36],[0xe0b020,2.75,.5]]){const top=new V3(Math.sin(ang)*.22,CAB_Y1+.06,Math.cos(ang)*.22),end=new V3(Math.sin(ang)*.15,CAB_Y1-len,Math.cos(ang)*.15);
+  CAB.sparks=null;if(!fixed){const cut=[];for(const[c,ang,len]of[[0x1a1a1a,2.4,.42],[0xc83a24,2.55,.36],[0xe0b020,2.75,.5]]){const top=new V3(Math.sin(ang)*.22,CAB_Y1+.06,Math.cos(ang)*.22),end=new V3(Math.sin(ang)*.15,CAB_Y1-len,Math.cos(ang)*.15);
     const mid=top.clone().lerp(end,.5).add(new V3(.04,0,.03));const cv=new THREE.QuadraticBezierCurve3(top,mid,end);g.add(new THREE.Mesh(new THREE.TubeGeometry(cv,16,.008,6,false),new THREE.MeshStandardMaterial({color:c,roughness:.55})));
     const cu=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.02,5),new THREE.MeshStandardMaterial({color:0xd08a4a,metalness:.8,roughness:.3}));cu.position.copy(end).add(new V3(0,-.012,0));g.add(cu);cut.push(end);}
-  const spk=new THREE.Group();for(let i=0;i<10;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.004,5,4),new THREE.MeshBasicMaterial({color:0xfff2a0}));s.visible=false;s.userData={v:new V3(),a:9};spk.add(s);}g.add(spk);CAB.sparks={grp:spk,at:cut[2].clone().add(new V3(0,-.02,0)),next:0};
+  const spk=new THREE.Group();for(let i=0;i<10;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.004,5,4),new THREE.MeshBasicMaterial({color:0xfff2a0}));s.visible=false;s.userData={v:new V3(),a:9};spk.add(s);}g.add(spk);CAB.sparks={grp:spk,at:cut[2].clone().add(new V3(0,-.02,0)),next:0};}
   /* a pipe along the back wall, cracked and hissing */
   {const a0=Math.PI*.78,a1=Math.PI*1.22,pts=[];for(let k=0;k<=12;k++){const a=a0+(a1-a0)*k/12;pts.push(new V3(Math.sin(a)*(CAB_R-.035),.84,Math.cos(a)*(CAB_R-.035)));}
-    const half=k=>new THREE.CatmullRomCurve3(k?pts.slice(7):pts.slice(0,6));for(const k of[0,1]){const p=new THREE.Mesh(new THREE.TubeGeometry(half(k),16,.018,10,false),RUST);g.add(p);}
+    const half=k=>new THREE.CatmullRomCurve3(fixed?pts:k?pts.slice(7):pts.slice(0,6));for(const k of(fixed?[0]:[0,1])){const p=new THREE.Mesh(new THREE.TubeGeometry(half(k),16,.018,10,false),RUST);g.add(p);}
     for(const k of[0,12]){const cl=new THREE.Mesh(new THREE.TorusGeometry(.024,.006,6,12),STEEL);cl.position.copy(pts[k]);cl.lookAt(pts[k===0?1:11].clone().add(CAB_C));g.add(cl);}
-    CAB.steamAt=pts[6].clone();}
+    CAB.steamAt=fixed?null:pts[6].clone();}
   /* the gauge cluster on the left wall: cracked glass, needles twitching */
   {const a=-Math.PI*.66,pn=new THREE.Group();pn.position.set(Math.sin(a)*(CAB_R-.02),.62,Math.cos(a)*(CAB_R-.02));pn.rotation.y=a+Math.PI;g.add(pn);
     const back=new THREE.Mesh(new THREE.BoxGeometry(.2,.09,.012),DARK);pn.add(back);CAB.gauges=[];
     for(let i=0;i<3;i++){const rim=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.012,20),STEEL);rim.rotation.x=Math.PI/2;rim.position.set(-.065+i*.065,0,.008);pn.add(rim);
-      const face=new THREE.Mesh(new THREE.CircleGeometry(.025,24),new THREE.MeshBasicMaterial({map:cabGaugeTex(i)}));face.position.set(-.065+i*.065,0,.0145);pn.add(face);
-      const nd=new THREE.Group();nd.position.set(-.065+i*.065,0,.016);const n=new THREE.Mesh(new THREE.BoxGeometry(.002,.02,.001),new THREE.MeshBasicMaterial({color:0xc01818}));n.position.y=.009;nd.add(n);pn.add(nd);CAB.gauges.push({nd,base:[-2.1,.2,1.7][i],jit:[.06,.5,.15][i]});}}
+      const face=new THREE.Mesh(new THREE.CircleGeometry(.025,24),new THREE.MeshBasicMaterial({map:cabGaugeTex(i,fixed)}));face.position.set(-.065+i*.065,0,.0145);pn.add(face);
+      const nd=new THREE.Group();nd.position.set(-.065+i*.065,0,.016);const n=new THREE.Mesh(new THREE.BoxGeometry(.002,.02,.001),new THREE.MeshBasicMaterial({color:0xc01818}));n.position.y=.009;nd.add(n);pn.add(nd);CAB.gauges.push({nd,base:fixed?[1.2,.4,-.3][i]:[-2.1,.2,1.7][i],jit:fixed?[.02,.05,.03][i]:[.06,.5,.15][i]});}}
   /* a red warning lamp in a little cage */
   {const a=-Math.PI*.7,lp=new THREE.Group();lp.position.set(Math.sin(a)*(CAB_R-.03),.9,Math.cos(a)*(CAB_R-.03));g.add(lp);
-    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.022,14,10),new THREE.MeshStandardMaterial({color:0x550a06,emissive:0xff2010,emissiveIntensity:1}));lp.add(bulb);CAB.lampM=bulb.material;
+    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.022,14,10),new THREE.MeshStandardMaterial(fixed?{color:0x0a4012,emissive:0x30ff70,emissiveIntensity:1}:{color:0x550a06,emissive:0xff2010,emissiveIntensity:1}));lp.add(bulb);CAB.lampM=bulb.material;
     for(let i=0;i<4;i++){const w=new THREE.Mesh(new THREE.TorusGeometry(.026,.002,4,16,Math.PI),STEEL);w.rotation.y=i*Math.PI/4;lp.add(w);}CAB.lampAt=lp.position.clone();}
   /* a few bolts and a bent plate on the floor */
-  for(let i=0;i<6;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.006,6),STEEL);const a=cRnd(Math.PI*.6,Math.PI*1.6),r=cRnd(.12,.3);b.position.set(Math.sin(a)*r,CAB_Y0+.004,Math.cos(a)*r);b.rotation.set(cRnd(0,.3),cRnd(0,3),0);g.add(b);}
-  {const pl=new THREE.Mesh(new THREE.BoxGeometry(.12,.004,.08),RUST);pl.position.set(-.18,CAB_Y0+.02,-.05);pl.rotation.set(.3,.6,.15);g.add(pl);}
+  if(!fixed)for(let i=0;i<6;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.006,6),STEEL);const a=cRnd(Math.PI*.6,Math.PI*1.6),r=cRnd(.12,.3);b.position.set(Math.sin(a)*r,CAB_Y0+.004,Math.cos(a)*r);b.rotation.set(cRnd(0,.3),cRnd(0,3),0);g.add(b);}
+  if(!fixed){const pl=new THREE.Mesh(new THREE.BoxGeometry(.12,.004,.08),RUST);pl.position.set(-.18,CAB_Y0+.02,-.05);pl.rotation.set(.3,.6,.15);g.add(pl);}
   g.traverse(o=>{if(o.isMesh)o.raycast=()=>{};});/* never in the way of the screen's buttons */
     /* you, sitting behind the porthole: only shown when the camera is outside, so your face peers out of the window */
   if(TOON.tpl){const me=newToon();me.root.scale.setScalar(.38);me.root.position.set(0,CAB_Y0-.02,-.02);g.add(me.root);me.root.visible=false;CAB.me=me;}
@@ -210,11 +212,13 @@ function cabinUpdate(m){if(!CAB.g)return;const now=performance.now(),dt=Math.min
   {const out=!!(rkInside&&rkInside.out);if(CAB.out!==out){CAB.out=out;document.body.classList.toggle('rkout',out);CAB.g.children.forEach(ch=>ch.visible=CAB.me&&ch===CAB.me.root?out:!out);ENG.g&&(ENG.g.visible=!out);if(CK.g)CK.g.visible=!out;}
    if(out&&CAB.me)toonAnim(CAB.me,dt,{speed:0,air:false,vy:0,swim:false});}
   const W=p=>CAB.g.localToWorld(p.clone());cabLight.position.copy(W(new V3(0,CAB_Y1-.05,0)));if(CAB.two)cabUp.position.copy(W(new V3(0,RK_UP_CEIL-.08,.05)));
+  if(CAB.fixed){CAB.lampM.emissiveIntensity=.9+.15*Math.sin(t*1.5);cabRed.intensity=0;cabLight.intensity=.6;}else{
   /* the warning lamp pulses, with the odd stutter */const pulse=(.5+.5*Math.sin(t*5))*(Math.random()<.04?0:1);CAB.lampM.emissiveIntensity=.3+pulse*1.6;cabRed.position.copy(W(CAB.lampAt));cabRed.intensity=pulse*.35;
   /* the main light flickers now and then */cabLight.intensity=Math.random()<.015?.12:.55;
-  /* sparks from the cut cable, in bursts */const S=CAB.sparks;if(t>S.next){S.next=t+cRnd(.6,2.4);S.grp.children.forEach(s=>{s.visible=true;s.position.copy(S.at);s.userData.v.set(cRnd(-.4,.4),cRnd(-.2,.5),cRnd(-.4,.4));s.userData.a=0;});try{noise(.08,5000,2,.04,'highpass');}catch(e){}}
-  S.grp.children.forEach(s=>{if(!s.visible)return;s.userData.a+=dt;s.userData.v.y-=3*dt;s.position.addScaledVector(s.userData.v,dt);if(s.userData.a>.35)s.visible=false;});
-  /* steam from the cracked pipe */if(Math.random()<dt*14){const p=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:0xeef2f4,transparent:true,opacity:.35,depthWrite:false}));p.position.copy(CAB.steamAt);p.scale.setScalar(.01);p.userData={v:CAB.steamAt.clone().setY(0).normalize().multiplyScalar(-.12).add(new V3(cRnd(-.03,.03),.05,cRnd(-.03,.03))),a:0};CAB.g.add(p);CAB.steam.push(p);}
+  }
+  /* sparks from the cut cable, in bursts */const S=CAB.sparks;if(S){if(t>S.next){S.next=t+cRnd(.6,2.4);S.grp.children.forEach(s=>{s.visible=true;s.position.copy(S.at);s.userData.v.set(cRnd(-.4,.4),cRnd(-.2,.5),cRnd(-.4,.4));s.userData.a=0;});try{noise(.08,5000,2,.04,'highpass');}catch(e){}}
+  S.grp.children.forEach(s=>{if(!s.visible)return;s.userData.a+=dt;s.userData.v.y-=3*dt;s.position.addScaledVector(s.userData.v,dt);if(s.userData.a>.35)s.visible=false;});}
+  /* steam from the cracked pipe */if(CAB.steamAt&&Math.random()<dt*14){const p=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:0xeef2f4,transparent:true,opacity:.35,depthWrite:false}));p.position.copy(CAB.steamAt);p.scale.setScalar(.01);p.userData={v:CAB.steamAt.clone().setY(0).normalize().multiplyScalar(-.12).add(new V3(cRnd(-.03,.03),.05,cRnd(-.03,.03))),a:0};CAB.g.add(p);CAB.steam.push(p);}
   CAB.steam=CAB.steam.filter(p=>{p.userData.a+=dt;const k=p.userData.a/1.4;p.position.addScaledVector(p.userData.v,dt);p.scale.setScalar(.01+.07*k);p.material.opacity=.35*(1-k);if(k>=1){CAB.g.remove(p);p.material.dispose();p.geometry.dispose();return false;}return true;});
   for(const G of CAB.gauges)G.nd.rotation.z=-(G.base+Math.sin(t*(3+G.jit*9))*G.jit+(Math.random()-.5)*G.jit*.3);}
 /* ---------- the porthole glass: thin and faintly tinted, a spiderweb of cracks around a jagged hole you can squeeze through ---------- */
