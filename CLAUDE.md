@@ -69,7 +69,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 12g sea caves · 12h story · 12i achievements · 12j main menu galaxy · 12k rocket window · 12l flight paths
 - 12m first-person hands · 12n Cool Ass Monkey · 12o stretchy sofa + sitting · 12p wild plants · 12q paintings
 - 12q3 rocket parking lot ('rkpark', build mode → Rockets room): one per planet (`onePerPlanet`), open ground only (`freeOnly`), `rec.bays`
-  1–32 from its menu (`rkparkPop`), rows of up to 8 (`rkpDims`), deck bent to the planet. `rkparkBay(st)` → first bay with no other rocket
+  size `rec.pk` from `RKP_SIZES` (1×1 … 6×6, the user's list; mouse wheel while placing `rkpWheel`, slider in its menu), goes over wild things and clears them (`rkpFits`, `rkpClearNature`), never over water, deck bent to the planet. `rkparkBay(st)` → first bay with no other rocket
   (`rec.rocketOf` items) in it; `startFlight` lands there (`flight.bay`, `landF`), else the usual dry spot. `radRec` sizes it from the bay count
 - 12r alien's whistled tune; his pose (`alienPose`, called at the end of alienUpdate): the head turns on the neck (`uHeadM`, pivot (0,.36,.02),
   looks round in flicks, drifts, cocks, follows the camera within 5.5 m) and each arm swings from its shoulder (`uArmRM`/`uArmLM`, capsule weights
@@ -189,8 +189,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   his normals are smoothed across seams; his idle (breathing, ear flaps and twitches, tail swish, antenna wobble) is in the vertex
   shader of `alienNodPatch` (12r), driven by `AT.U.uIdle`. The hammer sits in his right hand nub (`U.hm`, model (-.19,.2,.27)). Squirrel moods (`SQ`, `squirrel(dt)` in 08): quick darts (`alienStep` speed 4.6) round `SQ.anchor`, freezes with head flicks, grooming, standing up; hops from distance moved (`SQ.hop`), squash on landing. Skin look: `alienSkin` (MeshPhysical with sheen and a little clear coat;
   on skin-green texels: mottling, fine pores, rim and thin-part glow, saturated shadow fill).
-- 13d orbits: every world circles one sun (`ORB.S`, `orbAll` from the old fixed positions, orbits pushed apart, period ∝ r^1.5,
-  real clock `orbNow`) and spins on a tilted axis (`orbSpin`, `ORB_SPIN` periods). `posOf(id)` = `orbRel` (relative to the world you're on, which
+- 13d orbits: every world circles one sun (`ORB.S`) on its own ring in one flat plane, inner to outer `ORB_ORDER` (home, pip, nhome, noir, mining,
+  sparta, store), rings spaced by world radius `ORB_R` + `ORB_GAP` (New Home's ring kept even before it exists), innermost period `ORB_T0`, period ∝ r^1.5,
+  `ORB_LINES` true draws the rings (off: the user checks them from photos), real clock `orbNow` and spins on a tilted axis (`orbSpin`, `ORB_SPIN` periods). `posOf(id)` = `orbRel` (relative to the world you're on, which
   stays at the centre). Far copies (`buildMini(st,cull,face)`) are built only on the side facing you (`MINI_CULL` -.45 past the edge, content in
   `g.userData.cont` via the `miniContent` generator inside `miniCtx`); `orbTick` rebuilds one a few things per frame once `orbFace` turns
   `ORB_REB` away. Sky snapshots retaken every `MINI_EVERY` (20 s, per-world timers), `impPose` keeps them on the moving world. Lite city skylines
@@ -232,6 +233,10 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
   At boot (14) Play takes you to your own planet: Provisional Home, or New Home once `profile.homeBoom` (the user wants Play to go to the player's planet, not the last world).
   Worlds with no water (the market planet) give the title rocket a spot a quarter round from the parked rocket (`startIntro`).
+
+## Music
+
+Main menu soundtrack: `sounds/music-menu-flute.mp3` (128 kbps stereo), rendered by `tools/music/menu_flute.py` from the CC0 VSCO 2 samples (see tools/music/README.md); played looped by 12z3 (`mmusTick`) while `intro.menu`.
 
 ## Menu buttons
 
