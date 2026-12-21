@@ -112,7 +112,11 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   LIT.hemi.color.copy(scene.background).lerp(new THREE.Color(1,1,1),.35);LIT.hemi.groundColor.set(LIT_GROUND[theme]||LIT_GROUND.earth);
   LIT.hemi.intensity=H[0]*(.3+.7*dayK)*(theme==='noir'?1:1);amb.color.copy(B.ambC);amb.intensity=B.amb*H[1]*(.75+.25*dayK);
   /* shadows: the sun's box round the focus, sized to what you can see, snapped to whole texels */
-  if(P.sh&&dayK>0){const cd=camera.position.distanceTo(focus),S=Math.max(14,Math.min(theme==='desert'?60:90,cd*1.15+8)),D=S*2+40,c=sun.shadow.camera;
+  if(P.sh&&dayK>0){const cd=camera.position.distanceTo(focus);let S=Math.max(14,Math.min(theme==='desert'?60:90,cd*1.15+8));
+    /* standing on a lot, the box takes in the whole lot: in a big house the far end of the room was outside it, unshadowed, so the
+       sun seemed to shine in through the roof there */
+    if(typeof fp!=='undefined'&&fp&&fp.onLot&&!fp.inRocket){const F=fpLotUp();if(F&&F.c)S=Math.max(S,Math.min(130,focus.distanceTo(F.c.clone().normalize().multiplyScalar(R))+Math.hypot(F.w,F.h)*T/2+3));}
+    S=Math.ceil(S/4)*4;const D=S*2+40,c=sun.shadow.camera;
     if(c.right!==S){c.left=-S;c.right=S;c.top=S;c.bottom=-S;c.far=D*2+S;c.updateProjectionMatrix();}
     const fwd=sunDir.clone().negate(),rt=new THREE.Vector3().crossVectors(c.up,fwd).normalize(),u2=new THREE.Vector3().crossVectors(fwd,rt),tx=2*S/P.sh;
     const a=focus.dot(rt),b=focus.dot(u2),sf=focus.clone().addScaledVector(rt,Math.round(a/tx)*tx-a).addScaledVector(u2,Math.round(b/tx)*tx-b);

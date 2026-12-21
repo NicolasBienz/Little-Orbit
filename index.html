@@ -4317,7 +4317,7 @@ function buildChar(){charScene=new THREE.Scene();charScene.add(new THREE.Ambient
   charCam=new THREE.PerspectiveCamera(32,200/280,.1,30);charCam.position.set(0,1.0,3.5);charCam.lookAt(0,.97,0);
   const f=makeFigure();charScene.add(f);charFig=f;}
 function charLoop(){const inMenu=!$('charSet').hidden&&(!$('menuWrap').hidden||!$('pins').hidden);if(($('inv').hidden&&$('custom').hidden&&!inMenu)||!charR)return;if(TOON.tpl){if(!TOON.inv){TOON.inv=newToon();charScene.add(TOON.inv.root);}charFig.visible=false;const dp=charDjStep();if(dp){TOON.inv.root.rotation.y=dp.yaw;TOON.inv.root.position.y=dp.y;toonAnim(TOON.inv,dp.dt,dp.st);}else{TOON.inv.root.position.y=0;TOON.inv.root.rotation.y=Math.sin(performance.now()/1400)*.7;toonAnim(TOON.inv,1/60,{speed:0,air:false,vy:0,swim:false});}
-    {const k=CDJ.cam;charCam.position.set(0,1.0+.45*k,4.2+1.6*k);charCam.lookAt(0,.9+.35*k,0);}charR.render(charScene,charCam);requestAnimationFrame(charLoop);return;}const has=profile.outfit==='leaf';charFig.visible=has;charFig.rotation.y=Math.sin(performance.now()/1400)*.9;charR.render(charScene,charCam);requestAnimationFrame(charLoop);}
+    {const k=CDJ.cam;charCam.position.set(0,.82+.5*k,3.7+2.1*k);charCam.lookAt(0,.74+.5*k,0);}   /* Little (about 1.45 m with a hat) in the middle of the frame */charR.render(charScene,charCam);requestAnimationFrame(charLoop);return;}const has=profile.outfit==='leaf';charFig.visible=has;charFig.rotation.y=Math.sin(performance.now()/1400)*.9;charR.render(charScene,charCam);requestAnimationFrame(charLoop);}
 /* the double jump preview: picking a double jump in Customize plays it on the preview a few times (jump, then the double jump
    in the air with the chosen move, landing), side on so the move reads; heights are the game's, scaled down to fit the frame */
 var CDJ={t:-1,n:0,last:0,cam:0};
@@ -9596,7 +9596,11 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   LIT.hemi.color.copy(scene.background).lerp(new THREE.Color(1,1,1),.35);LIT.hemi.groundColor.set(LIT_GROUND[theme]||LIT_GROUND.earth);
   LIT.hemi.intensity=H[0]*(.3+.7*dayK)*(theme==='noir'?1:1);amb.color.copy(B.ambC);amb.intensity=B.amb*H[1]*(.75+.25*dayK);
   /* shadows: the sun's box round the focus, sized to what you can see, snapped to whole texels */
-  if(P.sh&&dayK>0){const cd=camera.position.distanceTo(focus),S=Math.max(14,Math.min(theme==='desert'?60:90,cd*1.15+8)),D=S*2+40,c=sun.shadow.camera;
+  if(P.sh&&dayK>0){const cd=camera.position.distanceTo(focus);let S=Math.max(14,Math.min(theme==='desert'?60:90,cd*1.15+8));
+    /* standing on a lot, the box takes in the whole lot: in a big house the far end of the room was outside it, unshadowed, so the
+       sun seemed to shine in through the roof there */
+    if(typeof fp!=='undefined'&&fp&&fp.onLot&&!fp.inRocket){const F=fpLotUp();if(F&&F.c)S=Math.max(S,Math.min(130,focus.distanceTo(F.c.clone().normalize().multiplyScalar(R))+Math.hypot(F.w,F.h)*T/2+3));}
+    S=Math.ceil(S/4)*4;const D=S*2+40,c=sun.shadow.camera;
     if(c.right!==S){c.left=-S;c.right=S;c.top=S;c.bottom=-S;c.far=D*2+S;c.updateProjectionMatrix();}
     const fwd=sunDir.clone().negate(),rt=new THREE.Vector3().crossVectors(c.up,fwd).normalize(),u2=new THREE.Vector3().crossVectors(fwd,rt),tx=2*S/P.sh;
     const a=focus.dot(rt),b=focus.dot(u2),sf=focus.clone().addScaledVector(rt,Math.round(a/tx)*tx-a).addScaledVector(u2,Math.round(b/tx)*tx-b);
