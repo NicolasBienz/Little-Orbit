@@ -5,18 +5,25 @@
    apart so no two orbits ever cross. Far-off copies are still built only on the side facing you: as they spin and orbit
    that side turns, and orbTick rebuilds the copy a few things per frame once it has turned ORB_REB away ---------- */
 var ORB={S:new V3(-330,-20,90),T0:1800,list:null,key:'',rb:null};
-var ORB_REB=.35,ORB_ORDER=['home','pip','noir','store','nhome','sparta','mining'],ORB_SPIN={home:360,pip:420,noir:540,store:1500,nhome:480,sparta:1900,mining:600};
+var ORB_REB=.35,ORB_SPIN={home:360,pip:420,noir:540,store:1500,nhome:480,sparta:1900,mining:600};
+/* inner to outer, like the planets round a real sun: each world has its own ring, far enough from its neighbours'
+   that two worlds are never close (gap ORB_GAP between their surfaces even when lined up), all in one flat plane.
+   ORB_R: rough world radii. The innermost goes round in ORB_T0 seconds; the others take longer (period ∝ ring radius^1.5) */
+var ORB_ORDER=['home','pip','nhome','noir','mining','sparta','store'],ORB_R={home:10,pip:12,nhome:40,noir:25,mining:70,sparta:250,store:150},ORB_R0=170,ORB_GAP=100,ORB_T0=420;
 function orbNow(){return Date.now()/1000;}
 function orbBase(id){if(id==='home')return new V3(0,0,0);const W=WORLDS[id];return W&&W.pos?W.pos:null;}
-function orbAll(){const key=ORB_ORDER.map(id=>{const b=orbBase(id);return b?b.toArray().join(','):'-';}).join('|');if(ORB.list&&ORB.key===key)return ORB.list;
-  const L={},used=[];ORB_ORDER.forEach((id,i)=>{const b=orbBase(id);if(!b)return;const d=b.clone().sub(ORB.S);let r=Math.max(90,Math.hypot(d.x,d.z));
-    /* keep 110 m (more for the big city) between any two circles */const gap=q=>(id==='store'||q.id==='store')?240:110;
-    for(let k=0;k<20&&used.some(q=>Math.abs(q.r-r)<gap(q));k++)r+=60;used.push({id,r});
+function orbAll(){const key=ORB_ORDER.map(id=>orbBase(id)?id:'-').join('|');if(ORB.list&&ORB.key===key)return ORB.list;
+  const L={};let r=ORB_R0,prev=null;ORB_ORDER.forEach((id,i)=>{if(prev)r+=ORB_R[prev]+ORB_R[id]+ORB_GAP;prev=id;if(!orbBase(id))return;/* New Home's ring is kept even before it exists, so the outer rings never move */
     const h=Math.sin((i+1)*91.7)*43758.5453%1,ax=new V3(Math.sin(i*2.3+.4)*.22,1,Math.cos(i*1.7+.9)*.22).normalize();
-    /* where on its orbit each world is: spread round by the golden angle (the old fixed positions all sat on one side of the sun,
-       so every planet started bunched together on the same side) */
-    L[id]={r,ph:i*2.39996323+.7,y:d.y,T:ORB.T0*Math.pow(r/360,1.5),spinT:ORB_SPIN[id]||480,ax,s0:Math.abs(h)*6.283};});
+    /* start positions spread round by the golden angle, so they begin on different sides of the sun */
+    L[id]={r,ph:i*2.39996323+.7,y:0,T:ORB_T0*Math.pow(r/ORB_R0,1.5),spinT:ORB_SPIN[id]||480,ax,s0:Math.abs(h)*6.283};});
   ORB.list=L;ORB.key=key;return L;}
+/* the rings drawn as lines (off unless ORB_LINES): for checking the layout */
+var ORB_LINES=false,ORB_LG=null;
+function orbLinesTick(){if(!ORB_LINES){if(ORB_LG)ORB_LG.visible=false;return;}
+  if(!ORB_LG){ORB_LG=new THREE.Group();for(const o of Object.values(orbAll())){const pts=[];for(let k=0;k<=256;k++){const a=k/256*Math.PI*2;pts.push(new V3(o.r*Math.cos(a),o.y,o.r*Math.sin(a)));}
+      const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.85,fog:false}));l.frustumCulled=false;ORB_LG.add(l);}scene.add(ORB_LG);}
+  ORB_LG.visible=true;let cur='home';try{cur=here();}catch(e){}ORB_LG.position.copy(ORB.S).sub(orbPos(cur));}
 function orbPos(id,t=orbNow()){const o=orbAll()[id];if(!o)return ORB.S.clone();const a=o.ph+2*Math.PI*t/o.T;return new V3(ORB.S.x+o.r*Math.cos(a),ORB.S.y+o.y,ORB.S.z+o.r*Math.sin(a));}
 function orbRel(id,t=orbNow()){let cur='home';try{cur=here();}catch(e){}if(id===cur)return new V3();return orbPos(id,t).sub(orbPos(cur,t));}
 /* how a world is turned on its own axis right now */
