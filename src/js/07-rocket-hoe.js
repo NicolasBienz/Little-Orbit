@@ -389,30 +389,26 @@ function engInk(m,k=1.07){const o=new THREE.Mesh(m.geometry,ENG_INK);o.scale.set
    scissor about the hip as it runs, the tail plumes sway, and it breathes. The same handles as the old ostrich for
    engineUpdate: U.body (lean, squash), U.head (rotation.x = head down), U.gog, U.wings (unused stand-ins), U.setLegs(ph,run).
    Model space: beak toward +x, up +y, 1 long; turned to face +z here like the old bird, 1.6 long */
-var RR_S=1.6;
+var RR_S=1.5;
+/* the bird is rigged (blender/roadrunner/rig_run.py): actions 'Idle' and 'Run' (one stride; its feet land on the wheel's tread and
+   travel back with it, never through it), mixed by the run amount. The stride gets quicker as it speeds up, and the wheel turns
+   exactly as fast as a planted foot moves (RR_TREAD: how far a foot slides back during one stride's stance, in game units) */
+const RR_TREAD=.25*1.5,RR_STANCE=.42,RR_RUNG=.878;
 function makeEngineBird(){const B=new THREE.Group(),body=new THREE.Group();body.position.y=.5;B.add(body);
   const inner=new THREE.Group();inner.position.y=-.5;inner.rotation.y=-Math.PI/2;inner.scale.setScalar(RR_S);body.add(inner);
   const head=new THREE.Object3D(),gog=new THREE.Object3D(),wings=[new THREE.Object3D(),new THREE.Object3D()];B.add(head,gog,...wings);
-  const U={uHead:{value:0},uPh:{value:0},uRun:{value:0},uT:{value:0}};
-  useModel('roadrunner',M=>{const c=M.clone(true);c.traverse(o=>{if(!o.isMesh)return;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.75,metalness:0});
-      m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='uniform float uHead,uPh,uRun,uT;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-        {vec3 p=transformed;
-         /* breathing */ transformed.y+=(p.y-.15)*.012*sin(uT*2.4)*(1.-uRun);
-         /* head: about the neck, nose down for uHead > 0 */
-         float hw=smoothstep(.22,.3,p.x)*smoothstep(.24,.32,p.y);float a=-uHead*1.1*hw;vec2 d=p.xy-vec2(.26,.3);
-         transformed.xy=mix(transformed.xy,vec2(.26,.3)+vec2(d.x*cos(a)-d.y*sin(a),d.x*sin(a)+d.y*cos(a)),hw);
-         /* legs: below the body each swings about the hip, front and back leg opposite: they scissor shut and open again */
-         float lw=smoothstep(.19,.12,p.y);float sd=p.x>0.?1.:-1.,kc=(.5-.5*cos(uPh))*min(1.,uRun*1.6);float la=-sd*.42*kc;   /* toward each other: the front foot back, the back foot forward */
-         vec2 e=p.xy-vec2(.0,.2);vec2 r=vec2(e.x*cos(la)-e.y*sin(la),e.x*sin(la)+e.y*cos(la))+vec2(.0,.2);transformed.xy=mix(transformed.xy,r,lw);
-         transformed.y+=.1*kc;   /* legs under him reach lower: the whole bird rides up so his feet stay on the tread */
-         /* tail plumes sway */ float tw=smoothstep(-.12,-.3,p.x)*smoothstep(.18,.26,p.y);float ta=(.05*sin(uT*1.7)+.12*sin(uPh*.5)*uRun)*tw;vec2 f=transformed.xy-vec2(-.1,.22);
-         transformed.xy=mix(transformed.xy,vec2(-.1,.22)+vec2(f.x*cos(ta)-f.y*sin(ta),f.x*sin(ta)+f.y*cos(ta)),tw);}`);};
-      m.customProgramCacheKey=()=>'roadrunner';o.material=m;o.onBeforeRender=()=>{U.uHead.value=head.rotation.x;U.uT.value=performance.now()/1000;};o.frustumCulled=false;});
-    inner.add(c);});   /* no ink shell: the model is painted with its own outlines, and a shell wouldn't follow the shader's moves */
-  /* the blur of legs going too fast to see */
-  const blur=new THREE.Mesh(new THREE.TorusGeometry(.13,.035,8,28),new THREE.MeshBasicMaterial({color:0xe39a4c,transparent:true,opacity:0,depthWrite:false}));blur.position.set(0,.13,0);inner.add(blur);
-  function setLegs(ph,run){U.uPh.value=ph;U.uRun.value=run;blur.material.opacity=Math.max(0,(run-.6)/.4)*.5;}
-  setLegs(0,0);B.userData={body,head,wings,legs:[],knees:[],gog,eyes:[],setLegs};return B;}
+  const R2={mix:null,idle:null,run:null,headB:null,last:0,run0:0,ax:new V3(),q:new THREE.Quaternion(),stride:1};
+  useModel('roadrunner',M=>{const c=SkeletonUtils.clone(M);c.traverse(o=>{if(o.isMesh){o.material=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.75,metalness:0});o.frustumCulled=false;}if(o.isBone&&o.name==='Head')R2.headB=o;});
+    inner.add(c);const an=M.userData.anims||[];R2.mix=new THREE.AnimationMixer(c);const A=n=>{const cl=an.find(a=>a.name===n);return cl?R2.mix.clipAction(cl):null;};
+    R2.idle=A('Idle');R2.run=A('Run');R2.stride=R2.run?R2.run.getClip().duration:1;for(const a of[R2.idle,R2.run])if(a){a.play();a.setEffectiveWeight(a===R2.idle?1:0);}});
+  /* run 0..1: the mix, the stride rate (1 stride in .7 s → .26 s), and the wheel's turning speed to match (B.userData.wheelW, rad/s) */
+  function setLegs(ph,run){const now=performance.now()/1000,dt=R2.last?Math.min(.05,now-R2.last):0;R2.last=now;if(!R2.mix)return;
+    const T=.7+(.26-.7)*Math.min(1,run),k=Math.min(1,run*4);R2.idle&&R2.idle.setEffectiveWeight(1-k);R2.run&&(R2.run.setEffectiveWeight(k),R2.run.timeScale=R2.stride/T);
+    B.userData.wheelW=k>0?k*RR_TREAD/(RR_STANCE*T)/RR_RUNG:0;R2.mix.update(dt);
+    /* head down (dozing, pecking): turned on top of the animation, about the axis across the bird */
+    const h=head.rotation.x;if(R2.headB&&h){R2.headB.parent.updateWorldMatrix(true,false);R2.ax.set(0,0,1).transformDirection(inner.matrixWorld);const inv=new THREE.Matrix4().copy(R2.headB.parent.matrixWorld).invert();R2.ax.transformDirection(inv);
+      R2.q.setFromAxisAngle(R2.ax,-h*1.1);R2.headB.quaternion.premultiply(R2.q);}}
+  setLegs(0,0);B.userData={body,head,wings,legs:[],knees:[],gog,eyes:[],setLegs,wheelW:0};return B;}
 function makeEngineOstrich(){/* a cartoon ostrich in 1930s rubber-hose style: thick outlines, pie-cut eyes, gloved wing tips,
    bendy noodle legs in big round shoes; small enough for the wheel */
   const B=new THREE.Group(),SP=new THREE.SphereGeometry(1,22,16),
@@ -522,14 +518,14 @@ function engineUpdate(){const C=ENG.cine;if(!C)return null;const now=performance
   else if(t<2.1){face=.9*sst(1.4,1.8,t);U.head.rotation.x=.25*(1-sst(1.4,1.7,t));once('wake',()=>engineChirp());}
   else if(t<3.5){face=.9;const pk=Math.max(0,Math.sin((t-2.1)*Math.PI*4.3));lean=.55*pk;U.head.rotation.x=.4*pk;if(pk>.95)once('pk'+Math.floor((t-2.1)*4.3),()=>{try{noise(.05,4000,1,.06,'highpass');}catch(e){}});}
   else if(t<4.2){const k=sst(3.5,4.1,t);face=.9+(Math.PI/2-.9)*k;U.head.rotation.x=0;U.gog.rotation.x=-.75*(1-sst(3.7,4.0,t));once('gog',()=>engineChirp(.05));}
-  else{face=Math.PI/2;run=sst(4.2,6.2,t);lean=.28*run;U.gog.rotation.x=0;}
+  else{face=Math.PI/2;run=sst(4.2,6.2,t);lean=0;U.gog.rotation.x=0;}
   if(t<3.7)U.gog.rotation.x=-.75;
   B.rotation.y=face;U.body.rotation.x=lean;
   /* run cycle: legs, wings, a little bounce; the wheel turns with it */
   const sp=run*60;C.ph=(C.ph||0)+sp*dt;U.setLegs(C.ph,run);
-  U.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(run>0?.5+Math.sin(C.ph*1.3)*.5:.1*Math.sin(t*2)));B.position.y=.06+Math.abs(Math.sin(C.ph))*.05*run;U.body.scale.set(1-.08*run,1-.1*run+.04*Math.sin(C.ph*2)*run,1+.22*run);U.head.rotation.x=Math.max(U.head.rotation.x,.28*run);
+  U.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(run>0?.5+Math.sin(C.ph*1.3)*.5:.1*Math.sin(t*2)));B.position.y=.06;
   if(run>.4&&Math.random()<run*.5)engDust();ENG.dust.forEach(d=>{d.userData.a+=dt;const k=d.userData.a/.5;d.position.x-=dt*2.2;d.position.y+=dt*.6;d.scale.setScalar(.05+.12*k);d.material.opacity=.7*(1-k);});ENG.dust=ENG.dust.filter(d=>{if(d.userData.a>=.5){ENG.g.remove(d);d.material.dispose();return false;}return true;});
-  ENG.wheel.rotation.z-=sp*dt*.34;ENG.lines.children.forEach((l,i)=>{l.material.opacity=run>.3?.4+.4*Math.sin(t*30+i*2):0;l.position.x=-.55-((t*6+i*.3)%1)*.5;});
+  ENG.wheel.rotation.z-=(U.wheelW!=null?U.wheelW:sp*.34)*dt;ENG.lines.children.forEach((l,i)=>{l.material.opacity=run>.3?.4+.4*Math.sin(t*30+i*2):0;l.position.x=-.55-((t*6+i*.3)%1)*.5;});
   /* the run's sound (12z2): a startled honk and a scramble of claws, then footfalls on the leg cycle and the wheel spinning up;
      the engine catches a moment later, under it */
   if(t>4.2)once('run',()=>{try{osrStart();osrHonk(0);osrScramble(.08);setTimeout(()=>{try{if(ENG.cine){rengIgnite();rengSet(.62,.9);setTimeout(()=>rengStop(1),1500);}}catch(e){}},650);}catch(e){}});
