@@ -10,7 +10,7 @@ const BCATS=[['structure','Structure'],['house','House'],['mining','Mining'],['f
 const BROOMS={
   house:[['bedroom','Bedroom',['bed','nightstand','pod']],['kitchen','Kitchen',['table','chair','stove','cupboard','barrel','vend']],['bathroom','Bathroom',['bathtub','toilet','sink']],
     ['living','Living room',['bench','sofa','telescope','desk','rack','holo']],['rides','Rides',['hoverboard']],['doors','Doors','DOORS'],['windows','Windows','WINDOWS'],
-    ['stairs','Stairs & bridges','STAIRS'],['lights','Lights & signs',['lantern','lamp','sign']],['garden','Garden',['flowers','well','campfire','plant','palm']],['farm','Farm','FARM']],
+    ['stairs','Stairs & bridges','STAIRS'],['lights','Lights & signs',['mlampf','mlampt','mlampa','clight','cspot','lantern','lamp','sign']],['garden','Garden',['pdirt','prock','pbrick','flowers','well','campfire','plant','palm']],['farm','Farm','FARM']],
   cartoon:[['inkoffice','Inkwell office',['ndesk','nchair','nfiling','ncoat']],['inkstreet','Inkwell street',['nlamp','nhydrant','nbench','nplant','ntree','nstairs']]],
   mining:[],factory:[],magic:[]};
 const BEMPTY={mining:'Nothing to build for mining yet.',factory:'Nothing to build for factories yet.',magic:'Nothing magical to build yet.',cartoon:'Fly to Inkwell to unlock the cartoon builds.'};

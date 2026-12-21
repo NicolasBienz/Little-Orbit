@@ -1,6 +1,6 @@
 /* ---------- walking: first person on the planet ---------- */
 let fp=null,fpPrev=null,fpDrag=null;const openDoors=new Set(),doorSide=new Map(),doorAuto=new Set();
-const BR={bridge:[4,.42],longbridge:[6.5,.42],logbridge:[4,.42],longlogbridge:[6.5,.42],stonebridge:[4.5,.55],neonbridge:[6,.42]};
+const BR={shorebridge:[5,0],bridge:[4,.42],longbridge:[6.5,.42],logbridge:[4,.42],longlogbridge:[6.5,.42],stonebridge:[4.5,.55],neonbridge:[6,.42]};
 /* the bridges on the planet, looked up again at most ten times a second (and whenever the planet changes): groundH asks
    for them thousands of times while a world is built, and going through every item each time (500 of them in the city)
    made arriving at the Corner Store take half a second longer */
@@ -26,7 +26,7 @@ function groundH(d){const b=bridgeAt(d);if(b!=null)return b;
   let FS=null;try{FS=fillShapes;}catch(e){}if(FS)for(const S of FS.values()){if(S.levels[0]!==0)continue;const uv=fillUV(S,d);if(uv&&uv[0]>-.03&&uv[0]<1.03&&uv[1]>-.03&&uv[1]<1.03)g=Math.min(g,S.hAt(Math.min(1,Math.max(0,uv[0])),Math.min(1,Math.max(0,uv[1])),.04)-.04);}
   return g;}
 /* things you can climb onto: their top height above the ground (scaled by how grown they are) */
-const STAND={boulder:.82};
+const STAND={boulder:.82,pdirt:.03,prock:.08,pbrick:.06};   /* low enough to walk over */
 function itemTop(it){const k=STAND[it.type];if(k==null)return Infinity;return groundH(new V3(...it.p).normalize())+k*(it.type==='boulder'?.2+.8*growP(it,120):1);}
 /* the height your feet can stand on here: the ground, or the top of a boulder you're on */
 /* walkable boxes of each kind of stairs, in the item's own frame: [x0,x1,z0,z1,top] (they climb from +z to -z) */

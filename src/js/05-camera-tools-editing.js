@@ -35,6 +35,8 @@ function camBlendApply(dt){if(!CAMB)return;CAMB.t+=dt;const k=Math.min(1,CAMB.t/
     camera.up.copy(camera.position.clone().normalize().lerp(up,e).normalize());camera.lookAt(CAMB.look.clone().lerp(tgt,e));}
   else{camera.position.lerpVectors(CAMB.p,camera.position,e);camera.quaternion.slerpQuaternions(CAMB.q,camera.quaternion,e);}
   if(k>=1)CAMB=null;}
+var SIZE_OPT={statue:{min:.1,max:2.22,h:1.58},mlampf:{min:.6,max:1.15,h:1.65},mlampt:{min:.6,max:1.6,h:.49},mlampa:{min:.75,max:1.1,h:2},
+  clight:{min:.6,max:1.6,w:.4},cspot:{min:.6,max:1.8,w:.4}};
 function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCam();return;}if(fp&&fp.inRocket&&rkInside){rocketCam();return;}if(fp&&fp.dive){diveUpdate(Math.min(dt,.05));return;}
   let focus,cf=cam.f,ct=cam.t;
   if(intro){focus=introUpdate(dt);if(!intro)return;cf=focus.clone().normalize();ct=basisAt(cf)[0];}
@@ -522,9 +524,10 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ₵${LOT_TILE} a tile</p><button data-p="rmlot" class="warnb">Remove lot</button>`;}
   else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
   else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it in the world: walk up to it and click it. It can't be sold or stored. Drag it to move it.</p>`;}
-  else $('popB').innerHTML=`${rec.type==='statue'?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min=".1" max="${rec.y?ON_TOP_MAX:2.22}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:''}`;
-  /* the statue's size slider: from an ornament for a table up to 3 times as tall as you. It resizes as you drag */
-  if(rec.type==='statue'&&$('stSz')){const sl=$('stSz'),tx=()=>{$('stSzT').textContent=`· ${(1.58*rec.sz).toFixed(2)} m tall`;};rec.sz=rec.sz||1;tx();
+  else{const SO=SIZE_OPT[rec.type];$('popB').innerHTML=`${SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&rec.type==='statue'?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:''}`;}
+  /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
+     3 times as tall as you; lamps only between sizes a real lamp could be (the user's rule: no giant lamps) */
+  if(SIZE_OPT[rec.type]&&$('stSz')){const SO=SIZE_OPT[rec.type],sl=$('stSz'),tx=()=>{$('stSzT').textContent=SO.h?`· ${(SO.h*rec.sz).toFixed(2)} m tall`:`· ${Math.round(SO.w*rec.sz*100)} cm across`;};rec.sz=rec.sz||1;tx();
     sl.oninput=()=>{let v=+sl.value;
       /* growing into something else stops at the biggest size that still fits */
       if(!rec.y&&v>rec.sz&&!freeOkSz(sel.key,rec,v)){let lo=rec.sz,hi=v;for(let k=0;k<12;k++){const m=(lo+hi)/2;if(freeOkSz(sel.key,rec,m))lo=m;else hi=m;}v=Math.floor(lo*100)/100;sl.value=v;if(!rec.fullT||Date.now()-rec.fullT>1500){toast(`No room to make it any bigger · ${freeWhy||'something'} is in the way`);}}

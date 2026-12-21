@@ -55,6 +55,67 @@ function soil(g){bx(g,1.8,.12,1.8,SOIL,0,.06,0);for(const z of[-.6,0,.6])bx(g,1.
 const grid3=f=>{for(const x of[-.6,0,.6])for(const z of[-.6,0,.6])f(x,z);};
 function roof(g,w,d,y,m){const a=bx(g,w,.08,d*.62,m,0,y,d*.25);a.rotation.x=.6;const b=bx(g,w,.08,d*.62,m,0,y,-d*.25);b.rotation.x=-.6;}
 /* a bridge arching along z (its length), with rails and legs that reach down into the banks */
+/* ---- paths, a shore bridge, modern lamps and ceiling lights ---- */
+/* the paths are flat pieces 2 m long you lay end to end; things can stand on them and you walk over them (STAND, .over).
+   The dirt and brick ones are drawn from small canvases, the stones are flattened irregular slabs. All get the ink outline */
+var PATH_TX={};
+function pathTex(k){if(PATH_TX[k])return PATH_TX[k];const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');let sd=k==='dirt'?7:11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  if(k==='dirt'){x.fillStyle='#8c6a44';x.fillRect(0,0,256,256);for(let i=0;i<1600;i++){x.fillStyle=r()<.5?'#a07c52':'#6e5032';x.globalAlpha=.35+r()*.4;const s=1+r()*3;x.fillRect(r()*256,r()*256,s,s);}
+    x.globalAlpha=.18;for(let i=0;i<14;i++){x.fillStyle='#5e432a';x.beginPath();x.ellipse(r()*256,r()*256,10+r()*24,6+r()*12,r()*3,0,7);x.fill();}
+    x.globalAlpha=.5;x.strokeStyle='#5a3f26';x.lineWidth=2;for(let i=0;i<5;i++){const y=40+i*45+r()*10;x.beginPath();x.moveTo(0,y);for(let X=0;X<=256;X+=32)x.lineTo(X,y+Math.sin(X*.05+i)*4);x.stroke();}x.globalAlpha=1;}
+  else{/* bricks in a running bond, each a slightly different red, mortar between, a highlight on the top edge */x.fillStyle='#c9b9a2';x.fillRect(0,0,256,256);const bw=64,bh=32;
+    for(let row=0;row<8;row++)for(let col=-1;col<5;col++){const X=col*bw+(row%2?bw/2:0)+3,Y=row*bh+3,h=Math.floor(r()*14);x.fillStyle=`hsl(${8+h},${52+r()*12}%,${38+r()*10}%)`;x.fillRect(X,Y,bw-6,bh-6);
+      x.fillStyle='rgba(255,220,190,.22)';x.fillRect(X,Y,bw-6,4);x.fillStyle='rgba(0,0,0,.18)';x.fillRect(X,Y+bh-10,bw-6,4);x.strokeStyle='#2a1a14';x.lineWidth=2;x.strokeRect(X,Y,bw-6,bh-6);}}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;PATH_TX[k]=t;return t;}
+function pathMake(kind){const g=new THREE.Group(),W=1.15,L=2;let s=kind.length*97+3;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  if(kind==='dirt'){/* a worn track with a wobbly edge and a few pebbles */const sh=new THREE.Shape(),n=28;for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,ex=Math.cos(a),ez=Math.sin(a),k=.92+.08*Math.sin(a*5+1)+.05*Math.sin(a*11);
+      const X=Math.sign(ex)*Math.pow(Math.abs(ex),.35)*W/2*k,Z=Math.sign(ez)*Math.pow(Math.abs(ez),.25)*L/2*(.98+.02*Math.sin(a*3));sh[i?'lineTo':'moveTo'](X,Z);}
+    const geo=new THREE.ShapeGeometry(sh,2);geo.rotateX(Math.PI/2);const P=geo.attributes.position,uv=geo.attributes.uv;for(let i=0;i<P.count;i++){P.setY(i,.025);uv.setXY(i,P.getX(i)*.6,P.getZ(i)*.6);}geo.computeVertexNormals();
+    const m=new THREE.Mesh(geo,new THREE.MeshToonMaterial({map:pathTex('dirt'),gradientMap:toonGrad,side:THREE.DoubleSide}));m.receiveShadow=true;g.add(m);
+    for(let i=0;i<6;i++){const p=new THREE.Mesh(SPH,toonMat(r()<.5?'#8a8378':'#6f685e'));p.scale.set(.035+r()*.025,.03,.03+r()*.02);p.position.set((r()-.5)*W*.75,.035,(r()-.5)*L*.85);p.rotation.y=r()*3;g.add(p);}}
+  else if(kind==='rock'){/* stepping stones: four flat irregular slabs */const SM=[toonMat('#a19c93'),toonMat('#8f8a82')];
+    for(let i=0;i<4;i++){const geo=new THREE.CylinderGeometry(1,1,1,11,1);const P=geo.attributes.position;const j=[...Array(11)].map(()=>.8+r()*.35);
+      for(let v=0;v<P.count;v++){const a=Math.atan2(P.getZ(v),P.getX(v)),k=Math.round((a/(Math.PI*2)+1)*11)%11,rr=Math.hypot(P.getX(v),P.getZ(v));if(rr>.01){P.setX(v,P.getX(v)*j[k]);P.setZ(v,P.getZ(v)*j[k]);}}
+      geo.computeVertexNormals();const st=new THREE.Mesh(geo,SM[i%2]);st.scale.set(.3+r()*.07,.07,.24+r()*.06);st.position.set((i%2?.14:-.12)+(r()-.5)*.08,.03,-.75+i*.5);st.rotation.y=r()*3;st.receiveShadow=true;g.add(st);}}
+  else{/* brick path with a border of darker bricks laid along each edge */const t=pathTex('brick').clone();t.needsUpdate=true;t.repeat.set(1.15,2);
+    g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(W-.16,.05,L),new THREE.MeshToonMaterial({map:t,gradientMap:toonGrad})),{receiveShadow:true}));g.children[0].position.y=.025;
+    const ED=toonMat('#7a3424');for(const x of[-W/2+.04,W/2-.04])for(let z=-L/2+.125;z<L/2;z+=.25){const b=bx(g,.08,.065,.23,ED,x,.032,z);}}
+  return inkOut(g);}
+/* the shore bridge: a wooden jetty 5 m long, level at the height of the walkable bridges' ends (.18): its land end sits on the
+   bank, the rest reaches out over the water on posts; a rope rail and a mooring post at the far end */
+function shoreBridge(g,tw){const L=5,W=1.3,PL=toonMat(tw),DK=toonMat('#5a3a22'),RO=toonMat('#c9a35e');let s=5;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let z=-L/2+.11;z<L/2;z+=.22){const p=bx(g,W,.05,.19,PL,0,.155,z);p.rotation.z=(r()-.5)*.02;p.position.y+=(r()-.5)*.006;}
+  for(const x of[-W/2+.18,W/2-.18])bx(g,.12,.12,L,DK,x,.07,0);
+  for(const z of[-L/2+.35,-.6,.9,L/2-.15])for(const x of[-W/2+.06,W/2-.06]){const up=z>L/2-.3?.85:0;cy(g,.065,3.2+up,DK,x,.18-1.6+up/2,z);}
+  for(const x of[-W/2+.06,W/2-.06]){const rp=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.0,6),RO);rp.rotation.x=Math.PI/2;rp.position.set(x,.82,L/2-.6);g.add(rp);
+    const rp2=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.3,6),RO);rp2.position.set(x,.72,L/2-1.1);rp2.rotation.x=.5;g.add(rp2);}
+  for(const x of[-W/2+.06,W/2-.06])cy(g,.07,.7,DK,x,.5,L/2-1.1);
+  const bol=cy(g,.1,.3,toonMat('#3c3c40'),.3,.33,L/2-.35);const cap=new THREE.Mesh(SPH,toonMat('#3c3c40'));cap.scale.set(.12,.06,.12);cap.position.set(.3,.48,L/2-.35);g.add(cap);
+  const coil=new THREE.Mesh(new THREE.TorusGeometry(.13,.025,6,18),RO);coil.rotation.x=Math.PI/2;coil.position.set(-.3,.2,L/2-.4);g.add(coil);
+  return inkOut(g);}
+/* modern lamps, cartoon style: toon colours, the ink outline, a warm glow inside the shade. Sizes from the item's size slider
+   (SIZE_OPT): the whole lamp scales from the floor; a ceiling light keeps hanging from the ceiling and only the fitting scales */
+const LAMP_GLOW=new THREE.MeshBasicMaterial({color:new THREE.Color(1,.86,.6).multiplyScalar(1.6),toneMapped:false,side:THREE.DoubleSide}),
+  LAMP_IN=new THREE.MeshBasicMaterial({color:new THREE.Color(1,.78,.5).multiplyScalar(1.15),toneMapped:false,side:THREE.BackSide});
+const lampGlowM=(g,geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.userData.ink=1;g.add(o);return o;};
+function lampShade(g,rt,rb,h,y,cloth,trim){const geo=new THREE.CylinderGeometry(rt,rb,h,32,1,true);const o=new THREE.Mesh(geo,toonMat(cloth));o.position.y=y;g.add(o);lampGlowM(g,geo,LAMP_IN,0,y,0);
+  for(const[r,yy]of[[rt,y+h/2],[rb,y-h/2]]){const t=new THREE.Mesh(new THREE.TorusGeometry(r,.008,6,40),toonMat(trim));t.rotation.x=Math.PI/2;t.position.y=yy;g.add(t);}}
+function lampFloor(g){const BR=toonMat('#c9a45a'),CH=toonMat('#2b2d33');
+  cy(g,.17,.03,CH,0,.015,0);cy(g,.08,.03,BR,0,.045,0);cy(g,.013,1.3,BR,0,.7,0);cy(g,.025,.05,CH,0,.75,0);cy(g,.03,.06,BR,0,1.36,0);
+  lampGlowM(g,new THREE.SphereGeometry(.05,14,10),LAMP_GLOW,0,1.45,0);lampShade(g,.19,.23,.3,1.5,'#efe6d2','#c9a45a');}
+function lampTable(g){const BR=toonMat('#c9a45a');const pts=[[0,0],[.075,0],[.1,.03],[.115,.1],[.1,.18],[.06,.25],[.035,.28],[0,.28]].map(([a,b])=>new THREE.Vector2(a,b));
+  const body=new THREE.Mesh(new THREE.LatheGeometry(pts,28),toonMat('#2f8f8a'));g.add(body);cy(g,.012,.06,BR,0,.31,0);lampGlowM(g,new THREE.SphereGeometry(.035,12,8),LAMP_GLOW,0,.36,0);lampShade(g,.1,.17,.18,.4,'#f3ead8',BR===0?'':'#c9a45a');}
+function lampArc(g){const CH=toonMat('#2b2d33'),MB=toonMat('#e9e6e1');bx(g,.34,.08,.34,MB,0,.04,0);
+  const cur=new THREE.QuadraticBezierCurve3(new V3(0,.08,0),new V3(0,2.25,.2),new V3(0,1.75,1.05));g.add(new THREE.Mesh(new THREE.TubeGeometry(cur,32,.016,8,false),toonMat('#b9bcc2')));
+  const sh=new THREE.Group();sh.position.set(0,1.73,1.05);g.add(sh);const dg=new THREE.SphereGeometry(.21,28,12,0,Math.PI*2,0,Math.PI/2);sh.add(new THREE.Mesh(dg,CH));lampGlowM(sh,dg,LAMP_IN,0,0,0);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.21,.008,6,40),toonMat('#c9a45a'));rim.rotation.x=Math.PI/2;sh.add(rim);lampGlowM(sh,new THREE.SphereGeometry(.05,12,8),LAMP_GLOW,0,-.03,0);}
+function ceilPendant(f){const CH=toonMat('#232429'),GD=toonMat('#c9a45a');cy(f,.07,.03,CH,0,-.015,0);cy(f,.006,.6,CH,0,-.33,0);cy(f,.025,.06,GD,0,-.65,0);
+  const sh=new THREE.Group();sh.position.y=-.66;f.add(sh);const dg=new THREE.SphereGeometry(.2,28,12,0,Math.PI*2,0,Math.PI/2.2);const o=new THREE.Mesh(dg,CH);o.position.y=-.16;sh.add(o);lampGlowM(sh,dg,LAMP_IN,0,-.16,0).position.y=-.16;
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.195,.008,6,40),GD);rim.rotation.x=Math.PI/2;rim.position.y=-.16+.2*Math.cos(Math.PI/2.2);sh.add(rim);lampGlowM(sh,new THREE.SphereGeometry(.05,12,8),LAMP_GLOW,0,-.2,0);}
+function ceilFlush(f){const WH=toonMat('#f1f1ee'),CR=toonMat('#b9bcc2');cy(f,.2,.05,WH,0,-.025,0);const t=new THREE.Mesh(new THREE.TorusGeometry(.2,.01,6,40),CR);t.rotation.x=Math.PI/2;t.position.y=-.05;f.add(t);
+  const d=lampGlowM(f,new THREE.CylinderGeometry(.17,.17,.012,32),LAMP_GLOW,0,-.056,0);}
+function lampMake(rec,fn){const G=new THREE.Group(),g=new THREE.Group();G.add(g);g.scale.setScalar(rec?.sz||1);fn(g);inkOut(g);return G;}
+function ceilMake(rec,fn){const G=new THREE.Group(),f=new THREE.Group();f.position.y=WALL_H-.02;f.scale.setScalar(rec?.sz||1);G.add(f);fn(f);inkOut(f);return G;}
 function archBridge(g,len,deck,trim,stone,neon){
   const H=stone?.55:.42,n=Math.round(len/.28),y=z=>.14+H*Math.cos(Math.PI*z/len),sl=z=>-H*Math.PI/len*Math.sin(Math.PI*z/len),W=stone?1.6:1.3;
   for(let k=0;k<n;k++){const z=-len/2+(k+.5)*len/n,o=bx(g,W,stone?.32:.07,len/n*(stone?1.04:.9),deck,0,y(z)-(stone?.12:0),z);o.rotation.x=-Math.atan(sl(z));
@@ -448,6 +509,15 @@ const ITEMS=[
  {id:'logbridge',name:'Log bridge',cat:'stairs',th:'earth',price:270,bridge:true,make(){const g=new THREE.Group();logBridge(g,4);return g;}},
  {id:'longlogbridge',name:'Long log bridge',cat:'stairs',th:'earth',price:480,bridge:true,make(){const g=new THREE.Group();logBridge(g,6.5);return g;}},
  {id:'stonebridge',name:'Stone arch bridge',cat:'stairs',th:'earth',price:600,bridge:true,make(){const g=new THREE.Group();archBridge(g,4.5,STONE,mat(0x6d6a66),true);return g;}},
+ {id:'shorebridge',name:'Shore bridge',cat:'stairs',th:'earth',price:300,bridge:true,make(rec){const g=new THREE.Group();shoreBridge(g,col(rec,WOODS)||'#8a5a32');return g;}},
+ {id:'pdirt',name:'Dirt path',cat:'home',th:'earth',price:20,over:1,make(){return pathMake('dirt');}},
+ {id:'prock',name:'Stepping stones',cat:'home',th:'earth',price:30,over:1,make(){return pathMake('rock');}},
+ {id:'pbrick',name:'Brick path',cat:'home',th:'earth',price:45,over:1,make(){return pathMake('brick');}},
+ {id:'mlampf',name:'Floor lamp',cat:'home',th:'earth',price:160,make(rec){return lampMake(rec,lampFloor);}},
+ {id:'mlampt',name:'Table lamp',cat:'home',th:'earth',price:90,make(rec){return lampMake(rec,lampTable);}},
+ {id:'mlampa',name:'Arc lamp',cat:'home',th:'earth',price:220,make(rec){return lampMake(rec,lampArc);}},
+ {id:'clight',name:'Pendant light',cat:'home',th:'earth',price:140,over:1,ceil:1,make(rec){return ceilMake(rec,ceilPendant);}},
+ {id:'cspot',name:'Ceiling light',cat:'home',th:'earth',price:110,over:1,ceil:1,make(rec){return ceilMake(rec,ceilFlush);}},
  {id:'neonbridge',name:'Neon bridge',cat:'stairs',th:'cyber',price:1200,bridge:true,make(rec){const g=new THREE.Group();archBridge(g,6,DARK2,tint(rec,NEONC,c=>glow(c)),false,true);return g;}},
  {id:'wreck',name:'Your rocket',cat:'wreck',th:'earth',price:0,make(rec){const g=new THREE.Group(),inner=new THREE.Group();if(rec&&rec.away)return g;const rk=rec&&(rec.land||rec.float)?myRocket():rocketModel('junk');inner.add(rk);g.add(inner);
    if(rec&&rec.float){rk.position.y=-.2;const ph=Math.random()*6;g.userData.anim=t=>{inner.position.y=.05*Math.sin(t*1.4+ph);inner.rotation.z=.05*Math.sin(t*.8+ph);inner.rotation.x=.04*Math.sin(t*1.1+ph);};}
