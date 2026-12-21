@@ -7029,6 +7029,8 @@ loadModel('little','little.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>
    puffed out, leaning back a touch, chin up, the head swaying to his steps. Head centre (-.046,.8,-.077), radius .203.
    The hanging hand (x < -.16, above y .13) and the shoe below it are told apart by height, so each moves only with its own limb */
 /* one leg's motion (sd -1 his right, 1 his left): t 0 at the top of the leg to 1 at the ankle and the whole shoe */
+/* the mouth (measured from the light teeth texels): its middle and half sizes, in model units */
+const MOUTH_C='vec2(-.068,.722)',MOUTH_R='vec2(.138,.078)';
 const LITTLE_LEG=`vec3 lzRot(vec3 v,vec3 k,float a){float c=cos(a),s=sin(a);return v*c+cross(k,v)*s+k*dot(k,v)*(1.-c);}
 vec3 littleLeg(vec3 p,float sd,float t,float leg,float fm,float walk){
   float lp=uPh+3.14159*(1.-sd)*.5,ls=sin(lp),lc=cos(lp),bow=sin(3.14159*t),low=t*t*(3.-2.*t),lift=max(0.,lc)*walk*leg,y,z;
@@ -7077,7 +7079,16 @@ vec3 littleLeg(vec3 p,float sd,float t,float leg,float fm,float walk){
     p=mix(p,mix(C+off,ps,fz),min(1.,leg*3.)*smoothstep(0.,.15,u));}
   return p;}
 `;
-const LITTLE_GLSL=`{vec3 o=transformed,p=o;vLo=o;
+const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed,smoothstep(.3,.6,uZen));
+  /* meditating: the open grin (a hollow with teeth in it) is pressed out onto the head's round surface and closes */
+  if(uZen>0.){vec3 dh=transformed-vec3(-.046,.8,-.077);float lh=max(length(dh),1e-4);vec2 mq=(transformed.xy-${MOUTH_C})/(${MOUTH_R}*1.12);
+    vec2 m4=mq*mq*mq*mq;float mz=smoothstep(.35,.75,uZen)*smoothstep(1.,.9,pow(m4.x+m4.y,.25))*step(transformed.y,.79)*step(.15,dh.z/lh)*step(lh,.203)*step(aPart,.5);
+    if(mz>0.){transformed=mix(transformed,vec3(-.046,.8,-.077)+dh/lh*.205,mz);
+#ifndef FLAT_SHADED
+    vNormal=normalize(mix(vNormal,normalMatrix*(dh/lh),mz));
+#endif
+    }}
+{vec3 o=transformed,p=o;vLo=o;
   float s=sin(uPh),s2=sin(uPh*2.),walk=uAmp*(1.-uSit);
   vec3 hc=vec3(-.046,.8,-.077);float hm=smoothstep(.219,.21,length(o-hc));
   /* the pieces (aPart): shoes and gloves move whole */
@@ -7100,7 +7111,7 @@ const LITTLE_GLSL=`{vec3 o=transformed,p=o;vLo=o;
   float tr=(-2.1+.38+bob)*walk*ra+uWave*.32*sin(uT*7.)*ra;tr+=(.35*jr+.25*jf*sin(uT*19.+1.))*ra+(-2.1+uAbL)*uSwim*ra;dx=p.x-.13;dy=p.y-.56;p.x=.13+dx*cos(tr)-dy*sin(tr);p.y=.56+dx*sin(tr)+dy*cos(tr);
   /* swimming strokes: each arm swung forward (+) or back about its shoulder, after being raised out to the side (uAb) */
   /* meditating: the waving arm is shorter than the other, so it stretches (rubber hose) to reach down to his knee */
-  {float w=clamp(length(o.xy-vec2(.13,.56))/.2,0.,1.)*ra*uZen;p.x+=.06*w;p.y-=.1*w;p.z+=.02*w;}
+  {float w=clamp(length(o.xy-vec2(.13,.56))/.2,0.,1.)*ra*uZen;p.x+=.06*w;p.y-=.02*w;p.z+=.02*w;}
   /* running: both arms pump forward and back, each against the leg on its side, elbows bent */
   {float pr=uRun*uAmp*(1.1*sin(uPh)+-.25),pl=uRun*uAmp*(-1.1*sin(uPh)+-.25),pa=-(pr*la+pl*ra);y=p.y-.56;z=p.z;p.y=.56+y*cos(pa)-z*sin(pa);p.z=y*sin(pa)+z*cos(pa);}
   {float pa=-(uPiR*la+uPiL*ra);y=p.y-.56;z=p.z;p.y=.56+y*cos(pa)-z*sin(pa);p.z=y*sin(pa)+z*cos(pa);}
@@ -7130,14 +7141,35 @@ const LITTLE_SKIN=`{vec3 dn=normalize(vLo-vec3(-.046,.8,-.077));float face=smoot
      mouth: it's drawn black. Skin beside an eye, or at the edge of a piece of the texture, has at most about half */
   float nb=0.;if(face>.01){for(int i=0;i<8;i++){float a=float(i)*.785398;vec2 d=vec2(cos(a),sin(a))*uTx;
     vec3 c1=texture2D(map,vMapUv+d*2.).rgb,c2=texture2D(map,vMapUv+d*4.).rgb;nb+=step(dot(c1,vec3(.2126,.7152,.0722)),.004)+step(dot(c2,vec3(.2126,.7152,.0722)),.004);}}
-  float feat=face*smoothstep(10.,11.,nb);diffuseColor.rgb=mix(mix(cc,uSkin,k*(1.-feat)),vec3(.004),feat*smoothstep(.2,.1,lm));}`;
+  float feat=face*smoothstep(10.,11.,nb);diffuseColor.rgb=mix(mix(cc,uSkin,k*(1.-feat)),vec3(.004),feat*smoothstep(.2,.1,lm));
+  /* meditating: his grin closes. The open mouth (teeth and all) is painted over with skin, and a calm closed mouth is
+     drawn instead, a thin line with the corners turned up a touch, a shade lighter than dark skin (darker than light skin) */
+  float zc=smoothstep(.35,.75,uZen)*face;if(zc>0.){vec2 q=vLo.xy-${MOUTH_C};vec2 q4=q/${MOUTH_R};q4*=q4;q4*=q4;float inM=smoothstep(1.06,.96,pow(q4.x+q4.y,.25));
+    float ly=-.008+.012*pow(clamp(abs(q.x)/.075,0.,1.),2.),dl=abs(q.y-ly),ln=smoothstep(.005,.0022,dl)*smoothstep(.08,.066,abs(q.x));
+    float sl=dot(uSkin,vec3(.2126,.7152,.0722));vec3 lc=sl<.25?mix(uSkin,vec3(.55,.53,.56),.55):uSkin*.25;
+    diffuseColor.rgb=mix(diffuseColor.rgb,mix(uSkin,lc,ln),zc*max(inM,ln));}}`;
+/* meditating, his mouth closes: a thin patch of skin shaped like his grin, lying just on the head's round surface over
+   the mouth (the grin is a hollow with teeth, and the model has a crack in it that paint can't hide). It goes through
+   the same shader (aPart -1), so it moves with his head; it shrinks to nothing inside his head unless he meditates.
+   Its texture coordinates point at a plain skin texel from the back of his head; the closed mouth line is drawn on it */
+function littleMouthPatch(g){if(LITTLE.patch!==undefined)return LITTLE.patch;LITTLE.patch=null;
+  const P=g.attributes.position,UV=g.attributes.uv;if(!UV)return null;const hc=[-.046,.8,-.077],R=.2085,C=[-.068,.722],RR=[.138,.078*1.12];
+  let su=null;for(let i=0;i<P.count&&!su;i++){if(P.getZ(i)-hc[2]<-.19&&Math.abs(P.getY(i)-hc[1])<.03)su=[UV.getX(i),UV.getY(i)];}if(!su)return null;
+  const N=72,M=36,pos=[],nrm=[],uv=[],ap=[],as=[],idx=[],id=(i,j)=>i*(M+1)+j;
+  for(let i=0;i<=N;i++)for(let j=0;j<=M;j++){const qx=(i/N)*2-1,qy=(j/M)*2-1,x=C[0]+qx*RR[0],y=C[1]+qy*RR[1],dx=x-hc[0],dy=y-hc[1],dz=Math.sqrt(Math.max(0,R*R-dx*dx-dy*dy));
+    pos.push(x,y,hc[2]+dz);nrm.push(dx/R,dy/R,dz/R);uv.push(su[0],su[1]);ap.push(-1);as.push(0);}
+  const ins=(qx,qy)=>Math.pow(qx**4+qy**4,.25)<=1;
+  for(let i=0;i<N;i++)for(let j=0;j<M;j++){const qx=((i+.5)/N)*2-1,qy=((j+.5)/M)*2-1;if(!ins(qx,qy))continue;idx.push(id(i,j),id(i+1,j),id(i+1,j+1),id(i,j),id(i+1,j+1),id(i,j+1));}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));
+  G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G.setAttribute('aPart',new THREE.Float32BufferAttribute(ap,1));G.setAttribute('aSide',new THREE.Float32BufferAttribute(as,1));G.setIndex(idx);
+  return LITTLE.patch=G;}
 function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,T={little:1};
   const root=new THREE.Group(),mov=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(mov);mov.add(hips);hips.add(body);body.add(head);
   const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
   L.traverse(o=>{if(!o.isMesh)return;const iw=o.material.map?.image?.width;if(iw)U.uTx.value=1/iw;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3});
     m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun;\nattribute float aPart,aSide;\nvarying vec3 vLo;\n'+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
-      sh.fragmentShader='uniform vec3 uSkin;uniform float uTx;\nvarying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN);};
-    m.customProgramCacheKey=()=>'little5';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;mov.add(k);});
+      sh.fragmentShader='uniform vec3 uSkin;uniform float uTx,uZen;\nvarying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN);};
+    m.customProgramCacheKey=()=>'little6';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
   /* a head the size of the classic one, where his is, for hats: his head is .2 across, its middle .81 up */
   const hk=.2*S/.29;head.scale.setScalar(hk);head.position.y=.81*S-.27*hk;
   dressToon(body,head,{...C,top:'none'});
@@ -7192,7 +7224,7 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   const walk=T.amp*(1-T.sit)*(1-T.swim),s=Math.sin(T.ph),c=Math.cos(T.ph);
   U.uPh.value=T.ph;U.uRun.value=T.run*(1-T.air)*(1-T.swim);U.uAmp.value=T.amp*(1-T.swim)*(1-T.air);U.uJump.value=T.air;U.uJv.value=T.jv||0;U.uT.value=T.t;U.uWave.value=(1-T.amp)*(1-T.sit)*(1-T.swim);U.uSit.value=T.sit;U.uYaw.value=st.headYaw||0;U.uPit.value=(st.headPitch||0)+T.sw.head;
   /* meditating (Esc menu, 12x): the raised arm comes down, arms held out to his sides with the hands at his knees, legs in the lotus pose (uZen) */
-  {const z=st.zen||0;if(z>0){U.uSwim.value+=(1-U.uSwim.value)*z;U.uAbR.value+=(.6-U.uAbR.value)*z;U.uAbL.value+=(.9-U.uAbL.value)*z;U.uPiR.value+=(.3-U.uPiR.value)*z;U.uPiL.value+=(-.45-U.uPiL.value)*z;U.uWave.value*=1-z;U.uSit.value*=1-z;U.uPit.value+=(-.1-U.uPit.value)*z;}U.uZen.value=z;}
+  {const z=st.zen||0;if(z>0){U.uSwim.value+=(1-U.uSwim.value)*z;U.uAbR.value+=(1.0-U.uAbR.value)*z;U.uAbL.value+=(1.8-U.uAbL.value)*z;U.uPiR.value+=(.3-U.uPiR.value)*z;U.uPiL.value+=(-.45-U.uPiL.value)*z;U.uWave.value*=1-z;U.uSit.value*=1-z;U.uPit.value+=(-.1-U.uPit.value)*z;}U.uZen.value=z;}
   /* the whole body: a springy bounce on each step (highest as the legs pass), his weight shifting side to side,
      leaning into a swim, and turning about his middle for a double jump */
   const mid=.5*S,flip=st.roll!=null?st.roll:st.flip;const Rn=T.run*(1-T.air),pc=Math.pow(Math.abs(c),1.5);T.mov.position.set(Math.sin(T.ph)*.015*S*walk,mid+((1-Rn)*(pc*.065+.01)+Rn*((1-pc)*.1+0))*S*walk,0);   /* running: lowest as a foot takes his weight, up in the air between steps (both feet off the ground) */
