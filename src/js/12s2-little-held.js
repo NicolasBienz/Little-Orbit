@@ -66,6 +66,7 @@ function lhLocal(){if(typeof fp==='undefined'||!fp||fp.dive||fp.inRocket||(typeo
 function lhLocalSwing(){for(const[k,C]of[['axe',typeof AXE!=='undefined'?AXE.chop:null],['pickaxe',typeof PICK!=='undefined'?PICK.mine:null]])if(C&&C.tp)return{kind:k,t:C.t,face:C.face||0};return null;}
 function littleHeld(T,dt,st){const own=T===TOON.av,U=T.U;
   let k=st.held!==undefined?st.held:own?lhLocal():null;const off=(st.swim||st.sit||(st.zen||0)>.25||st.roll!=null||T.swim>.4);if(off)k=null;
+  if(typeof invaLittle==='function'&&invaLittle(T,dt,st))k=null;   /* digging in the inventory sack: nothing in his hand */
   const H=T.held||(T.held={k:null,o:null,set:{}});
   if(H.k!==k||(k&&!H.o)){if(H.o)H.o.visible=false;H.k=k;H.o=null;if(k){if(!H.set[k])H.set[k]=lhMake(k);H.o=H.set[k];if(H.o&&H.o.parent!==T.mov)T.mov.add(H.o);}}   /* a model still loading (null) is tried again next frame */
   /* a swing: the arm (uAbR/uPiR), a twist of his whole body, facing what he hits */

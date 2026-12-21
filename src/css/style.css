@@ -32,7 +32,7 @@ body.fp #top,body.fp #dock,body.fp #pop,body.fp #worlds,body.intro #top,body.int
 #minimap{position:fixed;right:16px;top:70px;width:140px;height:140px;border-radius:11px;border:3px solid #c9a86a;box-shadow:0 0 0 2px #5a4526,0 6px 18px rgba(0,0,0,.35);display:none;pointer-events:none;z-index:3;overflow:hidden}
 body.fp #minimap{display:block}
 #hotbar{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:8;display:none;gap:6px;padding:6px;border-radius:12px;background:rgba(8,10,20,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(4px)}
-body.fp #hotbar,body.invopen #hotbar{display:flex}#hotbar{transition:bottom .45s cubic-bezier(.2,.85,.25,1)}body.invopen #hotbar{bottom:calc(14px + var(--bagH) + 6px)}#hotbar{transition:bottom .5s cubic-bezier(.2,.85,.25,1)}
+body.fp #hotbar,body.invopen #hotbar{display:flex}#hotbar{transition:bottom .45s cubic-bezier(.2,.85,.25,1)}body.invopen #hotbar{bottom:calc(30px + var(--bagH) + 6px)}#hotbar{transition:bottom .5s cubic-bezier(.2,.85,.25,1)}
 #hotbar .hs{position:relative;width:54px;height:54px;border-radius:9px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);display:grid;place-items:center;font-size:26px;line-height:1;user-select:none;cursor:pointer}
 #hotbar .hs.on{border-color:var(--cy);background:rgba(0,229,255,.14);box-shadow:0 0 10px rgba(0,229,255,.35)}
 #hotbar .hs i{position:absolute;left:5px;top:3px;font:600 10px/1 system-ui;font-style:normal;color:rgba(255,255,255,.55)}
@@ -125,8 +125,8 @@ body.inrocket #hotbar,body.inrocket #fpbar,body.inrocket #cross,body.inrocket #p
 .ritem button{border:1px solid var(--line);border-radius:6px;padding:6px 12px}#rinvBag .ritem{opacity:.95}
 #introInv{position:absolute;pointer-events:auto;border-radius:8px;font-weight:600;left:50%;bottom:calc(7% - 40px);transform:translateX(-50%);padding:9px 20px;background:rgba(9,9,22,.75);border:1px solid var(--line);color:#fff;font-size:15px;display:none}
 #quest{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);display:none;z-index:4;padding:10px 18px;border-radius:10px;background:rgba(10,20,30,.78);border:1px solid #ffd84a;color:#fff;font-size:16px;font-weight:600;text-align:center;pointer-events:none}body.fp #quest.on{display:block}#quest kbd{display:inline-block;padding:1px 7px;margin:0 2px;border-radius:4px;background:#ffd84a;color:#222;font:inherit}
-:root{--sl:clamp(34px,calc((100vh - 226px)/9.7),54px);--bagH:calc(var(--sl)*8 + 90px)}   /* + the sort row (30px and its gap) */
-#inv{position:fixed;left:0;right:0;bottom:14px;z-index:7;display:flex;justify-content:center;align-items:flex-end;gap:14px;pointer-events:none;transform:translateY(calc(100% + 30px));visibility:hidden;transition:transform .5s cubic-bezier(.2,.85,.25,1),visibility 0s linear .55s}
+:root{--sl:clamp(34px,calc((100vh - 242px)/9.7),54px);--bagH:calc(var(--sl)*8 + 90px)}   /* + the sort row (30px and its gap) */
+#inv{position:fixed;left:0;right:0;bottom:30px;z-index:7;display:flex;justify-content:center;align-items:flex-end;gap:14px;pointer-events:none;transform:translateY(calc(100% + 30px));visibility:hidden;transition:transform .5s cubic-bezier(.2,.85,.25,1),visibility 0s linear .55s}
 body.invopen #inv{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.2,.85,.25,1),visibility 0s}#inv>*{pointer-events:auto}
 #invBag{display:grid;grid-template-columns:repeat(6,var(--sl));grid-auto-rows:var(--sl);gap:6px;padding:6px;border-radius:12px;background:rgba(8,10,20,.72);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(4px)}
 #invBag .bs,#hotbar .hs{width:var(--sl);height:var(--sl)}#invBag .bs{position:relative;border-radius:9px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);display:grid;place-items:center;font-size:calc(var(--sl)*.48);line-height:1;user-select:none;cursor:pointer}
@@ -577,3 +577,11 @@ body.lotcam #cross{display:none!important}
 #custom.big #cuPrev canvas{width:auto;height:min(504px,100%);aspect-ratio:5/7}
 #custom.big #cuCtl{padding:12px 16px}
 #skSvg .skCount{font:700 19px Georgia,"Times New Roman",serif;letter-spacing:.08em;paint-order:stroke;stroke:#02040a;stroke-width:4px;opacity:.9}
+/* the inventory hands (12z4): fingers over the top of the side panels, the rest of the hand behind them */
+#inv>.ivSide,#inv>#invBag{position:relative;z-index:1}
+#ivHands{position:absolute;inset:0;z-index:0;pointer-events:none!important}
+.ivHand{position:absolute;width:100px;height:58px;visibility:hidden;--r:-90deg;transform:rotate(var(--r)) translateY(60px)}
+.ivHand.r{--r:90deg}.ivHand.r svg{transform:scaleX(-1)}
+#ivHands.up .ivHand{visibility:visible;transform:rotate(var(--r));transition:transform .12s ease-out}
+#ivHands.let .ivHand{visibility:hidden;transform:rotate(var(--r)) translateY(64px);transition:transform .3s cubic-bezier(.5,0,.9,.4),visibility 0s .3s}
+#ivHands.down .ivHand{visibility:visible;transform:rotate(var(--r));transition:transform .1s}

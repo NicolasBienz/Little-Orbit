@@ -58,8 +58,8 @@ addEventListener('pointermove',e=>{if(invHold){const el=$('heldStack');el.style.
 function renderInv(){if($('inv').hidden)return;hotSig='';renderHot();renderBag();
   $('invCraft').innerHTML=RECIPES.map(c=>`<div class="rec"><div><b>${c.name}</b><small>${c.note} · needs ${Object.entries(c.need).map(([k,v])=>`${v} ${v===1?({sticks:'stick',pebbles:'small rock',leaves:'leaf',rope:'rope',stone:'stone',wood:'wood',food:'food'})[k]:INV.find(x=>x[0]===k)[1].toLowerCase()}`).join(', ')}</small></div><button data-c="${c.id}" ${have(c.need)?'':'disabled'}>Craft</button></div>`).join('');}
 /* the inventory slides out like a drawer: the hotbar rises first and the rest follows from underneath it */
-function openInv(){const el=$('inv');el.hidden=false;fpDrag=null;keys.clear();requestAnimationFrame(()=>document.body.classList.add('invopen'));renderInv();showChar();renderInvMap();try{document.exitPointerLock();}catch(e){}}
-function closeInv(){if($('custom').hidden===false)custClose(false);dropHeldBack();invHold=null;$('heldStack').hidden=true;$('inv').hidden=true;document.body.classList.remove('invopen');canvas.focus();}
+function openInv(){const el=$('inv');el.hidden=false;fpDrag=null;keys.clear();invaOpen();renderInv();showChar();renderInvMap();try{document.exitPointerLock();}catch(e){}}
+function closeInv(){if($('custom').hidden===false)custClose(false);dropHeldBack();invHold=null;$('heldStack').hidden=true;$('inv').hidden=true;document.body.classList.remove('invopen');invaClose();canvas.focus();}
 $('bInv2').onclick=openInv;$('invX').onclick=closeInv;
 /* the map in the inventory: drawn straight into the frame under its box (like the corner minimap), with you and your pins on top */
 function renderInvMap(){}

@@ -42,7 +42,7 @@ body.fp #top,body.fp #dock,body.fp #pop,body.fp #worlds,body.intro #top,body.int
 #minimap{position:fixed;right:16px;top:70px;width:140px;height:140px;border-radius:11px;border:3px solid #c9a86a;box-shadow:0 0 0 2px #5a4526,0 6px 18px rgba(0,0,0,.35);display:none;pointer-events:none;z-index:3;overflow:hidden}
 body.fp #minimap{display:block}
 #hotbar{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:8;display:none;gap:6px;padding:6px;border-radius:12px;background:rgba(8,10,20,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(4px)}
-body.fp #hotbar,body.invopen #hotbar{display:flex}#hotbar{transition:bottom .45s cubic-bezier(.2,.85,.25,1)}body.invopen #hotbar{bottom:calc(14px + var(--bagH) + 6px)}#hotbar{transition:bottom .5s cubic-bezier(.2,.85,.25,1)}
+body.fp #hotbar,body.invopen #hotbar{display:flex}#hotbar{transition:bottom .45s cubic-bezier(.2,.85,.25,1)}body.invopen #hotbar{bottom:calc(30px + var(--bagH) + 6px)}#hotbar{transition:bottom .5s cubic-bezier(.2,.85,.25,1)}
 #hotbar .hs{position:relative;width:54px;height:54px;border-radius:9px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);display:grid;place-items:center;font-size:26px;line-height:1;user-select:none;cursor:pointer}
 #hotbar .hs.on{border-color:var(--cy);background:rgba(0,229,255,.14);box-shadow:0 0 10px rgba(0,229,255,.35)}
 #hotbar .hs i{position:absolute;left:5px;top:3px;font:600 10px/1 system-ui;font-style:normal;color:rgba(255,255,255,.55)}
@@ -135,8 +135,8 @@ body.inrocket #hotbar,body.inrocket #fpbar,body.inrocket #cross,body.inrocket #p
 .ritem button{border:1px solid var(--line);border-radius:6px;padding:6px 12px}#rinvBag .ritem{opacity:.95}
 #introInv{position:absolute;pointer-events:auto;border-radius:8px;font-weight:600;left:50%;bottom:calc(7% - 40px);transform:translateX(-50%);padding:9px 20px;background:rgba(9,9,22,.75);border:1px solid var(--line);color:#fff;font-size:15px;display:none}
 #quest{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);display:none;z-index:4;padding:10px 18px;border-radius:10px;background:rgba(10,20,30,.78);border:1px solid #ffd84a;color:#fff;font-size:16px;font-weight:600;text-align:center;pointer-events:none}body.fp #quest.on{display:block}#quest kbd{display:inline-block;padding:1px 7px;margin:0 2px;border-radius:4px;background:#ffd84a;color:#222;font:inherit}
-:root{--sl:clamp(34px,calc((100vh - 226px)/9.7),54px);--bagH:calc(var(--sl)*8 + 90px)}   /* + the sort row (30px and its gap) */
-#inv{position:fixed;left:0;right:0;bottom:14px;z-index:7;display:flex;justify-content:center;align-items:flex-end;gap:14px;pointer-events:none;transform:translateY(calc(100% + 30px));visibility:hidden;transition:transform .5s cubic-bezier(.2,.85,.25,1),visibility 0s linear .55s}
+:root{--sl:clamp(34px,calc((100vh - 242px)/9.7),54px);--bagH:calc(var(--sl)*8 + 90px)}   /* + the sort row (30px and its gap) */
+#inv{position:fixed;left:0;right:0;bottom:30px;z-index:7;display:flex;justify-content:center;align-items:flex-end;gap:14px;pointer-events:none;transform:translateY(calc(100% + 30px));visibility:hidden;transition:transform .5s cubic-bezier(.2,.85,.25,1),visibility 0s linear .55s}
 body.invopen #inv{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.2,.85,.25,1),visibility 0s}#inv>*{pointer-events:auto}
 #invBag{display:grid;grid-template-columns:repeat(6,var(--sl));grid-auto-rows:var(--sl);gap:6px;padding:6px;border-radius:12px;background:rgba(8,10,20,.72);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(4px)}
 #invBag .bs,#hotbar .hs{width:var(--sl);height:var(--sl)}#invBag .bs{position:relative;border-radius:9px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);display:grid;place-items:center;font-size:calc(var(--sl)*.48);line-height:1;user-select:none;cursor:pointer}
@@ -587,6 +587,14 @@ body.lotcam #cross{display:none!important}
 #custom.big #cuPrev canvas{width:auto;height:min(504px,100%);aspect-ratio:5/7}
 #custom.big #cuCtl{padding:12px 16px}
 #skSvg .skCount{font:700 19px Georgia,"Times New Roman",serif;letter-spacing:.08em;paint-order:stroke;stroke:#02040a;stroke-width:4px;opacity:.9}
+/* the inventory hands (12z4): fingers over the top of the side panels, the rest of the hand behind them */
+#inv>.ivSide,#inv>#invBag{position:relative;z-index:1}
+#ivHands{position:absolute;inset:0;z-index:0;pointer-events:none!important}
+.ivHand{position:absolute;width:100px;height:58px;visibility:hidden;--r:-90deg;transform:rotate(var(--r)) translateY(60px)}
+.ivHand.r{--r:90deg}.ivHand.r svg{transform:scaleX(-1)}
+#ivHands.up .ivHand{visibility:visible;transform:rotate(var(--r));transition:transform .12s ease-out}
+#ivHands.let .ivHand{visibility:hidden;transform:rotate(var(--r)) translateY(64px);transition:transform .3s cubic-bezier(.5,0,.9,.4),visibility 0s .3s}
+#ivHands.down .ivHand{visibility:visible;transform:rotate(var(--r));transition:transform .1s}
 /* Cartoon space buttons (generated by tools/ui_buttons.py: edit it, not this file) */
 :root{--ink2:#14112b;--cartoon:"Fredoka","Baloo 2","Arial Rounded MT Bold",system-ui,sans-serif}
 
@@ -5375,8 +5383,8 @@ addEventListener('pointermove',e=>{if(invHold){const el=$('heldStack');el.style.
 function renderInv(){if($('inv').hidden)return;hotSig='';renderHot();renderBag();
   $('invCraft').innerHTML=RECIPES.map(c=>`<div class="rec"><div><b>${c.name}</b><small>${c.note} · needs ${Object.entries(c.need).map(([k,v])=>`${v} ${v===1?({sticks:'stick',pebbles:'small rock',leaves:'leaf',rope:'rope',stone:'stone',wood:'wood',food:'food'})[k]:INV.find(x=>x[0]===k)[1].toLowerCase()}`).join(', ')}</small></div><button data-c="${c.id}" ${have(c.need)?'':'disabled'}>Craft</button></div>`).join('');}
 /* the inventory slides out like a drawer: the hotbar rises first and the rest follows from underneath it */
-function openInv(){const el=$('inv');el.hidden=false;fpDrag=null;keys.clear();requestAnimationFrame(()=>document.body.classList.add('invopen'));renderInv();showChar();renderInvMap();try{document.exitPointerLock();}catch(e){}}
-function closeInv(){if($('custom').hidden===false)custClose(false);dropHeldBack();invHold=null;$('heldStack').hidden=true;$('inv').hidden=true;document.body.classList.remove('invopen');canvas.focus();}
+function openInv(){const el=$('inv');el.hidden=false;fpDrag=null;keys.clear();invaOpen();renderInv();showChar();renderInvMap();try{document.exitPointerLock();}catch(e){}}
+function closeInv(){if($('custom').hidden===false)custClose(false);dropHeldBack();invHold=null;$('heldStack').hidden=true;$('inv').hidden=true;document.body.classList.remove('invopen');invaClose();canvas.focus();}
 $('bInv2').onclick=openInv;$('invX').onclick=closeInv;
 /* the map in the inventory: drawn straight into the frame under its box (like the corner minimap), with you and your pins on top */
 function renderInvMap(){}
@@ -8069,6 +8077,7 @@ function lhLocal(){if(typeof fp==='undefined'||!fp||fp.dive||fp.inRocket||(typeo
 function lhLocalSwing(){for(const[k,C]of[['axe',typeof AXE!=='undefined'?AXE.chop:null],['pickaxe',typeof PICK!=='undefined'?PICK.mine:null]])if(C&&C.tp)return{kind:k,t:C.t,face:C.face||0};return null;}
 function littleHeld(T,dt,st){const own=T===TOON.av,U=T.U;
   let k=st.held!==undefined?st.held:own?lhLocal():null;const off=(st.swim||st.sit||(st.zen||0)>.25||st.roll!=null||T.swim>.4);if(off)k=null;
+  if(typeof invaLittle==='function'&&invaLittle(T,dt,st))k=null;   /* digging in the inventory sack: nothing in his hand */
   const H=T.held||(T.held={k:null,o:null,set:{}});
   if(H.k!==k||(k&&!H.o)){if(H.o)H.o.visible=false;H.k=k;H.o=null;if(k){if(!H.set[k])H.set[k]=lhMake(k);H.o=H.set[k];if(H.o&&H.o.parent!==T.mov)T.mov.add(H.o);}}   /* a model still loading (null) is tried again next frame */
   /* a swing: the arm (uAbR/uPiR), a twist of his whole body, facing what he hits */
@@ -8746,6 +8755,69 @@ function mengTick(){const I=typeof intro!=='undefined'?intro:null,A=actx;if(!A||
   const lvl=I&&!I.takeoff&&(I.menu?.15:I.flame&&I.flame.visible?.3:0);
   if(lvl){rengSet(lvl,MENG.on?.6:2.5);MENG.on=true;}else if(MENG.on){MENG.on=false;if(!(I&&I.takeoff))rengStop(1.6);}}
 setInterval(()=>{try{mengTick();}catch(e){}},250);
+/* ---------- opening the inventory (I) is something your character does ----------
+   First person: whatever is in your hand drops out of view (the first-person view model falls away: vmCam is lifted, so the
+   tool falls down the screen and spins), then two gloved hands pull the inventory up from below: their fingers hook over
+   the top of the side panels (the rest of the hand is behind them, Kilroy style) and ride up with the slide; once it's up they
+   let go and sink back behind it. Closing: the hands come back, push it down, and the tool rises back into your hand.
+   Third person (and how others will see you, through st.inv): a sack pops up in front of him and he digs in it with both
+   hands until the inventory closes. INVA.k is that sack's 0..1 */
+var INVA={phase:'',t:0,k:0,drop:0,vm:0,tid:0,raf:0};
+const INVA_DROP=.34,INVA_RISE=.32;
+function invaFirst(){return !!(typeof fp!=='undefined'&&fp&&!fp.tp&&!fp.inRocket&&!fp.dive&&!intro);}
+function invaHolding(){if(typeof vmCam==='undefined')return false;for(const c of vmCam.children){if(c.visible&&!(typeof FPA!=='undefined'&&FPA.arms.includes(c)))return true;}return false;}
+function invaHands(){let H=$('ivHands');if(H)return H;H=document.createElement('div');H.id='ivHands';H.setAttribute('aria-hidden','true');
+  /* a cartoon glove's four fingers hooked over an edge: white, thick ink line, a crease on each knuckle, the cuff hidden below */
+  const glove=`<svg viewBox="0 0 100 58" width="100" height="58"><g fill="#fffdf3" stroke="#15100d" stroke-width="4.5" stroke-linejoin="round">
+    <rect x="6" y="10" width="22" height="46" rx="11"/><rect x="27" y="3" width="23" height="53" rx="11.5"/><rect x="49" y="4" width="23" height="52" rx="11.5"/><rect x="71" y="12" width="21" height="44" rx="10.5"/></g>
+    <g fill="none" stroke="#15100d" stroke-width="3" stroke-linecap="round"><path d="M12 24q5 3 10 0"/><path d="M33 17q5 3 11 0"/><path d="M55 18q5 3 11 0"/><path d="M76 25q5 3 10 0"/></g></svg>`;
+  H.innerHTML=`<div class="ivHand" id="ivHandL">${glove}</div><div class="ivHand r" id="ivHandR">${glove}</div>`;$('inv').prepend(H);return H;}
+/* place the hands on the top edges of the left and right panels (read while the panel moves) */
+function invaPlace(){const inv=$('inv'),L=inv.querySelector(':scope>.ivL'),M=$('invMap')||inv.querySelector(':scope>.ivR');if(!L||!M)return;
+  const ir=inv.getBoundingClientRect(),a=L.getBoundingClientRect(),b=M.getBoundingClientRect();
+  /* fingers round the outer side edges: the left panel's left edge, the map's right edge */
+  const set=(el,x,y)=>{el.style.left=(x-ir.left-50)+'px';el.style.top=(y-ir.top-29)+'px';};set($('ivHandL'),a.left+2,a.top+Math.min(90,a.height*.25));set($('ivHandR'),b.right-2,b.top+Math.min(90,b.height*.4));}
+function invaOpen(){const first=invaFirst();INVA.k=0;cancelAnimationFrame(INVA.raf);clearTimeout(INVA.tid);
+  const go=()=>{document.body.classList.add('invopen');if(!first){INVA.phase='sack';return;}const H=invaHands();invaPlace();H.className='up';try{noise(.35,900,.7,.05,'bandpass');}catch(e){}
+    clearTimeout(INVA.tid);INVA.tid=setTimeout(()=>{H.className='let';},560);};
+  if(first&&invaHolding()&&INVA.vm<.5){INVA.phase='drop';INVA.t=0;try{tone(520,180,.28,'triangle',.05);}catch(e){}invaRun();INVA.tid=setTimeout(go,INVA_DROP*1000+60);}
+  else{if(first)INVA.vm=1;requestAnimationFrame(go);}
+  if(!first)INVA.phase='sack';invaRun();}
+function invaClose(){clearTimeout(INVA.tid);const H=$('ivHands');if(invaFirst()&&H){H.className='down';invaPlace();}
+  INVA.phase='close';INVA.t=0;invaRun();setTimeout(()=>{if(H)H.className='';},620);}
+function invaRun(){if(INVA.raf)return;let last=performance.now();const step=now=>{INVA.raf=0;const dt=Math.min(1,(now-last)/1000);last=now;let more=false;INVA.t+=dt;
+    const open=!$('inv').hidden;
+    if(INVA.phase==='drop'){INVA.vm=Math.min(1,INVA.t/INVA_DROP);more=INVA.vm<1;}
+    else if(INVA.phase==='close'){if(INVA.t>.5){INVA.vm=Math.max(0,INVA.vm-dt/INVA_RISE);}more=INVA.vm>0||INVA.k>0;}
+    if(open&&$('ivHands')&&$('ivHands').className==='up')invaPlace(),more=true;
+    if(!open&&INVA.phase==='sack'&&INVA.k<=0)INVA.phase='';
+    /* the view model: dropped = the camera lifted (the tool falls, faster and faster) and tipped; rising back = eased */
+    if(more||open&&INVA.phase==='sack')INVA.raf=requestAnimationFrame(step);};
+  INVA.raf=requestAnimationFrame(step);}
+/* third person: the sack and the digging arms (called from littleHeld, before the held item is chosen) */
+var INV_SACK_G=null;
+function invaSackModel(){const pts=[];for(let i=0;i<=14;i++){const t=i/14,y=t*.34,r=.02+.17*Math.sin(Math.min(1,t*1.15)*Math.PI*.62)*(t>.86?1-(t-.86)*2.4:1)+(t>.92?(t-.92)*1.4:0);pts.push(new THREE.Vector2(Math.max(.01,r),y));}
+  const g=new THREE.Group(),body=new THREE.Mesh(new THREE.LatheGeometry(pts,18),toonMat('#b0874f'));g.add(body);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.115,.022,8,20),toonMat('#8a6436'));rim.rotation.x=Math.PI/2;rim.position.y=.335;g.add(rim);
+  const hole=new THREE.Mesh(new THREE.CircleGeometry(.1,18),new THREE.MeshBasicMaterial({color:0x1d140b}));hole.rotation.x=-Math.PI/2;hole.position.y=.33;hole.userData.ink=1;g.add(hole);
+  const patch=new THREE.Mesh(new THREE.PlaneGeometry(.08,.07),toonMat('#7d5a33'));patch.position.set(.06,.14,.163);patch.rotation.y=.35;g.add(patch);
+  inkOut(g);return g;}
+function invaOwnK(){const want=!$('inv').hidden&&!invaFirst();if(want!==INVA.want){INVA.want=want;INVA.wt=performance.now();INVA.k0=INVA.k;}
+  const u=Math.min(1,(performance.now()-(INVA.wt||0))/250);INVA.k=want?INVA.k0+(1-INVA.k0)*u:INVA.k0*(1-u);return INVA.k;}
+function invaLittle(T,dt,st){const own=T===TOON.av,k=st.inv!==undefined?st.inv:own?invaOwnK():0,U=T.U;
+  if(!T.sack){if(!(k>0))return false;T.sack=invaSackModel();T.mov.add(T.sack);}
+  const S=LITTLE.S,e=k*k*(3-2*k);T.sack.visible=k>.01;if(!T.sack.visible)return false;
+  const pop=Math.min(1,k*1.4),sc=S*(pop<1?pop*(1+.25*Math.sin(pop*Math.PI)):1);T.sack.scale.setScalar(sc);T.sack.position.set(0,-.5*S,.27*S);
+  /* both arms reach forward and down into it, digging in turn; he leans over it */
+  const t=performance.now()/1000,dg=Math.sin(t*7.5),dg2=Math.sin(t*7.5+Math.PI);
+  U.uPiR.value+=(1.25+.2*dg-U.uPiR.value)*e;U.uPiL.value+=(1.25+.2*dg2-U.uPiL.value)*e;U.uAbR.value+=(-.12-U.uAbR.value)*e;U.uAbL.value+=(-.12-U.uAbL.value)*e;
+  T.mov.rotation.x+=.42*e;T.sack.rotation.x=-.42*e;T.sack.position.y=-.5*S-.02*S*e;T.sack.rotation.z=.04*Math.sin(t*5)*e;
+  return k>.3;}
+/* the drop, applied to the view model's projection (the tools are the camera's children, so moving the camera would carry
+   them along): the picture slides down the screen and tips, falling faster and faster; when it comes back it eases up */
+const _invaM=new THREE.Matrix4(),_invaR=new THREE.Matrix4();
+function invaVMProj(){const v=INVA.vm;if(!(v>0))return;const c=INVA.phase==='close'?1-(1-v)*(1-v):v*v;if(c>=.999){vmCam.projectionMatrix.makeScale(0,0,0);vmCam.projectionMatrixInverse.identity();return;}
+  _invaM.makeTranslation(.25*c,-2.4*c,0);_invaR.makeRotationZ(-.8*c);vmCam.projectionMatrix.premultiply(_invaR).premultiply(_invaM);vmCam.projectionMatrixInverse.copy(vmCam.projectionMatrix).invert();}
 /* ---------- skills: XP, levels and the skill tree (K) ----------
    You earn XP by playing: chopping, mining, building, finishing blueprints, crafting, harvests (also the automatic ones),
    buying a lot. Every level up gives a skill point. The tree (K) has four branches, all open at once: Factory, Mining,
@@ -8940,14 +9012,16 @@ addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,text
   if(e.code==='KeyK'&&!e.ctrlKey&&!e.metaKey&&!intro&&$('title').hidden){e.preventDefault();e.stopImmediatePropagation();open?skClose():skOpen();}},true);
 /* the little level badge by the credits */
 function skHud(){let b=$('skHud');if(!b){b=document.createElement('button');b.id='skHud';b.title='Skill tree (K)';b.onclick=()=>skOpen();document.body.appendChild(b);}
-  if(!profile)return;const{L,into,need}=xpLevel(profile.xp||0),pts=skillPoints(),R=roman(L);
-  /* the level as a Roman numeral, top left (no bar there); the XP bar sits under the hotbar, as wide as it */
+  if(!profile)return;const{L,into,need}=xpLevel(profile.xp||0),pts=skillPoints(),R=String(L);
+  /* the level number, top left (the user wants plain numbers, not Roman numerals); the XP bar sits under the hotbar, as wide as it */
   const html=`<b>${R}</b>${pts>0?`<em>${pts}</em>`:''}`;if(b.innerHTML!==html)b.innerHTML=html;b.setAttribute('aria-label',`Level ${L}${pts?`, ${pts} skill point${pts>1?'s':''} to spend`:''} · skill tree (K)`);b.hidden=!!intro||!$('title').hidden;
   xpBarSync(into/need);}
 function roman(n){n=Math.max(1,Math.floor(n));const T=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let r='';for(const[v,c]of T)while(n>=v){r+=c;n-=v;}return r;}
+/* the XP bar stays put under the hotbar's usual place, also while the inventory is open (the user's rule: it doesn't move or
+   disappear then; the inventory sits just above it, see #inv in style.css) */
 function xpBarSync(k){let x=$('xpBar');if(!x){x=document.createElement('div');x.id='xpBar';x.innerHTML='<i></i>';x.setAttribute('aria-hidden','true');document.body.appendChild(x);addEventListener('resize',()=>xpBarSync());}
   if(k!=null)x.firstChild.style.width=Math.round(Math.max(0,Math.min(1,k))*100)+'%';const h=$('hotbar'),r=h&&h.getBoundingClientRect(),show=!!r&&r.width>0&&getComputedStyle(h).visibility!=='hidden'&&!intro&&$('title').hidden;
-  x.hidden=!show;if(show){x.style.left=r.left+'px';x.style.width=r.width+'px';x.style.top=(r.bottom+5)+'px';}}
+  x.hidden=!show;if(show){x.style.left=r.left+'px';x.style.width=r.width+'px';x.style.top='auto';x.style.bottom='10px';}}
 setInterval(()=>{try{skHud();}catch(e){}},1000);setInterval(()=>{try{xpBarSync();}catch(e){}},250);
 
 /* ---- the things the skills unlock ---- */
@@ -9317,7 +9391,7 @@ function frame(){
   if(flyTo&&!fp&&!intro){const a=cam.f.angleTo(flyTo);if(a<.002)flyTo=null;else{const ax=new V3().crossVectors(cam.f,flyTo).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,Math.min(a,a*6*dt+.001));cam.f.applyQuaternion(q);cam.t.applyQuaternion(q);cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();}}
   planetMat.uniforms.uTime.value=t;friendStep(dt);try{mineTick(dt);}catch(e){if(!window._mwErr){window._mwErr=1;console.error(e);}}try{spartaTick(dt);}catch(e){if(!window._spErr){window._spErr=1;console.error(e);}}try{mazeTick(dt);}catch(e){if(!window._mzErr){window._mzErr=1;console.error(e);}}zenTick(dt);try{jbTick();}catch(e){}updateCamera(dt);camBlendApply(Math.min(dt,.05));wallSelTick(t);if(AXE.shake>.002&&fp){camera.rotateX((Math.random()-.5)*AXE.shake);camera.rotateZ((Math.random()-.5)*AXE.shake*.6);}updateHover();updateBpTip(dt);leafUpdate(dt);avatarUpdate(dt);if(fp&&!$('pins').hidden&&(t*4|0)!==(frame.pt|0)){frame.pt=t*4;document.querySelectorAll('#pinsList .pinRow').forEach(r=>{const q=pinList().find(x=>x.id===r.dataset.id),el=r.querySelector('.pinDist');if(q&&el)el.textContent=distTxt(R*fp.p.angleTo(new V3(...q.p)));});}alienUpdate(dt,t);fishUpdate(dt,t);spearUpdate(dt);updateSky(t);
   for(const o of anims)o.userData.anim(t);
-  pinG.visible=!fp;{const sk=$('skills');/* the skill tree covers the whole screen: no need to draw the world behind it */if(!sk||sk.hidden){try{lightTick(dt);}catch(e){if(!window._litErr){window._litErr=1;console.error(e);}}composer.render();}}invMapFrame();if(fp&&!fp.tp&&!ZEN.k&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();vmRenderPass();renderer.autoClear=ac;toolOutlinePass();}renderMap();updatePinHud();alienBubble();requestAnimationFrame(frame);
+  pinG.visible=!fp;{const sk=$('skills');/* the skill tree covers the whole screen: no need to draw the world behind it */if(!sk||sk.hidden){try{lightTick(dt);}catch(e){if(!window._litErr){window._litErr=1;console.error(e);}}composer.render();}}invMapFrame();if(fp&&!fp.tp&&!ZEN.k&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();invaVMProj();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();vmRenderPass();renderer.autoClear=ac;toolOutlinePass();}renderMap();updatePinHud();alienBubble();requestAnimationFrame(frame);
 }
 /* ===================== the Intergalactic Corner Store: a cyberpunk city planet =====================
    A city all the way round, no desert and no water: avenues circling the planet, districts where they cross (plazas ringed
