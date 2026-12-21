@@ -214,6 +214,7 @@ loadModel('bush','bush.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(
   /* apple tree (an Earth tree, from seeds you brought): its own bark, glossy leaves, waxy apples */
   const appleLeafM=new THREE.MeshStandardMaterial({vertexColors:true,map:leafTex,side:THREE.DoubleSide,roughness:.45,color:new THREE.Color(1.9,1.9,1.6)}),appleM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.05});
   loadModel('statue','statue.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();o.geometry.computeVertexNormals();}});});
+loadModel('roadrunner','roadrunner.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});});
 loadModel('jukebox','jukebox.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});});
 loadModel('apple','apple_tree.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o.name.startsWith('Leaves')?appleLeafM:o.name.startsWith('Apple')?appleM:barkM;}));
   /* winged fish: scaled skin, glowing eyes, glassy fins, leathery dragon-wing membranes */

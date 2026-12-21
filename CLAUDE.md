@@ -104,6 +104,10 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   oscillator beeps (`tone`/`ctone`/`noise` in 10), except the porthole squeeze in and out of the rocket: `PSND` in 12z, built from
   recorded samples. Recorded sounds: `sounds/*.mp3` (CC0, SFX Kit by Wyzowl, cloned to /home/claude/wyzowl/sfx-kit: 320 WAVs,
   see its catalogue.md), embedded by build.py as `<script id="snd-NAME">`, played with `sample(name,{at,rate,g,off,dur})`
+- The engine bird is the user's roadrunner (`models/roadrunner.glb`, blender/roadrunner): `makeEngineBird` (07) animates the one
+  posed mesh in its vertex shader (head pitch from `U.head.rotation.x`, legs scissor about the hip with `uPh/uRun` from `setLegs`, tail sway,
+  breathing); the old procedural ostrich is kept as `makeEngineOstrich`. Jukebox (12q2, `models/jukebox.glb`, blender/jukebox): song-select
+  screen on a canvas (`jbDraw`, `JB_SONGS`), E picks and plays the next song (`jbPick`/`jbPlay`, `jbTick` in the loop)
 - 12z2 the engine ostrich's run (`OSR`): footfalls `osrStep` on its leg cycle (engineUpdate in 07), `osrHonk`, `osrScramble`, wheel `osrStart/osrSet/osrStop`; its own compressor and small metal-room reverb (`osrBus`). `tools/sfx/catalogue.py` `OSTRICH_RUN` schedules the same for the mp3s (`SFX_ONLY=name,...` renders just those)
 - Skill tree panel (12zs): full-screen SVG in Path of Exile 2 style (`skLayout`: a branch per `SK_ANG` angle running out from the
   medallion's sockets, `skRender`, pan/zoom `SKV`, tooltip `skTip`). The medallion is a live portrait (`portDraw`, ~12 fps): the

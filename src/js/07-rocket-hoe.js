@@ -384,7 +384,36 @@ const eMat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,rough
 const ENG_INK=new THREE.MeshBasicMaterial({color:0x14100c,side:THREE.BackSide});
 /* cartoon outline: a slightly bigger black copy drawn from the inside */
 function engInk(m,k=1.07){const o=new THREE.Mesh(m.geometry,ENG_INK);o.scale.setScalar(k);m.add(o);return m;}
-function makeEngineBird(){/* a cartoon ostrich in 1930s rubber-hose style: thick outlines, pie-cut eyes, gloved wing tips,
+/* the engine bird: the user's own roadrunner (blender/roadrunner: dust patches dropped, eyes redrawn clean in the texture).
+   It's one mesh posed mid-stride, moved in its vertex shader: the head pitches about the neck (pecking, dozing), the legs
+   scissor about the hip as it runs, the tail plumes sway, and it breathes. The same handles as the old ostrich for
+   engineUpdate: U.body (lean, squash), U.head (rotation.x = head down), U.gog, U.wings (unused stand-ins), U.setLegs(ph,run).
+   Model space: beak toward +x, up +y, 1 long; turned to face +z here like the old bird, 1.6 long */
+var RR_S=1.6;
+function makeEngineBird(){const B=new THREE.Group(),body=new THREE.Group();body.position.y=.5;B.add(body);
+  const inner=new THREE.Group();inner.position.y=-.5;inner.rotation.y=-Math.PI/2;inner.scale.setScalar(RR_S);body.add(inner);
+  const head=new THREE.Object3D(),gog=new THREE.Object3D(),wings=[new THREE.Object3D(),new THREE.Object3D()];B.add(head,gog,...wings);
+  const U={uHead:{value:0},uPh:{value:0},uRun:{value:0},uT:{value:0}};
+  useModel('roadrunner',M=>{const c=M.clone(true);c.traverse(o=>{if(!o.isMesh)return;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.75,metalness:0});
+      m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='uniform float uHead,uPh,uRun,uT;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+        {vec3 p=transformed;
+         /* breathing */ transformed.y+=(p.y-.15)*.012*sin(uT*2.4)*(1.-uRun);
+         /* head: about the neck, nose down for uHead > 0 */
+         float hw=smoothstep(.22,.3,p.x)*smoothstep(.24,.32,p.y);float a=-uHead*1.1*hw;vec2 d=p.xy-vec2(.26,.3);
+         transformed.xy=mix(transformed.xy,vec2(.26,.3)+vec2(d.x*cos(a)-d.y*sin(a),d.x*sin(a)+d.y*cos(a)),hw);
+         /* legs: below the body each swings about the hip, front and back leg opposite: they scissor shut and open again */
+         float lw=smoothstep(.19,.12,p.y);float sd=p.x>0.?1.:-1.,kc=(.5-.5*cos(uPh))*min(1.,uRun*1.6);float la=-sd*.42*kc;   /* toward each other: the front foot back, the back foot forward */
+         vec2 e=p.xy-vec2(.0,.2);vec2 r=vec2(e.x*cos(la)-e.y*sin(la),e.x*sin(la)+e.y*cos(la))+vec2(.0,.2);transformed.xy=mix(transformed.xy,r,lw);
+         transformed.y+=.1*kc;   /* legs under him reach lower: the whole bird rides up so his feet stay on the tread */
+         /* tail plumes sway */ float tw=smoothstep(-.12,-.3,p.x)*smoothstep(.18,.26,p.y);float ta=(.05*sin(uT*1.7)+.12*sin(uPh*.5)*uRun)*tw;vec2 f=transformed.xy-vec2(-.1,.22);
+         transformed.xy=mix(transformed.xy,vec2(-.1,.22)+vec2(f.x*cos(ta)-f.y*sin(ta),f.x*sin(ta)+f.y*cos(ta)),tw);}`);};
+      m.customProgramCacheKey=()=>'roadrunner';o.material=m;o.onBeforeRender=()=>{U.uHead.value=head.rotation.x;U.uT.value=performance.now()/1000;};o.frustumCulled=false;});
+    inner.add(c);});   /* no ink shell: the model is painted with its own outlines, and a shell wouldn't follow the shader's moves */
+  /* the blur of legs going too fast to see */
+  const blur=new THREE.Mesh(new THREE.TorusGeometry(.13,.035,8,28),new THREE.MeshBasicMaterial({color:0xe39a4c,transparent:true,opacity:0,depthWrite:false}));blur.position.set(0,.13,0);inner.add(blur);
+  function setLegs(ph,run){U.uPh.value=ph;U.uRun.value=run;blur.material.opacity=Math.max(0,(run-.6)/.4)*.5;}
+  setLegs(0,0);B.userData={body,head,wings,legs:[],knees:[],gog,eyes:[],setLegs};return B;}
+function makeEngineOstrich(){/* a cartoon ostrich in 1930s rubber-hose style: thick outlines, pie-cut eyes, gloved wing tips,
    bendy noodle legs in big round shoes; small enough for the wheel */
   const B=new THREE.Group(),SP=new THREE.SphereGeometry(1,22,16),
     PLM=eMat(0x2e2622),WPL=eMat(0xfaf6ee),SKN=eMat(0xf0c3a8),BEK=eMat(0xf3a96b),SHOE=eMat(0x1fb5a8),WHT=eMat(0xffffff),BLK=eMat(0x0e0e0e),BRS=eMat(0xc9a24a,{metalness:.5,roughness:.35}),DRK=eMat(0x5a3a22);
