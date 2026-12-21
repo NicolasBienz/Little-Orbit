@@ -7049,14 +7049,31 @@ const LITTLE_LEG=`vec3 littleLeg(vec3 p,float sd,float t,float leg,float fm,floa
   p.y+=jf*.06*leg*low;p.z+=jf*.07*leg*bow;p.x+=sd*(.035*jf-.012*jr)*leg*t;
   /* swimming: a frog kick (uKick bends both knees up, uSpread opens them) or a flutter kick (uFlut, the legs opposite) */
   p.z+=uKick*.06*bow*leg;p.x+=sd*uSpread*leg*t;
-  vec3 p0=p;float a=-(.5+.3*uRun)*ls*walk*leg-1.45*uSit*leg-1.25*uZen*leg+(.22*jr-.75*jf)*leg-(uKick+sd*uFlut)*leg;y=p.y-.3;z=p.z;p.y=.3+y*cos(a)-z*sin(a);p.z=y*sin(a)+z*cos(a);
-  /* meditating (uZen): sitting in the lotus pose. The legs swing forward from the hips (above) and bow far out into
-     knees at his sides; each shoe stays level, turns about its ankle to point across him and tucks in to the other side,
-     in front of his middle, his left one a little higher, over the right */
-  float zl=uZen*leg;if(zl>0.){float ya=-sd*1.4*zl,cs=cos(ya),sn=sin(ya),az=-1.25*zl;vec3 an=vec3(-.028+sd*.065,.13,-.02);
-    vec3 aR=vec3(an.x,.3+(an.y-.3)*cos(az)-an.z*sin(az),(an.y-.3)*sin(az)+an.z*cos(az)),cr=vec3(-sd*.07,sd*.025+.09,-.03)*zl;
-    vec2 d=p0.xz-an.xz;vec3 ps=vec3(an.x+d.x*cs+d.y*sn,p0.y,an.z-d.x*sn+d.y*cs)+(aR-an)+cr;
-    vec3 pl=p+cr*low+vec3(sd*.17,.06,.03)*bow*zl;p=mix(pl,ps,fm);}
+  vec3 p0=p;float a=-(.5+.3*uRun)*ls*walk*leg-1.45*uSit*leg+(.22*jr-.75*jf)*leg-(uKick+sd*uFlut)*leg;y=p.y-.3;z=p.z;p.y=.3+y*cos(a)-z*sin(a);p.z=y*sin(a)+z*cos(a);
+  /* meditating (uZen): sitting cross-legged. Each leg is laid along a curve from its hip out to a raised knee at his own
+     side and back in, the shins crossing in front of him, to the ankle on the OTHER side; the leg's round cross-section
+     turns with the curve (else a sideways leg goes flat as a ribbon). Each shoe stays level, turns about its ankle so its
+     toe points out past the opposite knee, and sits there: the two shoes end up on opposite sides, never in each other.
+     His left foot (sd 1) crosses over: a little higher and further back than the right one */
+  if(uZen>0.&&leg>0.){float u=uZen;
+    vec3 an=vec3(-.028+sd*.065,.13,-.02),H0=vec3(-.0295+sd*.0965,.3,-.0615+sd*.0335),A0=vec3(H0.x,.11,H0.z);
+    float ya=(-sd*2.565+.245)*u,cs=cos(ya),sn=sin(ya);vec2 va=A0.xz-an.xz;
+    /* the shin ends where the turned shoe's own stub of leg starts (the stub turns with the shoe) */
+    vec3 Ta=vec3(-.028-sd*.10,.335+sd*.015,.175-sd*.03),At=Ta+vec3(va.x*cs+va.y*sn,A0.y-an.y,-va.x*sn+va.y*cs);
+    /* on the way in the shoes pass each other, his left one lifted over the right */
+    vec3 hop=vec3(0.,sd*.08*sin(3.14159*u),0.);
+    vec3 A=mix(A0,At,u)+hop,K=mix(mix(H0,A0,.5),vec3(-.028+sd*.29,.40,.10),u),Q=2.*K-.5*(H0+A);
+    float tt=clamp((.3-p0.y)/.19,0.,1.);
+    vec3 C=(1.-tt)*(1.-tt)*H0+2.*tt*(1.-tt)*Q+tt*tt*A,Tg=normalize(2.*(1.-tt)*(Q-H0)+2.*tt*(A-Q)),a0=vec3(0.,-1.,0.);
+    vec3 off=p0-mix(H0,A0,tt);{float tw=ya*smoothstep(.4,.85,tt),c3=cos(tw),s3=sin(tw);off.xz=vec2(off.x*c3+off.z*s3,-off.x*s3+off.z*c3);}
+    /* the shin twists along its length into the shoe's turn, so it meets the shoe's own stub without pinching */
+    vec3 kx=cross(a0,Tg);float sn2=length(kx),cs2=dot(a0,Tg);
+    if(sn2>1e-4){kx/=sn2;off=off*cs2+cross(kx,off)*sn2+kx*dot(kx,off)*(1.-cs2);}
+    vec2 d=p0.xz-an.xz;
+    vec3 ps=vec3(an.x+d.x*cs+d.y*sn,p0.y,an.z-d.x*sn+d.y*cs)+(Ta-an)*u+hop;
+    /* only the sock and shoe ride with the shoe; the shin above bends at the ankle */
+    float fz=max(step(.9995,fm),smoothstep(.15,.125,p0.y));
+    p=mix(p,mix(C+off,ps,fz),min(1.,leg*3.)*smoothstep(0.,.15,u));}
   return p;}
 `;
 const LITTLE_GLSL=`{vec3 o=transformed,p=o;vLo=o;
