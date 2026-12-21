@@ -230,6 +230,12 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - Little's left arm (12s `littleArmSwap` at load): the left arm tube is re-aimed and the left glove replaced by the mirrored right glove,
   so both arms are mirror images; the arm shader block bends both elbows the same way (walk/run/swim); `littleHandR` follows the same maths
 - Tools swing in the air with nothing to hit (`toolAirSwing`, 12f2); the axe swings left to right
+- 12z4 inventory animation (`invaOpen`/`invaClose` from openInv/closeInv): first person, the held view model drops (`invaVMProj` bends vmCam's
+  projection: tools are vmCam's children), then SVG glove fingers (`#ivHands`) grip the outer edges of the side panels as they slide up; third
+  person (and `st.inv` for other players), a sack in front of Little and both arms digging (`invaLittle`, called from littleHeld). XP bar fixed at
+  the bottom (the inventory sits 30px up to leave it room); the level badge is a plain number (the user's rule)
+- 12q4 Swiss first-aid kit ('swisskit', wall item, Bathroom room): E opens `#swissKit` (cheese/chocolate eaten on click, back after `SWK.regrow`;
+  the marmot freed with E → `profile.marmot` {w,p}, only one ever), `MARMOT`/`marmotTick` wanders and yodels (`swissYodel`), Diary creature 'marmot' (`mk`)
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
   At boot (14) Play takes you to your own planet: Provisional Home, or New Home once `profile.homeBoom` (the user wants Play to go to the player's planet, not the last world).
   Worlds with no water (the market planet) give the title rocket a spot a quarter round from the parked rocket (`startIntro`).
