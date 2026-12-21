@@ -576,3 +576,4 @@ body.lotcam #cross{display:none!important}
 #custom.big #cuPrev{display:grid;place-items:center;background:radial-gradient(circle at 50% 60%,#25324d,#0b101c 70%);min-height:0}
 #custom.big #cuPrev canvas{width:auto;height:min(504px,100%);aspect-ratio:5/7}
 #custom.big #cuCtl{padding:12px 16px}
+#skSvg .skCount{font:700 19px Georgia,"Times New Roman",serif;letter-spacing:.08em;paint-order:stroke;stroke:#02040a;stroke-width:4px;opacity:.9}
