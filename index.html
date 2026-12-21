@@ -7029,7 +7029,8 @@ loadModel('little','little.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>
    puffed out, leaning back a touch, chin up, the head swaying to his steps. Head centre (-.046,.8,-.077), radius .203.
    The hanging hand (x < -.16, above y .13) and the shoe below it are told apart by height, so each moves only with its own limb */
 /* one leg's motion (sd -1 his right, 1 his left): t 0 at the top of the leg to 1 at the ankle and the whole shoe */
-const LITTLE_LEG=`vec3 littleLeg(vec3 p,float sd,float t,float leg,float fm,float walk){
+const LITTLE_LEG=`vec3 lzRot(vec3 v,vec3 k,float a){float c=cos(a),s=sin(a);return v*c+cross(k,v)*s+k*dot(k,v)*(1.-c);}
+vec3 littleLeg(vec3 p,float sd,float t,float leg,float fm,float walk){
   float lp=uPh+3.14159*(1.-sd)*.5,ls=sin(lp),lc=cos(lp),bow=sin(3.14159*t),low=t*t*(3.-2.*t),lift=max(0.,lc)*walk*leg,y,z;
   /* toes flap up as the foot comes down in front, and point down as it pushes off: the whole shoe turns about its ankle,
      and the bottom of the leg inside it turns with it (else it pokes out of the heel) */
@@ -7052,25 +7053,25 @@ const LITTLE_LEG=`vec3 littleLeg(vec3 p,float sd,float t,float leg,float fm,floa
   vec3 p0=p;float a=-(.5+.3*uRun)*ls*walk*leg-1.45*uSit*leg+(.22*jr-.75*jf)*leg-(uKick+sd*uFlut)*leg;y=p.y-.3;z=p.z;p.y=.3+y*cos(a)-z*sin(a);p.z=y*sin(a)+z*cos(a);
   /* meditating (uZen): sitting cross-legged. Each leg is laid along a curve from its hip out to a raised knee at his own
      side and back in, the shins crossing in front of him, to the ankle on the OTHER side; the leg's round cross-section
-     turns with the curve (else a sideways leg goes flat as a ribbon). Each shoe stays level, turns about its ankle so its
-     toe points out past the opposite knee, and sits there: the two shoes end up on opposite sides, never in each other.
-     His left foot (sd 1) crosses over: a little higher and further back than the right one */
+     turns with the curve (else a sideways leg goes flat as a ribbon). Each shoe turns about its ankle to point forward
+     (a little out) and rolls onto its outer edge, so its sole faces out to the side, as a real foot does under the
+     opposite knee; the shin comes in along the rolled shoe's own leg stub. His left foot (sd 1) is a little higher */
   if(uZen>0.&&leg>0.){float u=uZen;
-    vec3 an=vec3(-.028+sd*.065,.13,-.02),H0=vec3(-.0295+sd*.0965,.3,-.0615+sd*.0335),A0=vec3(H0.x,.11,H0.z);
-    float ya=(-sd*2.565+.245)*u,cs=cos(ya),sn=sin(ya);vec2 va=A0.xz-an.xz;
-    /* the shin ends where the turned shoe's own stub of leg starts (the stub turns with the shoe) */
-    vec3 Ta=vec3(-.028-sd*.10,.335+sd*.015,.175-sd*.03),At=Ta+vec3(va.x*cs+va.y*sn,A0.y-an.y,-va.x*sn+va.y*cs);
+    vec3 H0=vec3(-.0295+sd*.0965,.3,-.0615+sd*.0335),an=vec3(H0.x,.13,H0.z),A0=vec3(H0.x,.11,H0.z),a0=vec3(0.,-1.,0.);
+    /* the shoes' long axes as modelled (measured): right toe at 140.7°, left at 63.3° (atan2 z,x); turned to point ahead, 35° out */
+    float ya=(.2095-sd*1.2865)*u,cs=cos(ya),sn=sin(ya),rl=-sd*1.75*u;vec3 toe=normalize(vec3(-sd*.574,0.,.819));
+    vec3 Ta=vec3(-.028-sd*.10,.32+sd*.015,.19-sd*.02),hop=vec3(0.,sd*.08*sin(3.14159*u),0.);
     /* on the way in the shoes pass each other, his left one lifted over the right */
-    vec3 hop=vec3(0.,sd*.08*sin(3.14159*u),0.);
-    vec3 A=mix(A0,At,u)+hop,K=mix(mix(H0,A0,.5),vec3(-.028+sd*.29,.40,.10),u),Q=2.*K-.5*(H0+A);
-    float tt=clamp((.3-p0.y)/.19,0.,1.);
-    vec3 C=(1.-tt)*(1.-tt)*H0+2.*tt*(1.-tt)*Q+tt*tt*A,Tg=normalize(2.*(1.-tt)*(Q-H0)+2.*tt*(A-Q)),a0=vec3(0.,-1.,0.);
-    vec3 off=p0-mix(H0,A0,tt);{float tw=ya*smoothstep(.4,.85,tt),c3=cos(tw),s3=sin(tw);off.xz=vec2(off.x*c3+off.z*s3,-off.x*s3+off.z*c3);}
+    vec3 va=A0-an;va=lzRot(vec3(va.x*cs+va.z*sn,va.y,-va.x*sn+va.z*cs),toe,rl);
+    vec3 A=mix(A0,Ta+va,u)+hop,Te=lzRot(a0,toe,rl);
+    vec3 P1=mix(mix(H0,A0,1./3.),vec3(-.028+sd*.29,.42,.09),u),P2=mix(mix(H0,A0,2./3.),A-Te*.17,u);
+    float tt=clamp((.3-p0.y)/.19,0.,1.),it=1.-tt;
+    vec3 C=it*it*it*H0+3.*it*it*tt*P1+3.*it*tt*tt*P2+tt*tt*tt*A,Tg=normalize(3.*it*it*(P1-H0)+6.*it*tt*(P2-P1)+3.*tt*tt*(A-P2)+vec3(0.,-1e-4,0.));
     /* the shin twists along its length into the shoe's turn, so it meets the shoe's own stub without pinching */
+    vec3 off=p0-mix(H0,A0,tt);{float tw=ya*smoothstep(.35,.78,tt),c3=cos(tw),s3=sin(tw);off.xz=vec2(off.x*c3+off.z*s3,-off.x*s3+off.z*c3);}
     vec3 kx=cross(a0,Tg);float sn2=length(kx),cs2=dot(a0,Tg);
     if(sn2>1e-4){kx/=sn2;off=off*cs2+cross(kx,off)*sn2+kx*dot(kx,off)*(1.-cs2);}
-    vec2 d=p0.xz-an.xz;
-    vec3 ps=vec3(an.x+d.x*cs+d.y*sn,p0.y,an.z-d.x*sn+d.y*cs)+(Ta-an)*u+hop;
+    vec3 d=p0-an;vec3 ps=Ta*u+an*(1.-u)+lzRot(vec3(d.x*cs+d.z*sn,d.y,-d.x*sn+d.z*cs),toe,rl)+hop;
     /* only the sock and shoe ride with the shoe; the shin above bends at the ankle */
     float fz=max(step(.9995,fm),smoothstep(.15,.125,p0.y));
     p=mix(p,mix(C+off,ps,fz),min(1.,leg*3.)*smoothstep(0.,.15,u));}
