@@ -65,7 +65,9 @@ function fpArmsTick(held){
   if(!FPA.arms.length)for(let i=0;i<2;i++){const a=new THREE.Mesh(new THREE.BufferGeometry(),ARM_M),k=new THREE.Mesh(a.geometry,INK_ARM);a.add(k);a.frustumCulled=k.frustumCulled=false;a.visible=false;vmCam.add(a);FPA.arms.push(a);}
   FPA.arms.forEach((a,i)=>{a.visible=!!h;if(!h)return;
     h.updateWorldMatrix(true,false);const w=UH_WRIST[i].clone().applyMatrix4(h.userData.local);h.localToWorld(w);vmCam.worldToLocal(w);
-    const s=UH_SHOULDER[i],m=w.clone().lerp(s,.5);m.y=Math.min(m.y,w.y)-.03;   // sag a little like a hose
+    const s=UH_SHOULDER[i],m=w.clone().lerp(s,.5),dir=w.clone().sub(s),dist=dir.length();dir.divideScalar(dist||1);
+    /* the elbow: out to the arm's own side and down, square to the arm; the shorter the reach, the more it bends (a soft rubber-hose curve, never a kink) */
+    const out=new V3(i===0?.75:-.75,-.62,.18);out.addScaledVector(dir,-out.dot(dir));if(out.lengthSq()>1e-6)out.normalize();m.addScaledVector(out,.035+Math.max(0,.46-dist)*.42);
     const g=new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(w.clone().addScaledVector(s.clone().sub(w).normalize(),-.006),m,s),16,.011,8,false);
     /* reshape the same tube every frame (same topology), instead of a new one each frame for the GPU to throw away */
     if(!a.geometry.attributes.position){a.geometry.dispose();a.geometry=g;a.children[0].geometry=g;return;}

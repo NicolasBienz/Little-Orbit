@@ -46,7 +46,7 @@ function pickVM(dt,held){const g=PICK.vm;if(PICK.mine)pickTick(dt);pickFxTick(dt
   const C=PICK.mine,t=C&&!C.tp?C.t:null,P=axePose(PICK_VM,t,_pv),bob=t==null?Math.sin(performance.now()/400)*.008:0;
   g.position.copy(P.p);g.position.y+=bob;g.position.x+=P.jit*.006;g.quaternion.copy(P.q);g.scale.setScalar(P.s);
   /* steer the point onto the rock wherever it is on screen */
-  if(t!=null){const T1=CH.up,T4=CH.up+CH.swing+CH.hold+CH.yank,w=t<T1?ease(t/T1):t<T4?1:1-ease((t-T4)/CH.settle);
+  if(t!=null&&C.H){const T1=CH.up,T4=CH.up+CH.swing+CH.hold+CH.yank,w=t<T1?ease(t/T1):t<T4?1:1-ease((t-T4)/CH.settle);
     const hd=_pk1.set(0,1,0).applyQuaternion(PICK_VM.hit.q).multiplyScalar(.215*PICK_VM.s.hit).add(_pk3.set(1,0,0).applyQuaternion(PICK_VM.hit.q).multiplyScalar(.1*PICK_VM.s.hit)).add(PICK_VM.hit.p),nd=_pk2.copy(C.H.p).project(camera);
     if(nd.z<1){const ty=Math.tan(vmCam.fov*Math.PI/360),d=-hd.z,tx=nd.x*ty*vmCam.aspect*d,tyy=nd.y*ty*d;
       g.position.x+=w*Math.max(-.16,Math.min(.12,tx-hd.x));g.position.y+=w*Math.max(-.12,Math.min(.16,tyy-hd.y));}}}
@@ -77,7 +77,7 @@ function pickMine(x){if(PICK.mine)return true;const T=treeObjOf(x.rec);if(!T?.o)
   PICK.mine={t:0,tp,face,x,key:T.k,o:T.o,H,hit:false,from,to};tone(260,480,.28,'sine',.03,.05);return true;}
 function pickTick(dt){const C=PICK.mine;C.t+=dt;
   if(C.to&&fp&&C.t<=CH.up+CH.swing+.02){const k=ease(Math.min(1,C.t/(CH.up+CH.swing)));fp.p.copy(C.from).lerp(C.to,k).normalize();}
-  if(!C.hit&&C.t>=CH.up+CH.swing){C.hit=true;pickImpact(C);}
+  if(!C.hit&&C.t>=CH.up+CH.swing-.05){C.hit=true;if(C.air)toolWhoosh();else pickImpact(C);}
   if(C.t>=CH.dur)PICK.mine=null;}
 function pickImpact(C){const{H,x,key,o}=C;
   /* a sharp crack of stone on stone */

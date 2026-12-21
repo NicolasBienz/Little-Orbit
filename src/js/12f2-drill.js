@@ -113,8 +113,8 @@ function drillEnd(ok){const C=DRILL.on;DRILL.on=null;drillSound(false);if(!ok||!
   R_[C.min]=(R_[C.min]||0)+n;C.rec.t0=Date.now();saveProfile();save();try{renderInv();}catch(e){}toast(`+${n} ${D.name.toLowerCase()}`,true);try{xpGain(8);}catch(e){}}
 function drillTick(dt,vmHeld){const held=fp?heldItem():null,vm=drillVM();
   vm.visible=vmHeld==='drill';const C=DRILL.on,now=performance.now()/1000;
-  if(C){C.t+=dt;if(!fp||held!=='drill'||C.t>DRILL_T){drillEnd(C.t>DRILL_T&&held==='drill');}}
-  const on=!!DRILL.on,k=on?Math.min(1,DRILL.on.t/.35):0,bite=on&&DRILL.on.t>.35;
+  if(C){C.t+=dt;const TT=C.air?.75:DRILL_T;if(!fp||held!=='drill'||C.t>TT){drillEnd(!C.air&&C.t>TT&&held==='drill');}}
+  const on=!!DRILL.on,k=on?Math.min(1,DRILL.on.t/.35):0,bite=on&&!DRILL.on.air&&DRILL.on.t>.35;
   /* the bit spins up, the drill pushes in and shakes while it bites */
   DRILL.spin=(DRILL.spin||0)+dt*(on?60:Math.max(0,(DRILL.spin2||0)));DRILL.spin2=on?60:Math.max(0,(DRILL.spin2||0)-dt*90);
   if(vm.visible){vm.userData.bit.rotation.x=DRILL.spin;const sh=bite?.006:0;vm.position.set(.3+(Math.random()-.5)*sh,-.33+Math.sin(now*2.2)*.006+(Math.random()-.5)*sh,-.55-.09*k);vm.rotation.z=bite?(Math.random()-.5)*.03:0;}
@@ -140,3 +140,11 @@ function drillSound(on){const A=audio();if(on){if(!A||!SET.vol||DRILL.snd)return
     mo.start();wh.start();ns.start();am.start();DRILL.snd={A,out,mo,wh,ns,am,ng};}
   else{const S=DRILL.snd;if(!S)return;DRILL.snd=null;const t=S.A.currentTime;S.out.gain.setTargetAtTime(0,t,.08);S.mo.frequency.setTargetAtTime(60,t,.15);S.wh.frequency.setTargetAtTime(300,t,.15);for(const n of[S.mo,S.wh,S.ns,S.am])try{n.stop(t+.6);}catch(e){}}}
 function drillSoundTick(on,bite){const S=DRILL.snd,t=S.A.currentTime;S.ng.gain.setTargetAtTime(bite?.11:0,t,.05);S.mo.frequency.setTargetAtTime(bite?150+Math.random()*25:190,t,.03);}
+
+/* ---- swinging a tool at nothing (a click with no tree, rock or vein to work on): the same swing, a whoosh, no hit ---- */
+function toolWhoosh(){try{noise(.24,1300,1.4,.12,'bandpass');tone(380,170,.22,'sine',.025);}catch(e){}}
+function toolAirSwing(){if(!fp||fp.inRocket||fp.dive||fp.sit)return;const h=heldItem();
+  if(h==='axe'&&AXE.tpl){if(!AXE.chop){AXE.chop={t:0,tp:!!fp.tp,face:0,air:true,hit:false};tone(300,520,.2,'sine',.02,.05);}return;}
+  if(h==='pickaxe'&&typeof PICK!=='undefined'&&PICK.tpl){if(!PICK.mine){PICK.mine={t:0,tp:!!fp.tp,face:0,air:true,hit:false};tone(260,480,.2,'sine',.02,.05);}return;}
+  if(h==='drill'){if(!DRILL.on){DRILL.on={t:0,air:true};drillSound(true);}return;}
+  if(h==='hammer'||h==='hoe'||h==='spear'){if(spearThrust<=0){spearThrust=.35;toolWhoosh();}}}

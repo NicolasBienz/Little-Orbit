@@ -61,17 +61,17 @@ function axeQ(H,E,out=new THREE.Quaternion()){const y=_ax.y.copy(H).normalize(),
 const vk=(p,H,E)=>({p:new V3(...p),q:axeQ(new V3(...H),new V3(...E))});
 /* first-person viewmodel (camera space: +x right, +y up, -z forward). Held low on the right, head up, edge forward. */
 const AXE_VM={idle:vk([.14,-.2,-.4],[.55,.75,-.38],[-.75,.5,-.3]),   // held across the body (replaced by the hands' grip, 12m)
-  up:vk([.12,-.14,-.42],[.35,.85,.4],[.3,.1,-.95]),               // wound up to the right: head up at the top right of the screen, edge forward
-  hit:vk([.08,-.19,-.32],[-.62,.18,-.76],[-.76,-.05,.62]),       // swept across right to left: the head bites into the trunk ahead
-  back:vk([0,-.21,-.34],[-.72,.3,-.62],[-.62,-.1,.75]),          // follow-through, pulled free to the left
+  up:vk([-.1,-.13,-.42],[-.35,.85,.4],[-.3,.1,-.95]),            // wound up to the left: head up at the top left of the screen, edge forward
+  hit:vk([-.04,-.19,-.33],[.62,.18,-.76],[.76,-.05,.62]),        // swept across left to right: the head bites into the trunk ahead
+  back:vk([.04,-.21,-.34],[.72,.3,-.62],[.62,-.1,.75]),          // follow-through, pulled free to the right
   /* sizes (cartoon): smaller while you just hold it, so it doesn't fill the screen; it pops up big as you wind up,
      stays big through the swing and shrinks back as it settles. off: shifts the resting pose a little down and right */
   s:{idle:.66,up:1.35,hit:1.3,back:1.15},off:new V3(.035,-.025,0)};
 /* third person (character space: +x = the character's left, +y up, +z forward). Right hand = -x. */
 const AXE_TP={idle:vk([-.31,.6,.1],[0,.82,.57],[0,-.57,.82]),
-  up:vk([-.44,1.02,-.04],[-.5,.74,-.45],[.6,.6,.15]),        // raised high over the right shoulder, clear of the big head
-  hit:vk([-.08,.8,.42],[.32,-.04,.95],[.95,0,-.3]),
-  back:vk([-.18,.78,.3],[.15,.2,.97],[1,0,-.15])};
+  up:vk([.3,1.0,-.02],[.5,.74,-.45],[-.6,.6,.15]),           // brought across to the left shoulder, clear of the big head (the swing goes left to right)
+  hit:vk([-.02,.8,.42],[-.32,-.04,.95],[-.95,0,-.3]),
+  back:vk([-.22,.78,.3],[-.15,.2,.97],[-1,0,-.15])};
 /* swing timing (seconds): wind up, swing, bite & hold, yank free, settle */
 const CH={up:.46,swing:.14,hold:.17,yank:.16,settle:.3};CH.dur=CH.up+CH.swing+CH.hold+CH.yank+CH.settle;
 const ease=k=>k*k*(3-2*k),easeIn=k=>k*k*k,easeOut=k=>1-Math.pow(1-k,3);
@@ -96,7 +96,7 @@ function axeVM(dt,held){AXE.shake*=Math.pow(.0005,dt);const g=AXE.vm;if(!g)retur
   const C=AXE.chop,t=C&&!C.tp?C.t:null,P=axePose(AXE_VM,t,_pv),bob=t==null?Math.sin(performance.now()/400)*.008:0;
   g.position.copy(P.p);g.position.y+=bob;g.position.x+=P.jit*.006;g.quaternion.copy(P.q);g.scale.setScalar(P.s);
   /* steer the bite onto the trunk wherever it is on screen: offset the whole arm toward it as the swing comes in */
-  if(t!=null){const T1=CH.up,T4=CH.up+CH.swing+CH.hold+CH.yank,w=t<T1?ease(t/T1):t<T4?1:1-ease((t-T4)/CH.settle);
+  if(t!=null&&C.H){const T1=CH.up,T4=CH.up+CH.swing+CH.hold+CH.yank,w=t<T1?ease(t/T1):t<T4?1:1-ease((t-T4)/CH.settle);
     const hd=_v9.set(0,1,0).applyQuaternion(AXE_VM.hit.q).multiplyScalar(.215*AXE_VM.s.hit).add(AXE_VM.hit.p),nd=_v10.copy(C.H.p).project(camera);
     if(nd.z<1){const ty=Math.tan(vmCam.fov*Math.PI/360),d=-hd.z,tx=nd.x*ty*vmCam.aspect*d,tyy=nd.y*ty*d;
       g.position.x+=w*Math.max(-.16,Math.min(.12,tx-hd.x));g.position.y+=w*Math.max(-.06,Math.min(.16,tyy-hd.y));}}}
@@ -114,7 +114,7 @@ function axeHand(T,i,hand){if(T!==TOON.av)return;const S=swingTP(),A=S.A,held=he
   const C=S.C,t=C&&C.tp?C.t:null,P=axePose(S.K,t,_pt);
   if(i===1){if(t!=null)hand.copy(P.p).add(_v[6].set(P.jit*.01,0,0));else hand.lerp(_v[6].copy(P.p),.5);
     A.position.copy(hand);A.quaternion.copy(P.q);}
-  else if(t!=null){/* free arm swings out for balance */const k=Math.min(1,t/CH.up);hand.lerp(_v[6].set(.36,.9-.15*k,.28),Math.min(1,t*3));}}
+  else if(t!=null){/* free arm swings out to the left and back for balance, out of the way of the swing */const k=Math.min(1,t/CH.up);hand.lerp(_v[6].set(.44,.78-.1*k,-.04),Math.min(1,t*3));}}
 function heldItemTP(){try{return heldItem();}catch(e){return null;}}
 
 /* ---------- chopping a pine: three bites fell it ---------- */
@@ -148,7 +148,7 @@ function axeChop(x){if(AXE.chop)return true;const T=treeObjOf(x.rec);if(!T?.o)re
   AXE.chop={t:0,tp,face,x,key:T.k,o:T.o,H,hit:false,from,to};tone(300,520,.28,'sine',.03,.05);return true;}
 function axeTick(dt){const C=AXE.chop;C.t+=dt;
   if(C.to&&fp&&C.t<=CH.up+CH.swing+.02){const k=ease(Math.min(1,C.t/(CH.up+CH.swing)));fp.p.copy(C.from).lerp(C.to,k).normalize();}
-  if(!C.hit&&C.t>=CH.up+CH.swing){C.hit=true;axeImpact(C);}
+  if(!C.hit&&C.t>=CH.up+CH.swing-.05){C.hit=true;if(C.air)toolWhoosh();else axeImpact(C);}
   if(C.t>=CH.dur)AXE.chop=null;}
 function axeImpact(C){const{H,x,key,o}=C;
   sfx('chop');noise(.06,2600,1,.25,'highpass');AXE.shake=.03;
