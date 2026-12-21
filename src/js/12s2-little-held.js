@@ -27,10 +27,10 @@ function littleHandR(T,out,q){const U=T.U,S=LITTLE.S,ph=U.uPh.value,amp=U.uAmp.v
   let[x,y,z]=LH_GLOVE;const th=-U.uAbR.value-(.38+bob)*walk-(2.5*jr+1.9*jf+.25*jf*Math.sin(U.uT.value*21));
   {const dx=x+.15,dy=y-.56;x=-.15+dx*Math.cos(th)-dy*Math.sin(th);y=.56+dx*Math.sin(th)+dy*Math.cos(th);}
   const rx=a=>{const yy=y-.56,zz=z;y=.56+yy*Math.cos(a)-zz*Math.sin(a);z=yy*Math.sin(a)+zz*Math.cos(a);};
-  const pr=U.uRun.value*amp*(1.1*s-.25),pi=U.uPiR.value,sw=s*.22*walk;
-  rx(-pr);rx(-pi);z+=.35*walk*.12;rx(sw);
+  const pr=U.uRun.value*amp*(1.1*s-.25),pi=U.uPiR.value;
+  rx(-pr);rx(-pi);z+=.35*walk*.12;
   out.set(x*S,y*S-.5*S,z*S);
-  if(q){q.setFromAxisAngle(_lh.z,th);_lh.qa.setFromAxisAngle(_lh.x,-pr-pi+sw);q.premultiply(_lh.qa);}
+  if(q){q.setFromAxisAngle(_lh.z,th);_lh.qa.setFromAxisAngle(_lh.x,-pr-pi);q.premultiply(_lh.qa);}
   return out;}
 /* the models, one set per avatar (built when first held) */
 function lhInk(g){g.updateMatrixWorld(true);toolInk(g);return g;}
