@@ -43,7 +43,7 @@ function makeNoirWorld(){const size=26,s={v:2,noirV:1,size,theme:'noir',name:'In
 /* ---- the worlds you can fly between ---- */
 const WORLDS={pip:{name:FRIEND.planet,pos:MINI_POS,req:1,key:FKEY,load:friendState,dur:10},noir:{name:'Inkwell',pos:NOIR_POS,req:1,key:NKEY,load:noirState,dur:15},
   store:{name:'Intergalactic Corner Store',pos:STORE_POS,req:1,key:SKEY,load:storeState,dur:14},
-  sparta:{name:'?',pos:SPARTA_POS,req:1,key:SPKEY,load:spartaState,dur:18},
+  sparta:{name:'War Zone',pos:SPARTA_POS,req:1,key:SPKEY,load:spartaState,dur:18},
   mining:{name:'Mining facilities',pos:MINING_POS,req:1,key:MKEY,load:miningState,dur:14}};/* hills and caves (13g) *//* Sparta (13f): made anew on every visit *//* the desert city (13c), open to everyone */
 /* ---- your new home: a planet made to order with the rocket's planet scanner (from rocket level 1, while you have no home yet; how big depends on the level, see maxPlanet) ---- */
 const HKEY='neon-orbit-newhome-v1';
@@ -375,7 +375,7 @@ const STORY_WORLDS=[
   {id:'mecharis',name:'Mecharis',c:['#c8d0d8','#3a4450'],blurb:'A planet of machines: gears, pipes and robots that never stop working.'},
   {id:'mining',name:'Mining facilities',c:['#ff8a3c','#3a2a1e'],blurb:'A rocky world of hills, with caves running underneath them and crystals glowing in the dark.',live:true},
   {id:'forest',name:'Forbidden Forest',c:['#4ad06a','#102a18'],blurb:'Giant dark trees and glowing eyes in the shadows. Nobody who goes in says much about it.'},
-  {id:'sparta',name:'?',c:['#9aa0b0','#2a2433'],blurb:'Distress call detected',live:true}];
+  {id:'sparta',name:'War Zone',c:['#9aa0b0','#2a2433'],blurb:'Distress call detected',live:true}];
 /* unlocks made under the old placeholder names carry over to the new worlds */
 {const OLD={mosslight:'forest',cinderpeak:'mining',frostbell:'trading',saltwind:'sparta',coralune:'atlantis',gearwood:'mecharis'};
   if(Array.isArray(profile.story)&&profile.story.some(id=>OLD[id])){profile.story=profile.story.map(id=>OLD[id]||id);try{saveProfile();}catch(e){}}}

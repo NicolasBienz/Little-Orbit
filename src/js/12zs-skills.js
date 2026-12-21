@@ -6,6 +6,8 @@
    the one before it in its branch. House things are always free. profile.xp, profile.skills {id:1} (saved with the
    profile). Items with a .skill only show in the build menu once it's unlocked (avail in 04) */
 var SKILL_TREES=[
+  {id:'warzone',name:'War Zone',col:'#d8463a',soon:true,nodes:[]},
+  {id:'atlantis',name:'Atlantis',col:'#3ec8d8',soon:true,nodes:[]},
   {id:'factory',name:'Factory',col:'#e0873a',nodes:[
     {id:'f1',name:'Crates & sacks',cost:1,items:['fcrate','fpallet'],desc:'Wooden crates and a pallet of sacks'},
     {id:'f2',name:'Pipes & gauges',cost:1,items:['fpipes','fgauge'],desc:'A stack of pipes and a panel of twitching gauges'},
@@ -93,7 +95,8 @@ function portLoop(){const el=$('skills');if(!el||el.hidden){PORT.raf=0;return;}P
    gold paths, the cheap decorations close in, the machines that earn far out, the biggest at the end. Faint paths and dots
    between the branches are only decoration. Drag to pan, wheel to zoom, hover for details, click to unlock ---- */
 var SKV={x:0,y:0,s:1,fit:true,drag:null,hov:null};
-const SK_ANG={factory:-150,city:-90,mining:-30,magic:30,cartoon:150},SK_RC=150;
+/* round the circle clockwise from the top: Mining, Factory, Neon City, Cartoon, Magic, War Zone, Atlantis (the user's order) */
+const SK_ANG={},SK_RC=150;['mining','factory','city','cartoon','magic','warzone','atlantis'].forEach((k,i)=>SK_ANG[k]=-90+i*360/7);
 function skLayout(){const L={nodes:[],links:[],sockets:[]};
   for(const T of SKILL_TREES){const a0=(SK_ANG[T.id]??0)*Math.PI/180,dir=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
     const sock=dir(a0,SK_RC+4);L.sockets.push({T,x:sock[0],y:sock[1],a:a0});let prev={x:sock[0],y:sock[1],sock:true};const n=T.nodes.length;
@@ -119,7 +122,7 @@ function skArt(){if(SK_ART)return SK_ART;const S=512,c=document.createElement('c
   SK_ART=c.toDataURL('image/jpeg',.9);return SK_ART;}
 function skEl(){let el=$('skills');if(el)return el;el=document.createElement('section');el.id='skills';el.hidden=true;el.setAttribute('aria-label','Skill tree');
   el.innerHTML='<svg id="skSvg" xmlns="http://www.w3.org/2000/svg"></svg><header class="skTop"><h2>Skill tree</h2><div id="skLvl"></div><button id="skFit" title="Show the whole tree">Fit</button><button id="skX">Close</button></header>'
-    +'<div id="skTip" hidden></div><p class="skNote">Earn XP by building, chopping, mining, farming and crafting: every level gives a skill point. Each branch starts at the circle and gets more useful the further out you go; each skill needs the one before it. Drag to look around, wheel to zoom.</p>';
+    +'<div id="skTip" hidden></div>';
   document.body.appendChild(el);$('skX').onclick=skClose;$('skFit').onclick=()=>{SKV.fit=true;skView();};
   const sv=$('skSvg');
   sv.addEventListener('click',e=>{if(SKV.moved)return;const b=e.target.closest('[data-sk]');if(b)skillBuy(b.dataset.sk);});
@@ -168,7 +171,8 @@ function skRender(){const el=skEl();if(el.hidden)return;const{L,into,need}=xpLev
   for(const S of LY.sockets){const x=S.x,y=S.y,col=S.T.col,any=S.T.nodes.some(n=>skillHas(n.id));
     o.push(`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(S.a*180/Math.PI+90).toFixed(1)})"><path d="M0 -22 L14 -6 L22 0 L14 6 L0 22 L-14 6 L-22 0 L-14 -6 Z" fill="#120d06" stroke="url(#skGold)" stroke-width="3"/>
       <circle r="8" fill="${any?col:'#2a2418'}" ${any?'filter="url(#skGlow)"':''} stroke="#e8c770" stroke-width="2"/></g>`);
-    const lastR=SK_RC+92+(S.T.nodes.length-1)*86+62,tx=Math.cos(S.a)*lastR,ty=Math.sin(S.a)*lastR;o.push(`<text x="${tx.toFixed(1)}" y="${(ty+4).toFixed(1)}" class="skBranch" fill="${col}" text-anchor="middle">${S.T.name.toUpperCase()}</text>`);}
+    const lastR=S.T.soon?SK_RC+150:SK_RC+92+(S.T.nodes.length-1)*86+62,tx=Math.cos(S.a)*lastR,ty=Math.sin(S.a)*lastR;o.push(`<text x="${tx.toFixed(1)}" y="${(ty+4).toFixed(1)}" class="skBranch" fill="${col}" text-anchor="middle">${S.T.name.toUpperCase()}</text>`);
+    if(S.T.soon)o.push(`<text x="${tx.toFixed(1)}" y="${(ty+24).toFixed(1)}" class="skLbl" text-anchor="middle" opacity=".7">coming soon</text>`);}
   /* the skills */
   LY.nodes.forEach((P,i)=>{const N=P.N,has=skillHas(N.id),open=!N.prev||skillHas(N.prev),can=open&&!has&&pts>=N.cost,r=[15,20,26][P.big],it=N.items.map(k=>ITEM_BY[k]).find(q=>q&&q.icon),col=P.T.col;
     o.push(`<g class="skN ${has?'own':open?'open':'shut'}${can?' can':''}" data-sk="${N.id}" tabindex="0" role="button" aria-label="${N.name}${has?', unlocked':''}">`);
