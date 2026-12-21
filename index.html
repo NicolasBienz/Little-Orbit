@@ -4883,7 +4883,7 @@ function harvest(x){const d=x.def,R_=profile.res,now=Date.now(),t=x.rec.type;
 function noNature(st){return !!(st&&st.storeV);}
 function genNature(st){if(noNature(st)){st.nature=1;st.loose=1;return;}const R0=(st.size||20)/2,keepR=R;R=R0;
   try{const things=Object.values(st.items).filter(x=>!x.lot).map(x=>[new V3(...x.p),RAD[x.type]||.8]),lots=Object.values(st.lots||{}).map(prepLot);
-    const want=[['pine',Math.min(60,Math.round(R0*R0*.09))],['boulder',Math.min(40,Math.round(R0*R0*.05))]];let n=0;
+    const mul=st.lush||1,want=[['pine',Math.round(Math.min(60,Math.round(R0*R0*.09))*mul)],['boulder',Math.round(Math.min(40,Math.round(R0*R0*.05))*mul)]];/* st.lush: New Home has 3× the trees, rocks and plants */let n=0;
     for(const[type,count0]of want){let made=0;const count=count0-Object.values(st.items).filter(x=>x.type===type&&isWild(x)).length;/* a top-up only adds what's missing */for(let k=0;k<count*30&&made<count;k++){const d=new V3().randomDirection(),r=RAD[type];
       if(waterDist(d,st.water)<r+.6)continue;if(lots.some(F=>insideLot(F,d,r+.5)))continue;if(things.some(([p,rr])=>d.distanceTo(p)*R0<r+rr+.3))continue;
       const f=new V3().randomDirection();f.addScaledVector(d,-f.dot(d)).normalize();st.items['w'+Date.now().toString(36)+(n++)]={type,p:d.toArray(),f:f.toArray(),t0:Date.now()-1e7};things.push([d,r]);made++;}}
@@ -7008,7 +7008,7 @@ function makePlant(rec){const v=rec?.v??0,sc=rec?.sc||1;
 /* scatter plants over a planet in little patches, clear of water, lots and other things */
 function genPlants(st,have=0){if(noNature(st)){st.plants=1;return;}const R0=(st.size||20)/2,keepR=R;R=R0;let n=have;/* have: wild plants already there (a top-up) */
   try{const things=Object.values(st.items).filter(x=>!x.lot).map(x=>[new V3(...x.p),RAD[x.type]||.8]),lots=Object.values(st.lots||{}).map(prepLot);
-    const patches=Math.min(60,Math.round(R0*R0*.09));
+    const patches=Math.round(Math.min(60,Math.round(R0*R0*.09))*(st.lush||1));
     for(let k=0;k<patches*20&&n<patches*5;k++){const c=new V3().randomDirection();if(waterDist(c,st.water)<1)continue;
       const v0=Math.floor(Math.random()*5),cnt=3+Math.floor(Math.random()*4);
       for(let q=0;q<cnt;q++){const t=new V3().randomDirection();t.addScaledVector(c,-t.dot(c)).normalize();const d=c.clone().applyAxisAngle(new V3().crossVectors(c,t).normalize(),Math.random()*1.6/R0);
@@ -9720,9 +9720,12 @@ const HKEY='neon-orbit-newhome-v1';
 function newHomeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(HKEY)||'null'));}catch(e){}
   const c=typeof cloudMeta!=='undefined'&&cloudMeta.nhome;if(c&&(!st||(c.savedAt||0)>(st.savedAt||0))){try{const cs=fixUp(JSON.parse(c.data));if(cs){st=cs;try{localStorage.setItem(HKEY,c.data);}catch(e){}}}catch(e){}}
   if(!st&&profile.newHome){st=makeNewHome(profile.newHome);st.savedAt=0;st.remade=1;try{localStorage.setItem(HKEY,JSON.stringify(st));}catch(e){}}
+  /* New Home grows 3× the trees, rocks and bushes (the user's wish): an older New Home is topped up once, round what's built */
+  if(st&&!st.lushV){const keepR=R;try{st.lush=3;st.lushV=1;genNature(st);const have=Object.values(st.items).filter(x=>x.type==='wplant').length;genPlants(st,have);
+      localStorage.setItem(HKEY,JSON.stringify(st));}catch(e){console.warn('lush',e);}finally{R=keepR;}}
   return st;}
 function makeNewHome(o){const size=Math.round(o.size),R0=size/2,keepR=R;
-  const s={v:2,size,theme:'earth',name:o.name,credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[],rivers:[],target:o.water/100}};
+  const s={v:2,size,theme:'earth',name:o.name,credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[],rivers:[],target:o.water/100},lush:3,lushV:1};
   R=R0;try{genWater(s);genNature(s);genPlants(s);}finally{R=keepR;}return s;}
 function registerNewHome(){const H=profile.newHome;if(!H)return;WORLDS.nhome={name:H.name,pos:new V3(...H.pos),req:1,key:HKEY,load:newHomeState,dur:12};}
 registerNewHome();

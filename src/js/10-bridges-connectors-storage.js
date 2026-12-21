@@ -292,7 +292,7 @@ function harvest(x){const d=x.def,R_=profile.res,now=Date.now(),t=x.rec.type;
 function noNature(st){return !!(st&&st.storeV);}
 function genNature(st){if(noNature(st)){st.nature=1;st.loose=1;return;}const R0=(st.size||20)/2,keepR=R;R=R0;
   try{const things=Object.values(st.items).filter(x=>!x.lot).map(x=>[new V3(...x.p),RAD[x.type]||.8]),lots=Object.values(st.lots||{}).map(prepLot);
-    const want=[['pine',Math.min(60,Math.round(R0*R0*.09))],['boulder',Math.min(40,Math.round(R0*R0*.05))]];let n=0;
+    const mul=st.lush||1,want=[['pine',Math.round(Math.min(60,Math.round(R0*R0*.09))*mul)],['boulder',Math.round(Math.min(40,Math.round(R0*R0*.05))*mul)]];/* st.lush: New Home has 3× the trees, rocks and plants */let n=0;
     for(const[type,count0]of want){let made=0;const count=count0-Object.values(st.items).filter(x=>x.type===type&&isWild(x)).length;/* a top-up only adds what's missing */for(let k=0;k<count*30&&made<count;k++){const d=new V3().randomDirection(),r=RAD[type];
       if(waterDist(d,st.water)<r+.6)continue;if(lots.some(F=>insideLot(F,d,r+.5)))continue;if(things.some(([p,rr])=>d.distanceTo(p)*R0<r+rr+.3))continue;
       const f=new V3().randomDirection();f.addScaledVector(d,-f.dot(d)).normalize();st.items['w'+Date.now().toString(36)+(n++)]={type,p:d.toArray(),f:f.toArray(),t0:Date.now()-1e7};things.push([d,r]);made++;}}
