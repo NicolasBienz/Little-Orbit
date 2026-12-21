@@ -9280,7 +9280,9 @@ function orbAll(){const key=ORB_ORDER.map(id=>{const b=orbBase(id);return b?b.to
     /* keep 110 m (more for the big city) between any two circles */const gap=q=>(id==='store'||q.id==='store')?240:110;
     for(let k=0;k<20&&used.some(q=>Math.abs(q.r-r)<gap(q));k++)r+=60;used.push({id,r});
     const h=Math.sin((i+1)*91.7)*43758.5453%1,ax=new V3(Math.sin(i*2.3+.4)*.22,1,Math.cos(i*1.7+.9)*.22).normalize();
-    L[id]={r,ph:Math.atan2(d.z,d.x),y:d.y,T:ORB.T0*Math.pow(r/360,1.5),spinT:ORB_SPIN[id]||480,ax,s0:Math.abs(h)*6.283};});
+    /* where on its orbit each world is: spread round by the golden angle (the old fixed positions all sat on one side of the sun,
+       so every planet started bunched together on the same side) */
+    L[id]={r,ph:i*2.39996323+.7,y:d.y,T:ORB.T0*Math.pow(r/360,1.5),spinT:ORB_SPIN[id]||480,ax,s0:Math.abs(h)*6.283};});
   ORB.list=L;ORB.key=key;return L;}
 function orbPos(id,t=orbNow()){const o=orbAll()[id];if(!o)return ORB.S.clone();const a=o.ph+2*Math.PI*t/o.T;return new V3(ORB.S.x+o.r*Math.cos(a),ORB.S.y+o.y,ORB.S.z+o.r*Math.sin(a));}
 function orbRel(id,t=orbNow()){let cur='home';try{cur=here();}catch(e){}if(id===cur)return new V3();return orbPos(id,t).sub(orbPos(cur,t));}
