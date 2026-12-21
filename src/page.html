@@ -24,12 +24,11 @@
   </div>
 </header>
 
-<div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><span class="mh"><button id="diaryBtn" title="Your Diary of planets, creatures and tools (J)">Diary</button><button id="mainMenu" title="Back to the title screen">Main menu</button><button id="unstuck" title="Move you to the nearest free spot">Unstuck</button></span></header>
-<div id="menuTabs" role="tablist"><button role="tab" data-m="set" aria-selected="true">Settings</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button></div>
+<div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><div id="menuTabs" role="tablist"><button role="tab" data-m="set" aria-selected="true">Settings</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button></div><span class="mh"><button id="diaryBtn" title="Your Diary of planets, creatures and tools (J)">Diary</button><button id="mainMenu" title="Back to the title screen">Return to Main Menu</button></span></header>
 <div id="achList" hidden></div>
 <div id="menuSet"><label>Volume <output id="oVol"></output><input id="sVol" type="range" min="0" max="100" step="1"></label>
-<label>Field of view: open ground <output id="oFov"></output><input id="sFov" type="range" min="55" max="130" step="1"></label>
-<label>Field of view: on a lot <output id="oFovL"></output><input id="sFovL" type="range" min="55" max="130" step="1"></label>
+<label>FOV: Outside <output id="oFov"></output><input id="sFov" type="range" min="55" max="130" step="1"></label>
+<label>FOV: Inside <output id="oFovL"></output><input id="sFovL" type="range" min="55" max="130" step="1"></label>
 <label>Mouse sensitivity <output id="oSens"></output><input id="sSens" type="range" min="20" max="250" step="5"></label>
 <label>Graphics quality <select id="sGfx"><option value="low">Low: no shadows, fastest</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra: sharpest shadows, most lamps</option></select></label>
 <label class="chk"><input id="sHex" type="checkbox"> Show a hexagon grid on the ground in building mode <span class="mnote">(G)</span></label>
@@ -88,7 +87,7 @@
     <dt><kbd>Esc</kbd></dt><dd>Cancel what you're doing, or open this menu</dd>
   </dl>
 </section>
-<footer class="mfoot"><button id="menuX">Resume</button></footer>
+<footer class="mfoot"><button id="unstuck" title="Move you to the nearest free spot">Unstuck</button><button id="menuX">Resume</button></footer>
 </section></div>
 <div id="toast" role="status"></div>
 <div id="hotbar" aria-label="Hotbar"></div><div id="hotbarName"></div>
