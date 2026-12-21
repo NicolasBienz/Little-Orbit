@@ -260,7 +260,7 @@ body.rkout #rdot{display:none!important}
 body.rkout #rhint{display:none!important}
 
 /* the logo: a little cartoon "little", and "Orbit" whose O has a rocket circling it */
-.tiLogo{display:flex;flex-direction:column;align-items:flex-start;line-height:1;font-size:clamp(52px,8vw,104px);color:var(--ink);text-shadow:none}
+.tiLogo{display:flex;flex-direction:column;align-items:flex-start;line-height:1;font-size:clamp(78px,min(12vw,20vh),156px);color:var(--ink);text-shadow:none}
 .tiLittle{display:flex;gap:.01em;margin:0 0 -.12em .12em;font-family:"Fredoka","Baloo 2","Arial Rounded MT Bold","Comic Sans MS","Chalkboard SE",system-ui,sans-serif;font-weight:900;font-size:.42em;color:#ffd24a;
   -webkit-text-stroke:.09em #1a1206;paint-order:stroke fill;filter:drop-shadow(0 .06em 0 #1a1206)}
 .tiLittle span{display:inline-block;animation:tiBob 2.4s ease-in-out infinite}

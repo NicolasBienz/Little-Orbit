@@ -2,7 +2,7 @@
 :root{--ink2:#14112b;--cartoon:"Fredoka","Baloo 2","Arial Rounded MT Bold",system-ui,sans-serif}
 
 /* ---- title screen ---- */
-.tiNav{gap:14px;padding:4px 0 10px;align-items:stretch;width:max-content}
+.tiNav{gap:14px;padding:4px 0 10px;align-items:stretch;width:max-content;zoom:.75}
 .tiNav button{--ac:#19f0ff;position:relative;display:flex;align-items:center;gap:14px;min-width:320px;min-height:60px;margin:0;padding:6px 64px 6px 8px;
   text-align:left;font-family:var(--cartoon);font-size:23px;font-weight:600;letter-spacing:.01em;color:#fff;text-shadow:0 2px 0 #14112b;
   background:
