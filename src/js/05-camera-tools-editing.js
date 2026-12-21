@@ -86,7 +86,11 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     if(!scope){const ft=fpFovNow();if(Math.abs(camera.fov-ft)>.01){camera.fov+=(ft-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}}
     if(!fp.up)fp.up=fp.p.clone();fp.up.lerp(upT,Math.min(1,dt*5)).normalize();const U=fp.up;
     const fh=fp.f.clone().addScaledVector(U,-fp.f.dot(U)).normalize();
-    const eye=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,EYE-(fp.sit?.55:0)),look=fh.clone().multiplyScalar(Math.cos(fp.pitch)).addScaledVector(U,Math.sin(fp.pitch));tpEye.copy(eye);
+    /* meditating (Esc menu) in first person: the eye rides up and down with his head as he floats and sits cross-legged, so the
+       view stays at his eye level and never ends up inside his body */
+    let zEye=0;if(typeof ZEN!=='undefined'&&TOON.av&&TOON.av.head&&!fp.tp){const T=TOON.av,hw=T.head.getWorldPosition(new V3()),base=fp.p.clone().multiplyScalar(R+fp.y),hu=hw.sub(base).dot(U);
+      if(!(ZEN.k>0)||(T.hRest==null&&ZEN.e<.12))T.hRest=hu;else if(T.hRest!=null)zEye=(hu-T.hRest)*Math.min(1,ZEN.e*4);}
+    const eye=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,EYE-(fp.sit?.55:0)+zEye),look=fh.clone().multiplyScalar(Math.cos(fp.pitch)).addScaledVector(U,Math.sin(fp.pitch));tpEye.copy(eye);
     if(fp.emote!=null){const fwd=fh.clone(),k=Math.min(1,fp.emote*4,(2.45-fp.emote)*4),back=eye.clone().addScaledVector(look,-3.4).addScaledVector(U,.45),front=eye.clone().addScaledVector(fwd,1.55).addScaledVector(U,-.15);
       camera.position.copy(back.lerp(front,k*k*(3-2*k)));camera.up.copy(U);camera.lookAt(eye.clone().addScaledVector(U,-.28));}
     else if(fp.tp){/* from behind, or (fp.front) out in front looking back at your face; looking up or down swings it round you */const cp=fp.front&&!fp.inRocket?eye.clone().addScaledVector(fh,3*Math.cos(fp.pitch)).addScaledVector(U,.3-3*Math.sin(fp.pitch)):eye.clone().addScaledVector(look,-3.4).addScaledVector(U,.45),cd=cp.clone().normalize(),minH=R+Math.max(groundH(cd),-.35)+.35;if(cp.length()<minH)cp.setLength(minH);

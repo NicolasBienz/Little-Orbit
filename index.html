@@ -2494,7 +2494,11 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     if(!scope){const ft=fpFovNow();if(Math.abs(camera.fov-ft)>.01){camera.fov+=(ft-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}}
     if(!fp.up)fp.up=fp.p.clone();fp.up.lerp(upT,Math.min(1,dt*5)).normalize();const U=fp.up;
     const fh=fp.f.clone().addScaledVector(U,-fp.f.dot(U)).normalize();
-    const eye=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,EYE-(fp.sit?.55:0)),look=fh.clone().multiplyScalar(Math.cos(fp.pitch)).addScaledVector(U,Math.sin(fp.pitch));tpEye.copy(eye);
+    /* meditating (Esc menu) in first person: the eye rides up and down with his head as he floats and sits cross-legged, so the
+       view stays at his eye level and never ends up inside his body */
+    let zEye=0;if(typeof ZEN!=='undefined'&&TOON.av&&TOON.av.head&&!fp.tp){const T=TOON.av,hw=T.head.getWorldPosition(new V3()),base=fp.p.clone().multiplyScalar(R+fp.y),hu=hw.sub(base).dot(U);
+      if(!(ZEN.k>0)||(T.hRest==null&&ZEN.e<.12))T.hRest=hu;else if(T.hRest!=null)zEye=(hu-T.hRest)*Math.min(1,ZEN.e*4);}
+    const eye=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,EYE-(fp.sit?.55:0)+zEye),look=fh.clone().multiplyScalar(Math.cos(fp.pitch)).addScaledVector(U,Math.sin(fp.pitch));tpEye.copy(eye);
     if(fp.emote!=null){const fwd=fh.clone(),k=Math.min(1,fp.emote*4,(2.45-fp.emote)*4),back=eye.clone().addScaledVector(look,-3.4).addScaledVector(U,.45),front=eye.clone().addScaledVector(fwd,1.55).addScaledVector(U,-.15);
       camera.position.copy(back.lerp(front,k*k*(3-2*k)));camera.up.copy(U);camera.lookAt(eye.clone().addScaledVector(U,-.28));}
     else if(fp.tp){/* from behind, or (fp.front) out in front looking back at your face; looking up or down swings it round you */const cp=fp.front&&!fp.inRocket?eye.clone().addScaledVector(fh,3*Math.cos(fp.pitch)).addScaledVector(U,.3-3*Math.sin(fp.pitch)):eye.clone().addScaledVector(look,-3.4).addScaledVector(U,.45),cd=cp.clone().normalize(),minH=R+Math.max(groundH(cd),-.35)+.35;if(cp.length()<minH)cp.setLength(minH);
@@ -4177,13 +4181,18 @@ function renderMap(){if(!fp)return;const el=$('minimap'),r=el.getBoundingClientR
   if(!MAPRT.rt||MAPRT.rt.width!==W||MAPRT.rt.height!==H){if(MAPRT.rt)MAPRT.rt.dispose();MAPRT.rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType});MAPRT.n=0;
     if(!MAPRT.q){MAPRT.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({depthTest:false,depthWrite:false}));MAPRT.s=new THREE.Scene();MAPRT.s.add(MAPRT.q);MAPRT.c=new THREE.OrthographicCamera(-1,1,1,-1,0,1);}MAPRT.q.material.map=MAPRT.rt.texture;MAPRT.q.material.needsUpdate=true;}
   if((MAPRT.n++)%4===0){const cv=clouds.visible,av=atmo.visible,pv=pinG.visible;clouds.visible=atmo.visible=pinG.visible=false;const prev=renderer.getRenderTarget();
-    renderer.setRenderTarget(MAPRT.rt);renderer.render(scene,mapCam);renderer.setRenderTarget(prev);clouds.visible=cv;atmo.visible=av;pinG.visible=pv;}
+    const back=mapHzShow(sz);renderer.setRenderTarget(MAPRT.rt);renderer.render(scene,mapCam);renderer.setRenderTarget(prev);for(const o of back)o.visible=false;clouds.visible=cv;atmo.visible=av;pinG.visible=pv;}
   const x=r.left+bw,y=innerHeight-(r.top+bw)-h,ac=renderer.autoClear;renderer.autoClear=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(MAPRT.s,MAPRT.c);
   renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);renderer.autoClear=ac;
   const box=$('mmPins'),L=pinList();if(box.childElementCount!==L.length)box.innerHTML=L.map(q=>`<div class="mmPin${q.icon?' e':''}" style="background:${pinCol(q)}">${q.icon||''}</div>`).join('');
   L.forEach((q,i)=>{const d=new V3(...q.p).normalize(),v=d.clone().multiplyScalar(R).project(mapCam);let px=v.x,py=v.y;const far=d.dot(fp.p)<0,m=Math.max(Math.abs(px),Math.abs(py))/.9;
     if(far||m>1){const t=Math.hypot(px,py)||1;const dir2=far?[px/t||0,py/t||1]:[px,py];const k=.9/Math.max(Math.abs(dir2[0]),Math.abs(dir2[1]));px=dir2[0]*k;py=dir2[1]*k;}
     const e=box.children[i];e.classList.toggle('edge',far||m>1);e.style.left=((px+1)/2*w)+'px';e.style.top=((1-py)/2*h)+'px';});}
+/* the map shows what's built as it is: things the main view leaves out because they're past your horizon or far off (hzItems)
+   are drawn in the map's small picture only, just for that render, if they're inside the map's square */
+function mapHzShow(sz){const out=[];if(typeof HZ_ITEMS_ON==='undefined'||!HZ_ITEMS_ON)return out;const lim=Math.cos(Math.min(Math.PI,sz*1.5/R));
+  for(const m of[objs.items,objs.walls,objs.floors,objs.lots])for(const o of m.values()){const U=o.userData;if(!U.hzOff||o.visible||!U.hzD)continue;if(U.hzD.dot(fp.p)<lim)continue;o.visible=true;out.push(o);}
+  return out;}
 /* ---------- winged alien fish: they swim in lakes and rivers, sometimes leap and glide on little dragon wings ---------- */
 const fishG=new THREE.Group();scene.add(fishG);let fishes=[],fishSig='';
 /* crimson (as painted), green with golden wings, light blue with violet wings, purple with magenta wings */

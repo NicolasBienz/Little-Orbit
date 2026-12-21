@@ -273,13 +273,18 @@ function renderMap(){if(!fp)return;const el=$('minimap'),r=el.getBoundingClientR
   if(!MAPRT.rt||MAPRT.rt.width!==W||MAPRT.rt.height!==H){if(MAPRT.rt)MAPRT.rt.dispose();MAPRT.rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType});MAPRT.n=0;
     if(!MAPRT.q){MAPRT.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({depthTest:false,depthWrite:false}));MAPRT.s=new THREE.Scene();MAPRT.s.add(MAPRT.q);MAPRT.c=new THREE.OrthographicCamera(-1,1,1,-1,0,1);}MAPRT.q.material.map=MAPRT.rt.texture;MAPRT.q.material.needsUpdate=true;}
   if((MAPRT.n++)%4===0){const cv=clouds.visible,av=atmo.visible,pv=pinG.visible;clouds.visible=atmo.visible=pinG.visible=false;const prev=renderer.getRenderTarget();
-    renderer.setRenderTarget(MAPRT.rt);renderer.render(scene,mapCam);renderer.setRenderTarget(prev);clouds.visible=cv;atmo.visible=av;pinG.visible=pv;}
+    const back=mapHzShow(sz);renderer.setRenderTarget(MAPRT.rt);renderer.render(scene,mapCam);renderer.setRenderTarget(prev);for(const o of back)o.visible=false;clouds.visible=cv;atmo.visible=av;pinG.visible=pv;}
   const x=r.left+bw,y=innerHeight-(r.top+bw)-h,ac=renderer.autoClear;renderer.autoClear=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(MAPRT.s,MAPRT.c);
   renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);renderer.autoClear=ac;
   const box=$('mmPins'),L=pinList();if(box.childElementCount!==L.length)box.innerHTML=L.map(q=>`<div class="mmPin${q.icon?' e':''}" style="background:${pinCol(q)}">${q.icon||''}</div>`).join('');
   L.forEach((q,i)=>{const d=new V3(...q.p).normalize(),v=d.clone().multiplyScalar(R).project(mapCam);let px=v.x,py=v.y;const far=d.dot(fp.p)<0,m=Math.max(Math.abs(px),Math.abs(py))/.9;
     if(far||m>1){const t=Math.hypot(px,py)||1;const dir2=far?[px/t||0,py/t||1]:[px,py];const k=.9/Math.max(Math.abs(dir2[0]),Math.abs(dir2[1]));px=dir2[0]*k;py=dir2[1]*k;}
     const e=box.children[i];e.classList.toggle('edge',far||m>1);e.style.left=((px+1)/2*w)+'px';e.style.top=((1-py)/2*h)+'px';});}
+/* the map shows what's built as it is: things the main view leaves out because they're past your horizon or far off (hzItems)
+   are drawn in the map's small picture only, just for that render, if they're inside the map's square */
+function mapHzShow(sz){const out=[];if(typeof HZ_ITEMS_ON==='undefined'||!HZ_ITEMS_ON)return out;const lim=Math.cos(Math.min(Math.PI,sz*1.5/R));
+  for(const m of[objs.items,objs.walls,objs.floors,objs.lots])for(const o of m.values()){const U=o.userData;if(!U.hzOff||o.visible||!U.hzD)continue;if(U.hzD.dot(fp.p)<lim)continue;o.visible=true;out.push(o);}
+  return out;}
 /* ---------- winged alien fish: they swim in lakes and rivers, sometimes leap and glide on little dragon wings ---------- */
 const fishG=new THREE.Group();scene.add(fishG);let fishes=[],fishSig='';
 /* crimson (as painted), green with golden wings, light blue with violet wings, purple with magenta wings */
