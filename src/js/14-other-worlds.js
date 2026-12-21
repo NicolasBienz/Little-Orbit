@@ -328,6 +328,7 @@ function arrive(){const F=flight;flight=null;try{rengStop(.9);}catch(e){}if(F.rk
   refreshMini();const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();
   if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},120);
+  if(F.rescued)setTimeout(()=>toast('🎉 You brought the alien home! He\'s moved in on New Home, ready to help you build again',true),900);
   profile.loc=F.dest==='home'?null:F.dest;saveProfile();try{achVisit(F.dest);}catch(e){}
   let msg=F.dest==='store'?(storeMine()?'Back at the Intergalactic Corner Store · press B to work on your store':'Welcome to the Intergalactic Corner Store! Empty lots are for sale · walk up to a FOR SALE sign and press E'):F.dest==='nhome'?`Welcome to ${worldName('nhome')} · your new home!`:F.dest==='home'?'Back on Provisional Home':F.dest==='pip'?`Touchdown on ${FRIEND.planet}! Press F to see what ${FRIEND.name} is up to`:'Touchdown in Inkwell.';
   if(F.dest==='noir'&&!profile.noir){profile.noir=1;saveProfile();renderTray();setTimeout(()=>toast('New building style unlocked: Ink & Paper. Walls, floors, stairs and furniture, in every world',true),3500);}
@@ -469,9 +470,9 @@ if(profile.newHome&&!profile.homeBoom){profile.homeBoom=1;if(profile.loc!=='nhom
 function homeBoomCheck(){try{if(profile.homeBoom||flight||!(profile.newHome||profile.visited?.nhome||profile.loc==='nhome'||here()==='nhome'))return;if(here()==='home')return;
   profile.homeBoom=1;saveProfile();refreshMini();}catch(e){}}
 setInterval(homeBoomCheck,2000);
-/* start where you last were: any visited world (the market planet, Pip's, Inkwell, your new home); once Provisional Home has blown up,
-   never there: your new home instead */
-{let L=profile.loc&&profile.loc!=='home'&&WORLDS[profile.loc]?profile.loc:null;if(!L&&profile.homeBoom&&WORLDS.nhome)L='nhome';
+/* Play always takes you to your own planet: Provisional Home, or your new home once it has blown up (wherever you left the
+   rocket, it comes back with you) */
+{let L=profile.homeBoom&&WORLDS.nhome?'nhome':null;
   let st=null;if(L)try{st=WORLDS[L].load();}catch(e){st=null;}
   if(st){if(!Object.values(st.items||{}).some(x=>x.type==='wreck')){try{const n=landNear(L,st),d=(L==='store'&&n?n:drySpot(st,n||(L==='nhome'?waterSpot(st,null):null))).normalize();
         st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};}catch(e){}}

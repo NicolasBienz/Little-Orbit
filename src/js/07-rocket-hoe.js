@@ -8,6 +8,8 @@ const upCost=n=>n<=1?{wood:10,stone:0,food:0}:{wood:4+3*(n-1),stone:2+2*(n-1),fo
 let profT=null;
 function saveProfile(){profile.savedAt=Date.now();/* a stack holds at most 1 trillion */for(const k in profile.res)if(profile.res[k]>1e12)profile.res[k]=1e12;try{localStorage.setItem(PKEY,JSON.stringify(profile));}catch(e){}renderLevel();
   clearTimeout(profT);profT=setTimeout(()=>{if(cloudReady)writeChain=writeChain.then(()=>cloud.doc(`data/users/${uid}/profile`).set({p:JSON.stringify(profile),savedAt:profile.savedAt})).catch(()=>{});},2000);}
+/* a one-off test gift the owner asked for (the artifact is private to them): a million birdseed, once per save. Remove before sharing */
+if(!profile.giftSeed1M){profile.res.birdseed=(profile.res.birdseed||0)+1e6;profile.giftSeed1M=1;try{saveProfile();}catch(e){}}
 /* level 2: the parked rocket swaps to the repaired model (once you're out of it, so the cabin view isn't disturbed) */
 function rkRefit(){if(rkInside||flight){setTimeout(rkRefit,500);return;}const R0=rocketObj();if(!R0?.o)return;let old=false;R0.o.traverse(o=>{if(o.userData.mine&&o.userData.lookSig!==rkLookSig())old=true;if(o.userData.rk&&o.userData.rk!=='junk'&&o.userData.rk!==rkFixedKind())old=true;});if(old)rkLookRefit();}
 function renderLevel(){if(!$('rocket').hidden)renderRocket();}

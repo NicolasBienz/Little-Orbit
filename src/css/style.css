@@ -238,11 +238,20 @@ body.fp #rocket:not([hidden]){display:block!important}body.fp #inv:not([hidden])
 #title[hidden]{display:none}
 .tiNav{display:flex;flex-direction:column;align-items:flex-start;gap:12px;pointer-events:auto}
 body.title #intro{display:none!important}
-#tiCredits{position:fixed;inset:0;z-index:10;background:#000;overflow:hidden;cursor:pointer}
+#tiCredits{position:fixed;inset:0;z-index:10;overflow:hidden;cursor:pointer;background:#000;
+  background-image:radial-gradient(1px 1px at 12% 18%,#fff 60%,transparent 70%),radial-gradient(1px 1px at 72% 12%,#fff 60%,transparent 70%),radial-gradient(1.4px 1.4px at 38% 64%,#dfe9ff 60%,transparent 70%),
+  radial-gradient(1px 1px at 86% 54%,#fff 60%,transparent 70%),radial-gradient(1.2px 1.2px at 22% 82%,#fff 60%,transparent 70%),radial-gradient(1px 1px at 58% 36%,#fff 60%,transparent 70%),
+  radial-gradient(1px 1px at 92% 88%,#fff 60%,transparent 70%),radial-gradient(1.3px 1.3px at 6% 46%,#fff 60%,transparent 70%),radial-gradient(1px 1px at 48% 92%,#fff 60%,transparent 70%)}
 #tiCredits[hidden]{display:none}
-.tiRoll{position:absolute;left:0;right:0;top:100%;text-align:center;animation:tiRoll 9s linear forwards}
-.tiRoll p{margin:0;font-size:clamp(36px,5vw,60px);font-weight:700;color:#fff;letter-spacing:.04em}
-@keyframes tiRoll{from{transform:translateY(0)}to{transform:translateY(calc(-100vh - 100%))}}
+/* the credits crawl, Star Wars style: yellow letters on a plane tilted away from you, sliding up from under the screen and
+   shrinking off into the distance */
+.tiStage{position:absolute;inset:0;perspective:280px;perspective-origin:50% 30%;-webkit-mask-image:linear-gradient(to bottom,transparent 8%,#000 34%);mask-image:linear-gradient(to bottom,transparent 8%,#000 34%)}
+.tiPlane{position:absolute;left:50%;bottom:0;width:min(86vw,820px);height:300vh;margin-left:calc(min(86vw,820px) / -2);transform-origin:50% 100%;transform:rotateX(50deg)}
+.tiRoll{position:absolute;left:0;right:0;top:100%;text-align:center;color:#ffd84a;font-family:var(--cartoon);font-weight:700;animation:tiRoll 18s linear forwards}
+.tiRoll p{margin:0 0 .4em}
+.tiRoll .tiCrSm{font-size:clamp(40px,6vw,76px);letter-spacing:.03em}
+.tiRoll .tiCrName{margin-top:.35em;font-size:clamp(90px,15vw,190px);letter-spacing:.06em;-webkit-text-stroke:2px #b8860b}
+@keyframes tiRoll{from{transform:translateY(0)}to{transform:translateY(-320vh)}}
 #tiCredX{position:absolute;right:18px;bottom:18px;padding:8px 16px;min-height:40px;border-radius:8px;background:rgba(9,9,22,.7);border:1px solid var(--line);color:var(--mut);cursor:pointer}
 #rdot{display:none;position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.65);z-index:5;pointer-events:none}
 body.inrocket:not(.flying) #rdot{display:block}

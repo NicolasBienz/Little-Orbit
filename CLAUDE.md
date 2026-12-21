@@ -192,7 +192,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   (hill height, or the tunnel floor while `MW.inT`), `fpBlocked` wrapped with `minePen` (tube sides), `mineTick` in the loop; the camera raycasts `MW.g`.
   Items carry their hill height in `rec.y`. Far copies get the hills via `mineUpload(st,U2,Rf)`
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
-  At boot (14) the game reopens `profile.loc` (any world in `WORLDS`), or your new home once `profile.homeBoom`; never Provisional Home after it blew up.
+  At boot (14) Play takes you to your own planet: Provisional Home, or New Home once `profile.homeBoom` (the user wants Play to go to the player's planet, not the last world).
   Worlds with no water (the market planet) give the title rocket a spot a quarter round from the parked rocket (`startIntro`).
 
 ## Menu buttons
