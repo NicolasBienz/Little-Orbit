@@ -220,6 +220,15 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   darken with depth; the planet discards the hillside inside the tubes (`inTunnel`, `uTa/uTb/uTN`) so mouths are holes. Walking: `groundH` is wrapped
   (hill height, or the tunnel floor while `MW.inT`), `fpBlocked` wrapped with `minePen` (tube sides), `mineTick` in the loop; the camera raycasts `MW.g`.
   Items carry their hill height in `rec.y`. Far copies get the hills via `mineUpload(st,U2,Rf)`
+- 13h The Maze (story world reached through 'War Zone', the old Sparta entry: `arrive` picks `spartaNew()` or `mazeNew()` 50/50): 200 m,
+  cube-sphere cell grid (`mzGrid`, `mzCarve` seeded DFS + loops + rooms), instanced stone walls `MZ.wg` (camera ray list in 05), `mazePen` collision,
+  purple monsters (`models/monster.glb`, from blender/purple_monster: anims Idle/Walk/Crawl/Sting/Bite/Jump/JumpBite, SkeletonUtils clones,
+  modes wander/chase/attack/jump/wall lurkers, `ENEMIES` 6 hp), treasure 'mzchest' at the antipode
+- Skill tree branches round the circle (`SK_ANG`, the user's order): Mining, Factory, Neon City, Cartoon, Magic, War Zone, Atlantis
+  (the last two are empty `soon` branches for now). No note at the bottom of the panel (the user's rule)
+- Little's left arm (12s `littleArmSwap` at load): the left arm tube is re-aimed and the left glove replaced by the mirrored right glove,
+  so both arms are mirror images; the arm shader block bends both elbows the same way (walk/run/swim); `littleHandR` follows the same maths
+- Tools swing in the air with nothing to hit (`toolAirSwing`, 12f2); the axe swings left to right
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
   At boot (14) Play takes you to your own planet: Provisional Home, or New Home once `profile.homeBoom` (the user wants Play to go to the player's planet, not the last world).
   Worlds with no water (the market planet) give the title rocket a spot a quarter round from the parked rocket (`startIntro`).
