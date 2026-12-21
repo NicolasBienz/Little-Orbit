@@ -7427,18 +7427,27 @@ function diaryPlanetPic(id){const w=STORY_WORLDS.find(x=>x.id===id),[a,b]=w?w.c:
 function diaryPlanetPhoto(id){try{if(id==='home'&&profile.homeBoom){if(typeof DEB!=='undefined'&&DEB.g)return diaryShot(DEB.g,{yaw:.4,pitch:.25});return null;}
   let cur='home';try{cur=here();}catch(e){}const st=id===cur?state:loadWorld(id);if(!st)return null;const g=buildMini(st,false);
   if(g.userData.U&&g.userData.U.uLight)g.userData.U.uLight.value.set(.45,.55,.7).normalize();return diaryShot(g,{yaw:.5,pitch:.35});}catch(e){console.warn('diary photo',id,e);return null;}}
-function diaryPic(s,e){const k=s+':'+e.id+(s==='p'&&diaryData().p[e.id]?':photo':'');if(DY.pics[k])return DY.pics[k];let cv=null;
-  try{if(s==='p')cv=(diaryData().p[e.id]&&diaryPlanetPhoto(e.id))||diaryPlanetPic(e.id);
-    else if(s==='c'){if(e.model&&MODEL[e.model])cv=diaryShot(MODEL[e.model],{yaw:e.id==='fish'?1.1:.45});
+/* Pictures: drawn ones are made at once; photos (a 3D shot of a model or of a whole planet) are slow, so they're queued and
+   made one at a time after the book is open, each filling in its <img data-pk> when ready (opening the Diary used to
+   stall while every photo was taken, and the planet you're on was rebuilt for a fresh photo on every open) */
+const DIARY_BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+function diaryPicOf(cv){return{url:cv.toDataURL(),dark:diaryCanvas(x=>{x.drawImage(cv,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#2b2018';x.fillRect(0,0,256,256);}).toDataURL(),t:Date.now()};}
+function diaryQueue(k,make){DY.qk=DY.qk||new Set();DY.q=DY.q||[];if(DY.qk.has(k))return;DY.qk.add(k);DY.q.push([k,make]);diaryPump();}
+function diaryPump(){if(DY.pt)return;const run=()=>{DY.pt=null;const job=DY.q.shift();if(!job)return;const[k,make]=job;DY.qk.delete(k);let cv=null;try{cv=make();}catch(err){console.warn('diary picture',k,err);}
+    if(cv){const P=DY.pics[k]=diaryPicOf(cv);document.querySelectorAll('#diary img[data-pk]').forEach(im=>{if(im.dataset.pk===k)im.src=im.dataset.dk==='1'?P.dark:P.url;});}
+    if(DY.q.length)DY.pt=setTimeout(run,$('diary').hidden?400:40);};DY.pt=setTimeout(run,60);}
+function diaryPic(s,e){const photo=s==='p'&&!!diaryData().p[e.id],k=s+':'+e.id+(photo?':photo':'');if(DY.pics[k])return Object.assign({k},DY.pics[k]);let cv=null,make=null;
+  try{if(s==='p'){if(photo)make=()=>diaryPlanetPhoto(e.id);const dk='p:'+e.id;if(!DY.pics[dk])DY.pics[dk]=diaryPicOf(diaryPlanetPic(e.id));if(make){diaryQueue(k,make);return Object.assign({k},DY.pics[dk]);}return Object.assign({k:dk},DY.pics[dk]);}
+    else if(s==='c'){if(e.model&&MODEL[e.model])make=()=>diaryShot(MODEL[e.model],{yaw:e.id==='fish'?1.1:.45});
       else if(e.draw==='slim'||e.draw==='newsie'){const im=flatTex(e.draw).image;cv=diaryCanvas(x=>{const k2=236/im.height;x.drawImage(im,128-im.width*k2/2,10,im.width*k2,im.height*k2);});}
       else if(e.draw==='pip')cv=diaryCanvas(x=>{x.font='170px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(FRIEND.emoji,128,140);});}
-    else if(s==='r'){const m=MODEL['rocket_'+e.id];if(m)cv=diaryShot(m,{yaw:.6,pitch:.12});}
+    else if(s==='r'){const m=MODEL['rocket_'+e.id];if(m)make=()=>diaryShot(m,{yaw:.6,pitch:.12});}
     else{const src={axe:AXE.tpl,pickaxe:PICK.tpl,hammer:toolVM.hammer,hoe:toolVM.hoe,spear:typeof spearVM!=='undefined'?spearVM:null}[e.id];
-      if(src)cv=diaryShot(src,{yaw:.9,roll:-.75,pitch:.05});
+      if(src)make=()=>diaryShot(src,{yaw:.9,roll:-.75,pitch:.05});
       else cv=diaryCanvas(x=>{/* a coil of rope */x.strokeStyle='#a07a3e';x.lineWidth=14;for(let i=0;i<4;i++){x.beginPath();x.ellipse(128,150-i*16,84-i*6,40-i*3,0,0,7);x.stroke();}x.strokeStyle='#5a3f1c';x.lineWidth=3;for(let i=0;i<4;i++){x.beginPath();x.ellipse(128,150-i*16,84-i*6,40-i*3,0,0,7);x.stroke();}});}
   }catch(err){console.warn('diary picture',k,err);}
-  if(!cv)return null;const pic={url:cv.toDataURL(),dark:diaryCanvas(x=>{x.drawImage(cv,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#2b2018';x.fillRect(0,0,256,256);}).toDataURL()};
-  return DY.pics[k]=pic;}
+  if(make){diaryQueue(k,make);return{k,url:DIARY_BLANK,dark:DIARY_BLANK,pending:1};}
+  if(!cv)return null;return Object.assign({k},DY.pics[k]=diaryPicOf(cv));}
 /* ---- the book ---- */
 document.body.insertAdjacentHTML('beforeend',`<div id="diary" hidden><div class="dBook" role="dialog" aria-label="Diary"><div class="dPage dL" id="dLeft"></div><div class="dPage dR" id="dRight"></div>
   <nav class="dMarks">${DIARY_SEC.map(s=>`<button data-s="${s.id}" style="--c:${s.col}" title="${s.name}"><span>${s.icon}</span><b>${s.name}</b></button>`).join('')}</nav><button class="dX" title="Close (J)">✕</button></div></div>`);
@@ -7446,13 +7455,13 @@ function diaryRender(turn){const s=DY.sec,L=diaryList(s),D=diaryData()[s],sec=DI
   DY.sel[s]=Math.min(DY.sel[s],L.length-1);const e=L[DY.sel[s]],got=!!D[e.id],num=i=>'No. '+String(i+1).padStart(2,'0');
   document.querySelectorAll('#diary .dMarks button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
   $('dLeft').innerHTML=`<h2>${sec.name}</h2><p class="dCount">Found ${n} of ${L.length}</p><div class="dGrid">${L.map((x,i)=>{const ok=!!D[x.id],p=diaryPic(s,x);
-    return`<button class="dCard${ok?'':' lock'}${i===DY.sel[s]?' on':''}" data-i="${i}"><small>${num(i)}</small>${p?`<img src="${ok?p.url:p.dark}" alt="">`:'<i>?</i>'}<span>${ok?esc(x.name):'???'}</span></button>`;}).join('')}</div>`;
+    return`<button class="dCard${ok?'':' lock'}${i===DY.sel[s]?' on':''}" data-i="${i}"><small>${num(i)}</small>${p?`<img src="${ok?p.url:p.dark}" data-pk="${p.k}" data-dk="${ok?0:1}" alt="">`:'<i>?</i>'}<span>${ok?esc(x.name):'???'}</span></button>`;}).join('')}</div>`;
   const p=diaryPic(s,e),when=got?new Date(D[e.id]).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'}):'';
-  $('dRight').innerHTML=`<div class="dPic${got?'':' lock'}">${p?`<img src="${got?p.url:p.dark}" alt="">`:'<i>?</i>'}</div><h3><small>${num(DY.sel[s])}</small> ${got?esc(e.name):'???'}</h3>
+  $('dRight').innerHTML=`<div class="dPic${got?'':' lock'}">${p?`<img src="${got?p.url:p.dark}" data-pk="${p.k}" data-dk="${got?0:1}" alt="">`:'<i>?</i>'}</div><h3><small>${num(DY.sel[s])}</small> ${got?esc(e.name):'???'}</h3>
     ${got?(s==='p'?`<textarea class="dNote" data-note="${e.id}" placeholder="Write about this planet…" aria-label="Your notes on ${esc(e.name)}">${esc((profile.diaryNotes||{})[e.id]||'')}</textarea><p class="dWhen">First found ${when}</p>`
       :s==='r'?`<p class="dWhen">Unlocked ${when}</p>`:`<p>${esc(typeof e.desc==='function'?e.desc():e.desc)}</p><p class="dWhen">First found ${when}</p>`):`<p class="dHint">Not found yet.</p><p class="dHint">${esc(e.hint)}</p>`}`;
   if(turn){const r=$('dRight'),l=$('dLeft');[l,r].forEach(el=>{el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn');});}}
-function openDiary(){const el=$('diary');if(!el.hidden)return;diaryTick(1);/* a fresh photo of the planet you're on (you may have built since) */try{delete DY.pics['p:'+here()+':photo'];}catch(e){}el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}diaryRender();sfx('pick');}
+function openDiary(){const el=$('diary');if(!el.hidden)return;diaryTick(1);/* a fresh photo of the planet you're on (you may have built since), taken in the background once it's a minute old */try{const id=here(),k='p:'+id+':photo',P=DY.pics[k];if(P&&Date.now()-(P.t||0)>60000)diaryQueue(k,()=>diaryPlanetPhoto(id));}catch(e){}el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}diaryRender();sfx('pick');}
 function closeDiary(){const el=$('diary');if(el.hidden)return;el.hidden=true;canvas.focus();}
 $('diary').addEventListener('click',e=>{const m=e.target.closest('.dMarks button');if(m){if(DY.sec!==m.dataset.s){DY.sec=m.dataset.s;diaryRender(true);sfx('pick');}return;}
   const c=e.target.closest('.dCard');if(c){DY.sel[DY.sec]=+c.dataset.i;diaryRender();return;}
