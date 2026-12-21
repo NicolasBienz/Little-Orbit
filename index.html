@@ -930,7 +930,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 {
 const V3=THREE.Vector3;
 let R=10;const WALL_H=3;
@@ -4411,11 +4411,14 @@ function dressHat(head,hat,C,add,SPH){const des=C.hatDes||'plain',col=C.hatCol||
   let top=null;/* where a propeller goes: [parent, y] */
   if(hat==='cap'){dome(head,.37,.322,.27,.322);
     /* the bill: flat and straight out in front, level with the bottom edge of the crown, so the crown stops where it starts */
-    const sh=new THREE.Shape(),ri=.3,A=1.35;for(let k=0;k<=16;k++){const a=-A+2*A*k/16;sh[k?'lineTo':'moveTo'](ri*Math.sin(a),ri*Math.cos(a));}
+    const sh=new THREE.Shape(),ri=.27,A=1.35;for(let k=0;k<=16;k++){const a=-A+2*A*k/16;sh[k?'lineTo':'moveTo'](ri*Math.sin(a),ri*Math.cos(a));}
     for(let k=0;k<=20;k++){const a=1.72-3.44*k/20;sh.lineTo(.3*Math.sin(a),.1+.42*Math.cos(a));}
     const g=new THREE.ExtrudeGeometry(sh,{depth:.022,bevelEnabled:true,bevelThickness:.006,bevelSize:.006,bevelSegments:1,curveSegments:4}).rotateX(Math.PI/2);
     g.computeVertexNormals();
     const br=add(head,g,trim,0,.398,0);/* its underside on the crown's rim (y .37), dead level */
+    /* its outline from a welded copy with smooth normals: the extrusion's faces each have their own normals, so pushed out
+       one by one they came apart at the edges and left a gap between the outline and the brim */
+    {const gi=g.clone();gi.deleteAttribute('normal');gi.deleteAttribute('uv');const w=mergeVertices(gi,1e-4);w.computeVertexNormals();br.children[0].geometry=w;}
     add(head,SPH(.03),prop?'#d42a2a':trim,0,.64,0,1,1,1,true);top=[head,.66];}
   else if(hat==='beanie'){dome(head,.37,.32,.3,.32);add(head,new THREE.TorusGeometry(.31,.045,10,32).rotateX(Math.PI/2),trim,0,.39,0);if(!prop)add(head,SPH(.075),des==='twotone'?col:HAT_CREAM,0,.7,0);top=[head,.67];}
   else if(hat==='tophat'){const g=new THREE.Group();g.position.set(.02,.56,0);g.rotation.z=-.12;head.add(g);const base=des==='plain'?'#2a2830':col;
