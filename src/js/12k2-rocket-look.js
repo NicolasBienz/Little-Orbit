@@ -8,9 +8,9 @@
 var RK_WINGS=[['classic','Classic'],['swept','Swept'],['delta','Delta'],['round','Round'],['tiny','Stubby'],['big','Big']],
   RK_WINS=[['classic','Porthole'],['bolted','Bolted'],['triple','Three portholes'],['visor','Visor']],
   RK_ANTS=[['classic','Classic'],['none','None'],['twin','Twin'],['dish','Dish'],['zigzag','Zigzag'],['beacon','Beacon']],
-  RK_STK=['⭐','⚡','❤️','😀','🔥','👽','🌈','🍀','💀','🚀','🌙','🎯','🍕','👑','🐱','💎','☮️','🦄'],
+  RK_STK_MAX=5,RK_STK=['⭐','⚡','❤️','😀','🔥','👽','🌈','🍀','💀','🚀','🌙','🎯','🍕','👑','🐱','💎','☮️','🦄'],
   RK_SW_BODY=['#f8eedb','#ffffff','#2b2f3a','#7fc8ff','#ffd84a','#9be37a','#ff9ad8','#c9a0ff'],RK_SW_PAINT=['#e8401f','#1f6fe8','#19c37a','#ffb400','#8a3dff','#ff3fb8','#111111','#f2f2f2'];
-function rkLook(){const L=profile&&profile.rkLook||{};return{model:L.model||null,body:L.body||null,paint:L.paint||null,wings:L.wings||'classic',win:L.win||'classic',ant:L.ant||'classic',st:L.st||[]};}
+function rkLook(){const L=profile&&profile.rkLook||{};return{model:L.model||null,body:L.body||null,paint:L.paint||null,fin:L.fin||'matte',wings:L.wings||'classic',win:L.win||'classic',ant:L.ant||'classic',st:L.st||[]};}
 function rkLookSig(){try{return JSON.stringify(profile.rkLook||{})+'|'+rkFixedKind();}catch(e){return'';}}
 const rkHex=c=>'#'+c.clone().convertLinearToSRGB().getHexString();
 function rkColors(L){return{body:L.body?new THREE.Color(L.body):RK_DEFU.body.value.clone(),paint:L.paint?new THREE.Color(L.paint):RK_DEFU.paint.value.clone()};}
@@ -19,12 +19,24 @@ function myRocket(L=rkLook(),kind=rkFixedKind()){
   const g=rocketModel(kind);g.userData.mine=1;g.userData.lookSig=rkLookSig();useModel('rocket_'+kind,()=>{try{rkApplyLook(g,kind,L);}catch(e){console.warn('rocket look',e);}});return g;}
 /* a material that keeps its own look but cuts away the model's fins (finR: how far out from the axis counts as fin, below
    y .5) and anything above cutY (the antenna) */
-function rkCutMat(base,U,finR){const m=base.clone();m.userData={rk:U};const pre=base.onBeforeCompile,key=base.customProgramCacheKey?base.customProgramCacheKey():'';
-  m.onBeforeCompile=function(sh,r){if(pre)pre.call(this,sh,r);sh.uniforms.uCut=U.cut;
+function rkCutMat(base,U,finR,finPaint=false){const m=base.clone();m.userData={rk:U};const pre=base.onBeforeCompile,key=base.customProgramCacheKey?base.customProgramCacheKey():'';
+  m.onBeforeCompile=function(sh,r){if(pre)pre.call(this,sh,r);sh.uniforms.uCut=U.cut;sh.uniforms.uRkFin=U.paint;sh.uniforms.uFin=U.fin;
     sh.vertexShader='varying vec3 vCutP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCutP=position;');
-    sh.fragmentShader='varying vec3 vCutP;uniform vec3 uCut;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-      if(uCut.x>.5&&length(vCutP.xz)>(vCutP.y<.06?${(finR-.012).toFixed(3)}:${finR.toFixed(3)})&&vCutP.y<.5)discard;if(vCutP.y>uCut.y)discard;`);};
-  m.customProgramCacheKey=()=>key+'|rkcut'+finR;return m;}
+    sh.fragmentShader='varying vec3 vCutP;uniform vec3 uCut,uRkFin;uniform float uFin;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+      if(uCut.x>.5&&length(vCutP.xz)>(vCutP.y<.06?${(finR-.012).toFixed(3)}:${finR.toFixed(3)})&&vCutP.y<.5)discard;if(vCutP.y>uCut.y)discard;`)
+      /* the model's own fins (out past the hull, below the window) take the paint colour all over */
+      .replace('#include <alphamap_fragment>',(finPaint?'if(length(vCutP.xz)>.446&&vCutP.y<.5&&vCutP.y>-.45)diffuseColor.rgb=uRkFin;':'')+'\n#include <alphamap_fragment>');
+    rkFinishInject(sh);};
+  m.customProgramCacheKey=()=>key+'|rkcut'+finR+(finPaint?'f':'');return m;}
+/* the paint's finish (profile.rkLook.fin): matte is the plain cartoon paint; metallic reflects a cartoon sky-and-ground band with a soft
+   highlight; glossy keeps the colour and adds a crisp white highlight and a bright rim. A fixed light from the upper left keeps it graphic */
+function rkFinishInject(sh){if(!/uFin/.test(sh.fragmentShader))sh.fragmentShader='uniform float uFin;\n'+sh.fragmentShader;
+  sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`if(uFin>.5){vec3 Nn=normalize(normal),Vv=normalize(vViewPosition),Ld=normalize(vec3(-.5,.8,.6)),Hh=normalize(Ld+Vv);
+    float sp=max(dot(Nn,Hh),0.),fr=pow(1.-max(dot(Nn,Vv),0.),3.);
+    if(uFin>1.5){outgoingLight=outgoingLight*1.04+vec3(1.)*smoothstep(.955,.97,sp)*.9+vec3(1.)*fr*.22;}
+    else{vec3 Rr=reflect(-Vv,Nn);vec3 env=mix(vec3(.28,.25,.33),vec3(1.15,1.17,1.25),smoothstep(-.06,.06,Rr.y));
+      outgoingLight=outgoingLight*(.5+.55*env)+vec3(1.)*smoothstep(.86,.9,sp)*.75+env*fr*.3;}}
+#include <opaque_fragment>`);}
 /* the hull's radius at height y (from the model: the body, not the fins) */
 function rkProfile(mdl){const h=mdl.getObjectByName('Hull');if(!h)return y=>.43;if(h.userData.prof)return h.userData.prof;const P=h.geometry.attributes.position,B={};
   for(let i=0;i<P.count;i++){const y=P.getY(i),r=Math.hypot(P.getX(i),P.getZ(i));if(r>.445&&y<.5)continue;const b=Math.round(y*20);B[b]=Math.max(B[b]||0,r);}
@@ -36,14 +48,15 @@ function rkStickerTex(k){if(RK_STK_TX[k])return RK_STK_TX[k];const c=document.cr
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return RK_STK_TX[k]=t;}
 function rkApplyLook(g,kind,L){const mdl=g.children.find(c=>!c.userData.rkDecor);if(!mdl)return;for(const c of[...g.children])if(c.userData.rkDecor)g.remove(c);
   const prof=rkProfile(mdl),top=prof.top,C=rkColors(L),wings=L.wings!=='classic',ant=L.ant!=='classic';
-  const U={body:{value:C.body},paint:{value:C.paint},cut:{value:new V3(wings?1:0,ant?top+.015:99,0)}};
+  const U={body:{value:C.body},paint:{value:C.paint},fin:{value:{matte:0,metal:1,gloss:2}[L.fin]||0},cut:{value:new V3(wings?1:0,ant?top+.015:99,0)}};
   const need=wings||ant;
   mdl.traverse(o=>{if(!o.isMesh||o.userData.rkOwn)return;const n=o.name||'',parent=o.parent;
     if(o.userData.ink){const pn=parent&&parent.name||'';if(need&&!/^(MetalRim|Glass|Cabin|Seat)/.test(pn)){o.material=rkCutMat(o.material,U,pn.startsWith('Hull')?.433:.5);}o.userData.rkOwn=1;return;}
-    if(n.startsWith('Hull')){o.material=rkCutMat(o.material,U,.433);if(!need)U.cut.value.set(0,99,0);}
-    else if(need&&!/^(MetalRim|Glass|Cabin|Seat)/.test(n))o.material=rkCutMat(o.material,U,.5);o.userData.rkOwn=1;});
+    if(n.startsWith('Hull')){o.material=rkCutMat(o.material,U,.433,!wings);if(!need)U.cut.value.set(0,99,0);}
+    /* the other painted parts always get the material too: the classic fins (in Metal/Wood) take the paint colour, and every part the finish */
+    else if(!/^(MetalRim|Glass|Cabin|Seat|Dark)/.test(n)&&o.material&&!o.material.isMeshBasicMaterial)o.material=rkCutMat(o.material,U,.5,!wings&&/^(Metal|Wood)/.test(n));o.userData.rkOwn=1;});
   const D=new THREE.Group();D.userData.rkDecor=1;g.add(D);
-  const toon=c=>RK_TOON?RK_TOON({color:c}):new THREE.MeshToonMaterial({color:c}),PAINT=toon(C.paint),METAL=toon(new THREE.Color(.62,.64,.68)),DARKG=toon(new THREE.Color(.05,.07,.1));
+  const toon=c=>{const m=RK_TOON?RK_TOON({color:c}):new THREE.MeshToonMaterial({color:c});m.onBeforeCompile=sh=>{sh.uniforms.uFin=U.fin;rkFinishInject(sh);};m.customProgramCacheKey=()=>'rkfinish';return m;},PAINT=toon(C.paint),METAL=toon(new THREE.Color(.62,.64,.68)),DARKG=toon(new THREE.Color(.05,.07,.1));
   const ink=(mesh,w=.017)=>{if(!RK_INKM)return;const k=new THREE.Mesh(mesh.geometry,RK_INKM);k.userData.ink=1;k.raycast=()=>{};mesh.add(k);};
   const add=(geo,mat,ik=true)=>{const m=new THREE.Mesh(geo,mat);m.castShadow=true;D.add(m);if(ik)ink(m);return m;};
   const surf=(a,y,off=0)=>{const r=prof(y)+off;return new V3(r*Math.sin(a),y,r*Math.cos(a));};
@@ -71,8 +84,11 @@ function rkApplyLook(g,kind,L){const mdl=g.children.find(c=>!c.userData.rkDecor)
     if(L.ant==='beacon'){rod(0,0,.08,0);const b=add(new THREE.SphereGeometry(.06,14,10,0,Math.PI*2,0,Math.PI/2),new THREE.MeshBasicMaterial({color:new THREE.Color(1,.15,.1).multiplyScalar(2.2),toneMapped:false}),true);b.position.set(0,T+.08,0);
       g.userData.anim2=t=>{b.visible=Math.sin(t*5)>-.2;};}}
   /* stickers */
-  for(const S of L.st||[]){if(!RK_STK.includes(S.k))continue;const s=S.s||.16,y=Math.max(prof.bot+.12,Math.min(top-.2,S.y)),r=prof(y)+.007,th=s/r;
-    const geo=new THREE.CylinderGeometry(prof(y+s/2)+.007,prof(y-s/2)+.007,s,10,1,true,S.a-th/2,th);
+  /* each sticker is a patch of the hull's own curve: every row of it sits at the hull's radius at that height (a straight
+     strip between its top and bottom dipped under the bulge of the hull in the middle, and vanished there) */
+  for(const S of(L.st||[]).slice(0,RK_STK_MAX)){if(!RK_STK.includes(S.k))continue;const s=S.s||.16,y=Math.max(prof.bot+.12,Math.min(top-.2,S.y)),r=prof(y)+.01,th=s/r;
+    const geo=new THREE.CylinderGeometry(1,1,s,16,12,true,S.a-th/2,th),P=geo.attributes.position;
+    for(let i=0;i<P.count;i++){const vy=P.getY(i),a=Math.atan2(P.getX(i),P.getZ(i)),rr=Math.max(.02,prof(y+vy))+.01;P.setXYZ(i,Math.sin(a)*rr,vy,Math.cos(a)*rr);}geo.computeVertexNormals();
     const m=add(geo,new THREE.MeshToonMaterial({map:rkStickerTex(S.k),transparent:true,alphaTest:.4,gradientMap:null}),false);m.position.y=y;m.userData.sticker=S;}}
 /* the parked rocket takes its new look once you're out of it */
 function rkLookRefit(){if(rkInside||flight){setTimeout(rkLookRefit,600);return;}try{const R0=rocketObj();if(!R0)return;const rec=R0.rec;if(!(rec.land||rec.float))return;removeObj('items',R0.k);addObj('items',R0.k,rec);}catch(e){console.warn(e);}}
@@ -100,14 +116,14 @@ function rkcUI(){const L=RKC.L,top=rkTopKind(),ord=['patched','intact','big'],na
   $('rkcOpts').innerHTML=`<h4>Model</h4><div class="rkcRow">${ord.map(k=>`<button data-o="model:${k}" class="${cur===k?'on':''}" ${ord.indexOf(k)>ord.indexOf(top)?'disabled title="Upgrade your rocket to unlock"':''}>${names[k]}</button>`).join('')}</div>
     <p class="rkcNote">Whichever shell you pick, your rocket keeps everything your best level can do${top==='big'?' (two decks, the passenger seat)':''}.</p>
     <h4>Body colour</h4><div class="rkcRow">${sw('body',RK_SW_BODY,L.body)}</div><h4>Paint (nose, stripes, fins)</h4><div class="rkcRow">${sw('paint',RK_SW_PAINT,L.paint)}</div>
-    <h4>Wings</h4><div class="rkcRow">${btns('wings',RK_WINGS,L.wings||'classic')}</div><h4>Windows</h4><div class="rkcRow">${btns('win',RK_WINS,L.win||'classic')}</div>
+    <h4>Paint finish</h4><div class="rkcRow">${btns('fin',[['matte','Matte'],['metal','Metallic'],['gloss','Glossy']],L.fin||'matte')}</div><h4>Wings</h4><div class="rkcRow">${btns('wings',RK_WINGS,L.wings||'classic')}</div><h4>Windows</h4><div class="rkcRow">${btns('win',RK_WINS,L.win||'classic')}</div>
     <h4>Antenna</h4><div class="rkcRow">${btns('ant',RK_ANTS,L.ant||'classic')}</div>
     <h4>Stickers <small>${RKC.stk?'click the rocket to stick it on':'choose one, then click the rocket'}</small></h4><div class="rkcRow stk">${RK_STK.map(k=>`<button data-o="stk:${k}" class="${RKC.stk===k?'on':''}">${k}</button>`).join('')}</div>
-    <div class="rkcRow"><label>Size <input id="rkcSize" type="range" min=".08" max=".3" step=".01" value="${RKC.ss}"></label><button data-o="clear:1" class="sm">Peel them all off</button><span class="rkcNote">${(L.st||[]).length} on · click one to peel it off</span></div>`;
+    <div class="rkcRow"><label>Size <input id="rkcSize" type="range" min=".08" max=".6" step=".01" value="${RKC.ss}"></label><button data-o="clear:1" class="sm">Peel them all off</button><span class="rkcNote">${(L.st||[]).length} of ${RK_STK_MAX} · click one to peel it off</span></div>`;
   $('rkcHint').textContent=RKC.stk?`Click the rocket to stick on ${RKC.stk} · drag to turn it`:'Drag to turn it';}
 function rkcBuild(){if(!RKC.sc){RKC.sc=new THREE.Scene();RKC.sc.add(new THREE.HemisphereLight(0xdfe8ff,0x3a3040,1.3));const d=new THREE.DirectionalLight(0xffffff,2.3);d.position.set(3,5,4);RKC.sc.add(d);const d2=new THREE.DirectionalLight(0x9ab8ff,.8);d2.position.set(-4,2,-3);RKC.sc.add(d2);
     const fl=new THREE.Mesh(new THREE.CircleGeometry(1.6,40),new THREE.MeshStandardMaterial({color:0x2a3040,roughness:.9}));fl.rotation.x=-Math.PI/2;RKC.sc.add(fl);RKC.cam=new THREE.PerspectiveCamera(30,1,.05,50);}
-  if(RKC.g)RKC.sc.remove(RKC.g);const L=Object.assign({wings:'classic',win:'classic',ant:'classic',st:[]},RKC.L),top=rkTopKind(),ord=['patched','intact','big'];
+  if(RKC.g)RKC.sc.remove(RKC.g);const L=Object.assign({wings:'classic',win:'classic',ant:'classic',fin:'matte',st:[]},RKC.L),top=rkTopKind(),ord=['patched','intact','big'];
   const kind=L.model&&ord.indexOf(L.model)<=ord.indexOf(top)?L.model:top;const g=rocketModel(kind);useModel('rocket_'+kind,()=>{try{rkApplyLook(g,kind,L);}catch(e){console.warn(e);}});
   const piv=new THREE.Group();g.position.y=.33;piv.add(g);RKC.g=piv;RKC.kind=kind;RKC.sc.add(piv);}
 function rkcLoop(){if(!RKC.el||RKC.el.hidden){RKC.raf=0;return;}RKC.raf=requestAnimationFrame(rkcLoop);const cv=$('rkcCv'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
@@ -120,5 +136,5 @@ function rkcClick(e){if(!RKC.g)return;const cv=$('rkcCv'),r=cv.getBoundingClient
   const L=RKC.L;L.st=L.st||[];const hits=ray.intersectObject(RKC.g,true);const st=hits.find(h=>h.object.userData.sticker);
   if(st&&!RKC.stk||st&&hits[0]===st){const S=st.object.userData.sticker,i=L.st.findIndex(q=>q.a===S.a&&q.y===S.y&&q.k===S.k);if(i>=0)L.st.splice(i,1);rkcUI();rkcBuild();return;}
   if(!RKC.stk)return;const h=hits.find(q=>q.object.name&&q.object.name.startsWith('Hull'));if(!h)return;const mdl=RKC.g.children[0];const p=mdl.worldToLocal(h.point.clone());
-  if(L.st.length>=24)return toast('That\'s plenty of stickers · peel one off first');L.st.push({k:RKC.stk,a:+Math.atan2(p.x,p.z).toFixed(3),y:+p.y.toFixed(3),s:RKC.ss});try{sample('shimmer-short-soft',{g:.5});}catch(err){}rkcUI();rkcBuild();}
-function rkcSave(){const L=RKC.L||{};for(const k of Object.keys(L))if(L[k]==null||L[k]==='classic'||(Array.isArray(L[k])&&!L[k].length))delete L[k];profile.rkLook=L;saveProfile();rkLookRefit();toast('Your rocket has its new look',true);}
+  if(L.st.length>=RK_STK_MAX)return toast(`${RK_STK_MAX} stickers at most · click one to peel it off first`);L.st.push({k:RKC.stk,a:+Math.atan2(p.x,p.z).toFixed(3),y:+p.y.toFixed(3),s:RKC.ss});try{sample('shimmer-short-soft',{g:.5});}catch(err){}rkcUI();rkcBuild();}
+function rkcSave(){const L=RKC.L||{};for(const k of Object.keys(L))if(L[k]==null||L[k]==='classic'||(k==='fin'&&L[k]==='matte')||(Array.isArray(L[k])&&!L[k].length))delete L[k];profile.rkLook=L;saveProfile();rkLookRefit();toast('Your rocket has its new look',true);}
