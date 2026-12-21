@@ -24,13 +24,15 @@ const _lh={q:new THREE.Quaternion(),qa:new THREE.Quaternion(),qb:new THREE.Quate
 /* the right glove's centre after the shader's arm motion, in T.mov's space (metres), and the arm's rotation */
 function littleHandR(T,out,q){const U=T.U,S=LITTLE.S,ph=U.uPh.value,amp=U.uAmp.value,walk=amp*(1-U.uSit.value),s=Math.sin(ph),bob=.1*Math.sin(2*ph);
   const J=U.uJump.value,jv=U.uJv.value,jr=Math.min(1,Math.max(0,jv))*J,jf=Math.min(1,Math.max(0,-jv*1.4))*J;
-  let[x,y,z]=LH_GLOVE;const th=-U.uAbR.value-(.38+bob)*walk-(2.5*jr+1.9*jf+.25*jf*Math.sin(U.uT.value*21));
+  let[x,y,z]=LH_GLOVE;const th=-U.uAbR.value-(.12+bob)*walk-(2.5*jr+1.9*jf+.25*jf*Math.sin(U.uT.value*21));
+  /* the elbow bend first (the shader's eR, about the elbow at the top of the glove's cuff) */
+  const eR=.3*walk+1.15*U.uRun.value*amp+.35*Math.max(0,U.uPiR.value)+.2*U.uSwim.value;{const ey=y-.415,ez=z+.143,a=-eR;y=.415+ey*Math.cos(a)-ez*Math.sin(a);z=-.143+ey*Math.sin(a)+ez*Math.cos(a);}
   {const dx=x+.15,dy=y-.56;x=-.15+dx*Math.cos(th)-dy*Math.sin(th);y=.56+dx*Math.sin(th)+dy*Math.cos(th);}
   const rx=a=>{const yy=y-.56,zz=z;y=.56+yy*Math.cos(a)-zz*Math.sin(a);z=yy*Math.sin(a)+zz*Math.cos(a);};
   const pr=U.uRun.value*amp*(1.1*s-.25),pi=U.uPiR.value;
-  rx(-pr);rx(-pi);z+=.35*walk*.12;
+  rx(-pr);rx(-pi);
   out.set(x*S,y*S-.5*S,z*S);
-  if(q){q.setFromAxisAngle(_lh.z,th);_lh.qa.setFromAxisAngle(_lh.x,-pr-pi);q.premultiply(_lh.qa);}
+  if(q){q.setFromAxisAngle(_lh.x,-eR);_lh.qa.setFromAxisAngle(_lh.z,th);q.premultiply(_lh.qa);_lh.qa.setFromAxisAngle(_lh.x,-pr-pi);q.premultiply(_lh.qa);}
   return out;}
 /* the models, one set per avatar (built when first held) */
 function lhInk(g){g.updateMatrixWorld(true);toolInk(g);return g;}

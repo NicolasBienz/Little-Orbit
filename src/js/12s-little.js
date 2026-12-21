@@ -32,7 +32,30 @@ function littleParts(g){const P=g.attributes.position,I=g.index,n=P.count,key=ne
   for(let t=0;t<tc;t+=3){const v=[I?I.getX(t):t,I?I.getX(t+1):t+1,I?I.getX(t+2):t+2];if(!v.every(low))continue;const a=fq(id[v[0]]);q[a]=fq(id[v[1]]);q[fq(id[v[2]])]=fq(id[v[1]]);}
   const sx=new Map();for(let i=0;i<n;i++){if(!low(i))continue;const c=fq(id[i]);const e=sx.get(c)||{s:0,k:0};e.s+=P.getX(i);e.k++;sx.set(c,e);}
   const S=new Float32Array(n);for(let i=0;i<n;i++){if(!low(i))continue;const e=sx.get(fq(id[i]));if(e.k>20)S[i]=e.s/e.k<-.028?-1:1;}g.setAttribute('aSide',new THREE.BufferAttribute(S,1));}
-loadModel('little','little.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);smoothSeamNormals(o.geometry);littleParts(o.geometry);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});
+/* his left arm was modelled up in a wave, and turning it down in the shader left the open, palm-out hand twisted and the
+   arm kinked. At load, the left arm (short black tube) is re-shaped into the mirror of the right one (the same length,
+   hanging the same way), and the waving glove is swapped for a mirror copy of the hanging right glove (aPart 4). Both arms
+   then share one set of arm maths in the shader, mirrored about LITTLE_X0 (half way between the shoulders) */
+var LITTLE_X0=-.0255;
+function littleArmSwap(g){const P=g.attributes.position,N=g.attributes.normal,A=g.attributes.aPart,n=P.count,X0=LITTLE_X0;
+  const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+  const S0=new V3(.125,.536,.002),W0=new V3(.169,.529,.06),W1=new V3(2*X0+.214,.416,-.143);
+  const d0=W0.clone().sub(S0),L0=d0.length();d0.normalize();const d1=W1.clone().sub(S0),L1=d1.length();d1.normalize();const q=new THREE.Quaternion().setFromUnitVectors(d0,d1),q0=new THREE.Quaternion(),qw=new THREE.Quaternion();
+  const hc=new V3(-.046,.8,-.077),v=new V3(),nn=new V3();
+  for(let i=0;i<n;i++){if(A.getX(i)!==0)continue;v.fromBufferAttribute(P,i);const hm=ss(.219,.21,v.distanceTo(hc)),xm=.14+(.05-.14)*ss(.6,.64,v.y),w0=ss(Math.min(xm,.095),Math.min(xm,.095)+.025,v.x)*(1-hm)*ss(.45,.52,v.y);if(w0<=0)continue;
+    /* turned and stretched about its own root at the shoulder (which stays put): the further along the arm, the more it follows, so the root never shears */
+    const r=v.clone().sub(S0),al=r.dot(d0),w=w0*ss(-.012,.03,al);if(w<=0)continue;const perp=r.clone().addScaledVector(d0,-al).applyQuaternion(q);const np=S0.clone().addScaledVector(d1,Math.max(al,0)*L1/L0).add(perp);v.lerp(np,w);P.setXYZ(i,v.x,v.y,v.z);
+    qw.slerpQuaternions(q0,q,w);nn.fromBufferAttribute(N,i).applyQuaternion(qw);N.setXYZ(i,nn.x,nn.y,nn.z);}
+  /* the glove swap: drop every triangle on the waving glove, add the right glove mirrored (winding reversed) */
+  const I=g.index?Array.from(g.index.array):[...Array(n).keys()],keep=[],gl=[];
+  for(let t=0;t<I.length;t+=3){const a=I[t],b=I[t+1],c=I[t+2],pa=A.getX(a),pb=A.getX(b),pc=A.getX(c);if(pa===4||pb===4||pc===4)continue;keep.push(a,b,c);if(pa===3&&pb===3&&pc===3)gl.push(a,b,c);}
+  const src=[...new Set(gl)],map=new Map(src.map((s,k)=>[s,n+k])),m=src.length;
+  for(const[name,att]of Object.entries(g.attributes)){const k=att.itemSize,arr=new Float32Array((n+m)*k);for(let i=0;i<n;i++)for(let j=0;j<k;j++)arr[i*k+j]=att.getComponent?att.getComponent(i,j):att.array[i*k+j];
+    src.forEach((s,o)=>{for(let j=0;j<k;j++){let val=att.getComponent?att.getComponent(s,j):att.array[s*k+j];if((name==='position')&&j===0)val=2*X0-val;if(name==='normal'&&j===0)val=-val;if(name==='aPart')val=4;arr[(n+o)*k+j]=val;}});
+    g.setAttribute(name,new THREE.BufferAttribute(arr,k,att.normalized));}
+  for(let t=0;t<gl.length;t+=3)keep.push(map.get(gl[t]),map.get(gl[t+2]),map.get(gl[t+1]));
+  g.setIndex(keep);g.computeBoundingSphere();}
+loadModel('little','little.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);smoothSeamNormals(o.geometry);littleParts(o.geometry);littleArmSwap(o.geometry);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});
   TOON.tplLittle=sc;if(TOON.cfg.model==='little'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}if(TOON.inv){TOON.inv.root.removeFromParent();TOON.inv=null;}});
 /* his strut, done on the vertices (uAmp = how much he's walking, uPh = step phase). Both legs run exactly the same
    motion half a step apart (lp), and his shoes move as solid pieces, so neither foot ever looks bigger than the other.
@@ -107,7 +130,7 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
   vec3 hc=vec3(-.046,.8,-.077);float hm=smoothstep(.219,.21,length(o-hc));
   /* the pieces (aPart): shoes and gloves move whole */
   float pRS=step(.5,aPart)*step(aPart,1.5),pLS=step(1.5,aPart)*step(aPart,2.5),pRG=step(2.5,aPart)*step(aPart,3.5),pLG=step(3.5,aPart),shoe=pRS+pLS,bod=1.-shoe-pRG-pLG;
-  float la=pRG+bod*smoothstep(-.155,-.18,o.x)*smoothstep(.62,.5,o.y)*smoothstep(.2,.26,o.y)*(1.-hm),xm=mix(.14,.05,smoothstep(.6,.64,o.y)),ra=pLG+bod*smoothstep(min(xm,.095),min(xm,.095)+.025,o.x)*(1.-hm)*smoothstep(.45,.52,o.y);
+  float la=pRG+bod*smoothstep(-.155,-.18,o.x)*smoothstep(.62,.5,o.y)*smoothstep(.2,.26,o.y)*(1.-hm),xm=mix(.14,.05,smoothstep(.6,.64,o.y)),ra=pLG+bod*smoothstep(-.155,-.18,${(2*-.0255).toFixed(4)}-o.x)*smoothstep(.62,.5,o.y)*smoothstep(.2,.26,o.y)*(1.-hm);   /* the mirror of la (his left arm is the right one mirrored, littleArmSwap) */
   /* which leg: split along the real gap between them (measured on the model); a shoe is wholly on its own side */
   float sc=mix(-.028,-.035,smoothstep(.24,.36,o.y)),sw0=mix(.012,.02,smoothstep(.16,.36,o.y));
   float side=abs(aSide)>.5?aSide:mix(smoothstep(sc-sw0,sc+sw0,o.x)*2.-1.,pLS-pRS,shoe);
@@ -121,21 +144,19 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
   /* arms. The hanging one (his right, on the -x side) and the waving one (his left, +x), each about its shoulder */
   float jr=clamp(uJv,0.,1.)*uJump,jf=clamp(-uJv*1.4,0.,1.)*uJump;   /* jumping: going up / coming down */
   float bob=.1*s2;
-  float th=-uAbR*la-(.38+bob)*walk*la-(2.5*jr+1.9*jf+.25*jf*sin(uT*21.))*la;float dx=p.x+.15,dy=p.y-.56;p.x=-.15+dx*cos(th)-dy*sin(th);p.y=.56+dx*sin(th)+dy*cos(th);
-  /* his left arm: modelled raised (a wave) and shorter than the right, so to hang by his side like the right one it is stretched
-     along its length (rubber hose, about the shoulder, so the glove stays on the wrist) and turned down (uArmDn) */
-  float dn=max(walk,uArmDn)*ra;{vec3 pv=vec3(.13,.56,0.),ad=vec3(.6662,.2200,.7126);float u=dot(p-pv,ad);
-    p+=ad*.1*dn;   /* lengthened: arm and glove (whose sleeve runs up inside the arm) move out together; the shoulder, where ra fades, takes the stretch */
-    p=pv+lzRot(p-pv,vec3(.5949,.4194,-.6857),2.0738*dn);}               /* turned down to hang by his side, glove where the right one's mirror is */
-  float tr=bob*dn+uWave*.32*sin(uT*7.)*ra;tr+=(.35*jr+.25*jf*sin(uT*19.+1.))*ra+(-2.1+uAbL)*uSwim*ra;dx=p.x-.13;dy=p.y-.56;p.x=.13+dx*cos(tr)-dy*sin(tr);p.y=.56+dx*sin(tr)+dy*cos(tr);
-  /* swimming strokes: each arm swung forward (+) or back about its shoulder, after being raised out to the side (uAb) */
-  /* meditating: the waving arm is shorter than the other, so it stretches (rubber hose) to reach down to his knee */
-  {float w=clamp(length(o.xy-vec2(.13,.56))/.2,0.,1.)*ra*uZen;p.x+=.06*w;p.y-=.02*w;p.z+=.02*w;}
-  /* running: both arms pump forward and back, each against the leg on its side, elbows bent */
+  /* both arms work the same way, mirrored (his left arm is the right one mirrored at load): first the elbow (where the black
+     arm meets the glove's cuff) bends, bringing the glove forward, more while walking, much more while running (a pumping
+     arm), and more as the arm swings forward; then the arm swings out to the side (uAbR) and forward or back (uPiR/uPiL)
+     about its shoulder, each a rotation of the whole limb, so it stays one smooth piece */
+  float eR=(.3*walk+1.15*uRun*uAmp+.35*max(0.,uPiR)+.2*uSwim)*la,eL=(.3*walk+1.15*uRun*uAmp+.35*max(0.,uPiL)+.2*uSwim)*ra,wE=smoothstep(.43,.385,o.y);
+  {vec3 E=vec3(-.215,.415,-.143);float a=-eR*wE;y=p.y-E.y;z=p.z-E.z;p.y=E.y+y*cos(a)-z*sin(a);p.z=E.z+y*sin(a)+z*cos(a);
+   E=vec3(${(2*-.0255+.215).toFixed(4)},.415,-.143);a=-eL*wE;y=p.y-E.y;z=p.z-E.z;p.y=E.y+y*cos(a)-z*sin(a);p.z=E.z+y*sin(a)+z*cos(a);}
+  float jw=2.5*jr+1.9*jf+.25*jf*sin(uT*21.);
+  float th=-uAbR*la-(.12+bob)*walk*la-jw*la;float dx=p.x+.15,dy=p.y-.56;p.x=-.15+dx*cos(th)-dy*sin(th);p.y=.56+dx*sin(th)+dy*cos(th);
+  float tl=(uAbR+(.12+bob)*walk+jw)*ra;dx=p.x-${(2*-.0255+.15).toFixed(4)};dy=p.y-.56;p.x=${(2*-.0255+.15).toFixed(4)}+dx*cos(tl)-dy*sin(tl);p.y=.56+dx*sin(tl)+dy*cos(tl);
+  /* running: both arms pump forward and back, each against the leg on its side */
   {float pr=uRun*uAmp*(1.1*sin(uPh)+-.25),pl=uRun*uAmp*(-1.1*sin(uPh)+-.25),pa=-(pr*la+pl*ra);y=p.y-.56;z=p.z;p.y=.56+y*cos(pa)-z*sin(pa);p.z=y*sin(pa)+z*cos(pa);}
   {float pa=-(uPiR*la+uPiL*ra);y=p.y-.56;z=p.z;p.y=.56+y*cos(pa)-z*sin(pa);p.z=y*sin(pa)+z*cos(pa);}
-  /* elbows loosely bent: the forearms come forward a little, and the arms swing gently against the legs */
-  float fa=(la*smoothstep(.45,.35,o.y)+ra*smoothstep(.1,.2,length(o.xy-vec2(.13,.56))))*.35*walk;p.z+=fa*.12;
   /* chest puffed out */
   p.z+=.035*walk*smoothstep(-.02,.06,o.z)*smoothstep(.44,.52,o.y)*smoothstep(.64,.55,o.y)*smoothstep(.17,.1,abs(o.x))*(1.-la)*(1.-ra)*(1.-hm);
   /* head: chin up, swaying to the steps, and turned to where you look */
@@ -267,7 +288,7 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   U.uWave.value=G*(1-T.sit)*(1-T.swim);U.uArmDn.value=(1-G)*(1-T.sit)*(1-T.swim);
   /* walking like an old cartoon (the user's Mickey reference): the arms swing wide against the legs, further forward
      (nearly level) than back; uPiR/uPiL swing an arm forward about its shoulder. The run's own pump (shader) takes over as he speeds up */
-  {const ws=Math.min(1,walk*1.5)*(1-T.run)*(1-T.air),sw=v=>v>0?1.15*v:.6*v;U.uPiR.value+=ws*(sw(s)+.1);U.uPiL.value+=ws*(.7*sw(-s)+.05);}   /* his left arm rests bent up, so it swings less or the glove comes up to his face */U.uSit.value=T.sit;
+  {const ws=Math.min(1,walk*1.5)*(1-T.run)*(1-T.air),sw=v=>v>0?1.15*v:.6*v;U.uPiR.value+=ws*(sw(s)+.1);U.uPiL.value+=ws*(sw(-s)+.1);}U.uSit.value=T.sit;
   /* standing about, he's never quite still: his head drifts a little (slow, uneven turns and nods) */
   {const iw=Math.max(0,1-walk*2)*(1-T.air)*(1-T.swim)*(1-(st.zen||0)),t=T.t;T.hdY=(.07*Math.sin(t*.41)+.035*Math.sin(t*1.07+1))*iw;T.hdP=(.04*Math.sin(t*.63+2)+.018*Math.sin(t*1.31))*iw;}
   U.uYaw.value=(st.headYaw||0)+T.hdY;U.uPit.value=(st.headPitch||0)+T.sw.head+T.hdP;
@@ -288,7 +309,7 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
       U.uArmDn.value*=1-env;U.uWave.value*=1-env;}
     if(f==null||(st.dj||TOON.cfg.dj||'flip')!=='flip')T.tuck=0;}
   /* meditating (Esc menu, 12x): the raised arm comes down, arms held out to his sides with the hands at his knees, legs in the lotus pose (uZen) */
-  {const z=st.zen||0;if(z>0){U.uSwim.value+=(1-U.uSwim.value)*z;U.uAbR.value+=(1.0-U.uAbR.value)*z;U.uAbL.value+=(1.8-U.uAbL.value)*z;U.uPiR.value+=(.3-U.uPiR.value)*z;U.uPiL.value+=(-.45-U.uPiL.value)*z;U.uWave.value*=1-z;U.uArmDn.value*=1-z;U.uSit.value*=1-z;U.uPit.value+=(-.1-U.uPit.value)*z;}U.uZen.value=z;}
+  {const z=st.zen||0;if(z>0){U.uSwim.value+=(1-U.uSwim.value)*z;U.uAbR.value+=(1.0-U.uAbR.value)*z;U.uAbL.value+=(1.8-U.uAbL.value)*z;U.uPiR.value+=(.3-U.uPiR.value)*z;U.uPiL.value+=(.3-U.uPiL.value)*z;U.uWave.value*=1-z;U.uArmDn.value*=1-z;U.uSit.value*=1-z;U.uPit.value+=(-.1-U.uPit.value)*z;}U.uZen.value=z;}
   /* the whole body: a springy bounce on each step (highest as the legs pass), his weight shifting side to side,
      leaning into a swim, and turning about his middle for a double jump */
   const mid=.5*S,flip=st.roll!=null?st.roll:st.flip;const Rn=T.run*(1-T.air),pc=Math.pow(Math.abs(c),1.5);const q2=2*T.ph,bn=Math.pow(.5+.5*Math.cos(q2-.45),.8);   /* each step: down just after the heel lands, up just after the legs pass */
