@@ -1821,7 +1821,12 @@ float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uL
  float wDepth(float wd,vec3 n){if(wd>=0.)return 0.;float k=max(1.,uR/10.),base=3.4*k*(1.-exp(wd*1.1/pow(k,1.6)))*smoothstep(0.,-.5*sqrt(k),wd);   /* bigger planets: a gentler, longer beach slope */
   float v=clamp((k-1.)/2.,0.,1.);if(v<=0.)return base;vec3 p=n*uR;float s=clamp((-wd-2.)/7.,0.,1.);s=s*s*(3.-2.*s);
   float d=base*(1.+v*s*.6*seaN(p))*(1.-v*s*.45*seaR(p));return max(d,min(base,1.1));}
- float ripple(vec3 p){return .5+.5*sin(uTime*1.6+dot(p,vec3(3.1,2.3,3.7)))*sin(uTime*1.1-dot(p,vec3(2.2,3.4,1.7)));}
+ /* soft 3D value noise for the water: plane waves (sin of a dot product) lined up into streaks and stripes on the round
+    planet, so ripples, the light on the lake bed and the surface's wobble are drawn from drifting noise instead */
+ float wH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float wNoise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+  return mix(mix(mix(wH(i),wH(i+vec3(1,0,0)),f.x),mix(wH(i+vec3(0,1,0)),wH(i+vec3(1,1,0)),f.x),f.y),mix(mix(wH(i+vec3(0,0,1)),wH(i+vec3(1,0,1)),f.x),mix(wH(i+vec3(0,1,1)),wH(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ float ripple(vec3 p){return clamp(.62*wNoise(p*1.7+vec3(uTime*.32,-uTime*.21,uTime*.27))+.38*wNoise(p*3.4-vec3(uTime*.45,uTime*.31,-uTime*.38)),0.,1.);}
 ${HILL_GLSL}`;
 const planetMat=new THREE.ShaderMaterial({uniforms:WU,
  vertexShader:`${WG}varying vec3 vP,vW;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n),n)/uR))+hillH(n);vW=n*rr;gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
@@ -1887,7 +1892,8 @@ ${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,v
    vec2 mc=vec2(sAlong/23.,0.);float mh=length(vec2((fract(mc.x)-.5)*23.,dm-1.3));col=mix(col,vec3(.03),1.-smoothstep(.55,.6,mh));col=mix(col,vec3(.1),(1.-smoothstep(.4,.45,mh))*step(.5,fract(mh*8.))*step(dm,5.));
    gr=col*(pud>.5?1.:1.);}
   float wd=waterD(n),gd=wDepth(wd,n),dp=max(gd-WL,0.),fade=exp(-dp*.28);
-  float caus=pow(abs(sin(vP.x*4.+uTime*1.3+sin(vP.z*3.+uTime))*sin(vP.z*4.-uTime*1.1+sin(vP.y*3.))),3.);
+  /* light on the lake bed: soft drifting patches, fading to their average far away */
+  float caus=mix(.18,smoothstep(.5,.82,wNoise(vW*2.3+vec3(uTime*.25,uTime*.18,-uTime*.22)))*.85,1.-smoothstep(.08,.4,fw));
   /* lake bed: sand at the shore turning to dark silt in the deep middle, with light ripples in the shallows */
   vec3 sand=mix(vec3(.62,.55,.36)*(.55+.8*d),gr*vec3(.9,.86,.82),uDesert),bed=mix(vec3(.2,.17,.12),vec3(.55,.5,.34),fade)*(.55+.8*d)+vec3(.28)*caus*fade;bed*=mix(vec3(.2,.5,.62),vec3(.95,1.,1.),fade*fade);
   gr=mix(gr,sand,smoothstep(.32,.08,wd));gr=mix(gr,sand*mix(1.,.7,smoothstep(.1,WL,gd)),smoothstep(.02,-.02,wd));gr=mix(gr,bed,smoothstep(0.,.06,gd-WL));
@@ -1909,7 +1915,7 @@ const waterMat=new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite
   if(uNoir>.5){/* an ink lake: near-black, with white cartoon ripple lines */float l=smoothstep(.6,.78,sh);gl_FragColor=vec4(vec3(.05)+vec3(.85)*l,.9);return;}
   vec3 e=mix(vec3(.35,.7,.72),vec3(.03,.18,.36),k)*(.6+.6*d)+vec3(.6,.8,.9)*sh*sh*.16;
   /* reflections (13e): the sky's colour, stronger at grazing angles (Fresnel), and the sun's glint off the ripples */
-  /* in world space, so far copies of planets in the sky reflect the right way too */vec3 nW=normalize(vWp-vCen),V=normalize(cameraPosition-vWp),Nw=normalize(nW+(vec3(sin(vP.x*3.+uTime*1.3),0.,cos(vP.z*3.1-uTime*1.1))*.035+vec3(0.,sin(vP.y*2.7+uTime),0.)*.02)*rf);
+  /* in world space, so far copies of planets in the sky reflect the right way too */vec3 nW=normalize(vWp-vCen),V=normalize(cameraPosition-vWp),Nw=normalize(nW+(vec3(wNoise(vP*2.1+uTime*.4),wNoise(vP*2.1+vec3(5.2)-uTime*.35),wNoise(vP*2.1+vec3(9.7)+uTime*.3))-.5)*.07*rf);
   float fr=.03+.97*pow(1.-max(dot(V,Nw),0.),5.);vec3 Rf=reflect(-V,Nw);float gl=pow(max(dot(Rf,normalize(uSunDir)),0.),180.)*smoothstep(-.05,.15,dot(nW,normalize(uSunDir)))*rf;
   e=mix(e,uHzC*1.05,fr*.6)+vec3(1.,.95,.85)*gl*2.2;
   vec3 c=mix(vec3(.02,.06,.09),vec3(0.,.008,.025),k)+vec3(.05,.25,.35)*sh*sh*.25;float rim=smoothstep(.25,.02,dp);c+=vec3(.1,.9,1.)*1.6*rim;
