@@ -7377,7 +7377,10 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   U.uWave.value=G*(1-T.sit)*(1-T.swim);U.uArmDn.value=(1-G)*(1-T.sit)*(1-T.swim);
   /* walking like an old cartoon (the user's Mickey reference): the arms swing wide against the legs, further forward
      (nearly level) than back; uPiR/uPiL swing an arm forward about its shoulder. The run's own pump (shader) takes over as he speeds up */
-  {const ws=Math.min(1,walk*1.5)*(1-T.run)*(1-T.air),sw=v=>v>0?1.15*v:.6*v;U.uPiR.value+=ws*(sw(s)+.1);U.uPiL.value+=ws*(.7*sw(-s)+.05);}   /* his left arm rests bent up, so it swings less or the glove comes up to his face */U.uSit.value=T.sit;U.uYaw.value=st.headYaw||0;U.uPit.value=(st.headPitch||0)+T.sw.head;
+  {const ws=Math.min(1,walk*1.5)*(1-T.run)*(1-T.air),sw=v=>v>0?1.15*v:.6*v;U.uPiR.value+=ws*(sw(s)+.1);U.uPiL.value+=ws*(.7*sw(-s)+.05);}   /* his left arm rests bent up, so it swings less or the glove comes up to his face */U.uSit.value=T.sit;
+  /* standing about, he's never quite still: his head drifts a little (slow, uneven turns and nods) */
+  {const iw=Math.max(0,1-walk*2)*(1-T.air)*(1-T.swim)*(1-(st.zen||0)),t=T.t;T.hdY=(.07*Math.sin(t*.41)+.035*Math.sin(t*1.07+1))*iw;T.hdP=(.04*Math.sin(t*.63+2)+.018*Math.sin(t*1.31))*iw;}
+  U.uYaw.value=(st.headYaw||0)+T.hdY;U.uPit.value=(st.headPitch||0)+T.sw.head+T.hdP;
   /* double jumps, posed for Little himself (the body's turn is further down): uAb raises an arm out to the side, uPi swings
      it forward; uKick brings both knees up, uFlut one more than the other, uSpread opens the legs.
      somersault: arms thrown up, then a tight tuck (knees to his chest, arms hugging them), opening out with arms wide to land
@@ -7408,7 +7411,10 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
    else if((st.dj||TOON.cfg.dj)==='spin'&&st.roll==null)T.mov.rotation.y=k;else{T.mov.rotation.x-=k;const tk=T.tuck||0;T.mov.scale.y*=1-.1*tk;T.mov.scale.x*=1+.04*tk;}}
   T.mov.children.forEach(o=>{if(o.isMesh)o.position.y=-mid;});T.hips.position.y=-mid;
   /* the hat follows his head the way the shader moves it: yaw, sway, chin up, and the lean back from the hips */
-  {const W=walk*(1-T.sit),h=(st.headYaw||0)+.05*s*W,rl=.07*s*W,hp=(st.headPitch||0)+(-.1-(st.headPitch||0))*(st.zen||0),pt=-hp*.45-.2*W,lb=-.13*W,cen=[0,.81];
+  /* breathing: his whole body swells a touch and settles, every 3 s or so, feet kept on the ground; a faint sway */
+  {const ib=Math.max(0,1-walk*2)*(1-T.air)*(1-T.swim)*(st.flip==null?1:0),br=Math.sin(T.t*2.1)*ib,dy=.014*br;
+    T.mov.scale.y*=1+dy;T.mov.scale.x*=1-.005*br;T.mov.scale.z*=1+.008*br;T.mov.position.y+=mid*dy;T.mov.rotation.z+=.012*Math.sin(T.t*.7)*ib;}
+  {const W=walk*(1-T.sit),h=(st.headYaw||0)+(T.hdY||0)+.05*s*W,rl=.07*s*W,hp=(st.headPitch||0)+(T.hdP||0)+(-.1-(st.headPitch||0))*(st.zen||0),pt=-hp*.45-.2*W,lb=-.13*W,cen=[0,.81];
     const rx=(q,ang,cy,cz)=>{const y=q[1]-cy,z=q[2]-cz;return[q[0],cy+y*Math.cos(ang)-z*Math.sin(ang),cz+y*Math.sin(ang)+z*Math.cos(ang)];};
     let q=[-.046,.8,-.077];q=[q[0],.62+(q[1]-.62)*Math.cos(rl),q[2]];q=rx(q,pt,.62,0);q=rx(q,lb,.42,0);
     T.head.rotation.set(pt+lb,h,rl,'YXZ');const off=new V3(0,-.27*T.head.scale.y,0).applyEuler(T.head.rotation);
