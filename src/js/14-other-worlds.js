@@ -43,7 +43,7 @@ function makeNoirWorld(){const size=26,s={v:2,noirV:1,size,theme:'noir',name:'In
 /* ---- the worlds you can fly between ---- */
 const WORLDS={pip:{name:FRIEND.planet,pos:MINI_POS,req:1,key:FKEY,load:friendState,dur:10},noir:{name:'Inkwell',pos:NOIR_POS,req:1,key:NKEY,load:noirState,dur:15},
   store:{name:'Intergalactic Corner Store',pos:STORE_POS,req:1,key:SKEY,load:storeState,dur:14},
-  sparta:{name:'Sparta',pos:SPARTA_POS,req:1,key:SPKEY,load:spartaState,dur:18},
+  sparta:{name:'?',pos:SPARTA_POS,req:1,key:SPKEY,load:spartaState,dur:18},
   mining:{name:'Mining facilities',pos:MINING_POS,req:1,key:MKEY,load:miningState,dur:14}};/* hills and caves (13g) *//* Sparta (13f): made anew on every visit *//* the desert city (13c), open to everyone */
 /* ---- your new home: a planet made to order with the rocket's planet scanner (from rocket level 1, while you have no home yet; how big depends on the level, see maxPlanet) ---- */
 const HKEY='neon-orbit-newhome-v1';
@@ -326,8 +326,9 @@ function arrive(){const F=flight;flight=null;try{rengStop(.9);}catch(e){}if(F.rk
   const d=F.landD.clone().normalize();
   if(F.dest==='home'){const home=slotState(homeSlot)||F.dst,w=Object.entries(home.items).find(([,x])=>x.type==='wreck');
     if(w){Object.assign(w[1],{p:d.toArray(),land:1});if(F.landF)w[1].f=F.landF.toArray();delete w[1].float;delete w[1].away;}else home.items.wreck={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1};enterWorld(home,homeSlot);save();}
-  else{const st=F.dest==='sparta'?spartaNew():WORLDS[F.dest].load();st.visit=F.dest;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];st.items.myrocket={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1};enterWorld(st,active);
+  else{const st=F.dest==='sparta'?(Math.random()<.5?spartaNew():mazeNew()):WORLDS[F.dest].load();   /* "?": Sparta or The Maze, 50/50 */if(st.sparta||st.maze){d.copy(new V3(...st.landing)).normalize();}   /* these are made anew on arrival: land on the new one's landing spot */st.visit=F.dest;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];st.items.myrocket={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1};enterWorld(st,active);
     if(F.dest==='store'&&!F.bay&&st.bays&&!profile.parkSeen){profile.parkSeen=1;saveProfile();setTimeout(()=>toast('Your rocket is parked in bay P1 of the Rocket Car Park'),1500);}}
+  if(F.dest==='sparta'&&state.sparta)setTimeout(()=>toast('📡 The distress call came from Sparta · soldiers everywhere, a champion on the far side. The plaza you landed on is safe',true),1600);
   if(F.bay)setTimeout(()=>toast(`🅿️ Landed in bay P${F.bay.i+1} of the rocket parking lot`),1500);
   refreshMini();const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();
   if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
@@ -374,7 +375,7 @@ const STORY_WORLDS=[
   {id:'mecharis',name:'Mecharis',c:['#c8d0d8','#3a4450'],blurb:'A planet of machines: gears, pipes and robots that never stop working.'},
   {id:'mining',name:'Mining facilities',c:['#ff8a3c','#3a2a1e'],blurb:'A rocky world of hills, with caves running underneath them and crystals glowing in the dark.',live:true},
   {id:'forest',name:'Forbidden Forest',c:['#4ad06a','#102a18'],blurb:'Giant dark trees and glowing eyes in the shadows. Nobody who goes in says much about it.'},
-  {id:'sparta',name:'Sparta',c:['#e0b070','#8a2a1a'],blurb:'A 500 m battle planet, different every visit. Land on the safe spot; soldiers roam everywhere else, and one champion waits on the far side.',live:true}];
+  {id:'sparta',name:'?',c:['#9aa0b0','#2a2433'],blurb:'Distress call detected',live:true}];
 /* unlocks made under the old placeholder names carry over to the new worlds */
 {const OLD={mosslight:'forest',cinderpeak:'mining',frostbell:'trading',saltwind:'sparta',coralune:'atlantis',gearwood:'mecharis'};
   if(Array.isArray(profile.story)&&profile.story.some(id=>OLD[id])){profile.story=profile.story.map(id=>OLD[id]||id);try{saveProfile();}catch(e){}}}

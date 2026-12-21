@@ -1,7 +1,7 @@
 /* ---------- the alien helper's travelling tune: while he floats from place to place he bobs his head to the beat
    and whistles a little tune, with ♪ notes rising off him. You hear him louder the closer you are. When he stops,
    so does the music ---------- */
-const AT={U:{uNod:{value:0},uAmp:{value:0},uIdle:{value:0},uHeadM:{value:new THREE.Matrix3()},uArmRM:{value:new THREE.Matrix3()},uArmLM:{value:new THREE.Matrix3()}},prev:new V3(),beat:0,nextNote:0,step:0,notes:[],on:0};
+const AT={U:{uNod:{value:0},uAmp:{value:0},uIdle:{value:0},uHeadM:{value:new THREE.Matrix3()},uArmRM:{value:new THREE.Matrix3()},uArmLM:{value:new THREE.Matrix3()},uNeck:{value:new THREE.Vector2(.27,.36)}},prev:new V3(),beat:0,nextNote:0,step:0,notes:[],on:0};
 const AT_BPM=112,AT_BEAT=60/AT_BPM;
 /* the tune: [semitones above G5 (null = rest), length in beats]: a cheery 8-bar whistle */
 const AT_TUNE=[[0,.5],[4,.5],[7,1],[4,.5],[5,.5],[7,1],[9,.5],[7,.5],[5,.5],[4,.5],[2,1],[null,1],
@@ -11,10 +11,10 @@ const AT_TUNE=[[0,.5],[4,.5],[7,1],[4,.5],[5,.5],[7,1],[9,.5],[7,.5],[5,.5],[4,.
 /* his pose (alienPose): the head turns on the neck, each arm swings from its shoulder. Weights from the rest position
    (model units): the head is everything above the neck (y .33 to .42 blends), an arm is a capsule from the side of the
    chest out to the paw, fading in along it so the arm bends instead of breaking. Normals turn with them */
-const AP_GLSL=`uniform mat3 uHeadM,uArmRM,uArmLM;
+const AP_GLSL=`uniform mat3 uHeadM,uArmRM,uArmLM;uniform vec2 uNeck;
 const vec3 AP_SR=vec3(-.08,.23,.14),AP_HR=vec3(-.19,.21,.28),AP_SL=vec3(.1,.19,.14),AP_HL=vec3(.22,.17,.27),AP_NK=vec3(0.,.36,.02);
 float apArm(vec3 p,vec3 s,vec3 h){vec3 d=h-s;float t=clamp(dot(p-s,d)/dot(d,d),0.,1.4),rr=length(p-s-d*min(t,1.));return smoothstep(0.,.5,t)*smoothstep(.115,.07,rr)*smoothstep(.34,.3,p.y);}
-vec3 apPose(vec3 p0,vec3 p,bool dir){float wr=apArm(p0,AP_SR,AP_HR),wl=apArm(p0,AP_SL,AP_HL),wh=smoothstep(.33,.42,p0.y)*(1.-max(wr,wl));
+vec3 apPose(vec3 p0,vec3 p,bool dir){float wr=apArm(p0,AP_SR,AP_HR),wl=apArm(p0,AP_SL,AP_HL),wh=smoothstep(uNeck.x,uNeck.y,p0.y)*(1.-max(wr,wl));
   if(dir)return normalize(mix(mix(mix(p,uArmRM*p,wr),uArmLM*p,wl),uHeadM*p,wh));
   vec3 q=mix(p,AP_SR+uArmRM*(p-AP_SR),wr);q=mix(q,AP_SL+uArmLM*(q-AP_SL),wl);return mix(q,AP_NK+uHeadM*(q-AP_NK),wh);}`;
 function alienNodPatch(m){m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,AT.U);sh.vertexShader='uniform float uNod,uAmp,uIdle;\n'+AP_GLSL+'\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n objectNormal=apPose(position,objectNormal,true);').replace('#include <begin_vertex>',`#include <begin_vertex>

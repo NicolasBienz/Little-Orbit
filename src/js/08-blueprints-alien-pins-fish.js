@@ -150,7 +150,16 @@ function alienHome(){const G=landGraph(),b=alienBase();if(G.big<0)return b;
 function alienBase(){const w=Object.values(state.items).find(i=>i.type==='wreck'&&!i.lot);if(w)return new V3(...w.p).applyAxisAngle(basisAt(new V3(...w.p))[0],2.2/R).normalize();
   const L=Object.values(state.lots)[0];if(L){const F=prepLot(L);return lp(F,F.w+.6,F.h/2,0).normalize();}return new V3(0,1,0);}
 let alienPath=null,alienPathFor='',alienBack=null;
+/* the way he faces turns towards the way he wants to go a little every frame: up to AL_TURN radians a second (half a turn in
+   about a third of a second), easing in and out, so every bit of a turn shows */
+var alienFace=null,alienTurnV=0;const AL_TURN=9,AL_TURN_A=60;
+function alienFaceTick(dt){if(!alienFace){alienFace=alienF.clone();return;}alienFace.addScaledVector(alienP,-alienFace.dot(alienP));if(alienFace.lengthSq()<1e-8){alienFace.copy(alienF);return;}alienFace.normalize();
+  const cr=new V3().crossVectors(alienFace,alienF),a=Math.atan2(cr.dot(alienP),alienFace.dot(alienF));
+  /* accelerate towards the turn rate the remaining angle allows (so he slows down into the new heading), never faster than AL_TURN */
+  const want=Math.sign(a)*Math.min(AL_TURN,Math.sqrt(2*AL_TURN_A*Math.abs(a))*.9);alienTurnV+=Math.max(-AL_TURN_A*dt,Math.min(AL_TURN_A*dt,want-alienTurnV));
+  let step=alienTurnV*dt;if(Math.abs(step)>Math.abs(a))step=a,alienTurnV=0;alienFace.applyAxisAngle(alienP,step).normalize();}
 function alienStep(to,dt,stop=0,wet=false,spd=3.4){const ang=alienP.angleTo(to);if(ang<=stop+1e-6)return true;const ax=new V3().crossVectors(alienP,to);if(ax.lengthSq()<1e-12)return true;
+  /* he only goes full speed once he faces the way he's going (he turns in alienFaceTick) */if(alienFace){const want=to.clone().sub(alienP);want.addScaledVector(alienP,-want.dot(alienP));if(want.lengthSq()>1e-12){const c=alienFace.dot(want.normalize());spd*=Math.max(.2,Math.min(1,(c+.35)/1.1));}}
   const st=Math.min(ang-stop,spd*dt/R),nx=alienP.clone().applyAxisAngle(ax.normalize(),st).normalize();if(!wet&&waterDist(nx)<.15)return true;alienP.copy(nx);alienF=to.clone().sub(alienP);return ang-st<=stop+1e-6;}
 /* the alien lives on Provisional Home; once that blows up, it's out in the debris (12h), not on any world */
 function alienHere(){try{return here()==='home'&&!profile.homeBoom||here()==='nhome'&&!!profile.alienSaved;}catch(e){return false;}}
@@ -172,13 +181,13 @@ function alienUpdate(dt,t){AT.U.uIdle.value+=dt;if(!state)return;alien.visible=a
     if(chk&&!alienBack&&(waterDist(alienP)<.3||!onMainLand(alienP))){const n=landNode(alienP);if(n>=0)alienBack=landGraph().pts[n].clone();}
     if(alienBack&&alienStep(alienBack,dt,0,true))alienBack=null;
     else if(!alienBack)squirrel(dt);}
-  alienF.addScaledVector(alienP,-alienF.dot(alienP));if(alienF.lengthSq()<1e-8)alienF=basisAt(alienP)[0];alienF.normalize();
+  alienF.addScaledVector(alienP,-alienF.dot(alienP));if(alienF.lengthSq()<1e-8)alienF=basisAt(alienP)[0];alienF.normalize();alienFaceTick(dt);
   /* squirrel style: he scurries in little hops (one every 45 cm), squashes as he lands, and when he stops he holds still
      with a quick nervous bob and flicks his head about */
   {const mv=SQ.last?SQ.last.angleTo(alienP)*R:0;SQ.last=(SQ.last||new V3()).copy(alienP);SQ.hop+=mv/.45*Math.PI;SQ.mv+=((mv>1e-4?1:0)-SQ.mv)*Math.min(1,dt*(mv>1e-4?14:6));}
   /* he floats: a slow bob, a little higher while he darts or sits up tall, never touching down */SQ.up=(SQ.up||0)+(((SQ.mode==='stand'?.1:0)+SQ.mv*.07)-(SQ.up||0))*Math.min(1,dt*8);
   const h=Math.max(groundH(alienP),-.3)+.56+.06*Math.sin(t*2.1)+.015*Math.sin(t*5.3)+SQ.up;alien.position.copy(alienP).multiplyScalar(R+h);
-  alien.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(alienP,alienF),alienP,alienF).premultiply(new THREE.Matrix4()));
+  alien.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(alienP,alienFace),alienP,alienFace));
   const U=alien.userData;U.shadow.position.y=Math.max(groundH(alienP),-.3)-h+.02;U.hm.visible=!!state.alien?.hammer;{/* head flicks: snap to a new way to look every so often */SQ.lookT-=dt;if(SQ.lookT<=0&&SQ.mv<.3){SQ.lookT=.22+Math.random()*.6;SQ.look=(Math.random()-.5)*1.7;SQ.tilt=(Math.random()-.5)*.35;}if(SQ.mv>.3){SQ.look=0;SQ.tilt=0;}
   const k=Math.min(1,dt*24);U.body.rotation.y+=(SQ.look*.3-U.body.rotation.y)*k;U.body.rotation.z+=(SQ.tilt*.3-U.body.rotation.z)*k;
   U.body.scale.set(1,1,1);}
