@@ -125,18 +125,24 @@
 <div id="title" hidden><div class="tiLogo" role="img" aria-label="Little Orbit">
  <div class="tiLittle" aria-hidden="true"><span>l</span><span>i</span><span>t</span><span>t</span><span>l</span><span>e</span></div>
  <div class="tiOrbit" aria-hidden="true"><svg class="tiO" viewBox="-64 -64 128 128">
-  <g transform="rotate(-20)">
-   <path id="tiOrbitPath" d="M60 0 A60 19 0 1 1 -60 0 A60 19 0 1 1 60 0" fill="none"/>
-   <path d="M-60 0 A60 19 0 0 1 60 0" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2.2"/>
-  </g>
-  <circle r="35" fill="none" stroke="currentColor" stroke-width="17"/>
-  <g transform="rotate(-20)">
-   <path d="M60 0 A60 19 0 0 1 -60 0" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.4"/>
+  <defs><path id="tiOrbitPath" d="M60 0 A60 19 0 1 1 -60 0 A60 19 0 1 1 60 0" fill="none"/>
+   <!-- the near half of the orbit (y > 0 before the tilt): the rocket and its trail show over the O only there -->
+   <clipPath id="tiFront"><rect x="-80" y="0" width="160" height="40"/></clipPath>
+   <g id="tiRk">
    <path d="M60 0 A60 19 0 1 1 -60 0 A60 19 0 1 1 60 0" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" pathLength="100" stroke-dasharray="22 78">
     <animate attributeName="stroke-dashoffset" values="22;-78" dur="4.2s" repeatCount="indefinite"/></path>
    <g><path d="M-7 -3.2 L4 -3.2 Q10 -3 12 0 Q10 3 4 3.2 L-7 3.2 Z" fill="#fff"/><path d="M-7 -3.2 L-11 -7 L-4 -3.2 Z M-7 3.2 L-11 7 L-4 3.2 Z" fill="#fff"/>
     <circle cx="3" cy="0" r="1.6" fill="#19f0ff"/><path d="M-7 -1.8 L-14 0 L-7 1.8 Z" fill="#ffb347"><animate attributeName="d" values="M-7 -1.8 L-14 0 L-7 1.8 Z;M-7 -1.8 L-17 0 L-7 1.8 Z;M-7 -1.8 L-14 0 L-7 1.8 Z" dur=".25s" repeatCount="indefinite"/></path>
     <animateMotion dur="4.2s" repeatCount="indefinite" rotate="auto"><mpath href="#tiOrbitPath"/></animateMotion></g>
+   </g></defs>
+  <g transform="rotate(-20)">
+   <path d="M-60 0 A60 19 0 0 1 60 0" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2.2"/>
+   <use href="#tiRk"/>
+  </g>
+  <circle r="35" fill="none" stroke="currentColor" stroke-width="17"/>
+  <g transform="rotate(-20)">
+   <path d="M60 0 A60 19 0 0 1 -60 0" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.4"/>
+   <g clip-path="url(#tiFront)"><use href="#tiRk"/></g>
   </g></svg><span>rbit</span></div>
 </div>
 <nav class="tiNav" aria-label="Main menu"><button id="tiPlay" class="go"><i class="tbShine"></i><span class="tbIco"><svg viewBox="-24 -24 48 48" aria-hidden="true"><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><g class="rk"><g transform="rotate(45)"><path class="fl" d="M-3.5 11 Q0 21 3.5 11Z" fill="#ffd24a"/><path d="M-5 3 L-11 12 H-4 Z M5 3 L11 12 H4 Z" fill="#fff"/><path d="M0 -17 C8 -10 8 3 5 11 H-5 C-8 3 -8 -10 0 -17Z" fill="#fff"/><circle cy="-3" r="3.6" fill="currentColor"/></g></g></g></svg></span><span class="tbTxt">Play</span></button><button id="tiSet"><i class="tbShine"></i><span class="tbIco"><svg viewBox="-24 -24 48 48" aria-hidden="true"><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><g class="gr"><path d="M10.91 1.44 L14.78 6.12 L12.69 9.74 L6.70 8.73 L4.21 10.16 L2.09 15.86 L-2.09 15.86 L-4.21 10.16 L-6.70 8.73 L-12.69 9.74 L-14.78 6.12 L-10.91 1.44 L-10.91 -1.44 L-14.78 -6.12 L-12.69 -9.74 L-6.70 -8.73 L-4.21 -10.16 L-2.09 -15.86 L2.09 -15.86 L4.21 -10.16 L6.70 -8.73 L12.69 -9.74 L14.78 -6.12 L10.91 -1.44Z" fill="#fff"/><circle r="5" fill="currentColor"/></g></g></svg></span><span class="tbTxt">Settings</span></button><button id="tiChar"><i class="tbShine"></i><span class="tbIco"><svg viewBox="-24 -24 48 48" aria-hidden="true"><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><circle r="14" fill="#fff"/><ellipse cx="-5" cy="-2" rx="2" ry="3.4" fill="#14112b" stroke="none"/><ellipse cx="5" cy="-2" rx="2" ry="3.4" fill="#14112b" stroke="none"/><path d="M-5.5 5 Q0 10 5.5 5" fill="none"/></g></svg></span><span class="tbTxt">Character customization</span></button><button id="tiCred"><i class="tbShine"></i><span class="tbIco"><svg viewBox="-24 -24 48 48" aria-hidden="true"><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M0.00 -15.50 L4.47 -4.65 L16.17 -3.75 L7.23 3.85 L9.99 15.25 L0.00 9.10 L-9.99 15.25 L-7.23 3.85 L-16.17 -3.75 L-4.47 -4.65Z" fill="#fff"/></g></svg></span><span class="tbTxt">Credits</span></button><button id="tiQuit"><i class="tbShine"></i><span class="tbIco"><svg viewBox="-24 -24 48 48" aria-hidden="true"><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><rect x="-15" y="-15" width="16" height="30" rx="2" fill="#fff"/><path d="M-5 0 H16 M10 -6 L16 0 L10 6" fill="none"/></g></svg></span><span class="tbTxt">Quit</span></button></nav></div>
