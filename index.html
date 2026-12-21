@@ -4200,9 +4200,9 @@ function alienUpdate(dt,t){AT.U.uIdle.value+=dt;if(!state)return;alien.visible=a
   const h=Math.max(groundH(alienP),-.3)+.56+.06*Math.sin(t*2.1)+.015*Math.sin(t*5.3)+SQ.up;alien.position.copy(alienP).multiplyScalar(R+h);
   alien.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(alienP,alienF),alienP,alienF).premultiply(new THREE.Matrix4()));
   const U=alien.userData;U.shadow.position.y=Math.max(groundH(alienP),-.3)-h+.02;U.hm.visible=!!state.alien?.hammer;{/* head flicks: snap to a new way to look every so often */SQ.lookT-=dt;if(SQ.lookT<=0&&SQ.mv<.3){SQ.lookT=.22+Math.random()*.6;SQ.look=(Math.random()-.5)*1.7;SQ.tilt=(Math.random()-.5)*.35;}if(SQ.mv>.3){SQ.look=0;SQ.tilt=0;}
-  const k=Math.min(1,dt*24);U.body.rotation.y+=(SQ.look-U.body.rotation.y)*k;U.body.rotation.z+=(SQ.tilt-U.body.rotation.z)*k;
+  const k=Math.min(1,dt*24);U.body.rotation.y+=(SQ.look*.3-U.body.rotation.y)*k;U.body.rotation.z+=(SQ.tilt*.3-U.body.rotation.z)*k;
   U.body.scale.set(1,1,1);}
-  if(!alienReady())U.body.rotation.x=.18;else U.body.rotation.x=SQ.mv*.26+(1-SQ.mv)*(SQ.mode==='groom'?.32+.07*Math.sin(t*24):SQ.mode==='stand'?-.16:.04*Math.sin(t*7.5));U.arm.rotation.x=working?-1.2+Math.abs(Math.sin(t*7))*1.4:.15*Math.sin(t*3);if(working)U.body.rotation.x+= .15*Math.sin(t*7);if(U.armL)U.armL.rotation.x=.1+.15*Math.sin(t*3+1.3);if(U.tip){const k=1+.12*Math.sin(t*3.2);U.tip.scale.setScalar(k);U.tip.children[1].intensity=.6+.35*Math.sin(t*3.2);}}
+  if(!alienReady())U.body.rotation.x=.18;else U.body.rotation.x=SQ.mv*.26+(1-SQ.mv)*(SQ.mode==='groom'?.32+.07*Math.sin(t*24):SQ.mode==='stand'?-.16:.04*Math.sin(t*7.5));if(working)U.body.rotation.x+= .15*Math.sin(t*7);alienPose(dt,t,working);if(U.tip){const k=1+.12*Math.sin(t*3.2);U.tip.scale.setScalar(k);U.tip.children[1].intensity=.6+.35*Math.sin(t*3.2);}}
 /* speech bubble over his head when you walk up to him and he still needs food or a hammer */
 function alienBubble(){const el=$('aBub');if(!fp||alienReady()){el.classList.remove('on');return;}
   const head=alien.position.clone().addScaledVector(alien.position.clone().normalize(),1.3),dist=camera.position.distanceTo(alien.position);
@@ -7414,14 +7414,23 @@ function jbTick(){const P=JB.play;if(!P)return;if(P.A.currentTime>P.end){jbStop(
 /* ---------- the alien helper's travelling tune: while he floats from place to place he bobs his head to the beat
    and whistles a little tune, with ♪ notes rising off him. You hear him louder the closer you are. When he stops,
    so does the music ---------- */
-const AT={U:{uNod:{value:0},uAmp:{value:0},uIdle:{value:0}},prev:new V3(),beat:0,nextNote:0,step:0,notes:[],on:0};
+const AT={U:{uNod:{value:0},uAmp:{value:0},uIdle:{value:0},uHeadM:{value:new THREE.Matrix3()},uArmRM:{value:new THREE.Matrix3()},uArmLM:{value:new THREE.Matrix3()}},prev:new V3(),beat:0,nextNote:0,step:0,notes:[],on:0};
 const AT_BPM=112,AT_BEAT=60/AT_BPM;
 /* the tune: [semitones above G5 (null = rest), length in beats]: a cheery 8-bar whistle */
 const AT_TUNE=[[0,.5],[4,.5],[7,1],[4,.5],[5,.5],[7,1],[9,.5],[7,.5],[5,.5],[4,.5],[2,1],[null,1],
   [0,.5],[4,.5],[7,1],[12,1],[11,.5],[9,.5],[7,1],[5,.5],[4,.5],[2,.5],[4,.5],[0,1.5],[null,.5]];
 /* head bob: the model's head (above the neck, about half way up) nods forward on each beat and tips side to side
    every other beat; it's done on the vertices, since the model is one piece */
-function alienNodPatch(m){m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,AT.U);sh.vertexShader='uniform float uNod,uAmp,uIdle;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+/* his pose (alienPose): the head turns on the neck, each arm swings from its shoulder. Weights from the rest position
+   (model units): the head is everything above the neck (y .33 to .42 blends), an arm is a capsule from the side of the
+   chest out to the paw, fading in along it so the arm bends instead of breaking. Normals turn with them */
+const AP_GLSL=`uniform mat3 uHeadM,uArmRM,uArmLM;
+const vec3 AP_SR=vec3(-.08,.23,.14),AP_HR=vec3(-.19,.21,.28),AP_SL=vec3(.1,.19,.14),AP_HL=vec3(.22,.17,.27),AP_NK=vec3(0.,.36,.02);
+float apArm(vec3 p,vec3 s,vec3 h){vec3 d=h-s;float t=clamp(dot(p-s,d)/dot(d,d),0.,1.4),rr=length(p-s-d*min(t,1.));return smoothstep(0.,.5,t)*smoothstep(.115,.07,rr)*smoothstep(.34,.3,p.y);}
+vec3 apPose(vec3 p0,vec3 p,bool dir){float wr=apArm(p0,AP_SR,AP_HR),wl=apArm(p0,AP_SL,AP_HL),wh=smoothstep(.33,.42,p0.y)*(1.-max(wr,wl));
+  if(dir)return normalize(mix(mix(mix(p,uArmRM*p,wr),uArmLM*p,wl),uHeadM*p,wh));
+  vec3 q=mix(p,AP_SR+uArmRM*(p-AP_SR),wr);q=mix(q,AP_SL+uArmLM*(q-AP_SL),wl);return mix(q,AP_NK+uHeadM*(q-AP_NK),wh);}`;
+function alienNodPatch(m){m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,AT.U);sh.vertexShader='uniform float uNod,uAmp,uIdle;\n'+AP_GLSL+'\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n objectNormal=apPose(position,objectNormal,true);').replace('#include <begin_vertex>',`#include <begin_vertex>
     /* his idle: breathing, ears that flap (and now and then twitch), a swishing tail, a wobbly antenna. Model units: 1 tall,
        feet at 0, facing +z; the ears stick out past |x| .3 at head height, the tail out the back, the antenna on top */
     {float t=uIdle;vec3 q=transformed;
@@ -7433,7 +7442,53 @@ function alienNodPatch(m){m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,AT.U)
      float ant=smoothstep(.8,.95,q.y);transformed.x+=ant*sin(t*3.6)*(q.y-.8)*.25;transformed.z+=ant*cos(t*2.9)*(q.y-.8)*.15;}
     {float w=smoothstep(.42,.62,transformed.y)*uAmp,b=abs(sin(uNod*3.14159)),a=w*.16*b,s=w*.07*sin(uNod*1.5708);
      float y=transformed.y-.5,z=transformed.z;transformed.y=.5+y*cos(a)-z*sin(a);transformed.z=y*sin(a)+z*cos(a);
-     float x=transformed.x;y=transformed.y-.5;transformed.x=x*cos(s)-y*sin(s);transformed.y=.5+x*sin(s)+y*cos(s);}`);};m.customProgramCacheKey=()=>'alien-nod-idle';return m;}
+     float x=transformed.x;y=transformed.y-.5;transformed.x=x*cos(s)-y*sin(s);transformed.y=.5+x*sin(s)+y*cos(s);}
+    transformed=apPose(position,transformed,false);`);};m.customProgramCacheKey=()=>'alien-nod-idle-pose';return m;}
+/* ---- driving the pose: the head looks round in quick squirrel flicks, drifts a little, and turns to you when you're near
+   (and cocks to one side now and then); the arms breathe, swing when he travels, hammer when he works, come up to his
+   mouth when he grooms, up to his chest when he sits up, and he waves when you come up to him ---- */
+var AP={hy:0,hp:0,hr:0,qr:new THREE.Quaternion(),ql:new THREE.Quaternion(),wave:0,waveCd:0,near:false,cock:0,cockT:2,hmBase:null,hmQ:null};
+const _apE=new THREE.Euler(),_apM4=new THREE.Matrix4(),_apV=new V3(),_apQ=new THREE.Quaternion(),AP_X=new V3(1,0,0),AP_Y=new V3(0,1,0),AP_Z=new V3(0,0,1);
+const AP_REST_R=new V3(-.19,.21,.28).sub(new V3(-.08,.23,.14)).normalize(),AP_REST_L=new V3(.22,.17,.27).sub(new V3(.1,.19,.14)).normalize();
+function apEase(cur,tgt,k){return cur+(tgt-cur)*k;}
+function alienPose(dt,t,working){const U=alien.userData,b=U.body;if(!b)return;const k=1-Math.exp(-dt*12),k2=1-Math.exp(-dt*7);
+  /* where you are, seen from him */
+  let ly=null,lp=0,dist=99;if(fp&&camera){const head=_apV.copy(alien.position).addScaledVector(alien.position.clone().normalize(),.36*ALIEN_H);dist=camera.position.distanceTo(head);
+    if(dist<5.5){b.updateMatrixWorld(true);const L=b.worldToLocal(camera.getWorldPosition(new V3())).divideScalar(ALIEN_H);ly=Math.atan2(L.x,L.z);lp=-Math.atan2(L.y-.55,Math.hypot(L.x,L.z));}}
+  const near=ly!=null&&Math.abs(ly)<2.2;
+  /* a wave when you come up to him (not too often, not while he works) */
+  AP.waveCd-=dt;if(near&&!AP.near&&AP.waveCd<=0&&!working&&dist<4.5){AP.wave=1.8;AP.waveCd=25;}AP.near=near;AP.wave=Math.max(0,AP.wave-dt);
+  /* now and then he cocks his head, curious */
+  AP.cockT-=dt;if(AP.cockT<=0){AP.cockT=2+Math.random()*4;AP.cock=Math.random()<.5?0:(Math.random()<.5?-1:1)*(.18+Math.random()*.14);}
+  const mv=SQ.mv||0,drift=1-mv;
+  let ty=(SQ.look||0)*.75,tp=.04*Math.sin(t*1.1)*drift,tr=(SQ.tilt||0)*.8+AP.cock*drift;
+  if(near&&!working&&SQ.mode!=='dart'&&SQ.mode!=='groom'){ty=Math.max(-.75,Math.min(.75,ly));tp=Math.max(-.45,Math.min(.35,lp));}
+  if(working){ty=.0;tp=.25+.06*Math.sin(t*7);}
+  if(SQ.mode==='groom'){tp=.3;ty=.1*Math.sin(t*3);}
+  ty+=(.07*Math.sin(t*.7)+.035*Math.sin(t*1.9+1))*drift;tr+=.05*Math.sin(t*.6+1)*drift;
+  AP.hy=apEase(AP.hy,ty,k);AP.hp=apEase(AP.hp,tp,k);AP.hr=apEase(AP.hr,tr,k2);
+  /* the body takes the rest of a look-round (the head already turned most of it) */
+  AT.U.uHeadM.value.setFromMatrix4(_apM4.makeRotationFromEuler(_apE.set(AP.hp,AP.hy,AP.hr,'YXZ')));
+  /* arms: each paw is pointed somewhere from its shoulder (a direction in his body frame, right arm; the left mirrors x), the
+     arm turning by the shortest way from its rest direction. His arms are short and his head big, so poses stay below and
+     beside it */
+  const dirs=[[-1,AP_REST_R],[1,AP_REST_L]].map(([sx,rest],i)=>{const d=rest.clone(),ph=t*2.4+i*.6;
+    d.applyAxisAngle(AP_X,(.07*Math.sin(ph)+.04*Math.sin(t*1.6+i*2))*drift);d.applyAxisAngle(AP_Z,sx*.05*Math.sin(ph+.4)*drift);
+    if(mv>.05)d.applyAxisAngle(AP_X,.5*Math.sin(t*10+i*Math.PI)*mv);
+    if((AT.on||0)>.05)d.applyAxisAngle(AP_Y,-sx*.35*AT.on*Math.abs(Math.sin((AT.beat||0)*Math.PI)));
+    const tgt=(x,y,z,w)=>{const v=new V3(sx<0?x:-x,y,z).normalize();d.lerp(v,w).normalize();};
+    if(SQ.mode==='groom'&&!working)tgt(.25,.6+.12*Math.sin(t*24+i*3),.75,1);
+    else if(SQ.mode==='stand'&&!working)tgt(.45,.3,.85,1);
+    if(working&&i===0){const h=Math.abs(Math.sin(t*7));tgt(-.45,-.25+.95*h,.85-.3*h,1);}
+    if(i===1&&AP.wave>0&&!working){const e=Math.min(1,AP.wave/.3,(1.8-AP.wave)/.25);tgt(-.85,.55+.1*Math.sin(t*15),.2+.14*Math.sin(t*15),e);}
+    return d;});
+  const ka=1-Math.exp(-dt*16);
+  for(const[i,rest,Q,u]of[[0,AP_REST_R,AP.qr,AT.U.uArmRM],[1,AP_REST_L,AP.ql,AT.U.uArmLM]]){Q.slerp(_apQ.setFromUnitVectors(rest,dirs[i]),ka);u.value.setFromMatrix4(_apM4.makeRotationFromQuaternion(Q));}
+  /* the hammer stays in his right paw */
+  const hm=U.hm;if(hm){if(!AP.hmBase){AP.hmBase=hm.position.clone();AP.hmQ=hm.quaternion.clone();}const S=new V3(-.08,.23,.14).multiplyScalar(ALIEN_H),q=AP.qr;
+    hm.position.copy(AP.hmBase).sub(S).applyQuaternion(q).add(S);hm.quaternion.copy(q).multiply(AP.hmQ);}}
+/* the same head turn for things riding on his head (the antenna's glow) */
+function alienHeadPt(v){const P=new V3(0,.36,.02);return v.sub(P).applyMatrix3(AT.U.uHeadM.value).add(P);}
 /* a whistled note: a pure tone with a little vibrato, sliding up into pitch */
 function whistle(f,dur,vol){const A=audio();if(!A||!SET.vol||vol<.002)return;const t=A.currentTime,o=A.createOscillator(),v=A.createGain(),lfo=A.createOscillator(),lg=A.createGain();
   o.type='sine';o.frequency.setValueAtTime(f*.94,t);o.frequency.exponentialRampToValueAtTime(f,t+.05);lfo.frequency.value=5.8;lg.gain.value=f*.012;lfo.connect(lg);lg.connect(o.frequency);
@@ -7448,7 +7503,7 @@ function alienTunes(dt){const a=typeof alien!=='undefined'&&alien;if(!a||!a.visi
   /* the antenna's glow rides on the nodding head (the same turn the shader gives the model) */
   {const tip=a.userData.tip;if(tip){if(!tip.userData.base)tip.userData.base=tip.position.clone();const b=tip.userData.base.clone().divideScalar(ALIEN_H),w=AT.on,
      an=w*.16*Math.abs(Math.sin(AT.beat*Math.PI)),sn=w*.07*Math.sin(AT.beat*Math.PI/2);let y=b.y-.5,z=b.z;b.y=.5+y*Math.cos(an)-z*Math.sin(an);b.z=y*Math.sin(an)+z*Math.cos(an);
-     const x=b.x;y=b.y-.5;b.x=x*Math.cos(sn)-y*Math.sin(sn);b.y=.5+x*Math.sin(sn)+y*Math.cos(sn);tip.position.copy(b.multiplyScalar(ALIEN_H));}}
+     const x=b.x;y=b.y-.5;b.x=x*Math.cos(sn)-y*Math.sin(sn);b.y=.5+x*Math.sin(sn)+y*Math.cos(sn);tip.position.copy(alienHeadPt(b).multiplyScalar(ALIEN_H));}}
   if(AT.on<=0){AT.step=0;AT.nextNote=0;return;}
   AT.beat+=dt/AT_BEAT;AT.U.uNod.value=AT.beat;
   /* how loud: fades out by 14 m from the camera */
