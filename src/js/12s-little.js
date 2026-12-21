@@ -158,7 +158,11 @@ const LITTLE_SKIN=`{vec3 dn=normalize(vLo-vec3(-.046,.8,-.077));float face=smoot
      mouth: it's drawn black. Skin beside an eye, or at the edge of a piece of the texture, has at most about half */
   float nb=0.;if(face>.01){for(int i=0;i<8;i++){float a=float(i)*.785398;vec2 d=vec2(cos(a),sin(a))*uTx;
     vec3 c1=texture2D(map,vMapUv+d*2.).rgb,c2=texture2D(map,vMapUv+d*4.).rgb;nb+=step(dot(c1,vec3(.2126,.7152,.0722)),.004)+step(dot(c2,vec3(.2126,.7152,.0722)),.004);}}
-  float feat=face*smoothstep(10.,11.,nb);diffuseColor.rgb=mix(mix(cc,uSkin,k*(1.-feat)),vec3(.004),feat*smoothstep(.2,.1,lm));
+  /* the eyes and the mouth are hollows (less than .2 from his head's middle; the skin is at .202-.209): in there, any dark
+     texel with black around it is black, so the hollows' walls and the slivers between teeth don't show skin. A big grey
+     patch with little black round it (the pie-cut in each eye) keeps the skin colour */
+  float ins=face*smoothstep(.2035,.2005,length(vLo-vec3(-.046,.8,-.077)));
+  float feat=max(face*smoothstep(10.,11.,nb),ins*smoothstep(1.5,3.5,nb));diffuseColor.rgb=mix(mix(cc,uSkin,k*(1.-feat)),vec3(.004),feat*smoothstep(.3,.2,lm));
   /* meditating: his grin closes. The open mouth (teeth and all) is painted over with skin, and a calm closed mouth is
      drawn instead, a thin line with the corners turned up a touch, a shade lighter than dark skin (darker than light skin) */
   float zc=smoothstep(.35,.75,uZen)*face;if(zc>0.){vec2 q=vLo.xy-${MOUTH_C};vec2 q4=q/${MOUTH_R};q4*=q4;q4*=q4;float inM=smoothstep(1.06,.96,pow(q4.x+q4.y,.25));
