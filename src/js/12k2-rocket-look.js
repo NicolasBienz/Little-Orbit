@@ -33,9 +33,13 @@ function rkCutMat(base,U,finR,finPaint=false){const m=base.clone();m.userData={r
 function rkFinishInject(sh){if(!/uFin/.test(sh.fragmentShader))sh.fragmentShader='uniform float uFin;\n'+sh.fragmentShader;
   sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`if(uFin>.5){vec3 Nn=normalize(normal),Vv=normalize(vViewPosition),Ld=normalize(vec3(-.5,.8,.6)),Hh=normalize(Ld+Vv);
     float sp=max(dot(Nn,Hh),0.),fr=pow(1.-max(dot(Nn,Vv),0.),3.);
-    if(uFin>1.5){outgoingLight=outgoingLight*1.04+vec3(1.)*smoothstep(.955,.97,sp)*.9+vec3(1.)*fr*.22;}
-    else{vec3 Rr=reflect(-Vv,Nn);vec3 env=mix(vec3(.28,.25,.33),vec3(1.15,1.17,1.25),smoothstep(-.06,.06,Rr.y));
-      outgoingLight=outgoingLight*(.5+.55*env)+vec3(1.)*smoothstep(.86,.9,sp)*.75+env*fr*.3;}}
+    /* cartoon shine, not a mirror: the wide see-through stripe and the reflected horizon read as smears on the round hull.
+       glossy: one crisp thin highlight line and a fainter one beside it, a little rim sheen.
+       metallic: chrome bands (a bright and a dark streak running along the hull, from which way the surface faces), a thin glint */
+    float l1=smoothstep(.988,.993,sp),sp2=max(dot(Nn,normalize(normalize(vec3(-.8,.55,.6))+Vv)),0.),l2=smoothstep(.99,.994,sp2);
+    if(uFin>1.5){outgoingLight=outgoingLight*1.03+vec3(1.)*(l1*.85+l2*.45)+vec3(1.)*fr*.12;}
+    else{vec3 Rr=reflect(-Vv,Nn);float v=Rr.x,hi=smoothstep(.12,.2,v)*(1.-smoothstep(.42,.5,v)),dk=smoothstep(-.4,-.32,v)*(1.-smoothstep(-.1,-.02,v));
+      outgoingLight=outgoingLight*(.84+.6*hi-.38*dk)+vec3(1.)*l1*.7+vec3(.9,.92,1.)*fr*.14;}}
 #include <opaque_fragment>`);}
 /* the hull's radius at height y (from the model: the body, not the fins) */
 function rkProfile(mdl){const h=mdl.getObjectByName('Hull');if(!h)return y=>.43;if(h.userData.prof)return h.userData.prof;const P=h.geometry.attributes.position,B={};
