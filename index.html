@@ -5474,6 +5474,8 @@ function genLoose(st){if(noNature(st)){st.loose=1;return;}const R0=(st.size||20)
 let intro=null;
 const RK_S=[1,1,1];const rkClone=m=>{const c=m.clone(true);c.scale.set(...RK_S);try{realGlass(c);}catch(e){}return c;};
 function rocketModel(kind='junk'){const g=new THREE.Group();g.userData.rk=kind;useModel('rocket_'+kind,m=>{if(g.userData.rk===kind)g.add(rkClone(m));});return g;}
+/* the title screen's rocket and the landing after Play: your own rocket, as you've customized it (myRocket in 12k2) */
+function swapMyRocket(g){g.userData.rk='mine';for(const c of[...g.children])if(!c.userData.keep)g.remove(c);try{g.add(myRocket());}catch(e){swapRocket(g,rkFixedKind());}}
 function swapRocket(g,kind){g.userData.rk=kind;for(const c of[...g.children])if(!c.userData.keep)g.remove(c);useModel('rocket_'+kind,m=>{if(g.userData.rk===kind)g.add(rkClone(m));});}
 function farthestWater(){let best=null,bd=0;for(const d of FIB){const w=waterDist(d);if(w<bd){bd=w;best=d;}}return best;}
 function startIntro(){
@@ -5567,7 +5569,7 @@ function endIntro(){if(!intro)return;const I=intro;$('introInv').style.display='
   toast('Swim to shore · then gather sticks, small rocks and leaves (I for inventory)',true);}
 $('introSkip').onclick=endIntro;
 /* ---------- title menu: Play, Settings, Character customization, Credits ---------- */
-function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=false;if(!intro.first){const W=wreckInfo();if(W&&W.ok){intro.flame.userData.keep=1;swapRocket(intro.rk,W.kind);}}}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
+function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=false;if(!intro.first){const W=wreckInfo();if(W&&W.ok){intro.flame.userData.keep=1;swapMyRocket(intro.rk);}}}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
 function playFromTitle(){$('title').hidden=true;document.body.classList.remove('title');tiCredClose();
   if(!intro){if(!fp)enterFP();return;}
   if(intro.first){intro.menu=false;intro.t=0;intro.ast.visible=true;return;}/* first landing: the asteroid hits and the crash plays on */
@@ -5583,7 +5585,7 @@ function goMainMenu(){closeMenu();const W=wreckInfo();if(fp&&fp.inRocket)exitRoc
       enterRocket({fast:true,then:()=>takeoff(W)});return;}}
   takeoff(W);}
 function takeoff(W){if(fp)exitFP();const cp=camera.position.clone();startIntro();const I=intro;if(!I)return startTitle();
-  I.flame.userData.keep=1;swapRocket(I.rk,W.kind);I.rk.position.y=W.ly;I.ast.visible=false;W.o.visible=false;
+  I.flame.userData.keep=1;swapMyRocket(I.rk);I.rk.position.y=W.ly;I.ast.visible=false;W.o.visible=false;
   I.g.position.copy(W.P.clone().multiplyScalar(R));const q0=poseAt(W.P,W.f);I.g.quaternion.copy(q0);I.cp=cp;
   I.takeoff={t:0,W,q0,dir:basisAt(W.P)[1].clone()};document.body.classList.add('rkTrans');$('introCap').textContent='';}
 $('mainMenu').onclick=goMainMenu;
@@ -7018,7 +7020,7 @@ var RKC={el:null,r:null,sc:null,cam:null,g:null,yaw:.4,pitch:.12,drag:null,stk:n
 function rkcOpen(o){const el=rkcEl();RKC.menu=!!(o&&o.menu);el.querySelector('.cuTabs').hidden=!RKC.menu;el.querySelector('header b').textContent=RKC.menu?'Customization':'🎨 Customize your rocket';RKC.L=JSON.parse(JSON.stringify(profile.rkLook||{}));el.hidden=false;rkcUI();rkcBuild();if(!RKC.raf)rkcLoop();}
 function rkcClose(){if(RKC.el)RKC.el.hidden=true;}
 /* Done: keep it; opened from the main menu's Customization, back to the title screen */
-function rkcExit(){rkcSave();rkcClose();if(RKC.menu){RKC.menu=0;if(typeof CUST!=='undefined'){CUST.menu=0;custTabs();}if(intro&&intro.menu){$('title').hidden=false;$('tiChar').focus();}}}
+function rkcExit(){rkcSave();rkcClose();try{if(intro&&intro.rk&&!intro.first)swapMyRocket(intro.rk);}catch(e){}if(RKC.menu){RKC.menu=0;if(typeof CUST!=='undefined'){CUST.menu=0;custTabs();}if(intro&&intro.menu){$('title').hidden=false;$('tiChar').focus();}}}
 function rkcEl(){if(RKC.el)return RKC.el;const el=document.createElement('section');el.id='rkCust';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Customize your rocket');
   el.innerHTML=`<div class="rkcBox"><header><b>🎨 Customize your rocket</b><div class="cuTabs" hidden role="tablist"><button data-tab="char" role="tab">Character</button><button data-tab="rocket" class="on" role="tab">Rocket</button></div><span><button id="rkcReset">Reset</button><button id="rkcDone" class="pri">Done</button></span></header>
     <div class="rkcMain"><div class="rkcPrev"><canvas id="rkcCv"></canvas><p id="rkcHint">Drag to turn it</p></div><div id="rkcOpts"></div></div></div>`;

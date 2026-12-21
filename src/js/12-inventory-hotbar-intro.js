@@ -134,6 +134,8 @@ function genLoose(st){if(noNature(st)){st.loose=1;return;}const R0=(st.size||20)
 let intro=null;
 const RK_S=[1,1,1];const rkClone=m=>{const c=m.clone(true);c.scale.set(...RK_S);try{realGlass(c);}catch(e){}return c;};
 function rocketModel(kind='junk'){const g=new THREE.Group();g.userData.rk=kind;useModel('rocket_'+kind,m=>{if(g.userData.rk===kind)g.add(rkClone(m));});return g;}
+/* the title screen's rocket and the landing after Play: your own rocket, as you've customized it (myRocket in 12k2) */
+function swapMyRocket(g){g.userData.rk='mine';for(const c of[...g.children])if(!c.userData.keep)g.remove(c);try{g.add(myRocket());}catch(e){swapRocket(g,rkFixedKind());}}
 function swapRocket(g,kind){g.userData.rk=kind;for(const c of[...g.children])if(!c.userData.keep)g.remove(c);useModel('rocket_'+kind,m=>{if(g.userData.rk===kind)g.add(rkClone(m));});}
 function farthestWater(){let best=null,bd=0;for(const d of FIB){const w=waterDist(d);if(w<bd){bd=w;best=d;}}return best;}
 function startIntro(){
@@ -227,7 +229,7 @@ function endIntro(){if(!intro)return;const I=intro;$('introInv').style.display='
   toast('Swim to shore · then gather sticks, small rocks and leaves (I for inventory)',true);}
 $('introSkip').onclick=endIntro;
 /* ---------- title menu: Play, Settings, Character customization, Credits ---------- */
-function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=false;if(!intro.first){const W=wreckInfo();if(W&&W.ok){intro.flame.userData.keep=1;swapRocket(intro.rk,W.kind);}}}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
+function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=false;if(!intro.first){const W=wreckInfo();if(W&&W.ok){intro.flame.userData.keep=1;swapMyRocket(intro.rk);}}}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
 function playFromTitle(){$('title').hidden=true;document.body.classList.remove('title');tiCredClose();
   if(!intro){if(!fp)enterFP();return;}
   if(intro.first){intro.menu=false;intro.t=0;intro.ast.visible=true;return;}/* first landing: the asteroid hits and the crash plays on */
@@ -243,7 +245,7 @@ function goMainMenu(){closeMenu();const W=wreckInfo();if(fp&&fp.inRocket)exitRoc
       enterRocket({fast:true,then:()=>takeoff(W)});return;}}
   takeoff(W);}
 function takeoff(W){if(fp)exitFP();const cp=camera.position.clone();startIntro();const I=intro;if(!I)return startTitle();
-  I.flame.userData.keep=1;swapRocket(I.rk,W.kind);I.rk.position.y=W.ly;I.ast.visible=false;W.o.visible=false;
+  I.flame.userData.keep=1;swapMyRocket(I.rk);I.rk.position.y=W.ly;I.ast.visible=false;W.o.visible=false;
   I.g.position.copy(W.P.clone().multiplyScalar(R));const q0=poseAt(W.P,W.f);I.g.quaternion.copy(q0);I.cp=cp;
   I.takeoff={t:0,W,q0,dir:basisAt(W.P)[1].clone()};document.body.classList.add('rkTrans');$('introCap').textContent='';}
 $('mainMenu').onclick=goMainMenu;
