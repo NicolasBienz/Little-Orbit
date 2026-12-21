@@ -290,8 +290,8 @@ function prepareDest(id){const dst=minis.get(id)?.st||loadWorld(id);if(!dst)retu
 function openFlight(id){id=id||(here()==='home'?'pip':'home');const W=WORLDS[id];if(W&&profile.level<W.req)return toast(`Repair your rocket to level ${W.req} first`);startFlight(id);}
 function landNear(id,dst){if(id==='home'){const w=Object.values(dst.items).find(x=>x.type==='wreck');return w?new V3(...w.p):null;}return dst.landing?new V3(...dst.landing):null;}
 function startFlight(dest){if(dest==='home'&&profile.homeBoom)return startDebrisFlight();let m=minis.get(dest);if(!m&&rkInside){refreshMini();m=minis.get(dest);}if(!m||!rkInside)return toast('Could not find the way');miniWhole(m);const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
-  const landD=drySpot(dst,landNear(dest,dst)||waterSpot(dst,null));
-  exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,dst,boomWanted:boomWanted(dest)};
+  const bay=dest==='sparta'?null:rkparkBay(dst),landD=bay?bay.d:drySpot(dst,landNear(dest,dst)||waterSpot(dst,null));   /* a rocket parking lot there: the first free bay */
+  exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,landF:bay?bay.f:null,bay,dst,boomWanted:boomWanted(dest)};
   {const rk=new THREE.Group(),rm=myRocket();rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
    const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];scene.add(rk);flight.rk=rk;}document.body.classList.add('flying');$('flyV').hidden=false;
   $('flyCap').textContent=dest==='home'?'Heading back to Provisional Home…':`Flying to ${worldName(dest)}…`;try{rengIgnite();rengSet(1,1.2);}catch(e){}}
@@ -325,9 +325,10 @@ function arrive(){const F=flight;flight=null;try{rengStop(.9);}catch(e){}if(F.rk
   /* and come down on dry ground at the destination */
   const d=F.landD.clone().normalize();
   if(F.dest==='home'){const home=slotState(homeSlot)||F.dst,w=Object.entries(home.items).find(([,x])=>x.type==='wreck');
-    if(w){Object.assign(w[1],{p:d.toArray(),land:1});delete w[1].float;delete w[1].away;}else home.items.wreck={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};enterWorld(home,homeSlot);save();}
-  else{const st=F.dest==='sparta'?spartaNew():WORLDS[F.dest].load();st.visit=F.dest;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};enterWorld(st,active);
-    if(F.dest==='store'&&st.bays&&!profile.parkSeen){profile.parkSeen=1;saveProfile();setTimeout(()=>toast('Your rocket is parked in bay P1 of the Rocket Car Park'),1500);}}
+    if(w){Object.assign(w[1],{p:d.toArray(),land:1});if(F.landF)w[1].f=F.landF.toArray();delete w[1].float;delete w[1].away;}else home.items.wreck={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1};enterWorld(home,homeSlot);save();}
+  else{const st=F.dest==='sparta'?spartaNew():WORLDS[F.dest].load();st.visit=F.dest;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];st.items.myrocket={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1};enterWorld(st,active);
+    if(F.dest==='store'&&!F.bay&&st.bays&&!profile.parkSeen){profile.parkSeen=1;saveProfile();setTimeout(()=>toast('Your rocket is parked in bay P1 of the Rocket Car Park'),1500);}}
+  if(F.bay)setTimeout(()=>toast(`🅿️ Landed in bay P${F.bay.i+1} of the rocket parking lot`),1500);
   refreshMini();const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();
   if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},120);

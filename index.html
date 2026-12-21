@@ -2327,7 +2327,7 @@ function supported(w){if(!w.l)return true;const b=w.l-1;if(state.walls[wk(w.lot,
   return(w.d?[[w.i,w.j],[w.i-1,w.j]]:[[w.i,w.j],[w.i,w.j-1]]).some(([i,j])=>state.floors[fk(w.lot,i,j,b)]);}
 /* free items keep clear of each other and of lots */
 /* a statue's footprint grows and shrinks with its size; something standing on a table takes no ground of its own */
-const radRec=it=>radOf(it.type)*(it.sz||1);
+const radRec=it=>it.type==='rkpark'?rkparkRad(it):radOf(it.type)*(it.sz||1);
 /* furniture with a flat top a small statue can stand on, and how high that top is */
 const TOP_H={table:.79,nightstand:.61,ndesk:.82,desk:.79};
 const ON_TOP_MAX=.4;   // statues this size or smaller fit on a table
@@ -2775,14 +2775,14 @@ function updateHover(){
       if(def.fac){const el=facElevFor(full);if(el){full.el=rec.el=1;}}
       const k=`i${P.lot},${c[0]},${c[1]},${itemType},${rq},${top},${full.el||0}`;if(k===hoverKey)return;hoverKey=k;
       const fit=top?{ok:true,why:'',f:footRect(full)}:lotFits(P.F,full,moving?.key);
-      let bad=!fit.ok||poor||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;if(storeBlocks(P.lot)){bad=true;why='notyours';}/* the desert city: only your own lot */
+      let bad=!fit.ok||poor||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;if(storeBlocks(P.lot)){bad=true;why='notyours';}if(def.freeOnly){bad=true;why='freeonly';}/* the desert city: only your own lot */
       /* a statue that's been made big also needs room up to the ceiling */
       if(itemType==='statue'&&!top&&sz>1&&!freeOkSz(moving?.key||'~',full,sz)){bad=true;why=why||freeWhy;}
       hover={rec,bad,top,why};
       clearGhost();const o=placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(full.el?{el:1}:{})},sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rq);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
     hl.visible=false;const dir=lvl?null:pickSphere();if(!dir){hideAll();hover=null;return;}
     const sz=moving?.rec.sz||1,tk=itemType==='statue'&&sz<=ON_TOP_MAX?tableUnder(dir):null,top=tk?TOP_H[state.items[tk].type]:0;
-    const f=fFor(dir),r=Math.max(radOf(itemType)*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),bad=poor||!!def.stairs||storeHere()||(!top&&(def.bridge?!bridgeOk(dir,r):!freeOk(dir,r)));hover={dir,f,bad,free:1,top};
+    const f=fFor(dir),r=itemType==='rkpark'?rkparkRad(moving?.rec||{}):Math.max(radOf(itemType)*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),one=def.onePerPlanet&&Object.entries(state.items).some(([k,x])=>x.type===itemType&&k!==moving?.key),bad=one||poor||!!def.stairs||storeHere()||(!top&&(def.bridge?!bridgeOk(dir,r):!freeOk(dir,r,moving?.key)));hover={dir,f,bad,free:1,top,why:one?'onepark':''};
     const k='f'+dir.toArray().map(x=>x.toFixed(3))+itemType+rot+top+bad;if(k!==hoverKey){hoverKey=k;clearGhost();const o=placeModel(def,{},sz,bad);freeFrame(o,dir,f,.01+top);ghost.add(o);}
     freeFrame(foot,dir,f,.03);foot.scale.setScalar(r);ringMat.color.set(bad?0xff3355:0x19f0ff);foot.visible=true;
   }
@@ -3009,6 +3009,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ₵${LOT_TILE} a tile</p><button data-p="rmlot" class="warnb">Remove lot</button>`;}
   else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
   else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it in the world: walk up to it and click it. It can't be sold or stored. Drag it to move it.</p>`;}
+  else if(rec.type==='rkpark'){$('popB').innerHTML=rkparkPop(sel,rec);rkparkPopWire(sel,rec);}
   else{const SO=SIZE_OPT[rec.type];$('popB').innerHTML=`${SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&rec.type==='statue'?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:''}`;}
   /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
      3 times as tall as you; lamps only between sizes a real lamp could be (the user's rule: no giant lamps) */
@@ -3171,11 +3172,11 @@ canvas.addEventListener('pointerdown',e=>{
     if(hover.why==='notyours'||(hover.free&&storeHere()))return toast(storeMine()?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and press E');
     if(hover.free&&it.wall)return toast('Paintings hang on a wall inside a house · point at a floor tile next to a wall');
     if(hover.wall!=null){if(hover.bad)return toast(hover.why==='nowall'?'No wall there · point at a floor tile next to a wall':hover.why==='taken'?'There is already a painting on that wall':'Not enough credits');}
-    if(hover.free){if(it.stairs)return toast('Stairs go on a lot');if(hover.bad)return toast(it.bridge?'Bridges go across a lake or river · put the middle over the water':waterDist(hover.dir)<radOf(itemType)*.6?'That spot is in the water':'Too close to something else');
+    if(hover.free){if(it.stairs)return toast('Stairs go on a lot');if(hover.bad&&hover.why==='onepark')return toast('There is already a rocket parking lot on this planet · only one per planet');if(hover.bad)return toast(it.bridge?'Bridges go across a lake or river · put the middle over the water':waterDist(hover.dir)<radOf(itemType)*.6?'That spot is in the water':'Too close to something else');
       key='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);rec={type:itemType,p:hover.dir.toArray(),f:hover.f.toArray()};if(hover.top)rec.y=hover.top;}
     else{if(it.bridge)return toast('Bridges go across a lake or river, not on a lot');
       rec={...hover.rec,l:lvl,type:itemType,rot:hover.wall!=null?hover.wall:it.stairs?Math.round(rot/2)%4:(rot/2)%4};if(hover.top)rec.y=hover.top;key=itemKeyFor(rec);
-      if(hover.bad&&(moving||fs||state.credits>=(it.price||0))&&!(it.stairs&&lvl>=maxLv()-1))return toast(hover.why==='edge'?'It has to fit on the lot':hover.why&&hover.why!=='poor'&&hover.wall==null?`No room there · ${hover.why} is in the way`:it.stretch?'The sofa doesn\'t fit there · a wall or something else is in the way':'It can\'t go there');
+      if(hover.bad&&(moving||fs||state.credits>=(it.price||0))&&!(it.stairs&&lvl>=maxLv()-1))return toast(hover.why==='freeonly'?'The rocket parking lot goes on open ground, not on a lot':hover.why==='edge'?'It has to fit on the lot':hover.why&&hover.why!=='poor'&&hover.wall==null?`No room there · ${hover.why} is in the way`:it.stretch?'The sofa doesn\'t fit there · a wall or something else is in the way':'It can\'t go there');
       if(state.items[key])return toast(hover.top?'Something is already on that table':'That spot is taken');
       if(it.stairs&&lvl>=maxLv()-1)return toast(theme==='earth'?'No level above · unlock the neon city for more':'No level above');}
     if(rec.lot&&ITEM_BY[rec.type]?.stretch)rec._snap=1;
@@ -7411,6 +7412,82 @@ function jbPlay(rec){jbStop();const A=audio();if(!A||!SET.vol)return;const s=JB_
 function jbTick(){const P=JB.play;if(!P)return;if(P.A.currentTime>P.end){jbStop();return;}const c=JB.cv.get(P.rec);if(c&&(JB.f=(JB.f||0)+1)%3===0)jbDraw(P.rec,c);
   /* walk away and it fades */if(fp&&state){const k=Object.keys(state.items).find(kk=>state.items[kk]===P.rec),o=k&&objs.items.get(k);if(!o){jbStop();return;}
     const d=o.getWorldPosition(new V3()).distanceTo(fp.p.clone().multiplyScalar(R+fp.y));P.out.gain.setTargetAtTime(Math.max(0,Math.min(.9,.9*(1-(d-3)/14))),P.A.currentTime,.1);}}
+/* ---------- the rocket parking lot (build mode, Rockets room) ----------
+   One per planet, on open ground (not on a lot). You choose how many spaces it has, 1 to 32 (rec.bays), with the slider
+   in its menu; it grows in rows of up to 8. A rocket flying in to a planet that has one lands in the first free bay
+   (rkparkBay, used by startFlight in 14); with every bay taken it lands somewhere open as before. A bay counts as taken
+   when a rocket other than yours stands in it (any item with a rocket model: 'wreck' items, or ones with rec.rocketOf,
+   which other players' rockets will carry).
+   The deck is bent to the planet's curve off a lot (each vertex dropped by x²/2R), so even a big lot hugs a small planet:
+   dark asphalt with painted bays, landing rings and P-numbers on one canvas, a kerb all round, a light post at each corner
+   and a sign at the front. Toon colours, ink outline. */
+var RKP={COLS:8,BW:3.6,BD:4.4,M:1.4,MAX:32,DEF:6};
+function rkpBays(rec){return Math.max(1,Math.min(RKP.MAX,Math.round(rec?.bays||RKP.DEF)));}
+function rkpDims(n){const rows=Math.ceil(n/RKP.COLS),cols=Math.ceil(n/rows);return{cols,rows,W:cols*RKP.BW+RKP.M*2,D:rows*RKP.BD+RKP.M*2};}
+/* bay i's centre on the deck (x right, z forward, metres from the middle) */
+function rkpBayXZ(i,n){const{cols,rows}=rkpDims(n),c=i%cols,r=Math.floor(i/cols);return[(c-(cols-1)/2)*RKP.BW,((rows-1)/2-r)*RKP.BD];}
+function rkparkRad(rec){const{W,D}=rkpDims(rkpBays(rec));return Math.hypot(W,D)/2*.92;}
+/* the painted deck */
+function rkpTex(n){const{cols,rows,W,D}=rkpDims(n),ppm=Math.min(40,1400/Math.max(W,D)),c=document.createElement('canvas');c.width=Math.ceil(W*ppm);c.height=Math.ceil(D*ppm);
+  const x=c.getContext('2d'),P=v=>v*ppm;x.fillStyle='#3b3d45';x.fillRect(0,0,c.width,c.height);
+  /* asphalt grain and a few patches */
+  for(let i=0;i<c.width*c.height/14;i++){const g=50+Math.random()*30;x.fillStyle=`rgba(${g},${g+2},${g+8},.5)`;x.fillRect(Math.random()*c.width,Math.random()*c.height,1.5,1.5);}
+  for(let i=0;i<n/2+2;i++){x.fillStyle='rgba(30,31,36,.35)';x.beginPath();x.ellipse(Math.random()*c.width,Math.random()*c.height,P(.6+Math.random()),P(.4+Math.random()*.6),Math.random()*3,0,7);x.fill();}
+  /* a yellow edge band with black hazard stripes */
+  x.save();x.lineWidth=P(.35);x.strokeStyle='#f2c230';x.strokeRect(P(.35),P(.35),c.width-P(.7),c.height-P(.7));x.restore();
+  for(let i=0;i<n;i++){const[bx,bz]=rkpBayXZ(i,n),cx=P(bx+W/2),cz=P(D/2-bz);
+    /* bay lines */
+    x.strokeStyle='#f4f1e6';x.lineWidth=P(.09);x.strokeRect(cx-P(RKP.BW/2-.12),cz-P(RKP.BD/2-.12),P(RKP.BW-.24),P(RKP.BD-.24));
+    /* the landing ring: a fat orange ring with a white inner ring and tick marks */
+    x.strokeStyle='#ff8a2a';x.lineWidth=P(.22);x.beginPath();x.arc(cx,cz,P(1.25),0,7);x.stroke();
+    x.strokeStyle='#f4f1e6';x.lineWidth=P(.07);x.beginPath();x.arc(cx,cz,P(.95),0,7);x.stroke();
+    for(let k=0;k<8;k++){const a=k/8*Math.PI*2;x.beginPath();x.moveTo(cx+Math.cos(a)*P(1.42),cz+Math.sin(a)*P(1.42));x.lineTo(cx+Math.cos(a)*P(1.6),cz+Math.sin(a)*P(1.6));x.stroke();}
+    /* the bay number at the front of the bay */
+    x.fillStyle='#f4f1e6';x.font=`900 ${P(.62)|0}px Fredoka,system-ui`;x.textAlign='center';x.textBaseline='middle';x.fillText('P'+(i+1),cx,cz+P(RKP.BD/2-.55));}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
+var RKP_TEX=new Map();
+function rkparkMake(rec){const n=rkpBays(rec),{cols,rows,W,D}=rkpDims(n),g=new THREE.Group(),Rr=R||10,curved=!(rec&&rec.lot),drop=(x,z)=>curved?-(x*x+z*z)/(2*Rr):0;
+  let tx=RKP_TEX.get(n);if(!tx){tx=rkpTex(n);RKP_TEX.set(n,tx);}
+  /* the deck: a grid bent to the planet */
+  const sx=Math.max(2,Math.ceil(W/1.2)),sz=Math.max(2,Math.ceil(D/1.2)),geo=new THREE.PlaneGeometry(W,D,sx,sz);geo.rotateX(-Math.PI/2);
+  {const P=geo.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i);P.setY(i,.05+drop(x,z));}geo.computeVertexNormals();}
+  const deck=new THREE.Mesh(geo,new THREE.MeshToonMaterial({map:tx,gradientMap:toonGrad}));deck.userData.own=1;deck.receiveShadow=true;deck.userData.ink=1;g.add(deck);
+  /* the kerb: short blocks round the edge, each set on the curve */
+  const KM=toonMat('#c9c3b6'),KD=toonMat('#f2c230'),kerb=(x,z,len,ry,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(len,.16,.22),m);o.userData.own=1;o.position.set(x,drop(x,z)+.08,z);o.rotation.y=ry;g.add(o);};
+  const seg=1.5;let k=0;for(const[z0,ry]of[[D/2,0],[-D/2,0]])for(let x=-W/2+seg/2;x<W/2;x+=seg)kerb(x,z0,seg-.08,ry,(k++)%2?KM:KD);
+  for(const x0 of[-W/2,W/2])for(let z=-D/2+seg/2;z<D/2;z+=seg)kerb(x0,z,seg-.08,Math.PI/2,(k++)%2?KM:KD);
+  /* a light post at each corner: pole, arm, lamp head with a glowing lens */
+  const PM=toonMat('#4a4f5a'),LG=new THREE.MeshBasicMaterial({color:new THREE.Color(1,.93,.7).multiplyScalar(1.5),toneMapped:false});
+  for(const[cx,cz]of[[-W/2,-D/2],[W/2,-D/2],[-W/2,D/2],[W/2,D/2]]){const p=new THREE.Group();p.position.set(cx,drop(cx,cz),cz);p.rotation.y=Math.atan2(-cx,-cz);g.add(p);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,3.6,10),PM);pole.position.y=1.8;p.add(pole);
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(.2,.24,.22,12),PM);base.position.y=.11;p.add(base);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(.08,.08,.9),PM);arm.position.set(0,3.55,.4);p.add(arm);
+    const head=new THREE.Mesh(new THREE.CylinderGeometry(.16,.3,.2,14),toonMat('#2c2f36'));head.position.set(0,3.5,.85);p.add(head);
+    const lens=new THREE.Mesh(new THREE.CircleGeometry(.24,14),LG);lens.rotation.x=Math.PI/2;lens.position.set(0,3.39,.85);lens.userData.ink=1;p.add(lens);}
+  /* small blue landing lights at the corners of every bay */
+  const BL=new THREE.MeshBasicMaterial({color:new THREE.Color(.35,.75,1).multiplyScalar(1.6),toneMapped:false}),BG=new THREE.CylinderGeometry(.07,.09,.08,8);
+  for(let i=0;i<n;i++){const[bx,bz]=rkpBayXZ(i,n);for(const[dx,dz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const x=bx+dx*(RKP.BW/2-.12),z=bz+dz*(RKP.BD/2-.12),m=new THREE.Mesh(BG,BL);m.position.set(x,drop(x,z)+.09,z);m.userData.ink=1;g.add(m);}}
+  /* the sign at the front: two posts and a board with a rocket and the name */
+  {const sgn=new THREE.Group(),zf=D/2+.6;sgn.position.set(0,drop(0,zf),zf);g.add(sgn);for(const x of[-1.1,1.1]){const o=new THREE.Mesh(new THREE.BoxGeometry(.12,2,.12),PM);o.position.set(x,1,0);sgn.add(o);}
+    const c=document.createElement('canvas');c.width=512;c.height=192;const x=c.getContext('2d');x.fillStyle='#1f5fbf';x.beginPath();x.roundRect(6,6,500,180,26);x.fill();x.lineWidth=10;x.strokeStyle='#f4f1e6';x.stroke();
+    x.fillStyle='#f4f1e6';x.font='900 110px Fredoka,system-ui';x.textAlign='left';x.textBaseline='middle';x.fillText('P',40,100);x.font='800 40px Fredoka,system-ui';x.fillText('ROCKET',150,70);x.fillText(`PARKING · ${n}`,150,128);
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const board=new THREE.Mesh(new THREE.BoxGeometry(2.6,.98,.1),[PM,PM,PM,PM,new THREE.MeshBasicMaterial({map:t}),PM]);board.position.y=2.05;sgn.add(board);}
+  inkOut(g);return g;}
+ITEMS.push({id:'rkpark',name:'Rocket parking lot',cat:'home',th:'earth',price:300,onePerPlanet:1,freeOnly:1,make:rkparkMake});ITEM_BY.rkpark=ITEMS[ITEMS.length-1];RAD.rkpark=rkparkRad({bays:RKP.DEF});
+BROOMS.house.splice(5,0,['rockets','Rockets',['rkpark']]);STAND.rkpark=.06;   /* you walk across it */
+function rkparkIn(st){for(const[k,it]of Object.entries(st?.items||{}))if(it.type==='rkpark'&&!it.bp)return[k,it];return null;}
+/* the first free bay on a planet (its state st): {d: direction, f: facing, i}; null with no lot or every bay taken */
+function rkparkBay(st){const P=rkparkIn(st);if(!P)return null;const rec=P[1],n=rkpBays(rec),Rr=(st.size||20)/2,up=new V3(...rec.p).normalize(),Z=new V3(...rec.f);Z.addScaledVector(up,-Z.dot(up)).normalize();const X=new V3().crossVectors(up,Z);
+  const rockets=Object.values(st.items).filter(it=>it.p&&!it.lot&&it.rocketOf).map(it=>new V3(...it.p).normalize());
+  for(let i=0;i<n;i++){const[x,z]=rkpBayXZ(i,n),d=up.clone().addScaledVector(X,x/Rr).addScaledVector(Z,z/Rr).normalize();if(rockets.some(p=>p.angleTo(d)*Rr<1.6))continue;return{d,f:Z.clone(),i};}
+  return null;}
+/* the bay-count slider in its menu (05's popup calls this) */
+function rkparkPop(sel,rec){const n=rkpBays(rec);return`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Parking spaces <b id="rkpN">${n}</b><input id="rkpS" type="range" min="1" max="${RKP.MAX}" step="1" value="${n}" style="width:100%"></label>`;}
+function rkparkPopWire(sel,rec){const sl=$('rkpS');if(!sl)return;sl.oninput=()=>{let v=+sl.value;const d=new V3(...rec.p).normalize();
+    /* growing into something stops at the most spaces that still fit */
+    while(v>rkpBays(rec)&&!freeOk(d,rkparkRad({bays:v}),sel.key))v--;if(v!==+sl.value){sl.value=v;if(!rec._fullT||Date.now()-rec._fullT>1500){rec._fullT=Date.now();toast('No room for more spaces here · something is in the way');}}
+    rec.bays=v;$('rkpN').textContent=v;removeObj('items',sel.key);addObj('items',sel.key,rec);};
+  sl.onchange=()=>{delete rec._fullT;changed();commit();};}
 /* ---------- the alien helper's travelling tune: while he floats from place to place he bobs his head to the beat
    and whistles a little tune, with ♪ notes rising off him. You hear him louder the closer you are. When he stops,
    so does the music ---------- */
@@ -10626,8 +10703,8 @@ function prepareDest(id){const dst=minis.get(id)?.st||loadWorld(id);if(!dst)retu
 function openFlight(id){id=id||(here()==='home'?'pip':'home');const W=WORLDS[id];if(W&&profile.level<W.req)return toast(`Repair your rocket to level ${W.req} first`);startFlight(id);}
 function landNear(id,dst){if(id==='home'){const w=Object.values(dst.items).find(x=>x.type==='wreck');return w?new V3(...w.p):null;}return dst.landing?new V3(...dst.landing):null;}
 function startFlight(dest){if(dest==='home'&&profile.homeBoom)return startDebrisFlight();let m=minis.get(dest);if(!m&&rkInside){refreshMini();m=minis.get(dest);}if(!m||!rkInside)return toast('Could not find the way');miniWhole(m);const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
-  const landD=drySpot(dst,landNear(dest,dst)||waterSpot(dst,null));
-  exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,dst,boomWanted:boomWanted(dest)};
+  const bay=dest==='sparta'?null:rkparkBay(dst),landD=bay?bay.d:drySpot(dst,landNear(dest,dst)||waterSpot(dst,null));   /* a rocket parking lot there: the first free bay */
+  exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,landF:bay?bay.f:null,bay,dst,boomWanted:boomWanted(dest)};
   {const rk=new THREE.Group(),rm=myRocket();rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
    const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];scene.add(rk);flight.rk=rk;}document.body.classList.add('flying');$('flyV').hidden=false;
   $('flyCap').textContent=dest==='home'?'Heading back to Provisional Home…':`Flying to ${worldName(dest)}…`;try{rengIgnite();rengSet(1,1.2);}catch(e){}}
@@ -10661,9 +10738,10 @@ function arrive(){const F=flight;flight=null;try{rengStop(.9);}catch(e){}if(F.rk
   /* and come down on dry ground at the destination */
   const d=F.landD.clone().normalize();
   if(F.dest==='home'){const home=slotState(homeSlot)||F.dst,w=Object.entries(home.items).find(([,x])=>x.type==='wreck');
-    if(w){Object.assign(w[1],{p:d.toArray(),land:1});delete w[1].float;delete w[1].away;}else home.items.wreck={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};enterWorld(home,homeSlot);save();}
-  else{const st=F.dest==='sparta'?spartaNew():WORLDS[F.dest].load();st.visit=F.dest;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};enterWorld(st,active);
-    if(F.dest==='store'&&st.bays&&!profile.parkSeen){profile.parkSeen=1;saveProfile();setTimeout(()=>toast('Your rocket is parked in bay P1 of the Rocket Car Park'),1500);}}
+    if(w){Object.assign(w[1],{p:d.toArray(),land:1});if(F.landF)w[1].f=F.landF.toArray();delete w[1].float;delete w[1].away;}else home.items.wreck={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1};enterWorld(home,homeSlot);save();}
+  else{const st=F.dest==='sparta'?spartaNew():WORLDS[F.dest].load();st.visit=F.dest;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];st.items.myrocket={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1};enterWorld(st,active);
+    if(F.dest==='store'&&!F.bay&&st.bays&&!profile.parkSeen){profile.parkSeen=1;saveProfile();setTimeout(()=>toast('Your rocket is parked in bay P1 of the Rocket Car Park'),1500);}}
+  if(F.bay)setTimeout(()=>toast(`🅿️ Landed in bay P${F.bay.i+1} of the rocket parking lot`),1500);
   refreshMini();const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();
   if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},120);

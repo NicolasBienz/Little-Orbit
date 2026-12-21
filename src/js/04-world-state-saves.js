@@ -127,7 +127,7 @@ function supported(w){if(!w.l)return true;const b=w.l-1;if(state.walls[wk(w.lot,
   return(w.d?[[w.i,w.j],[w.i-1,w.j]]:[[w.i,w.j],[w.i,w.j-1]]).some(([i,j])=>state.floors[fk(w.lot,i,j,b)]);}
 /* free items keep clear of each other and of lots */
 /* a statue's footprint grows and shrinks with its size; something standing on a table takes no ground of its own */
-const radRec=it=>radOf(it.type)*(it.sz||1);
+const radRec=it=>it.type==='rkpark'?rkparkRad(it):radOf(it.type)*(it.sz||1);
 /* furniture with a flat top a small statue can stand on, and how high that top is */
 const TOP_H={table:.79,nightstand:.61,ndesk:.82,desk:.79};
 const ON_TOP_MAX=.4;   // statues this size or smaller fit on a table
