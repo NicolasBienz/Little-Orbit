@@ -25,7 +25,7 @@
 </header>
 
 <div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><h2>Menu</h2><span class="mh"><button id="diaryBtn" title="Your Diary of planets, creatures and tools (J)">Diary</button><button id="mainMenu" title="Back to the title screen">Main menu</button><button id="unstuck" title="Move you to the nearest free spot">Unstuck</button><button id="menuX">Resume</button></span></header>
-<div id="menuTabs" role="tablist"><button role="tab" data-m="set" aria-selected="true">Settings</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button><button role="tab" data-m="tut" aria-selected="false">Tutorial</button></div>
+<div id="menuTabs" role="tablist"><button role="tab" data-m="set" aria-selected="true">Settings</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button></div>
 <div id="achList" hidden></div>
 <div id="menuSet"><label>Volume <output id="oVol"></output><input id="sVol" type="range" min="0" max="100" step="1"></label>
 <label>Field of view: open ground <output id="oFov"></output><input id="sFov" type="range" min="55" max="130" step="1"></label>
@@ -89,35 +89,7 @@
   </dl>
   <button id="bHelpX">Back to game</button>
 </section>
-<section id="tut" class="help" hidden>
-  <h3>Getting started</h3>
-  <p>You crash-landed on a tiny planet. Farm and gather to earn credits and materials, repair your rocket, and grow the planet bigger. At 50 m it turns into a neon city with up to 5 levels.</p>
-  <h3>Your rocket</h3>
-  <p>It holds what survived the crash: apple tree seeds, rocket fuel, a broken fabricator and a computer that needs power. Walk up to it: press E to climb inside, or right-click it to open its storage. Bring it wood, stone and food to repair it; each level lets your planet grow 10 m bigger, up to level 10.</p>
-  <h3>Farming</h3>
-  <p>Crops, animals and decorations go anywhere outside. When something is ripe a ◆ appears: walk up and click it to harvest. Only walking can collect things, not the editor.</p>
-  <h3>Lots and houses</h3>
-  <p>Houses go on lots. Lay one with the Lot tool, turn it any way (trees, rocks and sticks under it are cleared away), then build walls, doors, floors and ceilings on its grid. Close a room with walls all the way around and it automatically gets a floor on the level above. To link two buildings, pick Sky bridge and click a door on each: a curved walkway is built between them, even between different floors or across a long distance (₵30 a metre; remove it with the Delete tool). Use Select to click a lot and drag its arrows to resize it or its yellow handle to move it; turn on Align lots to snap lots to a grid. Stairs and ladders climb to the level above: put a floor tile up there next to where they end so you can step off. Floor and ceiling tiles right above stairs are left out automatically so there's room to climb through.</p>
-  <h3>Building</h3>
-  <p>Anything you place in building mode is built straight away. Furniture, decorations, crops and doors cost their price in credits (free if they come from your storage); walls, floors and ceilings are free.</p>
-  <h3>Crafting</h3>
-  <p>Press <kbd>I</kbd> to craft: rope, an axe for trees, a pickaxe for rocks, a hammer and a spear.</p>
-  <h3>Fishing</h3>
-  <p>Little dragon fish swim in the lakes and rivers and sometimes leap out and glide. Craft a spear (2 sticks, a small rock, a rope) and click a fish to catch it for 2 food. Caught fish come back after a few minutes.</p>
-  <h3>The alien helper</h3>
-  <p>A furry little alien lives on your planet. Walk up to him and click him to say hello; give him 3 food and a hammer (a stick, a stone and a rope) and he'll be your friend.</p>
-  <h3>The Select button</h3>
-  <p>The mouse button in the top bar. Turn it on and click a thing to sell it, move it, store it, mark it on the map or change its colour. Drag the middle of a wall to slide it (doors move with it), or near its end to stretch it.</p>
-  <h3>Map pins</h3>
-  <p>Mark places with the pin button in the top bar (next to Delete), a middle click, or Mark on map in any thing's menu. Press <kbd>Tab</kbd> to rename pins and give them an icon and colour. While walking, the corner map shows your planet from above and pins float in view with their distance.</p>
-  <h3>Water</h3>
-  <p>Lakes and rivers stay clear: nothing can be built on them except bridges.</p>
-  <h3>Copy and paste</h3>
-  <p>Use Select area to copy part of your planet, then paste it into any world.</p>
-  <h3>Worlds</h3>
-  <p>Save, switch between worlds and grow your planet from the Worlds button.</p>
-  <button id="bIntro">Replay intro</button> <button id="bHelpX2">Back to game</button>
-</section></section></div>
+</section></div>
 <div id="toast" role="status"></div>
 <div id="hotbar" aria-label="Hotbar"></div><div id="hotbarName"></div>
 <div id="fpbar" class="panel"><span>WASD walk · Space jump · C dive · Shift run · click to pick up, chop or open doors · 1–6 or wheel hotbar · T telescope · Y emote · F friends · I inventory · M map · Tab pins · P view · Esc menu</span><button id="bFriends">👥 Friends</button><button id="bInv2">Inventory</button><button id="bEdit" style="color:var(--gr)">Planet editor (B)</button></div>

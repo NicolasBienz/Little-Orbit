@@ -250,6 +250,6 @@ $('tiCredits').onclick=tiCredClose;$('tiCredits').querySelector('.tiRoll').addEv
 /* first landing only: don't like the planet? roll a fresh one (new lakes, rivers, trees and rocks; water stays 20-50%) and land again */
 $('introRegen').onclick=()=>{if(!intro?.first)return;const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;
   const old=state,st=starter(old.size||20,old.theme||'earth');st.name=old.name;st.credits=old.credits;enterWorld(st,active);
-  startIntro();if(!intro)return;Object.assign(intro,{t:7,boom:1,regened:1});intro.ast.visible=false;toast('A brand new planet',true);};$('bIntro').onclick=()=>{closeMenu();startIntro();};
+  startIntro();if(!intro)return;Object.assign(intro,{t:7,boom:1,regened:1});intro.ast.visible=false;toast('A brand new planet',true);};
 
 

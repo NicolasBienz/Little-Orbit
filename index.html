@@ -611,6 +611,7 @@ body.lotcam #cross{display:none!important}
     radial-gradient(1.2px 1.2px at 64% 4%,rgba(207,233,255,.7) 60%,transparent 70%),linear-gradient(180deg,rgba(28,28,72,.94),rgba(11,10,32,.94) 40%)}
 #menu h2{font-family:var(--cartoon);font-weight:700;font-size:26px;color:#ffd24a;-webkit-text-stroke:5px #14112b;paint-order:stroke fill;letter-spacing:.02em;
   transform:rotate(-3deg);filter:drop-shadow(0 3px 0 #14112b)}
+#menu header button[hidden]{display:none}
 #menu .mh{gap:9px;flex-wrap:wrap;justify-content:flex-end}
 #menu header button,#menuTabs button,.help button{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:5px 14px 5px 10px;
   font-family:var(--cartoon);font-size:15px;font-weight:600;color:#fff;text-shadow:0 1.5px 0 #14112b;
@@ -633,13 +634,28 @@ body.title #menuX::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=
 #menuTabs button{color:#d6e2f2}
 #menuTabs button[data-m=set]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-12 -12 24 24%22%3E%3Cg stroke=%22%2314112b%22 stroke-width=%222.2%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M6.44 0.85 L8.78 3.64 L7.54 5.78 L3.96 5.16 L2.49 6.01 L1.24 9.42 L-1.24 9.42 L-2.49 6.01 L-3.96 5.16 L-7.54 5.78 L-8.78 3.64 L-6.44 0.85 L-6.44 -0.85 L-8.78 -3.64 L-7.54 -5.78 L-3.96 -5.16 L-2.49 -6.01 L-1.24 -9.42 L1.24 -9.42 L2.49 -6.01 L3.96 -5.16 L7.54 -5.78 L8.78 -3.64 L6.44 -0.85Z%22 fill=%22%23fff%22/%3E%3Ccircle r=%222.8%22 fill=%22%2326245e%22/%3E%3C/g%3E%3C/svg%3E")}
 #menuTabs button[data-m=ctl]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-12 -12 24 24%22%3E%3Cg stroke=%22%2314112b%22 stroke-width=%222.2%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Crect x=%22-10%22 y=%22-6.5%22 width=%2220%22 height=%2213%22 rx=%223%22 fill=%22%23fff%22/%3E%3Cpath d=%22M-5 -2 H-4.9 M0 -2 H.1 M5 -2 H5.1 M-4 2.5 H4%22 fill=%22none%22 stroke-width=%222.4%22/%3E%3C/g%3E%3C/svg%3E")}
-#menuTabs button[data-m=tut]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-12 -12 24 24%22%3E%3Cg stroke=%22%2314112b%22 stroke-width=%222.2%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Ccircle r=%229.5%22 fill=%22%23ffd24a%22/%3E%3Cpath d=%22M-3 -2.5 Q-3 -6 0 -6 Q3 -6 3 -3 Q3 -1 0 0 V1.5%22 fill=%22none%22 stroke-width=%222.4%22/%3E%3Ccircle cy=%225%22 r=%22.4%22 fill=%22none%22 stroke-width=%222.6%22/%3E%3C/g%3E%3C/svg%3E")}
 #menuTabs button[aria-selected=true]{color:#14112b;text-shadow:0 1.5px 0 rgba(255,255,255,.5);transform:translateY(2px);
   background:radial-gradient(circle,rgba(255,255,255,.3) 1px,transparent 1.6px) 0 0/7px 7px,linear-gradient(180deg,#a8fbff,#19f0ff 55%,#0fb8d6);
   box-shadow:0 2px 0 #14112b,inset 0 -3px 0 rgba(0,0,0,.18),inset 0 2px 0 rgba(255,255,255,.5)}
 #menuTabs button[aria-selected=true]:hover{transform:translateY(0) rotate(-1deg)}
 .help button{padding:5px 14px}
 
+/* ---- Controls tab: key bindings ---- */
+#ctl h3{font-family:var(--cartoon);font-weight:700;font-size:17px;color:#ffd24a;margin:6px 0 8px}
+.kbList{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin-bottom:12px}
+.kbRow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;padding:2px 2px 2px 4px;border-bottom:1px dashed rgba(255,255,255,.08)}
+.kbRow>span:first-child{color:#e8eef8;font-weight:600}
+#ctl .kbKey{min-width:64px;min-height:32px;padding:3px 10px;font-family:var(--cartoon);font-size:15px;font-weight:600;color:#14112b;text-shadow:none;
+  background:linear-gradient(180deg,#ffffff,#dfe6f0);border:2.5px solid #14112b;border-radius:9px;box-shadow:0 3px 0 #14112b;transition:transform .12s cubic-bezier(.3,1.8,.5,1),box-shadow .12s}
+#ctl .kbKey:hover,#ctl .kbKey:focus-visible{outline:none;transform:translateY(-2px);box-shadow:0 5px 0 #14112b,0 0 0 2.5px rgba(25,240,255,.6)}
+#ctl .kbKey.changed{background:linear-gradient(180deg,#fff7c8,#ffd24a)}
+#ctl .kbKey.wait{background:linear-gradient(180deg,#a8fbff,#19f0ff);animation:kbPulse .9s ease-in-out infinite}
+@keyframes kbPulse{50%{transform:translateY(-2px) scale(1.04)}}
+.kbFix{color:#9fb3c8;font-size:13px;font-weight:600;text-align:right}
+.kbRow.fixed>span:first-child{color:#b8c6d8;font-weight:500}
+.kbNote{color:#9fb3c8;font-size:13px;margin:4px 0 10px}
+.kbFoot{display:flex;gap:10px;justify-content:flex-end}
+@media (max-width:560px){.kbList{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.tiNav button,.tiNav .rk,.tiNav .fl,.tiNav button:hover .tbIco svg{animation:none!important}}
 </style>
 </head><body>
@@ -660,7 +676,7 @@ body.title #menuX::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=
 </header>
 
 <div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><h2>Menu</h2><span class="mh"><button id="diaryBtn" title="Your Diary of planets, creatures and tools (J)">Diary</button><button id="mainMenu" title="Back to the title screen">Main menu</button><button id="unstuck" title="Move you to the nearest free spot">Unstuck</button><button id="menuX">Resume</button></span></header>
-<div id="menuTabs" role="tablist"><button role="tab" data-m="set" aria-selected="true">Settings</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button><button role="tab" data-m="tut" aria-selected="false">Tutorial</button></div>
+<div id="menuTabs" role="tablist"><button role="tab" data-m="set" aria-selected="true">Settings</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button></div>
 <div id="achList" hidden></div>
 <div id="menuSet"><label>Volume <output id="oVol"></output><input id="sVol" type="range" min="0" max="100" step="1"></label>
 <label>Field of view: open ground <output id="oFov"></output><input id="sFov" type="range" min="55" max="130" step="1"></label>
@@ -724,35 +740,7 @@ body.title #menuX::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=
   </dl>
   <button id="bHelpX">Back to game</button>
 </section>
-<section id="tut" class="help" hidden>
-  <h3>Getting started</h3>
-  <p>You crash-landed on a tiny planet. Farm and gather to earn credits and materials, repair your rocket, and grow the planet bigger. At 50 m it turns into a neon city with up to 5 levels.</p>
-  <h3>Your rocket</h3>
-  <p>It holds what survived the crash: apple tree seeds, rocket fuel, a broken fabricator and a computer that needs power. Walk up to it: press E to climb inside, or right-click it to open its storage. Bring it wood, stone and food to repair it; each level lets your planet grow 10 m bigger, up to level 10.</p>
-  <h3>Farming</h3>
-  <p>Crops, animals and decorations go anywhere outside. When something is ripe a ◆ appears: walk up and click it to harvest. Only walking can collect things, not the editor.</p>
-  <h3>Lots and houses</h3>
-  <p>Houses go on lots. Lay one with the Lot tool, turn it any way (trees, rocks and sticks under it are cleared away), then build walls, doors, floors and ceilings on its grid. Close a room with walls all the way around and it automatically gets a floor on the level above. To link two buildings, pick Sky bridge and click a door on each: a curved walkway is built between them, even between different floors or across a long distance (₵30 a metre; remove it with the Delete tool). Use Select to click a lot and drag its arrows to resize it or its yellow handle to move it; turn on Align lots to snap lots to a grid. Stairs and ladders climb to the level above: put a floor tile up there next to where they end so you can step off. Floor and ceiling tiles right above stairs are left out automatically so there's room to climb through.</p>
-  <h3>Building</h3>
-  <p>Anything you place in building mode is built straight away. Furniture, decorations, crops and doors cost their price in credits (free if they come from your storage); walls, floors and ceilings are free.</p>
-  <h3>Crafting</h3>
-  <p>Press <kbd>I</kbd> to craft: rope, an axe for trees, a pickaxe for rocks, a hammer and a spear.</p>
-  <h3>Fishing</h3>
-  <p>Little dragon fish swim in the lakes and rivers and sometimes leap out and glide. Craft a spear (2 sticks, a small rock, a rope) and click a fish to catch it for 2 food. Caught fish come back after a few minutes.</p>
-  <h3>The alien helper</h3>
-  <p>A furry little alien lives on your planet. Walk up to him and click him to say hello; give him 3 food and a hammer (a stick, a stone and a rope) and he'll be your friend.</p>
-  <h3>The Select button</h3>
-  <p>The mouse button in the top bar. Turn it on and click a thing to sell it, move it, store it, mark it on the map or change its colour. Drag the middle of a wall to slide it (doors move with it), or near its end to stretch it.</p>
-  <h3>Map pins</h3>
-  <p>Mark places with the pin button in the top bar (next to Delete), a middle click, or Mark on map in any thing's menu. Press <kbd>Tab</kbd> to rename pins and give them an icon and colour. While walking, the corner map shows your planet from above and pins float in view with their distance.</p>
-  <h3>Water</h3>
-  <p>Lakes and rivers stay clear: nothing can be built on them except bridges.</p>
-  <h3>Copy and paste</h3>
-  <p>Use Select area to copy part of your planet, then paste it into any world.</p>
-  <h3>Worlds</h3>
-  <p>Save, switch between worlds and grow your planet from the Worlds button.</p>
-  <button id="bIntro">Replay intro</button> <button id="bHelpX2">Back to game</button>
-</section></section></div>
+</section></div>
 <div id="toast" role="status"></div>
 <div id="hotbar" aria-label="Hotbar"></div><div id="hotbarName"></div>
 <div id="fpbar" class="panel"><span>WASD walk · Space jump · C dive · Shift run · click to pick up, chop or open doors · 1–6 or wheel hotbar · T telescope · Y emote · F friends · I inventory · M map · Tab pins · P view · Esc menu</span><button id="bFriends">👥 Friends</button><button id="bInv2">Inventory</button><button id="bEdit" style="color:var(--gr)">Planet editor (B)</button></div>
@@ -3224,7 +3212,7 @@ function doAct(act){const[k,v]=act.split(':');
   if(k==='tool')setTool(v);else if(k==='ceil'){ceilStyle=v;renderTray();}else if(k==='snap'){lotSnap=!lotSnap;try{localStorage.setItem('neon-orbit-lotsnap',lotSnap?'1':'0');}catch(e){}hoverKey='~';renderTray();toast(lotSnap?'Lots now line up with the nearest lot':'Lots move freely');}else if(k==='lot'){lotSize=+v;hoverKey='~';renderTray();}else if(k==='wall'){wallStyle=v;renderTray();}else if(k==='lotst'){lotStyle=v;hoverKey='~';renderTray();}else if(k==='skyst'){skyStyle=v;renderTray();}else if(k==='floor'){floorStyle=v;renderTray();}
   else if(k==='item'){itemType=v;rot=0;setTool('item');}else if(k==='door'){doorType=v;setTool('door');}else if(k==='win'){windowType=v;setTool('window');}canvas.focus();}
 $('bPin').onclick=()=>setTool(tool==='pin'?'look':'pin');$('bUndo').onclick=undo;$('bRedo').onclick=redo;
-$('bHelpX').onclick=$('bHelpX2').onclick=()=>closeMenu();
+$('bHelpX').onclick=()=>closeMenu();
 function arm(b,label,fn){let tm;return()=>{if(!b.classList.contains('warn')){if(label()===false)return;b.classList.add('warn');tm=setTimeout(()=>{b.classList.remove('warn');commit();},3000);return;}
   clearTimeout(tm);b.classList.remove('warn');fn();};}
 
@@ -3249,6 +3237,66 @@ addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight,false);co
 
 
 
+/* ---- Key bindings (Esc menu → Controls) ----
+   The game's code checks keys by their default codes (e.code==='KeyE', keys.has('ShiftLeft') ...). Rather than change
+   every check, a capture listener on window (registered here, before any other) rewrites each key event's code: the key
+   the player bound to an action reports that action's default code, and an action's own default keys report 'Unbound'
+   once it has moved elsewhere. Typing in text fields is left alone. Bindings live in SET.keys {action: code} (only the
+   ones that differ from the defaults). A key used in walking and in the planet editor (E, C, W A S D) is one binding. */
+const KB_ACTIONS=[
+  /* [id, section, name, default codes (the first is the one checks use; the rest are alternates)] */
+  ['fwd','walk','Move forward',['KeyW']],['left','walk','Move left',['KeyA']],['back','walk','Move back',['KeyS']],['right','walk','Move right',['KeyD']],
+  ['run','walk','Run',['ShiftLeft','ShiftRight']],['jump','walk','Jump · swim up',['Space']],['roll','walk','Roll',['ControlLeft','ControlRight']],
+  ['use','walk','Interact',['KeyE']],['dive','walk','Dive',['KeyC']],['inv','walk','Inventory',['KeyI']],['diary','walk','Diary',['KeyJ']],
+  ['skills','walk','Skill tree',['KeyK']],['map','walk','Big map',['KeyM']],['pins','walk','Map pins',['Tab']],['friends','walk','Friends',['KeyF']],
+  ['view','walk','First / third person',['KeyP']],['scope','walk','Telescope',['KeyT']],['emote','walk','Emote',['KeyY']],['edit','walk','Planet editor',['KeyB']],
+  ['camL','edit','Turn camera left',['KeyQ']],['camR','edit','Turn camera right',['KeyE']],['rot','edit','Turn what you place',['KeyR']],
+  ['lvlU','edit','Level up',['PageUp']],['lvlD','edit','Level down',['PageDown']],['cut','edit','Next wall view',['KeyC']],['walls','edit','Walls up',['KeyV']],['grid','edit','Grid',['KeyG']]];
+/* actions that share one key between walking and the editor: the editor row just shows the walking binding */
+const KB_SAME={camR:'use',cut:'dive'};
+/* things that can't be rebound (mouse, menu, number keys, shortcuts), shown as they are */
+const KB_FIXED={walk:[['Look around','Mouse'],['Use · pick up','Left click'],['Water shot','Right click'],['Drop a map pin','Middle click'],['Hotbar slot','1 – 6 · Wheel'],['Menu','Esc']],
+  edit:[['Move around','Left drag'],['Orbit and tilt','Right drag'],['Zoom','Wheel'],['Fly there','Double click'],['Drop a map pin','Middle click'],['Tools','1 – 6'],['Undo · Redo','Ctrl Z · Ctrl Y'],['Cancel · menu','Esc']]};
+const KB_LOCK=new Set(['Escape','MetaLeft','MetaRight','AltLeft','AltRight','ContextMenu','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','F5','F11','F12']);
+const KB={map:new Map(),cap:null,names:null};
+function kbBind(id){const a=KB_ACTIONS.find(x=>x[0]===id);return (SET.keys&&SET.keys[id])||a[3][0];}
+function kbRebuild(){KB.map.clear();const dflt=new Map();
+  for(const a of KB_ACTIONS){if(KB_SAME[a[0]])continue;const b=kbBind(a[0]);if(b!==a[3][0])for(const d of a[3])dflt.set(d,'Unbound');}
+  for(const a of KB_ACTIONS){if(KB_SAME[a[0]])continue;const b=kbBind(a[0]);if(b!==a[3][0])KB.map.set(b,a[3][0]);}
+  for(const[d,v]of dflt)if(!KB.map.has(d))KB.map.set(d,v);}
+/* the name printed on a key: the player's own keyboard layout when the browser tells us (a Swiss or French keyboard has
+   Z and Y or A and Q swapped), else a name made from the code */
+function kbName(code){if(!code)return '—';if(KB.names&&KB.names.has(code)){const n=KB.names.get(code);if(n&&n.trim())return n.length===1?n.toUpperCase():n;}
+  const N={Space:'Space',ShiftLeft:'Shift',ShiftRight:'Right Shift',ControlLeft:'Ctrl',ControlRight:'Right Ctrl',Tab:'Tab',Enter:'Enter',Backspace:'Backspace',
+    CapsLock:'Caps Lock',PageUp:'Page Up',PageDown:'Page Down',Home:'Home',End:'End',Insert:'Insert',Delete:'Delete',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',
+    BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',Minus:'-',Equal:'=',Backquote:'`',IntlBackslash:'<'};
+  if(N[code])return N[code];let m=/^Key(.)$/.exec(code);if(m)return m[1];m=/^Digit(.)$/.exec(code);if(m)return m[1];m=/^Numpad(.+)$/.exec(code);if(m)return 'Num '+m[1];return code;}
+try{navigator.keyboard?.getLayoutMap?.().then(m=>{KB.names=m;if(!$('ctl')?.hidden)kbRender();}).catch(()=>{});}catch(e){}
+/* every key event passes through here first */
+function kbRemap(e){if(!KB.built){KB.built=1;kbRebuild();}
+  if(KB.cap){if($('menuWrap').hidden||$('ctl').hidden)KB.cap=null;else{kbCapture(e);return;}}
+  const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]'))return;
+  if(!KB.map.size)return;const v=KB.map.get(e.code);if(v==null)return;try{Object.defineProperty(e,'code',{value:v,configurable:true});}catch(er){}}
+addEventListener('keydown',kbRemap,true);addEventListener('keyup',kbRemap,true);
+/* waiting for the new key: Esc cancels, a key used by another action swaps with it */
+function kbCapture(e){e.preventDefault();e.stopImmediatePropagation();if(e.type!=='keydown')return;const id=KB.cap;KB.cap=null;const c=e.code;
+  if(c==='Escape'||!c){kbRender();return;}
+  if(KB_LOCK.has(c)){toast(kbName(c)+" can't be bound");kbRender();return;}
+  const old=kbBind(id);SET.keys=SET.keys||{};
+  for(const a of KB_ACTIONS){if(a[0]===id||KB_SAME[a[0]])continue;if(kbBind(a[0])===c)kbSet(a[0],old);}
+  kbSet(id,c);saveSet();kbRebuild();kbRender();try{sfx('click');}catch(er){}}
+function kbSet(id,c){const a=KB_ACTIONS.find(x=>x[0]===id);SET.keys=SET.keys||{};if(c===a[3][0])delete SET.keys[id];else SET.keys[id]=c;}
+function kbRender(){const el=$('ctl');if(!el)return;const back=$('bHelpX');let h='';
+  for(const[sec,title]of[['walk','Walking around'],['edit','Planet editor']]){h+=`<h3>${title}</h3><div class="kbList">`;
+    for(const a of KB_ACTIONS){if(a[1]!==sec)continue;const src=KB_SAME[a[0]]||a[0],b=kbBind(src),wait=KB.cap===src;
+      h+=`<div class="kbRow"><span>${a[2]}</span><button class="kbKey${wait?' wait':''}${b!==KB_ACTIONS.find(x=>x[0]===src)[3][0]?' changed':''}" data-kb="${src}" title="Click, then press the new key (Esc cancels)">${wait?'Press a key…':kbName(b)}</button></div>`;}
+    for(const[n,k]of KB_FIXED[sec])h+=`<div class="kbRow fixed"><span>${n}</span><span class="kbFix">${k}</span></div>`;
+    h+='</div>';}
+  h+=`<p class="kbNote">Click a key, then press the new one. Keys shared by walking and the editor (Interact and Turn camera right, Dive and Next wall view) change together.</p>`;
+  h+=`<div class="kbFoot"><button id="kbReset">Reset to defaults</button></div>`;
+  el.innerHTML=h;if(back)el.querySelector('.kbFoot').appendChild(back);
+  el.querySelectorAll('[data-kb]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();KB.cap=KB.cap===b.dataset.kb?null:b.dataset.kb;kbRender();});
+  $('kbReset').onclick=()=>{SET.keys={};KB.cap=null;saveSet();kbRebuild();kbRender();toast('Keys back to their defaults',true);};}
 /* ---------- the player's rocket: its level (0-100) decides how big a new planet can be ----------
    Level 0: floating where it crashed. Level 1: a boat pushes it to shore. Then upgrades cost wood, stone and food. */
 const PKEY='neon-orbit-profile',MAXLEVEL=10;
@@ -4693,7 +4741,7 @@ function hexRefresh(){try{SET;}catch(e){return;}if(!SET.hex){hexG.visible=false;
     const A=cl.poly[k],B=cl.poly[(k+1)%n];let prev=A,pOk=ok(A);
     for(let s2=1;s2<=S;s2++){const cur=A.clone().lerp(B,s2/S).normalize(),cOk=ok(cur);if(pOk&&cOk){const p=at(prev),q=at(cur);pos.push(p.x,p.y,p.z,q.x,q.y,q.z);}prev=cur;pOk=cOk;}}}
   hexG.geometry.dispose();hexG.geometry=new THREE.BufferGeometry();hexG.geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));}
-function menuTab(m){document.querySelectorAll('#menuTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('achList').hidden=m!=='ach';if(m==='ach')renderAch();$('menuSet').hidden=m!=='set';$('ctl').hidden=m!=='ctl';$('tut').hidden=m!=='tut';$('charSet').hidden=m!=='char';if(m==='char'){renderLook();$('charPrevSlot').appendChild($('charCv'));custRefresh();showChar();}else if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));}
+function menuTab(m){KB.cap=null;if(m==='ctl')kbRender();document.querySelectorAll('#menuTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('achList').hidden=m!=='ach';if(m==='ach')renderAch();$('menuSet').hidden=m!=='set';$('ctl').hidden=m!=='ctl';$('charSet').hidden=m!=='char';if(m==='char'){renderLook();$('charPrevSlot').appendChild($('charCv'));custRefresh();showChar();}else if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));}
 /* only the options a character can wear are shown: eyes, tops and colours are the classic character's; hats and double
    jumps work for everyone */
 function lookGroups(el){el.querySelectorAll('.lookgrp').forEach(g=>{g.hidden=!g.dataset.for.split(' ').includes(TOON.cfg.model||'classic');});el.querySelectorAll('.hatgrp').forEach(g=>{g.hidden=(TOON.cfg.hat||'none')==='none';});}
@@ -5301,7 +5349,7 @@ $('tiCredits').onclick=tiCredClose;$('tiCredits').querySelector('.tiRoll').addEv
 /* first landing only: don't like the planet? roll a fresh one (new lakes, rivers, trees and rocks; water stays 20-50%) and land again */
 $('introRegen').onclick=()=>{if(!intro?.first)return;const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;
   const old=state,st=starter(old.size||20,old.theme||'earth');st.name=old.name;st.credits=old.credits;enterWorld(st,active);
-  startIntro();if(!intro)return;Object.assign(intro,{t:7,boom:1,regened:1});intro.ast.visible=false;toast('A brand new planet',true);};$('bIntro').onclick=()=>{closeMenu();startIntro();};
+  startIntro();if(!intro)return;Object.assign(intro,{t:7,boom:1,regened:1});intro.ast.visible=false;toast('A brand new planet',true);};
 
 
 /* ---------- Log builds: real logs, modelled in Blender (logs.glb), cut and fitted into walls, floors, stairs,

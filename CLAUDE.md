@@ -50,6 +50,8 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 00 renderer, sky · 01 textures · 02 models + item catalog `ITEM_BY` `{id,name,cat,th,price,make(rec)}`, `MODEL`
 - 03 planet, lots, water; clouds (`cloudGeo`: smooth union of blobs with a flat base as a distance field, an icosphere pushed out to it; toon `cloudMat` + ink `cloudInk`, 3 shapes instanced in `CLOUD_IM`; they cast shadows, don't receive) · 04 world state, saves, `RAD`/`radRec`/`freeOk` (lot collision), fine floor grid (`SUB`)
 - 05 builder camera, tools, object popups, floating 📦/₵ icons, the wall tool's comic pillar on the corner (`comicPillar`, `markerTick`) · 06 input, HUD, key bindings (I, J, P, Esc...)
+- 06b key bindings (Esc menu → Controls, `kbRender`): a capture listener rewrites each key event's `code` (`kbRemap`: a bound key reports its action's
+  default code, a moved default reports 'Unbound'), so the rest of the game keeps checking default codes. `KB_ACTIONS`, `SET.keys` (only changes), `KB_SAME` (E and C shared by walking and the editor).
 - 07 profile (`profile`, `PKEY`, `MAXLEVEL`), rocket levels/upgrades, hoe · 08 blueprints, alien helper, pins, fish
 - 09 avatars: `newToon`/`toonAnim`/`dressToon`, Customize (`#charSet`, `lookGroups`). Little is the only player character (`TOON.cfg.model` forced to 'little' at load);
   Classic and Guy stay in the code for future NPCs, their Customize options are gone. Hats: `dressHat` (colour `cfg.hatCol`, design `cfg.hatDes` plain/twotone/stripes/panels/propeller;
