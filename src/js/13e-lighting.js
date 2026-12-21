@@ -122,7 +122,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   /* the planet ground's own copy of the shadow map (filled after this frame's shadow pass: one frame behind, unnoticeable) */
   const WUu=planetMat.uniforms;WUu.uHzC.value.copy(scene.background).lerp(new THREE.Color(1,1,1),.2);WUu.uSunDir.value.copy(sunDir);WUu.uCamP.value.copy(camera.position);if(WUu.uShOn){const m=sun.shadow.map;WUu.uShOn.value=sun.castShadow&&m?1:0;if(m){WUu.uShMap.value=m.texture;WUu.uShM.value.copy(sun.shadow.matrix);WUu.uShTx.value=1/P.sh;}}
   /* reflections */
-  const now=performance.now()/1000;if(now-LIT.envT>12||(up.angleTo(LIT.envUp)>.2&&now-LIT.envT>.5)||Math.abs(dayK-LIT.envDay)>.08)litEnvBuild(up);
+  const now=performance.now()/1000;/* rebuilding the environment map is a GPU hitch: only now and then (it changes slowly), not every few metres you walk */if(now-LIT.envT>30||(up.angleTo(LIT.envUp)>.7&&now-LIT.envT>4)||(Math.abs(dayK-LIT.envDay)>.12&&now-LIT.envT>4))litEnvBuild(up);
   if(now-LIT.sweepT>.5||LIT.sweepT===0){LIT.sweepT=now;litSweep();}
   litLamps(dt);try{litTowerShadows(focus);}catch(e){}try{lotNearTick();}catch(e){}
   /* post: haze in the sky's colour, the sun on screen for shafts */
