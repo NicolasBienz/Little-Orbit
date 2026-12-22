@@ -666,6 +666,48 @@ body.pscock #introCap,body.pscock #introSkip,body.pscock #introOut,body.pscock #
 #skLvl .skFreeH{color:#14112b;background:linear-gradient(#ffe9a0,#ffd24a 55%,#e09a1a);border:2px solid #14112b;border-radius:999px;padding:1px 10px;font-size:14px;box-shadow:0 2px 0 #14112b}
 #skSvg .skFreeB{font:700 13px Georgia,"Times New Roman",serif;letter-spacing:.14em;fill:#ffd24a;paint-order:stroke;stroke:#02040a;stroke-width:3px}
 #skTip .skFr{color:#ffd24a}
+/* ---- your profile (13k): the card, its edit rows, the achievements comparison, someone else's page, Friends' list ---- */
+.pfTabs{display:flex;gap:6px;margin:2px 0 10px}
+.pfTabs button{font:inherit;font-size:14px;padding:5px 12px;border-radius:10px;border:1px solid rgba(255,210,74,.35);background:rgba(255,255,255,.04);color:#f5e9c8;cursor:pointer}
+.pfTabs button[aria-selected="true"]{background:rgba(255,210,74,.18);border-color:#ffd24a;color:#fff}
+.pfMain[hidden],.pfAch[hidden]{display:none}
+.pfCard{position:relative;height:280px;border-radius:18px;border:3px solid #14112b;background-color:#0b1430;background-size:cover;background-position:center 62%;overflow:hidden;box-shadow:0 6px 0 #14112b,0 12px 24px rgba(0,0,0,.35)}
+.pf3dHost{position:absolute;right:0;top:0;bottom:0;width:60%}.pf3dHost canvas{display:block;width:100%;height:100%}
+.pfInfo{position:absolute;left:14px;top:14px;bottom:14px;width:41%;display:flex;flex-direction:column;gap:10px}
+.pfHead{display:flex;align-items:center;gap:10px}
+.pfLv{flex:none;min-width:52px;height:52px;padding:0 6px;box-sizing:border-box;display:grid;place-items:center;border-radius:26px;background:radial-gradient(circle at 35% 30%,#fff1b0,#ffd24a 55%,#d88a1a);border:3px solid #14112b;box-shadow:0 3px 0 #14112b;font:700 20px var(--cartoon);color:#14112b}
+.pfName{display:block;font:700 26px/1.05 var(--cartoon);color:#fff;text-shadow:0 2px 0 #14112b,0 0 10px rgba(0,0,0,.55);overflow-wrap:anywhere}
+.pfHead small{display:block;margin-top:2px;color:#ffe9a8;text-shadow:0 1px 2px #000;font-size:13px}
+.pfStyles{display:flex;flex-wrap:wrap;gap:6px}
+.pfStyle{--ac:#19f0ff;display:inline-flex;align-items:center;gap:6px;padding:3px 11px 3px 3px;border-radius:999px;border:2px solid #14112b;background:rgba(20,17,43,.82);color:#fff;font:600 14px var(--cartoon)}
+.pfStyle i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid #14112b;background:var(--ac)}.pfStyle i svg{width:21px;height:21px;overflow:visible}
+.pfHold{align-self:flex-start;padding:3px 10px;border-radius:9px;background:rgba(20,17,43,.72);color:#fff;font-size:13px}
+.pfPin{margin-top:auto;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:linear-gradient(180deg,#ffe07a,#f0aa2a);border:2px solid #14112b;box-shadow:0 3px 0 #14112b;color:#14112b}
+.pfPin>i{font-style:normal;font-size:28px;line-height:1}.pfPin small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7}.pfPin b{display:block;font:700 16px var(--cartoon)}.pfPin span{display:block;font-size:12px}
+.pfPin.empty{background:rgba(20,17,43,.65);color:#ffe9a8;font-size:12.5px;border:2px dashed rgba(255,210,74,.6);box-shadow:none}
+.pfNone{color:#d8e0ff;font-size:12.5px;text-shadow:0 1px 2px #000}
+.pfEdit{margin-top:14px}
+.pfRow{margin-bottom:10px}.pfRow>span{display:block;margin-bottom:5px;font-weight:600;color:#cfe}
+.pfBgs,.pfTools{display:flex;flex-wrap:wrap;gap:6px}
+.pfBgs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px;border-radius:9px;border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);color:#cfe;cursor:pointer;font:inherit}
+.pfBgs img{display:block;width:62px;height:28px;border-radius:6px;object-fit:cover}.pfBgs small{font-size:10.5px}
+.pfBgs button[aria-pressed="true"],.pfTools button[aria-pressed="true"]{border-color:#ffd24a;box-shadow:0 0 0 2px #ffd24a}
+.pfTools button{font:inherit;font-size:13.5px;padding:5px 11px;border-radius:999px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;cursor:pointer}
+.pfNote{margin:4px 0 0;font-size:12px;opacity:.75}
+.pfSum{margin:0 0 8px}
+.pfAr{display:grid;grid-template-columns:34px 1fr 78px 78px;gap:8px;align-items:center;padding:7px 8px;border-radius:10px;background:rgba(255,255,255,.04);margin-bottom:6px}
+.pfAr.pfHd{background:none;padding:0 8px;margin-bottom:2px;font-size:12.5px;color:#ffe9a8;text-align:center}
+.pfAr>i{font-style:normal;font-size:24px;text-align:center}.pfAr:not(.got)>i{opacity:.5}
+.pfAt b{display:block}.pfAt span{display:block;font-size:12.5px;opacity:.8}
+.pfC{text-align:center;font-size:18px}.pfC.got{color:#5ee06a;font-weight:700}.pfC small{display:block;font-size:10.5px;font-weight:400;color:#cfe;opacity:.8}.pfC.no{opacity:.5}
+.pfPinB{font:inherit;font-size:12.5px;padding:4px 8px;border-radius:9px;border:1px solid rgba(255,210,74,.5);background:rgba(255,210,74,.08);color:#ffe9a8;cursor:pointer}.pfPinB.on{background:#ffd24a;color:#14112b;border-color:#14112b}
+#profView{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(820px,calc(100% - 24px));max-height:calc(100% - 40px);overflow:auto;box-sizing:border-box;padding:14px 16px;z-index:12}
+#profView[hidden]{display:none}#profView header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}#profView h2{margin:0;font-size:18px;color:var(--cy)}
+#profView .pvX{border:1px solid var(--line);border-radius:8px;padding:6px 12px;background:rgba(255,255,255,.05);color:#fff;cursor:pointer}
+@media (max-width:640px){.pfCard{height:380px}.pfInfo{width:auto;right:14px;bottom:auto}.pf3dHost{top:auto;height:58%;width:100%}}
+.frProf{margin:6px 0 4px;padding:0 0 10px;border-bottom:1px solid rgba(255,255,255,.12)}.frProf h3{margin:4px 0 8px;font-size:15px}
+.frPr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.04);margin-bottom:6px;font-size:13.5px}
+#friends .frPr button{flex:none;min-height:30px;padding:4px 10px;font-size:13px;color:#7ff6ff;border-color:rgba(127,246,255,.45);background:rgba(127,246,255,.1);cursor:pointer}
 /* Cartoon space buttons (generated by tools/ui_buttons.py: edit it, not this file) */
 :root{--ink2:#14112b;--cartoon:"Fredoka","Baloo 2","Arial Rounded MT Bold",system-ui,sans-serif}
 
@@ -868,7 +910,7 @@ body.title #menuX::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=
 <div id="toast" role="status"></div>
 <div id="hotbar" aria-label="Hotbar"></div><div id="hotbarName"></div>
 <div id="fpbar" class="panel"><span>WASD walk · Space jump · C dive · Shift run · click to pick up, chop or open doors · 1–6 or wheel hotbar · T telescope · Y emote · F friends · I inventory · M map · Tab pins · P view · Esc menu</span><button id="bFriends">👥 Friends</button><button id="bInv2">Inventory</button><button id="bEdit" style="color:var(--gr)">Planet editor (B)</button></div>
-<span id="credits" aria-label="Coins">₵ 4,000</span><section id="pins" class="panel" hidden aria-label="Menu"><header><h2>Menu</h2><button id="pinsX">Close</button></header><div id="pinTabs" role="tablist"><button role="tab" data-p="map" aria-selected="true">📍 Map</button><button role="tab" data-p="char" aria-selected="false">🎨 Character</button><button role="tab" data-p="ach" aria-selected="false">🏆 Achievements</button></div><div id="pinExtra"></div><div id="pinMain"><div class="pinTop"><button id="pFriends">👥 Friends <kbd>F</kbd></button><button id="pEdit">🛠 Planet editor <kbd>B</kbd></button></div><h3 class="pinH">Map pins</h3><div id="pinsList"></div><button id="pinHere" style="margin-top:8px">📍 Pin where I am</button></div></section><section id="rinv" class="panel" hidden aria-label="Storage"><header><h2>📦 Storage</h2><button id="rinvX">Close</button></header><p class="rnote">Left-click a stack to pick it all up · right-click to pick up one more each time · click the other side to put it down.</p><div class="stCols"><div><h3>Storage</h3><div id="rinvList" class="stGrid" data-w="S"></div></div><div><h3>Your bag</h3><div id="rinvBag" class="stGrid" data-w="B"></div></div></div></section><div id="fillPanel" class="panel" hidden role="dialog" aria-label="Connector"></div><div id="cross"></div><div id="quest" role="status"></div><div id="minimap" aria-hidden="true"><div id="mmPins"></div><div id="mmArrow"></div><span id="mmKey">M</span></div><div id="pinHud" aria-hidden="true"></div><div id="bpTip"></div><div id="aBub" aria-hidden="true"></div>
+<span id="credits" aria-label="Coins">₵ 4,000</span><section id="pins" class="panel" hidden aria-label="Menu"><header><h2>Menu</h2><button id="pinsX">Close</button></header><div id="pinTabs" role="tablist"><button role="tab" data-p="map" aria-selected="true">📍 Map</button><button role="tab" data-p="char" aria-selected="false">🎨 Character</button><button role="tab" data-p="prof" aria-selected="false">👤 Profile</button><button role="tab" data-p="ach" aria-selected="false">🏆 Achievements</button></div><div id="pinExtra"></div><div id="pinMain"><div class="pinTop"><button id="pFriends">👥 Friends <kbd>F</kbd></button><button id="pEdit">🛠 Planet editor <kbd>B</kbd></button></div><h3 class="pinH">Map pins</h3><div id="pinsList"></div><button id="pinHere" style="margin-top:8px">📍 Pin where I am</button></div></section><section id="rinv" class="panel" hidden aria-label="Storage"><header><h2>📦 Storage</h2><button id="rinvX">Close</button></header><p class="rnote">Left-click a stack to pick it all up · right-click to pick up one more each time · click the other side to put it down.</p><div class="stCols"><div><h3>Storage</h3><div id="rinvList" class="stGrid" data-w="S"></div></div><div><h3>Your bag</h3><div id="rinvBag" class="stGrid" data-w="B"></div></div></div></section><div id="fillPanel" class="panel" hidden role="dialog" aria-label="Connector"></div><div id="cross"></div><div id="quest" role="status"></div><div id="minimap" aria-hidden="true"><div id="mmPins"></div><div id="mmArrow"></div><span id="mmKey">M</span></div><div id="pinHud" aria-hidden="true"></div><div id="bpTip"></div><div id="aBub" aria-hidden="true"></div>
 <div id="title" hidden><div class="tiLogo" role="img" aria-label="Little Orbit">
  <div class="tiLittle" aria-hidden="true"><span>l</span><span>i</span><span>t</span><span>t</span><span>l</span><span>e</span></div>
  <div class="tiOrbit" aria-hidden="true"><svg class="tiO" viewBox="-64 -64 128 128">
@@ -7022,7 +7064,8 @@ function rkCutMat(base,U,finR,finPaint=false){const m=base.clone();m.userData={r
       if(uCut.x>.5&&length(vCutP.xz)>(vCutP.y<.06?${(finR-.012).toFixed(3)}:${finR.toFixed(3)})&&vCutP.y<.5)discard;if(vCutP.y>uCut.y)discard;`)
       /* the model's own fins (out past the hull, below the window) take the paint colour all over */
       .replace('#include <alphamap_fragment>',(finPaint?'if(length(vCutP.xz)>.446&&vCutP.y<.5&&vCutP.y>-.45)diffuseColor.rgb=uRkFin;':'')+'\n#include <alphamap_fragment>');
-    rkFinishInject(sh,true);};
+    /* the finish needs the lit shaders' normal: not for the ink shells (MeshBasic), which only get cut */
+    if(sh.fragmentShader.includes('#include <normal_fragment_begin>'))rkFinishInject(sh,true);};
   m.customProgramCacheKey=()=>key+'|rkcut2'+finR+(finPaint?'f':'');return m;}
 /* the paint's finish (profile.rkLook.fin): matte is the plain cartoon paint; metallic reflects a cartoon sky-and-ground band with a soft
    highlight; glossy keeps the colour and adds a crisp white highlight and a bright rim. A fixed light from the upper left keeps it graphic */
@@ -9243,13 +9286,26 @@ function skIconUri(k){if(SK_ICON_URI[k])return SK_ICON_URI[k];const b=SK_ICON_SV
 var PORT_L=6,PORT={rt:null,buf:null,img:null,cv:null,bg:{},t:0,raf:0,lit:false};
 function skMainBranch(){let best=null,bs=0;for(const T of SKILL_TREES){const s=T.nodes.reduce((a,n)=>a+(skillHas(n.id)&&!profile.skillFree?.[n.id]?n.cost:0),0);if(s>bs){bs=s;best=T.id;}}return best;}
 /* the planet behind you: home's green world until you specialise, then the branch's own world */
-function portBg(id){id=id||'home';if(PORT.bg[id])return PORT.bg[id];const S=384,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');let sd=11+id.length*7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+function portBg(id){id=id||'home';if(PORT.bg[id])return PORT.bg[id];return PORT.bg[id]=portPaint(id,384,384);}
+/* the painting of a branch's planet, any size (the profile card's backgrounds use it wide, 13k): the planet's top arc with its
+   things on the rim, under a sky of the branch's colours */
+function portPaint(id,PW,PH){const S=Math.min(PW,PH),c=document.createElement('canvas');c.width=PW;c.height=PH;const x=c.getContext('2d');let sd=11+id.length*7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  /* two that aren't branches, for the profile card: deep space, and a sunset over hills */
+  if(id==='space'){let g=x.createLinearGradient(0,0,0,PH);g.addColorStop(0,'#1c1450');g.addColorStop(1,'#04050e');x.fillStyle=g;x.fillRect(0,0,PW,PH);
+    for(const[u,v,r,col]of[[.25,.35,.45,'rgba(150,80,255,.32)'],[.7,.6,.5,'rgba(40,200,255,.22)'],[.5,.15,.3,'rgba(255,90,200,.18)']]){g=x.createRadialGradient(u*PW,v*PH,4,u*PW,v*PH,r*Math.max(PW,PH));g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,PW,PH);}
+    for(let i=0;i<Math.round(PW*PH/900);i++){x.fillStyle=`rgba(255,255,255,${.2+rnd()*.8})`;x.beginPath();x.arc(rnd()*PW,rnd()*PH,rnd()*1.5+.3,0,7);x.fill();}
+    const px=PW*.84,py=PH*.26,pr=S*.13;g=x.createRadialGradient(px-pr*.4,py-pr*.4,2,px,py,pr);g.addColorStop(0,'#ffd8a8');g.addColorStop(1,'#c2563a');x.fillStyle=g;x.beginPath();x.arc(px,py,pr,0,7);x.fill();
+    x.strokeStyle='rgba(255,230,190,.8)';x.lineWidth=Math.max(2,S*.012);x.beginPath();x.ellipse(px,py,pr*1.9,pr*.42,-.35,0,7);x.stroke();return c;}
+  if(id==='sunset'){let g=x.createLinearGradient(0,0,0,PH);g.addColorStop(0,'#2e1f5e');g.addColorStop(.45,'#d9577a');g.addColorStop(.75,'#ffad5c');g.addColorStop(1,'#ffe0a0');x.fillStyle=g;x.fillRect(0,0,PW,PH);
+    const sx=PW*.62,sy=PH*.72,sr=S*.2;g=x.createRadialGradient(sx,sy,sr*.2,sx,sy,sr*2.2);g.addColorStop(0,'rgba(255,240,190,.9)');g.addColorStop(1,'rgba(255,200,120,0)');x.fillStyle=g;x.fillRect(0,0,PW,PH);x.fillStyle='#fff3c8';x.beginPath();x.arc(sx,sy,sr,0,7);x.fill();
+    for(let i=0;i<40;i++){x.fillStyle=`rgba(255,255,255,${.3+rnd()*.5})`;x.beginPath();x.arc(rnd()*PW,rnd()*PH*.3,rnd()*1.2+.3,0,7);x.fill();}
+    for(const[y0,amp,col]of[[.78,.07,'#5a2a5e'],[.86,.06,'#3a1a44'],[.93,.05,'#22102c']]){x.fillStyle=col;x.beginPath();x.moveTo(0,PH);for(let k=0;k<=40;k++){const u=k/40;x.lineTo(u*PW,PH*(y0-amp*(.5+.5*Math.sin(u*9+y0*20)*Math.sin(u*3.1+y0*7))));}x.lineTo(PW,PH);x.fill();}return c;}
   const TH={home:['#cfffb0','#3f8f4a','#0d2416','#9fe07a','#3f8f3c','#123a1c'],factory:['#ffcf8a','#a0461c','#26100a','#e0873a','#8a3d1c','#2a1208'],mining:['#c8d6e8','#4a5a6a','#0c1218','#b8c0c8','#6a727c','#22262c'],
     magic:['#f0c8ff','#6a2fa8','#120624','#c79cff','#6a3fb8','#1c0c3a'],cartoon:['#ffffff','#8a8a8a','#0c0c0c','#f2f2f2','#9a9a9a','#1a1a1a'],city:['#ffb0f0','#5a1a7a','#0a0620','#7a6aa8','#3a2a5e','#120a24'],
     warzone:['#ffd0a0','#9a3a22','#1c0806','#c8674a','#7a2e20','#2a0c08'],atlantis:['#b8f6ff','#1a6a8a','#04141c','#4ad0e0','#1a6a8a','#062a34']}[id]||['#cfffb0','#3f8f4a','#0d2416','#9fe07a','#3f8f3c','#123a1c'];
-  let g=x.createRadialGradient(S*.5,S*.35,8,S*.5,S*.5,S*.62);g.addColorStop(0,TH[0]);g.addColorStop(.45,TH[1]);g.addColorStop(1,TH[2]);x.fillStyle=g;x.fillRect(0,0,S,S);
-  for(let i=0;i<140;i++){x.fillStyle=`rgba(255,255,255,${.15+rnd()*.6})`;x.beginPath();x.arc(rnd()*S,rnd()*S*.6,rnd()*1.4+.3,0,7);x.fill();}
-  const cx=S*.5,cy=S*1.02,R=S*.56;g=x.createRadialGradient(cx-R*.3,cy-R*.5,R*.1,cx,cy,R);g.addColorStop(0,TH[3]);g.addColorStop(.6,TH[4]);g.addColorStop(1,TH[5]);x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,7);x.fill();
+  const wide=PW>PH*1.2;let g=x.createRadialGradient(PW*.5,PH*.35,8,PW*.5,PH*.5,Math.max(PW,PH)*.62);g.addColorStop(0,TH[0]);g.addColorStop(.45,TH[1]);g.addColorStop(1,TH[2]);x.fillStyle=g;x.fillRect(0,0,PW,PH);
+  for(let i=0;i<(wide?320:140);i++){x.fillStyle=`rgba(255,255,255,${.15+rnd()*.6})`;x.beginPath();x.arc(rnd()*PW,rnd()*PH*.6,rnd()*1.4+.3,0,7);x.fill();}
+  const cx=PW*.5,R=wide?PW*.7:S*.56,cy=wide?PH*.64+R:S*1.02;g=x.createRadialGradient(cx-R*.3,cy-R*.5,R*.1,cx,cy,R);g.addColorStop(0,TH[3]);g.addColorStop(.6,TH[4]);g.addColorStop(1,TH[5]);x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,7);x.fill();
   const on=(a,h)=>[cx+Math.sin(a)*R,cy-Math.cos(a)*R,a];/* a point on the rim, a degrees from the top */
   const rimDo=(a,fn)=>{const[px,py]=on(a);x.save();x.translate(px,py);x.rotate(a);fn();x.restore();};
   if(id==='home'){x.fillStyle='#2f7fbf';x.beginPath();x.ellipse(cx-R*.35,cy-R*.62,R*.2,R*.06,.1,0,7);x.fill();for(const a of[-.55,-.3,.35,.6])rimDo(a,()=>{x.fillStyle='#1f5a2a';x.beginPath();x.moveTo(-10,0);x.lineTo(0,-34);x.lineTo(10,0);x.fill();});}
@@ -9258,14 +9314,16 @@ function portBg(id){id=id||'home';if(PORT.bg[id])return PORT.bg[id];const S=384,
   if(id==='mining'){for(let k=0;k<14;k++){const a=(rnd()-.5)*1.5,d=R*(.65+rnd()*.3),px=cx+Math.sin(a)*d,py=cy-Math.cos(a)*d;x.fillStyle='rgba(20,24,30,.5)';x.beginPath();x.ellipse(px,py,6+rnd()*14,3+rnd()*6,a,0,7);x.fill();}
     for(const a of[-.5,.55])rimDo(a,()=>{x.strokeStyle='#2a2f36';x.lineWidth=5;x.beginPath();x.moveTo(-18,0);x.lineTo(0,-70);x.lineTo(18,0);x.moveTo(-12,-24);x.lineTo(12,-24);x.moveTo(-6,-48);x.lineTo(6,-48);x.stroke();x.fillStyle='#ffc84a';x.beginPath();x.arc(0,-72,5,0,7);x.fill();});}
   if(id==='magic'){for(let k=0;k<9;k++){const a=-.8+k*.2+(rnd()-.5)*.1;rimDo(a,()=>{x.fillStyle=k%2?'#d8a8ff':'#8ff0ff';x.globalAlpha=.85;x.beginPath();x.moveTo(-7,0);x.lineTo(0,-20-rnd()*30);x.lineTo(7,0);x.fill();x.globalAlpha=1;});}
-    x.strokeStyle='rgba(220,180,255,.5)';x.lineWidth=2;x.beginPath();x.ellipse(cx,cy-R*.86,R*.5,R*.1,0,0,7);x.stroke();for(let i=0;i<40;i++){x.fillStyle='rgba(240,210,255,.7)';x.fillRect(rnd()*S,rnd()*S*.7,2,2);}}
+    x.strokeStyle='rgba(220,180,255,.5)';x.lineWidth=2;x.beginPath();x.ellipse(cx,cy-R*.86,R*.5,R*.1,0,0,7);x.stroke();for(let i=0;i<40;i++){x.fillStyle='rgba(240,210,255,.7)';x.fillRect(rnd()*PW,rnd()*PH*.7,2,2);}}
   if(id==='cartoon'){x.strokeStyle='#0c0c0c';x.lineWidth=5;x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();for(const a of[-.62,-.42,-.18,.2,.4,.62])rimDo(a,()=>{const h=40+rnd()*50,w=22+rnd()*16;x.fillStyle='#f2f2f2';x.fillRect(-w/2,-h,w,h);x.lineWidth=4;x.strokeRect(-w/2,-h,w,h);x.fillStyle='#1a1a1a';for(let r=0;r<3;r++)x.fillRect(-w/2+5,-h+8+r*14,w-10,6);});
-    for(let i=0;i<300;i++){x.fillStyle='rgba(0,0,0,.08)';x.beginPath();x.arc((i*37)%S,(i*53)%(S*.6),3,0,7);x.fill();}}
+    for(let i=0;i<300;i++){x.fillStyle='rgba(0,0,0,.08)';x.beginPath();x.arc((i*37)%PW,(i*53)%(PH*.6),3,0,7);x.fill();}}
   if(id==='city'){for(let k=0;k<12;k++){const a=-.85+k*.155;rimDo(a,()=>{const h=40+rnd()*70,w=14+rnd()*12;x.fillStyle='#120a20';x.fillRect(-w/2,-h,w,h);for(let r=0;r<6;r++){x.fillStyle=['#19f0ff','#ff3fb8','#ffc84a'][(r+k)%3];x.globalAlpha=.7;x.fillRect(-w/2+3,-h+6+r*9,w-6,3);x.globalAlpha=1;}});}}
+  if(id==='atlantis'){/* kelp swaying off the rim, bubbles rising */for(const a of[-.6,-.45,-.2,.25,.5,.64])rimDo(a,()=>{x.strokeStyle='#1f8a5a';x.lineWidth=5;x.beginPath();x.moveTo(0,0);for(let k=1;k<=6;k++)x.lineTo(Math.sin(k*1.3+a*5)*6,-k*9);x.stroke();});
+    for(let i=0;i<30;i++){x.strokeStyle=`rgba(220,250,255,${.3+rnd()*.5})`;x.lineWidth=1.5;x.beginPath();x.arc(cx+(rnd()-.5)*R*1.2,cy-R*(1.02+rnd()*.5),2+rnd()*5,0,7);x.stroke();}}
   if(id==='warzone'){/* broken columns on the rim, smoke drifting off */for(const a of[-.6,-.36,.3,.58])rimDo(a,()=>{const h=34+rnd()*34;x.fillStyle='#d8c8b0';x.fillRect(-8,-h,16,h);x.fillStyle='#b8a890';x.fillRect(-11,-h-6,22,7);x.fillStyle='#2a0c08';x.fillRect(-3,-h+6,2,h-8);x.fillRect(3,-h+6,2,h-8);});
     for(let k=0;k<7;k++){x.fillStyle=`rgba(60,30,24,${.35-k*.04})`;x.beginPath();x.arc(cx+R*.1+k*12,cy-R*1.05-k*16,16+k*5,0,7);x.fill();}}
   g=x.createRadialGradient(cx,cy,R*.96,cx,cy,R*1.12);g.addColorStop(0,TH[0]+'66');g.addColorStop(1,TH[0]+'00');x.fillStyle=g;x.beginPath();x.arc(cx,cy,R*1.12,0,7);x.fill();
-  return PORT.bg[id]=c;}
+  return c;}
 function portDraw(){const cv=document.getElementById('skPort');if(!cv)return;const x=cv.getContext('2d'),S=cv.width;x.drawImage(portBg(skMainBranch()),0,0,S,S);
   const ok=typeof fp!=='undefined'&&fp&&avatar&&avatar.visible&&!fp.inRocket;if(!ok){if(!PORT.lit){x.fillStyle='rgba(0,0,0,.35)';x.font='600 18px system-ui';x.textAlign='center';x.fillStyle='#fff8';x.fillText('walk around to see yourself here',S/2,S*.32);}return;}
   const N=320;if(!PORT.rt){PORT.rt=new THREE.WebGLRenderTarget(N,N,{type:THREE.FloatType});PORT.buf=new Float32Array(N*N*4);PORT.cv=document.createElement('canvas');PORT.cv.width=PORT.cv.height=N;PORT.img=PORT.cv.getContext('2d').createImageData(N,N);}
@@ -11755,6 +11813,139 @@ $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('.psChip');if(!
   try{sfx('pick');}catch(e){}psCuRender();});
 {const f0=custOpen;custOpen=function(){const r=f0.apply(this,arguments);PSCU.pend=null;psCuRender();return r;};$('custBtn').onclick=custOpen;}
 {const f0=custClose;custClose=function(ok){if(ok)psCuCommit();else PSCU.pend=null;return f0.apply(this,arguments);};$('cuOk').onclick=()=>custClose(true);$('cuCancel').onclick=()=>custClose(false);}
+/* ---------- your profile (13k): a page about you that your friends see ----------
+   Tab menu → 👤 Profile shows yours, to edit; Friends (F) → View profile shows Pip's and other players'. The card: a painted
+   background you choose (PROF_BGS: the skill branches' planets from portPaint in 12zs, deep space, a sunset), your name (your
+   Claude account's, looked up each time, never stored), your level, your two playstyles (13j), your character holding a tool
+   you own (you pick which; a tool you no longer have isn't shown) and your rocket as you've customized it, drawn live (PFR),
+   and one achievement you pin. Its Achievements tab lists every achievement, side by side with yours on someone else's page.
+   What others see is published to the shared db as profiles/<your id> (profPublic: rules let everyone who can open the game
+   read them and each player write only their own), checked every 20 s and on edits, written only when it changed. Other
+   players' pages are cleaned (profClean) before anything of theirs is drawn */
+var PROF={names:{},list:null,tab:'main',busy:false,last:'',fails:0,pushT:0,view:null};
+var PROF_TOOLS=['axe','pickaxe','drill','hammer','hoe','spear'],PROF_TOOL_NAME={axe:'Axe',pickaxe:'Pickaxe',drill:'Drill',hammer:'Hammer',hoe:'Hoe',spear:'Spear'};
+var PROF_BGS=[['space','Deep space'],['home','Home'],['factory','Factory'],['mining','Mining'],['magic','Magic'],['cartoon','Inkwell'],['city','Neon City'],['warzone','War Zone'],['atlantis','Atlantis'],['sunset','Sunset']];
+var PROF_BG_URL={},PROF_BG_THUMB={};
+function profBgId(b){return PROF_BGS.some(q=>q[0]===b)?b:'home';}
+function profBgUrl(b){b=profBgId(b);return PROF_BG_URL[b]||(PROF_BG_URL[b]=portPaint(b,960,400).toDataURL('image/jpeg',.88));}
+function profBgThumb(b){b=profBgId(b);return PROF_BG_THUMB[b]||(PROF_BG_THUMB[b]=portPaint(b,144,64).toDataURL('image/jpeg',.85));}
+function profToolIcon(k){return k==='drill'?'🛠️':(ICON[k]||'🧰');}
+function profCard(){return profile.card||(profile.card={bg:'home',tool:null,pin:null});}
+function profOwns(k){return (profile.res[k]||0)>0;}
+/* the tool you've chosen to hold, while you still own it */
+function profTool(){const k=profCard().tool;return k&&PROF_TOOLS.includes(k)&&profOwns(k)?k:null;}
+function profLook(){const C=TOON.cfg,o={};for(const k of['pupil','hair','dj','top','hat','cloth','model','lskin','hatCol','hatDes','mouth'])if(C[k]!=null)o[k]=C[k];return o;}
+/* what your friends see (no name: theirs come from their accounts) */
+function profPublic(){const c=profCard(),ach={};for(const a of ACH)if(achGot(a.id))ach[a.id]=+profile.ach[a.id]||1;
+  return{v:1,lv:xpLevel(profile.xp||0).L,rkl:profile.level||0,styles:psStyles(),look:profLook(),rk:rkLook(),kind:rkFixedKind(),bg:profBgId(c.bg),tool:profTool(),pin:c.pin&&achGot(c.pin)?c.pin:null,ach};}
+function profMine(){return{...profPublic(),id:uid||'me',me:1};}
+async function profPush(){if(!cloud||!uid||!cloudReady||PROF.busy||PROF.fails>4)return;let d;try{d=profPublic();}catch(e){return;}const js=JSON.stringify(d);if(js===PROF.last)return;
+  PROF.busy=true;try{await cloud.doc('profiles/'+uid).set({...d,t:Date.now()});PROF.last=js;PROF.fails=0;}catch(e){PROF.fails++;}PROF.busy=false;}
+function profPushSoon(){clearTimeout(PROF.pushT);PROF.pushT=setTimeout(profPush,1500);}
+setInterval(()=>{try{profPush();}catch(e){}},20000);
+/* someone else's page, as stored: only what the game knows how to draw gets through */
+function profClean(d,id){if(!d||typeof d!=='object')return null;const hex=v=>typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v)?v:null,word=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,24}$/.test(v)?v:null,
+    num=(v,a,b,df)=>typeof v==='number'&&isFinite(v)?Math.max(a,Math.min(b,v)):df;
+  const L=d.look&&typeof d.look==='object'?d.look:{},look={model:'little'};for(const k of['pupil','dj','top','hat','hatDes','mouth'])if(word(L[k]))look[k]=L[k];for(const k of['hair','cloth','lskin','hatCol'])if(hex(L[k]))look[k]=L[k];
+  const K=d.rk&&typeof d.rk==='object'?d.rk:{},kinds=['patched','intact','big'],rk={model:kinds.includes(K.model)?K.model:null,body:hex(K.body),paint:hex(K.paint),fin:['matte','metal','gloss'].includes(K.fin)?K.fin:'matte',
+    wings:word(K.wings)||'classic',win:word(K.win)||'classic',ant:word(K.ant)||'classic',st:(Array.isArray(K.st)?K.st:[]).slice(0,RK_STK_MAX).filter(q=>q&&RK_STK.includes(q.k)).map(q=>({k:q.k,a:num(q.a,-7,7,0),y:num(q.y,0,4,1),s:num(q.s,.08,.6,.16)}))};
+  const ach={};if(d.ach&&typeof d.ach==='object')for(const a of ACH)if(d.ach[a.id])ach[a.id]=num(d.ach[a.id],0,1e13,1);
+  return{id:String(id||''),lv:Math.round(num(d.lv,1,999,1)),rkl:Math.round(num(d.rkl,0,99,0)),styles:(Array.isArray(d.styles)?d.styles:[]).filter(s=>PS_BY[s]).slice(0,2),look,rk,kind:kinds.includes(d.kind)?d.kind:'intact',
+    bg:profBgId(d.bg),tool:PROF_TOOLS.includes(d.tool)?d.tool:null,pin:ACH_BY[d.pin]&&ach[d.pin]?d.pin:null,ach,t:num(d.t,0,1e13,0)};}
+/* Pip, the farmer next door (14), has a page too */
+function profPip(){return{id:'pip',npc:1,name:FRIEND.name,lv:9,rkl:2,styles:['builder','miner'],look:{model:'classic',shirt:'#3f7fd8',shorts:'#2f5a2a',skin:'#c8946a',hair:'#d9822b',eyeSize:.9,pupil:'dot'},
+  rk:{model:'intact',body:null,paint:'#3f9a4a',fin:'matte',wings:'classic',win:'classic',ant:'classic',st:[{k:'🍀',a:.5,y:1.2,s:.18}]},kind:'intact',bg:'home',tool:null,pin:'outerwild',
+  ach:{moon:Date.UTC(2026,8,14),outerwild:Date.UTC(2026,10,2)}};}
+async function profLoadList(){if(!cloud){PROF.list=[];return PROF.list;}
+  try{const s=await cloud.collection('profiles').get(),L=[];for(const doc of s.docs){if(doc.id===uid)continue;const P=profClean(doc.data(),doc.id);if(P)L.push(P);}L.sort((a,b)=>(b.t||0)-(a.t||0));PROF.list=L.slice(0,40);}catch(e){PROF.list=[];}
+  return PROF.list;}
+/* names come from the players' accounts, every time they're shown */
+async function profNames(ids){ids=[...new Set(ids.filter(id=>id&&id!=='pip'&&id!=='me'))];if(!ids.length)return;
+  try{const U=window.claude&&claude.use?await claude.use('user'):null,ps=U&&U.profiles?await U.profiles(ids):null;for(const id of ids)PROF.names[id]=(ps&&ps[id]&&ps[id].name)||'';}catch(e){}}
+function profName(P){if(P.npc)return P.name;return PROF.names[P.id]||(P.me?'You':'Someone');}
+/* ---- the live picture: your character and your rocket on a little stage, own renderer (like the character preview, 08) ---- */
+var PFR={r:null,cv:null,sc:null,cam:null,g:null,toon:null,rk:null,rkFit:false,key:'',raf:0,last:0,t:0,tool:null,shadow:null};
+function pfrSetup(){if(PFR.r)return true;const cv=document.createElement('canvas');cv.className='pf3d';cv.setAttribute('aria-hidden','true');
+  try{PFR.r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});}catch(e){return false;}PFR.r.setPixelRatio(Math.min(devicePixelRatio||1,1.5));PFR.r.setClearColor(0,0);PFR.cv=cv;
+  const sc=new THREE.Scene();sc.add(new THREE.AmbientLight(0xffffff,1.1));const dl=new THREE.DirectionalLight(0xffffff,2);dl.position.set(2,3,4);sc.add(dl);
+  PFR.sc=sc;PFR.g=new THREE.Group();sc.add(PFR.g);PFR.cam=new THREE.PerspectiveCamera(30,1.5,.1,60);PFR.cam.position.set(.12,1.12,5.1);PFR.cam.lookAt(.12,1.0,0);
+  /* soft round shadows to stand on */
+  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
+  PFR.shadow=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false});return true;}
+function pfrBlob(x,z,r){const m=new THREE.Mesh(new THREE.CircleGeometry(r,24),PFR.shadow);m.rotation.x=-Math.PI/2;m.position.set(x,.005,z);m.scale.y=.55;return m;}
+function pfrSet(P){if(!pfrSetup())return;const key=JSON.stringify([P.look,P.rk,P.kind,!!TOON.tpl]);PFR.tool=P.tool||null;if(key===PFR.key)return;PFR.key=key;
+  for(const c of[...PFR.g.children])PFR.g.remove(c);PFR.toon=null;PFR.rk=null;PFR.rkFit=false;
+  if(TOON.tpl){const C0=TOON.cfg;TOON.cfg={...C0,...P.look};try{PFR.toon=newToon();}catch(e){PFR.toon=null;}TOON.cfg=C0;
+    if(PFR.toon){PFR.toon.root.position.set(-.75,0,.25);PFR.g.add(PFR.toon.root,pfrBlob(-.75,.25,.42));}}
+  try{const rk=myRocket(P.rk,P.kind);const w=new THREE.Group();w.add(rk);w.position.set(.95,0,-.35);PFR.g.add(w,pfrBlob(.95,-.35,.72));PFR.rk=w;}catch(e){console.warn('profile rocket',e);}}
+/* the rocket model loads in its own time: once it has, stand it on the floor at about twice his height */
+function pfrFitRocket(){if(PFR.rkFit||!PFR.rk)return;const b=new THREE.Box3().setFromObject(PFR.rk.children[0]);if(b.isEmpty())return;const h=b.max.y-b.min.y;if(!(h>.2))return;
+  const k=2.15/h,R0=PFR.rk.children[0];R0.scale.multiplyScalar(k);R0.position.y-=b.min.y*k;PFR.rkFit=true;}
+function pfrDraw(dt){const cv=PFR.cv;if(!cv||!PFR.r)return;PFR.t+=dt;const w=cv.clientWidth|0,h=cv.clientHeight|0;if(!w||!h)return;
+  if(PFR.sz!==w+'x'+h){PFR.sz=w+'x'+h;PFR.r.setSize(w,h,false);PFR.cam.aspect=w/h;PFR.cam.updateProjectionMatrix();}
+  pfrFitRocket();if(PFR.toon){PFR.toon.root.rotation.y=.35+Math.sin(PFR.t*.6)*.22;toonAnim(PFR.toon,dt,{speed:0,air:false,vy:0,swim:false,wall:0,held:PFR.tool});}
+  if(PFR.rk)PFR.rk.rotation.y=-.6+PFR.t*.22;PFR.r.render(PFR.sc,PFR.cam);}
+function pfrLoop(){PFR.raf=0;const cv=PFR.cv;if(!cv||!cv.isConnected||!cv.offsetParent)return;PFR.raf=requestAnimationFrame(pfrLoop);const now=performance.now();if(now-PFR.last<30)return;
+  const dt=Math.min(.05,(now-PFR.last)/1000);PFR.last=now;try{pfrDraw(dt);}catch(e){console.warn('profile picture',e);}}
+function pfrStart(){PFR.last=performance.now();if(!PFR.raf)PFR.raf=requestAnimationFrame(pfrLoop);}
+/* ---- the page ---- */
+function profStyleChips(P){if(!P.styles.length)return P.me?'<span class="pfNone">No playstyles yet · pick two in Customize</span>':'<span class="pfNone">No playstyles yet</span>';
+  return P.styles.map(id=>`<span class="pfStyle" style="--ac:${psCol(id)}"><i>${psIconSvg(id)}</i>${PS_BY[id].name}</span>`).join('');}
+function profDate(t){try{return new Date(t).toLocaleDateString();}catch(e){return'';}}
+function profAchHTML(P){const me=profile.ach||{},them=P.ach||{},mine=!!P.me,n=o=>ACH.filter(a=>o[a.id]).length,nm=esc(profName(P)),pin=profCard().pin;
+  const cell=(o,a)=>o[a.id]?`<span class="pfC got" title="Unlocked ${profDate(o[a.id])}">✓<small>${profDate(o[a.id])}</small></span>`:'<span class="pfC no" title="Not yet">🔒</span>';
+  let h=mine?`<p class="pfSum">${n(me)} of ${ACH.length} unlocked · pin one to show it on your profile</p>`
+    :`<p class="pfSum"><b>${nm}</b> ${n(them)} of ${ACH.length} · <b>You</b> ${n(me)} of ${ACH.length}</p>`;
+  h+=`<div class="pfAr pfHd"><span></span><span></span>${mine?'<b>You</b><span></span>':`<b>${nm}</b><b>You</b>`}</div>`;
+  for(const a of ACH){const got=mine?me[a.id]:them[a.id]||me[a.id];
+    h+=`<div class="pfAr${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div class="pfAt"><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></div>${mine?cell(me,a):cell(them,a)+cell(me,a)}`
+      +(mine?(me[a.id]?`<button class="pfPinB${pin===a.id?' on':''}" data-ppin="${a.id}" aria-pressed="${pin===a.id}">${pin===a.id?'📌 Pinned':'📌 Pin'}</button>`:'<span></span>'):'')+'</div>';}
+  return h;}
+function profRender(el,P){el.classList.add('pf');const mine=!!P.me,c=profCard(),pin=P.pin&&ACH_BY[P.pin],lvR=roman(P.lv),tool=P.tool;
+  el.innerHTML=`<div class="pfTabs" role="tablist"><button role="tab" data-pft="main" aria-selected="${PROF.tab==='main'}">👤 Profile</button><button role="tab" data-pft="ach" aria-selected="${PROF.tab==='ach'}">🏆 Achievements</button></div>
+    <div class="pfMain"${PROF.tab==='main'?'':' hidden'}>
+      <div class="pfCard" style="background-image:url(${profBgUrl(P.bg)})"><div class="pf3dHost"></div>
+        <div class="pfInfo"><div class="pfHead"><span class="pfLv" title="Level ${P.lv}">${lvR}</span><div><b class="pfName"></b><small>Level ${P.lv}${P.rkl?` · 🚀 rocket level ${P.rkl}`:''}</small></div></div>
+          <div class="pfStyles">${profStyleChips(P)}</div>
+          ${tool?`<div class="pfHold">${profToolIcon(tool)} Holding: ${PROF_TOOL_NAME[tool]}</div>`:''}
+          ${pin?`<div class="pfPin"><i>${pin.icon}</i><div><small>Pinned achievement</small><b>${esc(pin.name)}</b><span>${esc(pin.desc)}</span></div></div>`:mine?'<div class="pfPin empty">📌 Pin an achievement in the Achievements tab to show it here</div>':''}</div></div>
+      ${mine?`<div class="pfEdit"><div class="pfRow"><span>Background</span><div class="pfBgs">${PROF_BGS.map(([id,nm])=>`<button data-pbg="${id}" aria-pressed="${profBgId(c.bg)===id}" title="${nm}"><img src="${profBgThumb(id)}" alt=""><small>${nm}</small></button>`).join('')}</div></div>
+        <div class="pfRow"><span>Holding</span><div class="pfTools"><button data-ptool="" aria-pressed="${!profTool()}">Nothing</button>${PROF_TOOLS.filter(profOwns).map(k=>`<button data-ptool="${k}" aria-pressed="${profTool()===k}">${profToolIcon(k)} ${PROF_TOOL_NAME[k]}</button>`).join('')}${PROF_TOOLS.some(profOwns)?'':'<span class="pfNone">Craft or find a tool to hold one here</span>'}</div></div>
+        <p class="pfNote">${cloud?'Friends who play Little Orbit can see this page.':'Saved in this browser only: friends will see this page once you play signed in to your Claude account.'}</p></div>`:''}
+    </div>
+    <div class="pfAch"${PROF.tab==='ach'?'':' hidden'}>${profAchHTML(P)}</div>`;
+  el.querySelector('.pfName').textContent=profName(P);
+  if(PROF.tab==='main'&&pfrSetup()){el.querySelector('.pf3dHost').appendChild(PFR.cv);pfrSet(P);pfrStart();}
+  el._prof=P;}
+/* edits to your own page; tabs on any */
+function profClick(e){const el=e.currentTarget,P=el._prof;if(!P)return;const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.pft){PROF.tab=t.dataset.pft;profRender(el,P.me?profMine():P);return;}
+  if(!P.me)return;const c=profCard();
+  if(t.dataset.pbg!=null){c.bg=profBgId(t.dataset.pbg);}else if(t.dataset.ptool!=null){c.tool=t.dataset.ptool||null;}else if(t.dataset.ppin){c.pin=c.pin===t.dataset.ppin?null:t.dataset.ppin;}else return;
+  try{sfx('pick');}catch(e){}saveProfile();profPushSoon();profRender(el,profMine());}
+function profBox(){let el=$('profBox');if(el)return el;el=document.createElement('div');el.id='profBox';el.addEventListener('click',profClick);return el;}
+/* your own page, in the Tab menu */
+async function profOpenMine(){const el=profBox();$('pinExtra').appendChild(el);el.hidden=false;profRender(el,profMine());if(uid){await profNames([uid]);if(el.isConnected&&!el.hidden)el.querySelector('.pfName').textContent=profName(profMine());}}
+{const f0=pinTab;pinTab=function(p){const r=f0.apply(this,arguments);const on=p==='prof';$('pins').classList.toggle('wide',p==='char'||on);const el=$('profBox');if(on)profOpenMine();else if(el)el.hidden=true;return r;};}
+/* someone else's page, from Friends */
+function profViewEl(){let el=$('profView');if(el)return el;el=document.createElement('section');el.id='profView';el.className='panel';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Profile');
+  el.innerHTML='<header><h2 class="pvT"></h2><button class="pvX">Close</button></header><div class="pvBody"></div>';document.body.appendChild(el);
+  el.querySelector('.pvX').onclick=profViewClose;el.querySelector('.pvBody').addEventListener('click',profClick);return el;}
+async function profView(P){const el=profViewEl(),b=el.querySelector('.pvBody');PROF.view=P;el.hidden=false;try{document.exitPointerLock();}catch(e){}
+  const title=()=>{el.querySelector('.pvT').textContent=P.me?'👤 Your profile':`👤 ${profName(P)}'s profile`;};title();profRender(b,P);
+  await profNames([P.id,uid]);if(PROF.view===P&&!el.hidden){title();b.querySelector('.pfName')&&(b.querySelector('.pfName').textContent=profName(P));}}
+function profViewClose(){const el=$('profView');if(el)el.hidden=true;PROF.view=null;try{canvas.focus();}catch(e){}}
+addEventListener('keydown',e=>{const el=$('profView');if(e.code==='Escape'&&el&&!el.hidden){e.preventDefault();e.stopImmediatePropagation();profViewClose();}},true);
+/* Friends (F): your page, Pip's, and the other players' */
+{const f0=renderFriends;renderFriends=function(){const r=f0.apply(this,arguments);const host=$('frBody');if(!host)return r;
+  const d=document.createElement('div');d.className='frProf';d.innerHTML=`<h3>👤 Profiles</h3><div class="frPr"><span>Your own page, as your friends see it</span><button data-pv="me">View your profile</button></div>
+    <div class="frPr"><span>${FRIEND.emoji} <b>${FRIEND.name}</b> · level 9</span><button data-pv="pip">View profile</button></div><div class="frPlayers"><p class="mnote">${cloud?'Looking for other players…':'Other players show up here when you play signed in to your Claude account.'}</p></div>`;
+  host.prepend(d);d.addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b)return;const k=b.dataset.pv;if(k==='me')profView(profMine());else if(k==='pip')profView(profPip());else{const P=(PROF.list||[]).find(q=>q.id===k);if(P)profView(P);}});
+  if(cloud)profFriendsList(d.querySelector('.frPlayers'));return r;};}
+async function profFriendsList(box){const L=await profLoadList();await profNames(L.map(P=>P.id));if(!box.isConnected)return;
+  if(!L.length){box.innerHTML='<p class="mnote">No other players yet. When friends play your Little Orbit, their profiles appear here.</p>';return;}
+  box.innerHTML='';for(const P of L){const row=document.createElement('div');row.className='frPr';const s=document.createElement('span'),n=document.createElement('b');n.textContent=profName(P);
+    s.append(n,` · level ${P.lv}${P.styles.length?' · '+P.styles.map(id=>PS_BY[id].name).join(' + '):''}`);const b=document.createElement('button');b.dataset.pv=P.id;b.textContent='View profile';row.append(s,b);box.appendChild(row);}}
 /* ===================== other worlds: Pip's planet (an NPC friend) and Inkwell (the far-off noir planet) =====================
    Each is a real world (made like a new one) that hangs in your sky as a small live copy of itself: same ground, same buildings,
    crops growing and Pip walking his rounds on the real clock. Watch through a telescope; fly there in your rocket. */

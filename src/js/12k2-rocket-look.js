@@ -26,7 +26,8 @@ function rkCutMat(base,U,finR,finPaint=false){const m=base.clone();m.userData={r
       if(uCut.x>.5&&length(vCutP.xz)>(vCutP.y<.06?${(finR-.012).toFixed(3)}:${finR.toFixed(3)})&&vCutP.y<.5)discard;if(vCutP.y>uCut.y)discard;`)
       /* the model's own fins (out past the hull, below the window) take the paint colour all over */
       .replace('#include <alphamap_fragment>',(finPaint?'if(length(vCutP.xz)>.446&&vCutP.y<.5&&vCutP.y>-.45)diffuseColor.rgb=uRkFin;':'')+'\n#include <alphamap_fragment>');
-    rkFinishInject(sh,true);};
+    /* the finish needs the lit shaders' normal: not for the ink shells (MeshBasic), which only get cut */
+    if(sh.fragmentShader.includes('#include <normal_fragment_begin>'))rkFinishInject(sh,true);};
   m.customProgramCacheKey=()=>key+'|rkcut2'+finR+(finPaint?'f':'');return m;}
 /* the paint's finish (profile.rkLook.fin): matte is the plain cartoon paint; metallic reflects a cartoon sky-and-ground band with a soft
    highlight; glossy keeps the colour and adds a crisp white highlight and a bright rim. A fixed light from the upper left keeps it graphic */

@@ -286,6 +286,16 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   true (galaxy, music, Escape ignored). `#psFade` does the dips to black. Customize has a Playstyles row (`psCuRender`,
   kept on Confirm: `psCuCommit`), disabled once a free point is used. A toast after landing points at K (`psAfterToast`).
   Tests: /tmp/tests/cock.py (first Play, PICK=1 picks and confirms), cock2.py (returning player, tree, Customize)
+- 13k your profile (what friends see): Tab menu → 👤 Profile (`pinTab` wrapped, `profOpenMine`, editable) and Friends (F) → View
+  profile for yourself, Pip (`profPip`) and other players (`profFriendsList`, opened in `#profView`). `profRender(el,P)` draws one page:
+  a card over a painted background (`PROF_BGS`, `portPaint(id,W,H)` from 12zs, plus 'space' and 'sunset'), the name (from the
+  account: `profNames` → `user.profiles(ids)` with the user capability's "profile" scope, never stored), level (`roman`), playstyles,
+  the held tool (`profile.card.tool`, only while owned: `profTool`), the pinned achievement (`profile.card.pin`), and a live 3D picture
+  (`PFR`: own WebGLRenderer, `newToon` with the page's look + `st.held`, `myRocket(look,kind)` stood up by `pfrFitRocket`). Its
+  Achievements tab compares with yours (`profAchHTML`; pin buttons on your own). Published as `profiles/<uid>` (`profPublic`,
+  `profPush` every 20 s and after edits, only when changed; db rules: profiles read view / write owner, profiles/{self} write
+  interact); others' docs go through `profClean` (known keys, hex colours, enums, stickers from `RK_STK`) before use.
+  Test: /tmp/tests/prof.py (a stand-in `cloud` with one other player)
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
   At boot (14) Play takes you to your own planet: Provisional Home, or New Home once `profile.homeBoom` (the user wants Play to go to the player's planet, not the last world).
   Worlds with no water (the market planet) give the title rocket a spot a quarter round from the parked rocket (`startIntro`).
@@ -346,6 +356,8 @@ normalises the peak and writes the mp3s. Add a sound to the catalogue when you a
 - Picture thumbnails: the Diary renders models with its own small WebGLRenderer and crops to the drawn pixels.
 - Little's head centre is (-.046, .80, -.077), radius .203 (model units, 1 tall). His legs split along the measured gap
   between them (x about -.028); his hanging hand and his right shoe are told apart by height (hand above y .13).
+- `rkCutMat` only adds the paint finish (`rkFinishInject`) to lit materials: the ink shells are MeshBasic, have no `normal`, and failed
+  to compile once wings or an antenna were changed (they get cut too).
 - First-person tools: the tool is drawn first, then the gloves on top (`vmRenderPass`), and the outline is a screen-space
   silhouette (`toolOutlinePass`). A script named like a stdlib module (`inspect.py`) crashes bpy: name scripts carefully.
 
