@@ -97,18 +97,6 @@ function fpBlocked(d,y=-1e9){
     {const sp=stairPen(F,id,gi,gj,ry);if(sp>0)return sp;}
     for(const[ik,it]of Object.entries(state.items)){if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs||!hit((it.l||0)*WALL_H,(it.l||0)*WALL_H+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2)continue;}const ip=itemPen(ik,lp(F,gi,gj,(it.l||0)*WALL_H+.3));if(ip>0)return ip;}}
   return 0;}
-/* the nearest built wall right beside you on your storey: its normal (pointing at you) and direction along it, for wall running */
-function wallNear(d,y,reach=.55){let best=null;
-  for(const[id,F]of LF){if(d.dot(F.c)<=.2)continue;const L=lotAt(F,d,y);if(Math.abs(L.X)>F.w*T/2+1||Math.abs(L.Z)>F.h*T/2+1)continue;const gi=L.X/T+F.w/2,gj=L.Z/T+F.h/2,ry=L.H;
-    for(const[k,w]of Object.entries(state.walls)){const bot=(w.l||0)*WALL_H;if(w.lot!==id||w.bp||!(ry<bot+WALL_H-.3&&ry+1.4>bot+.3))continue;const[ax,off]=wallLocal(w,gi,gj);if(ax<-.05||ax>1.05)continue;
-      if(state.doors[k]&&Math.abs(ax-.5)<.3/wallLen(w))continue;const dist=Math.abs(off)*T;if(dist>reach||(best&&dist>best.dist))continue;
-      const D=WALL_DIR[w.d||0],nrm=wallNrm(F,w).multiplyScalar(off>=0?1:-1),along=F.ex.clone().multiplyScalar(D[0]).addScaledVector(F.ez,D[1]).normalize();best={n:nrm,along,dist};}}
-  /* the outside of a connector's side walls counts too */
-  let FS=null;try{FS=fillShapes;}catch(e){}
-  if(FS)for(const S of FS.values()){const uv=fillUVy(S,d,y);if(!uv||(uv[1]>=0&&uv[1]<=1&&uv[0]>=0&&uv[0]<=1))continue;const N=fillNear(S,uv[2],uv[1]*S.gm,uv[1]<0||uv[1]>1);if(!N||N.d>reach||(best&&N.d>best.dist))continue;
-    const base=S.levels[0]*WALL_H,q=S.base(N.s,N.v,0);if(!(y<S.hAt(N.side,N.v,S.top)-.3&&y+1.4>S.hAt(N.side,N.v,base)+.3))continue;
-    const L=S.side[N.side],a=S.base(L[N.k][0],L[N.k][1]/S.gm,0),b=S.base(L[N.k+1][0],L[N.k+1][1]/S.gm,0),along=b.sub(a).normalize(),nrm=S.base(uv[2],uv[1],0).sub(q);if(nrm.lengthSq()<1e-6)continue;best={n:nrm.normalize(),along,dist:N.d};}
-  if(best){for(const v of[best.n,best.along])v.addScaledVector(d,-v.dot(d)).normalize();}return best;}
 /* slide along the planet by a tangent vector (metres), unless that pushes you deeper into something */
 function fpNudge(v){const L=v.length();if(L<1e-6)return;const ax=new V3().crossVectors(fp.p,v).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,L/R),np=fp.p.clone().applyQuaternion(q).normalize();
   if(fpBlocked(np,fp.y)>fpBlocked(fp.p,fp.y)+1e-4||fpCross(fp.p,np,fp.y))return;fp.p.copy(np);fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();}
@@ -117,7 +105,7 @@ function fpLook(mx,my){const k=.0025*SET.sens/100;fp.f.applyAxisAngle(fp.p,-mx*k
   if(fp.sit&&!fp.tp){const a=sitLookYaw();if(Math.abs(a)>Math.PI/2)fp.f.copy(fp.sit.f).applyAxisAngle(fp.p,Math.sign(a)*Math.PI/2).normalize();}}
 /* how far the look is turned from the way the sofa faces, + to the left */
 function sitLookYaw(){const f=fp.sit.f,l=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return Math.atan2(new V3().crossVectors(f,l).dot(fp.p),f.dot(l));}
-function fpStep(dt,fw,st){if(fp.sit){if(fw||st)sofaStand();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED:fp.swim?1.7*(skillHas('e1')?1.5:1)*Math.max(.3,Math.cos(fp.pitch)):keys.has('ShiftLeft')||keys.has('ShiftRight')?6*(skillHas('e2')?1.25:1):3)*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
+function fpStep(dt,fw,st){if(fp.wr)return;if(fp.sit){if(fw||st)sofaStand();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED:fp.swim?1.7*(skillHas('e1')?1.5:1)*Math.max(.3,Math.cos(fp.pitch)):keys.has('ShiftLeft')||keys.has('ShiftRight')?6*(skillHas('e2')?1.25:1):3)*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
   const mv=new V3().addScaledVector(fp.f,fw).addScaledVector(right,st).normalize().multiplyScalar(sp);
   const tryMove=m=>{if(m.lengthSq()<1e-10)return false;const q=new THREE.Quaternion().setFromAxisAngle(new V3().crossVectors(fp.p,m).normalize(),m.length()/R),np=fp.p.clone().applyQuaternion(q).normalize();
     if(fpCross(fp.p,np,fp.y))return false;
@@ -148,7 +136,7 @@ function fpDoorAt(maxD=5){const gT=Math.min(groundT()+.3,maxD);for(const h of ra
 const doorHold=new Set();
 /* doors swing open away from you as you walk up, and fall shut once you're through.
    A door you clicked open stays open; one you clicked shut stays shut until you walk away from it */
-function autoDoors(){if(!fp)return;const me=fp.p.clone().multiplyScalar(R+fp.y);
+function autoDoors(){if(!fp||fp.wr)return;const me=fp.p.clone().multiplyScalar(R+fp.y);
   for(const k of Object.keys(state.doors)){const D=doorInfo(k);if(!D)continue;const far=D.dir.distanceTo(fp.p)*R,level=Math.abs(fp.y-D.h)<1.4;
     if(doorHold.has(k)){if(far>2.2)doorHold.delete(k);continue;}
     if(doorAuto.has(k)){if(far>1.35||!level){doorAuto.delete(k);const o=doorObj(k);if(o&&openDoors.has(k))toggleDoor(o);}continue;}
@@ -175,11 +163,12 @@ function aimCenter(){if(fp&&LOTCAM.on){/* on a lot: what's under the pointer, me
 const SELF_L=7;var SELF_HID=false;
 function selfHide(h){if(!h&&!SELF_HID)return;SELF_HID=h;avatar.traverse(o=>{if(h){o.layers.disable(0);o.layers.enable(SELF_L);}else{o.layers.enable(0);o.layers.disable(SELF_L);}});
   try{sun.shadow.camera.layers.enable(SELF_L);}catch(e){}}
-function avatarUpdate(dt){autoDoors();boardTick(dt);if(fp&&fp.dive)return;if(fp&&fp.emote!=null){fp.emote+=dt;if(fp.emote>2.45)fp.emote=null;}const on=!!fp&&!fp.inRocket&&!flight&&(!!fp.tp||fp.emote!=null||camBlendAv()||ZEN.k>0);avatar.visible=on;selfHide(on&&!fp.tp&&fp.emote==null&&!camBlendAv());if(!on)return;const up=fp.up||fp.p,fw=(fp.sit?fp.sit.f:fp.f).clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(up,fw);
+function avatarUpdate(dt){autoDoors();boardTick(dt);if(fp&&fp.dive)return;if(fp&&fp.emote!=null){fp.emote+=dt;if(fp.emote>2.45)fp.emote=null;}const on=!!fp&&!fp.inRocket&&!flight&&(!!fp.tp||fp.emote!=null||camBlendAv()||ZEN.k>0);avatar.visible=on;selfHide(on&&!fp.tp&&fp.emote==null&&!camBlendAv());if(!on)return;let up=fp.up||fp.p;/* riding a wall: upright with the wall, facing along it (eased in and out, 11b) */
+  if(WRA.k>0&&WRA.up)up=up.clone().lerp(WRA.up,Math.min(1,WRA.k)).normalize();const fw=(fp.sit?fp.sit.f:fp.f).clone();if(!fp.sit&&Math.abs(WRA.yaw)>1e-4)fw.applyAxisAngle(up,WRA.yaw);fw.addScaledVector(up,-fw.dot(up)).normalize();const rt=new V3().crossVectors(up,fw);
   avatar.position.copy(fp.p).multiplyScalar(R+fp.y);avatar.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));
   if(fp.board){avatar.rotateZ(BOARD.bank*.7);avatar.rotateX(.12);}   /* surfing it: leaning forward and into the turns */
   const moved=lastP.distanceTo(fp.p)*R/Math.max(dt,1e-3);lastP.copy(fp.p);const sp=Math.min(1,moved/3);walkPh+=dt*(fp.swim?4:12)*Math.max(sp,fp.swim?.3:0);
-  if(TOON.tpl){if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);TOON.av.root.position.y=zenLift();toonAnim(TOON.av,dt,zenSt({board:!!fp.board,sit:!!fp.sit,headYaw:fp.sit?Math.max(-Math.PI/2,Math.min(Math.PI/2,sitLookYaw())):0,headPitch:fp.sit?fp.pitch:0,speed:fp.sit||fp.board?0:sp,run:fp.sit||fp.board||fp.swim?0:Math.max(0,Math.min(1,(moved-3.6)/1.6)),air:!!fp.jy&&!fp.swim,vy:fp.vy||0,swim:!!fp.swim,under:!!fp.under,wall:fp.wr?-Math.sign(fp.wr.n.dot(rt))||1:0,flip:fp.flipT,roll:fp.roll?Math.min(1,fp.roll.t/ROLL_T):null,emote:fp.emote}));return;}
+  if(TOON.tpl){if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);TOON.av.root.position.y=zenLift();toonAnim(TOON.av,dt,zenSt({board:!!fp.board,sit:!!fp.sit,headYaw:fp.sit?Math.max(-Math.PI/2,Math.min(Math.PI/2,sitLookYaw())):0,headPitch:fp.sit?fp.pitch:0,speed:fp.sit||fp.board?0:sp,run:fp.sit||fp.board||fp.swim?0:Math.max(0,Math.min(1,(moved-3.6)/1.6)),air:!!fp.jy&&!fp.swim,vy:fp.vy||0,swim:!!fp.swim,under:!!fp.under,wall:fp.wr?-Math.sign(fp.wr.n.dot(rt))||1:0,wr:fp.wr||null,flip:fp.flipT,roll:fp.roll?Math.min(1,fp.roll.t/ROLL_T):null,emote:fp.emote}));return;}
   const U=avatar.userData,sw=Math.sin(walkPh)*(fp.swim?.9:.7)*Math.max(sp,fp.swim?.4:0);U.legL.rotation.x=sw;U.legR.rotation.x=-sw;U.armL.rotation.x=fp.swim?-2.2+Math.sin(walkPh)*.8:-sw*.8;U.armR.rotation.x=fp.swim?-2.2-Math.sin(walkPh)*.8:sw*.8;
   const has=profile.outfit==='leaf';U.leaf.visible=U.vine.visible=has;}
 const tpRay=new THREE.Raycaster();

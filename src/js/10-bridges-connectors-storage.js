@@ -265,7 +265,7 @@ function unstuck(){if(!fp){toast('Unstuck works while you are walking around');r
   if(!pick){const d=findSpot(P);pick=[d,groundH(d)];}
   const moved=pick[0].distanceTo(P)*R;
   const q=new THREE.Quaternion().setFromUnitVectors(fp.p,pick[0]);fp.p.copy(pick[0]);fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();
-  fp.y=pick[1];fp.vy=0;fp.gnd=pick[1];fp.wr=null;fp.kick=null;fp.grab=0;fp.dj=0;fp.wrT=0;closeMenu();lockPointer();toast(moved>.2?'Unstuck!':'Unstuck! (you were already free here)');}
+  fp.y=pick[1];fp.vy=0;fp.gnd=pick[1];fp.wr=null;fp.kick=null;fp.grab=0;fp.dj=0;closeMenu();lockPointer();toast(moved>.2?'Unstuck!':'Unstuck! (you were already free here)');}
 $('menuX').onclick=closeMenu;$('unstuck').onclick=unstuck;$('menuWrap').addEventListener('pointerdown',e=>{if(e.target===$('menuWrap'))closeMenu();});
 /* sound effects, made on the fly (no files) */
 /* everything goes through masterGain (SET.vol): sound effects by sfxGain (SET.sfx), music (menu waltz, jukebox, boss fight) by musGain (SET.music) */

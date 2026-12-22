@@ -58,25 +58,20 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
       {const y0=fp.y;fp.y+=fp.vy*dt;/* a cave's roof (or floor) stops you */if(cavePen(fp.p,fp.y)>Math.max(1e-4,cavePen(fp.p,y0))){fp.y=y0;fp.vy=0;}}if(fp.y<gh+.1){fp.y=gh+.1;fp.vy=Math.max(0,fp.vy);}}
     else if(fp.sit&&fp.sit.hy!=null){fp.y=fp.sit.hy;fp.vy=0;}   /* sitting on a chair: held at the seat (gravity would pull you through it) */
     else{const wet=fp.y<surf-.3,tol=fp.vy>.5?0:.42+Math.max(0,-fp.vy)*dt*1.5,top=fpGround(fp.p,fp.y,tol),fl=top>fp.y+1.3?gh:top,airborne=fp.y>fl+.06;
-      if(!airborne&&fp.vy<=0){fp.dj=0;fp.wrT=0;fp.wr=null;fp.wj=0;fp.grab=0;fp.wrDir=null;fp.wrLost=0;}
-      /* wall running: in the air, holding forward, beside a wall you're not facing away from */
+      if(!airborne&&fp.vy<=0){fp.dj=0;if(fp.wr)wrEnd('land');fp.wj=0;fp.grab=0;}
+      /* wall riding: in the air, holding forward, beside a wall you're not facing away from */
       const nearSky=[...skyPaths.values()].some(P=>{const q=skyNear(P,fp.p);return q&&q.lat<SKY_W/2+.4&&q.out<.6&&fp.y>q.h-.3&&fp.y<q.h+2.5;});
       /* no wall running inside a lot (only on the outside of buildings) */
       const inLot=[...LF.values()].some(F=>insideLot(F,fp.p,-.05));
-      /* steadier: a wider reach to catch the wall, the facing test only when you first grab it (turning the camera mid-run
-         doesn't drop you), a short grace over seams, door gaps and corners, and the run keeps its direction */
-      const running=!!fp.wr;let W=null;
-      if(airborne&&!wet&&!nearSky&&!inLot&&!fp.kick&&(keys.has('KeyW')||keys.has('ArrowUp'))&&(fp.wrT||0)<1.4){W=wallNear(fp.p,fp.y,running?.85:.75);if(W&&!running&&fp.f.dot(W.n)>.55)W=null;}
-      if(!W&&running&&airborne&&!fp.kick&&(keys.has('KeyW')||keys.has('ArrowUp'))&&(fp.wrT||0)<1.4&&(fp.wrLost=(fp.wrLost||0)+dt)<.18)W=fp.wr;else if(W)fp.wrLost=0;
-      if(W){if(!fp.wr){if(!fp.grab){fp.vy=Math.max(fp.vy,1.6);fp.grab=1;fp.dj=0;}sfx('pick');}fp.wr=W;fp.wrT=(fp.wrT||0)+dt;fp.vy=Math.max(fp.vy-(fp.vy>0?12:2.2)*dt,-.8);
-        let sg=fp.wrDir?(fp.wrDir.dot(W.along)>=0?1:-1):(fp.f.dot(W.along)>=0?1:-1);const dir=W.along.clone().multiplyScalar(sg);fp.wrDir=dir.clone();fpNudge(dir.clone().multiplyScalar(2.6*dt));fpNudge(W.n.clone().multiplyScalar(-(W.dist-.36)*Math.min(1,dt*8)));
-        const fh=fp.f.clone().lerp(dir,Math.min(1,dt*3));fp.f.copy(fh.addScaledVector(fp.p,-fh.dot(fp.p)).normalize());}
-      else{fp.wr=null;fp.wrDir=null;fp.vy-=(wet?7:14)*dt;}
+      /* the ride itself: 11b */
+      const rode=wrTick(dt,{ok:airborne&&!wet,fwd:keys.has('KeyW')||keys.has('ArrowUp'),back:keys.has('KeyS')||keys.has('ArrowDown'),fast:keys.has('ShiftLeft')||keys.has('ShiftRight'),inLot,nearSky,fl});
+      if(!rode)fp.vy-=(wet?7:14)*dt;
       if(fp.kick){fpNudge(fp.kick.clone().multiplyScalar(dt));fp.kick.multiplyScalar(Math.pow(.08,dt));if(fp.kick.length()<.2)fp.kick=null;}
       if(fp.flipT!=null){fp.flipT+=dt/.5;if(fp.flipT>=1)fp.flipT=null;}
       if(fp.roll){fp.roll.t+=dt;const k=fp.roll.t/ROLL_T;if(k>=1||fp.swim)fp.roll=null;else fpNudge(fp.roll.dir.clone().multiplyScalar(ROLL_V*(1-.55*k)*dt));}
       if(fp.vy>0){const head=fp.y+1.72;for(const sf of[...lotSurfaces(fp.p),...fillSurfaces(fp.p,fp.y).map(h=>({h}))]){if(sf.stair)continue;const under=sf.h-.06;if(under>fp.y+.6&&under<head+fp.vy*dt+.02){fp.y=Math.min(fp.y,under-1.73);fp.vy=0;break;}}}
-      {let dy=fp.vy*dt;if(fp.y+dy<=fl){dy=fl-fp.y;fp.vy=Math.max(0,fp.vy);}fpRise(dy);if(fp.y<fl)fp.y=fl;}fp.gnd=fl;}
+      {let dy=fp.vy*dt;if(fp.y+dy<=fl){dy=fl-fp.y;fp.vy=Math.max(0,fp.vy);}if(rode)wrRise(dy);else fpRise(dy);if(fp.y<fl)fp.y=fl;}fp.gnd=fl;}
+    wrView(dt);
     fp.h=fp.y;fp.jy=fp.y<=(deep?gh:fp.gnd??gh)+.01?0:1;
     if(!profile.leafDone&&!leafEv){fp.dryT=(gh>-.05&&fp.jy===0)?(fp.dryT||0)+dt:0;if(fp.dryT>.8)startLeaf();}
     const eyeH=fp.y+EYE,under=eyeH<surf-.03&&surf-gh>.05;document.body.classList.toggle('under',under);
@@ -92,7 +87,10 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
        view stays at his eye level and never ends up inside his body */
     let zEye=0;if(typeof ZEN!=='undefined'&&TOON.av&&TOON.av.head&&!fp.tp){const T=TOON.av,hw=T.head.getWorldPosition(new V3()),base=fp.p.clone().multiplyScalar(R+fp.y),hu=hw.sub(base).dot(U);
       if(!(ZEN.k>0)||(T.hRest==null&&ZEN.e<.12))T.hRest=hu;else if(T.hRest!=null)zEye=(hu-T.hRest)*Math.min(1,ZEN.e*4);}
-    const eye=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,EYE-(fp.sit?.55:0)+zEye),look=fh.clone().multiplyScalar(Math.cos(fp.pitch)).addScaledVector(U,Math.sin(fp.pitch));tpEye.copy(eye);
+    const eye=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,EYE-(fp.sit?.55:0)+zEye),look=fh.clone().multiplyScalar(Math.cos(fp.pitch)).addScaledVector(U,Math.sin(fp.pitch));let UT=U;
+    /* riding a wall: the camera steps out from it so he isn't squeezed against the edge of the picture; through his own eyes, the view leans out with him */
+    if(WRA.k>0&&WRA.n&&!fp.inRocket){const k=Math.min(1,WRA.k);if(fp.tp)eye.addScaledVector(WRA.n,.6*k).addScaledVector(U,-.3*k);else{eye.addScaledVector(WRA.n,.2*k).addScaledVector(U,-.14*k);UT=U.clone().applyAxisAngle(look,(WRA.sg||1)*-.1*k);}}
+    tpEye.copy(eye);
     if(fp.emote!=null){const fwd=fh.clone(),k=Math.min(1,fp.emote*4,(2.45-fp.emote)*4),back=eye.clone().addScaledVector(look,-3.4).addScaledVector(U,.45),front=eye.clone().addScaledVector(fwd,1.55).addScaledVector(U,-.15);
       camera.position.copy(back.lerp(front,k*k*(3-2*k)));camera.up.copy(U);camera.lookAt(eye.clone().addScaledVector(U,-.28));}
     else if(fp.tp){/* from behind, or (fp.front) out in front looking back at your face; looking up or down swings it round you */const cp=fp.front&&!fp.inRocket?eye.clone().addScaledVector(fh,3*Math.cos(fp.pitch)).addScaledVector(U,.3-3*Math.sin(fp.pitch)):eye.clone().addScaledVector(look,-3.4).addScaledVector(U,.45),cd=cp.clone().normalize(),minH=R+Math.max(groundH(cd),-.35)+.35;if(cp.length()<minH)cp.setLength(minH);
@@ -104,11 +102,11 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
         const _n=new V3(),stop=(h,d0)=>{let k=1;if(h.face){_n.copy(h.face.normal).transformDirection(h.object.matrixWorld);k=Math.max(.22,Math.abs(_n.dot(dir)));}return d0-.3/k;};
         let near=Infinity;tpRay.set(eye,dir);tpRay.far=len;const h1=tpRay.intersectObjects(tg,true).find(okH);if(h1)near=stop(h1,h1.distance);
         tpRay.set(cp,dir.clone().negate());tpRay.far=len;for(const h of tpRay.intersectObjects(tg,true))if(okH(h))near=Math.min(near,stop(h,len-h.distance));
-        if(near<len)cp.copy(eye).addScaledVector(dir,Math.max(.12,near));}
+        /* in at once, back out gently */const nl=Math.max(.12,Math.min(len,near));fp.camL=fp.camL==null||fp.camL>nl?nl:Math.min(nl,fp.camL+Math.max(.2,nl-fp.camL)*Math.min(1,dt*6));if(fp.camL<len)cp.copy(eye).addScaledVector(dir,fp.camL);}
       camera.position.copy(cp);camera.up.copy(U);camera.lookAt(fp.front&&!fp.inRocket?eye.clone().addScaledVector(U,-.15):eye.clone().addScaledVector(look,1.5));}
     else if(fp.roll){const k=Math.min(1,fp.roll.t/ROLL_T),e=k<.5?2*k*k:1-2*(1-k)*(1-k),a=-e*Math.PI*2,rt=new V3().crossVectors(fh,U).normalize();
       const lk=look.clone().applyAxisAngle(rt,a),up=U.clone().applyAxisAngle(rt,a);camera.position.copy(eye).addScaledVector(U,-.95*Math.sin(Math.PI*k));camera.up.copy(up);camera.lookAt(camera.position.clone().add(lk));}
-    else{camera.position.copy(eye);camera.up.copy(U);camera.lookAt(eye.add(look));}
+    else{camera.position.copy(eye);camera.up.copy(UT);camera.lookAt(eye.add(look));}
     lotCam(U,eye,dt);zenCam(U,fh);}
   else{if(!focusR)focusR=R;focusR+=(R+lvl*WALL_H-focusR)*Math.min(1,dt*6);focus=cam.f.clone().multiplyScalar(focusR);
     camera.position.copy(focus).addScaledVector(cam.t,-Math.cos(cam.pitch)*cam.dist).addScaledVector(cam.f,Math.sin(cam.pitch)*cam.dist);camera.up.copy(cam.f);camera.lookAt(focus);}
