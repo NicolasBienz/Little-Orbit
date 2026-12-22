@@ -5,11 +5,11 @@
    apart so no two orbits ever cross. Far-off copies are still built only on the side facing you: as they spin and orbit
    that side turns, and orbTick rebuilds the copy a few things per frame once it has turned ORB_REB away ---------- */
 var ORB={S:new V3(-330,-20,90),T0:1800,list:null,key:'',rb:null};
-var ORB_REB=.35,ORB_SPIN={home:360,pip:420,noir:540,store:1500,nhome:480,sparta:1900,mining:600};
+var ORB_REB=.35,ORB_SPIN={home:360,pip:420,noir:540,store:1500,nhome:480,sparta:1900,maze:900,mining:600};
 /* inner to outer, like the planets round a real sun: each world has its own ring, far enough from its neighbours'
    that two worlds are never close (gap ORB_GAP between their surfaces even when lined up), all in one flat plane.
    ORB_R: rough world radii. The innermost goes round in ORB_T0 seconds; the others take longer (period ∝ ring radius^1.5) */
-var ORB_ORDER=['home','pip','nhome','noir','mining','sparta','store'],ORB_R={home:10,pip:12,nhome:40,noir:25,mining:70,sparta:250,store:150},ORB_R0=170,ORB_GAP=100,ORB_T0=420;
+var ORB_ORDER=['home','pip','nhome','noir','mining','sparta','store','maze'],ORB_R={home:10,pip:12,nhome:40,noir:25,mining:70,sparta:250,store:150,maze:100},ORB_R0=170,ORB_GAP=100,ORB_T0=420;
 function orbNow(){return Date.now()/1000;}
 function orbBase(id){if(id==='home')return new V3(0,0,0);const W=WORLDS[id];return W&&W.pos?W.pos:null;}
 function orbAll(){const key=ORB_ORDER.map(id=>orbBase(id)?id:'-').join('|');if(ORB.list&&ORB.key===key)return ORB.list;

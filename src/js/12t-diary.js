@@ -31,7 +31,7 @@ function diaryData(){const d=profile.diary=profile.diary||{};d.p=d.p||{};d.c=d.c
 function diaryList(s){return s==='p'?diaryPlanets():s==='c'?diaryCreatures():s==='r'?DIARY_ROCKETS:diaryTools();}
 /* ---- what you've found ---- */
 function planetFound(id){if(id==='home')return true;if(id==='nhome')return!!(profile.newHome||profile.homeBoom);const v=profile.visited||{};if(v[id]||profile.loc===id)return true;
-  return Array.isArray(profile.story)&&profile.story.includes(id)||id==='noir'&&!!profile.noir;}
+  return Array.isArray(profile.story)&&profile.story.includes(id)||id==='noir'&&!!profile.noir||id==='maze'&&!!profile.mazeFree;}
 function diaryTick(dt){DY.t-=dt;if(DY.t>0)return;DY.t=.5;const D=diaryData();let ch=false,news=[];
   const see=(s,id,name)=>{if(D[s][id])return;D[s][id]=Date.now();ch=true;if(!DY.first)news.push(name);};
   for(const p of diaryPlanets())if(planetFound(p.id))see('p',p.id,p.name);

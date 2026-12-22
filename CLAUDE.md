@@ -208,7 +208,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   shader of `alienNodPatch` (12r), driven by `AT.U.uIdle`. The hammer sits in his right hand nub (`U.hm`, model (-.19,.2,.27)). Squirrel moods (`SQ`, `squirrel(dt)` in 08): quick darts (`alienStep` speed 4.6) round `SQ.anchor`, freezes with head flicks, grooming, standing up; hops from distance moved (`SQ.hop`), squash on landing. Skin look: `alienSkin` (MeshPhysical with sheen and a little clear coat;
   on skin-green texels: mottling, fine pores, rim and thin-part glow, saturated shadow fill).
 - 13d orbits: every world circles one sun (`ORB.S`) on its own ring in one flat plane, inner to outer `ORB_ORDER` (home, pip, nhome, noir, mining,
-  sparta, store), rings spaced by world radius `ORB_R` + `ORB_GAP` (New Home's ring kept even before it exists), innermost period `ORB_T0`, period ∝ r^1.5,
+  sparta, store, maze), rings spaced by world radius `ORB_R` + `ORB_GAP` (New Home's ring kept even before it exists), innermost period `ORB_T0`, period ∝ r^1.5,
   `ORB_LINES` true draws the rings (off: the user checks them from photos), real clock `orbNow` and spins on a tilted axis (`orbSpin`, `ORB_SPIN` periods). `posOf(id)` = `orbRel` (relative to the world you're on, which
   stays at the centre). Far copies (`buildMini(st,cull,face)`) are built only on the side facing you (`MINI_CULL` -.45 past the edge, content in
   `g.userData.cont` via the `miniContent` generator inside `miniCtx`); `orbTick` rebuilds one a few things per frame once `orbFace` turns
@@ -225,7 +225,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   exposure adapts from a 16×16 log-luminance read-back (`litMeasure`, `LIT_KEY` per theme, limited at night). Water reflects the sky
   (Fresnel) with a sun glint. Settings → Graphics quality (`SET.gfx`, `gfxSet`). Test harness renders: /tmp/tests/lit.py (GFX=medium env for
   the city: SwiftShader runs out of memory on big shadow passes)
-- 13f Sparta (story world, `live`): 500 m, `spartaNew()` makes it fresh on every arrival (arrive in 14; `spartaState` caches one for the sky copy and boot);
+- 13f Sparta (story world 'War Zone', id 'sparta', `live`): 500 m, `spartaNew()` makes it fresh on every arrival (arrive in 14; `spartaState` caches one for the sky copy and boot);
   `st.sparta` → planet `uDry` (sun-baked ground); safe spot 'ssafe' (plaza bent to the planet, 8 columns, braziers, glowing ring, `SP_SAFE_R` 13 m, `st.landing`),
   column ruins 'scol', boss ring at `st.spBoss`. Enemies aren't saved: `spartaTick` (loop) spawns `SP_N` (140) soldiers + one boss on arrival, clears on leaving.
   Models `spModel` share materials/shapes (`spInk`, `SP_MAT/SP_GEO`); only soldiers within 110 m (boss 160) are in the scene. AI: wander, chase within 18 m
@@ -239,7 +239,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   darken with depth; the planet discards the hillside inside the tubes (`inTunnel`, `uTa/uTb/uTN`) so mouths are holes. Walking: `groundH` is wrapped
   (hill height, or the tunnel floor while `MW.inT`), `fpBlocked` wrapped with `minePen` (tube sides), `mineTick` in the loop; the camera raycasts `MW.g`.
   Items carry their hill height in `rec.y`. Far copies get the hills via `mineUpload(st,U2,Rf)`
-- 13h The Maze (story world reached through 'War Zone', the old Sparta entry: `arrive` picks `spartaNew()` or `mazeNew()` 50/50): 200 m,
+- 13h The Maze (its own story world, id 'maze', outermost ring; split from War Zone, which is now always Sparta. `mazeState()` keeps the one in the
+  sky, you land on that one, `st.used` makes the next trip a new one; `mzMini` draws its walls on far copies; whoever had War Zone before the split
+  has it unlocked: `mazeSplit`/`profile.mazeFree`): 200 m,
   cube-sphere cell grid (`mzGrid`, `mzCarve` seeded DFS + loops + rooms), instanced stone walls `MZ.wg` (camera ray list in 05), `mazePen` collision,
   purple monsters (`models/monster.glb`, from blender/purple_monster: anims Idle/Walk/Crawl/Sting/Bite/Jump/JumpBite, SkeletonUtils clones,
   modes wander/chase/attack/jump/wall lurkers, `ENEMIES` 6 hp), treasure 'mzchest' at the antipode

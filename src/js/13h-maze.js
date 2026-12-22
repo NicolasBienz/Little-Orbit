@@ -1,6 +1,6 @@
-/* ---------- The Maze (13h): the other world behind the "?" (Sparta's slot) ----------
-   Flying to "?" (WORLDS.sparta, "Distress call detected") lands you on Sparta or on The Maze, 50/50 (arrive in 14), so the
-   orbits, menus and here() all keep the id 'sparta'; a maze visit is a state with st.maze. Made anew every visit (mazeNew).
+/* ---------- The Maze (13h): a story world of its own (WORLDS.maze, id 'maze', the outermost orbit) ----------
+   It used to share War Zone with Sparta. A visit is a state with st.maze; mazeState holds the one hanging in the sky, which is the
+   one you land on (arrive in 14 marks it used), and after that the next one is new (mazeNew).
    The planet is 200 m. Its surface is cut into a cube-sphere grid (6 faces × MZ_N² cells, tan-warped so cells are about
    the same size everywhere, ~5.6 m); a seeded depth-first walk carves the passages, ~9% more walls are knocked out for loops,
    and rooms are opened: the landing clearing (Sparta's safe plaza, monsters never enter it), the Heart of the Maze at the
@@ -58,6 +58,15 @@ function mzCarve(st){const G=mzGrid(),rnd=mzRand(st.mazeSeed),open=new Set(),see
 /* cells the purple monsters never go into: the landing clearing and the Red Monster's hall */
 const mzNoGo=c=>MZ.safe.has(c)||(MZ.boss&&MZ.boss.has(c));
 var _mzV=new THREE.Vector3();
+var MAZE_POS=new THREE.Vector3(310,60,180),MZKEY='neon-orbit-maze-v1',MAZE_CUR=null;
+function mazeState(){if(!MAZE_CUR||MAZE_CUR.used)MAZE_CUR=mazeNew();return MAZE_CUR;}
+/* the walls seen from another world: one plain instanced batch, no pillars; worked out once per maze */
+var MZ_MINI=new WeakMap();
+function mzMini(st,Rf){let q=MZ_MINI.get(st);if(!q){const G=mzGrid(),{open,boss}=mzCarve(st),a=[],m4=new THREE.Matrix4(),x=new THREE.Vector3(),z=new THREE.Vector3(),sc=new THREE.Vector3();
+    for(let c=0;c<G.C;c++)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(n<c||open.has(mzEdge(c,n)))continue;const[A,B]=G.cor[c*4+s],H=boss.has(c)||boss.has(n)?BOSS_WALL:MZ_H,up=A.clone().add(B).normalize();
+      x.copy(B).sub(A);const len=x.length()*Rf;x.addScaledVector(up,-x.dot(up)).normalize();z.crossVectors(x,up);m4.makeBasis(x,up,z).scale(sc.set(len+MZ_T,H,MZ_T)).setPosition(up.multiplyScalar(Rf+H/2-.15));a.push(...m4.elements);}
+    q=new Float32Array(a);MZ_MINI.set(st,q);}
+  const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mzMat(),q.length/16);im.instanceMatrix.array.set(q);im.computeBoundingSphere();im.raycast=()=>{};return im;}
 function mazeNew(){const size=200,R0=size/2;
   const s={v:1,size,theme:'earth',maze:1,name:'The Maze',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[],rivers:[],target:0},nature:1,loose:1,plantsV:99};
   s.mazeSeed=(Math.random()*4294967295)>>>0;const land=new THREE.Vector3().randomDirection();s.landing=land.toArray();s.spSafe=s.landing;s.mzHeart=land.clone().negate().toArray();
@@ -159,7 +168,7 @@ function mzBonk(E,kind){if(!fp)return;const me=fp.p,away=me.clone().sub(E.p);awa
   const ax=new THREE.Vector3().crossVectors(me,away).normalize();for(let k=0;k<6;k++){const np=me.clone().applyAxisAngle(ax,.5/R).normalize();if(mazePen(np)>0)break;me.copy(np);}fp.vy=Math.max(fp.vy||0,4.4);
   try{tone(kind==='Sting'?900:160,kind==='Sting'?300:70,.22,'sawtooth',.08);noise(.2,kind==='Sting'?2400:500,.5,.06,'bandpass');}catch(e){}toast(kind==='Sting'?'☠️ Stung!':'💢 Bitten!');}
 function mazeTick(dt){const on=!!(state&&state.maze);
-  if(on&&(!MZ.on||MZ.lastBuild!==state)){MZ.on=true;mzBuild(state);MZ.chest=false;MZ.inSafe=null;setTimeout(()=>{if(MZ.on)toast('📡 The distress call came from here… a maze. Something purple moves along its walls',true);},1600);}
+  if(on&&(!MZ.on||MZ.lastBuild!==state)){MZ.on=true;mzBuild(state);MZ.chest=false;MZ.inSafe=null;setTimeout(()=>{if(MZ.on)toast('Something purple moves along these walls… and the tallest ones, a quarter of the way round, hide something much bigger',true);},1600);}
   if(!on&&MZ.on){MZ.on=false;mzClear();MZ.lastBuild=null;}
   if(!on)return;
   try{bossTick(dt);}catch(e){if(!window._bossErr){window._bossErr=1;console.error(e);}}
