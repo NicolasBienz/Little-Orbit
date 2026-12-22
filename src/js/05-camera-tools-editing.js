@@ -43,7 +43,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
   else if(fp){cf=fp.p;ct=fp.f;focus=fp.p.clone().multiplyScalar(R);
     /* your feet sit at fp.y. On land: gravity and jumping. In deep water you float with your head above the surface;
        hold C to dive, Space to swim up, and Space at the surface leaps you out, high enough to get up a bank */
-    const gh=groundH(fp.p),surf=-.35,EYE=1.6,floatY=surf+.22-EYE,tt=performance.now()/1000;
+    const gh=groundH(fp.p),surf=MW.on&&(MW.inT||waterDist(fp.p)>.8)?-1e4:-.35/* on the mining planet the ground goes below the water's level in dry places */,EYE=1.6,floatY=surf+.22-EYE,tt=performance.now()/1000;
     if(fp.y==null)fp.y=surf-gh>1.3?floatY:gh;
     const deep=!fp.board&&surf-gh>1.3&&fp.y<surf-1.0;
     if(deep!==fp.swim){sfx(deep?'splash':'splashOut');fp.swim=deep;document.body.classList.toggle('swim',deep);if(deep&&!fp.saidSwim){fp.saidSwim=1;toast('Swimming · look where you want to go · Ctrl dives, Space swims up · Space at the surface jumps out');}}
@@ -96,7 +96,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     tpEye.copy(eye);
     if(fp.emote!=null){const fwd=fh.clone(),k=Math.min(1,fp.emote*4,(2.45-fp.emote)*4),back=eye.clone().addScaledVector(look,-3.4).addScaledVector(U,.45),front=eye.clone().addScaledVector(fwd,1.55).addScaledVector(U,-.15);
       camera.position.copy(back.lerp(front,k*k*(3-2*k)));camera.up.copy(U);camera.lookAt(eye.clone().addScaledVector(U,-.28));}
-    else if(fp.tp){/* from behind, or (fp.front) out in front looking back at your face; looking up or down swings it round you */const cp=fp.front&&!fp.inRocket?eye.clone().addScaledVector(fh,3*Math.cos(fp.pitch)).addScaledVector(U,.3-3*Math.sin(fp.pitch)):eye.clone().addScaledVector(look,-3.4).addScaledVector(U,.45),cd=cp.clone().normalize(),minH=R+Math.max(groundH(cd),-.35)+.35;if(cp.length()<minH)cp.setLength(minH);
+    else if(fp.tp){/* from behind, or (fp.front) out in front looking back at your face; looking up or down swings it round you */const cp=fp.front&&!fp.inRocket?eye.clone().addScaledVector(fh,3*Math.cos(fp.pitch)).addScaledVector(U,.3-3*Math.sin(fp.pitch)):eye.clone().addScaledVector(look,-3.4).addScaledVector(U,.45),cd=cp.clone().normalize(),minH=R+Math.max(groundH(cd),-.35)+.35;if(cp.length()<minH&&!(MW.on&&MW.inT))cp.setLength(minH);
       /* keep the camera on your side of walls, floors, connectors and sky bridges. Cast both ways: one-sided panels
          (a connector's roof seen from below) only register from their front, so the reverse ray catches those */{const dir=cp.clone().sub(eye),len=dir.length();dir.divideScalar(len);
         const okH=h=>h.object.visible&&!h.object.userData.bpMesh&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.6),tg=[groups.walls,groups.floors,fillG,skyG,CAVE.g,typeof MW!=='undefined'&&MW.on?MW.g:null,typeof MZ!=='undefined'&&MZ.on?MZ.wg:null].filter(Boolean);

@@ -37,6 +37,9 @@ function gfxApply(){GFX.P=GFX_Q[GFX.q];const P=GFX.P;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 /* the shadow map is drawn once a frame (lightTick asks for it), not again for every other render (minimap, hands, previews) */
 renderer.shadowMap.autoUpdate=false;
+/* things on a layer only the sun's camera has on (tower and mountain stand-ins on 2, your own figure in first person) do cast: three.js asks
+   the main camera's layers, so they never did */
+{const r0=renderer.shadowMap.render;renderer.shadowMap.render=function(ls,sc,cam){const m=cam.layers.mask;cam.layers.mask=m|sun.shadow.camera.layers.mask;try{r0.call(this,ls,sc,cam);}finally{cam.layers.mask=m;}};}
 sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;sun.shadow.camera.near=.5;
 LIT.hemi=new THREE.HemisphereLight(0xbfdfff,0x3d6a28,.8);scene.add(LIT.hemi);
 for(const o of[sunBall,moon])o.userData.noShadow=1;
@@ -71,16 +74,18 @@ function litEnvBuild(up){if(!LIT.pm){LIT.pm=new THREE.PMREMGenerator(renderer);
         float s=max(dot(d,uSun),0.);c+=uSunC*(pow(s,12.)*.9+pow(s,400.)*6.)*step(-.05,h);gl_FragColor=vec4(c,1.);}`});
     LIT.envScene=new THREE.Scene();LIT.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),LIT.envMat));}
   const U=LIT.envMat.uniforms;U.uUp.value.copy(up);U.uSun.value.copy(sunDir);U.uSky.value.copy(scene.background);
-  U.uGround.value.set(LIT_GROUND[theme]||LIT_GROUND.earth).multiplyScalar(.25+.75*LIT.dayK);U.uSunC.value.copy(sun.color).multiplyScalar(LIT.dayK);
+  U.uGround.value.set(LIT_GROUND[theme]||LIT_GROUND.earth).multiplyScalar(.25+.75*LIT.dayK);U.uSunC.value.copy(sun.color).multiplyScalar(LIT.dayK);if(MW.deep>.02){/* deep in the mine there's no sky to reflect */const k=1-.88*MW.deep;U.uSky.value.multiplyScalar(k);U.uGround.value.multiplyScalar(k);U.uSunC.value.multiplyScalar(k);}LIT.envDeep=MW.deep||0;
   const old=LIT.env;LIT.env=LIT.pm.fromScene(LIT.envScene,0,.1,100);scene.environment=LIT.env.texture;if(old)old.dispose();
   LIT.envUp.copy(up);LIT.envDay=LIT.dayK;LIT.envT=performance.now()/1000;}
 /* ---- lamps ---- */
 var LIT_LAMP={mlampf:[0xffd49a,4,6.5,1.45],mlampt:[0xffd49a,2.5,4.5,.38],mlampa:[0xffd49a,4.5,7,1.6],clight:[0xfff0d0,4.5,7.5,2.1],cspot:[0xfff4e2,4,7.5,2.9],lamp:[0xffc27a,17,9,3.4,0,.72],lantern:[0xffb35a,4,6,.9],nlamp:[0xfff2d8,5,7,2.3],campfire:[0xff8a3a,7,8,.5,1],mlantern:[0xffb35a,4,6,.9],mghotel:[0xffd49a,2.5,4.5,1.4],mgdiner:[0xffb070,2.5,5,1.8],gcandles:[0xffc070,2.5,5,.6,1],xled:[0xff4fd0,3,6,1],xledarch:[0x4ff0ff,4,7,2.5],ssafe:[0xff9a40,9,16,1.7,1],gcrystal:[0x7af0ff,4,8,.7]};
+var LIT_MINE=[0xffb866,11,9.5,1.45];/* the mine's lanterns have to light whole halls */
 function litLamps(dt){const P=GFX.P,t=performance.now()/1000;if(t-LIT.lampT>.5){LIT.lampT=t;const cp=camera.position,list=[];
-    if(state&&state.items&&typeof objs!=='undefined')for(const[k,it]of Object.entries(state.items)){const L=LIT_LAMP[it.type];if(!L)continue;const o=objs.items.get(k);if(!o||!o.visible)continue;
+    if(state&&state.items&&typeof objs!=='undefined')for(const[k,it]of Object.entries(state.items)){const L=MW.on&&it.type==='mlantern'?LIT_MINE:LIT_LAMP[it.type];if(!L)continue;const o=objs.items.get(k);if(!o||!o.visible)continue;
       const w=new THREE.Vector3();o.getWorldPosition(w);const d=w.distanceTo(cp);if(d>40)continue;{const sz=it.sz||1,hh=ITEM_BY[it.type]?.ceil?WALL_H-(WALL_H-L[3])*sz:L[3]*sz;w.addScaledVector(w.clone().normalize(),hh);if(L[5])w.add(new THREE.Vector3(L[5],0,0).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion())));}   /* resized lamps: the light moves with the bulb */list.push({w,d,L,k});}
+    if(MW.on)for(const g of MW.glow){const d=g.w.distanceTo(cp);if(d<26)list.push({w:g.w,d:d+4,L:g.L,k:g.k});}/* glowing mushrooms in the mine */
     list.sort((a,b)=>a.d-b.d);LIT.lamps=list.slice(0,P.lamps);}
-  const night=.35+.65*(1-LIT.dayK);
+  const night=Math.max(.35+.65*(1-LIT.dayK),MW.deep||0);
   /* a lamp keeps its light while it's among the nearest; a light changing lamps fades out and in, so nothing pops as you walk */
   const want=new Map(LIT.lamps.map(s=>[s.k,s]));for(const l of LIT.pool)if(l.userData.k!=null&&want.has(l.userData.k)){l.userData.s=want.get(l.userData.k);want.delete(l.userData.k);l.userData.out=0;}else l.userData.out=1;
   const free=[...want.values()],WUl=planetMat.uniforms,st=Math.min(1,(dt||.016)*4);let n=0;
@@ -121,7 +126,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   sun.color.copy(B.sunC).multiply(tint);sun.intensity=B.sun*1.15*dayK*(.55+.45*THREE.MathUtils.smoothstep(elev,-.05,.35));
   const H=LIT_HEMI[theme]||LIT_HEMI.earth;LIT.hemi.position.copy(up);
   LIT.hemi.color.copy(scene.background).lerp(new THREE.Color(1,1,1),.35);LIT.hemi.groundColor.set(LIT_GROUND[theme]||LIT_GROUND.earth);
-  LIT.hemi.intensity=H[0]*(.3+.7*dayK)*(theme==='noir'?1:1);amb.color.copy(B.ambC);amb.intensity=B.amb*H[1]*(.75+.25*dayK);
+  const cv=1-.86*(MW.deep||0);/* deep in the mine no daylight reaches you */LIT.hemi.intensity=H[0]*(.3+.7*dayK)*cv;amb.color.copy(B.ambC);amb.intensity=B.amb*H[1]*(.75+.25*dayK)*cv;
   /* shadows: the sun's box round the focus, sized to what you can see, snapped to whole texels */
   if(P.sh&&dayK>0){const cd=camera.position.distanceTo(focus);let S=Math.max(14,Math.min(theme==='desert'?60:90,cd*1.15+8));
     /* standing on a lot, the box takes in the whole lot: in a big house the far end of the room was outside it, unshadowed, so the
@@ -137,7 +142,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   /* the planet ground's own copy of the shadow map (filled after this frame's shadow pass: one frame behind, unnoticeable) */
   const WUu=planetMat.uniforms;WUu.uHzC.value.copy(scene.background).lerp(new THREE.Color(1,1,1),.2);WUu.uSunDir.value.copy(sunDir);WUu.uCamP.value.copy(camera.position);if(WUu.uShOn){const m=sun.shadow.map;WUu.uShOn.value=sun.castShadow&&m?1:0;if(m){WUu.uShMap.value=m.texture;WUu.uShM.value.copy(sun.shadow.matrix);WUu.uShTx.value=1/P.sh;}}
   /* reflections */
-  const now=performance.now()/1000;/* rebuilding the environment map is a GPU hitch: only now and then (it changes slowly), not every few metres you walk */if(now-LIT.envT>30||(up.angleTo(LIT.envUp)>.7&&now-LIT.envT>4)||(Math.abs(dayK-LIT.envDay)>.12&&now-LIT.envT>4))litEnvBuild(up);
+  const now=performance.now()/1000;/* rebuilding the environment map is a GPU hitch: only now and then (it changes slowly), not every few metres you walk */if(now-LIT.envT>30||(Math.abs((MW.deep||0)-(LIT.envDeep||0))>.3&&now-LIT.envT>.8)||(up.angleTo(LIT.envUp)>.7&&now-LIT.envT>4)||(Math.abs(dayK-LIT.envDay)>.12&&now-LIT.envT>4))litEnvBuild(up);
   if(now-LIT.sweepT>.5||LIT.sweepT===0){LIT.sweepT=now;litSweep();}
   litLamps(dt);try{litTowerShadows(focus);}catch(e){}try{lotNearTick();}catch(e){}
   /* post: haze in the sky's colour, the sun on screen for shafts */
@@ -147,7 +152,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   F.uSunUV.value.set(sp.x*.5+.5,sp.y*.5+.5,vis?1:0);F.uShaftK.value=(theme==='noir'?0:theme==='earth'?.5:.38)*dayK*(inSpace?.3:1);F.uShaftC.value.copy(sun.color).multiplyScalar(.6);
   F.uAOStr.value=theme==='noir'?.5:theme==='earth'?.85:.8;F.uAOR.value=theme==='desert'?1.1:.75;
   /* exposure: ease towards the target */
-  if(LIT.avg){/* the frame is measured before tone mapping, so the reading doesn't depend on the exposure itself */const key=LIT_KEY[theme]||.15;const r=Math.pow(key/Math.max(LIT.avg,1e-4),.5);LIT.expT=B.exp*Math.min(1+.35*LIT.dayK+.15,Math.max(.7,r));}
+  if(LIT.avg){/* the frame is measured before tone mapping, so the reading doesn't depend on the exposure itself */const key=MW.on?.155:LIT_KEY[theme]||.15;const r=Math.pow(key/Math.max(LIT.avg,1e-4),.5);LIT.expT=B.exp*Math.min(1+.35*LIT.dayK+.15,Math.max(.7,r));}
   LIT.exp+=(LIT.expT-LIT.exp)*Math.min(1,dt*1.2);renderer.toneMappingExposure=LIT.exp;}
 /* ---- city towers' shadows: the skyline is drawn as a few huge instanced batches (a sixth of the planet each), far too much
    to draw again into the shadow map every frame. Instead plain boxes the size of each tower near you cast the shadows; they

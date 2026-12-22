@@ -84,7 +84,7 @@ function fpBlocked(d,y=-1e9){
   {const cp=cavePen(d,y);if(cp>0)return cp;}
   {const tp=typeof cityPen==='function'?cityPen(d):0;if(tp>0)return tp;}/* the city planet's towers */
   {const sp=skyPen(d,y);if(sp>0)return sp;if(onSkyDeck(d,y))return 0;const fp2=fillPen(d,y);if(fp2>0)return fp2;}
-  for(const[ik,it]of Object.entries(state.items)){if(it.lot||it.bp||BR[it.type]||it.type==='stick'||it.type==='pebble'||it.type==='wplant'||it.type==='hoverboard')continue;
+  for(const[ik,it]of Object.entries(state.items)){if(it.lot||it.bp||BR[it.type]||it.type==='stick'||it.type==='pebble'||it.type==='wplant'||it.type==='hoverboard')continue;if(it.y!=null&&MW.on&&Math.abs(it.y-y)>3)continue;/* above or below you, in the mine */
     if(it.type==='sofa2'){if(ik!==fp?.sit?.key&&y<itemTop(it)-.3){const ip=itemPen(ik,d.clone().multiplyScalar(R+(y>-1e8?y:groundH(d))+.3));if(ip>0)pen=Math.max(pen,ip);}continue;}const r=radOf(it.type)*.55,dd=new V3(...it.p).distanceTo(d)*R;
     if(dd<r&&y<itemTop(it)-.3)pen=Math.max(pen,r-dd);}
   if(pen>0)return pen;

@@ -262,14 +262,20 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   Models `spModel` share materials/shapes (`spInk`, `SP_MAT/SP_GEO`); only soldiers within 110 m (boss 160) are in the scene. AI: wander, chase within 18 m
   (boss 28) when you're off the plaza and not meditating, never step on the plaza (`spMove`), knock you back (`spBonk`); water shot via `ENEMIES` (3 hits, boss 30);
   beaten soldiers topple and respawn elsewhere after 40 s
-- 13g Mining facilities (story world, `live`, saved under `MKEY`, `st.mineV` 1): 140 m, the first world with real terrain height. `st.mine.hills`
-  ({c,e1,e2,r,h,ph}: ragged outline from sines of the angle round the centre) → `mineH` in JS = `hillH` in the planet shader (`HILL_GLSL` in 03, shared
-  with the tunnel materials; uniforms `uHc/uHe1/uHe2/uHN`, radius `uRh`): the vertex shader pushes the ground up, the fragment lights it by the slope
-  (normal from finite differences) and paints rock/gravel/ore (`uMine`). `st.mine.tunnels` (pts/rad, under the 4 biggest hills, floor level with the plain,
-  chamber with 'gcrystal' in the middle): tube + floor meshes in `MW.g` (`mineBuild`), materials `mineMat` discard whatever is above the hill surface and
-  darken with depth; the planet discards the hillside inside the tubes (`inTunnel`, `uTa/uTb/uTN`) so mouths are holes. Walking: `groundH` is wrapped
-  (hill height, or the tunnel floor while `MW.inT`), `fpBlocked` wrapped with `minePen` (tube sides), `mineTick` in the loop; the camera raycasts `MW.g`.
-  Items carry their hill height in `rec.y`. Far copies get the hills via `mineUpload(st,U2,Rf)`
+- 13g Mining facilities (story world, `live`, saved under `MKEY`, `st.mineV` 2): 140 m, real land with an open pit and a cave system under it.
+  Everything comes from `st.mine.seed`: `mineRaw` (height at a direction: warped ridged mountains, ledges, dunes, level round landing/water/exits, the pit with
+  one road winding down it) → a cube of heights (`mineField`, 6 faces of `MINE_N`², filled on demand; `mineTex` cube texture) read the same way by `mineH` (JS)
+  and `hillH` (planet shader). Caves are a distance field: `st.mine.segs` {a,b,ra,rb} (metres from the planet's middle; a hall has a==b), `mineCave(p)`,
+  flat floors .55 r under the axis; `mineFree(p)` = how far from rock (land and caves together), used for the mesh, walking and bumping, so there are no gaps.
+  `mineMesh` (surface nets, a generator; blocks round caves, pit and mouths) also carries the ground of round patches `st.mine.mouths`, which the planet shader
+  leaves out (`inMouth`, `uMo`). Heights and mesh are worked out during the flight there (`mineJob`/`mineWork`, 5 ms a frame), shared by seed. Map helper: points
+  are laid out round the pit as [x, y, depth]. `groundH`/`fpBlocked` are wrapped (`mineFloorAt`, `minePen`, `MW.spike` stumps); `MW.inT`/`MW.deep` (0..1) =
+  underground: daylight, sky reflections and hemisphere light fade (13e), lanterns shine at full strength (`LIT_MINE`), mushroom clumps are lamps too (`MW.glow`).
+  Look: planet shader's uMine branch (also compiled with `MINE_CAVE` for the cave mesh, `mineCaveMat`); its patterns are look-ups in a 64³ texture (`mineN3`:
+  r noise, g cracks, b id, a stones) with the mip level worked out by hand (`P3`), cheap and no shimmer. `mineShade`: coarse land on layer 2 that only casts shadows.
+  Tests: /tmp/tests/mgo.js (MGO, MP, MFLY), mwalk.js + mw1-3.js (walk every passage), mleak.js (holes, sky painted magenta), mrim.js (seams round the mouths)
+- Shadow pass: three r160 asks the main camera's layers, so 13e wraps `renderer.shadowMap.render` to add the sun camera's layers (2: tower and mountain
+  stand-ins, 7: your own figure in first person); without it nothing on those layers cast a shadow.
 - 13h The Maze (its own story world, id 'maze', outermost ring; split from War Zone, which is now always Sparta. `mazeState()` keeps the one in the
   sky, you land on that one, `st.used` makes the next trip a new one; `mzMini` draws its walls on far copies; whoever had War Zone before the split
   has it unlocked: `mazeSplit`/`profile.mazeFree`): 200 m,

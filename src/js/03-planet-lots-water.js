@@ -28,16 +28,15 @@ const sandTex=(()=>{const W=512,c=document.createElement('canvas');c.width=c.hei
   {const m=[0,0,0];const lin=v=>Math.pow(v/255,2.2);for(let i=0;i<D.length;i+=16){m[0]+=lin(D[i]);m[1]+=lin(D[i+1]);m[2]+=lin(D[i+2]);}const n=D.length/16;t.userData.mean=new V3(m[0]/n,m[1]/n,m[2]/n);}return t;})();
 const WU={uGrass:{value:grassTex},uGMean:{value:grassTex.userData.mean},uLight:{value:new V3(0,1,0)},uEarth:{value:1},uNoir:{value:0},uDesert:{value:0},uSand:{value:sandTex},uSMean:{value:sandTex.userData.mean},uTime:{value:0},uR:{value:10},
   uL:{value:Array.from({length:MAXL},()=>new THREE.Vector4())},uLN:{value:0},uRv:{value:Array.from({length:MAXRV},()=>new THREE.Vector4())},uRN:{value:0},
-  uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0},uShMap:{value:null},uShM:{value:new THREE.Matrix4()},uLmP:{value:Array.from({length:8},()=>new THREE.Vector4())},uLmC:{value:Array.from({length:8},()=>new V3())},uLmN:{value:0},uShOn:{value:0},uShTx:{value:1/2048},uHzC:{value:new THREE.Color()},uSunDir:{value:new V3(1,0,0)},uCamP:{value:new V3()},uDry:{value:0},uMine:{value:0},uHc:{value:Array.from({length:10},()=>new THREE.Vector4())},uHe1:{value:Array.from({length:10},()=>new THREE.Vector4())},uHe2:{value:Array.from({length:10},()=>new THREE.Vector4())},uHN:{value:0},uTa:{value:Array.from({length:48},()=>new THREE.Vector4())},uTb:{value:Array.from({length:48},()=>new THREE.Vector4())},uTN:{value:0}};WU.uRh=WU.uR;/* the hills' own copy of the radius (a far copy sets its own, 13g mineUpload) */
+  uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0},uShMap:{value:null},uShM:{value:new THREE.Matrix4()},uLmP:{value:Array.from({length:8},()=>new THREE.Vector4())},uLmC:{value:Array.from({length:8},()=>new V3())},uLmN:{value:0},uShOn:{value:0},uShTx:{value:1/2048},uHzC:{value:new THREE.Color()},uSunDir:{value:new V3(1,0,0)},uCamP:{value:new V3()},uDry:{value:0},uMine:{value:0},uHt:{value:null},uN3:{value:null},uMo:{value:Array.from({length:4},()=>new THREE.Vector4())},uHN:{value:0},uTN:{value:0}};WU.uRh=WU.uR;/* the hills' own copy of the radius (a far copy sets its own, 13g mineUpload) */
 /* shared by the ground and the water surface: distance to water (metres, negative inside) and how deep the bed is there */
 /* the mining planet's hills and tunnel holes (13g); its tunnel tubes use the same text */
 const HILL_GLSL=`
-uniform float uMine;uniform float uRh;uniform vec4 uHc[10],uHe1[10],uHe2[10],uTa[48],uTb[48];uniform int uHN,uTN;
-/* hills (13g mineH: keep the two the same) */
-float hillH(vec3 n){float H=0.;for(int i=0;i<10;i++){if(i>=uHN)break;vec4 c=uHc[i];if(dot(n,c.xyz)<.3)continue;float x=dot(n,uHe1[i].xyz)*uRh,y=dot(n,uHe2[i].xyz)*uRh,th=atan(y,x),ph=uHe2[i].w;
- float rr=c.w*(1.+.22*sin(3.*th+ph)+.1*sin(5.*th+2.1*ph)+.06*sin(9.*th+3.7*ph)),t=sqrt(x*x+y*y)/rr;if(t>=1.)continue;float b=1.-t*t;b*=b;H+=uHe1[i].w*b*(1.+.12*sin(x*.35+ph)*sin(y*.31-ph));}return H;}
-/* inside a tunnel's tube (13g): the hillside is cut away there */
-bool inTunnel(vec3 w){for(int i=0;i<48;i++){if(i>=uTN)break;vec3 a=uTa[i].xyz,ab=uTb[i].xyz-a;float t=clamp(dot(w-a,ab)/dot(ab,ab),0.,1.);float r=mix(uTa[i].w,uTb[i].w,t);if(length(w-a-ab*t)<r*.97)return true;}return false;}
+uniform float uMine;uniform float uRh;uniform highp samplerCube uHt;uniform vec4 uMo[4];uniform int uHN,uTN;
+/* the mining planet's land (13g): heights in metres, from a cube of them (mineH reads the same one) */
+float hillH(vec3 n){return uHN>0?texture(uHt,n).r*uRh/70.:0.;}
+/* the round patches of ground the caves' own mesh draws instead (13g) */
+bool inMouth(vec3 n){for(int i=0;i<4;i++){if(i>=uTN)break;if(dot(n,uMo[i].xyz)>uMo[i].w)return true;}return false;}
 `;
 const WG=`uniform vec3 uLight,uHzC,uSunDir,uCamP;uniform float uDry,uEarth,uNoir,uDesert,uTime,uR;uniform vec4 uL[${MAXL}];uniform int uLN;uniform vec4 uRv[${MAXRV}];uniform int uRN;uniform vec4 uLotC[24],uLotX[24],uLotH[24];uniform int uLotN;
 /* the ground under each flat lot is pressed down to just below the lot's top, so grass never pokes through.
@@ -73,10 +72,13 @@ const planetMat=new THREE.ShaderMaterial({uniforms:WU,
  vertexShader:`${WG}varying vec3 vP,vW;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n),n)/uR))+hillH(n);vW=n*rr;gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
  fragmentShader:`#include <packing>
 ${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,vW;
+#ifdef MINE_CAVE
+varying vec3 vNo;varying float vDk;
+#endif
  /* per pixel: ground that would show above a lot's floor is not drawn. The pressing in the vertex shader only moves the
     mesh's corners, and on big planets the triangles are big enough to bulge up between them, near a lot's edges */
  /* the sun's shadow (13e): the same map the things on the planet use, 5 taps with a little blur */
- uniform sampler2D uShMap;uniform mat4 uShM;uniform float uShOn,uShTx;
+ uniform sampler2D uShMap;uniform highp sampler3D uN3;uniform mat4 uShM;uniform float uShOn,uShTx;
  /* the lamps nearest you (13e), falling off exactly as three.js does it for everything else */
  uniform vec4 uLmP[8];uniform vec3 uLmC[8];uniform int uLmN;
  vec3 lampL(vec3 w,vec3 n){vec3 c=vec3(0.);for(int i=0;i<8;i++){if(i>=uLmN)break;vec3 v=uLmP[i].xyz-w;float d=length(v),r=uLmP[i].w;if(d>=r)continue;float q=d/r;q*=q;q=1.-q*q;
@@ -92,12 +94,21 @@ ${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,v
  float hh3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
  float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh3(i),hh3(i+vec3(1,0,0)),f.x),mix(hh3(i+vec3(0,1,0)),hh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh3(i+vec3(0,0,1)),hh3(i+vec3(1,0,1)),f.x),mix(hh3(i+vec3(0,1,1)),hh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
  float fbm3(vec3 p){return vn3(p)*.55+vn3(p*2.03)*.28+vn3(p*4.1)*.17;}
+ float LOD0;vec4 P3(vec3 q,float s,float o){return textureLod(uN3,(q*s+o)*.125,max(0.,LOD0+log2(s)));}/* s cells a metre; the right mip level is worked out here (branches have no derivatives) */
  float duneH(vec3 p){return sin(p.x*.45+sin(p.z*.37)*1.8)*sin(p.z*.41+sin(p.y*.33)*1.6)+.35*sin(p.x*1.1+p.y*.8)*sin(p.z*.95-p.x*.6);}
- void main(){if(aboveLot(vW))discard;if(uTN>0&&inTunnel(vW))discard;vec3 n=normalize(vP);
+ void main(){vec3 n=normalize(vP);float dk=0.;
+#ifndef MINE_CAVE
+  if(aboveLot(vW))discard;if(uTN>0&&inMouth(n))discard;
+#endif
   /* on hills the light follows the slope: the surface normal from the height a little way off in two directions */
-  vec3 tn=n;float hh=0.;if(uHN>0){vec3 ax=abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),t1=normalize(cross(n,ax)),t2=cross(n,t1);float ee=.35/uR;vec3 n1=normalize(n+t1*ee),n2=normalize(n+t2*ee);
-   hh=hillH(n);vec3 P0=n*(uR+hh),P1=n1*(uR+hillH(n1)),P2=n2*(uR+hillH(n2));tn=normalize(cross(P1-P0,P2-P0));if(dot(tn,n)<0.)tn=-tn;}
-  float d=max(dot(tn,normalize(uLight)),0.)*planetShadow(vW,n);
+  vec3 tn=n;float hh=0.;
+#ifdef MINE_CAVE
+  tn=normalize(vNo);hh=length(vW)-uR;dk=vDk;
+#else
+  if(uHN>0){vec3 ax=abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),t1=normalize(cross(n,ax)),t2=cross(n,t1);float ee=.55/uR;vec3 n1=normalize(n+t1*ee),n2=normalize(n+t2*ee),n3=normalize(n-t1*ee),n4=normalize(n-t2*ee);
+   hh=hillH(n);tn=normalize(cross(n1*(uR+hillH(n1))-n3*(uR+hillH(n3)),n2*(uR+hillH(n2))-n4*(uR+hillH(n4))));if(dot(tn,n)<0.)tn=-tn;}
+#endif
+  float d=max(dot(tn,normalize(uLight)),0.)*planetShadow(vW,n);float lk=.45+.9*d;
   /* far away a pixel covers metres of ground: fine patterns (grass blades, ripples, ink hatching, gravel) are faded to their average
      before they break up into grain and shimmer. fw = metres per pixel here */
   float fw=length(fwidth(vP)),fine=1.-smoothstep(.08,.45,fw),mid=1.-smoothstep(.4,2.,fw);
@@ -109,11 +120,35 @@ ${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,v
    float pg=smoothstep(.48,.72,fbm3(vP*.06)),st=smoothstep(.62,.8,fbm3(vP*.21+vec3(7.)));
    vec3 dirt=mix(vec3(.46,.31,.17),vec3(.62,.46,.27),a)*(.88+.2*b),straw=mix(vec3(.55,.47,.22),vec3(.66,.58,.3),b)*mix(vec3(1.),gt/uGMean,.6);
    gr=mix(mix(dirt,straw,pg*.8),vec3(.72,.66,.55),st*.5)*(.45+.9*d);}
-  if(uMine>.5){/* the mining planet: gravel and packed dirt on the flat, bare layered rock on the slopes and hill tops, rusty ore streaks */
-   float sl=1.-dot(tn,n),rk=clamp(smoothstep(.1,.32,sl)+smoothstep(2.,9.,hh)*.55,0.,1.),strata=.5+.5*sin(hh*3.1+fbm3(vP*.4)*3.);
-   vec3 grav=mix(vec3(.4,.35,.29),vec3(.52,.46,.38),a)*(.85+.25*b)*mix(vec3(1.),gt/uGMean,.35),rock=mix(vec3(.38,.36,.35),vec3(.55,.5,.45),strata)*(.85+.3*fbm3(vP*1.7));
-   float ore=smoothstep(.72,.82,fbm3(vP*.9+vec3(3.)))*rk*mid;vec3 col=mix(grav,rock,rk);col=mix(col,vec3(.75,.36,.12),ore*.8);
-   gr=col*(.42+.95*d);}
+  if(uMine>.5){/* the mining planet: warm sand with wind ripples, stones and dry cracks on the flats; layered rock, each layer with its own colour
+      and an ink line along its edge, broken into blocks, on the slopes. Everything is laid out in real space (vW), so cliffs aren't smeared.
+      uN3 (mineN3 in 13g) is a repeating block of ready-made patterns, 8 cells across: r soft noise, g how far from the crack between two
+      cells, b a number for each cell, a how far from the cell's middle. One look-up each, and it blurs out by itself in the distance */
+   vec3 q=vW;float fm=length(fwidth(vW)),nr=1.-smoothstep(.02,.13,fm),nm=1.-smoothstep(.10,.55,fm),sl=1.-dot(tn,n);LOD0=log2(max(fm,1e-5)*8.);
+   float big=P3(q,.07,0.).r,md=P3(q,.33,9.).r,pt=P3(q,.17,4.).r,f1=P3(q,.95,2.).r,rk=clamp(smoothstep(.13,.30,sl+.14*(md-.5)+.05*(f1-.5))+smoothstep(8.,13.,hh+4.*(md-.5))*.35,0.,1.);
+   vec3 sd=mix(vec3(.47,.31,.17),vec3(.61,.43,.24),smoothstep(.36,.64,big));sd=mix(sd,vec3(.38,.23,.14),smoothstep(.56,.74,pt)*.65);sd*=.86+.28*md;
+   vec3 wq=q+(vec3(f1,P3(q,.95,7.).r,P3(q,.95,13.).r)-.5)*.62;
+   if(nm>0.&&rk<1.){
+    /* ripples: a gentle windward side, a short dark lee side; they come and go in patches */
+    float ph=dot(q,vec3(.80,.18,.57))*7.5+P3(q,.45,0.).r*9.,rm=smoothstep(.44,.60,P3(q,.12,2.).r)*(1.-rk)*nm*(1.-dk),sw=fract(ph/6.2832),lee=smoothstep(.0,.62,sw)*(1.-smoothstep(.74,.98,sw));sd*=1.+rm*(lee-.55)*.42;
+    sd*=1.+(P3(q,23.,0.).r-.5)*.34*nr;
+    /* dry cracks in the hard, dark ground */
+    float hd=smoothstep(.55,.68,pt+(f1-.5)*.12)*nm*(1.-rk);vec4 ck=P3(wq,1.25,0.);sd*=1.-hd*(.60*smoothstep(.085,.02,ck.g)-.12*(ck.b-.5));
+    /* stones of two sizes, more of them in some places: lit from the sun's side, a thin ink line round them and a little shade beside them */
+    for(int k=0;k<2;k++){float s=k==0?1.35:3.6,fd=k==0?nm:nr,aw=fm*s*.7;vec3 w=wq*.3+q*.7;vec4 c=P3(w,s,float(k)*3.7);float e=c.a-.5+.30*smoothstep(.56,.42,P3(q,.23,17.+float(k)*5.).r);if(e<.16){
+      sd*=1.-.38*smoothstep(.15,.0,e)*fd;vec3 L2=normalize(normalize(uLight)*.8+n*.7);float up=clamp(.5+(P3(w+L2*.11/s,s,float(k)*3.7).a-c.a)*4.6,0.,1.2);vec3 st=mix(vec3(.43,.35,.32),vec3(.72,.57,.44),fract(c.b*7.))*(.50+.68*up);
+      sd=mix(sd,vec3(.13,.09,.08),smoothstep(.028+aw,.008,e)*fd*(1.-smoothstep(.02,.09,fm*s)*.75));sd=mix(sd,st,smoothstep(.0,-.015-aw,e)*fd);}}}
+   /* rock: layers, and blocks between angular cracks */
+   float lay=hh*.62+P3(q,.13,1.).r*3.2+(md-.5)*.7,li=floor(lay),lf=fract(lay),lh=hh3(vec3(li,3.1,7.7));
+   vec3 rc=lh<.25?vec3(.47,.27,.17):lh<.5?vec3(.60,.40,.24):lh<.75?vec3(.41,.33,.31):vec3(.53,.32,.25);rc*=.78+.46*f1;
+   {vec3 wb=wq+n*hh*.56;vec4 c1=P3(wb,.62,0.),c2=P3(wq,1.9,3.);float w1=.05+fm*.5;rc*=.86+.28*c1.b;rc*=1.-(.10*c2.b-.05)*nm;
+    rc=mix(rc,vec3(.17,.10,.09),smoothstep(w1,w1*.35,c1.g)*.62*nm);rc*=1.-.42*smoothstep(.07,.02,c2.g)*nr*smoothstep(.42,.6,pt+.3*(c1.b-.5));
+    /* a light edge just inside each block, on the side the light comes from */float lg=P3(wb-normalize(normalize(uLight)*.8+n*.7)*.11,.62,0.).g;rc*=1.+.30*smoothstep(.02,.10,c1.g-lg)*nm*(1.-.6*dk);}
+   float aw=min(.5,fm*.9);rc=mix(rc,vec3(.17,.10,.09),smoothstep(.055+aw,.015,min(lf,1.-lf))*.72*mid);
+   float ore=smoothstep(.68,.76,P3(q,.8,3.).r)*nm;rc=mix(rc,vec3(.80,.40,.13),ore*.75);
+   vec3 col=mix(sd,rc,rk);
+   /* underground: cooler, damp rock; daylight gone a few metres in */
+   col=mix(col,col*vec3(.72,.70,.92)+vec3(.012,.008,.03),dk);lk=.42*(1.-.70*dk)+.95*d*(1.-dk);gr=col*lk;}
   if(uDesert>.5){/* the city planet: nothing but street. Five avenues circle it (the same axes as CITY_AVE in 13c): wet
      asphalt with a double yellow middle line, dashed white lanes, kerbs and wide pavements; between them concrete paving
      slabs. Puddles catch the neon (magenta and cyan), and a few manholes and drains */
@@ -151,7 +186,7 @@ ${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,v
    float paper=.9+.06*b;vec3 col=vec3(paper*(1.-.88*ink));
    col=mix(col,vec3(.14)*(1.-.5*h1),smoothstep(.02,-.04,wd));col=mix(col,vec3(.03),smoothstep(.07+fw*.02,.0,abs(wd-.01)));
    gl_FragColor=vec4(col,1.);return;}
-  vec3 gc=mix(cy,gr,uEarth);if(uLmN>0)gc+=gc/(.45+.9*d)*lampL(vW,tn)*.55;
+  vec3 gc=mix(cy,gr,uEarth);if(uLmN>0)gc+=gc/max(lk,.02)*lampL(vW,tn)*(.55+.35*dk);
   gl_FragColor=vec4(gc,1.);}`});
 /* the water surface: a see-through shell that only draws over water, clearer in the shallows, darker where the bed is deep */
 const waterMat=new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite:false,
