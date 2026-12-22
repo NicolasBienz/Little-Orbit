@@ -24,10 +24,31 @@ const edgeEnds=w=>[[w.i,w.j],[w.i+(w.d?0:1),w.j+(w.d?1:0)]];
 function winFrameAt(rec){const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,at=t=>rec.d?[rec.i,rec.j+t]:[rec.i+t,rec.j],m=at(.5);
   const pA=lp(F,...at(0),L),pB=lp(F,...at(1),L),pM=lp(F,...m,L),up=lotUp(F,m[0],m[1],L),x=pB.clone().sub(pA);x.addScaledVector(up,-x.dot(up)).normalize();
   const g=new THREE.Group();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,new V3().crossVectors(x,up)));g.position.copy(pM);return g;}
-function makeWindow(rec,type,key,wrec,bodyMat){const def=WIN_BY[type],g=winFrameAt(rec),m=def.make(wrec||{});m.position.y=def.y0;g.add(m);
+/* a window's own size and place on its wall: w, h, x (from the middle of its wall piece, metres) and y (sill). It can be stretched over the
+   pieces next to it, as far as the wall runs on straight with no door or other window in the way */
+const WIN_MIN=.35,WIN_REACH=6;
+function wallStep(rec,n){return wk(rec.lot,rec.d?rec.i:rec.i+n,rec.d?rec.j+n:rec.j,rec.d,rec.l);}
+function winRoom(rec){const side=s=>{let n=0;while(n<WIN_REACH){const k=wallStep(rec,s*(n+1)),w=state.walls[k];if(!w||w.bp||state.doors[k]||state.windows?.[k])break;n++;}return T/2+n*T-.08;};return[-side(-1),side(1)];}
+function winFit(rec,win){const def=WIN_BY[win.type],[lo,hi]=win.w==null&&!win.x?[-T/2,T/2]:winRoom(rec),top=WALL_H-.1,w=Math.max(WIN_MIN,Math.min(win.w??def.w,hi-lo)),h=Math.max(WIN_MIN,Math.min(win.h??def.h,top-.13)),
+    x=Math.min(hi-w/2,Math.max(lo+w/2,win.x||0)),y=Math.min(top-h,Math.max(.13,win.y??def.y0));return{def,w,h,x,y,lo,hi,top};}
+/* the openings in one wall piece: its own window's and those of stretched windows next to it, as [t0, t1, y0, y1, own] */
+function winHoles(rec){const o=[];if(!state.windows)return o;const add=(n,win,r)=>{const f=winFit(r,win),c=n+.5+f.x/T,t0=c-f.w/2/T,t1=c+f.w/2/T;if(t1>1e-3&&t0<1-1e-3)o.push([Math.max(0,t0),Math.min(1,t1),f.y,f.y+f.h,n===0]);};
+  const k0=wallStep(rec,0);if(state.windows[k0])add(0,state.windows[k0],rec);
+  for(const s of[-1,1])for(let n=1;n<=WIN_REACH;n++){const k=wallStep(rec,s*n),r=state.walls[k];if(!r||state.doors[k])break;const win=state.windows[k];if(win){if(win.w!=null||win.x)add(s*n,win,r);break;}}return o;}
+/* redraw a wall piece and the ones a stretched window can reach */
+function wallRedraw(key){const rec=state.walls[key];if(!rec){removeObj('walls',key);return;}for(let n=-WIN_REACH;n<=WIN_REACH;n++){const k=wallStep(rec,n);if(n&&!state.walls[k])continue;removeObj('walls',k);addObj('walls',k,state.walls[k]);}}
+/* the model at another size: its frame and bars keep their thickness, only the lengths change. Round and arched ones just scale */
+function winStretch(m,def,w,h){if(Math.abs(w-def.w)<1e-3&&Math.abs(h-def.h)<1e-3)return;let ok=!winShapeOf(def);m.traverse(o=>{if(o!==m&&(Math.abs(o.rotation.x)+Math.abs(o.rotation.y)+Math.abs(o.rotation.z)>1e-3||(!o.isMesh&&o.children.length)))ok=false;});
+  if(!ok){m.scale.set(w/def.w,h/def.h,1);return;}
+  const dw=w-def.w,dh=h-def.h;for(const o of m.children){if(!o.isMesh)continue;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const b=o.geometry.boundingBox;
+    const ax=(k,mid,D,d,H)=>{const s0=o.scale[k],g0=b.min[k],g1=b.max[k],len=(g1-g0)*s0,c=o.position[k]+(g0+g1)/2*s0-mid;let nl=len,nc=c;
+      if(len>=D*.9){nl=Math.max(.02,len+d);nc=c*(1+0);}else if(Math.abs(c)<D/2-.03&&len>D*.3){nl=len*H/D;nc=c*H/D;}else if(Math.abs(c)>=D/2-.03)nc=c+Math.sign(c)*d/2;else nc=c*H/D;
+      const s1=len>1e-6?s0*nl/len:s0;o.scale[k]=s1;o.position[k]=nc+mid+(k==='y'?d/2:0)-(g0+g1)/2*s1;};
+    ax('x',0,def.w,dw,w);ax('y',def.h/2,def.h,dh,h);}}
+function makeWindow(rec,type,key,wrec,bodyMat){const def=WIN_BY[type],g=winFrameAt(rec),m=def.make(wrec||{}),f=wrec?winFit(rec,wrec):{w:def.w,h:def.h,x:0,y:def.y0};winStretch(m,def,f.w,f.h);m.position.set(f.x,f.y,0);g.add(m);
   /* round and arched windows: fill the square opening's corners with wall, leaving the round hole */
   const sh=bodyMat&&winShapeOf(def);if(sh){const o=new THREE.Shape();o.moveTo(-def.w/2,0);o.lineTo(def.w/2,0);o.lineTo(def.w/2,def.h);o.lineTo(-def.w/2,def.h);o.lineTo(-def.w/2,0);o.holes.push(new THREE.Path(sh.getPoints(24)));
-    const eg=new THREE.ExtrudeGeometry(o,{depth:.16,bevelEnabled:false,curveSegments:24});{const P=eg.attributes.position,UV=eg.attributes.uv,F=LF.get(rec.lot),seg=F?lp(F,...edgeEnds(rec)[0],0).distanceTo(lp(F,...edgeEnds(rec)[1],0)):T;for(let k=0;k<P.count;k++)UV.setXY(k,.5+P.getX(k)/seg,(def.y0+P.getY(k))/WALL_H);}eg.translate(0,0,-.08);const f=new THREE.Mesh(eg,bodyMat);f.position.y=def.y0;g.add(f);}
+    const eg=new THREE.ExtrudeGeometry(o,{depth:.16,bevelEnabled:false,curveSegments:24});eg.scale(f.w/def.w,f.h/def.h,1);{const P=eg.attributes.position,UV=eg.attributes.uv;for(let k=0;k<P.count;k++)UV.setXY(k,.5+(P.getX(k)+f.x)/T,(f.y+P.getY(k))/WALL_H);}eg.translate(0,0,-.08);const q=new THREE.Mesh(eg,bodyMat);q.userData.own=1;q.position.set(f.x,f.y,0);g.add(q);}
   Object.assign(g.userData,{kind:'windows',key,l:rec.l||0});return g;}
 function makeDoor(rec,type,h,key,drec){
   /* sit the door on the curved lot itself (not on the straight line between the wall ends), filling the opening exactly */
@@ -54,10 +75,11 @@ function makeWall(rec,gm){
   const LOGW=!gm&&((WALL_BY_LOG(rec.style)&&LOGM.ready)||(rec.style==='log'&&LOGC.ready)),rects=[];/* the Log cabin wall: cartoon logs (12b) */
   const part=(t0,t1,y0,y1,th,m)=>{if(LOGW){if(m===M.body){rects.push([t0,t1,L+y0,L+y1]);return;}if(m===M.bot)return;if(m===M.top&&y0>=h-.08)return;}const o=new THREE.Mesh(wallGeo(F,rec,t0,t1,L+y0,L+y1,th,th/2+.01),m);o.userData.own=1;g.add(o);};
   /* a window cuts its opening out of the full-height wall (cut-away walls just stay low and plain) */
-  const win=!gm&&!door&&h>=WALL_H-.01?state.windows?.[key]:null,WD=win&&WIN_BY[win.type];
-  if(WD){const[e0,e1]=edgeEnds(rec),seg=lp(F,...e0,L).distanceTo(lp(F,...e1,L)),t0=.5-WD.w/2/seg,t1=.5+WD.w/2/seg,y0=WD.y0,y1=Math.min(h-.08,WD.y0+WD.h);
-    part(0,t0,0,h,.16,M.body);part(t1,1,0,h,.16,M.body);part(t0,t1,0,y0,.16,M.body);part(t0,t1,y1,h,.16,M.body);part(0,1,.01,.11,.2,M.bot);part(0,1,h-.07,h,.2,M.top);
-    g.add(makeWindow(rec,win.type,key,win,M.body));if(LOGW)logWallRects(rec,F,rects,g,[[t0,t1,y0,y1]]);return g;}
+  const HO=!gm&&!door&&h>=WALL_H-.01?winHoles(rec):[];
+  if(HO.length){const ts=[...new Set([0,1,...HO.flatMap(q=>[q[0],q[1]])])].sort((a,b)=>a-b);
+    for(let k=0;k+1<ts.length;k++){const a=ts[k],b=ts[k+1];if(b-a<1e-4)continue;let y=0;for(const q of HO.filter(q=>q[0]<(a+b)/2&&q[1]>(a+b)/2).sort((p,q)=>p[2]-q[2])){if(q[2]>y)part(a,b,y,q[2],.16,M.body);y=Math.max(y,q[3]);}if(y<h-1e-3)part(a,b,y,h,.16,M.body);}
+    part(0,1,.01,.11,.2,M.bot);part(0,1,h-.07,h,.2,M.top);const win=state.windows[key];
+    if(win&&WIN_BY[win.type])g.add(makeWindow(rec,win.type,key,win,M.body));if(LOGW)logWallRects(rec,F,rects,g,HO.map(q=>q.slice(0,4)));return g;}
   const segs=door?[[0,.25],[.75,1]]:[[0,1]];
   for(const[t0,t1]of segs){part(t0,t1,0,h,.16,gm||M.body);part(t0,t1,.01,.11,.2,gm||M.bot);if(door&&h<2.25)part(t0,t1,h-.07,h,.2,gm||M.top);}
   if(door&&h>=2.25){part(.25,.75,2.1,h,.16,gm||M.body);part(0,1,h-.07,h,.2,M.top);}

@@ -26,7 +26,7 @@ const canvas=$('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight,false);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-let lotSnap=(()=>{try{return localStorage.getItem('neon-orbit-lotsnap')==='1';}catch(e){return false;}})();
+let lotSnap=(()=>{try{const v=localStorage.getItem('neon-orbit-lotsnap');return v==='1'||v==='grid'?'grid':v==='mid'?'mid':false;}catch(e){return false;}})();
 const scene=new THREE.Scene();scene.background=new THREE.Color();
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.1,7000);
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));

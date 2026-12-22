@@ -15,8 +15,8 @@ const BROOMS={
   mining:[],factory:[],magic:[]};
 const BEMPTY={mining:'Nothing to build for mining yet.',factory:'Nothing to build for factories yet.',magic:'Nothing magical to build yet.',cartoon:'Fly to Inkwell to unlock the cartoon builds.'};
 const STYLE_TOOLS=new Set(['lot','wall','floor','ceiling','skybridge']);
-const BCORE=[['lot','Lot'],['wall','Walls'],['floor','Floor'],['ceiling','Ceiling'],['skybridge','Sky bridge'],['connect','Connector'],['select','Copy area']];
-const BGLYPH={skybridge:'⌒',connect:'⧉',select:'◌',paste:'⎘'};
+const BCORE=[['lot','Lot'],['wall','Walls'],['floor','Floor'],['ceiling','Ceiling'],['skybridge','Sky bridge'],['connect','Connector'],['drain','Remove water'],['select','Copy area']];
+const BGLYPH={skybridge:'⌒',connect:'⧉',drain:'≋',select:'◌',paste:'⎘'};
 
 /* ---- what is on the belt right now ---- */
 function beltRooms(cat){const used=new Set(),rooms=[];
@@ -113,7 +113,7 @@ function beltRender(){if(!BELT)return;const B=BELT;
   if($('bcatBtns').innerHTML!==tabs)$('bcatBtns').innerHTML=tabs;
   /* options and breadcrumb */
   if(B.view==='tool'&&!STYLE_TOOLS.has(tool))B.view='cat';
-  const opts=tool==='lot'?`<button data-act="snap:1" class="${lotSnap?'on':''}">Align lots: ${lotSnap?'on':'off'}</button>`:'';if($('beltOpts').innerHTML!==opts)$('beltOpts').innerHTML=opts;
+  const opts=tool==='lot'?`<button data-act="snap:1" class="${lotSnap?'on':''}">${LOT_SNAP_T[lotSnap||'']}</button>`:'';if($('beltOpts').innerHTML!==opts)$('beltOpts').innerHTML=opts;
   if(!B.G)return;
   const list=beltList(),key=B.view+'|'+B.cat+'|'+(B.room||'')+'|'+list.map(e=>e.key).join(',');
   $('beltPath').textContent=B.path||'';$('beltBack').hidden=!(B.room||B.view==='tool');

@@ -125,15 +125,20 @@ function logBridge(g,len){if(!LOGM.ready){archBridge(g,len,WOOD,WOOD_D,false);re
   for(const z of[-len/2+.12,len/2-.12])for(const x of[-W/2+.1,W/2-.1])logPiece(B,new V3(x,y(z)-1.4,z),new V3(x,y(z)-.05,z),new V3(0,0,1),.17,Math.round(x*10+z));
   logFinish(B,g);}
 /* ---- connectors: log courses along the two open sides (down into the ground, like the plain walls), split-log floor tiles ---- */
-function logFillWalls(S,g,TY){if(!LOGM.ready)return false;const B=logBatch(),d=LOG_D,base=S.levels[0]*WALL_H,NV=Math.max(1,Math.ceil(S.gap/1.6));
-  for(const u of[0,1]){let Ymin=base;for(let j=0;j<=8;j++){const v=j/8,dd=S.at(u,v,0).normalize();Ymin=Math.min(Ymin,groundH(dd)-S.hAt(u,v,0)-.3);}
+function logFillWalls(S,g,TY,set){const B=logBatch(set||LOGM),d=LOG_D,base=S.levels[0]*WALL_H;if(!B.set.ready)return false;
+  for(const u of[0,1]){/* the side as straight runs: a new log starts where it turns, and every 1.6 m to follow the planet */
+    const V=S.vs,P=V.map(v=>S.at(u,v,1)),cut=[0];let from=0;for(let j=1;j<V.length-1;j++){const a=P[j].clone().sub(P[from]),b=P[j+1].clone().sub(P[j]);if(a.angleTo(b)>.1||P[j+1].distanceTo(P[from])>1.7){cut.push(j);from=j;}}cut.push(V.length-1);
+    let Ymin=base;for(const v of V){const dd=S.at(u,v,0).normalize();Ymin=Math.min(Ymin,groundH(dd)-S.hAt(u,v,0)-.3);}
     for(let k=Math.floor((Ymin-base)/d);;k++){const Y=base+d/2+k*d;if(Y>TY-d*.3)break;
-      for(let j=0;j<NV;j++){const v0=j/NV,v1=(j+1)/NV,a=S.at(u,v0-(j===0?.03:0),Y),b=S.at(u,v1+(j===NV-1?.03:.004),Y),up=S.at(u,(v0+v1)/2,Y+.5).sub(S.at(u,(v0+v1)/2,Y)).normalize();
-        logPiece(B,a,b,up,d*1.14,k*5+j*3+u*17,d*.98);}}}
+      for(let j=0;j+1<cut.length;j++){const v0=V[cut[j]],v1=V[cut[j+1]],a=S.at(u,v0,Y),b=S.at(u,v1,Y),L=a.distanceTo(b);if(L<.03)continue;const x=b.clone().sub(a).multiplyScalar(1/L),up=S.at(u,(v0+v1)/2,Y+.5).sub(S.at(u,(v0+v1)/2,Y)).normalize();
+        /* a little overlap where it turns, so corners close */const ov=(i)=>{if(i<=0||i>=cut.length-1)return .03;const p=P[cut[i]],q=P[cut[i]].clone().sub(P[cut[i-1]]).angleTo(P[cut[i+1]].clone().sub(p));return .004+Math.min(d*.5,Math.tan(Math.min(1.5,q)/2)*d*.5);};
+        a.addScaledVector(x,-ov(j));b.addScaledVector(x,ov(j+1));logPiece(B,a,b,up,d*1.14,k*5+j*3+u*17,d*.98);}}}
   logFinish(B,g);return true;}
-function logFillTile(S,a,b,nU,nV,Y,g){if(!LOGM.ready)return false;const B=logBatch(),n=4;
-  for(let k=0;k<n;k++){const u=(a+(k+.5)/n)/nU,v0=b/nV,v1=(b+1)/nV,A=S.at(u,v0,Y),Bp=S.at(u,v1,Y),up=S.at(u,(v0+v1)/2,Y+.5).sub(S.at(u,(v0+v1)/2,Y)).normalize();
-    const w=S.at(a/nU,(v0+v1)/2,Y).distanceTo(S.at((a+1)/nU,(v0+v1)/2,Y))/n,jy=((a+k)%3)*.003;halfPiece(B,A.addScaledVector(up,jy),Bp.addScaledVector(up,jy),up,w*.99,.11,a*31+b*7+k);}
+/* one floor tile of split logs, cut to the connector's outline; along: the logs run across the gap, else along the lots' sides */
+function logFillTile(S,a,b,G,Y,g,along){if(!LOGM.ready)return false;const B=logBatch(),n=5,x0=a*T,x1=x0+T,y0=b*T,y1=Math.min(G,y0+T),piece=(s0,t0,s1,t1,k)=>{if(Math.hypot(s1-s0,t1-t0)<.08)return;const A=S.base(s0,t0/G,Y),Bp=S.base(s1,t1/G,Y),up=S.base((s0+s1)/2,(t0+t1)/2/G,Y+.5).sub(S.base((s0+s1)/2,(t0+t1)/2/G,Y)).normalize(),jy=((a+k)%3)*.003;
+      halfPiece(B,A.addScaledVector(up,jy),Bp.addScaledVector(up,jy),up,T/n*.99,.11,Math.abs(a*31+b*7+k));};
+  for(let k=0;k<n;k++){if(along){const q=x0+(k+.5)*T/n;let st=null;for(let j=0;j<=20;j++){const t=y0+(y1-y0)*j/20,v=t/G,ok=q>=S.sL(v)&&q<=S.sR(v);if(ok&&st==null)st=t;if(st!=null&&(!ok||j===20)){piece(q,st,q,ok?t:t-(y1-y0)/20,k);st=null;}}}
+    else{const t=y0+(k+.5)*T/n;if(t>G)break;const v=t/G,l=Math.max(x0,S.sL(v)),r=Math.min(x1,S.sR(v));if(r>l)piece(l,t,r,t,k);}}
   logFinish(B,g);return true;}
 /* ---- sky bridges: split-log deck across the walkway, log rails on log posts ---- */
 function logSky(P,side,up,g){if(!LOGM.ready)return false;const B=logBatch(),hw=SKY_W/2;let acc=0,next=0;const posts=[];

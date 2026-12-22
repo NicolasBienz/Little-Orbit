@@ -105,10 +105,9 @@ function wallNear(d,y,reach=.55){let best=null;
       const nrm=(w.d?F.ex:F.ez).clone().multiplyScalar(off>=0?1:-1),along=(w.d?F.ez:F.ex).clone();best={n:nrm,along,dist};}}
   /* the outside of a connector's side walls counts too */
   let FS=null;try{FS=fillShapes;}catch(e){}
-  if(FS)for(const S of FS.values()){const uv=fillUVy(S,d,y);if(!uv||uv[1]<0||uv[1]>1||(uv[0]>=0&&uv[0]<=1))continue;const side=uv[0]<0?0:1,v=uv[1];
-    const a=S.at(side,v,0),o=S.at(1-side,v,0),wdt=a.distanceTo(o),dist=(side?uv[0]-1:-uv[0])*wdt;if(dist>reach||(best&&dist>best.dist))continue;
-    const base=S.levels[0]*WALL_H;if(!(y<S.hAt(side,v,S.top)-.3&&y+1.4>S.hAt(side,v,base)+.3))continue;
-    const nrm=a.clone().sub(o).normalize(),along=S.at(side,Math.min(1,v+.05),0).sub(S.at(side,Math.max(0,v-.05),0)).normalize();best={n:nrm,along,dist};}
+  if(FS)for(const S of FS.values()){const uv=fillUVy(S,d,y);if(!uv||(uv[1]>=0&&uv[1]<=1&&uv[0]>=0&&uv[0]<=1))continue;const N=fillNear(S,uv[2],uv[1]*S.gm,uv[1]<0||uv[1]>1);if(!N||N.d>reach||(best&&N.d>best.dist))continue;
+    const base=S.levels[0]*WALL_H,q=S.base(N.s,N.v,0);if(!(y<S.hAt(N.side,N.v,S.top)-.3&&y+1.4>S.hAt(N.side,N.v,base)+.3))continue;
+    const L=S.side[N.side],a=S.base(L[N.k][0],L[N.k][1]/S.gm,0),b=S.base(L[N.k+1][0],L[N.k+1][1]/S.gm,0),along=b.sub(a).normalize(),nrm=S.base(uv[2],uv[1],0).sub(q);if(nrm.lengthSq()<1e-6)continue;best={n:nrm.normalize(),along,dist:N.d};}
   if(best){for(const v of[best.n,best.along])v.addScaledVector(d,-v.dot(d)).normalize();}return best;}
 /* slide along the planet by a tangent vector (metres), unless that pushes you deeper into something */
 function fpNudge(v){const L=v.length();if(L<1e-6)return;const ax=new V3().crossVectors(fp.p,v).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,L/R),np=fp.p.clone().applyQuaternion(q).normalize();

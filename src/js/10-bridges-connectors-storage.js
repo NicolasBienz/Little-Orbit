@@ -63,68 +63,100 @@ function fillShape(f){const FA=LF.get(f.a.lot),FB=LF.get(f.b.lot);if(!FA||!FB||f
   const nBt=nB.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(FB.c,FA.c)),abt=ab.clone().addScaledVector(FA.c,-ab.dot(FA.c));
   if(nA.dot(nBt)>-.8||abt.dot(nA)<-.15||abt.dot(nBt)>.15)return null;
   const S={FA,FB,a0,a1,b0,b1,gap,levels:[...f.levels].sort((x,y)=>x-y)};
-  /* a point of the filling: u runs along the two sides, v from building A (0) to building B (1); Y is height above the lot floors */
-  S.at=(u,v,Y)=>{const pa=lp(FA,a0[0]+(a1[0]-a0[0])*u,a0[1]+(a1[1]-a0[1])*u,Y),pb=lp(FB,b0[0]+(b1[0]-b0[0])*u,b0[1]+(b1[1]-b0[1])*u,Y);
+  /* the connector is laid out like a sheet of the first lot's own grid: s runs along A's side in metres (0 at its corner), v from A (0) to
+     B (1). dl is where B's side starts on that scale. base(s, v, Y) is a point of the sheet; Y is height above the lot floors */
+  const un=(p,q)=>{const L=Math.hypot(q[0]-p[0],q[1]-p[1]);return[(q[0]-p[0])/L,(q[1]-p[1])/L,L*T];},eA=un(a0,a1),eB=un(b0,b1),WA=eA[2],WB=eB[2],
+    dA=P(FA,a1).sub(P(FA,a0)).normalize(),dl0=P(FB,b0).sub(P(FA,a0)).dot(dA),dl1=P(FB,b1).sub(P(FA,a0)).dot(dA),dl=(dl0+dl1)/2-WB/2;
+  S.eA=eA;S.base=(q,v,Y)=>{const pa=lp(FA,a0[0]+eA[0]*q/T,a0[1]+eA[1]*q/T,Y),pb=lp(FB,b0[0]+eB[0]*(q-dl)/T,b0[1]+eB[1]*(q-dl)/T,Y);
     const h=(pa.length()-R)*(1-v)+(pb.length()-R)*v;return pa.normalize().lerp(pb.normalize(),v).normalize().multiplyScalar(R+h);};
+  /* its outline: each side goes from A's corner to B's corner. shape 'taper' slants from one to the other; 'big' keeps the wider lot's width
+     all the way and 'small' the narrower one's, turning to the other lot's corner right at its wall. sharp (0..1): how hard the turns are */
+  const lo=Math.min(WA,dl+WB),hi=Math.max(0,dl),sh=f.sharp==null?(f.shape==='big'||f.shape==='small'?1:.5):f.sharp;let shape=f.shape||'taper';if(shape==='small'&&lo-hi<.5)shape='taper';
+  const rr=Math.max(.05/Math.max(.05,gap),(1-sh)*.9),win=sh>.5?Math.max(.04,1-(sh-.5)*2):1;
+  const tp=v=>{if(sh>.5)return Math.min(1,Math.max(0,(v-.5)/win+.5));const e=v*v*(3-2*v);return e+(v-e)*sh*2;};
+  const side=(a,b,m)=>v=>{v=Math.min(1,Math.max(0,v));if(shape==='taper')return a+(b-a)*tp(v);
+    const arc=(c,x)=>x>=rr?m:c+(m-c)*Math.sqrt(Math.max(0,1-(1-x/rr)**2));return Math.abs(a-m)>1e-6?arc(a,v):Math.abs(b-m)>1e-6?arc(b,1-v):m;};
+  const big=shape==='big';S.sL=side(0,dl,big?Math.min(0,dl):Math.max(0,dl));S.sR=side(WA,dl+WB,big?Math.max(WA,dl+WB):Math.min(WA,dl+WB));S.uneven=Math.abs(dl)>.05||Math.abs(dl+WB-WA)>.05;
+  /* where to put corner points: evenly along the gap, closer together where the outline turns */
+  {const V=new Set(),add=v=>{if(v>=0&&v<=1)V.add(+v.toFixed(5));},N=Math.max(4,Math.ceil(gap/.35));for(let k=0;k<=N;k++)add(k/N);
+    if(S.uneven){if(shape==='taper'){add(.5-win/2);add(.5+win/2);if(sh<.5)for(let k=1;k<16;k++)add(k/16);}else for(let k=0;k<=9;k++){const x=rr*(1-Math.cos(k/9*Math.PI/2));add(x);add(1-x);}}
+    S.vs=[...V].sort((x,y)=>x-y);}
+  S.lim=[Math.min(0,dl),Math.max(WA,dl+WB)];const mid=(S.lim[0]+S.lim[1])/2;S.gapAt=Y=>S.base(mid,0,Y).distanceTo(S.base(mid,1,Y));
+  /* a point of the filling: u runs from one open side to the other (0..1) */
+  S.at=(u,v,Y)=>{const l=S.sL(v);return S.base(l+(S.sR(v)-l)*u,v,Y);};
   S.hAt=(u,v,Y)=>S.at(u,v,Y).length()-R;S.top=(S.levels[S.levels.length-1]+1)*WALL_H;
-  /* gnomonic projection onto a plane at the middle, where the filling is a plain quadrilateral, for "where am I in it" */
+  /* the two open sides as lines in metres (s, t = v × gap), for bumping into them */
+  S.gm=Math.max(.3,S.gapAt(1));S.side=[S.sL,S.sR].map(fn=>S.vs.map(v=>[fn(v),v*S.gm]));
+  /* gnomonic projection onto a plane at the middle, where the sheet is a plain quadrilateral, for "where am I in it" */
   const c=S.at(.5,.5,0).normalize(),e1=new V3().crossVectors(c,Math.abs(c.y)<.9?new V3(0,1,0):new V3(1,0,0)).normalize(),e2=new V3().crossVectors(c,e1);
-  S.pr=d=>{const k=d.dot(c);return k<=0?null:[d.dot(e1)/k,d.dot(e2)/k];};S.q=[S.pr(S.at(0,0,0).normalize()),S.pr(S.at(1,0,0).normalize()),S.pr(S.at(0,1,0).normalize()),S.pr(S.at(1,1,0).normalize())];
+  S.pr=d=>{const k=d.dot(c);return k<=0?null:[d.dot(e1)/k,d.dot(e2)/k];};S.quad=Y=>[[0,0],[1,0],[0,1],[1,1]].map(([i,v])=>S.pr(S.base(S.lim[i],v,Y).normalize()));S.q=S.quad(0);
+  /* sheet position [0..1 across the limits, v] → [u between the open sides, v, s in metres] */
+  S.toU=q=>{if(!q)return null;const x=S.lim[0]+(S.lim[1]-S.lim[0])*q[0],l=S.sL(q[1]),r=S.sR(q[1]);return[(x-l)/Math.max(.02,r-l),q[1],x];};
   return S;}
+/* nearest point on a connector's open sides from (s, t): {d, side, k (segment), f (0..1 along it)} */
+function fillNear(S,q,t,endsOnly){let best=null;S.side.forEach((L,sd)=>{for(let k=0;k+1<L.length;k++){const[a,b]=L[k],[c,e]=L[k+1],x=c-a,y=e-b,m=x*x+y*y;if(m<1e-9)continue;let g=((q-a)*x+(t-b)*y)/m;if(endsOnly&&(Math.abs(y)>Math.abs(x)||g<0||g>1))continue;g=Math.min(1,Math.max(0,g));
+    const d=Math.hypot(q-a-x*g,t-b-y*g);if(!best||d<best.d)best={d,side:sd,k,f:g,v:(b+y*g)/S.gm,s:a+x*g};}});return best;}
 /* inverse bilinear (a quad's u,v from a point), after Inigo Quilez */
 function invBilin(p,Q){const[a,b,d,cc]=Q,e=[b[0]-a[0],b[1]-a[1]],f=[d[0]-a[0],d[1]-a[1]],g=[a[0]-b[0]+cc[0]-d[0],a[1]-b[1]+cc[1]-d[1]],h=[p[0]-a[0],p[1]-a[1]],cr=(x,y)=>x[0]*y[1]-x[1]*y[0];
   const k2=cr(g,f),k1=cr(e,f)+cr(h,g),k0=cr(h,e);let v;if(Math.abs(k2)<1e-9)v=-k0/k1;else{const w=k1*k1-4*k0*k2;if(w<0)return null;const r=Math.sqrt(w);v=(-k1-r)/(2*k2);if(v<0||v>1)v=(-k1+r)/(2*k2);}
   const den=e[0]+g[0]*v,den2=e[1]+g[1]*v,u=Math.abs(den)>Math.abs(den2)?(h[0]-f[0]*v)/den:(h[1]-f[1]*v)/den2;return[u,v];}
-function fillUV(S,d){const p=S.pr(d);return p?invBilin(p,S.q):null;}
+function fillUV(S,d){const p=S.pr(d);return p&&!S.q.some(q=>!q)?S.toU(invBilin(p,S.q)):null;}
 /* where you are on a connector at radial height y: its ends and sides stand along the houses' verticals, so the spot over the ground shifts as you rise */
 const cl01=x=>Math.min(1.2,Math.max(-.2,x));
 function fillUVy(S,d,y){if(y==null||!isFinite(y))return fillUV(S,d);const p=S.pr(d);if(!p)return null;
   /* measure against the connector's outline at your own height: two flat lots on a round planet meet at an angle, so a
      connector can be a wedge only centimetres wide at the floor but metres wide higher up */
-  let Y=y-S.hAt(.5,.5,0),uv=null;
-  for(let k=0;k<5;k++){const Q=[[0,0],[1,0],[0,1],[1,1]].map(([u,v])=>S.pr(S.at(u,v,Y).normalize()));if(Q.some(q=>!q))return null;
-    uv=invBilin(p,Q);if(!uv||!isFinite(uv[0])||!isFinite(uv[1]))return null;
+  let Y=y-S.hAt(.5,.5,0),uv=null,q=null;
+  for(let k=0;k<5;k++){const Q=S.quad(Y);if(Q.some(q=>!q))return null;
+    q=invBilin(p,Q);uv=q&&S.toU(q);if(!uv||!isFinite(uv[0])||!isFinite(uv[1]))return null;
     const dY=y-S.hAt(cl01(uv[0]),cl01(uv[1]),Y);Y+=dY;if(Math.abs(dY)<1e-4)break;}
   return uv;}
-function fillMesh(S,f,ghostMat){/* in the editor's cut-away view, match the houses: only up to the level you're on, walls cut low */
-  const cut=!fp&&cutaway&&viewMode==='down',topY=cut?Math.min(S.top,lvl*WALL_H+.7):S.top,lv=cut?S.levels.filter(l=>l<=lvl):S.levels;
-  const g=new THREE.Group(),NU=Math.max(2,Math.ceil(S.at(0,0,0).distanceTo(S.at(1,0,0))/1.5)),NV=Math.max(4,Math.ceil(S.gap/.35));
-  const sheet=(Y,mat,down)=>{const pos=[],uv=[],idx=[];for(let i=0;i<=NU;i++)for(let j=0;j<=NV;j++){const p=S.at(i/NU,j/NV,Y);pos.push(p.x,p.y,p.z);uv.push(i/NU*S.at(0,0,0).distanceTo(S.at(1,0,0))/2,j/NV*S.gap/2);}
-    for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const a=i*(NV+1)+j,b=a+NV+1;if(down)idx.push(a,a+1,b,b,a+1,b+1);else idx.push(a,b,a+1,b,b+1,a+1);}
-    const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));ge.setIndex(idx);ge.computeVertexNormals();
-    const m=new THREE.Mesh(ge,ghostMat||mat);g.add(m);return m;};
-  const fm=fillMat(FMATS[f.floor]||FMATS.oak,'f'+f.floor),WM=WMATS[f.wall]||WMATS.log,wm={body:fillMat(WM.body,'w'+f.wall),top:WM.top,bot:WM.bot};
-  /* floors are laid in tiles the size of a lot's (2 m), each its own floor style */
-  const LU=S.at(0,0,0).distanceTo(S.at(1,0,0)),nU=Math.max(1,Math.round(LU/T)),nV=Math.max(1,Math.round(S.gap/T)),sv=Math.max(2,Math.ceil(S.gap/nV/.35));
-  const tiles=(Y,lk)=>{for(let a=0;a<nU;a++)for(let b=0;b<nV;b++){const pos=[],uv=[],idx=[],su=2;
-      for(let i=0;i<=su;i++)for(let j=0;j<=sv;j++){const p=S.at((a+i/su)/nU,(b+j/sv)/nV,Y);pos.push(p.x,p.y,p.z);uv.push(i/su,j/sv);}
-      for(let i=0;i<su;i++)for(let j=0;j<sv;j++){const q=i*(sv+1)+j,r=q+sv+1;idx.push(q,r,q+1,r,r+1,q+1);}
-      const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));ge.setIndex(idx);ge.computeVertexNormals();
-      const tk=lk+'|'+a+'|'+b,st=f.tiles?.[tk]||f.floor,logT=!ghostMat&&st==='logf'&&LOGM.ready;
-      /* a split-log tile keeps its flat sheet, unseen, so you can still click it to repaint */
-      const m=new THREE.Mesh(ge,ghostMat||(logT?LOG_PICK:FMATS[st]||FMATS.oak));m.userData.tile=tk;g.add(m);if(logT)logFillTile(S,a,b,nU,nV,Y,g);}};
-  for(const l of lv){tiles(l*WALL_H+.04,l);sheet(l*WALL_H-.1,FILL_ROOF,true);}
-  if(topY>=S.top){tiles(S.top,'r');sheet(S.top-.08,FILL_ROOF,true);}
+function fillMesh(S,f){/* in the editor's cut-away view, match the houses: only up to the level you're on, walls cut low */
+  const cut=!fp&&cutaway&&viewMode==='down',topY=cut?Math.min(S.top,lvl*WALL_H+.7):S.top,lv=cut?S.levels.filter(l=>l<=lvl):S.levels,vs=S.vs;
+  const g=new THREE.Group(),NU=Math.max(2,Math.ceil((S.lim[1]-S.lim[0])/1.5)),put=(pos,uv,idx,mat)=>{const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));if(uv)ge.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));ge.setIndex(idx);ge.computeVertexNormals();
+      const m=new THREE.Mesh(ge,mat);m.userData.own=1;g.add(m);return m;};
+  const sheet=(Y,mat)=>{const pos=[],uv=[],idx=[],n=vs.length;for(let i=0;i<=NU;i++)for(const v of vs){const p=S.at(i/NU,v,Y);pos.push(p.x,p.y,p.z);uv.push(i/2,v*S.gm/2);}
+    for(let i=0;i<NU;i++)for(let j=0;j+1<n;j++){const a=i*n+j,b=a+n;idx.push(a,a+1,b,b,a+1,b+1);}return put(pos,uv,idx,mat);};
+  const WM=WMATS[f.wall]||WMATS.log,wm={body:fillMat(WM.body,'w'+f.wall),top:WM.top};
+  /* floors: the first lot's own 2 m tiles carried on across the gap (same size, same direction, same picture on each), cut off along the
+     connector's outline. f.turn lays them a quarter turn round */
+  const oA=[[0,-1],[1,0],[0,1],[-1,0]][f.a.edge],eA=S.eA,a0=S.a0;
+  const tiles=(Y,lk)=>{const G=Math.max(.02,S.gapAt(Y)),nV=Math.max(1,Math.ceil(G/T-.02)),A0=Math.floor(S.lim[0]/T+1e-3),A1=Math.ceil(S.lim[1]/T-1e-3);
+    for(let b=0;b<nV;b++){const v0=b*T/G,v1=b===nV-1?1:Math.min(1,(b+1)*T/G),V=[v0,...vs.filter(v=>v>v0+1e-4&&v<v1-1e-4),v1],E=V.map(v=>[S.sL(v),S.sR(v)]);
+      for(let a=A0;a<A1;a++){const x0=a*T,x1=x0+T,pos=[],uv=[],idx=[],gc=[a0[0]+eA[0]*(a+.5)+oA[0]*(b+.5),a0[1]+eA[1]*(a+.5)+oA[1]*(b+.5)].map(Math.floor);
+        for(let j=0;j+1<V.length;j++){let P=[[E[j][0],V[j]],[E[j][1],V[j]],[E[j+1][1],V[j+1]],[E[j+1][0],V[j+1]]];
+          for(const[lim,sg]of[[x0,1],[x1,-1]]){const o=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],ip=(p[0]-lim)*sg>=-1e-6,iq=(q[0]-lim)*sg>=-1e-6;if(ip)o.push(p);if(ip!==iq){const k=(lim-p[0])/(q[0]-p[0]);o.push([lim,p[1]+(q[1]-p[1])*k]);}}P=o;}
+          if(P.length<3)continue;/* a point in the middle of the tile keeps wide ones on the planet's curve */const n=pos.length/3,cx=P.reduce((q,p)=>q+p[0],0)/P.length,cv=P.reduce((q,p)=>q+p[1],0)/P.length;
+          for(const[q,v]of[[cx,cv],...P]){const w=S.base(q,v,Y);pos.push(w.x,w.y,w.z);const t=v*G/T,gi=a0[0]+eA[0]*q/T+oA[0]*t-gc[0],gj=a0[1]+eA[1]*q/T+oA[1]*t-gc[1];f.turn?uv.push(gj,1-gi):uv.push(gi,gj);}
+          for(let i=0;i<P.length;i++)idx.push(n,n+1+i,n+1+(i+1)%P.length);}
+        if(!idx.length)continue;
+        /* the top side up, whichever way round the two sides were picked */
+        {const p=k=>new V3(pos[idx[k]*3],pos[idx[k]*3+1],pos[idx[k]*3+2]),A=p(0);let nn=new V3().crossVectors(p(1).sub(A),p(2).sub(A));for(let k=3;k<idx.length&&nn.lengthSq()<1e-8;k+=3){const B=p(k);nn=new V3().crossVectors(p(k+1).sub(B),p(k+2).sub(B));}if(nn.dot(A)<0)for(let k=0;k<idx.length;k+=3)[idx[k+1],idx[k+2]]=[idx[k+2],idx[k+1]];}
+        const tk=lk+'|'+a+'|'+b,st=f.tiles?.[tk]||f.floor,logT=st==='logf'&&LOGM.ready;
+        /* a split-log tile keeps its flat sheet, unseen, so you can still click it to repaint */
+        const m=put(pos,uv,idx,logT?LOG_PICK:FMATS[st]||FMATS.oak);m.userData.tile=tk;if(logT)logFillTile(S,a,b,G,Y,g,(eA[0]!==0)!==!!f.turn);}}};
+  const under=fillMat(FILL_ROOF,'under');for(const l of lv){tiles(l*WALL_H+.04,l);sheet(l*WALL_H-.1,under);}
+  if(topY>=S.top){tiles(S.top,'r');sheet(S.top-.08,under);}
   /* the two open sides: walls from under the ground up to the roof, built on the same verticals as the two lots
      (blending from one to the other), so their edges meet the houses' corners all the way down */
-  if(!ghostMat&&f.wall==='logw'&&LOGM.ready){logFillWalls(S,g,topY>=S.top?S.top+.05:topY);wm.body=CHINK;}
-  for(const u of[0,1]){const pos=[],uv=[],idx=[],NH=6,TY=topY>=S.top?S.top+.05:topY,base=S.levels[0]*WALL_H;
-    for(let j=0;j<=NV;j++){const v=j/NV,d=S.at(u,v,0).normalize(),Yb=Math.min(groundH(d)-S.hAt(u,v,0),base)-1.4;
-      for(let k=0;k<=NH;k++){const Y=Yb+(TY-Yb)*k/NH,p=S.at(u,v,Y);pos.push(p.x,p.y,p.z);uv.push(v*S.gap/2,(Y-base)/WALL_H);}}
-    for(let j=0;j<NV;j++)for(let k=0;k<NH;k++){const a=j*(NH+1)+k,b=a+NH+1;idx.push(a,b,a+1,a+1,b,b+1);}
-    const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));ge.setIndex(idx);ge.computeVertexNormals();
-    const m=new THREE.Mesh(ge,ghostMat||wm.body);g.add(m);
-    if(!ghostMat){const TY=topY>=S.top?S.top+.05:topY,tp=[],ti=[];for(let j=0;j<=NV;j++){const v=j/NV,a=S.at(u,v,TY),b=S.at(u,v,TY-.08),o=S.at(u+(u?1:-1)*.03,v,TY-.04).sub(S.at(u,v,TY-.04));
-        for(const q of[a.clone().add(o),b.clone().add(o),a.clone().sub(o),b.clone().sub(o)])tp.push(q.x,q.y,q.z);}
-      for(let j=0;j<NV;j++){const a=j*4,b=a+4;ti.push(a,b,a+1,a+1,b,b+1, a+2,a+3,b+2,a+3,b+3,b+2, a,a+2,b,b,a+2,b+2);}
-      const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(tp,3));tg.setIndex(ti);tg.computeVertexNormals();g.add(new THREE.Mesh(tg,fillMat(wm.top,'t'+f.wall)));}}
+  if((f.wall==='logw'&&LOGM.ready)||(f.wall==='log'&&LOGC.ready)){logFillWalls(S,g,topY>=S.top?S.top+.05:topY,f.wall==='log'?LOGC:LOGM);wm.body=CHINK2();}
+  for(const u of[0,1]){const pos=[],uv=[],idx=[],NH=6,TY=topY>=S.top?S.top+.05:topY,base=S.levels[0]*WALL_H;let run=0,last=null;
+    for(const v of vs){const d=S.at(u,v,0).normalize(),Yb=Math.min(groundH(d)-S.hAt(u,v,0),base)-1.4,q=S.at(u,v,1);if(last)run+=q.distanceTo(last);last=q;
+      for(let k=0;k<=NH;k++){const Y=Yb+(TY-Yb)*k/NH,p=S.at(u,v,Y);pos.push(p.x,p.y,p.z);uv.push(run/2,(Y-base)/WALL_H);}}
+    for(let j=0;j+1<vs.length;j++)for(let k=0;k<NH;k++){const a=j*(NH+1)+k,b=a+NH+1;idx.push(a,b,a+1,a+1,b,b+1);}
+    put(pos,uv,idx,wm.body);
+    const tp=[],ti=[];S.side[u].forEach((q,j)=>{const v=vs[j],a=S.at(u,v,TY),b=S.at(u,v,TY-.08),J=Math.min(j,vs.length-2),A=S.at(u,vs[J],TY),D=S.at(u,vs[J+1],TY).sub(A).normalize(),o=new V3().crossVectors(D,a.clone().normalize()).multiplyScalar(.03);
+        for(const q of[a.clone().add(o),b.clone().add(o),a.clone().sub(o),b.clone().sub(o)])tp.push(q.x,q.y,q.z);});
+    for(let j=0;j+1<vs.length;j++){const a=j*4,b=a+4;ti.push(a,b,a+1,a+1,b,b+1, a+2,a+3,b+2,a+3,b+3,b+2, a,a+2,b,b,a+2,b+2);}
+    put(tp,null,ti,fillMat(wm.top,'t'+f.wall));}
   return g;}
+let CHINK_D=null;const CHINK2=()=>CHINK_D||(CHINK_D=(m=>{m.side=THREE.DoubleSide;return m;})(CHINK.clone()));
 const fillMats=new Map();function fillMat(base,key){if(!fillMats.has(key)){const m=base.clone();if(m.map){m.map=m.map.clone();m.map.wrapS=m.map.wrapT=THREE.RepeatWrapping;m.map.needsUpdate=true;}m.side=THREE.DoubleSide;fillMats.set(key,m);}return fillMats.get(key);}
 const fillShapes=new Map();
 /* the floor tool on a connector: lay the chosen floor on the tile you click (drag to do several) */
 function paintFill(o){const f=state.fills[o.userData.key],tk=o.userData.tile;if(!f||tk==null)return;if((f.tiles?.[tk]||f.floor)===floorStyle)return;
   f.tiles=f.tiles||{};f.tiles[tk]=floorStyle;rebuildFills();sfx('pick');}
-function rebuildFills(){fillG.clear();fillShapes.clear();if(!state)return;state.fills=state.fills||{};
+function rebuildFills(){fillG.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});fillG.clear();fillShapes.clear();if(!state)return;state.fills=state.fills||{};
   for(const[id,f]of Object.entries(state.fills)){const S=fillShape(f);if(!S)continue;fillShapes.set(id,S);
     /* an older ground-floor connector may sit on top of crops or rocks: clear them once (placed things go to storage) */
     if(f.levels.includes(0)&&!f.clr){f.clr=1;let moved=0;for(const[k,it]of Object.entries(state.items)){if(it.lot||it.type==='wreck'||!it.p)continue;const uv=fillUV(S,new V3(...it.p).normalize());if(!uv||uv[0]<-.05||uv[0]>1.05||uv[1]<-.05||uv[1]>1.05)continue;if(!isWild(it)){stash(it.type);moved++;}delete state.items[k];removeObj('items',k);}
@@ -136,26 +168,37 @@ function fillSurfaces(d){const out=[];for(const S of fillShapes.values()){
     for(const Y of[...S.levels.map(l=>l*WALL_H+.04),S.top]){let uv=fillUVy(S,d,S.hAt(.5,.5,Y));if(!uv)continue;
       for(let k=0;k<2;k++){const n=fillUVy(S,d,S.hAt(cl01(uv[0]),cl01(uv[1]),Y));if(!n)break;uv=n;}
       if(uv[0]<-.01||uv[0]>1.01||uv[1]<0||uv[1]>1)continue;out.push(S.hAt(uv[0],uv[1],Y));}}return out;}
-function fillPen(d,y){for(const S of fillShapes.values()){const uv=fillUVy(S,d,y<-1e8?0:y);if(!uv||uv[1]<-.02||uv[1]>1.02)continue;const L=S.at(0,uv[1],0).distanceTo(S.at(1,uv[1],0));
-    for(const u of[0,1]){const dist=Math.abs(uv[0]-u)*L;if(dist<.32&&y<S.hAt(u,uv[1],S.top)-.05)return .32-dist+.01;}}return 0;}
-function fillCross(p0,p1,y){for(const S of fillShapes.values()){const a=fillUVy(S,p0,y),b=fillUVy(S,p1,y);if(!a||!b)continue;
-    for(const u of[0,1]){if((a[0]-u)*(b[0]-u)>=0)continue;const t=(a[0]-u)/(a[0]-b[0]),v=a[1]+(b[1]-a[1])*t;if(v<-.02||v>1.02)continue;if(y<S.hAt(u,v,S.top)-.05)return true;}}return false;}
+function fillPen(d,y){for(const S of fillShapes.values()){const uv=fillUVy(S,d,y<-1e8?0:y),pad=.4/S.gm;if(!uv||uv[1]<-pad||uv[1]>1+pad)continue;
+    /* beyond its two ends only the walls that run across count (a wide connector closed off beside a narrow lot) */
+    const N=fillNear(S,uv[2],uv[1]*S.gm,uv[1]<-.02||uv[1]>1.02);if(N&&N.d<.32&&y<S.hAt(N.side,N.v,S.top)-.05)return .32-N.d+.01;}return 0;}
+function fillCross(p0,p1,y){for(const S of fillShapes.values()){const a=fillUVy(S,p0,y),b=fillUVy(S,p1,y);if(!a||!b)continue;const x0=a[2],y0=a[1]*S.gm,x1=b[2],y1=b[1]*S.gm,cr=(ax,ay,bx,by,cx,cy)=>(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+    for(let u=0;u<2;u++){const L=S.side[u];for(let k=0;k+1<L.length;k++){const[p,q]=L[k],[r,t]=L[k+1];if(cr(x0,y0,x1,y1,p,q)*cr(x0,y0,x1,y1,r,t)<0&&cr(p,q,r,t,x0,y0)*cr(p,q,r,t,x1,y1)<0&&y<S.hAt(u,(q+t)/2/S.gm,S.top)-.05)return true;}}}return false;}
 
 /* the connector panel: which levels, which floor, which walls */
-function fillArea(S){return S.at(0,0,0).distanceTo(S.at(1,0,0))*(S.at(0,0,0).distanceTo(S.at(0,1,0))+S.at(1,0,0).distanceTo(S.at(1,1,0)))/2;}
+function fillArea(S){let A=0;for(let k=0;k+1<S.vs.length;k++){const w=v=>S.sR(v)-S.sL(v);A+=(w(S.vs[k])+w(S.vs[k+1]))/2*(S.vs[k+1]-S.vs[k]);}return A*S.gapAt(0);}
 const fillCost=f=>{const S=fillShape(f);return S?Math.ceil(fillArea(S)*f.levels.length*FILL_PRICE):0;};
 function openFillPanel(f,id){fillEdit={f:JSON.parse(JSON.stringify(f)),id};renderFillPanel();$('fillPanel').hidden=false;}
-function closeFillPanel(){fillEdit=null;$('fillPanel').hidden=true;clearGhost();hoverKey='~';}
+function closeFillPanel(){fillEdit=null;for(const c of fillG.children)c.visible=true;$('fillPanel').hidden=true;clearGhost();hoverKey='~';}
 function renderFillPanel(){const E=fillEdit;if(!E)return;const f=E.f,n=maxLv(),old=E.id?fillCost(state.fills[E.id]):0,cost=Math.max(0,fillCost(f)-old);
   const lv=[...Array(n).keys()].map(l=>`<button data-l="${l}" class="${f.levels.includes(l)?'on':''}" aria-pressed="${f.levels.includes(l)}">${l+1}</button>`).join('')+`<button data-l="all" class="${f.levels.length===n?'on':''}">All</button>`;
   const fl=FLOORS.filter(x=>x.th===theme).map(x=>`<button data-f="${x.id}" class="${f.floor===x.id?'on':''}" title="${x.name}" aria-label="${x.name}" style="background-image:url(${x.icon})"></button>`).join('');
   const wl=WALLS.filter(x=>x.th===theme).map(x=>`<button data-w="${x.id}" class="${f.wall===x.id?'on':''}" title="${x.name}" aria-label="${x.name}" style="${x.icon}"></button>`).join('');
   $('fillPanel').innerHTML=`<h3>Connector</h3><h4>Levels to fill</h4><div class="row">${lv}</div><h4>Floor</h4><div class="row">${fl}</div><h4>Walls</h4><div class="row">${wl}</div>
-    <div class="cost">${E.id?(cost?`Extra levels: ₵${fmt(cost)}`:'No extra cost'):`₵${fmt(cost)}`}</div><div class="acts2"><button id="fillOk">${E.id?'Save':'Build'}</button>${E.id?'<button id="fillDel">Remove</button>':''}<button id="fillNo">Cancel</button></div>`;
-  clearGhost();const S=fillShape(f);if(S){const g=fillMesh(S,f,state.credits<cost?ghostBad:ghostOk);g.traverse(o=>o.userData.disp=1);ghost.add(g);}}
+    <h4>Width</h4><div class="row fillW">${[['big','As wide as the bigger lot'],['small','As wide as the smaller lot'],['taper','From one width to the other']].map(([k,t])=>`<button data-shape="${k}" class="${(f.shape||'taper')===k?'on':''}" aria-pressed="${(f.shape||'taper')===k}">${FILL_ICON[k]}<span>${t}</span></button>`).join('')}</div>
+    <h4>Edges</h4><label class="fillS"><span>Soft curve</span><input id="fillSharp" type="range" min="0" max="1" step=".02" value="${f.sharp??(f.shape==='big'||f.shape==='small'?1:.5)}" aria-label="How sharp the edges are"><span>Sharp corner</span></label>
+    <div class="row"><button data-turn="1" class="fillT">↻ Turn the floor boards</button></div>
+    <div class="cost">${E.id?(cost?`Extra: ₵${fmt(cost)}`:'No extra cost'):`₵${fmt(cost)}`}</div><div class="acts2"><button id="fillOk">${E.id?'Save':'Build'}</button>${E.id?'<button id="fillDel">Remove</button>':''}<button id="fillNo">Cancel</button></div>`;
+  fillPreview();$('fillSharp').oninput=e=>{f.sharp=+e.target.value;cancelAnimationFrame(E.raf);E.raf=requestAnimationFrame(()=>{if(fillEdit!==E)return;fillPreview();fillCostShow();});};}
+/* the real connector as it will be (red glaze if you can't pay for it); while you edit one, the built one is hidden */
+function fillPreview(){const E=fillEdit;if(!E)return;clearGhost();for(const c of fillG.children)c.visible=!(E.id&&c.userData.key===E.id);const S=fillShape(E.f);if(S){const g=ghostReal(fillMesh(S,E.f),state.credits<fillDue(E));g.userData.disp=1;ghost.add(g);}}
+const fillDue=E=>Math.max(0,fillCost(E.f)-(E.id?fillCost(state.fills[E.id]):0));
+function fillCostShow(){const E=fillEdit,c=fillDue(E);$('fillPanel').querySelector('.cost').textContent=E.id?(c?`Extra: ₵${fmt(c)}`:'No extra cost'):`₵${fmt(c)}`;}
+const FILL_ICON=(I=>({big:I('M4 3h32v22H4z'),small:I('M12 3h16v22H12z'),taper:I('M4 3h32l-8 22H12z')}))(d=>`<svg viewBox="0 0 40 28" width="40" height="28" aria-hidden="true"><path d="M2 2h36M11 26h18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="${d}" fill="currentColor" opacity=".45"/></svg>`);
+
 $('fillPanel').addEventListener('click',e=>{const E=fillEdit;if(!E)return;const b=e.target.closest('button');if(!b)return;const f=E.f;
   if(b.dataset.l){if(b.dataset.l==='all')f.levels=[...Array(maxLv()).keys()];else{const l=+b.dataset.l;f.levels=f.levels.includes(l)?f.levels.filter(x=>x!==l):[...f.levels,l];if(!f.levels.length)f.levels=[l];}return renderFillPanel();}
   if(b.dataset.f){f.floor=b.dataset.f;delete f.tiles;return renderFillPanel();}if(b.dataset.w){f.wall=b.dataset.w;return renderFillPanel();}
+  if(b.dataset.shape){f.shape=b.dataset.shape;delete f.sharp;return renderFillPanel();}if(b.dataset.turn){f.turn=f.turn?0:1;return renderFillPanel();}
   if(b.id==='fillNo')return closeFillPanel();
   if(b.id==='fillDel'){begin();changed();state.credits+=Math.floor(fillCost(state.fills[E.id])/2);delete state.fills[E.id];closeFillPanel();rebuild();commit();return toast('Connector removed',true);}
   if(b.id==='fillOk'){const old=E.id?fillCost(state.fills[E.id]):0,cost=Math.max(0,fillCost(f)-old);if(state.credits<cost)return toast(`Not enough credits · ₵${fmt(cost)}`);

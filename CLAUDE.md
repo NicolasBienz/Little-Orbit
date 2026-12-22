@@ -232,6 +232,11 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   gets the same lamps (`uLmP/uLmC/uLmN`, `lampL` in 03). `LIT_LAMP` = [colour, strength, distance, height, flicker, x offset]
 - Placing things (05): `ghostReal` shows the real item (the user's rule: never a blue hologram), with a red glaze where it can't go. Walls/floors stay in hand after building.
   Clicking a selected thing again deselects it (`downSel`/`sameSel` in 06). Lots have only the stone edge (earth/log foundations removed at the user's request)
+- Connectors (10): `fillShape` lays them out as a sheet of lot A's own grid (`S.base(s metres, v, Y)`), cut to an outline `S.sL/S.sR(v)` (`f.shape` taper/big/small, `f.sharp` 0 soft … 1 square,
+  `f.turn` boards a quarter turn); `S.at(u,v,Y)` stays inside it. Collisions use the outline as lines (`fillNear`). Panel: `renderFillPanel`, live preview `fillPreview`
+- Windows can be stretched: `state.windows[key]` {type,w,h,x,y} (`winFit`), over neighbouring pieces of a straight wall (`winHoles` = openings in one piece; redraw with `wallRedraw`);
+  handles `WSEL`/`winHandles`/`winDrag*` (05). `winStretch` keeps frame bars their thickness
+- `lotSnap` false/'grid'/'mid' (middle to middle, `snapLotRec`, `lotCentre`). Removing water: `waterAt/openWaterPop/drainWater` (05), tool 'drain' or a click on the water; ₵5k, big lakes ₵20k
 - Parking: `rkparkMine(st)` (12q3) picks the bay for every landing. Hoverboard is an inventory tool (12u `boardRide/boardOff/boardPick`). Diary photos come from the sky copies (`diarySkyShot`)
 - Headless tests: hundreds of rendered frames in one evaluate fill SwiftShader's memory; stub `renderer.render` for logic tests
 - 13e lighting (`lightTick` before every composer render): sun shadow map (PCF soft, box round the focus sized from camera distance, texel

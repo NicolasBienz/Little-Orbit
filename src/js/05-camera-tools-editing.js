@@ -211,7 +211,7 @@ const clickable=()=>{const pn=pickPin();if(pn)return pn;const o=pickObj([groups.
 
 function updateHover(){
   if(fp||intro)return;
-  if(!pointer||drag?.type==='cam'||drag?.type==='pan'||drag?.type==='resize'||drag?.type==='lotmove'||drag?.type==='sofa')return;
+  if(!pointer||drag?.type==='cam'||drag?.type==='pan'||drag?.type==='resize'||drag?.type==='lotmove'||drag?.type==='sofa'||drag?.type==='winsize')return;
   aim(pointer);
   if((tool==='look'||tool==='pick')){canvas.style.cursor=tool==='pick'?((selLot&&pickArrow())||pickSofaArrow()?'grab':clickable()?'pointer':wallCursor()):'';hl.visible=marker.visible=foot.visible=false;return;}
   canvas.style.cursor='';
@@ -230,11 +230,12 @@ function updateHover(){
     if(k!==hoverKey){hoverKey=k;clearGhost();if(o)ghost.add(ghostify(o.clone(),true));}
     return;
   }
+  if(tool==='drain'){hl.visible=marker.visible=foot.visible=false;clearGhost();const d=pickSphere(),w=d&&waterAt(d);canvas.style.cursor=w?'pointer':'';const k=w?waterKey(w):'';if(k===hoverKey||popSel)return;hoverKey=k;waterShow(w);setHint(w?`${w.river!=null?'River':w.big?'Big lake':'Small lake'} · click to remove it for ₵${fmt(waterPrice(w))}`:'Point at a lake or a river');return;}
   if(tool==='lot'){
     const dir=drag?.type==='lotturn'?drag.dir:pickSphere();if(!dir||lvl){hideAll();return;}
     const k='L'+dir.toArray().map(x=>x.toFixed(3))+lotSize+lotRot;if(k===hoverKey)return;hoverKey=k;
     const rec=(r=>lotSnap?snapLotRec(r):r)({c:dir.toArray(),ex:exFor(dir).toArray(),w:lotSize,h:lotSize}),bad=!lotValid(rec)||state.credits<lotPrice(lotSize,lotSize);hover={rec,bad};
-    clearGhost();const g=slab(prepLot(rec),.05,bad?ghostBad:ghostOk,bad?ghostBad:ghostOk);g.userData.disp=1;ghost.add(g);hl.visible=marker.visible=foot.visible=false;return;
+    clearGhost();const g=slab(prepLot(rec),.05,bad?ghostBad:ghostOk,bad?ghostBad:ghostOk);g.userData.disp=1;ghost.add(g);if(lotSnap==='mid')lotMidLine(ghost);hl.visible=marker.visible=foot.visible=false;return;
   }
   if(tool==='select'){hl.visible=marker.visible=false;const dir=pickSphere();ringMat.color.set(0x19f0ff);
     if(drag?.type==='select'){if(dir)drag.b=dir;const S=selRect(drag.B,drag.b);selBoxShow(S);foot.visible=false;
@@ -311,8 +312,8 @@ const stored=t=>state.storage[t]||0;
 const priceOf=(kind,rec)=>kind==='walls'?(WALL_BY[rec.style]?.price||0):kind==='floors'?(FLOOR_BY[rec.style]?.price||0):(ITEM_BY[rec.type]?.price||0);
 function del(kind,key){
   clearGhost();hoverKey='';
-  if(kind==='windows'){const d=state.windows?.[key];if(!d)return;changed();stash(d.type);delete state.windows[key];removeObj('walls',key);if(state.walls[key])addObj('walls',key,state.walls[key]);commit();renderTray();return;}
-  if(kind==='doors'){const d=state.doors[key];if(!d)return;changed();if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[key];removeObj('walls',key);if(state.walls[key])addObj('walls',key,state.walls[key]);commit();renderTray();return;}
+  if(kind==='windows'){const d=state.windows?.[key];if(!d)return;changed();stash(d.type);delete state.windows[key];wallRedraw(key);commit();renderTray();return;}
+  if(kind==='doors'){const d=state.doors[key];if(!d)return;changed();if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[key];wallRedraw(key);commit();renderTray();return;}
   const rec=state[kind][key];if(!rec)return;changed();
   if(rec.bp)bpRefund(rec.bp);else if(kind==='items'){stash(rec.type);state.credits+=sofaExtra(rec);}else state.credits+=priceOf(kind,rec);
   if(kind==='items'&&SOFA.sel===key)sofaDeselect();
@@ -428,16 +429,27 @@ function showArrows(){
 /* moving a lot: everything on it is stored relative to the lot, so it all comes along */
 function moveRec(orig,g0,g1){const q=new THREE.Quaternion().setFromUnitVectors(g0,g1),c=new V3(...orig.c).normalize().applyQuaternion(q),ex=new V3(...orig.ex).applyQuaternion(q);
   ex.addScaledVector(c,-ex.dot(c)).normalize();return{...orig,c:c.toArray(),ex:ex.toArray()};}
+/* how lots line up while you place or drag them: freely, on the nearest lot's grid, or middle to middle with it */
+var LOT_SNAP_T={'':'Align lots: off',grid:'Align lots: edges',mid:'Align lots: middles'};
+function lotSnapNext(){lotSnap=!lotSnap?'grid':lotSnap==='grid'?'mid':false;try{localStorage.setItem('neon-orbit-lotsnap',lotSnap||'0');}catch(e){}hoverKey='~';toast(lotSnap==='mid'?'Lots line up middle to middle with the nearest lot':lotSnap?'Lots line up with the edges of the nearest lot':'Lots move freely');}
 /* optional alignment: snap to an imaginary grid lined up with the nearest other lot (same direction, edges on whole tiles) */
-function snapLotRec(rec,skip){let best=null,bd=1e9;const c=new V3(...rec.c).normalize();
-  for(const[id,F]of LF){if(id===skip)continue;const d=F.c.angleTo(c)*R;if(d<bd){bd=d;best=F;}}
-  if(!best||bd>40)return rec;const L=lotLocal(best,c);if(!L)return rec;
-  const X=Math.round((L.X-(rec.w-best.w)*T/2)/T)*T+(rec.w-best.w)*T/2,Z=Math.round((L.Z-(rec.h-best.h)*T/2)/T)*T+(rec.h-best.h)*T/2;
+function snapLotRec(rec,skip,mode=lotSnap){let best=null,bd=1e9;const c=new V3(...rec.c).normalize();lotMid=null;
+  for(const[id,F]of LF){if(id===skip)continue;const d=F.c.angleTo(c)*R-(mode==='mid'?Math.min(F.w,F.h)*T/2:0);if(d<bd){bd=d;best=F;}}
+  if(!best||bd>40)return rec;const L=lotLocal(best,c);if(!L)return rec;let X,Z;const hx=(rec.w+best.w)*T/2,hz=(rec.h+best.h)*T/2;
+  if(mode==='mid'){/* middle to middle: straight out from the side it's on, its middle on the other lot's middle line, a whole number of tiles apart */
+    const s=(v,h)=>(v<0?-1:1)*(h+Math.max(0,Math.round((Math.abs(v)-h)/T))*T);if(Math.abs(L.X)-hx>Math.abs(L.Z)-hz){X=s(L.X,hx);Z=0;}else{X=0;Z=s(L.Z,hz);}}
+  else{X=Math.round((L.X-(rec.w-best.w)*T/2)/T)*T+(rec.w-best.w)*T/2;Z=Math.round((L.Z-(rec.h-best.h)*T/2)/T)*T+(rec.h-best.h)*T/2;}
   const nc=best.c.clone().multiplyScalar(R).addScaledVector(best.ex,X).addScaledVector(best.ez,Z).normalize();
-  const q=new THREE.Quaternion().setFromUnitVectors(best.c,nc),ex=best.ex.clone().applyQuaternion(q);ex.addScaledVector(nc,-ex.dot(nc)).normalize();
+  const q=new THREE.Quaternion().setFromUnitVectors(best.c,nc),ex=best.ex.clone().applyQuaternion(q);ex.addScaledVector(nc,-ex.dot(nc)).normalize();if(mode==='mid')lotMid=[best.c.clone(),nc.clone()];
   return{...rec,c:nc.toArray(),ex:ex.toArray()};}
+/* the line through both middles, shown while lots line up middle to middle */
+let lotMid=null;function lotMidLine(g){if(!lotMid)return;const[a,b]=lotMid,P=[];for(let k=0;k<=16;k++)P.push(a.clone().lerp(b,k/16).normalize().multiplyScalar(R+.35));const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P),32,.06,6),moveMat);m.renderOrder=3;m.userData.disp=1;m.userData.own=1;g.add(m);
+  for(const e of[a,b]){const o=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),moveMat);o.position.copy(e).multiplyScalar(R+.35);o.renderOrder=3;o.userData.disp=1;o.userData.own=1;g.add(o);}}
+/* the selected lot, lined up with its nearest neighbour's middle (its menu's button) */
+function lotCentre(id){const L=state.lots[id],rec=snapLotRec(L,id,'mid');if(!L||!lotMid){return toast('There\'s no other lot near enough to line up with');}if(!lotValid(rec,id)){lotMid=null;return toast('No room there · something is in the way of lining up the middles');}
+  begin();changed();clearNature(rec);state.lots[id]=rec;rebuild();commit();selectLot(id);lotMidLine(arrows);lotMid=null;toast('Lined up middle to middle',true);}
 function lotMovePreview(d){const g1=pickSphere();if(!g1)return;let rec=moveRec(d.orig,d.g0,g1);if(lotSnap)rec=snapLotRec(rec,d.lot);d.rec=rec;d.ok=lotValid(rec,d.lot);
-  const now=performance.now();if(now-d.t<90)return;d.t=now;state.lots[d.lot]=rec;rebuild();showArrows();moveMat.color.set(d.ok?0xffd23f:0xff4040).multiplyScalar(1.3);}
+  const now=performance.now();if(now-d.t<90)return;d.t=now;state.lots[d.lot]=rec;rebuild();showArrows();if(lotSnap==='mid')lotMidLine(arrows);moveMat.color.set(d.ok?0xffd23f:0xff4040).multiplyScalar(1.3);}
 function lotMoveEnd(d){moveMat.color.set(0xffd23f).multiplyScalar(1.3);
   if(!d.rec||!d.ok){state.lots[d.lot]=d.orig;rebuild();showArrows();if(d.rec)toast('Lots need open, dry ground · keep clear of water, other lots and things');return;}
   state.lots[d.lot]=d.orig;begin();changed();clearNature(d.rec);state.lots[d.lot]=d.rec;rebuild();commit();showArrows();toast('Lot moved',true);}
@@ -470,7 +482,7 @@ function showWallSel(){wallSelG.clear();wallSelG.visible=true;if(!selWall)return
   handle(B0.clone().addScaledVector(along,.8).addScaledVector(up,.25),along.clone(),'end',arrowMat);
   handle(P((r.a+r.b)/2,L+.25),perp.clone(),'move',moveMat,true);}
 function pickWallArrow(){if(!selWall||!wallSelG.visible)return null;for(const h of ray.intersectObjects(wallSelG.children,true)){let a=h.object;while(a&&!a.userData.wside)a=a.parent;if(a)return a.userData.wside;}return null;}
-function wallSelTick(t){if(!selWall)return;if(!state.walls[selWall.key]){deselectWall();return;}
+function wallSelTick(t){if(WSEL.key){const w=state.walls[WSEL.key];if(!w||!state.windows?.[WSEL.key]||fp||wallCut(w))winDeselect();}if(!selWall)return;if(!state.walls[selWall.key]){deselectWall();return;}
   wsFill.opacity=.18+.12*(.5+.5*Math.sin(t*4.2));wsLine.opacity=.75+.25*(.5+.5*Math.sin(t*4.2));}
 function pickArrow(){for(const h of ray.intersectObjects(arrows.children,true)){let a=h.object;while(a&&!a.userData.side)a=a.parent;if(a)return a.userData.side;}return null;}
 /* the lot after moving one side by k tiles (negative shrinks); the centre slides so the other sides stay put */
@@ -522,10 +534,10 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
     const pp=$('pop');pp.hidden=false;pp.style.left=Math.min(x+14,innerWidth-pp.offsetWidth-8)+'px';pp.style.top=Math.min(y+14,innerHeight-pp.offsetHeight-8)+'px';
     $('pinName').oninput=e=>{pn.name=e.target.value.trim()||'Pin';commit();};return;}
   const sel={kind:o.userData.kind,key:o.userData.key},I=popInfo(sel);if(!I)return;popSel=sel;const{rec,def}=I;$('popT').textContent=def.name;
-  if(sel.kind==='items'&&def.stretch&&!rec.bp)sofaSelect(sel.key);else sofaDeselect();
+  if(sel.kind==='items'&&def.stretch&&!rec.bp)sofaSelect(sel.key);else sofaDeselect();if(sel.kind==='windows')winSelect(sel.key);else winDeselect();
   const pal=sel.kind!=='lots'&&def.colors,cur=pal?col(rec,pal):0;$('popC').hidden=!pal;
   $('popC').innerHTML=pal?pal.map(c=>`<button data-c="${c}" style="background:${hex(c)}" class="${c===cur?'on':''}" aria-label="Colour ${hex(c)}"></button>`).join(''):'';
-  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ₵${LOT_TILE} a tile</p><button data-p="rmlot" class="warnb">Remove lot</button>`;}
+  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ₵${LOT_TILE} a tile</p><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
   else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
   else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it in the world: walk up to it and click it. It can't be sold or stored. Drag it to move it.</p>`;}
   else if(rec.type==='rkpark'){$('popB').innerHTML=rkparkPop(sel,rec);rkparkPopWire(sel,rec);}
@@ -568,7 +580,57 @@ function freeBlocker(d,r,skip){for(const[k,it]of Object.entries(state.items)){if
 const _pcP=new V3(),_pcQ=new THREE.Quaternion();let popCamOn=false;
 function popCamCheck(){if(!popSel||fp){popCamOn=false;return;}
   if(!popCamOn){popCamOn=true;_pcP.copy(camera.position);_pcQ.copy(camera.quaternion);return;}
-  if(camera.position.distanceTo(_pcP)>.03*Math.max(1,cam.dist)||camera.quaternion.angleTo(_pcQ)>.01){popCamOn=false;closePop();}}
+  if(camera.position.distanceTo(_pcP)>.03*Math.max(1,cam.dist)||camera.quaternion.angleTo(_pcQ)>.01){popCamOn=false;closePop(true);}}
+/* ---------- a selected window: four corner arrows make it bigger or smaller keeping its shape, four side arrows make it wider or taller
+   (the opposite side stays where it is). It can grow over the neighbouring pieces of the same straight wall ---------- */
+const WSEL={key:null,g:new THREE.Group(),L:null};scene.add(WSEL.g);const winArrM=arrowMat.clone(),winArrC=arrowMat.clone();winArrC.color.set(0xffd23f).multiplyScalar(1.3);winArrM.side=winArrC.side=THREE.DoubleSide;
+function winDeselect(){WSEL.key=null;WSEL.g.clear();}
+function winSelect(key){WSEL.key=key;winHandles();}
+function winHandles(){const k=WSEL.key,G=WSEL.g;G.clear();const rec=k&&state.walls[k],win=k&&state.windows?.[k];if(!rec||!win||wallCut(rec)||fp){WSEL.key=null;return;}
+  const f=winFit(rec,win),fr=winFrameAt(rec);G.position.copy(fr.position);G.quaternion.copy(fr.quaternion);G.updateMatrixWorld(true);
+  /* on the side of the wall you're looking from */const z=G.worldToLocal(camera.position.clone()).z>=0?.24:-.24;
+  const bar=(x0,y0,x1,y1)=>{const L=Math.hypot(x1-x0,y1-y0),m=new THREE.Mesh(BOXG,wsLine);m.scale.set(L,.025,.025);m.position.set((x0+x1)/2,(y0+y1)/2,z);m.rotation.z=Math.atan2(y1-y0,x1-x0);m.renderOrder=3;G.add(m);};
+  const x0=f.x-f.w/2-.05,x1=f.x+f.w/2+.05,y0=f.y-.05,y1=f.y+f.h+.05;bar(x0,y0,x1,y0);bar(x0,y1,x1,y1);bar(x0,y0,x0,y1);bar(x1,y0,x1,y1);
+  for(const sx of[-1,0,1])for(const sy of[-1,0,1]){if(!sx&&!sy)continue;const a=new THREE.Group(),m=sx&&sy?winArrC:winArrM,o=.02;a.position.set(sx?(sx>0?x1+o:x0-o):(x0+x1)/2,sy?(sy>0?y1+o:y0-o):(y0+y1)/2,z);a.rotation.z=Math.atan2(sy,sx);
+    const b=new THREE.Mesh(BOXG,m);b.scale.set(.16,.05,.05);a.add(b);for(const s of[-1,1]){const c=new THREE.Mesh(CONE,m);c.scale.set(.085,.15,.085);c.rotation.z=-s*Math.PI/2;c.position.x=s*.13;a.add(c);}
+    /* a bigger, unseen target to grab */const hit=new THREE.Mesh(BOXG,WIN_HIT);hit.scale.set(.42,.24,.12);a.add(hit);a.userData.ws=[sx,sy];a.traverse(q=>q.renderOrder=4);G.add(a);}}
+const WIN_HIT=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,depthTest:false});
+function pickWinArrow(){if(!WSEL.key)return null;for(const h of ray.intersectObjects(WSEL.g.children,true)){let a=h.object;while(a&&!a.userData.ws)a=a.parent;if(a)return a.userData.ws;}return null;}
+function winPoint(){const G=WSEL.g,n=new V3(0,0,1).applyQuaternion(G.quaternion),p=ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(n,G.position),new V3());return p&&G.worldToLocal(p);}
+function winDragStart(ws){const k=WSEL.key,rec=state.walls[k],win=state.windows[k],p=winPoint();if(!rec||!win||!p)return null;const f=winFit(rec,{...win,w:win.w??WIN_BY[win.type].w});
+  return{type:'winsize',key:k,ws,p0:p,f0:f,orig:{...win},snap:snapState(),t:0};}
+function winDragMove(d){const p=winPoint();if(!p)return;const f=d.f0,[sx,sy]=d.ws,sn=v=>Math.round(v*20)/20,win=state.windows[d.key];let w=f.w,h=f.h,x=f.x,y=f.y;const dx=(p.x-d.p0.x)*sx,dy=(p.y-d.p0.y)*sy;
+  /* the room there is on the side(s) being pulled */const mw=sx>0?f.hi-(f.x-f.w/2):sx<0?f.x+f.w/2-f.lo:f.w,mh=sy>0?f.top-f.y:sy<0?f.y+f.h-.13:f.h;
+  if(sx&&sy){let k=1+(dx*f.w+dy*f.h)/(f.w*f.w+f.h*f.h);k=Math.max(WIN_MIN/Math.min(f.w,f.h),Math.min(k,mw/f.w,mh/f.h));w=f.w*k;h=f.h*k;}
+  else if(sx)w=Math.max(WIN_MIN,Math.min(mw,sn(f.w+dx)));else h=Math.max(WIN_MIN,Math.min(mh,sn(f.h+dy)));
+  if(sx)x=f.x+sx*(w-f.w)/2;if(sy<0)y=f.y+f.h-h;d.moved=true;const r=v=>+v.toFixed(3);Object.assign(win,{w:r(w),h:r(h),x:r(x),y:r(y)});setHint(`Window · ${w.toFixed(2)} m wide · ${h.toFixed(2)} m tall`);
+  const now=performance.now();if(now-d.t<50)return;d.t=now;wallRedraw(d.key);winHandles();}
+function winDragEnd(d){setHint();if(d.moved){pending=d.snap;changed();wallRedraw(d.key);commit();}winHandles();
+  /* its storage and sell buttons come back once you let go */const w=state.windows[d.key];if(w){popSel={kind:'windows',key:d.key};popCamOn=false;objIcons(popSel,WIN_BY[w.type],w);}}
+/* ---------- filling in a lake or a river ---------- */
+const WATER_SMALL=5000,WATER_BIG=20000,waterHi=new THREE.Group();scene.add(waterHi);
+/* the water at a spot: a river, or a lake with every lake that runs into it (they look like one) */
+function waterAt(d){const W=state.water;if(!W||waterDist(d)>=0)return null;const one=(l,r)=>({lakes:l,rivers:r});let best=null,bd=0;
+  W.lakes.forEach((L,i)=>{const q=waterDist(d,one([L],[]));if(q<bd){bd=q;best=i;}});
+  if(best==null){let r=null;W.rivers.forEach((v,i)=>{const q=waterDist(d,one([],[v]));if(q<bd){bd=q;r=i;}});return r==null?null:{river:r,lakes:[],big:false};}
+  const S=new Set([best]),c=i=>new V3(...W.lakes[i].slice(0,3)).normalize();for(let go=true;go;){go=false;W.lakes.forEach((L,i)=>{if(!S.has(i)&&[...S].some(j=>c(i).angleTo(c(j))*R<L[3]+W.lakes[j][3])){S.add(i);go=true;}});}
+  const l=[...S];return{river:null,lakes:l,big:Math.max(...l.map(i=>W.lakes[i][3]))>=BIG_LAKE};}
+const waterPrice=w=>w.big?WATER_BIG:WATER_SMALL,waterKey=w=>w.river!=null?'r'+w.river:'l'+w.lakes.slice().sort().join();
+const waterHiM=new THREE.MeshBasicMaterial({color:0xffd23f,depthTest:false,transparent:true,opacity:.9});
+/* a bright line all round it */
+function waterShow(w){waterHi.traverse(m=>m.geometry&&m.geometry.dispose());waterHi.clear();if(!w)return;const W=state.water,tube=(P,closed)=>{if(P.length<3)return;const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map(p=>p.multiplyScalar(R+.12)),closed),P.length*2,.07,5,closed),waterHiM);m.renderOrder=3;waterHi.add(m);};
+  if(w.river!=null){const v=W.rivers[w.river],n=v.length,A=[],B=[];for(let i=0;i<n;i+=Math.max(1,Math.floor(n/60))){const p=new V3(v[i][0],v[i][1],v[i][2]).normalize(),a=v[Math.max(0,i-1)],b=v[Math.min(n-1,i+1)],t=new V3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),s=new V3().crossVectors(p,t).normalize().multiplyScalar(v[i][3]/R);A.push(p.clone().add(s).normalize());B.push(p.clone().sub(s).normalize());}tube([...A,...B.reverse()],true);return;}
+  for(const i of w.lakes){const L=W.lakes[i],c=new V3(L[0],L[1],L[2]).normalize(),[e1,e2]=basisAt(c),P=[],O={lakes:[L],rivers:[]},rest={lakes:w.lakes.filter(j=>j!==i).map(j=>W.lakes[j]),rivers:[]};let seg=[];
+    for(let k=0;k<72;k++){const a=k/72*2*Math.PI,ax=e1.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2,Math.sin(a));let lo=0,hi=L[3]*1.8/R;for(let q=0;q<14;q++){const m=(lo+hi)/2;if(waterDist(c.clone().applyAxisAngle(ax,m),O)<0)lo=m;else hi=m;}
+      const p=c.clone().applyAxisAngle(ax,lo);P.push(rest.lakes.length&&waterDist(p,rest)<-.05?null:p);}
+    if(P.every(Boolean)){tube(P,true);continue;}const s=P.indexOf(null);for(let k=1;k<=P.length;k++){const p=P[(s+k)%P.length];if(p)seg.push(p);else{tube(seg,false);seg=[];}}tube(seg,false);}}
+function openWaterPop(d,x,y){const w=waterAt(d);if(!w)return false;if(state.visit||storeHere())return false;closePop();popSel={kind:'water',key:waterKey(w),w};waterShow(w);
+  $('popT').textContent=w.river!=null?'River':w.big?'Big lake':'Small lake';$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 6px;font-size:13px;color:var(--mut)">Fill it in with earth and grass. Bridges and things you built stay.</p><button data-p="drain" class="warnb">Remove it · ₵${fmt(waterPrice(w))}</button>`;
+  const p=$('pop');p.hidden=false;p.style.left=Math.max(8,Math.min(x+14,innerWidth-p.offsetWidth-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';return true;}
+function drainWater(w){const cost=waterPrice(w),W=state.water,what=w.river!=null?'River':'Lake';if(state.credits<cost)return toast(`Not enough credits · filling it in costs ₵${fmt(cost)}`);begin();changed();state.credits-=cost;
+  if(w.river!=null)W.rivers.splice(w.river,1);else W.lakes=W.lakes.filter((L,i)=>!w.lakes.includes(i));
+  /* a rocket that was floating there now stands on the ground */for(const it of Object.values(state.items))if(it.type==='wreck'&&!it.land&&it.p&&waterDist(new V3(...it.p).normalize())>0){it.land=1;delete it.float;}
+  rebuild();commit();sfx('built');toast(`${what} filled in · ₵${fmt(cost)}`,true);}
 const OI={el:null,sel:null};
 function objIcons(sel,def,rec){if(!OI.el){OI.el=document.createElement('div');OI.el.id='objIcons';OI.el.setAttribute('role','toolbar');OI.el.setAttribute('aria-label','Object actions');document.body.appendChild(OI.el);
     OI.el.addEventListener('pointerdown',e=>e.stopPropagation());
@@ -601,9 +663,10 @@ function rotateItem(key){const rec=state.items[key],def=rec&&ITEM_BY[rec.type];i
     state.items[nk]=n;addObj('items',nk,n);commit();sfx('pick');if(SOFA.sel===key)sofaSelect(nk);return nk;}
   begin();{const up=new V3(...rec.p).normalize(),f=rec.f?new V3(...rec.f):basisAt(up)[0];f.applyAxisAngle(up,-Math.PI/4);f.addScaledVector(up,-f.dot(up)).normalize();rec.f=f.toArray();}
   changed();removeObj('items',key);addObj('items',key,rec);commit();sfx('pick');return key;}
-function closePop(){sofaDeselect();objIcons(null);if(!popSel)return;$('pop').hidden=true;popSel=null;}
+function closePop(cam){sofaDeselect();if(!cam)winDeselect();waterShow(null);objIcons(null);if(!popSel)return;$('pop').hidden=true;popSel=null;}
 $('pop').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!popSel)return;
+  if(popSel.kind==='water'){if(b.dataset.p==='drain'){const w=popSel.w;closePop();drainWater(w);}return;}
   if(popSel.kind==='sel'){if(b.dataset.p==='copy'&&selArea){const c=makeClip(selArea);if(!c.lots.length&&!c.items.length){toast('Nothing in that area to copy');}else{clip=c;try{localStorage.setItem(CKEY,JSON.stringify(clip));}catch(err){}toast('Copied · choose Paste in any world',true);renderTray();}}
     selArea=null;foot.visible=false;selBoxShow(null);closePop();return;}const sel=popSel,I=popInfo(sel);if(!I)return closePop();const{rec,def}=I;
   if(b.dataset.c){begin();changed();rec.color=+b.dataset.c;if(sel.kind==='items'){removeObj('items',sel.key);addObj('items',sel.key,rec);}else{removeObj('walls',sel.key);addObj('walls',sel.key,state.walls[sel.key]);}
@@ -613,13 +676,15 @@ $('pop').addEventListener('click',e=>{
   if(p==='rmpin'){closePop();removePin(sel.key);toast('Pin removed');return;}
   if(p==='pin'){closePop();const d=objDir(sel);if(d)addPin(d,sel.kind==='lots'?'Lot':popInfo(sel)?.def?.name);return;}
   if(p==='col'||p==='row'){growLot(sel.key,p==='col');const o=objs.lots.get(sel.key);if(o)openPop(o,parseFloat($('pop').style.left)-14,parseFloat($('pop').style.top)+24);return;}
+  if(p==='lotmid'){closePop();lotCentre(sel.key);return;}
+  if(p==='snapmode'){lotSnapNext();b.textContent=LOT_SNAP_T[lotSnap||''];return;}
   if(p==='rmlot'){if(!armed2(b,'Sure? Click again'))return;closePop();removeLot(sel.key);return;}
   closePop();
   if(p==='alien'){hireAlien(sel.kind,sel.key);return;}
   if(p==='cancelbp'){begin();del(sel.kind,sel.key);toast('Blueprint removed · materials you added are back in your inventory',true);return;}
   if(p==='store'){begin();del(sel.kind,sel.key);toast(`${def.name} put in storage`,true);}
   else if(p==='sell'){const half=Math.floor(def.price/2)+(sel.kind==='items'?sofaExtra(state.items[sel.key]):0);begin();changed();if(SOFA.sel===sel.key)sofaDeselect();
-    if(sel.kind==='items'){delete state.items[sel.key];removeObj('items',sel.key);}else{if(sel.kind==='windows')delete state.windows[sel.key];else delete state.doors[sel.key];removeObj('walls',sel.key);if(state.walls[sel.key])addObj('walls',sel.key,state.walls[sel.key]);}
+    if(sel.kind==='items'){delete state.items[sel.key];removeObj('items',sel.key);}else{if(sel.kind==='windows')delete state.windows[sel.key];else delete state.doors[sel.key];wallRedraw(sel.key);}
     state.credits+=half;commit();toast(`Sold ${def.name} · +₵${fmt(half)}`,true);}
 });
 
