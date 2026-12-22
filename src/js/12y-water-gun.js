@@ -1,26 +1,74 @@
 /* ---------- the water shot: right click while walking (hold it to keep firing) ----------
-   The player's glove snaps up into a finger gun (the user's own model, blender/fingergun from models/hands/finger_gun.glb),
-   and each shot kicks it up and back with a cartoon squash, flings a wobbly blob of water from the fingertip and goes
+   The player's glove snaps up into a finger gun (the user's own pointing glove, models/glove_point.glb: index finger out, thumb up),
+   and each shot kicks it up about the wrist with a cartoon squash, the thumb dropping like a hammer, flings a wobbly blob of water from the fingertip and goes
    "pew-bloop". The blobs fly where you aim (a little drop on the way), leave a dribble of droplets, and burst into a splash
    (droplets and a spreading splat) on whatever they hit. Any held tool tucks away while the finger gun is out; it comes back
-   a moment after the last shot. In third person the blob leaves from the character's right hand. Right click on the
+   a moment after the last shot. In third person (and for other players, st.gun) his right arm comes up with the same
+   pointing hand and the blob leaves from its fingertip. Right click on the
    rocket still opens its storage.
    Enemies (none yet): push {pos:()=>world V3, r:radius, hit:(orb)=>{...}} onto ENEMIES. Blobs home in a little on an
    enemy near the crosshair (within WATER_AIM radians) and call its hit() when they touch it; WATER_DMG is a blob's damage */
 var ENEMIES=[],WATER_DMG=1,WATER_AIM=.12;
 var WGUN={tpl:null,vm:null,out:0,idle:9,cool:0,hold:false,kick:0,orbs:[],drops:[],splats:[],rc:new THREE.Raycaster()};
-/* the barrel fingers' tip and the thumb's top in the model (blender/fingergun/prep.py prints them; three.js frame: the
-   fingers point along -x, the thumb up +y) */
-var WGUN_TIP=new V3(-.1502,-.0078,-.0032);
-loadModel('fingergun','fingergun.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh&&!WGUN.tpl){const g=floatGeo(o.geometry.clone());g.applyMatrix4(o.matrixWorld);g.computeVertexNormals();WGUN.tpl=g;}});});
-/* the glove in front of the camera: drawn like the other first-person gloves (flat white, an inked pen outline) */
-function wgVM(){if(WGUN.vm||!WGUN.tpl)return WGUN.vm;const root=new THREE.Group(),kick=new THREE.Group(),hand=new THREE.Group();root.add(kick);kick.add(hand);
-  hand.add(new THREE.Mesh(WGUN.tpl,drawnMat('#f6f3ec',.3)),new THREE.Mesh(WGUN.tpl,penMat(.0032)));
-  hand.rotation.set(0,-Math.PI/2+.15,.35,'YXZ');hand.scale.setScalar(.6);   /* a right hand: fingers forward and in toward the crosshair, thumb up */
-  root.userData.fpHand=true;root.traverse(o=>{o.frustumCulled=false;o.userData.fpHand=true;});root.visible=false;vmCam.add(root);
+/* the hand: the user's 'point' glove (PSG in 13j): the index finger out along -x, the thumb up +y, the other fingers curled
+   under it, palm toward +z. Drawn in glove white with a soft cel shadow, so each finger reads, and an inked pen outline; the
+   thumb snaps down like a hammer as it fires (uTh 0..1), in the vertex shader */
+const GUN_TH=`uniform float uTh;vec3 gunThumb(vec3 p){float w=smoothstep(.04,.072,p.y)*uTh,a=.95*w;vec2 c=vec2(.03,.045),d=p.xy-c;p.xy=c+vec2(d.x*cos(a)-d.y*sin(a),d.x*sin(a)+d.y*cos(a));return p;}
+vec3 gunThumbN(vec3 p,vec3 n){float a=.95*smoothstep(.04,.072,p.y)*uTh;n.xy=vec2(n.x*cos(a)-n.y*sin(a),n.x*sin(a)+n.y*cos(a));return n;}`;
+const GUN_U={uTh:{value:0}};
+function gunGlove(){const m=new THREE.ShaderMaterial({uniforms:{uTh:GUN_U.uTh,uCol:{value:new THREE.Color('#fffdf3')},uSh:{value:new THREE.Color('#c9c3e2')},uInk:{value:new THREE.Color('#15100d')}},side:THREE.DoubleSide,
+    vertexShader:GUN_TH+`varying vec3 vN,vV;void main(){vec3 p=gunThumb(position);vN=normalize(normalMatrix*gunThumbN(position,normal));vec4 mv=modelViewMatrix*vec4(p,1.);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`uniform vec3 uCol,uSh,uInk;varying vec3 vN,vV;void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float l=dot(n,normalize(vec3(-.30,.78,.55))),w=fwidth(l),f=dot(n,normalize(vV));
+      vec3 c=mix(uSh,uCol,smoothstep(.10-w,.10+w,l));c=mix(uInk,c,smoothstep(.13,.19,f));gl_FragColor=vec4(c,1.);}`,extensions:{derivatives:true}});
+  const k=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uTh:GUN_U.uTh,uW:{value:.0042}},vertexShader:GUN_TH+`uniform float uW;void main(){vec3 p=gunThumb(position);float w=uW*(.75+.4*sin(p.x*95.+p.y*61.)*sin(p.z*83.+p.y*37.));gl_Position=projectionMatrix*modelViewMatrix*vec4(p+normalize(normal)*w,1.);}`,
+    fragmentShader:`void main(){gl_FragColor=vec4(.08,.06,.05,1.);}`});return[m,k];}
+/* first person: held up at the lower right, turned in so you see the hand from its thumb side, the finger on the crosshair */
+var WGUN_AT={p:[.155,-.135,-.40],yaw:33,pitch:22,roll:-16,s:.80,sh:[.30,-.50,-.06]};
+function wgVM(){if(WGUN.vm||!PSG.geo)return WGUN.vm;const root=new THREE.Group(),kick=new THREE.Group(),hand=new THREE.Group(),A=WGUN_AT,d=Math.PI/180;root.add(kick);
+  /* the hand turns about its wrist (kick), so a shot throws the finger up and the wrist stays on the arm */
+  hand.quaternion.setFromEuler(new THREE.Euler(A.pitch*d,(-90+A.yaw)*d,0,'YXZ')).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),A.roll*d));hand.scale.setScalar(A.s);
+  const cuff=PSG.cuff.clone().multiplyScalar(A.s).applyQuaternion(hand.quaternion);kick.position.copy(cuff);hand.position.copy(cuff).negate();kick.add(hand);
+  const[mg,mk]=gunGlove();hand.add(new THREE.Mesh(PSG.geo,mk),new THREE.Mesh(PSG.geo,mg));
+  const arm=new THREE.Mesh(new THREE.BufferGeometry(),ARM_M),ak=new THREE.Mesh(arm.geometry,INK_ARM);arm.add(ak);root.add(arm);WGUN.arm=arm;WGUN.cuff=cuff;
+  root.traverse(o=>{o.frustumCulled=false;o.userData.fpHand=true;});root.visible=false;vmCam.add(root);
   /* a little splash of light at the fingertip as it fires */
-  const fl=new THREE.Mesh(new THREE.CircleGeometry(.03,10),new THREE.MeshBasicMaterial({color:0xc8f0ff,transparent:true,depthTest:false}));fl.renderOrder=9;hand.add(fl);
+  const fl=new THREE.Mesh(new THREE.CircleGeometry(.03,10),new THREE.MeshBasicMaterial({color:0xc8f0ff,transparent:true,depthTest:false}));fl.renderOrder=9;fl.userData.fpHand=true;hand.add(fl);
   WGUN.vm=root;WGUN.kickG=kick;WGUN.hand=hand;WGUN.flash=fl;return root;}
+/* the hand and its rubber-hose arm for how far it's out (e 0..1), how hard it's kicking (k 1..0) and how long since the last shot */
+function wgPose(e,k,idle){const V=WGUN.vm,A=WGUN_AT,kk=k*k,t=performance.now()/1000,bob=Math.sin(t*2.4)*.004;ARM_M.uniforms.uCol.value.set(fpArmCol());
+  const b=e<1?1+2.2*Math.pow(e-1,3)+1.2*Math.pow(e-1,2):1;   /* up with a little overshoot */
+  V.position.set(A.p[0]+.03*(1-b),A.p[1]-.40*(1-b)+bob,A.p[2]+.05*(1-b)+.045*kk);V.rotation.set(-.7*(1-b),0,0);
+  /* the shot: the finger is thrown up and back, squashed along its length, and springs past its rest before it settles */
+  const sp=Math.sin(k*Math.PI*2.2)*k;WGUN.kickG.rotation.set(.62*kk-.12*sp*(1-k),-.10*kk,-.34*kk);const sq=1-.16*kk+.10*sp;WGUN.kickG.scale.set(1+.10*kk,1+.10*kk,sq);
+  GUN_U.uTh.value=Math.max(0,Math.min(1,k>.55?1:k/.55));
+  /* the arm: out of the cuff the way the wrist points, then down to the shoulder below the screen */
+  const w=WGUN.kickG.position.clone(),d=new V3(1,0,0).applyQuaternion(WGUN.hand.quaternion).applyQuaternion(WGUN.kickG.quaternion),s=new V3(...A.sh).sub(V.position).applyQuaternion(V.quaternion.clone().invert()),L=w.distanceTo(s)*.42;
+  const g=new THREE.TubeGeometry(new THREE.CubicBezierCurve3(w.clone().addScaledVector(d,-.012),w.clone().addScaledVector(d,L),s.clone().add(new V3(0,L*.7,0)),s),16,.0165,10,false),a=WGUN.arm;
+  if(!a.geometry.attributes.position){a.geometry.dispose();a.geometry=g;a.children[0].geometry=g;}else{for(const n of['position','normal']){a.geometry.attributes[n].array.set(g.attributes[n].array);a.geometry.attributes[n].needsUpdate=true;}g.dispose();}}
+/* ---- seen from outside (third person, and other players through st.gun {k: 0..1 raised, kick: 1..0, pitch}): his right arm comes up
+   level and his glove becomes the same pointing hand (uGun hides his own), the finger where he's aiming. Called from littleHeld ---- */
+function wgLocalGun(){return typeof fp!=='undefined'&&fp&&fp.tp&&WGUN.out>.02?{k:WGUN.out,kick:WGUN.kick,pitch:fp.pitch||0}:null;}
+const _wgq=new THREE.Quaternion(),_wgm=new THREE.Matrix4(),_wgx=new V3(),_wgy=new V3(),_wgz=new V3();
+function littleGun(T,st){const own=T===TOON.av,U=T.U,G=st.gun!==undefined?st.gun:own?wgLocalGun():null,on=G&&G.k>.02&&!st.swim&&!st.sit&&!((st.zen||0)>.25)&&!!PSG.geo;
+  if(!on){if(T.gun){T.gun.visible=false;U.uGun.value=0;}return false;}
+  const k=Math.min(1,G.k),kk=(G.kick||0)**2,p=Math.max(-1,Math.min(1,G.pitch||0));
+  U.uAbR.value+=(.06-U.uAbR.value)*k;U.uPiR.value+=(1.32+p*.85+.30*kk-U.uPiR.value)*k;T.mov.rotation.y+=.22*k;T.mov.rotation.x-=.05*kk;
+  if(!T.gun){const g=T.gun=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0xf4f0ea,roughness:.6,metalness:0,envMapIntensity:.3});T.gunTh={value:0};
+    m.onBeforeCompile=sh=>{sh.uniforms.uTh=T.gunTh;sh.vertexShader=GUN_TH+'\n'+sh.vertexShader.replace('#include <begin_vertex>','vec3 transformed=gunThumb(position);');};m.customProgramCacheKey=()=>'gunhand';
+    const h=new THREE.Mesh(PSG.geo,m),i=new THREE.Mesh(PSG.geo,new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uTh:T.gunTh},vertexShader:GUN_TH+'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(gunThumb(position)+normalize(normal)*.0045,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(.07,.05,.04,1.);}'}));
+    h.castShadow=true;h.frustumCulled=i.frustumCulled=false;i.userData.ink=1;g.add(h,i);
+    /* a plug in the open cuff, so you don't look into the glove from behind */const pl=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshStandardMaterial({color:0xe6e0d8,roughness:.7}));pl.position.copy(PSG.cuff).add(new V3(-.018,.004,.006));pl.scale.set(.024,.060,.055);pl.rotation.y=-.35;pl.frustumCulled=false;g.add(pl);T.mov.add(g);}
+  const up=k>.45;T.gun.visible=up;U.uGun.value=up?1:0;T.gunTh.value=Math.min(1,(G.kick||0)/.55);if(!up)return true;
+  /* the glove sits where his own does; its finger points ahead (tipped by the look, thrown up by a shot) */
+  littleHandR(T,T.gun.position,_wgq);const a=p+.5*kk;_wgx.set(0,-Math.sin(a),-Math.cos(a));_wgx.applyAxisAngle(_wgy.set(0,1,0),-T.mov.rotation.y);_wgy.set(0,Math.cos(a),-Math.sin(a)).applyAxisAngle(new V3(0,1,0),-T.mov.rotation.y);_wgz.crossVectors(_wgx,_wgy);
+  T.gun.quaternion.setFromRotationMatrix(_wgm.makeBasis(_wgx,_wgy,_wgz));const sc=WGUN_TPS*(1+.06*kk);T.gun.scale.set(sc*(1-.12*kk),sc,sc);
+  /* the cuff on the end of his arm */T.gun.position.sub(PSG.cuff.clone().multiplyScalar(sc).applyQuaternion(T.gun.quaternion)).add(littleWrist(T,new V3()).sub(littleHandR(T,new V3())));
+  return true;}
+var WGUN_TPS=1.15;
+/* where his right arm meets the glove, in T.mov's space */
+function littleWrist(T,out){const g=LH_GLOVE.slice();LH_GLOVE[1]=.40;littleHandR(T,out);LH_GLOVE[0]=g[0];LH_GLOVE[1]=g[1];LH_GLOVE[2]=g[2];return out;}
+/* the fingertip in the world (third person) */
+function wgTipTP(){const T=TOON.av;if(!T||!T.gun||!T.gun.visible)return null;return T.gun.localToWorld(PSG.tip.clone());}
 /* what the blob looks like: cel-shaded water (deep blue edge, light blue middle, a white shine), a dark ink outline */
 var WATER_MAT=new THREE.ShaderMaterial({transparent:true,uniforms:{},vertexShader:`varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec3 vN;void main(){vec3 n=normalize(vN);float f=n.z,s=dot(n,normalize(vec3(-.45,.55,.7)));
@@ -53,9 +101,9 @@ function wgFire(){WGUN.cool=wgSk('w1')?.16:.24;WGUN.idle=0;WGUN.kick=1;
   for(const E of ENEMIES){const p=E.pos(),v=p.clone().sub(O),a=v.angleTo(D);if(a<best&&v.length()<45){best=a;foe=E;tgt=p;}}
   /* where it leaves from: the fingertip on screen (first person) or the character's right hand */
   let from;const up=fp.up||fp.p;
-  if(!fp.tp&&WGUN.vm){/* worked out with the glove fully raised, in case it's still coming up */const V=WGUN.vm,ps=V.position.clone(),rs=V.rotation.clone(),K=WGUN.kickG,kq=K.quaternion.clone(),kp=K.position.clone(),ks=K.scale.clone();
-    V.position.set(.2,-.14,-.44);V.rotation.set(.04,.05,0);K.position.set(0,0,0);K.rotation.set(0,0,0);K.scale.set(1,1,1);vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();V.updateMatrixWorld(true);
-    const t=WGUN.hand.localToWorld(WGUN_TIP.clone()).project(vmCam);V.position.copy(ps);V.rotation.copy(rs);K.quaternion.copy(kq);K.position.copy(kp);K.scale.copy(ks);const d=new V3(t.x,t.y,.5).unproject(camera).sub(camera.position).normalize();from=camera.position.clone().addScaledVector(d,.55);}
+  if(!fp.tp&&WGUN.vm){/* worked out with the hand fully raised, in case it's still coming up */wgPose(1,0,0);vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();WGUN.vm.updateMatrixWorld(true);
+    const t=WGUN.hand.localToWorld(PSG.tip.clone()).project(vmCam),d=new V3(t.x,t.y,.5).unproject(camera).sub(camera.position).normalize();from=camera.position.clone().addScaledVector(d,.55);}
+  else if(fp.tp&&wgTipTP())from=wgTipTP();
   else{const fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(fw,up);from=avatar.position.clone().addScaledVector(up,.95+(fp.sit?-.4:0)).addScaledVector(rt,.3).addScaledVector(fw,.45);}
   /* aim a touch above so the drop on the way lands it on the spot */
   const dist=tgt.distanceTo(from),T=dist/(wgSk('w4')?34:24),vel=tgt.clone().sub(from).divideScalar(Math.max(T,.02)).addScaledVector(from.clone().normalize(),.5*5*T),sz=wgSk('w3')?.12:.085;
@@ -72,12 +120,9 @@ function wgTick(dt){
   /* firing while the button is held */
   WGUN.cool-=dt;if(WGUN.hold){if(!wgCanShoot())WGUN.hold=false;else if(WGUN.cool<=0)wgFire();}
   WGUN.idle+=dt;WGUN.kick=Math.max(0,WGUN.kick-dt*5);
-  const want=!!fp&&!fp.tp&&WGUN.idle<1.1&&wgCanShoot();WGUN.out+=((want?1:0)-WGUN.out)*Math.min(1,dt*(want?18:7));
-  const vm=wgVM();if(vm){vm.visible=WGUN.out>.02;if(vm.visible){const e=WGUN.out,k=WGUN.kick,kk=k*k;
-      vm.position.set(.2,-.14-.32*(1-e)+.008*Math.sin(performance.now()/400),-.44);vm.rotation.set(.04-.5*(1-e),.05,0);
-      /* the kick: snaps up and back, squashed along the barrel, then springs out again */
-      WGUN.kickG.rotation.set(.55*kk,0,-.12*kk);WGUN.kickG.position.set(0,.02*kk,.06*kk);const sq=1-.18*kk+.12*Math.sin(k*Math.PI)*k;WGUN.kickG.scale.set(1+.1*kk,1+.06*kk,sq);
-      WGUN.flash.visible=k>.7;if(WGUN.flash.visible){WGUN.flash.position.copy(WGUN_TIP).add(new V3(-.02,0,0));WGUN.flash.scale.setScalar(1+(1-k)*4);WGUN.flash.material.opacity=(k-.7)/.3;WGUN.flash.quaternion.copy(WGUN.hand.getWorldQuaternion(new THREE.Quaternion()).invert());}}}
+  const want=!!fp&&WGUN.idle<1.1&&wgCanShoot();WGUN.out+=((want?1:0)-WGUN.out)*Math.min(1,dt*(want?18:7));
+  const vm=wgVM();if(vm){vm.visible=WGUN.out>.02&&!!fp&&!fp.tp;if(vm.visible){const k=WGUN.kick;wgPose(WGUN.out,k,WGUN.idle);
+      WGUN.flash.visible=k>.7;if(WGUN.flash.visible){WGUN.flash.position.copy(PSG.tip).add(new V3(-.02,0,0));WGUN.flash.scale.setScalar(1+(1-k)*4);WGUN.flash.material.opacity=(k-.7)/.3;WGUN.flash.quaternion.copy(WGUN.hand.getWorldQuaternion(new THREE.Quaternion()).invert());}}}
   /* the blobs: fly, wobble, drop a little, leave droplets, burst on what they hit */
   for(let i=WGUN.orbs.length-1;i>=0;i--){const O=WGUN.orbs[i],p=O.g.position,up=p.clone().normalize();O.t+=dt;O.prev.copy(p);
     O.vel.addScaledVector(up,-5*dt);p.addScaledVector(O.vel,dt);

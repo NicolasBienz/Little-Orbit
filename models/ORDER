@@ -23,7 +23,6 @@ table
 chair
 bed
 logs_cartoon
-fingergun
 m_drill
 m_wind
 m_gen
@@ -46,3 +45,9 @@ glove_open
 glove_grab
 glove_point
 redboss
+m_fount
+m_picnic
+m_stall
+m_diner
+m_hotel
+m_zoo

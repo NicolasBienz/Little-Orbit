@@ -59,59 +59,66 @@ const _ax={m:new THREE.Matrix4(),x:new V3(),y:new V3(),z:new V3()};
 function axeQ(H,E,out=new THREE.Quaternion()){const y=_ax.y.copy(H).normalize(),x=_ax.x.copy(E).addScaledVector(y,-E.dot(y)).normalize(),z=_ax.z.crossVectors(x,y);
   return out.setFromRotationMatrix(_ax.m.makeBasis(x,y,z));}
 const vk=(p,H,E)=>({p:new V3(...p),q:axeQ(new V3(...H),new V3(...E))});
-/* first-person viewmodel (camera space: +x right, +y up, -z forward). Held low on the right, head up, edge forward. */
+/* ---------- the swing (axe and pickaxe): from the right, where you hold it, across to the left ----------
+   A stroke is given by where the tool's head is as you see it: f = degrees round from straight ahead (+ = right), e = degrees
+   up. Between two such keys the head really travels round that arc (not a straight blend), and the edge always faces the way it's
+   moving, so the hands turn with it and the arms follow. Wind-up on the right, the stroke, and then it depends on what is there at
+   the END of the stroke (toolImpact): a tree or rock stops the tool dead ('stuck': it bites, then is pulled free to the right),
+   otherwise it carries on through to the left and comes back to rest */
+const _sf=new V3(),_se=new V3(),_sh=new V3();
+function strokeQ(f,e,dir,out,tp){f*=Math.PI/180;e*=Math.PI/180;const cf=Math.cos(f),sf=Math.sin(f),ce=Math.cos(e),se=Math.sin(e),m=tp?-1:1;   // tp: the character's own space, x and z the other way round
+  _sh.set(m*sf*ce,se,-m*cf*ce);_sf.set(m*cf*ce,0,m*sf*ce);_se.set(-m*sf*se,ce,m*cf*se);return axeQ(_sh,_sf.multiplyScalar(dir[0]).addScaledVector(_se,dir[1]),out);}
+const sk=(f,e,p,dir,tp)=>({p:new V3(...p),q:strokeQ(f,e,dir,new THREE.Quaternion(),tp),f,e,dir,tp});
+const AX_DIR=[-1,-.12],PK_DIR=[-1,-.95];
+/* first person (camera space: +x right, +y up, -z forward) */
 const AXE_VM={idle:vk([.14,-.2,-.4],[.55,.75,-.38],[-.75,.5,-.3]),   // held across the body (replaced by the hands' grip, 12m)
-  up:vk([-.1,-.13,-.42],[-.35,.85,.4],[-.3,.1,-.95]),            // wound up to the left: head up at the top left of the screen, edge forward
-  hit:vk([-.04,-.19,-.33],[.62,.18,-.76],[.76,-.05,.62]),        // swept across left to right: the head bites into the trunk ahead
-  back:vk([.04,-.21,-.34],[.72,.3,-.62],[.62,-.1,.75]),          // follow-through, pulled free to the right
-  /* sizes (cartoon): smaller while you just hold it, so it doesn't fill the screen; it pops up big as you wind up,
-     stays big through the swing and shrinks back as it settles. off: shifts the resting pose a little down and right */
-  s:{idle:.66,up:1.35,hit:1.3,back:1.15},off:new V3(.035,-.025,0)};
-/* third person (character space: +x = the character's left, +y up, +z forward). Right hand = -x. */
+  up:sk(74,36,[.17,-.15,-.36],AX_DIR),hit:sk(-3,21,[.05,-.155,-.33],AX_DIR),thru:sk(-58,8,[-.08,-.19,-.34],AX_DIR),back:sk(24,34,[.10,-.165,-.33],AX_DIR),
+  /* sizes (cartoon): smaller while you just hold it, so it doesn't fill the screen; it pops up as you wind up and shrinks
+     back as it settles. off: shifts the resting pose a little down and right */
+  s:{idle:.66,up:1,hit:1.15,back:.95,thru:1},off:new V3(.035,-.025,0)};
+/* third person, the classic character (character space: +x = the character's left, +y up, +z forward; right hand = -x) */
 const AXE_TP={idle:vk([-.31,.6,.1],[0,.82,.57],[0,-.57,.82]),
-  up:vk([.3,1.0,-.02],[.5,.74,-.45],[-.6,.6,.15]),           // brought across to the left shoulder, clear of the big head (the swing goes left to right)
-  hit:vk([-.02,.8,.42],[-.32,-.04,.95],[-.95,0,-.3]),
-  back:vk([-.22,.78,.3],[-.15,.2,.97],[-1,0,-.15])};
-/* swing timing (seconds): wind up, swing, bite & hold, yank free, settle */
-const CH={up:.46,swing:.14,hold:.17,yank:.16,settle:.3};CH.dur=CH.up+CH.swing+CH.hold+CH.yank+CH.settle;
+  up:sk(105,32,[-.5,.82,-.02],AX_DIR,1),hit:sk(0,6,[-.1,.8,.42],AX_DIR,1),thru:sk(-62,4,[.16,.76,.36],AX_DIR,1),back:sk(30,30,[-.26,.8,.34],AX_DIR,1)};
+/* timing (seconds): wind up, the stroke, then either bite & hold, pull free, settle, or follow through, settle */
+const CH={up:.28,swing:.15,hold:.12,yank:.17,settle:.3,thru:.2};CH.dur=CH.up+CH.swing+CH.hold+CH.yank+CH.settle;
 const ease=k=>k*k*(3-2*k),easeIn=k=>k*k*k,easeOut=k=>1-Math.pow(1-k,3);
-/* where the axe is at time t of a swing, for a set of keys; also returns body twist and lean */
 const backOut=x=>1+2.7*Math.pow(x-1,3)+1.7*Math.pow(x-1,2);   // overshoots a little past 1, then settles: a cartoon pop
-function axePose(K,t,out){const T1=CH.up,T2=T1+CH.swing,T3=T2+CH.hold,T4=T3+CH.yank,S=K.s;let a,b,k,tw,ln,s0=1,s1=1,sk;
-  if(t==null||t>=CH.dur){out.p.copy(K.idle.p);out.q.copy(K.idle.q);out.tw=0;out.ln=0;out.jit=0;out.s=S?S.idle:1;return out;}
-  if(t<T1){const u=t/T1;k=ease(Math.min(1,Math.max(0,(u-.3)/.7)));a=K.idle;b=K.up;tw=-.42*k;ln=-.08*k;   // first it grows where it is, then it's pulled back
-    if(S){s0=S.idle;s1=S.up;sk=backOut(Math.min(1,u/.45));}}
-  else if(t<T2){k=easeIn((t-T1)/CH.swing);a=K.up;b=K.hit;tw=-.42+.8*k;ln=-.08+.3*k;if(S){s0=S.up;s1=S.hit;}}            // accelerating swing
-  else if(t<T3){k=1;a=K.hit;b=K.hit;tw=.38;ln=.22;if(S){s0=s1=S.hit;}}                                              // stuck in the wood
-  else if(t<T4){k=easeOut((t-T3)/CH.yank);a=K.hit;b=K.back;tw=.38-.2*k;ln=.22-.18*k;if(S){s0=S.hit;s1=S.back;}}           // yanked free
-  else{k=ease((t-T4)/CH.settle);a=K.back;b=K.idle;tw=.18*(1-k);ln=.04*(1-k);if(S){s0=S.back;s1=S.idle;}}
-  out.p.lerpVectors(a.p,b.p,k);out.q.slerpQuaternions(a.q,b.q,k);out.tw=tw;out.ln=ln;out.s=s0+(s1-s0)*(sk!=null?sk:k);
-  out.jit=t>=T2&&t<T3?Math.exp(-(t-T2)*28)*Math.sin((t-T2)*95):0;return out;}
+const SW_TW={idle:0,up:-.55,hit:.3,thru:.62,back:.12},SW_LN={idle:0,up:-.05,hit:.16,thru:.08,back:.05};   /* body twist (+ = to his left) and lean at each key */
+/* where the tool is at time t of a swing, for a set of keys; out.A, out.B, out.k name the keys it is between */
+function axePose(K,t,out,stuck){const T1=CH.up,T2=T1+CH.swing,S=K.s;let A='idle',B='idle',k=0,sz=null;out.jit=0;
+  if(t==null||t>=CH.dur){out.p.copy(K.idle.p);out.q.copy(K.idle.q);out.tw=out.ln=0;out.s=S?S.idle:1;out.A=out.B='idle';out.k=0;return out;}
+  if(t<T1){const u=t/T1;A='idle';B='up';k=ease(u);sz=backOut(Math.min(1,u/.7));}
+  else if(t<T2){A='up';B='hit';k=Math.pow((t-T1)/CH.swing,1.7);}                                      // speeding up all the way to the end of the stroke
+  else if(stuck){const T3=T2+CH.hold,T4=T3+CH.yank;
+    if(t<T3){A=B='hit';k=1;out.jit=Math.exp(-(t-T2)*28)*Math.sin((t-T2)*95);}
+    else if(t<T4){A='hit';B='back';k=easeOut((t-T3)/CH.yank);}else{A='back';B='idle';k=ease((t-T4)/(CH.dur-T4));}}
+  else{const T3=T2+CH.thru;if(!K.thru){A='hit';B='idle';k=ease((t-T2)/(CH.dur-T2));}
+    else if(t<T3){A='hit';B='thru';k=easeOut((t-T2)/CH.thru);}else{A='thru';B='idle';k=ease((t-T3)/(CH.dur-T3));}}
+  const a=K[A],b=K[B];out.p.lerpVectors(a.p,b.p,k);
+  if(a.f!=null&&b.f!=null)strokeQ(a.f+(b.f-a.f)*k,a.e+(b.e-a.e)*k,a.dir,out.q,a.tp);else out.q.slerpQuaternions(a.q,b.q,k);
+  const m=(o)=>(o[A]||0)+((o[B]||0)-(o[A]||0))*k;out.tw=m(SW_TW);out.ln=m(SW_LN);out.s=S?(S[A]??S.hit)+((S[B]??S.hit)-(S[A]??S.hit))*(sz!=null?sz:k):1;out.A=A;out.B=B;out.k=k;return out;}
 const _pv={p:new V3(),q:new THREE.Quaternion()},_pt={p:new V3(),q:new THREE.Quaternion()};
 
 /* called every frame from spearUpdate with what you're holding in first person */
 function axeVM(dt,held){AXE.shake*=Math.pow(.0005,dt);const g=AXE.vm;if(!g)return;
   if(AXE.chop)axeTick(dt);
   g.visible=held==='axe';if(!g.visible)return;
-  const C=AXE.chop,t=C&&!C.tp?C.t:null,P=axePose(AXE_VM,t,_pv),bob=t==null?Math.sin(performance.now()/400)*.008:0;
-  g.position.copy(P.p);g.position.y+=bob;g.position.x+=P.jit*.006;g.quaternion.copy(P.q);g.scale.setScalar(P.s);
-  /* steer the bite onto the trunk wherever it is on screen: offset the whole arm toward it as the swing comes in */
-  if(t!=null&&C.H){const T1=CH.up,T4=CH.up+CH.swing+CH.hold+CH.yank,w=t<T1?ease(t/T1):t<T4?1:1-ease((t-T4)/CH.settle);
-    const hd=_v9.set(0,1,0).applyQuaternion(AXE_VM.hit.q).multiplyScalar(.215*AXE_VM.s.hit).add(AXE_VM.hit.p),nd=_v10.copy(C.H.p).project(camera);
-    if(nd.z<1){const ty=Math.tan(vmCam.fov*Math.PI/360),d=-hd.z,tx=nd.x*ty*vmCam.aspect*d,tyy=nd.y*ty*d;
-      g.position.x+=w*Math.max(-.16,Math.min(.12,tx-hd.x));g.position.y+=w*Math.max(-.06,Math.min(.16,tyy-hd.y));}}}
-const _v9=new V3(),_v10=new V3();
+  toolVMPose(g,AXE.chop,AXE_VM);}
+/* the held tool in first person, resting or somewhere along its swing */
+function toolVMPose(g,C,K){const t=C&&!C.tp?C.t:null,P=axePose(K,t,_pv,C&&C.stuck),bob=t==null?Math.sin(performance.now()/400)*.008:0;
+  g.position.copy(P.p);g.position.y+=bob;g.position.x+=P.jit*.006;g.quaternion.copy(P.q);g.scale.setScalar(P.s);}
+
 
 /* third person: hook from toonAnim before the limbs are placed (body twist/lean while swinging) */
 /* which stone tool is swinging in third person: the axe, or the pickaxe (12f) */
 function swingTP(){if(heldItemTP()==='pickaxe'&&typeof PICK!=='undefined'&&PICK.tp)return{C:PICK.mine,K:PICK_TP,A:PICK.tp};return{C:AXE.chop,K:AXE_TP,A:AXE.tp};}
 function axeBody(T){if(T!==TOON.av)return;const S=swingTP(),C=S.C,t=C&&C.tp?C.t:null;
-  const P=axePose(S.K,t,_pt);T.body.rotation.y=P.tw;if(t!=null){T.hips.rotation.x+=P.ln;T.root.rotation.y=C.face||0;}else T.root.rotation.y*=.8;}
+  const P=axePose(S.K,t,_pt,C&&C.stuck);T.body.rotation.y=P.tw;if(t!=null){T.hips.rotation.x+=P.ln;T.root.rotation.y=C.face||0;}else T.root.rotation.y*=.8;}
 /* ...and for each hand: i = 1 is the right hand. Moves the hand along the swing and carries the axe in it */
 function axeHand(T,i,hand){if(T!==TOON.av)return;const S=swingTP(),A=S.A,held=heldItemTP();
   const on=!!A&&!!fp&&!fp.dive&&!fp.inRocket&&(held==='axe'||held==='pickaxe');
   for(const B of[AXE.tp,typeof PICK!=='undefined'?PICK.tp:null]){if(!B)continue;if(B.parent!==T.root)T.root.add(B);B.visible=on&&B===A;}if(!on)return;
-  const C=S.C,t=C&&C.tp?C.t:null,P=axePose(S.K,t,_pt);
+  const C=S.C,t=C&&C.tp?C.t:null,P=axePose(S.K,t,_pt,C&&C.stuck);
   if(i===1){if(t!=null)hand.copy(P.p).add(_v[6].set(P.jit*.01,0,0));else hand.lerp(_v[6].copy(P.p),.5);
     A.position.copy(hand);A.quaternion.copy(P.q);}
   else if(t!=null){/* free arm swings out to the left and back for balance, out of the way of the swing */const k=Math.min(1,t/CH.up);hand.lerp(_v[6].set(.44,.78-.1*k,-.04),Math.min(1,t*3));}}
@@ -135,21 +142,45 @@ function trunkHit(o){const tb=o.getWorldPosition(new V3()),tu=tb.clone().normali
     const d=hit.point.clone().sub(feet);d.addScaledVector(up,-d.dot(up));
     return{p:hit.point.clone(),n:n.addScaledVector(tu,-n.dot(tu)).normalize(),dist:d.length(),tu,tb,flat,chest};}
   const rr=.1,p=axis.clone().addScaledVector(flat.clone().normalize(),-rr);return{p,n:flat.clone().normalize().negate(),dist:flat.length()-rr,tu,tb,flat,chest};}
-function axeChop(x){if(AXE.chop)return true;const T=treeObjOf(x.rec);if(!T?.o)return false;
-  const H=trunkHit(T.o);if(H.dist>AXE_REACH){toast('Step closer to the tree to chop it');return true;}
-  hotUse('axe');const tp=!!fp.tp;
-  /* in third person your character turns to face the trunk */
-  let face=0;if(tp){const up=fp.p.clone().normalize(),fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),to=H.flat.clone().addScaledVector(up,-H.flat.dot(up)).normalize();
-    face=Math.atan2(new V3().crossVectors(fw,to).dot(up),fw.dot(to));}
-  /* step into the swing, so the head lands on the bark */
-  const want=tp?.82:1.0,from=fp.p.clone().normalize();let to=null;
-  if(H.dist>want){const up=from,dir=H.p.clone().sub(playerFeet());dir.addScaledVector(up,-dir.dot(up)).normalize();
-    to=from.clone().applyAxisAngle(new V3().crossVectors(up,dir).normalize(),(H.dist-want)/R).normalize();}
-  AXE.chop={t:0,tp,face,x,key:T.k,o:T.o,H,hit:false,from,to};tone(300,520,.28,'sine',.03,.05);return true;}
-function axeTick(dt){const C=AXE.chop;C.t+=dt;
-  if(C.to&&fp&&C.t<=CH.up+CH.swing+.02){const k=ease(Math.min(1,C.t/(CH.up+CH.swing)));fp.p.copy(C.from).lerp(C.to,k).normalize();}
-  if(!C.hit&&C.t>=CH.up+CH.swing-.05){C.hit=true;if(C.air)toolWhoosh();else axeImpact(C);}
-  if(C.t>=CH.dur)AXE.chop=null;}
+/* start a swing with the axe or the pickaxe, whatever you're looking at. `want`: you pressed E on this one (so it can tell you to
+   step closer if the stroke ends short of it) */
+function toolSwing(kind,want){const ax=kind==='axe';if(ax?AXE.chop:PICK.mine)return true;const tp=!!fp.tp,x=toolTarget(kind);
+  hotUse(kind);const C={kind,t:0,tp,face:0,hit:false,stuck:false,want:want||null};
+  if(x){/* something to hit in front of you: turn to it (third person) and take the small step that lands the head on it */
+    const H=x.H;if(tp){const up=fp.p.clone().normalize(),fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),to=H.flat.clone().addScaledVector(up,-H.flat.dot(up)).normalize();
+      C.face=Math.atan2(new V3().crossVectors(fw,to).dot(up),fw.dot(to));}
+    const reach=tp?(ax?.82:.85):(ax?1.0:1.05);
+    if(H.dist>reach){const up=fp.p.clone().normalize(),dir=H.p.clone().sub(playerFeet());dir.addScaledVector(up,-dir.dot(up)).normalize();
+      C.from=up;C.to=up.clone().applyAxisAngle(new V3().crossVectors(up,dir).normalize(),(H.dist-reach)/R).normalize();}}
+  if(ax)AXE.chop=C;else PICK.mine=C;tone(ax?300:260,ax?520:480,.2,'sine',.02,.04);return true;}
+/* the tree (axe) or boulder (pickaxe) you're looking at, if it's close enough to hit. One right in front of you counts too: in
+   third person the crosshair looks past his shoulder, and in first person it can pass just over a low boulder */
+function toolTarget(kind){const type=kind==='axe'?'pine':'boulder',reach=kind==='axe'?AXE_REACH:PICK_REACH;
+  const on=(rec,def)=>{const T=treeObjOf(rec);if(!T?.o)return null;const H=kind==='axe'?trunkHit(T.o):rockHit(T.o);return H.dist<=reach?{rec,def,T,H}:null;};
+  aimCenter();const r=ripeAt(4.5);if(r&&r.rec.type===type){const q=on(r.rec,r.def);if(q)return q;}
+  let best=null;const cone=fp.tp?.76:.93,feet=playerFeet(),up=feet.clone().normalize(),fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize();
+  for(const rec of Object.values(state.items)){if(rec.type!==type||rec.bp||!rec.p)continue;const def=ITEM_BY[type],d=new V3(...rec.p).normalize();if(d.dot(up)<Math.cos(4/R)||growP(rec,def.grow)<1)continue;
+    const v=d.multiplyScalar(R).sub(feet);v.addScaledVector(up,-v.dot(up));if(v.normalize().dot(fw)<cone)continue;const q=on(rec,def);if(q&&(!best||q.H.dist<best.H.dist))best=q;}
+  return best;}
+/* enemies the tool's head reaches at the end of the stroke: in front of you, within arm's length of their hitbox */
+var MELEE_REACH=1.75,MELEE_DMG=2;
+function meleeHit(kind){const feet=playerFeet(),up=feet.clone().normalize(),chest=feet.clone().addScaledVector(up,1),look=(fp.tp?fp.f:camera.getWorldDirection(new V3())).clone();look.addScaledVector(up,-look.dot(up)).normalize();
+  let n=0;for(const E of ENEMIES.slice()){const p=E.pos(),r=E.r||.5,v=p.clone().sub(chest),h=v.dot(up);if(Math.abs(h)>r+1.1)continue;v.addScaledVector(up,-h);const d=v.length();if(d-r>MELEE_REACH)continue;
+    if(d>.4&&Math.acos(Math.max(-1,Math.min(1,v.dot(look)/d)))>Math.atan2(r+.35,d))continue;
+    try{E.hit({dmg:MELEE_DMG,p,dir:look.clone(),melee:kind});n++;}catch(e){console.warn(e);}}
+  if(n){AXE.shake=.03;try{noise(.09,520,1,.35,'lowpass');tone(190,80,.12,'square',.07);sample('impact-deep-hard',{g:.35,rate:1.6});}catch(e){}}return n;}
+/* the end of the stroke: whatever is there now takes the hit */
+function toolImpact(C){C.hit=true;if(!fp)return;
+  if(typeof bossMelee==='function'&&bossMelee(true)){AXE.shake=.04;return;}
+  if(meleeHit(C.kind))return;
+  const x=toolTarget(C.kind);if(x){C.stuck=true;Object.assign(C,{x,key:x.T.k,o:x.T.o,H:x.H});(C.kind==='axe'?axeImpact:pickImpact)(C);return;}
+  toolWhoosh();if(C.want)toast(C.kind==='axe'?'Step closer to the tree to chop it':'Step closer to the boulder to mine it');}
+/* one frame of a swing; returns true once it's over */
+function toolSwingTick(C,dt){C.t+=dt;if(C.to&&fp&&C.t<=CH.up+CH.swing+.02){const k=ease(Math.min(1,C.t/(CH.up+CH.swing)));fp.p.copy(C.from).lerp(C.to,k).normalize();}
+  if(!C.hit&&C.t>=CH.up+CH.swing)toolImpact(C);return C.t>=CH.dur;}
+/* a left click with the axe or pickaxe in hand always swings it */
+function toolClick(){if(!fp||fp.inRocket||fp.dive||fp.sit||flight)return false;const h=heldItem();if(h==='axe'&&AXE.tpl||h==='pickaxe'&&PICK.tpl)return toolSwing(h);return false;}
+function axeTick(dt){if(toolSwingTick(AXE.chop,dt))AXE.chop=null;}
 function axeImpact(C){const{H,x,key,o}=C;
   sfx('chop');noise(.06,2600,1,.25,'highpass');AXE.shake=.03;
   axeChips(H.p,H.n,H.tu,20,[0xe9cf9e,0xd8b47c,0xf3e2bd,0x5b4330]);

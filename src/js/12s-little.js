@@ -32,32 +32,40 @@ function littleParts(g){const P=g.attributes.position,I=g.index,n=P.count,key=ne
   for(let t=0;t<tc;t+=3){const v=[I?I.getX(t):t,I?I.getX(t+1):t+1,I?I.getX(t+2):t+2];if(!v.every(low))continue;const a=fq(id[v[0]]);q[a]=fq(id[v[1]]);q[fq(id[v[2]])]=fq(id[v[1]]);}
   const sx=new Map();for(let i=0;i<n;i++){if(!low(i))continue;const c=fq(id[i]);const e=sx.get(c)||{s:0,k:0};e.s+=P.getX(i);e.k++;sx.set(c,e);}
   const S=new Float32Array(n);for(let i=0;i<n;i++){if(!low(i))continue;const e=sx.get(fq(id[i]));if(e.k>20)S[i]=e.s/e.k<-.028?-1:1;}g.setAttribute('aSide',new THREE.BufferAttribute(S,1));}
-/* his left arm was modelled up in a wave, and turning it down in the shader left the open, palm-out hand twisted and the
-   arm kinked. At load, the left arm (short black tube) is re-shaped into the mirror of the right one (the same length,
-   hanging the same way), and the waving glove is swapped for a mirror copy of the hanging right glove (aPart 4). Both arms
-   then share one set of arm maths in the shader, mirrored about LITTLE_X0 (half way between the shoulders) */
+/* his left arm was modelled up in a wave (and the waving glove with it). At load the left half of his body above the waist is
+   replaced by a mirror copy of the right half, cut cleanly along the middle line (mid), and his left glove by the mirrored
+   right one (aPart 4), so both arms are the same and share one set of arm maths in the shader, mirrored about LITTLE_X0 (half
+   way between the shoulders). Down at the waist the copy runs smoothly into his own left side */
 var LITTLE_X0=-.0255;
-/* both arms the same: the model's left arm was raised in a wave. Every triangle of the left arm (beyond the shoulder line) and of
-   the left glove is dropped, and the right arm and glove are copied across, mirrored about his middle (x = X0), winding reversed.
-   */
-function littleArmSwap(g){const P=g.attributes.position,A=g.attributes.aPart,n=P.count,X0=LITTLE_X0;const hc=new V3(-.046,.8,-.077);
-  /* each triangle of the upper body (not the head) by its centre: the left arm's go, the right arm's are copied across mirrored,
-     starting a little nearer his middle than the cut, so old body and new arm overlap at the shoulder (no gap, no torn edge) */
-  const c=new V3(),b=new V3(),d=new V3(),upper=()=>c.y>.40&&c.y<.69&&c.distanceTo(hc)>.215;
-  const I=g.index?Array.from(g.index.array):[...Array(n).keys()],keep=[],cp=[];
-  for(let t=0;t<I.length;t+=3){const a=I[t],bb=I[t+1],cc=I[t+2],pa=A.getX(a),pb=A.getX(bb),pc=A.getX(cc);
-    if(pa===4||pb===4||pc===4)continue;                              /* the left glove */
-    const body=pa===0&&pb===0&&pc===0;c.fromBufferAttribute(P,a).add(b.fromBufferAttribute(P,bb)).add(d.fromBufferAttribute(P,cc)).divideScalar(3);
-    const xl=c.x-X0,xr=X0-c.x,sh=c.y>.58;
-    if(body&&upper()&&xl>(sh?.065:c.y<.5?.145:.12))continue;                    /* the left arm, cut off at the shoulder */
-    keep.push(a,bb,cc);
-    if((pa===3&&pb===3&&pc===3)||(body&&upper()&&xr>(sh?.06:c.y<.5?.125:.095)))cp.push(a,bb,cc);}   /* the right glove and arm, to copy: from a little further in, so the copy overlaps the body at the seam and leaves no gap */
-  const src=[...new Set(cp)],map=new Map(src.map((q,k)=>[q,n+k])),m=src.length;
-  for(const[name,att]of Object.entries(g.attributes)){const k=att.itemSize,arr=new Float32Array((n+m)*k);for(let i=0;i<n;i++)for(let j=0;j<k;j++)arr[i*k+j]=att.getComponent?att.getComponent(i,j):att.array[i*k+j];
-    src.forEach((q,o)=>{for(let j=0;j<k;j++){let val=att.getComponent?att.getComponent(q,j):att.array[q*k+j];if(name==='position'&&j===0)val=2*X0-val;if(name==='normal'&&j===0)val=-val;if(name==='aPart'&&val===3)val=4;arr[(n+o)*k+j]=val;}});
-    g.setAttribute(name,new THREE.BufferAttribute(arr,k,att.normalized));}
-  for(let t=0;t<cp.length;t+=3)keep.push(map.get(cp[t]),map.get(cp[t+2]),map.get(cp[t+1]));
-  g.setIndex(keep);g.computeBoundingSphere();}
+function littleArmSwap(g){const X0=LITTLE_X0,YC=.36,I=g.index?Array.from(g.index.array):[...Array(g.attributes.position.count).keys()],n0=g.attributes.position.count,ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
+  const AT={};for(const[name,a]of Object.entries(g.attributes)){const k=a.itemSize,out=[];for(let i=0;i<a.count;i++)for(let j=0;j<k;j++)out.push(a.getComponent(i,j));AT[name]={k,out};}
+  const P=AT.position.out,N=AT.normal.out,A=AT.aPart.out;let cnt=n0;
+  /* the body's own piece (with the arms), told from the head and the gloves by which vertices hang together */
+  const key=new Map(),id=[];for(let i=0;i<n0;i++){const k=Math.round(P[i*3]*1e4)+','+Math.round(P[i*3+1]*1e4)+','+Math.round(P[i*3+2]*1e4);if(!key.has(k))key.set(k,key.size);id.push(key.get(k));}
+  const par=[...Array(key.size).keys()],fd=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x];}return x;};for(let t=0;t<I.length;t+=3){const a=fd(id[I[t]]);par[a]=fd(id[I[t+1]]);par[fd(id[I[t+2]])]=fd(id[I[t+1]]);}
+  const lo=new Map(),hi=new Map();for(let i=0;i<n0;i++){const c=fd(id[i]),y=P[i*3+1];lo.set(c,Math.min(lo.get(c)??9,y));hi.set(c,Math.max(hi.get(c)??-9,y));}
+  const isB=i=>{const c=fd(id[i]);return A[i]===0&&lo.get(c)<.3&&hi.get(c)>.5;};
+  /* the middle line: his belly is a touch to the right of the middle between his shoulders */
+  const mid=(x,y)=>X0-.0085*(1-ss(.36,.54,y))*(1-ss(.112,.13,X0-x));
+  const cutC=new Map(),seam=new Set();
+  const lerp=(a,b,t,on)=>{const k=a<b?a+'_'+b+on:b+'_'+a+on;if(cutC.has(k))return cutC.get(k);for(const q in AT){const{k:m,out}=AT[q];for(let j=0;j<m;j++)out.push(q==='aPart'||q==='aSide'?out[a*m+j]:out[a*m+j]*(1-t)+out[b*m+j]*t);}
+    const i=cnt++;if(on==='s'){P[i*3]=mid(P[i*3],P[i*3+1]);N[i*3]=0;seam.add(i);}const l=Math.hypot(N[i*3],N[i*3+1],N[i*3+2])||1;for(let j=0;j<3;j++)N[i*3+j]/=l;cutC.set(k,i);return i;};
+  const clip=(poly,f,on)=>{const o=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],fa=f(a),fb=f(b);if(fa>=0)o.push(a);if((fa>=0)!==(fb>=0))o.push(lerp(a,b,fa/(fa-fb),on));}return o;};
+  const keep=[],cp=[],old=[],tri=(L,p)=>{for(let i=1;i+1<p.length;i++)L.push(p[0],p[i],p[i+1]);};
+  for(let t=0;t<I.length;t+=3){const T=[I[t],I[t+1],I[t+2]];if(T.some(i=>A[i]===4))continue;
+    if(T.every(i=>A[i]===3)){keep.push(...T);cp.push(...T);continue;}
+    if(!isB(T[0])||T.every(i=>P[i*3+1]<=YC)){keep.push(...T);continue;}
+    tri(keep,clip(T,i=>YC+.006-P[i*3+1],'l'));const up=clip(T,i=>P[i*3+1]-YC,'y');if(up.length<3)continue;
+    if(T.every(i=>P[i*3+1]<.45&&P[i*3]>X0-.02))old.push(...T);
+    const r=clip(up,i=>seam.has(i)?0:mid(P[i*3],P[i*3+1])-P[i*3],'s');tri(keep,r);tri(cp,r);}
+  /* the nearest point of his old left side, to run into it smoothly at the waist */
+  const v=new V3(),q=new V3(),T3=new THREE.Triangle(),near=p=>{let bd=9,b=null;for(let t=0;t<old.length;t+=3){T3.a.fromArray(P,old[t]*3);T3.b.fromArray(P,old[t+1]*3);T3.c.fromArray(P,old[t+2]*3);T3.closestPointToPoint(p,q);const d=q.distanceToSquared(p);if(d<bd){bd=d;b=[q.clone(),t];}}return b;};
+  const map=new Map(),mir=i=>{if(seam.has(i))return i;if(map.has(i))return map.get(i);for(const s in AT){const{k,out}=AT[s];for(let j=0;j<k;j++)out.push(out[i*k+j]);}
+    const m=cnt++,y=P[i*3+1],glove=A[i]===3;P[m*3]=2*(glove?X0:mid(P[i*3],y))-P[i*3];N[m*3]*=-1;if(glove)A[m]=4;
+    else if(y<.43&&X0-P[i*3]<.128){const w=1-ss(.36,.43,y),b=near(v.fromArray(P,m*3));if(b){const o=old.slice(b[1],b[1]+3),nn=new V3();for(const e of o)nn.add(new V3().fromArray(N,e*3));nn.normalize();v.lerp(b[0],w);P[m*3]=v.x;P[m*3+1]=v.y;P[m*3+2]=v.z;nn.multiplyScalar(w).add(q.fromArray(N,m*3).multiplyScalar(1-w)).normalize();N[m*3]=nn.x;N[m*3+1]=nn.y;N[m*3+2]=nn.z;}}
+    map.set(i,m);return m;};
+  for(let t=0;t<cp.length;t+=3)keep.push(mir(cp[t]),mir(cp[t+2]),mir(cp[t+1]));
+  for(const s in AT)g.setAttribute(s,new THREE.BufferAttribute(new Float32Array(AT[s].out),AT[s].k));g.setIndex(keep);g.computeBoundingSphere();}
 loadModel('little','little.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);smoothSeamNormals(o.geometry);littleParts(o.geometry);littleArmSwap(o.geometry);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});
   TOON.tplLittle=sc;if(TOON.cfg.model==='little'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}if(TOON.inv){TOON.inv.root.removeFromParent();TOON.inv=null;}});
 /* his strut, done on the vertices (uAmp = how much he's walking, uPh = step phase). Both legs run exactly the same
@@ -156,10 +164,15 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
    E=vec3(${(2*-.0255+.215).toFixed(4)},.415,-.143);a=-eL*wE;y=p.y-E.y;z=p.z-E.z;p.y=E.y+y*cos(a)-z*sin(a);p.z=E.z+y*sin(a)+z*cos(a);}
   float jw=2.5*jr+1.9*jf+.25*jf*sin(uT*21.);
   float th=-uAbR*la-(.12+bob)*walk*la-jw*la;float dx=p.x+.15,dy=p.y-.56;p.x=-.15+dx*cos(th)-dy*sin(th);p.y=.56+dx*sin(th)+dy*cos(th);
-  float tl=(uAbR+(.12+bob)*walk+jw)*ra;dx=p.x-${(2*-.0255+.15).toFixed(4)};dy=p.y-.56;p.x=${(2*-.0255+.15).toFixed(4)}+dx*cos(tl)-dy*sin(tl);p.y=.56+dx*sin(tl)+dy*cos(tl);
+  float tl=(uAbR+uAbX+(.12+bob)*walk+jw)*ra;dx=p.x-${(2*-.0255+.15).toFixed(4)};dy=p.y-.56;p.x=${(2*-.0255+.15).toFixed(4)}+dx*cos(tl)-dy*sin(tl);p.y=.56+dx*sin(tl)+dy*cos(tl);
   /* running: both arms pump forward and back, each against the leg on its side */
   {float pr=uRun*uAmp*(1.1*sin(uPh)+-.25),pl=uRun*uAmp*(-1.1*sin(uPh)+-.25),pa=-(pr*la+pl*ra);y=p.y-.56;z=p.z;p.y=.56+y*cos(pa)-z*sin(pa);p.z=y*sin(pa)+z*cos(pa);}
   {float pa=-(uPiR*la+uPiL*ra);y=p.y-.56;z=p.z;p.y=.56+y*cos(pa)-z*sin(pa);p.z=y*sin(pa)+z*cos(pa);}
+  /* the light on the arms turns with them (without this a raised glove kept the shading it has hanging down, and went grey) */
+#ifndef FLAT_SHADED
+  if(la+ra>.02){vec3 N=objectNormal;float a1=-(eR+eL)*wE,a2=th+tl,a3=-(uPiR*la+uPiL*ra)-uRun*uAmp*((1.1*sin(uPh)-.25)*la+(-1.1*sin(uPh)-.25)*ra);
+    N=vec3(N.x,N.y*cos(a1)-N.z*sin(a1),N.y*sin(a1)+N.z*cos(a1));N=vec3(N.x*cos(a2)-N.y*sin(a2),N.x*sin(a2)+N.y*cos(a2),N.z);N=vec3(N.x,N.y*cos(a3)-N.z*sin(a3),N.y*sin(a3)+N.z*cos(a3));vNormal=normalize(normalMatrix*N);}
+#endif
   /* chest puffed out */
   p.z+=.035*walk*smoothstep(-.02,.06,o.z)*smoothstep(.44,.52,o.y)*smoothstep(.64,.55,o.y)*smoothstep(.17,.1,abs(o.x))*(1.-la)*(1.-ra)*(1.-hm);
   /* head: chin up, swaying to the steps, and turned to where you look */
@@ -168,6 +181,7 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
   float pt=(-uPit*.45-.2*walk)*hw;y=p.y-.62;z=p.z;p.y=.62+y*cos(pt)-z*sin(pt);p.z=y*sin(pt)+z*cos(pt);
   /* the whole upper body leans back a touch: proud */
   float lb=-.13*walk*smoothstep(.38,.5,o.y);y=p.y-.42;z=p.z;p.y=.42+y*cos(lb)-z*sin(lb);p.z=y*sin(lb)+z*cos(lb);
+  if(uGun>.5&&pRG>.5)p=vec3(-.1,.5,-.1);   /* his glove is a finger gun: littleGun (12y) draws that one instead */
   transformed=p;}`;
 /* his skin: the texture comes in hundreds of small pieces with jagged, darker edges on black, and the pieces were painted
    in slightly different greys, so seams showed as blocky, pixelly patches all over his body. Every dark, uncoloured texel
@@ -230,11 +244,11 @@ function littleMouthPatch(g){if(LITTLE.patch!==undefined)return LITTLE.patch;LIT
   return LITTLE.patch=G;}
 function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,T={little:1};
   const root=new THREE.Group(),mov=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(mov);mov.add(hips);hips.add(body);body.add(head);
-  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin')>0?LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin'):0},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
+  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uAbX:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin')>0?LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin'):0},uGun:{value:0},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
   L.traverse(o=>{if(!o.isMesh)return;const iw=o.material.map?.image?.width;if(iw)U.uTx.value=1/iw;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3});
-    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uMouth;\nattribute float aPart,aSide;\nvarying vec3 vLo;\n'+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
+    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uAbX,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uMouth,uGun;\nattribute float aPart,aSide;\nvarying vec3 vLo;\n'+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
       sh.fragmentShader='uniform vec3 uSkin;uniform float uTx,uZen,uMouth;\nvarying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN);};
-    m.customProgramCacheKey=()=>'little8';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
+    m.customProgramCacheKey=()=>'little10';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
   /* a head the size of the classic one, where his is, for hats: his head is .2 across, its middle .81 up */
   const hk=.2*S/.29;head.scale.setScalar(hk);head.position.y=.81*S-.27*hk;
   dressToon(body,head,{...C,top:'none'});

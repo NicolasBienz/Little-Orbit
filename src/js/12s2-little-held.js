@@ -1,7 +1,7 @@
 /* ---------- what Little holds, seen from outside (third person, and later other players) ----------
    Called at the end of littleAnim. The item comes from st.held (an inventory key) when the caller gives one: other players'
    avatars will pass theirs. For your own avatar (TOON.av) it is what's in your hand (heldItem). A swing likewise comes from
-   st.swing {kind:'axe'|'pickaxe', t, face} or, for your own avatar, from AXE.chop / PICK.mine started in third person.
+   st.swing {kind:'axe'|'pickaxe', t, face, stuck} or, for your own avatar, from AXE.chop / PICK.mine started in third person.
    His right glove (the hanging one, aPart 3) is placed in JS with the same arm maths as the vertex shader (littleHandR), so the
    item sits in the glove whatever the arm is doing. Items are children of T.mov: they bounce, lean and squash with him.
    Held models: origin at the grip, +y along the handle towards the head, +x the way the edge faces. */
@@ -11,13 +11,16 @@ const LH_TOOL={axe:1,pickaxe:1,hammer:1,hoe:1,spear:1};
 /* swing keys for his straight rubber-hose arm: p = (raise out to the side uAbR, swing forward uPiR, 0); q = the tool's
    orientation in his own space (H haft, E edge), the same as the classic character's third-person keys (12c, 12f) */
 const LH_AXE={idle:vk([0,0,0],[0,.82,.57],[0,-.57,.82]),
-  up:vk([2.25,.45,0],[-.5,.74,-.45],[.6,.6,.15]),       // raised high out over his right shoulder
-  hit:vk([-.3,1.45,0],[.32,-.04,.95],[.95,0,-.3]),       // swept round in front, edge biting to his left
-  back:vk([-.12,1.2,0],[.15,.2,.97],[1,0,-.15])};
+  up:sk(108,34,[1.15,.12,0],AX_DIR,1),       // drawn back on his right, arm out to the side
+  hit:sk(4,8,[-.12,1.3,0],AX_DIR,1),         // round in front of him, the edge travelling to his left
+  thru:sk(-60,6,[-.5,1.12,0],AX_DIR,1),      // on across to his left
+  back:sk(34,30,[.1,1.05,0],AX_DIR,1),
+  L:{idle:[0,0],up:[-.85,1.15],hit:[-.55,1.25],thru:[-.1,1.0],back:[-.5,1.1]}};   /* his left hand reaches across for the handle too: (raise to the side, swing forward) */
 const LH_PICK={idle:vk([0,0,0],[0,.82,.57],[0,-.57,.82]),
-  up:vk([.45,2.75,0],[-.3,.8,-.5],[0,.55,.83]),         // straight up over his head
-  hit:vk([-.12,.95,0],[.1,-.45,.89],[0,-.89,-.45]),      // down in front, point first
-  back:vk([-.08,1.15,0],[.1,.15,.98],[0,-.98,.15])};
+  up:sk(66,66,[.75,1.9,0],PK_DIR,1),         // up over his right shoulder
+  hit:sk(2,-22,[-.12,1.02,0],PK_DIR,1),      // down in front, point first
+  thru:sk(-34,-44,[-.4,.8,0],PK_DIR,1),back:sk(26,14,[.05,1.05,0],PK_DIR,1),
+  L:{idle:[0,0],up:[-.6,1.75],hit:[-.5,1.0],thru:[-.15,.75],back:[-.5,1.0]}};
 /* how a tool sits in the hanging hand (relative to the arm): handle up and a little forward, edge forward */
 const LH_REST=axeQ(new V3(0,.6,.8),new V3(0,-.8,.6));
 const _lh={q:new THREE.Quaternion(),qa:new THREE.Quaternion(),qb:new THREE.Quaternion(),e:new THREE.Euler(),x:new V3(1,0,0),z:new V3(0,0,1),p:new V3(),P:{p:new V3(),q:new THREE.Quaternion()}};
@@ -63,18 +66,21 @@ function lhMake(k){const g=new THREE.Group(),M=c=>toonMat(c),add=(geo,m,x=0,y=0,
   lhInk(g);g.scale.setScalar({hammer:1.5,hoe:1.25,spear:1.1}[k]||1.6);return g;}
 /* what your own avatar holds and swings */
 function lhLocal(){if(typeof fp==='undefined'||!fp||fp.dive||fp.inRocket||(typeof flight!=='undefined'&&flight)||(typeof WGUN!=='undefined'&&(WGUN.out>.02)))return null;return heldItemTP();}
-function lhLocalSwing(){for(const[k,C]of[['axe',typeof AXE!=='undefined'?AXE.chop:null],['pickaxe',typeof PICK!=='undefined'?PICK.mine:null]])if(C&&C.tp)return{kind:k,t:C.t,face:C.face||0};return null;}
+function lhLocalSwing(){for(const[k,C]of[['axe',typeof AXE!=='undefined'?AXE.chop:null],['pickaxe',typeof PICK!=='undefined'?PICK.mine:null]])if(C&&C.tp)return{kind:k,t:C.t,face:C.face||0,stuck:C.stuck};return null;}
 function littleHeld(T,dt,st){const own=T===TOON.av,U=T.U;
   let k=st.held!==undefined?st.held:own?lhLocal():null;const off=(st.swim||st.sit||(st.zen||0)>.25||st.roll!=null||T.swim>.4);if(off)k=null;
   if(typeof invaLittle==='function'&&invaLittle(T,dt,st))k=null;   /* digging in the inventory sack: nothing in his hand */
+  if(typeof littleGun==='function'&&littleGun(T,st))k=null;   /* the water shot: his hand is a finger gun (12y) */
   const H=T.held||(T.held={k:null,o:null,set:{}});
   if(H.k!==k||(k&&!H.o)){if(H.o)H.o.visible=false;H.k=k;H.o=null;if(k){if(!H.set[k])H.set[k]=lhMake(k);H.o=H.set[k];if(H.o&&H.o.parent!==T.mov)T.mov.add(H.o);}}   /* a model still loading (null) is tried again next frame */
   /* a swing: the arm (uAbR/uPiR), a twist of his whole body, facing what he hits */
   const sw=k?(st.swing!==undefined?st.swing:own?lhLocalSwing():null):null;
   if(sw&&sw.kind===k&&sw.t!=null&&sw.t<CH.dur){const K=k==='pickaxe'?LH_PICK:LH_AXE;littleHandR(T,_lh.p,_lh.qb);
     K.idle.p.set(U.uAbR.value,U.uPiR.value,0);K.idle.q.copy(_lh.qb).multiply(LH_REST);
-    const P=axePose(K,sw.t,_lh.P);U.uAbR.value=P.p.x;U.uPiR.value=P.p.y;T.mov.rotation.y+=P.tw*.8;T.mov.rotation.x+=P.ln*.5;T.root.rotation.y=sw.face||0;T.lhq=P.q;}
-  else{T.lhq=null;if(own&&Math.abs(T.root.rotation.y)>1e-4)T.root.rotation.y*=.8;}
+    const P=axePose(K,sw.t,_lh.P,sw.stuck);U.uAbR.value=P.p.x;U.uPiR.value=P.p.y;T.mov.rotation.y+=P.tw*.8;T.mov.rotation.x+=P.ln*.5;
+    /* the left arm: from hanging to the handle and back (uAbX is on top of the right arm's raise, which the shader gives both) */
+    {const pl0=U.uPiL.value,a=K.L[P.A],b=K.L[P.B],w=P.A==='idle'?P.k:P.B==='idle'?1-P.k:1;U.uAbX.value=a[0]+(b[0]-a[0])*P.k-P.p.x*w;U.uPiL.value=pl0*(1-w)+(a[1]+(b[1]-a[1])*P.k);}T.root.rotation.y=sw.face||0;T.lhq=P.q;}
+  else{T.lhq=null;U.uAbX.value=0;if(own&&Math.abs(T.root.rotation.y)>1e-4)T.root.rotation.y*=.8;}
   if(!H.o)return;H.o.visible=true;
   littleHandR(T,H.o.position,_lh.q);
   if(LH_TOOL[k]){H.o.quaternion.copy(T.lhq||_lh.q.multiply(LH_REST));}

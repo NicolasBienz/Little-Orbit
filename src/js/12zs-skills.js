@@ -1,7 +1,7 @@
 /* ---------- skills: XP, levels and the skill tree (K) ----------
    You earn XP by playing: chopping, mining, building, finishing blueprints, crafting, harvests (also the automatic ones),
-   buying a lot. Every level up gives a skill point. The tree (K) has four branches, all open at once: Factory, Mining,
-   Magic and Cartoon. In each, the first skills unlock decorations, the later ones the things that work: generators and
+   buying a lot. Every level up gives a skill point. The tree (K) has a branch per playstyle, all open at once (Factory, Resource
+   gathering, Neon City, Management, Roleplaying, Magic, War Zone, Exploration). In each, the first skills unlock decorations, the later ones the things that work: generators and
    wind turbines that sell power, drill rigs and excavators that dig stone, teleporter pads, spring pads. Each skill needs
    the one before it in its branch. House things are always free. profile.xp, profile.skills {id:1} (saved with the
    profile). Items with a .skill only show in the build menu once it's unlocked (avail in 04) */
@@ -15,14 +15,20 @@ var SKILL_TREES=[
     {id:'w3',name:'Big splash',cost:2,items:[],icon:'splash',desc:'Bigger drops that also soak every enemy within 2 m of where they burst',got:'Your drops are bigger and splash nearby enemies'},
     {id:'w4',name:'Pressure nozzle',cost:2,items:[],icon:'gauge',desc:'Shots fly faster and hit 50% harder',got:'Your shots fly faster and hit harder'},
     {id:'w5',name:'Triple shot',cost:3,items:[],icon:'triple',desc:'Every shot sprays three drops at once',got:'Every shot sprays three drops'}]},
-  {id:'atlantis',name:'Atlantis',col:'#3ec8d8',soon:true,nodes:[]},
+  /* Exploration (Atlantis's branch): you get about faster. Read with skillHas where you swim, run (11), jump (06), fly and unlock worlds (14) */
+  {id:'atlantis',name:'Exploration',col:'#3ec8d8',nodes:[
+    {id:'e1',name:'Strong swimmer',cost:1,items:[],icon:'pk_swim',desc:'Under water: you swim half again as fast',got:'You swim faster'},
+    {id:'e2',name:'Trail runner',cost:1,items:[],icon:'pk_run',desc:'Through land: you run 25% faster (hold Shift)',got:'You run faster'},
+    {id:'e3',name:'High jumper',cost:2,items:[],icon:'pk_jump',desc:'You jump 30% higher, double jumps too',got:'You jump higher'},
+    {id:'e4',name:'Warp cruise',cost:2,items:[],icon:'pk_warp',desc:'Across space: your rocket gets there in half the time',got:'Your rocket flies twice as fast'},
+    {id:'e5',name:'World scout',cost:3,items:[],icon:'pk_scout',desc:'One extra world to unlock on the rocket\'s screen',got:'Pick one more world on the rocket\'s screen'}]},
   {id:'factory',name:'Factory',col:'#e0873a',nodes:[
     {id:'f1',name:'Crates & sacks',cost:1,items:['fcrate','fpallet'],desc:'Wooden crates and a pallet of sacks'},
     {id:'f2',name:'Pipes & gauges',cost:1,items:['fpipes','fgauge'],desc:'A stack of pipes and a panel of twitching gauges'},
     {id:'f3',name:'Workbench',cost:2,items:['fbench'],desc:'A sturdy bench with a vise and tools'},
     {id:'f4',name:'Coal generator',cost:2,items:['fcoalgen'],desc:'Puffs smoke and sells power: ₵12 every 30 s'},
     {id:'f5',name:'Wind turbine',cost:3,items:['fwind'],desc:'Spins in the wind and sells power: ₵25 every 30 s'}]},
-  {id:'mining',name:'Mining',col:'#9aa3ad',nodes:[
+  {id:'mining',name:'Resource gathering',col:'#9aa3ad',nodes:[
     {id:'m1',name:'Rock piles & lanterns',cost:1,items:['mrocks','mlantern'],desc:'Rocks and a miner\'s lantern post'},
     {id:'m2',name:'Mine cart',cost:1,items:['mcart'],desc:'A cart full of ore on a stretch of rail'},
     {id:'m3',name:'Mine entrance',cost:2,items:['mentrance'],desc:'A timbered entrance into the dark'},
@@ -34,7 +40,7 @@ var SKILL_TREES=[
     {id:'g3',name:'Rune circle',cost:2,items:['grunes'],desc:'A slowly turning ring of glowing runes'},
     {id:'g4',name:'Floating orb',cost:2,items:['gorb'],desc:'A lamp that floats above its stand'},
     {id:'g5',name:'Teleporter pads',cost:3,items:['gtele'],desc:'Stand on one and press E: you appear at another on the planet'}]},
-  {id:'cartoon',name:'Cartoon',col:'#f2f2f2',nodes:[
+  {id:'cartoon',name:'Roleplaying',col:'#f2f2f2',nodes:[
     {id:'c1',name:'Inkwell street',cost:1,items:['nlamp','nhydrant','nbench','nplant','ntree'],desc:'Street lamps, hydrants, benches, plants and trees in ink'},
     {id:'c2',name:'Inkwell office',cost:1,items:['ndesk','nchair','nfiling','ncoat'],desc:'A desk, chair, filing cabinet and coat stand in ink'},
     {id:'c3',name:'Ink stairs & bombs',cost:2,items:['nstairs','cbomb'],desc:'Inky stairs, and a cartoon bomb with a fizzing fuse'},
@@ -46,23 +52,39 @@ function xpNeed(L){return 80+40*L;}
 function xpLevel(xp){let L=1,x=xp||0;while(x>=xpNeed(L)){x-=xpNeed(L);L++;}return{L,into:x,need:xpNeed(L)};}
 function skillPoints(){const{L}=xpLevel(profile.xp||0),spent=Object.keys(profile.skills||{}).reduce((a,k)=>a+(profile.skillFree?.[k]?0:Math.max(0,(SKILL_BY[k]?.cost||0)-(profile.psUsed?.[k]||0))),0);return L-1-spent;}
 /* ---- playstyles (picked in the rocket on the first Play, 13j; changed in Customize until a free point is used): each of
-   the two gives PS_FREE free skill points, only for its own branch. profile.styles [id,id], profile.psUsed {skill: free
-   points it took}. Skills paid (even partly) with them wear a gold outline in the tree ---- */
-var PS_FREE=5;
+   the two gives PS_FREE free skill points, only for its own branch; Completionist gives PS_ALL for any of them, at most
+   PS_ALLMAX in each branch. profile.styles [id,id], profile.psUsed {skill: free points it took}: in a branch they come off
+   its own playstyle's points first, then off the completionist's. Skills paid (even partly) with them wear a gold outline
+   in the tree. In the texts a branch is called a "skill", as the user does ---- */
+var PS_FREE=5,PS_ALL=8,PS_ALLMAX=2;
 var PLAYSTYLES=[
   {id:'killer',name:'Killer',desc:'Shoot everything on sight',tree:'warzone'},
   {id:'builder',name:'Builder',desc:'Build a city like nothing ever seen before',tree:'city'},
   {id:'automator',name:'Automator',desc:'Build Machines and perfect efficiency',tree:'factory'},
   {id:'wizard',name:'Wizard',desc:'You enjoy complex Skill trees, classes and abilities',tree:'magic'},
-  {id:'miner',name:'Miner',desc:'Get your pickaxe and get rich by finding the materials',tree:'mining'}];
+  {id:'miner',name:'Miner',desc:'Get your pickaxe and get rich by finding the rarest materials',tree:'mining'},
+  {id:'explorer',name:'Explorer',desc:'Through land, Under Water, Across space, you seek to see it all.',tree:'atlantis'},
+  {id:'manager',name:'Manager',desc:'Service others, build restaurants, hotels, zoos, parks, stores and more!',tree:'manage'},
+  {id:'roleplayer',name:'Roleplayer',desc:'Immerse yourself in your character',tree:'cartoon'},
+  {id:'completionist',name:'Completionist',desc:'Collect all items, creatures and achievements.',all:1}];
 var PS_BY={};for(const P of PLAYSTYLES)PS_BY[P.id]=P;
 function psStyles(){return (typeof profile!=='undefined'&&profile&&Array.isArray(profile.styles))?profile.styles.filter(id=>PS_BY[id]).slice(0,2):[];}
-function psTreeName(tid){const T=SKILL_TREES.find(t=>t.id===tid);return T?T.name:tid;}
+function psTreeName(tid){if(!tid)return'All';const T=SKILL_TREES.find(t=>t.id===tid);return T?T.name:tid;}
 function psTreeCol(tid){const T=SKILL_TREES.find(t=>t.id===tid);return T?T.col:'#ffd24a';}
 /* free points used so far: in one branch, or in all */
 function psUsedIn(tid){const U=(profile&&profile.psUsed)||{};let n=0;for(const k in U)if(SKILL_BY[k]&&(!tid||SKILL_BY[k].tree.id===tid))n+=U[k]||0;return n;}
-function psFreeLeft(tid){return psStyles().some(id=>PS_BY[id].tree===tid)?Math.max(0,PS_FREE-psUsedIn(tid)):0;}
-function psFreeTotal(){let n=0;for(const id of psStyles())n+=psFreeLeft(PS_BY[id].tree);return n;}
+function psOwn(tid){return psStyles().some(id=>PS_BY[id].tree===tid);}
+function psOwnLeft(tid){return psOwn(tid)?Math.max(0,PS_FREE-psUsedIn(tid)):0;}
+/* the completionist's points: used in one branch, left in all, left for one branch */
+function psAll(){return psStyles().some(id=>PS_BY[id].all);}
+function psPoolUsed(tid){return Math.max(0,psUsedIn(tid)-(psOwn(tid)?PS_FREE:0));}
+function psPoolLeft(){if(!psAll())return 0;let n=PS_ALL;for(const T of SKILL_TREES)n-=psPoolUsed(T.id);return Math.max(0,n);}
+function psPoolFor(tid){return psAll()?Math.max(0,Math.min(PS_ALLMAX-psPoolUsed(tid),psPoolLeft())):0;}
+/* free points you could spend in a branch now, and in all */
+function psFreeLeft(tid){return psOwnLeft(tid)+psPoolFor(tid);}
+function psFreeTotal(){let n=psPoolLeft();for(const id of psStyles())if(PS_BY[id].tree)n+=psOwnLeft(PS_BY[id].tree);return n;}
+/* what a playstyle gives, in words */
+function psGives(S){return S.all?`${PS_ALL} free points · All (max ${PS_ALLMAX} per skill)`:`${PS_FREE} free points · ${psTreeName(S.tree)}`;}
 /* once any free point is spent the choice is kept */
 function psLocked(){return psUsedIn(null)>0;}
 var XPQ={n:0,t:0};
@@ -81,7 +103,7 @@ function skillBuy(id){skillMigrate();const N=SKILL_BY[id];if(!N||skillHas(id))re
   if(skillPoints()<need)return toast(`${N.name} needs ${need} more skill point${need>1?'s':''}${free?` (after your ${free} free one${free>1?'s':''})`:''} · level up by building, chopping, mining and farming`);
   profile.skills[id]=1;if(free>0){profile.psUsed=profile.psUsed||{};profile.psUsed[id]=free;}saveProfile();try{sample('shimmer-short-soft',{g:.9});}catch(e){}
   const how=free?` with ${free===N.cost?'':free+' '}free playstyle point${free>1?'s':''}`:'';
-  toast(N.id==='hb'?`Unlocked: Hoverboard${how} · craft one in your inventory (I)`:N.items.length?`Unlocked: ${N.name}${how} · find it in the build menu (B), ${N.tree.name} tab`:`Unlocked: ${N.name}${how} · ${N.got||N.desc}`,true);skRender();skSpendSync();try{beltRender();}catch(e){}}
+  toast(N.id==='hb'?`Unlocked: Hoverboard${how} · craft one in your inventory (I)`:N.items.length?`Unlocked: ${N.name}${how} · find it in the build menu (B), ${skTab(N.tree)} tab`:`Unlocked: ${N.name}${how} · ${N.got||N.desc}`,true);skRender();skSpendSync();try{beltRender();}catch(e){}}
 /* the War Zone skills' pictures: minimal cartoon drawings (flat fills, one ink line), like the title buttons */
 var SK_ICON_SVG={
   trigger:'<path d="M-2 -15 C5 -6 9 0 9 5 A9 9 0 0 1 -9 5 C-9 0 -5 -6 -2 -15Z" fill="#4fb8ff"/><path d="M-20 -4 H-13 M-21 3 H-12 M-19 10 H-13" fill="none"/>',
@@ -90,7 +112,12 @@ var SK_ICON_SVG={
   gauge:'<path d="M-17 8 A17 17 0 0 1 17 8 Z" fill="#fff"/><path d="M-11 2 L-13 -1 M0 -9 V-12 M11 2 L13 -1" fill="none"/><path d="M0 7 L10 -7" fill="none" stroke="#e0402a"/><circle cy="7" r="3" fill="#e0402a"/>',
   triple:'<g transform="translate(-11 3) scale(.62)"><path d="M0 -15 C7 -6 10 0 10 5 A10 10 0 0 1 -10 5 C-10 0 -7 -6 0 -15Z" fill="#4fb8ff"/></g><g transform="translate(11 3) scale(.62)"><path d="M0 -15 C7 -6 10 0 10 5 A10 10 0 0 1 -10 5 C-10 0 -7 -6 0 -15Z" fill="#4fb8ff"/></g><g transform="translate(0 -4) scale(.75)"><path d="M0 -15 C7 -6 10 0 10 5 A10 10 0 0 1 -10 5 C-10 0 -7 -6 0 -15Z" fill="#4fb8ff"/></g>'};
 var SK_ICON_URI={};
-function skIconUri(k){if(SK_ICON_URI[k])return SK_ICON_URI[k];const b=SK_ICON_SVG[k];if(!b)return null;
+/* the build menu tab a branch's builds are in */
+function skTab(T){const c=BCATS.find(b=>b[0]===T.id);return c?c[1]:T.name;}
+/* the embedded pictures (images/*.webp): the playstyle badges ps_*, the Exploration skills pk_* (blender/playstyles) */
+var IMG_URI={};
+function imgUri(n){if(IMG_URI[n]!==undefined)return IMG_URI[n];const el=document.getElementById('img-'+n);return IMG_URI[n]=el?'data:image/webp;base64,'+el.textContent.trim():'';}
+function skIconUri(k){if(SK_ICON_URI[k])return SK_ICON_URI[k];if(/^pk_/.test(k))return SK_ICON_URI[k]=imgUri(k);const b=SK_ICON_SVG[k];if(!b)return null;
   return SK_ICON_URI[k]='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -24 48 48"><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">${b}</g></svg>`);}
 /* ---- the medallion's picture: you, meditating (the skill tree makes you meditate, like the Esc menu: 12x), floating in
    front of the planet of the branch you've put most points into. Your character is drawn live into it: the main renderer
@@ -115,6 +142,7 @@ function portPaint(id,PW,PH){const S=Math.min(PW,PH),c=document.createElement('c
     for(const[y0,amp,col]of[[.78,.07,'#5a2a5e'],[.86,.06,'#3a1a44'],[.93,.05,'#22102c']]){x.fillStyle=col;x.beginPath();x.moveTo(0,PH);for(let k=0;k<=40;k++){const u=k/40;x.lineTo(u*PW,PH*(y0-amp*(.5+.5*Math.sin(u*9+y0*20)*Math.sin(u*3.1+y0*7))));}x.lineTo(PW,PH);x.fill();}return c;}
   const TH={home:['#cfffb0','#3f8f4a','#0d2416','#9fe07a','#3f8f3c','#123a1c'],factory:['#ffcf8a','#a0461c','#26100a','#e0873a','#8a3d1c','#2a1208'],mining:['#c8d6e8','#4a5a6a','#0c1218','#b8c0c8','#6a727c','#22262c'],
     magic:['#f0c8ff','#6a2fa8','#120624','#c79cff','#6a3fb8','#1c0c3a'],cartoon:['#ffffff','#8a8a8a','#0c0c0c','#f2f2f2','#9a9a9a','#1a1a1a'],city:['#ffb0f0','#5a1a7a','#0a0620','#7a6aa8','#3a2a5e','#120a24'],
+    manage:['#fff0b8','#d8743a','#2a120c','#a8d878','#4f9a45','#173a1c'],
     warzone:['#ffd0a0','#9a3a22','#1c0806','#c8674a','#7a2e20','#2a0c08'],atlantis:['#b8f6ff','#1a6a8a','#04141c','#4ad0e0','#1a6a8a','#062a34']}[id]||['#cfffb0','#3f8f4a','#0d2416','#9fe07a','#3f8f3c','#123a1c'];
   const wide=PW>PH*1.2;let g=x.createRadialGradient(PW*.5,PH*.35,8,PW*.5,PH*.5,Math.max(PW,PH)*.62);g.addColorStop(0,TH[0]);g.addColorStop(.45,TH[1]);g.addColorStop(1,TH[2]);x.fillStyle=g;x.fillRect(0,0,PW,PH);
   for(let i=0;i<(wide?320:140);i++){x.fillStyle=`rgba(255,255,255,${.15+rnd()*.6})`;x.beginPath();x.arc(rnd()*PW,rnd()*PH*.6,rnd()*1.4+.3,0,7);x.fill();}
@@ -133,6 +161,11 @@ function portPaint(id,PW,PH){const S=Math.min(PW,PH),c=document.createElement('c
   if(id==='city'){for(let k=0;k<12;k++){const a=-.85+k*.155;rimDo(a,()=>{const h=40+rnd()*70,w=14+rnd()*12;x.fillStyle='#120a20';x.fillRect(-w/2,-h,w,h);for(let r=0;r<6;r++){x.fillStyle=['#19f0ff','#ff3fb8','#ffc84a'][(r+k)%3];x.globalAlpha=.7;x.fillRect(-w/2+3,-h+6+r*9,w-6,3);x.globalAlpha=1;}});}}
   if(id==='atlantis'){/* kelp swaying off the rim, bubbles rising */for(const a of[-.6,-.45,-.2,.25,.5,.64])rimDo(a,()=>{x.strokeStyle='#1f8a5a';x.lineWidth=5;x.beginPath();x.moveTo(0,0);for(let k=1;k<=6;k++)x.lineTo(Math.sin(k*1.3+a*5)*6,-k*9);x.stroke();});
     for(let i=0;i<30;i++){x.strokeStyle=`rgba(220,250,255,${.3+rnd()*.5})`;x.lineWidth=1.5;x.beginPath();x.arc(cx+(rnd()-.5)*R*1.2,cy-R*(1.02+rnd()*.5),2+rnd()*5,0,7);x.stroke();}}
+  if(id==='manage'){/* shops with striped awnings, a hotel and trees along the rim */[-.72,-.5,-.26,.02,.28,.5,.7].forEach((a,k)=>rimDo(a,()=>{const tall=k===3,h=tall?78:36+rnd()*10,w=tall?40:44;x.lineWidth=3;x.strokeStyle='#2a120c';
+      x.fillStyle=['#f6ead0','#f2b52e','#cfe6f4','#e8d2b0','#f4b6a0','#f6ead0','#b8dcc0'][k];x.fillRect(-w/2,-h,w,h);x.strokeRect(-w/2,-h,w,h);x.fillStyle='#4a2a1c';x.fillRect(-5,-16,10,16);x.fillStyle='#ffe9a0';
+      if(tall)for(let r=0;r<4;r++)for(const q of[-13,0,13])x.fillRect(q-4,-h+8+r*13,8,8);
+      else{const n=5,c=k%2?'#d9472b':'#3d7fc4';for(let q=0;q<n;q++){x.fillStyle=q%2?'#fff8ea':c;x.beginPath();x.moveTo(-w/2-4+q*(w+8)/n,-h+4);x.lineTo(-w/2-4+(q+1)*(w+8)/n,-h+4);x.lineTo(-w/2-4+(q+1)*(w+8)/n,-h+16);x.arc(-w/2-4+(q+.5)*(w+8)/n,-h+16,(w+8)/n/2,0,Math.PI);x.fill();}}}));
+    for(const a of[-.84,-.61,-.38,.15,.4,.6,.82])rimDo(a,()=>{x.fillStyle='#6e4022';x.fillRect(-2.5,-14,5,14);x.fillStyle='#2f7a3a';x.beginPath();x.arc(0,-24,12,0,7);x.fill();});}
   if(id==='warzone'){/* broken columns on the rim, smoke drifting off */for(const a of[-.6,-.36,.3,.58])rimDo(a,()=>{const h=34+rnd()*34;x.fillStyle='#d8c8b0';x.fillRect(-8,-h,16,h);x.fillStyle='#b8a890';x.fillRect(-11,-h-6,22,7);x.fillStyle='#2a0c08';x.fillRect(-3,-h+6,2,h-8);x.fillRect(3,-h+6,2,h-8);});
     for(let k=0;k<7;k++){x.fillStyle=`rgba(60,30,24,${.35-k*.04})`;x.beginPath();x.arc(cx+R*.1+k*12,cy-R*1.05-k*16,16+k*5,0,7);x.fill();}}
   g=x.createRadialGradient(cx,cy,R*.96,cx,cy,R*1.12);g.addColorStop(0,TH[0]+'66');g.addColorStop(1,TH[0]+'00');x.fillStyle=g;x.beginPath();x.arc(cx,cy,R*1.12,0,7);x.fill();
@@ -155,8 +188,9 @@ function portLoop(){const el=$('skills');if(!el||el.hidden){PORT.raf=0;return;}P
    gold paths, the cheap decorations close in, the machines that earn far out, the biggest at the end. Faint paths and dots
    between the branches are only decoration. Drag to pan, wheel to zoom, hover for details, click to unlock ---- */
 var SKV={x:0,y:0,s:1,fit:true,drag:null,hov:null};
-/* round the circle clockwise from the top: Mining, Factory, Neon City, Cartoon, Magic, War Zone, Atlantis (the user's order) */
-const SK_ANG={},SK_RC=150;['mining','factory','city','cartoon','magic','warzone','atlantis'].forEach((k,i)=>SK_ANG[k]=-90+i*360/7);
+/* round the circle clockwise from the top: Resource gathering, Factory, Neon City, Management, Roleplaying, Magic, War Zone, Exploration
+   (the user's order; Management came later, next to Neon City) */
+const SK_ANG={},SK_RC=150;['mining','factory','city','manage','cartoon','magic','warzone','atlantis'].forEach((k,i)=>SK_ANG[k]=-90+i*360/8);
 function skLayout(){const L={nodes:[],links:[],sockets:[]};
   for(const T of SKILL_TREES){if(T.between)continue;const a0=(SK_ANG[T.id]??0)*Math.PI/180,dir=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
     const sock=dir(a0,SK_RC+4);L.sockets.push({T,x:sock[0],y:sock[1],a:a0});let prev={x:sock[0],y:sock[1],sock:true};const n=T.nodes.length;
@@ -198,17 +232,17 @@ function skEl(){let el=$('skills');if(el)return el;el=document.createElement('se
     SKV.s=Math.max(.35,Math.min(2.4,SKV.s*Math.exp(-e.deltaY*.0015)));SKV.x=wx-mx/SKV.s;SKV.y=wy-my/SKV.s;SKV.fit=false;skView();},{passive:false});
   addEventListener('resize',()=>{if(!el.hidden)skView();});return el;}
 function skView(){const sv=$('skSvg');if(!sv)return;const r=sv.getBoundingClientRect(),W=r.width||innerWidth,H=r.height||innerHeight;
-  if(SKV.fit){const L=skLayout();let mx=SK_RC+40,my=SK_RC+40;for(const P of L.nodes){mx=Math.max(mx,Math.abs(P.x)+75);my=Math.max(my,Math.abs(P.y)+75);}mx+=40;my+=40;SKV.s=Math.min(1.25,W/2/mx,(H-130)/2/my);SKV.x=0;SKV.y=-20/SKV.s;}
+  if(SKV.fit){const L=skLayout();let mx=SK_RC+40,my=SK_RC+40;for(const P of L.nodes){mx=Math.max(mx,Math.abs(P.x)+(P.last&&Math.abs(P.x)>Math.abs(P.y)*.37?210:75));my=Math.max(my,Math.abs(P.y)+(P.last?96:75));}mx+=40;my+=40;SKV.s=Math.min(1.25,W/2/mx,(H-130)/2/my);SKV.x=0;SKV.y=-20/SKV.s;}
   sv.setAttribute('viewBox',`${SKV.x-W/2/SKV.s} ${SKV.y-H/2/SKV.s} ${W/SKV.s} ${H/SKV.s}`);}
 function skTip(id,e){const t=$('skTip');if(!t)return;if(!id){t.hidden=true;SKV.hov=null;return;}const N=SKILL_BY[id];if(!N)return;
   if(SKV.hov!==id){SKV.hov=id;const has=skillHas(id),open=skOpenN(N),pts=skillPoints();
     const its=N.items.map(k=>ITEM_BY[k]).filter(Boolean).map(it=>`<span class="skIt">${it.icon?`<img src="${it.icon}" alt="">`:''}${it.name}</span>`).join('');
     t.style.setProperty('--c',N.tree.col);
-    const fr=has?(profile.psUsed?.[id]||0):Math.min(N.cost,psFreeLeft(N.tree.id)),need=N.cost-fr,gotTxt=N.items.length?'in the build menu (B), '+N.tree.name+' tab':(N.got||'');
+    const fr=has?(profile.psUsed?.[id]||0):Math.min(N.cost,psFreeLeft(N.tree.id)),need=N.cost-fr,gotTxt=N.items.length?'in the build menu (B), '+skTab(N.tree)+' tab':(N.got||'');
     t.innerHTML=`<h4>${N.name}</h4><div class="skTb">${N.tree.name} · ${N.cost} point${N.cost>1?'s':''}${!has&&fr?` · <b class="skFr">★ ${fr} free</b>`:''}</div><p>${N.desc}</p><div class="skIts">${its}</div><div class="skSt">${has?'✓ Unlocked'+(fr?` <b class="skFr">with ${fr} free playstyle point${fr>1?'s':''}</b>`:'')+(gotTxt?' · '+gotTxt:''):open?(pts>=need?(fr?`Click to unlock · ★ ${fr} free point${fr>1?'s':''} from your playstyle${need?` + ${need} of yours`:''}`:'Click to unlock'):`Needs ${need} point${need>1?'s':''}${fr?` besides your ${fr} free`:''} · you have ${pts}`):'Unlock '+(N.prevAny?N.prevAny.map(i=>SKILL_BY[i].name).join(' or '):SKILL_BY[N.prev].name)+' first'}</div>`;}
   t.hidden=false;const W=innerWidth,H=innerHeight,w=t.offsetWidth,h=t.offsetHeight;let x=e.clientX+18,y=e.clientY+18;if(x+w>W-8)x=e.clientX-w-18;if(y+h>H-8)y=H-h-8;t.style.left=x+'px';t.style.top=y+'px';}
 function skRender(){const el=skEl();if(el.hidden)return;const{L,into,need}=xpLevel(profile.xp||0),pts=skillPoints();
-  const fTot=psFreeTotal(),fTip=psStyles().map(id=>`${PS_BY[id].name}: ${psFreeLeft(PS_BY[id].tree)} free in ${psTreeName(PS_BY[id].tree)}`).join(' · ');
+  const fTot=psFreeTotal(),fTip=psStyles().map(id=>PS_BY[id].all?`${PS_BY[id].name}: ${psPoolLeft()} free, max ${PS_ALLMAX} in each skill`:`${PS_BY[id].name}: ${psOwnLeft(PS_BY[id].tree)} free in ${psTreeName(PS_BY[id].tree)}`).join(' · ');
   $('skLvl').innerHTML=`<b>Level ${L}</b><span class="skBar"><i style="width:${Math.round(into/need*100)}%"></i></span><span>${into} / ${need} XP</span><b class="skPts">${pts} point${pts===1?'':'s'}</b>${fTot?`<b class="skFreeH" title="${fTip}">★ ${fTot} free</b>`:''}`;
   const LY=skLayout(),o=[],RC=SK_RC;let sd=3;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
   o.push(`<defs><radialGradient id="skBg"><stop offset="0" stop-color="#0d1a24"/><stop offset=".6" stop-color="#060b14"/><stop offset="1" stop-color="#02040a"/></radialGradient>
@@ -237,11 +271,15 @@ function skRender(){const el=skEl();if(el.hidden)return;const{L,into,need}=xpLev
   for(const S of LY.sockets){const x=S.x,y=S.y,col=S.T.col,any=S.T.nodes.some(n=>skillHas(n.id));
     o.push(`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(S.a*180/Math.PI+90).toFixed(1)})"><path d="M0 -22 L14 -6 L22 0 L14 6 L0 22 L-14 6 L-22 0 L-14 -6 Z" fill="#120d06" stroke="url(#skGold)" stroke-width="3"/>
       <circle r="8" fill="${any?col:'#2a2418'}" ${any?'filter="url(#skGlow)"':''} stroke="#e8c770" stroke-width="2"/></g>`);
-    const lastR=S.T.soon?SK_RC+150:SK_RC+92+(S.T.nodes.length-1)*86+62,tx=Math.cos(S.a)*lastR,ty=Math.sin(S.a)*lastR;o.push(`<text x="${tx.toFixed(1)}" y="${(ty+4).toFixed(1)}" class="skBranch" fill="${col}" text-anchor="middle">${S.T.name.toUpperCase()}</text>`);
-    const nTot=SKSPEND.tot?(+SKSPEND.tot[S.T.id]||0):null;if(nTot!=null)o.push(`<text x="${tx.toFixed(1)}" y="${(ty+25).toFixed(1)}" class="skCount" fill="${col}" text-anchor="middle">(${fmt(nTot)})</text>`);
-    if(S.T.soon)o.push(`<text x="${tx.toFixed(1)}" y="${(ty+(nTot!=null?45:24)).toFixed(1)}" class="skLbl" text-anchor="middle" opacity=".7">coming soon</text>`);
-    /* your playstyle's branch: its free points left */
-    const pl=psStyles().find(id=>PS_BY[id].tree===S.T.id);if(pl){const fl=psFreeLeft(S.T.id);o.push(`<text x="${tx.toFixed(1)}" y="${(ty+(nTot!=null?47:26)).toFixed(1)}" class="skFreeB" text-anchor="middle">★ ${PS_BY[pl].name.toUpperCase()}${fl?` · ${fl} FREE`:''}</text>`);}}
+    /* the branch's name past its last skill: beside it for the branches going sideways, above or below it otherwise; under the name the points everyone has
+       spent in it (SKSPEND) and your free playstyle points for it */
+    const E=LY.nodes.filter(P=>P.T===S.T).pop(),nTot=SKSPEND.tot?(+SKSPEND.tot[S.T.id]||0):null,pl=psStyles().find(id=>PS_BY[id].tree===S.T.id),fl=psFreeLeft(S.T.id),rows=1+(nTot!=null)+!!(pl||fl||S.T.soon);
+    const er=E?[15,20,26][E.big]:0,ex=E?E.x:Math.cos(S.a)*(SK_RC+90),ey=E?E.y:Math.sin(S.a)*(SK_RC+90),el=Math.atan2(ey,ex),sd=Math.cos(el)>.35?1:Math.cos(el)<-.35?-1:0;
+    const tx=(ex+sd*(er+20)).toFixed(1),an=sd>0?'start':sd<0?'end':'middle';let ty=sd?ey+5-(rows-1)*10:ey<0?ey-er-18-(rows-1)*21:ey+er+46;
+    const row=(cls,txt,extra='')=>{o.push(`<text x="${tx}" y="${ty.toFixed(1)}" class="${cls}" ${extra} text-anchor="${an}">${txt}</text>`);ty+=21;};
+    row('skBranch',S.T.name.toUpperCase(),`fill="${col}"`);if(nTot!=null)row('skCount',`(${fmt(nTot)})`,`fill="${col}"`);
+    if(S.T.soon)row('skLbl','coming soon','opacity=".7"');
+    else if(pl||fl)row('skFreeB',`★ ${[pl?PS_BY[pl].name.toUpperCase():'',fl?fl+' FREE':''].filter(Boolean).join(' · ')}`);}
   /* the skills */
   LY.nodes.forEach((P,i)=>{const N=P.N,has=skillHas(N.id),open=skOpenN(N),fl=psFreeLeft(P.T.id),can=open&&!has&&pts+fl>=N.cost,r=[15,20,26][P.big],it=N.items.map(k=>ITEM_BY[k]).find(q=>q&&q.icon),ic=N.icon?skIconUri(N.icon):it&&it.icon,col=P.T.col,gold=has&&profile.psUsed&&profile.psUsed[N.id]>0;
     o.push(`<g class="skN ${has?'own':open?'open':'shut'}${can?' can':''}${gold?' free':''}" data-sk="${N.id}" tabindex="0" role="button" aria-label="${N.name}${has?', unlocked':''}${gold?' with free playstyle points':''}">`);

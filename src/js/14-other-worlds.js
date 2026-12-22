@@ -306,7 +306,7 @@ function flightCam(dt){const F=flight,M=F.mini;if(F.debris){debrisCam(F,dt);retu
   M.updateMatrixWorld(true);const Rf=M.userData.R,landW=M.localToWorld(F.landD.clone().multiplyScalar(Rf+.8)),landUp=landW.clone().sub(M.position).normalize();
   /* the route: straight up off this planet, round it if the other one is behind it, then straight down onto the landing spot (12l) */
   if(!F.path){const o0=keepOut(new V3(),R),o1=keepOut(M.position,Rf);F.path=safePath(F.eye,landW,[o0,o1],o0,o1);F.plan=[[new V3(),R+1.5],[M.position.clone(),Rf+1.5]];
-    const L=F.path.getLength();F.dur=Math.max(F.dur,Math.min(F.dur*2,L/28));}
+    const L=F.path.getLength();F.dur=Math.max(F.dur,Math.min(F.dur*2,L/28));/* Warp cruise (12zs) */if(skillHas('e4'))F.dur*=.5;}
   F.t=Math.min(1,F.t+dt/F.dur);/* the engine: full power lifting off, eased back cruising, a landing burn coming in */try{rengSet(F.t<.15?1:F.t<.25?1-(F.t-.15)*3.5:F.t<.78?.65:F.t<.86?.65+(F.t-.78)*3.5:.93,.4);}catch(e){}const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;
   const p=F.path.getPointAt(k);
   const lookHome=new V3(0,0,0),lookTo=landW.clone().addScaledVector(landUp,-2),w=Math.min(1,Math.max(0,(F.t-.18)/.4)),look=lookHome.clone().lerp(M.position,w).lerp(lookTo,Math.max(0,(F.t-.75)/.25));
@@ -389,7 +389,8 @@ function mazeSplit(){if(profile.mazeSplit)return;profile.mazeSplit=1;if(Array.is
 const storyFree=()=>{mazeSplit();return[...(profile.noir?['noir']:[]),...(profile.mazeFree?['maze']:[])];};
 const storyPicked=()=>Array.isArray(profile.story)?profile.story:[];
 const storyGot=()=>[...new Set([...storyPicked(),...storyFree()])];
-const storyLeft=()=>Math.max(0,(profile.level||0)-storyPicked().length);
+/* one per rocket level, and one from World scout (12zs) */
+const storyLeft=()=>Math.max(0,(profile.level||0)+(skillHas('e5')?1:0)-storyPicked().length);
 const storyOpen=id=>storyGot().includes(id);
 const dotCSS=(c1,c2)=>`background:radial-gradient(circle at 35% 30%,${c1},${c2})`;
 /* every world as a card, two to a row: your homes, your friend's planet, then the story worlds (unlocked or not) */

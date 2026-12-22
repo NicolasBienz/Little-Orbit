@@ -26,30 +26,16 @@ function pickReady(){
   PICK.tp=axeClone(false,PICK.tpl);PICK.tp.scale.setScalar(1.05);PICK.tp.visible=false;
   toolInk(PICK.tp);}
 
-/* ---------- poses (same conventions as the axe: H = haft direction, E = where the point faces) ---------- */
-/* first person: carried upright on the right, point to the left; wound up over the shoulder with the point leading;
-   driven down point-first into the rock low in front of you */
+/* ---------- poses (see 12c): over the right shoulder, then diagonally down to the left, point first ---------- */
 const PICK_VM={idle:vk([.14,-.2,-.4],[.55,.75,-.38],[-.75,.5,-.3]),   // held across the body: handle from the bottom middle up to the top right
-  
-  up:vk([.33,.0,-.4],[.1,.6,.8],[0,.8,-.6]),
-  hit:vk([.1,-.24,-.5],[-.22,.22,-.95],[-.05,-.97,.2]),
-  back:vk([.2,-.27,-.52],[-.2,.5,-.85],[-.1,-.86,-.5]),
-  s:{idle:.66,up:1.35,hit:1.3,back:1.15},off:new V3(.035,-.025,0)};   // the same sizes as the axe (12c)
-/* third person (character space: +x = character's left, +y up, +z forward; right hand = -x) */
+  up:sk(60,62,[.17,-.10,-.36],PK_DIR),hit:sk(-2,2,[.05,-.13,-.34],PK_DIR),thru:sk(-36,-30,[-.04,-.18,-.34],PK_DIR),back:sk(20,26,[.10,-.15,-.34],PK_DIR),
+  s:{idle:.66,up:1,hit:1.15,back:.95,thru:1},off:new V3(.035,-.025,0)};   // the same sizes as the axe (12c)
 const PICK_TP={idle:vk([-.31,.6,.1],[0,.82,.57],[0,-.57,.82]),
-  up:vk([-.42,1.05,-.06],[-.3,.8,-.5],[0,.55,.83]),
-  hit:vk([-.08,.62,.4],[.1,-.45,.89],[0,-.89,-.45]),
-  back:vk([-.16,.72,.3],[.1,.15,.98],[0,-.98,.15])};
+  up:sk(70,66,[-.46,1.0,.0],PK_DIR,1),hit:sk(0,-14,[-.1,.68,.42],PK_DIR,1),thru:sk(-36,-40,[.08,.55,.36],PK_DIR,1),back:sk(24,16,[-.24,.76,.34],PK_DIR,1)};
 
 function pickVM(dt,held){const g=PICK.vm;if(PICK.mine)pickTick(dt);pickFxTick(dt);if(!g)return;
   g.visible=held==='pickaxe';if(!g.visible)return;
-  const C=PICK.mine,t=C&&!C.tp?C.t:null,P=axePose(PICK_VM,t,_pv),bob=t==null?Math.sin(performance.now()/400)*.008:0;
-  g.position.copy(P.p);g.position.y+=bob;g.position.x+=P.jit*.006;g.quaternion.copy(P.q);g.scale.setScalar(P.s);
-  /* steer the point onto the rock wherever it is on screen */
-  if(t!=null&&C.H){const T1=CH.up,T4=CH.up+CH.swing+CH.hold+CH.yank,w=t<T1?ease(t/T1):t<T4?1:1-ease((t-T4)/CH.settle);
-    const hd=_pk1.set(0,1,0).applyQuaternion(PICK_VM.hit.q).multiplyScalar(.215*PICK_VM.s.hit).add(_pk3.set(1,0,0).applyQuaternion(PICK_VM.hit.q).multiplyScalar(.1*PICK_VM.s.hit)).add(PICK_VM.hit.p),nd=_pk2.copy(C.H.p).project(camera);
-    if(nd.z<1){const ty=Math.tan(vmCam.fov*Math.PI/360),d=-hd.z,tx=nd.x*ty*vmCam.aspect*d,tyy=nd.y*ty*d;
-      g.position.x+=w*Math.max(-.16,Math.min(.12,tx-hd.x));g.position.y+=w*Math.max(-.12,Math.min(.16,tyy-hd.y));}}}
+  toolVMPose(g,PICK.mine,PICK_VM);}
 const _pk1=new V3(),_pk2=new V3(),_pk3=new V3();
 
 /* ---------- mining a boulder: three blows split it ---------- */
@@ -66,19 +52,7 @@ function rockHit(o){const feet=playerFeet(),up=feet.clone().normalize(),rm=rockM
   const n=hit.face?hit.face.normal.clone().transformDirection(hit.object.matrixWorld):flat.clone().normalize().negate();
   const d=hit.point.clone().sub(feet);d.addScaledVector(up,-d.dot(up));
   return{p:hit.point.clone(),n,dist:d.length(),tu,flat,ctr,box};}
-function pickMine(x){if(PICK.mine)return true;const T=treeObjOf(x.rec);if(!T?.o)return false;
-  const H=rockHit(T.o);if(H.dist>PICK_REACH){toast('Step closer to the boulder to mine it');return true;}
-  hotUse('pickaxe');const tp=!!fp.tp;
-  let face=0;if(tp){const up=fp.p.clone().normalize(),fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),to=H.flat.clone().addScaledVector(up,-H.flat.dot(up)).normalize();
-    face=Math.atan2(new V3().crossVectors(fw,to).dot(up),fw.dot(to));}
-  const want=tp?.85:1.05,from=fp.p.clone().normalize();let to=null;
-  if(H.dist>want){const up=from,dir=H.p.clone().sub(playerFeet());dir.addScaledVector(up,-dir.dot(up)).normalize();
-    to=from.clone().applyAxisAngle(new V3().crossVectors(up,dir).normalize(),(H.dist-want)/R).normalize();}
-  PICK.mine={t:0,tp,face,x,key:T.k,o:T.o,H,hit:false,from,to};tone(260,480,.28,'sine',.03,.05);return true;}
-function pickTick(dt){const C=PICK.mine;C.t+=dt;
-  if(C.to&&fp&&C.t<=CH.up+CH.swing+.02){const k=ease(Math.min(1,C.t/(CH.up+CH.swing)));fp.p.copy(C.from).lerp(C.to,k).normalize();}
-  if(!C.hit&&C.t>=CH.up+CH.swing-.05){C.hit=true;if(C.air)toolWhoosh();else pickImpact(C);}
-  if(C.t>=CH.dur)PICK.mine=null;}
+function pickTick(dt){if(toolSwingTick(PICK.mine,dt))PICK.mine=null;}
 function pickImpact(C){const{H,x,key,o}=C;
   /* a sharp crack of stone on stone */
   sfx('mine');noise(.05,4200,1,.3,'highpass');tone(1900,1300,.07,'square',.05);tone(140,80,.18,'sine',.25);AXE.shake=.035;

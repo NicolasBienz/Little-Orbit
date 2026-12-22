@@ -253,12 +253,12 @@ function bossKO(){const B=BOSS;B.koT=1.5;toast('😵 Knocked out! You come to ou
 /* a moment after a knock-out (game time, so it keeps step with the frames): you wake outside his front door, hearts full */
 function bossKOMove(){const B=BOSS;B.koMove=0;const D=(MZ.doors||[])[0];if(fp&&D){fp.p.copy(mzCellDir(D.n));const t=mzCellDir(D.c).sub(fp.p);t.addScaledVector(fp.p,-t.dot(fp.p));if(t.lengthSq()>1e-10)fp.f.copy(t.normalize());fp.y=groundH(fp.p);fp.vy=0;}
   B.hp=BOSS_HP;B.inv=2;B.fling=null;$('fade').style.opacity=0;}
-/* a melee swing at one of his eyes (left click): of the open eyes within reach of your chest, the one you're looking at
+/* a melee swing at one of his eyes (left click bare-handed, or where an axe or pickaxe stroke ends, toolImpact in 12c): of the open eyes within reach of your chest, the one you're looking at
    (closest to the middle of the view), or else the nearest */
-function bossMelee(){const B=BOSS;if(!B.live||!B.g||B.dead||!fp||fp.inRocket)return false;const chest=fp.p.clone().multiplyScalar(R+fp.y+1.15),look=new THREE.Vector3();camera.getWorldDirection(look);let best=null,bs=1e9;
+function bossMelee(swung){const B=BOSS;if(!B.live||!B.g||B.dead||!fp||fp.inRocket)return false;const chest=fp.p.clone().multiplyScalar(R+fp.y+1.15),look=new THREE.Vector3();camera.getWorldDirection(look);let best=null,bs=1e9;
   for(const e of B.eyes){if(e.shut)continue;const w=e.grp.getWorldPosition(new THREE.Vector3()),r=e.r*B.hm.scale.x,d=w.distanceTo(chest)-r;if(d>BOSS_REACH)continue;
     const a=look.angleTo(w.clone().sub(camera.position)),sc=a<.9?a:1+d;if(sc<bs){bs=sc;best={e,w};}}
-  if(!best)return false;try{toolAirSwing();}catch(e){}bossHitEye(best.e,best.w);return true;}
+  if(!best)return false;if(!swung)try{toolAirSwing();}catch(e){}bossHitEye(best.e,best.w);return true;}
 function bossHitEye(e,w){const B=BOSS;e.shut=true;e.lids[0].material=e.lids[1].material=B.lidShut;bossPow(w);bossSnd('eye');B.shake=Math.max(B.shake,.7);
   const left=B.eyes.filter(x=>!x.shut).length;
   if(!left){bossDie();return;}

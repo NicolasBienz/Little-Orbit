@@ -9,7 +9,7 @@
    players' pages are cleaned (profClean) before anything of theirs is drawn */
 var PROF={names:{},list:null,tab:'main',busy:false,last:'',fails:0,pushT:0,view:null};
 var PROF_TOOLS=['axe','pickaxe','drill','hammer','hoe','spear'],PROF_TOOL_NAME={axe:'Axe',pickaxe:'Pickaxe',drill:'Drill',hammer:'Hammer',hoe:'Hoe',spear:'Spear'};
-var PROF_BGS=[['space','Deep space'],['home','Home'],['factory','Factory'],['mining','Mining'],['magic','Magic'],['cartoon','Inkwell'],['city','Neon City'],['warzone','War Zone'],['atlantis','Atlantis'],['sunset','Sunset']];
+var PROF_BGS=[['space','Deep space'],['home','Home'],['factory','Factory'],['mining','Mining'],['magic','Magic'],['cartoon','Inkwell'],['city','Neon City'],['manage','Main street'],['warzone','War Zone'],['atlantis','Atlantis'],['sunset','Sunset']];
 var PROF_BG_URL={},PROF_BG_THUMB={};
 function profBgId(b){return PROF_BGS.some(q=>q[0]===b)?b:'home';}
 function profBgUrl(b){b=profBgId(b);return PROF_BG_URL[b]||(PROF_BG_URL[b]=portPaint(b,960,400).toDataURL('image/jpeg',.88));}
@@ -75,7 +75,7 @@ function pfrLoop(){PFR.raf=0;const cv=PFR.cv;if(!cv||!cv.isConnected||!cv.offset
 function pfrStart(){PFR.last=performance.now();if(!PFR.raf)PFR.raf=requestAnimationFrame(pfrLoop);}
 /* ---- the page ---- */
 function profStyleChips(P){if(!P.styles.length)return P.me?'<span class="pfNone">No playstyles yet · pick two in Customize</span>':'<span class="pfNone">No playstyles yet</span>';
-  return P.styles.map(id=>`<span class="pfStyle" style="--ac:${psCol(id)}"><i>${psIconSvg(id)}</i>${PS_BY[id].name}</span>`).join('');}
+  return P.styles.map(id=>`<span class="pfStyle" style="--ac:${psCol(id)}"><i>${psBadge(id)}</i>${PS_BY[id].name}</span>`).join('');}
 function profDate(t){try{return new Date(t).toLocaleDateString();}catch(e){return'';}}
 function profAchHTML(P){const me=profile.ach||{},them=P.ach||{},mine=!!P.me,n=o=>ACH.filter(a=>o[a.id]).length,nm=esc(profName(P)),pin=profCard().pin;
   const cell=(o,a)=>o[a.id]?`<span class="pfC got" title="Unlocked ${profDate(o[a.id])}">✓<small>${profDate(o[a.id])}</small></span>`:'<span class="pfC no" title="Not yet">🔒</span>';

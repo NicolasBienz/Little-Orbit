@@ -11,6 +11,7 @@ A Sims-like building game on a tiny spherical planet, in a 1930s rubber-hose car
 - `src/js/*.js` are concatenated, in file-name order, into one `<script type="module">`; they share top-level scope.
 - Sounds live in `sounds/*.mp3` (64 kbps mono; build.py embeds every one). Models live in `models/*.glb`, listed in `models/ORDER`; the build embeds them as base64
   `<script id="model-NAME">` tags that the game reads (`loadModel(name, ...)`, then `MODEL[name]`).
+- Pictures live in `images/*.webp` (playstyle badges `ps_*`, Exploration skill pictures `pk_*`, rendered in `blender/playstyles`); build.py embeds them, `imgUri(name)` (12zs) reads them.
 - After building: `node --check` on the extracted module, test in headless Chromium, then republish the artifact
   (get its live version with get_artifact; it may be shared, so pass shared_live as it says) and push to `main`.
 - When telling the user, say "updated the artifact", not "published".
@@ -60,6 +61,12 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   drawn bent to the planet by `selBoxShow`; `selArea` is that rectangle, `makeClip(selArea)`) · 11 walking (`fp`), first/third person, sitting, `fpInteract` (E); bumping into things slides you along them (`fpSlide`: open side from `fpBlocked` depth either side, the step turned up to 80° that way, length × cos); `groundH` → `bridgeAt`
   reads a cached bridge list (`bridgeItems`, refreshed at most 10×/s): scanning every item per call made big worlds slow to enter
 - 12 inventory, crafting (`RECIPES`), hotbar, intro · 12b log builds · 12c axe · 12d build belt · 12f pickaxe
+- Swinging the axe and pickaxe (12c, shared by both; the user's rules): left click with one in hand always swings it (`toolClick` → `toolSwing(kind,want)`),
+  from the right shoulder across to the left (`AXE_VM/PICK_VM` first person, `AXE_TP/PICK_TP` body, keys made with `sk(right°,up°,…)`), with the body turning along
+  (`SW_TW`/`SW_LN`). What it hits is decided where the stroke ends (`toolImpact`): the boss's eye, then `ENEMIES` whose hitbox is within `MELEE_REACH` in front
+  (`meleeHit`, 2 damage), then the tree or boulder you're looking at or facing from close enough (`toolTarget`: crosshair, else a cone), which counts towards
+  felling it; `C.stuck` holds the head in the wood for a moment, else it carries through. First-person arms are one curve leaving the wrist (12m).
+  Test: /tmp/tests/sw.js (strips), hit.js (hit rules)
 - 12f2 the drill (Mining facilities): `drillModel` (procedural cartoon power drill, spinning auger `userData.bit`), first person `drillVM`/`drillHeld`
   (the user's fist glove `models/fist.glb`, blender/fist, closed round the grip: `FIST_AT`), third person through `lhMake('drill')`. `mineExtras(st)` (called
   by `miningState`, once per save via `st.drillV`) adds ~34 mineral veins on the hills and some along the tunnel walls ('mvein', `rec.min` iron/copper/
@@ -116,9 +123,10 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   left click walks there (`lotCamWalk`, `LOTCAM.goto`), `aimCenter` aims at the pointer; walls cut on the near side (`viewMode` 'up' +
   `wallCutStep`) and upper storeys/ceilings hide (`showAll` false, `lvl` = your storey). `lotCamLeave` restores everything and relocks.
   For future enemies: `playerIgnored()` is true after `ZEN_IGNORE_DELAY` (5) seconds of meditating, false once the menu closes
-- 12y water shot: right click while walking (hold = keep firing; on the rocket it still opens storage). The finger-gun glove
-  (`blender/fingergun/prep.py` from `models/hands/finger_gun.glb`, `WGUN.vm` in the viewmodel, tip `WGUN_TIP`) kicks with each
-  shot; cel-shaded water blobs (`waterBlob`) arc to the crosshair and splash (`wgSplash`). Held tools hide while it's out.
+- 12y water shot: right click while walking (hold = keep firing; on the rocket it still opens storage). The hand is the user's `point` glove (`PSG`, 13j) as a
+  finger gun: first person `wgVM`/`wgPose` (cel shaded `gunGlove`, rubber-hose arm, the thumb drops like a hammer via `uTh`, kick about the wrist, `WGUN_AT`);
+  third person and other players `littleGun(T,st)` from littleHeld with `st.gun` {k raised, kick, pitch} (his own right glove hidden by `uGun`), the drops leave
+  from the fingertip (`wgTipTP`). Each shot kicks; cel-shaded water blobs (`waterBlob`) arc to the crosshair and splash (`wgSplash`). Held tools hide while it's out.
   Enemies: push `{pos:()=>V3, r, hit(o)}` onto `ENEMIES`; blobs home in within `WATER_AIM` and call `hit({dmg:WATER_DMG,p,dir})`
 - 12z rocket engine sound: noise synthesis (brown-noise roar through an opening low-pass + overdrive, hiss, flame crackle,
   sub-bass, flicker LFOs), `rengIgnite()`, `rengSet(level,secs)`, `rengStop(secs)`; used by flights (`flightCam` throttle curve,
@@ -150,7 +158,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   (faster, ×1.5 damage), Triple shot. Skills with no build items: `items:[]`, `icon` (a key of `SK_ICON_SVG`, drawn by
   `skIconUri`), `got` (what the unlock toast and tooltip say).
   Playstyles (`PLAYSTYLES`, `PS_BY`; Killer → War Zone, Builder → Neon City, Automator → Factory, Wizard → Magic, Miner →
-  Mining): `profile.styles` (two ids) give `PS_FREE` (5) free points each, only for that branch (`psFreeLeft(tree)`).
+  Resource gathering (`mining`), Explorer → Exploration (`atlantis`), Manager → Management (`manage`), Roleplayer → Roleplaying (`cartoon`)):
+  `profile.styles` (two ids) give `PS_FREE` (5) free points each, only for that branch; Completionist gives `PS_ALL` (8) for any branch, at most `PS_ALLMAX` (2)
+  in each (`psPoolFor`), used after the branch's own playstyle's points. `psFreeLeft(tree)` is both. The user calls a branch a "skill".
   `skillBuy` spends them first (a skill can be paid partly with them) and records `profile.psUsed[skill]`; `skillPoints`
   leaves those out. Skills paid with them wear a gold outline (`skGoldB`), branches show `★ STYLE · n FREE`, the header
   `★ n free`. Once any is used the choice is kept (`psLocked`)
@@ -263,13 +273,15 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   Sky clouds skip his hall (03 `updateSky`). Shown within 100 m of the camera; shaders built 4 s after landing (`renderer.compile`).
   Tests: /tmp/tests/boss.py (shots) and bossA.py (slam | climb | eyes | ko), the loop stopped and frames stepped; launch the
   test browser with `--single-process` (the maze plus the boss runs it out of memory otherwise)
-- Skill tree branches round the circle (`SK_ANG`, the user's order): Mining, Factory, Neon City, Cartoon, Magic, War Zone, Atlantis
-  (Atlantis is an empty `soon` branch for now). The note at the bottom explains the points-spent counts under each branch
+- Skill tree branches round the circle (`SK_ANG`, the user's order): Resource gathering (id mining), Factory, Neon City, Management (id manage), Roleplaying (id
+  cartoon), Magic, War Zone, Exploration (id atlantis). Their build menu tabs keep the short names (`skTab`). Exploration's skills e1..e5 (swim, run, jump, flight
+  time, one more world to unlock) are read with `skillHas` in 11, 06 and 14. Management (12zs2-management.js, `blender/machines/make_manage.py`): park things and
+  businesses that earn (`machine:1`). The note at the bottom explains the points-spent counts under each branch
   (`SKSPEND`, the user's text)
-- Little's left arm (12s `littleArmSwap` at load): the left arm's triangles (upper body, by centroid, past a cut a little left of the middle) are dropped and the
-  right arm's (from a little further in, so they overlap at the shoulder) copied mirrored, and the left glove replaced by the mirrored right glove,
-  so both arms are mirror images; the arm shader block bends both elbows the same way (walk/run/swim); `littleHandR` follows the same maths
-- Tools swing in the air with nothing to hit (`toolAirSwing`, 12f2); the axe swings left to right
+- Little's left arm (12s `littleArmSwap` at load): above the waist the left half of his body is a mirror copy of the right half, cut cleanly along his middle
+  (`mid`), run into his own left side at the waist, and the left glove is the mirrored right one, so both arms are mirror images (cutting only the arm off by
+  centroid left a torn stub at the shoulder: look at him with a light skin colour, on black it doesn't show); the arm shader block bends both elbows the same way (walk/run/swim); `littleHandR` follows the same maths
+- (See 12c for tool swings: right to left.)
 - 12z5 inventory crafting: the left panel is an icon grid (`craftGridRender`, `.cIcon`, green dot = affordable); picking one shows it in the map's
   place on the right (`craftShow(id|null)`, `#invItem`: the thing turning (`ivpModel`: `lhMake(id)` / `boardMake`, drawn by `ivpFrame` with the main
   renderer into `#invItemPic`'s rect from `invMapFrame`, no tone mapping; nothing opaque may cover that box), its note, Craft (`craftDo` in 12), cost
@@ -285,7 +297,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   fixed at the bottom (the inventory sits 30px up to leave it room); the level badge is a plain number (the user's rule)
 - 12q4 Swiss first-aid kit ('swisskit', wall item, Bathroom room): E opens `#swissKit` (cheese/chocolate eaten on click, back after `SWK.regrow`;
   the marmot freed with E → `profile.marmot` {w,p}, only one ever), `MARMOT`/`marmotTick` wanders and yodels (`swissYodel`), Diary creature 'marmot' (`mk`)
-- 13j playstyles, the first Play's cockpit scene: on Play with fewer than two `profile.styles` (`psNeed`), `playFromTitle`
+- 13j playstyles (nine: `PLAYSTYLES` in 12zs), the first Play's cockpit scene: on Play with fewer than two `profile.styles` (`psNeed`), `playFromTitle`
   (wrapped) runs `psCockStart` before the landing or the first crash: the camera flies in through the porthole (the rocket
   turns so it faces you), the hull hides and the cabin and screen mount as when you climb in (07; `mountCabin(mdl,{fixed})`
   gives the clean cabin before the first crash), you look out, turn to the screen (`psScreen` draws its pages on `CK.cv`:

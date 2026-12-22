@@ -2,28 +2,18 @@
    The first time you press Play (any save that has no playstyles yet), before the rocket lands, the camera flies in
    through the porthole and you're in the pilot's seat (first person). You look out at space, turn to the screen, your
    gloved right hand reaches out and presses it, you lean in, and the screen becomes the picker (#psPick): choose two of
-   Killer, Builder, Automator, Wizard, Miner (PLAYSTYLES in 12zs). Each gives PS_FREE free skill points in its branch.
+   the nine PLAYSTYLES (12zs). Each gives PS_FREE free skill points in its branch (Completionist PS_ALL, anywhere).
    Then you lean back, look out of the porthole, and the landing (or the first crash) plays on.
    PSC is the scene's state; it runs inside introUpdate (wrapped below) while intro.cock is set. intro.menu stays true
    all along, so the menu's galaxy and music go on and Escape does nothing. In Customize the two can be changed until a
    free point is used (psLocked). The skill tree side (free points, gold outlines) is in 12zs */
 var PSC={on:false,t:0,then:null,mdl:null,inside:false,hid:[],page:'off',rip:-1,sel:[],hand:null,c:0,tip:0,dirty:true};
-/* the five icons: flat fills and one ink line, like the title buttons (viewBox -24 -24 48 48); C is the badge's colour */
-function psGear(ri,ro,n,cx,cy){const st=Math.PI*2/n,p=[];for(let j=0;j<n;j++){const a=j*st;for(const[r,f]of[[ri,-.5],[ro,-.27],[ro,.27],[ri,.5]]){const b=a+f*st;p.push(`${(cx+Math.cos(b)*r).toFixed(2)} ${(cy+Math.sin(b)*r).toFixed(2)}`);}}return'M'+p.join(' L')+'Z';}
-function psStar(ro,ri,cx,cy){const p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?ri:ro;p.push(`${(cx+Math.cos(a)*r).toFixed(2)} ${(cy+Math.sin(a)*r).toFixed(2)}`);}return'M'+p.join(' L')+'Z';}
-var PS_ICON={
-  killer:C=>`<circle r="14" fill="#fff"/><circle r="5.5" fill="${C}"/><path d="M0 -21 V-9 M0 9 V21 M-21 0 H-9 M9 0 H21" fill="none"/>`,
-  builder:C=>`<rect x="-18" y="-5" width="14" height="21" rx="2" fill="#fff"/><rect x="0" y="-17" width="17" height="33" rx="2" fill="#fff"/><path d="M-14 1 H-8 M-14 8 H-8 M5 -11 H12 M5 -4 H12 M5 3 H12 M5 10 H12" fill="none" stroke="${C}" stroke-width="3.4"/>`,
-  automator:C=>`<path d="${psGear(7.5,11.5,8,-5,5)}" fill="#fff"/><circle cx="-5" cy="5" r="3.4" fill="${C}"/><path d="${psGear(4.4,7.4,6,11,-10)}" fill="#fff"/><circle cx="11" cy="-10" r="2.2" fill="${C}"/>`,
-  wizard:C=>`<path d="M-11 11 C-8 -1 -3 -12 7 -20 C4 -9 7 1 11 11 Z" fill="#fff"/><path d="M-10.5 6 Q0 9.5 10.5 6" fill="none" stroke="${C}" stroke-width="4"/><ellipse cy="13" rx="19" ry="5" fill="#fff"/><path d="${psStar(5,2.2,-1,-4)}" fill="${C}" stroke-width="2"/>`,
-  miner:C=>`<path d="M-15 17 L7 -5" fill="none" stroke-width="9.5"/><path d="M-15 17 L7 -5" fill="none" stroke="#d9944a" stroke-width="3.6"/><path d="M-4 -16 Q13 -13 16 4 Q8 -8 -4 -16 Z" fill="#e4ebf2"/>`};
-function psCol(id){const P=PS_BY[id];return P?psTreeCol(P.tree):'#19f0ff';}
-function psIconSvg(id){return`<svg viewBox="-24 -24 48 48" aria-hidden="true"><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">${PS_ICON[id](psCol(id))}</g></svg>`;}
-/* the same as a badge picture, for the rocket's screen (a canvas) */
+/* the nine badges: pictures rendered from cartoon scenes in Blender (blender/playstyles → images/ps_<id>.webp) */
+function psCol(id){const P=PS_BY[id];return P?(P.all?'#ffd24a':psTreeCol(P.tree)):'#19f0ff';}
+function psBadge(id){return`<img src="${imgUri('ps_'+id)}" alt="" draggable="false">`;}
+/* the same as an image, for the rocket's screen (a canvas) */
 var PS_IMG={};
-function psImg(id){if(PS_IMG[id])return PS_IMG[id];const C=psCol(id),im=new Image();
-  im.src='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-27 -27 54 54" width="216" height="216"><circle r="24" fill="${C}" stroke="#14112b" stroke-width="3"/><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">${PS_ICON[id](C)}</g></svg>`);
-  im.onload=()=>{PSC.dirty=true;};return PS_IMG[id]=im;}
+function psImg(id){if(PS_IMG[id])return PS_IMG[id];const im=new Image();im.onload=()=>{PSC.dirty=true;};im.src=imgUri('ps_'+id);return PS_IMG[id]=im;}
 function psNeed(){return !!(typeof profile!=='undefined'&&profile)&&psStyles().length<2;}
 /* ---- the pointing glove (the user's 'point' glove, a right hand: the finger along -x, thumb up, palm toward +z) and its rubber-hose arm ---- */
 var PSG={geo:null,tip:null,cuff:null};
@@ -48,12 +38,12 @@ function psHandPose(tip,F,U){const H=PSC.hand;if(!H)return;const X=F.clone().nor
 /* a pixel of the rocket's screen canvas → the rocket's model units */
 function psScreenPt(X,Y){return new V3((X/CK_W-.5)*.2,(.5-Y/CK_H)*.15,0).applyQuaternion(PSC.qS).add(PSC.sc);}
 const PS_BTN=[512,420,118];/* the screen's touch button: centre and radius in canvas pixels */
-/* ---- the rocket's screen during the scene: off, the setup button, the five playstyles, then your two ---- */
+/* ---- the rocket's screen during the scene: off, the setup button, the playstyles, then your two ---- */
 function psScreen(u){if(!CK.cv)return;const P=PSC,anim=P.page==='boot'||P.rip>=0;if(!P.dirty&&!anim)return;P.dirty=false;
   const x=CK.cv.getContext('2d'),W=CK_W,H=CK_H,F=(w,sz)=>`${w} ${sz}px Fredoka,system-ui,sans-serif`;x.textBaseline='middle';x.textAlign='center';
   const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,P.page==='off'?'#05080c':'#0e1a2a');bg.addColorStop(1,P.page==='off'?'#020305':'#081019');x.fillStyle=bg;x.fillRect(0,0,W,H);
   for(let y=0;y<H;y+=4){x.fillStyle='rgba(255,255,255,.018)';x.fillRect(0,y,W,1);}
-  const badge=(id,cx,cy,r)=>{const im=psImg(id);if(im.complete&&im.naturalWidth)x.drawImage(im,cx-r,cy-r,2*r,2*r);else{x.fillStyle=psCol(id);x.beginPath();x.arc(cx,cy,r*.9,0,7);x.fill();}};
+  const badge=(id,cx,cy,r)=>{const im=psImg(id);if(im.complete&&im.naturalWidth)x.drawImage(im,cx-r*1.12,cy-r*1.12,2.24*r,2.24*r);else{x.fillStyle=psCol(id);x.beginPath();x.arc(cx,cy,r*.9,0,7);x.fill();}};
   if(P.page==='off'){x.fillStyle='rgba(127,246,255,.05)';x.fillRect(0,0,W,H*.4);}
   else if(P.page==='boot'){const k=.5+.5*Math.sin(u*4.2),[bx,by,br]=PS_BTN;
     x.font=F(700,48);x.fillStyle='#7ff6ff';x.fillText('PILOT SETUP',W/2,96);x.font=F(500,34);x.fillStyle='#cfe6ff';x.fillText('Welcome aboard!',W/2,160);
@@ -61,12 +51,12 @@ function psScreen(u){if(!CK.cv)return;const P=PSC,anim=P.page==='boot'||P.rip>=0
     const g=x.createRadialGradient(bx-30,by-36,10,bx,by,br);g.addColorStop(0,'#9fffe0');g.addColorStop(1,'#1fb889');x.fillStyle=g;x.beginPath();x.arc(bx,by,br,0,7);x.fill();
     x.lineWidth=10;x.strokeStyle='#14112b';x.stroke();x.font=F(700,52);x.fillStyle='#0b2a22';x.fillText('TOUCH',bx,by+4);
     x.font=F(600,42);x.fillStyle='#ffffff';x.fillText('Choose your playstyles',W/2,642);}
-  else if(P.page==='pick'){x.font=F(700,64);x.fillStyle='#ffffff';x.fillText('Choose 2 playstyles',W/2,110);
-    PLAYSTYLES.forEach((S,i)=>{const cx=W/2+(i-2)*190,cy=370;badge(S.id,cx,cy,78);x.font=F(600,34);x.fillStyle='#ffffff';x.fillText(S.name,cx,cy+118);});
-    x.font=F(500,36);x.fillStyle='#ffd24a';x.fillText(`★ ${PS_FREE} free skill points each`,W/2,640);}
+  else if(P.page==='pick'){x.font=F(700,58);x.fillStyle='#ffffff';x.fillText('Choose 2 playstyles',W/2,72);
+    /* two rows: five, then four */PLAYSTYLES.forEach((S,i)=>{const top=i<5,cx=W/2+(top?i-2:i-6.5)*194,cy=top?232:508;badge(S.id,cx,cy,86);x.font=F(600,29);x.fillStyle='#ffffff';x.fillText(S.name,cx,cy+116);});
+    x.font=F(500,32);x.fillStyle='#ffd24a';x.fillText('★ free skill points with each one',W/2,712);}
   else if(P.page==='done'){const s=P.sel;x.font=F(700,58);x.fillStyle='#40e0a0';x.fillText('✓ Playstyles saved',W/2,108);
     s.forEach((id,i)=>{const cx=W/2+(i-.5)*330,cy=360;badge(id,cx,cy,112);x.font=F(700,46);x.fillStyle='#ffffff';x.fillText(PS_BY[id].name,cx,cy+160);});
-    x.font=F(600,38);x.fillStyle='#ffd24a';x.fillText(`★ ${PS_FREE*s.length} free skill points · press K`,W/2,676);}
+    x.font=F(600,38);x.fillStyle='#ffd24a';x.fillText(`★ ${psFreeTotal()} free skill points · press K`,W/2,676);}
   if(P.rip>=0){const k=Math.min(1,P.rip/.6),[bx,by]=PS_BTN;x.lineWidth=14*(1-k)+2;x.strokeStyle=`rgba(255,255,255,${(1-k)*.9})`;x.beginPath();x.arc(bx,by,30+k*520,0,7);x.stroke();
     x.fillStyle=`rgba(127,246,255,${(1-k)*.35})`;x.fillRect(0,0,W,H);}
   CK.tex.needsUpdate=true;}
@@ -141,8 +131,8 @@ function psCockAbort(){if(!PSC.on)return;psGoOutside(false);}
 /* ---- the picker: the rocket screen, come up big (like the worlds screen, #bigScr) ---- */
 function psPickEl(){let el=$('psPick');if(el)return el;el=document.createElement('div');el.id='psPick';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','psH');
   el.innerHTML=`<div class="mon"><header><h2 id="psH">Choose your playstyles</h2><span id="psCount" aria-live="polite"></span></header>
-    <p class="psSub">Pick two. Each one gives you ${PS_FREE} free skill points in its branch of the skill tree.</p>
-    <div class="psCards">${PLAYSTYLES.map(S=>`<button class="psCard" data-ps="${S.id}" aria-pressed="false" style="--ac:${psCol(S.id)}"><i class="psIco">${psIconSvg(S.id)}</i><b>${S.name}</b><span>${S.desc}</span><em>★ ${PS_FREE} free points · ${psTreeName(S.tree)}</em></button>`).join('')}</div>
+    <p class="psSub">Pick two. Each one gives you free points for its skill in the skill tree.</p>
+    <div class="psCards">${PLAYSTYLES.map(S=>`<button class="psCard" data-ps="${S.id}" aria-pressed="false" style="--ac:${psCol(S.id)}"><i class="psIco">${psBadge(S.id)}</i><div><b>${S.name}</b><span>${S.desc}</span><em>★ ${psGives(S)}</em></div></button>`).join('')}</div>
     <footer><small>You can change them in Customization until you use a free point.</small><button id="psGo" disabled>Confirm</button></footer></div>`;
   document.body.appendChild(el);el.addEventListener('click',e=>{const b=e.target.closest('.psCard');if(b)psToggle(b.dataset.ps);});$('psGo').onclick=psConfirm;return el;}
 function psToggle(id){const s=PSC.sel,i=s.indexOf(id);
@@ -166,8 +156,8 @@ function psAfterToast(){if(!PSC.tip)return;PSC.tip=0;setTimeout(()=>{try{toast(`
 var PSCU={pend:null};
 function psCuRender(){const host=$('cuCtl');if(!host)return;host.querySelector('.psCu')?.remove();if(!profile)return;
   const sel=PSCU.pend||(PSCU.pend=psStyles().slice()),lk=psLocked(),d=document.createElement('div');d.className='psCu';
-  d.innerHTML=`<h3>Playstyles <small>${lk?'· kept':'· pick 2'}</small></h3><div class="psRow">${PLAYSTYLES.map(S=>`<button class="psChip${!lk&&sel.length>=2&&!sel.includes(S.id)?' dim':''}" data-ps="${S.id}" aria-pressed="${sel.includes(S.id)}" style="--ac:${psCol(S.id)}"${lk?' disabled':''} title="${S.desc} · ${PS_FREE} free skill points for ${psTreeName(S.tree)}"><i>${psIconSvg(S.id)}</i>${S.name}</button>`).join('')}</div>`
-    +`<p class="psNote">${lk?'You have used free points from your playstyles, so they stay as they are.':`Each gives ${PS_FREE} free skill points in its branch of the skill tree (K). You can change them until you use one.`}</p>`;
+  d.innerHTML=`<h3>Playstyles <small>${lk?'· kept':'· pick 2'}</small></h3><div class="psRow">${PLAYSTYLES.map(S=>`<button class="psChip${!lk&&sel.length>=2&&!sel.includes(S.id)?' dim':''}" data-ps="${S.id}" aria-pressed="${sel.includes(S.id)}" style="--ac:${psCol(S.id)}"${lk?' disabled':''} title="${S.desc} · ${psGives(S)}"><i>${psBadge(S.id)}</i>${S.name}</button>`).join('')}</div>`
+    +`<p class="psNote">${lk?'You have used free points from your playstyles, so they stay as they are.':`Each gives free points for its skill in the skill tree (K): ${PS_FREE}, or ${PS_ALL} for all of them with Completionist. You can change them until you use one.`}</p>`;
   const h=host.querySelector('h3');if(h)host.insertBefore(d,h);else host.prepend(d);}
 function psCuCommit(){const s=PSCU.pend;PSCU.pend=null;if(!s||!profile||psLocked())return;const cur=psStyles();if(s.length===cur.length&&s.every(id=>cur.includes(id)))return;
   if(s.length===2){profile.styles=s.slice();saveProfile();setTimeout(()=>toast(`Playstyles: ${s.map(id=>PS_BY[id].name).join(' + ')} · ★ ${psFreeTotal()} free skill points (K)`,true),60);}

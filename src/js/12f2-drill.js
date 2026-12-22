@@ -144,7 +144,6 @@ function drillSoundTick(on,bite){const S=DRILL.snd,t=S.A.currentTime;S.ng.gain.s
 /* ---- swinging a tool at nothing (a click with no tree, rock or vein to work on): the same swing, a whoosh, no hit ---- */
 function toolWhoosh(){try{noise(.24,1300,1.4,.12,'bandpass');tone(380,170,.22,'sine',.025);}catch(e){}}
 function toolAirSwing(){if(!fp||fp.inRocket||fp.dive||fp.sit)return;const h=heldItem();
-  if(h==='axe'&&AXE.tpl){if(!AXE.chop){AXE.chop={t:0,tp:!!fp.tp,face:0,air:true,hit:false};tone(300,520,.2,'sine',.02,.05);}return;}
-  if(h==='pickaxe'&&typeof PICK!=='undefined'&&PICK.tpl){if(!PICK.mine){PICK.mine={t:0,tp:!!fp.tp,face:0,air:true,hit:false};tone(260,480,.2,'sine',.02,.05);}return;}
+  if(h==='axe'&&AXE.tpl||h==='pickaxe'&&typeof PICK!=='undefined'&&PICK.tpl){toolSwing(h);return;}
   if(h==='drill'){if(!DRILL.on){DRILL.on={t:0,air:true};drillSound(true);}return;}
   if(h==='hammer'||h==='hoe'||h==='spear'){if(spearThrust<=0){spearThrust=.35;toolWhoosh();}}}

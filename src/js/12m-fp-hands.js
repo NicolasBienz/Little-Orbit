@@ -58,6 +58,7 @@ function fpHandsAttach(){if(!FPH.tpl)return;
    They're out of view while the tool rests, and stretch cartoon-style to follow the hands through a swing */
 const UH_WRIST=[new V3(.15,.03,-.13),new V3(-.32,.0,.08)],UH_SHOULDER=[new V3(.2,-.34,.05),new V3(-.16,-.34,.05)];
 const INK_ARM=INK_PEN.clone();INK_ARM.uniforms.uW.value=.0034;
+const _ud=new V3(),_uc=new THREE.Matrix4();
 const FPA={arms:[],w:[new V3(),new V3()]};
 function fpArmsTick(held){
   const vm=held==='axe'&&typeof AXE!=='undefined'?AXE.vm:held==='pickaxe'&&typeof PICK!=='undefined'?PICK.vm:null;
@@ -66,10 +67,10 @@ function fpArmsTick(held){
   if(h&&typeof fpArmCol==='function')ARM_M.uniforms.uCol.value.set(fpArmCol());
   FPA.arms.forEach((a,i)=>{a.visible=!!h;if(!h)return;
     h.updateWorldMatrix(true,false);const w=UH_WRIST[i].clone().applyMatrix4(h.userData.local);h.localToWorld(w);vmCam.worldToLocal(w);
-    const s=UH_SHOULDER[i],m=w.clone().lerp(s,.5),dir=w.clone().sub(s),dist=dir.length();dir.divideScalar(dist||1);
-    /* the elbow: out to the arm's own side and down, square to the arm; the shorter the reach, the more it bends (a soft rubber-hose curve, never a kink) */
-    const out=new V3(i===0?.75:-.75,-.62,.18);out.addScaledVector(dir,-out.dot(dir));if(out.lengthSq()>1e-6)out.normalize();m.addScaledVector(out,.035+Math.max(0,.46-dist)*.42);
-    const g=new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(w.clone().addScaledVector(s.clone().sub(w).normalize(),-.006),m,s),16,.011,8,false);
+    /* one soft curve: out of the glove the way the forearm points (the model's own "down"), then easing to the shoulder below the
+       screen, so the arm never folds back on itself or kinks at the cuff, whatever the hands are doing */
+    const s=UH_SHOULDER[i],d=_ud.set(0,-1,0).transformDirection(h.userData.local);d.transformDirection(h.matrixWorld);d.transformDirection(_uc.copy(vmCam.matrixWorld).invert());
+    const dist=w.distanceTo(s),L=Math.min(.3,dist*.42),g=new THREE.TubeGeometry(new THREE.CubicBezierCurve3(w.clone().addScaledVector(d,-.008),w.clone().addScaledVector(d,L),s.clone().add(new V3(0,L*.5,-L*.35)),s),16,.011,8,false);
     /* reshape the same tube every frame (same topology), instead of a new one each frame for the GPU to throw away */
     if(!a.geometry.attributes.position){a.geometry.dispose();a.geometry=g;a.children[0].geometry=g;return;}
     for(const k of['position','normal']){a.geometry.attributes[k].array.set(g.attributes[k].array);a.geometry.attributes[k].needsUpdate=true;}g.dispose();});}
