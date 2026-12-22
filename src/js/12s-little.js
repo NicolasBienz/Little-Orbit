@@ -205,6 +205,14 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
   if(uWl>0.){float ub=max(bod*smoothstep(.3,.56,o.y),max(la,ra));vec3 C=vec3(-.0255,.38,-.07),kX=vec3(1.,0.,0.),kY=vec3(0.,1.,0.),kZ=vec3(0.,0.,1.);
     if(hw>0.){wN=lzRot(wN,kY,h);wN=lzRot(wN,kZ,rl);wN=lzRot(wN,kX,pt);}
     p=C+lzRot(lzRot(lzRot(p-C,kY,uUb.y*ub),kX,uUb.x*ub),kZ,uUb.z*ub);wN=lzRot(lzRot(lzRot(wN,kY,uUb.y*ub),kX,uUb.x*ub),kZ,uUb.z*ub);
+    /* his arms while riding: rubber hoses along a curve (uAg: shoulder, two points that shape it, wrist; uAq: the glove's turn), so
+       whichever way he leans no elbow folds up, and the glove sits exactly where it's put (12s3) */
+    {bool rt=o.x<-.0255;vec3 S0=vec3(-.135,.548,-.095),W0=vec3(-.222,.395,-.143);if(!rt){S0.x=-.051-S0.x;W0.x=-.051-W0.x;}
+     vec3 a0=W0-S0;float al=length(a0);a0/=al;float tr=dot(o-S0,a0)/al,tt=clamp(tr,0.,1.),gw=rt?pRG:pLG,am=max(gw,bod*(1.-hm)*smoothstep(.0,.24,tr)*smoothstep(.066,.052,length(o-S0-a0*al*tt)));
+     if(am>0.){int b=rt?0:4;vec3 A=uAg[b],P1=uAg[b+1],P2=uAg[b+2],W=uAg[b+3],N=rN,d=o-W0;vec4 q=rt?uAq[0]:uAq[1];float it=1.-tt;
+      vec3 C2=it*it*it*A+3.*it*it*tt*P1+3.*it*tt*tt*P2+tt*tt*tt*W,Tg=normalize(3.*it*it*(P1-A)+6.*it*tt*(P2-P1)+3.*tt*tt*(W-P2)+vec3(0.,-1e-4,0.)),off=o-(S0+a0*al*tt),kx=cross(a0,Tg);
+      float sn2=length(kx),cs2=dot(a0,Tg);if(sn2>1e-4){kx/=sn2;off=off*cs2+cross(kx,off)*sn2+kx*dot(kx,off)*(1.-cs2);N=N*cs2+cross(kx,N)*sn2+kx*dot(kx,N)*(1.-cs2);}
+      p=mix(p,mix(C2+off,W+d+2.*cross(q.xyz,cross(q.xyz,d)+q.w*d),gw),am*uWl);wN=normalize(mix(wN,mix(N,rN+2.*cross(q.xyz,cross(q.xyz,rN)+q.w*rN),gw),am));}}
 #ifndef FLAT_SHADED
     vNormal=normalize(mix(vNormal,normalMatrix*wN,uWl));
 #endif
@@ -270,16 +278,16 @@ function littleMouthPatch(g){if(LITTLE.patch!==undefined)return LITTLE.patch;LIT
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));
   G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G.setAttribute('aPart',new THREE.Float32BufferAttribute(ap,1));G.setAttribute('aSide',new THREE.Float32BufferAttribute(as,1));G.setIndex(idx);
   return LITTLE.patch=G;}
-const LITTLE_UNI='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uAbX,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uMouth,uGun,uWl,uHr;uniform vec3 uLg[6],uUb;uniform vec4 uLq[2];uniform vec2 uElb,uWrs;\nattribute float aPart,aSide;\nvarying vec3 vLo;\n';
+const LITTLE_UNI='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uAbX,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uMouth,uGun,uWl,uHr;uniform vec3 uLg[6],uUb;uniform vec4 uLq[2];uniform vec2 uElb,uWrs;uniform vec3 uAg[8];uniform vec4 uAq[2];\nattribute float aPart,aSide;\nvarying vec3 vLo;\n';
 /* his shadow is cast by the same moving body */
 function littleDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.defines={FLAT_SHADED:''};m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);};m.customProgramCacheKey=()=>'littleD11';return m;}
 function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,T={little:1};
   const root=new THREE.Group(),mov=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(mov);mov.add(hips);hips.add(body);body.add(head);
-  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uAbX:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin')>0?LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin'):0},uGun:{value:0},uWl:{value:0},uHr:{value:0},uLg:{value:[...Array(6)].map(()=>new V3())},uUb:{value:new V3()},uLq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uElb:{value:new THREE.Vector2()},uWrs:{value:new THREE.Vector2()},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
+  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uAbX:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin')>0?LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin'):0},uGun:{value:0},uWl:{value:0},uHr:{value:0},uLg:{value:[...Array(6)].map(()=>new V3())},uUb:{value:new V3()},uLq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uElb:{value:new THREE.Vector2()},uWrs:{value:new THREE.Vector2()},uAg:{value:[...Array(8)].map(()=>new V3())},uAq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
   L.traverse(o=>{if(!o.isMesh)return;const iw=o.material.map?.image?.width;if(iw)U.uTx.value=1/iw;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3});
     m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
       sh.fragmentShader='uniform vec3 uSkin;uniform float uTx,uZen,uMouth;\nvarying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN);};
-    m.customProgramCacheKey=()=>'little11';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
+    m.customProgramCacheKey=()=>'little12';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
   /* a head the size of the classic one, where his is, for hats: his head is .2 across, its middle .81 up */
   const hk=.2*S/.29;head.scale.setScalar(hk);head.position.y=.81*S-.27*hk;
   dressToon(body,head,{...C,top:'none'});

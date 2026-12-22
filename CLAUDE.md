@@ -60,12 +60,14 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 10 pentagon grid, bridges, storage, copy/paste: the Copy area tool drags a rectangle corner to corner (`selBasis` at the press, sides along the camera's right; `selRect`/`selIn`/`selContents(S)`,
   drawn bent to the planet by `selBoxShow`; `selArea` is that rectangle, `makeClip(selArea)`) · 11 walking (`fp`), first/third person, sitting, `fpInteract` (E); bumping into things slides you along them (`fpSlide`: open side from `fpBlocked` depth either side, the step turned up to 80° that way, length × cos); `groundH` → `bridgeAt`
   reads a cached bridge list (`bridgeItems`, refreshed at most 10×/s): scanning every item per call made big worlds slow to enter
-- 11b wall riding (the user's rule: it never runs out, only Space gets you off): `wrTick` (from updateCamera) follows the building's outline as the line where a melted
-  distance to the walls near him (`wrField`: smooth minimum over `wrGroups`, straight runs of pieces or a connector's sides) equals `WRK.GAP`, so corners are round;
-  W runs, letting go = he holds on and slips down (`cl`), S lets go, a wall's free end = he leaps (`wrEnd('end')`), one-tile gaps are crossed. `fp.wr` is the ride,
-  `WRA` what the view and avatar need, eased in and out. 12s3 `littleWall`: his animation, worked out every frame: feet planted in the world (`wrSpot`), legs as
-  curves in the shader (`uWl`, `uLg`, `uLq`), the hand near the wall by IK (`lwArm`), spine/head (`uUb`, `uHr`, copied in JS by `littleUb`). Little's shadow now
-  comes from the same moving body (`littleDepth`). Tests: /tmp/tests/wr*.js (film strips, per-frame jump check wr9, outlines wr15)
+- 11b wall riding (the user's rules: always at running speed and it costs stamina; not running he slides down quickly; no going round corners by itself;
+  after a jump or double jump he can catch a wall again, also turned round, going the other way): `wrTick` (from updateCamera) follows one straight wall
+  (`wrField` only melts together the pieces in line with his, `h.fn`), a wall across the way stops him (`wrFront`), its end or an outside corner = he leaps
+  (`wrEnd('end')`), one-tile gaps are crossed. `WRA.hop` = just jumped off a wall: holding forward he drifts back to it (`wrTick`), looking away he kicks
+  clear. `fp.wr` is the ride, `WRA` what the view and avatar need, eased in and out. 12s3 `littleWall`: his animation, worked out every frame: feet planted in
+  the world (`wrSpot`), legs and arms as curves in the shader (`uWl`, `uLg`/`uLq` legs, `uAg`/`uAq` arms: shoulder, two shaping points, wrist, the glove's
+  turn). Hands (the user's rule): the one at the wall lies flat on it and doesn't move, the other hangs still. Spine/head (`uUb`, `uHr`, copied in JS by
+  `littleUb`). Little's shadow comes from the same moving body (`littleDepth`). Tests: /tmp/tests/wrt1.js, wrt2.js (logs), wcur*.js (film strips)
 - 12 inventory, crafting (`RECIPES`), hotbar, intro · 12b log builds · 12c axe · 12d build belt · 12f pickaxe
 - Swinging the axe and pickaxe (12c, shared by both; the user's rules): left click with one in hand always swings it (`toolClick` → `toolSwing(kind,want)`),
   from the right shoulder across to the left (`AXE_VM/PICK_VM` first person, `AXE_TP/PICK_TP` body, keys made with `sk(right°,up°,…)`), with the body turning along

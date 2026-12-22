@@ -4,15 +4,15 @@
      foot takes his weight, is pushed up and out as it leaves, hips and shoulders twisting against each other with every stride
    - feet: each is planted at a spot on the wall in the world and stays exactly there while his body passes over it (heel first, then
      flat, then rolling off the toes); then it kicks up behind him, the knee comes through, and it reaches for its next spot
-   - the hand next to the wall reaches ahead, lays its palm on it, lets it slide past and lifts off again; the other arm paddles out wide for balance,
-     elbow and wrist trailing a beat behind
+   - hands (the user's rule): the one next to the wall lies flat on it, a little ahead of him, and stays exactly there, always touching; the other arm
+     is held out for balance, still. His spine and hips turn only a little, so neither hand is dragged about
    - head: kept closer to upright than his body, looking where the path goes a moment before he gets there, with a glance out now and then
-   - not running (forward let go): both feet and a hand on the wall, knees bent, slipping down, looking about
+   - not running (forward let go): both feet and a hand on the wall, knees bent, sliding down with dust at his shoes, looking about
    - springs and blends bring all of it in from the jump and back out of it; kicking off, the planted foot stays on the wall and
      his leg stretches like rubber until it lets go
    In: st.wr, the ride ({sg, F, D, v, cl, turn, ...}; w.spot(a,h) if it has its own way to find the wall, else 11b's wrSpot).
-   Out: T.mov, and the shader's uWl (0..1), uLg/uLq (legs), uElb, uWrs, uUb, uHr (12s) */
-var LW={RHO:.60,SOLE:.05,BALL:.10,Lmax:.45,
+   Out: T.mov, and the shader's uWl (0..1), uLg/uLq (legs), uAg/uAq (arms: curves from shoulder to wrist, the glove's turn), uUb, uHr (12s) */
+var LW={RHO:.72,SOLE:.05,BALL:.10,Lmax:.45,
   toe:[140.7,63.3].map(a=>new V3(Math.cos(a*Math.PI/180),0,Math.sin(a*Math.PI/180))),   /* which way each shoe points in the model: right, left */
   hip:[-1,1].map(s=>new V3(-.0295+s*.0965,.3,-.0615+s*.0335)),C:new V3(-.0255,.38,-.07)};
 /* the shader's bend of the spine (uUb), for things that sit on his head or in his hands */
@@ -21,15 +21,9 @@ function littleUb(U,v){return v.sub(LW.C).applyQuaternion(littleUbQ(U)).add(LW.C
 /* a turn that takes the shoe (or anything) from its place in the model (up = y, pointing along t0) to up N, pointing along T */
 function lwTurn(t0,N,T,q=new THREE.Quaternion()){const B=(n,t)=>{const x=new V3().crossVectors(n,t).normalize();return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,n,new V3().crossVectors(x,n)));};
   return q.copy(B(N,T)).multiply(B(new V3(0,1,0),t0).invert());}
-/* the glove's middle from the shoulder (model units, right arm hanging) with the wrist bent back by a and the elbow by e, as in the shader */
-function lwHand(e,a){let x=-.019,y=-.097,z=0;const c=Math.cos(-a),s=Math.sin(-a);[x,y]=[-.225+x*c-y*s,.392+x*s+y*c];z=-.143;const ey=y-.415,ez=z+.143,C=Math.cos(-e),S=Math.sin(-e);return[x+.15,.415+ey*C-ez*S-.56,-.143+ey*S+ez*C];}
-/* the arm that puts the glove's middle at w (from the shoulder, right arm): {e elbow, th raise to the side, ph swing forward} */
-function lwArm(w,a){const L=Math.hypot(...w);let lo=0,hi=2.1;for(let i=0;i<14;i++){const m=(lo+hi)/2;if(Math.hypot(...lwHand(m,a))>L)lo=m;else hi=m;}const e=(lo+hi)/2,h=lwHand(e,a),l=Math.hypot(...h),k=l/Math.max(L,1e-4),[wx,wy,wz]=w.map(v=>v*k);
-  const r=Math.hypot(wy,wz),g=Math.atan2(wy,wz),c=Math.acos(Math.max(-1,Math.min(1,h[2]/Math.max(r,1e-4))));let best=null;
-  const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
-  /* two ways to get there: always the one with the upper arm raised (his hand is on the wall above his shoulder), so it can't flip over */
-  for(const ph of[g+c,g-c]){const y=wy*Math.cos(ph)-wz*Math.sin(ph);if(!best||y>best[1])best=[ph,y];}
-  const ph=wrap(best[0]);return{e,ph,th:-Math.atan2(Math.sin(Math.atan2(best[1],wx)-Math.atan2(h[1],h[0])),Math.cos(Math.atan2(best[1],wx)-Math.atan2(h[1],h[0]))),miss:Math.abs(L-l)};}
+/* his arms as modelled (right; the left is its mirror): shoulder, wrist, the glove's middle from the wrist (it hangs fingers down, palm to his leg) */
+var LWA={S:new V3(-.135,.548,-.095),W:new V3(-.222,.395,-.143),G:new V3(-.022,-.100,0)};
+function lwMir(v,right){const q=v.clone();if(!right)q.x=2*LITTLE_X0-q.x;return q;}
 /* little puffs of dust where his shoes push off (your own avatar) */
 var LWP={g:null,p:[]};
 function lwPuff(p,n,t,s){if(!LWP.g){LWP.g=new THREE.Group();scene.add(LWP.g);}
@@ -42,7 +36,7 @@ function littleWall(T,dt,st){const own=T===TOON.av,U=T.U,S=LITTLE.S,w=st.wr||nul
   if(!go&&A.k<.004&&Math.abs(A.rho)<.004&&Math.abs(A.x)<.004){if(U.uWl.value){U.uWl.value=0;U.uHr.value=0;U.uUb.value.set(0,0,0);U.uElb.value.set(0,0);U.uWrs.value.set(0,0);T.wlX=0;}T.wl=null;return null;}
   A.t+=dt;const PI2=Math.PI*2,cos=Math.cos,sin=Math.sin,bump=(x,a,b)=>x<=a||x>=b?0:sin((x-a)/(b-a)*Math.PI)**2;
   T.root.updateWorldMatrix(true,false);const M=T.root.matrixWorld,Mi=M.clone().invert();
-  if(go&&!A.on){A.on=true;A.side=w.sg;A.off=null;A.t0=0;A.ph=.76;A.f.forEach(f=>{f.m='air';f.lu=null;});A.h.m='air';A.h.lu=null;A.cl=0;}
+  if(go&&!A.on){A.on=true;A.side=w.sg;A.off=null;A.t0=0;A.ph=.76;A.f.forEach(f=>{f.m='air';f.lu=null;});A.h.m='air';A.cl=0;}
   if(!go&&A.on){A.on=false;A.t0=0;A.off=own&&typeof WRA!=='undefined'?WRA.off:'drop';}
   A.t0+=dt;const sd=A.side,v=go?w.v:A.v||0;A.v=v;
   A.cl+=((go?w.cl:0)-A.cl)*Math.min(1,dt*9);A.tn+=((go?w.turn*1:0)-A.tn)*Math.min(1,dt*10);const cl=A.cl,run=1-cl;
@@ -54,7 +48,7 @@ function littleWall(T,dt,st){const own=T===TOON.av,U=T.U,S=LITTLE.S,w=st.wr||nul
   const df=go?Math.max(.12,w.F.near.d):.3,rho=(LW.RHO-.17*cl-.30*A.tn)*(1+.03*s1),bobN=run*.028*-cos(PI2*(s2-mid)),bobU=run*.026*cos(PI2*(s2-mid-.42)),br=cl*.012*sin(A.t*2.4);
   const R0=Math.max(.3,Math.min(.95,rho)),len=.70+bobN-.05*cl+br;
   wrSpring(A,'rho',go?sd*R0:0,go?13:8.5,go?.68:.55,dt);wrSpring(A,'x',go?sd*(df-len*sin(R0)):0,go?14:9,go?.8:.75,dt);wrSpring(A,'y',go?LW.SOLE+len*cos(R0)+bobU-.70:0,go?14:9,go?.8:.8,dt);
-  wrSpring(A,'pt',go?run*(.17+.05*sin(PI2*(s2-.1)))+.06*cl:0,15,.9,dt);wrSpring(A,'yw',go?-sd*.17*run*cos(PI2*(ph-.03))+sd*.10*cl:0,18,.9,dt);
+  wrSpring(A,'pt',go?run*(.17+.05*sin(PI2*(s2-.1)))+.06*cl:0,15,.9,dt);wrSpring(A,'yw',go?-sd*.06*run*cos(PI2*(ph-.03))+sd*.10*cl:0,18,.9,dt);
   const Qr=new THREE.Quaternion().setFromAxisAngle(new V3(0,0,1),A.rho).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),A.pt)).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),A.yw));
   T.mov.quaternion.premultiply(Qr);T.mov.position.x+=A.x;T.mov.position.y+=A.y;
   T.mov.updateMatrix();const B=T.mov.matrix.clone(),Bi=B.clone().invert(),Bq=T.mov.quaternion.clone().invert(),Mq=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(Mi));
@@ -62,8 +56,8 @@ function littleWall(T,dt,st){const own=T===TOON.av,U=T.U,S=LITTLE.S,w=st.wr||nul
     toW=p=>{const q=p.clone().multiplyScalar(S);q.y-=.5*S;return q.applyMatrix4(B).applyMatrix4(M);},dirW=d=>d.clone().applyQuaternion(T.mov.quaternion).transformDirection(M);
   const spot=(a,h)=>w.spot?w.spot(a,h):wrSpot(w,a,h),ub=dirW(new V3(0,1,0)),vy=go&&own&&fp?fp.vy:0;
   /* ---- the spine ---- twisting against the hips, curving back towards upright; and his head, more so */
-  const tw=go?sd*run*(.17*cos(PI2*(ph-.03))+.26*cos(PI2*(ph-.07))):0,E=A.E||(A.E={x:0,y:0,z:0,hr:0,hy:0,hp:0});
-  wrSpring(E,'x',go?.10*run+.05*run*sin(PI2*(s2-.22))+.12*cl:0,14,.8,dt);wrSpring(E,'y',tw-(go?sd*.22*cl:0),20,.85,dt);wrSpring(E,'z',go?-sd*(.24*run+.10*cl+.10*Math.abs(A.tn))+run*.05*sin(PI2*(ph-.12)):0,12,.75,dt);
+  const tw=go?sd*run*.06*cos(PI2*(ph-.03)):0,E=A.E||(A.E={x:0,y:0,z:0,hr:0,hy:0,hp:0});
+  wrSpring(E,'x',go?.10*run+.015*run*sin(PI2*(s2-.22))+.12*cl:0,14,.8,dt);wrSpring(E,'y',tw-(go?sd*.22*cl:0),20,.85,dt);wrSpring(E,'z',go?-sd*(.13*run+.06*cl+.10*Math.abs(A.tn))+run*.015*sin(PI2*(ph-.12)):0,12,.75,dt);
   U.uUb.value.set(E.x,E.y,E.z);
   /* a glance out from the wall every few seconds; hanging on, he looks about: down, out, back up the wall */
   if(go){A.lk-=dt;if(A.lk<=0){A.glance=A.glance?0:1;A.lk=A.glance?.55+.5*Math.random():2.2+2.8*Math.random();A.ga=(.45+.35*Math.random());}}
@@ -98,21 +92,18 @@ function littleWall(T,dt,st){const own=T===TOON.av,U=T.U,S=LITTLE.S,w=st.wr||nul
     U.uLg.value[li*3].copy(F.A);U.uLg.value[li*3+1].copy(H).addScaledVector(HA,.36).addScaledVector(kn,bend*1.25).add(new V3(0,-.02,0));U.uLg.value[li*3+2].copy(F.A).addScaledVector(F.Nb,l3).addScaledVector(kn,bend*.55);
     const q=lwTurn(LW.toe[li],F.Nb,F.Tb);U.uLq.value[li].set(q.x,q.y,q.z,q.w);}
   U.uWl.value=k;
-  /* ---- the arms ---- angles for the shader: raised to the side th, swung forward ph, elbow e, wrist */
-  const arm=(right,o)=>{const e=o.e-.35*Math.max(0,o.ph);if(right){U.uAbR.value+=(o.th-U.uAbR.value)*k;U.uPiR.value+=(o.ph-U.uPiR.value)*k;U.uElb.value.x=e*k;U.uWrs.value.x=o.w*k;}else{T.wlTL=o.th;U.uPiL.value+=(o.ph-U.uPiL.value)*k;U.uElb.value.y=e*k;U.uWrs.value.y=o.w*k;}};
-  const oth={th:1.62+run*.30*sin(PI2*(ph+.02))+cl*(.10*sin(A.t*1.7)-.55),ph:run*(.10+.72*cos(PI2*(ph-.05)))+cl*(.18*sin(A.t*1.3)),e:run*(.62+.42*cos(PI2*(ph-.17)))+.35*cl,w:run*(.10+.42*sin(PI2*(ph-.28)))+cl*.25*sin(A.t*1.3-.6)};
-  {const D=A.h,right=sd<0,px=right?-.15:2*LITTLE_X0+.15,Rb=littleUbQ(U).invert(),win=.24,uh=(ph-.42+1)%1,hh=1.0;
-    /* where the glove's middle goes: on the wall (a palm's thickness off it), or through the air to its next place there */
-    if(go){const at=(a)=>{const q=spot(a,hh-.06*cl);return{Q:q.p.addScaledVector(q.n,.085),n:q.n,solid:q.solid};},r=win*Ls+.06;
-      if(D.m==='air'){D.m='sw';D.u0=uh;D.from=toW(new V3(right?-.27:.22,.42,.02));}
-      if(cl>.5){const P=at(.33);if(D.m!=='cl'){D.m='cl';D.c=0;D.from=D.Q?D.Q.clone():P.Q;}D.c=Math.min(1,D.c+dt/.25);const e=wrSS(0,1,D.c);D.Q=D.from.clone().lerp(P.Q,e).addScaledVector(P.n,.08*sin(Math.PI*e));D.w=e;}
-      else{if(D.m==='cl'){D.m='sw';D.u0=uh;D.from=D.Q.clone();}
-        if(D.m==='sw'&&D.lu!=null&&uh<D.lu-.3){D.m='st';D.Q=at(r-uh*Ls).Q;}else if(D.m==='st'&&uh>=win){D.m='sw';D.u0=uh;D.from=D.Q.clone();}
-        if(D.m==='sw'){const g=Math.max(0,Math.min(1,(uh-D.u0)/(1-D.u0))),P=at((1-uh)/f*v+r);D.Q=D.from.clone().lerp(P.Q,wrSS(0,1,g)).addScaledVector(P.n,.13*sin(Math.PI*g)).addScaledVector(ub,-.05*sin(Math.PI*g));D.w=1-.6*sin(Math.PI*g);}else D.w=1;}
-      D.lu=uh;}
-    if(D.Q&&go){const q=toM(D.Q).sub(LW.C).applyQuaternion(Rb).add(LW.C),wv=[right?q.x-px:-(q.x-px),q.y-.56,q.z],a=.95*(D.w??1),lift=Math.max(0,.075-wv[1]);wv[1]+=lift;const o=lwArm(wv,a),O=D.o;
-      /* the arm turns no faster than an arm can: he may start with it anywhere */
-      if(!O)D.o={e:.3,th:.9,ph:.2,w:0};const c=D.o,sm=1-Math.pow(1e-9,dt*2),lim=13*dt,to=(k,v)=>{c[k]+=Math.max(-lim,Math.min(lim,(v-c[k])*sm));};to('e',o.e);to('th',o.th);to('ph',o.ph);to('w',a);D.miss=o.miss;}
-    if(D.o)arm(right,D.o);arm(!right,oth);}
-  {const L=T.wlTL||0;T.wlX=(L-U.uAbR.value)*k;}
+  /* sliding: dust from under his shoes */
+  if(own&&go&&cl>.6&&vy<-1.1){A.pf=(A.pf||0)-dt;if(A.pf<=0){A.pf=.075;const F=A.f[Math.random()<.5?0:1];if(F.Q&&w.n)lwPuff(F.Q,w.n,ub.clone().negate(),.05);}}
+  /* ---- the arms ---- hoses along a curve from the shoulder to the glove. One lies on the wall and stays there, the other is held out, still */
+  {const X=new V3(1,0,0),set=(right,wr,Q,p1,p2)=>{const i=right?0:4,Sh=littleUb(U,lwMir(LWA.S,right));U.uAg.value[i].copy(Sh);U.uAg.value[i+1].copy(p1(Sh));U.uAg.value[i+2].copy(p2);U.uAg.value[i+3].copy(wr);U.uAq.value[right?0:1].set(Q.x,Q.y,Q.z,Q.w);};
+    const right=sd<0,D=A.h,s=right?-1:1,G=right?LWA.G.clone():new V3(-LWA.G.x,LWA.G.y,LWA.G.z),cuff=lwMir(LWA.S,right).sub(lwMir(LWA.W,right)).normalize();
+    if(go){/* the glove's middle: a palm's thickness off the wall, a little ahead of his shoulder; there .15 s after he catches the wall, and it doesn't leave */
+      const q=spot(.31,.93),P=q.p.clone().addScaledVector(q.n,.088),N=q.n.clone(),F=q.t.clone().multiplyScalar(.62).addScaledVector(q.up,.78).normalize();if(D.m!=='on'){D.m='on';D.c=0;D.from=toW(lwMir(LWA.W,right).add(G));}
+      D.c=Math.min(1,D.c+dt/.15);const e=wrSS(0,1,D.c);D.Q=e<1?D.from.clone().lerp(P,e).addScaledVector(q.n,.05*sin(Math.PI*e)):P;D.N=N;D.F=F;D.e=e;}
+    if(D.Q){/* palm (its x side) to the wall, fingers up and ahead */const n=dirM(D.N),f=dirM(D.F);f.addScaledVector(n,-f.dot(n)).normalize();
+      const B=(palm,fing)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(palm,fing,new V3().crossVectors(palm,fing))),Q=B(n.clone().negate(),f).multiply(B(new V3(-s,0,0),new V3(0,-1,0)).invert()),gm=toM(D.Q),W=gm.clone().sub(G.clone().applyQuaternion(Q)),up2=cuff.clone().applyQuaternion(Q);
+      set(right,W,Q,Sh=>Sh.clone().add(new V3(s*.075,-.035,.02)),W.clone().addScaledVector(up2,.075));}
+    /* the other arm: out to the side and a little down, hand level, palm down. It hangs on his shoulder and moves only with it */
+    {const o=!right,t=-s,Sh=littleUb(U,lwMir(LWA.S,o)),W=Sh.clone().add(new V3(t*.150,-.070,.015)),Q=new THREE.Quaternion().setFromAxisAngle(new V3(0,0,1),t*1.12).multiply(new THREE.Quaternion().setFromAxisAngle(X,.12)),cf=lwMir(LWA.S,o).sub(lwMir(LWA.W,o)).normalize().applyQuaternion(Q);
+      set(o,W,Q,S2=>S2.clone().add(new V3(t*.062,-.012,0)),W.clone().addScaledVector(cf,.055));}}
   return{pit:E.hp,k};}
