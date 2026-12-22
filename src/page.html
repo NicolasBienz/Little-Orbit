@@ -124,10 +124,12 @@
 <section id="engPanel" class="panel" hidden aria-label="Engine"><header><h2>🐦 Engine</h2><button id="engX">Close</button></header><div id="engBody"></div></section>
 <div id="intro"><div id="introCap"></div><button id="introSkip">Skip</button><button id="introRegen">New world</button><button id="introOut">Get out</button><button id="introInv">📦 Storage</button></div>
 <section id="inv" hidden aria-label="Inventory">
- <div class="ivSide ivL panel"><div class="ivHead">You</div><button id="custBtn" class="ivEdit" title="Customize your character" aria-label="Customize your character">✎</button><div id="charHome"><canvas id="charCv" width="300" height="420" aria-label="Your character"></canvas></div>
-  <div class="ivHead" style="margin-top:6px">Crafting</div><div id="invCraft"></div></div>
+ <div class="ivSide ivL panel"><div class="ivHead">Crafting</div><div id="invCraft" aria-label="Things you can craft: pick one to see it"></div></div>
  <div id="invBag" aria-label="Bag: click a thing to pick it up, click another slot to put it there"></div>
- <div class="ivSide ivR"><div class="ivHead">Map</div><div id="invMap" aria-label="Map of where you are"><canvas id="invMapPins" width="400" height="400"></canvas></div></div>
+ <div class="ivSide ivR"><div class="ivHead" id="ivRHead">Map</div><button id="ivBack" hidden title="Back to the map" aria-label="Back to the map">✕</button>
+  <div id="invMap" aria-label="Map of where you are"><canvas id="invMapPins" width="400" height="400"></canvas></div>
+  <div id="invItem" hidden><div id="invItemPic" role="img" aria-label="The thing you picked"></div><div class="ivInfo"><p id="invItemTxt"></p><button id="invItemCraft">Craft</button><div id="invItemCost"></div></div></div>
+  <div class="ivYou panel"><div class="ivHead">You</div><button id="custBtn" class="ivEdit" title="Customize your character" aria-label="Customize your character">✎</button><div id="charHome"><canvas id="charCv" width="300" height="420" aria-label="Your character"></canvas></div></div></div>
  <button id="invX" class="ivClose" aria-label="Close inventory">✕</button>
 </section>
 <div id="buyLot" class="buyLot" role="dialog" aria-modal="true" aria-labelledby="buyH" hidden><div class="buyCard"><h3 id="buyH">Buy this lot?</h3><p id="buyTxt"></p><div class="buyRow"><button id="buyYes">Buy</button><button id="buyNo" class="no">Not now</button></div></div></div>

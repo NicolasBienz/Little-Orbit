@@ -57,14 +57,14 @@ for(const host of[$('invBag'),$('hotbar')]){
 document.addEventListener('dragend',()=>{slotDrag=null;});
 addEventListener('pointermove',e=>{if(invHold){const el=$('heldStack');el.style.left=e.clientX+'px';el.style.top=e.clientY+'px';}});
 function renderInv(){if($('inv').hidden)return;hotSig='';renderHot();renderBag();
-  $('invCraft').innerHTML=RECIPES.filter(c=>!c.skill||(typeof skillHas==='function'&&skillHas(c.skill))).map(c=>`<div class="rec"><div><b>${c.name}</b><small>${c.note} · needs ${Object.entries(c.need).map(([k,v])=>`${v} ${v===1?({sticks:'stick',pebbles:'small rock',leaves:'leaf',rope:'rope',stone:'stone',wood:'wood',food:'food'})[k]:INV.find(x=>x[0]===k)[1].toLowerCase()}`).join(', ')}</small></div><button data-c="${c.id}" ${have(c.need)?'':'disabled'}>Craft</button></div>`).join('');}
+  craftGridRender();}
 /* the inventory slides out like a drawer: the hotbar rises first and the rest follows from underneath it */
 function openInv(){const el=$('inv');el.hidden=false;fpDrag=null;keys.clear();invaOpen();renderInv();showChar();renderInvMap();try{document.exitPointerLock();}catch(e){}}
-function closeInv(){if($('custom').hidden===false)custClose(false);dropHeldBack();invHold=null;$('heldStack').hidden=true;$('inv').hidden=true;document.body.classList.remove('invopen');invaClose();canvas.focus();}
+function closeInv(){if($('custom').hidden===false)custClose(false);craftShow(null);dropHeldBack();invHold=null;$('heldStack').hidden=true;$('inv').hidden=true;document.body.classList.remove('invopen');invaClose();canvas.focus();}
 $('bInv2').onclick=openInv;$('invX').onclick=closeInv;
 /* the map in the inventory: drawn straight into the frame under its box (like the corner minimap), with you and your pins on top */
 function renderInvMap(){}
-function invMapFrame(){if($('inv').hidden||!document.body.classList.contains('invopen'))return;const el=$('invMap'),r=el.getBoundingClientRect(),bw=2,w=r.width-2*bw,h=r.height-2*bw;if(w<20||r.bottom>innerHeight+5)return;
+function invMapFrame(){if($('inv').hidden||!document.body.classList.contains('invopen'))return;if(IVP.k){ivpFrame();return;}const el=$('invMap'),r=el.getBoundingClientRect(),bw=2,w=r.width-2*bw,h=r.height-2*bw;if(w<20||r.bottom>innerHeight+5)return;
   const P=fp?fp.p.clone():cam.f.clone().normalize(),fw=fp?fp.f.clone():basisAt(P)[0],sz=Math.min(R*1.05,30);mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
   mapCam.position.copy(P).multiplyScalar(R+40);mapCam.up.copy(fw);mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
   const cv=clouds.visible,av=atmo.visible,pv=pinG.visible;clouds.visible=atmo.visible=pinG.visible=false;const hid=[];for(const m of(typeof minis!=='undefined'?minis.values():[])){if(m.g.visible){m.g.visible=false;hid.push(m.g);}}
@@ -89,10 +89,10 @@ function custTab(t){if(t==='rocket'){if($('custom').hidden)return;custClose(true
 document.addEventListener('click',e=>{const b=e.target.closest('.cuTabs button');if(b&&!b.classList.contains('on'))custTab(b.dataset.tab);});
 $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel').onclick=()=>custClose(false);
 $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;custMark();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
-$('invCraft').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=RECIPES.find(x=>x.id===b.dataset.c);if(!c||!have(c.need))return;
+function craftDo(c){if(!c||!have(c.need))return;
   for(const[k,v]of Object.entries(c.need))profile.res[k]-=v;saveProfile();
   const done=()=>{if(c.store){state.storage[c.id]=(state.storage[c.id]||0)+1;save();renderInv();try{renderTray();}catch(e){}toast(`${c.name} crafted · it's in Storage in the build menu (B)`,true);return;}profile.res[c.id]++;saveProfile();renderInv();toast(`${c.name} crafted`,true);};
-  if(c.id==='rope'||c.store)done();else playCraft(c.id,done);});
+  if(c.id==='rope'||c.store)done();else playCraft(c.id,done);}
 /* the crafting animation: stick and rock come together, then rope winds round the joint */
 let craftR=null;
 function playCraft(kind,done){

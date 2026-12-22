@@ -132,7 +132,21 @@ body.invopen #inv{transform:none;visibility:visible;transition:transform .5s cub
 #invBag .bs,#hotbar .hs{width:var(--sl);height:var(--sl)}#invBag .bs{position:relative;border-radius:9px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);display:grid;place-items:center;font-size:calc(var(--sl)*.48);line-height:1;user-select:none;cursor:pointer}
 #invBag .bs:hover,#hotbar .hs:hover{border-color:rgba(0,229,255,.6)}#invBag .bs b{position:absolute;right:4px;bottom:3px;font:700 12px/1 system-ui;color:#fff;text-shadow:0 1px 2px #000}.lift{opacity:.35}
 .ivSide{position:relative;width:clamp(190px,calc((100vw - 460px)/2),300px);height:calc(var(--bagH) + var(--sl) + 18px);padding:10px;overflow:auto;box-sizing:border-box}.ivR{border:none;border-radius:10px;background:linear-gradient(rgba(8,10,20,.8),rgba(8,10,20,.8)) top/100% 34px no-repeat}#invMap{width:100%;aspect-ratio:1;border-radius:10px;border:2px solid rgba(255,255,255,.25);box-sizing:border-box}#invMapPins{width:100%;height:100%;display:block}
-.ivSide #charCv{width:100%;height:auto;aspect-ratio:200/280;max-height:calc(var(--bagH)*.62)}.ivSide .rec{padding:6px 0}.ivSide .rec small{display:block;font-size:11px}
+.ivR{display:flex;flex-direction:column;gap:8px;overflow:hidden}.ivR>.ivHead{margin:0;padding:8px 2px 0;min-height:26px;box-sizing:border-box}
+#ivBack{position:absolute;right:12px;top:5px;width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font-size:13px;cursor:pointer}#ivBack:hover{background:rgba(0,229,255,.2)}#ivBack[hidden],#invMap[hidden],#invItem[hidden]{display:none}
+.ivYou{position:relative;flex:1;min-height:120px;padding:8px;display:flex;flex-direction:column;box-sizing:border-box}.ivYou .ivEdit{right:6px;top:6px;width:30px;height:30px;font-size:15px}
+#charHome{flex:1;min-height:0;display:flex;justify-content:center}.ivYou #charCv{height:100%;width:auto;max-width:100%;aspect-ratio:200/280}
+#invItem{width:100%;aspect-ratio:1;border-radius:10px;border:2px solid rgba(255,255,255,.25);box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+#invItem .ivInfo{display:flex;flex-direction:column;gap:6px;padding:7px 0 8px;background:rgba(8,10,20,.88)}
+#invItemPic{flex:1;min-height:60px}#invItemTxt{margin:0 10px;font-size:12.5px;line-height:1.35;color:#d6dcea}
+#invItemCraft{margin:0 10px;min-height:34px;border-radius:8px;border:none;font:700 15px system-ui;background:#7bd85f;color:#10200a;cursor:pointer}#invItemCraft:hover{filter:brightness(1.1)}#invItemCraft:disabled{background:rgba(255,255,255,.12);color:rgba(255,255,255,.45);cursor:default;filter:none}
+#invItemCost{margin:0 10px;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:#d6dcea}#invItemCost .cc{display:inline-flex;align-items:center;gap:3px}#invItemCost .cc i{font-style:normal;font-size:15px}
+#invItemCost .cc small{color:var(--mut);margin-left:2px}#invItemCost .cc small::before{content:'have '}#invItemCost .cc.short{color:#ff8a7a}#invItemCost .cc.short small{color:#ff8a7a}
+#invCraft{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+#invCraft .cIcon{aspect-ratio:1;border-radius:9px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);font-size:26px;line-height:1;cursor:pointer;opacity:.5;padding:0;position:relative}
+#invCraft .cIcon.can{opacity:1}#invCraft .cIcon.can::after{content:'';position:absolute;right:4px;top:4px;width:7px;height:7px;border-radius:50%;background:#7bd85f;box-shadow:0 0 4px #7bd85f}
+#invCraft .cIcon:hover{border-color:rgba(0,229,255,.6);opacity:1}#invCraft .cIcon.on{border-color:var(--cy);background:rgba(0,229,255,.18);opacity:1}
+body.invopen #minimap{display:none!important}.ivSide .rec{padding:6px 0}.ivSide .rec small{display:block;font-size:11px}
 @media(max-width:820px){.ivSide{display:none}}
 #inv[hidden]{display:flex}#inv header{display:flex;align-items:baseline;margin-bottom:8px}#inv h2{margin:0;font-size:20px;color:var(--cy)}#inv h3{margin:14px 0 8px;font-size:15px;color:var(--yl)}
 #inv header button{margin-left:auto;min-height:36px;padding:4px 12px;border-radius:6px;border:1px solid var(--line)}

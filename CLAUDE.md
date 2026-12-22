@@ -232,6 +232,10 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   right arm's (from a little further in, so they overlap at the shoulder) copied mirrored, and the left glove replaced by the mirrored right glove,
   so both arms are mirror images; the arm shader block bends both elbows the same way (walk/run/swim); `littleHandR` follows the same maths
 - Tools swing in the air with nothing to hit (`toolAirSwing`, 12f2); the axe swings left to right
+- 12z5 inventory crafting: the left panel is an icon grid (`craftGridRender`, `.cIcon`, green dot = affordable); picking one shows it in the map's
+  place on the right (`craftShow(id|null)`, `#invItem`: the thing turning (`ivpModel`: `lhMake(id)` / `boardMake`, drawn by `ivpFrame` with the main
+  renderer into `#invItemPic`'s rect from `invMapFrame`, no tone mapping; nothing opaque may cover that box), its note, Craft (`craftDo` in 12), cost
+  (`craftCostHTML`, red when short, `credits` shown as ₵). The YOU box (character + ✎) sits under the map; the corner minimap hides while the inventory is open
 - 12z4 inventory animation (`invaOpen`/`invaClose` from openInv/closeInv), the user's script for first person: the tool in hand is flicked away to
   the right (tumbling out of frame), the hands open (the user's `glove_open`, blender/gloves), reach up and grab the hotbar's top edge (`glove_grab`),
   press it down a touch, then yank it up (that's when 'invopen' is added); they let go part way and drop out of view. Closing: the inventory slides
