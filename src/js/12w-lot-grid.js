@@ -39,6 +39,7 @@ function lotFits(F,rec,selfKey,o={}){const l=rec.l||0,f=footRect(rec),e=1e-4,st=
   if(o.edge!==false&&(f.x0<-e||f.y0<-e||f.x1>F.w+e||f.y1>F.h+e))return{ok:false,why:'edge',f};
   /* walls on this storey: d 1 is the line x = i from j to j+1, d 0 the line y = j from i to i+1. One along its edge is fine */
   for(const w of Object.values(state.walls)){if(w.lot!==rec.lot||(w.l||0)!==l)continue;
+    if(w.d>1){/* a diagonal: does it pass through the inside of the footprint? */const D=WALL_DIR[w.d];let t0=0,t1=1;for(const[p,v,lo,hi]of[[w.i,D[0],f.x0+.03,f.x1-.03],[w.j,D[1],f.y0+.03,f.y1-.03]]){const a=(lo-p)/v,b=(hi-p)/v;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b));}if(t1>t0+1e-3)return{ok:false,why:'a wall',f};continue;}
     if(w.d===1?(w.i>f.x0+e&&w.i<f.x1-e&&w.j<f.y1-e&&w.j+1>f.y0+e):(w.j>f.y0+e&&w.j<f.y1-e&&w.i<f.x1-e&&w.i+1>f.x0+e))return{ok:false,why:'a wall',f};}
   /* other things on the floor (not paintings, not what stands on a table); stairs also take the hole above them */
   /* paths lie under things and ceiling lights hang over them: neither takes floor room from the other */

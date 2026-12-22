@@ -61,7 +61,7 @@ const alienWants=()=>{alienQ();const A=state.alien,w=[];if((A.food||0)<ALIEN_FOO
 const jobRec=j=>bpRec(j.kind,j.key);
 function jobDir(j){const r=jobRec(j);if(!r)return null;if(j.kind==='items'&&!r.lot)return new V3(...r.p);
   const w=j.kind==='doors'?state.walls[j.key]:r,F=w&&LF.get(w.lot);if(!F)return null;
-  return(j.kind==='walls'||j.kind==='doors'?lp(F,w.i+(w.d?0:.5),w.j+(w.d?.5:0),0):lp(F,w.i+.5,w.j+.5,0)).normalize();}
+  return(j.kind==='walls'||j.kind==='doors'?lp(F,...wallP(w,.5),0):lp(F,w.i+.5,w.j+.5,0)).normalize();}
 function hireAlien(kind,key){const rec=bpRec(kind,key);if(!rec?.bp)return;if(!alienReady())return toast(`The alien needs ${alienWants()} before he can build · walk up to him and click him to give it`);if(rec.bp.alien)return toast('The alien helper is already on it');
   const c=alienPrice(kind,rec);if(state.credits<c)return toast(`The alien wants ₵${fmt(c)} · you have ₵${fmt(state.credits)}`);
   const q=alienQ();if(!q.length)state.alien.t0=Date.now();bpRefund(rec.bp);rec.bp.have={};rec.bp.alien=1;rec.bp.paid=c;state.credits-=c;q.push({kind,key});

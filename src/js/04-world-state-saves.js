@@ -12,27 +12,34 @@ const RAD={jukebox:.45,pdirt:.45,prock:.45,pbrick:.45,shorebridge:.9,mlampf:.3,m
   vend:.6,sign:.5,pod:.95,desk:.8,plant:.35,lamp:.5,sofa:.9,rack:.6,holo:.6,palm:.7};
 const radOf=t=>RAD[t]||.8;
 const BOXG=new THREE.BoxGeometry(1,1,1);
+/* a wall piece {lot, i, j, d, l} starts at grid point (i, j) and runs one tile in direction d: 0 along i, 1 along j, and the two diagonals
+   2 (i+1, j+1) and 3 (i+1, j-1). wallP: the grid point t (0..1) of the way along; wallLen: its length in tiles; wallLocal: a grid point as
+   [how far along 0..1, how far off it in tiles]; wallNrm: its sideways direction */
+const WALL_DIR=[[1,0],[0,1],[1,1],[1,-1]],WALL_N=[[0,1],[1,0],[-Math.SQRT1_2,Math.SQRT1_2],[Math.SQRT1_2,Math.SQRT1_2]];
+const wallP=(w,t)=>{const D=WALL_DIR[w.d||0];return[w.i+D[0]*t,w.j+D[1]*t];},wallLen=w=>w.d>1?Math.SQRT2:1;
+const wallLocal=(w,gi,gj)=>{const D=WALL_DIR[w.d||0],N=WALL_N[w.d||0],x=gi-w.i,y=gj-w.j;return[(x*D[0]+y*D[1])/(w.d>1?2:1),x*N[0]+y*N[1]];};
+const wallNrm=(F,w)=>{const N=WALL_N[w.d||0];return F.ex.clone().multiplyScalar(N[0]).addScaledVector(F.ez,N[1]);};
 /* wall pieces are boxes in lot space bent onto the lot, so they meet cleanly at every corner */
 function wallGeo(F,w,t0,t1,y0,y1,th,ext){
-  const g=BOXG.clone(),P=g.attributes.position,N=g.attributes.normal,UV=g.attributes.uv,v=new V3(),e0=t0===0?ext:0,e1=t1===1?ext:0,s=w.d?-1:1,base=(w.l||0)*WALL_H;
-  for(let k=0;k<P.count;k++){const t=P.getX(k)<0?t0-e0/T:t1+e1/T,off=s*P.getZ(k)*th/T,Y=P.getY(k)<0?y0:y1;
+  const g=BOXG.clone(),P=g.attributes.position,N=g.attributes.normal,UV=g.attributes.uv,v=new V3(),e0=t0===0?ext:0,e1=t1===1?ext:0,s=w.d===1?-1:1,N2=WALL_N[w.d||0],ln=wallLen(w)*T,base=(w.l||0)*WALL_H;
+  for(let k=0;k<P.count;k++){const t=P.getX(k)<0?t0-e0/ln:t1+e1/ln,off=s*P.getZ(k)*th/T,Y=P.getY(k)<0?y0:y1;
     /* texture coordinates from where the corner really is on the wall, so a piece cut around a door or window looks exactly like the same patch of a whole wall */
     const nx=Math.abs(N.getX(k)),ny=Math.abs(N.getY(k));if(nx>.5)UV.setXY(k,P.getZ(k)*th/T+.5,(Y-base)/WALL_H);else if(ny>.5)UV.setXY(k,t,P.getZ(k)*th/T+.5);else UV.setXY(k,N.getZ(k)>0?t:1-t,(Y-base)/WALL_H);
-    lp(F,w.d?w.i+off:w.i+t,w.d?w.j+t:w.j+off,Y,v);P.setXYZ(k,v.x,v.y,v.z);}
+    const q=wallP(w,t);lp(F,q[0]+N2[0]*off,q[1]+N2[1]*off,Y,v);P.setXYZ(k,v.x,v.y,v.z);}
   g.computeVertexNormals();g.computeBoundingSphere();return g;}
-const edgeEnds=w=>[[w.i,w.j],[w.i+(w.d?0:1),w.j+(w.d?1:0)]];
-function winFrameAt(rec){const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,at=t=>rec.d?[rec.i,rec.j+t]:[rec.i+t,rec.j],m=at(.5);
+const edgeEnds=w=>[wallP(w,0),wallP(w,1)];
+function winFrameAt(rec){const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,at=t=>wallP(rec,t),m=at(.5);
   const pA=lp(F,...at(0),L),pB=lp(F,...at(1),L),pM=lp(F,...m,L),up=lotUp(F,m[0],m[1],L),x=pB.clone().sub(pA);x.addScaledVector(up,-x.dot(up)).normalize();
   const g=new THREE.Group();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,new V3().crossVectors(x,up)));g.position.copy(pM);return g;}
 /* a window's own size and place on its wall: w, h, x (from the middle of its wall piece, metres) and y (sill). It can be stretched over the
    pieces next to it, as far as the wall runs on straight with no door or other window in the way */
 const WIN_MIN=.35,WIN_REACH=6;
-function wallStep(rec,n){return wk(rec.lot,rec.d?rec.i:rec.i+n,rec.d?rec.j+n:rec.j,rec.d,rec.l);}
-function winRoom(rec){const side=s=>{let n=0;while(n<WIN_REACH){const k=wallStep(rec,s*(n+1)),w=state.walls[k];if(!w||w.bp||state.doors[k]||state.windows?.[k])break;n++;}return T/2+n*T-.08;};return[-side(-1),side(1)];}
-function winFit(rec,win){const def=WIN_BY[win.type],[lo,hi]=win.w==null&&!win.x?[-T/2,T/2]:winRoom(rec),top=WALL_H-.1,w=Math.max(WIN_MIN,Math.min(win.w??def.w,hi-lo)),h=Math.max(WIN_MIN,Math.min(win.h??def.h,top-.13)),
+function wallStep(rec,n){const D=WALL_DIR[rec.d||0];return wk(rec.lot,rec.i+n*D[0],rec.j+n*D[1],rec.d,rec.l);}
+function winRoom(rec){const T1=T*wallLen(rec),side=s=>{let n=0;while(n<WIN_REACH){const k=wallStep(rec,s*(n+1)),w=state.walls[k];if(!w||w.bp||state.doors[k]||state.windows?.[k])break;n++;}return T1/2+n*T1-.08;};return[-side(-1),side(1)];}
+function winFit(rec,win){const def=WIN_BY[win.type],[lo,hi]=win.w==null&&!win.x?[-T/2*wallLen(rec),T/2*wallLen(rec)]:winRoom(rec),top=WALL_H-.1,w=Math.max(WIN_MIN,Math.min(win.w??def.w,hi-lo)),h=Math.max(WIN_MIN,Math.min(win.h??def.h,top-.13)),
     x=Math.min(hi-w/2,Math.max(lo+w/2,win.x||0)),y=Math.min(top-h,Math.max(.13,win.y??def.y0));return{def,w,h,x,y,lo,hi,top};}
 /* the openings in one wall piece: its own window's and those of stretched windows next to it, as [t0, t1, y0, y1, own] */
-function winHoles(rec){const o=[];if(!state.windows)return o;const add=(n,win,r)=>{const f=winFit(r,win),c=n+.5+f.x/T,t0=c-f.w/2/T,t1=c+f.w/2/T;if(t1>1e-3&&t0<1-1e-3)o.push([Math.max(0,t0),Math.min(1,t1),f.y,f.y+f.h,n===0]);};
+function winHoles(rec){const o=[],T1=T*wallLen(rec);if(!state.windows)return o;const add=(n,win,r)=>{const f=winFit(r,win),c=n+.5+f.x/T1,t0=c-f.w/2/T1,t1=c+f.w/2/T1;if(t1>1e-3&&t0<1-1e-3)o.push([Math.max(0,t0),Math.min(1,t1),f.y,f.y+f.h,n===0]);};
   const k0=wallStep(rec,0);if(state.windows[k0])add(0,state.windows[k0],rec);
   for(const s of[-1,1])for(let n=1;n<=WIN_REACH;n++){const k=wallStep(rec,s*n),r=state.walls[k];if(!r||state.doors[k])break;const win=state.windows[k];if(win){if(win.w!=null||win.x)add(s*n,win,r);break;}}return o;}
 /* redraw a wall piece and the ones a stretched window can reach */
@@ -48,22 +55,22 @@ function winStretch(m,def,w,h){if(Math.abs(w-def.w)<1e-3&&Math.abs(h-def.h)<1e-3
 function makeWindow(rec,type,key,wrec,bodyMat){const def=WIN_BY[type],g=winFrameAt(rec),m=def.make(wrec||{}),f=wrec?winFit(rec,wrec):{w:def.w,h:def.h,x:0,y:def.y0};winStretch(m,def,f.w,f.h);m.position.set(f.x,f.y,0);g.add(m);
   /* round and arched windows: fill the square opening's corners with wall, leaving the round hole */
   const sh=bodyMat&&winShapeOf(def);if(sh){const o=new THREE.Shape();o.moveTo(-def.w/2,0);o.lineTo(def.w/2,0);o.lineTo(def.w/2,def.h);o.lineTo(-def.w/2,def.h);o.lineTo(-def.w/2,0);o.holes.push(new THREE.Path(sh.getPoints(24)));
-    const eg=new THREE.ExtrudeGeometry(o,{depth:.16,bevelEnabled:false,curveSegments:24});eg.scale(f.w/def.w,f.h/def.h,1);{const P=eg.attributes.position,UV=eg.attributes.uv;for(let k=0;k<P.count;k++)UV.setXY(k,.5+(P.getX(k)+f.x)/T,(f.y+P.getY(k))/WALL_H);}eg.translate(0,0,-.08);const q=new THREE.Mesh(eg,bodyMat);q.userData.own=1;q.position.set(f.x,f.y,0);g.add(q);}
+    const eg=new THREE.ExtrudeGeometry(o,{depth:.16,bevelEnabled:false,curveSegments:24});eg.scale(f.w/def.w,f.h/def.h,1);{const P=eg.attributes.position,UV=eg.attributes.uv;for(let k=0;k<P.count;k++)UV.setXY(k,.5+(P.getX(k)+f.x)/(T*wallLen(rec)),(f.y+P.getY(k))/WALL_H);}eg.translate(0,0,-.08);const q=new THREE.Mesh(eg,bodyMat);q.userData.own=1;q.position.set(f.x,f.y,0);g.add(q);}
   Object.assign(g.userData,{kind:'windows',key,l:rec.l||0});return g;}
 function makeDoor(rec,type,h,key,drec){
   /* sit the door on the curved lot itself (not on the straight line between the wall ends), filling the opening exactly */
-  const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,at=t=>rec.d?[rec.i,rec.j+t]:[rec.i+t,rec.j],m=at(.5);
-  const pA=lp(F,...at(.25),L),pB=lp(F,...at(.75),L),pM=lp(F,...m,L),up=lotUp(F,m[0],m[1],L),x=pB.clone().sub(pA),len=x.length();x.addScaledVector(up,-x.dot(up)).normalize();
+  const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,at=t=>wallP(rec,t),m=at(.5);
+  const dq=.25/wallLen(rec),pA=lp(F,...at(.5-dq),L),pB=lp(F,...at(.5+dq),L),pM=lp(F,...m,L),up=lotUp(F,m[0],m[1],L),x=pB.clone().sub(pA),len=x.length();x.addScaledVector(up,-x.dot(up)).normalize();
   const g=new THREE.Group();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,new V3().crossVectors(x,up)));g.position.copy(pM);
   const d=DOOR_BY[type].make(drec);d.scale.set(len*1.02,Math.min(1,(h-.02)/2.1),1);const hinge=new THREE.Group();hinge.position.x=-len*.5;d.position.x=len*.5;hinge.add(d);g.add(hinge);if(openDoors.has(key))hinge.rotation.y=(doorSide.get(key)||-1)*1.35;
   Object.assign(g.userData,{kind:'doors',key,l:rec.l||0,hinge});return g;}
 /* a wall is "inside" when there's a closed room on both sides of it */
 let roomCache=new Map();
-function insideWall(rec){const k=rec.lot+'|'+(rec.l||0);if(!roomCache.has(k))roomCache.set(k,new Set(roomCells(rec.lot,rec.l||0).map(([i,j])=>i+','+j)));const S=roomCache.get(k);
+function insideWall(rec){if(rec.d>1)return false;const k=rec.lot+'|'+(rec.l||0);if(!roomCache.has(k))roomCache.set(k,new Set(roomCells(rec.lot,rec.l||0).map(([i,j])=>i+','+j)));const S=roomCache.get(k);
   return rec.d?S.has((rec.i-1)+','+rec.j)&&S.has(rec.i+','+rec.j):S.has(rec.i+','+(rec.j-1))&&S.has(rec.i+','+rec.j);}
 /* "outer walls" (like the Sims 4): walls on the camera's side of the lot are cut low, the far ones stay up */
 function nearSide(rec){const F=LF.get(rec.lot);if(!F)return false;const C=lp(F,F.w/2,F.h/2,0),v=camera.position.clone().sub(C),cx=v.dot(F.ex),cz=v.dot(F.ez),n=Math.hypot(cx,cz)||1;
-  const mx=(rec.d?rec.i:rec.i+.5)-F.w/2,mz=(rec.d?rec.j+.5:rec.j)-F.h/2;return (mx*cx+mz*cz)/n>.15;}
+  const q=wallP(rec,.5),mx=q[0]-F.w/2,mz=q[1]-F.h/2;return (mx*cx+mz*cz)/n>.15;}
 const wallCutState=new Map();
 const wallCut=rec=>cutaway&&(rec.l||0)===lvl&&(viewMode==='down'||nearSide(rec));
 /* follow the camera: re-cut only the walls whose side changed */
@@ -80,19 +87,23 @@ function makeWall(rec,gm){
     for(let k=0;k+1<ts.length;k++){const a=ts[k],b=ts[k+1];if(b-a<1e-4)continue;let y=0;for(const q of HO.filter(q=>q[0]<(a+b)/2&&q[1]>(a+b)/2).sort((p,q)=>p[2]-q[2])){if(q[2]>y)part(a,b,y,q[2],.16,M.body);y=Math.max(y,q[3]);}if(y<h-1e-3)part(a,b,y,h,.16,M.body);}
     part(0,1,.01,.11,.2,M.bot);part(0,1,h-.07,h,.2,M.top);const win=state.windows[key];
     if(win&&WIN_BY[win.type])g.add(makeWindow(rec,win.type,key,win,M.body));if(LOGW)logWallRects(rec,F,rects,g,HO.map(q=>q.slice(0,4)));return g;}
-  const segs=door?[[0,.25],[.75,1]]:[[0,1]];
+  const dq=.25/wallLen(rec),d0=.5-dq,d1=.5+dq,segs=door?[[0,d0],[d1,1]]:[[0,1]];
   for(const[t0,t1]of segs){part(t0,t1,0,h,.16,gm||M.body);part(t0,t1,.01,.11,.2,gm||M.bot);if(door&&h<2.25)part(t0,t1,h-.07,h,.2,gm||M.top);}
-  if(door&&h>=2.25){part(.25,.75,2.1,h,.16,gm||M.body);part(0,1,h-.07,h,.2,M.top);}
-  if(door){const fh=Math.min(h,2.14);part(.225,.255,0,fh,.22,gm||M.top);part(.745,.775,0,fh,.22,gm||M.top);if(h>=2.25)part(.225,.775,2.08,2.15,.22,gm||M.top);}
+  if(door&&h>=2.25){part(d0,d1,2.1,h,.16,gm||M.body);part(0,1,h-.07,h,.2,M.top);}
+  if(door){const fh=Math.min(h,2.14);part(d0-.025,d0+.005,0,fh,.22,gm||M.top);part(d1-.005,d1+.025,0,fh,.22,gm||M.top);if(h>=2.25)part(d0-.025,d1+.025,2.08,2.15,.22,gm||M.top);}
   if(!door)part(0,1,h-.07,h,.2,gm||M.top);
   if(door){const dg=makeDoor(rec,door.type,h,key,door);if(door.bp&&!rec.bp)blueprintify(dg,door.bp);g.add(dg);}
-  if(LOGW)logWallRects(rec,F,rects,g,door?[[.25,.75,0,h>=2.25?2.1:h+1]]:null);
+  if(LOGW)logWallRects(rec,F,rects,g,door?[[d0,d1,0,h>=2.25?2.1:h+1]]:null);
   return g;}
 /* like the Sims: a floor tile right above stairs (or a ceiling over them) is left out, so there's a hole to climb through */
 const isStair=r=>!!r&&!!ITEM_BY[r.type]?.stairs;
 function overStairs(rec){if(!rec?.lot)return false;const l=rec.l||0;return rec.ceil?isStair(state.items[fk(rec.lot,rec.i,rec.j,l)]):l>0&&isStair(state.items[fk(rec.lot,rec.i,rec.j,l-1)]);}
 function refreshHole(key){const[lot,i,j,l]=key.split('|');for(const k of[fk(lot,+i,+j,+l+1),fk(lot,+i,+j,+l)+'|c'])if(state.floors[k]&&objs.floors.has(k)){removeObj('floors',k);addObj('floors',k,state.floors[k]);}}
-function makeFloor(rec){if(overStairs(rec)){const g=new THREE.Group();g.userData.hole=1;return g;}if(rec.ceil){const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],((rec.l||0)+1)*WALL_H-.04,false),FMATS[rec.style]||FMATS.plaster);o.userData.own=1;o.userData.ceil=1;return o;}
+/* a floor tile with a diagonal wall across it: only the half inside the room is laid (rooms on its own storey, or the one below for a roof) */
+function floorHalf(rec){const l=rec.l||0,L=rec.ceil?[l]:[l,l-1];for(const q of L){if(q<0)continue;const D=[2,3].filter(d=>state.walls[wk(rec.lot,rec.i,d===3?rec.j+1:rec.j,d,q)]);if(D.length!==1)continue;const S=roomTris(rec.lot,q),a=S.has(rec.i+','+rec.j+',0'),b=S.has(rec.i+','+rec.j+',2');if(a!==b)return{d:D[0],top:a};}return null;}
+function halfGeo(F,i,j,Y,H){const C=H.d===2?(H.top?[[0,0],[1,0],[1,1]]:[[0,0],[1,1],[0,1]]):(H.top?[[0,0],[1,0],[0,1]]:[[1,0],[1,1],[0,1]]),pos=[],uv=[];for(const k of[0,2,1]){const[u,v]=C[k],p=lp(F,i+u,j+v,Y);pos.push(p.x,p.y,p.z);uv.push(u,v);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex([0,1,2]);g.computeVertexNormals();return g;}
+function makeFloor(rec){if(overStairs(rec)){const g=new THREE.Group();g.userData.hole=1;return g;}const HF=floorHalf(rec);if(HF){const o=new THREE.Mesh(halfGeo(LF.get(rec.lot),rec.i,rec.j,rec.ceil?((rec.l||0)+1)*WALL_H-.04:.04+(rec.l||0)*WALL_H,HF),FMATS[rec.style]||(rec.ceil?FMATS.plaster:FMATS.oak));o.userData.own=1;if(rec.ceil)o.userData.ceil=1;return o;}if(rec.ceil){const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],((rec.l||0)+1)*WALL_H-.04,false),FMATS[rec.style]||FMATS.plaster);o.userData.own=1;o.userData.ceil=1;return o;}
   if(rec.style==='logf'&&LOGM.ready){const g=new THREE.Group();logFloorTile(LF.get(rec.lot),rec.i,rec.j,.04+(rec.l||0)*WALL_H,g);return g;}
   const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],.04+(rec.l||0)*WALL_H,false),FMATS[rec.style]||FMATS.oak);o.userData.own=1;return o;}
 const lotY=(rec)=>(rec.l||0)*WALL_H+(state.floors[fk(rec.lot,rec.i,rec.j,rec.l)]?.04:rec.l?0:.015);
@@ -144,7 +155,7 @@ function rebuild(kinds=['lots','walls','floors','items']){finishBlueprints();roo
 const wallRec=w=>state.walls[wk(w.lot,w.i,w.j,w.d,w.l)];
 /* an upper-level wall needs a wall right below it, or a floor tile below on either side of it */
 function supported(w){if(!w.l)return true;const b=w.l-1;if(state.walls[wk(w.lot,w.i,w.j,w.d,b)])return true;
-  return(w.d?[[w.i,w.j],[w.i-1,w.j]]:[[w.i,w.j],[w.i,w.j-1]]).some(([i,j])=>state.floors[fk(w.lot,i,j,b)]);}
+  return(w.d===2?[[w.i,w.j]]:w.d===3?[[w.i,w.j-1]]:w.d?[[w.i,w.j],[w.i-1,w.j]]:[[w.i,w.j],[w.i,w.j-1]]).some(([i,j])=>state.floors[fk(w.lot,i,j,b)]);}
 /* free items keep clear of each other and of lots */
 /* a statue's footprint grows and shrinks with its size; something standing on a table takes no ground of its own */
 const radRec=it=>it.type==='rkpark'?rkparkRad(it):radOf(it.type)*(it.sz||1);

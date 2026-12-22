@@ -174,7 +174,7 @@ function sofaLotFits(F,rec,selfKey){const th=(rec.rot||0)*Math.PI/2,ax=[Math.cos
   let ok=true,i0=1e9,j0=1e9,i1=-1e9,j1=-1e9;const P=[];
   for(const s of[-D2,0,D2]){const row=[];for(let t=-L2;t<=L2+1e-6;t+=Math.min(.25,L2)){row.push([(c[0]+ax[0]*t+az[0]*s)/T,(c[1]+ax[1]*t+az[1]*s)/T]);}P.push(row);}
   const cross=(a,b,c2,d)=>{const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);return o(a,b,c2)*o(a,b,d)<0&&o(c2,d,a)*o(c2,d,b)<0;};
-  const walls=Object.values(state.walls).filter(w=>w.lot===rec.lot&&(w.l||0)===l).map(w=>w.d===1?[[w.i,w.j],[w.i,w.j+1]]:[[w.i,w.j],[w.i+1,w.j]]);
+  const walls=Object.values(state.walls).filter(w=>w.lot===rec.lot&&(w.l||0)===l).map(edgeEnds);
   for(let a=0;a<P.length;a++)for(let b=0;b<P[a].length;b++){const q=P[a][b];
     if(q[0]<0||q[1]<0||q[0]>=F.w||q[1]>=F.h){ok=false;continue;}const ti=Math.floor(q[0]),tj=Math.floor(q[1]);i0=Math.min(i0,ti);j0=Math.min(j0,tj);i1=Math.max(i1,ti);j1=Math.max(j1,tj);
     const k=fk(rec.lot,ti,tj,l);if(state.items[k]&&k!==selfKey)ok=false;
@@ -185,7 +185,11 @@ const ghostify=(o,bad)=>{o.traverse(m=>{if(m.userData.ink)m.visible=false;else i
 const hideAll=()=>{if(hoverKey){hoverKey='';clearGhost();}hl.visible=marker.visible=foot.visible=false;};
 function setHL(F,i0,j0,i1,j1,bad){const l=[];for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)l.push([i,j]);hl.geometry.dispose();hl.geometry=lotGeo(F,l,lvl*WALL_H+.07,false,2);hlMat.color.set(bad?0xff3355:0x19f0ff).multiplyScalar(.6);hl.visible=true;}
 function placeMarker(F,gi,gj){marker.position.copy(lp(F,gi,gj,lvl*WALL_H+.07));marker.quaternion.setFromUnitVectors(new V3(0,1,0),lotUp(F,gi,gj,lvl*WALL_H));marker.visible=true;}
-function wallPath(d){const o=[];if(Math.abs(d.ci-d.si)>=Math.abs(d.cj-d.sj)){for(let i=Math.min(d.si,d.ci);i<Math.max(d.si,d.ci);i++)o.push({lot:d.lot,i,j:d.sj,d:0,l:lvl});}else{for(let j=Math.min(d.sj,d.cj);j<Math.max(d.sj,d.cj);j++)o.push({lot:d.lot,i:d.si,j,d:1,l:lvl});}return o;}
+function wallPath(d){const o=[],di=d.ci-d.si,dj=d.cj-d.sj,ai=Math.abs(di),aj=Math.abs(dj);d.end=null;
+  /* dragging roughly corner to corner lays the wall diagonally across the tiles */
+  if(Math.min(ai,aj)>Math.max(ai,aj)*.5){const F=LF.get(d.lot),sx=Math.sign(di),sy=Math.sign(dj),n=Math.min(Math.round((ai+aj)/2),sx>0?F.w-d.si:d.si,sy>0?F.h-d.sj:d.sj),D=sx*sy>0?2:3;
+    for(let k=0;k<n;k++){const a=[d.si+k*sx,d.sj+k*sy],b=[a[0]+sx,a[1]+sy],p=a[0]<b[0]?a:b;o.push({lot:d.lot,i:p[0],j:p[1],d:D,l:lvl});}d.end=[d.si+n*sx,d.sj+n*sy];return o;}
+  if(ai>=aj){for(let i=Math.min(d.si,d.ci);i<Math.max(d.si,d.ci);i++)o.push({lot:d.lot,i,j:d.sj,d:0,l:lvl});d.end=[d.ci,d.sj];}else{for(let j=Math.min(d.sj,d.cj);j<Math.max(d.sj,d.cj);j++)o.push({lot:d.lot,i:d.si,j,d:1,l:lvl});d.end=[d.si,d.cj];}return o;}
 const rect=d=>[Math.min(d.si,d.ci),Math.min(d.sj,d.cj),Math.max(d.si,d.ci),Math.max(d.sj,d.cj)];
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 function nearestEdge(P){const F=P.F,ri=Math.round(P.gi),rj=Math.round(P.gj);
@@ -254,7 +258,7 @@ function updateHover(){
       const k='w'+drag.ci+','+drag.cj+wallStyle;if(k===hoverKey)return;hoverKey=k;clearGhost();
       const path=wallPath(drag);let n=0,bad=0;
       for(const s of path){const ok=!wallRec(s)&&supported(s);if(ok)n++;else if(!wallRec(s))bad++;const gw=makeWall({...s,style:wallStyle},ok?null:ghostBad);gw.userData.disp=1;ghost.add(gw);}
-      placeMarker(P.F,drag.ci,drag.cj);setHint(`${n} wall${n===1?'':'s'}`+(bad?` · ${bad} need support below`:''));
+      placeMarker(P.F,...(drag.end||[drag.ci,drag.cj]));setHint(`${n} wall${n===1?'':'s'}`+(bad?` · ${bad} need support below`:''));
     }else{if(!P){hideAll();return;}const ci=cl(Math.round(P.gi),0,P.F.w),cj=cl(Math.round(P.gj),0,P.F.h),k='c'+P.lot+ci+','+cj;if(k!==hoverKey){hoverKey=k;clearGhost();placeMarker(P.F,ci,cj);}}
     return;
   }
@@ -340,13 +344,16 @@ function growLot(id,col){const L=state.lots[id],F=LF.get(id);if(!L||!F)return;
   begin();changed();state.credits-=cost;state.lots[id]=rec;rebuild();commit();toast(`Lot is now ${w} × ${h}`,true);}
 /* ---------- Sims-style wall editing: with Select on, drag a wall to slide the whole straight wall, or drag one of its ends to make it longer or shorter ---------- */
 function pickWall(){const gT=groundT()+.3;for(const h of ray.intersectObjects([groups.walls],true)){if(h.distance>gT)break;let a=h.object;while(a&&a.userData.kind!=='walls')a=a.parent;if(a&&(a.userData.l||0)===lvl)return a;}return null;}
-function wallCursor(){const wo=pickWall();if(!wo)return'';const r=wallRun(wo.userData.key),g=r&&gridAt(r.lot);if(!g)return'';const par=r.d?g.gj:g.gi;return par-r.a<.4||r.b-par<.4?'ew-resize':'move';}
-function wallRun(key){const w=state.walls[key];if(!w)return null;const line=w.d?w.i:w.j,par=w.d?w.j:w.i,l=w.l||0;
-  const has=q=>!!state.walls[w.d?wk(w.lot,line,q,1,l):wk(w.lot,q,line,0,l)];let a=par,b=par+1;while(has(a-1))a--;while(has(b))b++;return{lot:w.lot,d:w.d,l,line,a,b};}
-const runSegs=(r,line=r.line,a=r.a,b=r.b)=>{const o=[];for(let q=a;q<b;q++)o.push(r.d?{lot:r.lot,i:line,j:q,d:1,l:r.l}:{lot:r.lot,i:q,j:line,d:0,l:r.l});return o;};
+function wallCursor(){const wo=pickWall();if(!wo)return'';const r=wallRun(wo.userData.key),g=r&&gridAt(r.lot);if(!g)return'';const par=runPar(r,g);return par-r.a<.4||r.b-par<.4?'ew-resize':'move';}
+function wallRun(key){const w=state.walls[key];if(!w)return null;const d=w.d||0,line=d===0?w.j:d===1?w.i:d===2?w.j-w.i:w.j+w.i,par=d===1?w.j:w.i,l=w.l||0;
+  const r={lot:w.lot,d,l,line,a:par,b:par+1},has=q=>!!state.walls[segKey(runSeg(r,line,q))];while(has(r.a-1))r.a--;while(has(r.b))r.b++;return r;}
+/* piece q of a straight wall, and where grid point g is along it (diagonal walls count along i) */
+const runSeg=(r,line,q)=>({lot:r.lot,i:r.d===1?line:q,j:r.d===0?line:r.d===1?q:r.d===2?line+q:line-q,d:r.d,l:r.l});
+const runSegs=(r,line=r.line,a=r.a,b=r.b)=>{const o=[];for(let q=a;q<b;q++)o.push(runSeg(r,line,q));return o;};
+const runPar=(r,g)=>r.d===0?g.gi:r.d===1?g.gj:r.d===2?(g.gi+g.gj-r.line)/2:(g.gi+r.line-g.gj)/2,runOff=(r,g)=>r.d===0?g.gj:r.d===1?g.gi:r.d===2?g.gj-g.gi:g.gj+g.gi;
 const segKey=g=>wk(g.lot,g.i,g.j,g.d,g.l);
 function gridAt(lot){const F=LF.get(lot);if(!F)return null;const hit=ray.ray.intersectPlane(new THREE.Plane(F.c,-R),new V3());if(!hit)return null;const L=lotLocal(F,hit.normalize());return L&&{gi:L.X/T+F.w/2,gj:L.Z/T+F.h/2,F};}
-function wallRunPlan(d){const r=d.r,g=gridAt(r.lot);if(!g)return d.plan;const F=g.F,par=r.d?g.gj:g.gi,maxPar=r.d?F.h:F.w,maxLine=r.d?F.w:F.h;let line=r.line,a=r.a,b=r.b;
+function wallRunPlan(d){const r=d.r,g=gridAt(r.lot);if(!g)return d.plan;const F=g.F,par=runPar(r,g),maxPar=r.d?F.h:F.w,maxLine=r.d?F.w:F.h;let line=r.line,a=r.a,b=r.b;
   if(d.mode==='box'){/* pull out a box: this wall stays, a twin goes where you drag, and side walls join their ends */
     const l2=r.line+Math.round((r.d?g.gi-d.g0.gi:g.gj-d.g0.gj)),lo=Math.min(r.line,l2),hi=Math.max(r.line,l2);
     if(l2===r.line)return{line:l2,a,b,segs:[],add:[],bad:'',same:true,box:true};
@@ -354,39 +361,42 @@ function wallRunPlan(d){const r=d.r,g=gridAt(r.lot);if(!g)return d.plan;const F=
     if(!out)for(const end of[a,b])for(let q=lo;q<hi;q++)segs.push(r.d?{lot:r.lot,i:q,j:end,d:0,l:r.l}:{lot:r.lot,i:end,j:q,d:1,l:r.l});
     const add=segs.filter(s2=>!state.walls[segKey(s2)]);let bad=out?'lot':'';for(const s2 of add)if(!supported(s2)){bad=bad||'support';}
     return{line:l2,a,b,segs,add,bad,same:!add.length,box:true,depth:hi-lo};}
-  if(d.mode==='move')line=r.line+Math.round((r.d?g.gi-d.g0.gi:g.gj-d.g0.gj));else if(d.mode==='start')a=Math.min(Math.round(par),r.b-1);else b=Math.max(Math.round(par),r.a+1);
-  const out=line<0||line>maxLine||a<0||b>maxPar,old=new Set(runSegs(r).map(segKey)),segs=out?[]:runSegs(r,line,a,b);
+  if(d.mode==='move')line=r.line+Math.round(runOff(r,g)-runOff(r,d.g0));else if(d.mode==='start')a=Math.min(Math.round(par),r.b-1);else b=Math.max(Math.round(par),r.a+1);
+  const inL=q=>edgeEnds(q).every(([x,y])=>x>=0&&y>=0&&x<=F.w&&y<=F.h),out=!runSegs(r,line,a,b).every(inL),old=new Set(runSegs(r).map(segKey)),segs=out?[]:runSegs(r,line,a,b);
   let bad=out?'lot':'';for(const g2 of segs){const k=segKey(g2);if(!old.has(k)&&(state.walls[k]||!supported(g2)))bad=bad||(state.walls[k]?'wall':'support');}
   if(!bad)for(const k of old)if(!segs.some(g2=>segKey(g2)===k)){const w=state.walls[k];if(w&&state.walls[wk(w.lot,w.i,w.j,w.d,(w.l||0)+1)])bad='above';}
   return{line,a,b,segs,bad,same:line===r.line&&a===r.a&&b===r.b};}
 function showWallRunPlan(d){const P=d.plan=wallRunPlan(d),k='wr'+P.line+','+P.a+','+P.b;if(k===hoverKey)return;hoverKey=k;clearGhost();const style=state.walls[segKey(runSegs(d.r)[0])]?.style||wallStyle;
-  for(const g2 of P.segs){const gw=makeWall({...g2,style},P.bad?ghostBad:ghostOk);gw.userData.disp=1;ghost.add(gw);}
+  for(const g2 of P.segs){const gw=makeWall({...g2,style},P.bad?ghostBad:null);gw.userData.disp=1;ghost.add(gw);}
   const n=P.b-P.a,o=d.r.b-d.r.a;setHint(P.bad==='lot'?'Walls can only go where there is lot · make the lot bigger first':P.bad==='wall'?'Another wall is in the way':P.bad==='support'?'Walls up here need a wall or floor below':P.bad==='above'?'There is a wall on top of this one':
     d.mode==='box'?(P.same?'':`Room ${P.b-P.a} × ${P.depth||0}`):d.mode==='move'?'Sliding the wall · let go to place it':`${n} segment${n===1?'':'s'}`+(n>o?` · ${n-o} new piece${n-o===1?'':'s'}`:n<o?` · ${o-n} removed`:''));}
 function applyWallRun(d){const P=d.plan;if(!P||P.same)return;if(P.bad){toast(P.bad==='lot'?'Walls can only go where there is lot':P.bad==='wall'?'Another wall is in the way':P.bad==='support'?'Upper walls need a wall or floor below':'Remove the wall above first');return;}
   const r=d.r,oldSegs=runSegs(r);begin();changed();
   if(d.mode==='box'){const style=state.walls[segKey(oldSegs[0])].style;for(const g2 of P.add){const n={...g2,style};n.bp=bpNew('walls',n);state.walls[segKey(g2)]=n;}
     toast(`Room walled in · ${P.add.length} new piece${P.add.length>1?'s':''}`,true);}
-  else if(d.mode==='move'){const moved=oldSegs.map(g2=>{const k=segKey(g2);return{rec:state.walls[k],door:state.doors[k],k};});
-    for(const m of moved){delete state.walls[m.k];delete state.doors[m.k];}
-    P.segs.forEach((g2,i)=>{const m=moved[i],k=segKey(g2);state.walls[k]={...m.rec,i:g2.i,j:g2.j};if(m.door)state.doors[k]=m.door;});toast('Wall moved',true);}
+  else if(d.mode==='move'){const moved=oldSegs.map(g2=>{const k=segKey(g2);return{rec:state.walls[k],door:state.doors[k],win:state.windows?.[k],k};});
+    for(const m of moved){delete state.walls[m.k];delete state.doors[m.k];if(m.win)delete state.windows[m.k];}
+    P.segs.forEach((g2,i)=>{const m=moved[i],k=segKey(g2);state.walls[k]={...m.rec,i:g2.i,j:g2.j};if(m.door)state.doors[k]=m.door;if(m.win)state.windows[k]=m.win;});toast('Wall moved',true);}
   else{const style=state.walls[segKey(oldSegs[0])].style,keep=new Set(P.segs.map(segKey));let add=0;
-    for(const g2 of oldSegs){const k=segKey(g2);if(!keep.has(k)){const w=state.walls[k];if(w.bp)bpRefund(w.bp);else state.credits+=priceOf('walls',w);const dr=state.doors[k];if(dr){if(dr.bp)bpRefund(dr.bp);else stash(dr.type);delete state.doors[k];}delete state.walls[k];}}
+    for(const g2 of oldSegs){const k=segKey(g2);if(!keep.has(k)){const w=state.walls[k];if(w.bp)bpRefund(w.bp);else state.credits+=priceOf('walls',w);const dr=state.doors[k];if(dr){if(dr.bp)bpRefund(dr.bp);else stash(dr.type);delete state.doors[k];}if(state.windows?.[k]){stash(state.windows[k].type);delete state.windows[k];}delete state.walls[k];}}
     for(const g2 of P.segs){const k=segKey(g2);if(!state.walls[k]){const n={...g2,style};n.bp=bpNew('walls',n);state.walls[k]=n;add++;}}
     toast(add?`Wall stretched · ${add} new piece${add>1?'s':''}`:'Wall shortened',true);}
   {const g0=P.segs[0]||oldSegs[0];if(g0?.lot){const n=autoRoof([g0.lot],g0.l||0);if(n)toast(`Room closed · ${n} floor tile${n>1?'s':''} added on top`,true);}}
   rebuild();commit();renderTray();}
 /* like the Sims: when walls close a room, the room gets a floor on the level above  */
-function roomCells(lot,l){const F=LF.get(lot);if(!F)return[];const W=new Set();for(const w of Object.values(state.walls))if(w.lot===lot&&(w.l||0)===l)W.add(w.d+'|'+w.i+'|'+w.j);
-  const seen=new Uint8Array(F.w*F.h),rooms=[];
-  for(let s0=0;s0<F.w*F.h;s0++){if(seen[s0])continue;const q=[s0],cells=[];seen[s0]=1;let open=false;
-    while(q.length){const c=q.pop(),i=c%F.w,j=(c/F.w)|0;cells.push([i,j]);
-      /* the four edges of this cell and the wall that would sit on each */
-      for(const[di,dj,key]of[[1,0,'1|'+(i+1)+'|'+j],[-1,0,'1|'+i+'|'+j],[0,1,'0|'+i+'|'+(j+1)],[0,-1,'0|'+i+'|'+j]]){if(W.has(key))continue;const ni=i+di,nj=j+dj;
-        if(ni<0||nj<0||ni>=F.w||nj>=F.h){open=true;continue;}const n=nj*F.w+ni;if(!seen[n]){seen[n]=1;q.push(n);}}}
-    if(!open)rooms.push(...cells);}
-  return rooms;}
-function autoRoof(lots,l){if(l+1>=maxLv())return 0;let n=0;
+function roomTris(lot,l){const ck='t'+lot+'|'+l;if(roomCache.has(ck))return roomCache.get(ck);const F=LF.get(lot),rooms=new Set();if(!F)return rooms;const W=new Set();for(const w of Object.values(state.walls))if(w.lot===lot&&(w.l||0)===l)W.add((w.d||0)+'|'+w.i+'|'+w.j);
+  /* every tile as four triangles (0 top, 1 right, 2 bottom, 3 left), so a diagonal wall can split it. Fill outwards from each: what never reaches the lot's edge is a room */
+  const seen=new Uint8Array(F.w*F.h*4);
+  for(let s0=0;s0<seen.length;s0++){if(seen[s0])continue;const q=[s0],cells=[];seen[s0]=1;let open=false;const go=n=>{if(!seen[n]){seen[n]=1;q.push(n);}};
+    while(q.length){const n=q.pop(),t=n&3,c=n>>2,i=c%F.w,j=(c/F.w)|0;cells.push(i+','+j+','+t);
+      const a=W.has('2|'+i+'|'+j),b=W.has('3|'+i+'|'+(j+1));/* its corners: 0-3 and 1-2 meet on diagonal a, 0-1 and 2-3 on diagonal b */
+      if(!a)go(c*4+3-t);if(!b)go(c*4+(t^1));
+      const[di,dj,key]=t===0?[0,-1,'0|'+i+'|'+j]:t===1?[1,0,'1|'+(i+1)+'|'+j]:t===2?[0,1,'0|'+i+'|'+(j+1)]:[-1,0,'1|'+i+'|'+j];if(W.has(key))continue;const ni=i+di,nj=j+dj;
+      if(ni<0||nj<0||ni>=F.w||nj>=F.h){open=true;continue;}go((nj*F.w+ni)*4+((t+2)&3));}
+    if(!open)for(const c of cells)rooms.add(c);}
+  roomCache.set(ck,rooms);return rooms;}
+function roomCells(lot,l){const S=new Set([...roomTris(lot,l)].map(c=>c.slice(0,c.lastIndexOf(','))));return[...S].map(c=>c.split(',').map(Number));}
+function autoRoof(lots,l){if(l+1>=maxLv())return 0;let n=0;roomCache=new Map();
   for(const lot of lots)for(const[i,j]of roomCells(lot,l)){const key=fk(lot,i,j,l+1);if(state.floors[key]||isStair(state.items[fk(lot,i,j,l)]))continue;
     const f={lot,i,j,l:l+1,style:'oak'};f.bp=bpNew('floors',f);state.floors[key]=f;n++;}
   return n;}
@@ -465,7 +475,7 @@ function deselectWall(){selWall=null;wallSelG.clear();}
 function showWallSel(){wallSelG.clear();wallSelG.visible=true;if(!selWall)return;const r=wallRun(selWall.key),F=r&&LF.get(r.lot);if(!F){selWall=null;return;}
   selWall.key=segKey(runSegs(r)[0]);const rec0=state.walls[selWall.key],L=r.l*WALL_H,h=wallCut(rec0)?.7:WALL_H;
   for(const g2 of runSegs(r)){const gw=makeWall({...g2,style:rec0.style},wsFill);gw.traverse(m=>{m.renderOrder=2;});wallSelG.add(gw);}
-  const P=(t,Y)=>r.d?lp(F,r.line,t,Y):lp(F,t,r.line,Y),A0=P(r.a,L),B0=P(r.b,L),along=B0.clone().sub(A0).normalize(),up=lotUp(F,r.d?r.line:(r.a+r.b)/2,r.d?(r.a+r.b)/2:r.line,L);
+  const pt=t=>{const q=runSeg(r,r.line,t);return[q.i,q.j];},P=(t,Y)=>lp(F,...pt(t),Y),A0=P(r.a,L),B0=P(r.b,L),along=B0.clone().sub(A0).normalize(),up=lotUp(F,...pt((r.a+r.b)/2),L);
   along.addScaledVector(up,-along.dot(up)).normalize();const perp=new V3().crossVectors(up,along).normalize();
   /* the frame: bars along the bottom and top and up both ends, a little proud of the wall on both faces */
   const bar=(p,q,w=.07)=>{const m=new THREE.Mesh(BOX,wsLine),d=q.clone().sub(p),len=d.length();m.scale.set(w,len+w,w);m.position.copy(p).add(q).multiplyScalar(.5);
@@ -499,12 +509,12 @@ function stripEmpty(id,side,k){if(k>=0)return true;const L=state.lots[id],n=-k;
 function resizeOk(id,side,k,R2){const{rec}=R2;if(rec.w<1||rec.h<1||Math.max(rec.w,rec.h)>maxSide())return'size';if(!stripEmpty(id,side,k))return'busy';
   if(!lotValid(rec,id))return'room';const cost=lotPrice(rec.w,rec.h)-lotPrice(state.lots[id].w,state.lots[id].h);if(cost>state.credits)return'money';return'';}
 /* re-number everything on the lot when its first row or column moves */
-function shiftLot(id,di,dj){if(!di&&!dj)return;const W={},D={},Fl={},It={};
+function shiftLot(id,di,dj){if(!di&&!dj)return;const W={},D={},Fl={},It={},N={};for(const[k,d]of Object.entries(state.windows||{}))if(state.walls[k]?.lot!==id)N[k]=d;
   for(const[k,d]of Object.entries(state.doors))if(state.walls[k]?.lot!==id)D[k]=d;
-  for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id){W[k]=w;continue;}const n={...w,i:w.i+di,j:w.j+dj},nk=wk(id,n.i,n.j,n.d,n.l);W[nk]=n;if(state.doors[k])D[nk]=state.doors[k];}
+  for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id){W[k]=w;continue;}const n={...w,i:w.i+di,j:w.j+dj},nk=wk(id,n.i,n.j,n.d,n.l);W[nk]=n;if(state.doors[k])D[nk]=state.doors[k];if(state.windows?.[k])N[nk]=state.windows[k];}
   for(const[k,f]of Object.entries(state.floors)){if(f.lot!==id){Fl[k]=f;continue;}const n={...f,i:f.i+di,j:f.j+dj};Fl[fk(id,n.i,n.j,n.l)]=n;}
   for(const[k,it]of Object.entries(state.items)){if(it.lot!==id){It[k]=it;continue;}const n={...it,i:it.i+di,j:it.j+dj};if(n.gx!=null){n.gx+=di;n.gy+=dj;}It[itemKeyFor(n)]=n;}
-  Object.assign(state,{walls:W,doors:D,floors:Fl,items:It});}
+  Object.assign(state,{walls:W,doors:D,windows:N,floors:Fl,items:It});}
 function applyResize(id,side,k){if(!k)return;const R2=resized(id,side,k),why=resizeOk(id,side,k,R2);
   if(why)return toast({size:`Lots here can be 1 to ${maxSide()} tiles on a side`,busy:'Clear that strip of the lot first',room:'Not enough room · keep clear of water, other lots and things',money:'Not enough credits'}[why]);
   const cost=lotPrice(R2.rec.w,R2.rec.h)-lotPrice(state.lots[id].w,state.lots[id].h);

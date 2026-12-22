@@ -70,8 +70,8 @@ function fpGround(d,y=Infinity,tol=.42){let h=groundH(d);for(const it of Object.
 function fpCross(p0,p1,y){if(fillCross(p0,p1,y))return true;for(const[id,F]of LF){if(p0.dot(F.c)<=.2||p1.dot(F.c)<=.2)continue;const A=lotAt(F,p0,y),B=lotAt(F,p1,y);if(Math.min(Math.abs(A.X),Math.abs(B.X))>F.w*T/2+1||Math.min(Math.abs(A.Z),Math.abs(B.Z))>F.h*T/2+1)continue;
     const a=[A.X/T+F.w/2,A.Z/T+F.h/2],b=[B.X/T+F.w/2,B.Z/T+F.h/2],ry=A.H;
     for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp)continue;const bot=(w.l||0)*WALL_H;if(!(ry<bot+WALL_H-.16&&ry+1.65>bot+.02))continue;
-      const n=w.d?0:1,c=w.d?w.i:w.j,s0=a[n]-c,s1=b[n]-c;if(s0*s1>0||s0===s1)continue;const tt=s0/(s0-s1),along=a[1-n]+(b[1-n]-a[1-n])*tt-(w.d?w.j:w.i);
-      if(along<-.08||along>1.08)continue;if(state.doors[k]&&openDoors.has(k)&&Math.abs(along-.5)<.26)continue;return true;}}
+      const[u0,s0]=wallLocal(w,...a),[u1,s1]=wallLocal(w,...b);if(s0*s1>0||s0===s1)continue;const tt=s0/(s0-s1),along=u0+(u1-u0)*tt;
+      if(along<-.08||along>1.08)continue;if(state.doors[k]&&openDoors.has(k)&&Math.abs(along-.5)<.26/wallLen(w))continue;return true;}}
   return false;}
 /* furniture blocks by its real outline: the item's own box (measured once from its model), plus your body's width */
 function itemPen(key,p){const o=objs.items.get(key);if(!o)return 0;o.updateMatrixWorld(true);
@@ -92,17 +92,17 @@ function fpBlocked(d,y=-1e9){
     /* storey measured from this lot's own floor (lots are sunk, so the planet's ground level means nothing here) */
     /* walls block whatever they physically overlap: your body (feet to head) against the wall's full height */
     const ry=y<-1e8?0:L.H,lv=storeyOf(ry),hit=(b,t)=>ry<t-.16&&ry+1.65>b+.02;/* feet within .16 of a wall's top = standing on it (e.g. on a connector roof at a level-1 doorway) */
-    for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp||!hit((w.l||0)*WALL_H,(w.l||0)*WALL_H+WALL_H))continue;const ax=w.d?gj-w.j:gi-w.i,off=w.d?gi-w.i:gj-w.j,t=Math.max(0,Math.min(1,ax));
-      const dist=Math.hypot(ax-t,off)*T;if(dist>.32)continue;if(state.doors[k]&&(openDoors.has(k)||state.doors[k].bp)&&Math.abs(ax-.5)<.24)continue;return .33-dist;}
+    for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp||!hit((w.l||0)*WALL_H,(w.l||0)*WALL_H+WALL_H))continue;const[ax,off]=wallLocal(w,gi,gj),t=Math.max(0,Math.min(1,ax));
+      const dist=Math.hypot((ax-t)*wallLen(w),off)*T;if(dist>.32)continue;if(state.doors[k]&&(openDoors.has(k)||state.doors[k].bp)&&Math.abs(ax-.5)<.24/wallLen(w))continue;return .33-dist;}
     {const sp=stairPen(F,id,gi,gj,ry);if(sp>0)return sp;}
     for(const[ik,it]of Object.entries(state.items)){if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs||!hit((it.l||0)*WALL_H,(it.l||0)*WALL_H+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2)continue;}const ip=itemPen(ik,lp(F,gi,gj,(it.l||0)*WALL_H+.3));if(ip>0)return ip;}}
   return 0;}
 /* the nearest built wall right beside you on your storey: its normal (pointing at you) and direction along it, for wall running */
 function wallNear(d,y,reach=.55){let best=null;
   for(const[id,F]of LF){if(d.dot(F.c)<=.2)continue;const L=lotAt(F,d,y);if(Math.abs(L.X)>F.w*T/2+1||Math.abs(L.Z)>F.h*T/2+1)continue;const gi=L.X/T+F.w/2,gj=L.Z/T+F.h/2,ry=L.H;
-    for(const[k,w]of Object.entries(state.walls)){const bot=(w.l||0)*WALL_H;if(w.lot!==id||w.bp||!(ry<bot+WALL_H-.3&&ry+1.4>bot+.3))continue;const ax=w.d?gj-w.j:gi-w.i,off=w.d?gi-w.i:gj-w.j;if(ax<-.05||ax>1.05)continue;
-      if(state.doors[k]&&Math.abs(ax-.5)<.3)continue;const dist=Math.abs(off)*T;if(dist>reach||(best&&dist>best.dist))continue;
-      const nrm=(w.d?F.ex:F.ez).clone().multiplyScalar(off>=0?1:-1),along=(w.d?F.ez:F.ex).clone();best={n:nrm,along,dist};}}
+    for(const[k,w]of Object.entries(state.walls)){const bot=(w.l||0)*WALL_H;if(w.lot!==id||w.bp||!(ry<bot+WALL_H-.3&&ry+1.4>bot+.3))continue;const[ax,off]=wallLocal(w,gi,gj);if(ax<-.05||ax>1.05)continue;
+      if(state.doors[k]&&Math.abs(ax-.5)<.3/wallLen(w))continue;const dist=Math.abs(off)*T;if(dist>reach||(best&&dist>best.dist))continue;
+      const D=WALL_DIR[w.d||0],nrm=wallNrm(F,w).multiplyScalar(off>=0?1:-1),along=F.ex.clone().multiplyScalar(D[0]).addScaledVector(F.ez,D[1]).normalize();best={n:nrm,along,dist};}}
   /* the outside of a connector's side walls counts too */
   let FS=null;try{FS=fillShapes;}catch(e){}
   if(FS)for(const S of FS.values()){const uv=fillUVy(S,d,y);if(!uv||(uv[1]>=0&&uv[1]<=1&&uv[0]>=0&&uv[0]<=1))continue;const N=fillNear(S,uv[2],uv[1]*S.gm,uv[1]<0||uv[1]>1);if(!N||N.d>reach||(best&&N.d>best.dist))continue;
