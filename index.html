@@ -2757,9 +2757,10 @@ function updateHover(){
     clearGhost();const g=slab(prepLot(rec),.05,bad?ghostBad:ghostOk,bad?ghostBad:ghostOk);g.userData.disp=1;ghost.add(g);hl.visible=marker.visible=foot.visible=false;return;
   }
   if(tool==='select'){hl.visible=marker.visible=false;const dir=pickSphere();ringMat.color.set(0x19f0ff);
-    if(drag?.type==='select'){if(dir)drag.r=Math.max(1,drag.c.angleTo(dir)*R);freeFrame(foot,drag.c,basisAt(drag.c)[0],.05);foot.scale.setScalar(drag.r);foot.visible=true;
-      const S=selContents(drag.c,drag.r);setHint(`${S.lots.length} lot${S.lots.length===1?'':'s'} · ${S.items.length} thing${S.items.length===1?'':'s'} selected`);return;}
-    if(selArea){freeFrame(foot,selArea.c,basisAt(selArea.c)[0],.05);foot.scale.setScalar(selArea.r);foot.visible=true;}else if(dir){freeFrame(foot,dir,basisAt(dir)[0],.05);foot.scale.setScalar(.6);foot.visible=true;}else foot.visible=false;return;}
+    if(drag?.type==='select'){if(dir)drag.b=dir;const S=selRect(drag.B,drag.b);selBoxShow(S);foot.visible=false;
+      const C=selContents(S);setHint(`${Math.max(1,Math.round(S.x1-S.x0))} × ${Math.max(1,Math.round(S.y1-S.y0))} m · ${C.lots.length} lot${C.lots.length===1?'':'s'} · ${C.items.length} thing${C.items.length===1?'':'s'} selected`);return;}
+    selBoxShow(selArea);if(selArea)foot.visible=false;else if(dir){freeFrame(foot,dir,basisAt(dir)[0],.05);foot.scale.setScalar(.6);foot.visible=true;}else foot.visible=false;return;}
+  selBox.visible=false;
   if(tool==='paste'){hl.visible=marker.visible=foot.visible=false;const dir=lvl?null:pickSphere();if(!clip||!dir){hideAll();hover=null;return;}
     const k='P'+dir.toArray().map(x=>x.toFixed(3))+pasteRot;if(k===hoverKey)return;hoverKey=k;const plan=clipPlan(dir,pasteRot);hover={plan};
     clearGhost();const gm=plan.bad?ghostBad:ghostOk;for(const L of plan.lots){const g=slab(prepLot(L.rec),.06,gm,gm);g.userData.disp=1;ghost.add(g);}
@@ -2909,7 +2910,7 @@ function autoRoof(lots,l){if(l+1>=maxLv())return 0;let n=0;
   return n;}
 function finishDrag(){
   const d=drag;drag=null;if(!d)return;
-  if(d.type==='select'){selArea={c:d.c,r:d.r};openSelPop();setHint();return;}
+  if(d.type==='select'){selArea=selRect(d.B,d.b);selBoxShow(selArea);openSelPop();setHint();return;}
   if(d.type==='wall'){
     /* drawing over walls that are already there replaces them with the new style (their doors stay) */
     const over=wallPath(d).filter(w=>{const r=wallRec(w);return r&&r.style!==wallStyle;});
@@ -3122,8 +3123,8 @@ function rotateItem(key){const rec=state.items[key],def=rec&&ITEM_BY[rec.type];i
 function closePop(){sofaDeselect();objIcons(null);if(!popSel)return;$('pop').hidden=true;popSel=null;}
 $('pop').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!popSel)return;
-  if(popSel.kind==='sel'){if(b.dataset.p==='copy'&&selArea){const c=makeClip(selArea.c,selArea.r);if(!c.lots.length&&!c.items.length){toast('Nothing in that circle to copy');}else{clip=c;try{localStorage.setItem(CKEY,JSON.stringify(clip));}catch(err){}toast('Copied · choose Paste in any world',true);renderTray();}}
-    selArea=null;foot.visible=false;closePop();return;}const sel=popSel,I=popInfo(sel);if(!I)return closePop();const{rec,def}=I;
+  if(popSel.kind==='sel'){if(b.dataset.p==='copy'&&selArea){const c=makeClip(selArea);if(!c.lots.length&&!c.items.length){toast('Nothing in that area to copy');}else{clip=c;try{localStorage.setItem(CKEY,JSON.stringify(clip));}catch(err){}toast('Copied · choose Paste in any world',true);renderTray();}}
+    selArea=null;foot.visible=false;selBoxShow(null);closePop();return;}const sel=popSel,I=popInfo(sel);if(!I)return closePop();const{rec,def}=I;
   if(b.dataset.c){begin();changed();rec.color=+b.dataset.c;if(sel.kind==='items'){removeObj('items',sel.key);addObj('items',sel.key,rec);}else{removeObj('walls',sel.key);addObj('walls',sel.key,state.walls[sel.key]);}
     commit();$('popC').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return;}
   const p=b.dataset.p;
@@ -3189,7 +3190,7 @@ canvas.addEventListener('pointerdown',e=>{
     if(bad)return toast(state.credits<cost?'Not enough credits':'Lots need open, dry ground · keep clear of water, other lots and things you built (trees and rocks are cleared away)');
     begin();changed();state.credits-=cost;const cleared=clearNature(rec);if(lotStyle==='log')rec.style='log';state.lots['L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]=rec;rebuild();commit();toast(`Lot laid · ₵${fmt(cost)}`+(cleared?` · cleared ${cleared} natural thing${cleared>1?'s':''}`:''),true);doneTool();return;}
   if(tool==='pin'){const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');return;}const dir=pickSphere();if(!dir)return;addPin(dir);return;}
-  if(tool==='select'){const dir=pickSphere();if(!dir)return;selArea=null;drag={type:'select',c:dir,r:1};return;}
+  if(tool==='select'){const dir=pickSphere();if(!dir)return;selArea=null;drag={type:'select',B:selBasis(dir),b:dir};return;}
   if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='money'?`You need ₵${fmt(clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h),0))} for the lots`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
   const P=pickLot();
   if(tool==='wall'){if(!P)return toast('Walls go on a lot · lay one with the Lot tool');drag={type:'wall',lot:P.lot,si:cl(Math.round(P.gi),0,P.F.w),sj:cl(Math.round(P.gj),0,P.F.h)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
@@ -3272,7 +3273,7 @@ canvas.addEventListener('pointerup',e=>{
   if(tool!=='pick'){if(d.obj?.userData.kind==='lots'){setTool('pick');selectLot(d.obj.userData.key);toast('Lot selected · drag the arrows to resize, the yellow handle to move',true);}else deselectLot();return;}deselectWall();if(d.obj?.userData.kind==='lots')selectLot(d.obj.userData.key);else deselectLot();if(d.obj){const wr=state.items[d.obj.userData.key];if(wr?.type==='wreck'){if(!wr.land)toast('Your rocket is stuck in the water · build a boat and push it ashore first');else openPop(d.obj,e.clientX,e.clientY);}else openPop(d.obj,e.clientX,e.clientY);}}return;}
   if(drag?.type==='del'){drag=null;pending=null;doneTool();return;}
   if(drag?.type==='cam'){drag=null;pending=null;return;}finishDrag();});
-canvas.addEventListener('pointerleave',()=>{if(!drag){pointer=null;clearGhost();hoverKey='';hl.visible=marker.visible=foot.visible=false;}});
+canvas.addEventListener('pointerleave',()=>{if(!drag){pointer=null;clearGhost();hoverKey='';hl.visible=marker.visible=foot.visible=selBox.visible=false;}});
 canvas.addEventListener('wheel',e=>{e.preventDefault();if(fp&&LOTCAM.on){LOTCAM.dist=Math.max(4,Math.min(18,LOTCAM.dist*Math.pow(1.0012,e.deltaY)));return;}if(scope){scope.fov=Math.max(1.2,Math.min(25,scope.fov*Math.pow(1.0015,e.deltaY)));return;}if(fp&&!intro){hotSelect(((profile.hotSel||0)+(e.deltaY>0?1:-1)+6)%6);return;}if(fp||intro)return;if(tool==='item'&&itemType==='rkpark'){rkpWheel(e.deltaY);return;}cam.dist=Math.max(6,Math.min(maxDist(),cam.dist*Math.pow(1.0015,e.deltaY)));},{passive:false});
 canvas.addEventListener('dblclick',e=>{if(fp||intro)return;aim({x:e.clientX,y:e.clientY});const d=pickSphere();if(d)flyTo=d;});
 addEventListener('keydown',e=>{
@@ -3333,7 +3334,7 @@ addEventListener('blur',()=>keys.clear());
 function updLvl(){$('lvlN').textContent=`Level ${lvl+1} of ${maxLv()}`;$('lvlDn').disabled=lvl===0;$('lvlUp').disabled=lvl>=4;}
 function setLvl(n,force){
   if(n<0)return;if(n>=maxLv()&&!force)return toast(theme==='earth'?'Unlock the 50 m neon planet to build higher':'Top level');
-  if(n===lvl&&!force)return;lvl=n;drag=null;pending=null;clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=false;rebuild();updLvl();setHint();
+  if(n===lvl&&!force)return;lvl=n;drag=null;pending=null;clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=selBox.visible=false;rebuild();updLvl();setHint();
 }
 $('lvlUp').onclick=()=>setLvl(lvl+1);$('lvlDn').onclick=()=>setLvl(lvl-1);
 
@@ -3346,7 +3347,7 @@ function hintFor(){
   if(tool==='wall')return`Drag along a lot's grid lines to build walls`+(lvl?' · needs a wall or floor below':'');
   if(tool==='floor')return`Click or drag a rectangle on a lot to lay floor · click or drag over a connector's tiles to change them`;
   if(tool==='delete')return'Furniture and doors go to Storage · walls and floors are refunded · trees and rocks can only be gathered in the world';
-  if(tool==='select')return'Drag a circle over lots and things to copy';
+  if(tool==='select')return'Drag a box over lots and things to copy: from one corner to the other';
   if(tool==='paste')return clip?`Click to paste · R turns it · lots ₵${fmt(clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h),0))}`:'Copy something with Select first';
   if(tool==='door')return'Click a wall to fit the door';
   if(tool==='window')return'Click a wall to fit the window · it replaces a door there';
@@ -3354,14 +3355,14 @@ function hintFor(){
 }
 function setHint(s){$('hint').textContent=s||hintFor();}
 let toastT;function toast(s,good){const t=$('toast');t.textContent=s;t.classList.toggle('good',!!good);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200);}
-const toolList=()=>[['lot','Lot','▣'],['wall','Wall','▮'],['floor','Floor','▦'],['ceiling','Ceiling','▭'],['skybridge','Sky bridge','⌒'],['connect','Connector','⧉'],['select','Copy area','◌'],...(clip?[['paste','Paste','⎘']]:[])];
+const toolList=()=>[['lot','Lot','▣'],['wall','Wall','▮'],['floor','Floor','▦'],['ceiling','Ceiling','▭'],['skybridge','Sky bridge','⌒'],['connect','Connector','⧉'],['select','Copy area','⬚'],...(clip?[['paste','Paste','⎘']]:[])];
 const TABS=[['build','Build'],['farm','Farm'],['home','Home'],['doors','Doors & windows'],['stairs','Stairs'],['neon','Neon'],['storage','Storage']];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function card(act,on,ic,name,price,extra=''){return`<button class="card${on?' on':''}" data-act="${act}"><span class="ic" style="${ic.style||''}">${ic.txt||''}</span><span class="n">${esc(name)}</span>${extra}${price?`<span class="p">${typeof price==='string'?esc(price):'₵'+fmt(price)}</span>`:''}</button>`;}
 const iconOf=x=>x.icon?{style:`background-image:url(${x.icon})`}:{txt:'◆'};
 const lotIcon={};for(const n of LOT_SIZES)lotIcon[n]=cv(96,96,(c,w,h)=>{c.drawImage(stoneTex.image,0,0,w,h);c.strokeStyle='rgba(255,244,192,.8)';c.lineWidth=1.5;for(let k=0;k<=n;k++){const p=8+k*(w-16)/n;c.beginPath();c.moveTo(p,8);c.lineTo(p,h-8);c.moveTo(8,p);c.lineTo(w-8,p);c.stroke();}}).toDataURL();
 function renderTray(){if(typeof beltRender==='function')beltRender();setHint();}
-function setTool(t){if(t==='look'&&selDefault)t='pick';closePop();if(t!=='pick')deselectWall();skyFrom=null;fillPick=null;if(moving)cancelMove();if(t!=='pick')deselectLot();tool=t;$('bPick').classList.toggle('on',t==='pick');$('bDel').classList.toggle('on',t==='delete');$('bDel').setAttribute('aria-pressed',t==='delete');$('bPin').classList.toggle('on',t==='pin');$('bPin').setAttribute('aria-pressed',t==='pin');$('bPick').setAttribute('aria-pressed',t==='pick');clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=false;canvas.style.cursor='';overlay.visible=!(t==='look'||t==='pick')||lvl>0;renderTray();}
+function setTool(t){if(t==='look'&&selDefault)t='pick';closePop();if(t!=='pick')deselectWall();skyFrom=null;fillPick=null;if(moving)cancelMove();if(t!=='pick')deselectLot();tool=t;$('bPick').classList.toggle('on',t==='pick');$('bDel').classList.toggle('on',t==='delete');$('bDel').setAttribute('aria-pressed',t==='delete');$('bPin').classList.toggle('on',t==='pin');$('bPin').setAttribute('aria-pressed',t==='pin');$('bPick').setAttribute('aria-pressed',t==='pick');clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=selBox.visible=false;canvas.style.cursor='';overlay.visible=!(t==='look'||t==='pick')||lvl>0;renderTray();}
 /* three views: walls down (low cutaway walls), walls up, and every level at once */
 function setView(v){viewMode=v;const wasCut=cutaway,wasAll=showAll;cutaway=v!=='all';showAll=false;
   const NAME={down:'Walls down',up:'Outer walls',all:'Walls up'},NEXT={down:'up',up:'all',all:'down'};document.querySelectorAll('#views [data-v]').forEach(x=>x.hidden=x.dataset.v!==v);
@@ -5098,10 +5099,32 @@ function nearestShore(P,margin=.8){if(waterDist(P)>margin)return P.clone();const
 const CKEY='neon-orbit-clip';let clip=(()=>{try{return JSON.parse(localStorage.getItem(CKEY)||'null');}catch(e){return null;}})();
 let selArea=null,pasteRot=0;
 const basisAt=c=>{const e1=new V3().crossVectors(Math.abs(c.y)<.9?new V3(0,1,0):new V3(1,0,0),c).normalize();return[e1,new V3().crossVectors(c,e1)];};
-function selContents(c,r){return{lots:Object.entries(state.lots).filter(([,L])=>new V3(...L.c).angleTo(c)*R<=r).map(([id])=>id),
-  items:Object.entries(state.items).filter(([,it])=>!it.lot&&(ITEM_BY[it.type]?.cat!=='wild'||it.placed)&&it.type!=='wreck'&&new V3(...it.p).angleTo(c)*R<=r).map(([k])=>k)};}
-function makeClip(c,r){const[e1,e2]=basisAt(c),loc=d=>{const q=d.clone().multiplyScalar(R/d.dot(c)).addScaledVector(c,-R);return[q.dot(e1),q.dot(e2)];},ang=v=>Math.atan2(v.dot(e2),v.dot(e1));
-  const S=selContents(c,r),out={lots:[],items:[],cost:0};
+/* the copy area: a rectangle laid on the ground from where you pressed to where you let go, its sides along the screen's
+   (the camera's right at the press). Positions are measured on the flat plane touching the planet at the press point */
+function selBasis(a){const up=a.clone().normalize(),e1=new V3().setFromMatrixColumn(camera.matrixWorld,0);e1.addScaledVector(up,-e1.dot(up));
+  if(e1.lengthSq()<1e-6)e1.copy(basisAt(up)[0]);e1.normalize();return{a:up,e1,e2:new V3().crossVectors(e1,up)};}
+function selLoc(S,d){const t=d.clone().normalize(),k=t.dot(S.a);if(k<=.05)return[1e9,1e9];t.multiplyScalar(R/k).addScaledVector(S.a,-R);return[t.dot(S.e1),t.dot(S.e2)];}
+function selRect(B,b){const[x,y]=selLoc(B,b),S={a:B.a,e1:B.e1,e2:B.e2,x0:Math.min(0,x),x1:Math.max(0,x),y0:Math.min(0,y),y1:Math.max(0,y)};
+  S.c=selPt(S,(S.x0+S.x1)/2,(S.y0+S.y1)/2,0).normalize();return S;}
+const selPt=(S,x,y,h)=>S.a.clone().multiplyScalar(R).addScaledVector(S.e1,x).addScaledVector(S.e2,y).normalize().multiplyScalar(R+h);
+function selIn(S,d){const[x,y]=selLoc(S,d);return x>=S.x0-1e-6&&x<=S.x1+1e-6&&y>=S.y0-1e-6&&y<=S.y1+1e-6;}
+function selContents(S){return{lots:Object.entries(state.lots).filter(([,L])=>selIn(S,new V3(...L.c))).map(([id])=>id),
+  items:Object.entries(state.items).filter(([,it])=>!it.lot&&(ITEM_BY[it.type]?.cat!=='wild'||it.placed)&&it.type!=='wreck'&&selIn(S,new V3(...it.p))).map(([k])=>k)};}
+/* its picture: a faint fill and a bright border, bent to the planet */
+const selBox=new THREE.Group();selBox.visible=false;scene.add(selBox);
+{const fm=new THREE.MeshBasicMaterial({color:0x19f0ff,transparent:true,opacity:.14,depthWrite:false,side:THREE.DoubleSide}),
+   om=new THREE.MeshBasicMaterial({color:0x19f0ff,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide});
+ selBox.add(new THREE.Mesh(new THREE.BufferGeometry(),fm),new THREE.Mesh(new THREE.BufferGeometry(),om));selBox.children.forEach(m=>{m.frustumCulled=false;m.renderOrder=3;});}
+function selBoxShow(S){if(!S){selBox.visible=false;return;}selBox.visible=true;const W=.14,h=.07;
+  const quad=(P,x0,y0,x1,y1,n,m)=>{for(let i=0;i<n;i++)for(let j=0;j<m;j++){const xa=x0+(x1-x0)*i/n,xb=x0+(x1-x0)*(i+1)/n,ya=y0+(y1-y0)*j/m,yb=y0+(y1-y0)*(j+1)/m;
+      for(const[x,y]of[[xa,ya],[xb,ya],[xb,yb],[xa,ya],[xb,yb],[xa,yb]])P.push(...selPt(S,x,y,h).toArray());}};
+  const sx=S.x1-S.x0,sy=S.y1-S.y0,nx=Math.max(1,Math.ceil(sx/1.5)),ny=Math.max(1,Math.ceil(sy/1.5)),F=[],O=[];
+  quad(F,S.x0,S.y0,S.x1,S.y1,nx,ny);
+  quad(O,S.x0-W/2,S.y0-W/2,S.x1+W/2,S.y0+W/2,nx,1);quad(O,S.x0-W/2,S.y1-W/2,S.x1+W/2,S.y1+W/2,nx,1);
+  quad(O,S.x0-W/2,S.y0+W/2,S.x0+W/2,S.y1-W/2,1,ny);quad(O,S.x1-W/2,S.y0+W/2,S.x1+W/2,S.y1-W/2,1,ny);
+  selBox.children.forEach((m,i)=>{m.geometry.dispose();m.geometry=new THREE.BufferGeometry();m.geometry.setAttribute('position',new THREE.Float32BufferAttribute(i?O:F,3));});}
+function makeClip(SA){const c=SA.c,[e1,e2]=basisAt(c),loc=d=>{const q=d.clone().multiplyScalar(R/d.dot(c)).addScaledVector(c,-R);return[q.dot(e1),q.dot(e2)];},ang=v=>Math.atan2(v.dot(e2),v.dot(e1));
+  const S=selContents(SA),out={lots:[],items:[],cost:0};
   for(const id of S.lots){const L=state.lots[id],src={walls:[],floors:[],items:[]};
     for(const[k,w]of Object.entries(state.walls))if(w.lot===id){src.walls.push({...w,door:state.doors[k]||null});out.cost+=priceOf('walls',w)+(state.doors[k]?DOOR_BY[state.doors[k].type].price:0);}
     for(const f of Object.values(state.floors))if(f.lot===id){src.floors.push({...f});out.cost+=priceOf('floors',f);}
@@ -5125,7 +5148,7 @@ function applyPaste(plan){begin();changed();state.credits-=clip.lots.reduce((a,L
     for(const it of L.src.items){const n={...it,lot:id};delete n.bp;if(ITEM_BY[n.type]?.grow)n.t0=now;state.items[itemKeyFor(n)]=BP('items',n);}}
   for(const it of plan.items){if(!ITEM_BY[it.type])continue;const n={type:it.type,p:it.p.toArray(),f:it.f.toArray()};if(it.color!=null)n.color=it.color;if(ITEM_BY[it.type].grow)n.t0=now;state.items['f'+nid()]=BP('items',n);}
   rebuild();commit();renderTray();toast('Pasted',true);}
-function openSelPop(){const S=selContents(selArea.c,selArea.r);popSel={kind:'sel'};$('popT').textContent='Selection';$('popC').hidden=true;
+function openSelPop(){const S=selContents(selArea);popSel={kind:'sel'};$('popT').textContent='Selection';$('popC').hidden=true;
   $('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${S.lots.length} lot${S.lots.length===1?'':'s'} and ${S.items.length} outdoor thing${S.items.length===1?'':'s'}</p><button data-p="copy">Copy</button><button data-p="clearsel">Clear selection</button>`;
   const p=$('pop');p.hidden=false;p.style.left='12px';p.style.top='74px';}
 

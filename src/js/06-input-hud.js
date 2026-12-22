@@ -46,7 +46,7 @@ canvas.addEventListener('pointerdown',e=>{
     if(bad)return toast(state.credits<cost?'Not enough credits':'Lots need open, dry ground · keep clear of water, other lots and things you built (trees and rocks are cleared away)');
     begin();changed();state.credits-=cost;const cleared=clearNature(rec);if(lotStyle==='log')rec.style='log';state.lots['L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]=rec;rebuild();commit();toast(`Lot laid · ₵${fmt(cost)}`+(cleared?` · cleared ${cleared} natural thing${cleared>1?'s':''}`:''),true);doneTool();return;}
   if(tool==='pin'){const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');return;}const dir=pickSphere();if(!dir)return;addPin(dir);return;}
-  if(tool==='select'){const dir=pickSphere();if(!dir)return;selArea=null;drag={type:'select',c:dir,r:1};return;}
+  if(tool==='select'){const dir=pickSphere();if(!dir)return;selArea=null;drag={type:'select',B:selBasis(dir),b:dir};return;}
   if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='money'?`You need ₵${fmt(clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h),0))} for the lots`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
   const P=pickLot();
   if(tool==='wall'){if(!P)return toast('Walls go on a lot · lay one with the Lot tool');drag={type:'wall',lot:P.lot,si:cl(Math.round(P.gi),0,P.F.w),sj:cl(Math.round(P.gj),0,P.F.h)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
@@ -129,7 +129,7 @@ canvas.addEventListener('pointerup',e=>{
   if(tool!=='pick'){if(d.obj?.userData.kind==='lots'){setTool('pick');selectLot(d.obj.userData.key);toast('Lot selected · drag the arrows to resize, the yellow handle to move',true);}else deselectLot();return;}deselectWall();if(d.obj?.userData.kind==='lots')selectLot(d.obj.userData.key);else deselectLot();if(d.obj){const wr=state.items[d.obj.userData.key];if(wr?.type==='wreck'){if(!wr.land)toast('Your rocket is stuck in the water · build a boat and push it ashore first');else openPop(d.obj,e.clientX,e.clientY);}else openPop(d.obj,e.clientX,e.clientY);}}return;}
   if(drag?.type==='del'){drag=null;pending=null;doneTool();return;}
   if(drag?.type==='cam'){drag=null;pending=null;return;}finishDrag();});
-canvas.addEventListener('pointerleave',()=>{if(!drag){pointer=null;clearGhost();hoverKey='';hl.visible=marker.visible=foot.visible=false;}});
+canvas.addEventListener('pointerleave',()=>{if(!drag){pointer=null;clearGhost();hoverKey='';hl.visible=marker.visible=foot.visible=selBox.visible=false;}});
 canvas.addEventListener('wheel',e=>{e.preventDefault();if(fp&&LOTCAM.on){LOTCAM.dist=Math.max(4,Math.min(18,LOTCAM.dist*Math.pow(1.0012,e.deltaY)));return;}if(scope){scope.fov=Math.max(1.2,Math.min(25,scope.fov*Math.pow(1.0015,e.deltaY)));return;}if(fp&&!intro){hotSelect(((profile.hotSel||0)+(e.deltaY>0?1:-1)+6)%6);return;}if(fp||intro)return;if(tool==='item'&&itemType==='rkpark'){rkpWheel(e.deltaY);return;}cam.dist=Math.max(6,Math.min(maxDist(),cam.dist*Math.pow(1.0015,e.deltaY)));},{passive:false});
 canvas.addEventListener('dblclick',e=>{if(fp||intro)return;aim({x:e.clientX,y:e.clientY});const d=pickSphere();if(d)flyTo=d;});
 addEventListener('keydown',e=>{
@@ -190,7 +190,7 @@ addEventListener('blur',()=>keys.clear());
 function updLvl(){$('lvlN').textContent=`Level ${lvl+1} of ${maxLv()}`;$('lvlDn').disabled=lvl===0;$('lvlUp').disabled=lvl>=4;}
 function setLvl(n,force){
   if(n<0)return;if(n>=maxLv()&&!force)return toast(theme==='earth'?'Unlock the 50 m neon planet to build higher':'Top level');
-  if(n===lvl&&!force)return;lvl=n;drag=null;pending=null;clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=false;rebuild();updLvl();setHint();
+  if(n===lvl&&!force)return;lvl=n;drag=null;pending=null;clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=selBox.visible=false;rebuild();updLvl();setHint();
 }
 $('lvlUp').onclick=()=>setLvl(lvl+1);$('lvlDn').onclick=()=>setLvl(lvl-1);
 
@@ -203,7 +203,7 @@ function hintFor(){
   if(tool==='wall')return`Drag along a lot's grid lines to build walls`+(lvl?' · needs a wall or floor below':'');
   if(tool==='floor')return`Click or drag a rectangle on a lot to lay floor · click or drag over a connector's tiles to change them`;
   if(tool==='delete')return'Furniture and doors go to Storage · walls and floors are refunded · trees and rocks can only be gathered in the world';
-  if(tool==='select')return'Drag a circle over lots and things to copy';
+  if(tool==='select')return'Drag a box over lots and things to copy: from one corner to the other';
   if(tool==='paste')return clip?`Click to paste · R turns it · lots ₵${fmt(clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h),0))}`:'Copy something with Select first';
   if(tool==='door')return'Click a wall to fit the door';
   if(tool==='window')return'Click a wall to fit the window · it replaces a door there';
@@ -211,14 +211,14 @@ function hintFor(){
 }
 function setHint(s){$('hint').textContent=s||hintFor();}
 let toastT;function toast(s,good){const t=$('toast');t.textContent=s;t.classList.toggle('good',!!good);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200);}
-const toolList=()=>[['lot','Lot','▣'],['wall','Wall','▮'],['floor','Floor','▦'],['ceiling','Ceiling','▭'],['skybridge','Sky bridge','⌒'],['connect','Connector','⧉'],['select','Copy area','◌'],...(clip?[['paste','Paste','⎘']]:[])];
+const toolList=()=>[['lot','Lot','▣'],['wall','Wall','▮'],['floor','Floor','▦'],['ceiling','Ceiling','▭'],['skybridge','Sky bridge','⌒'],['connect','Connector','⧉'],['select','Copy area','⬚'],...(clip?[['paste','Paste','⎘']]:[])];
 const TABS=[['build','Build'],['farm','Farm'],['home','Home'],['doors','Doors & windows'],['stairs','Stairs'],['neon','Neon'],['storage','Storage']];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function card(act,on,ic,name,price,extra=''){return`<button class="card${on?' on':''}" data-act="${act}"><span class="ic" style="${ic.style||''}">${ic.txt||''}</span><span class="n">${esc(name)}</span>${extra}${price?`<span class="p">${typeof price==='string'?esc(price):'₵'+fmt(price)}</span>`:''}</button>`;}
 const iconOf=x=>x.icon?{style:`background-image:url(${x.icon})`}:{txt:'◆'};
 const lotIcon={};for(const n of LOT_SIZES)lotIcon[n]=cv(96,96,(c,w,h)=>{c.drawImage(stoneTex.image,0,0,w,h);c.strokeStyle='rgba(255,244,192,.8)';c.lineWidth=1.5;for(let k=0;k<=n;k++){const p=8+k*(w-16)/n;c.beginPath();c.moveTo(p,8);c.lineTo(p,h-8);c.moveTo(8,p);c.lineTo(w-8,p);c.stroke();}}).toDataURL();
 function renderTray(){if(typeof beltRender==='function')beltRender();setHint();}
-function setTool(t){if(t==='look'&&selDefault)t='pick';closePop();if(t!=='pick')deselectWall();skyFrom=null;fillPick=null;if(moving)cancelMove();if(t!=='pick')deselectLot();tool=t;$('bPick').classList.toggle('on',t==='pick');$('bDel').classList.toggle('on',t==='delete');$('bDel').setAttribute('aria-pressed',t==='delete');$('bPin').classList.toggle('on',t==='pin');$('bPin').setAttribute('aria-pressed',t==='pin');$('bPick').setAttribute('aria-pressed',t==='pick');clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=false;canvas.style.cursor='';overlay.visible=!(t==='look'||t==='pick')||lvl>0;renderTray();}
+function setTool(t){if(t==='look'&&selDefault)t='pick';closePop();if(t!=='pick')deselectWall();skyFrom=null;fillPick=null;if(moving)cancelMove();if(t!=='pick')deselectLot();tool=t;$('bPick').classList.toggle('on',t==='pick');$('bDel').classList.toggle('on',t==='delete');$('bDel').setAttribute('aria-pressed',t==='delete');$('bPin').classList.toggle('on',t==='pin');$('bPin').setAttribute('aria-pressed',t==='pin');$('bPick').setAttribute('aria-pressed',t==='pick');clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=selBox.visible=false;canvas.style.cursor='';overlay.visible=!(t==='look'||t==='pick')||lvl>0;renderTray();}
 /* three views: walls down (low cutaway walls), walls up, and every level at once */
 function setView(v){viewMode=v;const wasCut=cutaway,wasAll=showAll;cutaway=v!=='all';showAll=false;
   const NAME={down:'Walls down',up:'Outer walls',all:'Walls up'},NEXT={down:'up',up:'all',all:'down'};document.querySelectorAll('#views [data-v]').forEach(x=>x.hidden=x.dataset.v!==v);

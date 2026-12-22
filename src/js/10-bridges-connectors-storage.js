@@ -308,10 +308,32 @@ function nearestShore(P,margin=.8){if(waterDist(P)>margin)return P.clone();const
 const CKEY='neon-orbit-clip';let clip=(()=>{try{return JSON.parse(localStorage.getItem(CKEY)||'null');}catch(e){return null;}})();
 let selArea=null,pasteRot=0;
 const basisAt=c=>{const e1=new V3().crossVectors(Math.abs(c.y)<.9?new V3(0,1,0):new V3(1,0,0),c).normalize();return[e1,new V3().crossVectors(c,e1)];};
-function selContents(c,r){return{lots:Object.entries(state.lots).filter(([,L])=>new V3(...L.c).angleTo(c)*R<=r).map(([id])=>id),
-  items:Object.entries(state.items).filter(([,it])=>!it.lot&&(ITEM_BY[it.type]?.cat!=='wild'||it.placed)&&it.type!=='wreck'&&new V3(...it.p).angleTo(c)*R<=r).map(([k])=>k)};}
-function makeClip(c,r){const[e1,e2]=basisAt(c),loc=d=>{const q=d.clone().multiplyScalar(R/d.dot(c)).addScaledVector(c,-R);return[q.dot(e1),q.dot(e2)];},ang=v=>Math.atan2(v.dot(e2),v.dot(e1));
-  const S=selContents(c,r),out={lots:[],items:[],cost:0};
+/* the copy area: a rectangle laid on the ground from where you pressed to where you let go, its sides along the screen's
+   (the camera's right at the press). Positions are measured on the flat plane touching the planet at the press point */
+function selBasis(a){const up=a.clone().normalize(),e1=new V3().setFromMatrixColumn(camera.matrixWorld,0);e1.addScaledVector(up,-e1.dot(up));
+  if(e1.lengthSq()<1e-6)e1.copy(basisAt(up)[0]);e1.normalize();return{a:up,e1,e2:new V3().crossVectors(e1,up)};}
+function selLoc(S,d){const t=d.clone().normalize(),k=t.dot(S.a);if(k<=.05)return[1e9,1e9];t.multiplyScalar(R/k).addScaledVector(S.a,-R);return[t.dot(S.e1),t.dot(S.e2)];}
+function selRect(B,b){const[x,y]=selLoc(B,b),S={a:B.a,e1:B.e1,e2:B.e2,x0:Math.min(0,x),x1:Math.max(0,x),y0:Math.min(0,y),y1:Math.max(0,y)};
+  S.c=selPt(S,(S.x0+S.x1)/2,(S.y0+S.y1)/2,0).normalize();return S;}
+const selPt=(S,x,y,h)=>S.a.clone().multiplyScalar(R).addScaledVector(S.e1,x).addScaledVector(S.e2,y).normalize().multiplyScalar(R+h);
+function selIn(S,d){const[x,y]=selLoc(S,d);return x>=S.x0-1e-6&&x<=S.x1+1e-6&&y>=S.y0-1e-6&&y<=S.y1+1e-6;}
+function selContents(S){return{lots:Object.entries(state.lots).filter(([,L])=>selIn(S,new V3(...L.c))).map(([id])=>id),
+  items:Object.entries(state.items).filter(([,it])=>!it.lot&&(ITEM_BY[it.type]?.cat!=='wild'||it.placed)&&it.type!=='wreck'&&selIn(S,new V3(...it.p))).map(([k])=>k)};}
+/* its picture: a faint fill and a bright border, bent to the planet */
+const selBox=new THREE.Group();selBox.visible=false;scene.add(selBox);
+{const fm=new THREE.MeshBasicMaterial({color:0x19f0ff,transparent:true,opacity:.14,depthWrite:false,side:THREE.DoubleSide}),
+   om=new THREE.MeshBasicMaterial({color:0x19f0ff,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide});
+ selBox.add(new THREE.Mesh(new THREE.BufferGeometry(),fm),new THREE.Mesh(new THREE.BufferGeometry(),om));selBox.children.forEach(m=>{m.frustumCulled=false;m.renderOrder=3;});}
+function selBoxShow(S){if(!S){selBox.visible=false;return;}selBox.visible=true;const W=.14,h=.07;
+  const quad=(P,x0,y0,x1,y1,n,m)=>{for(let i=0;i<n;i++)for(let j=0;j<m;j++){const xa=x0+(x1-x0)*i/n,xb=x0+(x1-x0)*(i+1)/n,ya=y0+(y1-y0)*j/m,yb=y0+(y1-y0)*(j+1)/m;
+      for(const[x,y]of[[xa,ya],[xb,ya],[xb,yb],[xa,ya],[xb,yb],[xa,yb]])P.push(...selPt(S,x,y,h).toArray());}};
+  const sx=S.x1-S.x0,sy=S.y1-S.y0,nx=Math.max(1,Math.ceil(sx/1.5)),ny=Math.max(1,Math.ceil(sy/1.5)),F=[],O=[];
+  quad(F,S.x0,S.y0,S.x1,S.y1,nx,ny);
+  quad(O,S.x0-W/2,S.y0-W/2,S.x1+W/2,S.y0+W/2,nx,1);quad(O,S.x0-W/2,S.y1-W/2,S.x1+W/2,S.y1+W/2,nx,1);
+  quad(O,S.x0-W/2,S.y0+W/2,S.x0+W/2,S.y1-W/2,1,ny);quad(O,S.x1-W/2,S.y0+W/2,S.x1+W/2,S.y1-W/2,1,ny);
+  selBox.children.forEach((m,i)=>{m.geometry.dispose();m.geometry=new THREE.BufferGeometry();m.geometry.setAttribute('position',new THREE.Float32BufferAttribute(i?O:F,3));});}
+function makeClip(SA){const c=SA.c,[e1,e2]=basisAt(c),loc=d=>{const q=d.clone().multiplyScalar(R/d.dot(c)).addScaledVector(c,-R);return[q.dot(e1),q.dot(e2)];},ang=v=>Math.atan2(v.dot(e2),v.dot(e1));
+  const S=selContents(SA),out={lots:[],items:[],cost:0};
   for(const id of S.lots){const L=state.lots[id],src={walls:[],floors:[],items:[]};
     for(const[k,w]of Object.entries(state.walls))if(w.lot===id){src.walls.push({...w,door:state.doors[k]||null});out.cost+=priceOf('walls',w)+(state.doors[k]?DOOR_BY[state.doors[k].type].price:0);}
     for(const f of Object.values(state.floors))if(f.lot===id){src.floors.push({...f});out.cost+=priceOf('floors',f);}
@@ -335,7 +357,7 @@ function applyPaste(plan){begin();changed();state.credits-=clip.lots.reduce((a,L
     for(const it of L.src.items){const n={...it,lot:id};delete n.bp;if(ITEM_BY[n.type]?.grow)n.t0=now;state.items[itemKeyFor(n)]=BP('items',n);}}
   for(const it of plan.items){if(!ITEM_BY[it.type])continue;const n={type:it.type,p:it.p.toArray(),f:it.f.toArray()};if(it.color!=null)n.color=it.color;if(ITEM_BY[it.type].grow)n.t0=now;state.items['f'+nid()]=BP('items',n);}
   rebuild();commit();renderTray();toast('Pasted',true);}
-function openSelPop(){const S=selContents(selArea.c,selArea.r);popSel={kind:'sel'};$('popT').textContent='Selection';$('popC').hidden=true;
+function openSelPop(){const S=selContents(selArea);popSel={kind:'sel'};$('popT').textContent='Selection';$('popC').hidden=true;
   $('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${S.lots.length} lot${S.lots.length===1?'':'s'} and ${S.items.length} outdoor thing${S.items.length===1?'':'s'}</p><button data-p="copy">Copy</button><button data-p="clearsel">Clear selection</button>`;
   const p=$('pop');p.hidden=false;p.style.left='12px';p.style.top='74px';}
 
