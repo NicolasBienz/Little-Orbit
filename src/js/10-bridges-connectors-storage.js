@@ -268,8 +268,9 @@ function unstuck(){if(!fp){toast('Unstuck works while you are walking around');r
   fp.y=pick[1];fp.vy=0;fp.gnd=pick[1];fp.wr=null;fp.kick=null;fp.grab=0;fp.dj=0;fp.wrT=0;closeMenu();lockPointer();toast(moved>.2?'Unstuck!':'Unstuck! (you were already free here)');}
 $('menuX').onclick=closeMenu;$('unstuck').onclick=unstuck;$('menuWrap').addEventListener('pointerdown',e=>{if(e.target===$('menuWrap'))closeMenu();});
 /* sound effects, made on the fly (no files) */
-let actx=null,sfxGain=null;
-function audio(){if(actx)return actx;try{actx=new (window.AudioContext||window.webkitAudioContext)();sfxGain=actx.createGain();sfxGain.gain.value=SET.vol/100;sfxGain.connect(actx.destination);}catch(e){}return actx;}
+/* everything goes through masterGain (SET.vol): sound effects by sfxGain (SET.sfx), music (menu waltz, jukebox, boss fight) by musGain (SET.music) */
+let actx=null,sfxGain=null,musGain=null,masterGain=null;function setVols(){if(!actx)return;const v=k=>Math.max(0,Math.min(100,SET[k]))/100;masterGain.gain.value=v('vol');sfxGain.gain.value=v('sfx');musGain.gain.value=v('music');}
+function audio(){if(actx)return actx;try{actx=new (window.AudioContext||window.webkitAudioContext)();masterGain=actx.createGain();masterGain.connect(actx.destination);sfxGain=actx.createGain();sfxGain.connect(masterGain);musGain=actx.createGain();musGain.connect(masterGain);setVols();}catch(e){}return actx;}
 addEventListener('pointerdown',()=>{audio();if(actx?.state==='suspended')actx.resume();},{capture:true});
 function tone(f0,f1,dur,type='sine',g=.25,at=0){const A=audio();if(!A||!SET.vol)return;const t=A.currentTime+at,o=A.createOscillator(),v=A.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
   v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.01);v.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(v).connect(sfxGain);o.start(t);o.stop(t+dur+.02);}

@@ -48,7 +48,7 @@ function jbPick(k){const rec=state.items[k];if(!rec)return;rec.song=((rec.song|0
   toast(`🎵 ${JB_SONGS[rec.song].t} · ${JB_SONGS[rec.song].a}`);}
 function jbStop(){const P=JB.play;if(!P)return;JB.play=null;try{const t=P.A.currentTime;P.out.gain.setTargetAtTime(0,t,.08);setTimeout(()=>{try{P.out.disconnect();}catch(e){}},600);}catch(e){}if(JB.cv.get(P.rec))jbDraw(P.rec,JB.cv.get(P.rec));}
 function jbPlay(rec){jbStop();const A=audio();if(!A||!SET.vol)return;const s=JB_SONGS[rec.song|0],beat=60/s.bpm/2,notes=s.n.split(' '),t0=A.currentTime+.12;
-  const out=A.createGain();out.gain.value=.9;const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=.7;lp.connect(out);out.connect(sfxGain);
+  const out=A.createGain();out.gain.value=.9;const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=.7;lp.connect(out);out.connect(musGain);
   const dl=A.createDelay();dl.delayTime.value=.11;const fb=A.createGain();fb.gain.value=.22;lp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(out);
   const hz=n=>261.63*Math.pow(2,(n+s.k)/12),reps=2,len=notes.length*beat;
   const voice=(type,f,t,d,g,vib)=>{const o=A.createOscillator(),v=A.createGain();o.type=type;o.frequency.value=f;if(vib){const l=A.createOscillator(),lg=A.createGain();l.frequency.value=5.5;lg.gain.value=f*.006;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+d+.05);}

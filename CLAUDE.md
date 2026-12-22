@@ -310,8 +310,13 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   child's matrix for one frame (handed back by `invaVMDone` after the draw). Tests freeze it with `INVH.tFix` (open) / `INVH.pFix` (pick-up).
   Third person (and `st.inv` for other players): a sack in front of Little and both arms digging (`invaLittle`, called from littleHeld). XP bar
   fixed at the bottom (the inventory sits 30px up to leave it room); the level badge is a plain number (the user's rule)
-- 12q4 Swiss first-aid kit ('swisskit', wall item, Bathroom room): E opens `#swissKit` (cheese/chocolate eaten on click, back after `SWK.regrow`;
-  the marmot freed with E → `profile.marmot` {w,p}, only one ever), `MARMOT`/`marmotTick` wanders and yodels (`swissYodel`), Diary creature 'marmot' (`mk`)
+- 12q4 Swiss first-aid kit ('swisskit', wall item, Bathroom room): E opens `#swissKit`, a small 3D scene with its own renderer (`KIT`, `kitDraw`; models `models/swisskit.glb`, `models/marmot.glb` from
+  `blender/marmot/make_marmot.py`): cheese/chocolate eaten on click, back after `SWK.regrow` (1 hour); the marmot freed with E → `profile.marmot` {w,p,h,home,stay}, only one ever. `marmotPose` (waddle, yodel, held),
+  `marmotTick` (never through walls/furniture: `marmotFree`), Diary creature 'marmot' (`mk`). `swissYodel(g,which)` plays `sounds/yodel-1..3` (a real CC0 voice re-sung, tools/yodel/make_yodel.py); his mouth follows the recording (`marmotLips`)
+- 12q5 pets: X picks up / puts down the marmot or the alien helper (`PET.carry`, `petDrop`), N = stay / wander, sign over their head `#petTip`. Alien's spot: `state.alien` {at,h,stay}
+- Diagonal walls: `rec.d` 2 (i+1,j+1) and 3 (i+1,j-1) besides 0/1. Always use `wallP/wallLen/wallLocal/wallNrm` (04) instead of reading d; straight runs `runSeg/runPar/runOff` (05);
+  rooms are filled on quarter tiles (`roomTris`), floors under a diagonal wall are half tiles (`floorHalf`). The wall tool goes diagonal when dragged corner to corner (`wallPath`)
+- Volumes: `SET.vol` (masterGain), `SET.music` (`musGain`: menu waltz, jukebox, boss song), `SET.sfx` (`sfxGain`), `setVols()` (10)
 - 13j playstyles (nine: `PLAYSTYLES` in 12zs), the first Play's cockpit scene: on Play with fewer than two `profile.styles` (`psNeed`), `playFromTitle`
   (wrapped) runs `psCockStart` before the landing or the first crash: the camera flies in through the porthole (the rocket
   turns so it faces you), the hull hides and the cabin and screen mount as when you climb in (07; `mountCabin(mdl,{fixed})`

@@ -120,8 +120,8 @@ var SQ={mode:'freeze',t:1,look:0,lookT:0,tilt:0,dart:null,hop:0,mv:0,last:null,a
 function squirrel(dt){SQ.t-=dt;
   if(SQ.mode==='dart'){if(!SQ.dart||alienStep(SQ.dart,dt,0,false,4.6)){SQ.mode='freeze';SQ.t=.5+Math.random()*1.6;SQ.dart=null;}return;}
   if(SQ.t>0)return;const r=Math.random();if(!SQ.anchor||SQ.anchor.angleTo(alienP)*R>5)SQ.anchor=alienP.clone();const home=SQ.anchor;
-  if(r<.55){for(let i=0;i<8;i++){const e=basisAt(alienP)[0].applyAxisAngle(alienP,Math.random()*Math.PI*2),d=(.7+Math.random()*1.2)/R,q=alienP.clone().applyAxisAngle(new V3().crossVectors(alienP,e).normalize(),d).normalize();
-      if(home&&q.angleTo(home)*R>3.2)continue;if(waterDist(q)<.5||!onMainLand(q))continue;SQ.dart=q;SQ.mode='dart';return;}SQ.mode='freeze';SQ.t=.4;}
+  if(r<.55&&!(state.alien&&state.alien.stay)){for(let i=0;i<8;i++){const e=basisAt(alienP)[0].applyAxisAngle(alienP,Math.random()*Math.PI*2),d=(.7+Math.random()*1.2)/R,q=alienP.clone().applyAxisAngle(new V3().crossVectors(alienP,e).normalize(),d).normalize();
+      if(home&&q.angleTo(home)*R>3.2)continue;if(waterDist(q)<.5||!onMainLand(q)||fpCross(alienP,q,petAlienY())||fpBlocked(q,petAlienY())>.05)continue;SQ.dart=q;SQ.mode='dart';return;}SQ.mode='freeze';SQ.t=.4;}
   else if(r<.7){SQ.mode='freeze';SQ.t=.5+Math.random();}else if(r<.85){SQ.mode='groom';SQ.t=.8+Math.random()*.8;}else{SQ.mode='stand';SQ.t=.7+Math.random()*.9;}}let alienP=null,alienF=new V3(1,0,0),alienTickT=0;
 /* a map of where the alien can walk: dots spread over the planet, joined to their neighbours, water dots left out.
    He lives on the biggest piece of land and walks around water, never through it. */
@@ -183,8 +183,8 @@ function alienHere(){try{return here()==='home'&&!profile.homeBoom||here()==='nh
 /* the first time you're on New Home after rescuing him: he moves in, with the hammer he never let go of */
 function alienMoveIn(){if(!profile.alienSaved||profile.alienMoved||here()!=='nhome')return;profile.alienMoved=1;saveProfile();alienQ();state.alien.hammer=1;try{save();}catch(e){}
   setTimeout(()=>toast('👽 The alien has moved in! He still has his hammer: give him food and he\'ll build blueprints for you (H)',true),1200);}
-function alienUpdate(dt,t){AT.U.uIdle.value+=dt;if(!state)return;alien.visible=alienHere();if(alien.visible)alienMoveIn();if(!alien.visible){alienP=null;return;}let chk=false;alienTickT-=dt;if(alienTickT<=0){alienTickT=.5;alienTick();chk=true;}
-  if(!alienP||alienP.lengthSq()<.5){alienP=alienHome();alienPath=null;}
+function alienUpdate(dt,t){AT.U.uIdle.value+=dt;if(!state)return;if(PET&&PET.carry==='alien'&&alienHere()){/* in your arms (12q5): he only looks about */alien.visible=true;if(fp)alienP=fp.p.clone();SQ.mv=0;SQ.last=null;alienPose(dt,t,false);return;}alien.visible=alienHere();if(alien.visible)alienMoveIn();if(!alien.visible){alienP=null;return;}let chk=false;alienTickT-=dt;if(alienTickT<=0){alienTickT=.5;alienTick();chk=true;}
+  if(!alienP||alienP.lengthSq()<.5){alienP=state.alien&&state.alien.at?new V3(...state.alien.at).normalize():alienHome();alienPath=null;SQ.anchor=null;}
   const sceneOn=alsUpdate(dt);/* the alien's request (12h) takes over while it runs */
   const q=sceneOn?[]:alienQ(),job=q[0],tgt=job?jobDir(job):null;let working=false;
   if(tgt){const id=job.kind+'|'+job.key;if(alienPathFor!==id||!alienPath){alienPathFor=id;const a=landNode(alienP),b=landNode(tgt);alienPath=a>=0&&b>=0?landPath(a,b):[];}
@@ -195,17 +195,18 @@ function alienUpdate(dt,t){AT.U.uIdle.value+=dt;if(!state)return;alien.visible=a
     const o=objs[job.kind==='doors'?'walls':job.kind].get(job.key);let m=null;o?.traverse(x=>{if(!m&&x.userData.bpM)m=x.userData.bpM;});if(m)m.opacity=.18+.6*Math.min(1,(Date.now()-state.alien.t0)/60000);}
   else if(!sceneOn){alienPath=null;alienPathFor='';
     /* nothing to do: never hang around in water or on a small island, walk back to the main land */
-    if(chk&&!alienBack&&(waterDist(alienP)<.3||!onMainLand(alienP))){const n=landNode(alienP);if(n>=0)alienBack=landGraph().pts[n].clone();}
+    const AS=state.alien;/* told to stay: back to his spot after a job, then he doesn't leave it */if(AS&&AS.stay&&AS.at){const to=new V3(...AS.at);if(alienP.angleTo(to)*R>.25){alienStep(to,dt,0,true);SQ.mode='freeze';}else{if(SQ.mode==='dart')SQ.mode='freeze';squirrel(dt);}}
+    else{if(chk&&!alienBack&&(waterDist(alienP)<.3||!onMainLand(alienP))&&!(AS&&AS.at&&alienP.angleTo(new V3(...AS.at))*R<4)){const n=landNode(alienP);if(n>=0)alienBack=landGraph().pts[n].clone();}
     if(alienBack&&alienStep(alienBack,dt,0,true))alienBack=null;
-    else if(!alienBack)squirrel(dt);}
+    else if(!alienBack)squirrel(dt);}}
   alienF.addScaledVector(alienP,-alienF.dot(alienP));if(alienF.lengthSq()<1e-8)alienF=basisAt(alienP)[0];alienF.normalize();alienFaceTick(dt);
   /* squirrel style: he scurries in little hops (one every 45 cm), squashes as he lands, and when he stops he holds still
      with a quick nervous bob and flicks his head about */
   {const mv=SQ.last?SQ.last.angleTo(alienP)*R:0;SQ.last=(SQ.last||new V3()).copy(alienP);SQ.hop+=mv/.45*Math.PI;SQ.mv+=((mv>1e-4?1:0)-SQ.mv)*Math.min(1,dt*(mv>1e-4?14:6));}
   /* he floats: a slow bob, a little higher while he darts or sits up tall, never touching down */SQ.up=(SQ.up||0)+(((SQ.mode==='stand'?.1:0)+SQ.mv*.07)-(SQ.up||0))*Math.min(1,dt*8);
-  const h=Math.max(groundH(alienP),-.3)+.56+.06*Math.sin(t*2.1)+.015*Math.sin(t*5.3)+SQ.up;alien.position.copy(alienP).multiplyScalar(R+h);
+  const gy=petAlienY(),h=gy+.56+.06*Math.sin(t*2.1)+.015*Math.sin(t*5.3)+SQ.up;alien.position.copy(alienP).multiplyScalar(R+h);
   alien.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(alienP,alienFace),alienP,alienFace));
-  const U=alien.userData;U.shadow.position.y=Math.max(groundH(alienP),-.3)-h+.02;U.hm.visible=!!state.alien?.hammer;{/* head flicks: snap to a new way to look every so often */SQ.lookT-=dt;if(SQ.lookT<=0&&SQ.mv<.3){SQ.lookT=.22+Math.random()*.6;SQ.look=(Math.random()-.5)*1.7;SQ.tilt=(Math.random()-.5)*.35;}if(SQ.mv>.3){SQ.look=0;SQ.tilt=0;}
+  const U=alien.userData;U.shadow.position.y=gy-h+.02;U.hm.visible=!!state.alien?.hammer;{/* head flicks: snap to a new way to look every so often */SQ.lookT-=dt;if(SQ.lookT<=0&&SQ.mv<.3){SQ.lookT=.22+Math.random()*.6;SQ.look=(Math.random()-.5)*1.7;SQ.tilt=(Math.random()-.5)*.35;}if(SQ.mv>.3){SQ.look=0;SQ.tilt=0;}
   const k=Math.min(1,dt*24);U.body.rotation.y+=(SQ.look*.3-U.body.rotation.y)*k;U.body.rotation.z+=(SQ.tilt*.3-U.body.rotation.z)*k;
   U.body.scale.set(1,1,1);}
   if(!alienReady())U.body.rotation.x=.18;else U.body.rotation.x=SQ.mv*.26+(1-SQ.mv)*(SQ.mode==='groom'?.32+.07*Math.sin(t*24):SQ.mode==='stand'?-.16:.04*Math.sin(t*7.5));if(working)U.body.rotation.x+= .15*Math.sin(t*7);alienPose(dt,t,working);if(U.tip){const k=1+.12*Math.sin(t*3.2);U.tip.scale.setScalar(k);U.tip.children[1].intensity=.6+.35*Math.sin(t*3.2);}}

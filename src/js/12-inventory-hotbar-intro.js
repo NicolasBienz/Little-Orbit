@@ -10,7 +10,7 @@ for(const[k]of INV)profile.res[k]=profile.res[k]||0;
 const ICON={sticks:'🥢',pebbles:'🪨',leaves:'🍃',rope:'🧶',axe:'🪓',pickaxe:'⛏️',hammer:'🔨',spear:'🔱',hoverboard:'🛹',appleseed:'🌱',birdseed:'🌻',hoe:'🪏',fabricator:'⚙️',computer:'💻',wood:'🪵',stone:'🧱',food:'🍎'};
 const HOT_ORDER=['axe','pickaxe','spear','hoverboard','hoe','hammer','rope','food','appleseed','wood','stone','sticks','pebbles','leaves','birdseed','computer','fabricator'];
 if(!Array.isArray(profile.hot)||profile.hot.length!==6)profile.hot=[null,null,null,null,null,null];profile.hotSel=profile.hotSel||0;
-const heldItem=()=>{const k=profile.hot[profile.hotSel||0];return k&&(profile.res[k]||0)>0?k:null;};
+const heldItem=()=>{if(PET&&PET.carry)return null;/* your arms are full (12q5) */const k=profile.hot[profile.hotSel||0];return k&&(profile.res[k]||0)>0?k:null;};
 /* new things you pick up fill empty slots (tools first); used-up things leave their slot */
 function hotSync(){let ch=false;const h=profile.hot;for(let i=0;i<6;i++)if(h[i]&&h.indexOf(h[i])<i){h[i]=null;ch=true;}for(let i=0;i<6;i++)if(h[i]&&!((profile.res[h[i]]||0)>0)){h[i]=null;ch=true;}
   for(const k of HOT_ORDER){if(!((profile.res[k]||0)>0)||h.includes(k)||(profile.hotSeen||[]).includes(k))continue;const i=h.indexOf(null);if(i<0)break;h[i]=k;ch=true;}
@@ -256,9 +256,9 @@ function tiCredClose(){$('tiCredits').hidden=true;if(!$('title').hidden)$('tiPla
 $('tiPlay').onclick=playFromTitle;$('tiSet').onclick=()=>{$('title').hidden=true;openMenu('set');$('menuX').textContent='Back';$('unstuck').hidden=true;$('mainMenu').hidden=true;};$('tiChar').onclick=()=>{$('title').hidden=true;CUST.menu=1;custTabs();document.querySelectorAll('.cuTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab==='char'));custOpen();showChar();};$('tiCred').onclick=tiCredOpen;
 /* Quit: save everything, then close. A web page may only close a window it opened itself, so when the browser refuses
    (it usually does), the game shuts down behind a goodbye screen instead: sound off, nothing drawn, ready to close the tab */
-$('tiQuit').onclick=()=>{try{flush();saveProfile();}catch(e){}try{if(sfxGain)sfxGain.gain.value=0;}catch(e){}
+$('tiQuit').onclick=()=>{try{flush();saveProfile();}catch(e){}try{if(masterGain)masterGain.gain.value=0;}catch(e){}
   try{window.close();}catch(e){}setTimeout(()=>{$('quitScr').hidden=false;document.body.classList.add('quit');},150);};
-$('quitBack').onclick=()=>{$('quitScr').hidden=true;document.body.classList.remove('quit');try{if(sfxGain)sfxGain.gain.value=SET.vol/100;}catch(e){}};
+$('quitBack').onclick=()=>{$('quitScr').hidden=true;document.body.classList.remove('quit');try{setVols();}catch(e){}};
 $('tiCredits').onclick=tiCredClose;$('tiCredits').querySelector('.tiRoll').addEventListener('animationend',tiCredClose);$('introOut').onclick=endIntro;
 /* first landing only: don't like the planet? roll a fresh one (new lakes, rivers, trees and rocks; water stays 20-50%) and land again */
 $('introRegen').onclick=()=>{if(!intro?.first)return;const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;
