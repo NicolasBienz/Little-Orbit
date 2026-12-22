@@ -37,6 +37,7 @@ var SKILL_TREES=[
   {id:'magic',name:'Magic',col:'#a77bf0',nodes:[
     {id:'g1',name:'Crystals & candles',cost:1,items:['gcrystal','gcandles'],desc:'Glowing crystals and flickering candles'},
     {id:'g2',name:'Cauldron',cost:1,items:['gcauldron'],desc:'A bubbling cauldron over a little fire'},
+    {id:'gp',name:'Potions',cost:2,items:[],icon:'potion',desc:'Brew healing potions (60 health at once) and extra health potions (50 more health for 3 minutes)',got:'You can brew potions now: craft them in your inventory (I)'},
     {id:'g3',name:'Rune circle',cost:2,items:['grunes'],desc:'A slowly turning ring of glowing runes'},
     {id:'g4',name:'Floating orb',cost:2,items:['gorb'],desc:'A lamp that floats above its stand'},
     {id:'g5',name:'Teleporter pads',cost:3,items:['gtele'],desc:'Stand on one and press E: you appear at another on the planet'}]},
@@ -47,9 +48,11 @@ var SKILL_TREES=[
     {id:'c4',name:'Spring pad',cost:3,items:['cspring'],desc:'Step on it and it boings you high into the air'}]}];
 var SKILL_BY={};for(const T of SKILL_TREES)T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});
 function skillHas(id){return !!(typeof profile!=='undefined'&&profile&&profile.skills&&profile.skills[id]);}
-/* levels: level L needs 80 + 40·L more XP to reach the next */
-function xpNeed(L){return 80+40*L;}
+/* levels: each one takes more XP than the one before, and by more each time (the user's rule): 156 for the first, 500 for the fifth, 1200 for the
+   tenth, 3400 for the twentieth. XP from before the curve got steeper is carried over at the same level and the same way into it (xpFix) */
+function xpNeed(L){return 100+50*L+6*L*L;}
 function xpLevel(xp){let L=1,x=xp||0;while(x>=xpNeed(L)){x-=xpNeed(L);L++;}return{L,into:x,need:xpNeed(L)};}
+function xpFix(){if(!profile||profile.xpV===2)return;let L=1,x=profile.xp||0,t=0;while(x>=80+40*L){x-=80+40*L;t+=xpNeed(L);L++;}profile.xp=Math.round(t+x/(80+40*L)*xpNeed(L));profile.xpV=2;try{saveProfile();}catch(e){}}
 function skillPoints(){const{L}=xpLevel(profile.xp||0),spent=Object.keys(profile.skills||{}).reduce((a,k)=>a+(profile.skillFree?.[k]?0:Math.max(0,(SKILL_BY[k]?.cost||0)-(profile.psUsed?.[k]||0))),0);return L-1-spent;}
 /* ---- playstyles (picked in the rocket on the first Play, 13j; changed in Customize until a free point is used): each of
    the two gives PS_FREE free skill points, only for its own branch; Completionist gives PS_ALL for any of them, at most
@@ -88,7 +91,9 @@ function psGives(S){return S.all?`${PS_ALL} free points · All (max ${PS_ALLMAX}
 /* once any free point is spent the choice is kept */
 function psLocked(){return psUsedIn(null)>0;}
 var XPQ={n:0,t:0};
-function xpGain(n){if(!profile||!(n>0))return;const before=xpLevel(profile.xp||0).L;profile.xp=(profile.xp||0)+Math.round(n);const after=xpLevel(profile.xp).L;
+function xpKill(n){xpGain(n);xpPop(n);}
+function xpPop(n){const x=$('xpBar');if(!x||x.hidden)return;let e=$('xpPops');if(!e){e=document.createElement('div');e.id='xpPops';e.setAttribute('aria-hidden','true');document.body.appendChild(e);}const r=x.getBoundingClientRect();e.style.left=r.left+r.width/2+'px';e.style.bottom=innerHeight-r.top+4+'px';const b=document.createElement('b');b.textContent=`+${n} XP`;e.appendChild(b);setTimeout(()=>b.remove(),1200);}
+function xpGain(n){if(!profile||!(n>0))return;xpFix();if(n>=100)xpPop(n);const before=xpLevel(profile.xp||0).L;profile.xp=(profile.xp||0)+Math.round(n);const after=xpLevel(profile.xp).L;
   XPQ.n+=n;skHud();if(after>before){try{sample('celebration-popper',{g:.7});}catch(e){}toast(`Level ${after}! You have a skill point: press K for the skill tree`,true);}
   clearTimeout(XPQ.t);XPQ.t=setTimeout(()=>{saveProfile();XPQ.n=0;},1500);}
 /* XP from building: things added since the last save of this planet (not when moving or selling) */
@@ -106,6 +111,7 @@ function skillBuy(id){skillMigrate();const N=SKILL_BY[id];if(!N||skillHas(id))re
   toast(N.id==='hb'?`Unlocked: Hoverboard${how} · craft one in your inventory (I)`:N.items.length?`Unlocked: ${N.name}${how} · find it in the build menu (B), ${skTab(N.tree)} tab`:`Unlocked: ${N.name}${how} · ${N.got||N.desc}`,true);skRender();skSpendSync();try{beltRender();}catch(e){}}
 /* the War Zone skills' pictures: minimal cartoon drawings (flat fills, one ink line), like the title buttons */
 var SK_ICON_SVG={
+  potion:'<path d="M-4 -20 V-8 A14 14 0 1 0 4 -8 V-20 Z" fill="#eaf6ff"/><path d="M-13.300 3 Q-7 -1 0 3 T13.300 3 A13 13 0 1 1 -13.300 3Z" fill="#ff4a5e" stroke="none"/><path d="M-4 -20 V-8 A14 14 0 1 0 4 -8 V-20 Z" fill="none"/><rect x="-6" y="-24" width="12" height="7" rx="2" fill="#c08648"/><path d="M0 15 C-6 11 -8 8 -8 5.500 A4 4 0 0 1 0 4 A4 4 0 0 1 8 5.500 C8 8 6 11 0 15Z" fill="#fff"/>',
   trigger:'<path d="M-2 -15 C5 -6 9 0 9 5 A9 9 0 0 1 -9 5 C-9 0 -5 -6 -2 -15Z" fill="#4fb8ff"/><path d="M-20 -4 H-13 M-21 3 H-12 M-19 10 H-13" fill="none"/>',
   lock:'<circle r="13" fill="#fff"/><path d="M0 -21 V-8 M0 8 V21 M-21 0 H-8 M8 0 H21" fill="none"/><path d="M0 -6 C3 -2 5 0 5 3 A5 5 0 0 1 -5 3 C-5 0 -3 -2 0 -6Z" fill="#4fb8ff"/>',
   splash:'<path d="M-17 12 Q-15 0 -9 -2 Q-8 -14 -3 -6 Q0 -19 3 -6 Q8 -14 9 -2 Q15 0 17 12 Z" fill="#4fb8ff"/><circle cx="-14" cy="-12" r="2.6" fill="#4fb8ff"/><circle cx="14" cy="-13" r="2.2" fill="#4fb8ff"/><circle cx="0" cy="-19" r="2" fill="#4fb8ff"/>',
@@ -301,7 +307,7 @@ addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,text
   if(e.code==='KeyK'&&!e.ctrlKey&&!e.metaKey&&!intro&&$('title').hidden){e.preventDefault();e.stopImmediatePropagation();open?skClose():skOpen();}},true);
 /* the little level badge by the credits */
 function skHud(){let b=$('skHud');if(!b){b=document.createElement('button');b.id='skHud';b.title='Skill tree (K)';b.onclick=()=>skOpen();document.body.appendChild(b);}
-  if(!profile)return;const{L,into,need}=xpLevel(profile.xp||0),pts=skillPoints(),R=String(L);
+  if(!profile)return;xpFix();const{L,into,need}=xpLevel(profile.xp||0),pts=skillPoints(),R=String(L);
   /* the level number, top left (the user wants plain numbers, not Roman numerals); the XP bar sits under the hotbar, as wide as it */
   const html=`<b>${R}</b>${pts>0?`<em>${pts}</em>`:''}`;if(b.innerHTML!==html)b.innerHTML=html;b.setAttribute('aria-label',`Level ${L}${pts?`, ${pts} skill point${pts>1?'s':''} to spend`:''} · skill tree (K)`);b.hidden=!!intro||!$('title').hidden;
   xpBarSync(into/need);}

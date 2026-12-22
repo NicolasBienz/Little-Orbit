@@ -85,7 +85,7 @@ function wrTick(dt,c){WRA.cool=Math.max(0,WRA.cool-dt);let W=fp.wr;const J=WRA.h
   W.P=fp.p.clone().multiplyScalar(R+fp.y);let F=wrField(W.G,W.P,W.n);if(!F||F.near.d>1.3){wrEnd('end');return false;}
   const dir0=W.dir,A=wrAhead(Object.assign(W,{F}),.55),tn=A.end?0:Math.asin(Math.max(-1,Math.min(1,A.F.fn.dot(dir0))));W.turn+=(tn-W.turn)*Math.min(1,dt*12);
   /* full speed or nothing: running needs breath; a wall across the way stops him */
-  const fr=wrFront(W.G,W.P,W.dir),fw=c.fwd&&c.run&&fr>.46,V=fw?Math.min(WRK.V*(skillHas('e2')?1.15:1),Math.max(0,fr-.38)*7):0;W.v+=Math.max(-(fw?40:26)*dt,Math.min(16*dt,V-W.v));if(W.v<.01)W.v=0;if(fw)NEED.run=true;
+  const fr=wrFront(W.G,W.P,W.dir),fw=c.fwd&&c.run&&fr>.46,V=fw?Math.min(WRK.V*(skillHas('e2')?1.15:1)*buffMul('speed'),Math.max(0,fr-.38)*7):0;W.v+=Math.max(-(fw?40:26)*dt,Math.min(16*dt,V-W.v));if(W.v<.01)W.v=0;if(fw)NEED.run=true;
   W.cl+=((!fw&&W.v<1.6?1:0)-W.cl)*Math.min(1,dt*9);
   /* along the wall in short steps, a soft spring holding his distance from it */
   const N=Math.max(1,Math.ceil(W.v*dt/.05)),h=dt/N;let P=W.P,dir=dir0,free=false;

@@ -95,8 +95,8 @@ $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel'
 $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;custMark();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
 function craftDo(c){if(!c||!have(c.need))return;
   for(const[k,v]of Object.entries(c.need))profile.res[k]-=v;saveProfile();
-  const done=()=>{if(c.store){state.storage[c.id]=(state.storage[c.id]||0)+1;save();renderInv();try{renderTray();}catch(e){}toast(`${c.name} crafted · it's in Storage in the build menu (B)`,true);return;}profile.res[c.id]++;saveProfile();renderInv();toast(`${c.name} crafted`,true);};
-  if(c.id==='rope'||c.store||c.id==='hoverboard')done();else playCraft(c.id,done);}
+  const done=()=>{if(c.store){state.storage[c.id]=(state.storage[c.id]||0)+1;save();renderInv();try{renderTray();}catch(e){}toast(`${c.name} crafted · it's in Storage in the build menu (B)`,true);return;}profile.res[c.id]=(profile.res[c.id]||0)+(c.n||1);saveProfile();renderInv();toast(`${c.name} crafted`,true);};
+  if(c.id==='rope'||c.store||c.quick||c.id==='hoverboard')done();else playCraft(c.id,done);}
 /* the crafting animation: stick and rock come together, then rope winds round the joint */
 let craftR=null;
 function playCraft(kind,done){

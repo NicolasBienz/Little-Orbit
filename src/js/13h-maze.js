@@ -159,13 +159,13 @@ function mzWorld(E){if(E.mode==='wall'){const W=E.wall,p=W.A.clone().lerp(W.B,W.
 function mzMonClear(){for(const E of MZ.mons){if(E.mdl)MZ.g.remove(E.mdl.root);const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);}MZ.mons=[];MZ.respawn=[];}
 function mzHit(E,o){if(E.dead)return;E.hp-=o.dmg||1;E.sq=1;if(E.mode==='wall')mzDrop(E);else if(E.mode==='wander'||E.mode==='idle')E.mode='chase';
   try{tone(300,120,.14,'sawtooth',.05);noise(.12,900,.3,.04,'bandpass');}catch(e){}
-  if(E.hp<=0){needKill();E.dead=true;E.fall=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);if(E.mdl)mzPlay(E,'Idle',{ts:.2});MZ.respawn.push(performance.now()/1000+45);
+  if(E.hp<=0){needKill();xpKill(40);E.dead=true;E.fall=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);if(E.mdl)mzPlay(E,'Idle',{ts:.2});MZ.respawn.push(performance.now()/1000+45);
     try{tone(220,60,.6,'sawtooth',.06);}catch(e){}}}
 function mzDrop(E){if(E.mode!=='wall')return;const W=E.wall,p=W.A.clone().lerp(W.B,W.s).normalize().multiplyScalar(R).addScaledVector(W.nrm,1.4);E.p.copy(p.normalize());E.cell=mzCellOf(E.p);
   E.drop={t:0,y:W.y,nrm:W.nrm.clone(),t0:W.t.clone().multiplyScalar(W.dir)};E.mode='drop';E.h=W.nrm.clone();try{noise(.25,600,.5,.05,'bandpass');tone(500,180,.25,'sawtooth',.04);}catch(e){}}
 /* a monster reaches you */
 function mzBonk(E,kind){if(!fp)return;const me=fp.p,away=me.clone().sub(E.p);away.addScaledVector(me,-away.dot(me));if(away.lengthSq()<1e-8)away.copy(E.h);away.normalize();
-  const ax=new THREE.Vector3().crossVectors(me,away).normalize();for(let k=0;k<6;k++){const np=me.clone().applyAxisAngle(ax,.5/R).normalize();if(mazePen(np)>0)break;me.copy(np);}fp.vy=Math.max(fp.vy||0,4.4);needHurt();
+  const ax=new THREE.Vector3().crossVectors(me,away).normalize();for(let k=0;k<6;k++){const np=me.clone().applyAxisAngle(ax,.5/R).normalize();if(mazePen(np)>0)break;me.copy(np);}fp.vy=Math.max(fp.vy||0,4.4);hurt(kind==='Sting'?16:12);
   try{tone(kind==='Sting'?900:160,kind==='Sting'?300:70,.22,'sawtooth',.08);noise(.2,kind==='Sting'?2400:500,.5,.06,'bandpass');}catch(e){}toast(kind==='Sting'?'☠️ Stung!':'💢 Bitten!');}
 function mazeTick(dt){const on=!!(state&&state.maze);
   if(on&&(!MZ.on||MZ.lastBuild!==state)){MZ.on=true;mzBuild(state);MZ.chest=false;MZ.inSafe=null;setTimeout(()=>{if(MZ.on)toast('Something purple moves along these walls… and the tallest ones, a quarter of the way round, hide something much bigger',true);},1600);}

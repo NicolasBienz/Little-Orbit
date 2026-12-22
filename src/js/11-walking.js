@@ -73,20 +73,35 @@ function fpCross(p0,p1,y){if(fillCross(p0,p1,y))return true;for(const[id,F]of LF
       const[u0,s0]=wallLocal(w,...a),[u1,s1]=wallLocal(w,...b);if(s0*s1>0||s0===s1)continue;const tt=s0/(s0-s1),along=u0+(u1-u0)*tt;
       if(along<-.08||along>1.08)continue;if(state.doors[k]&&openDoors.has(k)&&Math.abs(along-.5)<.26/wallLen(w))continue;return true;}}
   return false;}
-/* furniture blocks by its real outline: the item's own box (measured once from its model), plus your body's width */
-function itemPen(key,p){const o=objs.items.get(key);if(!o)return 0;o.updateMatrixWorld(true);
-  if(!o.userData.lbox){const inv=o.matrixWorld.clone().invert(),b=new THREE.Box3(),tb=new THREE.Box3();o.traverse(m=>{if(!m.isMesh||!m.geometry||m.userData.ink)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();tb.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld).applyMatrix4(inv);b.union(tb);});
-    const c=b.getCenter(new V3()),h=b.getSize(new V3()).multiplyScalar(.45);o.userData.lbox={c,h};}
-  const{c,h}=o.userData.lbox,q=p.clone().applyMatrix4(o.matrixWorld.clone().invert()),dx=Math.abs(q.x-c.x)-h.x,dz=Math.abs(q.z-c.z)-h.z,rb=.22;
-  if(h.x<.12&&h.z<.12)return 0;const out=Math.hypot(Math.max(dx,0),Math.max(dz,0)),inside=Math.min(Math.max(dx,dz),0);const dist=out>0?out:inside;return dist<rb?rb-dist+.005:0;}
+/* furniture blocks by its real outline: from above, the shape round everything solid in its model between your ankles and your head (16 half planes,
+   so slanted and round things aren't boxes). Not counted: ink shells, glows, glass-thin or invisible helpers. Measured once per kind and shape
+   (length of a stretched sofa, size...; again once its model has loaded), and nothing but what you see: your body adds .2 m */
+const HULL_NO=new Set(['pdirt','prock','pbrick','xhwy','xhwyramp','rkpark','cpark','ssafe','gtele','grunes','cspring','xledarch','flowers','wplant','stick','pebble','ctower','clight','cspot']),   /* walked on or through */
+  HULL_R={wreck:.6,pine:.26,apple:.24,ntree:.16,palm:.28,wheat:.45,sunflower:.45,carrot:.4,corn:.45,pumpkin:.5,cboard:.33};   /* only the trunk, the thick of the crop, the post: metres round the middle */
+const HULL_D=[...Array(16)].map((_,i)=>[Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)]);var HULLS=new Map();
+function itemHull(o,it){let n=0;o.traverse(m=>{if(m.isMesh)n++;});const U=o.userData,sig=[it.type,it.len||0,it.off||0,it.sz||1,it.pk||0,it.lot?1:0,n].join('|');if(U.hull&&U.hullSig===sig)return U.hull;U.hullSig=sig;let H=HULLS.get(sig);
+  if(!H){o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert(),s=new Float64Array(16).fill(-1e9),M=new THREE.Matrix4(),I=new THREE.Matrix4(),v=new V3();let any=false;
+    const solid=m=>{const x=Array.isArray(m)?m[0]:m;return x&&x.visible!==false&&x.colorWrite!==false&&x.blending!==THREE.AdditiveBlending&&!(x.transparent&&x.opacity<.35)&&!(x.side===THREE.BackSide)&&!(x.isShaderMaterial&&x.uniforms&&x.uniforms.uW);};
+    /* triangle by triangle, cut off at ankle and head height: a tall flat side counts even when all its corners are above or below that */
+    const add=(x,z)=>{any=true;for(let d=0;d<16;d++){const q=x*HULL_D[d][0]+z*HULL_D[d][1];if(q>s[d])s[d]=q;}},LO=.12,HI=1.6,A=new V3(),B=new V3(),C=new V3(),
+      edge=(p,q)=>{if(p.y>q.y)[p,q]=[q,p];if(q.y<LO||p.y>HI)return;for(const h of[Math.max(LO,p.y),Math.min(HI,q.y)]){const t=q.y-p.y<1e-6?0:(h-p.y)/(q.y-p.y);add(p.x+(q.x-p.x)*t,p.z+(q.z-p.z)*t);}};
+    const go=(m,vis)=>{vis=vis&&m.visible;if(m.isMesh&&vis&&m.geometry&&!m.userData.ink&&solid(m.material)){const P=m.geometry.attributes.position,X=m.geometry.index,T3=(X?X.count:P.count)/3,N=m.isInstancedMesh?m.count:1,st=Math.max(1,Math.floor(T3*N/40000));
+          for(let k=0;k<N;k++){M.multiplyMatrices(inv,m.matrixWorld);if(m.isInstancedMesh){m.getMatrixAt(k,I);M.multiply(I);}for(let i=0;i<T3;i+=st){const g=j=>X?X.getX(i*3+j):i*3+j;A.fromBufferAttribute(P,g(0)).applyMatrix4(M);B.fromBufferAttribute(P,g(1)).applyMatrix4(M);C.fromBufferAttribute(P,g(2)).applyMatrix4(M);edge(A,B);edge(B,C);edge(C,A);}}}
+      for(const c of m.children)go(c,vis);};const vis0=o.visible;o.visible=true;go(o,true);o.visible=vis0;
+    let r=0;for(const x of s)r=Math.max(r,x);H=any?{s,r}:null;if(HULLS.size>600)HULLS.clear();HULLS.set(sig,H);}
+  return U.hull=H;}
+const _hlq=new V3(),_hlm=new THREE.Matrix4();
+function itemPen(key,p){const o=objs.items.get(key),it=state.items[key];if(!o||!it||HULL_NO.has(it.type))return 0;if(o.parent)o.updateMatrixWorld(true);
+  _hlq.copy(p).applyMatrix4(_hlm.copy(o.matrixWorld).invert());const hr=HULL_R[it.type];if(hr){const d=Math.hypot(_hlq.x,_hlq.z)-hr;return d<.2?.205-d:0;}const H=itemHull(o,it);if(!H||H.r<.1)return 0;if(Math.hypot(_hlq.x,_hlq.z)>H.r*1.1+.3)return 0;let d=-1e9;for(let i=0;i<16;i++)d=Math.max(d,_hlq.x*HULL_D[i][0]+_hlq.z*HULL_D[i][1]-H.s[i]);return d<.2?.205-d:0;}
 function fpBlocked(d,y=-1e9){
   if(bridgeAt(d)!=null)return 0;let pen=0;
   {const cp=cavePen(d,y);if(cp>0)return cp;}
   {const tp=typeof cityPen==='function'?cityPen(d):0;if(tp>0)return tp;}/* the city planet's towers */
   {const sp=skyPen(d,y);if(sp>0)return sp;if(onSkyDeck(d,y))return 0;const fp2=fillPen(d,y);if(fp2>0)return fp2;}
   for(const[ik,it]of Object.entries(state.items)){if(it.lot||it.bp||BR[it.type]||it.type==='stick'||it.type==='pebble'||it.type==='wplant'||it.type==='hoverboard')continue;if(it.y!=null&&MW.on&&Math.abs(it.y-y)>3)continue;/* above or below you, in the mine */
-    if(it.type==='sofa2'){if(ik!==fp?.sit?.key&&y<itemTop(it)-.3){const ip=itemPen(ik,d.clone().multiplyScalar(R+(y>-1e8?y:groundH(d))+.3));if(ip>0)pen=Math.max(pen,ip);}continue;}const r=radOf(it.type)*.55,dd=new V3(...it.p).distanceTo(d)*R;
-    if(dd<r&&y<itemTop(it)-.3)pen=Math.max(pen,r-dd);}
+    /* things in the open block by their real outline too (12 m round them is as far as it's worth looking) */
+    if(ik===fp?.sit?.key||y>=itemTop(it)-.3)continue;if(Math.abs(it.p[0]*d.x+it.p[1]*d.y+it.p[2]*d.z)<.2)continue;const dx=it.p[0]-d.x,dy=it.p[1]-d.y,dz=it.p[2]-d.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz)*R;if(dd>4.5+(it.len||0)+Math.abs(it.off||0))continue;
+    const ip=itemPen(ik,d.clone().multiplyScalar(R+(y>-1e8?y:groundH(d))+.3));if(ip>pen)pen=ip;}
   if(pen>0)return pen;
   for(const[id,F]of LF){if(d.dot(F.c)<=.2)continue;const L=y<-1e8?lotLocal(F,d):lotAt(F,d,y);if(!L||Math.abs(L.X)>F.w*T/2+1||Math.abs(L.Z)>F.h*T/2+1)continue;const gi=L.X/T+F.w/2,gj=L.Z/T+F.h/2;
     /* storey measured from this lot's own floor (lots are sunk, so the planet's ground level means nothing here) */
@@ -95,7 +110,7 @@ function fpBlocked(d,y=-1e9){
     for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp||!hit((w.l||0)*WALL_H,(w.l||0)*WALL_H+WALL_H))continue;const[ax,off]=wallLocal(w,gi,gj),t=Math.max(0,Math.min(1,ax));
       const dist=Math.hypot((ax-t)*wallLen(w),off)*T;if(dist>.32)continue;if(state.doors[k]&&(openDoors.has(k)||state.doors[k].bp)&&Math.abs(ax-.5)<.24/wallLen(w))continue;return .33-dist;}
     {const sp=stairPen(F,id,gi,gj,ry);if(sp>0)return sp;}
-    for(const[ik,it]of Object.entries(state.items)){if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs||!hit((it.l||0)*WALL_H,(it.l||0)*WALL_H+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2)continue;}const ip=itemPen(ik,lp(F,gi,gj,(it.l||0)*WALL_H+.3));if(ip>0)return ip;}}
+    for(const[ik,it]of Object.entries(state.items)){if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs||!hit((it.l||0)*WALL_H,(it.l||0)*WALL_H+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2+(it.len||0)*1.2+Math.abs(it.off||0)*1.2)continue;}const ip=itemPen(ik,lp(F,gi,gj,(it.l||0)*WALL_H+.3));if(ip>0)return ip;}}
   return 0;}
 /* slide along the planet by a tangent vector (metres), unless that pushes you deeper into something */
 function fpNudge(v){const L=v.length();if(L<1e-6)return;const ax=new V3().crossVectors(fp.p,v).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,L/R),np=fp.p.clone().applyQuaternion(q).normalize();
@@ -105,7 +120,7 @@ function fpLook(mx,my){const k=.0025*SET.sens/100;fp.f.applyAxisAngle(fp.p,-mx*k
   if(fp.sit&&!fp.tp){const a=sitLookYaw();if(Math.abs(a)>Math.PI/2)fp.f.copy(fp.sit.f).applyAxisAngle(fp.p,Math.sign(a)*Math.PI/2).normalize();}}
 /* how far the look is turned from the way the sofa faces, + to the left */
 function sitLookYaw(){const f=fp.sit.f,l=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return Math.atan2(new V3().crossVectors(f,l).dot(fp.p),f.dot(l));}
-function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((NEED.use?.t??9)<.6&&(fp.sit.bed||fp.sit.bath)))sofaStand();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED:fp.swim?1.7*(skillHas('e1')?1.5:1)*Math.max(.3,Math.cos(fp.pitch)):(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,6*(skillHas('e2')?1.25:1)):3)*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
+function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((NEED.use?.t??9)<.6&&(fp.sit.bed||fp.sit.bath)))sofaStand();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED:fp.swim?1.7*(skillHas('e1')?1.5:1)*Math.max(.3,Math.cos(fp.pitch)):(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,6*(skillHas('e2')?1.25:1)):3)*(fp.board?1:buffMul('speed'))*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
   const mv=new V3().addScaledVector(fp.f,fw).addScaledVector(right,st).normalize().multiplyScalar(sp);
   const tryMove=m=>{if(m.lengthSq()<1e-10)return false;const q=new THREE.Quaternion().setFromAxisAngle(new V3().crossVectors(fp.p,m).normalize(),m.length()/R),np=fp.p.clone().applyQuaternion(q).normalize();
     if(fpCross(fp.p,np,fp.y))return false;
@@ -179,7 +194,7 @@ function togglePerson(){if(!fp)return;
   else if(fp.tp&&!fp.front)fp.tp=false;else if(!fp.tp){fp.tp=true;fp.front=true;}else fp.front=false;
   if(!fp.inRocket){SET.view=!fp.tp?'first':fp.front?'front':'third';saveSet();}lastP.copy(fp.p);
   toast(!fp.tp?'First person':fp.front?'Third person · front':'Third person · behind',true);}
-function fpInteract(how){if(dlg){advanceDlg();return;}if(NEED.trip)return;if(how==='click'&&heldItem()==='food'&&!fp.inRocket&&!fp.sit&&needEat())return;if(how==='key'&&!fp.inRocket&&!fp.board&&needUse())return;if(how==='key'&&!fp.inRocket&&petHello())return;if(how==='click'&&toolClick())return;if(how==='click'&&typeof bossMelee==='function'&&bossMelee())return;if(how==='key'&&!fp.inRocket&&typeof mshopNear==='function'){const sh=mshopNear();if(sh){mshopOpen(sh[1].shop||0);return;}}if(how==='key'&&!fp.inRocket){const tk=teleNear();if(tk){teleGo(tk);return;}}if(how==='key'&&!fp.inRocket&&typeof mzChestNear==='function'&&mzChestNear()){mzChestOpen();return;}if(how==='key'&&!fp.inRocket){const db=drillBoxNear();if(db){drillBoxOpen(db);return;}const sk=swissNear();if(sk){swissOpen(sk);return;}}if(how==='key'&&!fp.inRocket){const jk=jbNear();if(jk){jbPick(jk);return;}}if(how==='key'&&!fp.inRocket){const fx=facNear();if(fx){facOpen(fx);return;}}if(how==='key'&&fp.sit){sofaStand();return;}if(how==='key'&&fp.board){boardOff();return;}if(how==='key'&&!fp.inRocket&&!fp.swim){const b=boardNear();if(b){boardPick(b);return;}}if(how==='key'&&!fp.inRocket&&storeSignNear())return;if(how==='key'&&monkeyNear()){toast(`${MONKEY.name} doesn't follow orders`);return;}if(how==='key'&&!fp.inRocket){const s=sofaSeatAt();if(s){sofaSit(s);return;}}if(pickLeaf())return;aimCenter();if(npcAt(5))return npcTalk();
+function fpInteract(how){if(dlg){advanceDlg();return;}if(NEED.trip)return;if(VIT.down)return;if(how==='click'&&!fp.inRocket&&!fp.sit){const hk=heldItem();if(hk==='food'?needEat():hk&&(USE[hk]||ARMORS[hk])&&useItem(hk))return;}if(how==='key'&&!fp.inRocket&&!fp.board&&needUse())return;if(how==='key'&&!fp.inRocket&&petHello())return;if(how==='click'&&toolClick())return;if(how==='click'&&typeof bossMelee==='function'&&bossMelee())return;if(how==='key'&&!fp.inRocket&&typeof mshopNear==='function'){const sh=mshopNear();if(sh){mshopOpen(sh[1].shop||0);return;}}if(how==='key'&&!fp.inRocket){const tk=teleNear();if(tk){teleGo(tk);return;}}if(how==='key'&&!fp.inRocket&&typeof mzChestNear==='function'&&mzChestNear()){mzChestOpen();return;}if(how==='key'&&!fp.inRocket){const db=drillBoxNear();if(db){drillBoxOpen(db);return;}const sk=swissNear();if(sk){swissOpen(sk);return;}}if(how==='key'&&!fp.inRocket){const jk=jbNear();if(jk){jbPick(jk);return;}}if(how==='key'&&!fp.inRocket){const fx=facNear();if(fx){facOpen(fx);return;}}if(how==='key'&&fp.sit){sofaStand();return;}if(how==='key'&&fp.board){boardOff();return;}if(how==='key'&&!fp.inRocket&&!fp.swim){const b=boardNear();if(b){boardPick(b);return;}}if(how==='key'&&!fp.inRocket&&storeSignNear())return;if(how==='key'&&monkeyNear()){toast(`${MONKEY.name} doesn't follow orders`);return;}if(how==='key'&&!fp.inRocket){const s=sofaSeatAt();if(s){sofaSit(s);return;}}if(pickLeaf())return;aimCenter();if(npcAt(5))return npcTalk();
   /* a rocket bobbing on the water: haul it in from anywhere you can see it */
   if(how==='key'){const fr=farRocket();if(fr&&fr.it.float)return towRocket(fr.k);}if(alienAt(5))return alienSay();const B=bpAt(5);if(!B){const F=fishAt(6);if(F)return spearFish(F);}if(B)return deposit(B);const r=ripeAt(4.5);if(r)return harvest(r);
   {const dr=fpDoorAt(5);if(dr){clickDoor(dr);return;}}

@@ -274,4 +274,5 @@ for(const[k,id]of[['vol','Vol'],['music','Mus'],['sfx','Sfx']])$('s'+id).oninput
 $('sFov').oninput=e=>{SET.fov=+e.target.value;saveSet();showSet();};
 $('sFovL').oninput=e=>{SET.fovLot=+e.target.value;saveSet();showSet();};
 $('sSens').oninput=e=>{SET.sens=+e.target.value;saveSet();showSet();};
+$('sOrb').checked=!!SET.orbits;$('sOrb').onchange=e=>{SET.orbits=e.target.checked;saveSet();};
 $('sHex').onchange=e=>{SET.hex=e.target.checked;saveSet();hexRefresh();};

@@ -94,6 +94,11 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 12q3 rocket parking lot ('rkpark', build mode → Rockets room): one per planet (`onePerPlanet`), open ground only (`freeOnly`), `rec.bays`
   size `rec.pk` from `RKP_SIZES` (1×1 … 6×6, the user's list; mouse wheel while placing `rkpWheel`, slider in its menu), goes over wild things and clears them (`rkpFits`, `rkpClearNature`), never over water, deck bent to the planet. `rkparkBay(st)` → first bay with no other rocket
   (`rec.rocketOf` items) in it; `startFlight` lands there (`flight.bay`, `landF`), else the usual dry spot. `radRec` sizes it from the bay count
+- 12q7 health, buffs, things to use (`VIT` state; `hurt(dmg,{big})`, `heal`, `hpMax()`; at 0 `hpDown` = cartoon iris, wake at the landing spot; `BUFFS`, `buffAdd(id,secs)`, `buffList()`, `buffMul('speed'|'dmg'|'take'|
+  'jump'|'notice'|'loot')`; `useItem(id)`, `VIT.use`; `lootGive`/`lootCard`; item drawings are inline SVG in `ICON`). 12q8 quests under the map (`QUESTS`), buffs in the inventory (`ivBuffs`), crafting search (`CSR`).
+  XP: `xpNeed` = 100+50L+6L² (`xpFix` carries old saves over), `xpKill(n)`. Only tools go to the hotbar by themselves (`HOT_TOOLS`)
+- Hitboxes: `itemPen` (11) uses the model's real outline between ankle and head (`itemHull`, 16 half planes, cached by type/length/size); `HULL_NO` = walk through, `HULL_R` = trunk radius.
+  Creature noises go through `hearK(point, reach)` (12z): 1 beside you, 0 past reach
 - 12r alien's whistled tune; his pose (`alienPose`, called at the end of alienUpdate): the head turns on the neck (`uHeadM`, pivot (0,.36,.02),
   looks round in flicks, drifts, cocks, follows the camera within 5.5 m) and each arm swings from its shoulder (`uArmRM`/`uArmLM`, capsule weights
   `apArm` in `AP_GLSL`, normals turned too). Arms point along directions (`tgt`, right-arm x; the left mirrors) for idle/walk/whistle/groom/sit-up/
@@ -231,7 +236,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   on skin-green texels: mottling, fine pores, rim and thin-part glow, saturated shadow fill).
 - 13d orbits: every world circles one sun (`ORB.S`) on its own ring in one flat plane, inner to outer `ORB_ORDER` (home, pip, nhome, noir, mining,
   sparta, store, maze), rings spaced by world radius `ORB_R` + `ORB_GAP` (New Home's ring kept even before it exists), innermost period `ORB_T0`, period ∝ r^1.5,
-  `ORB_LINES` true draws the rings (off: the user checks them from photos), real clock `orbNow` and spins on a tilted axis (`orbSpin`, `ORB_SPIN` periods). `posOf(id)` = `orbRel` (relative to the world you're on, which
+  Settings `SET.orbits` draws the rings (`orbLinesTick`), real clock `orbNow` and spins on a tilted axis (`orbSpin`, `ORB_SPIN` periods). `posOf(id)` = `orbRel` (relative to the world you're on, which
   stays at the centre). Far copies (`buildMini(st,cull,face)`) are built only on the side facing you (`MINI_CULL` -.45 past the edge, content in
   `g.userData.cont` via the `miniContent` generator inside `miniCtx`); `orbTick` rebuilds one a few things per frame once `orbFace` turns
   `ORB_REB` away. Sky snapshots retaken every `MINI_EVERY` (20 s, per-world timers), `impPose` keeps them on the moving world. Lite city skylines

@@ -17,10 +17,10 @@
    - His eyes are his weak spot: a melee hit (left click within BOSS_REACH, with any tool or a bare fist) shuts one for good
      and his head butts you away, off the stairs, so you climb again. All eight shut: he roars, his hands drop, he sinks
      into the clouds and they blow away; gold, crystals and XP.
-   - You have BOSS_HP hearts in his hall (shown under his health bar, 13l). At none you're knocked out and wake outside his front door with full
+   - His fists cost you BOSS_SLAM health each (12q7). With none left you're knocked out and wake outside his front door with full
      hearts; the eyes you shut stay shut. */
-var BOSS_S=50,BOSS_ROOM=27,BOSS_WALL=31,BOSS_HC=16,BOSS_HP=5,BOSS_REACH=3.6,BOSS_REACH_PLAN=2.7,BOSS_STEP=.8,BOSS_CLOUD_R=6.6;
-var BOSS={tpl:null,g:null,live:false,st:null,pend:null,mode:'sleep',t:0,hands:[],eyes:[],hp:BOSS_HP,inv:0,fling:null,shake:0,fx:[],done:false};
+var BOSS_S=50,BOSS_ROOM=27,BOSS_WALL=31,BOSS_HC=16,BOSS_SLAM=30,BOSS_REACH=3.6,BOSS_REACH_PLAN=2.7,BOSS_STEP=.8,BOSS_CLOUD_R=6.6;
+var BOSS={tpl:null,g:null,live:false,st:null,pend:null,mode:'sleep',t:0,hands:[],eyes:[],inv:0,fling:null,shake:0,fx:[],done:false};
 const _bA=new THREE.Vector3(),_bB=new THREE.Vector3(),_bC=new THREE.Vector3(),_bM=new THREE.Matrix4(),_bQ=new THREE.Quaternion(),_bY=new THREE.Vector3(0,1,0);
 const bossSm=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k);};
 /* ---- the model ---- */
@@ -73,12 +73,12 @@ function bossCloudMats(){if(BOSS_CM)return BOSS_CM;const body=new THREE.MeshToon
   BOSS_CM={body,ink,geos:[cloudGeo(4),cloudGeo(5),cloudGeo(6)]};return BOSS_CM;}
 /* ---- building him in his hall ---- */
 function bossClear(){if(BOSS.g&&BOSS.g.parent)BOSS.g.parent.remove(BOSS.g);for(const f of BOSS.fx)if(f.o.parent)f.o.parent.remove(f.o);BOSS.fx=[];BOSS.g=null;BOSS.live=false;BOSS.st=null;BOSS.pend=null;BOSS.hands=[];BOSS.eyes=[];
-  BOSS.fling=null;BOSS.mode='sleep';BOSS.done=false;BOSS.hp=BOSS_HP;}
+  BOSS.fling=null;BOSS.mode='sleep';BOSS.done=false;}
 function bossSetup(st){bossClear();if(!st||!st.mzBoss)return;if(!BOSS.tpl){BOSS.pend=st;return;}const T=BOSS.tpl,S=BOSS_S;
   const C=new THREE.Vector3(...st.mzBoss).normalize();let F=null;const D=(MZ.doors||[])[0];
   if(D){F=mzCellDir(D.n);F.addScaledVector(C,-F.dot(C));}if(!F||F.lengthSq()<1e-8)F=basisAt(C)[0].clone();F.normalize();const X=new THREE.Vector3().crossVectors(C,F).normalize();
   const g=new THREE.Group();g.matrixAutoUpdate=false;g.matrix.makeBasis(X,C,F).setPosition(C.clone().multiplyScalar(R));g.matrixWorld.copy(g.matrix);
-  Object.assign(BOSS,{g,st,C,F,X,live:true,gone:false,paid:0,koT:0,koMove:0,compiled:0,t0:null,mode:'sleep',t:0,hp:BOSS_HP,inv:0,fling:null,done:false,dead:0,roar:null,lunge:0,atkT:4,roarT:9,shake:0});
+  Object.assign(BOSS,{g,st,C,F,X,live:true,gone:false,paid:0,koT:0,koMove:0,compiled:0,t0:null,mode:'sleep',t:0,inv:0,fling:null,done:false,dead:0,roar:null,lunge:0,atkT:4,roarT:9,shake:0});
   const skin=new THREE.MeshToonMaterial({color:new THREE.Color('#c72a1d'),gradientMap:toonGrad}),ink=bossInk(false);
   /* the head, teeth, the two thin arcs and the drool, in model units under a pivot at the head's centre */
   const piv=new THREE.Group();piv.position.set(0,BOSS_HC,0);g.add(piv);const hm=new THREE.Group();hm.scale.setScalar(S);hm.position.copy(T.hc).multiplyScalar(-S);piv.add(hm);
@@ -240,19 +240,19 @@ function bossStartAttack(me){const B=BOSS;if(B.hands.filter(h=>h.atk).length>=(B
   const ty=me.y>.5?me.y:0;h.atk={ph:'grow',t:0,tx,tz,ty};
   const rad=Math.max(h.t.ext[0],h.t.ext[2])*h.s*1.75*.85+.6;h.atk.rad=rad;bossRing(tx,ty,tz,rad,h);bossSnd('wind');}
 function bossImpact(h){const B=BOSS,A=h.atk,me=bossMe();bossSnd('slam');B.shake=Math.max(B.shake,.5);bossWave(A.tx,A.ty,A.tz,A.rad);
-  if(me&&!B.dead&&B.inv<=0&&Math.hypot(me.x-A.tx,me.z-A.tz)<A.rad&&Math.abs(me.y-A.ty)<2.4){B.hp--;needHurt(true);B.inv=1.4;B.shake=1;
+  if(me&&!B.dead&&B.inv<=0&&Math.hypot(me.x-A.tx,me.z-A.tz)<A.rad&&Math.abs(me.y-A.ty)<2.4){B.inv=1.4;B.shake=1;
     const away=new THREE.Vector3(me.x-A.tx,0,me.z-A.tz);if(away.lengthSq()<1e-4)away.set(1,0,0);away.normalize();bossFling(away,9,5);
     try{tone(180,70,.3,'sawtooth',.1);}catch(e){}
-    if(B.hp<=0)bossKO();else toast(`💥 Smashed! ${'❤️'.repeat(B.hp)}${'🖤'.repeat(BOSS_HP-B.hp)}`);}}
+    hurt(BOSS_SLAM,{big:true,inv:1.2});}}   /* at no health left, hurt() calls bossKO */
 /* thrown: dir in his frame (horizontal), speed, upward speed */
 function bossFling(dirL,v,vy){const B=BOSS,W=_bA.copy(B.X).multiplyScalar(dirL.x).addScaledVector(B.F,dirL.z);W.addScaledVector(fp.p,-W.dot(fp.p));if(W.lengthSq()<1e-8)return;
   B.fling={dir:W.normalize().clone(),v,t:0};fp.vy=Math.max(fp.vy||0,vy);fp.dj=1;fp.wr=null;}
 function bossKO(){const B=BOSS;B.koT=1.5;toast('😵 Knocked out! You come to outside his hall',false);$('fade').style.opacity=1;B.fling=null;B.mode='sleep';
   for(const h of B.hands)if(h.atk&&h.atk.ph!=='back'){h.atk.ph='back';h.atk.t=0;h.atk.x0=h.L.x;h.atk.c0=h.L.y;h.atk.z0=h.L.z;}
   B.koMove=1;}
-/* a moment after a knock-out (game time, so it keeps step with the frames): you wake outside his front door, hearts full */
+/* a moment after a knock-out (game time, so it keeps step with the frames): you wake outside his front door, most of your health back */
 function bossKOMove(){const B=BOSS;B.koMove=0;const D=(MZ.doors||[])[0];if(fp&&D){fp.p.copy(mzCellDir(D.n));const t=mzCellDir(D.c).sub(fp.p);t.addScaledVector(fp.p,-t.dot(fp.p));if(t.lengthSq()>1e-10)fp.f.copy(t.normalize());fp.y=groundH(fp.p);fp.vy=0;}
-  B.hp=BOSS_HP;B.inv=2;B.fling=null;$('fade').style.opacity=0;}
+  profile.hp=Math.round(hpMax()*.75);VIT.inv=2.5;B.inv=2;B.fling=null;$('fade').style.opacity=0;}
 /* a melee swing at one of his eyes (left click bare-handed, or where an axe or pickaxe stroke ends, toolImpact in 12c): of the open eyes within reach of your chest, the one you're looking at
    (closest to the middle of the view), or else the nearest */
 function bossMelee(swung){const B=BOSS;if(!B.live||!B.g||B.dead||!fp||fp.inRocket)return false;const chest=fp.p.clone().multiplyScalar(R+fp.y+1.15),look=new THREE.Vector3();camera.getWorldDirection(look);let best=null,bs=1e9;
@@ -271,8 +271,7 @@ function bossDie(){const B=BOSS;needKill(true);B.dead=.001;B.roar={t:0,d:3,k:1};
   toast('👁️ The last eye shuts! The Red Monster is beaten',true);
 }
 /* the reward, once he's sunk into his clouds */
-function bossPay(){const B=BOSS;B.paid=1;const r=profile.res;r.gold=(r.gold||0)+40;r.crystal=(r.crystal||0)+20;r.iron=(r.iron||0)+25;saveProfile();try{renderInv();}catch(e){}try{xpGain(350);}catch(e){}try{sample('celebration-popper',{g:.8});}catch(e){}
-  toast('🏆 You beat the Red Monster! +40 gold nuggets, +20 crystals, +25 iron ore',true);}
+function bossPay(){const B=BOSS;B.paid=1;bossBeaten('maze');const o={credits:15000,gold:40,crystal:20,iron:25,starmetal:8,adrenaline:1},k=buffMul('loot');for(const q in o)o[q]*=k;lootGive(o);xpGain(2500);lootCard('You beat the Red Monster!',o,2500);try{sample('celebration-popper',{g:.8});}catch(e){}}
 /* ---- effects: the warning ring, the shock wave, the POW, sounds ---- */
 function bossFrame(o,x,y,z){/* lay a flat thing on the ground (his frame) at x,z, y metres up */const W=bossWorld(x,y,z),L=bossToLocal(W),up=W.clone().normalize();
   o.position.copy(L);_bQ.setFromUnitVectors(_bY,_bA.set(up.dot(BOSS.X),up.dot(BOSS.C),up.dot(BOSS.F)).normalize());o.quaternion.copy(_bQ);}

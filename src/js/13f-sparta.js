@@ -85,7 +85,7 @@ function spClear(){if(SP.g){scene.remove(SP.g);}SP.g=null;for(const E of SP.list
 function spHit(E,o){if(E.dead)return;E.hp-=o.dmg||1;E.flash=1;if(o.dir){const t=o.dir.clone().addScaledVector(E.p,-o.dir.dot(E.p));if(t.lengthSq()>1e-6)spMove(E,t.normalize(),E.boss?.25:.7);}
   try{tone(E.boss?140:220,E.boss?90:150,.12,'square',.05);}catch(e){}
   if(E.hp<=0){needKill(E.boss);E.dead=true;E.fall=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);
-    if(E.boss){toast('🏆 You beat the Spartan champion!',true);try{[392,523,659,784].forEach((f,i)=>tone(f,f,.18,'square',.06,i*.12));}catch(e){}}
+    if(!E.boss)xpKill(12);if(E.boss){bossBeaten('sparta');setTimeout(()=>{const o={credits:6000,gold:12,crystal:8,starmetal:3},k=buffMul('loot');for(const q in o)o[q]*=k;lootGive(o);xpGain(900);lootCard('You beat the Spartan Champion!',o,900);},1100);try{[392,523,659,784].forEach((f,i)=>tone(f,f,.18,'square',.06,i*.12));}catch(e){}}
     else SP.respawn.push(performance.now()/1000+40);}}
 /* move along the ground by a distance in metres, keeping off the plaza and out of deep water */
 function spMove(E,dir,dist){const ax=new THREE.Vector3().crossVectors(E.p,dir).normalize(),np=E.p.clone().applyAxisAngle(ax,dist/R).normalize();
@@ -115,5 +115,5 @@ function spPose(E,dt,speed){const m=E.m,U=m.userData,up=E.p;m.position.copy(up).
   if(E.flash>0){E.flash=Math.max(0,E.flash-dt*4);}const fs=1+.18*Math.sin(E.flash*9)*E.flash;U.body.scale.set(fs,2-fs,fs);}
 /* an enemy reaches you: you're knocked back and up */
 function spBonk(E,me){const away=me.clone().sub(E.p);away.addScaledVector(me,-away.dot(me));if(away.lengthSq()<1e-8)return;away.normalize();
-  const ax=new THREE.Vector3().crossVectors(me,away).normalize();fp.p.applyAxisAngle(ax,(E.boss?3.2:1.6)/R).normalize();fp.vy=Math.max(fp.vy||0,E.boss?6:4);needHurt(E.boss);
+  const ax=new THREE.Vector3().crossVectors(me,away).normalize();fp.p.applyAxisAngle(ax,(E.boss?3.2:1.6)/R).normalize();fp.vy=Math.max(fp.vy||0,E.boss?6:4);hurt(E.boss?24:9,{big:E.boss});
   try{tone(180,90,.18,'sawtooth',.08);}catch(e){}toast(E.boss?'💥 The champion sends you flying!':'💢 Ouch!');}

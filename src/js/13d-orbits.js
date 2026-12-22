@@ -19,11 +19,11 @@ function orbAll(){const key=ORB_ORDER.map(id=>orbBase(id)?id:'-').join('|');if(O
     /* start positions spread round by the golden angle, so they begin on different sides of the sun */
     L[id]={r,ph:i*2.39996323+.7,y:0,T:ORB_T0*Math.pow(r/ORB_R0,1.5),spinT:ORB_SPIN[id]||480,ax,s0:Math.abs(h)*6.283};});
   ORB.list=L;ORB.key=key;return L;}
-/* the rings drawn as lines (off unless ORB_LINES): for checking the layout */
-var ORB_LINES=false,ORB_LG=null;
-function orbLinesTick(){if(!ORB_LINES){if(ORB_LG)ORB_LG.visible=false;return;}
-  if(!ORB_LG){ORB_LG=new THREE.Group();for(const o of Object.values(orbAll())){const pts=[];for(let k=0;k<=256;k++){const a=k/256*Math.PI*2;pts.push(new V3(o.r*Math.cos(a),o.y,o.r*Math.sin(a)));}
-      const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.85,fog:false}));l.frustumCulled=false;ORB_LG.add(l);}scene.add(ORB_LG);}
+/* Settings → 'Show the orbit of every planet': the real circles the worlds travel on (orbAll), each in its planet's colour */
+var ORB_LG=null,ORB_LK='';
+function orbLinesTick(){const on=!!SET.orbits;if(!on){if(ORB_LG)ORB_LG.visible=false;return;}orbAll();
+  if(!ORB_LG||ORB_LK!==ORB.key){if(ORB_LG)scene.remove(ORB_LG);ORB_LK=ORB.key;ORB_LG=new THREE.Group();for(const[id,o]of Object.entries(orbAll())){const pts=[];for(let k=0;k<=720;k++){const a=k/360*Math.PI;pts.push(new V3(o.r*Math.cos(a),o.y,o.r*Math.sin(a)));}
+      const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:(typeof WORLD_DOT!=='undefined'&&WORLD_DOT[id]||['#ffffff'])[0],transparent:true,opacity:.9,depthWrite:false,fog:false,toneMapped:false}));l.frustumCulled=false;l.raycast=()=>{};ORB_LG.add(l);}scene.add(ORB_LG);}
   ORB_LG.visible=true;let cur='home';try{cur=here();}catch(e){}ORB_LG.position.copy(ORB.S).sub(orbPos(cur));}
 function orbPos(id,t=orbNow()){const o=orbAll()[id];if(!o)return ORB.S.clone();const a=o.ph+2*Math.PI*t/o.T;return new V3(ORB.S.x+o.r*Math.cos(a),ORB.S.y+o.y,ORB.S.z+o.r*Math.sin(a));}
 function orbRel(id,t=orbNow()){let cur='home';try{cur=here();}catch(e){}if(id===cur)return new V3();return orbPos(id,t).sub(orbPos(cur,t));}

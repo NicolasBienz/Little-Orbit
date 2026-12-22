@@ -15,17 +15,17 @@ var NEED={st:null,wait:0,tired:false,trip:null,tripIn:0,eat:null,said:{},save:0,
 function needs(){const n=profile.needs||(profile.needs={});for(const[k]of NEED_DEF)if(!isFinite(n[k]))n[k]=100;return n;}
 function needAdd(k,v){const n=needs();n[k]=Math.max(0,Math.min(100,n[k]+v));}
 /* how much further away enemies notice you: ×1 while you're clean enough, up to ×1.8 filthy */
-function needNotice(){return 1+.8*Math.max(0,1-needs().wash/50);}
+function needNotice(){return(buffOn('adrenaline')?1:1+.8*Math.max(0,1-needs().wash/50))*buffMul('notice');}
 /* for the social interactions to come: how well people take to you, 1 (clean) down to .4 (filthy) */
 function needSocial(){return .4+.6*Math.min(1,needs().wash/50);}
 function needHurt(big){needAdd('cozy',big?-12:-6);needAdd('wash',big?-9:-5);needPop(['cozy','wash']);}
 function needKill(big){needAdd('cozy',big?-12:-3);needAdd('wash',big?-15:-4);needPop(['cozy','wash']);}
 /* ---- stamina ---- */
-const staMax=()=>35+65*needs().rest/100;
-function staUse(v){if(NEED.st==null)NEED.st=staMax();NEED.st=Math.max(0,NEED.st-v);NEED.wait=.7;if(NEED.st<=0)NEED.tired=true;}
+const staMax=()=>buffOn('adrenaline')?100:35+65*needs().rest/100;
+function staUse(v){if(buffOn('adrenaline')){NEED.st=staMax();NEED.tired=false;return;}if(NEED.st==null)NEED.st=staMax();NEED.st=Math.max(0,NEED.st-v);NEED.wait=.7;if(NEED.st<=0)NEED.tired=true;}
 /* one swing of a melee weapon; false when he's too worn out */
 function needSwing(){if(NEED.st==null)NEED.st=staMax();if(NEED.st<8){NEED.wait=Math.max(NEED.wait,.3);staShake();const t=performance.now();if(t-(NEED.saidT||0)>2500){NEED.saidT=t;toast('Out of breath · wait a moment');}return false;}staUse(8);return true;}
-function needRunOK(){return!NEED.tired&&!NEED.trip;}
+function needRunOK(){return(!NEED.tired||buffOn('adrenaline'))&&!NEED.trip;}
 function staShake(){const e=$('stam');if(e){e.classList.remove('no');void e.offsetWidth;e.classList.add('no');}}
 /* ---- eating ---- */
 function needEat(){const r=profile.res;if(!((r.food||0)>0)||NEED.eat)return false;if(needs().food>=99){toast('You\'re full',true);return true;}
@@ -45,7 +45,7 @@ function needGetUp(){const S=fp.sit,B=NEED.back;fp.sit=null;NEED.use=null;NEED.b
 /* ---- tripping ---- */
 const TRIP_T=1;
 function needTrip(){if(!fp||NEED.trip)return;NEED.trip={t:0,dir:fp.f.clone(),v:Math.min(6,(WRA.hv?WRA.hv.length():3)),thud:false};try{tone(420,190,.16,'triangle',.1);}catch(e){}}
-function needTripTick(dt){const X=NEED.trip;X.t+=dt;if(!fp||fp.swim||fp.inRocket||fp.board||flight){NEED.trip=null;return;}
+function needTripTick(dt){const X=NEED.trip;X.t+=dt;if(X.hold&&X.t>X.hold)X.t=X.hold;/* knocked out: he stays down (12q7) */if(!fp||fp.swim||fp.inRocket||fp.board||flight){NEED.trip=null;return;}
   if(X.t<.3){const d=X.dir.addScaledVector(fp.p,-X.dir.dot(fp.p)).normalize();fpNudge(d.clone().multiplyScalar(X.v*(1-X.t/.3)*.6*dt));}
   if(!X.thud&&X.t>.27){X.thud=true;try{noise(.16,260,.8,.5,'lowpass');tone(120,60,.16,'sine',.25);}catch(e){}const up=fp.p,g=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(X.dir,.55);for(let i=0;i<3;i++)lwPuff(g.clone().add(new V3().randomDirection().multiplyScalar(.25)),up,X.dir,.09);}
   if(X.t>=TRIP_T)NEED.trip=null;}
@@ -68,7 +68,7 @@ function needTick(dt){needHud(dt);needFlies(dt);needZ(dt);if(!state||!profile)re
   if(fp.swim)needAdd('wash',5*dt);
   if(NEED.use){NEED.use.t+=dt;if(NEED.use.k==='sink'&&NEED.use.t>1)NEED.use=null;else if(!S&&NEED.use&&NEED.use.k!=='sink')NEED.use=null;}
   /* uncomfortable: a trip every one to two minutes, on foot and moving */
-  if(n.cozy<NEED_LOW){if(!(NEED.tripIn>0))NEED.tripIn=60+60*Math.random();NEED.tripIn-=dt;
+  if(n.cozy<NEED_LOW&&!buffOn('adrenaline')){if(!(NEED.tripIn>0))NEED.tripIn=60+60*Math.random();NEED.tripIn-=dt;
     if(NEED.tripIn<=0){const mv=WRA.hv&&WRA.hv.length()>1;if(mv&&!fp.jy&&!S&&!fp.swim&&!fp.board&&!fp.inRocket&&!fp.dive&&!fp.wr&&!fp.roll){needTrip();NEED.tripIn=0;}else NEED.tripIn=.2;}}else NEED.tripIn=0;
   /* a word the first time each one runs low (and again after it has been fine) */
   const say={food:'You\'re hungry · hold food and click to eat · stamina comes back slowly',wash:'You smell · swim, wash or have a bath · enemies notice you from further away',rest:'You\'re tired · sleep in a bed · your stamina bar is shrinking',cozy:'You\'re uncomfortable · sit down or sleep · you\'ll start tripping over your own feet'};

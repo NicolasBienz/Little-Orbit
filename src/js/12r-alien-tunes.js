@@ -99,7 +99,7 @@ function alienTunes(dt){const a=typeof alien!=='undefined'&&alien;if(!a||!a.visi
   if(AT.on<=0){AT.quiet=(AT.quiet||0)+dt;if(AT.quiet>10){AT.step=0;AT.nextNote=0;}return;}AT.quiet=0;
   AT.beat+=dt/AT_BEAT;AT.U.uNod.value=AT.beat;
   /* how loud: fades out by 14 m from the camera */
-  const dist=camera.getWorldPosition(new V3()).distanceTo(p),vol=.07*Math.pow(Math.max(0,1-dist/14),2)*AT.on;
+  const vol=.075*hearK(p,13)*AT.on;
   AT.nextNote-=dt;if(AT.nextNote<=0&&(moving||AT.on>.35)){const[n,len]=AT_TUNE[AT.step%AT_TUNE.length];AT.step++;const dur=len*AT_BEAT;AT.nextNote=dur;
     if(n!=null){whistle(783.99*Math.pow(2,n/12),dur*.92,vol);
       /* a note floats up off him every so often */

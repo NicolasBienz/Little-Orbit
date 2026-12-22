@@ -62,7 +62,7 @@ function swissOut(){const rec=state.items[SWK.open];if(!rec||profile.marmot)retu
 addEventListener('keydown',e=>{const el=$('swissKit');if(!el||el.hidden)return;if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();swissClose();}else if(e.code==='KeyE'){e.preventDefault();e.stopImmediatePropagation();swissFree();}},true);
 /* the yodels: a real voice singing, chest notes breaking into head voice, with the valley answering (sounds/yodel-1..3, tools/yodel).
    While he sings his mouth follows the recording's loudness (marmotLips) */
-function swissYodel(g=1,which){const n='yodel-'+(which||1+Math.floor(Math.random()*3));try{const A=audio();if(!A||!SET.vol)return;const b=smpLoad(n);const go=()=>{const buf=SMP.buf[n];if(!buf)return;sample(n,{g:.55*g});MARMOT.sing={b:buf,t0:A.currentTime,A,end:Math.max(1,buf.duration-2.2)};};if(b)go();else if(SMP.wait[n])SMP.wait[n].then(go);}catch(e){}}
+function swissYodel(g=1,which){const n='yodel-'+(which||1+Math.floor(Math.random()*3));try{const A=audio();if(!A||!SET.vol)return;const b=smpLoad(n);const go=()=>{const buf=SMP.buf[n];if(!buf)return;const S=sample(n,{g:.55*g});MARMOT.sing={S,near:!!(MARMOT.g&&!SWK.open),b:buf,t0:A.currentTime,A,end:Math.max(1,buf.duration-2.2)};};if(b)go();else if(SMP.wait[n])SMP.wait[n].then(go);}catch(e){}}
 function marmotLips(dt){const S=MARMOT.sing;if(!S){MARMOT.mouth=0;return;}const t=S.A.currentTime-S.t0;if(t>S.end){MARMOT.sing=null;MARMOT.mouth=0;return;}
   const d=S.b.getChannelData(0),i=Math.floor(t*S.b.sampleRate),n=Math.floor(S.b.sampleRate*.02);let q=0;for(let k=0;k<n;k+=4)q+=(d[i+k]||0)**2;q=Math.min(1,Math.sqrt(q/(n/4))*4.2);MARMOT.mouth+=(q-MARMOT.mouth)*Math.min(1,dt*28);}
 /* ---- the free marmot, out on his planet ---- */
@@ -83,6 +83,7 @@ function marmotSpawn(){const M=profile.marmot;if(MARMOT.g){scene.remove(MARMOT.g
   MARMOT.p=new V3(...M.p).normalize();MARMOT.home=M.home?new V3(...M.home).normalize():MARMOT.p.clone();MARMOT.f=basisAt(MARMOT.p)[0].clone();MARMOT.goal=null;MARMOT.y=fpGround(MARMOT.p,(M.h??groundH(MARMOT.p))+.3);}
 /* can he take this step? Not into walls, furniture, trees or the rocket, not into water, not off a ledge */
 function marmotFree(a,b,y){if(waterDist(b)<.3&&fpGround(b,y+.1)<.05)return false;if(fpCross(a,b,y))return false;const p=fpBlocked(b,y);if(p>0&&p>=fpBlocked(a,y)-1e-4)return false;return y-fpGround(b,y+.05)<.9;}
+var MARMOT_HEAR=13;
 function marmotTick(dt){const M=profile&&profile.marmot;if(!M||!state){if(MARMOT.g)marmotSpawn();return;}
   if(PET.carry==='marmot'){if(!MARMOT.g||!MARMOT.g.parent){M.w=here();if(MARMOT.g)scene.remove(MARMOT.g);MARMOT.g=marmotModel();scene.add(MARMOT.g);MARMOT.p=(fp?fp.p:new V3(0,1,0)).clone();MARMOT.f=basisAt(MARMOT.p)[0].clone();}marmotLips(dt);return;}
   if(M.w!==here()){if(MARMOT.g){scene.remove(MARMOT.g);MARMOT.g=null;}return;}if(!MARMOT.g){marmotSpawn();if(!MARMOT.g)return;}
@@ -98,6 +99,8 @@ function marmotTick(dt){const M=profile&&profile.marmot;if(!M||!state){if(MARMOT
   g.position.copy(P).multiplyScalar(R+MARMOT.vy);g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(up,f),up,f));/* always upright on the planet */g.scale.setScalar(1);
   /* now and then he stands still and yodels (loud only when you're near) */
   const dist=fp?fp.p.clone().multiplyScalar(R+fp.y).distanceTo(g.position):camera.position.distanceTo(g.position);
-  if(!moving&&MARMOT.yt<=0&&!MARMOT.sing){MARMOT.yt=22+Math.random()*24;MARMOT.t=Math.max(MARMOT.t,5);if(dist<20&&fp&&!fp.inRocket)swissYodel(Math.max(.12,1-dist/20));}
+  if(!moving&&MARMOT.yt<=0&&!MARMOT.sing){MARMOT.yt=22+Math.random()*24;MARMOT.t=Math.max(MARMOT.t,5);if(hearK(g.position,MARMOT_HEAR)>.004)swissYodel(1);}
+  /* the yodel follows you: louder as you come up to him, fainter as you walk off, gone past MARMOT_HEAR metres */
+  if(MARMOT.sing&&MARMOT.sing.near&&MARMOT.sing.S){const X=MARMOT.sing.S;X.v.gain.setTargetAtTime(X.g*hearK(g.position,MARMOT_HEAR),MARMOT.sing.A.currentTime,.06);}
   if(dist<60)marmotPose(g.userData.P,dt,{sing:!!MARMOT.sing,mouth:MARMOT.mouth,walk:MARMOT.walk,look:.5*Math.sin(performance.now()/1700)*Math.sin(performance.now()/610),t:performance.now()/1000});
   if((MARMOT.save+=dt)>20){MARMOT.save=0;M.p=P.toArray();M.h=MARMOT.y;saveProfile();}}

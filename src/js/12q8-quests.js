@@ -1,0 +1,48 @@
+/* ---------- quests under the map, the buffs over your character in the inventory, and the crafting search ----------
+   Quests (the user's rule: under the map, and they say so when you have skill points to spend). QUESTS, in story order: `on` whether it's open,
+   `done` whether it's finished, `t` what to do, `s` how, `n` [have, need] for a count. The first two open ones are shown; the ones for the
+   world you're on come first (`at`). A finished one is ticked for a moment before the next slides in. Looked at twice a second */
+const _qr=k=>profile.res[k]||0,_qb=id=>!!(profile.beat&&profile.beat[id]);
+var QUESTS=[
+  {id:'axe',on:()=>profile.level<1,done:()=>_qr('axe')>0||profile.level>0,t:'Make an axe',s:'1 stick, 1 small rock, 1 rope · I to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(1,_qr('pebbles'))+Math.min(1,_qr('rope')),3]},
+  {id:'wood',on:()=>profile.level<1,done:()=>_qr('wood')>=10||profile.level>0,t:'Chop 10 wood',s:'Swing the axe at pine trees',n:()=>[_qr('wood'),10]},
+  {id:'boat',on:()=>profile.level<1,done:()=>profile.level>0,t:'Bring your rocket ashore',s:'Go to the rocket, press E and build a boat'},
+  {id:'home',on:()=>profile.level>=1&&!profile.newHome,done:()=>!!profile.newHome,t:'Find a new home',s:'In the rocket, right click the screen and use the planet scanner'},
+  {id:'lv3',on:()=>!!profile.newHome&&profile.level<3,done:()=>profile.level>=3,t:'Repair the rocket to level 3',s:'Wood, stone and food · Repairs on its screen',n:()=>[profile.level,3]},
+  {id:'alien',on:()=>profile.level>=3&&!!profile.homeBoom,done:()=>!!profile.alienSaved,t:'Rescue the alien',s:'Fly to the remains of Provisional Home'},
+  {id:'world',on:()=>!!profile.newHome&&storyLeft()>0&&STORY_WORLDS.some(w=>w.live&&!storyOpen(w.id)),done:()=>storyLeft()<=0,t:'Unlock a story world',s:'On the rocket\'s big screen'},
+  {id:'drill',at:'mining',on:()=>storyOpen('mining'),done:()=>_qr('drill')>0,t:'Find the drill',s:'In a crate on the mining planet'},
+  {id:'crys',at:'mining',on:()=>_qr('drill')>0,done:()=>_qr('crystal')>=5||!!profile.qCrys,t:'Drill 5 crystals',s:'The best veins are down in the old mine',n:()=>[_qr('crystal'),5],end:()=>{profile.qCrys=1;}},
+  {id:'champ',at:'sparta',on:()=>storyOpen('sparta'),done:()=>_qb('sparta'),t:'Beat the Spartan Champion',s:'On the far side of the War Zone'},
+  {id:'red',at:'maze',on:()=>storyOpen('maze'),done:()=>_qb('maze'),t:'Beat the Red Monster',s:'Behind the tallest walls of the Maze'},
+  {id:'store',at:'store',on:()=>profile.level>=1&&!!profile.newHome,done:()=>!!profile.storeLot,t:'Buy a lot for your store',s:'Walk up to a FOR SALE sign on the market planet'},
+  {id:'lv10',on:()=>profile.level>=3,done:()=>profile.level>=MAXLEVEL,t:'Finish the rocket',s:'Repair it to level 10',n:()=>[profile.level,MAXLEVEL]}];
+var QST={t:0,last:null,tick:{},sig:'',st:null};
+function questOpen(){const h=here(),L=[];for(const q of QUESTS){let ok=false;try{ok=q.on()&&!q.done();}catch(e){}if(ok)L.push(q);}return L.sort((a,b)=>(b.at===h)-(a.at===h)).slice(0,2);}
+function questTick(dt){QST.t-=dt;if(QST.t>0||!profile||!state)return;QST.t=.5;let el=$('quests');if(!el){el=document.createElement('section');el.id='quests';el.setAttribute('aria-label','Quests');document.body.appendChild(el);}
+  const L=questOpen(),ids=L.map(q=>q.id),now=performance.now(),pts=skillPoints();
+  /* one that was open and is finished now: ticked for three seconds */
+  if(QST.last)for(const id of QST.last)if(!ids.includes(id)&&!QST.tick[id]){const q=QUESTS.find(x=>x.id===id);let d=false;try{d=q.done();}catch(e){}if(d){QST.tick[id]=now+3000;if(q.end){q.end();saveProfile();}try{tone(784,784,.1,'triangle',.08);tone(1175,1175,.16,'triangle',.08,.09);}catch(e){}}}
+  QST.last=ids;const T=Object.keys(QST.tick).filter(id=>QST.tick[id]>now).map(id=>QUESTS.find(q=>q.id===id));for(const id in QST.tick)if(QST.tick[id]<=now)delete QST.tick[id];
+  const row=(q,ok)=>{const n=!ok&&q.n?q.n():null;return`<li class="${ok?'ok':''}"><i></i><div><b>${esc(q.t)}</b>${ok?'':`<span>${esc(q.s)}</span>`}${n?`<em><u style="width:${Math.min(100,100*n[0]/n[1])}%"></u><small>${fmt(Math.min(n[0],n[1]))} / ${n[1]}</small></em>`:''}</div></li>`;};
+  const h=(T.length||L.length?`<ul>${T.map(q=>row(q,true)).join('')}${L.slice(0,Math.max(1,2-T.length)).map(q=>row(q)).join('')}</ul>`:'')+(pts>0?`<p class="qsk"><b>${pts}</b> skill point${pts>1?'s':''} to spend <kbd>K</kbd></p>`:'');
+  if(h!==QST.sig){QST.sig=h;el.innerHTML=h;}el.hidden=!h||mapBig;}
+/* a boss beaten: remembered for the quests */
+function bossBeaten(id){profile.beat=profile.beat||{};profile.beat[id]=(profile.beat[id]||0)+1;saveProfile();}
+/* ---- over your character in the inventory: every buff and debuff with its time left (∞: until something changes it, or while you wear it);
+   what it does is written underneath: the one you point at, else each in turn ---- */
+var IVB={sig:'',pick:null,t:0,i:0};
+function ivBuffs(dt){if($('inv').hidden||!profile)return;let el=$('ivBuffs');if(!el){el=document.createElement('div');el.id='ivBuffs';el.innerHTML='<div class="r"></div><p aria-live="polite"></p>';const c=$('charHome');c.parentNode.insertBefore(el,c);
+    el.addEventListener('pointerover',e=>{const b=e.target.closest('[data-b]');IVB.pick=b?b.dataset.b:null;});el.addEventListener('pointerleave',()=>IVB.pick=null);el.addEventListener('focusin',e=>{const b=e.target.closest('[data-b]');IVB.pick=b?b.dataset.b:null;});}
+  const L=buffList(),sig=L.map(b=>b.id).join();if(sig!==IVB.sig){IVB.sig=sig;IVB.i=0;el.firstChild.innerHTML=L.map(b=>`<button class="bf ${BUFFS[b.id].good?'good':'bad'}" data-b="${b.id}" aria-label="${esc(BUFFS[b.id].n)}">${buffSvg(b.id)}<small></small></button>`).join('');}
+  el.hidden=!L.length;if(!L.length)return;for(const b of L){const e=el.querySelector(`[data-b="${b.id}"]`);e.style.setProperty('--p',b.left===Infinity?1:Math.min(1,b.left/(BUFFS[b.id].t||60)));const s=b.left===Infinity?'∞':buffTime(b.left);if(e.lastChild.textContent!==s)e.lastChild.textContent=s;}
+  IVB.t+=dt;if(IVB.t>4){IVB.t=0;IVB.i++;}const b=L.find(x=>x.id===IVB.pick)||L[IVB.i%L.length],B=BUFFS[b.id],left=b.left===Infinity?(B.until?'∞ '+B.until:'∞ while you wear it'):buffTime(b.left)+' left',d=typeof B.d==='function'?B.d():B.d,h=`<b>${esc(typeof B.n==='function'?B.n():B.n)}</b> ${esc(d)} <i>${left}</i>`,p=el.lastChild;
+  if(p.dataset.h!==h){p.dataset.h=h;p.innerHTML=h;}el.querySelectorAll('[data-b]').forEach(e=>e.classList.toggle('on',e.dataset.b===b.id));}
+/* ---- the crafting search: by name, by what it does, or by what it's made of; and only what you can make right now ---- */
+var CSR={q:'',can:false};
+{const g=$('invCraft'),d=document.createElement('div');d.id='craftFind';d.innerHTML='<input id="craftQ" type="search" placeholder="Search…" aria-label="Search things to craft" autocomplete="off" spellcheck="false"><button id="craftCan" aria-pressed="false" title="Only what you can make now">Can make</button>';g.parentNode.insertBefore(d,g);
+  const q=$('craftQ');q.addEventListener('input',()=>{CSR.q=q.value.trim().toLowerCase();craftGridRender();});
+  for(const t of['keydown','keyup','keypress'])q.addEventListener(t,e=>{if(t==='keydown'&&e.code==='Escape'){if(q.value){q.value='';CSR.q='';craftGridRender();}else q.blur();}if(t==='keydown'&&e.code==='Enter'){const L=craftList();if(L.length)craftShow(L[0].id);}e.stopPropagation();});
+  $('craftCan').onclick=e=>{CSR.can=!CSR.can;e.currentTarget.setAttribute('aria-pressed',CSR.can);craftGridRender();};}
+{const c0=craftList;craftList=function(){let L=c0();if(CSR.can)L=L.filter(c=>have(c.need));if(CSR.q){const w=CSR.q.split(/\s+/);L=L.filter(c=>{const s=(c.name+' '+c.note+' '+Object.keys(c.need).map(nameOf).join(' ')).toLowerCase();return w.every(x=>s.includes(x));}).sort((a,b)=>b.name.toLowerCase().includes(CSR.q)-a.name.toLowerCase().includes(CSR.q));}return L;};
+  const r0=craftGridRender;craftGridRender=function(){r0();if(!craftList().length)$('invCraft').innerHTML='<p class="cNone">Nothing found</p>';};}
