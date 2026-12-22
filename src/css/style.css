@@ -37,7 +37,7 @@ body.fp #hotbar,body.invopen #hotbar{display:flex}#hotbar{transition:bottom .45s
 #hotbar .hs.on{border-color:var(--cy);background:rgba(0,229,255,.14);box-shadow:0 0 10px rgba(0,229,255,.35)}
 #hotbar .hs i{position:absolute;left:5px;top:3px;font:600 10px/1 system-ui;font-style:normal;color:rgba(255,255,255,.55)}
 #hotbar .hs b{position:absolute;right:5px;bottom:3px;font:700 12px/1 system-ui;color:#fff;text-shadow:0 1px 2px #000}
-#hotbar .hs.drop{border-color:var(--gr)}#hotbarName{position:fixed;left:50%;bottom:98px;transform:translateX(-50%);z-index:6;font:600 14px system-ui;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;opacity:0;transition:opacity .4s}
+#hotbar .hs.drop{border-color:var(--gr)}#hotbarName{position:fixed;left:50%;bottom:116px;transform:translateX(-50%);z-index:6;font:600 14px system-ui;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;opacity:0;transition:opacity .4s}
 .slot[draggable=true]{cursor:grab}.slot .ic{font-size:20px}
 #minimap.big{width:min(80vh,80vw);height:min(80vh,80vw);right:50%;top:50%;transform:translate(50%,-50%)}
 #mmArrow{position:absolute;left:50%;top:50%;width:0;height:0;margin:-9px 0 0 -7px;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:18px solid #fff;filter:drop-shadow(0 0 2px #000)}
@@ -405,6 +405,7 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 
 /* the alien's speech bubble, pinned over its head */
 #alsB{position:fixed;z-index:14;transform:translate(-50%,-100%) scale(.6);pointer-events:none;background:#fff;color:#111;font-size:38px;line-height:1;padding:10px 16px 12px;border-radius:22px;border:3px solid #111;box-shadow:4px 4px 0 #111;opacity:0;transition:transform .18s cubic-bezier(.3,1.6,.5,1),opacity .15s}
+body.alscene #bpTip,body.alscene #aBub,body.alscene #cross{display:none}
 #alsB.on{opacity:1;transform:translate(-50%,-100%) scale(1)}
 #alsB:after{content:'';position:absolute;left:50%;bottom:-14px;margin-left:-10px;border:10px solid transparent;border-top:14px solid #111}
 /* answer choices in the dialogue box */
@@ -702,3 +703,24 @@ body.pscock #introCap,body.pscock #introSkip,body.pscock #introOut,body.pscock #
 .frProf{margin:6px 0 4px;padding:0 0 10px;border-bottom:1px solid rgba(255,255,255,.12)}.frProf h3{margin:4px 0 8px;font-size:15px}
 .frPr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.04);margin-bottom:6px;font-size:13.5px}
 #friends .frPr button{flex:none;min-height:30px;padding:4px 10px;font-size:13px;color:#7ff6ff;border-color:rgba(127,246,255,.45);background:rgba(127,246,255,.1);cursor:pointer}
+
+/* ---- needs (12q6): badge, bar, name; the stamina bar over the hotbar ---- */
+#needs{position:fixed;left:14px;bottom:20px;z-index:8;display:none;flex-direction:column;gap:7px;pointer-events:none;font-family:Fredoka,system-ui,sans-serif}
+body.fp #needs{display:flex}
+body.inrocket #needs,body.flying #needs,body.scoping #needs,body.invopen #needs,body.title #needs,body.intro #needs{display:none}
+#needs .nd{display:flex;align-items:center}
+#needs svg{width:32px;height:32px;position:relative;z-index:1;margin-right:-10px;filter:drop-shadow(0 2px 0 #14112b)}
+#needs .b{position:relative;width:128px;height:17px;border-radius:9px;border:2.5px solid #14112b;background:rgba(20,17,43,.78);box-shadow:0 2px 0 #14112b;overflow:hidden}
+#needs .b i{position:absolute;inset:0 auto 0 0;width:100%;background:var(--c);transition:width .3s}
+#needs .b i:after{content:'';position:absolute;left:0;right:4px;top:2px;height:3px;border-radius:3px;background:rgba(255,255,255,.45)}
+#needs .b span{position:absolute;inset:0;padding-left:14px;font-size:11px;font-weight:600;line-height:12px;color:#fff;text-shadow:0 0 2px #14112b,0 1px 0 #14112b,1px 0 0 #14112b,-1px 0 0 #14112b,0 -1px 0 #14112b}
+#needs .nd.low svg{animation:ndLow .8s ease-in-out infinite}#needs .nd.low .b{border-color:#ff4b5c}
+#needs .nd.pop svg{animation:ndPop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes ndLow{50%{transform:scale(1.16) rotate(-6deg)}}@keyframes ndPop{40%{transform:scale(1.35)}}
+#stam{--stw:360px;position:fixed;left:50%;bottom:calc(28px + var(--sl,54px) + 22px);transform:translateX(-50%);z-index:8;height:10px;border-radius:6px;border:2.5px solid #14112b;background:rgba(20,17,43,.78);box-shadow:0 2px 0 #14112b;overflow:hidden;opacity:0;transition:opacity .35s,width .4s;pointer-events:none}
+#stam.on{opacity:1}#stam i{display:block;height:100%;background:#7be04a;border-radius:0 4px 4px 0}#stam.out i{background:#ff6a4a}
+body:not(.fp) #stam,body.inrocket #stam,body.invopen #stam,body.flying #stam{opacity:0}
+#stam.no{animation:stNo .3s}@keyframes stNo{25%{margin-left:-7px}75%{margin-left:7px}}
+#sleepV{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity 1.2s;background:radial-gradient(ellipse at 50% 45%,rgba(18,14,52,.35),rgba(10,8,34,.86))}#sleepV.on{opacity:1}
+@media (max-width:760px),(max-height:460px){#needs{transform:scale(.78);transform-origin:left bottom}#stam{--stw:240px}}
+@media (prefers-reduced-motion:reduce){#needs .nd.low svg,#needs .nd.pop svg,#stam.no{animation:none}}

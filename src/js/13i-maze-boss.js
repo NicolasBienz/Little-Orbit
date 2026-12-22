@@ -240,7 +240,7 @@ function bossStartAttack(me){const B=BOSS;if(B.hands.filter(h=>h.atk).length>=(B
   const ty=me.y>.5?me.y:0;h.atk={ph:'grow',t:0,tx,tz,ty};
   const rad=Math.max(h.t.ext[0],h.t.ext[2])*h.s*1.75*.85+.6;h.atk.rad=rad;bossRing(tx,ty,tz,rad,h);bossSnd('wind');}
 function bossImpact(h){const B=BOSS,A=h.atk,me=bossMe();bossSnd('slam');B.shake=Math.max(B.shake,.5);bossWave(A.tx,A.ty,A.tz,A.rad);
-  if(me&&!B.dead&&B.inv<=0&&Math.hypot(me.x-A.tx,me.z-A.tz)<A.rad&&Math.abs(me.y-A.ty)<2.4){B.hp--;B.inv=1.4;B.shake=1;
+  if(me&&!B.dead&&B.inv<=0&&Math.hypot(me.x-A.tx,me.z-A.tz)<A.rad&&Math.abs(me.y-A.ty)<2.4){B.hp--;needHurt(true);B.inv=1.4;B.shake=1;
     const away=new THREE.Vector3(me.x-A.tx,0,me.z-A.tz);if(away.lengthSq()<1e-4)away.set(1,0,0);away.normalize();bossFling(away,9,5);
     try{tone(180,70,.3,'sawtooth',.1);}catch(e){}
     if(B.hp<=0)bossKO();else toast(`💥 Smashed! ${'❤️'.repeat(B.hp)}${'🖤'.repeat(BOSS_HP-B.hp)}`);}}
@@ -258,14 +258,14 @@ function bossKOMove(){const B=BOSS;B.koMove=0;const D=(MZ.doors||[])[0];if(fp&&D
 function bossMelee(swung){const B=BOSS;if(!B.live||!B.g||B.dead||!fp||fp.inRocket)return false;const chest=fp.p.clone().multiplyScalar(R+fp.y+1.15),look=new THREE.Vector3();camera.getWorldDirection(look);let best=null,bs=1e9;
   for(const e of B.eyes){if(e.shut)continue;const w=e.grp.getWorldPosition(new THREE.Vector3()),r=e.r*B.hm.scale.x,d=w.distanceTo(chest)-r;if(d>BOSS_REACH)continue;
     const a=look.angleTo(w.clone().sub(camera.position)),sc=a<.9?a:1+d;if(sc<bs){bs=sc;best={e,w};}}
-  if(!best)return false;if(!swung)try{toolAirSwing();}catch(e){}bossHitEye(best.e,best.w);return true;}
+  if(!best)return false;if(!swung&&!needSwing())return true;if(!swung)try{toolAirSwing();}catch(e){}bossHitEye(best.e,best.w);return true;}
 function bossHitEye(e,w){const B=BOSS;e.shut=true;e.lids[0].material=e.lids[1].material=B.lidShut;bossPow(w);bossSnd('eye');B.shake=Math.max(B.shake,.7);
   const left=B.eyes.filter(x=>!x.shut).length;
   if(!left){bossDie();return;}
   /* his head butts you away: off the stairs, so you have to climb back up */
   B.lunge=1;B.roar={t:0,d:1.1,k:.8};bossSnd('roar',.6);const me=bossMe();if(me){const away=new THREE.Vector3(me.x,0,me.z);if(away.lengthSq()<1e-4)away.set(0,0,1);away.normalize();bossFling(away,14,7.5);}
   toast(`👁️ Got one! ${left} eye${left===1?'':'s'} to go · he knocks you back down`,true);}
-function bossDie(){const B=BOSS;B.dead=.001;B.roar={t:0,d:3,k:1};bossSnd('roar',1);bossSnd('die');B.shake=1.2;
+function bossDie(){const B=BOSS;needKill(true);B.dead=.001;B.roar={t:0,d:3,k:1};bossSnd('roar',1);bossSnd('die');B.shake=1.2;
   for(const h of B.hands){h.atk=null;h.drop={x:h.L.x,y:h.L.y,z:h.L.z,vy:Math.random()*2,floor:-h.t.bot*h.s*h.k,yaw:h.yaw,r:0,spin:(Math.random()-.5)*3};}
   for(const f of B.fx)f.life=Math.min(f.life,.2);
   toast('👁️ The last eye shuts! The Red Monster is beaten',true);

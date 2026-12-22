@@ -170,7 +170,7 @@ addEventListener('keydown',e=>{
       noise(.25,500,.8,.18,'lowpass');tone(140,90,.18,'sine',.12);}
     return;}
   if(fp&&e.ctrlKey&&['KeyS','KeyD','KeyF','KeyP','KeyA','KeyE','KeyG','KeyH','KeyJ','KeyK','KeyL','KeyO','KeyU','KeyB'].includes(k))e.preventDefault();
-  if(fp){if(k==='Escape'){openMenu();return;}{const hk=/^Digit([1-6])$/.exec(k);if(hk)hotSelect(+hk[1]-1);}if(k==='KeyT'){enterScope();return;}if(k==='KeyY'&&fp.emote==null){fp.emote=0;tone(260,180,.22,'sawtooth',.18);tone(200,330,.32,'sawtooth',.2,.26);tone(260,180,.22,'sawtooth',.18,.75);tone(200,330,.32,'sawtooth',.2,1.01);}if(k==='KeyE')fpInteract('key');if(k==='KeyP')togglePerson();if(k==='KeyM'){mapBig=!mapBig;$('minimap').classList.toggle('big',mapBig);}if(k==='Space'){e.preventDefault();const gh=groundH(fp.p),floatY=-.35+.22-1.6;if(fp.swim){if(fp.y>floatY-.25){fp.vy=7.2;sfx('jump');}}else if(fp.wr){/* kick off the wall (each further one before landing is weaker, so you can't climb out over walls) */wrEnd('jump');sfx('jump');}
+  if(fp){if(k==='Escape'){openMenu();return;}{const hk=/^Digit([1-6])$/.exec(k);if(hk)hotSelect(+hk[1]-1);}if(k==='KeyT'){enterScope();return;}if(k==='KeyY'&&fp.emote==null){fp.emote=0;tone(260,180,.22,'sawtooth',.18);tone(200,330,.32,'sawtooth',.2,.26);tone(260,180,.22,'sawtooth',.18,.75);tone(200,330,.32,'sawtooth',.2,1.01);}if(k==='KeyE')fpInteract('key');if(k==='KeyP')togglePerson();if(k==='KeyM'){mapBig=!mapBig;$('minimap').classList.toggle('big',mapBig);}if(k==='Space'){e.preventDefault();if(NEED.trip||(fp.sit&&fp.sit.bed))return;const gh=groundH(fp.p),floatY=-.35+.22-1.6;if(fp.swim){if(fp.y>floatY-.25){fp.vy=7.2;sfx('jump');}}else if(fp.wr){/* kick off the wall (each further one before landing is weaker, so you can't climb out over walls) */wrEnd('jump');sfx('jump');}
     else if(fp.y<=Math.max(gh,fp.gnd??gh)+.02){fp.vy=(fp.y<-.65?5.6:5)*(skillHas('e3')?1.14:1);fp.dj=0;sfx('jump');}
     else if(!fp.dj){/* double jump, with a somersault */fp.dj=1;fp.vy=(Math.max(fp.vy,0)*.3+4.8)*(skillHas('e3')?1.14:1);fp.flipT=0;sfx('jump');}}return;}
   if((e.ctrlKey||e.metaKey)&&(k==='KeyY'||(k==='KeyZ'&&e.shiftKey))){e.preventDefault();redo();return;}
@@ -218,7 +218,9 @@ function hintFor(){
   return ITEM_BY[itemType].bridge?'Put the middle over a lake or river · right click or R turns it':ITEM_BY[itemType].stairs?'Stairs go on a lot and climb to the level above · right click turns 90°':'Place anywhere outside, or on a lot tile · right click turns 90° · Esc stops';
 }
 function setHint(s){$('hint').textContent=s||hintFor();}
-let toastT;function toast(s,good){const t=$('toast');t.textContent=s;t.classList.toggle('good',!!good);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200);}
+/* hold (ms): a message that has to be read stays that long; others wait behind it */
+let toastT;const TQ={till:0,q:[],on:0};function toast(s,good,hold){const now=performance.now();if(now<TQ.till&&!hold){if(TQ.q.length<5)TQ.q.push([s,good]);if(!TQ.on)TQ.on=setTimeout(tqNext,TQ.till-now);return;}if(hold)TQ.till=now+hold;const t=$('toast');t.textContent=s;t.classList.toggle('good',!!good);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),hold||2200);}
+function tqNext(){TQ.on=0;TQ.till=0;const m=TQ.q.shift();if(!m)return;toast(...m);if(TQ.q.length)TQ.on=setTimeout(tqNext,2000);}
 const toolList=()=>[['lot','Lot','▣'],['wall','Wall','▮'],['floor','Floor','▦'],['ceiling','Ceiling','▭'],['skybridge','Sky bridge','⌒'],['connect','Connector','⧉'],['select','Copy area','⬚'],...(clip?[['paste','Paste','⎘']]:[])];
 const TABS=[['build','Build'],['farm','Farm'],['home','Home'],['doors','Doors & windows'],['stairs','Stairs'],['neon','Neon'],['storage','Storage']];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

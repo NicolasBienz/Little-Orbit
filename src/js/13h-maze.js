@@ -159,13 +159,13 @@ function mzWorld(E){if(E.mode==='wall'){const W=E.wall,p=W.A.clone().lerp(W.B,W.
 function mzMonClear(){for(const E of MZ.mons){if(E.mdl)MZ.g.remove(E.mdl.root);const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);}MZ.mons=[];MZ.respawn=[];}
 function mzHit(E,o){if(E.dead)return;E.hp-=o.dmg||1;E.sq=1;if(E.mode==='wall')mzDrop(E);else if(E.mode==='wander'||E.mode==='idle')E.mode='chase';
   try{tone(300,120,.14,'sawtooth',.05);noise(.12,900,.3,.04,'bandpass');}catch(e){}
-  if(E.hp<=0){E.dead=true;E.fall=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);if(E.mdl)mzPlay(E,'Idle',{ts:.2});MZ.respawn.push(performance.now()/1000+45);
+  if(E.hp<=0){needKill();E.dead=true;E.fall=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);if(E.mdl)mzPlay(E,'Idle',{ts:.2});MZ.respawn.push(performance.now()/1000+45);
     try{tone(220,60,.6,'sawtooth',.06);}catch(e){}}}
 function mzDrop(E){if(E.mode!=='wall')return;const W=E.wall,p=W.A.clone().lerp(W.B,W.s).normalize().multiplyScalar(R).addScaledVector(W.nrm,1.4);E.p.copy(p.normalize());E.cell=mzCellOf(E.p);
   E.drop={t:0,y:W.y,nrm:W.nrm.clone(),t0:W.t.clone().multiplyScalar(W.dir)};E.mode='drop';E.h=W.nrm.clone();try{noise(.25,600,.5,.05,'bandpass');tone(500,180,.25,'sawtooth',.04);}catch(e){}}
 /* a monster reaches you */
 function mzBonk(E,kind){if(!fp)return;const me=fp.p,away=me.clone().sub(E.p);away.addScaledVector(me,-away.dot(me));if(away.lengthSq()<1e-8)away.copy(E.h);away.normalize();
-  const ax=new THREE.Vector3().crossVectors(me,away).normalize();for(let k=0;k<6;k++){const np=me.clone().applyAxisAngle(ax,.5/R).normalize();if(mazePen(np)>0)break;me.copy(np);}fp.vy=Math.max(fp.vy||0,4.4);
+  const ax=new THREE.Vector3().crossVectors(me,away).normalize();for(let k=0;k<6;k++){const np=me.clone().applyAxisAngle(ax,.5/R).normalize();if(mazePen(np)>0)break;me.copy(np);}fp.vy=Math.max(fp.vy||0,4.4);needHurt();
   try{tone(kind==='Sting'?900:160,kind==='Sting'?300:70,.22,'sawtooth',.08);noise(.2,kind==='Sting'?2400:500,.5,.06,'bandpass');}catch(e){}toast(kind==='Sting'?'☠️ Stung!':'💢 Bitten!');}
 function mazeTick(dt){const on=!!(state&&state.maze);
   if(on&&(!MZ.on||MZ.lastBuild!==state)){MZ.on=true;mzBuild(state);MZ.chest=false;MZ.inSafe=null;setTimeout(()=>{if(MZ.on)toast('Something purple moves along these walls… and the tallest ones, a quarter of the way round, hide something much bigger',true);},1600);}
@@ -183,7 +183,7 @@ function mazeTick(dt){const on=!!(state&&state.maze);
     if(E.dead){E.fall+=dt;if(E.mdl)mzPose(E,dt);if(E.fall>2.6){if(E.mdl)MZ.g.remove(E.mdl.root);MZ.mons.splice(i,1);}continue;}
     const dme=me?w.distanceTo(me.clone().multiplyScalar(R)):1e9,hunt=me&&!ign&&!meSafe;
     if(E.mode==='wall'){const W=E.wall;W.s+=W.dir*dt*.45/(W.A.angleTo(W.B)*R);if(W.s>.85||W.s<.15){W.dir*=-1;W.s=Math.max(.15,Math.min(.85,W.s));}
-      if(hunt&&dme<8&&mzLine(me,W.A.clone().lerp(W.B,W.s).normalize().addScaledVector(W.nrm,1.5/R).normalize()))mzDrop(E);
+      if(hunt&&dme<8*needNotice()&&mzLine(me,W.A.clone().lerp(W.B,W.s).normalize().addScaledVector(W.nrm,1.5/R).normalize()))mzDrop(E);
       if(E.mdl&&near){mzPlay(E,'Crawl',{ts:1.6});mzPose(E,dt);}continue;}
     if(E.mode==='drop'){E.drop.t+=dt;if(E.drop.t>.7){E.mode='chase';}if(E.mdl&&near){mzPlay(E,'Idle');mzPose(E,dt);}continue;}
     if(!near&&E.mode!=='chase'){continue;}
@@ -194,9 +194,9 @@ function mazeTick(dt){const on=!!(state&&state.maze);
     else if(E.mode==='jump'){E.clipT+=dt;const dur=mzClip('JumpBite');if(!E.hitDone&&E.clipT>.85){E.hitDone=true;if(me&&dme<MZ_MS*1.1&&!ign)mzBonk(E,'Bite');}
       if(E.clipT>=dur){/* the leap carried the body forward (root motion): move the monster there, then carry on */const ax=new THREE.Vector3().crossVectors(E.p,E.h).normalize();const np=E.p.clone().applyAxisAngle(ax,.9*MZ_MS/R).normalize();
         if(mzLine(E.p,np)){E.p.copy(np);E.cell=mzCellOf(E.p);}E.mode='chase';E.jumpT=now+4;mzPlay(E,'Idle',{fade:.01});}}
-    else if(hunt&&dme<17){E.mode='chase';
+    else if(hunt&&dme<17*needNotice()){E.mode='chase';
       const direct=dme<7&&mzLine(E.p,me);let tgt=null;
-      if(direct)tgt=me;else{const n=mzNext(E.cell,meCell,14);if(n>=0)tgt=mzCellDir(n);else E.mode='wander';}
+      if(direct)tgt=me;else{const n=mzNext(E.cell,meCell,Math.round(14*needNotice()));if(n>=0)tgt=mzCellDir(n);else E.mode='wander';}
       if(tgt){const t=tgt.clone().addScaledVector(E.p,-tgt.dot(E.p));if(t.lengthSq()>1e-10)E.h.lerp(t.normalize(),Math.min(1,dt*7)).normalize();speed=dme>MZ_MS*1.05?3.3:0;}
       if(dme<MZ_MS*1.05&&now>E.atkT){E.mode='attack';E.atk=Math.random()<.55?'Bite':'Sting';E.hitDone=false;mzPlay(E,E.atk,{once:true,fade:.12});speed=0;}
       else if(direct&&dme>4.2&&dme<6.2&&now>E.jumpT&&Math.random()<dt*1.5){const fwd=E.h.clone(),ax=new THREE.Vector3().crossVectors(E.p,fwd).normalize();

@@ -324,6 +324,12 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 12q5 pets: X picks up / puts down the marmot or the alien helper (`PET.carry`, `petDrop`), N = stay / wander, sign over their head `#petTip`. Alien's spot: `state.alien` {at,h,stay}
 - Diagonal walls: `rec.d` 2 (i+1,j+1) and 3 (i+1,j-1) besides 0/1. Always use `wallP/wallLen/wallLocal/wallNrm` (04) instead of reading d; straight runs `runSeg/runPar/runOff` (05);
   rooms are filled on quarter tiles (`roomTris`), floors under a diagonal wall are half tiles (`floorHalf`). The wall tool goes diagonal when dragged corner to corner (`wallPath`)
+- 12q6 needs (`profile.needs` food/wash/rest/cozy 0..100, `NEED_LAST` seconds each lasts; HUD `#needs`, `#stam`): `needAdd`, `needHurt(big)`/`needKill(big)` (called by 13f, 13h, 13i),
+  `needNotice()` (how much further enemies notice you: Sparta 18/28 m, Maze 17 m × it), `needSocial()` (.4..1, for the social interactions the user will add), stamina `NEED.st`/`staMax()`
+  (35..100 with energy; running `NEED.run`, `needSwing()` per melee swing), E on bed/bathtub/sink (`NEED_USE`, `needUse`; lying and bathing are `fp.sit` with `.bed`/`.bath`), click with food
+  held eats, comfort under 25 → `needTrip` every 60-120 s (`tripPose`, 1 s). Hungry (<25): stamina comes back half as fast
+- toast(s, good, hold): `hold` ms keeps a message up and queues the ones after it. Worlds with no `live` can't be unlocked
+- Playing headless like a player: /tmp/tests/vclock.js (virtual clock), plock.js (pointer lock), pt.js (RUNQ/GO/TAP/CLICK), bot*.js; call FLUSH in long runs or the browser runs out of memory
 - Volumes: `SET.vol` (masterGain), `SET.music` (`musGain`: menu waltz, jukebox, boss song), `SET.sfx` (`sfxGain`), `setVols()` (10)
 - 13j playstyles (nine: `PLAYSTYLES` in 12zs), the first Play's cockpit scene: on Play with fewer than two `profile.styles` (`psNeed`), `playFromTitle`
   (wrapped) runs `psCockStart` before the landing or the first crash: the camera flies in through the porthole (the rocket

@@ -19,7 +19,7 @@ function hotSync(){let ch=false;const h=profile.hot;for(let i=0;i<6;i++)if(h[i]&
 let hotSig='';
 function renderHot(){hotSync();const r=profile.res,sig=JSON.stringify([profile.hot,profile.hotSel,profile.hot.map(k=>k&&r[k])]);if(sig===hotSig)return;hotSig=sig;
   $('hotbar').innerHTML=profile.hot.map((k,i)=>`<div class="hs${i===(profile.hotSel||0)?' on':''}${k?stackCls(r[k]):''}${invHold&&invHold.w==='H'&&invHold.i===i?' lift':''}" data-i="${i}" ${k?'draggable="true"':''} title="${k?INV.find(x=>x[0]===k)[1]+(r[k]>=1e3?' · '+fmt(r[k]):''):'Empty'}"><i>${i+1}</i>${k?ICON[k]||'•':''}${k&&r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}</div>`).join('');}
-function hotSelect(i){profile.hotSel=i;hotSig='';renderHot();saveProfile();const k=profile.hot[i],el=$('hotbarName');el.textContent=k?INV.find(x=>x[0]===k)[1]:'Empty hand';el.style.opacity=1;clearTimeout(hotSelect.t);hotSelect.t=setTimeout(()=>el.style.opacity=0,1200);}
+function hotSelect(i){profile.hotSel=i;hotSig='';renderHot();saveProfile();const k=profile.hot[i],el=$('hotbarName');el.textContent=k?INV.find(x=>x[0]===k)[1]+(k==='food'?' · click to eat':''):'Empty hand';el.style.opacity=1;clearTimeout(hotSelect.t);hotSelect.t=setTimeout(()=>el.style.opacity=0,1200);}
 /* using a tool you own picks its slot, so you see it in your hand */
 function hotUse(k){const i=profile.hot.indexOf(k);if(i>=0&&i!==profile.hotSel)hotSelect(i);}
 $('hotbar').addEventListener('click',e=>{const b=e.target.closest('.hs');if(!b)return;if(!$('inv').hidden)slotClick('H',+b.dataset.i);else hotSelect(+b.dataset.i);});
@@ -227,7 +227,7 @@ function endIntro(){if(!intro)return;const I=intro;$('introInv').style.display='
   const w=Object.values(state.items).find(x=>x.type==='wreck'),wp=w?new V3(...w.p):I.P,shore=nearestShore(wp,1)||wp;
   let tg=shore.clone().sub(wp);tg.addScaledVector(wp,-tg.dot(wp));if(tg.lengthSq()<1e-9)tg=basisAt(wp)[0];tg.normalize();
   const spawn=wp.clone().applyAxisAngle(new V3().crossVectors(wp,tg).normalize(),2/R);enterFP(spawn,shore);
-  toast('Swim to shore · then gather sticks, small rocks and leaves (I for inventory)',true);}
+  toast('Swim to shore · then gather sticks, small rocks and leaves (I for inventory)',true,6500);}
 $('introSkip').onclick=endIntro;
 /* ---------- title menu: Play, Settings, Character customization, Credits ---------- */
 function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=false;if(!intro.first){const W=wreckInfo();if(W&&W.ok){intro.flame.userData.keep=1;swapMyRocket(intro.rk);}}}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}

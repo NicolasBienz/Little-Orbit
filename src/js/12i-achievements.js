@@ -6,9 +6,9 @@ const ACH=[
   {id:'hero',name:'My hero',desc:'Save the green alien helper',icon:'🦸'},
   {id:'outerwild',name:'That was (Outer) wild',desc:'Visit every planet',icon:'🪐'}];
 /* every planet you've set foot on is remembered (profile.visited); once that covers them all, "That was (Outer) wild" unlocks.
-   The story worlds can't be visited yet, so for now it can't be earned */
+   Only worlds that exist count */
 function achVisit(id){profile.visited=profile.visited||{};if(!profile.visited[id]){profile.visited[id]=Date.now();saveProfile();}
-  const all=['home','nhome','pip',...STORY_WORLDS.map(w=>w.id)];if(all.every(w=>profile.visited[w]))achieve('outerwild');}
+  const all=['home','nhome','pip',...STORY_WORLDS.filter(w=>w.live).map(w=>w.id)];if(all.every(w=>profile.visited[w]))achieve('outerwild');}
 const ACH_BY=Object.fromEntries(ACH.map(a=>[a.id,a]));
 function achGot(id){return!!(profile.ach&&profile.ach[id]);}
 function achieve(id){const A=ACH_BY[id];if(!A||achGot(id))return false;profile.ach=profile.ach||{};profile.ach[id]=Date.now();saveProfile();achPop(A);if(!$('achList').hidden)renderAch();return true;}

@@ -334,7 +334,7 @@ function arrive(){const F=flight;flight=null;tripAdd(F.dest);try{rengStop(.9);}c
   if(F.dest==='sparta'&&state.sparta)setTimeout(()=>toast('📡 The distress call came from Sparta · soldiers everywhere, a champion on the far side. The plaza you landed on is safe',true),1600);
   if(F.bay)setTimeout(()=>toast(`🅿️ Landed in bay P${F.bay.i+1} of the rocket parking lot`),1500);
   refreshMini();const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();
-  if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
+  if(fp){fp.p.copy(sp);fp.up=sp.clone();/* upright here from the first moment (it still had the last world's up) */fp.y=null;fp.vy=0;fp.lp=null;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},120);
   if(F.rescued)setTimeout(()=>toast('🎉 You brought the alien home! He\'s moved in on New Home, ready to help you build again',true),900);
   profile.loc=F.dest==='home'?null:F.dest;saveProfile();try{achVisit(F.dest);}catch(e){}
@@ -391,7 +391,7 @@ const storyFree=()=>{mazeSplit();return[...(profile.noir?['noir']:[]),...(profil
 const storyPicked=()=>Array.isArray(profile.story)?profile.story:[];
 const storyGot=()=>[...new Set([...storyPicked(),...storyFree()])];
 /* one per rocket level, and one from World scout (12zs) */
-const storyLeft=()=>Math.max(0,(profile.level||0)+(skillHas('e5')?1:0)-storyPicked().length);
+const storyLeft=()=>Math.max(0,(profile.level||0)+(skillHas('e5')?1:0)-storyPicked().filter(id=>STORY_WORLDS.find(w=>w.id===id)?.live).length);
 const storyOpen=id=>storyGot().includes(id);
 const dotCSS=(c1,c2)=>`background:radial-gradient(circle at 35% 30%,${c1},${c2})`;
 /* every world as a card, two to a row: your homes, your friend's planet, then the story worlds (unlocked or not) */
@@ -408,7 +408,8 @@ function renderWorldCards(){const left=storyLeft(),cards=[];
   {const f=flyStatus('store'),mine=storeLotOwned();cards.push(worldCard('store',{name:WORLDS.store.name,c:WORLD_DOT.store,blurb:'A neon city in the desert. Buy an empty lot and open your own store there.'+(mine?' You own a lot here.':''),status:f.html,cls:f.ok?'ok':''}));}
   for(const W of STORY_WORLDS){const on=storyOpen(W.id),ask=storyAsk===W.id;let st,cls;
     if(on&&W.live){const f=flyStatus(W.id);st=f.html;cls='on '+(f.ok?'ok':'');}
-    else if(on){st='<div class="st">✓ Unlocked · arrives in a future update</div>';cls='on';}
+    /* not built yet: it can't be picked, so no unlock is wasted on it (ones picked before that are given back: storyLeft) */
+    else if(!W.live){st='<div class="st">🚧 Coming in a later update</div>';cls='lock';}
     else if(ask){st=`<div><button data-yes="${W.id}">Unlock ${esc(W.name)}</button><button class="no" data-no="1">Cancel</button></div>`;cls='';}
     else if(left){st=`<div><button data-pick="${W.id}">Unlock</button></div>`;cls='';}
     else{st=`<div class="st">🔒 ${(profile.level||0)<1?'Repair the rocket to unlock a world':'Upgrade your rocket to unlock another world'}</div>`;cls='lock';}

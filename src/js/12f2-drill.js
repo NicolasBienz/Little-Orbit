@@ -108,7 +108,10 @@ function drillBoxOpen(k){if((profile.res.drill||0)>0){toast('The crate is empty 
   toast('🪛 You found the Drill! · aim at a mineral vein and press E to drill out ore, gold and crystals',true);try{xpGain(20);}catch(e){}}
 /* ---- drilling a vein (harvest in 10 calls drillStart) ---- */
 const DRILL_T=2.1;
-function drillStart(x){if(DRILL.on)return true;hotUse('drill');DRILL.on={t:0,x,rec:x.rec,key:x.key,min:MINERALS[x.rec.min]?x.rec.min:'iron'};drillSound(true);return true;}
+function drillStart(x){if(DRILL.on)return true;
+  /* still in the bag (the hotbar was full): it swaps places with something on the hotbar that isn't a tool */
+  if(!profile.hot.includes('drill')){const junk=k=>!k||!['axe','pickaxe','spear','hoverboard','hoe','hammer','drill'].includes(k);let i=profile.hot.findIndex(k=>!k);if(i<0&&junk(profile.hot[profile.hotSel||0]))i=profile.hotSel||0;if(i<0)i=profile.hot.findIndex(junk);if(i<0)i=5;profile.hot[i]='drill';hotSync();bagSync();hotSig='';renderHot();}
+  hotUse('drill');DRILL.on={t:0,x,rec:x.rec,key:x.key,min:MINERALS[x.rec.min]?x.rec.min:'iron'};drillSound(true);return true;}
 function drillEnd(ok){const C=DRILL.on;DRILL.on=null;drillSound(false);if(!ok||!C)return;const R_=profile.res,D=MINERALS[C.min],n=D.n[0]+Math.floor(Math.random()*(D.n[1]-D.n[0]+1));
   R_[C.min]=(R_[C.min]||0)+n;C.rec.t0=Date.now();saveProfile();save();try{renderInv();}catch(e){}toast(`+${n} ${D.name.toLowerCase()}`,true);try{xpGain(8);}catch(e){}}
 function drillTick(dt,vmHeld){const held=fp?heldItem():null,vm=drillVM();

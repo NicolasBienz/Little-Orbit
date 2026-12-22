@@ -144,7 +144,7 @@ function trunkHit(o){const tb=o.getWorldPosition(new V3()),tu=tb.clone().normali
   const rr=.1,p=axis.clone().addScaledVector(flat.clone().normalize(),-rr);return{p,n:flat.clone().normalize().negate(),dist:flat.length()-rr,tu,tb,flat,chest};}
 /* start a swing with the axe or the pickaxe, whatever you're looking at. `want`: you pressed E on this one (so it can tell you to
    step closer if the stroke ends short of it) */
-function toolSwing(kind,want){const ax=kind==='axe';if(ax?AXE.chop:PICK.mine)return true;const tp=!!fp.tp,x=toolTarget(kind);
+function toolSwing(kind,want){const ax=kind==='axe';if(ax?AXE.chop:PICK.mine)return true;if(!needSwing())return true;const tp=!!fp.tp,x=toolTarget(kind);
   hotUse(kind);const C={kind,t:0,tp,face:0,hit:false,stuck:false,want:want||null};
   if(x){/* something to hit in front of you: turn to it (third person) and take the small step that lands the head on it */
     const H=x.H;if(tp){const up=fp.p.clone().normalize(),fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),to=H.flat.clone().addScaledVector(up,-H.flat.dot(up)).normalize();

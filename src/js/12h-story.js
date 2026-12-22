@@ -14,7 +14,9 @@ const ALS_LINES=['🌍💥','👽➡️🚀'];
 function alsCheck(){if(ALS||!profile.alienAsk||profile.alienAnswer)return;
   try{if(!fp||fp.inRocket||fp.dive||flight||dlg||intro||here()!=='home'||!$('rocket').hidden||!$('bigScr').hidden||!$('inv').hidden)return;}catch(e){return;}
   if(!alienP)return;ALS={t:0,phase:'walk',shown:-1};}
-function alsUpdate(dt){alsCheck();if(!ALS)return false;ALS.t+=dt;const S=ALS;
+/* whoever rescued him before the achievement was given out gets it now */
+{const t=setInterval(()=>{if(intro||!fp)return;clearInterval(t);if(profile.alienSaved)achieve('hero');},3000);}
+function alsUpdate(dt){alsCheck();document.body.classList.toggle('alscene',!!ALS);if(!ALS)return false;ALS.t+=dt;const S=ALS;
   if(!fp||flight){return true;}
   /* the player turns to look at the alien */
   const to=alienP.clone().sub(fp.p);to.addScaledVector(fp.p,-to.dot(fp.p));if(to.lengthSq()>1e-8){to.normalize();fp.f.lerp(to,Math.min(1,dt*2.5)).addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();fp.pitch+=(-.12-fp.pitch)*Math.min(1,dt*2);}
@@ -153,7 +155,7 @@ function rescueCam(F,dt){const X=F.R;X.t+=dt;const t=X.t,al=DEB.alien.o,U=al.use
   else if(X.step==='go'){/* off you go: the view swings away from the rock to open space and the engine roars */const a=sm(t/1.4);
     camera.position.addScaledVector(X.u,dt*(.5+t*t*3));shake(.05*a);look(X.A0.clone().addScaledVector(X.u,40).addScaledVector(X.out,30),Math.min(1,dt*1.5));
     if(t>1.6&&!X.done){X.done=1;rescueDone(F);}}}
-function rescueDone(F){profile.alienSaved=1;profile.alienMoved=0;saveProfile();try{xpGain(60);}catch(e){}rescueFlyHome(F);}
+function rescueDone(F){profile.alienSaved=1;profile.alienMoved=0;saveProfile();setTimeout(()=>{try{achieve('hero');}catch(e){}},1200);try{xpGain(60);}catch(e){}rescueFlyHome(F);}
 /* straight on to New Home: the debris trip becomes an ordinary flight from here, landing on New Home (14's flightCam/arrive).
    If New Home is where you set off from (no far copy of it to fly to), you just come back down there */
 function rescueFlyHome(F){let m=null;try{m=minis.get('nhome');if(!m){refreshMini();m=minis.get('nhome');}}catch(e){}

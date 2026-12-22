@@ -110,7 +110,9 @@ var LIT_KEY={earth:.2,desert:.075,cyber:.05,noir:.3};
 function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.lengthSq()>1e-6?focus.clone().normalize():new THREE.Vector3(0,1,0);LIT.up.copy(up);
   if(theme!==LIT.th){/* setTheme has just set this planet's own sun, ambient and exposure: keep them as the base */
     LIT.th=theme;LIT.base={sun:sun.intensity,sunC:sun.color.clone(),amb:amb.intensity,ambC:amb.color.clone(),exp:renderer.toneMappingExposure,rim:rim.intensity};LIT.exp=LIT.base.exp;LIT.envT=-99;}
-  const B=LIT.base,elev=up.dot(sunDir),inSpace=camera.position.length()>R*3.5;/* well out in space: no air between you and things */
+  /* on foot on a small planet you see the sun until it's well below the level of your feet (the ground curves away): the sky keeps its day as long as the sun is really in view */
+  const dip=fp&&!flight?Math.sqrt(Math.max(0,1-(R/(R+1.6))**2))*.85:0;
+  const B=LIT.base,elev=up.dot(sunDir)+dip,inSpace=camera.position.length()>R*3.5;/* well out in space: no air between you and things */
   const dayK=THREE.MathUtils.smoothstep(elev,-.1,.18);LIT.dayK=dayK;
   /* the sky over where you are: day colour, to space at night or from high up (was in 05) */
   if(theme==='earth'||theme==='desert'){const cr=camera.position.length(),k=Math.max(THREE.MathUtils.smoothstep(cr,R*1.5,R*4.2),(1-dayK)*.92);scene.background.copy(theme==='desert'?DSKY:SKY).lerp(SPACE,k);starMat.opacity=k;rim.intensity=B.rim*(.6+.5*(1-dayK));}
