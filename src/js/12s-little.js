@@ -169,54 +169,36 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
   rN=objectNormal;
 #endif
   vec3 wN;{vec3 pr=littleLeg(p,-1.,t,leg,fm,walk,rN),nr=gLN;p=mix(pr,littleLeg(p,1.,t,leg,fm,walk,rN),ws);wN=mix(nr,gLN,ws);}float y,z;
-  /* the wrists (uWrs): each glove bends back about its cuff, to lay the palm on a wall */
-  if(uWl>0.&&pRG+pLG>.5){float a=pRG>.5?-uWrs.x:uWrs.y;vec3 W=vec3(pRG>.5?-.225:.174,.392,-.143),k=vec3(0.,0.,1.);p=W+lzRot(p-W,k,a);wN=lzRot(wN,k,a);}
-  /* arms. The hanging one (his right, on the -x side) and the waving one (his left, +x), each about its shoulder */
-  float jr=clamp(uJv,0.,1.)*uJump,jf=clamp(-uJv*1.4,0.,1.)*uJump;   /* jumping: going up / coming down */
-  float bob=.1*s2;
-  /* both arms work the same way, mirrored (his left arm is the right one mirrored at load): first the elbow (where the black
-     arm meets the glove's cuff) bends, bringing the glove forward, more while walking, much more while running (a pumping
-     arm), and more as the arm swings forward; then the arm swings out to the side (uAbR) and forward or back (uPiR/uPiL)
-     about its shoulder, each a rotation of the whole limb, so it stays one smooth piece */
-  float eR=(.3*walk+1.15*uRun*uAmp+.35*max(0.,uPiR)+.2*uSwim+uElb.x)*la,eL=(.3*walk+1.15*uRun*uAmp+.35*max(0.,uPiL)+.2*uSwim+uElb.y)*ra,wE=smoothstep(.43,.385,o.y);
-  {vec3 E=vec3(-.215,.415,-.143);float a=-eR*wE;y=p.y-E.y;z=p.z-E.z;p.y=E.y+y*cos(a)-z*sin(a);p.z=E.z+y*sin(a)+z*cos(a);
-   E=vec3(${(2*-.0255+.215).toFixed(4)},.415,-.143);a=-eL*wE;y=p.y-E.y;z=p.z-E.z;p.y=E.y+y*cos(a)-z*sin(a);p.z=E.z+y*sin(a)+z*cos(a);}
-  float jw=2.5*jr+1.9*jf+.25*jf*sin(uT*21.);
-  float th=-uAbR*la-(.12+bob)*walk*la-jw*la;float dx=p.x+.15,dy=p.y-.56;p.x=-.15+dx*cos(th)-dy*sin(th);p.y=.56+dx*sin(th)+dy*cos(th);
-  float tl=(uAbR+uAbX+(.12+bob)*walk+jw)*ra;dx=p.x-${(2*-.0255+.15).toFixed(4)};dy=p.y-.56;p.x=${(2*-.0255+.15).toFixed(4)}+dx*cos(tl)-dy*sin(tl);p.y=.56+dx*sin(tl)+dy*cos(tl);
-  /* running: both arms pump forward and back, each against the leg on its side */
-  {float pr=uRun*uAmp*(1.1*sin(uPh)+-.25),pl=uRun*uAmp*(-1.1*sin(uPh)+-.25),pa=-(pr*la+pl*ra);y=p.y-.56;z=p.z;p.y=.56+y*cos(pa)-z*sin(pa);p.z=y*sin(pa)+z*cos(pa);}
-  {float pa=-(uPiR*la+uPiL*ra);y=p.y-.56;z=p.z;p.y=.56+y*cos(pa)-z*sin(pa);p.z=y*sin(pa)+z*cos(pa);}
-  /* the light on the arms turns with them (without this a raised glove kept the shading it has hanging down, and went grey) */
-#ifndef FLAT_SHADED
-  if(la+ra>.02){vec3 N=objectNormal;float a1=-(eR+eL)*wE,a2=th+tl,a3=-(uPiR*la+uPiL*ra)-uRun*uAmp*((1.1*sin(uPh)-.25)*la+(-1.1*sin(uPh)-.25)*ra);
-    N=vec3(N.x,N.y*cos(a1)-N.z*sin(a1),N.y*sin(a1)+N.z*cos(a1));N=vec3(N.x*cos(a2)-N.y*sin(a2),N.x*sin(a2)+N.y*cos(a2),N.z);N=vec3(N.x,N.y*cos(a3)-N.z*sin(a3),N.y*sin(a3)+N.z*cos(a3));vNormal=normalize(normalMatrix*N);}
-  if(uWl>0.&&la+ra>.02){float a1=-(eR+eL)*wE,a2=th+tl,a3=-(uPiR*la+uPiL*ra);wN=lzRot(wN,vec3(1.,0.,0.),a1);wN=lzRot(wN,vec3(0.,0.,1.),a2);wN=lzRot(wN,vec3(1.,0.,0.),a3);}
-#endif
   /* chest puffed out */
   p.z+=.035*walk*smoothstep(-.02,.06,o.z)*smoothstep(.44,.52,o.y)*smoothstep(.64,.55,o.y)*smoothstep(.17,.1,abs(o.x))*(1.-la)*(1.-ra)*(1.-hm);
   /* head: chin up, swaying to the steps, and turned to where you look */
   float hw=hm*smoothstep(.58,.64,o.y),h=uYaw*hw+.05*s*walk*hw,x=p.x;z=p.z;p.x=x*cos(h)+z*sin(h);p.z=-x*sin(h)+z*cos(h);
   float rl=(.07*s*walk+uHr)*hw;x=p.x;y=p.y-.62;p.x=x*cos(rl)-y*sin(rl);p.y=.62+x*sin(rl)+y*cos(rl);
   float pt=(-uPit*.45-.2*walk)*hw;y=p.y-.62;z=p.z;p.y=.62+y*cos(pt)-z*sin(pt);p.z=y*sin(pt)+z*cos(pt);
+  /* his shoulders turn against his hips with every step (uTw) */
+  if(uTw!=0.){float tw=uTw*smoothstep(.34,.54,o.y)*(1.-hw),c9=cos(tw),s9=sin(tw);x=p.x+.0255;z=p.z+.05;p.x=-.0255+x*c9+z*s9;p.z=-.05-x*s9+z*c9;}
   /* the whole upper body leans back a touch: proud */
   float lb=-.13*walk*smoothstep(.38,.5,o.y);y=p.y-.42;z=p.z;p.y=.42+y*cos(lb)-z*sin(lb);p.z=y*sin(lb)+z*cos(lb);
   /* wall riding: his spine bends and twists (uUb: forward, twist, sideways), a little more at every height, arms and head going along */
   if(uWl>0.){float ub=max(bod*smoothstep(.3,.56,o.y),max(la,ra));vec3 C=vec3(-.0255,.38,-.07),kX=vec3(1.,0.,0.),kY=vec3(0.,1.,0.),kZ=vec3(0.,0.,1.);
     if(hw>0.){wN=lzRot(wN,kY,h);wN=lzRot(wN,kZ,rl);wN=lzRot(wN,kX,pt);}
     p=C+lzRot(lzRot(lzRot(p-C,kY,uUb.y*ub),kX,uUb.x*ub),kZ,uUb.z*ub);wN=lzRot(lzRot(lzRot(wN,kY,uUb.y*ub),kX,uUb.x*ub),kZ,uUb.z*ub);
-    /* his arms while riding: rubber hoses along a curve (uAg: shoulder, two points that shape it, wrist; uAq: the glove's turn), so
-       whichever way he leans no elbow folds up, and the glove sits exactly where it's put (12s3) */
-    {bool rt=o.x<-.0255;vec3 S0=vec3(-.135,.548,-.095),W0=vec3(-.222,.395,-.143);if(!rt){S0.x=-.051-S0.x;W0.x=-.051-W0.x;}
-     vec3 a0=W0-S0;float al=length(a0);a0/=al;float tr=dot(o-S0,a0)/al,tt=clamp(tr,0.,1.),gw=rt?pRG:pLG,am=max(gw,bod*(1.-hm)*smoothstep(.0,.24,tr)*smoothstep(.066,.052,length(o-S0-a0*al*tt)));
-     if(am>0.){int b=rt?0:4;vec3 A=uAg[b],P1=uAg[b+1],P2=uAg[b+2],W=uAg[b+3],N=rN,d=o-W0;vec4 q=rt?uAq[0]:uAq[1];float it=1.-tt;
-      vec3 C2=it*it*it*A+3.*it*it*tt*P1+3.*it*tt*tt*P2+tt*tt*tt*W,Tg=normalize(3.*it*it*(P1-A)+6.*it*tt*(P2-P1)+3.*tt*tt*(W-P2)+vec3(0.,-1e-4,0.)),off=o-(S0+a0*al*tt),kx=cross(a0,Tg);
-      float sn2=length(kx),cs2=dot(a0,Tg);if(sn2>1e-4){kx/=sn2;off=off*cs2+cross(kx,off)*sn2+kx*dot(kx,off)*(1.-cs2);N=N*cs2+cross(kx,N)*sn2+kx*dot(kx,N)*(1.-cs2);}
-      p=mix(p,mix(C2+off,W+d+2.*cross(q.xyz,cross(q.xyz,d)+q.w*d),gw),am*uWl);wN=normalize(mix(wN,mix(N,rN+2.*cross(q.xyz,cross(q.xyz,rN)+q.w*rN),gw),am));}}
 #ifndef FLAT_SHADED
     vNormal=normalize(mix(vNormal,normalMatrix*wN,uWl));
 #endif
   }
+  /* his arms (12s1): a rubber hose along a curve (uAg: shoulder, two points that shape it, wrist), its round section turning with it; the glove
+     goes whole to the wrist, turned by uAq. The curve has everything his body does in it already, so it comes last */
+  {bool rt=o.x<-.0255;vec3 S0=vec3(-.135,.548,-.095),W0=vec3(-.222,.395,-.143);if(!rt){S0.x=-.051-S0.x;W0.x=-.051-W0.x;}
+   vec3 a0=W0-S0;float al=length(a0);a0/=al;float tr=dot(o-S0,a0)/al,tt=clamp(tr,0.,1.),gw=rt?pRG:pLG,am=max(gw,bod*(1.-hm)*smoothstep(.0,.24,tr)*smoothstep(.050,.043,length(o-S0-a0*al*tt)));
+   if(am>0.){int b=rt?0:4;vec3 A=uAg[b],P1=uAg[b+1],P2=uAg[b+2],W=uAg[b+3],N=rN,d=o-W0;vec4 q=rt?uAq[0]:uAq[1];float it=1.-tt;
+    vec3 C2=it*it*it*A+3.*it*it*tt*P1+3.*it*tt*tt*P2+tt*tt*tt*W,Tg=normalize(3.*it*it*(P1-A)+6.*it*tt*(P2-P1)+3.*tt*tt*(W-P2)+vec3(0.,-1e-4,0.)),off=o-(S0+a0*al*tt),kx=cross(a0,Tg);
+    float sn2=length(kx),cs2=dot(a0,Tg);if(sn2>1e-4){kx/=sn2;off=off*cs2+cross(kx,off)*sn2+kx*dot(kx,off)*(1.-cs2);N=N*cs2+cross(kx,N)*sn2+kx*dot(kx,N)*(1.-cs2);}
+    p=mix(p,mix(C2+off,W+d+2.*cross(q.xyz,cross(q.xyz,d)+q.w*d),gw),am);
+#ifndef FLAT_SHADED
+    vNormal=normalize(mix(vNormal,normalMatrix*mix(N,rN+2.*cross(q.xyz,cross(q.xyz,rN)+q.w*rN),gw),am));
+#endif
+   }}
   if(uGun>.5&&pRG>.5)p=vec3(-.1,.5,-.1);   /* his glove is a finger gun: littleGun (12y) draws that one instead */
   transformed=p;}`;
 /* his skin: the texture comes in hundreds of small pieces with jagged, darker edges on black, and the pieces were painted
@@ -224,6 +206,8 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
    is drawn as one even skin black instead, except on the front of his head (eyes, mouth), so his face, white gloves,
    teeth and red shoes keep their texture exactly; the game's lighting does the shading */
 const LITTLE_SKIN=`{vec3 dn=normalize(vLo-vec3(-.046,.8,-.077));float face=smoothstep(.235,.215,length(vLo-vec3(-.046,.8,-.077)))*smoothstep(.0,.25,dn.z);
+  /* a painted highlight on his left shoe read as a white spot: red, like the rest of it */
+  if(vLo.x>0.&&vLo.y>.085&&vLo.y<.15&&length(vLo.xz-vec2(.067,-.028))>.068){diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.364,0.,.002),smoothstep(.006,.03,min(diffuseColor.g,diffuseColor.b)));}
   vec3 cc=diffuseColor.rgb;float lm=dot(cc,vec3(.2126,.7152,.0722)),sat=max(cc.r,max(cc.g,cc.b))-min(cc.r,min(cc.g,cc.b));
   /* his skin colour (uSkin, chosen in Customize). On the front of his head only the grey skin texels change: his eyes
      and mouth are drawn in pure black there, and stay black */
@@ -278,16 +262,16 @@ function littleMouthPatch(g){if(LITTLE.patch!==undefined)return LITTLE.patch;LIT
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));
   G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G.setAttribute('aPart',new THREE.Float32BufferAttribute(ap,1));G.setAttribute('aSide',new THREE.Float32BufferAttribute(as,1));G.setIndex(idx);
   return LITTLE.patch=G;}
-const LITTLE_UNI='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uAbX,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uMouth,uGun,uWl,uHr;uniform vec3 uLg[6],uUb;uniform vec4 uLq[2];uniform vec2 uElb,uWrs;uniform vec3 uAg[8];uniform vec4 uAq[2];\nattribute float aPart,aSide;\nvarying vec3 vLo;\n';
+const LITTLE_UNI='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uAbX,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uMouth,uGun,uWl,uHr,uTw;uniform vec3 uLg[6],uUb;uniform vec4 uLq[2];uniform vec2 uElb,uWrs;uniform vec3 uAg[8];uniform vec4 uAq[2];\nattribute float aPart,aSide;\nvarying vec3 vLo;\n';
 /* his shadow is cast by the same moving body */
-function littleDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.defines={FLAT_SHADED:''};m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);};m.customProgramCacheKey=()=>'littleD11';return m;}
+function littleDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.defines={FLAT_SHADED:''};m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);};m.customProgramCacheKey=()=>'littleD13';return m;}
 function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,T={little:1};
   const root=new THREE.Group(),mov=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(mov);mov.add(hips);hips.add(body);body.add(head);
-  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uAbX:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin')>0?LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin'):0},uGun:{value:0},uWl:{value:0},uHr:{value:0},uLg:{value:[...Array(6)].map(()=>new V3())},uUb:{value:new V3()},uLq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uElb:{value:new THREE.Vector2()},uWrs:{value:new THREE.Vector2()},uAg:{value:[...Array(8)].map(()=>new V3())},uAq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
+  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uAbX:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin')>0?LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin'):0},uGun:{value:0},uWl:{value:0},uHr:{value:0},uTw:{value:0},uLg:{value:[...Array(6)].map(()=>new V3())},uUb:{value:new V3()},uLq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uElb:{value:new THREE.Vector2()},uWrs:{value:new THREE.Vector2()},uAg:{value:[...Array(8)].map(()=>new V3())},uAq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
   L.traverse(o=>{if(!o.isMesh)return;const iw=o.material.map?.image?.width;if(iw)U.uTx.value=1/iw;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3});
     m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
       sh.fragmentShader='uniform vec3 uSkin;uniform float uTx,uZen,uMouth;\nvarying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN);};
-    m.customProgramCacheKey=()=>'little12';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
+    m.customProgramCacheKey=()=>'little13';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
   /* a head the size of the classic one, where his is, for hats: his head is .2 across, its middle .81 up */
   const hk=.2*S/.29;head.scale.setScalar(hk);head.position.y=.81*S-.27*hk;
   dressToon(body,head,{...C,top:'none'});
@@ -312,18 +296,11 @@ function littleSwim(T,dt,st){const sw=T.sw||(T.sw={br:0,tr:0,cr:0,ph:0,pitch:0,y
   const u=sw.ph%1,ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);},PI=Math.PI;
   /* breaststroke (arms swung forward by pi = straight out past his head as he lies flat): glide → sweep out to the sides →
      hands tucked in under his chin → shoot forward again. The legs frog kick as the arms shoot */
-  let bAb,bPi,bKick,bSp;
-  if(u<.35){const t=ss(0,.35,u);bAb=t*PI*.5;bPi=PI-t*PI*.5;bKick=0;bSp=0;}
-  else if(u<.55){const t=ss(.35,.55,u);bAb=PI*.5-t*1.3;bPi=PI*.5+t*1.0;bKick=t*.9;bSp=t*.05;}
-  else if(u<.75){const t=ss(.55,.75,u);bAb=(PI*.5-1.3)*(1-t);bPi=PI*.5+1.0+t*(PI*.5-1.0);bKick=.9*(1-t);bSp=.05*(1-t);}
-  else{bAb=0;bPi=PI;bKick=0;bSp=0;}
+  let bKick=0,bSp=0;if(u>.35&&u<.75){const t=u<.55?ss(.35,.55,u):1-ss(.55,.75,u);bKick=.9*t;bSp=.05*t;}
   /* treading: arms forward at chest height (swung forward 1.3, half out) sculling apart and together; slow frog kick */
-  const q=Math.sin(u*PI*2),tAb=.55+.45*q,tPi=1.25,tKick=.35+.3*Math.sin(u*PI*2+1.3),tSp=.04+.03*Math.sin(u*PI*2+1.3);
-  /* crawl: each arm windmills forward over the top: swung from overhead (pi) down past the hip and round again */
-  const cPiR=PI-u*PI*2,cPiL=PI-((u+.5)%1)*PI*2,cAb=.25;
+  const tKick=.35+.3*Math.sin(u*PI*2+1.3),tSp=.04+.03*Math.sin(u*PI*2+1.3);
   const n=1/Math.max(1e-3,W),b=sw.br*n,t=sw.tr*n,c=sw.cr*n,on2=Math.min(1,W);
-  U.uSwim.value=on2;U.uAbR.value=on2*(b*bAb+t*tAb+c*cAb);U.uAbL.value=on2*(b*bAb+t*tAb+c*cAb);
-  U.uPiR.value=on2*(b*bPi+t*tPi+c*cPiR);U.uPiL.value=on2*(b*bPi+t*tPi+c*cPiL);
+  U.uSwim.value=on2;T.swK=on2;   /* the arms: laSwim (12s1) */
   U.uKick.value=on2*(b*bKick+t*tKick);U.uSpread.value=on2*(b*bSp+t*tSp);U.uFlut.value=on2*c*.35*Math.sin(u*PI*8);
   /* the body: flat for both strokes that travel, upright treading; the crawl rolls side to side; he bobs */
   sw.pitch=on2*(b*1.45+t*.22+c*1.3);sw.roll=on2*c*.3*Math.sin(u*PI*2);sw.yaw=0;
@@ -342,9 +319,7 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   const walk=T.amp*(1-T.sit)*(1-T.swim),s=Math.sin(T.ph),c=Math.cos(T.ph);
   U.uPh.value=T.ph;U.uRun.value=T.run*(1-T.air)*(1-T.swim);U.uAmp.value=T.amp*(1-T.swim)*(1-T.air);U.uJump.value=T.air;U.uJv.value=T.jv||0;U.uT.value=T.t;const G=0;   /* no wave: both hands stay down (the user's wish) */
   U.uWave.value=G*(1-T.sit)*(1-T.swim);U.uArmDn.value=(1-G)*(1-T.sit)*(1-T.swim);
-  /* walking like an old cartoon (the user's Mickey reference): the arms swing wide against the legs, further forward
-     (nearly level) than back; uPiR/uPiL swing an arm forward about its shoulder. The run's own pump (shader) takes over as he speeds up */
-  {const ws=Math.min(1,walk*1.5)*(1-T.run)*(1-T.air),sw=v=>v>0?1.15*v:.6*v;U.uPiR.value+=ws*(sw(s)+.1);U.uPiL.value+=ws*(sw(-s)+.1);}U.uSit.value=T.sit;
+  laWalk(T,dt,st,walk);U.uSit.value=T.sit;
   /* standing about, he's never quite still: his head drifts a little (slow, uneven turns and nods) */
   {const iw=Math.max(0,1-walk*2)*(1-T.air)*(1-T.swim)*(1-(st.zen||0)),t=T.t;T.hdY=(.07*Math.sin(t*.41)+.035*Math.sin(t*1.07+1))*iw;T.hdP=(.04*Math.sin(t*.63+2)+.018*Math.sin(t*1.31))*iw;}
   U.uYaw.value=(st.headYaw||0)+T.hdY;U.uPit.value=(st.headPitch||0)+T.sw.head+T.hdP;
@@ -365,9 +340,10 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
       U.uArmDn.value*=1-env;U.uWave.value*=1-env;}
     if(f==null||(st.dj||TOON.cfg.dj||'flip')!=='flip')T.tuck=0;}
   /* meditating (Esc menu, 12x): the raised arm comes down, arms held out to his sides with the hands at his knees, legs in the lotus pose (uZen) */
-  {const z=st.zen||0;if(z>0){U.uSwim.value+=(1-U.uSwim.value)*z;U.uAbR.value+=(1.0-U.uAbR.value)*z;U.uAbL.value+=(1.8-U.uAbL.value)*z;U.uPiR.value+=(.3-U.uPiR.value)*z;U.uPiL.value+=(.3-U.uPiL.value)*z;U.uWave.value*=1-z;U.uArmDn.value*=1-z;U.uSit.value*=1-z;U.uPit.value+=(-.1-U.uPit.value)*z;}U.uZen.value=z;}
+  {const z=st.zen||0;if(z>0){U.uSwim.value+=(1-U.uSwim.value)*z;U.uAbR.value+=(.58-U.uAbR.value)*z;U.uAbL.value+=(1.8-U.uAbL.value)*z;U.uPiR.value+=(.55-U.uPiR.value)*z;U.uPiL.value+=(.55-U.uPiL.value)*z;U.uWave.value*=1-z;U.uArmDn.value*=1-z;U.uSit.value*=1-z;U.uPit.value+=(-.1-U.uPit.value)*z;}U.uZen.value=z;}
   /* the whole body: a springy bounce on each step (highest as the legs pass), his weight shifting side to side,
      leaning into a swim, and turning about his middle for a double jump */
+  if(st.flip!=null||(st.zen||0)>0)for(const a of T.arm){const w=Math.max(st.zen||0,st.flip!=null?.8:0);a.tw*=1-w;a.el+=(.34-a.el)*w;a.wr*=1-w;}
   const mid=.5*S,flip=st.roll!=null?st.roll:st.flip;const Rn=T.run*(1-T.air),pc=Math.pow(Math.abs(c),1.5);const q2=2*T.ph,bn=Math.pow(.5+.5*Math.cos(q2-.45),.8);   /* each step: down just after the heel lands, up just after the legs pass */
   T.mov.position.set(Math.sin(T.ph)*.015*S*walk,mid+((1-Rn)*(bn*.08+.005)+Rn*((1-pc)*.1+0))*S*walk,0);   /* running: lowest as a foot takes his weight, up in the air between steps (both feet off the ground) */
   T.mov.rotation.set(T.sw.pitch+.35*Rn*walk-.09*(1-Rn)*walk*Math.sin(q2),T.sw.yaw,-s*.07*walk*(1-T.air)+T.sw.roll);T.mov.position.y+=T.sw.bob*S;
@@ -386,15 +362,17 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   if(st.trip!=null){const q=tripPose(st.trip),a=q.a,k=Math.min(1,st.trip/.08)*(1-q.up),set=(n,v)=>{U[n].value+=(v-U[n].value)*k;};
     T.mov.rotation.x+=a;T.mov.position.z+=mid*Math.sin(a);T.mov.position.y+=mid*(Math.cos(a)-1)+.24*q.down+q.hop;
     const fl=q.fl*Math.sin(st.trip*34);set('uPiR',2.5*q.down+(1.1+.9*fl)*(1-q.down));set('uPiL',2.5*q.down+(1.1-.9*fl)*(1-q.down));set('uAbR',.35+.7*q.fl);set('uKick',-.25*q.down-.75*q.kick);set('uSpread',.05*q.down);set('uPit',.9*q.down);U.uFlut.value+=.25*q.kick*Math.sin(st.trip*30);}
+  if(st.trip!=null)laCalm(T,Math.min(1,st.trip/.08)*(1-tripPose(st.trip).up),.3);
   if(st.bath){U.uPiR.value+=.8;U.uPiL.value+=.8;U.uAbR.value-=.12;}   /* in the bath: hands in front of him, under the foam */
   /* asleep: flat on his back, hands on his tummy, breathing slowly */
   T.lie=(T.lie||0)+((st.lie?1:0)-(T.lie||0))*Math.min(1,dt*7);if(T.lie>.004){const L=T.lie*T.lie*(3-2*T.lie),b=Math.sin(T.t*1.5);T.mov.rotation.x-=Math.PI/2*L;T.mov.position.y+=(-mid+.25)*L;T.mov.position.z-=.16*L;T.mov.scale.z*=1+.035*b*L;
     for(const[n,v]of[['uPiR',.55],['uPiL',.55],['uAbR',-.22],['uKick',.06],['uSpread',.03],['uYaw',.12*Math.sin(T.t*.3)],['uPit',.25]])U[n].value+=(v-U[n].value)*L;}
+  if(T.lie>.004)laCalm(T,T.lie,.75,.5);
   /* eating: the hand comes up to his mouth and he chews */
-  if(!WL){const e=st.eat!=null?Math.sin(Math.min(1,st.eat/.62)*Math.PI)**.6:0;U.uElb.value.x=1.25*e;if(e>0){U.uPiR.value+=(1.75-U.uPiR.value)*e;U.uAbR.value+=(-.42-U.uAbR.value)*e;T.hdP+=.22*Math.abs(Math.sin(st.eat*15))*e;U.uPit.value+=.22*Math.abs(Math.sin(st.eat*15))*e;}}
+  if(!WL){const e=st.eat!=null?Math.sin(Math.min(1,st.eat/.62)*Math.PI)**.6:0;U.uElb.value.x=1.25*e;if(e>0){laCalm(T,e,0,.25,0);U.uPiR.value+=(1.75-U.uPiR.value)*e;U.uAbR.value+=(-.42-U.uAbR.value)*e;T.hdP+=.22*Math.abs(Math.sin(st.eat*15))*e;U.uPit.value+=.22*Math.abs(Math.sin(st.eat*15))*e;}}
   {const W=walk*(1-T.sit),h=U.uYaw.value+.05*s*W,rl=.07*s*W+U.uHr.value,hp=(st.headPitch||0)+(T.hdP||0)+(-.1-(st.headPitch||0))*(st.zen||0)+(WL?WL.pit:0),pt=-hp*.45-.2*W,lb=-.13*W;
     const rx=(q,ang,cy,cz)=>{const y=q[1]-cy,z=q[2]-cz;return[q[0],cy+y*Math.cos(ang)-z*Math.sin(ang),cz+y*Math.sin(ang)+z*Math.cos(ang)];};
     let q=[-.046,.8,-.077];q=[q[0]*Math.cos(rl)-(q[1]-.62)*Math.sin(rl),.62+q[0]*Math.sin(rl)+(q[1]-.62)*Math.cos(rl),q[2]];q=rx(q,pt,.62,0);q=rx(q,lb,.42,0);
     T.head.rotation.set(pt+lb,h,rl,'YXZ');if(WL){const v=new V3(...q);littleUb(U,v);q=v.toArray();T.head.quaternion.premultiply(littleUbQ(U));}
     const off=new V3(0,-.27*T.head.scale.y,0).applyQuaternion(T.head.quaternion);
-    T.head.position.set(q[0]*S+off.x,q[1]*S+off.y,q[2]*S+off.z);T.head.userData.pos0=1;}littleHeld(T,dt,st);}
+    T.head.position.set(q[0]*S+off.x,q[1]*S+off.y,q[2]*S+off.z);T.head.userData.pos0=1;}littleHeld(T,dt,st);laPut(T);}

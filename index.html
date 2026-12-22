@@ -2201,6 +2201,15 @@ varying vec3 vNo;varying float vDk;
  float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh3(i),hh3(i+vec3(1,0,0)),f.x),mix(hh3(i+vec3(0,1,0)),hh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh3(i+vec3(0,0,1)),hh3(i+vec3(1,0,1)),f.x),mix(hh3(i+vec3(0,1,1)),hh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
  float fbm3(vec3 p){return vn3(p)*.55+vn3(p*2.03)*.28+vn3(p*4.1)*.17;}
  float LOD0;vec4 P3(vec3 q,float s,float o){return textureLod(uN3,(q*s+o)*.125,max(0.,LOD0+log2(s)));}/* s cells a metre; the right mip level is worked out here (branches have no derivatives) */
+ /* the green worlds' ground colour (unlit), shared with the standing grass (12q9): two greens in slow waves, brighter meadows, dry yellowish and dark
+    mossy patches; close up, painted blades from the texture, clover and bare specks. fw: metres a pixel covers */
+ vec3 grassTone(vec3 p,vec3 n,float fw){float fine=1.-smoothstep(.08,.45,fw),mid=1.-smoothstep(.4,2.,fw),nr=1.-smoothstep(.012,.06,fw);
+  float a=sin(p.x*.9+sin(p.y*.7)*2.)*sin(p.z*.8+sin(p.x*.6)*2.)*.5+.5,b=mix(.5,sin(p.x*3.1+p.y*2.3)*sin(p.z*2.7-p.y*1.9)*.5+.5,mid);
+  vec3 gt=tri(p,n,.42)*.65+tri(p,n,.11)*.35;gt=pow(gt,vec3(2.2));gt=mix(uGMean,gt,fine*.85+.15*mid);
+  vec3 g=mix(vec3(.13,.33,.08),vec3(.21,.44,.11),a)*(.9+.18*b);g*=mix(vec3(1.),gt/uGMean,.75)*1.25;
+  float m1=fbm3(p*.24+vec3(5.)),m2=fbm3(p*.55+vec3(11.));g=mix(g,g*vec3(1.32,1.10,.72),smoothstep(.52,.70,m1)*.75);g=mix(g,g*vec3(.62,.80,.72),smoothstep(.54,.72,m2)*.7);
+  if(nr>0.){float c=vn3(p*9.),e=vn3(p*27.);g*=1.+nr*(.34*(c-.5)+.36*(e-.5));float cl=smoothstep(.62,.7,fbm3(p*1.1+vec3(23.)))*nr;g=mix(g,vec3(.10,.30,.09)*(1.+.9*smoothstep(.5,.75,vn3(p*17.))),cl*.6);}
+  return g;}
  float duneH(vec3 p){return sin(p.x*.45+sin(p.z*.37)*1.8)*sin(p.z*.41+sin(p.y*.33)*1.6)+.35*sin(p.x*1.1+p.y*.8)*sin(p.z*.95-p.x*.6);}
  void main(){vec3 n=normalize(vP);float dk=0.;
 #ifndef MINE_CAVE
@@ -2220,8 +2229,8 @@ varying vec3 vNo;varying float vDk;
   float fw=length(fwidth(vP)),fine=1.-smoothstep(.08,.45,fw),mid=1.-smoothstep(.4,2.,fw);
   float a=sin(vP.x*.9+sin(vP.y*.7)*2.)*sin(vP.z*.8+sin(vP.x*.6)*2.)*.5+.5,b=mix(.5,sin(vP.x*3.1+vP.y*2.3)*sin(vP.z*2.7-vP.y*1.9)*.5+.5,mid);
   vec3 cy=vec3(.04,.044,.064)*(.85+.3*a)*(.9+.15*b)*(.55+1.3*d);
-  vec3 gt=tri(vP,n,.42)*.65+tri(vP*1.0,n,.11)*.35;gt=pow(gt,vec3(2.2));gt=mix(uGMean,gt,fine*.85+.15*mid);
-  vec3 gr=mix(vec3(.13,.33,.08),vec3(.21,.44,.11),a)*(.9+.18*b)*(.45+.9*d);gr*=mix(vec3(1.),gt/uGMean,.75)*1.25;
+  vec3 gt=uDry>.5?mix(uGMean,pow(tri(vP,n,.42)*.65+tri(vP,n,.11)*.35,vec3(2.2)),fine*.85+.15*mid):uGMean;
+  vec3 gr=uMine>.5||uDesert>.5||uDry>.5?vec3(.2,.4,.1):grassTone(vP,n,fw)*(.45+.9*d);
   if(uDry>.5){/* Sparta: sun-baked ochre earth, patches of dry straw-coloured grass, pale stony streaks */
    float pg=smoothstep(.48,.72,fbm3(vP*.06)),st=smoothstep(.62,.8,fbm3(vP*.21+vec3(7.)));
    vec3 dirt=mix(vec3(.46,.31,.17),vec3(.62,.46,.27),a)*(.88+.2*b),straw=mix(vec3(.55,.47,.22),vec3(.66,.58,.3),b)*mix(vec3(1.),gt/uGMean,.6);
@@ -5748,7 +5757,10 @@ function clickDoor(o){const k=o.userData.key,dir=ray.ray.direction.clone();
   if(openDoors.has(k)){toggleDoor(o);doorHold.add(k);return;}
   toggleDoor(o,dir);doorHold.delete(k);}
 const swingDoors=new Set();
-function toggleDoor(o,toward,quiet){const k=o.userData.key;if(openDoors.has(k))openDoors.delete(k);else{openDoors.add(k);doorSide.set(k,doorSwingSign(o,toward));}const h=o.userData.hinge;if(h){h.userData.tgt=openDoors.has(k)?doorSide.get(k)*1.35:0;h.userData.v=h.userData.v||0;swingDoors.add(h);}try{if(openDoors.has(k)){tone(340,210,.28,'sawtooth',.04);noise(.2,1800,2,.06,'bandpass');}else{noise(.12,450,1,.35);tone(120,70,.14,'sine',.3,.02);}}catch(e){}}
+/* an ordinary wooden door, recorded sounds only: the handle clicks and the leaf brushes open; closing, it brushes shut, meets the frame and the latch catches */
+function doorSound(open){const r=.96+Math.random()*.08;if(open){sample('mechanical-latch-light',{rate:.82*r,g:.42});sample('impact-light-soft',{at:.05,rate:.62*r,g:.22});noise(.34,420,.5,.05,'lowpass',.07);}
+  else{noise(.3,380,.5,.045,'lowpass',0);sample('impact-medium-soft',{at:.30,rate:.78*r,g:.5});sample('mechanical-latch-heavy',{at:.26,rate:.95*r,g:.34});}}
+function toggleDoor(o,toward,quiet){const k=o.userData.key;if(openDoors.has(k))openDoors.delete(k);else{openDoors.add(k);doorSide.set(k,doorSwingSign(o,toward));}const h=o.userData.hinge;if(h){h.userData.tgt=openDoors.has(k)?doorSide.get(k)*1.35:0;h.userData.v=h.userData.v||0;swingDoors.add(h);}try{doorSound(openDoors.has(k));}catch(e){}}
 function swingStep(dt){for(const h of swingDoors){const u=h.userData,e=u.tgt-h.rotation.y;u.v+=e*85*dt;u.v*=Math.pow(.00006,dt);h.rotation.y+=u.v*dt;if(Math.abs(e)<.002&&Math.abs(u.v)<.01){h.rotation.y=u.tgt;u.v=0;swingDoors.delete(h);}}}
 /* third person (P): your body in the world, camera behind it */
 const avatar=makeFigure();avatar.visible=false;scene.add(avatar);let tpEye=new V3(),walkPh=0,lastP=new V3();
@@ -8388,7 +8400,7 @@ function petTick(dt){const k=PET.carry;
   const key=id=>`<kbd>${kbName(kbBind(id))}</kbd>`,h=`${key('use')} ${n==='marmot'?'Say hello':'Talk'} ${key('carry')} Pick up ${key('stay')} ${petStay(n)?'Wander':'Stay here'}`;if(h!==PET.html){PET.html=h;el.innerHTML=h;}
   const v=petObj(n).position.clone().addScaledVector(fp.p,n==='marmot'?1.02:1.05).project(camera);if(v.z>1){el.className='';return;}el.className='on';el.style.left=((v.x+1)/2*innerWidth)+'px';el.style.top=((1-v.y)/2*innerHeight)+'px';}
 /* carrying him: Little's arms reach forward round him (from littleHeld) */
-function petLittle(T,dt){const c=T===TOON.av&&PET.carry?1:0;T.petK=(T.petK||0)+(c-(T.petK||0))*Math.min(1,dt*10);const e=T.petK;if(e<.01)return false;const U=T.U;for(const[u,v]of[[U.uPiR,1.32],[U.uPiL,1.32],[U.uAbR,-.10],[U.uAbL,-.10]])u.value+=(v-u.value)*e;return c>0;}
+function petLittle(T,dt){const c=T===TOON.av&&PET.carry?1:0;T.petK=(T.petK||0)+(c-(T.petK||0))*Math.min(1,dt*10);const e=T.petK;if(e<.01)return false;const U=T.U;laCalm(T,e,.45,.35);for(const[u,v]of[[U.uPiR,1.32],[U.uPiL,1.32],[U.uAbR,-.10],[U.uAbL,-.10]])u.value+=(v-u.value)*e;return c>0;}
 /* ---------- needs: hunger, hygiene, energy, comfort; and stamina ----------
    Four bars at the bottom left, 0..100, kept in profile.needs {food,wash,rest,cozy}. They only go down while you're walking about in
    the world (not in menus, the build mode or while the game is closed).
@@ -8677,6 +8689,73 @@ var CSR={q:'',can:false};
   $('craftCan').onclick=e=>{CSR.can=!CSR.can;e.currentTarget.setAttribute('aria-pressed',CSR.can);craftGridRender();};}
 {const c0=craftList;craftList=function(){let L=c0();if(CSR.can)L=L.filter(c=>have(c.need));if(CSR.q){const w=CSR.q.split(/\s+/);L=L.filter(c=>{const s=(c.name+' '+c.note+' '+Object.keys(c.need).map(nameOf).join(' ')).toLowerCase();return w.every(x=>s.includes(x));}).sort((a,b)=>b.name.toLowerCase().includes(CSR.q)-a.name.toLowerCase().includes(CSR.q));}return L;};
   const r0=craftGridRender;craftGridRender=function(){r0();if(!craftList().length)$('invCraft').innerHTML='<p class="cNone">Nothing found</p>';};}
+/* ---------- grass that stands up ----------
+   Chunky cartoon blades on the green worlds (Provisional Home, New Home, Pip's), thick round you and thinning out to where the ground's own picture
+   takes over. Every tuft has a fixed place: the planet is cut into chunks (GR_C tufts a side on the six faces of a cube), a chunk's tufts are worked out
+   once, a couple a frame (grChunk: dry land only, no lots, paths, beds of crops or bridges), and kept. Three draws in all (grPack): full tufts near you,
+   tufts of three blades further off (the others have shrunk away by then), and the flowers; filled again when you've walked on a metre. Bending in the wind and away from
+   your feet, shrinking to nothing at the edge, and the light (the ground's own: same colours, shadows and lamps) happen on the graphics card.
+   GR_Q: how far and how thick for each graphics quality */
+var GR_C=8,GR_Q={low:{r:11,s:.42,b:4},medium:{r:16,s:.34,b:5},high:{r:21,s:.30,b:6},ultra:{r:27,s:.27,b:7}};
+var GRS={m:null,q:'',R:0,st:null,slots:new Map(),cache:new Map(),t:0,ver:0,sig:'',want:[],feet:new THREE.Vector3(),n:0};
+function grOn(){return!!state&&!state.mine&&!state.sparta&&!state.maze&&!state.sky&&theme==='earth'&&!flight&&!(fp&&fp.inRocket&&rkInside&&!rkInside.out)&&$('title').hidden!==false;}
+const GR_F=[(u,v)=>[1,v,-u],(u,v)=>[-1,v,u],(u,v)=>[u,1,-v],(u,v)=>[u,-1,v],(u,v)=>[u,v,1],(u,v)=>[-u,v,-1]];
+function grHash(a,b,c){let h=Math.imul(a,374761393)^Math.imul(b,668265263)^Math.imul(c,2147483647);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296;}
+/* a tuft: a few curved, tapering blades leaning out, and (for one in thirty) a flower, folded away in the others */
+function grGeo(B,fl){const P=[],A=[],I=[];/* A: height 0..1, side, blade number, flower (1 petal, 2 middle) */if(!fl)for(let b=0;b<B;b++){const an=b*2.24,r=.035+.05*((b*7%5)/5),h=.72+.5*((b*3%7)/7),lean=.10+.12*((b*5%4)/4),w=.021+.008*(b%3),cx=Math.cos(an),cz=Math.sin(an),o=P.length/3;
+    for(const[t,k]of[[0,1],[.45,.86],[.8,.5]])for(const s of[-1,1]){const l=r+lean*t*t;P.push(cx*l-cz*s*w*k,h*t,cz*l+cx*s*w*k);A.push(t,s,b,0);}P.push(cx*(r+lean),h,cz*(r+lean));A.push(1,0,b,0);I.push(o,o+1,o+2,o+1,o+3,o+2,o+2,o+3,o+4,o+3,o+5,o+4,o+4,o+5,o+6);}
+  else{const o=P.length/3;P.push(0,1.30,0);A.push(1,0,0,1);/* five round petals, tipped up like a cup, and a middle */for(let k=0;k<20;k++){const a=k/20*6.2832,u=(k%4)/4,r=.030+.034*Math.sqrt(Math.sin(u*3.1416)),e=k%4===0;P.push(Math.cos(a)*(e?.020:r),1.30+(e?0:.018),Math.sin(a)*(e?.020:r));A.push(1,0,0,1);}for(let k=0;k<20;k++)I.push(o,o+1+(k+1)%20,o+1+k);
+    {const c=P.length/3;P.push(0,1.345,0);A.push(1,0,0,2);for(let k=0;k<7;k++){const a=k/7*6.2832;P.push(Math.cos(a)*.017,1.325,Math.sin(a)*.017);A.push(1,0,0,2);}for(let k=0;k<7;k++)I.push(c,c+1+(k+1)%7,c+1+k);}
+    const q=P.length/3;for(const s of[-1,1])P.push(s*.009,0,0),A.push(0,s,0,3);for(const s of[-1,1])P.push(s*.007,1.31,0),A.push(1,s,0,3);I.push(q,q+1,q+2,q+1,q+3,q+2);}
+  const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aB',new THREE.Float32BufferAttribute(A,4));g.setIndex(I);return g;}
+function grMat(){const f=planetMat.fragmentShader,head=f.slice(0,f.indexOf(' void main(){'));
+  return new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:Object.assign({},WU,{uEye:{value:new THREE.Vector3()},uFeet:{value:GRS.feet},uFar:{value:20},uDkG:{value:0}}),
+    vertexShader:`attribute vec4 aB,iP,iQ;uniform float uTime,uFar,uR;uniform vec3 uEye,uFeet;varying vec3 vP,vW,vTi;varying vec4 vB;
+void main(){vec3 n=iP.xyz,ax=abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),e1=normalize(cross(ax,n)),e2=cross(n,e1);vec3 base=n*(uR+iP.w);float ds=distance(base,uEye),k=1.-smoothstep(uFar*.55,uFar,ds+iQ.z*uFar*.25),h=iQ.y*k,cs=cos(iQ.x),sn=sin(iQ.x);
+ if(aB.z>2.5)h*=1.-smoothstep(uFar*.24,uFar*.36,ds);if(k<=.001||h<=.001){gl_Position=vec4(0.,0.,2.,0.);return;}
+ vec3 p=position;p.xz*=mix(1.,1.35,smoothstep(uFar*.2,uFar*.7,ds));vec2 q=vec2(p.x*cs-p.z*sn,p.x*sn+p.z*cs)*(.75+iQ.y*1.1)*min(1.,k*1.6);
+ /* wind: slow gusts rolling over the ground, and a quick shiver in each blade */
+ float t2=aB.x*aB.x,g=sin(dot(base,vec3(.31,.23,.27))+uTime*1.1)*.6+sin(dot(base,vec3(.9,.4,-.7))+uTime*2.3)*.25+sin(uTime*5.+iQ.x*9.+aB.z)*.12;vec2 w=vec2(g,g*.6)*h*.42*t2;
+ /* pressed aside round your feet */vec3 df=base-uFeet;float fd=length(df);vec2 away=vec2(dot(df,e1),dot(df,e2))/max(fd,.05);float pr=smoothstep(.62,.12,fd);w+=away*pr*.26*aB.x;
+ vec3 W=base+e1*(q.x+w.x)+e2*(q.y+w.y)+n*(p.y*h*(1.-.55*pr)-dot(w,w)*.7);
+ vP=n*uR;vW=W;vB=aB;vTi=vec3(iQ.z,iQ.w,k);gl_Position=projectionMatrix*viewMatrix*vec4(W,1.);}`,
+    fragmentShader:head+`varying vec3 vTi;varying vec4 vB;
+void main(){vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.)*planetShadow(vW,n),lk=.45+.9*d;vec3 gr=grassTone(vP,n,0.)*lk;
+ float t=vB.x;vec3 c=gr*mix(.62,1.42,t)*mix(vec3(1.),vec3(1.16,1.08,.72),t*(.35+.65*vTi.y));c*=.92+.16*fract(vB.z*.37+vTi.y*3.);
+ /* two flat tones, like a drawn blade: one half of it a little darker */c*=1.-.14*step(0.,vB.y)*step(.5,abs(vB.y)+.5);
+ if(vB.w>.5&&vB.w<1.5){float q=fract(vTi.y*7.);c=(q<.45?vec3(.92,.92,.88):q<.75?vec3(.95,.72,.12):vec3(.88,.42,.62))*lk;}else if(vB.w>1.5&&vB.w<2.5)c=vec3(.95,.66,.08)*lk;
+ if(uLmN>0)c+=c/lk*lampL(vW,n)*.55;gl_FragColor=vec4(c,1.);}`});}
+/* one chunk's tufts: [dir xyz, height over the plain, turn, size, lot, hue] each */
+function grChunk(key,f,ci,cj,N){const D=new Float32Array(GR_C*GR_C*8),v=new THREE.Vector3(),mid=new THREE.Vector3(...GR_F[f]((ci+.5)*GR_C/N*2-1,(cj+.5)*GR_C/N*2-1)).normalize(),rad=GR_C*2*R/N*1.6+1,near=[],lots=[],W=state.water;
+  for(const[k,it]of Object.entries(state.items)){if(it.lot||it.type==='stick'||it.type==='pebble'||it.type==='wplant')continue;const p=new THREE.Vector3(...it.p),dd=p.distanceTo(mid)*R;const path=/^p(dirt|rock|brick)$/.test(it.type),grow=!!ITEM_BY[it.type]?.grow,r=path?1.2:BR[it.type]?2.2:grow?(it.type==='apple'?.35:1.05):it.type==='wreck'?.7:it.type==='rkpark'?12:Math.min(.6,radOf(it.type)*.5);if(dd<rad+r)near.push([p,r,path||BR[it.type]?new THREE.Vector3(...it.f):null,path?[.62,1.08]:BR[it.type]?[.8,BR[it.type][0]/2+.3]:null]);}
+  for(const F of LF.values())if(F.c.angleTo(mid)*R<rad+Math.hypot(F.w,F.h)*T/2+1)lots.push(F);let any=false;
+  for(let b=0;b<GR_C;b++)for(let a=0;a<GR_C;a++){const o=(b*GR_C+a)*8,i=ci*GR_C+a,j=cj*GR_C+b,h1=grHash(i,j,f*7+1),h2=grHash(i,j,f*7+2),h3=grHash(i,j,f*7+3),h4=grHash(i,j,f*7+4);v.set(...GR_F[f]((i+.5+(h1-.5)*.95)/N*2-1,(j+.5+(h2-.5)*.95)/N*2-1)).normalize();
+    const wd=W&&(W.lakes.length||W.rivers.length)?waterDist(v):99;if(wd<.55||(wd<1.5&&h3>(wd-.4)/1.1))continue;let ok=true;
+    for(const F of lots){const L=lotLocal(F,v);if(L&&Math.abs(L.X)<F.w*T/2+.14&&Math.abs(L.Z)<F.h*T/2+.14){ok=false;break;}}if(!ok)continue;
+    for(const[p,r,dir,bx]of near){const x=p.distanceTo(v)*R;if(x>r+1.2)continue;if(bx){const q=v.clone().sub(p).multiplyScalar(R),z=dir.clone().addScaledVector(p,-dir.dot(p)).normalize(),s=new THREE.Vector3().crossVectors(p,z);if(Math.abs(q.dot(s))<bx[0]&&Math.abs(q.dot(z))<bx[1]){ok=false;break;}}else if(x<r){ok=false;break;}}if(!ok)continue;
+    /* thick and thin patches */const lush=.5+.5*Math.sin(v.x*R*.55+Math.sin(v.z*R*.4)*1.7)*Math.sin(v.z*R*.5+Math.sin(v.y*R*.45)*1.6);if(h4>.55+.6*lush)continue;
+    D[o]=v.x;D[o+1]=v.y;D[o+2]=v.z;D[o+3]=lots.length?Math.min(0,groundH(v))-.012:-.012;D[o+4]=h1*6.2832;D[o+5]=(.13+.13*h3)*(.75+.5*lush)*(wd<2.5?.7:1);D[o+6]=h4<.0?0:grHash(i,j,f*7+5);D[o+7]=h2;any=true;}
+  if(!any)return null;const n=[];for(let o=0;o<D.length;o+=8)if(D[o+5]>0)for(let k=0;k<8;k++)n.push(D[o+k]);const E=new Float32Array(n);E.mid=mid;return E;}
+function grBuild(){const Q=GR_Q[GFX.q]||GR_Q.medium;for(const m of GRS.ms||[]){scene.remove(m);m.geometry.dispose();}
+  GRS.N=Math.max(1,Math.round(2*R/Q.s/GR_C*.9))*GR_C;if(!GRS.mat)GRS.mat=grMat();GRS.mat.uniforms.uFar.value=Q.r;const cs=GR_C*2*R/GRS.N*.62,n=Math.ceil(Math.PI*((Q.r+cs*1.6)/cs)**2*1.25);GRS.nSlot=n;
+  GRS.ms=[[Q.b,0,Math.ceil(n*.5)*64],[3,0,n*64],[0,1,n*4]].map(([b,f,c])=>{const g=grGeo(b,f);for(const k of['iP','iQ']){const a=new THREE.InstancedBufferAttribute(new Float32Array(c*4),4);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);}g.instanceCount=0;
+    const m=new THREE.Mesh(g,GRS.mat);m.userData.cap=c;m.frustumCulled=false;m.raycast=()=>{};m.userData.noShadow=1;m.userData.lsw=-1;scene.add(m);return m;});
+  GRS.m=GRS.ms[0];GRS.slots.clear();GRS.cache.clear();GRS.q=GFX.q;GRS.R=R;GRS.st=state;GRS.p=null;}
+function grPack(ce){const Q=GRS.mat.uniforms.uFar.value,n=[0,0,0],cs=GR_C*2*R/GRS.N*.85,A=GRS.ms.map(m=>[m.geometry.attributes.iP.array,m.geometry.attributes.iQ.array,m.userData.cap]);
+  for(const D of GRS.slots.values()){if(!D)continue;const dx=D.mid.x*R-ce.x,dy=D.mid.y*R-ce.y,dz=D.mid.z*R-ce.z,w=Math.sqrt(dx*dx+dy*dy+dz*dz)<Q*.36+cs+1.2?0:1;
+    for(let i=0;i<D.length;i+=8)for(const k of D[i+6]>.972?[w,2]:w?[1]:[0]){const[P,S,c]=A[k];if(n[k]>=c)continue;const o=n[k]++*4;for(let j=0;j<4;j++){P[o+j]=D[i+j];S[o+j]=D[i+4+j];}}}
+  GRS.ms.forEach((m,k)=>{const g=m.geometry;g.instanceCount=n[k];for(const a of[g.attributes.iP,g.attributes.iQ]){if(a.clearUpdateRanges){a.clearUpdateRanges();a.addUpdateRange(0,n[k]*4);}a.needsUpdate=true;}});}
+/* something on the ground was built, moved or taken away: look again at every chunk near you */
+function grDirty(){GRS.cache.clear();GRS.p=null;}
+{const c0=commit;commit=function(){const r=c0.apply(this,arguments);grDirty();return r;};}
+function grassTick(dt){const on=grOn();if(!on||(!fp&&camera.position.length()>R+45)){for(const m of GRS.ms||[])m.visible=false;return;}if(!GRS.m||GRS.q!==GFX.q||GRS.R!==R||GRS.st!==state)grBuild();const Q=GR_Q[GRS.q]||GR_Q.medium;for(const m of GRS.ms)m.visible=true;
+  const eye=fp?camera.position.clone():camera.position.clone(),c=(fp?fp.p:cam.f).clone().normalize(),ce=c.clone().multiplyScalar(R),E=GRS.mat.uniforms;/* from high up (building) it's thinned from the spot you look at */E.uEye.value.copy(fp?eye:ce);GRS.feet.copy(fp&&(fp.y||0)<.6?c.clone().multiplyScalar(R+(fp.y||0)):new THREE.Vector3());E.uFar.value=Q.r;
+  /* which chunks are in reach (looked at again after every metre) */
+  if(!GRS.p||GRS.p.distanceTo(ce)>1){GRS.p=ce.clone();const N=GRS.N,nc=N/GR_C,L=[],v=new THREE.Vector3(),lim=Q.r+GR_C*2*R/N*.8,cl=Math.cos(Math.min(3.1,lim/R));for(let f=0;f<6;f++){const w=GR_F[f](0,0);if(w[0]*c.x+w[1]*c.y+w[2]*c.z<Math.cos(Math.min(3.14,lim/R+.96)))continue;for(let i=0;i<nc;i++)for(let j=0;j<nc;j++){const q=GR_F[f]((i+.5)/nc*2-1,(j+.5)/nc*2-1);v.set(q[0],q[1],q[2]).normalize();const d=v.dot(c);if(d>cl)L.push([d,f*1e6+i*1e3+j,f,i,j]);}}
+    L.sort((a,b)=>b[0]-a[0]);L.length=Math.min(L.length,GRS.nSlot);const S=new Map();GRS.want=[];for(const x of L){const D=GRS.cache.get(x[1]);if(D===undefined)GRS.want.push(x);S.set(x[1],D===undefined?GRS.slots.get(x[1]):D);}GRS.slots=S;GRS.dirty=1;}
+  /* fill in, nearest first, two milliseconds a frame */
+  const t0=performance.now();let k=0;while(GRS.want.length&&(k++<2||performance.now()-t0<2)){const[,key,f,i,j]=GRS.want.shift(),D=grChunk(key,f,i,j,GRS.N);GRS.cache.set(key,D);if(GRS.cache.size>2500)GRS.cache.delete(GRS.cache.keys().next().value);GRS.slots.set(key,D);GRS.dirty=1;}
+  GRS.t+=dt;if(GRS.dirty&&(!GRS.want.length||GRS.t>.12)){GRS.t=0;GRS.dirty=0;grPack(ce);}}
 /* ---------- the alien helper's travelling tune: while he floats from place to place he bobs his head to the beat
    and whistles a little tune, with ♪ notes rising off him. You hear him louder the closer you are. When he stops,
    so does the music ---------- */
@@ -8957,54 +9036,36 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
   rN=objectNormal;
 #endif
   vec3 wN;{vec3 pr=littleLeg(p,-1.,t,leg,fm,walk,rN),nr=gLN;p=mix(pr,littleLeg(p,1.,t,leg,fm,walk,rN),ws);wN=mix(nr,gLN,ws);}float y,z;
-  /* the wrists (uWrs): each glove bends back about its cuff, to lay the palm on a wall */
-  if(uWl>0.&&pRG+pLG>.5){float a=pRG>.5?-uWrs.x:uWrs.y;vec3 W=vec3(pRG>.5?-.225:.174,.392,-.143),k=vec3(0.,0.,1.);p=W+lzRot(p-W,k,a);wN=lzRot(wN,k,a);}
-  /* arms. The hanging one (his right, on the -x side) and the waving one (his left, +x), each about its shoulder */
-  float jr=clamp(uJv,0.,1.)*uJump,jf=clamp(-uJv*1.4,0.,1.)*uJump;   /* jumping: going up / coming down */
-  float bob=.1*s2;
-  /* both arms work the same way, mirrored (his left arm is the right one mirrored at load): first the elbow (where the black
-     arm meets the glove's cuff) bends, bringing the glove forward, more while walking, much more while running (a pumping
-     arm), and more as the arm swings forward; then the arm swings out to the side (uAbR) and forward or back (uPiR/uPiL)
-     about its shoulder, each a rotation of the whole limb, so it stays one smooth piece */
-  float eR=(.3*walk+1.15*uRun*uAmp+.35*max(0.,uPiR)+.2*uSwim+uElb.x)*la,eL=(.3*walk+1.15*uRun*uAmp+.35*max(0.,uPiL)+.2*uSwim+uElb.y)*ra,wE=smoothstep(.43,.385,o.y);
-  {vec3 E=vec3(-.215,.415,-.143);float a=-eR*wE;y=p.y-E.y;z=p.z-E.z;p.y=E.y+y*cos(a)-z*sin(a);p.z=E.z+y*sin(a)+z*cos(a);
-   E=vec3(${(2*-.0255+.215).toFixed(4)},.415,-.143);a=-eL*wE;y=p.y-E.y;z=p.z-E.z;p.y=E.y+y*cos(a)-z*sin(a);p.z=E.z+y*sin(a)+z*cos(a);}
-  float jw=2.5*jr+1.9*jf+.25*jf*sin(uT*21.);
-  float th=-uAbR*la-(.12+bob)*walk*la-jw*la;float dx=p.x+.15,dy=p.y-.56;p.x=-.15+dx*cos(th)-dy*sin(th);p.y=.56+dx*sin(th)+dy*cos(th);
-  float tl=(uAbR+uAbX+(.12+bob)*walk+jw)*ra;dx=p.x-${(2*-.0255+.15).toFixed(4)};dy=p.y-.56;p.x=${(2*-.0255+.15).toFixed(4)}+dx*cos(tl)-dy*sin(tl);p.y=.56+dx*sin(tl)+dy*cos(tl);
-  /* running: both arms pump forward and back, each against the leg on its side */
-  {float pr=uRun*uAmp*(1.1*sin(uPh)+-.25),pl=uRun*uAmp*(-1.1*sin(uPh)+-.25),pa=-(pr*la+pl*ra);y=p.y-.56;z=p.z;p.y=.56+y*cos(pa)-z*sin(pa);p.z=y*sin(pa)+z*cos(pa);}
-  {float pa=-(uPiR*la+uPiL*ra);y=p.y-.56;z=p.z;p.y=.56+y*cos(pa)-z*sin(pa);p.z=y*sin(pa)+z*cos(pa);}
-  /* the light on the arms turns with them (without this a raised glove kept the shading it has hanging down, and went grey) */
-#ifndef FLAT_SHADED
-  if(la+ra>.02){vec3 N=objectNormal;float a1=-(eR+eL)*wE,a2=th+tl,a3=-(uPiR*la+uPiL*ra)-uRun*uAmp*((1.1*sin(uPh)-.25)*la+(-1.1*sin(uPh)-.25)*ra);
-    N=vec3(N.x,N.y*cos(a1)-N.z*sin(a1),N.y*sin(a1)+N.z*cos(a1));N=vec3(N.x*cos(a2)-N.y*sin(a2),N.x*sin(a2)+N.y*cos(a2),N.z);N=vec3(N.x,N.y*cos(a3)-N.z*sin(a3),N.y*sin(a3)+N.z*cos(a3));vNormal=normalize(normalMatrix*N);}
-  if(uWl>0.&&la+ra>.02){float a1=-(eR+eL)*wE,a2=th+tl,a3=-(uPiR*la+uPiL*ra);wN=lzRot(wN,vec3(1.,0.,0.),a1);wN=lzRot(wN,vec3(0.,0.,1.),a2);wN=lzRot(wN,vec3(1.,0.,0.),a3);}
-#endif
   /* chest puffed out */
   p.z+=.035*walk*smoothstep(-.02,.06,o.z)*smoothstep(.44,.52,o.y)*smoothstep(.64,.55,o.y)*smoothstep(.17,.1,abs(o.x))*(1.-la)*(1.-ra)*(1.-hm);
   /* head: chin up, swaying to the steps, and turned to where you look */
   float hw=hm*smoothstep(.58,.64,o.y),h=uYaw*hw+.05*s*walk*hw,x=p.x;z=p.z;p.x=x*cos(h)+z*sin(h);p.z=-x*sin(h)+z*cos(h);
   float rl=(.07*s*walk+uHr)*hw;x=p.x;y=p.y-.62;p.x=x*cos(rl)-y*sin(rl);p.y=.62+x*sin(rl)+y*cos(rl);
   float pt=(-uPit*.45-.2*walk)*hw;y=p.y-.62;z=p.z;p.y=.62+y*cos(pt)-z*sin(pt);p.z=y*sin(pt)+z*cos(pt);
+  /* his shoulders turn against his hips with every step (uTw) */
+  if(uTw!=0.){float tw=uTw*smoothstep(.34,.54,o.y)*(1.-hw),c9=cos(tw),s9=sin(tw);x=p.x+.0255;z=p.z+.05;p.x=-.0255+x*c9+z*s9;p.z=-.05-x*s9+z*c9;}
   /* the whole upper body leans back a touch: proud */
   float lb=-.13*walk*smoothstep(.38,.5,o.y);y=p.y-.42;z=p.z;p.y=.42+y*cos(lb)-z*sin(lb);p.z=y*sin(lb)+z*cos(lb);
   /* wall riding: his spine bends and twists (uUb: forward, twist, sideways), a little more at every height, arms and head going along */
   if(uWl>0.){float ub=max(bod*smoothstep(.3,.56,o.y),max(la,ra));vec3 C=vec3(-.0255,.38,-.07),kX=vec3(1.,0.,0.),kY=vec3(0.,1.,0.),kZ=vec3(0.,0.,1.);
     if(hw>0.){wN=lzRot(wN,kY,h);wN=lzRot(wN,kZ,rl);wN=lzRot(wN,kX,pt);}
     p=C+lzRot(lzRot(lzRot(p-C,kY,uUb.y*ub),kX,uUb.x*ub),kZ,uUb.z*ub);wN=lzRot(lzRot(lzRot(wN,kY,uUb.y*ub),kX,uUb.x*ub),kZ,uUb.z*ub);
-    /* his arms while riding: rubber hoses along a curve (uAg: shoulder, two points that shape it, wrist; uAq: the glove's turn), so
-       whichever way he leans no elbow folds up, and the glove sits exactly where it's put (12s3) */
-    {bool rt=o.x<-.0255;vec3 S0=vec3(-.135,.548,-.095),W0=vec3(-.222,.395,-.143);if(!rt){S0.x=-.051-S0.x;W0.x=-.051-W0.x;}
-     vec3 a0=W0-S0;float al=length(a0);a0/=al;float tr=dot(o-S0,a0)/al,tt=clamp(tr,0.,1.),gw=rt?pRG:pLG,am=max(gw,bod*(1.-hm)*smoothstep(.0,.24,tr)*smoothstep(.066,.052,length(o-S0-a0*al*tt)));
-     if(am>0.){int b=rt?0:4;vec3 A=uAg[b],P1=uAg[b+1],P2=uAg[b+2],W=uAg[b+3],N=rN,d=o-W0;vec4 q=rt?uAq[0]:uAq[1];float it=1.-tt;
-      vec3 C2=it*it*it*A+3.*it*it*tt*P1+3.*it*tt*tt*P2+tt*tt*tt*W,Tg=normalize(3.*it*it*(P1-A)+6.*it*tt*(P2-P1)+3.*tt*tt*(W-P2)+vec3(0.,-1e-4,0.)),off=o-(S0+a0*al*tt),kx=cross(a0,Tg);
-      float sn2=length(kx),cs2=dot(a0,Tg);if(sn2>1e-4){kx/=sn2;off=off*cs2+cross(kx,off)*sn2+kx*dot(kx,off)*(1.-cs2);N=N*cs2+cross(kx,N)*sn2+kx*dot(kx,N)*(1.-cs2);}
-      p=mix(p,mix(C2+off,W+d+2.*cross(q.xyz,cross(q.xyz,d)+q.w*d),gw),am*uWl);wN=normalize(mix(wN,mix(N,rN+2.*cross(q.xyz,cross(q.xyz,rN)+q.w*rN),gw),am));}}
 #ifndef FLAT_SHADED
     vNormal=normalize(mix(vNormal,normalMatrix*wN,uWl));
 #endif
   }
+  /* his arms (12s1): a rubber hose along a curve (uAg: shoulder, two points that shape it, wrist), its round section turning with it; the glove
+     goes whole to the wrist, turned by uAq. The curve has everything his body does in it already, so it comes last */
+  {bool rt=o.x<-.0255;vec3 S0=vec3(-.135,.548,-.095),W0=vec3(-.222,.395,-.143);if(!rt){S0.x=-.051-S0.x;W0.x=-.051-W0.x;}
+   vec3 a0=W0-S0;float al=length(a0);a0/=al;float tr=dot(o-S0,a0)/al,tt=clamp(tr,0.,1.),gw=rt?pRG:pLG,am=max(gw,bod*(1.-hm)*smoothstep(.0,.24,tr)*smoothstep(.050,.043,length(o-S0-a0*al*tt)));
+   if(am>0.){int b=rt?0:4;vec3 A=uAg[b],P1=uAg[b+1],P2=uAg[b+2],W=uAg[b+3],N=rN,d=o-W0;vec4 q=rt?uAq[0]:uAq[1];float it=1.-tt;
+    vec3 C2=it*it*it*A+3.*it*it*tt*P1+3.*it*tt*tt*P2+tt*tt*tt*W,Tg=normalize(3.*it*it*(P1-A)+6.*it*tt*(P2-P1)+3.*tt*tt*(W-P2)+vec3(0.,-1e-4,0.)),off=o-(S0+a0*al*tt),kx=cross(a0,Tg);
+    float sn2=length(kx),cs2=dot(a0,Tg);if(sn2>1e-4){kx/=sn2;off=off*cs2+cross(kx,off)*sn2+kx*dot(kx,off)*(1.-cs2);N=N*cs2+cross(kx,N)*sn2+kx*dot(kx,N)*(1.-cs2);}
+    p=mix(p,mix(C2+off,W+d+2.*cross(q.xyz,cross(q.xyz,d)+q.w*d),gw),am);
+#ifndef FLAT_SHADED
+    vNormal=normalize(mix(vNormal,normalMatrix*mix(N,rN+2.*cross(q.xyz,cross(q.xyz,rN)+q.w*rN),gw),am));
+#endif
+   }}
   if(uGun>.5&&pRG>.5)p=vec3(-.1,.5,-.1);   /* his glove is a finger gun: littleGun (12y) draws that one instead */
   transformed=p;}`;
 /* his skin: the texture comes in hundreds of small pieces with jagged, darker edges on black, and the pieces were painted
@@ -9012,6 +9073,8 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
    is drawn as one even skin black instead, except on the front of his head (eyes, mouth), so his face, white gloves,
    teeth and red shoes keep their texture exactly; the game's lighting does the shading */
 const LITTLE_SKIN=`{vec3 dn=normalize(vLo-vec3(-.046,.8,-.077));float face=smoothstep(.235,.215,length(vLo-vec3(-.046,.8,-.077)))*smoothstep(.0,.25,dn.z);
+  /* a painted highlight on his left shoe read as a white spot: red, like the rest of it */
+  if(vLo.x>0.&&vLo.y>.085&&vLo.y<.15&&length(vLo.xz-vec2(.067,-.028))>.068){diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.364,0.,.002),smoothstep(.006,.03,min(diffuseColor.g,diffuseColor.b)));}
   vec3 cc=diffuseColor.rgb;float lm=dot(cc,vec3(.2126,.7152,.0722)),sat=max(cc.r,max(cc.g,cc.b))-min(cc.r,min(cc.g,cc.b));
   /* his skin colour (uSkin, chosen in Customize). On the front of his head only the grey skin texels change: his eyes
      and mouth are drawn in pure black there, and stay black */
@@ -9066,16 +9129,16 @@ function littleMouthPatch(g){if(LITTLE.patch!==undefined)return LITTLE.patch;LIT
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));
   G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G.setAttribute('aPart',new THREE.Float32BufferAttribute(ap,1));G.setAttribute('aSide',new THREE.Float32BufferAttribute(as,1));G.setIndex(idx);
   return LITTLE.patch=G;}
-const LITTLE_UNI='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uAbX,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uMouth,uGun,uWl,uHr;uniform vec3 uLg[6],uUb;uniform vec4 uLq[2];uniform vec2 uElb,uWrs;uniform vec3 uAg[8];uniform vec4 uAq[2];\nattribute float aPart,aSide;\nvarying vec3 vLo;\n';
+const LITTLE_UNI='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uAbX,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uMouth,uGun,uWl,uHr,uTw;uniform vec3 uLg[6],uUb;uniform vec4 uLq[2];uniform vec2 uElb,uWrs;uniform vec3 uAg[8];uniform vec4 uAq[2];\nattribute float aPart,aSide;\nvarying vec3 vLo;\n';
 /* his shadow is cast by the same moving body */
-function littleDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.defines={FLAT_SHADED:''};m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);};m.customProgramCacheKey=()=>'littleD11';return m;}
+function littleDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.defines={FLAT_SHADED:''};m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);};m.customProgramCacheKey=()=>'littleD13';return m;}
 function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,T={little:1};
   const root=new THREE.Group(),mov=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(mov);mov.add(hips);hips.add(body);body.add(head);
-  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uAbX:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin')>0?LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin'):0},uGun:{value:0},uWl:{value:0},uHr:{value:0},uLg:{value:[...Array(6)].map(()=>new V3())},uUb:{value:new V3()},uLq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uElb:{value:new THREE.Vector2()},uWrs:{value:new THREE.Vector2()},uAg:{value:[...Array(8)].map(()=>new V3())},uAq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
+  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uAbX:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin')>0?LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin'):0},uGun:{value:0},uWl:{value:0},uHr:{value:0},uTw:{value:0},uLg:{value:[...Array(6)].map(()=>new V3())},uUb:{value:new V3()},uLq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uElb:{value:new THREE.Vector2()},uWrs:{value:new THREE.Vector2()},uAg:{value:[...Array(8)].map(()=>new V3())},uAq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
   L.traverse(o=>{if(!o.isMesh)return;const iw=o.material.map?.image?.width;if(iw)U.uTx.value=1/iw;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3});
     m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
       sh.fragmentShader='uniform vec3 uSkin;uniform float uTx,uZen,uMouth;\nvarying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN);};
-    m.customProgramCacheKey=()=>'little12';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
+    m.customProgramCacheKey=()=>'little13';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
   /* a head the size of the classic one, where his is, for hats: his head is .2 across, its middle .81 up */
   const hk=.2*S/.29;head.scale.setScalar(hk);head.position.y=.81*S-.27*hk;
   dressToon(body,head,{...C,top:'none'});
@@ -9100,18 +9163,11 @@ function littleSwim(T,dt,st){const sw=T.sw||(T.sw={br:0,tr:0,cr:0,ph:0,pitch:0,y
   const u=sw.ph%1,ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);},PI=Math.PI;
   /* breaststroke (arms swung forward by pi = straight out past his head as he lies flat): glide → sweep out to the sides →
      hands tucked in under his chin → shoot forward again. The legs frog kick as the arms shoot */
-  let bAb,bPi,bKick,bSp;
-  if(u<.35){const t=ss(0,.35,u);bAb=t*PI*.5;bPi=PI-t*PI*.5;bKick=0;bSp=0;}
-  else if(u<.55){const t=ss(.35,.55,u);bAb=PI*.5-t*1.3;bPi=PI*.5+t*1.0;bKick=t*.9;bSp=t*.05;}
-  else if(u<.75){const t=ss(.55,.75,u);bAb=(PI*.5-1.3)*(1-t);bPi=PI*.5+1.0+t*(PI*.5-1.0);bKick=.9*(1-t);bSp=.05*(1-t);}
-  else{bAb=0;bPi=PI;bKick=0;bSp=0;}
+  let bKick=0,bSp=0;if(u>.35&&u<.75){const t=u<.55?ss(.35,.55,u):1-ss(.55,.75,u);bKick=.9*t;bSp=.05*t;}
   /* treading: arms forward at chest height (swung forward 1.3, half out) sculling apart and together; slow frog kick */
-  const q=Math.sin(u*PI*2),tAb=.55+.45*q,tPi=1.25,tKick=.35+.3*Math.sin(u*PI*2+1.3),tSp=.04+.03*Math.sin(u*PI*2+1.3);
-  /* crawl: each arm windmills forward over the top: swung from overhead (pi) down past the hip and round again */
-  const cPiR=PI-u*PI*2,cPiL=PI-((u+.5)%1)*PI*2,cAb=.25;
+  const tKick=.35+.3*Math.sin(u*PI*2+1.3),tSp=.04+.03*Math.sin(u*PI*2+1.3);
   const n=1/Math.max(1e-3,W),b=sw.br*n,t=sw.tr*n,c=sw.cr*n,on2=Math.min(1,W);
-  U.uSwim.value=on2;U.uAbR.value=on2*(b*bAb+t*tAb+c*cAb);U.uAbL.value=on2*(b*bAb+t*tAb+c*cAb);
-  U.uPiR.value=on2*(b*bPi+t*tPi+c*cPiR);U.uPiL.value=on2*(b*bPi+t*tPi+c*cPiL);
+  U.uSwim.value=on2;T.swK=on2;   /* the arms: laSwim (12s1) */
   U.uKick.value=on2*(b*bKick+t*tKick);U.uSpread.value=on2*(b*bSp+t*tSp);U.uFlut.value=on2*c*.35*Math.sin(u*PI*8);
   /* the body: flat for both strokes that travel, upright treading; the crawl rolls side to side; he bobs */
   sw.pitch=on2*(b*1.45+t*.22+c*1.3);sw.roll=on2*c*.3*Math.sin(u*PI*2);sw.yaw=0;
@@ -9130,9 +9186,7 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   const walk=T.amp*(1-T.sit)*(1-T.swim),s=Math.sin(T.ph),c=Math.cos(T.ph);
   U.uPh.value=T.ph;U.uRun.value=T.run*(1-T.air)*(1-T.swim);U.uAmp.value=T.amp*(1-T.swim)*(1-T.air);U.uJump.value=T.air;U.uJv.value=T.jv||0;U.uT.value=T.t;const G=0;   /* no wave: both hands stay down (the user's wish) */
   U.uWave.value=G*(1-T.sit)*(1-T.swim);U.uArmDn.value=(1-G)*(1-T.sit)*(1-T.swim);
-  /* walking like an old cartoon (the user's Mickey reference): the arms swing wide against the legs, further forward
-     (nearly level) than back; uPiR/uPiL swing an arm forward about its shoulder. The run's own pump (shader) takes over as he speeds up */
-  {const ws=Math.min(1,walk*1.5)*(1-T.run)*(1-T.air),sw=v=>v>0?1.15*v:.6*v;U.uPiR.value+=ws*(sw(s)+.1);U.uPiL.value+=ws*(sw(-s)+.1);}U.uSit.value=T.sit;
+  laWalk(T,dt,st,walk);U.uSit.value=T.sit;
   /* standing about, he's never quite still: his head drifts a little (slow, uneven turns and nods) */
   {const iw=Math.max(0,1-walk*2)*(1-T.air)*(1-T.swim)*(1-(st.zen||0)),t=T.t;T.hdY=(.07*Math.sin(t*.41)+.035*Math.sin(t*1.07+1))*iw;T.hdP=(.04*Math.sin(t*.63+2)+.018*Math.sin(t*1.31))*iw;}
   U.uYaw.value=(st.headYaw||0)+T.hdY;U.uPit.value=(st.headPitch||0)+T.sw.head+T.hdP;
@@ -9153,9 +9207,10 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
       U.uArmDn.value*=1-env;U.uWave.value*=1-env;}
     if(f==null||(st.dj||TOON.cfg.dj||'flip')!=='flip')T.tuck=0;}
   /* meditating (Esc menu, 12x): the raised arm comes down, arms held out to his sides with the hands at his knees, legs in the lotus pose (uZen) */
-  {const z=st.zen||0;if(z>0){U.uSwim.value+=(1-U.uSwim.value)*z;U.uAbR.value+=(1.0-U.uAbR.value)*z;U.uAbL.value+=(1.8-U.uAbL.value)*z;U.uPiR.value+=(.3-U.uPiR.value)*z;U.uPiL.value+=(.3-U.uPiL.value)*z;U.uWave.value*=1-z;U.uArmDn.value*=1-z;U.uSit.value*=1-z;U.uPit.value+=(-.1-U.uPit.value)*z;}U.uZen.value=z;}
+  {const z=st.zen||0;if(z>0){U.uSwim.value+=(1-U.uSwim.value)*z;U.uAbR.value+=(.58-U.uAbR.value)*z;U.uAbL.value+=(1.8-U.uAbL.value)*z;U.uPiR.value+=(.55-U.uPiR.value)*z;U.uPiL.value+=(.55-U.uPiL.value)*z;U.uWave.value*=1-z;U.uArmDn.value*=1-z;U.uSit.value*=1-z;U.uPit.value+=(-.1-U.uPit.value)*z;}U.uZen.value=z;}
   /* the whole body: a springy bounce on each step (highest as the legs pass), his weight shifting side to side,
      leaning into a swim, and turning about his middle for a double jump */
+  if(st.flip!=null||(st.zen||0)>0)for(const a of T.arm){const w=Math.max(st.zen||0,st.flip!=null?.8:0);a.tw*=1-w;a.el+=(.34-a.el)*w;a.wr*=1-w;}
   const mid=.5*S,flip=st.roll!=null?st.roll:st.flip;const Rn=T.run*(1-T.air),pc=Math.pow(Math.abs(c),1.5);const q2=2*T.ph,bn=Math.pow(.5+.5*Math.cos(q2-.45),.8);   /* each step: down just after the heel lands, up just after the legs pass */
   T.mov.position.set(Math.sin(T.ph)*.015*S*walk,mid+((1-Rn)*(bn*.08+.005)+Rn*((1-pc)*.1+0))*S*walk,0);   /* running: lowest as a foot takes his weight, up in the air between steps (both feet off the ground) */
   T.mov.rotation.set(T.sw.pitch+.35*Rn*walk-.09*(1-Rn)*walk*Math.sin(q2),T.sw.yaw,-s*.07*walk*(1-T.air)+T.sw.roll);T.mov.position.y+=T.sw.bob*S;
@@ -9174,23 +9229,77 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   if(st.trip!=null){const q=tripPose(st.trip),a=q.a,k=Math.min(1,st.trip/.08)*(1-q.up),set=(n,v)=>{U[n].value+=(v-U[n].value)*k;};
     T.mov.rotation.x+=a;T.mov.position.z+=mid*Math.sin(a);T.mov.position.y+=mid*(Math.cos(a)-1)+.24*q.down+q.hop;
     const fl=q.fl*Math.sin(st.trip*34);set('uPiR',2.5*q.down+(1.1+.9*fl)*(1-q.down));set('uPiL',2.5*q.down+(1.1-.9*fl)*(1-q.down));set('uAbR',.35+.7*q.fl);set('uKick',-.25*q.down-.75*q.kick);set('uSpread',.05*q.down);set('uPit',.9*q.down);U.uFlut.value+=.25*q.kick*Math.sin(st.trip*30);}
+  if(st.trip!=null)laCalm(T,Math.min(1,st.trip/.08)*(1-tripPose(st.trip).up),.3);
   if(st.bath){U.uPiR.value+=.8;U.uPiL.value+=.8;U.uAbR.value-=.12;}   /* in the bath: hands in front of him, under the foam */
   /* asleep: flat on his back, hands on his tummy, breathing slowly */
   T.lie=(T.lie||0)+((st.lie?1:0)-(T.lie||0))*Math.min(1,dt*7);if(T.lie>.004){const L=T.lie*T.lie*(3-2*T.lie),b=Math.sin(T.t*1.5);T.mov.rotation.x-=Math.PI/2*L;T.mov.position.y+=(-mid+.25)*L;T.mov.position.z-=.16*L;T.mov.scale.z*=1+.035*b*L;
     for(const[n,v]of[['uPiR',.55],['uPiL',.55],['uAbR',-.22],['uKick',.06],['uSpread',.03],['uYaw',.12*Math.sin(T.t*.3)],['uPit',.25]])U[n].value+=(v-U[n].value)*L;}
+  if(T.lie>.004)laCalm(T,T.lie,.75,.5);
   /* eating: the hand comes up to his mouth and he chews */
-  if(!WL){const e=st.eat!=null?Math.sin(Math.min(1,st.eat/.62)*Math.PI)**.6:0;U.uElb.value.x=1.25*e;if(e>0){U.uPiR.value+=(1.75-U.uPiR.value)*e;U.uAbR.value+=(-.42-U.uAbR.value)*e;T.hdP+=.22*Math.abs(Math.sin(st.eat*15))*e;U.uPit.value+=.22*Math.abs(Math.sin(st.eat*15))*e;}}
+  if(!WL){const e=st.eat!=null?Math.sin(Math.min(1,st.eat/.62)*Math.PI)**.6:0;U.uElb.value.x=1.25*e;if(e>0){laCalm(T,e,0,.25,0);U.uPiR.value+=(1.75-U.uPiR.value)*e;U.uAbR.value+=(-.42-U.uAbR.value)*e;T.hdP+=.22*Math.abs(Math.sin(st.eat*15))*e;U.uPit.value+=.22*Math.abs(Math.sin(st.eat*15))*e;}}
   {const W=walk*(1-T.sit),h=U.uYaw.value+.05*s*W,rl=.07*s*W+U.uHr.value,hp=(st.headPitch||0)+(T.hdP||0)+(-.1-(st.headPitch||0))*(st.zen||0)+(WL?WL.pit:0),pt=-hp*.45-.2*W,lb=-.13*W;
     const rx=(q,ang,cy,cz)=>{const y=q[1]-cy,z=q[2]-cz;return[q[0],cy+y*Math.cos(ang)-z*Math.sin(ang),cz+y*Math.sin(ang)+z*Math.cos(ang)];};
     let q=[-.046,.8,-.077];q=[q[0]*Math.cos(rl)-(q[1]-.62)*Math.sin(rl),.62+q[0]*Math.sin(rl)+(q[1]-.62)*Math.cos(rl),q[2]];q=rx(q,pt,.62,0);q=rx(q,lb,.42,0);
     T.head.rotation.set(pt+lb,h,rl,'YXZ');if(WL){const v=new V3(...q);littleUb(U,v);q=v.toArray();T.head.quaternion.premultiply(littleUbQ(U));}
     const off=new V3(0,-.27*T.head.scale.y,0).applyQuaternion(T.head.quaternion);
-    T.head.position.set(q[0]*S+off.x,q[1]*S+off.y,q[2]*S+off.z);T.head.userData.pos0=1;}littleHeld(T,dt,st);}
+    T.head.position.set(q[0]*S+off.x,q[1]*S+off.y,q[2]*S+off.z);T.head.userData.pos0=1;}littleHeld(T,dt,st);laPut(T);}
+/* ---------- Little's arms ----------
+   One set of maths for every pose, from the outside in like a real arm: the shoulder turns the upper arm, the elbow (half way down, not at the glove)
+   only ever folds the forearm forward, the wrist trails a little behind. Bones never change length; the shader draws a rubber hose through
+   shoulder, elbow and wrist (uAg: shoulder, two points that shape the curve, wrist; uAq: the glove's turn), rounded at the elbow.
+   Two ways to say where an arm goes:
+   - angles (laAng): raised to the side (uAbR; left uAbR+uAbX), swung forward (uPiR/uPiL), the elbow (T.arm[i].el + uElb), turned in across the chest (tw), wrist (wr).
+     Everything on land: walking and running (laWalk), jumping, tools, eating, carrying
+   - a place for the hand and a side for the elbow to point (laReach): the swimming strokes (laSwim) and wall riding (12s3)
+   Then his body carries them: chest twist (uTw), the lean back of the walk, the spine (uUb) */
+var LA={L:new V3(-.135,.548,-.095).distanceTo(new V3(-.222,.395,-.143))/2,a0:new V3(-.087,-.153,-.048).normalize(),X:new V3(1,0,0),Y:new V3(0,1,0),Z:new V3(0,0,1)};
+const _laQ=()=>new THREE.Quaternion();
+function laNew(){return{S:new V3(),E:new V3(),W:new V3(),Q:_laQ(),el:0,tw:0,wr:0};}
+/* from angles. i 0 = his right arm (the -x side), 1 = left: worked out as a right arm and mirrored */
+function laAng(o,i,ab,pi,el,tw,wr){const s=i?1:-1,a0=LA.a0.clone(),S=LWA.S.clone();if(i){a0.x*=-1;S.x=2*LITTLE_X0-S.x;}
+  const R=_laQ().setFromAxisAngle(LA.X,-pi).multiply(_laQ().setFromAxisAngle(LA.Z,s*ab)),k=new V3(Math.cos(tw),0,s*Math.sin(tw)),F=R.clone().multiply(_laQ().setFromAxisAngle(k,-el));
+  /* an arm raised high lifts its shoulder a little */S.y+=.018*Math.max(0,a0.clone().applyQuaternion(R).y+.2);
+  o.S.copy(S);o.E.copy(S).addScaledVector(a0.clone().applyQuaternion(R),LA.L);o.W.copy(o.E).addScaledVector(a0.clone().applyQuaternion(F),LA.L);/* bending the elbow, the forearm rolls in too: thumb up, palm to the middle, not palm up */o.Q.copy(F).multiply(_laQ().setFromAxisAngle(a0,s*.95*Math.min(1,Math.max(0,el-.1)/1.1))).multiply(_laQ().setFromAxisAngle(k,wr));return o;}
+/* the hand at W (his own space), the elbow out towards `pole`; Q: the glove's turn, or worked out from the forearm with the palm facing `palm` */
+function laReach(o,i,W,pole,palm,Q){const s=i?1:-1,S=o.S,d=W.clone().sub(S),l=Math.max(1e-4,d.length()),L=LA.L*Math.max(1,l/(2*LA.L*.985));d.multiplyScalar(1/l);const p=pole.clone().addScaledVector(d,-pole.dot(d)).normalize(),h=Math.sqrt(Math.max(0,L*L-l*l/4));
+  o.W.copy(W);o.E.copy(S).addScaledVector(d,l/2).addScaledVector(p,h);
+  if(Q)o.Q.copy(Q);else{const f=W.clone().sub(o.E).normalize(),a0=LA.a0.clone();if(i)a0.x*=-1;const B=(f,n)=>{n=n.clone().addScaledVector(f,-n.dot(f)).normalize();return _laQ().setFromRotationMatrix(new THREE.Matrix4().makeBasis(n,f,new V3().crossVectors(n,f)));};o.Q.copy(B(f,palm)).multiply(B(a0,new V3(-s,0,0)).invert());}return o;}
+/* how his arms go as he walks, runs and jumps: into the angles, before anything that wants a hand for itself takes over */
+function laWalk(T,dt,st,walk){const U=T.U,s=Math.sin(T.ph),c=Math.cos(T.ph),A=T.arm||(T.arm=[laNew(),laNew()]),land=(1-T.air)*(1-T.sit),run=T.run,ww=Math.min(1,walk*1.5)*(1-run)*land,rw=Math.min(1,walk*1.3)*run*land;
+  const J=T.air,jr=Math.max(0,T.jv||0),jf=Math.max(0,-(T.jv||0));U.uAbR.value=U.uPiR.value=U.uPiL.value=0;
+  for(let i=0;i<2;i++){const S=i?-s:s,C=i?-c:c,f=.5+.5*S,/* the elbow follows the shoulder a moment later */fl=.5+.5*(S*.88-C*.47);
+    /* walking: a loose swing from the shoulder, further forward than back, the elbow giving as it comes forward, the hand trailing.
+       running: elbows held at a right angle, driving back past his ribs and up in front of his chest, turned in a little */
+    const pi=ww*(.10+(S>0?.72:.58)*S)+rw*(-.14+.80*S)+J*(.42+.62*jr+.10*jf),el=.16*(1-J)*(1-ww)*(1-rw)+ww*(.26+.42*fl)+rw*(1.40+.38*fl)+J*(.62-.15*jf),tw=ww*.12+rw*(.16+.16*f)+J*.15,wr=ww*.26*C+rw*.16*C-J*.12*jf;
+    A[i].el=el+T.sit*.45;A[i].tw=tw;A[i].wr=wr;U[i?'uPiL':'uPiR'].value=pi+T.sit*.28;}
+  U.uAbR.value=-.10*ww-.10*rw+J*(.10+.16*jf)-.12*T.sit;U.uTw.value=.15*ww*s+.20*rw*s;}
+/* something else wants his hands (k 0..1): the walk's elbow, turn-in and wrist give way to these. which: 0 right only, 1 left only */
+function laCalm(T,k,el=0,tw=0,which){for(const i of which==null?[0,1]:[which]){const a=T.arm&&T.arm[i];if(!a)continue;a.el+=(el-a.el)*k;a.tw+=(tw-a.tw)*k;a.wr*=1-k;}}
+/* swimming strokes: where the hand goes through one stroke (x out from the shoulder, y the way he's swimming, z down in front of him), in arm lengths */
+var LA_CRAWL=[[.48,1.0,.50],[.36,.72,.80],[.0,.14,.86],[.05,-.50,.62],[.25,-.86,.12],[.66,-.52,-.34],[.78,.14,-.42],[.66,.74,-.02]],
+  LA_BREAST=[[.0,.86,.92],[.30,.82,.72],[.80,.52,.42],[.70,.06,.55],[.06,-.06,.74],[-.24,.12,.72],[-.24,.46,.84],[-.10,.76,.94]];
+function laLoop(K,u,i){const n=K.length,x=((u%1)+1)%1*n,a=Math.floor(x),t=x-a,P=k=>K[(a+k+n)%n],r=new V3();r.fromArray([0,1,2].map(j=>{const p=P(-1)[j],q=P(0)[j],v=P(1)[j],w=P(2)[j];return .5*(2*q+(v-p)*t+(2*p-5*q+4*v-w)*t*t+(3*q-p-3*v+w)*t*t*t);}));r.multiplyScalar(LA.L*2);if(!i)r.x*=-1;return r;}
+function laSwim(T,i){const w=T.sw,u=w.ph%1,s=i?1:-1,n=Math.max(1e-3,w.br+w.tr+w.cr),b=w.br/n,t=w.tr/n,c=w.cr/n,o=laNew();o.S.copy(lwMir(LWA.S,!i));
+  const q=Math.sin(u*Math.PI*2),q2=Math.cos(u*Math.PI*2),W=laLoop(LA_CRAWL,u+(i?.5:0),i).multiplyScalar(c).addScaledVector(laLoop(LA_BREAST,u,i),b).addScaledVector(new V3(s*(.38+.30*q),-.16+.07*q2,.70-.10*q).multiplyScalar(LA.L*2),t);
+  const pole=new V3(s*.65,.05,-.8).multiplyScalar(c).addScaledVector(new V3(s*.9,-.55,-.25),b).addScaledVector(new V3(s*.8,-.8,-.3),t),palm=new V3(0,-.75,.65).multiplyScalar(c).addScaledVector(new V3(s*.35*q,-.7,.6),b).addScaledVector(new V3(s*-.25*q2,-1,.25),t);
+  return laReach(o,i,W.add(o.S),pole,palm);}
+/* the arm as it is now: {S,E,W,Q} in the model's own space (units: his height) */
+function laNow(T,i){const U=T.U,A=T.arm||(T.arm=[laNew(),laNew()]),a=A[i],pi=(i?U.uPiL:U.uPiR).value,o=laAng(laNew(),i,U.uAbR.value+(i?U.uAbX.value:0),pi,a.el+.35*Math.max(0,pi)*(1-Math.min(1,a.el))+(i?U.uElb.value.y:U.uElb.value.x),a.tw,a.wr);
+  const k=T.swK||0;if(k>.001){const w=laSwim(T,i);o.E.lerp(w.E,k);o.W.lerp(w.W,k);o.Q.slerp(w.Q,k);}
+  if(a.hq)o.Q.slerp(a.hq,a.hk);   /* a hand turned by what it holds (12s2) */
+  laBody(U,o);const w=T.wl&&T.wl.arm&&T.wl.arm[i],wk=U.uWl.value;if(w&&wk>0){o.S.lerp(w.S,wk);o.E.lerp(w.E,wk);o.W.lerp(w.W,wk);o.Q.slerp(w.Q,wk);}return o;}
+/* chest twist and the walk's lean back (the same as the shader does to his chest), and the spine riding a wall */
+function laBodyQ(U){const walk=U.uAmp.value*(1-U.uSit.value);return _laQ().setFromAxisAngle(LA.X,-.13*walk).multiply(_laQ().setFromAxisAngle(LA.Y,U.uTw.value));}
+function laBody(U,o){const q=laBodyQ(U),c=new V3(-.0255,.42,-.05),b=new V3(0,.42,0),qt=_laQ().setFromAxisAngle(LA.Y,U.uTw.value),ql=_laQ().setFromAxisAngle(LA.X,-.13*U.uAmp.value*(1-U.uSit.value));
+  for(const k of['S','E','W']){o[k].sub(c).applyQuaternion(qt).add(c).sub(b).applyQuaternion(ql).add(b);if(U.uWl.value>0)littleUb(U,o[k]);}o.Q.premultiply(q);if(U.uWl.value>0)o.Q.premultiply(littleUbQ(U));return o;}
+/* hand both arms to the shader (the last thing littleAnim does) */
+function laPut(T){const U=T.U;for(let i=0;i<2;i++){const o=laNow(T,i),j=i*4,A=U.uAg.value,d=o.E.clone().sub(o.S).normalize().dot(o.W.clone().sub(o.E).normalize()),k=2/3+.24*Math.min(1,(1-d)*1.4);
+  A[j].copy(o.S);A[j+1].copy(o.S).lerp(o.E,k);A[j+2].copy(o.W).lerp(o.E,k);A[j+3].copy(o.W);U.uAq.value[i].set(o.Q.x,o.Q.y,o.Q.z,o.Q.w);}}
 /* ---------- what Little holds, seen from outside (third person, and later other players) ----------
    Called at the end of littleAnim. The item comes from st.held (an inventory key) when the caller gives one: other players'
    avatars will pass theirs. For your own avatar (TOON.av) it is what's in your hand (heldItem). A swing likewise comes from
    st.swing {kind:'axe'|'pickaxe', t, face, stuck} or, for your own avatar, from AXE.chop / PICK.mine started in third person.
-   His right glove (the hanging one, aPart 3) is placed in JS with the same arm maths as the vertex shader (littleHandR), so the
+   His right glove (the hanging one, aPart 3) is placed from the same arm the shader draws (littleHandR, laNow in 12s1), so the
    item sits in the glove whatever the arm is doing. Items are children of T.mov: they bounce, lean and squash with him.
    Held models: origin at the grip, +y along the handle towards the head, +x the way the edge faces. */
 const LH_GLOVE=[-.244,.295,-.143];   /* centre of his right glove (model units), measured on the model */
@@ -9213,18 +9322,7 @@ const LH_PICK={idle:vk([0,0,0],[0,.82,.57],[0,-.57,.82]),
 const LH_REST=axeQ(new V3(0,.6,.8),new V3(0,-.8,.6));
 const _lh={q:new THREE.Quaternion(),qa:new THREE.Quaternion(),qb:new THREE.Quaternion(),e:new THREE.Euler(),x:new V3(1,0,0),z:new V3(0,0,1),p:new V3(),P:{p:new V3(),q:new THREE.Quaternion()}};
 /* the right glove's centre after the shader's arm motion, in T.mov's space (metres), and the arm's rotation */
-function littleHandR(T,out,q){const U=T.U,S=LITTLE.S,ph=U.uPh.value,amp=U.uAmp.value,walk=amp*(1-U.uSit.value),s=Math.sin(ph),bob=.1*Math.sin(2*ph);
-  const J=U.uJump.value,jv=U.uJv.value,jr=Math.min(1,Math.max(0,jv))*J,jf=Math.min(1,Math.max(0,-jv*1.4))*J;
-  let[x,y,z]=LH_GLOVE;{const a=-U.uWrs.value.x*(U.uWl.value>0?1:0),dx=x+.225,dy=y-.392;x=-.225+dx*Math.cos(a)-dy*Math.sin(a);y=.392+dx*Math.sin(a)+dy*Math.cos(a);}const th=-U.uAbR.value-(.12+bob)*walk-(2.5*jr+1.9*jf+.25*jf*Math.sin(U.uT.value*21));
-  /* the elbow bend first (the shader's eR, about the elbow at the top of the glove's cuff) */
-  const eR=.3*walk+1.15*U.uRun.value*amp+.35*Math.max(0,U.uPiR.value)+.2*U.uSwim.value+U.uElb.value.x;{const ey=y-.415,ez=z+.143,a=-eR;y=.415+ey*Math.cos(a)-ez*Math.sin(a);z=-.143+ey*Math.sin(a)+ez*Math.cos(a);}
-  {const dx=x+.15,dy=y-.56;x=-.15+dx*Math.cos(th)-dy*Math.sin(th);y=.56+dx*Math.sin(th)+dy*Math.cos(th);}
-  const rx=a=>{const yy=y-.56,zz=z;y=.56+yy*Math.cos(a)-zz*Math.sin(a);z=yy*Math.sin(a)+zz*Math.cos(a);};
-  const pr=U.uRun.value*amp*(1.1*s-.25),pi=U.uPiR.value;
-  rx(-pr);rx(-pi);
-  out.set(x,y,z);if(U.uWl.value>0)littleUb(U,out);out.multiplyScalar(S);out.y-=.5*S;
-  if(q){q.setFromAxisAngle(_lh.x,-eR);_lh.qa.setFromAxisAngle(_lh.z,th);q.premultiply(_lh.qa);_lh.qa.setFromAxisAngle(_lh.x,-pr-pi);q.premultiply(_lh.qa);if(U.uWl.value>0)q.premultiply(littleUbQ(U));}
-  return out;}
+function littleHandR(T,out,q){const S=LITTLE.S,o=laNow(T,0);out.fromArray(LH_GLOVE).sub(LWA.W).applyQuaternion(o.Q).add(o.W).multiplyScalar(S);out.y-=.5*S;if(q)q.copy(o.Q);return out;}
 /* the models, one set per avatar (built when first held) */
 function lhInk(g){g.updateMatrixWorld(true);toolInk(g);return g;}
 function lhMake(k){const g=new THREE.Group(),M=c=>toonMat(c),add=(geo,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
@@ -9267,13 +9365,16 @@ function littleHeld(T,dt,st){const own=T===TOON.av,U=T.U;
   const sw=k?(st.swing!==undefined?st.swing:own?lhLocalSwing():null):null;
   if(sw&&sw.kind===k&&sw.t!=null&&sw.t<CH.dur){const K=k==='pickaxe'?LH_PICK:LH_AXE;littleHandR(T,_lh.p,_lh.qb);
     K.idle.p.set(U.uAbR.value,U.uPiR.value,0);K.idle.q.copy(_lh.qb).multiply(LH_REST);
-    const P=axePose(K,sw.t,_lh.P,sw.stuck);U.uAbR.value=P.p.x;U.uPiR.value=P.p.y;T.mov.rotation.y+=P.tw*.8;T.mov.rotation.x+=P.ln*.5;
+    const P=axePose(K,sw.t,_lh.P,sw.stuck);laCalm(T,P.A==='idle'?P.k:P.B==='idle'?1-P.k:1,.12,.25);U.uAbR.value=P.p.x;U.uPiR.value=P.p.y;T.mov.rotation.y+=P.tw*.8;T.mov.rotation.x+=P.ln*.5;
     /* the left arm: from hanging to the handle and back (uAbX is on top of the right arm's raise, which the shader gives both) */
     {const pl0=U.uPiL.value,a=K.L[P.A],b=K.L[P.B],w=P.A==='idle'?P.k:P.B==='idle'?1-P.k:1;U.uAbX.value=a[0]+(b[0]-a[0])*P.k-P.p.x*w;U.uPiL.value=pl0*(1-w)+(a[1]+(b[1]-a[1])*P.k);}T.root.rotation.y=sw.face||0;T.lhq=P.q;}
   else{T.lhq=null;U.uAbX.value=T.wlX||0;if(own&&Math.abs(T.root.rotation.y)>1e-4)T.root.rotation.y*=.8;}
-  if(!H.o)return;H.o.visible=true;
+  if(T.arm)T.arm[0].hk=0;if(!H.o)return;H.o.visible=true;
   /* riding a wall takes both hands: what he holds is put away as he catches it, and comes back out after */
   {const u=H.o.userData;if(u.s0==null)u.s0=H.o.scale.x;const e=T.wl?1-wrSS(0,.7,T.wl.k):1;H.o.scale.setScalar(u.s0*Math.max(e,1e-3));if(e<.02)H.o.visible=false;}
+  /* walking or running with a tool: its head stays up in front of him, well out to his right, and only nods with the arm, so it never comes near his face;
+     his wrist turns to keep it there (the arm swings as it always does) */
+  {const a=T.arm[0],w=LH_TOOL[k]&&!T.lhq?Math.min(1,U.uAmp.value*1.6+T.air):0;a.hk=w;if(w>0){const n=.22*Math.sin(T.ph)*U.uAmp.value;a.hq=axeQ(new V3(-.62,.62+n,.62-n).normalize(),new V3(-.30,-.62,.72).normalize()).clone().multiply(LH_REST.clone().invert());}}
   littleHandR(T,H.o.position,_lh.q);
   if(LH_TOOL[k]){H.o.quaternion.copy(T.lhq||_lh.q.multiply(LH_REST));}
   else{/* small things sit in the palm, a little below the glove's middle, turned with the arm */H.o.quaternion.copy(_lh.q);H.o.position.add(_lh.p.set(0,-.12,.1).applyQuaternion(_lh.q));}}
@@ -9373,18 +9474,16 @@ function littleWall(T,dt,st){const own=T===TOON.av,U=T.U,S=LITTLE.S,w=st.wr||nul
   U.uWl.value=k;
   /* sliding: dust from under his shoes */
   if(own&&go&&cl>.6&&vy<-1.1){A.pf=(A.pf||0)-dt;if(A.pf<=0){A.pf=.075;const F=A.f[Math.random()<.5?0:1];if(F.Q&&w.n)lwPuff(F.Q,w.n,ub.clone().negate(),.05);}}
-  /* ---- the arms ---- hoses along a curve from the shoulder to the glove. One lies on the wall and stays there, the other is held out, still */
-  {const X=new V3(1,0,0),set=(right,wr,Q,p1,p2)=>{const i=right?0:4,Sh=littleUb(U,lwMir(LWA.S,right));U.uAg.value[i].copy(Sh);U.uAg.value[i+1].copy(p1(Sh));U.uAg.value[i+2].copy(p2);U.uAg.value[i+3].copy(wr);U.uAq.value[right?0:1].set(Q.x,Q.y,Q.z,Q.w);};
-    const right=sd<0,D=A.h,s=right?-1:1,G=right?LWA.G.clone():new V3(-LWA.G.x,LWA.G.y,LWA.G.z),cuff=lwMir(LWA.S,right).sub(lwMir(LWA.W,right)).normalize();
+  /* ---- the arms ---- (12s1: real elbows) one lies on the wall and stays there, its elbow hanging down; the other is held bent at his side, still */
+  {const right=sd<0,ip=right?0:1,D=A.h,s=right?-1:1,G=right?LWA.G.clone():new V3(-LWA.G.x,LWA.G.y,LWA.G.z),arm=A.arm||(A.arm=[null,null]);
     if(go){/* the glove's middle: a palm's thickness off the wall, a little ahead of his shoulder; there .15 s after he catches the wall, and it doesn't leave */
-      const q=spot(.31,.93),P=q.p.clone().addScaledVector(q.n,.088),N=q.n.clone(),F=q.t.clone().multiplyScalar(.62).addScaledVector(q.up,.78).normalize();if(D.m!=='on'){D.m='on';D.c=0;D.from=toW(lwMir(LWA.W,right).add(G));}
+      const q=spot(.20,.86),P=q.p.clone().addScaledVector(q.n,.088),N=q.n.clone(),F=q.t.clone().multiplyScalar(.70).addScaledVector(q.up,.72).normalize();if(D.m!=='on'){D.m='on';D.c=0;D.from=toW(lwMir(LWA.W,right).add(G));}
       D.c=Math.min(1,D.c+dt/.15);const e=wrSS(0,1,D.c);D.Q=e<1?D.from.clone().lerp(P,e).addScaledVector(q.n,.05*sin(Math.PI*e)):P;D.N=N;D.F=F;D.e=e;}
     if(D.Q){/* palm (its x side) to the wall, fingers up and ahead */const n=dirM(D.N),f=dirM(D.F);f.addScaledVector(n,-f.dot(n)).normalize();
-      const B=(palm,fing)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(palm,fing,new V3().crossVectors(palm,fing))),Q=B(n.clone().negate(),f).multiply(B(new V3(-s,0,0),new V3(0,-1,0)).invert()),gm=toM(D.Q),W=gm.clone().sub(G.clone().applyQuaternion(Q)),up2=cuff.clone().applyQuaternion(Q);
-      set(right,W,Q,Sh=>Sh.clone().add(new V3(s*.075,-.035,.02)),W.clone().addScaledVector(up2,.075));}
-    /* the other arm: out to the side and a little down, hand level, palm down. It hangs on his shoulder and moves only with it */
-    {const o=!right,t=-s,Sh=littleUb(U,lwMir(LWA.S,o)),W=Sh.clone().add(new V3(t*.150,-.070,.015)),Q=new THREE.Quaternion().setFromAxisAngle(new V3(0,0,1),t*1.12).multiply(new THREE.Quaternion().setFromAxisAngle(X,.12)),cf=lwMir(LWA.S,o).sub(lwMir(LWA.W,o)).normalize().applyQuaternion(Q);
-      set(o,W,Q,S2=>S2.clone().add(new V3(t*.062,-.012,0)),W.clone().addScaledVector(cf,.055));}}
+      const B=(palm,fing)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(palm,fing,new V3().crossVectors(palm,fing))),Q=B(n.clone().negate(),f).multiply(B(new V3(-s,0,0),new V3(0,-1,0)).invert()),gm=toM(D.Q),W=gm.clone().sub(G.clone().applyQuaternion(Q)),o=laNew();
+      o.S.copy(littleUb(U,lwMir(LWA.S,right)));arm[ip]=laReach(o,ip,W,new V3(s*.25,-1,-.45),null,Q);}
+    /* the other arm: elbow a little out behind him, forearm level in front, like someone keeping his balance */
+    arm[1-ip]=laBody(U,laAng(laNew(),1-ip,.34,-.10,1.05,.10,-.12));}
   return{pit:E.hp,k};}
 /* ---------- armour (stub, filled in below) ---------- */
 var ARMORS={};
@@ -9927,7 +10026,7 @@ const _wgq=new THREE.Quaternion(),_wgm=new THREE.Matrix4(),_wgx=new V3(),_wgy=ne
 function littleGun(T,st){const own=T===TOON.av,U=T.U,G=st.gun!==undefined?st.gun:own?wgLocalGun():null,on=G&&G.k>.02&&!st.swim&&!st.sit&&!((st.zen||0)>.25)&&!!PSG.geo;
   if(!on){if(T.gun){T.gun.visible=false;U.uGun.value=0;}return false;}
   const k=Math.min(1,G.k),kk=(G.kick||0)**2,p=Math.max(-1,Math.min(1,G.pitch||0));
-  U.uAbR.value+=(.06-U.uAbR.value)*k;U.uPiR.value+=(1.32+p*.85+.30*kk-U.uPiR.value)*k;T.mov.rotation.y+=.22*k;T.mov.rotation.x-=.05*kk;
+  laCalm(T,k,0,.1,0);U.uAbR.value+=(.06-U.uAbR.value)*k;U.uPiR.value+=(1.32+p*.85+.30*kk-U.uPiR.value)*k;T.mov.rotation.y+=.22*k;T.mov.rotation.x-=.05*kk;
   if(!T.gun){const g=T.gun=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0xf4f0ea,roughness:.6,metalness:0,envMapIntensity:.3});T.gunTh={value:0};
     m.onBeforeCompile=sh=>{sh.uniforms.uTh=T.gunTh;sh.vertexShader=GUN_TH+'\n'+sh.vertexShader.replace('#include <begin_vertex>','vec3 transformed=gunThumb(position);');};m.customProgramCacheKey=()=>'gunhand';
     const h=new THREE.Mesh(PSG.geo,m),i=new THREE.Mesh(PSG.geo,new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uTh:T.gunTh},vertexShader:GUN_TH+'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(gunThumb(position)+normalize(normal)*.0045,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(.07,.05,.04,1.);}'}));
@@ -10283,7 +10382,7 @@ function invaLittle(T,dt,st){const own=T===TOON.av,k=st.inv!==undefined?st.inv:o
   const pop=Math.min(1,k*1.4),sc=S*(pop<1?pop*(1+.25*Math.sin(pop*Math.PI)):1);T.sack.scale.setScalar(sc);T.sack.position.set(0,-.5*S,.27*S);
   /* both arms reach forward and down into it, digging in turn; he leans over it */
   const t=performance.now()/1000,dg=Math.sin(t*7.5),dg2=Math.sin(t*7.5+Math.PI);
-  U.uPiR.value+=(1.25+.2*dg-U.uPiR.value)*e;U.uPiL.value+=(1.25+.2*dg2-U.uPiL.value)*e;U.uAbR.value+=(-.12-U.uAbR.value)*e;U.uAbL.value+=(-.12-U.uAbL.value)*e;
+  laCalm(T,e,.1,.3);U.uPiR.value+=(1.25+.2*dg-U.uPiR.value)*e;U.uPiL.value+=(1.25+.2*dg2-U.uPiL.value)*e;U.uAbR.value+=(-.12-U.uAbR.value)*e;U.uAbL.value+=(-.12-U.uAbL.value)*e;
   T.mov.rotation.x+=.42*e;T.sack.rotation.x=-.42*e;T.sack.position.y=-.5*S-.02*S*e;T.sack.rotation.z=.04*Math.sin(t*5)*e;
   return k>.3;}
 /* the tool's drop and pick-up, applied to the view model just before it's drawn (13-loop): the tools are vmCam's children and their
@@ -11061,7 +11160,7 @@ function frame(){
   else if(!intro){if(fw||st)camMove(fw*sp,st*sp);
   if(keys.has('KeyQ'))cam.t.applyAxisAngle(cam.f,1.6*dt);if(keys.has('KeyE'))cam.t.applyAxisAngle(cam.f,-1.6*dt);}
   if(flyTo&&!fp&&!intro){const a=cam.f.angleTo(flyTo);if(a<.002)flyTo=null;else{const ax=new V3().crossVectors(cam.f,flyTo).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,Math.min(a,a*6*dt+.001));cam.f.applyQuaternion(q);cam.t.applyQuaternion(q);cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();}}
-  planetMat.uniforms.uTime.value=t;friendStep(dt);try{marmotTick(dt);}catch(e){if(!window._mmErr){window._mmErr=1;console.error(e);}}try{mineTick(dt);}catch(e){if(!window._mwErr){window._mwErr=1;console.error(e);}}try{spartaTick(dt);}catch(e){if(!window._spErr){window._spErr=1;console.error(e);}}try{mazeTick(dt);}catch(e){if(!window._mzErr){window._mzErr=1;console.error(e);}}zenTick(dt);try{jbTick();}catch(e){}updateCamera(dt);camBlendApply(Math.min(dt,.05));try{needTick(dt);}catch(e){if(!window._ndErr){window._ndErr=1;console.error(e);}}try{hpTick(dt);}catch(e){if(!window._hpErr){window._hpErr=1;console.error(e);}}try{petTick(dt);}catch(e){if(!window._ptErr){window._ptErr=1;console.error(e);}}wallSelTick(t);if(AXE.shake>.002&&fp){camera.rotateX((Math.random()-.5)*AXE.shake);camera.rotateZ((Math.random()-.5)*AXE.shake*.6);}updateHover();updateBpTip(dt);leafUpdate(dt);avatarUpdate(dt);if(fp&&!$('pins').hidden&&(t*4|0)!==(frame.pt|0)){frame.pt=t*4;document.querySelectorAll('#pinsList .pinRow').forEach(r=>{const q=pinList().find(x=>x.id===r.dataset.id),el=r.querySelector('.pinDist');if(q&&el)el.textContent=distTxt(R*fp.p.angleTo(new V3(...q.p)));});}alienUpdate(dt,t);fishUpdate(dt,t);spearUpdate(dt);updateSky(t);
+  planetMat.uniforms.uTime.value=t;friendStep(dt);try{marmotTick(dt);}catch(e){if(!window._mmErr){window._mmErr=1;console.error(e);}}try{mineTick(dt);}catch(e){if(!window._mwErr){window._mwErr=1;console.error(e);}}try{spartaTick(dt);}catch(e){if(!window._spErr){window._spErr=1;console.error(e);}}try{mazeTick(dt);}catch(e){if(!window._mzErr){window._mzErr=1;console.error(e);}}zenTick(dt);try{jbTick();}catch(e){}updateCamera(dt);camBlendApply(Math.min(dt,.05));try{needTick(dt);}catch(e){if(!window._ndErr){window._ndErr=1;console.error(e);}}try{grassTick(dt);}catch(e){if(!window._grErr){window._grErr=1;console.error(e);}}try{hpTick(dt);}catch(e){if(!window._hpErr){window._hpErr=1;console.error(e);}}try{petTick(dt);}catch(e){if(!window._ptErr){window._ptErr=1;console.error(e);}}wallSelTick(t);if(AXE.shake>.002&&fp){camera.rotateX((Math.random()-.5)*AXE.shake);camera.rotateZ((Math.random()-.5)*AXE.shake*.6);}updateHover();updateBpTip(dt);leafUpdate(dt);avatarUpdate(dt);if(fp&&!$('pins').hidden&&(t*4|0)!==(frame.pt|0)){frame.pt=t*4;document.querySelectorAll('#pinsList .pinRow').forEach(r=>{const q=pinList().find(x=>x.id===r.dataset.id),el=r.querySelector('.pinDist');if(q&&el)el.textContent=distTxt(R*fp.p.angleTo(new V3(...q.p)));});}alienUpdate(dt,t);fishUpdate(dt,t);spearUpdate(dt);updateSky(t);
   for(const o of anims)o.userData.anim(t);
   pinG.visible=!fp;{const sk=$('skills');/* the skill tree covers the whole screen: no need to draw the world behind it */if(!sk||sk.hidden){try{lightTick(dt);}catch(e){if(!window._litErr){window._litErr=1;console.error(e);}}composer.render();riPass();}}invMapFrame();if(fp&&!fp.tp&&!ZEN.k&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();invaVMProj();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();vmRenderPass();renderer.autoClear=ac;toolOutlinePass();invaVMDone();}renderMap();updatePinHud();alienBubble();requestAnimationFrame(frame);
 }

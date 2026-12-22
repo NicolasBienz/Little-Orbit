@@ -97,6 +97,13 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 12q7 health, buffs, things to use (`VIT` state; `hurt(dmg,{big})`, `heal`, `hpMax()`; at 0 `hpDown` = cartoon iris, wake at the landing spot; `BUFFS`, `buffAdd(id,secs)`, `buffList()`, `buffMul('speed'|'dmg'|'take'|
   'jump'|'notice'|'loot')`; `useItem(id)`, `VIT.use`; `lootGive`/`lootCard`; item drawings are inline SVG in `ICON`). 12q8 quests under the map (`QUESTS`), buffs in the inventory (`ivBuffs`), crafting search (`CSR`).
   XP: `xpNeed` = 100+50L+6L² (`xpFix` carries old saves over), `xpKill(n)`. Only tools go to the hotbar by themselves (`HOT_TOOLS`)
+- 12q9 grass (`grassTick`, green worlds only): tufts at fixed places, chunks of 8×8 on a cube sphere worked out a couple a frame (`grChunk`), packed into three
+  instanced draws (`grPack`: near, far with 3 blades, flowers); far and density per quality `GR_Q`; `commit` marks it dirty. Colour: `grassTone` in the planet's fragment
+  shader, shared with the blades. Door sounds: `doorSound` (11), recorded samples (the user hates beeps for real things)
+- 12s1 Little's arms, one set of maths for every pose: `laAng` (shoulder angles uAbR/uPiR/uPiL + elbow, turn-in, wrist in `T.arm[i]`), `laReach` (hand position + elbow
+  direction: swimming strokes `laSwim`, wall riding), `laWalk` (walk, run, jump), `laCalm` (something else wants his hands), `laNow` (the arm as it is now; `littleHandR` uses it),
+  `laPut` writes the hose curves `uAg`/`uAq` the shader draws. The elbow is halfway down and only folds forward. `uTw` = shoulders against hips. Carried tools: `a.hq` holds
+  the head up and out to his right (12s2). Film strips: /tmp/tests/strip.js (`STRIP([{st,ang,...}])` on a plain background with light skin)
 - Hitboxes: `itemPen` (11) uses the model's real outline between ankle and head (`itemHull`, 16 half planes, cached by type/length/size); `HULL_NO` = walk through, `HULL_R` = trunk radius.
   Creature noises go through `hearK(point, reach)` (12z): 1 beside you, 0 past reach
 - 12r alien's whistled tune; his pose (`alienPose`, called at the end of alienUpdate): the head turns on the neck (`uHeadM`, pivot (0,.36,.02),

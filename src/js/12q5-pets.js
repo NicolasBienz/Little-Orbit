@@ -44,4 +44,4 @@ function petTick(dt){const k=PET.carry;
   const key=id=>`<kbd>${kbName(kbBind(id))}</kbd>`,h=`${key('use')} ${n==='marmot'?'Say hello':'Talk'} ${key('carry')} Pick up ${key('stay')} ${petStay(n)?'Wander':'Stay here'}`;if(h!==PET.html){PET.html=h;el.innerHTML=h;}
   const v=petObj(n).position.clone().addScaledVector(fp.p,n==='marmot'?1.02:1.05).project(camera);if(v.z>1){el.className='';return;}el.className='on';el.style.left=((v.x+1)/2*innerWidth)+'px';el.style.top=((1-v.y)/2*innerHeight)+'px';}
 /* carrying him: Little's arms reach forward round him (from littleHeld) */
-function petLittle(T,dt){const c=T===TOON.av&&PET.carry?1:0;T.petK=(T.petK||0)+(c-(T.petK||0))*Math.min(1,dt*10);const e=T.petK;if(e<.01)return false;const U=T.U;for(const[u,v]of[[U.uPiR,1.32],[U.uPiL,1.32],[U.uAbR,-.10],[U.uAbL,-.10]])u.value+=(v-u.value)*e;return c>0;}
+function petLittle(T,dt){const c=T===TOON.av&&PET.carry?1:0;T.petK=(T.petK||0)+(c-(T.petK||0))*Math.min(1,dt*10);const e=T.petK;if(e<.01)return false;const U=T.U;laCalm(T,e,.45,.35);for(const[u,v]of[[U.uPiR,1.32],[U.uPiL,1.32],[U.uAbR,-.10],[U.uAbL,-.10]])u.value+=(v-u.value)*e;return c>0;}

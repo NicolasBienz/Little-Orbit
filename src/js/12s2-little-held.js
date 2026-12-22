@@ -2,7 +2,7 @@
    Called at the end of littleAnim. The item comes from st.held (an inventory key) when the caller gives one: other players'
    avatars will pass theirs. For your own avatar (TOON.av) it is what's in your hand (heldItem). A swing likewise comes from
    st.swing {kind:'axe'|'pickaxe', t, face, stuck} or, for your own avatar, from AXE.chop / PICK.mine started in third person.
-   His right glove (the hanging one, aPart 3) is placed in JS with the same arm maths as the vertex shader (littleHandR), so the
+   His right glove (the hanging one, aPart 3) is placed from the same arm the shader draws (littleHandR, laNow in 12s1), so the
    item sits in the glove whatever the arm is doing. Items are children of T.mov: they bounce, lean and squash with him.
    Held models: origin at the grip, +y along the handle towards the head, +x the way the edge faces. */
 const LH_GLOVE=[-.244,.295,-.143];   /* centre of his right glove (model units), measured on the model */
@@ -25,18 +25,7 @@ const LH_PICK={idle:vk([0,0,0],[0,.82,.57],[0,-.57,.82]),
 const LH_REST=axeQ(new V3(0,.6,.8),new V3(0,-.8,.6));
 const _lh={q:new THREE.Quaternion(),qa:new THREE.Quaternion(),qb:new THREE.Quaternion(),e:new THREE.Euler(),x:new V3(1,0,0),z:new V3(0,0,1),p:new V3(),P:{p:new V3(),q:new THREE.Quaternion()}};
 /* the right glove's centre after the shader's arm motion, in T.mov's space (metres), and the arm's rotation */
-function littleHandR(T,out,q){const U=T.U,S=LITTLE.S,ph=U.uPh.value,amp=U.uAmp.value,walk=amp*(1-U.uSit.value),s=Math.sin(ph),bob=.1*Math.sin(2*ph);
-  const J=U.uJump.value,jv=U.uJv.value,jr=Math.min(1,Math.max(0,jv))*J,jf=Math.min(1,Math.max(0,-jv*1.4))*J;
-  let[x,y,z]=LH_GLOVE;{const a=-U.uWrs.value.x*(U.uWl.value>0?1:0),dx=x+.225,dy=y-.392;x=-.225+dx*Math.cos(a)-dy*Math.sin(a);y=.392+dx*Math.sin(a)+dy*Math.cos(a);}const th=-U.uAbR.value-(.12+bob)*walk-(2.5*jr+1.9*jf+.25*jf*Math.sin(U.uT.value*21));
-  /* the elbow bend first (the shader's eR, about the elbow at the top of the glove's cuff) */
-  const eR=.3*walk+1.15*U.uRun.value*amp+.35*Math.max(0,U.uPiR.value)+.2*U.uSwim.value+U.uElb.value.x;{const ey=y-.415,ez=z+.143,a=-eR;y=.415+ey*Math.cos(a)-ez*Math.sin(a);z=-.143+ey*Math.sin(a)+ez*Math.cos(a);}
-  {const dx=x+.15,dy=y-.56;x=-.15+dx*Math.cos(th)-dy*Math.sin(th);y=.56+dx*Math.sin(th)+dy*Math.cos(th);}
-  const rx=a=>{const yy=y-.56,zz=z;y=.56+yy*Math.cos(a)-zz*Math.sin(a);z=yy*Math.sin(a)+zz*Math.cos(a);};
-  const pr=U.uRun.value*amp*(1.1*s-.25),pi=U.uPiR.value;
-  rx(-pr);rx(-pi);
-  out.set(x,y,z);if(U.uWl.value>0)littleUb(U,out);out.multiplyScalar(S);out.y-=.5*S;
-  if(q){q.setFromAxisAngle(_lh.x,-eR);_lh.qa.setFromAxisAngle(_lh.z,th);q.premultiply(_lh.qa);_lh.qa.setFromAxisAngle(_lh.x,-pr-pi);q.premultiply(_lh.qa);if(U.uWl.value>0)q.premultiply(littleUbQ(U));}
-  return out;}
+function littleHandR(T,out,q){const S=LITTLE.S,o=laNow(T,0);out.fromArray(LH_GLOVE).sub(LWA.W).applyQuaternion(o.Q).add(o.W).multiplyScalar(S);out.y-=.5*S;if(q)q.copy(o.Q);return out;}
 /* the models, one set per avatar (built when first held) */
 function lhInk(g){g.updateMatrixWorld(true);toolInk(g);return g;}
 function lhMake(k){const g=new THREE.Group(),M=c=>toonMat(c),add=(geo,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
@@ -79,13 +68,16 @@ function littleHeld(T,dt,st){const own=T===TOON.av,U=T.U;
   const sw=k?(st.swing!==undefined?st.swing:own?lhLocalSwing():null):null;
   if(sw&&sw.kind===k&&sw.t!=null&&sw.t<CH.dur){const K=k==='pickaxe'?LH_PICK:LH_AXE;littleHandR(T,_lh.p,_lh.qb);
     K.idle.p.set(U.uAbR.value,U.uPiR.value,0);K.idle.q.copy(_lh.qb).multiply(LH_REST);
-    const P=axePose(K,sw.t,_lh.P,sw.stuck);U.uAbR.value=P.p.x;U.uPiR.value=P.p.y;T.mov.rotation.y+=P.tw*.8;T.mov.rotation.x+=P.ln*.5;
+    const P=axePose(K,sw.t,_lh.P,sw.stuck);laCalm(T,P.A==='idle'?P.k:P.B==='idle'?1-P.k:1,.12,.25);U.uAbR.value=P.p.x;U.uPiR.value=P.p.y;T.mov.rotation.y+=P.tw*.8;T.mov.rotation.x+=P.ln*.5;
     /* the left arm: from hanging to the handle and back (uAbX is on top of the right arm's raise, which the shader gives both) */
     {const pl0=U.uPiL.value,a=K.L[P.A],b=K.L[P.B],w=P.A==='idle'?P.k:P.B==='idle'?1-P.k:1;U.uAbX.value=a[0]+(b[0]-a[0])*P.k-P.p.x*w;U.uPiL.value=pl0*(1-w)+(a[1]+(b[1]-a[1])*P.k);}T.root.rotation.y=sw.face||0;T.lhq=P.q;}
   else{T.lhq=null;U.uAbX.value=T.wlX||0;if(own&&Math.abs(T.root.rotation.y)>1e-4)T.root.rotation.y*=.8;}
-  if(!H.o)return;H.o.visible=true;
+  if(T.arm)T.arm[0].hk=0;if(!H.o)return;H.o.visible=true;
   /* riding a wall takes both hands: what he holds is put away as he catches it, and comes back out after */
   {const u=H.o.userData;if(u.s0==null)u.s0=H.o.scale.x;const e=T.wl?1-wrSS(0,.7,T.wl.k):1;H.o.scale.setScalar(u.s0*Math.max(e,1e-3));if(e<.02)H.o.visible=false;}
+  /* walking or running with a tool: its head stays up in front of him, well out to his right, and only nods with the arm, so it never comes near his face;
+     his wrist turns to keep it there (the arm swings as it always does) */
+  {const a=T.arm[0],w=LH_TOOL[k]&&!T.lhq?Math.min(1,U.uAmp.value*1.6+T.air):0;a.hk=w;if(w>0){const n=.22*Math.sin(T.ph)*U.uAmp.value;a.hq=axeQ(new V3(-.62,.62+n,.62-n).normalize(),new V3(-.30,-.62,.72).normalize()).clone().multiply(LH_REST.clone().invert());}}
   littleHandR(T,H.o.position,_lh.q);
   if(LH_TOOL[k]){H.o.quaternion.copy(T.lhq||_lh.q.multiply(LH_REST));}
   else{/* small things sit in the palm, a little below the glove's middle, turned with the arm */H.o.quaternion.copy(_lh.q);H.o.position.add(_lh.p.set(0,-.12,.1).applyQuaternion(_lh.q));}}

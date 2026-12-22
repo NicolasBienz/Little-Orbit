@@ -115,7 +115,7 @@ function invaLittle(T,dt,st){const own=T===TOON.av,k=st.inv!==undefined?st.inv:o
   const pop=Math.min(1,k*1.4),sc=S*(pop<1?pop*(1+.25*Math.sin(pop*Math.PI)):1);T.sack.scale.setScalar(sc);T.sack.position.set(0,-.5*S,.27*S);
   /* both arms reach forward and down into it, digging in turn; he leans over it */
   const t=performance.now()/1000,dg=Math.sin(t*7.5),dg2=Math.sin(t*7.5+Math.PI);
-  U.uPiR.value+=(1.25+.2*dg-U.uPiR.value)*e;U.uPiL.value+=(1.25+.2*dg2-U.uPiL.value)*e;U.uAbR.value+=(-.12-U.uAbR.value)*e;U.uAbL.value+=(-.12-U.uAbL.value)*e;
+  laCalm(T,e,.1,.3);U.uPiR.value+=(1.25+.2*dg-U.uPiR.value)*e;U.uPiL.value+=(1.25+.2*dg2-U.uPiL.value)*e;U.uAbR.value+=(-.12-U.uAbR.value)*e;U.uAbL.value+=(-.12-U.uAbL.value)*e;
   T.mov.rotation.x+=.42*e;T.sack.rotation.x=-.42*e;T.sack.position.y=-.5*S-.02*S*e;T.sack.rotation.z=.04*Math.sin(t*5)*e;
   return k>.3;}
 /* the tool's drop and pick-up, applied to the view model just before it's drawn (13-loop): the tools are vmCam's children and their

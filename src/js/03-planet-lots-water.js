@@ -95,6 +95,15 @@ varying vec3 vNo;varying float vDk;
  float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh3(i),hh3(i+vec3(1,0,0)),f.x),mix(hh3(i+vec3(0,1,0)),hh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh3(i+vec3(0,0,1)),hh3(i+vec3(1,0,1)),f.x),mix(hh3(i+vec3(0,1,1)),hh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
  float fbm3(vec3 p){return vn3(p)*.55+vn3(p*2.03)*.28+vn3(p*4.1)*.17;}
  float LOD0;vec4 P3(vec3 q,float s,float o){return textureLod(uN3,(q*s+o)*.125,max(0.,LOD0+log2(s)));}/* s cells a metre; the right mip level is worked out here (branches have no derivatives) */
+ /* the green worlds' ground colour (unlit), shared with the standing grass (12q9): two greens in slow waves, brighter meadows, dry yellowish and dark
+    mossy patches; close up, painted blades from the texture, clover and bare specks. fw: metres a pixel covers */
+ vec3 grassTone(vec3 p,vec3 n,float fw){float fine=1.-smoothstep(.08,.45,fw),mid=1.-smoothstep(.4,2.,fw),nr=1.-smoothstep(.012,.06,fw);
+  float a=sin(p.x*.9+sin(p.y*.7)*2.)*sin(p.z*.8+sin(p.x*.6)*2.)*.5+.5,b=mix(.5,sin(p.x*3.1+p.y*2.3)*sin(p.z*2.7-p.y*1.9)*.5+.5,mid);
+  vec3 gt=tri(p,n,.42)*.65+tri(p,n,.11)*.35;gt=pow(gt,vec3(2.2));gt=mix(uGMean,gt,fine*.85+.15*mid);
+  vec3 g=mix(vec3(.13,.33,.08),vec3(.21,.44,.11),a)*(.9+.18*b);g*=mix(vec3(1.),gt/uGMean,.75)*1.25;
+  float m1=fbm3(p*.24+vec3(5.)),m2=fbm3(p*.55+vec3(11.));g=mix(g,g*vec3(1.32,1.10,.72),smoothstep(.52,.70,m1)*.75);g=mix(g,g*vec3(.62,.80,.72),smoothstep(.54,.72,m2)*.7);
+  if(nr>0.){float c=vn3(p*9.),e=vn3(p*27.);g*=1.+nr*(.34*(c-.5)+.36*(e-.5));float cl=smoothstep(.62,.7,fbm3(p*1.1+vec3(23.)))*nr;g=mix(g,vec3(.10,.30,.09)*(1.+.9*smoothstep(.5,.75,vn3(p*17.))),cl*.6);}
+  return g;}
  float duneH(vec3 p){return sin(p.x*.45+sin(p.z*.37)*1.8)*sin(p.z*.41+sin(p.y*.33)*1.6)+.35*sin(p.x*1.1+p.y*.8)*sin(p.z*.95-p.x*.6);}
  void main(){vec3 n=normalize(vP);float dk=0.;
 #ifndef MINE_CAVE
@@ -114,8 +123,8 @@ varying vec3 vNo;varying float vDk;
   float fw=length(fwidth(vP)),fine=1.-smoothstep(.08,.45,fw),mid=1.-smoothstep(.4,2.,fw);
   float a=sin(vP.x*.9+sin(vP.y*.7)*2.)*sin(vP.z*.8+sin(vP.x*.6)*2.)*.5+.5,b=mix(.5,sin(vP.x*3.1+vP.y*2.3)*sin(vP.z*2.7-vP.y*1.9)*.5+.5,mid);
   vec3 cy=vec3(.04,.044,.064)*(.85+.3*a)*(.9+.15*b)*(.55+1.3*d);
-  vec3 gt=tri(vP,n,.42)*.65+tri(vP*1.0,n,.11)*.35;gt=pow(gt,vec3(2.2));gt=mix(uGMean,gt,fine*.85+.15*mid);
-  vec3 gr=mix(vec3(.13,.33,.08),vec3(.21,.44,.11),a)*(.9+.18*b)*(.45+.9*d);gr*=mix(vec3(1.),gt/uGMean,.75)*1.25;
+  vec3 gt=uDry>.5?mix(uGMean,pow(tri(vP,n,.42)*.65+tri(vP,n,.11)*.35,vec3(2.2)),fine*.85+.15*mid):uGMean;
+  vec3 gr=uMine>.5||uDesert>.5||uDry>.5?vec3(.2,.4,.1):grassTone(vP,n,fw)*(.45+.9*d);
   if(uDry>.5){/* Sparta: sun-baked ochre earth, patches of dry straw-coloured grass, pale stony streaks */
    float pg=smoothstep(.48,.72,fbm3(vP*.06)),st=smoothstep(.62,.8,fbm3(vP*.21+vec3(7.)));
    vec3 dirt=mix(vec3(.46,.31,.17),vec3(.62,.46,.27),a)*(.88+.2*b),straw=mix(vec3(.55,.47,.22),vec3(.66,.58,.3),b)*mix(vec3(1.),gt/uGMean,.6);

@@ -166,7 +166,10 @@ function clickDoor(o){const k=o.userData.key,dir=ray.ray.direction.clone();
   if(openDoors.has(k)){toggleDoor(o);doorHold.add(k);return;}
   toggleDoor(o,dir);doorHold.delete(k);}
 const swingDoors=new Set();
-function toggleDoor(o,toward,quiet){const k=o.userData.key;if(openDoors.has(k))openDoors.delete(k);else{openDoors.add(k);doorSide.set(k,doorSwingSign(o,toward));}const h=o.userData.hinge;if(h){h.userData.tgt=openDoors.has(k)?doorSide.get(k)*1.35:0;h.userData.v=h.userData.v||0;swingDoors.add(h);}try{if(openDoors.has(k)){tone(340,210,.28,'sawtooth',.04);noise(.2,1800,2,.06,'bandpass');}else{noise(.12,450,1,.35);tone(120,70,.14,'sine',.3,.02);}}catch(e){}}
+/* an ordinary wooden door, recorded sounds only: the handle clicks and the leaf brushes open; closing, it brushes shut, meets the frame and the latch catches */
+function doorSound(open){const r=.96+Math.random()*.08;if(open){sample('mechanical-latch-light',{rate:.82*r,g:.42});sample('impact-light-soft',{at:.05,rate:.62*r,g:.22});noise(.34,420,.5,.05,'lowpass',.07);}
+  else{noise(.3,380,.5,.045,'lowpass',0);sample('impact-medium-soft',{at:.30,rate:.78*r,g:.5});sample('mechanical-latch-heavy',{at:.26,rate:.95*r,g:.34});}}
+function toggleDoor(o,toward,quiet){const k=o.userData.key;if(openDoors.has(k))openDoors.delete(k);else{openDoors.add(k);doorSide.set(k,doorSwingSign(o,toward));}const h=o.userData.hinge;if(h){h.userData.tgt=openDoors.has(k)?doorSide.get(k)*1.35:0;h.userData.v=h.userData.v||0;swingDoors.add(h);}try{doorSound(openDoors.has(k));}catch(e){}}
 function swingStep(dt){for(const h of swingDoors){const u=h.userData,e=u.tgt-h.rotation.y;u.v+=e*85*dt;u.v*=Math.pow(.00006,dt);h.rotation.y+=u.v*dt;if(Math.abs(e)<.002&&Math.abs(u.v)<.01){h.rotation.y=u.tgt;u.v=0;swingDoors.delete(h);}}}
 /* third person (P): your body in the world, camera behind it */
 const avatar=makeFigure();avatar.visible=false;scene.add(avatar);let tpEye=new V3(),walkPh=0,lastP=new V3();

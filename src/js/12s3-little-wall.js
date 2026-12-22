@@ -94,16 +94,14 @@ function littleWall(T,dt,st){const own=T===TOON.av,U=T.U,S=LITTLE.S,w=st.wr||nul
   U.uWl.value=k;
   /* sliding: dust from under his shoes */
   if(own&&go&&cl>.6&&vy<-1.1){A.pf=(A.pf||0)-dt;if(A.pf<=0){A.pf=.075;const F=A.f[Math.random()<.5?0:1];if(F.Q&&w.n)lwPuff(F.Q,w.n,ub.clone().negate(),.05);}}
-  /* ---- the arms ---- hoses along a curve from the shoulder to the glove. One lies on the wall and stays there, the other is held out, still */
-  {const X=new V3(1,0,0),set=(right,wr,Q,p1,p2)=>{const i=right?0:4,Sh=littleUb(U,lwMir(LWA.S,right));U.uAg.value[i].copy(Sh);U.uAg.value[i+1].copy(p1(Sh));U.uAg.value[i+2].copy(p2);U.uAg.value[i+3].copy(wr);U.uAq.value[right?0:1].set(Q.x,Q.y,Q.z,Q.w);};
-    const right=sd<0,D=A.h,s=right?-1:1,G=right?LWA.G.clone():new V3(-LWA.G.x,LWA.G.y,LWA.G.z),cuff=lwMir(LWA.S,right).sub(lwMir(LWA.W,right)).normalize();
+  /* ---- the arms ---- (12s1: real elbows) one lies on the wall and stays there, its elbow hanging down; the other is held bent at his side, still */
+  {const right=sd<0,ip=right?0:1,D=A.h,s=right?-1:1,G=right?LWA.G.clone():new V3(-LWA.G.x,LWA.G.y,LWA.G.z),arm=A.arm||(A.arm=[null,null]);
     if(go){/* the glove's middle: a palm's thickness off the wall, a little ahead of his shoulder; there .15 s after he catches the wall, and it doesn't leave */
-      const q=spot(.31,.93),P=q.p.clone().addScaledVector(q.n,.088),N=q.n.clone(),F=q.t.clone().multiplyScalar(.62).addScaledVector(q.up,.78).normalize();if(D.m!=='on'){D.m='on';D.c=0;D.from=toW(lwMir(LWA.W,right).add(G));}
+      const q=spot(.20,.86),P=q.p.clone().addScaledVector(q.n,.088),N=q.n.clone(),F=q.t.clone().multiplyScalar(.70).addScaledVector(q.up,.72).normalize();if(D.m!=='on'){D.m='on';D.c=0;D.from=toW(lwMir(LWA.W,right).add(G));}
       D.c=Math.min(1,D.c+dt/.15);const e=wrSS(0,1,D.c);D.Q=e<1?D.from.clone().lerp(P,e).addScaledVector(q.n,.05*sin(Math.PI*e)):P;D.N=N;D.F=F;D.e=e;}
     if(D.Q){/* palm (its x side) to the wall, fingers up and ahead */const n=dirM(D.N),f=dirM(D.F);f.addScaledVector(n,-f.dot(n)).normalize();
-      const B=(palm,fing)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(palm,fing,new V3().crossVectors(palm,fing))),Q=B(n.clone().negate(),f).multiply(B(new V3(-s,0,0),new V3(0,-1,0)).invert()),gm=toM(D.Q),W=gm.clone().sub(G.clone().applyQuaternion(Q)),up2=cuff.clone().applyQuaternion(Q);
-      set(right,W,Q,Sh=>Sh.clone().add(new V3(s*.075,-.035,.02)),W.clone().addScaledVector(up2,.075));}
-    /* the other arm: out to the side and a little down, hand level, palm down. It hangs on his shoulder and moves only with it */
-    {const o=!right,t=-s,Sh=littleUb(U,lwMir(LWA.S,o)),W=Sh.clone().add(new V3(t*.150,-.070,.015)),Q=new THREE.Quaternion().setFromAxisAngle(new V3(0,0,1),t*1.12).multiply(new THREE.Quaternion().setFromAxisAngle(X,.12)),cf=lwMir(LWA.S,o).sub(lwMir(LWA.W,o)).normalize().applyQuaternion(Q);
-      set(o,W,Q,S2=>S2.clone().add(new V3(t*.062,-.012,0)),W.clone().addScaledVector(cf,.055));}}
+      const B=(palm,fing)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(palm,fing,new V3().crossVectors(palm,fing))),Q=B(n.clone().negate(),f).multiply(B(new V3(-s,0,0),new V3(0,-1,0)).invert()),gm=toM(D.Q),W=gm.clone().sub(G.clone().applyQuaternion(Q)),o=laNew();
+      o.S.copy(littleUb(U,lwMir(LWA.S,right)));arm[ip]=laReach(o,ip,W,new V3(s*.25,-1,-.45),null,Q);}
+    /* the other arm: elbow a little out behind him, forearm level in front, like someone keeping his balance */
+    arm[1-ip]=laBody(U,laAng(laNew(),1-ip,.34,-.10,1.05,.10,-.12));}
   return{pit:E.hp,k};}
