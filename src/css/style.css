@@ -606,3 +606,7 @@ body.lotcam #cross{display:none!important}
 #swissKit .swGone{color:#8a7a5a;font-size:14px;font-style:italic;padding:0 10px 12px}
 #swissKit .swHint{position:absolute;bottom:24px;left:0;right:0;text-align:center;color:#fff;font-size:14px;text-shadow:0 2px 0 #15100d}
 #swissKit .swX{position:absolute;top:24px;right:30px;width:44px;height:44px;border-radius:50%!important;background:#fff!important;border:3px solid #15100d!important;font-size:20px}
+
+/* the Red Monster's fight (13i): his name, his open eyes and your hearts, top middle */
+#bossHud{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;font-family:Fredoka,system-ui;color:#fff;text-shadow:0 2px 0 #3a0806,0 0 8px rgba(0,0,0,.6)}
+#bossHud[hidden]{display:none}#bossHud b{font-size:22px;letter-spacing:.03em;color:#ffd2c8}#bossHud #bhEyes{font-size:14px}#bossHud #bhHp{font-size:20px;letter-spacing:2px}

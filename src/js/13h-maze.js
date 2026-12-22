@@ -4,7 +4,8 @@
    The planet is 200 m. Its surface is cut into a cube-sphere grid (6 faces × MZ_N² cells, tan-warped so cells are about
    the same size everywhere, ~5.6 m); a seeded depth-first walk carves the passages, ~9% more walls are knocked out for loops,
    and rooms are opened: the landing clearing (Sparta's safe plaza, monsters never enter it), the Heart of the Maze at the
-   far side (a chest of gold and crystals) and a few small halls. Walls are 5 m tall stone (instanced boxes in chunks, with
+   far side (a chest of gold and crystals), a few small halls, and the Red Monster's hall a quarter of the way round
+   (13i: left out of the walk, opened with two doors, walls BOSS_WALL tall; monsters keep out of it, mzNoGo). Walls are 5 m tall stone (instanced boxes in chunks, with
    pillars at the joints); fpBlocked is wrapped with mazePen (walls of the cell you're in and its corner pillars) and the
    camera raycasts the wall chunks (05).
    The purple monsters (models/monster.glb, blender/purple_monster: skinned, with Idle/Walk/Crawl/Sting/Bite/Jump/JumpBite)
@@ -35,20 +36,33 @@ const mzEdge=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 function mzRand(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
 /* the maze itself, rebuilt from the seed: the set of open edges */
 function mzCarve(st){const G=mzGrid(),rnd=mzRand(st.mazeSeed),open=new Set(),seen=new Uint8Array(G.C);
-  const stack=[Math.floor(rnd()*G.C)];seen[stack[0]]=1;
+  /* the Red Monster's hall (13i): its cells stay out of the walk (the maze goes round it), then it's opened up with two doors */
+  const bossC=st.mzBoss?new THREE.Vector3(...st.mzBoss):null,boss=new Set();
+  if(bossC)for(let c=0;c<G.C;c++)if(mzCellDir(c,_mzV).angleTo(bossC)*100<BOSS_ROOM){boss.add(c);seen[c]=1;}
+  let s0=Math.floor(rnd()*G.C);while(seen[s0])s0=(s0+1)%G.C;
+  const stack=[s0];seen[s0]=1;
   while(stack.length){const c=stack[stack.length-1],opts=[];for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(!seen[n])opts.push(n);}
     if(!opts.length){stack.pop();continue;}const n=opts[Math.floor(rnd()*opts.length)];open.add(mzEdge(c,n));seen[n]=1;stack.push(n);}
-  for(let c=0;c<G.C;c++)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(n>c&&!open.has(mzEdge(c,n))&&rnd()<.09)open.add(mzEdge(c,n));}
+  for(let c=0;c<G.C;c++)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(n>c&&!open.has(mzEdge(c,n))&&!boss.has(c)&&!boss.has(n)&&rnd()<.09)open.add(mzEdge(c,n));}
   /* rooms: every edge between cells inside one is open */
   const room=(d,r)=>{const cs=[];for(let c=0;c<G.C;c++)if(mzCellDir(c,_mzV).angleTo(d)*100<r)cs.push(c);const set=new Set(cs);for(const c of cs)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(set.has(n))open.add(mzEdge(c,n));}return set;};
   const land=new THREE.Vector3(...st.landing),heart=new THREE.Vector3(...st.mzHeart);
   const safe=room(land,MZ_SAFE);room(heart,9);for(const h of st.mzHalls||[])room(new THREE.Vector3(...h),7.5);
-  return{open,safe};}
+  let doors=[];if(bossC){room(bossC,BOSS_ROOM);
+    /* the doors: the side facing the landing (he faces it) and the far side */
+    const f=land.clone().addScaledVector(bossC,-land.dot(bossC));if(f.lengthSq()<1e-8)f.copy(basisAt(bossC)[0]);f.normalize();let a=null,b=null;
+    for(const c of boss)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(boss.has(n))continue;const d=mzCellDir(n),t=d.clone().addScaledVector(bossC,-d.dot(bossC)).normalize().dot(f);
+      if(!a||t>a.t)a={c,n,t};if(!b||t<b.t)b={c,n,t};}
+    for(const D of[a,b])if(D){open.add(mzEdge(D.c,D.n));doors.push(D);}}
+  return{open,safe,boss,doors};}
+/* cells the purple monsters never go into: the landing clearing and the Red Monster's hall */
+const mzNoGo=c=>MZ.safe.has(c)||(MZ.boss&&MZ.boss.has(c));
 var _mzV=new THREE.Vector3();
 function mazeNew(){const size=200,R0=size/2;
   const s={v:1,size,theme:'earth',maze:1,name:'The Maze',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[],rivers:[],target:0},nature:1,loose:1,plantsV:99};
   s.mazeSeed=(Math.random()*4294967295)>>>0;const land=new THREE.Vector3().randomDirection();s.landing=land.toArray();s.spSafe=s.landing;s.mzHeart=land.clone().negate().toArray();
-  s.mzHalls=[];for(let k=0;k<200&&s.mzHalls.length<6;k++){const d=new THREE.Vector3().randomDirection();if(d.angleTo(land)*R0<45||d.angleTo(land.clone().negate())*R0<30||s.mzHalls.some(h=>d.angleTo(new THREE.Vector3(...h))*R0<35))continue;s.mzHalls.push(d.toArray());}
+  {const t=new THREE.Vector3().randomDirection();t.addScaledVector(land,-t.dot(land)).normalize();s.mzBoss=t.toArray();}   /* the Red Monster's hall (13i): a quarter of the way round */
+  s.mzHalls=[];for(let k=0;k<200&&s.mzHalls.length<6;k++){const d=new THREE.Vector3().randomDirection();if(d.angleTo(land)*R0<45||d.angleTo(land.clone().negate())*R0<30||d.angleTo(new THREE.Vector3(...s.mzBoss))*R0<BOSS_ROOM+18||s.mzHalls.some(h=>d.angleTo(new THREE.Vector3(...h))*R0<35))continue;s.mzHalls.push(d.toArray());}
   const f=new THREE.Vector3().randomDirection();f.addScaledVector(land,-f.dot(land)).normalize();
   s.items.mzsafe={type:'ssafe',p:s.landing,f:f.toArray(),placed:1};
   const hf=new THREE.Vector3().randomDirection(),hd=land.clone().negate();hf.addScaledVector(hd,-hf.dot(hd)).normalize();s.items.mzchest={type:'mzchest',p:hd.toArray(),f:hf.toArray(),placed:1};
@@ -71,35 +85,39 @@ function mzMat(){if(MZ_MAT)return MZ_MAT;const m=new THREE.MeshStandardMaterial(
     {vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)),lp=position*sc;
      vec2 w=abs(normal.z)>.5?lp.xy:abs(normal.x)>.5?lp.zy:lp.xz;vMapUv=w/2.6+vec2(instanceMatrix[3].x*.13,instanceMatrix[3].z*.11);}
     #endif`);};m.customProgramCacheKey=()=>'maze-stone';MZ_MAT=m;return m;}
-function mzClear(){for(const c of MZ.chunks){MZ.wg.remove(c);}MZ.chunks=[];mzMonClear();MZ.open=null;}
-function mzBuild(st){mzClear();const G=mzGrid(),{open,safe}=mzCarve(st);MZ.open=open;MZ.safe=safe;const N=MZ_N,Rr=st.size/2;
+function mzClear(){for(const c of MZ.chunks){MZ.wg.remove(c);}MZ.chunks=[];mzMonClear();MZ.open=null;MZ.boss=null;if(typeof bossClear==='function')bossClear();}
+function mzBuild(st){mzClear();const G=mzGrid(),{open,safe,boss,doors}=mzCarve(st);MZ.open=open;MZ.safe=safe;MZ.boss=boss;MZ.doors=doors;const N=MZ_N,Rr=st.size/2;
   const byChunk=new Map(),pil=new Map(),geo=new THREE.BoxGeometry(1,1,1),mat=mzMat();
   const chunkOf=c=>{const f=Math.floor(c/(N*N)),r=c%(N*N),i=Math.floor(r/N),j=r%N;return f*16+Math.floor(i/7)*4+Math.floor(j/7);};
-  const m4=new THREE.Matrix4(),xa=new THREE.Vector3(),za=new THREE.Vector3(),pos=new THREE.Vector3();
-  for(let c=0;c<G.C;c++)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(n<c||open.has(mzEdge(c,n)))continue;const[A,B]=G.cor[c*4+s];
+  const m4=new THREE.Matrix4(),xa=new THREE.Vector3(),za=new THREE.Vector3(),pos=new THREE.Vector3(),pk=P=>P.x.toFixed(4)+','+P.y.toFixed(4)+','+P.z.toFixed(4);
+  for(let c=0;c<G.C;c++)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(n<c||open.has(mzEdge(c,n)))continue;const[A,B]=G.cor[c*4+s],H=mzWallH(c,n);
     const up=A.clone().add(B).normalize();xa.copy(B).sub(A);const len=xa.length()*Rr;xa.addScaledVector(up,-xa.dot(up)).normalize();za.crossVectors(xa,up);
-    pos.copy(up).multiplyScalar(Rr+MZ_H/2-.15);m4.makeBasis(xa,up,za).scale(new THREE.Vector3(len+.05,MZ_H,MZ_T)).setPosition(pos);
+    pos.copy(up).multiplyScalar(Rr+H/2-.15);m4.makeBasis(xa,up,za).scale(new THREE.Vector3(len+.05,H,MZ_T)).setPosition(pos);
     const k=chunkOf(c);if(!byChunk.has(k))byChunk.set(k,[]);byChunk.get(k).push(m4.clone());
-    for(const P of[A,B]){const key=P.x.toFixed(4)+','+P.y.toFixed(4)+','+P.z.toFixed(4);if(!pil.has(key))pil.set(key,{P,k});}}
-  for(const{P,k}of pil.values()){const up=P.clone(),x=new THREE.Vector3(0,1,0).cross(up);if(x.lengthSq()<1e-6)x.set(1,0,0);x.normalize();const z=new THREE.Vector3().crossVectors(x,up);
-    m4.makeBasis(x,up,z).scale(new THREE.Vector3(1.2,MZ_H+.4,1.2)).setPosition(up.clone().multiplyScalar(Rr+(MZ_H+.4)/2-.15));if(!byChunk.has(k))byChunk.set(k,[]);byChunk.get(k).push(m4.clone());}
+    for(const P of[A,B]){const key=pk(P);const q=pil.get(key);if(!q)pil.set(key,{P,k,h:H});else q.h=Math.max(q.h,H);}}
+  for(const{P,k,h}of pil.values()){const up=P.clone(),x=new THREE.Vector3(0,1,0).cross(up);if(x.lengthSq()<1e-6)x.set(1,0,0);x.normalize();const z=new THREE.Vector3().crossVectors(x,up);
+    m4.makeBasis(x,up,z).scale(new THREE.Vector3(1.2,h+.4,1.2)).setPosition(up.clone().multiplyScalar(Rr+(h+.4)/2-.15));if(!byChunk.has(k))byChunk.set(k,[]);byChunk.get(k).push(m4.clone());}
   for(const list of byChunk.values()){const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((m,i)=>im.setMatrixAt(i,m));im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();im.castShadow=im.receiveShadow=true;MZ.wg.add(im);MZ.chunks.push(im);}
-  MZ.pillars=[...pil.values()].map(x=>x.P);MZ.lastBuild=st;}
+  /* which corners really have a pillar, and how tall (an open side's corner often has none: in a room, none at all) */
+  MZ.pilH=new Float32Array(G.C*8);for(let c=0;c<G.C;c++)for(let s=0;s<4;s++)G.cor[c*4+s].forEach((P,k)=>{const q=pil.get(pk(P));MZ.pilH[c*8+s*2+k]=q?q.h+.4:0;});
+  MZ.pillars=[...pil.values()].map(x=>x.P);MZ.lastBuild=st;if(typeof bossSetup==='function')bossSetup(st);}
+/* a wall's height: the Red Monster's hall has walls taller than he is, so nothing of him shows over them */
+const mzWallH=(c,n)=>MZ.boss&&(MZ.boss.has(c)||MZ.boss.has(n))?BOSS_WALL:MZ_H;
 /* collision: the closed sides of the cell you're in, and its corner pillars */
 const _mzA=new THREE.Vector3(),_mzB=new THREE.Vector3(),_mzP=new THREE.Vector3();
 function mzSegDist(p,A,B){_mzA.copy(B).sub(A);const t=Math.max(0,Math.min(1,_mzB.copy(p).sub(A).dot(_mzA)/_mzA.lengthSq()));return _mzB.copy(A).addScaledVector(_mzA,t).distanceTo(p);}
-function mazePen(d,rad){if(!MZ.on||!MZ.open)return 0;const G=mzGrid(),c=mzCellOf(d),p=_mzP.copy(d).normalize().multiplyScalar(R);let pen=0;rad=rad||.38;
+function mazePen(d,rad,y){if(!MZ.on||!MZ.open)return 0;const G=mzGrid(),c=mzCellOf(d),p=_mzP.copy(d).normalize().multiplyScalar(R);let pen=0;rad=rad||.38;const yy=y==null||y<-1e8?0:y;
   for(let s=0;s<4;s++){const n=G.nb[c*4+s],[A,B]=G.cor[c*4+s];const a=A.clone().multiplyScalar(R),b=B.clone().multiplyScalar(R);
-    if(!MZ.open.has(mzEdge(c,n))){const dd=mzSegDist(p,a,b);pen=Math.max(pen,MZ_T/2+rad-dd);}
-    else{for(const P of[a,b]){const dd=P.distanceTo(p);pen=Math.max(pen,.62+rad-dd);}}}   /* a pillar may stand at the corner of an open side */
+    if(!MZ.open.has(mzEdge(c,n))){if(yy<mzWallH(c,n)-.2){const dd=mzSegDist(p,a,b);pen=Math.max(pen,MZ_T/2+rad-dd);}}
+    else{for(let k=0;k<2;k++){const h=MZ.pilH?MZ.pilH[c*8+s*2+k]:MZ_H;if(!(yy<h-.2))continue;const dd=(k?b:a).distanceTo(p);pen=Math.max(pen,.62+rad-dd);}}}   /* a pillar may stand at the corner of an open side */
   return pen;}
-{const fb0=fpBlocked;fpBlocked=function(d,y){if(MZ.on&&(y==null||y<MZ_H-.2)){const p=mazePen(d);if(p>0)return p;}return fb0(d,y);};}
+{const fb0=fpBlocked;fpBlocked=function(d,y){if(MZ.on){const p=mazePen(d,undefined,y);if(p>0)return p;}return fb0(d,y);};}
 /* can you get from a to b in a straight line without going through a wall? */
 function mzLine(a,b){const ang=a.angleTo(b),n=Math.max(2,Math.ceil(ang*R/.6));let prev=mzCellOf(a);const ax=new THREE.Vector3().crossVectors(a,b).normalize(),q=new THREE.Vector3();
   for(let k=1;k<=n;k++){q.copy(a).applyAxisAngle(ax,ang*k/n);const c=mzCellOf(q);if(c!==prev){if(!MZ.open.has(mzEdge(prev,c)))return false;prev=c;}}return true;}
 /* breadth-first path from cell a towards cell b (up to maxD cells): the next cell to go to, or -1 */
 function mzNext(a,b,maxD){if(a===b)return b;const G=mzGrid(),prev=new Map([[a,-1]]);let fr=[a];
-  for(let d=0;d<maxD&&fr.length;d++){const nx=[];for(const c of fr)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(prev.has(n)||!MZ.open.has(mzEdge(c,n))||MZ.safe.has(n))continue;prev.set(n,c);if(n===b){let x=n;while(prev.get(x)!==a)x=prev.get(x);return x;}nx.push(n);}fr=nx;}
+  for(let d=0;d<maxD&&fr.length;d++){const nx=[];for(const c of fr)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(prev.has(n)||!MZ.open.has(mzEdge(c,n))||mzNoGo(n))continue;prev.set(n,c);if(n===b){let x=n;while(prev.get(x)!==a)x=prev.get(x);return x;}nx.push(n);}fr=nx;}
   return -1;}
 /* ---- the Heart of the Maze: a chest of gold and crystals ---- */
 {const def={id:'mzchest',name:'Heart of the Maze',cat:'city',th:'earth',city:1,price:0,make(rec){const g=new THREE.Group(),W=toonMat('#6a3a1e'),Wd=toonMat('#4a2812'),Au=toonMat('#f2c43a');
@@ -121,7 +139,7 @@ function mzPlay(E,name,{once=false,ts=1,fade=.18}={}){const A=E.mdl.acts[name];i
   const prev=E.cur?E.mdl.acts[E.cur]:null;A.reset();A.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);A.clampWhenFinished=once;A.timeScale=ts;A.enabled=true;A.setEffectiveWeight(1);
   if(prev&&prev!==A)A.crossFadeFrom(prev,fade,false);A.play();E.cur=name;E.clipT=0;}
 const mzClip=n=>(MZ_TPL.userData.anims||[]).find(c=>c.name===n)?.duration||1;
-function mzRandomCell(minFromMe){const G=mzGrid(),me=fp?fp.p:null;for(let k=0;k<300;k++){const c=Math.floor(Math.random()*G.C);if(MZ.safe.has(c))continue;const d=mzCellDir(c);if(d.angleTo(new THREE.Vector3(...state.landing))*R<MZ_SAFE+8)continue;if(me&&d.angleTo(me)*R<(minFromMe||0))continue;return c;}return 0;}
+function mzRandomCell(minFromMe){const G=mzGrid(),me=fp?fp.p:null;for(let k=0;k<300;k++){const c=Math.floor(Math.random()*G.C);if(mzNoGo(c))continue;const d=mzCellDir(c);if(d.angleTo(new THREE.Vector3(...state.landing))*R<MZ_SAFE+8)continue;if(me&&d.angleTo(me)*R<(minFromMe||0))continue;return c;}return 0;}
 function mzSpawnOne(wall){const c=mzRandomCell(40);const E={p:mzCellDir(c),cell:c,prevCell:-1,to:-1,h:null,mode:'wander',hp:6,dead:false,fall:0,idleT:0,atkT:0,jumpT:0,cur:null,clipT:0,mdl:null,hitDone:false,sq:0};
   const h=new THREE.Vector3().randomDirection();h.addScaledVector(E.p,-h.dot(E.p)).normalize();E.h=h;
   if(wall){const G=mzGrid();for(let k=0;k<8;k++){const s=Math.floor(Math.random()*4),n=G.nb[c*4+s];if(MZ.open.has(mzEdge(c,n)))continue;const[A,B]=G.cor[c*4+s];
@@ -144,6 +162,7 @@ function mazeTick(dt){const on=!!(state&&state.maze);
   if(on&&(!MZ.on||MZ.lastBuild!==state)){MZ.on=true;mzBuild(state);MZ.chest=false;MZ.inSafe=null;setTimeout(()=>{if(MZ.on)toast('📡 The distress call came from here… a maze. Something purple moves along its walls',true);},1600);}
   if(!on&&MZ.on){MZ.on=false;mzClear();MZ.lastBuild=null;}
   if(!on)return;
+  try{bossTick(dt);}catch(e){if(!window._bossErr){window._bossErr=1;console.error(e);}}
   if(MZ_TPL&&!MZ.mons.length&&!MZ.respawn.length){for(let i=0;i<MZ_N_MON;i++)mzSpawnOne(false);for(let i=0;i<MZ_N_WALL;i++)mzSpawnOne(true);}
   const now=performance.now()/1000,me=fp&&!fp.inRocket?fp.p.clone().normalize():null,cam=camera.position,meCell=me?mzCellOf(me):-1;
   const meSafe=me?MZ.safe.has(meCell):true;if(me&&MZ.inSafe!==null&&meSafe!==MZ.inSafe)toast(meSafe?'🛡️ The clearing · nothing follows you in here':'🌀 Into the maze · stay out of reach of the purple things');if(me)MZ.inSafe=meSafe;
@@ -175,7 +194,7 @@ function mazeTick(dt){const on=!!(state&&state.maze);
         if(mzLine(E.p,E.p.clone().applyAxisAngle(ax,.9*MZ_MS/R).normalize())){const t=me.clone().addScaledVector(E.p,-me.dot(E.p)).normalize();E.h.copy(t);E.mode='jump';E.hitDone=false;mzPlay(E,'JumpBite',{once:true,fade:.1});speed=0;}}}
     else{if(E.mode==='chase')E.mode='wander';
       if(E.mode==='idle'){E.idleT-=dt;if(E.idleT<=0)E.mode='wander';}
-      else{if(E.to<0||E.to===E.cell){const G=mzGrid(),opts=[];for(let s=0;s<4;s++){const n=G.nb[E.cell*4+s];if(MZ.open.has(mzEdge(E.cell,n))&&!MZ.safe.has(n)&&n!==E.prevCell)opts.push(n);}
+      else{if(E.to<0||E.to===E.cell){const G=mzGrid(),opts=[];for(let s=0;s<4;s++){const n=G.nb[E.cell*4+s];if(MZ.open.has(mzEdge(E.cell,n))&&!mzNoGo(n)&&n!==E.prevCell)opts.push(n);}
           if(!opts.length){const n=E.prevCell;E.to=n>=0?n:E.cell;}else E.to=opts[Math.floor(Math.random()*opts.length)];
           if(Math.random()<.12){E.mode='idle';E.idleT=1.5+Math.random()*3;}}
         const tc=mzCellDir(E.to),t=tc.clone().addScaledVector(E.p,-tc.dot(E.p));if(t.lengthSq()>1e-10)E.h.lerp(t.normalize(),Math.min(1,dt*4)).normalize();speed=1.1;
@@ -186,7 +205,7 @@ function mazeTick(dt){const on=!!(state&&state.maze);
     if(E.mdl&&near){if(E.mode==='attack'||E.mode==='jump'){}else if(speed>.05)mzPlay(E,'Walk',{ts:speed/(.25*MZ_MS)});else mzPlay(E,'Idle');mzPose(E,dt);}}}
 /* move along the ground, sliding along walls, never into the clearing */
 function mzStep(E,dist,dir){dir=dir||E.h;const ax=new THREE.Vector3().crossVectors(E.p,dir).normalize(),np=E.p.clone().applyAxisAngle(ax,dist/R).normalize(),c=mzCellOf(np);
-  if(c!==E.cell){if(!MZ.open.has(mzEdge(E.cell,c))||MZ.safe.has(c))return false;E.prevCell=E.cell;E.cell=c;if(E.to===c)E.to=-1;}
+  if(c!==E.cell){if(!MZ.open.has(mzEdge(E.cell,c))||mzNoGo(c))return false;E.prevCell=E.cell;E.cell=c;if(E.to===c)E.to=-1;}
   if(mazePen(np,.9)>0&&mazePen(np,.9)>mazePen(E.p,.9))return false;E.p.copy(np);E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();return true;}
 function mzPose(E,dt){const M=E.mdl,root=M.root;M.mixer.update(dt);
   if(E.mode==='wall'){const W=E.wall,up=W.nrm.clone(),f=W.t.clone().multiplyScalar(W.dir),x=new THREE.Vector3().crossVectors(up,f).normalize();
