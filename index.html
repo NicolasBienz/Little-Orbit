@@ -8764,7 +8764,7 @@ function wgTick(dt){
    rengIgnite() is the ignition: a deep whump and a burst of crackle. rengSet(level 0..1, seconds) moves the throttle
    smoothly; rengStop(seconds) fades it out and lets it go. Used by the flight between worlds (loud at lift-off, quieter
    cruising, a landing burn), the engine test after feeding it, and the main menu's take-off */
-var RENG={n:null,lvl:0,stopT:null},RENG_VOL=.15;/* how loud the engine is at full throttle: a background rumble (it was .5) */
+var RENG={n:null,lvl:0,stopT:null},RENG_VOL=.28;/* how loud the engine is at full throttle (was .15, the user asked for it stronger; originally .5) */
 function rengBuild(){const A=audio();if(!A||!SET.vol)return null;if(RENG.n)return RENG.n;
   const sr=A.sampleRate,len=Math.floor(sr*2.7),mk=fn=>{const b=A.createBuffer(2,len,sr);for(let c=0;c<2;c++)fn(b.getChannelData(c));return b;};
   const brown=mk(d=>{let l=0;for(let i=0;i<d.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5;}}),
