@@ -102,4 +102,10 @@ CAT=[
 ('8-story','flying-on-to-new-home','After the explosion, you press E and fly on to your new home (also flying to the debris).',2.6,[[0,"tone(70,140,2.4,'sawtooth',.06);noise(2,180,.6,.4,'lowpass')"]]),
 ('8-story','alien-rescue','The alien rescue: he sees you, you pull alongside, the hatch opens, he jumps across and gets in.',8.0,
   [[0,"PSND.boing(0)"],[1.0,"rengIgnite();rengSet(.8,.6)"],[3.0,"rengSet(.2,.8)"],[4.0,"rengStop(.6);PSND.latch(0)"],[5.0,"PSND.boing(0);PSND.whoosh(.2)"],[6.0,"PSND.suck(0);PSND.plop(.35);sample('celebration-popper',{at:.6,g:.7})"]]),
+# --- the Maze's boss (13i) ---
+('9-maze-boss','red-monster-roar','The Red Monster roars: when he wakes as you walk into his hall, and now and then in the fight.',2.7,[[0,"bossRoar(1)"]]),
+('9-maze-boss','eye-shut','You hit one of his eyes: it shuts for good and he roars in pain as his head knocks you away.',2.0,[[0,"bossRoar(.6);tone(620,180,.25,'square',.07);noise(.18,1400,1,.16,'bandpass');sample('impact-heavy-soft',{g:.9})"]]),
+('9-maze-boss','hand-wind-up','One of his hands swells up, about to attack (a red ring marks where it will land).',0.9,[[0,"ctone([[0,90],[.7,240]],{type:'sawtooth',g:.035,vib:[7,12]})"]]),
+('9-maze-boss','hand-rush-and-slam','The hand rushes over to its spot and slams down.',1.6,[[0,"sample('whoosh-medium-hard',{g:.8})"],[.16,"sample('impact-deep-hard',{g:1});noise(.5,180,.7,.35,'lowpass')"]]),
+('9-maze-boss','red-monster-beaten','The last eye shuts: he roars, his hands drop and he sinks into his clouds.',4.0,[[0,"bossRoar(1)"],[.4,"sample('cinematic-slam-massive',{g:.8})"]]),
 ]

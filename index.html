@@ -11152,7 +11152,7 @@ function mzPose(E,dt){const M=E.mdl,root=M.root;M.mixer.update(dt);
      into the clouds and they blow away; gold, crystals and XP.
    - You have BOSS_HP hearts in his hall (#bossHud). At none you're knocked out and wake outside his front door with full
      hearts; the eyes you shut stay shut. */
-var BOSS_S=50,BOSS_ROOM=27,BOSS_WALL=31,BOSS_HC=16,BOSS_HP=5,BOSS_REACH=2.9,BOSS_STEP=.78,BOSS_CLOUD_R=6.6;
+var BOSS_S=50,BOSS_ROOM=27,BOSS_WALL=31,BOSS_HC=16,BOSS_HP=5,BOSS_REACH=3.6,BOSS_REACH_PLAN=2.7,BOSS_STEP=.8,BOSS_CLOUD_R=6.6;
 var BOSS={tpl:null,g:null,live:false,st:null,pend:null,mode:'sleep',t:0,hands:[],eyes:[],hp:BOSS_HP,inv:0,fling:null,shake:0,fx:[],done:false};
 const _bA=new THREE.Vector3(),_bB=new THREE.Vector3(),_bC=new THREE.Vector3(),_bM=new THREE.Matrix4(),_bQ=new THREE.Quaternion(),_bY=new THREE.Vector3(0,1,0);
 const bossSm=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k);};
@@ -11211,7 +11211,7 @@ function bossSetup(st){bossClear();if(!st||!st.mzBoss)return;if(!BOSS.tpl){BOSS.
   const C=new THREE.Vector3(...st.mzBoss).normalize();let F=null;const D=(MZ.doors||[])[0];
   if(D){F=mzCellDir(D.n);F.addScaledVector(C,-F.dot(C));}if(!F||F.lengthSq()<1e-8)F=basisAt(C)[0].clone();F.normalize();const X=new THREE.Vector3().crossVectors(C,F).normalize();
   const g=new THREE.Group();g.matrixAutoUpdate=false;g.matrix.makeBasis(X,C,F).setPosition(C.clone().multiplyScalar(R));g.matrixWorld.copy(g.matrix);
-  Object.assign(BOSS,{g,st,C,F,X,live:true,gone:false,compiled:0,t0:null,mode:'sleep',t:0,hp:BOSS_HP,inv:0,fling:null,done:false,dead:0,roar:null,lunge:0,atkT:4,roarT:9,shake:0});
+  Object.assign(BOSS,{g,st,C,F,X,live:true,gone:false,paid:0,koT:0,koMove:0,compiled:0,t0:null,mode:'sleep',t:0,hp:BOSS_HP,inv:0,fling:null,done:false,dead:0,roar:null,lunge:0,atkT:4,roarT:9,shake:0});
   const skin=new THREE.MeshToonMaterial({color:new THREE.Color('#c72a1d'),gradientMap:toonGrad}),ink=bossInk(false);
   /* the head, teeth, the two thin arcs and the drool, in model units under a pivot at the head's centre */
   const piv=new THREE.Group();piv.position.set(0,BOSS_HC,0);g.add(piv);const hm=new THREE.Group();hm.scale.setScalar(S);hm.position.copy(T.hc).multiplyScalar(-S);piv.add(hm);
@@ -11232,10 +11232,8 @@ function bossSetup(st){bossClear();if(!st||!st.mzBoss)return;if(!BOSS.tpl){BOSS.
     const lids=[0,1].map(()=>{const l=new THREE.Mesh(lg,lidM);l.scale.setScalar(r);grp.add(l);const k=new THREE.Mesh(lg,ink);k.userData.ink=1;l.add(k);return l;});
     ball.quaternion.setFromUnitVectors(_bY,n);
     return{i,c,r,n,ex,ez,grp,ball,lids,shut:false,blink:0,bT:1+Math.random()*5,look:n.clone(),cl:0};});
-  /* the hands: 28 of the user's four-finger cartoon gloves (five poses), every other one mirrored into a left hand */
-  const POSES=['open','spread','open','grab','spread','fist','open','point','spread','grab','open','spread','fist','point'],byPose=Object.fromEntries(T.hands.map(h=>[h.pose,h]));
-  BOSS.hands=[];for(let i=0;i<28;i++){const h=byPose[POSES[i%POSES.length]]||T.hands[i%T.hands.length],grp=new THREE.Group();const m=new THREE.Mesh(h.g,skin);m.frustumCulled=false;grp.add(m);const k=new THREE.Mesh(h.g,ink);k.frustumCulled=false;k.userData.ink=1;m.add(k);g.add(grp);
-    BOSS.hands.push({i,t:h,grp,mesh:m,mir:i%2?-1:1,s:1,k:1,ph:Math.random()*6.28,w:.7+Math.random()*.5,slot:null,atk:null,L:new THREE.Vector3(),W:new THREE.Vector3(),Wp:new THREE.Vector3(),topR:0,yaw:0,drop:null});}
+  /* the hands: the user's four-finger cartoon gloves (five poses), made by bossLayout, as many as the stairs need */
+  BOSS.hmats={skin,ink,g,byPose:Object.fromEntries(T.hands.map(h=>[h.pose,h]))};BOSS.hands=[];
   try{bossLayout();}catch(e){console.error('boss layout',e);B_layoutFallback();}
   /* the clouds */
   const CM=bossCloudMats(),puffs=[];const rings=[[.3,7.5,9,3.8],[2.3,7.1,9,3.65],[4.3,6.7,9,3.5],[6.2,6.3,8,3.35],[7.9,5.8,8,3.2],[9.1,5.0,7,2.9]];
@@ -11252,18 +11250,19 @@ function bossHeadLocal(e){/* an eye's centre and facing in his frame (the head a
 /* is any of the head inside a disc (x,z, radius rad) between heights y0 and y1 (his frame, head at rest)? */
 function bossHeadIn(x,z,rad,y0,y1){const T=BOSS.tpl,F=T.hf,S=BOSS_S;for(let k=0;k<9;k++){const a=k*Math.PI/4,rr=k===8?0:rad,px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;
     const mx=px/S+T.hc.x,mz=pz/S+T.hc.z,c=bossHFAt(F,mx,mz);if(c==null)continue;const top=(F.top[c]-T.hc.y)*S+BOSS_HC,bot=(F.bot[c]-T.hc.y)*S+BOSS_HC;if(top>y0&&bot<y1)return true;}return false;}
-function bossLayout(){const B=BOSS,hs=B.hands.slice().sort((a,b)=>b.t.size-a.t.size),slots=[];
+function bossLayout(){const B=BOSS;
   const sizeFor=(h,lo,hi)=>{const m=Math.max(h.t.ext[0],h.t.ext[2]);h.s=Math.min(hi,Math.max(lo,m*BOSS_S))/m;};
   /* platforms in front of the eyes: as few as can be, each set out from the head (clear of it, and of you standing on it)
      with every eye it serves within reach of your chest from somewhere on it. Start with one per eye, merge while that holds */
-  const EL=B.eyes.map(e=>{const L=bossHeadLocal(e);return{i:e.i,p:L.p,n:L.n,r:e.r*BOSS_S};}),RS=1.9;
-  const place=(G,force)=>{const c=new THREE.Vector3(),n=new THREE.Vector3();let y=1e9;for(const e of G){c.add(e.p);n.add(e.n);y=Math.min(y,e.p.y-1.2);}c.divideScalar(G.length);n.y=0;if(n.lengthSq()<1e-4)n.set(0,0,1);n.normalize();
-    let best=null;/* straight out from the eyes first, then turned toward his front (the sides of the head stick out further) */
-    for(const turn of[0,.35,.7,1]){const dir=n.clone().lerp(new THREE.Vector3(0,0,1),turn);if(dir.lengthSq()<1e-4)continue;dir.normalize();
+  const EL=B.eyes.map(e=>{const L=bossHeadLocal(e);return{i:e.i,p:L.p,n:L.n,r:e.r*BOSS_S};}),RS=1.4;   /* how far from a platform's middle you can stand: the gloves are ~1.5 m from middle to edge */
+  const place=(G,force)=>{const c=new THREE.Vector3(),n=new THREE.Vector3();let y0=1e9;for(const e of G){c.add(e.p);n.add(e.n);y0=Math.min(y0,e.p.y-1.2);}c.divideScalar(G.length);n.y=0;if(n.lengthSq()<1e-4)n.set(0,0,1);n.normalize();
+    let best=null;/* straight out from the eyes first, then turned toward his front (the sides of the head stick out further);
+       and higher, to stand over the bulge of his cheeks, with the eye level with your knees at most */
+    for(const up of[0,.5,1,1.5])for(const turn of[0,.35,.7,1]){const y=y0+up,dir=n.clone().lerp(new THREE.Vector3(0,0,1),turn);if(dir.lengthSq()<1e-4)continue;dir.normalize();
       let d=1.5;for(;d<12;d+=.2){if(!bossHeadIn(c.x+dir.x*d,c.z+dir.z*d,2.2,y-1.4,y+2.1))break;}const x=c.x+dir.x*d,z=c.z+dir.z*d;let worst=0;
       for(const e of G){const dx=e.p.x-x,dz=e.p.z-z,hd=Math.hypot(dx,dz),k=Math.min(RS,hd)/(hd||1),sx=x+dx*k,sz=z+dz*k;worst=Math.max(worst,Math.hypot(e.p.x-sx,e.p.y-(y+1.15),e.p.z-sz)-e.r);}
-      if(!best||worst<best.worst)best={x,z,y,eyes:G.map(e=>e.i),G,worst};if(worst<=BOSS_REACH*.95)break;}
-    return best&&(force||best.worst<=BOSS_REACH*.95)?best:null;};
+      if(!best||worst<best.worst-.05)best={x,z,y,eyes:G.map(e=>e.i),G,worst};}
+    return best&&(force||best.worst<=BOSS_REACH_PLAN)?best:null;};   /* planned well inside the swing's reach (BOSS_REACH), for the bobbing */
   let M=EL.map(e=>place([e],true));
   for(;;){let best=null;for(let a=0;a<M.length;a++)for(let b=a+1;b<M.length;b++){const q=place([...M[a].G,...M[b].G]);if(!q)continue;const d=Math.hypot(M[a].x-M[b].x,M[a].z-M[b].z,(M[a].y-M[b].y)*2);if(!best||d<best.d)best={a,b,q,d};}
     if(!best)break;M=M.filter((_,i)=>i!==best.a&&i!==best.b);M.push(best.q);}
@@ -11278,15 +11277,19 @@ function bossLayout(){const B=BOSS,hs=B.hands.slice().sort((a,b)=>b.t.size-a.t.s
     const gap=Math.hypot(p.x-prev.x,p.z-prev.z),dy=p.y-prev.y;const n=Math.max(Math.ceil(Math.abs(dy)/BOSS_STEP),Math.ceil(gap/4.4))-1;
     for(let k=1;k<=n;k++){const f=k/(n+1),x=prev.x+(p.x-prev.x)*f,z=prev.z+(p.z-prev.z)*f;let px=x,pz=z;for(let d=0;d<6&&bossHeadIn(px,pz,2,prev.y+dy*f-1.3,prev.y+dy*f+2);d+=.5){const L=Math.hypot(x,z)||1;px=x+x/L*d;pz=z+z/L*d;}route.push({x:px,z:pz,y:prev.y+dy*f,role:'link'});}
     route.push({x:p.x,z:p.z,y:p.y,role:'face',eyes:p.eyes});prev=p;}
-  /* hands: the biggest go in front of the face, the others on the stairs; what's left floats high round his head */
-  const face=route.filter(r=>r.role==='face'),rest=route.filter(r=>r.role!=='face');let pool=hs.slice();
-  for(const r of face){const h=pool.shift();sizeFor(h,2.4,2.9);h.slot=r;}
-  for(const r of rest){if(!pool.length)break;const h=pool.splice(Math.floor(pool.length/2),1)[0];sizeFor(h,1.9,2.6);h.slot=r;}
-  pool.forEach((h,i)=>{sizeFor(h,1.6,2.4);const a=Math.PI*(.25+i*.5)+thF,r=9+(i%2)*2.2;h.slot={x:Math.sin(a)*r,z:Math.cos(a)*r,y:20+i*1.3,role:'high'};});
-  for(const h of B.hands){h.yaw0=Math.random()*Math.PI*2;h.slot.yaw=h.yaw0;}
+  /* one hand for every place on the route (open and spread gloves make the best steps), and four more floating high
+     round his head; every other one is mirrored into a left hand */
+  const HM=B.hmats,STEP_P=['open','spread','open','grab','spread','open','fist','spread'],HIGH_P=['point','fist','grab','point'];
+  const mk=(pose,i)=>{const t=HM.byPose[pose]||B.tpl.hands[i%B.tpl.hands.length],grp=new THREE.Group(),m=new THREE.Mesh(t.g,HM.skin);m.frustumCulled=false;grp.add(m);const k=new THREE.Mesh(t.g,HM.ink);k.frustumCulled=false;k.userData.ink=1;m.add(k);HM.g.add(grp);
+    const h={i,t,grp,mesh:m,mir:i%2?-1:1,s:1,k:1,ph:Math.random()*6.28,w:.7+Math.random()*.5,slot:null,atk:null,L:new THREE.Vector3(),W:new THREE.Vector3(),Wp:new THREE.Vector3(),topR:0,yaw:0,drop:null};B.hands.push(h);return h;};
+  route.forEach((r,i)=>{const h=mk(r.role==='face'?(i%2?'spread':'open'):STEP_P[i%STEP_P.length],i);sizeFor(h,r.role==='face'?2.4:1.9,r.role==='face'?2.9:2.6);h.slot=r;});
+  HIGH_P.forEach((pose,j)=>{const h=mk(pose,route.length+j);sizeFor(h,1.6,2.4);const a=Math.PI*(.25+j*.5)+thF,r=9+(j%2)*2.2;h.slot={x:Math.sin(a)*r,z:Math.cos(a)*r,y:20+j*1.3,role:'high'};});
+  for(const h of B.hands){h.slot.yaw=Math.random()*Math.PI*2;}
   B.route=route;}
 /* if the layout ever fails: a plain spiral, so the fight still works */
-function B_layoutFallback(){const B=BOSS;B.route=[];B.hands.forEach((h,i)=>{const m=Math.max(h.t.ext[0],h.t.ext[2]);h.s=2.2/m;const th=i*.3;h.slot={x:Math.sin(th)*12.5,z:Math.cos(th)*12.5,y:.85+i*BOSS_STEP*.9,role:'stair',yaw:Math.random()*6.28};});}
+function B_layoutFallback(){const B=BOSS,HM=B.hmats;B.route=[];for(const h of B.hands)if(h.grp.parent)h.grp.parent.remove(h.grp);B.hands=[];
+  for(let i=0;i<24;i++){const t=B.tpl.hands[i%B.tpl.hands.length],grp=new THREE.Group(),m=new THREE.Mesh(t.g,HM.skin);grp.add(m);HM.g.add(grp);const th=i*.3,mx=Math.max(t.ext[0],t.ext[2]);
+    B.hands.push({i,t,grp,mesh:m,mir:i%2?-1:1,s:2.2/mx,k:1,ph:Math.random()*6.28,w:1,slot:{x:Math.sin(th)*12.5,z:Math.cos(th)*12.5,y:.85+i*BOSS_STEP*.9,role:'stair',yaw:Math.random()*6.28},atk:null,L:new THREE.Vector3(),W:new THREE.Vector3(),Wp:new THREE.Vector3(),topR:0,yaw:0,drop:null});}}
 /* his frame → world: a point whose x,z in his frame are given, y metres up the planet's radius (so things stand level
    on the curved floor, and x,z match what bossToLocal gives back) */
 function bossWorld(x,y,z,out){const B=BOSS,Ry=R+y,a=x/Ry,b=z/Ry,c=Math.sqrt(Math.max(0,1-a*a-b*b));out=out||new THREE.Vector3();return out.copy(B.X).multiplyScalar(a).addScaledVector(B.F,b).addScaledVector(B.C,c).multiplyScalar(Ry);}
@@ -11324,7 +11327,9 @@ function bossHands(dt){const B=BOSS,t=B.t;
       x=D.x;z=D.z;cy=D.y;yaw=D.yaw+D.r;tilt=D.r*.6;k=Math.max(.001,1-bossSm(4,6.5,B.dead));}
     else if(A){A.t+=dt;const e=(a,b)=>bossSm(a,b,A.t);
       if(A.ph==='grow'){const f=e(0,.75);k=1+.75*f;x+=(A.tx-x)*f*.3;z+=(A.tz-z)*f*.3;cy=itop-top(k)+2.5*f;tilt=-.3*f;if(A.t>=.75){A.ph='aim';A.t=0;A.x0=x;A.c0=cy;A.z0=z;}}
-      else if(A.ph==='aim'){const f=e(0,.45);k=1.75;x=A.x0+(A.tx-A.x0)*f;z=A.z0+(A.tz-A.z0)*f;cy=A.c0+(A.ty+6.5-A.c0)*f;tilt=-.3;if(A.t>=.5){A.ph='slam';A.t=0;bossSnd('rush');}}
+      else if(A.ph==='aim'){const f=e(0,.5);k=1.75;if(A.cy==null){/* over his head if the straight way passes near him */const dx=A.tx-A.x0,dz=A.tz-A.z0,L2=dx*dx+dz*dz||1,u=Math.max(0,Math.min(1,-(A.x0*dx+A.z0*dz)/L2)),near=Math.hypot(A.x0+dx*u,A.z0+dz*u);
+          A.cy=near<12?BOSS_HC+16:Math.max(A.c0,A.ty+6.5)+4;}
+        const a=1-f,cy2=a*a*A.c0+2*a*f*A.cy+f*f*(A.ty+6.5);x=A.x0+(A.tx-A.x0)*f;z=A.z0+(A.tz-A.z0)*f;cy=cy2;tilt=-.3;if(A.t>=.55){A.ph='slam';A.t=0;bossSnd('rush');}}
       else if(A.ph==='slam'){const f=Math.min(1,A.t/.16);k=1.75;x=A.tx;z=A.tz;cy=A.ty+6.5+(bot(k)-6.5)*f*f;tilt=-.3+.3*f;if(f>=1){A.ph='rest';A.t=0;bossImpact(h);}}
       else if(A.ph==='rest'){k=1.75;x=A.tx;z=A.tz;cy=A.ty+bot(k);tilt=0;if(A.t>=.7){A.ph='back';A.t=0;A.x0=x;A.c0=cy;A.z0=z;}}
       else if(A.ph==='back'){const f=e(0,1.5);k=1.75-.75*f;x=A.x0+(ix-A.x0)*f;z=A.z0+(iz-A.z0)*f;cy=A.c0+((itop-top(k))-A.c0)*f+Math.sin(f*Math.PI)*3;if(A.t>=1.5)h.atk=null;}}
@@ -11375,13 +11380,17 @@ function bossImpact(h){const B=BOSS,A=h.atk,me=bossMe();bossSnd('slam');B.shake=
 /* thrown: dir in his frame (horizontal), speed, upward speed */
 function bossFling(dirL,v,vy){const B=BOSS,W=_bA.copy(B.X).multiplyScalar(dirL.x).addScaledVector(B.F,dirL.z);W.addScaledVector(fp.p,-W.dot(fp.p));if(W.lengthSq()<1e-8)return;
   B.fling={dir:W.normalize().clone(),v,t:0};fp.vy=Math.max(fp.vy||0,vy);fp.dj=1;fp.wr=null;}
-function bossKO(){const B=BOSS;toast('😵 Knocked out! You come to outside his hall',false);$('fade').style.opacity=1;B.fling=null;B.mode='sleep';
+function bossKO(){const B=BOSS;B.koT=1.5;toast('😵 Knocked out! You come to outside his hall',false);$('fade').style.opacity=1;B.fling=null;B.mode='sleep';
   for(const h of B.hands)if(h.atk&&h.atk.ph!=='back'){h.atk.ph='back';h.atk.t=0;h.atk.x0=h.L.x;h.atk.c0=h.L.y;h.atk.z0=h.L.z;}
-  setTimeout(()=>{const D=(MZ.doors||[])[0];if(fp&&D){fp.p.copy(mzCellDir(D.n));const t=mzCellDir(D.c).sub(fp.p);t.addScaledVector(fp.p,-t.dot(fp.p));if(t.lengthSq()>1e-10)fp.f.copy(t.normalize());fp.y=groundH(fp.p);fp.vy=0;}
-    B.hp=BOSS_HP;B.inv=2;$('fade').style.opacity=0;},450);}
-/* a melee swing at one of his eyes (left click): the nearest open eye within reach of your chest */
-function bossMelee(){const B=BOSS;if(!B.live||!B.g||B.dead||!fp||fp.inRocket)return false;const chest=fp.p.clone().multiplyScalar(R+fp.y+1.15);let best=null,bd=1e9;
-  for(const e of B.eyes){if(e.shut)continue;const w=e.grp.getWorldPosition(new THREE.Vector3()),r=e.r*B.hm.scale.x,d=w.distanceTo(chest)-r;if(d<BOSS_REACH&&d<bd){bd=d;best={e,w};}}
+  B.koMove=1;}
+/* a moment after a knock-out (game time, so it keeps step with the frames): you wake outside his front door, hearts full */
+function bossKOMove(){const B=BOSS;B.koMove=0;const D=(MZ.doors||[])[0];if(fp&&D){fp.p.copy(mzCellDir(D.n));const t=mzCellDir(D.c).sub(fp.p);t.addScaledVector(fp.p,-t.dot(fp.p));if(t.lengthSq()>1e-10)fp.f.copy(t.normalize());fp.y=groundH(fp.p);fp.vy=0;}
+  B.hp=BOSS_HP;B.inv=2;B.fling=null;$('fade').style.opacity=0;}
+/* a melee swing at one of his eyes (left click): of the open eyes within reach of your chest, the one you're looking at
+   (closest to the middle of the view), or else the nearest */
+function bossMelee(){const B=BOSS;if(!B.live||!B.g||B.dead||!fp||fp.inRocket)return false;const chest=fp.p.clone().multiplyScalar(R+fp.y+1.15),look=new THREE.Vector3();camera.getWorldDirection(look);let best=null,bs=1e9;
+  for(const e of B.eyes){if(e.shut)continue;const w=e.grp.getWorldPosition(new THREE.Vector3()),r=e.r*B.hm.scale.x,d=w.distanceTo(chest)-r;if(d>BOSS_REACH)continue;
+    const a=look.angleTo(w.clone().sub(camera.position)),sc=a<.9?a:1+d;if(sc<bs){bs=sc;best={e,w};}}
   if(!best)return false;try{toolAirSwing();}catch(e){}bossHitEye(best.e,best.w);return true;}
 function bossHitEye(e,w){const B=BOSS;e.shut=true;e.lids[0].material=e.lids[1].material=B.lidShut;bossPow(w);bossSnd('eye');B.shake=Math.max(B.shake,.7);
   const left=B.eyes.filter(x=>!x.shut).length;
@@ -11393,8 +11402,10 @@ function bossDie(){const B=BOSS;B.dead=.001;B.roar={t:0,d:3,k:1};bossSnd('roar',
   for(const h of B.hands){h.atk=null;h.drop={x:h.L.x,y:h.L.y,z:h.L.z,vy:Math.random()*2,floor:-h.t.bot*h.s*h.k,yaw:h.yaw,r:0,spin:(Math.random()-.5)*3};}
   for(const f of B.fx)f.life=Math.min(f.life,.2);
   toast('👁️ The last eye shuts! The Red Monster is beaten',true);
-  setTimeout(()=>{const r=profile.res;r.gold=(r.gold||0)+40;r.crystal=(r.crystal||0)+20;r.iron=(r.iron||0)+25;saveProfile();try{renderInv();}catch(e){}try{xpGain(350);}catch(e){}try{sample('celebration-popper',{g:.8});}catch(e){}
-    toast('🏆 You beat the Red Monster! +40 gold nuggets, +20 crystals, +25 iron ore',true);},6500);}
+}
+/* the reward, once he's sunk into his clouds */
+function bossPay(){const B=BOSS;B.paid=1;const r=profile.res;r.gold=(r.gold||0)+40;r.crystal=(r.crystal||0)+20;r.iron=(r.iron||0)+25;saveProfile();try{renderInv();}catch(e){}try{xpGain(350);}catch(e){}try{sample('celebration-popper',{g:.8});}catch(e){}
+  toast('🏆 You beat the Red Monster! +40 gold nuggets, +20 crystals, +25 iron ore',true);}
 /* ---- effects: the warning ring, the shock wave, the POW, sounds ---- */
 function bossFrame(o,x,y,z){/* lay a flat thing on the ground (his frame) at x,z, y metres up */const W=bossWorld(x,y,z),L=bossToLocal(W),up=W.clone().normalize();
   o.position.copy(L);_bQ.setFromUnitVectors(_bY,_bA.set(up.dot(BOSS.X),up.dot(BOSS.C),up.dot(BOSS.F)).normalize());o.quaternion.copy(_bQ);}
@@ -11443,14 +11454,14 @@ function bossTick(dt){const B=BOSS;if(!B.live){if(B.pend&&B.tpl)bossSetup(B.pend
   const cd=camera.position.distanceTo(_bA.copy(B.C).multiplyScalar(R+10)),vis=cd<100;   /* he's hidden by his walls and the planet's curve from further off */
   if(!B.compiled&&B.t0==null)B.t0=performance.now();if(!B.compiled&&performance.now()-B.t0>4000){B.compiled=1;try{renderer.compile(B.g,camera,scene);}catch(e){}}   /* his shaders, a few seconds after you land (not all at once with the maze's) */if(vis!==(B.g.parent===scene)){if(vis)scene.add(B.g);else scene.remove(B.g);}
   const me=bossMe(),inRoom=bossInRoom();if(!vis&&!inRoom&&!B.fling)return;
-  B.t+=dt;B.inv=Math.max(0,B.inv-dt);B.shake=Math.max(0,B.shake-dt*1.8);B.standOn=me?bossHandUnder():null;
+  B.t+=dt;B.inv=Math.max(0,B.inv-dt);B.shake=Math.max(0,B.shake-dt*1.8);B.koT=Math.max(0,(B.koT||0)-dt);if(B.koMove&&B.koT<=1.05)bossKOMove();B.standOn=me?bossHandUnder():null;
   /* waking up, the fight, losing track of you */
-  if(!B.dead){if(B.mode==='sleep'&&inRoom){B.mode='fight';B.atkT=2.5;B.roar={t:0,d:2.4,k:1};bossSnd('roar',1);B.shake=.8;toast(B.met?'👹 The Red Monster again! Shut his eyes: hit them up close':'👹 The Red Monster wakes! Climb his hands and hit his eyes up close',true);B.met=1;}
+  if(!B.dead&&!B.koT){if(B.mode==='sleep'&&inRoom){B.mode='fight';B.atkT=2.5;B.roar={t:0,d:2.4,k:1};bossSnd('roar',1);B.shake=.8;toast(B.met?'👹 The Red Monster again! Shut his eyes: hit them up close':'👹 The Red Monster wakes! Climb his hands and hit his eyes up close',true);B.met=1;}
     else if(B.mode==='fight'&&!inRoom)B.mode='sleep';}
   if(B.roar){B.roar.t+=dt;if(B.roar.t>=B.roar.d)B.roar=null;}
-  if(B.mode==='fight'&&!B.dead&&me){const ign=typeof playerIgnored==='function'&&playerIgnored();B.atkT-=dt;if(B.atkT<=0&&!ign){bossStartAttack(me);B.atkT=1.8+Math.random()*1.8-B.eyes.filter(e=>e.shut).length*.12;}
+  if(B.mode==='fight'&&!B.dead&&me&&!B.koT){const ign=typeof playerIgnored==='function'&&playerIgnored();B.atkT-=dt;if(B.atkT<=0&&!ign){bossStartAttack(me);B.atkT=1.8+Math.random()*1.8-B.eyes.filter(e=>e.shut).length*.12;}
     B.roarT-=dt;if(B.roarT<=0&&!B.roar){B.roar={t:0,d:2,k:1};bossSnd('roar',.85);B.roarT=9+Math.random()*7;}}
-  if(B.dead){B.dead+=dt;if(B.dead>7.6){B.gone=true;scene.remove(B.g);return;}}
+  if(B.dead){B.dead+=dt;if(B.dead>6.5&&!B.paid)bossPay();if(B.dead>7.6){B.gone=true;scene.remove(B.g);return;}}
   bossPose(dt);bossEyes(dt);bossHands(dt);bossClouds(dt);bossFx(dt);
   /* a hand you stand on carries you as it drifts */
   B.standOn=me?bossHandUnder():null;

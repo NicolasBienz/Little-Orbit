@@ -123,3 +123,13 @@ To make these again after the sounds change: see *Sound effects folder* in CLAUD
 | [`home-explodes.mp3`](8-story/home-explodes.mp3) | Provisional Home explodes. |
 | [`flying-on-to-new-home.mp3`](8-story/flying-on-to-new-home.mp3) | After the explosion, you press E and fly on to your new home (also flying to the debris). |
 | [`alien-rescue.mp3`](8-story/alien-rescue.mp3) 🎙 | The alien rescue: he sees you, you pull alongside, the hatch opens, he jumps across and gets in. |
+
+## 9 · The Maze's boss
+
+| File | When it plays |
+|---|---|
+| [`red-monster-roar.mp3`](9-maze-boss/red-monster-roar.mp3) 🎙 | The Red Monster roars: when he wakes as you walk into his hall, and now and then in the fight. |
+| [`eye-shut.mp3`](9-maze-boss/eye-shut.mp3) 🎙 | You hit one of his eyes: it shuts for good and he roars in pain as his head knocks you away. |
+| [`hand-wind-up.mp3`](9-maze-boss/hand-wind-up.mp3) | One of his hands swells up, about to attack (a red ring marks where it will land). |
+| [`hand-rush-and-slam.mp3`](9-maze-boss/hand-rush-and-slam.mp3) 🎙 | The hand rushes over to its spot and slams down. |
+| [`red-monster-beaten.mp3`](9-maze-boss/red-monster-beaten.mp3) 🎙 | The last eye shuts: he roars, his hands drop and he sinks into his clouds. |

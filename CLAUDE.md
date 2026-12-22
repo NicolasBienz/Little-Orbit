@@ -227,6 +227,24 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   cube-sphere cell grid (`mzGrid`, `mzCarve` seeded DFS + loops + rooms), instanced stone walls `MZ.wg` (camera ray list in 05), `mazePen` collision,
   purple monsters (`models/monster.glb`, from blender/purple_monster: anims Idle/Walk/Crawl/Sting/Bite/Jump/JumpBite, SkeletonUtils clones,
   modes wander/chase/attack/jump/wall lurkers, `ENEMIES` 6 hp), treasure 'mzchest' at the antipode
+- 13i the Red Monster, the Maze's boss (`models/redboss.glb` from blender/red_monster, see its README): his hall `st.mzBoss` (set in
+  `mazeNew` a quarter of the way round from the landing; `mzCarve` leaves its cells out of the walk, opens it with two doors `MZ.doors`
+  ([0] faces the landing, he faces it); walls and pillars `mzWallH` = `BOSS_WALL` 31 m, taller than him; `mazePen(d,rad,y)` checks each
+  wall/pillar up to its own height, and only corners that really have a pillar (`MZ.pilH`); monsters keep out, `mzNoGo`). Scale
+  `BOSS_S` 50 (model units → m), head centre `BOSS_HC` 16 m up. His frame: `BOSS.X/C/F` (right, up, facing); `bossWorld(x,y,z)` takes
+  x,z in his frame and y up the planet's radius, `bossToLocal` back. Head: textured toon with a jaw in the vertex shader (`aJaw` from
+  `bossJawW`, hinge `BOSS_HINGE`, uniform `BOSS.jaw`), ink `bossInk`; height field `bossHF` for standing on it / bumping into it.
+  Eyes: own spheres (`bossEyeTex`, +y pole = pupil) turned to look within 55° of their socket, upper/lower lid half shells
+  (`e.lids`), blinks, `e.shut`. Hands: the user's gloves (5 poses), made by `bossLayout` as many as the route needs (+4 high):
+  face platforms (`place`: merged while every eye stays within `BOSS_REACH_PLAN` of somewhere on them), a spiral stair
+  (`BOSS_STEP` .8 m rises) and links; `h.slot` {x,y(top),z}, `h.topR` (radial top), `bossHandUnder`/`B.standOn` (carried).
+  Clouds: instanced `cloudGeo` puffs in rings + core (`bossClouds`), solid within `BOSS_CLOUD_R`. Fight: `bossTick` (from mazeTick),
+  attacks `bossStartAttack` (phases grow/aim (arcs over his head)/slam/rest/back, ring `bossRing`, `bossImpact` → hearts `BOSS.hp`
+  of `BOSS_HP`, `bossFling`), roars `bossRoar`, melee `bossMelee` (hooked at the top of `fpInteract('click')`: the open eye in reach
+  you look at) → `bossHitEye` (lunge + fling), `bossKO` (+ `bossKOMove` on game time), `bossDie`/`bossPay`. HUD `#bossHud`.
+  Sky clouds skip his hall (03 `updateSky`). Shown within 100 m of the camera; shaders built 4 s after landing (`renderer.compile`).
+  Tests: /tmp/tests/boss.py (shots) and bossA.py (slam | climb | eyes | ko), the loop stopped and frames stepped; launch the
+  test browser with `--single-process` (the maze plus the boss runs it out of memory otherwise)
 - Skill tree branches round the circle (`SK_ANG`, the user's order): Mining, Factory, Neon City, Cartoon, Magic, War Zone, Atlantis
   (the last two are empty `soon` branches for now). No note at the bottom of the panel (the user's rule)
 - Little's left arm (12s `littleArmSwap` at load): the left arm's triangles (upper body, by centroid, past a cut a little left of the middle) are dropped and the
