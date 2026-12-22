@@ -81,7 +81,7 @@ function spRandomSpot(){const safe=spDir();for(let k=0;k<200;k++){const d=new TH
 function spSpawn(){SP.g=new THREE.Group();scene.add(SP.g);SP.list=[];SP.boss=null;SP.respawn=[];
   for(let i=0;i<SP_N;i++)spSpawnOne(false,spRandomSpot());
   const b=new THREE.Vector3(...(state.spBoss||spDir().negate().toArray())).normalize();spSpawnOne(true,b);SP.live=true;SP.inSafe=null;}
-function spClear(){if(SP.g){scene.remove(SP.g);}SP.g=null;for(const E of SP.list){const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);}SP.list=[];SP.boss=null;SP.live=false;}
+function spClear(){if(SP.g){scene.remove(SP.g);}SP.g=null;for(const E of SP.list){const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);}SP.list=[];SP.boss=null;SP.live=false;SP.fight=0;SP.wonT=0;}
 function spHit(E,o){if(E.dead)return;E.hp-=o.dmg||1;E.flash=1;if(o.dir){const t=o.dir.clone().addScaledVector(E.p,-o.dir.dot(E.p));if(t.lengthSq()>1e-6)spMove(E,t.normalize(),E.boss?.25:.7);}
   try{tone(E.boss?140:220,E.boss?90:150,.12,'square',.05);}catch(e){}
   if(E.hp<=0){E.dead=true;E.fall=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);
@@ -96,7 +96,7 @@ function spartaTick(dt){const on=!!(state&&state.sparta);try{planetMat.uniforms.
   /* the safe spot: tell the player when they step in or out */
   if(me){const inS=me.angleTo(safeC)*R<SP_SAFE_R;if(SP.inSafe!==null&&inS!==SP.inSafe)toast(inS?'🛡️ Safe spot · enemies can\'t reach you here':'⚔️ You left the safe spot · watch out');SP.inSafe=inS;}
   while(SP.respawn.length&&SP.respawn[0]<now){SP.respawn.shift();spSpawnOne(false,spRandomSpot());}
-  const ign=typeof playerIgnored==='function'&&playerIgnored(),meOut=me&&me.angleTo(safeC)*R>=SP_SAFE_R;
+  const ign=typeof playerIgnored==='function'&&playerIgnored(),meOut=me&&me.angleTo(safeC)*R>=SP_SAFE_R;spFightTick(dt,me,!!meOut,ign);
   for(let i=SP.list.length-1;i>=0;i--){const E=SP.list[i],w=E.p.clone().multiplyScalar(R),dc=w.distanceTo(cam),near=dc<(E.boss?160:110);/* only nearby soldiers are in the scene */if(near!==(E.m.parent===SP.g)){if(near)SP.g.add(E.m);else SP.g.remove(E.m);}
     if(E.dead){E.fall+=dt*2.2;if(near)spPose(E,dt,0);if(E.fall>2.2){SP.g.remove(E.m);SP.list.splice(i,1);}continue;}
     if(!near&&!(E.mode==='chase'))continue;

@@ -288,6 +288,8 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   Sky clouds skip his hall (03 `updateSky`). Shown within 100 m of the camera; shaders built 4 s after landing (`renderer.compile`).
   Tests: /tmp/tests/boss.py (shots) and bossA.py (slam | climb | eyes | ko), the loop stopped and frames stepped; launch the
   test browser with `--single-process` (the maze plus the boss runs it out of memory otherwise)
+- 13l boss fights: `bossFight()` says who you're fighting; `bossBar` (health bar `#bossBar`: name, segments, trail, your hearts) and the song (`BMUS`, `sounds/music-boss.mp3` + `-end`, `BMUS_LOOP`,
+  rendered by `tools/music/boss_rock.py`). War Zone fight state `SP.fight` (`spFightTick`). The song is only decoded on the Maze and the War Zone
 - Skill tree branches round the circle (`SK_ANG`, the user's order): Resource gathering (id mining), Factory, Neon City, Management (id manage), Roleplaying (id
   cartoon), Magic, War Zone, Exploration (id atlantis). Their build menu tabs keep the short names (`skTab`). Exploration's skills e1..e5 (swim, run, jump, flight
   time, one more world to unlock) are read with `skillHas` in 11, 06 and 14. Management (12zs2-management.js, `blender/machines/make_manage.py`): park things and

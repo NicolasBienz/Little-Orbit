@@ -133,3 +133,11 @@ To make these again after the sounds change: see *Sound effects folder* in CLAUD
 | [`hand-wind-up.mp3`](9-maze-boss/hand-wind-up.mp3) | One of his hands swells up, about to attack (a red ring marks where it will land). |
 | [`hand-rush-and-slam.mp3`](9-maze-boss/hand-rush-and-slam.mp3) 🎙 | The hand rushes over to its spot and slams down. |
 | [`red-monster-beaten.mp3`](9-maze-boss/red-monster-beaten.mp3) 🎙 | The last eye shuts: he roars, his hands drop and he sinks into his clouds. |
+
+## 10-marmot-and-music
+
+| File | When you hear it |
+|---|---|
+| marmot-yodel-1.mp3, -2, -3 | The marmot yodels (a real voice, re-sung) |
+| boss-fight-song.mp3 | A boss fight starts (Maze, War Zone); loops until it ends |
+| boss-fight-song-ending.mp3 | You beat the boss |

@@ -17,7 +17,7 @@
    - His eyes are his weak spot: a melee hit (left click within BOSS_REACH, with any tool or a bare fist) shuts one for good
      and his head butts you away, off the stairs, so you climb again. All eight shut: he roars, his hands drop, he sinks
      into the clouds and they blow away; gold, crystals and XP.
-   - You have BOSS_HP hearts in his hall (#bossHud). At none you're knocked out and wake outside his front door with full
+   - You have BOSS_HP hearts in his hall (shown under his health bar, 13l). At none you're knocked out and wake outside his front door with full
      hearts; the eyes you shut stay shut. */
 var BOSS_S=50,BOSS_ROOM=27,BOSS_WALL=31,BOSS_HC=16,BOSS_HP=5,BOSS_REACH=3.6,BOSS_REACH_PLAN=2.7,BOSS_STEP=.8,BOSS_CLOUD_R=6.6;
 var BOSS={tpl:null,g:null,live:false,st:null,pend:null,mode:'sleep',t:0,hands:[],eyes:[],hp:BOSS_HP,inv:0,fling:null,shake:0,fx:[],done:false};
@@ -73,7 +73,7 @@ function bossCloudMats(){if(BOSS_CM)return BOSS_CM;const body=new THREE.MeshToon
   BOSS_CM={body,ink,geos:[cloudGeo(4),cloudGeo(5),cloudGeo(6)]};return BOSS_CM;}
 /* ---- building him in his hall ---- */
 function bossClear(){if(BOSS.g&&BOSS.g.parent)BOSS.g.parent.remove(BOSS.g);for(const f of BOSS.fx)if(f.o.parent)f.o.parent.remove(f.o);BOSS.fx=[];BOSS.g=null;BOSS.live=false;BOSS.st=null;BOSS.pend=null;BOSS.hands=[];BOSS.eyes=[];
-  BOSS.fling=null;BOSS.mode='sleep';BOSS.done=false;BOSS.hp=BOSS_HP;const h=$('bossHud');if(h)h.hidden=true;}
+  BOSS.fling=null;BOSS.mode='sleep';BOSS.done=false;BOSS.hp=BOSS_HP;}
 function bossSetup(st){bossClear();if(!st||!st.mzBoss)return;if(!BOSS.tpl){BOSS.pend=st;return;}const T=BOSS.tpl,S=BOSS_S;
   const C=new THREE.Vector3(...st.mzBoss).normalize();let F=null;const D=(MZ.doors||[])[0];
   if(D){F=mzCellDir(D.n);F.addScaledVector(C,-F.dot(C));}if(!F||F.lengthSq()<1e-8)F=basisAt(C)[0].clone();F.normalize();const X=new THREE.Vector3().crossVectors(C,F).normalize();
@@ -265,7 +265,7 @@ function bossHitEye(e,w){const B=BOSS;e.shut=true;e.lids[0].material=e.lids[1].m
   /* his head butts you away: off the stairs, so you have to climb back up */
   B.lunge=1;B.roar={t:0,d:1.1,k:.8};bossSnd('roar',.6);const me=bossMe();if(me){const away=new THREE.Vector3(me.x,0,me.z);if(away.lengthSq()<1e-4)away.set(0,0,1);away.normalize();bossFling(away,14,7.5);}
   toast(`👁️ Got one! ${left} eye${left===1?'':'s'} to go · he knocks you back down`,true);}
-function bossDie(){const B=BOSS;B.dead=.001;B.roar={t:0,d:3,k:1};bossSnd('roar',1);bossSnd('die');B.shake=1.2;$('bossHud').hidden=true;
+function bossDie(){const B=BOSS;B.dead=.001;B.roar={t:0,d:3,k:1};bossSnd('roar',1);bossSnd('die');B.shake=1.2;
   for(const h of B.hands){h.atk=null;h.drop={x:h.L.x,y:h.L.y,z:h.L.z,vy:Math.random()*2,floor:-h.t.bot*h.s*h.k,yaw:h.yaw,r:0,spin:(Math.random()-.5)*3};}
   for(const f of B.fx)f.life=Math.min(f.life,.2);
   toast('👁️ The last eye shuts! The Red Monster is beaten',true);
@@ -334,10 +334,7 @@ function bossTick(dt){const B=BOSS;if(!B.live){if(B.pend&&B.tpl)bossSetup(B.pend
   B.standOn=me?bossHandUnder():null;
   if(me&&B.standOn&&!B.fling){const h=B.standOn,dW=_bA.copy(h.W).sub(h.Wp);dW.addScaledVector(fp.p,-dW.dot(fp.p));if(dW.length()<.5)fpNudge(dW);}
   /* thrown */
-  if(B.fling&&fp){const F=B.fling;F.t+=dt;fpNudge(F.dir.clone().multiplyScalar(F.v*dt));F.v*=Math.pow(.6,dt);if((F.t>.3&&fp.jy===0)||F.t>3)B.fling=null;}
-  /* the hearts and eyes up top while you're in his hall */
-  const hud=$('bossHud');if(hud){const show=inRoom&&!B.dead;if(hud.hidden===show)hud.hidden=!show;if(show){const left=B.eyes.filter(e=>!e.shut).length,s=`${left}|${B.hp}`;if(hud.dataset.s!==s){hud.dataset.s=s;
-    $('bhEyes').textContent=`👁️ ${left} of ${B.eyes.length} eyes open`;$('bhHp').textContent='❤️'.repeat(Math.max(0,B.hp))+'🖤'.repeat(Math.max(0,BOSS_HP-B.hp));}}}}
+  if(B.fling&&fp){const F=B.fling;F.t+=dt;fpNudge(F.dir.clone().multiplyScalar(F.v*dt));F.v*=Math.pow(.6,dt);if((F.t>.3&&fp.jy===0)||F.t>3)B.fling=null;}}
 /* the camera shakes with his slams and roars */
 {const uc0=updateCamera;updateCamera=function(dt){uc0(dt);const s=BOSS.shake;if(s>0&&BOSS.live&&fp&&!fp.inRocket){const d=camera.position.distanceTo(_bA.copy(BOSS.C).multiplyScalar(R+10)),k=s*s*.35*Math.max(0,1-d/90);
   if(k>0){camera.position.x+=(Math.random()-.5)*k;camera.position.y+=(Math.random()-.5)*k;camera.position.z+=(Math.random()-.5)*k;}}};}

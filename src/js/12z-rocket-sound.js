@@ -44,7 +44,7 @@ var SMP={buf:{},wait:{}};
 function smpLoad(name){const A=audio();if(!A)return null;if(SMP.buf[name])return SMP.buf[name];if(SMP.wait[name])return null;const el=document.getElementById('snd-'+name);if(!el)return null;
   const bin=atob(el.textContent.trim()),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
   SMP.wait[name]=A.decodeAudioData(u.buffer).then(b=>{SMP.buf[name]=b;}).catch(e=>console.warn('sound',name,e));return null;}
-function smpAll(){document.querySelectorAll('script[id^="snd-"]').forEach(el=>smpLoad(el.id.slice(4)));}
+function smpAll(){document.querySelectorAll('script[id^="snd-"]').forEach(el=>{if(!/music-boss/.test(el.id))smpLoad(el.id.slice(4));});/* the boss song only where there's a boss (13l) */}
 addEventListener('pointerdown',()=>setTimeout(smpAll,50),{once:true,capture:true});addEventListener('keydown',()=>setTimeout(smpAll,50),{once:true,capture:true});
 function sample(name,{at=0,rate=1,g=1,off=0,dur=0}={}){const A=audio();if(!A||!SET.vol)return;const b=smpLoad(name);if(!b){if(SMP.wait[name])SMP.wait[name].then(()=>{});return;}
   const t=A.currentTime+at,s=A.createBufferSource(),v=A.createGain();s.buffer=b;s.playbackRate.value=rate;g*=1.5;v.gain.value=g;s.connect(v).connect(sfxGain);
