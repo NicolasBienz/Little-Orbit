@@ -5,7 +5,7 @@
    the same size everywhere, ~5.6 m); a seeded depth-first walk carves the passages, ~9% more walls are knocked out for loops,
    and rooms are opened: the landing clearing (Sparta's safe plaza, monsters never enter it), the Heart of the Maze at the
    far side (a chest of gold and crystals), a few small halls, and the Red Monster's hall a quarter of the way round
-   (13i: left out of the walk, opened with two doors, walls BOSS_WALL tall; monsters keep out of it, mzNoGo). Walls are 5 m tall stone (instanced boxes in chunks, with
+   (13i: left out of the walk, opened with two doors, walls BOSS_WALL tall; monsters keep out of it, mzNoGo). Walls are MZ_H tall stone (instanced boxes in chunks, with
    pillars at the joints); fpBlocked is wrapped with mazePen (walls of the cell you're in and its corner pillars) and the
    camera raycasts the wall chunks (05).
    The purple monsters (models/monster.glb, blender/purple_monster: skinned, with Idle/Walk/Crawl/Sting/Bite/Jump/JumpBite)
@@ -14,7 +14,7 @@
    (you're knocked back), and leap at you with a mid-air bite down a straight corridor. Meditating makes them lose interest
    (playerIgnored). The water shot hits them (ENEMIES): 6 hits; they roll over and sink, and another turns up later. Only
    monsters within MZ_VIEW metres are in the scene and animated. */
-var MZ_N=28,MZ_H=5,MZ_T=.9,MZ_MS=2.6,MZ_VIEW=58,MZ_SAFE=17,MZ_N_MON=44,MZ_N_WALL=14;
+var MZ_N=28,MZ_H=8,MZ_T=.9,MZ_MS=2.6,MZ_VIEW=58,MZ_SAFE=17,MZ_N_MON=88,MZ_N_WALL=28;
 var MZ={on:false,st:null,g:new THREE.Group(),wg:new THREE.Group(),chunks:[],open:null,cellsN:0,mons:[],respawn:[],inSafe:null,hitT:0,chest:false,lastBuild:null};scene.add(MZ.g,MZ.wg);
 const MZ_FACES=[[[1,0,0],[0,0,-1],[0,1,0]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[1,0,0],[0,0,-1]],[[0,-1,0],[1,0,0],[0,0,1]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[-1,0,0],[0,1,0]]].map(a=>a.map(v=>new THREE.Vector3(...v)));
 function mzGridDir(f,a,b,out){const F=MZ_FACES[f],u=Math.tan(a*Math.PI/4),v=Math.tan(b*Math.PI/4);return(out||new THREE.Vector3()).copy(F[0]).addScaledVector(F[1],u).addScaledVector(F[2],v).normalize();}

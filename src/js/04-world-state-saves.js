@@ -1,6 +1,6 @@
 /* ---------- world state ---------- */
 let cutaway=true,showAll=false,viewMode='down',lvl=0,theme='',curR=0;
-const maxLv=()=>theme==='cyber'?5:theme==='desert'?3:2;
+const maxLv=()=>5;/* storeys on every planet (the user's rule); the level buttons go one higher, for the roof */
 const groups={lots:new THREE.Group(),walls:new THREE.Group(),floors:new THREE.Group(),items:new THREE.Group()};Object.values(groups).forEach(g=>scene.add(g));
 const objs={lots:new Map(),walls:new Map(),floors:new Map(),items:new Map()};const anims=new Set(),LF=new Map();
 const picks=new THREE.Group(),overlay=new THREE.Group();scene.add(overlay);
@@ -136,7 +136,7 @@ const pickMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),gridMat=new T
 /* invisible pick surfaces (one per lot per level) tell which lot and which grid spot the mouse is over */
 function rebuildPicks(){
   for(const m of[...picks.children])m.geometry.dispose();picks.clear();for(const m of[...overlay.children])m.geometry.dispose();overlay.clear();for(const m of[...fineG.children])m.geometry.dispose();fineG.clear();
-  for(const[id,F]of LF){for(let l=0;l<5;l++){const m=new THREE.Mesh(lotGeo(F,allTiles(F),l*WALL_H+.04,true,1),pickMat);m.userData={lot:id,l};picks.add(m);}
+  for(const[id,F]of LF){for(let l=0;l<=maxLv();l++){const m=new THREE.Mesh(lotGeo(F,allTiles(F),l*WALL_H+.04,true,1),pickMat);m.userData={lot:id,l};picks.add(m);}
     const pts=[],Y=lvl*WALL_H+.06,seg=(a0,b0,a1,b1)=>{for(let k=0;k<4;k++){pts.push(lp(F,a0+(a1-a0)*k/4,b0+(b1-b0)*k/4,Y),lp(F,a0+(a1-a0)*(k+1)/4,b0+(b1-b0)*(k+1)/4,Y));}};
     for(let i=0;i<=F.w;i++)for(let j=0;j<F.h;j++)seg(i,j,i,j+1);for(let j=0;j<=F.h;j++)for(let i=0;i<F.w;i++)seg(i,j,i+1,j);
     overlay.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),gridMat));
@@ -311,6 +311,6 @@ function setTheme(th){
 }
 function applyLevel(){const r=(state.size||20)/2;setTheme(state.theme||'earth');
   if(r!==curR){curR=R=r;buildPlanet();atmo.scale.setScalar(R);cam.dist=Math.min(cam.dist,maxDist());}
-  if(lvl>maxLv()-1)setLvl(maxLv()-1,true);else updLvl();}
+  if(lvl>maxLv())setLvl(maxLv(),true);else updLvl();}
 const maxDist=()=>R*4.2+20;
 

@@ -22,9 +22,10 @@ function needHurt(big){needAdd('cozy',big?-12:-6);needAdd('wash',big?-9:-5);need
 function needKill(big){needAdd('cozy',big?-12:-3);needAdd('wash',big?-15:-4);needPop(['cozy','wash']);}
 /* ---- stamina ---- */
 const staMax=()=>buffOn('adrenaline')?100:35+65*needs().rest/100;
-function staUse(v){if(buffOn('adrenaline')){NEED.st=staMax();NEED.tired=false;return;}if(NEED.st==null)NEED.st=staMax();NEED.st=Math.max(0,NEED.st-v);NEED.wait=.7;if(NEED.st<=0)NEED.tired=true;}
+/* everything that costs stamina goes through here; it lasts three times as long as it first did (the user's rule) */
+function staUse(v){v/=3;if(buffOn('adrenaline')){NEED.st=staMax();NEED.tired=false;return;}if(NEED.st==null)NEED.st=staMax();NEED.st=Math.max(0,NEED.st-v);NEED.wait=.7;if(NEED.st<=0)NEED.tired=true;}
 /* one swing of a melee weapon; false when he's too worn out */
-function needSwing(){if(NEED.st==null)NEED.st=staMax();if(NEED.st<8){NEED.wait=Math.max(NEED.wait,.3);staShake();const t=performance.now();if(t-(NEED.saidT||0)>2500){NEED.saidT=t;toast('Out of breath · wait a moment');}return false;}staUse(8);return true;}
+function needSwing(){if(NEED.st==null)NEED.st=staMax();if(NEED.st<8/3){NEED.wait=Math.max(NEED.wait,.3);staShake();const t=performance.now();if(t-(NEED.saidT||0)>2500){NEED.saidT=t;toast('Out of breath · wait a moment');}return false;}staUse(8);return true;}
 function needRunOK(){return(!NEED.tired||buffOn('adrenaline'))&&!NEED.trip;}
 function staShake(){const e=$('stam');if(e){e.classList.remove('no');void e.offsetWidth;e.classList.add('no');}}
 /* ---- eating ---- */

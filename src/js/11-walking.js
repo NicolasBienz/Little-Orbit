@@ -56,7 +56,8 @@ function lotSurfaces(d){const out=[];
       /* a step counts if, at that step's own height, you're over it */
       for(const top of stairTops(it.type)){const Y=base+top,g=lotPlaneAt(F,d,Y);if(!g)continue;const dx=(g.gi-it.i-.5)*T,dz=(g.gj-it.j-.5)*T,th=(it.rot||0)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th),tmp=[];
         stairHeights(it.type,dx*c-dz*sn,dx*sn+dz*c,tmp,base);if(tmp.some(v=>Math.abs(v-Y)<1e-6))out.push({h:g.h,stair:true});}}
-    for(let l=0;l<4;l++){
+    roofTops(F,id,d,out);
+    for(let l=0;l<=maxLv();l++){
       {const g=lotPlaneAt(F,d,l*WALL_H+.04);if(l>0&&g){const f=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)];if(f&&!f.bp&&!overStairs(f))out.push({h:g.h,stair:false});}}
       {const g=lotPlaneAt(F,d,(l+1)*WALL_H);if(g){const c=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)+'|c'];if(c&&!c.bp&&!overStairs(c))out.push({h:g.h,stair:false});}}}}
   return out;}

@@ -3,19 +3,19 @@
    Middle: a 3D conveyor belt you slide with the mouse (drag or wheel). It first carries the kinds of thing in the
    category (Bedroom, Kitchen, Bathroom…); click one and they tumble off and a new run of models rolls in with every
    style of that kind (door 1, door 2…). Click a model to build it.
-   Bottom: the tools used most (lot, walls, floor, ceiling, sky bridge, connector) in small boxes, always there.
+   Bottom: the tools used most (lot, walls, floor, roof, sky bridge, connector) in small boxes, always there.
    Picking one of those puts its styles on the belt. */
 var BELT=null;
 const BCATS=[['structure','Structure'],['house','House'],['mining','Mining'],['factory','Factory'],['magic','Magic'],['cartoon','Cartoon']];
 const BROOMS={
   house:[['bedroom','Bedroom',['bed','nightstand','pod']],['kitchen','Kitchen',['table','chair','stove','cupboard','barrel','vend']],['bathroom','Bathroom',['bathtub','toilet','sink']],
-    ['living','Living room',['jukebox','bench','sofa','telescope','desk','rack','holo']],['doors','Doors','DOORS'],['windows','Windows','WINDOWS'],
+    ['living','Living room',['sofa2','sofa']],['doors','Doors','DOORS'],['windows','Windows','WINDOWS'],
     ['stairs','Stairs & bridges','STAIRS'],['lights','Lights & signs',['mlampf','mlampt','mlampa','clight','cspot','lantern','lamp','sign']],['garden','Garden',['pdirt','prock','pbrick','flowers','well','campfire','plant','palm']],['farm','Farm','FARM']],
   cartoon:[['inkoffice','Inkwell office',['ndesk','nchair','nfiling','ncoat']],['inkstreet','Inkwell street',['nlamp','nhydrant','nbench','nplant','ntree','nstairs']]],
   mining:[],factory:[],magic:[]};
 const BEMPTY={mining:'Nothing to build for mining yet.',factory:'Nothing to build for factories yet.',magic:'Nothing magical to build yet.',cartoon:'Fly to Inkwell to unlock the cartoon builds.'};
-const STYLE_TOOLS=new Set(['lot','wall','floor','ceiling','skybridge']);
-const BCORE=[['lot','Lot'],['wall','Walls'],['floor','Floor'],['ceiling','Ceiling'],['skybridge','Sky bridge'],['connect','Connector'],['drain','Remove water'],['select','Copy area']];
+const STYLE_TOOLS=new Set(['lot','wall','floor','roof','skybridge']);
+const BCORE=[['lot','Lot'],['wall','Walls'],['floor','Floor'],['roof','Roof'],['skybridge','Sky bridge'],['connect','Connector'],['drain','Remove water'],['select','Copy area']];
 const BGLYPH={skybridge:'⌒',connect:'⧉',drain:'≋',select:'◌',paste:'⎘'};
 
 /* ---- what is on the belt right now ---- */
@@ -29,8 +29,8 @@ function beltRooms(cat){const used=new Set(),rooms=[];
     list.forEach(e=>e.kind==='item'&&used.add(e.x.id));if(list.length)rooms.push({id,name,list});}
   /* anything new that no room claims yet still shows up */
   if(cat==='house'){for(const r of Object.values(BROOMS))for(const[, ,src]of r)if(Array.isArray(src))src.forEach(k=>used.add(k));
-    const more=ITEMS.filter(x=>!used.has(x.id)&&x.cat!=='wild'&&x.cat!=='wreck'&&!x.craftOnly&&x.th!=='noir'&&avail(x)&&!(x.cat==='stairs')&&!(x.cat==='farm'||x.plant)).map(x=>({kind:'item',x}));
-    if(more.length)rooms.push({id:'more',name:'More',list:more});}
+    const more=ITEMS.filter(x=>!used.has(x.id)&&x.cat!=='wild'&&x.cat!=='wreck'&&!x.craftOnly&&!x.roof&&x.th!=='noir'&&avail(x)&&!(x.cat==='stairs')&&!(x.cat==='farm'||x.plant)).map(x=>({kind:'item',x}));
+    if(more.length)rooms.push({id:'more',name:'Decorations',list:more});}
   return rooms;}
 const growTxt=x=>x.grow?`₵${x.value} every ${x.grow<60?x.grow+'s':Math.round(x.grow/60*10)/10+' min'}`:'';
 function entryOf(e){const x=e.x,act=(e.kind==='item'?'item:':e.kind==='door'?'door:':'win:')+x.id,n=stored(x.id);
@@ -38,21 +38,21 @@ function entryOf(e){const x=e.x,act=(e.kind==='item'?'item:':e.kind==='door'?'do
   return{key:act,act,name:x.name,price:'₵'+fmt(x.price||0),sub:[n?`${n} in storage`:'',growTxt(x)].filter(Boolean).join(' · '),model:()=>x.make(),on};}
 const iconUrl=s=>{const m=/url\(([^)]+)\)/.exec(s||'');return m?m[1].replace(/^["']|["']$/g,''):null;};
 function beltList(){const B=BELT;
-  if(B.view==='tool'&&STYLE_TOOLS.has(tool)){B.path=({lot:'Lots',wall:'Walls',floor:'Floors',ceiling:'Ceilings',skybridge:'Sky bridges'})[tool];
+  if(B.view==='tool'&&STYLE_TOOLS.has(tool)){B.path=({lot:'Lots',wall:'Walls',floor:'Floors',roof:'Roofs',skybridge:'Sky bridges'})[tool];
     if(tool==='lot'){const L=LOT_SIZES.filter(n=>n<=maxSide()).map(n=>({key:'lot:'+n,act:'lot:'+n,name:`${n} × ${n} lot`,price:'₵'+fmt(lotPrice(n,n)),icon:lotIcon[n],on:lotSize===n}));
       return L;}
     if(tool==='wall')return WALLS.filter(avail).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:'Free',icon:iconUrl(s.icon),css:s.icon,on:wallStyle===s.id}));
     if(tool==='floor')return FLOORS.filter(avail).map(s=>({key:'floor:'+s.id,act:'floor:'+s.id,name:s.name,price:'Free',icon:s.icon,on:floorStyle===s.id}));
-    if(tool==='ceiling')return CEILS.filter(avail).map(s=>({key:'ceil:'+s.id,act:'ceil:'+s.id,name:s.name,price:'Free',icon:s.icon,on:ceilStyle===s.id}));
+    if(tool==='roof')return ROOFS.map(s=>({key:'rf:'+s.id+ROOF.mat,act:'rf:'+s.id,name:s.name,price:'Free',model:()=>roofModel({shape:s.id,rw:s.ring===2?3:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined}),on:ROOF.shape===s.id}));
     if(tool==='skybridge')return theme==='earth'?[{key:'skyst:plank',act:'skyst:plank',name:'Plank sky bridge',price:'Style',icon:FLOOR_BY_ID.plank?.icon||FLOORS[0].icon,on:skyStyle!=='log'},{key:'skyst:log',act:'skyst:log',name:'Log sky bridge',price:'Style',icon:FLOOR_BY_ID.logf?.icon,on:skyStyle==='log'}]:[];}
   B.view='cat';
   if(B.cat==='storage'){B.path='Storage';const out=[];
     for(const[kind,arr]of[['item',ITEMS],['door',DOORS],['win',WINDOWS]])for(const x of arr)if(stored(x.id)>0){const e=entryOf({kind,x});e.key='st:'+e.key;e.price=`×${stored(x.id)}`;e.sub='';e.sell=x.id;e.sellP=Math.floor(x.price/2);out.push(e);}
     return out;}
   if(B.cat==='structure'){B.path='Structure';
-    const wi=iconUrl(WALL_BY_ID?.[wallStyle]?.icon)||iconUrl(WALLS.find(avail)?.icon),fi=(FLOOR_BY_ID?.[floorStyle]||FLOORS.find(avail))?.icon,ci=(CEILS.find(c=>c.id===ceilStyle)||CEILS.find(avail))?.icon;
-    const icon={lot:lotIcon[lotSize]||lotIcon[4],wall:wi,floor:fi,ceiling:ci},css={wall:WALL_BY_ID?.[wallStyle]?.icon};
-    return[...BCORE,...(clip?[['paste','Paste']]:[])].map(([id,n])=>({key:'tool:'+id,act:'tool:'+id,toolId:id,name:n,price:STYLE_TOOLS.has(id)?'Styles ›':'',icon:icon[id],css:css[id],glyph:BGLYPH[id],on:tool===id}));}
+    const wi=iconUrl(WALL_BY_ID?.[wallStyle]?.icon)||iconUrl(WALLS.find(avail)?.icon),fi=(FLOOR_BY_ID?.[floorStyle]||FLOORS.find(avail))?.icon;
+    const icon={lot:lotIcon[lotSize]||lotIcon[4],wall:wi,floor:fi},css={wall:WALL_BY_ID?.[wallStyle]?.icon};
+    return[...BCORE,...(clip?[['paste','Paste']]:[])].map(([id,n])=>({key:'tool:'+id,act:'tool:'+id,toolId:id,name:n,price:STYLE_TOOLS.has(id)?'Styles ›':'',icon:icon[id],css:css[id],glyph:BGLYPH[id],on:tool===id,...(id==='roof'?{model:()=>roofModel({shape:ROOF.shape,rw:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined})}:{})}));}
   const rooms=beltRooms(B.cat),name=BCATS.find(c=>c[0]===B.cat)[1];
   const R0=B.room&&rooms.find(r=>r.id===B.room);if(B.room&&!R0)B.room=null;
   if(!B.room){B.path=name;return rooms.map(r=>{const f=r.list[0].x;return{key:'room:'+r.id,act:'room:'+r.id,name:r.name,price:`${r.list.length} ${r.list.length===1?'style':'styles'}`,model:()=>f.make(),room:true,on:false};});}
@@ -113,7 +113,7 @@ function beltRender(){if(!BELT)return;const B=BELT;
   if($('bcatBtns').innerHTML!==tabs)$('bcatBtns').innerHTML=tabs;
   /* options and breadcrumb */
   if(B.view==='tool'&&!STYLE_TOOLS.has(tool))B.view='cat';
-  const opts=tool==='lot'?`<button data-act="snap:1" class="${lotSnap?'on':''}">${LOT_SNAP_T[lotSnap||'']}</button>`:'';if($('beltOpts').innerHTML!==opts)$('beltOpts').innerHTML=opts;
+  const opts=tool==='lot'?`<button data-act="snap:1" class="${lotSnap?'on':''}">${LOT_SNAP_T[lotSnap||'']}</button>`:tool==='roof'?ROOF_MATS.map(m=>`<button data-act="rfm:${m.id}" class="rfm ${ROOF.mat===m.id?'on':''}" title="${esc(m.name)}" aria-label="${esc(m.name)}" style="background-image:url(${roofPic(m.id)})"></button>`).join(''):'';if($('beltOpts').innerHTML!==opts)$('beltOpts').innerHTML=opts;
   if(!B.G)return;
   const list=beltList(),key=B.view+'|'+B.cat+'|'+(B.room||'')+'|'+list.map(e=>e.key).join(',');
   $('beltPath').textContent=B.path||'';$('beltBack').hidden=!(B.room||B.view==='tool');

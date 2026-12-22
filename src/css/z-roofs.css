@@ -1,0 +1,5 @@
+/* roof panel (12w2) and the tiles above the belt */
+.rfRow{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}.rfRow button{width:auto!important;margin:0!important;padding:5px 9px!important;font-size:12.5px}.rfRow button.on{border-color:#7ff6ff!important;box-shadow:0 0 0 1px #7ff6ff inset}
+.rfMats button,#beltOpts .rfm{width:32px!important;height:32px;padding:0!important;background-size:cover;border-radius:8px;border:2px solid rgba(255,255,255,.25)}#beltOpts .rfm{margin:0 3px}#beltOpts .rfm.on,.rfMats button.on{border-color:#7ff6ff!important}
+.rfS{display:block;margin:0 0 5px;font-size:13px;color:var(--mut)}.rfS span{color:#fff}.rfS input{width:100%}
+#pop:has(#rfShapes){width:340px;max-width:calc(100vw - 16px);box-sizing:border-box;max-height:calc(100vh - 130px);overflow:auto}#pop #rfShapes button,#pop [data-rf]{min-height:0;height:30px;line-height:1}

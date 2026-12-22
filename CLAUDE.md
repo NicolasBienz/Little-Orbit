@@ -104,6 +104,10 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   direction: swimming strokes `laSwim`, wall riding), `laWalk` (walk, run, jump), `laCalm` (something else wants his hands), `laNow` (the arm as it is now; `littleHandR` uses it),
   `laPut` writes the hose curves `uAg`/`uAq` the shader draws. The elbow is halfway down and only folds forward. `uTw` = shoulders against hips. Carried tools: `a.hq` holds
   the head up and out to his right (12s2). Film strips: /tmp/tests/strip.js (`STRIP([{st,ang,...}])` on a plain background with light skin)
+- 12w2 roofs (Roof tool, replaced the ceiling tiles; old `|c` tiles in saves still draw): things of type 'roof' (`ROOFS` shapes, `ROOF_MATS` tiles, ht/cv/ov/rw/rd), `roofModel`, `roofAuto`
+  (a click covers the whole building), panel `roofPop`/`roofWire`, walkable `roofTops`. `maxLv()` = 5 storeys everywhere; `lvl===maxLv()` is the roof-only level
+- 12q8 also: Quests page of the Tab menu (`qBoxRender`, `profile.qOff`). `staUse` divides by 3 (stamina lasts 3×, the user's rule)
+- 13h2 Maze: the map is dark until walked (`MZF`, `mzFogShow` round the map render), vines `mzVines` (decoration). Walls `MZ_H` 8 m, 88+28 monsters
 - Hitboxes: `itemPen` (11) uses the model's real outline between ankle and head (`itemHull`, 16 half planes, cached by type/length/size); `HULL_NO` = walk through, `HULL_R` = trunk radius.
   Creature noises go through `hearK(point, reach)` (12z): 1 beside you, 0 past reach
 - 12r alien's whistled tune; his pose (`alienPose`, called at the end of alienUpdate): the head turns on the neck (`uHeadM`, pivot (0,.36,.02),
