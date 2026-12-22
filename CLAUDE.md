@@ -68,7 +68,14 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   grit, chips (`drillFx`) and the motor sound (`drillSound`), then `drillEnd` pays out. Headless tests: the mining world can run SwiftShader out of
   memory; test the drill on the home world (put a crate and veins in `state.items` and `addObj` them)
 - 12g sea caves · 12h story · 12i achievements · 12j main menu galaxy · 12k rocket window · 12l flight paths
-- 12m first-person hands · 12n Cool Ass Monkey · 12o stretchy sofa + sitting · 12p wild plants · 12q paintings
+- 12m first-person hands · 12o stretchy sofa + sitting · 12p wild plants · 12q paintings
+- 12n Cool Ass Monkey: the user's clothed monkey (blender/monkey2/prep.py → `models/monkey.glb`, ~18k triangles, 1024 JPEG; baggy
+  trousers, bandana, hands in pockets), a third of your height, wandering your home planet. No skeleton: `MK_GLSL` walks him in the
+  vertex shader, normals included (`mkDeform` from `beginnormal_vertex`): per leg the foot stays flat about the ankle, the knee bends
+  just after toe-off (`MK_KNEE`), the hip swings (`MK_SWING`), the swinging leg lifts; the body drops while the legs are apart; a
+  hands-in-pockets strut on top (hip roll, lean, shoulder twist, head bob), looking about (`uLook`) and breathing when he stops.
+  Speed comes from the stride (`MK_LEG`, `MK_PERIOD`) so his feet don't slide; he turns toward his heading at 3.2 rad/s (`M.face`).
+  Test: /tmp/tests/mkbig.py (his own little scene, phases side or front)
 - 12q3 rocket parking lot ('rkpark', build mode → Rockets room): one per planet (`onePerPlanet`), open ground only (`freeOnly`), `rec.bays`
   size `rec.pk` from `RKP_SIZES` (1×1 … 6×6, the user's list; mouse wheel while placing `rkpWheel`, slider in its menu), goes over wild things and clears them (`rkpFits`, `rkpClearNature`), never over water, deck bent to the planet. `rkparkBay(st)` → first bay with no other rocket
   (`rec.rocketOf` items) in it; `startFlight` lands there (`flight.bay`, `landF`), else the usual dry spot. `radRec` sizes it from the bay count
