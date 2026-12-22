@@ -12,10 +12,18 @@ function achVisit(id){profile.visited=profile.visited||{};if(!profile.visited[id
 const ACH_BY=Object.fromEntries(ACH.map(a=>[a.id,a]));
 function achGot(id){return!!(profile.ach&&profile.ach[id]);}
 function achieve(id){const A=ACH_BY[id];if(!A||achGot(id))return false;profile.ach=profile.ach||{};profile.ach[id]=Date.now();saveProfile();achPop(A);if(!$('achList').hidden)renderAch();return true;}
-/* the pop-up: slides in at the top, holds, slides away */
-function achPop(A){let el=$('achPop');if(!el){el=document.createElement('div');el.id='achPop';el.setAttribute('role','status');document.body.appendChild(el);}
-  el.innerHTML=`<i>${A.icon}</i><div><small>Achievement unlocked</small><b>${esc(A.name)}</b><span>${esc(A.desc)}</span></div>`;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
-  try{[523,659,784,1046,1318].forEach((f,i)=>tone(f,f,.16,'triangle',.06,i*.08));}catch(e){}clearTimeout(achPop.t);achPop.t=setTimeout(()=>el.classList.remove('on'),4800);}
+/* the pop-up: slides in at the top, holds, slides away. One at a time, and only when you can see it: during a flight, a scene, the title screen or
+   a black fade it waits (the timer runs only while something is waiting) */
+var ACHQ=[],ACH_IV=0,ACH_ON=false;
+function achPop(A){ACHQ.push(A);if(!ACH_IV)ACH_IV=setInterval(achNext,350);achNext();}
+function achNext(){if(!ACHQ.length&&!ACH_ON){clearInterval(ACH_IV);ACH_IV=0;return;}if(ACH_ON||!ACHQ.length)return;
+  try{if(intro||flight||dlg||!$('title').hidden||+($('fade').style.opacity||0)>.05||document.body.classList.contains('alscene'))return;}catch(e){return;}
+  const A=ACHQ.shift();let el=$('achPop');if(!el){el=document.createElement('div');el.id='achPop';el.setAttribute('role','status');document.body.appendChild(el);}
+  el.innerHTML=`<i>${A.icon}</i><div><small>Achievement unlocked</small><b>${esc(A.name)}</b><span>${esc(A.desc)}</span></div>`;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');ACH_ON=true;
+  try{[523,659,784,1046,1318].forEach((f,i)=>tone(f,f,.16,'triangle',.06,i*.08));}catch(e){}setTimeout(()=>{el.classList.remove('on');setTimeout(()=>{ACH_ON=false;},500);},4800);}
+/* the alien lives with you on New Home: then you saved him, however you got there (scene skipped, saved before the achievement existed). Looked at
+   once each time you come into a world (enterWorld, 04), never while you play */
+function heroCheck(){try{if(!achGot('hero')&&here()==='nhome'&&alienHere())achieve('hero');}catch(e){}}
 function renderAch(){const n=ACH.filter(a=>achGot(a.id)).length;
   $('achList').innerHTML=`<p class="mnote">${n} of ${ACH.length} unlocked</p>`+ACH.map(a=>{const got=achGot(a.id),when=got?new Date(profile.ach[a.id]).toLocaleDateString():'';
     return`<div class="ach${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div><b>${esc(a.name)}</b><span>${esc(a.desc)}</span>${got?`<small>Unlocked ${when}</small>`:''}</div></div>`;}).join('');}

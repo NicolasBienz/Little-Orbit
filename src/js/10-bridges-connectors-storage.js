@@ -251,7 +251,7 @@ function unstuckFree(d,h){const P=fp.p,f0=new V3().crossVectors(d,Math.abs(d.y)<
   return n>=5;}
 function unstuck(){if(!fp){toast('Unstuck works while you are walking around');return;}
   if(fp.dive){toast('Wait until you are through the window');return;}
-  if(fp.inRocket&&rkInside){const ri=rkInside;exitRocketQuiet();try{unmountEngine();unmountCabin();}catch(e){}$('engPanel').hidden=true;$('rhint').hidden=true;
+  if(fp.inRocket&&rkInside){const ri=rkInside;exitRocketQuiet();try{unmountEngine();unmountCabin();}catch(e){}$('rhint').hidden=true;
     fp.p.copy(ri.p);fp.y=ri.y;fp.tp=ri.tp0;camera.near=.1;camera.updateProjectionMatrix();}
   if(fp.board)try{boardOff();}catch(e){fp.board=0;}
   fp.sit=null;fp.roll=null;fp.emote=null;fp.flipT=null;fp.inRocket=0;
@@ -296,7 +296,7 @@ function sfx(k){try{const xp={chop:3,mine:3,built:8,craft:6}[k];if(xp&&typeof xp
   splashOut:()=>noise(.35,1400,.8,.25,'bandpass')})[k]?.();}catch(e){}}
 try{if(!localStorage.getItem(KEY+'-esc')){localStorage.setItem(KEY+'-esc','1');const escHint=()=>{if(!$('title').hidden||intro)return setTimeout(escHint,1500);toast('Press Esc for the menu: controls and settings');};setTimeout(escHint,4000);}}catch(e){}
 /* ---------- rocket storage: what survived the crash ---------- */
-const RITEMS={appleseed:['🌱','Apple tree seeds','From Earth. Plant one to grow an apple tree (needs 1 seed and 1 stick).'],birdseed:['🌻','Birdseed','Rocket fuel, believe it or not: the engine runs on birdseed. Load it from inside the rocket. Grow more with sunflowers, or dig with a hoe.'],
+const RITEMS={appleseed:['🌱','Apple tree seeds','From Earth. Plant one to grow an apple tree (needs 1 seed and 1 stick).'],birdseed:['🌻','Birdseed','The engine bird\'s favourite snack. She flies for free, she just likes to be asked nicely. Grow more with sunflowers, or dig with a hoe.'],
   fabricator:['🖨️','Fabricator (broken)','It could make anything, if it worked. Sparks a little when you shake it.'],computer:['💻','Computer','The ship\'s computer. It needs a power supply to start.']};
 const rinv=()=>{if(!profile.rinv){profile.rinv=(!state.visit&&state.rinv)||{appleseed:5,birdseed:10,fabricator:1,computer:1};}const S=profile.rinv;if(S.fuel){S.birdseed=(S.birdseed||0)+S.fuel*2;delete S.fuel;}if(!S.bs10){S.bs10=1;S.birdseed=Math.max(S.birdseed||0,10);}return S;};
 function openRinv(){if(!state)return;$('rinv').hidden=false;renderRinv();if(fp)try{document.exitPointerLock();}catch(e){}}

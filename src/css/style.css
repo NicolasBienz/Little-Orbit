@@ -277,12 +277,7 @@ body.diving #bpTip{display:none!important}
 body.rkout #rdot{display:none!important}
 #rhint{position:fixed;left:50%;top:calc(50% + 22px);transform:translateX(-50%);z-index:6;pointer-events:none;padding:6px 12px;border-radius:8px;background:rgba(9,9,22,.78);border:1px solid var(--line);color:var(--ink);font:600 15px system-ui;display:flex;gap:8px;align-items:center}
 #rhint[hidden]{display:none}#rhint kbd{display:inline-block;min-width:22px;padding:1px 6px;border-radius:5px;background:#e8f7ff;color:#07060f;font:800 13px system-ui;text-align:center}
-#engPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 24px));padding:16px 18px;z-index:12}#engPanel[hidden]{display:none}
-#engPanel header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}#engPanel h2{margin:0;font-size:22px}
-.engNote{color:var(--mut);font-size:15px;line-height:1.45;margin:4px 0 14px}.engRow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
-.engBox{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:14px;color:var(--mut);text-align:center}
 .engN{font-size:34px;font-weight:800;color:var(--ink)}.engBtns{display:flex;gap:10px;flex-wrap:wrap}.engBtns button{flex:1;min-height:46px;font-size:16px;font-weight:700;border-radius:10px}
-.engBtns button.go{background:var(--cy);color:#04121a;border-color:var(--cy)}.engBtns button:disabled{opacity:.4;cursor:default}
 body.rkout #rhint{display:none!important}
 
 /* the logo: a little cartoon "little", and "Orbit" whose O has a rocket circling it */

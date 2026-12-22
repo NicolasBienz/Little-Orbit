@@ -13,8 +13,8 @@ if(!profile.giftSeed1M){profile.res.birdseed=(profile.res.birdseed||0)+1e6;profi
 /* level 2: the parked rocket swaps to the repaired model (once you're out of it, so the cabin view isn't disturbed) */
 function rkRefit(){if(rkInside||flight){setTimeout(rkRefit,500);return;}const R0=rocketObj();if(!R0?.o)return;let old=false;R0.o.traverse(o=>{if(o.userData.mine&&o.userData.lookSig!==rkLookSig())old=true;if(o.userData.rk&&o.userData.rk!=='junk'&&o.userData.rk!==rkFixedKind())old=true;});if(old)rkLookRefit();}
 function renderLevel(){if(!$('rocket').hidden)renderRocket();}
-/* ---------- inside the rocket: sit behind the porthole; the ship asks for birdseed ---------- */
-const FUEL_MAX=10;let rkInside=null;
+/* ---------- inside the rocket: sit behind the porthole ---------- */
+let rkInside=null;
 function rocketObj(){const k=Object.keys(state.items).find(k=>state.items[k].type==='wreck');return k?{k,o:objs.items.get(k),rec:state.items[k]}:null;}
 function enterRocketNow(){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R0.o.getObjectByName('Hull')?.parent;if(!mdl)return toast('The rocket is still loading');
   rkInside={mdl,p:fp.p.clone(),y:fp.y,o:R0.o,tp0:!!fp.tp,out:false};fp.inRocket=1;/* you always climb in looking through your own eyes; P still gives the outside view */fp.tp=false;camera.fov=64;camera.updateProjectionMatrix();
@@ -22,7 +22,7 @@ function enterRocketNow(){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R
   R0.o.traverse(m=>{if(m.isMesh||m.isLine){m.userData.hidIn=m.visible;m.visible=false;}});
   document.body.classList.add('inrocket');lockPointer();mountCabin(mdl);mountScreen(mdl);mountEngine(mdl);renderCock();riArrive();if(!profile.ckSeen||profile.ckSeen<3){profile.ckSeen=(profile.ckSeen||0)+1;toast('Walk around with WASD · E sits down, climbs and opens things · click a world on the screen to fly, right click it for all of them · Esc climbs out',true);}
   try{PSND.creak(0);PSND.thunk(.1);}catch(e){}}
-function exitRocket(){if(!rkInside)return;$('engPanel').hidden=true;$('rhint').hidden=true;ENG.aim=false;unmountScreen();unmountEngine();unmountCabin();rkInside.o.traverse(m=>{if(m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});
+function exitRocket(){if(!rkInside)return;$('rhint').hidden=true;ENG.aim=false;unmountScreen();unmountEngine();unmountCabin();rkInside.o.traverse(m=>{if(m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});
   const mdl=rkInside.mdl;fp.p.copy(rkInside.p);fp.y=rkInside.y;fp.vy=0;fp.inRocket=0;fp.tp=rkInside.tp0;/* back to the view you had before climbing in */rkInside=null;camera.near=.1;camera.fov=50;camera.updateProjectionMatrix();document.body.classList.remove('inrocket');canvas.style.cursor='';$('rcock').hidden=true;canvas.focus();
   /* climbing out: the same squeeze through the broken window, the other way round */
   if(TOON.tpl&&mdl)startClimbOut(mdl);}
@@ -241,24 +241,20 @@ function mountEngine(mdl){unmountEngine();const g=makeEngine();g.position.copy(E
   {const p=new THREE.Mesh(new THREE.BoxGeometry(2.7,.36,1.7),eMat(0x6e4124));p.position.set(0,-.26,.05);g.add(p);engInk(p,1.03);}
   const done=new Map(),toon=()=>g.traverse(o=>{const m=o.material;if(!o.isMesh||!m||!m.isMeshStandardMaterial)return;let t=done.get(m);if(!t){t=new THREE.MeshToonMaterial({color:m.color,map:m.map,emissive:m.emissive,emissiveMap:m.emissiveMap,transparent:m.transparent,opacity:m.opacity,gradientMap:machMats().toon.gradientMap});done.set(m,t);}o.material=t;});toon();useModel('roadrunner',()=>setTimeout(toon,0));
   RI.root.add(g);}
-function unmountEngine(){try{osrStop(.3);}catch(e){}if(ENG.g){ENG.g.parent?.remove(ENG.g);ENG.g=null;}ENG.cine=null;}
+function unmountEngine(){try{osrStop(.3);}catch(e){}if(ENG.g){ENG.g.parent?.remove(ENG.g);ENG.g=null;}ENG.cine=null;ENG.pet=null;}
 function engDust(){const m=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:0xe8dccb,transparent:true,opacity:.7,depthWrite:false}));m.position.set(-.15+(Math.random()-.5)*.2,.08,(Math.random()-.5)*.3);m.scale.setScalar(.05);m.userData.a=0;ENG.g.add(m);ENG.dust.push(m);}
-/* ---------- the engine's own birdseed store: look at the box and press E (riUse, 07b) ---------- */
-function engLabel(){/* the count, painted on the hatch */if(!ENG.lab)return;const x=ENG.lab.getContext('2d'),n=profile.engSeed||0;x.clearRect(0,0,256,64);x.fillStyle='rgba(10,14,20,.85)';x.beginPath();x.roundRect(6,4,244,56,12);x.fill();
-  x.font='800 34px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle=n?'#7dff9c':'#ff8a6a';x.fillText(n?`STORED: ${n}`:'EMPTY',128,34);ENG.labT.needsUpdate=true;}
-function openEngine(){try{document.exitPointerLock();}catch(e){}$('engPanel').hidden=false;renderEngine();}
-function closeEngine(){$('engPanel').hidden=true;canvas.focus();if(rkInside)lockPointer();}
-function renderEngine(){const st=profile.engSeed||0,bag=profile.res.birdseed||0,hold=rinv().birdseed||0;
-  $('engBody').innerHTML=`<p class="engNote">The bird eats <b>1 birdseed</b> each time you launch. Seed kept here is eaten first, so you don't need any in your bag.</p>
-   <div class="engRow"><div class="engBox"><span class="engN">${st}</span><span>in the engine</span></div><div class="engBox"><span class="engN">${bag}</span><span>in your bag</span></div><div class="engBox"><span class="engN">${hold}</span><span>in the rocket's storage</span></div></div>
-   <div class="engBtns"><button data-e="in1" ${bag||hold?'':'disabled'}>Put in 1</button><button data-e="inAll" class="go" ${bag||hold?'':'disabled'}>Put in all</button><button data-e="out1" ${st?'':'disabled'}>Take out 1</button></div>`;engLabel();}
-function engMove(op){const S=rinv(),from=()=>(profile.res.birdseed||0)>0?profile.res:(S.birdseed||0)>0?S:null;
-  if(op==='in1'||op==='inAll'){let n=0;do{const f=from();if(!f)break;f.birdseed--;profile.engSeed=(profile.engSeed||0)+1;n++;}while(op==='inAll');if(n){engineChirp();}}
-  if(op==='out1'&&(profile.engSeed||0)>0){profile.engSeed--;profile.res.birdseed=(profile.res.birdseed||0)+1;}
-  saveProfile();renderInv();renderEngine();renderCock();}
+/* ---------- the engine: knock on it (E) and the bird pops her head out to say hello ---------- */
+if(profile.engSeed>0){/* seed that used to be stored in there is back in your bag */profile.res.birdseed=(profile.res.birdseed||0)+profile.engSeed;profile.engSeed=0;try{saveProfile();}catch(e){}}
+function engLabel(){/* the sign on the hatch */if(!ENG.lab)return;const x=ENG.lab.getContext('2d');x.clearRect(0,0,256,64);x.fillStyle='rgba(10,14,20,.85)';x.beginPath();x.roundRect(6,4,244,56,12);x.fill();
+  x.font='800 32px Fredoka,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#ffd97a';x.fillText('BIRD INSIDE',128,34);ENG.labT.needsUpdate=true;}
+function engPet(){if(!ENG.g||ENG.cine||ENG.pet)return;ENG.pet={t:0,last:performance.now(),s:{}};try{sample('impact-light-soft',{rate:1.3,g:.6});sample('impact-light-soft',{at:.16,rate:1.4,g:.6});}catch(e){}}
+function engPetTick(){const P=ENG.pet;if(!P)return;if(!ENG.g){ENG.pet=null;return;}const now=performance.now(),dt=Math.min(.05,(now-P.last)/1000);P.last=now;P.t+=dt;const t=P.t,U=ENG.bird.userData,B=ENG.bird,once=(k,f)=>{if(!P.s[k]){P.s[k]=1;f();}};
+  ENG.hatch.rotation.x=1.72*sst(.35,.8,t)*(1-sst(2.7,3.1,t));B.visible=t>.3&&t<3.1;if(t>.8)once('a',()=>engineChirp());if(t>1.5)once('b',()=>{engineChirp();engineChirp(.18);});
+  B.rotation.y=.9*sst(.8,1.1,t);B.position.y=.06+.16*Math.abs(Math.sin(Math.max(0,t-1.4)*9))*(t<2.4?1:0);U.head.rotation.x=.25*(1-sst(.7,1,t))-.2*Math.sin(Math.max(0,t-1.4)*18)*(t<2.4?1:0);U.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(t>1.4&&t<2.4?.5+Math.sin(t*34)*.5:.05));
+  if(t>3.2){ENG.pet=null;ENG.hatch.rotation.x=0;B.visible=false;B.rotation.y=0;B.position.y=.06;U.head.rotation.x=0;}}
 function engineChirp(d=0){try{tone(2300,3100,.05,'sine',.05,d);tone(2600,3400,.05,'sine',.05,d+.08);}catch(e){}}
 /* the show: camera to the box, hatch opens, seeds, pecking, goggles down, run */
-function playEngine(done,noFood){if(!ENG.g||!rkInside){done();return;}rkInside.yaw=0;RI.tr=null;
+function playEngine(done,noFood){if(!ENG.g||!rkInside){done();return;}ENG.pet=null;rkInside.yaw=0;RI.tr=null;
   ENG.cine={t:0,last:performance.now(),done,snd:{},noFood:!!noFood};ENG.bird.visible=true;
   const s=ENG.seeds;s.forEach(m=>ENG.g.remove(m));s.length=0;
   for(let i=0;i<7;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),eMat(0xe8c86a));m.scale.set(1,.7,1.3);m.visible=false;m.userData={x:.75+(Math.random()-.5)*.18,z:.38+(Math.random()-.5)*.14,d:i*.07};ENG.g.add(m);s.push(m);}}
@@ -293,7 +289,7 @@ function engineUpdate(){const C=ENG.cine;if(!C)return null;const now=performance
   if(t>6.3){try{osrStop(.5);}catch(e){}const d=C.done;ENG.cine=null;ENG.hatch.rotation.x=0;ENG.bird.visible=false;ENG.seeds.forEach(s=>s.visible=false);ENG.lines.children.forEach(l=>l.material.opacity=0);ENG.dust.forEach(x=>ENG.g.remove(x));ENG.dust=[];ENG.bird.userData.setLegs(0,0);d();return null;}
   return{pos,look};}
 $('rcOut').onclick=exitRocket;
-$('engX').onclick=closeEngine;$('engBody').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b&&!b.disabled)engMove(b.dataset.e);});
+
 /* ---------- the hoe: dig open ground (or a dirt floor); sometimes there's birdseed in it ---------- */
 const tilled=[],TILL_LIFE=60000;
 /* tilled farmland: dark, moist soil raked into neat furrows with crumbly clods, ready for seeds */

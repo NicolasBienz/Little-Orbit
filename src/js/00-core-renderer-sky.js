@@ -106,7 +106,7 @@ const moonTex=(()=>{const c=document.createElement('canvas');c.width=512;c.heigh
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
 const moon=new THREE.Mesh(new THREE.SphereGeometry(1,40,24),new THREE.MeshStandardMaterial({map:moonTex,bumpMap:moonTex,bumpScale:2,roughness:1,metalness:0}));scene.add(moon);
 const sunDir=new V3(1,0,0),moonDir=new V3(0,0,1);
-function skyUpdate(){const t=performance.now()/1000,a=t/DAY_SEC*Math.PI*2+.7,m=t/MOON_SEC*Math.PI*2;
+function skyUpdate(){if(window.ORB_FLY==null)window.ORB_FLY=0;const t=ORB_FLY||performance.now()/1000,a=t/DAY_SEC*Math.PI*2+.7,m=t/MOON_SEC*Math.PI*2;
   sunDir.set(Math.cos(a),.32*Math.sin(a),Math.sin(a)).normalize();
   moonDir.set(Math.cos(m),.45*Math.sin(m+.6),Math.sin(m)).normalize();
   const Rr=Math.max(R,3);sunBall.position.copy(sunDir).multiplyScalar(Rr*30);sunBall.scale.setScalar(Rr*1.15);

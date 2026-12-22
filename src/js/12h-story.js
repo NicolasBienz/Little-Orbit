@@ -14,8 +14,6 @@ const ALS_LINES=['🌍💥','👽➡️🚀'];
 function alsCheck(){if(ALS||!profile.alienAsk||profile.alienAnswer)return;
   try{if(!fp||fp.inRocket||fp.dive||flight||dlg||intro||here()!=='home'||!$('rocket').hidden||!$('bigScr').hidden||!$('inv').hidden)return;}catch(e){return;}
   if(!alienP)return;ALS={t:0,phase:'walk',shown:-1};}
-/* whoever rescued him before the achievement was given out gets it now */
-{const t=setInterval(()=>{if(intro||!fp)return;clearInterval(t);if(profile.alienSaved)achieve('hero');},3000);}
 function alsUpdate(dt){alsCheck();document.body.classList.toggle('alscene',!!ALS);if(!ALS)return false;ALS.t+=dt;const S=ALS;
   if(!fp||flight){return true;}
   /* the player turns to look at the alien */
@@ -155,14 +153,14 @@ function rescueCam(F,dt){const X=F.R;X.t+=dt;const t=X.t,al=DEB.alien.o,U=al.use
   else if(X.step==='go'){/* off you go: the view swings away from the rock to open space and the engine roars */const a=sm(t/1.4);
     camera.position.addScaledVector(X.u,dt*(.5+t*t*3));shake(.05*a);look(X.A0.clone().addScaledVector(X.u,40).addScaledVector(X.out,30),Math.min(1,dt*1.5));
     if(t>1.6&&!X.done){X.done=1;rescueDone(F);}}}
-function rescueDone(F){profile.alienSaved=1;profile.alienMoved=0;saveProfile();setTimeout(()=>{try{achieve('hero');}catch(e){}},1200);try{xpGain(60);}catch(e){}rescueFlyHome(F);}
+function rescueDone(F){profile.alienSaved=1;profile.alienMoved=0;saveProfile();try{achieve('hero');}catch(e){}try{xpGain(60);}catch(e){}rescueFlyHome(F);}
 /* straight on to New Home: the debris trip becomes an ordinary flight from here, landing on New Home (14's flightCam/arrive).
    If New Home is where you set off from (no far copy of it to fly to), you just come back down there */
 function rescueFlyHome(F){let m=null;try{m=minis.get('nhome');if(!m){refreshMini();m=minis.get('nhome');}}catch(e){}
   rescueClean(F,true);
   if(!m||F.from==='nhome'){F.phase='back';F.bt=0;F.rescued=1;$('fade').style.opacity=1;return;}
   miniWhole(m);const dst=m.st,bay=rkparkBay(dst),landD=bay?bay.d:drySpot(dst,landNear('nhome',dst)||waterSpot(dst,null));
-  flight={t:0,dur:WORLDS.nhome?.dur||10,dest:'nhome',from:F.from,mini:m.g,eye:camera.position.clone(),up0:camera.up.clone(),landD,landF:bay?bay.f:null,bay,dst,boomWanted:false,rescued:1};
+  flight={t:0,dur:FLIGHT_SEC,dest:'nhome',from:F.from,mini:m.g,eye:camera.position.clone(),up0:camera.up.clone(),landD,landF:bay?bay.f:null,bay,dst,boomWanted:false,rescued:1};
   const rk=new THREE.Group(),rm=myRocket();rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
   const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];rk.visible=false;scene.add(rk);flight.rk=rk;
   $('flyCap').textContent='Taking him home to New Home…';try{rengSet(1,1.2);}catch(e){}}
@@ -194,11 +192,11 @@ function startDebrisFlight(){if(!rkInside)return;const eye=camera.position.clone
   const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');exitRocketQuiet();if(w)removeObj('items',w[0]);
   const C=posOf('home').clone(),side=new V3().crossVectors(C,new V3(0,1,0)).normalize();if(side.lengthSq()<1e-6)side.set(1,0,0);
   const view=C.clone().addScaledVector(C.clone().normalize(),-DEB.Rh*3.6).addScaledVector(side,DEB.Rh*1.2);
-  flight={debris:true,phase:'go',t:0,dur:9,eye,up0,C,view,wreck:w?w[0]:null,from:here(),dest:'home'};document.body.classList.add('flying');$('flyV').hidden=false;$('flyCap').textContent='Flying to the remains of Provisional Home…';
+  flightHold(true);flight={debris:true,phase:'go',t:0,dur:9,eye,up0,C,view,wreck:w?w[0]:null,from:here(),dest:'home'};document.body.classList.add('flying');$('flyV').hidden=false;$('flyCap').textContent='Flying to the remains of Provisional Home…';
   try{noise(2.5,180,.6,.5,'lowpass');tone(70,140,2.4,'sawtooth',.06);}catch(e){}}
 function debrisCam(F,dt){
-  if(F.phase==='go'){if(!F.path){const o0=keepOut(new V3(),R),o1={c:F.C.clone(),r:DEB.Rh*3.4};F.path=safePath(F.eye,F.view,[o0,o1],o0,null);}
-    F.t=Math.min(1,F.t+dt/F.dur);const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;
+  if(F.phase==='go'){if(!F.path){const o0=keepOut(new V3(),R),o1={c:F.C.clone(),r:DEB.Rh*3.4};F.path=safePath(F.eye,F.view,[o0,o1,...skyBalls(F.from,'home')],o0,null);F.L=F.path.getLength();}
+    F.t=Math.min(1,F.t+dt/F.dur);const k=flightK(F.t,F.L);
     const p=F.path.getPointAt(k);
     const look=new V3(0,0,0).lerp(F.C,Math.min(1,Math.max(0,(F.t-.15)/.5)));camera.position.copy(p);camera.up.copy(F.up0);camera.lookAt(look);
     if(F.t>=1){F.phase='hold';F.ht=0;$('flyCap').innerHTML='The remains of Provisional Home · '+(profile.alienSaved?'':rescueCan()?'the alien is still out there… ':(profile.level||0)<3?'the alien is still out there! A level 3 rocket, with room for two, could bring him back · ':'')+'<b>Press E to fly back</b>';}}
@@ -209,7 +207,7 @@ function debrisCam(F,dt){
     if(F.ht>7.2&&rescueCan()){F.phase='rescue';rescueStart(F);}}
   else if(F.phase==='rescue'){if(F.R)rescueCam(F,dt);}
   else if(F.phase==='back'){F.bt+=dt;if(F.bt>.7&&!F.done){F.done=1;debrisLand(F);}}}
-function debrisLand(F){flight=null;rescueClean(F);try{rengStop(.6);}catch(e){}document.body.classList.remove('flying');$('flyV').hidden=true;
+function debrisLand(F){flight=null;flightHold(false);rescueClean(F);try{rengStop(.6);}catch(e){}document.body.classList.remove('flying');$('flyV').hidden=true;
   let d=fp?fp.p.clone():new V3(0,1,0);if(F.wreck&&state.items[F.wreck]){rkparkMine(state);const rec=state.items[F.wreck];addObj('items',F.wreck,rec);d=new V3(...rec.p).normalize();}
   const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},200);try{lockPointer();}catch(e){}toast(F.rescued?'🎉 You brought the alien home! He\'s moved in on New Home, ready to help you build again':`Back on ${worldName(here())}`,true);}

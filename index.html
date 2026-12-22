@@ -287,12 +287,7 @@ body.diving #bpTip{display:none!important}
 body.rkout #rdot{display:none!important}
 #rhint{position:fixed;left:50%;top:calc(50% + 22px);transform:translateX(-50%);z-index:6;pointer-events:none;padding:6px 12px;border-radius:8px;background:rgba(9,9,22,.78);border:1px solid var(--line);color:var(--ink);font:600 15px system-ui;display:flex;gap:8px;align-items:center}
 #rhint[hidden]{display:none}#rhint kbd{display:inline-block;min-width:22px;padding:1px 6px;border-radius:5px;background:#e8f7ff;color:#07060f;font:800 13px system-ui;text-align:center}
-#engPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 24px));padding:16px 18px;z-index:12}#engPanel[hidden]{display:none}
-#engPanel header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}#engPanel h2{margin:0;font-size:22px}
-.engNote{color:var(--mut);font-size:15px;line-height:1.45;margin:4px 0 14px}.engRow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
-.engBox{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:14px;color:var(--mut);text-align:center}
 .engN{font-size:34px;font-weight:800;color:var(--ink)}.engBtns{display:flex;gap:10px;flex-wrap:wrap}.engBtns button{flex:1;min-height:46px;font-size:16px;font-weight:700;border-radius:10px}
-.engBtns button.go{background:var(--cy);color:#04121a;border-color:var(--cy)}.engBtns button:disabled{opacity:.4;cursor:default}
 body.rkout #rhint{display:none!important}
 
 /* the logo: a little cartoon "little", and "Orbit" whose O has a rocket circling it */
@@ -966,7 +961,6 @@ body.title #menuX::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=
 <div id="quitScr" hidden role="dialog" aria-label="Game closed"><div><h2>Thanks for playing!</h2><p>Your progress is saved to your Claude account. You can close this tab now.</p><button id="quitBack">Back to the main menu</button></div></div>
 <div id="tiCredits" hidden><div class="tiStage"><div class="tiPlane"><div class="tiRoll"><p class="tiCrSm">Little Orbit</p><p class="tiCrSm">was made by</p><p class="tiCrName">SHEYAA</p></div></div></div><button id="tiCredX">Back</button></div>
 <div id="rdot" aria-hidden="true"></div><div id="rhint" hidden><kbd>E</kbd> Birdseed</div>
-<section id="engPanel" class="panel" hidden aria-label="Engine"><header><h2>🐦 Engine</h2><button id="engX">Close</button></header><div id="engBody"></div></section>
 <div id="intro"><div id="introCap"></div><button id="introSkip">Skip</button><button id="introRegen">New world</button><button id="introOut">Get out</button><button id="introInv">📦 Storage</button></div>
 <section id="inv" hidden aria-label="Inventory">
  <div class="ivSide ivL panel"><div class="ivHead">Crafting</div><div id="invCraft" aria-label="Things you can craft: pick one to see it"></div></div>
@@ -996,7 +990,7 @@ body.title #menuX::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=
 
 <div id="bigScr" hidden role="dialog" aria-label="Rocket screen"><div class="mon">
   <header><b>🛰 Rocket screen</b><span class="hbtns"><button id="bigCust" title="Colours, wings, windows, antenna and stickers">🎨 Customize</button><button id="bigFr" aria-pressed="false">👥 Friends</button><button id="bigX" aria-label="Close">✕</button></span></header>
-  <section id="friendsSec" hidden><h3>Friends' planets</h3><p class="storyNote">Visiting a friend costs no birdseed. More friends will appear here once multiplayer arrives.</p><div id="bigFriends"></div></section>
+  <section id="friendsSec" hidden><h3>Friends' planets</h3><p class="storyNote">More friends will appear here once multiplayer arrives.</p><div id="bigFriends"></div></section>
   <section id="worldsSec"><h3>Worlds <span id="storyLeft"></span></h3><p class="storyNote">Every rocket level unlocks one story world. Choose carefully: the others stay locked until your next upgrade.</p><div id="bigWorlds"></div></section>
   <section id="scan"><h3>Planet scanner</h3><div id="scanBody"></div></section></div></div>
 <div id="alienWarn" aria-hidden="true"><canvas id="alienWarnCv" width="200" height="230"></canvas><div id="alienWarnB"></div></div>
@@ -1222,7 +1216,7 @@ const moonTex=(()=>{const c=document.createElement('canvas');c.width=512;c.heigh
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
 const moon=new THREE.Mesh(new THREE.SphereGeometry(1,40,24),new THREE.MeshStandardMaterial({map:moonTex,bumpMap:moonTex,bumpScale:2,roughness:1,metalness:0}));scene.add(moon);
 const sunDir=new V3(1,0,0),moonDir=new V3(0,0,1);
-function skyUpdate(){const t=performance.now()/1000,a=t/DAY_SEC*Math.PI*2+.7,m=t/MOON_SEC*Math.PI*2;
+function skyUpdate(){if(window.ORB_FLY==null)window.ORB_FLY=0;const t=ORB_FLY||performance.now()/1000,a=t/DAY_SEC*Math.PI*2+.7,m=t/MOON_SEC*Math.PI*2;
   sunDir.set(Math.cos(a),.32*Math.sin(a),Math.sin(a)).normalize();
   moonDir.set(Math.cos(m),.45*Math.sin(m+.6),Math.sin(m)).normalize();
   const Rr=Math.max(R,3);sunBall.position.copy(sunDir).multiplyScalar(Rr*30);sunBall.scale.setScalar(Rr*1.15);
@@ -2421,7 +2415,8 @@ planetMat.polygonOffset=true;planetMat.polygonOffsetFactor=2;planetMat.polygonOf
 /* the shader has room for 24 lots (it presses the ground down and hides it under each one). A planet with more (the market planet
    has ~170) sends the 24 nearest the camera, refreshed as you move (lotNearTick, 13e): a lot it didn't know about had the ground
    poking up through its floor */
-function lotsNearest(){const all=[...LF.values()];if(all.length<=24)return all;const f=(typeof camera!=='undefined'?camera.position.clone():new V3(0,1,0)).normalize();
+var LOT_PICK=null;/* a far copy says itself which lots get their ground pressed (buildMini, 14) */
+function lotsNearest(){if(LOT_PICK)return LOT_PICK;const all=[...LF.values()];if(all.length<=24)return all;const f=(typeof camera!=='undefined'?camera.position.clone():new V3(0,1,0)).normalize();
   return all.map(F=>[F,F.c.dot(f)]).sort((a,b)=>b[1]-a[1]).slice(0,24).map(x=>x[0]);}
 function uploadLots(){const U=planetMat.uniforms;let n=0;for(const F of lotsNearest()){if(n>=24)break;U.uLotC.value[n].set(F.c.x,F.c.y,F.c.z,F.s||0);U.uLotX.value[n].set(F.ex.x,F.ex.y,F.ex.z,F.w*T/2);U.uLotH.value[n].set(F.h*T/2,0,0,0);n++;}
   let FS=null;try{FS=fillShapes;}catch(e){}
@@ -2676,7 +2671,7 @@ function flush(){if(state.visit)return save();clearTimeout(cloudT);state.savedAt
 function slotState(k){let l=fixUp(localAll().worlds[k]);if(l&&l.visit)l=null;const c=cloudMeta['w'+k];
   if(c&&(!l||c.savedAt>l.savedAt)){try{return fixUp(JSON.parse(c.data));}catch(e){}}return l;}
 function slotMeta(k){const l=localAll().worlds[k],c=cloudMeta['w'+k];const m=c&&(!l||c.savedAt>(l.savedAt||0))?c:l;return m?{name:m.name||`World ${k+1}`,size:m.size||(OLD_LEVELS[m.level||0]||OLD_LEVELS[0]).d,theme:m.theme||(OLD_LEVELS[m.level||0]||OLD_LEVELS[0]).th,credits:m.credits||0,savedAt:m.savedAt||0}:null;}
-function enterWorld(st,k){if(st&&st.visit==='nhome'&&!st.plants)genPlants(st);/* New Home grows wild plants (once) */active=k;state=bindWallet(st);alienP=null;alienBack=null;undoStack.length=0;pending=null;drag=null;clearGhost();if(lvl)setLvl(0,true);applyLevel();rebuild();commit();renderTray();renderWorlds();}
+function enterWorld(st,k){if(st&&st.visit==='nhome'&&!st.plants)genPlants(st);/* New Home grows wild plants (once) */active=k;state=bindWallet(st);alienP=null;alienBack=null;undoStack.length=0;pending=null;drag=null;clearGhost();if(lvl)setLvl(0,true);applyLevel();rebuild();commit();renderTray();renderWorlds();setTimeout(()=>heroCheck(),900);}
 (async()=>{try{if(!window.claude?.use)return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
   if(!db||!user){$('wnote').textContent='Saved in this browser only';return;}uid=await user.id();cloud=db;
   cloud.collection(`data/users/${uid}`).onSnapshot(snap=>{
@@ -3614,7 +3609,7 @@ addEventListener('keydown',e=>{
   if(k==='Escape'&&fillEdit){closeFillPanel();return;}
   if(flight){if(k==='KeyP')togglePerson();return;}
   if(fp&&scope){if(k==='Escape'||k==='KeyE'||k==='KeyT')exitScope();return;}
-  if(fp&&fp.inRocket){if(!$('engPanel').hidden){if(k==='Escape'||k==='KeyE')closeEngine();return;}if(!$('rocket').hidden){if(k==='Escape'){$('rocket').hidden=true;lockPointer();}return;}if(k==='KeyE'){if(rkInside&&rkInside.out)exitRocket();else riUse();}else if(k==='Escape')exitRocket();else if(k==='KeyP')togglePerson();else if(k==='Space'){e.preventDefault?.();if(RI.tgt==='ladder'||RI.tgt==='down')rkClimb();}return;}
+  if(fp&&fp.inRocket){if(!$('rocket').hidden){if(k==='Escape'){$('rocket').hidden=true;lockPointer();}return;}if(k==='KeyE'){if(rkInside&&rkInside.out)exitRocket();else riUse();}else if(k==='Escape')exitRocket();else if(k==='KeyP')togglePerson();else if(k==='Space'){e.preventDefault?.();if(RI.tgt==='ladder'||RI.tgt==='down')rkClimb();}return;}
   if(fp&&(k==='ControlLeft'||k==='ControlRight')){e.preventDefault();armCtrlGuard(true);
     if(!fp.swim&&!fp.roll&&!fp.dive&&!fp.emote&&fp.y!=null&&fp.y<=(fp.gnd??groundH(fp.p))+.08&&performance.now()-(fp.rollEnd||0)>ROLL_CD*1000){
       const up=fp.p.clone().normalize(),fwd=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(fwd,up).normalize();
@@ -3803,8 +3798,8 @@ if(!profile.giftSeed1M){profile.res.birdseed=(profile.res.birdseed||0)+1e6;profi
 /* level 2: the parked rocket swaps to the repaired model (once you're out of it, so the cabin view isn't disturbed) */
 function rkRefit(){if(rkInside||flight){setTimeout(rkRefit,500);return;}const R0=rocketObj();if(!R0?.o)return;let old=false;R0.o.traverse(o=>{if(o.userData.mine&&o.userData.lookSig!==rkLookSig())old=true;if(o.userData.rk&&o.userData.rk!=='junk'&&o.userData.rk!==rkFixedKind())old=true;});if(old)rkLookRefit();}
 function renderLevel(){if(!$('rocket').hidden)renderRocket();}
-/* ---------- inside the rocket: sit behind the porthole; the ship asks for birdseed ---------- */
-const FUEL_MAX=10;let rkInside=null;
+/* ---------- inside the rocket: sit behind the porthole ---------- */
+let rkInside=null;
 function rocketObj(){const k=Object.keys(state.items).find(k=>state.items[k].type==='wreck');return k?{k,o:objs.items.get(k),rec:state.items[k]}:null;}
 function enterRocketNow(){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R0.o.getObjectByName('Hull')?.parent;if(!mdl)return toast('The rocket is still loading');
   rkInside={mdl,p:fp.p.clone(),y:fp.y,o:R0.o,tp0:!!fp.tp,out:false};fp.inRocket=1;/* you always climb in looking through your own eyes; P still gives the outside view */fp.tp=false;camera.fov=64;camera.updateProjectionMatrix();
@@ -3812,7 +3807,7 @@ function enterRocketNow(){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R
   R0.o.traverse(m=>{if(m.isMesh||m.isLine){m.userData.hidIn=m.visible;m.visible=false;}});
   document.body.classList.add('inrocket');lockPointer();mountCabin(mdl);mountScreen(mdl);mountEngine(mdl);renderCock();riArrive();if(!profile.ckSeen||profile.ckSeen<3){profile.ckSeen=(profile.ckSeen||0)+1;toast('Walk around with WASD · E sits down, climbs and opens things · click a world on the screen to fly, right click it for all of them · Esc climbs out',true);}
   try{PSND.creak(0);PSND.thunk(.1);}catch(e){}}
-function exitRocket(){if(!rkInside)return;$('engPanel').hidden=true;$('rhint').hidden=true;ENG.aim=false;unmountScreen();unmountEngine();unmountCabin();rkInside.o.traverse(m=>{if(m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});
+function exitRocket(){if(!rkInside)return;$('rhint').hidden=true;ENG.aim=false;unmountScreen();unmountEngine();unmountCabin();rkInside.o.traverse(m=>{if(m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});
   const mdl=rkInside.mdl;fp.p.copy(rkInside.p);fp.y=rkInside.y;fp.vy=0;fp.inRocket=0;fp.tp=rkInside.tp0;/* back to the view you had before climbing in */rkInside=null;camera.near=.1;camera.fov=50;camera.updateProjectionMatrix();document.body.classList.remove('inrocket');canvas.style.cursor='';$('rcock').hidden=true;canvas.focus();
   /* climbing out: the same squeeze through the broken window, the other way round */
   if(TOON.tpl&&mdl)startClimbOut(mdl);}
@@ -4031,24 +4026,20 @@ function mountEngine(mdl){unmountEngine();const g=makeEngine();g.position.copy(E
   {const p=new THREE.Mesh(new THREE.BoxGeometry(2.7,.36,1.7),eMat(0x6e4124));p.position.set(0,-.26,.05);g.add(p);engInk(p,1.03);}
   const done=new Map(),toon=()=>g.traverse(o=>{const m=o.material;if(!o.isMesh||!m||!m.isMeshStandardMaterial)return;let t=done.get(m);if(!t){t=new THREE.MeshToonMaterial({color:m.color,map:m.map,emissive:m.emissive,emissiveMap:m.emissiveMap,transparent:m.transparent,opacity:m.opacity,gradientMap:machMats().toon.gradientMap});done.set(m,t);}o.material=t;});toon();useModel('roadrunner',()=>setTimeout(toon,0));
   RI.root.add(g);}
-function unmountEngine(){try{osrStop(.3);}catch(e){}if(ENG.g){ENG.g.parent?.remove(ENG.g);ENG.g=null;}ENG.cine=null;}
+function unmountEngine(){try{osrStop(.3);}catch(e){}if(ENG.g){ENG.g.parent?.remove(ENG.g);ENG.g=null;}ENG.cine=null;ENG.pet=null;}
 function engDust(){const m=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:0xe8dccb,transparent:true,opacity:.7,depthWrite:false}));m.position.set(-.15+(Math.random()-.5)*.2,.08,(Math.random()-.5)*.3);m.scale.setScalar(.05);m.userData.a=0;ENG.g.add(m);ENG.dust.push(m);}
-/* ---------- the engine's own birdseed store: look at the box and press E (riUse, 07b) ---------- */
-function engLabel(){/* the count, painted on the hatch */if(!ENG.lab)return;const x=ENG.lab.getContext('2d'),n=profile.engSeed||0;x.clearRect(0,0,256,64);x.fillStyle='rgba(10,14,20,.85)';x.beginPath();x.roundRect(6,4,244,56,12);x.fill();
-  x.font='800 34px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle=n?'#7dff9c':'#ff8a6a';x.fillText(n?`STORED: ${n}`:'EMPTY',128,34);ENG.labT.needsUpdate=true;}
-function openEngine(){try{document.exitPointerLock();}catch(e){}$('engPanel').hidden=false;renderEngine();}
-function closeEngine(){$('engPanel').hidden=true;canvas.focus();if(rkInside)lockPointer();}
-function renderEngine(){const st=profile.engSeed||0,bag=profile.res.birdseed||0,hold=rinv().birdseed||0;
-  $('engBody').innerHTML=`<p class="engNote">The bird eats <b>1 birdseed</b> each time you launch. Seed kept here is eaten first, so you don't need any in your bag.</p>
-   <div class="engRow"><div class="engBox"><span class="engN">${st}</span><span>in the engine</span></div><div class="engBox"><span class="engN">${bag}</span><span>in your bag</span></div><div class="engBox"><span class="engN">${hold}</span><span>in the rocket's storage</span></div></div>
-   <div class="engBtns"><button data-e="in1" ${bag||hold?'':'disabled'}>Put in 1</button><button data-e="inAll" class="go" ${bag||hold?'':'disabled'}>Put in all</button><button data-e="out1" ${st?'':'disabled'}>Take out 1</button></div>`;engLabel();}
-function engMove(op){const S=rinv(),from=()=>(profile.res.birdseed||0)>0?profile.res:(S.birdseed||0)>0?S:null;
-  if(op==='in1'||op==='inAll'){let n=0;do{const f=from();if(!f)break;f.birdseed--;profile.engSeed=(profile.engSeed||0)+1;n++;}while(op==='inAll');if(n){engineChirp();}}
-  if(op==='out1'&&(profile.engSeed||0)>0){profile.engSeed--;profile.res.birdseed=(profile.res.birdseed||0)+1;}
-  saveProfile();renderInv();renderEngine();renderCock();}
+/* ---------- the engine: knock on it (E) and the bird pops her head out to say hello ---------- */
+if(profile.engSeed>0){/* seed that used to be stored in there is back in your bag */profile.res.birdseed=(profile.res.birdseed||0)+profile.engSeed;profile.engSeed=0;try{saveProfile();}catch(e){}}
+function engLabel(){/* the sign on the hatch */if(!ENG.lab)return;const x=ENG.lab.getContext('2d');x.clearRect(0,0,256,64);x.fillStyle='rgba(10,14,20,.85)';x.beginPath();x.roundRect(6,4,244,56,12);x.fill();
+  x.font='800 32px Fredoka,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#ffd97a';x.fillText('BIRD INSIDE',128,34);ENG.labT.needsUpdate=true;}
+function engPet(){if(!ENG.g||ENG.cine||ENG.pet)return;ENG.pet={t:0,last:performance.now(),s:{}};try{sample('impact-light-soft',{rate:1.3,g:.6});sample('impact-light-soft',{at:.16,rate:1.4,g:.6});}catch(e){}}
+function engPetTick(){const P=ENG.pet;if(!P)return;if(!ENG.g){ENG.pet=null;return;}const now=performance.now(),dt=Math.min(.05,(now-P.last)/1000);P.last=now;P.t+=dt;const t=P.t,U=ENG.bird.userData,B=ENG.bird,once=(k,f)=>{if(!P.s[k]){P.s[k]=1;f();}};
+  ENG.hatch.rotation.x=1.72*sst(.35,.8,t)*(1-sst(2.7,3.1,t));B.visible=t>.3&&t<3.1;if(t>.8)once('a',()=>engineChirp());if(t>1.5)once('b',()=>{engineChirp();engineChirp(.18);});
+  B.rotation.y=.9*sst(.8,1.1,t);B.position.y=.06+.16*Math.abs(Math.sin(Math.max(0,t-1.4)*9))*(t<2.4?1:0);U.head.rotation.x=.25*(1-sst(.7,1,t))-.2*Math.sin(Math.max(0,t-1.4)*18)*(t<2.4?1:0);U.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(t>1.4&&t<2.4?.5+Math.sin(t*34)*.5:.05));
+  if(t>3.2){ENG.pet=null;ENG.hatch.rotation.x=0;B.visible=false;B.rotation.y=0;B.position.y=.06;U.head.rotation.x=0;}}
 function engineChirp(d=0){try{tone(2300,3100,.05,'sine',.05,d);tone(2600,3400,.05,'sine',.05,d+.08);}catch(e){}}
 /* the show: camera to the box, hatch opens, seeds, pecking, goggles down, run */
-function playEngine(done,noFood){if(!ENG.g||!rkInside){done();return;}rkInside.yaw=0;RI.tr=null;
+function playEngine(done,noFood){if(!ENG.g||!rkInside){done();return;}ENG.pet=null;rkInside.yaw=0;RI.tr=null;
   ENG.cine={t:0,last:performance.now(),done,snd:{},noFood:!!noFood};ENG.bird.visible=true;
   const s=ENG.seeds;s.forEach(m=>ENG.g.remove(m));s.length=0;
   for(let i=0;i<7;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),eMat(0xe8c86a));m.scale.set(1,.7,1.3);m.visible=false;m.userData={x:.75+(Math.random()-.5)*.18,z:.38+(Math.random()-.5)*.14,d:i*.07};ENG.g.add(m);s.push(m);}}
@@ -4083,7 +4074,7 @@ function engineUpdate(){const C=ENG.cine;if(!C)return null;const now=performance
   if(t>6.3){try{osrStop(.5);}catch(e){}const d=C.done;ENG.cine=null;ENG.hatch.rotation.x=0;ENG.bird.visible=false;ENG.seeds.forEach(s=>s.visible=false);ENG.lines.children.forEach(l=>l.material.opacity=0);ENG.dust.forEach(x=>ENG.g.remove(x));ENG.dust=[];ENG.bird.userData.setLegs(0,0);d();return null;}
   return{pos,look};}
 $('rcOut').onclick=exitRocket;
-$('engX').onclick=closeEngine;$('engBody').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b&&!b.disabled)engMove(b.dataset.e);});
+
 /* ---------- the hoe: dig open ground (or a dirt floor); sometimes there's birdseed in it ---------- */
 const tilled=[],TILL_LIFE=60000;
 /* tilled farmland: dark, moist soil raked into neat furrows with crumbly clods, ready for seeds */
@@ -4239,7 +4230,7 @@ const RI_OBS=[[[0,-.10,.55],[1.28,.62,.50],[1.67,-.22,.36],[-1.73,.28,.42],[.30,
 function riCollide(x,z){const L=RI_OBS[RI.deck];for(let i=0;i<4;i++){for(const[a,b,r]of L){const dx=x-a,dz=z-b,d=Math.hypot(dx,dz);if(d<r&&d>1e-4){x=a+dx/d*r;z=b+dz/d*r;}}
     if(RI.two&&!RI.deck){const dx=x+1.15,dz=z+1.15,d=Math.hypot(dx,dz);if(d<.36){x=-1.15+dx/d*.36;z=-1.15+dz/d*.36;}}if(!RI.fixed&&!RI.deck){const dx=x+.62,dz=z+1.18,d=Math.hypot(dx,dz);if(d<.36){x=-.62+dx/d*.36;z=-1.18+dz/d*.36;}}
     const d=Math.hypot(x,z);if(d>1.62){x*=1.62/d;z*=1.62/d;}const F=RI.deck?.86:.60;if(z>F)z=F;}return[x,z];}
-function riBusy(){return !rkInside||rkInside.out||!!RI.tr||!!ENG.cine||!!flight||!$('bigScr').hidden||!$('engPanel').hidden||!$('rocket').hidden||!$('menuWrap').hidden;}
+function riBusy(){return !rkInside||rkInside.out||!!RI.tr||!!ENG.cine||!!flight||!$('bigScr').hidden||!$('rocket').hidden||!$('menuWrap').hidden;}
 function riStep(dt,fw,st){RI.mv*=Math.pow(.02,dt);if(!RI.on||riBusy())return;if(RI.seat){if(fw||st)riStand();return;}if(!fw&&!st)return;
   const y=rkInside.yaw||0,s=(keys.has('ShiftLeft')||keys.has('ShiftRight')?3.1:2.0)*dt/Math.hypot(fw,st),[x,z]=riCollide(RI.x+(Math.sin(y)*fw-Math.cos(y)*st)*s,RI.z+(Math.cos(y)*fw+Math.sin(y)*st)*s),d=Math.hypot(x-RI.x,z-RI.z);RI.x=x;RI.z=z;
   RI.mv=Math.min(1,d/Math.max(dt,1e-3)/2);const b0=Math.floor(RI.bob/Math.PI);RI.bob+=d*4.3;if(Math.floor(RI.bob/Math.PI)!==b0){RI.sw=(RI.sw||0)+.05;try{sample('impact-light-soft',{rate:(RI.deck?.62:.95)+Math.random()*.12,g:.16});}catch(e){}}}
@@ -4274,13 +4265,13 @@ function rkClimb(){if(!RI.two||RI.tr||!rkInside||rkInside.out||ENG.cine||RI.seat
 function riTargets(){const L=[];if(!RI.deck){L.push(['chair',new V3(0,.78,-.12),.52,1.75],['engine',new V3(1.28,.34,.60),.36,1.7],['window',RI_WIN,.60,2.5],['horn',new V3(-1.09,.78,1.13),.085,1.45]);if(RI.two)L.push(['ladder',new V3(-1.15,1.5,-1.15),.5,1.6]);}
   else L.push(['chair2',new V3(0,RI_UPY+.78,.16),.52,1.75],['down',new V3(-1.02,RI_UPY+.05,-1.02),.45,2.1]);return L;}
 function riTarget(eye,dir){if(RI.seat||riBusy())return null;let best=null,bs=1e9;for(const[id,p,r,far]of riTargets()){const v=p.clone().sub(eye),d=v.length();if(d>far+(id==='ladder'?1:0)&&Math.hypot(v.x,v.z)>far)continue;const a=Math.acos(Math.max(-1,Math.min(1,v.dot(dir)/d))),lim=Math.atan(r/d)+.05;if(a<lim){const s=a/lim+(id==='horn'?-1:0);if(s<bs){bs=s;best=id;}}}return best;}
-const RI_SAY={chair:()=>RI.dest?`Sit down and launch to ${worldName(RI.dest)}`:'Sit down',chair2:()=>'Sit down',engine:()=>'Birdseed for the engine',window:()=>'Climb out',ladder:()=>'Climb up',down:()=>'Climb down',horn:()=>'Honk!'};
+const RI_SAY={chair:()=>RI.dest?`Sit down and launch to ${worldName(RI.dest)}`:'Sit down',chair2:()=>'Sit down',engine:()=>'Say hi to the engine bird',window:()=>'Climb out',ladder:()=>'Climb up',down:()=>'Climb down',horn:()=>'Honk!'};
 const RI_MOUSE=b=>`<svg viewBox="0 0 22 30" width="17" height="23" aria-hidden="true"><rect x="2" y="2" width="18" height="26" rx="9" fill="#fff" stroke="#14112b" stroke-width="2.4"/><path d="${b?'M11 2 h0 a9 9 0 0 1 9 9 v2 h-9 z':'M11 2 h0 a9 9 0 0 0 -9 9 v2 h9 z'}" fill="#ff5a4a" stroke="#14112b" stroke-width="2"/><path d="M11 3 V13 M2 13 H20" stroke="#14112b" stroke-width="2"/></svg>`;
 function riHint(){const el=$('rhint');let h='';if(!riBusy()){if(CK.over)h=(CK.hover&&CK.hover!=='x'?`${RI_MOUSE(0)} ${CK.hover==='repair'?'Repairs':CK.hover==='dest'?'Cancel':'Fly there'} &nbsp; `:'')+(profile.level>=1?`${RI_MOUSE(1)} All worlds`:'');else if(RI.tgt)h=`<kbd>E</kbd> ${RI_SAY[RI.tgt]()}`;else if(RI.seat&&(RI.t-(RI.satT||0))<0)h='';}
   if(h!==RI.hint){RI.hint=h;el.innerHTML=h;el.hidden=!h;}}
 /* E, or a click on the thing itself */
 function riUse(){if(!RI.on||riBusy())return false;if(RI.seat){riStand();return true;}switch(RI.tgt){
-  case'chair':riSit('pilot');return true;case'chair2':riSit('pass');return true;case'ladder':case'down':rkClimb();return true;case'engine':openEngine();return true;case'window':exitRocket();return true;
+  case'chair':riSit('pilot');return true;case'chair2':riSit('pass');return true;case'ladder':case'down':rkClimb();return true;case'engine':engPet();return true;case'window':exitRocket();return true;
   case'horn':RI.horn=0;RI.sw=.6;try{for(const[f,a]of[[311,0],[415,0],[311,.32],[415,.32]])tone(f,f*.985,.24,'sawtooth',.07,a);}catch(e){}return true;}return false;}
 /* ---- the camera while you're inside (called from updateCamera) ---- */
 function rocketCam(dt){const m=rkInside.mdl,R0=rkInside,up=m.localToWorld(new V3(0,1,0)).sub(m.localToWorld(new V3())).normalize();dt=Math.min(.05,dt||.016);
@@ -4288,7 +4279,7 @@ function rocketCam(dt){const m=rkInside.mdl,R0=rkInside,up=m.localToWorld(new V3
   if(out!==R0.out){R0.out=out;R0.o.traverse(o=>{if(o.userData.hidIn!=null)o.visible=out?o.userData.hidIn:false;});camera.fov=out?50:64;camera.updateProjectionMatrix();}
   cabinUpdate(m);
   if(out){/* outside: orbit the rocket */const c=m.localToWorld(new V3(0,.75,0)),yw=R0.oyaw||0,pt=R0.opit||0;camera.position.copy(m.localToWorld(new V3(Math.sin(yw)*5.5,2+pt*6,Math.cos(yw)*5.5)));camera.up.copy(up);camera.lookAt(c);riHint();return;}
-  if(ENG.cine){const c=engineUpdate();if(c){camera.position.copy(c.pos);camera.up.copy(up);camera.lookAt(c.look);riHint();return;}if(!rkInside)return;}
+  engPetTick();if(ENG.cine){const c=engineUpdate();if(c){camera.position.copy(c.pos);camera.up.copy(up);camera.lookAt(c.look);riHint();return;}if(!rkInside)return;}
   let E,yw,pt;if(RI.tr){const T=RI.tr,k0=T.t/T.dur;T.t+=dt;const k=Math.min(1,T.t/T.dur),o=T.fn(k);if(T.snd)for(const[a,f]of T.snd)if(k0<a&&k>=a)f();E=o.p;yw=o.yaw;pt=o.pitch;if(k>=1){RI.tr=null;R0.yaw=yw;R0.pitch=pt;T.end&&T.end();if(!rkInside)return;}}
   else{E=riEyeNow();yw=R0.yaw||0;pt=R0.pitch||0;}
   RI.eye.copy(E);const d=new V3(Math.sin(yw)*Math.cos(pt),Math.sin(pt),Math.cos(yw)*Math.cos(pt));RI.dir=d;
@@ -4311,8 +4302,8 @@ function mountScreen(mdl){if(!CK.cv){CK.cv=document.createElement('canvas');CK.c
   const scr=new THREE.Mesh(new THREE.PlaneGeometry(CK_SW,CK_SH),M);g.add(scr);RI.mroot.add(g);RI.mroot.matrix.copy(mdl.matrixWorld);RI.mroot.updateMatrixWorld(true);CK.g=g;CK.scr=scr;CK.over=false;CK.hover=null;try{document.fonts.load('700 40px Fredoka').then(()=>renderCock());}catch(e){}}
 function unmountScreen(){if(CK.g){CK.g.removeFromParent();CK.scr.material.dispose();CK.scr.geometry.dispose();CK.g=null;CK.scr=null;}CK.over=false;}
 /* what a world's row says, and whether you can fly there */
-function worldRow(id){const L=profile.level,req=id==='home'?0:WORLDS[id]?.req||1,fuel=(profile.engSeed||0)+(profile.res.birdseed||0)+(rinv().birdseed||0);
-  if(id===here())return{ok:false,note:"You're here"};if((id==='noir'||id==='sparta'||id==='maze'||id==='mining')&&!storyOpen(id))return{ok:false,note:'Locked'};if(L<1)return{ok:false,note:'Repair the rocket first'};if(L<req)return{ok:false,note:`Needs rocket level ${req}`};if(!fuel&&!isFriendWorld(id))return{ok:false,note:'No birdseed'};return{ok:true,note:'Fly ▶'};}
+function worldRow(id){const L=profile.level,req=id==='home'?0:WORLDS[id]?.req||1;
+  if(id===here())return{ok:false,note:"You're here"};if((id==='noir'||id==='sparta'||id==='maze'||id==='mining')&&!storyOpen(id))return{ok:false,note:'Locked'};if(L<1)return{ok:false,note:'Repair the rocket first'};if(L<req)return{ok:false,note:`Needs rocket level ${req}`};return{ok:true,note:'Fly ▶'};}
 const WORLD_DOT={home:['#5fd068','#2e8a3a'],pip:['#6aa8ff','#2f5fb8'],noir:['#f2f2f2','#222222'],nhome:['#ffd26a','#c9742a'],store:['#ffb35a','#ff3fb8'],sparta:['#e0b070','#7a4a22'],maze:['#a8b89a','#4a3a5a'],mining:['#c8a07a','#4a3a30']};
 /* ---- Recent worlds: your last 20 trips (profile.trips, filled in arrive, 14), the most visited first; places you can fly to but
    haven't been lately fill the rest of the four rows ---- */
@@ -4327,14 +4318,13 @@ function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d')
   x.strokeStyle='rgba(110,200,230,.06)';x.lineWidth=2;for(let i=40;i<W;i+=48){x.beginPath();x.moveTo(i,0);x.lineTo(i,H);x.stroke();}for(let i=24;i<H;i+=48){x.beginPath();x.moveTo(0,i);x.lineTo(W,i);x.stroke();}
   let sd=5;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<90;i++){x.fillStyle=`rgba(255,255,255,${.12+rnd()*.35})`;x.beginPath();x.arc(rnd()*W,rnd()*H,rnd()*2+.6,0,7);x.fill();}
   const PNL='rgba(9,24,46,.78)',LN='#2f9fb0',INK='#081426';
-  /* the top bar: the ship's name, where you are, birdseed, level */
+  /* the top bar: the ship's name, where you are, level */
   rr(28,24,W-56,92,26,PNL,LN,4);{const cx=82,cy=70,g=x.createRadialGradient(cx-9,cy-10,3,cx,cy,28);g.addColorStop(0,'#ffe9a0');g.addColorStop(1,'#e8862a');x.fillStyle=g;x.beginPath();x.arc(cx,cy,25,0,7);x.fill();x.strokeStyle=INK;x.lineWidth=4;x.stroke();x.strokeStyle='#7ff6ff';x.lineWidth=6;x.beginPath();x.ellipse(cx,cy,42,11,-.32,.25,Math.PI-.05);x.stroke();}
   tx('LITTLE ORBIT',138,58,F(700,38),'#ffffff');tx('flight computer',139,92,F(500,22),'#7fd6e0');
   const chip=(X,w,ic,s,c)=>{rr(X,42,w,56,28,'rgba(127,246,255,.08)','rgba(127,246,255,.35)',3);ic(X+32,70);tx(s,X+58,71,F(700,30),c||'#ffffff');};
-  const seed=(profile.engSeed||0)+(profile.res.birdseed||0)+(rinv().birdseed||0),sTxt=stackTxt(seed);
-  const drop=(X,Y)=>{x.fillStyle='#ffc83a';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.ellipse(X,Y,9,15,.5,0,7);x.fill();x.stroke();x.beginPath();x.moveTo(X-4,Y-7);x.lineTo(X+4,Y+8);x.stroke();},rk=(X,Y)=>{x.save();x.translate(X,Y);x.rotate(.5);x.fillStyle='#ff5a4a';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.moveTo(-9,4);x.lineTo(-15,15);x.lineTo(15,15);x.lineTo(9,4);x.fill();x.stroke();x.fillStyle='#fff';x.beginPath();x.moveTo(0,-20);x.quadraticCurveTo(12,-6,9,13);x.lineTo(-9,13);x.quadraticCurveTo(-12,-6,0,-20);x.fill();x.stroke();x.fillStyle='#4fb8ff';x.beginPath();x.arc(0,-3,4.5,0,7);x.fill();x.stroke();x.restore();},
+  const rk=(X,Y)=>{x.save();x.translate(X,Y);x.rotate(.5);x.fillStyle='#ff5a4a';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.moveTo(-9,4);x.lineTo(-15,15);x.lineTo(15,15);x.lineTo(9,4);x.fill();x.stroke();x.fillStyle='#fff';x.beginPath();x.moveTo(0,-20);x.quadraticCurveTo(12,-6,9,13);x.lineTo(-9,13);x.quadraticCurveTo(-12,-6,0,-20);x.fill();x.stroke();x.fillStyle='#4fb8ff';x.beginPath();x.arc(0,-3,4.5,0,7);x.fill();x.stroke();x.restore();},
     pin=(X,Y)=>{x.fillStyle='#ff5a4a';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.moveTo(X,Y+17);x.quadraticCurveTo(X-14,Y-1,X-11,Y-8);x.arc(X,Y-7,11.5,Math.PI,0);x.quadraticCurveTo(X+14,Y-1,X,Y+17);x.fill();x.stroke();x.fillStyle='#fff';x.beginPath();x.arc(X,Y-7,4.5,0,7);x.fill();};
-  {x.font=F(700,30);const w3=x.measureText('LV '+profile.level).width+84,w2=x.measureText(sTxt).width+84;let X=W-52-w3;chip(X,w3,rk,'LV '+profile.level,'#ffffff');X-=w2+14;chip(X,w2,drop,sTxt,seed?'#ffe08a':'#ff8a6a');const nm=worldName(here());const w1=Math.min(X-14-420,x.measureText(nm).width+88);if(w1>150){rr(X-14-w1,42,w1,56,28,'rgba(255,90,74,.12)','rgba(255,120,100,.5)',3);pin(X-14-w1+32,70);tx(nm,X-14-w1+58,71,F(700,30),'#ffd2c8','left',w1-78);}}
+  {x.font=F(700,30);const w3=x.measureText('LV '+profile.level).width+84,w2=0;let X=W-52-w3;chip(X,w3,rk,'LV '+profile.level,'#ffffff');X-=w2;const nm=worldName(here());const w1=Math.min(X-14-420,x.measureText(nm).width+88);if(w1>150){rr(X-14-w1,42,w1,56,28,'rgba(255,90,74,.12)','rgba(255,120,100,.5)',3);pin(X-14-w1+32,70);tx(nm,X-14-w1+58,71,F(700,30),'#ffd2c8','left',w1-78);}}
   /* the star map: every world on its ring round the sun, where it is right now */
   rr(28,136,430,520,26,PNL,LN,4);tx('STAR MAP',52,172,F(700,30),'#7ff6ff');{const cx=243,cy=392,R0=182;x.strokeStyle='rgba(127,246,255,.35)';x.lineWidth=3;x.beginPath();x.arc(cx,cy,R0,0,7);x.stroke();x.fillStyle='rgba(40,150,160,.10)';x.fill();x.lineWidth=2;for(let k=1;k<8;k++){x.strokeStyle='rgba(127,214,224,.16)';x.beginPath();x.arc(cx,cy,R0*k/8,0,7);x.stroke();}
     for(let k=0;k<24;k++){const a=k/24*Math.PI*2;x.strokeStyle='rgba(127,246,255,.4)';x.beginPath();x.moveTo(cx+Math.cos(a)*R0,cy+Math.sin(a)*R0);x.lineTo(cx+Math.cos(a)*(R0-(k%6?7:15)),cy+Math.sin(a)*(R0-(k%6?7:15)));x.stroke();}
@@ -4345,7 +4335,7 @@ function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d')
     pin(66,622);tx('you',84,623,F(600,24),'#ffd2c8');x.fillStyle='#7a8696';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.arc(166,622,9,0,7);x.fill();x.stroke();tx('locked',184,623,F(600,24),'#a8b8c8');tx(`${fmt(profile.tripN||0)} trips flown`,436,623,F(600,24),'#7fd6e0','right');}
   /* what the ship has: two bars */
   rr(28,676,430,142,26,PNL,LN,4);const bar=(Y,n,k,c,s)=>{tx(n,52,Y,F(600,24),'#bfe6ee');rr(190,Y-13,180,26,13,'rgba(255,255,255,.09)',null);if(k>0)rr(190,Y-13,Math.max(26,180*k),26,13,c,null);rr(190,Y-13,180,26,13,null,INK,3);tx(s,436,Y,F(700,24),'#ffffff','right');};
-  bar(720,'Birdseed',Math.min(1,seed/FUEL_MAX),seed?'#ffc83a':'#ff5a4a',sTxt);bar(772,'Rocket',profile.level/MAXLEVEL,'#40e0a0',`${profile.level}/${MAXLEVEL}`);
+  bar(720,'Bird',1,'#ffc83a','happy');bar(772,'Rocket',profile.level/MAXLEVEL,'#40e0a0',`${profile.level}/${MAXLEVEL}`);
   /* recent worlds */
   rr(478,136,W-506,682,26,PNL,LN,4);tx('RECENT WORLDS',506,178,F(700,40),'#ffffff');tx('Most visited in your last 20 trips',W-54,181,F(500,24),'#7fd6e0','right');
   const L=recentWorlds(4),top=Math.max(1,...L.map(e=>e.n));L.forEach((e,i)=>{const id=e.id,r=worldRow(id),X=500,Y=216+i*148,w=W-550,h=134,on=hv==='w:'+id&&r.ok,me=id===here(),dst=RI.dest===id;
@@ -4373,15 +4363,11 @@ function screenClick(cx,cy,btn=0){if(riBusy())return;const b=RI.deck?null:screen
   if(k==='dest'){RI.dest=null;renderCock();return;}if(k.startsWith('w:')){launchTo(k.slice(2));return;}
   if(k==='repair'){try{document.exitPointerLock();}catch(e){}$('rocket').hidden=false;renderRocket();}}
 /* ---- the launch: from the pilot's chair. Picked while you're on your feet, the place is set and the chair glows: sit down and
-   you're off. The bird eats from its own store first, then from your bag, then from the rocket's storage, and runs us off.
-   Visiting a friend is free: the engine bird is too excited to eat ---- */
-const isFriendWorld=id=>id==='pip';
+   you're off. The bird gets her snack and runs us off; flying costs nothing (the user's rule: the feeding show stays, birdseed isn't needed) ---- */
 function launchTo(dest){if(!worldRow(dest).ok)return false;
   if(rkInside&&!rkInside.out&&RI.on&&RI.seat!=='pilot'){RI.dest=dest;renderCock();try{tone(880,880,.07,'triangle',.05);tone(1320,1320,.12,'triangle',.05,.08);}catch(e){}toast(`${worldName(dest)} it is · sit in the pilot's chair to launch`,true);return true;}
-  RI.dest=null;const S=rinv(),free=isFriendWorld(dest);
-  if(free)setTimeout(()=>toast("Birdie is so excited to see your friend that she doesn't want food",true),300);
-  else if((profile.engSeed||0)>0)profile.engSeed--;else{const src=(profile.res.birdseed||0)>0?profile.res:(S.birdseed||0)>0?S:null;if(!src){toast('No birdseed');return false;}src.birdseed--;}
-  saveProfile();engLabel();renderInv();rkDest=dest;prepareDest(dest);playEngine(()=>startFlight(dest),free);renderCock();return true;}
+  RI.dest=null;
+  saveProfile();engLabel();renderInv();rkDest=dest;prepareDest(dest);playEngine(()=>startFlight(dest));renderCock();return true;}
 setInterval(()=>{if(rkInside&&!flight&&!rkInside.out)renderCock();},500);
 /* ---------- blueprints: building in the editor only marks the spot; you finish it in the world with materials ---------- */
 const BPCOST={pine:{sticks:2,leaves:4},boulder:{stone:5,pebbles:3},wheat:{leaves:2},carrot:{leaves:2,sticks:1},corn:{leaves:3,sticks:2},pumpkin:{leaves:3,food:1},apple:{appleseed:1,sticks:1},chicken:{food:3},coop:{wood:6,rope:1},
@@ -5374,7 +5360,7 @@ function unstuckFree(d,h){const P=fp.p,f0=new V3().crossVectors(d,Math.abs(d.y)<
   return n>=5;}
 function unstuck(){if(!fp){toast('Unstuck works while you are walking around');return;}
   if(fp.dive){toast('Wait until you are through the window');return;}
-  if(fp.inRocket&&rkInside){const ri=rkInside;exitRocketQuiet();try{unmountEngine();unmountCabin();}catch(e){}$('engPanel').hidden=true;$('rhint').hidden=true;
+  if(fp.inRocket&&rkInside){const ri=rkInside;exitRocketQuiet();try{unmountEngine();unmountCabin();}catch(e){}$('rhint').hidden=true;
     fp.p.copy(ri.p);fp.y=ri.y;fp.tp=ri.tp0;camera.near=.1;camera.updateProjectionMatrix();}
   if(fp.board)try{boardOff();}catch(e){fp.board=0;}
   fp.sit=null;fp.roll=null;fp.emote=null;fp.flipT=null;fp.inRocket=0;
@@ -5419,7 +5405,7 @@ function sfx(k){try{const xp={chop:3,mine:3,built:8,craft:6}[k];if(xp&&typeof xp
   splashOut:()=>noise(.35,1400,.8,.25,'bandpass')})[k]?.();}catch(e){}}
 try{if(!localStorage.getItem(KEY+'-esc')){localStorage.setItem(KEY+'-esc','1');const escHint=()=>{if(!$('title').hidden||intro)return setTimeout(escHint,1500);toast('Press Esc for the menu: controls and settings');};setTimeout(escHint,4000);}}catch(e){}
 /* ---------- rocket storage: what survived the crash ---------- */
-const RITEMS={appleseed:['🌱','Apple tree seeds','From Earth. Plant one to grow an apple tree (needs 1 seed and 1 stick).'],birdseed:['🌻','Birdseed','Rocket fuel, believe it or not: the engine runs on birdseed. Load it from inside the rocket. Grow more with sunflowers, or dig with a hoe.'],
+const RITEMS={appleseed:['🌱','Apple tree seeds','From Earth. Plant one to grow an apple tree (needs 1 seed and 1 stick).'],birdseed:['🌻','Birdseed','The engine bird\'s favourite snack. She flies for free, she just likes to be asked nicely. Grow more with sunflowers, or dig with a hoe.'],
   fabricator:['🖨️','Fabricator (broken)','It could make anything, if it worked. Sparks a little when you shake it.'],computer:['💻','Computer','The ship\'s computer. It needs a power supply to start.']};
 const rinv=()=>{if(!profile.rinv){profile.rinv=(!state.visit&&state.rinv)||{appleseed:5,birdseed:10,fabricator:1,computer:1};}const S=profile.rinv;if(S.fuel){S.birdseed=(S.birdseed||0)+S.fuel*2;delete S.fuel;}if(!S.bs10){S.bs10=1;S.birdseed=Math.max(S.birdseed||0,10);}return S;};
 function openRinv(){if(!state)return;$('rinv').hidden=false;renderRinv();if(fp)try{document.exitPointerLock();}catch(e){}}
@@ -5865,10 +5851,14 @@ const ICON={sticks:'🥢',pebbles:'🪨',leaves:'🍃',rope:'🧶',axe:'🪓',pi
 const HOT_ORDER=['axe','pickaxe','spear','hoverboard','hoe','hammer','rope','food','appleseed','wood','stone','sticks','pebbles','leaves','birdseed','computer','fabricator'];
 if(!Array.isArray(profile.hot)||profile.hot.length!==6)profile.hot=[null,null,null,null,null,null];profile.hotSel=profile.hotSel||0;
 const heldItem=()=>{if(PET&&PET.carry)return null;/* your arms are full (12q5) */const k=profile.hot[profile.hotSel||0];return k&&(profile.res[k]||0)>0?k:null;};
-/* new things you pick up fill empty slots (tools first); used-up things leave their slot */
+/* tools you get go straight into an empty slot. Anything else stays in the bag (the user's rule): it only comes here when the bag has no room
+   left, or when you put it here yourself. Used-up things leave their slot */
+var HOT_TOOLS=new Set(['axe','pickaxe','drill','spear','hoverboard','hoe','hammer']);
+if(!profile.hotV){/* what the old rule had put here by itself goes back to the bag, once */profile.hotV=1;for(let i=0;i<6;i++)if(profile.hot[i]&&!HOT_TOOLS.has(profile.hot[i]))profile.hot[i]=null;}
+function bagHasRoom(){const o=profile.bag,r=profile.res;if(!Array.isArray(o)||o.length!==48)return true;let n=0;for(const k of o)if(k&&(r[k]||0)>0&&!profile.hot.includes(k))n++;return n<48;}
 function hotSync(){let ch=false;const h=profile.hot;for(let i=0;i<6;i++)if(h[i]&&h.indexOf(h[i])<i){h[i]=null;ch=true;}for(let i=0;i<6;i++)if(h[i]&&!((profile.res[h[i]]||0)>0)){h[i]=null;ch=true;}
-  for(const k of HOT_ORDER){if(!((profile.res[k]||0)>0)||h.includes(k)||(profile.hotSeen||[]).includes(k))continue;const i=h.indexOf(null);if(i<0)break;h[i]=k;ch=true;}
-  /* remember what you've already been offered, so emptying a slot by hand keeps it empty */
+  for(const k of HOT_ORDER){if(!((profile.res[k]||0)>0)||h.includes(k)||(profile.hotSeen||[]).includes(k))continue;if(!HOT_TOOLS.has(k)&&((profile.bag||[]).includes(k)||bagHasRoom()))continue;const i=h.indexOf(null);if(i<0)break;h[i]=k;ch=true;}
+  /* remember which tools you've already been given here, so emptying a slot by hand keeps it empty */
   profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0&&(h.includes(k)||(profile.hotSeen||[]).includes(k)));return ch;}
 let hotSig='';
 function renderHot(){hotSync();const r=profile.res,sig=JSON.stringify([profile.hot,profile.hotSel,profile.hot.map(k=>k&&r[k])]);if(sig===hotSig)return;hotSig=sig;
@@ -7130,8 +7120,6 @@ const ALS_LINES=['🌍💥','👽➡️🚀'];
 function alsCheck(){if(ALS||!profile.alienAsk||profile.alienAnswer)return;
   try{if(!fp||fp.inRocket||fp.dive||flight||dlg||intro||here()!=='home'||!$('rocket').hidden||!$('bigScr').hidden||!$('inv').hidden)return;}catch(e){return;}
   if(!alienP)return;ALS={t:0,phase:'walk',shown:-1};}
-/* whoever rescued him before the achievement was given out gets it now */
-{const t=setInterval(()=>{if(intro||!fp)return;clearInterval(t);if(profile.alienSaved)achieve('hero');},3000);}
 function alsUpdate(dt){alsCheck();document.body.classList.toggle('alscene',!!ALS);if(!ALS)return false;ALS.t+=dt;const S=ALS;
   if(!fp||flight){return true;}
   /* the player turns to look at the alien */
@@ -7271,14 +7259,14 @@ function rescueCam(F,dt){const X=F.R;X.t+=dt;const t=X.t,al=DEB.alien.o,U=al.use
   else if(X.step==='go'){/* off you go: the view swings away from the rock to open space and the engine roars */const a=sm(t/1.4);
     camera.position.addScaledVector(X.u,dt*(.5+t*t*3));shake(.05*a);look(X.A0.clone().addScaledVector(X.u,40).addScaledVector(X.out,30),Math.min(1,dt*1.5));
     if(t>1.6&&!X.done){X.done=1;rescueDone(F);}}}
-function rescueDone(F){profile.alienSaved=1;profile.alienMoved=0;saveProfile();setTimeout(()=>{try{achieve('hero');}catch(e){}},1200);try{xpGain(60);}catch(e){}rescueFlyHome(F);}
+function rescueDone(F){profile.alienSaved=1;profile.alienMoved=0;saveProfile();try{achieve('hero');}catch(e){}try{xpGain(60);}catch(e){}rescueFlyHome(F);}
 /* straight on to New Home: the debris trip becomes an ordinary flight from here, landing on New Home (14's flightCam/arrive).
    If New Home is where you set off from (no far copy of it to fly to), you just come back down there */
 function rescueFlyHome(F){let m=null;try{m=minis.get('nhome');if(!m){refreshMini();m=minis.get('nhome');}}catch(e){}
   rescueClean(F,true);
   if(!m||F.from==='nhome'){F.phase='back';F.bt=0;F.rescued=1;$('fade').style.opacity=1;return;}
   miniWhole(m);const dst=m.st,bay=rkparkBay(dst),landD=bay?bay.d:drySpot(dst,landNear('nhome',dst)||waterSpot(dst,null));
-  flight={t:0,dur:WORLDS.nhome?.dur||10,dest:'nhome',from:F.from,mini:m.g,eye:camera.position.clone(),up0:camera.up.clone(),landD,landF:bay?bay.f:null,bay,dst,boomWanted:false,rescued:1};
+  flight={t:0,dur:FLIGHT_SEC,dest:'nhome',from:F.from,mini:m.g,eye:camera.position.clone(),up0:camera.up.clone(),landD,landF:bay?bay.f:null,bay,dst,boomWanted:false,rescued:1};
   const rk=new THREE.Group(),rm=myRocket();rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
   const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];rk.visible=false;scene.add(rk);flight.rk=rk;
   $('flyCap').textContent='Taking him home to New Home…';try{rengSet(1,1.2);}catch(e){}}
@@ -7310,11 +7298,11 @@ function startDebrisFlight(){if(!rkInside)return;const eye=camera.position.clone
   const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');exitRocketQuiet();if(w)removeObj('items',w[0]);
   const C=posOf('home').clone(),side=new V3().crossVectors(C,new V3(0,1,0)).normalize();if(side.lengthSq()<1e-6)side.set(1,0,0);
   const view=C.clone().addScaledVector(C.clone().normalize(),-DEB.Rh*3.6).addScaledVector(side,DEB.Rh*1.2);
-  flight={debris:true,phase:'go',t:0,dur:9,eye,up0,C,view,wreck:w?w[0]:null,from:here(),dest:'home'};document.body.classList.add('flying');$('flyV').hidden=false;$('flyCap').textContent='Flying to the remains of Provisional Home…';
+  flightHold(true);flight={debris:true,phase:'go',t:0,dur:9,eye,up0,C,view,wreck:w?w[0]:null,from:here(),dest:'home'};document.body.classList.add('flying');$('flyV').hidden=false;$('flyCap').textContent='Flying to the remains of Provisional Home…';
   try{noise(2.5,180,.6,.5,'lowpass');tone(70,140,2.4,'sawtooth',.06);}catch(e){}}
 function debrisCam(F,dt){
-  if(F.phase==='go'){if(!F.path){const o0=keepOut(new V3(),R),o1={c:F.C.clone(),r:DEB.Rh*3.4};F.path=safePath(F.eye,F.view,[o0,o1],o0,null);}
-    F.t=Math.min(1,F.t+dt/F.dur);const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;
+  if(F.phase==='go'){if(!F.path){const o0=keepOut(new V3(),R),o1={c:F.C.clone(),r:DEB.Rh*3.4};F.path=safePath(F.eye,F.view,[o0,o1,...skyBalls(F.from,'home')],o0,null);F.L=F.path.getLength();}
+    F.t=Math.min(1,F.t+dt/F.dur);const k=flightK(F.t,F.L);
     const p=F.path.getPointAt(k);
     const look=new V3(0,0,0).lerp(F.C,Math.min(1,Math.max(0,(F.t-.15)/.5)));camera.position.copy(p);camera.up.copy(F.up0);camera.lookAt(look);
     if(F.t>=1){F.phase='hold';F.ht=0;$('flyCap').innerHTML='The remains of Provisional Home · '+(profile.alienSaved?'':rescueCan()?'the alien is still out there… ':(profile.level||0)<3?'the alien is still out there! A level 3 rocket, with room for two, could bring him back · ':'')+'<b>Press E to fly back</b>';}}
@@ -7325,7 +7313,7 @@ function debrisCam(F,dt){
     if(F.ht>7.2&&rescueCan()){F.phase='rescue';rescueStart(F);}}
   else if(F.phase==='rescue'){if(F.R)rescueCam(F,dt);}
   else if(F.phase==='back'){F.bt+=dt;if(F.bt>.7&&!F.done){F.done=1;debrisLand(F);}}}
-function debrisLand(F){flight=null;rescueClean(F);try{rengStop(.6);}catch(e){}document.body.classList.remove('flying');$('flyV').hidden=true;
+function debrisLand(F){flight=null;flightHold(false);rescueClean(F);try{rengStop(.6);}catch(e){}document.body.classList.remove('flying');$('flyV').hidden=true;
   let d=fp?fp.p.clone():new V3(0,1,0);if(F.wreck&&state.items[F.wreck]){rkparkMine(state);const rec=state.items[F.wreck];addObj('items',F.wreck,rec);d=new V3(...rec.p).normalize();}
   const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},200);try{lockPointer();}catch(e){}toast(F.rescued?'🎉 You brought the alien home! He\'s moved in on New Home, ready to help you build again':`Back on ${worldName(here())}`,true);}
@@ -7344,10 +7332,18 @@ function achVisit(id){profile.visited=profile.visited||{};if(!profile.visited[id
 const ACH_BY=Object.fromEntries(ACH.map(a=>[a.id,a]));
 function achGot(id){return!!(profile.ach&&profile.ach[id]);}
 function achieve(id){const A=ACH_BY[id];if(!A||achGot(id))return false;profile.ach=profile.ach||{};profile.ach[id]=Date.now();saveProfile();achPop(A);if(!$('achList').hidden)renderAch();return true;}
-/* the pop-up: slides in at the top, holds, slides away */
-function achPop(A){let el=$('achPop');if(!el){el=document.createElement('div');el.id='achPop';el.setAttribute('role','status');document.body.appendChild(el);}
-  el.innerHTML=`<i>${A.icon}</i><div><small>Achievement unlocked</small><b>${esc(A.name)}</b><span>${esc(A.desc)}</span></div>`;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
-  try{[523,659,784,1046,1318].forEach((f,i)=>tone(f,f,.16,'triangle',.06,i*.08));}catch(e){}clearTimeout(achPop.t);achPop.t=setTimeout(()=>el.classList.remove('on'),4800);}
+/* the pop-up: slides in at the top, holds, slides away. One at a time, and only when you can see it: during a flight, a scene, the title screen or
+   a black fade it waits (the timer runs only while something is waiting) */
+var ACHQ=[],ACH_IV=0,ACH_ON=false;
+function achPop(A){ACHQ.push(A);if(!ACH_IV)ACH_IV=setInterval(achNext,350);achNext();}
+function achNext(){if(!ACHQ.length&&!ACH_ON){clearInterval(ACH_IV);ACH_IV=0;return;}if(ACH_ON||!ACHQ.length)return;
+  try{if(intro||flight||dlg||!$('title').hidden||+($('fade').style.opacity||0)>.05||document.body.classList.contains('alscene'))return;}catch(e){return;}
+  const A=ACHQ.shift();let el=$('achPop');if(!el){el=document.createElement('div');el.id='achPop';el.setAttribute('role','status');document.body.appendChild(el);}
+  el.innerHTML=`<i>${A.icon}</i><div><small>Achievement unlocked</small><b>${esc(A.name)}</b><span>${esc(A.desc)}</span></div>`;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');ACH_ON=true;
+  try{[523,659,784,1046,1318].forEach((f,i)=>tone(f,f,.16,'triangle',.06,i*.08));}catch(e){}setTimeout(()=>{el.classList.remove('on');setTimeout(()=>{ACH_ON=false;},500);},4800);}
+/* the alien lives with you on New Home: then you saved him, however you got there (scene skipped, saved before the achievement existed). Looked at
+   once each time you come into a world (enterWorld, 04), never while you play */
+function heroCheck(){try{if(!achGot('hero')&&here()==='nhome'&&alienHere())achieve('hero');}catch(e){}}
 function renderAch(){const n=ACH.filter(a=>achGot(a.id)).length;
   $('achList').innerHTML=`<p class="mnote">${n} of ${ACH.length} unlocked</p>`+ACH.map(a=>{const got=achGot(a.id),when=got?new Date(profile.ach[a.id]).toLocaleDateString():'';
     return`<div class="ach${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div><b>${esc(a.name)}</b><span>${esc(a.desc)}</span>${got?`<small>Unlocked ${when}</small>`:''}</div></div>`;}).join('');}
@@ -7590,18 +7586,34 @@ function rkcSave(quiet){const L=RKC.L||{};for(const k of Object.keys(L))if(L[k]=
    until the way ahead is clear, and finally comes straight down onto where it lands. The corners are smoothed out */
 const keepOut=(c,R0)=>({c:c.clone(),r:R0*1.22+9,R0});
 function segHits(a,b,c,r){const ab=b.clone().sub(a),L2=ab.lengthSq();let t=L2>1e-9?c.clone().sub(a).dot(ab)/L2:0;t=Math.max(0,Math.min(1,t));return a.clone().addScaledVector(ab,t).distanceTo(c)<r;}
+/* everything else solid in the sky while you fly: the other worlds, the wreck of Provisional Home, the sun and the moon. They all hold
+   still during a flight (ORB.hold), so a path that is clear when you set off stays clear */
+function skyBalls(from,dest){const L=[];for(const id of['home',...Object.keys(WORLDS)]){if(id===from||id===dest)continue;if(id==='home'&&profile.homeBoom){L.push({c:posOf('home').clone(),r:(DEB.Rh||10)*3.6,R0:(DEB.Rh||10)*3.2});continue;}
+    const m=minis.get(id);if(m)L.push(keepOut(posOf(id),m.g.userData.R));}
+  L.push({c:sunBall.position.clone(),r:sunBall.scale.x*1.5+8,R0:sunBall.scale.x*1.2});L.push({c:moon.position.clone(),r:moon.scale.x*1.6+3,R0:moon.scale.x*1.15});return L;}
 /* A, B: start and end. onA, onB: the keep-out ball each one sits on (or null) */
 function safePath(A,B,obs,onA,onB){const lift=(P,o)=>o?o.c.clone().add(P.clone().sub(o.c).normalize().multiplyScalar(Math.max(P.distanceTo(o.c),o.r*1.08))):null;
   const A1=lift(A,onA),B1=lift(B,onB),pts=[A];if(A1)pts.push(A1);let cur=A1||A;const tgt=B1||B;
-  for(let n=0;n<4;n++){const o=obs.find(o=>segHits(cur,tgt,o.c,o.r));if(!o)break;
+  for(let n=0;n<8;n++){/* the first thing in the way */const ab=tgt.clone().sub(cur);let o=null,bt=9;for(const q of obs){if(!segHits(cur,tgt,q.c,q.r))continue;const t=q.c.clone().sub(cur).dot(ab)/Math.max(ab.lengthSq(),1e-6);if(t<bt){bt=t;o=q;}}if(!o)break;
     /* swing round this planet at a safe height, in the plane holding its centre, where we are and where we're going */
     const rr=Math.max(o.r*1.08,Math.min(cur.distanceTo(o.c),o.r*1.6)),d0=cur.clone().sub(o.c).normalize(),d1=tgt.clone().sub(o.c).normalize();
     let ax=new V3().crossVectors(d0,d1);if(ax.lengthSq()<1e-8)ax=new V3().crossVectors(d0,Math.abs(d0.y)<.9?new V3(0,1,0):new V3(1,0,0));ax.normalize();
-    const st=.14;let p=o.c.clone().addScaledVector(d0,rr);if(p.distanceTo(cur)>.5)pts.push(p);
-    for(let a=st;a<Math.PI*2;a+=st){p=o.c.clone().addScaledVector(d0.clone().applyAxisAngle(ax,a),rr);pts.push(p);if(!segHits(p,tgt,o.c,o.r))break;}cur=p;}
+    /* from further off: straight to the ball's edge (where the line touches it), not to the point nearest us */
+    const far=cur.distanceTo(o.c),st=.14;let a0=0;if(far>rr*1.02){a0=Math.acos(Math.min(1,rr/far));}else{const p0=o.c.clone().addScaledVector(d0,rr);if(p0.distanceTo(cur)>.5)pts.push(p0);}
+    let p=o.c.clone().addScaledVector(d0.clone().applyAxisAngle(ax,a0),rr);if(a0)pts.push(p);
+    for(let a=a0+st;a<Math.PI*2;a+=st){if(!segHits(p,tgt,o.c,o.r))break;p=o.c.clone().addScaledVector(d0.clone().applyAxisAngle(ax,a),rr);pts.push(p);}cur=p;}
   if(B1)pts.push(B1);pts.push(B);
   const clean=[pts[0]];for(const p of pts.slice(1))if(p.distanceTo(clean[clean.length-1])>.8)clean.push(p);if(clean.length<2)clean.push(B.clone());
-  return new THREE.CatmullRomCurve3(clean,false,'centripetal');}
+  return pathClear(new THREE.CatmullRomCurve3(clean,false,'centripetal'),obs,onA,onB);}
+/* the last word: walk the finished curve; wherever it still cuts into something, those points are pushed out and the curve smoothed again.
+   The two planets you fly between only count up to their own ground (the path starts and ends on it) */
+function pathClear(C,obs,onA,onB){C.arcLengthDivisions=800;const n=140,P=C.getSpacedPoints(n),hard=o=>o===onA||o===onB?o.R0*1.03+1.2:o.r*.97;let bad=false;
+  for(let it=0;it<10;it++){let hit=false;for(let i=3;i<=n-3;i++)for(const o of obs){const d=P[i].clone().sub(o.c),L=d.length(),r=hard(o);if(L<r){P[i].copy(o.c).addScaledVector(L>1e-4?d.divideScalar(L):new V3(0,1,0),r*1.015);hit=bad=true;}}
+    if(!hit)break;for(let i=2;i<n-1;i++)P[i].multiplyScalar(2).add(P[i-1]).add(P[i+1]).multiplyScalar(.25);}
+  if(!bad)return C;const Q=new THREE.CatmullRomCurve3(P.filter((_,i)=>i%2===0||i===n),false,'centripetal');Q.arcLengthDivisions=800;return Q;}
+/* how far along the path (0..1) after a share t of the flight. Every flight takes the same time (the user's rule), so a longer way means a faster
+   rocket: the first and last stretch are always the same gentle lift-off and landing, the rest is added as speed in between */
+function flightK(t,L){const L0=Math.min(L,70),t2=t*t,t3=t2*t;return(L0*(3*t2-2*t3)+(L-L0)*(10*t3-15*t2*t2+6*t3*t2))/Math.max(L,1e-3);}
 /* keep a camera outside every planet: anything inside one is pushed back out to just above its ground */
 function camOutside(p,planets){for(const[c,r]of planets){const d=p.clone().sub(c),L=d.length();if(L<r)p.copy(c).addScaledVector(L>1e-6?d.divideScalar(L):new V3(0,1,0),r);}return p;}
 /* ---------- first-person hands: the player's own Blender model (blender/userhands/hands.fbx → prep.py) ----------
@@ -11604,7 +11616,8 @@ var ORB_REB=.35,ORB_SPIN={home:360,pip:420,noir:540,store:1500,nhome:480,sparta:
    that two worlds are never close (gap ORB_GAP between their surfaces even when lined up), all in one flat plane.
    ORB_R: rough world radii. The innermost goes round in ORB_T0 seconds; the others take longer (period ∝ ring radius^1.5) */
 var ORB_ORDER=['home','pip','nhome','noir','mining','sparta','store','maze'],ORB_R={home:10,pip:12,nhome:40,noir:25,mining:70,sparta:250,store:150,maze:100},ORB_R0=170,ORB_GAP=100,ORB_T0=420;
-function orbNow(){return Date.now()/1000;}
+/* during a flight everything holds still (ORB.hold), so nothing drifts into the rocket's way */
+function orbNow(){return ORB.hold||Date.now()/1000;}
 function orbBase(id){if(id==='home')return new V3(0,0,0);const W=WORLDS[id];return W&&W.pos?W.pos:null;}
 function orbAll(){const key=ORB_ORDER.map(id=>orbBase(id)?id:'-').join('|');if(ORB.list&&ORB.key===key)return ORB.list;
   const L={};let r=ORB_R0,prev=null;ORB_ORDER.forEach((id,i)=>{if(prev)r+=ORB_R[prev]+ORB_R[id]+ORB_GAP;prev=id;if(!orbBase(id))return;/* New Home's ring is kept even before it exists, so the outer rings never move */
@@ -13156,13 +13169,23 @@ function* miniContent(st,face,cull,out){const Rf=(st.size||20)/2,keep=o=>{if(!cu
 /* run fn as if the far-off world st were the one you're on (its size, its state, its lots) */
 function miniCtx(st,lf,fn){const sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};try{R=(st.size||20)/2;state=st;cutaway=false;showAll=true;LF.clear();for(const[k,v]of lf)LF.set(k,v);return fn();}
   finally{R=sv.R;state=sv.state;cutaway=sv.cut;showAll=sv.show;LF.clear();for(const[k,v]of sv.LFe)LF.set(k,v);}}
+/* the lots on a far-off copy: their paved tops and stone edges, a few meshes for all of them. Lots with something built on them lie flat, as they
+   really do, and the planet's ground is pressed down under them (built: at most the 24 its shader has room for); the others follow the
+   planet's curve just above its ground. Without them the pressed-down ground was a hole you could see through from another planet */
+function miniLots(st,built){const th=st.theme||'earth',top=[],side=[],Rm=R+.07;for(const[id,F]of LF){const s=slab(F,.015,FSIDE[th]||FSIDE.earth,FOUND[th]||FOUND.earth),flat=built.has(id);
+    s.children.forEach((o,i)=>{const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry,q=new THREE.BufferGeometry(),P=g.attributes.position;for(const k of['position','normal','uv'])if(g.attributes[k])q.setAttribute(k,g.attributes[k]);
+      if(!flat)for(let j=0;j<P.count;j++){const x=P.getX(j),y=P.getY(j),z=P.getZ(j),r=Math.hypot(x,y,z);if(r<Rm&&(i===0||r>R-.05))P.setXYZ(j,x*Rm/r,y*Rm/r,z*Rm/r);}
+      if(!q.attributes.normal)q.computeVertexNormals();if(!q.attributes.uv)q.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.count*2),2));(i===0?top:side).push(q);});}
+  const g=new THREE.Group();for(const[L,m]of[[top,FOUND[th]||FOUND.earth],[side,FSIDE[th]||FSIDE.earth]])if(L.length){const G=mergeGeometries(L);if(G)g.add(new THREE.Mesh(G,m));}return g;}
 function buildMini(st,cull=true,face=MINI_UP){const g=new THREE.Group(),sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};const Rf=(st.size||20)/2,anims=[];
   try{R=Rf;state=st;cutaway=false;showAll=true;LF.clear();for(const[id,rec]of Object.entries(st.lots||{}))LF.set(id,prepLot(rec));
+    const built=new Set();for(const G of[st.floors,st.walls])for(const r of Object.values(G||{}))if(r.lot&&LF.has(r.lot)&&built.size<24)built.add(r.lot);
     /* the same ground and water shading as the real planet, with this world's lakes and lots: what you see from afar is what you land on */
     const U2=THREE.UniformsUtils.clone(WU);for(const k in WU){const v=WU[k].value;if(v&&v.isTexture)U2[k].value=v;else if(Array.isArray(v))U2[k].value=v.map(x=>x&&x.clone?x.clone():x);}U2.uShOn={value:0};U2.uLmN={value:0};U2.uShMap={value:null};U2.uDry={value:st.sparta?1:0};U2.uMine={value:st.mine?1:0};if(st.mine)mineUpload(st,U2,Rf);else{U2.uHN.value=0;U2.uTN.value=0;}
-    const realU=planetMat.uniforms,fsE=[...fillShapes];fillShapes.clear();planetMat.uniforms=U2;try{uploadWater();uploadLots();}finally{planetMat.uniforms=realU;for(const[k,v]of fsE)fillShapes.set(k,v);}
+    const realU=planetMat.uniforms,fsE=[...fillShapes];fillShapes.clear();planetMat.uniforms=U2;LOT_PICK=[...built].map(id=>LF.get(id));try{uploadWater();uploadLots();}finally{LOT_PICK=null;planetMat.uniforms=realU;for(const[k,v]of fsE)fillShapes.set(k,v);}
     U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;U2.uDesert.value=st.theme==='desert'?1:0;const pm=planetMat.clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;const geo=planetGeo(Rf);
     g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;
+    if(LF.size)try{g.add(miniLots(st,built));}catch(e){console.warn('lots',e);}
     if(st.sky)try{g.add(skyGroup(st.sky,Rf,false,true,st.items));}catch(e){console.warn('sky',e);}/* the city planet's skyline, plain from afar (all round: it's cheap, and the planet turns) */
     if(st.maze)try{g.add(mzMini(st,Rf));}catch(e){console.warn('maze walls',e);}   /* the maze's walls, all round */
     g.userData.lf=[...LF];const out={g:new THREE.Group(),anims};for(const _ of miniContent(st,face,cull,out));g.add(out.g);g.userData.cont=out.g;g.userData.face=face.clone();
@@ -13310,10 +13333,10 @@ function miniWhole(m){if(!m.g.userData.culled)return;const old=m.g,g=buildMini(m
   if(m.npc){old.remove(m.npc.g);g.add(m.npc.g);}scene.remove(old);scene.add(g);m.g=g;m.sph=null;m.layered=0;}
 /* ---- friend list ---- */
 function toggleFriends(){const el=$('friends');if(!el.hidden){el.hidden=true;canvas.focus();return;}renderFriends();el.hidden=false;if(fp)try{document.exitPointerLock();}catch(e){}}
-function renderFriends(){const P=npcPose(12),lv=profile.level,bs=(profile.res.birdseed||0)+(rinv().birdseed||0),cur=here();
+function renderFriends(){const P=npcPose(12),lv=profile.level,cur=here();
   $('frBody').innerHTML=`<div class="fr"><div class="av">${FRIEND.emoji}</div><div><b>${FRIEND.name}</b> · ${FRIEND.planet}<div class="on">● online · ${P.act||'out and about'}</div>
    <p>${cur==='pip'?`You're on ${FRIEND.name}'s planet. Haul your rocket ashore with a rope, then climb in to fly on.`:`${FRIEND.name}'s planet hangs in your sky. Place a 🔭 Telescope (Home tab) and click it to watch it live.`}</p>
-   ${cur==='pip'?'':`<p>🚀 To visit: rocket level 1 (${lv>=1?'✓':'not yet'}) and 1 birdseed per trip (you have ${bs}). Climb into your rocket, choose ${FRIEND.planet} and feed the engine.</p>`}</div></div>
+   ${cur==='pip'?'':`<p>🚀 To visit: rocket level 1 (${lv>=1?'✓':'not yet'}). Climb into your rocket, choose ${FRIEND.planet} and sit down in the pilot\'s chair.</p>`}</div></div>
    <p style="margin-top:12px">Further out there's a black-and-white world called Inkwell (unlock it on the rocket screen). More friends will appear here once multiplayer arrives.</p>`;}
 $('frX').onclick=()=>{$('friends').hidden=true;canvas.focus();};$('bFriends').onclick=toggleFriends;
 /* ---- the telescope ---- */
@@ -13349,6 +13372,10 @@ function drySpot(st,near){const keep=R;R=(st.size||20)/2;try{const W=st.water||{
     return c0;}finally{R=keep;}}
 /* ---- flying: first person from the rocket, this world shrinking behind, the next one growing ahead ---- */
 let flight=null;
+/* every flight takes this long, however far the world is (the user's rule) */
+var FLIGHT_SEC=15;
+/* the sky stands still while you fly: worlds on their orbits, sun and moon */
+function flightHold(on){ORB.hold=on?Date.now()/1000:0;window.ORB_FLY=on?performance.now()/1000:0;}
 /* start getting the destination ready the moment you launch: its planet mesh, its models and its shaders, in small steps so this world keeps running smoothly */
 function prepareDest(id){const dst=minis.get(id)?.st||loadWorld(id);if(!dst)return;planetGeo((dst.size||20)/2);if(!minis.has(id))refreshMini();
   const types=[...new Set(Object.values(dst.items||{}).map(x=>x.type))].filter(t=>ITEM_BY[t]);let i=0;
@@ -13357,7 +13384,7 @@ function openFlight(id){id=id||(here()==='home'?'pip':'home');const W=WORLDS[id]
 function landNear(id,dst){if(id==='home'){const w=Object.values(dst.items).find(x=>x.type==='wreck');return w?new V3(...w.p):null;}return dst.landing?new V3(...dst.landing):null;}
 function startFlight(dest){if(dest==='home'&&profile.homeBoom)return startDebrisFlight();let m=minis.get(dest);if(!m&&rkInside){refreshMini();m=minis.get(dest);}if(!m||!rkInside)return toast('Could not find the way');miniWhole(m);const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
   const bay=dest==='sparta'||dest==='maze'?null:rkparkBay(dst),landD=bay?bay.d:drySpot(dst,landNear(dest,dst)||waterSpot(dst,null));   /* a rocket parking lot there: the first free bay */
-  exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flight={t:0,dur:WORLDS[dest]?.dur||WORLDS[here()]?.dur||10,dest,from:here(),mini:m.g,eye,up0,landD,landF:bay?bay.f:null,bay,dst,boomWanted:boomWanted(dest)};
+  exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flightHold(true);flight={t:0,dur:FLIGHT_SEC,dest,from:here(),mini:m.g,eye,up0,landD,landF:bay?bay.f:null,bay,dst,boomWanted:boomWanted(dest)};
   {const rk=new THREE.Group(),rm=myRocket();rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
    const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];scene.add(rk);flight.rk=rk;}document.body.classList.add('flying');$('flyV').hidden=false;
   $('flyCap').textContent=dest==='home'?'Heading back to Provisional Home…':`Flying to ${worldName(dest)}…`;try{rengIgnite();rengSet(1,1.2);}catch(e){}}
@@ -13369,9 +13396,9 @@ function flightCam(dt){const F=flight,M=F.mini;if(F.debris){debrisCam(F,dt);retu
   if(F.boom&&!F.boom.go){boomStep(F,dt);return;}if(F.boom)boomBits(dt,R);
   M.updateMatrixWorld(true);const Rf=M.userData.R,landW=M.localToWorld(F.landD.clone().multiplyScalar(Rf+.8)),landUp=landW.clone().sub(M.position).normalize();
   /* the route: straight up off this planet, round it if the other one is behind it, then straight down onto the landing spot (12l) */
-  if(!F.path){const o0=keepOut(new V3(),R),o1=keepOut(M.position,Rf);F.path=safePath(F.eye,landW,[o0,o1],o0,o1);F.plan=[[new V3(),R+1.5],[M.position.clone(),Rf+1.5]];
-    const L=F.path.getLength();F.dur=Math.max(F.dur,Math.min(F.dur*2,L/28));/* Warp cruise (12zs) */if(skillHas('e4'))F.dur*=.5;}
-  F.t=Math.min(1,F.t+dt/F.dur);/* the engine: full power lifting off, eased back cruising, a landing burn coming in */try{rengSet(F.t<.15?1:F.t<.25?1-(F.t-.15)*3.5:F.t<.78?.65:F.t<.86?.65+(F.t-.78)*3.5:.93,.4);}catch(e){}const k=F.t<.5?2*F.t*F.t:1-Math.pow(-2*F.t+2,2)/2;
+  if(!F.path){const o0=keepOut(new V3(),R),o1=keepOut(M.position,Rf),sky=skyBalls(F.from,F.dest);F.path=safePath(F.eye,landW,[o0,o1,...sky],o0,o1);F.plan=[[new V3(),R+1.5],[M.position.clone(),Rf+1.5],...sky.map(o=>[o.c,o.R0*1.02+1.5])];
+    F.L=F.path.getLength();F.dur=FLIGHT_SEC;/* Warp cruise (12zs) */if(skillHas('e4'))F.dur*=.5;}
+  F.t=Math.min(1,F.t+dt/F.dur);/* the engine: full power lifting off, eased back cruising, a landing burn coming in */try{rengSet(F.t<.15?1:F.t<.25?1-(F.t-.15)*3.5:F.t<.78?.65:F.t<.86?.65+(F.t-.78)*3.5:.93,.4);}catch(e){}const k=flightK(F.t,F.L);
   const p=F.path.getPointAt(k);
   const lookHome=new V3(0,0,0),lookTo=landW.clone().addScaledVector(landUp,-2),w=Math.min(1,Math.max(0,(F.t-.18)/.4)),look=lookHome.clone().lerp(M.position,w).lerp(lookTo,Math.max(0,(F.t-.75)/.25));
   const up=F.up0.clone().lerp(landUp,Math.min(1,Math.max(0,(F.t-.3)/.6))).normalize(),sh=(1-Math.abs(F.t*2-1))*.08;
@@ -13384,7 +13411,7 @@ function flightCam(dt){const F=flight,M=F.mini;if(F.debris){debrisCam(F,dt);retu
   else{camera.position.copy(p).add(new V3((Math.random()-.5)*sh,(Math.random()-.5)*sh,(Math.random()-.5)*sh));camera.up.copy(up);camera.lookAt(look);}
   if(F.boomEnd&&F.boomEnd.t<1.6){F.boomEnd.t+=dt;const k=Math.min(1,F.boomEnd.t/1.6),e=k*k*(3-2*k);camera.position.lerpVectors(F.boomEnd.from,camera.position,e);}
   if(F.t>.93&&!F.fade){F.fade=1;$('fade').style.opacity=1;}if(F.t>=1)arrive();}
-function arrive(){const F=flight;flight=null;tripAdd(F.dest);try{rengStop(.9);}catch(e){}if(F.rk)scene.remove(F.rk);if(F.boom)boomCleanup();document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();
+function arrive(){const F=flight;flight=null;flightHold(false);tripAdd(F.dest);try{rengStop(.9);}catch(e){}if(F.rk)scene.remove(F.rk);if(F.boom)boomCleanup();document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();
   /* leave where we were */
   if(F.from==='home'){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){w[1].away=1;}homeSlot=active;flush();}
   else{const st=state,key=WORLDS[F.from].key;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];delete st.visit;if(F.from==='nhome'){st.savedAt=Date.now();pushNewHome(st);}try{localStorage.setItem(key,JSON.stringify(st));}catch(e){}}
@@ -13515,8 +13542,7 @@ function drawScan(sweep){const cv=$('scanPrev');if(!cv)return;const x=cv.getCont
   const sh=x.createRadialGradient(c-rad*.4,c-rad*.45,rad*.2,c,c,rad*1.05);sh.addColorStop(0,'rgba(255,255,255,.18)');sh.addColorStop(.7,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.45)');x.fillStyle=sh;x.fillRect(0,0,W,W);x.restore();
   if(sweep!=null){x.save();x.translate(c,c);x.rotate(sweep);const sg=x.createLinearGradient(0,0,c,0);sg.addColorStop(0,'rgba(64,224,160,.55)');sg.addColorStop(1,'rgba(64,224,160,0)');
     x.fillStyle=sg;x.beginPath();x.moveTo(0,0);x.arc(0,0,c*.98,-.5,0);x.closePath();x.fill();x.restore();}}
-function runScan(){const go=$('scanGo');if(!go||go.disabled)return;const name=(SCAN.name||'').trim()||'New Home',fuel=(profile.engSeed||0)+(profile.res.birdseed||0)+(rinv().birdseed||0);
-  if(!fuel){$('scanMsg').textContent='The bird needs birdseed to fly';return;}
+function runScan(){const go=$('scanGo');if(!go||go.disabled)return;const name=(SCAN.name||'').trim()||'New Home';
   go.disabled=true;$('scanMsg').textContent='Scanning…';const t0=performance.now();try{tone(300,900,1.4,'sine',.05);}catch(e){}
   const step=()=>{const t=(performance.now()-t0)/1000;drawScan(t*5);
     if(t<1.8){SCAN.anim=requestAnimationFrame(step);return;}SCAN.anim=0;

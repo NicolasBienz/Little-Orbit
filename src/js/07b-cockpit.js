@@ -110,7 +110,7 @@ const RI_OBS=[[[0,-.10,.55],[1.28,.62,.50],[1.67,-.22,.36],[-1.73,.28,.42],[.30,
 function riCollide(x,z){const L=RI_OBS[RI.deck];for(let i=0;i<4;i++){for(const[a,b,r]of L){const dx=x-a,dz=z-b,d=Math.hypot(dx,dz);if(d<r&&d>1e-4){x=a+dx/d*r;z=b+dz/d*r;}}
     if(RI.two&&!RI.deck){const dx=x+1.15,dz=z+1.15,d=Math.hypot(dx,dz);if(d<.36){x=-1.15+dx/d*.36;z=-1.15+dz/d*.36;}}if(!RI.fixed&&!RI.deck){const dx=x+.62,dz=z+1.18,d=Math.hypot(dx,dz);if(d<.36){x=-.62+dx/d*.36;z=-1.18+dz/d*.36;}}
     const d=Math.hypot(x,z);if(d>1.62){x*=1.62/d;z*=1.62/d;}const F=RI.deck?.86:.60;if(z>F)z=F;}return[x,z];}
-function riBusy(){return !rkInside||rkInside.out||!!RI.tr||!!ENG.cine||!!flight||!$('bigScr').hidden||!$('engPanel').hidden||!$('rocket').hidden||!$('menuWrap').hidden;}
+function riBusy(){return !rkInside||rkInside.out||!!RI.tr||!!ENG.cine||!!flight||!$('bigScr').hidden||!$('rocket').hidden||!$('menuWrap').hidden;}
 function riStep(dt,fw,st){RI.mv*=Math.pow(.02,dt);if(!RI.on||riBusy())return;if(RI.seat){if(fw||st)riStand();return;}if(!fw&&!st)return;
   const y=rkInside.yaw||0,s=(keys.has('ShiftLeft')||keys.has('ShiftRight')?3.1:2.0)*dt/Math.hypot(fw,st),[x,z]=riCollide(RI.x+(Math.sin(y)*fw-Math.cos(y)*st)*s,RI.z+(Math.cos(y)*fw+Math.sin(y)*st)*s),d=Math.hypot(x-RI.x,z-RI.z);RI.x=x;RI.z=z;
   RI.mv=Math.min(1,d/Math.max(dt,1e-3)/2);const b0=Math.floor(RI.bob/Math.PI);RI.bob+=d*4.3;if(Math.floor(RI.bob/Math.PI)!==b0){RI.sw=(RI.sw||0)+.05;try{sample('impact-light-soft',{rate:(RI.deck?.62:.95)+Math.random()*.12,g:.16});}catch(e){}}}
@@ -145,13 +145,13 @@ function rkClimb(){if(!RI.two||RI.tr||!rkInside||rkInside.out||ENG.cine||RI.seat
 function riTargets(){const L=[];if(!RI.deck){L.push(['chair',new V3(0,.78,-.12),.52,1.75],['engine',new V3(1.28,.34,.60),.36,1.7],['window',RI_WIN,.60,2.5],['horn',new V3(-1.09,.78,1.13),.085,1.45]);if(RI.two)L.push(['ladder',new V3(-1.15,1.5,-1.15),.5,1.6]);}
   else L.push(['chair2',new V3(0,RI_UPY+.78,.16),.52,1.75],['down',new V3(-1.02,RI_UPY+.05,-1.02),.45,2.1]);return L;}
 function riTarget(eye,dir){if(RI.seat||riBusy())return null;let best=null,bs=1e9;for(const[id,p,r,far]of riTargets()){const v=p.clone().sub(eye),d=v.length();if(d>far+(id==='ladder'?1:0)&&Math.hypot(v.x,v.z)>far)continue;const a=Math.acos(Math.max(-1,Math.min(1,v.dot(dir)/d))),lim=Math.atan(r/d)+.05;if(a<lim){const s=a/lim+(id==='horn'?-1:0);if(s<bs){bs=s;best=id;}}}return best;}
-const RI_SAY={chair:()=>RI.dest?`Sit down and launch to ${worldName(RI.dest)}`:'Sit down',chair2:()=>'Sit down',engine:()=>'Birdseed for the engine',window:()=>'Climb out',ladder:()=>'Climb up',down:()=>'Climb down',horn:()=>'Honk!'};
+const RI_SAY={chair:()=>RI.dest?`Sit down and launch to ${worldName(RI.dest)}`:'Sit down',chair2:()=>'Sit down',engine:()=>'Say hi to the engine bird',window:()=>'Climb out',ladder:()=>'Climb up',down:()=>'Climb down',horn:()=>'Honk!'};
 const RI_MOUSE=b=>`<svg viewBox="0 0 22 30" width="17" height="23" aria-hidden="true"><rect x="2" y="2" width="18" height="26" rx="9" fill="#fff" stroke="#14112b" stroke-width="2.4"/><path d="${b?'M11 2 h0 a9 9 0 0 1 9 9 v2 h-9 z':'M11 2 h0 a9 9 0 0 0 -9 9 v2 h9 z'}" fill="#ff5a4a" stroke="#14112b" stroke-width="2"/><path d="M11 3 V13 M2 13 H20" stroke="#14112b" stroke-width="2"/></svg>`;
 function riHint(){const el=$('rhint');let h='';if(!riBusy()){if(CK.over)h=(CK.hover&&CK.hover!=='x'?`${RI_MOUSE(0)} ${CK.hover==='repair'?'Repairs':CK.hover==='dest'?'Cancel':'Fly there'} &nbsp; `:'')+(profile.level>=1?`${RI_MOUSE(1)} All worlds`:'');else if(RI.tgt)h=`<kbd>E</kbd> ${RI_SAY[RI.tgt]()}`;else if(RI.seat&&(RI.t-(RI.satT||0))<0)h='';}
   if(h!==RI.hint){RI.hint=h;el.innerHTML=h;el.hidden=!h;}}
 /* E, or a click on the thing itself */
 function riUse(){if(!RI.on||riBusy())return false;if(RI.seat){riStand();return true;}switch(RI.tgt){
-  case'chair':riSit('pilot');return true;case'chair2':riSit('pass');return true;case'ladder':case'down':rkClimb();return true;case'engine':openEngine();return true;case'window':exitRocket();return true;
+  case'chair':riSit('pilot');return true;case'chair2':riSit('pass');return true;case'ladder':case'down':rkClimb();return true;case'engine':engPet();return true;case'window':exitRocket();return true;
   case'horn':RI.horn=0;RI.sw=.6;try{for(const[f,a]of[[311,0],[415,0],[311,.32],[415,.32]])tone(f,f*.985,.24,'sawtooth',.07,a);}catch(e){}return true;}return false;}
 /* ---- the camera while you're inside (called from updateCamera) ---- */
 function rocketCam(dt){const m=rkInside.mdl,R0=rkInside,up=m.localToWorld(new V3(0,1,0)).sub(m.localToWorld(new V3())).normalize();dt=Math.min(.05,dt||.016);
@@ -159,7 +159,7 @@ function rocketCam(dt){const m=rkInside.mdl,R0=rkInside,up=m.localToWorld(new V3
   if(out!==R0.out){R0.out=out;R0.o.traverse(o=>{if(o.userData.hidIn!=null)o.visible=out?o.userData.hidIn:false;});camera.fov=out?50:64;camera.updateProjectionMatrix();}
   cabinUpdate(m);
   if(out){/* outside: orbit the rocket */const c=m.localToWorld(new V3(0,.75,0)),yw=R0.oyaw||0,pt=R0.opit||0;camera.position.copy(m.localToWorld(new V3(Math.sin(yw)*5.5,2+pt*6,Math.cos(yw)*5.5)));camera.up.copy(up);camera.lookAt(c);riHint();return;}
-  if(ENG.cine){const c=engineUpdate();if(c){camera.position.copy(c.pos);camera.up.copy(up);camera.lookAt(c.look);riHint();return;}if(!rkInside)return;}
+  engPetTick();if(ENG.cine){const c=engineUpdate();if(c){camera.position.copy(c.pos);camera.up.copy(up);camera.lookAt(c.look);riHint();return;}if(!rkInside)return;}
   let E,yw,pt;if(RI.tr){const T=RI.tr,k0=T.t/T.dur;T.t+=dt;const k=Math.min(1,T.t/T.dur),o=T.fn(k);if(T.snd)for(const[a,f]of T.snd)if(k0<a&&k>=a)f();E=o.p;yw=o.yaw;pt=o.pitch;if(k>=1){RI.tr=null;R0.yaw=yw;R0.pitch=pt;T.end&&T.end();if(!rkInside)return;}}
   else{E=riEyeNow();yw=R0.yaw||0;pt=R0.pitch||0;}
   RI.eye.copy(E);const d=new V3(Math.sin(yw)*Math.cos(pt),Math.sin(pt),Math.cos(yw)*Math.cos(pt));RI.dir=d;
@@ -182,8 +182,8 @@ function mountScreen(mdl){if(!CK.cv){CK.cv=document.createElement('canvas');CK.c
   const scr=new THREE.Mesh(new THREE.PlaneGeometry(CK_SW,CK_SH),M);g.add(scr);RI.mroot.add(g);RI.mroot.matrix.copy(mdl.matrixWorld);RI.mroot.updateMatrixWorld(true);CK.g=g;CK.scr=scr;CK.over=false;CK.hover=null;try{document.fonts.load('700 40px Fredoka').then(()=>renderCock());}catch(e){}}
 function unmountScreen(){if(CK.g){CK.g.removeFromParent();CK.scr.material.dispose();CK.scr.geometry.dispose();CK.g=null;CK.scr=null;}CK.over=false;}
 /* what a world's row says, and whether you can fly there */
-function worldRow(id){const L=profile.level,req=id==='home'?0:WORLDS[id]?.req||1,fuel=(profile.engSeed||0)+(profile.res.birdseed||0)+(rinv().birdseed||0);
-  if(id===here())return{ok:false,note:"You're here"};if((id==='noir'||id==='sparta'||id==='maze'||id==='mining')&&!storyOpen(id))return{ok:false,note:'Locked'};if(L<1)return{ok:false,note:'Repair the rocket first'};if(L<req)return{ok:false,note:`Needs rocket level ${req}`};if(!fuel&&!isFriendWorld(id))return{ok:false,note:'No birdseed'};return{ok:true,note:'Fly ▶'};}
+function worldRow(id){const L=profile.level,req=id==='home'?0:WORLDS[id]?.req||1;
+  if(id===here())return{ok:false,note:"You're here"};if((id==='noir'||id==='sparta'||id==='maze'||id==='mining')&&!storyOpen(id))return{ok:false,note:'Locked'};if(L<1)return{ok:false,note:'Repair the rocket first'};if(L<req)return{ok:false,note:`Needs rocket level ${req}`};return{ok:true,note:'Fly ▶'};}
 const WORLD_DOT={home:['#5fd068','#2e8a3a'],pip:['#6aa8ff','#2f5fb8'],noir:['#f2f2f2','#222222'],nhome:['#ffd26a','#c9742a'],store:['#ffb35a','#ff3fb8'],sparta:['#e0b070','#7a4a22'],maze:['#a8b89a','#4a3a5a'],mining:['#c8a07a','#4a3a30']};
 /* ---- Recent worlds: your last 20 trips (profile.trips, filled in arrive, 14), the most visited first; places you can fly to but
    haven't been lately fill the rest of the four rows ---- */
@@ -198,14 +198,13 @@ function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d')
   x.strokeStyle='rgba(110,200,230,.06)';x.lineWidth=2;for(let i=40;i<W;i+=48){x.beginPath();x.moveTo(i,0);x.lineTo(i,H);x.stroke();}for(let i=24;i<H;i+=48){x.beginPath();x.moveTo(0,i);x.lineTo(W,i);x.stroke();}
   let sd=5;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<90;i++){x.fillStyle=`rgba(255,255,255,${.12+rnd()*.35})`;x.beginPath();x.arc(rnd()*W,rnd()*H,rnd()*2+.6,0,7);x.fill();}
   const PNL='rgba(9,24,46,.78)',LN='#2f9fb0',INK='#081426';
-  /* the top bar: the ship's name, where you are, birdseed, level */
+  /* the top bar: the ship's name, where you are, level */
   rr(28,24,W-56,92,26,PNL,LN,4);{const cx=82,cy=70,g=x.createRadialGradient(cx-9,cy-10,3,cx,cy,28);g.addColorStop(0,'#ffe9a0');g.addColorStop(1,'#e8862a');x.fillStyle=g;x.beginPath();x.arc(cx,cy,25,0,7);x.fill();x.strokeStyle=INK;x.lineWidth=4;x.stroke();x.strokeStyle='#7ff6ff';x.lineWidth=6;x.beginPath();x.ellipse(cx,cy,42,11,-.32,.25,Math.PI-.05);x.stroke();}
   tx('LITTLE ORBIT',138,58,F(700,38),'#ffffff');tx('flight computer',139,92,F(500,22),'#7fd6e0');
   const chip=(X,w,ic,s,c)=>{rr(X,42,w,56,28,'rgba(127,246,255,.08)','rgba(127,246,255,.35)',3);ic(X+32,70);tx(s,X+58,71,F(700,30),c||'#ffffff');};
-  const seed=(profile.engSeed||0)+(profile.res.birdseed||0)+(rinv().birdseed||0),sTxt=stackTxt(seed);
-  const drop=(X,Y)=>{x.fillStyle='#ffc83a';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.ellipse(X,Y,9,15,.5,0,7);x.fill();x.stroke();x.beginPath();x.moveTo(X-4,Y-7);x.lineTo(X+4,Y+8);x.stroke();},rk=(X,Y)=>{x.save();x.translate(X,Y);x.rotate(.5);x.fillStyle='#ff5a4a';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.moveTo(-9,4);x.lineTo(-15,15);x.lineTo(15,15);x.lineTo(9,4);x.fill();x.stroke();x.fillStyle='#fff';x.beginPath();x.moveTo(0,-20);x.quadraticCurveTo(12,-6,9,13);x.lineTo(-9,13);x.quadraticCurveTo(-12,-6,0,-20);x.fill();x.stroke();x.fillStyle='#4fb8ff';x.beginPath();x.arc(0,-3,4.5,0,7);x.fill();x.stroke();x.restore();},
+  const rk=(X,Y)=>{x.save();x.translate(X,Y);x.rotate(.5);x.fillStyle='#ff5a4a';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.moveTo(-9,4);x.lineTo(-15,15);x.lineTo(15,15);x.lineTo(9,4);x.fill();x.stroke();x.fillStyle='#fff';x.beginPath();x.moveTo(0,-20);x.quadraticCurveTo(12,-6,9,13);x.lineTo(-9,13);x.quadraticCurveTo(-12,-6,0,-20);x.fill();x.stroke();x.fillStyle='#4fb8ff';x.beginPath();x.arc(0,-3,4.5,0,7);x.fill();x.stroke();x.restore();},
     pin=(X,Y)=>{x.fillStyle='#ff5a4a';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.moveTo(X,Y+17);x.quadraticCurveTo(X-14,Y-1,X-11,Y-8);x.arc(X,Y-7,11.5,Math.PI,0);x.quadraticCurveTo(X+14,Y-1,X,Y+17);x.fill();x.stroke();x.fillStyle='#fff';x.beginPath();x.arc(X,Y-7,4.5,0,7);x.fill();};
-  {x.font=F(700,30);const w3=x.measureText('LV '+profile.level).width+84,w2=x.measureText(sTxt).width+84;let X=W-52-w3;chip(X,w3,rk,'LV '+profile.level,'#ffffff');X-=w2+14;chip(X,w2,drop,sTxt,seed?'#ffe08a':'#ff8a6a');const nm=worldName(here());const w1=Math.min(X-14-420,x.measureText(nm).width+88);if(w1>150){rr(X-14-w1,42,w1,56,28,'rgba(255,90,74,.12)','rgba(255,120,100,.5)',3);pin(X-14-w1+32,70);tx(nm,X-14-w1+58,71,F(700,30),'#ffd2c8','left',w1-78);}}
+  {x.font=F(700,30);const w3=x.measureText('LV '+profile.level).width+84,w2=0;let X=W-52-w3;chip(X,w3,rk,'LV '+profile.level,'#ffffff');X-=w2;const nm=worldName(here());const w1=Math.min(X-14-420,x.measureText(nm).width+88);if(w1>150){rr(X-14-w1,42,w1,56,28,'rgba(255,90,74,.12)','rgba(255,120,100,.5)',3);pin(X-14-w1+32,70);tx(nm,X-14-w1+58,71,F(700,30),'#ffd2c8','left',w1-78);}}
   /* the star map: every world on its ring round the sun, where it is right now */
   rr(28,136,430,520,26,PNL,LN,4);tx('STAR MAP',52,172,F(700,30),'#7ff6ff');{const cx=243,cy=392,R0=182;x.strokeStyle='rgba(127,246,255,.35)';x.lineWidth=3;x.beginPath();x.arc(cx,cy,R0,0,7);x.stroke();x.fillStyle='rgba(40,150,160,.10)';x.fill();x.lineWidth=2;for(let k=1;k<8;k++){x.strokeStyle='rgba(127,214,224,.16)';x.beginPath();x.arc(cx,cy,R0*k/8,0,7);x.stroke();}
     for(let k=0;k<24;k++){const a=k/24*Math.PI*2;x.strokeStyle='rgba(127,246,255,.4)';x.beginPath();x.moveTo(cx+Math.cos(a)*R0,cy+Math.sin(a)*R0);x.lineTo(cx+Math.cos(a)*(R0-(k%6?7:15)),cy+Math.sin(a)*(R0-(k%6?7:15)));x.stroke();}
@@ -216,7 +215,7 @@ function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d')
     pin(66,622);tx('you',84,623,F(600,24),'#ffd2c8');x.fillStyle='#7a8696';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.arc(166,622,9,0,7);x.fill();x.stroke();tx('locked',184,623,F(600,24),'#a8b8c8');tx(`${fmt(profile.tripN||0)} trips flown`,436,623,F(600,24),'#7fd6e0','right');}
   /* what the ship has: two bars */
   rr(28,676,430,142,26,PNL,LN,4);const bar=(Y,n,k,c,s)=>{tx(n,52,Y,F(600,24),'#bfe6ee');rr(190,Y-13,180,26,13,'rgba(255,255,255,.09)',null);if(k>0)rr(190,Y-13,Math.max(26,180*k),26,13,c,null);rr(190,Y-13,180,26,13,null,INK,3);tx(s,436,Y,F(700,24),'#ffffff','right');};
-  bar(720,'Birdseed',Math.min(1,seed/FUEL_MAX),seed?'#ffc83a':'#ff5a4a',sTxt);bar(772,'Rocket',profile.level/MAXLEVEL,'#40e0a0',`${profile.level}/${MAXLEVEL}`);
+  bar(720,'Bird',1,'#ffc83a','happy');bar(772,'Rocket',profile.level/MAXLEVEL,'#40e0a0',`${profile.level}/${MAXLEVEL}`);
   /* recent worlds */
   rr(478,136,W-506,682,26,PNL,LN,4);tx('RECENT WORLDS',506,178,F(700,40),'#ffffff');tx('Most visited in your last 20 trips',W-54,181,F(500,24),'#7fd6e0','right');
   const L=recentWorlds(4),top=Math.max(1,...L.map(e=>e.n));L.forEach((e,i)=>{const id=e.id,r=worldRow(id),X=500,Y=216+i*148,w=W-550,h=134,on=hv==='w:'+id&&r.ok,me=id===here(),dst=RI.dest===id;
@@ -244,13 +243,9 @@ function screenClick(cx,cy,btn=0){if(riBusy())return;const b=RI.deck?null:screen
   if(k==='dest'){RI.dest=null;renderCock();return;}if(k.startsWith('w:')){launchTo(k.slice(2));return;}
   if(k==='repair'){try{document.exitPointerLock();}catch(e){}$('rocket').hidden=false;renderRocket();}}
 /* ---- the launch: from the pilot's chair. Picked while you're on your feet, the place is set and the chair glows: sit down and
-   you're off. The bird eats from its own store first, then from your bag, then from the rocket's storage, and runs us off.
-   Visiting a friend is free: the engine bird is too excited to eat ---- */
-const isFriendWorld=id=>id==='pip';
+   you're off. The bird gets her snack and runs us off; flying costs nothing (the user's rule: the feeding show stays, birdseed isn't needed) ---- */
 function launchTo(dest){if(!worldRow(dest).ok)return false;
   if(rkInside&&!rkInside.out&&RI.on&&RI.seat!=='pilot'){RI.dest=dest;renderCock();try{tone(880,880,.07,'triangle',.05);tone(1320,1320,.12,'triangle',.05,.08);}catch(e){}toast(`${worldName(dest)} it is · sit in the pilot's chair to launch`,true);return true;}
-  RI.dest=null;const S=rinv(),free=isFriendWorld(dest);
-  if(free)setTimeout(()=>toast("Birdie is so excited to see your friend that she doesn't want food",true),300);
-  else if((profile.engSeed||0)>0)profile.engSeed--;else{const src=(profile.res.birdseed||0)>0?profile.res:(S.birdseed||0)>0?S:null;if(!src){toast('No birdseed');return false;}src.birdseed--;}
-  saveProfile();engLabel();renderInv();rkDest=dest;prepareDest(dest);playEngine(()=>startFlight(dest),free);renderCock();return true;}
+  RI.dest=null;
+  saveProfile();engLabel();renderInv();rkDest=dest;prepareDest(dest);playEngine(()=>startFlight(dest));renderCock();return true;}
 setInterval(()=>{if(rkInside&&!flight&&!rkInside.out)renderCock();},500);

@@ -11,10 +11,14 @@ const ICON={sticks:'🥢',pebbles:'🪨',leaves:'🍃',rope:'🧶',axe:'🪓',pi
 const HOT_ORDER=['axe','pickaxe','spear','hoverboard','hoe','hammer','rope','food','appleseed','wood','stone','sticks','pebbles','leaves','birdseed','computer','fabricator'];
 if(!Array.isArray(profile.hot)||profile.hot.length!==6)profile.hot=[null,null,null,null,null,null];profile.hotSel=profile.hotSel||0;
 const heldItem=()=>{if(PET&&PET.carry)return null;/* your arms are full (12q5) */const k=profile.hot[profile.hotSel||0];return k&&(profile.res[k]||0)>0?k:null;};
-/* new things you pick up fill empty slots (tools first); used-up things leave their slot */
+/* tools you get go straight into an empty slot. Anything else stays in the bag (the user's rule): it only comes here when the bag has no room
+   left, or when you put it here yourself. Used-up things leave their slot */
+var HOT_TOOLS=new Set(['axe','pickaxe','drill','spear','hoverboard','hoe','hammer']);
+if(!profile.hotV){/* what the old rule had put here by itself goes back to the bag, once */profile.hotV=1;for(let i=0;i<6;i++)if(profile.hot[i]&&!HOT_TOOLS.has(profile.hot[i]))profile.hot[i]=null;}
+function bagHasRoom(){const o=profile.bag,r=profile.res;if(!Array.isArray(o)||o.length!==48)return true;let n=0;for(const k of o)if(k&&(r[k]||0)>0&&!profile.hot.includes(k))n++;return n<48;}
 function hotSync(){let ch=false;const h=profile.hot;for(let i=0;i<6;i++)if(h[i]&&h.indexOf(h[i])<i){h[i]=null;ch=true;}for(let i=0;i<6;i++)if(h[i]&&!((profile.res[h[i]]||0)>0)){h[i]=null;ch=true;}
-  for(const k of HOT_ORDER){if(!((profile.res[k]||0)>0)||h.includes(k)||(profile.hotSeen||[]).includes(k))continue;const i=h.indexOf(null);if(i<0)break;h[i]=k;ch=true;}
-  /* remember what you've already been offered, so emptying a slot by hand keeps it empty */
+  for(const k of HOT_ORDER){if(!((profile.res[k]||0)>0)||h.includes(k)||(profile.hotSeen||[]).includes(k))continue;if(!HOT_TOOLS.has(k)&&((profile.bag||[]).includes(k)||bagHasRoom()))continue;const i=h.indexOf(null);if(i<0)break;h[i]=k;ch=true;}
+  /* remember which tools you've already been given here, so emptying a slot by hand keeps it empty */
   profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0&&(h.includes(k)||(profile.hotSeen||[]).includes(k)));return ch;}
 let hotSig='';
 function renderHot(){hotSync();const r=profile.res,sig=JSON.stringify([profile.hot,profile.hotSel,profile.hot.map(k=>k&&r[k])]);if(sig===hotSig)return;hotSig=sig;
