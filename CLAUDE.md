@@ -137,7 +137,16 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   cartoon. The Drill rig, Wind turbine and Coal generator are Blender models (`blender/machines/make_machines.py` with
   `mkit.py`: flat vertex colours per part, moving parts with pivot/axis node extras; `models/m_drill|m_wind|m_gen`), shown by
   `machineModel(name,g)` (toon + ink, Glow unlit) and animated with `machSpin`/`machSlide`/`machGlow`. Machines (`machine:1`, `grow`, `value`, `yield:{stone}`) earn through `autoHarvest`. Teleporter pads (`teleNear`/
-  `teleGo` from `fpInteract` E), spring pads (`springTick`). House things are always free (the user's rule)
+  `teleGo` from `fpInteract` E), spring pads (`springTick`). House things are always free (the user's rule).
+  War Zone's skills (w1..w5) make the water shot better (12y reads them through `wgSk`): Quick trigger (fires faster), Lock-on (homes
+  in from twice as far off the crosshair), Big splash (bigger drops, half damage to other enemies within 2 m), Pressure nozzle
+  (faster, ×1.5 damage), Triple shot. Skills with no build items: `items:[]`, `icon` (a key of `SK_ICON_SVG`, drawn by
+  `skIconUri`), `got` (what the unlock toast and tooltip say).
+  Playstyles (`PLAYSTYLES`, `PS_BY`; Killer → War Zone, Builder → Neon City, Automator → Factory, Wizard → Magic, Miner →
+  Mining): `profile.styles` (two ids) give `PS_FREE` (5) free points each, only for that branch (`psFreeLeft(tree)`).
+  `skillBuy` spends them first (a skill can be paid partly with them) and records `profile.psUsed[skill]`; `skillPoints`
+  leaves those out. Skills paid with them wear a gold outline (`skGoldB`), branches show `★ STYLE · n FREE`, the header
+  `★ n free`. Once any is used the choice is kept (`psLocked`)
 - 12zt factory (Factory nodes f6 belts, f7 Fabricator): pieces `fbelt`/`fturnl`/`fturnr`/`fsplit2`/`fsplit3`/`floader`/`fsell`/`fstore`/`ffab`
   (`facItem`, models from `blender/machines/make_factory.py` → `models/m_belt_s|l|r`, `m_split2|3`, `m_loader|sell|store|fab`). `facIndex` maps
   lot small squares → nodes every .5 s (belts need whole quarter turns, `def.quarter` makes rotateItem turn them 90°); a belt's
@@ -246,7 +255,8 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   Tests: /tmp/tests/boss.py (shots) and bossA.py (slam | climb | eyes | ko), the loop stopped and frames stepped; launch the
   test browser with `--single-process` (the maze plus the boss runs it out of memory otherwise)
 - Skill tree branches round the circle (`SK_ANG`, the user's order): Mining, Factory, Neon City, Cartoon, Magic, War Zone, Atlantis
-  (the last two are empty `soon` branches for now). No note at the bottom of the panel (the user's rule)
+  (Atlantis is an empty `soon` branch for now). The note at the bottom explains the points-spent counts under each branch
+  (`SKSPEND`, the user's text)
 - Little's left arm (12s `littleArmSwap` at load): the left arm's triangles (upper body, by centroid, past a cut a little left of the middle) are dropped and the
   right arm's (from a little further in, so they overlap at the shoulder) copied mirrored, and the left glove replaced by the mirrored right glove,
   so both arms are mirror images; the arm shader block bends both elbows the same way (walk/run/swim); `littleHandR` follows the same maths
@@ -266,6 +276,16 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   fixed at the bottom (the inventory sits 30px up to leave it room); the level badge is a plain number (the user's rule)
 - 12q4 Swiss first-aid kit ('swisskit', wall item, Bathroom room): E opens `#swissKit` (cheese/chocolate eaten on click, back after `SWK.regrow`;
   the marmot freed with E → `profile.marmot` {w,p}, only one ever), `MARMOT`/`marmotTick` wanders and yodels (`swissYodel`), Diary creature 'marmot' (`mk`)
+- 13j playstyles, the first Play's cockpit scene: on Play with fewer than two `profile.styles` (`psNeed`), `playFromTitle`
+  (wrapped) runs `psCockStart` before the landing or the first crash: the camera flies in through the porthole (the rocket
+  turns so it faces you), the hull hides and the cabin and screen mount as when you climb in (07; `mountCabin(mdl,{fixed})`
+  gives the clean cabin before the first crash), you look out, turn to the screen (`psScreen` draws its pages on `CK.cv`:
+  boot/pick/done), your right glove (the user's `point` glove, `models/glove_point.glb`, `PSG.tip/cuff`, rubber-hose arm
+  in `fpArmCol()`) presses TOUCH, you lean in and `#psPick` (cards, pick 2, Confirm) comes up over the screen; then back
+  out (`psGoOutside` → the original Play). It runs inside `introUpdate` (wrapped) while `intro.cock`; `intro.menu` stays
+  true (galaxy, music, Escape ignored). `#psFade` does the dips to black. Customize has a Playstyles row (`psCuRender`,
+  kept on Confirm: `psCuCommit`), disabled once a free point is used. A toast after landing points at K (`psAfterToast`).
+  Tests: /tmp/tests/cock.py (first Play, PICK=1 picks and confirms), cock2.py (returning player, tree, Customize)
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
   At boot (14) Play takes you to your own planet: Provisional Home, or New Home once `profile.homeBoom` (the user wants Play to go to the player's planet, not the last world).
   Worlds with no water (the market planet) give the title rocket a spot a quarter round from the parked rocket (`startIntro`).
@@ -312,6 +332,9 @@ normalises the peak and writes the mp3s. Add a sound to the catalogue when you a
 - Ground textures get the maximum anisotropic filtering (13e).
 
 ## Traps already hit
+
+- The game's code sits inside one block: `{` opened at the top of 00 (after the imports) and closed at the very end of
+  14-other-worlds.js. A new file must sort before that end (13j, not 14b): code after it sees none of the game's names.
 
 - Files run in order, so a top-level `const` used from an earlier file's top level throws (TDZ). Use `var`, a
   function, or build lists inside functions (e.g. the Diary's creature list needs `FRIEND` from file 14).

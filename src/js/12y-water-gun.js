@@ -39,7 +39,9 @@ function wgCanShoot(){return !!fp&&!fp.inRocket&&!fp.dive&&!flight&&!scope&&!dlg
 function wgPress(){aimCenter();const o=pickObj([groups.items],5);if(o&&state.items[o.userData.key]?.type==='wreck'){fpInteract('rclick');return;}if(!wgCanShoot()){fpInteract('rclick');return;}WGUN.hold=true;if(WGUN.cool<=0)wgFire();}
 function wgRelease(){WGUN.hold=false;}
 addEventListener('mouseup',e=>{if(e.button===2)wgRelease();});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)wgRelease();});
-function wgFire(){WGUN.cool=.24;WGUN.idle=0;WGUN.kick=1;
+/* the War Zone skills (12zs): w1 fires faster, w2 homes in from further off, w3 bigger drops that splash, w4 faster and harder, w5 three at once */
+function wgSk(id){try{return skillHas(id);}catch(e){return false;}}
+function wgFire(){WGUN.cool=wgSk('w1')?.16:.24;WGUN.idle=0;WGUN.kick=1;
   /* where it's going: the crosshair, or an enemy right by it */
   ndc.set(0,0);WGUN.rc.setFromCamera(ndc,camera);if(fp.tp)WGUN.rc.ray.origin.copy(tpEye);
   /* third person from the front: the camera looks back at you, so aim where Little is looking instead (his facing, tipped by the look pitch) */
@@ -47,7 +49,7 @@ function wgFire(){WGUN.cool=.24;WGUN.idle=0;WGUN.kick=1;
     WGUN.rc.ray.direction.copy(fw.multiplyScalar(Math.cos(pt)).addScaledVector(U0,Math.sin(pt))).normalize();}
   const O=WGUN.rc.ray.origin.clone(),D=WGUN.rc.ray.direction.clone();
   WGUN.rc.far=45;const h=WGUN.rc.intersectObjects([groups.walls,groups.items,groups.floors,planet],true).find(h=>h.object.visible&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.3));
-  let tgt=h?h.point.clone():O.clone().addScaledVector(D,45),foe=null,best=WATER_AIM;
+  let tgt=h?h.point.clone():O.clone().addScaledVector(D,45),foe=null,best=WATER_AIM*(wgSk('w2')?2:1);
   for(const E of ENEMIES){const p=E.pos(),v=p.clone().sub(O),a=v.angleTo(D);if(a<best&&v.length()<45){best=a;foe=E;tgt=p;}}
   /* where it leaves from: the fingertip on screen (first person) or the character's right hand */
   let from;const up=fp.up||fp.p;
@@ -56,8 +58,10 @@ function wgFire(){WGUN.cool=.24;WGUN.idle=0;WGUN.kick=1;
     const t=WGUN.hand.localToWorld(WGUN_TIP.clone()).project(vmCam);V.position.copy(ps);V.rotation.copy(rs);K.quaternion.copy(kq);K.position.copy(kp);K.scale.copy(ks);const d=new V3(t.x,t.y,.5).unproject(camera).sub(camera.position).normalize();from=camera.position.clone().addScaledVector(d,.55);}
   else{const fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(fw,up);from=avatar.position.clone().addScaledVector(up,.95+(fp.sit?-.4:0)).addScaledVector(rt,.3).addScaledVector(fw,.45);}
   /* aim a touch above so the drop on the way lands it on the spot */
-  const dist=tgt.distanceTo(from),T=dist/24,vel=tgt.clone().sub(from).divideScalar(Math.max(T,.02)).addScaledVector(from.clone().normalize(),.5*5*T);
-  const g=waterBlob(.085,true);g.position.copy(from);WGUN.orbs.push({g,vel,t:0,foe,prev:from.clone()});
+  const dist=tgt.distanceTo(from),T=dist/(wgSk('w4')?34:24),vel=tgt.clone().sub(from).divideScalar(Math.max(T,.02)).addScaledVector(from.clone().normalize(),.5*5*T),sz=wgSk('w3')?.12:.085;
+  const g=waterBlob(sz,true);g.position.copy(from);WGUN.orbs.push({g,vel,t:0,foe,prev:from.clone(),sz});
+  /* Triple shot: two more drops, fanned out a little to either side */
+  if(wgSk('w5'))for(const a of[-.07,.07]){const v2=vel.clone().applyAxisAngle(from.clone().normalize(),a),g2=waterBlob(sz,true);g2.position.copy(from);WGUN.orbs.push({g:g2,vel:v2,t:0,foe:null,prev:from.clone(),sz});}
   tone(1100,420,.13,'sine',.14);tone(520,1250,.07,'sine',.08,.05);}
 function wgSplash(p,n,big){const k=big?1.4:1;for(let i=0;i<9;i++){const g=waterBlob(.025+Math.random()*.03*k,false),v=new V3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(1.5+Math.random()*2.5*k).addScaledVector(n,2+Math.random()*2);
     g.position.copy(p).addScaledVector(n,.03);WGUN.drops.push({g,vel:v,t:0,life:.45+Math.random()*.35});}
@@ -77,14 +81,16 @@ function wgTick(dt){
   /* the blobs: fly, wobble, drop a little, leave droplets, burst on what they hit */
   for(let i=WGUN.orbs.length-1;i>=0;i--){const O=WGUN.orbs[i],p=O.g.position,up=p.clone().normalize();O.t+=dt;O.prev.copy(p);
     O.vel.addScaledVector(up,-5*dt);p.addScaledVector(O.vel,dt);
-    const v=O.vel.clone().normalize(),w=Math.sin(O.t*38)*.12;O.g.quaternion.setFromUnitVectors(new V3(0,0,1),v);O.g.scale.set(.085*(1-w*.5),.085*(1+w*.5),.085*(1.25+w));
+    const v=O.vel.clone().normalize(),w=Math.sin(O.t*38)*.12,z=O.sz||.085;O.g.quaternion.setFromUnitVectors(new V3(0,0,1),v);O.g.scale.set(z*(1-w*.5),z*(1+w*.5),z*(1.25+w));
     if(Math.random()<dt*30){const d=waterBlob(.018+Math.random()*.014,false);d.position.copy(p);WGUN.drops.push({g:d,vel:O.vel.clone().multiplyScalar(.15).addScaledVector(up,.4),t:0,life:.3});}
     let hit=null;
     for(const E of ENEMIES){const q=E.pos();if(q.distanceTo(p)<(E.r||.5)+.09){hit={p:p.clone(),n:p.clone().sub(q).normalize(),foe:E};break;}}
     if(!hit){const seg=p.clone().sub(O.prev),len=seg.length();if(len>1e-4){WGUN.rc.set(O.prev,seg.divideScalar(len));WGUN.rc.far=len+.09;
       const h=WGUN.rc.intersectObjects([groups.walls,groups.items,groups.floors],true).find(h=>h.object.visible);if(h){let n=h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld):up;if(n.dot(WGUN.rc.ray.direction)>0)n.negate();hit={p:h.point,n};}}}
     if(!hit){const d=up,gh=Math.max(groundH(d),-.35);if(p.length()<R+gh+.05)hit={p:d.clone().multiplyScalar(R+gh),n:d.clone()};}
-    if(hit||O.t>3){if(hit){wgSplash(hit.p,hit.n,!!hit.foe);if(hit.foe&&hit.foe.hit)try{hit.foe.hit({dmg:WATER_DMG,p:hit.p,dir:O.vel.clone().normalize()});}catch(e){console.warn(e);}}
+    if(hit||O.t>3){if(hit){const dmg=WATER_DMG*(wgSk('w4')?1.5:1);wgSplash(hit.p,hit.n,!!hit.foe||wgSk('w3'));if(hit.foe&&hit.foe.hit)try{hit.foe.hit({dmg,p:hit.p,dir:O.vel.clone().normalize()});}catch(e){console.warn(e);}
+        /* Big splash: everyone else within 2 m gets half */
+        if(wgSk('w3'))for(const E of ENEMIES.slice()){if(E===hit.foe||!E.hit)continue;const q=E.pos();if(q.distanceTo(hit.p)<2+(E.r||.5)*.5)try{E.hit({dmg:dmg*.5,p:hit.p,dir:q.clone().sub(hit.p).normalize()});}catch(e){}}}
       O.g.removeFromParent();WGUN.orbs.splice(i,1);}}
   for(let i=WGUN.drops.length-1;i>=0;i--){const D=WGUN.drops[i];D.t+=dt;const up=D.g.position.clone().normalize();D.vel.addScaledVector(up,-9*dt);D.g.position.addScaledVector(D.vel,dt);
     const f=1-D.t/D.life;D.g.scale.multiplyScalar(f>0?Math.pow(.2,dt/D.life):0);if(D.t>D.life){D.g.removeFromParent();WGUN.drops.splice(i,1);}}

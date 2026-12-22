@@ -80,9 +80,9 @@ function cabGaugeTex(n,fixed){return new THREE.CanvasTexture(cabCanvas(128,128,(
     for(let i=0;i<=10;i++){const a=Math.PI*.75+i/10*Math.PI*1.5;x.beginPath();x.moveTo(64+Math.cos(a)*48,64+Math.sin(a)*48);x.lineTo(64+Math.cos(a)*56,64+Math.sin(a)*56);x.stroke();}
     x.fillStyle='#b32';x.beginPath();x.arc(64,64,52,Math.PI*1.95,Math.PI*2.25);x.lineTo(64,64);x.fill();x.fillStyle='#222';x.font='bold 16px monospace';x.textAlign='center';x.fillText(['FUEL','PSI','TEMP'][n],64,96);
     /* cracked glass */if(!fixed){x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=1.2;const cx=cRnd(40,88),cy=cRnd(40,80);for(let k=0;k<7;k++){const a=cRnd(0,7);x.beginPath();x.moveTo(cx,cy);let px=cx,py=cy;for(let s=0;s<3;s++){px+=Math.cos(a+cRnd(-.4,.4))*cRnd(10,22);py+=Math.sin(a+cRnd(-.4,.4))*cRnd(10,22);x.lineTo(px,py);}x.stroke();}}}));}
-function mountCabin(mdl){unmountCabin();const g=new THREE.Group();g.position.copy(CAB_C);const two=rkTwo(mdl)||rkTopKind()==='big';/* two decks come with level 3, whichever shell it wears */CAB.two=two;CAB.deck=0;
+function mountCabin(mdl,opt={}){unmountCabin();const g=new THREE.Group();g.position.copy(CAB_C);const two=rkTwo(mdl)||rkTopKind()==='big';/* two decks come with level 3, whichever shell it wears */CAB.two=two;CAB.deck=0;
   /* from level 2 on the ship has been repaired: clean plates, a whole pipe, no torn panel, no loose cables, no warning light */
-  const fixed=rkFixedKind()!=='patched';CAB.fixed=fixed;
+  const fixed=opt.fixed!=null?opt.fixed:rkFixedKind()!=='patched';CAB.fixed=fixed;
   const T=fixed?(CAB.texF||(CAB.texF=cabWallTex(true))):(CAB.tex||(CAB.tex=cabWallTex(false))),MET=new THREE.MeshStandardMaterial({map:T.map,bumpMap:T.bump,bumpScale:2.2,metalness:.45,roughness:.55,side:THREE.BackSide}),
     STEEL=new THREE.MeshStandardMaterial({color:0x7d858d,metalness:.6,roughness:.4}),DARK=new THREE.MeshStandardMaterial({color:0x2c3035,metalness:.5,roughness:.6}),RUST=fixed?STEEL:new THREE.MeshStandardMaterial({color:0x7a4426,metalness:.2,roughness:.9});
   /* the curved wall, open at the front where the porthole is */

@@ -8,7 +8,13 @@
 var SKILL_TREES=[
   /* between Magic and Cartoon: open from the first skill of either path */
   {id:'hover',name:'Hoverboard',col:'#7fe0ff',between:['g1','c1'],nodes:[{id:'hb',name:'Hoverboard',cost:2,items:[],prevAny:['g1','c1'],desc:'Lets you craft a hoverboard in your inventory (I): 3 chips and 4 iron. Glide at twice your running speed and jump with Space'}]},
-  {id:'warzone',name:'War Zone',col:'#d8463a',soon:true,nodes:[]},
+  /* War Zone: the water shot gets better (12y reads these with skillHas) */
+  {id:'warzone',name:'War Zone',col:'#d8463a',nodes:[
+    {id:'w1',name:'Quick trigger',cost:1,items:[],icon:'trigger',desc:'Your water shot fires half again as fast',got:'Your water shot fires faster'},
+    {id:'w2',name:'Lock-on',cost:1,items:[],icon:'lock',desc:'Shots home in on enemies twice as far from the crosshair',got:'Your shots home in on enemies from further off'},
+    {id:'w3',name:'Big splash',cost:2,items:[],icon:'splash',desc:'Bigger drops that also soak every enemy within 2 m of where they burst',got:'Your drops are bigger and splash nearby enemies'},
+    {id:'w4',name:'Pressure nozzle',cost:2,items:[],icon:'gauge',desc:'Shots fly faster and hit 50% harder',got:'Your shots fly faster and hit harder'},
+    {id:'w5',name:'Triple shot',cost:3,items:[],icon:'triple',desc:'Every shot sprays three drops at once',got:'Every shot sprays three drops'}]},
   {id:'atlantis',name:'Atlantis',col:'#3ec8d8',soon:true,nodes:[]},
   {id:'factory',name:'Factory',col:'#e0873a',nodes:[
     {id:'f1',name:'Crates & sacks',cost:1,items:['fcrate','fpallet'],desc:'Wooden crates and a pallet of sacks'},
@@ -38,7 +44,27 @@ function skillHas(id){return !!(typeof profile!=='undefined'&&profile&&profile.s
 /* levels: level L needs 80 + 40·L more XP to reach the next */
 function xpNeed(L){return 80+40*L;}
 function xpLevel(xp){let L=1,x=xp||0;while(x>=xpNeed(L)){x-=xpNeed(L);L++;}return{L,into:x,need:xpNeed(L)};}
-function skillPoints(){const{L}=xpLevel(profile.xp||0),spent=Object.keys(profile.skills||{}).reduce((a,k)=>a+(profile.skillFree?.[k]?0:(SKILL_BY[k]?.cost||0)),0);return L-1-spent;}
+function skillPoints(){const{L}=xpLevel(profile.xp||0),spent=Object.keys(profile.skills||{}).reduce((a,k)=>a+(profile.skillFree?.[k]?0:Math.max(0,(SKILL_BY[k]?.cost||0)-(profile.psUsed?.[k]||0))),0);return L-1-spent;}
+/* ---- playstyles (picked in the rocket on the first Play, 13j; changed in Customize until a free point is used): each of
+   the two gives PS_FREE free skill points, only for its own branch. profile.styles [id,id], profile.psUsed {skill: free
+   points it took}. Skills paid (even partly) with them wear a gold outline in the tree ---- */
+var PS_FREE=5;
+var PLAYSTYLES=[
+  {id:'killer',name:'Killer',desc:'Shoot everything on sight',tree:'warzone'},
+  {id:'builder',name:'Builder',desc:'Build a city like nothing ever seen before',tree:'city'},
+  {id:'automator',name:'Automator',desc:'Build Machines and perfect efficiency',tree:'factory'},
+  {id:'wizard',name:'Wizard',desc:'You enjoy complex Skill trees, classes and abilities',tree:'magic'},
+  {id:'miner',name:'Miner',desc:'Get your pickaxe and get rich by finding the materials',tree:'mining'}];
+var PS_BY={};for(const P of PLAYSTYLES)PS_BY[P.id]=P;
+function psStyles(){return (typeof profile!=='undefined'&&profile&&Array.isArray(profile.styles))?profile.styles.filter(id=>PS_BY[id]).slice(0,2):[];}
+function psTreeName(tid){const T=SKILL_TREES.find(t=>t.id===tid);return T?T.name:tid;}
+function psTreeCol(tid){const T=SKILL_TREES.find(t=>t.id===tid);return T?T.col:'#ffd24a';}
+/* free points used so far: in one branch, or in all */
+function psUsedIn(tid){const U=(profile&&profile.psUsed)||{};let n=0;for(const k in U)if(SKILL_BY[k]&&(!tid||SKILL_BY[k].tree.id===tid))n+=U[k]||0;return n;}
+function psFreeLeft(tid){return psStyles().some(id=>PS_BY[id].tree===tid)?Math.max(0,PS_FREE-psUsedIn(tid)):0;}
+function psFreeTotal(){let n=0;for(const id of psStyles())n+=psFreeLeft(PS_BY[id].tree);return n;}
+/* once any free point is spent the choice is kept */
+function psLocked(){return psUsedIn(null)>0;}
 var XPQ={n:0,t:0};
 function xpGain(n){if(!profile||!(n>0))return;const before=xpLevel(profile.xp||0).L;profile.xp=(profile.xp||0)+Math.round(n);const after=xpLevel(profile.xp).L;
   XPQ.n+=n;skHud();if(after>before){try{sample('celebration-popper',{g:.7});}catch(e){}toast(`Level ${after}! You have a skill point: press K for the skill tree`,true);}
@@ -51,8 +77,21 @@ function xpBuildCheck(){if(!state||state.visit&&state.visit!=='nhome'&&state.vis
 function skillMigrate(){if(!profile)return;profile.skills=profile.skills||{};if(profile.noir&&!profile.skillMig){profile.skillMig=1;profile.skillFree=profile.skillFree||{};for(const k of['c1','c2']){profile.skills[k]=1;profile.skillFree[k]=1;}saveProfile();}}
 function skOpenN(N){return N.prevAny?N.prevAny.some(skillHas):!N.prev||skillHas(N.prev);}
 function skillBuy(id){skillMigrate();const N=SKILL_BY[id];if(!N||skillHas(id))return;if(N.prev&&!skillHas(N.prev))return toast(`Unlock ${SKILL_BY[N.prev].name} first`);if(N.prevAny&&!skOpenN(N))return toast(`Unlock ${N.prevAny.map(i=>SKILL_BY[i].name).join(' or ')} first`);
-  if(skillPoints()<N.cost)return toast(`${N.name} needs ${N.cost} skill point${N.cost>1?'s':''} · level up by building, chopping, mining and farming`);
-  profile.skills[id]=1;saveProfile();try{sample('shimmer-short-soft',{g:.9});}catch(e){}toast(N.id==='hb'?'Unlocked: Hoverboard · craft one in your inventory (I)':`Unlocked: ${N.name} · find it in the build menu (B), ${N.tree.name} tab`,true);skRender();skSpendSync();try{beltRender();}catch(e){}}
+  const free=Math.min(N.cost,psFreeLeft(N.tree.id)),need=N.cost-free;
+  if(skillPoints()<need)return toast(`${N.name} needs ${need} more skill point${need>1?'s':''}${free?` (after your ${free} free one${free>1?'s':''})`:''} · level up by building, chopping, mining and farming`);
+  profile.skills[id]=1;if(free>0){profile.psUsed=profile.psUsed||{};profile.psUsed[id]=free;}saveProfile();try{sample('shimmer-short-soft',{g:.9});}catch(e){}
+  const how=free?` with ${free===N.cost?'':free+' '}free playstyle point${free>1?'s':''}`:'';
+  toast(N.id==='hb'?`Unlocked: Hoverboard${how} · craft one in your inventory (I)`:N.items.length?`Unlocked: ${N.name}${how} · find it in the build menu (B), ${N.tree.name} tab`:`Unlocked: ${N.name}${how} · ${N.got||N.desc}`,true);skRender();skSpendSync();try{beltRender();}catch(e){}}
+/* the War Zone skills' pictures: minimal cartoon drawings (flat fills, one ink line), like the title buttons */
+var SK_ICON_SVG={
+  trigger:'<path d="M-2 -15 C5 -6 9 0 9 5 A9 9 0 0 1 -9 5 C-9 0 -5 -6 -2 -15Z" fill="#4fb8ff"/><path d="M-20 -4 H-13 M-21 3 H-12 M-19 10 H-13" fill="none"/>',
+  lock:'<circle r="13" fill="#fff"/><path d="M0 -21 V-8 M0 8 V21 M-21 0 H-8 M8 0 H21" fill="none"/><path d="M0 -6 C3 -2 5 0 5 3 A5 5 0 0 1 -5 3 C-5 0 -3 -2 0 -6Z" fill="#4fb8ff"/>',
+  splash:'<path d="M-17 12 Q-15 0 -9 -2 Q-8 -14 -3 -6 Q0 -19 3 -6 Q8 -14 9 -2 Q15 0 17 12 Z" fill="#4fb8ff"/><circle cx="-14" cy="-12" r="2.6" fill="#4fb8ff"/><circle cx="14" cy="-13" r="2.2" fill="#4fb8ff"/><circle cx="0" cy="-19" r="2" fill="#4fb8ff"/>',
+  gauge:'<path d="M-17 8 A17 17 0 0 1 17 8 Z" fill="#fff"/><path d="M-11 2 L-13 -1 M0 -9 V-12 M11 2 L13 -1" fill="none"/><path d="M0 7 L10 -7" fill="none" stroke="#e0402a"/><circle cy="7" r="3" fill="#e0402a"/>',
+  triple:'<g transform="translate(-11 3) scale(.62)"><path d="M0 -15 C7 -6 10 0 10 5 A10 10 0 0 1 -10 5 C-10 0 -7 -6 0 -15Z" fill="#4fb8ff"/></g><g transform="translate(11 3) scale(.62)"><path d="M0 -15 C7 -6 10 0 10 5 A10 10 0 0 1 -10 5 C-10 0 -7 -6 0 -15Z" fill="#4fb8ff"/></g><g transform="translate(0 -4) scale(.75)"><path d="M0 -15 C7 -6 10 0 10 5 A10 10 0 0 1 -10 5 C-10 0 -7 -6 0 -15Z" fill="#4fb8ff"/></g>'};
+var SK_ICON_URI={};
+function skIconUri(k){if(SK_ICON_URI[k])return SK_ICON_URI[k];const b=SK_ICON_SVG[k];if(!b)return null;
+  return SK_ICON_URI[k]='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -24 48 48"><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">${b}</g></svg>`);}
 /* ---- the medallion's picture: you, meditating (the skill tree makes you meditate, like the Esc menu: 12x), floating in
    front of the planet of the branch you've put most points into. Your character is drawn live into it: the main renderer
    draws only him (layer PORT_L) into a small float target, read back, tone mapped like the screen and laid over the
@@ -62,7 +101,8 @@ function skMainBranch(){let best=null,bs=0;for(const T of SKILL_TREES){const s=T
 /* the planet behind you: home's green world until you specialise, then the branch's own world */
 function portBg(id){id=id||'home';if(PORT.bg[id])return PORT.bg[id];const S=384,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');let sd=11+id.length*7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const TH={home:['#cfffb0','#3f8f4a','#0d2416','#9fe07a','#3f8f3c','#123a1c'],factory:['#ffcf8a','#a0461c','#26100a','#e0873a','#8a3d1c','#2a1208'],mining:['#c8d6e8','#4a5a6a','#0c1218','#b8c0c8','#6a727c','#22262c'],
-    magic:['#f0c8ff','#6a2fa8','#120624','#c79cff','#6a3fb8','#1c0c3a'],cartoon:['#ffffff','#8a8a8a','#0c0c0c','#f2f2f2','#9a9a9a','#1a1a1a'],city:['#ffb0f0','#5a1a7a','#0a0620','#7a6aa8','#3a2a5e','#120a24']}[id]||[];
+    magic:['#f0c8ff','#6a2fa8','#120624','#c79cff','#6a3fb8','#1c0c3a'],cartoon:['#ffffff','#8a8a8a','#0c0c0c','#f2f2f2','#9a9a9a','#1a1a1a'],city:['#ffb0f0','#5a1a7a','#0a0620','#7a6aa8','#3a2a5e','#120a24'],
+    warzone:['#ffd0a0','#9a3a22','#1c0806','#c8674a','#7a2e20','#2a0c08'],atlantis:['#b8f6ff','#1a6a8a','#04141c','#4ad0e0','#1a6a8a','#062a34']}[id]||['#cfffb0','#3f8f4a','#0d2416','#9fe07a','#3f8f3c','#123a1c'];
   let g=x.createRadialGradient(S*.5,S*.35,8,S*.5,S*.5,S*.62);g.addColorStop(0,TH[0]);g.addColorStop(.45,TH[1]);g.addColorStop(1,TH[2]);x.fillStyle=g;x.fillRect(0,0,S,S);
   for(let i=0;i<140;i++){x.fillStyle=`rgba(255,255,255,${.15+rnd()*.6})`;x.beginPath();x.arc(rnd()*S,rnd()*S*.6,rnd()*1.4+.3,0,7);x.fill();}
   const cx=S*.5,cy=S*1.02,R=S*.56;g=x.createRadialGradient(cx-R*.3,cy-R*.5,R*.1,cx,cy,R);g.addColorStop(0,TH[3]);g.addColorStop(.6,TH[4]);g.addColorStop(1,TH[5]);x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,7);x.fill();
@@ -78,6 +118,8 @@ function portBg(id){id=id||'home';if(PORT.bg[id])return PORT.bg[id];const S=384,
   if(id==='cartoon'){x.strokeStyle='#0c0c0c';x.lineWidth=5;x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();for(const a of[-.62,-.42,-.18,.2,.4,.62])rimDo(a,()=>{const h=40+rnd()*50,w=22+rnd()*16;x.fillStyle='#f2f2f2';x.fillRect(-w/2,-h,w,h);x.lineWidth=4;x.strokeRect(-w/2,-h,w,h);x.fillStyle='#1a1a1a';for(let r=0;r<3;r++)x.fillRect(-w/2+5,-h+8+r*14,w-10,6);});
     for(let i=0;i<300;i++){x.fillStyle='rgba(0,0,0,.08)';x.beginPath();x.arc((i*37)%S,(i*53)%(S*.6),3,0,7);x.fill();}}
   if(id==='city'){for(let k=0;k<12;k++){const a=-.85+k*.155;rimDo(a,()=>{const h=40+rnd()*70,w=14+rnd()*12;x.fillStyle='#120a20';x.fillRect(-w/2,-h,w,h);for(let r=0;r<6;r++){x.fillStyle=['#19f0ff','#ff3fb8','#ffc84a'][(r+k)%3];x.globalAlpha=.7;x.fillRect(-w/2+3,-h+6+r*9,w-6,3);x.globalAlpha=1;}});}}
+  if(id==='warzone'){/* broken columns on the rim, smoke drifting off */for(const a of[-.6,-.36,.3,.58])rimDo(a,()=>{const h=34+rnd()*34;x.fillStyle='#d8c8b0';x.fillRect(-8,-h,16,h);x.fillStyle='#b8a890';x.fillRect(-11,-h-6,22,7);x.fillStyle='#2a0c08';x.fillRect(-3,-h+6,2,h-8);x.fillRect(3,-h+6,2,h-8);});
+    for(let k=0;k<7;k++){x.fillStyle=`rgba(60,30,24,${.35-k*.04})`;x.beginPath();x.arc(cx+R*.1+k*12,cy-R*1.05-k*16,16+k*5,0,7);x.fill();}}
   g=x.createRadialGradient(cx,cy,R*.96,cx,cy,R*1.12);g.addColorStop(0,TH[0]+'66');g.addColorStop(1,TH[0]+'00');x.fillStyle=g;x.beginPath();x.arc(cx,cy,R*1.12,0,7);x.fill();
   return PORT.bg[id]=c;}
 function portDraw(){const cv=document.getElementById('skPort');if(!cv)return;const x=cv.getContext('2d'),S=cv.width;x.drawImage(portBg(skMainBranch()),0,0,S,S);
@@ -147,13 +189,16 @@ function skTip(id,e){const t=$('skTip');if(!t)return;if(!id){t.hidden=true;SKV.h
   if(SKV.hov!==id){SKV.hov=id;const has=skillHas(id),open=skOpenN(N),pts=skillPoints();
     const its=N.items.map(k=>ITEM_BY[k]).filter(Boolean).map(it=>`<span class="skIt">${it.icon?`<img src="${it.icon}" alt="">`:''}${it.name}</span>`).join('');
     t.style.setProperty('--c',N.tree.col);
-    t.innerHTML=`<h4>${N.name}</h4><div class="skTb">${N.tree.name} · ${N.cost} point${N.cost>1?'s':''}</div><p>${N.desc}</p><div class="skIts">${its}</div><div class="skSt">${has?'✓ Unlocked · in the build menu (B), '+N.tree.name+' tab':open?(pts>=N.cost?'Click to unlock':`Needs ${N.cost} point${N.cost>1?'s':''} · you have ${pts}`):'Unlock '+(N.prevAny?N.prevAny.map(i=>SKILL_BY[i].name).join(' or '):SKILL_BY[N.prev].name)+' first'}</div>`;}
+    const fr=has?(profile.psUsed?.[id]||0):Math.min(N.cost,psFreeLeft(N.tree.id)),need=N.cost-fr,gotTxt=N.items.length?'in the build menu (B), '+N.tree.name+' tab':(N.got||'');
+    t.innerHTML=`<h4>${N.name}</h4><div class="skTb">${N.tree.name} · ${N.cost} point${N.cost>1?'s':''}${!has&&fr?` · <b class="skFr">★ ${fr} free</b>`:''}</div><p>${N.desc}</p><div class="skIts">${its}</div><div class="skSt">${has?'✓ Unlocked'+(fr?` <b class="skFr">with ${fr} free playstyle point${fr>1?'s':''}</b>`:'')+(gotTxt?' · '+gotTxt:''):open?(pts>=need?(fr?`Click to unlock · ★ ${fr} free point${fr>1?'s':''} from your playstyle${need?` + ${need} of yours`:''}`:'Click to unlock'):`Needs ${need} point${need>1?'s':''}${fr?` besides your ${fr} free`:''} · you have ${pts}`):'Unlock '+(N.prevAny?N.prevAny.map(i=>SKILL_BY[i].name).join(' or '):SKILL_BY[N.prev].name)+' first'}</div>`;}
   t.hidden=false;const W=innerWidth,H=innerHeight,w=t.offsetWidth,h=t.offsetHeight;let x=e.clientX+18,y=e.clientY+18;if(x+w>W-8)x=e.clientX-w-18;if(y+h>H-8)y=H-h-8;t.style.left=x+'px';t.style.top=y+'px';}
 function skRender(){const el=skEl();if(el.hidden)return;const{L,into,need}=xpLevel(profile.xp||0),pts=skillPoints();
-  $('skLvl').innerHTML=`<b>Level ${L}</b><span class="skBar"><i style="width:${Math.round(into/need*100)}%"></i></span><span>${into} / ${need} XP</span><b class="skPts">${pts} point${pts===1?'':'s'}</b>`;
+  const fTot=psFreeTotal(),fTip=psStyles().map(id=>`${PS_BY[id].name}: ${psFreeLeft(PS_BY[id].tree)} free in ${psTreeName(PS_BY[id].tree)}`).join(' · ');
+  $('skLvl').innerHTML=`<b>Level ${L}</b><span class="skBar"><i style="width:${Math.round(into/need*100)}%"></i></span><span>${into} / ${need} XP</span><b class="skPts">${pts} point${pts===1?'':'s'}</b>${fTot?`<b class="skFreeH" title="${fTip}">★ ${fTot} free</b>`:''}`;
   const LY=skLayout(),o=[],RC=SK_RC;let sd=3;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
   o.push(`<defs><radialGradient id="skBg"><stop offset="0" stop-color="#0d1a24"/><stop offset=".6" stop-color="#060b14"/><stop offset="1" stop-color="#02040a"/></radialGradient>
     <linearGradient id="skGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc93"/><stop offset=".5" stop-color="#b8893e"/><stop offset="1" stop-color="#6e4f22"/></linearGradient>
+    <linearGradient id="skGoldB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".35" stop-color="#ffd24a"/><stop offset=".7" stop-color="#e09a1a"/><stop offset="1" stop-color="#ffe9a0"/></linearGradient>
     <filter id="skGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <filter id="skGrey"><feColorMatrix type="saturate" values=".15"/><feComponentTransfer><feFuncR type="linear" slope=".55"/><feFuncG type="linear" slope=".55"/><feFuncB type="linear" slope=".6"/></feComponentTransfer></filter>
     <clipPath id="skMed"><circle r="${RC-14}"/></clipPath>${LY.nodes.map((P,i)=>`<clipPath id="skC${i}"><circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${[15,20,26][P.big]}"/></clipPath>`).join('')}</defs>`);
@@ -179,15 +224,19 @@ function skRender(){const el=skEl();if(el.hidden)return;const{L,into,need}=xpLev
       <circle r="8" fill="${any?col:'#2a2418'}" ${any?'filter="url(#skGlow)"':''} stroke="#e8c770" stroke-width="2"/></g>`);
     const lastR=S.T.soon?SK_RC+150:SK_RC+92+(S.T.nodes.length-1)*86+62,tx=Math.cos(S.a)*lastR,ty=Math.sin(S.a)*lastR;o.push(`<text x="${tx.toFixed(1)}" y="${(ty+4).toFixed(1)}" class="skBranch" fill="${col}" text-anchor="middle">${S.T.name.toUpperCase()}</text>`);
     const nTot=SKSPEND.tot?(+SKSPEND.tot[S.T.id]||0):null;if(nTot!=null)o.push(`<text x="${tx.toFixed(1)}" y="${(ty+25).toFixed(1)}" class="skCount" fill="${col}" text-anchor="middle">(${fmt(nTot)})</text>`);
-    if(S.T.soon)o.push(`<text x="${tx.toFixed(1)}" y="${(ty+(nTot!=null?45:24)).toFixed(1)}" class="skLbl" text-anchor="middle" opacity=".7">coming soon</text>`);}
+    if(S.T.soon)o.push(`<text x="${tx.toFixed(1)}" y="${(ty+(nTot!=null?45:24)).toFixed(1)}" class="skLbl" text-anchor="middle" opacity=".7">coming soon</text>`);
+    /* your playstyle's branch: its free points left */
+    const pl=psStyles().find(id=>PS_BY[id].tree===S.T.id);if(pl){const fl=psFreeLeft(S.T.id);o.push(`<text x="${tx.toFixed(1)}" y="${(ty+(nTot!=null?47:26)).toFixed(1)}" class="skFreeB" text-anchor="middle">★ ${PS_BY[pl].name.toUpperCase()}${fl?` · ${fl} FREE`:''}</text>`);}}
   /* the skills */
-  LY.nodes.forEach((P,i)=>{const N=P.N,has=skillHas(N.id),open=skOpenN(N),can=open&&!has&&pts>=N.cost,r=[15,20,26][P.big],it=N.items.map(k=>ITEM_BY[k]).find(q=>q&&q.icon),col=P.T.col;
-    o.push(`<g class="skN ${has?'own':open?'open':'shut'}${can?' can':''}" data-sk="${N.id}" tabindex="0" role="button" aria-label="${N.name}${has?', unlocked':''}">`);
+  LY.nodes.forEach((P,i)=>{const N=P.N,has=skillHas(N.id),open=skOpenN(N),fl=psFreeLeft(P.T.id),can=open&&!has&&pts+fl>=N.cost,r=[15,20,26][P.big],it=N.items.map(k=>ITEM_BY[k]).find(q=>q&&q.icon),ic=N.icon?skIconUri(N.icon):it&&it.icon,col=P.T.col,gold=has&&profile.psUsed&&profile.psUsed[N.id]>0;
+    o.push(`<g class="skN ${has?'own':open?'open':'shut'}${can?' can':''}${gold?' free':''}" data-sk="${N.id}" tabindex="0" role="button" aria-label="${N.name}${has?', unlocked':''}${gold?' with free playstyle points':''}">`);
+    /* bought with free playstyle points: a gold outline */
+    if(gold)o.push(`<circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r+12}" fill="none" stroke="#ffd24a" stroke-width="9" opacity=".35" filter="url(#skGlow)"/><circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r+11}" fill="none" stroke="url(#skGoldB)" stroke-width="5"/>`);
     if(has)o.push(`<circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r+12}" fill="${col}" opacity=".22" filter="url(#skGlow)"/>`);
     if(can)o.push(`<circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r+9}" fill="none" stroke="#ffd34d" stroke-width="2.5" class="skPulse"/>`);
     o.push(`<circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r+5}" fill="#0b0906" stroke="${has?'#f2d27e':P.big?'url(#skGold)':'#7a6640'}" stroke-width="${P.big?4.5:3}"/>`);
     o.push(`<circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r}" fill="${has?col:'#1c1a16'}" opacity="${has?.35:1}"/>`);
-    if(it)o.push(`<image href="${it.icon}" clip-path="url(#skC${i})" x="${(P.x-r*1.25).toFixed(1)}" y="${(P.y-r*1.25).toFixed(1)}" width="${(r*2.5).toFixed(1)}" height="${(r*2.5).toFixed(1)}" ${has?'':'filter="url(#skGrey)"'}/>`);
+    if(ic){const k=N.icon?.82:1.25;o.push(`<image href="${ic}" clip-path="url(#skC${i})" x="${(P.x-r*k).toFixed(1)}" y="${(P.y-r*k).toFixed(1)}" width="${(r*2*k).toFixed(1)}" height="${(r*2*k).toFixed(1)}" ${has?'':'filter="url(#skGrey)"'}/>`);}
     if(P.big===2)for(let k=0;k<8;k++){const a=k/8*6.283,x=P.x+Math.cos(a)*(r+7),y=P.y+Math.sin(a)*(r+7);o.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="${has?'#f6dc93':'#8a7346'}"/>`);}
     o.push(`<text x="${P.x.toFixed(1)}" y="${(P.y+r+19).toFixed(1)}" class="skLbl${has?' own':''}" text-anchor="middle">${N.name}</text></g>`);});
   $('skSvg').innerHTML=o.join('');skView();try{portDraw();}catch(e){}if(SKV.hov){const h=SKV.hov;SKV.hov=null;const t=$('skTip');if(t&&!t.hidden)skTip(h,{clientX:parseFloat(t.style.left)-18,clientY:parseFloat(t.style.top)-18});}}
