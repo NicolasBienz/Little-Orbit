@@ -1,6 +1,8 @@
 /* ---------- the hoverboard: a cartoon board that floats a hand's width off the ground ----------
-   Build it (House > Rides), walk up to it and press E to hop on. It glides twice as fast as you run (Shift), over grass,
-   floors and water alike, banking into turns; E again hops off and it waits, bobbing, where you left it.
+   A tool you carry (the user's rule: not something you build): crafted into your bag (profile.res.hoverboard), held like the axe.
+   Click with it in hand to drop it under your feet and ride (boardRide); it glides twice as fast as you run, over grass, floors and
+   water alike, banking into turns; E hops off and tucks it back in your bag (boardOff). While you ride it's a thing in the world
+   (state.items); one left standing there (an old save, or you quit mid-ride) is picked up with E (boardPick)
    Made here in code: a chunky teal deck with turned-up nose and tail, yellow rails, a purple belly, two orange stripes,
    and two hover pads with glowing cyan rings and a soft glow underneath; a dark ink outline round the deck and pads.
    Model frame: long along +Z (the way you ride), deck top at y = 0 of the inner group */
@@ -40,14 +42,23 @@ function boardOn(key){const o=objs.items.get(key),rec=state.items[key];if(!o||!r
   BOARD.ride={key,o,rec};fp.board=1;fp.vy=0;fp.roll=null;fp.wr=null;
   const f=new V3(...(rec.f||fp.f.toArray()));f.addScaledVector(fp.p,-f.dot(fp.p));if(f.lengthSq()>1e-6)fp.f.copy(f.normalize());
   try{ctone([[0,180],[.35,620]],{type:'triangle',g:.08,vib:[14,30]});}catch(e){}
-  boardHum(true);BOARD.jy=BOARD.jv=0;toast('On the hoverboard · glide with WASD (twice your running speed) · Space jumps · E to hop off');}
+  boardHum(true);BOARD.jy=BOARD.jv=0;toast('On the hoverboard · glide with WASD (twice your running speed) · Space jumps · E hops off and packs it up');}
+const boardGive=()=>{profile.res.hoverboard=(profile.res.hoverboard||0)+1;const i=BOARD.slot;if(i>=0&&profile.hot[i]==null&&!profile.hot.includes('hoverboard'))profile.hot[i]='hoverboard';BOARD.slot=-1;hotSig='';renderHot();renderInv();saveProfile();};
 function boardOff(){const B=BOARD.ride;BOARD.ride=null;boardHum(false);BOARD.jy=BOARD.jv=0;if(fp){fp.board=0;fp.vy=0;}if(!B)return;
-  const rec=state.items[B.key];if(rec&&fp){rec.p=fp.p.toArray();rec.f=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize().toArray();
-    removeObj('items',B.key);addObj('items',B.key,rec);commit();}
+  if(state.items[B.key]){removeObj('items',B.key);delete state.items[B.key];commit();}boardGive();
   try{ctone([[0,560],[.3,170]],{type:'triangle',g:.07,vib:[14,30]});}catch(e){}}
+/* the board in your hand: down it goes, and you're on it */
+function boardRide(){if(!fp||BOARD.ride||fp.swim&&fp.under||!(profile.res.hoverboard>0))return false;const up=fp.p.clone().normalize(),f=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),key='board'+Date.now().toString(36);
+  const rec=state.items[key]={type:'hoverboard',p:up.toArray(),f:f.toArray()};addObj('items',key,rec);if(!objs.items.get(key)){delete state.items[key];return false;}
+  profile.res.hoverboard--;hotSig='';hotKeepBoard();boardOn(key);saveProfile();commit();return true;}
+/* its hotbar slot stays its own while you ride (an empty stack would leave it) */
+function hotKeepBoard(){BOARD.slot=profile.hot.indexOf('hoverboard');}
+function boardPick(key){removeObj('items',key);delete state.items[key];commit();boardGive();try{sfx('pick');}catch(e){}toast('Picked up the hoverboard · hold it and click to ride',true);}
+/* boards bought or crafted before it was a tool: from this planet's storage into your bag */
+setInterval(()=>{try{const n=state&&state.storage&&state.storage.hoverboard;if(n>0&&(!state.visit||state.visit==='nhome'||state.visit==='store')){delete state.storage.hoverboard;profile.res.hoverboard=(profile.res.hoverboard||0)+n;saveProfile();save();hotSig='';renderHot();}}catch(e){}},2000);
 /* every frame while riding: the board under your feet, turned the way you face, banking into turns and tipping its nose
    up as you speed off. The save keeps up with it, so it's where you left it even if you leave mid-ride */
-function boardTick(dt){const B=BOARD.ride;if(!B)return;if(!fp||!state.items[B.key]||!objs.items.get(B.key)){BOARD.ride=null;boardHum(false);BOARD.jy=BOARD.jv=0;if(fp)fp.board=0;return;}
+function boardTick(dt){const B=BOARD.ride;if(!B)return;if(!fp||!state.items[B.key]||!objs.items.get(B.key)){boardOff();return;}
   const o=objs.items.get(B.key);if(o!==B.o)B.o=o;const up=fp.p,fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(up,fw);
   const yaw=Math.atan2(fw.dot(basisAt(up)[1]),fw.dot(basisAt(up)[0])),dy=Math.atan2(Math.sin(yaw-BOARD.yaw),Math.cos(yaw-BOARD.yaw));BOARD.yaw=yaw;
   const speed=lastBoardP?lastBoardP.distanceTo(fp.p)*R/Math.max(dt,1e-3):0;lastBoardP=fp.p.clone();

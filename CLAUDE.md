@@ -211,6 +211,10 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   porthole when the hull is taller than 2. Rocket loaders bake node matrices first (packed glbs keep a quantization scale on the node).
   Inside (07): `cabUpperDeck` builds the passenger deck, Space → `rkClimb` (eye from `rkEyeNow`, view from `rkClimbLook`), `CAB.deck` 0/1;
   the screen and engine only answer on the lower deck. Light `cabUp`.
+- 07b the walkable cockpit (`RI`): its own scene `riScene` (metres × `RI_K` in the rocket model's frame, `riPass()` draws it after the composer with a cleared
+  depth buffer; flat baked colours from `models/ck_low|ck_up.glb`, `blender/cockpit`). `riStep` walking (`riCollide`), `riTargets/riUse` (E or click), `riSit/riStand`, `rkClimb`
+  (ladder), `rocketCam`, screen `renderCock` (1280×960, `CK.btns`; left click acts, right click opens the big menu), `recentWorlds` (last 20 `profile.trips`), `launchTo`
+  (standing: remembers `RI.dest`, sitting launches). The engine sits in `RI.root`. The first-Play scene (13j) uses the same room. (Old names `cabUpperDeck`, `CAB.deck`, `cabUp` are gone.)
 - Alien rescue (12h): at the debris with the big rocket, `rescueStart`/`rescueCam` (steps wave, come, hop, wave2, go) → `profile.alienSaved`;
   he then lives on New Home (`alienHere` in 08, `alienMoveIn` gives him his hammer once, `profile.alienMoved`). `DEB.freeze` stops his orbit.
 - The alien helper (08): `blender/alien/prep.py` repaints his skin one even green (the texture had baked shading per unwrap piece);
@@ -224,6 +228,12 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   `g.userData.cont` via the `miniContent` generator inside `miniCtx`); `orbTick` rebuilds one a few things per frame once `orbFace` turns
   `ORB_REB` away. Sky snapshots retaken every `MINI_EVERY` (20 s, per-world timers), `impPose` keeps them on the moving world. Lite city skylines
   are built all round, one batch per material.
+- Lamps (13e): `LAMP_DECAY/LAMP_REACH/LAMP_K` (reach far, same brightness 1.4 m from the bulb), pool lights keep their lamp and fade when they change it; the ground shader
+  gets the same lamps (`uLmP/uLmC/uLmN`, `lampL` in 03). `LIT_LAMP` = [colour, strength, distance, height, flicker, x offset]
+- Placing things (05): `ghostReal` shows the real item (the user's rule: never a blue hologram), with a red glaze where it can't go. Walls/floors stay in hand after building.
+  Clicking a selected thing again deselects it (`downSel`/`sameSel` in 06). Lots have only the stone edge (earth/log foundations removed at the user's request)
+- Parking: `rkparkMine(st)` (12q3) picks the bay for every landing. Hoverboard is an inventory tool (12u `boardRide/boardOff/boardPick`). Diary photos come from the sky copies (`diarySkyShot`)
+- Headless tests: hundreds of rendered frames in one evaluate fill SwiftShader's memory; stub `renderer.render` for logic tests
 - 13e lighting (`lightTick` before every composer render): sun shadow map (PCF soft, box round the focus sized from camera distance, texel
   snapped; `GFX_Q` sizes) with `litSweep` (every .5 s: lit solid meshes cast and receive; ink, see-through, additive, custom shaders don't;
   transparent lines stop writing depth; Standard materials get `envMapIntensity`); the planet ground samples the same map itself

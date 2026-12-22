@@ -95,7 +95,7 @@ function miniCtx(st,lf,fn){const sv={R,state,cut:cutaway,show:showAll,LFe:[...LF
 function buildMini(st,cull=true,face=MINI_UP){const g=new THREE.Group(),sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};const Rf=(st.size||20)/2,anims=[];
   try{R=Rf;state=st;cutaway=false;showAll=true;LF.clear();for(const[id,rec]of Object.entries(st.lots||{}))LF.set(id,prepLot(rec));
     /* the same ground and water shading as the real planet, with this world's lakes and lots: what you see from afar is what you land on */
-    const U2=THREE.UniformsUtils.clone(WU);for(const k in WU){const v=WU[k].value;if(v&&v.isTexture)U2[k].value=v;else if(Array.isArray(v))U2[k].value=v.map(x=>x&&x.clone?x.clone():x);}U2.uShOn={value:0};U2.uShMap={value:null};U2.uDry={value:st.sparta?1:0};U2.uMine={value:st.mine?1:0};if(st.mine)mineUpload(st,U2,Rf);else{U2.uHN.value=0;U2.uTN.value=0;}
+    const U2=THREE.UniformsUtils.clone(WU);for(const k in WU){const v=WU[k].value;if(v&&v.isTexture)U2[k].value=v;else if(Array.isArray(v))U2[k].value=v.map(x=>x&&x.clone?x.clone():x);}U2.uShOn={value:0};U2.uLmN={value:0};U2.uShMap={value:null};U2.uDry={value:st.sparta?1:0};U2.uMine={value:st.mine?1:0};if(st.mine)mineUpload(st,U2,Rf);else{U2.uHN.value=0;U2.uTN.value=0;}
     const realU=planetMat.uniforms,fsE=[...fillShapes];fillShapes.clear();planetMat.uniforms=U2;try{uploadWater();uploadLots();}finally{planetMat.uniforms=realU;for(const[k,v]of fsE)fillShapes.set(k,v);}
     U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;U2.uDesert.value=st.theme==='desert'?1:0;const pm=planetMat.clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;const geo=planetGeo(Rf);
     g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;
@@ -297,7 +297,7 @@ function startFlight(dest){if(dest==='home'&&profile.homeBoom)return startDebris
   {const rk=new THREE.Group(),rm=myRocket();rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
    const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];scene.add(rk);flight.rk=rk;}document.body.classList.add('flying');$('flyV').hidden=false;
   $('flyCap').textContent=dest==='home'?'Heading back to Provisional Home…':`Flying to ${worldName(dest)}…`;try{rengIgnite();rengSet(1,1.2);}catch(e){}}
-function exitRocketQuiet(){if(!rkInside)return;fp.tpAfter=rkInside.tp0;unmountScreen();rkInside.o.traverse(m=>{if(m.isMesh&&m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});rkInside=null;fp.inRocket=0;document.body.classList.remove('inrocket');$('rcock').hidden=true;}
+function exitRocketQuiet(){if(!rkInside)return;fp.tpAfter=rkInside.tp0;unmountScreen();unmountEngine();unmountCabin();$('rhint').hidden=true;RI.hint='';camera.near=.1;camera.fov=50;camera.updateProjectionMatrix();rkInside.o.traverse(m=>{if(m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});rkInside=null;fp.inRocket=0;document.body.classList.remove('inrocket');$('rcock').hidden=true;}
 const bez3=(a,b,c,d,t)=>{const u=1-t;return a.clone().multiplyScalar(u*u*u).addScaledVector(b,3*u*u*t).addScaledVector(c,3*u*t*t).addScaledVector(d,t*t*t);};
 function flightCam(dt){const F=flight,M=F.mini;if(F.debris){debrisCam(F,dt);return;}
   /* first trip to your new home: stop shortly after take-off and watch Provisional Home go (12h) */
@@ -320,12 +320,13 @@ function flightCam(dt){const F=flight,M=F.mini;if(F.debris){debrisCam(F,dt);retu
   else{camera.position.copy(p).add(new V3((Math.random()-.5)*sh,(Math.random()-.5)*sh,(Math.random()-.5)*sh));camera.up.copy(up);camera.lookAt(look);}
   if(F.boomEnd&&F.boomEnd.t<1.6){F.boomEnd.t+=dt;const k=Math.min(1,F.boomEnd.t/1.6),e=k*k*(3-2*k);camera.position.lerpVectors(F.boomEnd.from,camera.position,e);}
   if(F.t>.93&&!F.fade){F.fade=1;$('fade').style.opacity=1;}if(F.t>=1)arrive();}
-function arrive(){const F=flight;flight=null;try{rengStop(.9);}catch(e){}if(F.rk)scene.remove(F.rk);if(F.boom)boomCleanup();document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();
+function arrive(){const F=flight;flight=null;tripAdd(F.dest);try{rengStop(.9);}catch(e){}if(F.rk)scene.remove(F.rk);if(F.boom)boomCleanup();document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();
   /* leave where we were */
   if(F.from==='home'){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){w[1].away=1;}homeSlot=active;flush();}
   else{const st=state,key=WORLDS[F.from].key;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];delete st.visit;if(F.from==='nhome'){st.savedAt=Date.now();pushNewHome(st);}try{localStorage.setItem(key,JSON.stringify(st));}catch(e){}}
   /* and come down on dry ground at the destination */
   const d=F.landD.clone().normalize();
+  /* the parking lot as it is now, whatever the far copy you flew to showed */if(F.dest!=='sparta'&&F.dest!=='maze')try{const st=F.dest==='home'?slotState(homeSlot)||F.dst:WORLDS[F.dest].load(),b=rkparkBay(st);if(b){F.bay=b;F.landF=b.f;d.copy(b.d);}}catch(e){}
   if(F.dest==='home'){const home=slotState(homeSlot)||F.dst,w=Object.entries(home.items).find(([,x])=>x.type==='wreck');
     if(w){Object.assign(w[1],{p:d.toArray(),land:1});if(F.landF)w[1].f=F.landF.toArray();delete w[1].float;delete w[1].away;}else home.items.wreck={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1};enterWorld(home,homeSlot);save();}
   else{const st=F.dest==='sparta'?spartaNew():WORLDS[F.dest].load();if(st.maze)st.used=1;   /* War Zone is Sparta; The Maze is the one you saw in the sky, and the next trip gets a new one */if(st.sparta||st.maze){d.copy(new V3(...st.landing)).normalize();}   /* these are made anew on arrival: land on the new one's landing spot */st.visit=F.dest;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];st.items.myrocket={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1};enterWorld(st,active);

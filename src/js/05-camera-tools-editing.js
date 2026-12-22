@@ -37,7 +37,7 @@ function camBlendApply(dt){if(!CAMB)return;CAMB.t+=dt;const k=Math.min(1,CAMB.t/
   if(k>=1)CAMB=null;}
 var SIZE_OPT={statue:{min:.1,max:2.22,h:1.58},mlampf:{min:.6,max:1.15,h:1.65},mlampt:{min:.6,max:1.6,h:.49},mlampa:{min:.75,max:1.1,h:2},
   clight:{min:.6,max:1.6,w:.4},cspot:{min:.6,max:1.8,w:.4}};
-function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCam();return;}if(fp&&fp.inRocket&&rkInside){rocketCam();return;}if(fp&&fp.dive){diveUpdate(Math.min(dt,.05));return;}
+function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCam();return;}if(fp&&fp.inRocket&&rkInside){rocketCam(dt);return;}if(fp&&fp.dive){diveUpdate(Math.min(dt,.05));return;}
   let focus,cf=cam.f,ct=cam.t;
   if(intro){focus=introUpdate(dt);if(!intro)return;cf=focus.clone().normalize();ct=basisAt(cf)[0];}
   else if(fp){cf=fp.p;ct=fp.f;focus=fp.p.clone().multiplyScalar(R);
@@ -133,6 +133,7 @@ const saveSelDef=()=>{try{localStorage.setItem('neon-orbit-seldef',selDefault?'1
 const doneTool=()=>setTool('look');let skyFrom=null,fillPick=null,fillEdit=null;let tab='build',tool='pick',wallStyle='log',floorStyle='oak',ceilStyle='plaster',itemType='wheat',doorType='plankdoor',windowType='cottagewin',rot=0,lotSize=3,lotRot=0;
 const ghost=new THREE.Group();scene.add(ghost);
 const ghostOk=new THREE.MeshBasicMaterial({color:0x19f0ff,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide});
+const ghostGlaze=new THREE.MeshBasicMaterial({color:0xff2244,transparent:true,opacity:.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 const ghostBad=new THREE.MeshBasicMaterial({color:0xff3355,transparent:true,opacity:.45,depthWrite:false,side:THREE.DoubleSide});
 const hlMat=new THREE.MeshBasicMaterial({color:0x19f0ff,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false});
 const hl=new THREE.Mesh(new THREE.BufferGeometry(),hlMat);hl.visible=false;scene.add(hl);
@@ -161,10 +162,11 @@ function markerTick(t){if(!marker.visible)return;const U=marker.userData,k=marke
   marker.updateMatrixWorld();const c=marker.worldToLocal(camera.getWorldPosition(new V3()));U.spin.rotation.y=Math.atan2(c.x,c.z);}
 const ringMat=new THREE.MeshBasicMaterial({color:0x19f0ff,transparent:true,opacity:.7,depthWrite:false});
 const foot=new THREE.Mesh(new THREE.RingGeometry(.9,1,48).rotateX(-Math.PI/2),ringMat);foot.visible=false;scene.add(foot);
-/* what follows the mouse while you place something: a blue (or red) see-through hologram for a new thing from the
-   build menu; the real thing itself, exactly as it is (its size, length, colours), while you move one you've placed */
-function placeModel(def,extra,sz,bad){if(moving){const o=def.make({...moving.rec,...extra,p:undefined,f:undefined,rot:undefined,y:undefined,lot:extra.lot});o.traverse(m=>{if(m.isMesh&&m.material)m.material=m.material.clone();});return o;}
-  return ghostify(def.make(extra.len||extra.el?{sz,...extra}:{sz}),bad);}
+/* what follows the mouse while you place something: the real thing itself, exactly as it will stand (the user's rule: no blue
+   hologram). Where it can't go it gets a red glaze over it */
+function placeModel(def,extra,sz,bad){return ghostReal(moving?def.make({...moving.rec,...extra,p:undefined,f:undefined,rot:undefined,y:undefined,lot:extra.lot}):def.make(extra.len||extra.el?{sz,...extra}:{sz}),bad);}
+function ghostReal(o,bad){if(!bad)return o;const add=[];o.traverse(m=>{if(m.isMesh&&!m.userData.ink&&m.visible&&m.geometry)add.push(m);});
+  for(const m of add){const r=m.isInstancedMesh?m.clone(false):new THREE.Mesh(m.geometry,ghostGlaze);r.material=ghostGlaze;if(!m.isInstancedMesh){r.renderOrder=m.renderOrder+1;}r.position.set(0,0,0);r.quaternion.identity();r.scale.set(1,1,1);r.updateMatrix();r.userData={noShadow:1};m.add(r);}return o;}
 /* does a (long) sofa fit on a lot at rec (i, j, rot in quarter turns, len, off)? Every point along it must be on the lot,
    on a square that's free (apart from itself), with no wall between them. box: the squares it covers, for the highlight */
 function sofaLotFits(F,rec,selfKey){const th=(rec.rot||0)*Math.PI/2,ax=[Math.cos(th),-Math.sin(th)],az=[Math.sin(th),Math.cos(th)],SC=SOFA.SC;
@@ -242,7 +244,7 @@ function updateHover(){
   if(tool==='paste'){hl.visible=marker.visible=foot.visible=false;const dir=lvl?null:pickSphere();if(!clip||!dir){hideAll();hover=null;return;}
     const k='P'+dir.toArray().map(x=>x.toFixed(3))+pasteRot;if(k===hoverKey)return;hoverKey=k;const plan=clipPlan(dir,pasteRot);hover={plan};
     clearGhost();const gm=plan.bad?ghostBad:ghostOk;for(const L of plan.lots){const g=slab(prepLot(L.rec),.06,gm,gm);g.userData.disp=1;ghost.add(g);}
-    for(const it of plan.items){const def=ITEM_BY[it.type];if(!def)continue;const o=ghostify(def.make(),!!plan.bad);freeFrame(o,it.p,it.f,.02);ghost.add(o);}
+    for(const it of plan.items){const def=ITEM_BY[it.type];if(!def)continue;const o=ghostReal(def.make(),!!plan.bad);freeFrame(o,it.p,it.f,.02);ghost.add(o);}
     setHint(`Paste · lots ₵${fmt(clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h),0))}`+(plan.bad==='money'?' · not enough credits':plan.bad?' · no room here':'')+' · R turns it');return;}
   const P=pickLot();foot.visible=false;
   if(tool==='wall'){
@@ -250,7 +252,7 @@ function updateHover(){
     if(drag?.type==='wall'){if(!P||P.lot!==drag.lot)return;drag.ci=cl(Math.round(P.gi),0,P.F.w);drag.cj=cl(Math.round(P.gj),0,P.F.h);
       const k='w'+drag.ci+','+drag.cj+wallStyle;if(k===hoverKey)return;hoverKey=k;clearGhost();
       const path=wallPath(drag);let n=0,bad=0;
-      for(const s of path){const ok=!wallRec(s)&&supported(s);if(ok)n++;else if(!wallRec(s))bad++;const gw=makeWall({...s,style:wallStyle},ok?ghostOk:ghostBad);gw.userData.disp=1;ghost.add(gw);}
+      for(const s of path){const ok=!wallRec(s)&&supported(s);if(ok)n++;else if(!wallRec(s))bad++;const gw=makeWall({...s,style:wallStyle},ok?null:ghostBad);gw.userData.disp=1;ghost.add(gw);}
       placeMarker(P.F,drag.ci,drag.cj);setHint(`${n} wall${n===1?'':'s'}`+(bad?` · ${bad} need support below`:''));
     }else{if(!P){hideAll();return;}const ci=cl(Math.round(P.gi),0,P.F.w),cj=cl(Math.round(P.gj),0,P.F.h),k='c'+P.lot+ci+','+cj;if(k!==hoverKey){hoverKey=k;clearGhost();placeMarker(P.F,ci,cj);}}
     return;
@@ -272,7 +274,8 @@ function updateHover(){
     const e=wr?{lot:wr.lot,i:wr.i,j:wr.j,d:wr.d,l:wr.l||0}:nearestEdge(P),key=wk(e.lot,e.i,e.j,e.d,e.l),k=(isW?'w':'d')+key+ty;if(k===hoverKey)return;hoverKey=k;hl.visible=false;
     const bad=!state.walls[key]||(isW?state.windows?.[key]?.type===ty:state.doors[key]?.type===ty);hover={key,bad};
     /* the door sits inside the (thicker) wall, so draw its preview on top or the wall hides it */
-    clearGhost();const dg=ghostify(isW?makeWindow(e,ty,key,null,null):makeDoor(e,doorType,WALL_H,key),bad);dg.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.depthTest=false;m.material.depthWrite=false;m.material.opacity=Math.max(m.material.opacity||.5,.55);m.renderOrder=20;}});ghost.add(dg);return;
+    clearGhost();const dg=ghostReal(isW?makeWindow(e,ty,key,null,null):makeDoor(e,doorType,WALL_H,key),bad);
+    dg.traverse(m=>{if(!m.isMesh)return;const f=x=>{const c=x.clone();c.onBeforeCompile=x.onBeforeCompile;c.customProgramCacheKey=x.customProgramCacheKey;c.polygonOffset=true;c.polygonOffsetFactor=-60;c.polygonOffsetUnits=-400;return c;};m.material=Array.isArray(m.material)?m.material.map(f):f(m.material);});ghost.add(dg);return;
   }
   if(tool==='item'){
     const def=ITEM_BY[itemType],poor=!moving&&stored(itemType)<=0&&state.credits<(def?.price||0);
@@ -280,7 +283,7 @@ function updateHover(){
       /* a painting hangs on the wall of the tile nearest the mouse, slid along it a small square at a time */
       if(def.wall){const sp=paintSpot(P.lot,P.F,P.gi,P.gj,lvl),k=`w${P.lot},${sp.rec.gx},${sp.rec.gy},${sp.side},${sp.bad}`;if(k===hoverKey)return;hoverKey=k;
         const nb=storeBlocks(P.lot),bad=sp.bad||poor||nb;hover={rec:sp.rec,bad,wall:sp.side,why:nb?'notyours':sp.why||(poor?'poor':'')};
-        clearGhost();const o=ghostify(def.make(),bad),po=sp.side<0?[0,0]:paintWallOff(sp.rec,sp.side);frameOnLot(o,P.F,sp.rec.gx+po[0],sp.rec.gy+po[1],lotY(sp.rec)+.01,sp.side<0?r4:sp.side);ghost.add(o);setHLRect(P.F,sp.hl,bad);return;}
+        clearGhost();const o=ghostReal(def.make(),bad),po=sp.side<0?[0,0]:paintWallOff(sp.rec,sp.side);frameOnLot(o,P.F,sp.rec.gx+po[0],sp.rec.gy+po[1],lotY(sp.rec)+.01,sp.side<0?r4:sp.side);ghost.add(o);setHLRect(P.F,sp.hl,bad);return;}
       /* everything else keeps to the small squares: as many as its real size covers, centred on the mouse */
       const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...(ext?{len:ext.len,off:ext.off}:{})};
       /* a small statue over a table goes on top of it, in its middle */
@@ -400,7 +403,7 @@ function finishDrag(){
     const st_=d.ceil?ceilStyle:floorStyle,sx_=d.ceil?'|c':'';const[a,b,c,e]=rect(d),list=[];for(let i=a;i<=c;i++)for(let j=b;j<=e;j++){const key=fk(d.lot,i,j,lvl)+sx_;if(state.floors[key]?.style!==st_)list.push([key,i,j]);}
     if(list.length){begin();changed();for(const[key,i,j]of list){if(state.floors[key]?.bp)bpRefund(state.floors[key].bp);const n={lot:d.lot,i,j,l:lvl,style:st_};if(d.ceil)n.ceil=1;n.bp=bpNew('floors',n);state.floors[key]=n;}rebuild();toast(`${list.length} ${d.ceil?'ceiling':'floor'} tile${list.length>1?'s':''} built`,true);}
   }
-  pending=null;clearGhost();commit();setHint();if(d.type==='wall'||d.type==='floor')doneTool();
+  pending=null;clearGhost();commit();setHint();/* walls, floors and ceilings stay in your hand, so you can keep building with the same one (the user's rule); Esc or a right click puts them away */if(d.type==='wall'||d.type==='floor')hoverKey='~';
 }
 
 /* ---------- resizing a selected lot with arrows ---------- */

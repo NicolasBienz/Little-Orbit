@@ -86,6 +86,10 @@ function rkparkBay(st){const P=rkparkIn(st);if(!P)return null;const rec=P[1],n=r
   const rockets=Object.values(st.items).filter(it=>it.p&&!it.lot&&it.rocketOf).map(it=>new V3(...it.p).normalize());
   for(let i=0;i<n;i++){const[x,z]=rkpBayXZ(i,rec),d=up.clone().addScaledVector(X,x/Rr).addScaledVector(Z,z/Rr).normalize();if(rockets.some(p=>p.angleTo(d)*Rr<1.6))continue;return{d,f:Z.clone(),i};}
   return null;}
+/* the user's rule: your rocket always comes down in the parking lot when a bay is free, however you arrive (a flight, Play from the
+   menu, back from the debris). rkparkMine moves a state's own rocket (the 'wreck' item, once it flies) into its bay; true if it moved */
+function rkparkMine(st){if(!st||st.sparta||st.maze)return false;const w=Object.entries(st.items||{}).find(([,x])=>x.type==='wreck');if(!w||!(w[1].land||w[1].float)||!(profile.level>=1))return false;const b=rkparkBay(st);if(!b)return false;
+  const p=new V3(...w[1].p).normalize();if(p.angleTo(b.d)*(st.size||20)/2<.05&&!w[1].float)return false;Object.assign(w[1],{p:b.d.toArray(),f:b.f.toArray(),land:1});delete w[1].float;return true;}
 /* the size slider in its menu (05's popup calls this): the same sizes as the mouse wheel */
 function rkparkPop(sel,rec){const k=rkpPk(rec);return`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <b id="rkpN">${rkpName(rec)} · ${rkpBays(rec)} spaces</b><input id="rkpS" type="range" min="0" max="${RKP_SIZES.length-1}" step="1" value="${k}" style="width:100%"></label>`;}
 function rkparkPopWire(sel,rec){const sl=$('rkpS');if(!sl)return;sl.oninput=()=>{let v=+sl.value;const d=new V3(...rec.p).normalize(),f=new V3(...rec.f);

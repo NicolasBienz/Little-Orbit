@@ -6,8 +6,8 @@
    the one before it in its branch. House things are always free. profile.xp, profile.skills {id:1} (saved with the
    profile). Items with a .skill only show in the build menu once it's unlocked (avail in 04) */
 var SKILL_TREES=[
-  /* between Magic and Cartoon: open from the first skill of either path */
-  {id:'hover',name:'Hoverboard',col:'#7fe0ff',between:['g1','c1'],nodes:[{id:'hb',name:'Hoverboard',cost:2,items:[],prevAny:['g1','c1'],desc:'Lets you craft a hoverboard in your inventory (I): 3 chips and 4 iron. Glide at twice your running speed and jump with Space'}]},
+  /* between Magic and Exploration: open from the first skill of either path */
+  {id:'hover',name:'Hoverboard',col:'#7fe0ff',between:['g1','e1'],nodes:[{id:'hb',name:'Hoverboard',cost:2,items:[],prevAny:['g1','e1'],desc:'Lets you craft a hoverboard in your inventory (I): 3 chips and 4 iron. Hold it and click to glide at twice your running speed'}]},
   /* War Zone: the water shot gets better (12y reads these with skillHas) */
   {id:'warzone',name:'War Zone',col:'#d8463a',nodes:[
     {id:'w1',name:'Quick trigger',cost:1,items:[],icon:'trigger',desc:'Your water shot fires half again as fast',got:'Your water shot fires faster'},
@@ -121,15 +121,16 @@ function skIconUri(k){if(SK_ICON_URI[k])return SK_ICON_URI[k];if(/^pk_/.test(k))
   return SK_ICON_URI[k]='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -24 48 48"><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">${b}</g></svg>`);}
 /* ---- the medallion's picture: you, meditating (the skill tree makes you meditate, like the Esc menu: 12x), floating in
    front of the planet of the branch you've put most points into. Your character is drawn live into it: the main renderer
-   draws only him (layer PORT_L) into a small float target, read back, tone mapped like the screen and laid over the
-   painted planet, about 12 times a second while the tree is open ---- */
-var PORT_L=6,PORT={rt:null,buf:null,img:null,cv:null,bg:{},t:0,raf:0,lit:false};
+   draws only him (layer PORT_L), with the painted planet as the backdrop, straight onto its own canvas (the tree covers the
+   screen and the world isn't drawn meanwhile) and that is copied into the medallion: sharp, smooth edges, nothing read back
+   from the graphics card. About 20 times a second while the tree is open ---- */
+var PORT_L=6,PORT={bg:{},tex:{},t:0,raf:0,lit:false};
 function skMainBranch(){let best=null,bs=0;for(const T of SKILL_TREES){const s=T.nodes.reduce((a,n)=>a+(skillHas(n.id)&&!profile.skillFree?.[n.id]?n.cost:0),0);if(s>bs){bs=s;best=T.id;}}return best;}
 /* the planet behind you: home's green world until you specialise, then the branch's own world */
-function portBg(id){id=id||'home';if(PORT.bg[id])return PORT.bg[id];return PORT.bg[id]=portPaint(id,384,384);}
+function portBg(id){id=id||'home';if(PORT.bg[id])return PORT.bg[id];return PORT.bg[id]=portPaint(id,384,384,2);}
 /* the painting of a branch's planet, any size (the profile card's backgrounds use it wide, 13k): the planet's top arc with its
    things on the rim, under a sky of the branch's colours */
-function portPaint(id,PW,PH){const S=Math.min(PW,PH),c=document.createElement('canvas');c.width=PW;c.height=PH;const x=c.getContext('2d');let sd=11+id.length*7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+function portPaint(id,PW,PH,q=1){const S=Math.min(PW,PH),c=document.createElement('canvas');c.width=PW*q;c.height=PH*q;const x=c.getContext('2d');x.scale(q,q);let sd=11+id.length*7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
   /* two that aren't branches, for the profile card: deep space, and a sunset over hills */
   if(id==='space'){let g=x.createLinearGradient(0,0,0,PH);g.addColorStop(0,'#1c1450');g.addColorStop(1,'#04050e');x.fillStyle=g;x.fillRect(0,0,PW,PH);
     for(const[u,v,r,col]of[[.25,.35,.45,'rgba(150,80,255,.32)'],[.7,.6,.5,'rgba(40,200,255,.22)'],[.5,.15,.3,'rgba(255,90,200,.18)']]){g=x.createRadialGradient(u*PW,v*PH,4,u*PW,v*PH,r*Math.max(PW,PH));g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,PW,PH);}
@@ -171,26 +172,26 @@ function portPaint(id,PW,PH){const S=Math.min(PW,PH),c=document.createElement('c
   g=x.createRadialGradient(cx,cy,R*.96,cx,cy,R*1.12);g.addColorStop(0,TH[0]+'66');g.addColorStop(1,TH[0]+'00');x.fillStyle=g;x.beginPath();x.arc(cx,cy,R*1.12,0,7);x.fill();
   return c;}
 function portDraw(){const cv=document.getElementById('skPort');if(!cv)return;const x=cv.getContext('2d'),S=cv.width;x.drawImage(portBg(skMainBranch()),0,0,S,S);
-  const ok=typeof fp!=='undefined'&&fp&&avatar&&avatar.visible&&!fp.inRocket;if(!ok){if(!PORT.lit){x.fillStyle='rgba(0,0,0,.35)';x.font='600 18px system-ui';x.textAlign='center';x.fillStyle='#fff8';x.fillText('walk around to see yourself here',S/2,S*.32);}return;}
-  const N=320;if(!PORT.rt){PORT.rt=new THREE.WebGLRenderTarget(N,N,{type:THREE.FloatType});PORT.buf=new Float32Array(N*N*4);PORT.cv=document.createElement('canvas');PORT.cv.width=PORT.cv.height=N;PORT.img=PORT.cv.getContext('2d').createImageData(N,N);}
+  const ok=typeof fp!=='undefined'&&fp&&avatar&&avatar.visible&&!fp.inRocket;if(!ok){if(!PORT.lit){x.fillStyle='rgba(0,0,0,.35)';x.font='600 36px system-ui';x.textAlign='center';x.fillStyle='#fff8';x.fillText('walk around to see yourself here',S/2,S*.32);}return;}
   avatar.traverse(o=>o.layers.enable(PORT_L));if(ZEN.ring)ZEN.ring.layers.enable(PORT_L);if(!PORT.lit){scene.traverse(o=>{if(o.isLight)o.layers.enable(PORT_L);});PORT.lit=true;}
-  avatar.updateMatrixWorld(true);const up=avatar.position.clone().normalize(),fw=new V3(0,0,1).applyQuaternion(avatar.quaternion),c=avatar.position.clone().addScaledVector(up,zenLift()+.5);
-  const cam=PORT.cam||(PORT.cam=new THREE.PerspectiveCamera(30,1,.05,50));cam.layers.set(PORT_L);cam.position.copy(c).addScaledVector(fw,4.1).addScaledVector(up,.45);cam.up.copy(up);cam.lookAt(c);cam.updateMatrixWorld();
-  const prev=renderer.getRenderTarget(),bg=scene.background,fogS=scene.fog,cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha();
-  scene.background=null;scene.fog=null;renderer.setClearColor(0,0);renderer.setRenderTarget(PORT.rt);renderer.clear();
-  try{renderer.render(scene,cam);renderer.readRenderTargetPixels(PORT.rt,0,0,N,N,PORT.buf);}finally{renderer.setRenderTarget(prev);renderer.setClearColor(cc,ca);scene.background=bg;scene.fog=fogS;}
-  const B=PORT.buf,D=PORT.img.data,ex=renderer.toneMappingExposure||1,tm=v=>{v*=ex*.6;v=(v*(2.51*v+.03))/(v*(2.43*v+.59)+.14);v=Math.max(0,Math.min(1,v));return v<=.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055;};
-  for(let y=0;y<N;y++){const sy=(N-1-y)*N*4,dy=y*N*4;for(let i=0;i<N*4;i+=4){const a=B[sy+i+3];if(a<=0.002){D[dy+i+3]=0;continue;}const k=1/Math.max(a,1e-3);D[dy+i]=tm(B[sy+i]*k)*255;D[dy+i+1]=tm(B[sy+i+1]*k)*255;D[dy+i+2]=tm(B[sy+i+2]*k)*255;D[dy+i+3]=Math.min(1,a)*255;}}
-  PORT.cv.getContext('2d').putImageData(PORT.img,0,0);x.drawImage(PORT.cv,0,0,S,S);}
-function portLoop(){const el=$('skills');if(!el||el.hidden){PORT.raf=0;return;}PORT.raf=requestAnimationFrame(portLoop);const t=performance.now();if(t-PORT.t<80)return;PORT.t=t;try{portDraw();}catch(e){console.warn('portrait',e);}}
+  avatar.updateMatrixWorld(true);const up=avatar.position.clone().normalize(),fw=new V3(0,0,1).applyQuaternion(avatar.quaternion),c=avatar.position.clone().addScaledVector(up,zenLift()+.86);   /* he sits low in the picture, so there's room for a hat */
+  const cam=PORT.cam||(PORT.cam=new THREE.PerspectiveCamera(30,1,.05,50));cam.layers.set(PORT_L);cam.position.copy(c).addScaledVector(fw,4.3).addScaledVector(up,.35);cam.up.copy(up);cam.lookAt(c);cam.updateMatrixWorld();
+  const id=skMainBranch()||'home',tex=PORT.tex[id]||(PORT.tex[id]=(()=>{const t=new THREE.CanvasTexture(portBg(id));t.colorSpace=THREE.SRGBColorSpace;return t;})()),pr=renderer.getPixelRatio(),
+    N=Math.min(S,renderer.domElement.width,renderer.domElement.height),n=N/pr,prev=renderer.getRenderTarget(),bg=scene.background,fogS=scene.fog,vp=renderer.getViewport(new THREE.Vector4()),ac=renderer.autoClear,sv={p:sun.position.clone(),t:sun.target.position.clone(),i:sun.intensity,c:sun.color.clone(),e:renderer.toneMappingExposure};
+  /* studio light: whatever the hour outside, a warm lamp from his upper left */
+  sun.target.position.copy(c);sun.position.copy(c).addScaledVector(fw,6).addScaledVector(up,5).addScaledVector(new V3().crossVectors(up,fw),-3.5);sun.intensity=3;sun.color.set(0xfff2dc);sun.updateMatrixWorld();sun.target.updateMatrixWorld();renderer.toneMappingExposure=1.15;
+  scene.background=tex;scene.fog=null;renderer.setRenderTarget(null);renderer.autoClear=true;renderer.setViewport(0,0,n,n);renderer.setScissor(0,0,n,n);renderer.setScissorTest(true);
+  try{renderer.render(scene,cam);x.drawImage(renderer.domElement,0,renderer.domElement.height-N,N,N,0,0,S,S);}finally{renderer.setScissorTest(false);renderer.setViewport(vp);renderer.setRenderTarget(prev);renderer.autoClear=ac;scene.background=bg;scene.fog=fogS;
+    sun.position.copy(sv.p);sun.target.position.copy(sv.t);sun.intensity=sv.i;sun.color.copy(sv.c);sun.updateMatrixWorld();sun.target.updateMatrixWorld();renderer.toneMappingExposure=sv.e;}}
+function portLoop(){const el=$('skills');if(!el||el.hidden){PORT.raf=0;return;}PORT.raf=requestAnimationFrame(portLoop);const t=performance.now();if(t-PORT.t<48)return;PORT.t=t;try{portDraw();}catch(e){console.warn('portrait',e);}}
 /* ---- the panel: a passive tree in the style of Path of Exile 2. A round medallion in the middle (a painting of a little
    planet in an ornate frame) with a socket for each branch; each branch's skills run outward from its socket along curved
    gold paths, the cheap decorations close in, the machines that earn far out, the biggest at the end. Faint paths and dots
    between the branches are only decoration. Drag to pan, wheel to zoom, hover for details, click to unlock ---- */
 var SKV={x:0,y:0,s:1,fit:true,drag:null,hov:null};
-/* round the circle clockwise from the top: Resource gathering, Factory, Neon City, Management, Roleplaying, Magic, War Zone, Exploration
-   (the user's order; Management came later, next to Neon City) */
-const SK_ANG={},SK_RC=150;['mining','factory','city','manage','cartoon','magic','warzone','atlantis'].forEach((k,i)=>SK_ANG[k]=-90+i*360/8);
+/* round the circle clockwise from the top: Resource gathering, Factory, Management, Neon City, Roleplaying, Magic, Exploration, War Zone
+   (the user's order), with the hoverboard between Magic and Exploration */
+const SK_ANG={},SK_RC=150;['mining','factory','manage','city','cartoon','magic','atlantis','warzone'].forEach((k,i)=>SK_ANG[k]=-90+i*360/8);
 function skLayout(){const L={nodes:[],links:[],sockets:[]};
   for(const T of SKILL_TREES){if(T.between)continue;const a0=(SK_ANG[T.id]??0)*Math.PI/180,dir=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
     const sock=dir(a0,SK_RC+4);L.sockets.push({T,x:sock[0],y:sock[1],a:a0});let prev={x:sock[0],y:sock[1],sock:true};const n=T.nodes.length;
@@ -264,7 +265,7 @@ function skRender(){const el=skEl();if(el.hidden)return;const{L,into,need}=xpLev
     const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dx=b.x-a.x,dy=b.y-a.y,bend=.18*(b.i%2?1:-1),cx=mx-dy*bend,cy=my+dx*bend,d=`M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
     o.push(`<path d="${d}" fill="none" stroke="#000" stroke-width="7" opacity=".6"/><path d="${d}" fill="none" stroke="${own?'#f0cd78':next?'#b08a45':'#4d4130'}" stroke-width="${own?4:3}"${own?' filter="url(#skGlow)"':''}${next?' class="skNext"':''}/>`);}
   /* the medallion */
-  o.push(`<circle r="${RC+16}" fill="#05070b"/><foreignObject x="${-(RC-14)}" y="${-(RC-14)}" width="${2*(RC-14)}" height="${2*(RC-14)}"><canvas id="skPort" xmlns="http://www.w3.org/1999/xhtml" width="384" height="384" style="width:100%;height:100%;border-radius:50%;display:block"></canvas></foreignObject>
+  o.push(`<circle r="${RC+16}" fill="#05070b"/><foreignObject x="${-(RC-14)}" y="${-(RC-14)}" width="${2*(RC-14)}" height="${2*(RC-14)}"><canvas id="skPort" xmlns="http://www.w3.org/1999/xhtml" width="768" height="768" style="width:100%;height:100%;border-radius:50%;display:block"></canvas></foreignObject>
     <circle r="${RC-12}" fill="none" stroke="#1a140a" stroke-width="5"/><circle r="${RC-6}" fill="none" stroke="url(#skGold)" stroke-width="7"/><circle r="${RC+3}" fill="none" stroke="#3a2c14" stroke-width="5"/>
     <circle r="${RC+9}" fill="none" stroke="url(#skGold)" stroke-width="2.5" stroke-dasharray="2 7"/>`);
   for(let k=0;k<16;k++){const a=k/16*6.283+.2;o.push(`<circle cx="${(Math.cos(a)*(RC+3)).toFixed(1)}" cy="${(Math.sin(a)*(RC+3)).toFixed(1)}" r="3.4" fill="url(#skGold)" stroke="#1a1208"/>`);}

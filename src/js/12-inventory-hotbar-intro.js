@@ -1,14 +1,14 @@
 /* ---------- inventory and crafting ----------
    Loose sticks and small rocks lie near trees and boulders; leaves come off pines by hand.
    Rope = 3 leaves. Axe = stick + rock + rope (chops pines). Pickaxe = stick + 2 rocks + rope (breaks boulders). */
-const INV=[['sticks','Sticks'],['pebbles','Small rocks'],['leaves','Leaves'],['rope','Rope'],['axe','Axe'],['pickaxe','Pickaxe'],['hammer','Hammer'],['spear','Spear'],['appleseed','Apple seeds'],['birdseed','Birdseed'],['hoe','Hoe'],['fabricator','Fabricator (broken)'],['computer','Computer'],['wood','Wood'],['stone','Stone'],['food','Food']];
+const INV=[['sticks','Sticks'],['pebbles','Small rocks'],['leaves','Leaves'],['rope','Rope'],['axe','Axe'],['pickaxe','Pickaxe'],['hammer','Hammer'],['spear','Spear'],['hoverboard','Hoverboard'],['appleseed','Apple seeds'],['birdseed','Birdseed'],['hoe','Hoe'],['fabricator','Fabricator (broken)'],['computer','Computer'],['wood','Wood'],['stone','Stone'],['food','Food']];
 const RECIPES=[{id:'rope',name:'Rope',need:{leaves:3},note:'Twist leaves into rope'},{id:'axe',name:'Axe',need:{sticks:1,pebbles:1,rope:1},note:'Chops pine trees for wood'},{id:'pickaxe',name:'Pickaxe',need:{sticks:1,pebbles:2,rope:1},note:'Breaks boulders for stone'},{id:'hammer',name:'Hammer',need:{sticks:1,stone:1,rope:1},note:'The alien helper needs one to build'},{id:'spear',name:'Spear',need:{sticks:2,pebbles:1,rope:1},note:'Catches the winged fish in the water'},{id:'hoe',name:'Hoe',need:{sticks:2,pebbles:2,rope:1},note:'Digs the ground · sometimes turns up birdseed'},
-  {id:'hoverboard',name:'Hoverboard',need:{chips:3,iron:4},note:'Glides at twice your running speed · goes to storage in the build menu (B)',skill:'hb',store:1}];
+  {id:'hoverboard',name:'Hoverboard',need:{chips:3,iron:4},note:'Hold it and click to ride: twice your running speed. E hops off and tucks it back in your bag',skill:'hb'}];
 if(profile.res.fuel){profile.res.birdseed=(profile.res.birdseed||0)+profile.res.fuel*2;delete profile.res.fuel;}
 for(const[k]of INV)profile.res[k]=profile.res[k]||0;
 /* ---------- hotbar: 6 slots of things you own; the picked one is in your hand ---------- */
-const ICON={sticks:'🥢',pebbles:'🪨',leaves:'🍃',rope:'🧶',axe:'🪓',pickaxe:'⛏️',hammer:'🔨',spear:'🔱',appleseed:'🌱',birdseed:'🌻',hoe:'🪏',fabricator:'⚙️',computer:'💻',wood:'🪵',stone:'🧱',food:'🍎'};
-const HOT_ORDER=['axe','pickaxe','spear','hoe','hammer','rope','food','appleseed','wood','stone','sticks','pebbles','leaves','birdseed','computer','fabricator'];
+const ICON={sticks:'🥢',pebbles:'🪨',leaves:'🍃',rope:'🧶',axe:'🪓',pickaxe:'⛏️',hammer:'🔨',spear:'🔱',hoverboard:'🛹',appleseed:'🌱',birdseed:'🌻',hoe:'🪏',fabricator:'⚙️',computer:'💻',wood:'🪵',stone:'🧱',food:'🍎'};
+const HOT_ORDER=['axe','pickaxe','spear','hoverboard','hoe','hammer','rope','food','appleseed','wood','stone','sticks','pebbles','leaves','birdseed','computer','fabricator'];
 if(!Array.isArray(profile.hot)||profile.hot.length!==6)profile.hot=[null,null,null,null,null,null];profile.hotSel=profile.hotSel||0;
 const heldItem=()=>{const k=profile.hot[profile.hotSel||0];return k&&(profile.res[k]||0)>0?k:null;};
 /* new things you pick up fill empty slots (tools first); used-up things leave their slot */
@@ -92,7 +92,7 @@ $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]
 function craftDo(c){if(!c||!have(c.need))return;
   for(const[k,v]of Object.entries(c.need))profile.res[k]-=v;saveProfile();
   const done=()=>{if(c.store){state.storage[c.id]=(state.storage[c.id]||0)+1;save();renderInv();try{renderTray();}catch(e){}toast(`${c.name} crafted · it's in Storage in the build menu (B)`,true);return;}profile.res[c.id]++;saveProfile();renderInv();toast(`${c.name} crafted`,true);};
-  if(c.id==='rope'||c.store)done();else playCraft(c.id,done);}
+  if(c.id==='rope'||c.store||c.id==='hoverboard')done();else playCraft(c.id,done);}
 /* the crafting animation: stick and rock come together, then rope winds round the joint */
 let craftR=null;
 function playCraft(kind,done){
@@ -236,6 +236,7 @@ function playFromTitle(){$('title').hidden=true;document.body.classList.remove('
   if(intro.first){intro.menu=false;intro.t=0;intro.ast.visible=true;return;}/* first landing: the asteroid hits and the crash plays on */
   const I=intro;let W=wreckInfo();
   if(W&&(W.rec.float||waterDist(W.P)<.6)){/* only the very first landing ends in the water */const d=drySpot(state,W.P);W.rec.p=d.toArray();W.rec.land=1;delete W.rec.float;W.rec.f=basisAt(d)[0].toArray();save();rebuild();W=wreckInfo();}
+  if(W&&W.ok&&rkparkMine(state)){removeObj('items',W.k);addObj('items',W.k,state.items[W.k]);save();W=wreckInfo();}   /* the rocket parking lot (12q3) */
   if(W&&W.ok){I.menu=false;document.body.classList.add('rkTrans');I.land={t:0,W,p0:I.g.position.clone(),q0:I.g.quaternion.clone()};I.rk.position.y=W.ly;I.flame.visible=true;W.o.visible=false;return;}
   scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');enterFP();}
 /* Esc menu → Main menu: you dash into the rocket, it takes off and becomes the menu's rocket */

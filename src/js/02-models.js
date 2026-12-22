@@ -558,7 +558,7 @@ const ITEMS=[
    const l=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,1),new THREE.MeshBasicMaterial({color:new THREE.Color(col(rec,NEONG)).multiplyScalar(1.8),wireframe:true}));l.position.y=1;g.add(l);
    const ph=Math.random()*6;g.userData.anim=t=>{l.rotation.y=t*.5+ph;l.position.y=1+.05*Math.sin(t*2+ph);};return g;}},
  {id:'lamp',name:'Street lamp',cat:'neon',th:'cyber',price:380,make(){const g=new THREE.Group();cy(g,.18,.15,DARK,0,.075,0);cy(g,.06,3.6,DARK2,0,1.8,0);bx(g,.8,.06,.06,DARK2,.38,3.58,0);bx(g,.42,.07,.26,G_OR,.72,3.52,0);
-   const d=new THREE.Mesh(new THREE.CircleGeometry(1.3,32),addM(0xff8a2a,.18));d.rotation.x=-Math.PI/2;d.position.set(.72,.03,0);g.add(d);return g;}},
+   return g;}},/* its light on the ground is real light now (13e), not a painted disc */
  {id:'sofa',name:'Lounge sofa',cat:'neon',th:'cyber',price:1100,colors:NEON,make(rec){const g=new THREE.Group(),f=std(0x2b1838,.9,.05);bx(g,1.7,.42,.85,f,0,.21,0);bx(g,1.7,.55,.22,f,0,.62,-.32);bx(g,.2,.6,.85,f,-.75,.3,0);bx(g,.2,.6,.85,f,.75,.3,0);
    bx(g,1.72,.03,.87,tint(rec,NEON,c=>glow(c)),0,.43,0);const c=std(0x3a2050,.9,.05);bx(g,.62,.12,.6,c,-.33,.48,.05);bx(g,.62,.12,.6,c,.33,.48,.05);return g;}},
  {id:'rack',name:'Server rack',cat:'neon',th:'cyber',price:1500,make(){const g=new THREE.Group();bx(g,.85,2.15,.8,DARK,0,1.075,0);

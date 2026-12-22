@@ -36,11 +36,11 @@ function psHandPose(tip,F,U){const H=PSC.hand;if(!H)return;const X=F.clone().nor
   if(!a.geometry.attributes.position){a.geometry.dispose();a.geometry=g;a.children[0].geometry=g;return;}
   for(const k of['position','normal']){a.geometry.attributes[k].array.set(g.attributes[k].array);a.geometry.attributes[k].needsUpdate=true;}g.dispose();}
 /* a pixel of the rocket's screen canvas → the rocket's model units */
-function psScreenPt(X,Y){return new V3((X/CK_W-.5)*.2,(.5-Y/CK_H)*.15,0).applyQuaternion(PSC.qS).add(PSC.sc);}
+function psScreenPt(X,Y){return new V3((X/1024-.5)*CK_SW,(.5-Y/768)*CK_SH,0).applyQuaternion(PSC.qS).add(PSC.sc);}
 const PS_BTN=[512,420,118];/* the screen's touch button: centre and radius in canvas pixels */
 /* ---- the rocket's screen during the scene: off, the setup button, the playstyles, then your two ---- */
 function psScreen(u){if(!CK.cv)return;const P=PSC,anim=P.page==='boot'||P.rip>=0;if(!P.dirty&&!anim)return;P.dirty=false;
-  const x=CK.cv.getContext('2d'),W=CK_W,H=CK_H,F=(w,sz)=>`${w} ${sz}px Fredoka,system-ui,sans-serif`;x.textBaseline='middle';x.textAlign='center';
+  const x=CK.cv.getContext('2d'),W=1024,H=768,F=(w,sz)=>`${w} ${sz}px Fredoka,system-ui,sans-serif`;x.setTransform(CK_W/W,0,0,CK_H/H,0,0);if(CK.scr)CK.scr.material.uniforms.uMap.value=0;x.textBaseline='middle';x.textAlign='center';
   const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,P.page==='off'?'#05080c':'#0e1a2a');bg.addColorStop(1,P.page==='off'?'#020305':'#081019');x.fillStyle=bg;x.fillRect(0,0,W,H);
   for(let y=0;y<H;y+=4){x.fillStyle='rgba(255,255,255,.018)';x.fillRect(0,y,W,1);}
   const badge=(id,cx,cy,r)=>{const im=psImg(id);if(im.complete&&im.naturalWidth)x.drawImage(im,cx-r*1.12,cy-r*1.12,2.24*r,2.24*r);else{x.fillStyle=psCol(id);x.beginPath();x.arc(cx,cy,r*.9,0,7);x.fill();}};
@@ -59,7 +59,7 @@ function psScreen(u){if(!CK.cv)return;const P=PSC,anim=P.page==='boot'||P.rip>=0
     x.font=F(600,38);x.fillStyle='#ffd24a';x.fillText(`★ ${psFreeTotal()} free skill points · press K`,W/2,676);}
   if(P.rip>=0){const k=Math.min(1,P.rip/.6),[bx,by]=PS_BTN;x.lineWidth=14*(1-k)+2;x.strokeStyle=`rgba(255,255,255,${(1-k)*.9})`;x.beginPath();x.arc(bx,by,30+k*520,0,7);x.stroke();
     x.fillStyle=`rgba(127,246,255,${(1-k)*.35})`;x.fillRect(0,0,W,H);}
-  CK.tex.needsUpdate=true;}
+  x.setTransform(1,0,0,1,0,0);CK.tex.needsUpdate=true;}
 /* ---- the scene ---- */
 function psFadeEl(){let f=$('psFade');if(!f){f=document.createElement('div');f.id='psFade';f.setAttribute('aria-hidden','true');document.body.appendChild(f);}return f;}
 function psCockStart(then){const I=intro,mdl=I&&I.rk&&I.rk.getObjectByName('Hull')?.parent;if(!mdl){then();return;}
@@ -73,18 +73,18 @@ function psCockStart(then){const I=intro,mdl=I&&I.rk&&I.rk.getObjectByName('Hull
   document.body.classList.add('pscock');$('introCap').textContent='';const f=psFadeEl();f.style.transition='';f.style.opacity=0;
   try{tone(300,520,.5,'sine',.04);}catch(e){}}
 function psGoInside(){const P=PSC,I=intro,m=P.mdl;P.inside=true;P.ti=P.t;
-  /* the hull goes, the cabin comes (as when you climb in, 07): only the porthole's glass and rim stay */
-  P.hid=[];I.rk.traverse(o=>{if((o.isMesh||o.isLine||o.isPoints||o.isSprite)&&o.visible&&!/^(GlassCracked|MetalRim|GlassReal)$/.test(o.name)){o.visible=false;P.hid.push(o);}});
+  /* the hull goes, the cockpit comes (as when you climb in, 07b) */
+  P.hid=[];I.rk.traverse(o=>{if((o.isMesh||o.isLine||o.isPoints||o.isSprite)&&o.visible){o.visible=false;P.hid.push(o);}});
   /* before the first crash the ship is still in one piece: the clean cabin */
   try{mountCabin(m,I.first?{fixed:true}:{});}catch(e){console.warn('cabin',e);}
   try{mountScreen(m);}catch(e){console.warn('screen',e);}
   P.sc=CK_P.clone();P.qS=CK.g?CK.g.quaternion.clone():new THREE.Quaternion();P.n=new V3(0,0,1).applyQuaternion(P.qS);
   const dS=P.sc.clone().sub(CK_EYE),gl=GLASS_C.clone().sub(CK_EYE);P.yawS=Math.atan2(dS.x,dS.z);P.pitS=Math.asin(dS.y/dS.length());P.yawF=Math.atan2(gl.x,gl.z);P.pitF=Math.asin(gl.y/gl.length())+.04;
-  camera.near=.01;camera.fov=62;camera.updateProjectionMatrix();
+  camera.fov=62;camera.updateProjectionMatrix();
   /* how far to lean in so the screen nearly fills the view */
-  P.leanMax=Math.max(0,1-(.2/(2*Math.tan(camera.fov*Math.PI/360)))/dS.length());
+  P.leanMax=Math.max(0,1-(CK_SW/(2*Math.tan(camera.fov*Math.PI/360)))/dS.length());
   P.page='off';P.dirty=true;
-  const H=psHandMake();if(H){m.add(H.root);H.root.visible=false;H.armM.uniforms.uCol.value.set(fpArmCol());}
+  const H=psHandMake();if(H){RI.mroot.add(H.root);H.root.visible=false;H.armM.uniforms.uCol.value.set(fpArmCol());}
   /* your right shoulder and where the hand waits, out of sight: to the right of and below your eyes as you face the screen */
   const fw=new V3(dS.x,0,dS.z).normalize();P.rt=new V3().crossVectors(fw,new V3(0,1,0)).normalize();
   P.shoulder=CK_EYE.clone().addScaledVector(P.rt,.1).add(new V3(0,-.2,0)).addScaledVector(fw,-.05);P.rest=CK_EYE.clone().addScaledVector(P.rt,.06).add(new V3(0,-.27,0)).addScaledVector(fw,.08);

@@ -159,8 +159,8 @@ function rescueDone(F){profile.alienSaved=1;profile.alienMoved=0;saveProfile();t
 function rescueFlyHome(F){let m=null;try{m=minis.get('nhome');if(!m){refreshMini();m=minis.get('nhome');}}catch(e){}
   rescueClean(F,true);
   if(!m||F.from==='nhome'){F.phase='back';F.bt=0;F.rescued=1;$('fade').style.opacity=1;return;}
-  miniWhole(m);const dst=m.st,landD=drySpot(dst,landNear('nhome',dst)||waterSpot(dst,null));
-  flight={t:0,dur:WORLDS.nhome?.dur||10,dest:'nhome',from:F.from,mini:m.g,eye:camera.position.clone(),up0:camera.up.clone(),landD,dst,boomWanted:false,rescued:1};
+  miniWhole(m);const dst=m.st,bay=rkparkBay(dst),landD=bay?bay.d:drySpot(dst,landNear('nhome',dst)||waterSpot(dst,null));
+  flight={t:0,dur:WORLDS.nhome?.dur||10,dest:'nhome',from:F.from,mini:m.g,eye:camera.position.clone(),up0:camera.up.clone(),landD,landF:bay?bay.f:null,bay,dst,boomWanted:false,rescued:1};
   const rk=new THREE.Group(),rm=myRocket();rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
   const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];rk.visible=false;scene.add(rk);flight.rk=rk;
   $('flyCap').textContent='Taking him home to New Home…';try{rengSet(1,1.2);}catch(e){}}
@@ -208,7 +208,7 @@ function debrisCam(F,dt){
   else if(F.phase==='rescue'){if(F.R)rescueCam(F,dt);}
   else if(F.phase==='back'){F.bt+=dt;if(F.bt>.7&&!F.done){F.done=1;debrisLand(F);}}}
 function debrisLand(F){flight=null;rescueClean(F);try{rengStop(.6);}catch(e){}document.body.classList.remove('flying');$('flyV').hidden=true;
-  let d=fp?fp.p.clone():new V3(0,1,0);if(F.wreck&&state.items[F.wreck]){const rec=state.items[F.wreck];addObj('items',F.wreck,rec);d=new V3(...rec.p).normalize();}
+  let d=fp?fp.p.clone():new V3(0,1,0);if(F.wreck&&state.items[F.wreck]){rkparkMine(state);const rec=state.items[F.wreck];addObj('items',F.wreck,rec);d=new V3(...rec.p).normalize();}
   const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},200);try{lockPointer();}catch(e){}toast(F.rescued?'🎉 You brought the alien home! He\'s moved in on New Home, ready to help you build again':`Back on ${worldName(here())}`,true);}
 addEventListener('keydown',e=>{if(e.code==='KeyE'&&flight&&flight.debris&&flight.phase==='hold'){e.preventDefault();e.stopImmediatePropagation();flight.phase='back';flight.bt=0;$('fade').style.opacity=1;$('flyCap').textContent='Heading back…';}},true);

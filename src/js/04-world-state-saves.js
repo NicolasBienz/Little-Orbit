@@ -95,9 +95,7 @@ function slab(F,top,sideMat,topMat){
   edge(0,0,F.w,0,ez.clone().negate());edge(F.w,F.h,0,F.h,ez.clone());edge(0,F.h,0,0,ex.clone().negate());edge(F.w,0,F.w,F.h,ex.clone());
   const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   const sk=new THREE.Mesh(sg,theme==='cyber'||theme==='desert'?sideMat:FWALL.earth);sk.userData.own=1;g.add(sk);return g;}
-function makeLot(rec,key){const g=slab(LF.get(key),.015,FSIDE[theme]||FSIDE.earth,FOUND[theme]||FOUND.earth);
-  /* log foundation: the earth skirt becomes a crib of stacked logs */
-  if(rec.style==='log'&&LOGM.ready)logLotSkirt(LF.get(key),.015,g);return g;}
+function makeLot(rec,key){return slab(LF.get(key),.015,FSIDE[theme]||FSIDE.earth,FOUND[theme]||FOUND.earth);}
 function addObj(kind,key,rec){const o=kind==='walls'?makeWall(rec):kind==='floors'?makeFloor(rec):kind==='lots'?makeLot(rec,key):makeItem(rec);if(rec.bp)blueprintify(o,rec.bp);
   Object.assign(o.userData,{kind,key,l:rec.l||0});o.visible=showAll||(rec.l||0)<=lvl;groups[kind].add(o);objs[kind].set(key,o);if(o.userData.anim&&!rec.bp)anims.add(o);if(kind==='items'&&rec.lot&&isStair(rec)){o.userData.stairHole=1;refreshHole(key);}}
 function removeObj(kind,key){const o=objs[kind].get(key);if(!o)return;o.removeFromParent();anims.delete(o);o.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});objs[kind].delete(key);if(kind==='items'&&o.userData.stairHole)setTimeout(()=>refreshHole(key),0);}

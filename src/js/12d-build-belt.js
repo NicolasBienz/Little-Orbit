@@ -9,7 +9,7 @@ var BELT=null;
 const BCATS=[['structure','Structure'],['house','House'],['mining','Mining'],['factory','Factory'],['magic','Magic'],['cartoon','Cartoon']];
 const BROOMS={
   house:[['bedroom','Bedroom',['bed','nightstand','pod']],['kitchen','Kitchen',['table','chair','stove','cupboard','barrel','vend']],['bathroom','Bathroom',['bathtub','toilet','sink']],
-    ['living','Living room',['jukebox','bench','sofa','telescope','desk','rack','holo']],['rides','Rides',['hoverboard']],['doors','Doors','DOORS'],['windows','Windows','WINDOWS'],
+    ['living','Living room',['jukebox','bench','sofa','telescope','desk','rack','holo']],['doors','Doors','DOORS'],['windows','Windows','WINDOWS'],
     ['stairs','Stairs & bridges','STAIRS'],['lights','Lights & signs',['mlampf','mlampt','mlampa','clight','cspot','lantern','lamp','sign']],['garden','Garden',['pdirt','prock','pbrick','flowers','well','campfire','plant','palm']],['farm','Farm','FARM']],
   cartoon:[['inkoffice','Inkwell office',['ndesk','nchair','nfiling','ncoat']],['inkstreet','Inkwell street',['nlamp','nhydrant','nbench','nplant','ntree','nstairs']]],
   mining:[],factory:[],magic:[]};
@@ -29,7 +29,7 @@ function beltRooms(cat){const used=new Set(),rooms=[];
     list.forEach(e=>e.kind==='item'&&used.add(e.x.id));if(list.length)rooms.push({id,name,list});}
   /* anything new that no room claims yet still shows up */
   if(cat==='house'){for(const r of Object.values(BROOMS))for(const[, ,src]of r)if(Array.isArray(src))src.forEach(k=>used.add(k));
-    const more=ITEMS.filter(x=>!used.has(x.id)&&x.cat!=='wild'&&x.cat!=='wreck'&&x.th!=='noir'&&avail(x)&&!(x.cat==='stairs')&&!(x.cat==='farm'||x.plant)).map(x=>({kind:'item',x}));
+    const more=ITEMS.filter(x=>!used.has(x.id)&&x.cat!=='wild'&&x.cat!=='wreck'&&!x.craftOnly&&x.th!=='noir'&&avail(x)&&!(x.cat==='stairs')&&!(x.cat==='farm'||x.plant)).map(x=>({kind:'item',x}));
     if(more.length)rooms.push({id:'more',name:'More',list:more});}
   return rooms;}
 const growTxt=x=>x.grow?`₵${x.value} every ${x.grow<60?x.grow+'s':Math.round(x.grow/60*10)/10+' min'}`:'';
@@ -40,7 +40,7 @@ const iconUrl=s=>{const m=/url\(([^)]+)\)/.exec(s||'');return m?m[1].replace(/^[
 function beltList(){const B=BELT;
   if(B.view==='tool'&&STYLE_TOOLS.has(tool)){B.path=({lot:'Lots',wall:'Walls',floor:'Floors',ceiling:'Ceilings',skybridge:'Sky bridges'})[tool];
     if(tool==='lot'){const L=LOT_SIZES.filter(n=>n<=maxSide()).map(n=>({key:'lot:'+n,act:'lot:'+n,name:`${n} × ${n} lot`,price:'₵'+fmt(lotPrice(n,n)),icon:lotIcon[n],on:lotSize===n}));
-      if(theme==='earth')L.push({key:'lotst:earth',act:'lotst:earth',name:'Earth foundation',price:'Style',icon:lotIcon[4],on:lotStyle!=='log'},{key:'lotst:log',act:'lotst:log',name:'Log foundation',price:'Style',icon:iconUrl(WALL_BY_ID.logw?.icon),on:lotStyle==='log'});return L;}
+      return L;}
     if(tool==='wall')return WALLS.filter(avail).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:'Free',icon:iconUrl(s.icon),css:s.icon,on:wallStyle===s.id}));
     if(tool==='floor')return FLOORS.filter(avail).map(s=>({key:'floor:'+s.id,act:'floor:'+s.id,name:s.name,price:'Free',icon:s.icon,on:floorStyle===s.id}));
     if(tool==='ceiling')return CEILS.filter(avail).map(s=>({key:'ceil:'+s.id,act:'ceil:'+s.id,name:s.name,price:'Free',icon:s.icon,on:ceilStyle===s.id}));

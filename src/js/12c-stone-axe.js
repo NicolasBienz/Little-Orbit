@@ -179,7 +179,7 @@ function toolImpact(C){C.hit=true;if(!fp)return;
 function toolSwingTick(C,dt){C.t+=dt;if(C.to&&fp&&C.t<=CH.up+CH.swing+.02){const k=ease(Math.min(1,C.t/(CH.up+CH.swing)));fp.p.copy(C.from).lerp(C.to,k).normalize();}
   if(!C.hit&&C.t>=CH.up+CH.swing)toolImpact(C);return C.t>=CH.dur;}
 /* a left click with the axe or pickaxe in hand always swings it */
-function toolClick(){if(!fp||fp.inRocket||fp.dive||fp.sit||flight)return false;const h=heldItem();if(h==='axe'&&AXE.tpl||h==='pickaxe'&&PICK.tpl)return toolSwing(h);return false;}
+function toolClick(){if(!fp||fp.inRocket||fp.dive||fp.sit||flight)return false;const h=heldItem();if(h==='hoverboard')return boardRide();if(h==='axe'&&AXE.tpl||h==='pickaxe'&&PICK.tpl)return toolSwing(h);return false;}
 function axeTick(dt){if(toolSwingTick(AXE.chop,dt))AXE.chop=null;}
 function axeImpact(C){const{H,x,key,o}=C;
   sfx('chop');noise(.06,2600,1,.25,'highpass');AXE.shake=.03;

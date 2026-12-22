@@ -28,7 +28,7 @@ const sandTex=(()=>{const W=512,c=document.createElement('canvas');c.width=c.hei
   {const m=[0,0,0];const lin=v=>Math.pow(v/255,2.2);for(let i=0;i<D.length;i+=16){m[0]+=lin(D[i]);m[1]+=lin(D[i+1]);m[2]+=lin(D[i+2]);}const n=D.length/16;t.userData.mean=new V3(m[0]/n,m[1]/n,m[2]/n);}return t;})();
 const WU={uGrass:{value:grassTex},uGMean:{value:grassTex.userData.mean},uLight:{value:new V3(0,1,0)},uEarth:{value:1},uNoir:{value:0},uDesert:{value:0},uSand:{value:sandTex},uSMean:{value:sandTex.userData.mean},uTime:{value:0},uR:{value:10},
   uL:{value:Array.from({length:MAXL},()=>new THREE.Vector4())},uLN:{value:0},uRv:{value:Array.from({length:MAXRV},()=>new THREE.Vector4())},uRN:{value:0},
-  uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0},uShMap:{value:null},uShM:{value:new THREE.Matrix4()},uShOn:{value:0},uShTx:{value:1/2048},uHzC:{value:new THREE.Color()},uSunDir:{value:new V3(1,0,0)},uCamP:{value:new V3()},uDry:{value:0},uMine:{value:0},uHc:{value:Array.from({length:10},()=>new THREE.Vector4())},uHe1:{value:Array.from({length:10},()=>new THREE.Vector4())},uHe2:{value:Array.from({length:10},()=>new THREE.Vector4())},uHN:{value:0},uTa:{value:Array.from({length:48},()=>new THREE.Vector4())},uTb:{value:Array.from({length:48},()=>new THREE.Vector4())},uTN:{value:0}};WU.uRh=WU.uR;/* the hills' own copy of the radius (a far copy sets its own, 13g mineUpload) */
+  uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0},uShMap:{value:null},uShM:{value:new THREE.Matrix4()},uLmP:{value:Array.from({length:8},()=>new THREE.Vector4())},uLmC:{value:Array.from({length:8},()=>new V3())},uLmN:{value:0},uShOn:{value:0},uShTx:{value:1/2048},uHzC:{value:new THREE.Color()},uSunDir:{value:new V3(1,0,0)},uCamP:{value:new V3()},uDry:{value:0},uMine:{value:0},uHc:{value:Array.from({length:10},()=>new THREE.Vector4())},uHe1:{value:Array.from({length:10},()=>new THREE.Vector4())},uHe2:{value:Array.from({length:10},()=>new THREE.Vector4())},uHN:{value:0},uTa:{value:Array.from({length:48},()=>new THREE.Vector4())},uTb:{value:Array.from({length:48},()=>new THREE.Vector4())},uTN:{value:0}};WU.uRh=WU.uR;/* the hills' own copy of the radius (a far copy sets its own, 13g mineUpload) */
 /* shared by the ground and the water surface: distance to water (metres, negative inside) and how deep the bed is there */
 /* the mining planet's hills and tunnel holes (13g); its tunnel tubes use the same text */
 const HILL_GLSL=`
@@ -77,6 +77,10 @@ ${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,v
     mesh's corners, and on big planets the triangles are big enough to bulge up between them, near a lot's edges */
  /* the sun's shadow (13e): the same map the things on the planet use, 5 taps with a little blur */
  uniform sampler2D uShMap;uniform mat4 uShM;uniform float uShOn,uShTx;
+ /* the lamps nearest you (13e), falling off exactly as three.js does it for everything else */
+ uniform vec4 uLmP[8];uniform vec3 uLmC[8];uniform int uLmN;
+ vec3 lampL(vec3 w,vec3 n){vec3 c=vec3(0.);for(int i=0;i<8;i++){if(i>=uLmN)break;vec3 v=uLmP[i].xyz-w;float d=length(v),r=uLmP[i].w;if(d>=r)continue;float q=d/r;q*=q;q=1.-q*q;
+   c+=uLmC[i]*(max(dot(n,v),0.)/d*q*q*pow(max(d,.1),-1.25));}return c;}
  float shTap(vec2 uv,float z){return step(z,unpackRGBAToDepth(texture2D(uShMap,uv)));}
  float planetShadow(vec3 w,vec3 n){if(uShOn<.5)return 1.;vec4 s=uShM*vec4(w+n*.03,1.);vec3 q=s.xyz/s.w;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.||q.z>1.)return 1.;float z=q.z-.0006,o=uShTx*1.5;
   float v=(shTap(q.xy,z)*2.+shTap(q.xy+vec2(o,0.),z)+shTap(q.xy-vec2(o,0.),z)+shTap(q.xy+vec2(0.,o),z)+shTap(q.xy-vec2(0.,o),z)+shTap(q.xy+vec2(o,o)*.7,z)+shTap(q.xy-vec2(o,o)*.7,z))/8.;
@@ -147,7 +151,8 @@ ${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,v
    float paper=.9+.06*b;vec3 col=vec3(paper*(1.-.88*ink));
    col=mix(col,vec3(.14)*(1.-.5*h1),smoothstep(.02,-.04,wd));col=mix(col,vec3(.03),smoothstep(.07+fw*.02,.0,abs(wd-.01)));
    gl_FragColor=vec4(col,1.);return;}
-  gl_FragColor=vec4(mix(cy,gr,uEarth),1.);}`});
+  vec3 gc=mix(cy,gr,uEarth);if(uLmN>0)gc+=gc/(.45+.9*d)*lampL(vW,tn)*.55;
+  gl_FragColor=vec4(gc,1.);}`});
 /* the water surface: a see-through shell that only draws over water, clearer in the shallows, darker where the bed is deep */
 const waterMat=new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite:false,
  vertexShader:`varying vec3 vP,vWp,vCen;void main(){vP=position;vWp=(modelMatrix*vec4(position,1.)).xyz;vCen=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,

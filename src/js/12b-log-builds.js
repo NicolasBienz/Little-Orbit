@@ -1,5 +1,5 @@
 /* ---------- Log builds: real logs, modelled in Blender (logs.glb), cut and fitted into walls, floors, stairs,
-   bridges, connectors, sky bridges and lot foundations. Only the look changes: every hitbox stays exactly as before ---------- */
+   bridges, connectors and sky bridges. Only the look changes: every hitbox stays exactly as before ---------- */
 const LOGM={ready:false,log:[],half:[],mats:null};
 const LOG_D=WALL_H/12;/* course height of a log wall: 25 cm logs */
 loadModel('logs','logs.json',sc=>{
@@ -12,7 +12,7 @@ loadModel('logs','logs.json',sc=>{
   if(typeof state!=='undefined'&&state&&logsInUse()){try{rebuild();}catch(e){}}});
 function logsInUse(){const S=state;if(!S)return false;return Object.values(S.walls||{}).some(w=>WALL_BY_LOG(w.style))||Object.values(S.floors||{}).some(f=>f.style==='logf')||
   Object.values(S.items||{}).some(i=>LOG_ITEMS.has(i.type))||Object.values(S.lots||{}).some(l=>l.style==='log')||Object.values(S.fills||{}).some(f=>f.wall==='logw'||f.floor==='logf'||Object.values(f.tiles||{}).includes('logf'))||Object.values(S.bridges||{}).some(b=>b.style==='log');}
-let skyStyle='plank',lotStyle='earth';
+let skyStyle='plank';
 const LOG_PICK=new THREE.MeshBasicMaterial({visible:false});
 /* chinking: the mortar packed between a real cabin's logs; a thin strip of it inside every log wall so you can never see through */
 const CHINK=new THREE.MeshStandardMaterial({color:0x8a8174,roughness:1,metalness:0});
@@ -61,7 +61,8 @@ function cutCap(g,xc,s){const src=g.index?g.toNonIndexed():g,P=src.attributes.po
   for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];if(s>0){put(cy,cz);put(...a);put(...b);}else{put(cy,cz);put(...b);put(...a);}}
   const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(P2,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(N2,3));o.setAttribute('uv',new THREE.Float32BufferAttribute(U2,2));return o;}
 function logPieceCut(B,v,keep,L,d,seed){const f=L/(Math.PI*d)/2;
-  for(const[x0,x1]of keep){if(x1-x0<.004)continue;
+  for(let[x0,x1]of keep){if(x1-x0<.004)continue;
+    /* an outer end keeps the log's own (slightly domed) end: clipping exactly there cut the rings off and left it black */if(x0<=-.499)x0=-9;if(x1>=.499)x1=9;
     for(const k in v){const g=clipX(v[k],x0,x1);if(!g.attributes.position.count)continue;
       if(k==='Bark'){const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*f+((seed*.37)%1));}g.applyMatrix4(_lm);B[k].push(g);}
     for(const[xc,s]of[[x0,-1],[x1,1]]){if(Math.abs(xc)>=.499)continue;const c=v.Bark&&cutCap(v.Bark,xc,s);if(c){c.applyMatrix4(_lm);c.computeVertexNormals();B.End.push(c);}}}
@@ -144,13 +145,4 @@ function logSky(P,side,up,g){if(!LOGM.ready)return false;const B=logBatch(),hw=S
     for(const q of posts)logPiece(B,pt(q,-.02),pt(q,.95),side[q],.1,q+(s2>0?50:0));
     for(let k=0;k<posts.length-1;k++){const q0=posts[k],q1=posts[k+1];for(const h of[.9,.48])logPiece(B,pt(q0,h),pt(q1,h),up[q0],h>.6?.09:.07,k*3+(h>.6?1:2)+(s2>0?60:0));}}
   /* two stringer logs under the deck */for(const s2 of[-.3,.3])for(let q=0;q<P.N;q++){const a=P.pts[q].clone().addScaledVector(side[q],s2).addScaledVector(up[q],-.2),b=P.pts[q+1].clone().addScaledVector(side[q+1],s2).addScaledVector(up[q+1],-.2);logPiece(B,a,b,up[q],.16,q+(s2>0?80:90));}
-  logFinish(B,g);return true;}
-/* ---- lot foundations: a crib of stacked logs all round the edge, from the floor down into the ground ---- */
-function logLotSkirt(F,top,g){if(!LOGM.ready)return false;const B=logBatch(),d=LOG_D*1.1,up=F.c,ext=.22/T;
-  const edges=[[[0,0],[F.w,0],0],[[0,F.h],[F.w,F.h],0],[[0,0],[0,F.h],1],[[F.w,0],[F.w,F.h],1]];
-  let depth=0;for(const[x,z]of[[0,0],[F.w,0],[0,F.h],[F.w,F.h],[F.w/2,0],[F.w/2,F.h],[0,F.h/2],[F.w,F.h/2]]){const p=lp(F,x,z,top);depth=Math.max(depth,p.length()-R-groundH(p.clone().normalize())+.35);}
-  const n=Math.ceil(depth/d)+1;
-  for(const[[a0,b0],[a1,b1],dir]of edges){const dx=(a1-a0)?ext:0,dz=(b1-b0)?ext:0;
-    for(let k=0;k<n;k++){const Y=top-d/2-k*d-(dir?d/2:0)+.02,s=lhash(F.w*7+F.h*3+k*11+dir*5+a0+b0);
-      logPiece(B,lp(F,a0-dx,b0-dz,Y),lp(F,a1+dx,b1+dz,Y),up,d*1.12,s,d*.98);}}
   logFinish(B,g);return true;}

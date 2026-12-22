@@ -13,6 +13,9 @@
    - post (farBlur in 00): ambient occlusion from the depth buffer (half resolution, blurred keeping edges), haze with distance
      in the sky's colour, light shafts round the sun, and exposure that adapts to a measured average brightness.
    Quality (GFX, Settings): low / medium / high / ultra */
+/* how lamp light thins out with distance (the user: a bigger circle of light, just as bright at the lamp). Softer than the real
+   inverse square and reaching LAMP_REACH times as far; LAMP_K keeps it as bright as before 1.4 m from the bulb */
+var LAMP_DECAY=1.25,LAMP_REACH=2.3,LAMP_K=Math.pow(1.4,LAMP_DECAY-2);
 var GFX_Q={low:{sh:0,ao:0,shaft:0,lamps:2,pr:1},medium:{sh:1024,ao:8,shaft:12,lamps:3,pr:1.5},high:{sh:2048,ao:12,shaft:20,lamps:4,pr:1.5},ultra:{sh:4096,ao:16,shaft:28,lamps:6,pr:2}};
 var GFX={q:'high',P:null};
 var LIT={th:null,base:null,hemi:null,pool:[],env:null,envUp:new THREE.Vector3(),envT:-99,envDay:-1,pm:null,envScene:null,envMat:null,sweepT:0,lampT:0,lamps:[],
@@ -27,7 +30,7 @@ function gfxApply(){GFX.P=GFX_Q[GFX.q];const P=GFX.P;
   const on=P.sh>0;if(renderer.shadowMap.enabled!==on){renderer.shadowMap.enabled=on;scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(m=>m.needsUpdate=true);});}
   sun.castShadow=on;if(on&&sun.shadow.mapSize.x!==P.sh){sun.shadow.mapSize.set(P.sh,P.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
   /* the lamp pool: a fixed number of lights (changing the count recompiles every shader, so only here) */
-  while(LIT.pool.length<P.lamps){const l=new THREE.PointLight(0xffc27a,0,7,2);l.visible=true;scene.add(l);LIT.pool.push(l);}
+  while(LIT.pool.length<P.lamps){const l=new THREE.PointLight(0xffc27a,0,7,LAMP_DECAY);l.visible=true;scene.add(l);LIT.pool.push(l);}
   while(LIT.pool.length>P.lamps){const l=LIT.pool.pop();scene.remove(l);l.dispose&&l.dispose();}
   farBlur.uniforms.uAOOn.value=P.ao?1:0;farBlur.uniforms.uShaftN.value=P.shaft;smaa.enabled=P.sh>0;/* anti-aliasing from Medium up */}
 /* ---- setup ---- */
@@ -72,14 +75,20 @@ function litEnvBuild(up){if(!LIT.pm){LIT.pm=new THREE.PMREMGenerator(renderer);
   const old=LIT.env;LIT.env=LIT.pm.fromScene(LIT.envScene,0,.1,100);scene.environment=LIT.env.texture;if(old)old.dispose();
   LIT.envUp.copy(up);LIT.envDay=LIT.dayK;LIT.envT=performance.now()/1000;}
 /* ---- lamps ---- */
-var LIT_LAMP={mlampf:[0xffd49a,4,6.5,1.45],mlampt:[0xffd49a,2.5,4.5,.38],mlampa:[0xffd49a,4.5,7,1.6],clight:[0xfff0d0,4.5,7.5,2.1],cspot:[0xfff4e2,4,7.5,2.9],lamp:[0xffc27a,5,7,1.6],lantern:[0xffb35a,4,6,.9],nlamp:[0xfff2d8,5,7,2.3],campfire:[0xff8a3a,7,8,.5,1],mlantern:[0xffb35a,4,6,.9],mghotel:[0xffd49a,2.5,4.5,1.4],mgdiner:[0xffb070,2.5,5,1.8],gcandles:[0xffc070,2.5,5,.6,1],xled:[0xff4fd0,3,6,1],xledarch:[0x4ff0ff,4,7,2.5],ssafe:[0xff9a40,9,16,1.7,1],gcrystal:[0x7af0ff,4,8,.7]};
+var LIT_LAMP={mlampf:[0xffd49a,4,6.5,1.45],mlampt:[0xffd49a,2.5,4.5,.38],mlampa:[0xffd49a,4.5,7,1.6],clight:[0xfff0d0,4.5,7.5,2.1],cspot:[0xfff4e2,4,7.5,2.9],lamp:[0xffc27a,17,9,3.4,0,.72],lantern:[0xffb35a,4,6,.9],nlamp:[0xfff2d8,5,7,2.3],campfire:[0xff8a3a,7,8,.5,1],mlantern:[0xffb35a,4,6,.9],mghotel:[0xffd49a,2.5,4.5,1.4],mgdiner:[0xffb070,2.5,5,1.8],gcandles:[0xffc070,2.5,5,.6,1],xled:[0xff4fd0,3,6,1],xledarch:[0x4ff0ff,4,7,2.5],ssafe:[0xff9a40,9,16,1.7,1],gcrystal:[0x7af0ff,4,8,.7]};
 function litLamps(dt){const P=GFX.P,t=performance.now()/1000;if(t-LIT.lampT>.5){LIT.lampT=t;const cp=camera.position,list=[];
     if(state&&state.items&&typeof objs!=='undefined')for(const[k,it]of Object.entries(state.items)){const L=LIT_LAMP[it.type];if(!L)continue;const o=objs.items.get(k);if(!o||!o.visible)continue;
-      const w=new THREE.Vector3();o.getWorldPosition(w);const d=w.distanceTo(cp);if(d>40)continue;{const sz=it.sz||1,hh=ITEM_BY[it.type]?.ceil?WALL_H-(WALL_H-L[3])*sz:L[3]*sz;w.addScaledVector(w.clone().normalize(),hh);}   /* resized lamps: the light moves with the bulb */list.push({w,d,L,k});}
+      const w=new THREE.Vector3();o.getWorldPosition(w);const d=w.distanceTo(cp);if(d>40)continue;{const sz=it.sz||1,hh=ITEM_BY[it.type]?.ceil?WALL_H-(WALL_H-L[3])*sz:L[3]*sz;w.addScaledVector(w.clone().normalize(),hh);if(L[5])w.add(new THREE.Vector3(L[5],0,0).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion())));}   /* resized lamps: the light moves with the bulb */list.push({w,d,L,k});}
     list.sort((a,b)=>a.d-b.d);LIT.lamps=list.slice(0,P.lamps);}
   const night=.35+.65*(1-LIT.dayK);
-  LIT.pool.forEach((l,i)=>{const s=LIT.lamps[i];if(!s){l.intensity=0;return;}l.position.copy(s.w);l.color.set(s.L[0]);l.distance=s.L[2];
-    const fl=s.L[4]?(.82+.18*Math.sin(t*11+i*3.1)*Math.sin(t*7.3+i)):1;l.intensity=s.L[1]*night*fl;});}
+  /* a lamp keeps its light while it's among the nearest; a light changing lamps fades out and in, so nothing pops as you walk */
+  const want=new Map(LIT.lamps.map(s=>[s.k,s]));for(const l of LIT.pool)if(l.userData.k!=null&&want.has(l.userData.k)){l.userData.s=want.get(l.userData.k);want.delete(l.userData.k);l.userData.out=0;}else l.userData.out=1;
+  const free=[...want.values()],WUl=planetMat.uniforms,st=Math.min(1,(dt||.016)*4);let n=0;
+  LIT.pool.forEach((l,i)=>{const U=l.userData;U.e=U.e||0;if(U.out){U.e=Math.max(0,U.e-st);if(!U.e&&free.length){U.s=free.shift();U.k=U.s.k;}else if(!U.e){U.k=null;U.s=null;}}else U.e=Math.min(1,U.e+st);
+    const s=U.s;if(!s||!U.e){l.intensity=0;return;}l.position.copy(s.w);l.color.set(s.L[0]);l.distance=s.L[2]*LAMP_REACH;
+    const fl=s.L[4]?(.82+.18*Math.sin(t*11+i*3.1)*Math.sin(t*7.3+i)):1;l.intensity=s.L[1]*LAMP_K*night*fl*U.e;
+    /* the planet's ground is its own shader: it gets the same lamps */
+    if(n<8){WUl.uLmP.value[n].set(s.w.x,s.w.y,s.w.z,l.distance);WUl.uLmC.value[n].set(l.color.r,l.color.g,l.color.b).multiplyScalar(l.intensity);n++;}});WUl.uLmN.value=n;}
 /* ---- exposure: average brightness of the frame (log average of a 16×16 grid), read back four times a second, the exposure
    eases towards a target around each planet's own setting, so a dark room or night opens up a little and bright noon
    calms down, never more than about a stop either way ---- */
