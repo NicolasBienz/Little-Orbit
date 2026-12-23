@@ -13,7 +13,7 @@ function bridgeAt(d){for(const it of bridgeItems()){const B=BR[it.type];const p=
    with sea-floor relief on bigger planets */
 const _sin=Math.sin,seaN=(x,y,z)=>.55*_sin(.071*x+1.3+.6*_sin(.05*z))*_sin(.083*y+.4+.5*_sin(.06*x))+.3*_sin(.13*z+2.1+.9*_sin(.09*x))*_sin(.15*x-.7+.4*_sin(.11*y))+.15*_sin(.29*y+1)*_sin(.31*z+.3),
   seaR=(x,y,z)=>{const s=_sin(.11*x+.17*y-.5+.7*_sin(.07*z))*_sin(.12*z-.09*x+1.7);let r=1-s*s;r*=r;return r*r;};
-const bedDepth=(wd,d)=>{if(wd>=0)return 0;const k=Math.max(1,R/10),t=Math.min(1,wd/(-.5*Math.sqrt(k))),base=3.4*k*(1-Math.exp(wd*1.1/Math.pow(k,1.6)))*t*t*(3-2*t);
+const bedDepth=(wd,d)=>{if(state.water&&state.water.sea)return atlDepth(d);if(wd>=0)return 0;const k=Math.max(1,R/10),t=Math.min(1,wd/(-.5*Math.sqrt(k))),base=3.4*k*(1-Math.exp(wd*1.1/Math.pow(k,1.6)))*t*t*(3-2*t);
   const v=Math.min(1,Math.max(0,(k-1)/2));if(v<=0||!d)return base;const il=R/Math.hypot(d.x,d.y,d.z),x=d.x*il,y=d.y*il,z=d.z*il;let s=Math.min(1,Math.max(0,(-wd-2)/7));s=s*s*(3-2*s);
   return Math.max(base*(1+v*s*.6*seaN(x,y,z))*(1-v*s*.45*seaR(x,y,z)),Math.min(base,1.1));};
 function groundH(d){const b=bridgeAt(d);if(b!=null)return b;
@@ -121,7 +121,9 @@ function fpLook(mx,my){if(fp.hs)return;const k=.0025*SET.sens/100;fp.f.applyAxis
   if(fp.sit&&!fp.tp){const a=sitLookYaw();if(Math.abs(a)>Math.PI/2)fp.f.copy(fp.sit.f).applyAxisAngle(fp.p,Math.sign(a)*Math.PI/2).normalize();}}
 /* how far the look is turned from the way the sofa faces, + to the left */
 function sitLookYaw(){const f=fp.sit.f,l=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return Math.atan2(new V3().crossVectors(f,l).dot(fp.p),f.dot(l));}
-function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((NEED.use?.t??9)<.6&&(fp.sit.bed||fp.sit.bath)))sofaStand();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED:fp.swim?1.7*(skillHas('e1')?1.5:1)*Math.max(.3,Math.cos(fp.pitch)):(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,6*(skillHas('e2')?1.25:1)):3)*(fp.board?1:buffMul('speed'))*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
+/* how much faster than a gentle breaststroke you swim: Shift kicks harder (it takes stamina); in Atlantis everyone is quicker, it's a big place */
+function swimV(){return(ATL.on?1.75:1)*((keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,1.75):1);}
+function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((NEED.use?.t??9)<.6&&(fp.sit.bed||fp.sit.bath)))sofaStand();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED:fp.swim?1.7*swimV()*(skillHas('e1')?1.5:1)*Math.max(.3,Math.cos(fp.pitch)):(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,6*(skillHas('e2')?1.25:1)):3)*(fp.board?1:buffMul('speed'))*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
   const mv=new V3().addScaledVector(fp.f,fw).addScaledVector(right,st).normalize().multiplyScalar(sp);
   const tryMove=m=>{if(m.lengthSq()<1e-10)return false;const q=new THREE.Quaternion().setFromAxisAngle(new V3().crossVectors(fp.p,m).normalize(),m.length()/R),np=fp.p.clone().applyQuaternion(q).normalize();
     if(fpCross(fp.p,np,fp.y))return false;

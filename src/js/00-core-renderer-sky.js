@@ -33,11 +33,21 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
    Inside, the sky's light is scaled down by it, and a lamp only shines in its own room (its rows at the end of the picture: how much of it gets into every other room).
    uRmA: 4 vec4 for each of the (at most 4) lots near you: up + distance of its floor from the planet's middle, x axis + width, z axis + depth, place in the picture + storeys;
    uRmB: how many lots, 1 = the sun's direct light is dimmed inside too (roofs hidden, or no shadows), light left in a room with none at all, strength of the bounced light */
+/* ---- light under water (Atlantis, 13m): the sun gets dimmer and bluer with depth and is broken up into bright lines by the waves (a tiling picture of caustics, two of them
+   sliding over each other). l: the radius of the water's surface (0: off), time, how strong the lines are, spare */
+const SEA={l:new Float32Array(4),tex:null},SEA_GLSL=`
+uniform vec4 uSeaL;uniform sampler2D uCau[1];
+vec3 seaSun(vec3 w,vec3 L){float dp=uSeaL.x-length(w);if(uSeaL.x<.5||dp<=0.)return vec3(1.);vec3 a=normalize(cross(L,vec3(.31,.74,.6))),b=cross(L,a);vec2 q=vec2(dot(w,a),dot(w,b));float t=uSeaL.y;
+ float c=min(texture2D(uCau[0],q*.115+t*vec2(.011,.017)).r,texture2D(uCau[0],q*.093+vec2(.37,.61)-t*vec2(.015,.009)).r);return exp(-dp*vec3(.030,.013,.010))*mix(1.,.42+3.6*c,uSeaL.z*exp(-dp*.024));}
+vec3 seaAmb(vec3 w){float dp=uSeaL.x-length(w);if(uSeaL.x<.5||dp<=0.)return vec3(1.);return exp(-dp*vec3(.019,.0085,.0065))*vec3(.96,1.,1.02);}
+`;
+{/* the caustics: the classic folded-sine pattern, which repeats exactly every 2 pi */const n=256,D=new Uint8Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const px=(i/n*6.28318)%6.28318-250,py=(j/n*6.28318)%6.28318-250;let ix=px,iy=py,c=1;for(let k=0;k<5;k++){const t=1.7*(1-3.5/(k+1)),a=px+Math.cos(t-ix)+Math.sin(t+iy),b=py+Math.sin(t-iy)+Math.cos(t+ix);ix=a;iy=b;c+=1/Math.hypot(px/(Math.sin(ix+t)/.005),py/(Math.cos(iy+t)/.005));}c/=5;c=1.17-Math.pow(c,1.4);D[j*n+i]=Math.min(255,Math.pow(Math.abs(c),8)*255);}
+  const t=SEA.tex=new THREE.DataTexture(D,n,n,THREE.RedFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;}
 const RM={S:256,n:0,a:new Float32Array(64),b:new Float32Array([0,0,.06,1]),px:new Uint8Array(256*256*4)};
 RM.tex=new THREE.DataTexture(RM.px,RM.S,RM.S);RM.tex.minFilter=RM.tex.magFilter=THREE.NearestFilter;RM.tex.generateMipmaps=false;RM.tex.needsUpdate=true;
 if(renderer.capabilities.isWebGL2){const C=THREE.ShaderChunk,rep=(k,a,b)=>{if(!C[k].includes(a))console.warn('room light: '+k);C[k]=C[k].replace(a,b);};
-  for(const k of['lambert','phong','standard','physical','toon'])Object.assign(THREE.ShaderLib[k].uniforms,{uRmA:{value:RM.a},uRmB:{value:RM.b},uRmT:{value:[RM.tex]}});
-  C.lights_pars_begin+=`
+  for(const k of['lambert','phong','standard','physical','toon'])Object.assign(THREE.ShaderLib[k].uniforms,{uRmA:{value:RM.a},uRmB:{value:RM.b},uRmT:{value:[RM.tex]},uSeaL:{value:SEA.l},uCau:{value:[SEA.tex]}});
+  C.lights_pars_begin+=SEA_GLSL+`
 uniform vec4 uRmA[16];uniform vec4 uRmB;uniform highp sampler2D uRmT[1];float rmId=0.;
 vec3 rmLook(vec3 P){for(int i=0;i<4;i++){if(float(i)>=uRmB.x)break;vec4 a=uRmA[i*4],b=uRmA[i*4+1],c=uRmA[i*4+2],d=uRmA[i*4+3];vec3 q=P-a.xyz*a.w;float Y=dot(q,a.xyz);vec2 S=vec2(b.w,c.w),g=vec2(dot(q,b.xyz),dot(q,c.xyz))*1.5+S*.5;float l=max(0.,floor((Y-.06)/3.));
   if(g.x<=0.||g.y<=0.||g.x>=S.x||g.y>=S.y||Y<-3.||l>=d.z)continue;ivec2 o=ivec2(d.xy)+ivec2(0,int(l)*int(S.y)),k=ivec2(g);vec4 t=texelFetch(uRmT[0],o+k,0);
@@ -48,10 +58,10 @@ vec3 rmLook(vec3 P){for(int i=0;i<4;i++){if(float(i)>=uRmB.x)break;vec4 a=uRmA[i
 float rmLamp(PointLight L){if(uRmB.x<.5||abs(L.decay-1.25)>.004)return 1.;float n=floor(fract(L.distance)*1000.+.5);if(n<.5||n>8.5)return 1.;return texelFetch(uRmT[0],ivec2(int(rmId),256-int(n)),0).r;}
 #endif
 `;
-  rep('lights_fragment_begin','vec3 geometryNormal = normal;','vec3 geometryNormal = normal;\nvec3 rmW=vec3(1.,0.,0.);if(uRmB.x>.5)rmW=rmLook(cameraPosition+(normal*.16-vViewPosition)*mat3(viewMatrix));float rmK=mix(uRmB.z,1.,rmW.x);');
+  rep('lights_fragment_begin','vec3 geometryNormal = normal;','vec3 geometryNormal = normal;\nvec3 rmW=vec3(1.,0.,0.),seaP=vec3(0.);if(uSeaL.x>.5)seaP=cameraPosition-vViewPosition*mat3(viewMatrix);if(uRmB.x>.5)rmW=rmLook(cameraPosition+(normal*.16-vViewPosition)*mat3(viewMatrix));float rmK=mix(uRmB.z,1.,rmW.x);');
   rep('lights_fragment_begin','getPointLightInfo( pointLight, geometryPosition, directLight );','getPointLightInfo( pointLight, geometryPosition, directLight );\n\t\tdirectLight.color*=rmLamp(pointLight);');
-  rep('lights_fragment_begin','getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )\n\t\tdirectLight.color*=mix(1.,mix(min(1.,rmW.x*3.),rmW.x*.4,uRmB.y),rmW.z);\n\t\t#else\n\t\tdirectLight.color*=rmK;\n\t\t#endif');
-  C.lights_fragment_end='#if defined( RE_IndirectDiffuse )\n\tirradiance=irradiance*rmK+vec3(1.,.78,.52)*rmW.y*uRmB.w;iblIrradiance*=rmK;\n#endif\n#if defined( RE_IndirectSpecular )\n\tradiance*=rmK;clearcoatRadiance*=rmK;\n#endif\n'+C.lights_fragment_end;}
+  rep('lights_fragment_begin','getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )\n\t\tdirectLight.color*=mix(1.,mix(min(1.,rmW.x*3.),rmW.x*.4,uRmB.y),rmW.z);\n\t\t#else\n\t\tdirectLight.color*=rmK;\n\t\t#endif\n\t\tif(uSeaL.x>.5)directLight.color*=UNROLLED_LOOP_INDEX==0?seaSun(seaP,directionalLight.direction*mat3(viewMatrix)):seaAmb(seaP);');
+  C.lights_fragment_end='vec3 seaK=uSeaL.x>.5?seaAmb(seaP):vec3(1.);\n#if defined( RE_IndirectDiffuse )\n\tirradiance*=seaK;iblIrradiance*=seaK;irradiance=irradiance*rmK+vec3(1.,.78,.52)*rmW.y*uRmB.w;iblIrradiance*=rmK;\n#endif\n#if defined( RE_IndirectSpecular )\n\tradiance*=rmK*seaK;clearcoatRadiance*=rmK;\n#endif\n'+C.lights_fragment_end;}
 let lotSnap=(()=>{try{const v=localStorage.getItem('neon-orbit-lotsnap');return v==='1'||v==='grid'?'grid':v==='mid'?'mid':false;}catch(e){return false;}})();
 const scene=new THREE.Scene();scene.background=new THREE.Color();
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.1,7000);
@@ -79,10 +89,11 @@ const aoMat=new THREE.ShaderMaterial({uniforms:{tDepth:{value:null},uNear:{value
 const aoQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),aoMat),aoCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);let aoRT=null,postFrame=0;
 const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null},uNear:{value:.1},uFar:{value:7000},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uOn:{value:1},uStart:{value:70},uSpan:{value:420},uMax:{value:5},uNoir:{value:0},uT:{value:0},
   tAO:{value:null},uAOOn:{value:0},uAOStr:{value:1},uAOR:{value:.75},uAOTx:{value:new THREE.Vector2(1/512,1/512)},uInvP:{value:new THREE.Vector2(1,1)},
-  uHazeC:{value:new THREE.Color()},uHazeK:{value:0},uHazeMax:{value:.4},uHazeZ:{value:200},uSunUV:{value:new THREE.Vector3()},uShaftK:{value:0},uShaftC:{value:new THREE.Color(1,.9,.7)},uShaftN:{value:0},uDbg:{value:0}},
+  uHazeC:{value:new THREE.Color()},uHazeK:{value:0},uHazeMax:{value:.4},uHazeZ:{value:200},uSunUV:{value:new THREE.Vector3()},uShaftK:{value:0},uShaftC:{value:new THREE.Color(1,.9,.7)},uShaftN:{value:0},uDbg:{value:0},/* under water (13m): which way is up + how thick the water is; the colour straight ahead, overhead, below; the sun's direction + how strong its rays are */uUw:{value:new THREE.Vector4()},uUwC:{value:new THREE.Color()},uUwT:{value:new THREE.Color()},uUwB:{value:new THREE.Color()},uUwL:{value:new THREE.Vector4()},uUwS:{value:0}},
  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`#include <packing>
- uniform sampler2D tDiffuse,tDepth,tAO;uniform float uNear,uFar,uOn,uStart,uSpan,uMax,uNoir,uT,uAOOn,uAOStr,uHazeK,uHazeMax,uHazeZ,uShaftK,uShaftN;uniform vec2 uRes,uAOTx;uniform vec3 uHazeC,uSunUV,uShaftC;uniform float uDbg;varying vec2 vUv;
+ uniform sampler2D tDiffuse,tDepth,tAO;uniform float uNear,uFar,uOn,uStart,uSpan,uMax,uNoir,uT,uAOOn,uAOStr,uHazeK,uHazeMax,uHazeZ,uShaftK,uShaftN;uniform vec2 uRes,uAOTx;uniform vec3 uHazeC,uSunUV,uShaftC;uniform float uDbg,uUwS;uniform vec4 uUw,uUwL;uniform vec3 uUwC,uUwT,uUwB;uniform vec2 uInvP;varying vec2 vUv;
+ float wh(float x){return fract(sin(x*127.1)*43758.5453);}float wn(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(wh(i),wh(i+1.),f);}
  float dist(vec2 uv){float d=texture2D(tDepth,uv).x;if(d>=1.)return 1e9;return -perspectiveDepthToViewZ(d,uNear,uFar);}
  float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
  /* the occlusion, blurred over 3×3 half-resolution texels, keeping to texels at about the same depth */
@@ -92,13 +103,16 @@ const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null
   for(int i=0;i<4;i++){vec2 o=i==0?vec2(px.x,0.):i==1?vec2(-px.x,0.):i==2?vec2(0.,px.y):vec2(0.,-px.y);float zz=min(dist(vUv+o),9000.);e=max(e,abs(zz-zc)/max(min(zc,zz),.4));el=max(el,abs(lum(texture2D(tDiffuse,vUv+o).rgb)-g0));}
   float edge=max(smoothstep(.08,.2,e),smoothstep(.22,.4,el)*.7);float g=smoothstep(.04,.9,g0);g=floor(g*5.+.5)/5.*.35+g*.65;g=mix(g,.03,edge);
   float n=fract(sin(dot(vUv*uRes+uT*61.,vec2(12.9898,78.233)))*43758.5453);g+=(n-.5)*.05;vec2 v=vUv-.5;g*=1.-.45*dot(v,v)*1.6;return vec4(vec3(g)*vec3(1.,.985,.95),c.a);}
- void main(){vec4 c=texture2D(tDiffuse,vUv);float z=dist(vUv);
+ void main(){vec4 c=texture2D(tDiffuse,vUv);float z=dist(vUv);if(!(c.r+c.g+c.b<1e5))c.rgb=vec3(0.);/* a broken pixel would spread through the glow */
   if(!(uOn<.5||z<uStart||z>2500.)){float r=clamp((z-uStart)/uSpan,0.,1.)*uMax;vec4 acc=c;float w=1.;
    for(int i=0;i<12;i++){float a=float(i)*2.39996,rr=sqrt(float(i)+.5)/3.5*r;vec2 o=vec2(cos(a),sin(a))*rr/uRes;float zz=dist(vUv+o);if(zz<uStart)continue;acc+=texture2D(tDiffuse,vUv+o);w+=1.;}c=acc/w;}
   /* occlusion darkens corners and contacts; bright glowing things (neon, lamps) are left as they are */
   if(uAOOn>.5&&z<260.){float a=aoAt(vUv,z);c.rgb*=mix(1.,a,(1.-smoothstep(1.,3.,lum(c.rgb)))*uAOStr);}
   /* air: far ground fades a little towards the sky's colour (not the sky itself, not other planets) */
-  if(z<uHazeZ){float h=(1.-exp(-z*uHazeK))*uHazeMax;c.rgb=mix(c.rgb,uHazeC,h);}
+  if(uUw.w>0.){/* under water everything fades into the blue with distance, lighter overhead and darker below; rays of light fan out from where the sun is */vec3 e=vec3((vUv*2.-1.)*uInvP,-1.),v=normalize(e);float h=dot(v,uUw.xyz),zz=min(z,900.)*length(e);vec3 fc=h>0.?mix(uUwC,uUwT,h*h*(1.6-.6*h)):mix(uUwC,uUwB,min(1.,-h*1.5));
+   float s=dot(v,uUwL.xyz);if(uUwL.w>.002){vec3 a=normalize(cross(uUwL.xyz,vec3(.3,.9,.2))),b=cross(uUwL.xyz,a),q=v-uUwL.xyz*s;float an=atan(dot(q,a),dot(q,b)),r=length(q);float ry=wn(an*7.+uUwS*.11)*wn(an*15.-uUwS*.17+3.)*1.6+.5*wn(an*31.+uUwS*.2);ry*=smoothstep(.0,.35,r);float g=smoothstep(-.35,1.,s);fc+=uUwT*uUwL.w*g*g*(.30*ry*ry*1.7+.9*pow(max(s,0.),18.));}
+   c.rgb=mix(fc,c.rgb,exp(-zz*uUw.w));}
+  if(uUw.w<=0.&&z<uHazeZ){float h=(1.-exp(-z*uHazeK))*uHazeMax;c.rgb=mix(c.rgb,uHazeC,h);}
   /* light shafts: march towards the sun on screen, gathering bright sky; anything in the way leaves a darker ray */
   if(uShaftK>0.&&uSunUV.z>.5&&uShaftN>.5){vec2 dl=uSunUV.xy-vUv;float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),acc=0.;
    for(int i=0;i<28;i++){if(float(i)>=uShaftN)break;float t=(float(i)+ign)/uShaftN;vec2 p=vUv+dl*t;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.)continue;float sk=dist(p)>uHazeZ*1.5?1.:0.;acc+=sk*min(lum(texture2D(tDiffuse,p).rgb),3.)*(1.-.5*t);}

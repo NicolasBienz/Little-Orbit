@@ -67,6 +67,8 @@ body.fp #bpTip.on{display:block}#bpTip b{color:#8fd0ff}#bpTip .keys{display:flex
 body.fp #cross{display:block}
 body.swim #c{filter:saturate(1.1) hue-rotate(-8deg)}
 body.under #c{filter:saturate(.8) brightness(.8) sepia(.25) hue-rotate(150deg) blur(.6px)}
+/* Atlantis draws its own water (13m) */
+body.atl.under #c,body.atl.swim #c{filter:none}body.atl.under::after{display:none!important}
 body.fp.under::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 20%,rgba(60,170,200,.25),rgba(5,40,70,.55))}
 #intro{position:fixed;inset:0;display:none;z-index:6;pointer-events:none}
 body.intro #intro{display:block}
