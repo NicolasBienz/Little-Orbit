@@ -44,7 +44,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
   else if(fp){cf=fp.p;ct=fp.f;focus=fp.p.clone().multiplyScalar(R+(ATL.on&&fp.y<-2?fp.y:0));
     /* your feet sit at fp.y. On land: gravity and jumping. In deep water you float with your head above the surface;
        hold C to dive, Space to swim up, and Space at the surface leaps you out, high enough to get up a bank */
-    const gh=groundH(fp.p),surf=(MW.on&&MW.inT)||waterDist(fp.p)>.8||lvDry(fp.p)?-1e4:-.35/* the ground also goes below the water's level in dry places: the mining planet, lowered parts of a lot */,EYE=1.6,floatY=surf+.22-EYE,tt=performance.now()/1000;
+    const gh=groundH(fp.p),surf=(MW.on&&MW.inT)?-1e4:poolTop(fp.p)??(waterDist(fp.p)>.8||lvDry(fp.p)?-1e4:-.35)/* the ground also goes below the water's level in dry places: the mining planet, lowered parts of a lot */,EYE=1.6,floatY=surf+.22-EYE,tt=performance.now()/1000;
     if(fp.y==null)fp.y=surf-gh>1.3?floatY:gh;
     const deep=!fp.board&&surf-gh>1.3&&fp.y<surf-1.0;
     if(deep!==fp.swim){if(!deep)sfx('splashOut');/* going in: 12z6 */fp.swim=deep;document.body.classList.toggle('swim',deep);if(deep&&!fp.saidSwim){fp.saidSwim=1;toast('Swimming · look where you want to go · Ctrl dives, Space swims up · Space at the surface jumps out');}}
@@ -209,7 +209,7 @@ function aim(p){const r=canvas.getBoundingClientRect();ndc.set((p.x-r.left)/r.wi
 function pickSphere(){const o=ray.ray.origin,d=ray.ray.direction,b=o.dot(d),c=o.dot(o)-R*R,disc=b*b-c;if(disc<0)return null;const t=-b-Math.sqrt(disc);return t<0?null:o.clone().addScaledVector(d,t).normalize();}
 /* distance along the mouse ray to the ground, so lots on the far side of the planet are never picked through it */
 /* how far the ray goes before the ground: measured to a sphere a bit inside the planet, as deep as the most sunken lot, so sunk lot floors can still be clicked */
-function groundT(){let sk=0;for(const F of LF.values())sk=Math.max(sk,F.s||0);const rr=R-sk-.1,o=ray.ray.origin,d=ray.ray.direction,b=o.dot(d),c=o.dot(o)-rr*rr,disc=b*b-c;if(disc<0)return Infinity;const t=-b-Math.sqrt(disc);return t>0?t:Infinity;}
+function groundT(){let sk=0;for(const F of LF.values())sk=Math.max(sk,(F.s||0)+(F.pit||0));const rr=R-sk-.1,o=ray.ray.origin,d=ray.ray.direction,b=o.dot(d),c=o.dot(o)-rr*rr,disc=b*b-c;if(disc<0)return Infinity;const t=-b-Math.sqrt(disc);return t>0?t:Infinity;}
 function pickLot(){const h=ray.intersectObjects(picks.children.filter(m=>m.userData.l===lvl),false)[0];if(!h||!h.uv||h.distance>groundT()+1.5)return null;const lot=h.object.userData.lot;return{lot,F:LF.get(lot),gi:h.uv.x,gj:h.uv.y};}
 function pickObj(list,maxD=Infinity){const gT=Math.min(groundT()+.3,maxD);for(const h of ray.intersectObjects(list,true)){if(h.distance>gT)break;let a=h.object;while(a&&!a.userData.kind)a=a.parent;if(a&&a.userData.l===lvl)return a;}return null;}
 function ripeAt(maxD){const o=pickObj([groups.items],maxD);if(!o)return null;const rec=state.items[o.userData.key],def=rec&&ITEM_BY[rec.type];
