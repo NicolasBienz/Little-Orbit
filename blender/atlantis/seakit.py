@@ -296,7 +296,7 @@ class Sea:
             for k in range(p.n):
                 N = _gn(P[k], p) * (1 if p.cw else -1)
                 for m in ((1, -1) if p.mirror else (1,)):
-                    S = np.array([m, 1, 1.]); VV.append(np.concatenate([P[k] * S, N * S, uv[k], sh[k][..., None], np.full((r, c, 1), float(p.part))], -1).reshape(-1, 10)); II.append((q if m > 0 else q[:, ::-1]) + n); n += r * c
+                    S = np.array([m, 1, 1.]); VV.append(np.concatenate([P[k] * S, N * S, uv[k], sh[k][..., None], np.full((r, c, 1), float(getattr(p, 'look', p.part)))], -1).reshape(-1, 10)); II.append((q if m > 0 else q[:, ::-1]) + n); n += r * c
         return np.concatenate(VV).astype(np.float32), np.concatenate(II).astype(np.int32)
     def view(s, path, shots, W=520, H=360, cols=4, ss_=2, jaw=0., light=None, plain=False, sharp=False):
         """shots: [azimuth (0 in front, 90 its left side), elevation, distance, look at (x, y, z), field of view, (jaw)]"""
@@ -307,8 +307,13 @@ class Sea:
         for i, sh in enumerate(shots):
             az, el, d, at, fov = sh[:5]; jw = sh[5] if len(sh) > 5 else jaw
             if jw not in cache: cache[jw] = s.vmesh(jw)
-            VV, II = cache[jw]; az, el = np.radians(az), np.radians(el); at = np.array(at, float); dr = np.array([np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el)]); E = at + dr * d; Z = -dr; X = nz(np.cross(Z, [0, 1, 0])); Y = np.cross(X, Z); cam = np.concatenate([E, X, Y, Z, [np.tan(np.radians(fov) / 2)]]).astype(np.float32); out = np.empty((H, W, 3), np.float32)
-            LIB.render(ci(len(VV)), _fp(VV), ci(len(II)), _ip(II), ci(s.W), ci(s.H), _fp(tex), _fp(cam), _fp(Lt), ci(W), ci(H), ci(ss_), _fp(out), ci(1 if plain else 0)); r, c = divmod(i, cols); sheet[r * H:r * H + H, c * W:c * W + W] = (np.clip(out, 0, 1) * 255 + .5).astype(np.uint8)
+            VV, II = cache[jw]; az, el = np.radians(az), np.radians(el); at = np.array(at, float); dr = np.array([np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el)]); E = at + dr * d; Z = -dr; X = nz(np.cross(Z, [0, 1, 0])); Y = np.cross(X, Z); cam = np.concatenate([E, X, Y, Z, [np.tan(np.radians(fov) / 2)]]).astype(np.float32)
+            def ren(I, mode): o = np.empty((H, W, 3), np.float32); I = np.ascontiguousarray(I); LIB.render(ci(len(VV)), _fp(VV), ci(len(I)), _ip(I), ci(s.W), ci(s.H), _fp(tex), _fp(cam), _fp(Lt), ci(W), ci(H), ci(ss_), _fp(o), ci(mode)); return o
+            pt = VV[II[:, 0], 9]
+            if (pt == 20).any():   # a bell of glass: what's behind it first, then the glass over it
+                q = VV[:, :3][II]; away = (np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]) * (q[:, 0] - E)).sum(-1) > 0; A = ren(II[(pt != 20) & ~(((pt == 21) | (pt == 22)) & away)], 0); g_ = II[(pt == 20) & ~away]; m = ren(g_, 2); out = A * (1 - m) + ren(g_, 0) * m
+            else: out = ren(II, 1 if plain else 0)
+            r, c = divmod(i, cols); sheet[r * H:r * H + H, c * W:c * W + W] = (np.clip(out, 0, 1) * 255 + .5).astype(np.uint8)
         Image.fromarray(sheet).save(path, quality=90); print('seen:', path)
 
 def _out(P, inside, uv=None):
