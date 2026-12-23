@@ -56,8 +56,8 @@ function pathEval(M,x,y,z,T){const S=M.S,G=T.segs||[],n=G.length,Rr=M.R,E=PATH_E
 const _ptV=new THREE.Vector3();
 function pathSideOf(M,E,x,y,z){if(E.seg<0)return 0;const S=M.S,o=E.seg*12,ax=S[o],ay=S[o+1],az=S[o+2],bx=S[o+3],by=S[o+4],bz=S[o+5];return x*(ay*bz-az*by)+y*(az*bx-ax*bz)+z*(ax*by-ay*bx);}
 /* the lakes and bits of river near a tile (false: none) */
-function pathWet(M,T){if(!M.W)return false;const c=T.c,W={lakes:M.W.lakes.filter(L=>Math.acos(Math.max(-1,Math.min(1,c.x*L[0]+c.y*L[1]+c.z*L[2])))*M.R<T.r+L[3]*1.4+2),rivers:[]};
-  for(const v of M.W.rivers)for(let i=0;i+1<v.length;i++){const t={lakes:[],rivers:[[v[i],v[i+1]]]};if(waterDist(c,t)<T.r+2)W.rivers.push(t.rivers[0]);}return W.lakes.length+W.rivers.length?W:false;}
+function pathWet(M,T){if(!M.W)return false;const c=T.c,W={lakes:M.W.lakes.filter(L=>Math.acos(Math.max(-1,Math.min(1,c.x*L[0]+c.y*L[1]+c.z*L[2])))*M.R<T.r+L[3]*1.4+5),rivers:[]};
+  for(const v of M.W.rivers)if(waterDist(c,{lakes:[],rivers:[v]})<T.r+5)W.rivers.push(v);WATER_K.set(W,WATER_K.get(M.W)||1);return W.lakes.length+W.rivers.length?W:false;}
 function pathRaster(M,T){const n=M.n,D=M.D[T.f],G=T.segs,i0=T.i*PATH_TL,j0=T.j*PATH_TL;if(!G||!G.length){for(let j=0;j<PATH_TL;j++)D.fill(0,((j0+j)*n+i0)*4,((j0+j)*n+i0+PATH_TL)*4);return;}
   if(T.wet==null)T.wet=pathWet(M,T);
   /* a block of 8 x 8 texels at a time, with only the pieces that can be the nearest somewhere in it */

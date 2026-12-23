@@ -319,7 +319,7 @@ const fishG=new THREE.Group();scene.add(fishG);let fishes=[],fishSig='';
 const FISH_PALS=[null,{body:[.4,1.7,.28],wing:[1.25,.85,.08]},{body:[1.6,3.4,4.6],wing:[.75,.45,1.5]},{body:[.85,.18,1.5],wing:[1.6,.15,.7]}];
 function fishModel(){const g=new THREE.Group();g.scale.setScalar(.8+Math.random()*.25);g.userData.U=null;
   useModel('fish',m=>{const c=m.clone(true),M=window.__fishMats(FISH_PALS[Math.floor(Math.random()*FISH_PALS.length)]);g.userData.U=M.U;c.traverse(o=>{if(!o.isMesh)return;const n=o.name;o.material=n.startsWith('Wing')?M.Wing:n.startsWith('Body')?M.Body:n.startsWith('Eyes')?M.Eyes:M.Fins;o.frustumCulled=false;});g.add(c);});return g;}
-const FISH_SPACE=.75,FISH_GAP=.25+.32,fishDepthOk=d=>waterDist(d)<-FISH_GAP&&groundH(d)<-.35-.5;
+const FISH_SPACE=.75,FISH_GAP=.25+.32,fishDepthOk=d=>waterDist(d)<-FISH_GAP&&groundH(d)<-.35-.7;/* never in a pond too shallow for them */
 function fishSpot(c,rad,avoid){let best=null,bs=-1;for(let t=0;t<40;t++){const[e1,e2]=basisAt(c),a=Math.random()*6.283,r=Math.sqrt(Math.random())*rad/R;
     const q=c.clone().applyAxisAngle(e1.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2,Math.sin(a)),r).normalize();if(!fishDepthOk(q))continue;
     const sep=Math.min(9,...avoid.map(o=>o.distanceTo(q)*R));if(sep>2.5)return q;if(sep>bs){bs=sep;best=q;}}return best;}
@@ -329,7 +329,7 @@ function spawnFish(){fishG.clear();fishes=[];if(!state?.water)return;const W=sta
   for(const rv of W.rivers)for(let i=4;i<rv.length-3;i+=14)if(rv[i][3]>1.2)spots.push([new V3(rv[i][0],rv[i][1],rv[i][2]).normalize(),rv[i][3]*.4]);
   const placed=[];
   for(const[c,rad]of spots.slice(0,18)){const d=fishSpot(c,rad,placed);if(!d)continue;placed.push(d);const[e1]=basisAt(d),m=fishModel();fishG.add(m);m.userData.i=fishes.length;
-    fishes.push({home:[c,rad],p:d,f:e1.clone(),y:-.9,v:.5,vT:.55,turn:0,turnT:0,tT:0,st:'swim',stT:0,ph:Math.random()*9,amp:.04,flap:0,fold:1,pitch:0,roll:0,yT:-.9,yv:0,gone:0,m});}}
+    fishes.push({home:[c,rad],p:d,f:e1.clone(),y:Math.max(-.9,groundH(d)+.25),v:.5,vT:.55,turn:0,turnT:0,tT:0,st:'swim',stT:0,ph:Math.random()*9,amp:.04,flap:0,fold:1,pitch:0,roll:0,yT:-.9,yv:0,gone:0,m});}}
 const BIG_LAKE=4;
 function lakeOf(d){const W=state.water;if(!W)return -1;let best=-1;W.lakes.forEach((L,i)=>{if(L[3]>=BIG_LAKE&&new V3(L[0],L[1],L[2]).normalize().angleTo(d)*R<L[3]*.95)best=i;});return best;}
 function migrationTarget(F){const here=lakeOf(F.p);if(here<0)return null;const W=state.water,opts=W.lakes.map((L,i)=>[L,i]).filter(([L,i])=>i!==here&&L[3]>=BIG_LAKE);if(!opts.length)return null;
