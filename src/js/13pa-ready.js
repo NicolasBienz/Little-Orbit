@@ -1,7 +1,7 @@
 /* ---------- getting things ready, so that flights and landings run smoothly ----------
    Everything new costs time once: made (JavaScript), then sent to the graphics card (shapes, pictures) and its shader compiled the first time it's drawn. All of it used to
    fall in the few frames where a new world came into view. Now it's done beforehand, a few milliseconds a frame:
-   · gpuAsk(o[,shown]) puts all under o (a thing, or a list of them; shown: leave out what's hidden) in a queue for the graphics card; readyTick, every frame, works through it
+   · gpuAsk(o[,shown,vm]) puts all under o (a thing, or a list of them; shown: leave out what's hidden; vm: it's drawn with vmScene, straight onto the screen, as your hands are) in a queue for the graphics card; readyTick, every frame, works through it
      (gpuTick(ms)): one shader at a time, compiled in the background and only looked at again once it's ready, one picture at a time, a few MB of shapes at a time. gpuLeft() = how much is
      still waiting. Anything that's going to come into view all at once should be asked for in time.
      Shaders are made for the lights, the shadows and the target (the composer's picture) the game really draws with: renderer.compile by itself makes a second set, for the screen,
@@ -10,12 +10,13 @@
      world's own heavy part begins (atlWork, bolWork, magWork, mineWork).
    · In flight nothing out there moves (13d), so flyCopy sets each copy down once, and from then on only decides what of it is worth drawing: things smaller than FLY.px pixels or round the
      curve of their ball aren't (flyList, flySee), and a ball gets as many corners as its size on the screen needs (flyBall). The same for the world you leave (flyHere).
-   · The landing (13p) does the rest under its air check. */
+   · The landing (13p) does the rest under its air check.
+   · Behind the title everything Play is going to show is made ready the same way (titleJob, below). */
 var GQ={m:[],w:[],t:[],g:[],sm:new WeakMap(),sp:new WeakSet(),st:new WeakSet(),sg:new WeakSet(),dm:{},rate:9e5,sc:null,cam:null,rt:null,mat:null,lay:null};
 const gpuMats=o=>Array.isArray(o.material)?o.material:o.material?[o.material]:[];
 /* a stand-in for a thing: the same in all but what's given */
 const gpuAs=(o,p)=>Object.create(o,p);
-function gpuAsk(o,shown){if(!o)return;const put=(q,m,k)=>{let S=GQ.sm.get(m);if(!S)GQ.sm.set(m,S=new Set());if(S.has(k))return;S.add(k);GQ.m.push([q,m]);},sh=renderer.shadowMap.enabled,
+function gpuAsk(o,shown,vm=false){if(!o)return;const put=(q,m,k)=>{let S=GQ.sm.get(m);if(!S)GQ.sm.set(m,S=new Set());if(vm)k+=64;if(S.has(k))return;S.add(k);GQ.m.push([q,m,vm]);},sh=renderer.shadowMap.enabled&&!vm,
     add=q=>{const g=q.geometry;if(!g||!(q.isMesh||q.isLine||q.isPoints))return;if(q.isInstancedMesh||!GQ.sg.has(g)){GQ.sg.add(g);GQ.g.push(q);}
       const k=(q.isInstancedMesh?q.instanceColor?3:1:0)+(q.isSkinnedMesh?4:0)+(g.morphAttributes&&g.morphAttributes.position?8:0)+(q.isLine?16:q.isPoints?32:0);for(const m of gpuMats(q)){put(q,m,k);
         if(sh&&q.castShadow&&m.visible&&!q.customDepthMaterial){const s=m.shadowSide!=null?m.shadowSide:m.side===THREE.DoubleSide?THREE.DoubleSide:m.side===THREE.BackSide?THREE.FrontSide:THREE.BackSide,D=GQ.dm[s]||(GQ.dm[s]=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:s}));put(q,D,k);}}
@@ -28,9 +29,9 @@ function gpuPics(m,U){const add=t=>{if(!t||!t.isTexture||t.isRenderTargetTexture
 function gpuTick(ms){if(!gpuLeft())return;const t0=performance.now(),left=()=>ms-(performance.now()-t0),rt=renderer.getRenderTarget();
   /* shaders the browser has finished: the first look at one asks for all its numbers */
   for(let i=0,n=0;i<GQ.w.length&&n<8&&left()>0;n++){const p=GQ.w[i];let ok=true;try{ok=p.isReady();}catch(e){}if(!ok){GQ.w.push(GQ.w.splice(i,1)[0]);continue;}GQ.w.splice(i,1);try{p.getUniforms();p.getAttributes();}catch(e){}}
-  if(GQ.m.length&&left()>0){const L=[];scene.traverseVisible(o=>{if(o.isLight&&o.layers.test(camera.layers))L.push(o);});renderer.setRenderTarget(composer.readBuffer);scene.traverseVisible=f=>L.forEach(f);
+  if(GQ.m.length&&left()>0){const L=[],vm=GQ.m[0][2],S=vm?vmScene:scene,C=vm?vmCam:camera;S.traverseVisible(o=>{if(o.isLight&&o.layers.test(C.layers))L.push(o);});renderer.setRenderTarget(vm?null:composer.readBuffer);S.traverseVisible=f=>L.forEach(f);
     /* a new shader takes a few ms to put together, whatever the clock says: one or two a frame */let made=0;const cap=ms<4?1:ms<8?2:4;
-    try{do{const[q,m]=GQ.m.shift(),o=gpuAs(q,{material:{value:m}});try{renderer.compile({traverse:f=>f(o),traverseVisible(){}},camera,scene);const P=renderer.properties.get(m);if(P.programs)for(const p of P.programs.values())if(!GQ.sp.has(p)){GQ.sp.add(p);GQ.w.push(p);made++;}gpuPics(m,P.uniforms);}catch(e){}}while(GQ.m.length&&made<cap&&left()>ms*.35);}finally{delete scene.traverseVisible;renderer.setRenderTarget(rt);}}
+    try{do{const[q,m]=GQ.m.shift(),o=gpuAs(q,{material:{value:m}});try{renderer.compile({traverse:f=>f(o),traverseVisible(){}},C,S);const P=renderer.properties.get(m);if(P.programs)for(const p of P.programs.values())if(!GQ.sp.has(p)){GQ.sp.add(p);GQ.w.push(p);made++;}gpuPics(m,P.uniforms);}catch(e){}}while(GQ.m.length&&GQ.m[0][2]===vm&&made<cap&&left()>ms*.35);}finally{delete S.traverseVisible;renderer.setRenderTarget(rt);}}
   while(GQ.t.length&&left()>0)try{renderer.initTexture(GQ.t.shift());}catch(e){}
   /* shapes: three.js sends them when it goes through a scene, drawn or not. So: a scene of stand-ins whose material isn't visible */
   if(GQ.g.length&&left()>0){if(!GQ.sc){GQ.sc=new THREE.Scene();GQ.sc.matrixWorldAutoUpdate=false;GQ.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);GQ.rt=new THREE.WebGLRenderTarget(1,1,{depthBuffer:false});GQ.mat=new THREE.MeshBasicMaterial({visible:false});GQ.lay=new THREE.Layers();GQ.lay.enableAll();}
@@ -104,10 +105,35 @@ function flyHere(){const p=camera.position,l=p.length();FLY.k=innerHeight/2/Math
 function flyEnd(){if(!FLY.on)return;FLY.on=false;FLY.f=null;scene.matrixAutoUpdate=true;for(const g of FLY.frz)g.matrixWorldAutoUpdate=true;if(FLY.an){for(const o of FLY.an)if(o.parent)anims.add(o);FLY.an=null;}
   const back=F=>{if(F)for(const o of F.o)if(o.userData.flOff){o.userData.flOff=0;o.visible=true;}};back(FLY.here);FLY.here=null;[planet.geometry,water.geometry]=FLY.geo;
   for(const m of minis.values()){const g=m.g,U=g.userData;g.matrixAutoUpdate=true;g.matrixWorldAutoUpdate=true;U.fly=null;back(U.fl);flyBall(g.children[0],g.children[1],U.R,1e6,planetGeo(U.R));if(m.npc)m.npc.g.visible=true;}}
+/* ================= behind the title: what Play will show =================
+   The title's camera looks out at the stars: your planet, what stands on it and you yourself have never been drawn when you press Play, and then all of it came into view at once, in the middle of the
+   landing. So it's made ready while the title is up (titleJob): you, everything on the planet, the grass round your landing spot, what's in your hands; after that the other worlds' copies for its sky
+   (refreshMini used to make them all in one go, a second and a half after the start). If you're quicker than that, the rocket flies on among the stars for a moment before it turns (titleHold, 12) */
+var TRD={it:null,st:null,av:null,ready:false,sky:null,max:3.5};
+function*titleJob(){const wait=function*(s){for(const t=clock.elapsedTime+s;clock.elapsedTime<t;)yield 1;};
+  while(window.modelsPending)yield 1;yield*wait(.1);
+  if(TOON.tpl&&!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);yield;}if(TOON.av){sqzPatch(TOON.av);/* he climbs out of the window: another shader (12k) */yield;}TRD.av=TOON.av;
+  /* what casts a shadow is found by the sweep of 13e, twice a second */yield*wait(.6);
+  gpuAsk([planet,water,avatar]);const W=wreckInfo();if(W){cam.f.copy(W.P);gpuAsk(W.o);}yield;
+  let n=0;for(const k of['lots','floors','walls','items'])for(const o of[...objs[k].values()]){gpuAsk(o);if(++n%40===0)yield;}gpuAsk(scene.children.filter(o=>!minis.size||![...minis.values()].some(m=>m.g===o||m.imp===o)),true);yield;
+  if(grHas()){for(let i=0;i<600;i++){grassTick(0,true);if(!GRS.want.length&&!GRS.dirty)break;yield;}gpuAsk(GRS.ms);}yield;
+  gpuAsk(vmCam,false,true);while(gpuLeft())yield 1;TRD.ready=true;
+  /* the sky */if(TRD.sky!==state){TRD.sky=state;for(const _ of refreshMiniJob())yield 2;}}
+/* the landing waits for it a moment, no longer than TRD.max */
+const titleHold=L=>!TRD.ready&&!!TRD.it&&!L.t&&(L.hold||0)<TRD.max;
+function titleTick(){if(!TRD.it&&(TRD.st!==state||TRD.av!==TOON.av)){TRD.st=state;TRD.ready=false;TRD.it=titleJob();}if(!TRD.it)return;
+  /* from the moment you've turned towards the planet until you stand on it the other worlds wait */if(TRD.ready&&!intro.menu)return;
+  const t0=performance.now();let r;do{try{r=TRD.it.next();}catch(e){console.warn('title',e);r={done:true};}if(r.done){TRD.it=null;TRD.ready=true;break;}}while(!r.value&&performance.now()-t0<4);}
+/* pressed Play, on the way down until you've climbed out: nothing else is done meanwhile */
+const landingNow=()=>!!(intro&&intro.land&&TRD.ready||fp&&fp.dive&&fp.dive.out);
+/* a far copy goes to the graphics card, a little a frame, before its first picture is taken (friendStep, 14) */
+function miniReady(m){if(m.ok)return true;if(m.g.userData.lazy||ORB.rb&&ORB.rb.m===m)return false;if(!m.ask){m.ask=1;gpuAsk(m.g);}return m.ok=!gpuLeft();}
 /* ================= every frame ================= */
 function readyTick(){const t0=performance.now(),used=()=>performance.now()-t0;if(FLY.on&&!flight)flyEnd();
   if(PREP.it){do{let d=true;try{d=PREP.it.next().done;}catch(e){console.warn('launch',e);}if(d){PREP.it=null;break;}}while(used()<4);}
   /* the world you're on your way to: a little of it each frame from the launch on (in flight its own tick does it) */
   if(PREP.id&&!flight&&rkInside&&ENG.cine){const m=minis.get(PREP.id);if(m&&used()<5)worldWork(PREP.id,m.st,3);}
+  if(intro)titleTick();else if(!flight&&!LND.on&&!(fp&&fp.dive)&&clock.elapsedTime>1){/* you were quicker, or there was no title: the rest of the sky, now that you stand there */if(!TRD.it&&!TRD.sky){TRD.sky=state;if(!minis.size)TRD.it=refreshMiniJob();}
+    if(TRD.it){let r;try{r=TRD.it.next();}catch(e){r={done:true};}if(r.done)TRD.it=null;}}
   if(gpuLeft()&&!LND.on)gpuTick(Math.max(1.5,6-used()));}
 {const l0=landTick;landTick=function(dt){l0(dt);readyTick();};}

@@ -5370,7 +5370,8 @@ function introPuffs(I,dt){for(const p of I.parts){p.age+=dt;if(p.grav)p.vel.addS
 const bez=(a,b,c,t)=>a.clone().multiplyScalar((1-t)*(1-t)).addScaledVector(b,2*t*(1-t)).addScaledVector(c,t*t);
 function introUpdate(dt){
   const I=intro;I.t+=dt;const t=I.t,P=I.P,end=I.end,Y=new V3(0,1,0);let rp,look,camPos,cap;
-  if(I.land){/* Play: the menu rocket flies down and lands where you left it */const L=I.land,W=L.W,lt=(L.t+=dt),hid=(()=>{const o=objs.items.get(W.k);if(o){W.o=o;o.visible=false;}})(),base=W.P.clone().multiplyScalar(R),qEnd=poseAt(W.P,W.f),above=W.P.clone().multiplyScalar(R+7),side=basisAt(W.P)[0];
+  const hold=I.land&&titleHold(I.land);if(hold){I.land.hold=(I.land.hold||0)+dt;I.land.p0.copy(I.g.position);I.land.q0.copy(I.g.quaternion);}/* not all is ready yet: it flies on for a moment (13pa) */
+  if(I.land&&!hold){/* Play: the menu rocket flies down and lands where you left it */const L=I.land,W=L.W,lt=(L.t+=dt),hid=(()=>{const o=objs.items.get(W.k);if(o){W.o=o;o.visible=false;}})(),base=W.P.clone().multiplyScalar(R),qEnd=poseAt(W.P,W.f),above=W.P.clone().multiplyScalar(R+7),side=basisAt(W.P)[0];
     /* the way down: round the planet if the landing spot is on its far side, never through it (12l) */
     if(!L.path){const o0=keepOut(new V3(),R);L.path=safePath(L.p0,above,[o0],null,o0);L.T=Math.max(2.4,Math.min(6,L.path.getLength()/38));}const T1=L.T;
     if(lt<T1){const e=sst(0,T1,lt),k2=Math.min(1,e+.004);rp=L.path.getPointAt(e);const tan=L.path.getPointAt(k2).sub(rp);
@@ -5395,7 +5396,7 @@ function introUpdate(dt){
       if(kt>3.6){/* high above the planet: it becomes the menu's cruising rocket */try{rengStop(2.5);}catch(e){}I.takeoff=null;I.menu=true;I.t=0;I.S0=rp.clone();I.C=rp.clone().addScaledVector(K.vel,R*3);
         document.body.classList.remove('rkTrans');$('title').hidden=false;document.body.classList.add('title');setTimeout(()=>$('tiPlay').focus(),50);}}
     cap='';const climb=Math.min(1,Math.max(0,kt-.9)/2.7);camPos=base.clone().addScaledVector(side,9-3*climb).addScaledVector(W.P,3+rp.distanceTo(base)*.55);look=rp.clone();}
-  else if(I.menu){if(!I.first){const w=wreckInfo();if(w)w.o.visible=false;}/* title menu: the rocket cruising through deep space, seen from the planet side so only stars are behind it */
+  else if(I.menu||hold){if(!I.first){const w=wreckInfo();if(w)w.o.visible=false;}/* title menu: the rocket cruising through deep space, seen from the planet side so only stars are behind it */
     const dv=I.C.clone().sub(I.S0).normalize(),rad=I.S0.clone().normalize(),side=new V3().crossVectors(rad,dv).normalize();
     rp=I.S0.clone().addScaledVector(rad,Math.sin(t*.9)*.12);I.g.quaternion.setFromUnitVectors(Y,dv);I.g.rotateY(t*.35);
     if(Math.random()<.8)puff(rp.clone().addScaledVector(dv,-1.5),Math.random()<.5?0xffb060:0xff7a2a,.18+Math.random()*.1,dv.clone().multiplyScalar(-6-Math.random()*3),.7);
@@ -5438,7 +5439,7 @@ function playFromTitle(){$('title').hidden=true;document.body.classList.remove('
   const I=intro;let W=wreckInfo();
   if(W&&(W.rec.float||waterDist(W.P)<.6)){/* only the very first landing ends in the water */const d=drySpot(state,W.P);W.rec.p=d.toArray();W.rec.land=1;delete W.rec.float;W.rec.f=basisAt(d)[0].toArray();save();rebuild();W=wreckInfo();}
   if(W&&W.ok&&rkparkMine(state)){removeObj('items',W.k);addObj('items',W.k,state.items[W.k]);save();W=wreckInfo();}   /* the rocket parking lot (12q3) */
-  if(W&&W.ok){I.menu=false;document.body.classList.add('rkTrans');I.land={t:0,W,p0:I.g.position.clone(),q0:I.g.quaternion.clone()};I.rk.position.y=W.ly;I.flame.visible=true;W.o.visible=false;return;}
+  if(W&&W.ok){I.menu=false;cam.f.copy(W.P);/* the grass grows where you'll land */document.body.classList.add('rkTrans');I.land={t:0,W,p0:I.g.position.clone(),q0:I.g.quaternion.clone()};I.rk.position.y=W.ly;I.flame.visible=true;W.o.visible=false;return;}
   scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');enterFP();}
 /* Esc menu → Main menu: you dash into the rocket, it takes off and becomes the menu's rocket */
 function goMainMenu(){landFinish();closeMenu();const W=wreckInfo();if(fp&&fp.inRocket)exitRocket();
@@ -8599,7 +8600,8 @@ var CSR={q:'',can:false};
    GR_Q: how far and how thick for each graphics quality */
 var GR_C=8,GR_Q={low:{r:11,s:.42,b:4},medium:{r:16,s:.34,b:5},high:{r:21,s:.30,b:6},ultra:{r:27,s:.27,b:7}};
 var GRS={m:null,q:'',R:0,st:null,slots:new Map(),cache:new Map(),t:0,ver:0,sig:'',want:[],feet:new THREE.Vector3(),n:0};
-function grOn(){return!!state&&!state.mine&&!state.atlV&&!state.bolV&&!state.magV&&!state.sparta&&!state.maze&&!state.sky&&theme==='earth'&&!flight&&!(fp&&fp.inRocket&&rkInside&&!rkInside.out)&&$('title').hidden!==false;}
+const grHas=()=>!!state&&!state.mine&&!state.atlV&&!state.bolV&&!state.magV&&!state.sparta&&!state.maze&&!state.sky&&theme==='earth';
+function grOn(){return grHas()&&!flight&&!(fp&&fp.inRocket&&rkInside&&!rkInside.out)&&$('title').hidden!==false;}
 const GR_F=[(u,v)=>[1,v,-u],(u,v)=>[-1,v,u],(u,v)=>[u,1,-v],(u,v)=>[u,-1,v],(u,v)=>[u,v,1],(u,v)=>[-u,v,-1]];
 function grHash(a,b,c){let h=Math.imul(a,374761393)^Math.imul(b,668265263)^Math.imul(c,2147483647);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296;}
 /* a tuft: a few curved, tapering blades leaning out, and (for one in thirty) a flower, folded away in the others */
@@ -8650,14 +8652,15 @@ function grPack(ce){const Q=GRS.mat.uniforms.uFar.value,n=[0,0,0],cs=GR_C*2*R/GR
 /* something on the ground was built, moved or taken away: look again at every chunk near you */
 function grDirty(){GRS.cache.clear();GRS.p=null;}
 {const c0=commit;commit=function(){const r=c0.apply(this,arguments);grDirty();return r;};}
-function grassTick(dt){const on=grOn();if(!on||(!fp&&camera.position.length()>R+45)){for(const m of GRS.ms||[])m.visible=false;return;}if(!GRS.m||GRS.q!==GFX.q||GRS.R!==R||GRS.st!==state)grBuild();const Q=GR_Q[GRS.q]||GR_Q.medium;for(const m of GRS.ms)m.visible=true;
+/* ready: behind the title it's worked out for where you'll land (titleJob, 13pa), not shown */
+function grassTick(dt,ready){const on=grOn()||ready;if(!on||(!ready&&!fp&&camera.position.length()>R+45)){for(const m of GRS.ms||[])m.visible=false;return;}if(!GRS.m||GRS.q!==GFX.q||GRS.R!==R||GRS.st!==state)grBuild();const Q=GR_Q[GRS.q]||GR_Q.medium;for(const m of GRS.ms)m.visible=!ready;
   const eye=fp?camera.position.clone():camera.position.clone(),c=(fp?fp.p:cam.f).clone().normalize(),ce=c.clone().multiplyScalar(R),E=GRS.mat.uniforms;/* from high up (building) it's thinned from the spot you look at */E.uEye.value.copy(fp?eye:ce);GRS.feet.copy(fp&&(fp.y||0)<.6?c.clone().multiplyScalar(R+(fp.y||0)):new THREE.Vector3());E.uFar.value=Q.r;
   /* which chunks are in reach (looked at again after every metre) */
   if(!GRS.p||GRS.p.distanceTo(ce)>1){GRS.p=ce.clone();const N=GRS.N,nc=N/GR_C,L=[],v=new THREE.Vector3(),lim=Q.r+GR_C*2*R/N*.8,cl=Math.cos(Math.min(3.1,lim/R));for(let f=0;f<6;f++){const w=GR_F[f](0,0);if(w[0]*c.x+w[1]*c.y+w[2]*c.z<Math.cos(Math.min(3.14,lim/R+.96)))continue;for(let i=0;i<nc;i++)for(let j=0;j<nc;j++){const q=GR_F[f]((i+.5)/nc*2-1,(j+.5)/nc*2-1);v.set(q[0],q[1],q[2]).normalize();const d=v.dot(c);if(d>cl)L.push([d,f*1e6+i*1e3+j,f,i,j]);}}
     L.sort((a,b)=>b[0]-a[0]);L.length=Math.min(L.length,GRS.nSlot);const S=new Map();GRS.want=[];for(const x of L){const D=GRS.cache.get(x[1]);if(D===undefined)GRS.want.push(x);S.set(x[1],D===undefined?GRS.slots.get(x[1]):D);}GRS.slots=S;GRS.dirty=1;}
   /* fill in, nearest first, two milliseconds a frame */
   const t0=performance.now();let k=0;while(GRS.want.length&&(k++<2||performance.now()-t0<2)){const[,key,f,i,j]=GRS.want.shift(),D=grChunk(key,f,i,j,GRS.N);GRS.cache.set(key,D);if(GRS.cache.size>2500)GRS.cache.delete(GRS.cache.keys().next().value);GRS.slots.set(key,D);GRS.dirty=1;}
-  GRS.t+=dt;if(GRS.dirty&&(!GRS.want.length||GRS.t>.12)){GRS.t=0;GRS.dirty=0;grPack(ce);}}
+  GRS.t+=dt;if(GRS.dirty&&(!GRS.want.length||GRS.t>.12&&!ready)){GRS.t=0;GRS.dirty=0;grPack(ce);}}
 /* ---------- the alien helper's travelling tune: while he floats from place to place he bobs his head to the beat
    and whistles a little tune, with ♪ notes rising off him. You hear him louder the closer you are. When he stops,
    so does the music ---------- */
@@ -14939,7 +14942,7 @@ function impPose(m){const g=m.g,c=g.position,dir=c.clone().negate().normalize();
 function orbTick(){if(ORB.rb){const B=ORB.rb;if(!minis.get(B.m.id)||B.m.g!==B.g){ORB.rb=null;return;}const t0=performance.now();
     while(performance.now()-t0<3){const r=miniCtx(B.m.st,B.g.userData.lf||[],()=>B.it.next());if(r.done){const g=B.g,old=g.userData.cont;
       if(old){g.remove(old);old.traverse(o=>{if(o.isMesh&&o.geometry)try{o.geometry.dispose();}catch(e){}});}g.add(B.out.g);g.userData.cont=B.out.g;g.userData.anims=B.out.anims;g.userData.face=B.face;
-      if(B.m.layered)B.out.g.traverse(x=>x.layers.enable(SCOPE_L));if(g.userData.lazy){g.userData.lazy=0;B.m.snapT=1e9;}ORB.rb=null;break;}}return;}
+      B.m.ok=B.m.ask=0;if(B.m.layered)B.out.g.traverse(x=>x.layers.enable(SCOPE_L));if(g.userData.lazy){g.userData.lazy=0;B.m.snapT=1e9;}ORB.rb=null;break;}}return;}
   for(const m of minis.values()){const g=m.g;if(!g.userData.culled||!g.userData.face)continue;const f=orbFace(g);
     if(g.userData.lazy||!PREP.it&&f.angleTo(g.userData.face)>ORB_REB){const out={g:new THREE.Group(),anims:[]};ORB.rb={m,g,face:f,out,it:miniContent(m.st,f,true,out)};return;}}}
 /* ---------- lighting (13e): sun shadows, sky and bounce light, reflections, lamps, exposure, graphics quality ----------
@@ -21773,7 +21776,7 @@ function landScreen(x,X,Y,w,h){const t=performance.now()/1000,F=(q,s)=>`${q} ${s
 /* ---------- getting things ready, so that flights and landings run smoothly ----------
    Everything new costs time once: made (JavaScript), then sent to the graphics card (shapes, pictures) and its shader compiled the first time it's drawn. All of it used to
    fall in the few frames where a new world came into view. Now it's done beforehand, a few milliseconds a frame:
-   · gpuAsk(o[,shown]) puts all under o (a thing, or a list of them; shown: leave out what's hidden) in a queue for the graphics card; readyTick, every frame, works through it
+   · gpuAsk(o[,shown,vm]) puts all under o (a thing, or a list of them; shown: leave out what's hidden; vm: it's drawn with vmScene, straight onto the screen, as your hands are) in a queue for the graphics card; readyTick, every frame, works through it
      (gpuTick(ms)): one shader at a time, compiled in the background and only looked at again once it's ready, one picture at a time, a few MB of shapes at a time. gpuLeft() = how much is
      still waiting. Anything that's going to come into view all at once should be asked for in time.
      Shaders are made for the lights, the shadows and the target (the composer's picture) the game really draws with: renderer.compile by itself makes a second set, for the screen,
@@ -21782,12 +21785,13 @@ function landScreen(x,X,Y,w,h){const t=performance.now()/1000,F=(q,s)=>`${q} ${s
      world's own heavy part begins (atlWork, bolWork, magWork, mineWork).
    · In flight nothing out there moves (13d), so flyCopy sets each copy down once, and from then on only decides what of it is worth drawing: things smaller than FLY.px pixels or round the
      curve of their ball aren't (flyList, flySee), and a ball gets as many corners as its size on the screen needs (flyBall). The same for the world you leave (flyHere).
-   · The landing (13p) does the rest under its air check. */
+   · The landing (13p) does the rest under its air check.
+   · Behind the title everything Play is going to show is made ready the same way (titleJob, below). */
 var GQ={m:[],w:[],t:[],g:[],sm:new WeakMap(),sp:new WeakSet(),st:new WeakSet(),sg:new WeakSet(),dm:{},rate:9e5,sc:null,cam:null,rt:null,mat:null,lay:null};
 const gpuMats=o=>Array.isArray(o.material)?o.material:o.material?[o.material]:[];
 /* a stand-in for a thing: the same in all but what's given */
 const gpuAs=(o,p)=>Object.create(o,p);
-function gpuAsk(o,shown){if(!o)return;const put=(q,m,k)=>{let S=GQ.sm.get(m);if(!S)GQ.sm.set(m,S=new Set());if(S.has(k))return;S.add(k);GQ.m.push([q,m]);},sh=renderer.shadowMap.enabled,
+function gpuAsk(o,shown,vm=false){if(!o)return;const put=(q,m,k)=>{let S=GQ.sm.get(m);if(!S)GQ.sm.set(m,S=new Set());if(vm)k+=64;if(S.has(k))return;S.add(k);GQ.m.push([q,m,vm]);},sh=renderer.shadowMap.enabled&&!vm,
     add=q=>{const g=q.geometry;if(!g||!(q.isMesh||q.isLine||q.isPoints))return;if(q.isInstancedMesh||!GQ.sg.has(g)){GQ.sg.add(g);GQ.g.push(q);}
       const k=(q.isInstancedMesh?q.instanceColor?3:1:0)+(q.isSkinnedMesh?4:0)+(g.morphAttributes&&g.morphAttributes.position?8:0)+(q.isLine?16:q.isPoints?32:0);for(const m of gpuMats(q)){put(q,m,k);
         if(sh&&q.castShadow&&m.visible&&!q.customDepthMaterial){const s=m.shadowSide!=null?m.shadowSide:m.side===THREE.DoubleSide?THREE.DoubleSide:m.side===THREE.BackSide?THREE.FrontSide:THREE.BackSide,D=GQ.dm[s]||(GQ.dm[s]=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:s}));put(q,D,k);}}
@@ -21800,9 +21804,9 @@ function gpuPics(m,U){const add=t=>{if(!t||!t.isTexture||t.isRenderTargetTexture
 function gpuTick(ms){if(!gpuLeft())return;const t0=performance.now(),left=()=>ms-(performance.now()-t0),rt=renderer.getRenderTarget();
   /* shaders the browser has finished: the first look at one asks for all its numbers */
   for(let i=0,n=0;i<GQ.w.length&&n<8&&left()>0;n++){const p=GQ.w[i];let ok=true;try{ok=p.isReady();}catch(e){}if(!ok){GQ.w.push(GQ.w.splice(i,1)[0]);continue;}GQ.w.splice(i,1);try{p.getUniforms();p.getAttributes();}catch(e){}}
-  if(GQ.m.length&&left()>0){const L=[];scene.traverseVisible(o=>{if(o.isLight&&o.layers.test(camera.layers))L.push(o);});renderer.setRenderTarget(composer.readBuffer);scene.traverseVisible=f=>L.forEach(f);
+  if(GQ.m.length&&left()>0){const L=[],vm=GQ.m[0][2],S=vm?vmScene:scene,C=vm?vmCam:camera;S.traverseVisible(o=>{if(o.isLight&&o.layers.test(C.layers))L.push(o);});renderer.setRenderTarget(vm?null:composer.readBuffer);S.traverseVisible=f=>L.forEach(f);
     /* a new shader takes a few ms to put together, whatever the clock says: one or two a frame */let made=0;const cap=ms<4?1:ms<8?2:4;
-    try{do{const[q,m]=GQ.m.shift(),o=gpuAs(q,{material:{value:m}});try{renderer.compile({traverse:f=>f(o),traverseVisible(){}},camera,scene);const P=renderer.properties.get(m);if(P.programs)for(const p of P.programs.values())if(!GQ.sp.has(p)){GQ.sp.add(p);GQ.w.push(p);made++;}gpuPics(m,P.uniforms);}catch(e){}}while(GQ.m.length&&made<cap&&left()>ms*.35);}finally{delete scene.traverseVisible;renderer.setRenderTarget(rt);}}
+    try{do{const[q,m]=GQ.m.shift(),o=gpuAs(q,{material:{value:m}});try{renderer.compile({traverse:f=>f(o),traverseVisible(){}},C,S);const P=renderer.properties.get(m);if(P.programs)for(const p of P.programs.values())if(!GQ.sp.has(p)){GQ.sp.add(p);GQ.w.push(p);made++;}gpuPics(m,P.uniforms);}catch(e){}}while(GQ.m.length&&GQ.m[0][2]===vm&&made<cap&&left()>ms*.35);}finally{delete S.traverseVisible;renderer.setRenderTarget(rt);}}
   while(GQ.t.length&&left()>0)try{renderer.initTexture(GQ.t.shift());}catch(e){}
   /* shapes: three.js sends them when it goes through a scene, drawn or not. So: a scene of stand-ins whose material isn't visible */
   if(GQ.g.length&&left()>0){if(!GQ.sc){GQ.sc=new THREE.Scene();GQ.sc.matrixWorldAutoUpdate=false;GQ.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);GQ.rt=new THREE.WebGLRenderTarget(1,1,{depthBuffer:false});GQ.mat=new THREE.MeshBasicMaterial({visible:false});GQ.lay=new THREE.Layers();GQ.lay.enableAll();}
@@ -21876,11 +21880,36 @@ function flyHere(){const p=camera.position,l=p.length();FLY.k=innerHeight/2/Math
 function flyEnd(){if(!FLY.on)return;FLY.on=false;FLY.f=null;scene.matrixAutoUpdate=true;for(const g of FLY.frz)g.matrixWorldAutoUpdate=true;if(FLY.an){for(const o of FLY.an)if(o.parent)anims.add(o);FLY.an=null;}
   const back=F=>{if(F)for(const o of F.o)if(o.userData.flOff){o.userData.flOff=0;o.visible=true;}};back(FLY.here);FLY.here=null;[planet.geometry,water.geometry]=FLY.geo;
   for(const m of minis.values()){const g=m.g,U=g.userData;g.matrixAutoUpdate=true;g.matrixWorldAutoUpdate=true;U.fly=null;back(U.fl);flyBall(g.children[0],g.children[1],U.R,1e6,planetGeo(U.R));if(m.npc)m.npc.g.visible=true;}}
+/* ================= behind the title: what Play will show =================
+   The title's camera looks out at the stars: your planet, what stands on it and you yourself have never been drawn when you press Play, and then all of it came into view at once, in the middle of the
+   landing. So it's made ready while the title is up (titleJob): you, everything on the planet, the grass round your landing spot, what's in your hands; after that the other worlds' copies for its sky
+   (refreshMini used to make them all in one go, a second and a half after the start). If you're quicker than that, the rocket flies on among the stars for a moment before it turns (titleHold, 12) */
+var TRD={it:null,st:null,av:null,ready:false,sky:null,max:3.5};
+function*titleJob(){const wait=function*(s){for(const t=clock.elapsedTime+s;clock.elapsedTime<t;)yield 1;};
+  while(window.modelsPending)yield 1;yield*wait(.1);
+  if(TOON.tpl&&!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);yield;}if(TOON.av){sqzPatch(TOON.av);/* he climbs out of the window: another shader (12k) */yield;}TRD.av=TOON.av;
+  /* what casts a shadow is found by the sweep of 13e, twice a second */yield*wait(.6);
+  gpuAsk([planet,water,avatar]);const W=wreckInfo();if(W){cam.f.copy(W.P);gpuAsk(W.o);}yield;
+  let n=0;for(const k of['lots','floors','walls','items'])for(const o of[...objs[k].values()]){gpuAsk(o);if(++n%40===0)yield;}gpuAsk(scene.children.filter(o=>!minis.size||![...minis.values()].some(m=>m.g===o||m.imp===o)),true);yield;
+  if(grHas()){for(let i=0;i<600;i++){grassTick(0,true);if(!GRS.want.length&&!GRS.dirty)break;yield;}gpuAsk(GRS.ms);}yield;
+  gpuAsk(vmCam,false,true);while(gpuLeft())yield 1;TRD.ready=true;
+  /* the sky */if(TRD.sky!==state){TRD.sky=state;for(const _ of refreshMiniJob())yield 2;}}
+/* the landing waits for it a moment, no longer than TRD.max */
+const titleHold=L=>!TRD.ready&&!!TRD.it&&!L.t&&(L.hold||0)<TRD.max;
+function titleTick(){if(!TRD.it&&(TRD.st!==state||TRD.av!==TOON.av)){TRD.st=state;TRD.ready=false;TRD.it=titleJob();}if(!TRD.it)return;
+  /* from the moment you've turned towards the planet until you stand on it the other worlds wait */if(TRD.ready&&!intro.menu)return;
+  const t0=performance.now();let r;do{try{r=TRD.it.next();}catch(e){console.warn('title',e);r={done:true};}if(r.done){TRD.it=null;TRD.ready=true;break;}}while(!r.value&&performance.now()-t0<4);}
+/* pressed Play, on the way down until you've climbed out: nothing else is done meanwhile */
+const landingNow=()=>!!(intro&&intro.land&&TRD.ready||fp&&fp.dive&&fp.dive.out);
+/* a far copy goes to the graphics card, a little a frame, before its first picture is taken (friendStep, 14) */
+function miniReady(m){if(m.ok)return true;if(m.g.userData.lazy||ORB.rb&&ORB.rb.m===m)return false;if(!m.ask){m.ask=1;gpuAsk(m.g);}return m.ok=!gpuLeft();}
 /* ================= every frame ================= */
 function readyTick(){const t0=performance.now(),used=()=>performance.now()-t0;if(FLY.on&&!flight)flyEnd();
   if(PREP.it){do{let d=true;try{d=PREP.it.next().done;}catch(e){console.warn('launch',e);}if(d){PREP.it=null;break;}}while(used()<4);}
   /* the world you're on your way to: a little of it each frame from the launch on (in flight its own tick does it) */
   if(PREP.id&&!flight&&rkInside&&ENG.cine){const m=minis.get(PREP.id);if(m&&used()<5)worldWork(PREP.id,m.st,3);}
+  if(intro)titleTick();else if(!flight&&!LND.on&&!(fp&&fp.dive)&&clock.elapsedTime>1){/* you were quicker, or there was no title: the rest of the sky, now that you stand there */if(!TRD.it&&!TRD.sky){TRD.sky=state;if(!minis.size)TRD.it=refreshMiniJob();}
+    if(TRD.it){let r;try{r=TRD.it.next();}catch(e){r={done:true};}if(r.done)TRD.it=null;}}
   if(gpuLeft()&&!LND.on)gpuTick(Math.max(1.5,6-used()));}
 {const l0=landTick;landTick=function(dt){l0(dt);readyTick();};}
 /* ---------- the worlds on the big screen: a little turning model of each ----------
@@ -22258,10 +22287,11 @@ function buildMini(st,cull=true,face=MINI_UP,lazy=false){const g=new THREE.Group
   g.userData.R=Rf;g.userData.anims=anims;g.userData.culled=cull;return g;}
 function refreshMini(){for(const _ of refreshMiniJob(false));}
 /* the same one world at a time (landing, 13p) */
-function* refreshMiniJob(lazy=true){miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);if(m.imp)scene.remove(m.imp);}minis.clear();const cur=here();
+/* a newer one puts an end to it */var MINI_JOB=0;
+function* refreshMiniJob(lazy=true){const job=++MINI_JOB;miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);if(m.imp)scene.remove(m.imp);}minis.clear();const cur=here();
   for(const id of['home',...Object.keys(WORLDS)]){if(id===cur||(id==='home'&&profile.homeBoom))continue;try{const st=loadWorld(id);if(!st)continue;const pos=posOf(id),q=orbSpin(id),face=pos.clone().negate().normalize().applyQuaternion(q.clone().invert());
     const g=buildMini(st,true,face,lazy);g.position.copy(pos);g.quaternion.copy(q);scene.add(g);const m={id,g,st,npc:null,snapT:1e9};
-    if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}if(lazy)yield;}
+    if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}if(lazy){yield;if(job!==MINI_JOB)return;}}
   try{uploadWater();uploadLots();}catch(e){}}
 /* ---- Pip: walks his rounds on a loop set by the real clock, so the telescope and a visit always agree ---- */
 const NPC_PATH=[[-4.4,2.6,'drawing water at the well',5],[-2,3.7,'checking on the wheat',6],[2.6,3.7,'looking over the corn',5],[3.6,2,'warming up by the campfire',8],[5.2,.6,'feeding the chickens',7],[5.4,-2.3,'collecting eggs from the coop',5],
@@ -22369,11 +22399,11 @@ const miniSpin=new THREE.Quaternion();
 /* each world's snapshot is retaken every MINI_EVERY seconds (their own timers, so not all at once) */
 var MINI_EVERY=45,miniWait=1e9,miniWasReal=false;const IMP_RES=512;
 function friendStep(dt){const t=clock.elapsedTime;const real=!!scope||!!flight;if(miniWasReal&&!real)for(const m of minis.values())m.snapT=1e9;miniWasReal=real;
-  const T=orbNow();orbTick();orbLinesTick();
+  const T=orbNow(),busy=landingNow();let shot=false;if(!busy)orbTick();orbLinesTick();
   for(const m of minis.values()){if(flyCopy(m,t))continue;/* in flight they hold still (13pa) */const g=m.g,U2=g.userData.U;/* where it is on its orbit, how it's turned on its axis */g.position.copy(posOf(m.id));g.quaternion.copy(orbSpin(m.id,T));if(m.imp)impPose(m);
-    m.snapT=(m.snapT??1e9)+dt;const tick=real||m.snapT>=MINI_EVERY,mdt=real?dt:Math.min(m.snapT,5);if(tick&&!real)m.snapT=Math.random()*3;
+    m.snapT=(m.snapT??1e9)+dt;/* one picture a frame at most, and only when all of it is on the graphics card (miniReady, 13pa) */const tick=real||m.snapT>=MINI_EVERY&&!busy&&!shot&&miniReady(m),mdt=real?dt:Math.min(m.snapT,5);if(tick&&!real)m.snapT=Math.random()*3;
     if(real){if(g.parent!==scene)scene.add(g);if(m.imp)m.imp.visible=false;}
-    else{if(m.imp)m.imp.visible=true;if(!tick&&m.imp){if(g.parent===scene)scene.remove(g);continue;}}
+    else{if(m.imp)m.imp.visible=true;if(!tick){if(g.parent===scene)scene.remove(g);continue;}shot=true;}
     if(!tick&&real)continue;
     if(U2){U2.uTime.value=WU.uTime.value;g.updateMatrixWorld(true);U2.uLight.value.copy(sunBall.position).sub(g.position).applyQuaternion(g.quaternion.clone().invert()).normalize();}
     for(const o of g.userData.anims)o.userData.anim(t);if(m.npc)placeNpc(m.npc,g.userData.R,()=>.02,mdt);
@@ -22620,6 +22650,6 @@ function homeEnter(k){let L=profile.homeBoom&&WORLDS.nhome?'nhome':null;
 homeEnter(active);
 /* a rocket that was left "away" (page closed mid-visit) comes home on its own */
 if(!state.visit){const w=Object.values(state.items||{}).find(x=>x.type==='wreck'&&x.away);if(w){delete w.away;delete w.float;w.land=1;}}
-setTimeout(refreshMini,1500);
+/* the other worlds in the sky are made behind the title, a bit at a time (titleJob, 13pa) */
 setTool('pick');$('boot').remove();frame();
 }
