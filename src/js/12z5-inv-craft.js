@@ -1,15 +1,18 @@
 /* ---------- crafting in the inventory: a grid of icons (left). Picking one shows it where the map was (right): the thing
-   itself turning slowly, what it does, a Craft button and what it costs. ✕ (or the same icon again) brings the map back ---------- */
+   itself turning slowly, its numbers (craftStat, 12v4: the user wants stats, no descriptions), a Craft button and what it costs. ✕ (or the same icon again) brings the map back ---------- */
 var IVP={k:null,sc:null,cam:null,obj:null,t0:0};
 const CRAFT_ICON={hoverboard:'🛹'};
 function craftIcon(c){return ICON[c.id]||CRAFT_ICON[c.id]||'•';}
-function craftList(){return RECIPES.filter(c=>!c.skill||(typeof skillHas==='function'&&skillHas(c.skill)));}
-function craftGridRender(){$('invCraft').innerHTML=craftList().map(c=>`<button class="cIcon${have(c.need)?' can':''}${IVP.k===c.id?' on':''}" data-c="${c.id}" title="${c.name}" aria-label="${c.name}${have(c.need)?'':' (missing materials)'}">${craftIcon(c)}</button>`).join('');
+/* what a skill still has to teach you is in the list too, greyed (craftLocked) */
+function craftLocked(c){return!!(c.skill&&!(typeof skillHas==='function'&&skillHas(c.skill)));}
+function craftList(){return RECIPES.slice();}
+function craftBtn(c){const lk=craftLocked(c),ok=!lk&&have(c.need);return`<button class="cIcon${ok?' can':''}${lk?' lock':''}${IVP.k===c.id?' on':''}" data-c="${c.id}" title="${c.name}${lk?' · '+craftSkillTxt(c):''}" aria-label="${c.name}${lk?' (locked)':ok?'':' (missing materials)'}">${craftIcon(c)}</button>`;}
+function craftGridRender(){$('invCraft').innerHTML=craftSections(craftList());
   if(IVP.k)craftFill(RECIPES.find(x=>x.id===IVP.k));}
 /* what a thing costs: each material with its icon, how many it takes and how many you have (red when short); credits as ₵ */
 function craftCostHTML(c){return Object.entries(c.need).map(([k,v])=>{const h=profile.res[k]||0,ok=h>=v,coin=k==='credits'||k==='coins';
-  return `<span class="cc${ok?'':' short'}"><i>${coin?'₵':ICON[k]||'•'}</i><b>${coin?fmt(v):v}</b> ${coin?'credits':v===1?({sticks:'stick',pebbles:'small rock',leaves:'leaf'})[k]||nameOf(k).toLowerCase():nameOf(k).toLowerCase()}<small>${fmt(h)}</small></span>`;}).join('');}
-function craftFill(c){if(!c)return;$('ivRHead').textContent=c.name;$('invItemTxt').textContent=c.note;const ok=have(c.need),b=$('invItemCraft');b.disabled=!ok;b.title=ok?'':'You need more materials';$('invItemCost').innerHTML=craftCostHTML(c);}
+  return `<span class="cc${ok?'':' short'}"><i>${coin?'₵':ICON[k]||'•'}</i><b>${coin?fmt(v):v}</b> ${coin?'credits':v===1?RES1[k]||nameOf(k).toLowerCase():nameOf(k).toLowerCase()}<small>${fmt(h)}</small>${!ok&&FOOD_SRC[k]?`<em>${FOOD_SRC[k]}</em>`:''}</span>`;}).join('');}
+function craftFill(c){if(!c)return;$('ivRHead').textContent=c.name;const st=craftStat(c),tx=$('invItemTxt');tx.innerHTML=st.map(s=>`<b>${s}</b>`).join('');tx.hidden=!st.length;const lk=craftLocked(c),ok=!lk&&have(c.need),b=$('invItemCraft');b.disabled=!ok;b.classList.toggle('lock',lk);b.textContent=lk?craftSkillTxt(c):c.sec==='food'?'Cook':'Craft';b.title=ok||lk?'':'You need more materials';$('invItemCost').innerHTML=craftCostHTML(c);$('invItem').classList.toggle('tall',Object.keys(c.need).length>4);}
 /* show a recipe (id) in place of the map, or the map again (null) */
 function craftShow(id){const c=id&&RECIPES.find(x=>x.id===id);IVP.k=c?c.id:null;$('invMap').hidden=!!c;$('invItem').hidden=!c;$('ivBack').hidden=!c;
   $('ivRHead').hidden=!c;if(c){craftFill(c);ivpModel(c.id);}
@@ -24,7 +27,7 @@ function ivpModel(id){if(!IVP.sc){const sc=IVP.sc=new THREE.Scene();sc.backgroun
   if(IVP.obj){IVP.sc.remove(IVP.obj);IVP.obj=null;}
   let m=null;try{m=id==='hoverboard'?boardMake({}):lhMake(id);}catch(e){m=null;}if(!m)return;
   /* centre it, size it to fit, stand long tools at a slant so they show their length */
-  const P=new THREE.Group(),W=new THREE.Group();W.add(m);P.add(W);if(id!=='hoverboard')W.rotation.z=-.7;else W.rotation.x=.4;
+  const P=new THREE.Group(),W=new THREE.Group();W.add(m);P.add(W);if(foodIs(id))W.rotation.x=.18;else if(id!=='hoverboard')W.rotation.z=-.7;else W.rotation.x=.4;
   P.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(W),c=bx.getCenter(new V3()),z=bx.getSize(new V3());
   /* it turns, so across it needs room for its widest turn; the scale makes the bigger of height and that width 1 */
   const hr=Math.hypot(z.x,z.z)/2,s=1/Math.max(z.y,2*hr,1e-3);W.position.sub(c);P.scale.setScalar(s);IVP.hh=z.y/2*s;IVP.hr=hr*s;

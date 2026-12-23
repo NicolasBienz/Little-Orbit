@@ -29,7 +29,7 @@ PACK = 2.5 * 1048576   # bytes of files in a pack, before base64
 
 models = [p('models', n + '.glb') for n in read(p('models/ORDER')).split()]
 files = {}
-for kind, fs in (('model', models), ('img', glob.glob(p('images', '*.webp'))), ('far', glob.glob(p('models', 'far', '*.bin'))), ('snd', glob.glob(p('sounds', '*.mp3')))):
+for kind, fs in (('model', models), ('img', glob.glob(p('images', '*.webp'))), ('far', glob.glob(p('models', 'far', '*.bin'))), ('food', glob.glob(p('models', 'food', '*.glb'))), ('snd', glob.glob(p('sounds', '*.mp3')))):
     for f in fs if kind == 'model' else sorted(fs):
         files[f'{kind}/{stem(f)}'] = [rel(f), os.path.getsize(f)]
 

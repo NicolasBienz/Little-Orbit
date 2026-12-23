@@ -1,5 +1,5 @@
 /* ---------- the game's files (models, pictures, sounds) ----------
-   They sit beside the page (models/, images/, sounds/) and are fetched from here; build.py writes the list in. Names are 'kind/name': model/tree, img/ps_killer, snd/ui-click, far/magic.
+   They sit beside the page (models/, images/, sounds/) and are fetched from here; build.py writes the list in. Names are 'kind/name': model/tree, img/ps_killer, snd/ui-click, far/magic, food/ramen.
    ASSET.start()    everything the game can't start without (models, pictures, the cartoon font), with the progress on the loading screen
    ASSET.has(k)     is there such a file · ASSET.names('snd') all of a kind
    ASSET.bytes(k)   its bytes if they're here already (an ArrayBuffer, yours to keep), else null
