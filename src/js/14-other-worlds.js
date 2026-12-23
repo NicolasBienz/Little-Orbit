@@ -65,7 +65,7 @@ function makeNewHome(o){const size=Math.round(o.size),R0=size/2,keepR=R;
   R=R0;try{genWater(s);genNature(s);genPlants(s);}finally{R=keepR;}return s;}
 function registerNewHome(){const H=profile.newHome;if(!H)return;WORLDS.nhome={name:H.name,pos:new V3(...H.pos),req:1,key:HKEY,load:newHomeState,dur:12};}
 registerNewHome();
-function createNewHome(o){const size=Math.round(o.size),s=makeNewHome(o);s.savedAt=Date.now();
+function createNewHome(o){const size=Math.round(o.size),s=o.state||makeNewHome(o);s.savedAt=Date.now();
   
   /* it hangs in the sky away from the others, further out the bigger it is so it never fills the view */
   const dir=new V3(-.55,-.35,-.76).normalize(),pos=dir.multiplyScalar(170+size*2.4);
@@ -365,11 +365,12 @@ function openBigScreen(){try{document.exitPointerLock();}catch(e){}HP.stale=true
    Its own small renderer; built when the screen opens, and stopped while the screen is closed ---- */
 const HP={r:null,cv:null,sc:null,cam:null,piv:null,g:null,id:null,stale:true,raf:0,last:0,sun:new V3(.55,.5,.67).normalize()};
 function homeStateFor(id){if(id==='nhome')return state.visit==='nhome'?state:(WORLDS.nhome?WORLDS.nhome.load():null);return!state.visit?state:slotState(homeSlot);}
-function homePreview(id){const host=$('homePrev');if(!host)return;
-  if(!HP.cv){HP.cv=document.createElement('canvas');HP.cv.className='hpcv';
+function hpSetup(){if(!HP.cv){HP.cv=document.createElement('canvas');HP.cv.className='hpcv';
     try{HP.r=new THREE.WebGLRenderer({canvas:HP.cv,antialias:true,alpha:true});HP.r.setPixelRatio(Math.min(devicePixelRatio,1.5));HP.r.setClearColor(0,0);HP.r.toneMapping=renderer.toneMapping;HP.r.toneMappingExposure=renderer.toneMappingExposure;}catch(e){HP.r=null;}
     HP.sc=new THREE.Scene();HP.sc.add(new THREE.HemisphereLight(0xeaf2ff,0x3a3020,1.25));const dl=new THREE.DirectionalLight(0xfff2dc,2.6);dl.position.copy(HP.sun).multiplyScalar(10);HP.sc.add(dl);
-    HP.cam=new THREE.PerspectiveCamera(28,1,.1,8000);HP.piv=new THREE.Group();HP.piv.rotation.x=.38;HP.sc.add(HP.piv);}
+    HP.cam=new THREE.PerspectiveCamera(28,1,.1,8000);HP.piv=new THREE.Group();HP.piv.rotation.x=.38;HP.sc.add(HP.piv);}}
+function homePreview(id){const host=$('homePrev');if(!host)return;
+  hpSetup();
   if(!HP.r){host.innerHTML='<i style="'+dotCSS(...WORLD_DOT[id])+';width:120px;height:120px"></i>';return;}
   host.appendChild(HP.cv);
   if(HP.stale||HP.id!==id||!HP.g){if(HP.g)HP.piv.remove(HP.g);HP.g=null;const st=homeStateFor(id);if(st){try{HP.g=buildMini(st,false);HP.piv.add(HP.g);}catch(e){console.warn('globe',e);}}HP.id=id;HP.stale=false;}
@@ -383,8 +384,7 @@ function homeSpin(now){if($('bigScr').hidden||!HP.cv||!HP.cv.isConnected){HP.raf
   if(HP.g){HP.g.rotation.y+=dt*.32;const U=HP.g.userData.U;if(U){HP.g.updateMatrixWorld(true);HP.g.getWorldQuaternion(_hq).invert();U.uLight.value.copy(HP.sun).applyQuaternion(_hq);U.uTime.value=now/1000;}
     for(const o of HP.g.userData.anims||[])try{o.userData.anim(dt);}catch(e){}}
   HP.r.render(HP.sc,HP.cam);HP.raf=requestAnimationFrame(homeSpin);}
-function closeBigScreen(){$('bigScr').hidden=true;if(SCAN.anim){cancelAnimationFrame(SCAN.anim);SCAN.anim=0;}try{lockPointer();}catch(e){}}
-const SCAN={water:25,size:0,name:'New Home',anim:0,seed:Math.random()*1000};
+function closeBigScreen(){$('bigScr').hidden=true;try{lockPointer();}catch(e){}}
 function scanMin(){const H=slotState(homeSlot);return Math.round((H&&H.size)||(state.visit?20:state.size)||20);}
 /* ---- story worlds: one unlock per rocket level, chosen on the rocket screen. Inkwell (already built) is one of the choices;
    the others aren't built yet, so once unlocked they show as arriving in a future update ---- */
@@ -413,26 +413,29 @@ const storyGot=()=>[...new Set([...storyPicked(),...storyFree()])];
 const storyLeft=()=>Math.max(0,(profile.level||0)+(skillHas('e5')?1:0)-storyPicked().filter(id=>STORY_WORLDS.find(w=>w.id===id)?.live).length);
 const storyOpen=id=>storyGot().includes(id)||DEV_WORLDS&&!!STORY_WORLDS.find(w=>w.id===id)?.live;
 const dotCSS=(c1,c2)=>`background:radial-gradient(circle at 35% 30%,${c1},${c2})`;
+/* what a card says about its world: the user writes these later (id: text); the Diary keeps its own (STORY_WORLDS blurb) */
+const WORLD_DESC={};
 /* every world as a card, two to a row: your homes, your friend's planet, then the story worlds (unlocked or not) */
-function worldCard(id,{name,c,blurb,status,cls='',extra='',pre=''}){return`<div class="sw ${cls}" data-w="${id}">${pre||glbHTML(id,c)}<div class="t"><b>${esc(name)}</b>${blurb?`<p>${esc(blurb)}</p>`:''}${status}${extra}</div></div>`;}
+function worldCard(id,{name,c,blurb,status,cls='',extra='',pre=''}){return`<div class="sw ${cls}" data-w="${id}">${skillBadge(id)}${pre||glbHTML(id,c)}<div class="t"><b>${esc(name)}</b>${blurb?`<p>${esc(blurb)}</p>`:''}${status}${extra}</div></div>`;}
 function flyStatus(id){const r=worldRow(id);return{ok:r.ok,html:`<div class="st${r.ok?' fly':''}">${esc(r.note)}</div>`};}
 function renderWorldCards(){const left=storyLeft(),cards=[];
-  $('storyLeft').textContent=left?`${left} unlock${left>1?'s':''} available`:(profile.level||0)<1?'repair the rocket first':'';
+  $('storyLeft').textContent=!homeLeft()?'':left?`${left} unlock${left>1?'s':''} available`:(profile.level||0)<1?'repair the rocket first':'';
   /* your planet comes first, twice the size, with a little turning globe of it (buildings and all) */
   const mine=WORLDS.nhome&&profile.newHome?'nhome':'home',globe='<div id="homePrev" class="hprev" aria-label="Your planet, turning"></div>';
   if(mine==='nhome'){const f=flyStatus('nhome'),H=profile.newHome;
     const ren=renaming?`<div class="ren"><input id="renIn" maxlength="24" value="${esc(H.name)}" aria-label="New name"><button data-rensave="1">Save</button><button class="no" data-rencancel="1">Cancel</button></div>`:`<button class="pen" data-ren="1" title="Rename your planet">✏️ Rename</button>`;
-    cards.push(worldCard('nhome',{name:H.name,c:WORLD_DOT.nhome,blurb:`Your home · ${H.size} m across · ${H.water}% water`,status:f.html,cls:'home big '+(f.ok&&!renaming?'ok':''),extra:ren,pre:globe}));}
-  {const f=flyStatus('home'),big=mine==='home';cards.push(worldCard('home',{name:worldName('home'),c:profile.homeBoom?['#6b5a4a','#2a1e16']:WORLD_DOT.home,blurb:profile.homeBoom?'Blown to pieces. Fly over to see its debris, still circling the core.':"Where you crash-landed. It won't hold together much longer.",status:f.html,cls:(big?'home big ':'')+(f.ok?'ok':''),pre:big?globe:''}));}
-  {const f=flyStatus('store'),mine=storeLotOwned();cards.push(worldCard('store',{name:WORLDS.store.name,c:WORLD_DOT.store,blurb:'A neon city in the desert. Buy an empty lot and open your own store there.'+(mine?' You own a lot here.':''),status:f.html,cls:f.ok?'ok':''}));}
+    cards.push(worldCard('nhome',{name:H.name,c:WORLD_DOT.nhome,blurb:`${H.size} m · ${H.water}% water`,status:f.html,cls:'home big '+(f.ok&&!renaming?'ok':''),extra:ren,pre:globe}));}
+  {const f=flyStatus('home'),big=mine==='home';cards.push(worldCard('home',{name:worldName('home'),c:profile.homeBoom?['#6b5a4a','#2a1e16']:WORLD_DOT.home,blurb:WORLD_DESC.home,status:f.html,cls:(big?'home big ':'')+(f.ok?'ok':''),pre:big?globe:''}));}
+  {const f=flyStatus('store'),mine=storeLotOwned();cards.push(worldCard('store',{name:WORLDS.store.name,c:WORLD_DOT.store,blurb:WORLD_DESC.store,status:f.html,cls:f.ok?'ok':''}));}
   for(const W of STORY_WORLDS){const on=storyOpen(W.id),ask=storyAsk===W.id;let st,cls;
     if(on&&W.live){const f=flyStatus(W.id);st=f.html;cls='on '+(f.ok?'ok':'');}
     /* not built yet: it can't be picked, so no unlock is wasted on it (ones picked before that are given back: storyLeft) */
+    else if(W.live&&!homeLeft()){st='<div class="st">🔒 Find your new home first</div>';cls='lock';}
     else if(!W.live){st='<div class="st">🚧 Coming in a later update</div>';cls='lock';}
     else if(ask){st=`<div><button data-yes="${W.id}">Unlock ${esc(W.name)}</button><button class="no" data-no="1">Cancel</button></div>`;cls='';}
     else if(left){st=`<div><button data-pick="${W.id}">Unlock</button></div>`;cls='';}
     else{st=`<div class="st">🔒 ${(profile.level||0)<1?'Repair the rocket to unlock a world':'Upgrade your rocket to unlock another world'}</div>`;cls='lock';}
-    cards.push(worldCard(W.id,{name:W.name,c:W.c,blurb:W.blurb,status:st,cls}));}
+    cards.push(worldCard(W.id,{name:W.name,c:W.c,blurb:WORLD_DESC[W.id],status:st,cls}));}
   $('bigWorlds').innerHTML=cards.join('');homePreview(mine);
   if(renaming){const inp=$('renIn');if(inp){inp.focus();inp.select();inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')renameHome(inp.value);if(e.key==='Escape'){renaming=false;renderWorldCards();}};}}}
 /* rename your planet, any time after you found it */
@@ -442,42 +445,13 @@ function renameHome(v){const n=String(v||'').trim().slice(0,24);renaming=false;i
   toast(`Your planet is now called ${n}`,true);renderBigScreen();try{renderCock();}catch(e){}}
 /* the Friends button swaps the worlds for your friends' planets */
 let bigFriends=false;
-function renderFriendCards(){$('bigFriends').innerHTML=[['pip',`${FRIEND.name}'s planet. Press F on the ground to see what ${FRIEND.name} is up to.`]].map(([id,blurb])=>{const f=flyStatus(id);return worldCard(id,{name:worldName(id),c:WORLD_DOT[id],blurb,status:f.html,cls:f.ok?'ok':''});}).join('');}
-function setBigView(fr){bigFriends=fr;$('friendsSec').hidden=!fr;$('worldsSec').hidden=fr;if(!profile.newHome)$('scan').hidden=fr;const b=$('bigFr');b.textContent=fr?'🌍 Worlds':'👥 Friends';b.setAttribute('aria-pressed',fr);if(fr)renderFriendCards();else renderBigScreen();}
+function renderFriendCards(){$('bigFriends').innerHTML=['pip'].map(id=>{const f=flyStatus(id);return worldCard(id,{name:worldName(id),c:WORLD_DOT[id],blurb:WORLD_DESC[id],status:f.html,cls:f.ok?'ok':''});}).join('');}
+function setBigView(fr){bigFriends=fr;$('friendsSec').hidden=!fr;$('worldsSec').hidden=fr;const b=$('bigFr');b.textContent=fr?'🌍 Worlds':'👥 Friends';b.setAttribute('aria-pressed',fr);if(fr)renderFriendCards();else renderBigScreen();}
 $('bigFr').onclick=()=>setBigView(!bigFriends);
 $('bigFriends').addEventListener('click',e=>{const w=e.target.closest('.sw.ok');if(!w)return;$('bigScr').hidden=true;try{lockPointer();}catch(err){}launchTo(w.dataset.w);});
 function renderBigScreen(){if(bigFriends){renderFriendCards();return;}storyAsk=storyAsk&&!storyOpen(storyAsk)?storyAsk:null;renderWorldCards();
-  const B=$('scanBody');
-  if(profile.newHome){$('scan').hidden=true;return;}$('scan').hidden=false;
-  if(0){B.innerHTML=`<p>You found your home: <b style="color:#ffd26a">${esc(profile.newHome.name)}</b>, ${profile.newHome.size} m across, ${profile.newHome.water}% water. Fly there from the list.</p>`;return;}
-  const mn=scanMin(),mx=Math.max(mn,maxPlanet());if(!SCAN.size||SCAN.size<mn||SCAN.size>mx)SCAN.size=Math.min(mx,Math.max(mn,Math.round((mn+mx)/2/5)*5));
-  B.innerHTML=`<p>Filter planets to find a new home before this one blows up.</p><canvas id="scanPrev" width="440" height="440"></canvas>
-    <div class="row"><label for="scW">Water <b id="scWv">${SCAN.water}%</b></label><input id="scW" type="range" min="5" max="60" step="1" value="${SCAN.water}"></div>
-    <div class="row"><label for="scS">Size <b id="scSv">${SCAN.size} m</b></label><input id="scS" type="range" min="${mn}" max="${mx}" step="1" value="${SCAN.size}"></div>
-    <div class="row"><label for="scN">Name</label><input id="scN" type="text" maxlength="24" value="${esc(SCAN.name)}"></div>
-    <button id="scanGo">Scan & launch ▶</button><div id="scanMsg"></div>`;
-  $('scW').oninput=e=>{SCAN.water=+e.target.value;$('scWv').textContent=SCAN.water+'%';drawScan();};
-  $('scS').oninput=e=>{SCAN.size=+e.target.value;$('scSv').textContent=SCAN.size+' m';drawScan();};
-  $('scN').oninput=e=>{SCAN.name=e.target.value;};$('scanGo').onclick=runScan;drawScan();}
-/* the preview: a planet drawn to scale against the biggest size, with about the chosen share of water */
-function drawScan(sweep){const cv=$('scanPrev');if(!cv)return;const x=cv.getContext('2d'),W=cv.width,c=W/2;x.clearRect(0,0,W,W);
-  x.strokeStyle='rgba(64,224,160,.25)';x.lineWidth=2;for(const r of[.25,.5,.75,.98]){x.beginPath();x.arc(c,c,r*c,0,7);x.stroke();}
-  const mn=scanMin(),rad=c*(.32+.62*(SCAN.size-mn)/Math.max(1,Math.max(mn,maxPlanet())-mn));
-  x.save();x.beginPath();x.arc(c,c,rad,0,7);x.clip();const g=x.createRadialGradient(c-rad*.35,c-rad*.4,rad*.1,c,c,rad);g.addColorStop(0,'#7fd86e');g.addColorStop(1,'#2e7a34');x.fillStyle=g;x.fillRect(0,0,W,W);
-  /* seas: blobs whose total area is the chosen share of the disc */
-  let rnd=SCAN.seed;const R1=()=>(rnd=(rnd*9301+49297)%233280)/233280;const n=Math.max(2,Math.round(3+SCAN.water/10)),A=Math.PI*rad*rad*SCAN.water/100*1.25;
-  x.fillStyle='#3a8ee0';for(let k=0;k<n;k++){const a=R1()*7,d=Math.sqrt(R1())*rad*.8,r=Math.sqrt(A/n/Math.PI)*(.7+.6*R1());x.beginPath();x.ellipse(c+Math.cos(a)*d,c+Math.sin(a)*d,r,r*(.7+.5*R1()),R1()*3,0,7);x.fill();}
-  const sh=x.createRadialGradient(c-rad*.4,c-rad*.45,rad*.2,c,c,rad*1.05);sh.addColorStop(0,'rgba(255,255,255,.18)');sh.addColorStop(.7,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.45)');x.fillStyle=sh;x.fillRect(0,0,W,W);x.restore();
-  if(sweep!=null){x.save();x.translate(c,c);x.rotate(sweep);const sg=x.createLinearGradient(0,0,c,0);sg.addColorStop(0,'rgba(64,224,160,.55)');sg.addColorStop(1,'rgba(64,224,160,0)');
-    x.fillStyle=sg;x.beginPath();x.moveTo(0,0);x.arc(0,0,c*.98,-.5,0);x.closePath();x.fill();x.restore();}}
-function runScan(){const go=$('scanGo');if(!go||go.disabled)return;const name=(SCAN.name||'').trim()||'New Home';
-  go.disabled=true;$('scanMsg').textContent='Scanning…';const t0=performance.now();try{tone(300,900,1.4,'sine',.05);}catch(e){}
-  const step=()=>{const t=(performance.now()-t0)/1000;drawScan(t*5);
-    if(t<1.8){SCAN.anim=requestAnimationFrame(step);return;}SCAN.anim=0;
-    $('scanMsg').textContent=`Planet found: ${name} · ${SCAN.size} m · ${SCAN.water}% water`;try{[660,880,1100].forEach((f,i)=>tone(f,f,.12,'square',.05,i*.1));}catch(e){}
-    setTimeout(()=>{createNewHome({name,size:SCAN.size,water:SCAN.water});refreshMini();$('bigScr').hidden=true;try{lockPointer();}catch(e){}renderCock();
-      if(!launchTo('nhome'))toast('Could not launch');},1100);};
-  step();}
+  const b=$('leaveB'),L=leaveState();b.hidden=homeLeft();b.disabled=!L.ok;b.innerHTML=`<span>${esc(L.t[0]+L.t.slice(1).toLowerCase().replace(profile.newHome?profile.newHome.name.toLowerCase():'\0',profile.newHome?profile.newHome.name:''))}<small>${L.s}</small></span>`;}
+$('leaveB').onclick=leaveGo;
 $('bigX').onclick=closeBigScreen;
 $('bigWorlds').addEventListener('click',e=>{const b=e.target.closest('button');
   if(b){if(b.dataset.pick){storyAsk=b.dataset.pick;renderWorldCards();return;}
