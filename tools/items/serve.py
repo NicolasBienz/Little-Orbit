@@ -16,6 +16,8 @@ def boot(w=640,h=360,cap='low'):
     PG.add_init_script("localStorage.setItem('neon-orbit-save-v3-settings',JSON.stringify({gfx:'%s'}))"%cap)
     if RST[0]:
         d=open(RST[0]).read();PG.add_init_script('(()=>{try{const d=JSON.parse('+json.dumps(d)+');if(!sessionStorage.getItem("rst")){for(const k in d)localStorage.setItem(k,d[k]);sessionStorage.setItem("rst",1);}}catch(e){}})()')
+    # while it loads, draw only a few frames a second: loading is much faster
+    PG.add_init_script("(()=>{window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),400);window.cancelAnimationFrame=clearTimeout;})()")
     t=time.time();PG.goto('http://localhost:%d/index.html'%WEB,timeout=180000,wait_until='domcontentloaded')
     try:
         PG.wait_for_function('window.ASSET&&ASSET.failed||window.__t&&!window.modelsPending',timeout=170000)
