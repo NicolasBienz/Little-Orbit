@@ -727,7 +727,7 @@ var MSHOPS=[
   {n:"Pip's Farm Market",i:'🌾',c:'#ffd84a',tint:0xffd04a,greet:"Straight off Pip's farm. Apples? Best in the galaxy.",res:['food','appleseed','rope'],items:[]},
   {n:'Inkwell Curios',i:'🖋️',c:'#f2f2f2',tint:0xd8d8d8,greet:'Genuine black and white, from Inkwell. No colour, no refunds.',res:[],items:['nlamp','nhydrant','nbench','nplant','ntree','ndesk','nchair','nfiling','ncoat','cbomb']},
   {n:'Mining Supplies',i:'⛏️',c:'#9aa3ad',tint:0x9ab0c8,greet:'Rocks! Lanterns! Carts! Dug up somewhere very far away.',res:['stone','pebbles','pickaxe'],items:['mrocks','mlantern','mcart','mentrance']},
-  {n:'Factory Surplus',i:'🏭',c:'#e0873a',tint:0xff9a4a,greet:'Factory fresh, slightly dented. Planks, bricks, bolts, chips.',res:['planks','bricks','bolts','glass','chips','rope'],items:['fcrate','fpallet','fpipes','fgauge','fbench']},
+  {n:'Factory Surplus',i:'🏭',c:'#e0873a',tint:0xff9a4a,greet:'Factory fresh, slightly dented. Planks, bricks, bolts, chips.',res:['planks','bricks','bolts','glass','chips','rope'],items:['fcrate','fpallet','fwpipe','fgauge','fbench']},
   {n:'Magic Emporium',i:'✨',c:'#a77bf0',tint:0xb48aff,greet:'Crystals that hum and candles that never go out. Mostly.',res:[],items:['gcrystal','gcandles','gcauldron','grunes','gorb']},
   {n:'Neon Wares',i:'💡',c:'#ff3fb8',tint:0xff6ad0,greet:'Lights! Screens! Everything glows if you pay enough.',res:[],items:['xled','xledarch','xwscreen','xscreen','xvend']},
   {n:'Space Tools & Co.',i:'🚀',c:'#19f0ff',tint:0x6ae8ff,greet:'Tools for the travelling builder. Rope, axes, the lot.',res:['axe','pickaxe','hammer','spear','hoe','rope'],items:[]}];

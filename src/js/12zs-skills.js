@@ -8,6 +8,11 @@
 var SKILL_TREES=[
   /* between Magic and Exploration: open from the first skill of either path */
   {id:'hover',name:'Hoverboard',col:'#7fe0ff',between:['g1','e1'],nodes:[{id:'hb',name:'Hoverboard',cost:2,items:[],prevAny:['g1','e1'],desc:'Lets you craft a hoverboard in your inventory (I): 3 chips and 4 iron. Hold it and click to glide at twice your running speed'}]},
+  /* Supply: a mix of Factory and Management, drawn between them (the user's rule). `mix`: having either of these branches whole gives this one whole too (psWhole). Its things: 12zt2 */
+  {id:'supply',name:'Supply',col:'#d9b45a',between:['f3','k1'],mix:['factory','manage'],nodes:[
+    {id:'f1',name:'Crates & sacks',cost:1,items:['fcrate','fpallet'],prevAny:['f3','k1'],desc:'Ingredients in a crate and seeds in sacks never go bad'},
+    {id:'f2',name:'Pipes & gauges',cost:1,items:['fwpipe','fgauge'],desc:'Running water: no 24 h wait at the washstand, toilet, bathtub and shower'},
+    {id:'fs',name:'Small conveyor belts',cost:2,items:['sbelt','sbturnl','sbturnr'],desc:'Carry plates of food to the table, or into a fridge'}]},
   /* War Zone: the water shot gets better (12y reads these with skillHas) */
   {id:'warzone',name:'War Zone',col:'#d8463a',nodes:[
     {id:'w1',name:'Quick trigger',cost:1,items:[],icon:'trigger',desc:'Your water shot fires half again as fast',got:'Your water shot fires faster'},
@@ -23,9 +28,7 @@ var SKILL_TREES=[
     {id:'e4',name:'Warp cruise',cost:2,items:[],icon:'pk_warp',desc:'Across space: your rocket gets there in half the time',got:'Your rocket flies twice as fast'},
     {id:'e5',name:'World scout',cost:3,items:[],icon:'pk_scout',desc:'One extra world to unlock on the rocket\'s screen',got:'Pick one more world on the rocket\'s screen'}]},
   {id:'factory',name:'Factory',col:'#e0873a',nodes:[
-    {id:'f1',name:'Crates & sacks',cost:1,items:['fcrate','fpallet'],desc:'Wooden crates and a pallet of sacks'},
-    {id:'f2',name:'Pipes & gauges',cost:1,items:['fpipes','fgauge'],desc:'A stack of pipes and a panel of twitching gauges'},
-    {id:'f3',name:'Workbench',cost:2,items:['fbench'],desc:'A sturdy bench with a vise and tools'},
+    {id:'f3',name:'Workbench',cost:1,items:['fbench'],desc:'A sturdy bench with a vise and tools'},
     {id:'f4',name:'Coal generator',cost:2,items:['fcoalgen'],desc:'Puffs smoke and sells power: ₵12 every 30 s'},
     {id:'f5',name:'Wind turbine',cost:3,items:['fwind'],desc:'Spins in the wind and sells power: ₵25 every 30 s'}]},
   {id:'mining',name:'Resource gathering',col:'#9aa3ad',nodes:[
@@ -73,12 +76,16 @@ var PLAYSTYLES=[
   {id:'completionist',name:'Completionist',desc:'Collect all items, creatures and achievements.',all:1}];
 var PS_BY={};for(const P of PLAYSTYLES)PS_BY[P.id]=P;
 function psStyles(){return (typeof profile!=='undefined'&&profile&&Array.isArray(profile.styles))?profile.styles.filter(id=>PS_BY[id]).slice(0,2):[];}
-function psWhole(tid){const s=typeof profile!=='undefined'&&profile&&profile.styles;return !!(Array.isArray(s)&&s.length===1&&typeof PS_BY!=='undefined'&&PS_BY[s[0]]&&PS_BY[s[0]].tree===tid);}
+function psWhole(tid){const s=typeof profile!=='undefined'&&profile&&profile.styles;return !!(Array.isArray(s)&&s.length===1&&typeof PS_BY!=='undefined'&&PS_BY[s[0]]&&(PS_BY[s[0]].tree===tid||(psMix(tid)||[]).includes(PS_BY[s[0]].tree)));}
+/* a branch mixed from others: their ids */
+function psMix(tid){const T=SKILL_TREES.find(t=>t.id===tid);return T&&T.mix;}
+/* a profession's branch, with the mixed ones that come with it */
+function psTreeAll(tid){return[psTreeName(tid),...SKILL_TREES.filter(T=>T.mix&&T.mix.includes(tid)).map(T=>T.name)].join(' + ');}
 /* a new choice: what the old one's free points bought goes back, and so do your own points in a branch you now have whole */
 function psSet(ids){profile.styles=ids.slice(0,2);const S=profile.skills||{},U=profile.psUsed||{},F=profile.skillFree||{};for(const k in S)if(!F[k]&&SKILL_BY[k]&&(U[k]||psWhole(SKILL_BY[k].tree.id)))delete S[k];profile.psUsed={};
-  /* a skill of your own whose way in is gone goes back too */for(let n=1;n;){n=0;for(const k in S)if(!F[k]&&SKILL_BY[k]&&!skOpenN(SKILL_BY[k])){delete S[k];n=1;}}saveProfile();try{skSpendSync();beltRender();}catch(e){}}
+  /* a skill of your own whose way in is gone goes back too */for(let n=1;n;){n=0;for(const k in S)if(!F[k]&&SKILL_BY[k]&&!skOpenN(SKILL_BY[k])&&!(SKILL_BY[k].prevAny&&SKILL_BY[k].tree.mix)/* Crates & sacks used to open Factory: whoever has it keeps it */){delete S[k];n=1;}}saveProfile();try{skSpendSync();beltRender();}catch(e){}}
 /* what your choice gives you, in a few words */
-function psWhat(){const s=psStyles(),t=s.length===1&&PS_BY[s[0]].tree;return t?`★ The whole ${psTreeName(t)} skill`:`★ ${psFreeTotal()} free skill points`;}
+function psWhat(){const s=psStyles(),t=s.length===1&&PS_BY[s[0]].tree;return t?`★ The whole ${psTreeAll(t)} skill`:`★ ${psFreeTotal()} free skill points`;}
 function psTreeName(tid){if(!tid)return'All';const T=SKILL_TREES.find(t=>t.id===tid);return T?T.name:tid;}
 function psTreeCol(tid){const T=SKILL_TREES.find(t=>t.id===tid);return T?T.col:'#ffd24a';}
 /* free points used so far: in one branch, or in all */
@@ -94,7 +101,7 @@ function psPoolFor(tid){return psAll()?Math.max(0,Math.min(PS_ALLMAX-psPoolUsed(
 function psFreeLeft(tid){return psOwnLeft(tid)+psPoolFor(tid);}
 function psFreeTotal(){let n=psPoolLeft();for(const id of psStyles())if(PS_BY[id].tree&&!psWhole(PS_BY[id].tree))n+=psOwnLeft(PS_BY[id].tree);return n;}
 /* what a profession gives, in words */
-function psGives(S){return S.all?`${PS_ALL} free points · All (max ${PS_ALLMAX} per skill)`:`The whole ${psTreeName(S.tree)} skill`;}
+function psGives(S){return S.all?`${PS_ALL} free points · All (max ${PS_ALLMAX} per skill)`:`The whole ${psTreeAll(S.tree)} skill`;}
 var XPQ={n:0,t:0};
 function xpKill(n){xpGain(n);xpPop(n);}
 function xpPop(n){const x=$('xpBar');if(!x||x.hidden)return;let e=$('xpPops');if(!e){e=document.createElement('div');e.id='xpPops';e.setAttribute('aria-hidden','true');document.body.appendChild(e);}const r=x.getBoundingClientRect();e.style.left=r.left+r.width/2+'px';e.style.bottom=innerHeight-r.top+4+'px';const b=document.createElement('b');b.textContent=`+${n} XP`;e.appendChild(b);setTimeout(()=>b.remove(),1200);}
@@ -137,7 +144,7 @@ function skIconUri(k){if(SK_ICON_URI[k])return SK_ICON_URI[k];if(/^pk_/.test(k))
 var PORT_L=6,PORT={bg:{},tex:{},t:0,raf:0,lit:false};
 function skMainBranch(){let best=null,bs=0;for(const T of SKILL_TREES){const s=T.nodes.reduce((a,n)=>a+(skillHas(n.id)&&!profile.skillFree?.[n.id]?n.cost:0),0);if(s>bs){bs=s;best=T.id;}}return best;}
 /* the planet behind you: home's green world until you specialise, then the branch's own world */
-function portBg(id){id=id||'home';if(PORT.bg[id])return PORT.bg[id];return PORT.bg[id]=portPaint(id,384,384,2);}
+function portBg(id){id=id||'home';if(id==='supply')id='factory';if(PORT.bg[id])return PORT.bg[id];return PORT.bg[id]=portPaint(id,384,384,2);}
 /* the painting of a branch's planet, any size (the profile card's backgrounds use it wide, 13k): the planet's top arc with its
    things on the rim, under a sky of the branch's colours */
 function portPaint(id,PW,PH,q=1){const S=Math.min(PW,PH),c=document.createElement('canvas');c.width=PW*q;c.height=PH*q;const x=c.getContext('2d');x.scale(q,q);let sd=11+id.length*7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
@@ -209,7 +216,7 @@ function skLayout(){const L={nodes:[],links:[],sockets:[]};
       const P={N,T,x,y,big,i,last:i===n-1};L.nodes.push(P);L.links.push({a:prev,b:P,T});prev=P;});}
   /* a skill between two branches: out past the first skills of both, linked to each */
   for(const T of SKILL_TREES){if(!T.between)continue;const ends=T.between.map(id=>L.nodes.find(P=>P.N.id===id)).filter(Boolean);if(ends.length<2)continue;
-    const mx=(ends[0].x+ends[1].x)/2,my=(ends[0].y+ends[1].y)/2,r=Math.hypot(mx,my),k=(r+120)/r;T.nodes.forEach((N,i)=>{const P={N,T,x:mx*k,y:my*k,big:1,i:1,last:true};L.nodes.push(P);for(const E of ends)L.links.push({a:E,b:P,T});});}
+    const mx=(ends[0].x+ends[1].x)/2,my=(ends[0].y+ends[1].y)/2,r=Math.hypot(mx,my);let prev=null;const n=T.nodes.length;T.nodes.forEach((N,i)=>{/* several of them run on outward */const q=r+120+i*124,w=Math.atan2(my,mx)+(n>1?.05+.02*i:0),P={N,T,x:Math.cos(w)*q,y:Math.sin(w)*q,big:n>1?(i===n-1?2:0):1,i:1+i,last:i===n-1};L.nodes.push(P);if(prev)L.links.push({a:prev,b:P,T});else for(const E of ends)L.links.push({a:E,b:P,T});prev=P;});if(n>1)L.sockets.push({T,a:Math.atan2(my,mx)+.09,mid:1});}
   return L;}
 /* the painting in the middle: a little planet with its cabin and rocket, in a green glow among the stars */
 var SK_ART=null;
@@ -253,7 +260,7 @@ function skTip(id,e){const t=$('skTip');if(!t)return;if(!id){t.hidden=true;SKV.h
     t.innerHTML=`<h4>${N.name}</h4><div class="skTb">${N.tree.name} · ${N.cost} point${N.cost>1?'s':''}${!has&&fr?` · <b class="skFr">★ ${fr} free</b>`:''}</div><p>${N.desc}</p><div class="skIts">${its}</div><div class="skSt">${has?'✓ Unlocked'+(psWhole(N.tree.id)?' <b class="skFr">with your profession</b>':fr?` <b class="skFr">with ${fr} free profession point${fr>1?'s':''}</b>`:'')+(gotTxt?' · '+gotTxt:''):open?(pts>=need?(fr?`Click to unlock · ★ ${fr} free point${fr>1?'s':''} from your profession${need?` + ${need} of yours`:''}`:'Click to unlock'):`Needs ${need} point${need>1?'s':''}${fr?` besides your ${fr} free`:''} · you have ${pts}`):'Unlock '+(N.prevAny?N.prevAny.map(i=>SKILL_BY[i].name).join(' or '):SKILL_BY[N.prev].name)+' first'}</div>`;}
   t.hidden=false;const W=innerWidth,H=innerHeight,w=t.offsetWidth,h=t.offsetHeight;let x=e.clientX+18,y=e.clientY+18;if(x+w>W-8)x=e.clientX-w-18;if(y+h>H-8)y=H-h-8;t.style.left=x+'px';t.style.top=y+'px';}
 function skRender(){const el=skEl();if(el.hidden)return;const{L,into,need}=xpLevel(profile.xp||0),pts=skillPoints();
-  const fTot=psFreeTotal(),fTip=psStyles().map(id=>PS_BY[id].all?`${PS_BY[id].name}: ${psPoolLeft()} free, max ${PS_ALLMAX} in each skill`:psWhole(PS_BY[id].tree)?`${PS_BY[id].name}: all of ${psTreeName(PS_BY[id].tree)}`:`${PS_BY[id].name}: ${psOwnLeft(PS_BY[id].tree)} free in ${psTreeName(PS_BY[id].tree)}`).join(' · ');
+  const fTot=psFreeTotal(),fTip=psStyles().map(id=>PS_BY[id].all?`${PS_BY[id].name}: ${psPoolLeft()} free, max ${PS_ALLMAX} in each skill`:psWhole(PS_BY[id].tree)?`${PS_BY[id].name}: all of ${psTreeAll(PS_BY[id].tree)}`:`${PS_BY[id].name}: ${psOwnLeft(PS_BY[id].tree)} free in ${psTreeName(PS_BY[id].tree)}`).join(' · ');
   $('skLvl').innerHTML=`<b>Level ${L}</b><span class="skBar"><i style="width:${Math.round(into/need*100)}%"></i></span><span>${into} / ${need} XP</span><b class="skPts">${pts} point${pts===1?'':'s'}</b>${fTot?`<b class="skFreeH" title="${fTip}">★ ${fTot} free</b>`:''}`;
   const LY=skLayout(),o=[],RC=SK_RC;let sd=3;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
   o.push(`<defs><radialGradient id="skBg"><stop offset="0" stop-color="#0d1a24"/><stop offset=".6" stop-color="#060b14"/><stop offset="1" stop-color="#02040a"/></radialGradient>
@@ -268,7 +275,7 @@ function skRender(){const el=skEl();if(el.hidden)return;const{L,into,need}=xpLev
   for(const rr of[RC+60,RC+230,RC+410,RC+600]){o.push(`<circle r="${rr}" fill="none" stroke="#2a2618" stroke-width="1.2" opacity=".55"/>`);
     for(let k=0;k<Math.round(rr/18);k++){const a=k/Math.round(rr/18)*6.283+rr;if(LY.sockets.some(S=>Math.abs(Math.atan2(Math.sin(a-S.a),Math.cos(a-S.a)))<.2))continue;if(rnd()<.55)continue;
       o.push(`<circle cx="${(Math.cos(a)*rr).toFixed(1)}" cy="${(Math.sin(a)*rr).toFixed(1)}" r="${rnd()<.15?5:2.6}" fill="#1b1a14" stroke="#4a4130" stroke-width="1.2"/>`);}}
-  for(const S of LY.sockets)for(const k of[-1,1]){const a=S.a+k*.42,p=[Math.cos(a)*(RC+60),Math.sin(a)*(RC+60)],q=[Math.cos(a+k*.2)*(RC+300),Math.sin(a+k*.2)*(RC+300)];
+  for(const S of LY.sockets)if(!S.mid)for(const k of[-1,1]){const a=S.a+k*.42,p=[Math.cos(a)*(RC+60),Math.sin(a)*(RC+60)],q=[Math.cos(a+k*.2)*(RC+300),Math.sin(a+k*.2)*(RC+300)];
     o.push(`<path d="M${(Math.cos(S.a)*(RC+8)).toFixed(1)} ${(Math.sin(S.a)*(RC+8)).toFixed(1)} Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}" fill="none" stroke="#2c271b" stroke-width="2"/>`);}
   /* the paths of each branch: lit gold where both ends are yours, a pulsing gold where you could go next */
   for(const K of LY.links){const a=K.a,b=K.b,own=(a.sock||skillHas(a.N.id))&&skillHas(b.N.id),next=(a.sock||skillHas(a.N.id))&&!skillHas(b.N.id);
@@ -280,11 +287,11 @@ function skRender(){const el=skEl();if(el.hidden)return;const{L,into,need}=xpLev
     <circle r="${RC+9}" fill="none" stroke="url(#skGold)" stroke-width="2.5" stroke-dasharray="2 7"/>`);
   for(let k=0;k<16;k++){const a=k/16*6.283+.2;o.push(`<circle cx="${(Math.cos(a)*(RC+3)).toFixed(1)}" cy="${(Math.sin(a)*(RC+3)).toFixed(1)}" r="3.4" fill="url(#skGold)" stroke="#1a1208"/>`);}
   for(const S of LY.sockets){const x=S.x,y=S.y,col=S.T.col,any=S.T.nodes.some(n=>skillHas(n.id));
-    o.push(`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(S.a*180/Math.PI+90).toFixed(1)})"><path d="M0 -22 L14 -6 L22 0 L14 6 L0 22 L-14 6 L-22 0 L-14 -6 Z" fill="#120d06" stroke="url(#skGold)" stroke-width="3"/>
+    if(!S.mid)o.push(`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(S.a*180/Math.PI+90).toFixed(1)})"><path d="M0 -22 L14 -6 L22 0 L14 6 L0 22 L-14 6 L-22 0 L-14 -6 Z" fill="#120d06" stroke="url(#skGold)" stroke-width="3"/>
       <circle r="8" fill="${any?col:'#2a2418'}" ${any?'filter="url(#skGlow)"':''} stroke="#e8c770" stroke-width="2"/></g>`);
     /* the branch's name past its last skill: beside it for the branches going sideways, above or below it otherwise; under the name the points everyone has
        spent in it (SKSPEND) and your free points for it */
-    const E=LY.nodes.filter(P=>P.T===S.T).pop(),nTot=SKSPEND.tot?(+SKSPEND.tot[S.T.id]||0):null,pl=psStyles().find(id=>PS_BY[id].tree===S.T.id),fl=psFreeLeft(S.T.id),rows=1+(nTot!=null)+!!(pl||fl||S.T.soon);
+    const E=LY.nodes.filter(P=>P.T===S.T).pop(),nTot=SKSPEND.tot?(+SKSPEND.tot[S.T.id]||0):null,pl=psStyles().find(id=>PS_BY[id].tree===S.T.id||S.T.mix&&psWhole(S.T.id)),fl=psFreeLeft(S.T.id),rows=1+(nTot!=null)+!!(pl||fl||S.T.soon);
     const er=E?[15,20,26][E.big]:0,ex=E?E.x:Math.cos(S.a)*(SK_RC+90),ey=E?E.y:Math.sin(S.a)*(SK_RC+90),el=Math.atan2(ey,ex),sd=Math.cos(el)>.35?1:Math.cos(el)<-.35?-1:0;
     const tx=(ex+sd*(er+20)).toFixed(1),an=sd>0?'start':sd<0?'end':'middle';let ty=sd?ey+5-(rows-1)*10:ey<0?ey-er-18-(rows-1)*21:ey+er+46;
     const row=(cls,txt,extra='')=>{o.push(`<text x="${tx}" y="${ty.toFixed(1)}" class="${cls}" ${extra} text-anchor="${an}">${txt}</text>`);ty+=21;};
@@ -355,12 +362,12 @@ function skCone(g,r,h,m,x,y,z){const o=new THREE.Mesh(CONE,m);o.scale.set(r,h,r)
 const SK_WL=0xb07a45,SK_WD=0x6b4423,SK_MT=0x8d9aa6,SK_MD=0x4b545e,SK_IR=0x2b2b30;
 const SKILL_ITEMS=[
   /* factory */
-  {id:'fcrate',name:'Wooden crate',cat:'home',th:'earth',price:40,skill:'f1',make(){const g=new THREE.Group();bx(g,.7,.7,.7,skm(SK_WL),0,.35,0);
+  {id:'fcrate',name:'Crate',cat:'home',th:'earth',price:40,skill:'f1',make(){const g=new THREE.Group();bx(g,.7,.7,.7,skm(SK_WL),0,.35,0);
     for(const s of[-1,1]){for(const y of[.06,.64])bx(g,.72,.08,.08,skm(SK_WD),0,y,s*.33);bx(g,.08,.7,.72,skm(SK_WD),s*.33,.35,0);}
     const d=bx(g,.9,.07,.04,skm(SK_WD),0,.35,.36);d.rotation.z=.78;return g;}},
-  {id:'fpallet',name:'Pallet of sacks',cat:'home',th:'earth',price:60,skill:'f1',make(){const g=new THREE.Group();for(const z of[-.3,0,.3])bx(g,1,.06,.18,skm(SK_WL),0,.14,z);for(const x of[-.42,0,.42])bx(g,.12,.1,.8,skm(SK_WD),x,.05,0);
+  {id:'fpallet',name:'Sacks',cat:'home',th:'earth',price:60,skill:'f1',make(){const g=new THREE.Group();for(const z of[-.3,0,.3])bx(g,1,.06,.18,skm(SK_WL),0,.14,z);for(const x of[-.42,0,.42])bx(g,.12,.1,.8,skm(SK_WD),x,.05,0);
     [[-.22,-.15],[.22,-.15],[-.22,.2],[.22,.2],[0,.02]].forEach(([x,z],i)=>sp(g,skm(0xd9c08a),x,i===4?.52:.3,z,.24,.14,.18));return g;}},
-  {id:'fpipes',name:'Pipe stack',cat:'home',th:'earth',price:70,skill:'f2',make(){const g=new THREE.Group();const P=[[-.22,.13],[.0,.13],[.22,.13],[-.11,.34],[.11,.34],[0,.55]];
+  {id:'fpipes',name:'Pipe stack',cat:'home',th:'earth',price:70,hide:1/* only a decoration in old saves: the pipes that carry water are 'fwpipe' (12zt2) */,make(){const g=new THREE.Group();const P=[[-.22,.13],[.0,.13],[.22,.13],[-.11,.34],[.11,.34],[0,.55]];
     for(const[x,y]of P){const c=cy(g,.11,1.4,skm(SK_MT,{metalness:.5,roughness:.45}),x,y,0);c.rotation.x=Math.PI/2;const f=cy(g,.13,.05,skm(SK_MD,{metalness:.4}),x,y,.7);f.rotation.x=Math.PI/2;}return g;}},
   {id:'fgauge',name:'Gauge panel',cat:'home',th:'earth',price:90,skill:'f2',make(){const g=new THREE.Group();bx(g,.06,.9,.06,skm(SK_MD),-.35,.45,0);bx(g,.06,.9,.06,skm(SK_MD),.35,.45,0);bx(g,.8,.5,.08,skm(0x5d7a8c),0,.95,0);
     const nd=[];for(const x of[-.18,.18]){const f=cy(g,.14,.03,skm(0xf4efe2),x,.98,.05);f.rotation.x=Math.PI/2;skTorus(g,.145,.02,skm(SK_MT,{metalness:.6}),x,.98,.06,0);
@@ -433,7 +440,7 @@ const SKILL_ITEMS=[
 for(const x of SKILL_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}
 /* the Inkwell builds now come from the Cartoon branch */
 for(const N of[SKILL_BY.c1,SKILL_BY.c2,SKILL_BY.c3])for(const k of N.items)if(ITEM_BY[k]&&!ITEM_BY[k].skill)ITEM_BY[k].skill=N.id;
-BROOMS.factory=[['fdecor','Storage & pipes',['fcrate','fpallet','fpipes','fgauge','fbench']],['fpower','Power',['hmill','fcoalgen','fwind']]];
+BROOMS.factory=[['fdecor','Workshop',['fbench']],['fpower','Power',['hmill','fcoalgen','fwind']]];
 BROOMS.mining=[['mdecor','Mine props',['mrocks','mlantern','mcart','mentrance']],['mmach','Machines',['mdrill','mexcav']]];
 BROOMS.magic=[['gdecor','Mystic decor',['gcrystal','gcandles','gcauldron','grunes','gorb']],['gportal','Portals',['gtele']]];
 BROOMS.cartoon.push(['cfun','Cartoon gadgets',['cbomb','cspring']]);

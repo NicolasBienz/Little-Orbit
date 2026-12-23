@@ -22,12 +22,12 @@ function footBox(rec){const def=ITEM_BY[rec.type],s=rec.sz||1;if(!def)return{x0:
   return s===1?b:{x0:b.x0*s,x1:b.x1*s,z0:b.z0*s,z1:b.z1*s};}
 /* the small squares it covers: {x0,y0,x1,y1} in tile units, w × h squares, (dx, dy) from where it stands to their middle.
    c: where it stands (default: where it is), r: how it's turned in quarter turns */
-function footRect(rec,c,r){c=c||itemC(rec);r=r??(rec.rot||0);
+function footRect(rec,c,r){c=c||itemC(rec);r=r??(rec.rot||0);if(ITEM_BY[rec.type]?.pipe)return{x0:c[0]-1/6,x1:c[0]+1/6,y0:c[1]-1/6,y1:c[1]+1/6,w:1,h:1,dx:0,dy:0};
   if(ITEM_BY[rec.type]?.stairs){const i=Math.floor(c[0]),j=Math.floor(c[1]);return{x0:i,y0:j,x1:i+1,y1:j+1,w:3,h:3,dx:0,dy:0};}
   const b=footBox(rec),th=r*Math.PI/2,cs=Math.cos(th),sn=Math.sin(th);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const x of[b.x0,b.x1])for(const z of[b.z0,b.z1]){const u=(x*cs+z*sn)/T,v=(z*cs-x*sn)/T;x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v);}
   /* a few centimeters over a square's edge doesn't take the next square */
-  const w=Math.max(1,Math.ceil((x1-x0)*3-.15)),h=Math.max(1,Math.ceil((y1-y0)*3-.15)),dx=ITEM_BY[rec.type]?.fac?0:(x0+x1)/2,dy=ITEM_BY[rec.type]?.fac?0:(y0+y1)/2,mx=c[0]+dx,my=c[1]+dy;/* factory pieces sit centred on their squares, so belts and ports line up exactly */
+  const w=Math.max(1,Math.ceil((x1-x0)*3-.15)),h=Math.max(1,Math.ceil((y1-y0)*3-.15)),sq=ITEM_BY[rec.type]?.fac||ITEM_BY[rec.type]?.sbelt,dx=sq?0:(x0+x1)/2,dy=sq?0:(y0+y1)/2,mx=c[0]+dx,my=c[1]+dy;/* factory pieces sit centred on their squares, so belts and ports line up exactly */
   return{x0:mx-w/6,x1:mx+w/6,y0:my-h/6,y1:my+h/6,w,h,dx,dy};}
 /* where it stands when the mouse is at (gi, gj): its squares centred on the mouse, snapped to the grid, kept on the lot */
 function snapOrigin(rec,gi,gj,r,F){if(ITEM_BY[rec.type]?.stairs)return[cl(Math.floor(gi),0,F.w-1)+.5,cl(Math.floor(gj),0,F.h-1)+.5];
@@ -38,6 +38,7 @@ const tileOf=(F,c)=>[cl(Math.floor(c[0]+1e-6),0,F.w-1),cl(Math.floor(c[1]+1e-6),
    o.edge false: it may reach past the lot's edge (a statue made big) */
 function lotFits(F,rec,selfKey,o={}){const l=rec.l||0,f=footRect(rec),e=1e-4,st=!!ITEM_BY[rec.type]?.stairs;
   if(o.edge!==false&&(f.x0<-e||f.y0<-e||f.x1>F.w+e||f.y1>F.h+e))return{ok:false,why:'edge',f};
+  /* water pipes lie under everything and go through walls: only another pipe is in their way (12zt2) */if(ITEM_BY[rec.type]?.pipe){const k=itemKeyFor(rec);return k!==selfKey&&state.items[k]?{ok:false,why:'another pipe',f}:{ok:true,why:'',f};}
   /* walls on this storey: d 1 is the line x = i from j to j+1, d 0 the line y = j from i to i+1. One along its edge is fine */
   for(const w of Object.values(state.walls)){if(w.lot!==rec.lot||(w.l||0)!==l)continue;
     if(w.d>1){/* a diagonal: does it pass through the inside of the footprint? */const D=WALL_DIR[w.d];let t0=0,t1=1;for(const[p,v,lo,hi]of[[w.i,D[0],f.x0+.03,f.x1-.03],[w.j,D[1],f.y0+.03,f.y1-.03]]){const a=(lo-p)/v,b=(hi-p)/v;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b));}if(t1>t0+1e-3)return{ok:false,why:'a wall',f};continue;}
@@ -54,7 +55,7 @@ function lotFits(F,rec,selfKey,o={}){const l=rec.l||0,f=footRect(rec),e=1e-4,st=
 function itemKeyFor(rec){const def=ITEM_BY[rec.type]||{},k=fk(rec.lot,rec.i,rec.j,rec.l);
   if(rec.gx!=null&&!def.stairs){
     if(def.wall){const th=(rec.rot||0)*Math.PI/2,a=(rec.gx-rec.i-.5)*Math.cos(th)-(rec.gy-rec.j-.5)*Math.sin(th);return k+'|w'+Math.round(rec.rot||0)+'@'+Math.round(a*6);}
-    const s=k+'|s'+Math.round((rec.gx-rec.i)*6)+','+Math.round((rec.gy-rec.j)*6);return rec.y?s+'|t':rec.el?s+'|e':s;}
+    const s=k+'|s'+Math.round((rec.gx-rec.i)*6)+','+Math.round((rec.gy-rec.j)*6);return rec.y?s+'|t':rec.el?s+'|e':def.pipe?s+'|p':s;}
   if(def.wall)return k+'|w'+Math.round(rec.rot||0);
   return rec.y?k+'|t':k;}
 /* the table (or desk...) whose squares the point is on */
