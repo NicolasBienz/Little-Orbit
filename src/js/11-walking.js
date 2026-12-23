@@ -70,7 +70,7 @@ function fpGround(d,y=Infinity,tol=.42){let h=groundH(d);for(const it of Object.
 /* how deep you'd be inside something at d (0 = free). y = your feet: high enough and you pass over boulders */
 function fpCross(p0,p1,y){if(fillCross(p0,p1,y))return true;for(const[id,F]of LF){if(p0.dot(F.c)<=.2||p1.dot(F.c)<=.2)continue;const A=lotAt(F,p0,y),B=lotAt(F,p1,y);if(Math.min(Math.abs(A.X),Math.abs(B.X))>F.w*T/2+1||Math.min(Math.abs(A.Z),Math.abs(B.Z))>F.h*T/2+1)continue;
     const a=[A.X/T+F.w/2,A.Z/T+F.h/2],b=[B.X/T+F.w/2,B.Z/T+F.h/2],ry=A.H;
-    for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp)continue;const bot=(w.l||0)*WALL_H;if(!(ry<bot+WALL_H-.16&&ry+1.65>bot+.02))continue;
+    for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp)continue;const bot=(w.l||0)*WALL_H;if(!(ry<wallTop(w)-.16&&ry+1.65>bot+.02))continue;
       const[u0,s0]=wallLocal(w,...a),[u1,s1]=wallLocal(w,...b);if(s0*s1>0||s0===s1)continue;const tt=s0/(s0-s1),along=u0+(u1-u0)*tt;
       if(along<-.08||along>1.08)continue;if(state.doors[k]&&openDoors.has(k)&&Math.abs(along-.5)<.26/wallLen(w))continue;return true;}}
   return false;}
@@ -108,7 +108,7 @@ function fpBlocked(d,y=-1e9){
     /* storey measured from this lot's own floor (lots are sunk, so the planet's ground level means nothing here) */
     /* walls block whatever they physically overlap: your body (feet to head) against the wall's full height */
     const ry=y<-1e8?0:L.H,lv=storeyOf(ry),hit=(b,t)=>ry<t-.16&&ry+1.65>b+.02;/* feet within .16 of a wall's top = standing on it (e.g. on a connector roof at a level-1 doorway) */
-    for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp||!hit((w.l||0)*WALL_H,(w.l||0)*WALL_H+WALL_H))continue;const[ax,off]=wallLocal(w,gi,gj),t=Math.max(0,Math.min(1,ax));
+    for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp||!hit((w.l||0)*WALL_H,wallTop(w)))continue;const[ax,off]=wallLocal(w,gi,gj),t=Math.max(0,Math.min(1,ax));
       const dist=Math.hypot((ax-t)*wallLen(w),off)*T;if(dist>.32)continue;if(state.doors[k]&&(openDoors.has(k)||state.doors[k].bp)&&Math.abs(ax-.5)<.24/wallLen(w))continue;return .33-dist;}
     {const sp=stairPen(F,id,gi,gj,ry);if(sp>0)return sp;}
     for(const[ik,it]of Object.entries(state.items)){if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs||!hit((it.l||0)*WALL_H,(it.l||0)*WALL_H+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2+(it.len||0)*1.2+Math.abs(it.off||0)*1.2)continue;}const ip=itemPen(ik,lp(F,gi,gj,(it.l||0)*WALL_H+.3));if(ip>0)return ip;}}

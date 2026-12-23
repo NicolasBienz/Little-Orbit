@@ -20,7 +20,7 @@ function wrSpring(o,k,to,w,z,dt){const v=k+'_v';let n=Math.max(1,Math.ceil(dt*w*
 function wrGroups(P){const G=[],y=P.length()-R,d=P.clone().normalize();
   for(const[id,F]of LF){if(d.dot(F.c)<=.2)continue;const X=P.dot(F.ex),Z=P.dot(F.ez),H=P.dot(F.c)-(R-(F.s||0));
     if(Math.abs(X)>F.w*T/2+8||Math.abs(Z)>F.h*T/2+8||H<-4)continue;const L=new Map();
-    for(const[k,w]of Object.entries(state.walls)){const bot=(w.l||0)*WALL_H;if(w.lot!==id||w.bp||!(H<bot+WALL_H-.3&&H+1.4>bot+.3))continue;
+    for(const[k,w]of Object.entries(state.walls)){const bot=(w.l||0)*WALL_H;if(w.lot!==id||w.bp||isFence(w)||!(H<bot+WALL_H-.3&&H+1.4>bot+.3))continue;
       const D=WALL_DIR[w.d||0],N=WALL_N[w.d||0],q=w.d>1?Math.SQRT1_2:1,x=(w.i-F.w/2)*T,z=(w.j-F.h/2)*T,a=(x*D[0]+z*D[1])*q,off=x*N[0]+z*N[1],key=(w.d||0)+':'+off.toFixed(2);
       if(!L.has(key))L.set(key,{F,up:F.c,dx:D[0]*q,dz:D[1]*q,nx:N[0],nz:N[1],off,p:[],half:.08});
       const g=L.get(key),len=wallLen(w)*T;g.p.push([a,a+len]);if(w.style==='log'||w.style==='logw')g.half=.14;

@@ -279,7 +279,7 @@ function updateHover(){
     const isW=tool==='window',ty=isW?windowType:doorType,wo=pickObj([groups.walls]),wr=wo&&state.walls[wo.userData.key];
     if(!P&&!wr){hideAll();hover=null;return;}
     const e=wr?{lot:wr.lot,i:wr.i,j:wr.j,d:wr.d,l:wr.l||0}:nearestEdge(P),key=wk(e.lot,e.i,e.j,e.d,e.l),k=(isW?'w':'d')+key+ty;if(k===hoverKey)return;hoverKey=k;hl.visible=false;
-    const bad=!state.walls[key]||(isW?state.windows?.[key]?.type===ty:state.doors[key]?.type===ty);hover={key,bad};
+    const fn=isFence(state.walls[key]),bad=!state.walls[key]||(isW?fn:fn!==(ty==='fgate'))||(isW?state.windows?.[key]?.type===ty:state.doors[key]?.type===ty);hover={key,bad};
     /* the door sits inside the (thicker) wall, so draw its preview on top or the wall hides it */
     clearGhost();const dg=ghostReal(isW?makeWindow(e,ty,key,null,null):makeDoor(e,doorType,WALL_H,key),bad);
     dg.traverse(m=>{if(!m.isMesh)return;const f=x=>{const c=x.clone();c.onBeforeCompile=x.onBeforeCompile;c.customProgramCacheKey=x.customProgramCacheKey;c.polygonOffset=true;c.polygonOffsetFactor=-60;c.polygonOffsetUnits=-400;return c;};m.material=Array.isArray(m.material)?m.material.map(f):f(m.material);});ghost.add(dg);return;
