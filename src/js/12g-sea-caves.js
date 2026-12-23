@@ -9,7 +9,7 @@ const podMats=[0x6af7ff,0x9bff7a,0xff8ef0].map(c=>new THREE.MeshBasicMaterial({c
 function caveRng(seed){let s=(seed>>>0)||1;return()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;}
 function caveSync(){const W=state&&state.water,n=W?W.lakes.length:0;if(CAVE.st===state&&CAVE.R===R&&CAVE.n===n)return;
   CAVE.st=state;CAVE.R=R;CAVE.n=n;for(const c of CAVE.g.children.slice())c.traverse(o=>{if(o.geometry&&!o.userData.shared)o.geometry.dispose();});CAVE.g.clear();CAVE.list=[];
-  if(!W||R<CAVE_MIN_R||!n)return;try{buildCaves(W);}catch(e){console.warn('caves',e);}}
+  if(!W||R<CAVE_MIN_R||!n||W.lakes[0][4]/* a basin somebody built (13c2) */)return;try{buildCaves(W);}catch(e){console.warn('caves',e);}}
 function buildCaves(W){let h=7;for(const L of W.lakes)for(const v of L)h=(Math.imul(h,31)+Math.round(v*1e4))|0;const rnd=caveRng(h);
   const want=Math.min(4,1+Math.floor((R-CAVE_MIN_R)/12)),lakes=[...W.lakes].sort((a,b)=>b[3]-a[3]);
   for(let tries=0;tries<120&&CAVE.list.length<want;tries++){const L=lakes[tries%lakes.length],c=new V3(L[0],L[1],L[2]);

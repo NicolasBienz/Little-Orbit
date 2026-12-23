@@ -1,0 +1,10 @@
+/* the iceberg in the city's lake (13c2): how far it's drilled */
+#bergHud{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:6;width:250px;box-sizing:border-box;padding:7px 14px 8px;border-radius:16px;background:#16122a;border:3px solid #0a0714;box-shadow:0 0 0 2px #7ff0ff,3px 6px 0 rgba(8,5,16,.55);color:#fff;font-family:Fredoka,system-ui;text-align:center;pointer-events:none}
+#bergHud[hidden]{display:none}
+#bergHud b{display:block;font-weight:700;font-size:17px;line-height:1.15}
+#bergHud .bar{height:13px;margin:5px 0 4px;border-radius:8px;background:#2a2348;border:2px solid #0a0714;overflow:hidden}
+#bergHud .bar i{display:block;height:100%;min-width:3px;border-radius:5px;background:linear-gradient(#b8f7ff,#24c4f0 55%,#1492cc)}
+#bergHud span{display:block;font-size:13px;color:#cfe8ff;font-variant-numeric:tabular-nums}
+#bergHud.deck{box-shadow:0 0 0 2px #ff5fb4,3px 6px 0 rgba(8,5,16,.55)}#bergHud.deck .bar i{background:linear-gradient(#ffc0e2,#ff3fa4 55%,#c9207a)}
+#bergHud.go .bar i{animation:bgGo .5s linear infinite}@keyframes bgGo{50%{filter:brightness(1.35)}}
+body.wetout #bergHud{display:none}

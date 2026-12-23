@@ -454,7 +454,7 @@ var SKSPEND={tot:null,day:'',mine:'',busy:false};
 function skSpendMine(){const o={};for(const T of SKILL_TREES)o[T.id]=T.nodes.reduce((a,n)=>a+(skillHas(n.id)&&!profile.skillFree?.[n.id]?n.cost:0),0);return o;}
 async function skSpendSync(){if(SKSPEND.busy||!cloud||!uid)return;SKSPEND.busy=true;
   try{const mine=skSpendMine(),js=JSON.stringify(mine);
-    if(js!==SKSPEND.mine){await cloud.doc('skillspend/'+uid).set({p:mine,t:Date.now()});SKSPEND.mine=js;}
+    if(js!==SKSPEND.mine){await cloud.doc('skillspend/'+uid).set({p:mine,t:Date.now(),...bergMine()/* what you've drilled of the iceberg stays in there (13c2) */});SKSPEND.mine=js;}
     const today=new Date().toISOString().slice(0,10),snap=await cloud.doc('skilltotals/day').get();let D=snap.exists?snap.data():null;
     if(!D||D.day!==today){const all=await cloud.collection('skillspend').get(),t={};
       for(const d of all.docs){const p=d.data()?.p||{};for(const k in p){const v=+p[k];if(v>0&&v<1e4)t[k]=(t[k]||0)+Math.round(v);}}

@@ -550,7 +550,8 @@ function storeState(){let st=null;try{st=fixUp(STORE.get(SKEY));}catch(e){}if(!s
   /* no rocks, bushes, trees, sticks or pebbles in the city (older saves had them sprinkled about) */
   if(st){let gone=0;for(const[k,x]of Object.entries(st.items||{}))if(!x.lot&&['pine','boulder','wplant','stick','pebble','flowers'].includes(x.type)&&!x.placed&&!x.owner){delete st.items[k];gone++;}
     st.nature=st.plants=st.loose=1;if(gone)try{STORE.set(SKEY,st);}catch(e){}}
-  if(st&&st.shopsV!==1){storeShops(st);try{STORE.set(SKEY,st);}catch(e){}}return st;}
+  if(st&&st.shopsV!==1){storeShops(st);try{STORE.set(SKEY,st);}catch(e){}}
+  if(st&&st.bergV!==1){bergPlace(st);/* the lake with the iceberg (13c2), once for every save */try{STORE.set(SKEY,st);}catch(e){}}return st;}
 function LOT_PRICE(w,h){return w*h*120;}
 /* a big planet, 300 m across (STORE_SIZE), a city all the way round: five avenues circle it, districts sit where two cross
    (a plaza ringed by tall towers wearing giant screens, Times Square style, with lots for sale round it), and towers fill
