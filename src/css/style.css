@@ -719,3 +719,8 @@ body:not(.fp) #stam,body.inrocket #stam,body.invopen #stam,body.flying #stam{opa
 #sleepV{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity 1.2s;background:radial-gradient(ellipse at 50% 45%,rgba(18,14,52,.35),rgba(10,8,34,.86))}#sleepV.on{opacity:1}
 @media (max-width:760px),(max-height:460px){#needs{transform:scale(.78);transform-origin:left bottom}#stam{--stw:240px}}
 @media (prefers-reduced-motion:reduce){#needs .nd.low svg,#needs .nd.pop svg,#stam.no{animation:none}}
+/* a door's menu (12w4) */
+#pop:has(.dsw){width:322px;max-width:calc(100vw - 16px);box-sizing:border-box;max-height:calc(100vh - 120px);overflow:auto}
+#pop .dfr{display:flex;justify-content:space-between;gap:8px;margin:7px 0 4px;font-size:13px}#pop .dfr:first-child{margin-top:0}#pop .dfr span{color:var(--mut)}
+#pop .dsw{display:flex;flex-wrap:wrap;gap:4px}#pop .dsw button{width:25px;height:25px;min-height:0;padding:0;margin:0;border-radius:5px;border:2px solid rgba(255,255,255,.22);display:block;flex:none}#pop .dsw button:hover{border-color:#fff}#pop .dsw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--cy)}
+#pop .dsw button.same{border-style:dashed;border-color:rgba(255,255,255,.7)}#pop .dfb{display:flex;gap:6px;margin-top:9px}#pop .dfb button{flex:1;margin:0;min-height:0;height:32px;font-size:13px;line-height:1}

@@ -61,7 +61,7 @@ function lotTableAt(lot,l,gi,gj){for(const[k,it]of Object.entries(state.items)){
   const f=footRect(it);if(gi>f.x0&&gi<f.x1&&gj>f.y0&&gj<f.y1)return k;}return null;}
 /* the walls of tile (i, j), side r (the way a painting there faces): r 0 hangs on the line y = j, 1 on x = i, 2 on y = j+1, 3 on x = i+1 */
 const sideWall=(lot,i,j,l,r)=>r===0?wk(lot,i,j,0,l):r===1?wk(lot,i,j,1,l):r===2?wk(lot,i,j+1,0,l):wk(lot,i+1,j,1,l);
-const wallOk=k=>!!state.walls[k]&&!isFence(state.walls[k])&&!state.walls[k].bp&&!state.doors[k]&&!winHoles(state.walls[k]).length;
+const wallOk=k=>!!state.walls[k]&&!isFence(state.walls[k])&&!state.walls[k].bp&&!doorsOn(k)&&!winHoles(state.walls[k]).length;
 /* a painting with the mouse at (gi, gj): on the wall of that tile nearest the mouse, slid along it to the small square
    under the mouse. It needs wall behind all of it (no door or window) and no other painting there.
    → {rec, side, bad, why, hl (the squares in front of it)} */

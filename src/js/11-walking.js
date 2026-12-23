@@ -72,7 +72,7 @@ function fpCross(p0,p1,y){if(fillCross(p0,p1,y))return true;for(const[id,F]of LF
     const a=[A.X/T+F.w/2,A.Z/T+F.h/2],b=[B.X/T+F.w/2,B.Z/T+F.h/2],ry=A.H;
     for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp)continue;const bot=(w.l||0)*WALL_H;if(!(ry<wallTop(w)-.16&&ry+1.65>bot+.02))continue;
       const[u0,s0]=wallLocal(w,...a),[u1,s1]=wallLocal(w,...b);if(s0*s1>0||s0===s1)continue;const tt=s0/(s0-s1),along=u0+(u1-u0)*tt;
-      if(along<-.08||along>1.08)continue;if(state.doors[k]&&openDoors.has(k)&&Math.abs(along-.5)<.26/wallLen(w))continue;return true;}}
+      if(along<-.08||along>1.08)continue;if(doorGap(k,along,T*wallLen(w),-.02))continue;return true;}}
   return false;}
 /* furniture blocks by its real outline: from above, the shape round everything solid in its model between your ankles and your head (16 half planes,
    so slanted and round things aren't boxes). Not counted: ink shells, glows, glass-thin or invisible helpers. Measured once per kind and shape
@@ -109,7 +109,7 @@ function fpBlocked(d,y=-1e9){
     /* walls block whatever they physically overlap: your body (feet to head) against the wall's full height */
     const ry=y<-1e8?0:L.H,lv=storeyOf(ry),hit=(b,t)=>ry<t-.16&&ry+1.65>b+.02;/* feet within .16 of a wall's top = standing on it (e.g. on a connector roof at a level-1 doorway) */
     for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp||!hit((w.l||0)*WALL_H,wallTop(w)))continue;const[ax,off]=wallLocal(w,gi,gj),t=Math.max(0,Math.min(1,ax));
-      const dist=Math.hypot((ax-t)*wallLen(w),off)*T;if(dist>.32)continue;if(state.doors[k]&&(openDoors.has(k)||state.doors[k].bp)&&Math.abs(ax-.5)<.24/wallLen(w))continue;return .33-dist;}
+      const dist=Math.hypot((ax-t)*wallLen(w),off)*T;if(dist>.32)continue;if(doorGap(k,ax,T*wallLen(w),.02))continue;return .33-dist;}
     {const sp=stairPen(F,id,gi,gj,ry);if(sp>0)return sp;}if(F.hs){const q=lvPen(F,gi,gj,ry);if(q>0)return q;}
     for(const[ik,it]of Object.entries(state.items)){if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs||!hit((it.l||0)*WALL_H,(it.l||0)*WALL_H+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2+(it.len||0)*1.2+Math.abs(it.off||0)*1.2)continue;}const ip=itemPen(ik,lp(F,gi,gj,(it.l||0)*WALL_H+.3));if(ip>0)return ip;}}
   return 0;}
@@ -152,26 +152,30 @@ function fpDoorAt(maxD=5){const gT=Math.min(groundT()+.3,maxD);for(const h of ra
 const doorHold=new Set();
 /* doors swing open away from you as you walk up, and fall shut once you're through.
    A door you clicked open stays open; one you clicked shut stays shut until you walk away from it */
+const _dv=new V3();
+/* how far you are from the way through a door (0: standing in it) */
+function doorFar(D){_dv.copy(fp.p).sub(D.dir).multiplyScalar(R);return Math.hypot(Math.max(0,Math.abs(_dv.dot(D.a))-Math.max(0,D.hw-.45)),_dv.dot(D.n));}
 function autoDoors(){if(!fp||fp.wr)return;const me=fp.p.clone().multiplyScalar(R+fp.y);
-  for(const k of Object.keys(state.doors)){const D=doorInfo(k);if(!D)continue;const far=D.dir.distanceTo(fp.p)*R,level=Math.abs(fp.y-D.h)<1.4;
-    if(doorHold.has(k)){if(far>2.2)doorHold.delete(k);continue;}
-    if(doorAuto.has(k)){if(far>1.35||!level){doorAuto.delete(k);const o=doorObj(k);if(o&&openDoors.has(k))toggleDoor(o);}continue;}
+  for(const k of Object.keys(state.doors)){const D=doorInfo(k);if(!D||!D.def||D.def.open||state.doors[k].bp)continue;if(D.dir.dot(fp.p)<.5&&!doorAuto.has(k))continue;const far=doorFar(D),level=Math.abs(fp.y-D.h)<1.4,sl=D.def.slow?1.5:0;
+    if(doorHold.has(k)){if(far>2.2+sl)doorHold.delete(k);continue;}
+    if(doorAuto.has(k)){if(far>1.35+sl||!level){doorAuto.delete(k);const o=doorObj(k);if(o&&openDoors.has(k))toggleDoor(o);}continue;}
     if(openDoors.has(k))continue;
-    if(far<1.05&&level){const o=doorObj(k);if(o){toggleDoor(o,D.p.clone().sub(me));doorAuto.add(k);}}}}
+    if(far<1.05+sl&&level){const o=doorObj(k);if(o){toggleDoor(o,D.p.clone().sub(me));doorAuto.add(k);}}}}
 /* which way the leaf must turn to swing toward a world direction (the leaf runs along the hinge's +x) */
 function doorSwingSign(o,toward){const h=o.userData.hinge,par=h&&h.parent;if(!par||!toward)return -1;par.updateMatrixWorld(true);
   const v=toward.clone().applyQuaternion(par.getWorldQuaternion(new THREE.Quaternion()).invert());return v.z>0?-1:1;}
 /* clicking: an auto-opened door stays open (turned the way you're looking); an open door shuts; a shut one opens the way you're looking */
-function clickDoor(o){const k=o.userData.key,dir=ray.ray.direction.clone();
+function clickDoor(o){const k=o.userData.key,dir=ray.ray.direction.clone();if(DOOR_BY[state.doors[k]?.type]?.open)return;
   if(doorAuto.has(k)){doorAuto.delete(k);if(doorSwingSign(o,dir)!==doorSide.get(k)){openDoors.delete(k);toggleDoor(o,dir,true);}toast('Door left open',true);return;}
   if(openDoors.has(k)){toggleDoor(o);doorHold.add(k);return;}
   toggleDoor(o,dir);doorHold.delete(k);}
 const swingDoors=new Set();
 /* an ordinary wooden door, recorded sounds only: the handle clicks and the leaf brushes open; closing, it brushes shut, meets the frame and the latch catches */
-function doorSound(open){const r=.96+Math.random()*.08;if(open){sample('mechanical-latch-light',{rate:.82*r,g:.42});sample('impact-light-soft',{at:.05,rate:.62*r,g:.22});noise(.34,420,.5,.05,'lowpass',.07);}
+function doorSound(open,kind){if(kind&&kind!=='wood'&&doorNoise(open,kind))return;const r=.96+Math.random()*.08;if(open){sample('mechanical-latch-light',{rate:.82*r,g:.42});sample('impact-light-soft',{at:.05,rate:.62*r,g:.22});noise(.34,420,.5,.05,'lowpass',.07);}
   else{noise(.3,380,.5,.045,'lowpass',0);sample('impact-medium-soft',{at:.30,rate:.78*r,g:.5});sample('mechanical-latch-heavy',{at:.26,rate:.95*r,g:.34});}}
-function toggleDoor(o,toward,quiet){const k=o.userData.key;if(openDoors.has(k))openDoors.delete(k);else{openDoors.add(k);doorSide.set(k,doorSwingSign(o,toward));}const h=o.userData.hinge;if(h){h.userData.tgt=openDoors.has(k)?doorSide.get(k)*1.35:0;h.userData.v=h.userData.v||0;swingDoors.add(h);}try{doorSound(openDoors.has(k));}catch(e){}}
-function swingStep(dt){for(const h of swingDoors){const u=h.userData,e=u.tgt-h.rotation.y;u.v+=e*85*dt;u.v*=Math.pow(.00006,dt);h.rotation.y+=u.v*dt;if(Math.abs(e)<.002&&Math.abs(u.v)<.01){h.rotation.y=u.tgt;u.v=0;swingDoors.delete(h);}}}
+function toggleDoor(o,toward,quiet){const k=o.userData.key;if(openDoors.has(k))openDoors.delete(k);else{openDoors.add(k);doorSide.set(k,doorSwingSign(o,toward));}const h=o.userData.hinge;if(h){h.userData.key=k;h.userData.tgt=openDoors.has(k)?doorSide.get(k)*1.35:0;h.userData.v=h.userData.v||0;swingDoors.add(h);}try{doorSound(openDoors.has(k),DOOR_BY[state.doors[k]?.type]?.snd);}catch(e){}}
+function swingStep(dt){for(const h of swingDoors){const u=h.userData,q=u.slow?.20:1,e=u.tgt-h.rotation.y;if(u.slow){/* a motor: steady, easing in and out */const d=Math.sign(e)*Math.min(Math.abs(e)*3.2+.05,.62)*1.35;u.v+=(d-u.v)*Math.min(1,dt*5);h.rotation.y+=Math.sign(e)*Math.min(Math.abs(u.v*dt),Math.abs(e));}else{u.v+=e*85*dt;u.v*=Math.pow(.00006,dt);h.rotation.y+=u.v*dt;}
+    if(Math.abs(e)<.002&&(u.slow||Math.abs(u.v)<.01)){h.rotation.y=u.tgt;u.v=0;swingDoors.delete(h);}if(u.pose)u.pose(h.rotation.y/1.35);if(u.slow&&u.key)DOOR_E.set(u.key,Math.abs(h.rotation.y)/1.35);}}
 /* third person (P): your body in the world, camera behind it */
 const avatar=makeFigure();avatar.visible=false;scene.add(avatar);let tpEye=new V3(),walkPh=0,lastP=new V3();
 function aimCenter(){if(fp&&LOTCAM.on){/* on a lot: what's under the pointer, measured from near you */const r=canvas.getBoundingClientRect();ndc.set((LOTCAM.mx-r.left)/r.width*2-1,-(LOTCAM.my-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);

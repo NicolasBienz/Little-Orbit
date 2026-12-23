@@ -35,13 +35,13 @@ function winFrameAt(rec){const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,at=t=>wallP
    pieces next to it, as far as the wall runs on straight with no door or other window in the way */
 const WIN_MIN=.35,WIN_REACH=6;
 function wallStep(rec,n){const D=WALL_DIR[rec.d||0];return wk(rec.lot,rec.i+n*D[0],rec.j+n*D[1],rec.d,rec.l);}
-function winRoom(rec){const T1=T*wallLen(rec),side=s=>{let n=0;while(n<WIN_REACH){const k=wallStep(rec,s*(n+1)),w=state.walls[k];if(!w||w.bp||state.doors[k]||state.windows?.[k])break;n++;}return T1/2+n*T1-.08;};return[-side(-1),side(1)];}
+function winRoom(rec){const T1=T*wallLen(rec),side=s=>{let n=0;while(n<WIN_REACH){const k=wallStep(rec,s*(n+1)),w=state.walls[k];if(!w||w.bp||doorsOn(k)||state.windows?.[k])break;n++;}return T1/2+n*T1-.08;};return[-side(-1),side(1)];}
 function winFit(rec,win){const def=WIN_BY[win.type],[lo,hi]=win.w==null&&!win.x?[-T/2*wallLen(rec),T/2*wallLen(rec)]:winRoom(rec),top=WALL_H-.1,w=Math.max(WIN_MIN,Math.min(win.w??def.w,hi-lo)),h=Math.max(WIN_MIN,Math.min(win.h??def.h,top-.13)),
     x=Math.min(hi-w/2,Math.max(lo+w/2,win.x||0)),y=Math.min(top-h,Math.max(.13,win.y??def.y0));return{def,w,h,x,y,lo,hi,top};}
 /* the openings in one wall piece: its own window's and those of stretched windows next to it, as [t0, t1, y0, y1, own] */
 function winHoles(rec){const o=[],T1=T*wallLen(rec);if(!state.windows)return o;const add=(n,win,r)=>{const f=winFit(r,win),c=n+.5+f.x/T1,t0=c-f.w/2/T1,t1=c+f.w/2/T1;if(t1>1e-3&&t0<1-1e-3)o.push([Math.max(0,t0),Math.min(1,t1),f.y,f.y+f.h,n===0]);};
   const k0=wallStep(rec,0);if(state.windows[k0])add(0,state.windows[k0],rec);
-  for(const s of[-1,1])for(let n=1;n<=WIN_REACH;n++){const k=wallStep(rec,s*n),r=state.walls[k];if(!r||state.doors[k])break;const win=state.windows[k];if(win){if(win.w!=null||win.x)add(s*n,win,r);break;}}return o;}
+  for(const s of[-1,1])for(let n=1;n<=WIN_REACH;n++){const k=wallStep(rec,s*n),r=state.walls[k];if(!r||doorsOn(k))break;const win=state.windows[k];if(win){if(win.w!=null||win.x)add(s*n,win,r);break;}}return o;}
 /* redraw a wall piece and the ones a stretched window can reach */
 function wallRedraw(key){const rec=state.walls[key];if(!rec){removeObj('walls',key);return;}for(let n=-WIN_REACH;n<=WIN_REACH;n++){const k=wallStep(rec,n);if(n&&!state.walls[k])continue;removeObj('walls',k);addObj('walls',k,state.walls[k]);}}
 /* the model at another size: its frame and bars keep their thickness, only the lengths change. Round and arched ones just scale */
@@ -57,13 +57,13 @@ function makeWindow(rec,type,key,wrec,bodyMat){const def=WIN_BY[type],g=winFrame
   const sh=bodyMat&&winShapeOf(def);if(sh){const o=new THREE.Shape();o.moveTo(-def.w/2,0);o.lineTo(def.w/2,0);o.lineTo(def.w/2,def.h);o.lineTo(-def.w/2,def.h);o.lineTo(-def.w/2,0);o.holes.push(new THREE.Path(sh.getPoints(24)));
     const eg=new THREE.ExtrudeGeometry(o,{depth:.16,bevelEnabled:false,curveSegments:24});eg.scale(f.w/def.w,f.h/def.h,1);{const P=eg.attributes.position,UV=eg.attributes.uv;for(let k=0;k<P.count;k++)UV.setXY(k,.5+(P.getX(k)+f.x)/(T*wallLen(rec)),(f.y+P.getY(k))/WALL_H);}eg.translate(0,0,-.08);const q=new THREE.Mesh(eg,bodyMat);q.userData.own=1;q.position.set(f.x,f.y,0);g.add(q);}
   Object.assign(g.userData,{kind:'windows',key,l:rec.l||0});return g;}
-function makeDoor(rec,type,h,key,drec){
-  /* sit the door on the curved lot itself (not on the straight line between the wall ends), filling the opening exactly */
-  const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,at=t=>wallP(rec,t),m=at(.5);
-  const dq=.25/wallLen(rec),pA=lp(F,...at(.5-dq),L),pB=lp(F,...at(.5+dq),L),pM=lp(F,...m,L),up=lotUp(F,m[0],m[1],L),x=pB.clone().sub(pA),len=x.length();x.addScaledVector(up,-x.dot(up)).normalize();
-  const g=new THREE.Group();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,new V3().crossVectors(x,up)));g.position.copy(pM);
-  const d=DOOR_BY[type].make(drec);d.scale.set(len*1.02,Math.min(1,(h-.02)/2.1),1);const hinge=new THREE.Group();hinge.position.x=-len*.5;d.position.x=len*.5;hinge.add(d);g.add(hinge);if(openDoors.has(key))hinge.rotation.y=(doorSide.get(key)||-1)*1.35;
-  Object.assign(g.userData,{kind:'doors',key,l:rec.l||0,hinge});return g;}
+/* a door in its place on the wall (h: how tall the wall is drawn, less when it's cut away). The door stands in a frame of reference with x along the wall, y up from this
+   storey's floor and z out of the wall; hinge is only a spring that says how far open it is (11 swings it) */
+function doorFrameAt(rec,x=0){const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,T1=T*wallLen(rec),m=wallP(rec,.5+x/T1),pA=lp(F,...wallP(rec,0),L),pB=lp(F,...wallP(rec,1),L),up=lotUp(F,m[0],m[1],L),ax=pB.clone().sub(pA);ax.addScaledVector(up,-ax.dot(up)).normalize();
+  const g=new THREE.Group();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ax,up,new V3().crossVectors(ax,up)));g.position.copy(lp(F,...m,L));return g;}
+function makeDoor(rec,type,h,key,drec){const def=DOOR_BY[type],g=doorFrameAt(rec,(drec&&drec.x)||0),hinge=new THREE.Group();Object.assign(g.userData,{kind:'doors',key,l:rec.l||0,hinge});if(!def){g.add(hinge);return g;}
+  const log=WALL_BY_LOG(rec.style)||rec.style==='log',m=doorModel(def,drec||{},log&&!def.gate?.30:.17,rec.style),t=new THREE.Group();t.add(hinge,m);g.add(t);if(drec&&drec.turn)t.rotation.y=Math.PI;if(drec&&drec.flip)t.scale.x=-1;
+  if(h<def.h&&!def.gate)doorCut(m,h);const pose=m.userData.pose;hinge.userData.pose=k=>pose(Math.abs(k),k<0?-1:1);hinge.userData.slow=def.slow;if(key&&openDoors.has(key)){const s=doorSide.get(key)||-1;hinge.rotation.y=s*1.35;hinge.userData.pose(s);}return g;}
 /* a wall is "inside" when there's a closed room on both sides of it */
 let roomCache=new Map();
 function insideWall(rec){if(rec.d>1)return false;const k=rec.lot+'|'+(rec.l||0);if(!roomCache.has(k))roomCache.set(k,new Set(roomCells(rec.lot,rec.l||0).map(([i,j])=>i+','+j)));const S=roomCache.get(k);
@@ -81,19 +81,15 @@ function makeWall(rec,gm){
   const key=wk(rec.lot,rec.i,rec.j,rec.d,rec.l),door=gm?null:state.doors[key];
   const LOGW=!gm&&((WALL_BY_LOG(rec.style)&&LOGM.ready)||(rec.style==='log'&&LOGC.ready)),rects=[];/* the Log cabin wall: cartoon logs (12b) */
   const part=(t0,t1,y0,y1,th,m)=>{if(LOGW){if(m===M.body){rects.push([t0,t1,L+y0,L+y1]);return;}if(m===M.bot)return;if(m===M.top&&y0>=h-.08)return;}const o=new THREE.Mesh(wallGeo(F,rec,t0,t1,L+y0,L+y1,th,th/2+.01),m);o.userData.own=1;g.add(o);};
-  /* a window cuts its opening out of the full-height wall (cut-away walls just stay low and plain) */
-  const HO=!gm&&!door&&h>=WALL_H-.01?winHoles(rec):[];
+  /* windows and doors cut their openings out of it: [t0, t1, y0, y1]. Cut-away walls stay low; only door openings show in them. A door may belong to a neighbouring piece (12w4) */
+  const DH=(!gm&&doorsOn(key)||[]).map(q=>[q.t0,q.t1,0,Math.min(q.h,h)]),HO=[...DH,...(!gm&&h>=WALL_H-.01?winHoles(rec):[])];
   if(HO.length){const ts=[...new Set([0,1,...HO.flatMap(q=>[q[0],q[1]])])].sort((a,b)=>a-b);
-    for(let k=0;k+1<ts.length;k++){const a=ts[k],b=ts[k+1];if(b-a<1e-4)continue;let y=0;for(const q of HO.filter(q=>q[0]<(a+b)/2&&q[1]>(a+b)/2).sort((p,q)=>p[2]-q[2])){if(q[2]>y)part(a,b,y,q[2],.16,M.body);y=Math.max(y,q[3]);}if(y<h-1e-3)part(a,b,y,h,.16,M.body);}
-    part(0,1,.01,.11,.2,M.bot);part(0,1,h-.07,h,.2,M.top);const win=state.windows[key];
-    if(win&&WIN_BY[win.type])g.add(makeWindow(rec,win.type,key,win,M.body));if(LOGW)logWallRects(rec,F,rects,g,HO.map(q=>q.slice(0,4)));return g;}
-  const dq=.25/wallLen(rec),d0=.5-dq,d1=.5+dq,segs=door?[[0,d0],[d1,1]]:[[0,1]];
-  for(const[t0,t1]of segs){part(t0,t1,0,h,.16,gm||M.body);part(t0,t1,.01,.11,.2,gm||M.bot);if(door&&h<2.25)part(t0,t1,h-.07,h,.2,gm||M.top);}
-  if(door&&h>=2.25){part(d0,d1,2.1,h,.16,gm||M.body);part(0,1,h-.07,h,.2,M.top);}
-  if(door){const fh=Math.min(h,2.14);part(d0-.025,d0+.005,0,fh,.22,gm||M.top);part(d1-.005,d1+.025,0,fh,.22,gm||M.top);if(h>=2.25)part(d0-.025,d1+.025,2.08,2.15,.22,gm||M.top);}
-  if(!door)part(0,1,h-.07,h,.2,gm||M.top);
-  if(door){const dg=makeDoor(rec,door.type,h,key,door);if(door.bp&&!rec.bp)blueprintify(dg,door.bp);g.add(dg);}
-  if(LOGW)logWallRects(rec,F,rects,g,door?[[d0,d1,0,h>=2.25?2.1:h+1]]:null);
+    for(let k=0;k+1<ts.length;k++){const a=ts[k],b=ts[k+1];if(b-a<1e-4)continue;let y=0,dr=false;for(const q of HO.filter(q=>q[0]<(a+b)/2&&q[1]>(a+b)/2).sort((p,q)=>p[2]-q[2])){if(q[2]>y)part(a,b,y,q[2],.16,M.body);if(!q[2])dr=true;y=Math.max(y,q[3]);}if(y<h-1e-3)part(a,b,y,h,.16,M.body);if(!dr)part(a,b,.01,.11,.2,M.bot);if(!dr||h>=WALL_H-.01)part(a,b,h-.07,h,.2,M.top);}
+    const win=state.windows?.[key];if(win&&!DH.length&&h>=WALL_H-.01&&WIN_BY[win.type])g.add(makeWindow(rec,win.type,key,win,M.body));
+    if(door&&DOOR_BY[door.type]){const dg=makeDoor(rec,door.type,h,key,door);if(door.bp&&!rec.bp)blueprintify(dg,door.bp);g.add(dg);}
+    if(LOGW)logWallRects(rec,F,rects,g,HO.map(q=>q.slice(0,4)));return g;}
+  part(0,1,0,h,.16,gm||M.body);part(0,1,.01,.11,.2,gm||M.bot);part(0,1,h-.07,h,.2,gm||M.top);
+  if(LOGW)logWallRects(rec,F,rects,g,null);
   return g;}
 /* like the Sims: a floor tile right above stairs (or a ceiling over them) is left out, so there's a hole to climb through */
 const isStair=r=>!!r&&!!ITEM_BY[r.type]?.stairs;
@@ -129,9 +125,9 @@ function slab(F,top,sideMat,topMat){
   const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   const sk=new THREE.Mesh(sg,theme==='cyber'||theme==='desert'?sideMat:FWALL.earth);sk.userData.own=1;g.add(sk);return g;}
 function makeLot(rec,key){return slab(LF.get(key),.015,FSIDE[theme]||FSIDE.earth,FOUND[theme]||FOUND.earth);}
-function addObj(kind,key,rec){const o=kind==='walls'?makeWall(rec):kind==='floors'?makeFloor(rec):kind==='lots'?makeLot(rec,key):makeItem(rec);if(rec.bp)blueprintify(o,rec.bp);
+function addObj(kind,key,rec){if(kind==='walls')DMV=(DMV||0)+1;const o=kind==='walls'?makeWall(rec):kind==='floors'?makeFloor(rec):kind==='lots'?makeLot(rec,key):makeItem(rec);if(rec.bp)blueprintify(o,rec.bp);
   Object.assign(o.userData,{kind,key,l:rec.l||0});o.visible=showAll||(rec.l||0)<=lvl;groups[kind].add(o);objs[kind].set(key,o);if(o.userData.anim&&!rec.bp)anims.add(o);if(kind==='items'&&rec.lot&&isStair(rec)){o.userData.stairHole=1;refreshHole(key);}}
-function removeObj(kind,key){const o=objs[kind].get(key);if(!o)return;o.removeFromParent();anims.delete(o);o.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});objs[kind].delete(key);if(kind==='items'&&o.userData.stairHole)setTimeout(()=>refreshHole(key),0);}
+function removeObj(kind,key){if(kind==='walls')DMV=(DMV||0)+1;const o=objs[kind].get(key);if(!o)return;o.removeFromParent();anims.delete(o);o.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});objs[kind].delete(key);if(kind==='items'&&o.userData.stairHole)setTimeout(()=>refreshHole(key),0);}
 const pickMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),gridMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.45});
 /* invisible pick surfaces (one per lot per level) tell which lot and which grid spot the mouse is over */
 function rebuildPicks(){
@@ -147,7 +143,7 @@ function rebuildPicks(){
     for(const[a,m]of[[fp2,fineMat],[tp2,fineTileMat]])if(a.length)fineG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(a),m));}
   overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;gridMat.color.set(theme==='cyber'?0x19e6ff:0xfff4c0);for(const m of[fineMat,fineTileMat])m.color.set(theme==='cyber'?0x19e6ff:0xfff4c0);}
 function finishBlueprints(){if(!state)return;for(const k of['lots','walls','floors','items','doors'])for(const r of Object.values(state[k]||{}))if(r&&r.bp)delete r.bp;if(state.alien?.q)state.alien.q=[];}
-function rebuild(kinds=['lots','walls','floors','items']){finishBlueprints();roomCache=new Map();rebuildPins();
+function rebuild(kinds=['lots','walls','floors','items']){DMV=(DMV||0)+1;finishBlueprints();roomCache=new Map();rebuildPins();
   uploadWater();LF.clear();for(const[id,r]of Object.entries(state.lots))LF.set(id,prepLot(r));uploadLots();
   for(const k of kinds){for(const key of[...objs[k].keys()])removeObj(k,key);
     for(const[key,rec]of Object.entries(state[k])){if(k==='items'&&!ITEM_BY[rec.type])continue;if(rec.lot&&!LF.has(rec.lot))continue;addObj(k,key,rec);}}

@@ -62,13 +62,10 @@ canvas.addEventListener('pointerdown',e=>{
   else if(tool==='window'){if(!hover?.key)return;const{key}=hover,wd=WIN_BY[windowType];state.windows=state.windows||{};
     if(!state.walls[key]||isFence(state.walls[key]))return toast('Windows go in a wall');const old=state.windows[key];if(old&&old.type===windowType)return toast('That window is already there');const fs=stored(windowType)>0,wp=wd.price||0;
     if(!fs&&state.credits<wp)return toast(`Not enough credits · ${wd.name} costs ₵${fmt(wp)}`);
-    begin();changed();if(old)stash(old.type);if(state.doors[key]){stash(state.doors[key].type);delete state.doors[key];toast('The door there went to your storage',true);}
+    if((doorsOn(key)||[]).some(q=>!q.own))return toast('There is a door in the way');begin();changed();if(old)stash(old.type);if(state.doors[key]){stash(state.doors[key].type);delete state.doors[key];toast('The door there went to your storage',true);}
     state.windows[key]={type:windowType};if(fs)state.storage[windowType]--;else{state.credits-=wp;if(wp)toast(`${wd.name} fitted · ₵${fmt(wp)}`,true);}
     wallRedraw(key);commit();renderTray();keepPlacing();}
-  else if(tool==='door'){if(!hover?.key)return;const{key}=hover,dd=DOOR_BY[doorType];if(state.windows?.[key]){stash(state.windows[key].type);delete state.windows[key];}
-    if(!state.walls[key])return toast(doorType==='fgate'?'Gates go in a fence':'Doors go in a wall');if(isFence(state.walls[key])!==(doorType==='fgate'))return toast(doorType==='fgate'?'Gates go in a fence':'Only a gate goes in a fence');const old=state.doors[key];if(old&&old.type===doorType)return toast('That door is already there');const fs=stored(doorType)>0;
-    const dp=dd?.price||0;if(!fs&&state.credits<dp)return toast(`Not enough credits · ${dd.name} costs ₵${fmt(dp)}`);
-    begin();changed();if(old)state.storage[old.type]=(state.storage[old.type]||0)+1;state.doors[key]={type:doorType};if(fs)state.storage[doorType]--;else{state.credits-=dp;if(dp)toast(`${dd.name} built · ₵${fmt(dp)}`,true);}if(old){toast(`Door replaced · the old ${DOOR_BY[old.type]?.name||'door'} is in your storage`,true);renderTray();}wallRedraw(key);commit();if(fs)renderTray();keepPlacing();}
+  else if(tool==='door')doorPlace();
   else if(tool==='item'){if(!hover)return;const it=ITEM_BY[itemType],fs=stored(itemType)>0;
     let key,rec;
     if(hover.why==='notyours'||(hover.free&&storeHere()))return toast(storeMine()?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and press E');

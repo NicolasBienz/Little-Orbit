@@ -594,20 +594,8 @@ const ITEMS=[
 ];
 const ITEM_BY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 
-/* doors: built 1 wide x 2.1 tall, stretched to fit the wall opening */
-const DOORS=[
- {id:'plankdoor',name:'Plank door',th:'earth',price:120,colors:WOODS,make(rec){const g=new THREE.Group();bx(g,1,2.1,.07,tint(rec,WOODS),0,1.05,0);for(const x of[-.25,0,.25])bx(g,.015,2.05,.075,WOOD_D,x,1.05,0);
-   for(const y of[.45,1.65])bx(g,.9,.1,.09,WOOD_D,0,y,0);bx(g,.05,.12,.12,IRON,.38,1.05,0);return g;}},
- {id:'barndoor',name:'Barn door',th:'earth',price:180,colors:PAINTS,make(rec){const g=new THREE.Group();bx(g,1,2.1,.07,tint(rec,PAINTS),0,1.05,0);
-   for(const y of[.05,2.05])bx(g,1,.1,.09,WHITE,0,y,0);for(const x of[-.46,.46])bx(g,.08,2.1,.09,WHITE,x,1.05,0);
-   for(const s of[1,-1]){const b=bx(g,.08,2.2,.09,WHITE,0,1.05,0);b.rotation.z=s*Math.atan2(.92,2);}return g;}},
- {id:'dutchdoor',name:'Dutch door',th:'earth',price:220,colors:DUTCH,make(rec){const g=new THREE.Group(),m=tint(rec,DUTCH);bx(g,1,1.02,.07,m,0,.52,0);bx(g,1,1.02,.07,m,0,1.58,0);
-   bx(g,1.04,.05,.18,WOOD_D,0,1.05,0);for(const y of[.52,1.58])bx(g,.7,.6,.075,mat(0x355d4e),0,y,0);bx(g,.05,.1,.12,IRON,.38,.8,0);return g;}},
- {id:'cottagedoor',name:'Cottage door',th:'earth',price:260,colors:COTTAGE,make(rec){const g=new THREE.Group();bx(g,1,2.1,.07,tint(rec,COTTAGE),0,1.05,0);
-   bx(g,.42,.42,.08,std(0x9fd3ff,.1,.3),0,1.6,0);bx(g,.42,.03,.09,WOOD_D,0,1.6,0);bx(g,.03,.42,.09,WOOD_D,0,1.6,0);for(const y of[.35,.85])bx(g,.8,.06,.08,WOOD_D,0,y,0);sp(g,IRON,.36,1.05,.05,.05);return g;}},
- {id:'slidedoor',name:'Neon slider',th:'cyber',price:600,colors:NEON,make(rec){const g=new THREE.Group();bx(g,1,2.1,.06,DARK2,0,1.05,0);for(const x of[-.48,.48])bx(g,.03,2.1,.07,G_CY,x,1.05,0);bx(g,.02,2,.07,tint(rec,NEON,c=>glow(c)),0,1.05,0);return g;}},
-];
-const DOOR_BY=Object.fromEntries(DOORS.map(i=>[i.id,i]));
+/* doors: the list is filled in 12w5 (12w4 has the kit they're drawn with) */
+const DOORS=[],DOOR_BY={};
 /* windows: w = opening width, y0 = sill height above the floor, h = opening height (metres); shape rect | round | arch.
    Each model is built in the opening's own frame: x across, y up from the sill, z out of the wall */
 const GLASS=new THREE.MeshStandardMaterial({color:0xcfeaff,transparent:true,opacity:.28,roughness:.05,metalness:.2,depthWrite:false,side:THREE.DoubleSide});
