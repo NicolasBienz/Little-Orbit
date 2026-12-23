@@ -442,10 +442,11 @@ function teleNear(){if(!fp||!state)return null;const me=fp.p.clone().multiplySca
 function teleGo(k){const pads=Object.entries(state.items).filter(([,r])=>r.type==='gtele'&&!r.bp).map(([kk])=>kk);if(pads.length<2){toast('Build a second teleporter pad to teleport to');return true;}
   const to=pads[(pads.indexOf(k)+1)%pads.length],o=objs.items.get(to);if(!o)return true;const w=o.getWorldPosition(new V3()),up=w.clone().normalize();
   try{sample('appear-materialise',{g:.9});}catch(e){}fp.p.copy(up);fp.y=w.length()-R+.2;fp.vy=0;lastP.copy(fp.p);toast('Whoosh! Teleported',true);return true;}
-/* spring pads: step on one and it boings you up */
+/* spring pads: step on one and it boings you up. By type: from what height to what height over its foot, how wide, how hard */
+var SPRINGS={cspring:[-.1,.75,.5,12.5]};
 function springTick(){if(!fp||!state||fp.inRocket||fp.swim||fp.board||fp.sit)return;const me=fp.p.clone().multiplyScalar(R+fp.y);
-  for(const[k,rec]of Object.entries(state.items)){if(rec.type!=='cspring'||rec.bp)continue;const o=objs.items.get(k);if(!o)continue;const w=o.getWorldPosition(new V3()),d=me.clone().sub(w),up=w.clone().normalize(),h=d.dot(up);
-    if(h>-.1&&h<.75&&d.addScaledVector(up,-h).length()<.5&&!(fp.vy>1)){fp.vy=12.5;fp.dj=0;o.traverse(c=>{if(c.userData.spring)c.userData.boing=1;});try{sample('move-spring',{g:1});}catch(e){}break;}}}
+  for(const[k,rec]of Object.entries(state.items)){const SP=SPRINGS[rec.type];if(!SP||rec.bp)continue;const o=objs.items.get(k);if(!o)continue;const w=o.getWorldPosition(new V3()),d=me.clone().sub(w),up=w.clone().normalize(),h=d.dot(up);
+    if(h>SP[0]&&h<SP[1]&&d.addScaledVector(up,-h).length()<SP[2]&&!(fp.vy>1)){fp.vy=SP[3];fp.dj=0;o.traverse(c=>{if(c.userData.spring)c.userData.boing=1;});try{sample('move-spring',{g:1});}catch(e){}break;}}}
 setInterval(()=>{try{springTick();}catch(e){}},50);
 /* ---- points spent by all players in each playstyle (branch), shown in brackets under the branch names. Each player keeps one shared
    document skillspend/<their id> with their own spend per branch (written only when it changes); once a day (UTC) the first player to
