@@ -68,7 +68,7 @@ function boardTick(dt){const B=BOARD.ride;if(!B)return;if(!fp||!state.items[B.ke
   boardHumTick(speed);const rec=B.rec;rec.p=up.toArray();rec.f=fw.toArray();}
 let lastBoardP=null;
 /* height while riding: a hand's width over whatever is below (ground, a floor, or the water's surface) */
-function boardHover(dt,gh,surf){const top=Math.max(fpGround(fp.p,fp.y,.6),gh),base=waterDist(fp.p)<0?Math.max(top,surf):top;
+function boardHover(dt,gh,surf){const top=Math.max(fpGround(fp.p,fp.y,.6),gh),base=waterDist(fp.p)<0||poolTop(fp.p)!=null?Math.max(top,surf):top;
   /* a jump up and back down onto the cushion of air, with one more jump on the way */
   if(BOARD.jv||BOARD.jy>0){BOARD.jv-=15*dt;BOARD.jy+=BOARD.jv*dt;if(BOARD.jy<=0){BOARD.jy=0;BOARD.jv=0;BOARD.dj=0;try{noise(.12,500,.8,.05,'lowpass');}catch(e){}}}
   const want=base+BOARD.H+BOARD.jy;if(BOARD.jy>0){fp.y=want;fp.vy=0;fp.gnd=base+BOARD.H;fp.wr=null;fp.roll=null;return;}

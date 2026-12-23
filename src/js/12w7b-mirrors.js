@@ -4,7 +4,7 @@
    On a wall 0,0,0 is its middle, +z out of the wall; on the floor 0,0,0 is where it stands, its front +z.
    K.glass(outline | shape, group): a flat pane facing the group's +z. Panes of one group are one mesh; the first group's is the mirror the reflection is worked out for, the others show
    the same picture (userData.panes). MPROTO keeps the shapes: every mirror of a kind and finish shares them. */
-var MIRRORS=[],MPROTO=new Map();
+var MIRRORS=[],MPROTO=new Map(),SHP=null;/* SHP: the shapes and the kit below, for everything else drawn in code (12w8b) */
 Object.assign(DFIN,{gilt:{id:'gilt',name:'Gold leaf',k:'m',c:0xe0a63c,r:.36,m:.72},silv:{id:'silv',name:'Silver leaf',k:'m',c:0xcfd0cc,r:.36,m:.70},agold:{id:'agold',name:'Antique gold',k:'m',c:0x94692c,r:.46,m:.68}});
 {const PI=Math.PI,TAU=PI*2,V=(x,y,z=0)=>new THREE.Vector3(x,y,z),MM={},mm=(k,o)=>MM[k]||(MM[k]=Object.assign(new THREE.MeshStandardMaterial(o),{name:'mir_'+k}));
 const INK2=()=>MM.ink2||(MM.ink2=(()=>{const m=INKM.clone();m.uniforms.w.value=.0105;return m;})()),SHINE=()=>{const m=mm('shine',{color:0xffffff,roughness:.3});m.userData.noInk=1;return m;},LINE=()=>{const m=mm('line',{color:0x141416,roughness:.6});m.userData.noInk=1;return m;},DARK=()=>mm('dark',{color:0x17181a,roughness:.8}),BEV=()=>{const m=mm('bev',{color:0xeaf4f6,roughness:.06,metalness:.35});m.userData.noInk=1;return m;},BACK=()=>mm('back',{color:0x6d5a45,roughness:.95}),ROPE=()=>mm('rope',{color:0xd2b27c,roughness:.95}),ROPE2=()=>mm('rope2',{color:0xb8925a,roughness:.95}),
@@ -48,6 +48,7 @@ const kit=(def,sel)=>{const K=DK({id:def.id,w:def.w,h:def.h},{gl:'clear',fr:sel.
   /* a pane with its ground edge: a slim sloping strip all round */K.pane=(pts,g=K.F,z=0,b=.014)=>{K.glass(b?K.inset(pts,b*.96):pts,g,0,0,z);if(b)K.put(g,swp(pts,[[-b,z+.0006],[0,z-.0035]]),BEV());};
   K.swp=(g,pts,prof,m,x=0,y=0,z=0,o)=>K.put(g,swp(pts,prof,o),m,x,y,z,{gr:'r'});
   /* boards on a straight line, any two points */K.bar2=(g,x0,y0,x1,y1,w,d,z,m,b=.003)=>K.box(g,w,Math.hypot(x1-x0,y1-y0),d,m,(x0+x1)/2,(y0+y1)/2,z,{rz:-Math.atan2(x1-x0,y1-y0),b,gr:'v'});return K;};
+SHP={V,ell,rr,arc,pol,swp,rod,rope,ring,curl,leafG,ball,dome,cyl,lat,kit,mm,INK2,ROPE,ROPE2};
 function mirProto(def,rec){const pick=(k)=>def[k]?(def[k][1].includes(rec[k])?rec[k]:def[k][2]):'steel',s={fin:def.fin?pick('fin'):pick('hw'),hw:pick('hw')},key=[def.id,s.fin,s.hw].join('|');let p=MPROTO.get(key);if(p)return p;const K=kit(def,s);def.build(K);
   K.F.updateMatrixWorld(true);const panes=K.panes.map(e=>{const l=e.l.map(q=>q.index?q.toNonIndexed():q),g=l.length>1?mergeGeometries(l):l[0];g.computeBoundingBox();g.computeBoundingSphere();/* the picture of the still glass over all of it */const b=g.boundingBox,P=g.attributes.position,U=g.attributes.uv;for(let i=0;i<P.count;i++)U.setXY(i,(P.getX(i)-b.min.x)/(b.max.x-b.min.x),(P.getY(i)-b.min.y)/(b.max.y-b.min.y));return[g,e.g.matrixWorld.clone()];});
   p={m:doorBake(K.F),panes};MPROTO.set(key,p);return p;}
