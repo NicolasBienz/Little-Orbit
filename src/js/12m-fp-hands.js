@@ -13,8 +13,10 @@ loadModel('userhands','userhands.json',sc=>{sc.updateMatrixWorld(true);sc.traver
    gloves meet it, and the outline skips it */
 const STICK_GLSL=`uniform vec3 uP0,uD;uniform float uR;float stickR(vec3 p){return length(cross(p-uP0,uD));}`;
 const DRAWN_V=`varying vec3 vN,vV,vP;void main(){vP=position;vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`;
-const DRAWN_F=`uniform vec3 uCol,uInk,uHaft;uniform float uEdge;varying vec3 vN,vV,vP;${STICK_GLSL}
-void main(){vec3 n=normalize(vN);float f=dot(n,normalize(vV));
+/* ...but only where the gloves are: past them (STICK_END, in handle radii from uP0) the painted stick is left out and you see the real handle, which can bend (12c) */
+const DRAWN_F=`#define STICK_END 6.7
+uniform vec3 uCol,uInk,uHaft;uniform float uEdge;varying vec3 vN,vV,vP;${STICK_GLSL}
+void main(){if(uR>0.&&stickR(vP)<uR*1.12&&dot(vP-uP0,uD)>uR*STICK_END)discard;vec3 n=normalize(vN);float f=dot(n,normalize(vV));
   float e=uEdge>0.?1.-smoothstep(uEdge-.06,uEdge+.02,abs(f)):0.;vec3 c=mix(uCol,uInk,e);
   if(uR>0.){float r=stickR(vP),k=uR*1.12,w=fwidth(r);c=r<k?uHaft:mix(uInk,c,smoothstep(k+uR*.06,k+uR*.06+w,r));}
   gl_FragColor=vec4(c,1.);}`;
@@ -24,6 +26,9 @@ function drawnMat(col,edge,stick,haft){return new THREE.ShaderMaterial({uniforms
 function penMat(w,stick){return new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:w},uP0:{value:stick?stick.p0:new V3()},uD:{value:stick?stick.d:new V3(0,1,0)},uR:{value:stick?stick.R:0}},
   vertexShader:`uniform float uW;varying vec3 vP;void main(){vec3 p=position;vP=p;float w=uW*(.7+.45*sin(p.x*95.+p.y*61.)*sin(p.z*83.+p.y*37.)+.15*sin(p.y*210.));gl_Position=projectionMatrix*modelViewMatrix*vec4(p+normalize(normal)*w,1.);}`,
   fragmentShader:`varying vec3 vP;${STICK_GLSL}void main(){if(uR>0.&&stickR(vP)<uR*1.25)discard;gl_FragColor=vec4(.08,.06,.05,1.);}`});}
+/* the same shape in the outline's mask (12c, toolOutlinePass) */
+function gloveMaskMat(st){return new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{uP0:{value:st.p0},uD:{value:st.d},uR:{value:st.R}},vertexShader:`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec3 vP;${STICK_GLSL}void main(){if(stickR(vP)<uR*1.12&&dot(vP-uP0,uD)>uR*6.7)discard;gl_FragColor=vec4(0.,1.,0.,1.);}`});}
 const INK_PEN=penMat(.0055);
 const ARM_M=drawnMat('#2b221d');
 /* the stick in the model (prep.py prints these): a point on its axis, its direction, radius, and where along it the
@@ -42,10 +47,12 @@ function uhToolIdle(){const M=uhCamMatrix(_uhM),H=UH.d.clone().transformDirectio
 function fpHand(local,haft){const g=new THREE.Group();
   /* the stick's axis in the baked geometry's frame */
   const st={p0:UH.p0.clone().applyMatrix4(local),d:UH.d.clone().transformDirection(local),R:UH.R*new V3().setFromMatrixScale(local).x};
-  const glove=drawnMat('#fffdf3',.14,st,haft),ink=penMat(.0055,st);
-  FPH.tpl.traverse(o=>{if(!o.isMesh)return;const geo=o.geometry.clone().applyMatrix4(local);geo.computeVertexNormals();
-    g.add(new THREE.Mesh(geo,ink),new THREE.Mesh(geo,o.name==='UHArm'?ARM_M:glove));});
-  g.traverse(o=>{o.frustumCulled=false;});return g;}
+  const glove=drawnMat('#fffdf3',.14,st,haft),ink=penMat(.0055,st),mk=gloveMaskMat(st);
+  /* the model's own bit of right forearm (UHArm, and the lid on its cut end, below y .05) is left out: the hose comes out of the cuff itself */
+  FPH.tpl.traverse(o=>{if(!o.isMesh||o.name==='UHArm')return;const g0=o.geometry,P=g0.attributes.position,I=g0.index,ix=[],lid=i=>P.getX(i)>0&&P.getY(i)<.05;for(let i=0;i<I.count;i+=3){const a=I.getX(i),b=I.getX(i+1),c=I.getX(i+2);if(!(lid(a)&&lid(b)&&lid(c)))ix.push(a,b,c);}
+    const geo=g0.clone().setIndex(ix).applyMatrix4(local);geo.computeVertexNormals();
+    g.add(new THREE.Mesh(geo,ink),new THREE.Mesh(geo,glove));});
+  g.traverse(o=>{o.frustumCulled=false;if(o.material===glove)o.userData.maskH=mk;});return g;}
 function fpHandsAttach(){if(!FPH.tpl)return;
   const I=uhToolIdle();
   for(const[vm,K,haft]of[[typeof AXE!=='undefined'&&AXE.vm,typeof AXE_VM!=='undefined'&&AXE_VM,'#4f321e'],[typeof PICK!=='undefined'&&PICK.vm,typeof PICK_VM!=='undefined'&&PICK_VM,'#1d1612']]){
@@ -56,10 +63,10 @@ function fpHandsAttach(){if(!FPH.tpl)return;
     const h=fpHand(local,haft);h.userData.fpHand=1;h.userData.local=local;tool.add(h);FPH.done.add(vm);}}
 /* the arms: black rubber hoses from each wrist (the cut-off bottom of the model) back to a shoulder below the screen.
    They're out of view while the tool rests, and stretch cartoon-style to follow the hands through a swing */
-const UH_WRIST=[new V3(.15,.03,-.13),new V3(-.32,.0,.08)],UH_SHOULDER=[new V3(.2,-.34,.05),new V3(-.16,-.34,.05)];
+const UH_WRIST=[new V3(.155,.155,-.05),new V3(-.32,.0,.08)],UH_SHOULDER=[new V3(.2,-.34,.05),new V3(-.16,-.34,.05)];
 const INK_ARM=INK_PEN.clone();INK_ARM.uniforms.uW.value=.0034;
 const _ud=new V3(),_uc=new THREE.Matrix4();
-const FPA={arms:[],w:[new V3(),new V3()]};
+const FPA={r:.0155,arms:[],w:[new V3(),new V3()]};
 function fpArmsTick(held){
   const vm=held==='axe'&&typeof AXE!=='undefined'?AXE.vm:held==='pickaxe'&&typeof PICK!=='undefined'?PICK.vm:null;
   const h=vm&&vm.visible&&vm.children[0]&&vm.children[0].children.find(c=>c.userData.fpHand);
@@ -70,7 +77,7 @@ function fpArmsTick(held){
     /* one soft curve: out of the glove the way the forearm points (the model's own "down"), then easing to the shoulder below the
        screen, so the arm never folds back on itself or kinks at the cuff, whatever the hands are doing */
     const s=UH_SHOULDER[i],d=_ud.set(0,-1,0).transformDirection(h.userData.local);d.transformDirection(h.matrixWorld);d.transformDirection(_uc.copy(vmCam.matrixWorld).invert());
-    const dist=w.distanceTo(s),L=Math.min(.3,dist*.42),g=new THREE.TubeGeometry(new THREE.CubicBezierCurve3(w.clone().addScaledVector(d,-.008),w.clone().addScaledVector(d,L),s.clone().add(new V3(0,L*.5,-L*.35)),s),16,.011,8,false);
+    const dist=w.distanceTo(s),L=Math.min(.3,dist*.42),g=new THREE.TubeGeometry(new THREE.CubicBezierCurve3(w.clone().addScaledVector(d,-.008),w.clone().addScaledVector(d,L),s.clone().add(new V3(0,L*.5,-L*.35)),s),16,FPA.r,10,false);
     /* reshape the same tube every frame (same topology), instead of a new one each frame for the GPU to throw away */
     if(!a.geometry.attributes.position){a.geometry.dispose();a.geometry=g;a.children[0].geometry=g;return;}
     for(const k of['position','normal']){a.geometry.attributes[k].array.set(g.attributes[k].array);a.geometry.attributes[k].needsUpdate=true;}g.dispose();});}
@@ -82,8 +89,8 @@ function fpArmsTick(held){
 function vmParts(){const tool=[],hand=[];for(const g of vmCam.children){if(!g.visible)continue;if(typeof FPA!=='undefined'&&FPA.arms.includes(g)){g.traverse(o=>{if(o.isMesh)hand.push(o);});continue;}
     g.traverse(o=>{if(!o.isMesh||!o.visible)return;let h=false;for(let a=o;a;a=a.parent)if(a.userData.fpHand){h=true;break;}(h?hand:tool).push(o);});}return{tool,hand};}
 function vmRenderPass(mask){const{tool,hand}=vmParts(),swap=[],hid=[];
-  if(mask){for(const o of tool){if(o.userData.ink){hid.push(o);continue;}swap.push([o,o.material]);o.material=mask[0];}
-    for(const o of hand){if(o.material&&o.material.side===THREE.BackSide){hid.push(o);continue;}swap.push([o,o.material]);o.material=mask[1];}hid.forEach(o=>o.visible=false);}
+  if(mask){for(const o of tool){if(o.userData.ink){hid.push(o);continue;}swap.push([o,o.material]);o.material=o.userData.maskM||(o.parent&&o.parent.userData.smear?TO.mS:mask[0]);}
+    for(const o of hand){if(o.material&&o.material.side===THREE.BackSide){hid.push(o);continue;}swap.push([o,o.material]);o.material=o.userData.maskH||mask[1];}hid.forEach(o=>o.visible=false);}
   hand.forEach(o=>{if(o.visible){o.userData._v=1;o.visible=false;}});renderer.render(vmScene,vmCam);
   renderer.clearDepth();hand.forEach(o=>{if(o.userData._v){o.visible=true;delete o.userData._v;}});
   tool.forEach(o=>{if(o.visible){o.userData._t=1;o.visible=false;}});if(hand.length)renderer.render(vmScene,vmCam);tool.forEach(o=>{if(o.userData._t){o.visible=true;delete o.userData._t;}});
