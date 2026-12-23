@@ -5,7 +5,7 @@
    Units are the tool's own (an axe is .62 long): grip at the origin, +y along the handle to the head, +x the way the edge faces.
    K.raw(P,F,mat,o) is what every shape ends in: points, faces, and a crease angle (o.cr): edges sharper than that stay hard. A paint is {m: pattern (TM), c: colour, w: worn/polished 0..1, t: which piece, e: extra}.
    Each model is ONE mesh and one ink shell, shared by every copy (tkModel), all with the same two materials. */
-var TM={paint:0,wood:1,bark:2,leather:3,stone:4,steel:5,bronze:6,crystal:7,glow:8,rope:9,cloth:10,gold:11,enamel:12,glass:13,bone:14,rubber:15,carbon:16,rust:17,carpet:18,endwood:19,screen:20,liquid:21,skin:22,gauze:23,coral:24,pcb:25};
+var TM={paint:0,wood:1,bark:2,leather:3,stone:4,steel:5,bronze:6,crystal:7,glow:8,rope:9,cloth:10,gold:11,enamel:12,glass:13,bone:14,rubber:15,carbon:16,rust:17,carpet:18,endwood:19,screen:20,liquid:21,skin:22,gauze:23,coral:24,pcb:25,fur:26,mail:27};
 var TGL={U:{uGT:{value:0}},T:{},geo:new Map(),mat:null,ink:null};
 const tkP=(m,c,w=0,t=0,e=0)=>({m:TM[m],c,w,t,e});
 function tkKit(seed=7){
@@ -100,6 +100,8 @@ float tHt(int m,vec2 u,vec3 w,float t){
  if(m==18)return .0009*sin(u.x*900.)*sin(u.y*900.);
  if(m==23)return .0009*(abs(sin(u.x*620.))+abs(sin(u.y*620.)));
  if(m==24)return .0035*smoothstep(.35,.6,tn(w*130.));
+ if(m==26)return .0034*tn(vec3(w.x*115.,w.y*26.,w.z*115.));
+ if(m==27){vec2 q=u/.0125;float o=floor(q.y);q.x+=.5*mod(o,2.);return .0016*smoothstep(.16,.02,abs(length(fract(q)-.5)-.36));}
  return 0.;}
 vec3 tkCol(vec3 N,vec3 V){int m=int(vTm.x+.5);vec2 u=vTu;vec3 w=vTp,c=pow(vTc.rgb,vec3(2.2));float t=vTm.y/255.,e=vTm.z/255.,k=clamp(vTw,0.,1.);tRo=.6;tEn=0.;tEm=vec3(0.);
  float fr=1.-clamp(abs(dot(N,V)),0.,1.),n=tf(w*38.+t*13.),fw=max(length(fwidth(w)),1e-6),fine=1.-smoothstep(.0012,.006,fw);
@@ -131,6 +133,8 @@ vec3 tkCol(vec3 N,vec3 V){int m=int(vTm.x+.5);vec2 u=vTu;vec3 w=vTp,c=pow(vTc.rg
  else if(m==23){float a=abs(sin(u.x*620.))*abs(sin(u.y*620.));c*=mix(.94,.80+.26*a,fine);c*=.94+.12*n;tRo=.96;}
  else if(m==24){float a=smoothstep(.35,.6,tn(w*130.));c*=mix(.52,1.1,a)*(.85+.3*n);tRo=.85;}
  else if(m==25){vec2 q=u*90.;vec2 i=floor(q),f=fract(q);float h=th1(vec3(i,t*7.));float l=h>.5?step(abs(f.y-.5),.12):step(abs(f.x-.5),.12);float d=step(length(f-.5),.24)*step(.72,h);vec3 g=vec3(.80,.52,.16);c*=.9+.2*n;c=mix(c,c*2.2,l*fine*.8);c=mix(c,g,d*fine);tRo=.35;}
+ else if(m==26){/* fur: strands lying down in clumps; e: how spotted */vec3 q=vec3(w.x*115.+2.5*tn(w*13.),w.y*26.,w.z*115.);float a=mix(.5,.62*tn(q)+.38*tn(q*2.3+7.),mix(.45,1.,fine)),l=fract(w.y*19.+1.7*tn(w*vec3(46.,5.,46.)));c*=.52+.86*a;c*=mix(.70,1.08,smoothstep(0.,.40,l));if(e>.01){float v=tn(w*31.+3.);c=mix(c,c*vec3(.30,.22,.17),smoothstep(.64,.69,v)*e);c=mix(c,c*vec3(1.9,1.6,1.3),smoothstep(.76,.80,v)*e);}c*=1.+.5*fr*fr;tRo=.95;}
+ else if(m==27){vec2 q=u/.0125;float o=floor(q.y);q.x+=.5*mod(o,2.);float d=length(fract(q)-.5),g=mix(.45,smoothstep(.16,.05,abs(d-.36)),1.-smoothstep(.002,.008,fw));c*=mix(.20,1.25,g);tRo=.34;tEn=g*.85;}
  c*=mix(.42,1.,vTc.a);
  /* metal and anything shiny: a made-up sky above and ground below, seen in the surface (nothing to load, and the same in the hand, in the menu and outdoors) */
  if(tEn>.01){vec3 r=reflect(-V,N);float y=r.y+.22*r.x,b=.30+1.30*smoothstep(-.12,.62,y)-.55*smoothstep(.62,.80,y)+.75*smoothstep(.80,.96,y)+.26*smoothstep(-.35,-.85,y);b=mix(b,1.,.12);c=mix(c,c*b*1.12+vec3(.10)*max(0.,b-1.25),tEn);}
@@ -143,7 +147,7 @@ function tkMat(wv=0){const MS=TGL.mats||(TGL.mats=[]);if(MS[wv])return MS[wv];co
   m.onBeforeCompile=sh=>{sh.uniforms.uGT=TGL.U.uGT;
     sh.vertexShader='attribute vec4 aTc,aTm;attribute vec2 aTu;attribute float aTw;flat varying vec4 vTm;varying vec4 vTc;varying vec2 vTu;varying vec3 vTp;varying float vTw;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTc=aTc;vTm=aTm;vTu=aTu;vTp=position;vTw=aTw;'+(wv?'\n{vec3 p=transformed;'+TK_WV[wv]+'transformed=p;}':''));if(wv)sh.vertexShader='uniform float uGT;\n'+sh.vertexShader;
     sh.fragmentShader=TK_FS+'\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=.6;')
-      .replace('#include <normal_fragment_maps>',`{int bi=int(vTm.x+.5);vec3 wx=dFdx(vTp),wy=dFdy(vTp);float px=length(wx)+length(wy);float fd=1.-smoothstep(.0030,.0120,px);if(fd>.01&&(bi==1||bi==2||bi==3||bi==4||bi==6||bi==9||bi==10||bi==14||bi==17||bi==18||bi==23||bi==24)){vec2 ux=dFdx(vTu),uy=dFdy(vTu);float tt=vTm.y/255.,h0=tHt(bi,vTu,vTp,tt),hx=tHt(bi,vTu+ux,vTp+wx,tt)-h0,hy=tHt(bi,vTu+uy,vTp+wy,tt)-h0;vec3 p1=-dFdx(vViewPosition),p2=-dFdy(vViewPosition);float sc=(length(p1)+length(p2))/max(px,1e-9);vec3 r1=cross(p2,normal),r2=cross(normal,p1);float dt=dot(p1,r1),ad=abs(dt);if(ad>1e-14)normal=normalize(ad*normal-(r1*hx+r2*hy)*sign(dt)*fd*sc);}
+      .replace('#include <normal_fragment_maps>',`{int bi=int(vTm.x+.5);vec3 wx=dFdx(vTp),wy=dFdy(vTp);float px=length(wx)+length(wy);float fd=1.-smoothstep(.0030,.0120,px);if(fd>.01&&(bi==1||bi==2||bi==3||bi==4||bi==6||bi==9||bi==10||bi==14||bi==17||bi==18||bi==23||bi==24||bi>=26)){vec2 ux=dFdx(vTu),uy=dFdy(vTu);float tt=vTm.y/255.,h0=tHt(bi,vTu,vTp,tt),hx=tHt(bi,vTu+ux,vTp+wx,tt)-h0,hy=tHt(bi,vTu+uy,vTp+wy,tt)-h0;vec3 p1=-dFdx(vViewPosition),p2=-dFdy(vViewPosition);float sc=(length(p1)+length(p2))/max(px,1e-9);vec3 r1=cross(p2,normal),r2=cross(normal,p1);float dt=dot(p1,r1),ad=abs(dt);if(ad>1e-14)normal=normalize(ad*normal-(r1*hx+r2*hy)*sign(dt)*fd*sc);}
         diffuseColor.rgb*=tkCol(normal,normalize(vViewPosition));roughnessFactor=tRo;}`)
       .replace('#include <emissivemap_fragment>','').replace('#include <lights_physical_fragment>','totalEmissiveRadiance+=tEm+diffuseColor.rgb*vec3(.13,.105,.075);\n#include <lights_physical_fragment>');};
   {let h=0;for(let i=0;i<TK_FS.length;i++)h=(h*31+TK_FS.charCodeAt(i))|0;m.customProgramCacheKey=()=>'tk'+wv+'_'+h;}return m;}

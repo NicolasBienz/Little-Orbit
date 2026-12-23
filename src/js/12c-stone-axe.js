@@ -272,7 +272,7 @@ function craftAxe(done,kind='axe'){const NAME=kind[0].toUpperCase()+kind.slice(1
     if(t>=T.stone[0]){stone.visible=true;const k=Math.min(1,(t-T.stone[0])/(T.stone[1]-T.stone[0])),e=easeOut(k);
       stone.position.copy(s0).add(_v7.set(.012+.33*(1-e),.05*(1-e),.22*(1-e)*(1-e)));stone.rotation.set(0,(1-e)*2.4,(1-e)*.8);
       if(k>=1&&!clack){clack=1;tone(900,500,.06,'square',.06);noise(.05,2500,1,.2,'highpass');}
-      if(t<T.stone[1])msg('Seating the stone in the split…');}
+      if(t<T.stone[1])msg('Seating the stone…');}
     /* 3. the rope wraps on, loose at first */
     const kw=Math.max(0,Math.min(1,(t-T.wrap[0])/(T.wrap[1]-T.wrap[0]))),ew=kw<.08?kw*kw/.16:kw>.92?1-(1-kw)*(1-kw)/.16:kw;
     const loose=t<T.cinch[0]?1.13:1;

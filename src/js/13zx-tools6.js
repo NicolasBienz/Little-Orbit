@@ -63,7 +63,7 @@ const SC={axe:LH_SC,pickaxe:LH_SC,hammer:1.5,hoe:1.25,spear:1.1};
 boardMake=function(rec){return tkBoard(rec,force&&force.hoverboard||tkLook('hoverboard'));};
 
 /* ---- pictures: drawn from the model by the Diary's little camera (12t), kept as long as the page is open ---- */
-const PIC={},CLOSE={spear:.60,hoe:.80},VIEW={axe:[.45,-.72],pickaxe:[.35,-.52],hammer:[.50,-.72],hoe:[.75,-.72],spear:[.30,-.80],hoverboard:[.72,0,.62]};
+const PIC={},CLOSE={spear:.60,hoe:.80},VIEW={axe:[.45,-.72],pickaxe:[.35,-.52],hammer:[.50,-.72],hoe:[.75,-.72],spear:[.30,-.80],hoverboard:[.72,0,.62],gear:[.55,0,.42]};
 const snap=(t,id)=>{const[yaw,roll,pitch]=VIEW[t],D=tkOf(t,id),src=t==='hoverboard'?tkModel(t,id,(D.inkW||2.3)*1.2):tkModel(t,id,t==='spear'?2.4:1.7);const cv=diaryShot(src,{yaw,roll,pitch:pitch??.14});if(!cv)return null;const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d'),k=240*(CLOSE[t]||1);x.imageSmoothingQuality='high';/* long thin ones come closer: the end of the handle runs out of the picture */x.drawImage(cv,248-k,8,k,k,0,0,160,160);return c;};
 window.tkSnap=snap;
 window.tkPic=(t,id)=>{const k=t+':'+id;if(PIC[k]==null){let c=null;try{c=snap(t,id);}catch(e){console.warn('tool picture',k,e);}PIC[k]=c?c.toDataURL('image/webp',.9):'';}return PIC[k];};
@@ -76,6 +76,9 @@ window.tkIcon=(t,id)=>{id=tkValid(t,id)?id:tkLook(t);const first=id===TGL.T[t][0
 for(const t of LOOKS)Object.defineProperty(ICON,t,{configurable:true,enumerable:true,get:()=>tkIcon(t),set(){}});
 Object.defineProperty(ITEM_BY.hoverboard,'icon',{configurable:true,enumerable:true,get(){const id=tkLook('hoverboard');return id===TGL.T.hoverboard[0].id?imgUri('ic_hoverboard'):tkPic('hoverboard',id);},set(){}});
 
+/* the computer and the fabricator were emojis too */
+for(const k of['computer','fabricator'])ICON[k]=`<img class="icf" src="${imgUri('ic_'+k)}" alt="" draggable="false">`;
+
 /* ---- choosing ---- */
 window.tkSet=(t,id)=>{const D=tkValid(t,id)&&tkOf(t,id);if(!D||!tkOpen(D)||tkLook(t)===id)return false;(profile.toolLook=profile.toolLook||{})[t]=id;saveProfile();
   if(DY.pics)for(const k in DY.pics)if(k.endsWith(':'+t))delete DY.pics[k];
@@ -84,7 +87,7 @@ window.tkSet=(t,id)=>{const D=tkValid(t,id)&&tkOf(t,id);if(!D||!tkOpen(D)||tkLoo
 $('invItemCraft').insertAdjacentHTML('beforebegin','<div id="tkRow" role="radiogroup" aria-label="Style" hidden></div>');
 const row=$('tkRow'),owned=t=>(profile.res[t]||0)>0||t==='hoverboard'&&!!BOARD.ride;
 window.tkLooksRow=()=>{const t=IVP.k,on=!!t&&LOOKS.includes(t)&&owned(t);row.hidden=!on;$('invItem').classList.toggle('tkOn',on);if(!on){row.innerHTML='';return;}const w=tkLook(t);row.style.setProperty('--n',Math.ceil(TGL.T[t].length/2));
-  row.innerHTML=TGL.T[t].map(D=>{const o=tkOpen(D),k=t+':'+D.id;return`<button role="radio" data-look="${D.id}" aria-checked="${D.id===w}" class="${o?'':'no'}" ${o?'':'aria-disabled="true"'} title="${esc(D.name)}${o?'':' · '+esc(worldName(D.from))}" aria-label="${esc(D.name)}${o?'':' ('+esc(worldName(D.from))+')'}"><img data-tk="${k}" src="${want(t,D.id)}" alt="" draggable="false">${o?'':`<small>${esc(worldName(D.from))}</small>`}</button>`;}).join('');};
+  row.innerHTML=TGL.T[t].map(D=>{const o=tkOpen(D),k=t+':'+D.id;return`<button role="radio" data-look="${D.id}" aria-checked="${D.id===w}" class="${o?'':'no'}" ${o?'':'aria-disabled="true"'} title="${esc(D.name)}${o?'':' · '+esc(worldName(D.from))}" aria-label="${esc(D.name)}${o?'':' ('+esc(worldName(D.from))+')'}"><img data-tk="${k}" src="${want(t,D.id)}" alt="" draggable="false">${o?'':`<small>${esc(worldName(D.from).replace('Intergalactic ',''))}</small>`}</button>`;}).join('');};
 row.addEventListener('click',e=>{const b=e.target.closest('[data-look]'),t=IVP.k;if(!b||!t||b.classList.contains('no'))return;if(!tkSet(t,b.dataset.look))return;sfx('pick');row.querySelectorAll('button').forEach(q=>q.setAttribute('aria-checked',String(q===b)));renderInv();ivpModel(t);});
 {const f0=craftFill;craftFill=function(c){f0(c);const s=c?c.id+owned(c.id)+tkSig():'';if(row.dataset.s!==s||!c){row.dataset.s=s;tkLooksRow();}};}
 const tkSig=()=>IVP.k&&LOOKS.includes(IVP.k)?tkLook(IVP.k)+TGL.T[IVP.k].filter(tkOpen).length:'';
