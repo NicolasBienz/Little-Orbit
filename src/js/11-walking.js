@@ -78,7 +78,7 @@ function fpCross(p0,p1,y){if(fillCross(p0,p1,y))return true;for(const[id,F]of LF
    so slanted and round things aren't boxes). Not counted: ink shells, glows, glass-thin or invisible helpers. Measured once per kind and shape
    (length of a stretched sofa, size...; again once its model has loaded), and nothing but what you see: your body adds .2 m */
 const HULL_NO=new Set(['pdirt','prock','pbrick','xhwy','xhwyramp','rkpark','cpark','ssafe','gtele','grunes','cspring','xledarch','flowers','wplant','stick','pebble','ctower','clight','cspot','fwpipe']),   /* walked on or through */
-  HULL_R={wreck:.6,pine:.26,apple:.24,ntree:.16,palm:.28,wheat:.45,sunflower:.45,carrot:.4,corn:.45,pumpkin:.5,cboard:.33};   /* only the trunk, the thick of the crop, the post: metres round the middle */
+  HULL_R={wreck:.6,pine:.26,apple:.24,ntree:.16,palm:.28,wheat:.45,sunflower:.45,carrot:.4,corn:.45,pumpkin:.5,cboard:.33,cow:.52,bull:.58,turkey:.38,beehive:.42};   /* only the trunk, the thick of the crop, the post: metres round the middle */
 const HULL_D=[...Array(16)].map((_,i)=>[Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)]);var HULLS=new Map();
 function itemHull(o,it){let n=0;o.traverse(m=>{if(m.isMesh)n++;});const U=o.userData,sig=[it.type,it.len||0,it.off||0,it.sz||1,it.pk||0,it.bw||0,it.bl||0,it.lot?1:0,n].join('|');if(U.hull&&U.hullSig===sig)return U.hull;U.hullSig=sig;let H=HULLS.get(sig);
   if(!H){o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert(),s=new Float64Array(16).fill(-1e9),M=new THREE.Matrix4(),I=new THREE.Matrix4(),v=new V3();let any=false;
