@@ -1,0 +1,6 @@
+/* JS time a frame at several places, drawing left out; and what takes it */
+(()=>{const RT=()=>new Event('x').timeStamp;const out=[];if(!fp)enterFP(bolP('plaza',-2,8));fp.tp=true;const NM={bolPeopleTick:0,bolZooTick:0,bolRides:0,bolCull:0,bolSound:0,wildTick:0,bolPuffs:0,bolJobTick:0,bolReach:0,updateBpTip:0,lightTick:0,updateCamera:0,avatarUpdate:0,fpStep:0,orbTick:0,renderMap:0,grassTick:0,pplAll:0,pplDraw:0,pplStep:0,hzItems:0,farBlurTick:0,updateSky:0,bolFire:0,skyUpdate:0,bolLamps:0};
+const W=window.__W=window.__W||{};
+for(const n in NM){try{const f=eval(n);if(typeof f!=='function'||f.__w)continue;const g=function(...a){const t=RT();const r=f.apply(this,a);NM[n]+=RT()-t;return r;};g.__w=1;eval(n+'=g');W[n]=f;}catch(e){}}
+renderer.render=()=>{};for(const[s,x,z]of[['plaza',2,8],['food',0,2],['hotel',0,16],['store',0,0],['zoo',0,11],['park',0,17]]){PUT(bolP(s,x,z).multiplyScalar(R+.05),0);STEP(20,.0167);for(const n in NM)NM[n]=0;const a=RT();for(let i=0;i<60;i++)STEP(1,.0167);const T=(RT()-a)/60;out.push(s+' '+T.toFixed(2)+' ms: '+Object.entries(NM).filter(q=>q[1]/60>.08).sort((a,b)=>b[1]-a[1]).map(q=>q[0]+' '+(q[1]/60).toFixed(2)).join(', '));}
+for(const n in W){try{eval(n+'=W[n]');}catch(e){}}return out.join('\n');})()

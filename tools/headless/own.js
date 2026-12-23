@@ -1,0 +1,7 @@
+/* OWN(name): the player's own view as the game draws it; SHEET(cols,w,h) starts a sheet, SOUT() gives it back */
+(()=>{window.SHEET=(cols,rows,w=640,h=420)=>{const cv=document.createElement('canvas');cv.width=w*cols;cv.height=h*rows;window.__S={cv,x:cv.getContext('2d'),n:0,cols,w,h};};
+window.PUTC=(c,name)=>{const S=__S,X=(S.n%S.cols)*S.w,Y=Math.floor(S.n/S.cols)*S.h;S.x.drawImage(c,X,Y,S.w,S.h);S.x.fillStyle='#fff';S.x.strokeStyle='#000';S.x.lineWidth=3;S.x.font='bold 14px sans-serif';S.x.strokeText(name,X+6,Y+17);S.x.fillText(name,X+6,Y+17);S.n++;};
+window.OWN=(name)=>{const{w,h}=__S;camera.aspect=w/h;camera.fov=70;camera.updateProjectionMatrix();renderer.setPixelRatio(1);renderer.setSize(w,h,false);composer.setPixelRatio(1);composer.setSize(w,h);renderer.render=__rr;try{STEP(1,.016);}catch(e){console.error(e);}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(renderer.domElement,0,0);renderer.render=()=>{};PUTC(c,name);};
+window.EXT=(e,t,name,fov=60)=>PUTC(W3(e,t,__S.w,__S.h,fov,{av:1}),name);
+window.SOUT=()=>__S.cv.toDataURL('image/jpeg',.88);
+window.PUT=(p,d=1.0,f)=>{const u=p.clone().normalize();fp.p.copy(u);const g=f?f.clone():basisAt(u)[0].clone();g.addScaledVector(u,-g.dot(u)).normalize();fp.p.multiplyScalar(R).addScaledVector(g,d).normalize();fp.y=p.length()-R;fp.f.copy(g).multiplyScalar(-1);fp.vy=0;fp.pitch=0;lastP.copy(fp.p);};return 'ok';})()

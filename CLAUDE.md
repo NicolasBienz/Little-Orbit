@@ -315,6 +315,20 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   · 13m7 what you can do (E: `atlReach`/`atlUse`): 12 chests, pearls, the Heart (heal + buff), holding on to turtles, mantas, dolphins, sunfish and whales (`ATL.ride`), sounds
   (`sounds/atl-*`, tools/atlantis/voices.py), the map under water. The water shot is a straight jet of bubbles under water (`wgWet`, 12y). `swimV()` (11): Shift swims faster.
   Test helpers: tools/headless (atlin.sh, atl0.js, gfilm.js, fight.js…).
+- 13n* Bolon (story world 'bolon', R 80, `live`, `st.bolV`): a fried plantain ball with cheese and crackling. Nothing about its people is saved; `profile.bolM[id]` {st 0 not met, 1 on trial, 2 licensed, n, done},
+  `profile.bolR` (rides ridden). `BOL` holds it all; places `BOL_AT` {c degrees from the plaza, a azimuth, r}: plaza, food, hotel, store, zoo, park; `bolP(id,x,z)` = a direction in a place's own metres, `bolXZ` back,
+  roads `BOL_RD`, landmarks `BOL_EGG/BOL_BITE/BOL_POND` (coffee, `uCof` in 03). `bolRaw` → [height, paving, cheese, green] in a cube (`cubeField4`, shared by JS and the planet's own material `bolGround()`).
+  Everything is made during the flight there (`bolWork(ms)`), a step at a time.
+  · 13n1 the building kit (reusable for any world): `BM` patterns, `bm(pattern,colour)`, `bkMat()`/`bkGlass()`, signs `BK_ART.push([name,w,h,draw])` on one 2048×4096 picture (`K.sg(name,w)`), `bkExt(K,C)`: walls with
+    openings `K.pw`, windows with furnished rooms, awnings, rails, lamps, plants, chairs... Extend it by wrapping `bkExt`. Things are bent onto the ball (`K.V`), so cut long pieces to 2.3 m.
+  · 13n2 town (`bolMake(place,x,z,yaw,opts,f(K,C))` draws a structure twice, full and plain; `K.spot(kind,x,y,z,yaw)` → `BOL.spots[place]`), 13n3 zoo (`CRIT` animals, one instanced mesh per kind, parts turned in the
+    shader), 13n4 park (`RIDES`: seats are Object3Ds, `R.move(dt,t)`), 13n7 the wild (`WILD` kinds, instanced, `wildTick` streams the near ones; `wildSet` one-off landmarks).
+  · 13n5 people: `PPL` one instanced mesh in two levels of detail, poses in JS (`pplPose`), numbers through a float texture (`uPT`, row `aRow`); `NAV` grids per place; what they do = generator scripts (`bolDay`, `gLine`,
+    `gSit`, `gRide`...); `bolClock()` [0 sunrise .5 sunset, day]; the chiva brings 50 visitors at sunrise and takes them home in the evening; staff `bolStaff`, managers `MGR_DEF/MGR`.
+  · 13n6 what you do: `bolReach`/`bolUse` (E), rides and seats `BOL.ride`, shifts `BJOBS` (carry a thing three times) → licence → items with `x.lic` (`bolLic`), dialogs with answers `bolSay(id,lines,[[text,fn]])`.
+  · 13n8 the licensed items for your own planets (`BG_ITEMS`, shapes `MGB`, `mgGeo` cache; icons are pictures `images/ic_*`). 13n9 sounds (`bolLoop`, `bolShot`), tunes written as text played on sampled piano/organ
+    (`TUNE`, `tunePlay`), fireworks after dark. Sounds come from tools/bolon/sounds.py.
+  Test helpers: tools/headless (bolin.sh, bol0.js, ptime.js `BTIME(c)`, own.js `OWN/SHEET/SOUT`, flb.js a real flight, wk.js walks).
 - 13i the Red Monster, the Maze's boss (`models/redboss.glb` from blender/red_monster, see its README): his hall `st.mzBoss` (set in
   `mazeNew` a quarter of the way round from the landing; `mzCarve` leaves its cells out of the walk, opens it with two doors `MZ.doors`
   ([0] faces the landing, he faces it); walls and pillars `mzWallH` = `BOSS_WALL` 31 m, taller than him; `mazePen(d,rad,y)` checks each

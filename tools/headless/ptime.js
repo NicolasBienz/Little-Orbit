@@ -1,0 +1,2 @@
+/* BTIME(c): set the plaza's clock to c (0 sunrise, .5 sunset) and let the day run up to there; PEOPLE(at): who's there */
+(()=>{window.BTIME=c=>{renderer.render=()=>{};const q=bolClock()[0];profile.skyT=(profile.skyT||0)+((c-q+1)%1)*dayLen();BOL.visDay=null;let n=0;while((BOL.warm||n<3)&&n<900){STEP(1,.05);n++;}skyUpdate();return bolClock()[0].toFixed(3)+' after '+n;};window.PEOPLE=at=>PPL.L.filter(N=>N.on&&N.at===at);return 'ok';})()

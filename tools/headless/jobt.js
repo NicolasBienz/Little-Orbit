@@ -1,0 +1,3 @@
+/* where Bolon's making time goes: run the job alone, timing every step */
+(()=>{const RT=()=>new Event('x').timeStamp;const out=[];if(BOL.done)return 'already done';BOL.job=null;const seg=(n,f)=>{const a=RT();const g=f();let mx=0,k=0;if(g&&g.next){for(;;){const b=RT();const r=g.next();const d=RT()-b;mx=Math.max(mx,d);k++;if(r.done)break;}}out.push(n+' '+(RT()-a).toFixed(0)+' ms, longest step '+mx.toFixed(0)+' of '+k);};
+seg('field',()=>bolField().fill());seg('texture',()=>{bolField().texture();});seg('n3',()=>{mineN3();});seg('atlas',()=>{bkAtlas();});seg('plaza',bolPlaza);seg('food',bolFood);seg('hotel',bolHotel);seg('store',bolStore);seg('zoo',bolZoo);seg('park',bolPark);seg('wild',bolWild);seg('people',bolPeople);BOL.done=true;return out.join('\n');})()
