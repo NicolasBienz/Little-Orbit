@@ -140,7 +140,7 @@ vec3 ctSway(vec3 p,float loose){float y=max(p.y,0.),h=y*y*.072,a=CTA.y*6.283,t=u
 `,CT_F=`
 varying float vFd;
 /* swapping one detail for the next: a sieve that lets through more and more of the new one and less of the old. near: leaves right in front of the lens thin out */
-void ctFade(float near){float z=1./gl_FragCoord.w,k=near>0.?clamp((z-near*.4)/(near*.6),0.,1.):1.;if(vFd>.999&&k>.999)return;float b=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(vFd>0.?b>vFd*k:(b<=-vFd||b>k))discard;}
+void ctFade(float near){float z=1./gl_FragCoord.w,k=near>0.&&!isOrthographic?clamp((z-near*.4)/(near*.6),0.,1.):1.;if(vFd>.999&&k>.999)return;float b=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(vFd>0.?b>vFd*k:(b<=-vFd||b>k))discard;}
 `,CT_N=`
 float ctH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float ctN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(ctH(i),ctH(i+vec3(1,0,0)),f.x),mix(ctH(i+vec3(0,1,0)),ctH(i+vec3(1,1,0)),f.x),f.y),mix(mix(ctH(i+vec3(0,0,1)),ctH(i+vec3(1,0,1)),f.x),mix(ctH(i+vec3(0,1,1)),ctH(i+vec3(1,1,1)),f.x),f.y),f.z);}
