@@ -14,7 +14,7 @@ var PROF_BG_URL={},PROF_BG_THUMB={};
 function profBgId(b){return PROF_BGS.some(q=>q[0]===b)?b:'home';}
 function profBgUrl(b){b=profBgId(b);return PROF_BG_URL[b]||(PROF_BG_URL[b]=portPaint(b,960,400).toDataURL('image/jpeg',.88));}
 function profBgThumb(b){b=profBgId(b);return PROF_BG_THUMB[b]||(PROF_BG_THUMB[b]=portPaint(b,144,64).toDataURL('image/jpeg',.85));}
-function profToolIcon(k){return ICON[k]||'🧰';}
+function profToolIcon(k,look){return look?tkIcon(k,look):ICON[k]||'🧰';}
 function profCard(){return profile.card||(profile.card={bg:'home',tool:null,pin:null});}
 function profOwns(k){return (profile.res[k]||0)>0;}
 /* the tool you've chosen to hold, while you still own it */
@@ -92,7 +92,7 @@ function profRender(el,P){el.classList.add('pf');const mine=!!P.me,c=profCard(),
       <div class="pfCard" style="background-image:url(${profBgUrl(P.bg)})"><div class="pf3dHost"></div>
         <div class="pfInfo"><div class="pfHead"><span class="pfLv" title="Level ${P.lv}">${lvR}</span><div><b class="pfName"></b><small>Level ${P.lv}${P.rkl?` · 🚀 rocket level ${P.rkl}`:''}</small></div></div>
           <div class="pfStyles">${profStyleChips(P)}</div>
-          ${tool?`<div class="pfHold">${profToolIcon(tool)} Holding: ${PROF_TOOL_NAME[tool]}</div>`:''}
+          ${tool?`<div class="pfHold">${profToolIcon(tool,P.tl)} Holding: ${PROF_TOOL_NAME[tool]}</div>`:''}
           ${pin?`<div class="pfPin"><i>${pin.icon}</i><div><small>Pinned achievement</small><b>${esc(pin.name)}</b>${pin.desc?`<span>${esc(pin.desc)}</span>`:''}</div></div>`:mine?'<div class="pfPin empty">📌 Pin an achievement in the Achievements tab to show it here</div>':''}</div></div>
       ${mine?`<div class="pfEdit"><div class="pfRow"><span>Background</span><div class="pfBgs">${PROF_BGS.map(([id,nm])=>`<button data-pbg="${id}" aria-pressed="${profBgId(c.bg)===id}" title="${nm}"><img src="${profBgThumb(id)}" alt=""><small>${nm}</small></button>`).join('')}</div></div>
         <div class="pfRow"><span>Holding</span><div class="pfTools"><button data-ptool="" aria-pressed="${!profTool()}">Nothing</button>${PROF_TOOLS.filter(profOwns).map(k=>`<button data-ptool="${k}" aria-pressed="${profTool()===k}">${profToolIcon(k)} ${PROF_TOOL_NAME[k]}</button>`).join('')}${PROF_TOOLS.some(profOwns)?'':'<span class="pfNone">Craft or find a tool to hold one here</span>'}</div></div>
