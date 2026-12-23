@@ -152,7 +152,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - Cartoon wood furniture: `blender/table` (wood_tex.py paints the grain), `blender/chair`, `blender/bed` (both use
   `blender/woodkit.py`), loaded by `woodModel(name, g, {mesh: colour|material})` in 02 (shared grain texture, tint, ink shell).
   The Log cabin wall ('log' style) is built from cartoon logs (`blender/logs_cartoon`, `LOGC` in 12b, with an ink shell);
-  the Log wall, log floors, stairs and bridges keep the realistic logs (`LOGM`). Chairs can be sat on (`sofaSeatAt`, `CHAIR_SIT_Y`). Selected things' popup/buttons close when the camera moves (`popCamCheck`)
+  log floors, stairs and bridges (the Log wall is gone; old ones became Log cabin) keep the realistic logs (`LOGM`). Chairs can be sat on (`sofaSeatAt`, `CHAIR_SIT_Y`). Selected things' popup/buttons close when the camera moves (`popCamCheck`)
 - 12u hoverboard (ride with E, `BOARD`; Space jumps once `boardJump`/`BOARD.jy`; quiet hover hum `boardHum`/`boardHumTick`; hzItems never hides the ridden board;
   crafted, not bought: `craftOnly`, recipe needs chips 3 + iron 4 and skill 'hb' (tree 'hover' with `between:['g1','c1']`, node `prevAny`: open from Magic or Cartoon)) · 12v farm auto-sell, stack sizes (`stackTxt`, `stackCls`, 1T max)
 - 12v2 crops (its header explains the data): plants from `blender/crops/make_crops.py` (kit `plantkit.py`, numpy; `sh blender/crops/build.sh [name,...]` → `models/crop_*.glb`: 4 stages × 2 variants × 3 details, `f…` = the harvested part),
@@ -179,7 +179,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   WASD walk camera-relative (`lotCamWalk`; never click to walk, the user's rule), left click uses what's under the pointer (`aimCenter`); walls cut on the near side (`viewMode` 'up' + `wallCutStep`), upper storeys/ceilings hide. Stepping on or off a lot counts
   after `LOT_WAIT` 3 s (the user's rule) and the heading is kept across the switch, or S walked you back and forth over the edge. On/off: button `#lotB`, L, Settings (`SET.lotcam`). `lotCamLeave` restores everything and relocks.
   For future enemies: `playerIgnored()` is true after `ZEN_IGNORE_DELAY` (5) seconds of meditating, false once the menu closes
-- 12y water shot: right click while walking (hold = keep firing; on the rocket it still opens storage). The hand is the user's `point` glove (`PSG`, 13j) as a
+- 12y water shot: left click with an empty hotbar slot (hold = keep firing; on the rocket it opens storage; on Bolon's ground 13n9b breaks off a snack). The hand is the user's `point` glove (`PSG`, 13j) as a
   finger gun: first person `wgVM`/`wgPose` (cel shaded `gunGlove`, rubber-hose arm, the thumb drops like a hammer via `uTh`, kick about the wrist, `WGUN_AT`);
   third person and other players `littleGun(T,st)` from littleHeld with `st.gun` {k raised, kick, pitch} (his own right glove hidden by `uGun`), the drops leave
   from the fingertip (`wgTipTP`). Each shot kicks; cel-shaded water blobs (`waterBlob`) arc to the crosshair and splash (`wgSplash`). Held tools hide while it's out.
@@ -480,6 +480,17 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
   At boot (14) Play takes you to your own planet: Provisional Home, or New Home once `profile.homeBoom` (the user wants Play to go to the player's planet, not the last world).
   Worlds with no water (the market planet) give the title rocket a spot a quarter round from the parked rocket (`startIntro`).
+
+## Controls and rules added later (each file's header explains it)
+
+- Controls (the user's rules, 06c): right click = Interact, sent as the key event 'Use' (`fpInteract('key')`); wherever these notes say E for using something it's that. E opens the crafting menu alone (`openCraft`, body class `craftonly`), I the whole inventory.
+  In texts write `<kbd class="rc" aria-label="Right click"></kbd>` (a drawn mouse), never "E" or "press".
+- 05b costs: Log cabin wall 10 wood a piece, a lot 10 stone a square; given back when removed. 13p landing: you arrive inside the rocket while the world is built ("Checking if O2 levels are safe"), never a white screen.
+- 12z6 splash (size by drop height). In lots' raised view the map stays still and the arrow turns (`mapUp`, 08); the wheel zooms the inventory's map. `FARW`/`farWalls` (04) = the view with the two far sides of a building up.
+- 12q7 `foodFill(id,v)`: everything eaten goes through it. The same food 5 times in a row fills 25% less, up to 5 levels, multiplied (the user's rule); other food ends it.
+- 13z2 leaving Provisional Home: until you've been to New Home (`homeLeft`) `worldRow` lets you fly nowhere else and the rocket's screens show one big button (`leaveState/leaveGo`), which opens the planet scanner `#scanScr` (`SCN`).
+  It shows the real planet (`makeNewHome` → `createNewHome({state})`), revealed line by line over a hologram. `WORLD_SKILL` = the badge of the skill on a world's card (the store has the community one, your own planets none).
+  Cards carry stats only: the user writes the descriptions (`WORLD_DESC`, 14).
 
 ## Music
 

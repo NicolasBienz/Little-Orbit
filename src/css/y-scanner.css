@@ -38,3 +38,4 @@
 #leaveB{display:flex;align-items:center;justify-content:center;gap:16px;width:100%;margin:4px 0 16px;padding:18px;font:700 30px Fredoka,system-ui,sans-serif;color:#081426;background:#ffc02e;border:4px solid #081426;border-radius:24px;box-shadow:0 0 0 3px #ffe9a8,0 7px 0 3px #a8680e;cursor:pointer}
 #leaveB:hover:not(:disabled){filter:brightness(1.07)}#leaveB:active:not(:disabled){transform:translateY(5px);box-shadow:0 0 0 3px #ffe9a8}#leaveB:disabled{background:#7d8794;box-shadow:0 0 0 3px #a9b4c2,0 7px 0 3px #3c4654;cursor:default}#leaveB[hidden]{display:none}#leaveB small{display:block;font-size:16px;font-weight:600;opacity:.75}
 .sw{position:relative}.sw .wSkill{position:absolute;right:8px;top:8px;width:54px;height:54px}.sw .t{padding-right:56px}.sw.big .t,.sw.home .t{padding-right:0}.sw.lock .wSkill{filter:saturate(.45)}
+#scanScr .scGl canvas{filter:brightness(1.32) saturate(1.06)}
