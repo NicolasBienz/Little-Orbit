@@ -25,54 +25,10 @@ function spartaNew(){const size=500,R0=size/2,keepR=R;
       for(let i=0;i<m;i++){const d=d0.clone().addScaledVector(e1,(Math.random()-.5)*14/R0).addScaledVector(e2,(Math.random()-.5)*14/R0).normalize();if(ok(d,.8))put('scol',d,{placed:1,h:.8+Math.random()*3.4});}}
     for(const[type,count]of[['boulder',230],['pine',130]]){let made=0;for(let k=0;k<count*20&&made<count;k++){const d=new THREE.Vector3().randomDirection();if(d.angleTo(safe)<(SP_SAFE_R+4)/R0)continue;if(!ok(d,RAD[type]||.8))continue;put(type,d);made++;}}
   }finally{R=keepR;}SP.cur=s;return s;}
-/* ---- the plaza and the columns ---- */
-var SP_STONE=null;
-function spStone(){if(SP_STONE)return SP_STONE;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#d9c49a';x.fillRect(0,0,256,256);
-  for(let i=0;i<1600;i++){const v=180+Math.random()*60|0;x.fillStyle=`rgba(${v},${v*.9|0},${v*.7|0},.35)`;x.fillRect(Math.random()*256,Math.random()*256,2+Math.random()*3,2+Math.random()*3);}
-  x.strokeStyle='rgba(90,70,45,.55)';x.lineWidth=2;for(let y=0;y<=256;y+=64){x.beginPath();x.moveTo(0,y);x.lineTo(256,y);x.stroke();for(let xx=(y/64%2)*32;xx<=256;xx+=64){x.beginPath();x.moveTo(xx,y);x.lineTo(xx,y+64);x.stroke();}}
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;SP_STONE=t;return t;}
-function spColumn(g,h,x,z){const col=0xe6d8b8;const sh=inked(new THREE.CylinderGeometry(.34,.4,h,14,1),col);sh.position.set(x,h/2,z);g.add(sh);
-  if(h>2.2){const cap=inked(new THREE.BoxGeometry(1,.24,1),col);cap.position.set(x,h+.12,z);g.add(cap);}
-  else{const br=inked(new THREE.CylinderGeometry(.3,.34,.25,7,1),0xcbbd9c);br.position.set(x,h+.1,z);br.rotation.z=.3;g.add(br);}
-  const base=inked(new THREE.CylinderGeometry(.52,.56,.2,14),0xcbbd9c);base.position.set(x,.1,z);g.add(base);}
-{const sc={id:'scol',name:'Old column',cat:'city',th:'earth',city:1,price:0,make(rec){const g=new THREE.Group();spColumn(g,(rec&&rec.h)||3.6,0,0);return g;}};ITEMS.push(sc);ITEM_BY.scol=sc;RAD.scol=.55;
- const ss={id:'ssafe',name:'Safe spot',cat:'city',th:'earth',city:1,price:0,make(rec){const g=new THREE.Group(),Rr=Math.max(R,10);
-    /* the plaza: a disc of paving bent to the planet, a step round its edge, columns, braziers, a glowing boundary line */
-    const disc=new THREE.CircleGeometry(SP_SAFE_R,64,0,Math.PI*2).rotateX(-Math.PI/2);const P=disc.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i);P.setY(i,.06-(x*x+z*z)/(2*Rr));}disc.computeVertexNormals();
-    const tex=spStone();const m=new THREE.MeshStandardMaterial({map:tex,roughness:.9,metalness:0});tex.repeat.set(6,6);
-    const uv=disc.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,P.getX(i)/SP_SAFE_R*.5+.5,P.getZ(i)/SP_SAFE_R*.5+.5);g.add(new THREE.Mesh(disc,m));
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(SP_SAFE_R,.09,8,96).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:new THREE.Color(1.6,1.25,.5),toneMapped:false}));ring.position.y=.1-(SP_SAFE_R*SP_SAFE_R)/(2*Rr);g.add(ring);
-    for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8,r=SP_SAFE_R-1.1,x=Math.cos(a)*r,z=Math.sin(a)*r,cg=new THREE.Group();cg.position.y=-(r*r)/(2*Rr);g.add(cg);spColumn(cg,4.2,x,z);}
-    const fl=[];for(const s of[-1,1]){const b=new THREE.Group();b.position.set(s*3,0,0);g.add(b);const bowl=inked(new THREE.CylinderGeometry(.55,.22,.45,16),0xb07a2a);bowl.position.y=1.15;b.add(bowl);
-      const leg=inked(new THREE.CylinderGeometry(.07,.12,1,8),0x6a4a22);leg.position.y=.5;b.add(leg);
-      const f=new THREE.Mesh(new THREE.ConeGeometry(.38,.9,10),new THREE.MeshBasicMaterial({color:new THREE.Color(2.2,1.1,.35),toneMapped:false}));f.position.y=1.75;b.add(f);fl.push(f);}
-    g.userData.anim=t=>{fl.forEach((f,i)=>{f.scale.set(1+.12*Math.sin(t*13+i),.85+.3*Math.abs(Math.sin(t*9.3+i*2)),1+.12*Math.cos(t*11+i));});ring.material.color.setRGB(1.3+.4*Math.sin(t*2),1.05+.3*Math.sin(t*2),.45);};
-    return g;}};ITEMS.push(ss);ITEM_BY.ssafe=ss;RAD.ssafe=0;}
+{const sc={id:'scol',name:'Old column',cat:'city',th:'earth',city:1,price:0};ITEMS.push(sc);ITEM_BY.scol=sc;RAD.scol=.55;
+ const ss={id:'ssafe',name:'Safe spot',cat:'city',th:'earth',city:1,price:0};ITEMS.push(ss);ITEM_BY.ssafe=ss;RAD.ssafe=0;}
 /* ---- enemies ---- */
-/* every soldier shares the same few materials and shapes (a material per mesh per soldier would be thousands) */
-var SP_MAT=new Map(),SP_GEO=new Map();
-function spGeo(k,f){let g=SP_GEO.get(k);if(!g){g=f();SP_GEO.set(k,g);}return g;}
-function spInk(k,f,col,thin){const geo=spGeo(k,f);let m=SP_MAT.get(col);if(!m){m=toonMat(col);SP_MAT.set(col,m);}const g=new THREE.Group(),me=new THREE.Mesh(geo,m),o=new THREE.Mesh(geo,thin?INK_THIN:INK);g.add(o,me);return g;}
-function spModel(boss){const g=new THREE.Group(),body=new THREE.Group();g.add(body);
-  const tunic=boss?0x3a2a6a:0xb52a22,metal=boss?0xf0c040:0xc0873a,skin=0xe0a878,crest=boss?0xff3a2a:0xd8302a;
-  const torso=spInk('torso',()=>new THREE.CapsuleGeometry(.26,.42,6,12),tunic);torso.position.y=1.05;body.add(torso);
-  const chest=spInk('chest',()=>new THREE.SphereGeometry(.29,16,12,0,Math.PI*2,0,Math.PI*.55),metal,true);chest.position.y=1.12;chest.scale.set(1,.9,.85);body.add(chest);
-  const head=new THREE.Group();head.position.y=1.62;body.add(head);head.add(spInk('head',()=>new THREE.SphereGeometry(.2,16,12),skin));
-  const helm=spInk('helm',()=>new THREE.SphereGeometry(.23,18,12,0,Math.PI*2,0,Math.PI*.62),metal);helm.position.y=.03;head.add(helm);
-  const ch=spInk('crest',()=>new THREE.BoxGeometry(.06,.34,.5),crest);ch.position.set(0,.3,-.02);head.add(ch);
-  for(const s of[-1,1]){const e=new THREE.Mesh(spGeo('eye',()=>new THREE.SphereGeometry(.035,8,6)),spEyeMat(boss));e.position.set(s*.075,0,.185);head.add(e);}
-  const legs=[],arms=[];
-  for(const s of[-1,1]){const hip=new THREE.Group();hip.position.set(s*.13,.72,0);body.add(hip);const l=spInk('leg',()=>new THREE.CapsuleGeometry(.08,.45,4,8),skin);l.position.y=-.32;hip.add(l);
-    const boot=spInk('boot',()=>new THREE.BoxGeometry(.15,.12,.24),0x5a3a1e);boot.position.set(0,-.66,.04);hip.add(boot);legs.push(hip);
-    const sh=new THREE.Group();sh.position.set(s*.33,1.32,0);body.add(sh);const a=spInk('arm',()=>new THREE.CapsuleGeometry(.07,.4,4,8),skin);a.position.y=-.26;sh.add(a);arms.push(sh);}
-  /* shield on the left arm, spear in the right hand */
-  const shield=spInk('shield',()=>new THREE.CylinderGeometry(.42,.42,.07,24).rotateX(Math.PI/2),metal);shield.position.set(-.12,-.3,.22);arms[0].add(shield);
-  const boss2=spInk('boss',()=>new THREE.SphereGeometry(.08,10,8),crest,true);boss2.position.set(-.12,-.3,.27);arms[0].add(boss2);
-  const spear=new THREE.Group();spear.position.set(0,-.5,.05);spear.rotation.x=-.25;arms[1].add(spear);
-  spear.add(spInk('shaft',()=>new THREE.CylinderGeometry(.025,.025,2.1,6),0x7a5a32,true));const tip=spInk('tip',()=>new THREE.ConeGeometry(.06,.24,8),0xd0d0d8,true);tip.position.y=1.15;spear.add(tip);
-  const cape=spInk('cape',()=>new THREE.BoxGeometry(.5,.8,.04),crest,true);cape.position.set(0,1.0,-.27);cape.rotation.x=.1;body.add(cape);
-  const s=boss?2.3:1;g.scale.setScalar(s);g.userData={legs,arms,body,spear};return g;}
-function spEyeMat(boss){const k=boss?'eyeB':'eye';let m=SP_MAT.get(k);if(!m){m=new THREE.MeshBasicMaterial({color:boss?new THREE.Color(3,.6,.2):0x111111,toneMapped:!boss});SP_MAT.set(k,m);}return m;}
+var spModel;
 function spDir(){return new THREE.Vector3(...(state.spSafe||state.landing||[0,1,0])).normalize();}
 function spSpawnOne(boss,p){const m=spModel(boss);const h=new THREE.Vector3().randomDirection();h.addScaledVector(p,-h.dot(p)).normalize();
   const E={boss,p:p.clone(),h,m,hp:boss?30:3,maxHp:boss?30:3,ph:Math.random()*6,mode:'wander',turnT:0,fall:0,flash:0,dead:false};
@@ -107,12 +63,7 @@ function spartaTick(dt){const on=!!(state&&state.sparta);try{planetMat.uniforms.
       if(E.want)E.h.lerp(E.want,Math.min(1,dt*1.5)).normalize();speed=E.wait?0:1.3;}
     if(speed>0&&!spMove(E,E.h,speed*dt)){E.h.negate();E.turnT=1;}
     E.ph+=dt*speed*3.2;spPose(E,dt,speed);}}
-function spPose(E,dt,speed){const m=E.m,U=m.userData,up=E.p;m.position.copy(up).multiplyScalar(R-.02);const f=E.h.clone().addScaledVector(up,-E.h.dot(up)).normalize(),x=new THREE.Vector3().crossVectors(up,f).normalize();
-  m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,f));
-  if(E.dead){U.body.rotation.x=Math.min(Math.PI/2,E.fall*1.4);U.body.position.y=0;return;}
-  const sw=Math.sin(E.ph)*Math.min(1,speed/2);U.legs[0].rotation.x=sw*.7;U.legs[1].rotation.x=-sw*.7;U.arms[0].rotation.x=-sw*.35;U.arms[1].rotation.x=E.mode==='chase'?-1.1:sw*.35;
-  U.body.position.y=Math.abs(Math.cos(E.ph))*.05*Math.min(1,speed/2);U.body.rotation.x=E.mode==='chase'?.12:0;
-  if(E.flash>0){E.flash=Math.max(0,E.flash-dt*4);}const fs=1+.18*Math.sin(E.flash*9)*E.flash;U.body.scale.set(fs,2-fs,fs);}
+var spPose;
 /* an enemy reaches you: you're knocked back and up */
 function spBonk(E,me){const away=me.clone().sub(E.p);away.addScaledVector(me,-away.dot(me));if(away.lengthSq()<1e-8)return;away.normalize();
   const ax=new THREE.Vector3().crossVectors(me,away).normalize();fp.p.applyAxisAngle(ax,(E.boss?3.2:1.6)/R).normalize();fp.vy=Math.max(fp.vy||0,E.boss?6:4);hurt(E.boss?24:9,{big:E.boss});

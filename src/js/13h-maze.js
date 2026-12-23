@@ -76,24 +76,8 @@ function mazeNew(){const size=200,R0=size/2;
   s.items.mzsafe={type:'ssafe',p:s.landing,f:f.toArray(),placed:1};
   const hf=new THREE.Vector3().randomDirection(),hd=land.clone().negate();hf.addScaledVector(hd,-hf.dot(hd)).normalize();s.items.mzchest={type:'mzchest',p:hd.toArray(),f:hf.toArray(),placed:1};
   return s;}
-/* ---- the walls ---- */
-function mzStoneTex(){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#4a4d52';x.fillRect(0,0,512,512);
-  const rows=6;for(let r=0;r<rows;r++){const h=512/rows,off=(r%2)*48;for(let k=-1;k<5;k++){const w=118+(k*37%23),bx=k*128+off+((r*53)%17);
-      const g=70+((r*7+k*13)%5)*9;x.fillStyle=`rgb(${g},${g+4},${g+10})`;x.fillRect(bx+3,r*h+3,w-6,h-6);
-      for(let i=0;i<60;i++){const v=g-18+Math.random()*36;x.fillStyle=`rgba(${v},${v+3},${v+8},.5)`;x.fillRect(bx+4+Math.random()*(w-10),r*h+4+Math.random()*(h-10),2+Math.random()*5,2+Math.random()*4);}
-      x.fillStyle='rgba(255,255,255,.08)';x.fillRect(bx+3,r*h+3,w-6,3);x.fillStyle='rgba(0,0,0,.25)';x.fillRect(bx+3,r*h+h-6,w-6,3);}}
-  /* moss creeping down from the top and up from the bottom, dark streaks */
-  for(let i=0;i<900;i++){const top=Math.random()<.6,y=top?Math.random()**2.2*200:512-Math.random()**2.5*120,xx=Math.random()*512;x.fillStyle=`rgba(${50+Math.random()*30},${90+Math.random()*40},${40+Math.random()*20},${.25+Math.random()*.35})`;x.beginPath();x.arc(xx,y,2+Math.random()*7,0,7);x.fill();}
-  for(let i=0;i<40;i++){const xx=Math.random()*512;x.fillStyle='rgba(20,22,26,.12)';x.fillRect(xx,0,2+Math.random()*4,200+Math.random()*312);}
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;}
 var MZ_MAT=null;
-function mzMat(){if(MZ_MAT)return MZ_MAT;const m=new THREE.MeshStandardMaterial({map:mzStoneTex(),roughness:.93,metalness:0});
-  /* box UVs from the instance's own size: the stone keeps its scale on long walls, short ends and the tops */
-  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
-    #ifdef USE_INSTANCING
-    {vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)),lp=position*sc;
-     vec2 w=abs(normal.z)>.5?lp.xy:abs(normal.x)>.5?lp.zy:lp.xz;vMapUv=w/2.6+vec2(instanceMatrix[3].x*.13,instanceMatrix[3].z*.11);}
-    #endif`);};m.customProgramCacheKey=()=>'maze-stone';MZ_MAT=m;return m;}
+var mzMat;
 function mzClear(){for(const c of MZ.chunks){MZ.wg.remove(c);}MZ.chunks=[];mzMonClear();MZ.open=null;MZ.boss=null;if(typeof bossClear==='function')bossClear();}
 function mzBuild(st){mzClear();const G=mzGrid(),{open,safe,boss,doors}=mzCarve(st);MZ.open=open;MZ.safe=safe;MZ.boss=boss;MZ.doors=doors;const N=MZ_N,Rr=st.size/2;
   const byChunk=new Map(),pil=new Map(),geo=new THREE.BoxGeometry(1,1,1),mat=mzMat();
@@ -129,13 +113,7 @@ function mzNext(a,b,maxD){if(a===b)return b;const G=mzGrid(),prev=new Map([[a,-1
   for(let d=0;d<maxD&&fr.length;d++){const nx=[];for(const c of fr)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(prev.has(n)||!MZ.open.has(mzEdge(c,n))||mzNoGo(n))continue;prev.set(n,c);if(n===b){let x=n;while(prev.get(x)!==a)x=prev.get(x);return x;}nx.push(n);}fr=nx;}
   return -1;}
 /* ---- the Heart of the Maze: a chest of gold and crystals ---- */
-{const def={id:'mzchest',name:'Heart of the Maze',cat:'city',th:'earth',city:1,price:0,make(rec){const g=new THREE.Group(),W=toonMat('#6a3a1e'),Wd=toonMat('#4a2812'),Au=toonMat('#f2c43a');
-    bx(g,1.3,.7,.85,W,0,.35,0);for(const y of[.12,.6])bx(g,1.34,.1,.89,Au,0,y,0);for(const x of[-.6,.6])bx(g,.1,.72,.89,Au,x,.36,0);
-    const lid=new THREE.Group();lid.position.set(0,.7,-.42);g.add(lid);const top=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,1.3,16,1,false,0,Math.PI),Wd);top.rotation.z=Math.PI/2;top.scale.set(1,1,.62);top.position.set(0,0,.42);lid.add(top);
-    const lk=new THREE.Mesh(new THREE.BoxGeometry(.18,.22,.06),Au);lk.position.set(0,.6,.45);g.add(lk);
-    const glow=new THREE.Mesh(new THREE.SphereGeometry(.5,16,12),new THREE.MeshBasicMaterial({color:new THREE.Color(1.6,1.2,.4),transparent:true,opacity:.0,depthWrite:false,blending:THREE.AdditiveBlending}));glow.position.y=.9;g.add(glow);
-    inkOut(g);const done=()=>MZ.chest;g.userData.anim=t=>{lid.rotation.x=done()?-1.9:0;glow.material.opacity=done()?.22+.08*Math.sin(t*3):.12+.1*Math.sin(t*2);};
-    return g;}};ITEMS.push(def);ITEM_BY.mzchest=def;RAD.mzchest=.9;}
+{const def={id:'mzchest',name:'Heart of the Maze',cat:'city',th:'earth',city:1,price:0};ITEMS.push(def);ITEM_BY.mzchest=def;RAD.mzchest=.9;}
 function mzChestNear(){if(!MZ.on||!fp)return false;const it=state.items.mzchest;return!!it&&new THREE.Vector3(...it.p).angleTo(fp.p)*R<2.4;}
 function mzChestOpen(){if(MZ.chest){toast('The chest is empty · you already took the treasure');return;}MZ.chest=true;const r=profile.res;r.gold=(r.gold||0)+30;r.crystal=(r.crystal||0)+12;r.iron=(r.iron||0)+20;saveProfile();try{renderInv();}catch(e){}
   try{[523,659,784,1047].forEach((f,i)=>tone(f,f,.2,'triangle',.07,i*.1));}catch(e){}toast('🏆 The Heart of the Maze! +30 gold nuggets, +12 crystals, +20 iron ore',true);try{xpGain(120);}catch(e){}}

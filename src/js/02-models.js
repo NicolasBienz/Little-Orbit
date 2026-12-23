@@ -48,8 +48,6 @@ function ring(g,r,t,m,y){const o=new THREE.Mesh(new THREE.TorusGeometry(r,t,8,32
 /* growth: rec.t0 is when it was planted; no rec (icons, previews) means fully grown */
 const growP=(rec,s)=>rec&&rec.t0?Math.min(1,Math.max(0,(Date.now()-rec.t0)/1000/s)):1;
 const IND_GEO=new THREE.OctahedronGeometry(.17),IND_MAT=new THREE.MeshBasicMaterial({color:new THREE.Color(1,.85,.2).multiplyScalar(1.6)});
-function grower(g,rec,s,indY,upd){const ind=new THREE.Mesh(IND_GEO,IND_MAT);ind.visible=false;g.add(ind);
-  g.userData.anim=t=>{const p=growP(rec,s);upd(p,t);ind.visible=!!rec&&p>=1;ind.position.y=indY+.1*Math.sin(t*3);ind.rotation.y=t*2;};g.userData.anim(0);}
 function roof(g,w,d,y,m){const a=bx(g,w,.08,d*.62,m,0,y,d*.25);a.rotation.x=.6;const b=bx(g,w,.08,d*.62,m,0,y,-d*.25);b.rotation.x=-.6;}
 /* a bridge arching along z (its length), with rails and legs that reach down into the banks */
 /* ---- paths, a shore bridge, modern lamps and ceiling lights ---- */
