@@ -149,7 +149,7 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
     vNormal=normalize(mix(vNormal,normalMatrix*(dh/lh),mz));
 #endif
     }}
-{vec3 o=transformed,p=o;vLo=o;
+{vec3 o=transformed,p=o;vPt=aPart;vLo=o;
   float s=sin(uPh),s2=sin(uPh*2.),walk=uAmp*(1.-uSit);
   vec3 hc=vec3(-.046,.8,-.077);float hm=smoothstep(.219,.21,length(o-hc));/* armour (12s4): 5/6 on an arm, 7 on the head, 8 on the chest */bool aRm=aPart>4.5&&aPart<6.5,aHd=aPart>6.5&&aPart<7.5,aCh=aPart>7.5;if(aHd)hm=1.;else if(aPart>4.5)hm=0.;
   /* the pieces (aPart): shoes and gloves move whole */
@@ -210,10 +210,14 @@ const LITTLE_SKIN=`if(uNoHd>.5&&vLo.y>.578)discard;/* seen through his own eyes 
 {vec3 dn=normalize(vLo-vec3(-.046,.8,-.077));float face=smoothstep(.235,.215,length(vLo-vec3(-.046,.8,-.077)))*smoothstep(.0,.25,dn.z);
   /* a painted highlight on his left shoe read as a white spot: red, like the rest of it */
   if(vLo.x>0.&&vLo.y>.085&&vLo.y<.15&&length(vLo.xz-vec2(.067,-.028))>.068){diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.364,0.,.002),smoothstep(.006,.03,min(diffuseColor.g,diffuseColor.b)));}
+  /* his shoes in the colour chosen in Customize (uShoe; #a3000f = the red they're painted in, left as it is): the paint's light and dark stay */
+  if(vLo.y<.17){vec3 sc=diffuseColor.rgb;float rd=smoothstep(.03,.10,sc.r-max(sc.g,sc.b))*step(.02,distance(uShoe,vec3(.367,0.,.0048)));diffuseColor.rgb=mix(sc,uShoe*min(1.35,sc.r/.364)+min(sc.g,sc.b)*.6,rd);}
   vec3 cc=diffuseColor.rgb;float lm=dot(cc,vec3(.2126,.7152,.0722)),sat=max(cc.r,max(cc.g,cc.b))-min(cc.r,min(cc.g,cc.b));
   /* his skin colour (uSkin, chosen in Customize). On the front of his head only the grey skin texels change: his eyes
      and mouth are drawn in pure black there, and stay black */
   float dk=smoothstep(.16,.11,lm)*smoothstep(.07,.035,sat);/* Nobody's tonic: only his gloves and shoes are left */if(uGone>.5&&(dk>.35||face>.02))discard;float k=dk*((1.-face)+face*smoothstep(.003,.008,lm));
+  /* specks where the texture's pieces meet: his body, the back and the top of his head are skin through and through */
+  k=max(k,step(vPt,.5)*smoothstep(.215,.235,vLo.y)*max(1.-smoothstep(.0,.02,face),smoothstep(.915,.925,vLo.y)));
   /* his eyes are black but streaked with thin grey lines in the texture, which took the skin colour. On his face, a texel
      mostly surrounded by pure black (11 or more of 16 texels round it, 2 and 4 texels away) is part of an eye or the
      mouth: it's drawn black. Skin beside an eye, or at the edge of a piece of the texture, has at most about half */
@@ -278,15 +282,15 @@ var HERO={value:0};const HERO_GLSL=`{float got=dot(totalDiffuse,vec3(.3333))/max
 /* the same for what he wears (its own copies: the materials are shared with the world) */
 function heroWear(g){const M=heroWear.m=heroWear.m||new Map();g.traverse(o=>{if(!o.isMesh||Array.isArray(o.material)||!o.material.lights&&!o.material.isMeshToonMaterial&&!o.material.isMeshStandardMaterial||o.material.isShaderMaterial||o.material.userData.hero)return;const a=o.material;let b=M.get(a);if(!b){b=a.clone();b.userData.hero=1;const f=a.onBeforeCompile,k=a.customProgramCacheKey();
   b.onBeforeCompile=(sh,r)=>{f&&f.call(a,sh,r);sh.uniforms.uHero=HERO;const T=sh.fragmentShader.includes('totalDiffuse')?'':'vec3 totalDiffuse=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;';sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',HERO_GLSL.replace('{float got','{'+T+'float got')+'#include <opaque_fragment>').replace('void main() {','uniform float uHero;\nvoid main() {');};b.customProgramCacheKey=()=>'hero|'+k;M.set(a,b);}o.material=b;});}
-const LITTLE_UNI='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uAbX,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uMouth,uGun,uWl,uHr,uTw;uniform vec3 uLg[6],uUb;uniform vec4 uLq[2];uniform vec2 uElb,uWrs;uniform vec3 uAg[8];uniform vec4 uAq[2];\nattribute float aPart,aSide;\nvarying vec3 vLo;\n';
+const LITTLE_UNI='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uAbX,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uMouth,uGun,uWl,uHr,uTw;uniform vec3 uLg[6],uUb;uniform vec4 uLq[2];uniform vec2 uElb,uWrs;uniform vec3 uAg[8];uniform vec4 uAq[2];\nattribute float aPart,aSide;\nvarying vec3 vLo;varying float vPt;\n';
 /* his shadow is cast by the same moving body */
-function littleDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.defines={FLAT_SHADED:''};m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);};m.customProgramCacheKey=()=>'littleD15';return m;}
+function littleDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.defines={FLAT_SHADED:''};m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);};m.customProgramCacheKey=()=>'littleD16';return m;}
 function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,T={little:1};
   const root=new THREE.Group(),mov=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(mov);mov.add(hips);hips.add(body);body.add(head);
-  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uAbX:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin')>0?LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin'):0},uEye:{value:(C?.leye||TOON.cfg.leye)==='white'?1:0},uGun:{value:0},uNoHd:{value:0},uGone:{value:0},uWl:{value:0},uHr:{value:0},uTw:{value:0},uLg:{value:[...Array(6)].map(()=>new V3())},uUb:{value:new V3()},uLq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uElb:{value:new THREE.Vector2()},uWrs:{value:new THREE.Vector2()},uAg:{value:[...Array(8)].map(()=>new V3())},uAq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
+  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uAbX:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin')>0?LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin'):0},uEye:{value:(C?.leye||TOON.cfg.leye)==='white'?1:0},uGun:{value:0},uNoHd:{value:0},uGone:{value:0},uWl:{value:0},uHr:{value:0},uTw:{value:0},uLg:{value:[...Array(6)].map(()=>new V3())},uUb:{value:new V3()},uLq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uElb:{value:new THREE.Vector2()},uWrs:{value:new THREE.Vector2()},uAg:{value:[...Array(8)].map(()=>new V3())},uAq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uShoe:{value:new THREE.Color(C?.lshoe||TOON.cfg.lshoe||'#a3000f')},uTx:{value:1/1024}};
   L.traverse(o=>{if(!o.isMesh)return;const iw=o.material.map?.image?.width;if(iw)U.uTx.value=1/iw;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3});
     m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
-      sh.uniforms.uHero=HERO;sh.fragmentShader='uniform vec3 uSkin;uniform float uTx,uZen,uMouth,uNoHd,uGone,uEye;\nvarying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN).replace('#include <opaque_fragment>',HERO_GLSL+'#include <opaque_fragment>').replace('void main() {','uniform float uHero;\nvoid main() {');};
+      sh.uniforms.uHero=HERO;sh.fragmentShader='uniform vec3 uSkin,uShoe;uniform float uTx,uZen,uMouth,uNoHd,uGone,uEye;\nvarying vec3 vLo;varying float vPt;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN).replace('#include <opaque_fragment>',HERO_GLSL+'#include <opaque_fragment>').replace('void main() {','uniform float uHero;\nvoid main() {');};
     m.customProgramCacheKey=()=>'little21';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
   /* a head the size of the classic one, where his is, for hats: his head is .2 across, its middle .81 up */
   const hk=.2*S/.29;head.scale.setScalar(hk);head.position.y=.81*S-.27*hk;
@@ -342,19 +346,18 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   /* double jumps, posed for Little himself (the body's turn is further down): uAb raises an arm out to the side, uPi swings
      it forward; uKick brings both knees up, uFlut one more than the other, uSpread opens the legs.
      somersault: arms thrown up, then a tight tuck (knees to his chest, arms hugging them), opening out with arms wide to land
-     spin: arms straight out like a skater, one knee up (passé)  · star: arms flung out wide, a little up, and legs wide: a big X in mid-air */
+     spin and star: 12s8 (ljPose, ljBody) */
   {const f=st.roll==null&&st.flip!=null?Math.min(1,Math.max(0,st.flip)):null;
     if(f!=null){const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);},env=sm(0,.1,f)*(1-sm(.82,1,f)),dj=st.dj||TOON.cfg.dj||'flip';
       const set=(k,v,w)=>{U[k].value+=(v-U[k].value)*w;};
       /* his left arm's side raise only works through the swim gate (uSwim); there uAbL .38 is where it hangs, so it takes the right arm's angle + .38 */
-      if(U.uSwim.value<.01)U.uAbL.value=.38;U.uSwim.value=Math.max(U.uSwim.value,env);
-      if(dj==='spin'){set('uAbR',1.45,env);set('uAbL',1.83,env);set('uPiR',.12,env);set('uPiL',.12,env);set('uKick',.25,env);set('uFlut',-.55,env);}
-      else if(dj==='star'){const b=sm(0,.25,f)*(1-sm(.7,1,f));set('uAbR',1.75,b);set('uAbL',2.1,b);set('uPiR',-.1,b);set('uPiL',-.1,b);set('uSpread',.1,b);set('uKick',0,b);}
+      if(dj==='flip'){if(U.uSwim.value<.01)U.uAbL.value=.38;U.uSwim.value=Math.max(U.uSwim.value,env);}
+      if(dj==='spin'||dj==='star')ljPose(T,U,dj,f);
       else{const tk=sm(.12,.3,f)*(1-sm(.68,.86,f)),up=sm(0,.08,f)*(1-sm(.1,.24,f)),out=sm(.7,.9,f)*(1-sm(.92,1,f));
         set('uPiR',2.7,up);set('uPiL',2.7,up);set('uPiR',.95,tk);set('uPiL',.95,tk);set('uAbR',.15,tk);set('uAbL',.53,tk);
         set('uAbR',1.25,out);set('uAbL',1.63,out);set('uKick',1.45,tk);set('uSpread',.035,tk);T.tuck=tk;}
       U.uArmDn.value*=1-env;U.uWave.value*=1-env;}
-    if(f==null||(st.dj||TOON.cfg.dj||'flip')!=='flip')T.tuck=0;}
+    if(f==null)T.djP=null;if(f==null||(st.dj||TOON.cfg.dj||'flip')!=='flip')T.tuck=0;}
   /* meditating (Esc menu, 12x): the raised arm comes down, arms held out to his sides with the hands at his knees, legs in the lotus pose (uZen) */
   {const z=st.zen||0;if(z>0){U.uSwim.value+=(1-U.uSwim.value)*z;U.uAbR.value+=(.58-U.uAbR.value)*z;U.uAbL.value+=(1.8-U.uAbL.value)*z;U.uPiR.value+=(.55-U.uPiR.value)*z;U.uPiL.value+=(.55-U.uPiL.value)*z;U.uWave.value*=1-z;U.uArmDn.value*=1-z;U.uSit.value*=1-z;U.uPit.value+=(-.1-U.uPit.value)*z;}U.uZen.value=z;}
   /* the whole body: a springy bounce on each step (highest as the legs pass), his weight shifting side to side,
@@ -366,8 +369,7 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   /* rubber-hose stretch on the way up, round at the top, squash on landing that springs back with a wobble */
   {const up=Math.max(0,T.jv||0)*T.air,dn=Math.max(0,-(T.jv||0))*T.air;if(T.land>0)T.land=Math.max(0,T.land-dt/.42);
    const L=T.land>0?Math.sin((1-T.land)*Math.PI*2.2)*T.land*(T.landA||1):0,sy=1+.3*up-.06*dn-.32*L,sx=1-.14*up+.05*dn+.24*L;
-   const wq=(1-Rn)*walk*(1-T.air)*(bn-.5)*2;T.mov.scale.set(sx*(1-.022*wq),sy*(1+.045*wq),sx*(1-.022*wq));T.mov.position.y=mid*sy+(T.mov.position.y-mid)*(1-T.air);}if(flip!=null){const k=Math.min(1,Math.max(0,flip))*Math.PI*2;if(st.roll==null&&(st.dj||TOON.cfg.dj)==='star'){/* star jump: he bursts wide and flat in mid-air, then snaps back */const b=Math.sin(Math.min(1,Math.max(0,flip))*Math.PI);T.mov.scale.x*=1+.12*b;T.mov.scale.z*=1+.06*b;T.mov.scale.y*=1-.06*b;T.mov.rotation.z+=.25*Math.sin(k*2);}
-   else if((st.dj||TOON.cfg.dj)==='spin'&&st.roll==null)T.mov.rotation.y=k;else{T.mov.rotation.x-=k;const tk=T.tuck||0;T.mov.scale.y*=1-.1*tk;T.mov.scale.x*=1+.04*tk;}}
+   const wq=(1-Rn)*walk*(1-T.air)*(bn-.5)*2;T.mov.scale.set(sx*(1-.022*wq),sy*(1+.045*wq),sx*(1-.022*wq));T.mov.position.y=mid*sy+(T.mov.position.y-mid)*(1-T.air);}if(flip!=null){const k=Math.min(1,Math.max(0,flip))*Math.PI*2;const dj=st.dj||TOON.cfg.dj;if(st.roll==null&&(dj==='star'||dj==='spin'))ljBody(T,dj,Math.min(1,Math.max(0,flip)));else{T.mov.rotation.x-=k;const tk=T.tuck||0;T.mov.scale.y*=1-.1*tk;T.mov.scale.x*=1+.04*tk;}}
   T.mov.children.forEach(o=>{if(o.isMesh)o.position.y=-mid;});T.hips.position.y=-mid;
   /* the hat follows his head the way the shader moves it: yaw, sway, chin up, and the lean back from the hips */
   /* breathing: his whole body swells a touch and settles, every 3 s or so, feet kept on the ground; a faint sway */

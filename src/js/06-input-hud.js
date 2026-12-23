@@ -151,12 +151,12 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'&&!$('rocket').hidden){$('rkX').click();return;}
   if(e.code==='Escape'&&!$('menuWrap').hidden){closeMenu();return;}
   if((e.code==='Tab'||e.code==='Escape')&&!$('pins').hidden){e.preventDefault();togglePins();return;}
-  if(e.target.closest&&e.target.closest('input,textarea'))return;
+  {const t=e.target.closest&&e.target.closest('input,textarea');if(t&&!(e.code==='KeyI'&&/^(range|checkbox|radio)$/.test(t.type)))return;}
   const k=e.code;keys.add(k);
   if(intro&&intro.menu||!$('title').hidden||!$('tiCredits').hidden){if(k==='Escape'){if(!$('tiCredits').hidden)tiCredClose();else if(!$('menuWrap').hidden)closeMenu();else if(!$('custom').hidden)custClose(false);}return;}
   if(intro){if(k==='Escape')endIntro();return;}
   if(k==='Escape'&&!$('menuWrap').hidden){closeMenu();return;}
-  if(k==='KeyI'&&!e.ctrlKey){$('inv').hidden?openInv():closeInv();return;}
+  if(k==='KeyI'&&!e.ctrlKey){/* over the Esc menu or the Tab menu too: they close and it opens (the user's wish) */let m=false;if(!$('menuWrap').hidden){closeMenu();m=true;}if(!$('pins').hidden){pinTab('map');$('pins').hidden=true;m=true;}m||$('inv').hidden?openInv():closeInv();return;}
   if(k==='KeyJ'&&!e.ctrlKey){openDiary();return;}
   if(k==='Tab'){e.preventDefault();togglePins();return;}
   if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store')return toast(`You're visiting ${worldName(here())} · you can only build at home`);if(fp)exitFP();else enterFP();return;}

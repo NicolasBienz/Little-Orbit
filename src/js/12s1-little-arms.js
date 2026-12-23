@@ -43,7 +43,7 @@ function laNow(T,i){const U=T.U,A=T.arm||(T.arm=[laNew(),laNew()]),a=A[i],pi=(i?
   const k=T.swK||0;if(k>.001){const w=laSwim(T,i);o.E.lerp(w.E,k);o.W.lerp(w.W,k);o.Q.slerp(w.Q,k);}
   if(a.hq)o.Q.slerp(a.hq,a.hk);   /* a hand turned by what it holds (12s2) */
   laBody(U,o);const w=T.wl&&T.wl.arm&&T.wl.arm[i],wk=U.uWl.value;if(w&&wk>0){o.S.lerp(w.S,wk);o.E.lerp(w.E,wk);o.W.lerp(w.W,wk);o.Q.slerp(w.Q,wk);}
-  const c=T.drC;if(c&&c.k>0){const a=c.arm[i];for(const n of['S','E','W'])o[n].lerp(a[n],c.k);o.Q.slerp(a.Q,c.k);}/* both hands on the drill (12s7) */return o;}
+  const c=T.drC;if(c&&c.k>0){const a=c.arm[i];for(const n of['S','E','W'])o[n].lerp(a[n],c.k);o.Q.slerp(a.Q,c.k);}/* both hands on the drill (12s7) */if(T.djP)ljArm(T,i,o);/* the spin and the star (12s8) */return o;}
 /* chest twist and the walk's lean back (the same as the shader does to his chest), and the spine riding a wall */
 function laBodyQ(U){const walk=U.uAmp.value*(1-U.uSit.value);return _laQ().setFromAxisAngle(LA.X,-.13*walk).multiply(_laQ().setFromAxisAngle(LA.Y,U.uTw.value));}
 function laBody(U,o){const q=laBodyQ(U),c=new V3(-.0255,.42,-.05),b=new V3(0,.42,0),qt=_laQ().setFromAxisAngle(LA.Y,U.uTw.value),ql=_laQ().setFromAxisAngle(LA.X,-.13*U.uAmp.value*(1-U.uSit.value));
