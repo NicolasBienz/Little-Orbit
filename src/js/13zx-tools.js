@@ -145,7 +145,7 @@ function tkMat(wv=0){const MS=TGL.mats||(TGL.mats=[]);if(MS[wv])return MS[wv];co
     sh.fragmentShader=TK_FS+'\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=.6;')
       .replace('#include <normal_fragment_maps>',`{int bi=int(vTm.x+.5);vec3 wx=dFdx(vTp),wy=dFdy(vTp);float px=length(wx)+length(wy);float fd=1.-smoothstep(.0030,.0120,px);if(fd>.01&&(bi==1||bi==2||bi==3||bi==4||bi==6||bi==9||bi==10||bi==14||bi==17||bi==18||bi==23||bi==24)){vec2 ux=dFdx(vTu),uy=dFdy(vTu);float tt=vTm.y/255.,h0=tHt(bi,vTu,vTp,tt),hx=tHt(bi,vTu+ux,vTp+wx,tt)-h0,hy=tHt(bi,vTu+uy,vTp+wy,tt)-h0;vec3 p1=-dFdx(vViewPosition),p2=-dFdy(vViewPosition);float sc=(length(p1)+length(p2))/max(px,1e-9);vec3 r1=cross(p2,normal),r2=cross(normal,p1);float dt=dot(p1,r1),ad=abs(dt);if(ad>1e-14)normal=normalize(ad*normal-(r1*hx+r2*hy)*sign(dt)*fd*sc);}
         diffuseColor.rgb*=tkCol(normal,normalize(vViewPosition));roughnessFactor=tRo;}`)
-      .replace('#include <emissivemap_fragment>','').replace('#include <lights_physical_fragment>','totalEmissiveRadiance+=tEm;\n#include <lights_physical_fragment>');};
+      .replace('#include <emissivemap_fragment>','').replace('#include <lights_physical_fragment>','totalEmissiveRadiance+=tEm+diffuseColor.rgb*vec3(.13,.105,.075);\n#include <lights_physical_fragment>');};
   {let h=0;for(let i=0;i<TK_FS.length;i++)h=(h*31+TK_FS.charCodeAt(i))|0;m.customProgramCacheKey=()=>'tk'+wv+'_'+h;}return m;}
 function tkInk(){if(!TGL.ink){TGL.ink=TOOL_INK.clone();TGL.ink.uniforms.uW.value=.0048;}return TGL.ink;}
 /* ---- the list of looks ---- TGL.T[tool] = [{id,name,from (world it opens with, or nothing),build(K),haft (colour of the handle between the fingers)}] ---- */

@@ -45,7 +45,7 @@ const TO={rt:null,mA:new THREE.MeshBasicMaterial({color:0xff0000}),mH:new THREE.
       for(int i=0;i<24;i++){float a=float(i)*.2618;vec2 o=vec2(cos(a),sin(a))*px;h=max(h,texture2D(tM,vUv+o*r).r);h=max(h,texture2D(tM,vUv+o*r*.6).r);h=max(h,texture2D(tM,vUv+o*r*.3).r);}
       if(h<.05)discard;gl_FragColor=vec4(.07,.05,.04,smoothstep(.05,.6,h));}`})};
 TO.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),TO.mat));
-function toolOutlinePass(){const g=typeof AXE!=='undefined'&&AXE.vm&&AXE.vm.visible?AXE.vm:typeof PICK!=='undefined'&&PICK.vm&&PICK.vm.visible?PICK.vm:null;if(!g)return;
+function toolOutlinePass(){const g=typeof AXE!=='undefined'&&AXE.vm&&AXE.vm.visible?AXE.vm:typeof PICK!=='undefined'&&PICK.vm&&PICK.vm.visible?PICK.vm:tkVMShown();if(!g)return;
   renderer.getDrawingBufferSize(TO.sz);if(!TO.rt||TO.rt.width!==TO.sz.x||TO.rt.height!==TO.sz.y){if(TO.rt)TO.rt.dispose();TO.rt=new THREE.WebGLRenderTarget(TO.sz.x,TO.sz.y);}
   /* the mask: the tool red, the gloves and arms green, drawn in the same order as the view (gloves on top of the tool) */
   const ca=renderer.getClearAlpha();renderer.getClearColor(TO.cc);const ac=renderer.autoClear;renderer.autoClear=false;
@@ -248,12 +248,12 @@ function fellStep(F,dt){const T1=1.25,k=Math.min(1,F.t/T1),a=1.5*k*k*k+(F.t>T1?M
   if(F.t>T1+.45){const s=Math.max(0,1-(F.t-T1-.45)/.35);F.piv.scale.setScalar(Math.max(.001,s));if(s<=0)F.done=true;}}
 
 /* ---------- crafting: haft, then the stone seated in the split, then the rope really wraps on, cinches, and the axe lands ---------- */
-function craftAxe(done,kind='axe'){const NAME=kind==='pickaxe'?'Pickaxe':'Axe';
+function craftAxe(done,kind='axe'){const NAME=kind[0].toUpperCase()+kind.slice(1);
   const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xe6eeff,0x4a3a2a,1.25));
   const key=new THREE.DirectionalLight(0xfff1dc,2.8);key.position.set(1.5,2.5,3);sc.add(key);const rim=new THREE.DirectionalLight(0xbfd4ff,1.4);rim.position.set(-2,1.5,-2.5);sc.add(rim);
   const cm=new THREE.PerspectiveCamera(32,360/270,.02,20);
-  const holder=new THREE.Group();sc.add(holder);const a=kind==='pickaxe'?axeClone(true,PICK.tpl):axeClone(true);holder.add(a);
-  const stone=a.userData.stone,s0=a.userData.stone0,rope=a.userData.rope,piv=a.userData.piv,ropeM=rope.material;
+  const holder=new THREE.Group();sc.add(holder);const a=axeClone(true,tkCraft(kind));holder.add(a);
+  const stone=a.userData.stone,s0=a.userData.stone0,rope=a.userData.rope,piv=a.userData.piv,ropeM=tkRopeM();
   const idx=rope.geometry.index,SEG=48,nSeg=Math.floor(idx.count/SEG),P=rope.geometry.attributes.position;
   rope.geometry.setDrawRange(0,0);stone.visible=false;
   /* the free end of the rope, feeding onto the wrap from off to the side */
@@ -292,7 +292,7 @@ function craftAxe(done,kind='axe'){const NAME=kind==='pickaxe'?'Pickaxe':'Axe';
       holder.quaternion.slerpQuaternions(qFlat,qHero,ease(Math.min(1,k*1.4)));
       const drop=k<.62?-.12*Math.sin(k/.62*Math.PI)*.6:0,bounce=k>=.62?-.03*Math.exp(-(k-.62)*14)*Math.abs(Math.sin((k-.62)*28)):0;
       const kh=ease(Math.min(1,k*1.4));holder.position.set(-.17+.03*kh,-.12*kh+drop+bounce,0);
-      if(k>=.62&&!landed){landed=1;tone(110,55,.25,'sine',.35);noise(.12,600,1,.25,'lowpass');sfx('craft');msg(NAME+' crafted!');}}
+      if(k>=.62&&!landed){landed=1;tone(110,55,.25,'sine',.35);noise(.12,600,1,.25,'lowpass');sfx('craft');msg(NAME+' crafted!');tkCraftLand(a,kind);}}
     const kf=t<T.fin[0]?0:ease(Math.min(1,(t-T.fin[0])/.8)),A0=_v6.lerpVectors(camFar[0],camFin[0],kf),L0=_v8.lerpVectors(camFar[1],camFin[1],kf);
     cm.position.lerpVectors(A0,camNear[0],cf);cm.lookAt(_v7.lerpVectors(L0,camNear[1],cf));
     craftR.render(sc,cm);

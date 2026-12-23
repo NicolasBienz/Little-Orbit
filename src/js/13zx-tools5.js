@@ -4,8 +4,8 @@
 {
 const P=tkP,{ss,lin,HK,ASH,OAK,DARK,ROPE,IRON,STEEL,LEA,BRZ,GOLD}=TGL.kit;const D=(id,b)=>tkDef('gear',id,id,null,null,b);
 /* glass: clear when you look through it, white where it curves away, with a streak of light */
-window.tkGlass=function(){if(TGL.glass)return TGL.glass;const m=TGL.glass=new THREE.MeshStandardMaterial({color:0xeaf6ff,roughness:.08,metalness:0,transparent:true,depthWrite:false});m.envMapIntensity=.5;m.userData.envSet=1;
-  m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n{vec3 vv=normalize(vViewPosition);float f=1.-abs(dot(normal,vv)),s=smoothstep(.86,.93,dot(normal,normalize(vec3(-.55,.55,.62))))+.6*smoothstep(.95,.98,dot(normal,normalize(vec3(.62,-.1,.6))));gl_FragColor.a=clamp(.07+.62*pow(f,2.4)+.75*s,0.,.95);gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*1.6+.05,s);}');};m.customProgramCacheKey=()=>'tkglass';return m;};
+window.tkGlass=function(flat){const k=flat?'glassF':'glass';if(TGL[k])return TGL[k];const m=TGL[k]=new THREE.MeshStandardMaterial({color:0xeaf6ff,roughness:.08,metalness:0,transparent:true,depthWrite:false});m.envMapIntensity=.5;m.userData.envSet=1;
+  m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n{vec3 vv=normalize(vViewPosition);float f=1.-abs(dot(normal,vv)),s=smoothstep(.90,.95,dot(normal,normalize(vec3(-.55,.55,.62))))+.6*smoothstep(.95,.98,dot(normal,normalize(vec3(.62,-.1,.6))));gl_FragColor.a=clamp(.07+.62*pow(f,2.4)+.62*s,0.,.95);gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*1.6+.05,s);'+(flat?'':'float q=smoothstep(.80,.86,f);gl_FragColor=mix(gl_FragColor,vec4(.07,.05,.04,1.),q);')+'}');};m.customProgramCacheKey=()=>'tkglass'+(flat?1:0);return m;};
 const PI=Math.PI,star=(n,R,r,a0=PI/2)=>[...Array(n*2)].map((_,i)=>{const a=a0+i*PI/n,q=i%2?r:R;return[Math.cos(a)*q,Math.sin(a)*q];});
 const HEART=k=>[...Array(20)].map((_,i)=>{const t=i/20*6.2832;return[k*.0625*16*Math.pow(Math.sin(t),3),k*.0625*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))];});
 /* the outline of a bottle [radius, height]… ; seg sides; sx sz squashed */
@@ -86,7 +86,7 @@ D('robots',K=>{/* a wind-up tin robot */const B=P('enamel','#4a9ae0',.14,.3),R=P
 /* ---- the groups the rest of the game asks for ---- */
 const glassGeo={};const glass=id=>{if(glassGeo[id])return glassGeo[id];const o=TGL.bot[id],B=o.B,g=new THREE.LatheGeometry(B.p.map(([r,y])=>new THREE.Vector2(r,y)),B.seg<8?B.seg:28,B.seg===4?PI/4:B.seg===6?PI/2:0);g.scale(B.k||1,1,(B.sz||1)*(B.k||1));if(B.seg<8){const q=g.toNonIndexed();q.computeVertexNormals();return glassGeo[id]=q;}return glassGeo[id]=g;};
 const KIT=new Set(['potion','vigor','adrenaline','bandage','starmetal']);
-window.tkVit=function(k){if(TGL.bot[k]){const g=tkModel('gear',k),o=TGL.bot[k],m=new THREE.Mesh(glass(k),tkGlass());m.userData.ink=1;m.renderOrder=2;m.frustumCulled=false;g.add(m);const c=tkModel('gear','cork');c.position.y=o.top+.004;if(o.b==='amber')c.scale.set(1.12,1,1.12);g.add(c);g.userData.cork=c;return g;}
+window.tkVit=function(k){if(TGL.bot[k]){const g=tkModel('gear',k),o=TGL.bot[k],m=new THREE.Mesh(glass(k),tkGlass(o.B.seg<8));m.userData.ink=1;m.renderOrder=2;m.frustumCulled=false;g.add(m);const c=tkModel('gear','cork');c.position.y=o.top+.004;if(o.b==='amber')c.scale.set(1.12,1,1.12);g.add(c);g.userData.cork=c;return g;}
   if(!KIT.has(k))return null;const g=tkModel('gear',k);if(k==='adrenaline'){const p=tkModel('gear','plunger');p.position.y=.09;g.add(p);g.userData.plunger=p;}return g;};
 window.TK_GOODS=['computer','fabricator','planks','bricks','bolts','glass','metal','plastic','chips','toys','chairs','lamps','motors','robots'];
 }

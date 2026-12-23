@@ -1,0 +1,8 @@
+/* the looks of a tool, under the turning model (13zx-tools6) */
+#tkRow{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:4px;margin:0 10px}#tkRow[hidden]{display:none}
+#tkRow button{position:relative;height:clamp(34px,6.4vh,52px);min-width:0;padding:2px;border-radius:9px;border:2px solid rgba(255,255,255,.14);background:#2b3658;cursor:pointer;overflow:hidden}
+#tkRow button:hover{border-color:rgba(0,229,255,.6)}#tkRow button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+#tkRow button[aria-checked="true"]{border-color:var(--cy);background:#35507a}
+#tkRow img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#tkRow .no{cursor:default;border-color:rgba(255,255,255,.08);background:#1c2236}#tkRow .no:hover{border-color:rgba(255,255,255,.08)}#tkRow .no img{filter:grayscale(1) brightness(.55);opacity:.7}
+#tkRow small{position:absolute;inset:auto 0 0 0;padding:1px 2px 2px;background:rgba(8,10,20,.72);color:#e6ebf7;font:600 10px/1.05 Fredoka,system-ui;text-align:center}
