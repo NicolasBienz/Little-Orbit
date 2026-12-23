@@ -58,9 +58,9 @@ class tank:
     def draw(s,P,a0,y0,k,w,col,g='m_C',closed=False,off=.0005,t=.0022):
         """a stroke drawn on its side: points (sideways, up) times k round (a0,y0)"""
         band([s.pt(a0+u*k/s.r,y0+v*k,off) for u,v in P],w,t,col,g,lambda p:Vector((p.x-s.x,0,p.z-s.z)),closed=closed,step=3)
-    def shine(s,a=.62,y0=None,y1=None,w=.010,g='m_C'):
-        y0=y0 or s.y0+s.h*.42;y1=y1 or s.y0+s.h*.74;P=[s.pt(a,y0+(y1-y0)*i/5,.0006) for i in range(6)];shine(P,w,0xffffff,g,.0016,lambda p:Vector((p.x-s.x,0,p.z-s.z)))
-        shine([s.pt(a,y1+.012+.012*i,.0006) for i in range(3)],w*.9,0xffffff,g,.0016,lambda p:Vector((p.x-s.x,0,p.z-s.z)))
+    def shine(s,a=.62,y0=None,y1=None,w=.010,g='m_C',col=0xffffff):
+        y0=y0 or s.y0+s.h*.42;y1=y1 or s.y0+s.h*.74;P=[s.pt(a,y0+(y1-y0)*i/5,.0006) for i in range(6)];shine(P,w,col,g,.0016,lambda p:Vector((p.x-s.x,0,p.z-s.z)))
+        shine([s.pt(a,y1+.012+.012*i,.0006) for i in range(3)],w*.9,col,g,.0016,lambda p:Vector((p.x-s.x,0,p.z-s.z)))
 LET={'O':([(math.cos(TAU*i/12)*.40,math.sin(TAU*i/12)*.52) for i in range(12)],True),'2':([(-.30,.30),(-.12,.50),(.16,.50),(.31,.28),(.20,.02),(-.10,-.28),(-.32,-.50),(.02,-.50),(.36,-.50)],False)}
 def wheel(p,d,r,col,g='m_C',spk=5):
     """a little handwheel on a stem"""
@@ -159,7 +159,7 @@ def tank2():
         a=-sg*.12
         # a white disc with a red cross stripe... and the big O 2, one on each
         P,c=LET['O' if i==1 else '2'];T.draw([(p[0]*(1),p[1]) for p in P],-a*.0,.398,.074 if i==1 else .070,.0135,W,closed=c)
-        T.shine(sg*-.98 if i==0 else -.98 if 0 else .98,.345,.445,.010) if i==1 else T.shine(.72,.352,.440,.009)
+        T.shine(1.08 if i==1 else .86,.372,.440,.011,col=0x5fb4e2)
     # bands round both, with a bolt between
     for y in(.348,.462):
         P=[]
@@ -224,18 +224,28 @@ def rebreather():
             for y in(-.045,.025):
                 with at((0,y,0)):lathe([(.0250,-.005),(.0278,-.005),(.0278,.005),(.0250,.005)],K,'m_C',16,close=False)
             tube([(0,.084,0),(-s*.004,.104,-.004),(-s*.022,.118,-.010),(-s*.040,.116,-.012)],.0050,K,'m_C',6,4)
-    # breathing bags over the front of his shoulders
-    for s in(-1,1):
-        P=[over(s*(.074-.022*ss(.2,1.2,a)),a,a,2,.012)[0] for a in[.50+1.12*i/6 for i in range(7)]];P=smooth(P,1);n=len(P)
+    # the breathing bag, ribbed, over his left shoulder; on the other strap the dial that says how much is left
+    for s in(1,):
+        P=[over(s*(.074-.022*ss(.2,1.2,a)),a,a,2,.012)[0] for a in[.46+1.30*i/8 for i in range(9)]];P=smooth(P,1);n=len(P)
         rows=[]
         for i,p in enumerate(P):
-            t=i/(n-1);o=Vector((0,p.y-.455,p.z+.05)).normalized();tt=(P[min(n-1,i+1)]-P[max(0,i-1)]).normalized();b=tt.cross(o);k=math.sin(PI*(.10+.80*t))**.6;w=.0335*k;h=.0235*k
+            t=i/(n-1);o=Vector((0,p.y-.455,p.z+.05)).normalized();tt=(P[min(n-1,i+1)]-P[max(0,i-1)]).normalized();b=tt.cross(o);k=math.sin(PI*(.08+.84*t))**.45;w=.0300*k;h=.0175*k
             rows.append([p+b*math.cos(TAU*j/14)*w+o*(h*.62+math.sin(TAU*j/14)*h) for j in range(14)])
-        skin(rows,lambda p,n:mix(C,C2,ss(.52,.40,p.y)*.6),'m_C',sharp=80,mods=(sub(1),))
-        q=P[3];o=Vector((0,q.y-.455,q.z+.05)).normalized();tt=(P[4]-P[2]).normalized()
-        for k in(2,4):
-            q=P[k];o=Vector((0,q.y-.455,q.z+.05)).normalized();b=(P[k+1]-P[k-1]).normalized().cross(o);kk=math.sin(PI*(.10+.80*k/6))**.6
-            band([q+b*math.cos(a)*.0345*kk+o*(.0235*kk*.62+math.sin(a)*.0245*kk) for a in(-.35,.3,.9,PI/2,PI-.9,PI-.3,PI+.35)],.011,.0035,GD,'m_C',lambda p,q=q:p-q,closed=False,step=2)
+        skin(rows,lambda p,n:mix(G,0xffffff,.10+.10*ss(.40,.56,p.y)),'m_C',sharp=80,mods=(sub(1),))
+        for k in range(1,n-1):
+            q=P[k];o=Vector((0,q.y-.455,q.z+.05)).normalized();b=(P[k+1]-P[k-1]).normalized().cross(o);kk=math.sin(PI*(.08+.84*k/(n-1)))**.45;w=OR if k in(2,n-3) else GD
+            band([q+b*math.cos(a)*.0309*kk+o*(.0175*kk*.62+math.sin(a)*.0186*kk) for a in(-.35,.3,.9,PI/2,PI-.9,PI-.3,PI+.35)],.0085 if w==GD else .012,.0034,w,'m_C',lambda p,q=q:p-q,closed=False,step=2)
+    q=over(-.060,.98,.98,2,.014)[0];o=Vector((0,q.y-.455,q.z+.05)).normalized()
+    with at(m=aim(q,o)):
+        rbox(.050,.020,.060,K,'m_C',.008,3)
+        with at((0,.0125,-.004)):cyl(.0205,.010,BRS,'s_C',22,.002);torus(.0190,.0030,BRD,'s_C',22,6)
+        with at((0,.0180,-.004)):cyl(.0165,.003,0x0e3a3a,'m_C',20,.0005,seg=1)
+        for i in range(5):
+            a=-1.9+3.8*i/4
+            with at((math.sin(a)*.0120,.0200,-.004-math.cos(a)*.0120)):ball(.0019,TE,'g_C',(1,.6,1),6,4)
+        with at((0,.0204,-.004),(0,-.75,0)),at((0,0,-.005)):rbox(.0026,.0012,.0135,OR,'m_C',.0004,1)
+        for i in(-1,1):
+            with at((i*.013,.0115,.0215)):cyl(.0052,.005,(TE if i<0 else OR),'m_C',12,.001)
     with at((TX,.560,-.214)):rbox(.166,.026,.052,GD,'m_C',.010,2)
     for s in(-1,1):
         with at((TX+s*.064,.576,-.206),(.45,0,-s*.55)):cyl(.0195,.030,BRS,'s_C',16,.003);

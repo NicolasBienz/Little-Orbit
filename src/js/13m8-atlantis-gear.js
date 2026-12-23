@@ -138,7 +138,12 @@ function ogCrease(geo,lin,M,pv,cos=.70){const p=geo.attributes.position,c=geo.at
   for(let i=0;i<nw;i++){const l=Math.hypot(wn[i*3],wn[i*3+1],wn[i*3+2])||1;wn[i*3]/=l;wn[i*3+1]/=l;wn[i*3+2]/=l;}const k=new THREE.BufferGeometry();k.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));k.setAttribute('normal',new THREE.BufferAttribute(wn,3));k.setIndex(iI);k.boundingSphere=g.boundingSphere;return{g,i:k};}
 /* ---- as things that stand or are held: one mesh per finish plus its ink ---- */
 var OG_M=null;
-function ogMats(){if(OG_M)return OG_M;const M=machMats(),me=machMetal();return OG_M={m:M.toon,s:me,g:M.glow,v:M.toon,x:ogGlass(),ink:{}};}
+function ogMats(){if(OG_M)return OG_M;const M=machMats(),me=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:M.toon.gradientMap});me.onBeforeCompile=sh=>{sh.fragmentShader=ogShiny(sh.fragmentShader);};me.customProgramCacheKey=()=>'ogshiny';return OG_M={m:M.toon,s:me,g:M.glow,v:M.toon,x:ogGlass(),ink:{}};}
+/* metal the cartoon way: as if a bright sky over a dark floor stood in it, with a white glint. The same by day, at night and under water: it's his light times this */
+const OG_SHINE=`{vec3 gV=normalize(vViewPosition),gN=normalize(normal),gR=reflect(-gV,gN);float gL=dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,vec3(.3333))/max(.03,dot(diffuseColor.rgb,vec3(.3333))),gH=gR.y*.5+.5,gE=mix(.40,1.32,smoothstep(.40,.55,gH));gE=mix(gE,.88,smoothstep(.70,.92,gH));gE+=.16*smoothstep(.30,.10,gH);
+  outgoingLight=diffuseColor.rgb*gL*gE+vec3(1.,.98,.92)*gL*(smoothstep(.93,.975,dot(gR,normalize(vec3(-.42,.70,.58))))*.75);}
+`;
+const ogShiny=s=>s.replace('#include <opaque_fragment>',OG_SHINE+'#include <opaque_fragment>');
 function ogInk(w){const M=ogMats().ink,k=w.toFixed(4);if(!M[k]){M[k]=TOOL_INK.clone();M[k].uniforms.uW.value=w;}return M[k];}
 function ogGlass(){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,vertexColors:true,uniforms:{uL:{value:1}},vertexShader:'varying vec3 vN,vV,vC;void main(){vC=color;vec4 v=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-v.xyz;gl_Position=projectionMatrix*v;}',fragmentShader:OG_GLASS_FS});}
 var OG_GLASS_FS='uniform float uL;varying vec3 vN,vV,vC;void main(){vec3 N=normalize(vN),V=normalize(vV);if(dot(N,V)<0.)N=-N;float f=pow(1.-max(dot(N,V),0.),2.4);vec3 r=reflect(-V,N);float hi=smoothstep(.90,.965,dot(r,normalize(vec3(-.45,.72,.55))))*.80+smoothstep(.965,.99,dot(r,normalize(vec3(.55,.30,.6))))*.35;vec3 c=mix(vC,vec3(.72,.95,1.),.55)*(.30+.70*uL);gl_FragColor=vec4(c*(f*.85+.10)+hi*uL,f*.55+.10+hi);}';
