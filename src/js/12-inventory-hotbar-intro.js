@@ -71,12 +71,25 @@ $('bInv2').onclick=openInv;$('invX').onclick=closeInv;
 let INVZ=1;function invMapSize(){const a=Math.min(R*1.05,30),b=Math.max(a,R*1.08);return Math.max(a/6,Math.min(b,a/INVZ));}
 $('invMap').addEventListener('wheel',e=>{if(IVP.k)return;e.preventDefault();e.stopPropagation();const a=Math.min(R*1.05,30);INVZ=Math.max(a/Math.max(a,R*1.08),Math.min(6,INVZ*Math.pow(1.0016,-e.deltaY*(e.deltaMode===1?32:1))));},{passive:false});
 function renderInvMap(){}
+var INVRT={rt:null,q:null,s:null,c:null,n:0,at:0,key:'',cc:new THREE.Color()};
 function invMapFrame(){if($('inv').hidden||!document.body.classList.contains('invopen'))return;if(IVP.k){ivpFrame();return;}{/* the planet's name above its map (the user's wish) */mapNameSet($('invWorld'));}const el=$('invMap'),r=el.getBoundingClientRect(),bw=2,w=r.width-2*bw,h=r.height-2*bw;if(w<20||r.bottom>innerHeight+5)return;
-  const P=fp?fp.p.clone():cam.f.clone().normalize(),fw=fp?mapUp().clone():basisAt(P)[0],sz=invMapSize();mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
+  const P=fp?fp.p.clone():cam.f.clone().normalize(),fw=fp?mapUp().clone():basisAt(P)[0],sz=invMapSize();mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R+60;/* the side you see, not through to the far one */mapCam.updateProjectionMatrix();
   mapCam.position.copy(P).multiplyScalar(R+40);mapCam.up.copy(fw);mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
-  const cv=clouds.visible,av=atmo.visible,pv=pinG.visible;clouds.visible=atmo.visible=pinG.visible=false;const hid=[];for(const m of(typeof minis!=='undefined'?minis.values():[])){if(m.g.visible){m.g.visible=false;hid.push(m.g);}}
-  const x=r.left+bw,y=innerHeight-(r.top+bw)-h;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);/* only the planet itself: no square of sky round it */const bg=scene.background,ac=renderer.autoClear,sg=sunGlow.visible,sb=sunBall.visible;scene.background=null;renderer.autoClear=false;sunGlow.visible=sunBall.visible=false;renderer.state.buffers.depth.setMask(true);renderer.clearDepth();try{renderer.render(scene,mapCam);}finally{scene.background=bg;renderer.autoClear=ac;sunGlow.visible=sg;sunBall.visible=sb;}
-  renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);clouds.visible=cv;atmo.visible=av;pinG.visible=pv;hid.forEach(g=>g.visible=true);
+  /* into its own small picture, every 4th frame or when you zoom, then pasted into its box (as renderMap does). Never the world straight onto the
+     screen: three.js then needs a second version of every material's shader (tone mapping and sRGB in it), so the first opening built the
+     whole world's shaders again, and every frame after that switched each material to and fro */
+  const M=INVRT,pr=renderer.getPixelRatio(),W0=Math.max(1,Math.round(w*pr)),H0=Math.max(1,Math.round(h*pr)),key=W0+'x'+H0+'|'+sz.toFixed(2)+'|'+R;
+  if(!M.q){M.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({depthTest:false,depthWrite:false,transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}));M.q.frustumCulled=false;M.s=new THREE.Scene();M.s.add(M.q);M.c=new THREE.OrthographicCamera(-1,1,1,-1,0,1);}
+  if(!M.rt||M.rt.width!==W0||M.rt.height!==H0){if(M.rt)M.rt.dispose();M.rt=new THREE.WebGLRenderTarget(W0,H0,{type:THREE.HalfFloatType,samples:4});M.q.material.map=M.rt.texture;M.q.material.needsUpdate=true;M.key='';}
+  const ac=renderer.autoClear;
+  if(M.key!==key||!M.at||performance.now()-M.at>1000||++M.n>=4){M.key=key;M.n=0;M.at=performance.now();
+    const cv=clouds.visible,av=atmo.visible,pv=pinG.visible,bg=scene.background,sg=sunGlow.visible,sb=sunBall.visible,ca=renderer.getClearAlpha(),prev=renderer.getRenderTarget(),hid=[];renderer.getClearColor(M.cc);
+    clouds.visible=atmo.visible=pinG.visible=sunGlow.visible=sunBall.visible=false;scene.background=null;/* only the planet itself: no square of sky round it */
+    for(const m of(typeof minis!=='undefined'?minis.values():[])){if(m.g.visible){m.g.visible=false;hid.push(m.g);}}
+    renderer.setRenderTarget(M.rt);renderer.setClearColor(0x000000,0);renderer.autoClear=true;
+    try{renderer.render(scene,mapCam);}finally{renderer.setRenderTarget(prev);renderer.setClearColor(M.cc,ca);renderer.autoClear=ac;scene.background=bg;sunGlow.visible=sg;sunBall.visible=sb;clouds.visible=cv;atmo.visible=av;pinG.visible=pv;hid.forEach(g=>g.visible=true);}}
+  const x=r.left+bw,y=innerHeight-(r.top+bw)-h;renderer.autoClear=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(M.s,M.c);
+  renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);renderer.autoClear=ac;
   const c=$('invMapPins'),W=c.width,H=c.height,ctx=c.getContext('2d');ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(W/2,H/2);if(fp)ctx.rotate(mapUp.a||0);ctx.fillStyle='#fff';ctx.strokeStyle='#0b1220';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(10,10);ctx.lineTo(0,5);ctx.lineTo(-10,10);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
   for(const q of pinList()){const d=new V3(...q.p).normalize();if(d.dot(P)<.2)continue;const v=d.clone().multiplyScalar(R).project(mapCam);if(Math.abs(v.x)>1||Math.abs(v.y)>1)continue;ctx.font='22px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(q.icon||'📍',(v.x+1)/2*W,(1-v.y)/2*H);}}
 /* customizing: the character stands right there and every change shows on it at once; Confirm keeps it, Cancel puts it back */
