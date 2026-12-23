@@ -88,7 +88,11 @@ var BK_MAT=null,BK_GL=null,BK_ATL=null;
 function bkMat(){if(BK_MAT)return BK_MAT;const m=BK_MAT=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:THREE.DoubleSide});m.shadowSide=THREE.DoubleSide;m.envMapIntensity=.6;m.userData.envSet=1;const U=m.userData.U={uN3:{value:null},uAtl:{value:null},uBT:{value:0},uNt:{value:0}};
   m.onBeforeCompile=sh=>{U.uN3.value=mineN3();U.uAtl.value=bkAtlas();Object.assign(sh.uniforms,U);
     sh.vertexShader=BK_VX+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-      vBl=0.;{float mt=aM.x;if(mt>13.5&&mt<14.5&&aM.w>.5){/* leaves in the wind */float k=aM.w/255.;transformed+=vec3(sin(uBT*1.1+position.x*.6),.35*sin(uBT*1.7+position.z),cos(uBT*.9+position.z*.7))*.14*k*k;}else if(mt>11.5&&mt<12.5&&aM.w>.5){/* flags, awnings' edges */float k=aM.w/255.;transformed+=normal*sin(uBT*3.1+position.x*2.3+position.y*1.7+position.z*1.9)*.16*k;}}
+      vBl=0.;{float mt=aM.x;if(mt>13.5&&mt<14.5&&aM.w>.5){/* leaves in the wind */float k=aM.w/255.;float ph=0.;
+#ifdef USE_INSTANCING
+ph=instanceMatrix[3].x*.31+instanceMatrix[3].z*.27;
+#endif
+transformed+=vec3(sin(uBT*1.1+position.x*.6+ph),.35*sin(uBT*1.7+position.z+ph),cos(uBT*.9+position.z*.7+ph))*.14*k*k;}else if(mt>11.5&&mt<12.5&&aM.w>.5){/* flags, awnings' edges */float k=aM.w/255.;transformed+=normal*sin(uBT*3.1+position.x*2.3+position.y*1.7+position.z*1.9)*.16*k;}}
       vBc=aC;vBm=aM;vBu=aU;
 #ifdef USE_INSTANCING
 vAw=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
@@ -101,7 +105,7 @@ vBn=mat3(modelMatrix)*normal;`);
       .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=bEm;');};m.customProgramCacheKey=()=>'bk1';return m;}
 /* panes: a little of the sky in them */
 function bkGlass(){if(BK_GL)return BK_GL;const m=BK_GL=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.04,metalness:0,transparent:true,opacity:.20,side:THREE.DoubleSide,depthWrite:false});m.envMapIntensity=1.6;m.userData.envSet=1;
-  m.onBeforeCompile=sh=>{sh.vertexShader='attribute vec4 aC;varying vec4 vBc;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBc=aC;');sh.fragmentShader='varying vec4 vBc;\n'+sh.fragmentShader.replace('#include <map_fragment>','{vec3 c=pow(vBc.rgb,vec3(2.2));diffuseColor.rgb=c;diffuseColor.a=mix(.10,.62,vBc.a);}').replace('#include <opaque_fragment>','{float f=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);diffuseColor.a=clamp(diffuseColor.a+f*.55,0.,1.);}\n#include <opaque_fragment>');};m.customProgramCacheKey=()=>'bkg1';return m;}
+  m.onBeforeCompile=sh=>{sh.vertexShader='attribute vec4 aC;varying vec4 vBc;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBc=aC;');sh.fragmentShader='varying vec4 vBc;\n'+sh.fragmentShader.replace('#include <map_fragment>','{vec3 c=pow(vBc.rgb,vec3(2.2));diffuseColor.rgb=c;diffuseColor.a=mix(.05,.60,vBc.a);}').replace('#include <opaque_fragment>','{float f=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);diffuseColor.a=clamp(diffuseColor.a+f*.30,0.,1.);}\n#include <opaque_fragment>');};m.customProgramCacheKey=()=>'bkg1';return m;}
 /* ---- signs, menus, posters ---- drawn once on one big picture (BK_ART: name, width, height, how to draw it) */
 var BK_ART=[],BK_SG={};
 function bkAtlas(){if(BK_ATL)return BK_ATL;const c=document.createElement('canvas');c.width=2048;c.height=4096;const x=c.getContext('2d');let X=4,Y=4,H=0;const L=BK_ART.slice().sort((a,b)=>b[2]-a[2]);for(const[n,w,h,f]of L){if(X+w+4>2048){X=4;Y+=H+6;H=0;}if(Y+h+4>4096){console.warn('atlas full at',n);break;}H=Math.max(H,h);x.save();x.beginPath();x.rect(X-2,Y-2,w+4,h+4);x.clip();x.translate(X,Y);x.textAlign='center';x.textBaseline='middle';x.lineJoin=x.lineCap='round';try{f(x,w,h);}catch(e){console.warn('art',n,e);}x.restore();BK_SG[n]=[X,Y,w,h];X+=w+6;}
