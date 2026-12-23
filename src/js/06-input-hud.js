@@ -51,6 +51,7 @@ canvas.addEventListener('pointerdown',e=>{
     if(bad)return toast(state.credits<cost?'Not enough credits':'Lots need open, dry ground · keep clear of water, other lots and things you built (trees and rocks are cleared away)');
     begin();changed();state.credits-=cost;const cleared=clearNature(rec);state.lots['L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]=rec;rebuild();commit();toast(`Lot laid · ₵${fmt(cost)}`+(cleared?` · cleared ${cleared} natural thing${cleared>1?'s':''}`:''),true);doneTool();return;}
   if(tool==='pin'){const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');return;}const dir=pickSphere();if(!dir)return;addPin(dir);return;}
+  if(tool==='path'){pathDown(e);return;}
   if(tool==='select'){const dir=pickSphere();if(!dir)return;selArea=null;drag={type:'select',B:selBasis(dir),b:dir};return;}
   if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='money'?`You need ₵${fmt(clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h),0))} for the lots`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
   /* the level above the top storey is only for roofs */if(lvl>=maxLv()&&(['wall','floor','door','window','skybridge','connect'].includes(tool)||(tool==='item'&&!ITEM_BY[itemType]?.roof&&!ITEM_BY[itemType]?.chim)))return toast('Only a roof goes up here · go down a level to build');
@@ -92,6 +93,7 @@ canvas.addEventListener('pointermove',e=>{
   if(fp&&fp.inRocket&&!fpDrag&&!fp.tp)screenHover(e.clientX,e.clientY);
   if(fp){if(fpDrag&&document.pointerLockElement!==canvas){if(flight){domeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(fp.inRocket){rocketLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(scope){scopeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}fpLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;}return;}
   if(drag?.type==='resize'){pointer={x:e.clientX,y:e.clientY};aim(pointer);resizePreview();return;}
+  if(drag?.type==='path'){pointer={x:e.clientX,y:e.clientY};pathMove(e);return;}
   if(drag?.type==='sofa'){pointer={x:e.clientX,y:e.clientY};aim(pointer);sofaDragMove(drag);return;}
   if(drag?.type==='winsize'){pointer={x:e.clientX,y:e.clientY};aim(pointer);winDragMove(drag);return;}
   if(drag?.type==='lotmove'){pointer={x:e.clientX,y:e.clientY};aim(pointer);lotMovePreview(drag);return;}
@@ -128,6 +130,7 @@ canvas.addEventListener('pointerup',e=>{
   if(drag?.type==='fillpaint'){drag=null;commit();hoverKey='~';return;}
   if(drag?.type==='lotturn'){const d=drag;drag=null;setHint();if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){setTool('look');}return;}
   if(drag?.type==='resize'){const d=drag;drag=null;canvas.style.cursor='';clearGhost();setHint();applyResize(d.lot,d.side,d.k||0);return;}
+  if(drag?.type==='path'){drag=null;pathUp();return;}
   if(drag?.type==='sofa'){const d=drag;drag=null;canvas.style.cursor='';sofaDragEnd(d);return;}
   if(drag?.type==='winsize'){const d=drag;drag=null;canvas.style.cursor='';winDragEnd(d);return;}
   if(drag?.type==='lotmove'){const d=drag;drag=null;canvas.style.cursor='';lotMoveEnd(d);return;}
@@ -138,7 +141,7 @@ canvas.addEventListener('pointerup',e=>{
   if(drag?.type==='del'){drag=null;pending=null;doneTool();return;}
   if(drag?.type==='cam'){drag=null;pending=null;return;}finishDrag();});
 canvas.addEventListener('pointerleave',()=>{if(!drag){pointer=null;clearGhost();hoverKey='';hl.visible=marker.visible=foot.visible=selBox.visible=false;}});
-canvas.addEventListener('wheel',e=>{e.preventDefault();if(fp&&LOTCAM.on){LOTCAM.dist=Math.max(4,Math.min(18,LOTCAM.dist*Math.pow(1.0012,e.deltaY)));return;}if(scope){scope.fov=Math.max(1.2,Math.min(25,scope.fov*Math.pow(1.0015,e.deltaY)));return;}if(fp&&!intro){hotSelect(((profile.hotSel||0)+(e.deltaY>0?1:-1)+6)%6);return;}if(fp||intro)return;if(tool==='item'&&itemType==='rkpark'){rkpWheel(e.deltaY);return;}cam.dist=Math.max(6,Math.min(maxDist(),cam.dist*Math.pow(1.0015,e.deltaY)));},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();if(tool==='path'&&!fp&&e.shiftKey){pathSize((e.deltaY||e.deltaX)>0?-.2:.2);return;}if(fp&&LOTCAM.on){LOTCAM.dist=Math.max(4,Math.min(18,LOTCAM.dist*Math.pow(1.0012,e.deltaY)));return;}if(scope){scope.fov=Math.max(1.2,Math.min(25,scope.fov*Math.pow(1.0015,e.deltaY)));return;}if(fp&&!intro){hotSelect(((profile.hotSel||0)+(e.deltaY>0?1:-1)+6)%6);return;}if(fp||intro)return;if(tool==='item'&&itemType==='rkpark'){rkpWheel(e.deltaY);return;}cam.dist=Math.max(6,Math.min(maxDist(),cam.dist*Math.pow(1.0015,e.deltaY)));},{passive:false});
 canvas.addEventListener('dblclick',e=>{if(fp||intro)return;aim({x:e.clientX,y:e.clientY});const d=pickSphere();if(d)flyTo=d;});
 addEventListener('keydown',e=>{
   /* Esc closes whatever inventory or storage is open first, before it would open the Esc menu */
@@ -183,7 +186,7 @@ addEventListener('keydown',e=>{
   if(k==='PageUp'||k==='BracketRight'){e.preventDefault();setLvl(lvl+1);}
   if(k==='PageDown'||k==='BracketLeft'){e.preventDefault();setLvl(lvl-1);}
   if(k==='Escape'&&(popSel||selLot||selWall)){closePop();deselectLot();deselectWall();return;}
-  if(k==='Escape'){if(drag){drag=null;pending=null;clearGhost();setHint();}else if(tool!=='look'||moving)setTool('look');else openMenu();}
+  if(k==='Escape'){if(drag){if(drag.type==='path')pathCancel();drag=null;pending=null;clearGhost();setHint();}else if(tool!=='look'||moving)setTool('look');else openMenu();}
   const dg={Digit1:'look',Digit2:'lot',Digit3:'wall',Digit4:'floor',Digit5:'delete',Digit6:'select'}[k];if(dg){tab='build';setTool(dg);}
 });
 addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='ControlLeft'||e.code==='ControlRight')armCtrlGuard(false);});
@@ -212,6 +215,7 @@ function hintFor(){
   if(tool==='floor')return`Click or drag a rectangle on a lot to lay floor · click or drag over a connector's tiles to change them`;
   if(tool==='level')return lvStep()?'Click beside a raised or lowered part to put steps there':'Drag over the part of the lot to raise or lower';
   if(tool==='roof')return lvl?'Click a building to roof all of it, or drag over the part you want':'Go up to the level above your walls (▲), then click the building to roof it';
+  if(tool==='path')return'Drag over the ground to paint a path · Shift: straight · Shift + wheel: width';
   if(tool==='delete')return'Furniture and doors go to Storage · walls and floors are refunded · trees and rocks can only be gathered in the world';
   if(tool==='select')return'Drag a box over lots and things to copy: from one corner to the other';
   if(tool==='paste')return clip?`Click to paste · R turns it · lots ₵${fmt(clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h),0))}`:'Copy something with Select first';

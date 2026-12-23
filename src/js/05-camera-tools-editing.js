@@ -58,7 +58,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
       else fp.vy+=(tv-fp.vy)*Math.min(1,dt*4);
       {const y0=fp.y;fp.y+=fp.vy*dt;/* a cave's roof (or floor) stops you */if(cavePen(fp.p,fp.y)>Math.max(1e-4,cavePen(fp.p,y0))){fp.y=y0;fp.vy=0;}}if(fp.y<gh+.1){fp.y=gh+.1;fp.vy=Math.max(0,fp.vy);}}
     else if(fp.sit&&fp.sit.hy!=null){fp.y=fp.sit.hy;fp.vy=0;}   /* sitting on a chair: held at the seat (gravity would pull you through it) */
-    else{const wet=fp.y<surf-.3,tol=fp.vy>.5?0:.42+Math.max(0,-fp.vy)*dt*1.5,top=fpGround(fp.p,fp.y,tol),fl=top>fp.y+1.3?gh:top,airborne=fp.y>fl+.06;
+    else{const wet=fp.y<surf-.3,tol=fp.vy>.5?0:.42+Math.max(0,-fp.vy)*dt*1.5,top=fpGround(fp.p,fp.y,tol),fl=top>fp.y+1.3?gh:top,airborne=fp.y>fl+(fp.vy<=0&&pathStep(fp.y-fl)?.2:.06);
       if(!airborne&&fp.vy<=0){fp.dj=0;if(fp.wr)wrEnd('land');fp.wj=0;fp.grab=0;WRA.hop=null;}
       /* wall riding: in the air, holding forward, beside a wall you're not facing away from */
       const nearSky=[...skyPaths.values()].some(P=>{const q=skyNear(P,fp.p);return q&&q.lat<SKY_W/2+.4&&q.out<.6&&fp.y>q.h-.3&&fp.y<q.h+2.5;});
@@ -73,7 +73,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
       if(fp.vy>0){const head=fp.y+1.72;for(const sf of[...lotSurfaces(fp.p),...fillSurfaces(fp.p,fp.y).map(h=>({h}))]){if(sf.stair)continue;const under=sf.h-.06;if(under>fp.y+.6&&under<head+fp.vy*dt+.02){fp.y=Math.min(fp.y,under-1.73);fp.vy=0;break;}}}
       {let dy=fp.vy*dt;if(fp.y+dy<=fl){dy=fl-fp.y;fp.vy=Math.max(0,fp.vy);}if(rode)wrRise(dy);else fpRise(dy);if(fp.y<fl)fp.y=fl;}fp.gnd=fl;}
     wrView(dt);
-    fp.h=fp.y;fp.jy=fp.y<=(deep?gh:fp.gnd??gh)+.01?0:1;
+    fp.h=fp.y;fp.jy=fp.y<=(deep?gh:fp.gnd??gh)+.01||(!fp.swim&&fp.vy<=0&&fp.gnd!=null&&pathStep(fp.y-fp.gnd))?0:1;
     if(!profile.leafDone&&!leafEv){fp.dryT=(gh>-.05&&fp.jy===0)?(fp.dryT||0)+dt:0;if(fp.dryT>.8)startLeaf();}
     const eyeH=fp.y+EYE,under=eyeH<surf-.03&&surf-gh>.05;document.body.classList.toggle('under',under);
     /* "up": away from the planet's centre normally, but straight up from the lot while you stand on a flat lot, so the floor feels level */
@@ -224,6 +224,7 @@ function updateHover(){
   aim(pointer);
   if((tool==='look'||tool==='pick')){canvas.style.cursor=tool==='pick'?((selLot&&pickArrow())||pickSofaArrow()?'grab':clickable()?'pointer':wallCursor()):'';hl.visible=marker.visible=foot.visible=false;return;}
   canvas.style.cursor='';
+  if(tool==='path'){hl.visible=marker.visible=foot.visible=false;return;}/* 12w8 */
   if(tool==='connect'){hl.visible=marker.visible=foot.visible=false;if(fillEdit)return;const L=lotUnder(),edge=L?edgeAt(LF.get(L.lot),L.d):-1,hk='cn'+(L?.lot)+edge+JSON.stringify(fillPick);canvas.style.cursor=L?'pointer':'';if(hk===hoverKey)return;hoverKey=hk;clearGhost();
     const line=(lot,e,mat)=>{const F=LF.get(lot);if(!F)return;const[a,b]=lotEdgeG(F,e),pts=[];for(let k=0;k<=8;k++)pts.push(lp(F,a[0]+(b[0]-a[0])*k/8,a[1]+(b[1]-a[1])*k/8,.25));const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),16,.09,6),mat);m.userData.disp=1;ghost.add(m);};
     if(fillPick)line(fillPick.lot,fillPick.edge,ghostOk);if(L)line(L.lot,edge,fillPick&&(L.lot===fillPick.lot||!fillShape({a:fillPick,b:{lot:L.lot,edge},levels:[0]}))?ghostBad:ghostOk);return;}

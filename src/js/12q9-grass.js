@@ -19,8 +19,9 @@ function grGeo(B,fl){const P=[],A=[],I=[];/* A: height 0..1, side, blade number,
   const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aB',new THREE.Float32BufferAttribute(A,4));g.setIndex(I);return g;}
 function grMat(){const f=planetMat.fragmentShader,head=f.slice(0,f.indexOf(' void main(){'));
   return new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:Object.assign({},WU,{uEye:{value:new THREE.Vector3()},uFeet:{value:GRS.feet},uFar:{value:20},uDkG:{value:0}}),
-    vertexShader:`attribute vec4 aB,iP,iQ;uniform float uTime,uFar,uR;uniform vec3 uEye,uFeet;varying vec3 vP,vW,vTi;varying vec4 vB;
+    vertexShader:`attribute vec4 aB,iP,iQ;uniform float uTime,uFar,uR,uPOn;uniform highp samplerCube uPm;uniform vec3 uEye,uFeet;varying vec3 vP,vW,vTi;varying vec4 vB;
 void main(){vec3 n=iP.xyz,ax=abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),e1=normalize(cross(ax,n)),e2=cross(n,e1);vec3 base=n*(uR+iP.w);float ds=distance(base,uEye),k=1.-smoothstep(uFar*.55,uFar,ds+iQ.z*uFar*.25),h=iQ.y*k,cs=cos(iQ.x),sn=sin(iQ.x);
+ /* none on a painted path (12w8) */if(uPOn>.5){vec4 pm=texture(uPm,n);if(pm.b*2.55-1.28>mix(-.07,.10,pm.a))h=0.;}
  if(aB.z>2.5)h*=1.-smoothstep(uFar*.24,uFar*.36,ds);if(k<=.001||h<=.001){gl_Position=vec4(0.,0.,2.,0.);return;}
  vec3 p=position;p.xz*=mix(1.,1.35,smoothstep(uFar*.2,uFar*.7,ds));vec2 q=vec2(p.x*cs-p.z*sn,p.x*sn+p.z*cs)*(.75+iQ.y*1.1)*min(1.,k*1.6);
  /* wind: slow gusts rolling over the ground, and a quick shiver in each blade */

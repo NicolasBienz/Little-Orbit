@@ -28,7 +28,7 @@ const sandTex=(()=>{const W=512,c=document.createElement('canvas');c.width=c.hei
   {const m=[0,0,0];const lin=v=>Math.pow(v/255,2.2);for(let i=0;i<D.length;i+=16){m[0]+=lin(D[i]);m[1]+=lin(D[i+1]);m[2]+=lin(D[i+2]);}const n=D.length/16;t.userData.mean=new V3(m[0]/n,m[1]/n,m[2]/n);}return t;})();
 const WU={uGrass:{value:grassTex},uGMean:{value:grassTex.userData.mean},uLight:{value:new V3(0,1,0)},uEarth:{value:1},uNoir:{value:0},uDesert:{value:0},uSand:{value:sandTex},uSMean:{value:sandTex.userData.mean},uTime:{value:0},uR:{value:10},
   uL:{value:Array.from({length:MAXL},()=>new THREE.Vector4())},uLN:{value:0},uRv:{value:Array.from({length:MAXRV},()=>new THREE.Vector4())},uRN:{value:0},
-  uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0},uShMap:{value:null},uShM:{value:new THREE.Matrix4()},uLmP:{value:Array.from({length:8},()=>new THREE.Vector4())},uLmC:{value:Array.from({length:8},()=>new V3())},uLmN:{value:0},uShOn:{value:0},uShTx:{value:1/2048},uHzC:{value:new THREE.Color()},uSunDir:{value:new V3(1,0,0)},uCamP:{value:new V3()},uDry:{value:0},uMine:{value:0},uHt:{value:null},uN3:{value:null},uMo:{value:Array.from({length:4},()=>new THREE.Vector4())},uHN:{value:0},uTN:{value:0}};WU.uSea={value:0};WU.uCof={value:0};WU.uSeaL={value:SEA.l};WU.uCau={value:[SEA.tex]};WU.uRh=WU.uR;/* the hills' own copy of the radius (a far copy sets its own, 13g mineUpload) */
+  uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0},uShMap:{value:null},uShM:{value:new THREE.Matrix4()},uLmP:{value:Array.from({length:8},()=>new THREE.Vector4())},uLmC:{value:Array.from({length:8},()=>new V3())},uLmN:{value:0},uShOn:{value:0},uShTx:{value:1/2048},uHzC:{value:new THREE.Color()},uSunDir:{value:new V3(1,0,0)},uCamP:{value:new V3()},uDry:{value:0},uMine:{value:0},uHt:{value:null},uN3:{value:null},uMo:{value:Array.from({length:4},()=>new THREE.Vector4())},uHN:{value:0},uTN:{value:0}};WU.uSea={value:0};Object.assign(WU,PATH_U);/* painted paths (02z, 12w8) */WU.uCof={value:0};WU.uSeaL={value:SEA.l};WU.uCau={value:[SEA.tex]};WU.uRh=WU.uR;/* the hills' own copy of the radius (a far copy sets its own, 13g mineUpload) */
 /* shared by the ground and the water surface: distance to water (metres, negative inside) and how deep the bed is there */
 /* the mining planet's hills and tunnel holes (13g); its tunnel tubes use the same text */
 const HILL_GLSL=`
@@ -118,7 +118,7 @@ varying vec3 vNo;varying float vDk;
    float cov=smoothstep(.40,.58,P3(q,.13,21.).r*.6+md*.45+(1.-pv)*.75-.02)+step(.93,h)*.9;sd=mix(sd,sb,pv*(1.-clamp(cov,0.,1.)));}
   return sd;}
  float duneH(vec3 p){return sin(p.x*.45+sin(p.z*.37)*1.8)*sin(p.z*.41+sin(p.y*.33)*1.6)+.35*sin(p.x*1.1+p.y*.8)*sin(p.z*.95-p.x*.6);}
- void main(){vec3 n=normalize(vP);float dk=0.;
+${PATH_GLSL} void main(){vec3 n=normalize(vP);float dk=0.;
 #ifndef MINE_CAVE
   if(aboveLot(vW))discard;if(uTN>0&&inMouth(n))discard;
 #endif
@@ -134,7 +134,7 @@ varying vec3 vNo;varying float vDk;
    tn=normalize(cross(n1*(uR-texture(uHt,n1).r)-n3*(uR-texture(uHt,n3).r),n2*(uR-texture(uHt,n2).r)-n4*(uR-texture(uHt,n4).r)));if(dot(tn,n)<0.)tn=-tn;vec3 L=normalize(uLight);float sun=max(dot(tn,L),0.)*planetShadow(vW,n),fw=length(fwidth(vP));
    vec3 c=seaFloor(vW,n,tn,D,T.g);float dry=smoothstep(.42,.18,D);if(D<-.2){float g=smoothstep(-.95,-1.25,D+.5*(fbm3(vW*.5)-.5));if(g>0.)c=mix(c,grassTone(vP,n,fw),g);}c=mix(c,c*vec3(.62,.60,.56),smoothstep(-.30,.12,D)*smoothstep(1.6,.35,D));
    vec3 l=vec3(.42)*mix(.24,1.,smoothstep(-.22,.25,dot(n,L)))*(.55+.45*dot(tn,n))*seaAmb(vW)+.95*sun*seaSun(vW,L);c*=mix(l,vec3(.45*mix(.5,1.,smoothstep(-.22,.25,dot(n,L)))+.9*sun),dry);if(uLmN>0)c+=c/max(l,vec3(.05))*lampL(vW,tn)*.55;gl_FragColor=vec4(c,1.);return;}
-  float d=max(dot(tn,normalize(uLight)),0.)*planetShadow(vW,n);float lk=.45+.9*d;
+  float psh=planetShadow(vW,n),d=max(dot(tn,normalize(uLight)),0.)*psh;float lk=.45+.9*d;
   /* far away a pixel covers metres of ground: fine patterns (grass blades, ripples, ink hatching, gravel) are faded to their average
      before they break up into grain and shimmer. fw = metres per pixel here */
   float fw=length(fwidth(vP)),fine=1.-smoothstep(.08,.45,fw),mid=1.-smoothstep(.4,2.,fw);
@@ -204,6 +204,8 @@ varying vec3 vNo;varying float vDk;
   vec3 sand=mix(vec3(.62,.55,.36)*(.55+.8*d),gr*vec3(.9,.86,.82),uDesert),bed=mix(vec3(.2,.17,.12),vec3(.55,.5,.34),fade)*(.55+.8*d)+vec3(.28)*caus*fade;bed*=mix(vec3(.2,.5,.62),vec3(.95,1.,1.),fade*fade);
   gr=mix(gr,sand,smoothstep(.32,.08,wd));gr=mix(gr,sand*mix(1.,.7,smoothstep(.1,WL,gd)),smoothstep(.02,-.02,wd));gr=mix(gr,bed,smoothstep(0.,.06,gd-WL));
   vec3 kerb=vec3(.12,.13,.16)*(.6+d);cy=mix(cy,kerb*mix(.4,1.,fade),smoothstep(.4,.25,wd));
+  /* painted paths (02z): over the ground, under everything that stands on it */
+  vec4 pth=vec4(0.);vec3 pno=tn;float pgd=0.,plk=lk;if(uPOn>.5){pth=pathAt(vP,vW,n,tn,dFdx(vP),dFdy(vP),fw,pno,pgd);plk=.45+.9*max(dot(pno,normalize(uLight)),0.)*psh;gr*=1.-pgd;cy*=1.-pgd;}
   if(uNoir>.5){/* ink and paper: off-white ground, hatching where the light falls away, little ink tufts, a bold ink shoreline */
    vec3 q=vP*2.6;float h1=smoothstep(.62,.7,fract(q.x+q.y*.6+q.z*.3)),h2=smoothstep(.62,.7,fract(-q.x*.4+q.y+q.z*.8));
    /* hatching too fine for the pixels turns into its average grey instead of a speckle */float hf=1.-smoothstep(.06,.25,fw);h1=mix(.3,h1,hf);h2=mix(.3,h2,hf);
@@ -211,8 +213,10 @@ varying vec3 vNo;varying float vDk;
    vec3 cl=floor(vP*5.);float r=fract(sin(dot(cl,vec3(12.9898,78.233,37.719)))*43758.5453);vec3 lp=fract(vP*5.)-.5;ink=max(ink,step(.93,r)*smoothstep(.06,.02,abs(lp.x+lp.z*.3))*step(abs(lp.y),.35)*(1.-smoothstep(.03,.12,fw)));
    float paper=.9+.06*b;vec3 col=vec3(paper*(1.-.88*ink));
    col=mix(col,vec3(.14)*(1.-.5*h1),smoothstep(.02,-.04,wd));col=mix(col,vec3(.03),smoothstep(.07+fw*.02,.0,abs(wd-.01)));
+   if(pth.a>0.){float g=dot(pth.rgb,vec3(.3,.59,.11))*plk;col=mix(col,vec3(smoothstep(.03,.42,g)*.8+.04),pth.a);}
    gl_FragColor=vec4(col,1.);return;}
   vec3 gc=mix(cy,gr,uEarth);if(uLmN>0)gc+=gc/max(lk,.02)*lampL(vW,tn)*(.55+.35*dk);
+  if(pth.a>0.){vec3 c=pth.rgb*plk;if(uLmN>0)c+=pth.rgb*lampL(vW,pno)*.55;gc=mix(gc,c,pth.a);}
   gl_FragColor=vec4(gc,1.);}`});
 /* the water surface: a see-through shell that only draws over water, clearer in the shallows, darker where the bed is deep */
 const waterMat=new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite:false,
