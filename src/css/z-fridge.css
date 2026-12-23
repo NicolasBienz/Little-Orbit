@@ -1,0 +1,21 @@
+/* ---------- the fridge, and how fresh food is (12v5) ---------- */
+.frB{position:absolute;left:5px;right:5px;bottom:3px;height:4px;border-radius:3px;background:rgba(10,8,24,.75);overflow:hidden;pointer-events:none}.frB i{display:block;height:100%;border-radius:3px}
+#invBag .bs b:has(+.frB),#hotbar .hs b:has(+.frB){bottom:9px}#hotbar .hs>.icf{width:78%;height:78%}
+#bpTip.frT small{display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;margin-top:3px}#bpTip.frT small svg{width:17px;height:17px;flex:none}#bpTip.frT .pwOn svg{color:#ffd83a}#bpTip.frT .pwOff{color:#ffb3a6}#bpTip.frT .pwOff svg{color:#6b6880}
+#frPan{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:flex-end;padding:16px max(16px,5vw);box-sizing:border-box;background:linear-gradient(90deg,rgba(5,4,14,0) 40%,rgba(5,4,14,.4));font-family:Fredoka,system-ui,sans-serif;color:#fff}#frPan[hidden]{display:none}
+#frPan .frBox{width:min(470px,100%);max-height:100%;display:flex;flex-direction:column;box-sizing:border-box;gap:10px;padding:16px;border-radius:26px;border:3.5px solid #14112b;background:linear-gradient(180deg,#6fbfae,#2f7f78);box-shadow:0 7px 0 #14112b}
+#frPan header{display:flex;align-items:center}#frPan h2{margin:0;flex:1;font:600 27px/1 Fredoka,system-ui,sans-serif;color:#fff;letter-spacing:0;text-transform:none}#frPan h3{margin:2px 0 -2px;font:600 17px/1.2 Fredoka,system-ui,sans-serif;color:#fff;letter-spacing:0;text-transform:none}
+#frPan button{font:600 13px/1.15 Fredoka,system-ui,sans-serif;color:#14112b;margin:0;padding:0;letter-spacing:0;text-transform:none;text-shadow:none;clip-path:none;cursor:pointer}
+#frPan .frX{width:42px;height:42px;font-size:18px;background:#fff;border:3px solid #14112b;border-radius:14px;box-shadow:0 3px 0 #14112b}
+#frPan .frP{display:flex;align-items:center;gap:9px;margin:0;padding:8px 12px;border:3px solid #14112b;border-radius:15px;font-size:15px;font-weight:600;line-height:1.25;color:#14112b;background:#d8f7ff}#frPan .frP small{display:block;font-size:13px;font-weight:500}#frPan .frP svg{width:27px;height:27px;flex:none;color:#ffd83a}#frPan .frP.off{background:#ffc9b8}#frPan .frP.off svg{color:#9a96ab}
+#frPan .frIn{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px;padding:10px 10px 16px;border:3px solid #14112b;border-radius:18px;background:#4b5a6b}#frPan .frIn.on{background:linear-gradient(180deg,#fffdf0,#e3f4f7)}
+#frPan .frIn .frS::after{content:"";position:absolute;left:-7px;right:-7px;bottom:-11px;height:5px;border-radius:3px;background:#b9c6cf;border:1.5px solid #14112b;pointer-events:none}
+#frPan .frS{position:relative;min-width:0;height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2.5px solid #14112b;border-radius:13px;background:#fff7e4}#frPan .frS.none{border:2.5px dashed rgba(20,17,43,.28);background:rgba(20,17,43,.05);cursor:default}#frPan .frS.bad{background:#d9d79a}
+#frPan .frS:not(.none):hover{filter:brightness(1.05);transform:translateY(-1px)}#frPan .frS:focus-visible,#frPan .frX:focus-visible{outline:3px solid #19f0ff;outline-offset:2px}
+#frPan .frI{position:relative;height:36px;font-size:24px;line-height:36px;display:block}#frPan .frI svg{height:34px;width:34px}#frPan .frI .icf{width:38px;height:38px;vertical-align:top}#frPan .frI b{position:absolute;right:-13px;bottom:-3px;font-size:12px;line-height:1;background:#14112b;color:#fff;border-radius:7px;padding:2px 5px}
+#frPan .frS small{max-width:calc(100% - 6px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;margin-bottom:4px}
+#frPan .frBag{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;min-height:74px;max-height:240px;overflow:auto;padding:9px;border:3px solid #14112b;border-radius:18px;background:rgba(10,20,34,.38)}#frPan .frBag p{grid-column:1/-1;margin:auto;font-size:15px}
+#frPan footer{font-size:14px;text-align:center}
+@media (max-width:760px){#frPan{justify-content:center;background:rgba(5,4,14,.45)}}
+@media (max-height:700px){#frPan .frBox{gap:7px;padding:12px}#frPan .frS{height:58px}#frPan .frI{height:29px;line-height:29px}#frPan .frI .icf{width:31px;height:31px}#frPan .frBag{max-height:140px}#frPan .frIn{gap:13px 8px;padding-bottom:13px}}
+body:has(#frPan:not([hidden])) #bpTip{display:none}

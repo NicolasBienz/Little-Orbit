@@ -428,7 +428,7 @@ const SKILL_ITEMS=[
 for(const x of SKILL_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}
 /* the Inkwell builds now come from the Cartoon branch */
 for(const N of[SKILL_BY.c1,SKILL_BY.c2,SKILL_BY.c3])for(const k of N.items)if(ITEM_BY[k]&&!ITEM_BY[k].skill)ITEM_BY[k].skill=N.id;
-BROOMS.factory=[['fdecor','Storage & pipes',['fcrate','fpallet','fpipes','fgauge','fbench']],['fpower','Power',['fcoalgen','fwind']]];
+BROOMS.factory=[['fdecor','Storage & pipes',['fcrate','fpallet','fpipes','fgauge','fbench']],['fpower','Power',['hmill','fcoalgen','fwind']]];
 BROOMS.mining=[['mdecor','Mine props',['mrocks','mlantern','mcart','mentrance']],['mmach','Machines',['mdrill','mexcav']]];
 BROOMS.magic=[['gdecor','Mystic decor',['gcrystal','gcandles','gcauldron','grunes','gorb']],['gportal','Portals',['gtele']]];
 BROOMS.cartoon.push(['cfun','Cartoon gadgets',['cbomb','cspring']]);
