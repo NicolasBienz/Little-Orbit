@@ -1,6 +1,6 @@
 """Eight more plates, farm food: /tmp/bl/bin/python make_plates2.py -- outdir [name,name] [--shoot dir res] [--icons dir]
 Same as make_plates.py: outdir/f_<name>.glb with two meshes, Dish (what stays when it's eaten) and Food. Then pack_plain.mjs -> models/food/<name>.glb."""
-import sys,os
+import sys,os,bisect
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from foodkit import *
 from foodkit import _fin,_obj
@@ -119,15 +119,15 @@ def fondue():
         a,b=V(p1),V(p2);d=(b-a).normalized();strand([a,a.lerp(b,.5),a.lerp(b,.72)],.014,0xc9d0d8,'Dish',6,6);strand([a.lerp(b,.68),a.lerp(b,.85),b],lambda u:.034+.012*sin(u*pi),0x8a4f26,'Dish',12,8,fn=lambda u,t:col if u>.86 else(0xe0a93a if u<.10 else mix(0xa8642f,0x7a431d,.5+.5*sin(t*2))))
         s=d.cross(V((0,0,1))).normalized()
         for k in(-1,1):strand([a+d*.02,a-d*.03+s*k*.03,a-d*.16+s*k*.032],.010,0xdfe5ea,'Dish',6,5)
-    # one fork in the pot, a cube of bread half under; one held over it, cheese pulling off it
-    pot=V((px,py,Z+.33+.44))
-    b1=pot+V((.16,-.14,.05));bread(.115,b1,(.4,.5,.3),1,4);fork(b1+V((.05,-.03,.06)),b1+V((.62,-.34,.62)),0,0x3f8f5a)
-    b2=pot+V((-.17,.05,.42));bread(.125,b2,(.5,-.3,.7),1,9);fork(b2+V((-.05,.03,.06)),b2+V((-.62,.30,.42)),0,0xd8362b)
+    # both lean on the rim, so they stay up when the bread is eaten: one stands in the pot, the other on the board, its bread over the cheese
+    at=lambda a,r,z:V((px+cos(a)*r,py+sin(a)*r,Z+z))
+    p1,p2=at(2.45,.0,.47),at(2.45,1.12,1.185);bread(.115,at(2.45,.40,.765),(.4,.5,.3),1,4);fork(p1,p2,0,0x3f8f5a)
+    F=-.06;b2=at(F,.405,1.255);bread(.125,b2,(.5,-.3,.7),1,9);fork(at(F,.43,1.215),at(F,1.165,.035),0,0xd8362b)
     drape(lambda a,t:(b2+V((cos(a)*.155*sin(min(t,2.9)),sin(a)*.155*sin(min(t,2.9)),-.155*cos(t)*.95+.0)),V((cos(a)*sin(t),sin(a)*sin(t),-cos(t)))),drips([(1.,.35,.5),(3.9,.5,.4)],1.65,.12),.022,0xffd656,n=36,m=10).data.flip_normals()
     for dx,dy,r in((.0,.0,.060),(.062,.03,.034),(-.058,.035,.038)):
-        strand([b2+V((dx,dy,-.12)),b2+V((dx*.9,dy,-.22)),b2+V((dx*1.1,dy*1.2,-.33)),b2+V((dx*1.6,dy*1.6,-.43))],lambda u,r=r:r*(.42+.9*abs(u-.5)**1.4*2),0xffde72,'Food',14,8)
+        strand([b2+V((dx,dy,-.12)),b2+V((dx*.9,dy,-.22)),b2+V((dx*1.1,dy*1.2,-.33)),b2+V((dx*1.6,dy*1.6,-.48))],lambda u,r=r:r*(.42+.9*abs(u-.5)**1.4*2),0xffde72,'Food',14,8)
     # round it: bread, little potatoes, apple
-    for i,(x,y,z,rz) in enumerate(((.62,.62,.115,.3),(.83,.44,.115,1.1),(.62,.36,.115,.7),(.72,.50,.31,.2),(.93,.20,.115,.4),(.42,.83,.115,1.3))):bread(.118,(x,y,Z+z),(rnd(-.1,.1),rnd(-.1,.1)+(pi/2 if i%3==1 else 0),rz),1,i*3)
+    for i,(x,y,z,rz) in enumerate(((.62,.62,.115,.3),(.83,.44,.115,1.1),(.62,.36,.115,.7),(.72,.50,.31,.2),(1.00,.27,.115,.4),(.42,.83,.115,1.3))):bread(.118,(x,y,Z+z),(rnd(-.1,.1),rnd(-.1,.1)+(pi/2 if i%3==1 else 0),rz),1,i*3)
     for i,(x,y,z,s) in enumerate(((-.62,-.72,.10,.125),(-.36,-.86,.10,.12),(-.86,-.50,.10,.115),(-.52,-.70,.27,.11),(-.12,-.98,.09,.105))):potatoes(s,(x,y,Z+z),(rnd(-.4,.4),rnd(-.3,.3),rnd(0,3)),i,False)
     for i in range(6):
         a=-1.10+i*.17;r=.90+.02*(i%2)
@@ -206,46 +206,38 @@ def omelette():
             with At((0,s*.05,.002),(0,0,s*.7+pi/2*s)):mesh([(0,0,0),(.05,.022,.004),(.105,0,.002),(.05,-.022,.004)],[(0,3,2,1)],0xe2902f,'Dish',False)
         lathe([(.024,.002),(.018,.012),(0,.015)],0x2d8a8a,'Dish',8)
     plate(1.22,0xfff6e8,0x2a9494,'Dish',.10,72,(14,sprig));z0=.075
-    # the omelette: a half moon folded over, plump, its open lip towards you
-    RX,RY=.98,.80
-    def shape(top):
+    # the omelette: a half moon folded over, two soft pillows one on the other, the fold at the back, the open side towards you
+    W=lambda a:max(0,sin(a))
+    def egg(p,s=0):
+        c=mix(0xf3bb3a,0xf9cb52,st(.3,.7,nz(p,1.6,s)));return mix(c,0xd48f34,.70*st(.47,.66,nz(p,2.6,s+4)))
+    def back(a):return .40+.05*W(a)
+    def front(a):return .40-.98*W(a)**.80
+    def pillow(zc,up,dn,ex,s,n=54,m=26):
         def f(u,v):
-            # u along the moon, v from the fold (back) to the lip (front)
-            a=pi*u;x=-cos(a);w=max(.01,sin(a))**.86;y=.40-(1-v)*0-v*RY*w*1.18+.0;n1=nz((x*2.2,v*3,1 if top else 6),1.4,3)-.5;n2=nz((x*7,v*8,2 if top else 5),1,4)-.5
-            fold=max(0,1-(1-min(1,v/.24))**2)**.5
-            if top:z=.19+.40*w*max(0,sin(pi*(.5*v/.42 if v<.42 else .5+.5*(v-.42)/.76)))**.62+.05*n1*w+.014*n2-.06*st(.7,1,v)+.022*sin(x*7+1)*st(.7,1,v)*w
-            else:z=.20-.12*fold*w+.012*n2+.055*st(.75,1,v)*w+.02*sin(x*9)*st(.8,1,v)
-            return (x*RX*(1 if top else 1.03),y-(0 if top else .10*st(.5,1,v)*w)+.03*sin(x*5)*v,z)
-        return f
-    n,m=54,22
-    def egg(p,s):
-        c=mix(mix(0xf6b62e,0xfccb52,st(.35,.65,nz(p,3.2,s))),0xf2a92c,.75*st(.48,.66,nz(p,4.6,s+4)));c=mix(c,0xb8671a,.90*st(.54,.68,nz((p.x*1.2,p.y*2.2,p.z),4.2,s+9)));return mix(c,0xfff0b0,.5*st(.66,.76,nz(p,10,s+2)))
-    a=shape(True);o=grid(n,m,lambda u,v:a(1-u,v),0xffd451,'Food',split=80,solid=0);paint(o,lambda p:egg(p,1),True)
-    b=shape(False);o=grid(n,m,b ,0xffd451,'Food',split=80);paint(o,lambda p:egg(p,7),True)
-    # its thickness along the lip
-    for f,r in((a,.028),(b,.028)):strand([V(f(.03+.94*i/16,1))-V((0,-.012,.006)) for i in range(17)],lambda u:r*(.6+.4*sin(u*pi)),0xffe08a,'Food',40,7,fn=lambda u,t:mix(0xffeaa0,0xf0b23a,.5+.5*sin(u*31+t)))
-    # what's in it, bursting out of the lip: melted cheese, peppers, red onion
-    lip=lambda u,v=.90:(V(a(u,v))+V(b(u,v)))/2
-    for v,r in((.70,.12),(.93,.085)):strand([lip(.06+.88*i/12,v)+V((0,0,-.012)) for i in range(13)],lambda u:r*sin(pi*(.06+.88*u))**.45,0xffc53a,'Food',34,9,fn=lambda u,q:mix(0xffd860,0xf6ab22,.5+.5*sin(q+u*20)))
-    ch=lambda p:mix(mix(0xffc02c,0xffe07a,st(.35,.7,nz(p,5))),0xf5a51e,.6*st(.6,.75,nz(p,6,4)))
-    def pool(u,v):
-        a=u*TAU;q=1-v;e=1+.13*sin(a*3+1)+.09*sin(a*5+.5)+.05*sin(a*8);return (cos(a)*.44*q*e+.05,sin(a)*.20*q*e-.64,z0+.012+.045*max(0,1-q**5)**.5)
-    o=grid(64,9,pool,0xffc53a,'Food',closeu=True);weld(o);paint(o,ch)
-    for u,w in((.36,.10),(.50,.15),(.64,.11)):
-        p=lip(u,.95);strand([p+V((0,.06,.02)),p+V((0,-.045,0)),V((p.x,p.y-.09,(p.z+z0)/2)),V((p.x,p.y-.17,z0+.03))],lambda t,w=w:w*(1+.45*st(.5,1,t)),0xffc53a,'Food',14,10,flat=.42,up=(0,-1,.6),fn=lambda t,q:mix(0xffdc6a,0xffb928,.5-.5*sin(q)))
-    for i in range(44):
-        u=.10+.80*((i*.618)%1);p=lip(u,.985)+V((0,rnd(-.055,-.015),rnd(-.055,.045)));k=i%4;r=(rnd(0,6),rnd(0,6),rnd(0,6))
-        if k<3 and k!=1:dice((.056,.046,.026),p,0xe2302b if k else 0xf04a34,'Food',0xff8a66,r)
+            a=pi*u;b=v*TAU;w=W(a);y0,y1=back(a)+ex*.3*w,front(a)-ex*w;yy=cos(b);z=sin(b);h=(up if z>0 else dn)*w**.55*(1-.16*yy*-1*(z>0)*1)
+            p=V((-cos(a)*(.99+ex*.5),(y0+y1)/2+yy*(y0-y1)/2,zc+math.copysign(abs(z)**.86,z)*h));p.z+=.030*(nz((p.x*1.5,p.y*1.5,s),1.1,s)-.5)*w*2*(z>0);return p
+        o=grid(n,m,f,0xf3bb3a,'Food',closev=True,split=80);weld(o,1e-4);outward(o);paint(o,lambda p:egg(p,s),True);return o
+    pillow(.165,.07,.075,.035,3);pillow(.300,.27,.070,0,8)
+    seam=lambda a,o=0:V((-cos(a)*.985,front(a)-o,.232))
+    # melted cheese along the seam, three soft drips
+    chc=lambda u,t:mix(0xffc02e,0xffd867,.5+.5*sin(t))
+    strand([seam(.45+(pi-.9)*i/14,-.005) for i in range(15)],lambda u:.052*sin(pi*(.04+.92*u))**.4,0xffc53a,'Food',40,9,fn=chc)
+    for a,l,w in((1.10,.050,.085),(1.60,.105,.115),(2.02,.040,.080)):
+        p=seam(a);strand([p+V((0,.05,.0)),p+V((0,-.035,-.005)),p+V((0,-.070,-.05)),p+V((0,-.080,-.05-l*.6)),p+V((0,-.085,-.03-l))],lambda t,w=w:w*(1.15-.35*st(0,.6,t))*max(.02,1-(max(0,t-.72)/.28)**2)**.5,0xffc53a,'Food',24,12,flat=.55,up=(0,-1,.25),fn=chc)
+    # a few bits in the fold and on top
+    for a,k in((.72,0),(.93,1),(1.38,0),(1.86,1),(2.34,0),(2.55,2)):
+        p=seam(a,.035)+V((0,0,.018))
+        if k==0:dice((.068,.050,.040),p,0xe2302b,'Food',0xff8a66,(.2,.1,a*3))
         elif k==1:
-            with At(p,(rnd(.9,1.6),rnd(-.4,.4),rnd(0,6))):onionring(.066,.042,'Food',pi*1.1)
-        else:blob(p,(.045,.04,.035),0xffeeb4,'Food',.1,2,None,8,6)
-    # butter-gold shine, cheese and peppers scattered on top
-    top=lambda x,v:V(a(math.acos(max(-1,min(1,-x)))/pi,v))
-    for i in range(15):
-        x=-.66+1.32*((i*.618)%1);v=.26+.50*((i*.755+.2)%1);p=top(x,v)+V((0,0,.02))
-        if i%3:dice((.050,.042,.022),p,0xe2302b,'Food',0xff8a66,(rnd(-.4,.2),rnd(-.3,.3),rnd(0,6)))
-        else:
-            with At(p+V((0,0,.012)),(rnd(-.5,.2),0,rnd(0,6))):onionring(.070,.040,'Food',pi*.9)
+            with At(p+V((0,.01,-.01)),(1.25,0,a-pi/2)):onionring(.075,.040,'Food',pi)
+        else:blob(p,(.05,.04,.035),0xffeeb4,'Food',.1,2,1,8,6)
+    def top(x,y):
+        a=math.acos(max(-1,min(1,-x/.99)));y0,y1=back(a),front(a);q=max(-1,min(1,(y-(y0+y1)/2)/((y0-y1)/2)));return V((x,y,.300+.27*W(a)**.55*(1+.16*q)*(1-q*q)**.43+.030*(nz((x*1.5,y*1.5,8),1.1,8)-.5)*W(a)*2))
+    for i,(x,y) in enumerate(((-.40,-.02),(-.17,.12),(.02,-.10),(.25,.09),(.46,-.04))):dice((.070,.052,.034),top(x,y)+V((0,0,.018)),0xe2302b,'Food',0xff8a66,(-.1,.1,i*1.3))
+    for i,(x,y) in enumerate(((-.27,-.16),(.13,.05),(.36,-.17))):
+        with At(top(x,y)+V((0,0,.016)),(-.12,0,i*2.1+.4)):onionring(.082,.042,'Food',pi*.95)
+    for i,(x,y) in enumerate(((-.55,.08),(-.30,.10),(-.10,-.06),(-.03,.18),(.12,-.21),(.24,-.06),(.38,.14),(.58,.05),(-.44,-.18),(.02,-.30))):
+        a=i*2.4;d=V((cos(a)*.052,sin(a)*.052,0));q=top(x,y);strand([top(x-d.x,y-d.y)+V((0,0,.012)),q+V((0,0,.014)),top(x+d.x,y+d.y)+V((0,0,.012))],.016,[0x4fa53a,0x6cc04a][i%2],'Food',3,6)
     # on the side: slices of red pepper, and onion rings
     def pring(s):
         e=lambda q:s*(1+.13*cos(q*4)+.03*sin(q*7));n=44
@@ -262,9 +254,9 @@ def omelette():
 def roast():
     # an oval silver platter with a gold line, two handles
     def pl(u,v):
-        a=u*TAU;pr=[(0,.02),(.60,.02),(.70,0),(.80,.03),(.97,.115),(1.0,.135),(.985,.15),(.94,.13),(.80,.07),(.6,.055),(0,.055)];k,z=pr[round(v*(len(pr)-1))];return (cos(a)*1.34*k*(1+.012*cos(a*16)*(k>.9)),sin(a)*1.02*k*(1+.012*cos(a*16)*(k>.9)),z)
-    o=grid(96,10,pl,0xdfe6ee,'Dish',closeu=True);weld(o);paint(o,lambda p:(lambda k:0xf0bb45 if k>.975 and p.z>.10 else mix(0xf4f8fc,0xaebccb,st(.72,.85,k)*st(1.0,.9,k)*.8+.25*st(.2,.7,k)))(math.hypot(p.x/1.34,p.y/1.02)),True)
-    for s in(-1,1):strand([(s*1.25,-.20,.12),(s*1.42,-.15,.15),(s*1.47,0,.155),(s*1.42,.15,.15),(s*1.25,.20,.12)],.034,0xf0bb45,'Dish',18,8)
+        a=u*TAU;pr=[(0,.02),(.60,.02),(.70,0),(.80,.03),(.97,.115),(1.0,.135),(.985,.15),(.94,.13),(.80,.07),(.6,.055),(0,.055)];k,z=pr[round(v*(len(pr)-1))];return (cos(a)*1.15*k*(1+.012*cos(a*16)*(k>.9)),sin(a)*.90*k*(1+.012*cos(a*16)*(k>.9)),z)
+    o=grid(96,10,pl,0xdfe6ee,'Dish',closeu=True);weld(o);paint(o,lambda p:(lambda k:0xf0bb45 if k>.975 and p.z>.10 else mix(0xf4f8fc,0xaebccb,st(.72,.85,k)*st(1.0,.9,k)*.8+.25*st(.2,.7,k)))(math.hypot(p.x/1.15,p.y/.90)),True)
+    for s in(-1,1):strand([(s*1.07,-.19,.12),(s*1.22,-.14,.15),(s*1.265,0,.155),(s*1.22,.14,.15),(s*1.07,.19,.12)],.034,0xf0bb45,'Dish',18,8)
     Z=.06
     def skin(p,s=0,dk=0):
         c=mix(0xe58f35,0xc9671d,st(.35,.65,nz(p,2.3,s)));c=mix(c,0xf5b355,.75*st(.56,.72,nz(p,3.4,s+3)));c=mix(c,0x86390f,.80*st(.58,.74,nz(p,4.6,s+8)));return mix(c,0x7a330e,dk)
@@ -308,22 +300,21 @@ def roast():
     def carrot(L,r):
         o=strand([(0,0,0),(L*.5,0,.01),(L,0,0)],lambda u:r*(1-.62*u)*(.5+.5*st(0,.08,u)),0xf58220,'Food',14,9);paint(o,lambda p:mix(mix(0xff9a35,0xe8691a,.5+.5*sin(p.x*70)),0x8f3d0c,.7*st(.60,.75,nz(p,9,L*9))),True)
         strand([(-.0,0,0),(-.05,.01,.02)],.022,0x6fae3f,'Food',3,6)
-    ring=[]
-    for i in range(24):
-        a=-pi*.98+i*TAU/24;ring.append((a,i))
-    for a,i in ring:
-        k=i%4;x,y=cos(a)*1.05,sin(a)*.76
-        if abs(sin(a))<.30 and cos(a)<0:x*=.99
-        if k==0:potatoes(.118+.014*(i%3),(x*.96,y*.97,Z+.125),None,i)
-        elif k in(1,3):
-            with At((x*.92-.13*sin(a),y*.98-.05,Z+.10),(0,-.10,a+pi/2+rnd(-.5,.5))):carrot(.40,.080)
+    A,B=.90,.69;n=400;arc=[0]
+    for i in range(n):a=TAU*i/n;arc.append(arc[-1]+math.hypot(A*sin(a),B*cos(a))*TAU/n)
+    N=12
+    for i in range(N):
+        a=TAU*bisect.bisect(arc,arc[-1]*(i+.5)/N)/n;x,y=cos(a)*A,sin(a)*B;k=(0,1,0,2)[i%4]
+        if k==0:potatoes(.118+.012*(i%3),(x,y,Z+.115),None,i)
+        elif k==1:
+            t=math.atan2(B*cos(a),-A*sin(a))
+            with At((x-.17*cos(t),y-.17*sin(t),Z+.085),(0,-.03,t)):carrot(.36,.080)
         else:
-            with At((x*.97,y*.97,Z+.09),(.35,rnd(-.3,.3),a+1.2)):
+            with At((x,y,Z+.09),(.35,rnd(-.3,.3),a+1.2)):
                 for q in range(3):
                     s=.140-.038*q
                     def f(u,v,s=s):b=(u-.5)*2.6;t=(v-.5)*2;w=s*.95*(1-t*t)**.5*0+1;return (cos(b)*s*(1-.45*t*t),sin(b)*s*(1-.45*t*t),t*s*1.0)
                     o=grid(8,6,f,0xa83a86,'Food',solid=.020);paint(o,lambda p,s=s:mix(mix(0xfbe6f1,0xb2458f,st(.45*s,1.0*s,math.hypot(p.x,p.y))),0x6b2a4a,.6*st(.7*s,1.0*s,abs(p.z))),True)
-    for a,s in((-2.05,.10),(-.85,.10),(-1.45,.095)):potatoes(s,(cos(a)*.86,sin(a)*.66,Z+.22),None,int(-a*9))
 
 def scoop(r,cols,seed):
     """a ball of ice cream with the ragged skirt the scoop leaves"""
@@ -554,8 +545,8 @@ def burger():
             h=(p.z-zt)/.516;c=mix(mix(0xf5c06a,0xd98228,st(.10,.45,h)),0xb9611a,.85*st(.55,1.0,h+.30*(nz(p,2.4,5)-.5)));c=mix(c,0xf0a850,.45*st(.56,.72,nz(p,5,2)));d=V((p.x+.24,p.y+.30));return mix(c,0xffe2a4,.75*st(.20,.05,((d.x*.8)**2+(d.y*1.5)**2)**.5)*st(.5,.8,h))
         paint(o,lambda p:mix(tc(p),0xffeab4,st(.02,.0,p.z-zt)),True)
         # a pick with a little flag
-        strand([(.02,.02,zt+.48),(.05,.03,zt+.86)],.017,0xd9a566,'Dish',4,7);blob((.052,.031,zt+.885),.034,0xe2413a,'Dish',0,1,0,10,7)
-        o=grid(8,4,lambda u,v:(.050+.29*u,.03+.030*sin(u*6),zt+.66+.17*v+.03*sin(u*5)-(.0)),0xe2413a,'Dish',solid=.012);paint(o,lambda p:0xfff4e2 if .13<p.x<.21 else 0xe2413a,True)
+        strand([(.02,.02,zt+.48),(.05,.03,zt+.86)],.017,0xd9a566,'Food',4,7);blob((.052,.031,zt+.885),.034,0xe2413a,'Food',0,1,0,10,7)
+        o=grid(8,4,lambda u,v:(.050+.29*u,.03+.030*sin(u*6),zt+.66+.17*v+.03*sin(u*5)-(.0)),0xe2413a,'Food',solid=.012);paint(o,lambda p:0xfff4e2 if .13<p.x<.21 else 0xe2413a,True)
     # beside it: tomato, onion, a leaf of lettuce
     for x,y,rx,rz in((.86,-.42,.16,.4),(.72,-.66,.42,-.3)):
         with At((x,y,Z+.10),(rx,-.15,rz)):
@@ -569,7 +560,7 @@ def burger():
                 o=mkit.torus(s*q,s*.115,(0,0,0),0xb0418a,'Food',(0,0,0),28,7);paint(o,lambda p,q=q:mix(0xfdeef6,0xa83683,st(-.06,.08,(math.hypot(p.x,p.y)-s*q)/s)),True)
 
 ALL=dict(fondue=fondue,popcorn=popcorn,omelette=omelette,roast=roast,bsplit=bsplit,pancakes=pancakes,applepie=applepie,burger=burger)
-SIZE=dict(roast=.88,bsplit=.90)   # made too wide to hold: shrunk at the end
+SIZE=dict(roast=.98,bsplit=.90)   # made too wide to hold: shrunk at the end
 VIEW=dict(fondue=(34,-10),popcorn=(20,-14),omelette=(40,-10),roast=(30,-24),bsplit=(31,-12),pancakes=(30,-10),applepie=(42,-6),burger=(17,-12))
 if __name__=='__main__':
     A=sys.argv[sys.argv.index('--')+1:];out=A[0];names=A[1].split(',') if len(A)>1 and not A[1].startswith('--') else list(ALL)
