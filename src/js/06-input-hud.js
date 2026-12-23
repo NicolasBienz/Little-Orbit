@@ -179,7 +179,7 @@ addEventListener('keydown',e=>{
     else if(fp.y<=Math.max(gh,fp.gnd??gh)+.02){fp.vy=(fp.y<-.65?5.6:5)*(skillHas('e3')?1.14:1)*buffMul('jump');fp.dj=0;sfx('jump');}
     else if(!fp.dj){/* double jump, with a somersault */fp.dj=1;fp.vy=(Math.max(fp.vy,0)*.3+4.8)*(skillHas('e3')?1.14:1)*buffMul('jump');fp.flipT=0;sfx('jump');}}return;}
   if((e.ctrlKey||e.metaKey)&&(k==='KeyY'||(k==='KeyZ'&&e.shiftKey))){e.preventDefault();redo();return;}
-  if((e.ctrlKey||e.metaKey)&&k==='KeyZ'){e.preventDefault();undo();return;}
+  if((e.ctrlKey||e.metaKey)&&k==='KeyZ'){e.preventDefault();if(tool==='item'&&!fp&&BT.on)btBack();/* a belt being laid: its last piece */else undo();return;}
   if(btKey(k,e)){e.preventDefault();return;}
   if(k==='KeyR'&&!e.ctrlKey){if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='paste')pasteRot+=Math.PI/12;else rot=(rot+(hover?.free?1:2))%8;hoverKey='~';}
   if(k==='KeyC'&&!e.ctrlKey)toggleCut();
