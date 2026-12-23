@@ -21,8 +21,10 @@ function hotSync(){let ch=false;const h=profile.hot;for(let i=0;i<6;i++)if(h[i]&
   /* remember which tools you've already been given here, so emptying a slot by hand keeps it empty */
   profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0&&(h.includes(k)||(profile.hotSeen||[]).includes(k)));return ch;}
 let hotSig='';
+/* only when it says something new: building the same slots again on every opening cost a layout and all their pictures */
+function setHTML(el,h){if(el._h===h)return false;el._h=h;el.innerHTML=h;return true;}
 function renderHot(){hotSync();const r=profile.res,sig=JSON.stringify([profile.hot,profile.hotSel,profile.hot.map(k=>k&&r[k])]);if(sig===hotSig)return;hotSig=sig;
-  $('hotbar').innerHTML=profile.hot.map((k,i)=>`<div class="hs${i===(profile.hotSel||0)?' on':''}${k?stackCls(r[k]):''}${invHold&&invHold.w==='H'&&invHold.i===i?' lift':''}" data-i="${i}" ${k?'draggable="true"':''} title="${k?INV.find(x=>x[0]===k)[1]+(r[k]>=1e3?' · '+fmt(r[k]):''):'Empty'}"><i>${i+1}</i>${k?ICON[k]||'•':''}${k&&r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}</div>`).join('');}
+  setHTML($('hotbar'),profile.hot.map((k,i)=>`<div class="hs${i===(profile.hotSel||0)?' on':''}${k?stackCls(r[k]):''}${invHold&&invHold.w==='H'&&invHold.i===i?' lift':''}" data-i="${i}" ${k?'draggable="true"':''} title="${k?INV.find(x=>x[0]===k)[1]+(r[k]>=1e3?' · '+fmt(r[k]):''):'Empty'}"><i>${i+1}</i>${k?ICON[k]||'•':''}${k&&r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}</div>`).join(''));}
 function hotSelect(i){profile.hotSel=i;hotSig='';renderHot();saveProfile();const k=profile.hot[i],el=$('hotbarName');el.textContent=k?INV.find(x=>x[0]===k)[1]+(k==='food'||foodPlate(k)?' · click to eat':''):'Empty hand';el.style.opacity=1;clearTimeout(hotSelect.t);hotSelect.t=setTimeout(()=>el.style.opacity=0,1200);}
 /* using a tool you own picks its slot, so you see it in your hand */
 function hotUse(k){const i=profile.hot.indexOf(k);if(i>=0&&i!==profile.hotSel)hotSelect(i);}
@@ -44,7 +46,7 @@ const itemWorth=k=>ITEM_WORTH[k]??ITEM_BY[k]?.value??1;
 function bagView(){const o=profile.bag,m=profile.bagSort||'mine';if(m==='mine')return o;const r=profile.res,ks=o.map((k,i)=>[k,i]).filter(x=>x[0]);
   ks.sort((a,b)=>(m==='count'?(r[b[0]]||0)-(r[a[0]]||0):itemWorth(b[0])-itemWorth(a[0]))||a[1]-b[1]);const v=ks.map(x=>x[0]);while(v.length<o.length)v.push(null);return v;}
 function renderBag(){bagSync();const r=profile.res,V=bagView(),m=profile.bagSort||'mine';
-  $('invBag').innerHTML=`<div class="bagSort" role="group" aria-label="Sort the bag">${BAG_SORTS.map(([id,nm])=>`<button data-sort="${id}" class="${id===m?'on':''}" aria-pressed="${id===m}">${nm}</button>`).join('')}</div>`+V.map((k,i)=>`<div class="bs${k?stackCls(r[k]):''}${invHold&&invHold.w==='G'&&invHold.i===i?' lift':''}" data-w="G" data-i="${i}" ${k?`draggable="true" title="${esc(nameOf(k))}${r[k]>=1e3?' · '+fmt(r[k]):''}"`:''}>${k?`${ICON[k]||'•'}${r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}`:''}</div>`).join('');}
+  setHTML($('invBag'),`<div class="bagSort" role="group" aria-label="Sort the bag">${BAG_SORTS.map(([id,nm])=>`<button data-sort="${id}" class="${id===m?'on':''}" aria-pressed="${id===m}">${nm}</button>`).join('')}</div>`+V.map((k,i)=>`<div class="bs${k?stackCls(r[k]):''}${invHold&&invHold.w==='G'&&invHold.i===i?' lift':''}" data-w="G" data-i="${i}" ${k?`draggable="true" title="${esc(nameOf(k))}${r[k]>=1e3?' · '+fmt(r[k]):''}"`:''}>${k?`${ICON[k]||'•'}${r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}`:''}</div>`).join(''));}
 /* a bag slot as you see it (sorted or not) maps back onto your own arrangement */
 const slotGet=(w,i)=>w==='H'?profile.hot[i]:bagView()[i],slotSet=(w,i,k)=>{if(w==='H'){profile.hot[i]=k;return;}
   if(!profile.bagSort||profile.bagSort==='mine'){profile.bag[i]=k;return;}
@@ -72,7 +74,8 @@ let INVZ=1;function invMapSize(){const a=Math.min(R*1.05,30),b=Math.max(a,R*1.08
 $('invMap').addEventListener('wheel',e=>{if(IVP.k)return;e.preventDefault();e.stopPropagation();const a=Math.min(R*1.05,30);INVZ=Math.max(a/Math.max(a,R*1.08),Math.min(6,INVZ*Math.pow(1.0016,-e.deltaY*(e.deltaMode===1?32:1))));},{passive:false});
 function renderInvMap(){}
 var INVRT={rt:null,q:null,s:null,c:null,n:0,at:0,key:'',cc:new THREE.Color()};
-function invMapFrame(){if($('inv').hidden||!document.body.classList.contains('invopen'))return;if(IVP.k){ivpFrame();return;}{/* the planet's name above its map (the user's wish) */mapNameSet($('invWorld'));}const el=$('invMap'),r=el.getBoundingClientRect(),bw=2,w=r.width-2*bw,h=r.height-2*bw;if(w<20||r.bottom>innerHeight+5)return;
+/* its picture brought up to date, w x h on the page */
+function invMapPic(w,h){
   const P=fp?fp.p.clone():cam.f.clone().normalize(),fw=fp?mapUp().clone():basisAt(P)[0],sz=invMapSize();mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R+60;/* the side you see, not through to the far one */mapCam.updateProjectionMatrix();
   mapCam.position.copy(P).multiplyScalar(R+40);mapCam.up.copy(fw);mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
   /* into its own small picture, every 4th frame or when you zoom, then pasted into its box (as renderMap does). Never the world straight onto the
@@ -87,7 +90,11 @@ function invMapFrame(){if($('inv').hidden||!document.body.classList.contains('in
     clouds.visible=atmo.visible=pinG.visible=sunGlow.visible=sunBall.visible=false;scene.background=null;/* only the planet itself: no square of sky round it */
     for(const m of(typeof minis!=='undefined'?minis.values():[])){if(m.g.visible){m.g.visible=false;hid.push(m.g);}}
     renderer.setRenderTarget(M.rt);renderer.setClearColor(0x000000,0);renderer.autoClear=true;
-    try{renderer.render(scene,mapCam);}finally{renderer.setRenderTarget(prev);renderer.setClearColor(M.cc,ca);renderer.autoClear=ac;scene.background=bg;sunGlow.visible=sg;sunBall.visible=sb;clouds.visible=cv;atmo.visible=av;pinG.visible=pv;hid.forEach(g=>g.visible=true);}}
+    try{renderer.render(scene,mapCam);}finally{renderer.setRenderTarget(prev);renderer.setClearColor(M.cc,ca);renderer.autoClear=ac;scene.background=bg;sunGlow.visible=sg;sunBall.visible=sb;clouds.visible=cv;atmo.visible=av;pinG.visible=pv;hid.forEach(g=>g.visible=true);}}}
+/* the first look at a whole side of a world sends all that stands there to the graphics card: done beforehand (12z4, invWarmTick) */
+function invMapWarm(){const el=$('inv');if(!el.hidden)return;el.hidden=false;const r=$('invMap').getBoundingClientRect();el.hidden=true;if(r.width<20)return;invMapPic(r.width-4,r.height-4);}
+function invMapFrame(){if($('inv').hidden||!document.body.classList.contains('invopen'))return;if(IVP.k){ivpFrame();return;}{/* the planet's name above its map (the user's wish) */mapNameSet($('invWorld'));}const el=$('invMap'),r=el.getBoundingClientRect(),bw=2,w=r.width-2*bw,h=r.height-2*bw;if(w<20||r.bottom>innerHeight+5)return;
+  const ac=renderer.autoClear;invMapPic(w,h);const M=INVRT,P=fp?fp.p:cam.f.clone().normalize();
   const x=r.left+bw,y=innerHeight-(r.top+bw)-h;renderer.autoClear=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(M.s,M.c);
   renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);renderer.autoClear=ac;
   const c=$('invMapPins'),W=c.width,H=c.height,ctx=c.getContext('2d');ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(W/2,H/2);if(fp)ctx.rotate(mapUp.a||0);ctx.fillStyle='#fff';ctx.strokeStyle='#0b1220';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(10,10);ctx.lineTo(0,5);ctx.lineTo(-10,10);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
