@@ -1,7 +1,7 @@
 /* ---------- your profile (13k): a page about you that your friends see ----------
    Tab menu → 👤 Profile shows yours, to edit; Friends (F) → View profile shows Pip's and other players'. The card: a painted
    background you choose (PROF_BGS: the skill branches' planets from portPaint in 12zs, deep space, a sunset), your name (your
-   Claude account's, looked up each time, never stored), your level, your two playstyles (13j), your character holding a tool
+   Claude account's, looked up each time, never stored), your level, your profession or two (13j), your character holding a tool
    you own (you pick which; a tool you no longer have isn't shown) and your rocket as you've customized it, drawn live (PFR),
    and one achievement you pin. Its Achievements tab lists every achievement, side by side with yours on someone else's page.
    What others see is published to the shared db as profiles/<your id> (profPublic: rules let everyone who can open the game
@@ -74,7 +74,7 @@ function pfrLoop(){PFR.raf=0;const cv=PFR.cv;if(!cv||!cv.isConnected||!cv.offset
   const dt=Math.min(.05,(now-PFR.last)/1000);PFR.last=now;try{pfrDraw(dt);}catch(e){console.warn('profile picture',e);}}
 function pfrStart(){PFR.last=performance.now();if(!PFR.raf)PFR.raf=requestAnimationFrame(pfrLoop);}
 /* ---- the page ---- */
-function profStyleChips(P){if(!P.styles.length)return P.me?'<span class="pfNone">No playstyles yet · pick two in Customize</span>':'<span class="pfNone">No playstyles yet</span>';
+function profStyleChips(P){if(!P.styles.length)return P.me?'<span class="pfNone">No profession yet · pick one in Customize</span>':'<span class="pfNone">No profession yet</span>';
   return P.styles.map(id=>`<span class="pfStyle" style="--ac:${psCol(id)}"><i>${psBadge(id)}</i>${PS_BY[id].name}</span>`).join('');}
 function profDate(t){try{return new Date(t).toLocaleDateString();}catch(e){return'';}}
 function profAchHTML(P){const me=profile.ach||{},them=P.ach||{},mine=!!P.me,n=o=>ACH.filter(a=>o[a.id]).length,nm=esc(profName(P)),pin=profCard().pin;

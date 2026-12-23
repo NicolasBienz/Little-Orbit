@@ -1,4 +1,4 @@
-/* ---------- the opening film: the first Play, after you've picked your playstyles (13j) ----------
+/* ---------- the opening film: the first Play, after you've picked your profession (13j) ----------
    Two narrators you never see talk over it: Bers in blue, Yuni in green (OP_COL; their words are the user's, OP_SAY). introUpdate (12) calls openingUpdate
    each frame while a first landing plays. The acts, by I.op.act:
      fly   the rocket cruises, and when Bers gets to Little the camera goes in to him, his head in the window's bubble; what Bers tells is seen in a thought

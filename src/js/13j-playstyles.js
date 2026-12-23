@@ -1,12 +1,11 @@
-/* ---------- playstyles: the first Play's cockpit scene ----------
-   The first time you press Play (any save that has no playstyles yet), before the rocket lands, the camera flies in
+/* ---------- professions (playstyles before): the first Play's cockpit scene ----------
+   The first time you press Play (any save that has no profession yet), before the rocket lands, the camera flies in
    through the porthole and you're in the pilot's seat (first person). You look out at space, turn to the screen, your
-   gloved right hand reaches out and presses it, you lean in, and the screen becomes the picker (#psPick): choose two of
-   the nine PLAYSTYLES (12zs). Each gives PS_FREE free skill points in its branch (Completionist PS_ALL, anywhere).
+   gloved right hand reaches out and presses it, you lean in, and the screen becomes the picker (#psPick): choose one of
+   the nine professions (PLAYSTYLES, 12zs) for its whole branch, or a mix of two for PS_FREE free points in each (Completionist PS_ALL, anywhere).
    Then you lean back, look out of the porthole, and the landing (or the first crash) plays on.
    PSC is the scene's state; it runs inside introUpdate (wrapped below) while intro.cock is set. intro.menu stays true
-   all along, so the menu's galaxy and music go on and Escape does nothing. In Customize the two can be changed until a
-   free point is used (psLocked). The skill tree side (free points, gold outlines) is in 12zs */
+   all along, so the menu's galaxy and music go on and Escape does nothing. In Customize it can be changed at any time (psSet). The skill tree side (free points, gold outlines) is in 12zs */
 var PSC={on:false,t:0,then:null,mdl:null,inside:false,hid:[],page:'off',rip:-1,sel:[],hand:null,c:0,tip:0,dirty:true};
 /* the nine badges: pictures rendered from cartoon scenes in Blender (blender/playstyles → images/ps_<id>.webp) */
 function psCol(id){const P=PS_BY[id];return P?(P.all?'#ffd24a':psTreeCol(P.tree)):'#19f0ff';}
@@ -14,7 +13,7 @@ function psBadge(id){return`<img src="${imgUri('ps_'+id)}" alt="" draggable="fal
 /* the same as an image, for the rocket's screen (a canvas) */
 var PS_IMG={};
 function psImg(id){if(PS_IMG[id])return PS_IMG[id];const im=new Image();im.onload=()=>{PSC.dirty=true;};im.src=imgUri('ps_'+id);return PS_IMG[id]=im;}
-function psNeed(){return !!(typeof profile!=='undefined'&&profile)&&psStyles().length<2;}
+function psNeed(){return !!(typeof profile!=='undefined'&&profile)&&psStyles().length<1;}
 /* ---- the pointing glove (the user's 'point' glove, a right hand: the finger along -x, thumb up, palm toward +z) and its rubber-hose arm ---- */
 var PSG={geo:null,tip:null,cuff:null};
 loadModel('glove_point','glove_point.json',sc=>{const g=invhGeo(sc);if(!g)return;PSG.geo=g;const A=g.attributes.position;let mn=1e9,mx=-1e9,ti=0;
@@ -38,7 +37,7 @@ function psHandPose(tip,F,U){const H=PSC.hand;if(!H)return;const X=F.clone().nor
 /* a pixel of the rocket's screen canvas → the rocket's model units */
 function psScreenPt(X,Y){return new V3((X/1024-.5)*CK_SW,(.5-Y/768)*CK_SH,0).applyQuaternion(PSC.qS).add(PSC.sc);}
 const PS_BTN=[512,420,118];/* the screen's touch button: centre and radius in canvas pixels */
-/* ---- the rocket's screen during the scene: off, the setup button, the playstyles, then your two ---- */
+/* ---- the rocket's screen during the scene: off, the setup button, the professions, then yours ---- */
 function psScreen(u){if(!CK.cv)return;const P=PSC,anim=P.page==='boot'||P.rip>=0;if(!P.dirty&&!anim)return;P.dirty=false;
   const x=CK.cv.getContext('2d'),W=1024,H=768,F=(w,sz)=>`${w} ${sz}px Fredoka,system-ui,sans-serif`;x.setTransform(CK_W/W,0,0,CK_H/H,0,0);if(CK.scr)CK.scr.material.uniforms.uMap.value=0;x.textBaseline='middle';x.textAlign='center';
   const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,P.page==='off'?'#05080c':'#0e1a2a');bg.addColorStop(1,P.page==='off'?'#020305':'#081019');x.fillStyle=bg;x.fillRect(0,0,W,H);
@@ -50,13 +49,13 @@ function psScreen(u){if(!CK.cv)return;const P=PSC,anim=P.page==='boot'||P.rip>=0
     x.fillStyle=`rgba(64,224,160,${.10+.12*k})`;x.beginPath();x.arc(bx,by,br+26+k*14,0,7);x.fill();
     const g=x.createRadialGradient(bx-30,by-36,10,bx,by,br);g.addColorStop(0,'#9fffe0');g.addColorStop(1,'#1fb889');x.fillStyle=g;x.beginPath();x.arc(bx,by,br,0,7);x.fill();
     x.lineWidth=10;x.strokeStyle='#14112b';x.stroke();x.font=F(700,52);x.fillStyle='#0b2a22';x.fillText('TOUCH',bx,by+4);
-    x.font=F(600,42);x.fillStyle='#ffffff';x.fillText('Choose your playstyles',W/2,642);}
-  else if(P.page==='pick'){x.font=F(700,58);x.fillStyle='#ffffff';x.fillText('Choose 2 playstyles',W/2,72);
+    x.font=F(600,42);x.fillStyle='#ffffff';x.fillText('Choose your profession',W/2,642);}
+  else if(P.page==='pick'){x.font=F(700,58);x.fillStyle='#ffffff';x.fillText('Choose your profession',W/2,72);
     /* two rows: five, then four */PLAYSTYLES.forEach((S,i)=>{const top=i<5,cx=W/2+(top?i-2:i-6.5)*194,cy=top?232:508;badge(S.id,cx,cy,86);x.font=F(600,29);x.fillStyle='#ffffff';x.fillText(S.name,cx,cy+116);});
-    x.font=F(500,32);x.fillStyle='#ffd24a';x.fillText('★ free skill points with each one',W/2,712);}
-  else if(P.page==='done'){const s=P.sel;x.font=F(700,58);x.fillStyle='#40e0a0';x.fillText('✓ Playstyles saved',W/2,108);
-    s.forEach((id,i)=>{const cx=W/2+(i-.5)*330,cy=360;badge(id,cx,cy,112);x.font=F(700,46);x.fillStyle='#ffffff';x.fillText(PS_BY[id].name,cx,cy+160);});
-    x.font=F(600,38);x.fillStyle='#ffd24a';x.fillText(`★ ${psFreeTotal()} free skill points · press K`,W/2,676);}
+    x.font=F(500,32);x.fillStyle='#ffd24a';x.fillText('★ its whole skill is yours',W/2,712);}
+  else if(P.page==='done'){const s=P.sel;x.font=F(700,58);x.fillStyle='#40e0a0';x.fillText(P.sel.length>1?'✓ Professions saved':'✓ Profession saved',W/2,108);
+    s.forEach((id,i)=>{const cx=W/2+(i-(s.length-1)/2)*330,cy=360;badge(id,cx,cy,112);x.font=F(700,46);x.fillStyle='#ffffff';x.fillText(PS_BY[id].name,cx,cy+160);});
+    x.font=F(600,38);x.fillStyle='#ffd24a';x.fillText(`${psWhat()} · press K`,W/2,676);}
   if(P.rip>=0){const k=Math.min(1,P.rip/.6),[bx,by]=PS_BTN;x.lineWidth=14*(1-k)+2;x.strokeStyle=`rgba(255,255,255,${(1-k)*.9})`;x.beginPath();x.arc(bx,by,30+k*520,0,7);x.stroke();
     x.fillStyle=`rgba(127,246,255,${(1-k)*.35})`;x.fillRect(0,0,W,H);}
   x.setTransform(1,0,0,1,0,0);CK.tex.needsUpdate=true;}
@@ -130,38 +129,40 @@ function psCockUpdate(I,dt){const P=PSC;dt=Math.min(dt,.05);P.t+=dt;const t=P.t,
 function psCockAbort(){if(!PSC.on)return;psGoOutside(false);}
 /* ---- the picker: the rocket screen, come up big (like the worlds screen, #bigScr) ---- */
 function psPickEl(){let el=$('psPick');if(el)return el;el=document.createElement('div');el.id='psPick';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','psH');
-  el.innerHTML=`<div class="mon"><header><h2 id="psH">Choose your playstyles</h2><span id="psCount" aria-live="polite"></span></header>
-    <p class="psSub">Pick two. Each one gives you free points for its skill in the skill tree.</p>
+  el.innerHTML=`<div class="mon"><header><h2 id="psH">Choose your profession</h2><span id="psCount" aria-live="polite"></span></header>
+    <p class="psSub">One profession gives you its whole skill. A mix of two gives you ${PS_FREE} free points for each instead.</p>
     <div class="psCards">${PLAYSTYLES.map(S=>`<button class="psCard" data-ps="${S.id}" aria-pressed="false" style="--ac:${psCol(S.id)}"><i class="psIco">${psBadge(S.id)}</i><div><b>${S.name}</b><span>${S.desc}</span><em>★ ${psGives(S)}</em></div></button>`).join('')}</div>
-    <footer><small>You can change them in Customization until you use a free point.</small><button id="psGo" disabled>Confirm</button></footer></div>`;
+    <footer><small>You can change it later in Customization.</small><button id="psGo" disabled>Confirm</button></footer></div>`;
   document.body.appendChild(el);el.addEventListener('click',e=>{const b=e.target.closest('.psCard');if(b)psToggle(b.dataset.ps);});$('psGo').onclick=psConfirm;return el;}
 function psToggle(id){const s=PSC.sel,i=s.indexOf(id);
   if(i>=0)s.splice(i,1);else if(s.length<2)s.push(id);else{const c=$('psCount');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');try{tone(220,180,.1,'square',.03);}catch(e){}return;}
   try{sfx('pick');}catch(e){}psPickSync();}
+/* the cards say what you'd get: a whole skill, or points once it's a mix */
+function psCardsSay(s){const mix=s.length>1;psPickEl().querySelectorAll('.psCard em').forEach((e,i)=>{const S=PLAYSTYLES[i];e.textContent='★ '+(mix&&!S.all&&s.includes(S.id)?`${PS_FREE} free points · ${psTreeName(S.tree)}`:psGives(S));});}
 function psPickSync(){const s=PSC.sel;psPickEl().querySelectorAll('.psCard').forEach(b=>{const on=s.includes(b.dataset.ps);b.setAttribute('aria-pressed',on);b.classList.toggle('dim',s.length>=2&&!on);});
-  $('psCount').textContent=s.length>=2?'2 of 2 chosen':`${s.length} of 2 chosen`;$('psGo').disabled=s.length!==2;}
+  $('psCount').textContent=s.length>1?`Mix · ${s.map(id=>PS_BY[id].name).join(' + ')}`:s.length?PS_BY[s[0]].name:'';$('psGo').disabled=!s.length;psCardsSay(s);}
 function psPickShow(){const el=psPickEl();PSC.sel=PSC.sel.filter(id=>PS_BY[id]).slice(0,2);psPickSync();el.classList.remove('out');el.hidden=false;try{document.exitPointerLock();}catch(e){}
   setTimeout(()=>{const b=el.querySelector('.psCard');if(b&&!el.hidden)b.focus({preventScroll:true});},380);}
 function psPickHide(now){const el=$('psPick');if(!el||el.hidden)return;if(now){el.hidden=true;el.classList.remove('out');return;}el.classList.add('out');setTimeout(()=>{el.hidden=true;el.classList.remove('out');},260);}
-function psConfirm(){const P=PSC;if(P.sel.length!==2||!P.on||P.c)return;profile.styles=P.sel.slice();saveProfile();
+function psConfirm(){const P=PSC;if(!P.sel.length||!P.on||P.c)return;psSet(P.sel);
   P.page='done';P.dirty=true;P.c=P.t;P.tip=1;psPickHide();try{sample('shimmer-short-soft',{g:.9});}catch(e){}try{canvas.focus();}catch(e){}}
-/* after the landing (or the first crash): a reminder about the free points */
-function psAfterToast(){if(!PSC.tip)return;PSC.tip=0;setTimeout(()=>{try{toast(`★ Your playstyles give you ${psFreeTotal()} free skill points · press K for the skill tree`,true);}catch(e){}},7000);}
+/* after the landing (or the first crash): a reminder of what you got */
+function psAfterToast(){if(!PSC.tip)return;PSC.tip=0;setTimeout(()=>{try{toast(`${psWhat()}${psStyles().length===1&&!psAll()?' is yours':''} · press K for the skill tree`,true);}catch(e){}},7000);}
 {const f0=playFromTitle;playFromTitle=function(){if(playHold(playFromTitle))return;{const l=$('lostCard');if(l)l.hidden=true;}if(intro&&intro.menu&&!PSC.on&&psNeed()&&intro.rk&&intro.rk.getObjectByName('Hull')){
     $('title').hidden=true;document.body.classList.remove('title');try{tiCredClose();}catch(e){}psCockStart(f0);return;}return f0.apply(this,arguments);};$('tiPlay').onclick=playFromTitle;}
 {const f0=introUpdate;introUpdate=function(dt){if(intro&&intro.cock&&PSC.on)return psCockUpdate(intro,dt);return f0(dt);};}
 {const f0=endIntro;endIntro=function(){if(PSC.on)psCockAbort();const r=f0.apply(this,arguments);psAfterToast();return r;};$('introSkip').onclick=()=>endIntro();}
 {const f0=finishLanding;finishLanding=function(){const r=f0.apply(this,arguments);psAfterToast();return r;};}
-/* ---- Customize: your two playstyles, while no free point is used. Kept on Confirm, dropped on Cancel ---- */
+/* ---- Customize: your profession, or a mix of two. Kept on Confirm, dropped on Cancel ---- */
 var PSCU={pend:null};
 function psCuRender(){const host=$('cuCtl');if(!host)return;host.querySelector('.psCu')?.remove();if(!profile)return;
-  const sel=PSCU.pend||(PSCU.pend=psStyles().slice()),lk=psLocked(),d=document.createElement('div');d.className='psCu';
-  d.innerHTML=`<h3>Playstyles <small>${lk?'· kept':'· pick 2'}</small></h3><div class="psRow">${PLAYSTYLES.map(S=>`<button class="psChip${!lk&&sel.length>=2&&!sel.includes(S.id)?' dim':''}" data-ps="${S.id}" aria-pressed="${sel.includes(S.id)}" style="--ac:${psCol(S.id)}"${lk?' disabled':''} title="${S.desc} · ${psGives(S)}"><i>${psBadge(S.id)}</i>${S.name}</button>`).join('')}</div>`
-    +`<p class="psNote">${lk?'You have used free points from your playstyles, so they stay as they are.':`Each gives free points for its skill in the skill tree (K): ${PS_FREE}, or ${PS_ALL} for all of them with Completionist. You can change them until you use one.`}</p>`;
+  const sel=PSCU.pend||(PSCU.pend=psStyles().slice()),d=document.createElement('div');d.className='psCu';
+  d.innerHTML=`<h3>Profession</h3><div class="psRow">${PLAYSTYLES.map(S=>`<button class="psChip${sel.length>=2&&!sel.includes(S.id)?' dim':''}" data-ps="${S.id}" aria-pressed="${sel.includes(S.id)}" style="--ac:${psCol(S.id)}" title="${S.desc} · ${psGives(S)}"><i>${psBadge(S.id)}</i>${S.name}</button>`).join('')}</div>`
+    +`<p class="psNote">One gives you its whole skill (K). A mix of two gives ${PS_FREE} free points for each instead. When you change it, what the old one gave you goes and your own points stay.</p>`;
   const h=host.querySelector('h3');if(h)host.insertBefore(d,h);else host.prepend(d);}
-function psCuCommit(){const s=PSCU.pend;PSCU.pend=null;if(!s||!profile||psLocked())return;const cur=psStyles();if(s.length===cur.length&&s.every(id=>cur.includes(id)))return;
-  if(s.length===2){profile.styles=s.slice();saveProfile();setTimeout(()=>toast(`Playstyles: ${s.map(id=>PS_BY[id].name).join(' + ')} · ★ ${psFreeTotal()} free skill points (K)`,true),60);}
-  else setTimeout(()=>toast('Playstyles not changed: pick two'),60);}
+function psCuCommit(){const s=PSCU.pend;PSCU.pend=null;if(!s||!profile)return;const cur=psStyles();if(s.length===cur.length&&s.every(id=>cur.includes(id)))return;
+  if(s.length){psSet(s);setTimeout(()=>toast(`${s.map(id=>PS_BY[id].name).join(' + ')} · ${psWhat()} (K)`,true),60);}
+  else setTimeout(()=>toast('Profession not changed: pick one'),60);}
 $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('.psChip');if(!b||b.disabled)return;const s=PSCU.pend||(PSCU.pend=psStyles().slice()),id=b.dataset.ps,i=s.indexOf(id);
   if(i>=0)s.splice(i,1);else if(s.length<2)s.push(id);else{const n=$('cuCtl').querySelector('.psNote');if(n){n.classList.remove('shake');void n.offsetWidth;n.classList.add('shake');}return;}
   try{sfx('pick');}catch(e){}psCuRender();});

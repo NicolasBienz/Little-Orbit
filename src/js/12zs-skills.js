@@ -1,6 +1,6 @@
 /* ---------- skills: XP, levels and the skill tree (K) ----------
    You earn XP by playing: chopping, mining, building, finishing blueprints, crafting, harvests (also the automatic ones),
-   buying a lot. Every level up gives a skill point. The tree (K) has a branch per playstyle, all open at once (Factory, Resource
+   buying a lot. Every level up gives a skill point. The tree (K) has a branch per profession, all open at once (Factory, Resource
    gathering, Neon City, Management, Roleplaying, Magic, War Zone, Exploration). In each, the first skills unlock decorations, the later ones the things that work: generators and
    wind turbines that sell power, drill rigs and excavators that dig stone, teleporter pads, spring pads. Each skill needs
    the one before it in its branch. House things are always free. profile.xp, profile.skills {id:1} (saved with the
@@ -47,18 +47,19 @@ var SKILL_TREES=[
     {id:'c3',name:'Ink stairs & bombs',cost:2,items:['nstairs','cbomb'],desc:'Inky stairs, and a cartoon bomb with a fizzing fuse'},
     {id:'c4',name:'Spring pad',cost:3,items:['cspring'],desc:'Step on it and it boings you high into the air'}]}];
 var SKILL_BY={};for(const T of SKILL_TREES)T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});
-function skillHas(id){if(DEV_SKILLS&&SKILL_BY[id])return true;return !!(typeof profile!=='undefined'&&profile&&profile.skills&&profile.skills[id]);}
+function skillHas(id){if(DEV_SKILLS&&SKILL_BY[id])return true;if(SKILL_BY[id]&&psWhole(SKILL_BY[id].tree.id))return true;return !!(typeof profile!=='undefined'&&profile&&profile.skills&&profile.skills[id]);}
 /* levels: each one takes more XP than the one before, and by more each time (the user's rule): 156 for the first, 500 for the fifth, 1200 for the
    tenth, 3400 for the twentieth. XP from before the curve got steeper is carried over at the same level and the same way into it (xpFix) */
 function xpNeed(L){return 100+50*L+6*L*L;}
 function xpLevel(xp){let L=1,x=xp||0;while(x>=xpNeed(L)){x-=xpNeed(L);L++;}return{L,into:x,need:xpNeed(L)};}
 function xpFix(){if(!profile||profile.xpV===2)return;let L=1,x=profile.xp||0,t=0;while(x>=80+40*L){x-=80+40*L;t+=xpNeed(L);L++;}profile.xp=Math.round(t+x/(80+40*L)*xpNeed(L));profile.xpV=2;try{saveProfile();}catch(e){}}
-function skillPoints(){const{L}=xpLevel(profile.xp||0),spent=Object.keys(profile.skills||{}).reduce((a,k)=>a+(profile.skillFree?.[k]?0:Math.max(0,(SKILL_BY[k]?.cost||0)-(profile.psUsed?.[k]||0))),0);return L-1-spent;}
-/* ---- playstyles (picked in the rocket on the first Play, 13j; changed in Customize until a free point is used): each of
-   the two gives PS_FREE free skill points, only for its own branch; Completionist gives PS_ALL for any of them, at most
-   PS_ALLMAX in each branch. profile.styles [id,id], profile.psUsed {skill: free points it took}: in a branch they come off
-   its own playstyle's points first, then off the completionist's. Skills paid (even partly) with them wear a gold outline
-   in the tree. In the texts a branch is called a "skill", as the user does ---- */
+function skillPoints(){const{L}=xpLevel(profile.xp||0),spent=Object.keys(profile.skills||{}).reduce((a,k)=>a+(profile.skillFree?.[k]||SKILL_BY[k]&&psWhole(SKILL_BY[k].tree.id)?0:Math.max(0,(SKILL_BY[k]?.cost||0)-(profile.psUsed?.[k]||0))),0);return L-1-spent;}
+/* ---- professions (picked in the rocket on the first Play, 13j; changed in Customize whenever you like; the user's rules): one profession gives
+   its whole branch (`psWhole`: owned while you have it, nothing to buy), a mix of two gives PS_FREE free skill points for each one's branch instead;
+   Completionist (all of them mixed) gives PS_ALL for any branch, at most PS_ALLMAX in each. profile.styles [id] or [id,id] (called playstyles before),
+   profile.psUsed {skill: free points it took}: in a branch they come off its own profession's points first, then off the completionist's.
+   `psSet` changes it: skills got with free points go back, points of your own are never lost. Skills that came with the profession wear a gold outline.
+   In the texts a branch is called a "skill", as the user does ---- */
 var PS_FREE=5,PS_ALL=8,PS_ALLMAX=2;
 var PLAYSTYLES=[
   {id:'killer',name:'Killer',desc:'Shoot everything on sight',tree:'warzone'},
@@ -72,11 +73,17 @@ var PLAYSTYLES=[
   {id:'completionist',name:'Completionist',desc:'Collect all items, creatures and achievements.',all:1}];
 var PS_BY={};for(const P of PLAYSTYLES)PS_BY[P.id]=P;
 function psStyles(){return (typeof profile!=='undefined'&&profile&&Array.isArray(profile.styles))?profile.styles.filter(id=>PS_BY[id]).slice(0,2):[];}
+function psWhole(tid){const s=typeof profile!=='undefined'&&profile&&profile.styles;return !!(Array.isArray(s)&&s.length===1&&typeof PS_BY!=='undefined'&&PS_BY[s[0]]&&PS_BY[s[0]].tree===tid);}
+/* a new choice: what the old one's free points bought goes back, and so do your own points in a branch you now have whole */
+function psSet(ids){profile.styles=ids.slice(0,2);const S=profile.skills||{},U=profile.psUsed||{},F=profile.skillFree||{};for(const k in S)if(!F[k]&&SKILL_BY[k]&&(U[k]||psWhole(SKILL_BY[k].tree.id)))delete S[k];profile.psUsed={};
+  /* a skill of your own whose way in is gone goes back too */for(let n=1;n;){n=0;for(const k in S)if(!F[k]&&SKILL_BY[k]&&!skOpenN(SKILL_BY[k])){delete S[k];n=1;}}saveProfile();try{skSpendSync();beltRender();}catch(e){}}
+/* what your choice gives you, in a few words */
+function psWhat(){const s=psStyles(),t=s.length===1&&PS_BY[s[0]].tree;return t?`★ The whole ${psTreeName(t)} skill`:`★ ${psFreeTotal()} free skill points`;}
 function psTreeName(tid){if(!tid)return'All';const T=SKILL_TREES.find(t=>t.id===tid);return T?T.name:tid;}
 function psTreeCol(tid){const T=SKILL_TREES.find(t=>t.id===tid);return T?T.col:'#ffd24a';}
 /* free points used so far: in one branch, or in all */
 function psUsedIn(tid){const U=(profile&&profile.psUsed)||{};let n=0;for(const k in U)if(SKILL_BY[k]&&(!tid||SKILL_BY[k].tree.id===tid))n+=U[k]||0;return n;}
-function psOwn(tid){return psStyles().some(id=>PS_BY[id].tree===tid);}
+function psOwn(tid){return !psWhole(tid)&&psStyles().some(id=>PS_BY[id].tree===tid);}
 function psOwnLeft(tid){return psOwn(tid)?Math.max(0,PS_FREE-psUsedIn(tid)):0;}
 /* the completionist's points: used in one branch, left in all, left for one branch */
 function psAll(){return psStyles().some(id=>PS_BY[id].all);}
@@ -85,11 +92,9 @@ function psPoolLeft(){if(!psAll())return 0;let n=PS_ALL;for(const T of SKILL_TRE
 function psPoolFor(tid){return psAll()?Math.max(0,Math.min(PS_ALLMAX-psPoolUsed(tid),psPoolLeft())):0;}
 /* free points you could spend in a branch now, and in all */
 function psFreeLeft(tid){return psOwnLeft(tid)+psPoolFor(tid);}
-function psFreeTotal(){let n=psPoolLeft();for(const id of psStyles())if(PS_BY[id].tree)n+=psOwnLeft(PS_BY[id].tree);return n;}
-/* what a playstyle gives, in words */
-function psGives(S){return S.all?`${PS_ALL} free points · All (max ${PS_ALLMAX} per skill)`:`${PS_FREE} free points · ${psTreeName(S.tree)}`;}
-/* once any free point is spent the choice is kept */
-function psLocked(){return psUsedIn(null)>0;}
+function psFreeTotal(){let n=psPoolLeft();for(const id of psStyles())if(PS_BY[id].tree&&!psWhole(PS_BY[id].tree))n+=psOwnLeft(PS_BY[id].tree);return n;}
+/* what a profession gives, in words */
+function psGives(S){return S.all?`${PS_ALL} free points · All (max ${PS_ALLMAX} per skill)`:`The whole ${psTreeName(S.tree)} skill`;}
 var XPQ={n:0,t:0};
 function xpKill(n){xpGain(n);xpPop(n);}
 function xpPop(n){const x=$('xpBar');if(!x||x.hidden)return;let e=$('xpPops');if(!e){e=document.createElement('div');e.id='xpPops';e.setAttribute('aria-hidden','true');document.body.appendChild(e);}const r=x.getBoundingClientRect();e.style.left=r.left+r.width/2+'px';e.style.bottom=innerHeight-r.top+4+'px';const b=document.createElement('b');b.textContent=`+${n} XP`;e.appendChild(b);setTimeout(()=>b.remove(),1200);}
@@ -107,7 +112,7 @@ function skillBuy(id){skillMigrate();const N=SKILL_BY[id];if(!N||skillHas(id))re
   const free=Math.min(N.cost,psFreeLeft(N.tree.id)),need=N.cost-free;
   if(skillPoints()<need)return toast(`${N.name} needs ${need} more skill point${need>1?'s':''}${free?` (after your ${free} free one${free>1?'s':''})`:''} · level up by building, chopping, mining and farming`);
   profile.skills[id]=1;if(free>0){profile.psUsed=profile.psUsed||{};profile.psUsed[id]=free;}saveProfile();try{sample('shimmer-short-soft',{g:.9});}catch(e){}
-  const how=free?` with ${free===N.cost?'':free+' '}free playstyle point${free>1?'s':''}`:'';
+  const how=free?` with ${free===N.cost?'':free+' '}free profession point${free>1?'s':''}`:'';
   toast(N.id==='hb'?`Unlocked: Hoverboard${how} · craft one in your inventory (I)`:N.items.length?`Unlocked: ${N.name}${how} · find it in the build menu (B), ${skTab(N.tree)} tab${N.got?' · '+N.got+' (I)':''}`:`Unlocked: ${N.name}${how} · ${N.got||N.desc}`,true);skRender();skSpendSync();try{beltRender();}catch(e){}}
 /* the War Zone skills' pictures: minimal cartoon drawings (flat fills, one ink line), like the title buttons */
 var SK_ICON_SVG={
@@ -120,7 +125,7 @@ var SK_ICON_SVG={
 var SK_ICON_URI={};
 /* the build menu tab a branch's builds are in */
 function skTab(T){const c=BCATS.find(b=>b[0]===T.id);return c?c[1]:T.name;}
-/* the pictures (images/*.webp): the playstyle badges ps_*, the Exploration skills pk_* (blender/playstyles) */
+/* the pictures (images/*.webp): the professions' badges ps_*, the Exploration skills pk_* (blender/playstyles) */
 function imgUri(n){return ASSET.uri(n);}
 function skIconUri(k){if(SK_ICON_URI[k])return SK_ICON_URI[k];if(/^pk_/.test(k))return SK_ICON_URI[k]=imgUri(k);const b=SK_ICON_SVG[k];if(!b)return null;
   return SK_ICON_URI[k]='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -24 48 48"><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">${b}</g></svg>`);}
@@ -225,7 +230,7 @@ function skArt(){if(SK_ART)return SK_ART;const S=512,c=document.createElement('c
   SK_ART=c.toDataURL('image/jpeg',.9);return SK_ART;}
 function skEl(){let el=$('skills');if(el)return el;el=document.createElement('section');el.id='skills';el.hidden=true;el.setAttribute('aria-label','Skill tree');
   el.innerHTML='<svg id="skSvg" xmlns="http://www.w3.org/2000/svg"></svg><header class="skTop"><h2>Skill tree</h2><div id="skLvl"></div><button id="skFit" title="Show the whole tree">Fit</button><button id="skX">Close</button></header>'
-    +'<div id="skTip" hidden></div><p class="skNote">The number under the Playstyles indicate how many points have been spent by players in each playstyle. Lower numbers mean lower supply, which could indicate high demand in the market</p>';
+    +'<div id="skTip" hidden></div><p class="skNote">The number under the Professions indicate how many points have been spent by players in each profession. Lower numbers mean lower supply, which could indicate high demand in the market</p>';
   document.body.appendChild(el);$('skX').onclick=skClose;$('skFit').onclick=()=>{SKV.fit=true;skView();};
   const sv=$('skSvg');
   sv.addEventListener('click',e=>{if(SKV.moved)return;const b=e.target.closest('[data-sk]');if(b)skillBuy(b.dataset.sk);});
@@ -245,10 +250,10 @@ function skTip(id,e){const t=$('skTip');if(!t)return;if(!id){t.hidden=true;SKV.h
     const its=N.items.map(k=>ITEM_BY[k]).filter(Boolean).map(it=>`<span class="skIt">${it.icon?`<img src="${it.icon}" alt="">`:''}${it.name}</span>`).join('');
     t.style.setProperty('--c',N.tree.col);
     const fr=has?(profile.psUsed?.[id]||0):Math.min(N.cost,psFreeLeft(N.tree.id)),need=N.cost-fr,gotTxt=N.items.length?'in the build menu (B), '+skTab(N.tree)+' tab':(N.got||'');
-    t.innerHTML=`<h4>${N.name}</h4><div class="skTb">${N.tree.name} · ${N.cost} point${N.cost>1?'s':''}${!has&&fr?` · <b class="skFr">★ ${fr} free</b>`:''}</div><p>${N.desc}</p><div class="skIts">${its}</div><div class="skSt">${has?'✓ Unlocked'+(fr?` <b class="skFr">with ${fr} free playstyle point${fr>1?'s':''}</b>`:'')+(gotTxt?' · '+gotTxt:''):open?(pts>=need?(fr?`Click to unlock · ★ ${fr} free point${fr>1?'s':''} from your playstyle${need?` + ${need} of yours`:''}`:'Click to unlock'):`Needs ${need} point${need>1?'s':''}${fr?` besides your ${fr} free`:''} · you have ${pts}`):'Unlock '+(N.prevAny?N.prevAny.map(i=>SKILL_BY[i].name).join(' or '):SKILL_BY[N.prev].name)+' first'}</div>`;}
+    t.innerHTML=`<h4>${N.name}</h4><div class="skTb">${N.tree.name} · ${N.cost} point${N.cost>1?'s':''}${!has&&fr?` · <b class="skFr">★ ${fr} free</b>`:''}</div><p>${N.desc}</p><div class="skIts">${its}</div><div class="skSt">${has?'✓ Unlocked'+(psWhole(N.tree.id)?' <b class="skFr">with your profession</b>':fr?` <b class="skFr">with ${fr} free profession point${fr>1?'s':''}</b>`:'')+(gotTxt?' · '+gotTxt:''):open?(pts>=need?(fr?`Click to unlock · ★ ${fr} free point${fr>1?'s':''} from your profession${need?` + ${need} of yours`:''}`:'Click to unlock'):`Needs ${need} point${need>1?'s':''}${fr?` besides your ${fr} free`:''} · you have ${pts}`):'Unlock '+(N.prevAny?N.prevAny.map(i=>SKILL_BY[i].name).join(' or '):SKILL_BY[N.prev].name)+' first'}</div>`;}
   t.hidden=false;const W=innerWidth,H=innerHeight,w=t.offsetWidth,h=t.offsetHeight;let x=e.clientX+18,y=e.clientY+18;if(x+w>W-8)x=e.clientX-w-18;if(y+h>H-8)y=H-h-8;t.style.left=x+'px';t.style.top=y+'px';}
 function skRender(){const el=skEl();if(el.hidden)return;const{L,into,need}=xpLevel(profile.xp||0),pts=skillPoints();
-  const fTot=psFreeTotal(),fTip=psStyles().map(id=>PS_BY[id].all?`${PS_BY[id].name}: ${psPoolLeft()} free, max ${PS_ALLMAX} in each skill`:`${PS_BY[id].name}: ${psOwnLeft(PS_BY[id].tree)} free in ${psTreeName(PS_BY[id].tree)}`).join(' · ');
+  const fTot=psFreeTotal(),fTip=psStyles().map(id=>PS_BY[id].all?`${PS_BY[id].name}: ${psPoolLeft()} free, max ${PS_ALLMAX} in each skill`:psWhole(PS_BY[id].tree)?`${PS_BY[id].name}: all of ${psTreeName(PS_BY[id].tree)}`:`${PS_BY[id].name}: ${psOwnLeft(PS_BY[id].tree)} free in ${psTreeName(PS_BY[id].tree)}`).join(' · ');
   $('skLvl').innerHTML=`<b>Level ${L}</b><span class="skBar"><i style="width:${Math.round(into/need*100)}%"></i></span><span>${into} / ${need} XP</span><b class="skPts">${pts} point${pts===1?'':'s'}</b>${fTot?`<b class="skFreeH" title="${fTip}">★ ${fTot} free</b>`:''}`;
   const LY=skLayout(),o=[],RC=SK_RC;let sd=3;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
   o.push(`<defs><radialGradient id="skBg"><stop offset="0" stop-color="#0d1a24"/><stop offset=".6" stop-color="#060b14"/><stop offset="1" stop-color="#02040a"/></radialGradient>
@@ -278,18 +283,18 @@ function skRender(){const el=skEl();if(el.hidden)return;const{L,into,need}=xpLev
     o.push(`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(S.a*180/Math.PI+90).toFixed(1)})"><path d="M0 -22 L14 -6 L22 0 L14 6 L0 22 L-14 6 L-22 0 L-14 -6 Z" fill="#120d06" stroke="url(#skGold)" stroke-width="3"/>
       <circle r="8" fill="${any?col:'#2a2418'}" ${any?'filter="url(#skGlow)"':''} stroke="#e8c770" stroke-width="2"/></g>`);
     /* the branch's name past its last skill: beside it for the branches going sideways, above or below it otherwise; under the name the points everyone has
-       spent in it (SKSPEND) and your free playstyle points for it */
+       spent in it (SKSPEND) and your free points for it */
     const E=LY.nodes.filter(P=>P.T===S.T).pop(),nTot=SKSPEND.tot?(+SKSPEND.tot[S.T.id]||0):null,pl=psStyles().find(id=>PS_BY[id].tree===S.T.id),fl=psFreeLeft(S.T.id),rows=1+(nTot!=null)+!!(pl||fl||S.T.soon);
     const er=E?[15,20,26][E.big]:0,ex=E?E.x:Math.cos(S.a)*(SK_RC+90),ey=E?E.y:Math.sin(S.a)*(SK_RC+90),el=Math.atan2(ey,ex),sd=Math.cos(el)>.35?1:Math.cos(el)<-.35?-1:0;
     const tx=(ex+sd*(er+20)).toFixed(1),an=sd>0?'start':sd<0?'end':'middle';let ty=sd?ey+5-(rows-1)*10:ey<0?ey-er-18-(rows-1)*21:ey+er+46;
     const row=(cls,txt,extra='')=>{o.push(`<text x="${tx}" y="${ty.toFixed(1)}" class="${cls}" ${extra} text-anchor="${an}">${txt}</text>`);ty+=21;};
     row('skBranch',S.T.name.toUpperCase(),`fill="${col}"`);if(nTot!=null)row('skCount',`(${fmt(nTot)})`,`fill="${col}"`);
     if(S.T.soon)row('skLbl','coming soon','opacity=".7"');
-    else if(pl||fl)row('skFreeB',`★ ${[pl?PS_BY[pl].name.toUpperCase():'',fl?fl+' FREE':''].filter(Boolean).join(' · ')}`);}
+    else if(pl||fl)row('skFreeB',`★ ${[pl?PS_BY[pl].name.toUpperCase():'',psWhole(S.T.id)?'ALL YOURS':fl?fl+' FREE':''].filter(Boolean).join(' · ')}`);}
   /* the skills */
-  LY.nodes.forEach((P,i)=>{const N=P.N,has=skillHas(N.id),open=skOpenN(N),fl=psFreeLeft(P.T.id),can=open&&!has&&pts+fl>=N.cost,r=[15,20,26][P.big],it=N.items.map(k=>ITEM_BY[k]).find(q=>q&&q.icon),ic=N.icon?skIconUri(N.icon):it&&it.icon,col=P.T.col,gold=has&&profile.psUsed&&profile.psUsed[N.id]>0;
-    o.push(`<g class="skN ${has?'own':open?'open':'shut'}${can?' can':''}${gold?' free':''}" data-sk="${N.id}" tabindex="0" role="button" aria-label="${N.name}${has?', unlocked':''}${gold?' with free playstyle points':''}">`);
-    /* bought with free playstyle points: a gold outline */
+  LY.nodes.forEach((P,i)=>{const N=P.N,has=skillHas(N.id),open=skOpenN(N),fl=psFreeLeft(P.T.id),can=open&&!has&&pts+fl>=N.cost,r=[15,20,26][P.big],it=N.items.map(k=>ITEM_BY[k]).find(q=>q&&q.icon),ic=N.icon?skIconUri(N.icon):it&&it.icon,col=P.T.col,gold=has&&(psWhole(P.T.id)||profile.psUsed&&profile.psUsed[N.id]>0);
+    o.push(`<g class="skN ${has?'own':open?'open':'shut'}${can?' can':''}${gold?' free':''}" data-sk="${N.id}" tabindex="0" role="button" aria-label="${N.name}${has?', unlocked':''}${gold?' with your profession':''}">`);
+    /* came with your profession: a gold outline */
     if(gold)o.push(`<circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r+12}" fill="none" stroke="#ffd24a" stroke-width="9" opacity=".35" filter="url(#skGlow)"/><circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r+11}" fill="none" stroke="url(#skGoldB)" stroke-width="5"/>`);
     if(has)o.push(`<circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r+12}" fill="${col}" opacity=".22" filter="url(#skGlow)"/>`);
     if(can)o.push(`<circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r+9}" fill="none" stroke="#ffd34d" stroke-width="2.5" class="skPulse"/>`);
@@ -447,7 +452,7 @@ function springTick(){if(!fp||!state||fp.inRocket||fp.swim||fp.board||fp.sit)ret
   for(const[k,rec]of Object.entries(state.items)){const SP=SPRINGS[rec.type];if(!SP||rec.bp)continue;const o=objs.items.get(k);if(!o)continue;const w=o.getWorldPosition(new V3()),d=me.clone().sub(w),up=w.clone().normalize(),h=d.dot(up);
     if(h>SP[0]&&h<SP[1]&&d.addScaledVector(up,-h).length()<SP[2]&&!(fp.vy>1)){fp.vy=SP[3];fp.dj=0;o.traverse(c=>{if(c.userData.spring)c.userData.boing=1;});try{sample('move-spring',{g:1});}catch(e){}break;}}}
 setInterval(()=>{try{springTick();}catch(e){}},50);
-/* ---- points spent by all players in each playstyle (branch), shown in brackets under the branch names. Each player keeps one shared
+/* ---- points spent by all players in each profession (branch), shown in brackets under the branch names. Each player keeps one shared
    document skillspend/<their id> with their own spend per branch (written only when it changes); once a day (UTC) the first player to
    open the tree adds them all up into skilltotals/day, which everyone reads. Free (grandfathered) skills don't count. ---- */
 var SKSPEND={tot:null,day:'',mine:'',busy:false};

@@ -18,7 +18,7 @@ A Sims-like building game on a tiny spherical planet, in a 1930s rubber-hose car
 - Saved data goes only through `STORE` (00; never localStorage directly): `STORE.get/set/text/put`. A desktop version puts save files behind it with `window.orbitSaves`. Never rename a save key.
 - Nothing may be loaded from another site: three.js is in `vendor/three` (r160, the addons used; a new addon must be copied there), the menu font in `fonts/`.
 - The artifact holds 64 MiB in all, at most 256 files a publish; build.py prints the size and stops if there are too many files.
-- After building: `node --check` on game.js, test in headless Chromium, `python3 build.py --artifact`, then republish the artifact with publish_files (every file in `dist-artifact/`, `mode:"replace"`;
+- After building: `node --check` on a **.mjs** copy (`/tmp/m.mjs`; on game.js itself it misses errors), test in headless Chromium, `python3 build.py --artifact`, then republish the artifact with publish_files (every file in `dist-artifact/`, `mode:"replace"`;
   get its live version with get_artifact; it may be shared, so pass shared_live as it says) and push.
 - When telling the user, say "updated the artifact", not "published".
 
@@ -183,7 +183,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   WASD walk camera-relative (`lotCamWalk`; never click to walk, the user's rule), left click uses what's under the pointer (`aimCenter`); walls cut on the near side (`viewMode` 'up' + `wallCutStep`), upper storeys/ceilings hide. Stepping on or off a lot counts
   after `LOT_WAIT` 3 s (the user's rule) and the heading is kept across the switch, or S walked you back and forth over the edge. On/off: button `#lotB`, L, Settings (`SET.lotcam`). `lotCamLeave` restores everything and relocks.
   For future enemies: `playerIgnored()` is true after `ZEN_IGNORE_DELAY` (5) seconds of meditating, false once the menu closes
-- 12y water shot: left click with an empty hotbar slot (hold = keep firing; on the rocket it opens storage; on Bolon's ground 13n9b breaks off a snack). The hand is the user's `point` glove (`PSG`, 13j) as a
+- 12y water shot: left click with an empty hotbar slot (hold = keep firing; on Bolon's ground 13n9b breaks off a snack). The hand is the user's `point` glove (`PSG`, 13j) as a
   finger gun: first person `wgVM`/`wgPose` (cel shaded `gunGlove`, rubber-hose arm, the thumb drops like a hammer via `uTh`, kick about the wrist, `WGUN_AT`);
   third person and other players `littleGun(T,st)` from littleHeld with `st.gun` {k raised, kick, pitch} (his own right glove hidden by `uGun`), the drops leave
   from the fingertip (`wgTipTP`). Each shot kicks; cel-shaded water blobs (`waterBlob`) arc to the crosshair and splash (`wgSplash`). Held tools hide while it's out.
@@ -215,15 +215,12 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   `teleGo` from `fpInteract` E), spring pads (`springTick`). House things are always free (the user's rule).
   War Zone's skills (w1..w5) make the water shot better (12y reads them through `wgSk`): Quick trigger (fires faster), Lock-on (homes
   in from twice as far off the crosshair), Big splash (bigger drops, half damage to other enemies within 2 m), Pressure nozzle
-  (faster, ×1.5 damage), Triple shot. Skills with no build items: `items:[]`, `icon` (a key of `SK_ICON_SVG`, drawn by
+  (faster, ×1.5 damage), Cannonball (one ball, always; the user's rule). Skills with no build items: `items:[]`, `icon` (a key of `SK_ICON_SVG`, drawn by
   `skIconUri`), `got` (what the unlock toast and tooltip say).
-  Playstyles (`PLAYSTYLES`, `PS_BY`; Killer → War Zone, Builder → Neon City, Automator → Factory, Wizard → Magic, Miner →
-  Resource gathering (`mining`), Explorer → Exploration (`atlantis`), Manager → Management (`manage`), Roleplayer → Roleplaying (`cartoon`)):
-  `profile.styles` (two ids) give `PS_FREE` (5) free points each, only for that branch; Completionist gives `PS_ALL` (8) for any branch, at most `PS_ALLMAX` (2)
-  in each (`psPoolFor`), used after the branch's own playstyle's points. `psFreeLeft(tree)` is both. The user calls a branch a "skill".
-  `skillBuy` spends them first (a skill can be paid partly with them) and records `profile.psUsed[skill]`; `skillPoints`
-  leaves those out. Skills paid with them wear a gold outline (`skGoldB`), branches show `★ STYLE · n FREE`, the header
-  `★ n free`. Once any is used the choice is kept (`psLocked`)
+  Professions (the user's rules; `PLAYSTYLES`, `PS_BY` in the code; Killer → War Zone, Builder → Neon City, Automator → Factory, Wizard → Magic, Miner → Resource gathering (`mining`), Explorer → Exploration (`atlantis`),
+  Manager → Management (`manage`), Roleplayer → Roleplaying (`cartoon`)): `profile.styles` with one id gives that whole branch while you have it (`psWhole`, inside `skillHas`: never read `profile.skills` directly), a mix of two gives `PS_FREE` (5) free
+  points each, only for that branch; Completionist gives `PS_ALL` (8) for any, at most `PS_ALLMAX` (2) in each. Changed at any time in Customize (`psSet`: what free points bought goes, your own points come back). `profile.psUsed[skill]` = free points it took.
+  The user calls a branch a "skill". Skills that came with the profession wear a gold outline (`skGoldB`)
 - 12zt factory (Factory nodes f6 belts, f7 Fabricator): pieces `fbelt`/`fturnl`/`fturnr`/`fsplit2`/`fsplit3`/`floader`/`fsell`/`fstore`/`ffab`
   (`facItem`, models from `blender/machines/make_factory.py` → `models/m_belt_s|l|r`, `m_split2|3`, `m_loader|sell|store|fab`). `facIndex` maps
   lot small squares → nodes every .5 s (belts need whole quarter turns, `def.quarter` makes rotateItem turn them 90°); a belt's
@@ -280,7 +277,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   the screen and engine only answer on the lower deck. Light `cabUp`.
 - 07b the walkable cockpit (`RI`): its own scene `riScene` (metres × `RI_K` in the rocket model's frame, `riPass()` draws it after the composer with a cleared
   depth buffer; flat baked colours from `models/ck_low|ck_up.glb`, `blender/cockpit`). `riStep` walking (`riCollide`), `riTargets/riUse` (E or click), `riSit/riStand`, `rkClimb`
-  (ladder), `rocketCam`, screen `renderCock` (1280×960, `CK.btns`; left click acts, right click opens the big menu), `recentWorlds` (last 20 `profile.trips`), `launchTo`
+  (ladder), `rocketCam`, screen `renderCock` (1280×960, `CK.btns`; left click acts, right click opens the big menu), `recentWorlds` (four rows: pinned planets `profile.pinW` on top, then the latest `profile.trips`; the user's rule), `launchTo`
   (standing: remembers `RI.dest`, sitting launches). The engine sits in `RI.root`. The first-Play scene (13j) uses the same room. (Old names `cabUpperDeck`, `CAB.deck`, `cabUp` are gone.)
 - Alien rescue (12h): at the debris with the big rocket, `rescueStart`/`rescueCam` (steps wave, come, hop, wave2, go) → `profile.alienSaved`;
   he then lives on New Home (`alienHere` in 08, `alienMoveIn` gives him his hammer once, `profile.alienMoved`). `DEB.freeze` stops his orbit.
@@ -458,15 +455,14 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - Playing headless like a player: /tmp/tests/vclock.js (virtual clock), plock.js (pointer lock), pt.js (RUNQ/GO/TAP/CLICK), bot*.js; call FLUSH in long runs or the browser runs out of memory
 - Volumes: `SET.vol` (masterGain), `SET.music` (`musGain`), `SET.sfx` (`sfxGain`), `SET.npc` (`npcGain`: creatures and people), `SET.foe` (`foeGain`: enemies), `SET.rck` (`rckGain`: the rocket's engine), `setVols()` (10).
   A sound goes to a bus with `busIn('npc'|'foe'|'rck', fn)`; tone, noise and sample play on whichever is set (`AUB`)
-- 13j playstyles (nine: `PLAYSTYLES` in 12zs), the first Play's cockpit scene: on Play with fewer than two `profile.styles` (`psNeed`), `playFromTitle`
+- 13j professions (nine: `PLAYSTYLES` in 12zs), the first Play's cockpit scene: on Play with no `profile.styles` (`psNeed`), `playFromTitle`
   (wrapped) runs `psCockStart` before the landing or the first crash: the camera flies in through the porthole (the rocket
   turns so it faces you), the hull hides and the cabin and screen mount as when you climb in (07; `mountCabin(mdl,{fixed})`
   gives the clean cabin before the first crash), you look out, turn to the screen (`psScreen` draws its pages on `CK.cv`:
   boot/pick/done), your right glove (the user's `point` glove, `models/glove_point.glb`, `PSG.tip/cuff`, rubber-hose arm
-  in `fpArmCol()`) presses TOUCH, you lean in and `#psPick` (cards, pick 2, Confirm) comes up over the screen; then back
+  in `fpArmCol()`) presses TOUCH, you lean in and `#psPick` (cards, pick one or a mix of two, Confirm) comes up over the screen; then back
   out (`psGoOutside` → the original Play). It runs inside `introUpdate` (wrapped) while `intro.cock`; `intro.menu` stays
-  true (galaxy, music, Escape ignored). `#psFade` does the dips to black. Customize has a Playstyles row (`psCuRender`,
-  kept on Confirm: `psCuCommit`), disabled once a free point is used. A toast after landing points at K (`psAfterToast`).
+  true (galaxy, music, Escape ignored). `#psFade` does the dips to black. Customize has a Profession row (`psCuRender`, kept on Confirm: `psCuCommit`). A toast after landing points at K (`psAfterToast`).
   Tests: /tmp/tests/cock.py (first Play, PICK=1 picks and confirms), cock2.py (returning player, tree, Customize)
 - 13jb the opening film (`intro.op`, acts fly → rock → fall → sea; `openingOut`): narrators Bers (blue) and Yuni (green), the lines are the user's; thought bubble with Little's parents, asteroid (`models/asteroid.glb`,
   blender/asteroid; close-up pits in `opRockMat`), inked smoke `opPuff`, `lightTick` wrapped for a rim light. Its end: `startClimbOut(mdl,{wet,then})` (07; 12s6 `D.wet`: the wreck lies on its side, so the camera's up is the
@@ -492,6 +488,14 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 05b costs: Log cabin wall 10 wood a piece, a lot 10 stone a square; given back when removed. 13p landing: you arrive inside the rocket while the world is built ("Checking if O2 levels are safe"), never a white screen.
 - 12z6 splash (size by drop height). In lots' raised view the map stays still and the arrow turns (`mapUp`, 08); the wheel zooms the inventory's map. `FARW`/`farWalls` (04) = the view with the two far sides of a building up.
 - 12q7 `foodFill(id,v)`: everything eaten goes through it. The same food 5 times in a row fills 25% less, up to 5 levels, multiplied (the user's rule); other food ends it.
+- Saves (04b's header; the user's rule: a save is never lost): browser and Claude account both keep it; `bakRestore`/`gameSwap` bring one back without reloading the page (a reload on claude.ai can come back with the old game), `profile.rs` = when that was: the later one always wins (`cpBeats`).
+- 12q5b companions (Tab → Companion, `profile.comp` marmot|alien; Cool Ass Monkey never): marmot 20% more stamina, alien blocks one hit every 5 min; N makes him wait (no buff then).
+- 12q62 beds 1–3 wide × 3–4 long, `COMFORT` per hour slept; sofas and chairs 10 a minute. 12s8 spin and star double jumps (arms are one straight line, never folding; replaces what 09's note says about them).
+- Crops and trees grow 10× slower (`cropSlow` carries old saves over once). Key U on the plant you look at: autosell (money only) or inventory (`rec.inv`: food or seeds, no money).
+- Destroy tool also clears wild trees, bushes, rocks (`canClear`, 05; nothing in return) and stays selected.
+- Rocket: its storage and repairs only from inside, on its screen; Repairs (`renderRocket`) is one big upgrade button with its cost, no text; Esc inside opens the Esc menu.
+- 12k4 the inside of the rocket (Customize → Inside, `profile.rkIn`): colours per part (`riRoles` finds which paint a point has, `riPaint`), things (`RD`, spots in `RI_PUT`), lights, rug pictures; `riDress` in the real room, `RKI` the customizer's copy.
+- Planet's name over both maps (`mapNameSet`); I works over the Esc and Tab menus; shoe colour `cfg.lshoe`; the Tab menu has one box size for every page.
 - 13z2 leaving Provisional Home: until you've been to New Home (`homeLeft`) `worldRow` lets you fly nowhere else and the rocket's screens show one big button (`leaveState/leaveGo`), which opens the planet scanner `#scanScr` (`SCN`).
   It shows the real planet (`makeNewHome` → `createNewHome({state})`), revealed line by line over a hologram. `WORLD_SKILL` = the badge of the skill on a world's card (the store has the community one, your own planets none).
   Cards carry stats only: the user writes the descriptions (`WORLD_DESC`, 14).

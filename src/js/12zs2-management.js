@@ -1,4 +1,4 @@
-/* ---------- the Management branch (playstyle Manager): places that serve others ----------
+/* ---------- the Management branch (profession Manager): places that serve others ----------
    Park, Store, Restaurant, Hotel, Zoo: k1..k5 in the skill tree. The parks are decoration; the businesses (machine:1) earn
    by themselves through autoHarvest (12v), like the Factory's machines. Models: blender/machines/make_manage.py ->
    models/m_fount|picnic|stall|diner|hotel|zoo, shown by machineModel (12zs). Build menu tab 'Management' */
