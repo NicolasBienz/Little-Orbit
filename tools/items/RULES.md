@@ -62,3 +62,6 @@ menu of one that stands, copying, undo, saving, pictures on the buttons, far cop
 
 Save, then send the lead a message (`send_message`, the session id is in your prompt): what changed per thing (with its styles), hooks in existing files, code that can go, lines for CLAUDE.md, what you couldn't check. Then stay available: the lead may send corrections.
 Send one also when something shared is broken or missing. Don't wait for an answer: go on with the next thing.
+
+Trying things in the running page: load only your own files again (`sh tools/items/r.sh file src/js/13zx-….js`). Never `src/js/12w8b-styles.js` or another file of the game: they wrap functions, and a second time breaks the page (build and `sh tools/items/up.sh reload` instead).
+A light that is always on (a fire, a glowing crystal) needs `auto:0` in `styled()`; other lamps switch themselves on in the dark.
