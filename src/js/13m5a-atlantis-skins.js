@@ -1,0 +1,61 @@
+/* ---------- Atlantis: the creatures' shapes and skins (13m5a) ----------
+   Every creature of the sea is sculpted and painted outside the game (blender/atlantis: python3 blender/atlantis/make_sea.py [name] [--view folder]) and comes as one small file, models/far/sea_<name>.bin:
+     [length of the list, 4 bytes] [the list, JSON] [the shapes, packed] [picture, webp: its colours] [picture, webp: how far the skin stands out | above: how rough, below: special]
+   A shape is a set of patches, each a grid of points (p: n copies of r rows × c columns, t part, i which one, m also mirrored, s its edges lie on the middle, w closed round, o its first row is one point, u where it is in
+   the picture, l how many rows and columns each of the four copies skips: near, middle, far, very far). All four copies share their points, normals and pictures, so changing from one to the next doesn't show.
+   seaGet(name) → its record (K.st 0 on its way, 1 arrived, 2 ready, -1 there's no such file: then the simple shape made in 13m5/13m6 stands in) · seaReady(K) a generator that makes it ready in small steps ·
+   K.on: called when it's ready (whoever drew the simple one meanwhile changes clothes). special: on a body 0..½ how silvery, ½..1 how much it glows; on fins how thin the skin is. */
+var SEAK={},SEA_BK=null,SEA_KN={v:0};
+function seaGet(id){let K=SEAK[id];if(K)return K;K=SEAK[id]={id,st:0,on:[]};const f='far/sea_'+id;if(!ASSET.has(f)||typeof DecompressionStream!=='function'){K.st=-1;return K;}
+  (async()=>{const b=await ASSET.load(f),n=new DataView(b).getUint32(0,true),J=K.J=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));ASSET.free(f);let o=4+n;const part=l=>{const a=new Uint8Array(b,o,l);o+=l;return a;},pic=a=>createImageBitmap(new Blob([a],{type:'image/webp'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+    const g=part(J.g[0]),c=part(J.a),d=part(J.b);[K.raw,K.cb,K.db]=await Promise.all([new Response(new Blob([g]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer().then(x=>new Uint8Array(x)),pic(c),pic(d)]);K.st=1;})().catch(e=>{console.warn('sea creature',id,e.message);K.st=-1;});return K;}
+/* turns the heights into slopes (red, green), beside how rough and special (blue, alpha): once, on the graphics card */
+function seaPics(K){const J=K.J,w=J.w,h=J.h,tx=b=>{const t=new THREE.Texture(b);t.flipY=false;return t;};const C=K.map=tx(K.cb);C.colorSpace=THREE.SRGBColorSpace;C.anisotropy=4;C.needsUpdate=true;renderer.initTexture(C);K.cb.close();C.source.data={width:w,height:h};K.cb=null;return()=>{
+  if(!SEA_BK){const m=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:null},s:{value:new THREE.Vector2()}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`uniform sampler2D t;uniform vec2 s;varying vec2 v;float H(float x,float y){vec2 p=clamp(floor(v*s)+.5+vec2(x,y),vec2(.5),s-.5);return texture2D(t,vec2(p.x/(s.x*1.5),p.y/s.y)).r;}
+    void main(){float a=H(-1.,-1.),b=H(0.,-1.),c=H(1.,-1.),d=H(-1.,0.),e=H(1.,0.),f=H(-1.,1.),g=H(0.,1.),h=H(1.,1.);vec2 k=vec2((e-d)*2.+c-a+h-f,(g-b)*2.+f-a+h-c)/8.;float y=clamp(v.y*.5,.75/s.y,.5-.75/s.y);gl_FragColor=vec4(.5+.5*clamp(k/.20,-1.,1.),texture2D(t,vec2((2.+v.x)/3.,y)).r,texture2D(t,vec2((2.+v.x)/3.,y+.5)).r);}`});
+    const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),m);q.frustumCulled=false;SEA_BK={m,s:new THREE.Scene(),c:new THREE.OrthographicCamera(-1,1,1,-1,0,1)};SEA_BK.s.add(q);}
+  const D=tx(K.db);D.generateMipmaps=false;D.minFilter=THREE.LinearFilter;D.needsUpdate=true;const R=new THREE.WebGLRenderTarget(w,h,{depthBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter});R.texture.anisotropy=4;SEA_BK.m.uniforms.t.value=D;SEA_BK.m.uniforms.s.value.set(w,h);
+  const old=renderer.getRenderTarget();renderer.setRenderTarget(R);renderer.render(SEA_BK.s,SEA_BK.c);renderer.setRenderTarget(old);SEA_BK.m.uniforms.t.value=null;D.dispose();K.db.close();K.db=null;K.det=R.texture;K.gr=new THREE.Vector2(.40*J.k*w,.40*J.k*h);};}
+/* the points of every patch and their normals, then the four lists of triangles */
+function*seaShape(K){const J=K.J,U=K.raw;let V=0,o=0;for(const p of J.p)V+=p.n*p.r*p.c*(p.m?2:1);const P=new Float32Array(V*3),N=new Int16Array(V*4),T=new Uint16Array(V*2),C=new Uint8Array(V*4),ix=[[],[],[],[]];let base=0,t=performance.now();const wd=new Map();
+  /* a sheet of whole numbers, written as differences with what the neighbours promise */const rd=(n,r,c)=>{const m=n*r*c,A=new Int32Array(m),lo=o,hi=o+m;o+=2*m;let q=0;for(let k=0;k<n;k++)for(let i=0;i<r;i++){let d=0;for(let j=0;j<c;j++,q++){const z=U[lo+q]|U[hi+q]<<8;d+=z&1?-((z+1)>>1):z>>1;A[q]=d+(i?A[q-c]:0);}}return A;};
+  for(const p of J.p){const{n,r,c}=p,m=n*r*c,X=rd(n,r,c),Y=rd(n,r,c),Z=rd(n,r,c),e=p.e?[rd(p.e,r,c),rd(p.e,r,c)]:null,y=p.y==='v'?rd(n,r,c):null,h=p.h?rd(n,r,c):null,q=J.q,M=p.m?2:1,rc=r*c;
+    for(let k=0;k<n;k++){const a0=k*rc,b=base+k*rc*M,nn=new Float32Array(rc*3),g=(i,j,s)=>{/* a point's neighbour, over the seam or in the mirror if need be */let f=1;if(j<0){if(p.w)j=c-2;else if(p.s){j=1;f=-1;}else{const a=a0+i*c,A=s===0?X:s===1?Y:Z;return 2*A[a]-A[a+1];}}else if(j>=c){if(p.w)j=1;else if(p.s){j=c-2;f=-1;}else{const a=a0+i*c+c-1,A=s===0?X:s===1?Y:Z;return 2*A[a]-A[a-1];}}const a=a0+i*c+j;return s===0?f*X[a]:s===1?Y[a]:Z[a];};
+      for(let i=0;i<r;i++){const i0=i?i-1:0,i1=i<r-1?i+1:i,w=i1-i0===1?2:1;for(let j=0;j<c;j++){const u=a0+i0*c+j,v=a0+i1*c+j,ux=(X[v]-X[u])*w,uy=(Y[v]-Y[u])*w,uz=(Z[v]-Z[u])*w,vx=g(i,j+1,0)-g(i,j-1,0),vy=g(i,j+1,1)-g(i,j-1,1),vz=g(i,j+1,2)-g(i,j-1,2);const z=(i*c+j)*3,x_=uy*vz-uz*vy,y_=uz*vx-ux*vz,z_=ux*vy-uy*vx;nn[z]=x_;nn[z+1]=y_;nn[z+2]=z_;}}
+      if(p.o){let a=0,d=0,f=0;for(let j=0;j<c;j++){const z=(c+j)*3;a+=nn[z];d+=nn[z+1];f+=nn[z+2];}for(let j=0;j<c;j++){nn[j*3]=a;nn[j*3+1]=d;nn[j*3+2]=f;}}
+      for(let i=0;i<rc;i++){const z=i*3;let a=nn[z],d=nn[z+1],f=nn[z+2],l=Math.hypot(a,d,f);if(l<1e-6){for(const w of[i+c,i-c]){if(w>=0&&w<rc){a+=nn[w*3];d+=nn[w*3+1];f+=nn[w*3+2];}}l=Math.hypot(a,d,f)||1;}a/=l;d/=l;f/=l;const s=a0+i,ri=(i/c)|0,ci=i%c,ry=y?y[s]:p.y==='r'?ri/(r-1)*255:p.y*255,es=e?(p.e>1?s:i):0;
+        for(let w=0;w<M;w++){const b1=b+w*rc+i,f1=w?-1:1;P[b1*3]=X[s]*q*f1;P[b1*3+1]=Y[s]*q;P[b1*3+2]=Z[s]*q;N[b1*4]=a*f1*32767;N[b1*4+1]=d*32767;N[b1*4+2]=f*32767;T[b1*2]=e?e[0][es]*2:(p.u[0]+p.u[2]*ri/(r-1))*65535;T[b1*2+1]=e?e[1][es]*2:(p.u[1]+p.u[3]*ci/(c-1))*65535;C[b1*4]=p.t;C[b1*4+1]=h?h[s]:255;C[b1*4+2]=ry;C[b1*4+3]=p.i;
+          if(p.d&&(ri===0||ri===r-1||ci===0||ci===c-1)){const key=(X[s]*f1+4e4)*8e4*8e4+(Y[s]+4e4)*8e4+Z[s]+4e4,g_=wd.get(key);g_?g_.push(b1):wd.set(key,[b1]);}}}
+      for(let L=0;L<4;L++){const S=p.l[L];if(!S)continue;const R=[],Q=[];for(let i=0;i<r-1;i+=S[0])R.push(i);R.push(r-1);for(let j=0;j<c-1;j+=S[1])Q.push(j);Q.push(c-1);const O=ix[L];for(let w=0;w<M;w++){const b1=b+w*rc;for(let i=0;i+1<R.length;i++)for(let j=0;j+1<Q.length;j++){const A=b1+R[i]*c+Q[j],B=b1+R[i+1]*c+Q[j],D=b1+R[i+1]*c+Q[j+1],E=b1+R[i]*c+Q[j+1];w?O.push(A,D,B,A,E,D):O.push(A,B,D,A,D,E);}}}
+      if(performance.now()-t>3){yield;t=performance.now();}}
+    base+=m*M;}
+  /* where patches meet, one normal for both */for(const L of wd.values())if(L.length>1){let a=0,b=0,c=0;for(const i of L){a+=N[i*4];b+=N[i*4+1];c+=N[i*4+2];}const l=32767/(Math.hypot(a,b,c)||1);for(const i of L){N[i*4]=a*l;N[i*4+1]=b*l;N[i*4+2]=c*l;}}
+  yield;const at={position:new THREE.BufferAttribute(P,3),normal:new THREE.BufferAttribute(N,4,true),uv:new THREE.BufferAttribute(T,2,true),aC:new THREE.BufferAttribute(C,4,true)};K.at=at;K.tri=ix.map(a=>a.length/3);K.ix=ix.map(a=>new THREE.BufferAttribute(V>65535?new Uint32Array(a):new Uint16Array(a),1));K.raw=null;K.lod=[0,1,2,3].map(l=>seaGeo(K,l));}
+/* one of its four copies as a geometry of its own (they share everything but the list of triangles) */
+function seaGeo(K,l){const g=new THREE.BufferGeometry();for(const k in K.at)g.setAttribute(k,K.at[k]);g.setIndex(K.ix[l]);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1.5);return g;}
+/* make it ready, a few milliseconds at a time; waits for the file if there's time to wait (in flight), not when everything has to be there at once: then it follows later */
+function*seaReady(K){let v=SEA_KN.v,t=performance.now(),n=0;SEA_KN.t0=SEA_KN.t0||t;while(K.st===0&&performance.now()-SEA_KN.t0<25000){Promise.resolve().then(()=>SEA_KN.v++);yield;if(SEA_KN.v!==v){v=SEA_KN.v;t=performance.now();n=0;}else if(++n>2e5||performance.now()-t>60)break;}
+  if(K.st===1&&!K.job){K.job=1;yield*seaShape(K);yield;const f=seaPics(K);yield;f();K.st=2;for(const g of K.on)g(K);K.on.length=0;}
+  else if(K.st===0&&!K.late){K.late=1;const w=()=>{if(K.st===0){setTimeout(w,120);return;}if(K.st!==1||K.job)return;const J=seaReady(K),s=()=>{if(!J.next().done)setTimeout(s,16);};s();};setTimeout(w,120);}}
+/* what every skin shader starts with: reads the pictures, bends the normal by the slopes, lets light through thin fins, a spark in the eyes */
+const SEA_SKIN=`uniform sampler2D uMap,uDet;uniform vec2 uGr;uniform vec4 uUw;uniform vec3 uUwC,uUwT,uUwB;varying vec2 vSk;varying float vSz;vec4 skD;float skTh;
+ vec3 skUp(){return uUw.w>0.?uUw.xyz:vec3(0.,1.,0.);}
+ vec3 skBack(vec3 v){float h=dot(v,uUw.xyz);return h>0.?mix(uUwC,uUwT,h*h*(1.6-.6*h)):mix(uUwC,uUwB,min(1.,-h*1.5));}
+ vec3 skBump(vec3 n,vec3 p,float k){vec2 g=(skD.xy-.50196)*2.*uGr*vSz*k;vec3 px=dFdx(p),py=dFdy(p);vec2 ux=dFdx(vSk),uy=dFdy(vSk);vec3 r1=cross(py,n),r2=cross(n,px);float d=dot(px,r1);vec3 s=(r1*dot(g,ux)+r2*dot(g,uy))*sign(d);float a=abs(d);return a>1e-14?normalize(a*n-s):n;}
+ float skSpark(vec3 n,vec3 v){vec3 r=reflect(-v,n);return smoothstep(.885,.915,dot(r,normalize(skUp()+v*.45)));}
+ vec3 skIrid(float x){return .55+.45*cos(6.2832*(x+vec3(0.,.33,.67)));}
+`;
+const SEA_WATER=()=>{const F=farBlur.uniforms;return{uUw:F.uUw,uUwC:F.uUwC,uUwT:F.uUwT,uUwB:F.uUwB};};
+/* put a skin into a lit material's fragment shader: col is the GLSL that gives the colour (and sets aRo, aMe, aEm, skTh) */
+function seaFrag(fs,head,col){return fs.replace('void main() {',()=>head+'\nvoid main() {').replace('#include <map_fragment>',`diffuseColor.rgb=${col};`).replace('#include <roughnessmap_fragment>','float roughnessFactor=aRo;').replace('#include <metalnessmap_fragment>','float metalnessFactor=aMe;').replace('#include <normal_fragment_maps>','normal=skBump(normal,-vViewPosition,1.);')
+  .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=aEm;if(skEye>.5)totalEmissiveRadiance+=skSpark(normal,normalize(vViewPosition))*1.3*(.35+.65*uUw.w*30.);')
+  .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS > 0\nif(skTh>0.){vec3 L_=directionalLights[0].direction;reflectedLight.directDiffuse+=diffuseColor.rgb*skTh*directionalLights[0].color*max(0.,dot(-normal,L_))*.22*seaSun(seaP,L_*mat3(viewMatrix));}\n#endif`)
+  .replace('#include <opaque_fragment>','if(skTh>0.&&uUw.w>0.)outgoingLight=mix(outgoingLight,skBack(normalize(-vViewPosition)),skTh*.36);\n#include <opaque_fragment>');}
+/* the fish's own colour: the picture, silver that shimmers, lights that breathe, and what some kinds do with their skin */
+const SEA_FISH=`uniform int uSp;uniform float uFT;uniform vec3 uGl;varying vec4 vC;varying vec3 vFp;varying vec4 vS,vT;vec3 aEm;float aRo,aMe,skEye;
+ vec3 seaFish(){float pt=floor(vC.x*255.+.5);vec3 c=texture2D(uMap,vSk).rgb;skD=texture2D(uDet,vSk);bool fin=pt>.5&&pt<3.5||pt==7.;skEye=pt==4.?1.:0.;skTh=fin?skD.a:0.;float b=fin||skEye>.5?0.:1.,sv=b*min(1.,skD.a*2.),gl=b*max(0.,skD.a*2.-1.);aRo=max(.05,skD.b);aMe=sv*.6;aEm=vec3(0.);
+  if(sv>.02){float f=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));c=mix(c,c*(.55+.9*skIrid(f*1.1+vFp.y*3.+vT.x*.3)),sv*.42);}
+  if(gl>0.)aEm+=uGl*gl*(1.5+.7*sin(uFT*2.+vFp.z*20.+vT.x*9.));
+  if(pt>5.5&&pt<6.5)aEm+=uGl*(1.7+.8*sin(uFT*3.1+vT.x*20.));
+  if(uSp==22&&skEye<.5){/* an octopus wears the colours of the place, and goes pale when it's scared */float l=dot(c,vec3(.3,.6,.1));float m=.5+.5*sin(vFp.x*31.+uFT*.7+3.*sin(vFp.z*23.-uFT*.5));c=mix(c,vec3(.30,.40,.34)*(.4+l*2.2),(1.-vT.y)*vT.x*.55);c=mix(c,vec3(.92,.88,.80)*(.35+l*1.6),vT.y*(.45+.4*m));}
+  return c*mix(.45,1.,vC.y)*(uSp==20||uSp==23?1.:.92+.16*vT.x);}`;
