@@ -107,7 +107,7 @@ function upAlien(dt){const S=UP.S,A=S.A,U=alien.userData,b=U.body;AT.U.uIdle.val
   const pawR=UP_HR.clone().sub(UP_SR).applyQuaternion(S.qr).add(UP_SR).multiplyScalar(ALIEN_H),pawL=UP_HL.clone().sub(UP_SL).applyQuaternion(S.ql).add(UP_SL).multiplyScalar(ALIEN_H);S.pawR=b.localToWorld(pawR.clone());S.pawL=b.localToWorld(pawL.clone());
   /* he stands just as far off as the tool is long, so it never leaves his paw */if(tip&&!A.r){if(!(A.sw>.05)){const v=tip.clone().sub(S.pawR),d=v.length();S.of.addScaledVector(v.multiplyScalar(1/Math.max(d,.01)),(d-T.userData.L*.96)*(1-Math.exp(-dt*12)));if(S.of.length()>.7)S.of.setLength(.7);}}else S.of.multiplyScalar(Math.exp(-dt*9));
   for(const n in S.tools){if(n==='__sh')continue;const g=S.tools[n];g.visible=n===A.tool;if(!g.visible)continue;if(A.grab&&S.tk!==n){S.tk=n;}const L=g.userData.L;let ax;
-    if(tip){const l=b.worldToLocal(tip.clone());ax=l.clone().sub(pawR);const far=ax.length();ax.normalize();if(A.sw>0)ax.lerp(new V3(-.15,.95,-.75).normalize(),Math.min(1,A.sw)).normalize();const s=A.sw>0?Math.min(1,A.sw):0;g.position.copy(l).addScaledVector(ax,-L).lerp(pawR,Math.max(s,upR(L*1.5,L*2.4,far)));}
+    if(tip){const l=b.worldToLocal(tip.clone());ax=l.clone().sub(pawR);const far=ax.length();ax.normalize();if(A.sw>0)ax.lerp(new V3(-.15,.95,-.75).normalize(),Math.min(1,A.sw)).normalize();const s=A.sw>0?Math.min(1,A.sw):0;/* on the mark while the handle is in his paw; otherwise in his paw, pointing at it */g.position.copy(l).addScaledVector(ax,-L).lerp(pawR,Math.max(s,upR(.015,.06,Math.abs(far-L))));}
     else{ax=A.ax?upV(A.ax).normalize():new V3(-.25,.9,.45).normalize();g.position.copy(pawR);}
     g.quaternion.setFromUnitVectors(UP_Y,ax);if(A.roll)g.rotateY(A.roll);if(g.userData.f)g.userData.f.scale.set(1+.2*Math.random(),A.fire?.8+.5*Math.random():.001,1+.2*Math.random());}
   /* the welder's mask sits on his face, or up on his forehead */
@@ -161,7 +161,8 @@ function upOff(){const S=UP.S;if(!S)return;UP.on=false;UP.S=null;try{upSoot0(S);
   const T=TOON.av;if(T&&T.U){T.dvOn=0;T.U.uWl.value=0;T.U.uUb.value.set(0,0,0);T.mov.scale.set(1,1,1);}for(const q of S.pt)q.m.material.dispose();S.g.traverse(o=>{if(o.isMesh&&o.userData.upOwn)o.geometry.dispose();});}
 function upSoot0(S){if(S.sk)for(const[m,c]of S.sk)m.color.copy(c);}
 {const a0=alienUpdate;alienUpdate=function(dt,t){if(UP.on&&UP.S&&UP.S.A){upAlien(dt);return;}a0(dt,t);};
- const v0=avatarUpdate;avatarUpdate=function(dt){if(UP.on&&UP.S&&UP.S.A){upLittle(dt);return;}v0(dt);};}
+ const v0=avatarUpdate;avatarUpdate=function(dt){if(UP.on&&UP.S&&UP.S.A){upLittle(dt);return;}v0(dt);};
+ /* nobody bothers you while you watch (War Zone, the Maze) */const i0=playerIgnored;playerIgnored=function(){return UP.on||i0();};const h0=hurt;hurt=function(d,o){return UP.on?false:h0(d,o);};}
 /* a stand-in put into S.rk (or a piece into S.g): its inverse matrix is kept up to date for the shader */
 function upAdd(S,g,U,par){g.userData.upU=U;(par||S.rk).add(g);return g;}
 /* ---- from the button on the rocket's screen ---- the level is already paid for and saved: out of the cabin, the film, back into the cabin */
