@@ -347,6 +347,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   · 13oi things for your own planets (`LU_ITEMS`, `x.lic` mg0..mg3 = that tower lit, mg4 = the story done, mg5 = first potion). 13oj the Diary (portraits `images/dc_*`, made with tools/headless/dcp.js).
   Test helpers: stin.sh (from the very start, like a new player) with story.js (`ST()`, `SUNTIL(f)`, a log of all that's said), talk.js, climb.js, cway.js (the candle's path as way 4), chain.js, bossbot.js (`BF()`, `BB(secs,{dodge:1})`); menter.sh (straight there, story at the towers); cto.js
   (`CTO(shot,secs)`), pgs.py (a sheet of page pictures), see.js (`SEE(tower,step,{tp})`), bsee.js, flm.js (a real flight), backm.js (home and back), nh.js + luh.js (the things on New Home), mus.py (a score to wav and its loudness), smoke.js (every world once).
+- 13ok far copies: Lumbra's and Bolon's buildings as you see them from another world, in flight and on the rocket's screen (`farMini`, in `buildMini` and `glbMake`): models/far/*.bin, baked from the real thing. When a tower or a big building
+  changes shape: in the test browser on that world set `window.__far='magic'|'bolon'`, `__farSkip` (chunks to leave out: magic top<8, bolon top<5), `__farBig` (moving things at least so big: 5, 8), `__farWild` ({kind: how many}), run tools/far/collect.js to a file, then
+  `cd tools && node far/bake.mjs in.b64 ../models/far/NAME.bin 9000 .55` (Bolon 7000 .8). The star and the towers' flames are added live (`farStar`).
 - 13i the Red Monster, the Maze's boss (`models/redboss.glb` from blender/red_monster, see its README): his hall `st.mzBoss` (set in
   `mazeNew` a quarter of the way round from the landing; `mzCarve` leaves its cells out of the walk, opens it with two doors `MZ.doors`
   ([0] faces the landing, he faces it); walls and pillars `mzWallH` = `BOSS_WALL` 31 m, taller than him; `mazePen(d,rad,y)` checks each

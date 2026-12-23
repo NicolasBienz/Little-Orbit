@@ -117,6 +117,7 @@ function buildMini(st,cull=true,face=MINI_UP){const g=new THREE.Group(),sv={R,st
     if(LF.size)try{g.add(miniLots(st,built));}catch(e){console.warn('lots',e);}
     if(st.sky)try{g.add(skyGroup(st.sky,Rf,false,true,st.items));}catch(e){console.warn('sky',e);}/* the city planet's skyline, plain from afar (all round: it's cheap, and the planet turns) */
     if(st.maze)try{g.add(mzMini(st,Rf));}catch(e){console.warn('maze walls',e);}   /* the maze's walls, all round */
+    if(farOf(st))g.add(farMini(st));/* Lumbra's and Bolon's towers and houses (13ok) */
     g.userData.lf=[...LF];const out={g:new THREE.Group(),anims};for(const _ of miniContent(st,face,cull,out));g.add(out.g);g.userData.cont=out.g;g.userData.face=face.clone();
   }finally{R=sv.R;state=sv.state;cutaway=sv.cut;showAll=sv.show;LF.clear();for(const[k,v]of sv.LFe)LF.set(k,v);}
   g.userData.R=Rf;g.userData.anims=anims;g.userData.culled=cull;return g;}
@@ -246,7 +247,7 @@ function friendStep(dt){const t=clock.elapsedTime;const real=!!scope||!!flight;i
 function snapMini(m){const g=m.g;if(g.parent!==scene)scene.add(g);g.updateMatrixWorld(true);
   if(!m.layered){g.traverse(x=>x.layers.enable(SCOPE_L));m.layered=1;}scene.traverse(x=>{if(x.isLight)x.layers.enable(SCOPE_L);});
   /* frame the planet itself plus what stands on it (the planet mesh's own bounds are far too loose: its shader places the ground) */
-  if(!m.sph){let far=0;for(const o of g.children)far=Math.max(far,o.position.length());m.sph={center:new V3(),radius:Math.max(g.userData.R+(m.st&&m.st.sky?62:0),far)+4.5};/* the city planet's towers stand up to ~60 m */}
+  if(!m.sph){let far=0;for(const o of g.children)far=Math.max(far,o.position.length());m.sph={center:new V3(),radius:Math.max(g.userData.R+(m.st&&m.st.sky?62:farTop(m.st)),far)+4.5};/* the city planet's towers stand up to ~60 m */}
   const rb=m.sph.radius,c=g.position.clone().add(m.sph.center),dir=g.position.clone().negate().normalize();
   const oc=new THREE.OrthographicCamera(-rb,rb,rb,-rb,.1,rb*8);oc.position.copy(c).addScaledVector(dir,rb*3);
   {const u=orbUp();oc.up.copy(Math.abs(dir.dot(u))>.97?orbUp2():u);}oc.lookAt(c);oc.layers.set(SCOPE_L);oc.updateMatrixWorld();

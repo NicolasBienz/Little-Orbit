@@ -1,0 +1,1 @@
+(()=>{profile.level=Math.max(profile.level||0,3);renderer.render=()=>{};const r=launchTo('magic');for(let i=0;i<300&&!flight;i++)STEP(1,.05);let n=0;while(flight&&flight.t<(window.__ft||.35)&&n++<600)STEP(1,.05);return r+' '+!!flight+' t '+(flight&&flight.t.toFixed(2))+' dur '+(flight&&flight.dur)+' done '+MAG.done;})()

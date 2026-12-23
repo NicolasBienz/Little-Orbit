@@ -62,7 +62,7 @@ function glbMake(id){const G={id,g:new THREE.Group(),far:1,U:null};
   const sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};
   try{R=Rf;state=st;cutaway=false;showAll=true;LF.clear();for(const[k,r]of Object.entries(st.lots||{}))LF.set(k,prepLot(r));const built=new Set();for(const Q of[st.floors,st.walls])for(const r of Object.values(Q||{}))if(r.lot&&LF.has(r.lot)&&built.size<24)built.add(r.lot);
     const det=st.mine?46:26;miniGround(G.g,st,Rf,built,GLB['b'+Rf+det]||(GLB['b'+Rf+det]=new THREE.IcosahedronGeometry(Rf,det)));G.U=G.g.userData.U;
-    if(LF.size)try{G.g.add(miniLots(st,built));}catch(e){}if(st.sky)try{G.g.add(skyGroup(st.sky,Rf,false,true,st.items));G.far=Rf*1.32;}catch(e){}if(st.maze)try{G.g.add(mzMini(st,Rf));G.far=Rf*1.08;}catch(e){}G.lf=[...LF];
+    if(LF.size)try{G.g.add(miniLots(st,built));}catch(e){}if(st.sky)try{G.g.add(skyGroup(st.sky,Rf,false,true,st.items));G.far=Rf*1.32;}catch(e){}if(st.maze)try{G.g.add(mzMini(st,Rf));G.far=Rf*1.08;}catch(e){}if(farOf(st))try{G.g.add(farMini(st));G.far=Math.max(G.far,Rf+farTop(st)*.9);}catch(e){}G.lf=[...LF];
   }finally{R=sv.R;state=sv.state;cutaway=sv.cut;showAll=sv.show;LF.clear();for(const[k,q]of sv.LFe)LF.set(k,q);try{uploadWater();uploadLots();}catch(e){}}
   G.job=glbBuild(G,st);return G;}
 /* the clouds that hide a locked world: only a soft blur of its two colours shows between them. About ninety puffy cartoon clouds, each a clump of balls,
