@@ -12741,8 +12741,8 @@ var WSTS=[],WST_PL=new Map(),WST_M=new Map(),WST_SH=new Map(),WST_JOBS=[];
 var WST_R={tr:.81,rail:.785,open:.84,ring:.868,RH:.86,GH:.96,nose:.026};
 const WST_D=Math.PI/180;
 /* ---- the numbers ---- */
-function wstPlan(H,en){const key=H.toFixed(3)+'|'+en;let p=WST_PL.get(key);if(p!==undefined)return p;p=null;let best=1e9;const a0=[-45,45,135][en],S0=[90,0,270][en];
-  for(let m=0;m<4;m++)for(let n=Math.max(3,Math.ceil(H/.252));n<=Math.floor(H/.14+1e-6);n++){const S=S0+360*m,N=n-2,d=S/N,h=H/n;if(!S||N<1||d<20||d>50)continue;
+function wstPlan(H,en){const key=H.toFixed(3)+'|'+en;let p=WST_PL.get(key);if(p!==undefined)return p;p=null;let best=1e9;
+  /* where the climb starts and how far round it goes (and whole turns on top); beside the way off there are two sides to start from */for(const[a0,S0]of[[[-45,90]],[[45,0],[-135,180]],[[135,270]]][en])for(let m=0;m<4;m++)for(let n=Math.max(3,Math.ceil(H/.252));n<=Math.floor(H/.14+1e-6);n++){const S=S0+360*m,N=n-2,d=S/N,h=H/n;if(!S||N<1||d<20||d>50)continue;
     const q={H,en,n,N,h,S:S*WST_D,d:d*WST_D,a0:a0*WST_D,a1:(a0+S)*WST_D,am:(a0-45)*WST_D};
     /* room for your head under the turn above, from where you step on */let ok=true;for(let a=a0-45;ok&&a<=a0+S+45;a+=3)for(let b=a+360;b<=a0+S+90;b+=360)if(wstY(q,b*WST_D)-.09-wstY(q,a*WST_D)<1.8){ok=false;break;}
     if(!ok)continue;const w=Math.abs(h-.21)*40+Math.abs(d-30)/10+m*.2;if(w<best){best=w;p=q;}}
@@ -12915,7 +12915,7 @@ const WST_PICK=new THREE.MeshBasicMaterial({visible:false});
 /* a way in the stair's own frame (x right, z towards you) on the lot's squares */
 const wstDir=(rec,x,z)=>{const t=(rec.rot||0)*Math.PI/2,c=Math.round(Math.cos(t)),s=Math.round(Math.sin(t));return[x*c+z*s,-x*s+z*c];};
 /* what's on the storey above, round the opening: nothing, or the floor its ring is laid with (the tile's own, else the one you step onto, else any beside it) */
-function wstUp(rec){if(!rec||!rec.lot||rec.i==null)return null;const l=(rec.l||0)+1,f=(x,z)=>{const[a,b]=wstDir(rec,x,z);return state.floors[fk(rec.lot,rec.i+a,rec.j+b,l)];};for(const[x,z]of[[0,0],[0,-1],[1,0],[-1,0],[0,1]]){const q=f(x,z);if(q&&!q.bp)return q;}return null;}
+function wstUp(rec){if(!rec||!rec.lot||rec.i==null||wstH(rec)<1.95/* so low that you'd walk into that floor on your way to the first step: left open */)return null;const l=(rec.l||0)+1,f=(x,z)=>{const[a,b]=wstDir(rec,x,z);return state.floors[fk(rec.lot,rec.i+a,rec.j+b,l)];};for(const[x,z]of[[0,0],[0,-1],[1,0],[-1,0],[0,1]]){const q=f(x,z);if(q&&!q.bp)return q;}return null;}
 /* the ring of floor round the opening, exactly at the floor's height; its pattern runs on from the tiles beside it */
 var WST_RING=null;
 function wstRing(rec,up,H){if(!WST_RING){const L=[[-1,1],[-1,-1],[1,-1],[1,1]],n=54;for(let k=0;k<=n;k++){const a=(405-270*k/n)*WST_D;L.push([WST_R.open*Math.cos(a),WST_R.open*Math.sin(a)]);}const I=THREE.ShapeUtils.triangulateShape(L.map(q=>new THREE.Vector2(...q)),[]);
@@ -12956,7 +12956,7 @@ function wstWallAt(lot,i,j,di,dj,l){const w=di>0?wk(lot,i+1,j,1,l):di<0?wk(lot,i
 const wstShut=(lot,i,j,di,dj,l)=>{const w=wstWallAt(lot,i,j,di,dj,l);return!!w&&!(doorsOn(w)||[]).length;};
 /* the best of all ways it can stand (turn: the four turns too): off where there's a floor and no wall, on where there's room to walk up to it */
 function wstBest(rec,turn){const k=rec.lk||{},F=LF.get(rec.lot),l=rec.l||0,H=wstH(rec);let best=null,bs=-1e9;const inn=(a,b)=>a>=0&&b>=0&&a<F.w&&b<F.h;
-  for(const r of turn?[0,1,2,3]:[rec.rot||0])for(const w of[1,-1])for(const en of[0,1,2]){if(!wstPlan(H,en))continue;const q={...rec,rot:r},[ox,oz]=wstDir(q,0,-1),[ex,ez]=en===0?wstDir(q,0,1):en===1?wstDir(q,w,0):[ox,oz],a=rec.i+ox,b=rec.j+oz,c=rec.i+ex,d=rec.j+ez;let s=0;
+  for(const r of turn?[0,1,2,3]:[rec.rot||0])for(const w of[1,-1])for(const en of[0,1,2]){const P=wstPlan(H,en);if(!P)continue;const q={...rec,rot:r},[ox,oz]=wstDir(q,0,-1),[ex,ez]=wstDir(q,w*Math.round(Math.cos(P.am)),-Math.round(Math.sin(P.am))),a=rec.i+ox,b=rec.j+oz,c=rec.i+ex,d=rec.j+ez;let s=0;
       if(wstShut(rec.lot,rec.i,rec.j,ox,oz,l+1))s-=30;if(state.floors[fk(rec.lot,a,b,l+1)])s+=20;else if(!inn(a,b))s-=12;
       if(wstShut(rec.lot,rec.i,rec.j,ex,ez,l))s-=16;if(l){if(!state.floors[fk(rec.lot,c,d,l)])s-=10;}else if(inn(c,d)){const u=lvAt(rec.lot,c,d)-lvAt(rec.lot,rec.i,rec.j);if(u>.3)s-=14;else if(u<-.5)s-=6;}else s-=3;
       if(inn(c,d)&&Object.values(state.items).some(x=>x.lot===rec.lot&&(x.l||0)===l&&x.i===c&&x.j===d&&!ITEM_BY[x.type]?.wall))s-=4;
@@ -13010,15 +13010,16 @@ function wstAt(d,y){let best=null,bd=.5;for(const s of wstAll()){const{F,p,it}=s
 /* your feet follow a slope through the middles of the treads while you walk (k 1) and rest on the step itself when you stand (k 0) */
 function wstSlope(q,k){const{p}=q.s;if(k<=0)return q.h;let g;if(q.z===2)g=(q.a-p.a0)/p.d+1.5;else{const e=q.r*Math.abs(Math.sin(q.z===1?p.a0-q.a:q.a-p.a1))/(.48*p.d);g=q.z===1?1.5-e:p.N+1.5+e;}
   let y=Math.max(p.h,Math.min(p.H,g*p.h));/* out on the wide ends there's no tread beside you */if(q.z!==2){const m=Math.max(0,Math.min(1,(q.r-.57)/.26));y+=(q.h-y)*m*m*(3-2*m);}return y+(q.h-y)*(1-k);}
-/* on: on a stair; o: how far the feet still are from where they should be; m: how much you're moving; p, y: where you were */
-var WSR={on:null,o:0,m:0,p:new V3(),y:0,sx:0,sy:0,off:0};
+/* on: on a stair; o, v: how far the feet still are from where they should be, and how fast that changes (a soft spring, so there's never a jerk); m: how much you're moving; p, y: where you were */
+var WSR={on:null,o:0,v:0,m:0,p:new V3(),y:0,sx:0,sy:0,off:0};
+const wstSoft=(W,dt,k=12)=>{const e=Math.exp(-k*dt),j=(W.v+k*W.o)*dt;W.o=(W.o+j)*e;W.v=(W.v-k*j)*e;};
 const wstFree=()=>!!fp&&!(fp.vy>0)&&!fp.swim&&!fp.sit&&!fp.inRocket&&!fp.dive&&!fp.board&&!fp.wr&&!fp.roll&&!fp.hs&&!flight&&!NEED.trip;
 function wstRide(dt){const W=WSR;let q=null;if(wstFree())q=wstAt(fp.p,fp.y);const was=W.on;
   if(q&&!was&&fp.gnd!=null&&fp.y>fp.gnd+.03)q=null;/* still in the air */
   if(q){const mv=was===q.s.it?Math.hypot(q.x-W.sx,q.y-W.sy)/Math.max(dt,1e-3):1;W.m+=Math.sign((mv>.12?1:0)-W.m)*Math.min(Math.abs((mv>.12?1:0)-W.m),dt/.16);
-    if(was!==q.s.it){W.on=q.s.it;W.m=1;const Y0=W.p.lengthSq()&&W.p.distanceTo(fp.p)*R<1.5?lotAt(q.s.F,W.p,W.y).H-q.s.base:q.Y;W.o=Math.max(-.6,Math.min(.6,Y0-wstSlope(q,W.m)));}
-    W.o*=Math.exp(-dt/.09);const P=wstOut(q.s,q.x,q.y,wstSlope(q,W.m)+W.o,_wsP);fp.y=P.length()-R;fp.p.copy(P).normalize();fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();fp.vy=0;fp.gnd=fp.y;W.sx=q.x;W.sy=q.y;W.off=0;}
-  else{/* stepping off: down to the floor without a drop */if(was&&wstFree()&&fp.gnd!=null){W.o=W.y-fp.gnd;W.off=W.o>.004&&W.o<.36?1:0;}W.on=null;if(W.off){if(!wstFree()||!(fp.gnd!=null)||fp.y>fp.gnd+.36)W.off=0;else{W.o*=Math.exp(-dt/.09);if(W.o<.004)W.off=0;const g=fp.gnd;fp.y=g+W.o;fp.vy=0;fp.gnd=fp.y;W.g=g;}}}
+    if(was!==q.s.it){W.on=q.s.it;W.m=1;const Y0=W.p.lengthSq()&&W.p.distanceTo(fp.p)*R<1.5?lotAt(q.s.F,W.p,W.y).H-q.s.base:q.Y;W.o=Math.max(-.6,Math.min(.6,Y0-wstSlope(q,W.m)));W.v=0;}
+    wstSoft(W,dt);const P=wstOut(q.s,q.x,q.y,wstSlope(q,W.m)+W.o,_wsP);fp.y=P.length()-R;fp.p.copy(P).normalize();fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();fp.vy=0;fp.gnd=fp.y;W.sx=q.x;W.sy=q.y;W.off=0;}
+  else{/* stepping off: down to the floor without a drop */if(was&&wstFree()&&fp.gnd!=null){W.o=W.y-fp.gnd;W.v=0;W.off=W.o>.004&&W.o<.36?1:0;}W.on=null;if(W.off){if(!wstFree()||!(fp.gnd!=null)||fp.y>fp.gnd+.36)W.off=0;else{wstSoft(W,dt);if(W.o<.002)W.off=0;const g=fp.gnd;fp.y=g+W.o;fp.vy=0;fp.gnd=fp.y;W.g=g;}}}
   W.p.copy(fp.p);W.y=fp.y;}
 const _wsP=new V3();
 {const w0=wrView;wrView=function(dt){try{wstRide(dt);}catch(e){if(!window._wsErr){window._wsErr=1;console.error('spiral',e);}}return w0(dt);};
@@ -13039,13 +13040,13 @@ function wstMid(s,o){if(o.z===2){const c=Math.cos(o.t),q=Math.sin(o.t);return{x:
 /* one step further along it: m metres (minus: down) */
 function wstGo(s,o,m){const{p}=s,W=wstWay(s);let{z,t}=o;for(let i=0;i<4;i++){if(z===1){t+=m;if(t<=W.A.len)break;m=t-W.A.len;z=2;t=p.a0;}else if(z===2){t+=m/WST_RW;if(t<p.a0){m=(t-p.a0)*WST_RW;z=1;t=W.A.len;}else if(t>=p.a1){m=(t-p.a1)*WST_RW;z=3;t=0;}else break;}else{t+=m;if(t>=0)break;m=t;z=2;t=p.a1-1e-6;}}return{z,t,e:o.e};}
 /* dir: 1 up, -1 down, 0 not yet; k: the keys held; f: the way you face in the lot view; look: when the mouse last turned you; out: just walked off it, with those keys still down */
-var WSW={dir:0,k:0,look:0,out:null,f:null};
+var WSW={dir:0,k:0,look:0,out:null,f:null,da:0};
 const wstKeys=()=>{const h=(...a)=>a.some(c=>keys.has(c))?1:0;return h('KeyW','ArrowUp')|h('KeyS','ArrowDown')<<1|h('KeyA','ArrowLeft')<<2|h('KeyD','ArrowRight')<<3;};
 /* true: it moved you (or held you), false: walk as usual */
-function wstWalk(dt,fw,st){const W=WSW,lot=LOTCAM.on;if(!fw&&!st){W.dir=0;W.k=0;W.out=null;W.f=null;return false;}if(!wstFree()||fp.jy||scope||dlg||!$('inv').hidden||!$('diary').hidden||!wstAll().length)return false;
+function wstWalk(dt,fw,st){const W=WSW,lot=LOTCAM.on;if(!fw&&!st){W.dir=0;W.k=0;W.da=0;W.out=null;W.f=null;return false;}if(!wstFree()||fp.jy||scope||dlg||!$('inv').hidden||!$('diary').hidden||!wstAll().length)return false;
   const k=lot?wstKeys():0,q=wstAt(fp.p,fp.y),up=fp.p;if(k!==W.k){W.k=k;W.dir=0;W.out=null;}
   /* the way you want to go */let v;if(lot){const cf=lotCamFwd(fp.up||fp.p),cr=new V3().crossVectors(cf,fp.up||fp.p).normalize(),a=(k&1)-(k>>1&1),b=(k>>3&1)-(k>>2&1);v=cf.multiplyScalar(a).addScaledVector(cr,b);if(v.lengthSq()<1e-6)v=fp.f.clone();}else v=fp.f.clone().multiplyScalar(fw).addScaledVector(new V3().crossVectors(fp.f,up).normalize(),st);
-  if(!q){W.dir=0;/* the lot's view doesn't turn with you: the same key would walk you straight back onto it */if(lot&&W.out){const s=W.out,n=wstFlat(s,v),l=Math.hypot(...n)||1,L=lotAt(s.F,fp.p,fp.y),[x,y]=wstIn(s,L.X-(s.it.i+.5-s.F.w/2)*T,L.Z-(s.it.j+.5-s.F.h/2)*T),X=x+n[0]/l*.3,Z=y+n[1]/l*.3;if(Math.max(Math.abs(x),Math.abs(y))>1.9)W.out=null;else if(Math.max(Math.abs(X),Math.abs(Z))<1.02){fp.f.copy(W.f||fp.f);return true;}}return false;}
+  if(!q){W.dir=0;W.da=0;/* the lot's view doesn't turn with you: the same key would walk you straight back onto it */if(lot&&W.out){const s=W.out,n=wstFlat(s,v),l=Math.hypot(...n)||1,L=lotAt(s.F,fp.p,fp.y),[x,y]=wstIn(s,L.X-(s.it.i+.5-s.F.w/2)*T,L.Z-(s.it.j+.5-s.F.h/2)*T),X=x+n[0]/l*.3,Z=y+n[1]/l*.3;if(Math.max(Math.abs(x),Math.abs(y))>1.9)W.out=null;else if(Math.max(Math.abs(X),Math.abs(Z))<1.02){fp.f.copy(W.f||fp.f);return true;}}return false;}
   const s=q.s,n=wstFlat(s,v),l=Math.hypot(...n)||1,o=wstSpot(q),M=wstMid(s,o),al=(n[0]*M.D[0]+n[1]*M.D[1])/l;
   if(!W.dir){if(o.z!==2&&Math.abs(al)<.36)return false;W.dir=al>=0?1:-1;}else if(!lot&&al*W.dir<-.3){W.dir=-W.dir;}else if(!lot&&o.z!==2&&Math.abs(al)<.2){W.dir=0;return false;}
   /* how fast: easy on the treads, as usual at both ends */const run=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,1):0,A=wstWay(s),f=o.z===2?0:Math.max(0,Math.min(1,(o.z===1?A.A.len-o.t:o.t)/.55)),V=((run?1.85:1.2)+((run?4.5:2.6)-(run?1.85:1.2))*f*f)*buffMul('speed');let m=V*dt;
@@ -13054,13 +13055,13 @@ function wstWalk(dt,fw,st){const W=WSW,lot=LOTCAM.on;if(!fw&&!st){W.dir=0;W.k=0;
   const x=Q.x+Q.D[1]*N.e,y=Q.y-Q.D[0]*N.e,P=wstOut(s,x,y,q.Y,new V3()),np=P.clone().normalize(),ny=P.length()-R;
   /* a wall or a table at one of its ends: then you walk as usual */if(N.z!==2){if(fpCross(fp.p,np,fp.y))return false;const c=fpBlocked(np,fp.y);if(c>0&&!(c<fpBlocked(fp.p,fp.y)-1e-5)&&wstHit(s,x,y,q.Y)<=0)return false;}
   fp.p.copy(np);fp.y=ny;/* you turn with the way */let da=Math.atan2(M.D[0]*Q.D[1]-M.D[1]*Q.D[0],M.D[0]*Q.D[0]+M.D[1]*Q.D[1])*s.w;const D=wstVec(s,Q.D[0]*W.dir,Q.D[1]*W.dir).normalize();
-  if(lot){if(!W.f)W.f=fp.f.clone();fp.f.copy(W.f).lerp(D,Math.min(1,dt*12));}else{fp.f.applyAxisAngle(fp.p,da);/* and look along it again once the mouse is still */if(performance.now()-W.look>350){const wv=v.applyAxisAngle(fp.p,da).normalize(),e=Math.atan2(new V3().crossVectors(wv,D).dot(fp.p),wv.dot(D));fp.f.applyAxisAngle(fp.p,e*Math.min(1,dt*2.2));}}
+  if(lot){if(!W.f)W.f=fp.f.clone();fp.f.copy(W.f).lerp(D,Math.min(1,dt*12));}else{W.da+=da;da=W.da*(1-Math.exp(-dt*12));W.da-=da;fp.f.applyAxisAngle(fp.p,da);/* and look along it again, a little ahead, once the mouse is still */if(performance.now()-W.look>350){const A=wstMid(s,wstGo(s,N,.16*W.dir)).D,wv=v.applyAxisAngle(fp.p,da).normalize(),e=Math.atan2(new V3().crossVectors(wv,D.copy(wstVec(s,A[0]*W.dir,A[1]*W.dir)).normalize()).dot(fp.p),wv.dot(D));fp.f.applyAxisAngle(fp.p,e*Math.min(1,dt*2.6));}}
   fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();if(lot)W.f=fp.f.clone();W.out=lot&&(N.z===3&&N.t>=A.C.len-.02||N.z===1&&N.t<=.02)?s:W.out;return true;}
 {const f0=fpStep;fpStep=function(dt,fw,st){let r=false;try{r=!!fp&&wstWalk(dt,fw,st);}catch(e){if(!window._wsEr2){window._wsEr2=1;console.error('spiral',e);}}if(!r)f0(dt,fw,st);};
  const l0=fpLook;fpLook=function(x,y){if(x||y)WSW.look=performance.now();l0(x,y);};}
 /* ---------- the spiral stairs' styles (12w8s is the kit they're drawn with, and everything else; the choosing is the styles system's, 12w8b) ----------
-   sps(id, name, {fins: rows as in styled(), from, lamp, ink, shape(L), ver()}, mats(L) → {slot: material}, draw(K)). L is the look: the finish of every row. K.F is the stair, K.T what's upstairs round the opening.
-   shape: what else the shapes depend on. ver: a number that grows when a model the style borrows has arrived. K.lo: the plain copy, WSK.plain does it.
+   sps(id, name, {fins: rows as in styled(), from, lamp, ink, shape(L), ver()}, mats(L) → {slot: material}, draw(K): a generator, so that it can be made a little a frame: yield between the parts). L is the look: the finish of every row. K.F is the stair, K.T what's upstairs round the opening.
+   pole: how thick the middle is (.07 unless said). shape: what else the shapes depend on. ver: a number that grows when a model the style borrows has arrived. K.lo: the plain copy, WSK.plain does it.
    Every tread is the same shape turned round the pole: make it once at angle 0 (K.flat, K.on). Angles grow the way you climb; the stair that climbs the other way is mirrored by itself.
    A style must keep to the plan: treads' tops at K.yT(i) between K.aT(i) and + d, the first step K.first, the landing K.last with its far face on the tile's edge and its top at H, the rail at K.rail(a), the railings upstairs
    at R.ring from K.g0 to K.g1 and along K.side(0..1). */
@@ -13171,7 +13172,7 @@ sps('steel','Industrial steel',{fins:[['a','Frame','SPA','ibla'],['b','Railing',
 });
 /*@stone*/
 /* ---- castle: worn stone blocks, each with its drum of the newel; iron posts with a rope sagging through them, a crenellated parapet upstairs, a fire basket on top ---- */
-sps('stone','Castle stone',{fins:[['a','Stone','STO,GRA','stlim'],['b','Rope','ROP','rcrim']]},s=>({S:finMat(s.a),S2:tone(s.a,'st2_',.70,.69,.70),S3:tone(s.a,'st3_',1.10,1.05,.95),I:finMat('iron'),O:finMat(s.b),...FLAME(),em:once('em',glow(0xff5a14,1.1))}),function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,{S,S2,S3,I,O}=s,pr=.125;
+sps('stone','Castle stone',{pole:.125,fins:[['a','Stone','STO,GRA','stlim'],['b','Rope','ROP','rcrim']]},s=>({S:finMat(s.a),S2:tone(s.a,'st2_',.70,.69,.70),S3:tone(s.a,'st3_',1.10,1.05,.95),I:finMat('iron'),O:finMat(s.b),...FLAME(),em:once('em',glow(0xff5a14,1.1))}),function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,{S,S2,S3,I,O}=s,pr=.125;
   if(lo){WSK.plain(K,{tr:'S',th:h*.98,pole:'S2',r:pr,top:1.0,rl:'O',rw:.032,rh:.032,bal:'I',bw:.022,fa:.2,noring:1});K.put(Q,band([[K.g0,H-.2,H+.72],[K.g1,H-.2,H+.72]].flatMap(([a,b,t],i,L)=>i?[...Array(12)].map((_,k)=>[K.g0+(K.g1-K.g0)*(k+1)/12,b,t]):[[a,b,t]]),.845,.935),S);K.sw(F,[K.side(.1),K.side(1)],rect(-.045,-.1,.045,.72),S);return;}yield;
   const mix=[S,S3,S,S2,S,S3,S2,S],pick=i=>mix[(i*5+3)%8],j=()=>K.rnd()-.5;yield;
   /* the blocks: a rounded, worn front, square joints; each lies on the back of the one below */
@@ -13211,7 +13212,7 @@ sps('stone','Castle stone',{fins:[['a','Stone','STO,GRA','stlim'],['b','Rope','R
 /* ---- log cabin: split logs that widen outwards, bark below and their rings at the end, branches for posts, a peeled pole for a rail, tied with rope; an owl carved from the top of the trunk ---- */
 const LTONE={lonat:null,lohon:{Bark:[1.25,1.0,.72],End:[1.12,.92,.62],Split:[1.14,.92,.62]},lodrk:{Bark:[.62,.56,.52],End:[.58,.48,.40],Split:[.56,.45,.36]},logry:{Bark:[.82,.98,1.16],End:[.62,.74,.92],Split:[.62,.74,.94]}},
  logM=(k,t)=>{if(!LOGC.ready)return finMat(k==='Bark'?'doak':'pine');const c=LTONE[t]&&LTONE[t][k];if(!c)return LOGC.mats[k];return once('lg_'+k+t,()=>{const m=LOGC.mats[k].clone();m.color.setRGB(...c);return m;});};
-sps('log','Log cabin',{ink:.0085,ver:()=>LOGC.ready?1:0,fins:[['a','Logs',['lonat','lohon','lodrk','logry'],'lonat'],['b','Rope','ROP','rhemp']]},s=>({B:logM('Bark',s.a),E:logM('End',s.a),S:logM('Split',s.a),P:finMat({lonat:'honey',lohon:'cherry',lodrk:'walnut',logry:'grey'}[s.a]),O:finMat(s.b),K:finMat('enblk'),Y:finMat('enyel'),X:finMat('enwht')}),function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,{B,E,S,P:W,O}=s,pr=.115;
+sps('log','Log cabin',{pole:.115,ink:.0085,ver:()=>LOGC.ready?1:0,fins:[['a','Logs',['lonat','lohon','lodrk','logry'],'lonat'],['b','Rope','ROP','rhemp']]},s=>({B:logM('Bark',s.a),E:logM('End',s.a),S:logM('Split',s.a),P:finMat({lonat:'honey',lohon:'cherry',lodrk:'walnut',logry:'grey'}[s.a]),O:finMat(s.b),K:finMat('enblk'),Y:finMat('enyel'),X:finMat('enwht')}),function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,{B,E,S,P:W,O}=s,pr=.115;
   if(lo){WSK.plain(K,{tr:'S',th:.11,pole:'B',r:pr,top:1.0,rl:'P',rw:.05,rh:.05,bal:'B',bw:.045,fa:.16});return;}yield;
   let sd=3;const ready=LOGC.ready,v3=q=>V(q.x,q.y,q.z);yield;
   /* a round log between two points */
@@ -13360,7 +13361,7 @@ sps('iron','Wrought iron',{fins:[['a','Ironwork','iron,cast,verd,cort,bronze,gal
 /*@end*/
 /*@marble*/
 /* ---- marble and brass: polished slabs on a fluted column, brass balusters, a runner held by brass rods ---- */
-sps('marble','Marble and brass',{shape:s=>s.t,fins:[['a','Marble','MAR,GRA,sttra,stter,stnig','mawht'],['h','Metal','MET','brass'],['t','Carpet',{run:'Runner',no:'None'},'run'],['c','Runner','VEL','vred']]},s=>({M:finMat(s.a),W:tone('mawht','mw'+(s.a==='mawht'?0:1),...(s.a==='mawht'?[.93,.93,.94]:[1,.98,.95])),B:finMat(s.h),C:finMat(s.c),G:finMat(s.c==='vgld'?'vblk':'vgld')}),function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,{M,W,B,C,G}=s,th=.036,pr=.078,cp=K.sel.t!=='no';
+sps('marble','Marble and brass',{pole:.075,shape:s=>s.t,fins:[['a','Marble','MAR,GRA,sttra,stter,stnig','mawht'],['h','Metal','MET','brass'],['t','Carpet',{run:'Runner',no:'None'},'run'],['c','Runner','VEL','vred']]},s=>({M:finMat(s.a),W:tone('mawht','mw'+(s.a==='mawht'?0:1),...(s.a==='mawht'?[.93,.93,.94]:[1,.98,.95])),B:finMat(s.h),C:finMat(s.c),G:finMat(s.c==='vgld'?'vblk':'vgld')}),function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,{M,W,B,C,G}=s,th=.036,pr=.078,cp=K.sel.t!=='no';
   if(lo){WSK.plain(K,{tr:'M',th,pole:'W',r:pr,top:1.14,rl:'B',rw:.044,rh:.044,bal:'B',bw:.020,ris:'W',cl:1,fa:.19,bn:2});if(cp)K.steps((i,a,y)=>{const A=K.wedge(a,a+d,.27,.69,{e:.034});K.slab(F,A,y+.012,.012,C);K.rad(F,.27,.69,a,.034,y-h+.004,y,.008,C);});return;}yield;
   const und=K.und(.090),nose=[[0,0],[.006,-.003],[.009,-.009],[.006,-.015],[0,-.018]],cove=[[0,-.026],[.004,-.024],[.006,-.016],[.013,-.007],[.014,0],[0,0]];yield;
   /* slabs with a half round edge on risers of white marble; a brass bead under each edge */
@@ -13490,7 +13491,7 @@ sps('neon','Neon City',{from:'store',fins:[['a','Light below','NEO','nemag'],['b
 /* ---- Lumbra: every step a book, the pole a candle that has dripped for years, a rope to hold, a shelf of books round the opening ---- */
 /* the leathers its books are bound in, and how light each of the five is */const BKM=['leoxb','lenav','legrn','lebrn','lecog'],BKT=[1,.80,1.16,.90,1.28];
 const waxGlow=(()=>{let t;return()=>{if(!t){const n=64,A=new Uint8Array(n*4);for(let i=0;i<n;i++){const v=Math.round(255*Math.pow(i/(n-1),2.2));A.set([v,v,v,255],i*4);}t=new THREE.DataTexture(A,1,n);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;}return t;};})();
-sps('magic','Books and candle',{from:'magic',fins:[['a','Books','bmix,LEA','bmix'],['h','Metal','MET','brass'],['c','Candle','wivo,wred,wgrn,wvio,wblk','wivo']]},s=>{const o={A:finMat(s.h),X:once('wx_'+s.c,()=>new THREE.MeshStandardMaterial({color:DFIN[s.c].c,roughness:.38})),/* lit through by its flame, less and less further down */Y:once('wy_'+s.c,()=>new THREE.MeshStandardMaterial({color:DFIN[s.c].c,roughness:.38,emissive:new THREE.Color(DFIN[s.c].c).lerp(new THREE.Color(0xff8a3a),.55),emissiveIntensity:.42,emissiveMap:waxGlow()})),P:once('mg_p',()=>new THREE.MeshStandardMaterial({color:0xefe2bd,roughness:.95})),Q:once('mg_q',()=>new THREE.MeshStandardMaterial({color:0xd4bf8e,roughness:.95})),R:finMat(s.a==='leoxb'?'rnavy':'rcrim'),B:once('mg_b',()=>new THREE.MeshStandardMaterial({color:0xa3212b,roughness:.6,side:THREE.DoubleSide})),W:finMat('doak'),K:once('mg_k',()=>new THREE.MeshStandardMaterial({color:0x1b1512,roughness:.9})),...FLAME()};for(let i=0;i<5;i++)o['C'+i]=s.a==='bmix'?finMat(BKM[i]):tone(s.a,'bk'+i,BKT[i],BKT[i],BKT[i]);return o;},function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,{A,X,Y,P:PG,Q:PQ,R:RP,B:RB,W}=s,pr=.080,rr=R.rail,CV=k=>s['C'+((k%5+5)%5)];
+sps('magic','Books and candle',{pole:.085,from:'magic',fins:[['a','Books','bmix,LEA','bmix'],['h','Metal','MET','brass'],['c','Candle','wivo,wred,wgrn,wvio,wblk','wivo']]},s=>{const o={A:finMat(s.h),X:once('wx_'+s.c,()=>new THREE.MeshStandardMaterial({color:DFIN[s.c].c,roughness:.38})),/* lit through by its flame, less and less further down */Y:once('wy_'+s.c,()=>new THREE.MeshStandardMaterial({color:DFIN[s.c].c,roughness:.38,emissive:new THREE.Color(DFIN[s.c].c).lerp(new THREE.Color(0xff8a3a),.55),emissiveIntensity:.42,emissiveMap:waxGlow()})),P:once('mg_p',()=>new THREE.MeshStandardMaterial({color:0xefe2bd,roughness:.95})),Q:once('mg_q',()=>new THREE.MeshStandardMaterial({color:0xd4bf8e,roughness:.95})),R:finMat(s.a==='leoxb'?'rnavy':'rcrim'),B:once('mg_b',()=>new THREE.MeshStandardMaterial({color:0xa3212b,roughness:.6,side:THREE.DoubleSide})),W:finMat('doak'),K:once('mg_k',()=>new THREE.MeshStandardMaterial({color:0x1b1512,roughness:.9})),...FLAME()};for(let i=0;i<5;i++)o['C'+i]=s.a==='bmix'?finMat(BKM[i]):tone(s.a,'bk'+i,BKT[i],BKT[i],BKT[i]);return o;},function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,{A,X,Y,P:PG,Q:PQ,R:RP,B:RB,W}=s,pr=.080,rr=R.rail,CV=k=>s['C'+((k%5+5)%5)];
   if(lo){WSK.plain(K,{tr:'C0',th:.085,pole:'X',r:pr,top:1.02,rl:'R',rw:.040,rh:.040,bal:'A',bw:.014,fa:.24});K.steps((i,a,y)=>{K.rad(F,.10,.79,a,.026,y-.070,y-.014,.012,PG);if(i%5!==1)K.rad(F,.10,.80,a+d*.5,0,y-.002,y+.002,.34,CV(i));});flame(K,0,H+1.03,0,.17);return;}yield;
   const cv=.011,bh=.086;/* cover, whole book */
   /* a book lying down: covers, pages in uneven layers, a round spine on the outside with raised bands. made once, painted five ways */
