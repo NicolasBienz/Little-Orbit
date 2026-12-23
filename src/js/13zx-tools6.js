@@ -59,6 +59,8 @@ const SC={axe:LH_SC,pickaxe:LH_SC,hammer:1.5,hoe:1.25,spear:1.1};
 /* an avatar already holding one changes with your choice (yours), or shows its owner's (T.toolLook: the profile page) */
 {const h0=littleHeld;littleHeld=function(T,dt,st){h0(T,dt,st);const o=T.held&&T.held.o,t=o&&o.userData.tkT;if(!t)return;const L=st.toolLook||T.toolLook,w=T===TOON.av||!L?tkLook(t):tkValid(t,L[t])?L[t]:TGL.T[t][0].id;if(o.userData.tkL===w)return;
   force={[t]:w};let n;try{n=lhMake(t);}finally{force=null;}o.clear();for(const c of[...n.children])o.add(c);o.userData.tkL=w;};}
+/* a suit in the crafting panel stands on its dummy, upright (the panel leans what it's given by -.7) */
+{const i0=ivpModel;let on=0;const l1=lhMake;lhMake=function(k){if(on&&ARMORS[k]){const g=new THREE.Group(),m=armorModel(k);if(!m)return null;m.rotation.z=.7;g.add(m);return g;}return l1(k);};ivpModel=function(id){on=1;try{i0(id);}finally{on=0;}};}
 {const v0=vitModel;vitModel=function(k){return tkVit(k)||v0(k);};}
 boardMake=function(rec){return tkBoard(rec,force&&force.hoverboard||tkLook('hoverboard'));};
 
@@ -80,7 +82,7 @@ Object.defineProperty(ITEM_BY.hoverboard,'icon',{configurable:true,enumerable:tr
 for(const k of['computer','fabricator'])ICON[k]=`<img class="icf" src="${imgUri('ic_'+k)}" alt="" draggable="false">`;
 
 /* ---- choosing ---- */
-window.tkSet=(t,id)=>{const D=tkValid(t,id)&&tkOf(t,id);if(!D||!tkOpen(D)||tkLook(t)===id)return false;(profile.toolLook=profile.toolLook||{})[t]=id;saveProfile();
+window.tkSet=(t,id)=>{const D=tkValid(t,id)&&tkOf(t,id);if(!D||!tkOpen(D)||tkLook(t)===id)return false;(profile.toolLook=profile.toolLook&&typeof profile.toolLook==='object'?profile.toolLook:{})[t]=id;saveProfile();
   if(DY.pics)for(const k in DY.pics)if(k.endsWith(':'+t))delete DY.pics[k];
   if(t==='hoverboard')for(const[k,r]of Object.entries(state.items))if(r.type==='hoverboard'&&objs.items.get(k)){removeObj('items',k);addObj('items',k,r);if(BOARD.ride&&BOARD.ride.key===k)BOARD.ride.o=objs.items.get(k);}
   hotSig='';renderHot();try{profPushSoon();}catch(e){}return true;};

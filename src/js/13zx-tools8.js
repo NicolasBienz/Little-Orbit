@@ -6,7 +6,7 @@ const horn=(K,p,r0,r1,m,o={})=>K.tube(p,u=>(r0+(r1-r0)*u)*(1+.07*Math.max(0,S(u*
 const knot=(K,r,m)=>{K.ring(r*1.5,r,m,{n:12,seg:7});K.at(0,0,0,()=>K.ring(r*1.35,r,m,{n:12,seg:7}),PI/2,.4);};
 
 /* ==== the Stone Age: a spotted hide over one shoulder, a beast's skull for a hat ==== */
-SU.arstone=B=>{const FUR=P('fur','#d08a42',0,0,.95),FUD=P('fur','#8a5227',0,.2),RP=P('rope',ROPE,0,.3),BONE=P('bone','#efe3c6',.6,.1),BOND=P('bone','#cdb98d',.2,.3),ST=P('stone','#8b867d',.1,.2),LE=P('leather','#7a4a28',.3,.2);
+SU.arstone=B=>{const FUR=P('fur','#b97638',0,0,.95),FUD=P('fur','#7a4822',0,.2),RP=P('rope',ROPE,0,.3),BONE=P('bone','#efe3c6',.6,.1),BOND=P('bone','#cdb98d',.2,.3),ST=P('stone','#8b867d',.1,.2),LE=P('leather','#7a4a28',.3,.2);
   /* the hide: cut from his own back and belly; one strap over his left shoulder */skin(B.kit(0),0,0,FUR,{cell:.013,off:(p)=>.013+.004*S(p.x*70+p.y*40)*S(p.z*60),clip:[p=>p.y-.315,p=>.603-p.y,p=>armD(p)-(p.x>X0?.036:.052),p=>p.y<.44?1:.064-p.x,p=>{const w=.010*S(p.x*95+p.z*70+p.y*60);return Math.max(.470+.50*(p.x-X0)+w-p.y,.034+w*.6-Math.abs(p.x-.030));}]});
   B.chest(K=>{/* the skirt: two ragged layers */for(const[y1,g,n,m,ph]of[[.205,.036,11,FUD,.3],[.228,.044,9,FUR,0]])surf(K,(u,v)=>{const a=u*2*PI,t=Math.abs(((u*n+ph)%1)*2-1),w=.020*(1-t)*(1-t)-.022*t;return B.cp(.352-(.352-y1)*v+(v*v)*w,.016+(g-.016)*Math.pow(v,.8)+.006*S(a*n)*v,a);},66,6,.008,m,{closed:1,inn:1});
     /* rope belt twice round, knotted at the side; a leather bag and a flint knife on it */for(const y of[.334,.352])B.hoop(K,y,.030,.0085,RP,{yf:a=>.003*S(a*2)});B.on(K,.342,.036,.55,()=>{knot(K,.0085,RP);for(const s of[-1,1])K.tube([[s*.004,-.004,.004],[s*.016,-.030,.010],[s*.013,-.062,.008],[s*.020,-.085,.012]],u=>u>.86?.0105:.0072,7,RP,{n:10});});
