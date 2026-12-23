@@ -1,5 +1,4 @@
-/* ---------- Lumbra's things, third part (kit: MGK 13zx-glow, LUK 13zx-lumbra, 13zx-lumbra2): street lamps, singing crystals, floating rocks, clocks, brass trees, star instruments, Zarza's cauldrons ----------
-   The clocks are always right: parts hh and hm show the planet's own hour (styHour), bob swings, bird comes out and calls at each full hour, whatever the style. */
+/* ---------- Lumbra's things, third part (kit: MGK 13zx-glow, LUK 13zx-lumbra, 13zx-lumbra2): street lamps, singing crystals, floating rocks ---------- */
 {const PI=Math.PI,TAU=PI*2,{rr,swp,ball,ell,rod}=SHP,V=(x,y,z)=>new THREE.Vector3(x,y,z),{curl,branch,leaf,toad,pleat,gdoor,gwin}=LUK,lampAt=(y,k,r,f=.12,x=0)=>L=>{const a=MGK.lamp(L.b,k,r,y,f);a[5]=x;return a;},
  light=(d='glwar',l='Light')=>['b',l,'GLO',d],hM=(d='brass',l='Metal')=>['h',l,'MET',d],gem=(d,l='Crystal')=>['c',l,'GEM',d],wood=(d='walnut')=>['a','Wood','W,P',d],bd=(g,i)=>MGK.bead(g,i),
  dk=K=>K.mat('ludk',{color:0x3a2a3c,roughness:.8}),gld=K=>K.mat('lugld',{color:0xd8a840,roughness:.35}),pap=K=>K.mat('page',{color:0xf0e6cf,roughness:.95}),cream=K=>K.mat('lustem',{color:0xe4d8cc,roughness:.75}),rockM=K=>K.mat('lurock',{color:0x6f688c,roughness:.95}),stoneM=K=>K.mat('lustone',{color:0x7d7490,roughness:.95}),moss=K=>K.mat('mgmoss',{color:0x5c8438,roughness:1}),
