@@ -219,6 +219,14 @@ const waterMat=new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite
  vertexShader:`varying vec3 vP,vWp,vCen;void main(){vP=position;vWp=(modelMatrix*vec4(position,1.)).xyz;vCen=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`${WG}varying vec3 vP,vWp,vCen;
  void main(){vec3 n=normalize(vP);float wd=waterD(n);float dp=wDepth(wd,n)-WL;if(dp<=0.)discard;float fw=length(fwidth(vP)),rf=1.-smoothstep(.1,.6,fw);float k=1.-exp(-dp*.32),d=max(dot(n,normalize(uLight)),0.),sh=mix(.45,ripple(vP),rf);
+  if(uSea>.5){/* the open sea of Atlantis: turquoise over the sand, dark blue over the deep, the sky in it at a slant, foam where it runs up the beach */
+   vec3 nW=normalize(vWp-vCen),V=normalize(cameraPosition-vWp);float t=uTime,r2=1.-smoothstep(.25,2.2,fw);vec3 q=vP;
+   vec3 w1=vec3(wNoise(q*.55+vec3(t*.30,0.,-t*.22)),wNoise(q*.55+vec3(5.2,-t*.28,t*.2)),wNoise(q*.55+vec3(-t*.26,9.7,t*.3)))-.5,w2=vec3(wNoise(q*2.1+vec3(t*.6,1.,0.)),wNoise(q*2.1+vec3(7.,-t*.55,2.)),wNoise(q*2.1+vec3(3.,11.,t*.6)))-.5;
+   vec3 Nw=normalize(nW+w1*.26*r2+w2*.17*rf);float nv=max(dot(V,Nw),0.),fr=.02+.98*pow(1.-nv,5.),dy=smoothstep(-.2,.3,dot(nW,normalize(uSunDir)));
+   vec3 body=mix(vec3(.20,.74,.66),mix(vec3(.02,.44,.52),vec3(.006,.13,.27),1.-exp(-dp*.10)),1.-exp(-dp*.55))*(.10+.90*d*dy+.10*dy);body+=vec3(.05,.35,.30)*max(w1.x+w2.y,0.)*dy*r2;
+   vec3 Rf=reflect(-V,Nw);float gl=pow(max(dot(Rf,normalize(uSunDir)),0.),260.)*dy;vec3 c=mix(body,uHzC*(.35+.75*dy),fr*.85)+vec3(1.,.95,.85)*gl*4.;float a=max(.94*(1.-exp(-dp*.42)),fr*.9);
+   /* foam: the lace at the very edge, and long lines rolling in */float br=wNoise(q*1.9+t*.12),wv=wNoise(q*.28);float ed=dp+.10*sin(t*.8+wv*7.)+.16*(br-.5),f=smoothstep(.17,.05,ed);float ph=dp*1.35+t*.16+wv*1.3,s=fract(ph);f=max(f,smoothstep(.10,.02,abs(s-.5))*smoothstep(.40,.62,br)*smoothstep(1.7,.35,dp)*.8);f*=mix(.5,1.,rf);
+   c=mix(c,vec3(.95,.99,1.)*(.14+.95*d*dy+.1*dy),f);a=max(a,f*.95);gl_FragColor=vec4(c,min(1.,a+gl));return;}
   if(uNoir>.5){/* an ink lake: near-black, with white cartoon ripple lines */float l=smoothstep(.6,.78,sh);gl_FragColor=vec4(vec3(.05)+vec3(.85)*l,.9);return;}
   vec3 e=mix(vec3(.35,.7,.72),vec3(.03,.18,.36),k)*(.6+.6*d)+vec3(.6,.8,.9)*sh*sh*.16;
   /* reflections (13e): the sky's colour, stronger at grazing angles (Fresnel), and the sun's glint off the ripples */

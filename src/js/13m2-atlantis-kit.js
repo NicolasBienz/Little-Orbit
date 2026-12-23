@@ -3,7 +3,7 @@
    corner is bent onto the sphere, normals too). Everything goes into a few big meshes, one per ATL_CELL metres of city, all with one material (atlMat): what a corner is made of
    is a number (AM), and its stone, cracks, weed, silt and barnacles are worked out in the shader from where it is, so no two blocks look alike.
    K.cb / K.cc note solid boxes and drums as they're drawn: atlSolid(p) tells how deep a point is in any of them (swimming, the camera, the big animals). */
-var AM={lime:0,basalt:1,marble:2,bronze:3,tile:4,paint:5,gold:6,glow:7,wood:8,mosaic:9,coral:10,iron:11,dark:12,ember:13},ATL_CELL=30,ATL_CH=new Map(),ATL_ST=[];
+var AM={lime:0,basalt:1,marble:2,bronze:3,tile:4,paint:5,gold:6,glow:7,wood:8,mosaic:9,coral:10,iron:11,dark:12,ember:13,leaf:14},ATL_CELL=30,ATL_CH=new Map(),ATL_ST=[];
 function atlRng(s){let a=(s*2654435761)>>>0||1;return()=>{a^=a<<13;a>>>=0;a^=a>>>17;a^=a<<5;a>>>=0;return a/4294967296;};}
 /* a mesh growing: positions, normals, [what, shade, tone, wear], triangles */
 function atlBuf(){let cap=4096,ic=8192;const B={P:new Float32Array(cap*3),N:new Int8Array(cap*4),C:new Uint8Array(cap*4),I:new Uint32Array(ic),n:0,k:0};
@@ -22,6 +22,7 @@ function atlBuild(u,v,yaw,y,seed,o={}){const F=o.frame||atlFrame(u,v,yaw),r0=ATL
   K.tone=t=>{tone=Math.max(0,Math.min(255,t*255));return K;};K.rt=(a=.35,b=.75)=>{tone=(a+(b-a)*rnd())*255;return K;};K.shade=s=>{shade=s;return K;};K.wear=w=>{wear=w*255;return K;};
   /* a corner, in the current space */
   K.V=(x,y,z,nx,ny,nz,id,sh=1)=>{const X=m[0]*x+m[1]*y+m[2]*z+m[3],Y=m[4]*x+m[5]*y+m[6]*z+m[7],Z=m[8]*x+m[9]*y+m[10]*z+m[11];let a=m[0]*nx+m[1]*ny+m[2]*nz,b=m[4]*nx+m[5]*ny+m[6]*nz,c=m[8]*nx+m[9]*ny+m[10]*nz;let l=Math.sqrt(a*a+b*b+c*c);if(!(l>1e-9)){b=l=1;}l=1/l;a*=l;b*=l;c*=l;
+    if(o.flat)return B.v(X,Y,Z,a,b,c,id,Math.max(0,Math.min(255,255*sh*shade)),tone,wear);
     if(Y>S.top)S.top=Y;const r=Math.sqrt(X*X+Z*Z);if(r>S.R)S.R=r;const g=Y<.9?.60+.40*Math.max(0,Y)/.9:1,s8=Math.max(0,Math.min(255,255*sh*shade*g));
     if(r<1e-5)return B.v(ox*(r0+Y),oy*(r0+Y),oz*(r0+Y),xx*a+ox*b+zx*c,xy*a+oy*b+zy*c,xz*a+oz*b+zz*c,id,s8,tone,wear);
     const an=r/r0,ca=Math.cos(an),sa=Math.sin(an),p=X/r,q=Z/r,hx=xx*p+zx*q,hy=xy*p+zy*q,hz=xz*p+zz*q,dx=ox*ca+hx*sa,dy=oy*ca+hy*sa,dz=oz*ca+hz*sa,R0=r0+Y,nr=a*p+c*q,nf=c*p-a*q,tx=hx*ca-ox*sa,ty=hy*ca-oy*sa,tz=hz*ca-oz*sa,fx=zx*p-xx*q,fy=zy*p-xy*q,fz=zz*p-xz*q;
@@ -114,11 +115,11 @@ function atlBuild(u,v,yaw,y,seed,o={}){const F=o.frame||atlFrame(u,v,yaw),r0=ATL
 const _atlIco=(()=>{const t=(1+Math.sqrt(5))/2,v=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(p=>p.map(q=>q/Math.hypot(1,t))),f=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];return{v,f};})();
 /* ---- what it's all made of ---- */
 var ATL_MAT=null;
-const ATL_GLSL=`uniform highp sampler3D uN3;uniform float uAT;varying vec4 vC;varying vec3 vAw,vAn;float aLd;vec3 aEm;float aRo,aMe,aNm,aHs;
+const ATL_GLSL=`uniform highp sampler3D uN3;uniform float uAT;uniform vec4 uBeat;varying vec4 vC;varying vec3 vAw,vAn;float aLd;vec3 aEm;float aRo,aMe,aNm,aHs;
  vec4 A3(vec3 q,float s,float o){return textureLod(uN3,(q*s+o)*.125,max(0.,aLd+log2(s)));}
  float aHt(vec3 q){return A3(q,1.9,3.).r*.45+smoothstep(.0,.14,A3(q,1.25,5.).g)*.35+A3(q,6.1,1.).r*.28;}
  vec3 atlStone(){vec3 q=vAw,N=normalize(vAn),U=normalize(q);if(!gl_FrontFacing)N=-N;float fm=length(fwidth(q));aLd=log2(max(fm,1e-5)*8.);float nm=1.-smoothstep(.10,.65,fm),nr=1.-smoothstep(.02,.14,fm),u=dot(N,U),h=vC.z,id=floor(vC.x*255.+.5);aNm=nm;aHs=1.;aEm=vec3(0.);aRo=.93;aMe=0.;
-  float f1=A3(q,.95,2.).r,md=A3(q,.33,9.).r,big=A3(q,.07,0.).r;vec4 c2=A3(q,1.9,3.);vec3 b;float weed=1.,silt=1.;
+  float dryL=step(159.4,length(q));float f1=A3(q,.95,2.).r,md=A3(q,.33,9.).r,big=A3(q,.07,0.).r;vec4 c2=A3(q,1.9,3.);vec3 b;float weed=1.-.75*dryL,silt=1.;
   if(id<.5){/* limestone */b=mix(vec3(.80,.72,.56),vec3(.62,.58,.49),big*1.1-.1)*(.74+.44*h)*(.78+.44*f1);b=mix(b,vec3(.72,.55,.40),smoothstep(.62,.80,A3(q,.55,4.).r)*.45);}
   else if(id<1.5){b=mix(vec3(.13,.15,.18),vec3(.22,.23,.25),h)*(.72+.56*f1);b+=.10*smoothstep(.72,.8,A3(q,7.,2.).r)*nr;aRo=.72;}
   else if(id<2.5){float w=sin(dot(q,vec3(.7,.45,.55))*3.2+A3(q,.5,1.).r*12.+A3(q,1.5,3.).r*4.);b=mix(vec3(.86,.86,.83),vec3(.60,.63,.66),smoothstep(.72,1.,abs(w)))*(.84+.22*h)*(.86+.24*f1);aRo=.60;weed=.7;}
@@ -126,13 +127,14 @@ const ATL_GLSL=`uniform highp sampler3D uN3;uniform float uAT;varying vec4 vC;va
   else if(id<4.5){b=mix(vec3(.62,.27,.15),vec3(.44,.22,.15),h)*(.70+.6*f1);b=mix(b,vec3(.70,.45,.30),smoothstep(.6,.8,md)*.5);}
   else if(id<5.5){/* painted plaster, flaking off the stone */vec3 p=h<.34?vec3(.58,.13,.09):h<.67?vec3(.10,.27,.50):vec3(.72,.48,.12);float w=smoothstep(.44,.56,A3(q,.7,8.).r*.6+md*.5+.04);b=mix(p*(.7+.5*f1),vec3(.74,.67,.54)*(.75+.4*f1),w);aHs=.4;}
   else if(id<6.5){b=vec3(.95,.66,.22)*(.75+.35*f1);aMe=1.;aRo=.30+.3*md;aHs=.25;weed=.18;silt=.35;}
-  else if(id<7.5){/* the city's crystals still glow */float p=.70+.30*sin(uAT*.9+h*6.283+dot(q,vec3(.2)));vec3 g=mix(vec3(.08,.95,.85),vec3(.25,.50,1.),h*h);float r=pow(1.-abs(dot(N,normalize(cameraPosition-q))),2.);b=g*.35;aEm=g*(.55+1.5*r+.5*smoothstep(.5,.8,A3(q+vec3(0.,uAT*.05,0.),1.3,1.).r))*p*1.5;aRo=.12;aHs=.12;weed=0.;silt=0.;}
+  else if(id<7.5){/* the city's crystals still glow */float p=.62+.20*sin(uAT*.9+h*6.283+dot(q,vec3(.2)));{float dh=length(q-uBeat.xyz)-uBeat.w;p*=1.+1.5*exp(-dh*dh*.02)*exp(-uBeat.w*.006);}vec3 g=mix(vec3(.08,.95,.85),vec3(.25,.50,1.),h*h);float r=pow(1.-abs(dot(N,normalize(cameraPosition-q))),2.);b=g*.35;aEm=g*(.55+1.5*r+.5*smoothstep(.5,.8,A3(q+vec3(0.,uAT*.05,0.),1.3,1.).r))*p*1.5;aRo=.12;aHs=.12;weed=0.;silt=0.;}
   else if(id<8.5){/* old ship's timber, along whichever way the grain runs */b=mix(vec3(.24,.16,.10),vec3(.36,.27,.18),h)*(.55+.8*A3(q*vec3(1.,1.,1.),2.2,3.).r);b*=1.-.5*smoothstep(.10,.02,c2.g)*nm;weed=1.15;}
   else if(id<9.5){/* mosaic floors: little stones laid in waves */vec3 EV=vec3(0.,-.94898,.31532),C0=vec3(0.,.31532,.94898);vec3 n=U;float a=acos(clamp(dot(n,C0),-1.,1.)),x=n.x,y=dot(n,EV),s=length(vec2(x,y)),k=s>1e-6?a*120./s:0.;vec2 g=vec2(x,y)*k;vec2 t=floor(g/.075);float hh=fract(sin(dot(t,vec2(12.9898,78.233)))*43758.5453);vec2 e=abs(fract(g/.075)-.5);
     vec2 w=g/.9;float ro=floor(w.y*1.6);vec2 sc=vec2(fract(w.x+.5*mod(ro,2.))-.5,fract(w.y*1.6));float d=length(sc*vec2(1.,.62)-vec2(0.,.0));float bnd=floor(d*7.);vec3 p=bnd<1.?vec3(.86,.80,.66):bnd<2.?vec3(.10,.30,.48):bnd<3.?vec3(.16,.52,.56):bnd<4.?vec3(.88,.84,.74):vec3(.62,.20,.14);if(fract(ro*.25)<.2)p=mix(p,vec3(.85,.60,.18),.7);b=p*(.70+.45*hh);b=mix(b,vec3(.34,.31,.26),smoothstep(.40,.47,max(e.x,e.y))*nr*.8);aRo=.6;b=mix(b,vec3(.55,.50,.42)*(.6+.6*f1),smoothstep(.55,.66,A3(q,.8,8.).r)*.8);weed=.5;}
   else if(id<10.5){vec3 p=h<.2?vec3(.86,.30,.34):h<.4?vec3(.92,.52,.20):h<.6?vec3(.62,.32,.70):h<.8?vec3(.90,.74,.34):vec3(.30,.62,.50);b=p*(.60+.7*f1);weed=.1;silt=.25;aHs=1.2;}
   else if(id<11.5){b=mix(vec3(.16,.14,.13),vec3(.45,.22,.10),smoothstep(.35,.65,md*.6+f1*.4))*(.7+.5*h);aRo=.85;aMe=.3;}
   else if(id<12.5){b=vec3(.03,.045,.055);weed=.3;silt=.2;}
+  else if(id>13.5){b=mix(vec3(.16,.36,.10),vec3(.38,.50,.14),h)*(.75+.4*f1);weed=0.;silt=0.;aHs=0.;}
   else{float p=.8+.2*sin(uAT*2.3+h*20.);b=vec3(.3,.12,.03);aEm=vec3(1.,.42,.10)*(.6+.9*smoothstep(.45,.75,A3(q-U*uAT*.12,1.1,2.).r))*p*1.6;weed=0.;silt=0.;}
   /* cracks, streaks running down it, weed on what faces up, silt lying on it, barnacles, a crust of coral */
   if(id<2.5||(id>3.5&&id<5.5)){vec4 c1=A3(q,.42,h*3.);b*=1.-.55*smoothstep(.05+fm*.4,.012,c1.g)*smoothstep(.45,.62,A3(q,.2,7.).r)*nm;b*=1.-.28*smoothstep(.09,.02,c2.g)*nr;}
@@ -140,13 +142,13 @@ const ATL_GLSL=`uniform highp sampler3D uN3;uniform float uAT;varying vec4 vC;va
   {float w=smoothstep(.46,.66,A3(q,.42,6.).r+.30*max(u,0.)-.13)*min(1.,weed);vec3 g=mix(vec3(.10,.24,.11),vec3(.34,.30,.12),A3(q,.30,12.).r);if(big>.60)g=mix(g,vec3(.36,.12,.20),smoothstep(.60,.72,big));b=mix(b,g*(.45+1.0*f1),w*.86);aRo=mix(aRo,.96,w);aMe*=1.-w;}
   {float w=smoothstep(.45,.92,u)*smoothstep(.40,.62,md*.7+f1*.4)*silt;b=mix(b,vec3(.60,.56,.45)*(.7+.5*f1),w*.85);aMe*=1.-w;aRo=mix(aRo,.97,w);}
   if(weed>.4){float pt=smoothstep(.58,.68,A3(q,.5,14.).r);if(pt>0.&&nr>0.){vec4 e=A3(q,5.2,1.);float r=e.a-.5+.12;b=mix(b,mix(vec3(.20,.19,.17),vec3(.80,.77,.68),smoothstep(-.20,-.04,r)),smoothstep(.02,-.03,r)*pt*nr);}
-   float cr=smoothstep(.70,.76,A3(q,1.1,8.).r);b=mix(b,(c2.b<.35?vec3(.80,.34,.40):c2.b<.65?vec3(.84,.55,.20):vec3(.50,.36,.66))*(.7+.5*f1),cr*.85*nm*weed);}
+   float cr=smoothstep(.70,.76,A3(q,1.1,8.).r);b=mix(b,(c2.b<.35?vec3(.80,.34,.40):c2.b<.65?vec3(.84,.55,.20):vec3(.50,.36,.66))*(.7+.5*f1),cr*.85*nm*weed*(1.-dryL));}
   return b*vC.y;}`;
-function atlMat(){if(ATL_MAT)return ATL_MAT;const m=ATL_MAT=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:THREE.DoubleSide});m.shadowSide=THREE.DoubleSide;m.envMapIntensity=.5;m.userData.envSet=1;const U=m.userData.U={uN3:{value:null},uAT:{value:0}};
-  m.onBeforeCompile=sh=>{U.uN3.value=mineN3();sh.uniforms.uN3=U.uN3;sh.uniforms.uAT=U.uAT;sh.vertexShader='attribute vec4 aC;varying vec4 vC;varying vec3 vAw,vAn;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvC=aC;vAw=(modelMatrix*vec4(position,1.)).xyz;vAn=mat3(modelMatrix)*normal;');
+function atlMat(){if(ATL_MAT)return ATL_MAT;const m=ATL_MAT=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:THREE.DoubleSide});m.shadowSide=THREE.DoubleSide;m.envMapIntensity=.5;m.userData.envSet=1;const U=m.userData.U={uN3:{value:null},uAT:{value:0},uBeat:{value:new THREE.Vector4(1e4,0,0,0)}};
+  m.onBeforeCompile=sh=>{U.uN3.value=mineN3();sh.uniforms.uN3=U.uN3;sh.uniforms.uAT=U.uAT;sh.uniforms.uBeat=U.uBeat;sh.vertexShader='uniform float uAT;attribute vec4 aC;varying vec4 vC;varying vec3 vAw,vAn;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nif(aC.x>.0529){/* leaves sway */float w=aC.w;transformed+=vec3(sin(uAT*1.3+position.x*.7),.4*sin(uAT*1.9+position.z),cos(uAT*1.1+position.z*.8))*.16*w*w;}\nvC=aC;vAw=(modelMatrix*vec4(position,1.)).xyz;vAn=mat3(modelMatrix)*normal;');
     sh.fragmentShader=ATL_GLSL+'\n'+sh.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb*=atlStone();').replace('#include <roughnessmap_fragment>','float roughnessFactor=aRo;').replace('#include <metalnessmap_fragment>','float metalnessFactor=aMe;')
       .replace('#include <normal_fragment_maps>','if(aNm>.01){vec3 q=vAw;float e=.028,h0=aHt(q);vec3 g=vec3(aHt(q+vec3(e,0.,0.)),aHt(q+vec3(0.,e,0.)),aHt(q+vec3(0.,0.,e)))-h0;vec3 gv=mat3(viewMatrix)*g/e;normal=normalize(normal-(gv-dot(gv,normal)*normal)*.055*aHs*aNm);}')
-      .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=aEm;');};m.customProgramCacheKey=()=>'atl1';return m;}
+      .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=aEm;');};m.customProgramCacheKey=()=>'atl2';return m;}
 /* ---- solid things ---- how far a point (from the planet's middle) is from the nearest of them: negative inside. near: the structures worth asking */
 const _asP=new THREE.Vector3();
 function atlNear(p,r){const d=_asP.copy(p).normalize(),L=[];for(const S of ATL_ST){const c=d.dot(S.F.o);if(c<.6)continue;if(Math.acos(Math.min(1,c))*S.r0<S.R+r)L.push(S);}return L;}

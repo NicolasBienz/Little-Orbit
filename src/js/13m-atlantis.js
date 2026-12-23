@@ -101,7 +101,7 @@ function atlLook(){const F=farBlur.uniforms;if(!ATL.on||flight){F.uUw.value.w=0;
 function atlTick(dt){const on=!!(state&&state.water&&state.water.sea);
   if(on!==ATL.on||(on&&ATL.st!==state)){ATL.on=on;ATL.st=on?state:null;atlEnter(on);}
   if(!on){SEA.l[0]=0;if(typeof flight!=='undefined'&&flight&&flight.dest==='atlantis')atlWork(5);return;}
-  const t=performance.now()/1000;ATL.t=t;SEA.l[0]=ATL_R-.35;SEA.l[1]=t%2000;SEA.l[2]=1;if(ATL_MAT)ATL_MAT.userData.U.uAT.value=t%5000;atlCull();}
+  const t=performance.now()/1000;ATL.t=t;SEA.l[0]=ATL_R-.35;SEA.l[1]=t%2000;SEA.l[2]=1;if(ATL_MAT)ATL_MAT.userData.U.uAT.value=t%5000;atlCull();if(ATL.done){atlAliveTick(dt,t);atlFloraTick(t);}}
 /* draw only what you could see: near enough through the water, and not round the curve of the ball */
 function atlCull(){const c=camera.position,far=ATL.under?(SET.gfx==='low'?62:98):42;for(const o of ATL.chunks){const s=o.geometry.boundingSphere;o.visible=c.distanceTo(s.center)-s.radius<far;}}
 function atlEnter(on){ATL.g.visible=on;atlUpload(on?state:null,planetMat.uniforms,true);if(on)atlWork();else{const F=farBlur.uniforms;F.uUw.value.w=0;}}

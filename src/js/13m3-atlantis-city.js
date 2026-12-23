@@ -6,7 +6,7 @@ const AY=(u,v)=>{ATL_N=ATL_N||mineNoise(ATL_SEED);return atlCity(u,v);};
 function atlPut(u,v,yaw,w,d,fn,o={}){const B={u,v,yaw,fn,o,seed:o.seed||ATL_BLD.length*3+5,y:null};if(w){const b=o.b??2.5;B.y=o.y??AY(u,v)-(o.dy||0);ATL_PADS.push({u,v,w:w/2,d:d/2,c:Math.cos(yaw),s:Math.sin(yaw),b,q:Math.hypot(w/2,d/2)+b,y:B.y});}ATL_BLD.push(B);return B;}
 function*atlCityBuild(){for(const B of ATL_BLD){const K=atlSculpt(atlBuild(B.u,B.v,B.yaw,(B.y??atlDepth(atlDir(B.u,B.v)))+(B.o.sink||0),B.seed));try{B.fn(K);}catch(e){console.error('atlantis '+B.u+','+B.v+': '+e.stack);}yield;}
   for(const[d,fn,yaw,sd,sink]of ATL_WR){const o=d,h=Math.abs(o.y)<.9?new THREE.Vector3(0,1,0):new THREE.Vector3(1,0,0),x=new THREE.Vector3().crossVectors(h,o).normalize(),z=new THREE.Vector3().crossVectors(x,o),c=Math.cos(yaw),q=Math.sin(yaw),F={o,x:x.clone().multiplyScalar(c).addScaledVector(z,-q),z:z.clone().multiplyScalar(c).addScaledVector(x,q)};const K=atlParts(atlSculpt(atlBuild(...atlUV(d),0,atlDepth(d)+sink,sd,{frame:F,buf:atlBuf()})));ATL_CH.set('w'+sd,K.B);try{fn(K);}catch(e){console.error('atlantis wreck '+sd+': '+e.stack);}yield;}
-  for(const _ of atlFlushJ())yield;}
+  atlIsland();yield;for(const _ of atlFlushJ())yield;}
 function*atlFlushJ(){for(const[k,B]of ATL_CH){if(!B.n)continue;const o=new THREE.Mesh(B.geo(),atlMat());o.raycast=()=>{};o.matrixAutoUpdate=false;o.castShadow=o.receiveShadow=true;o.userData.atl=1;ATL.g.add(o);ATL.chunks.push(o);yield;}ATL_CH.clear();}
 /* ---- pieces the quarters share ---- */
 function atlParts(K){if(K.room)return K;const PI=Math.PI;
