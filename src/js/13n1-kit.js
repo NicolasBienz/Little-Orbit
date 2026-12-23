@@ -55,7 +55,7 @@ const BK_FS=`uniform highp sampler3D uN3;uniform sampler2D uAtl;uniform float uB
    c*=.95+.10*n;bBp=k==2?0.:1.;if(k!=2)bRo=k==5?.30:.36;}
   else if(m==7){vec2 b=bCell(u,vec2(.125));c*=.90+.18*b.y;c=mix(c,vec3(.80,.79,.75),bLine(b.x,.0035,fw)*nm*.9);bBp=1.;bRo=.16;}
   else if(m==8){c*=.90+.18*n;c=mix(c,c*vec3(.55,.40,.30),smoothstep(.62,.80,B3(w,1.9,4.).r)*wr);bRo=mix(.34,.7,wr*n);bMe=.62*(1.-wr*.6);}
-  else if(m==9){bRo=.22+.18*n;bMe=.95;c*=.92+.14*n2;}
+  else if(m==9){bRo=.26+.18*n;bMe=.66;c*=1.12+.16*n2;}
   else if(m==10){bRo=.05;bMe=.55;c*=.5;}
   else if(m==11){float k=mix(.55,2.3,uNt);bEm=c*k*(.9+.1*t);c*=.6;bRo=.4;}
   else if(m==26){float k=mix(1.1,3.6,uNt);k*=wr>.5?.55+.45*step(.35,fract(uBT*.9+t*7.)):1.;bEm=c*k;c*=.25;bRo=.3;}
@@ -66,7 +66,7 @@ const BK_FS=`uniform highp sampler3D uN3;uniform sampler2D uAtl;uniform float uB
   else if(m==16){vec2 b=bBrick(u,vec2(.34,.22));c*=(.76+.42*b.y)*(.86+.26*n);c*=1.-.55*bLine(b.x,.010,fw)*nm;bBp=1.;bRo=.88;}
   else if(m==17){float a=B3(w+vec3(n2)*1.6,.7,0.).r,b=B3(w+vec3(n)*.5,1.7,3.).r;float v=smoothstep(.045,.0,abs(a-.5))+.5*smoothstep(.03,.0,abs(b-.5));c=mix(c*(.93+.12*n),c*vec3(.42,.42,.46),v*.55);bRo=.14;}
   else if(m==18){vec2 q=u/.62,f=fract(q)-.5;float r=length(f);vec3 g=vec3(.86,.62,.22);float k=smoothstep(.018,.0,abs(r-.33))+smoothstep(.016,.0,abs(abs(f.x)+abs(f.y)-.19))+smoothstep(.05,.03,r);c=mix(c*(.86+.2*n),g,clamp(k,0.,1.)*.75*(.35+.65*nm));bRo=.96;}
-  else if(m==19||m==31){vec4 a=texture2D(uAtl,vBu/2048.);if(m==31)c=a.rgb;else c=mix(c,a.rgb,a.a);if(wr>.05)bEm=a.rgb*a.a*wr*mix(.45,1.9,uNt);bRo=.55;}
+  else if(m==19||m==31){vec4 a=texture2D(uAtl,vBu/2048.);if(a.a<.4)discard;if(m==31)c=a.rgb;else c=mix(c,a.rgb,a.a);if(wr>.05)bEm=a.rgb*a.a*wr*mix(.45,1.9,uNt);bRo=.55;}
   else if(m==20){c*=.62+.75*B3(w,7.,0.).r;c*=.80+.4*n;c=mix(c,c*vec3(1.35,1.15,.6),smoothstep(.5,.75,n2)*.5);bBp=1.;bRo=.95;}
   else if(m==21){c*=.72+.55*n;vec4 k=B3(w,3.,0.);c=mix(c,c*1.5,smoothstep(.02,-.02,k.a-.44)*nm*.7);bBp=1.;bRo=.96;}
   else if(m==22){float a=B3(w+vec3(0.,uBT*.12,0.),1.6,0.).r,b=B3(w-vec3(uBT*.10,0.,uBT*.08),3.1,2.).r;c*=.75+.55*a;c+=vec3(.5,.7,.75)*smoothstep(.60,.74,a*.5+b*.5)*.35;bRo=.06;bMe=.1;}
@@ -89,7 +89,13 @@ function bkMat(){if(BK_MAT)return BK_MAT;const m=BK_MAT=new THREE.MeshStandardMa
   m.onBeforeCompile=sh=>{U.uN3.value=mineN3();U.uAtl.value=bkAtlas();Object.assign(sh.uniforms,U);
     sh.vertexShader=BK_VX+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       vBl=0.;{float mt=aM.x;if(mt>13.5&&mt<14.5&&aM.w>.5){/* leaves in the wind */float k=aM.w/255.;transformed+=vec3(sin(uBT*1.1+position.x*.6),.35*sin(uBT*1.7+position.z),cos(uBT*.9+position.z*.7))*.14*k*k;}else if(mt>11.5&&mt<12.5&&aM.w>.5){/* flags, awnings' edges */float k=aM.w/255.;transformed+=normal*sin(uBT*3.1+position.x*2.3+position.y*1.7+position.z*1.9)*.16*k;}}
-      vBc=aC;vBm=aM;vBu=aU;vAw=(modelMatrix*vec4(transformed,1.)).xyz;vBn=mat3(modelMatrix)*normal;`);
+      vBc=aC;vBm=aM;vBu=aU;
+#ifdef USE_INSTANCING
+vAw=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+#else
+vAw=(modelMatrix*vec4(transformed,1.)).xyz;
+#endif
+vBn=mat3(modelMatrix)*normal;`);
     sh.fragmentShader=BK_FS+'\n'+sh.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb*=bkCol();').replace('#include <roughnessmap_fragment>','float roughnessFactor=bRo;').replace('#include <metalnessmap_fragment>','float metalnessFactor=bMe;')
       .replace('#include <normal_fragment_maps>',`if(bBp>.01){vec2 u=vBu/256.;int bi=int(vBm.x+.5);float fd=1.-smoothstep(.010,.075,length(fwidth(u)));if(fd>.01){float tt=vBm.y/255.,h0=bHt(bi,u,vAw,tt);vec3 wx=dFdx(vAw),wy=dFdy(vAw);vec2 ux=dFdx(u),uy=dFdy(u);float hx=bHt(bi,u+ux,vAw+wx,tt)-h0,hy=bHt(bi,u+uy,vAw+wy,tt)-h0;vec3 p1=mat3(viewMatrix)*wx,p2=mat3(viewMatrix)*wy;vec3 r1=cross(p2,normal),r2=cross(normal,p1);float dt=dot(p1,r1);float ad=abs(dt);if(ad>1e-10)normal=normalize(ad*normal-(r1*hx+r2*hy)*sign(dt)*fd*bBp);}}`)
       .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=bEm;');};m.customProgramCacheKey=()=>'bk1';return m;}
@@ -110,7 +116,7 @@ const BK_LT=(()=>{const a=(cx,cy,rx,ry,a0,a1,n=9)=>[...Array(n+1)].map((_,i)=>{c
   O:[a(.5,.5,.52,.5,90,450,18)],P:[[[0,0],[0,1],[.55,1],...a(.55,.72,.40,.28,90,-90),[0,.44]]],Q:[a(.5,.5,.52,.5,90,450,18),[[.62,.28],[1,-.06]]],R:[[[0,0],[0,1],[.55,1],...a(.55,.74,.38,.26,90,-90),[0,.48]],[[.5,.48],[1,0]]],S:[[...a(.5,.745,.42,.255,30,270,10),...a(.5,.245,.46,.245,90,-150,10)]],T:[[[0,1],[1,1]],[[.5,1],[.5,0]]],U:[[[0,1],[0,.38],...a(.5,.38,.5,.38,180,360,10),[1,1]]],
   V:[[[0,1],[.5,0],[1,1]]],W:[[[0,1],[.24,0],[.5,.66],[.76,0],[1,1]]],X:[[[0,1],[1,0]],[[1,1],[0,0]]],Y:[[[0,1],[.5,.5],[1,1]],[[.5,.5],[.5,0]]],Z:[[[.04,1],[.96,1],[0,0],[1,0]]],"'":[[[.5,1],[.42,.78]]],'-':[[[.2,.5],[.8,.5]]],'&':[[[1,0],[.3,.72],...a(.46,.82,.19,.18,200,-20,8),[.2,.42],...a(.40,.24,.38,.24,130,330,8),[.98,.5]]]};L['Ó']=[...L.O,[[.42,1.12],[.66,1.30]]];L['É']=[...L.E,[[.38,1.12],[.62,1.30]]];L['Á']=[...L.A,[[.42,1.12],[.66,1.30]]];return L;})(),BK_LW={I:.34,"'":.3,M:1.2,W:1.3,L:.84,E:.86,'É':.86,F:.82,J:.78,'-':.7,' ':.55};
 /* ---- what K can build ---- */
-function bkExt(K,C){const lo=K.lo,S=K.S;K.C=C;K.in=f=>lo?null:K.into(C.i,f);K.gl=f=>lo?null:K.into(C.g,f);K.out=f=>K.into(lo?C.l:C.a,f);const V3a=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],len=a=>Math.hypot(...a);
+function bkExt(K,C){const lo=K.lo,S=K.S;K.C=C;K.in=f=>{if(lo)return null;const n=(C.lamps||[]).length,r=K.into(C.i,f);for(let i=n;i<(C.lamps||[]).length;i++)C.lamps[i].in=1;return r;};K.gl=f=>lo?null:K.into(C.g,f);K.out=f=>K.into(lo?C.l:C.a,f);const V3a=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],len=a=>Math.hypot(...a);
   /* somewhere to stand on that slopes: from height y0 at +z to y1 at -z */K.ramp=(cx,cz,hx,hz,y0,y1)=>{const M=K.M();S.q.push([M[0]*cx+M[2]*cz+M[3],M[8]*cx+M[10]*cz+M[11],hx,hz,M[0],M[8],y0+M[7],y1+M[7]]);S.R=Math.max(S.R,Math.hypot(M[0]*cx+M[2]*cz+M[3],M[8]*cx+M[10]*cz+M[11])+Math.hypot(hx,hz));};
   /* a patch between four corners (a b along the bottom, d c along the top), cut small enough to follow the ball; its pattern runs in metres from a */
   K.patch=(a,b,c,d,id,{st=2.3,sh=1,uv=1,flip=0}={})=>{const w=Math.max(len(V3a(b,a)),len(V3a(c,d))),h=Math.max(len(V3a(d,a)),len(V3a(c,b))),nu=Math.max(1,Math.ceil(w/st)),nv=Math.max(1,Math.ceil(h/(Math.abs(d[1]-a[1])>h*.98?99:st)));const u=V3a(b,a),v=V3a(d,a),u2=V3a(c,d);const uu=len(u)>1e-4?u:u2;let n=[uu[1]*v[2]-uu[2]*v[1],uu[2]*v[0]-uu[0]*v[2],uu[0]*v[1]-uu[1]*v[0]];const l=(flip?-1:1)/(len(n)||1);n=n.map(q=>q*l);const R=[];
@@ -120,6 +126,10 @@ function bkExt(K,C){const lo=K.lo,S=K.S;K.C=C;K.in=f=>lo?null:K.into(C.i,f);K.gl
   K.slab=(w,h,d,id,{x=0,y=0,z=0,top=id,bot=id,solid=1,st=2.3,sh=1}={})=>{const X=w/2,Z=d/2;K.push();K.mv(x,y,z);if(solid)K.cb(0,h/2,0,X,h/2,Z);const nx=Math.max(1,Math.ceil(w/st)),nz=Math.max(1,Math.ceil(d/st));
     const g=(Y,ny,k)=>{const R=[];for(let j=0;j<=nz;j++){const r=[];for(let i=0;i<=nx;i++)r.push(K.V(-X+w*i/nx,Y,-Z+d*j/nz,0,ny,0,k,ny<0?sh*.75:sh));R.push(r);}for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)ny>0?K.Q(R[j][i],R[j+1][i],R[j+1][i+1],R[j][i+1]):K.Q(R[j][i],R[j][i+1],R[j+1][i+1],R[j+1][i]);};if(top!=null)g(h,1,top);if(bot!=null)g(0,-1,bot);
     if(id!=null){for(const s of[1,-1])for(let i=0;i<nx;i++){const a=-X+w*i/nx,b=-X+w*(i+1)/nx;K.face(s>0?[[a,0,Z],[b,0,Z],[b,h,Z],[a,h,Z]]:[[b,0,-Z],[a,0,-Z],[a,h,-Z],[b,h,-Z]],id,sh);}for(const s of[1,-1])for(let i=0;i<nz;i++){const a=-Z+d*i/nz,b=-Z+d*(i+1)/nz;K.face(s>0?[[X,0,b],[X,0,a],[X,h,a],[X,h,b]]:[[-X,0,a],[-X,0,b],[-X,h,b],[-X,h,a]],id,sh);}}K.pop();};
+  /* a slab whose two front corners (+z) are rounded by r */
+  K.rslab=(w,h,d,r,id,{y=0,top=id,bot=id,solid=1}={})=>{const X=w/2,Z=d/2,P=[],n=lo?3:7;P.push([-X,-Z]);for(let i=1;i<6;i++)P.push([-X+w*i/6,-Z]);P.push([X,-Z]);for(let i=1;i<4;i++)P.push([X,-Z+(d-r)*i/4]);for(let i=0;i<=n;i++){const a=i/n*Math.PI/2;P.push([X-r+Math.cos(a)*r,Z-r+Math.sin(a)*r]);}for(let i=1;i<5;i++)P.push([X-r-(w-2*r)*i/5,Z]);for(let i=0;i<=n;i++){const a=Math.PI/2+i/n*Math.PI/2;P.push([-X+r+Math.cos(a)*r,Z-r+Math.sin(a)*r]);}for(let i=1;i<4;i++)P.push([-X,Z-r-(d-r)*i/4]);
+    /* rows across, from the outline */const row=(Y,ny,k)=>{const nz=Math.max(2,Math.ceil(d/2.2)),zs=[];for(let j=0;j<=nz;j++)zs.push(-Z+(d-r)*Math.min(1,j/nz));for(let i=1;i<=n;i++)zs.push(Z-r+Math.sin(i/n*Math.PI/2)*r);const z=[...new Set(zs.map(v=>+v.toFixed(4)))].sort((a,b)=>a-b),R=z.map(v=>{const q=v>Z-r?X-r+Math.sqrt(Math.max(0,r*r-(v-Z+r)**2)):X,nx=Math.ceil(w/2.2);return[...Array(nx+1)].map((_,i)=>K.V(-q+2*q*i/nx,Y,v,0,ny,0,k,ny<0?.75:1));});for(let j=0;j+1<R.length;j++)for(let i=0;i+1<R[j].length;i++)ny>0?K.Q(R[j][i],R[j+1][i],R[j+1][i+1],R[j][i+1]):K.Q(R[j][i],R[j][i+1],R[j+1][i+1],R[j+1][i]);};
+    if(solid){K.cb(0,y+h/2,-r/2,X,h/2,Z-r/2);K.cb(0,y+h/2,Z-r/2,X-r*.6,h/2,r/2);}if(top!=null)row(y+h,1,top);if(bot!=null)row(y,-1,bot);if(id!=null&&h>.02)for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];K.face([[b[0],y,b[1]],[a[0],y,a[1]],[a[0],y+h,a[1]],[b[0],y+h,b[1]]],id);}};
   /* a bar along x with cut edges, bent with the ball */
   K.bar=(L,h,d,id,{x=0,y=0,z=0,b=.02,solid=0}={})=>{const n=lo?Math.max(1,Math.ceil(L/3.4)):Math.max(1,Math.ceil(L/2.3)),l=L/n;if(lo)b=0;if(solid)K.cb(x,y+h/2,z,L/2,h/2,d/2);if(n===1){K.box(L,h,d,id,{x,y,z,b,bot:1});return;}const H=h/2,D=d/2,c=Math.min(b,h*.3,d*.3),P=[[-D,-H+c],[-D,H-c],[-D+c,H],[D-c,H],[D,H-c],[D,-H+c],[D-c,-H],[-D+c,-H]];K.push();K.mv(x,y+H,z);const q=c>1e-4?P:[[-D,-H],[-D,H],[D,H],[D,-H]];for(let k=0;k<q.length;k++){const a=q[k],e=q[(k+1)%q.length];for(let i=0;i<n;i++){const x0=-L/2+i*l,x1=x0+l;K.face([[x1,a[1],a[0]],[x0,a[1],a[0]],[x0,e[1],e[0]],[x1,e[1],e[0]]],id);}}
     for(const s of[1,-1])K.face(s>0?q.map(p=>[L/2,p[1],p[0]]).slice(0,4):q.map(p=>[-L/2,p[1],p[0]]).slice(0,4).reverse(),id);if(q.length>4)for(const s of[1,-1]){const e=[q[0],q[3],q[4],q[7]].map(p=>[s*L/2,p[1],p[0]]);K.face(s>0?e:e.reverse(),id);const f=[q[4],q[5],q[6],q[7]].map(p=>[s*L/2,p[1],p[0]]);K.face(s>0?f:f.reverse(),id);}K.pop();};

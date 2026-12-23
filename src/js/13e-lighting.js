@@ -21,7 +21,8 @@ var GFX={q:'high',P:null};
 var LIT={th:null,base:null,hemi:null,pool:[],env:null,envUp:new THREE.Vector3(),envT:-99,envDay:-1,pm:null,envScene:null,envMat:null,sweepT:0,lampT:0,lamps:[],
   exp:1,expT:1,lumRT:null,lumBuf:null,lumQ:null,lumN:0,dayK:1,up:new THREE.Vector3(0,1,0)};
 /* sky above / ground below for the bounce light and the reflections, per planet look */
-var LIT_GROUND={earth:0x3d6a28,desert:0x24232c,cyber:0x141226,noir:0xbdbab2};
+var LIT_GROUND={earth:0x3d6a28,desert:0x24232c,cyber:0x141226,noir:0xbdbab2,bolon:0x93714a,magic:0x4a4a78};
+/* the light that comes up off the ground: grass green, city grey, fried plantain... */function litGround(){return typeof BOL!=='undefined'&&BOL.on?LIT_GROUND.bolon:typeof MAG!=='undefined'&&MAG.on?LIT_GROUND.magic:LIT_GROUND[theme]||LIT_GROUND.earth;}
 var LIT_HEMI={earth:[.85,.55],desert:[.75,.45],cyber:[.65,.4],noir:[.9,.6]};/* [hemisphere strength, how much of the old flat ambient stays] */
 function gfxLoad(){try{const q=(typeof SET!=='undefined'&&SET.gfx)||'high';GFX.q=GFX_Q[q]?q:'high';}catch(e){GFX.q='high';}GFX.P=GFX_Q[GFX.q];}
 gfxLoad();
@@ -76,7 +77,7 @@ function litEnvBuild(up){if(!LIT.pm){LIT.pm=new THREE.PMREMGenerator(renderer);
         float s=max(dot(d,uSun),0.);c+=uSunC*(pow(s,12.)*.9+pow(s,400.)*6.)*step(-.05,h);gl_FragColor=vec4(c,1.);}`});
     LIT.envScene=new THREE.Scene();LIT.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),LIT.envMat));}
   const U=LIT.envMat.uniforms;U.uUp.value.copy(up);U.uSun.value.copy(sunDir);U.uSky.value.copy(scene.background);
-  U.uGround.value.set(LIT_GROUND[theme]||LIT_GROUND.earth).multiplyScalar(.25+.75*LIT.dayK);U.uSunC.value.copy(sun.color).multiplyScalar(LIT.dayK);if(MW.deep>.02){/* deep in the mine there's no sky to reflect */const k=1-.88*MW.deep;U.uSky.value.multiplyScalar(k);U.uGround.value.multiplyScalar(k);U.uSunC.value.multiplyScalar(k);}LIT.envDeep=MW.deep||0;
+  U.uGround.value.set(litGround()).multiplyScalar(.25+.75*LIT.dayK);U.uSunC.value.copy(sun.color).multiplyScalar(LIT.dayK);if(MW.deep>.02){/* deep in the mine there's no sky to reflect */const k=1-.88*MW.deep;U.uSky.value.multiplyScalar(k);U.uGround.value.multiplyScalar(k);U.uSunC.value.multiplyScalar(k);}LIT.envDeep=MW.deep||0;
   const old=LIT.env;LIT.env=LIT.pm.fromScene(LIT.envScene,0,.1,100);scene.environment=LIT.env.texture;if(old)old.dispose();
   LIT.envUp.copy(up);LIT.envDay=LIT.dayK;LIT.envT=performance.now()/1000;}
 /* ---- lamps ---- */
@@ -129,7 +130,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   const warm=THREE.MathUtils.smoothstep(elev,-.05,.5);const tint=new THREE.Color(1,.62+.38*warm,.38+.62*warm);
   sun.color.copy(B.sunC).multiply(tint);sun.intensity=B.sun*1.15*dayK*(.55+.45*THREE.MathUtils.smoothstep(elev,-.05,.35));
   const H=LIT_HEMI[theme]||LIT_HEMI.earth;LIT.hemi.position.copy(up);
-  LIT.hemi.color.copy(scene.background).lerp(new THREE.Color(1,1,1),.35);LIT.hemi.groundColor.set(LIT_GROUND[theme]||LIT_GROUND.earth);
+  LIT.hemi.color.copy(scene.background).lerp(new THREE.Color(1,1,1),.35);LIT.hemi.groundColor.set(litGround());
   const cv=1-.86*(MW.deep||0);/* deep in the mine no daylight reaches you */LIT.hemi.intensity=H[0]*(.3+.7*dayK)*cv;amb.color.copy(B.ambC);amb.intensity=B.amb*H[1]*(.75+.25*dayK)*cv;
   /* shadows: the sun's box round the focus, sized to what you can see, snapped to whole texels */
   if(P.sh&&dayK>0){const cd=camera.position.distanceTo(focus);let S=Math.max(14,Math.min(theme==='desert'?60:90,cd*1.15+8));
