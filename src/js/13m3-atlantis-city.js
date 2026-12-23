@@ -4,10 +4,15 @@
 var ATL_BLD=[],ATL_WR=[];
 const AY=(u,v)=>{ATL_N=ATL_N||mineNoise(ATL_SEED);return atlCity(u,v);};
 function atlPut(u,v,yaw,w,d,fn,o={}){const B={u,v,yaw,fn,o,seed:o.seed||ATL_BLD.length*3+5,y:null};if(w){const b=o.b??2.5;B.y=o.y??AY(u,v)-(o.dy||0);ATL_PADS.push({u,v,w:w/2,d:d/2,c:Math.cos(yaw),s:Math.sin(yaw),b,q:Math.hypot(w/2,d/2)+b,y:B.y});}ATL_BLD.push(B);return B;}
-function*atlCityBuild(){for(const B of ATL_BLD){const K=atlSculpt(atlBuild(B.u,B.v,B.yaw,(B.y??atlDepth(atlDir(B.u,B.v)))+(B.o.sink||0),B.seed));try{B.fn(K);}catch(e){console.error('atlantis '+B.u+','+B.v+': '+e.stack);}yield;}
-  for(const[d,fn,yaw,sd,sink]of ATL_WR){const o=d,h=Math.abs(o.y)<.9?new THREE.Vector3(0,1,0):new THREE.Vector3(1,0,0),x=new THREE.Vector3().crossVectors(h,o).normalize(),z=new THREE.Vector3().crossVectors(x,o),c=Math.cos(yaw),q=Math.sin(yaw),F={o,x:x.clone().multiplyScalar(c).addScaledVector(z,-q),z:z.clone().multiplyScalar(c).addScaledVector(x,q)};const K=atlParts(atlSculpt(atlBuild(...atlUV(d),0,atlDepth(d)+sink,sd,{frame:F,buf:atlBuf()})));ATL_CH.set('w'+sd,K.B);try{fn(K);}catch(e){console.error('atlantis wreck '+sd+': '+e.stack);}yield;}
-  atlIsland();yield;for(const _ of atlFlushJ())yield;}
-function*atlFlushJ(){for(const[k,B]of ATL_CH){if(!B.n)continue;const o=new THREE.Mesh(B.geo(),atlMat());o.raycast=()=>{};o.matrixAutoUpdate=false;o.castShadow=o.receiveShadow=true;o.userData.atl=1;ATL.g.add(o);ATL.chunks.push(o);yield;}ATL_CH.clear();}
+/* twice over: the full copy, and the plain one (every builder draws the same numbers from its seed, so the two agree) */
+function*atlCityBuild(){for(const lo of[0,1]){ATL_CUR=lo?ATL_CHL:ATL_CH;const O=lo?{lo:1,nosolid:1}:{},keep=[ATL.glow.length,ATL.vents.length],own=(id,o)=>{const B=atlBuf();ATL_CUR.set(id,B);return{...O,...o,buf:B};};
+  for(const B of ATL_BLD){const K=atlSculpt(atlBuild(B.u,B.v,B.yaw,(B.y??atlDepth(atlDir(B.u,B.v)))+(B.o.sink||0),B.seed,O));try{B.fn(K);}catch(e){console.error('atlantis '+B.u+','+B.v+': '+e.stack);}yield;}
+  for(const[d,fn,yaw,sd,sink]of ATL_WR){const o=d,h=Math.abs(o.y)<.9?new THREE.Vector3(0,1,0):new THREE.Vector3(1,0,0),x=new THREE.Vector3().crossVectors(h,o).normalize(),z=new THREE.Vector3().crossVectors(x,o),c=Math.cos(yaw),q=Math.sin(yaw),F={o,x:x.clone().multiplyScalar(c).addScaledVector(z,-q),z:z.clone().multiplyScalar(c).addScaledVector(x,q)};const K=atlParts(atlSculpt(atlBuild(...atlUV(d),0,atlDepth(d)+sink,sd,own('w'+sd,{frame:F}))));try{fn(K);}catch(e){console.error('atlantis wreck '+sd+': '+e.stack);}yield;}
+  atlIsland(own('isle',{}));yield;if(lo){ATL.glow.length=keep[0];ATL.vents.length=keep[1];}}
+  ATL_CUR=ATL_CH;for(const _ of atlFlushJ())yield;}
+/* a patch of city: the full mesh near you, the plain one further off (atlCull); shadows are thrown by the plain one, on the layer only the sun's camera sees (13e) */
+function*atlFlushJ(){const mk=(g,sh)=>{const o=new THREE.Mesh(g,atlMat());o.raycast=()=>{};o.matrixAutoUpdate=false;o.receiveShadow=!sh;o.castShadow=!!sh;o.userData.atl=1;o.userData.lsw=LIT.sw;/* the shadow sweep leaves them be */if(sh){o.layers.set(2);sun.shadow.camera.layers.enable(2);}ATL.g.add(o);return o;};
+  for(const[k,B]of ATL_CH){if(!B.n)continue;const L=ATL_CHL.get(k),hi=mk(B.geo());yield;const g=L&&L.n?L.geo():null;ATL.chunks.push({hi,lo:g?mk(g):null,sh:mk(g||hi.geometry,1),c:hi.geometry.boundingSphere.center,r:hi.geometry.boundingSphere.radius});yield;}ATL_CH.clear();ATL_CHL.clear();}
 /* ---- pieces the quarters share ---- */
 function atlParts(K){if(K.room)return K;const PI=Math.PI;
   /* a wall somewhere, turned */
@@ -36,7 +41,7 @@ function atlParts(K){if(K.room)return K;const PI=Math.PI;
   /* a lamp of the city: a bronze cup with a crystal in it (some still shine: they light the place) */
   K.lamp=(x,y,z,s=1,on=1,hue=.1)=>{K.at(x,y,z,0,()=>{K.lathe([[.05*s,0],[.16*s,.04*s],[.22*s,.16*s],[.20*s,.22*s],[.12*s,.14*s]],12,AM.bronze,{cap:0});if(on){K.tone(hue);const q=K.rt;K.rt=()=>K;for(let i=0;i<4;i++)K.crystal(Math.cos(i*2.1)*.07*s*(i>0),.08*s,Math.sin(i*2.1)*.07*s*(i>0),.06*s,(i?.26:.40)*s,K.pm(.35),K.pm(.35));K.rt=q;}});if(on)K.glow(x,y+.4*s,z,s,hue);};
   /* note a light here (metres of reach, colour by hue: 0 sea green … 1 blue; 2 ember) */
-  K.glow=(x,y,z,s=1,hue=.1)=>{const B={n:0,P:null},v=K.where(x,y,z);ATL.glow.push({p:v,s,hue});};
+  K.glow=(x,y,z,s=1,hue=.1)=>{if(K.lo)return;const v=K.where(x,y,z);ATL.glow.push({p:v,s,hue});};
   K.where=(x,y,z)=>{const n0=K.B.n,k0=K.B.k,i=K.V(x,y,z,0,1,0,0);const p=new THREE.Vector3(K.B.P[i*3],K.B.P[i*3+1],K.B.P[i*3+2]);K.B.n=n0;K.B.k=k0;return p;};
   return K;}
 const AQ=(u,v,yaw,w,d,fn,o)=>atlPut(u,v,yaw,w,d,K=>fn(atlParts(K)),o);

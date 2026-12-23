@@ -103,8 +103,8 @@ function atlTick(dt){const on=!!(state&&state.water&&state.water.sea);
   if(!on){SEA.l[0]=0;if(typeof flight!=='undefined'&&flight&&flight.dest==='atlantis')atlWork(5);return;}
   const t=performance.now()/1000;ATL.t=t;SEA.l[0]=ATL_R-.35;SEA.l[1]=t%2000;SEA.l[2]=1;if(ATL_MAT)ATL_MAT.userData.U.uAT.value=t%5000;atlCull();if(ATL.done){atlAliveTick(dt,t);atlFloraTick(t);fshTick(dt,t);}}
 /* draw only what you could see: near enough through the water, and not round the curve of the ball */
-function atlCull(){const c=camera.position,far=ATL.under?(SET.gfx==='low'?62:98):42;for(const o of ATL.chunks){const s=o.geometry.boundingSphere;o.visible=c.distanceTo(s.center)-s.radius<far;}}
-function atlEnter(on){ATL.g.visible=on;atlUpload(on?state:null,planetMat.uniforms,true);if(on)atlWork();else{const F=farBlur.uniforms;F.uUw.value.w=0;}}
+function atlCull(){const c=camera.position,un=ATL.under,q=SET.gfx,far=un?(q==='low'?62:98):42,near=q==='low'?16:q==='medium'?30:q==='high'?40:52;water.visible=!un;for(const o of ATL.chunks){const d=c.distanceTo(o.c)-o.r,v=d<far,h=v&&(!o.lo||d<near);o.hi.visible=h;if(o.lo)o.lo.visible=v&&!h;o.sh.visible=d<60;}}
+function atlEnter(on){ATL.g.visible=on;atlUpload(on?state:null,planetMat.uniforms,true);if(on)atlWork();else{const F=farBlur.uniforms;F.uUw.value.w=0;water.visible=true;}}
 /* the heavy part (the floor, then the city, quarter by quarter), a few milliseconds a frame while you fly there; ms left out: all of it, now */
 function atlWork(ms){const J=ATL.job||(ATL.job=(function*(){yield*atlField(288).fill();atlField(288).texture();mineN3();yield;if(typeof atlCityBuild==='function')yield*atlCityBuild();if(typeof atlFloraBuild==='function')yield*atlFloraBuild();yield*fshBuild();if(typeof gntBuild==='function')yield*gntBuild();})());if(ATL.done)return;const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){ATL.done=true;break;}}
 /* ================= moving about in it ================= */

@@ -3,7 +3,7 @@
    chimneys of the abyss, bubbles, the lamps' light (ATL.glow → litLamps in 13e), a diver's lamp for the dark, and the glass helmet you wear down there. */
 var ATLA={g:null,heart:null,orr:null,beam:null,puff:null,bub:null,dive:null,beat:0};
 /* ---- the island ---- */
-function atlIsland(){const K=atlParts(atlSculpt(atlBuild(...atlUV(new THREE.Vector3(0,1,0)),0,atlDepth(new THREE.Vector3(0,1,0)),900,{frame:{o:new THREE.Vector3(0,1,0),x:new THREE.Vector3(1,0,0),z:new THREE.Vector3(0,0,1)},buf:atlBuf()})));ATL_CH.set('isle',K.B);
+function atlIsland(o){const K=atlParts(atlSculpt(atlBuild(...atlUV(new THREE.Vector3(0,1,0)),0,atlDepth(new THREE.Vector3(0,1,0)),900,{...o,frame:{o:new THREE.Vector3(0,1,0),x:new THREE.Vector3(1,0,0),z:new THREE.Vector3(0,0,1)}})));
   const gy=(x,z)=>{const r=Math.hypot(x,z),a=r/K.r0,d=new THREE.Vector3(r?x/r*Math.sin(a):0,Math.cos(a),r?z/r*Math.sin(a):0);return ATL_R-atlDepth(d)-K.r0;},on=(x,z,a,f)=>K.at(x,gy(x,z),z,a,f);
   const palm=(h,lx,lz)=>{const P=[],n=12;for(let i=0;i<=n;i++){const t=i/n;P.push([lx*t*t,-.3+h*t,lz*t*t]);}K.tone(.35);K.loft(P,P.map((p,i)=>.17*(1-.42*i/n)+(i===0?.10:0)),10,AM.wood,{prof:(t,a)=>1+.10*Math.abs(Math.sin(t*n*3.1))});for(let i=0;i<4;i++)K.cc(.2,h*i/4,h*(i+1)/4,lx*((i+.5)/4)**2,lz*((i+.5)/4)**2);
     K.at(lx,h-.32,lz,K.r(6),()=>{for(let i=0;i<4;i++)K.ball(Math.cos(i*1.7)*.16,-.05-.04*i,Math.sin(i*1.7)*.16,.11,.13,.11,AM.wood,{seg:8});const m=11;for(let k=0;k<m;k++){const a=k/m*6.283+K.pm(.2),el=.75-.55*(k%3)/2+K.pm(.12),L=2.5+K.r(.7),c=Math.cos(a),s=Math.sin(a);let x=0,y=0;const Q=[];for(let i=0;i<=8;i++){const t=i/8,e=el-t*t*1.9;Q.push([x,y,t]);x+=Math.cos(e)*L/8;y+=Math.sin(e)*L/8;}K.rt(.2,.9);
