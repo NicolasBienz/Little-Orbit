@@ -355,7 +355,7 @@ function arrive(){const F=flight;domeEnd(F);flight=null;flightHold(false);tripAd
   if(F.rescued)setTimeout(()=>toast('🎉 You brought the alien home! He\'s moved in on New Home, ready to help you build again',true),900);
   profile.loc=F.dest==='home'?null:F.dest;saveProfile();try{achVisit(F.dest);}catch(e){}
   let msg=F.dest==='store'?(storeMine()?'Back at the Intergalactic Corner Store · press B to work on your store':'Welcome to the Intergalactic Corner Store! Empty lots are for sale · walk up to a FOR SALE sign and right click'):F.dest==='nhome'?`Welcome to ${worldName('nhome')} · your new home!`:F.dest==='home'?'Back on Provisional Home':F.dest==='pip'?`Touchdown on ${FRIEND.planet}! Press F to see what ${FRIEND.name} is up to`:F.dest==='noir'?'Touchdown in Inkwell.':`Touchdown · ${worldName(F.dest)}`;
-  if(F.dest==='noir'&&!profile.noir){profile.noir=1;saveProfile();renderTray();setTimeout(()=>toast('New building style unlocked: Ink & Paper. Walls, floors, stairs and furniture, in every world',true),3500);}
+  if(F.dest==='noir'&&!profile.noir){profile.noir=1;saveProfile();renderTray();}
   toast(msg,true);}
 /* ---------- the rocket screen brought up big: worlds to fly to, and (while you have no home of your own) the planet scanner.
    "Filtering planets" really makes one: the water share and size you pick, then the normal launch flies you there. ---------- */

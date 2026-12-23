@@ -25,7 +25,7 @@ const MG_ITEMS=[
 var _mgY=new V3(0,1,0);
 for(const x of MG_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{mgfount:1,mgpicnic:.95,mgstall:.95,mgdiner:1.1,mghotel:1.2,mgzoo:1.45});
 SKILL_TREES.push({id:'manage',name:'Management',col:'#5fd08a',nodes:[
-  {id:'k1',name:'Park',cost:1,items:['mgfount','mgpicnic'],desc:'A fountain and a picnic table for your visitors. You also learn to cook burritos, popcorn, omelettes and garden salad',got:'you can now cook burritos, popcorn, omelettes and garden salad'},
+  {id:'k1',name:'Home cooking',cost:1,items:[],icon:'cook',desc:'You learn to cook burritos, popcorn, omelettes and garden salad',got:'You can now cook burritos, popcorn, omelettes and garden salad'},
   {id:'k2',name:'Store',cost:1,items:['mgstall'],desc:'A market stall that sells fruit: ₵6 every 30 s. You also learn to cook bolón mixto, pancakes, cheeseburgers and fish & chips',got:'you can now cook bolón mixto, pancakes, cheeseburgers and fish & chips'},
   {id:'k3',name:'Restaurant',cost:2,items:['mgdiner'],desc:'A diner counter with stools: serves ₵12 of food every 30 s. You also learn to cook ramen, pizza, spaghetti, fondue and pumpkin soup',got:'you can now cook ramen, pizza, spaghetti, fondue and pumpkin soup'},
   {id:'k4',name:'Hotel',cost:2,items:['mghotel'],desc:'A front desk with a room key for every guest: ₵16 every 30 s. You also learn to cook lasagna, sushi, kebabs, apple pie and carrot cake',got:'you can now cook lasagna, sushi, kebabs, apple pie and carrot cake'},

@@ -34,12 +34,12 @@ var BUFFS={
 function buffTimed(){return profile.buffs||(profile.buffs={});}
 const buffName=id=>{const n=BUFFS[id].n;return typeof n==="function"?n():n;};
 function buffOn(id){return(buffTimed()[id]||0)>0;}
-function buffAdd(id,secs){const B=BUFFS[id];if(!B)return;const T=buffTimed(),was=hpMax();T[id]=Math.max(T[id]||0,secs||B.t);if(B.hp){profile.hp=Math.min(hpMax(),hpNow()+Math.max(0,hpMax()-was));}saveProfile();VIT.sig='';}
+function buffAdd(id,secs){const B=BUFFS[id];if(!B)return;const T=buffTimed(),was=hpMax();T[id]=Math.max(T[id]||0,(secs||B.t)*(B.good&&skillHas('g1')?1.5:1));if(B.hp){profile.hp=Math.min(hpMax(),hpNow()+Math.max(0,hpMax()-was));}saveProfile();VIT.sig='';}
 /* the same food over and over (the user's rule): every 5 in a row fill you 25% less than the last lot, up to level 5 (.75^5 = 24%); anything else to eat clears it.
    Everything he eats goes through foodFill(id, how much it fills); profile.ate {id, n in a row} */
 function foodLv(){const a=profile.ate;return a?Math.min(5,Math.floor(a.n/5)):0;}
 function foodNm(id){return id==='food'?'This food':id==='bolbit'?'The planet':id==='swissC'?'Swiss cheese':id==='swissH'?'Swiss chocolate':typeof RESN!=='undefined'&&RESN[id]||'This food';}
-function foodFill(id,v){const a=profile.ate&&profile.ate.id===id?profile.ate:(profile.ate={id,n:0}),l0=foodLv();needAdd('food',v*(buffOn('adrenaline')?1:Math.pow(.75,l0)));a.n=Math.min(25,a.n+1);const l=foodLv();VIT.sig='';
+function foodFill(id,v){const a=profile.ate&&profile.ate.id===id?profile.ate:(profile.ate={id,n:0}),l0=foodLv();needAdd('food',v*(skillHas('c2')?1.25:1)*(buffOn('adrenaline')?1:Math.pow(.75,l0)));a.n=Math.min(25,a.n+1);const l=foodLv();VIT.sig='';
   const n=a.n,nm=foodNm(id).replace(/^./,c=>c.toUpperCase());if(l>l0)setTimeout(()=>toast(`${nm} ${n} times in a row · it fills you ${Math.round(100-100*Math.pow(.75,l))}% less until you eat something else`),900);}
 function buffList(){const L=[],T=buffTimed(),n=needs();if(foodLv())L.push({id:'samey',left:Infinity,tag:'×'+foodLv()});for(const id in T)if(T[id]>0&&BUFFS[id])L.push({id,left:T[id]});
   if(compWith('marmot'))L.push({id:'marmotb',left:Infinity});if(compWith('alien')){const c=compCool();L.push(c>0?{id:'alienc',left:c}:{id:'alienb',left:Infinity});}
@@ -55,7 +55,7 @@ function heal(n){const a=hpNow();profile.hp=Math.min(hpMax(),a+n);const g=Math.r
 /* something hits you. Returns whether it did (not while you're down, in the rocket, or just hit) */
 function hurt(dmg,o={}){if(!fp||VIT.down||VIT.inv>0||flight||fp.inRocket||intro)return false;
   if(compShield())return false;/* the alien at your side takes it (12q5b) */
-  const d=Math.max(1,Math.round(dmg*buffMul('take')));profile.hp=Math.max(0,hpNow()-d);VIT.inv=o.inv||.55;VIT.wait=10;VIT.shake=Math.min(1,.35+d/40);VIT.sig='';needHurt(o.big);hpPop('-'+d,false);
+  const d=Math.max(1,Math.round(dmg*buffMul('take')*(skillHas('g3')?.85:1)));profile.hp=Math.max(0,hpNow()-d);VIT.inv=o.inv||.55;VIT.wait=10;VIT.shake=Math.min(1,.35+d/40);VIT.sig='';needHurt(o.big);hpPop('-'+d,false);
   const v=$('hurtV');if(v){v.classList.remove('on');void v.offsetWidth;v.style.setProperty('--h',Math.min(.9,.35+d/60));v.classList.add('on');}
   try{tone(230-Math.min(90,d*2),110,.16,'sawtooth',.09);noise(.12,420,.9,.35,'lowpass');sample('impact-medium-soft',{g:.7,rate:1.05+Math.random()*.2});}catch(e){}
   if(profile.hp<=0){saveProfile();if(typeof bossMe==='function'&&state.maze&&BOSS.live&&bossInRoom())bossKO();else hpDown();}

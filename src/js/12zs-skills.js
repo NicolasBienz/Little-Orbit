@@ -4,13 +4,14 @@
    gathering, Neon City, Management, Roleplaying, Magic, War Zone, Exploration). In each, the first skills unlock decorations, the later ones the things that work: generators and
    wind turbines that sell power, drill rigs and excavators that dig stone, teleporter pads, spring pads. Each skill needs
    the one before it in its branch. House things are always free. profile.xp, profile.skills {id:1} (saved with the
-   profile). Items with a .skill only show in the build menu once it's unlocked (avail in 04) */
+   profile). Items with a .skill only show in the build menu once it's unlocked (avail in 04).
+   Skills only unlock abilities and things that do something; walls, stairs, buildings and decorations come with a visit to their planet (the user's rule: 13zz) */
 var SKILL_TREES=[
   /* between Magic and Exploration: open from the first skill of either path */
   {id:'hover',name:'Hoverboard',col:'#7fe0ff',between:['g1','e1'],nodes:[{id:'hb',name:'Hoverboard',cost:2,items:[],prevAny:['g1','e1'],desc:'Lets you craft a hoverboard in your inventory (I): 3 chips and 4 iron. Hold it and click to glide at twice your running speed'}]},
   /* Supply: a mix of Factory and Management, drawn between them (the user's rule). `mix`: having either of these branches whole gives this one whole too (psWhole). Its things: 12zt2 */
-  {id:'supply',name:'Supply',col:'#d9b45a',between:['f3','k1'],mix:['factory','manage'],nodes:[
-    {id:'f1',name:'Crates & sacks',cost:1,items:['fcrate','fpallet'],prevAny:['f3','k1'],desc:'Ingredients in a crate and seeds in sacks never go bad'},
+  {id:'supply',name:'Supply',col:'#d9b45a',between:['f4','k1'],mix:['factory','manage'],nodes:[
+    {id:'f1',name:'Crates & sacks',cost:1,items:['fcrate','fpallet'],prevAny:['f4','k1'],desc:'Ingredients in a crate and seeds in sacks never go bad'},
     {id:'f2',name:'Pipes & gauges',cost:1,items:['fwpipe','fgauge'],desc:'Running water: no 24 h wait at the washstand, toilet, bathtub and shower'},
     {id:'fs',name:'Small conveyor belts',cost:2,items:['sbelt','sbturnl','sbturnr'],desc:'Carry plates of food to the table, or into a fridge'}]},
   /* War Zone: the water shot gets better (12y reads these with skillHas) */
@@ -28,26 +29,21 @@ var SKILL_TREES=[
     {id:'e4',name:'Warp cruise',cost:2,items:[],icon:'pk_warp',desc:'Across space: your rocket gets there in half the time',got:'Your rocket flies twice as fast'},
     {id:'e5',name:'World scout',cost:3,items:[],icon:'pk_scout',desc:'One extra world to unlock on the rocket\'s screen',got:'Pick one more world on the rocket\'s screen'}]},
   {id:'factory',name:'Factory',col:'#e0873a',nodes:[
-    {id:'f3',name:'Workbench',cost:1,items:['fbench'],desc:'A sturdy bench with a vise and tools'},
     {id:'f4',name:'Coal generator',cost:2,items:['fcoalgen'],desc:'Puffs smoke and sells power: ₵12 every 30 s'},
     {id:'f5',name:'Wind turbine',cost:3,items:['fwind'],desc:'Spins in the wind and sells power: ₵25 every 30 s'}]},
   {id:'mining',name:'Resource gathering',col:'#9aa3ad',nodes:[
-    {id:'m1',name:'Rock piles & lanterns',cost:1,items:['mrocks','mlantern'],desc:'Rocks and a miner\'s lantern post'},
-    {id:'m2',name:'Mine cart',cost:1,items:['mcart'],desc:'A cart full of ore on a stretch of rail'},
-    {id:'m3',name:'Mine entrance',cost:2,items:['mentrance'],desc:'A timbered entrance into the dark'},
+    {id:'m1',name:'Forager',cost:1,items:[],icon:'forage',desc:'By hand you pick up twice the sticks, small rocks and leaves',got:'You gather twice as much by hand'},
+    {id:'m2',name:'Strong arms',cost:1,items:[],icon:'arms',desc:'Swinging the axe or pickaxe takes half the stamina',got:'Swinging tires you half as much'},
     {id:'m4',name:'Drill rig',cost:2,items:['mdrill'],desc:'Drills by itself: 1 stone and ₵4 every 20 s'},
     {id:'m5',name:'Excavator',cost:3,items:['mexcav'],desc:'Digs by itself: 3 stone and ₵10 every 20 s'}]},
   {id:'magic',name:'Magic',col:'#a77bf0',nodes:[
-    {id:'g1',name:'Crystals & candles',cost:1,items:['gcrystal','gcandles'],desc:'Glowing crystals and flickering candles'},
-    {id:'g2',name:'Cauldron',cost:1,items:['gcauldron'],desc:'A bubbling cauldron over a little fire'},
+    {id:'g1',name:'Lasting magic',cost:1,items:[],icon:'lasting',desc:'Every good buff lasts 50% longer',got:'Your buffs last longer'},
     {id:'gp',name:'Potions',cost:2,items:[],icon:'potion',desc:'Brew healing potions (60 health at once) and extra health potions (50 more health for 3 minutes)',got:'You can brew potions now: craft them in your inventory (I)'},
-    {id:'g3',name:'Rune circle',cost:2,items:['grunes'],desc:'A slowly turning ring of glowing runes'},
-    {id:'g4',name:'Floating orb',cost:2,items:['gorb'],desc:'A lamp that floats above its stand'},
+    {id:'g3',name:'Rune ward',cost:2,items:[],icon:'ward',desc:'You take 15% less damage',got:'Hits hurt you less'},
     {id:'g5',name:'Teleporter pads',cost:3,items:['gtele'],desc:'Stand on one and right click: you appear at another on the planet'}]},
   {id:'cartoon',name:'Roleplaying',col:'#f2f2f2',nodes:[
-    {id:'c1',name:'Inkwell street',cost:1,items:['nlamp','nhydrant','nbench','nplant','ntree'],desc:'Street lamps, hydrants, benches, plants and trees in ink'},
-    {id:'c2',name:'Inkwell office',cost:1,items:['ndesk','nchair','nfiling','ncoat'],desc:'A desk, chair, filing cabinet and coat stand in ink'},
-    {id:'c3',name:'Ink stairs & bombs',cost:2,items:['nstairs','cbomb'],desc:'Inky stairs, and a cartoon bomb with a fizzing fuse'},
+    {id:'c1',name:'Easygoing',cost:1,items:[],icon:'easy',desc:'Your comfort bar goes down half as fast',got:'You stay comfortable for longer'},
+    {id:'c2',name:'Good eater',cost:1,items:[],icon:'eater',desc:'All food fills you 25% more',got:'Food fills you more'},
     {id:'c4',name:'Spring pad',cost:3,items:['cspring'],desc:'Step on it and it boings you high into the air'}]}];
 var SKILL_BY={};for(const T of SKILL_TREES)T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});
 function skillHas(id){if(DEV_SKILLS&&SKILL_BY[id])return true;if(SKILL_BY[id]&&psWhole(SKILL_BY[id].tree.id))return true;return !!(typeof profile!=='undefined'&&profile&&profile.skills&&profile.skills[id]);}
@@ -111,9 +107,9 @@ function xpGain(n){if(!profile||!(n>0))return;xpFix();if(n>=100)xpPop(n);const b
 /* XP from building: things added since the last save of this planet (not when moving or selling) */
 var XPB={st:null,n:0};
 function xpBuildCheck(){if(!state||state.visit&&state.visit!=='nhome'&&state.visit!=='store')return;const n=Object.keys(state.items||{}).length+Object.keys(state.walls||{}).length+Object.keys(state.floors||{}).length+Object.keys(state.lots||{}).length;
-  if(XPB.st!==state){XPB.st=state;XPB.n=n;return;}if(n>XPB.n)xpGain(Math.min(30,2*(n-XPB.n)));XPB.n=Math.max(XPB.n,n);}
+  if(XPB.st!==state){XPB.st=state;XPB.n=n;return;}if(n>XPB.n)xpGain(Math.min(30,2*(n-XPB.n))*(skillHas('x1')?2:1));XPB.n=Math.max(XPB.n,n);}
 /* the old saves: Inkwell's cartoon builds were unlocked by visiting it; keep them unlocked, free */
-function skillMigrate(){if(!profile)return;profile.skills=profile.skills||{};if(profile.noir&&!profile.skillMig){profile.skillMig=1;profile.skillFree=profile.skillFree||{};for(const k of['c1','c2']){profile.skills[k]=1;profile.skillFree[k]=1;}saveProfile();}}
+function skillMigrate(){if(!profile)return;profile.skills=profile.skills||{};}
 function skOpenN(N){return N.prevAny?N.prevAny.some(skillHas):!N.prev||skillHas(N.prev);}
 function skillBuy(id){skillMigrate();const N=SKILL_BY[id];if(!N||skillHas(id))return;if(N.prev&&!skillHas(N.prev))return toast(`Unlock ${SKILL_BY[N.prev].name} first`);if(N.prevAny&&!skOpenN(N))return toast(`Unlock ${N.prevAny.map(i=>SKILL_BY[i].name).join(' or ')} first`);
   const free=Math.min(N.cost,psFreeLeft(N.tree.id)),need=N.cost-free;
@@ -123,6 +119,17 @@ function skillBuy(id){skillMigrate();const N=SKILL_BY[id];if(!N||skillHas(id))re
   toast(N.id==='hb'?`Unlocked: Hoverboard${how} · craft one in your inventory (I)`:N.items.length?`Unlocked: ${N.name}${how} · find it in the build menu (B), ${skTab(N.tree)} tab${N.got?' · '+N.got+' (I)':''}`:`Unlocked: ${N.name}${how} · ${N.got||N.desc}`,true);skRender();skSpendSync();try{beltRender();}catch(e){}}
 /* the War Zone skills' pictures: minimal cartoon drawings (flat fills, one ink line), like the title buttons */
 var SK_ICON_SVG={
+  forage:'<path d="M-2 18 C-18 10 -18 -8 -4 -18 C8 -8 10 8 -2 18Z" fill="#6fcf5a"/><path d="M-3 18 V-8" fill="none"/><circle cx="12" cy="11" r="8" fill="#b9bec8"/>',
+  arms:'<path d="M-14 19 L4 -9" fill="none" stroke-width="8"/><path d="M-14 19 L4 -9" fill="none" stroke="#c08648" stroke-width="3.500"/><path d="M-6 -15 Q6 -22 17 -8 L10 -1 Q5 -9 -6 -15Z" fill="#dfe6ee"/>',
+  lasting:'<path d="M-12 -19 H12 M-12 19 H12" fill="none"/><path d="M-10 -19 C-10 -6 -3 -4 -3 0 C-3 4 -10 6 -10 19 H10 C10 6 3 4 3 0 C3 -4 10 -6 10 -19Z" fill="#eaf6ff"/><path d="M-6 17 Q0 7 6 17Z" fill="#a77bf0" stroke-width="2"/>',
+  ward:'<path d="M0 -20 L16 -13 C16 4 10 14 0 20 C-10 14 -16 4 -16 -13Z" fill="#a77bf0"/><path d="M0 -9 V10 M0 -9 L7 -2 M0 1 L7 -5" fill="none" stroke="#fff" stroke-width="3"/>',
+  easy:'<path d="M-13 -13 Q-13 -18 -7 -18 H7 Q13 -18 13 -13 V4 H-13Z" fill="#ff8a7a"/><path d="M-20 -3 Q-13 -8 -11 2 H11 Q13 -8 20 -3 V13 H-20Z" fill="#e8584a"/><path d="M-14 13 V19 M14 13 V19" fill="none"/>',
+  eater:'<path d="M-18 1 H18 C18 12 11 17 0 17 C-11 17 -18 12 -18 1Z" fill="#fff"/><path d="M-14 1 Q-10 -10 0 -9 Q10 -10 14 1Z" fill="#ffb84a"/><path d="M-5 -14 Q-9 -17 -5 -21 M5 -14 Q1 -17 5 -21" fill="none"/>',
+  cook:'<path d="M-11 4 C-21 2 -20 -13 -10 -11 C-7 -21 7 -21 10 -11 C20 -13 21 2 11 4 V17 H-11Z" fill="#fff"/><path d="M-11 10 H11" fill="none"/>',
+  brick:'<rect x="-18" y="1" width="17" height="13" rx="2" fill="#e8743a"/><rect x="1" y="1" width="17" height="13" rx="2" fill="#e8743a"/><rect x="-9" y="-14" width="18" height="13" rx="2" fill="#ffd24a"/>',
+  advert:'<rect x="-19" y="-16" width="38" height="25" rx="3" fill="#ff3fb8"/><path d="M-8 9 V19 M8 9 V19" fill="none"/><path d="M-9 1 L-2 -6 L3 -1 L10 -9 M4 -9 H10 V-3" fill="none" stroke="#fff" stroke-width="3"/>',
+  fast:'<path d="M-19 5 Q0 11 19 5" fill="none" stroke-width="9"/><path d="M-19 5 Q0 11 19 5" fill="none" stroke="#2ec4b6" stroke-width="4"/><path d="M-9 -15 L-1 -8 L-9 -1 M3 -15 L11 -8 L3 -1" fill="none"/>',
+  vip:'<rect x="-19" y="-13" width="38" height="26" rx="4" fill="#ffd24a"/><path d="M0 -8 L2.500 -2.500 L8 -2 L4 2 L5 8 L0 5 L-5 8 L-4 2 L-8 -2 L-2.500 -2.500Z" fill="#fff" stroke-width="2"/>',
   potion:'<path d="M-4 -20 V-8 A14 14 0 1 0 4 -8 V-20 Z" fill="#eaf6ff"/><path d="M-13.300 3 Q-7 -1 0 3 T13.300 3 A13 13 0 1 1 -13.300 3Z" fill="#ff4a5e" stroke="none"/><path d="M-4 -20 V-8 A14 14 0 1 0 4 -8 V-20 Z" fill="none"/><rect x="-6" y="-24" width="12" height="7" rx="2" fill="#c08648"/><path d="M0 15 C-6 11 -8 8 -8 5.500 A4 4 0 0 1 0 4 A4 4 0 0 1 8 5.500 C8 8 6 11 0 15Z" fill="#fff"/>',
   trigger:'<path d="M-2 -15 C5 -6 9 0 9 5 A9 9 0 0 1 -9 5 C-9 0 -5 -6 -2 -15Z" fill="#4fb8ff"/><path d="M-20 -4 H-13 M-21 3 H-12 M-19 10 H-13" fill="none"/>',
   lock:'<circle r="13" fill="#fff"/><path d="M0 -21 V-8 M0 8 V21 M-21 0 H-8 M8 0 H21" fill="none"/><path d="M0 -6 C3 -2 5 0 5 3 A5 5 0 0 1 -5 3 C-5 0 -3 -2 0 -6Z" fill="#4fb8ff"/>',
@@ -439,7 +446,6 @@ const SKILL_ITEMS=[
     g.userData.spring=1;g.userData.anim=t=>{const b=g.userData.boing||0,k=b>0?Math.sin((1-b)*Math.PI*3)*b:0;coil.scale.y=1-.45*k;top.position.y=.5-.32*k;if(b>0)g.userData.boing=Math.max(0,b-.03);};return g;}}];
 for(const x of SKILL_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}
 /* the Inkwell builds now come from the Cartoon branch */
-for(const N of[SKILL_BY.c1,SKILL_BY.c2,SKILL_BY.c3])for(const k of N.items)if(ITEM_BY[k]&&!ITEM_BY[k].skill)ITEM_BY[k].skill=N.id;
 BROOMS.factory=[['fdecor','Workshop',['fbench']],['fpower','Power',['hmill','fcoalgen','fwind']]];
 BROOMS.mining=[['mdecor','Mine props',['mrocks','mlantern','mcart','mentrance']],['mmach','Machines',['mdrill','mexcav']]];
 BROOMS.magic=[['gdecor','Mystic decor',['gcrystal','gcandles','gcauldron','grunes','gorb']],['gportal','Portals',['gtele']]];

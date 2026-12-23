@@ -485,6 +485,8 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 
 - Controls (the user's rules, 06c): right click = Interact, sent as the key event 'Use' (`fpInteract('key')`); wherever these notes say E for using something it's that. E opens the crafting menu alone (`openCraft`, body class `craftonly`), I the whole inventory.
   In texts write `<kbd class="rc" aria-label="Right click"></kbd>` (a drawn mouse), never "E" or "press".
+- 13zz visit builds (the user's rule): walls, stairs, buildings and decorations of a planet unlock with the first landing there (`x.from`, `been(world)`, `VISIT_ITEMS`); skills unlock only abilities and things that do something. This replaces what the notes above say about skill items (x1, x3..x5, m1, m2, g1, g3, c1, c2, k1 are abilities now; f3, m3, g2, g4, c3 are gone).
+- Right click on a tree never swaps what you hold (the user's rule): axe in hand = chop, anything else = 2 leaves (`harvest`, 10).
 - 05b costs: Log cabin wall 10 wood a piece, a lot 10 stone a square; given back when removed. 13p landing: you arrive inside the rocket while the world is built ("Checking if O2 levels are safe"), never a white screen.
 - 12z6 splash (size by drop height). In lots' raised view the map stays still and the arrow turns (`mapUp`, 08); the wheel zooms the inventory's map. `FARW`/`farWalls` (04) = the view with the two far sides of a building up.
 - 12q7 `foodFill(id,v)`: everything eaten goes through it. The same food 5 times in a row fills 25% less, up to 5 levels, multiplied (the user's rule); other food ends it.

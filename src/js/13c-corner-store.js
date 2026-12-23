@@ -709,11 +709,11 @@ const XITEMS=[
     const ink=new THREE.Mesh(BOX,CITY_INK);ink.scale.set(W+.08,H+.08,D+.08);ink.position.y=H/2;g.add(ink);return g;}}];
 for(const x of XITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{xled:.25,xledarch:.6,xvend:.55,xscreen:.9,xwscreen:.4,xhwy:1.4,xhwyramp:1.6,xshop:1.6});
 SKILL_TREES.push({id:'city',name:'Neon City',col:'#ff3fb8',nodes:[
-  {id:'x1',name:'LED lights',cost:1,items:['xled','xledarch'],desc:'Glowing LED light bars and arches, in any neon colour'},
+  {id:'x1',name:'Master builder',cost:1,items:[],icon:'brick',desc:'Building gives you twice the XP',got:'Building gives twice the XP'},
   {id:'x2',name:'Vending machine',cost:1,items:['xvend'],desc:'A humming drinks machine: sells ₵3 of cola every 30 s'},
-  {id:'x3',name:'LED screens',cost:2,items:['xscreen','xwscreen'],desc:'Big LED screens playing the market planet\'s adverts'},
-  {id:'x4',name:'Highways',cost:2,items:['xhwy','xhwyramp'],desc:'Elevated highway sections and a ramp, with neon edges and street lights'},
-  {id:'x5',name:'Store front',cost:3,items:['xshop'],desc:'A shop of your own with a neon sign: takes ₵20 every 30 s'}]});
+  {id:'x3',name:'Advertising',cost:2,items:[],icon:'advert',desc:'Everything that earns by itself, except crops and animals, earns 20% more',got:'Your machines and businesses earn more'},
+  {id:'x4',name:'Fast lane',cost:2,items:[],icon:'fast',desc:'Your hoverboard goes 30% faster',got:'Your hoverboard goes faster'},
+  {id:'x5',name:'VIP card',cost:3,items:[],icon:'vip',desc:'The shops in the city charge you 25% less',got:'The city\'s shops are cheaper for you'}]});
 {const T=SKILL_TREES[SKILL_TREES.length-1];T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});}
 BCATS.push(['city','Neon City']);BROOMS.city=[['xlights','Lights & screens',['xled','xledarch','xscreen','xwscreen']],['xstreet','Street',['xvend','xhwy','xhwyramp','xshop']]];BEMPTY.city='Unlock Neon City builds in the skill tree: press K';
 setTimeout(()=>{for(const x of XITEMS)try{iconFor(x);}catch(e){}},0);
@@ -733,8 +733,9 @@ var MSHOPS=[
   {n:'Space Tools & Co.',i:'🚀',c:'#19f0ff',tint:0x6ae8ff,greet:'Tools for the travelling builder. Rope, axes, the lot.',res:['axe','pickaxe','hammer','spear','hoe','rope'],items:[]}];
 /* galactic prices: a lot more than anything's worth at home */
 var MSHOP_RES={sticks:40,pebbles:40,leaves:25,rope:160,wood:90,stone:90,food:120,appleseed:220,axe:1500,pickaxe:1500,hammer:1400,spear:1800,hoe:1200,planks:260,bricks:320,bolts:420,glass:480,chips:1300};
-function mshopResPrice(k){return Math.max(MSHOP_RES[k]||0,Math.round((ITEM_WORTH[k]||0)*15))||100;}
-function mshopItemPrice(t){const d=ITEM_BY[t];return Math.max(800,Math.round(((d&&d.price)||100)*6/10)*10);}
+const mshopCut=p=>skillHas('x5')?Math.round(p*.75):p;
+function mshopResPrice(k){return mshopCut(Math.max(MSHOP_RES[k]||0,Math.round((ITEM_WORTH[k]||0)*15))||100);}
+function mshopItemPrice(t){const d=ITEM_BY[t];return mshopCut(Math.max(800,Math.round(((d&&d.price)||100)*6/10)*10));}
 var MSHOP_SKIN={};
 function mshopKeeper(si,g){const S=MSHOPS[si%MSHOPS.length],h=new THREE.Group();g.add(h);
   useModel('alien',m=>{const c=m.clone(true);c.scale.setScalar(.95);c.traverse(o=>{if(!o.isMesh)return;const key=si+'|'+o.material.uuid;let mt=MSHOP_SKIN[key];
