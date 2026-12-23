@@ -47,7 +47,7 @@ function*miniRest(st,face,out){const back=o=>{if(miniFacing(o,face))return false
   for(const rec of Object.values(st.walls||{})){back(makeWall(rec));if(++n%3===0)yield;}
   for(const rec of Object.values(st.floors||{})){back(makeFloor(rec));if(++n%3===0)yield;}
   for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;if(rec.p&&!rec.lot){const d=new V3(...rec.p);if(!(d.lengthSq()>0)||d.normalize().dot(face)>MINI_CULL+.05)continue;}
-    try{const o=makeItem(rec);if(back(o)&&o.userData.anim)out.anims.push(o);}catch(e){}if(++n%2===0)yield;}
+    try{STY.thin=1;let o;try{o=makeItem(rec);}finally{STY.thin=0;}if(back(o)&&o.userData.anim)out.anims.push(o);}catch(e){}if(++n%2===0)yield;}
   if(st.npcs)for(const[id,nn]of Object.entries(st.npcs)){const d=new V3(...nn.p).normalize();if(d.dot(face)>=MINI_CULL)continue;const f=flatNpc(id);f.position.copy(d).multiplyScalar(R+.02);const fw=new V3(...nn.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));out.g.add(f);yield;}}
 function*prepJob(id){if(id==='home'&&profile.homeBoom)return;if(!minis.has(id))for(const _ of refreshMiniJob())yield;const m=minis.get(id);if(!m)return;const g=m.g,U=g.userData,st=m.st;
   /* its far side, or all of it if nobody has got round to it yet (orbTick, 13d, leaves it alone meanwhile) */
@@ -111,7 +111,7 @@ function flyEnd(){if(!FLY.on)return;FLY.on=false;FLY.f=null;scene.matrixAutoUpda
    (refreshMini used to make them all in one go, a second and a half after the start). If you're quicker than that, the rocket flies on among the stars for a moment before it turns (titleHold, 12) */
 var TRD={it:null,st:null,av:null,ready:false,sky:null,max:3.5};
 function*titleJob(){const wait=function*(s){for(const t=clock.elapsedTime+s;clock.elapsedTime<t;)yield 1;};
-  while(window.modelsPending)yield 1;yield*wait(.1);
+  while(window.modelsPending||FINQ.length)yield 1;yield*wait(.1);
   if(TOON.tpl&&!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);yield;}if(TOON.av){sqzPatch(TOON.av);/* he climbs out of the window: another shader (12k) */yield;}TRD.av=TOON.av;
   /* what casts a shadow is found by the sweep of 13e, twice a second */yield*wait(.6);
   gpuAsk([planet,water,avatar]);const W=wreckInfo();if(W){cam.f.copy(W.P);gpuAsk(W.o);}yield;
