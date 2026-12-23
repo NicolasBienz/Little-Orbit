@@ -323,11 +323,13 @@ function startFlight(dest){if(dest==='home'&&profile.homeBoom)return startDebris
   $('flyCap').textContent=dest==='home'?'Heading back to Provisional Home…':`Flying to ${worldName(dest)}…`;try{rengIgnite();rengSet(1,1.2);}catch(e){}}
 function exitRocketQuiet(){if(!rkInside)return;fp.tpAfter=rkInside.tp0;unmountScreen();unmountEngine();unmountCabin();$('rhint').hidden=true;RI.hint='';camera.near=.1;camera.fov=50;camera.updateProjectionMatrix();rkInside.o.traverse(m=>{if(m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});rkInside=null;fp.inRocket=0;document.body.classList.remove('inrocket');$('rcock').hidden=true;}
 const bez3=(a,b,c,d,t)=>{const u=1-t;return a.clone().multiplyScalar(u*u*u).addScaledVector(b,3*u*u*t).addScaledVector(c,3*u*t*t).addScaledVector(d,t*t*t);};
+/* how high the ground is where the rocket comes down: Atlantis's island is a hill, 2.25 m at its top (the other worlds are level there). Without it the rocket stood in the ground up to its nose */
+function landRise(st,d){return st&&st.water&&st.water.sea?Math.max(0,-atlDepth(d)):0;}
 function flightCam(dt){const F=flight,M=F.mini;if(F.debris){debrisCam(F,dt);return;}
   /* first trip to your new home: stop shortly after take-off and watch Provisional Home go (12h) */
   if(F.boomWanted&&!F.boom&&F.t>=.1){F.boom={t:0,p0:camera.position.clone(),up:camera.up.clone()};}
   if(F.boom&&!F.boom.go){boomStep(F,dt);return;}if(F.boom)boomBits(dt,R);
-  M.updateMatrixWorld(true);const Rf=M.userData.R,landW=M.localToWorld(F.landD.clone().multiplyScalar(Rf+.8)),landUp=landW.clone().sub(M.position).normalize();
+  M.updateMatrixWorld(true);const Rf=M.userData.R,landW=M.localToWorld(F.landD.clone().multiplyScalar(Rf+.8+landRise(F.dst,F.landD))),landUp=landW.clone().sub(M.position).normalize();
   /* the route: straight up off this planet, round it if the other one is behind it, then straight down onto the landing spot (12l) */
   if(!F.path){const o0=keepOut(new V3(),R),o1=keepOut(M.position,Rf),sky=skyBalls(F.from,F.dest);F.path=safePath(F.eye,landW,[o0,o1,...sky],o0,o1);F.plan=[[new V3(),R+1.5],[M.position.clone(),Rf+1.5],...sky.map(o=>[o.c,o.R0*1.02+1.5])];
     F.L=F.path.getLength();F.dur=FLIGHT_SEC;/* Warp cruise (12zs) */if(skillHas('e4'))F.dur*=.5;}
@@ -345,7 +347,7 @@ function arrive(){const F=flight;domeEnd(F);flight=null;flightHold(false);tripAd
   /* the parking lot as it is now, whatever the far copy you flew to showed */if(F.dest!=='sparta'&&F.dest!=='maze')try{const st=F.dest==='home'?slotState(homeSlot)||F.dst:WORLDS[F.dest].load(),b=rkparkBay(st);if(b){F.bay=b;F.landF=b.f;d.copy(b.d);}}catch(e){}
   if(F.dest==='home'){const home=slotState(homeSlot)||F.dst,w=Object.entries(home.items).find(([,x])=>x.type==='wreck');
     if(w){Object.assign(w[1],{p:d.toArray(),land:1});if(F.landF)w[1].f=F.landF.toArray();delete w[1].float;delete w[1].away;}else home.items.wreck={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1};landWorld(home,homeSlot);save();}
-  else{const st=F.dest==='sparta'?spartaNew():WORLDS[F.dest].load();if(st.maze)st.used=1;   /* War Zone is Sparta; The Maze is the one you saw in the sky, and the next trip gets a new one */if(st.sparta||st.maze){d.copy(new V3(...st.landing)).normalize();}   /* these are made anew on arrival: land on the new one's landing spot */st.visit=F.dest;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];st.items.myrocket={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1};landWorld(st,active);
+  else{const st=F.dest==='sparta'?spartaNew():WORLDS[F.dest].load();if(st.maze)st.used=1;   /* War Zone is Sparta; The Maze is the one you saw in the sky, and the next trip gets a new one */if(st.sparta||st.maze){d.copy(new V3(...st.landing)).normalize();}   /* these are made anew on arrival: land on the new one's landing spot */st.visit=F.dest;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];st.items.myrocket={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1,...landRise(st,d)>0?{y:landRise(st,d)}:{}};landWorld(st,active);
     if(F.dest==='store'&&!F.bay&&st.bays&&!profile.parkSeen){profile.parkSeen=1;saveProfile();setTimeout(()=>toast('Your rocket is parked in bay P1 of the Rocket Car Park'),1500);}}
   if(F.dest==='sparta'&&state.sparta)setTimeout(()=>toast('📡 The distress call came from Sparta · soldiers everywhere, a champion on the far side. The plaza you landed on is safe',true),1600);
   if(F.bay)setTimeout(()=>toast(`🅿️ Landed in bay P${F.bay.i+1} of the rocket parking lot`),1500);
