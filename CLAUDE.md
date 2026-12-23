@@ -56,6 +56,10 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 
 - 00 renderer, sky · 01 textures · 02 models + item catalog `ITEM_BY` `{id,name,cat,th,price,make(rec)}`, `MODEL`
 - 03 planet, lots, water; clouds (`cloudGeo`: smooth union of blobs with a flat base as a distance field, an icosphere pushed out to it; toon `cloudMat` + ink `cloudInk`, 3 shapes instanced in `CLOUD_IM`; they cast shadows, don't receive) · 04 world state, saves, `RAD`/`radRec`/`freeOk` (lot collision), fine floor grid (`SUB`)
+- Lakes and rivers (03; the user's rules: smooth, and the smaller the shallower): `waterDist` (JS) and `waterD` (shader `WG`) are the same formula, change both. Joins are smooth minimums (`wJoin`), rivers curves through
+  their points (`riverPts`/`riverLine`; never read `rv` for where a river is), and it leaves in `WPR`/`wPr` how deep it gets there (lake .85·r-.35 m, river .55+.7·half width), which `bedDepth`/`wDepth` read right after, for
+  the same spot. `waterFit`: rounder joins only where nothing the player built would get wet. `shoreMesh` (from rebuild) cuts the ground finer along the shores. Banks and beds are marked alpha .98 (no AO, like grass). Over 1.3 m of water he swims, less he
+  wades; fish need .7 m. Bolon's pond (`uCof`) keeps the old formula, Atlantis its own sea. Saved `water` is unchanged (v 6)
 - 05 builder camera, tools, object popups, floating 📦/₵ icons, the wall tool's comic pillar on the corner (`comicPillar`, `markerTick`) · 06 input, HUD, key bindings (I, J, P, Esc...)
 - 06b key bindings (Esc menu → Controls, `kbRender`): a capture listener rewrites each key event's `code` (`kbRemap`: a bound key reports its action's
   default code, a moved default reports 'Unbound'), so the rest of the game keeps checking default codes. `KB_ACTIONS`, `SET.keys` (only changes), `KB_SAME` (E and C shared by walking and the editor).

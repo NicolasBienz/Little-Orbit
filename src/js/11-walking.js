@@ -9,11 +9,11 @@ function bridgeItems(){const now=performance.now();if(_brC.st!==state||now-_brC.
 function bridgeAt(d){for(const it of bridgeItems()){const B=BR[it.type];const p=new V3(...it.p);if(p.distanceTo(d)*R>B[0])continue;
   const f=new V3(...it.f);f.addScaledVector(p,-f.dot(p)).normalize();const x=new V3().crossVectors(p,f),v=d.clone().sub(p).multiplyScalar(R),z=v.dot(f);
   if(Math.abs(z)<B[0]/2&&Math.abs(v.dot(x))<.6)return .14+B[1]*Math.cos(Math.PI*z/B[0])+.04;}return null;}
-/* same as wDepth in the planet shader: deeper in proportion to the planet's size (3.4 m at most on the smallest),
+/* same as wDepth in the planet shader: as deep as the lake or river is big (WPR, left by waterDist: ask it for the same spot just before),
    with sea-floor relief on bigger planets */
 const _sin=Math.sin,seaN=(x,y,z)=>.55*_sin(.071*x+1.3+.6*_sin(.05*z))*_sin(.083*y+.4+.5*_sin(.06*x))+.3*_sin(.13*z+2.1+.9*_sin(.09*x))*_sin(.15*x-.7+.4*_sin(.11*y))+.15*_sin(.29*y+1)*_sin(.31*z+.3),
   seaR=(x,y,z)=>{const s=_sin(.11*x+.17*y-.5+.7*_sin(.07*z))*_sin(.12*z-.09*x+1.7);let r=1-s*s;r*=r;return r*r;};
-const bedDepth=(wd,d)=>{if(state.water&&state.water.sea)return atlDepth(d);if(wd>=0)return 0;const k=Math.max(1,R/10),t=Math.min(1,wd/(-.5*Math.sqrt(k))),base=3.4*k*(1-Math.exp(wd*1.1/Math.pow(k,1.6)))*t*t*(3-2*t);
+const bedDepth=(wd,d)=>{if(state.water&&state.water.sea)return atlDepth(d);if(wd>=0)return 0;const k=Math.max(1,R/10),t=Math.min(1,-wd/(.5*(state.bolV?Math.sqrt(k):Math.min(Math.sqrt(k),WPR.s)))),g=Math.min(1,-wd/1.5),u=Math.max(0,Math.min(1,(-wd+(wd-WPR.z)*g*g*(3-2*g))/WPR.s)),base=(state.bolV?3.4*k*(1-Math.exp(wd*1.1/Math.pow(k,1.6))):Math.min(3.4*k,WPR.D)*u*(2-u))*t*t*(3-2*t);
   const v=Math.min(1,Math.max(0,(k-1)/2));if(v<=0||!d)return base;const il=R/Math.hypot(d.x,d.y,d.z),x=d.x*il,y=d.y*il,z=d.z*il;let s=Math.min(1,Math.max(0,(-wd-2)/7));s=s*s*(3-2*s);
   return Math.max(base*(1+v*s*.6*seaN(x,y,z))*(1-v*s*.45*seaR(x,y,z)),Math.min(base,1.1));};
 function groundH(d){const b=bridgeAt(d);if(b!=null)return b;
