@@ -10,7 +10,7 @@ A Sims-like building game on a tiny spherical planet, in a 1930s rubber-hose car
 - Find code with grep in `src/js/` and read only the section you need (files have long lines).
 - `src/js/*.js` are concatenated, in file-name order, into one module, `game.js`; they share top-level scope.
 - Builds (build.py): plain = the test build in the repo root (index.html + game.js, using models/, images/, sounds/, fonts/, vendor/ as they are); `--release` = the game for players in `dist/`,
-  test switches off; `--artifact` = what goes on claude.ai, in `dist-artifact/` (models and pictures packed as base64 in `packs/*.json`, because claude.ai answers 415 for `.glb`). dist* aren't committed.
+  test switches off; `--artifact` = what goes on claude.ai, in `dist-artifact/` (models, pictures and sounds packed as base64 in `packs/*.json`, because claude.ai answers 415 for `.glb`). dist* aren't committed.
 - One test switch: `DEV_BUILD` in 00 (endless credits, all skills, all finished worlds; `DEV_CREDITS/DEV_SKILLS/DEV_WORLDS` follow it). `--release` turns it off; never edit it by hand.
 - The game's files are fetched by `src/loader.js` (`ASSET`, see its header): models and pictures before the game starts, sounds and far copies in the background, the boss song only when wanted.
   Models: `models/*.glb`, listed in `models/ORDER`, read with `loadModel(name, ...)`, then `MODEL[name]`. Sounds: `sounds/*.mp3` (64 kbps mono), `smpLoad`/`sample`.

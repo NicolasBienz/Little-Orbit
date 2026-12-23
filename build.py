@@ -4,7 +4,7 @@
   python3 build.py             the test build, here in the repo: index.html + game.js (endless credits, everything unlocked)
   python3 build.py --release   the game for players, in dist/: the same with the test switches off, and every file it needs, ready to upload or wrap in an app
 
-  python3 build.py --artifact  what goes on claude.ai, in dist-artifact/: the test build with models and pictures in packs (packs/*.json), as .glb files
+  python3 build.py --artifact  what goes on claude.ai, in dist-artifact/: the test build with models, pictures and sounds in packs (packs/*.json), as .glb files
                                aren't served there. With --release as well: the same, test switches off
 
   src/page.html      page markup, with @css / @loader markers     -> index.html
@@ -38,9 +38,7 @@ if artifact:
     n = size = 0
     last = None
     for k, (f, b) in files.items():
-        kind = k.split('/')[0]
-        if kind == 'snd':
-            continue
+        kind = 'late' if k.startswith('snd/music-boss') else k.split('/')[0]   # LATER in loader.js: fetched on its own
         if last and (kind != last or size + b > PACK):
             n, size = n + 1, 0
         last, size, name = kind, size + b, f'packs/{n}.json'

@@ -11,7 +11,7 @@ window.ASSET=(()=>{
   const LIST=/*@list*/{}/*list@*/,BOOT=['model','img'],LATER=/^snd\/music-boss/,AT_ONCE=8;
   const got={},jobs={},uris={},queue=[];let busy=0,sum=0,done=0;
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)),boot=()=>document.getElementById('boot');
-  /* on claude.ai (build.py --artifact) models and pictures come in packs: json files of {'kind/name': base64}, because .glb files aren't served there */
+  /* on claude.ai (build.py --artifact) models, pictures and sounds come in packs: json files of {'kind/name': base64}, because .glb files aren't served there */
   const packs={};
   async function get(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status+' '+url);return r;}
   async function unpack(url,k){const P=await(packs[url]=packs[url]||get(url).then(r=>r.json()).catch(e=>{delete packs[url];throw e;}));const s=atob(P[k]),u=new Uint8Array(s.length);for(let i=0;i<u.length;i++)u[i]=s.charCodeAt(i);delete P[k];return u.buffer;}
