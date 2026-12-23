@@ -67,12 +67,12 @@ canvas.addEventListener('pointerdown',e=>{
     state.windows[key]={type:windowType};if(fs)state.storage[windowType]--;else{state.credits-=wp;if(wp)toast(`${wd.name} fitted · ₵${fmt(wp)}`,true);}
     wallRedraw(key);commit();renderTray();keepPlacing();}
   else if(tool==='door')doorPlace();
-  else if(tool==='item'){if(!hover)return;const it=ITEM_BY[itemType],fs=stored(itemType)>0;
+  else if(tool==='item'){if(!hover)return;if(pipeDown())return;const it=ITEM_BY[itemType],fs=stored(itemType)>0;
     let key,rec;
     if(hover.why==='notyours'||(hover.free&&storeHere()))return toast(storeMine()?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and right click');
     if(hover.free&&it.wall)return toast('Paintings hang on a wall inside a house · point at a floor tile next to a wall');
     if(hover.wall!=null){if(hover.bad)return toast(hover.why==='nowall'?'No wall there · point at a floor tile next to a wall':hover.why==='taken'?'There is already a painting on that wall':'Not enough credits');}
-    if(hover.free){if(it.stairs)return toast('Stairs go on a lot');if(hover.bad&&hover.why==='onepark')return toast('There is already a rocket parking lot on this planet · only one per planet');if(hover.bad&&itemType==='rkpark'&&hover.why)return toast(hover.why==='water'?'The parking lot can\'t go over water':`No room there · ${hover.why} is in the way`);if(hover.bad)return toast(it.bridge?'Bridges go across a lake or river · put the middle over the water':waterDist(hover.dir)<radOf(itemType)*.6?'That spot is in the water':'Too close to something else');
+    if(hover.free){if(it.stairs)return toast('Stairs go on a lot');if(it.pipe||it.sbelt)return toast(`${it.name}s go on a lot`);if(hover.bad&&hover.why==='onepark')return toast('There is already a rocket parking lot on this planet · only one per planet');if(hover.bad&&itemType==='rkpark'&&hover.why)return toast(hover.why==='water'?'The parking lot can\'t go over water':`No room there · ${hover.why} is in the way`);if(hover.bad)return toast(it.bridge?'Bridges go across a lake or river · put the middle over the water':waterDist(hover.dir)<radOf(itemType)*.6?'That spot is in the water':'Too close to something else');
       key='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);rec={type:itemType,p:hover.dir.toArray(),f:hover.f.toArray()};if(hover.top)rec.y=hover.top;if(itemType==='rkpark'&&!moving)rec.pk=RKP.pk;}
     else{if(it.bridge)return toast('Bridges go across a lake or river, not on a lot');
       rec={...hover.rec,l:lvl,type:itemType,rot:hover.wall!=null?hover.wall:it.stairs?Math.round(rot/2)%4:(rot/2)%4};if(hover.top)rec.y=hover.top;key=itemKeyFor(rec);
@@ -94,6 +94,7 @@ canvas.addEventListener('pointermove',e=>{
   if(fp){if(fpDrag&&document.pointerLockElement!==canvas){if(flight){domeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(fp.inRocket){rocketLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(scope){scopeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}fpLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;}return;}
   if(drag?.type==='resize'){pointer={x:e.clientX,y:e.clientY};aim(pointer);resizePreview();return;}
   if(drag?.type==='path'){pointer={x:e.clientX,y:e.clientY};pathMove(e);return;}
+  if(drag?.type==='pipe'){pointer={x:e.clientX,y:e.clientY};aim(pointer);pipeMove();return;}
   if(drag?.type==='sofa'){pointer={x:e.clientX,y:e.clientY};aim(pointer);sofaDragMove(drag);return;}
   if(drag?.type==='winsize'){pointer={x:e.clientX,y:e.clientY};aim(pointer);winDragMove(drag);return;}
   if(drag?.type==='lotmove'){pointer={x:e.clientX,y:e.clientY};aim(pointer);lotMovePreview(drag);return;}
@@ -131,6 +132,7 @@ canvas.addEventListener('pointerup',e=>{
   if(drag?.type==='lotturn'){const d=drag;drag=null;setHint();if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){setTool('look');}return;}
   if(drag?.type==='resize'){const d=drag;drag=null;canvas.style.cursor='';clearGhost();setHint();applyResize(d.lot,d.side,d.k||0);return;}
   if(drag?.type==='path'){drag=null;pathUp();return;}
+  if(drag?.type==='pipe'){const d=drag;drag=null;pipeUp(d);return;}
   if(drag?.type==='sofa'){const d=drag;drag=null;canvas.style.cursor='';sofaDragEnd(d);return;}
   if(drag?.type==='winsize'){const d=drag;drag=null;canvas.style.cursor='';winDragEnd(d);return;}
   if(drag?.type==='lotmove'){const d=drag;drag=null;canvas.style.cursor='';lotMoveEnd(d);return;}

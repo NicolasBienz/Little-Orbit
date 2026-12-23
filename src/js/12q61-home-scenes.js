@@ -3,7 +3,7 @@
    While it's set hsUpdate (from updateCamera) moves him, frame by frame, the way the rocket dive does (12s6: dvPut puts his body somewhere, st.dv poses it), and films it
    (hsCam: a clear spot in the room) unless the lot camera is on. In between 'in' and 'out' he's in fp.sit {bed|bath|wc} as before, posed every frame by hsPose.
    The models keep their own moving parts (12w7: userData.bath; the bed's blanket: userData.bed below) */
-var HS={ask:false,cam:null,film:0,wy:.075,by:.90,bz:-.02},HS_KIND={bed:'bed',pod:'bed',bathtub:'bath',toilet:'wc',sink:'sink'};
+var HS={ask:false,cam:null,film:0,wy:.075,by:.90,bz:-.02},HS_KIND={bed:'bed',pod:'bed',bathtub:'bath',toilet:'wc',sink:'sink',shower:'shower'};
 const hsL=(o,x,y,z)=>o.localToWorld(new V3(x,y,z)),hsD=(o,x,y,z)=>new V3(x,y,z).transformDirection(o.matrixWorld);
 function hsAv(){if(!TOON.tpl)return null;if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);TOON.av.root.position.y=0;return TOON.av;}
 /* the sleep pod lies the other way and lower: a frame of its own in it, laid out like the bed's (head at -z, mattress .519 up) */
@@ -16,7 +16,7 @@ function hsStart(k,ph,o,key){o.updateMatrixWorld(true);const wide=k==='bed'&&sta
   if(k==='bath'){sd=l.z>=0?1:-1;const q=pick([.12,sd*.70],[.12,-sd*.70]);sd=Math.sign(q[1]);Sp=hsL(o,q[0],0,q[1]);}
   else if(wide){/* the side he comes from, or the other when that one is against a wall */const bx=.90-o.userData.ex;if(ph!=='out'&&!free(HS.sd*bx,.02)){HS.sd*=-1;o=hsFrame(o0);if(!free(HS.sd*bx,.02)){HS.sd*=-1;o=hsFrame(o0);}}sd=HS.sd;Sp=hsL(o,sd*bx,0,.02);}
   else if(k==='bed'){sd=l.x>=0?1:-1;const q=pick([sd*.90,.02],[-sd*.90,.02]);sd=Math.sign(q[0]);Sp=hsL(o,q[0],0,q[1]);}
-  else if(k==='wc')Sp=hsL(o,0,0,.68);else Sp=hsL(o,0,0,.60);
+  else if(k==='wc')Sp=hsL(o,0,0,.68);else if(k==='shower')Sp=hsL(o,-.29,0,1.02);else Sp=hsL(o,0,0,.60);
   document.body.classList.add('diving');HS.on=1;HS.at={key,o};const f0=fp.f.clone(),H=fp.hs={k,ph,t:0,o,key,sd,U,S0:me,f0,Sp,snd:{},walk:Math.min(1.3,Math.max(.22,me.distanceTo(Sp)/2.3)),pod:state.items[key]?.type==='pod'};
   if(ph==='in'||ph==='use'){NEED.back={p:Sp.clone().normalize(),y:Sp.length()-R};const P=k==='bed'?hsL(o,0,.53,.02):k==='bath'?hsL(o,.60,-.02,0):k==='wc'?hsL(o,0,.145,.13):Sp,f=k==='bed'?hsD(o,0,0,1):k==='bath'?hsD(o,-1,0,0):k==='wc'?hsD(o,0,0,1):hsD(o,0,0,-1),d=P.clone().normalize();
     fp.p.copy(d);fp.y=P.length()-R;fp.vy=0;fp.jy=0;f.addScaledVector(d,-f.dot(d)).normalize();fp.f.copy(f);fp.pitch=k==='bed'?.35:k==='wc'?-.42:k==='bath'?-.20:-.12;fp.sit={key,f:f.clone(),hy:fp.y,x:0,zo:0,hs:1,[k]:1};NEED.use={k,t:0};}
@@ -33,7 +33,7 @@ function hsObj(H){const o=hsFrame(objs.items.get(H.key));if(!o)return null;if(o!
 /* back to playing: his eyes (or the camera behind him) take over from where the film left off */
 function hsDone(H){fp.hs=null;HS.cam=null;HS.on=0;document.body.classList.remove('diving');if(!LOTCAM.on){fp.camL=null;camBlendFrom(camera.position,camera.quaternion,.9,null,true);if(!document.pointerLockElement&&!fp.tp)lockPointer();}}
 /* broken off (the world changes, Unstuck): everything back to normal at once */
-function hsStop(){if(fp&&fp.hs){const B=NEED.back;fp.hs=null;fp.sit=null;NEED.use=null;NEED.back=null;if(B){fp.p.copy(B.p);fp.y=B.y;fp.vy=0;}}HS.on=0;HS.cam=null;document.body.classList.remove('diving');hsPaperOff();const c=$('slClock');if(c)c.classList.remove('on');if($('hsFade'))hsFade(0);const T=TOON.av;if(T&&T.U){T.dvOn=0;T.U.uWl.value=0;T.U.uUb.value.set(0,0,0);}}
+function hsStop(){if(fp&&fp.hs){const B=NEED.back;fp.hs=null;fp.sit=null;NEED.use=null;NEED.back=null;if(B){fp.p.copy(B.p);fp.y=B.y;fp.vy=0;}}HS.on=0;HS.cam=null;document.body.classList.remove('diving');hsPaperOff();showerFoam(null,0,0);const c=$('slClock');if(c)c.classList.remove('on');if($('hsFade'))hsFade(0);const T=TOON.av;if(T&&T.U){T.dvOn=0;T.U.uWl.value=0;T.U.uUb.value.set(0,0,0);}}
 function hsLeave(H){const B=NEED.back;fp.sit=null;NEED.use=null;NEED.back=null;if(B){fp.p.copy(B.p);fp.y=B.y;fp.vy=0;}lastP.copy(fp.p);saveProfile();hsDone(H);}
 /* water flying about */
 function hsDrops(p,U,n=8,v=1.6,up=2,r=.026){for(let i=0;i<n;i++){const g=waterBlob(r*(.6+Math.random()*.8),false);g.position.copy(p);HSD.push({g,v:new V3().randomDirection().multiplyScalar(v*(.4+Math.random()*.7)).addScaledVector(U,up*(.5+Math.random()*.7)),U,t:0,l:.5+Math.random()*.3});}}
@@ -137,6 +137,25 @@ const HSC={
   else if(t<J){/* a look in the mirror */const u=(t-I)/.55,k=Math.sin(Math.PI*u);dvPut(qI,0,up);dv={yaw:.55*Math.sin(u*Math.PI*2),pit:-.12*k,ub:[-.05*k,0,.05*Math.sin(u*6.3)],pi:.05,el:.2,ab:.05,an:0,sy:1+.03*k};once('fresh',()=>{needAdd('wash',35);needPop(['wash']);});}
   else{const k=Math.min(1,(t-J)/.36);hsLeap(H,up,H.Sp,.10,qI,qI,k,0);dv={kick:.35*Math.sin(Math.PI*k),pi:.2,el:.2,sy:1+.04*Math.sin(Math.PI*k),an:.2};}
   return{dv,c,r:1.95,h:.45,a:.22,end:t>K?()=>{H.step.userData.t=0;fp.f.copy(fI).addScaledVector(fp.p,-fI.dot(fp.p)).normalize();hsLeave(H);toast('Fresh again',true);}:null};},
+ /* ---- the shower: in, tap on, soap from head to toe, a twirl under the water, shake dry, out ---- */
+ shower_use(H,t,dt,st,once,T){const o=H.o,U=H.U,B=o.userData.bath,S=LITTLE.S,A=H.walk,C=A+.62,D=C+.50,E=D+.42,F=E+2.30,G=F+1.15,I=G+.42,J=I+.85,K=J+.70,fI=hsD(o,0,0,-1),fO=hsD(o,0,0,1),qI=dvQ(U,fI),qO=dvQ(U,fO),X=hsD(o,1,0,0),mid=hsL(o,0,.052,-.03),at=h=>mid.clone().addScaledVector(U,h);let dv={},foam=0;
+  if(B){B.t.run=t>C+.30&&t<G+.12?1:0;B.t.foam=t>E+.4&&t<G?1:0;B.t.steam=t>D&&t<J?1:0;}
+  if(t>C+.28)once('tap',()=>{sample('mechanical-latch-light',{rate:1.2,g:.3});hsWater(G-C-.05,.24,1.15);sample('transform-fill',{rate:.8,g:.2});});
+  if(t<A){hsWalk(H,H.S0,H.Sp,H.f0,fI,t/A,st);dv=null;}
+  else if(t<C){hsWalk(H,H.Sp,mid,fI,fI,(t-A)/(C-A),st,1.3);dv=null;}
+  else if(t<D){/* reaches for the lever */const k=(t-C)/(D-C),g=dvS(0,.4,k)*(1-dvS(.72,1,k));dvPut(qI,0,mid);dv={hands:[null,{w:g,p:hsL(o,-.17,1.05-.03*dvS(.4,.6,k),-.44),pole:new V3(1,-.4,-.2),palm:new V3(-.2,-.6,-.7)}],ub:[.12*g,0,0],pit:.10*g-.35*dvS(.7,1,k),pi:.1,el:.3,an:0};}
+  else if(t<E){/* turns round under it, eyes shut, shoulders up */const k=(t-D)/(E-D);dvPut(dvX(qI,Math.PI*dvE(k),new V3(0,1,0)),0,mid);dv={ab:.25*Math.sin(Math.PI*k),pi:.2,el:.5,pit:-.35*(1-k),sy:1+.06*Math.sin(Math.PI*k),an:0};st.speed=1.2*Math.sin(Math.PI*k);}
+  else if(t<F){/* scrubs his head, then his tummy, swaying to a tune of his own */const u=t-E,a=u*13,sw=Math.sin(u*5.2),low=dvS(1.25,1.55,u),k=dvS(0,.25,u)*(1-dvS(2.12,2.30,u));foam=dvS(.1,1.0,u);dvPut(dvX(qO,.16*sw,new V3(0,1,0)),0,mid);once('hum',()=>{for(let i=0;i<9;i++)sample('foley-fabric-slide',{at:.15+i*.23,rate:1.9+.3*(i%2),g:.13});});
+    const h=i=>{const s=i?1:-1,hi=at(S*.93+.03*Math.sin(a+i*Math.PI)).addScaledVector(X,s*(.17+.05*Math.cos(a+i*Math.PI))).addScaledVector(fO,.06+.05*Math.sin(a*.5+i)),lo=at(S*.42+.05*Math.sin(a+i*Math.PI)).addScaledVector(X,s*.10+.05*Math.cos(a+i*Math.PI)).addScaledVector(fO,.27);return{w:k,p:hi.lerp(lo,low),pole:new V3(1,.5-1.0*low,-.1),palm:new V3(-.9*(1-low),-.5*(1-low),-low),dir:new V3(-.3,1-low*.8,.1)};};
+    dv={hands:[h(0),h(1)],ub:[.05+.06*low,.06*sw,.05*sw],yaw:.12*sw,pit:.10+.12*low,sy:1+.018*Math.sin(a),spread:.02,kick:.05*sw,an:0};
+    if(Math.random()<dt*14)hsFoam(at(low>.5?S*.45:S*.98).addScaledVector(X,(Math.random()-.5)*.3).addScaledVector(fO,low>.5?.28:.1),U,.020);if(Math.random()<dt*16)hsDrops(at(S*(.6+.45*Math.random())).addScaledVector(X,(Math.random()-.5)*.5),U,1,.7,.8,.012);}
+  else if(t<G){/* rinses it off: face up into the rain, arms wide, one turn on the spot */const k=(t-F)/(G-F),e=dvE(k),w=Math.sin(Math.PI*Math.min(1,k*1.05));foam=1-dvS(.05,.6,k);dvPut(dvX(qO,-Math.PI*2*e,new V3(0,1,0)),0,mid);once('rinse',()=>sample('props-splash',{rate:1.35,g:.22}));dv={ab:1.15*w,pi:.25*w,el:.35,pit:-.55*w,ub:[-.10*w,0,0],sy:1+.05*w,an:0,kick:.10*Math.sin(k*19)};st.speed=.9*w;if(Math.random()<dt*34){const q=Math.random()*6.283;hsDrops(at(S*(.35+.6*Math.random())).addScaledVector(X,.3*Math.cos(q)).addScaledVector(fO,.3*Math.sin(q)),U,1,1.3,.7,.014);}if(foam>.2&&Math.random()<dt*20)hsFoam(at(S*.8).addScaledVector(X,(Math.random()-.5)*.5),U,.018);}
+  else if(t<I){/* feels behind him for the lever: the water stops */const k=(t-G)/(I-G),g=Math.sin(Math.PI*k);dvPut(qO,0,mid);once('off',()=>sample('mechanical-latch-light',{rate:1.05,g:.3}));dv={pi:-.55*g,pid:.35*g,el:.3,yaw:.45*g,pit:0,ub:[0,.18*g,0],an:0};}
+  else if(t<J){/* shakes himself like a wet dog */const u=(t-I)/(J-I),k=Math.sin(Math.PI*Math.min(1,u*1.12)),a=t*44;dvPut(dvX(qO,.22*k*Math.sin(a),new V3(0,1,0)),0,mid);once('dry',()=>{for(let i=0;i<5;i++)sample('foley-fabric-slide',{at:i*.12,rate:1.7,g:.2});sample('props-drip',{at:.5,rate:1.2,g:.3});});dv={ab:.55*k,pi:.2,pid:.5*k*Math.sin(a),el:.5,ub:[.06*k,.20*k*Math.sin(a+.8),0],yaw:.42*k*Math.sin(a+1.5),pit:.1*k,flut:.05*Math.sin(a)*k,sy:1-.05*k,an:0};if(k>.2)for(let n=0;n<2;n++)if(Math.random()<dt*40){const q=Math.random()*6.283;hsDrops(at(S*(.3+.75*Math.random())).addScaledVector(X,.30*Math.cos(q)).addScaledVector(fO,.30*Math.sin(q)),U,2,2.1,1.0,.016);}}
+  else{hsWalk(H,mid,H.Sp,fO,fO,Math.min(1,(t-J)/(K-J)),st,1.4);dv=null;}
+  if(t>E&&t<G)needAdd('wash',60*dt/(G-E));if(t>F)once('fresh',()=>{needAdd('cozy',6);needPop(['wash','cozy']);});
+  showerFoam(T,foam*(t>E&&t<G?1:0),t);
+  return{dv,c:hsL(o,0,.98,.10),r:3.0,h:.55,a:Math.PI/2+.42,end:t>K?()=>{showerFoam(T,0,0);fp.f.copy(fO).addScaledVector(fp.p,-fO.dot(fp.p)).normalize();hsLeave(H);toast('Squeaky clean',true);}:null};},
  /* ---- the bed ---- */
  bed_in(H,t,dt,st,once,T){const o=H.o,U=H.U,s=H.sd,B=o.userData.bed,P=o.userData.podOf?.userData.pod,A=H.walk,C=A+(P?.70:.85),D=C+.34,E=D+.42,G=E+.75,I=G+(P?.6:.95),J=I+.75,fT=hsD(o,-s,0,0),fO=hsD(o,s,0,0),fF=hsD(o,0,0,1),qT=dvQ(U,fT),qO=dvQ(U,fO),head=hsD(o,0,0,-1),edge=hsL(o,s*(.30-(o.userData.ex||0)),.335,-.12),qL=hsLieQ(o),lie=hsLieAt(o);let dv={};if(B)B.sd=s;
   if(t<A){hsWalk(H,H.S0,H.Sp,H.f0,fT,t/A,st);dv=null;}
@@ -159,6 +178,10 @@ const HSC={
 /* the washstand's step: lives under it, slides out for him */
 function hsStep(o){let g=o.userData.step;if(g)return g;g=new THREE.Group();const w=finMat(state.items[o.userData.key]?.fin||'oak');const b=(a,c,d,x,y,z)=>{const m=new THREE.Mesh(BTH.box(a,c,d,.006),w);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);};b(.40,.026,.26,0,.157,0);for(const s of[-1,1])b(.026,.144,.24,s*.172,.072,0);b(.318,.05,.018,0,.112,.0);g.position.set(0,0,-.02);o.add(g);g.userData={t:0,k:0};o.userData.step=g;
   const a0=o.userData.anim;let l=null;o.userData.anim=t=>{a0&&a0(t);const dt=l==null?0:Math.min(.1,t-l),S=g.userData;l=t;S.k+=(S.t-S.k)*Math.min(1,dt*9);g.position.z=-.02+.50*S.k;};return g;}
+/* a cap of foam on his head while he's soaping it: k 0..1 how much */
+var SHF=null;function showerFoam(T,k,t){if(!SHF){if(!(k>0))return;const L=[];for(let i=0;i<24;i++){const y=1-.62*(i+.5)/24*1.25,q=Math.sqrt(Math.max(0,1-y*y)),a=i*2.39996;L.push([q*Math.cos(a),y,q*Math.sin(a),.070+.040*Math.abs(Math.sin(i*4.7))]);}
+    SHF={L,g:new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,2),BTH.mat('foam',{color:0xffffff,roughness:.35}),L.length),D:new THREE.Object3D()};SHF.g.frustumCulled=false;SHF.g.castShadow=true;SHF.g.raycast=()=>{};}
+  const G=SHF.g;if(!(k>.01)||!T||!T.head){G.removeFromParent();return;}if(G.parent!==T.head)T.head.add(G);const s=T.head.scale.x||1,r=.203*LITTLE.S*1.03/s;SHF.L.forEach(([x,y,z,q],i)=>{const e=Math.max(0,Math.min(1,k*1.9-i/24*.9));SHF.D.position.set(x*r,.27+y*r,z*r-.02);SHF.D.scale.setScalar(q/s*e*(1+.07*Math.sin(t*9+i)));SHF.D.updateMatrix();G.setMatrixAt(i,SHF.D.matrix);});G.instanceMatrix.needsUpdate=true;}
 /* foam blown about */
 function hsFoam(p,U,r=.028){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),BTH.mat('foam',{color:0xffffff,roughness:.35}));m.scale.setScalar(r*(.7+Math.random()));m.position.copy(p);scene.add(m);HSF.push({m,v:new V3().randomDirection().multiplyScalar(.35).addScaledVector(U,.55+Math.random()*.4),U,t:0,s:m.scale.x});}
 var HSF=[];function hsFoamTick(dt){for(let i=HSF.length-1;i>=0;i--){const q=HSF[i];q.t+=dt;q.v.multiplyScalar(Math.pow(.25,dt)).addScaledVector(q.U,-.35*dt);q.m.position.addScaledVector(q.v,dt);const k=q.t/1.5;q.m.scale.setScalar(q.s*(1-k*k));if(k>=1){scene.remove(q.m);q.m.geometry.dispose();HSF.splice(i,1);}}}
@@ -195,9 +218,9 @@ function hsWoke(H){const s=H.done,D=dayLen(),h=s/D*24;/* the crops grew and the 
   H.ph='out';H.t=0;H.snd={};H.walk=.2;{const q=localHour(H.at);toast(`${q<4.5||q>=21.5?'🌙 Up in the night':q<11.5?'☀️ Good morning':q<17.5?'☀️ Good afternoon':'🌆 Good evening'} · ${hhmm(q)}`,true);}}
 for(const ev of['keydown','pointerdown'])addEventListener(ev,e=>{const H=fp&&fp.hs;if(H&&H.ph==='night'&&H.t>1.2&&!e.repeat){H.wake=1;e.preventDefault();e.stopImmediatePropagation();}else if(H&&ev==='keydown'&&!/^(Escape|F\d+)$/.test(e.code)&&!e.metaKey&&!e.ctrlKey){keys.clear();e.stopImmediatePropagation();}},true);
 /* ================= E at one of them ================= */
-const NEED_USE2={bed:'Go to bed',pod:'Go to bed',bathtub:'Have a bath',toilet:'Use the toilet',sink:'Wash hands and face'};
+const NEED_USE2={bed:'Go to bed',pod:'Go to bed',bathtub:'Have a bath',toilet:'Use the toilet',sink:'Wash hands and face',shower:'Have a shower'};
 Object.assign(NEED_USE,NEED_USE2);
-{const u0=needUse;needUse=function(){if(HS.ask||(fp&&fp.hs))return true;const T=needThing();if(!T)return false;const k=HS_KIND[T.it.type];if(!k||!TOON.tpl)return u0();if(k==='bed')hsAsk(T.o,T.key);else hsStart(k,k==='sink'?'use':'in',T.o,T.key);return true;};
+{const u0=needUse;needUse=function(){if(HS.ask||(fp&&fp.hs))return true;const T=needThing();if(!T)return false;const k=HS_KIND[T.it.type];if(!k||!TOON.tpl)return u0();if(k==='bed')hsAsk(T.o,T.key);else hsStart(k,k==='sink'||k==='shower'?'use':'in',T.o,T.key);return true;};
  needGetUp=function(){const S=fp.sit;if(fp.hs)return true;const o=S&&objs.items.get(S.key);if(!S)return false;const k=S.bed?'bed':S.bath?'bath':S.wc?'wc':null;if(!k||!o||!TOON.tpl){fp.sit=null;const B=NEED.back;NEED.use=null;NEED.back=null;if(B){fp.p.copy(B.p);fp.y=B.y;fp.vy=0;}hsPaperOff();return true;}
    const B=NEED.back;const H=hsStart(k,'out',o,S.key);if(B){H.Sp.copy(B.p).multiplyScalar(R+B.y);const l=o.worldToLocal(H.Sp.clone());H.sd=(k==='bath'?l.z:l.x)>=0?1:-1;NEED.back=B;}return true;};}
 function hsTick(dt){if(HS.on&&!(fp&&fp.hs))hsStop();if(HS.at){if(fp&&fp.sit&&fp.sit.key===HS.at.key)hsObj(HS.at);else if(!(fp&&fp.hs))HS.at=null;}hsDropTick(dt);hsFoamTick(dt);if(fp&&!fp.hs&&HSP&&HSP.g.parent&&!(fp.sit&&fp.sit.wc))hsPaperOff();}

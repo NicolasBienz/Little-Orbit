@@ -39,7 +39,7 @@ function needThing(maxD=3){if(!fp||fp.inRocket||fp.sit||fp.swim||fp.board)return
     for(let k=0;k<5;k++){v.set(k===1?w[0]:k===2?-w[0]:0,.55,k===3?w[1]:k===4?-w[1]:0);q.localToWorld(v).sub(e);const l=v.length(),a=v.angleTo(d);if(l<maxD+.2&&a<.42&&(!b||a<b.a))b={a,o:q,it:rec,key};}}
   return b&&{o:b.o,it:b.it,key:b.key};}
 /* half its length across and along, for finding it (above) */
-var NEED_REACH={bed:[.35,.65],pod:[.35,.65],bathtub:[.6,.25],toilet:[0,.2],sink:[.3,0]};
+var NEED_REACH={bed:[.35,.65],pod:[.35,.65],bathtub:[.6,.25],toilet:[0,.2],sink:[.3,0],shower:[.3,.3]};
 function needUse(){const T=needThing();if(!T)return false;const{o,it,key}=T;
   if(it.type==='sink'){if(NEED.use)return true;NEED.use={k:'sink',t:0};needAdd('wash',35);needPop(['wash']);try{noise(.9,1800,.6,.22,'bandpass');noise(.5,900,.8,.14,'bandpass');}catch(e){}toast('Fresh again',true);saveProfile();return true;}
   /* lie down in the middle of the bed, feet to its foot end, or sit in the tub with your back to its end */

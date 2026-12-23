@@ -19,3 +19,7 @@
 @media (max-width:760px){#frPan{justify-content:center;background:rgba(5,4,14,.45)}}
 @media (max-height:700px){#frPan .frBox{gap:7px;padding:12px}#frPan .frS{height:58px}#frPan .frI{height:29px;line-height:29px}#frPan .frI .icf{width:31px;height:31px}#frPan .frBag{max-height:140px}#frPan .frIn{gap:13px 8px;padding-bottom:13px}}
 body:has(#frPan:not([hidden])) #bpTip{display:none}
+/* the crate and the sacks: the same panel in wood; the line about water (12zt2) */
+#frPan .frW{background:linear-gradient(180deg,#d9a261,#9a6433)}#frPan .frW .frIn{background:#6b4423}#frPan .frW .frIn.on{background:linear-gradient(180deg,#fff3d2,#f0d79c)}#frPan .frW .frP{background:#fff3d2}#frPan .frW .frIn .frS::after{background:#b5793f}
+#bpTip small:has(>svg){display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;margin-top:3px}#bpTip small>svg{width:16px;height:16px;flex:none}#bpTip .pwOff{color:#ffb3a6}#bpTip .pwOff svg{color:#6b6880}
+#bpTip .wtOn svg,#bpTip.frT .wtOn svg,.wtP .wtOn svg{color:#4fb8ff}.wtP{margin:0 0 6px}.wtP small{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mut)}.wtP svg{width:18px;height:18px;flex:none;color:#6b6880}
