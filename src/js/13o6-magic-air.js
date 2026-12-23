@@ -31,4 +31,4 @@ function magFxMake(){const L=MAG.fx,W=MAG.wicks;let n=W.length;for(const q of L)
       vec3 f=mix(vC*vec3(1.5,1.05,.9),vec3(1.9,1.55,.9),in2);f=mix(f,vec3(.35,.5,1.6),smoothstep(.22,.0,y)*.6);float hl=pow(max(0.,1.-length(vU-vec2(0.,-.12))),2.6)*.38*uNt*(.9+.1*vS.w);gl_FragColor=vec4(f*d*1.5*vS.x+vC*hl*(1.-d)*vS.x,d*.92*vS.x);return;}
     if(a<.003)discard;gl_FragColor=vec4(c*a,a*(1.-ad));}`});
   const o=MAG_FX=new THREE.Mesh(g,m);o.frustumCulled=false;o.raycast=()=>{};o.renderOrder=6;o.name='lumbraAir';o.userData.lsw=LIT.sw;magG().add(o);return o;}
-function magFx(t){if(!MAG_FX){if(!MAG.done)return;magFxMake();}const U=MAG_FX.material.uniforms;U.uT.value=t%5000;U.uNt.value=MAG.night??1;U.uL.value=MAG.lit.reduce((a,b)=>a+b,0);U.uLi.value.set(...MAG.lit);}
+function magFx(t){if(MAG_BU)MAG_BU.material.uniforms.uT.value=t%5000;if(!MAG_FX){if(!MAG.done)return;magFxMake();}const U=MAG_FX.material.uniforms;U.uT.value=t%5000;U.uNt.value=MAG.night??1;U.uL.value=MAG.lit.reduce((a,b)=>a+b,0);U.uLi.value.set(...MAG.lit);}

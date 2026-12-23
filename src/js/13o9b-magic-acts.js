@@ -59,7 +59,7 @@ const MCHAT=[/* cold */['We\'re fine. Everything is fine. It\'s only dark.','I u
 function*magFolk(){const V=(id,x,z)=>magP(id,x,z);/* Lila by the rocket */{const d=V('villa',.4,-12.4);new MagActor('lila','lila',d,magFdir('villa',.4,-12.4,0,-1),{far:90,see:12});}
   {const d=V('vela',3.5,25.4);new MagActor('ambrosio','ambrosio',d,magFdir('vela',3.5,25.4,-.15,1),{far:70,see:9});}yield;
   {const s=MAG.spots.villa.find(q=>q.k==='zarza'),d=s.p.clone().normalize(),A=new MagActor('zarza','zarza',d,s.f,{y:s.p.length()-MAG_R,far:34,see:5,turn:1,k:1.12});A.act='stir';}yield;
-  {const[x,z,a,b]=magGate('flor','villa',14.5,3.4),d=V('flor',x,z);new MagActor('musgo','musgo',d,magFdir('flor',x,z,a,b),{far:60,see:10,k:1.15});}yield;
+  {const[x,z,a,b]=magGate('flor','villa',14.5,-3.6),d=V('flor',x,z);new MagActor('musgo','musgo',d,magFdir('flor',x,z,a,b),{far:60,see:10,k:1.15});}yield;
   {const s=MAG.spots.tinta.find(q=>q.k==='tinta'),d=s.p.clone().normalize();new MagActor('tinta','tinta',d,s.f,{y:s.p.length()-MAG_R+.02,far:40,see:8,turn:0});}yield;
   {const d=V('hora',3.1,7.4);new MagActor('pendulo','pendulo',d,magFdir('hora',3.1,7.4,0,1),{far:60,see:9});}yield;
   {const s=MAG.spots.astro.find(q=>q.k==='cometa'),d=s.p.clone().normalize();new MagActor('cometa','cometa',d,s.f,{y:s.p.length()-MAG_R,far:44,see:7});}yield;
