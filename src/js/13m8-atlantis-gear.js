@@ -1,7 +1,7 @@
 /* ---------- water gear ----------
    Everything you make at the sea remote on Atlantis' island (13m8c) and wear or use in the water, on every world with water. This file: what there is (OGD),
    what it does (OGV, the numbers the panel shows are these), wearing it, and its place in the bag. How it looks on him: 13m8b.
-   OGD[key] = {n name, sl slot (worn: one of each kind), m models (models/food/dive_*.glb, made by blender/dive), sec section of the panel, need, s stats, col colours, use, tool}
+   OGD[key] = {n name, sl slot (worn: one of each kind), m models (models/food/dive_*.glb, made by blender/dive), sec section of the panel, need, s stats, d one sentence for the Diary, t more words to find it by, col colours, use, tool}
    profile.dive = {slot: key} what he wears, profile.dvCol = {key: colour}. Worn things aren't in the bag (bagSync), they're in the row over his portrait (13m8c).
    Rules: a helmet takes off mask and snorkel, and the other way round (OG_OFF). Armour and water gear are never worn together: armour on = the gear is put away, not
    lost (ogAct says no), and comes back when the armour comes off; putting gear on takes the armour off. Other players' avatars: st.dive {slots, col}.
@@ -11,29 +11,29 @@ var OGV={fin1:1.25,fin2:1.55,swim:1.10,suit:1.20,suitTake:.65,brassTake:.75,air1
 var OG_COL={dvswim:[['Red and cream','#d8342c','#fff1d2','#f5c33b'],['Navy and white','#22407e','#ffffff','#e8453a'],['Black and yellow','#2b2733','#ffd23f','#ffffff'],['Green and cream','#2f8f6b','#fff1d2','#ff8a3d'],['Pink and plum','#ff8fb3','#7a2f6b','#fff1d2'],['Sky and orange','#58bfe8','#ff8a2e','#fff7e2']],
   dvsuit:[['Orange','#2c3442','#ff8a2e','#ffd23f'],['Yellow','#2a3040','#ffd12e','#3bc4e8'],['Blue','#1f2b48','#3fa7f0','#ffd23f'],['Green','#22383a','#4fc98a','#ffe9a8'],['Red','#352a35','#ee4a3c','#ffe9a8'],['Violet','#2b2745','#a67cf0','#7af0d8']]};
 var OGD={
-  dvflippers:{n:'Flippers',sl:'feet',m:['flippers'],sec:'swim',need:{seaweed:6,seashell:2},w:120,s:()=>[`+${ogPc(OGV.fin1)} swim speed`],t:'fins feet faster'},
-  dvracers:{n:'Racing fins',sl:'feet',m:['racers'],sec:'swim',need:{seasponge:4,seaweed:8,iron:2},w:420,s:()=>[`+${ogPc(OGV.fin2)} swim speed`],t:'fins feet faster long'},
-  dvboots:{n:'Lead boots',sl:'feet',m:['boots'],sec:'swim',need:{iron:6,stone:10,rope:2},w:380,s:()=>['walk on the sea floor',`−${ogPc(2-OGV.boots)} speed on land`],t:'sink walk bottom feet heavy'},
-  dvswim:{n:'Swimming suit',sl:'body',m:['swim'],sec:'swim',need:{seaweed:8,seasponge:2},col:6,w:160,s:()=>[`+${ogPc(OGV.swim)} swim speed`,'6 colours'],t:'swimsuit bathing body'},
-  dvsuit:{n:'Diving suit',sl:'body',m:['suit'],sec:'swim',need:{seasponge:6,seaweed:10,rope:3,iron:2},col:6,w:640,s:()=>[`+${ogPc(OGV.suit)} swim speed`,`−${ogPc(2-OGV.suitTake)} damage under water`,'6 colours'],t:'wetsuit body protection'},
-  dvweights:{n:'Weight belt',sl:'belt',m:['weights'],sec:'swim',need:{stone:6,iron:2,seaweed:4},w:210,s:()=>[`×${OGV.dive} diving speed`],t:'lead sink down fast'},
-  dvscooter:{n:'Sea scooter',tool:'two',m:['scooter'],sec:'swim',need:{iron:6,copper:5,crystal:2,pearl:1},w:1900,s:()=>[`${OGV.scoot}m/s`,'no stamina'],t:'propeller jet ride fast hold'},
-  dvsnorkel:{n:'Snorkel',sl:'mouth',m:['snorkel'],sec:'air',need:{seashell:2,seaweed:2},w:70,s:()=>[`air down to ${OGV.snork}m`],t:'breathe surface tube'},
-  dvtank1:{n:'Oxygen tank',sl:'back',m:['tank1'],sec:'air',need:{seashell:5,seacoral:3,seasponge:2},w:260,s:()=>[`+${OGV.air1}s air`],t:'o2 bottle back breathe'},
-  dvtank2:{n:'Twin oxygen tanks',sl:'back',m:['tank2'],sec:'air',need:{iron:5,copper:3,seacoral:5},w:900,s:()=>[`+${OGV.air2}s air`],t:'o2 bottles back breathe'},
-  dvrebreather:{n:'Rebreather',sl:'back',m:['rebreather'],sec:'air',need:{iron:6,copper:4,gold:2,pearl:1,seasponge:6},w:2600,s:()=>[`+${OGV.air3}s air`,'no bubbles',`−${ogPc(2-OGV.quiet)} enemy sight`],t:'o2 back breathe silent'},
-  dvbubble:{n:'Glass helmet',sl:'head',m:['bubble'],sec:'air',need:{crystal:4,copper:2,seashell:4},w:1100,s:()=>[`+${OGV.airBub}s air`,`+${ogPc(OGV.sight)} sight`],t:'bubble head breathe see'},
-  dvbrass:{n:'Brass helmet',sl:'head',m:['brass'],sec:'air',need:{copper:8,iron:4,crystal:3,gold:1},w:1700,s:()=>[`+${OGV.airBrass}s air`,`+${ogPc(OGV.sight)} sight`,`−${ogPc(2-OGV.brassTake)} damage under water`],t:'diver old copper head breathe see'},
-  dvvest:{n:'Lift vest',sl:'chest',m:['vest'],sec:'air',need:{seasponge:4,seaweed:6,rope:2,iron:1},w:340,s:()=>[`up at ${OGV.vest}m/s`,'by itself at 0s',`again after ${OGV.vestT/60} min`],t:'surface emergency life jacket inflate'},
-  dvbottle:{n:'Pocket air',use:{dur:1.25,at:.5},m:['bottle'],sec:'air',c:2,need:{seacoral:2,seashell:2,iron:1},w:60,s:()=>[`+${OGV.bottle}s air`],t:'o2 small bottle breathe'},
-  dvtent:{n:'Air tent',tool:'put',m:['tent'],sec:'air',need:{seasponge:5,seaweed:12,rope:4,iron:3},w:700,s:()=>['endless air inside'],t:'dome camp breathe bubble place'},
-  dvmask:{n:'Diving mask',sl:'face',m:['mask'],sec:'see',need:{crystal:1,seaweed:3,seasponge:2},w:240,s:()=>[`+${ogPc(OGV.sight)} sight`],t:'goggles clear view'},
-  dvlamp:{n:'Head lamp',sl:'lamp',m:['lamp'],sec:'see',need:{iron:2,copper:1,crystal:1,seaweed:2},w:300,s:()=>[`light up to ${OGV.lamp}m`],t:'torch dark night'},
-  dvfinder:{n:'Treasure finder',tool:'one',m:['finder'],sec:'see',need:{copper:4,crystal:2,gold:1,pearl:1},w:1300,s:()=>[`chests, pearls and air within ${OGV.find}m`],t:'sonar radar map'},
-  dvcamera:{n:'Sea camera',tool:'two',m:['camera'],sec:'see',need:{crystal:2,copper:2,iron:2,seashell:4},w:600,s:()=>['₵60 to ₵900 for each new kind of creature'],t:'photo picture waterproof'},
-  dvharpoon:{n:'Harpoon gun',tool:'two',m:['harpoon'],sec:'kit',need:{wood:4,iron:4,rope:3,seacoral:4},w:900,s:()=>[`${OGV.harp} damage`,`${OGV.harpR}m`,`a shot every ${OGV.harpT}s`],t:'weapon spear shark hunt'},
-  dvspray:{n:'Shark spray',tool:'one',m:['spray'],sec:'kit',c:2,need:{seaweed:3,seacoral:3,seashell:1},w:70,s:()=>[`hunters leave you alone for ${OGV.spray}s`],t:'repellent safe'},
-  dvnetbag:{n:'Net bag',sl:'belt',m:['netbag'],sec:'kit',need:{rope:3,seaweed:4,seashell:2},w:130,s:()=>[`×${OGV.net} sea finds`],t:'collect shells pearls'}};
+  dvflippers:{n:'Flippers',sl:'feet',m:['flippers'],sec:'swim',need:{seaweed:6,seashell:2},w:120,s:()=>[`+${ogPc(OGV.fin1)} swim speed`],d:'Rubber fins for your feet: you swim a quarter faster',t:'fins feet faster'},
+  dvracers:{n:'Racing fins',sl:'feet',m:['racers'],sec:'swim',need:{seasponge:4,seaweed:8,iron:2},w:420,s:()=>[`+${ogPc(OGV.fin2)} swim speed`],d:'Long fins with a spring in them: you swim half as fast again, and then some',t:'fins feet faster long'},
+  dvboots:{n:'Lead boots',sl:'feet',m:['boots'],sec:'swim',need:{iron:6,stone:10,rope:2},w:380,s:()=>['walk on the sea floor',`−${ogPc(2-OGV.boots)} speed on land`],d:'Boots full of lead: you walk on the sea floor instead of swimming over it',t:'sink walk bottom feet heavy'},
+  dvswim:{n:'Swimming suit',sl:'body',m:['swim'],sec:'swim',need:{seaweed:8,seasponge:2},col:6,w:160,s:()=>[`+${ogPc(OGV.swim)} swim speed`,'6 colours'],d:'A swimming suit in six colours: you swim a little faster',t:'swimsuit bathing body'},
+  dvsuit:{n:'Diving suit',sl:'body',m:['suit'],sec:'swim',need:{seasponge:6,seaweed:10,rope:3,iron:2},col:6,w:640,s:()=>[`+${ogPc(OGV.suit)} swim speed`,`−${ogPc(2-OGV.suitTake)} damage under water`,'6 colours'],d:'A thick rubber suit: you swim faster and bites hurt less',t:'wetsuit body protection'},
+  dvweights:{n:'Weight belt',sl:'belt',m:['weights'],sec:'swim',need:{stone:6,iron:2,seaweed:4},w:210,s:()=>[`×${OGV.dive} diving speed`],d:'A belt of lead: you dive twice as fast',t:'lead sink down fast'},
+  dvscooter:{n:'Sea scooter',tool:'two',m:['scooter'],sec:'swim',need:{iron:6,copper:5,crystal:2,pearl:1},w:1900,s:()=>[`${OGV.scoot}m/s`,'no stamina'],d:'Hold on with both hands and it pulls you along, without tiring you',t:'propeller jet ride fast hold'},
+  dvsnorkel:{n:'Snorkel',sl:'mouth',m:['snorkel'],sec:'air',need:{seashell:2,seaweed:2},w:70,s:()=>[`air down to ${OGV.snork}m`],d:'Breathe while you swim just under the surface',t:'breathe surface tube'},
+  dvtank1:{n:'Oxygen tank',sl:'back',m:['tank1'],sec:'air',need:{seashell:5,seacoral:3,seasponge:2},w:260,s:()=>[`+${OGV.air1}s air`],d:'A tank of air on your back: 45 seconds more under water',t:'o2 bottle back breathe'},
+  dvtank2:{n:'Twin oxygen tanks',sl:'back',m:['tank2'],sec:'air',need:{iron:5,copper:3,seacoral:5},w:900,s:()=>[`+${OGV.air2}s air`],d:'Two big tanks of air: nearly two minutes more under water',t:'o2 bottles back breathe'},
+  dvrebreather:{n:'Rebreather',sl:'back',m:['rebreather'],sec:'air',need:{iron:6,copper:4,gold:2,pearl:1,seasponge:6},w:2600,s:()=>[`+${OGV.air3}s air`,'no bubbles',`−${ogPc(2-OGV.quiet)} enemy sight`],d:'Cleans the air you breathe out: more than four minutes more under water, without a bubble',t:'o2 back breathe silent'},
+  dvbubble:{n:'Glass helmet',sl:'head',m:['bubble'],sec:'air',need:{crystal:4,copper:2,seashell:4},w:1100,s:()=>[`+${OGV.airBub}s air`,`+${ogPc(OGV.sight)} sight`],d:'A bowl of glass over your head: some air and a clear view',t:'bubble head breathe see'},
+  dvbrass:{n:'Brass helmet',sl:'head',m:['brass'],sec:'air',need:{copper:8,iron:4,crystal:3,gold:1},w:1700,s:()=>[`+${OGV.airBrass}s air`,`+${ogPc(OGV.sight)} sight`,`−${ogPc(2-OGV.brassTake)} damage under water`],d:'The helmet of an old diver: air, a clear view and a thick skull',t:'diver old copper head breathe see'},
+  dvvest:{n:'Lift vest',sl:'chest',m:['vest'],sec:'air',need:{seasponge:4,seaweed:6,rope:2,iron:1},w:340,s:()=>[`up at ${OGV.vest}m/s`,'by itself at 0s',`again after ${OGV.vestT/60} min`],d:'Fills with air and shoots you up to the surface, by itself when your air runs out',t:'surface emergency life jacket inflate'},
+  dvbottle:{n:'Pocket air',use:{dur:1.25,at:.5},m:['bottle'],sec:'air',c:2,need:{seacoral:2,seashell:2,iron:1},w:60,s:()=>[`+${OGV.bottle}s air`],d:'A small bottle with 30 seconds of air, for when it gets tight',t:'o2 small bottle breathe'},
+  dvtent:{n:'Air tent',tool:'put',m:['tent'],sec:'air',need:{seasponge:5,seaweed:12,rope:4,iron:3},w:700,s:()=>['endless air inside'],d:'Put it up on the sea floor and breathe inside it for as long as you like',t:'dome camp breathe bubble place'},
+  dvmask:{n:'Diving mask',sl:'face',m:['mask'],sec:'see',need:{crystal:1,seaweed:3,seasponge:2},w:240,s:()=>[`+${ogPc(OGV.sight)} sight`],d:'You see a lot further under water',t:'goggles clear view'},
+  dvlamp:{n:'Head lamp',sl:'lamp',m:['lamp'],sec:'see',need:{iron:2,copper:1,crystal:1,seaweed:2},w:300,s:()=>[`light up to ${OGV.lamp}m`],d:'Lights up the deep and the night',t:'torch dark night'},
+  dvfinder:{n:'Treasure finder',tool:'one',m:['finder'],sec:'see',need:{copper:4,crystal:2,gold:1,pearl:1},w:1300,s:()=>[`chests, pearls and air within ${OGV.find}m`],d:'Shows the chests, pearls and air near you, on its screen and on your map',t:'sonar radar map'},
+  dvcamera:{n:'Sea camera',tool:'two',m:['camera'],sec:'see',need:{crystal:2,copper:2,iron:2,seashell:4},w:600,s:()=>['₵60 to ₵900 for each new kind of creature'],d:'Takes pictures of the creatures of the sea: every new kind is worth money',t:'photo picture waterproof'},
+  dvharpoon:{n:'Harpoon gun',tool:'two',m:['harpoon'],sec:'kit',need:{wood:4,iron:4,rope:3,seacoral:4},w:900,s:()=>[`${OGV.harp} damage`,`${OGV.harpR}m`,`a shot every ${OGV.harpT}s`],d:'Shoots a harpoon at what wants to eat you',t:'weapon spear shark hunt'},
+  dvspray:{n:'Shark spray',tool:'one',m:['spray'],sec:'kit',c:2,need:{seaweed:3,seacoral:3,seashell:1},w:70,s:()=>[`hunters leave you alone for ${OGV.spray}s`],d:"A cloud that hunters can't stand: they leave you alone for a minute",t:'repellent safe'},
+  dvnetbag:{n:'Net bag',sl:'belt',m:['netbag'],sec:'kit',need:{rope:3,seaweed:4,seashell:2},w:130,s:()=>[`×${OGV.net} sea finds`],d:'Twice as much of everything you pick up in the sea',t:'collect shells pearls'}};
 const ogPc=k=>Math.round(Math.abs(k-1)*100)+'%';
 /* what the sea gives: name, one of them, worth, where from */
 var OGS={seaweed:['Seaweed','seaweed',4,'kelp and sea grass'],seashell:['Seashells','seashell',9,'on the beach and the sea floor'],seacoral:['Coral','coral',12,'the reef'],seasponge:['Sea sponges','sea sponge',14,'the reef'],pearl:['Pearls','pearl',500,'giant clams']};
@@ -45,7 +45,7 @@ const ogPic=k=>`<img class="ogI" src="${imgUri('ic_'+k)}" alt="" draggable="fals
 {const add=(k,n,one,w)=>{ICON[k]=ogPic(k);INV.push([k,n]);HOT_ORDER.push(k);profile.res[k]=profile.res[k]||0;RESN[k]=n.toLowerCase();if(one)RES1[k]=one;ITEM_WORTH[k]=w;};
  for(const k in OGS){const[n,o,w,f]=OGS[k];add(k,n,o,w);FOOD_SRC[k]=f;}
  for(const k in OGD){const D=OGD[k];add(k,D.n,null,D.w);if(D.tool)HOT_TOOLS.add(k);if(D.use)USE[k]={dur:D.use.dur,at:D.use.at,n:D.n};
-  RECIPES.push({id:k,name:D.n+(D.c?` (${D.c})`:''),n:D.c||1,quick:1,one:D.c?0:1,at:'sea',sec:D.sec,need:D.need,note:D.t+' water gear'});CRAFT_STAT[k]=D.s;}}
+  RECIPES.push({id:k,name:D.n+(D.c?` (${D.c})`:''),n:D.c||1,quick:1,one:D.c?0:1,at:'sea',sec:D.sec,need:D.need,note:D.d});CRAFT_STAT[k]=D.s;}}
 /* ---- wearing it ---- */
 function ogSet(){let W=profile.dive;if(!W||typeof W!=='object')W=profile.dive={};if(OG.W!==W){OG.W=W;/* an old or odd save: only what he owns, each in its own place */for(const s in W)if(!OGD[W[s]]||OGD[W[s]].sl!==s||!((profile.res[W[s]]||0)>0))delete W[s];}return W;}
 const ogWorn=k=>{const D=OGD[k];return!!(D&&D.sl&&ogSet()[D.sl]===k);};
@@ -56,7 +56,7 @@ function ogWear(k,on){const D=OGD[k];if(!D||!D.sl)return false;const W=ogSet();i
   if(on){if(!((profile.res[k]||0)>0))return false;if(profile.armor)armorWear(profile.armor);for(const s of OG_OFF[D.sl]||[])delete W[s];W[D.sl]=k;const i=profile.hot.indexOf(k);if(i>=0){profile.hot[i]=null;profile.hotSeen=HOT_ORDER.filter(q=>(profile.res[q]||0)>0);}OG.pop={k,t:0};}
   else delete W[D.sl];
   OG.ver++;saveProfile();ogSnd(D.sl,on);const st=D.s();toast(on?`${D.n} on · ${st[0]}`:`${D.n} off`,true);hotSig='';try{renderHot();if(!$('inv').hidden)renderBag();}catch(e){}if(typeof ogRow==='function')ogRow(1);return true;}
-function ogSnd(sl,on){const r=on?1:.85;try{if(sl==='feet'){sample('foley-plastic-slide',{g:.5,rate:1.2*r});sample('impact-medium-soft',{at:.22,g:.35,rate:1.5*r});}else if(sl==='back'||sl==='belt'){sample('foley-fabric-slide',{g:.5,rate:1.1*r});sample('mechanical-latch-heavy',{at:.2,g:.4,rate:1.3*r});}else if(sl==='head'){sample('pop-large-in',{g:.5,rate:.9*r});sample('ratchet-heavy',{at:.16,g:.35,rate:1.4*r});}
+function ogSnd(sl,on){const r=on?1:.85;try{if(sl==='feet'){sample('foley-plastic-slide',{g:.5,rate:1.2*r});sample('impact-medium-soft',{at:.22,g:.35,rate:1.5*r});}else if(sl==='back'||sl==='belt'){sample('foley-fabric-slide',{g:.5,rate:1.1*r});sample('mechanical-latch-heavy',{at:.2,g:.4,rate:1.3*r});}else if(sl==='head'){sample('pop-large-in',{g:.5,rate:.9*r});sample('mechanical-ratchet-heavy',{at:.16,g:.35,rate:1.4*r});}
   else if(sl==='face'||sl==='mouth'){sample('foley-plastic-slide',{g:.45,rate:1.5*r});sample('pop-large-in',{at:.14,g:.35,rate:1.4*r});}else if(sl==='lamp')sample('mechanical-latch-light',{g:.5,rate:1.2*r});else{sample('foley-fabric-slide',{g:.6,rate:.95*r});sample('foley-fabric-slide',{at:.18,g:.45,rate:1.3*r});}}catch(e){}}
 /* armour goes over nothing: with it on, the gear is put away (ogAct); taking it off brings the gear back */
 {const w0=armorWear;armorWear=function(k){const had=profile.armor;w0(k);if(Object.keys(ogSet()).length){OG.ver++;if(!had&&profile.armor)setTimeout(()=>toast('Your water gear is put away while you wear armour'),900);if(typeof ogRow==='function')ogRow(1);}};}
