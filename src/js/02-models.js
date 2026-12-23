@@ -175,6 +175,22 @@ function rkFixedKind(){const top=rkTopKind();try{const m=profile.rkLook&&profile
 var RK_DEFU={body:{value:new THREE.Color(.93,.86,.7)},paint:{value:new THREE.Color(.78,.09,.06)}},RK_TOON=null,RK_INKM=null;
 /* the level 3 rocket: two decks. The upper deck's porthole centre (model units, same as the lower one at .56) and its floor */
 var RK_UP_Y=1.5,RK_UP_Y0=1.1,RK_UP_CEIL=1.85,RK_LAD=new THREE.Vector3(-.07,0,-.25);/* ladder: cabin-local x,z */
+/* the window is a glass bubble (12k3): a pane of radius R bulging out by H along +z, with a hole [[x,y]…] in it if it's broken */
+var DOME_H=.17;
+function domeGeo(R,H=DOME_H,hole=null,n=64,m=12){const pos=[],uv=[],ix=[],cx=hole?.01*R/.2:0,cy=hole?-.025*R/.2:0;
+  for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,dx=Math.cos(a),dy=Math.sin(a),b=cx*dx+cy*dy,out=-b+Math.sqrt(b*b-(cx*cx+cy*cy)+R*R);let inn=0;
+    if(hole)for(let k=0;k<hole.length;k++){const[px,py]=hole[k],[qx,qy]=hole[(k+1)%hole.length],ex=qx-px,ey=qy-py,D=dx*ey-dy*ex;if(Math.abs(D)<1e-9)continue;const t=((px-cx)*ey-(py-cy)*ex)/D,u=((px-cx)*dy-(py-cy)*dx)/D;if(t>0&&u>=0&&u<=1)inn=Math.max(inn,t);}
+    for(let j=0;j<=m;j++){const f=Math.sin(j/m*Math.PI/2),r=inn+(out-inn)*f,x=cx+dx*r,y=cy+dy*r;pos.push(x,y,H*Math.sqrt(Math.max(0,1-(x*x+y*y)/(R*R))));uv.push(x/(2*R)+.5,y/(2*R)+.5);if(i<n&&j<m){const q=i*(m+1)+j;ix.push(q,q+1,q+m+2,q,q+m+2,q+m+1);}}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g;}
+/* clear cartoon glass: hardly there where you look straight through it, bluer toward its edge, with a white window-shaped shine */
+function domeMat(k=1){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uK:{value:k}},vertexShader:'varying vec3 vN,vV;void main(){vec4 v=modelViewMatrix*vec4(position,1.);vV=-v.xyz;vN=normalMatrix*normal;gl_Position=projectionMatrix*v;}',
+  fragmentShader:`uniform float uK;varying vec3 vN,vV;void main(){vec3 n=normalize(vN);n*=sign(dot(n,vV)+1e-6);float f=1.-abs(dot(n,normalize(vV)));
+    float a=.10+.42*smoothstep(.35,.95,f);vec3 c=mix(vec3(.62,.86,1.),vec3(.86,.96,1.),f);
+    vec2 q=n.xy-vec2(-.42,.46);float s=smoothstep(.17,.14,length(q))*smoothstep(.10,.13,length(q-vec2(.07,-.07)));s=max(s,.7*smoothstep(.045,.03,length(n.xy-vec2(-.22,.66))));
+    gl_FragColor=vec4(mix(c,vec3(1.),s),mix(a,.9,s)*uK);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`});}
 function rkTwo(mdl){const h=mdl&&mdl.getObjectByName('Hull');if(!h)return false;if(!h.geometry.boundingBox)h.geometry.computeBoundingBox();return h.geometry.boundingBox.max.y>2;}
 /* the cartoon wooden furniture made in Blender (blender/table, blender/chair, blender/bed; blender/woodkit.py): the
    wood shares the table's hand-painted grain texture, near-white, tinted with the wood colour chosen; fabric parts get
@@ -278,7 +294,7 @@ loadModel('apple','apple_tree.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o
     Hull:toonRk({vertexColors:true,side:THREE.DoubleSide}),
     Dark:new THREE.MeshBasicMaterial({color:0x14100e,side:THREE.BackSide}),
     Metal:toonRk({vertexColors:true,side:THREE.DoubleSide}),
-    Glass:toonRk({color:0xaee4ff,emissive:0x16384a,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide}),
+    Glass:domeMat(),
     GlassCracked:toonRk({map:cCrack,emissive:0x0c2430,transparent:true,depthWrite:false,side:THREE.DoubleSide}),Cabin:new THREE.MeshBasicMaterial({color:0x1d2433,side:THREE.DoubleSide}),
     Wood:toonRk({vertexColors:true,map:cWood}),
     Rope:toonRk({vertexColors:true,map:cRope})};
@@ -354,11 +370,11 @@ uniform vec3 uRkBody,uRkPaint;`)
       const ng=new THREE.BufferGeometry();for(const[nm,at]of Object.entries(g.attributes)){const a=new at.array.constructor(keep.length*3*at.itemSize);keep.forEach((t,i)=>{for(let k=0;k<3*at.itemSize;k++)a[i*3*at.itemSize+k]=at.array[t*3*at.itemSize+k];});ng.setAttribute(nm,new THREE.BufferAttribute(a,at.itemSize,at.normalized));}
       ng.computeBoundingSphere();m.geometry=ng;};
     cut(hull,.12);cut(sc.getObjectByName('Metal'),.12);cut(sc.getObjectByName('Dark'),.2);
-    const bend=(r,off,seg=48)=>{const g=new THREE.CircleGeometry(r,seg),P=g.attributes.position;for(let k=0;k<P.count;k++){const x=P.getX(k),y=Y0+P.getY(k),R2=Rc(y)+off,a=x/R2;P.setXYZ(k,R2*Math.sin(a),y,R2*Math.cos(a));}g.computeVertexNormals();return g;};
-    const gl=wi?glass.clone():glass;gl.geometry=bend(WR,.004);if(wi){gl.name=glass.name;sc.add(gl);}
+    const bend=(r,off,seg=48,dome=false)=>{const g=dome?domeGeo(r,0):new THREE.CircleGeometry(r,seg),P=g.attributes.position;for(let k=0;k<P.count;k++){const x=P.getX(k),y=Y0+P.getY(k),R2=Rc(y)+off+(dome?DOME_H*Math.sqrt(Math.max(0,1-(x*x+(y-Y0)*(y-Y0))/(r*r))):0),a=x/R2;P.setXYZ(k,R2*Math.sin(a),y,R2*Math.cos(a));}g.computeVertexNormals();return g;};
+    const gl=wi?glass.clone():glass;gl.geometry=bend(WR,.004,48,true);if(wi){gl.name=glass.name;sc.add(gl);}
     const ring=[];for(let k=0;k<=64;k++){const a=k/64*Math.PI*2,x=Math.cos(a)*WR,y=Y0+Math.sin(a)*WR,R2=Rc(y)+.006,b=x/R2;ring.push(new V3(R2*Math.sin(b),y,R2*Math.cos(b)));}
     const rim=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring,true),96,.022,8,true),RKM.Metal);rim.name='MetalRim';rim.geometry.setAttribute('color',new THREE.Float32BufferAttribute(new Array(rim.geometry.attributes.position.count*3).fill(.62),3));sc.add(rim);
-    const back=new THREE.Mesh(bend(WR+.05,-.2),RKM.Cabin);back.name='Cabin';sc.add(back);
+    /* the dark inside: a bowl from the ring inwards (its own middle at the ring, so cabinDeep can make it deeper) */const bw=domeGeo(WR+.02,-.24);{const P=bw.attributes.position,z0=Rc(Y0);for(let k=0;k<P.count;k++){const x=P.getX(k),y=Y0+P.getY(k),R2=Rc(y)-.006,a=x/R2;P.setXYZ(k,R2*Math.sin(a),P.getY(k),R2*Math.cos(a)+P.getZ(k)-z0);}bw.computeVertexNormals();const back=new THREE.Mesh(bw,RKM.Cabin);back.name='Cabin';back.position.set(0,Y0,z0);sc.add(back);}
     const seat=new THREE.Group();seat.name='SeatG';const sm=toonRk({color:wi?0x2c78c8:0xc8462c});const s1=new THREE.Mesh(new THREE.BoxGeometry(.2,.04,.13),sm),s2=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.04),sm);
     s1.position.set(0,Y0-.13,Rc(Y0)-.17);s2.position.set(0,Y0-.03,Rc(Y0)-.25);s1.name=s2.name='Seat';seat.add(s1,s2);sc.add(seat);});}
   /* files: rocket_level_0 (the wreck), rocket_level_1 (patched with planks and rope), rocket_level_2 (good as new: also the

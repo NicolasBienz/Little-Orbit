@@ -61,15 +61,13 @@ function mountCabin(mdl,opt={}){unmountCabin();RI.mdl=mdl;RI.two=rkTwo(mdl)||rkT
   if(!RI.hemi){RI.hemi=new THREE.HemisphereLight(0xfff6e6,0x9a88a8,2.1);RI.key=new THREE.DirectionalLight(0xffe9c8,1.6);RI.mroot.add(RI.hemi);RI.root.add(RI.key,RI.key.target);RI.key.position.set(.4,3,.8);RI.key.target.position.set(0,0,0);}
   Object.assign(RI,{deck:0,seat:null,tr:null,dest:null,tgt:null,bob:0,mv:0,x:-.62,z:-.85,on:true,last:performance.now()});RI_CHINK.uC.value.setRGB(.012,.010,.018);RI_CHINK.uW.value=1;
   /* you, behind the porthole: only shown when the camera is outside, so your face peers out of the window */
-  const g=new THREE.Group();if(TOON.tpl){const me=newToon();me.root.scale.setScalar(.38);me.root.position.set(0,.10,.16);g.add(me.root);me.root.visible=false;CAB.me=me;}mdl.add(g);CAB.g=g;riPlace(mdl);}
+  const g=new THREE.Group();if(TOON.tpl){const me=newToon();me.root.scale.setScalar(.38);me.root.position.set(.02,.17,.35);me.root.rotation.x=.3;g.add(me.root);me.root.visible=false;CAB.me=me;}mdl.add(g);CAB.g=g;riPlace(mdl);}
 function unmountCabin(){document.body.classList.remove('rkout');RI.on=false;RI.tr=null;RI.dest=null;RI.seat=null;if(CAB.g){CAB.g.parent?.remove(CAB.g);CAB.g=null;CAB.me=null;}riFxClear();}
 /* the porthole's glass: a faint sheen, or cracked with a hole in it on the crashed ship (07's glassMat) */
 function riGlass(){const K=.6/GLASS_R,flat=m=>new THREE.MeshBasicMaterial({map:m.map,transparent:true,depthWrite:false,side:THREE.DoubleSide});RI.glassB=flat(glassMat());
   const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,256,256);g.addColorStop(.14,'rgba(255,255,255,0)');g.addColorStop(.24,'rgba(255,255,255,.30)');g.addColorStop(.30,'rgba(255,255,255,.05)');g.addColorStop(.36,'rgba(255,255,255,.16)');g.addColorStop(.42,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,256,256);x.fillStyle='rgba(170,220,235,.07)';x.fillRect(0,0,256,256);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;RI.glassF=flat({map:t});
-  const uvs=geo=>{const uv=geo.attributes.uv,ps=geo.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,ps.getX(i)/1.2+.5,ps.getY(i)/1.2+.5);return geo;};
-  const sh=new THREE.Shape();sh.absarc(0,0,.6,0,Math.PI*2,false);const hl=new THREE.Path();glassHole().forEach(([u,v],k)=>k?hl.lineTo(u*K,v*K):hl.moveTo(u*K,v*K));hl.closePath();const s2=new THREE.Shape();s2.absarc(0,0,.6,0,Math.PI*2,false);s2.holes.push(hl);
-  RI.gF=uvs(new THREE.ShapeGeometry(sh,40));RI.gB=uvs(new THREE.ShapeGeometry(s2,40));RI.pane=new THREE.Mesh(RI.gF,RI.glassF);RI.pane.position.set(0,RI_WIN.y,RI_WIN.z+.03);RI.pane.renderOrder=5;RI.pane.raycast=()=>{};RI.root.add(RI.pane);
+  RI.gF=domeGeo(.6,DOME_H*K);RI.gB=domeGeo(.6,DOME_H*K,glassHole().map(([u,v])=>[u*K,v*K]),96,10);RI.pane=new THREE.Mesh(RI.gF,RI.glassF);RI.pane.position.set(0,RI_WIN.y,RI_WIN.z+.03);RI.pane.renderOrder=5;RI.pane.raycast=()=>{};RI.root.add(RI.pane);
   const p2=new THREE.Mesh(RI.gF,RI.glassF);p2.position.set(0,RI_UPY+1.9,RI_WIN.z+.03);p2.renderOrder=5;p2.raycast=()=>{};RI.pane2=p2;RI.root.add(p2);}
 /* drawn after the world's own frame: the hull is hidden, so the picture already there shows through the window hole */
 function riPass(){if(!RI.on||!RI.mdl||(rkInside&&rkInside.out)||!RI.low)return;const n=camera.near,ac=renderer.autoClear,tm=renderer.toneMapping;
@@ -78,7 +76,7 @@ function riPass(){if(!RI.on||!RI.mdl||(rkInside&&rkInside.out)||!RI.low)return;c
 /* ---- every frame: the light, the dials, the fan, the dice, blinking lights, sparks and steam on the crashed ship ---- */
 const _riC=new THREE.Color(),_riQ=new THREE.Quaternion();
 function cabinUpdate(m){const now=performance.now(),dt=Math.min(.05,(now-RI.last)/1000);RI.last=now;RI.t+=dt;const t=RI.t,P=RI.P;riPlace(m);
-  {const out=!!(rkInside&&rkInside.out);if(CAB.me){CAB.me.root.visible=out;if(out)toonAnim(CAB.me,dt,{speed:0,air:false,vy:0,swim:false});}document.body.classList.toggle('rkout',out);if(out)return;}
+  {const out=!!(rkInside&&rkInside.out);if(CAB.me){CAB.me.root.visible=out;if(out){const s=m.getObjectByName('SeatG');if(s)s.visible=false;}if(out)toonAnim(CAB.me,dt,{speed:0,air:false,vy:0,swim:false});}document.body.classList.toggle('rkout',out);if(out)return;}
   /* the window's light: the sky's colour, and the sun when it stands in front of the porthole */
   const day=typeof LIT!=='undefined'&&LIT.dayK!=null?LIT.dayK:1;RI_U.uWinC.value.copy(scene.background).lerp(_riC.setRGB(1,1,1),.35).multiplyScalar(.18+.62*day);
   RI_U.uSun.value.copy(sunDir).transformDirection(_riM.copy(RI.root.matrixWorld).invert());RI_U.uSunC.value.setRGB(.62,.50,.28).multiplyScalar(day);RI_U.uWin.value.y=(RI.deck?RI_UPY+1.9:RI_WIN.y);RI_U.uEye.value.copy(RI.eye);

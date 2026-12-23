@@ -93,7 +93,7 @@ canvas.addEventListener('pointerdown',e=>{
 function keepPlacing(){hoverKey='~';updateHover();setHint();}
 canvas.addEventListener('pointermove',e=>{
   if(fp&&fp.inRocket&&!fpDrag&&!fp.tp)screenHover(e.clientX,e.clientY);
-  if(fp){if(fpDrag&&document.pointerLockElement!==canvas){if(fp.inRocket){rocketLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(scope){scopeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}fpLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;}return;}
+  if(fp){if(fpDrag&&document.pointerLockElement!==canvas){if(flight){domeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(fp.inRocket){rocketLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(scope){scopeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}fpLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;}return;}
   if(drag?.type==='resize'){pointer={x:e.clientX,y:e.clientY};aim(pointer);resizePreview();return;}
   if(drag?.type==='sofa'){pointer={x:e.clientX,y:e.clientY};aim(pointer);sofaDragMove(drag);return;}
   if(drag?.type==='winsize'){pointer={x:e.clientX,y:e.clientY};aim(pointer);winDragMove(drag);return;}

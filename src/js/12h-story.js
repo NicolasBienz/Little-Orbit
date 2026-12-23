@@ -57,7 +57,7 @@ function boomStep(F,dt){const B=F.boom;B.t+=dt;const t=B.t,Rp=R;
   const out=B.p0.clone().normalize(),far=out.clone().multiplyScalar(Rp*4.6+8),k=Math.min(1,t/2.2),e=k*k*(3-2*k);
   const cp=B.p0.clone().lerp(far,e),shake=t>2.6&&t<4.6?(4.6-t)*.06*Rp/10:t<2.6&&t>1?.012*(t-1)*Rp/10:0;
   camera.position.copy(cp).add(new V3((Math.random()-.5)*shake,(Math.random()-.5)*shake,(Math.random()-.5)*shake));camera.up.copy(B.up);camera.lookAt(0,0,0);
-  if(F.rk)F.rk.visible=false;$('flyV').hidden=false;
+  domeEnd(F);if(F.rk)F.rk.visible=false;$('flyV').hidden=false;
   /* 1.0-2.8: it trembles and glows hot through its cracks */
   if(t>1&&!B.glow){B.glow=new THREE.Mesh(new THREE.SphereGeometry(Rp*1.02,48,32),new THREE.MeshBasicMaterial({color:0xff5a1a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));BOOM.g.add(B.glow);
     try{noise(1.8,120,.6,.35,'lowpass');tone(50,35,1.8,'sawtooth',.08);}catch(e){}$('flyCap').textContent='Provisional Home is breaking apart…';}
@@ -189,17 +189,17 @@ function debrisTick(dt){let away=false;try{away=here()!=='home';}catch(e){}const
     const U=A.o.userData;if(U.arm)U.arm.rotation.x=-1.6+Math.sin(DEB.t*5)*.6;if(U.armL)U.armL.rotation.x=.4*Math.sin(DEB.t*2.3);if(U.shadow)U.shadow.visible=false;}}
 /* flying over to the debris: up and out to a spot beside it, then a slow circle round it. E takes you back down */
 function startDebrisFlight(){if(!rkInside)return;const eye=camera.position.clone(),up0=eye.clone().normalize();if(!DEB.g)debrisBuild();
-  const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');exitRocketQuiet();if(w)removeObj('items',w[0]);
+  const w=Object.entries(state.items).find(([,x])=>x.type==='wreck'),win=domeFrom();exitRocketQuiet();if(w)removeObj('items',w[0]);
   const C=posOf('home').clone(),side=new V3().crossVectors(C,new V3(0,1,0)).normalize();if(side.lengthSq()<1e-6)side.set(1,0,0);
   const view=C.clone().addScaledVector(C.clone().normalize(),-DEB.Rh*3.6).addScaledVector(side,DEB.Rh*1.2);
-  flightHold(true);flight={debris:true,phase:'go',t:0,dur:9,eye,up0,C,view,wreck:w?w[0]:null,from:here(),dest:'home'};document.body.classList.add('flying');$('flyV').hidden=false;$('flyCap').textContent='Flying to the remains of Provisional Home…';
+  flightHold(true);flight={debris:true,phase:'go',t:0,dur:9,eye,up0,C,view,wreck:w?w[0]:null,from:here(),dest:'home',win};flightRocket(flight);document.body.classList.add('flying');$('flyV').hidden=false;$('flyCap').textContent='Flying to the remains of Provisional Home…';
   try{noise(2.5,180,.6,.5,'lowpass');tone(70,140,2.4,'sawtooth',.06);}catch(e){}}
 function debrisCam(F,dt){
   if(F.phase==='go'){if(!F.path){const o0=keepOut(new V3(),R),o1={c:F.C.clone(),r:DEB.Rh*3.4};F.path=safePath(F.eye,F.view,[o0,o1,...skyBalls(F.from,'home')],o0,null);F.L=F.path.getLength();}
     F.t=Math.min(1,F.t+dt/F.dur);const k=flightK(F.t,F.L);
     const p=F.path.getPointAt(k);
-    const look=new V3(0,0,0).lerp(F.C,Math.min(1,Math.max(0,(F.t-.15)/.5)));camera.position.copy(p);camera.up.copy(F.up0);camera.lookAt(look);
-    if(F.t>=1){F.phase='hold';F.ht=0;$('flyCap').innerHTML='The remains of Provisional Home · '+(profile.alienSaved?'':rescueCan()?'the alien is still out there… ':(profile.level||0)<3?'the alien is still out there! A level 3 rocket, with room for two, could bring him back · ':'')+'<b>Press E to fly back</b>';}}
+    domeCam(F,dt,p,k);
+    if(F.t>=1){domeEnd(F);F.rk.visible=false;F.phase='hold';F.ht=0;$('flyCap').innerHTML='The remains of Provisional Home · '+(profile.alienSaved?'':rescueCan()?'the alien is still out there… ':(profile.level||0)<3?'the alien is still out there! A level 3 rocket, with room for two, could bring him back · ':'')+'<b>Press E to fly back</b>';}}
   else if(F.phase==='hold'){F.ht+=dt;const rel=F.view.clone().sub(F.C).applyAxisAngle(F.C.clone().normalize(),Math.sin(F.ht*.08)*.6),wide=F.C.clone().add(rel);
     /* after a look at the whole field, the view drifts in to the alien helper, tumbling along with the pieces, the glowing core behind it */
     let k=Math.min(1,Math.max(0,(F.ht-3)/4));k=k*k*(3-2*k);const A=DEB.alien.o.getWorldPosition(new V3()),out=A.clone().sub(F.C).normalize(),near=A.clone().addScaledVector(out,3.4).addScaledVector(F.up0,1);
@@ -207,7 +207,7 @@ function debrisCam(F,dt){
     if(F.ht>7.2&&rescueCan()){F.phase='rescue';rescueStart(F);}}
   else if(F.phase==='rescue'){if(F.R)rescueCam(F,dt);}
   else if(F.phase==='back'){F.bt+=dt;if(F.bt>.7&&!F.done){F.done=1;debrisLand(F);}}}
-function debrisLand(F){flight=null;flightHold(false);rescueClean(F);try{rengStop(.6);}catch(e){}document.body.classList.remove('flying');$('flyV').hidden=true;
+function debrisLand(F){domeEnd(F);if(F.rk)scene.remove(F.rk);flight=null;flightHold(false);rescueClean(F);try{rengStop(.6);}catch(e){}document.body.classList.remove('flying');$('flyV').hidden=true;
   let d=fp?fp.p.clone():new V3(0,1,0);if(F.wreck&&state.items[F.wreck]){rkparkMine(state);const rec=state.items[F.wreck];addObj('items',F.wreck,rec);d=new V3(...rec.p).normalize();}
   const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},200);try{lockPointer();}catch(e){}toast(F.rescued?'🎉 You brought the alien home! He\'s moved in on New Home, ready to help you build again':`Back on ${worldName(here())}`,true);}

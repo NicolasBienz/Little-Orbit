@@ -91,7 +91,7 @@ body.regen #introOut{transform:translateX(8px)}
 #friends .on{color:#5dff9a;font-size:13px}#friends p{margin:6px 0;font-size:13px;color:var(--mut)}#friends button{border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:36px;background:rgba(255,255,255,.05);color:#fff}#friends button:disabled{opacity:.45}
 #scopeV,#flyV{position:fixed;inset:0;z-index:7;pointer-events:none}#scopeV .ring{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent 0 33vmin,rgba(0,0,0,.6) 34vmin,#000 36vmin)}
 #scopeV .cap,#flyV .cap{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);color:#fff;font:600 15px system-ui;text-shadow:0 1px 3px #000;text-align:center;white-space:nowrap}
-#flyV .port{position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,transparent 0 38vmin,#c9d2da 38.4vmin,#8d99a4 41vmin,#1b1f26 42vmin)}
+#flyV.dome .port{display:none}#flyV .port{position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,transparent 0 38vmin,#c9d2da 38.4vmin,#8d99a4 41vmin,#1b1f26 42vmin)}
 #dlg{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);width:min(640px,calc(100% - 30px));z-index:15;background:#f1ede3;color:#111;border:4px solid #111;border-radius:14px;padding:14px 18px 10px;box-shadow:6px 6px 0 #111;font-family:Georgia,'Times New Roman',serif}#dlg[hidden]{display:none}
 #dlgName{font:800 15px system-ui;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}#dlgText{font-size:20px;line-height:1.35}#dlgHint{font:600 12px system-ui;color:#555;text-align:right;margin-top:6px}
 #fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20;transition:opacity .35s}
@@ -1656,6 +1656,22 @@ function rkFixedKind(){const top=rkTopKind();try{const m=profile.rkLook&&profile
 var RK_DEFU={body:{value:new THREE.Color(.93,.86,.7)},paint:{value:new THREE.Color(.78,.09,.06)}},RK_TOON=null,RK_INKM=null;
 /* the level 3 rocket: two decks. The upper deck's porthole centre (model units, same as the lower one at .56) and its floor */
 var RK_UP_Y=1.5,RK_UP_Y0=1.1,RK_UP_CEIL=1.85,RK_LAD=new THREE.Vector3(-.07,0,-.25);/* ladder: cabin-local x,z */
+/* the window is a glass bubble (12k3): a pane of radius R bulging out by H along +z, with a hole [[x,y]…] in it if it's broken */
+var DOME_H=.17;
+function domeGeo(R,H=DOME_H,hole=null,n=64,m=12){const pos=[],uv=[],ix=[],cx=hole?.01*R/.2:0,cy=hole?-.025*R/.2:0;
+  for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,dx=Math.cos(a),dy=Math.sin(a),b=cx*dx+cy*dy,out=-b+Math.sqrt(b*b-(cx*cx+cy*cy)+R*R);let inn=0;
+    if(hole)for(let k=0;k<hole.length;k++){const[px,py]=hole[k],[qx,qy]=hole[(k+1)%hole.length],ex=qx-px,ey=qy-py,D=dx*ey-dy*ex;if(Math.abs(D)<1e-9)continue;const t=((px-cx)*ey-(py-cy)*ex)/D,u=((px-cx)*dy-(py-cy)*dx)/D;if(t>0&&u>=0&&u<=1)inn=Math.max(inn,t);}
+    for(let j=0;j<=m;j++){const f=Math.sin(j/m*Math.PI/2),r=inn+(out-inn)*f,x=cx+dx*r,y=cy+dy*r;pos.push(x,y,H*Math.sqrt(Math.max(0,1-(x*x+y*y)/(R*R))));uv.push(x/(2*R)+.5,y/(2*R)+.5);if(i<n&&j<m){const q=i*(m+1)+j;ix.push(q,q+1,q+m+2,q,q+m+2,q+m+1);}}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g;}
+/* clear cartoon glass: hardly there where you look straight through it, bluer toward its edge, with a white window-shaped shine */
+function domeMat(k=1){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uK:{value:k}},vertexShader:'varying vec3 vN,vV;void main(){vec4 v=modelViewMatrix*vec4(position,1.);vV=-v.xyz;vN=normalMatrix*normal;gl_Position=projectionMatrix*v;}',
+  fragmentShader:`uniform float uK;varying vec3 vN,vV;void main(){vec3 n=normalize(vN);n*=sign(dot(n,vV)+1e-6);float f=1.-abs(dot(n,normalize(vV)));
+    float a=.10+.42*smoothstep(.35,.95,f);vec3 c=mix(vec3(.62,.86,1.),vec3(.86,.96,1.),f);
+    vec2 q=n.xy-vec2(-.42,.46);float s=smoothstep(.17,.14,length(q))*smoothstep(.10,.13,length(q-vec2(.07,-.07)));s=max(s,.7*smoothstep(.045,.03,length(n.xy-vec2(-.22,.66))));
+    gl_FragColor=vec4(mix(c,vec3(1.),s),mix(a,.9,s)*uK);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`});}
 function rkTwo(mdl){const h=mdl&&mdl.getObjectByName('Hull');if(!h)return false;if(!h.geometry.boundingBox)h.geometry.computeBoundingBox();return h.geometry.boundingBox.max.y>2;}
 /* the cartoon wooden furniture made in Blender (blender/table, blender/chair, blender/bed; blender/woodkit.py): the
    wood shares the table's hand-painted grain texture, near-white, tinted with the wood colour chosen; fabric parts get
@@ -1759,7 +1775,7 @@ loadModel('apple','apple_tree.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o
     Hull:toonRk({vertexColors:true,side:THREE.DoubleSide}),
     Dark:new THREE.MeshBasicMaterial({color:0x14100e,side:THREE.BackSide}),
     Metal:toonRk({vertexColors:true,side:THREE.DoubleSide}),
-    Glass:toonRk({color:0xaee4ff,emissive:0x16384a,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide}),
+    Glass:domeMat(),
     GlassCracked:toonRk({map:cCrack,emissive:0x0c2430,transparent:true,depthWrite:false,side:THREE.DoubleSide}),Cabin:new THREE.MeshBasicMaterial({color:0x1d2433,side:THREE.DoubleSide}),
     Wood:toonRk({vertexColors:true,map:cWood}),
     Rope:toonRk({vertexColors:true,map:cRope})};
@@ -1835,11 +1851,11 @@ uniform vec3 uRkBody,uRkPaint;`)
       const ng=new THREE.BufferGeometry();for(const[nm,at]of Object.entries(g.attributes)){const a=new at.array.constructor(keep.length*3*at.itemSize);keep.forEach((t,i)=>{for(let k=0;k<3*at.itemSize;k++)a[i*3*at.itemSize+k]=at.array[t*3*at.itemSize+k];});ng.setAttribute(nm,new THREE.BufferAttribute(a,at.itemSize,at.normalized));}
       ng.computeBoundingSphere();m.geometry=ng;};
     cut(hull,.12);cut(sc.getObjectByName('Metal'),.12);cut(sc.getObjectByName('Dark'),.2);
-    const bend=(r,off,seg=48)=>{const g=new THREE.CircleGeometry(r,seg),P=g.attributes.position;for(let k=0;k<P.count;k++){const x=P.getX(k),y=Y0+P.getY(k),R2=Rc(y)+off,a=x/R2;P.setXYZ(k,R2*Math.sin(a),y,R2*Math.cos(a));}g.computeVertexNormals();return g;};
-    const gl=wi?glass.clone():glass;gl.geometry=bend(WR,.004);if(wi){gl.name=glass.name;sc.add(gl);}
+    const bend=(r,off,seg=48,dome=false)=>{const g=dome?domeGeo(r,0):new THREE.CircleGeometry(r,seg),P=g.attributes.position;for(let k=0;k<P.count;k++){const x=P.getX(k),y=Y0+P.getY(k),R2=Rc(y)+off+(dome?DOME_H*Math.sqrt(Math.max(0,1-(x*x+(y-Y0)*(y-Y0))/(r*r))):0),a=x/R2;P.setXYZ(k,R2*Math.sin(a),y,R2*Math.cos(a));}g.computeVertexNormals();return g;};
+    const gl=wi?glass.clone():glass;gl.geometry=bend(WR,.004,48,true);if(wi){gl.name=glass.name;sc.add(gl);}
     const ring=[];for(let k=0;k<=64;k++){const a=k/64*Math.PI*2,x=Math.cos(a)*WR,y=Y0+Math.sin(a)*WR,R2=Rc(y)+.006,b=x/R2;ring.push(new V3(R2*Math.sin(b),y,R2*Math.cos(b)));}
     const rim=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring,true),96,.022,8,true),RKM.Metal);rim.name='MetalRim';rim.geometry.setAttribute('color',new THREE.Float32BufferAttribute(new Array(rim.geometry.attributes.position.count*3).fill(.62),3));sc.add(rim);
-    const back=new THREE.Mesh(bend(WR+.05,-.2),RKM.Cabin);back.name='Cabin';sc.add(back);
+    /* the dark inside: a bowl from the ring inwards (its own middle at the ring, so cabinDeep can make it deeper) */const bw=domeGeo(WR+.02,-.24);{const P=bw.attributes.position,z0=Rc(Y0);for(let k=0;k<P.count;k++){const x=P.getX(k),y=Y0+P.getY(k),R2=Rc(y)-.006,a=x/R2;P.setXYZ(k,R2*Math.sin(a),P.getY(k),R2*Math.cos(a)+P.getZ(k)-z0);}bw.computeVertexNormals();const back=new THREE.Mesh(bw,RKM.Cabin);back.name='Cabin';back.position.set(0,Y0,z0);sc.add(back);}
     const seat=new THREE.Group();seat.name='SeatG';const sm=toonRk({color:wi?0x2c78c8:0xc8462c});const s1=new THREE.Mesh(new THREE.BoxGeometry(.2,.04,.13),sm),s2=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.04),sm);
     s1.position.set(0,Y0-.13,Rc(Y0)-.17);s2.position.set(0,Y0-.03,Rc(Y0)-.25);s1.name=s2.name='Seat';seat.add(s1,s2);sc.add(seat);});}
   /* files: rocket_level_0 (the wreck), rocket_level_1 (patched with planks and rope), rocket_level_2 (good as new: also the
@@ -3634,7 +3650,7 @@ canvas.addEventListener('pointerdown',e=>{
 function keepPlacing(){hoverKey='~';updateHover();setHint();}
 canvas.addEventListener('pointermove',e=>{
   if(fp&&fp.inRocket&&!fpDrag&&!fp.tp)screenHover(e.clientX,e.clientY);
-  if(fp){if(fpDrag&&document.pointerLockElement!==canvas){if(fp.inRocket){rocketLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(scope){scopeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}fpLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;}return;}
+  if(fp){if(fpDrag&&document.pointerLockElement!==canvas){if(flight){domeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(fp.inRocket){rocketLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(scope){scopeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}fpLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;}return;}
   if(drag?.type==='resize'){pointer={x:e.clientX,y:e.clientY};aim(pointer);resizePreview();return;}
   if(drag?.type==='sofa'){pointer={x:e.clientX,y:e.clientY};aim(pointer);sofaDragMove(drag);return;}
   if(drag?.type==='winsize'){pointer={x:e.clientX,y:e.clientY};aim(pointer);winDragMove(drag);return;}
@@ -3934,42 +3950,11 @@ function glassMat(){if(GLASS_MAT)return GLASS_MAT;const S=512,c=document.createE
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
   return GLASS_MAT=new THREE.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:.08,metalness:.35,color:0xffffff});}
 function realGlass(root){const old=root.getObjectByName('GlassCracked');const hull=root.getObjectByName('Hull');if(!old||!hull)return;old.visible=false;
-  const P=hull.parent,sh=new THREE.Shape();sh.absarc(0,0,GLASS_R+.004,0,Math.PI*2,false);const hl=new THREE.Path();glassHole().forEach(([u,v],k)=>k?hl.lineTo(u,v):hl.moveTo(u,v));hl.closePath();sh.holes.push(hl);
-  const geo=new THREE.ShapeGeometry(sh,64),uv=geo.attributes.uv,ps=geo.attributes.position;for(let i=0;i<uv.count;i++){uv.setX(i,ps.getX(i)/(2*GLASS_R)+.5);uv.setY(i,ps.getY(i)/(2*GLASS_R)+.5);}
+  const P=hull.parent,geo=domeGeo(GLASS_R+.004,DOME_H,glassHole(),96,10);
   const g=new THREE.Group();g.name='GlassReal';g.position.copy(GLASS_C);const pane=new THREE.Mesh(geo,glassMat());pane.name='GlassReal';pane.renderOrder=2;g.add(pane);
   /* the broken edge catches the light */
-  const e=glassHole().map(([u,v])=>new V3(u,v,0));e.push(e[0].clone());const edge=new THREE.Line(new THREE.BufferGeometry().setFromPoints(e),new THREE.LineBasicMaterial({color:0xe8f6fb,transparent:true,opacity:.9}));edge.name='GlassReal';g.add(edge);
+  const e=glassHole().map(([u,v])=>new V3(u,v,DOME_H*Math.sqrt(1-(u*u+v*v)/(GLASS_R*GLASS_R))+.001));e.push(e[0].clone());const edge=new THREE.Line(new THREE.BufferGeometry().setFromPoints(e),new THREE.LineBasicMaterial({color:0xe8f6fb,transparent:true,opacity:.9}));edge.name='GlassReal';g.add(edge);
   P.add(g);}
-/* ---------- getting out: the porthole swings open, head first through it, stuck at the hips with arms flailing, then *pop*,
-   a tumble and a landing. The window swings shut behind you ---------- */
-function climbOutUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;
-  const HL=1.2,basis=(yb,zb)=>{const y=yb.clone().normalize(),z=zb.clone().addScaledVector(y,-zb.dot(y)).normalize(),x=new V3().crossVectors(y,z);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));};
-  const fwd=D.N.clone().addScaledVector(D.up,-D.N.dot(D.up)).normalize(),qOut=basis(D.N,D.U.clone().negate()),qStand=basis(D.up,fwd);
-  if(!D.init){D.init=1;sqzPatch(T);cabinDeep(D.mdl,true);hingeTo(D.mdl,0);}
-  let head,q=qOut,squeeze=1,st={speed:0,air:false,vy:0,swim:false},arms=null;const O=.45;
-  if(t<O){/* a push from inside and the window swings open */head=D.W.clone().addScaledVector(D.N,-.55);st={speed:0,air:false,vy:0,swim:false};if(t>.12)once('open',()=>{hingeTo(D.mdl,WIN_OPEN);OUTSND.creak(0);});}
-  else if(t<O+.35){const k=(t-O)/.35,e=k*k*(3-2*k);head=D.W.clone().addScaledVector(D.N,-.55+1.05*e);arms='ahead';once('push',()=>{OUTSND.stretch(0);OUTSND.squeak(.2,1100);});}
-  else if(t<O+1.65){const k=t-O-.35;head=D.W.clone().addScaledVector(D.N,.5+.04*Math.sin(k*11)+.02*Math.sin(k*27));
-    q=qOut.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),.3*Math.sin(k*8)));st={speed:1,air:false,vy:0,swim:true};
-    once('stuck',()=>PSND.thunk(0));/* wriggle: a rubbery squeak on every twist, two straining grunts, then a rising squeal just before the pop */
-    const w=Math.floor(k*8/Math.PI);if(k>.08&&k<.85)once('w'+w,()=>OUTSND.squeak(0,780+Math.random()*420));if(k>.15)once('g1',()=>OUTSND.grunt(0,150));if(k>.55)once('g2',()=>OUTSND.grunt(0,175));if(k>.86)once('strain',()=>OUTSND.strain(0));}
-  else if(t<O+2.35){/* pop! out it shoots, tumbling once, and lands on its feet in front of the rocket */const k=(t-O-1.65)/.7,e=k*k*(3-2*k);
-    const H0=D.W.clone().addScaledVector(D.N,.5),H1=D.S.clone().addScaledVector(D.up,HL);head=H0.lerp(H1,e).addScaledVector(D.up,Math.sin(Math.PI*k)*.8);
-    q=qOut.clone().slerp(qStand,e).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),Math.sin(Math.PI*k)*Math.PI*.6*(1-e)));st={speed:0,air:true,vy:2,swim:false};
-    once('pop',()=>{OUTSND.pop(0);OUTSND.whistle(.04);});}
-  else if(t<O+2.7){head=D.S.clone().addScaledVector(D.up,HL);q=qStand;squeeze=0;st={speed:0,air:false,vy:0,swim:false};once('land',()=>{OUTSND.boing(0);T.sqv-=3;});}
-  else if(t<O+3.25){/* turn round to look back at the rocket (the window swings shut), so the camera can slip in behind your head */const k=(t-O-2.7)/.55,e=k*k*(3-2*k);squeeze=0;
-    once('shut',()=>{hingeTo(D.mdl,0);PSND.latch(.25);});head=D.S.clone().addScaledVector(D.up,HL);q=qStand.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),Math.PI*e));st={speed:.35*Math.sin(Math.PI*k),air:false,vy:0,swim:false};}
-  else{fp.dive=null;sqzSet(0);cabinDeep(D.mdl,false);hingeTo(D.mdl,0);document.body.classList.remove('diving');fp.f.copy(fwd).negate();lockPointer();if(fp.tpAfter!=null){fp.tp=fp.tpAfter;fp.tpAfter=null;}
-    camBlendFrom(camera.position,camera.quaternion,1.1,D.S.clone().addScaledVector(D.up,1.1).addScaledVector(fp.f,6),true);return;}
-  avatar.quaternion.copy(q);const yb=new V3(0,1,0).applyQuaternion(q);avatar.position.copy(head).addScaledVector(yb,-HL);sqzSet(squeeze,D.W,D.N);
-  toonAnim(T,dt*(squeeze&&t<O+2?2.4:1),st);
-  if(arms){for(let i=0;i<2;i++)reachHand(T,i,head.clone().addScaledVector(yb,.32).addScaledVector(new V3(1,0,0).applyQuaternion(q),i?-.06:.06),1);}
-  const side=new V3().crossVectors(D.U,D.N).normalize(),fol=Math.min(1,Math.max(0,(t-O-1.65)/.8)),fe=fol*fol*(3-2*fol),
-    cp=D.W.clone().addScaledVector(D.N,2.4+1.6*fe).addScaledVector(side,1.6+1.4*fe).addScaledVector(D.U,.6+.3*fe),look=D.W.clone().addScaledVector(D.N,.9).addScaledVector(D.U,-.25).lerp(D.S.clone().addScaledVector(D.up,1),fe);
-  if(t>O+2.7){const k=Math.min(1,(t-O-2.7)/.55),e=k*k*(3-2*k);
-    cp.lerp(D.S.clone().addScaledVector(D.up,1.75).addScaledVector(fwd,2.3).addScaledVector(side,.5),e);look.lerp(D.S.clone().addScaledVector(D.up,1.2).addScaledVector(fwd,-4),e);}
-  D.cp=D.cp?D.cp.lerp(cp,Math.min(1,dt*(t>O+2.7?6:3))):camera.position.clone().lerp(cp,.15);camera.position.copy(D.cp);camera.up.copy(D.U);camera.lookAt(look);}
 /* ---------- getting in: a running dive, head first through the hole in the porthole... and stuck, legs kicking, then *plop* ---------- */
 function enterRocket(opt={}){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R0.o.getObjectByName('Hull')?.parent;if(!mdl)return toast('The rocket is still loading');
   if(!TOON.tpl||fp.dive)return opt.then?opt.then():enterRocketNow();
@@ -3977,42 +3962,7 @@ function enterRocket(opt={}){const R0=rocketObj();if(!R0?.o||!fp)return;const md
   mdl.updateMatrixWorld(true);const W=mdl.localToWorld(GLASS_C.clone()),N=mdl.localToWorld(GLASS_C.clone().add(new V3(0,0,1))).sub(W).normalize(),U=mdl.localToWorld(new V3(0,1,0)).sub(mdl.localToWorld(new V3())).normalize();
   const S=fp.p.clone().multiplyScalar(R+fp.y),up=fp.up?fp.up.clone():fp.p.clone();
   fp.dive={t:0,W,N,U,S,up,ph:0,snd:{},fast:!!opt.fast,then:opt.then,mdl};document.body.classList.add('diving');}
-function diveUpdate(dt){const D=fp.dive;if(D.out)return climbOutUpdate(dt);dt*=D.fast?1.8:1;const t=(D.t+=dt),T=TOON.av,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;
-  const HL=1.2,basis=(yb,zb)=>{const y=yb.clone().normalize(),z=zb.clone().addScaledVector(y,-zb.dot(y)).normalize(),x=new V3().crossVectors(y,z);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));};
-  const side=new V3().crossVectors(D.U,D.N).normalize();
-  if(!D.init){D.init=1;sqzPatch(T);cabinDeep(D.mdl,true);
-    /* where you stand to open it: just in front of the window, a little to the knob's side so the swinging pane misses you */
-    let sw=D.W.clone().addScaledVector(D.N,.62).addScaledVector(side,-.14).normalize();if(waterDist(sw)<.2)sw=D.S.clone().normalize();
-    D.Sw=sw.clone().multiplyScalar(R+Math.max(groundH(sw),-.35));D.upW=sw.clone();D.walk=Math.min(1.4,Math.max(.25,D.S.distanceTo(D.Sw)/2.4));}
-  const toW=D.W.clone().sub(D.Sw),fwdW=toW.clone().addScaledVector(D.upW,-toW.dot(D.upW)).normalize();
-  const qStand=basis(D.upW,fwdW),qDive=basis(D.N.clone().negate(),D.U.clone().negate()),A=D.walk,B=A+.95,C=B+.6,E=C+.2,F=E+1.25,G=F+.45;
-  let head,q=qStand,squeeze=0,st={speed:0,air:false,vy:0,swim:false},hand=null,arms=null;
-  if(t<A){/* walk up to the window */const k=t/A,e=k*k*(3-2*k);const toS=D.Sw.clone().sub(D.S),f0=toS.lengthSq()>1e-4?toS.addScaledVector(D.upW,-toS.dot(D.upW)).normalize():fwdW;
-    head=D.S.clone().lerp(D.Sw,e).addScaledVector(D.upW,HL);q=basis(D.upW,f0.clone().lerp(fwdW,e*e));st={speed:A>.3?.8*Math.sin(Math.PI*k):0,air:false,vy:0,swim:false};}
-  else if(t<B){/* reach up, grab the knob and pull the window open */const k=(t-A)/.95;head=D.Sw.clone().addScaledVector(D.upW,HL);
-    const lean=k>.3&&k<.75?Math.sin((k-.3)/.45*Math.PI)*.18:0;q=qStand.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),-lean));
-    if(k>.3)once('open',()=>hingeTo(D.mdl,WIN_OPEN));hand={k:k<.3?k/.3:k<.7?1:Math.max(0,1-(k-.7)/.3)};}
-  else if(t<C){/* the leap: a hop from the window's foot, turning head first, arms out ahead */const k=(t-B)/.6,e=k*k*(3-2*k);
-    const H0=D.Sw.clone().addScaledVector(D.upW,HL),H1=D.W.clone().addScaledVector(D.N,.05);head=H0.lerp(H1,e).addScaledVector(D.upW,Math.sin(Math.PI*k)*.45);
-    q=qStand.clone().slerp(qDive,Math.min(1,e*1.3));st={speed:0,air:true,vy:2,swim:false};squeeze=1;arms=Math.min(1,k*2);
-    if(k<.25)T.sqv-=dt*40;once('whee',()=>PSND.whoosh(0,true));}
-  else if(t<E){/* in goes the head, shoulders squashing to fit the hole */const k=(t-C)/.2;head=D.W.clone().addScaledVector(D.N,.05-.62*k);q=qDive;squeeze=1;arms=1;st={speed:0,air:true,vy:0,swim:false};}
-  else if(t<F){/* stuck! the hips won't go, legs kicking out of the window */const k=t-E;squeeze=1;
-    const tug=.05*Math.sin(k*9)+.03*Math.sin(k*23);head=D.W.clone().addScaledVector(D.N,-.57-tug);
-    q=qDive.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),.3*Math.sin(k*7)));
-    st={speed:1,air:false,vy:0,swim:false};once('thunk',()=>{PSND.thunk(0);PSND.squelch(.08,.8);});
-    if(k>.25&&k<1.1)once('g'+Math.floor(k*3),()=>{PSND.squelch(0,.7+Math.random()*.5);PSND.rub(.05);});}
-  else if(t<G){/* plop! the rest slides in after; the window swings shut behind */const k=(t-F)/.45,e=k*k;head=D.W.clone().addScaledVector(D.N,-.57-e*1.9);q=qDive;squeeze=1;st={speed:1,air:false,vy:0,swim:false};
-    once('pop',()=>PSND.suck(0));}
-  else{fp.dive=null;sqzSet(0);cabinDeep(D.mdl,false);hingeTo(D.mdl,0);document.body.classList.remove('diving');avatar.visible=false;if(D.then)D.then();else enterRocketNow();return;}
-  avatar.quaternion.copy(q);const yb=new V3(0,1,0).applyQuaternion(q);avatar.position.copy(head).addScaledVector(yb,-HL);sqzSet(squeeze,D.W,D.N);
-  toonAnim(T,dt*(t>E&&t<G?2.6:1),st);
-  if(hand)reachHand(T,1,knobWorld(D.mdl),hand.k);
-  if(arms){const xr=new V3(1,0,0).applyQuaternion(q);for(let i=0;i<2;i++)reachHand(T,i,head.clone().addScaledVector(yb,.3).addScaledVector(xr,i?-.07:.07),arms);}
-  if(t>F){/* once the feet are past the frame nothing is left outside to see */const feet=avatar.position.clone().sub(D.W).dot(D.N);avatar.visible=feet>-.05;}
-  /* the camera watches from outside, off to one side, far enough back to see you walk up */
-  const cp=D.W.clone().addScaledVector(D.N,2.5).addScaledVector(side,2.1).addScaledVector(D.U,.75),look=D.W.clone().addScaledVector(D.N,.55).addScaledVector(D.U,-.15);
-  D.cp=D.cp?D.cp.lerp(cp,Math.min(1,dt*3)):cp;camera.position.copy(D.cp);camera.up.copy(D.U);camera.lookAt(look);}
+/* how it looks, frame by frame: diveUpdate and climbOutUpdate in 12s6 */
 let rkDest=null;
 /* ---------- the engine: a little box on the cabin floor. Inside, a round, goggled bird in a running wheel.
    The box stays shut until you feed the engine; then the hatch drops open, it eats, and it runs the rocket into space ---------- */
@@ -4280,15 +4230,13 @@ function mountCabin(mdl,opt={}){unmountCabin();RI.mdl=mdl;RI.two=rkTwo(mdl)||rkT
   if(!RI.hemi){RI.hemi=new THREE.HemisphereLight(0xfff6e6,0x9a88a8,2.1);RI.key=new THREE.DirectionalLight(0xffe9c8,1.6);RI.mroot.add(RI.hemi);RI.root.add(RI.key,RI.key.target);RI.key.position.set(.4,3,.8);RI.key.target.position.set(0,0,0);}
   Object.assign(RI,{deck:0,seat:null,tr:null,dest:null,tgt:null,bob:0,mv:0,x:-.62,z:-.85,on:true,last:performance.now()});RI_CHINK.uC.value.setRGB(.012,.010,.018);RI_CHINK.uW.value=1;
   /* you, behind the porthole: only shown when the camera is outside, so your face peers out of the window */
-  const g=new THREE.Group();if(TOON.tpl){const me=newToon();me.root.scale.setScalar(.38);me.root.position.set(0,.10,.16);g.add(me.root);me.root.visible=false;CAB.me=me;}mdl.add(g);CAB.g=g;riPlace(mdl);}
+  const g=new THREE.Group();if(TOON.tpl){const me=newToon();me.root.scale.setScalar(.38);me.root.position.set(.02,.17,.35);me.root.rotation.x=.3;g.add(me.root);me.root.visible=false;CAB.me=me;}mdl.add(g);CAB.g=g;riPlace(mdl);}
 function unmountCabin(){document.body.classList.remove('rkout');RI.on=false;RI.tr=null;RI.dest=null;RI.seat=null;if(CAB.g){CAB.g.parent?.remove(CAB.g);CAB.g=null;CAB.me=null;}riFxClear();}
 /* the porthole's glass: a faint sheen, or cracked with a hole in it on the crashed ship (07's glassMat) */
 function riGlass(){const K=.6/GLASS_R,flat=m=>new THREE.MeshBasicMaterial({map:m.map,transparent:true,depthWrite:false,side:THREE.DoubleSide});RI.glassB=flat(glassMat());
   const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,256,256);g.addColorStop(.14,'rgba(255,255,255,0)');g.addColorStop(.24,'rgba(255,255,255,.30)');g.addColorStop(.30,'rgba(255,255,255,.05)');g.addColorStop(.36,'rgba(255,255,255,.16)');g.addColorStop(.42,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,256,256);x.fillStyle='rgba(170,220,235,.07)';x.fillRect(0,0,256,256);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;RI.glassF=flat({map:t});
-  const uvs=geo=>{const uv=geo.attributes.uv,ps=geo.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,ps.getX(i)/1.2+.5,ps.getY(i)/1.2+.5);return geo;};
-  const sh=new THREE.Shape();sh.absarc(0,0,.6,0,Math.PI*2,false);const hl=new THREE.Path();glassHole().forEach(([u,v],k)=>k?hl.lineTo(u*K,v*K):hl.moveTo(u*K,v*K));hl.closePath();const s2=new THREE.Shape();s2.absarc(0,0,.6,0,Math.PI*2,false);s2.holes.push(hl);
-  RI.gF=uvs(new THREE.ShapeGeometry(sh,40));RI.gB=uvs(new THREE.ShapeGeometry(s2,40));RI.pane=new THREE.Mesh(RI.gF,RI.glassF);RI.pane.position.set(0,RI_WIN.y,RI_WIN.z+.03);RI.pane.renderOrder=5;RI.pane.raycast=()=>{};RI.root.add(RI.pane);
+  RI.gF=domeGeo(.6,DOME_H*K);RI.gB=domeGeo(.6,DOME_H*K,glassHole().map(([u,v])=>[u*K,v*K]),96,10);RI.pane=new THREE.Mesh(RI.gF,RI.glassF);RI.pane.position.set(0,RI_WIN.y,RI_WIN.z+.03);RI.pane.renderOrder=5;RI.pane.raycast=()=>{};RI.root.add(RI.pane);
   const p2=new THREE.Mesh(RI.gF,RI.glassF);p2.position.set(0,RI_UPY+1.9,RI_WIN.z+.03);p2.renderOrder=5;p2.raycast=()=>{};RI.pane2=p2;RI.root.add(p2);}
 /* drawn after the world's own frame: the hull is hidden, so the picture already there shows through the window hole */
 function riPass(){if(!RI.on||!RI.mdl||(rkInside&&rkInside.out)||!RI.low)return;const n=camera.near,ac=renderer.autoClear,tm=renderer.toneMapping;
@@ -4297,7 +4245,7 @@ function riPass(){if(!RI.on||!RI.mdl||(rkInside&&rkInside.out)||!RI.low)return;c
 /* ---- every frame: the light, the dials, the fan, the dice, blinking lights, sparks and steam on the crashed ship ---- */
 const _riC=new THREE.Color(),_riQ=new THREE.Quaternion();
 function cabinUpdate(m){const now=performance.now(),dt=Math.min(.05,(now-RI.last)/1000);RI.last=now;RI.t+=dt;const t=RI.t,P=RI.P;riPlace(m);
-  {const out=!!(rkInside&&rkInside.out);if(CAB.me){CAB.me.root.visible=out;if(out)toonAnim(CAB.me,dt,{speed:0,air:false,vy:0,swim:false});}document.body.classList.toggle('rkout',out);if(out)return;}
+  {const out=!!(rkInside&&rkInside.out);if(CAB.me){CAB.me.root.visible=out;if(out){const s=m.getObjectByName('SeatG');if(s)s.visible=false;}if(out)toonAnim(CAB.me,dt,{speed:0,air:false,vy:0,swim:false});}document.body.classList.toggle('rkout',out);if(out)return;}
   /* the window's light: the sky's colour, and the sun when it stands in front of the porthole */
   const day=typeof LIT!=='undefined'&&LIT.dayK!=null?LIT.dayK:1;RI_U.uWinC.value.copy(scene.background).lerp(_riC.setRGB(1,1,1),.35).multiplyScalar(.18+.62*day);
   RI_U.uSun.value.copy(sunDir).transformDirection(_riM.copy(RI.root.matrixWorld).invert());RI_U.uSunC.value.setRGB(.62,.50,.28).multiplyScalar(day);RI_U.uWin.value.y=(RI.deck?RI_UPY+1.9:RI_WIN.y);RI_U.uEye.value.copy(RI.eye);
@@ -5832,7 +5780,7 @@ function lookDelta(e){const dx=e.movementX||0,dy=e.movementY||0,m=Math.hypot(dx,
   if(m>150&&m>mAvg*6+60&&mOdd<2){mOdd++;return null;}
   mOdd=0;mAvg=mAvg*.75+m*.25;return[dx,dy];}
 document.addEventListener('pointerlockchange',()=>{mFresh=true;mAvg=0;mOdd=0;});
-document.addEventListener('mousemove',e=>{if(fp&&!$('inv').hidden)return;if(document.pointerLockElement!==canvas)return;const D=lookDelta(e);if(!D)return;e={movementX:D[0],movementY:D[1]};if(fp&&fp.inRocket&&document.pointerLockElement===canvas){rocketLook(e.movementX,e.movementY);return;}if(scope&&document.pointerLockElement===canvas){scopeLook(e.movementX,e.movementY);return;}if(fp&&document.pointerLockElement===canvas)fpLook(e.movementX,e.movementY);});
+document.addEventListener('mousemove',e=>{if(fp&&!$('inv').hidden)return;if(document.pointerLockElement!==canvas)return;const D=lookDelta(e);if(!D)return;e={movementX:D[0],movementY:D[1]};if(flight){domeLook(e.movementX,e.movementY);return;}if(fp&&fp.inRocket&&document.pointerLockElement===canvas){rocketLook(e.movementX,e.movementY);return;}if(scope&&document.pointerLockElement===canvas){scopeLook(e.movementX,e.movementY);return;}if(fp&&document.pointerLockElement===canvas)fpLook(e.movementX,e.movementY);});
 document.addEventListener('pointerlockchange',()=>{if(fp&&document.pointerLockElement!==canvas)setTimeout(()=>{if(fp&&!document.pointerLockElement&&!LOTCAM.on&&$('inv').hidden&&(!$('swissKit')||$('swissKit').hidden)&&$('diary').hidden&&$('pins').hidden&&$('craft').hidden&&$('rocket').hidden&&$('rinv').hidden&&$('menuWrap').hidden&&!fp.inRocket&&!scope&&!flight&&!ALS&&$('friends').hidden&&(!$('skills')||$('skills').hidden))openMenu();},60);});
 $('bWalk').onclick=()=>enterFP();$('bEdit').onclick=()=>{if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and press E');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store')return toast(`You're visiting ${worldName(here())} · you can only build at home`);exitFP();};
 
@@ -7285,7 +7233,7 @@ function boomStep(F,dt){const B=F.boom;B.t+=dt;const t=B.t,Rp=R;
   const out=B.p0.clone().normalize(),far=out.clone().multiplyScalar(Rp*4.6+8),k=Math.min(1,t/2.2),e=k*k*(3-2*k);
   const cp=B.p0.clone().lerp(far,e),shake=t>2.6&&t<4.6?(4.6-t)*.06*Rp/10:t<2.6&&t>1?.012*(t-1)*Rp/10:0;
   camera.position.copy(cp).add(new V3((Math.random()-.5)*shake,(Math.random()-.5)*shake,(Math.random()-.5)*shake));camera.up.copy(B.up);camera.lookAt(0,0,0);
-  if(F.rk)F.rk.visible=false;$('flyV').hidden=false;
+  domeEnd(F);if(F.rk)F.rk.visible=false;$('flyV').hidden=false;
   /* 1.0-2.8: it trembles and glows hot through its cracks */
   if(t>1&&!B.glow){B.glow=new THREE.Mesh(new THREE.SphereGeometry(Rp*1.02,48,32),new THREE.MeshBasicMaterial({color:0xff5a1a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));BOOM.g.add(B.glow);
     try{noise(1.8,120,.6,.35,'lowpass');tone(50,35,1.8,'sawtooth',.08);}catch(e){}$('flyCap').textContent='Provisional Home is breaking apart…';}
@@ -7417,17 +7365,17 @@ function debrisTick(dt){let away=false;try{away=here()!=='home';}catch(e){}const
     const U=A.o.userData;if(U.arm)U.arm.rotation.x=-1.6+Math.sin(DEB.t*5)*.6;if(U.armL)U.armL.rotation.x=.4*Math.sin(DEB.t*2.3);if(U.shadow)U.shadow.visible=false;}}
 /* flying over to the debris: up and out to a spot beside it, then a slow circle round it. E takes you back down */
 function startDebrisFlight(){if(!rkInside)return;const eye=camera.position.clone(),up0=eye.clone().normalize();if(!DEB.g)debrisBuild();
-  const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');exitRocketQuiet();if(w)removeObj('items',w[0]);
+  const w=Object.entries(state.items).find(([,x])=>x.type==='wreck'),win=domeFrom();exitRocketQuiet();if(w)removeObj('items',w[0]);
   const C=posOf('home').clone(),side=new V3().crossVectors(C,new V3(0,1,0)).normalize();if(side.lengthSq()<1e-6)side.set(1,0,0);
   const view=C.clone().addScaledVector(C.clone().normalize(),-DEB.Rh*3.6).addScaledVector(side,DEB.Rh*1.2);
-  flightHold(true);flight={debris:true,phase:'go',t:0,dur:9,eye,up0,C,view,wreck:w?w[0]:null,from:here(),dest:'home'};document.body.classList.add('flying');$('flyV').hidden=false;$('flyCap').textContent='Flying to the remains of Provisional Home…';
+  flightHold(true);flight={debris:true,phase:'go',t:0,dur:9,eye,up0,C,view,wreck:w?w[0]:null,from:here(),dest:'home',win};flightRocket(flight);document.body.classList.add('flying');$('flyV').hidden=false;$('flyCap').textContent='Flying to the remains of Provisional Home…';
   try{noise(2.5,180,.6,.5,'lowpass');tone(70,140,2.4,'sawtooth',.06);}catch(e){}}
 function debrisCam(F,dt){
   if(F.phase==='go'){if(!F.path){const o0=keepOut(new V3(),R),o1={c:F.C.clone(),r:DEB.Rh*3.4};F.path=safePath(F.eye,F.view,[o0,o1,...skyBalls(F.from,'home')],o0,null);F.L=F.path.getLength();}
     F.t=Math.min(1,F.t+dt/F.dur);const k=flightK(F.t,F.L);
     const p=F.path.getPointAt(k);
-    const look=new V3(0,0,0).lerp(F.C,Math.min(1,Math.max(0,(F.t-.15)/.5)));camera.position.copy(p);camera.up.copy(F.up0);camera.lookAt(look);
-    if(F.t>=1){F.phase='hold';F.ht=0;$('flyCap').innerHTML='The remains of Provisional Home · '+(profile.alienSaved?'':rescueCan()?'the alien is still out there… ':(profile.level||0)<3?'the alien is still out there! A level 3 rocket, with room for two, could bring him back · ':'')+'<b>Press E to fly back</b>';}}
+    domeCam(F,dt,p,k);
+    if(F.t>=1){domeEnd(F);F.rk.visible=false;F.phase='hold';F.ht=0;$('flyCap').innerHTML='The remains of Provisional Home · '+(profile.alienSaved?'':rescueCan()?'the alien is still out there… ':(profile.level||0)<3?'the alien is still out there! A level 3 rocket, with room for two, could bring him back · ':'')+'<b>Press E to fly back</b>';}}
   else if(F.phase==='hold'){F.ht+=dt;const rel=F.view.clone().sub(F.C).applyAxisAngle(F.C.clone().normalize(),Math.sin(F.ht*.08)*.6),wide=F.C.clone().add(rel);
     /* after a look at the whole field, the view drifts in to the alien helper, tumbling along with the pieces, the glowing core behind it */
     let k=Math.min(1,Math.max(0,(F.ht-3)/4));k=k*k*(3-2*k);const A=DEB.alien.o.getWorldPosition(new V3()),out=A.clone().sub(F.C).normalize(),near=A.clone().addScaledVector(out,3.4).addScaledVector(F.up0,1);
@@ -7435,7 +7383,7 @@ function debrisCam(F,dt){
     if(F.ht>7.2&&rescueCan()){F.phase='rescue';rescueStart(F);}}
   else if(F.phase==='rescue'){if(F.R)rescueCam(F,dt);}
   else if(F.phase==='back'){F.bt+=dt;if(F.bt>.7&&!F.done){F.done=1;debrisLand(F);}}}
-function debrisLand(F){flight=null;flightHold(false);rescueClean(F);try{rengStop(.6);}catch(e){}document.body.classList.remove('flying');$('flyV').hidden=true;
+function debrisLand(F){domeEnd(F);if(F.rk)scene.remove(F.rk);flight=null;flightHold(false);rescueClean(F);try{rengStop(.6);}catch(e){}document.body.classList.remove('flying');$('flyV').hidden=true;
   let d=fp?fp.p.clone():new V3(0,1,0);if(F.wreck&&state.items[F.wreck]){rkparkMine(state);const rec=state.items[F.wreck];addObj('items',F.wreck,rec);d=new V3(...rec.p).normalize();}
   const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},200);try{lockPointer();}catch(e){}toast(F.rescued?'🎉 You brought the alien home! He\'s moved in on New Home, ready to help you build again':`Back on ${worldName(here())}`,true);}
@@ -7512,7 +7460,7 @@ function rkHinge(mdl){if(mdl.userData.hinge)return mdl.userData.hinge;
   const rim=mdl.getObjectByName('MetalRim'),mat=rim?rim.material:new THREE.MeshStandardMaterial({color:0x9aa3ac,metalness:.6,roughness:.35});
   /* the hinge knuckles on the frame, and a knob on the far side of the pane */
   for(const dy of[-.11,.11]){const k=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,.06,10),mat);k.name='WinBit';k.position.set(H.x+.01,WIN_Y+dy,H.z+.01);mdl.add(k);}
-  const kx=-.16,ka=kx/Rz,knob=new THREE.Mesh(new THREE.SphereGeometry(.022,12,8),mat);knob.name='WinBit';knob.position.set(Rz*Math.sin(ka)+.0,WIN_Y-.02,Rz*Math.cos(ka)+.03).sub(H);piv.add(knob);
+  const kx=-.16,ka=kx/Rz,knob=new THREE.Mesh(new THREE.SphereGeometry(.022,12,8),mat);knob.name='WinBit';knob.position.set(Rz*Math.sin(ka)+.0,WIN_Y-.02,Rz*Math.cos(ka)+DOME_H*.6+.012).sub(H);piv.add(knob);
   return mdl.userData.hinge={piv,knob,H};}
 function hingeTo(mdl,tg){if(!mdl)return;rkHinge(mdl);if(HINGE.mdl!==mdl){HINGE.mdl=mdl;HINGE.a=mdl.userData.hinge.piv.rotation.y;HINGE.v=0;}
   if(tg>HINGE.tg+.01)try{tone(330,190,.35,'sawtooth',.025);noise(.25,900,3,.05,'bandpass');}catch(e){}/* a rusty creak */
@@ -7524,24 +7472,27 @@ function hingeTick(dt){const M=HINGE.mdl;if(!M)return;const P=M.userData.hinge;i
   P.piv.rotation.y=HINGE.a;}
 const knobWorld=mdl=>{const P=rkHinge(mdl);mdl.updateMatrixWorld(true);return P.knob.getWorldPosition(new V3());};
 /* the dark backing disc behind the glass sits close to it; while you climb through, it moves further back so there's room */
-function cabinDeep(mdl,on){const c=mdl&&mdl.getObjectByName('Cabin');if(!c)return;const s=on?1.75:1;c.scale.set(s,s,1);c.position.set(0,on?WIN_Y*(1-s):0,on?-.4:0);}
+function cabinDeep(mdl,on){const c=mdl&&mdl.getObjectByName('Cabin');if(!c)return;c.scale.z=on?2.4:1;{const s=mdl.getObjectByName('SeatG');if(s)s.visible=!on;}}
 
-/* ---------- squeezing through: a cartoon squash done on the character's vertices. Anything near the window's plane is
-   pinched toward the middle of the opening (never wider than the hole), the part that has gone in piles up inside like an
-   accordion instead of poking out the back of the rocket, and the part still outside springs back to its full size ---------- */
-const SQZ={uSqOn:{value:0},uSqW:{value:new V3()},uSqN:{value:new V3(0,0,1)},uSqR:{value:GLASS_R*.82},uSqK:{value:.42},uSqD:{value:.45}};
-const SQZ_GLSL=`if(uSqOn>0.){vec4 wp=modelMatrix*vec4(transformed,1.);vec3 q=wp.xyz-uSqW;float d=dot(q,uSqN);vec3 l=q-d*uSqN;
-  float f=(1.-smoothstep(.03,.45,d))*uSqOn;l*=mix(1.,uSqK,f);
-  float L=length(l),lim=mix(1e3,uSqR,(1.-smoothstep(0.,.12,abs(d)))*uSqOn);if(L>lim)l*=lim/L;
-  if(d<0.)d=mix(d,-uSqD*(1.-exp(d/uSqD)),uSqOn);
-  wp.xyz=uSqW+l+d*uSqN;transformed=(inverse(modelMatrix)*wp).xyz;}
+/* ---------- squeezing through: a cartoon squash done on the character's vertices, in the window's own frame (uSqN out of the window, uSqS
+   sideways, uSqU up; d = how far out). Going through, he is never wider than the hole; just outside it he bulges against the ring; what's
+   inside is folded up like an accordion and kept inside the hull (uSqH: the hull is a round tube), so nothing can poke out of the rocket.
+   What's outside wriggles in a wave running along him (uSqA: sideways, up and down, phase). uSqX: his arms stay out of all this (braced on the hull) ---------- */
+const SQZ={uSqOn:{value:0},uSqW:{value:new V3()},uSqN:{value:new V3(0,0,1)},uSqS:{value:new V3(1,0,0)},uSqU:{value:new V3(0,1,0)},uSqR:{value:GLASS_R*.84},uSqH:{value:.42},uSqG:{value:0},uSqX:{value:0},uSqA:{value:new V3()}};
+const SQZ_GLSL=`if(uSqOn>0.){vec4 wp=modelMatrix*vec4(transformed,1.);vec3 q=wp.xyz-uSqW;float d=dot(q,uSqN);vec2 l=vec2(dot(q,uSqS),dot(q,uSqU));float k=uSqOn*(1.-uSqX*SQZ_ARM);
+  float sc=uSqH/.42,g=smoothstep(.02,.55,d);l+=vec2(uSqA.x*sin(uSqA.z-d*5.),uSqA.y*sin(uSqA.z*1.31+1.-d*4.3))*g*k;
+  l*=1.+uSqG*k*smoothstep(.0,.07,d)*(1.-smoothstep(.10,.34,d))*(1.-smoothstep(.19,.28,length(l)));
+  float L=length(l),lim=d>0.?mix(uSqR,.9,smoothstep(0.,.20*sc,d)):mix(uSqR,.34*sc,smoothstep(0.,.22*sc,-d)),L2=L<lim*.7?L:lim*(1.-.3*exp(-(L-lim*.7)/(lim*.3)));l*=mix(1.,L2/max(L,1e-4),k);
+  if(d<0.){d=mix(d,-.52*sc*(1.-exp(d/(.52*sc))),k);float h=uSqH-.03*sc,c=h+.02*sc+d,w=max(uSqR,sqrt(max(0.,h*h-c*c)));l.x=mix(l.x,clamp(l.x,-w,w),k);}
+  wp.xyz=uSqW+l.x*uSqS+l.y*uSqU+d*uSqN;transformed=(inverse(modelMatrix)*wp).xyz;}
 `;
 function sqzPatch(T){if(!T)return;T.root.traverse(o=>{if(!o.isMesh||!o.material)return;const m0=o.material;if(m0.userData.sqz)return;
   const ob=m0.onBeforeCompile,ck=m0.customProgramCacheKey,m=m0.clone();m.userData.sqz=1;
   m.onBeforeCompile=(sh,r)=>{if(ob&&ob!==THREE.Material.prototype.onBeforeCompile)ob.call(m0,sh,r);Object.assign(sh.uniforms,SQZ);
-    sh.vertexShader='uniform float uSqOn,uSqR,uSqK,uSqD;uniform vec3 uSqW,uSqN;\n'+sh.vertexShader.replace('#include <project_vertex>',SQZ_GLSL+'#include <project_vertex>');};
-  m.customProgramCacheKey=()=>(ck?ck.call(m0):'')+'|sqz';o.material=m;});}
-function sqzSet(on,W,N){SQZ.uSqOn.value=on;if(W)SQZ.uSqW.value.copy(W);if(N)SQZ.uSqN.value.copy(N);}
+    const little=sh.vertexShader.includes('attribute float aPart');
+    sh.vertexShader='uniform float uSqOn,uSqR,uSqH,uSqG,uSqX;uniform vec3 uSqW,uSqN,uSqS,uSqU,uSqA;\n'+sh.vertexShader.replace('#include <project_vertex>',(little?'float sqArm=max(step(2.5,aPart)*step(aPart,6.5),step(abs(aPart),.5)*smoothstep(-.10,-.15,-abs(position.x+.0255)+.0)*smoothstep(.62,.56,position.y)*smoothstep(.2,.26,position.y));\n':'')+SQZ_GLSL.replace('SQZ_ARM',little?'sqArm':'0.')+'#include <project_vertex>');};
+  m.customProgramCacheKey=()=>(ck?ck.call(m0):'')+'|sqz2';o.material=m;});}
+function sqzSet(on,W,N,U){SQZ.uSqOn.value=on;if(W)SQZ.uSqW.value.copy(W);if(N)SQZ.uSqN.value.copy(N);if(U){SQZ.uSqU.value.copy(U).addScaledVector(N,-U.dot(N)).normalize();SQZ.uSqS.value.crossVectors(SQZ.uSqU.value,N).normalize();}}
 /* a hand reaching for a point in the world: the glove goes there, the arm hose bends to follow */
 function reachHand(T,i,pt,k=1){const sx=i?-1:1;T.root.updateMatrixWorld(true);const inv=T.root.matrixWorld.clone().invert();
   const sho=new V3(sx*.2,.33,0).applyMatrix4(T.body.matrixWorld).applyMatrix4(inv),to=pt.clone().applyMatrix4(inv),hand=T.gl[i].position.clone().lerp(to,k);
@@ -7702,6 +7653,56 @@ function rkcClick(e){if(!RKC.g)return;const cv=$('rkcCv'),r=cv.getBoundingClient
   if(!RKC.stk)return;const h=hits.find(q=>q.object.name&&q.object.name.startsWith('Hull'));if(!h)return;const mdl=RKC.g.children[0];const p=mdl.worldToLocal(h.point.clone());
   if(L.st.length>=RK_STK_MAX)return toast(`${RK_STK_MAX} stickers at most · click one to peel it off first`);L.st.push({k:RKC.stk,a:+Math.atan2(p.x,p.z).toFixed(3),y:+p.y.toFixed(3),s:RKC.ss});try{sample('shimmer-short-soft',{g:.5});}catch(err){}rkcUI();rkcBuild();}
 function rkcSave(quiet){const L=RKC.L||{};for(const k of Object.keys(L))if(L[k]==null||L[k]==='classic'||(k==='fin'&&L[k]==='matte')||(Array.isArray(L[k])&&!L[k].length))delete L[k];profile.rkLook=L;saveProfile();rkLookRefit();if(!quiet)toast('Your rocket has its new look',true);}
+/* ---------- flying with your head in the window's bubble ----------
+   The rocket's window is a glass half sphere (domeGeo, domeMat in 02). When you launch from the chair the cockpit stays round you for a
+   moment while you lean forward, your head goes through the window ring into the bubble, and you turn to face the way you're flying: the
+   nose of your own rocket below, the glass round you. Move the mouse to look ahead, up, to the sides and behind (domeLook).
+   Used by every flight (flightCam in 14, debrisCam in 12h): flightRocket builds the rocket, domeCam flies it and the camera, domeEnd
+   puts the camera back. P shows it from outside, with your head in the bubble */
+var DOME_EYE=new V3(0,.565,GLASS_C.z+.088),DOME_TILT=.10,DOME_NOSE=.25;
+/* where the camera and the window are now, before you leave the parked rocket: the flight starts from exactly there */
+function domeFrom(){const m=rkInside&&rkInside.mdl;if(!m)return null;m.updateMatrixWorld(true);const N=m.localToWorld(new V3(0,0,1)).sub(m.localToWorld(new V3())).normalize(),U=m.localToWorld(new V3(0,1,0)).sub(m.localToWorld(new V3())),s=U.length();
+  return{N,U:U.normalize(),s,q:camera.quaternion.clone(),pos:camera.position.clone(),e:m.worldToLocal(camera.position.clone()),seat:RI.on&&!fp.tp};}
+function flightRocket(F){const rk=new THREE.Group(),rm=myRocket(),W=F.win;if(W)rm.scale.setScalar(W.s);rk.add(rm);
+  const mk=(r,h,c,o)=>{const f=new THREE.Mesh(new THREE.ConeGeometry(r,h,12),new THREE.MeshBasicMaterial({color:c,transparent:o<1,opacity:o}));f.rotation.x=Math.PI;rk.add(f);return f;},f1=mk(.22,.9,0xffa23a,.85),f2=mk(.12,.55,0xfff2a0,1);f1.position.y=-.45;f2.position.y=-.3;rk.userData.fl=[f1,f2];
+  /* the glass as you see it from inside, and you, from outside */
+  const gl=new THREE.Mesh(domeGeo(GLASS_R),domeMat(.3));gl.position.copy(GLASS_C);gl.renderOrder=6;gl.raycast=()=>{};rm.add(gl);
+  let me=null;if(TOON.tpl){me=newToon();me.root.scale.setScalar(.38);me.root.position.set(.02,.17,.35);rm.add(me.root);}
+  scene.add(rk);F.rk=rk;const X=F.dome={rm,gl,me,T:0,yaw:0,pit:DOME_TILT,vy:0,vp:DOME_TILT,q:null,fw:W?W.N.clone():null,room:false,off:null};
+  X.off=(W?W.e.clone():DOME_EYE.clone()).multiplyScalar(W?W.s:1);
+  /* the room stays until your head is out in the bubble */
+  if(W&&W.seat&&RI.low)try{mountCabin(rm);mountScreen(rm);renderCock();X.room=true;}catch(e){console.warn(e);}}
+function domeRoomOff(X){if(!X.room)return;X.room=false;unmountScreen();unmountCabin();}
+function domeEnd(F){const X=F.dome;$('flyV').classList.remove('dome');if(!X||X.end)return;X.end=1;domeRoomOff(X);camera.near=.1;camera.fov=50;camera.updateProjectionMatrix();}
+function domeLook(dx,dy){const X=flight&&flight.dome;if(!X||X.end)return;X.man=1;const s=.0028*(SET.sens||100)/100;X.yaw-=dx*s;X.pit=Math.max(-1.25,Math.min(1.5,X.pit-dy*s));}
+const _dmA=new THREE.Quaternion(),_dmB=new THREE.Quaternion(),_dmM=new THREE.Matrix4(),
+  /* camera frames in the rocket's own: facing the window (up = the nose), and facing the way you fly (up = out of the window) */
+  DOME_Q0=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(-1,0,0),new V3(0,1,0),new V3(0,0,-1))),
+  DOME_Q1=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(1,0,0),new V3(0,0,1),new V3(0,-1,0)));
+function domeCam(F,dt,p,k){const X=F.dome,rk=F.rk,NT=new V3(),NF=new V3(),k2=Math.min(1,k+.004),tan=k2>k?F.path.getPointAt(k2).sub(p):F.path.getTangentAt(k),ea=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};X.T+=dt;X.end=0;const T0=X.T;
+  if(tan.lengthSq()<1e-8)tan.copy(X.tn||F.up0);tan.normalize();X.tn=X.tn?X.tn.lerp(tan,1-Math.exp(-dt*7)).normalize():(F.win?F.win.U.clone():tan.clone());const T1=X.tn;
+  /* the window keeps facing the same way as the rocket turns: no rolling over */
+  if(!X.fw){X.fw=new V3().crossVectors(T1,Math.abs(T1.y)<.9?new V3(0,1,0):new V3(1,0,0));}X.fw.addScaledVector(T1,-X.fw.dot(T1)).normalize();
+  const side=new V3().crossVectors(T1,X.fw).normalize();/* flying, the nose dips a little so it doesn't hide where you're going */{const a=DOME_NOSE*ea((T0-.6)/2.2)*(1-ea((F.t-.9)/.1)),t0=T1.clone(),f0=X.fw.clone();NT.copy(t0).multiplyScalar(Math.cos(a)).addScaledVector(f0,-Math.sin(a));NF.copy(f0).multiplyScalar(Math.cos(a)).addScaledVector(t0,Math.sin(a));}rk.quaternion.setFromRotationMatrix(_dmM.makeBasis(side,NT,NF));
+  const sh=(1-Math.abs(F.t*2-1))*.012+(X.T<4?.010*(1-X.T/4):0),jit=()=>(Math.random()-.5)*sh;
+  rk.position.copy(p).sub(X.off.clone().applyQuaternion(rk.quaternion));const fs=.8+Math.random()*.5;rk.userData.fl.forEach(f=>f.scale.set(1,fs*(F.t>.9?.4:1),1));rk.visible=true;rk.updateMatrixWorld(true);
+  const tp=!!fp?.tp,E0=F.win?F.win.e:DOME_EYE,T=X.T;$('flyV').hidden=tp;$('flyV').classList.toggle('dome',!tp);if(X.me){X.me.root.visible=tp;if(tp){toonAnim(X.me,dt,{speed:0,air:false,vy:0,swim:false});X.me.root.rotation.set(.26+.05*Math.sin(T*1.3),.35*Math.sin(T*.5),0);}}
+  X.gl.visible=!tp;X.rm.traverse(o=>{if(o.isMesh&&o!==X.gl&&/^Glass/.test(o.name)&&o.name!=='GlassReal')o.visible=tp;});
+  {const s=X.rm.getObjectByName('SeatG');if(s)s.visible=!tp;}
+  if(X.room&&(tp||T>1.0))domeRoomOff(X);
+  const fov=tp?50:64+6*ea((T-.8)/1.2),near=tp?.1:.02;if(Math.abs(camera.fov-fov)>.01||camera.near!==near){camera.fov=fov;camera.near=near;camera.updateProjectionMatrix();}
+  if(tp){const cp=p.clone().addScaledVector(T1,-2.7).addScaledVector(X.fw,2.7).addScaledVector(side,2.6);camera.position.copy(F.plan?camOutside(cp,F.plan):cp);camera.up.copy(X.fw.clone().lerp(T1,.35).normalize());camera.lookAt(p.clone().addScaledVector(T1,1.2));return;}
+  if(X.room){cabinUpdate(X.rm);}
+  /* lean in: from the chair up to the ring, then on into the bubble */
+  const ring=new V3(0,GLASS_C.y,GLASS_C.z-.02),a=ea((T-.2)/.75),b=ea((T-.75)/.8),E=E0.clone().lerp(ring,a);E.y=E0.y+(ring.y+.03-E0.y)*ea(T/.5)-.03*ea((T-.6)/.4);E.lerp(DOME_EYE,b);
+  /* until you move the mouse yourself, your eyes stay on the planet you're flying to */
+  if(!X.man&&T>1.4&&F.t<.95){const D=(F.mini?F.mini.position:F.C).clone().sub(p).normalize().applyQuaternion(rk.quaternion.clone().invert()),yw=Math.atan2(-D.x,D.y),pt=Math.max(-.12,Math.min(1.2,Math.asin(Math.max(-1,Math.min(1,D.z)))-.04)),e=1-Math.exp(-dt*1.6);let dy=(yw-X.yaw)%(Math.PI*2);if(dy>Math.PI)dy-=Math.PI*2;if(dy<-Math.PI)dy+=Math.PI*2;X.yaw+=dy*e;X.pit+=(pt-X.pit)*e;}
+  X.vy+=(X.yaw-X.vy)*(1-Math.exp(-dt*22));X.vp+=(X.pit-X.vp)*(1-Math.exp(-dt*22));
+  const look=_dmB.setFromEuler(new THREE.Euler(X.vp+.006*Math.sin(T*1.7),X.vy+.008*Math.sin(T*1.1),.012*Math.sin(T*.8),'YXZ')).premultiply(DOME_Q1),d=new V3(0,0,-1).applyQuaternion(look);
+  E.addScaledVector(d,.035*b);E.x+=jit();E.y+=jit();E.z+=jit();
+  const inv=rk.quaternion.clone().invert(),q=(F.win?inv.clone().multiply(X.q0||(X.q0=F.win.q)):DOME_Q0.clone());if(!X.qs)X.qs=q.clone();
+  _dmA.copy(X.qs).slerp(DOME_Q0,ea(T/.6)).slerp(look,ea((T-.7)/1.15));
+  camera.position.copy(X.rm.localToWorld(E));camera.quaternion.copy(rk.quaternion).multiply(_dmA);camera.up.copy(X.fw);camera.updateMatrixWorld();}
 /* ---------- flight paths that never pass through a planet ----------
    Each planet is a "keep out" ball a good bit bigger than the planet itself (room for trees, houses and the camera).
    A path first climbs straight up from where it starts, then, if a planet is in the way, swings round it along an arc
@@ -7735,7 +7736,7 @@ function pathClear(C,obs,onA,onB){C.arcLengthDivisions=800;const n=140,P=C.getSp
   if(!bad)return C;const Q=new THREE.CatmullRomCurve3(P.filter((_,i)=>i%2===0||i===n),false,'centripetal');Q.arcLengthDivisions=800;return Q;}
 /* how far along the path (0..1) after a share t of the flight. Every flight takes the same time (the user's rule), so a longer way means a faster
    rocket: the first and last stretch are always the same gentle lift-off and landing, the rest is added as speed in between */
-function flightK(t,L){const L0=Math.min(L,70),t2=t*t,t3=t2*t;return(L0*(3*t2-2*t3)+(L-L0)*(10*t3-15*t2*t2+6*t3*t2))/Math.max(L,1e-3);}
+function flightK(t,L){const L0=Math.min(L,70),t2=t*t,t3=t2*t;return Math.max(0,Math.min(1,(L0*(3*t2-2*t3)+(L-L0)*(10*t3-15*t2*t2+6*t3*t2))/Math.max(L,1e-3)));/* never past the end: the curve has no point there */}
 /* keep a camera outside every planet: anything inside one is pushed back out to just above its ground */
 function camOutside(p,planets){for(const[c,r]of planets){const d=p.clone().sub(c),L=d.length();if(L<r)p.copy(c).addScaledVector(L>1e-6?d.divideScalar(L):new V3(0,1,0),r);}return p;}
 /* ---------- first-person hands: the player's own Blender model (blender/userhands/hands.fbx → prep.py) ----------
@@ -9673,6 +9674,89 @@ function useVMTick(dt,held){const X=VIT.use,ok=!!fp&&!fp.tp&&!fp.inRocket&&!flig
   R0.position.copy(p);R0.quaternion.copy(q);R0.updateMatrix();uvArm(0,R0,new V3(.36,-.46,-.12));}
 /* a knock: the view jerks and settles (VIT.shake 1..0) */
 function vitKick(cam){const k=VIT.shake||0;if(k<.01||!fp)return;const t=performance.now()/1000,a=k*k*.05;cam.rotateX(a*Math.sin(t*61));cam.rotateZ(a*1.3*Math.sin(t*47+1));}
+/* ---------- in and out of the rocket's window ----------
+   fp.dive (07: enterRocket, startClimbOut) is played here a frame at a time. He walks up and pulls the window open, hops back, takes a run and
+   dives: his middle flies a real arc, his body turning to follow it; he gets stuck at the hips (kicks, gives up, two big shoves with both legs)
+   and plops in. Coming out: his head pops through and looks about, the shoulders squeeze out, he braces both hands on the hull and
+   heaves, then shoots out, tumbles over once and lands. The squash that keeps him inside the hull is in 12k (SQZ).
+   st.dv poses Little on top of everything else (littleHeld is the last thing before his arms are drawn): kick/flut/spread legs, pi/ab/el arms swung,
+   raised, bent, ub spine [forward, twist, sideways], yaw/pit head, sy stretch along his body about height `an`, hands [right, left]: {w, p (world) or m (his space), pole, palm} */
+{const h0=littleHeld;littleHeld=function(T,dt,st){const V=st.dv,U=T.U;if(!V){if(T.dvOn){T.dvOn=0;U.uWl.value=0;U.uUb.value.set(0,0,0);}return h0(T,dt,st);}
+  h0(T,dt,{...st,held:null,swing:null,gun:null,inv:0,use:null});T.dvOn=1;const S=LITTLE.S,add=(n,v)=>{if(v!=null)U[n].value=v;};
+  add('uKick',V.kick);add('uFlut',V.flut);add('uSpread',V.spread);add('uYaw',V.yaw);add('uPit',V.pit);add('uAbR',V.ab);add('uTw',V.tw);
+  if(V.pi!=null){U.uPiR.value=V.pi+(V.pid||0);U.uPiL.value=V.pi-(V.pid||0);}if(V.el!=null)laCalm(T,1,V.el,.1);
+  if(V.ub){U.uWl.value=.001;U.uUb.value.set(...V.ub);}else{U.uWl.value=0;U.uUb.value.set(0,0,0);}
+  const sy=V.sy||1,sx=1/Math.sqrt(sy),an=V.an==null?0:V.an;T.mov.scale.set(sx,sy,sx);T.mov.position.set(0,.5*S+(an-.5)*S*(1-sy),0);T.mov.rotation.set(0,0,0);
+  if(V.hands){T.mov.updateWorldMatrix(true,false);V.hands.forEach((H,i)=>{if(!H||!H.w)return;const s=i?1:-1,p=H.m?H.m.clone():T.mov.worldToLocal(H.p.clone()).multiplyScalar(1/S).add(new V3(0,.5,0));laHand(T.arm[i],H.w,p,(H.pole||new V3(.9,-.3,-.4)).clone().multiply(new V3(s,1,1)),(H.palm||new V3(-.6,0,.6)).clone().multiply(new V3(s,1,1)));});}};}
+const dvE=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},dvS=(a,b,x)=>dvE((x-a)/(b-a)),dvBack=x=>{x=Math.max(0,Math.min(1,x))-1;return 1+2.7*x*x*x+1.7*x*x;},
+  dvQ=(yb,zb)=>{const y=yb.clone().normalize(),z=zb.clone().addScaledVector(y,-zb.dot(y)).normalize(),x=new V3().crossVectors(y,z);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));},
+  dvX=(q,a,ax)=>q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(ax||new V3(1,0,0),a));
+/* put him with the point at height h (0 feet, 1 top) at P */
+function dvPut(q,h,P){avatar.quaternion.copy(q);avatar.position.copy(P).addScaledVector(new V3(0,1,0).applyQuaternion(q),-h*LITTLE.S);}
+function dvInit(D,T){D.init=1;sqzPatch(T);cabinDeep(D.mdl,true);D.s=D.mdl.localToWorld(new V3(0,1,0)).sub(D.mdl.localToWorld(new V3())).length();SQZ.uSqR.value=GLASS_R*.84*D.s;SQZ.uSqH.value=.42*D.s;D.side=new V3().crossVectors(D.U,D.N).normalize();D.rz=D.mdl.rotation.z;}
+/* the rocket rocks a little with every heave */
+function dvRock(D,a){D.rk=(D.rk||0)+(a-(D.rk||0))*.4;D.mdl.rotation.z=D.rz+D.rk;}
+function dvGround(p){const d=p.clone().normalize();return d.multiplyScalar(R+Math.max(groundH(d),-.35));}
+function dvPuff(p,n_=6){try{for(let i=0;i<n_;i++){const n=p.clone().normalize(),[a,b]=basisAt(n),w=i/n_*6.283,o=a.clone().multiplyScalar(Math.cos(w)).addScaledVector(b,Math.sin(w));lwPuff(p.clone().addScaledVector(o,.12),n,o,.13);}}catch(e){}}
+function dvCam(D,dt,cp,look,k=3.5){D.cp=D.cp?D.cp.lerp(cp,Math.min(1,dt*k)):cp.clone();D.lk=D.lk?D.lk.lerp(look,Math.min(1,dt*k*1.4)):look.clone();camera.position.copy(D.cp);camera.up.copy(D.U);camera.lookAt(D.lk);}
+function dvEnd(D){sqzSet(0);SQZ.uSqG.value=SQZ.uSqX.value=0;SQZ.uSqA.value.set(0,0,0);cabinDeep(D.mdl,false);hingeTo(D.mdl,0);D.mdl.rotation.z=D.rz;document.body.classList.remove('diving');const T=TOON.av;if(T&&T.U){T.dvOn=0;T.U.uWl.value=0;T.U.uUb.value.set(0,0,0);}}
+/* ---- in ---- */
+function diveUpdate(dt){const D=fp.dive;if(D.out)return climbOutUpdate(dt);dt*=D.fast?1.8:1;const t=(D.t+=dt),T=TOON.av,S=LITTLE.S,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;
+  if(!D.init){dvInit(D,T);
+    /* where he stands to open it (a little to the knob's side, clear of the swinging pane), and how far back he goes for his run */
+    const at=(n,s,free)=>{const p=D.W.clone().addScaledVector(D.N,n).addScaledVector(D.side,s),d=p.clone().normalize();if(waterDist(d)<.2)return null;const g=dvGround(p);try{if(free&&fpBlocked(d,g.length()-R)>.05)return null;}catch(e){}return g;};
+    D.Sw=at(.78,-.16)||dvGround(D.S);D.Sr=at(2.25,0,1)||at(1.9,0,1)||at(1.6,0,1)||at(1.35,0)||D.Sw.clone();D.St=at(1.25,0)||D.Sw.clone();D.upW=D.Sw.clone().normalize();D.walk=Math.min(1.4,Math.max(.25,D.S.distanceTo(D.Sw)/2.4));}
+  const flat=v=>v.clone().addScaledVector(D.upW,-v.dot(D.upW)).normalize(),fw=flat(D.W.clone().sub(D.Sr.distanceTo(D.W)>.1?D.Sr:D.S)),qS=dvQ(D.upW,fw),qD=dvQ(D.N.clone().negate(),D.U.clone().negate()),
+    A=D.walk,B=A+.85,C=B+.42,E=C+.42,F=E+.40,G=F+.15,H=G+1.62,I=H+.30;
+  let st={speed:0,air:false,vy:0,swim:false},dv={},sq=0,wave=[0,0,0],bulge=0,rock=0;
+  if(t<A){/* walks up to the window */const k=t/A,e=dvE(k),toS=D.Sw.clone().sub(D.S),f0=toS.lengthSq()>1e-4?flat(toS):fw,f1=flat(D.W.clone().sub(D.Sw));dvPut(dvQ(D.upW,f0.lerp(f1,e*e)),0,D.S.clone().lerp(D.Sw,e));st.speed=A>.3?1.6*Math.sin(Math.PI*k):0;dv=null;}
+  else if(t<B){/* takes the knob and swings the window open, leaning back with it */const k=(t-A)/.85,w=dvS(0,.25,k)*(1-dvS(.62,.85,k)),ln=dvS(.28,.5,k)*(1-dvS(.65,.95,k));if(k>.3)once('open',()=>hingeTo(D.mdl,WIN_OPEN));
+    dvPut(dvQ(D.upW,flat(D.W.clone().sub(D.Sw))),0,D.Sw);dv={hands:[{w,p:knobWorld(D.mdl),pole:new V3(1,-.5,-.2),palm:new V3(0,-.2,1)},null],ub:[-.28*ln+.18*dvS(.7,.95,k)*(1-dvS(.95,1,k)),.35*w,.10*ln],pit:.35*w,yaw:-.3*w,sy:1-.05*ln};}
+  else if(t<C){/* two quick hops back, eyes on the hole */const k=(t-B)/.42,h=Math.abs(Math.sin(k*Math.PI*2));dvPut(dvX(qS,.10),0,D.Sw.clone().lerp(D.Sr,dvE(k)).addScaledVector(D.upW,.13*h));dv={kick:.35*h,flut:.3*Math.sin(k*12.6),pi:.5+.3*h,pid:.25*Math.sin(k*12.6),el:1.2,ab:.2,ub:[.15,0,0],pit:.15,sy:.94+.10*h};once('back',()=>PSND.squelch(0,1.5));}
+  else if(t<E){/* the run-up: two bounding steps, arms winding back, then down for the spring */const k=(t-C)/.42,cr=dvS(.66,1,k);dvPut(dvX(qS,.16+.30*cr),0,D.Sr.clone().lerp(D.St,Math.pow(k,1.25)));st.speed=5*(1-cr);st.run=1;
+    dv=k>.55?{pi:-1.25*dvS(.55,.95,k),el:.35,ab:.25*cr,kick:.55*cr,ub:[.42*cr,0,0],pit:-.4*cr+.0,sy:1-.26*cr}:null;if(cr>.4)once('coil',()=>PSND.stretch(0));}
+  else if(t<F){/* the dive: his middle flies an arc over to the window, arms thrown forward, body turning head first behind them, and he stretches */const k=(t-E)/.40,c0=D.St.clone().addScaledVector(D.upW,.40*S),c1=D.W.clone().addScaledVector(D.N,.36*S),e=dvE(Math.min(1,k*1.12));
+    const P=c0.lerp(c1,k).addScaledVector(D.upW,4*.20*k*(1-k)*(1+.4*(1-k)));dvPut(dvX(qS,.46).slerp(qD,e),.5,P);const thr=dvS(0,.35,k);
+    dv={hands:[0,1].map(i=>({w:thr,m:new V3(i?.15:-.20,.98,.07),pole:new V3(1,0,.1),palm:new V3(-.5,0,.8)})),pi:-1.25*(1-thr),el:.3,kick:.55*(1-dvS(0,.2,k))-.45*Math.sin(Math.PI*Math.min(1,k*1.1)),flut:.18*Math.sin(k*9),ub:[.35*(1-thr)-.22*Math.sin(Math.PI*k),0,0],pit:1.2*thr,sy:.78+.42*dvS(0,.3,k)-.12*dvS(.7,1,k),an:.5};
+    st.air=false;sq=dvS(.55,.9,k);once('whee',()=>{PSND.whoosh(0,true);dvPuff(D.St);});}
+  else{/* inside from here on: in goes the head, and his hips jam in the ring. d: how deep his head is, in body heights */const u=t-G,j=x=>-.47*x;let d;q0:{
+      if(t<G){d=j(dvBack((t-F)/.15)*1.0);dv={kick:-.5,flut:0,sy:1.1-.22*((t-F)/.15),an:.3};once('slap',()=>{PSND.squelch(0,.9);});break q0;}
+      once('thunk',()=>{PSND.thunk(0);dvPuff(D.W.clone().addScaledVector(D.N,.2),3);});
+      if(t<H){const im=Math.exp(-u*7)*Math.cos(u*26),fl=dvS(.10,.22,u)*(1-dvS(.62,.72,u)),dr=dvS(.66,.78,u)*(1-dvS(.86,.92,u)),w1=dvS(.86,1.0,u)*(1-dvS(1.02,1.09,u)),p1=dvS(1.02,1.08,u)*(1-dvS(1.12,1.22,u)),w2=dvS(1.14,1.28,u)*(1-dvS(1.30,1.36,u)),p2=dvS(1.30,1.36,u),tr=dvS(1.38,1.44,u);
+        const f=u*25;d=-.47+.035*im+.018*fl*Math.sin(f*.7)+.012*dr+.03*w1-.045*p1+.03*w2-.055*p2-.025*dvS(1.02,1.1,u)+.008*tr*Math.sin(u*90);
+        dv={kick:-.75*im*(1-fl)+.12*fl*Math.sin(f*.5)+.75*dr+1.45*(w1+w2)-.42*(p1+p2),flut:.92*fl*Math.sin(f)+.12*dr*Math.sin(u*6)+.10*tr*Math.sin(u*80),spread:.05*fl+.09*(w1+w2)-.015*(p1+p2),sy:1+.10*im+.05*fl*Math.sin(f*2)-.10*(w1+w2)+.17*(p1+p2)+.02*tr*Math.sin(u*85),an:.3};
+        wave=[.075*fl+.02*dr+.015*tr,.05*fl+.02*tr,u*15+tr*u*30];bulge=.30+.18*(p1+p2)+.12*im;rock=.02*fl*Math.sin(f*.7)-.03*(p1+p2)+.02*(w1+w2)+.03*im;
+        D.rl=.32*fl*Math.sin(u*10)+.10*tr*Math.sin(u*60);
+        if(fl>.5)once('g'+Math.floor(u*7),()=>{PSND.squelch(0,.8+Math.random()*.6);PSND.rub(.04);});if(dr>.4)once('sigh',()=>PSND.grunt(0,95));if(w1>.5)once('w1',()=>PSND.stretch(0));if(p1>.5)once('p1',()=>PSND.thunk(0));if(w2>.5)once('w2',()=>PSND.stretch(0));if(p2>.5)once('p2',()=>PSND.thunk(0));}
+      else{/* plop */const k=(t-H)/.30,e=k*k;d=-.56-.75*e;D.rl=0;dv={kick:-.42*(1-k)+.25*k,flut:.5*Math.sin(k*20)*(1-k),spread:0,sy:1.10+.18*Math.sin(Math.PI*k),an:.3};bulge=.45*(1-k);rock=.03*(1-k);once('pop',()=>PSND.suck(0));}}
+    dv.ab=0;dv.pi=2.4;dv.el=.4;dv.pit=0;dv.ub=[0,0,0];sq=1;dvPut(dvX(qD,D.rl||0,new V3(0,1,0)),.8,D.W.clone().addScaledVector(D.N,d*S));if(t>I){avatar.visible=false;fp.dive=null;dvEnd(D);if(D.then)D.then();else enterRocketNow();return;}}
+  sqzSet(sq,D.W,D.N,D.U);SQZ.uSqG.value=bulge*sq;SQZ.uSqX.value=0;SQZ.uSqA.value.set(...wave);dvRock(D,rock);if(dv)st.dv=dv;toonAnim(T,dt,st);
+  const near=dvS(E-.1,G,t);dvCam(D,dt,D.W.clone().addScaledVector(D.N,2.75-1.05*near).addScaledVector(D.side,2.4-.75*near).addScaledVector(D.U,.65-.15*near),D.W.clone().addScaledVector(D.N,.95-.55*near).addScaledVector(D.U,-.30+.22*near));}
+/* ---- out ---- */
+function climbOutUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av,S=LITTLE.S,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;if(!D.init){dvInit(D,T);hingeTo(D.mdl,0);}
+  const fwd=D.N.clone().addScaledVector(D.up,-D.N.dot(D.up)).normalize(),qO=dvQ(D.N,D.U.clone().negate()),qS=dvQ(D.up,fwd),A=.38,B=A+.24,C=B+.72,E=C+.30,F=E+1.20,G=F+.70,H=G+.38,I=H+.55;
+  let st={speed:0,air:false,vy:0,swim:false},dv={},sq=1,ax=0,bulge=.12,rock=0,wave=[0,0,0];
+  if(t<F){let d,rl=0;const j=.0;
+    if(t<A){d=-.62;if(t>.10)once('open',()=>{hingeTo(D.mdl,WIN_OPEN);OUTSND.creak(0);});dv={sy:1};}
+    else if(t<B){/* pop: his head */const k=(t-A)/.24;d=-.62+.93*dvBack(k);once('head',()=>PSND.squelch(0,1.25));dv={sy:1.12-.12*k,an:.6,pit:2.2*k};}
+    else if(t<C){/* a look to one side, then the other */const u=(t-B)/.72,y=1.05*dvS(.02,.22,u)*(1-dvS(.42,.60,u))-1.05*dvS(.42,.60,u)*(1-dvS(.86,1,u));d=.31+.015*Math.sin(u*9)-.05*dvS(.88,1,u);dv={yaw:y,pit:2.2-.25*Math.abs(y),an:.6,sy:1+.02*Math.sin(u*12)};if(u>.05)once('l1',()=>PSND.rub(0));if(u>.45)once('l2',()=>PSND.rub(0));rock=-.012*y;}
+    else if(t<E){/* the shoulders: squeezed out one after the other, arms springing loose */const u=(t-C)/.30;d=.26+.20*dvBack(u);rl=.35*Math.sin(u*Math.PI*2)*(1-u*.4);ax=dvS(.45,.7,u);dv={pit:2.0,sy:1.15-.12*u,an:.6,yaw:.3*Math.sin(u*9)};once('sh',()=>{PSND.squelch(0,.8);PSND.squelch(.14,1.0);});bulge=.3;}
+    else{/* hands flat on the hull either side, two heaves, a tremble, and... */const u=t-E,p1=dvS(.12,.26,u)*(1-dvS(.36,.50,u)),p2=dvS(.52,.66,u)*(1-dvS(.74,.86,u)),p3=dvS(.88,1.05,u),p=p1+p2+p3,sh=.02*(p1+p2)*Math.sin(u*70)+.03*p3*Math.sin(u*85);d=.46+.045*(p1+p2)+.075*p3+.02*dvS(.3,.8,u);ax=1;rl=.10*Math.sin(u*11)*(1-p3)+sh;
+      dv={sy:1+.10*(p1+p2)+.20*p3-.05*(1-p),an:.32,pit:2.0+.5*p-.9*(1-p)*dvS(.1,.3,u),yaw:.45*Math.sin(u*14)*(1-p)+sh*3,ub:[-.18*p+.12*(1-p),.10*Math.sin(u*11)*(1-p),0]};bulge=.30+.25*p;rock=-.018*p+.5*sh;
+      if(u>.1)once('h1',()=>{OUTSND.grunt(0,150);OUTSND.stretch(.02);});if(u>.5)once('h2',()=>{OUTSND.grunt(0,170);OUTSND.squeak(.03,900);});if(u>.88)once('h3',()=>OUTSND.strain(0));}
+    if(ax>0){const w=ax*(t<E?.35:1),M=D.mdl;dv.hands=[0,1].map(i=>{/* face down, head out: his right hand goes to the window's own -x side */const a=(i?1:-1)*.66*-1;return{w:w*dvS(E-.12,E+.10,t),p:M.localToWorld(new V3(Math.sin(a)*.475,GLASS_C.y+.03,Math.cos(a)*.475)),pole:new V3(1,.75,.1),palm:new V3(0,-1,.1)};});dv.ab=.5+.8*Math.sin(Math.min(1,(t-C)/.45)*Math.PI);dv.pi=.3;dv.el=.5;}
+    else{dv.ab=-.1;dv.pi=.15;dv.el=.3;}
+    dvPut(dvX(qO,rl,new V3(0,1,0)),.8,D.W.clone().addScaledVector(D.N,d*S));dv.kick=.0;dv.flut=0;}
+  else if(t<G){/* out like a cork: over he goes, tucked in the middle, opening for the ground. Quickly away from the hull first, so nothing brushes it */const k=(t-F)/.70,c0=D.W.clone().addScaledVector(D.N,.255*S),c1=D.S.clone().addScaledVector(D.up,.5*S),P=c0.lerp(c1,1-Math.pow(1-k,1.6)).addScaledVector(D.up,4*.62*k*(1-k)),kr=Math.max(0,(k-.12)/.86),e=Math.min(1,kr*.5+.5*dvE(kr)),tk=dvS(.10,.35,k)*(1-dvS(.66,.90,k)),op=dvS(.7,.95,k);
+    sq=1-dvS(.14,.32,k);dvPut(dvX(qS,Math.PI*(.5+1.5*e)),.5,P);dv={kick:1.35*tk+.35*op,spread:.05*op,pi:1.0*tk+.5*op,ab:.4+.9*op*1.0-.3*tk,el:1.1*tk+.2,ub:[.45*tk-.2*op,0,0],pit:-.6*tk,sy:1.28-.28*dvS(0,.3,k)-.12*tk+.10*op,an:.5};
+    wave=[.05*(1-k),0,k*20];once('pop',()=>{OUTSND.pop(0);OUTSND.whistle(.04);dvPuff(D.W.clone().addScaledVector(D.N,.2),4);});rock=.035*Math.exp(-k*5)*Math.cos(k*20);}
+  else if(t<H){/* lands: folds right down, springs back, arms out for balance */const u=t-G,b=Math.exp(-u*7)*Math.cos(u*17),lo=Math.exp(-u*8);sq=0;dvPut(qS,0,D.S);dv={sy:1-.36*b,ub:[.35*lo,0,.12*Math.sin(u*14)*lo],ab:1.15*lo+.05,pi:.55*lo,el:.25+.5*lo,kick:0,flut:0,spread:.05*lo,pit:.3*lo};once('land',()=>{OUTSND.boing(0);dvPuff(D.S,8);});}
+  else if(t<I){/* turns back to the rocket (its window swings shut), so the camera can slip in behind his head */const k=(t-H)/.55,e=dvE(k);sq=0;once('shut',()=>{hingeTo(D.mdl,0);PSND.latch(.25);});dvPut(dvX(qS,Math.PI*e,new V3(0,1,0)),0,D.S);st.speed=1.1*Math.sin(Math.PI*k);dv=null;}
+  else{fp.dive=null;dvEnd(D);fp.f.copy(fwd).negate();lockPointer();if(fp.tpAfter!=null){fp.tp=fp.tpAfter;fp.tpAfter=null;}camBlendFrom(camera.position,camera.quaternion,1.1,D.S.clone().addScaledVector(D.up,1.1).addScaledVector(fp.f,6),true);return;}
+  sqzSet(sq,D.W,D.N,D.U);SQZ.uSqG.value=bulge*sq;SQZ.uSqX.value=ax;SQZ.uSqA.value.set(...wave);dvRock(D,rock);if(dv)st.dv=dv;toonAnim(T,dt,st);
+  const fe=dvS(F,F+.7,t);let cp=D.W.clone().addScaledVector(D.N,2.0+1.9*fe).addScaledVector(D.side,1.6+1.25*fe).addScaledVector(D.U,.35+.45*fe),look=D.W.clone().addScaledVector(D.N,.5).addScaledVector(D.U,-.05).lerp(D.S.clone().addScaledVector(D.up,.9),fe);
+  if(t>H){const e=dvS(H,I,t);cp.lerp(D.S.clone().addScaledVector(D.up,1.75).addScaledVector(fwd,2.3).addScaledVector(D.side,.5),e);look.lerp(D.S.clone().addScaledVector(D.up,1.2).addScaledVector(fwd,-4),e);}
+  dvCam(D,dt,cp,look,t>H?6:4);}
 /* ---------- the Diary (J): a Pokédex-like notebook of the planets, creatures and tools you've found ----------
    A leather book with ribbon bookmarks down its right edge (Planets, Creatures, Tools, Rockets), like the survival guide in
    The Forest: click one to turn to that section. The left page lists the entries, numbered; ones you haven't found yet are a
@@ -14357,9 +14441,7 @@ function openFlight(id){id=id||(here()==='home'?'pip':'home');const W=WORLDS[id]
 function landNear(id,dst){if(id==='home'){const w=Object.values(dst.items).find(x=>x.type==='wreck');return w?new V3(...w.p):null;}return dst.landing?new V3(...dst.landing):null;}
 function startFlight(dest){if(dest==='home'&&profile.homeBoom)return startDebrisFlight();let m=minis.get(dest);if(!m&&rkInside){refreshMini();m=minis.get(dest);}if(!m||!rkInside)return toast('Could not find the way');miniWhole(m);const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
   const bay=dest==='sparta'||dest==='maze'?null:rkparkBay(dst),landD=bay?bay.d:drySpot(dst,landNear(dest,dst)||waterSpot(dst,null));   /* a rocket parking lot there: the first free bay */
-  exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flightHold(true);flight={t:0,dur:FLIGHT_SEC,dest,from:here(),mini:m.g,eye,up0,landD,landF:bay?bay.f:null,bay,dst,boomWanted:boomWanted(dest)};
-  {const rk=new THREE.Group(),rm=myRocket();rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
-   const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];scene.add(rk);flight.rk=rk;}document.body.classList.add('flying');$('flyV').hidden=false;
+  const win=domeFrom();exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flightHold(true);flight={t:0,dur:FLIGHT_SEC,dest,from:here(),mini:m.g,eye,up0,landD,landF:bay?bay.f:null,bay,dst,boomWanted:boomWanted(dest),win};flightRocket(flight);document.body.classList.add('flying');$('flyV').hidden=false;
   $('flyCap').textContent=dest==='home'?'Heading back to Provisional Home…':`Flying to ${worldName(dest)}…`;try{rengIgnite();rengSet(1,1.2);}catch(e){}}
 function exitRocketQuiet(){if(!rkInside)return;fp.tpAfter=rkInside.tp0;unmountScreen();unmountEngine();unmountCabin();$('rhint').hidden=true;RI.hint='';camera.near=.1;camera.fov=50;camera.updateProjectionMatrix();rkInside.o.traverse(m=>{if(m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});rkInside=null;fp.inRocket=0;document.body.classList.remove('inrocket');$('rcock').hidden=true;}
 const bez3=(a,b,c,d,t)=>{const u=1-t;return a.clone().multiplyScalar(u*u*u).addScaledVector(b,3*u*u*t).addScaledVector(c,3*u*t*t).addScaledVector(d,t*t*t);};
@@ -14373,18 +14455,10 @@ function flightCam(dt){const F=flight,M=F.mini;if(F.debris){debrisCam(F,dt);retu
     F.L=F.path.getLength();F.dur=FLIGHT_SEC;/* Warp cruise (12zs) */if(skillHas('e4'))F.dur*=.5;}
   F.t=Math.min(1,F.t+dt/F.dur);/* the engine: full power lifting off, eased back cruising, a landing burn coming in */try{rengSet(F.t<.15?1:F.t<.25?1-(F.t-.15)*3.5:F.t<.78?.65:F.t<.86?.65+(F.t-.78)*3.5:.93,.4);}catch(e){}const k=flightK(F.t,F.L);
   const p=F.path.getPointAt(k);
-  const lookHome=new V3(0,0,0),lookTo=landW.clone().addScaledVector(landUp,-2),w=Math.min(1,Math.max(0,(F.t-.18)/.4)),look=lookHome.clone().lerp(M.position,w).lerp(lookTo,Math.max(0,(F.t-.75)/.25));
-  const up=F.up0.clone().lerp(landUp,Math.min(1,Math.max(0,(F.t-.3)/.6))).normalize(),sh=(1-Math.abs(F.t*2-1))*.08;
-  /* the rocket itself: pointing along its path, flame flickering */
-  const k2=Math.min(1,k+.004),p2=F.path.getPointAt(k2),tan=k2>k?p2.clone().sub(p):F.path.getTangentAt(k);if(tan.lengthSq()<1e-8)tan.copy(up);tan.normalize();
-  const rk=F.rk,side=new V3().crossVectors(tan,up).normalize();if(side.lengthSq()<1e-6)side.set(1,0,0);const fwd=new V3().crossVectors(side,tan).normalize();
-  rk.position.copy(p).addScaledVector(tan,-.6);rk.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(side,tan,fwd));const fs=.8+Math.random()*.5;rk.userData.fl.forEach(f=>f.scale.set(1,fs*(F.t>.9?.4:1),1));
-  const tp=!!fp?.tp;rk.visible=tp;$('flyV').hidden=tp;
-  if(tp){/* third person: behind and a little above the rocket, looking where it's going */const cp=camOutside(p.clone().addScaledVector(tan,-3.8).addScaledVector(fwd,1.3).addScaledVector(side,2.8),F.plan);camera.position.copy(cp);camera.up.copy(fwd.clone().lerp(up,.5).normalize());camera.lookAt(p.clone().addScaledVector(tan,1.2));}
-  else{camera.position.copy(p).add(new V3((Math.random()-.5)*sh,(Math.random()-.5)*sh,(Math.random()-.5)*sh));camera.up.copy(up);camera.lookAt(look);}
+  domeCam(F,dt,p,k);
   if(F.boomEnd&&F.boomEnd.t<1.6){F.boomEnd.t+=dt;const k=Math.min(1,F.boomEnd.t/1.6),e=k*k*(3-2*k);camera.position.lerpVectors(F.boomEnd.from,camera.position,e);}
   if(F.t>.93&&!F.fade){F.fade=1;$('fade').style.opacity=1;}if(F.t>=1)arrive();}
-function arrive(){const F=flight;flight=null;flightHold(false);tripAdd(F.dest);try{rengStop(.9);}catch(e){}if(F.rk)scene.remove(F.rk);if(F.boom)boomCleanup();document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();
+function arrive(){const F=flight;domeEnd(F);flight=null;flightHold(false);tripAdd(F.dest);try{rengStop(.9);}catch(e){}if(F.rk)scene.remove(F.rk);if(F.boom)boomCleanup();document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();
   /* leave where we were */
   if(F.from==='home'){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){w[1].away=1;}homeSlot=active;flush();}
   else{const st=state,key=WORLDS[F.from].key;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];delete st.visit;if(F.from==='nhome'){st.savedAt=Date.now();pushNewHome(st);}try{localStorage.setItem(key,JSON.stringify(st));}catch(e){}}

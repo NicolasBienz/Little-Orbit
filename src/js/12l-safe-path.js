@@ -31,6 +31,6 @@ function pathClear(C,obs,onA,onB){C.arcLengthDivisions=800;const n=140,P=C.getSp
   if(!bad)return C;const Q=new THREE.CatmullRomCurve3(P.filter((_,i)=>i%2===0||i===n),false,'centripetal');Q.arcLengthDivisions=800;return Q;}
 /* how far along the path (0..1) after a share t of the flight. Every flight takes the same time (the user's rule), so a longer way means a faster
    rocket: the first and last stretch are always the same gentle lift-off and landing, the rest is added as speed in between */
-function flightK(t,L){const L0=Math.min(L,70),t2=t*t,t3=t2*t;return(L0*(3*t2-2*t3)+(L-L0)*(10*t3-15*t2*t2+6*t3*t2))/Math.max(L,1e-3);}
+function flightK(t,L){const L0=Math.min(L,70),t2=t*t,t3=t2*t;return Math.max(0,Math.min(1,(L0*(3*t2-2*t3)+(L-L0)*(10*t3-15*t2*t2+6*t3*t2))/Math.max(L,1e-3)));/* never past the end: the curve has no point there */}
 /* keep a camera outside every planet: anything inside one is pushed back out to just above its ground */
 function camOutside(p,planets){for(const[c,r]of planets){const d=p.clone().sub(c),L=d.length();if(L<r)p.copy(c).addScaledVector(L>1e-6?d.divideScalar(L):new V3(0,1,0),r);}return p;}

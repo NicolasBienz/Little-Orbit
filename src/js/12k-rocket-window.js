@@ -8,7 +8,7 @@ function rkHinge(mdl){if(mdl.userData.hinge)return mdl.userData.hinge;
   const rim=mdl.getObjectByName('MetalRim'),mat=rim?rim.material:new THREE.MeshStandardMaterial({color:0x9aa3ac,metalness:.6,roughness:.35});
   /* the hinge knuckles on the frame, and a knob on the far side of the pane */
   for(const dy of[-.11,.11]){const k=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,.06,10),mat);k.name='WinBit';k.position.set(H.x+.01,WIN_Y+dy,H.z+.01);mdl.add(k);}
-  const kx=-.16,ka=kx/Rz,knob=new THREE.Mesh(new THREE.SphereGeometry(.022,12,8),mat);knob.name='WinBit';knob.position.set(Rz*Math.sin(ka)+.0,WIN_Y-.02,Rz*Math.cos(ka)+.03).sub(H);piv.add(knob);
+  const kx=-.16,ka=kx/Rz,knob=new THREE.Mesh(new THREE.SphereGeometry(.022,12,8),mat);knob.name='WinBit';knob.position.set(Rz*Math.sin(ka)+.0,WIN_Y-.02,Rz*Math.cos(ka)+DOME_H*.6+.012).sub(H);piv.add(knob);
   return mdl.userData.hinge={piv,knob,H};}
 function hingeTo(mdl,tg){if(!mdl)return;rkHinge(mdl);if(HINGE.mdl!==mdl){HINGE.mdl=mdl;HINGE.a=mdl.userData.hinge.piv.rotation.y;HINGE.v=0;}
   if(tg>HINGE.tg+.01)try{tone(330,190,.35,'sawtooth',.025);noise(.25,900,3,.05,'bandpass');}catch(e){}/* a rusty creak */
@@ -20,24 +20,27 @@ function hingeTick(dt){const M=HINGE.mdl;if(!M)return;const P=M.userData.hinge;i
   P.piv.rotation.y=HINGE.a;}
 const knobWorld=mdl=>{const P=rkHinge(mdl);mdl.updateMatrixWorld(true);return P.knob.getWorldPosition(new V3());};
 /* the dark backing disc behind the glass sits close to it; while you climb through, it moves further back so there's room */
-function cabinDeep(mdl,on){const c=mdl&&mdl.getObjectByName('Cabin');if(!c)return;const s=on?1.75:1;c.scale.set(s,s,1);c.position.set(0,on?WIN_Y*(1-s):0,on?-.4:0);}
+function cabinDeep(mdl,on){const c=mdl&&mdl.getObjectByName('Cabin');if(!c)return;c.scale.z=on?2.4:1;{const s=mdl.getObjectByName('SeatG');if(s)s.visible=!on;}}
 
-/* ---------- squeezing through: a cartoon squash done on the character's vertices. Anything near the window's plane is
-   pinched toward the middle of the opening (never wider than the hole), the part that has gone in piles up inside like an
-   accordion instead of poking out the back of the rocket, and the part still outside springs back to its full size ---------- */
-const SQZ={uSqOn:{value:0},uSqW:{value:new V3()},uSqN:{value:new V3(0,0,1)},uSqR:{value:GLASS_R*.82},uSqK:{value:.42},uSqD:{value:.45}};
-const SQZ_GLSL=`if(uSqOn>0.){vec4 wp=modelMatrix*vec4(transformed,1.);vec3 q=wp.xyz-uSqW;float d=dot(q,uSqN);vec3 l=q-d*uSqN;
-  float f=(1.-smoothstep(.03,.45,d))*uSqOn;l*=mix(1.,uSqK,f);
-  float L=length(l),lim=mix(1e3,uSqR,(1.-smoothstep(0.,.12,abs(d)))*uSqOn);if(L>lim)l*=lim/L;
-  if(d<0.)d=mix(d,-uSqD*(1.-exp(d/uSqD)),uSqOn);
-  wp.xyz=uSqW+l+d*uSqN;transformed=(inverse(modelMatrix)*wp).xyz;}
+/* ---------- squeezing through: a cartoon squash done on the character's vertices, in the window's own frame (uSqN out of the window, uSqS
+   sideways, uSqU up; d = how far out). Going through, he is never wider than the hole; just outside it he bulges against the ring; what's
+   inside is folded up like an accordion and kept inside the hull (uSqH: the hull is a round tube), so nothing can poke out of the rocket.
+   What's outside wriggles in a wave running along him (uSqA: sideways, up and down, phase). uSqX: his arms stay out of all this (braced on the hull) ---------- */
+const SQZ={uSqOn:{value:0},uSqW:{value:new V3()},uSqN:{value:new V3(0,0,1)},uSqS:{value:new V3(1,0,0)},uSqU:{value:new V3(0,1,0)},uSqR:{value:GLASS_R*.84},uSqH:{value:.42},uSqG:{value:0},uSqX:{value:0},uSqA:{value:new V3()}};
+const SQZ_GLSL=`if(uSqOn>0.){vec4 wp=modelMatrix*vec4(transformed,1.);vec3 q=wp.xyz-uSqW;float d=dot(q,uSqN);vec2 l=vec2(dot(q,uSqS),dot(q,uSqU));float k=uSqOn*(1.-uSqX*SQZ_ARM);
+  float sc=uSqH/.42,g=smoothstep(.02,.55,d);l+=vec2(uSqA.x*sin(uSqA.z-d*5.),uSqA.y*sin(uSqA.z*1.31+1.-d*4.3))*g*k;
+  l*=1.+uSqG*k*smoothstep(.0,.07,d)*(1.-smoothstep(.10,.34,d))*(1.-smoothstep(.19,.28,length(l)));
+  float L=length(l),lim=d>0.?mix(uSqR,.9,smoothstep(0.,.20*sc,d)):mix(uSqR,.34*sc,smoothstep(0.,.22*sc,-d)),L2=L<lim*.7?L:lim*(1.-.3*exp(-(L-lim*.7)/(lim*.3)));l*=mix(1.,L2/max(L,1e-4),k);
+  if(d<0.){d=mix(d,-.52*sc*(1.-exp(d/(.52*sc))),k);float h=uSqH-.03*sc,c=h+.02*sc+d,w=max(uSqR,sqrt(max(0.,h*h-c*c)));l.x=mix(l.x,clamp(l.x,-w,w),k);}
+  wp.xyz=uSqW+l.x*uSqS+l.y*uSqU+d*uSqN;transformed=(inverse(modelMatrix)*wp).xyz;}
 `;
 function sqzPatch(T){if(!T)return;T.root.traverse(o=>{if(!o.isMesh||!o.material)return;const m0=o.material;if(m0.userData.sqz)return;
   const ob=m0.onBeforeCompile,ck=m0.customProgramCacheKey,m=m0.clone();m.userData.sqz=1;
   m.onBeforeCompile=(sh,r)=>{if(ob&&ob!==THREE.Material.prototype.onBeforeCompile)ob.call(m0,sh,r);Object.assign(sh.uniforms,SQZ);
-    sh.vertexShader='uniform float uSqOn,uSqR,uSqK,uSqD;uniform vec3 uSqW,uSqN;\n'+sh.vertexShader.replace('#include <project_vertex>',SQZ_GLSL+'#include <project_vertex>');};
-  m.customProgramCacheKey=()=>(ck?ck.call(m0):'')+'|sqz';o.material=m;});}
-function sqzSet(on,W,N){SQZ.uSqOn.value=on;if(W)SQZ.uSqW.value.copy(W);if(N)SQZ.uSqN.value.copy(N);}
+    const little=sh.vertexShader.includes('attribute float aPart');
+    sh.vertexShader='uniform float uSqOn,uSqR,uSqH,uSqG,uSqX;uniform vec3 uSqW,uSqN,uSqS,uSqU,uSqA;\n'+sh.vertexShader.replace('#include <project_vertex>',(little?'float sqArm=max(step(2.5,aPart)*step(aPart,6.5),step(abs(aPart),.5)*smoothstep(-.10,-.15,-abs(position.x+.0255)+.0)*smoothstep(.62,.56,position.y)*smoothstep(.2,.26,position.y));\n':'')+SQZ_GLSL.replace('SQZ_ARM',little?'sqArm':'0.')+'#include <project_vertex>');};
+  m.customProgramCacheKey=()=>(ck?ck.call(m0):'')+'|sqz2';o.material=m;});}
+function sqzSet(on,W,N,U){SQZ.uSqOn.value=on;if(W)SQZ.uSqW.value.copy(W);if(N)SQZ.uSqN.value.copy(N);if(U){SQZ.uSqU.value.copy(U).addScaledVector(N,-U.dot(N)).normalize();SQZ.uSqS.value.crossVectors(SQZ.uSqU.value,N).normalize();}}
 /* a hand reaching for a point in the world: the glove goes there, the arm hose bends to follow */
 function reachHand(T,i,pt,k=1){const sx=i?-1:1;T.root.updateMatrixWorld(true);const inv=T.root.matrixWorld.clone().invert();
   const sho=new V3(sx*.2,.33,0).applyMatrix4(T.body.matrixWorld).applyMatrix4(inv),to=pt.clone().applyMatrix4(inv),hand=T.gl[i].position.clone().lerp(to,k);
