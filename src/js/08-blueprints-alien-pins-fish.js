@@ -294,7 +294,7 @@ const mapCam=new THREE.OrthographicCamera(-10,10,10,-10,.1,500);let mapBig=false
 var MAPRT={rt:null,n:0};
 function renderMap(){if(!fp)return;const el=$('minimap'),r=el.getBoundingClientRect(),bw=4,w=r.width-2*bw,h=r.height-2*bw;if(w<10)return;
   const sz=mapBig?Math.min(R*1.08,80):Math.min(R*1.08,18);mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
-  mapCam.position.copy(fp.p).multiplyScalar(R+40);mapCam.up.copy(fp.f);mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
+  mapCam.position.copy(fp.p).multiplyScalar(R+(ATL.on&&ATL.under?Math.min(-2,(fp.y||0)+26):40));mapCam.up.copy(fp.f);mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
   /* the map is drawn into its own small picture every 4th frame (it was a second full render of the world every frame) and pasted
      onto the screen in between; it looks 40 m down and a little past the ground, not through the planet to the far side */
   mapCam.far=80;mapCam.updateProjectionMatrix();const pr=renderer.getPixelRatio(),W=Math.round(w*pr),H=Math.round(h*pr);

@@ -402,7 +402,7 @@ const storyPicked=()=>Array.isArray(profile.story)?profile.story:[];
 const storyGot=()=>[...new Set([...storyPicked(),...storyFree()])];
 /* one per rocket level, and one from World scout (12zs) */
 const storyLeft=()=>Math.max(0,(profile.level||0)+(skillHas('e5')?1:0)-storyPicked().filter(id=>STORY_WORLDS.find(w=>w.id===id)?.live).length);
-const storyOpen=id=>storyGot().includes(id);
+const storyOpen=id=>storyGot().includes(id)||DEV_WORLDS&&!!STORY_WORLDS.find(w=>w.id===id)?.live;
 const dotCSS=(c1,c2)=>`background:radial-gradient(circle at 35% 30%,${c1},${c2})`;
 /* every world as a card, two to a row: your homes, your friend's planet, then the story worlds (unlocked or not) */
 function worldCard(id,{name,c,blurb,status,cls='',extra='',pre=''}){return`<div class="sw ${cls}" data-w="${id}">${pre||glbHTML(id,c)}<div class="t"><b>${esc(name)}</b>${blurb?`<p>${esc(blurb)}</p>`:''}${status}${extra}</div></div>`;}

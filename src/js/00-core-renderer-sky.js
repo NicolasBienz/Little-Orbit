@@ -17,6 +17,8 @@ let R=10;const WALL_H=3;
 const DEV_CREDITS=true,DEV_CR=1e9;
 /* TEST SETTING: every skill in the tree counts as unlocked (profile.skills itself isn't touched). Set to false before sharing the game */
 const DEV_SKILLS=true;
+/* and every finished story world is open to fly to */
+const DEV_WORLDS=true;
 function devTopUp(){if(!DEV_CREDITS||typeof profile==='undefined')return;const c=walletGet();if(profile.devReal==null)profile.devReal=c;if(c<DEV_CR/10)walletSet(DEV_CR);}
 /* planet sizes: the first three are the farm planet, 50 m and up is the neon city */
 const OLD_LEVELS=[{d:20,p:0,th:'earth'},{d:30,p:3000,th:'earth'},{d:40,p:8000,th:'earth'},{d:50,p:20000,th:'cyber'},{d:100,p:45000,th:'cyber'},{d:200,p:90000,th:'cyber'}];
