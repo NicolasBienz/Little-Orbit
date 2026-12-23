@@ -310,7 +310,7 @@ function styRad(rec){const d=ITEM_BY[rec.type];return d&&d.sty&&styOf(rec).rad||
 /* does it switch itself on in the dark? (auto:0 = always on: fires, things that glow) */
 function styLamp(d){const S=d.sty;return!!(S&&S.auto!==0&&(S.lamp||S.styles.some(s=>s.lamp)));}
 function styLampOf(rec){const d=ITEM_BY[rec.type];if(d&&d.sty){const l=styV(styOf(rec).lamp??d.sty.lamp,rec,d);if(l!==undefined)return l||undefined;}return LIT_LAMP[rec.type];}
-function stySeat(rec){const d=ITEM_BY[rec.type];if(!d||!d.sty)return null;const st=styOf(rec);const s=styV(st.seat!==undefined?st.seat:d.sty.seat,rec,d);return s?{h:s.h,soft:s.soft,at:s.at||(s.xs||[0]).map(x=>[x,s.z||0,0])}:null;}
+function stySeat(rec){const d=ITEM_BY[rec.type];if(!d||!d.sty)return null;const st=styOf(rec);const s=styV(st.seat!==undefined?st.seat:d.sty.seat,rec,d);return s?{...s,at:s.at||(s.xs||[0]).map(x=>[x,s.z||0,0])}:null;}
 
 /* the hour (0..24) where a part of a thing stands, for clocks; worked out once a second */
 function styHour(o){const u=o.userData,t=performance.now();if(u.hrT==null||t-u.hrT>1000){u.hrT=t;try{const d=new V3().setFromMatrixPosition(o.matrixWorld);u.hr=d.lengthSq()>4?localHour(d.normalize()):10.15;}catch(e){u.hr=10.15;}}return u.hr;}
