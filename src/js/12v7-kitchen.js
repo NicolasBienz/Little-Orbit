@@ -2,13 +2,13 @@
    The user's rule: every dish (PLATES, 12v4) is made at a kitchen worktop, an oven or a microwave, by hand and acted out (12v8 the stage and its verbs, 12v9 one script a dish).
    KC_ST: the three stations {n name, ty the item types that are one, art its icon}; KC_OF: dish → station. kcNear(station) → the nearest one within KC_REACH m you can use {rec, key, o, d}, or null; kcWhy(dish) → why not (words), '' when
    it can be cooked right here. The ingredients (flour, butter, cheese, chocolate) are still made anywhere.
-   Things: 'kcounter' (2 small squares wide) and 'kcounter1' (1), 'stove' (the old Wood stove's id, so everyone who had one has this now: wood fire, no electricity) all fill their squares exactly and are KC_H high, so they stand in a
+   Things: 'kcounter' (2 small squares wide) and 'kcounter1' (1, only fills a corner or a gap: nobody cooks on it), 'stove' (the old Wood stove's id, so everyone who had one has this now: wood fire, no electricity) all fill their squares exactly and are KC_H high, so they stand in a
    row without gaps; 'microwave' (needs 1 electricity) goes on a worktop, a table or on a little trolley of its own. All drawn with the SupKit (12zt2); no files.
    Moving parts: o.userData.kit = S {door, drw, light, fire0, fire1, knob, plate, dial, btn, tray ...; S.t = where they're going}, eased by userData.anim.
    Right click on a station opens the crafting menu's Food section with only that station's dishes (KCF). Look: z-cook.css */
 var KC_H=.80,KC_REACH=3.4,KCF=null;
 var KC_ST={
-  counter:{n:'Worktop',ty:['kcounter','kcounter1'],art:'<path d="M3 11h22v4H3Z"/><path d="M5 15h18v9H5Z"/><path d="M14 15v9M8.500 18.500h2M17.500 18.500h2" fill="none"/><path d="M8 8.500h9.500c2 0 2.500 2.500 0 2.500H8Z"/><path d="M8 9.700H4.500" fill="none" stroke-width="3"/>'},
+  counter:{n:'Worktop',ty:['kcounter'],art:'<path d="M3 11h22v4H3Z"/><path d="M5 15h18v9H5Z"/><path d="M14 15v9M8.500 18.500h2M17.500 18.500h2" fill="none"/><path d="M8 8.500h9.500c2 0 2.500 2.500 0 2.500H8Z"/><path d="M8 9.700H4.500" fill="none" stroke-width="3"/>'},
   oven:{n:'Oven',ty:['stove'],art:'<path d="M4 8h20v16H4Z"/><path d="M7.500 14h13v7h-13Z" fill="#ffb347"/><path d="M7.500 11h.1M11.500 11h.1M20.500 11h.1" stroke-width="3" fill="none"/><path d="M8 5.500h4M16 5.500h4" fill="none"/>'},
   micro:{n:'Microwave',ty:['microwave'],art:'<path d="M3 7h22v15H3Z"/><path d="M6 10h11v9H6Z" fill="#ffe08a"/><circle cx="21" cy="12" r="1.500"/><path d="M20 17h2M8 14.500c1.200-1.500 2.200 1.500 3.500 0s2.200 1.500 3.500 0" fill="none"/>'}};
 var KC_OF={f_salad:'counter',f_sushi:'counter',f_ceviche:'counter',f_bsplit:'counter',f_popcorn:'micro',f_burrito:'micro',f_psoup:'micro',
@@ -42,12 +42,13 @@ const KC_WD=0xd9a05c,KC_WL=0xecc083,KC_WK=0x9a6432,KC_BR=0xf0c04a,KC_IR=0x3b3e48
 var KC_PAL=[0x5fae9b,0xd9584a,0xfff0d0,0x5b86c4,0x8a5a32,0x3a3d47];
 const kcDark=(c,k=.72)=>new THREE.Color(c).multiplyScalar(k).getHex();
 /* butcher's block: strips of two woods, w wide, its front edge rounded */
-function kcBlock(K,w,x=0,y=KC_H,d=.6667){const n=Math.max(2,Math.round(w/.11)),s=w/n;K.b(w,.030,d,KC_WK,x,y-.040,0,0,0,0,.004);for(let i=0;i<n;i++)K.b(s-.0016,.030,d,[KC_WD,KC_WL,0xe2ae6c][i%3],x-w/2+s*(i+.5),y-.015,0,0,0,0,.006);for(let i=0;i<n*2;i++)K.b(.0015,.0012,.10+.07*((i*37)%5)/5,KC_WK,x-w/2+w*((i*.618)%1)*.96+.01,y+.0003,-.24+.46*((i*.37)%1),0,.02,0,.0003);}
+function kcBlock(K,w,x=0,y=KC_H,d=.6667){const n=Math.max(2,Math.round(w/.11)),s=w/n;K.b(w,.030,d,KC_WK,x,y-.040,0,0,0,0,.004);for(let i=0;i<n;i++)K.b(s-.0016,.030,d,[KC_WD,KC_WL,0xe2ae6c][i%3],x-w/2+s*(i+.5),y-.015,0,0,0,0,.006);}
+const kcGrain=(g,nm,w,x=0,d=.6667)=>supMesh(g,nm,K=>{const n=Math.round(w*16);for(let i=0;i<n;i++)K.b(.0022,.0008,.07+.09*((i*37)%5)/5,0xb9813f,x-w/2+w*((i*.618)%1)*.96+.01,KC_H+.0003,-d*.38+d*.70*((i*.37)%1),0,.02,0,.0002);},{ink:false});
 /* a panelled front with a moulded edge and a brass cup handle or knob */
 function kcFront(K,w,h,c,x,y,z,hd){K.add(kcFrame(w,h,.018,0,0,0,0,0,.022,.006),c,x,y,z);K.add(kcFrame(w-.055,h-.055,.012,w-.085,h-.085,.010,0,0,.009,.003),kcDark(c,.80),x,y,z+.020);if(hd==='cup'){K.add(new THREE.SphereGeometry(.036,16,8,0,6.284,0,1.571),KC_BR,x,y-.006,z+.024,0,0,0,1.35,.72,.62);}else if(hd)K.s(.0165,KC_BR,x+hd,y+h*.22,z+.034).c(.007,.02,KC_BR,x+hd,y+h*.22,z+.022,Math.PI/2);}
 function kcCounter(w){return rec=>{const g=new THREE.Group(),c=col(rec,KC_PAL),n=w>1?2:1,cw=w/n,W=w-.0004,nm='kcnt'+n+c;supMesh(g,nm,K=>{K.b(W,.09,.52,0x2c2a33,0,.045,-.045,0,0,0,.004);K.b(W,KC_H-.055-.09,.585,c,0,.09+(KC_H-.145)/2,-.028,0,0,0,.006);kcBlock(K,W);
      /* a rail under the top, feet of the doors, the two doors of each cupboard */for(let i=0;i<n;i++){const x=-w/2+cw*(i+.5);for(const s of[-1,1])kcFront(K,cw/2-.026,.405,c,x+s*(cw/4-.004),.315,.263,s*-(cw/4-.055));}
-     if(n===2)K.b(.014,.62,.008,kcDark(c,.62),0,.41,.264,0,0,0,.002);});
+     if(n===2)K.b(.014,.62,.008,kcDark(c,.62),0,.41,.264,0,0,0,.002);});kcGrain(g,'kcgr'+n,W);
    const D=[];for(let i=0;i<n;i++){const d=new THREE.Group();d.position.set(-w/2+cw*(i+.5),.632,.263);g.add(d);supMesh(d,'kdrw'+c,K=>{kcFront(K,.667-.034,.165,c,0,0,0,'cup');K.b(.55,.095,.40,0xc98a4c,0,-.02,-.20,0,0,0,.006);K.b(.52,.02,.37,0x7a4a24,0,.029,-.20,0,0,0,.003);
        /* what lies in it */K.c(.008,.20,KC_BR,-.14,.045,-.18,1.5,.2,0);K.b(.03,.012,.20,0xdfe6ee,-.05,.046,-.19,0,.1,0,.004);K.c(.012,.17,0x9a6432,.05,.048,-.18,1.5,-.12,0);K.s(.030,0xdfe6ee,.13,.045,-.10,1,.4,1.3);K.c(.007,.15,0xdfe6ee,.13,.045,-.20,1.5,0,0);});D.push(d);}
    kcLive(g,{drw:0,t:{drw:0}},[S=>{D.forEach((d,i)=>{d.position.z=.263+.26*S.drw*(i===D.length-1?1:0);});}],{drw:12});return g;};}
@@ -61,7 +62,7 @@ function kcOven(rec){const g=new THREE.Group(),c=col(rec,[0x5b616e,...KC_PAL.fil
      /* the fire box beside it */K.b(.50,.46,.50,0x1d1a1c,.392,.39,-.05,0,0,0,.004);K.add(kcFrame(.500,.475,.03,.30,.150,.03,0,.075,.022,.006),dk,.392,.392,.247);
      /* the hob: a steel plate, two rings with their grids; beside it the block */K.b(.800,.030,.6667,0x2e3038,-.266,KC_H-.026,0,0,0,0,.010);K.b(.770,.012,.62,0x4a4e59,-.266,KC_H-.008,0,0,0,0,.004);
      KC_RING.forEach(([x,z],i)=>{K.c(.135,.006,0x23242b,x,KC_H,z);K.c(.050,.022,0x8a8f9b,x,KC_H+.012,z,0,0,0,.042,18);K.c(.030,.012,I,x,KC_H+.028,z,0,0,0,.030,16);K.t(.128,.009,I,x,KC_H+.036,z,Math.PI/2,0,0,6.284,30);for(let q=0;q<4;q++){const a=q*1.571+.785;K.b(.095,.012,.014,I,x+.100*Math.cos(a),KC_H+.036,z+.100*Math.sin(a),0,-a,0,.003);K.c(.007,.036,I,x+.128*Math.cos(a),KC_H+.018,z+.128*Math.sin(a));}});
-     K.b(.555,.055,.62,c,.386,.735,-.01,0,0,0,.006);kcBlock(K,.533,.4000);});
+     K.b(.555,.055,.62,c,.386,.735,-.01,0,0,0,.006);kcBlock(K,.533,.4000);});kcGrain(g,'kovgr',.52,.40);
   const inn=supMesh(g,'kovin',K=>{const z0=-.29,D=.56;K.b(OV.cw,.012,D,0x6a625e,OV.x,OV.y0-.012,z0+D/2);K.b(OV.cw,.012,D,0x57504d,OV.x,OV.y0+OV.ch+.03,z0+D/2);K.b(OV.cw,OV.ch+.04,.012,0x7d736c,OV.x,OV.y0+OV.ch/2,z0);for(const s of[-1,1])K.b(.012,OV.ch+.04,D,0x6f6660,OV.x+s*OV.cw/2,OV.y0+OV.ch/2,z0+D/2);for(let i=0;i<9;i++)K.c(.004,OV.cw,0xc9ced8,OV.x,OV.y0+.045,-.24+.058*i,0,0,Math.PI/2);for(const s of[-1,1])K.c(.006,.50,0xc9ced8,OV.x+s*.285,OV.y0+.045,-.01,Math.PI/2);},{ink:.004});
   /* the door swings down about its lower edge */const dr=new THREE.Group();dr.position.set(OV.x,OV.y-OV.h/2,.268);g.add(dr);supMesh(dr,'kovd'+c,K=>{K.add(kcFrame(OV.w,OV.h,.035,.47,.245,.045,0,-.005,.045,.010),c,0,OV.h/2,0);K.add(kcFrame(.525,.300,.05,.468,.243,.045,0,0,.012,.004),KC_BR,0,OV.h/2-.005,.043);for(const s of[-1,1]){K.c(.010,.035,KC_BR,s*.24,OV.h-.045,.058,Math.PI/2);K.s(.017,KC_BR,s*.24,OV.h-.045,.078);}K.c(.0125,.52,0xb9764a,0,OV.h-.045,.080,0,0,Math.PI/2);
      /* a little thermometer in its middle */K.c(.026,.008,KC_CR,0,.052,.048,Math.PI/2);K.t(.026,.005,KC_BR,0,.052,.052);K.b(.004,.020,.003,0xd8403a,.004,.058,.055,0,0,-.5,.001);});kcPane(dr,.475,.25,0,OV.h/2-.005,.028);
@@ -73,8 +74,8 @@ function kcOven(rec){const g=new THREE.Group(),c=col(rec,[0x5b616e,...KC_PAL.fil
 
 /* the microwave: door on his left, a dial and buttons on the right, a pull-out board under it */
 const MW_={x:-.075,w:.36,h:.235,y0:.088,d:.34};
-function kcMicro(rec){const g=new THREE.Group(),own=!(rec&&rec.y),B=new THREE.Group(),c=col(rec,[0xf3d8b0,0x8fd0c0,0xe8806e,0x9fb8e0,0x44474f]),dk=kcDark(c,.76);B.position.y=own?KC_H:0;g.add(B);
-  if(own)supMesh(g,'kmwt',K=>{kcBlock(K,.62,0,KC_H,.56);for(const x of[-1,1])for(const z of[-1,1]){K.b(.05,.70,.05,KC_WK,x*.27,.395,z*.235,0,0,0,.010);K.c(.028,.030,0x2c2a33,x*.27,.030,z*.235,0,0,Math.PI/2);}for(const y of[.20,.46]){K.b(.56,.026,.49,KC_WL,0,y,0,0,0,0,.008);}for(const x of[-1,1])K.c(.010,.44,KC_BR,x*.295,.60,0,Math.PI/2);
+function kcMicro(rec){const g=new THREE.Group(),own=!(rec&&rec.y),B=new THREE.Group(),c=col(rec,[0xf3d8b0,0x8fd0c0,0xe8806e,0x9fb8e0,0x44474f]),dk=kcDark(c,.76);B.position.y=own?KC_H:0;B.scale.setScalar(1.15);g.add(B);
+  if(own)supMesh(g,'kmwt',K=>{kcBlock(K,.66,0,KC_H,.60);for(const x of[-1,1])for(const z of[-1,1]){K.b(.05,.70,.05,KC_WK,x*.29,.395,z*.255,0,0,0,.010);K.c(.028,.030,0x2c2a33,x*.29,.030,z*.255,0,0,Math.PI/2);}for(const y of[.20,.46]){K.b(.60,.026,.53,KC_WL,0,y,0,0,0,0,.008);}for(const x of[-1,1])K.c(.010,.44,KC_BR,x*.315,.60,0,Math.PI/2);
      /* pots and a cook book on its shelves */K.c(.085,.10,0xd9584a,-.13,.265,0);K.c(.090,.014,0xb8443a,-.13,.322,0);K.s(.016,KC_BR,-.13,.340,0);K.b(.10,.15,.12,0x5b86c4,.10,.290,0,0,.2,0);K.b(.03,.15,.13,0xf0c04a,.19,.290,.01,0,.1,0);K.c(.060,.10,KC_CR,.12,.525,0,0,0,0,.05);K.t(.032,.009,KC_CR,.185,.525,0);K.c(.075,.05,0x8fd0c0,-.12,.500,0,0,0,0,.05);});
   supMesh(B,'kmwb'+c,K=>{K.b(.56,.012,.40,dk,0,.040,0,0,0,0,.004);for(const s of[-1,1])K.b(.018,.036,.40,dk,s*.27,.020,0,0,0,0,.004);K.b(.56,.036,.018,dk,0,.020,-.19,0,0,0,.004);
      /* a shell of rounded pieces round the inside */K.b(.56,.044,.40,c,0,.066,0,0,0,0,.016);K.b(.56,.052,.40,c,0,.350,0,0,0,0,.022);K.b(.045,.29,.40,c,-.2575,.208,0,0,0,0,.018);K.b(.175,.29,.40,c,.1925,.208,0,0,0,0,.018);K.b(.40,.26,.03,dk,-.07,.208,-.180);for(let i=0;i<5;i++)K.b(.006,.014,.20,dk,-.12+.06*i,.378,0,0,0,0,.002);
@@ -89,6 +90,22 @@ function kcMicro(rec){const g=new THREE.Group(),own=!(rec&&rec.y),B=new THREE.Gr
      const L=S.light>.03,m=L?kcLit(S.light):machMats().toon;if(L!==lit){lit=L;for(const w of[inn,plw])w.traverse(o=>{if(o.isMesh&&!o.userData.ink)o.material=m;});}}],{door:9,light:14,spin:4,dial:14,btn:22,tray:9,shake:9});g.userData.kit.B=B;g.userData.kit.pl=pl;return g;}
 {const add=it=>{ITEMS.push(it);ITEM_BY[it.id]=it;};
  add({id:'kcounter',name:'Kitchen worktop',cat:'home',th:'earth',price:120,colors:KC_PAL,make:kcCounter(1.3333)});
- add({id:'kcounter1',name:'Small worktop',cat:'home',th:'earth',price:70,colors:KC_PAL,make:kcCounter(.6667)});
+ add({id:'kcounter1',name:'Corner cupboard',cat:'home',th:'earth',price:70,colors:KC_PAL,make:kcCounter(.6667)});
  Object.assign(ITEM_BY.stove,{name:'Oven with hob',price:220,colors:[0x5b616e,...KC_PAL.filter(q=>q!==0x3a3d47&&q!==0x8a5a32),0x2f3138],make:kcOven});
  add({id:'microwave',name:'Microwave',cat:'home',th:'earth',price:180,colors:[0xf3d8b0,0x8fd0c0,0xe8806e,0x9fb8e0,0x44474f],make:kcMicro});}
+
+/* ================= which station, and is one here? ================= */
+function kcNear(st,any=false){if(!fp||fp.inRocket||fp.board)return null;const T=KC_ST[st],me=fp.p.clone().multiplyScalar(R+(fp.y||0)),v=new V3();let b=null;for(const[k,r]of Object.entries(state.items)){if(!T.ty.includes(r.type)||r.bp)continue;const o=objs.items.get(k);if(!o)continue;o.getWorldPosition(v);const d=v.distanceTo(me)-(KCF&&KCF.key===k?1.5:0);if(d>KC_REACH||b&&d>=b.d)continue;if(!any&&PWR_USE[r.type]&&!powerAt(r).on)continue;b={rec:r,key:k,o,d};}return b;}
+/* '' = can be made right here */
+function kcWhy(id){const s=KC_OF[id];if(!s||kcNear(s))return'';if(s==='micro'&&kcNear(s,true))return'No electricity';return kcNames[s];}
+const kcNames={counter:'Needs a kitchen worktop',oven:'Needs an oven',micro:'Needs a microwave'},kcSvg=(s,c='')=>`<svg class="kcI ${c}" viewBox="0 0 28 28" aria-hidden="true"><g fill="currentColor" stroke="#14112b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${KC_ST[s].art}</g></svg>`;
+/* the crafting menu: the station on every dish, greyed when none is near; from a station only its dishes */
+{const b0=craftBtn;craftBtn=function(c){const s=KC_OF[c.id],h=b0(c);if(!s)return h;const w=kcWhy(c.id);return h.replace('class="cIcon','class="cIcon kcD'+(w?' kcNo':'')).replace('</button>',kcSvg(s)+'</button>').replace(/title="([^"]*)"/,(m,t)=>`title="${t} · ${w||KC_ST[s].n}"`);};
+ const s0=craftSections;craftSections=function(L){if(KCF&&(CSEC!=='food'||CSR.q))KCF=null;const S=KCF&&KCF.st;if(!S)return s0(L);const h=s0(L.filter(c=>KC_OF[c.id]===S));return h.replace(/<h4>[\s\S]*?<\/h4>/,`<h4>${kcSvg(S)}${KC_ST[S].n}</h4>`);};
+ const f0=craftFill;craftFill=function(c){f0(c);const s=c&&KC_OF[c.id];if(!s)return;const w=kcWhy(c.id),tx=$('invItemTxt'),b=$('invItemCraft');tx.hidden=false;tx.insertAdjacentHTML('afterbegin',`<b class="kcS${w?' no':''}">${kcSvg(s)}${KC_ST[s].n}</b>`);if(w&&!craftLocked(c)){b.disabled=true;b.textContent=w;b.title=w==='No electricity'?PWR_NONE:'';}};
+ const d0=craftDo;craftDo=function(c){if(c&&KC_OF[c.id]){if(!craftLocked(c)&&have(c.need))kcCook(c.id);return;}return d0(c);};
+ const c0=closeInv;closeInv=function(){if(KCF){KCF=null;CSEC=null;}return c0();};
+ const f1=fpInteract;fpInteract=function(how){if(how==='key'&&frFree()){aimCenter();const x=labCropAt(),s=x&&kcOfType(x.rec.type);if(s){kcOpen(s,x.key);return;}}return f1(how);};
+ const t0=frTip;frTip=function(){if(frFree()){aimCenter();const x=labCropAt(),t=x&&x.rec.type,s=x&&kcOfType(t);if(s){const P=PWR_USE[t]?powerAt(x.rec):null;return`<b>${esc(x.def.name)}</b>${P?`<small class="${P.on?'pwOn':'pwOff'}">${BOLT_SVG}${powerTxt(P)}</small>`:''}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Cook</span></div>`;}}return t0();};}
+const kcOfType=t=>{for(const s in KC_ST)if(KC_ST[s].ty.includes(t))return s;return null;};
+function kcOpen(s,key){if(!$('inv').hidden)closeInv();KCF={st:s,key};CSEC='food';const L=RECIPES.filter(c=>KC_OF[c.id]===s),c=L.find(c=>!craftLocked(c)&&have(c.need))||L.find(c=>!craftLocked(c))||L[0];IVP.k=c?c.id:null;openCraft();if(c)craftShow(c.id);}
