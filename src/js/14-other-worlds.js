@@ -488,5 +488,6 @@ homeEnter(active);
 /* a rocket that was left "away" (page closed mid-visit) comes home on its own */
 if(!state.visit){const w=Object.values(state.items||{}).find(x=>x.type==='wreck'&&x.away);if(w){delete w.away;delete w.float;w.land=1;}}
 /* the other worlds in the sky are made behind the title, a bit at a time (titleJob, 13pa) */
+rebuild(['items']);   /* only now does everything have its shape (13zx) */
 setTool('pick');$('boot').remove();frame();
 }
