@@ -11,9 +11,11 @@ const facBeltish=k=>k==='line'||k==='s'||k==='l'||k==='r'||k==='u'||k==='d',facH
 const SMART_F=[['any','Anything'],['rest','What nothing else takes'],['over','Only when the others are full'],['none','Nothing']];
 /* ================= the machines' looks ================= */
 const FH=1/3;
-function hubLanes(kind,b){const Y=FAC_Y+b,O=[0,Y,0],E=(x,z)=>[x*FH,Y,z*FH],i=(x,z)=>laneOf([E(x,z),[x*FH*.5,Y,z*FH*.5],O]),o=(x,z)=>laneOf([O,[x*FH*.5,Y,z*FH*.5],E(x,z)]);
-  return kind==='merge'?{in:[i(0,-1),i(1,0),i(-1,0)],out:[o(0,1)]}:kind==='meter'?{in:[laneOf([E(0,-1),O,E(0,1)])],out:[]}:{in:[i(0,-1)],out:kind==='s2'?[o(1,0),o(-1,0)]:[o(1,0),o(0,1),o(-1,0)]};}
-function hubModel(g,rec,kind){const b=beltBase(rec),HL=hubLanes(kind,b),G=new BeltGeo(),Y=FAC_Y+b,C={s2:0xd98a2e,s3:0xd98a2e,smart:0x2fa89c,merge:0x3f8fd0,meter:0x8f6fd0}[kind],F={o:[0,Y,0],x:[1,0,0],y:[0,1,0],z:[0,0,1]},open=new Set(),P={arr:[]};
+/* a two-way splitter's ways out: left and right, or ahead and one of them (rec.wy) */
+const S2W={'':[[1,0],[-1,0]],a:[[1,0],[0,1]],b:[[0,1],[-1,0]]};
+function hubLanes(kind,b,wy){const Y=FAC_Y+b,O=[0,Y,0],E=(x,z)=>[x*FH,Y,z*FH],i=(x,z)=>laneOf([E(x,z),[x*FH*.5,Y,z*FH*.5],O]),o=(x,z)=>laneOf([O,[x*FH*.5,Y,z*FH*.5],E(x,z)]);
+  return kind==='merge'?{in:[i(0,-1),i(1,0),i(-1,0)],out:[o(0,1)]}:kind==='meter'?{in:[laneOf([E(0,-1),O,E(0,1)])],out:[]}:{in:[i(0,-1)],out:kind==='s2'?(S2W[wy||'']||S2W['']).map(q=>o(...q)):[o(1,0),o(0,1),o(-1,0)]};}
+function hubModel(g,rec,kind){const b=beltBase(rec),HL=hubLanes(kind,b,rec.wy),G=new BeltGeo(),Y=FAC_Y+b,C={s2:0xd98a2e,s3:0xd98a2e,smart:0x2fa89c,merge:0x3f8fd0,meter:0x8f6fd0}[kind],F={o:[0,Y,0],x:[1,0,0],y:[0,1,0],z:[0,0,1]},open=new Set(),P={arr:[]};
   const strip=[];for(const l of[...HL.in,...HL.out]){const e=l.p[0],q=l.p[l.p.length-1],end=Math.hypot(e[0],e[2])>.1?e:q;if(kind==='meter'){beltRails(G,l,C);open.add('0,1');open.add('0,-1');}else{open.add(Math.sign(Math.round(end[0]*3))+','+Math.sign(Math.round(end[2]*3)));const inn=l.p[0]===end||end===e;beltRails(G,l,C,inn?0:.21,inn?l.L-.21:l.L);}strip.push(beltStrip(l,.23,-.0015*strip.length));
     const dr=beltFrame(l,end===e?.05:l.L-.05);G.cyl(dr,.042,.468,BC.l,0,-.044,0,'x',14,0);for(const s of[-1,1]){G.cyl(dr,.030,.020,BC.d,s*.302,-.044,0,'x',10);G.cyl(dr,.012,.012,BC.h,s*.316,-.044,0,'x',8,0);}}
   /* legs, tray */for(const x of[-1,1])for(const z of[-1,1]){const y0=-Y;G.box(F,.050,Y+.30,.050,BC.g,x*.262,(.30+y0)/2,z*.262);G.box(F,.110,.016,.110,BC.r,x*.262,y0+.008,z*.262);G.box(F,.072,.034,.072,BC.d,x*.262,y0+.032,z*.262);if(Y>.25)G.box(F,.054,.028,.054,BC.h,x*.262,y0+Math.min(.18,Y*.5),z*.262,0);}
@@ -25,7 +27,7 @@ function hubModel(g,rec,kind){const b=beltBase(rec),HL=hubLanes(kind,b),G=new Be
     G.box(F,.10,.055,.075,BC.d,-.17,.372,-.17);G.cyl(F,.022,.034,0xff9a2a,-.17,.415,-.17,'y',12);}
   else{/* an arch with an eye that counts, and a number on both sides */for(const s of[-1,1]){G.box(F,.055,.42,.12,BC.g,s*.335,.13,0);G.box(F,.062,.028,.13,C,s*.335,.20,0);G.cyl(F,.020,.016,0xff5a4a,s*.303,.11,0,'x',10,0);}G.box(F,.74,.22,.15,C,0,.44,0);G.box(F,.76,.020,.17,BC.w,0,.33,0);G.box(F,.76,.020,.17,BC.w,0,.552,0);for(const z of[-1,1])G.box(F,.60,.155,.010,BC.k,0,.44,z*.077);G.cyl(F,.008,.12,BC.l,.28,.62,0,'y',8,0);G.cyl(F,.018,.020,0x7dff7a,.28,.685,0,'y',10,0);}
   G.into(g);for(const s of strip){const m=new THREE.Mesh(s,beltRubber('fbelt'));m.receiveShadow=true;m.userData.own=1;g.add(m);}
-  /* arrows on the roof: they light up as things go that way */const way=kind==='merge'?[[0,-1],[1,0],[-1,0]]:kind==='s2'?[[1,0],[-1,0]]:kind==='meter'?[]:[[1,0],[0,1],[-1,0]];
+  /* arrows on the roof: they light up as things go that way */const way=kind==='merge'?[[0,-1],[1,0],[-1,0]]:kind==='s2'?S2W[rec.wy||'']||S2W['']:kind==='meter'?[]:[[1,0],[0,1],[-1,0]];
   way.forEach(([x,z],i)=>{const A=new BeltGeo(),f={o:[x*.135,Y+.3495,z*.135],x:[z,0,-x],y:[0,1,0],z:kind==='merge'?[-x,0,-z]:[x,0,z]};f.x=[f.z[2],0,-f.z[0]];A.chev(f,0,0,-.02,1.35,0xffffff,1);const m=new THREE.Mesh(A.geo(),new THREE.MeshBasicMaterial({color:0x222326,toneMapped:false,side:THREE.DoubleSide}));m.userData.own=1;g.add(m);P.arr.push(m);});
   if(kind==='meter'){const c=document.createElement('canvas');c.width=256;c.height=64;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;P.cv=c;P.tx=t;for(const s of[-1,1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(.58,.145),new THREE.MeshBasicMaterial({map:t,toneMapped:false}));m.position.set(0,Y+.44,s*.0835);if(s<0)m.rotation.y=Math.PI;m.userData.own=1;g.add(m);}meterDraw(P,0);}
   return P;}
@@ -76,9 +78,9 @@ const FAC_BUF=200;
 const facBaseY=rec=>lotY(rec);
 function facLot(rec,x,y,z,c=itemC(rec),b=facBaseY(rec)){const r=(rec.rot||0)*Math.PI/2,cs=Math.cos(r),sn=Math.sin(r);return[c[0]*T+x*cs+z*sn,c[1]*T+z*cs-x*sn,b+y];}
 function facDir(rec,x,z){const r=(rec.rot||0)*Math.PI/2,cs=Math.cos(r),sn=Math.sin(r);return[x*cs+z*sn,z*cs-x*sn];}
-/* how tall a thing is (from its model, once per kind and size) */
-var FAC_TOPS={};function facTall(rec){const d=ITEM_BY[rec.type];if(!d)return 1;if(d.stairs)return 3;if(d.fac==='lift')return beltBase(rec)+liftH(rec)+.9;const k=rec.type+(rec.sz||1);if(FAC_TOPS[k])return FAC_TOPS[k];let o=null;for(const[q,r]of Object.entries(state.items))if(r.type===rec.type&&(r.sz||1)===(rec.sz||1)&&objs.items.get(q)){o=objs.items.get(q);break;}
-  let own=false;if(!o){try{o=d.make({type:rec.type,sz:rec.sz});own=true;}catch(e){return 1;}}o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert(),B=new THREE.Box3(),Q=new THREE.Box3(),M=new THREE.Matrix4();let any=false;o.traverse(m=>{if(!m.isMesh||m.userData.ink||!m.geometry||!m.visible)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();B.union(Q.copy(m.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(inv,m.matrixWorld)));any=true;});
+/* how tall a thing is (from its model, once per kind, size and style) */
+var FAC_TOPS={};function facTall(rec){const d=ITEM_BY[rec.type];if(!d)return 1;if(d.stairs)return 3;if(d.fac==='lift')return beltBase(rec)+liftH(rec)+.9;const ls=rec.lk&&rec.lk.s||'',k=rec.type+(rec.sz||1)+ls;if(FAC_TOPS[k])return FAC_TOPS[k];let o=null;for(const[q,r]of Object.entries(state.items))if(r.type===rec.type&&(r.sz||1)===(rec.sz||1)&&(r.lk&&r.lk.s||'')===ls&&objs.items.get(q)){o=objs.items.get(q);break;}
+  let own=false;if(!o){try{o=d.make({type:rec.type,sz:rec.sz,lk:rec.lk});own=true;}catch(e){return 1;}}o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert(),B=new THREE.Box3(),Q=new THREE.Box3(),M=new THREE.Matrix4();let any=false;o.traverse(m=>{if(!m.isMesh||m.userData.ink||!m.geometry||!m.visible)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();B.union(Q.copy(m.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(inv,m.matrixWorld)));any=true;});
   if(!any)return 1;const h=B.max.y;if(h>.05)FAC_TOPS[k]=h;return h;}
 /* what a run has to know about where it stands: floors under its legs, walls it goes through */
 function beltCtx(rec){const F=rec.lot&&LF.get(rec.lot);if(!F||rec.gx==null)return null;const def=ITEM_BY[rec.type],l=rec.l||0,b=lotY(rec),c=itemC(rec);
@@ -99,7 +101,7 @@ function facMake(k,rec,kind){const f=footRect(rec),R0=FAC.rt.get(k),R=R0||{items
   const lane=(l,v=.85,gap=FAC_GAP)=>{const q={p:l.p,c:l.c,L:l.L,N,v,gap,items:[],to:null,i:N.lanes.length,G:null};N.lanes.push(q);return q;},port=(l,end)=>{const s=end?l.L:0,a=laneAt(l,s,{}),p=facLot(rec,a.x,a.y,a.z,N.c,N.b),h=Math.hypot(a.tx,a.tz)||1,d=facDir(rec,a.tx/h,a.tz/h);return{l,N,x:p[0],y:p[1],h:p[2],dx:d[0],dy:d[1],end};};
   if(facBeltish(kind)){const S=beltShape(rec);if(S.lane&&S.L>.05){N.belt=1;const l=lane(S.lane,(BELT_T[rec.type]||BELT_T.fbelt).v);N.ins.push(port(l,0));N.outs.push(port(l,1));}}
   else if(kind==='lift'){N.lift=1;const l=lane(liftLane(rec),.95,FAC_GAPL);l.up=1;N.ins.push(port(l,0));N.outs.push(port(l,1));}
-  else if(facHubs[kind]){N.hub=1;const H=hubLanes(kind,beltBase(rec));N.inL=H.in.map(l=>lane(l,1.7));N.outL=H.out.map(l=>lane(l,1.7));for(const l of N.inL)N.ins.push(port(l,0));for(const l of kind==='meter'?N.inL:N.outL)N.outs.push(port(l,1));}
+  else if(facHubs[kind]){N.hub=1;const H=hubLanes(kind,beltBase(rec),rec.wy);N.inL=H.in.map(l=>lane(l,1.7));N.outL=H.out.map(l=>lane(l,1.7));for(const l of N.inL)N.ins.push(port(l,0));for(const l of kind==='meter'?N.inL:N.outL)N.outs.push(port(l,1));}
   else{N.mach=1;N.top=facTall(rec);if(kind==='comb'){const m=[1,3].map(q=>FAC_D[(N.r+q)%4]),cx=N.c[0]*T,cy=N.c[1]*T;N.mouth=m.map(d=>[cx+d[0]*(N.rect[2]-N.rect[0])/2,cy+d[1]*(N.rect[3]-N.rect[1])/2]);}}
   R.N=N;return N;}
 /* carry over what was on it (after building, undo, or from the save) */
