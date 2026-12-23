@@ -65,22 +65,20 @@ function fpHandsAttach(){if(!FPH.tpl)return;
    They're out of view while the tool rests, and stretch cartoon-style to follow the hands through a swing */
 const UH_WRIST=[new V3(.155,.155,-.05),new V3(-.32,.0,.08)],UH_SHOULDER=[new V3(.2,-.34,.05),new V3(-.16,-.34,.05)];
 const INK_ARM=INK_PEN.clone();INK_ARM.uniforms.uW.value=.0034;
-const _ud=new V3(),_uc=new THREE.Matrix4();
+const _ud=new V3(),_ud2=new V3(),_uc=new THREE.Matrix4();
 const FPA={r:.0155,arms:[],w:[new V3(),new V3()]};
 function fpArmsTick(held){
   const vm=held==='axe'&&typeof AXE!=='undefined'?AXE.vm:held==='pickaxe'&&typeof PICK!=='undefined'?PICK.vm:null;
   const h=vm&&vm.visible&&vm.children[0]&&vm.children[0].children.find(c=>c.userData.fpHand);
-  if(!FPA.arms.length)for(let i=0;i<2;i++){const a=new THREE.Mesh(new THREE.BufferGeometry(),ARM_M),k=new THREE.Mesh(a.geometry,INK_ARM);a.add(k);a.frustumCulled=k.frustumCulled=false;a.visible=false;vmCam.add(a);FPA.arms.push(a);}
+  if(!FPA.arms.length)for(let i=0;i<2;i++){const a=new THREE.Mesh(invhHose(),ARM_M),k=new THREE.Mesh(a.geometry,INK_ARM);a.add(k);a.frustumCulled=k.frustumCulled=false;a.visible=false;vmCam.add(a);FPA.arms.push(a);}
   if(h&&typeof fpArmCol==='function')ARM_M.uniforms.uCol.value.set(fpArmCol());
   FPA.arms.forEach((a,i)=>{a.visible=!!h;if(!h)return;
     h.updateWorldMatrix(true,false);const w=UH_WRIST[i].clone().applyMatrix4(h.userData.local);h.localToWorld(w);vmCam.worldToLocal(w);
     /* one soft curve: out of the glove the way the forearm points (the model's own "down"), then easing to the shoulder below the
        screen, so the arm never folds back on itself or kinks at the cuff, whatever the hands are doing */
     const s=UH_SHOULDER[i],d=_ud.set(0,-1,0).transformDirection(h.userData.local);d.transformDirection(h.matrixWorld);d.transformDirection(_uc.copy(vmCam.matrixWorld).invert());
-    const dist=w.distanceTo(s),L=Math.min(.3,dist*.42),g=new THREE.TubeGeometry(new THREE.CubicBezierCurve3(w.clone().addScaledVector(d,-.008),w.clone().addScaledVector(d,L),s.clone().add(new V3(0,L*.5,-L*.35)),s),16,FPA.r,10,false);
-    /* reshape the same tube every frame (same topology), instead of a new one each frame for the GPU to throw away */
-    if(!a.geometry.attributes.position){a.geometry.dispose();a.geometry=g;a.children[0].geometry=g;return;}
-    for(const k of['position','normal']){a.geometry.attributes[k].array.set(g.attributes[k].array);a.geometry.attributes[k].needsUpdate=true;}g.dispose();});}
+    /* the same hose as the inventory's arms (12z4): its points are moved, nothing is made anew */
+    const L=Math.min(.3,w.distanceTo(s)*.42);invhHoseSet(a.geometry,w.clone().addScaledVector(d,-.008),w.clone().addScaledVector(d,L),s.clone().add(_ud2.set(0,L*.5,-L*.35)),s,FPA.r,FPA.r);});}
 
 /* drawing the first-person view: the tool first, then the gloves and arms on top of it (their own depth only). The
    handle is a slightly crooked branch while the gloves were shaped round a straight stick, so drawn together the two cut

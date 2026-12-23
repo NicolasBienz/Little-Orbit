@@ -34,8 +34,13 @@ const TOOL_INK_W=.006;   // in the tool model's own units (the axe is about .62 
 function toolInk(root){const ms=[];root.traverse(o=>{if(o.isMesh&&!o.userData.ink&&!o.userData.fpHand&&!/^(Rope|Twig)/.test(o.name))ms.push(o);});root.updateMatrixWorld(true);   // the thin rope and twig stay un-inked
   const rs=new V3().setFromMatrixScale(root.matrixWorld).x;
   for(const m of ms){const ps=new V3().setFromMatrixScale(m.matrixWorld).x/rs,mt=TOOL_INK.clone();mt.uniforms.uW.value=TOOL_INK_W/ps;
-    const g=new THREE.BufferGeometry();g.setAttribute('position',m.geometry.attributes.position);if(m.geometry.index)g.setIndex(m.geometry.index);smoothSeamNormals(g);
+    const g=new THREE.BufferGeometry();g.setAttribute('position',m.geometry.attributes.position);if(m.geometry.index)g.setIndex(m.geometry.index);smoothSeamNormals(g);inkThin(g,TOOL_INK_W/ps);
     const k=new THREE.Mesh(g,mt);k.userData.ink=1;k.userData.inkW=TOOL_INK_W/ps;k.frustumCulled=false;k.castShadow=false;m.add(k);}}
+/* thinner ink where the part itself is thin (`iw` 0..1 per point): at full width the pickaxe's tip was a blob of it. How thick a part is: measured in slices along its length */
+function inkThin(g,w){const P=g.attributes.position,b=new THREE.Box3().setFromBufferAttribute(P),s=b.getSize(new V3()),a=s.x>s.y?(s.x>s.z?0:2):s.y>s.z?1:2,N=28,L=s.getComponent(a)||1,lo=b.min.getComponent(a),v=new V3(),B=[...Array(N+1)].map(()=>new THREE.Box3()),W=new Float32Array(P.count);
+  const at=i=>(v.fromBufferAttribute(P,i).getComponent(a)-lo)/L*N;for(let i=0;i<P.count;i++){const q=at(i),k=Math.floor(q);B[k].expandByPoint(v);if(k<N)B[k+1].expandByPoint(v);}
+  const R=B.map(q=>{if(q.isEmpty())return 1;q.getSize(v);return Math.max(.3,Math.min(1,(v.x+v.y+v.z-v.getComponent(a))/(9*w)));});
+  for(let i=0;i<P.count;i++){const q=at(i),k=Math.min(N-1,Math.floor(q));W[i]=R[k]+(R[k+1]-R[k])*(q-k);}g.setAttribute('iw',new THREE.BufferAttribute(W,1));}
 const TO={rt:null,mA:new THREE.MeshBasicMaterial({color:0xff0000}),mH:new THREE.MeshBasicMaterial({color:0x00ff00}),mS:new THREE.MeshBasicMaterial({color:0xff0000,side:THREE.DoubleSide}),sz:new THREE.Vector2(),cc:new THREE.Color(),
   cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),scene:new THREE.Scene(),mat:new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
   uniforms:{tM:{value:null},px:{value:new THREE.Vector2()},r:{value:3}},
@@ -126,7 +131,7 @@ function toolBend(root,B={value:0}){const inv=new THREE.Matrix4();root.updateWor
     o.material=put(o.material.clone());o.userData.maskM=put(TO.mA.clone());}
   return B;}
 const TOOL_INK_B=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.0055},uB:{value:0},uBM:{value:null},uBI:{value:null}},
-  vertexShader:BEND_GLSL+`uniform float uW;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(toolBent(position+normalize(normal)*uW),1.);}`,fragmentShader:`void main(){gl_FragColor=vec4(.07,.05,.04,1.);}`});
+  vertexShader:BEND_GLSL+`attribute float iw;uniform float uW;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(toolBent(position+normalize(normal)*uW*iw),1.);}`,fragmentShader:`void main(){gl_FragColor=vec4(.02,.015,.012,1.);}`});
 /* a point on the handle's line at height y (tool space), bent */
 function bentPt(y,b,out){const h=Math.max(0,y-BEND_Y0)/(BEND_Y1-BEND_Y0);return out.set(-b*BEND_X*h*h,y-Math.abs(b)*BEND_X*h*h*.24,0);}
 

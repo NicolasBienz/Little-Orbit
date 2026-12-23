@@ -43,14 +43,14 @@ function invhSetup(){if(INVH.r)return true;if(!INVH.geo.open||!INVH.geo.grab||ty
 function invhAt(px,py,d=INVH_D){const t=Math.tan(31*D2R);return new V3((px/innerWidth*2-1)*d*t*(innerWidth/innerHeight),(1-py/innerHeight*2)*d*t,-d);}
 function invhPx(d=INVH_D){return innerHeight/2/(d*Math.tan(31*D2R));}   /* pixels per unit at depth d */
 /* a hose with fixed points that are only moved: HOSE_N rings of HOSE_M along a curve, nothing made anew while it plays */
-const HOSE_N=22,HOSE_M=14;
+const HOSE_N=26,HOSE_M=14;
 function invhHose(){const g=new THREE.BufferGeometry(),n=(HOSE_N+1)*(HOSE_M+1),ix=[];for(const k of['position','normal'])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));
   for(let i=0;i<HOSE_N;i++)for(let j=0;j<HOSE_M;j++){const a=i*(HOSE_M+1)+j,b=a+HOSE_M+1;ix.push(a,b,a+1,b,b+1,a+1);}g.setIndex(ix);return g;}
 const _ho=[...Array(6)].map(()=>new V3());
 /* along the cubic A,B,C,D, r0 thick at the hand, r1 at the far end */
 function invhHoseSet(g,A,B,C,D,r0,r1){const P=g.attributes.position,Q=g.attributes.normal,[p,t,n,b,q]=_ho;n.set(0,0,1);let k=0;
   for(let i=0;i<=HOSE_N;i++){const u=i/HOSE_N,v=1-u,r=r0+(r1-r0)*u;p.set(0,0,0).addScaledVector(A,v*v*v).addScaledVector(B,3*v*v*u).addScaledVector(C,3*v*u*u).addScaledVector(D,u*u*u);
-    t.set(0,0,0).addScaledVector(q.subVectors(B,A),v*v).addScaledVector(q.subVectors(C,B),2*v*u).addScaledVector(q.subVectors(D,C),u*u).normalize();b.crossVectors(t,n).normalize();n.crossVectors(b,t).normalize();
+    t.set(0,0,0).addScaledVector(q.subVectors(B,A),v*v).addScaledVector(q.subVectors(C,B),2*v*u).addScaledVector(q.subVectors(D,C),u*u).normalize();if(!i&&Math.abs(t.z)>.9)n.set(0,1,0);b.crossVectors(t,n).normalize();n.crossVectors(b,t).normalize();
     for(let j=0;j<=HOSE_M;j++){const a=j/HOSE_M*Math.PI*2,c=Math.cos(a),s=Math.sin(a),x=n.x*c+b.x*s,y=n.y*c+b.y*s,z=n.z*c+b.z*s;P.setXYZ(k,p.x+x*r,p.y+y*r,p.z+z*r);Q.setXYZ(k++,x,y,z);}}
   P.needsUpdate=Q.needsUpdate=true;}
 /* how big his gloves are on screen: about as big as they look holding a tool, never wider than the hotbar has room for */
@@ -71,11 +71,16 @@ function invhHide(){if(INVH.hands)for(const h of INVH.hands){h.H.visible=false;h
 function invhDraw(){if(INVH.armM)INVH.armM.uniforms.uCol.value.set(fpArmCol());const r=INVH.r,q=Math.min(2,devicePixelRatio||1,Math.max(1,renderer.getPixelRatio()),Math.max(1,2560/innerWidth))/* no finer than the game itself, nor than a big screen needs */,k=innerWidth+'x'+innerHeight+'x'+q;if(INVH.size!==k){INVH.size=k;r.setPixelRatio(q);r.setSize(innerWidth,innerHeight,false);INVH.cam.aspect=innerWidth/innerHeight;INVH.cam.updateProjectionMatrix();}
   if(INVH.cv.style.display!=='block')INVH.cv.style.display='block';r.render(INVH.sc,INVH.cam);}
 /* the tool in your hand (a view model other than the arms and the water-shot hand), its gloves, and where its hands are on screen */
+/* what he's holding: g its view model, it = the thing itself, gl = the gloves and arms on it (hidden while the hands of this canvas stand in for them), at = [right, left]:
+   where on the page a glove of it shows, or null. userData.fpHand marks a hand and all that's in it, userData.vmThing a thing that sits inside such a hand (12s5, 12v4) */
 function invhHeld(){if(typeof vmCam==='undefined')return null;for(const g of vmCam.children){if(!g.visible||g===VMSM.g||(typeof FPA!=='undefined'&&FPA.arms.includes(g))||(typeof WGUN!=='undefined'&&g===WGUN.vm))continue;
-    const gl=[];g.traverse(o=>{if(o!==g&&(o.userData.fpHand||o.userData.fist))gl.push(o);});return {g,gl};}return null;}
-function invhGlovePx(gl){const out=[];vmCam.updateMatrixWorld(true);for(const o of gl){o.updateWorldMatrix(true,false);const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())continue;
-    const c=b.getCenter(new V3()),n=c.clone().project(vmCam);out.push([(n.x+1)/2*innerWidth,(1-n.y)/2*innerHeight]);}return out;}
-function invhCentre(g){g.updateWorldMatrix(true,true);const b=new THREE.Box3().setFromObject(g);return b.isEmpty()?new V3(.25,-.25,-.5):vmCam.worldToLocal(b.getCenter(new V3()));}
+    const H={g,it:[],gl:[],at:[null,null]},b=new THREE.Box3();vmCam.updateMatrixWorld(true);
+    const walk=(o,hand,thing)=>{if(!o.visible)return;if(o.userData.vmThing){hand=false;thing=true;}else if(o.userData.fpHand&&!thing)hand=true;
+      if(o.isMesh){(hand?H.gl:H.it).push(o);if(hand&&o.material!==ARM_M&&o.material.side!==THREE.BackSide&&!b.setFromObject(o).isEmpty()){const n=b.getCenter(new V3()).project(vmCam),i=n.x>0?0:1;if(!H.at[i])H.at[i]=[(n.x+1)/2*innerWidth,(1-n.y)/2*innerHeight];}}
+      for(const c of o.children)walk(c,hand,thing);};
+    walk(g,false,false);return H;}return null;}
+/* the middle of the thing itself (camera space): it tumbles about that */
+function invhCentre(H){const b=new THREE.Box3(),q=new THREE.Box3();H.g.updateWorldMatrix(true,true);for(const o of H.it)b.union(q.setFromObject(o));return b.isEmpty()?new V3(.25,-.25,-.5):vmCam.worldToLocal(b.getCenter(new V3()));}
 /* ---- the sequence ---- */
 /* both hands' ways in and out, for the hotbar as it is now (hb): the grip points over its top edge near each end, and where each arm comes from */
 function invhPts(hb,g){const H=innerHeight,cx=hb.left+hb.width/2,o=Math.max(g*.52,hb.width*.40);return{grip:[[cx+o,hb.top+g*.10],[cx-o,hb.top+g*.10]],root:[[cx+o+H*.62,H*1.22],[cx-o-H*.62,H*1.22]]};}
@@ -84,13 +89,15 @@ function invaOpen(){if(!invaFirst()||!invhSetup()){if(invaFirst()){const H=invhH
   const was=INVH.hands.map(h=>h.at);invhCancel(true);clearTimeout(INVH.tid);INVH.tid=0;
   /* opened again before the tool was back in hand: it stays away and the hands come up from below */
   const away=INVH.vm&&INVH.vm.mode==='away';if(INVH.vm&&INVH.vm.mode==='pick'){invhGlovesBack();INVH.vm=null;}
-  const now=performance.now(),H=away?null:invhHeld();let from=null;
-  if(H){from=invhGlovePx(H.gl).sort((a,b)=>b[0]-a[0])[0]||null;invhVM('drop',H);INVH.vm.dt0=INVH_Q.let;try{noise(.18,1300,.8,.05,'bandpass',INVH_Q.let);tone(520,240,.22,'triangle',.03,INVH_Q.let);noise(.14,260,.8,.07,'lowpass',.42);}catch(e){}}
+  const now=performance.now(),H=away?null:invhHeld(),at=H?H.at:[null,null];
+  if(H){invhVM('drop',H);INVH.vm.dt0=INVH_Q.let;try{noise(.18,1300,.8,.05,'bandpass',INVH_Q.let);tone(520,240,.22,'triangle',.03,INVH_Q.let);noise(.14,260,.8,.07,'lowpass',.42);}catch(e){}}
   const hb=$('hotbar').getBoundingClientRect(),g=invhSize(hb),W=innerWidth,h=innerHeight,{grip,root}=invhPts(hb,g),up=!!(was[0]&&was[1]);
-  /* where each hand starts: where it is if they're still up; the right one where it held the tool, or below the lower right; the left one always off the left side */
-  const lx=Math.max(-g*.7,grip[1][0]-h*1.05);
-  const start=[was[0]||(from?[Math.min(W-g*.2,Math.max(from[0],grip[0][0]-g*.2)),Math.min(h-g*.18,from[1]),root[0][0],root[0][1]]:[Math.min(W+g*.7,grip[0][0]+h*.55),h+g*.75,root[0][0]+h*.1,root[0][1]]),was[1]||[lx,h*.80,lx-h*.42,h*1.08]];
-  INVH.seq={mode:'open',t0:now,start,held:!!H,quick:up,stage:0,rel:null,g};invhStep(now);}
+  /* where each hand starts: where it is if they're still up; at the glove that holds the thing, if you see it there (that one lets go first); else the right one comes
+     from below the lower right, the left one from off the left side of the screen */
+  const lx=Math.max(-g*.7,grip[1][0]-h*1.05),low=y=>Math.min(h-g*.18,y);
+  const start=[was[0]||(at[0]?[Math.min(W-g*.2,Math.max(at[0][0],grip[0][0]-g*.2)),low(at[0][1]),...root[0]]:[Math.min(W+g*.7,grip[0][0]+h*.55),h+g*.75,root[0][0]+h*.1,root[0][1]]),
+    was[1]||(at[1]?[Math.max(g*.2,Math.min(at[1][0],grip[1][0]+g*.2)),low(at[1][1]),...root[1]]:[lx,h*.80,lx-h*.42,h*1.08])];
+  INVH.seq={mode:'open',t0:now,start,from:[!was[0]&&!!at[0],!was[1]&&!!at[1]],held:!!H,quick:up,stage:0,rel:null,g};invhStep(now);}
 function invaClose(){const S=INVH.seq,was=INVH.hands?INVH.hands.map(h=>h.at):[null,null],opened=!S||S.mode!=='open'||S.stage>=2;invhCancel(true);if(!invaFirst())return;
   /* the inventory slides down; the hands catch its bar on the way and see it home; then the right one comes back up with the tool */
   if(INVH.hands){const hb=$('hotbar').getBoundingClientRect(),g=invhSize(hb),h=innerHeight,{grip,root}=invhPts(hb,g);
@@ -101,7 +108,7 @@ function invhPick(){const H=invhHeld();if(!H){INVH.vm=null;invhGlovesBack();retu
 function invhBar(tf,tr){const s=$('hotbar').style;if(s.transform!==tf)s.transform=tf;if(s.transition!==tr)s.transition=tr;}
 function invhCancel(keepVM){const S=INVH.seq;INVH.seq=null;cancelAnimationFrame(INVH.raf);INVH.raf=0;invhHide();if($('hotbar'))invhBar('','');
   if(S&&S.mode==='open'&&S.stage<2&&!$('inv').hidden)document.body.classList.add('invopen');}
-function invhVM(mode,H){const prev=INVH.vm;INVH.vm={mode,t0:performance.now(),g:H.g,c:invhCentre(H.g),gl:(prev&&prev.gl||[]).concat(H.gl)};
+function invhVM(mode,H){const prev=INVH.vm;const c=invhCentre(H);INVH.vm={mode,t0:performance.now(),g:H.g,c,dir:c.x<-.06?-1:1,gl:(prev&&prev.gl||[]).concat(H.gl)};
   if(mode!=='pick')for(const o of H.gl)o.visible=false;}
 function invhGlovesBack(){const S=INVH.vm;if(S)for(const o of S.gl)o.visible=true;}
 const invhEase=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,invhMix=(a,b,k)=>a+(b-a)*k;
@@ -112,12 +119,12 @@ function invhStep(now){INVH.raf=0;const S=INVH.seq;if(!S||!INVH.hands)return;con
 function invhAway(i,u,rel,g,H){const h=INVH.hands[i],[x,y,sx,sy]=rel,q=Math.pow(u,2.3);invhHand(h,x+h.side*(g*.35*Math.sqrt(u)+H*.20*q),y-H*.075*Math.sin(Math.min(1,u*2.2)*Math.PI)+(H*1.12+g-y)*q,'open',g*(1+.12*Math.sin(Math.min(1,u*3)*Math.PI)),1+.16*Math.sin(Math.min(1,u*2.6)*Math.PI),.30*Math.min(1,u*3),sx+h.side*H*.1*u,sy);}
 function invhOpenAt(S,t,hb,g,grip,root,H){const Q=INVH_Q,q=S.quick?.6:1,t0=S.held?Q.held:0,t1=t0+Q.reach*q,t2=t1+Q.grab,t3=t2+Q.pull,t4=t3+Q.off;
   for(const i of[0,1]){const h=INVH.hands[i],[ax,ay,arx,ary]=S.start[i],[gx,gy]=grip[i],[rx,ry]=root[i];
-    if(t<t1){/* on the way. The right hand first flicks open and lets the tool go; the left sets off while it does */
-      const s0=i?Math.max(0,t0-.09):t0;
+    if(t<t1){/* on the way. A hand that held the thing first flicks open and lets go of it; the other sets off meanwhile */
+      const fr=S.from[i],sd=h.side,s0=fr||!i?t0:Math.max(0,t0-.09);
       if(t<s0){const u=t/s0,o=t>=Q.let,k=o?(t-Q.let)/Math.max(.01,s0-Q.let):0,f=o?Math.sin(Math.min(1,k*1.15)*Math.PI*.62):0;
-        if(i)invhHand(h,ax,ay,'open',g,1,0,arx,ary);else invhHand(h,ax-g*.10*Math.sin(Math.min(1,t/Q.let)*Math.PI/2)*(o?1-k:1)+g*.30*f,ay-g*.20*f,o?'open':'grab',g,o?1+.24*Math.sin(Math.min(1,k*1.2)*Math.PI):1-.10*Math.sin(t/Q.let*Math.PI),.5*f,arx,ary);}
-      else{const u=(t-s0)/(t1-s0),e=u<.75?invhEase(u/.75)*1.035:1.035-.035*invhEase((u-.75)/.25),sp=Math.sin(u*Math.PI),x0=i||!S.held?ax:ax+g*.30*.93,y0=i||!S.held?ay:ay-g*.20*.93,f0=i||!S.held?0:.46;
-        invhHand(h,invhMix(x0,gx,e),invhMix(y0,gy,e)-H*(i?.13:.09)*sp,u<.84?'open':'grab',g,1+.13*sp,invhMix(f0,0,e)+(i?.42:.25)*sp,invhMix(arx,rx,e),invhMix(ary,ry,e));}}
+        if(!fr)invhHand(h,ax,ay,'open',g,1,0,arx,ary);else invhHand(h,ax+sd*(g*.30*f-g*.10*Math.sin(Math.min(1,t/Q.let)*Math.PI/2)*(o?1-k:1)),ay-g*.20*f,o?'open':'grab',g,o?1+.24*Math.sin(Math.min(1,k*1.2)*Math.PI):1-.10*Math.sin(t/Q.let*Math.PI),.5*f,arx,ary);}
+      else{const u=(t-s0)/(t1-s0),e=u<.75?invhEase(u/.75)*1.035:1.035-.035*invhEase((u-.75)/.25),sp=Math.sin(u*Math.PI),x0=fr?ax+sd*g*.30*.93:ax,y0=fr?ay-g*.20*.93:ay,f0=fr?.46:0;
+        invhHand(h,invhMix(x0,gx,e),invhMix(y0,gy,e)-H*(i&&!fr?.13:.09)*sp,u<.84?'open':'grab',g,1+.13*sp,invhMix(f0,0,e)+(i&&!fr?.42:.25)*sp,invhMix(arx,rx,e),invhMix(ary,ry,e));}}
     else if(t<t2){/* gripped: a press down, fingers squashed */const u=(t-t1)/Q.grab;invhHand(h,gx,gy,'grab',g,1-.17*Math.sin(Math.min(1,u*1.25)*Math.PI*.8),0,rx,ry);}
     else if(t<t3){/* pulling: stretched with the effort, on the bar all the way */const u=(t-t2)/Q.pull;invhHand(h,gx,gy,'grab',g,1+.20*Math.exp(-u*3.2)*Math.min(1,u*8),-.05,rx,ry);}
     else{if(!S.rel)S.rel=[0,1].map(j=>[...grip[j],...root[j]]);invhAway(i,Math.min(1,(t-t3)/Q.off),S.rel[i],g,H);}}
@@ -188,10 +195,11 @@ function invaVMProj(){for(const g of INVH.frozen)g.matrixAutoUpdate=true;INVH.fr
   /* closed some other way (the Esc menu): the tool comes back all the same */if(S.mode!=='pick'&&!INVH.tid&&!INVH.seq&&$('inv').hidden){invhPick();if(!INVH.vm)return;return invaVMProj();}
   const t=S.mode==='pick'?(INVH.pFix!=null?INVH.pFix:(performance.now()-S.t0)/1000):INVH.tFix!=null?Math.max(0,INVH.tFix-(S.dt0||0)):Math.max(0,(performance.now()-S.t0)/1000-(S.mode==='drop'?S.dt0||0:0));   /* tFix: tests freeze the sequence at a moment */if(S.mode==='drop'&&t>=INVH_DROP){S.mode='away';}
   if(S.mode==='pick'&&t>=INVH_PICK){INVH.vm=null;return;}
+  if(S.mode!=='pick')for(const o of S.gl)o.visible=false;/* their own code shows some of them again every frame */
   for(const g of vmCam.children){if(!g.visible||g===VMSM.g||(typeof FPA!=='undefined'&&FPA.arms.includes(g))||(typeof WGUN!=='undefined'&&g===WGUN.vm))continue;
-    g.updateMatrix();const c=g===S.g?S.c:invhCentre(g);
+    g.updateMatrix();const c=g===S.g?S.c:invhCentre({g,it:[g]}),dr=S.dir;
     if(S.mode==='away')_ivD.makeTranslation(0,-60,0);
-    else if(S.mode==='drop'){const u=t,f=Math.abs(c.z)/.5;/* distances in proportion to how far in front of the eye it is */_ivR.makeRotationZ(-9*u).multiply(_ivT.makeRotationX(2.2*u));_ivD.makeTranslation(c.x+f*(1.15*u),c.y+f*(1.9*u-7.5*u*u),c.z+.05*u).multiply(_ivR).multiply(_ivT.makeTranslation(-c.x,-c.y,-c.z));}
+    else if(S.mode==='drop'){const u=t,f=Math.abs(c.z)/.5;/* distances in proportion to how far in front of the eye it is */_ivR.makeRotationZ(-9*u*dr).multiply(_ivT.makeRotationX(2.2*u));_ivD.makeTranslation(c.x+f*(1.15*u*dr),c.y+f*(1.9*u-7.5*u*u),c.z+.05*u).multiply(_ivR).multiply(_ivT.makeTranslation(-c.x,-c.y,-c.z));}
     else{const u=Math.min(1,t/INVH_PICK),b=1+2.2*Math.pow(u-1,3)+1.2*Math.pow(u-1,2),k=1-b;_ivR.makeRotationZ(.8*k);
       const f=Math.abs(c.z)/.5;_ivD.makeTranslation(c.x+.5*k*f,c.y-.5*k*f,c.z).multiply(_ivR).multiply(_ivT.makeTranslation(-c.x,-c.y,-c.z));}
     g.matrix.premultiply(_ivD);g.matrixAutoUpdate=false;INVH.frozen.push(g);}
