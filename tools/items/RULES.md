@@ -22,6 +22,20 @@ use as many agents as possible, high detail on all." And: "my creature models st
 - Ids, prices, names, save keys and what a thing does stay as they are. Old saves must keep working: every record that exists now has to look right with the new model (old `rec.color`, sizes, rotations).
 - Draw things in code (the kit, canvas textures with normal maps made from a height picture: `hgtNormal`). The game on claude.ai has very little room left: no new `.glb`, sound or picture files unless your brief says so.
 
+## Styles: one thing, many looks
+
+The header of `src/js/12w8b-styles.js` is the manual; `src/js/12w8c-nightstand.js` is a complete example. In short: `styled('id',{styles:[{id,name,build(K,L){…}},…],fins:[['a','Wood','W,P','oak'],…]})`. The panel while you place it, the
+menu of one that stands, copying, undo, saving, pictures on the buttons, far copies, outlines and the size slider come with it. You only draw.
+
+- How many: 6 to 12 styles for furniture and buildings, 4 to 8 for smaller things, fewer only when there really aren't more good ideas. Each has 2 to 4 rows (its main material, a second one, metal; or a choice of shape: `{none:'Nothing',…}`), so
+  that a few styles give hundreds of looks. Don't offer finishes that look bad there: name the sets that fit (`'W'`, `'LIN,VEL'`), and give every style its own best-looking defaults (`d`).
+- The first style is what things from before turn into: about the old size, shape and colour (its old `rec.color` picks the nearest finish of row `a`; `oldRow` for another row).
+- All styles of a thing take about the same room as the old one, so that a style can be changed where it stands. If one is higher or has another top, seat or lamp, say so in its `top`, `seat`, `lamp`.
+- Styles that belong to a planet: `from:'noir'` (ids: noir, store, mining, sparta, maze, atlantis, bolon, magic, pip): locked until the player has been there. Not for the first style, and at most a third of them.
+- Shapes are made once per style and shared by every copy in every colour, so never put a colour in a shape: use K.a … K.h, or `K.fin('id')` for a part whose finish is always the same.
+- A finish that's missing (`finAdd`) or a helper that everybody could use: put it in your own file first; tell the lead in your report.
+- Look at a style in at least three finishes (light wood, dark, painted), at `TURN('id',{s:'style'})` from behind too, and at the picture on its button (56 px): you must be able to tell the styles apart there.
+
 ## What it has to look like
 
 - A 1930s rubber-hose cartoon world, but rich: the standard is the doors (12w4/12w5), the mirrors (12w7b), the bathroom (12w7), the fridge and the crates (12zt2). Put one of those next to your thing in a picture: yours must not look poorer.
