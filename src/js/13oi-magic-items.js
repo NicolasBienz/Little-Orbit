@@ -45,7 +45,7 @@ for(const x of LU_ITEMS){x.cat='home';x.th='earth';ITEMS.push(x);ITEM_BY[x.id]=x
 Object.assign(RAD,{lufaro:.35,lubells:.6,lushroom:.62,luhongo:.42,lupaper:.35,lubooks:.42,lufly:.35,lubrass:.4,luclock:.42,lucrys:.75,luflota:.8,luarm:.72,luhat:2.1,lutriple:2.4,lutea:2.3,lulamp:.25,lucauld:.75});
 Object.assign(LIT_LAMP,{lufaro:[0xffd890,2.6,8,2.8],lubells:[0xa8c8ff,1.2,4,.6],luhongo:[0xb0e8ff,2,7,2.6],lucrys:[0xb898ff,1.8,6,.9],luflota:[0x90f0dc,1.4,6,1.6],luarm:[0xffd070,1.8,6,1.35],luhat:[0xffc070,2.6,8,1.6],lutriple:[0xffb060,2.8,8,1.8],lutea:[0xffc070,2.4,8,1.6],lulamp:[0xffe08a,3.4,10,2.5,0,.45],lucauld:[0x7af08a,2,5,1.1],lubooks:[0xffc070,1.2,4,1.0]});
 BROOMS.magic.push(['lugard','Lumbra: garden',['lufaro','lubells','lushroom','luhongo']],['lubibl','Lumbra: library',['lupaper','lubooks','lufly']],['luhora','Lumbra: clock',['lubrass','luclock']],['luobs','Lumbra: observatory',['lucrys','luflota','luarm']],['luvill','Lumbra: village',['luhat','lutriple','lutea','lulamp','lucauld']]);
-SPRINGS.lushroom=[.30,1.35,.70,12.5];
+SPRINGS.lushroom=[.30,1.35,.80,12.5];STAND.lushroom=.84;/* solid from the side, from above it throws you */
 BEMPTY.magic='Unlock magic builds in the skill tree (K), or light the towers of Lumbra';
 /* brewing at home */
 function cauldNear(){if(!fp||!state||fp.inRocket||MAG.on||dlg)return null;const me=fp.p.clone().multiplyScalar(R+(fp.y||0));for(const[k,r]of Object.entries(state.items))if(r.type==='lucauld'&&!r.bp){const o=objs.items.get(k);if(o&&o.getWorldPosition(new THREE.Vector3()).distanceTo(me)<1.9)return k;}return null;}
