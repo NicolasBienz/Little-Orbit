@@ -218,7 +218,7 @@ const ADS=[
     x.fillStyle='#19f0ff';x.fillRect(0,0,W,40);x.fillStyle='#04060d';x.font='900 26px system-ui';x.textAlign='left';x.fillText('ORBIT NEWS · LIVE',16,30);x.fillStyle='#ff2a4a';x.beginPath();x.arc(W-28,20,9*(Math.sin(t*6)>0?1:.5),0,7);x.fill();
     x.fillStyle='#1d2a3a';x.beginPath();x.arc(150,180,54,0,7);x.fill();x.fillRect(80,230,140,90);x.fillStyle='#e8c8a8';x.beginPath();x.arc(150,175,40,0,7);x.fill();x.fillStyle='#2a1a10';x.beginPath();x.arc(150,160,42,Math.PI,0);x.fill();
     x.strokeStyle='#3cff9a';x.lineWidth=4;x.beginPath();for(let i=0;i<=40;i++){const X=300+i*8,Y=250-60*Math.sin(i*.35+t)*Math.exp(-i*.01)-i*2;i?x.lineTo(X,Y):x.moveTo(X,Y);}x.stroke();
-    for(let i=0;i<3;i++){const up=Math.sin(t*.7+i*2)>0;x.fillStyle=up?'#3cff9a':'#ff4f6a';x.font='800 20px ui-monospace,monospace';x.fillText(['BIRDSEED','SPACE COLA','ROCKETS'][i]+(up?' ▲ ':' ▼ ')+(3+Math.abs(Math.sin(t*.3+i))*9).toFixed(1)+'%',300,80+i*28);}
+    for(let i=0;i<3;i++){const up=Math.sin(t*.7+i*2)>0;x.fillStyle=up?'#3cff9a':'#ff4f6a';x.font='800 20px ui-monospace,monospace';x.fillText(['STAR CORN','SPACE COLA','ROCKETS'][i]+(up?' ▲ ':' ▼ ')+(3+Math.abs(Math.sin(t*.3+i))*9).toFixed(1)+'%',300,80+i*28);}
     x.fillStyle='#ffd84a';x.fillRect(0,H-46,W,46);x.fillStyle='#04060d';x.font='800 24px system-ui';const msg='  ★ NEW LOTS FOR SALE DOWNTOWN ★ VISIT THE CORNER STORE ★ PIP SAYS HI ★ SMOG LEVEL: CRUNCHY ★';const w=x.measureText(msg).width,o=(t*90)%w;x.fillText(msg,-o,H-15);x.fillText(msg,w-o,H-15);},
   (x,t,W,H)=>{/* NEXUS optics: an eye, its iris turning, scan rings */x.fillStyle='#020308';x.fillRect(0,0,W,H);const cx=420,cy=H/2;
     const eg=x.createRadialGradient(cx,cy,10,cx,cy,170);eg.addColorStop(0,'#fff');eg.addColorStop(.7,'#dfe6f0');eg.addColorStop(1,'#3a4252');x.fillStyle=eg;x.beginPath();x.ellipse(cx,cy,190,110,0,0,7);x.fill();
@@ -723,15 +723,15 @@ setTimeout(()=>{for(const x of XITEMS)try{iconFor(x);}catch(e){}},0);
    counter opens the shop (mshopOpen). The keepers are the alien helper's model in other colours, only drawn up close ---------- */
 var MSHOPS=[
   {n:'Provisional Home Supply',i:'🌲',c:'#5fd36a',tint:0x7cff6a,greet:'Fresh from the little green planet! Sticks, stones, the works.',res:['sticks','pebbles','leaves','wood','stone','food','appleseed'],items:['well','flowers']},
-  {n:"Pip's Farm Market",i:'🌾',c:'#ffd84a',tint:0xffd04a,greet:"Straight off Pip's farm. Birdseed? Best in the galaxy.",res:['birdseed','food','appleseed','rope'],items:[]},
+  {n:"Pip's Farm Market",i:'🌾',c:'#ffd84a',tint:0xffd04a,greet:"Straight off Pip's farm. Apples? Best in the galaxy.",res:['food','appleseed','rope'],items:[]},
   {n:'Inkwell Curios',i:'🖋️',c:'#f2f2f2',tint:0xd8d8d8,greet:'Genuine black and white, from Inkwell. No colour, no refunds.',res:[],items:['nlamp','nhydrant','nbench','nplant','ntree','ndesk','nchair','nfiling','ncoat','cbomb']},
   {n:'Mining Supplies',i:'⛏️',c:'#9aa3ad',tint:0x9ab0c8,greet:'Rocks! Lanterns! Carts! Dug up somewhere very far away.',res:['stone','pebbles','pickaxe'],items:['mrocks','mlantern','mcart','mentrance']},
   {n:'Factory Surplus',i:'🏭',c:'#e0873a',tint:0xff9a4a,greet:'Factory fresh, slightly dented. Planks, bricks, bolts, chips.',res:['planks','bricks','bolts','glass','chips','rope'],items:['fcrate','fpallet','fpipes','fgauge','fbench']},
   {n:'Magic Emporium',i:'✨',c:'#a77bf0',tint:0xb48aff,greet:'Crystals that hum and candles that never go out. Mostly.',res:[],items:['gcrystal','gcandles','gcauldron','grunes','gorb']},
   {n:'Neon Wares',i:'💡',c:'#ff3fb8',tint:0xff6ad0,greet:'Lights! Screens! Everything glows if you pay enough.',res:[],items:['xled','xledarch','xwscreen','xscreen','xvend']},
-  {n:'Space Tools & Co.',i:'🚀',c:'#19f0ff',tint:0x6ae8ff,greet:'Tools for the travelling builder. Rope, axes, the lot.',res:['axe','pickaxe','hammer','spear','hoe','rope','birdseed'],items:[]}];
+  {n:'Space Tools & Co.',i:'🚀',c:'#19f0ff',tint:0x6ae8ff,greet:'Tools for the travelling builder. Rope, axes, the lot.',res:['axe','pickaxe','hammer','spear','hoe','rope'],items:[]}];
 /* galactic prices: a lot more than anything's worth at home */
-var MSHOP_RES={sticks:40,pebbles:40,leaves:25,rope:160,wood:90,stone:90,food:120,appleseed:220,birdseed:300,axe:1500,pickaxe:1500,hammer:1400,spear:1800,hoe:1200,planks:260,bricks:320,bolts:420,glass:480,chips:1300};
+var MSHOP_RES={sticks:40,pebbles:40,leaves:25,rope:160,wood:90,stone:90,food:120,appleseed:220,axe:1500,pickaxe:1500,hammer:1400,spear:1800,hoe:1200,planks:260,bricks:320,bolts:420,glass:480,chips:1300};
 function mshopResPrice(k){return Math.max(MSHOP_RES[k]||0,Math.round((ITEM_WORTH[k]||0)*15))||100;}
 function mshopItemPrice(t){const d=ITEM_BY[t];return Math.max(800,Math.round(((d&&d.price)||100)*6/10)*10);}
 var MSHOP_SKIN={};

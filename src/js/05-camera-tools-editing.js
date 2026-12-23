@@ -43,7 +43,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
   else if(fp){cf=fp.p;ct=fp.f;focus=fp.p.clone().multiplyScalar(R);
     /* your feet sit at fp.y. On land: gravity and jumping. In deep water you float with your head above the surface;
        hold C to dive, Space to swim up, and Space at the surface leaps you out, high enough to get up a bank */
-    const gh=groundH(fp.p),surf=MW.on&&(MW.inT||waterDist(fp.p)>.8)?-1e4:-.35/* on the mining planet the ground goes below the water's level in dry places */,EYE=1.6,floatY=surf+.22-EYE,tt=performance.now()/1000;
+    const gh=groundH(fp.p),surf=(MW.on&&MW.inT)||waterDist(fp.p)>.8||lvDry(fp.p)?-1e4:-.35/* the ground also goes below the water's level in dry places: the mining planet, lowered parts of a lot */,EYE=1.6,floatY=surf+.22-EYE,tt=performance.now()/1000;
     if(fp.y==null)fp.y=surf-gh>1.3?floatY:gh;
     const deep=!fp.board&&surf-gh>1.3&&fp.y<surf-1.0;
     if(deep!==fp.swim){sfx(deep?'splash':'splashOut');fp.swim=deep;document.body.classList.toggle('swim',deep);if(deep&&!fp.saidSwim){fp.saidSwim=1;toast('Swimming · look where you want to go · Ctrl dives, Space swims up · Space at the surface jumps out');}}
@@ -230,7 +230,8 @@ function updateHover(){
     return;}
   if(tool==='delete'){
     hl.visible=marker.visible=foot.visible=false;let o=pickObj([groups.items,groups.walls,groups.floors]);if(isNatural(o))o=null;
-    if(o&&drag?.type==='del'){del(o.userData.kind,o.userData.key);return;}
+    /* one press only deletes one kind of thing: taking a door out must not take the wall that comes back behind it a moment later */
+    if(o&&drag?.type==='del'){const kd=o.userData.kind,D=drag.kind||(drag.kind=kd);if(kd===D)del(kd,o.userData.key);else if(D==='walls'&&(kd==='doors'||kd==='windows'))del('walls',o.userData.key);return;}
     const k=o?o.userData.kind+'|'+o.userData.key:'';
     if(k!==hoverKey){hoverKey=k;clearGhost();if(o)ghost.add(ghostify(o.clone(),true));}
     return;

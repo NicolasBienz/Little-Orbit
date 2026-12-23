@@ -29,7 +29,7 @@ function domeCam(F,dt,p,k){const X=F.dome,rk=F.rk,NT=new V3(),NF=new V3(),k2=Mat
   /* the window keeps facing the same way as the rocket turns: no rolling over */
   if(!X.fw){X.fw=new V3().crossVectors(T1,Math.abs(T1.y)<.9?new V3(0,1,0):new V3(1,0,0));}X.fw.addScaledVector(T1,-X.fw.dot(T1)).normalize();
   const side=new V3().crossVectors(T1,X.fw).normalize();/* flying, the nose dips a little so it doesn't hide where you're going */{const a=DOME_NOSE*ea((T0-.6)/2.2)*(1-ea((F.t-.9)/.1)),t0=T1.clone(),f0=X.fw.clone();NT.copy(t0).multiplyScalar(Math.cos(a)).addScaledVector(f0,-Math.sin(a));NF.copy(f0).multiplyScalar(Math.cos(a)).addScaledVector(t0,Math.sin(a));}rk.quaternion.setFromRotationMatrix(_dmM.makeBasis(side,NT,NF));
-  const sh=(1-Math.abs(F.t*2-1))*.012+(X.T<4?.010*(1-X.T/4):0),jit=()=>(Math.random()-.5)*sh;
+  const sh=(1-Math.abs(F.t*2-1))*.012+(X.T<4?.010*(1-X.T/4):0)*(SET.shake===false?0:1),jit=()=>(Math.random()-.5)*sh;
   rk.position.copy(p).sub(X.off.clone().applyQuaternion(rk.quaternion));const fs=.8+Math.random()*.5;rk.userData.fl.forEach(f=>f.scale.set(1,fs*(F.t>.9?.4:1),1));rk.visible=true;rk.updateMatrixWorld(true);
   const tp=!!fp?.tp,E0=F.win?F.win.e:DOME_EYE,T=X.T;$('flyV').hidden=tp;$('flyV').classList.toggle('dome',!tp);if(X.me){X.me.root.visible=tp;if(tp){toonAnim(X.me,dt,{speed:0,air:false,vy:0,swim:false});X.me.root.rotation.set(.26+.05*Math.sin(T*1.3),.35*Math.sin(T*.5),0);}}
   X.gl.visible=!tp;X.rm.traverse(o=>{if(o.isMesh&&o!==X.gl&&/^Glass/.test(o.name)&&o.name!=='GlassReal')o.visible=tp;});

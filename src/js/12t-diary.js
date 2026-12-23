@@ -135,7 +135,7 @@ function closeDiary(){const el=$('diary');if(el.hidden)return;el.hidden=true;can
 $('diary').addEventListener('click',e=>{const m=e.target.closest('.dMarks button');if(m){if(DY.sec!==m.dataset.s){DY.sec=m.dataset.s;diaryRender(true);sfx('pick');}return;}
   const c=e.target.closest('.dCard');if(c){DY.sel[DY.sec]=+c.dataset.i;document.querySelectorAll('#dLeft .dCard').forEach(b=>b.classList.toggle('on',b===c));diaryRight();return;}
   if(e.target.closest('.dX')||e.target.id==='diary')closeDiary();});
-$('diaryBtn').addEventListener('click',()=>{closeMenu();openDiary();});
+
 
 /* the planets' pages are yours to write: what you type is kept with your profile (profile.diaryNotes) */
 $('diary').addEventListener('input',e=>{const t=e.target.closest('.dNote');if(!t)return;profile.diaryNotes=profile.diaryNotes||{};profile.diaryNotes[t.dataset.note]=t.value.slice(0,2000);

@@ -307,7 +307,7 @@ function bossSnd(k,g=1){try{const A=audio();if(!A||!SET.vol)return;
     else if(k==='die'){sample('cinematic-slam-massive',{g:.8,at:.4});}
     else if(k==='roar'){bossRoar(g);}}catch(e){}}
 /* the roar: a deep, rasping growl swelling and falling, with a rumble under it */
-function bossRoar(g=1){const A=audio();if(!A||!SET.vol)return;const t=A.currentTime,dur=1.2+1.3*g,out=A.createGain();out.connect(sfxGain);
+function bossRoar(g=1){const A=audio();if(!A||!SET.vol)return;const t=A.currentTime,dur=1.2+1.3*g,out=A.createGain();out.connect(foeGain);
   out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.42*g,t+.15);out.gain.setValueAtTime(.42*g,t+dur*.55);out.gain.exponentialRampToValueAtTime(.001,t+dur);
   const ws=A.createWaveShaper(),cv=new Float32Array(512);for(let i=0;i<512;i++){const x=i/255.5-1;cv[i]=Math.tanh(x*3.2);}ws.curve=cv;
   const bp=A.createBiquadFilter();bp.type='bandpass';bp.Q.value=.9;bp.frequency.setValueAtTime(240,t);bp.frequency.linearRampToValueAtTime(700,t+dur*.35);bp.frequency.linearRampToValueAtTime(260,t+dur);

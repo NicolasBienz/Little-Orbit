@@ -47,7 +47,7 @@ var SKILL_TREES=[
     {id:'c3',name:'Ink stairs & bombs',cost:2,items:['nstairs','cbomb'],desc:'Inky stairs, and a cartoon bomb with a fizzing fuse'},
     {id:'c4',name:'Spring pad',cost:3,items:['cspring'],desc:'Step on it and it boings you high into the air'}]}];
 var SKILL_BY={};for(const T of SKILL_TREES)T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});
-function skillHas(id){return !!(typeof profile!=='undefined'&&profile&&profile.skills&&profile.skills[id]);}
+function skillHas(id){if(DEV_SKILLS&&SKILL_BY[id])return true;return !!(typeof profile!=='undefined'&&profile&&profile.skills&&profile.skills[id]);}
 /* levels: each one takes more XP than the one before, and by more each time (the user's rule): 156 for the first, 500 for the fifth, 1200 for the
    tenth, 3400 for the twentieth. XP from before the curve got steeper is carried over at the same level and the same way into it (xpFix) */
 function xpNeed(L){return 100+50*L+6*L*L;}

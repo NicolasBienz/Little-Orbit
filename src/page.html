@@ -24,17 +24,28 @@
   </div>
 </header>
 
-<div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><div id="menuTabs" role="tablist"><button role="tab" data-m="set" aria-selected="true">Settings</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button></div><span class="mh"><button id="diaryBtn" title="Your Diary of planets, creatures and tools (J)">Diary</button><button id="mainMenu" title="Back to the title screen">Return to Main Menu</button></span></header>
+<div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><div id="menuTabs" role="tablist"><button role="tab" data-m="game" aria-selected="true">Gameplay</button><button role="tab" data-m="gfx" aria-selected="false">Graphics</button><button role="tab" data-m="aud" aria-selected="false">Audio</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button></div><span class="mh"><button id="mainMenu" title="Back to the title screen">Return to Main Menu</button></span></header>
 <div id="achList" hidden></div>
-<div id="menuSet"><label>Volume: Everything <output id="oVol"></output><input id="sVol" type="range" min="0" max="100" step="1"></label>
-<label>Volume: Music <output id="oMus"></output><input id="sMus" type="range" min="0" max="100" step="1"></label>
-<label>Volume: Sound effects <output id="oSfx"></output><input id="sSfx" type="range" min="0" max="100" step="1"></label>
-<label>FOV: Outside <output id="oFov"></output><input id="sFov" type="range" min="55" max="130" step="1"></label>
-<label>FOV: Inside <output id="oFovL"></output><input id="sFovL" type="range" min="55" max="130" step="1"></label>
-<label>Mouse sensitivity <output id="oSens"></output><input id="sSens" type="range" min="20" max="250" step="5"></label>
-<label>Graphics quality <select id="sGfx"><option value="low">Low: no shadows, fastest</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra: sharpest shadows, most lamps</option></select></label>
+<div id="menuGame" class="mset"><label>Mouse sensitivity <output id="oSens"></output><input id="sSens" type="range" min="20" max="250" step="5"></label>
+<label>Start walking in <select id="sView"><option value="">First person</option><option value="third">Third person</option><option value="front">Third person, from the front</option></select></label>
+<label class="chk"><input id="sShake" type="checkbox"> Camera shake <span class="mnote">when you're hit, land hard or take off</span></label>
+<label class="chk"><input id="sLamp" type="checkbox"> Lamps switch themselves on and off <span class="mnote">off while it's light around them</span></label>
 <label class="chk"><input id="sHex" type="checkbox"> Show a hexagon grid on the ground in building mode <span class="mnote">(G)</span></label>
 <label class="chk"><input id="sOrb" type="checkbox"> Show the orbit of every planet as a line in the sky</label>
+</div>
+<div id="menuGfx" class="mset" hidden><label>Graphics quality <select id="sGfx"><option value="low">Low: no shadows, fastest</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra: sharpest shadows, most lamps</option></select></label>
+<label>Sharpness <output id="oRes"></output><input id="sRes" type="range" min="50" max="100" step="5"><span class="mnote">Lower it if the game runs slowly</span></label>
+<label>Brightness <output id="oBri"></output><input id="sBri" type="range" min="60" max="150" step="5"></label>
+<label>Field of view: outside <output id="oFov"></output><input id="sFov" type="range" min="55" max="130" step="1"></label>
+<label>Field of view: inside <output id="oFovL"></output><input id="sFovL" type="range" min="55" max="130" step="1"></label>
+<label class="chk"><input id="sFps" type="checkbox"> Show frames per second</label>
+</div>
+<div id="menuAud" class="mset" hidden><label>Everything <output id="oVol"></output><input id="sVol" type="range" min="0" max="100" step="1"></label>
+<label>Music <output id="oMus"></output><input id="sMus" type="range" min="0" max="100" step="1"></label>
+<label>Sound effects <output id="oSfx"></output><input id="sSfx" type="range" min="0" max="100" step="1"><span class="mnote">Tools, doors, building, water, your own steps and jumps</span></label>
+<label>NPC sounds <output id="oNpc"></output><input id="sNpc" type="range" min="0" max="100" step="1"><span class="mnote">People, the alien helper, the marmot and other creatures</span></label>
+<label>Enemies <output id="oFoe"></output><input id="sFoe" type="range" min="0" max="100" step="1"><span class="mnote">Monsters, soldiers and bosses</span></label>
+<label>Rocket <output id="oRck"></output><input id="sRck" type="range" min="0" max="100" step="1"><span class="mnote">The engine and the engine bird</span></label>
 </div>
 <section id="charSet" class="help" hidden>
   <div id="charPrevSlot" class="charPrev" aria-label="Preview of your character"></div>
@@ -86,7 +97,7 @@
     <dt><kbd>PageUp</kbd> <kbd>PageDown</kbd></dt><dd>Go up or down a level (<kbd>]</kbd> <kbd>[</kbd> too)</dd>
     <dt><kbd>C</kbd></dt><dd>Next wall view: walls down, outer walls, walls up</dd>
     <dt><kbd>V</kbd></dt><dd>Switch to walls up and back</dd>
-    <dt><kbd>G</kbd></dt><dd>Show or hide the triangle grid on the ground (also in Settings)</dd>
+    <dt><kbd>G</kbd></dt><dd>Show or hide the triangle grid on the ground (also under Gameplay in this menu)</dd>
     <dt><kbd>Ctrl</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Y</kbd></dt><dd>Undo · Redo</dd>
     <dt><kbd>Esc</kbd></dt><dd>Cancel what you're doing, or open this menu</dd>
   </dl>
@@ -123,7 +134,7 @@
 <nav class="tiNav" aria-label="Main menu"><button id="tiPlay" class="go"><i class="tbShine"></i><span class="tbIco"><svg viewBox="-24 -24 48 48" aria-hidden="true"><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><g class="rk"><g transform="rotate(45)"><path class="fl" d="M-3.5 11 Q0 21 3.5 11Z" fill="#ffd24a"/><path d="M-5 3 L-11 12 H-4 Z M5 3 L11 12 H4 Z" fill="#fff"/><path d="M0 -17 C8 -10 8 3 5 11 H-5 C-8 3 -8 -10 0 -17Z" fill="#fff"/><circle cy="-3" r="3.6" fill="currentColor"/></g></g></g></svg></span><span class="tbTxt">Play</span></button><button id="tiSet"><i class="tbShine"></i><span class="tbIco"><svg viewBox="-24 -24 48 48" aria-hidden="true"><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><g class="gr"><path d="M10.91 1.44 L14.78 6.12 L12.69 9.74 L6.70 8.73 L4.21 10.16 L2.09 15.86 L-2.09 15.86 L-4.21 10.16 L-6.70 8.73 L-12.69 9.74 L-14.78 6.12 L-10.91 1.44 L-10.91 -1.44 L-14.78 -6.12 L-12.69 -9.74 L-6.70 -8.73 L-4.21 -10.16 L-2.09 -15.86 L2.09 -15.86 L4.21 -10.16 L6.70 -8.73 L12.69 -9.74 L14.78 -6.12 L10.91 -1.44Z" fill="#fff"/><circle r="5" fill="currentColor"/></g></g></svg></span><span class="tbTxt">Settings</span></button><button id="tiChar"><i class="tbShine"></i><span class="tbIco"><svg viewBox="-24 -24 48 48" aria-hidden="true"><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><circle r="14" fill="#fff"/><ellipse cx="-5" cy="-2" rx="2" ry="3.4" fill="#14112b" stroke="none"/><ellipse cx="5" cy="-2" rx="2" ry="3.4" fill="#14112b" stroke="none"/><path d="M-5.5 5 Q0 10 5.5 5" fill="none"/></g></svg></span><span class="tbTxt">Customization</span></button><button id="tiCred"><i class="tbShine"></i><span class="tbIco"><svg viewBox="-24 -24 48 48" aria-hidden="true"><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M0.00 -15.50 L4.47 -4.65 L16.17 -3.75 L7.23 3.85 L9.99 15.25 L0.00 9.10 L-9.99 15.25 L-7.23 3.85 L-16.17 -3.75 L-4.47 -4.65Z" fill="#fff"/></g></svg></span><span class="tbTxt">Credits</span></button><button id="tiQuit"><i class="tbShine"></i><span class="tbIco"><svg viewBox="-24 -24 48 48" aria-hidden="true"><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><rect x="-15" y="-15" width="16" height="30" rx="2" fill="#fff"/><path d="M-5 0 H16 M10 -6 L16 0 L10 6" fill="none"/></g></svg></span><span class="tbTxt">Quit</span></button></nav></div>
 <div id="quitScr" hidden role="dialog" aria-label="Game closed"><div><h2>Thanks for playing!</h2><p>Your progress is saved to your Claude account. You can close this tab now.</p><button id="quitBack">Back to the main menu</button></div></div>
 <div id="tiCredits" hidden><div class="tiStage"><div class="tiPlane"><div class="tiRoll"><p class="tiCrSm">Little Orbit</p><p class="tiCrSm">was made by</p><p class="tiCrName">SHEYAA</p></div></div></div><button id="tiCredX">Back</button></div>
-<div id="rdot" aria-hidden="true"></div><div id="rhint" hidden><kbd>E</kbd> Birdseed</div>
+<div id="rdot" aria-hidden="true"></div><div id="rhint" hidden></div>
 <div id="intro"><div id="introCap"></div><button id="introSkip">Skip</button><button id="introRegen">New world</button><button id="introOut">Get out</button><button id="introInv">📦 Storage</button></div>
 <section id="inv" hidden aria-label="Inventory">
  <div class="ivSide ivL panel"><div class="ivHead">Crafting</div><div id="invCraft" aria-label="Things you can craft: pick one to see it"></div></div>

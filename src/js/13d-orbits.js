@@ -1,39 +1,54 @@
-/* ---------- the solar system: every world orbits one sun (ORB.S), on its own circle, the far ones slower (Kepler-ish:
-   period ∝ radius^1.5), and spins on its own tilted axis. The world you're on stays put at the centre of the scene, so the
-   others are drawn where they are now relative to it (orbRel, which posOf uses). Time is the real clock, so every visit and
-   every telescope look agree. The circles come from where the worlds used to hang (measured from Provisional Home), pushed
-   apart so no two orbits ever cross. Far-off copies are still built only on the side facing you: as they spin and orbit
-   that side turns, and orbTick rebuilds the copy a few things per frame once it has turned ORB_REB away ---------- */
-var ORB={S:new V3(-330,-20,90),T0:1800,list:null,key:'',rb:null};
-var ORB_REB=.35,ORB_SPIN={home:360,pip:420,noir:540,store:1500,nhome:480,sparta:1900,maze:900,mining:600};
-/* inner to outer, like the planets round a real sun: each world has its own ring, far enough from its neighbours'
-   that two worlds are never close (gap ORB_GAP between their surfaces even when lined up), all in one flat plane.
-   ORB_R: rough world radii. The innermost goes round in ORB_T0 seconds; the others take longer (period ∝ ring radius^1.5) */
-var ORB_ORDER=['home','pip','nhome','noir','mining','sparta','store','maze'],ORB_R={home:10,pip:12,nhome:40,noir:25,mining:70,sparta:250,store:150,maze:100},ORB_R0=170,ORB_GAP=100,ORB_T0=420;
+/* ---------- the solar system: every world, the one you're on too, goes round the one sun, each on its own circle, the far ones slower (Kepler:
+   period ∝ radius^1.5), and turns on its own axis, which is what makes day and night. The world you're on is the still centre of the scene, so
+   everything else is worked out from the sun's side (orbPos, orbQ) and then turned into that world's own view: the sun itself (orbSun, which
+   skyUpdate in 00 draws and lights everything from), the other worlds (orbRel = posOf, orbSpin) and the orbit lines. So the sun in your sky is the
+   very point they all circle. Time is the real clock plus what you've slept (profile.skyT), so visits, telescope and sky agree.
+   Far-off copies are still built only on the side facing you: as they turn, that side changes, and orbTick rebuilds the copy a few things per
+   frame once it has turned ORB_REB away ---------- */
+var ORB={T0:1200,list:null,key:'',rb:null,hold:0};
+/* seconds from noon to noon */
+var ORB_REB=.35,ORB_DAY={home:480,pip:420,nhome:480,noir:540,bolon:540,mining:600,atlantis:600,magic:720,sparta:600,store:720,maze:600};
+/* inner to outer: each world has its own ring, far enough from its neighbours' that two worlds are never close (gap ORB_GAP between their
+   surfaces even when lined up), all in one flat plane. ORB_R: rough world radii; SUN_R: the sun's. Worlds that don't exist (yet) keep their ring */
+var ORB_ORDER=['home','pip','nhome','noir','bolon','mining','atlantis','magic','sparta','store','maze'],ORB_R={home:10,pip:12,nhome:40,noir:25,bolon:80,mining:70,atlantis:160,magic:110,sparta:250,store:150,maze:100},ORB_R0=300,ORB_GAP=100,SUN_R=20;
 /* during a flight everything holds still (ORB.hold), so nothing drifts into the rocket's way */
-function orbNow(){return ORB.hold||Date.now()/1000;}
+function orbNow(){return ORB.hold||Date.now()/1000+((typeof profile!=='undefined'&&profile&&profile.skyT)||0);}
 function orbBase(id){if(id==='home')return new V3(0,0,0);const W=WORLDS[id];return W&&W.pos?W.pos:null;}
 function orbAll(){const key=ORB_ORDER.map(id=>orbBase(id)?id:'-').join('|');if(ORB.list&&ORB.key===key)return ORB.list;
-  const L={};let r=ORB_R0,prev=null;ORB_ORDER.forEach((id,i)=>{if(prev)r+=ORB_R[prev]+ORB_R[id]+ORB_GAP;prev=id;if(!orbBase(id))return;/* New Home's ring is kept even before it exists, so the outer rings never move */
-    const h=Math.sin((i+1)*91.7)*43758.5453%1,ax=new V3(Math.sin(i*2.3+.4)*.22,1,Math.cos(i*1.7+.9)*.22).normalize();
-    /* start positions spread round by the golden angle, so they begin on different sides of the sun */
-    L[id]={r,ph:i*2.39996323+.7,y:0,T:ORB_T0*Math.pow(r/ORB_R0,1.5),spinT:ORB_SPIN[id]||480,ax,s0:Math.abs(h)*6.283};});
+  const L={},Y=new V3(0,1,0);let r=ORB_R0,prev=null;ORB_ORDER.forEach((id,i)=>{if(prev)r+=ORB_R[prev]+ORB_R[id]+ORB_GAP;prev=id;if(!orbBase(id))return;
+    /* ax: its axis, nearly upright (a little tilt: seasons). b: where that axis comes out of the world itself, well away from the spot at (0,1,0) where
+       houses and landings are, so days there are proper days with the sun high at noon */
+    const h=Math.abs(Math.sin((i+1)*91.7)*43758.5453%1),ax=new V3(Math.sin(i*2.3+.4)*.17,1,Math.cos(i*1.7+.9)*.17).normalize(),b=new V3(Math.cos(i*1.3+.6)*.954,.30,Math.sin(i*1.3+.6)*.954).normalize(),T=ORB.T0*Math.pow(r/ORB_R0,1.5),day=ORB_DAY[id]||480;
+    /* start positions spread round by the golden angle, so they begin on different sides of the sun. w: how fast it turns so that a day lasts `day` */
+    L[id]={r,ph:i*2.39996323+.7,T,day,ax,q0:new THREE.Quaternion().setFromUnitVectors(b,ax),s0:h*6.283,w:2*Math.PI*(1/day-1/T)};});
   ORB.list=L;ORB.key=key;return L;}
+const _orbA=t=>2*Math.PI*(t%1);
+/* where a world is, with the sun at the middle */
+function orbPos(id,t=orbNow()){const o=orbAll()[id];if(!o)return new V3(ORB_R0,0,0);const a=o.ph+_orbA(t/o.T);return new V3(o.r*Math.cos(a),0,o.r*Math.sin(a));}
+/* how a world is turned, seen from outside */
+function orbQ(id,t=orbNow()){const o=orbAll()[id];if(!o)return new THREE.Quaternion();return new THREE.Quaternion().setFromAxisAngle(o.ax,o.s0+_orbA(t/o.day)-_orbA(t/o.T)).multiply(o.q0);}
+const orbHere=()=>{try{return here();}catch(e){return'home';}};
+/* the turn from the outside view into the view from the world you're on */
+function orbView(t=orbNow()){return orbQ(orbHere(),t).invert();}
+/* the sun's middle, seen from the world you're on */
+function orbSun(t=orbNow()){return orbPos(orbHere(),t).negate().applyQuaternion(orbView(t));}
+/* up out of the plane the worlds circle in, as you see it: snapshots of far worlds keep this way up */
+function orbUp(){return new V3(0,1,0).applyQuaternion(orbView());}
 /* Settings → 'Show the orbit of every planet': the real circles the worlds travel on (orbAll), each in its planet's colour */
 var ORB_LG=null,ORB_LK='';
 function orbLinesTick(){const on=!!SET.orbits;if(!on){if(ORB_LG)ORB_LG.visible=false;return;}orbAll();
-  if(!ORB_LG||ORB_LK!==ORB.key){if(ORB_LG)scene.remove(ORB_LG);ORB_LK=ORB.key;ORB_LG=new THREE.Group();for(const[id,o]of Object.entries(orbAll())){const pts=[];for(let k=0;k<=720;k++){const a=k/360*Math.PI;pts.push(new V3(o.r*Math.cos(a),o.y,o.r*Math.sin(a)));}
+  if(!ORB_LG||ORB_LK!==ORB.key){if(ORB_LG)scene.remove(ORB_LG);ORB_LK=ORB.key;ORB_LG=new THREE.Group();for(const[id,o]of Object.entries(orbAll())){const pts=[];for(let k=0;k<=720;k++){const a=k/360*Math.PI;pts.push(new V3(o.r*Math.cos(a),0,o.r*Math.sin(a)));}
       const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:(typeof WORLD_DOT!=='undefined'&&WORLD_DOT[id]||['#ffffff'])[0],transparent:true,opacity:.9,depthWrite:false,fog:false,toneMapped:false}));l.frustumCulled=false;l.raycast=()=>{};ORB_LG.add(l);}scene.add(ORB_LG);}
-  ORB_LG.visible=true;let cur='home';try{cur=here();}catch(e){}ORB_LG.position.copy(ORB.S).sub(orbPos(cur));}
-function orbPos(id,t=orbNow()){const o=orbAll()[id];if(!o)return ORB.S.clone();const a=o.ph+2*Math.PI*t/o.T;return new V3(ORB.S.x+o.r*Math.cos(a),ORB.S.y+o.y,ORB.S.z+o.r*Math.sin(a));}
-function orbRel(id,t=orbNow()){let cur='home';try{cur=here();}catch(e){}if(id===cur)return new V3();return orbPos(id,t).sub(orbPos(cur,t));}
-/* how a world is turned on its own axis right now */
-function orbSpin(id,t=orbNow()){const o=orbAll()[id];if(!o)return new THREE.Quaternion();return new THREE.Quaternion().setFromAxisAngle(o.ax,o.s0+2*Math.PI*((t/o.spinT)%1));}
+  ORB_LG.visible=true;ORB_LG.position.copy(orbSun());ORB_LG.quaternion.copy(orbView());}
+/* another world's middle, and how it's turned, seen from the world you're on */
+function orbRel(id,t=orbNow()){const cur=orbHere();if(id===cur)return new V3();return orbPos(id,t).sub(orbPos(cur,t)).applyQuaternion(orbView(t));}
+function orbSpin(id,t=orbNow()){return orbView(t).multiply(orbQ(id,t));}
 /* the side of a world that faces you, in its own frame */
 function orbFace(g){return g.position.clone().negate().normalize().applyQuaternion(g.quaternion.clone().invert());}
 /* the flat snapshot hangs where the world is now, facing you */
 var _om=new THREE.Matrix4();
-function impPose(m){const g=m.g,c=g.position,dir=c.clone().negate().normalize();_om.lookAt(c.clone().add(dir),c,Math.abs(dir.y)>.95?new V3(1,0,0):new V3(0,1,0));m.imp.position.copy(c);m.imp.quaternion.setFromRotationMatrix(_om);}
+function orbUp2(){return new V3(1,0,0).applyQuaternion(orbView());}
+function impPose(m){const g=m.g,c=g.position,dir=c.clone().negate().normalize();const u=orbUp();_om.lookAt(c.clone().add(dir),c,Math.abs(dir.dot(u))>.97?orbUp2():u);m.imp.position.copy(c);m.imp.quaternion.setFromRotationMatrix(_om);}
 /* rebuild a far-off copy whose lived-in side has turned away, a few things at a time (about 3 ms a frame) */
 function orbTick(){if(ORB.rb){const B=ORB.rb;if(!minis.get(B.m.id)||B.m.g!==B.g){ORB.rb=null;return;}const t0=performance.now();
     while(performance.now()-t0<3){const r=miniCtx(B.m.st,B.g.userData.lf||[],()=>B.it.next());if(r.done){const g=B.g,old=g.userData.cont;

@@ -8,7 +8,7 @@
 var OSR={on:false};
 function osrBus(){const A=audio();if(!A||!SET.vol)return null;if(OSR.bus&&OSR.ctx===A)return OSR.bus;OSR.ctx=A;
   const comp=A.createDynamicsCompressor();comp.threshold.value=-20;comp.knee.value=12;comp.ratio.value=3;comp.attack.value=.004;comp.release.value=.18;
-  const out=A.createGain();out.gain.value=1.1;comp.connect(out);out.connect(sfxGain);
+  const out=A.createGain();out.gain.value=1.1;comp.connect(out);out.connect(rckGain);
   /* the room: a short, bright, metallic decay (two channels of noise falling away, the top end dying first) */
   const len=Math.round(A.sampleRate*.42),ir=A.createBuffer(2,len,A.sampleRate);
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<len;i++){const t=i/len,w=Math.random()*2-1;lp+=(w-lp)*(.55-.4*t);d[i]=lp*Math.pow(1-t,2.6)*(i<A.sampleRate*.004?i/(A.sampleRate*.004):1);}}

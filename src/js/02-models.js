@@ -431,7 +431,7 @@ const ITEMS=[
  {id:'wheat',name:'Wheat field',cat:'farm',th:'earth',price:40,grow:40,value:30,crop:'wheat',make(rec){const g=new THREE.Group(),P=soil(g),m=mat(0x6aa83a),G=new THREE.Color(0x6aa83a),Y=new THREE.Color(0xe3c04a);
    for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++)cn(P,m,x*.33+(z&1)*.08,.375,z*.33,.07,.75);
    grower(g,rec,40,1.4,(p,t)=>{P.scale.set(1,.12+.88*p,1);m.color.lerpColors(G,Y,p);P.rotation.z=Math.sin(t*1.5)*.03;});return g;}},
- {id:'sunflower',name:'Sunflowers',cat:'farm',th:'earth',price:50,grow:90,value:3,res:'birdseed',crop:'birdseed',make(rec){const g=new THREE.Group(),P=soil(g),st=mat(0x5f8f2e),pe=mat(0xf2c21b),ce=mat(0x4a2e16);
+ {id:'sunflower',name:'Sunflowers',cat:'farm',th:'earth',price:50,grow:90,value:75,crop:'sunflowers',make(rec){const g=new THREE.Group(),P=soil(g),st=mat(0x5f8f2e),pe=mat(0xf2c21b),ce=mat(0x4a2e16);
    for(const[x,z]of[[-.5,-.5],[.5,-.45],[0,0],[-.45,.5],[.5,.5]]){const f=new THREE.Group();f.position.set(x,0,z);P.add(f);bx(f,.05,1.1,.05,st,0,.55,0);const h=new THREE.Group();h.position.set(0,1.12,.05);h.rotation.x=-.35;f.add(h);
      for(let k=0;k<10;k++){const a=k/10*Math.PI*2,pt=bx(h,.08,.16,.02,pe,Math.cos(a)*.14,Math.sin(a)*.14,0);pt.rotation.z=a-Math.PI/2;}sp(h,ce,0,0,.02,.1,.1,.04);bx(f,.22,.04,.1,st,.08,.5,0).rotation.z=.5;}
    grower(g,rec,90,1.5,(p,t)=>{P.scale.set(1,.15+.85*p,1);P.rotation.z=Math.sin(t*1.2)*.03;});return g;}},

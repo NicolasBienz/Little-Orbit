@@ -25,8 +25,10 @@ var LIT_GROUND={earth:0x3d6a28,desert:0x24232c,cyber:0x141226,noir:0xbdbab2};
 var LIT_HEMI={earth:[.85,.55],desert:[.75,.45],cyber:[.65,.4],noir:[.9,.6]};/* [hemisphere strength, how much of the old flat ambient stays] */
 function gfxLoad(){try{const q=(typeof SET!=='undefined'&&SET.gfx)||'high';GFX.q=GFX_Q[q]?q:'high';}catch(e){GFX.q='high';}GFX.P=GFX_Q[GFX.q];}
 gfxLoad();
+/* the Sharpness slider (Esc menu, Graphics): a share of the full resolution */
+function gfxRes(){return Math.max(.4,Math.min(1,(SET.res||100)/100));}
 function gfxApply(){GFX.P=GFX_Q[GFX.q];const P=GFX.P;
-  renderer.setPixelRatio(Math.min(devicePixelRatio,P.pr));renderer.setSize(innerWidth,innerHeight,false);composer.setPixelRatio?composer.setPixelRatio(Math.min(devicePixelRatio,P.pr)):0;composer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,P.pr)*gfxRes());renderer.setSize(innerWidth,innerHeight,false);composer.setPixelRatio?composer.setPixelRatio(Math.min(devicePixelRatio,P.pr)*gfxRes()):0;composer.setSize(innerWidth,innerHeight);
   const on=P.sh>0;if(renderer.shadowMap.enabled!==on){renderer.shadowMap.enabled=on;scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(m=>m.needsUpdate=true);});}
   sun.castShadow=on;if(on&&sun.shadow.mapSize.x!==P.sh){sun.shadow.mapSize.set(P.sh,P.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
   /* the lamp pool: a fixed number of lights (changing the count recompiles every shader, so only here) */
@@ -153,7 +155,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   F.uAOStr.value=theme==='noir'?.5:theme==='earth'?.85:.8;F.uAOR.value=theme==='desert'?1.1:.75;
   /* exposure: ease towards the target */
   if(LIT.avg){/* the frame is measured before tone mapping, so the reading doesn't depend on the exposure itself */const key=MW.on?.155:LIT_KEY[theme]||.15;const r=Math.pow(key/Math.max(LIT.avg,1e-4),.5);LIT.expT=B.exp*Math.min(1+.35*LIT.dayK+.15,Math.max(.7,r));}
-  LIT.exp+=(LIT.expT-LIT.exp)*Math.min(1,dt*1.2);renderer.toneMappingExposure=LIT.exp;}
+  LIT.exp+=(LIT.expT-LIT.exp)*Math.min(1,dt*1.2);renderer.toneMappingExposure=LIT.exp*Math.max(.5,Math.min(1.6,(SET.bri||100)/100));}
 /* ---- city towers' shadows: the skyline is drawn as a few huge instanced batches (a sixth of the planet each), far too much
    to draw again into the shadow map every frame. Instead plain boxes the size of each tower near you cast the shadows; they
    live on a layer only the sun's shadow camera sees ---- */

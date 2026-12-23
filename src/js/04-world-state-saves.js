@@ -106,7 +106,7 @@ function halfGeo(F,i,j,Y,H){const C=H.d===2?(H.top?[[0,0],[1,0],[1,1]]:[[0,0],[1
 function makeFloor(rec){if(overStairs(rec)){const g=new THREE.Group();g.userData.hole=1;return g;}const HF=floorHalf(rec);if(HF){const o=new THREE.Mesh(halfGeo(LF.get(rec.lot),rec.i,rec.j,rec.ceil?((rec.l||0)+1)*WALL_H-.04:.04+(rec.l||0)*WALL_H,HF),FMATS[rec.style]||(rec.ceil?FMATS.plaster:FMATS.oak));o.userData.own=1;if(rec.ceil)o.userData.ceil=1;return o;}if(rec.ceil){const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],((rec.l||0)+1)*WALL_H-.04,false),FMATS[rec.style]||FMATS.plaster);o.userData.own=1;o.userData.ceil=1;return o;}
   if(rec.style==='logf'&&LOGM.ready){const g=new THREE.Group();logFloorTile(LF.get(rec.lot),rec.i,rec.j,.04+(rec.l||0)*WALL_H,g);return g;}
   const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],.04+(rec.l||0)*WALL_H,false),FMATS[rec.style]||FMATS.oak);o.userData.own=1;return o;}
-const lotY=(rec)=>(rec.l||0)*WALL_H+(rec.l||rec.gx==null&&rec.i==null?0:lvAt(rec.lot,rec.i,rec.j))+(state.floors[fk(rec.lot,rec.i,rec.j,rec.l)]?.04:rec.l?0:.015);
+const lotY=(rec)=>(rec.l||0)*WALL_H+(rec.l||rec.gx==null&&rec.i==null?0:rec.type&&ITEM_BY[rec.type]?.edge?edgeBase(rec):lvAt(rec.lot,rec.i,rec.j))+(state.floors[fk(rec.lot,rec.i,rec.j,rec.l)]?.04:rec.l?0:.015);
 function makeItem(rec){const g=ITEM_BY[rec.type].make(rec);
   if(rec.lot){const c=itemC(rec);if(ITEM_BY[rec.type].wall){const o=paintWallOff(rec);c[0]+=o[0];c[1]+=o[1];}frameOnLot(g,LF.get(rec.lot),c[0],c[1],lotY(rec)+(rec.y||0),rec.rot||0);}else freeFrame(g,new V3(...rec.p),new V3(...rec.f),rec.y||0);return g;}
 const stoneTex=tex(cv(256,256,draw.stone)),grateTex=tex(cv(256,256,draw.grate));for(const t of[stoneTex,grateTex])t.wrapS=t.wrapT=THREE.RepeatWrapping;

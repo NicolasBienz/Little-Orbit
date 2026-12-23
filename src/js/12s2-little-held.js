@@ -43,8 +43,6 @@ function lhMake(k){const g=new THREE.Group(),M=c=>toonMat(c),add=(geo,m,x=0,y=0,
   else if(k==='rope'){for(let i=0;i<3;i++){const t=add(new THREE.TorusGeometry(.065-i*.006,.013,7,18),cord,0,i*.022-.02,0);t.rotation.x=Math.PI/2;}}
   else if(k==='appleseed'){const b=add(new THREE.SphereGeometry(.06,14,10),M('#b48a52'));b.scale.set(1,1.15,1);add(new THREE.CylinderGeometry(.02,.03,.03,10),M('#8f6a3a'),0,.075,0);
     const sp=add(new THREE.CylinderGeometry(.005,.005,.06,5),M('#4c9a3c'),0,.115,0);const lf=add(new THREE.SphereGeometry(.018,8,6),M('#5fbf48'),.018,.14,0);lf.scale.set(1.4,.4,.8);}
-  else if(k==='birdseed'){const b=add(new THREE.SphereGeometry(.075,14,10),M('#e8d9b0'));b.scale.set(1,1.2,.9);add(new THREE.CylinderGeometry(.025,.035,.03,10),M('#c9b78a'),0,.095,0);
-    const f=add(new THREE.CylinderGeometry(.03,.03,.012,14),M('#f6c624'),0,.02,.068);f.rotation.x=Math.PI/2;const c=add(new THREE.CylinderGeometry(.013,.013,.014,10),M('#6b4220'),0,.02,.074);c.rotation.x=Math.PI/2;}
   else if(k==='wood'){const lg=add(new THREE.CylinderGeometry(.06,.065,.3,12),[M('#7a4c28'),M('#e3b57a'),M('#e3b57a')]);lg.rotation.z=Math.PI/2;}
   else if(k==='stone'){add(new THREE.BoxGeometry(.18,.09,.1),M('#a5a19a'));}
   else if(k==='food'){add(new THREE.SphereGeometry(.07,16,12),M('#e0382c'));add(new THREE.CylinderGeometry(.006,.008,.05,6),wood,0,.08,0);const lf=add(new THREE.SphereGeometry(.022,8,6),M('#4caa3a'),.025,.09,0);lf.scale.set(1.5,.35,.8);}

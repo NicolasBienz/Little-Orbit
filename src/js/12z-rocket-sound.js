@@ -15,7 +15,7 @@ function rengBuild(){const A=audio();if(!A||!SET.vol)return null;if(RENG.n)retur
       for(let j=0;j<L&&i+j<d.length;j++)d[i+j]+=a*Math.exp(-j*4/L)*(Math.random()*2-1);}});
   const src=b=>{const s=A.createBufferSource();s.buffer=b;s.loop=true;s.playbackRate.value=.92+Math.random()*.16;return s;},
     filt=(type,f,q)=>{const x=A.createBiquadFilter();x.type=type;x.frequency.value=f;x.Q.value=q;return x;},gain=v=>{const g=A.createGain();g.gain.value=v;return g;};
-  const out=gain(0),flick=gain(1);flick.connect(out);out.connect(sfxGain);
+  const out=gain(0),flick=gain(1);flick.connect(out);out.connect(rckGain);
   /* the roar, with soft clipping for grit */
   const sh=A.createWaveShaper(),curve=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;curve[i]=Math.tanh(x*2.2)/Math.tanh(2.2);}sh.curve=curve;
   const roar=src(brown),roarF=filt('lowpass',380,.6),roarG=gain(.9);roar.connect(roarF).connect(sh).connect(roarG).connect(flick);
@@ -47,7 +47,7 @@ function smpLoad(name){const A=audio();if(!A)return null;if(SMP.buf[name])return
 function smpAll(){document.querySelectorAll('script[id^="snd-"]').forEach(el=>{if(!/music-boss/.test(el.id))smpLoad(el.id.slice(4));});/* the boss song only where there's a boss (13l) */}
 addEventListener('pointerdown',()=>setTimeout(smpAll,50),{once:true,capture:true});addEventListener('keydown',()=>setTimeout(smpAll,50),{once:true,capture:true});
 function sample(name,{at=0,rate=1,g=1,off=0,dur=0}={}){const A=audio();if(!A||!SET.vol)return;const b=smpLoad(name);if(!b){if(SMP.wait[name])SMP.wait[name].then(()=>{});return;}
-  const t=A.currentTime+at,s=A.createBufferSource(),v=A.createGain();s.buffer=b;s.playbackRate.value=rate;g*=1.5;v.gain.value=g;s.connect(v).connect(sfxGain);
+  const t=A.currentTime+at,s=A.createBufferSource(),v=A.createGain();s.buffer=b;s.playbackRate.value=rate;g*=1.5;v.gain.value=g;s.connect(v).connect(AUB||sfxGain);
   if(dur>0){const end=t+dur/rate;v.gain.setValueAtTime(g,Math.max(t,end-.05));v.gain.linearRampToValueAtTime(0,end);s.start(t,off,dur+.02);}else s.start(t,off);return{s,v,g};}
 /* how well you hear something at p (a point in the world): 1 beside it, faint further off, nothing past `reach` metres. For every creature's noises */
 function hearK(p,reach=14){const e=fp&&!fp.inRocket&&!flight?fp.p.clone().multiplyScalar(R+(fp.y||0)+1.2):null;if(!e)return 0;const d=e.distanceTo(p);if(d>=reach)return 0;return Math.pow(1-Math.max(0,d-1.2)/(reach-1.2),2.2);}

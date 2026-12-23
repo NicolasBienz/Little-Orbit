@@ -85,7 +85,7 @@ function alienHeadPt(v){const P=new V3(0,.36,.02);return v.sub(P).applyMatrix3(A
 function whistle(f,dur,vol){const A=audio();if(!A||!SET.vol||vol<.002)return;const t=A.currentTime,o=A.createOscillator(),v=A.createGain(),lfo=A.createOscillator(),lg=A.createGain();
   o.type='sine';o.frequency.setValueAtTime(f*.94,t);o.frequency.exponentialRampToValueAtTime(f,t+.05);lfo.frequency.value=5.8;lg.gain.value=f*.012;lfo.connect(lg);lg.connect(o.frequency);
   v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(vol,t+.03);v.gain.setValueAtTime(vol,t+Math.max(.04,dur-.06));v.gain.linearRampToValueAtTime(0,t+dur);
-  o.connect(v);v.connect(sfxGain);o.start(t);lfo.start(t);o.stop(t+dur+.02);lfo.stop(t+dur+.02);}
+  o.connect(v);v.connect(npcGain);o.start(t);lfo.start(t);o.stop(t+dur+.02);lfo.stop(t+dur+.02);}
 const AT_NOTE_TEX=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='bold 48px sans-serif';x.textAlign='center';x.textBaseline='middle';
   x.lineWidth=5;x.strokeStyle='rgba(20,40,20,.8)';x.strokeText('♪',32,34);x.fillStyle='#e9ffd9';x.fillText('♪',32,34);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
 function alienTunes(dt){const a=typeof alien!=='undefined'&&alien;if(!a||!a.visible){AT.U.uAmp.value=0;AT.on=0;return;}

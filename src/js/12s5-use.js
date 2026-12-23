@@ -55,4 +55,4 @@ function useVMTick(dt,held){const X=VIT.use,ok=!!fp&&!fp.tp&&!fp.inRocket&&!flig
     /* just holding the roll: in his left hand */L0.position.set(-.215,-.215+bob+wk-.32*(1-UVM.e),-.47);L0.quaternion.copy(_uvE(.1,.70,-.10));UVM.it.bandage.position.set(0,.075,0);UVM.it.bandage.rotation.set(0,0,0);UVM.it.bandage.scale.setScalar(.92);L0.updateMatrix();UVM.coil.visible=false;uvArm(1,L0,new V3(-.36,-.46,-.12));return;}
   R0.position.copy(p);R0.quaternion.copy(q);R0.updateMatrix();uvArm(0,R0,new V3(.36,-.46,-.12));}
 /* a knock: the view jerks and settles (VIT.shake 1..0) */
-function vitKick(cam){const k=VIT.shake||0;if(k<.01||!fp)return;const t=performance.now()/1000,a=k*k*.05;cam.rotateX(a*Math.sin(t*61));cam.rotateZ(a*1.3*Math.sin(t*47+1));}
+function vitKick(cam){const k=VIT.shake||0;if(k<.01||!fp||SET.shake===false)return;const t=performance.now()/1000,a=k*k*.05;cam.rotateX(a*Math.sin(t*61));cam.rotateZ(a*1.3*Math.sin(t*47+1));}

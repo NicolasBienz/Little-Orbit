@@ -143,3 +143,5 @@ function lootGive(o){const r=profile.res;for(const k in o){if(k==='credits'){sta
 function lootCard(title,o,xp){let el=$('lootC');if(!el){el=document.createElement('div');el.id='lootC';el.setAttribute('role','status');document.body.appendChild(el);}
   el.innerHTML=`<b>${esc(title)}</b><div>${Object.entries(o).map(([k,n],i)=>`<span style="--i:${i}"><i>${k==='credits'?'₵':ICON[k]||'•'}</i>${k==='credits'?fmt(n):'×'+n}<small>${k==='credits'?'Credits':esc(nameOf(k))}</small></span>`).join('')}${xp?`<span class="xp" style="--i:${Object.keys(o).length}"><i>XP</i>+${xp}<small>Experience</small></span>`:''}</div>`;
   el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(lootCard.t);lootCard.t=setTimeout(()=>el.classList.remove('on'),5200);try{[523,659,784,1046].forEach((f,i)=>tone(f,f,.15,'triangle',.07,i*.09));}catch(e){}}
+/* being hurt is heard as a sound effect, also when an enemy's turn caused it */
+{const h0=hurt;hurt=function(d,o){return busIn('sfx',()=>h0(d,o));};}

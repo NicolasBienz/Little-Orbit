@@ -233,14 +233,14 @@ function hexRefresh(){try{SET;}catch(e){return;}if(!SET.hex){hexG.visible=false;
     const A=cl.poly[k],B=cl.poly[(k+1)%n];let prev=A,pOk=ok(A);
     for(let s2=1;s2<=S;s2++){const cur=A.clone().lerp(B,s2/S).normalize(),cOk=ok(cur);if(pOk&&cOk){const p=at(prev),q=at(cur);pos.push(p.x,p.y,p.z,q.x,q.y,q.z);}prev=cur;pOk=cOk;}}}
   hexG.geometry.dispose();hexG.geometry=new THREE.BufferGeometry();hexG.geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));}
-function menuTab(m){KB.cap=null;if(m==='ctl')kbRender();document.querySelectorAll('#menuTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('achList').hidden=m!=='ach';if(m==='ach')renderAch();$('menuSet').hidden=m!=='set';$('ctl').hidden=m!=='ctl';$('charSet').hidden=m!=='char';if(m==='char'){renderLook();$('charPrevSlot').appendChild($('charCv'));custRefresh();showChar();}else if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));}
+function menuTab(m){if(m==='set')m='game';KB.cap=null;if(m==='ctl')kbRender();document.querySelectorAll('#menuTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('achList').hidden=m!=='ach';if(m==='ach')renderAch();for(const[k,id]of[['game','menuGame'],['gfx','menuGfx'],['aud','menuAud']])$(id).hidden=m!==k;$('ctl').hidden=m!=='ctl';$('charSet').hidden=m!=='char';if(m==='char'){renderLook();$('charPrevSlot').appendChild($('charCv'));custRefresh();showChar();}else if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));}
 /* only the options a character can wear are shown: eyes, tops and colours are the classic character's; hats and double
    jumps work for everyone */
 function lookGroups(el){el.querySelectorAll('.lookgrp').forEach(g=>{g.hidden=!g.dataset.for.split(' ').includes(TOON.cfg.model||'classic');});el.querySelectorAll('.hatgrp').forEach(g=>{g.hidden=(TOON.cfg.hat||'none')==='none';});}
 function renderLook(){document.querySelectorAll('#charSet .lookrow').forEach(r=>{const k=r.dataset.look;r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',TOON.cfg[k]===b.dataset.v));});lookGroups($('charSet'));}
 $('charSet').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;saveLook();renderLook();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
 $('menuTabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b)menuTab(b.dataset.m);};
-function openMenu(tab){if(intro&&!intro.menu)return;closePop();if(!$('pins').hidden)pinTab('map');$('inv').hidden=$('pins').hidden=true;showSet();menuTab(tab||'set');$('unstuck').disabled=!fp;$('menuWrap').hidden=false;if(fp)try{document.exitPointerLock();}catch(e){}}
+function openMenu(tab){if(intro&&!intro.menu)return;closePop();if(!$('pins').hidden)pinTab('map');$('inv').hidden=$('pins').hidden=true;showSet();menuTab(tab||'game');$('unstuck').disabled=!fp;$('menuWrap').hidden=false;if(fp)try{document.exitPointerLock();}catch(e){}}
 function closeMenu(){$('menuWrap').hidden=true;if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));$('menuX').textContent='Resume';$('unstuck').hidden=false;$('mainMenu').hidden=false;if(intro&&intro.menu){$('title').hidden=false;$('tiSet').focus();return;}canvas.focus();}
 /* Unstuck: hop to the nearest spot where you fit, preferring the floor you're on, then anywhere dry */
 /* Unstuck: puts you on the nearest spot where you're free AND can walk away (a step works in most directions: walls, things,
@@ -268,14 +268,18 @@ function unstuck(){if(!fp){toast('Unstuck works while you are walking around');r
   fp.y=pick[1];fp.vy=0;fp.gnd=pick[1];fp.wr=null;fp.kick=null;fp.grab=0;fp.dj=0;closeMenu();lockPointer();toast(moved>.2?'Unstuck!':'Unstuck! (you were already free here)');}
 $('menuX').onclick=closeMenu;$('unstuck').onclick=unstuck;$('menuWrap').addEventListener('pointerdown',e=>{if(e.target===$('menuWrap'))closeMenu();});
 /* sound effects, made on the fly (no files) */
-/* everything goes through masterGain (SET.vol): sound effects by sfxGain (SET.sfx), music (menu waltz, jukebox, boss fight) by musGain (SET.music) */
-let actx=null,sfxGain=null,musGain=null,masterGain=null;function setVols(){if(!actx)return;const v=k=>Math.max(0,Math.min(100,SET[k]))/100;masterGain.gain.value=v('vol');sfxGain.gain.value=v('sfx');musGain.gain.value=v('music');}
-function audio(){if(actx)return actx;try{actx=new (window.AudioContext||window.webkitAudioContext)();masterGain=actx.createGain();masterGain.connect(actx.destination);sfxGain=actx.createGain();sfxGain.connect(masterGain);musGain=actx.createGain();musGain.connect(masterGain);setVols();}catch(e){}return actx;}
+/* everything goes through masterGain (SET.vol): sound effects by sfxGain (SET.sfx), music (menu waltz, jukebox, boss fight) by musGain (SET.music), people and
+   creatures by npcGain (SET.npc), enemies by foeGain (SET.foe), the rocket's engine by rckGain (SET.rck). tone, noise, ctone and sample play on whichever is
+   AUB (busIn('npc',fn) sets it while fn runs), else as sound effects */
+let actx=null,sfxGain=null,musGain=null,masterGain=null,npcGain=null,foeGain=null,rckGain=null,AUB=null;
+function busIn(b,fn){const k=AUB;audio();AUB=b==='npc'?npcGain:b==='foe'?foeGain:b==='rck'?rckGain:null;try{return fn();}finally{AUB=k;}}
+function setVols(){if(!actx)return;const v=k=>Math.max(0,Math.min(100,SET[k]))/100;masterGain.gain.value=v('vol');sfxGain.gain.value=v('sfx');musGain.gain.value=v('music');npcGain.gain.value=v('npc');foeGain.gain.value=v('foe');rckGain.gain.value=v('rck');}
+function audio(){if(actx)return actx;try{actx=new (window.AudioContext||window.webkitAudioContext)();masterGain=actx.createGain();masterGain.connect(actx.destination);sfxGain=actx.createGain();sfxGain.connect(masterGain);musGain=actx.createGain();musGain.connect(masterGain);npcGain=actx.createGain();npcGain.connect(masterGain);foeGain=actx.createGain();foeGain.connect(masterGain);rckGain=actx.createGain();rckGain.connect(masterGain);setVols();}catch(e){}return actx;}
 addEventListener('pointerdown',()=>{audio();if(actx?.state==='suspended')actx.resume();},{capture:true});
 function tone(f0,f1,dur,type='sine',g=.25,at=0){const A=audio();if(!A||!SET.vol)return;const t=A.currentTime+at,o=A.createOscillator(),v=A.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
-  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.01);v.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(v).connect(sfxGain);o.start(t);o.stop(t+dur+.02);}
+  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.01);v.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(v).connect(AUB||sfxGain);o.start(t);o.stop(t+dur+.02);}
 function noise(dur,freq,q=1,g=.3,type='lowpass',at=0){const A=audio();if(!A||!SET.vol)return;const t=A.currentTime+at,n=A.createBufferSource(),b=A.createBuffer(1,Math.ceil(A.sampleRate*dur),A.sampleRate),d=b.getChannelData(0);
-  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=b;const fl=A.createBiquadFilter();fl.type=type;fl.frequency.value=freq;fl.Q.value=q;const v=A.createGain();v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);n.connect(fl).connect(v).connect(sfxGain);n.start(t);}
+  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=b;const fl=A.createBiquadFilter();fl.type=type;fl.frequency.value=freq;fl.Q.value=q;const v=A.createGain();v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);n.connect(fl).connect(v).connect(AUB||sfxGain);n.start(t);}
 /* cartoon voice for one sound: pitch follows the points F=[[time,Hz],...], with optional vibrato vib=[rate,cents-ish Hz depth],
    wobbling loudness am=[rate,depth 0..1] (rubbing, straining) and a filter flt=[type,Hz,Q] */
 function ctone(F,{type='sine',g=.2,at=0,vib=null,am=null,flt=null,atk=.01}={}){const A=audio();if(!A||!SET.vol)return;const t=A.currentTime+at,dur=F[F.length-1][0],o=A.createOscillator(),v=A.createGain();o.type=type;
@@ -284,7 +288,7 @@ function ctone(F,{type='sine',g=.2,at=0,vib=null,am=null,flt=null,atk=.01}={}){c
   let out=o;if(flt){const f=A.createBiquadFilter();f.type=flt[0];f.frequency.value=flt[1];f.Q.value=flt[2]||1;out.connect(f);out=f;}
   v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+atk);v.gain.setValueAtTime(g,t+Math.max(atk,dur*.7));v.gain.exponentialRampToValueAtTime(.001,t+dur);
   if(am){const w=A.createGain(),l=A.createOscillator(),lg=A.createGain();w.gain.value=1-am[1]/2;l.frequency.value=am[0];lg.gain.value=am[1]/2;l.connect(lg).connect(w.gain);out.connect(w);out=w;nodes.push(l);}
-  out.connect(v).connect(sfxGain);nodes.forEach(n=>{n.start(t);n.stop(t+dur+.03);});}
+  out.connect(v).connect(AUB||sfxGain);nodes.forEach(n=>{n.start(t);n.stop(t+dur+.03);});}
 /* the sounds of a cartoon squeezing out through a too-small porthole */
 const OUTSND={creak:at=>PSND.creak(at),stretch:at=>PSND.stretch(at),squeak:(at,f=900)=>PSND.squelch(at,f/900),grunt:(at,f=150)=>PSND.grunt(at,f*.8),
   strain:at=>PSND.strain(at),pop:at=>PSND.plop(at),whistle:at=>PSND.whoosh(at,false),boing:at=>PSND.boing(at)};   /* low and rubbery, no beeps: the sounds are PSND in 12z */
@@ -292,13 +296,13 @@ function sfx(k){try{const xp={chop:3,mine:3,built:8,craft:6}[k];if(xp&&typeof xp
   chop:()=>{noise(.18,900,1,.45);tone(140,70,.16,'sine',.35);},mine:()=>{noise(.12,3200,2,.35,'bandpass');tone(420,260,.1,'square',.08);},
   splash:()=>{noise(.9,1100,.7,.4,'bandpass');noise(.4,400,1,.3);},jump:()=>tone(260,420,.14,'sine',.12),
   craft:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,f,.18,'triangle',.14,i*.08));},built:()=>{[392,494,587].forEach(f=>tone(f,f,.5,'sine',.1));tone(784,784,.35,'triangle',.08,.12);},
-  alien:()=>{tone(1200,1900,.07,'square',.06);tone(1500,2300,.07,'square',.06,.1);},leaf:()=>noise(.5,2500,.8,.12,'highpass'),
+  alien:()=>busIn('npc',()=>{tone(1200,1900,.07,'square',.06);tone(1500,2300,.07,'square',.06,.1);}),leaf:()=>noise(.5,2500,.8,.12,'highpass'),
   splashOut:()=>noise(.35,1400,.8,.25,'bandpass')})[k]?.();}catch(e){}}
 try{if(!localStorage.getItem(KEY+'-esc')){localStorage.setItem(KEY+'-esc','1');const escHint=()=>{if(!$('title').hidden||intro)return setTimeout(escHint,1500);toast('Press Esc for the menu: controls and settings');};setTimeout(escHint,4000);}}catch(e){}
 /* ---------- rocket storage: what survived the crash ---------- */
-const RITEMS={appleseed:['🌱','Apple tree seeds','From Earth. Plant one to grow an apple tree (needs 1 seed and 1 stick).'],birdseed:['🌻','Birdseed','The engine bird\'s favourite snack. She flies for free, she just likes to be asked nicely. Grow more with sunflowers, or dig with a hoe.'],
+const RITEMS={appleseed:['🌱','Apple tree seeds','From Earth. Plant one to grow an apple tree (needs 1 seed and 1 stick).'],
   fabricator:['🖨️','Fabricator (broken)','It could make anything, if it worked. Sparks a little when you shake it.'],computer:['💻','Computer','The ship\'s computer. It needs a power supply to start.']};
-const rinv=()=>{if(!profile.rinv){profile.rinv=(!state.visit&&state.rinv)||{appleseed:5,birdseed:10,fabricator:1,computer:1};}const S=profile.rinv;if(S.fuel){S.birdseed=(S.birdseed||0)+S.fuel*2;delete S.fuel;}if(!S.bs10){S.bs10=1;S.birdseed=Math.max(S.birdseed||0,10);}return S;};
+const rinv=()=>{if(!profile.rinv){profile.rinv=(!state.visit&&state.rinv)||{appleseed:5,fabricator:1,computer:1};delete profile.rinv.birdseed;delete profile.rinv.fuel;}return profile.rinv;};
 function openRinv(){if(!state)return;$('rinv').hidden=false;renderRinv();if(fp)try{document.exitPointerLock();}catch(e){}}
 /* ---------- storage: carry stacks with the mouse. Left-click takes the whole stack; right-click takes one more each click;
    click the other side to put down (right-click puts down one). Closing puts anything still carried back where it came from ---------- */

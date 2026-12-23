@@ -15,6 +15,8 @@ let R=10;const WALL_H=3;
 /* TESTING ONLY: endless credits while the game is being made. Set to false for release: your account then gets back
    the credits it really had when this was first switched on (kept in profile.devReal) */
 const DEV_CREDITS=true,DEV_CR=1e9;
+/* TEST SETTING: every skill in the tree counts as unlocked (profile.skills itself isn't touched). Set to false before sharing the game */
+const DEV_SKILLS=true;
 function devTopUp(){if(!DEV_CREDITS||typeof profile==='undefined')return;const c=walletGet();if(profile.devReal==null)profile.devReal=c;if(c<DEV_CR/10)walletSet(DEV_CR);}
 /* planet sizes: the first three are the farm planet, 50 m and up is the neon city */
 const OLD_LEVELS=[{d:20,p:0,th:'earth'},{d:30,p:3000,th:'earth'},{d:40,p:8000,th:'earth'},{d:50,p:20000,th:'cyber'},{d:100,p:45000,th:'cyber'},{d:200,p:90000,th:'cyber'}];
@@ -94,7 +96,7 @@ const amb=new THREE.AmbientLight(0xffffff,1);scene.add(amb);
 const sun=new THREE.DirectionalLight(0xffffff,2);scene.add(sun,sun.target);
 const rim=new THREE.DirectionalLight(0xffffff,.6);scene.add(rim,rim.target);
 /* ---------- a small sun the planet circles, and a little moon ---------- */
-const DAY_SEC=480,MOON_SEC=170;
+const MOON_SEC=170;/* the sun is the middle of every world's orbit (13d) */
 const glowTexC=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,250,225,1)');g.addColorStop(.18,'rgba(255,225,150,.85)');g.addColorStop(.45,'rgba(255,170,80,.25)');g.addColorStop(1,'rgba(255,140,60,0)');x.fillStyle=g;x.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
 const sunBall=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.MeshBasicMaterial({color:new THREE.Color(4,3.4,2.2),fog:false}));
 const sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexC,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));
@@ -106,10 +108,8 @@ const moonTex=(()=>{const c=document.createElement('canvas');c.width=512;c.heigh
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
 const moon=new THREE.Mesh(new THREE.SphereGeometry(1,40,24),new THREE.MeshStandardMaterial({map:moonTex,bumpMap:moonTex,bumpScale:2,roughness:1,metalness:0}));scene.add(moon);
 const sunDir=new V3(1,0,0),moonDir=new V3(0,0,1);
-function skyUpdate(){if(window.ORB_FLY==null)window.ORB_FLY=0;const t=ORB_FLY||performance.now()/1000,a=t/DAY_SEC*Math.PI*2+.7,m=t/MOON_SEC*Math.PI*2;
-  sunDir.set(Math.cos(a),.32*Math.sin(a),Math.sin(a)).normalize();
-  moonDir.set(Math.cos(m),.45*Math.sin(m+.6),Math.sin(m)).normalize();
-  const Rr=Math.max(R,3);sunBall.position.copy(sunDir).multiplyScalar(Rr*30);sunBall.scale.setScalar(Rr*1.15);
-  sunGlow.position.copy(sunBall.position);sunGlow.scale.setScalar(Rr*7);
+function skyUpdate(){const S=orbSun(),d=S.length(),m=((orbNow()/MOON_SEC)%1)*Math.PI*2;sunDir.copy(S).divideScalar(d);sunBall.position.copy(S);sunBall.scale.setScalar(SUN_R);if(STARS){STARS.quaternion.copy(orbView());STARS.position.copy(camera.position);}
+  /* its glow: wide on the near worlds, still a clear star on the far ones */sunGlow.position.copy(S);sunGlow.scale.setScalar(d*.20+SUN_R*2.6);
+  moonDir.set(Math.cos(m),.45*Math.sin(m+.6),Math.sin(m)).normalize();const Rr=Math.max(R,3);
   moon.position.copy(moonDir).multiplyScalar(Rr*3.4);moon.scale.setScalar(Rr*.24);moon.rotation.y=-m;}
 

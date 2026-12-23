@@ -168,12 +168,12 @@ body.fp #rocket:not([hidden]){display:block!important}body.fp #inv:not([hidden])
 #wname{color:#fff;font-weight:600}
 
 #menuWrap{position:fixed;inset:0;z-index:9;background:rgba(4,8,18,.55);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center}#menuWrap[hidden]{display:none}
-#menu{width:min(620px,calc(100% - 24px));max-height:calc(100% - 40px);overflow:auto;padding:16px 18px;font-size:14px}
+#menu{width:min(760px,calc(100% - 24px));max-height:calc(100% - 40px);overflow:auto;padding:16px 18px;font-size:14px}
 #menu header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}#menu h2{margin:0;font-size:20px;color:var(--cy)}
 #menu .mh{display:flex;gap:8px}#unstuck:disabled{opacity:.4;cursor:default}
 #menu header button,.help button{border:1px solid var(--line);border-radius:6px;padding:6px 14px;min-height:36px}
 #menuTabs{display:flex;gap:6px;margin-bottom:12px}#menuTabs button{padding:8px 14px;border-radius:8px;border:1px solid var(--line);color:var(--mut)}#menuTabs button[aria-selected=true]{color:#fff;border-color:var(--cy);background:rgba(25,240,255,.12)}
-#menuSet label{display:block;margin:0 0 14px;color:#fff;font-weight:600}#menuSet output{float:right;color:var(--yl);font-weight:600}#menuSet input{display:block;width:100%;margin-top:6px;accent-color:#19f0ff}#menuSet label.chk{display:flex;align-items:center;gap:10px}#menuSet label.chk input{width:18px;height:18px;margin:0;display:inline-block}.mnote{color:var(--mut);font-size:13px}
+#fpsBox{position:fixed;right:10px;bottom:8px;z-index:9;padding:2px 8px;border-radius:8px;background:rgba(10,12,24,.6);color:#bff7c8;font:600 12px ui-monospace,monospace;pointer-events:none}#fpsBox[hidden]{display:none}.mset label{display:block;margin:0 0 14px;color:#fff;font-weight:600}.mset output{float:right;color:var(--yl);font-weight:600}.mset input{display:block;width:100%;margin-top:6px;accent-color:#19f0ff}.mset label.chk{display:flex;align-items:center;gap:10px}.mset .mnote{display:block;font-weight:500;margin-top:4px}.mset label.chk .mnote{display:inline;margin:0}.mset label.chk input{width:18px;height:18px;margin:0;display:inline-block}.mnote{color:var(--mut);font-size:13px}
 .help{font-size:14px}
 .help[hidden]{display:none}
 .help h2{margin:0 0 8px;font-size:16px;color:var(--cy)}
@@ -567,7 +567,7 @@ body.lotcam #cross{display:none!important}
 
 .hatgrp[hidden]{display:none}
 
-#menuSet select{display:block;width:100%;margin-top:6px;padding:7px 9px;border-radius:8px;background:#141826;color:inherit;border:1px solid #39425a;font:inherit;font-size:14px}
+.mset select{display:block;width:100%;margin-top:6px;padding:7px 9px;border-radius:8px;background:#141826;color:inherit;border:1px solid #39425a;font:inherit;font-size:14px}
 
 /* item names on hover: cartoon lettering by the pointer, no box (12v2) */
 #hoverName{position:fixed;z-index:90;pointer-events:none;font-family:var(--cartoon,"Fredoka",system-ui);font-weight:700;font-size:21px;letter-spacing:.01em;color:#fff;

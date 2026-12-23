@@ -71,6 +71,11 @@ print('leg verts', front.sum(), back.sum())
 # slide both legs to one hip under the middle of the body
 HIP = np.array([.08, .18])
 V[front, 0] -= .10; V[back, 0] += .10
+# longer legs: the model's are so short that nobody could see them run. Each is stretched along its own hip-to-ankle line, the foot carried along
+LEGK = 1.75
+for m_, rt, an in ((front, (.08, .17), (.225, .055)), (back, (.08, .185), (-.10, .155))):
+    rt, an = np.array(rt), np.array(an); d_ = an - rt; t_ = np.clip(((V[m_][:, [0, 2]] - rt) @ d_) / (d_ @ d_), 0, 1)
+    V[np.ix_(np.where(m_)[0], [0, 2])] += np.outer(t_, d_ * (LEGK - 1))
 for i, v in enumerate(me.vertices): v.co = V[i]
 me.update()
 
@@ -79,6 +84,8 @@ LEGS = {  # root, ankle, toe (x, z); y across
     'F': dict(m=front, y=float(V[front, 1].mean()), root=(.08, .17), ankle=(.225, .055), toe=(.385, .115)),
     'B': dict(m=back, y=float(V[back, 1].mean()), root=(.08, .185), ankle=(-.10, .155), toe=(-.21, .115)),
 }
+for L in LEGS.values():
+    _r, _a = np.array(L['root']), np.array(L['ankle']); _d = (_a - _r) * (LEGK - 1); L['ankle'] = tuple(_a + _d); L['toe'] = tuple(np.array(L['toe']) + _d)
 for L in LEGS.values():
     r, an = np.array(L['root']), np.array(L['ankle']); mid = (r + an) / 2
     # the joint sits a little behind the straight line (birds' ankles point backwards)
@@ -180,7 +187,7 @@ def key_all(f):
 for p in PB: p.rotation_mode = 'QUATERNION'
 LY = {'F': .03, 'B': -.035}   # the legs a little apart, so they pass each other without touching
 
-D, XF, XB = .42, .10, -.15   # stance share of the stride, where the foot lands and leaves (from the hip)
+D, XF, XB = .42, .165, -.20   # stance share of the stride, where the foot lands and leaves (from the hip)
 def settle(ankle, phi, s_, touch):
     """move the ankle along the line to the tread's centre until the foot clears it by .003 (stance: lies right on it)"""
     up = WC - ankle; up = up / np.linalg.norm(up)
@@ -205,7 +212,7 @@ def foot_state(u, s, hip):
     sw = (u - D) / (1 - D)
     e = sw * sw * (3 - 2 * sw)
     xa = hip[0] + XB + (XF - XB) * e
-    h = .095 * math.sin(math.pi * min(1, sw ** .8))
+    h = .155 * math.sin(math.pi * min(1, sw ** .8))
     phi0 = floor_ang(hip[0] + XB) - math.radians(48)
     # curl: the toes fold down early in the swing, then reach forward and up to land toes-first
     curl = math.radians(-78) * math.sin(math.pi * min(1, sw / .7)) * (sw < .7)
@@ -213,46 +220,60 @@ def foot_state(u, s, hip):
     phi = phi0 * (1 - ss(0, .35, sw)) + curl + reach + floor_ang(hip[0] + XF) * ss(.9, 1, sw)
     ankle = np.array([xa, floor_z(xa) + .025 + h])
     return settle(ankle, phi, s, False)
-def pose_frame(u, run=True, f=0, t=0.0):
-    # body: bob twice a stride (lowest in mid-stance), a little pitch
-    bob = -.014 * math.cos(4 * math.pi * (u - D / 2)) if run else .003 * math.sin(t * 2 * math.pi / 2)
-    pitch = math.radians(2.5) * math.sin(4 * math.pi * u) if run else 0
-    hip = HIP + np.array([0, bob + (.0 if run else .0)])
-    bH, bA, _ = REST['Body']
-    pose_bone('Body', mat(bH + np.array([0, bob]), arm.bones['Body'].head_local.y, bA + pitch, 'Body'))
-    # head held steady against the bob (birds keep their eyes still), crest and tail follow with a lag
-    nH, nA, _ = REST['Neck']
-    PB['Neck'].rotation_quaternion = (1, 0, 0, 0)
-    bpy.context.view_layer.update()
-    hd = PB['Head']; hd.rotation_quaternion = Matrix.Rotation(-(-pitch * 1.3), 4, 'X').to_quaternion() if run else (1, 0, 0, 0)
-    lag = 4 * math.pi * (u - .12)
-    PB['Crest'].rotation_quaternion = Matrix.Rotation(math.radians(5) * math.sin(lag) if run else math.radians(1.5) * math.sin(t * 3), 4, 'X').to_quaternion()
-    PB['Tail1'].rotation_quaternion = Matrix.Rotation(math.radians(4) * math.sin(lag + .6) if run else math.radians(2) * math.sin(t * 1.7), 4, 'X').to_quaternion()
-    PB['Tail2'].rotation_quaternion = Matrix.Rotation(math.radians(5) * math.sin(lag + 1.2) if run else math.radians(2.5) * math.sin(t * 1.7 - .5), 4, 'X').to_quaternion()
-    for sgn, wn in ((1, 'Wing.L'), (-1, 'Wing.R')):
-        PB[wn].rotation_quaternion = Matrix.Rotation(math.radians(9) * math.sin(4 * math.pi * u + .8) if run else math.radians(1.5) * math.sin(t * 2), 4, 'Z').to_quaternion()
-    bpy.context.view_layer.update()
-    for s, off in (('F', 0.0), ('B', .5)):
-        L1, L2 = REST[f'Thigh.{s}'][2], REST[f'Shin.{s}'][2]
-        yy = LEGS[s]['y'] + LY[s]
-        if run: ankle, phi = foot_state((u + off) % 1, s, hip)
-        else:
-            xa = hip[0] + (.045 if s == 'F' else -.05); ankle = np.array([xa, floor_z(xa) + .025]); phi = floor_ang(xa + .05); ankle, phi = settle(ankle, phi, s, True)
-        knee = ik2(hip, ankle, L1, L2)
+def turn(name, up=0., yaw=0., roll=0.):
+    """a bone turned from how it rests, in the bird's own space whatever its parent does: up (beak or tail tip rising), yaw (to its left), roll"""
+    bpy.context.view_layer.update(); h = PB[name].head.copy(); b = arm.bones[name]
+    M = (Matrix.Rotation(yaw, 3, 'Z') @ Matrix.Rotation(-up, 3, 'Y') @ Matrix.Rotation(roll, 3, 'X') @ b.matrix_local.to_3x3()).to_4x4(); M.translation = h
+    PB[name].matrix = M; bpy.context.view_layer.update()
+def legs(hip, feet):
+    for s, (ankle, phi) in feet.items():
+        L1, L2 = REST[f'Thigh.{s}'][2], REST[f'Shin.{s}'][2]; yy = LEGS[s]['y'] + LY[s]; knee = ik2(hip, ankle, L1, L2)
         pose_bone(f'Thigh.{s}', mat(hip, yy, math.atan2(*(knee - hip)[::-1]), f'Thigh.{s}'))
         pose_bone(f'Shin.{s}', mat(knee, yy, math.atan2(*(ankle - knee)[::-1]), f'Shin.{s}'))
         pose_bone(f'Foot.{s}', mat(ankle, yy, phi, f'Foot.{s}'))
-    key_all(f)
+RAD = math.radians
+BH, BA, _ = REST['Body']; BY = arm.bones['Body'].head_local.y
+def body(dx, dz, up, yaw=0., roll=0.):
+    """the body moved and turned about its own root; returns where the hip is then"""
+    M = (Matrix.Rotation(yaw, 3, 'Z') @ Matrix.Rotation(-up, 3, 'Y') @ Matrix.Rotation(roll, 3, 'X') @ arm.bones['Body'].matrix_local.to_3x3()).to_4x4()
+    M.translation = Vector((BH[0] + dx, BY, BH[1] + dz)); pose_bone('Body', M); v = HIP - BH; c, sn = math.cos(up), math.sin(up)
+    return np.array([BH[0] + dx + v[0] * c - v[1] * sn, BH[1] + dz + v[0] * sn + v[1] * c])
+def pose_run(u):
+    """one stride: the body bobs twice (lowest in mid-stance), leaning into it, the head steady, crest, tail and wings following a moment later"""
+    w = 4 * math.pi; bob = -.020 * math.cos(w * (u - D / 2)); up = RAD(3 + 3 * math.sin(w * u)); hip = body(0, .105 + bob, up)
+    turn('Neck', RAD(-2) - .3 * up); turn('Head', RAD(1.5) * math.sin(w * u - .6)); lag = w * (u - .12)
+    turn('Crest', RAD(-6) + RAD(7) * math.sin(lag)); turn('Tail1', RAD(4) + RAD(6) * math.sin(lag + .6)); turn('Tail2', RAD(4) + RAD(9) * math.sin(lag + 1.2))
+    for sg, wn in ((1, 'Wing.L'), (-1, 'Wing.R')): PB[wn].rotation_quaternion = Matrix.Rotation(RAD(12) * math.sin(w * u + .8), 4, 'Z').to_quaternion()
+    legs(hip, {s: foot_state((u + off) % 1, s, hip) for s, off in (('F', 0.0), ('B', .5))})
+IDLE = 7.0
+def env(a, b, c, d, t): return ss(a, b, t) * (1 - ss(c, d, t))
+def pose_idle(t):
+    """standing: up on straight legs, chest raised, neck tall, breathing and shifting his weight. He looks round with quick bird's jerks and
+    cocks his head (.7-2.2), flicks his tail up and lets it sink (2.3-3.7), preens his chest (3.7-5.1), shakes himself out (5.1-5.9), looks the other way"""
+    tau = 2 * math.pi; br = math.sin(tau * t / IDLE * 3); sw = math.sin(tau * t / IDLE)
+    look = env(.70, .82, 1.38, 1.48, t); tilt = env(.95, 1.08, 2.05, 2.2, t); look2 = env(1.38, 1.50, 2.08, 2.2, t)
+    flick = ss(2.30, 2.44, t) * (1 - ss(2.62, 3.75, t)); pre = env(3.70, 4.05, 4.80, 5.10, t); nib = pre * math.sin(tau * 5.5 * t); shk = env(5.10, 5.20, 5.45, 5.90, t); wob = shk * math.sin(tau * 8 * t)
+    oth = env(6.00, 6.10, 6.62, 6.76, t); antic = env(5.55, 5.7, 5.95, 6.05, t)
+    up = RAD(27 + 1.2 * br - 9 * pre + 3 * flick)
+    dz = .170 + .0035 * br - .010 * pre + .004 * shk; hip = body(-.030 + .008 * sw - .012 * pre, dz, up, RAD(3) * sw * .5 + RAD(5) * wob, RAD(9) * wob)
+    turn('Neck', RAD(30 + 1.5 * br - 34 * pre + 6 * antic + 4 * oth), RAD(-20) * look + RAD(14) * look2 + RAD(24) * oth + RAD(16) * pre, RAD(6) * wob)
+    turn('Head', RAD(2 - 112 * pre + 9 * nib + 4 * look), RAD(-52) * look + RAD(38) * look2 + RAD(58) * oth + RAD(8) * wob + RAD(30) * pre, RAD(20) * tilt * (1 if t < 1.43 else -1) + RAD(16) * wob)
+    turn('Crest', RAD(-4 - 20 * flick - 14 * look2 - 16 * oth + 8 * pre + 2 * br), RAD(12) * wob); turn('Tail1', RAD(16 + 1.5 * br - 40 * flick + 5 * pre), RAD(10) * wob); turn('Tail2', RAD(14 + 2 * br - 58 * flick + 6 * pre), RAD(18) * wob)
+    for sg, wn in ((1, 'Wing.L'), (-1, 'Wing.R')): PB[wn].rotation_quaternion = Matrix.Rotation(sg * RAD(2 * br) + sg * RAD(22) * shk * (.6 + .4 * math.sin(tau * 9 * t)), 4, 'Z').to_quaternion()
+    feet = {}
+    for s, x in (('F', .030), ('B', -.035)):
+        xa = HIP[0] - .025 + x; ankle = np.array([xa, floor_z(xa) + .03]); feet[s] = settle(ankle, floor_ang(xa + .05), s, True)
+    legs(hip, feet)
 ao.animation_data_create()
-def make_action(name, frames, run):
+def make_action(name, frames, fn, step=1):
     act = bpy.data.actions.new(name); ao.animation_data.action = act
-    for f in range(frames + 1):
-        pose_frame((f % frames) / frames, run, f, f / 24)
+    for f in range(0, frames + 1, step):
+        fn(f % frames); key_all(f)
     act.use_fake_user = True
     tr = ao.animation_data.nla_tracks.new(); tr.name = name; tr.strips.new(name, 1, act)
     return act
-make_action('Run', 24, True)
-make_action('Idle', 48, False)
+make_action('Run', 24, lambda f: pose_run(f / 24))
+make_action('Idle', int(IDLE * 24), lambda f: pose_idle(f / 24))
 ao.animation_data.action = None
 FRONT_K, BACK_K = front, back
 # check: lowest point of each foot over the run, against the tread

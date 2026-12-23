@@ -136,8 +136,8 @@ let npcMain=null;
 function placeNpc(N,Rf,ground,dt){const P=npcPose(Rf),up=P.d.clone(),fw=P.f.clone();fw.addScaledVector(up,-fw.dot(up)).normalize();if(fw.lengthSq()<1e-6)fw.copy(basisAt(up)[0]);const rt=new V3().crossVectors(up,fw);
   N.g.position.copy(up).multiplyScalar(Rf+ground(P.d));N.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));if(N.T)toonAnim(N.T,dt,{speed:P.moving?.45:0,air:false,vy:0,swim:false,wall:0});return P;}
 function npcAt(maxD){if(here()==='noir')return!!flatAt(maxD);if(!npcMain)return false;const h=ray.intersectObject(npcMain.g,true)[0];return!!h&&h.distance<maxD;}
-const NPC_LINES=["Hey! You made it! How was the flight?","Birdseed for fuel… I still can't believe that works.","Help yourself to anything growing, I've got plenty.","I watch your planet through my telescope sometimes. Nice house!","The chickens like you. That's a good sign.","Mind the lake, it's deeper than it looks."];
-function npcTalk(){if(here()==='noir')return flatTalk();const P=npcPose(R);toast(`${FRIEND.name}: ${NPC_LINES[(npcTalk.n=(npcTalk.n||0)+1)%NPC_LINES.length]}`+(P.act&&P.act!=='walking about'?` (${FRIEND.name} is ${P.act})`:''),true);try{tone(520,700,.12,'triangle',.08);tone(600,500,.12,'triangle',.08,.14);}catch(e){}}
+const NPC_LINES=["Hey! You made it! How was the flight?","A roadrunner in the engine… I still can't believe that works.","Help yourself to anything growing, I've got plenty.","I watch your planet through my telescope sometimes. Nice house!","The chickens like you. That's a good sign.","Mind the lake, it's deeper than it looks."];
+function npcTalk(){if(here()==='noir')return flatTalk();const P=npcPose(R);toast(`${FRIEND.name}: ${NPC_LINES[(npcTalk.n=(npcTalk.n||0)+1)%NPC_LINES.length]}`+(P.act&&P.act!=='walking about'?` (${FRIEND.name} is ${P.act})`:''),true);try{busIn('npc',()=>{tone(520,700,.12,'triangle',.08);tone(600,500,.12,'triangle',.08,.14);});}catch(e){}}
 /* ---------- Inkwell's people are drawn, not built: flat cut-outs that face you... until they don't ---------- */
 const FLAT_TEX={};
 function flatTex(id){if(FLAT_TEX[id])return FLAT_TEX[id];const c=document.createElement('canvas');c.width=512;c.height=1024;const x=c.getContext('2d');
@@ -234,7 +234,7 @@ function friendStep(dt){const t=clock.elapsedTime;const real=!!scope||!!flight;i
     if(real){if(g.parent!==scene)scene.add(g);if(m.imp)m.imp.visible=false;}
     else{if(m.imp)m.imp.visible=true;if(!tick&&m.imp){if(g.parent===scene)scene.remove(g);continue;}}
     if(!tick&&real)continue;
-    if(U2){U2.uTime.value=WU.uTime.value;g.updateMatrixWorld(true);U2.uLight.value.copy(sun.position).sub(g.position).applyQuaternion(g.quaternion.clone().invert()).normalize();}
+    if(U2){U2.uTime.value=WU.uTime.value;g.updateMatrixWorld(true);U2.uLight.value.copy(sunBall.position).sub(g.position).applyQuaternion(g.quaternion.clone().invert()).normalize();}
     for(const o of g.userData.anims)o.userData.anim(t);if(m.npc)placeNpc(m.npc,g.userData.R,()=>.02,mdt);
     if(!real){snapMini(m);scene.remove(g);}}
   if(here()==='pip'){if(!npcMain){npcMain=makeNpc();scene.add(npcMain.g);}placeNpc(npcMain,R,d=>groundH(d),dt);}else if(npcMain){scene.remove(npcMain.g);npcMain=null;}
@@ -246,12 +246,13 @@ function snapMini(m){const g=m.g;if(g.parent!==scene)scene.add(g);g.updateMatrix
   if(!m.sph){let far=0;for(const o of g.children)far=Math.max(far,o.position.length());m.sph={center:new V3(),radius:Math.max(g.userData.R+(m.st&&m.st.sky?62:0),far)+4.5};/* the city planet's towers stand up to ~60 m */}
   const rb=m.sph.radius,c=g.position.clone().add(m.sph.center),dir=g.position.clone().negate().normalize();
   const oc=new THREE.OrthographicCamera(-rb,rb,rb,-rb,.1,rb*8);oc.position.copy(c).addScaledVector(dir,rb*3);
-  oc.up.copy(Math.abs(dir.y)>.95?new V3(1,0,0):new V3(0,1,0));oc.lookAt(c);oc.layers.set(SCOPE_L);oc.updateMatrixWorld();
+  {const u=orbUp();oc.up.copy(Math.abs(dir.dot(u))>.97?orbUp2():u);}oc.lookAt(c);oc.layers.set(SCOPE_L);oc.updateMatrixWorld();
   /* mipmaps: shown smaller than the snapshot, it was sampled without them and sparkled */
   if(!m.rt){m.rt=new THREE.WebGLRenderTarget(IMP_RES,IMP_RES,{samples:4,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});m.rt.texture.anisotropy=renderer.capabilities.getMaxAnisotropy();}
   const bg=scene.background,cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha(),prev=renderer.getRenderTarget();
   scene.background=null;renderer.setClearColor(0x000000,0);renderer.setRenderTarget(m.rt);renderer.clear();
-  try{renderer.render(scene,oc);}finally{renderer.setRenderTarget(prev);renderer.setClearColor(cc,ca);scene.background=bg;}
+  /* lit from where the sun is for it, not for you */const sp=sun.position.clone(),st=sun.target.position.clone();sun.target.position.copy(c);sun.position.copy(sunBall.position).sub(c).setLength(60).add(c);sun.target.updateMatrixWorld();sun.updateMatrixWorld();
+  try{renderer.render(scene,oc);}finally{sun.position.copy(sp);sun.target.position.copy(st);sun.target.updateMatrixWorld();sun.updateMatrixWorld();renderer.setRenderTarget(prev);renderer.setClearColor(cc,ca);scene.background=bg;}
   if(!m.imp){m.imp=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:m.rt.texture,transparent:true,premultipliedAlpha:true,depthWrite:false,fog:false}));scene.add(m.imp);}
   m.imp.scale.setScalar(rb);impPose(m);}
 /* flying there can bring you round to the far side, so the destination gets its whole surface for the trip */
@@ -301,7 +302,7 @@ let flight=null;
 /* every flight takes this long, however far the world is (the user's rule) */
 var FLIGHT_SEC=15;
 /* the sky stands still while you fly: worlds on their orbits, sun and moon */
-function flightHold(on){ORB.hold=on?Date.now()/1000:0;window.ORB_FLY=on?performance.now()/1000:0;}
+function flightHold(on){ORB.hold=on?orbNow():0;}
 /* start getting the destination ready the moment you launch: its planet mesh, its models and its shaders, in small steps so this world keeps running smoothly */
 function prepareDest(id){const dst=minis.get(id)?.st||loadWorld(id);if(!dst)return;planetGeo((dst.size||20)/2);if(!minis.has(id))refreshMini();
   const types=[...new Set(Object.values(dst.items||{}).map(x=>x.type))].filter(t=>ITEM_BY[t]);let i=0;

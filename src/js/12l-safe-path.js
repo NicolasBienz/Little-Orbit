@@ -8,7 +8,7 @@ function segHits(a,b,c,r){const ab=b.clone().sub(a),L2=ab.lengthSq();let t=L2>1e
    still during a flight (ORB.hold), so a path that is clear when you set off stays clear */
 function skyBalls(from,dest){const L=[];for(const id of['home',...Object.keys(WORLDS)]){if(id===from||id===dest)continue;if(id==='home'&&profile.homeBoom){L.push({c:posOf('home').clone(),r:(DEB.Rh||10)*3.6,R0:(DEB.Rh||10)*3.2});continue;}
     const m=minis.get(id);if(m)L.push(keepOut(posOf(id),m.g.userData.R));}
-  L.push({c:sunBall.position.clone(),r:sunBall.scale.x*1.5+8,R0:sunBall.scale.x*1.2});L.push({c:moon.position.clone(),r:moon.scale.x*1.6+3,R0:moon.scale.x*1.15});return L;}
+  L.push({c:sunBall.position.clone(),r:SUN_R*2.2+8,R0:SUN_R*1.4});L.push({c:moon.position.clone(),r:moon.scale.x*1.6+3,R0:moon.scale.x*1.15});return L;}
 /* A, B: start and end. onA, onB: the keep-out ball each one sits on (or null) */
 function safePath(A,B,obs,onA,onB){const lift=(P,o)=>o?o.c.clone().add(P.clone().sub(o.c).normalize().multiplyScalar(Math.max(P.distanceTo(o.c),o.r*1.08))):null;
   const A1=lift(A,onA),B1=lift(B,onB),pts=[A];if(A1)pts.push(A1);let cur=A1||A;const tgt=B1||B;

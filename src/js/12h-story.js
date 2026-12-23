@@ -55,8 +55,8 @@ function boomWanted(dest){try{return dest==='nhome'&&here()==='home'&&!profile.h
 function boomStep(F,dt){const B=F.boom;B.t+=dt;const t=B.t,Rp=R;
   /* the camera drifts back to a safe distance, looking at the old planet */
   const out=B.p0.clone().normalize(),far=out.clone().multiplyScalar(Rp*4.6+8),k=Math.min(1,t/2.2),e=k*k*(3-2*k);
-  const cp=B.p0.clone().lerp(far,e),shake=t>2.6&&t<4.6?(4.6-t)*.06*Rp/10:t<2.6&&t>1?.012*(t-1)*Rp/10:0;
-  camera.position.copy(cp).add(new V3((Math.random()-.5)*shake,(Math.random()-.5)*shake,(Math.random()-.5)*shake));camera.up.copy(B.up);camera.lookAt(0,0,0);
+  const cp=B.p0.clone().lerp(far,e),shake=t>2.6&&t<4.6?(4.6-t)*.06*Rp/10:t<2.6&&t>1?.012*(t-1)*Rp/10:0,sK=SET.shake===false?0:1;
+  camera.position.copy(cp).add(new V3((Math.random()-.5)*shake*sK,(Math.random()-.5)*shake*sK,(Math.random()-.5)*shake*sK));camera.up.copy(B.up);camera.lookAt(0,0,0);
   domeEnd(F);if(F.rk)F.rk.visible=false;$('flyV').hidden=false;
   /* 1.0-2.8: it trembles and glows hot through its cracks */
   if(t>1&&!B.glow){B.glow=new THREE.Mesh(new THREE.SphereGeometry(Rp*1.02,48,32),new THREE.MeshBasicMaterial({color:0xff5a1a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));BOOM.g.add(B.glow);

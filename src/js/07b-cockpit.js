@@ -4,7 +4,7 @@
    you see the world only through the window hole, and nothing outside can poke in. Frame: x, y up, front (window, console) +z,
    the origin in the middle of the pilot's deck; your right is -x.
    Walk with WASD (riStep), E uses what you look at (riTarget, riUse): the chair (sit; that's how a launch starts), the ladder on a
-   rocket with two decks, the engine (birdseed), the window (climb out), the horn. The big screen: aim the dot at it, left click
+   rocket with two decks, the engine (say hello to the bird), the window (climb out), the horn. The big screen: aim the dot at it, left click
    flies to a recent world, right click opens the worlds menu (renderCock, screenClick). No hotbar and no items in here.
    P looks from outside, where nothing changed: your face in the porthole (CAB.me). 13j's first-Play scene uses the same room */
 var riScene=new THREE.Scene();
@@ -86,7 +86,7 @@ function cabinUpdate(m){const now=performance.now(),dt=Math.min(.05,(now-RI.last
     const bl=(k,o)=>((t*1.25+o)%1)<.55?1.15:.32;if(Q.GlowA)Q.GlowA.m.material.color.setScalar(Q===P?bl(1,0):.75+.35*Math.sin(t*1.7));if(Q.GlowB)Q.GlowB.m.material.color.setScalar(Q===P?bl(1,.34):.75+.35*Math.sin(t*1.7+2.1));
     if(Q.GlowC)Q.GlowC.m.material.color.setScalar(Q===P?(RI.fixed?bl(1,.67):.35+.85*(.5+.5*Math.sin(t*6.5))):.75+.35*Math.sin(t*1.7+4.2));if(Q.GlowS)Q.GlowS.m.material.color.setScalar(.8+.2*Math.sin(t*2.3));}
   riTurn(P.Fan,t*(RI.fixed?7:2.2+2*Math.sin(t*.7)));riTurn(P.Sweep,-t*1.9);
-  const sh=ENG.cine&&ENG.cine.t>4.2?1:0,jit=(RI.fixed?.03:.16)+sh*.5;[[-.5,3.1],[.4,2.2],[1.1,2.7],[-.7,1.9],[.6,2.4],[1.3,3.3]].forEach(([b,f],i)=>riTurn(P['N'+(i+1)],-(b+(RI.fixed?0:(i%3-1)*.9)+jit*Math.sin(t*f*2.3+i)+jit*.5*Math.sin(t*17+i*2))*(i<3?-1:1)));
+  const sh=ENG.cine&&ENG.cine.t>ENG_RUN?1:0,jit=(RI.fixed?.03:.16)+sh*.5;[[-.5,3.1],[.4,2.2],[1.1,2.7],[-.7,1.9],[.6,2.4],[1.3,3.3]].forEach(([b,f],i)=>riTurn(P['N'+(i+1)],-(b+(RI.fixed?0:(i%3-1)*.9)+jit*Math.sin(t*f*2.3+i)+jit*.5*Math.sin(t*17+i*2))*(i<3?-1:1)));
   /* the dice and the bird keep swinging after every bump (your steps, the engine) */
   RI.sw=(RI.sw||0)*Math.pow(.35,dt)+RI.mv*dt*.9+sh*dt*2;const sw=Math.min(.6,.05+RI.sw);riTurn(P.Dice,sw*.7*Math.sin(t*3.3));riTurn(P.Bob,sw*.8*Math.sin(t*9)+.05*Math.sin(t*2));
   RI.lever+=((RI.dest||ENG.cine?1:0)-RI.lever)*Math.min(1,dt*7);riTurn(P.Lever,-.55*RI.lever+.25);riTurn(P.Valve,.12*Math.sin(t*.4));
@@ -204,12 +204,12 @@ function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d')
     pin=(X,Y)=>{x.fillStyle='#ff5a4a';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.moveTo(X,Y+17);x.quadraticCurveTo(X-14,Y-1,X-11,Y-8);x.arc(X,Y-7,11.5,Math.PI,0);x.quadraticCurveTo(X+14,Y-1,X,Y+17);x.fill();x.stroke();x.fillStyle='#fff';x.beginPath();x.arc(X,Y-7,4.5,0,7);x.fill();};
   {x.font=F(700,30);const w3=x.measureText('LV '+profile.level).width+84,w2=0;let X=W-52-w3;chip(X,w3,rk,'LV '+profile.level,'#ffffff');X-=w2;const nm=worldName(here());const w1=Math.min(X-14-420,x.measureText(nm).width+88);if(w1>150){rr(X-14-w1,42,w1,56,28,'rgba(255,90,74,.12)','rgba(255,120,100,.5)',3);pin(X-14-w1+32,70);tx(nm,X-14-w1+58,71,F(700,30),'#ffd2c8','left',w1-78);}}
   /* the star map: every world on its ring round the sun, where it is right now */
-  rr(28,136,430,520,26,PNL,LN,4);tx('STAR MAP',52,172,F(700,30),'#7ff6ff');{const cx=243,cy=392,R0=182;x.strokeStyle='rgba(127,246,255,.35)';x.lineWidth=3;x.beginPath();x.arc(cx,cy,R0,0,7);x.stroke();x.fillStyle='rgba(40,150,160,.10)';x.fill();x.lineWidth=2;for(let k=1;k<8;k++){x.strokeStyle='rgba(127,214,224,.16)';x.beginPath();x.arc(cx,cy,R0*k/8,0,7);x.stroke();}
+  rr(28,136,430,520,26,PNL,LN,4);tx('STAR MAP',52,172,F(700,30),'#7ff6ff');{const cx=243,cy=392,R0=182;x.strokeStyle='rgba(127,246,255,.35)';x.lineWidth=3;x.beginPath();x.arc(cx,cy,R0,0,7);x.stroke();x.fillStyle='rgba(40,150,160,.10)';x.fill();x.lineWidth=2;for(let k=1;k<=ORB_ORDER.length;k++){x.strokeStyle='rgba(127,214,224,.16)';x.beginPath();x.arc(cx,cy,R0*k/(ORB_ORDER.length+.6),0,7);x.stroke();}
     for(let k=0;k<24;k++){const a=k/24*Math.PI*2;x.strokeStyle='rgba(127,246,255,.4)';x.beginPath();x.moveTo(cx+Math.cos(a)*R0,cy+Math.sin(a)*R0);x.lineTo(cx+Math.cos(a)*(R0-(k%6?7:15)),cy+Math.sin(a)*(R0-(k%6?7:15)));x.stroke();}
     const sg=x.createRadialGradient(cx,cy,2,cx,cy,26);sg.addColorStop(0,'#fff6c0');sg.addColorStop(.5,'#ffc83a');sg.addColorStop(1,'rgba(255,160,40,0)');x.fillStyle=sg;x.beginPath();x.arc(cx,cy,26,0,7);x.fill();
-    try{const ids=ORB_ORDER.filter(id=>id==='home'?!profile.homeBoom:id==='nhome'?!!WORLDS.nhome:!!WORLDS[id]);for(const id of ids){const p=orbPos(id,orbNow()),a=Math.atan2(p.z,p.x),r=R0*(ORB_ORDER.indexOf(id)+1)/8.6,X=cx+Math.cos(a)*r,Y=cy+Math.sin(a)*r,me=id===here(),lk=worldRow(id).note==='Locked',dst=RI.dest===id||CK.hover==='w:'+id,c=WORLD_DOT[id]||['#ccc','#666'];
-        if(dst){x.strokeStyle='#40e0a0';x.lineWidth=4;x.setLineDash([10,8]);const h=orbPos(here(),orbNow()),ha=Math.atan2(h.z,h.x),hr=R0*(ORB_ORDER.indexOf(here())+1)/8.6;x.beginPath();x.moveTo(cx+Math.cos(ha)*hr,cy+Math.sin(ha)*hr);x.lineTo(X,Y);x.stroke();x.setLineDash([]);}
-        const g=x.createRadialGradient(X-4,Y-4,1,X,Y,14);g.addColorStop(0,lk?'#7a8696':c[0]);g.addColorStop(1,lk?'#3a4454':c[1]);x.fillStyle=g;x.beginPath();x.arc(X,Y,me?13:10.5,0,7);x.fill();x.strokeStyle=INK;x.lineWidth=3;x.stroke();if(me){x.strokeStyle='#ff5a4a';x.lineWidth=4;x.beginPath();x.arc(X,Y,20+4*Math.sin(performance.now()/160),0,7);x.stroke();}}}catch(e){}
+    try{const ids=ORB_ORDER.filter(id=>id==='home'?!profile.homeBoom:id==='nhome'?!!WORLDS.nhome:!!WORLDS[id]);for(const id of ids){const p=orbPos(id,orbNow()),a=Math.atan2(p.z,p.x),r=R0*(ORB_ORDER.indexOf(id)+1)/(ORB_ORDER.length+.6),X=cx+Math.cos(a)*r,Y=cy+Math.sin(a)*r,me=id===here(),lk=worldRow(id).note==='Locked',dst=RI.dest===id||CK.hover==='w:'+id,c=WORLD_DOT[id]||['#ccc','#666'];
+        if(dst){x.strokeStyle='#40e0a0';x.lineWidth=4;x.setLineDash([10,8]);const h=orbPos(here(),orbNow()),ha=Math.atan2(h.z,h.x),hr=R0*(ORB_ORDER.indexOf(here())+1)/(ORB_ORDER.length+.6);x.beginPath();x.moveTo(cx+Math.cos(ha)*hr,cy+Math.sin(ha)*hr);x.lineTo(X,Y);x.stroke();x.setLineDash([]);}
+        const g=x.createRadialGradient(X-4,Y-4,1,X,Y,14);g.addColorStop(0,lk?'#7a8696':c[0]);g.addColorStop(1,lk?'#3a4454':c[1]);x.fillStyle=g;x.beginPath();x.arc(X,Y,me?11:8.5,0,7);x.fill();x.strokeStyle=INK;x.lineWidth=3;x.stroke();if(me){x.strokeStyle='#ff5a4a';x.lineWidth=4;x.beginPath();x.arc(X,Y,20+4*Math.sin(performance.now()/160),0,7);x.stroke();}}}catch(e){}
     pin(66,622);tx('you',84,623,F(600,24),'#ffd2c8');x.fillStyle='#7a8696';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.arc(166,622,9,0,7);x.fill();x.stroke();tx('locked',184,623,F(600,24),'#a8b8c8');tx(`${fmt(profile.tripN||0)} trips flown`,436,623,F(600,24),'#7fd6e0','right');}
   /* what the ship has: two bars */
   rr(28,676,430,142,26,PNL,LN,4);const bar=(Y,n,k,c,s)=>{tx(n,52,Y,F(600,24),'#bfe6ee');rr(190,Y-13,180,26,13,'rgba(255,255,255,.09)',null);if(k>0)rr(190,Y-13,Math.max(26,180*k),26,13,c,null);rr(190,Y-13,180,26,13,null,INK,3);tx(s,436,Y,F(700,24),'#ffffff','right');};
@@ -241,7 +241,7 @@ function screenClick(cx,cy,btn=0){if(riBusy())return;const b=RI.deck?null:screen
   if(k==='dest'){RI.dest=null;renderCock();return;}if(k.startsWith('w:')){launchTo(k.slice(2));return;}
   if(k==='repair'){try{document.exitPointerLock();}catch(e){}$('rocket').hidden=false;renderRocket();}}
 /* ---- the launch: from the pilot's chair. Picked while you're on your feet, the place is set and the chair glows: sit down and
-   you're off. The bird gets her snack and runs us off; flying costs nothing (the user's rule: the feeding show stays, birdseed isn't needed) ---- */
+   you're off. The engine bird runs us off; flying costs nothing (the user's rule) ---- */
 function launchTo(dest){if(!worldRow(dest).ok)return false;
   if(rkInside&&!rkInside.out&&RI.on&&RI.seat!=='pilot'){RI.dest=dest;renderCock();try{tone(880,880,.07,'triangle',.05);tone(1320,1320,.12,'triangle',.05,.08);}catch(e){}toast(`${worldName(dest)} it is · sit in the pilot's chair to launch`,true);return true;}
   RI.dest=null;

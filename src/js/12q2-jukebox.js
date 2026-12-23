@@ -7,7 +7,7 @@ var JB_SONGS=[
   {t:'Moon Hop Shuffle',a:'The Orbiteers',bpm:132,k:0,n:'0 4 7 12 7 4 0 4 5 9 12 9 7 . 7 .'},
   {t:'Rocket Sock Hop',a:'Little & the Comets',bpm:150,k:2,n:'0 0 7 7 9 9 7 . 5 5 4 4 2 2 0 .'},
   {t:'Stardust Swing',a:'Pip Quartet',bpm:116,k:-3,n:'0 3 7 10 12 10 7 3 5 8 12 15 14 . 12 .'},
-  {t:'Birdseed Boogie',a:'Ostrich Express',bpm:144,k:5,n:'0 . 0 3 5 . 5 7 10 7 5 3 0 . -2 .'},
+  {t:'Roadrunner Boogie',a:'Ostrich Express',bpm:144,k:5,n:'0 . 0 3 5 . 5 7 10 7 5 3 0 . -2 .'},
   {t:'Ink & Moonlight',a:'Inkwell Strings',bpm:96,k:-5,n:'7 . 5 4 2 . 0 . 4 5 7 . 9 7 4 .'},
   {t:'Neon City Twist',a:'Corner Store Cats',bpm:160,k:1,n:'0 12 0 10 0 7 0 5 3 5 7 10 12 . 12 .'}];
 var JB={cv:new Map(),play:null};
