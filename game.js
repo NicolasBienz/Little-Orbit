@@ -6776,7 +6776,7 @@ function galStep(dt,camPos,look,up){if(!GAL.on)galBuild();GAL.t+=dt;
     const g=P.g;g.position.copy(_gp);P.ang+=dt*P.w;g.quaternion.setFromAxisAngle(P.spin,P.ang);
     const U=g.userData.U;if(U){g.updateMatrixWorld(true);g.getWorldQuaternion(_gq).invert();U.uLight.value.copy(sunDir).applyQuaternion(_gq).normalize();U.uTime.value=WU.uTime.value;}
     for(const o of g.userData.anims||[])try{o.userData.anim(clock.elapsedTime);}catch(e){}}}
-function galCheck(){if(GAL.on&&!(intro&&intro.menu))galOff();}
+function galCheck(){if(GAL.on&&!(intro&&(intro.menu||intro.land&&titleHold(intro.land))))galOff();}
 /* ---------- the porthole opens: the glass swings out on a hinge at its side, with a little knob to pull it by ----------
    The frame (MetalRim) stays on the hull; only the pane moves. Built once per rocket model, the first time it's needed */
 var HINGE={mdl:null,a:0,v:0,tg:0,clunk:false};
@@ -23702,7 +23702,7 @@ function flyEnd(){if(!FLY.on)return;FLY.on=false;FLY.f=null;scene.matrixAutoUpda
    The title's camera looks out at the stars: your planet, what stands on it and you yourself have never been drawn when you press Play, and then all of it came into view at once, in the middle of the
    landing. So it's made ready while the title is up (titleJob): you, everything on the planet, the grass round your landing spot, what's in your hands; after that the other worlds' copies for its sky
    (refreshMini used to make them all in one go, a second and a half after the start). If you're quicker than that, the rocket flies on among the stars for a moment before it turns (titleHold, 12) */
-var TRD={it:null,st:null,av:null,ready:false,sky:null,max:3.5};
+var TRD={it:null,st:null,av:null,ready:false,max:3.5};
 function*titleJob(){const wait=function*(s){for(const t=clock.elapsedTime+s;clock.elapsedTime<t;)yield 1;};
   while(window.modelsPending||FINQ.length)yield 1;yield*wait(.1);
   if(TOON.tpl&&!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);yield;}if(TOON.av){sqzPatch(TOON.av);/* he climbs out of the window: another shader (12k) */yield;}TRD.av=TOON.av;
@@ -23711,7 +23711,7 @@ function*titleJob(){const wait=function*(s){for(const t=clock.elapsedTime+s;cloc
   let n=0;for(const k of['lots','floors','walls','items'])for(const o of[...objs[k].values()]){gpuAsk(o);if(++n%40===0)yield;}gpuAsk(scene.children.filter(o=>!minis.size||![...minis.values()].some(m=>m.g===o||m.imp===o)),true);yield;
   if(grHas()){for(let i=0;i<600;i++){grassTick(0,true);if(!GRS.want.length&&!GRS.dirty)break;yield;}gpuAsk(GRS.ms);}yield;
   gpuAsk(vmCam,false,true);while(gpuLeft())yield 1;TRD.ready=true;
-  /* the sky */if(TRD.sky!==state){TRD.sky=state;for(const _ of refreshMiniJob())yield 2;}}
+  /* the sky */if(MINI_ST!==state)for(const _ of refreshMiniJob())yield 2;}
 /* the landing waits for it a moment, no longer than TRD.max */
 const titleHold=L=>!TRD.ready&&!!TRD.it&&!L.t&&(L.hold||0)<TRD.max;
 function titleTick(){if(!TRD.it&&(TRD.st!==state||TRD.av!==TOON.av)){TRD.st=state;TRD.ready=false;TRD.it=titleJob();}if(!TRD.it)return;
@@ -23726,7 +23726,7 @@ function readyTick(){const t0=performance.now(),used=()=>performance.now()-t0;if
   if(PREP.it){do{let d=true;try{d=PREP.it.next().done;}catch(e){console.warn('launch',e);}if(d){PREP.it=null;break;}}while(used()<4);}
   /* the world you're on your way to: a little of it each frame from the launch on (in flight its own tick does it) */
   if(PREP.id&&!flight&&rkInside&&ENG.cine){const m=minis.get(PREP.id);if(m&&used()<5)worldWork(PREP.id,m.st,3);}
-  if(intro)titleTick();else if(!flight&&!LND.on&&!(fp&&fp.dive)&&clock.elapsedTime>1){/* you were quicker, or there was no title: the rest of the sky, now that you stand there */if(!TRD.it&&!TRD.sky){TRD.sky=state;if(!minis.size)TRD.it=refreshMiniJob();}
+  if(intro)titleTick();else if(!flight&&!LND.on&&!(fp&&fp.dive)&&clock.elapsedTime>1){/* you were quicker, or there was no title: the rest of the sky, now that you stand there */if(!TRD.it&&!MINI_ST)TRD.it=refreshMiniJob();
     if(TRD.it){let r;try{r=TRD.it.next();}catch(e){r={done:true};}if(r.done)TRD.it=null;}}
   if(gpuLeft()&&!LND.on)gpuTick(Math.max(1.5,6-used()));}
 {const l0=landTick;landTick=function(dt){l0(dt);readyTick();};}
@@ -30334,8 +30334,8 @@ function buildMini(st,cull=true,face=MINI_UP,lazy=false){const g=new THREE.Group
   g.userData.R=Rf;g.userData.anims=anims;g.userData.culled=cull;return g;}
 function refreshMini(){for(const _ of refreshMiniJob(false));}
 /* the same one world at a time (landing, 13p) */
-/* a newer one puts an end to it */var MINI_JOB=0;
-function* refreshMiniJob(lazy=true){const job=++MINI_JOB;miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);if(m.imp)scene.remove(m.imp);}minis.clear();const cur=here();
+/* a newer one puts an end to it; MINI_ST = the world whose sky they were made for */var MINI_JOB=0,MINI_ST=null;
+function* refreshMiniJob(lazy=true){const job=++MINI_JOB;MINI_ST=state;miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);if(m.imp)scene.remove(m.imp);}minis.clear();const cur=here();
   for(const id of['home',...Object.keys(WORLDS)]){if(id===cur||(id==='home'&&profile.homeBoom))continue;try{const st=loadWorld(id);if(!st)continue;const pos=posOf(id),q=orbSpin(id),face=pos.clone().negate().normalize().applyQuaternion(q.clone().invert());
     const g=buildMini(st,true,face,lazy);g.position.copy(pos);g.quaternion.copy(q);scene.add(g);const m={id,g,st,npc:null,snapT:1e9};
     if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}if(lazy){yield;if(job!==MINI_JOB)return;}}
