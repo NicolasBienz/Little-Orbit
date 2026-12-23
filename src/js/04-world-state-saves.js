@@ -1,5 +1,8 @@
 /* ---------- world state ---------- */
 let cutaway=true,showAll=false,viewMode='down',lvl=0,theme='',curR=0;
+/* how the world that's standing was made. BLT.walk: whole walls, every storey, as you see it walking. Behind the title it's made that way from the start (titleWalk, 13-loop), so nothing has
+   to be made a second time when you land after Play; BLT.prev = the builder's view for when you stop walking */
+var BLT={st:null,walk:false,prev:null};function titleWalk(){BLT.prev={showAll,cutaway};showAll=true;cutaway=false;}
 const maxLv=()=>5;/* storeys on every planet (the user's rule); the level buttons go one higher, for the roof */
 const groups={lots:new THREE.Group(),walls:new THREE.Group(),floors:new THREE.Group(),items:new THREE.Group()};Object.values(groups).forEach(g=>scene.add(g));
 const objs={lots:new Map(),walls:new Map(),floors:new Map(),items:new Map()};const anims=new Set(),LF=new Map();
@@ -167,7 +170,7 @@ function rebuild(kinds=['lots','walls','floors','items']){DMV=(DMV||0)+1;finishB
   LF.clear();for(const[id,r]of Object.entries(state.lots))LF.set(id,prepLot(r));uploadWater();shoreMesh();uploadLots();
   for(const k of kinds){for(const key of[...objs[k].keys()])removeObj(k,key);
     for(const[key,rec]of Object.entries(state[k])){if(k==='items'&&!ITEM_BY[rec.type])continue;if(rec.lot&&!LF.has(rec.lot))continue;addObj(k,key,rec);}}
-  rebuildPicks();if(selLot)showArrows();rebuildSky();rebuildFills();hexRefresh();}
+  rebuildPicks();if(selLot)showArrows();rebuildSky();rebuildFills();hexRefresh();BLT.st=state;BLT.walk=showAll&&!cutaway;}
 const wallRec=w=>state.walls[wk(w.lot,w.i,w.j,w.d,w.l)];
 /* an upper-level wall needs a wall right below it, or a floor tile below on either side of it */
 function supported(w){if(!w.l)return true;const b=w.l-1;if(state.walls[wk(w.lot,w.i,w.j,w.d,b)])return true;

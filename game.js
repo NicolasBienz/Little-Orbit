@@ -1637,6 +1637,9 @@ function shoreMesh(){const W=state.water,big=R<200&&W&&!W.sea&&!state.bolV&&!sta
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(out,3));g.boundingSphere=new THREE.Sphere(new V3(),R*1.4);SHORE_G.geo=planet.geometry=g;if(old)old.dispose();}
 /* ---------- world state ---------- */
 let cutaway=true,showAll=false,viewMode='down',lvl=0,theme='',curR=0;
+/* how the world that's standing was made. BLT.walk: whole walls, every storey, as you see it walking. Behind the title it's made that way from the start (titleWalk, 13-loop), so nothing has
+   to be made a second time when you land after Play; BLT.prev = the builder's view for when you stop walking */
+var BLT={st:null,walk:false,prev:null};function titleWalk(){BLT.prev={showAll,cutaway};showAll=true;cutaway=false;}
 const maxLv=()=>5;/* storeys on every planet (the user's rule); the level buttons go one higher, for the roof */
 const groups={lots:new THREE.Group(),walls:new THREE.Group(),floors:new THREE.Group(),items:new THREE.Group()};Object.values(groups).forEach(g=>scene.add(g));
 const objs={lots:new Map(),walls:new Map(),floors:new Map(),items:new Map()};const anims=new Set(),LF=new Map();
@@ -1804,7 +1807,7 @@ function rebuild(kinds=['lots','walls','floors','items']){DMV=(DMV||0)+1;finishB
   LF.clear();for(const[id,r]of Object.entries(state.lots))LF.set(id,prepLot(r));uploadWater();shoreMesh();uploadLots();
   for(const k of kinds){for(const key of[...objs[k].keys()])removeObj(k,key);
     for(const[key,rec]of Object.entries(state[k])){if(k==='items'&&!ITEM_BY[rec.type])continue;if(rec.lot&&!LF.has(rec.lot))continue;addObj(k,key,rec);}}
-  rebuildPicks();if(selLot)showArrows();rebuildSky();rebuildFills();hexRefresh();}
+  rebuildPicks();if(selLot)showArrows();rebuildSky();rebuildFills();hexRefresh();BLT.st=state;BLT.walk=showAll&&!cutaway;}
 const wallRec=w=>state.walls[wk(w.lot,w.i,w.j,w.d,w.l)];
 /* an upper-level wall needs a wall right below it, or a floor tile below on either side of it */
 function supported(w){if(!w.l)return true;const b=w.l-1;if(state.walls[wk(w.lot,w.i,w.j,w.d,b)])return true;
@@ -4979,12 +4982,12 @@ function fpSlide(mv,right,tryMove){const L=mv.length();if(L<1e-6)return false;co
   for(let a=10;a<=80;a+=10){const r=a*Math.PI/180,v=mv.clone().applyAxisAngle(fp.p,sg*r).multiplyScalar(Math.cos(r));if(tryMove(v))return true;}return false;}
 function findSpot(d){if(!fpBlocked(d)&&waterDist(d)>.3)return d;return nearestShore(d,.5)||d;}
 function enterFP(spawn,lookAt){if(fp)return;closePop();deselectLot();setTool('look');$('worlds').hidden=$('rocket').hidden=true;if(lvl)setLvl(0,true);
-  fpPrev={showAll,cutaway};showAll=true;cutaway=false;rebuild();overlay.visible=false;
+  fpPrev=BLT.prev||{showAll,cutaway};BLT.prev=null;showAll=true;cutaway=false;if(BLT.st!==state||!BLT.walk)rebuild();overlay.visible=false;
   const p=(spawn||findSpot(cam.f.clone())).clone().normalize();let f=lookAt?lookAt.clone().sub(p):cam.t.clone();f.addScaledVector(p,-f.dot(p));if(f.lengthSq()<1e-8)f=basisAt(p)[0];f.normalize();
   fp={p,f,pitch:-Math.min(.6,Math.acos(R/(R+1.6))*.85),h:groundH(p),jy:0,vy:0,swim:false,tp:SET.view==='third'||SET.view==='front',front:SET.view==='front'};lastP.copy(p);/* tiny planets: the horizon sits well below eye level */document.body.classList.add('fp');camera.fov=SET.fov;camera.updateProjectionMatrix();
   lockPointer();}
-function exitFP(){if(!fp)return;landFinish();lotCamLeave(false);if(fp.inRocket)exitRocket();if(BOARD.ride)boardOff();cam.f.copy(fp.p);cam.t.copy(fp.f);cam.dist=Math.min(cam.dist,24);fp=null;document.body.classList.remove('fp','swim');try{document.exitPointerLock();}catch(e){}
-  camera.fov=50;camera.updateProjectionMatrix();showAll=fpPrev.showAll;cutaway=fpPrev.cutaway;rebuild();overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;setTimeout(()=>{if(!fp&&!flight)alienWarn();},350);}
+function exitFP(title){if(!fp)return;/* title: to the main menu; the world stays as you saw it walking (BLT, 04) */landFinish();lotCamLeave(false);if(fp.inRocket)exitRocket();if(BOARD.ride)boardOff();cam.f.copy(fp.p);cam.t.copy(fp.f);cam.dist=Math.min(cam.dist,24);fp=null;document.body.classList.remove('fp','swim');try{document.exitPointerLock();}catch(e){}
+  camera.fov=50;camera.updateProjectionMatrix();if(title===true&&showAll&&!cutaway&&!state.alien?.q?.length)BLT.prev=fpPrev;else{showAll=fpPrev.showAll;cutaway=fpPrev.cutaway;rebuild();}overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;setTimeout(()=>{if(!fp&&!flight)alienWarn();},350);}
 /* the door you're pointing at while walking, on any floor: hitting its frame or the wall it sits in counts too */
 function doorObj(key){let d=null;objs.walls.get(key)?.traverse(x=>{if(!d&&x.userData.kind==='doors')d=x;});return d;}
 function fpDoorAt(maxD=5){const gT=Math.min(groundT()+.3,maxD);for(const h of ray.intersectObjects([groups.walls,groups.items],true)){if(h.distance>gT)break;let a=h.object,vis=true;for(let x=a;x;x=x.parent)if(!x.visible)vis=false;if(!vis)continue;
@@ -5428,7 +5431,7 @@ function endIntro(o={}){if(!intro)return;const I=intro;openingFree(I);scene.remo
   if(!o.quiet)openingHint();}
 $('introSkip').onclick=()=>endIntro();
 /* ---------- title menu: Play, Settings, Character customization, Credits ---------- */
-function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=false;if(!intro.first){const W=wreckInfo();if(W&&W.ok){intro.flame.userData.keep=1;swapMyRocket(intro.rk);}}}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
+function startTitle(){if(BLT.st!==state||!BLT.walk){if(!BLT.prev)titleWalk();rebuild();}/* made ready for walking now, not when you land (BLT, 04) */startIntro();if(intro){intro.menu=true;intro.ast.visible=false;if(!intro.first){const W=wreckInfo();if(W&&W.ok){intro.flame.userData.keep=1;swapMyRocket(intro.rk);}}}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
 function playFromTitle(){$('title').hidden=true;document.body.classList.remove('title');tiCredClose();
   if(!intro){if(!fp)enterFP();return;}
   if(intro.first){intro.menu=false;intro.t=0;intro.ast.visible=true;return;}/* first landing: the asteroid hits and the crash plays on */
@@ -5444,7 +5447,7 @@ function goMainMenu(){landFinish();closeMenu();const W=wreckInfo();if(fp&&fp.inR
       const spot=win.clone().addScaledVector(N,2.4).normalize();fp.p.copy(spot);fp.y=null;fp.vy=0;const to=W.P.clone().sub(spot);to.addScaledVector(spot,-to.dot(spot));fp.f.copy(to.normalize());
       enterRocket({fast:true,then:()=>takeoff(W)});return;}}
   takeoff(W);}
-function takeoff(W){if(fp)exitFP();const cp=camera.position.clone();startIntro();const I=intro;if(!I)return startTitle();
+function takeoff(W){if(fp)exitFP(true);const cp=camera.position.clone();startIntro();const I=intro;if(!I)return startTitle();
   I.flame.userData.keep=1;swapMyRocket(I.rk);I.rk.position.y=W.ly;I.ast.visible=false;W.o.visible=false;
   I.g.position.copy(W.P.clone().multiplyScalar(R));const q0=poseAt(W.P,W.f);I.g.quaternion.copy(q0);I.cp=cp;
   I.takeoff={t:0,W,q0,dir:basisAt(W.P)[1].clone()};document.body.classList.add('rkTrans');$('introCap').textContent='';}
@@ -13683,7 +13686,7 @@ function supTip(){const rc='<kbd class="rc" aria-label="Right click"></kbd>',A=s
   if(!frFree())return'';const x=labCropAt();if(x&&x.rec.type==='fgauge')return`<b>Gauge panel</b>${gaugeLine(x.key)}`;return'';}
 {const f0=updateBpTip0;let was='';updateBpTip0=function(el){const h=supTip();if(h){if(was!==h||!el.querySelector('b')){el.innerHTML=h;was=h;}el.classList.add('on','frT');return;}if(was){was='';el.classList.remove('frT');}return f0(el);};}
 /* ---------- loop ---------- */
-applyLevel();rebuild();commit();renderTray();renderLevel();setTimeout(startTitle,300);
+applyLevel();titleWalk();rebuild();commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
 function frame(){
   if(document.body.classList.contains('quit')){clock.getDelta();requestAnimationFrame(frame);return;}   /* quit: nothing runs or draws */
@@ -18128,10 +18131,15 @@ const gntMouth=(G,o)=>o.copy(G.p).addScaledVector(G.f,G.L*(G.kind==='croc'?.40:G
 function gntSlices(kind){const g=gntGeo(kind,false);if(g.userData.sl)return g.userData.sl;const A=g.attributes.position.array,n=A.length/3,m=7;let z0=1e9,z1=-1e9;for(let i=0;i<n;i++){z0=Math.min(z0,A[i*3+2]);z1=Math.max(z1,A[i*3+2]);}const h=(z1-z0)/m,D=[];for(let k=0;k<12;k++)D.push(Math.cos(k*Math.PI/6),Math.sin(k*Math.PI/6));
   const L=[];for(let s=0;s<m;s++)L.push({z:z0+h*(s+.5),b:new Float32Array(12).fill(-1e9),q:new Float32Array(36),any:0});const st=Math.max(1,Math.floor(n/9000));for(let i=0;i<n;i+=st){const x=A[i*3],y=A[i*3+1],z=A[i*3+2],S=L[Math.max(0,Math.min(m-1,Math.floor((z-z0)/h)))];S.any=1;for(let k=0;k<12;k++){const v=x*D[k*2]+y*D[k*2+1];if(v>S.b[k]){S.b[k]=v;S.q[k*3]=x;S.q[k*3+1]=y;S.q[k*3+2]=z-S.z;}}}
   return g.userData.sl=L.filter(S=>S.any).map(S=>{const q=[];/* the ends of a slice stick out as far as its middle */for(let k=0;k<12;k++){const o=k*3;let dup=false;for(let j=0;j<q.length;j+=3)if(Math.hypot(q[j]-S.q[o],q[j+1]-S.q[o+1])<.006)dup=true;if(!dup){q.push(S.q[o],S.q[o+1],h*.5,S.q[o],S.q[o+1],-h*.5);}}const B=new Float32Array(q);B.z=S.z;B.r=0;B.w=0;for(let j=0;j<B.length;j+=3){B.r=Math.max(B.r,Math.hypot(B[j],B[j+1],B[j+2]));B.w=Math.max(B.w,Math.abs(B[j]));}return B;});}
+/* beside a steep or lumpy slope those planes, taken from under its middle, aren't enough: the outermost point of the slice that's closest to the ground gets the ground's own plane there (row q) */
+function gntTouch(B,L,x,y,z,xx,xy,xz,u,f,reach,q){let g0=-reach,X=0,Y=0,Z=0,l0=1;for(let j=0;j<B.length;j+=3){const a=B[j]*L,b=B[j+1]*L,c=B[j+2]*L,px=x+xx*a+u.x*b+f.x*c,py=y+xy*a+u.y*b+f.y*c,pz=z+xz*a+u.z*b+f.z*c,l=Math.sqrt(px*px+py*py+pz*pz),g=seaFl(px,py,pz)-l;if(g>g0){g0=g;X=px;Y=py;Z=pz;l0=l;}}
+  if(!X&&!Y)return q;const nx=X/l0,ny=Y/l0,nz=Z/l0;let ax,ay,az;if(Math.abs(ny)<.9){ax=nz;ay=0;az=-nx;}else{ax=0;ay=-nz;az=ny;}const m=1/Math.sqrt(ax*ax+ay*ay+az*az),e=.8;ax*=m;ay*=m;az*=m;const bx=ny*az-nz*ay,by=nz*ax-nx*az,bz=nx*ay-ny*ax,
+    s=(seaFl(X+ax*e,Y+ay*e,Z+az*e)-seaFl(X-ax*e,Y-ay*e,Z-az*e))/(2*e),t=(seaFl(X+bx*e,Y+by*e,Z+bz*e)-seaFl(X-bx*e,Y-by*e,Z-bz*e))/(2*e),w=1/Math.sqrt(1+s*s+t*t),o=q*4,A=(nx-ax*s-bx*t)*w,C=(ny-ay*s-by*t)*w,E=(nz-az*s-bz*t)*w;
+  SEAP[o]=A;SEAP[o+1]=C;SEAP[o+2]=E;SEAP[o+3]=A*X+C*Y+E*Z+g0*w;SEAF[0]=q+1;return q+1;}
 function gntKeep(G,dt,V,W,near){const L=G.L*(G.sz??1),SL=gntSlices(G.kind),m=SL.length,f=G.f,u=G.u,p=G.p,sp=Math.sqrt(V.x*V.x+V.y*V.y+V.z*V.z),bw=V.x*f.x+V.y*f.y+V.z*f.z<0?-1:1,mg=.10+.010*L,c=Math.min(4,.7/Math.max(dt,.004)),out=1.2+sp*.5;if(!G.kP){G.kP=new Float64Array(m*20);G.kN=new Uint8Array(m);G.kF=0;}
   const xx=u.y*f.z-u.z*f.y,xy=u.z*f.x-u.x*f.z,xz=u.x*f.y-u.y*f.x,all=!near||G.kF<GNT.fr-6;G.kF=GNT.fr;
-  for(let k=0;k<m;k++){if(!all&&(GNT.fr+k+G.i)%3)continue;const B=SL[k],a=B.z*L,x=p.x+f.x*a,y=p.y+f.y*a,z=p.z+f.z*a,rr=B.r*L;seaFloor(x,y,z,f.x*bw,f.y*bw,f.z*bw,rr+.5+sp*.45,Math.max(.35,B.w*L*.8),Math.max(.35,L*.07),0);let q=SEAF[0];
-    if(near&&G.Ln&&G.Ln.length&&!(G.thru&&B.z>-.05)){seaWalls(x,y,z,G.Ln,rr+.6+sp*.45,q,3);q=SEAF[0];}G.kN[k]=q;const o=k*20;for(let j=0;j<q*4;j++)G.kP[o+j]=SEAP[j];}
+  for(let k=0;k<m;k++){if(!all&&(GNT.fr+k+G.i)%3)continue;const B=SL[k],a=B.z*L,x=p.x+f.x*a,y=p.y+f.y*a,z=p.z+f.z*a,rr=B.r*L;seaFloor(x,y,z,f.x*bw,f.y*bw,f.z*bw,rr+.5+sp*.45,Math.max(.35,B.w*L*.8),Math.max(.35,L*.07),0);let q=SEAF[0];if(q&&near)q=gntTouch(B,L,x,y,z,xx,xy,xz,u,f,.5+sp*.3,q);
+    if(near&&G.Ln&&G.Ln.length&&!(G.thru&&B.z>-.05)){seaWalls(x,y,z,G.Ln,rr+.6+sp*.45,q,Math.min(3,5-q));q=SEAF[0];}G.kN[k]=q;const o=k*20;for(let j=0;j<q*4;j++)G.kP[o+j]=SEAP[j];}
   let hit=0;const Q=G.kP;for(let r=0;r<2;r++){let again=false;for(let k=0;k<m;k++){const n=G.kN[k];if(!n)continue;const B=SL[k],a=B.z*L,x=p.x+f.x*a,y=p.y+f.y*a,z=p.z+f.z*a,rr=B.r*L;for(let j=0;j<n;j++){const o=k*20+j*4,A=Q[o],C=Q[o+1],E=Q[o+2],d=A*x+C*y+E*z-Q[o+3],vn=A*(V.x+W.x*a)+C*(V.y+W.y*a)+E*(V.z+W.z*a);if(d>rr+mg&&(vn>=0||(d-rr-mg)*c>-vn))continue;
       const g=d-seaReach(B,A*xx+C*xy+E*xz,A*u.x+C*u.y+E*u.z,A*f.x+C*f.y+E*f.z)*L-mg,lim=g>0?-g*c:Math.min(-g*c,out);if(vn<lim-1e-6){const w=lim-vn;V.x+=A*w;V.y+=C*w;V.z+=E*w;hit+=w;again=true;}}}if(!again)break;}return hit;}
 const _gV0=new THREE.Vector3(),_gW0=new THREE.Vector3(),_gF0=new THREE.Vector3(),_gS=new THREE.Vector3();

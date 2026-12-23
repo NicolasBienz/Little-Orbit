@@ -237,7 +237,7 @@ function endIntro(o={}){if(!intro)return;const I=intro;openingFree(I);scene.remo
   if(!o.quiet)openingHint();}
 $('introSkip').onclick=()=>endIntro();
 /* ---------- title menu: Play, Settings, Character customization, Credits ---------- */
-function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=false;if(!intro.first){const W=wreckInfo();if(W&&W.ok){intro.flame.userData.keep=1;swapMyRocket(intro.rk);}}}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
+function startTitle(){if(BLT.st!==state||!BLT.walk){if(!BLT.prev)titleWalk();rebuild();}/* made ready for walking now, not when you land (BLT, 04) */startIntro();if(intro){intro.menu=true;intro.ast.visible=false;if(!intro.first){const W=wreckInfo();if(W&&W.ok){intro.flame.userData.keep=1;swapMyRocket(intro.rk);}}}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
 function playFromTitle(){$('title').hidden=true;document.body.classList.remove('title');tiCredClose();
   if(!intro){if(!fp)enterFP();return;}
   if(intro.first){intro.menu=false;intro.t=0;intro.ast.visible=true;return;}/* first landing: the asteroid hits and the crash plays on */
@@ -253,7 +253,7 @@ function goMainMenu(){landFinish();closeMenu();const W=wreckInfo();if(fp&&fp.inR
       const spot=win.clone().addScaledVector(N,2.4).normalize();fp.p.copy(spot);fp.y=null;fp.vy=0;const to=W.P.clone().sub(spot);to.addScaledVector(spot,-to.dot(spot));fp.f.copy(to.normalize());
       enterRocket({fast:true,then:()=>takeoff(W)});return;}}
   takeoff(W);}
-function takeoff(W){if(fp)exitFP();const cp=camera.position.clone();startIntro();const I=intro;if(!I)return startTitle();
+function takeoff(W){if(fp)exitFP(true);const cp=camera.position.clone();startIntro();const I=intro;if(!I)return startTitle();
   I.flame.userData.keep=1;swapMyRocket(I.rk);I.rk.position.y=W.ly;I.ast.visible=false;W.o.visible=false;
   I.g.position.copy(W.P.clone().multiplyScalar(R));const q0=poseAt(W.P,W.f);I.g.quaternion.copy(q0);I.cp=cp;
   I.takeoff={t:0,W,q0,dir:basisAt(W.P)[1].clone()};document.body.classList.add('rkTrans');$('introCap').textContent='';}
