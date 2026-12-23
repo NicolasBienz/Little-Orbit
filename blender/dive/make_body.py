@@ -34,21 +34,21 @@ def vest():
     # straps: round him under it, a tie across the chest, a strap between (behind)
     P=hips(.372,.0035);band(P,.024,.0065,0x2c6fa8,'m_C',out,step=1)
     p=trunkr(0,.372,.0105);buckle(p,out(p),(0,1,0),.040,.030,OR,'m_C')
-    # the gas bottle on his left lobe, its red ball on a cord
+    # the gas bottle on his left lobe, its red ball on a cord   (_V: these move out with the bag when it blows up)
     i=n-9;p=Q[i];o=(p-cn);o=(o-T[i]*o.dot(T[i])).normalized();c=p+o*.030
     with at(m=aim(c,T[i])):
-        lathe([(0,-.036),(.010,-.036),(.0125,-.032),(.0125,.018),(.009,.027),(.0055,.031),(0,.031)],STL,'s_C',14);lathe([(.0126,-.012),(.0132,-.012),(.0132,.004),(.0126,.004)],OR,'m_C',14,close=False)
-        with at((0,.036,0)):cyl(.0085,.012,K,'m_C',10,.002)
+        lathe([(0,-.036),(.010,-.036),(.0125,-.032),(.0125,.018),(.009,.027),(.0055,.031),(0,.031)],STL,'s_V',14);lathe([(.0126,-.012),(.0132,-.012),(.0132,.004),(.0126,.004)],OR,'m_V',14,close=False)
+        with at((0,.036,0)):cyl(.0085,.012,K,'m_V',10,.002)
         for y in(-.022,.012):
-            with at((0,y,0)):lathe([(.0125,-.0035),(.0148,-.0035),(.0148,.0035),(.0125,.0035)],K,'m_C',14,close=False)
+            with at((0,y,0)):lathe([(.0125,-.0035),(.0148,-.0035),(.0148,.0035),(.0125,.0035)],K,'m_V',14,close=False)
     e=c-T[i]*(-.040);g=e+o*.006
-    tube([e,e+o*.012+Vector((0,-.010,0)),e+o*.014+Vector((.004,-.034,.002)),e+o*.012+Vector((.006,-.056,.004))],.0024,W,'m_C',5,4)
-    with at(e+o*.012+Vector((.006,-.064,.004))):ball(.0125,0xe2281f,'m_C',seg=14,ring=9)
+    tube([e,e+o*.012+Vector((0,-.010,0)),e+o*.014+Vector((.004,-.034,.002)),e+o*.012+Vector((.006,-.056,.004))],.0024,W,'m_V',5,4)
+    with at(e+o*.012+Vector((.006,-.064,.004))):ball(.0125,0xe2281f,'m_V',seg=14,ring=9)
     # a whistle on the other lobe and a printed stripe
     i=8;p=Q[i];o=(p-cn);o=(o-T[i]*o.dot(T[i])).normalized();c=p+o*.027
     with at(m=aim(c,T[i])):
-        with at((0,0,0)):ball(.0095,OR,'m_C',(1,1,.8),12,8)
-        with at((0,-.014,.002)):rbox(.009,.018,.008,OR,'m_C',.002,1)
+        with at((0,0,0)):ball(.0095,OR,'m_V',(1,1,.8),12,8)
+        with at((0,-.014,.002)):rbox(.009,.018,.008,OR,'m_V',.002,1)
 # ---------------------------------------------------------------- the net bag
 def netbag():
     RP,RPD,BL=0xf0dca8,0xb98f4e,0x2c7fb0;a=D_(38);P=hips(.330,.0035);band(P,.022,.0070,BL,'m_C',out,step=1)
