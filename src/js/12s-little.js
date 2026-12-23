@@ -151,16 +151,17 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
     }}
 {vec3 o=transformed,p=o;vLo=o;
   float s=sin(uPh),s2=sin(uPh*2.),walk=uAmp*(1.-uSit);
-  vec3 hc=vec3(-.046,.8,-.077);float hm=smoothstep(.219,.21,length(o-hc));
+  vec3 hc=vec3(-.046,.8,-.077);float hm=smoothstep(.219,.21,length(o-hc));/* armour (12s4): 5/6 on an arm, 7 on the head, 8 on the chest */bool aRm=aPart>4.5&&aPart<6.5,aHd=aPart>6.5&&aPart<7.5,aCh=aPart>7.5;if(aHd)hm=1.;else if(aPart>4.5)hm=0.;
   /* the pieces (aPart): shoes and gloves move whole */
-  float pRS=step(.5,aPart)*step(aPart,1.5),pLS=step(1.5,aPart)*step(aPart,2.5),pRG=step(2.5,aPart)*step(aPart,3.5),pLG=step(3.5,aPart),shoe=pRS+pLS,bod=1.-shoe-pRG-pLG;
+  float pRS=step(.5,aPart)*step(aPart,1.5),pLS=step(1.5,aPart)*step(aPart,2.5),pRG=step(2.5,aPart)*step(aPart,3.5),pLG=step(3.5,aPart)*step(aPart,4.5),shoe=pRS+pLS,bod=1.-shoe-pRG-pLG;
   float la=pRG+bod*smoothstep(-.155,-.18,o.x)*smoothstep(.62,.5,o.y)*smoothstep(.2,.26,o.y)*(1.-hm),xm=mix(.14,.05,smoothstep(.6,.64,o.y)),ra=pLG+bod*smoothstep(-.155,-.18,${(2*-.0255).toFixed(4)}-o.x)*smoothstep(.62,.5,o.y)*smoothstep(.2,.26,o.y)*(1.-hm);   /* the mirror of la (his left arm is the right one mirrored, littleArmSwap) */
+  if(aCh||aHd){la=0.;ra=0.;}if(aRm){la=aPart<5.5?1.:0.;ra=1.-la;}
   /* which leg: split along the real gap between them (measured on the model); a shoe is wholly on its own side */
   float sc=mix(-.028,-.035,smoothstep(.24,.36,o.y)),sw0=mix(.012,.02,smoothstep(.16,.36,o.y));
   float side=abs(aSide)>.5?aSide:mix(smoothstep(sc-sw0,sc+sw0,o.x)*2.-1.,pLS-pRS,shoe);
   /* each leg swings on its own only below the crotch (about y .26): his seat and hips stay one solid piece instead of being
      dragged apart by each leg's stride */
-  float leg=max(shoe,bod*smoothstep(.3,.2,o.y)*(1.-hm)*(1.-la)*(1.-ra));
+  float leg=max(shoe,bod*smoothstep(.3,.2,o.y)*(1.-hm)*(1.-la)*(1.-ra));if(aCh)leg*=.45*(1.-uZen);
   /* each leg's whole motion is worked out for both legs and the results blended across the gap between them, so a
      vertex there never gets a phase halfway between the two legs (which flung it off in odd directions) */
   float t=mix(clamp((.3-o.y)/.19,0.,1.),1.,shoe);
@@ -172,7 +173,7 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
   /* chest puffed out */
   p.z+=.035*walk*smoothstep(-.02,.06,o.z)*smoothstep(.44,.52,o.y)*smoothstep(.64,.55,o.y)*smoothstep(.17,.1,abs(o.x))*(1.-la)*(1.-ra)*(1.-hm);
   /* head: chin up, swaying to the steps, and turned to where you look */
-  float hw=hm*smoothstep(.58,.64,o.y),h=uYaw*hw+.05*s*walk*hw,x=p.x;z=p.z;p.x=x*cos(h)+z*sin(h);p.z=-x*sin(h)+z*cos(h);
+  float hw=hm*(aHd?1.:smoothstep(.58,.64,o.y)),h=uYaw*hw+.05*s*walk*hw,x=p.x;z=p.z;p.x=x*cos(h)+z*sin(h);p.z=-x*sin(h)+z*cos(h);
   float rl=(.07*s*walk+uHr)*hw;x=p.x;y=p.y-.62;p.x=x*cos(rl)-y*sin(rl);p.y=.62+x*sin(rl)+y*cos(rl);
   float pt=(-uPit*.45-.2*walk)*hw;y=p.y-.62;z=p.z;p.y=.62+y*cos(pt)-z*sin(pt);p.z=y*sin(pt)+z*cos(pt);
   /* his shoulders turn against his hips with every step (uTw) */
@@ -189,8 +190,8 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
   }
   /* his arms (12s1): a rubber hose along a curve (uAg: shoulder, two points that shape it, wrist), its round section turning with it; the glove
      goes whole to the wrist, turned by uAq. The curve has everything his body does in it already, so it comes last */
-  {bool rt=o.x<-.0255;vec3 S0=vec3(-.135,.548,-.095),W0=vec3(-.222,.395,-.143);if(!rt){S0.x=-.051-S0.x;W0.x=-.051-W0.x;}
-   vec3 a0=W0-S0;float al=length(a0);a0/=al;float tr=dot(o-S0,a0)/al,tt=clamp(tr,0.,1.),gw=rt?pRG:pLG,am=max(gw,bod*(1.-hm)*smoothstep(.0,.24,tr)*smoothstep(.050,.043,length(o-S0-a0*al*tt)));
+  {bool rt=aRm?aPart<5.5:o.x<-.0255;vec3 S0=vec3(-.135,.548,-.095),W0=vec3(-.222,.395,-.143);if(!rt){S0.x=-.051-S0.x;W0.x=-.051-W0.x;}
+   vec3 a0=W0-S0;float al=length(a0);a0/=al;float tr=dot(o-S0,a0)/al,tt=clamp(tr,0.,1.),gw=rt?pRG:pLG,am=max(gw,bod*(1.-hm)*smoothstep(.0,.24,tr)*smoothstep(.050,.043,length(o-S0-a0*al*tt)));if(aRm)am=1.;else if(aCh||aHd)am=0.;
    if(am>0.){int b=rt?0:4;vec3 A=uAg[b],P1=uAg[b+1],P2=uAg[b+2],W=uAg[b+3],N=rN,d=o-W0;vec4 q=rt?uAq[0]:uAq[1];float it=1.-tt;
     vec3 C2=it*it*it*A+3.*it*it*tt*P1+3.*it*tt*tt*P2+tt*tt*tt*W,Tg=normalize(3.*it*it*(P1-A)+6.*it*tt*(P2-P1)+3.*tt*tt*(W-P2)+vec3(0.,-1e-4,0.)),off=o-(S0+a0*al*tt),kx=cross(a0,Tg);
     float sn2=length(kx),cs2=dot(a0,Tg);if(sn2>1e-4){kx/=sn2;off=off*cs2+cross(kx,off)*sn2+kx*dot(kx,off)*(1.-cs2);N=N*cs2+cross(kx,N)*sn2+kx*dot(kx,N)*(1.-cs2);}
@@ -264,14 +265,14 @@ function littleMouthPatch(g){if(LITTLE.patch!==undefined)return LITTLE.patch;LIT
   return LITTLE.patch=G;}
 const LITTLE_UNI='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uAbX,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uMouth,uGun,uWl,uHr,uTw;uniform vec3 uLg[6],uUb;uniform vec4 uLq[2];uniform vec2 uElb,uWrs;uniform vec3 uAg[8];uniform vec4 uAq[2];\nattribute float aPart,aSide;\nvarying vec3 vLo;\n';
 /* his shadow is cast by the same moving body */
-function littleDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.defines={FLAT_SHADED:''};m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);};m.customProgramCacheKey=()=>'littleD13';return m;}
+function littleDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.defines={FLAT_SHADED:''};m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);};m.customProgramCacheKey=()=>'littleD15';return m;}
 function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,T={little:1};
   const root=new THREE.Group(),mov=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(mov);mov.add(hips);hips.add(body);body.add(head);
   const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uAbX:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin')>0?LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin'):0},uGun:{value:0},uWl:{value:0},uHr:{value:0},uTw:{value:0},uLg:{value:[...Array(6)].map(()=>new V3())},uUb:{value:new V3()},uLq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uElb:{value:new THREE.Vector2()},uWrs:{value:new THREE.Vector2()},uAg:{value:[...Array(8)].map(()=>new V3())},uAq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
   L.traverse(o=>{if(!o.isMesh)return;const iw=o.material.map?.image?.width;if(iw)U.uTx.value=1/iw;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3});
     m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
       sh.fragmentShader='uniform vec3 uSkin;uniform float uTx,uZen,uMouth;\nvarying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN);};
-    m.customProgramCacheKey=()=>'little13';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
+    m.customProgramCacheKey=()=>'little15';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
   /* a head the size of the classic one, where his is, for hats: his head is .2 across, its middle .81 up */
   const hk=.2*S/.29;head.scale.setScalar(hk);head.position.y=.81*S-.27*hk;
   dressToon(body,head,{...C,top:'none'});
@@ -375,4 +376,4 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
     let q=[-.046,.8,-.077];q=[q[0]*Math.cos(rl)-(q[1]-.62)*Math.sin(rl),.62+q[0]*Math.sin(rl)+(q[1]-.62)*Math.cos(rl),q[2]];q=rx(q,pt,.62,0);q=rx(q,lb,.42,0);
     T.head.rotation.set(pt+lb,h,rl,'YXZ');if(WL){const v=new V3(...q);littleUb(U,v);q=v.toArray();T.head.quaternion.premultiply(littleUbQ(U));}
     const off=new V3(0,-.27*T.head.scale.y,0).applyQuaternion(T.head.quaternion);
-    T.head.position.set(q[0]*S+off.x,q[1]*S+off.y,q[2]*S+off.z);T.head.userData.pos0=1;}littleHeld(T,dt,st);laPut(T);}
+    T.head.position.set(q[0]*S+off.x,q[1]*S+off.y,q[2]*S+off.z);T.head.userData.pos0=1;}littleHeld(T,dt,st);laPut(T);armorTick(T,st);}

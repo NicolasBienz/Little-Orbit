@@ -28,6 +28,7 @@ var BUFFS={
   sore:{n:'Uncomfortable',good:0,until:'until you sit or sleep',d:'You trip and fall every minute or two'}};
 /* ---- what's on you right now: [{id, left: seconds or Infinity, until}] ---- */
 function buffTimed(){return profile.buffs||(profile.buffs={});}
+const buffName=id=>{const n=BUFFS[id].n;return typeof n==="function"?n():n;};
 function buffOn(id){return(buffTimed()[id]||0)>0;}
 function buffAdd(id,secs){const B=BUFFS[id];if(!B)return;const T=buffTimed(),was=hpMax();T[id]=Math.max(T[id]||0,secs||B.t);if(B.hp){profile.hp=Math.min(hpMax(),hpNow()+Math.max(0,hpMax()-was));}saveProfile();VIT.sig='';}
 function buffList(){const L=[],T=buffTimed(),n=needs();for(const id in T)if(T[id]>0&&BUFFS[id])L.push({id,left:T[id]});
@@ -60,7 +61,7 @@ function hpDownTick(dt){const D=VIT.down;D.t+=dt;const el=$('iris'),t=D.t;el.hid
   if(t>3.5){el.hidden=true;VIT.down=null;toast(state.sparta||state.maze?'You came to back at the landing spot':'You came to beside your rocket');}}
 {const p0=playerIgnored;playerIgnored=function(){return p0()||!!VIT.down||VIT.inv>1.2;};}
 /* ---- using things ---- */
-var USE={potion:{dur:.95,at:.5,n:'Healing potion'},vigor:{dur:.95,at:.5,n:'Extra health potion'},adrenaline:{dur:1.15,at:.45,n:'Adrenaline'},bandage:{dur:10,at:9.8,n:'Bandage'}},POTION_HP=60,BANDAGE_HP=45;
+var USE={potion:{dur:1.25,at:.5,n:'Healing potion'},vigor:{dur:1.25,at:.5,n:'Extra health potion'},adrenaline:{dur:1.15,at:.45,n:'Adrenaline'},bandage:{dur:10,at:9.8,n:'Bandage'}},POTION_HP=60,BANDAGE_HP=45;
 function useItem(k){if(!fp||fp.inRocket||flight||VIT.down||NEED.trip)return false;if(k==='food')return needEat();if(typeof ARMORS!=='undefined'&&ARMORS[k]){armorWear(k);return true;}
   const U=USE[k];if(!U||!((profile.res[k]||0)>0))return false;if(VIT.use)return true;
   if((k==='potion'||k==='bandage')&&hpNow()>=hpMax()){toast('You\'re already at full health',true);return true;}
@@ -84,7 +85,7 @@ function usePuff(col){if(!UPF.g){UPF.g=new THREE.Group();scene.add(UPF.g);}const
     o.a=0;o.w=.6+.5*Math.random();const[e1,e2]=basisAt(fp.p),t=Math.random()*6.283,r=.28+.25*Math.random();o.m.material.color.copy(c);o.m.position.copy(b).addScaledVector(e1,Math.cos(t)*r).addScaledVector(e2,Math.sin(t)*r).addScaledVector(fp.p,.2+Math.random()*.9);o.v.copy(fp.p).multiplyScalar(.7+.8*Math.random());o.m.visible=true;}}
 function usePuffs(dt){for(const o of UPF.p){if(o.a>=1)continue;o.a+=dt/o.w;if(o.a>=1){o.m.visible=false;continue;}o.m.position.addScaledVector(o.v,dt);o.m.rotation.y+=dt*4;o.m.scale.setScalar(.045*Math.sin(Math.min(1,o.a*1.15)*Math.PI)+.004);o.m.material.opacity=1-o.a*.6;}}
 /* ---- every frame ---- */
-function hpTick(dt){if(!profile||!state)return;questTick(dt);ivBuffs(dt);if(VIT.down)hpDownTick(dt);usePuffs(dt);hpHud(dt);VIT.inv=Math.max(0,VIT.inv-dt);VIT.shake=Math.max(0,VIT.shake-dt*3.2);if(!fp)return;useTick(dt);if(needBusy())return;
+function hpTick(dt){if(!profile||!state)return;questTick(dt);ivBuffs(dt);if(VIT.down)hpDownTick(dt);usePuffs(dt);hpHud(dt);VIT.inv=Math.max(0,VIT.inv-dt);VIT.shake=Math.max(0,VIT.shake-dt*3.2);if(profile.bandT>0)profile.bandT-=dt;if(!fp)return;useTick(dt);if(needBusy())return;
   const T=buffTimed();let ch=false;for(const id in T){if(!(T[id]>0)){delete T[id];continue;}T[id]-=dt;if(T[id]<=0){delete T[id];ch=true;if(BUFFS[id])toast(`${BUFFS[id].n} wore off`,!BUFFS[id].good);if(BUFFS[id]&&BUFFS[id].hp)profile.hp=Math.min(profile.hp,hpMax());}}
   if(profile.bandT>0)profile.bandT=Math.max(0,profile.bandT-dt);
   if(VIT.wait>0)VIT.wait-=dt;else if(!VIT.down&&hpNow()<hpMax()&&needs().food>=NEED_LOW)profile.hp=Math.min(hpMax(),hpNow()+dt*.7);
@@ -124,6 +125,17 @@ RECIPES.push({id:'bandage',name:'Bandages (2)',n:2,quick:1,need:{leaves:4,rope:1
   {id:'adrenaline',name:'Adrenaline',quick:1,need:{iron:1,crystal:1,food:2},note:'For 1 minute: running and swinging cost nothing, debuffs are ignored, and you move 20% faster'},
   {id:'potion',name:'Healing potion',quick:1,skill:'gp',need:{leaves:4,food:3,crystal:1},note:'Heals 60 health at once'},
   {id:'vigor',name:'Extra health potion',quick:1,skill:'gp',need:{food:6,crystal:2,gold:1},note:'50 more health for 3 minutes'});
+/* the four suits of armour (12s4) */
+Object.assign(ICON,{arstone:IVI('<path d="M7 12c0-5 4-8.500 9-8.500s9 3.500 9 8.500v5l-3 1.500-1.500-3-1.500 3-1.500-3-1.500 3-1.500-3-1.500 3-1.500-3L10 18.500 7 17Z" fill="#efe4c8"/><path d="M7 11C3 10 1.500 6.500 2.500 2.500 4 6 6.500 7 9 7.500ZM25 11c4-1 5.500-4.500 4.500-8.500C28 6 25.500 7 23 7.500Z" fill="#c4ae80"/><circle cx="12" cy="11" r="1.900" fill="#14112b" stroke="none"/><circle cx="20" cy="11" r="1.900" fill="#14112b" stroke="none"/><path d="M8 22h16l1.500 7H6.500Z" fill="#d98a3a"/>'),
+  arcartoon:IVI('<path d="M5 12h20v5c0 4-4 6-10 6S5 21 5 17Z" fill="#d9803f" transform="translate(0 -4)"/><path d="M25 9.500h6" stroke-width="4"/><path d="M4 8.500h22" stroke-width="3.500" stroke="#a85a26"/><path d="M8.500 21h15l1.500 4.500-1.500 4.500h-15L7 25.500Z" fill="#b77a42"/><path d="M7.200 25.500h17.600"/>'),
+  arknight:IVI('<path d="M16 3c6 0 9 4 9 10v10l-4.500 5V15h-9v13L7 23V13C7 7 10 3 16 3Z" fill="#c9d2dc"/><path d="M16 5.500V1.500c5-1.500 9 1 11.500 5.500-3-1.500-6-2-8.500-1Z" fill="#c8323c"/><path d="M7.500 12h17" stroke="#e8b83a"/>'),
+  arrobot:IVI('<path d="M6.500 9.500C6.500 5.500 10 3 16 3s9.500 2.500 9.500 6.500V21c0 3-3 5-9.500 5s-9.500-2-9.500-5Z" fill="#eef2f6"/><rect x="8.500" y="11" width="15" height="6.500" rx="3" fill="#2fe6ff"/><rect x="2.500" y="11" width="4.500" height="8" rx="2" fill="#3a4252"/><rect x="25" y="11" width="4.500" height="8" rx="2" fill="#3a4252"/><path d="M12 22h8"/>')});
+Object.assign(ITEM_WORTH,{arstone:400,arcartoon:700,arknight:1600,arrobot:6000});for(const k in ARMORS){RESN[k]=ARMORS[k].n;if(!INV.find(x=>x[0]===k))INV.push([k,ARMORS[k].n]);HOT_ORDER.push(k);profile.res[k]=profile.res[k]||0;}
+RECIPES.push({id:'arstone',name:'Stone Age armour',need:{stone:6,leaves:8,rope:4},note:'+30 health while you wear it. Click it in your hand, or right click it in the bag, to put it on or take it off'},
+  {id:'arcartoon',name:'Cartoon armour',need:{wood:10,copper:6,iron:4},note:'+50 health while you wear it. A barrel, two dustbin lids and a saucepan'},
+  {id:'arknight',name:'Knight\'s armour',need:{iron:16,gold:4,rope:4},note:'+75 health while you wear it. Full plate with a plume'},
+  {id:'arrobot',name:'Robotic armour',need:{iron:20,crystal:10,chips:2,starmetal:3},note:'+120 health while you wear it. Star metal comes from bosses and alien chests'});
+BUFFS.armor={n:()=>ARMORS[profile.armor]?.n||'Armour',good:1,d:()=>`+${armorHp()} health`,until:'while you wear it',col:'#5b7fd6'};BUFF_ART.armor='<path d="M14 4.500 22.500 7v6.500c0 5-3.500 8-8.500 10-5-2-8.500-5-8.500-10V7Z"/>';
 /* they work from the hand (click) and from the bag (right click) */
 $('invBag').addEventListener('contextmenu',e=>{const b=e.target.closest('.bs');if(!b)return;e.preventDefault();const k=slotGet('G',+b.dataset.i);if(k&&(USE[k]||k==='food'||(typeof ARMORS!=='undefined'&&ARMORS[k]))&&useItem(k))renderBag();});
 /* ---- loot: what you've just won, on a card ---- */
