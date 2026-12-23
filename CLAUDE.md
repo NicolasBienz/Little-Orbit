@@ -131,6 +131,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   pieces and legs, `littleLeg` blends both legs' motion, single-jump pose, `littleSwim`: breaststroke under water, treading
   at the surface, head-up front crawl, `uRun` run cycle: heel kick, knee drive, flight phase, pumping arms; `st.run` 0..1 from
   speed over 3.6 m/s, also used by Classic/Guy in `toonAnim`); his wave is an occasional idle gesture (`T.gt`, `uArmDn`)
+- Little is never too dark (the user's rule): `HERO` (12s, set in 13e for the exposure) is the least light he gets, `HERO_GLSL` in his shader and `heroWear` on his clothes. On dark skin his eyes are white with pie-cut pupils (`eD` in LITTLE_SKIN)
 - 12s2 held items in third person (`littleHeld`, end of `littleAnim`): `st.held` (inventory key; your own avatar uses `heldItem`) and
   `st.swing` {kind,t,face} (yours: AXE.chop/PICK.mine started in third person); other players' avatars will pass theirs. `littleHandR` puts
   his right glove where the shader does (same arm maths); models from `lhMake` (grip at the origin, +y handle, +x edge), children of `T.mov`;
@@ -151,6 +152,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 12v2 crops (its header explains the data): plants from `blender/crops/make_crops.py` (kit `plantkit.py`, numpy; `sh blender/crops/build.sh [name,...]` → `models/crop_*.glb`: 4 stages × 2 variants × 3 details, `f…` = the harvested part),
   set out over a bed by `cropGeo` (shared per kind/stage/detail: one draw a bed, plus ink within `CROP_INK` m). `CROP_DEF` places, heights, limpness; `cropStage` = what shows at which growth; wind, feet, stage spring, ripe bob and shadow in `CROP_GLSL`.
   A bed's own numbers travel in its mesh's scale (y/x growth, z/x spring), so never scale that mesh. `cropHarvest(key,mine)` before `t0` is reset: plants fly out (`CROP_FX`), `cropBits`, sounds. Apple trees stay standing; `rec.yt` = planted, not picked yet.
+- 12v3 crop DNA (the user's rules): the six plants have `rec.dna` = 8 digits 0..8 (F D C- C+ B- B+ A- A+ S+), best first; a harvest pays their sum (`cropPays`, not `value`). E on a growing one gives its seed `sd_<crop>_<dna>` in
+  `profile.res` (`seedReg` makes it known to INV/ICON...), click with a seed in hand plants it (`seedSpot/seedPlant`). Crops in storage keep theirs (`state.stDna`). The Lab ('dnalab', `models/m_lab`, blender/machines/make_lab.py; `labOpen/labMix/labCopy`):
+  4 random values from each of two seeds (both used up), a copy costs ₵100. Seeds are in the bag, not the world, so picking and planting empties the undo list (`dnaNoUndo`)
 - 12w lot things on the 3×3 small squares: `rec.gx/gy` (tile units; none = tile middle), `footRect` (squares covered,
   from the model's measured size), `snapOrigin`, `lotFits` (lot edge, walls, other things), `itemKeyFor` (always use it
   for lot item keys), `paintSpot` (paintings slide along walls), `gridMigrateNow` (old saves, once models are loaded)
@@ -159,10 +163,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   orbit out front with `setViewOffset`).
   Little's lotus (12s `littleLeg`): legs on cubic curves to raised knees, shins crossing, shoes under the opposite knees rolled onto their outer edges (soles to
   the sides); hands raised clear of the shoes; his grin closes: `littleMouthPatch` (a skin cap over the mouth, aPart -1, collapsed unless uZen) + a calm line drawn in LITTLE_SKIN.
-  Lot camera (12x2, Sims 4 style): in third person on a lot (`lotCamWanted`, `fp.onLot`) the pointer unlocks, the camera rises behind you
-  (`lotCam` blends it in after the walking camera, `LOTCAM.dir/pitch/dist`), right drag turns, wheel zooms, WASD walk camera-relative and
-  left click walks there (`lotCamWalk`, `LOTCAM.goto`), `aimCenter` aims at the pointer; walls cut on the near side (`viewMode` 'up' +
-  `wallCutStep`) and upper storeys/ceilings hide (`showAll` false, `lvl` = your storey). `lotCamLeave` restores everything and relocks.
+  Lot camera (12x2, Sims 4 style): in third person on a lot (`lotCamWanted`) the pointer unlocks, the camera rises behind you (`lotCam` blends it in after the walking camera, `LOTCAM.dir/pitch/dist`), right drag turns, wheel zooms,
+  WASD walk camera-relative (`lotCamWalk`; never click to walk, the user's rule), left click uses what's under the pointer (`aimCenter`); walls cut on the near side (`viewMode` 'up' + `wallCutStep`), upper storeys/ceilings hide. Stepping on or off a lot counts
+  after `LOT_WAIT` 3 s (the user's rule) and the heading is kept across the switch, or S walked you back and forth over the edge. On/off: button `#lotB`, L, Settings (`SET.lotcam`). `lotCamLeave` restores everything and relocks.
   For future enemies: `playerIgnored()` is true after `ZEN_IGNORE_DELAY` (5) seconds of meditating, false once the menu closes
 - 12y water shot: right click while walking (hold = keep firing; on the rocket it still opens storage). The hand is the user's `point` glove (`PSG`, 13j) as a
   finger gun: first person `wgVM`/`wgPose` (cel shaded `gunGlove`, rubber-hose arm, the thumb drops like a hammer via `uTh`, kick about the wrist, `WGUN_AT`);

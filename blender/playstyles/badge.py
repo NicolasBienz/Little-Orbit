@@ -3,7 +3,7 @@ a thick ink ring; the picture is cut off by the ring at the bottom and pops out 
 import sys,math,os
 from PIL import Image,ImageDraw,ImageFilter,ImageChops
 SRC,OUT=sys.argv[1],sys.argv[2];S=1440;C=S//2;INK=(23,19,43)
-COL=dict(killer=('#ff8a72','#e2452f'),builder=('#8fe0ff','#3aa7dc'),automator=('#ffd79a','#f0953c'),wizard=('#d9b8ff','#9a63ea'),miner=('#cfd9ea','#8b9ab8'),explorer=('#a6f3f0','#2fb6c4'),manager=('#c2f0a8','#5cbf55'),roleplayer=('#ffc2de','#ee6fa6'),completionist=('#fff0a8','#f6b72c'))
+COL=dict(killer=('#ff8a72','#e2452f'),builder=('#8fe0ff','#3aa7dc'),automator=('#ffd79a','#f0953c'),wizard=('#d9b8ff','#9a63ea'),miner=('#cfd9ea','#8b9ab8'),explorer=('#a6f3f0','#2fb6c4'),manager=('#c2f0a8','#5cbf55'),roleplayer=('#ffc2de','#ee6fa6'),completionist=('#fff0a8','#f6b72c'),community=('#ffd0ea','#ff7ac8'))
 def rgb(h):return tuple(int(h[i:i+2],16) for i in(1,3,5))
 def disc(r,col):
     m=Image.new('L',(S,S),0);ImageDraw.Draw(m).ellipse((C-r,C-r+DY,C+r,C+r+DY),fill=255);return m

@@ -231,6 +231,35 @@ def completionist():
         a=Q.uniform(.15,3.0);r=Q.uniform(.75,1.08);x,z=math.cos(a)*r,math.sin(a)*r;w,h,t=.035,.06,Q.uniform(0,3);c,s=math.cos(t),math.sin(t)
         flat([(x+c*u-s*v,z+s*u+c*v) for u,v in((-w,-h),(w,-h),(w,h),(-w,h))],(RED,0x37b6ff,0xffffff,0xff8fd0,0x3ddc84)[k%5],'done',.75,.015)
 # ---- the Exploration skills' little pictures (drawn on the skill tree's round nodes) ----
+def community():
+    # the Corner Store's badge: a little neon planet everybody meets on, and friends' hands coming in from all sides
+    gloss(0);A=.58;sph(A,(0,0,0),0x6a4fd0,'w',seg=56,ring=40)
+    for x,z,rx,rz in((-.36,.30,.12,.07),(.34,.36,.10,.06),(.40,-.26,.09,.12),(-.40,-.24,.08,.10)):patch(oval(x,z,rx,rz),0xff5fb8,'w',A,A,A)
+    for q in(-1,1):
+        patch(oval(q*.15,.12,.085,.135),INK,'w',A,A,A);patch(oval(q*.15+.03,.17,.028,.04),0xffffff,'w',A,A,A,.024);patch(oval(q*.31,-.06,.065,.042),0xff9ad0,'w',A,A,A)
+    patch([(math.cos(math.radians(a))*.21,-.09+math.sin(math.radians(a))*.20) for a in range(180,361,9)]+[(.10,-.12),(0,-.13),(-.10,-.12)],INK,'w',A,A,A);patch(oval(0,-.225,.10,.05),0xff5a6a,'w',A,A,A,.024)
+    for x,h,c,w in((-.30,.40,0x2fd6e0,.17),(-.10,.62,0xff8a3c,.18),(.11,.48,0xffd24a,.17),(.31,.34,0x7ee06a,.16)):
+        z0=math.sqrt(.58**2-x*x)-.06;box(w,.18,h,(x,.12,z0+h/2),c,'w',bev=.015)
+        for j in range(int(h/.13)):box(w*.55,.05,.05,(x,.02,z0+.12+j*.12),0xfff6c0,'w',bev=.006)
+    place('w',(0,.35,-.20),(0,-4,0),1.12)
+    def bubble(x,z,s,col,what,tail):
+        o=[]
+        for q in range(0,360,6):
+            a=math.radians(q)
+            if abs(q-(290 if tail>0 else 250))<13:
+                if q==(288 if tail>0 else 252):o.append((tail*.24,-.40))
+                continue
+            o.append((math.cos(a)*.30,math.sin(a)*.22))
+        flat([(p*s,q*s) for p,q in o],col,'b',-.02,.06,bev=.008)
+        if what=='heart':
+            h=[(16*math.sin(t)**3/17,(13*math.cos(t)-5*math.cos(2*t)-2*math.cos(3*t)-math.cos(4*t))/17) for t in [k/36*TAU for k in range(36)]];flat([(p*.13*s,q*.13*s) for p,q in h],0xff4a6a,'b',-.09,.03)
+        else:
+            for k in(-1,0,1):sph(.035*s,(k*.12*s,-.08,0),INK,'b',seg=14,ring=10)
+        place('b',(x,-.1,z),(0,0,0),1)
+    bubble(-.70,.72,1.15,0xffffff,'heart',1);bubble(.76,.62,1.0,0xffffff,'dots',-1)
+    gloss(0);put_glove('peace',(-.62,-.45,-.52),(0,-16,0),2.5,sag=.06,end=(-1.25,None,-1.5),arm=0x2f9fd8)
+    put_glove('thumbs_up',(.66,-.45,-.50),(0,14,0),2.5,sag=.06,end=(1.3,None,-1.5),arm=0xe2503a)
+    put_glove('open',(.02,-.75,-.72),(0,0,0),2.5,sag=.02,end=(.05,None,-1.6),arm=0x4fae5a)
 def lines(L,col=0xffffff,w=.05):
     for (x0,z0,x1,z1) in L:
         d=Vector((x1-x0,z1-z0));p=Vector((-d.y,d.x)).normalized()*w;flat([(x0+p.x,z0+p.y),(x1,z1),(x0-p.x,z0-p.y)],col,'done',.6,.02)
@@ -260,4 +289,4 @@ def scout():
     for x,z,sx,sz in((-.22,.22,.30,.18),(.25,-.10,.24,.26),(-.15,-.34,.22,.12)):sph(1,(x,-math.sqrt(max(0,.62**2-x*x-z*z))+.07,z),0x8fe07a,'done',sc=(sx,.09,sz),seg=24,ring=16)
     torus(.92,.055,(0,0,0),GOLD,'q',n=72);place('q',(0,0,0),(-18,20,0));rod((.10,-.15,.55),(.18,-.15,1.15),.03,DARK,'done');flat([(.18,1.14),(.66,1.02),(.50,.90),(.64,.74),(.15,.80)],RED,'done',-.18,.03)
     for x,z,r in((-.86,.78,.17),(.92,-.72,.14)):flat(star(4,r,r*.33,x,z),0xffffff,'done',.3,.03)
-globals()[WHICH]();render(OUT,PX,half={"manager":1.42,"roleplayer":1.42,"killer":1.44,"automator":1.32,"builder":1.32}.get(WHICH,1.28))
+globals()[WHICH]();render(OUT,PX,half={"manager":1.42,"roleplayer":1.42,"killer":1.44,"automator":1.32,"builder":1.32,"community":1.40}.get(WHICH,1.28))

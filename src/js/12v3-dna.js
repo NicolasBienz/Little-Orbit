@@ -61,6 +61,7 @@ function dnaTipHTML(){if(fp.hs||fp.inRocket||fp.dive||fp.sit||dlg)return'';aimCe
 {const f0=updateBpTip0;updateBpTip0=function(el){const h=dnaTipHTML();if(h){if(dnaTip!==h||!el.querySelector('.dna,kbd')){el.innerHTML=h;dnaTip=h;}el.classList.add('on','dnaT');return;}dnaTip='';el.classList.remove('dnaT');return f0(el);};}
 {const f0=updateBpTip;updateBpTip=function(dt){if(!fp&&seedRing)seedRing.visible=false;return f0(dt);};}
 /* ---- the Lab ---- */
+loadModel('m_lab','m_lab.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(!o.isMesh)return;o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();const p=o.userData.pivot;if(p)o.geometry.translate(-p[0],-p[1],-p[2]);});});
 {const it={id:'dnalab',name:'The Lab',cat:'farm',th:'earth',price:500,make(){const g=new THREE.Group(),P=machineModel('m_lab',g);let a=0,l=0,b=0;g.userData.anim=t=>{const dt=Math.min(.1,Math.max(0,t-l));l=t;const w=t<LAB.till?1:0;b+=(w-b)*Math.min(1,dt*4);a+=dt*(.7+9*b);
     machSpin(P.Helix,a);machSpin(P.Gear,a*.8);machSpin(P.SeedA,t*.9);machSpin(P.SeedB,-t*.9);for(const[X,k]of[[P.SeedA,0],[P.SeedB,2]])machSlide(X,.03*Math.sin(t*2+k)*(1+2*b));machGlow(P.Glow,.85+.15*Math.sin(t*3)+b*.7*Math.abs(Math.sin(t*14)));};return g;}};ITEMS.push(it);ITEM_BY[it.id]=it;}
 var LAB={a:null,b:null,res:null,till:0};
