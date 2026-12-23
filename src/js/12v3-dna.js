@@ -5,7 +5,7 @@
    to the bag by seedReg. Click with a seed in hand plants it (seedSpot, seedPlant). Taken away in build mode a crop goes to storage with its DNA (state.stDna).
    The Lab ('dnalab', E: labOpen): two seeds become one with 4 random values of each (it's the first one's kind; both are used up), or copy a seed for ₵100. */
 const DNA_G=['F','D','C-','C+','B-','B+','A-','A+','S+'],DNA_ODDS=[14,18,19,17,13,9,6,3,1],LAB_COPY=100;
-var SEED_T={wheat:['Wheat','#e8b93c'],sunflower:['Sunflower','#f59a1c'],carrot:['Carrot','#f0702a'],corn:['Corn','#7cc04a'],pumpkin:['Pumpkin','#d9582b'],apple:['Apple tree','#d8323a']};
+var SEED_T={wheat:['Wheat','#e8b93c'],sunflower:['Sunflower','#f59a1c'],carrot:['Carrot','#f0702a'],corn:['Corn','#7cc04a'],pumpkin:['Pumpkin','#d9582b'],potato:['Potato','#b98a4e'],strawberry:['Strawberry','#f0405a'],tomato:['Tomato','#e8452c'],pepper:['Pepper','#c9202a'],lettuce:['Lettuce','#a4d65e'],onion:['Onion','#a8386e'],apple:['Apple tree','#d8323a'],banana:['Banana tree','#ffd83a'],cocoa:['Cocoa tree','#8a4a26']};
 const dnaSort=s=>[...s].sort((a,b)=>b-a).join(''),dnaSum=s=>{let n=0;for(const c of s)n+=+c;return n;},dnaOk=s=>typeof s==='string'&&/^[0-8]{8}$/.test(s);
 function dnaRoll(){let s='';for(let i=0;i<8;i++){let r=Math.random()*100,k=0;while(k<8&&(r-=DNA_ODDS[k])>=0)k++;s+=k;}return dnaSort(s);}
 function dnaOf(rec){if(!dnaOk(rec.dna))rec.dna=dnaRoll();return rec.dna;}
@@ -41,7 +41,7 @@ function seedSpot(type){const f0=ray.far;ray.far=5.5;try{if(!dnaMine())return{ok
   const h=ray.intersectObject(planet,false)[0];if(!h)return null;const d=h.point.clone().normalize(),f=fFor(d),ok=freeOk(d,radOf(type));
   return{ok,why:waterDist(d)<radOf(type)*.6?'Too wet to plant here':'Too close to something else',rec:{type,p:d.toArray(),f:f.toArray()},put:o=>freeFrame(o,d,f,.06)};}finally{ray.far=f0;}}
 function seedPlant(k){const s=seedOf(k);if(!s||!s.n)return;const S=seedSpot(s.type);if(!S)return toast('Aim at the ground in front of you to plant it');if(!S.ok)return toast(S.why);
-  const rec={...S.rec,t0:Date.now(),dna:s.dna};if(s.type==='apple')rec.yt=1;const key=rec.lot?itemKeyFor(rec):'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  const rec={...S.rec,t0:Date.now(),dna:s.dna};if(cropTree(s.type))rec.yt=1;const key=rec.lot?itemKeyFor(rec):'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
   dnaNoUndo();state.items[key]=rec;addObj('items',key,rec);seedAdd(k,-1);commit();saveProfile();renderInv();hotSig='';renderHot();spearThrust=.35;sample('impact-light-soft',{rate:1.1,g:.45});sample('foley-fabric-slide',{at:.05,rate:1.3,g:.35,dur:.3});}
 {const f0=fpInteract;fpInteract=function(how){if(fp&&!dlg&&!fp.hs&&!fp.inRocket&&!fp.dive&&!fp.sit&&!fp.board&&!NEED.trip&&!VIT.down&&!(PET&&PET.carry)&&(how==='key'||how==='click')){const hk=heldItem();if(how==='key'||isSeed(hk)){aimCenter();const x=labCropAt();
     if(x&&how==='key'&&x.rec.type==='dnalab'){labOpen();return;}
