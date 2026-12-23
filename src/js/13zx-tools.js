@@ -126,7 +126,7 @@ vec3 tkCol(vec3 N,vec3 V){int m=int(vTm.x+.5);vec2 u=vTu;vec3 w=vTp,c=pow(vTc.rg
    vec2 h=fract(vec2(q.x+q.y,q.x-q.y)*4.2)-.5;vec3 bo=mix(nv,cr,step(max(abs(h.x),abs(h.y)),.20));bo=mix(bo,a,step(max(abs(h.x),abs(h.y)),.10));c=mix(fl,bo,z);c=mix(c,gold,step(abs(bd-.155),.012)+step(abs(bd-.028),.012));c*=.82+.22*tn(vec3(u*150.,3.))+.10*sin(u.x*700.)*fine;tRo=.97;}
  else if(m==19){float r=length(u);float a=tn(vec3(u*3.,t*9.));c*=1.22;c*=.70+.36*smoothstep(-.4,.7,sin(r*21.+a*5.));c*=1.-.45*smoothstep(.035,.0,abs(fract(atan(u.y,u.x)*.95+a*.3)-.5)*r)*step(.12,r)*step(.55,tn(vec3(floor(atan(u.y,u.x)*.95+a*.3)*7.,t,1.)));c*=mix(1.,.6,smoothstep(.86,1.,r));tRo=.8;}
  else if(m==20){vec2 q=u;float l=step(.5,fract(q.y*9.))*step(th1(vec3(floor(q.y*9.),3.,t)),.8)*step(q.x,.25+.6*th1(vec3(floor(q.y*9.),1.,t)))*step(.08,q.x);tEm=c*(.35+.9*l)*(.92+.08*sin(uGT*9.+q.y*40.));c*=.1;tRo=.15;}
- else if(m==21){float b=smoothstep(.63,.70,tn(vec3(w.x*95.,w.y*95.-uGT*.8,w.z*95.)));tEm=c*(.30+.35*fr+.45*b)*(.9+.1*sin(uGT*2.+w.y*40.));c*=.75+.35*n;tRo=.12;tEn=.2;}
+ else if(m==21){float b=smoothstep(.74,.80,tn(vec3(w.x*170.,w.y*170.-uGT*1.6,w.z*170.)))+.35*smoothstep(.35,.75,tn(vec3(w.x*38.,w.y*22.-uGT*.25,w.z*38.)));tEm=c*(.26+.30*fr+.40*b)*(.9+.1*sin(uGT*2.+w.y*40.));c*=.75+.35*n;tRo=.12;tEn=.2;}
  else if(m==22){float s=smoothstep(.60,.70,tn(w*vec3(16.,16.,16.)+3.));c*=.80+.36*tf(w*20.);c=mix(c,c*2.1+vec3(.05,.10,.12),s*k);tEm=c*fr*fr*.25;tRo=.34;}
  else if(m==23){float a=abs(sin(u.x*620.))*abs(sin(u.y*620.));c*=mix(.94,.80+.26*a,fine);c*=.94+.12*n;tRo=.96;}
  else if(m==24){float a=smoothstep(.35,.6,tn(w*130.));c*=mix(.52,1.1,a)*(.85+.3*n);tRo=.85;}
