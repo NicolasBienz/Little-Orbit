@@ -9,7 +9,7 @@
      skillspend/<their id>.b {r,s,t,on} (next to the skill totals of 12zs: those paths are the ones everyone may read and only you may write), and adds up what they read;
      who gets it to 60 minutes writes skilltotals/berg {n,at}. Without an account it's all in this browser (STORE 'neon-orbit-berg-v1').
    - Everything you see follows from the clock and S.at: bergPhase(now) → {up 'ice'|'deck', a turned by (0..π), t seconds since the turn began, on: turning}.
-   - The drill itself is 12f2's; this file only touches it through bergDrillOn / bergDrillOff. Test: bergDev(minutes), bergDev('flip'), bergDev('back'). ---------- */
+   - The drill itself is 12f2's; this file only touches it through bergDrillOn / bergDrillOff (drillHoldStart, drillHoldEnd). Test: bergDev(minutes), bergDev('flip'), bergDev('back'). ---------- */
 var BG_NEED=3600,BG_PARTY=1800,BG_KEY='neon-orbit-berg-v1',BG_LAKE=29,BG_ICE=-.55,BG_DECK=-2.60,BG_TR=2.4,BG_RO=2.9,BG_END=9,BG_BPM=124,BG_LOOP=32*4*60/124;
 var BERG={f:null,for:null,S:null,oth:{},g:null,G:null,D:null,dr:null,cr:0,glow:0,seen:null,dance:false,unsub:[],t:0};
 const _bgA=new V3(),_bgB=new V3(),_bgC=new V3(),_bgM=new THREE.Matrix4(),_bgQ=new THREE.Quaternion(),bgE=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},bgS=(a,b,x)=>bgE((x-a)/(b-a));

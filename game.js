@@ -12865,7 +12865,7 @@ function storeKeepLot(st,old,id){const L=old.lots[id],c=new V3(...L.c).normalize
      skillspend/<their id>.b {r,s,t,on} (next to the skill totals of 12zs: those paths are the ones everyone may read and only you may write), and adds up what they read;
      who gets it to 60 minutes writes skilltotals/berg {n,at}. Without an account it's all in this browser (STORE 'neon-orbit-berg-v1').
    - Everything you see follows from the clock and S.at: bergPhase(now) → {up 'ice'|'deck', a turned by (0..π), t seconds since the turn began, on: turning}.
-   - The drill itself is 12f2's; this file only touches it through bergDrillOn / bergDrillOff. Test: bergDev(minutes), bergDev('flip'), bergDev('back'). ---------- */
+   - The drill itself is 12f2's; this file only touches it through bergDrillOn / bergDrillOff (drillHoldStart, drillHoldEnd). Test: bergDev(minutes), bergDev('flip'), bergDev('back'). ---------- */
 var BG_NEED=3600,BG_PARTY=1800,BG_KEY='neon-orbit-berg-v1',BG_LAKE=29,BG_ICE=-.55,BG_DECK=-2.60,BG_TR=2.4,BG_RO=2.9,BG_END=9,BG_BPM=124,BG_LOOP=32*4*60/124;
 var BERG={f:null,for:null,S:null,oth:{},g:null,G:null,D:null,dr:null,cr:0,glow:0,seen:null,dance:false,unsub:[],t:0};
 const _bgA=new V3(),_bgB=new V3(),_bgC=new V3(),_bgM=new THREE.Matrix4(),_bgQ=new THREE.Quaternion(),bgE=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},bgS=(a,b,x)=>bgE((x-a)/(b-a));
@@ -12972,7 +12972,7 @@ function bergMats(){if(BGM)return BGM;const gr=new THREE.DataTexture(new Uint8Ar
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vO;uniform float uCr,uCg,uNi,uT,uPty;${BG_VOR}`)
      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-      /* the city's light is pink: keep the ice cold */diffuseColor.rgb*=vec3(.66,.86,1.02);
+      /* the city's light is pink: keep the ice cold */diffuseColor.rgb*=vec3(.55,.92,1.16);
       {vec3 V=normalize(vViewPosition);float fr=pow(1.-abs(dot(normalize(vNormal),V)),2.6);
        /* the city's neon along its edges and a faint cold light from inside, after dark */
        totalEmissiveRadiance+=(mix(vec3(.10,.55,.75),vec3(.60,.12,.55),smoothstep(-4.,4.,vO.x+vO.z*.4))*fr*.26+diffuseColor.rgb*vec3(.10,.16,.22)*.9)*uNi;
@@ -13059,7 +13059,7 @@ function bergBoard(V,P){const x=V.quay.cv.getContext('2d'),W=1024,H=288,s=bergSu
 /* ---- all of it ---- */
 function bergBuild(F){const M=bergMats(),g=new THREE.Group(),V={g,F,quay:null,lamps:[],L:[]};g.name='iceberg';g.matrixAutoUpdate=true;
   const base=new THREE.Group();base.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.ex,F.c,F.ez));base.position.copy(F.c).multiplyScalar(R);g.add(base);V.base=base;const body=new THREE.Group();base.add(body);V.body=body;
-  const geos=[];MODEL.iceberg.traverse(o=>{if(!o.isMesh)return;const m=new THREE.Mesh(o.geometry,M.ice);m.castShadow=m.receiveShadow=true;body.add(m);geos.push(o.geometry);const ig=new THREE.BufferGeometry();ig.setAttribute('position',o.geometry.attributes.position);if(o.geometry.index)ig.setIndex(o.geometry.index);smoothSeamNormals(ig);const ink=machMats().ink.clone();ink.uniforms.uW.value=/snow/i.test(o.name)?.018:.028;const k=new THREE.Mesh(ig,ink);k.userData.ink=1;k.raycast=()=>{};body.add(k);});
+  const geos=[];MODEL.iceberg.traverse(o=>{if(!o.isMesh)return;const m=new THREE.Mesh(o.geometry,M.ice);m.castShadow=m.receiveShadow=true;body.add(m);geos.push(o.geometry);const ig=new THREE.BufferGeometry();ig.setAttribute('position',o.geometry.attributes.position);if(o.geometry.index)ig.setIndex(o.geometry.index);smoothSeamNormals(ig);const ink=machMats().ink.clone();ink.uniforms.uW.value=/snow/i.test(o.name)?.016:.013;const k=new THREE.Mesh(ig,ink);k.userData.ink=1;k.raycast=()=>{};body.add(k);});
   /* the party, upside down underneath */
   const deck=new THREE.Group();deck.rotation.x=Math.PI;deck.position.y=-3;body.add(deck);V.deck=deck;const P=V.P=machineModel('bergdeck',deck);const solid=[];for(const n in P){if(/^(Rim|Booth|Spk\d|Leg)$/.test(n))solid.push(P[n].w.children[0].geometry);}
   BERG.G={T:bergRaster(geos,true),B:bergRaster(geos,false),D:bergRaster(solid,true)};
@@ -13093,7 +13093,7 @@ function bergShow(dt,t){const V=BGV,P=BERG.P,M=BGM,q=BERG.pose,S=bergLoad();BG_T
   if(V.deck.visible){for(const n in D)if(n!=='Rim')sh(D[n],/^(Booth)$/.test(n)?k2:k1);
    const bt=bergBeat(),f=bt%1,kick=Math.exp(-f*5)*up,bar=Math.floor(bt/4)%32,brk=(bar===15||bar===31)&&bt%4>=2;for(let i=0;i<4;i++)if(D['Woof'+i])D['Woof'+i].w.position.addScaledVector(_bgA.copy(D['Woof'+i].p).setY(D['Woof'+i].p.y*k1).sub(D['Woof'+i].w.position),1).addScaledVector(D['Woof'+i].ax,(brk?0:kick)*.085);
    if(D.Glow)D.Glow.mt.color.setScalar(up*(1.1+1.5*kick)+.10);for(let i=0;i<4;i++)if(D['Spk'+i]){const s=1+.012*kick;D['Spk'+i].w.scale.set(1,Math.max(.02,k1)*s,1);}
-   if(D.Ball)D.Ball.w.rotation.y=t*.6;M.FU.uBt.value=bt;M.FU.uOn.value=P.to==='deck'&&S.n?bgS(0,1,(P.t-T0+.2)/1.6)*bgS(.5,3,P.left):0;M.FU.uB.value=.62+.38*night;V.floor.visible=true;M.floor.uniforms=M.FU;
+   if(D.Ball)D.Ball.w.rotation.y=t*.6;M.FU.uBt.value=bt;M.FU.uOn.value=P.to==='deck'&&S.n?bgS(0,1,(P.t-T0+.2)/1.6)*bgS(.5,3,P.left):0;M.FU.uB.value=.85-.45*night;V.floor.visible=true;M.floor.uniforms=M.FU;
    /* moving heads: together, crossing, sweeping, up into the sky; the colours change with the bars */
    const mo=Math.floor(bt/16)%4,hx=['#ff2f9a','#22d8ff','#ffc21f','#9a4bff','#38ff8a','#ff5a2a'],g=.55+.45*night;V.lamps.forEach((L,i)=>{const a=bt*Math.PI/8,p=L.p;let tx,tz,ty=0;if(mo===0){tx=2.6*Math.sin(a+i*.8);tz=2.6*Math.cos(a*1.5+i*.8);}else if(mo===1){tx=-p.x*.5*Math.sin(a*2);tz=-p.z*.5*Math.sin(a*2);}else if(mo===2){tx=4*Math.sin(a*2);tz=4*Math.cos(a+i*.4);}else{const w=a+i*Math.PI/4;tx=p.x+7*Math.sin(w);tz=p.z+7*Math.cos(w);ty=9;}
      _bgB.set(tx-p.x,ty-p.y,tz-p.z).normalize();_bgQ.setFromUnitVectors(_bgC.set(0,-1,0),_bgB);L.w.quaternion.slerp(_bgQ,Math.min(1,dt*5));const on=k1>.9?(brk?(Math.floor(bt*4)%2):(.55+.45*kick)):0;L.m.uniforms.uC.value.set(hx[(Math.floor(bt/8)+i)%6]);L.m.uniforms.uK.value=on*g*1.0;L.b.visible=on>.01;L.ln.color.copy(L.m.uniforms.uC.value).multiplyScalar(on*4+.05);});
@@ -13113,18 +13113,18 @@ function bergShow(dt,t){const V=BGV,P=BERG.P,M=BGM,q=BERG.pose,S=bergLoad();BG_T
    you're pushed clear. BERG.dance: dancing on the floor. The tune (sounds/music-berg.mp3, tools/music/berg_swing.py) runs on the same clock as the lights. ---------- */
 var BG_LAUNCH=2.28,BG_FLY=3.32,BG_LEAD=.3,BGMUS={src:null,g:null,lp:null},BGTR={round:null,ev:{}};
 const bgTime=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
-/* ---- the drill: the only place that touches 12f2. Its own long run (drillHoldStart/drillHoldEnd) if it has one, else its short one kept going ---- */
-function bergDrillOn(p){if(typeof drillHoldStart==='function')drillHoldStart({p,tint:0xbfeeff,tick(){}});else{DRILL.on={t:0,air:true};drillSound(true);}}
-function bergDrillKeep(dt){if(typeof drillHoldStart==='function')return;if(!DRILL.on||!DRILL.on.air)DRILL.on={t:.4,air:true};DRILL.on.t=Math.min(DRILL.on.t,.55-dt);const S=DRILL.snd;if(S)S.ng.gain.setTargetAtTime(.11,S.A.currentTime,.05);const vm=drillVM();if(vm.visible)vm.rotation.z=(Math.random()-.5)*.03;}
-function bergDrillOff(){if(typeof drillHoldEnd==='function')drillHoldEnd();else{if(DRILL.on&&DRILL.on.air)DRILL.on=null;drillSound(false);}}
+/* ---- the drill: the only place that touches 12f2. Its long run (it can end by itself: a panel, a step, a jump) ---- */
+function bergDrillOn(p){return drillHoldStart({p,tint:'#cfeeff',end(){if(BERG.dr)bergStop();}});}
+function bergDrillOff(){if(DRILL.hold)drillHoldEnd();}
 function bergCanDrill(){const P=BERG.P;return!!P&&P.up==='ice'&&!P.on&&!(P.t<0)&&!BERG.fl&&BERG.g&&fp&&!fp.swim&&!fp.sit&&!fp.board&&!fp.jy&&bergOn(.5);}
 /* the spot the bit goes in: a step in front of you, on the ice */
-function bergSpot(){const d=_bgB.copy(fp.p).applyAxisAngle(_bgC.crossVectors(fp.p,fp.f).normalize(),.72/R).normalize().clone(),q=bergXZ(d),t=q&&bergTopH(q,'ice');const y=t&&t[0]<fp.y+.7&&t[0]>fp.y-1?t[0]:fp.y;return{d,p:d.clone().multiplyScalar(R+y),q};}
-function bergStart(hold){if(BERG.dr||!bergCanDrill())return false;const s=bergSpot(),S=bergLoad();if(S.mine.r!==S.n)S.mine={r:S.n,s:0};BERG.dr={hold,at:fp.p.clone(),spot:s,last:performance.now(),t:0,sv:0};bergDrillOn(s.p);bergHole(s);bergPush(true);return true;}
+const bgStep=m=>_bgB.copy(fp.p).applyAxisAngle(_bgC.crossVectors(fp.p,fp.f).normalize(),m/R).normalize().clone();
+function bergSpot(){const d=bgStep(.72),q=bergXZ(d),t=q&&bergTopH(q,'ice');const y=t&&t[0]<fp.y+.7&&t[0]>fp.y-1?t[0]:fp.y;return{d,p:d.clone().multiplyScalar(R+y),q};}
+function bergStart(hold){if(BERG.dr||!bergCanDrill())return false;const s=bergSpot(),S=bergLoad();if(!bergDrillOn(s.p))return false;if(S.mine.r!==S.n)S.mine={r:S.n,s:0};BERG.dr={hold,at:fp.p.clone(),spot:s,last:performance.now(),t:0,sv:0};bergHole(s);bergPush(true);return true;}
 function bergStop(){if(!BERG.dr)return;BERG.dr=null;bergDrillOff();bergSave();bergPush(true);}
 function bergDrillTick(dt){const D=BERG.dr;if(!D)return;const now=performance.now(),S=bergLoad();
-  if(!bergCanDrill()||heldItem()!=='drill'||fp.p.distanceTo(D.at)*R>.8||dlg||!$('menuWrap').hidden||(D.hold&&mousePanel())||VIT.down||NEED.trip){bergStop();return;}
-  const s=Math.min(1,(now-D.last)/1000);D.last=now;D.t+=dt;D.sv+=s;S.mine.s=Math.min(BG_NEED,S.mine.s+s);bergDrillKeep(dt);if(D.sv>5){D.sv=0;bergSave();}bergPush();
+  if(!bergCanDrill()||heldItem()!=='drill'||fp.p.distanceTo(D.at)*R>1.4||!DRILL.hold||dlg||!$('menuWrap').hidden||(D.hold&&mousePanel())||VIT.down||NEED.trip){bergStop();return;}
+  const s=Math.min(1,(now-D.last)/1000);D.last=now;D.t+=dt;D.sv+=s;S.mine.s=Math.min(BG_NEED,S.mine.s+s);if(D.sv>5){D.sv=0;bergSave();}bergPush();
   if(D.t>.3&&Math.random()<dt*26)bergBurst(D.spot.p,1+(Math.random()*2|0),3.4,1.5,.055,BG_CHIP,.12);if(D.t>.3&&Math.random()<dt*5)bergBurst(D.spot.p,1,1.2,.5,.15,['#ffffff','#eaf8ff'],.2);}
 addEventListener('pointerup',e=>{if(e.button===0&&BERG.dr&&BERG.dr.hold)bergStop();});addEventListener('blur',()=>{if(BERG.dr&&BERG.dr.hold)bergStop();});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&BERG.dr&&BERG.dr.hold)bergStop();});
 /* the holes stay in the ice until it turns */
@@ -13144,7 +13144,7 @@ function bergFlyTick(dt){const F=BERG.fl,P=BERG.P;if(!F)return;const T1=BG_LAUNC
   if(u>=1){BERG.fl=null;BERG.sq=1;fp.y=y1;fp.jy=0;fp.up=null;F.done=1;try{sample('impact-heavy-soft',{g:.9});sample('impact-medium-soft',{g:.6,at:.09,rate:1.2});}catch(e){}bergBurst(d.clone().multiplyScalar(R+y1),26,2.6,3.4,.14,['#ffffff','#e4f6ff'],.3);fp.shake=0;BERG.camOut={t:0,p:camera.position.clone(),q:camera.quaternion.clone()};}}
 /* the view: from the side, far enough back to see him against the city and the ice turning under him; through his own eyes one slow somersault */
 {const u0=updateCamera;updateCamera=function(dt){const F=BERG.fl;if(F&&fp&&!flight&&!fp.inRocket){bergFlyTick(dt);const u=F.u,U=fp.p.clone(),me=U.clone().multiplyScalar(R+fp.y+.9);if(BERG.fl||F.done){F.k=Math.min(1,F.k+dt*2.2);
-      if(fp.tp){const B=BERG.f,side=F.side||(F.side=(()=>{const q=bergXZ(fp.p);const v=B.ez.clone().multiplyScalar(.75).addScaledVector(B.ex,(q&&q.x>0?1:-1)*.65).normalize();return v;})()),mid=B.c.clone().multiplyScalar(R+2.2),pk=Math.sin(Math.PI*u),want=mid.clone().addScaledVector(side,15+7*pk).addScaledVector(B.c,2.8+fp.y*.52);if(!F.cam){F.cam=camera.position.clone();F.look=me.clone();}F.cam.lerp(want,1-Math.exp(-dt*3.4));F.look.lerp(me.clone().lerp(mid,.30*pk),1-Math.exp(-dt*9));camera.position.copy(F.cam);camera.up.copy(B.c);camera.lookAt(F.look);}
+      if(fp.tp){const B=BERG.f,side=F.side||(F.side=(()=>{const q=bergXZ(fp.p);const v=B.ez.clone().multiplyScalar(.75).addScaledVector(B.ex,(q&&q.x>0?1:-1)*.65).normalize();return v;})()),mid=B.c.clone().multiplyScalar(R+2.2),pk=Math.sin(Math.PI*u),want=mid.clone().addScaledVector(side,10.5-2.5*pk).addScaledVector(B.c,2.4+fp.y*.80);if(!F.cam){F.cam=camera.position.clone();F.look=me.clone();}F.cam.lerp(want,1-Math.exp(-dt*3.4));F.look.lerp(me.clone().lerp(mid,.05*pk),1-Math.exp(-dt*13));camera.position.copy(F.cam);camera.up.copy(B.c);camera.lookAt(F.look);}
       else{const rt=new V3().crossVectors(fp.f,U).normalize(),a=-Math.PI*2*bgE((u-.12)/.62),base=F.pitch*(1-bgS(0,.15,u))-.95*bgS(.55,.8,u)*(1-bgS(.90,1,u)),lk=fp.f.clone().applyAxisAngle(rt,base+a),up=U.clone().applyAxisAngle(rt,base+a);camera.position.copy(U).multiplyScalar(R+fp.y+1.6);camera.up.copy(up);camera.lookAt(camera.position.clone().add(lk));if(F.done){fp.pitch=-.12;}}
       camSky(fp.p.clone().multiplyScalar(R),fp.p);}return;}
     u0(dt);if(!fp||!BERG.f)return;
@@ -13153,7 +13153,8 @@ function bergFlyTick(dt){const F=BERG.fl,P=BERG.P;if(!F)return;const T1=BG_LAUNC
     if(BERG.dance&&!fp.tp)camera.position.addScaledVector(fp.p,-.07*Math.abs(Math.cos(bergBeat()*Math.PI)));};}
 {const a0=avatarUpdate;avatarUpdate=function(dt){a0(dt);const F=BERG.fl;if(F&&fp&&avatar.visible){/* over and over about his middle, feet down again in time */const u=F.u||0,S=LITTLE.S,mid=avatar.position.clone().addScaledVector(fp.p,.5*S),q=avatar.quaternion.clone(),k=u*u*(3-2*u);q.multiply(_bgQ.setFromAxisAngle(_bgA.set(1,0,0),Math.PI*6*bgE(u/.93))).multiply(_bgQ.setFromAxisAngle(_bgA.set(0,1,0),Math.PI*4*k)).multiply(_bgQ.setFromAxisAngle(_bgA.set(0,0,1),.5*Math.sin(u*9)*(1-bgS(.8,.95,u))));avatar.quaternion.copy(q);avatar.position.copy(mid).addScaledVector(_bgB.set(0,1,0).applyQuaternion(q),-.5*S);}
     if(BERG.sq>0)BERG.sq=Math.max(0,BERG.sq-dt*1.9);};}
-{const s0=fpStep;fpStep=function(dt,fw,st){if(BERG.fl)return;if((fw||st)&&BERG.dance)BERG.dance=false;return s0(dt,fw,st);};}
+{const s0=fpStep;fpStep=function(dt,fw,st){if(BERG.fl)return;if((fw||st)&&BERG.dance)BERG.dance=false;s0(dt,fw,st);
+  /* swimming up against its low edge: you haul yourself out (or press Space) */if(BERG.f&&fw>0&&fp.y<-.75&&fp.y>-2.05&&(fp.swim||!fp.jy)&&bergStill()){let ok=false;const n=bergXZ(fp.p);if(n&&n.r<13)for(let m=.4;m<1.9&&!ok;m+=.3){const q=bergXZ(bgStep(m)),h=q.r<11.6&&bergTopH(q,BERG.P.up);if(h&&h[0]>-.5){if(h[0]<.85)ok=true;else break;}}BERG.haul=ok?(BERG.haul||0)+dt:0;if(BERG.haul>.35){BERG.haul=-.9;fp.vy=8;fp.y=Math.max(fp.y,-1.5);sfx('splashOut');}}};}
 /* his body: star shapes and kicking in the air, a deep squash when he lands, and the dance */
 {const z0=zenSt;zenSt=function(st){const r=z0(st);if(!BERG.f||!fp)return r;const F=BERG.fl;if(F){const u=F.u||0,f=u*30,k=1-bgS(.82,.95,u);r.speed=0;r.air=false;r.swim=false;r.dv={pi:-1.9*k+.25*Math.sin(f)*k,pid:1.1*Math.sin(f)*k,ab:.75*k+.1,el:.35,kick:.35*Math.sin(f*.7)*k-.25*(1-k),flut:.8*Math.sin(f)*k,spread:.16*k,ub:[.25*Math.sin(f*.5)*k,.3*Math.sin(f*.8)*k,0],yaw:.4*Math.sin(f*.6)*k,pit:.3*k,sy:1+.16*bgS(0,.05,u)*(1-bgS(.05,.25,u)),an:.5};}
     else if(BERG.sq>0){const k=BERG.sq,w=k*k*Math.cos((1-k)*13);r.speed=0;r.dv={pi:-.9*k,ab:.7*k,el:.6*k,kick:.35*Math.max(0,w),ub:[.35*Math.max(0,w),0,0],pit:-.2*k,sy:1-.42*w,an:0};}
@@ -13169,7 +13170,7 @@ function bergMoves(b){const n=Math.floor(b/8)%5,f=b*Math.PI,dn=Math.abs(Math.cos
 function bergReach(){if(!BERG.f||!fp||fp.swim||BERG.fl||!bergOn(.6))return null;const P=BERG.P;if(P.on||P.t<0&&bergLoad().n)return null;if(P.up==='deck'){const q=bergXZ(fp.p);if(Math.abs(q.x)<5.7&&Math.abs(q.z)<5.7&&P.left>4)return{t:'The dance floor',s:BERG.dance?'stop dancing':'dance',do(){BERG.dance=!BERG.dance;}};return null;}
   if(BERG.dr)return{t:'Drilling the iceberg',s:BERG.dr.hold?'':'stop',do(){bergStop();}};if(fp.jy)return null;if(heldItem()==='drill')return{t:'The iceberg',s:'drill (or hold the left button)',do(){bergStart(false);}};
   if((profile.res.drill||0)>0)return{t:'The iceberg',s:'take out the drill',do(){if(!profile.hot.includes('drill')){let i=profile.hot.findIndex(k=>!k);if(i<0)i=5;profile.hot[i]='drill';hotSync();bagSync();hotSig='';renderHot();}if(heldItem()!=='drill')hotUse('drill');}};return{t:'The iceberg',s:'',note:'A drill would crack this'};}
-{const f0=fpInteract;fpInteract=function(how){if(BERG.f&&fp&&!dlg){if(BERG.fl)return;if(how==='click'&&heldItem()==='drill'&&!mousePanel()){if(BERG.dr){if(!BERG.dr.hold)bergStop();return;}if(bergStart(document.pointerLockElement===canvas))return;}else if(how==='key'){const q=bergReach();if(q&&q.do){q.do();return;}}}return f0(how);};
+{const f0=fpInteract;fpInteract=function(how){if(BERG.f&&fp&&!dlg){if(BERG.fl)return;if(how==='click'&&heldItem()==='drill'&&!mousePanel()){if(BERG.dr){if(!BERG.dr.hold)bergStop();return;}if(bergStart(document.pointerLockElement===canvas))return;}else if(how!=='click'){const q=bergReach();if(q&&q.do){q.do();return;}}}return f0(how);};
  const u0=updateBpTip0;updateBpTip0=function(el){const q=BERG.f?bergReach():null;if(q){el.innerHTML=`<b>${q.t}</b>${q.s?`<div class="keys"><span><kbd>E</kbd>${q.s}</span></div>`:q.note?`<div class="keys"><span>${q.note}</span></div>`:''}`;el.classList.add('on');return;}return u0(el);};}
 /* ---- noises and the tune ---- */
 function bergSnd(n,o={},far=95){try{if(!BERG.f)return;const k=hearK(BERG.f.c.clone().multiplyScalar(R+1),far);if(k<.01)return;sample(n,{...o,g:(o.g||1)*Math.min(1,k*1.15)});}catch(e){}}

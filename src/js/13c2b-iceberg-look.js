@@ -12,7 +12,7 @@ function bergMats(){if(BGM)return BGM;const gr=new THREE.DataTexture(new Uint8Ar
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vO;uniform float uCr,uCg,uNi,uT,uPty;${BG_VOR}`)
      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-      /* the city's light is pink: keep the ice cold */diffuseColor.rgb*=vec3(.66,.86,1.02);
+      /* the city's light is pink: keep the ice cold */diffuseColor.rgb*=vec3(.55,.92,1.16);
       {vec3 V=normalize(vViewPosition);float fr=pow(1.-abs(dot(normalize(vNormal),V)),2.6);
        /* the city's neon along its edges and a faint cold light from inside, after dark */
        totalEmissiveRadiance+=(mix(vec3(.10,.55,.75),vec3(.60,.12,.55),smoothstep(-4.,4.,vO.x+vO.z*.4))*fr*.26+diffuseColor.rgb*vec3(.10,.16,.22)*.9)*uNi;
@@ -99,7 +99,7 @@ function bergBoard(V,P){const x=V.quay.cv.getContext('2d'),W=1024,H=288,s=bergSu
 /* ---- all of it ---- */
 function bergBuild(F){const M=bergMats(),g=new THREE.Group(),V={g,F,quay:null,lamps:[],L:[]};g.name='iceberg';g.matrixAutoUpdate=true;
   const base=new THREE.Group();base.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.ex,F.c,F.ez));base.position.copy(F.c).multiplyScalar(R);g.add(base);V.base=base;const body=new THREE.Group();base.add(body);V.body=body;
-  const geos=[];MODEL.iceberg.traverse(o=>{if(!o.isMesh)return;const m=new THREE.Mesh(o.geometry,M.ice);m.castShadow=m.receiveShadow=true;body.add(m);geos.push(o.geometry);const ig=new THREE.BufferGeometry();ig.setAttribute('position',o.geometry.attributes.position);if(o.geometry.index)ig.setIndex(o.geometry.index);smoothSeamNormals(ig);const ink=machMats().ink.clone();ink.uniforms.uW.value=/snow/i.test(o.name)?.018:.028;const k=new THREE.Mesh(ig,ink);k.userData.ink=1;k.raycast=()=>{};body.add(k);});
+  const geos=[];MODEL.iceberg.traverse(o=>{if(!o.isMesh)return;const m=new THREE.Mesh(o.geometry,M.ice);m.castShadow=m.receiveShadow=true;body.add(m);geos.push(o.geometry);const ig=new THREE.BufferGeometry();ig.setAttribute('position',o.geometry.attributes.position);if(o.geometry.index)ig.setIndex(o.geometry.index);smoothSeamNormals(ig);const ink=machMats().ink.clone();ink.uniforms.uW.value=/snow/i.test(o.name)?.016:.013;const k=new THREE.Mesh(ig,ink);k.userData.ink=1;k.raycast=()=>{};body.add(k);});
   /* the party, upside down underneath */
   const deck=new THREE.Group();deck.rotation.x=Math.PI;deck.position.y=-3;body.add(deck);V.deck=deck;const P=V.P=machineModel('bergdeck',deck);const solid=[];for(const n in P){if(/^(Rim|Booth|Spk\d|Leg)$/.test(n))solid.push(P[n].w.children[0].geometry);}
   BERG.G={T:bergRaster(geos,true),B:bergRaster(geos,false),D:bergRaster(solid,true)};
@@ -133,7 +133,7 @@ function bergShow(dt,t){const V=BGV,P=BERG.P,M=BGM,q=BERG.pose,S=bergLoad();BG_T
   if(V.deck.visible){for(const n in D)if(n!=='Rim')sh(D[n],/^(Booth)$/.test(n)?k2:k1);
    const bt=bergBeat(),f=bt%1,kick=Math.exp(-f*5)*up,bar=Math.floor(bt/4)%32,brk=(bar===15||bar===31)&&bt%4>=2;for(let i=0;i<4;i++)if(D['Woof'+i])D['Woof'+i].w.position.addScaledVector(_bgA.copy(D['Woof'+i].p).setY(D['Woof'+i].p.y*k1).sub(D['Woof'+i].w.position),1).addScaledVector(D['Woof'+i].ax,(brk?0:kick)*.085);
    if(D.Glow)D.Glow.mt.color.setScalar(up*(1.1+1.5*kick)+.10);for(let i=0;i<4;i++)if(D['Spk'+i]){const s=1+.012*kick;D['Spk'+i].w.scale.set(1,Math.max(.02,k1)*s,1);}
-   if(D.Ball)D.Ball.w.rotation.y=t*.6;M.FU.uBt.value=bt;M.FU.uOn.value=P.to==='deck'&&S.n?bgS(0,1,(P.t-T0+.2)/1.6)*bgS(.5,3,P.left):0;M.FU.uB.value=.62+.38*night;V.floor.visible=true;M.floor.uniforms=M.FU;
+   if(D.Ball)D.Ball.w.rotation.y=t*.6;M.FU.uBt.value=bt;M.FU.uOn.value=P.to==='deck'&&S.n?bgS(0,1,(P.t-T0+.2)/1.6)*bgS(.5,3,P.left):0;M.FU.uB.value=.85-.45*night;V.floor.visible=true;M.floor.uniforms=M.FU;
    /* moving heads: together, crossing, sweeping, up into the sky; the colours change with the bars */
    const mo=Math.floor(bt/16)%4,hx=['#ff2f9a','#22d8ff','#ffc21f','#9a4bff','#38ff8a','#ff5a2a'],g=.55+.45*night;V.lamps.forEach((L,i)=>{const a=bt*Math.PI/8,p=L.p;let tx,tz,ty=0;if(mo===0){tx=2.6*Math.sin(a+i*.8);tz=2.6*Math.cos(a*1.5+i*.8);}else if(mo===1){tx=-p.x*.5*Math.sin(a*2);tz=-p.z*.5*Math.sin(a*2);}else if(mo===2){tx=4*Math.sin(a*2);tz=4*Math.cos(a+i*.4);}else{const w=a+i*Math.PI/4;tx=p.x+7*Math.sin(w);tz=p.z+7*Math.cos(w);ty=9;}
      _bgB.set(tx-p.x,ty-p.y,tz-p.z).normalize();_bgQ.setFromUnitVectors(_bgC.set(0,-1,0),_bgB);L.w.quaternion.slerp(_bgQ,Math.min(1,dt*5));const on=k1>.9?(brk?(Math.floor(bt*4)%2):(.55+.45*kick)):0;L.m.uniforms.uC.value.set(hx[(Math.floor(bt/8)+i)%6]);L.m.uniforms.uK.value=on*g*1.0;L.b.visible=on>.01;L.ln.color.copy(L.m.uniforms.uC.value).multiplyScalar(on*4+.05);});

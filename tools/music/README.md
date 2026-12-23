@@ -20,3 +20,9 @@ Hard rock in E minor, 152 bpm, a guitar solo from start to finish, played note b
     ffmpeg -i /tmp/boss.wav -b:a 192k sounds/music-boss.mp3
 
 (The `-text` line matters: without it git changes bytes inside the WAVs.) 4 bars of intro, then a 36-bar loop; the printed LOOP times go into `BMUS_LOOP` in src/js/13l-boss-music.js.
+
+## The iceberg party
+
+`berg_swing.py OUT.wav` renders the electro-swing loop of the iceberg's dance floor (124 bpm, 32 bars) from sounds already in `sounds/`
+(`lum-notes.mp3`, `pno-*.mp3`) and drums made in the script. Needs numpy, scipy, soundfile and ffmpeg. Then
+`ffmpeg -i OUT.wav -ac 1 -ar 44100 -b:a 80k sounds/music-berg.mp3`. It has .3 s in front of and behind the loop (`BG_LEAD` in 13c2c).
