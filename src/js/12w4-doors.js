@@ -98,7 +98,7 @@ const CYL_=(r,l,n=18,r2=r)=>new THREE.CylinderGeometry(r2,r,l,n),LAT=(P,n=24)=>n
 /* ---- the kit one door is drawn with ---- */
 DK=function(def,sel,dep){const K={def,W:def.w,H:def.h,dep,F:new THREE.Group(),leaves:[],D:def.D||.044,B:null,L:finMat(sel.fin),Fr:finMat(sel.fr),M:finMat(sel.hw),G:dMat('g_'+sel.gl),sel};let sd=7;for(const c of def.id)sd=(sd*31+c.charCodeAt(0))%2147483647;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;K.rnd=rnd;
   /* put(group, shape, material, x, y, z, {rx, ry, rz, gr: grain 'v' up, 'h' across, 'z' through, 'r' run (its own), off: same offset = one piece of wood}) */
-  const put=K.put=(g,ge,m,x=0,y=0,z=0,o={})=>{const q=new THREE.Mesh(ge,m);q.position.set(x,y,z);q.rotation.set(o.rx||0,o.ry||0,o.rz||0);q.userData.gr=o.gr||'v';q.userData.off=o.off||[rnd(),rnd()];g.add(q);return q;};
+  const put=K.put=(g,ge,m,x=0,y=0,z=0,o={})=>{const q=new THREE.Mesh(ge,m);q.position.set(x,y,z);q.rotation.set(o.rx||0,o.ry||0,o.rz||0);q.userData.gr=o.gr||'v';q.userData.off=o.off||[rnd(),rnd()];if(o.us)q.userData.us=o.us;g.add(q);return q;};
   K.box=(g,w,h,d,m,x,y,z,o)=>put(g,dBox(w,h,d,o&&o.b),m,x,y,z,o);K.dBox=dBox;K.sweep=dSweep;K.rectP=rectP;K.archP=archP;/* a wall panel with an arch (its line A, from archP) cut out of its foot */K.archFill=(W,H,A,d)=>plate([[W/2,0],[W/2,H],[-W/2,H],[-W/2,0],...A.slice().reverse()],d,[],0);K.inset=inset;K.plate=plate;K.circP=circP;K.shp=shp;
   const both=K.both=fn=>{fn(1);fn(-1);};
   /* -- the frame round the opening. style: mod (flat casing), min (slim, no casing), cls (moulded casing), craft (thick head board), rust (heavy timbers), none -- */
@@ -180,6 +180,7 @@ function doorBake(root,gs=1){root.updateMatrixWorld(true);const inv=root.matrixW
     const gr=o.userData.gr,wood=o.material.map&&o.material.name.startsWith('fin_');if(o.material.userData.iso&&gr!=='u'&&gr!=='w'&&!g.userData.uvok)triUV(g,gr==='h'?0:gr==='z'?2:1,...(wood?o.userData.off:[0,0]));else if(!g.attributes.uv||(gr!=='u'&&!g.userData.uvok)){const P=g.attributes.position,N=g.attributes.normal,n=P.count,U=new Float32Array(n*2),G=gr==='h'?0:gr==='z'?2:1,[ou,ov]=wood?o.userData.off:[0,0];
       for(let i=0;i<n;i++){const p=[P.getX(i),P.getY(i),P.getZ(i)],a=Math.abs(N.getX(i)),b=Math.abs(N.getY(i)),c=Math.abs(N.getZ(i)),ax=a>b?(a>c?0:2):(b>c?1:2);let u,v;if(gr==='w'){U[i*2]=.5+(ax===0?p[2]:p[0])/2;U[i*2+1]=ax===1?.5+p[2]:p[1]/3;continue;}if(ax===G){u=p[(ax+1)%3];v=p[(ax+2)%3]*.3;}else{u=p[3-ax-G]+(ax===0?.11:N.getZ(i)<0?.23:0);v=p[G];}U[i*2]=u/.6*gs+ou;U[i*2+1]=v/1.8*gs+ov;}g.setAttribute('uv',new THREE.BufferAttribute(U,2));}
     /* finer grain for small things (12w8b) */else if(gs!==1&&wood&&!o.material.userData.iso&&gr!=='u'){const U=g.attributes.uv;for(let i=0;i<U.count;i++)U.setXY(i,U.getX(i)*gs,U.getY(i)*gs);}
+    /* a finer pattern on this one piece (us) */if(o.userData.us&&gr!=='u'){const U=g.attributes.uv,k=o.userData.us;for(let i=0;i<U.count;i++)U.setXY(i,U.getX(i)*k,U.getY(i)*k);}
     (by.get(o.material)||by.set(o.material,[]).get(o.material)).push(g);});
   return[...by].map(([m,l])=>{const g=l.length>1?mergeGeometries(l):l[0];g.computeBoundingSphere();g.computeBoundingBox();return[g,m];});}
 /* the finishes a door is really in */

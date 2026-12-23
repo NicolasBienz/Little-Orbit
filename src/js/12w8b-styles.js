@@ -23,7 +23,8 @@
      after(g,rec,L),                               // anything else to add to a finished model (a light, a screen, water)
      clear: {t:'none'},                            // when something is put on top, these rows change to this
      grain: 1.4,                                   // how fine the wood's grain is: 1 as on doors (for big things: bridges, stairs, stalls), 1.4 usual, 2 for small ones
-     near: 14 })                                   // metres up to which K.fine is drawn
+     near: 14,                                     // metres up to which K.fine is drawn
+     auto: 0 })                                    // its light is always on (a fire, a crystal); without it a lamp switches itself on where it's dark
 
    top: how high its flat top is (small things can stand on it) · seat: h height of the seat, soft:1 a cushion, z the middle of the seat, xs the places next to each other, or at:[[x,z,turn]...] · lamp: as LIT_LAMP (13e) ·
    rad: radius on open ground · each of top, seat and lamp may be a function (L,rec) instead (null or 0: none) · styTopOf, stySeat, styLampOf, styRad ask for them; styLook(def,rec) gives the look of a record, styKey(rec) tells shapes apart.
@@ -36,7 +37,7 @@
      K.swp(group,outline,profile,material,x,y,z): a moulding round an outline; its profile [[outwards, forwards]...] runs from the inside over the front to the outside and back (the other way round it's inside out)
      K.rnd() random, the same every time · all of DK's woodwork and hardware (12w4) and of the mirrors' kit (K.grp, K.swp, K.bar2)
      the helpers below, each with a line on how to use it: K.case K.front K.skirt K.body K.disc K.up K.top K.leg K.pull K.cush K.pillow K.turn K.rod K.tube K.rope K.wheel K.chain K.bolt K.screw K.weld K.stitch K.book
-     off:[0,0] in a put or box: its pattern starts at the origin (bricks and tiles that run on from piece to piece)
+     off:[0,0] in a put or box: its pattern starts at the origin (bricks and tiles that run on from piece to piece) · us:3 = its pattern three times finer (leather on a book)
      shapes on their own: const{V,ell,rr,arc,pol,swp,rod,curl,leafG,ball,dome,cyl,lat}=SHP; cushG, pillG
 
    A trunk: K.body with bark (set BARK), K.disc with cut wood (set CUT) on its ends
@@ -84,7 +85,7 @@ const TX={
  /* wicker: strands over and under upright stakes */wicker:(x,w,r,f)=>{const c=rgb(f.c),n=8,m=24,A=[...Array(m)].map(()=>.86+r()*.24),G=PN(r,160,20);return pix(x,w,(u,v,o)=>{const q=v*m,j=Math.floor(q),b=(q-j)*2-1,ph=Math.sin(PI*(u*n+(j&1))),rd=Math.sqrt(Math.max(0,1-b*b*1.15)),z=rd*(.55+.45*ph),gap=rd<.18?1:0;let k=A[j]*(.42+.62*z)*(.90+.16*G(u,v));if(gap)k*=.45;col(o,c,k);o[3]=.05+.9*z;});},
  /* wood grain drawn small: bamboo and rattan poles run along v */cane:(x,w,r,f)=>{/* cane webbing: pairs of strands both ways and single ones across the corners; the rest is open */const s=w/4,c=f.c,h=cv(w,w,()=>{}).getContext('2d',{willReadFrequently:true});x.clearRect(0,0,w,w);h.fillStyle='#303030';h.fillRect(0,0,w,w);const L=(X,Y,X2,Y2,lw)=>{for(const[g,cc,l]of[[x,css(0x4a3114,.95),lw+s*.045],[x,css(c),lw],[x,'rgba(255,240,205,.45)',lw*.35],[h,'#e8e8e8',lw]]){g.strokeStyle=cc;g.lineWidth=l;g.beginPath();g.moveTo(X,Y);g.lineTo(X2,Y2);g.stroke();}};
    for(let i=-5;i<9;i++){L(i*s-s*.25,-s,i*s+5.75*s,5*s,s*.10);L(i*s+5*s-s*.25,-s,i*s-s-s*.25,5*s,s*.10);}for(let i=0;i<4;i++)for(const d of[-.11,.11]){L((i+.25+d)*s,0,(i+.25+d)*s,w,s*.12);L(0,(i+.25+d)*s,w,(i+.25+d)*s,s*.12);}const e=h.getImageData(0,0,w,w).data,H=new Float32Array(w*w);for(let i=0;i<w*w;i++)H[i]=e[i*4]/255;return H;},
- /* bark: long plates with cracks between them */bark:(x,w,r,f)=>{const c=rgb(f.c),e=rgb(f.c2),W=WO(r,f.cn||9,f.cm||4,.85),F=FB(r,5,4,3),G=PN(r,90,30),a=[0,0,0];return pix(x,w,(u,v,o)=>{const m=(F(u,v)-.5)*.10;W(u+m,v+m*.6,a);const k=ss(.03,.34,a[1]-a[0]),t=F(v,u);mix(o,e,c,k*(.72+.40*t),.80+.30*G(u,v)*k+.10*(a[2]-.5));o[3]=.08+.72*k*(.72+.36*t)+.14*(G(u,v)-.5);});},
+ /* bark: furrows that part and meet again round long plates, cracked across here and there */bark:(x,w,r,f)=>{const c=rgb(f.c),e=rgb(f.c2),n=f.cn||9,m=f.cm||2,F=FB(r,4,4),F2=FB(r,5,4),S=FB(r,40,3,5),B=FB(r,7,3,9),G=PN(r,170,60);return pix(x,w,(u,v,o)=>{const p=u*n+v*m+(F(u,v)-.5)*2.6,q=u*n-v*m+(F2(u,v)-.5)*2.6,a=Math.abs(p-Math.round(p))*2,b=Math.abs(q-Math.round(q))*2,g=Math.min(a,b+.10*(1-a)),x2=1-ss(.0,.05,Math.abs(B(u,v)-.5))*1,s=S(u,v),k=ss(.05,.50,g)*(1-.35*x2*ss(.3,.7,g));mix(o,e,c,Math.min(1,k*(.62+.62*s)),.84+.24*G(u,v)*k);o[3]=.06+.66*Math.pow(k,.8)*(.70+.42*s)+.12*(G(u,v)-.5)*k;});},
  /* birch bark: white with dark dashes across it */birch:(x,w,r,f)=>{const c=rgb(f.c),e=rgb(f.c2),W=WO(r,5,30,.9),W2=WO(r,4,5,.8),F=FB(r,3,4,8),a=[0,0,0],b=[0,0,0];return pix(x,w,(u,v,o)=>{W(u,v,a);const d=a[2]>.62?1-ss(.18+.26*(a[2]-.62),.34+.30*(a[2]-.62),a[0]):0,t=F(u,v);W2(u,v,b);const q=b[2]>.80?1-ss(.10,.30+.25*(t-.5),b[0]):0;mix(o,c,e,Math.min(1,d*.85+q),.88+.18*t);o[3]=.6+.10*(t-.5)-.30*d-.35*q;});},
  /* a trunk cut across, once over the whole picture: put it on a disc with gr:'u' */rings:(x,w,r,f)=>{const c=rgb(f.c),e=rgb(f.c2),F=FB(r,3,3),G=PN(r,200),n=f.cn||13,C=[...Array(5)].map(()=>[r()*PI*2,.25+r()*.6]);return pix(x,w,(u,v,o)=>{const X=u*2-1,Y=v*2-1,R=Math.hypot(X,Y),A=Math.atan2(Y,X),q=(R+(F(.5+.24*Math.cos(A),.5+.24*Math.sin(A))-.5)*.10*R+(F(u,v)-.5)*.02)*n,k=q-Math.floor(q),l=ss(.45,.97,k)*(1-ss(.97,1,k));let z=0;for(const[a,m]of C){let d=Math.abs(A-a+.05*Math.sin(R*9+a*7));d=Math.min(d,2*PI-d)*R;if(R>.06)z=Math.max(z,(1-ss(.002,.004+.012*R,d))*ss(1-m,1.05-m*.6,R));}
    mix(o,c,e,Math.min(1,.62*l+.55*ss(.93,1,R)+.30*(1-ss(0,.09,R))),(.93+.10*G(u,v))*(1-.62*z));o[3]=.6-.16*l-.5*z+.05*(G(u,v)-.5);});},
@@ -265,7 +266,7 @@ function stKit(def,st,L){const S=SHP,V=S.V,PI=Math.PI,K=S.kit({id:def.id+'.'+st.
   /* a bead of weld from A to B */K.weld=(g,A,B,o={})=>{A=A.isVector3?A:V(...A);B=B.isVector3?B:V(...B);const r=o.r||.006,n=Math.max(2,Math.round(A.distanceTo(B)/(r*.95))),ge=S.ball(r,8,5);for(let i=0;i<=n;i++)put(g,ge,o.m||K.fin('gunm'),...A.clone().lerp(B,i/n).toArray());};
   /* stitches along points */K.stitch=(g,P,m,o={})=>{const C=new THREE.CatmullRomCurve3(P.map(p=>p.isVector3?p:V(...p)),!!o.c,'centripetal'),l=o.l||.012,n=Math.round(C.getLength()/(l*1.7)),ge=new THREE.CapsuleGeometry(o.r||.0014,l*.72,2,5);for(let i=0;i<n;i++){const u=(i+.5)/n,q=put(g,ge,m,0,0,0);q.position.copy(C.getPointAt(u));q.quaternion.setFromUnitVectors(V(0,1,0),C.getTangentAt(u));}};
   /* a closed book lying down: w across (its spine at -x), d deep, h thick */
-  K.book=(g,w,h,d,fin,x,y,z,ry=0)=>{const q=K.grp(g,x,y,z,0,ry,0),m=typeof fin==='string'?K.fin(fin):fin;K.box(q,w-.006,h-.008,d-.010,K.mat('page',{color:0xf0e6cf,roughness:.95}),.002,h/2,0,{b:.0006});for(const s of[-1,1])K.box(q,w,.0035,d,m,0,h/2+s*(h/2-.0018),0,{b:.0012});put(q,DK.CYL(h/2,d,16),m,-w/2+.002,h/2,0,{rx:PI/2}).scale.x=.5;K.box(K.fine===g?q:q,.004,h*.2,.004,m,-w/2-.004,h/2,0,{b:.001});return q;};
+  K.book=(g,w,h,d,fin,x,y,z,ry=0)=>{const q=K.grp(g,x,y,z,0,ry,0),m=typeof fin==='string'?K.fin(fin):fin;K.box(q,w-.006,h-.008,d-.010,K.mat('page',{color:0xf0e6cf,roughness:.95}),.002,h/2,0,{b:.0006});for(const s of[-1,1])K.box(q,w,.0035,d,m,0,h/2+s*(h/2-.0018),0,{b:.0012,us:3});put(q,DK.CYL(h/2,d,16),m,-w/2+.002,h/2,0,{rx:PI/2,us:3}).scale.x=.5;K.box(K.fine===g?q:q,.004,h*.2,.004,m,-w/2-.004,h/2,0,{b:.001});return q;};
   return K;}
 /* a row's material while the shapes are made: stands for whatever finish is chosen */
 var STSLOT={};function stSlot(k,iso){const q=k+(iso?'i':'');return STSLOT[q]||(STSLOT[q]=(()=>{const m=new THREE.MeshStandardMaterial({color:0x999999,map:new THREE.Texture()});m.name='fin_slot';m.userData.slot=k;if(iso)m.userData.iso=1;return m;})());}
@@ -279,7 +280,7 @@ function triUV(g,G,ou,ov){const P=g.attributes.position,N=g.attributes.normal,X=
 function styled(id,o){const d=ITEM_BY[id];if(!d){console.error('styled: there is no '+id);return null;}const S=d.sty={...o,by:{},styles:o.styles.map(s=>({...s}))};for(const s of S.styles){if(S.by[s.id])console.error(`${id}: two styles called ${s.id}`);S.by[s.id]=s;}
   /* given again (while you try things out): forget the old shapes */for(const k of[...STY.geo.keys()])if(k.startsWith(id+'|'))STY.geo.delete(k);for(const k of[...STY.pics.keys()])if(k.startsWith(id+'|'))STY.pics.delete(k);for(const k of Object.keys(FOOT_C))if(k.startsWith(id+'|'))delete FOOT_C[k];
   d.make=r=>styModel(d,r);delete d.colors;delete d.fpop;if(o.sz){const[a,b,q]=o.sz;SIZE_OPT[id]={min:a,max:b,...q};}if(o.rad)RAD[id]=o.rad;delete FOOT_C[id];
-  if((S.lamp||S.styles.some(s=>s.lamp))&&typeof LAMP_AUTO!=='undefined'&&LAMP_AUTO)LAMP_AUTO.add(id);iconFor(d);return d;}
+  if(styLamp(d)&&LAMP_AUTO)LAMP_AUTO.add(id);/* those of earlier files: 13e2 */iconFor(d);return d;}
 /* the rows of a style: [key, label, finishes, the usual one] */
 function styRows(def,st){return st.rows||(st.rows=(st.fins||def.sty.fins||[]).filter(r=>!(st.no||[]).includes(r[0])).map(([k,n,F,dd])=>{if(F&&typeof F==='object'&&!Array.isArray(F)){const l=Object.keys(F);return[k,n,l,st.d&&st.d[k]||dd||l[0],F];}const l=finList(F);let u=st.d&&st.d[k]||dd||l[0];if(!DFIN[u]){console.error(`${def.id} ${st.id}: no finish ${u}`);u=l[0];}return[k,n,l.includes(u)?l:[u,...l],u];}));}
 /* a style's value: given as it is, or worked out from the look */const styV=(v,rec,d)=>typeof v==='function'?v(styLook(d,rec),rec):v;
@@ -306,6 +307,8 @@ function styNew(def){if(!def.sty)return{};const lk=styPack(def,styLast(def));ret
 /* how high its flat top is, metres (0: nothing can stand on it); its radius on open ground; its lamp (as LIT_LAMP); its seats */
 function styTopOf(rec){const d=ITEM_BY[rec.type];if(!d||!d.sty)return TOP_H[rec.type]||0;const st=styOf(rec),t=styV(st.top??d.sty.top,rec,d);return t!=null?t*(rec.sz||1):TOP_H[rec.type]||0;}
 function styRad(rec){const d=ITEM_BY[rec.type];return d&&d.sty&&styOf(rec).rad||radOf(rec.type);}
+/* does it switch itself on in the dark? (auto:0 = always on: fires, things that glow) */
+function styLamp(d){const S=d.sty;return!!(S&&S.auto!==0&&(S.lamp||S.styles.some(s=>s.lamp)));}
 function styLampOf(rec){const d=ITEM_BY[rec.type];if(d&&d.sty){const l=styV(styOf(rec).lamp??d.sty.lamp,rec,d);if(l!==undefined)return l||undefined;}return LIT_LAMP[rec.type];}
 function stySeat(rec){const d=ITEM_BY[rec.type];if(!d||!d.sty)return null;const st=styOf(rec);const s=styV(st.seat!==undefined?st.seat:d.sty.seat,rec,d);return s?{h:s.h,soft:s.soft,at:s.at||(s.xs||[0]).map(x=>[x,s.z||0,0])}:null;}
 
