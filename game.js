@@ -1054,7 +1054,7 @@ const sandTex=(()=>{const W=512,c=document.createElement('canvas');c.width=c.hei
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;
   {const m=[0,0,0];const lin=v=>Math.pow(v/255,2.2);for(let i=0;i<D.length;i+=16){m[0]+=lin(D[i]);m[1]+=lin(D[i+1]);m[2]+=lin(D[i+2]);}const n=D.length/16;t.userData.mean=new V3(m[0]/n,m[1]/n,m[2]/n);}return t;})();
 const WU={uGrass:{value:grassTex},uGMean:{value:grassTex.userData.mean},uLight:{value:new V3(0,1,0)},uEarth:{value:1},uNoir:{value:0},uDesert:{value:0},uSand:{value:sandTex},uSMean:{value:sandTex.userData.mean},uTime:{value:0},uR:{value:10},
-  uL:{value:Array.from({length:MAXL},()=>new THREE.Vector4())},uLN:{value:0},uRv:{value:Array.from({length:MAXRV},()=>new THREE.Vector4())},uRN:{value:0},
+  uL:{value:Array.from({length:MAXL},()=>new THREE.Vector4())},uLN:{value:0},uRv:{value:Array.from({length:MAXRV},()=>new THREE.Vector4())},uRN:{value:0},uBg:{value:new THREE.Vector4(0,1,0,0)}/* the party on the iceberg: where, how bright (13c2) */,
   uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0},uShMap:{value:null},uShM:{value:new THREE.Matrix4()},uLmP:{value:Array.from({length:8},()=>new THREE.Vector4())},uLmC:{value:Array.from({length:8},()=>new V3())},uLmN:{value:0},uShOn:{value:0},uShTx:{value:1/2048},uHzC:{value:new THREE.Color()},uSunDir:{value:new V3(1,0,0)},uCamP:{value:new V3()},uDry:{value:0},uMine:{value:0},uHt:{value:null},uN3:{value:null},uMo:{value:Array.from({length:4},()=>new THREE.Vector4())},uHN:{value:0},uTN:{value:0}};WU.uSea={value:0};Object.assign(WU,PATH_U);/* painted paths (02z, 12w8) */WU.uCof={value:0};WU.uSeaL={value:SEA.l};WU.uCau={value:[SEA.tex]};WU.uRh=WU.uR;/* the hills' own copy of the radius (a far copy sets its own, 13g mineUpload) */
 /* shared by the ground and the water surface: distance to water (metres, negative inside) and how deep the bed is there */
 /* the mining planet's hills and tunnel holes (13g); its tunnel tubes use the same text */
@@ -1065,7 +1065,7 @@ float hillH(vec3 n){return uHN>0?texture(uHt,n).r*uRh/70.:0.;}
 /* the round patches of ground the caves' own mesh draws instead (13g) */
 bool inMouth(vec3 n){for(int i=0;i<4;i++){if(i>=uTN)break;if(dot(n,uMo[i].xyz)>uMo[i].w)return true;}return false;}
 `;
-const WG=`${HILL_GLSL}${SEA_GLSL}uniform float uSea,uCof;uniform vec3 uLight,uHzC,uSunDir,uCamP;uniform float uDry,uEarth,uNoir,uDesert,uTime,uR;uniform vec4 uL[${MAXL}];uniform int uLN;uniform vec4 uRv[${MAXRV}];uniform int uRN;uniform vec4 uLotC[24],uLotX[24],uLotH[24];uniform int uLotN;
+const WG=`${HILL_GLSL}${SEA_GLSL}uniform float uSea,uCof;uniform vec4 uBg;uniform vec3 uLight,uHzC,uSunDir,uCamP;uniform float uDry,uEarth,uNoir,uDesert,uTime,uR;uniform vec4 uL[${MAXL}];uniform int uLN;uniform vec4 uRv[${MAXRV}];uniform int uRN;uniform vec4 uLotC[24],uLotX[24],uLotH[24];uniform int uLotN;
 /* the ground under each flat lot is pressed down to just below the lot's top, so grass never pokes through.
    uLotC: centre dir + sink, uLotX: x axis + half width, uLotH.x: half depth. Returns the radius to use */
 float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uLotC[i].xyz,ex=uLotX[i].xyz;float dc=dot(n,c);if(dc<.3)continue;
@@ -1076,7 +1076,7 @@ float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uL
  float shore(vec3 n,vec3 c){vec3 e1=normalize(cross(abs(c.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),c)),e2=cross(c,e1);float th=atan(dot(n,e2),dot(n,e1)),h=c.x*12.9898+c.y*78.233+c.z*37.719;
   return 1.+.17*sin(2.*th+h)+.1*sin(3.*th+h*1.7)+.05*sin(5.*th+h*2.3)+.04*sin(n.x*7.+c.x*13.+n.y*5.)*sin(n.z*6.-n.x*4.+c.z*11.);}
  float waterD(vec3 n){if(uSea>.5)return(.35-texture(uHt,n).r)*4.;float m=1e3;
-  for(int i=0;i<${MAXL};i++){if(i>=uLN)break;vec4 L=uL[i];m=min(m,acos(clamp(dot(n,L.xyz),-1.,1.))-L.w*shore(n,L.xyz));}
+  for(int i=0;i<${MAXL};i++){if(i>=uLN)break;vec4 L=uL[i];m=min(m,acos(clamp(dot(n,L.xyz),-1.,1.))-(L.w<0.?-L.w:L.w*shore(n,L.xyz)));}/* a size below 0: a basin somebody built, perfectly round (13c2) */
   for(int i=0;i<${MAXRV-1};i++){if(i+1>=uRN)break;vec4 A=uRv[i],B=uRv[i+1];if(A.w<0.||B.w<0.)continue;vec3 ab=B.xyz-A.xyz;float t=clamp(dot(n-A.xyz,ab)/dot(ab,ab),0.,1.);m=min(m,length(n-A.xyz-ab*t)-mix(A.w,B.w,t));}
   return m*uR;}
  const float WL=.35; /* the water surface sits this far below the surrounding ground */
@@ -1270,8 +1270,14 @@ const waterMat=new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite
   /* in world space, so far copies of planets in the sky reflect the right way too */vec3 nW=normalize(vWp-vCen),V=normalize(cameraPosition-vWp),Nw=normalize(nW+(vec3(wNoise(vP*2.1+uTime*.4),wNoise(vP*2.1+vec3(5.2)-uTime*.35),wNoise(vP*2.1+vec3(9.7)+uTime*.3))-.5)*.07*rf);
   float fr=.03+.97*pow(1.-max(dot(V,Nw),0.),5.);vec3 Rf=reflect(-V,Nw);float gl=pow(max(dot(Rf,normalize(uSunDir)),0.),180.)*smoothstep(-.05,.15,dot(nW,normalize(uSunDir)))*rf;
   e=mix(e,uHzC*1.05,fr*.6)+vec3(1.,.95,.85)*gl*2.2;
+  if(uDesert>.5)e=mix(vec3(.10,.40,.46),vec3(.012,.050,.13),k)*(.35+.65*d)+vec3(.35,.55,.75)*sh*sh*.10*(.3+.7*d)+uHzC*fr*.35+vec3(1.,.95,.85)*gl*2.2;
+  if(uDesert>.5){/* the city's neon in its lake: long upright smears of light, broken up by the ripples, coming down from the towers across the water; the party's own colours round the iceberg */
+   vec3 H=normalize(-V+nW*dot(V,nW)+1e-5),wq=vec3(wNoise(vP*vec3(1.3)+uTime*.35),wNoise(vP*2.9-uTime*.5),0.)-.5;float g1=1.-max(dot(V,nW),0.),s1=wNoise(H*13.+wq.x*.35),s2=wNoise(H*29.+7.+wq.y*.5),br=.45+.75*smoothstep(.35,.7,wNoise(vP*vec3(1.6)+nW*uTime*.6)+wq.y*.5);
+   vec3 nc=mix(vec3(1.,.13,.62),vec3(.08,.85,1.),smoothstep(.35,.62,wNoise(H*4.+2.)));nc=mix(nc,vec3(1.,.62,.18),smoothstep(.66,.8,wNoise(H*6.+11.)));
+   e+=nc*(smoothstep(.50,.80,s1)*.75+smoothstep(.62,.85,s2)*.5)*br*(.10+.55*g1*g1)*(1.-.62*smoothstep(-.05,.35,d))*k;
+   if(uBg.w>.001){float q=acos(clamp(dot(n,uBg.xyz),-1.,1.))*uR,a=atan(dot(n,vec3(uBg.y,uBg.z,uBg.x)),dot(n,vec3(uBg.z,uBg.x,uBg.y)));vec3 pc=.5+.5*cos(6.2832*(vec3(0.,.33,.67)+q*.05-uTime*.23+.16*sin(a*3.+uTime)));e+=pc*pc*uBg.w*exp(-max(0.,q-9.)*.16)*br*.8;}}
   vec3 c=mix(vec3(.02,.06,.09),vec3(0.,.008,.025),k)+vec3(.05,.25,.35)*sh*sh*.25;float rim=smoothstep(.25,.02,dp);c+=vec3(.1,.9,1.)*1.6*rim;
-  gl_FragColor=vec4(mix(c,e,uEarth),mix(min(1.,.06+sh*sh*.06+(uCof>.5?.90:.55)*k+fr*.55+gl),max(mix(.45,.97,k),rim),1.-uEarth));}`});
+  gl_FragColor=vec4(mix(c,e,uEarth),mix(min(1.,.06+sh*sh*.06+(uCof>.5?.90:uDesert>.5?.80:.55)*k+fr*.55+gl),max(mix(.45,.97,k),rim),1.-uEarth));}`});
 const water=new THREE.Mesh(new THREE.BufferGeometry(),waterMat);water.renderOrder=1;
 const planet=new THREE.Mesh(new THREE.BufferGeometry(),planetMat);scene.add(planet);scene.add(water);
 /* rays against the planet: its mesh is a plain sphere on the CPU side (water, lots and hills are shaped in the shader), so solve the
@@ -1377,7 +1383,7 @@ const shoreF=(n,c)=>{const cx=c[0],cy=c[1],cz=c[2];let ex,ey,ez;if(Math.abs(cy)<
   const fx=cy*ez-cz*ey,fy=cz*ex-cx*ez,fz=cx*ey-cy*ex,th=Math.atan2(n.x*fx+n.y*fy+n.z*fz,n.x*ex+n.y*ey+n.z*ez),h=cx*12.9898+cy*78.233+cz*37.719;
   return 1+.17*Math.sin(2*th+h)+.1*Math.sin(3*th+h*1.7)+.05*Math.sin(5*th+h*2.3)+.04*Math.sin(n.x*7+cx*13+n.y*5)*Math.sin(n.z*6-n.x*4+cz*11);};
 function waterDist(dir,W=state.water){if(!W)return 1e9;let m=1e9;const n=dir,nx=n.x,ny=n.y,nz=n.z;
-  for(const L of W.lakes)m=Math.min(m,(Math.acos(Math.max(-1,Math.min(1,nx*L[0]+ny*L[1]+nz*L[2])))-L[3]/R*shoreF(n,L))*R);
+  for(const L of W.lakes)m=Math.min(m,(Math.acos(Math.max(-1,Math.min(1,nx*L[0]+ny*L[1]+nz*L[2])))-L[3]/R*(L[4]?1:shoreF(n,L)))*R);/* L[4]: a round basin (13c2) */
   for(const rv of W.rivers)for(let i=0;i+1<rv.length;i++){const A=rv[i],B=rv[i+1],bx=B[0]-A[0],by=B[1]-A[1],bz=B[2]-A[2],px=nx-A[0],py=ny-A[1],pz=nz-A[2];
     const t=Math.max(0,Math.min(1,(px*bx+py*by+pz*bz)/(bx*bx+by*by+bz*bz||1))),dx=px-bx*t,dy=py-by*t,dz=pz-bz*t;
     m=Math.min(m,(Math.sqrt(dx*dx+dy*dy+dz*dz)-(A[3]+(B[3]-A[3])*t)/R)*R);}
@@ -1458,7 +1464,7 @@ function uploadLots(){const U=planetMat.uniforms;let n=0;for(const F of lotsNear
     const depth=-(hmin-.12);U.uLotC.value[n].set(c.x,c.y,c.z,depth);U.uLotX.value[n].set(ex.x,ex.y,ex.z,hw*(R-depth)/R);U.uLotH.value[n].set(ln*(R-depth)/R+.05,1,0,0);n++;}
   U.uLotN.value=n;}
 function uploadWater(){const W=state.water||{lakes:[],rivers:[]},U=planetMat.uniforms;
-  W.lakes.slice(0,MAXL).forEach((L,i)=>U.uL.value[i].set(L[0],L[1],L[2],L[3]/R));U.uLN.value=Math.min(MAXL,W.lakes.length);
+  W.lakes.slice(0,MAXL).forEach((L,i)=>U.uL.value[i].set(L[0],L[1],L[2],(L[4]?-1:1)*L[3]/R));U.uLN.value=Math.min(MAXL,W.lakes.length);
   let n=0;for(const rv of W.rivers){for(const q of rv){if(n>=MAXRV)break;U.uRv.value[n++].set(q[0],q[1],q[2],q[3]/R);}if(n<MAXRV)U.uRv.value[n++].set(0,0,0,-1);}U.uRN.value=n;U.uR.value=R;}
 
 /* ---------- world state ---------- */
@@ -1896,7 +1902,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
         const _n=new V3(),stop=(h,d0)=>{let k=1;if(h.face){_n.copy(h.face.normal).transformDirection(h.object.matrixWorld);k=Math.max(.22,Math.abs(_n.dot(dir)));}return d0-.3/k;};
         let near=Infinity;tpRay.set(eye,dir);tpRay.far=len;const h1=tpRay.intersectObjects(tg,true).find(okH);if(h1)near=stop(h1,h1.distance);
         tpRay.set(cp,dir.clone().negate());tpRay.far=len;for(const h of tpRay.intersectObjects(tg,true))if(okH(h))near=Math.min(near,stop(h,len-h.distance));
-        if(ATL.on)near=Math.min(near,atlRay(eye,dir,len));if(BOL.on)near=Math.min(near,bolRay(eye,dir,len));if(MAG.on)near=Math.min(near,magRay(eye,dir,len));
+        if(ATL.on)near=Math.min(near,atlRay(eye,dir,len));if(BOL.on)near=Math.min(near,bolRay(eye,dir,len));if(MAG.on)near=Math.min(near,magRay(eye,dir,len));if(BERG.f)near=Math.min(near,bergRay(eye,dir,len));
         /* in at once, back out gently */const nl=Math.max(.12,Math.min(len,near));fp.camL=fp.camL==null||fp.camL>nl?nl:Math.min(nl,fp.camL+Math.max(.2,nl-fp.camL)*Math.min(1,dt*6));if(fp.camL<len)cp.copy(eye).addScaledVector(dir,fp.camL);}
       camera.position.copy(cp);camera.up.copy(U);camera.lookAt(fp.front&&!fp.inRocket?eye.clone().addScaledVector(U,-.15):eye.clone().addScaledVector(look,1.5));}
     else if(fp.roll){const k=Math.min(1,fp.roll.t/ROLL_T),e=k<.5?2*k*k:1-2*(1-k)*(1-k),a=-e*Math.PI*2,rt=new V3().crossVectors(fh,U).normalize();
@@ -6128,7 +6134,7 @@ const podMats=[0x6af7ff,0x9bff7a,0xff8ef0].map(c=>new THREE.MeshBasicMaterial({c
 function caveRng(seed){let s=(seed>>>0)||1;return()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;}
 function caveSync(){const W=state&&state.water,n=W?W.lakes.length:0;if(CAVE.st===state&&CAVE.R===R&&CAVE.n===n)return;
   CAVE.st=state;CAVE.R=R;CAVE.n=n;for(const c of CAVE.g.children.slice())c.traverse(o=>{if(o.geometry&&!o.userData.shared)o.geometry.dispose();});CAVE.g.clear();CAVE.list=[];
-  if(!W||R<CAVE_MIN_R||!n)return;try{buildCaves(W);}catch(e){console.warn('caves',e);}}
+  if(!W||R<CAVE_MIN_R||!n||W.lakes[0][4]/* a basin somebody built (13c2) */)return;try{buildCaves(W);}catch(e){console.warn('caves',e);}}
 function buildCaves(W){let h=7;for(const L of W.lakes)for(const v of L)h=(Math.imul(h,31)+Math.round(v*1e4))|0;const rnd=caveRng(h);
   const want=Math.min(4,1+Math.floor((R-CAVE_MIN_R)/12)),lakes=[...W.lakes].sort((a,b)=>b[3]-a[3]);
   for(let tries=0;tries<120&&CAVE.list.length<want;tries++){const L=lakes[tries%lakes.length],c=new V3(L[0],L[1],L[2]);
@@ -6405,7 +6411,9 @@ const ACH=[
   {id:'catchall',name:'Gotta catch them all!',desc:'Recruit every alien helper',icon:'👽'},
   {id:'moon',name:'Fly me to the moon',desc:'Land on a moon',icon:'🌙'},
   {id:'hero',name:'My hero',desc:'Save the green alien helper',icon:'🦸'},
-  {id:'outerwild',name:'That was (Outer) wild',desc:'Visit every planet',icon:'🪐'}];
+  {id:'outerwild',name:'That was (Outer) wild',desc:'Visit every planet',icon:'🪐'},
+  /* the user wants no description on this one: leave it empty */
+  {id:'berg',name:'Berg Drill!',desc:'',icon:'🧊'}];
 /* every planet you've set foot on is remembered (profile.visited); once that covers them all, "That was (Outer) wild" unlocks.
    Only worlds that exist count */
 function achVisit(id){profile.visited=profile.visited||{};if(!profile.visited[id]){profile.visited[id]=Date.now();saveProfile();}
@@ -6420,14 +6428,14 @@ function achPop(A){ACHQ.push(A);if(!ACH_IV)ACH_IV=setInterval(achNext,350);achNe
 function achNext(){if(!ACHQ.length&&!ACH_ON){clearInterval(ACH_IV);ACH_IV=0;return;}if(ACH_ON||!ACHQ.length)return;
   try{if(intro||flight||dlg||!$('title').hidden||+($('fade').style.opacity||0)>.05||document.body.classList.contains('alscene'))return;}catch(e){return;}
   const A=ACHQ.shift();let el=$('achPop');if(!el){el=document.createElement('div');el.id='achPop';el.setAttribute('role','status');document.body.appendChild(el);}
-  el.innerHTML=`<i>${A.icon}</i><div><small>Achievement unlocked</small><b>${esc(A.name)}</b><span>${esc(A.desc)}</span></div>`;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');ACH_ON=true;
+  el.innerHTML=`<i>${A.icon}</i><div><small>Achievement unlocked</small><b>${esc(A.name)}</b>${A.desc?`<span>${esc(A.desc)}</span>`:''}</div>`;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');ACH_ON=true;
   try{[523,659,784,1046,1318].forEach((f,i)=>tone(f,f,.16,'triangle',.06,i*.08));}catch(e){}setTimeout(()=>{el.classList.remove('on');setTimeout(()=>{ACH_ON=false;},500);},4800);}
 /* the alien lives with you on New Home: then you saved him, however you got there (scene skipped, saved before the achievement existed). Looked at
    once each time you come into a world (enterWorld, 04), never while you play */
 function heroCheck(){try{if(!achGot('hero')&&here()==='nhome'&&alienHere())achieve('hero');}catch(e){}}
 function renderAch(){const n=ACH.filter(a=>achGot(a.id)).length;
   $('achList').innerHTML=`<p class="mnote">${n} of ${ACH.length} unlocked</p>`+ACH.map(a=>{const got=achGot(a.id),when=got?new Date(profile.ach[a.id]).toLocaleDateString():'';
-    return`<div class="ach${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div><b>${esc(a.name)}</b><span>${esc(a.desc)}</span>${got?`<small>Unlocked ${when}</small>`:''}</div></div>`;}).join('');}
+    return`<div class="ach${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div><b>${esc(a.name)}</b>${a.desc?`<span>${esc(a.desc)}</span>`:''}${got?`<small>Unlocked ${when}</small>`:''}</div></div>`;}).join('');}
 /* ---------- main menu backdrop: the planets you've already been to drift past the cruising rocket, as if it were
    passing through your own little galaxy. Built when the menu opens, taken away when it closes. The planet the rocket
    just left is behind the camera, so it isn't repeated; Provisional Home, once it has exploded, shows as its debris. ---------- */
@@ -7781,7 +7789,7 @@ var BUFFS={
   weak:{n:'Weak arms',good:0,t:90,dmg:.5,d:'Your swings and water shots do half the damage'},
   brittle:{n:'Brittle',good:0,t:90,take:1.5,d:'You take half as much damage again'},
   loud:{n:'Loud steps',good:0,t:90,notice:1.8,d:'Enemies notice you from much further away'},
-  samey:{n:()=>'Same food again '+['','I','II','III','IV','V'][foodLv()],good:0,until:'until you eat something else',d:()=>`${foodNm(profile.ate.id)} fills you ${Math.round(100-100*Math.pow(.75,foodLv()))}% less`},
+  samey:{n:()=>'Same food again '+['','I','II','III','IV','V'][foodLv()],good:0,until:'until you eat something else',d:()=>`${foodNm(profile.ate.id).replace(/^./,c=>c.toUpperCase())} fills you ${Math.round(100-100*Math.pow(.75,foodLv()))}% less`},
   hungry:{n:'Hungry',good:0,until:'until you eat',d:'Your breath comes back half as fast, and you don\'t heal by yourself'},
   smelly:{n:'Smelly',good:0,until:'until you wash',d:'Enemies notice you from further away'},
   tired:{n:'Tired',good:0,until:'until you sleep',d:'Your stamina bar is shorter'},
@@ -7796,7 +7804,7 @@ function buffAdd(id,secs){const B=BUFFS[id];if(!B)return;const T=buffTimed(),was
 function foodLv(){const a=profile.ate;return a?Math.min(5,Math.floor(a.n/5)):0;}
 function foodNm(id){return id==='food'?'This food':id==='bolbit'?'The planet':id==='swissC'?'Swiss cheese':id==='swissH'?'Swiss chocolate':typeof RESN!=='undefined'&&RESN[id]||'This food';}
 function foodFill(id,v){const a=profile.ate&&profile.ate.id===id?profile.ate:(profile.ate={id,n:0}),l0=foodLv();needAdd('food',v*(buffOn('adrenaline')?1:Math.pow(.75,l0)));a.n=Math.min(25,a.n+1);const l=foodLv();VIT.sig='';
-  if(l>l0)setTimeout(()=>toast(`${foodNm(id)} ${a.n} times in a row · it fills you ${Math.round(100-100*Math.pow(.75,l))}% less until you eat something else`),900);}
+  const n=a.n,nm=foodNm(id).replace(/^./,c=>c.toUpperCase());if(l>l0)setTimeout(()=>toast(`${nm} ${n} times in a row · it fills you ${Math.round(100-100*Math.pow(.75,l))}% less until you eat something else`),900);}
 function buffList(){const L=[],T=buffTimed(),n=needs();if(foodLv())L.push({id:'samey',left:Infinity,tag:'×'+foodLv()});for(const id in T)if(T[id]>0&&BUFFS[id])L.push({id,left:T[id]});
   if(typeof armorBuff==='function'){const a=armorBuff();if(a)L.push(a);}
   for(const[k,id]of[['food','hungry'],['wash','smelly'],['rest','tired'],['cozy','sore']])if(n[k]<(id==='smelly'?50:NEED_LOW)&&(id!=='smelly'||n[k]<NEED_LOW))L.push({id,left:Infinity});
@@ -11199,7 +11207,7 @@ var SMP={buf:{},wait:{}};
 function smpLoad(name){const A=audio();if(!A)return null;if(SMP.buf[name])return SMP.buf[name];if(SMP.wait[name])return null;if(!ASSET.has('snd/'+name))return null;
   /* decoding uses the bytes up, so it gets a copy: the boss song is decoded again each time. If the file didn't come, it may be asked for again after a while */
   SMP.wait[name]=ASSET.load('snd/'+name).then(b=>A.decodeAudioData(b.slice(0))).then(b=>{SMP.buf[name]=b;}).catch(e=>{console.warn('sound',name,e);setTimeout(()=>{delete SMP.wait[name];},15000);});return null;}
-function smpAll(){for(const n of ASSET.names('snd'))if(!/music-boss/.test(n))smpLoad(n);/* the boss song only where there's a boss (13l) */}
+function smpAll(){for(const n of ASSET.names('snd'))if(!/music-(boss|berg)/.test(n))smpLoad(n);/* the boss song only where there's a boss (13l) */}
 addEventListener('pointerdown',()=>setTimeout(smpAll,50),{once:true,capture:true});addEventListener('keydown',()=>setTimeout(smpAll,50),{once:true,capture:true});
 function sample(name,{at=0,rate=1,g=1,off=0,dur=0}={}){const A=audio();if(!A||!SET.vol)return;const b=smpLoad(name);if(!b){if(SMP.wait[name])SMP.wait[name].then(()=>{});return;}
   const t=A.currentTime+at,s=A.createBufferSource(),v=A.createGain();s.buffer=b;s.playbackRate.value=rate;g*=1.5;v.gain.value=g;s.connect(v).connect(AUB||sfxGain);
@@ -11986,7 +11994,7 @@ var SKSPEND={tot:null,day:'',mine:'',busy:false};
 function skSpendMine(){const o={};for(const T of SKILL_TREES)o[T.id]=T.nodes.reduce((a,n)=>a+(skillHas(n.id)&&!profile.skillFree?.[n.id]?n.cost:0),0);return o;}
 async function skSpendSync(){if(SKSPEND.busy||!cloud||!uid)return;SKSPEND.busy=true;
   try{const mine=skSpendMine(),js=JSON.stringify(mine);
-    if(js!==SKSPEND.mine){await cloud.doc('skillspend/'+uid).set({p:mine,t:Date.now()});SKSPEND.mine=js;}
+    if(js!==SKSPEND.mine){await cloud.doc('skillspend/'+uid).set({p:mine,t:Date.now(),...bergMine()/* what you've drilled of the iceberg stays in there (13c2) */});SKSPEND.mine=js;}
     const today=new Date().toISOString().slice(0,10),snap=await cloud.doc('skilltotals/day').get();let D=snap.exists?snap.data():null;
     if(!D||D.day!==today){const all=await cloud.collection('skillspend').get(),t={};
       for(const d of all.docs){const p=d.data()?.p||{};for(const k in p){const v=+p[k];if(v>0&&v<1e4)t[k]=(t[k]||0)+Math.round(v);}}
@@ -12807,7 +12815,8 @@ function storeState(){let st=null;try{st=fixUp(STORE.get(SKEY));}catch(e){}if(!s
   /* no rocks, bushes, trees, sticks or pebbles in the city (older saves had them sprinkled about) */
   if(st){let gone=0;for(const[k,x]of Object.entries(st.items||{}))if(!x.lot&&['pine','boulder','wplant','stick','pebble','flowers'].includes(x.type)&&!x.placed&&!x.owner){delete st.items[k];gone++;}
     st.nature=st.plants=st.loose=1;if(gone)try{STORE.set(SKEY,st);}catch(e){}}
-  if(st&&st.shopsV!==1){storeShops(st);try{STORE.set(SKEY,st);}catch(e){}}return st;}
+  if(st&&st.shopsV!==1){storeShops(st);try{STORE.set(SKEY,st);}catch(e){}}
+  if(st&&st.bergV!==1){bergPlace(st);/* the lake with the iceberg (13c2), once for every save */try{STORE.set(SKEY,st);}catch(e){}}return st;}
 function LOT_PRICE(w,h){return w*h*120;}
 /* a big planet, 300 m across (STORE_SIZE), a city all the way round: five avenues circle it, districts sit where two cross
    (a plaza ringed by tall towers wearing giant screens, Times Square style, with lots for sale round it), and towers fill
@@ -13073,6 +13082,367 @@ function storeKeepLot(st,old,id){const L=old.lots[id],c=new V3(...L.c).normalize
   st.lots[id]=L;const pre=id+'|';
   for(const kind of['walls','floors','items']){st[kind]=st[kind]||{};for(const[k,r]of Object.entries(old[kind]||{}))if(r.lot===id||k.startsWith(pre))st[kind][k]=r;}
   for(const kind of['doors','windows']){st[kind]=st[kind]||{};for(const[k,r]of Object.entries(old[kind]||{}))if(st.walls[k]||k.startsWith(pre))st[kind][k]=r;}}
+/* ---------- the iceberg in the neon city's lake ----------
+   A round lake with a stone quay (state.water.lakes[0], [x,y,z,radius,1]: the 1 makes it a perfect round, 03) and an iceberg you can climb. Drill it for 60 minutes
+   (BG_NEED seconds of drill time, everybody's added up) and it turns over: whoever is on it is thrown high into the air and lands on the other side, a party deck
+   (light-up floor, speakers, disco ball, moving lamps, lasers, music). 30 minutes later it turns back. The user's rules.
+   - Where: bergPlace(st) finds a free patch in a save, once (st.bergV, st.berg {c middle, f toward the pier}); BERG.f is its frame while you're in the city {c,ex,ez,...}.
+     bergXZ(d) = metres from the middle (ez = toward the pier). bergTop / bergSolid: what you stand on and bump into, read off the models (heights every 10 cm).
+   - Models: models/iceberg.glb (Ice, Snow; blender/iceberg/make_iceberg.py) and models/bergdeck.glb (make_deck.py) upside down under it, deck plane 3 m below its middle.
+   - Shared state: BERG.S {n: how often it has turned, at: when it last did (ms), mine: {r: which round, s: my drill seconds}}. Everyone keeps only their own seconds, in
+     skillspend/<their id>.b {r,s,t,on} (next to the skill totals of 12zs: those paths are the ones everyone may read and only you may write), and adds up what they read;
+     who gets it to 60 minutes writes skilltotals/berg {n,at}. Without an account it's all in this browser (STORE 'neon-orbit-berg-v1').
+   - Everything you see follows from the clock and S.at: bergPhase(now) → {up 'ice'|'deck', a turned by (0..π), t seconds since the turn began, on: turning}.
+   - The drill itself is 12f2's; this file only touches it through bergDrillOn / bergDrillOff (drillHoldStart, drillHoldEnd). Test: bergDev(minutes), bergDev('flip'), bergDev('back'). ---------- */
+var BG_NEED=3600,BG_PARTY=1800,BG_KEY='neon-orbit-berg-v1',BG_LAKE=29,BG_ICE=-.55,BG_DECK=-2.60,BG_TR=2.4,BG_RO=2.9,BG_END=9,BG_BPM=124,BG_LOOP=32*4*60/124;
+var BERG={f:null,for:null,S:null,oth:{},g:null,G:null,D:null,dr:null,cr:0,glow:0,seen:null,dance:false,unsub:[],t:0};
+const _bgA=new V3(),_bgB=new V3(),_bgC=new V3(),_bgM=new THREE.Matrix4(),_bgQ=new THREE.Quaternion(),bgE=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},bgS=(a,b,x)=>bgE((x-a)/(b-a));
+const bgFrame=B=>{const c=new V3(...B.c).normalize(),ez=new V3(...B.f);ez.addScaledVector(c,-ez.dot(c)).normalize();return{c,ez,ex:new V3().crossVectors(c,ez)};};
+/* ================= the place ================= */
+/* a spot clear of every avenue, plaza, lot, billboard and the car park, as near to where you land as it gets; the blocks of flats on it make way. Only if there's none: lots still
+   for sale make way too, never the one you own */
+function bergPlace(st){const R0=(st.size||STORE_SIZE)/2,rad=BG_LAKE+5.5,keep=R,V=a=>new V3(a[0],a[1],a[2]).normalize();R=R0;try{const land=st.landing?V(st.landing):CITY_AVE[0].clone(),block=[];
+    for(const L of Object.values(st.lots||{}))block.push([V(L.c),T*Math.hypot(L.w,L.h)/2+2.5,L.owner?2:1]);
+    for(const it of Object.values(st.items||{})){if(!it.p||it.lot)continue;block.push([V(it.p),it.type==='cpark'?Math.hypot(PARK_W,PARK_D)/2+2:it.type==='ctower'?(it.w||8)*.75+1:it.type==='csale'?1:2.5,it.type==='csale'?1:2]);}
+    let best=null;for(const lvl of[1,2]){let bd=1e9;for(let i=0;i<9000;i++){const y=1-2*(i+.5)/9000,r=Math.sqrt(1-y*y),a=i*2.39996,d=new V3(Math.cos(a)*r,y,Math.sin(a)*r);if(aveDist(d)<rad+AVE_ROAD+AVE_WALK+.5)continue;const q=d.angleTo(land)*R0;if(q>=bd||q<rad+12)continue;
+        if(block.some(([p,rr,k])=>k>=lvl&&d.angleTo(p)*R0<rad+rr))continue;bd=q;best=d;}if(best)break;}
+    st.bergV=1;if(!best)return false;
+    /* the pier points at the nearest avenue, and the flats between them make way as well, so you see it from the street */
+    let A=CITY_AVE[0];for(const q of CITY_AVE)if(Math.abs(best.dot(q))<Math.abs(best.dot(A)))A=q;const f=A.clone().multiplyScalar(best.dot(A)>0?-1:1);f.addScaledVector(best,-f.dot(best)).normalize();const F=bgFrame({c:best.toArray(),f:f.toArray()}),far=aveDist(best);
+    const at=p=>{const k=Math.acos(Math.max(-1,Math.min(1,p.dot(F.c))))*R0,x=p.dot(F.ex),z=p.dot(F.ez),l=Math.hypot(x,z)||1;return[x/l*k,z/l*k,k];};
+    if(st.sky)st.sky=st.sky.filter(t=>{const[x,z,k]=at(V(t)),h=Math.hypot(t[4],t[5])/2;return k>rad+h&&!(z>0&&z<far+4&&Math.abs(x)<6.5+h);});
+    for(const[k,it]of Object.entries(st.items||{}))if(it.p&&!it.lot&&at(V(it.p))[2]<rad+2){if(it.sale&&st.lots[it.sale]&&!st.lots[it.sale].owner)delete st.lots[it.sale];delete st.items[k];}
+    for(const[k,L]of Object.entries(st.lots||{}))if(!L.owner&&at(V(L.c))[2]<rad+T*Math.hypot(L.w,L.h)/2){delete st.lots[k];for(const[ik,it]of Object.entries(st.items))if(it.sale===k)delete st.items[ik];}
+    const r5=v=>v.toArray().map(x=>Math.round(x*1e6)/1e6);st.berg={c:r5(best),f:r5(F.ez)};st.water=st.water||{v:6,lakes:[],rivers:[]};st.water.lakes=[[...r5(best),BG_LAKE,1]];return true;}finally{R=keep;}}
+function bergHere(){return storeHere()&&!!state.berg;}
+/* ================= the shared drilling ================= */
+function bergLoad(){if(BERG.S)return BERG.S;const v=STORE.get(BG_KEY)||{},n=x=>Number.isFinite(+x)&&+x>0?+x:0;return BERG.S={n:n(v.n),at:n(v.at),raw:n(v.raw),mine:{c:n(v.mine&&v.mine.c),r:n(v.mine&&v.mine.r),s:Math.min(BG_NEED,n(v.mine&&v.mine.s))}};}
+function bergSave(){STORE.set(BG_KEY,BERG.S,true);}
+/* my part, for my shared document (12zs writes it too when it writes the skills) */
+function bergMine(){const S=bergLoad();return S.mine.s>0?{b:{r:S.mine.r,s:Math.round(S.mine.s),t:Date.now(),on:BERG.dr?1:0}}:{};}
+var BGC={busy:false,last:0,err:0};
+async function bergPush(force){if(!cloud||!uid||BGC.busy||(!force&&Date.now()-BGC.last<10000))return;BGC.busy=true;BGC.last=Date.now();
+  try{await cloud.doc('skillspend/'+uid).set({p:skSpendMine(),t:Date.now(),...bergMine()});BERG.S.mine.c=1;BGC.err=0;}catch(e){if(!BGC.err++)console.warn('iceberg',e);}BGC.busy=false;}
+const bgNum=(v,m)=>Math.max(0,Math.min(m,Number(v)||0));
+/* listen while you're in the city: everybody's seconds, and when it last turned */
+function bergListen(on){if(!on){for(const u of BERG.unsub)try{u();}catch(e){}BERG.unsub=[];BERG.sub=0;return;}if(BERG.sub||!cloud||!uid||!cloudReady)return;BERG.sub=1;const S=bergLoad();
+  try{BERG.unsub.push(cloud.doc('skilltotals/berg').onSnapshot(s=>{const D=s.exists?s.data():null,n=D?Math.floor(bgNum(D.n,1e7)):0,at=D?bgNum(D.at,Date.now()+15000):0;
+      const first=!BERG.live;BERG.live=1;
+      if(first){/* what you drilled in this browser without an account comes along; what counted in a round that has turned since stays there (that's how you get the achievement) */if(S.n!==n&&S.mine.r===S.n&&(!S.mine.c||S.n>n))S.mine={r:n,s:S.mine.s};else if(S.mine.r>n)S.mine={r:n,s:0};}
+      if(n===S.n&&at===S.raw)return;const late=(Date.now()-at)/1000;S.raw=at;S.n=n;/* somebody's clock is off: you still see all of it */S.at=!first&&n&&(late>1.2&&late<90||late<-4)?Date.now()+300:at;bergSave();},()=>{BERG.sub=2;}));
+    BERG.unsub.push(cloud.collection('skillspend').onSnapshot(s=>{const O={};for(const d of s.docs){if(d.id===uid){const b=d.data()?.b;/* from another of my devices */if(b&&b.r===S.n&&S.mine.r===S.n&&bgNum(b.s,BG_NEED)>S.mine.s+30)S.mine.s=bgNum(b.s,BG_NEED);continue;}const b=d.data()?.b;if(b&&bgNum(b.s,BG_NEED)>0)O[d.id]={r:bgNum(b.r,1e7),s:bgNum(b.s,BG_NEED),t:bgNum(b.t,Date.now()+6e4),on:!!b.on};}BERG.oth=O;},()=>{BERG.sub=2;}));
+  }catch(e){BERG.sub=2;console.warn('iceberg',e);}}
+/* seconds drilled in this round by everybody, and how many are at it right now */
+function bergSum(){const S=bergLoad();let s=S.mine.r===S.n?S.mine.s:0,on=BERG.dr?1:0;const now=Date.now();for(const o of Object.values(BERG.oth)){if(o.r!==S.n)continue;const live=o.on&&now-o.t<40000;s+=o.s+(live?Math.min(20,Math.max(0,(now-o.t)/1000)):0);if(live)on++;}return{s:Math.min(BG_NEED,s),on};}
+/* sixty minutes: it turns, 2.5 s from now, so that everyone hears of it in time */
+async function bergTurn(){const S=bergLoad();if(BERG.turning)return;BERG.turning=1;const n=S.n+1,at=Date.now()+2500;
+  try{if(cloud&&uid&&BERG.sub===1){const s=await cloud.doc('skilltotals/berg').get(),D=s.exists?s.data():null;if(D&&bgNum(D.n,1e7)>=n)return;/* somebody was quicker: the news is on its way */await cloud.doc('skilltotals/berg').set({n,at});}}catch(e){console.warn('iceberg',e);}
+  finally{if(S.n<n){S.n=n;S.at=S.raw=at;bergSave();}setTimeout(()=>{BERG.turning=0;},1500);}}
+/* where it is in its turn at a moment (ms) */
+function bergPhase(now=Date.now()){const S=bergLoad(),q=(now-S.at)/1000;if(!S.n||!S.at)return{up:'ice',a:0,t:1e9,on:false,left:0};
+  const ang=t=>Math.PI*bgE((t-BG_TR)/BG_RO);if(q<0)return{up:'ice',a:0,t:q,on:false,left:0,to:'deck'};
+  if(q<BG_PARTY)return{up:q<BG_TR+BG_RO?'ice':'deck',a:ang(q),t:q,on:q<BG_END,to:'deck',left:BG_PARTY-q};const b=q-BG_PARTY;
+  return{up:b<BG_TR+BG_RO?'deck':'ice',a:Math.PI-ang(b),t:b,on:b<BG_END,to:'ice',left:0};}
+/* how high its middle lies, and how it rocks: before the turn it shakes, after it it swings itself out */
+function bergPose(P){const e=P.a/Math.PI,mid=4*e*(1-e),t=P.t,s=performance.now()/1000;let y=BG_ICE+(BG_DECK-BG_ICE)*e+mid*1.6,rx=0,rz=0;
+  if(t<BG_TR){const k=t<0?0:Math.pow(t/BG_TR,1.5);y+=-.35*k*bgS(.7,1,t/BG_TR)+Math.sin(s*47)*.035*k;rx=Math.sin(s*39)*.010*k+.035*k*Math.sin(s*5.1);rz=Math.sin(s*43+1)*.010*k+.05*k*Math.sin(s*4.3);}
+  else if(t<BG_END+4){const u=Math.max(0,t-BG_TR-BG_RO),k=Math.exp(-u*.75)*bgS(-.5,.2,t-BG_TR-BG_RO+.3);y+=-.62*k*Math.sin(u*3.1);rz=.10*k*Math.sin(u*2.7);rx=.05*k*Math.sin(u*2.1+.6);}
+  /* always a little swell */y+=.022*Math.sin(s*.9);rx+=.0035*Math.sin(s*.7);rz+=.0035*Math.sin(s*.83+1);return{y,rx,rz};}
+/* ================= what you stand on ================= */
+const BGN=232,BGH=11.6,BGC_=2*BGH/BGN;
+function bergRaster(geos,top){const N=BGN,G=new Float32Array(N*N).fill(top?-99:99),a=new V3(),b=new V3(),c=new V3();for(const g of geos){const P=g.attributes.position,X=g.index,n=(X?X.count:P.count)/3;for(let i=0;i<n;i++){const q=j=>X?X.getX(i*3+j):i*3+j;a.fromBufferAttribute(P,q(0));b.fromBufferAttribute(P,q(1));c.fromBufferAttribute(P,q(2));
+      const D=(b.z-c.z)*(a.x-c.x)+(c.x-b.x)*(a.z-c.z);if(Math.abs(D)<1e-7)continue;const I=v=>(v+BGH)/BGC_-.5,x0=Math.max(0,Math.ceil(I(Math.min(a.x,b.x,c.x)))),x1=Math.min(N-1,Math.floor(I(Math.max(a.x,b.x,c.x)))),z0=Math.max(0,Math.ceil(I(Math.min(a.z,b.z,c.z)))),z1=Math.min(N-1,Math.floor(I(Math.max(a.z,b.z,c.z))));
+      for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const px=(x+.5)*BGC_-BGH,pz=(z+.5)*BGC_-BGH,u=((b.z-c.z)*(px-c.x)+(c.x-b.x)*(pz-c.z))/D,v=((c.z-a.z)*(px-c.x)+(a.x-c.x)*(pz-c.z))/D,w=1-u-v;if(u<-1e-4||v<-1e-4||w<-1e-4)continue;const y=u*a.y+v*b.y+w*c.y,k=z*N+x;if(top?y>G[k]:y<G[k])G[k]=y;}}}return G;}
+const bgAt=(G,x,z)=>{const i=Math.floor((x+BGH)/BGC_),j=Math.floor((z+BGH)/BGC_);return i<0||j<0||i>=BGN||j>=BGN?NaN:G[j*BGN+i];};
+/* top and underside at x, z of the side that's up, in metres above its middle. Turned over, x stays and z changes sides (it rolls about the line to the side) */
+function bergTB(x,z,up){const G=BERG.G;if(!G)return null;if(up==='ice'){const t=bgAt(G.T,x,z);return t>-90?[t,bgAt(G.B,x,z)]:null;}
+  const t=bgAt(G.B,x,-z),r=x*x+z*z;let h=t<90?-t:-99;const d=G.D?bgAt(G.D,x,z):-99;if(r<83&&d>-90)h=Math.max(h,3+d);if(Math.abs(x)<5.62&&Math.abs(z)<5.62)h=Math.max(h,3.06);return h>-90?[h,Math.min(-bgAt(G.T,x,-z),h-.5)]:null;}
+/* metres from the middle along the ground (x, z), and how far; null when it's not near */
+function bergXZ(d){const F=BERG.f;if(!F)return null;const l=d.length()||1,k=d.dot(F.c)/l;if(k<.955)return null;const s=R/l;return{x:d.dot(F.ex)*s,z:d.dot(F.ez)*s,k,r:Math.sqrt(Math.max(0,1-k*k))*R};}
+const bgYtoH=(Y,q)=>{/* height over the middle (flat) → height over the ground there (round) */return(R+Y)/q.k-R;};
+function bergTilt(q){const p=BERG.pose;return p?Math.tan(p.rz)*q.x-Math.tan(p.rx)*q.z:0;}
+/* the top here, as a height like groundH; undefined: no berg here (or it's turning) */
+function bergTopH(q,up){if(q.r>11.4)return;const s=1+q.r*q.r/(2*R*R),tb=bergTB(q.x*s,q.z*s,up);if(!tb)return;const y=(BERG.pose?BERG.pose.y:up==='ice'?BG_ICE:BG_DECK)+bergTilt(q);return[bgYtoH(y+tb[0],q),bgYtoH(y+tb[1],q)];}
+function bergStill(){const P=BERG.P;return P&&!(P.t>BG_TR&&P.t<BG_TR+BG_RO+.1);}
+/* the pier: from the quay to just short of the ice; its gangway lies on the ice and folds up while it turns */
+const BGP={w:1.35,a:BG_LAKE+1.6,b:13.2,h:.46,g:9.1};
+function bergPierH(q){if(Math.abs(q.x)>BGP.w||q.z<BGP.g||q.z>BGP.a)return;if(q.z>=BGP.b)return BGP.h;const k=BERG.gang||0;if(k>.25)return;const u=(BGP.b-q.z)/(BGP.b-BGP.g),e=bergTopH({x:0,z:BGP.g,k:Math.cos(BGP.g/R),r:BGP.g},BERG.P?BERG.P.up:'ice');return BGP.h+((e?Math.max(.15,Math.min(1,e[0]+.10)):.3)-BGP.h)*u;}
+/* the quay: a kerb all round the water */
+const bgKerb=q=>q.r>BG_LAKE-.15&&q.r<BG_LAKE+1.25?.17:0;
+{const g0=groundH;groundH=function(d){if(!BERG.f)return g0(d);const q=bergXZ(d);if(!q||q.r>BG_LAKE+2)return g0(d);if(q.r<11.4&&bergStill()){const h=bergTopH(q,BERG.P.up);if(h){/* under it, diving? then it's the lake's bed */const y=fp&&!BERG.fl?fp.y:null;if(y==null||y+.9>(h[0]+h[1])/2)return h[0];}}const g=g0(d);return bgKerb(q)?Math.max(g,bgKerb(q)):g;};}
+{const g0=fpGround;fpGround=function(d,y=Infinity,tol=.42){const h=g0(d,y,tol);if(!BERG.f||y>1e8)return h;const q=bergXZ(d);if(!q||q.r>BG_LAKE+2)return h;const p=bergPierH(q);return p!==undefined&&p>h&&p<=y+Math.max(tol,.55)?p:h;};}
+/* what's solid: the berg between its top and its underside, the things on the deck, the railings and lamps of the quay */
+function bergPen(d,y){const q=bergXZ(d);if(!q)return 0;let pen=0;
+  if(q.r<11.5&&bergStill()){const up=BERG.P.up,h=bergTopH(q,up);if(h){const surf=fp&&fp.swim&&fp.y>-2.05&&h[0]<.62;/* at the surface you pull yourself up onto a low edge */
+      if(!surf){for(const s of[.62,1.05,1.5]){const Y=y+s;if(Y<h[0]&&Y>h[1])pen=Math.max(pen,.05+Math.min(.6,h[0]-Y));}
+        /* too steep to walk up: the peaks */if(y>h[0]-.6)for(const[a,b]of[[.26,0],[-.26,0],[0,.26],[0,-.26]]){const w=bergTopH({x:q.x+a,z:q.z+b,k:q.k,r:Math.hypot(q.x+a,q.z+b)},up);if(w&&w[0]>y+.66&&w[1]<y+1.4)pen=Math.max(pen,.02+Math.min(.5,(w[0]-y-.66)*.4));}}}}
+  if(q.r>BG_LAKE-1.2&&q.r<BG_LAKE+2&&y<1&&y>-1.2){const a=Math.atan2(q.x,q.z),k=Math.abs(q.r-(BG_LAKE+.42));if(k<.26&&bgRail(a))pen=Math.max(pen,.27-k);}
+  for(const[x,z,r]of BERG.posts||[]){const k=Math.hypot(q.x-x,q.z-z);if(k<r&&y<2.4)pen=Math.max(pen,r-k);}
+  /* under the pier's planks you can swim; from the side its edge stops you only when you're at its height */return pen;}
+/* the railing: twelve stretches with gaps between them to get in and out of the water; none at the pier */
+function bgRail(a){const n=12,w=Math.PI*2/n,u=((a/w+.5)%1+1)%1,i=Math.round(a/w);return Math.abs(a)>.16&&Math.abs(u-.5)<.34&&i!==0;}
+{const c0=cavePen;cavePen=function(d,y){const p=c0(d,y);if(p>0||!BERG.f||y==null||y<-1e8||BERG.fl)return p;return bergPen(d,y);};}
+/* the camera behind you stays out of the ice */
+function bergRay(o,dir,len){if(!BERG.f||!BERG.G||!bergStill())return len;const q0=bergXZ(o);if(!q0||q0.r>20)return len;for(let s=.4;s<=len;s+=.22){const p=_bgA.copy(o).addScaledVector(dir,s),l=p.length(),q=bergXZ(p);if(!q)continue;const h=bergTopH(q,BERG.P.up);if(h&&l-R<h[0]+.12&&l-R>h[1])return Math.max(.3,s-.3);}return len;}
+/* are you on it (or in the air over it) */
+function bergOn(h=1.2){if(!fp||!BERG.f||fp.inRocket||fp.dive||flight)return false;const q=bergXZ(fp.p);if(!q||q.r>11.2)return false;const t=bergTopH(q,BERG.P?BERG.P.up:'ice');return!!t&&fp.y>t[0]-.7&&fp.y<t[0]+h;}
+/* ---------- the iceberg, what you see (13c2 says what it is) ----------
+   bergBuild makes everything on the first visit; bergShow(dt,t) moves it. BGV: the parts. The body turns about the line to the side (x); the deck hangs under it, upside down.
+   One set of cartoon materials: BGM.ice (cracks that spread and glow with the drilling: uCr how far, uCg how bright), BGM.floor (the dance floor, everything on the beat: uBt), BGM.beam,
+   BGM.wave (foam round it, the big rings when it turns), BGM.drop (spray, chips, snow: bergBurst). The beat comes from the clock (bergBeat), so everyone dances to the same one. ---------- */
+for(const n of['iceberg','bergdeck'])loadModel(n,n+'.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(!o.isMesh)return;o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();const p=o.userData.pivot;if(p)o.geometry.translate(-p[0],-p[1],-p[2]);});});
+var BGV=null,BGM=null,BG_T={value:0};
+const BG_VOR=`float bgV(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(float(x),float(y),float(z)),q=i+g;vec3 h=fract(sin(vec3(dot(q,vec3(127.1,311.7,74.7)),dot(q,vec3(269.5,183.3,246.1)),dot(q,vec3(113.5,271.9,124.6))))*43758.5453);float d=length(g+h-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}
+ float bgN(vec3 p){return .5+.25*(sin(p.x*1.1+1.7*sin(p.z*.7+1.))+sin(p.z*1.3+1.3*sin(p.y*.9+p.x*.6)));}`;
+function bergMats(){if(BGM)return BGM;const gr=new THREE.DataTexture(new Uint8Array([118,118,118,255,178,178,178,255,226,226,226,255,255,255,255,255]),4,1);gr.needsUpdate=true;
+  const U={uCr:{value:0},uCg:{value:0},uNi:{value:0},uPty:{value:0}};
+  const ice=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:gr});ice.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uT:BG_T});
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vO;uniform float uCr,uCg,uNi,uT,uPty;${BG_VOR}`)
+     .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      /* the city's light is pink: keep the ice cold */diffuseColor.rgb*=vec3(.55,.92,1.16);
+      {vec3 V=normalize(vViewPosition);float fr=pow(1.-abs(dot(normalize(vNormal),V)),2.6);
+       /* the city's neon along its edges and a faint cold light from inside, after dark */
+       totalEmissiveRadiance+=(mix(vec3(.10,.55,.75),vec3(.60,.12,.55),smoothstep(-4.,4.,vO.x+vO.z*.4))*fr*.26+diffuseColor.rgb*vec3(.10,.16,.22)*.9)*uNi;
+       if(uCr>.002){float far=1.-smoothstep(12.,60.,length(vViewPosition)),n=bgN(vO*.8)*.8+.1,on=smoothstep(n-.02,n+.16,uCr*1.12);if(on>0.){float w=(.015+.050*uCr)*on,e=bgV(vO*.62+.35*sin(vO.yzx*1.7)),c=smoothstep(w+.012,w*.45,e);float e2=on>.5?bgV(vO*1.9+3.):9.;c=max(c,smoothstep(w*.9,w*.3,e2)*smoothstep(.5,1.,on)*.8*far);
+        float hl=smoothstep(w+.09,w,e)*(1.-c);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.16,.30),c);diffuseColor.rgb+=hl*.10*on;totalEmissiveRadiance+=vec3(.10,.85,1.)*c*(.25+uCg*(.85+.45*sin(uT*9.+vO.x*2.)))*(.35+.65*uCr);}}
+      }`);};
+  ice.customProgramCacheKey=()=>'bergice';
+  const add={transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false};
+  const FU={uBt:{value:0},uOn:{value:0},uB:{value:1},uT:BG_T};
+  /* the dance floor: 11 x 11 tiles of glass with a lamp under each. A new pattern every 8 beats */
+  const floor=new THREE.ShaderMaterial({uniforms:FU,vertexShader:'varying vec2 vQ;varying vec3 vV;void main(){vQ=position.xz;vec4 v=modelViewMatrix*vec4(position,1.);vV=v.xyz;gl_Position=projectionMatrix*v;}',
+   fragmentShader:`uniform float uBt,uOn,uB,uT;varying vec2 vQ;varying vec3 vV;float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    vec3 pal(float k){k=fract(k)*6.;vec3 a=vec3(1.,.12,.55),b=vec3(.05,.85,1.),c=vec3(1.,.72,.08),d=vec3(.50,.20,1.),e=vec3(.15,1.,.45),f=vec3(1.,.30,.12);return k<1.?a:k<2.?b:k<3.?c:k<4.?d:k<5.?e:f;}
+    float pat(float n,vec2 i,float b,out float hue){float s=floor(b),f=fract(b),r=length(i);hue=h1(i+floor(s/2.)*7.);
+     if(n<1.){hue=mod(i.x+i.y+s,2.)<.5?.02+floor(s/4.)*.1667:.19+floor(s/4.)*.1667;return .35+.65*pow(1.-f,1.6)*1.;}
+     if(n<2.){float w=r-f*8.-0.;hue=floor(r*.7-s)*.1667+.05;return .22+.95*smoothstep(1.5,0.,abs(w));}
+     if(n<3.){return h1(i+s*3.1)<.42?1.-.5*f:.12;}
+     if(n<4.){float w=mod(i.x+i.y-b*2.,6.);hue=floor((i.x+i.y-floor(b*2.))/6.)*.1667+.05;return .18+.9*smoothstep(3.,0.,w);}
+     if(n<5.){float hgt=2.+7.*h1(vec2(i.x,s))*(1.-.6*f);hue=(i.y+5.)/11.*.8;return(5.-i.y)<hgt?1.:.10;}
+     float a=atan(i.y,i.x)/6.2832+b*.125;hue=floor(fract(a)*6.)/6.+.05;return .30+.7*pow(1.-f,1.3);}
+    void main(){vec2 q=vQ/1.0,i=floor(q+.5),f=q-i;float fw=max(fwidth(q.x),fwidth(q.y));float ed=max(abs(f.x),abs(f.y)),line=smoothstep(.455-fw,.475,ed);float n=mod(floor(uBt/8.),6.),hu;float k=pat(n,i,uBt,hu);
+     float on=smoothstep(0.,.12,uOn*1.35-length(i)*.05-h1(i)*.18);vec3 c=pal(hu+.01);
+     float gl=1.-.45*dot(f,f)*3.,rim=smoothstep(.36,.45,ed)*.35;vec3 col=c*c*(k*k*1.9+.05)*gl+c*k*rim*.6;col*=on*uB;
+     /* the glass over them: a soft shine, screws of light; the ball's dots wandering across */
+     vec2 g=vec2(atan(q.y,q.x)+uT*.35,atan(length(q),3.55));vec2 dc=vec2(g.x*18./6.2832*max(1.,floor(g.y*4.)),g.y*9.),di=floor(dc),df=fract(dc)-.5;float dt=smoothstep(.20,.05,length(df*vec2(1.,1.)))*step(.45,h1(di))*on;col+=vec3(1.,.97,.9)*dt*.85;
+     float fr=pow(1.-max(0.,-normalize(vV).z*.0+abs(normalize(vV).y)),4.);col+=vec3(.12,.10,.2)*fr*.5+vec3(.020,.018,.035);col=mix(col,vec3(.012,.010,.02),line);gl_FragColor=vec4(col,1.);}`});
+  const beam=c=>new THREE.ShaderMaterial({...add,side:THREE.DoubleSide,uniforms:{uC:{value:new THREE.Color(c)},uK:{value:0},uT:BG_T},vertexShader:'varying float vL;varying vec3 vN,vV,vP;void main(){vL=-position.y/9.;vN=normalize(normalMatrix*normal);vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vec4 v=viewMatrix*w;vV=normalize(-v.xyz);gl_Position=projectionMatrix*v;}',
+   fragmentShader:'uniform vec3 uC;uniform float uK,uT;varying float vL;varying vec3 vN,vV,vP;void main(){float e=pow(abs(dot(normalize(vN),normalize(vV))),1.7),s=.72+.28*sin(vP.x*1.7+uT*.8+sin(vP.z*1.3+uT*.5)*2.)*sin(vP.y*1.9-uT*.6);float a=e*pow(max(0.,1.-vL),1.35)*s*uK;gl_FragColor=vec4(uC*a,1.);}'});
+  /* foam round the ice, and the rings and swell of the turn (uW: seconds since it hit the water, <0 none) */
+  const wave=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uT:BG_T,uW:{value:-1},uW2:{value:-1},uL:{value:1},uPty:U.uPty},vertexShader:`uniform float uW,uW2,uT;varying float vR,vA,vH;varying vec3 vV;
+    float wv(float r,float t){if(t<0.)return 0.;float s=r-9.-t*6.2;return(cos(s*1.15)*exp(-s*s*.055)*1.05+.35*sin(r*2.1-t*7.)*exp(-t*.9))*exp(-t*.42)*smoothstep(27.5,22.,r)*smoothstep(0.,.35,t);}
+    void main(){vR=length(position.xz);vA=atan(position.x,position.z);vH=wv(vR,uW)+wv(vR,uW2)*.8;vec3 p=position;p.y+=vH*.85;vec4 v=modelViewMatrix*vec4(p,1.);vV=v.xyz;gl_Position=projectionMatrix*v;}`,
+   fragmentShader:`uniform float uT,uW,uW2,uL,uPty;varying float vR,vA,vH;varying vec3 vV;float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+    void main(){vec2 q=vec2(sin(vA),cos(vA))*vR;float n=nz(q*1.7+uT*.25),n2=nz(q*4.3-uT*.4);float rag=9.75+.55*nz(vec2(vA*7.,1.))+.25*n;
+     float f=smoothstep(rag+.42,rag+.10,vR)*.95;float lap=fract(uT*.13),rr=rag+.45+lap*2.2;f=max(f,smoothstep(.13,.02,abs(vR-rr+.25*(n2-.5)))*(1.-lap)*.7*step(.35,n));
+     float t=max(uW,uW2>=0.?uW2:-1.);float big=t>=0.?exp(-t*.45):0.;f=max(f,smoothstep(.18,.62,vH*1.2*n2+vH*.25)*1.);f=max(f,big*smoothstep(.45,.8,n*.6+n2*.4)*smoothstep(20.,9.,vR));
+     float w=clamp(abs(vH)*1.3,0.,.8);vec3 c=mix(vec3(.05,.34,.50)+vH*.12,vec3(.93,.98,1.),clamp(f,0.,1.));float a=max(clamp(f,0.,1.)*.92,w);if(a<.01)discard;gl_FragColor=vec4(c*(.16+.84*uL),a);}`});
+  /* blobs that fly: water, ice chips, snow (one instanced ball or chip each; where, how fast and when: attributes) */
+  const drop=new THREE.ShaderMaterial({uniforms:{uT:BG_T,uL:{value:1},uS:{value:new V3(0,1,0)}},transparent:false,vertexShader:`attribute vec4 iP,iV;attribute vec3 iC;uniform float uT;varying vec3 vN,vC,vV;void main(){float a=uT-iP.w;vec3 u=normalize(iP.xyz),c=iP.xyz+iV.xyz*a-u*7.*a*a;float life=3.2,s=a<0.||a>life?0.:iV.w*smoothstep(0.,.10,a)*(1.-smoothstep(life*.55,life,a));if(dot(c,u)<length(iP.xyz)-1.6)s=0.;vec3 vel=iV.xyz-u*14.*a;float sp=length(vel);vec3 d=vel/max(sp,.01);vec3 p=position;float al=dot(p,d);p+=d*al*min(.9,sp*.055);
+     float r=a*(3.+iV.w*9.);p=vec3(p.x*cos(r)-p.z*sin(r),p.y,p.x*sin(r)+p.z*cos(r));vec4 v=viewMatrix*vec4(c+p*s,1.);vN=normalize(normal);vC=iC;vV=normalize(cameraPosition-c);gl_Position=projectionMatrix*v;}`,
+   fragmentShader:'uniform float uL;uniform vec3 uS;varying vec3 vN,vC,vV;void main(){float l=dot(normalize(vN),normalize(uS)),e=dot(normalize(vN),normalize(vV));vec3 c=vC*(l>.15?1.:.74);c=mix(vec3(.03,.10,.20),c,smoothstep(.20,.36,e));gl_FragColor=vec4(c*(.22+.78*uL),1.);}'});
+  return BGM={ice,U,floor,FU,beam,wave,drop,add};}
+/* ---- building with coloured blocks that follow the ground's curve: K.box(x,z,y,[w,h,d],colour,turn) in metres from the middle, z toward the pier ---- */
+function bergKit(F){const L=[],GL=[],m=new THREE.Matrix4(),X=new V3(),Y=new V3(),Z=new V3();
+  const K={at(x,z,y,ry=0,out){const r=Math.hypot(x,z),k=r/R;Y.copy(F.c).multiplyScalar(Math.cos(k));if(r>1e-6)Y.addScaledVector(F.ex,x/r*Math.sin(k)).addScaledVector(F.ez,z/r*Math.sin(k));Y.normalize();Z.copy(F.ez).addScaledVector(Y,-F.ez.dot(Y)).normalize();if(ry)Z.applyAxisAngle(Y,ry);X.crossVectors(Y,Z);return(out||new THREE.Matrix4()).makeBasis(X,Y,Z).setPosition(Y.x*(R+y),Y.y*(R+y),Y.z*(R+y));},
+   put(g,c,M,glow){g=g.index?g.toNonIndexed():g;for(const n of Object.keys(g.attributes))if(n!=='position'&&n!=='normal')g.deleteAttribute(n);g.applyMatrix4(M);const C=new THREE.Color(c),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([C.r,C.g,C.b],i*3);g.setAttribute('color',new THREE.BufferAttribute(a,3));(glow?GL:L).push(g);},
+   box(x,z,y,[w,h,d],c,ry=0,glow,rx=0){K.at(x,z,y,ry,m);if(rx)m.multiply(new THREE.Matrix4().makeRotationX(rx));K.put(new THREE.BoxGeometry(w,h,d),c,m,glow);},
+   cyl(x,z,y,[r1,r2,h],c,glow,n=12){K.at(x,z,y,0,m);K.put(new THREE.CylinderGeometry(r1,r2,h,n),c,m,glow);},
+   ball(x,z,y,r,c,glow,sy=1){K.at(x,z,y,0,m);K.put(new THREE.SphereGeometry(r,14,10).scale(1,sy,1),c,m,glow);},
+   ring(x,z,y,r,t,c,ry=0,glow){K.at(x,z,y,ry,m);K.put(new THREE.TorusGeometry(r,t,8,20),c,m,glow);},
+   done(g){const M=machMats(),o=new THREE.Mesh(mergeGeometries(L),M.toon);o.castShadow=o.receiveShadow=true;g.add(o);const ig=new THREE.BufferGeometry();ig.setAttribute('position',o.geometry.attributes.position);smoothSeamNormals(ig);const k=new THREE.Mesh(ig,M.ink);k.userData.ink=1;k.raycast=()=>{};g.add(k);if(GL.length){const q=new THREE.Mesh(mergeGeometries(GL),M.glow.clone());q.userData.noShadow=1;g.add(q);K.glow=q.material;}for(const x of[...L,...GL])x.dispose();return o;}};return K;}
+function bergQuay(F,g){const K=bergKit(F),ST=0x8f95a8,SD=0x6b7086,DK=0x2b2838,WD=0xb07a45,WL=0xc9935a,WX=0x7a4f2c,PK=0xff3fa4,CY=0x24e0f0,YL=0xffc933,WH=0xf7f4ec,RD=0xe2483a,N=96,L=BG_LAKE;BERG.posts=[];
+  /* the kerb: stones two and two different, a wall down into the water, a neon line under its lip */
+  for(let i=0;i<N;i++){const a=(i+.5)/N*Math.PI*2,s=Math.sin(a),c=Math.cos(a),w=2*Math.PI/N;K.box(s*(L+.55),c*(L+.55),.02,[(L+1.2)*w*.985,.30,1.36],i%2?ST:0x9ba1b4,a);K.box(s*(L+.02),c*(L+.02),-.75,[L*w*.99,1.5,.30],i%2?SD:0x747a90,a);K.box(s*(L-.16),c*(L-.16),-.10,[L*w*1.0,.07,.06],i%24<12?PK:CY,a,1);
+    if(i%8===4)K.box(s*(L+.55),c*(L+.55),.19,[.5,.05,1.0],YL,a);}
+  /* railings: posts, two rails, a neon tube along the top; lifebelts on some */
+  const n=12;for(let i=1;i<n;i++){const m=i/n*Math.PI*2,h=.34*Math.PI*2/n,q=6;for(let j=0;j<q;j++){const a=m-h+(j+.5)/q*2*h,s=Math.sin(a),c=Math.cos(a),w=2*h/q*(L+.42);for(const y of[.52,.80])K.box(s*(L+.42),c*(L+.42),y,[w*1.02,.05,.05],DK,a);K.box(s*(L+.42),c*(L+.42),1.12,[w*1.02,.09,.12],DK,a);K.box(s*(L+.42),c*(L+.42),1.185,[w*1.02,.045,.06],i%2?CY:PK,a,1);}
+    for(let j=0;j<=q;j+=1){const a=m-h+j/q*2*h,s=Math.sin(a),c=Math.cos(a);K.box(s*(L+.42),c*(L+.42),.64,[.10,1.0,.10],DK,a);}
+    if(i%3===1){const s=Math.sin(m),c=Math.cos(m);K.ring(s*(L+.55),c*(L+.55),.72,.27,.075,WH,m);for(let j=0;j<4;j++){const k=K.at(s*(L+.55),c*(L+.55),.72,m).multiply(new THREE.Matrix4().makeRotationZ(j*Math.PI/2));K.put(new THREE.TorusGeometry(.27,.082,8,6,.5),RD,k);}}
+    /* street lamps in the gaps, a round lantern each, and a bench looking at the ice */
+    const e=(i+.5)/n*Math.PI*2;if(i<n-1){const s=Math.sin(e),c=Math.cos(e),x=s*(L+2.3),z=c*(L+2.3);K.cyl(x,z,.12,[.18,.24,.24],DK);K.cyl(x,z,1.7,[.055,.075,3.0],DK);K.ball(x,z,3.42,.27,i%2?0xffe0a0:0xa8f4ff,1);K.cyl(x,z,3.16,[.20,.12,.10],YL);K.cyl(x,z,3.72,[.06,.22,.14],DK);BERG.posts.push([x,z,.30]);}
+    if(i%2===0){const s=Math.sin(m),c=Math.cos(m),b=L+2.6;for(let j=0;j<3;j++)K.box(s*(b+(j-1)*.17),c*(b+(j-1)*.17),.46,[1.9,.06,.14],j%2?WL:WD,m);for(let j=0;j<2;j++)K.box(s*(b+.33),c*(b+.33),.68+j*.2,[1.9,.13,.05],WL,m);for(const o of[-.75,.75]){const x=s*b+c*o,z=c*b-s*o;K.box(x,z,.22,[.10,.44,.5],DK,m);K.box(x+s*.27,z+c*.27,.62,[.08,.75,.07],DK,m);}for(const o of[-.6,0,.6])BERG.posts.push([s*(b+.1)+c*o,c*(b+.1)-s*o,.5]);}}
+  /* the pier: planks on piles, bollards with a neon ring and a rope between them, lanterns at its end */
+  const P=BGP;let k=0;for(let z=P.b+.14;z<P.a;z+=.30){const j=((k*7919)%13)/13;K.box(0,z,P.h-.05-.01*j,[2*P.w+.05+.10*j,.09,.275],[WD,WL,0xa56f3c][k++%3],(j-.5)*.02);}
+  for(const s of[-1,1])for(let z=P.b+1;z<P.a-1;z+=2)K.box(s*(P.w-.12),z,P.h-.19,[.16,.18,2.04],WX);
+  for(let z=P.b+.2;z<P.a-1.2;z+=2.55)for(const s of[-1,1]){K.cyl(s*(P.w+.05),z,-1.1,[.13,.15,4.0],WX);K.cyl(s*(P.w+.05),z,.93,[.16,.16,.08],YL);K.cyl(s*(P.w+.05),z,.80,[.145,.145,.05],s<0?PK:CY,1);BERG.posts.push([s*(P.w+.12),z,.24]);
+    if(z+2.55<P.a-1.2)for(let j=0;j<6;j++){const u=(j+.5)/6,y=u2=>.78-.24*(1-Math.pow(2*u2-1,2)),sl=Math.atan2(y((j+1)/6)-y(j/6),2.55/6);K.box(s*(P.w+.05),z+u*2.55,y(u),[.055,.055,2.55/6/Math.cos(sl)+.02],0xe8d5a8,0,0,-sl);}}
+  /* the gate at the quay: two posts and a board */
+  for(const s of[-1,1]){K.cyl(s*1.95,L+2.0,.2,[.26,.32,.4],DK);K.cyl(s*1.95,L+2.0,1.9,[.10,.12,3.4],DK);K.ball(s*1.95,L+2.0,3.75,.2,YL,1);BERG.posts.push([s*1.95,L+2.0,.34]);}
+  K.box(0,L+2.0,3.05,[4.4,1.28,.22],DK);K.box(0,L+2.0,3.72,[4.56,.07,.28],PK,0,1);K.box(0,L+2.0,2.38,[4.56,.07,.28],CY,0,1);
+  /* buoys in the water */K.done(g);
+  const cv=document.createElement('canvas');cv.width=1024;cv.height=288;const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;const bm=new THREE.MeshBasicMaterial({map:tx,toneMapped:false,color:new THREE.Color(1.5,1.5,1.5)});
+  for(const s of[-1,1]){const b=new THREE.Mesh(new THREE.PlaneGeometry(4.2,1.18),bm);b.applyMatrix4(K.at(0,L+2.0+s*.115,3.05,s<0?Math.PI:0));b.userData.noShadow=1;g.add(b);}
+  const buoy=[];for(let i=0;i<7;i++){const a=.55+i*.86,r=20+2.5*Math.sin(i*2.3),k2=bergKit(F),w=new THREE.Group(),col=i%2?RD:YL;const M=k2.at(Math.sin(a)*r,Math.cos(a)*r,-.35),inv=M.clone().invert();k2.cyl(Math.sin(a)*r,Math.cos(a)*r,-.32,[.38,.46,.34],col);k2.cyl(Math.sin(a)*r,Math.cos(a)*r,.02,[.16,.36,.40],WH);k2.cyl(Math.sin(a)*r,Math.cos(a)*r,.40,[.05,.12,.45],col);k2.ball(Math.sin(a)*r,Math.cos(a)*r,.70,.11,i%2?CY:PK,1);k2.done(w);
+    w.children.forEach(o=>o.geometry.applyMatrix4(inv));w.applyMatrix4(M);w.userData.q=w.quaternion.clone();w.userData.p=w.position.clone();g.add(w);buoy.push(w);}
+  return{K,cv,tx,buoy,glow:K.glow};}
+/* the board over the pier: how far everybody has got, or how long the party lasts */
+function bergBoard(V,P){const x=V.quay.cv.getContext('2d'),W=1024,H=288,s=bergSum(),ph=P.up==='deck'||P.to==='deck'&&P.t<BG_PARTY&&P.t>=0&&bergLoad().n,k=ph?1:s.s/BG_NEED,mm=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0'),sig=[ph?'p'+mm(P.left):mm(s.s),s.on].join();if(sig===V.sig)return;V.sig=sig;
+  x.fillStyle='#0d0a1c';x.fillRect(0,0,W,H);x.fillStyle='rgba(120,140,255,.10)';for(let i=0;i<W;i+=8)x.fillRect(i,0,1,H);for(let i=0;i<H;i+=8)x.fillRect(0,i,W,1);
+  x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';const T=(t,px,y,c,sz,al)=>{x.textAlign=al||'center';x.font=`700 ${sz}px Fredoka,system-ui`;x.shadowColor=c;x.shadowBlur=22;x.fillStyle=c;x.fillText(t,px,y);x.shadowBlur=0;};
+  T(ph?'PARTY ON THE ICEBERG':'ICEBERG LAKE',W/2,62,ph?'#ff5fb4':'#7ff0ff',74);
+  x.strokeStyle='#fff';x.lineWidth=6;x.fillStyle='#1c1838';x.beginPath();x.roundRect(60,122,W-120,62,31);x.fill();x.stroke();if(k>.004){x.save();x.beginPath();x.roundRect(68,130,W-136,46,23);x.clip();const g=x.createLinearGradient(68,0,W-68,0);g.addColorStop(0,'#24e0f0');g.addColorStop(1,'#ff3fa4');x.fillStyle=g;x.fillRect(68,130,(W-136)*(ph?P.left/BG_PARTY:k),46);x.restore();}
+  T(ph?`turns back in ${mm(P.left)}`:`drilled ${mm(s.s)} of 60:00`,ph||!s.on?W/2:80,236,'#ffd76a',52,ph||!s.on?'center':'left');if(!ph&&s.on)T(`${s.on} drilling`,W-80,236,'#8dffb0',52,'right');V.quay.tx.needsUpdate=true;}
+/* ---- all of it ---- */
+function bergBuild(F){const M=bergMats(),g=new THREE.Group(),V={g,F,quay:null,lamps:[],L:[]};g.name='iceberg';g.matrixAutoUpdate=true;
+  const base=new THREE.Group();base.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.ex,F.c,F.ez));base.position.copy(F.c).multiplyScalar(R);g.add(base);V.base=base;const body=new THREE.Group();base.add(body);V.body=body;
+  const geos=[];MODEL.iceberg.traverse(o=>{if(!o.isMesh)return;const m=new THREE.Mesh(o.geometry,M.ice);m.castShadow=m.receiveShadow=true;body.add(m);geos.push(o.geometry);const ig=new THREE.BufferGeometry();ig.setAttribute('position',o.geometry.attributes.position);if(o.geometry.index)ig.setIndex(o.geometry.index);smoothSeamNormals(ig);const ink=machMats().ink.clone();ink.uniforms.uW.value=/snow/i.test(o.name)?.016:.013;const k=new THREE.Mesh(ig,ink);k.userData.ink=1;k.raycast=()=>{};body.add(k);});
+  /* the party, upside down underneath */
+  const deck=new THREE.Group();deck.rotation.x=Math.PI;deck.position.y=-3;body.add(deck);V.deck=deck;const P=V.P=machineModel('bergdeck',deck);const solid=[];for(const n in P){if(/^(Rim|Booth|Spk\d|Leg)$/.test(n))solid.push(P[n].w.children[0].geometry);}
+  BERG.G={T:bergRaster(geos,true),B:bergRaster(geos,false),D:bergRaster(solid,true)};
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(11.3,11.3).rotateX(-Math.PI/2),M.floor);fl.position.y=.055;fl.userData.noShadow=1;fl.userData.recvShadow=0;deck.add(fl);V.floor=fl;
+  const cone=new THREE.CylinderGeometry(.11,1.15,9,28,1,true).translate(0,-4.5,0),lensG=new THREE.CircleGeometry(.135,20).rotateX(Math.PI/2);
+  for(let i=0;i<8;i++){const L=P['Lamp'+i];if(!L)continue;const bm=M.beam(['#ff2f9a','#22d8ff','#ffc21f','#9a4bff'][i%4]),b=new THREE.Mesh(cone,bm);b.position.y=-.22;b.renderOrder=6;b.userData.noShadow=1;b.raycast=()=>{};L.w.add(b);const ln=new THREE.Mesh(lensG,new THREE.MeshBasicMaterial({toneMapped:false}));ln.position.y=-.235;ln.userData.noShadow=1;L.w.add(ln);V.lamps.push({w:L.w,p:L.p,b,m:bm,ln:ln.material});}
+  /* lasers from the DJ's booth, a string of lights... and mist over the floor */
+  V.las=[];const lg=new THREE.CylinderGeometry(.012,.012,1,5,1,true).translate(0,.5,0);for(let i=0;i<10;i++){const m=new THREE.Mesh(lg,new THREE.MeshBasicMaterial({...M.add,color:0xffffff}));m.userData.noShadow=1;m.raycast=()=>{};m.position.set((i-4.5)*.10,1.5,-6.5);m.renderOrder=7;m.frustumCulled=false;deck.add(m);V.las.push(m);}
+  {const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),q=x.createRadialGradient(64,64,4,64,64,62);q.addColorStop(0,'rgba(255,255,255,.55)');q.addColorStop(.5,'rgba(255,255,255,.18)');q.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=q;x.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);V.haze=[];for(let i=0;i<9;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,...M.add,opacity:.1}));s.scale.set(6.5,3.2,1);s.raycast=()=>{};s.userData.a=i*2.4;s.renderOrder=5;deck.add(s);V.haze.push(s);}}
+  const wg=new THREE.RingGeometry(8.6,28.3,96,44).rotateX(-Math.PI/2);{const p=wg.attributes.position;for(let i=0;i<p.count;i++){const r2=p.getX(i)**2+p.getZ(i)**2;p.setY(i,-r2/(2*R));}}V.wave=new THREE.Mesh(wg,M.wave);V.wave.position.y=-.335;V.wave.renderOrder=2;V.wave.userData.noShadow=1;V.wave.raycast=()=>{};V.wave.frustumCulled=false;base.add(V.wave);
+  /* the gangway: hinged at the pier's end */
+  {const G=new THREE.Group(),K=[],put=(w,h,d,x,y,z,c)=>{const q=new THREE.BoxGeometry(w,h,d).toNonIndexed();q.deleteAttribute('uv');q.translate(x,y,z);const C=new THREE.Color(c),n=q.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([C.r,C.g,C.b],i*3);q.setAttribute('color',new THREE.BufferAttribute(a,3));K.push(q);},len=BGP.b-BGP.g;
+   for(let i=0;i<12;i++)put(2.1,.07,len/12*.9,0,0,-(i+.5)*len/12,i%2?0xc9935a:0xb07a45);for(const s of[-1,1]){put(.12,.14,len,s*1.08,-.02,-len/2,0xffc933);put(.09,.5,.09,s*1.08,.28,-.3,0x2b2838);put(.09,.5,.09,s*1.08,.28,-len+.4,0x2b2838);put(.06,.06,len-.5,s*1.08,.52,-len/2,0xe8d5a8);}
+   const geo=mergeGeometries(K),o=new THREE.Mesh(geo,machMats().toon),ig=new THREE.BufferGeometry();ig.setAttribute('position',geo.attributes.position);smoothSeamNormals(ig);const k=new THREE.Mesh(ig,machMats().ink);k.userData.ink=1;G.add(o,k);const y=BGP.h-.04-BGP.b*BGP.b/(2*R);G.position.set(0,y,BGP.b);base.add(G);V.gang=G;}
+  /* what flies about */
+  {const N=420,q=new THREE.InstancedBufferGeometry(),b=new THREE.IcosahedronGeometry(1,1);q.setAttribute('position',b.attributes.position);q.setAttribute('normal',b.attributes.normal);q.setAttribute('iP',new THREE.InstancedBufferAttribute(new Float32Array(N*4).fill(-99),4));q.setAttribute('iV',new THREE.InstancedBufferAttribute(new Float32Array(N*4),4));q.setAttribute('iC',new THREE.InstancedBufferAttribute(new Float32Array(N*3),3));q.instanceCount=N;const m=new THREE.Mesh(q,M.drop);m.frustumCulled=false;m.raycast=()=>{};m.userData.noShadow=1;g.add(m);V.drop=m;V.di=0;V.dn=N;}
+  V.quay=bergQuay(F,g);for(let i=0;i<4;i++)V.L.push({w:new V3(),d:0,L:[0xff3fa4,16,15,0],k:'berg'+i});V.L.push({w:F.c.clone(),d:0,L:[0xffe0a0,6,9,0],k:'bergp'});
+  scene.add(g);return V;}
+/* n blobs from p (world), flying up (vu) and out (vo) m/s, size s, colours */
+function bergBurst(p,n,vu,vo,s,cols,spread=.3,late=0){const V=BGV;if(!V)return;const A=V.drop.geometry.attributes,u=_bgA.copy(p).normalize().clone(),[a,b]=basisAt(u),t=BG_T.value;for(let i=0;i<n;i++){const k=V.di++%V.dn,w=Math.random()*6.2832,q=Math.sqrt(Math.random()),o=a.clone().multiplyScalar(Math.cos(w)).addScaledVector(b,Math.sin(w)),x=p.clone().addScaledVector(o,q*spread),v=o.multiplyScalar(vo*(.3+.9*Math.random())).addScaledVector(u,vu*(.45+.75*Math.random())),c=new THREE.Color(cols[Math.random()*cols.length|0]);
+    A.iP.setXYZW(k,x.x,x.y,x.z,t+Math.random()*late);A.iV.setXYZW(k,v.x,v.y,v.z,s*(.45+.9*Math.random()));A.iC.setXYZ(k,c.r,c.g,c.b);}A.iP.needsUpdate=A.iV.needsUpdate=A.iC.needsUpdate=true;}
+const BG_WET=['#e9fbff','#a9e6fa','#5cc3ea','#ffffff'],BG_CHIP=['#ffffff','#c8f0fc','#8fd6f2'];
+function bergBeat(now=Date.now()){return Math.max(0,(now-bergLoad().at)/1000-BG_TR-BG_RO)*BG_BPM/60;}
+function bergShow(dt,t){const V=BGV,P=BERG.P,M=BGM,q=BERG.pose,S=bergLoad();BG_T.value=t%5000;V.body.position.y=q.y;V.body.quaternion.setFromEuler(new THREE.Euler(q.rx,0,q.rz)).multiply(_bgQ.setFromAxisAngle(_bgA.set(1,0,0),P.a));
+  const cd=camera.position.distanceTo(V.base.position),night=1-LIT.dayK,sum=bergSum(),flipT=P.t>=0&&P.t<BG_END;
+  /* the ice: how cracked, how bright */
+  const cr=P.to==='deck'&&P.t<BG_TR+BG_RO+2&&S.n?1-bgS(BG_TR+BG_RO,BG_TR+BG_RO+2,P.t):P.up==='ice'&&!(P.to==='ice'&&P.t<0)?Math.pow(sum.s/BG_NEED,.75):0;M.U.uCr.value=cr;BERG.glow+=((BERG.dr||sum.on?1:0)-BERG.glow)*Math.min(1,dt*3);M.U.uCg.value=.12+.5*BERG.glow+(flipT&&P.t<BG_TR?1.1*P.t/BG_TR:0);M.U.uNi.value=.25+.75*night;
+  /* the party comes up out of the deck once it lies still, and goes down again before it turns back */
+  const T0=BG_TR+BG_RO+.1,back=dvBack,up=P.to==='deck'&&S.n&&P.t>=0?Math.min(bgS(0,1,(P.t-T0)/.5)*2,1)*bgS(1.0,4,P.left):0,k1=up>0?back((P.t-T0)/1.0)*(P.left<4?bgS(1,3.5,P.left):1):0,k2=up>0?back((P.t-T0-.5)/.9)*(P.left<4?bgS(1,3.5,P.left):1):0;BERG.party=up;
+  V.deck.visible=cd<220;const D=V.P,sh=(X,k)=>{if(!X)return;X.w.visible=k>.02;X.w.scale.y=Math.max(.02,k);if(X.p.y)X.w.position.y=X.p.y*k;};
+  if(V.deck.visible){for(const n in D)if(n!=='Rim')sh(D[n],/^(Booth)$/.test(n)?k2:k1);
+   const bt=bergBeat(),f=bt%1,kick=Math.exp(-f*5)*up,bar=Math.floor(bt/4)%32,brk=(bar===15||bar===31)&&bt%4>=2;for(let i=0;i<4;i++)if(D['Woof'+i])D['Woof'+i].w.position.addScaledVector(_bgA.copy(D['Woof'+i].p).setY(D['Woof'+i].p.y*k1).sub(D['Woof'+i].w.position),1).addScaledVector(D['Woof'+i].ax,(brk?0:kick)*.085);
+   if(D.Glow)D.Glow.mt.color.setScalar(up*(1.1+1.5*kick)+.10);for(let i=0;i<4;i++)if(D['Spk'+i]){const s=1+.012*kick;D['Spk'+i].w.scale.set(1,Math.max(.02,k1)*s,1);}
+   if(D.Ball)D.Ball.w.rotation.y=t*.6;M.FU.uBt.value=bt;M.FU.uOn.value=P.to==='deck'&&S.n?bgS(0,1,(P.t-T0+.2)/1.6)*bgS(.5,3,P.left):0;M.FU.uB.value=.85-.45*night;V.floor.visible=true;M.floor.uniforms=M.FU;
+   /* moving heads: together, crossing, sweeping, up into the sky; the colours change with the bars */
+   const mo=Math.floor(bt/16)%4,hx=['#ff2f9a','#22d8ff','#ffc21f','#9a4bff','#38ff8a','#ff5a2a'],g=.55+.45*night;V.lamps.forEach((L,i)=>{const a=bt*Math.PI/8,p=L.p;let tx,tz,ty=0;if(mo===0){tx=2.6*Math.sin(a+i*.8);tz=2.6*Math.cos(a*1.5+i*.8);}else if(mo===1){tx=-p.x*.5*Math.sin(a*2);tz=-p.z*.5*Math.sin(a*2);}else if(mo===2){tx=4*Math.sin(a*2);tz=4*Math.cos(a+i*.4);}else{const w=a+i*Math.PI/4;tx=p.x+7*Math.sin(w);tz=p.z+7*Math.cos(w);ty=9;}
+     _bgB.set(tx-p.x,ty-p.y,tz-p.z).normalize();_bgQ.setFromUnitVectors(_bgC.set(0,-1,0),_bgB);L.w.quaternion.slerp(_bgQ,Math.min(1,dt*5));const on=k1>.9?(brk?(Math.floor(bt*4)%2):(.55+.45*kick)):0;L.m.uniforms.uC.value.set(hx[(Math.floor(bt/8)+i)%6]);L.m.uniforms.uK.value=on*g*1.0;L.b.visible=on>.01;L.ln.color.copy(L.m.uniforms.uC.value).multiplyScalar(on*4+.05);});
+   const las=up>.9&&(Math.floor(bt/16)%2===1||brk);V.las.forEach((m,i)=>{m.visible=las;if(!las)return;const a=(i-4.5)*.16*(1+.5*Math.sin(bt*.39)),b=.10+.22*Math.sin(bt*.785+(i%2)*1.6);_bgB.set(Math.sin(a),b,Math.cos(a)).normalize();m.quaternion.setFromUnitVectors(_bgC.set(0,1,0),_bgB);m.scale.set(1,26,1);m.material.color.set(i%2?'#2bff7a':'#ff2f9a').multiplyScalar((.35+.9*kick)*g);});
+   V.haze.forEach((s,i)=>{s.visible=up>.5;const a=s.userData.a+t*.05,r=2+3.5*((i*.37)%1);s.position.set(Math.cos(a)*r,.6+.25*Math.sin(t*.4+i),Math.sin(a)*r);s.material.color.set(hx[(Math.floor(bt/8)+i)%6]);s.material.opacity=.085*up*g*(1+.6*kick);});
+   /* jets of white mist when the tune comes round */if(up>.95&&cd<70&&(bar===0||bar===16)&&bt%4<.3&&BERG.jet!==Math.floor(bt/4)){BERG.jet=Math.floor(bt/4);for(const x of[-2.2,2.2])bergBurst(V.deck.localToWorld(new V3(x,.4,-5.9)),26,9,1.2,.26,['#ffffff','#ffe6f6','#dff8ff'],.2,.6);}}
+  /* light on the people and the water */const pk=up*(.4+.6*night);planetMat.uniforms.uBg.value.set(V.F.c.x,V.F.c.y,V.F.c.z,pk*(.7+.5*Math.exp(-(bergBeat()%1)*4)));
+  /* foam, waves, light */M.wave.uniforms.uL.value=M.drop.uniforms.uL.value=.18+.82*LIT.dayK+.12*up;M.drop.uniforms.uS.value.copy(sunDir).lerp(V.F.c,.5);const w=P.t-BG_TR-.45,w2=P.t-BG_TR-BG_RO+.55;M.wave.uniforms.uW.value=P.t<BG_END+6&&S.n&&w>0?w:-1;M.wave.uniforms.uW2.value=P.t<BG_END+6&&S.n&&w2>0?w2:-1;
+  /* the gangway lies on the ice, up while it turns */{const want=P.t>=.3&&P.t<BG_TR+BG_RO+2.2&&S.n?1:0;BERG.gang=BERG.gang==null?want:BERG.gang+(want-BERG.gang)*Math.min(1,dt*(want?4:2.2));const e=bergTopH({x:0,z:BGP.g,k:Math.cos(BGP.g/R),r:BGP.g},P.up),y=e?Math.max(.15,Math.min(1,e[0]+.10)):.3;V.gang.rotation.x=BERG.gang*1.15-Math.atan2(BGP.h-y-(BGP.b*BGP.b-BGP.g*BGP.g)/(2*R),BGP.b-BGP.g);}
+  for(let i=0;i<V.quay.buoy.length;i++){const b=V.quay.buoy[i],u=_bgA.copy(b.userData.p).normalize(),big=S.n&&P.t>BG_TR&&P.t<BG_END+3?Math.exp(-(P.t-BG_TR)*.35):0;b.position.copy(b.userData.p).addScaledVector(u,.05*Math.sin(t*1.3+i)+.75*big*Math.sin(P.t*2.6-i));b.quaternion.copy(b.userData.q).multiply(_bgQ.setFromAxisAngle(_bgB.set(Math.sin(i),0,Math.cos(i)),.09*Math.sin(t*1.1+i*2)+.5*big*Math.sin(P.t*3-i)));}
+  if(V.quay.glow)V.quay.glow.color.setScalar(1.15+.5*night);if((V.bt=(V.bt||0)-dt)<0){V.bt=.5;if(cd<90)bergBoard(V,P);}
+  {const dl=['#ff2f9a','#22d8ff','#ffc21f','#9a4bff'],b=Math.floor(bergBeat());V.L.forEach((l,i)=>{if(i<4){V.deck.localToWorld(l.w.set(i&1?3:-3,2.6,i&2?3:-3));l.L[0]=new THREE.Color(dl[(b+i)%4]).getHex();l.L[1]=up*(10+12*Math.exp(-(bergBeat()%1)*4));}else l.w.copy(V.F.c).applyAxisAngle(V.F.ex,(BGP.b+1)/R).multiplyScalar(R+1.5);});}}
+{const p0=potLamps;potLamps=function(cp,list){p0(cp,list);if(!BGV||!BERG.f||!BERG.on)return;for(let i=0;i<5;i++){const l=BGV.L[i];if(i<4&&!(BERG.party>.05))continue;l.d=l.w.distanceTo(cp);if(l.d<60)list.push({...l,d:l.d*.5});}};}
+/* ---------- the iceberg: drilling it, the big turn, the party (13c2 the rules, 13c2b the looks) ----------
+   bergTick runs every frame in the city (from cityTick). Drilling: BERG.dr while the drill bites (hold the left button, or E to start and stop). The turn: whoever is on the ice at
+   BG_LAUNCH gets BERG.fl, a flight worked out from the clock (up 17 m under the game's own gravity, somersaults, down on a free spot of the new side when it has come round); in the water
+   you're pushed clear. BERG.dance: dancing on the floor. The tune (sounds/music-berg.mp3, tools/music/berg_swing.py) runs on the same clock as the lights. ---------- */
+var BG_LAUNCH=2.28,BG_FLY=3.32,BG_LEAD=.3,BGMUS={src:null,g:null,lp:null},BGTR={round:null,ev:{}};
+const bgTime=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+/* ---- the drill: the only place that touches 12f2. Its long run (it can end by itself: a panel, a step, a jump) ---- */
+function bergDrillOn(p){return drillHoldStart({p,tint:'#cfeeff',end(){if(BERG.dr)bergStop();}});}
+function bergDrillOff(){if(DRILL.hold)drillHoldEnd();}
+function bergCanDrill(){const P=BERG.P;return!!P&&P.up==='ice'&&!P.on&&!(P.t<0)&&!BERG.fl&&BERG.g&&fp&&!fp.swim&&!fp.sit&&!fp.board&&!fp.jy&&bergOn(.5);}
+/* the spot the bit goes in: a step in front of you, on the ice */
+const bgStep=m=>_bgB.copy(fp.p).applyAxisAngle(_bgC.crossVectors(fp.p,fp.f).normalize(),m/R).normalize().clone();
+function bergSpot(){const d=bgStep(.72),q=bergXZ(d),t=q&&bergTopH(q,'ice');const y=t&&t[0]<fp.y+.7&&t[0]>fp.y-1?t[0]:fp.y;return{d,p:d.clone().multiplyScalar(R+y),q};}
+function bergStart(hold){if(BERG.dr||!bergCanDrill())return false;const s=bergSpot(),S=bergLoad();if(!bergDrillOn(s.p))return false;if(S.mine.r!==S.n)S.mine={r:S.n,s:0};BERG.dr={hold,at:fp.p.clone(),spot:s,last:performance.now(),t:0,sv:0};bergHole(s);bergPush(true);return true;}
+function bergStop(){if(!BERG.dr)return;BERG.dr=null;bergDrillOff();bergSave();bergPush(true);}
+function bergDrillTick(dt){const D=BERG.dr;if(!D)return;const now=performance.now(),S=bergLoad();
+  if(!bergCanDrill()||heldItem()!=='drill'||fp.p.distanceTo(D.at)*R>1.4||!DRILL.hold||dlg||!$('menuWrap').hidden||(D.hold&&mousePanel())||VIT.down||NEED.trip){bergStop();return;}
+  const s=Math.min(1,(now-D.last)/1000);D.last=now;D.t+=dt;D.sv+=s;S.mine.s=Math.min(BG_NEED,S.mine.s+s);if(D.sv>5){D.sv=0;bergSave();}bergPush();
+  if(D.t>.3&&Math.random()<dt*26)bergBurst(D.spot.p,1+(Math.random()*2|0),3.4,1.5,.055,BG_CHIP,.12);if(D.t>.3&&Math.random()<dt*5)bergBurst(D.spot.p,1,1.2,.5,.15,['#ffffff','#eaf8ff'],.2);}
+addEventListener('pointerup',e=>{if(e.button===0&&BERG.dr&&BERG.dr.hold)bergStop();});addEventListener('blur',()=>{if(BERG.dr&&BERG.dr.hold)bergStop();});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&BERG.dr&&BERG.dr.hold)bergStop();});
+/* the holes stay in the ice until it turns */
+function bergHole(s){const V=BGV;if(!V)return;if(!V.holes){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.translate(128,128);x.lineCap='round';for(let i=0;i<9;i++){let a=i/9*6.283+.3*Math.sin(i*5),r=22,px=Math.cos(a)*r,py=Math.sin(a)*r;x.lineWidth=11;for(let j=0;j<4;j++){a+=.35*Math.sin(i*7+j*3);r+=20+8*Math.sin(i*3+j);const nx=Math.cos(a)*r,ny=Math.sin(a)*r;x.strokeStyle='#123c5e';x.beginPath();x.moveTo(px,py);x.lineTo(nx,ny);x.stroke();x.lineWidth*=.62;px=nx;py=ny;}}
+      x.fillStyle='#e9fbff';x.beginPath();x.arc(0,0,36,0,7);x.fill();x.fillStyle='#0b2a44';x.beginPath();x.arc(0,2,27,0,7);x.fill();x.fillStyle='#05131f';x.beginPath();x.arc(0,7,19,0,7);x.fill();const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;V.holeM=new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6});V.holeG=new THREE.PlaneGeometry(.8,.8).rotateX(-Math.PI/2);V.holes=[];}
+  V.g.updateMatrixWorld(true);const q=s.q,L=V.body.worldToLocal(s.p.clone()),h=(a,b)=>{const t=bergTB(L.x+a,L.z+b,'ice');return t?t[0]:L.y;},n=new V3(h(-.25,0)-h(.25,0),.5,h(0,-.25)-h(0,.25)).normalize();if(n.y<.6)n.set(0,1,0);let m=V.holes.length>=40?V.holes.shift():new THREE.Mesh(V.holeG,V.holeM);m.raycast=()=>{};m.userData.noShadow=1;m.position.copy(L).addScaledVector(n,.03);m.quaternion.setFromUnitVectors(new V3(0,1,0),n).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),Math.random()*6));V.body.add(m);V.holes.push(m);}
+/* ---- the flight ---- */
+/* a free, level spot on the side that will be up; everyone gets another one */
+function bergLand(up){let h=7;for(const c of uid||'me')h=(h*31+c.charCodeAt(0))%9973;const flat=(x,z)=>{const t=bergTB(x,z,up);if(!t)return null;let lo=t[0],hi=t[0];for(let i=0;i<8;i++){const a=i*.785,w=bergTB(x+Math.cos(a)*.75,z+Math.sin(a)*.75,up);if(!w)return null;lo=Math.min(lo,w[0]);hi=Math.max(hi,w[0]);}return hi-lo<.38?t[0]:null;};
+  let best=[0,0],bs=1e9;for(let i=0;i<260;i++){const r=(up==='deck'?4.3:8.2)*Math.sqrt(((i*.618034+h*.113)%1)),a=i*2.39996+h,x=r*Math.cos(a),z=r*Math.sin(a),y=flat(x,z);if(y==null)continue;const s=(up==='deck'?Math.abs(r-2.6):y*1.5)+((i*7+h)%11)*.12;if(s<bs){bs=s;best=[x,z];}}return best;}
+const bgDir=(x,z)=>{const r=Math.hypot(x,z),k=r/R,F=BERG.f,d=F.c.clone().multiplyScalar(Math.cos(k));if(r>1e-6)d.addScaledVector(F.ex,x/r*Math.sin(k)).addScaledVector(F.ez,z/r*Math.sin(k));return d.normalize();};
+function bergFling(){const P=BERG.P,to=P.to,q=bergXZ(fp.p);bergStop();BERG.dance=false;try{if(fp.board)boardOff();if(fp.sit)sofaStand();}catch(e){}fp.roll=null;fp.emote=null;fp.flipT=null;fp.kick=null;fp.wr=null;const[x,z]=bergLand(to);
+  BERG.fl={to,a:[q.x,q.z],b:[x,z],y0:fp.y,t0:P.t,f:fp.f.clone(),yaw:fp.f.dot(BERG.f.ex),pitch:fp.pitch,cam:null,k:0};BERG.rode=bergLoad().n;try{sample('move-spring',{rate:.62,g:.7});sample('whoosh-medium-hard',{rate:.8,g:.8,at:.05});}catch(e){}bergBurst(fp.p.clone().multiplyScalar(R+fp.y),30,9,3,.12,BG_CHIP,.8);}
+function bergFlyTick(dt){const F=BERG.fl,P=BERG.P;if(!F)return;const T1=BG_LAUNCH+BG_FLY;let u=(P.t-F.t0)/(T1-F.t0);if(P.to!==F.to||P.t<F.t0-1){u=1;}u=Math.max(0,Math.min(1,u));F.u=u;const e=u,x=F.a[0]+(F.b[0]-F.a[0])*e,z=F.a[1]+(F.b[1]-F.a[1])*e,d=bgDir(x,z),q0=bergXZ(bgDir(F.b[0],F.b[1])),pose=BERG.pose;
+  const th=P.t>BG_TR+BG_RO?bergTopH(q0,F.to):null,tb=bergTB(F.b[0],F.b[1],F.to),y1=th?th[0]:bgYtoH((F.to==='deck'?BG_DECK:BG_ICE)+(tb?tb[0]:3),q0),D=T1-F.t0;
+  fp.f.addScaledVector(d,-fp.f.dot(d)).normalize();fp.p.copy(d);fp.y=F.y0+(y1-F.y0)*u+14*D*D/2*u*(1-u);fp.vy=0;fp.h=fp.y;fp.jy=1;fp.gnd=y1;fp.swim=false;document.body.classList.remove('swim','under');
+  if(u>=1){BERG.fl=null;BERG.sq=1;fp.y=y1;fp.jy=0;fp.up=null;F.done=1;try{sample('impact-heavy-soft',{g:.9});sample('impact-medium-soft',{g:.6,at:.09,rate:1.2});}catch(e){}bergBurst(d.clone().multiplyScalar(R+y1),26,2.6,3.4,.14,['#ffffff','#e4f6ff'],.3);fp.shake=0;BERG.camOut={t:0,p:camera.position.clone(),q:camera.quaternion.clone()};}}
+/* the view: from the side, far enough back to see him against the city and the ice turning under him; through his own eyes one slow somersault */
+{const u0=updateCamera;updateCamera=function(dt){const F=BERG.fl;if(F&&fp&&!flight&&!fp.inRocket){bergFlyTick(dt);const u=F.u,U=fp.p.clone(),me=U.clone().multiplyScalar(R+fp.y+.9);if(BERG.fl||F.done){F.k=Math.min(1,F.k+dt*2.2);
+      if(fp.tp){const B=BERG.f,side=F.side||(F.side=(()=>{const q=bergXZ(fp.p);const v=B.ez.clone().multiplyScalar(.75).addScaledVector(B.ex,(q&&q.x>0?1:-1)*.65).normalize();return v;})()),mid=B.c.clone().multiplyScalar(R+2.2),pk=Math.sin(Math.PI*u),want=mid.clone().addScaledVector(side,10.5-2.5*pk).addScaledVector(B.c,2.4+fp.y*.80);if(!F.cam){F.cam=camera.position.clone();F.look=me.clone();}F.cam.lerp(want,1-Math.exp(-dt*3.4));F.look.lerp(me.clone().lerp(mid,.05*pk),1-Math.exp(-dt*13));camera.position.copy(F.cam);camera.up.copy(B.c);camera.lookAt(F.look);}
+      else{const rt=new V3().crossVectors(fp.f,U).normalize(),a=-Math.PI*2*bgE((u-.12)/.62),base=F.pitch*(1-bgS(0,.15,u))-.95*bgS(.55,.8,u)*(1-bgS(.90,1,u)),lk=fp.f.clone().applyAxisAngle(rt,base+a),up=U.clone().applyAxisAngle(rt,base+a);camera.position.copy(U).multiplyScalar(R+fp.y+1.6);camera.up.copy(up);camera.lookAt(camera.position.clone().add(lk));if(F.done){fp.pitch=-.12;}}
+      camSky(fp.p.clone().multiplyScalar(R),fp.p);}return;}
+    u0(dt);if(!fp||!BERG.f)return;
+    /* back behind him after the landing */const O=BERG.camOut;if(O&&fp.tp){O.t+=dt/.7;if(O.t>=1)BERG.camOut=null;else{const k=1-bgE(O.t);camera.position.lerp(O.p,k);camera.quaternion.slerp(O.q,k);}}else BERG.camOut=null;
+    /* the ground shakes */const P=BERG.P,q=P&&P.t>=0&&P.t<BG_END&&bergLoad().n?bergXZ(fp.p):null;if(q&&q.r<70){const k=(P.t<BG_TR?.35*P.t/BG_TR:Math.exp(-(P.t-BG_TR)*.6))*Math.max(0,1-q.r/70)*(q.r<11.5?1:.75),t=performance.now()/1000;camera.position.addScaledVector(fp.p,.05*k*Math.sin(t*57));camera.rotateZ(.008*k*Math.sin(t*41));camera.rotateX(.008*k*Math.sin(t*47+1));}
+    if(BERG.dance&&!fp.tp)camera.position.addScaledVector(fp.p,-.07*Math.abs(Math.cos(bergBeat()*Math.PI)));};}
+{const a0=avatarUpdate;avatarUpdate=function(dt){a0(dt);const F=BERG.fl;if(F&&fp&&avatar.visible){/* over and over about his middle, feet down again in time */const u=F.u||0,S=LITTLE.S,mid=avatar.position.clone().addScaledVector(fp.p,.5*S),q=avatar.quaternion.clone(),k=u*u*(3-2*u);q.multiply(_bgQ.setFromAxisAngle(_bgA.set(1,0,0),Math.PI*6*bgE(u/.93))).multiply(_bgQ.setFromAxisAngle(_bgA.set(0,1,0),Math.PI*4*k)).multiply(_bgQ.setFromAxisAngle(_bgA.set(0,0,1),.5*Math.sin(u*9)*(1-bgS(.8,.95,u))));avatar.quaternion.copy(q);avatar.position.copy(mid).addScaledVector(_bgB.set(0,1,0).applyQuaternion(q),-.5*S);}
+    if(BERG.sq>0)BERG.sq=Math.max(0,BERG.sq-dt*1.9);};}
+{const s0=fpStep;fpStep=function(dt,fw,st){if(BERG.fl)return;if((fw||st)&&BERG.dance)BERG.dance=false;s0(dt,fw,st);
+  /* swimming up against its low edge: you haul yourself out (or press Space) */if(BERG.f&&fw>0&&fp.y<-.75&&fp.y>-2.05&&(fp.swim||!fp.jy)&&bergStill()){let ok=false;const n=bergXZ(fp.p);if(n&&n.r<13)for(let m=.4;m<1.9&&!ok;m+=.3){const q=bergXZ(bgStep(m)),h=q.r<11.6&&bergTopH(q,BERG.P.up);if(h&&h[0]>-.5){if(h[0]<.85)ok=true;else break;}}BERG.haul=ok?(BERG.haul||0)+dt:0;if(BERG.haul>.35){BERG.haul=-.9;fp.vy=8;fp.y=Math.max(fp.y,-1.5);sfx('splashOut');}}};}
+/* his body: star shapes and kicking in the air, a deep squash when he lands, and the dance */
+{const z0=zenSt;zenSt=function(st){const r=z0(st);if(!BERG.f||!fp)return r;const F=BERG.fl;if(F){const u=F.u||0,f=u*30,k=1-bgS(.82,.95,u);r.speed=0;r.air=false;r.swim=false;r.dv={pi:-1.9*k+.25*Math.sin(f)*k,pid:1.1*Math.sin(f)*k,ab:.75*k+.1,el:.35,kick:.35*Math.sin(f*.7)*k-.25*(1-k),flut:.8*Math.sin(f)*k,spread:.16*k,ub:[.25*Math.sin(f*.5)*k,.3*Math.sin(f*.8)*k,0],yaw:.4*Math.sin(f*.6)*k,pit:.3*k,sy:1+.16*bgS(0,.05,u)*(1-bgS(.05,.25,u)),an:.5};}
+    else if(BERG.sq>0){const k=BERG.sq,w=k*k*Math.cos((1-k)*13);r.speed=0;r.dv={pi:-.9*k,ab:.7*k,el:.6*k,kick:.35*Math.max(0,w),ub:[.35*Math.max(0,w),0,0],pit:-.2*k,sy:1-.42*w,an:0};}
+    else if(BERG.dance&&!r.zen){r.speed=0;r.dv=bergMoves(bergBeat());}return r;};}
+/* six moves, eight beats each, always down on the beat */
+function bergMoves(b){const n=Math.floor(b/8)%5,f=b*Math.PI,dn=Math.abs(Math.cos(f)),s=Math.sin(f),s2=Math.sin(f/2),o={sy:1-.10*dn*dn,an:0,kick:0,spread:.03};
+  if(n===0)/* twist */Object.assign(o,{ub:[.06,.55*s,.10*s2],pi:-.55,pid:.75*s,ab:.25,el:1.3,flut:.18*s,yaw:-.3*s});
+  else if(n===1)/* arms up, side to side */Object.assign(o,{ub:[0,.12*s,.28*s2],pi:-2.6+.25*dn,pid:.12*s,ab:.35+.25*s2*s2,el:.35,flut:.12*s2,pit:-.15});
+  else if(n===2)/* charleston kicks */Object.assign(o,{ub:[.12,.35*s,0],pi:-.3,pid:1.25*s,ab:.18,el:.7,flut:.95*s,kick:.12*dn});
+  else if(n===3)/* pointing at the ceiling, one arm and then the other */Object.assign(o,{ub:[-.08,.3*s2,.20*s2],pi:-1.35,pid:1.35*Math.sign(s2)*Math.min(1,Math.abs(s2)*2.4),ab:.28,el:.3,spread:.08,yaw:.45*s2});
+  else/* star jumps */Object.assign(o,{ub:[0,0,.06*s],pi:-1.1-1.1*dn,ab:.35+.75*(1-dn),el:.25,spread:.04+.15*(1-dn),sy:1-.13*dn*dn+.05*(1-dn)});return o;}
+/* ---- E and the click ---- */
+function bergReach(){if(!BERG.f||!fp||fp.swim||BERG.fl||!bergOn(.6))return null;const P=BERG.P;if(P.on||P.t<0&&bergLoad().n)return null;if(P.up==='deck'){const q=bergXZ(fp.p);if(Math.abs(q.x)<5.7&&Math.abs(q.z)<5.7&&P.left>4)return{t:'The dance floor',s:BERG.dance?'stop dancing':'dance',do(){BERG.dance=!BERG.dance;}};return null;}
+  if(BERG.dr)return{t:'Drilling the iceberg',s:BERG.dr.hold?'':'stop',do(){bergStop();}};if(fp.jy)return null;if(heldItem()==='drill')return{t:'The iceberg',s:'drill (or hold the left button)',do(){bergStart(false);}};
+  if((profile.res.drill||0)>0)return{t:'The iceberg',s:'take out the drill',do(){if(!profile.hot.includes('drill')){let i=profile.hot.findIndex(k=>!k);if(i<0)i=5;profile.hot[i]='drill';hotSync();bagSync();hotSig='';renderHot();}if(heldItem()!=='drill')hotUse('drill');}};return{t:'The iceberg',s:'',note:'A drill would crack this'};}
+{const f0=fpInteract;fpInteract=function(how){if(BERG.f&&fp&&!dlg){if(BERG.fl)return;if(how==='click'&&heldItem()==='drill'&&!mousePanel()){if(BERG.dr){if(!BERG.dr.hold)bergStop();return;}if(bergStart(document.pointerLockElement===canvas))return;}else if(how!=='click'){const q=bergReach();if(q&&q.do){q.do();return;}}}return f0(how);};
+ const u0=updateBpTip0;updateBpTip0=function(el){const q=BERG.f?bergReach():null;if(q){el.innerHTML=`<b>${q.t}</b>${q.s?`<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${q.s}</span></div>`:q.note?`<div class="keys"><span>${q.note}</span></div>`:''}`;el.classList.add('on');return;}return u0(el);};}
+/* ---- noises and the tune ---- */
+function bergSnd(n,o={},far=95){try{if(!BERG.f)return;const k=hearK(BERG.f.c.clone().multiplyScalar(R+1),far);if(k<.01)return;sample(n,{...o,g:(o.g||1)*Math.min(1,k*1.15)});}catch(e){}}
+function bergMusStop(secs,slow){const M=BGMUS;if(!M.src)return;const A=actx,t=A.currentTime,s=M.src,g=M.g;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+secs);if(slow){s.playbackRate.setValueAtTime(1,t);s.playbackRate.linearRampToValueAtTime(.25,t+secs);}try{s.stop(t+secs+.05);}catch(e){}M.src=M.g=M.lp=null;}
+function bergMusic(){const P=BERG.P,S=BERG.S,M=BGMUS,on=BERG.f&&S.n&&P.to==='deck'&&P.t>=0&&P.left>1.4&&fp&&!fp.inRocket&&!flight&&!intro;if(!on){if(M.src)bergMusStop(BERG.f&&P&&P.left>0&&P.left<1.6?1.3:.6,BERG.f&&P&&P.left<1.6);return;}
+  const d=fp.p.clone().multiplyScalar(R+fp.y+1.6).distanceTo(BERG.f.c.clone().multiplyScalar(R+2));if(d>120){if(M.src)bergMusStop(.8);return;}const A=audio();if(!A||!SET.vol)return;const b=smpLoad('music-berg');if(!b||A.state!=='running')return;const pos=(Date.now()-S.at)/1000-BG_TR-BG_RO;if(pos<0)return;
+  if(!M.src){const s=A.createBufferSource(),g=A.createGain(),lp=A.createBiquadFilter();s.buffer=b;s.loop=true;s.loopStart=BG_LEAD;s.loopEnd=Math.min(BG_LEAD+BG_LOOP,b.duration-.005);lp.type='lowpass';lp.frequency.value=9000;lp.Q.value=.4;g.gain.value=0;s.connect(lp).connect(g).connect(musGain);s.start(A.currentTime+.02,BG_LEAD+(pos+.02)%BG_LOOP);Object.assign(M,{src:s,g,lp});}
+  const wet=document.body.classList.contains('under')||!$('menuWrap').hidden,k=d<11?1:Math.pow(Math.max(0,1-(d-11)/109),2.6);M.g.gain.setTargetAtTime(.62*k*(wet?.6:1),A.currentTime,.15);M.lp.frequency.setTargetAtTime(wet?500:Math.max(500,18000*Math.pow(k,1.5)),A.currentTime,.12);}
+/* what happens once, at its moment of the turn (only while you're there to see it) */
+function bergEvents(){const S=BERG.S,P=BERG.P,t=P.t;if(!S.n||!P.to)return;const id=S.n+P.to;if(BGTR.round!==id){BGTR.round=id;BGTR.ev={};if(t>1.5)for(const k of['shake','crack','heave','splash','party','calm'])BGTR.ev[k]=t>8?1:0;}const E=BGTR.ev,once=(k,a,f)=>{if(!E[k]&&t>=a&&t<a+2.5){E[k]=1;f();}},c=BERG.f.c.clone().multiplyScalar(R-.2),rim=(n,vu,vo,s,r)=>{for(let i=0;i<14;i++){const a=i/14*6.283;bergBurst(bgDir(Math.sin(a)*r,Math.cos(a)*r).multiplyScalar(R-.3),n,vu,vo,s,BG_WET,1.2,.35);}};
+  if(P.to==='ice'&&t<0)return;
+  once('shake',.02,()=>{bergSnd('bass-rumble-short',{rate:.6,g:1});bergSnd('bass-rumble-short',{rate:.75,g:1,at:.8});bergSnd('bass-rumble-short',{rate:.9,g:1,at:1.5});});
+  once('crack',.5,()=>{for(const[a,r]of[[0,.55],[.45,.7],[.95,.5],[1.25,.85],[1.5,.62]]){bergSnd('lum-creak',{rate:r,g:.8,at:a});bergSnd('lum-glass',{rate:r*.8,g:.45,at:a+.08});}for(let i=0;i<6;i++){const a=Math.random()*6.28,r=3+Math.random()*5;bergBurst(bgDir(Math.sin(a)*r,Math.cos(a)*r).multiplyScalar(R+1.5),6,5,3,.13,BG_CHIP,.8,1.2);}});
+  once('heave',BG_TR+.02,()=>{bergSnd('cinematic-slam-massive',{g:1});bergSnd('props-splash',{rate:.45,g:1});bergSnd('props-splash',{rate:.62,g:.9,at:.25});rim(9,11,5,.24,9.5);});
+  once('splash',BG_TR+BG_RO*.62,()=>{bergSnd('props-splash',{rate:.36,g:1});bergSnd('props-splash',{rate:.5,g:1,at:.2});bergSnd('atl-sea',{g:.35,dur:5});rim(10,12.5,6,.28,10.5);});
+  once('calm',BG_TR+BG_RO+.15,()=>{bergSnd('props-drip',{g:.6,at:1.2});bergSnd('props-drip',{g:.5,at:1.7,rate:1.2});});
+  if(P.to==='deck')once('party',BG_TR+BG_RO+1.1,()=>{bergSnd('celebration-popper',{g:.8});bergSnd('celebration-popper',{g:.7,at:.18,rate:1.15});bergSnd('bol-cheer',{g:.45,at:.2});const D=BGV.deck;for(const x of[-3.2,3.2])bergBurst(D.localToWorld(new V3(x,3,-6.6)),46,8,4.5,.075,['#ff3fa4','#24e0f0','#ffc933','#9a4bff','#38ff8a','#ffffff'],.3,.25);});}
+/* ---- the little board on your screen ---- */
+function bergHud(q){let e=$('bergHud');const P=BERG.P,on=!!q&&q.r<BG_LAKE+7&&fp&&!fp.inRocket&&!flight&&!intro&&!BERG.fl&&!P.on;if(!on){if(e&&!e.hidden)e.hidden=true;return;}if(!e){e=document.createElement('div');e.id='bergHud';e.innerHTML='<b></b><div class="bar"><i></i></div><span></span>';document.body.appendChild(e);}
+  const s=bergSum(),deck=P.up==='deck',k=deck?P.left/BG_PARTY:s.s/BG_NEED,sig=[deck,bgTime(deck?P.left:s.s),s.on].join();if(e.hidden)e.hidden=false;if(e._s===sig)return;e._s=sig;e.classList.toggle('deck',deck);e.classList.toggle('go',!deck&&s.on>0);e.children[0].textContent=deck?'Iceberg party':'Iceberg';e.querySelector('i').style.width=(100*k).toFixed(2)+'%';e.children[2].textContent=deck?`Turns back in ${bgTime(P.left)}`:`${bgTime(s.s)} of 60:00 drilled`+(s.on?` · ${s.on} drilling`:'');}
+/* ---- every frame in the city ---- */
+function bergLeave(){if(!BERG.f)return;bergStop();BERG.f=null;BERG.for=null;BERG.fl=null;BERG.dance=false;BERG.on=false;BERG.camOut=null;BERG.live=0;BERG.oth={};BERG.party=0;planetMat.uniforms.uBg.value.w=0;bergListen(false);bergMusStop(.5);if(BGV)BGV.g.visible=false;if(SMP.buf['music-berg']){delete SMP.buf['music-berg'];delete SMP.wait['music-berg'];}const e=$('bergHud');if(e)e.hidden=true;}
+function bergTick(dt){if(!bergHere()||!MODEL.iceberg||!MODEL.bergdeck){bergLeave();return;}
+  if(BERG.for!==state){const j=JSON.stringify(state.berg);if(BERG.f)bergLeave();BERG.f=bgFrame(state.berg);BERG.for=state;if(BGV&&BGV.id!==j){scene.remove(BGV.g);BGV=null;}if(!BGV){BGV=bergBuild(BERG.f);BGV.id=j;}BERG.g=BGV.g;}
+  const S=bergLoad(),V=BGV,P=BERG.P=bergPhase(),F=BERG.f;if(BERG.seen!==S.n){BERG.seen=S.n;if(V.holes){for(const h of V.holes)h.removeFromParent();V.holes=[];}}
+  bergListen(true);const near=camera.position.distanceTo(F.c.clone().multiplyScalar(R));BERG.on=near<170;V.g.visible=BERG.on;BERG.pose=bergPose(P);if(!BERG.on){if(BERG.dr)bergStop();bergMusic();bergHud(null);planetMat.uniforms.uBg.value.w=0;return;}
+  const q=fp&&!flight?bergXZ(fp.p):null;
+  /* you ride with it: standing on it you go up and down as it rocks */
+  if(q&&BERG.lastY!=null&&bergStill()&&!fp.swim&&!BERG.fl&&!fp.jy&&!fp.inRocket&&bergOn(.35)){const h=bergTopH(q,P.up);if(h&&Math.abs(h[0]-fp.y)<.35)fp.y=h[0];}BERG.lastY=BERG.pose.y;
+  if(P.t>=0&&P.t<BG_END+3)bergEvents();
+  /* up you go */
+  if(S.n&&P.to&&P.t>=BG_LAUNCH&&P.t<BG_LAUNCH+.8&&!BERG.fl&&q&&!fp.inRocket&&BERG.flung!==S.n+P.to&&!fp.swim&&!fp.dive&&!fp.hs&&q.r<11.4){const h0=P.to==='deck'?'ice':'deck',s=1+q.r*q.r/(2*R*R),tb=bergTB(q.x*s,q.z*s,h0);const y0=tb?bgYtoH((h0==='ice'?BG_ICE:BG_DECK)+tb[0],q):null;if(y0!=null&&fp.y>y0-1.4&&fp.y<y0+4){BERG.flung=S.n+P.to;bergFling();}}
+  /* in the water round it: the swell carries you out */
+  if(q&&S.n&&P.to&&P.t>1.2&&P.t<BG_TR+BG_RO+.4&&!BERG.fl&&!fp.inRocket&&q.r<14.5&&(fp.swim||P.t>BG_TR&&fp.y<.2)){const v=bgDir(q.x*1.05+.01,q.z*1.05).sub(fp.p);if(v.lengthSq()>1e-12)fpNudge(v.normalize().multiplyScalar(dt*7));if(fp.y<-2)fp.y+=dt*2.5;}
+  /* the last seconds of the party: it starts to rumble */
+  if(P.up==='deck'&&P.left<20&&P.left>0){const k=Math.floor(P.left/2.5);if(BERG.warn!==k){if(BERG.warn==null)toast('🧊 The iceberg is about to turn over');BERG.warn=k;bergSnd('bass-rumble-short',{rate:.7,g:.9-.03*P.left});bergSnd('lum-creak',{rate:.6,g:.5});}BERG.pose.rz+=.012*(1-P.left/20)*Math.sin(performance.now()/90);}else BERG.warn=null;
+  bergDrillTick(dt);if(BERG.dr&&bergSum().s>=BG_NEED||!BERG.turning&&P.up==='ice'&&!P.on&&!(P.t<0)&&bergSum().s>=BG_NEED)bergTurn();
+  /* you had a hand in it (or were on it) */
+  if(S.n&&P.t>BG_TR+BG_RO+1.2||S.n&&P.to==='ice'){if(BERG.rode===S.n&&!BERG.fl){BERG.rode=null;achieve('berg');}if(S.mine.s>=1&&S.mine.r<S.n){achieve('berg');S.mine={r:S.n,s:0};bergSave();bergPush(true);}}
+  if(BERG.dance&&(P.up!=='deck'||P.left<2||!bergOn(.6)))BERG.dance=false;
+  bergShow(dt,performance.now()/1000);bergMusic();bergHud(q);}
+{const c0=cityTick;cityTick=function(dt){try{bergTick(dt);}catch(e){if(!BERG.err){BERG.err=1;console.error('iceberg',e);}}return c0(dt);};}
+/* for testing: bergDev(59.9) minutes drilled so far · bergDev('flip') turn it now · bergDev('back') turn it back now · bergDev('ice') as if nothing had happened */
+function bergDev(m){const S=bergLoad();if(m==='flip'){S.n++;S.at=Date.now()+300;}else if(m==='back')S.at=Date.now()-(BG_PARTY-3)*1000;else if(m==='ice'){S.at=0;S.n=0;S.mine={r:0,s:0};}else{if(S.at&&Date.now()-S.at<(BG_PARTY+BG_END)*1000)S.at=Date.now()-(BG_PARTY+BG_END+1)*1000;S.mine={r:S.n,s:Math.min(BG_NEED,m*60)};}bergSave();return JSON.stringify(S);}
 /* ---------- the solar system: every world, the one you're on too, goes round the one sun, each on its own circle, the far ones slower (Kepler:
    period ∝ radius^1.5), and turns on its own axis, which is what makes day and night. The world you're on is the still centre of the scene, so
    everything else is worked out from the sun's side (orbPos, orbQ) and then turned into that world's own view: the sun itself (orbSun, which
@@ -14982,7 +15352,7 @@ function profAchHTML(P){const me=profile.ach||{},them=P.ach||{},mine=!!P.me,n=o=
     :`<p class="pfSum"><b>${nm}</b> ${n(them)} of ${ACH.length} · <b>You</b> ${n(me)} of ${ACH.length}</p>`;
   h+=`<div class="pfAr pfHd"><span></span><span></span>${mine?'<b>You</b><span></span>':`<b>${nm}</b><b>You</b>`}</div>`;
   for(const a of ACH){const got=mine?me[a.id]:them[a.id]||me[a.id];
-    h+=`<div class="pfAr${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div class="pfAt"><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></div>${mine?cell(me,a):cell(them,a)+cell(me,a)}`
+    h+=`<div class="pfAr${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div class="pfAt"><b>${esc(a.name)}</b>${a.desc?`<span>${esc(a.desc)}</span>`:''}</div>${mine?cell(me,a):cell(them,a)+cell(me,a)}`
       +(mine?(me[a.id]?`<button class="pfPinB${pin===a.id?' on':''}" data-ppin="${a.id}" aria-pressed="${pin===a.id}">${pin===a.id?'📌 Pinned':'📌 Pin'}</button>`:'<span></span>'):'')+'</div>';}
   return h;}
 function profRender(el,P){el.classList.add('pf');const mine=!!P.me,c=profCard(),pin=P.pin&&ACH_BY[P.pin],lvR=roman(P.lv),tool=P.tool;
@@ -14992,7 +15362,7 @@ function profRender(el,P){el.classList.add('pf');const mine=!!P.me,c=profCard(),
         <div class="pfInfo"><div class="pfHead"><span class="pfLv" title="Level ${P.lv}">${lvR}</span><div><b class="pfName"></b><small>Level ${P.lv}${P.rkl?` · 🚀 rocket level ${P.rkl}`:''}</small></div></div>
           <div class="pfStyles">${profStyleChips(P)}</div>
           ${tool?`<div class="pfHold">${profToolIcon(tool)} Holding: ${PROF_TOOL_NAME[tool]}</div>`:''}
-          ${pin?`<div class="pfPin"><i>${pin.icon}</i><div><small>Pinned achievement</small><b>${esc(pin.name)}</b><span>${esc(pin.desc)}</span></div></div>`:mine?'<div class="pfPin empty">📌 Pin an achievement in the Achievements tab to show it here</div>':''}</div></div>
+          ${pin?`<div class="pfPin"><i>${pin.icon}</i><div><small>Pinned achievement</small><b>${esc(pin.name)}</b>${pin.desc?`<span>${esc(pin.desc)}</span>`:''}</div></div>`:mine?'<div class="pfPin empty">📌 Pin an achievement in the Achievements tab to show it here</div>':''}</div></div>
       ${mine?`<div class="pfEdit"><div class="pfRow"><span>Background</span><div class="pfBgs">${PROF_BGS.map(([id,nm])=>`<button data-pbg="${id}" aria-pressed="${profBgId(c.bg)===id}" title="${nm}"><img src="${profBgThumb(id)}" alt=""><small>${nm}</small></button>`).join('')}</div></div>
         <div class="pfRow"><span>Holding</span><div class="pfTools"><button data-ptool="" aria-pressed="${!profTool()}">Nothing</button>${PROF_TOOLS.filter(profOwns).map(k=>`<button data-ptool="${k}" aria-pressed="${profTool()===k}">${profToolIcon(k)} ${PROF_TOOL_NAME[k]}</button>`).join('')}${PROF_TOOLS.some(profOwns)?'':'<span class="pfNone">Craft or find a tool to hold one here</span>'}</div></div>
         <p class="pfNote">${cloud?'Friends who play Little Orbit can see this page.':'Saved in this browser only: friends will see this page once you play signed in to your Claude account.'}</p></div>`:''}

@@ -83,7 +83,7 @@ function profAchHTML(P){const me=profile.ach||{},them=P.ach||{},mine=!!P.me,n=o=
     :`<p class="pfSum"><b>${nm}</b> ${n(them)} of ${ACH.length} · <b>You</b> ${n(me)} of ${ACH.length}</p>`;
   h+=`<div class="pfAr pfHd"><span></span><span></span>${mine?'<b>You</b><span></span>':`<b>${nm}</b><b>You</b>`}</div>`;
   for(const a of ACH){const got=mine?me[a.id]:them[a.id]||me[a.id];
-    h+=`<div class="pfAr${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div class="pfAt"><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></div>${mine?cell(me,a):cell(them,a)+cell(me,a)}`
+    h+=`<div class="pfAr${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div class="pfAt"><b>${esc(a.name)}</b>${a.desc?`<span>${esc(a.desc)}</span>`:''}</div>${mine?cell(me,a):cell(them,a)+cell(me,a)}`
       +(mine?(me[a.id]?`<button class="pfPinB${pin===a.id?' on':''}" data-ppin="${a.id}" aria-pressed="${pin===a.id}">${pin===a.id?'📌 Pinned':'📌 Pin'}</button>`:'<span></span>'):'')+'</div>';}
   return h;}
 function profRender(el,P){el.classList.add('pf');const mine=!!P.me,c=profCard(),pin=P.pin&&ACH_BY[P.pin],lvR=roman(P.lv),tool=P.tool;
@@ -93,7 +93,7 @@ function profRender(el,P){el.classList.add('pf');const mine=!!P.me,c=profCard(),
         <div class="pfInfo"><div class="pfHead"><span class="pfLv" title="Level ${P.lv}">${lvR}</span><div><b class="pfName"></b><small>Level ${P.lv}${P.rkl?` · 🚀 rocket level ${P.rkl}`:''}</small></div></div>
           <div class="pfStyles">${profStyleChips(P)}</div>
           ${tool?`<div class="pfHold">${profToolIcon(tool)} Holding: ${PROF_TOOL_NAME[tool]}</div>`:''}
-          ${pin?`<div class="pfPin"><i>${pin.icon}</i><div><small>Pinned achievement</small><b>${esc(pin.name)}</b><span>${esc(pin.desc)}</span></div></div>`:mine?'<div class="pfPin empty">📌 Pin an achievement in the Achievements tab to show it here</div>':''}</div></div>
+          ${pin?`<div class="pfPin"><i>${pin.icon}</i><div><small>Pinned achievement</small><b>${esc(pin.name)}</b>${pin.desc?`<span>${esc(pin.desc)}</span>`:''}</div></div>`:mine?'<div class="pfPin empty">📌 Pin an achievement in the Achievements tab to show it here</div>':''}</div></div>
       ${mine?`<div class="pfEdit"><div class="pfRow"><span>Background</span><div class="pfBgs">${PROF_BGS.map(([id,nm])=>`<button data-pbg="${id}" aria-pressed="${profBgId(c.bg)===id}" title="${nm}"><img src="${profBgThumb(id)}" alt=""><small>${nm}</small></button>`).join('')}</div></div>
         <div class="pfRow"><span>Holding</span><div class="pfTools"><button data-ptool="" aria-pressed="${!profTool()}">Nothing</button>${PROF_TOOLS.filter(profOwns).map(k=>`<button data-ptool="${k}" aria-pressed="${profTool()===k}">${profToolIcon(k)} ${PROF_TOOL_NAME[k]}</button>`).join('')}${PROF_TOOLS.some(profOwns)?'':'<span class="pfNone">Craft or find a tool to hold one here</span>'}</div></div>
         <p class="pfNote">${cloud?'Friends who play Little Orbit can see this page.':'Saved in this browser only: friends will see this page once you play signed in to your Claude account.'}</p></div>`:''}

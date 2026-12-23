@@ -243,6 +243,13 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   floors and lots below the horizon on any planet with R ≥ 60, and per-type beyond `HZ_FAR` metres; adverts redraw only if drawn in the last .5 s
   (`a.seen` from the material's onBeforeRender), ~12×/s, two per frame. Screens: canvases `ADS` (640×360) / `ADSP` (portrait), `adObj` with an LED sub-pixel shader, redrawn round
   robin in `cityTick`; `cityScreen` adds bezel/seams/catwalk; blade signs `BLADE_MS`. Helpers there are functions/vars: commit runs at boot
+- 13c2 the iceberg in the city's lake (the user's rules: 60 minutes of drilling in all, shared by everyone, and it turns over; whoever is on it is thrown up and lands on the other side; back after 30 minutes;
+  achievement "Berg Drill!" with NO description). `bergPlace(st)` puts the lake in a save once (`st.bergV`, `st.berg` {c,f}; from `storeState`), clear of avenues, plazas and lots. A lake with a 5th number (`[x,y,z,r,1]`) is a perfect round (03).
+  `BERG.f` its frame while you're there, `bergXZ(d)` metres from its middle, `bergTopH(q,'ice'|'deck')` what you stand on (heights read off the models), `bergPen`, `bergRay` (camera), `bergPierH` pier and gangway. `BERG.S` {n turns, at, mine {r,s}} in STORE
+  `neon-orbit-berg-v1`; shared: my seconds in `skillspend/<uid>.b` (so whoever writes that document keeps `...bergMine()`), the turn in `skilltotals/berg` {n,at}; no extra database rules. Everything shown comes from the clock: `bergPhase()`.
+  · 13c2b looks (`bergBuild`, `bergShow`, `BGM` materials, `bergBurst` spray, lamps through the `potLamps` list, party colour on the water `uBg`, the city's neon in `waterMat` under `uDesert`). · 13c2c play: `bergStart/bergStop` (12f2's `drillHoldStart`),
+  the flight `bergFling/bergFlyTick`, dancing `bergMoves`, tune `bergMusic` (on the same clock as the lights, `BG_BPM`), HUD `#bergHud`, `bergEvents`. Models blender/iceberg (`make_iceberg.py`, `make_deck.py`; `tools/pack_plain.mjs`), tune tools/music/berg_swing.py.
+  Test: `bergDev(minutes)`, `bergDev('flip')`, `bergDev('back')`, `bergDev('ice')`
 - Market shops (end of 13c): a 'cshop' counter in front of every plaza tower (`storeShops`, added once per save, `st.shopsV`), kind `rec.shop`
   → `MSHOPS` (8 shops, one per planet/theme: name, icon, colour, keeper tint, greeting, `res` materials, `items` things). The keeper is the alien
   model with its green hue-rotated at the end of the fragment shader (`mshopKeeper`, drawn within 45 m). E at a counter (`mshopNear` in `fpInteract`)

@@ -38,7 +38,7 @@ if artifact:
     n = size = 0
     last = None
     for k, (f, b) in files.items():
-        kind = 'late' if k.startswith('snd/music-boss') else k.split('/')[0]   # LATER in loader.js: fetched on its own
+        kind = 'late' if k.startswith(('snd/music-boss', 'snd/music-berg')) else k.split('/')[0]   # LATER in loader.js: fetched on its own
         if last and (kind != last or size + b > PACK):
             n, size = n + 1, 0
         last, size, name = kind, size + b, f'packs/{n}.json'

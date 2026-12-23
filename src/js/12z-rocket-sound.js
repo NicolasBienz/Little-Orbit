@@ -44,7 +44,7 @@ var SMP={buf:{},wait:{}};
 function smpLoad(name){const A=audio();if(!A)return null;if(SMP.buf[name])return SMP.buf[name];if(SMP.wait[name])return null;if(!ASSET.has('snd/'+name))return null;
   /* decoding uses the bytes up, so it gets a copy: the boss song is decoded again each time. If the file didn't come, it may be asked for again after a while */
   SMP.wait[name]=ASSET.load('snd/'+name).then(b=>A.decodeAudioData(b.slice(0))).then(b=>{SMP.buf[name]=b;}).catch(e=>{console.warn('sound',name,e);setTimeout(()=>{delete SMP.wait[name];},15000);});return null;}
-function smpAll(){for(const n of ASSET.names('snd'))if(!/music-boss/.test(n))smpLoad(n);/* the boss song only where there's a boss (13l) */}
+function smpAll(){for(const n of ASSET.names('snd'))if(!/music-(boss|berg)/.test(n))smpLoad(n);/* the boss song only where there's a boss (13l) */}
 addEventListener('pointerdown',()=>setTimeout(smpAll,50),{once:true,capture:true});addEventListener('keydown',()=>setTimeout(smpAll,50),{once:true,capture:true});
 function sample(name,{at=0,rate=1,g=1,off=0,dur=0}={}){const A=audio();if(!A||!SET.vol)return;const b=smpLoad(name);if(!b){if(SMP.wait[name])SMP.wait[name].then(()=>{});return;}
   const t=A.currentTime+at,s=A.createBufferSource(),v=A.createGain();s.buffer=b;s.playbackRate.value=rate;g*=1.5;v.gain.value=g;s.connect(v).connect(AUB||sfxGain);
