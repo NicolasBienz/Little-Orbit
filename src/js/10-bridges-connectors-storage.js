@@ -204,7 +204,7 @@ $('fillPanel').addEventListener('click',e=>{const E=fillEdit;if(!E)return;const 
   if(b.id==='fillDel'){begin();changed();state.credits+=Math.floor(fillCost(state.fills[E.id])/2);delete state.fills[E.id];closeFillPanel();rebuild();commit();return toast('Connector removed',true);}
   if(b.id==='fillOk'){const old=E.id?fillCost(state.fills[E.id]):0,cost=Math.max(0,fillCost(f)-old);if(state.credits<cost)return toast(`Not enough credits · ₵${fmt(cost)}`);
     begin();changed();state.credits-=cost;state.fills=state.fills||{};state.fills[E.id||'C'+Date.now().toString(36)]=f;const was=E.id;{const S=fillShape(f);if(S)for(const[k,it]of Object.entries(state.items)){if(it.lot||!isWild(it))continue;const uv=fillUV(S,new V3(...it.p).normalize());if(uv&&uv[0]>-.05&&uv[0]<1.05&&uv[1]>-.05&&uv[1]<1.05){delete state.items[k];removeObj('items',k);}}
-    let moved=0;if(S&&f.levels.includes(0))for(const[k,it]of Object.entries(state.items)){if(it.lot||isWild(it)||it.type==='wreck')continue;const uv=fillUV(S,new V3(...it.p).normalize());if(uv&&uv[0]>-.05&&uv[0]<1.05&&uv[1]>-.05&&uv[1]<1.05){stash(it.type);delete state.items[k];removeObj('items',k);moved++;}}
+    let moved=0;if(S&&f.levels.includes(0))for(const[k,it]of Object.entries(state.items)){if(it.lot||isWild(it)||it.type==='wreck')continue;const uv=fillUV(S,new V3(...it.p).normalize());if(uv&&uv[0]>-.05&&uv[0]<1.05&&uv[1]>-.05&&uv[1]<1.05){cropStash(it);stash(it.type);delete state.items[k];removeObj('items',k);moved++;}}
     if(moved)toast(`${moved} thing${moved>1?'s':''} under the connector went to your storage`,true);}closeFillPanel();rebuild();commit();doneTool();toast(was?'Connector updated':`Connector built · ₵${fmt(cost)}`,true);}});
 function lotUnder(){for(const h of ray.intersectObjects(groups.lots.children,true)){let a=h.object;while(a&&!a.userData.kind)a=a.parent;if(a?.userData.kind==='lots')return{lot:a.userData.key,d:h.point.clone().normalize()};}return null;}
 let hexSig='';
@@ -335,7 +335,7 @@ function harvest(x){const d=x.def,R_=profile.res,now=Date.now(),t=x.rec.type;
   if(t==='mvein'){if(!R_.drill)return toast('Mineral vein · you need a drill to get the ore out');drillStart(x);return;}
   if(t==='boulder'){if(!R_.pickaxe)return toast('You need a pickaxe to break boulders · try picking up small rocks');if(PICK.tpl&&fp&&toolSwing('pickaxe',x))return;hotUse('pickaxe');spearThrust=.35;sfx('mine');R_.stone+=d.value;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} stone`,true);return;}
   if(d.res){R_[d.res]+=d.value;saveProfile();x.rec.t0=now;save();toast(`+${d.value} ${d.res}`,true);return;}
-  sfx('pick');if(x.rec.type==='apple'&&Math.random()<.35){profile.res.appleseed=(profile.res.appleseed||0)+1;toast('Found an apple seed',true);}state.credits+=d.value;profile.res.food+=FOOD[x.rec.type]||1;saveProfile();x.rec.t0=Date.now();commit();toast(`+₵${d.value} · +${FOOD[x.rec.type]||1} food · ${d.crop}`,true);}
+  sfx('pick');if(x.rec.type==='apple'&&Math.random()<.35){profile.res.appleseed=(profile.res.appleseed||0)+1;toast('Found an apple seed',true);}state.credits+=cropPays(x.rec,d);profile.res.food+=FOOD[x.rec.type]||1;saveProfile();x.rec.t0=Date.now();commit();toast(`+₵${cropPays(x.rec,d)} · +${FOOD[x.rec.type]||1} food · ${d.crop}`,true);}
 /* wild pines and boulders scattered over dry land, kept clear of water and builds */
 /* the market planet is a city: nothing wild grows or lies about there */
 function noNature(st){return !!(st&&st.storeV);}

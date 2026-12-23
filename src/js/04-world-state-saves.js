@@ -8,7 +8,7 @@ const picks=new THREE.Group(),overlay=new THREE.Group();scene.add(overlay);
 const SUB=2/3,fineG=new THREE.Group();scene.add(fineG);
 const fineMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.28}),fineTileMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.7});
 const wk=(lot,i,j,d,l)=>`${lot}|${d}|${i}|${j}|${l||0}`,fk=(lot,i,j,l)=>`${lot}|${i}|${j}|${l||0}`;
-const RAD={jukebox:.45,pdirt:.45,prock:.45,pbrick:.45,shorebridge:.9,mlampf:.3,mlampt:.2,mlampa:.4,clight:.25,cspot:.25,hoverboard:.55,chair:.35,wplant:.3,sofa2:1.25,statue:.85,stick:.3,pebble:.25,wreck:1.05,pine:.6,boulder:.7,bridge:.9,longbridge:.9,stonebridge:1,neonbridge:.9,wheat:.92,sunflower:.92,telescope:.5,ndesk:.85,nchair:.6,nfiling:.45,ncoat:.35,nlamp:.3,nhydrant:.3,nbench:.8,nplant:.3,ntree:.5,carrot:.92,corn:.92,pumpkin:.92,apple:.95,chicken:.55,coop:.85,scarecrow:.55,hay:.65,bed:.95,table:.75,bench:.8,barrel:.4,campfire:.65,lantern:.35,well:.75,flowers:.85,
+const RAD={dnalab:1.02,jukebox:.45,pdirt:.45,prock:.45,pbrick:.45,shorebridge:.9,mlampf:.3,mlampt:.2,mlampa:.4,clight:.25,cspot:.25,hoverboard:.55,chair:.35,wplant:.3,sofa2:1.25,statue:.85,stick:.3,pebble:.25,wreck:1.05,pine:.6,boulder:.7,bridge:.9,longbridge:.9,stonebridge:1,neonbridge:.9,wheat:.92,sunflower:.92,telescope:.5,ndesk:.85,nchair:.6,nfiling:.45,ncoat:.35,nlamp:.3,nhydrant:.3,nbench:.8,nplant:.3,ntree:.5,carrot:.92,corn:.92,pumpkin:.92,apple:.95,chicken:.55,coop:.85,scarecrow:.55,hay:.65,bed:.95,table:.75,bench:.8,barrel:.4,campfire:.65,lantern:.35,well:.75,flowers:.85,
   vend:.6,sign:.5,pod:.95,desk:.8,plant:.35,lamp:.5,sofa:.9,rack:.6,holo:.6,palm:.7};
 const radOf=t=>RAD[t]||.8;
 const BOXG=new THREE.BoxGeometry(1,1,1);
