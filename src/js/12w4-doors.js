@@ -30,7 +30,7 @@ function grainNrm(n){if(DGN[n])return DGN[n];const c=document.createElement('can
   grainPix(n,d=>{const im=x.createImageData(512,1024),p=im.data,W=512,H=1024;for(let j=0;j<H;j++){const u=((j+H-1)%H)*W,v=((j+1)%H)*W,r=j*W;for(let i=0;i<W;i++){const nx=(d[r+(i+W-1)%W]-d[r+(i+1)%W])*.9,ny=(d[v+i]-d[u+i])*.9,q=(r+i)*4;p[q]=128+Math.max(-110,Math.min(110,nx));p[q+1]=128+Math.max(-110,Math.min(110,ny));p[q+2]=235;p[q+3]=255;}}x.putImageData(im,0,0);t.needsUpdate=true;});return t;}
 /* the material of a finish (shared by everything painted with it) */
 function finMat(id){let m=DFM.get(id);if(m)return m;const f=DFIN[id]||DFIN.oak;
-  if(f.ramp){m=new THREE.MeshStandardMaterial({map:grainTex(f.g,f.ramp),normalMap:grainNrm(f.g),roughness:f.rr??(f.k==='l'?.42:.56),metalness:0});m.normalScale.setScalar(f.nz??(f.k==='l'?.18:.55));}
+  if(f.ramp){m=new THREE.MeshStandardMaterial({map:grainTex(f.g,f.ramp),normalMap:grainNrm(f.g),roughness:f.k==='l'?.42:.56,metalness:0});m.normalScale.setScalar(f.k==='l'?.18:.55);}
   else m=new THREE.MeshStandardMaterial({color:f.c,roughness:f.k==='m'?f.r:f.k==='l'?.30:.50,metalness:f.k==='m'?f.m:0});
   m.name='fin_'+id;DFM.set(id,m);return m;}
 /* a small picture of a finish for its button */
