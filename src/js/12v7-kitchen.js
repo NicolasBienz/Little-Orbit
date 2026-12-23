@@ -19,6 +19,9 @@ RAD.kcounter=.75;RAD.kcounter1=.48;RAD.stove=.75;RAD.microwave=.42;
 /* what may stand on a table or a worktop */
 function onTopOk(type,sz){return type==='microwave'||type==='statue'&&sz<=ON_TOP_MAX;}
 
+/* a worktop that's moved takes along what stands on it */
+function kcCarry(from,key,rec){if(rec.type!=='kcounter'&&rec.type!=='kcounter1'||from===key)return;const t=state.items[from+'|t'];if(!t||!rec.lot)return;delete state.items[from+'|t'];removeObj('items',from+'|t');const m={...t};for(const f of['lot','l','i','j','gx','gy'])if(rec[f]!=null)m[f]=rec[f];else delete m[f];m.rot=rec.rot||0;state.items[key+'|t']=m;addObj('items',key+'|t',m);}
+
 /* ================= shapes the kit lacks ================= */
 /* a rounded oblong; frame(): one with a rounded window in it, d thick, its back at z 0 */
 const kcRR=(P,w,h,r,x=0,y=0)=>{const a=w/2,b=h/2;P.moveTo(x-a+r,y-b);P.lineTo(x+a-r,y-b);P.quadraticCurveTo(x+a,y-b,x+a,y-b+r);P.lineTo(x+a,y+b-r);P.quadraticCurveTo(x+a,y+b,x+a-r,y+b);P.lineTo(x-a+r,y+b);P.quadraticCurveTo(x-a,y+b,x-a,y+b-r);P.lineTo(x-a,y-b+r);P.quadraticCurveTo(x-a,y-b,x-a+r,y-b);return P;};
