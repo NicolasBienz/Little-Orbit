@@ -3,6 +3,7 @@
    A flight f = {n steps, go: how deep a step, h: how high, y0: where it starts, w: how wide, top}: drawn in its own group, its foot at z 0, climbing to -z, right = +x; f.nose(z) = the height of the line over the noses.
    The last step's top is the floor above, its back edge the edge of the tile (z -1; L: x +1; switchback: z +1), whether or not there's a floor under the stairs or the ground there is raised (stRise).
    A construction (S) knows how to draw a flight (S.fl), a landing (S.land) and what its railing is made of (S.rl); stairs, L stairs and switchbacks share them. */
+var STAIRK;
 {const PI=Math.PI,{V,rr,swp,rod,ball,ell,curl}=SHP,both=f=>{f(1);f(-1);},N=12;
 /* ================= where the steps are ================= */
 /* from this floor to the one above, metres */
@@ -402,4 +403,6 @@ S.ndom={rl:S.ncrook.rl&&{in:.055,rh:.80,nb:.06,nt:.06,per:1,pt:.10,drop:.26,tf:.
    /* the pile's back leans on two standing ones */both(s=>{const X=s*(w/2-.17);for(let i=0;i<2;i++){const H=(f.top-f.h-.02)/2,y=H*(i+.5),m=(i+(s>0?1:0))%2?K.a:K.b,p=m===K.a?K.b:K.a;K.box(g,.30,H-.006,.11,m,X,y,-len+.060,{b:.012});for(const v of[-1,1])for(const[a,b]of PIP[(i*2+v+(s>0?3:2))%6+1])for(const e of[-1,1])K.put(g,pg,p,X+a*.08,y+v*H*.25+b*.10,-len+.060+e*.0555,{rx:PI/2});for(const e of[-1,1])bx(K,g,.24,.007,.004,p,X,y,-len+.060+e*.0555);}});}};
 const inkf=(a,b,c)=>[['a','Light','white,cream,lgrey,enwht',a],['b','Dark','black,anth,enblk',b],...(c?[['c','Handrail','black,anth,white',c]]:[]),rlg];
 styled('nstairs',{grain:1,near:16,ink:.008,key:rec=>stRise(rec),styles:[st1('ink','Ink',S.country,inkf('white','black','black')),st1('piano','Piano',S.npiano,inkf('enwht','enblk')),st1('film','Film strip',S.nfilm,inkf('white','black')),st1('crook','Crooked',S.ncrook,inkf('white','black')),st1('domino','Dominoes',S.ndom,inkf('enwht','enblk'))]});
+/* for the bridges (13zx-bridges) */STAIRK={area,tidy,clip,insP,ext,pz,px,trP,tub,lathe,twist,cap4,sq,bx,log,logr,halfLog,cord,lash,RP,pier,vous,archCut,pitch,RND};
+bridgeStyles();
 }

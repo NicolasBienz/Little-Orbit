@@ -21,6 +21,7 @@
      look(rec,L) → L,                              // last word on the look (neighbours, state)
      anim(g,rec,L) → t=>{},                        // moving parts: g.userData.parts[name]; what it returns becomes g.userData.anim
      after(g,rec,L),                               // anything else to add to a finished model (a light, a screen, water)
+     bend(shape,rec),                              // a last hand on each finished shape (its points in the thing's own metres): bridges follow the planet with it
      clear: {t:'none'},                            // when something is put on top, these rows change to this
      grain: 1.4,                                   // how fine the wood's grain is: 1 as on doors (for big things: bridges, stairs, stalls), 1.4 usual, 2 for small ones
      near: 14 })                                   // metres up to which K.fine is drawn
@@ -316,7 +317,7 @@ function styHour(o){const u=o.userData,t=performance.now();if(u.hrT==null||t-u.h
 /* the shapes of a style, once: {m: [[shape, material or slot]...], f: small parts, parts: [{name, p, on, m}]} */
 function styProto(def,L,rec){const S=def.sty,st=S.by[L.s],k=def.id+'|'+styKey(rec&&rec.type?rec:{...rec,type:def.id},L);let p=STY.geo.get(k);if(p)return p;const K=stKit(def,st,L);
   /* rows without wood keep their pattern's shape on every side */for(const[q,,l,,o]of styRows(def,st))if(!o)K[q]=stSlot(q,!l.some(id=>DFIN[id].ramp));K.L=K.Fr=K.a;if(L.h)K.M=K.h;(st.build||S.build)(K,L,rec||{});
-  const gs=st.grain||S.grain||1.4;p={m:doorBake(K.F,gs),f:K.fine.children.length?doorBake(K.fine,gs):[],parts:K.parts.map(q=>({name:q.name,p:q.p,on:q.on,m:doorBake(q.g,gs)}))};STY.geo.set(k,p);if(STY.geo.size>700)STY.geo.delete(STY.geo.keys().next().value);return p;}
+  const gs=st.grain||S.grain||1.4;p={m:doorBake(K.F,gs),f:K.fine.children.length?doorBake(K.fine,gs):[],parts:K.parts.map(q=>({name:q.name,p:q.p,on:q.on,m:doorBake(q.g,gs)}))};{/* bridges: the finished shape bent onto the planet */const bd=st.bend||S.bend;if(bd)for(const[ge]of[...p.m,...p.f])bd(ge,rec||{});}STY.geo.set(k,p);if(STY.geo.size>700)STY.geo.delete(STY.geo.keys().next().value);return p;}
 /* its outline: the same shape with its normals smoothed over every edge, pushed out a little */
 function stInk(ge){if(ge.userData.inkG)return ge.userData.inkG;const g=new THREE.BufferGeometry();g.setAttribute('position',ge.attributes.position);g.setIndex(ge.index);smoothSeamNormals(g);g.boundingSphere=ge.boundingSphere;g.boundingBox=ge.boundingBox;Object.defineProperty(ge.userData,'inkG',{value:g,enumerable:false});return g;}
 function styModel(def,rec){rec=rec||{};const S=def.sty,L=styLook(def,rec),st=S.by[L.s],p=styProto(def,L,rec),G=new THREE.Group(),g=new THREE.Group(),s=S.own||st.own?1:rec.sz||1,thin=STY.thin,w=thin?0:st.ink??S.ink??0;G.add(g);if(s!==1)g.scale.setScalar(s);if(!STY.shot)p.live=1;
