@@ -2,7 +2,7 @@
    A tree (item 'pine') standing on the world you're on is an empty group with two unseen meshes for aiming at (Trunk, Leaves); what you see is drawn in batches: one instanced draw
    per tree model (5), detail (near, middle, far) and part (CTW.B), and simpler ones on layer 2 that only cast shadows (CTW.S). ctSort picks each tree's detail by distance and leaves
    out what's below the horizon, ctPack fills the batches; a tree that changes detail is in two of them for a third of a second, through a sieve (ctFade), so nothing pops.
-   ctMake(rec) anywhere else (an icon, the one in your hand, a blueprint) gives a whole tree of its own (ctLone, ctPlain). Far copies of a world get their own batches (ctFar).
+   ctMake(rec) anywhere else (an icon, the one in your hand, a blueprint) gives a whole tree of its own (ctLone). Far copies of a world get their own batches (ctFar).
    Which tree grows where comes from the spot (ctSpec), or for a planted one from rec.tv, chosen while it was still in your hand.
    ctWhen(world) = the climate there {ph, wind, snow}: the planet's season on your own planets (13e3), always the same elsewhere (CT_LOOK).
    Axe: ctBite cuts a real notch (a hole in the bark, fresh wood in it), axeFell topples a whole tree of leaves and leaves the stump, out of which the new one grows.
@@ -26,7 +26,7 @@ function ctSpec(rec,look){let v,row,b,ha,off=0,sc=1;const T=rec&&rec.tv;
     v=a<.15?0:a<.38?1:a<.58?2:a<.80?3:4;row=Math.floor(h(2)*8);b=[0,0,0,0,1,1,2,2,3][Math.floor(h(3)*9)];ha=h(4);off=(h(5)-.5)*.055;sc=.86+.30*h(6);}
   if(look&&look.rows)row=look.rows[row%look.rows.length];return{v,row,fr:[0,.30,.55,.90][b],ha,off,sc};}
 /* how big a tree is by now: a sapling shoots up, then takes its time (ripe for the axe = full size) */
-function ctSize(rec){const p=growP(rec,900);return p>=1?1:Math.max(rec.cut?0:.28,.12+.88*Math.pow(p,.35));}
+function ctSize(rec){const p=growP(rec,900);if(p>=1)return 1;if(!rec.cut)return Math.max(.28,.12+.88*Math.pow(p,.35));/* cut down: a bare stump for a quarter of a minute, then a sprout */const u=Math.max(0,(p-.017)/.983);return Math.min(1,u*60)*(.10+.90*Math.pow(u,.42));}
 function ctNextTree(){return Math.floor(Math.random()*160);}
 /* ---- shapes that aren't drawn as they are ---- */
 const CT_HID=new THREE.MeshBasicMaterial({visible:false}),CT_CROWN=[];
@@ -69,12 +69,12 @@ function ctStump(s){const g=new THREE.Group(),h=ctShare(MODEL.ctree.getObjectByN
 /* ---- the batches ---- */
 const CT_CAP=256;
 function ctBuf(n){const a=new THREE.InstancedBufferAttribute(new Float32Array(CT_CAP*n),n);a.setUsage(THREE.DynamicDrawUsage);return a;}
-function ctInst(g,mat,X,h){const m=new THREE.InstancedMesh(g,mat,1);m.instanceMatrix=X;m.count=0;m.visible=false;m.frustumCulled=false;m.raycast=()=>{};m.userData={noShadow:1,tree:1};h.add(m);return m;}
+function ctInst(g,mat,X,h){const m=new THREE.InstancedMesh(g,mat,1);m.instanceMatrix=X;m.count=0;m.visible=false;m.frustumCulled=false;m.raycast=()=>{};m.userData={noShadow:1,tree:1};if(mat.userData.line){m.onBeforeRender=(r,s,c)=>{if(c===mapCam){m.userData.n=m.count;m.count=0;}};m.onAfterRender=(r,s,c)=>{if(c===mapCam)m.count=m.userData.n;};}h.add(m);return m;}
 function ctBatch(v,q){const k=v*3+q;if(CTW.B[k])return CTW.B[k];const G=ctG(v,q),X=ctBuf(16),A=ctBuf(4),S=ctBuf(4),N=ctBuf(4),B={v,q,n:0,X,A,S,N},mk=(g,kind)=>{const w=kind==='wood'||kind==='inkw',m=ctInst(ctShare(g,w?{iA:A,iS:S,iN:N}:{iA:A,iS:S}),ctMat(kind,CTW.C,v),X,CTW.h);m.userData.recvShadow=kind==='wood'||kind==='leaf'?1:0;m.receiveShadow=!!m.userData.recvShadow;m.userData.ink=m.userData.recvShadow?0:1;return m;};
   B.wood=mk(G.wood,'wood');B.leaf=mk(G.leaf,'leaf');if(G.bloom)B.bloom=mk(G.bloom,'leaf');if(G.heap)B.heap=mk(G.heap,'leaf');B.inkw=mk(G.wood,'inkw');B.inkl=mk(G.ink,'inkl');B.trunk=G.wood.userData.trunk;return CTW.B[k]=B;}
 /* the shadow casters: only the sun's camera sees them */
 const CT_SHM=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
-function ctShade(v,q){const k=v*3+q;if(CTW.S[k])return CTW.S[k];const G=ctG(v,q),X=ctBuf(16),A=ctBuf(4),S=ctBuf(4),N=ctBuf(4),B={v,q,n:0,X,A,S,N};for(const[n,g,d]of[['wood',G.wood,'dwood'],['leaf',G.leaf,'dleaf']]){const m=ctInst(ctShare(g,{iA:A,iS:S,iN:N}),CT_SHM,X,CTW.h);m.customDepthMaterial=ctMat(d,CTW.C);m.layers.set(2);Object.defineProperty(m,'castShadow',{get:()=>true,set(){}});B[n]=m;}
+function ctShade(v,q){const k=v*3+q;if(CTW.S[k])return CTW.S[k];const G=ctG(v,q),X=ctBuf(16),A=ctBuf(4),S=ctBuf(4),N=ctBuf(4),B={v,q,n:0,X,A,S,N};for(const[n,g,d]of[['wood',G.wood,'dwood'],['leaf',G.leaf,'dleaf']]){const m=ctInst(ctShare(g,{iA:A,iS:S,iN:N}),CT_SHM,X,CTW.h);m.customDepthMaterial=ctMat(d,CTW.C);m.layers.set(2);sun.shadow.camera.layers.enable(2);Object.defineProperty(m,'castShadow',{get:()=>true,set(){}});B[n]=m;}
   B.trunk=G.wood.userData.trunk;return CTW.S[k]=B;}
 /* a tree's detail: by how big it looks. What's behind the planet isn't drawn (the big map wants all of its side) */
 function ctSort(){const cp=camera.position,rc=cp.length(),cu=_ctw.copy(cp).divideScalar(rc||1),D=CT_D[GFX.q]||CT_D.medium,zoom=Math.tan(camera.fov*Math.PI/360)/.62,rg=R-(MW.on||ATL.on?6:.4),hc=rc>rg?Math.acos(rg/rc):.12,all=mapBig||document.body.classList.contains('invopen'),vis=groups.items.visible;CTW.set=[];
@@ -109,7 +109,7 @@ function ctClimTick(){const set=(C,id)=>{const w=ctWhen(id),u=C.u;u.uPh.value=w.
 /* k how hard (1 a good knock), w which way (world), else any */
 function ctShake(e,k,w){if(!e)return;const d=w?_ctv.copy(w).applyQuaternion(e.o.getWorldQuaternion(_ctq).invert()):_ctv.set(Math.random()-.5,0,Math.random()-.5);const l=Math.hypot(d.x,d.z)||1;e.S=[d.x/l,d.z/l,CTU.uCT.value,k];CTW.pk=1;}
 /* walking into one: it shivers, rustles and lets go of a leaf or two (or its snow) */
-function ctBumpTick(dt){if(!fp||fp.inRocket||fp.tp===undefined&&!fp.p){CTW.spd=0;return;}const v=CTW.last.distanceTo(fp.p)*R/Math.max(dt,.004);CTW.last.copy(fp.p);const sp=CTW.spd;CTW.spd+=(Math.min(v,9)-CTW.spd)*Math.min(1,dt*9);
+function ctBumpTick(dt){if(!fp||fp.inRocket||!fp.p){CTW.spd=0;return;}const v=CTW.last.distanceTo(fp.p)*R/Math.max(dt,.004);CTW.last.copy(fp.p);const sp=CTW.spd;CTW.spd+=(Math.min(v,9)-CTW.spd)*Math.min(1,dt*9);
   const b=CTW.bump;if(!b)return;if(performance.now()-b.t>120){CTW.bump=null;return;}const e=b.e;if(e.ts&&CTU.uCT.value-e.ts<1.3||sp<1.4)return;if(e.o.getWorldPosition(_ctw).distanceTo(_ctv.copy(fp.p).multiplyScalar(R+(fp.y||0)))>1.7)return;
   e.ts=CTU.uCT.value;const k=Math.min(1,sp/6);ctShake(e,.35+.65*k,fp.f);ctRustle(e,.5+.5*k);ctShed(e,Math.round(2+7*k));}
 /* dry leaves: many little scrapes of paper, thinner in winter */
@@ -130,19 +130,20 @@ function ctRustle(e,k){const n=CTW.num,lv=n&&n.leaf?1:.35,g=.30*k*lv;try{for(let
 const _ctR=new THREE.Ray(),_ctA=new THREE.Vector3(),_ctB=new THREE.Vector3(),_ctD=new THREE.Vector3(),_ctX3=new THREE.Vector3();
 function ctBark3(v,ox,oy,oz,dx,dz){const g=MODEL.ctree.getObjectByName('w'+v+'_0').geometry,P=g.attributes.position.array,X=g.index.array;_ctR.origin.set(ox,oy,oz);_ctR.direction.set(dx,0,dz).normalize();let b=null,bd=9;
   for(let i=0;i<X.length;i+=3){const a=X[i]*3,c=X[i+1]*3,d=X[i+2]*3,y0=P[a+1],y1=P[c+1],y2=P[d+1];if(y0<oy&&y1<oy&&y2<oy||y0>oy&&y1>oy&&y2>oy)continue;if(_ctR.intersectTriangle(_ctA.fromArray(P,a),_ctB.fromArray(P,c),_ctD.fromArray(P,d),true,_ctX3)){const s=_ctX3.distanceTo(_ctR.origin);if(s<bd){bd=s;b=[_ctX3.x,_ctX3.y,_ctX3.z];}}}return b;}
+function ctCutMat(){const m=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:toonGrad,side:THREE.DoubleSide});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');};m.customProgramCacheKey=()=>'ct:cut';return m;}
 const ctBiteW=k=>.10+.15*k,ctBiteH=k=>.045+.080*k;/* as in CT_CUTF */
 function ctBite(e,N,H){const v=e.s.v,s=e.sz,A=CT_T[v].axis;
   if(!N.at){const l=e.o.worldToLocal(H.p.clone()).divideScalar(s),y=Math.max(CT_CUT+.14,Math.min(1.5,l.y)),j=Math.min(20,Math.round(y*10))*3,cx=A[j],cz=A[j+1],a=Math.atan2(l.x-cx,l.z-cz),p=ctBark3(v,cx+Math.sin(a)*1.2,y,cz+Math.cos(a)*1.2,-Math.sin(a),-Math.cos(a))||[cx+Math.sin(a)*A[j+2],y,cz+Math.cos(a)*A[j+2]];N.at=p;N.c=[cx,cz];N.a=a;N.r=Math.hypot(p[0]-cx,p[2]-cz);}
   const k=Math.min(1,N.n/AXE_HITS+.18),w=ctBiteW(k),h=ctBiteH(k),dep=N.r*(.45+.60*k),[px,py,pz]=N.at,n=[Math.sin(N.a),Math.cos(N.a)],M=14,up=[],lo=[],cr=[],lu=[],ll=[];
   /* round the rim: the bark as it is there, above and below; the crease runs in between, deepest in the middle */
   for(let i=0;i<=M;i++){const u=(i/M*2-1),a=N.a+u*Math.asin(Math.min(.98,w/N.r))*1.02,sa=Math.sin(a),ca=Math.cos(a),hit=y=>ctBark3(v,N.c[0]+sa*1.3,y,N.c[1]+ca*1.3,-sa,-ca)||[N.c[0]+sa*N.r,y,N.c[1]+ca*N.r],m=hit(py),q=Math.min(1,Math.hypot(m[0]-px,m[2]-pz)/w),e2=h*Math.sqrt(Math.max(0,1-q*q)),jag=1+.10*Math.sin(i*2.7+N.a*9),U=hit(py+e2*1.05+.004),L=hit(py-e2*1.05-.004),d=dep*Math.sqrt(Math.max(0,1-q*q));
-    const o=p=>[p[0]+sa*.004,p[1],p[2]+ca*.004];up.push(o(U));lo.push(o(L));cr.push([m[0]-n[0]*d,py-e2*.20,m[2]-n[1]*d]);const V=hit(py+e2*1.05+.004+.028*jag),W=hit(py-e2*1.05-.004-.026*jag),f=p=>[p[0]+sa*.007,p[1],p[2]+ca*.007];lu.push(f(V));ll.push(f(W));}
+    const o=p=>[p[0]+sa*.004,p[1],p[2]+ca*.004];up.push(o(U));lo.push(o(L));cr.push([m[0]-n[0]*d,py-e2*.20,m[2]-n[1]*d]);const V=hit(py+e2*1.05+.004+.015*jag),W=hit(py-e2*1.05-.004-.014*jag),f=p=>[p[0]+sa*.007,p[1],p[2]+ca*.007];lu.push(f(V));ll.push(f(W));}
   const P=[],Q=[],C=[],I=[],strip=(a,b,nf,c0,c1)=>{const z=P.length/3;for(let i=0;i<=M;i++){P.push(...a[i],...b[i]);const f=nf(i);Q.push(...f,...f);const g=.93+.07*Math.sin(i*5.3);C.push(c0[0]*g,c0[1]*g,c0[2]*g,c1[0]*g,c1[1]*g,c1[2]*g);if(i)I.push(z+i*2-2,z+i*2-1,z+i*2,z+i*2,z+i*2-1,z+i*2+1);}};
-  const fresh=[.98,.74,.42],pale=[1,.86,.58],dark=[.52,.29,.13],lip=[.085,.040,.022],nn=(y)=>{const l=1/Math.hypot(1,y);return()=>[n[0]*l,y*l,n[1]*l];};
-  /* the upper face in two strips, the lower too: a line of darker grain between them */const mid=(a,t)=>a.map((p,i)=>p.map((x,c)=>x+(cr[i][c]-x)*t));
-  strip(up,mid(up,.45),nn(-.9),fresh,[.80,.52,.26]);strip(mid(up,.45),cr,nn(-.9),[.74,.46,.22],dark);strip(mid(lo,.5),cr,nn(1.5),[.93,.67,.36],dark);strip(lo,mid(lo,.5),nn(1.5),pale,fresh);strip(lu,up,()=>[n[0],0,n[1]],lip,lip);strip(lo,ll,()=>[n[0],0,n[1]],lip,lip);
+  const rim=[.90,.56,.24],fresh=[.80,.45,.18],pale=[.95,.64,.31],dark=[.20,.085,.032],lip=[.050,.021,.010],nn=(y)=>{const l=1/Math.hypot(1,y);return()=>[n[0]*l,y*l,n[1]*l];};
+  /* the upper face (in the shade), the lower one (catching the light), each in two strips with a darker line of grain between; torn bark round the edge */const mid=(a,t)=>a.map((p,i)=>p.map((x,c)=>x+(cr[i][c]-x)*t));
+  strip(up,mid(up,.45),nn(-.9),[.62,.33,.13],[.50,.25,.095]);strip(mid(up,.45),cr,nn(-.9),[.42,.20,.075],dark);strip(mid(lo,.5),cr,nn(1.5),fresh,dark);strip(lo,mid(lo,.5),nn(1.5),pale,rim);strip(lu,up,()=>[n[0],0,n[1]],lip,lip);strip(lo,ll,()=>[n[0],0,n[1]],lip,lip);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Q,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);
-  const top=e.o.children[0];if(N.mesh){N.mesh.parent?.remove(N.mesh);N.mesh.geometry.dispose();}N.mesh=new THREE.Mesh(g,CTW.cutM||(CTW.cutM=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:toonGrad,side:THREE.DoubleSide})));N.mesh.name='Leaves';N.mesh.raycast=()=>{};top.add(N.mesh);e.N=[px,py,pz,k];CTW.pk=1;}
+  const top=e.o.children[0];if(N.mesh){N.mesh.parent?.remove(N.mesh);N.mesh.geometry.dispose();}N.mesh=new THREE.Mesh(g,CTW.cutM||(CTW.cutM=ctCutMat()));N.mesh.name='Leaves';N.mesh.raycast=()=>{};top.add(N.mesh);e.N=[px,py,pz,k];CTW.pk=1;}
 {const n0=axeNotch;axeNotch=function(o,N,H){const e=CTW.L.get(o.userData.key);if(!e||e.o!==o)return n0(o,N,H);ctBite(e,N,H);const w=H.n.clone().negate();e.ts=CTU.uCT.value;ctShake(e,.75,w);ctRustle(e,.55);ctShed(e,4);};
  /* timber: the whole crown goes over about the far edge of the cut, swishing; it bounces, bursts into leaves and is gone; the stump stays */
  const f0=axeFell;axeFell=function(o,H){const e=CTW.L.get(o.userData.key);if(!e||e.o!==o)return f0(o,H);const s=e.sz,up=H.tu,away=H.flat.clone().addScaledVector(up,-H.flat.dot(up)).normalize(),base=o.getWorldPosition(new V3()),A=CT_T[e.s.v].axis,j=Math.round(CT_CUT*10)*3,r=A[j+2]*s*.8;
@@ -155,7 +156,21 @@ function ctBite(e,N,H){const v=e.s.v,s=e.sz,A=CT_T[v].axis;
   F.piv.quaternion.copy(F.q0).multiply(_ctq.setFromAxisAngle(F.axisL,a));
   if(t>=T1&&!F.thud){F.thud=1;AXE.shake=.06;const land=F.tb.clone().addScaledVector(F.away,F.h*.62).normalize(),p=land.clone().multiplyScalar(R+groundH(land)+.15),S=F.T.userData.S;S.array.set([0,1,CTU.uCT.value,1.6]);S.needsUpdate=true;
     axeChips(p,F.tu,F.away,12,[0x6b4526,0x5b3a20,0xd8b47c]);ctBurst(p,F,56);try{sample('impact-deep-hard',{g:.75,rate:.8});sample('impact-heavy-soft',{g:.8,rate:.75,at:.03});for(let i=0;i<7;i++)sample('foley-paper-slide',{g:.34*(1-i*.1),rate:1.2+Math.random()*.8,at:i*.06});sample('foley-fabric-slide',{g:.5,at:.05,rate:.9});}catch(err){}}
-  if(t>T1+.35){/* what's left comes apart through the sieve, trunk last */const u=Math.min(1,(t-T1-.35)/.75),A=F.T.userData.A;A.array[2]=Math.max(.004,1-u);A.needsUpdate=true;if(F.cap)F.cap.visible=u<.5;if(u>=1){F.done=true;F.T.traverse(m=>{if(m.isInstancedMesh)m.dispose();});}}};}
+  if(t>T1+.10){const A=F.T.userData.A,u=Math.min(1,(t-T1-.10)/.60);A.array[2]=1+u;A.needsUpdate=true;}
+  if(t>T1+.72&&!F.logs)ctLogs(F);if(F.logs)ctLogTick(F,dt);}};
+/* a log: bark round it, rings on its ends, the game's line round the lot */
+var CT_LOG=null;function ctLogGeo(){if(CT_LOG)return CT_LOG;const P=[],C=[],K=[],n=11,L=.30,bark=a=>{const q=.5+.5*Math.sin(a*5+1)*Math.sin(a*9),d=q>.72?.45:1;return[.26*d*(.8+.4*q),.115*d*(.8+.4*q),.046*d];},ring=[[1,[.62,.36,.16]],[.84,[.86,.56,.27]],[.62,[.66,.38,.17]],[.40,[.90,.60,.30]],[.17,[.52,.28,.12]],[0,[.52,.28,.12]]],V=(a,r,y)=>[Math.cos(a)*r,y,Math.sin(a)*r],put=(p,c)=>{P.push(...p);C.push(...c);};
+  const R0=y=>.165*(1+.06*Math.sin(y*9+1));for(let i=0;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832;for(let k=0;k<4;k++){const y0=-L+k*L/2,y1=y0+L/2,q=[V(a,R0(y0),y0),V(b,R0(y0),y0),V(b,R0(y1),y1),V(a,R0(y1),y1)],c0=bark(a+y0),c1=bark(b+y0);for(const j of[0,2,1,0,3,2])put(q[j],j===1||j===2?c1:c0);}
+    for(const s of[-1,1])for(let k=0;k<5;k++){const[r0]=ring[k],[r1,]=ring[k+1],c=ring[k][1],y=s*L,h=.165*(1+.06*Math.sin(y*9+1)),q=[V(a,h*r0,y),V(b,h*r0,y),V(b,h*r1,y),V(a,h*r1,y)];for(const j of s>0?[0,2,1,0,3,2]:[0,1,2,0,2,3])put(q[j],c);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();const k=new THREE.CylinderGeometry(.182,.182,L*2+.034,n);
+  return CT_LOG={g,k,m:new THREE.MeshToonMaterial({vertexColors:true,gradientMap:toonGrad}),i:new THREE.MeshBasicMaterial({color:0x1a0f0c,side:THREE.BackSide})};}
+function ctLogs(F){const G=ctLogGeo(),A=CT_T[F.ct.v].axis;F.logs=[];F.T.visible=false;try{sample('impact-light-soft',{g:.5,rate:.8});sample('mechanical-ratchet-heavy',{g:.16,rate:.9,dur:.25});}catch(e){}
+  for(let i=0;i<3;i++){const y=.62+i*.62,j=Math.min(20,Math.round(y*10))*3,p=F.T.localToWorld(new V3(A[j],y,A[j+1])),o=new THREE.Group(),m=new THREE.Mesh(G.g,G.m),k=new THREE.Mesh(G.k,G.i);o.add(m,k);o.position.copy(p);o.quaternion.copy(F.piv.quaternion);scene.add(o);
+    F.logs.push({o,v:F.tu.clone().multiplyScalar(1.9+.5*Math.random()).addScaledVector(new V3().crossVectors(F.tu,F.away),(i-1)*.9+(Math.random()-.5)*.5).addScaledVector(F.away,(Math.random()-.5)*.8),ax:new V3().randomDirection(),w:3+3*Math.random(),t:-i*.10});if(i<2)axeChips(p,F.tu,F.away,5,[0x6b4526,0xd8b47c]);}}
+function ctLogTick(F,dt){let n=0;for(const L of F.logs){if(!L.o)continue;n++;L.t+=dt;const o=L.o,up=o.position.clone().normalize(),g=R+groundH(up)+.17;
+    if(L.t<1.05||!fp){L.v.addScaledVector(up,-9.8*dt);o.position.addScaledVector(L.v,dt);if(o.position.length()<g){o.position.setLength(g);const d=L.v.dot(up);if(d<0){L.v.addScaledVector(up,-d*1.32).multiplyScalar(.62);L.w*=.55;if(d<-1)try{sample('impact-light-soft',{g:.28,rate:1.1+Math.random()*.4});}catch(e){}}}o.rotateOnWorldAxis(L.ax,L.w*dt);if(!fp&&L.t>1.4){scene.remove(o);L.o=null;}continue;}
+    /* to you */const k=Math.min(1,(L.t-1.05)/.34);if(!L.p0)L.p0=o.position.clone();const to=playerFeet();to.addScaledVector(up,.8);o.position.copy(L.p0).lerp(to,k*k).addScaledVector(up,.5*Math.sin(k*3.14));o.scale.setScalar(1-.85*k*k);o.rotateOnWorldAxis(L.ax,6*dt);if(k>=1){scene.remove(o);L.o=null;try{sample('pop-large-in',{g:.20,rate:1.5+Math.random()*.4});}catch(e){}}}
+  if(!n){F.done=true;F.T.traverse(m=>{if(m.isInstancedMesh)m.dispose();});}}
 /* the pale rings on the end of a felled trunk */
 const CT_CAPG=[];function ctCapGeo(v){if(CT_CAPG[v])return CT_CAPG[v];const g=MODEL.ctree.getObjectByName('s'+v).geometry,P=g.attributes.position,N=g.attributes.normal,X=g.index,L=[];for(let i=0;i<X.count;i+=3){const a=X.getX(i),b=X.getX(i+1),c=X.getX(i+2);if(N.getY(a)>.9&&N.getY(b)>.9&&N.getY(c)>.9&&P.getY(a)>CT_CUT*.8)L.push(a,c,b);}
   const h=new THREE.BufferGeometry();for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);h.setIndex(L);return CT_CAPG[v]=h;}

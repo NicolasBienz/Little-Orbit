@@ -98,7 +98,7 @@ function*ctGrowJob(v,q){const T=CT_T[v],R=ctRnd(v*31+q*7+5),Lf=ctBag(),Ik=ctBag(
       if(q===0&&lay===1&&R()<.22)ctFlower(Fl,[p[0]+pn[0]*.05,p[1]+pn[1]*.05,p[2]+pn[2]*.05],N([pn[0]+(R()-.5)*.7,pn[1]+(R()-.5)*.7+.15,pn[2]+(R()-.5)*.7]),.052+.018*R(),pn,[R(),R(),Math.min(1,ao+.15),1],R);}}
     /* the shade inside */ctCore(Co,c,q,ci,v);}yield;
   /* leaves on the twigs themselves: the last to go in autumn, the first to come in spring */
-  const S=ctStems(v).tips,st=[1,2,4][q];for(let i=0;i<S.length;i+=7*st){if(q===0&&R()<.25)continue;const p=[S[i],S[i+1],S[i+2]],c=Cl[S[i+6]],pn=N([(p[0]-c[0])/c[3],(p[1]-c[1])/c[4]+.25,(p[2]-c[2])/c[5]]),d=N([S[i+3]+(R()-.5)*1.1,S[i+4]+(R()-.5)*.9-.25,S[i+5]+(R()-.5)*1.1]);
+  const S=ctStems(v).tips,st=[1,2,4][q];for(let i=0;i<S.length;i+=7*st){if(q===0&&R()<.25)continue;const p=[S[i],S[i+1],S[i+2]],c=Cl[S[i+6]];if(q&&Math.hypot((p[0]-c[0])/c[3],(p[1]-c[1])/c[4],(p[2]-c[2])/c[5])>1.06)continue;const pn=N([(p[0]-c[0])/c[3],(p[1]-c[1])/c[4]+.25,(p[2]-c[2])/c[5]]),d=N([S[i+3]+(R()-.5)*1.1,S[i+4]+(R()-.5)*.9-.25,S[i+5]+(R()-.5)*1.1]);
     let f=[(R()-.5)*.9,1,(R()-.5)*.9];const k=f[0]*d[0]+f[1]*d[1]+f[2]*d[2];f=N([f[0]-d[0]*k,f[1]-d[1]*k,f[2]-d[2]*k]);const L=len*(.62+.30*R()),D=[.02+.18*R(),R(),.80,0];add(p,d,f,L,pn,D);inkOne(p,d,f,L,pn,D);
     if(q===0&&R()<.45)ctFlower(Fl,[p[0]+d[0]*.03,p[1]+d[1]*.03,p[2]+d[2]*.03],N([d[0]+pn[0],d[1]+pn[1],d[2]+pn[2]]),.050+.018*R(),pn,[R()*.8,R(),.85,1],R);}
   const b=Lf.c;for(const k of['p','n','o','d','t'])for(const x of Co[k])Lf[k].push(x);for(const i of Co.i)Lf.i.push(i+b);yield;
@@ -174,7 +174,7 @@ vec3 ctLeaf(vec3 off,vec3 n,out vec4 col,out float knd){ctAt=aO;float k=aD.w,row
  else if(k>.7&&k<.8){/* lying on the ground */float sp=bt*smoothstep(.10,.17,ph)*(1.-smoothstep(.22,.31,ph)),a=max(Y.w,sp);s=clamp((a*1.05-aD.x)*9.,0.,1.)*mix(1.,.5,step(.01,sp));ctLoose=0.;ctAt.y=aO.y*min(1.,Y.w*1.15)+.006;ctAt.y-=dot(aO.xz,aO.xz)*uCv*.5;off.y+=length(off)*.12*sin(aD.y*50.);
   vec3 c=ctYr(.60+.13*fract(aD.y*7.7),row).rgb*(.80+.30*aD.y),pk=fr<.45?vec3(1.,.95,.93):fr<.75?vec3(1.,.55,.70):vec3(.97,.32,.54);col=vec4(mix(c,pk,step(.01,sp)),aD.z);knd=sp>.01?1.:0.;}
  else{/* flowers: the blossoming trees only (the others keep a few white ones) */float on=clamp((bl*1.15-aD.x)*9.,0.,1.);s=on;knd=3.;col=vec4(k<.75?vec3(1.,.72,.10):fr<.45?vec3(1.,.98,.96):fr<.75?vec3(1.,.78,.86):vec3(1.,.55,.72),aD.z);}
- return off*s;}
+ float go=CTA.z-1.;if(go>0.){float w=fract(aD.y*13.7)*.6;s*=1.-smoothstep(w,w+.4,go);}return off*s;}
 `;
 /* how a leaf is painted: toon light by the way its puff faces, cooler in the shade */
 function ctLeafFS(s,put){s.uniforms.uLf=CTU.uLf;put('fragmentShader','#include <common>','#include <common>\nuniform sampler2D uLf;varying vec4 vLc;varying vec3 vLu;'+CT_F);
@@ -186,16 +186,16 @@ function ctMat(kind,C,v=0){const key=kind==='wood'||kind==='cut'?kind+v:kind,M=C
   if(dep)m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:leaf?THREE.DoubleSide:THREE.FrontSide});
   else if(ink)m=new THREE.MeshBasicMaterial({color:0x1a0f0c,side:kind==='inkw'?THREE.BackSide:THREE.DoubleSide});
   else m=new THREE.MeshToonMaterial({gradientMap:leaf?CTU.gradL:toonGrad,side:leaf?THREE.DoubleSide:THREE.FrontSide});
-  m.userData.ct=1;m.name='tree '+kind;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uPh:U.uPh,uCT:CTU.uCT,uWn:U.uWn,uSn:U.uSn,uCv:U.uCv,uYr:CTU.uYr,uA:m.userData.uA||{value:new THREE.Vector4(0,.5,1,0)},uS:m.userData.uS||{value:new THREE.Vector4(0,0,0,0)},uN:m.userData.uN||{value:new THREE.Vector4(0,0,0,0)}});
+  m.userData.ct=1;m.userData.line=ink?1:0;m.name='tree '+kind;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uPh:U.uPh,uCT:CTU.uCT,uWn:U.uWn,uSn:U.uSn,uCv:U.uCv,uYr:CTU.uYr,uA:m.userData.uA||{value:new THREE.Vector4(0,.5,1,0)},uS:m.userData.uS||{value:new THREE.Vector4(0,0,0,0)},uN:m.userData.uN||{value:new THREE.Vector4(0,0,0,0)}});
     const put=(k,a,b)=>{if(!s[k].includes(a))console.warn('tree shader: '+kind+' '+a);s[k]=s[k].replace(a,b);};
     if(leaf){put('vertexShader','#include <common>','#include <common>\n'+CT_V+CT_LV);
-      put('vertexShader','#include <begin_vertex>',`vec4 lc;float lk;vec3 lo=ctLeaf(position,normal,lc,lk);vec3 transformed=ctLoose>.5?ctSway(ctAt,1.)+lo:ctAt+lo;vLc=lc;vLu=vec3(uv,lk);vFd=CTA.z;`);
+      put('vertexShader','#include <begin_vertex>',`vec4 lc;float lk;vec3 lo=ctLeaf(position,normal,lc,lk);vec3 transformed=ctLoose>.5?ctSway(ctAt,1.)+lo:ctAt+lo;vLc=lc;vLu=vec3(uv,lk);vFd=min(CTA.z,1.);`);
       if(ink)put('vertexShader','#include <project_vertex>',`#include <project_vertex>
  {/* the line round the crown: the same leaf, a little bigger and in ink, pushed back so far that the leaves beside it cover it: only the edges of a puff show it */float D=length(mvPosition.xyz);mvPosition.xyz*=1.+${kind==='inkl'?'.20':'0.'}/max(D,.2);gl_Position=projectionMatrix*mvPosition;}`);
       if(!dep&&!ink)ctLeafFS(s,put);
-      else if(!dep)put('fragmentShader','#include <common>','#include <common>\n'+CT_F),put('fragmentShader','#include <map_fragment>','ctFade(1.1);');}
+      else if(!dep)put('fragmentShader','#include <common>','#include <common>\nvarying vec4 vLc;varying vec3 vLu;'+CT_F),put('fragmentShader','#include <map_fragment>','ctFade(1.1);{/* round blossom the line is softer */float pq=vLu.z>.02&&vLu.z<1.5?min(1.,vLu.z*1.5):0.;diffuseColor.rgb=mix(diffuseColor.rgb,vLc.rgb*vLc.rgb*vec3(.34,.20,.27),pq*.85);}');}
     else{const inkW=kind==='inkw';put('vertexShader','#include <common>','#include <common>\n'+CT_V+CT_CUTV+'varying vec3 vOp,vOn;varying float vTw;'+CT_N);
-      put('vertexShader','#include <begin_vertex>',`float tw=step(.5,uv.x)*step(uv.x,.625)*step(.875,uv.y),xt=step(.875,uv.y);vTw=tw;vec3 transformed=position;vOp=position;vOn=normal;vFd=CTA.z;vCut=CTN_;
+      put('vertexShader','#include <begin_vertex>',`float tw=step(.5,uv.x)*step(uv.x,.625)*step(.875,uv.y),xt=step(.875,uv.y);vTw=tw;vec3 transformed=position;vOp=position;vOn=normal;vFd=min(CTA.z,1.);vCut=CTN_;
  {/* snow lies on what faces up */float up=smoothstep(mix(.35,.0,tw),mix(.85,.6,tw),normal.y);transformed.y+=up*uSn*mix(.060,.026,tw)*(1.-xt*(1.-tw)*.6);}
  ${inkW?`transformed+=normal*mix(1.,.55,tw)*.0115;`:''}transformed.y-=dot(transformed.xz,transformed.xz)*uCv*.5*smoothstep(.5,.1,transformed.y);transformed=ctSway(transformed,tw);`);
       if(inkW)put('vertexShader','#include <project_vertex>',`#include <project_vertex>
