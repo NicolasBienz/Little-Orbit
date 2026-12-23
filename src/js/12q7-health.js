@@ -22,6 +22,7 @@ var BUFFS={
   weak:{n:'Weak arms',good:0,t:90,dmg:.5,d:'Your swings and water shots do half the damage'},
   brittle:{n:'Brittle',good:0,t:90,take:1.5,d:'You take half as much damage again'},
   loud:{n:'Loud steps',good:0,t:90,notice:1.8,d:'Enemies notice you from much further away'},
+  samey:{n:()=>'Same food again '+['','I','II','III','IV','V'][foodLv()],good:0,until:'until you eat something else',d:()=>`${foodNm(profile.ate.id).replace(/^./,c=>c.toUpperCase())} fills you ${Math.round(100-100*Math.pow(.75,foodLv()))}% less`},
   hungry:{n:'Hungry',good:0,until:'until you eat',d:'Your breath comes back half as fast, and you don\'t heal by yourself'},
   smelly:{n:'Smelly',good:0,until:'until you wash',d:'Enemies notice you from further away'},
   tired:{n:'Tired',good:0,until:'until you sleep',d:'Your stamina bar is shorter'},
@@ -31,7 +32,13 @@ function buffTimed(){return profile.buffs||(profile.buffs={});}
 const buffName=id=>{const n=BUFFS[id].n;return typeof n==="function"?n():n;};
 function buffOn(id){return(buffTimed()[id]||0)>0;}
 function buffAdd(id,secs){const B=BUFFS[id];if(!B)return;const T=buffTimed(),was=hpMax();T[id]=Math.max(T[id]||0,secs||B.t);if(B.hp){profile.hp=Math.min(hpMax(),hpNow()+Math.max(0,hpMax()-was));}saveProfile();VIT.sig='';}
-function buffList(){const L=[],T=buffTimed(),n=needs();for(const id in T)if(T[id]>0&&BUFFS[id])L.push({id,left:T[id]});
+/* the same food over and over (the user's rule): every 5 in a row fill you 25% less than the last lot, up to level 5 (.75^5 = 24%); anything else to eat clears it.
+   Everything he eats goes through foodFill(id, how much it fills); profile.ate {id, n in a row} */
+function foodLv(){const a=profile.ate;return a?Math.min(5,Math.floor(a.n/5)):0;}
+function foodNm(id){return id==='food'?'This food':id==='bolbit'?'The planet':id==='swissC'?'Swiss cheese':id==='swissH'?'Swiss chocolate':typeof RESN!=='undefined'&&RESN[id]||'This food';}
+function foodFill(id,v){const a=profile.ate&&profile.ate.id===id?profile.ate:(profile.ate={id,n:0}),l0=foodLv();needAdd('food',v*(buffOn('adrenaline')?1:Math.pow(.75,l0)));a.n=Math.min(25,a.n+1);const l=foodLv();VIT.sig='';
+  const n=a.n,nm=foodNm(id).replace(/^./,c=>c.toUpperCase());if(l>l0)setTimeout(()=>toast(`${nm} ${n} times in a row · it fills you ${Math.round(100-100*Math.pow(.75,l))}% less until you eat something else`),900);}
+function buffList(){const L=[],T=buffTimed(),n=needs();if(foodLv())L.push({id:'samey',left:Infinity,tag:'×'+foodLv()});for(const id in T)if(T[id]>0&&BUFFS[id])L.push({id,left:T[id]});
   if(typeof armorBuff==='function'){const a=armorBuff();if(a)L.push(a);}
   for(const[k,id]of[['food','hungry'],['wash','smelly'],['rest','tired'],['cozy','sore']])if(n[k]<(id==='smelly'?50:NEED_LOW)&&(id!=='smelly'||n[k]<NEED_LOW))L.push({id,left:Infinity});
   return L.sort((a,b)=>(BUFFS[b.id].good-BUFFS[a.id].good)||a.left-b.left);}
@@ -98,11 +105,12 @@ function hpPop(t,good){const H=$('hpPops');if(!H)return;const s=document.createE
 function hpHud(dt){const el=hpBuild();VIT.hud-=dt;const mx=hpMax(),v=hpNow();if(VIT.ghost==null||VIT.ghost<v)VIT.ghost=v;else if(VIT.inv<=0)VIT.ghost=Math.max(v,VIT.ghost-mx*.5*dt);
   const sg=[Math.round(v),mx,Math.round(VIT.ghost)].join();if(sg!==VIT.sigB){VIT.sigB=sg;const b=el.lastChild;b.querySelector('i').style.width=100*v/mx+'%';b.querySelector('u').style.width=100*VIT.ghost/mx+'%';b.querySelector('span').textContent=`${Math.ceil(v)} / ${mx}`;b.style.setProperty('--w',Math.min(1.7,.72+.28*mx/100));el.classList.toggle('low',v<mx*VIT_LOW);el.setAttribute('aria-valuenow',Math.ceil(v));el.setAttribute('aria-valuemax',mx);}
   if(VIT.hud>0)return;VIT.hud=.25;const L=buffList(),B=$('buffs'),ad=buffOn('adrenaline'),sig=L.map(b=>b.id).join()+ad;
-  if(sig!==VIT.sig){VIT.sig=sig;B.innerHTML=L.map(b=>`<div class="bf${BUFFS[b.id].good?' good':' bad'}${!BUFFS[b.id].good&&ad?' mute':''}" data-b="${b.id}" title="${BUFFS[b.id].n}">${buffSvg(b.id)}<small></small></div>`).join('');}
-  for(const b of L){const e=B.querySelector(`[data-b="${b.id}"]`);if(!e)continue;const B2=BUFFS[b.id];e.style.setProperty('--p',b.left===Infinity?1:Math.min(1,b.left/(B2.t||60)));e.lastChild.textContent=b.left===Infinity?'∞':buffTime(b.left);e.classList.toggle('end',b.left<8);}}
+  if(sig!==VIT.sig){VIT.sig=sig;B.innerHTML=L.map(b=>`<div class="bf${BUFFS[b.id].good?' good':' bad'}${!BUFFS[b.id].good&&ad?' mute':''}" data-b="${b.id}" title="${esc(buffName(b.id))}">${buffSvg(b.id)}<small></small></div>`).join('');}
+  for(const b of L){const e=B.querySelector(`[data-b="${b.id}"]`);if(!e)continue;const B2=BUFFS[b.id];e.style.setProperty('--p',b.left===Infinity?1:Math.min(1,b.left/(B2.t||60)));e.lastChild.textContent=b.tag?b.tag:b.left===Infinity?'∞':buffTime(b.left);e.classList.toggle('end',b.left<8);}}
 function buffTime(s){s=Math.max(0,Math.ceil(s));return s>=60?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:s+'s';}
 /* the drawings: one white shape on a coloured disc, ink outlined, like the needs' badges */
 var BUFF_ART={
+  samey:'<path d="M6 14a8 8 0 0 1 13.600-5.700M22 14A8 8 0 0 1 8.400 19.700" fill="none" stroke-width="2.600"/><path d="M20.800 4.500v5.600h-5.600ZM7.200 23.500v-5.600h5.600Z"/><circle cx="14" cy="14" r="3"/>',
   adrenaline:'<path d="M15.800 3.600 7.600 15.400h5.300l-1.700 9 8.900-12.500h-5.300Z"/>',vigor:'<path d="M14 23C7.400 18.200 5 15.200 5 11.700A4.800 4.800 0 0 1 14 9.200a4.800 4.800 0 0 1 9 2.500c0 3.500-2.400 6.500-9 11.300Z"/><path d="M14 11.500v7M10.500 15h7" stroke="#2f9e4a" stroke-width="2.600"/>',
   swift:'<path d="M5.500 7.500 11.500 14l-6 6.500h4.700L16 14l-5.800-6.500ZM13 7.500l6 6.500-6 6.500h4.700l5.800-6.500-5.800-6.500Z"/>',might:'<path d="M20.500 4.500h3v3L13.700 17.300l1.800 1.800-1.700 1.700-2.500-2.500-3.900 4.200-2.100-2.100 4.200-3.900L7 14l1.700-1.700 1.800 1.800Z"/>',
   stoneskin:'<path d="M14 4.200 23 7v6.600c0 5-3.600 8.500-9 10.600-5.400-2.100-9-5.600-9-10.600V7Z"/><path d="M11 9.500v5l3 2.500 3-2.500v-5" fill="none"/>',moonlegs:'<path d="M14 3.800 20.500 11h-3.900v3.500h-5.200V11H7.500Z"/><path d="M8.500 18h11M10.500 22h7" fill="none" stroke-width="2.600"/>',

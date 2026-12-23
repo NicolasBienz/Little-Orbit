@@ -30,7 +30,7 @@ function needRunOK(){return(!NEED.tired||buffOn('adrenaline'))&&!NEED.trip;}
 function staShake(){const e=$('stam');if(e){e.classList.remove('no');void e.offsetWidth;e.classList.add('no');}}
 /* ---- eating ---- */
 function needEat(){const r=profile.res;if(!((r.food||0)>0)||NEED.eat)return false;if(needs().food>=99){toast('You\'re full',true);return true;}
-  r.food--;NEED.eat={t:0};needAdd('food',14);saveProfile();hotSig='';renderHot();try{for(const a of[0,.17,.34]){noise(.07,1500+a*900,1.4,.28,'bandpass');}}catch(e){}needPop(['food']);return true;}
+  r.food--;NEED.eat={t:0};foodFill('food',14);saveProfile();hotSig='';renderHot();try{for(const a of[0,.17,.34]){noise(.07,1500+a*900,1.4,.28,'bandpass');}}catch(e){}needPop(['food']);return true;}
 /* ---- beds, baths and washstands: E ---- */
 const NEED_USE={bed:'Sleep',bathtub:'Have a bath',sink:'Wash'};
 function needThing(maxD=3){if(!fp||fp.inRocket||fp.sit||fp.swim||fp.board)return null;aimCenter();const o=pickObj([groups.items],maxD),it=o&&state.items[o.userData.key];if(it)return !it.bp&&NEED_USE[it.type]?{o,it,key:o.userData.key}:null;

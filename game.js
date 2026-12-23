@@ -3786,7 +3786,7 @@ function fishUpdate(dt,t){if(!state)return;const sig=R+'|'+JSON.stringify(state.
     const U=m.userData.U;if(U){U.uPh.value=F.ph;U.uAmp.value=F.amp;U.uFlap.value=F.flap;U.uFold.value=F.fold;U.uRow.value=F.row;const zS=.08,tw=ss01(.12,-.36,zS);U.uSway.value=F.amp*(.12+tw*tw)*Math.sin(F.ph-zS*9);}}}
 function fishAt(maxD){const h=ray.intersectObject(fishG,true)[0];if(!h||h.distance>maxD)return null;let a=h.object;while(a&&a.userData.i==null)a=a.parent;return a?fishes[a.userData.i]:null;}
 function spearFish(F){const r=profile.res;if(!(r.spear>0))return toast('A winged alien fish! Craft a spear (2 sticks, a small rock, a rope) to catch it');
-  hotUse('spear');spearThrust=.35;F.gone=Date.now()+(300+Math.random()*300)*1000;F.m.visible=false;r.food=(r.food||0)+2;saveProfile();renderInv();toast('Caught a winged alien fish · +2 food',true);}
+  hotUse('spear');spearThrust=.35;F.gone=Date.now()+(300+Math.random()*300)*1000;F.m.visible=false;r.food=(r.food||0)+2;r.ffish=(r.ffish||0)+1;saveProfile();renderInv();toast('Caught a winged alien fish · +2 food · +1 fish',true);}
 /* the spear in your hand while walking */
 /* what's in your hand is drawn on top with its own fixed camera, so a wide field of view doesn't stretch it */
 const vmScene=new THREE.Scene(),vmCam=new THREE.PerspectiveCamera(62,1,.01,10);vmScene.add(new THREE.AmbientLight(0xffffff,1.15));{const l=new THREE.DirectionalLight(0xffffff,1.9);l.position.set(.6,1,.8);vmScene.add(l);}vmScene.add(vmCam);
@@ -4477,7 +4477,7 @@ function harvest(x){const d=x.def,R_=profile.res,now=Date.now(),t=x.rec.type;
   if(t==='mvein'){if(!R_.drill)return toast('Mineral vein · you need a drill to get the ore out (you can craft one: I)');drillStart(x);return;}
   if(t==='boulder'){if(!R_.pickaxe)return toast('You need a pickaxe to break boulders · try picking up small rocks');if(PICK.tpl&&fp&&toolSwing('pickaxe',x))return;hotUse('pickaxe');spearThrust=.35;sfx('mine');R_.stone+=d.value;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} stone`,true);return;}
   if(d.res){R_[d.res]+=d.value;saveProfile();x.rec.t0=now;save();toast(`+${d.value} ${d.res}`,true);return;}
-  if(!cropHarvest(x.key,true))sfx('pick');if(x.rec.type==='apple'&&Math.random()<.35){profile.res.appleseed=(profile.res.appleseed||0)+1;toast('Found an apple seed',true);}state.credits+=cropPays(x.rec,d);profile.res.food+=FOOD[x.rec.type]||1;saveProfile();x.rec.t0=Date.now();commit();toast(`+₵${cropPays(x.rec,d)} · +${FOOD[x.rec.type]||1} food · ${d.crop}`,true);}
+  if(!cropHarvest(x.key,true))sfx('pick');if(x.rec.type==='apple'&&Math.random()<.35){profile.res.appleseed=(profile.res.appleseed||0)+1;toast('Found an apple seed',true);}state.credits+=cropPays(x.rec,d);profile.res.food+=FOOD[x.rec.type]||1;const fy=foodYield(x.rec.type,1);saveProfile();x.rec.t0=Date.now();commit();toast(`+₵${cropPays(x.rec,d)} · +${FOOD[x.rec.type]||1} food · ${d.crop}${fy}`,true);}
 /* wild pines and boulders scattered over dry land, kept clear of water and builds */
 /* the market planet is a city: nothing wild grows or lies about there */
 function noNature(st){return !!(st&&st.storeV);}
@@ -4930,7 +4930,7 @@ function hotSync(){let ch=false;const h=profile.hot;for(let i=0;i<6;i++)if(h[i]&
 let hotSig='';
 function renderHot(){hotSync();const r=profile.res,sig=JSON.stringify([profile.hot,profile.hotSel,profile.hot.map(k=>k&&r[k])]);if(sig===hotSig)return;hotSig=sig;
   $('hotbar').innerHTML=profile.hot.map((k,i)=>`<div class="hs${i===(profile.hotSel||0)?' on':''}${k?stackCls(r[k]):''}${invHold&&invHold.w==='H'&&invHold.i===i?' lift':''}" data-i="${i}" ${k?'draggable="true"':''} title="${k?INV.find(x=>x[0]===k)[1]+(r[k]>=1e3?' · '+fmt(r[k]):''):'Empty'}"><i>${i+1}</i>${k?ICON[k]||'•':''}${k&&r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}</div>`).join('');}
-function hotSelect(i){profile.hotSel=i;hotSig='';renderHot();saveProfile();const k=profile.hot[i],el=$('hotbarName');el.textContent=k?INV.find(x=>x[0]===k)[1]+(k==='food'?' · click to eat':''):'Empty hand';el.style.opacity=1;clearTimeout(hotSelect.t);hotSelect.t=setTimeout(()=>el.style.opacity=0,1200);}
+function hotSelect(i){profile.hotSel=i;hotSig='';renderHot();saveProfile();const k=profile.hot[i],el=$('hotbarName');el.textContent=k?INV.find(x=>x[0]===k)[1]+(k==='food'||foodPlate(k)?' · click to eat':''):'Empty hand';el.style.opacity=1;clearTimeout(hotSelect.t);hotSelect.t=setTimeout(()=>el.style.opacity=0,1200);}
 /* using a tool you own picks its slot, so you see it in your hand */
 function hotUse(k){const i=profile.hot.indexOf(k);if(i>=0&&i!==profile.hotSel)hotSelect(i);}
 $('hotbar').addEventListener('click',e=>{const b=e.target.closest('.hs');if(!b)return;if(!$('inv').hidden)slotClick('H',+b.dataset.i);else hotSelect(+b.dataset.i);});
@@ -5003,7 +5003,7 @@ function custTab(t){if(t==='rocket'){if($('custom').hidden)return;custClose(true
 document.addEventListener('click',e=>{const b=e.target.closest('.cuTabs button');if(b&&!b.classList.contains('on'))custTab(b.dataset.tab);});
 $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel').onclick=()=>custClose(false);
 $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;custMark();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
-function craftDo(c){if(!c||!have(c.need))return;if(c.one&&(profile.res[c.id]||0)>0){toast('You already have a '+c.name.toLowerCase());return;}if(c.id==='drill')profile.drillMade=1;
+function craftDo(c){if(!c||craftLocked(c)||!have(c.need))return;if(c.one&&(profile.res[c.id]||0)>0){toast('You already have a '+c.name.toLowerCase());return;}if(c.id==='drill')profile.drillMade=1;
   for(const[k,v]of Object.entries(c.need))profile.res[k]-=v;saveProfile();
   const done=()=>{if(c.store){state.storage[c.id]=(state.storage[c.id]||0)+1;save();renderInv();try{renderTray();}catch(e){}toast(`${c.name} crafted · it's in Storage in the build menu (B)`,true);return;}profile.res[c.id]=(profile.res[c.id]||0)+(c.n||1);saveProfile();renderInv();toast(`${c.name} crafted`,true);};
   if(c.id==='rope'||c.store||c.quick||c.id==='hoverboard')done();else playCraft(c.id,done);}
@@ -7346,7 +7346,7 @@ function swissHint(){const el=$('swissKit');if(!el||!SWK.open)return;const free=
   p.textContent=h==='C'?'Click to eat the cheese':h==='K'?'Click to eat the chocolate':h==='M'?'Click (or E) to set the marmot free':[free?'The marmot is out in the world':'E: set the marmot free',kitHas('C')?'':`more cheese in ${kitLeft('C')}`,kitHas('K')?'':`more chocolate in ${kitLeft('K')}`,'Esc closes'].filter(Boolean).join(' · ');}
 function swissClose(){const el=$('swissKit');if(el)el.hidden=true;SWK.open=null;try{lockPointer();}catch(e){}canvas.focus();}
 function swissEat(w){const rec=state.items[SWK.open];if(!rec||!kitHas(w)||KIT.eat[w]!=null)return;rec['ate'+w]=Date.now();KIT.eat[w]=0;save();try{for(let i=0;i<3;i++){noise(.07,w==='C'?900:1900,1,.10,'bandpass',i*.32+.02);noise(.05,w==='C'?600:3200,1,.05,'bandpass',i*.32+.07);}}catch(e){}
-  needAdd('food',22);needAdd('cozy',6);needPop(['food','cozy']);toast(w==='C'?'🧀 Mmm, Swiss cheese! Holes and all · more in an hour':'🍫 Mmm, Swiss chocolate! · more in an hour',true);KIT.hov=null;swissHint();}
+  foodFill(w==='C'?'swissC':'swissH',22);needAdd('cozy',6);needPop(['food','cozy']);toast(w==='C'?'🧀 Mmm, Swiss cheese! Holes and all · more in an hour':'🍫 Mmm, Swiss chocolate! · more in an hour',true);KIT.hov=null;swissHint();}
 function swissFree(){if(profile.marmot||KIT.hop>0)return;if(!KIT.r)return swissOut();KIT.hop=.001;try{sample('move-spring',{g:.7});sample('whoosh-medium-soft',{at:.1,g:.6});}catch(e){}}
 function swissOut(){const rec=state.items[SWK.open];if(!rec||profile.marmot)return;const o=objs.items.get(SWK.open),at=o?o.localToWorld(new V3(0,0,.4)).normalize():fp.p.clone();
   profile.marmot={w:here(),p:at.toArray(),h:fp?fp.y:0,t:Date.now()};saveProfile();toast(`🐹 The marmot is free! ${petKeys()}`,true);swissClose();marmotSpawn();swissYodel(1,3);}
@@ -7474,7 +7474,7 @@ function needRunOK(){return(!NEED.tired||buffOn('adrenaline'))&&!NEED.trip;}
 function staShake(){const e=$('stam');if(e){e.classList.remove('no');void e.offsetWidth;e.classList.add('no');}}
 /* ---- eating ---- */
 function needEat(){const r=profile.res;if(!((r.food||0)>0)||NEED.eat)return false;if(needs().food>=99){toast('You\'re full',true);return true;}
-  r.food--;NEED.eat={t:0};needAdd('food',14);saveProfile();hotSig='';renderHot();try{for(const a of[0,.17,.34]){noise(.07,1500+a*900,1.4,.28,'bandpass');}}catch(e){}needPop(['food']);return true;}
+  r.food--;NEED.eat={t:0};foodFill('food',14);saveProfile();hotSig='';renderHot();try{for(const a of[0,.17,.34]){noise(.07,1500+a*900,1.4,.28,'bandpass');}}catch(e){}needPop(['food']);return true;}
 /* ---- beds, baths and washstands: E ---- */
 const NEED_USE={bed:'Sleep',bathtub:'Have a bath',sink:'Wash'};
 function needThing(maxD=3){if(!fp||fp.inRocket||fp.sit||fp.swim||fp.board)return null;aimCenter();const o=pickObj([groups.items],maxD),it=o&&state.items[o.userData.key];if(it)return !it.bp&&NEED_USE[it.type]?{o,it,key:o.userData.key}:null;
@@ -7781,6 +7781,7 @@ var BUFFS={
   weak:{n:'Weak arms',good:0,t:90,dmg:.5,d:'Your swings and water shots do half the damage'},
   brittle:{n:'Brittle',good:0,t:90,take:1.5,d:'You take half as much damage again'},
   loud:{n:'Loud steps',good:0,t:90,notice:1.8,d:'Enemies notice you from much further away'},
+  samey:{n:()=>'Same food again '+['','I','II','III','IV','V'][foodLv()],good:0,until:'until you eat something else',d:()=>`${foodNm(profile.ate.id)} fills you ${Math.round(100-100*Math.pow(.75,foodLv()))}% less`},
   hungry:{n:'Hungry',good:0,until:'until you eat',d:'Your breath comes back half as fast, and you don\'t heal by yourself'},
   smelly:{n:'Smelly',good:0,until:'until you wash',d:'Enemies notice you from further away'},
   tired:{n:'Tired',good:0,until:'until you sleep',d:'Your stamina bar is shorter'},
@@ -7790,7 +7791,13 @@ function buffTimed(){return profile.buffs||(profile.buffs={});}
 const buffName=id=>{const n=BUFFS[id].n;return typeof n==="function"?n():n;};
 function buffOn(id){return(buffTimed()[id]||0)>0;}
 function buffAdd(id,secs){const B=BUFFS[id];if(!B)return;const T=buffTimed(),was=hpMax();T[id]=Math.max(T[id]||0,secs||B.t);if(B.hp){profile.hp=Math.min(hpMax(),hpNow()+Math.max(0,hpMax()-was));}saveProfile();VIT.sig='';}
-function buffList(){const L=[],T=buffTimed(),n=needs();for(const id in T)if(T[id]>0&&BUFFS[id])L.push({id,left:T[id]});
+/* the same food over and over (the user's rule): every 5 in a row fill you 25% less than the last lot, up to level 5 (.75^5 = 24%); anything else to eat clears it.
+   Everything he eats goes through foodFill(id, how much it fills); profile.ate {id, n in a row} */
+function foodLv(){const a=profile.ate;return a?Math.min(5,Math.floor(a.n/5)):0;}
+function foodNm(id){return id==='food'?'This food':id==='bolbit'?'The planet':id==='swissC'?'Swiss cheese':id==='swissH'?'Swiss chocolate':typeof RESN!=='undefined'&&RESN[id]||'This food';}
+function foodFill(id,v){const a=profile.ate&&profile.ate.id===id?profile.ate:(profile.ate={id,n:0}),l0=foodLv();needAdd('food',v*(buffOn('adrenaline')?1:Math.pow(.75,l0)));a.n=Math.min(25,a.n+1);const l=foodLv();VIT.sig='';
+  if(l>l0)setTimeout(()=>toast(`${foodNm(id)} ${a.n} times in a row · it fills you ${Math.round(100-100*Math.pow(.75,l))}% less until you eat something else`),900);}
+function buffList(){const L=[],T=buffTimed(),n=needs();if(foodLv())L.push({id:'samey',left:Infinity,tag:'×'+foodLv()});for(const id in T)if(T[id]>0&&BUFFS[id])L.push({id,left:T[id]});
   if(typeof armorBuff==='function'){const a=armorBuff();if(a)L.push(a);}
   for(const[k,id]of[['food','hungry'],['wash','smelly'],['rest','tired'],['cozy','sore']])if(n[k]<(id==='smelly'?50:NEED_LOW)&&(id!=='smelly'||n[k]<NEED_LOW))L.push({id,left:Infinity});
   return L.sort((a,b)=>(BUFFS[b.id].good-BUFFS[a.id].good)||a.left-b.left);}
@@ -7857,11 +7864,12 @@ function hpPop(t,good){const H=$('hpPops');if(!H)return;const s=document.createE
 function hpHud(dt){const el=hpBuild();VIT.hud-=dt;const mx=hpMax(),v=hpNow();if(VIT.ghost==null||VIT.ghost<v)VIT.ghost=v;else if(VIT.inv<=0)VIT.ghost=Math.max(v,VIT.ghost-mx*.5*dt);
   const sg=[Math.round(v),mx,Math.round(VIT.ghost)].join();if(sg!==VIT.sigB){VIT.sigB=sg;const b=el.lastChild;b.querySelector('i').style.width=100*v/mx+'%';b.querySelector('u').style.width=100*VIT.ghost/mx+'%';b.querySelector('span').textContent=`${Math.ceil(v)} / ${mx}`;b.style.setProperty('--w',Math.min(1.7,.72+.28*mx/100));el.classList.toggle('low',v<mx*VIT_LOW);el.setAttribute('aria-valuenow',Math.ceil(v));el.setAttribute('aria-valuemax',mx);}
   if(VIT.hud>0)return;VIT.hud=.25;const L=buffList(),B=$('buffs'),ad=buffOn('adrenaline'),sig=L.map(b=>b.id).join()+ad;
-  if(sig!==VIT.sig){VIT.sig=sig;B.innerHTML=L.map(b=>`<div class="bf${BUFFS[b.id].good?' good':' bad'}${!BUFFS[b.id].good&&ad?' mute':''}" data-b="${b.id}" title="${BUFFS[b.id].n}">${buffSvg(b.id)}<small></small></div>`).join('');}
-  for(const b of L){const e=B.querySelector(`[data-b="${b.id}"]`);if(!e)continue;const B2=BUFFS[b.id];e.style.setProperty('--p',b.left===Infinity?1:Math.min(1,b.left/(B2.t||60)));e.lastChild.textContent=b.left===Infinity?'∞':buffTime(b.left);e.classList.toggle('end',b.left<8);}}
+  if(sig!==VIT.sig){VIT.sig=sig;B.innerHTML=L.map(b=>`<div class="bf${BUFFS[b.id].good?' good':' bad'}${!BUFFS[b.id].good&&ad?' mute':''}" data-b="${b.id}" title="${esc(buffName(b.id))}">${buffSvg(b.id)}<small></small></div>`).join('');}
+  for(const b of L){const e=B.querySelector(`[data-b="${b.id}"]`);if(!e)continue;const B2=BUFFS[b.id];e.style.setProperty('--p',b.left===Infinity?1:Math.min(1,b.left/(B2.t||60)));e.lastChild.textContent=b.tag?b.tag:b.left===Infinity?'∞':buffTime(b.left);e.classList.toggle('end',b.left<8);}}
 function buffTime(s){s=Math.max(0,Math.ceil(s));return s>=60?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:s+'s';}
 /* the drawings: one white shape on a coloured disc, ink outlined, like the needs' badges */
 var BUFF_ART={
+  samey:'<path d="M6 14a8 8 0 0 1 13.600-5.700M22 14A8 8 0 0 1 8.400 19.700" fill="none" stroke-width="2.600"/><path d="M20.800 4.500v5.600h-5.600ZM7.200 23.500v-5.600h5.600Z"/><circle cx="14" cy="14" r="3"/>',
   adrenaline:'<path d="M15.800 3.600 7.600 15.400h5.300l-1.700 9 8.900-12.500h-5.300Z"/>',vigor:'<path d="M14 23C7.400 18.200 5 15.200 5 11.700A4.800 4.800 0 0 1 14 9.200a4.800 4.800 0 0 1 9 2.500c0 3.500-2.400 6.500-9 11.300Z"/><path d="M14 11.500v7M10.500 15h7" stroke="#2f9e4a" stroke-width="2.600"/>',
   swift:'<path d="M5.500 7.500 11.500 14l-6 6.500h4.700L16 14l-5.800-6.500ZM13 7.500l6 6.500-6 6.500h4.700l5.800-6.500-5.800-6.500Z"/>',might:'<path d="M20.500 4.500h3v3L13.700 17.300l1.800 1.800-1.700 1.700-2.500-2.500-3.900 4.200-2.100-2.100 4.200-3.900L7 14l1.700-1.700 1.800 1.800Z"/>',
   stoneskin:'<path d="M14 4.200 23 7v6.600c0 5-3.600 8.500-9 10.600-5.400-2.100-9-5.600-9-10.600V7Z"/><path d="M11 9.500v5l3 2.500 3-2.500v-5" fill="none"/>',moonlegs:'<path d="M14 3.800 20.500 11h-3.900v3.500h-5.200V11H7.500Z"/><path d="M8.500 18h11M10.500 22h7" fill="none" stroke-width="2.600"/>',
@@ -7948,7 +7956,7 @@ var IVB={sig:'',pick:null,t:0,i:0};
 function ivBuffs(dt){if($('inv').hidden||!profile)return;let el=$('ivBuffs');if(!el){el=document.createElement('div');el.id='ivBuffs';el.innerHTML='<div class="r"></div><p aria-live="polite"></p>';const c=$('charHome');c.parentNode.insertBefore(el,c);
     el.addEventListener('pointerover',e=>{const b=e.target.closest('[data-b]');IVB.pick=b?b.dataset.b:null;});el.addEventListener('pointerleave',()=>IVB.pick=null);el.addEventListener('focusin',e=>{const b=e.target.closest('[data-b]');IVB.pick=b?b.dataset.b:null;});}
   const L=buffList(),sig=L.map(b=>b.id).join();if(sig!==IVB.sig){IVB.sig=sig;IVB.i=0;el.firstChild.innerHTML=L.map(b=>`<button class="bf ${BUFFS[b.id].good?'good':'bad'}" data-b="${b.id}" aria-label="${esc(buffName(b.id))}">${buffSvg(b.id)}<small></small></button>`).join('');}
-  el.hidden=!L.length;if(!L.length)return;for(const b of L){const e=el.querySelector(`[data-b="${b.id}"]`);e.style.setProperty('--p',b.left===Infinity?1:Math.min(1,b.left/(BUFFS[b.id].t||60)));const s=b.left===Infinity?'∞':buffTime(b.left);if(e.lastChild.textContent!==s)e.lastChild.textContent=s;}
+  el.hidden=!L.length;if(!L.length)return;for(const b of L){const e=el.querySelector(`[data-b="${b.id}"]`);e.style.setProperty('--p',b.left===Infinity?1:Math.min(1,b.left/(BUFFS[b.id].t||60)));const s=b.tag?b.tag:b.left===Infinity?'∞':buffTime(b.left);if(e.lastChild.textContent!==s)e.lastChild.textContent=s;}
   IVB.t+=dt;if(IVB.t>4){IVB.t=0;IVB.i++;}const b=L.find(x=>x.id===IVB.pick)||L[IVB.i%L.length],B=BUFFS[b.id],left=b.left===Infinity?(B.until?'∞ '+B.until:'∞ while you wear it'):buffTime(b.left)+' left',d=typeof B.d==='function'?B.d():B.d,h=`<b>${esc(typeof B.n==='function'?B.n():B.n)}</b> ${esc(d)} <i>${left}</i>`,p=el.lastChild;
   if(p.dataset.h!==h){p.dataset.h=h;p.innerHTML=h;}el.querySelectorAll('[data-b]').forEach(e=>e.classList.toggle('on',e.dataset.b===b.id));}
 /* ---- the crafting search: by name, by what it does, or by what it's made of; and only what you can make right now ---- */
@@ -7957,7 +7965,7 @@ var CSR={q:'',can:false};
   const q=$('craftQ');q.addEventListener('input',()=>{CSR.q=q.value.trim().toLowerCase();craftGridRender();});
   for(const t of['keydown','keyup','keypress'])q.addEventListener(t,e=>{if(t==='keydown'&&e.code==='Escape'){if(q.value){q.value='';CSR.q='';craftGridRender();}else q.blur();}if(t==='keydown'&&e.code==='Enter'){const L=craftList();if(L.length)craftShow(L[0].id);}e.stopPropagation();});
   $('craftCan').onclick=e=>{CSR.can=!CSR.can;e.currentTarget.setAttribute('aria-pressed',CSR.can);craftGridRender();};}
-{const c0=craftList;craftList=function(){let L=c0();if(CSR.can)L=L.filter(c=>have(c.need));if(CSR.q){const w=CSR.q.split(/\s+/);L=L.filter(c=>{const s=(c.name+' '+c.note+' '+Object.keys(c.need).map(nameOf).join(' ')).toLowerCase();return w.every(x=>s.includes(x));}).sort((a,b)=>b.name.toLowerCase().includes(CSR.q)-a.name.toLowerCase().includes(CSR.q));}return L;};
+{const c0=craftList;craftList=function(){let L=c0();if(CSR.can)L=L.filter(c=>!craftLocked(c)&&have(c.need));if(CSR.q){const w=CSR.q.split(/\s+/);L=L.filter(c=>{const s=(c.name+' '+c.note+' '+Object.keys(c.need).map(nameOf).join(' ')).toLowerCase();return w.every(x=>s.includes(x));}).sort((a,b)=>b.name.toLowerCase().includes(CSR.q)-a.name.toLowerCase().includes(CSR.q));}return L;};
   const r0=craftGridRender;craftGridRender=function(){r0();if(!craftList().length)$('invCraft').innerHTML='<p class="cNone">Nothing found</p>';};}
 /* ---------- grass that stands up ----------
    Chunky cartoon blades on the green worlds (Provisional Home, New Home, Pip's), thick round you and thinning out to where the ground's own picture
@@ -9078,7 +9086,7 @@ const DIARY_ROCKETS=[
   {id:'patched',lv:1,name:'Patched-up rocket',desc:'Level 1. Pushed ashore and patched with wooden planks. It flies, just about: far enough to find yourself a new home.',hint:'Push the wreck ashore (rocket level 1).'},
   {id:'intact',lv:2,name:'Rocket, good as new',desc:'Level 2. Fully repaired and shining: riveted panels, red fins and a red star on its back. Every upgrade from here lets it find bigger planets and fly farther.',hint:'Upgrade your rocket to level 2.'},
   {id:'big',lv:3,name:'Two-deck rocket',desc:'Level 3 and up. Taller, with a second deck: climb the ladder through the hatch (Space) to the passenger seat behind its own porthole. Room enough to fly to the wreck of Provisional Home and bring the alien back, and to take a friend along.',hint:'Upgrade your rocket to level 3.'}];
-function diaryTools(){return RECIPES.map(r=>({id:r.id,name:r.name,desc:r.note+'. Made from '+Object.entries(r.need).map(([k,v])=>v+' '+(v===1?{sticks:'stick',pebbles:'small rock',leaves:'leaf'}[k]||(INV.find(x=>x[0]===k)||[k,k])[1].toLowerCase():(INV.find(x=>x[0]===k)||[k,k])[1].toLowerCase())).join(', ')+'.',hint:'Craft it in your inventory (I).'}));}
+function diaryTools(){return RECIPES.filter(r=>r.sec!=='food').map(r=>({id:r.id,name:r.name,desc:r.note+'. Made from '+Object.entries(r.need).map(([k,v])=>v+' '+(v===1?{sticks:'stick',pebbles:'small rock',leaves:'leaf'}[k]||(INV.find(x=>x[0]===k)||[k,k])[1].toLowerCase():(INV.find(x=>x[0]===k)||[k,k])[1].toLowerCase())).join(', ')+'.',hint:'Craft it in your inventory (I).'}));}
 const DY={sec:'p',sel:{p:0,c:0,t:0,r:0},t:0,pics:{},R:null,first:true};
 function diaryData(){const d=profile.diary=profile.diary||{};d.p=d.p||{};d.c=d.c||{};d.t=d.t||{};d.r=d.r||{};return d;}
 function diaryList(s){return s==='p'?diaryPlanets():s==='c'?diaryCreatures():s==='r'?DIARY_ROCKETS:diaryTools();}
@@ -9088,7 +9096,7 @@ function planetFound(id){if(id==='home')return true;if(id==='nhome')return!!(pro
 function diaryTick(dt){DY.t-=dt;if(DY.t>0)return;DY.t=.5;const D=diaryData();let ch=false,news=[];
   const see=(s,id,name)=>{if(D[s][id])return;D[s][id]=Date.now();ch=true;if(!DY.first)news.push(name);};
   for(const p of diaryPlanets())if(planetFound(p.id))see('p',p.id,p.name);
-  for(const r of RECIPES)if((profile.res[r.id]||0)>0)see('t',r.id,r.name);
+  for(const r of RECIPES)if(r.sec!=='food'&&(profile.res[r.id]||0)>0)see('t',r.id,r.name);
   for(const k of DIARY_ROCKETS)if((profile.level||0)>=k.lv)see('r',k.id,k.name);
   let at='';try{at=here();}catch(e){}
   if(at==='pip')see('c','pip',FRIEND.name);
@@ -9304,7 +9312,7 @@ function autoHarvest(){if(!state||!state.items||(state.visit&&state.visit!=='nho
     if(!rec.t0)n=1;else{n=Math.floor((now-rec.t0)/per);if(n<1)continue;}
     n=Math.min(n,1e7);
     const money=cropPays(rec,d)*n;state.credits+=money;got+=money;
-    if(!d.machine)R_.food=Math.min(STACK_MAX,(R_.food||0)+(FOOD[rec.type]||1)*n);if(d.yield&&!(typeof facFed==='function'&&facFed(k)))for(const[r,v]of Object.entries(d.yield))R_[r]=Math.min(STACK_MAX,(R_[r]||0)+v*n);xpN+=Math.min(n,3);
+    foodYield(rec.type,n);if(!d.machine)R_.food=Math.min(STACK_MAX,(R_.food||0)+(FOOD[rec.type]||1)*n);if(d.yield&&!(typeof facFed==='function'&&facFed(k)))for(const[r,v]of Object.entries(d.yield))R_[r]=Math.min(STACK_MAX,(R_[r]||0)+v*n);xpN+=Math.min(n,3);
     if(rec.type==='apple'){let s=0;if(n<=30){for(let i=0;i<n;i++)if(Math.random()<.35)s++;}else s=Math.round(n*.35);if(s)R_.appleseed=Math.min(STACK_MAX,(R_.appleseed||0)+s);}
     if(typeof cropHarvest==='function')try{cropHarvest(k,false);}catch(e){console.warn('crop',e);}
     rec.t0=rec.t0?rec.t0+n*per:now;any=true;
@@ -9580,6 +9588,128 @@ addEventListener('keydown',e=>{const el=$('labPan');if(el&&!el.hidden&&(e.code==
 /* a seed in Little's hand: its paper packet */
 {const f0=lhMake;lhMake=function(k){const s=seedOf(k);if(!s)return f0(k);const g=new THREE.Group(),add=(geo,c,x,y,z)=>{const o=new THREE.Mesh(geo,toonMat(c));o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
   add(new THREE.BoxGeometry(.12,.15,.022),'#fff3d6',0,.05,0);add(new THREE.BoxGeometry(.124,.045,.026),SEED_T[s.type][1],0,.108,0);const d=add(new THREE.SphereGeometry(.026,12,8),SEED_T[s.type][1],0,.035,.012);d.scale.set(.8,1.25,.4);lhInk(g);g.scale.setScalar(1.5);return g;};}
+/* ---------- cooking: seven plates and what goes in them ----------
+   Everything here is an ordinary bag item (profile.res, INV, ICON). PLATES: each dish's need (its real ingredients), the Management skill that teaches it (k1..k5), what
+   eating it does (eat: needs filled, heal, and buff: a BUFFS id of its own). FOOD_ING: the ingredients; FOOD_SRC: where each one comes from, shown when you're short of it.
+   Wheat, corn and eggs come with a harvest (foodYield, called by hand and automatic harvests), fish from the spear (08), the rest from shops (13p).
+   Models: models/food/<plate>.glb (meshes Dish and Food) and bits.glb (one mesh per ingredient, named by its key), made by blender/food, fetched when first wanted
+   (foodGet). Pictures images/ic_f_<plate>.webp and ic_<ingredient>.webp.
+   Holding: both hands under the rim, in third person (platePose) and first (plateVM); a click (useItem) eats it in three bites, the Food mesh shrinking to an empty dish.
+   Also here, for the crafting panel (12z5): its sections (CRAFT_SECS, craftSec) and the numbers under a thing (craftStat). A new craftable thing: put its section in
+   CRAFT_SEC and, if it has a number worth showing, a line in CRAFT_STAT (the user's rule: stats only, no descriptions) */
+var PLATES={
+  f_burrito:{n:'Burrito',skill:'k1',need:{fflour:1,fbeef:1,frice:1,fbeans:1,favocado:1,fcorn:1,ftomato:1},eat:{food:55},buff:'fdash',worth:90},
+  f_bolon:{n:'Bolón mixto',skill:'k2',need:{fplantain:2,fcheese:1,fpork:1,fegg:1,fonion:1,ftomato:1,fcoffee:1},eat:{food:60},heal:25,buff:'fmight',worth:100},
+  f_ramen:{n:'Ramen',skill:'k3',need:{fflour:2,fegg:1,fpork:1,fnaruto:1,fnori:1,fspring:1,fsoy:1},eat:{food:65,cozy:20},buff:'fwarm',worth:120},
+  f_pizza:{n:'Pizza',skill:'k3',need:{fflour:2,ftomato:2,fcheese:2,fpepp:1,fbasil:1},eat:{food:55,cozy:10},buff:'flucky',worth:120},
+  f_lasagna:{n:'Lasagna',skill:'k4',need:{fflour:2,ftomato:2,fcheese:2,fbeef:1,fonion:1,fbasil:1},eat:{food:80},buff:'fhearty',worth:140},
+  f_sushi:{n:'Sushi',skill:'k4',need:{frice:2,fnori:1,ffish:1,fprawn:1,favocado:1,fegg:1,fsoy:1},eat:{food:45},buff:'flight',worth:150},
+  f_ceviche:{n:'Ceviche',skill:'k5',need:{fprawn:2,flime:2,fonion:1,ftomato:1,fcilan:1,fplantain:1,fcorn:1},eat:{food:45,rest:15},buff:'fcool',worth:150}};
+/* name, worth */
+var FOOD_ING={fwheat:['Wheat',3],fcorn:['Corn',4],fegg:['Eggs',5],ffish:['Fish',8],fflour:['Flour',6],ftomato:['Tomatoes',4],fonion:['Red onions',4],fspring:['Spring onions',4],fbasil:['Basil',4],fcilan:['Cilantro',4],flime:['Limes',4],favocado:['Avocados',6],
+  fplantain:['Green plantains',4],fcheese:['Cheese',7],fpork:['Pork',9],fbeef:['Beef',9],fpepp:['Pepperoni',8],fprawn:['Prawns',9],fnori:['Nori',5],fnaruto:['Naruto',7],fsoy:['Soy sauce',5],frice:['Rice',4],fbeans:['Beans',4],fcoffee:['Coffee',6]};
+var FOOD_SRC={fwheat:'harvest wheat',fcorn:'harvest corn',fegg:'from chickens',ffish:'spear a fish',fflour:'made from wheat'};
+Object.assign(RES1,{fegg:'egg',ftomato:'tomato',fonion:'red onion',fspring:'spring onion',flime:'lime',favocado:'avocado',fplantain:'green plantain',fprawn:'prawn'});
+var foodPlate=k=>PLATES[k]||null,foodIs=k=>!!(PLATES[k]||FOOD_ING[k]);
+Object.assign(BUFFS,{
+  fdash:{n:'Burrito power',good:1,t:240,speed:1.15,d:'You move 15% faster'},
+  fmight:{n:'Bolón strength',good:1,t:240,dmg:1.5,d:'Your swings and water shots hit half as hard again'},
+  fwarm:{n:'Warm inside',good:1,t:240,take:.75,d:'You take a quarter less damage'},
+  flucky:{n:'Lucky slice',good:1,t:120,loot:2,d:'Chests and bosses give twice as much'},
+  fhearty:{n:'Hearty meal',good:1,t:300,hp:30,d:'30 more health while it lasts'},
+  flight:{n:'Light as rice',good:1,t:240,jump:1.2,speed:1.08,d:'You jump higher and move a little faster'},
+  fcool:{n:'Cool as lime',good:1,t:240,notice:.6,d:'Enemies notice you from less far away'}});
+Object.assign(BUFF_ART,{
+  fdash:'<path d="M8 20 5.500 15.500 15 5.500c3-2.500 7.500 1.500 5.500 5Z"/><path d="m5.500 15.500 4.800 4.800M12 23h9M15 19.500h8" fill="none"/>',
+  fmight:'<circle cx="14" cy="14" r="8.500"/><path d="M10 12.500h.1M15.500 10.500h.1M17 16h.1M11.500 17.500h.1" stroke-width="3" fill="none"/>',
+  fwarm:'<path d="M5 14h18c0 5-4 8.500-9 8.500S5 19 5 14Z"/><path d="M10 11c-1.500-2 1.500-3 0-5.500M14.500 11c-1.500-2 1.500-3 0-5.500M19 11c-1.500-2 1.500-3 0-5.500" fill="none"/>',
+  flucky:'<path d="M14 24 5 7.500c5.500-3 12.500-3 18 0Z"/><path d="M12 11.500h.1M17 11h.1M14 17h.1" stroke-width="3.400" fill="none"/>',
+  fhearty:'<path d="M5 19.500V11l5-4h13v8.500l-5 4Z"/><path d="M5 11h13v8.500M18 11l5-4M5 15.300h13" fill="none"/>',
+  flight:'<rect x="5" y="13" width="18" height="8" rx="4"/><path d="M5.500 13c1-5 6-6 9.500-5.500S22 10 22.500 13Z"/><path d="M12 8v13M16 8v13" fill="none"/>',
+  fcool:'<circle cx="14" cy="14" r="9"/><path d="M14 14V6.500M14 14l6.500-3.700M14 14l6.500 3.700M14 14v7.500M14 14l-6.500 3.700M14 14l-6.500-3.700" fill="none"/>'});
+{const pic=(n,a)=>`<img class="icf" src="${ASSET.uri(n)}" alt="" draggable="false">`,add=(k,n,ic,w)=>{ICON[k]=pic(ic);INV.push([k,n]);HOT_ORDER.push(k);profile.res[k]=profile.res[k]||0;RESN[k]=n.toLowerCase();ITEM_WORTH[k]=w;};
+ for(const k in PLATES)add(k,PLATES[k].n,'ic_'+k,PLATES[k].worth);for(const k in FOOD_ING)add(k,FOOD_ING[k][0],'ic_'+k,FOOD_ING[k][1]);
+ RECIPES.push({id:'fflour',name:'Flour (2)',n:2,quick:1,sec:'food',need:{fwheat:2},note:'Ground from wheat'});
+ for(const k in PLATES)RECIPES.push({id:k,name:PLATES[k].n,quick:1,sec:'food',skill:PLATES[k].skill,need:PLATES[k].need,note:'A plate of '+PLATES[k].n});}
+/* what a harvest gives the kitchen besides food: n more of it; returns the words for the message */
+function foodYield(t,n){const k={wheat:'fwheat',corn:'fcorn',chicken:'fegg'}[t];if(!k)return'';profile.res[k]=Math.min(STACK_MAX,(profile.res[k]||0)+n);return` · +${n} ${n===1?RES1[k]||RESN[k]:RESN[k]}`;}
+
+/* ---- the crafting panel's sections ---- */
+var CRAFT_SECS=[['tools','Tools','#ffb347','<path d="M20.500 4.500a6 6 0 0 0-7.800 7.600L4.500 20.300a2.300 2.300 0 0 0 3.200 3.200l8.200-8.200a6 6 0 0 0 7.600-7.800L20 11l-3-3Z"/>'],
+  ['armour','Armour','#8fb4ff','<path d="M14 4 23 7v6.500c0 5.500-3.500 9-9 10.500-5.500-1.500-9-5-9-10.500V7Z"/><path d="M14 4v20" fill="none"/>'],
+  ['crafting','Crafting','#d9a5ff','<path d="M4.500 6.500 16 4l1.500 6.500L6 13Z"/><path d="m10.500 12 3 11.500 3.500-1-3-11.500Z"/>'],
+  ['healing','Healing','#ff7f8f','<path d="M11 4.500h6V11h6.500v6H17v6.500h-6V17H4.500v-6H11Z"/>'],
+  ['food','Food','#8fe07a','<path d="M4 14h20c0 5.500-4.500 9.500-10 9.500S4 19.500 4 14Z"/><path d="M10 11c-1.500-2 1.500-3 0-5.500M14.500 11c-1.500-2 1.500-3 0-5.500M19 11c-1.500-2 1.500-3 0-5.500" fill="none"/>']];
+var CRAFT_SEC={axe:'tools',pickaxe:'tools',hammer:'tools',spear:'tools',hoe:'tools',hoverboard:'tools',drill:'tools'},CSEC=null;
+function craftSec(c){return c.sec||CRAFT_SEC[c.id]||(ARMORS[c.id]?'armour':USE[c.id]?'healing':'crafting');}
+function craftSkillTxt(c){const N=SKILL_BY[c.skill];return'Skill: '+(N?N.name:c.skill);}
+const secSvg=a=>`<svg viewBox="0 0 28 28" aria-hidden="true"><g fill="currentColor" stroke="#14112b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${a}</g></svg>`;
+/* the list in sections, each under its heading; a tab shows only its own. Searching looks through all of them */
+function craftSections(L){const tabs=$('craftTabs');if(tabs)for(const b of tabs.children){const on=(b.dataset.s||null)===(CSR.q?null:CSEC);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);}
+  return CRAFT_SECS.filter(s=>CSR.q||!CSEC||CSEC===s[0]).map(([id,n,col,art])=>{const l=L.filter(c=>craftSec(c)===id);return l.length?`<section class="cSec" style="--c:${col}"><h4>${secSvg(art)}${n}</h4><div>${l.map(craftBtn).join('')}</div></section>`:'';}).join('')||'<p class="cNone">Nothing found</p>';}
+{const d=document.createElement('div');d.id='craftTabs';d.setAttribute('role','group');d.setAttribute('aria-label','Sections');
+ d.innerHTML=`<button data-s="" title="Everything" aria-label="Everything" style="--c:#fff">All</button>`+CRAFT_SECS.map(([id,n,col,art])=>`<button data-s="${id}" title="${n}" aria-label="${n}" style="--c:${col}">${secSvg(art)}</button>`).join('');
+ const g=$('invCraft');g.parentNode.insertBefore(d,g);
+ d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CSEC=b.dataset.s||null;if(CSR.q){CSR.q='';$('craftQ').value='';}sfx('pick');craftGridRender();g.parentNode.scrollTop=0;});}
+/* ---- its numbers: a list of short texts, worked out from what the game itself uses; none = nothing shown ---- */
+const statT=s=>s>=60?+(s/60).toFixed(1)+' min':s+'s',statN=v=>+v.toFixed(1),statP=v=>(v>=1?'+':'−')+Math.round(Math.abs(v-1)*100)+'%';
+function buffStat(id){const B=BUFFS[id];if(!B)return[];const L=[];if(B.hp)L.push('+'+B.hp+' health');if(B.speed)L.push(statP(B.speed)+' speed');if(B.dmg)L.push(statP(B.dmg)+' damage');if(B.take)L.push(statP(B.take)+' damage taken');if(B.jump)L.push(statP(B.jump)+' jump');if(B.loot)L.push('×'+B.loot+' loot');if(B.notice)L.push(statP(B.notice)+' enemy sight');return L.length?[L.join(', ')+' · '+statT(B.t)]:L;}
+var CRAFT_STAT={axe:()=>[statN(MELEE_DMG/CH.dur)+'dps'],pickaxe:()=>[statN(MELEE_DMG/CH.dur)+'dps'],hoverboard:()=>[BOARD.SPEED+'m/s'],drill:()=>['a vein in '+DRILL_T+'s'],
+  bandage:()=>['+'+BANDAGE_HP+' health',USE.bandage.dur+'s to put on'],potion:()=>['+'+POTION_HP+' health'],vigor:()=>buffStat('vigor'),adrenaline:()=>buffStat('adrenaline')};
+function craftStat(c){const f=CRAFT_STAT[c.id];if(f)return f();if(ARMORS[c.id])return['+'+ARMORS[c.id].hp+' health'];const P=PLATES[c.id];
+  if(P)return[...Object.entries(P.eat).map(([k,v])=>'+'+v+' '+{food:'food',cozy:'comfort',rest:'energy'}[k]),...(P.heal?['+'+P.heal+' health']:[]),...buffStat(P.buff)];return[];}
+
+/* ---- models ---- */
+var FOODM={sc:{},job:{},mat:null,uk:1};
+/* the file's scene if it's here, else null and it's on its way (then: called when it has come) */
+function foodGet(f,then){if(FOODM.sc[f])return FOODM.sc[f];const J=FOODM.job[f]||(FOODM.job[f]=[]);if(then)J.push(then);if(J.on)return null;J.on=1;
+  ASSET.load('food/'+f).then(b=>{ASSET.free('food/'+f);const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(b,'',gl=>{const S={};gl.scene.updateMatrixWorld(true);gl.scene.traverse(o=>{if(!o.isMesh)return;const g=floatGeo(o.geometry);g.applyMatrix4(o.matrixWorld);g.computeVertexNormals();g.computeBoundingBox();
+      const i=new THREE.BufferGeometry();i.setAttribute('position',g.attributes.position);if(g.index)i.setIndex(g.index);smoothSeamNormals(i);S[o.name]={g,i};});FOODM.sc[f]=S;J.splice(0).forEach(q=>{try{q(S);}catch(e){console.error(e);}});},e=>console.error(e));}).catch(e=>{J.on=0;J.length=0;console.warn(e.message);});return null;}
+function foodMesh(X,ink){const M=machMats(),g=new THREE.Group(),m=new THREE.Mesh(X.g,M.toon),im=FOODM[ink]||(FOODM[ink]=(()=>{const t=TOOL_INK.clone();t.uniforms.uW.value=ink;return t;})()),k=new THREE.Mesh(X.i,im);k.userData.ink=1;k.raycast=()=>{};g.add(m,k);g.traverse(o=>{o.frustumCulled=false;});return g;}
+/* a plate as it is at bite n (0 untouched .. 3 empty), about its middle, 1.2 units in radius */
+function plateMake(k,then){const S=foodGet(k.slice(2),then);if(!S)return null;const G=new THREE.Group(),d=foodMesh(S.Dish,.012),f=foodMesh(S.Food,.010);G.add(d,f);G.userData.food=f;return G;}
+function plateLeft(G,left){const f=G.userData.food;f.visible=left>.02;const s=Math.max(.02,left);f.scale.set(.35+.65*s,s,.35+.65*s);}
+{const l0=lhMake;lhMake=function(k){if(!foodIs(k))return l0(k);const again=()=>{if(IVP.k===k)ivpModel(k);};
+  if(PLATES[k]){const p=plateMake(k,again);if(!p)return null;const G=new THREE.Group();G.add(p);G.scale.setScalar(.12);return G;}
+  const S=foodGet('bits',again),X=S&&S[k];if(!X)return null;const b=X.g.boundingBox,c=b.getCenter(new V3()),z=b.getSize(new V3()),s=.17/Math.max(z.x,z.y,z.z),G=new THREE.Group(),m=foodMesh(X,.012/Math.max(.01,s)*.12);m.position.copy(c).multiplyScalar(-1);const W=new THREE.Group();W.add(m);W.scale.setScalar(s);G.add(W);G.scale.setScalar(1.5);return G;};}
+
+/* ---- eating: VIT.use {k,t,dur}, bites at PLATE_BITE ---- */
+var PLATE_BITE=[.55,1.12,1.69],PLATE_DUR=2.5;
+for(const k in PLATES)USE[k]={dur:PLATE_DUR,at:PLATE_BITE[2],n:PLATES[k].n};
+const plateSm=(a,b,x)=>{const q=Math.max(0,Math.min(1,(x-a)/(b-a)));return q*q*(3-2*q);};
+/* how far up to his mouth (0..1) and how much is left (0..1), t seconds in */
+function plateAt(t){let left=1;for(const b of PLATE_BITE)left-=plateSm(b-.03,b+.09,t)/3;return{e:plateSm(0,.36,t)*(1-plateSm(PLATE_DUR-.42,PLATE_DUR,t)),nod:Math.max(...PLATE_BITE.map(b=>Math.max(0,1-Math.abs(t-b)/.16))),left:Math.max(0,left)};}
+{const u0=useItem;useItem=function(k){const P=PLATES[k];if(!P)return u0(k);if(!fp||fp.inRocket||flight||VIT.down||NEED.trip||!((profile.res[k]||0)>0))return false;if(VIT.use)return true;
+   if(fp.swim){toast('Not in the water: it would get soggy');return true;}if(needs().food>=99&&buffOn(P.buff)){toast('You\'re full',true);return true;}
+   if(!$('inv').hidden)closeInv();VIT.use={k,t:0,dur:PLATE_DUR,done:0,s:{b:0}};try{sample('foley-glass-slide',{g:.25,rate:1.3});}catch(e){}return true;};
+ const t0=useTick;useTick=function(dt){const X=VIT.use,P=X&&PLATES[X.k];if(!P)return t0(dt);if(!fp||fp.inRocket||flight||VIT.down){VIT.use=null;return;}
+   X.t+=dt;while(X.s.b<3&&X.t>=PLATE_BITE[X.s.b]){const i=X.s.b++;try{sample(X.k==='f_ramen'&&i<2?'bol-sip':'atl-bite',X.k==='f_ramen'&&i<2?{g:.5,rate:1.05+i*.08}:{g:.22,rate:2.3+i*.15,dur:.5});}catch(e){}foodCrumbs(X.k);}
+   if(!X.done&&X.t>=PLATE_BITE[2]){X.done=1;profile.res[X.k]=Math.max(0,(profile.res[X.k]||0)-1);for(const n in P.eat)n==='food'?foodFill(X.k,P.eat[n]):needAdd(n,P.eat[n]);needPop(Object.keys(P.eat));if(P.heal)heal(P.heal);buffAdd(P.buff);
+     try{sample('lum-gulp',{g:.4,at:.2});}catch(e){}toast(`${P.n} · ${buffStat(P.buff)[0]}`,true);saveProfile();hotSig='';renderHot();try{renderInv();}catch(e){}}
+   if(X.t>=X.dur)VIT.use=null;};}
+function foodCrumbs(k){usePuff({f_ramen:'#ffe2a0',f_bolon:'#f0b24a',f_pizza:'#ffb03a',f_sushi:'#ffffff',f_lasagna:'#ff8a4a',f_burrito:'#ffe0a0',f_ceviche:'#c8ff9a'}[k]||'#ffd98a');}
+
+/* ---- in his hands, third person: both hands under the rim, the plate level (tipped to him as he eats) ---- */
+var PTP={y:.40,up:.15,z:.275,hx:.125,hy:.065,hz:.155,in:.15,dx:.15,dy:.12,s:.125};   /* where: the plate's height, lift, how far out; the wrists from it (across, below, behind), palm lean, fingers, size */
+{const h0=littleHeld;littleHeld=function(T,dt,st){const own=T===TOON.av,X=st.use!==undefined?st.use:own?VIT.use:null,eat=X&&PLATES[X.k]?X:null;let k=eat?eat.k:st.held!==undefined?st.held:own?lhLocal():null;
+   if(X&&!eat||!PLATES[k]||st.swim||st.sit||st.lie||st.trip!=null||(st.zen||0)>.25||st.roll!=null||T.swim>.4||st.inv||own&&!$('inv').hidden||T.wl||!T.arm)k=null;
+   if(!k){if(T.plate)T.plate.o&&(T.plate.o.visible=false);return h0(T,dt,st);}
+   const H=T.plate||(T.plate={set:{},e:0});H.k=k;const o=H.set[k]||(H.set[k]=plateMake(k)),A=T.arm,a=eat?plateAt(eat.t):{e:0,nod:0,left:1},S=LITTLE.S;if(H.o&&H.o!==o)H.o.visible=false;H.o=o;
+   const Q=PTP,run=T.run||0,y=Q.y+Q.up*a.e+.012*a.nod-.01*run,z=Q.z-.03*a.e,x0=LITTLE_X0;laCalm(T,1,0,0);for(const i of[0,1]){const s=i?1:-1;laHand(A[i],1,new V3(x0+s*Q.hx,y-Q.hy-(k==='f_ramen'?0:.02),z-Q.hz),new V3(s,-.6,-.35),new V3(-s*Q.in,1,-.1),new V3(-s*Q.dx,Q.dy,1));}
+   T.U.uPit.value+=.30*a.e+.22*a.nod;h0(T,dt,{...st,held:null,use:null,swing:null,gun:null});if(!o)return;if(o.parent!==T.mov)T.mov.add(o);
+   o.visible=true;plateLeft(o,a.left);o.scale.setScalar(Q.s*S);o.position.set(x0,y,z).multiplyScalar(S);o.position.y-=.5*S;o.rotation.set(-.38*a.e,.35,0,'XYZ');};}
+/* ---- first person: the plate low in the view, a fist at each side of the rim ---- */
+var PVM={g:null,set:{},k:null,e:0};
+function plateVMSet(){if(PVM.g)return true;if(!DRILL.fist||typeof drawnMat!=='function')return false;const g=PVM.g=new THREE.Group();PVM.R=uvFist();PVM.L=uvFist();PVM.L.scale.z=-1;g.add(PVM.R,PVM.L);PVM.arm=[0,1].map(()=>{const a=new THREE.Mesh(new THREE.BufferGeometry(),ARM_M);a.add(new THREE.Mesh(a.geometry,INK_ARM));g.add(a);return a;});
+  PVM.P=new THREE.Group();g.add(PVM.P);g.traverse(o=>{o.frustumCulled=false;o.userData.fpHand=true;});g.visible=false;vmCam.add(g);return true;}
+const _pvB=(x,y)=>{x.normalize();y.addScaledVector(x,-y.dot(x)).normalize();return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,new V3().crossVectors(x,y)));};
+function plateVM(dt,held){const X=VIT.use,eat=X&&PLATES[X.k]?X:null,ok=!!fp&&!fp.tp&&!fp.inRocket&&!flight&&!scope&&!fp.dive&&!fp.hs&&!VIT.down&&!fp.swim,k=eat?eat.k:held&&PLATES[held]?held:null;if(!PVM.g&&!k||!plateVMSet())return;
+  PVM.e+=((ok&&k?1:0)-PVM.e)*Math.min(1,dt*(k?11:14));if(k)PVM.k=k;const g=PVM.g;g.visible=ok&&PVM.e>.02&&!!PVM.k;if(!g.visible)return;ARM_M.uniforms.uCol.value.set(fpArmCol());
+  const o=PVM.set[PVM.k]||(PVM.set[PVM.k]=plateMake(PVM.k));if(o&&!o.parent)PVM.P.add(o);for(const q in PVM.set)if(PVM.set[q])PVM.set[q].visible=q===PVM.k;
+  const a=eat?plateAt(eat.t):{e:0,nod:0,left:1},t=performance.now()/1000,go=keys.has('KeyW')||keys.has('KeyS')||keys.has('KeyA')||keys.has('KeyD')?1:0;if(o)plateLeft(o,a.left);
+  const P=PVM.P;P.position.set(0,-.232+.004*Math.sin(t*2.2)+.009*go*Math.sin(t*9)-.30*(1-PVM.e)+.095*a.e+.02*a.nod,-.52+.10*a.e+.03*a.nod);P.rotation.set(.40+.30*a.e,.0,.012*go*Math.sin(t*4.5));P.scale.setScalar(.135);P.updateMatrix();
+  for(const i of[0,1]){const s=i?-1:1,H=i?PVM.L:PVM.R;/* the fist's own y runs through the grip: along the rim */H.position.set(s*1.24,-.02,.12).applyMatrix4(P.matrix);H.quaternion.copy(_pvB(new V3(-s*.62,.62,-.42),new V3(-s*.1,.35,-1)));H.updateMatrix();const v=UVM.arm;UVM.arm=PVM.arm;try{uvArm(i,H,new V3(s*.40,-.52-.2*(1-PVM.e),-.14));}finally{UVM.arm=v;}}}
+{const u0=useVMTick;useVMTick=function(dt,held){const X=VIT.use,pl=X&&PLATES[X.k]||held&&PLATES[held];if(pl){VIT.use=null;try{u0(dt,null);}finally{VIT.use=X;}}else u0(dt,held);plateVM(dt,held);};}
 /* ---------- things on a lot keep to the fine floor grid: 3 × 3 small squares on every tile ----------
    rec.gx, rec.gy: where the thing stands on its lot, in tile units (i, j stay the tile that spot is on, so code that
    looks a tile up still works). Older saves have no gx: those stand in the middle of their tile.
@@ -11312,17 +11442,20 @@ function invaVMProj(){for(const g of INVH.frozen)g.matrixAutoUpdate=true;INVH.fr
   if(typeof FPA!=='undefined')FPA.arms.forEach(a=>{a.visible=false;});}
 function invaVMDone(){for(const g of INVH.frozen){g.matrixAutoUpdate=true;g.updateMatrix();}INVH.frozen.length=0;}
 /* ---------- crafting in the inventory: a grid of icons (left). Picking one shows it where the map was (right): the thing
-   itself turning slowly, what it does, a Craft button and what it costs. ✕ (or the same icon again) brings the map back ---------- */
+   itself turning slowly, its numbers (craftStat, 12v4: the user wants stats, no descriptions), a Craft button and what it costs. ✕ (or the same icon again) brings the map back ---------- */
 var IVP={k:null,sc:null,cam:null,obj:null,t0:0};
 const CRAFT_ICON={hoverboard:'🛹'};
 function craftIcon(c){return ICON[c.id]||CRAFT_ICON[c.id]||'•';}
-function craftList(){return RECIPES.filter(c=>!c.skill||(typeof skillHas==='function'&&skillHas(c.skill)));}
-function craftGridRender(){$('invCraft').innerHTML=craftList().map(c=>`<button class="cIcon${have(c.need)?' can':''}${IVP.k===c.id?' on':''}" data-c="${c.id}" title="${c.name}" aria-label="${c.name}${have(c.need)?'':' (missing materials)'}">${craftIcon(c)}</button>`).join('');
+/* what a skill still has to teach you is in the list too, greyed (craftLocked) */
+function craftLocked(c){return!!(c.skill&&!(typeof skillHas==='function'&&skillHas(c.skill)));}
+function craftList(){return RECIPES.slice();}
+function craftBtn(c){const lk=craftLocked(c),ok=!lk&&have(c.need);return`<button class="cIcon${ok?' can':''}${lk?' lock':''}${IVP.k===c.id?' on':''}" data-c="${c.id}" title="${c.name}${lk?' · '+craftSkillTxt(c):''}" aria-label="${c.name}${lk?' (locked)':ok?'':' (missing materials)'}">${craftIcon(c)}</button>`;}
+function craftGridRender(){$('invCraft').innerHTML=craftSections(craftList());
   if(IVP.k)craftFill(RECIPES.find(x=>x.id===IVP.k));}
 /* what a thing costs: each material with its icon, how many it takes and how many you have (red when short); credits as ₵ */
 function craftCostHTML(c){return Object.entries(c.need).map(([k,v])=>{const h=profile.res[k]||0,ok=h>=v,coin=k==='credits'||k==='coins';
-  return `<span class="cc${ok?'':' short'}"><i>${coin?'₵':ICON[k]||'•'}</i><b>${coin?fmt(v):v}</b> ${coin?'credits':v===1?({sticks:'stick',pebbles:'small rock',leaves:'leaf'})[k]||nameOf(k).toLowerCase():nameOf(k).toLowerCase()}<small>${fmt(h)}</small></span>`;}).join('');}
-function craftFill(c){if(!c)return;$('ivRHead').textContent=c.name;$('invItemTxt').textContent=c.note;const got=c.one&&(profile.res[c.id]||0)>0,ok=have(c.need)&&!got,b=$('invItemCraft');b.disabled=!ok;b.title=ok?'':got?'You already have one':'You need more materials';$('invItemCost').innerHTML=craftCostHTML(c);}
+  return `<span class="cc${ok?'':' short'}"><i>${coin?'₵':ICON[k]||'•'}</i><b>${coin?fmt(v):v}</b> ${coin?'credits':v===1?RES1[k]||nameOf(k).toLowerCase():nameOf(k).toLowerCase()}<small>${fmt(h)}</small>${!ok&&FOOD_SRC[k]?`<em>${FOOD_SRC[k]}</em>`:''}</span>`;}).join('');}
+function craftFill(c){if(!c)return;$('ivRHead').textContent=c.name;const st=craftStat(c),tx=$('invItemTxt');tx.innerHTML=st.map(s=>`<b>${s}</b>`).join('');tx.hidden=!st.length;const lk=craftLocked(c),got=!lk&&c.one&&(profile.res[c.id]||0)>0,ok=!lk&&!got&&have(c.need),b=$('invItemCraft');b.disabled=!ok;b.classList.toggle('lock',lk);b.textContent=lk?craftSkillTxt(c):c.sec==='food'?'Cook':'Craft';b.title=ok||lk?'':got?'You already have one':'You need more materials';$('invItemCost').innerHTML=craftCostHTML(c);$('invItem').classList.toggle('tall',Object.keys(c.need).length>4);}
 /* show a recipe (id) in place of the map, or the map again (null) */
 function craftShow(id){const c=id&&RECIPES.find(x=>x.id===id);IVP.k=c?c.id:null;$('invMap').hidden=!!c;$('invItem').hidden=!c;$('ivBack').hidden=!c;
   $('ivRHead').hidden=!c;if(c){craftFill(c);ivpModel(c.id);}
@@ -11337,7 +11470,7 @@ function ivpModel(id){if(!IVP.sc){const sc=IVP.sc=new THREE.Scene();sc.backgroun
   if(IVP.obj){IVP.sc.remove(IVP.obj);IVP.obj=null;}
   let m=null;try{m=id==='hoverboard'?boardMake({}):lhMake(id);}catch(e){m=null;}if(!m)return;
   /* centre it, size it to fit, stand long tools at a slant so they show their length */
-  const P=new THREE.Group(),W=new THREE.Group();W.add(m);P.add(W);if(id==='drill')W.rotation.z=-.16;else if(id!=='hoverboard')W.rotation.z=-.7;else W.rotation.x=.4;
+  const P=new THREE.Group(),W=new THREE.Group();W.add(m);P.add(W);if(id==='drill')W.rotation.z=-.16;else if(foodIs(id))W.rotation.x=.18;else if(id!=='hoverboard')W.rotation.z=-.7;else W.rotation.x=.4;
   P.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(W),c=bx.getCenter(new V3()),z=bx.getSize(new V3());
   /* it turns, so across it needs room for its widest turn; the scale makes the bigger of height and that width 1 */
   const hr=Math.hypot(z.x,z.z)/2,s=1/Math.max(z.y,2*hr,1e-3);W.position.sub(c);P.scale.setScalar(s);IVP.hh=z.y/2*s;IVP.hr=hr*s;
@@ -11507,7 +11640,7 @@ function skillBuy(id){skillMigrate();const N=SKILL_BY[id];if(!N||skillHas(id))re
   if(skillPoints()<need)return toast(`${N.name} needs ${need} more skill point${need>1?'s':''}${free?` (after your ${free} free one${free>1?'s':''})`:''} · level up by building, chopping, mining and farming`);
   profile.skills[id]=1;if(free>0){profile.psUsed=profile.psUsed||{};profile.psUsed[id]=free;}saveProfile();try{sample('shimmer-short-soft',{g:.9});}catch(e){}
   const how=free?` with ${free===N.cost?'':free+' '}free playstyle point${free>1?'s':''}`:'';
-  toast(N.id==='hb'?`Unlocked: Hoverboard${how} · craft one in your inventory (I)`:N.items.length?`Unlocked: ${N.name}${how} · find it in the build menu (B), ${skTab(N.tree)} tab`:`Unlocked: ${N.name}${how} · ${N.got||N.desc}`,true);skRender();skSpendSync();try{beltRender();}catch(e){}}
+  toast(N.id==='hb'?`Unlocked: Hoverboard${how} · craft one in your inventory (I)`:N.items.length?`Unlocked: ${N.name}${how} · find it in the build menu (B), ${skTab(N.tree)} tab${N.got?' · '+N.got+' (I)':''}`:`Unlocked: ${N.name}${how} · ${N.got||N.desc}`,true);skRender();skSpendSync();try{beltRender();}catch(e){}}
 /* the War Zone skills' pictures: minimal cartoon drawings (flat fills, one ink line), like the title buttons */
 var SK_ICON_SVG={
   potion:'<path d="M-4 -20 V-8 A14 14 0 1 0 4 -8 V-20 Z" fill="#eaf6ff"/><path d="M-13.300 3 Q-7 -1 0 3 T13.300 3 A13 13 0 1 1 -13.300 3Z" fill="#ff4a5e" stroke="none"/><path d="M-4 -20 V-8 A14 14 0 1 0 4 -8 V-20 Z" fill="none"/><rect x="-6" y="-24" width="12" height="7" rx="2" fill="#c08648"/><path d="M0 15 C-6 11 -8 8 -8 5.500 A4 4 0 0 1 0 4 A4 4 0 0 1 8 5.500 C8 8 6 11 0 15Z" fill="#fff"/>',
@@ -11888,11 +12021,11 @@ const MG_ITEMS=[
 var _mgY=new V3(0,1,0);
 for(const x of MG_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{mgfount:1,mgpicnic:.95,mgstall:.95,mgdiner:1.1,mghotel:1.2,mgzoo:1.45});
 SKILL_TREES.push({id:'manage',name:'Management',col:'#5fd08a',nodes:[
-  {id:'k1',name:'Park',cost:1,items:['mgfount','mgpicnic'],desc:'A fountain and a picnic table for your visitors'},
-  {id:'k2',name:'Store',cost:1,items:['mgstall'],desc:'A market stall that sells fruit: ₵6 every 30 s'},
-  {id:'k3',name:'Restaurant',cost:2,items:['mgdiner'],desc:'A diner counter with stools: serves ₵12 of food every 30 s'},
-  {id:'k4',name:'Hotel',cost:2,items:['mghotel'],desc:'A front desk with a room key for every guest: ₵16 every 30 s'},
-  {id:'k5',name:'Zoo',cost:3,items:['mgzoo'],desc:'A penguin enclosure people pay to see: ₵28 every 30 s'}]});
+  {id:'k1',name:'Park',cost:1,items:['mgfount','mgpicnic'],desc:'A fountain and a picnic table for your visitors. You also learn to cook burritos',got:'you can now cook burritos'},
+  {id:'k2',name:'Store',cost:1,items:['mgstall'],desc:'A market stall that sells fruit: ₵6 every 30 s. You also learn to cook bolón mixto',got:'you can now cook bolón mixto'},
+  {id:'k3',name:'Restaurant',cost:2,items:['mgdiner'],desc:'A diner counter with stools: serves ₵12 of food every 30 s. You also learn to cook ramen and pizza',got:'you can now cook ramen and pizza'},
+  {id:'k4',name:'Hotel',cost:2,items:['mghotel'],desc:'A front desk with a room key for every guest: ₵16 every 30 s. You also learn to cook lasagna and sushi',got:'you can now cook lasagna and sushi'},
+  {id:'k5',name:'Zoo',cost:3,items:['mgzoo'],desc:'A penguin enclosure people pay to see: ₵28 every 30 s. You also learn to cook ceviche',got:'you can now cook ceviche'}]});
 {const T=SKILL_TREES[SKILL_TREES.length-1];T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});}
 BCATS.push(['manage','Management']);BROOMS.manage=[['mgpark','Park',['mgfount','mgpicnic']],['mgbiz','Businesses',['mgstall','mgdiner','mghotel','mgzoo']]];BEMPTY.manage='Unlock Management builds in the skill tree: press K';
 setTimeout(()=>{for(const x of MG_ITEMS)try{iconFor(x);}catch(e){}},0);
@@ -17459,7 +17592,7 @@ function bolReach(){if(!fp||!BOL.on||!BOL.done||BOL.warm||flight||fp.inRocket||d
 function bolUse(){const q=bolReach();if(!q)return false;const buy=(c,f)=>{if((state.credits||0)<c&&!(profile.credits>=c)){toast('Not enough ₵');return;}lootGive({credits:-c});f();};
   if(q.k==='off'){bolOff();return true;}if(q.k==='job'){bolJobDo();return true;}if(q.k==='mgr'){bolTalk(q.id);return true;}if(q.k==='ride'){bolBoard(q.R);return true;}if(q.k==='sit'){bolSitDown(q.s0);return true;}if(q.k==='chat'){bolChat(q.N);return true;}
   if(q.k==='lift'||q.k==='down'){const up=q.k==='lift',s=BOL.spots.hotel.find(s=>s.k===(up?'roofdoor':'lift')),el=$('fade');if(el){el.classList.add('on');setTimeout(()=>el.classList.remove('on'),520);}try{sample('mechanical-slider-heavy',{g:.5,rate:1.1});sample('props-shop-bell',{g:.3,at:.7});}catch(e){}setTimeout(()=>{if(!fp||!BOL.on)return;fp.p.copy(s.p).normalize();fp.y=s.p.length()-R+.02;fp.vy=0;fp.f.copy(s.f).multiplyScalar(up?1:-1).addScaledVector(fp.p,-fp.f.dot(fp.p));fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();lastP.copy(fp.p);if(up)toast('The roof terrace of the Gran Hotel Océano',true);},300);return true;}
-  if(q.k==='order'){buy(6,()=>{needAdd('food',55);heal(25);xpGain(4);try{sample('props-shop-bell',{g:.3});sample('foley-glass-slide',{g:.4,at:.35});}catch(e){}toast('¡Qué rico! A bolón mixto: crisp outside, melted cheese inside',true);bolPay({p:_rP.copy(fp.p).multiplyScalar(R+fp.y),on:true,d:1},'food',6);achieve('bolrico');});return true;}
+  if(q.k==='order'){buy(6,()=>{foodFill('f_bolon',55);heal(25);xpGain(4);try{sample('props-shop-bell',{g:.3});sample('foley-glass-slide',{g:.4,at:.35});}catch(e){}toast('¡Qué rico! A bolón mixto: crisp outside, melted cheese inside',true);bolPay({p:_rP.copy(fp.p).multiplyScalar(R+fp.y),on:true,d:1},'food',6);achieve('bolrico');});return true;}
   if(q.k==='stall'){const k=q.s0.buy,c={ice:4,juice:4,flower:9,pop:4,cotton:5,play:6}[k];buy(c,()=>{if(k==='play'){const n=Math.floor(Math.random()*7),w=[0,0,4,8,14,24,60][n];try{for(let i=0;i<n;i++)sample('impact-light-soft',{g:.4,rate:1.4+.2*i,at:i*.09});}catch(e){}if(w)lootGive({credits:w});toast(n===6?'All six down! ₵60 and a round of applause':n?`${n} of 6 down${w?` · you win ₵${w}`:''}`:'Missed them all. The bear on the shelf is laughing',n>2);if(n===6)achieve('bolcans');}else{needAdd(k==='flower'?'cozy':'food',k==='flower'?25:16);if(k!=='flower')needAdd('cozy',8);heal(6);try{sample('foley-paper-slide',{g:.4});}catch(e){}toast({ice:'Guanábana ice cream. It melts faster than you can lick',juice:'Cold mango juice',flower:'They smell of mornings',pop:'Popcorn, still warm',cotton:'Candy floss! Your gloves are sticky now'}[k],true);}});return true;}
   return false;}
 {const f0=fpInteract;fpInteract=function(how){if(BOL.on&&how!=='click'&&!dlg&&bolUse())return;return f0(how);};}
@@ -17752,7 +17885,7 @@ function biteMouth(){const a=new V3();if(!fp.tp){camera.getWorldDirection(a);ret
 {const t0=useTick;useTick=function(dt){const X=VIT.use;t0(dt);
   if(X&&X.k==='bolbit'&&VIT.use===X){if(!X.s.up&&X.t>.42){X.s.up=1;biteHole(X.u);biteCrumbs(X.u.clone().multiplyScalar(R+bolH(X.u)+.05),12,1.5);try{sample('atl-bite',{g:.35,rate:.7});sample('foley-paper-slide',{g:.5,rate:1.7});sample('pop-large-out',{g:.25,rate:1.2,at:.05});}catch(e){}}
     while(X.b<3&&X.t>=BITE.AT[X.b]){X.b++;biteCrumbs(biteMouth(),6,.8,fp.f);try{sample('atl-bite',{g:.5,rate:1.05+.13*X.b});sample('foley-paper-slide',{g:.38,rate:2.3+.2*X.b,dur:.16});}catch(e){}
-      if(X.b===3){needAdd('food',7);heal(3);needPop(['food']);profile.bolBite=(profile.bolBite||0)+1;saveProfile();if(profile.bolBite===1)toast('Crispy outside, cheesy inside. You just ate a piece of the planet',true);}}}
+      if(X.b===3){foodFill('bolbit',7);heal(3);needPop(['food']);profile.bolBite=(profile.bolBite||0)+1;saveProfile();if(profile.bolBite===1)toast('Crispy outside, cheesy inside. You just ate a piece of the planet',true);}}}
   for(let i=BITE.crumbs.length;i--;){const c=BITE.crumbs[i],u=c.o.position.clone().normalize();c.t+=dt;c.v.addScaledVector(u,-6.5*dt);c.o.position.addScaledVector(c.v,dt);const g=R+(BOL.on?bolH(u):-9)+.008;if(c.o.position.length()<g){c.o.position.setLength(g);const vn=c.v.dot(u);if(vn<0)c.v.addScaledVector(u,-1.35*vn).multiplyScalar(.45);}if(c.t>1.5)c.o.scale.multiplyScalar(Math.pow(.02,dt));if(c.t>2.4){c.o.removeFromParent();BITE.crumbs.splice(i,1);}}
   for(let i=BITE.holes.length;i--;){const h=BITE.holes[i];h.t+=dt;if(!BOL.on||h.t>64){biteFree(h.m);BITE.holes.splice(i,1);}else if(h.t>60)h.m.material.opacity=(64-h.t)/4;}};}
 /* third person: the arm (a hose: it just gets longer) goes down to the ground in front of him, comes up with the lump, and his head meets each bite */
@@ -19629,6 +19762,16 @@ function drgAloft(){const F=DRG,d=fp.p,X=new THREE.Vector3(),Z=new THREE.Vector3
 /* ================= what he sounds like ================= */
 Object.assign(MFX,(()=>{const S=(n,g,rate=1,at=0,x={})=>k=>sample(n,{g:g*k,rate:rate*(1+(Math.random()-.5)*.06),at,...x});return{'drg-in':[S('drg-snore-in',.7)],'drg-out':[S('drg-snore-out',.6)],'drg-ah':[S('drg-sneeze',.75)],'drg-choo':[S('whoosh-medium-hard',.5,.5),S('bass-rumble-short',.4,.8),S('lum-ignite',.35,1.2)],'drg-bark':[S('drg-bark',.75)],'drg-up':[S('foley-fabric-slide',.6,.8),S('lum-creak',.22,1.1,.35),S('foley-fabric-slide',.4,.7,.5)],'drg-go':[S('whoosh-medium-soft',.9,.42),S('foley-paper-slide',.7,.7,.1),S('foley-paper-slide',.6,.55,.55)],'drg-off':[S('whoosh-fast-soft',.6,.8),S('foley-paper-slide',.7,1.1,.12),S('lum-ignite',.22,1.6,.18)],'drg-flap':[S('whoosh-medium-soft',.26,.36),S('foley-paper-slide',.20,.55,.12)],'drg-pop':[S('lum-ignite',.35,1.5,0,{dur:.7}),S('pop-large-in',.30,.9)],'drg-whistle':[S('drg-whistle',.7)]};})());
 {const a0=magAmb;magAmb=function(dt,t){a0(dt,t);if(actx)mLoop('lum-wind',DRG.on&&DRG.P.g.visible?.10+.75*(DRG.wind||0):0,{key:'drgw',rate:1.0+.45*(DRG.wind||0)});};}
+/* ---------- where the ingredients are sold ----------
+   The neon city's shops (13c) stock some, at galactic prices. La Crocante, the shop on Bolon, sells what grows on a fried plantain planet for much less: E at its
+   shelves (or at a till) opens the same shop window, MSHOPS.bolon (kept beside the list, so the city's counters don't use it) */
+{const by=n=>MSHOPS.find(s=>s.n===n);by("Pip's Farm Market").res.push('ftomato','fonion','fbasil','fcheese','fbeef','fpepp','favocado','fbeans');by('Neon Wares').res.push('frice','fnori','fnaruto','fsoy','fspring');}
+MSHOPS.bolon={n:'La Crocante',i:'🧺',c:'#ffd84a',greet:'¡Bienvenido! Everything fresh this morning.',res:['fplantain','fcheese','fpork','fprawn','flime','fcilan','fonion','ftomato','favocado','fcoffee'],items:[],mul:6,who:'Pilar'};
+{for(const k in FOOD_ING){if(FOOD_SRC[k])continue;const b=MSHOPS.bolon.res.includes(k),s=MSHOPS.find(S=>S.res.includes(k));FOOD_SRC[k]=b?s?'buy: Bolon or neon city':'buy: Bolon':s?'buy: neon city, '+s.n:'';}
+ const p0=mshopResPrice;mshopResPrice=function(k){const S=MSHOPS[MSH.si];return S&&S.mul&&!$('mshop')?.hidden?Math.round(itemWorth(k)*S.mul):p0(k);};
+ const r0=mshopRender;mshopRender=function(){r0();const S=MSHOPS[MSH.si],n=$('mshop').querySelector('.mshNote');if(S.who)$('mshG').textContent=`${S.who}: “${S.greet}”`;if(n)n.hidden=!S.items.length;};
+ const b0=bolReach;bolReach=function(){const q=b0();if(q||!BOL.spots||!BOL.spots.store||!fp||BOL.carry||BOL.ride)return q;const o=bolFrame('store').o;if(fp.p.dot(o)<Math.cos(26/BOL_R))return q;const me=fp.p.clone().multiplyScalar(R+fp.y);let d=2.3;let s=null;for(const x of BOL.spots.store)if(x.k==='shelf'||x.k==='till'){const e=x.p.distanceTo(me);if(e<d){d=e;s=x;}}return s?{k:'grocery',t:'La Crocante',s:'Buy ingredients'}:q;};
+ const u0=bolUse;bolUse=function(){const q=bolReach();if(q&&q.k==='grocery'){mshopOpen('bolon');try{sample('props-shop-bell',{g:.3});}catch(e){}return true;}return u0();};}
 /* ---------- touching down: the world is made while you walk about in your rocket ----------
    arrive (14) puts you straight in the cockpit (landWorld, then landInside). Everything that stands on the new planet waits in LND.q and is
    built a few milliseconds a frame (landTick), then the other planets in its sky, the pictures are sent to the graphics card and the shaders

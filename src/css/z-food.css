@@ -1,0 +1,16 @@
+/* food pictures as item icons, and the crafting panel's sections (12v4) */
+.icf{width:1.62em;height:1.62em;display:inline-block;vertical-align:-.45em;object-fit:contain;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+#craftTabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:0 0 8px}
+#craftTabs button{height:32px;min-width:0;padding:0;display:grid;place-items:center;border-radius:9px;border:2px solid #14112b;background:#2c3358;color:var(--c);font:600 13px Fredoka,system-ui;cursor:pointer;box-shadow:0 2px 0 #14112b}
+#craftTabs button svg{width:21px;height:21px}#craftTabs button:hover{background:#3b4576}#craftTabs button.on{background:var(--c);color:#fff;transform:translateY(2px);box-shadow:none}#craftTabs button.on:first-child{color:#14112b}
+#craftTabs button:focus-visible,.cIcon:focus-visible{outline:2px solid #fff;outline-offset:1px}
+#invCraft{display:block!important}
+.cSec{margin:0 0 12px}.cSec h4{display:flex;align-items:center;gap:6px;margin:0 0 6px;padding:3px 9px 3px 5px;border-radius:9px;border:2px solid #14112b;background:var(--c);color:#14112b;font:600 14px Fredoka,system-ui}
+.cSec h4 svg{width:18px;height:18px;color:#fff}.cSec>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.cIcon.lock{opacity:.55;filter:grayscale(.85)}
+#invItemTxt{display:flex;flex-wrap:wrap;gap:4px}#invItemTxt[hidden]{display:none}#invItemTxt b{padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.12);color:#fff;font:600 13px Fredoka,system-ui}
+#invItemCraft.lock:disabled{color:#ffd84a}
+#invItemCost .cc em{font-style:normal;font-size:11px;color:#ffd84a;margin-left:2px}
+/* a dish has a long list: its card takes the whole side, the list one to a line */
+.ivR:has(#invItem.tall:not([hidden])) .ivYou{display:none}#invItem.tall:not([hidden]){aspect-ratio:auto;flex:1;min-height:0}#invItem.tall .ivInfo{min-height:0;overflow:auto}#invItem.tall #invItemPic{flex:1 1 150px;min-height:110px}
+#invItem.tall #invItemCost{flex-direction:column;flex-wrap:nowrap;gap:2px}#invItem.tall #invItemCost .cc{gap:5px;min-height:23px}#invItem.tall #invItemCost .cc small{margin-left:auto;order:9}

@@ -157,6 +157,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 12v3 crop DNA (the user's rules): the six plants have `rec.dna` = 8 digits 0..8 (F D C- C+ B- B+ A- A+ S+), best first; a harvest pays their sum (`cropPays`, not `value`). E on a growing one gives its seed `sd_<crop>_<dna>` in
   `profile.res` (`seedReg` makes it known to INV/ICON...), click with a seed in hand plants it (`seedSpot/seedPlant`). Crops in storage keep theirs (`state.stDna`). The Lab ('dnalab', `models/m_lab`, blender/machines/make_lab.py; `labOpen/labMix/labCopy`):
   4 random values from each of two seeds (both used up), a copy costs ₵100. Seeds are in the bag, not the world, so picking and planting empties the undo list (`dnaNoUndo`)
+- 12v4 cooking (its header explains the data): `PLATES` (7 dishes: ingredients, Management skill k1..k5, needs filled, buff), `FOOD_ING`/`FOOD_SRC` ingredients and where they come from, `foodYield` (wheat, corn, eggs with a harvest), eating
+  (`plateAt`), held with both hands (`PTP` third person, `plateVM` first). Models `models/food/*.glb` (`blender/food/make_plates.py`, `make_ingredients.py`, then `tools/pack_plain.mjs`) are kind 'food' in the loader, fetched when first wanted (`foodGet`). Shops that sell ingredients: 13p.
+  The crafting panel's sections (`CRAFT_SEC`: recipe id → tools/armour/crafting/healing/food) and the numbers under a thing (`CRAFT_STAT`: id → list of short texts from the game's own values). The user's rule: stats only, no descriptions. Recipes a skill still has to teach are shown greyed (`craftLocked`)
 - 12w lot things on the 3×3 small squares: `rec.gx/gy` (tile units; none = tile middle), `footRect` (squares covered,
   from the model's measured size), `snapOrigin`, `lotFits` (lot edge, walls, other things), `itemKeyFor` (always use it
   for lot item keys), `paintSpot` (paintings slide along walls), `gridMigrateNow` (old saves, once models are loaded)
