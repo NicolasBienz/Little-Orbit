@@ -71,9 +71,9 @@ function diaryPlanetPic(id){const w=STORY_WORLDS.find(x=>x.id===id),[a,b]=w?w.c:
    drifting pieces. Ones not found yet keep the drawn outline. A planet in your sky is photographed as it hangs there: its copy is
    already built and on the graphics card, so that's one small picture and no wait (building a whole second copy of every planet for
    the book is what made it lag). The one you're standing on is built a few things per frame. Photos are kept between visits
-   (localStorage DPKEY), so the book opens with them */
-const DPKEY='neon-orbit-diary-photos';var DPHOTO={rt:null,out:null,q:null,saved:(()=>{try{return JSON.parse(localStorage.getItem(DPKEY)||'{}')||{};}catch(e){return{};}})(),fresh:{}};
-function diaryKeep(id,url){DPHOTO.saved[id]=url;try{localStorage.setItem(DPKEY,JSON.stringify(DPHOTO.saved));}catch(e){}}
+   (STORE, DPKEY), so the book opens with them */
+const DPKEY='neon-orbit-diary-photos';var DPHOTO={rt:null,out:null,q:null,saved:(()=>{try{return STORE.get(DPKEY,{})||{};}catch(e){return{};}})(),fresh:{}};
+function diaryKeep(id,url){DPHOTO.saved[id]=url;try{STORE.set(DPKEY,DPHOTO.saved,true);}catch(e){}}
 function diarySkyShot(g,st){const P=DPHOTO;if(!P.rt){P.rt=new THREE.WebGLRenderTarget(512,512,{samples:4,type:THREE.HalfFloatType});P.out=new THREE.WebGLRenderTarget(256,256,{depthBuffer:false});
     P.q=new FullScreenQuadLite(new THREE.ShaderMaterial({uniforms:{tD:{value:P.rt.texture}},depthTest:false,vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader:'uniform sampler2D tD;varying vec2 vUv;void main(){vec4 c=texture2D(tD,vUv);vec3 k=c.rgb/max(c.a,.02);k=k*(1.+k*.12)/(1.+k*.42);gl_FragColor=vec4(pow(clamp(k*1.12,0.,1.),vec3(1./2.2)),c.a);}'}));}

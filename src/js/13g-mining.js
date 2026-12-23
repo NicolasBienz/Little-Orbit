@@ -12,8 +12,8 @@
    MW.inT: you're underground. The world is made once and saved (MKEY); mineV 2 replaced the first version (round hills with tubes) */
 var MINING_POS=new THREE.Vector3(-260,-40,120),MKEY='neon-orbit-mining-v1',MINE_R=70;
 var MW={on:false,inT:false,g:new THREE.Group(),st:null,deep:0,glow:[],spike:[]};scene.add(MW.g);
-function miningState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(MKEY)||'null'));}catch(e){}
-  if(!st||!st.mine||st.mineV!==2){const old=st;st=makeMiningWorld();if(old&&old.items){/* the first version of this world: what you built or stored there waits in this one's storage */st.storage=Object.assign({},old.storage);for(const it of Object.values(old.items))if(it.lot&&ITEM_BY[it.type])st.storage[it.type]=(st.storage[it.type]||0)+1;st.credits=old.credits||0;}try{localStorage.setItem(MKEY,JSON.stringify(st));}catch(e){}}return st;}
+function miningState(){let st=null;try{st=fixUp(STORE.get(MKEY));}catch(e){}
+  if(!st||!st.mine||st.mineV!==2){const old=st;st=makeMiningWorld();if(old&&old.items){/* the first version of this world: what you built or stored there waits in this one's storage */st.storage=Object.assign({},old.storage);for(const it of Object.values(old.items))if(it.lot&&ITEM_BY[it.type])st.storage[it.type]=(st.storage[it.type]||0)+1;st.credits=old.credits||0;}try{STORE.set(MKEY,st);}catch(e){}}return st;}
 /* ---- noise ---- */
 function mineNoise(seed){const p=new Uint8Array(512);let s=seed>>>0||1;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};const a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}for(let i=0;i<512;i++)p[i]=a[i&255];
   const G=[1,1,0,-1,1,0,1,-1,0,-1,-1,0,1,0,1,-1,0,1,1,0,-1,-1,0,-1,0,1,1,0,-1,1,0,1,-1,0,-1,-1],g=(h,x,y,z)=>{h=(h%12)*3;return G[h]*x+G[h+1]*y+G[h+2]*z;};

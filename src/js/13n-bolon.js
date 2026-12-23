@@ -48,7 +48,7 @@ function bolField(n=288){return BOL_FL[n]||(BOL_FL[n]=cubeField4(n,bolRaw));}
 /* how high the ground is at a direction (metres above the ball's 80) */
 function bolH(d){const l=d.lengthSq();if(l>.999&&l<1.001)return bolField().at(d);return bolField().at(_bq.copy(d).normalize());}const _bq=new THREE.Vector3();
 /* ---- the planet ---- */
-function bolState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(BOL_KEY)||'null'));}catch(e){}if(!st||st.bolV!==1){st=bolNew();try{localStorage.setItem(BOL_KEY,JSON.stringify(st));}catch(e){}}if(st.water&&st.water.lakes[0])st.water.lakes[0][3]=BOL_POND.r;return st;}
+function bolState(){let st=null;try{st=fixUp(STORE.get(BOL_KEY));}catch(e){}if(!st||st.bolV!==1){st=bolNew();try{STORE.set(BOL_KEY,st);}catch(e){}}if(st.water&&st.water.lakes[0])st.water.lakes[0][3]=BOL_POND.r;return st;}
 function bolNew(){const p=BOL_POND.o||(BOL_POND.o=bolDir(BOL_POND.c,BOL_POND.a)),L=bolP('plaza',-3.9,11.3);return{v:2,bolV:1,size:BOL_R*2,theme:'earth',name:'Bolon',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[[p.x,p.y,p.z,BOL_POND.r]],rivers:[]},nature:1,loose:1,plantsV:99,landing:L.toArray()};}
 /* ---- its ground, drawn by a shader of its own (it shares the helpers and the numbers of the ordinary one, 03) ---- */
 var BOL_GM=null;

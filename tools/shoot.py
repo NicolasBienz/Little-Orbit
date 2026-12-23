@@ -5,7 +5,7 @@ Starts a game, optionally runs JS, then saves shots. Examples:
   python3 tools/shoot.py out.jpg --page                            # a screenshot of the whole page (menus, HUD)
 Without --page it renders the scene from --eye/--at (world coords, JSON) or, by default, from in front of the player
 (--ang radians around them, --dist metres, --h look height). Prints page errors."""
-import asyncio,argparse,base64,json
+import asyncio,argparse,base64,json,os
 from playwright.async_api import async_playwright
 ap=argparse.ArgumentParser();ap.add_argument('out');ap.add_argument('--js',default='');ap.add_argument('--wait',type=int,default=1500)
 ap.add_argument('--page',action='store_true');ap.add_argument('--ang',type=float,default=0);ap.add_argument('--dist',type=float,default=3)
@@ -15,7 +15,7 @@ async def main():
   async with async_playwright() as p:
     ar=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']
     try:b=await p.chromium.launch(args=ar)
-    except Exception:b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ar)
+    except Exception:b=await p.chromium.launch(executable_path=next(x for x in('/opt/pw-browsers/chromium','/usr/bin/google-chrome')if os.path.exists(x)),args=ar)
     pg=await b.new_page(viewport={'width':A.w,'height':A.hgt});errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error'and errs.append(m.text[:400]))
     await pg.goto('http://localhost:8765/index.html');await pg.wait_for_timeout(3500)

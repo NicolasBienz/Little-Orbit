@@ -540,17 +540,17 @@ function cityPen(d){if(!CSKY.for||!CSKY.grid.size)return 0;const s=CSKY.cell,k=v
     for(const B of l){if(d.dot(B.c)<.9)continue;const v=d.clone().sub(B.c).multiplyScalar(R),x=Math.abs(v.dot(B.e)),z=Math.abs(v.dot(B.ez));if(x<B.hw&&z<B.hd)pen=Math.max(pen,Math.min(B.hw-x,B.hd-z));}}
   return pen;}
 /* ---- making the planet ---- */
-function storeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(SKEY)||'null'));}catch(e){}if(!st||!st.storeV||st.storeV<7){/* v7: the rocket car park got bigger (36 bays) *//* v4: the desert became a city all round; v5: fewer towers, many more lots, the rocket car park; v6: bigger lots (4×4 to 10×10). It's made anew.
+function storeState(){let st=null;try{st=fixUp(STORE.get(SKEY));}catch(e){}if(!st||!st.storeV||st.storeV<7){/* v7: the rocket car park got bigger (36 bays) *//* v4: the desert became a city all round; v5: fewer towers, many more lots, the rocket car park; v6: bigger lots (4×4 to 10×10). It's made anew.
   From v5 on, a lot you'd bought stays where it was with everything on it (storeKeepLot); before that it's paid back. Your credits and storage there carry over */
   const old=st;st=makeStoreWorld();const mine=old&&old.storeV>=5&&Object.keys(old.lots||{}).find(k=>old.lots[k].owner==='you');
   if(old){st.storage=Object.assign({},old.storage||{});st.credits=old.credits||0;}
   if(mine){storeKeepLot(st,old,mine);setTimeout(()=>toast(old.storeV>=6?'The market planet\'s rocket car park was rebuilt bigger · your own lot and everything on it stayed':'The market planet\'s lots for sale got bigger · your own lot and everything on it stayed',true),2500);}
   else if(old){const mine=Object.values(old.lots||{}).find(L=>L.owner==='you'),back=mine?.price||0;st.credits=(old.credits||0)+back;if(back)setTimeout(()=>toast(`The Corner Store planet was rebuilt · your lot is gone and its ₵${fmt(back)} were paid back`,true),2500);}
-  if(profile.storeLot){delete profile.storeLot;saveProfile();}try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}
+  if(profile.storeLot){delete profile.storeLot;saveProfile();}try{STORE.set(SKEY,st);}catch(e){}}
   /* no rocks, bushes, trees, sticks or pebbles in the city (older saves had them sprinkled about) */
   if(st){let gone=0;for(const[k,x]of Object.entries(st.items||{}))if(!x.lot&&['pine','boulder','wplant','stick','pebble','flowers'].includes(x.type)&&!x.placed&&!x.owner){delete st.items[k];gone++;}
-    st.nature=st.plants=st.loose=1;if(gone)try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}
-  if(st&&st.shopsV!==1){storeShops(st);try{localStorage.setItem(SKEY,JSON.stringify(st));}catch(e){}}return st;}
+    st.nature=st.plants=st.loose=1;if(gone)try{STORE.set(SKEY,st);}catch(e){}}
+  if(st&&st.shopsV!==1){storeShops(st);try{STORE.set(SKEY,st);}catch(e){}}return st;}
 function LOT_PRICE(w,h){return w*h*120;}
 /* a big planet, 300 m across (STORE_SIZE), a city all the way round: five avenues circle it, districts sit where two cross
    (a plaza ringed by tall towers wearing giant screens, Times Square style, with lots for sale round it), and towers fill

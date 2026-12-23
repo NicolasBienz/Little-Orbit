@@ -3,13 +3,13 @@
    crops growing and Pip walking his rounds on the real clock. Watch through a telescope; fly there in your rocket. */
 const FRIEND={id:'pip',name:'Pip',emoji:'🧑‍🌾',planet:"Pip's planet"};
 const NKEY='neon-orbit-noir-v1',MINI_POS=new V3(95,58,-120),NOIR_POS=new V3(-190,105,235);
-function friendState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(FKEY)||'null'));}catch(e){}if(!st){st=makeFriendWorld();try{localStorage.setItem(FKEY,JSON.stringify(st));}catch(e){}}return st;}
+function friendState(){let st=null;try{st=fixUp(STORE.get(FKEY));}catch(e){}if(!st){st=makeFriendWorld();try{STORE.set(FKEY,st);}catch(e){}}return st;}
 function makeFriendWorld(){const s=starter(24,'earth');s.name=FRIEND.planet;s.friend=FRIEND.id;s.credits=0;
   for(const w of Object.values(s.walls))w.style='stone';s.windows={};
   const W=(i,j,d,t)=>{const k=wk('home',i,j,d,0);if(s.walls[k]&&!s.doors[k])s.windows[k]={type:t};};
   W(0,0,0,'cottagewin');W(2,0,0,'cottagewin');W(0,1,1,'porthole');W(3,0,1,'smallwin');W(0,2,0,'widewin');W(2,2,0,'widewin');
   for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(s.floors[fk('home',i,j,0)])s.floors[fk('home',i,j,0)].style=j<2?'terra':'cobble';return s;}
-function noirState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(NKEY)||'null'));}catch(e){}if(!st||!st.noirV){st=makeNoirWorld();try{localStorage.setItem(NKEY,JSON.stringify(st));}catch(e){}}return st;}
+function noirState(){let st=null;try{st=fixUp(STORE.get(NKEY));}catch(e){}if(!st||!st.noirV){st=makeNoirWorld();try{STORE.set(NKEY,st);}catch(e){}}return st;}
 /* Inkwell: a corner of a black-and-white cartoon town. A detective's office, lamp posts, a hydrant, bare ink trees,
    and an alley wall by the lake where Slim waits for whoever splashes down */
 function makeNoirWorld(){const size=26,s={v:2,noirV:1,size,theme:'noir',name:'Inkwell',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{}},keep=R;R=size/2;
@@ -53,12 +53,12 @@ const WORLDS={pip:{name:FRIEND.planet,pos:MINI_POS,req:1,key:FKEY,load:friendSta
 const HKEY='neon-orbit-newhome-v1';
 /* the newest copy: this browser's or your Claude account's. If neither exists any more (browser storage can be wiped),
    the planet is made again from what the scanner asked for, so the trip never dead-ends (savedAt 0: any real copy wins) */
-function newHomeState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(HKEY)||'null'));}catch(e){}
-  const c=typeof cloudMeta!=='undefined'&&cloudMeta.nhome;if(c&&(!st||(c.savedAt||0)>(st.savedAt||0))){try{const cs=fixUp(JSON.parse(c.data));if(cs){st=cs;try{localStorage.setItem(HKEY,c.data);}catch(e){}}}catch(e){}}
-  if(!st&&profile.newHome){st=makeNewHome(profile.newHome);st.savedAt=0;st.remade=1;try{localStorage.setItem(HKEY,JSON.stringify(st));}catch(e){}}
+function newHomeState(){let st=null;try{st=fixUp(STORE.get(HKEY));}catch(e){}
+  const c=typeof cloudMeta!=='undefined'&&cloudMeta.nhome;if(c&&(!st||(c.savedAt||0)>(st.savedAt||0))){try{const cs=fixUp(JSON.parse(c.data));if(cs){st=cs;try{STORE.put(HKEY,c.data);}catch(e){}}}catch(e){}}
+  if(!st&&profile.newHome){st=makeNewHome(profile.newHome);st.savedAt=0;st.remade=1;try{STORE.set(HKEY,st);}catch(e){}}
   /* New Home grows 3× the trees, rocks and bushes (the user's wish): an older New Home is topped up once, round what's built */
   if(st&&!st.lushV){const keepR=R;try{st.lush=3;st.lushV=1;genNature(st);const have=Object.values(st.items).filter(x=>x.type==='wplant').length;genPlants(st,have);
-      localStorage.setItem(HKEY,JSON.stringify(st));}catch(e){console.warn('lush',e);}finally{R=keepR;}}
+      STORE.set(HKEY,st);}catch(e){console.warn('lush',e);}finally{R=keepR;}}
   return st;}
 function makeNewHome(o){const size=Math.round(o.size),R0=size/2,keepR=R;
   const s={v:2,size,theme:'earth',name:o.name,credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[],rivers:[],target:o.water/100},lush:3,lushV:1};
@@ -69,7 +69,7 @@ function createNewHome(o){const size=Math.round(o.size),s=makeNewHome(o);s.saved
   
   /* it hangs in the sky away from the others, further out the bigger it is so it never fills the view */
   const dir=new V3(-.55,-.35,-.76).normalize(),pos=dir.multiplyScalar(170+size*2.4);
-  try{localStorage.setItem(HKEY,JSON.stringify(s));}catch(e){}pushNewHome(s);profile.newHome={name:o.name,size,water:o.water,pos:pos.toArray()};saveProfile();registerNewHome();
+  try{STORE.set(HKEY,s);}catch(e){}pushNewHome(s);profile.newHome={name:o.name,size,water:o.water,pos:pos.toArray()};saveProfile();registerNewHome();
   if(!state.visit)save();return s;}
 const here=()=>state.visit?(state.visit===1?'pip':state.visit):'home';
 const worldName=id=>id==='home'?'Provisional Home':WORLDS[id].name;
@@ -335,7 +335,7 @@ function flightCam(dt){const F=flight,M=F.mini;if(F.debris){debrisCam(F,dt);retu
 function arrive(){const F=flight;domeEnd(F);flight=null;flightHold(false);tripAdd(F.dest);try{rengStop(.9);}catch(e){}if(F.rk)scene.remove(F.rk);if(F.boom)boomCleanup();document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();
   /* leave where we were */
   if(F.from==='home'){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){w[1].away=1;}homeSlot=active;flush();}
-  else{const st=state,key=WORLDS[F.from].key;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];delete st.visit;if(F.from==='nhome'){st.savedAt=Date.now();pushNewHome(st);}try{localStorage.setItem(key,JSON.stringify(st));}catch(e){}}
+  else{const st=state,key=WORLDS[F.from].key;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];delete st.visit;if(F.from==='nhome'){st.savedAt=Date.now();pushNewHome(st);}try{STORE.set(key,st);}catch(e){}}
   /* and come down on dry ground at the destination */
   const d=F.landD.clone().normalize();
   /* the parking lot as it is now, whatever the far copy you flew to showed */if(F.dest!=='sparta'&&F.dest!=='maze')try{const st=F.dest==='home'?slotState(homeSlot)||F.dst:WORLDS[F.dest].load(),b=rkparkBay(st);if(b){F.bay=b;F.landF=b.f;d.copy(b.d);}}catch(e){}
@@ -434,7 +434,7 @@ function renderWorldCards(){const left=storyLeft(),cards=[];
 /* rename your planet, any time after you found it */
 function renameHome(v){const n=String(v||'').trim().slice(0,24);renaming=false;if(!n||!profile.newHome){renderWorldCards();return;}
   profile.newHome.name=n;if(WORLDS.nhome)WORLDS.nhome.name=n;saveProfile();
-  if(state.visit==='nhome'){state.name=n;save();}else{try{const st=JSON.parse(localStorage.getItem(HKEY)||'null');if(st){st.name=n;st.savedAt=Date.now();localStorage.setItem(HKEY,JSON.stringify(st));pushNewHome(st);}}catch(e){}}
+  if(state.visit==='nhome'){state.name=n;save();}else{try{const st=STORE.get(HKEY);if(st){st.name=n;st.savedAt=Date.now();STORE.set(HKEY,st);pushNewHome(st);}}catch(e){}}
   toast(`Your planet is now called ${n}`,true);renderBigScreen();try{renderCock();}catch(e){}}
 /* the Friends button swaps the worlds for your friends' planets */
 let bigFriends=false;

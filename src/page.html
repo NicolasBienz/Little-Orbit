@@ -4,8 +4,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Little Orbit</title>
 <meta name="claude:search" content="A playable prototype of a life-sim building game on a tiny round planet. Players start on a grassy planet with a log cabin, plant and harvest wheat, carrots, corn, pumpkins and apples, keep chickens, fit wooden doors, place stairs and build up to two storeys, then pay to grow the planet and unlock a neon cyberpunk world with more levels. It looks like The Sims build mode wrapped around a small planet. You play a bouncy rubber-hose cartoon character.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<link rel="modulepreload" href="./vendor/three/three.module.js">
+<link rel="modulepreload" href="./game.js">
 <!--@css-->
 </head><body>
 <div id="boot">Planting the planet…</div>
@@ -180,9 +181,7 @@
   <div class="tabs" hidden><span id="tabs"></span></div><div id="tray" hidden></div>
 </nav>
 
-<!--@models-->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module">
-<!--@js-->
-</script>
+<script>
+<!--@loader--></script>
+<script type="module">ASSET.start().then(()=>import("./game.js").catch(e=>{if(!/fetch|load/i.test(e.message))e.inGame=1;throw e;})).then(()=>ASSET.rest(),ASSET.fail);</script>
 </body></html>

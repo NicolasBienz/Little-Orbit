@@ -37,14 +37,14 @@ function rengStop(secs=.8){const N=RENG.n,A=audio();if(!N||!A)return;N.out.gain.
   if(RENG.stopT)clearTimeout(RENG.stopT);RENG.stopT=setTimeout(()=>{RENG.stopT=null;if(RENG.n!==N)return;N.all.forEach(s=>{try{s.stop();}catch(e){}});N.out.disconnect();RENG.n=null;},secs*1000+300);}
 /* ignition: a deep whump and a burst of crackle as the fire catches */
 function rengIgnite(){try{ctone([[0,70],[.5,32]],{type:'sine',g:.12,atk:.02});noise(.6,240,.8,.15,'lowpass');noise(.35,1800,.6,.04,'bandpass',.05);}catch(e){}}
-/* ---------- recorded sound effects (sounds/*.mp3, CC0 from SFX Kit by Wyzowl, embedded by build.py) ----------
+/* ---------- recorded sound effects (sounds/*.mp3, CC0 from SFX Kit by Wyzowl, fetched by src/loader.js) ----------
    sample(name,{at,rate,g,off,dur}) plays one: rate changes speed and pitch together (lower = deeper and slower), off/dur
    play only part of it, with a short fade at the end. They're decoded once, the first time sound is allowed */
 var SMP={buf:{},wait:{}};
-function smpLoad(name){const A=audio();if(!A)return null;if(SMP.buf[name])return SMP.buf[name];if(SMP.wait[name])return null;const el=document.getElementById('snd-'+name);if(!el)return null;
-  const bin=atob(el.textContent.trim()),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-  SMP.wait[name]=A.decodeAudioData(u.buffer).then(b=>{SMP.buf[name]=b;}).catch(e=>console.warn('sound',name,e));return null;}
-function smpAll(){document.querySelectorAll('script[id^="snd-"]').forEach(el=>{if(!/music-boss/.test(el.id))smpLoad(el.id.slice(4));});/* the boss song only where there's a boss (13l) */}
+function smpLoad(name){const A=audio();if(!A)return null;if(SMP.buf[name])return SMP.buf[name];if(SMP.wait[name])return null;if(!ASSET.has('snd/'+name))return null;
+  /* decoding uses the bytes up, so it gets a copy: the boss song is decoded again each time. If the file didn't come, it may be asked for again after a while */
+  SMP.wait[name]=ASSET.load('snd/'+name).then(b=>A.decodeAudioData(b.slice(0))).then(b=>{SMP.buf[name]=b;}).catch(e=>{console.warn('sound',name,e);setTimeout(()=>{delete SMP.wait[name];},15000);});return null;}
+function smpAll(){for(const n of ASSET.names('snd'))if(!/music-boss/.test(n))smpLoad(n);/* the boss song only where there's a boss (13l) */}
 addEventListener('pointerdown',()=>setTimeout(smpAll,50),{once:true,capture:true});addEventListener('keydown',()=>setTimeout(smpAll,50),{once:true,capture:true});
 function sample(name,{at=0,rate=1,g=1,off=0,dur=0}={}){const A=audio();if(!A||!SET.vol)return;const b=smpLoad(name);if(!b){if(SMP.wait[name])SMP.wait[name].then(()=>{});return;}
   const t=A.currentTime+at,s=A.createBufferSource(),v=A.createGain();s.buffer=b;s.playbackRate.value=rate;g*=1.5;v.gain.value=g;s.connect(v).connect(AUB||sfxGain);

@@ -40,7 +40,7 @@ function magField(n=320){return MAG_FL[n]||(MAG_FL[n]=cubeField4(n,magRaw));}
 function magH(d){const l=d.lengthSq();if(l>.999&&l<1.001)return magField().at(d);return magField().at(_bq.copy(d).normalize());}
 /* where the light of tower i runs to the candle: a groove along its meridian */
 const MAG_CN=()=>MAG_TW.map(k=>new THREE.Vector3().crossVectors(magFrame('vela').o,magFrame(k).o).normalize());
-function magState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(MAG_KEY)||'null'));}catch(e){}if(!st||st.magV!==1){st=magNew();try{localStorage.setItem(MAG_KEY,JSON.stringify(st));}catch(e){}}return st;}
+function magState(){let st=null;try{st=fixUp(STORE.get(MAG_KEY));}catch(e){}if(!st||st.magV!==1){st=magNew();try{STORE.set(MAG_KEY,st);}catch(e){}}return st;}
 function magNew(){return{v:2,magV:1,size:MAG_R*2,theme:'earth',name:'Lumbra',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[],rivers:[]},nature:1,loose:1,plantsV:99,landing:magP('villa',2,-17.5).toArray()};}
 /* ================= the ground ================= */
 var MAG_GM=null;

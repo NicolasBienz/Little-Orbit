@@ -4,10 +4,10 @@
    (the file ships without those textures). Model axes: haft +Y, point +X.
    Mining: swing it down at a boulder; sparks and grit fly, cracks spread from the bite, and the third blow splits it apart. */
 var PICK={tpl:null,vm:null,tp:null,mine:null,cracks:new Map(),fx:[]};
-{const el=document.getElementById('model-pickaxe');
-  if(el){const bin=atob(el.textContent.trim()),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+{const fb=ASSET.bytes('model/pickaxe');
+  if(fb){ASSET.free('model/pickaxe');
     const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);
-    ld.parse(u8.buffer,'',gl=>{const sc=gl.scene;
+    ld.parse(fb,'',gl=>{const sc=gl.scene;
       sc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;const m=o.material;if(m)m.envMapIntensity=.6;}});
       const rope=sc.getObjectByName('Rope'),root=rope.parent,piv=new THREE.Group();piv.name='RopePivot';root.add(piv);piv.add(rope);
       PICK.raw=sc;pickWait();},err=>console.warn('pickaxe',err));}}

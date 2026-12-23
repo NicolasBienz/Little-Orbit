@@ -65,7 +65,7 @@ function atlDepth(d){return atlField().at(d);}
 function atlWD(d){const D=atlDepth(d);return(.35-D)*4;}
 {const w0=waterDist;waterDist=function(dir,W=state.water){return W&&W.sea?atlWD(dir):w0(dir,W);};}
 /* ---- the world ---- */
-function atlState(){let st=null;try{st=fixUp(JSON.parse(localStorage.getItem(ATL_KEY)||'null'));}catch(e){}if(!st||st.atlV!==1){st=atlNew();try{localStorage.setItem(ATL_KEY,JSON.stringify(st));}catch(e){}}return st;}
+function atlState(){let st=null;try{st=fixUp(STORE.get(ATL_KEY));}catch(e){}if(!st||st.atlV!==1){st=atlNew();try{STORE.set(ATL_KEY,st);}catch(e){}}return st;}
 function atlNew(){return{v:2,atlV:1,size:ATL_R*2,theme:'earth',name:'Atlantis',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[],rivers:[],sea:{seed:ATL_SEED}},nature:1,loose:1,plantsV:99,landing:[0,1,0]};}
 /* ---- the shape of the floor into the planet's shader (its own copy, or a far one's) ---- */
 function atlUpload(st,U,main){const on=!!(st&&st.water&&st.water.sea);U.uSea.value=on?1:0;if(on){U.uHt.value=atlField(main?288:96).texture();U.uN3.value=mineN3();}}

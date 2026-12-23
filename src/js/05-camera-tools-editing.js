@@ -132,8 +132,8 @@ function camSky(focus,cf){skyUpdate();
 
 /* ---------- tools & hover ---------- */
 /* Select is the resting tool unless you switch it off yourself */
-let selDefault=(()=>{try{return localStorage.getItem('neon-orbit-seldef')!=='0';}catch(e){return true;}})();
-const saveSelDef=()=>{try{localStorage.setItem('neon-orbit-seldef',selDefault?'1':'0');}catch(e){}};
+let selDefault=(()=>{try{return STORE.text('neon-orbit-seldef')!=='0';}catch(e){return true;}})();
+const saveSelDef=()=>{try{STORE.put('neon-orbit-seldef',selDefault?'1':'0');}catch(e){}};
 /* after you place, build or demolish something, go back to Select (unless you switched it off) */
 const doneTool=()=>setTool('look');let skyFrom=null,fillPick=null,fillEdit=null;let tab='build',tool='pick',wallStyle='log',floorStyle='oak',ceilStyle='plaster',itemType='wheat',doorType='plankdoor',windowType='cottagewin',rot=0,lotSize=3,lotRot=0;
 const ghost=new THREE.Group();scene.add(ghost);
@@ -450,7 +450,7 @@ function moveRec(orig,g0,g1){const q=new THREE.Quaternion().setFromUnitVectors(g
   ex.addScaledVector(c,-ex.dot(c)).normalize();return{...orig,c:c.toArray(),ex:ex.toArray()};}
 /* how lots line up while you place or drag them: freely, on the nearest lot's grid, or middle to middle with it */
 var LOT_SNAP_T={'':'Align lots: off',grid:'Align lots: edges',mid:'Align lots: middles'};
-function lotSnapNext(){lotSnap=!lotSnap?'grid':lotSnap==='grid'?'mid':false;try{localStorage.setItem('neon-orbit-lotsnap',lotSnap||'0');}catch(e){}hoverKey='~';toast(lotSnap==='mid'?'Lots line up middle to middle with the nearest lot':lotSnap?'Lots line up with the edges of the nearest lot':'Lots move freely');}
+function lotSnapNext(){lotSnap=!lotSnap?'grid':lotSnap==='grid'?'mid':false;try{STORE.put('neon-orbit-lotsnap',lotSnap||'0');}catch(e){}hoverKey='~';toast(lotSnap==='mid'?'Lots line up middle to middle with the nearest lot':lotSnap?'Lots line up with the edges of the nearest lot':'Lots move freely');}
 /* optional alignment: snap to an imaginary grid lined up with the nearest other lot (same direction, edges on whole tiles) */
 function snapLotRec(rec,skip,mode=lotSnap){let best=null,bd=1e9;const c=new V3(...rec.c).normalize();lotMid=null;
   for(const[id,F]of LF){if(id===skip)continue;const d=F.c.angleTo(c)*R-(mode==='mid'?Math.min(F.w,F.h)*T/2:0);if(d<bd){bd=d;best=F;}}
@@ -690,7 +690,7 @@ function closePop(cam){sofaDeselect();if(!cam)winDeselect();waterShow(null);objI
 $('pop').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!popSel)return;
   if(popSel.kind==='water'){if(b.dataset.p==='drain'){const w=popSel.w;closePop();drainWater(w);}return;}
-  if(popSel.kind==='sel'){if(b.dataset.p==='copy'&&selArea){const c=makeClip(selArea);if(!c.lots.length&&!c.items.length){toast('Nothing in that area to copy');}else{clip=c;try{localStorage.setItem(CKEY,JSON.stringify(clip));}catch(err){}toast('Copied · choose Paste in any world',true);renderTray();}}
+  if(popSel.kind==='sel'){if(b.dataset.p==='copy'&&selArea){const c=makeClip(selArea);if(!c.lots.length&&!c.items.length){toast('Nothing in that area to copy');}else{clip=c;try{STORE.set(CKEY,clip);}catch(err){}toast('Copied · choose Paste in any world',true);renderTray();}}
     selArea=null;foot.visible=false;selBoxShow(null);closePop();return;}const sel=popSel,I=popInfo(sel);if(!I)return closePop();const{rec,def}=I;
   if(b.dataset.df){(sel.kind==='items'?finPopClick:doorPopClick)(sel,b);return;}
   if(b.dataset.c){begin();changed();rec.color=+b.dataset.c;if(sel.kind==='items'){removeObj('items',sel.key);addObj('items',sel.key,rec);}else{removeObj('walls',sel.key);addObj('walls',sel.key,state.walls[sel.key]);}

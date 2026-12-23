@@ -3,8 +3,8 @@
    on the rocket's screen) there's a plain copy of the whole lot, about ten thousand triangles, in models/far/*.bin: made from the real thing with tools/far (collect.js in the browser,
    then bake.mjs) and unpacked here the first time it's needed. Make it again when a tower or a building changes shape. */
 const FAR={};
-function farGeo(id){const F=FAR[id];if(F)return F;const G=FAR[id]={wait:[],geo:null,glow:null},el=document.getElementById('far-'+id);if(!el||typeof DecompressionStream!=='function')return G;
-  (async()=>{const s=atob(el.textContent.trim()),z=new Uint8Array(s.length);for(let i=0;i<z.length;i++)z[i]=s.charCodeAt(i);const Q=new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()),nv=Q[0]|Q[1]<<8,nt=Q[2]|Q[3]<<8,ng=Q[4]|Q[5]<<8,h=(Q.length-8)/2,at=i=>Q[8+i]|Q[8+h+i]<<8;
+function farGeo(id){const F=FAR[id];if(F)return F;const G=FAR[id]={wait:[],geo:null,glow:null},has=ASSET.has('far/'+id);if(!has||typeof DecompressionStream!=='function')return G;
+  (async()=>{const z=await ASSET.load('far/'+id);ASSET.free('far/'+id);const Q=new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()),nv=Q[0]|Q[1]<<8,nt=Q[2]|Q[3]<<8,ng=Q[4]|Q[5]<<8,h=(Q.length-8)/2,at=i=>Q[8+i]|Q[8+h+i]<<8;
     let o=0;const P=[0,1,2].map(()=>{const a=new Int16Array(nv);let l=0;for(let i=0;i<nv;i++){l=l+at(o++)&65535;a[i]=l;}return a;}),I=new Uint16Array(nt*3),C=new Uint16Array(nt);{let l=0;for(let i=0;i<nt*3;i++){l=l+at(o++)&65535;I[i]=l;}l=0;for(let i=0;i<nt;i++){l^=at(o++);C[i]=l;}}
     /* a normal for each triangle, and for its corners the mean of those round it that face roughly the same way */
     const N=new Float32Array(nt*3),ar=new Float32Array(nt);for(let t=0;t<nt;t++){const[a,b,c]=[I[t*3],I[t*3+1],I[t*3+2]],u=[0,1,2].map(k=>P[k][b]-P[k][a]),v=[0,1,2].map(k=>P[k][c]-P[k][a]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;for(let k=0;k<3;k++)N[t*3+k]=n[k]/l;ar[t]=l;}

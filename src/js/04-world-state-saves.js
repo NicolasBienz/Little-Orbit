@@ -203,7 +203,7 @@ const FKEY='neon-orbit-friend-v1',KEY='neon-orbit-save-v3',LKEY='neon-orbit-worl
    Every world's state.credits is a window onto it. The first time, the wallet starts with what all your worlds held */
 function worldCredits(o){if(!o)return 0;const own=Object.getOwnPropertyDescriptor(o,'credits');if(own&&own.get)return 0;return(o.devReal!=null?o.devReal:o.credits)||0;}
 function walletStart(){let n=0;try{const a=localAll();for(const[k,w]of Object.entries(a.worlds||{}))if(+k!==active||state.visit)n+=worldCredits(w);}catch(e){}if(!state.visit)n+=worldCredits(state);
-  try{n+=worldCredits(JSON.parse(localStorage.getItem('neon-orbit-newhome-v1')||'null'));}catch(e){}
+  try{n+=worldCredits(STORE.get('neon-orbit-newhome-v1'));}catch(e){}
   for(const k in(typeof cloudMeta!=='undefined'?cloudMeta:{})){if(!/^w\d$/.test(k))continue;const l=localAll().worlds?.[k.slice(1)];if(!l)try{n+=worldCredits(JSON.parse(cloudMeta[k].data));}catch(e){}}
   return Math.max(0,Math.round(n));}
 let walletT=null;
@@ -218,10 +218,10 @@ const fixUp=o=>{if(!o||!o.items)return null;if(o.size==null){const L=OLD_LEVELS[
     for(const w of Object.values(o.walls||{}))o.credits+=WALL_BY[w.style]?.price||0;for(const f of Object.values(o.floors||{}))o.credits+=FLOOR_BY[f.style]?.price||0;
     Object.assign(o,{v:2,lots:{},walls:{},floors:{},items:{},doors:{}});delete o.plats;o._moved=1;}
   o.lots=o.lots||{};o.walls=o.walls||{};o.floors=o.floors||{};if(!o.water||o.water.v!==6){if(o.water&&o.nature)waterMigrate(o);else{o.water={v:6,lakes:[],rivers:[]};genWater(o);}}if(!o.nature)genNature(o);else if(!o.loose)genLoose(o);return o;};
-function localAll(){let a;try{a=JSON.parse(localStorage.getItem(LKEY)||'null');}catch(e){}
-  if(!a){a={active:0,worlds:{}};try{const old=fixUp(JSON.parse(localStorage.getItem(KEY)||'null'));if(old){old.name=old.name||'World 1';a.worlds[0]=old;}}catch(e){}}
+function localAll(){let a;try{a=STORE.get(LKEY);}catch(e){}
+  if(!a){a={active:0,worlds:{}};try{const old=fixUp(STORE.get(KEY));if(old){old.name=old.name||'World 1';a.worlds[0]=old;}}catch(e){}}
   return a;}
-function localSet(fn){try{const a=localAll();fn(a);localStorage.setItem(LKEY,JSON.stringify(a));}catch(e){}}
+function localSet(fn){try{const a=localAll();fn(a);STORE.set(LKEY,a);}catch(e){}}
 const boot=localAll();let active=boot.active||0;
 let state=fixUp(boot.worlds[active])||Object.assign(starter(),{name:`World ${active+1}`});
 let cloud=null,uid=null,cloudReady=false,cloudMeta={},cloudT=null,writeChain=Promise.resolve();
@@ -230,7 +230,7 @@ const payload=st=>({name:st.name||'World',size:st.size||20,theme:st.theme||'eart
 function push(k,st){if(!cloudReady||!st||st.visit)return;const doc=payload(st);writeChain=writeChain.then(()=>cloud.doc(docPath(k)).set(doc)).catch(()=>{$('wnote').textContent='Could not reach your Claude account just now · saved in this browser';});}
 /* your new home is kept in your Claude account too, not only in this browser */
 let nhT=null;function pushNewHome(st){if(!cloudReady||!st)return;const doc=payload(st);writeChain=writeChain.then(()=>cloud.doc(`data/users/${uid}/nhome`).set(doc)).catch(()=>{});}
-function save(){if(state.visit){if(state.visit==='nhome'){state.savedAt=Date.now();delete state.remade;}try{localStorage.setItem(WORLDS[here()].key,JSON.stringify(state));}catch(e){}
+function save(){if(state.visit){if(state.visit==='nhome'){state.savedAt=Date.now();delete state.remade;}try{STORE.set(WORLDS[here()].key,state);}catch(e){}
     if(state.visit==='nhome'&&cloudReady){clearTimeout(nhT);const st=state;nhT=setTimeout(()=>{if(state===st)pushNewHome(st);},2500);}return;}state.savedAt=Date.now();localSet(a=>{a.active=active;a.worlds[active]=persisted();});
   if(cloudReady){clearTimeout(cloudT);const k=active;cloudT=setTimeout(()=>{if(k===active)push(k,persisted());},2500);}}
 function flush(){if(state.visit)return save();clearTimeout(cloudT);state.savedAt=Date.now();localSet(a=>{a.active=active;a.worlds[active]=persisted();});push(active,persisted());}
@@ -243,14 +243,14 @@ function enterWorld(st,k){if(st&&st.visit==='nhome'&&!st.plants)genPlants(st);/*
   if(!db||!user){$('wnote').textContent='Saved in this browser only';return;}uid=await user.id();cloud=db;
   cloud.collection(`data/users/${uid}`).onSnapshot(snap=>{
     cloudMeta={};let cp=null;for(const d of snap.docs){if(/^w\d$/.test(d.id)){const v=d.data();/* a slot holding a planet you were only visiting (an old bug copied it there) is not a save of that slot: ignore it, the browser's copy replaces it */let bad=false;try{bad=!!JSON.parse(v.data).visit;}catch(e){}if(!bad)cloudMeta[d.id]=v;}else if(d.id==='nhome')cloudMeta[d.id]=d.data();else if(d.id==='profile')cp=d.data();}
-    if(cp&&cp.savedAt>(profile.savedAt||0)){try{profile=JSON.parse(cp.p);try{localStorage.setItem(PKEY,cp.p);}catch(e){}renderLevel();}catch(e){}}
+    if(cp&&cp.savedAt>(profile.savedAt||0)){try{profile=profReal(JSON.parse(cp.p));try{STORE.put(PKEY,cp.p);}catch(e){}renderLevel();}catch(e){}}
     if(!cloudReady&&!(snap.metadata&&snap.metadata.fromCache)){cloudReady=true;
       /* reconcile: a newer copy in the account replaces the open world; slots only in this browser get uploaded */
       const c=cloudMeta['w'+active];if(c&&!state.visit&&c.savedAt>(state.savedAt||0)){try{const st=fixUp(JSON.parse(c.data));if(st){enterWorld(st,active);toast('Loaded your latest save',true);}}catch(e){}}
       const L=localAll();for(let k=0;k<SLOTS;k++){const l=fixUp(L.worlds[k]),cm=cloudMeta['w'+k];if(l&&!l.visit&&(!cm||l.savedAt>cm.savedAt))push(k,k===active&&!state.visit?state:l);}/* never the planet you're visiting */
       if(!cp||(profile.savedAt||0)>cp.savedAt)saveProfile();
       /* the new home: upload this browser's copy if it's the newer one; if the account's is newer and you're standing on it, load it */
-      if(profile.newHome){let l=null;try{l=JSON.parse(localStorage.getItem(HKEY)||'null');}catch(e){}const cn=cloudMeta.nhome;
+      if(profile.newHome){let l=null;try{l=STORE.get(HKEY);}catch(e){}const cn=cloudMeta.nhome;
         if(l&&!l.remade&&(!cn||(l.savedAt||0)>(cn.savedAt||0)))pushNewHome(state.visit==='nhome'?state:l);
         else if(cn&&state.visit==='nhome'&&(cn.savedAt||0)>(state.savedAt||0)){const st=newHomeState();if(st){st.visit='nhome';enterWorld(st,active);}}
         else if(cn&&!state.visit&&!flight)refreshMini();}

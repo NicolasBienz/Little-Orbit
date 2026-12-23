@@ -3,12 +3,12 @@
    Toon shading with black ink outlines. Eyes are big pie-eyes, kept as settings for later customisation. */
 const TOON={tpl:null,cfg:{eyeSize:1,eyeGap:1,pupil:'pie',skin:'#f2c8a0',shorts:'#d8342c',shirt:'#f4ead2',shoe:'#5a3218',glove:'#fbfbf6',hose:'#1a1412',hair:'#1a1412',dj:'flip',top:'none',hat:'none',cloth:'#3a6ea5',model:'little',lskin:'#28272b',mouth:'grin',hatCol:'#3a7bd5',hatDes:'plain'}};
 /* your look (character menu), kept in this browser */
-try{Object.assign(TOON.cfg,JSON.parse(localStorage.getItem('neon-orbit-look')||'{}'));}catch(e){}
+try{Object.assign(TOON.cfg,STORE.get('neon-orbit-look',{}));}catch(e){}
 /* Little is the only player character; Classic and Guy stay in the code for NPCs later (newToon reads cfg.model) */
 TOON.cfg.model='little';if(!TOON.cfg.hatCol)TOON.cfg.hatCol='#3a7bd5';
 /* Sunny was removed: anyone still set to him is back to the classic character */
-try{const l=JSON.parse(localStorage.getItem('neon-orbit-look')||'null');if(l?.model==='sunny'){l.model='classic';localStorage.setItem('neon-orbit-look',JSON.stringify(l));}}catch(e){}
-function saveLook(){try{const{pupil,hair,dj,top,hat,cloth,model,lskin,hatCol,hatDes,mouth}=TOON.cfg;localStorage.setItem('neon-orbit-look',JSON.stringify({pupil,hair,dj,top,hat,cloth,model,lskin,hatCol,hatDes,mouth}));}catch(e){}if(TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}}
+try{const l=STORE.get('neon-orbit-look');if(l?.model==='sunny'){l.model='classic';STORE.set('neon-orbit-look',l);}}catch(e){}
+function saveLook(){try{const{pupil,hair,dj,top,hat,cloth,model,lskin,hatCol,hatDes,mouth}=TOON.cfg;STORE.set('neon-orbit-look',{pupil,hair,dj,top,hat,cloth,model,lskin,hatCol,hatDes,mouth});}catch(e){}if(TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}}
 loadModel('toon','toon.json',sc=>{TOON.tpl=sc;});
 loadModel('guy','guy.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tplGuy=sc;
   if(TOON.cfg.model==='guy'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}});
@@ -263,11 +263,11 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleA
     g.rotation.set(air&&st.vy>0?Math.PI:sp>.05?ls*.6:0,0,air?sx*-.5:sx*-.15+(sp>.05?0:.06*Math.sin(T.t*2+i)));if(z>0){g.rotation.x*=1-z;g.rotation.z=g.rotation.z*(1-z)-sx*1.2*z;}}}
 
 /* ---------- settings (kept in this browser) and the Esc menu ---------- */
-const SET=Object.assign({vol:70,music:100,sfx:100,npc:100,foe:100,rck:100,res:100,bri:100,shake:true,lamp:true,fps:false,fov:72,sens:100,hex:false},(()=>{try{return JSON.parse(localStorage.getItem(KEY+'-settings')||'{}');}catch(e){return{};}})());
+const SET=Object.assign({vol:70,music:100,sfx:100,npc:100,foe:100,rck:100,res:100,bri:100,shake:true,lamp:true,fps:false,fov:72,sens:100,hex:false},(()=>{try{return STORE.get(KEY+'-settings',{});}catch(e){return{};}})());
 if(SET.fovLot==null)SET.fovLot=SET.fov;
 /* walking field of view: one for the open, curved ground and one for standing on a lot; the view blends between them */
 const fpFovNow=()=>fp&&fp.onLot?SET.fovLot:SET.fov;
-function saveSet(){try{localStorage.setItem(KEY+'-settings',JSON.stringify(SET));}catch(e){}}
+function saveSet(){try{STORE.set(KEY+'-settings',SET);}catch(e){}}
 var SET_VOLS=[['vol','Vol'],['music','Mus'],['sfx','Sfx'],['npc','Npc'],['foe','Foe'],['rck','Rck']];
 function showSet(){$('sHex').checked=!!SET.hex;for(const[k,id]of SET_VOLS){$('s'+id).value=SET[k];$('o'+id).textContent=SET[k]+'%';}$('sView').value=SET.view==='third'||SET.view==='front'?SET.view:'';$('sShake').checked=SET.shake!==false;$('sLamp').checked=SET.lamp!==false;$('sFps').checked=!!SET.fps;$('sRes').value=SET.res;$('oRes').textContent=SET.res+'%';$('sBri').value=SET.bri;$('oBri').textContent=SET.bri+'%';$('sFov').value=SET.fov;$('oFov').textContent=SET.fov+'°';$('sFovL').value=SET.fovLot;$('oFovL').textContent=SET.fovLot+'°';$('sSens').value=SET.sens;$('oSens').textContent=(SET.sens/100).toFixed(2)+'×';}
 /* the volumes: everything, and each kind of sound on top of it (each its own gain, see audio() in 10). Moving one plays a little of what it changes */

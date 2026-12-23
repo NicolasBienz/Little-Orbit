@@ -4,10 +4,10 @@
    animation reveals it along its length and it really wraps on.
    Pivot = the grip. Model axes (three.js): haft +Y, blade edge +X, flat of the blade facing ±Z. */
 const AXE={tpl:null,vm:null,tp:null,chop:null,shake:0,notches:new Map(),fx:[]};
-{const el=document.getElementById('model-axe');
-  if(el){const bin=atob(el.textContent.trim()),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+{const fb=ASSET.bytes('model/axe');
+  if(fb){ASSET.free('model/axe');
     const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);
-    ld.parse(u8.buffer,'',gl=>{const sc=gl.scene;
+    ld.parse(fb,'',gl=>{const sc=gl.scene;
       sc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;const m=o.material;if(m)m.envMapIntensity=.6;}});
       /* the rope gets its own pivot on the haft axis, so the crafting animation can loosen and cinch it */
       const rope=sc.getObjectByName('Rope'),root=rope.parent,piv=new THREE.Group();piv.name='RopePivot';root.add(piv);piv.add(rope);

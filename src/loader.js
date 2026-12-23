@@ -1,0 +1,33 @@
+/* ---------- the game's files (models, pictures, sounds) ----------
+   They sit beside the page (models/, images/, sounds/) and are fetched from here; build.py writes the list in. Names are 'kind/name': model/tree, img/ps_killer, snd/ui-click, far/magic.
+   ASSET.start()    everything the game can't start without (models, pictures, the cartoon font), with the progress on the loading screen
+   ASSET.has(k)     is there such a file · ASSET.names('snd') all of a kind
+   ASSET.bytes(k)   its bytes if they're here already (an ArrayBuffer, yours to keep), else null
+   ASSET.load(k)    a promise of its bytes; goes ahead of whatever is being fetched in the background
+   ASSET.free(k)    let its bytes go once they've been used
+   ASSET.uri(n)     picture n as a data: address, for <img> and CSS ('' if there's no such picture); works from any file, however early (imgUri in 12zs is the same)
+   ASSET.rest()     quietly fetches the others in the background (not the ones in LATER: big and only wanted in one place) */
+window.ASSET=(()=>{
+  const LIST=/*@list*/{}/*list@*/,BOOT=['model','img'],LATER=/^snd\/music-boss/,AT_ONCE=8;
+  const got={},jobs={},uris={},queue=[];let busy=0,sum=0,done=0;
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms)),boot=()=>document.getElementById('boot');
+  /* on claude.ai (build.py --artifact) models and pictures come in packs: json files of {'kind/name': base64}, because .glb files aren't served there */
+  const packs={};
+  async function get(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status+' '+url);return r;}
+  async function unpack(url,k){const P=await(packs[url]=packs[url]||get(url).then(r=>r.json()).catch(e=>{delete packs[url];throw e;}));const s=atob(P[k]),u=new Uint8Array(s.length);for(let i=0;i<u.length;i++)u[i]=s.charCodeAt(i);delete P[k];return u.buffer;}
+  async function fetchIt(k){const[url,size,packed]=LIST[k];for(let n=0;;n++){try{const b=packed?await unpack(url,k):await(await get(url)).arrayBuffer();if(b.byteLength!==size)throw new Error('only part of '+url+' arrived');return b;}
+    catch(e){if(n>=3)throw e;await sleep(400*Math.pow(3,n));}}}
+  function pump(){while(busy<AT_ONCE&&queue.length){const j=queue.shift();busy++;fetchIt(j.k).then(b=>{got[j.k]=b;j.ok(b);},e=>{delete jobs[j.k];j.no(e);}).finally(()=>{busy--;pump();});}}
+  function load(k,back){if(!LIST[k])return Promise.reject(new Error('no such file: '+k));if(got[k])return Promise.resolve(got[k]);
+    const J=jobs[k];if(J){if(!back){const i=queue.indexOf(J);if(i>0)queue.unshift(queue.splice(i,1)[0]);}return J.p;}
+    const j=jobs[k]={k};j.p=new Promise((ok,no)=>{j.ok=ok;j.no=no;});back?queue.push(j):queue.unshift(j);pump();return j.p;}
+  const free=k=>{delete got[k];delete jobs[k];};
+  const kind=k=>k.slice(0,k.indexOf('/')),names=t=>Object.keys(LIST).filter(k=>kind(k)===t).map(k=>k.slice(t.length+1));
+  return{has:k=>!!LIST[k],names,load,bytes:k=>got[k]||null,free,uri(n){const k='img/'+n;if(uris[n]!==undefined)return uris[n];if(!got[k])return'';const u=new Uint8Array(got[k]);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
+      free(k);return uris[n]='data:image/webp;base64,'+btoa(s);},
+    async start(){const must=Object.keys(LIST).filter(k=>BOOT.includes(kind(k)));for(const k of must)sum+=LIST[k][1];const text=boot().textContent;
+      const font=Promise.race([document.fonts.load('600 16px Fredoka').catch(()=>{}),sleep(4000)]);
+      await Promise.all(must.map(k=>load(k,1).then(()=>{done+=LIST[k][1];const b=boot();if(b)b.textContent=text+' '+Math.floor(done/sum*100)+'%';})));await font;},
+    rest(){for(const k in LIST)if(!LATER.test(k)&&!got[k]&&!jobs[k])load(k,1).catch(e=>console.warn(e.message));},
+    fail(e){console.error(e);ASSET.failed=e;const b=boot();if(b)b.textContent=e.inGame?'Something went wrong while starting Little Orbit. Reload the page to try again. ('+e.message+')':location.protocol==='file:'?'Little Orbit can’t start from a double-clicked file. Run “python3 -m http.server” in its folder and open localhost:8000':'Little Orbit couldn’t load. Check your connection and reload the page.';}};
+})();

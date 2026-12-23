@@ -12,13 +12,26 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 {
 const V3=THREE.Vector3;
 let R=10;const WALL_H=3;
-/* TESTING ONLY: endless credits while the game is being made. Set to false for release: your account then gets back
-   the credits it really had when this was first switched on (kept in profile.devReal) */
-const DEV_CREDITS=true,DEV_CR=1e9;
-/* TEST SETTING: every skill in the tree counts as unlocked (profile.skills itself isn't touched). Set to false before sharing the game */
-const DEV_SKILLS=true;
-/* and every finished story world is open to fly to */
-const DEV_WORLDS=true;
+/* ---------- the save store: the only place that reads or writes saved data ----------
+   Everything saved goes through STORE, by key ('neon-orbit-...'). It lives in the browser (localStorage); a downloaded version can put real save files
+   behind it by setting window.orbitSaves = {get(key) → text or null, set(key,text), del(key), keys()} before the game starts (set must throw if it fails).
+   STORE.get(key,def)  what was saved there (parsed), def if nothing is, or if it can't be read: then a copy is kept under key+'-broken', nothing is thrown away
+   STORE.set(key,v)    saves v; false if it couldn't be saved (the player is told, once; not with quiet=true, for things that can be made again)
+   STORE.text / STORE.put   the same with plain text · STORE.del(key) · STORE.keys() */
+const STORE=(()=>{let L=null;try{L=window.localStorage;}catch(e){}
+  const B=window.orbitSaves||{get:k=>L?L.getItem(k):null,set:(k,t)=>{if(!L)throw new Error('no storage');L.setItem(k,t);},del:k=>{if(L)L.removeItem(k);},keys:()=>L?Object.keys(L):[]};
+  let told=false;const S={
+    text(k){try{const t=B.get(k);return t==null?null:t;}catch(e){return null;}},
+    get(k,def=null){const t=S.text(k);if(!t)return def;try{const v=JSON.parse(t);return v==null?def:v;}catch(e){console.warn('unreadable save',k,e);try{B.set(k+'-broken',t);}catch(e2){}return def;}},
+    put(k,t,quiet){try{B.set(k,t);return true;}catch(e){console.warn('not saved',k,e);if(!told&&!quiet){told=true;setTimeout(()=>{try{toast('⚠️ Saving failed: there’s no room left for saves in this browser. Free some space so you don’t lose progress',false,9000);}catch(e2){}},0);}return false;}},
+    set(k,v,quiet){return S.put(k,JSON.stringify(v),quiet);},
+    del(k){try{B.del(k);}catch(e){}},keys(){try{return B.keys().filter(k=>k.startsWith('neon-orbit'));}catch(e){return[];}}};return S;})();
+/* ---------- test build or release ----------
+   python3 build.py makes the test build, with endless credits, every skill and every finished story world open. python3 build.py --release turns this
+   one switch off (in dist/): your account then gets back the credits it really had when they were first switched on (kept in profile.devReal, profReal) */
+const DEV_BUILD=true;
+const DEV_CREDITS=DEV_BUILD,DEV_CR=1e9,DEV_SKILLS=DEV_BUILD,DEV_WORLDS=DEV_BUILD;
+function profReal(p){if(!DEV_CREDITS&&p&&p.devReal!=null){p.credits=p.devReal;delete p.devReal;}return p;}
 function devTopUp(){if(!DEV_CREDITS||typeof profile==='undefined')return;const c=walletGet();if(profile.devReal==null)profile.devReal=c;if(c<DEV_CR/10)walletSet(DEV_CR);}
 /* planet sizes: the first three are the farm planet, 50 m and up is the neon city */
 const OLD_LEVELS=[{d:20,p:0,th:'earth'},{d:30,p:3000,th:'earth'},{d:40,p:8000,th:'earth'},{d:50,p:20000,th:'cyber'},{d:100,p:45000,th:'cyber'},{d:200,p:90000,th:'cyber'}];
@@ -64,7 +77,7 @@ float rmLamp(PointLight L){if(uRmB.x<.5||abs(L.decay-1.25)>.004)return 1.;float 
   rep('lights_fragment_begin','getPointLightInfo( pointLight, geometryPosition, directLight );','getPointLightInfo( pointLight, geometryPosition, directLight );\n\t\tdirectLight.color*=rmLamp(pointLight);');
   rep('lights_fragment_begin','getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )\n\t\tdirectLight.color*=mix(1.,mix(min(1.,rmW.x*3.),rmW.x*.4,uRmB.y),rmW.z);\n\t\t#else\n\t\tdirectLight.color*=rmK;\n\t\t#endif\n\t\tif(uSeaL.x>.5)directLight.color*=UNROLLED_LOOP_INDEX==0?seaSun(seaP,directionalLight.direction*mat3(viewMatrix)):seaAmb(seaP);');
   C.lights_fragment_end='vec3 seaK=uSeaL.x>.5?seaAmb(seaP):vec3(1.);\n#if defined( RE_IndirectDiffuse )\n\tirradiance*=seaK;iblIrradiance*=seaK;irradiance=irradiance*rmK+vec3(1.,.78,.52)*rmW.y*uRmB.w;iblIrradiance*=rmK;\n#endif\n#if defined( RE_IndirectSpecular )\n\tradiance*=rmK*seaK;clearcoatRadiance*=rmK;\n#endif\n'+C.lights_fragment_end;}
-let lotSnap=(()=>{try{const v=localStorage.getItem('neon-orbit-lotsnap');return v==='1'||v==='grid'?'grid':v==='mid'?'mid':false;}catch(e){return false;}})();
+let lotSnap=(()=>{try{const v=STORE.text('neon-orbit-lotsnap');return v==='1'||v==='grid'?'grid':v==='mid'?'mid':false;}catch(e){return false;}})();
 const scene=new THREE.Scene();scene.background=new THREE.Color();
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.1,7000);
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));

@@ -6,29 +6,34 @@ A Sims-like building game on a tiny spherical planet, in a 1930s rubber-hose car
 
 ## Rules
 
-- Never edit `index.html` directly; edit `src/` and run `python3 build.py`. Commit both.
+- Never edit `index.html` or `game.js` directly (both are generated); edit `src/` and run `python3 build.py`. Commit them too.
 - Find code with grep in `src/js/` and read only the section you need (files have long lines).
-- `src/js/*.js` are concatenated, in file-name order, into one `<script type="module">`; they share top-level scope.
-- Sounds live in `sounds/*.mp3` (64 kbps mono; build.py embeds every one). Models live in `models/*.glb`, listed in `models/ORDER`; the build embeds them as base64
-  `<script id="model-NAME">` tags that the game reads (`loadModel(name, ...)`, then `MODEL[name]`).
-- Pictures live in `images/*.webp` (playstyle badges `ps_*`, Exploration skill pictures `pk_*`, rendered in `blender/playstyles`; item icons `ic_*`; Diary portraits `dc_*`); build.py embeds them, `imgUri(name)` (12zs) reads them.
-- index.html may be at most 32 MiB (32,768 KB) as one artifact file; build.py prints its size. If it ever gets too big: the artifact can hold several files (64 MiB in all).
-- After building: `node --check` on the extracted module, test in headless Chromium, then republish the artifact
-  (get its live version with get_artifact; it may be shared, so pass shared_live as it says) and push to `main`.
+- `src/js/*.js` are concatenated, in file-name order, into one module, `game.js`; they share top-level scope.
+- Builds (build.py): plain = the test build in the repo root (index.html + game.js, using models/, images/, sounds/, fonts/, vendor/ as they are); `--release` = the game for players in `dist/`,
+  test switches off; `--artifact` = what goes on claude.ai, in `dist-artifact/` (models and pictures packed as base64 in `packs/*.json`, because claude.ai answers 415 for `.glb`). dist* aren't committed.
+- One test switch: `DEV_BUILD` in 00 (endless credits, all skills, all finished worlds; `DEV_CREDITS/DEV_SKILLS/DEV_WORLDS` follow it). `--release` turns it off; never edit it by hand.
+- The game's files are fetched by `src/loader.js` (`ASSET`, see its header): models and pictures before the game starts, sounds and far copies in the background, the boss song only when wanted.
+  Models: `models/*.glb`, listed in `models/ORDER`, read with `loadModel(name, ...)`, then `MODEL[name]`. Sounds: `sounds/*.mp3` (64 kbps mono), `smpLoad`/`sample`.
+  Pictures: `images/*.webp` (playstyle badges `ps_*`, Exploration skill pictures `pk_*`, rendered in `blender/playstyles`; item icons `ic_*`; Diary portraits `dc_*`), `imgUri(name)`. A new file is picked up by the build.
+- Saved data goes only through `STORE` (00; never localStorage directly): `STORE.get/set/text/put`. A desktop version puts save files behind it with `window.orbitSaves`. Never rename a save key.
+- Nothing may be loaded from another site: three.js is in `vendor/three` (r160, the addons used; a new addon must be copied there), the menu font in `fonts/`.
+- The artifact holds 64 MiB in all, at most 256 files a publish; build.py prints the size and stops if there are too many files.
+- After building: `node --check` on game.js, test in headless Chromium, `python3 build.py --artifact`, then republish the artifact with publish_files (every file in `dist-artifact/`, `mode:"replace"`;
+  get its live version with get_artifact; it may be shared, so pass shared_live as it says) and push.
 - When telling the user, say "updated the artifact", not "published".
 
 ## Setup in a fresh workspace
 
-`sh tools/setup.sh` from the repo root: installs three.js for the test server, the glb packers' deps, Playwright's
+`sh tools/setup.sh` from the repo root: installs the glb packers' deps, Playwright's
 Chromium and Blender (`bpy`, at `/tmp/bl/bin/python`), builds, makes the test copy and serves it on :8765.
 
 Each change after that:
 
     python3 build.py && python3 tools/test_build.py && node --check /tmp/m.mjs
     python3 tools/shoot.py /tmp/a.jpg --js "<setup JS>"      # look at it; prints page errors
-    git add -A src index.html models blender tools && git commit -m "..." && git push origin main
+    git add -A src index.html game.js models images sounds fonts vendor blender tools && git commit -m "..." && git push origin main
 
-- `tools/test_build.py` writes `/tmp/t/index.html` with `window.__t` exposing internals (state, fp, avatar, TOON,
+- `tools/test_build.py` writes `/tmp/t` (links to the repo's files, and a game.js) with `window.__t` exposing internals (state, fp, avatar, TOON,
   profile, shot(eye,target,fov) → JPEG dataURL, toonAnim, ...). Add a getter there when a test needs one.
 - `tools/shoot.py` starts a game in third person and renders from in front of the player (`--ang/--dist/--h`) or
   screenshots the page (`--page`). Restart the server (see setup.sh) if you get "connection refused".
@@ -158,7 +163,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   stopped in `arrive`/`debrisLand`), the engine test after feeding and the main-menu take-off. Other sfx are still simple
   oscillator beeps (`tone`/`ctone`/`noise` in 10), except the porthole squeeze in and out of the rocket: `PSND` in 12z, built from
   recorded samples. Recorded sounds: `sounds/*.mp3` (CC0, SFX Kit by Wyzowl, cloned to /home/claude/wyzowl/sfx-kit: 320 WAVs,
-  see its catalogue.md), embedded by build.py as `<script id="snd-NAME">`, played with `sample(name,{at,rate,g,off,dur})`
+  see its catalogue.md), played with `sample(name,{at,rate,g,off,dur})`
 - The engine bird is the user's roadrunner (`models/roadrunner.glb`, blender/roadrunner): `makeEngineBird` (07) plays its rigged
   actions Idle/Run (blender/roadrunner/rig_run.py: feet on the wheel's tread, never through it), mixed by `setLegs(ph,run)`, which also sets
   `wheelW` (the wheel turns at the planted foot's speed); head pitch from `U.head.rotation.x` turns the Head bone after the mixer; the old procedural ostrich is kept as `makeEngineOstrich`. Jukebox (12q2, `models/jukebox.glb`, blender/jukebox): song-select
@@ -302,7 +307,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   purple monsters (`models/monster.glb`, from blender/purple_monster: anims Idle/Walk/Crawl/Sting/Bite/Jump/JumpBite, SkeletonUtils clones,
   modes wander/chase/attack/jump/wall lurkers), treasure 'mzchest' at the antipode. Its body: 13h1 (feet planted like a spider's, health per part: legs, tail, head come off). 13h3: halls with landmarks, monoliths (random buff or debuff), chests in dead ends
 - 13m* Atlantis (story world 'atlantis', R 160, `live`, one island at the north pole, the rest is sea up to 60 m deep; made fresh from a seed, nothing saved but
-  `profile.atlF`/`atlN`). While testing every finished story world is open to fly to (`DEV_WORLDS` in 00; also `DEV_SKILLS`, `DEV_CREDITS`: switch all three off before sharing).
+  `profile.atlF`/`atlN`). While testing every finished story world is open to fly to (`DEV_BUILD` in 00).
   · 13m the sea: `atlRaw/atlCity/atlDepth(d)` (depth of the floor; `atlDir(u,v)`/`atlUV` = metres round the city's middle `ATL_C0`), `atlField` cube of heights shared by JS and the
   planet shader, `atlTop` (the surface seen from below), `atlLook()` (fog, rays, colour under water: uniforms uUw.. of farBlur in 00), `atlWork(ms)` (everything is made
   during the flight there, 7 ms a frame), `atlCull` (city in chunks: full copy near, plain copy far and for shadows), `atlRay(o,dir,len)` (distance to the city's solids).
@@ -451,7 +456,7 @@ Title screen (`.tiNav`) and Esc menu buttons are cartoon space buttons: ink outl
 with a minimal icon (flat fill + one ink outline, no shading or faces: the user wants them cartoonish but minimal). ui_buttons.py writes both
 the title nav markup in `src/page.html` (`TITLE_ICON`) and the data-URI icons (`ICON`, `::before`, Esc menu header and tabs). Their CSS is
 `src/css/z-buttons.css`, generated by `python3 tools/ui_buttons.py` (edit the script, not the CSS). Accent colour per button: `--ac`. The title buttons are drawn at `zoom:.75`; the logo is `.tiLogo` font-size in style.css.
-Font: Fredoka, embedded from `fonts/Fredoka.woff2` by build.py (every `fonts/*.woff2` becomes an @font-face named after the file).
+Fonts: Fredoka (`fonts/Fredoka.woff2`) and Chakra Petch (`fonts/chakra-petch.css`). Any `fonts/*.woff2` not named in a fonts/*.css becomes an @font-face named after the file.
 
 ## Sound effects folder
 
