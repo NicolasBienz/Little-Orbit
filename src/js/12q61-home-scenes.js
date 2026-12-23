@@ -73,7 +73,7 @@ function hsPose(S,dt){const o=hsFrame(objs.items.get(S.key));if(!o)return null;c
   if(S.bed){hsLie(o);const br=.012*Math.sin(t*1.5),B=o.userData.bed,h=i=>bedRest(o,i,br);return{kick:-.04,flut:0,spread:-.05,yaw:.10*Math.sin(t*.3),pit:.16,sy:1+br*.4,an:.5,hands:[h(0),h(1)],pi:.5,el:.8,ab:-.1};}
   if(S.bath){const k=.5+.5*Math.sin(t*.9),b=.010*Math.sin(t*1.7);dvPut(dvX(dvQ(hsD(o,0,1,0),hsD(o,-1,0,0)),-.30),.16,hsL(o,.40,.165+b+(hsAt(o).dy||0),0));const c=(t%9.5)/9.5,sc=dvS(.55,.62,c)*(1-dvS(.88,.95,c));/* every so often he scrubs an arm */
     const rim=i=>hsL(o,.30+(i?.03:-.02),hsAt(o).ry||.655,(i?-1:1)*-(hsAt(o).rz||.36));const hb=[0,1].map(i=>({w:1,p:rim(i),pole:new V3(1,.1,-.4),palm:new V3(-.8,-.6,.1),dir:new V3(.55-1.10*sc,-.75+.80*sc,.45+.55*sc)}));if(sc>.001){hb[1].p.lerp(hsL(o,.16+.05*Math.sin(t*9),.60+.05*Math.sin(t*9+.6),.10),sc);hb[0].p.lerp(hsL(o,.12,.60,.20),sc);if(Math.sin(t*9)>.97&&Math.random()<.5)hsDrops(hsL(o,.14,.60,.12),hsD(o,0,1,0),2,.6,.9,.015);}
-    return{kick:1.22+.05*Math.sin(t*.8),flut:.10*Math.sin(t*1.1),spread:.03,yaw:.35*Math.sin(t*.35)*(1-sc),pit:-.10+.25*sc+(fp.tp?0:-fp.pitch*.2),hands:hb,ub:[.06*sc,0,0],sy:1+b*.6,an:.3};}
+    return{kick:1.30+(hsAt(o).kk||0)+.05*Math.sin(t*.8),flut:.10*Math.sin(t*1.1),spread:hsAt(o).sp??-.10,yaw:.35*Math.sin(t*.35)*(1-sc),pit:-.10+.25*sc+(fp.tp?0:-fp.pitch*.2),hands:hb,ub:[.06*sc,0,0],sy:1+b*.6,an:.3};}
   if(S.wc){dvPut(dvQ(hsD(o,0,1,0),hsD(o,0,0,1)),0,hsL(o,0,HS.wy+(hsAt(o).sy||0),.075));hsPaper(T,1);const pg=(t%7)/7,q=dvS(.90,.94,pg)*(1-dvS(.96,1,pg));if(q>.4&&!HS.pg){HS.pg=1;sample('props-page-turn',{rate:1,g:.35});}else if(q<.1)HS.pg=0;return hsReadPose(o,1,t,q);}
   return null;}
 /* the evening paper */
