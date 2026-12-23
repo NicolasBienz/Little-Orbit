@@ -3,13 +3,13 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from catalogue imp
 from playwright.async_api import async_playwright
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','sound-effects')
 SETUP=r"""(async()=>{document.body.classList.add('quit');SET.vol=SET.vol||80;audio();smpAll();await Promise.all(Object.values(SMP.wait));
- window.__rend=async(steps,dur)=>{const off=new OfflineAudioContext(2,Math.ceil(44100*dur),44100);const sv={a:actx,g:sfxGain};actx=off;sfxGain=off.createGain();sfxGain.connect(off.destination);RENG.n=null;RENG.stopT=null;
+ window.__rend=async(steps,dur)=>{const off=new OfflineAudioContext(2,Math.ceil(44100*dur),44100);const sv={a:actx,g:sfxGain,n:npcGain,f:foeGain,r:rckGain,m:musGain,v:typeof MMU!=='undefined'?MMU.rv:null};actx=off;sfxGain=off.createGain();sfxGain.connect(off.destination);npcGain=foeGain=rckGain=musGain=sfxGain;if(typeof MMU!=='undefined')MMU.rv=null;RENG.n=null;RENG.stopT=null;
    try{for(const[t,c]of steps){if(t<=0)eval(c);else off.suspend(t).then(()=>{try{eval(c);}catch(e){console.error('sfx',c,e);}off.resume();});}
      const b=await off.startRendering();const L=b.getChannelData(0),Rr=b.getChannelData(1),n=b.length;let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(Rr[i]));const k=pk>1e-5?.89/pk:1;
      const buf=new ArrayBuffer(44+n*4),v=new DataView(buf),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,44100,true);v.setUint32(28,44100*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);
      for(let i=0;i<n;i++){v.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]*k))*32767,true);v.setInt16(46+i*4,Math.max(-1,Math.min(1,Rr[i]*k))*32767,true);}
      let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return [btoa(s),pk];}
-   finally{actx=sv.a;sfxGain=sv.g;RENG.n=null;}};
+   finally{actx=sv.a;sfxGain=sv.g;npcGain=sv.n;foeGain=sv.f;rckGain=sv.r;musGain=sv.m;if(typeof MMU!=='undefined')MMU.rv=sv.v;RENG.n=null;}};
  window.__tune=()=>{const st=[];let t=.1;for(const[n,b]of AT_TUNE){const d=b*AT_BEAT;if(n!=null)st.push([t,`whistle(${(783.99*Math.pow(2,n/12)).toFixed(2)},${(d*.92).toFixed(3)},.1)`]);t+=d;}return st;};
  return Object.keys(SMP.buf).length;})()"""
 async def main():

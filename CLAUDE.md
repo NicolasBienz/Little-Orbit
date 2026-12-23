@@ -11,7 +11,8 @@ A Sims-like building game on a tiny spherical planet, in a 1930s rubber-hose car
 - `src/js/*.js` are concatenated, in file-name order, into one `<script type="module">`; they share top-level scope.
 - Sounds live in `sounds/*.mp3` (64 kbps mono; build.py embeds every one). Models live in `models/*.glb`, listed in `models/ORDER`; the build embeds them as base64
   `<script id="model-NAME">` tags that the game reads (`loadModel(name, ...)`, then `MODEL[name]`).
-- Pictures live in `images/*.webp` (playstyle badges `ps_*`, Exploration skill pictures `pk_*`, rendered in `blender/playstyles`); build.py embeds them, `imgUri(name)` (12zs) reads them.
+- Pictures live in `images/*.webp` (playstyle badges `ps_*`, Exploration skill pictures `pk_*`, rendered in `blender/playstyles`; item icons `ic_*`; Diary portraits `dc_*`); build.py embeds them, `imgUri(name)` (12zs) reads them.
+- index.html may be at most 32 MiB (32,768 KB) as one artifact file; build.py prints its size. If it ever gets too big: the artifact can hold several files (64 MiB in all).
 - After building: `node --check` on the extracted module, test in headless Chromium, then republish the artifact
   (get its live version with get_artifact; it may be shared, so pass shared_live as it says) and push to `main`.
 - When telling the user, say "updated the artifact", not "published".
@@ -299,7 +300,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   has it unlocked: `mazeSplit`/`profile.mazeFree`): 200 m,
   cube-sphere cell grid (`mzGrid`, `mzCarve` seeded DFS + loops + rooms), instanced stone walls `MZ.wg` (camera ray list in 05), `mazePen` collision,
   purple monsters (`models/monster.glb`, from blender/purple_monster: anims Idle/Walk/Crawl/Sting/Bite/Jump/JumpBite, SkeletonUtils clones,
-  modes wander/chase/attack/jump/wall lurkers, `ENEMIES` 6 hp), treasure 'mzchest' at the antipode
+  modes wander/chase/attack/jump/wall lurkers), treasure 'mzchest' at the antipode. Its body: 13h1 (feet planted like a spider's, health per part: legs, tail, head come off). 13h3: halls with landmarks, monoliths (random buff or debuff), chests in dead ends
 - 13m* Atlantis (story world 'atlantis', R 160, `live`, one island at the north pole, the rest is sea up to 60 m deep; made fresh from a seed, nothing saved but
   `profile.atlF`/`atlN`). While testing every finished story world is open to fly to (`DEV_WORLDS` in 00; also `DEV_SKILLS`, `DEV_CREDITS`: switch all three off before sharing).
   · 13m the sea: `atlRaw/atlCity/atlDepth(d)` (depth of the floor; `atlDir(u,v)`/`atlUV` = metres round the city's middle `ATL_C0`), `atlField` cube of heights shared by JS and the
@@ -329,6 +330,23 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   · 13n8 the licensed items for your own planets (`BG_ITEMS`, shapes `MGB`, `mgGeo` cache; icons are pictures `images/ic_*`). 13n9 sounds (`bolLoop`, `bolShot`), tunes written as text played on sampled piano/organ
     (`TUNE`, `tunePlay`), fireworks after dark. Sounds come from tools/bolon/sounds.py.
   Test helpers: tools/headless (bolin.sh, bol0.js, ptime.js `BTIME(c)`, own.js `OWN/SHEET/SOUT`, flb.js a real flight, wk.js walks).
+- 13o* Lumbra (story world 'magic', R 110, `live`): night that never ends, until you end it. Only the player's part is saved: `magPro()` = `profile.mag` {st 0 new · 1 go to Ambrosio · 2 the four towers · 3 up the candle · 4 the boss ·
+  5 the four chains (`cut`) · 6 over (`free`), lit[4], spark, met, zar, br (potions brewed), key...}. Site names: villa vela flor tinta hora astro (`MAG_AT`, `MAG_TW` the four towers in order, `MAG_HEX` their colours); `magP(site,x,z)` a direction,
+  `magXZ(site,d)` back, `magOffR(site,d)` metres from its middle, `magH(d)` the ground. Everything is made during the flight there (`magWork(ms)` → 13o7 `magBuild`). Heights in a structure are true metres, sideways it's stretched by (R+y)/R.
+  · 13o the planet, sky (aurora; day once it's free: `MAG.dy`, `MAG.veil` 1 night .. 0), floors and walls; `bkCeil` + the `fpRise` wrapper: a floor over your head stops a jump (Lumbra and Bolon). 13o1 the kit (`K.book/xtal/drips/candle/wick/lant/gwin/firedoor...`,
+    `K.in` things only drawn near). 13o2 the Great Candle (`MCA.at(u)` its path, `MCA.out(y)` how far it swings out round the rim near the top, `MCA.DU` front doors, `MCA.body` the wax). 13o3 the village (`magVilla(COL)` also draws its houses as items).
+  · 13o4/13o5 the towers: moving platforms `magPlat(K,hx,hy,hz,mesh,t=>[x,y,z,a])`, springs `MAG.spring`, `MAG.tow[i]` {p flame, s where you stand, f fire door, y, open(k,t,dt)}, and `MAG.way[i]`: the way up step by step ({p} | {P: platform} | {L: platforms}; `wayP`).
+    Use it: `magWayTick` makes the next steps twinkle, `magCatch` (13og) lets Lila catch you when you fall and put you back on your last step (not if the tower is lit; jump off again at once and she lets you), the climbing bot reads it too.
+    After changing a tower run tools/headless/climb.js on it: `CL.go(i,{secs:220});CL.run(6600)` must end on the last step. 13o5b wild things (`MAG_WILD`), 13o6 air, 13o6b the moon with a nightcap.
+  · 13o8 puppets (`class Pup`: one skinned mesh from a drawing with bones by name; pose = `P.T`, springs, `sw` chains that swing). 13o9 the people (`FOLK`), 13o9b gestures `ACT` and `class MagActor` (go, turn, y, hold), the candle people's day `mechaTick`.
+    13oa enemies (`FOES`, `FK` numbers, `class Foe`), 13ob gathering, Zarza's cauldron and 12 potions (`MPOT`, each a buff and a debuff), 13oc small life.
+  · 13od the Snuffer (`BOS`): `bosStart/bosEnd/bosTick/bosPose`; the bell is thick (×.35), a hand on the floor ×1.6, dizzy (`bosDaze`: enough hits on the hand, or out of breath) ×1.2; his health goes with your finger's skills (`bosPower`) and drops a little each time he beats you.
+  · 13oe the film director: `cinPlay([{T,in,out,cam(k,t)→{e,t,fov},say:[who,what],do,tick,end}],{done,skip})`, `cinCam`, `cinAt(actor,x,y,z)`, `cinSub(who,s,secs)` a line without stopping the game. Holding Space skips: every shot's `do` and `end` still run, so put what must happen there.
+    13of the pop-up book (`magBook(done)`). 13og the story: `MT[id](P)` what each says, `magReach/magUse` (E), `magLight(i)`, `magTop`, `magBossDown`, `magCut(i)`, `magDawn`, `magAfter`, `magCheer` (candle people at their doors on your way up).
+  · 13oh the music is played live from one file of notes (`MNT` table, sounds/lum-notes.mp3): scores `MSC` as text, layers that come in with the towers or the boss's phases; `magMusic(id)`, voices `magVoice(who,secs)`, noises `magSnd(name,{at,far,g})`. All from tools/lumbra/sounds.py.
+  · 13oi things for your own planets (`LU_ITEMS`, `x.lic` mg0..mg3 = that tower lit, mg4 = the story done, mg5 = first potion). 13oj the Diary (portraits `images/dc_*`, made with tools/headless/dcp.js).
+  Test helpers: stin.sh (from the very start, like a new player) with story.js (`ST()`, `SUNTIL(f)`, a log of all that's said), talk.js, climb.js, cway.js (the candle's path as way 4), chain.js, bossbot.js (`BF()`, `BB(secs,{dodge:1})`); menter.sh (straight there, story at the towers); cto.js
+  (`CTO(shot,secs)`), pgs.py (a sheet of page pictures), see.js (`SEE(tower,step,{tp})`), bsee.js, flm.js (a real flight), backm.js (home and back), nh.js + luh.js (the things on New Home), mus.py (a score to wav and its loudness), smoke.js (every world once).
 - 13i the Red Monster, the Maze's boss (`models/redboss.glb` from blender/red_monster, see its README): his hall `st.mzBoss` (set in
   `mazeNew` a quarter of the way round from the landing; `mzCarve` leaves its cells out of the walk, opens it with two doors `MZ.doors`
   ([0] faces the landing, he faces it); walls and pillars `mzWallH` = `BOSS_WALL` 31 m, taller than him; `mazePen(d,rad,y)` checks each
@@ -349,8 +367,8 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   test browser with `--single-process` (the maze plus the boss runs it out of memory otherwise)
 - 13l boss fights: `bossFight()` says who you're fighting; `bossBar` (health bar `#bossBar`: name, segments, trail, your hearts) and the song (`BMUS`, `sounds/music-boss.mp3` + `-end`, `BMUS_LOOP`,
   rendered by `tools/music/boss_rock.py`). War Zone fight state `SP.fight` (`spFightTick`). The song is only decoded on the Maze and the War Zone
-- Skill tree branches round the circle (`SK_ANG`, the user's order): Resource gathering (id mining), Factory, Neon City, Management (id manage), Roleplaying (id
-  cartoon), Magic, War Zone, Exploration (id atlantis). Their build menu tabs keep the short names (`skTab`). Exploration's skills e1..e5 (swim, run, jump, flight
+- Skill tree branches round the circle (`SK_ANG`, the user's order): Resource gathering (id mining), Factory, Management (id manage), Neon City (id city), Roleplaying (id
+  cartoon), Magic, Exploration (id atlantis), War Zone (id warzone); the hoverboard branch sits between Magic and Exploration (`T.between`). Their build menu tabs keep the short names (`skTab`). Exploration's skills e1..e5 (swim, run, jump, flight
   time, one more world to unlock) are read with `skillHas` in 11, 06 and 14. Management (12zs2-management.js, `blender/machines/make_manage.py`): park things and
   businesses that earn (`machine:1`). The note at the bottom explains the points-spent counts under each branch
   (`SKSPEND`, the user's text)
@@ -381,9 +399,15 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   `needNotice()` (how much further enemies notice you: Sparta 18/28 m, Maze 17 m × it), `needSocial()` (.4..1, for the social interactions the user will add), stamina `NEED.st`/`staMax()`
   (35..100 with energy; running `NEED.run`, `needSwing()` per melee swing), E on bed/bathtub/sink (`NEED_USE`, `needUse`; lying and bathing are `fp.sit` with `.bed`/`.bath`), click with food
   held eats, comfort under 25 → `needTrip` every 60-120 s (`tripPose`, 1 s). Hungry (<25): stamina comes back half as fast
+- Newer files whose header comment explains them (read it before touching them): 12w2b pillars, fences, chimneys · 12w3 raising and lowering lot tiles (`lvH`, `LEVEL`; a new height replaces the old) · 12w4 doors (`doorProto`, `state.doors[key]` {type,x,fin,fr,hw,gl,flip,turn},
+  `doorMap`) and 12w5 their list · 12w6 the fences · 12w7 the bathroom · 12s4 armour · 12s5 drinking, bandages, injections · 12s6 the dive in and out of the rocket · 12k3 your head in the window's bubble while flying · 12q61 bed, bath, toilet, washstand acted out ·
+  13d orbits (you too go round the sun; `profile.skyT` = time slept) · 13e2 light in rooms (`RM`; lamps go off by themselves) · 13z the little worlds on the rocket's screen
+- `camSky(focus,cf)` (05): sky, sun and planet uniforms for wherever the camera is; call it when you place the camera yourself (the film director does). `selfNoHead(h)` (11): first person hides his head. Panels that need the mouse: `MOUSE_PANELS` (11).
+  `RM` (light in rooms) and `SEA` (light under water) are the two extra light terms in every lit material (00)
 - toast(s, good, hold): `hold` ms keeps a message up and queues the ones after it. Worlds with no `live` can't be unlocked
 - Playing headless like a player: /tmp/tests/vclock.js (virtual clock), plock.js (pointer lock), pt.js (RUNQ/GO/TAP/CLICK), bot*.js; call FLUSH in long runs or the browser runs out of memory
-- Volumes: `SET.vol` (masterGain), `SET.music` (`musGain`: menu waltz, jukebox, boss song), `SET.sfx` (`sfxGain`), `setVols()` (10)
+- Volumes: `SET.vol` (masterGain), `SET.music` (`musGain`), `SET.sfx` (`sfxGain`), `SET.npc` (`npcGain`: creatures and people), `SET.foe` (`foeGain`: enemies), `SET.rck` (`rckGain`: the rocket's engine), `setVols()` (10).
+  A sound goes to a bus with `busIn('npc'|'foe'|'rck', fn)`; tone, noise and sample play on whichever is set (`AUB`)
 - 13j playstyles (nine: `PLAYSTYLES` in 12zs), the first Play's cockpit scene: on Play with fewer than two `profile.styles` (`psNeed`), `playFromTitle`
   (wrapped) runs `psCockStart` before the landing or the first crash: the camera flies in through the porthole (the rocket
   turns so it faces you), the hull hides and the cabin and screen mount as when you climb in (07; `mountCabin(mdl,{fixed})`

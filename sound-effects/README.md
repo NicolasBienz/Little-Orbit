@@ -141,3 +141,74 @@ To make these again after the sounds change: see *Sound effects folder* in CLAUD
 | marmot-yodel-1.mp3, -2, -3 | The marmot yodels (a real voice, re-sung) |
 | boss-fight-song.mp3 | A boss fight starts (Maze, War Zone); loops until it ends |
 | boss-fight-song-ending.mp3 | You beat the boss |
+
+## 11 · Bolon
+
+| File | When it plays |
+|---|---|
+| [`frying.mp3`](11-bolon/frying.mp3) 🎙 | Food frying in the pan. |
+| [`laugh-1.mp3`](11-bolon/laugh-1.mp3) 🎙 | Visitors laughing in the theme park. |
+| [`laugh-2.mp3`](11-bolon/laugh-2.mp3) 🎙 | Visitors laughing in the theme park. |
+| [`cheer.mp3`](11-bolon/cheer.mp3) 🎙 | The visitors cheer. |
+| [`bus-engine.mp3`](11-bolon/bus-engine.mp3) 🎙 | The chiva bus that brings the visitors. |
+| [`bus-horn.mp3`](11-bolon/bus-horn.mp3) 🎙 | The chiva honks as it arrives. |
+| [`squawk.mp3`](11-bolon/squawk.mp3) 🎙 | A bird in the zoo. |
+| [`llama.mp3`](11-bolon/llama.mp3) 🎙 | The llama in the zoo. |
+| [`monkey.mp3`](11-bolon/monkey.mp3) 🎙 | The monkeys in the zoo. |
+| [`firework.mp3`](11-bolon/firework.mp3) 🎙 | A firework over the park after dark. |
+
+## 12 · Lumbra, the magic world
+
+| File | When it plays |
+|---|---|
+| [`page-turn.mp3`](12-lumbra/page-turn.mp3) 🎙 | A page of the pop-up book turns. |
+| [`book-opens.mp3`](12-lumbra/book-opens.mp3) 🎙 | The pop-up book opens. |
+| [`wings.mp3`](12-lumbra/wings.mp3) 🎙 | Lila flutters up to you. |
+| [`strike.mp3`](12-lumbra/strike.mp3) 🎙 | You strike the spark at a tower's brass door. |
+| [`flame-catches.mp3`](12-lumbra/flame-catches.mp3) 🎙 | A tower's flame catches. |
+| [`light-runs.mp3`](12-lumbra/light-runs.mp3) 🎙 | The light runs from the tower to the Great Candle. |
+| [`chain.mp3`](12-lumbra/chain.mp3) 🎙 | A chain of light snaps into place. |
+| [`candle-people-cheer.mp3`](12-lumbra/candle-people-cheer.mp3) 🎙 | The candle people cheer. |
+| [`flame-goes-out.mp3`](12-lumbra/flame-goes-out.mp3) 🎙 | A little flame goes out. |
+| [`the-spark.mp3`](12-lumbra/the-spark.mp3) 🎙 | You get the Lamplighter's Spark. |
+| [`star-shot.mp3`](12-lumbra/star-shot.mp3) 🎙 | Your finger shoots starlight. |
+| [`star-hits.mp3`](12-lumbra/star-hits.mp3) 🎙 | A shot hits an enemy. |
+| [`brew.mp3`](12-lumbra/brew.mp3) 🎙 | Zarza's cauldron: a potion is done. |
+| [`drink.mp3`](12-lumbra/drink.mp3) 🎙 | You drink a potion. |
+| [`frog.mp3`](12-lumbra/frog.mp3) 🎙 | The frog potion makes you hop. |
+| [`toadstool.mp3`](12-lumbra/toadstool.mp3) 🎙 | A pink toadstool throws you up. |
+| [`cuckoo.mp3`](12-lumbra/cuckoo.mp3) 🎙 | The cuckoo in the Clock. |
+| [`gong.mp3`](12-lumbra/gong.mp3) 🎙 | The Snuffer's bell strikes the floor. |
+| [`slam.mp3`](12-lumbra/slam.mp3) 🎙 | His hand comes down. |
+| [`sweep.mp3`](12-lumbra/sweep.mp3) 🎙 | His arm is about to sweep across the floor. |
+| [`breath.mp3`](12-lumbra/breath.mp3) 🎙 | He breathes in, then blows. |
+| [`bell-hit.mp3`](12-lumbra/bell-hit.mp3) 🎙 | You hit his bell. |
+| [`hat-off.mp3`](12-lumbra/hat-off.mp3) 🎙 | His bell tips back. |
+| [`pinch-out.mp3`](12-lumbra/pinch-out.mp3) 🎙 | You pinch out a chain of light. |
+| [`sunrise.mp3`](12-lumbra/sunrise.mp3) 🎙 | The star goes up and the sun rises. |
+| [`yawn.mp3`](12-lumbra/yawn.mp3) 🎙 | Somebody yawns. |
+| [`wish.mp3`](12-lumbra/wish.mp3) 🎙 | You make a wish at the well. |
+| [`enemy-sootling.mp3`](12-lumbra/enemy-sootling.mp3) 🎙 | Sootling: sees you, winds up, strikes, is hit, is beaten. |
+| [`enemy-moon-moth.mp3`](12-lumbra/enemy-moon-moth.mp3) 🎙 | Moon moth: sees you, winds up, strikes, is hit, is beaten. |
+| [`enemy-biting-book.mp3`](12-lumbra/enemy-biting-book.mp3) 🎙 | Biting book: sees you, winds up, strikes, is hit, is beaten. |
+| [`enemy-don-nadie.mp3`](12-lumbra/enemy-don-nadie.mp3) 🎙 | Don nadie: sees you, winds up, strikes, is hit, is beaten. |
+| [`enemy-gargoyle.mp3`](12-lumbra/enemy-gargoyle.mp3) 🎙 | Gargoyle: sees you, winds up, strikes, is hit, is beaten. |
+| [`enemy-ceron.mp3`](12-lumbra/enemy-ceron.mp3) 🎙 | Ceron: sees you, winds up, strikes, is hit, is beaten. |
+| [`voice-lila.mp3`](12-lumbra/voice-lila.mp3) 🎙 | Lila talks. |
+| [`voice-ambrosio.mp3`](12-lumbra/voice-ambrosio.mp3) 🎙 | Ambrosio talks. |
+| [`voice-zarza.mp3`](12-lumbra/voice-zarza.mp3) 🎙 | Madame Zarza talks. |
+| [`voice-musgo.mp3`](12-lumbra/voice-musgo.mp3) 🎙 | Musgo the snail talks. |
+| [`voice-tinta.mp3`](12-lumbra/voice-tinta.mp3) 🎙 | Doña Tinta, who whispers talks. |
+| [`voice-pendulo.mp3`](12-lumbra/voice-pendulo.mp3) 🎙 | Don Péndulo talks. |
+| [`voice-cometa.mp3`](12-lumbra/voice-cometa.mp3) 🎙 | Abuelo Cometa talks. |
+| [`voice-snuffer.mp3`](12-lumbra/voice-snuffer.mp3) 🎙 | The Snuffer talks. |
+| [`voice-candle-people.mp3`](12-lumbra/voice-candle-people.mp3) 🎙 | One of the candle people talks. |
+| [`voice-the-star.mp3`](12-lumbra/voice-the-star.mp3) 🎙 | The star talks. |
+| [`music-book.mp3`](12-lumbra/music-book.mp3) 🎙 | Music: the pop-up book opens the story. |
+| [`music-book2.mp3`](12-lumbra/music-book2.mp3) 🎙 | Music: the book: then he came. |
+| [`music-night.mp3`](12-lumbra/music-night.mp3) 🎙 | Music: lumbra by night, all four layers (each tower you light adds one). |
+| [`music-day.mp3`](12-lumbra/music-day.mp3) 🎙 | Music: lumbra by day, after the story. |
+| [`music-dread.mp3`](12-lumbra/music-dread.mp3) 🎙 | Music: he comes up over the edge of the candle. |
+| [`music-boss.mp3`](12-lumbra/music-boss.mp3) 🎙 | Music: the fight with the Snuffer. |
+| [`music-truth.mp3`](12-lumbra/music-truth.mp3) 🎙 | Music: the truth, and the four chains. |
+| [`music-dawn.mp3`](12-lumbra/music-dawn.mp3) 🎙 | Music: the first morning in a hundred years. |
