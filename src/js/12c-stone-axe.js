@@ -36,11 +36,12 @@ function toolInk(root){const ms=[];root.traverse(o=>{if(o.isMesh&&!o.userData.in
   for(const m of ms){const ps=new V3().setFromMatrixScale(m.matrixWorld).x/rs,mt=TOOL_INK.clone();mt.uniforms.uW.value=TOOL_INK_W/ps;
     const g=new THREE.BufferGeometry();g.setAttribute('position',m.geometry.attributes.position);if(m.geometry.index)g.setIndex(m.geometry.index);smoothSeamNormals(g);inkThin(g,TOOL_INK_W/ps);
     const k=new THREE.Mesh(g,mt);k.userData.ink=1;k.userData.inkW=TOOL_INK_W/ps;k.frustumCulled=false;k.castShadow=false;m.add(k);}}
-/* thinner ink where the part itself is thin (`iw` 0..1 per point): at full width the pickaxe's tip was a blob of it. How thick a part is: measured in slices along its length */
-function inkThin(g,w){const P=g.attributes.position,b=new THREE.Box3().setFromBufferAttribute(P),s=b.getSize(new V3()),a=s.x>s.y?(s.x>s.z?0:2):s.y>s.z?1:2,N=28,L=s.getComponent(a)||1,lo=b.min.getComponent(a),v=new V3(),B=[...Array(N+1)].map(()=>new THREE.Box3()),W=new Float32Array(P.count);
-  const at=i=>(v.fromBufferAttribute(P,i).getComponent(a)-lo)/L*N;for(let i=0;i<P.count;i++){const q=at(i),k=Math.floor(q);B[k].expandByPoint(v);if(k<N)B[k+1].expandByPoint(v);}
+/* thinner ink where the part itself is thin (`iw` 0..1 per point): at full width the pickaxe's tip was a blob of it. How thick a part is: measured in slices along its length, or
+   (whole: handle and head in one skin, 13zx-tools) across the head, from .05 out */
+function inkThin(g,w,whole){const P=g.attributes.position,b=new THREE.Box3().setFromBufferAttribute(P),s=b.getSize(new V3()),a=whole?0:s.x>s.y?(s.x>s.z?0:2):s.y>s.z?1:2,N=28,L=s.getComponent(a)||1,lo=b.min.getComponent(a),v=new V3(),B=[...Array(N+1)].map(()=>new THREE.Box3()),W=new Float32Array(P.count);
+  const at=i=>Math.max(0,Math.min(N,(v.fromBufferAttribute(P,i).getComponent(a)-lo)/L*N));for(let i=0;i<P.count;i++){const q=at(i),k=Math.floor(q);B[k].expandByPoint(v);if(k<N)B[k+1].expandByPoint(v);}
   const R=B.map(q=>{if(q.isEmpty())return 1;q.getSize(v);return Math.max(.3,Math.min(1,(v.x+v.y+v.z-v.getComponent(a))/(9*w)));});
-  for(let i=0;i<P.count;i++){const q=at(i),k=Math.min(N-1,Math.floor(q));W[i]=R[k]+(R[k+1]-R[k])*(q-k);}g.setAttribute('iw',new THREE.BufferAttribute(W,1));}
+  for(let i=0;i<P.count;i++){const q=at(i),k=Math.min(N-1,Math.floor(q)),r=R[k]+(R[k+1]-R[k])*(q-k);W[i]=whole&&Math.abs(v.x)<.05?1:r;}g.setAttribute('iw',new THREE.BufferAttribute(W,1));}
 const TO={rt:null,mA:new THREE.MeshBasicMaterial({color:0xff0000}),mH:new THREE.MeshBasicMaterial({color:0x00ff00}),mS:new THREE.MeshBasicMaterial({color:0xff0000,side:THREE.DoubleSide}),sz:new THREE.Vector2(),cc:new THREE.Color(),
   cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),scene:new THREE.Scene(),mat:new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
   uniforms:{tM:{value:null},px:{value:new THREE.Vector2()},r:{value:3}},
@@ -50,7 +51,7 @@ const TO={rt:null,mA:new THREE.MeshBasicMaterial({color:0xff0000}),mH:new THREE.
       for(int i=0;i<24;i++){float a=float(i)*.2618;vec2 o=vec2(cos(a),sin(a))*px;h=max(h,texture2D(tM,vUv+o*r).r);h=max(h,texture2D(tM,vUv+o*r*.6).r);h=max(h,texture2D(tM,vUv+o*r*.3).r);}
       if(h<.05)discard;gl_FragColor=vec4(.07,.05,.04,smoothstep(.05,.6,h));}`})};
 TO.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),TO.mat));
-function toolOutlinePass(){const g=typeof AXE!=='undefined'&&AXE.vm&&AXE.vm.visible?AXE.vm:typeof PICK!=='undefined'&&PICK.vm&&PICK.vm.visible?PICK.vm:null;if(!g)return;
+function toolOutlinePass(){const g=typeof AXE!=='undefined'&&AXE.vm&&AXE.vm.visible?AXE.vm:typeof PICK!=='undefined'&&PICK.vm&&PICK.vm.visible?PICK.vm:tkVMShown();if(!g)return;
   renderer.getDrawingBufferSize(TO.sz);if(!TO.rt||TO.rt.width!==TO.sz.x||TO.rt.height!==TO.sz.y){if(TO.rt)TO.rt.dispose();TO.rt=new THREE.WebGLRenderTarget(TO.sz.x,TO.sz.y);}
   /* the mask: the tool red, the gloves and arms green, drawn in the same order as the view (gloves on top of the tool) */
   const ca=renderer.getClearAlpha();renderer.getClearColor(TO.cc);const ac=renderer.autoClear;renderer.autoClear=false;
@@ -126,9 +127,9 @@ const BEND_GLSL=`uniform float uB;uniform mat4 uBM,uBI;vec3 toolBent(vec3 p){vec
 `;
 function toolBend(root,B={value:0}){const inv=new THREE.Matrix4();root.updateWorldMatrix(true,true);inv.copy(root.matrixWorld).invert();const ms=[];root.traverse(o=>{if(o.isMesh&&!o.userData.fpHand)ms.push(o);});
   for(const o of ms){const M=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld),U={uB:B,uBM:{value:M},uBI:{value:M.clone().invert()}};
-    if(o.userData.ink){o.material=TOOL_INK_B.clone();Object.assign(o.material.uniforms,U);o.material.uniforms.uW.value=o.userData.inkW;continue;}
-    const put=m=>{m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=BEND_GLSL+sh.vertexShader.replace('#include <project_vertex>','transformed=toolBent(transformed);\n#include <project_vertex>');};m.customProgramCacheKey=()=>'toolbend';return m;};
-    o.material=put(o.material.clone());o.userData.maskM=put(TO.mA.clone());}
+    if(o.userData.ink){const w=o.userData.inkW||o.material.uniforms.uW.value;if(!o.geometry.attributes.iw)inkThin(o.geometry,w,true);o.material=TOOL_INK_B.clone();Object.assign(o.material.uniforms,U);o.material.uniforms.uW.value=w;continue;}
+    const put=m0=>{const m=m0.clone(),f=m0.onBeforeCompile,key=m0.customProgramCacheKey();/* what the material already does to its shader stays (13zx-tools) */m.onBeforeCompile=(sh,r)=>{f.call(m,sh,r);Object.assign(sh.uniforms,U);sh.vertexShader=BEND_GLSL+sh.vertexShader.replace('#include <project_vertex>','transformed=toolBent(transformed);\n#include <project_vertex>');};m.customProgramCacheKey=()=>'toolbend'+key;return m;};
+    o.material=put(o.material);o.userData.maskM=put(TO.mA);}
   return B;}
 const TOOL_INK_B=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.0055},uB:{value:0},uBM:{value:null},uBI:{value:null}},
   vertexShader:BEND_GLSL+`attribute float iw;uniform float uW;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(toolBent(position+normalize(normal)*uW*iw),1.);}`,fragmentShader:`void main(){gl_FragColor=vec4(.02,.015,.012,1.);}`});
@@ -321,12 +322,12 @@ function fellStep(F,dt){const T1=1.25,k=Math.min(1,F.t/T1),a=1.5*k*k*k+(F.t>T1?M
   if(F.t>T1+.45){const s=Math.max(0,1-(F.t-T1-.45)/.35);F.piv.scale.setScalar(Math.max(.001,s));if(s<=0)F.done=true;}}
 
 /* ---------- crafting: haft, then the stone seated in the split, then the rope really wraps on, cinches, and the axe lands ---------- */
-function craftAxe(done,kind='axe'){const NAME=kind==='pickaxe'?'Pickaxe':'Axe';
+function craftAxe(done,kind='axe'){const NAME=kind[0].toUpperCase()+kind.slice(1);
   const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xe6eeff,0x4a3a2a,1.25));
   const key=new THREE.DirectionalLight(0xfff1dc,2.8);key.position.set(1.5,2.5,3);sc.add(key);const rim=new THREE.DirectionalLight(0xbfd4ff,1.4);rim.position.set(-2,1.5,-2.5);sc.add(rim);
   const cm=new THREE.PerspectiveCamera(32,360/270,.02,20);
-  const holder=new THREE.Group();sc.add(holder);const a=kind==='pickaxe'?axeClone(true,PICK.tpl):axeClone(true);holder.add(a);
-  const stone=a.userData.stone,s0=a.userData.stone0,rope=a.userData.rope,piv=a.userData.piv,ropeM=rope.material;
+  const holder=new THREE.Group();sc.add(holder);const a=axeClone(true,tkCraft(kind));holder.add(a);
+  const stone=a.userData.stone,s0=a.userData.stone0,rope=a.userData.rope,piv=a.userData.piv,ropeM=tkRopeM();
   const idx=rope.geometry.index,SEG=48,nSeg=Math.floor(idx.count/SEG),P=rope.geometry.attributes.position;
   rope.geometry.setDrawRange(0,0);stone.visible=false;
   /* the free end of the rope, feeding onto the wrap from off to the side */
@@ -345,7 +346,7 @@ function craftAxe(done,kind='axe'){const NAME=kind==='pickaxe'?'Pickaxe':'Axe';
     if(t>=T.stone[0]){stone.visible=true;const k=Math.min(1,(t-T.stone[0])/(T.stone[1]-T.stone[0])),e=easeOut(k);
       stone.position.copy(s0).add(_v7.set(.012+.33*(1-e),.05*(1-e),.22*(1-e)*(1-e)));stone.rotation.set(0,(1-e)*2.4,(1-e)*.8);
       if(k>=1&&!clack){clack=1;tone(900,500,.06,'square',.06);noise(.05,2500,1,.2,'highpass');}
-      if(t<T.stone[1])msg('Seating the stone in the split…');}
+      if(t<T.stone[1])msg('Seating the stone…');}
     /* 3. the rope wraps on, loose at first */
     const kw=Math.max(0,Math.min(1,(t-T.wrap[0])/(T.wrap[1]-T.wrap[0]))),ew=kw<.08?kw*kw/.16:kw>.92?1-(1-kw)*(1-kw)/.16:kw;
     const loose=t<T.cinch[0]?1.13:1;
@@ -365,7 +366,7 @@ function craftAxe(done,kind='axe'){const NAME=kind==='pickaxe'?'Pickaxe':'Axe';
       holder.quaternion.slerpQuaternions(qFlat,qHero,ease(Math.min(1,k*1.4)));
       const drop=k<.62?-.12*Math.sin(k/.62*Math.PI)*.6:0,bounce=k>=.62?-.03*Math.exp(-(k-.62)*14)*Math.abs(Math.sin((k-.62)*28)):0;
       const kh=ease(Math.min(1,k*1.4));holder.position.set(-.17+.03*kh,-.12*kh+drop+bounce,0);
-      if(k>=.62&&!landed){landed=1;tone(110,55,.25,'sine',.35);noise(.12,600,1,.25,'lowpass');sfx('craft');msg(NAME+' crafted!');}}
+      if(k>=.62&&!landed){landed=1;tone(110,55,.25,'sine',.35);noise(.12,600,1,.25,'lowpass');sfx('craft');msg(NAME+' crafted!');tkCraftLand(a,kind);}}
     const kf=t<T.fin[0]?0:ease(Math.min(1,(t-T.fin[0])/.8)),A0=_v6.lerpVectors(camFar[0],camFin[0],kf),L0=_v8.lerpVectors(camFar[1],camFin[1],kf);
     cm.position.lerpVectors(A0,camNear[0],cf);cm.lookAt(_v7.lerpVectors(L0,camNear[1],cf));
     craftR.render(sc,cm);

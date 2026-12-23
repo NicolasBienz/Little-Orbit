@@ -108,8 +108,8 @@ function diaryPic(s,e){const photo=s==='p'&&!!diaryData().p[e.id],k=s+':'+e.id+(
       else if(e.draw==='slim'||e.draw==='newsie'){const im=flatTex(e.draw).image;cv=diaryCanvas(x=>{const k2=236/im.height;x.drawImage(im,128-im.width*k2/2,10,im.width*k2,im.height*k2);});}
       else if(e.draw==='pip')cv=diaryCanvas(x=>{x.font='170px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(FRIEND.emoji,128,140);});}
     else if(s==='r'){const m=MODEL['rocket_'+e.id];if(m)make=()=>diaryShot(m,{yaw:.6,pitch:.12});}
-    else{const src={axe:AXE.tpl,pickaxe:PICK.tpl,hammer:toolVM.hammer,hoe:toolVM.hoe,spear:typeof spearVM!=='undefined'?spearVM:null}[e.id];
-      if(src)make=()=>diaryShot(src,{yaw:.9,roll:-.75,pitch:.05});
+    else{const src=tkDiary(e.id);
+      if(src)make=()=>diaryShot(src,src.userData.dv||{yaw:.9,roll:-.75,pitch:.05});
       else cv=diaryCanvas(x=>{/* a coil of rope */x.strokeStyle='#a07a3e';x.lineWidth=14;for(let i=0;i<4;i++){x.beginPath();x.ellipse(128,150-i*16,84-i*6,40-i*3,0,0,7);x.stroke();}x.strokeStyle='#5a3f1c';x.lineWidth=3;for(let i=0;i<4;i++){x.beginPath();x.ellipse(128,150-i*16,84-i*6,40-i*3,0,0,7);x.stroke();}});}
   }catch(err){console.warn('diary picture',k,err);}
   if(make){diaryQueue(k,make);return{k,url:DIARY_BLANK,dark:DIARY_BLANK,pending:1};}

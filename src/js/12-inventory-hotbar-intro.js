@@ -125,8 +125,7 @@ let craftR=null;
 function playCraft(kind,done){
   $('craft').hidden=false;$('craftT').textContent='';
   if(!craftR){try{craftR=new THREE.WebGLRenderer({canvas:$('craftCv'),antialias:true,alpha:true});craftR.setPixelRatio(Math.min(devicePixelRatio,2));craftR.setSize(360,270,false);}catch(e){$('craft').hidden=true;return done();}}
-  if(kind==='axe'&&AXE.tpl)return craftAxe(done);
-  if(kind==='pickaxe'&&PICK.tpl)return craftAxe(done,'pickaxe');
+  if(tkCraft(kind))return craftAxe(done,kind);   /* every tool: 13zx-tools6. What's below is no longer used */
   const sc=new THREE.Scene();sc.add(new THREE.AmbientLight(0xffffff,1.3));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(2,3,4);sc.add(dl);
   const cm=new THREE.PerspectiveCamera(35,360/270,.1,50);cm.position.set(0,.2,4.2);cm.lookAt(0,.2,0);
   const tool=new THREE.Group();sc.add(tool);

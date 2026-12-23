@@ -22,3 +22,6 @@ Made by `tools/lumbra/sounds.py`:
 
 ## The farm animals (an-*)
 Made by `tools/farm/sounds.py` from ESC-50 clips whose originals on freesound.org are CC0 (its header lists clip, title and author): 3-163727-A, 5-202795-A, 1-202111-A (cows and bulls), 4-232495-A (a hen, made into a gobble and a peep), 5-195518-A (a bluebottle, for the bees).
+
+## Cooking (ck-*)
+Made by `tools/kitchen/sounds.py` (its header lists every source, all CC0): ESC-50 clips, the SFX Kit, and VSCO 2 brass for `ck-tada`.
