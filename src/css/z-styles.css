@@ -1,5 +1,5 @@
 /* things that come in styles (12w8b): the panel while one is in your hand, and the same rows in the menu of one that stands */
-#styPan{position:absolute;left:8px;top:62px;width:290px;box-sizing:border-box;padding:11px 12px 12px;border-radius:16px;background:rgba(20,16,34,.86);border:2px solid #0c0914;box-shadow:0 0 0 1px rgba(190,160,255,.45) inset,3px 5px 0 rgba(8,5,16,.55);color:#fff;z-index:6;display:none;font-size:13px;max-height:calc(100vh - 300px);min-height:150px;overflow-y:auto;scrollbar-width:thin}
+#styPan{position:absolute;left:8px;top:62px;width:290px;box-sizing:border-box;padding:11px 12px 12px;border-radius:16px;background:rgba(20,16,34,.86);border:2px solid #0c0914;box-shadow:0 0 0 1px rgba(190,160,255,.45) inset,3px 5px 0 rgba(8,5,16,.55);color:#fff;z-index:6;display:none;font-size:13px;max-height:calc(100vh - 334px);min-height:150px;overflow-y:auto;scrollbar-width:thin}
 #styPan.on{display:block}
 #styPan header{margin-bottom:6px;font-size:17px}
 #pop:has(#popS:not([hidden])){width:322px;max-width:calc(100vw - 16px);box-sizing:border-box;max-height:calc(100vh - 120px);overflow:auto;scrollbar-width:thin}
@@ -25,4 +25,4 @@
 :is(#styPan,#popS) .dop button:hover{background:rgba(150,110,255,.25)}
 :is(#styPan,#popS) .dop button.on{border-color:#7ff6ff;box-shadow:0 0 0 1px #7ff6ff inset;background:rgba(127,246,255,.13)}
 :is(#styPan,#popS) button:focus-visible{outline:2px solid #ffd66b;outline-offset:1px}
-@media (max-height:620px){#styPan{max-height:calc(100vh - 220px)}}
+@media (max-height:620px){#styPan{max-height:calc(100vh - 330px)}}
