@@ -9,7 +9,7 @@
 var PXK={};
 {let H=WALL_H;/* the button's picture shows a short one (pil), so that you can see its head and foot */
 const cut=g=>{if(g)for(const c of[...g.children]){if(!c.isMesh){cut(c);continue;}const b=new THREE.Box3().setFromObject(c);if(b.max.y>H+.02&&b.min.y+b.max.y>H*2-.06)g.remove(c);}};
-const pil=(id,o)=>styled(id,{...o,key:()=>STY.shot?'shot':'',styles:o.styles.map(st=>({...st,build(...a){H=STY.shot?1.5:WALL_H;try{st.build.apply(st,a);if(STY.shot)[a[0].F,a[0].fine].forEach(cut);}finally{H=WALL_H;}}}))});
+const pil=(id,o)=>styled(id,{...o,key:()=>STY.shot?'shot':'',styles:o.styles.map(st=>({...st,build(...a){H=STY.shot?1.5:WALL_H;try{st.build.apply(st,a);if(STY.shot)for(const g of[a[0].F,a[0].fine])if(g){g.updateMatrixWorld(true);cut(g);}}finally{H=WALL_H;}}}))});
 const PI=Math.PI,TAU=PI*2,{V,ell,rr,swp,rod,ball,curl,leafG,pol}=SHP,both=f=>{f(1);f(-1);},four=f=>{for(let k=0;k<4;k++)f(k*PI/2,k);},lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
 const lo=PXK.lo=(R,o={})=>{const n=R[0][1].length,m=R.length,cr=o.cr??.7,P=R.map(([y,p])=>p.map(q=>q.length>2?V(q[0],q[2],q[1]):V(q[0],y,q[1]))),F=[],p=[],nn=[],uv=[],I=[];let cx=0,cz=0;for(const r of P)for(const q of r){cx+=q.x;cz+=q.z;}cx/=n*m;cz/=n*m;
   /* which way is out: by the area of the middle ring */const M=P[m>>1];let A=0;for(let i=0;i<n;i++){const a=M[i],b=M[(i+1)%n];A+=a.x*b.z-b.x*a.z;}const up=R[m-1][0]>=R[0][0]?1:-1,s=(A>0?1:-1)*up*(o.flip?-1:1);
