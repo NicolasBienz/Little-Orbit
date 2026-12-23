@@ -264,7 +264,7 @@ function updateHover(){
     return;
   }
   marker.visible=false;
-  if(tool==='roof'){roofHover(P);return;}
+  if(tool==='roof'){roofHover(P);return;}if(tool==='level'){lvHover(P);return;}
   if(tool==='floor'){
     const fs=floorStyle,sfx_='',fl=FLOOR_BY[fs];
     if(drag?.type==='floor'){if(!P||P.lot!==drag.lot)return;drag.ci=cl(Math.floor(P.gi),0,P.F.w-1);drag.cj=cl(Math.floor(P.gj),0,P.F.h-1);
@@ -321,7 +321,7 @@ function del(kind,key){
   if(kind==='windows'){const d=state.windows?.[key];if(!d)return;changed();stash(d.type);delete state.windows[key];wallRedraw(key);commit();renderTray();return;}
   if(kind==='doors'){const d=state.doors[key];if(!d)return;changed();if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[key];wallRedraw(key);commit();renderTray();return;}
   const rec=state[kind][key];if(!rec)return;changed();
-  if(rec.bp)bpRefund(rec.bp);else if(kind==='items'&&ITEM_BY[rec.type]?.roof){}else if(kind==='items'){stash(rec.type);state.credits+=sofaExtra(rec);}else state.credits+=priceOf(kind,rec);
+  if(rec.bp)bpRefund(rec.bp);else if(kind==='items'&&(ITEM_BY[rec.type]?.roof||ITEM_BY[rec.type]?.nostash)){}else if(kind==='items'){stash(rec.type);state.credits+=sofaExtra(rec);}else state.credits+=priceOf(kind,rec);
   if(kind==='items'&&SOFA.sel===key)sofaDeselect();
   if(kind==='walls'&&state.doors[key]){const d=state.doors[key];if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[key];}
   if(kind==='walls'&&state.windows?.[key]){stash(state.windows[key].type);delete state.windows[key];}
@@ -412,6 +412,7 @@ function finishDrag(){
     const all=wallPath(d).filter(w=>!wallRec(w)),path=all.filter(supported);
     if(all.length>path.length)toast('Upper walls need a wall or floor on the level below');
     if(path.length){begin();changed();for(const w of path){const n={...w,style:wallStyle};n.bp=bpNew('walls',n);state.walls[wk(w.lot,w.i,w.j,w.d,w.l)]=n;}const roofed=autoRoof([...new Set(path.map(w=>w.lot))],path[0].l||0);rebuild();toast(`${path.length} wall${path.length>1?'s':''} built`+(roofed?` · room closed: ${roofed} floor tile${roofed>1?'s':''} added on top`:''),true);}
+  }else if(d.type==='level'){lvApply(d);hoverKey='~';
   }else if(d.type==='roof'){const h=hover?.rec;if(h){if(hover.bad)toast('You can only build on your own lot');else roofBuild(h);}hoverKey='~';
   }else if(d.type==='floor'){
     const st_=d.ceil?ceilStyle:floorStyle,sx_=d.ceil?'|c':'';const[a,b,c,e]=rect(d),list=[];for(let i=a;i<=c;i++)for(let j=b;j<=e;j++){const key=fk(d.lot,i,j,lvl)+sx_;if(state.floors[key]?.style!==st_)list.push([key,i,j]);}
@@ -554,6 +555,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
   else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it in the world: walk up to it and click it. It can't be sold or stored. Drag it to move it.</p>`;}
   else if(rec.type==='rkpark'){$('popB').innerHTML=rkparkPop(sel,rec);rkparkPopWire(sel,rec);}
+  else if(rec.type==='steps'){$('popB').innerHTML='<button data-st="mat">Stone or wood</button><button data-st="rm" class="warnb">Remove steps</button>';$('popB').onclick=e=>{const b=e.target.closest('[data-st]');if(!b||state.items[sel.key]!==rec)return;begin();if(b.dataset.st==='rm'){del('items',sel.key);closePop();commit();}else{changed();rec.mat=rec.mat==='wood'?'stone':'wood';removeObj('items',sel.key);addObj('items',sel.key,rec);commit();}};}
   else if(rec.type==='roof'){$('popB').innerHTML=roofPop(rec);roofWire(sel,rec);}
   else{const SO=SIZE_OPT[rec.type];$('popB').innerHTML=`${SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&rec.type==='statue'?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:''}`;}
   /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
@@ -566,7 +568,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
     sl.onchange=()=>{changed();commit();};}
   /* Sims style: storage and sell are little icons floating over the thing (objIconsTick keeps them there); the menu itself
      only opens when there's something else in it (colours, a size slider, a note) */
-  const plain=sel.kind!=='lots'&&!rec.bp&&rec.type!=='wreck'&&rec.type!=='roof';objIcons(plain?sel:null,def,rec);
+  const plain=sel.kind!=='lots'&&!rec.bp&&rec.type!=='wreck'&&rec.type!=='roof'&&rec.type!=='steps';objIcons(plain?sel:null,def,rec);
   if(plain&&$('popC').hidden&&!$('popB').innerHTML.trim()){$('pop').hidden=true;return;}
   const p=$('pop');p.hidden=false;if(sel.kind==='lots'||(sel.kind==='items'&&(def.stretch||def.roof))){x=-2;y=98;}/* lot and sofa menus sit in the corner so they never hide the arrows *//* lot menu sits in the corner so it never hides the arrows */
   p.style.left=Math.max(8,Math.min(x+14,innerWidth-p.offsetWidth-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';

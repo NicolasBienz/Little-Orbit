@@ -14,8 +14,8 @@ const BROOMS={
   cartoon:[['inkoffice','Inkwell office',['ndesk','nchair','nfiling','ncoat']],['inkstreet','Inkwell street',['nlamp','nhydrant','nbench','nplant','ntree','nstairs']]],
   mining:[],factory:[],magic:[]};
 const BEMPTY={mining:'Nothing to build for mining yet.',factory:'Nothing to build for factories yet.',magic:'Nothing magical to build yet.',cartoon:'Fly to Inkwell to unlock the cartoon builds.'};
-const STYLE_TOOLS=new Set(['lot','wall','floor','roof','skybridge']);
-const BCORE=[['lot','Lot'],['wall','Walls'],['fence','Fences'],['floor','Floor'],['roof','Roof'],['skybridge','Sky bridge'],['connect','Connector'],['drain','Remove water'],['select','Copy area']];
+const STYLE_TOOLS=new Set(['lot','wall','floor','roof','skybridge','level']);
+const BCORE=[['lot','Lot'],['wall','Walls'],['fence','Fences'],['floor','Floor'],['roof','Roof'],['level','Raise & lower'],['skybridge','Sky bridge'],['connect','Connector'],['drain','Remove water'],['select','Copy area']];
 const BGLYPH={skybridge:'⌒',connect:'⧉',drain:'≋',select:'◌',paste:'⎘'};
 
 /* ---- what is on the belt right now ---- */
@@ -29,7 +29,7 @@ function beltRooms(cat){const used=new Set(),rooms=[];
     list.forEach(e=>e.kind==='item'&&used.add(e.x.id));if(list.length)rooms.push({id,name,list});}
   /* anything new that no room claims yet still shows up */
   if(cat==='house'){for(const r of Object.values(BROOMS))for(const[, ,src]of r)if(Array.isArray(src))src.forEach(k=>used.add(k));
-    const more=ITEMS.filter(x=>!used.has(x.id)&&x.cat!=='wild'&&x.cat!=='wreck'&&!x.craftOnly&&!x.roof&&x.th!=='noir'&&avail(x)&&!(x.cat==='stairs')&&!(x.cat==='farm'||x.plant)).map(x=>({kind:'item',x}));
+    const more=ITEMS.filter(x=>!used.has(x.id)&&x.cat!=='wild'&&x.cat!=='wreck'&&!x.craftOnly&&!x.roof&&!x.hide&&x.th!=='noir'&&avail(x)&&!(x.cat==='stairs')&&!(x.cat==='farm'||x.plant)).map(x=>({kind:'item',x}));
     if(more.length)rooms.push({id:'more',name:'Decorations',list:more});}
   return rooms;}
 const growTxt=x=>x.grow?`₵${x.value} every ${x.grow<60?x.grow+'s':Math.round(x.grow/60*10)/10+' min'}`:'';
@@ -38,12 +38,13 @@ function entryOf(e){const x=e.x,act=(e.kind==='item'?'item:':e.kind==='door'?'do
   return{key:act,act,name:x.name,price:'₵'+fmt(x.price||0),sub:[n?`${n} in storage`:'',growTxt(x)].filter(Boolean).join(' · '),model:()=>x.make(),on};}
 const iconUrl=s=>{const m=/url\(([^)]+)\)/.exec(s||'');return m?m[1].replace(/^["']|["']$/g,''):null;};
 function beltList(){const B=BELT;
-  if(B.view==='tool'&&STYLE_TOOLS.has(tool)){B.path=({lot:'Lots',wall:'Walls',floor:'Floors',roof:'Roofs',skybridge:'Sky bridges'})[tool];
+  if(B.view==='tool'&&STYLE_TOOLS.has(tool)){B.path=({lot:'Lots',wall:'Walls',floor:'Floors',roof:'Roofs',level:'Raise & lower',skybridge:'Sky bridges'})[tool];
     if(tool==='lot'){const L=LOT_SIZES.filter(n=>n<=maxSide()).map(n=>({key:'lot:'+n,act:'lot:'+n,name:`${n} × ${n} lot`,price:'₵'+fmt(lotPrice(n,n)),icon:lotIcon[n],on:lotSize===n}));
       return L;}
     if(tool==='wall'&&isFence({style:wallStyle})){B.path='Fences';return FENCES.filter(avail).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:'Free',model:()=>{const g=new THREE.Group();s.fx(g,2);return g;},on:wallStyle===s.id}));}
     if(tool==='wall')return WALLS.filter(s=>avail(s)&&!s.fence).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:'Free',icon:iconUrl(s.icon),css:s.icon,on:wallStyle===s.id}));
     if(tool==='floor')return FLOORS.filter(avail).map(s=>({key:'floor:'+s.id,act:'floor:'+s.id,name:s.name,price:'Free',icon:s.icon,on:floorStyle===s.id}));
+    if(tool==='level')return LV_OPTS.map(o=>({key:'lv:'+o[0],act:'lv:'+o[0],name:o[1],price:'Free',model:()=>lvModel(o),on:LVT===o[0]}));
     if(tool==='roof')return ROOFS.map(s=>({key:'rf:'+s.id+ROOF.mat,act:'rf:'+s.id,name:s.name,price:'Free',model:()=>roofModel({shape:s.id,rw:s.ring===2?3:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined}),on:ROOF.shape===s.id}));
     if(tool==='skybridge')return theme==='earth'?[{key:'skyst:plank',act:'skyst:plank',name:'Plank sky bridge',price:'Style',icon:FLOOR_BY_ID.plank?.icon||FLOORS[0].icon,on:skyStyle!=='log'},{key:'skyst:log',act:'skyst:log',name:'Log sky bridge',price:'Style',icon:FLOOR_BY_ID.logf?.icon,on:skyStyle==='log'}]:[];}
   B.view='cat';
@@ -53,7 +54,7 @@ function beltList(){const B=BELT;
   if(B.cat==='structure'){B.path='Structure';
     const wi=iconUrl(WALL_BY[BELT.lastW||'log']?.icon)||iconUrl(WALLS.find(avail)?.icon),fi=(FLOOR_BY_ID?.[floorStyle]||FLOORS.find(avail))?.icon;
     const icon={lot:lotIcon[lotSize]||lotIcon[4],wall:wi,floor:fi},css={wall:WALL_BY[BELT.lastW||'log']?.icon};
-    return[...BCORE,...(clip?[['paste','Paste']]:[])].map(([id,n])=>({key:'tool:'+id,act:'tool:'+id,toolId:id,name:n,price:STYLE_TOOLS.has(id)||id==='fence'?'Styles ›':'',icon:icon[id],css:css[id],glyph:BGLYPH[id],on:tool===id,...(id==='fence'?{model:()=>{const g=new THREE.Group();WALL_BY[BELT.lastF||'fpicket'].fx(g,2);return g;},on:tool==='wall'&&isFence({style:wallStyle})}:id==='wall'?{on:tool==='wall'&&!isFence({style:wallStyle})}:id==='roof'?{model:()=>roofModel({shape:ROOF.shape,rw:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined})}:{})}));}
+    return[...BCORE,...(clip?[['paste','Paste']]:[])].map(([id,n])=>({key:'tool:'+id,act:'tool:'+id,toolId:id,name:n,price:STYLE_TOOLS.has(id)||id==='fence'?'Styles ›':'',icon:icon[id],css:css[id],glyph:BGLYPH[id],on:tool===id,...(id==='fence'?{model:()=>{const g=new THREE.Group();WALL_BY[BELT.lastF||'fpicket'].fx(g,2);return g;},on:tool==='wall'&&isFence({style:wallStyle})}:id==='wall'?{on:tool==='wall'&&!isFence({style:wallStyle})}:id==='level'?{model:()=>lvModel(LV_OPTS[1])}:id==='roof'?{model:()=>roofModel({shape:ROOF.shape,rw:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined})}:{})}));}
   const rooms=beltRooms(B.cat),name=BCATS.find(c=>c[0]===B.cat)[1];
   const R0=B.room&&rooms.find(r=>r.id===B.room);if(B.room&&!R0)B.room=null;
   if(!B.room){B.path=name;return rooms.map(r=>{const f=r.list[0].x;return{key:'room:'+r.id,act:'room:'+r.id,name:r.name,price:`${r.list.length} ${r.list.length===1?'style':'styles'}`,model:()=>f.make(),room:true,on:false};});}

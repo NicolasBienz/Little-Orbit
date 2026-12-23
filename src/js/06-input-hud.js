@@ -56,6 +56,7 @@ canvas.addEventListener('pointerdown',e=>{
   /* the level above the top storey is only for roofs */if(lvl>=maxLv()&&(['wall','floor','door','window','skybridge','connect'].includes(tool)||(tool==='item'&&!ITEM_BY[itemType]?.roof&&!ITEM_BY[itemType]?.chim)))return toast('Only a roof goes up here · go down a level to build');
   const P=pickLot();
   if(tool==='wall'){if(!P)return toast('Walls go on a lot · lay one with the Lot tool');drag={type:'wall',lot:P.lot,si:cl(Math.round(P.gi),0,P.F.w),sj:cl(Math.round(P.gj),0,P.F.h)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
+  else if(tool==='level'){lvDown(P);}
   else if(tool==='roof'){if(!P)return toast('Roofs go on a lot · point at a building');drag={type:'roof',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
   else if(tool==='floor'){if(!P)return toast('Floors go on a lot · lay one with the Lot tool');drag={type:'floor',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
   else if(tool==='window'){if(!hover?.key)return;const{key}=hover,wd=WIN_BY[windowType];state.windows=state.windows||{};
@@ -212,6 +213,7 @@ function hintFor(){
   if(tool==='lot')return`Click open ground to lay a ${lotSize} × ${lotSize} lot · right-drag or R turns it 5° · ₵${fmt(lotPrice(lotSize,lotSize))}`;
   if(tool==='wall'&&WALL_BY[wallStyle]?.fence)return'Drag along a lot\'s grid lines to build a fence · gates are under House, Doors';if(tool==='wall')return`Drag along a lot's grid lines to build walls`+(lvl?' · needs a wall or floor below':'');
   if(tool==='floor')return`Click or drag a rectangle on a lot to lay floor · click or drag over a connector's tiles to change them`;
+  if(tool==='level')return lvStep()?'Click beside a raised or lowered part to put steps there':'Drag over the part of the lot to raise or lower';
   if(tool==='roof')return lvl?'Click a building to roof all of it, or drag over the part you want':'Go up to the level above your walls (▲), then click the building to roof it';
   if(tool==='delete')return'Furniture and doors go to Storage · walls and floors are refunded · trees and rocks can only be gathered in the world';
   if(tool==='select')return'Drag a box over lots and things to copy: from one corner to the other';
@@ -251,7 +253,7 @@ function doAct(act){const[k,v]=act.split(':');
   /* clicking the selected card again deselects it */
   if((k==='item'&&tool==='item'&&itemType===v)||(k==='door'&&tool==='door'&&doorType===v)||(k==='win'&&tool==='window'&&windowType===v)||(k==='tool'&&tool===v&&v!=='look'&&!(v==='wall'&&isFence({style:wallStyle})))){setTool('look');canvas.focus();return;}
   if(k==='tool'&&v==='fence'){if(tool==='wall'&&isFence({style:wallStyle})){setTool('look');canvas.focus();return;}wallStyle=BELT.lastF||'fpicket';setTool('wall');renderTray();}else if(k==='tool'&&v==='wall'&&isFence({style:wallStyle})){wallStyle=BELT.lastW||'log';if(tool!=='wall')setTool('wall');renderTray();}
-  else if(k==='tool')setTool(v);else if(k==='rf'){ROOF.shape=v;hoverKey='~';renderTray();}else if(k==='rfm'){ROOF.mat=v;ROOF.color=null;hoverKey='~';BELT.key='';renderTray();}else if(k==='snap'){lotSnapNext();renderTray();}else if(k==='lot'){lotSize=+v;hoverKey='~';renderTray();}else if(k==='wall'){wallStyle=v;BELT[isFence({style:v})?'lastF':'lastW']=v;renderTray();}else if(k==='skyst'){skyStyle=v;renderTray();}else if(k==='floor'){floorStyle=v;renderTray();}
+  else if(k==='tool')setTool(v);else if(k==='lv'){LVT=v;hoverKey='~';renderTray();}else if(k==='rf'){ROOF.shape=v;hoverKey='~';renderTray();}else if(k==='rfm'){ROOF.mat=v;ROOF.color=null;hoverKey='~';BELT.key='';renderTray();}else if(k==='snap'){lotSnapNext();renderTray();}else if(k==='lot'){lotSize=+v;hoverKey='~';renderTray();}else if(k==='wall'){wallStyle=v;BELT[isFence({style:v})?'lastF':'lastW']=v;renderTray();}else if(k==='skyst'){skyStyle=v;renderTray();}else if(k==='floor'){floorStyle=v;renderTray();}
   else if(k==='item'){itemType=v;rot=0;setTool('item');}else if(k==='door'){doorType=v;setTool('door');}else if(k==='win'){windowType=v;setTool('window');}canvas.focus();}
 $('bPin').onclick=()=>setTool(tool==='pin'?'look':'pin');$('bUndo').onclick=undo;$('bRedo').onclick=redo;
 

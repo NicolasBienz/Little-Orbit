@@ -2208,7 +2208,7 @@ varying vec3 vNo;varying float vDk;
   float v=(shTap(q.xy,z)*2.+shTap(q.xy+vec2(o,0.),z)+shTap(q.xy-vec2(o,0.),z)+shTap(q.xy+vec2(0.,o),z)+shTap(q.xy-vec2(0.,o),z)+shTap(q.xy+vec2(o,o)*.7,z)+shTap(q.xy-vec2(o,o)*.7,z))/8.;
   vec2 e=min(q.xy,1.-q.xy);return mix(1.,v,smoothstep(0.,.04,min(e.x,e.y)));}
  bool aboveLot(vec3 w){vec3 n=normalize(w);float rw=length(w);for(int i=0;i<24;i++){if(i>=uLotN)break;if(uLotH[i].y>.5)continue;vec3 c=uLotC[i].xyz,ex=uLotX[i].xyz;float dc=dot(n,c);if(dc<.3)continue;
-   float pl=uR-uLotC[i].w;vec3 q=n*(pl/dc)-c*pl,ez=cross(ex,c);if(abs(dot(q,ex))<uLotX[i].w&&abs(dot(q,ez))<uLotH[i].x&&rw>pl/dc-.1)return true;}return false;}
+   float pl=uR-uLotC[i].w;vec3 q=n*(pl/dc)-c*pl,ez=cross(ex,c);if(abs(dot(q,ex))<uLotX[i].w&&abs(dot(q,ez))<uLotH[i].x&&rw>pl/dc-.1-uLotH[i].z)return true;}return false;}
  vec3 tri(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(6.));w/=w.x+w.y+w.z;return (texture2D(uGrass,p.yz*s).rgb*w.x+texture2D(uGrass,p.xz*s).rgb*w.y+texture2D(uGrass,p.xy*s).rgb*w.z);}
  vec3 triS(vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(6.));w/=w.x+w.y+w.z;return (texture2D(uSand,p.yz*s).rgb*w.x+texture2D(uSand,p.xz*s).rgb*w.y+texture2D(uSand,p.xy*s).rgb*w.z);}
  float hh3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -2506,7 +2506,7 @@ planetMat.polygonOffset=true;planetMat.polygonOffsetFactor=2;planetMat.polygonOf
 var LOT_PICK=null;/* a far copy says itself which lots get their ground pressed (buildMini, 14) */
 function lotsNearest(){if(LOT_PICK)return LOT_PICK;const all=[...LF.values()];if(all.length<=24)return all;const f=(typeof camera!=='undefined'?camera.position.clone():new V3(0,1,0)).normalize();
   return all.map(F=>[F,F.c.dot(f)]).sort((a,b)=>b[1]-a[1]).slice(0,24).map(x=>x[0]);}
-function uploadLots(){const U=planetMat.uniforms;let n=0;for(const F of lotsNearest()){if(n>=24)break;U.uLotC.value[n].set(F.c.x,F.c.y,F.c.z,F.s||0);U.uLotX.value[n].set(F.ex.x,F.ex.y,F.ex.z,F.w*T/2);U.uLotH.value[n].set(F.h*T/2,0,0,0);n++;}
+function uploadLots(){const U=planetMat.uniforms;let n=0;for(const F of lotsNearest()){if(n>=24)break;U.uLotC.value[n].set(F.c.x,F.c.y,F.c.z,F.s||0);U.uLotX.value[n].set(F.ex.x,F.ex.y,F.ex.z,F.w*T/2);U.uLotH.value[n].set(F.h*T/2,0,F.pit||0,0);n++;}/* z: how deep its lowest tile is dug (12w3) */
   let FS=null;try{FS=fillShapes;}catch(e){}
   if(FS)for(const S of FS.values()){if(n>=24||S.levels[0]!==0)continue;const c=S.at(.5,.5,0).normalize(),ex=S.at(1,.5,0).sub(S.at(0,.5,0));ex.addScaledVector(c,-ex.dot(c));ex.normalize();const ez=new V3().crossVectors(ex,c);
     /* the floor follows the planet, so press the ground to a set height under it (measured in the shader's own projection) */
@@ -2625,7 +2625,7 @@ function halfGeo(F,i,j,Y,H){const C=H.d===2?(H.top?[[0,0],[1,0],[1,1]]:[[0,0],[1
 function makeFloor(rec){if(overStairs(rec)){const g=new THREE.Group();g.userData.hole=1;return g;}const HF=floorHalf(rec);if(HF){const o=new THREE.Mesh(halfGeo(LF.get(rec.lot),rec.i,rec.j,rec.ceil?((rec.l||0)+1)*WALL_H-.04:.04+(rec.l||0)*WALL_H,HF),FMATS[rec.style]||(rec.ceil?FMATS.plaster:FMATS.oak));o.userData.own=1;if(rec.ceil)o.userData.ceil=1;return o;}if(rec.ceil){const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],((rec.l||0)+1)*WALL_H-.04,false),FMATS[rec.style]||FMATS.plaster);o.userData.own=1;o.userData.ceil=1;return o;}
   if(rec.style==='logf'&&LOGM.ready){const g=new THREE.Group();logFloorTile(LF.get(rec.lot),rec.i,rec.j,.04+(rec.l||0)*WALL_H,g);return g;}
   const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],.04+(rec.l||0)*WALL_H,false),FMATS[rec.style]||FMATS.oak);o.userData.own=1;return o;}
-const lotY=(rec)=>(rec.l||0)*WALL_H+(state.floors[fk(rec.lot,rec.i,rec.j,rec.l)]?.04:rec.l?0:.015);
+const lotY=(rec)=>(rec.l||0)*WALL_H+(rec.l||rec.gx==null&&rec.i==null?0:lvAt(rec.lot,rec.i,rec.j))+(state.floors[fk(rec.lot,rec.i,rec.j,rec.l)]?.04:rec.l?0:.015);
 function makeItem(rec){const g=ITEM_BY[rec.type].make(rec);
   if(rec.lot){const c=itemC(rec);if(ITEM_BY[rec.type].wall){const o=paintWallOff(rec);c[0]+=o[0];c[1]+=o[1];}frameOnLot(g,LF.get(rec.lot),c[0],c[1],lotY(rec)+(rec.y||0),rec.rot||0);}else freeFrame(g,new V3(...rec.p),new V3(...rec.f),rec.y||0);return g;}
 const stoneTex=tex(cv(256,256,draw.stone)),grateTex=tex(cv(256,256,draw.grate));for(const t of[stoneTex,grateTex])t.wrapS=t.wrapT=THREE.RepeatWrapping;
@@ -2638,7 +2638,7 @@ const BERM=1.25;
 const FWALL={earth:new THREE.MeshStandardMaterial({map:stoneTex,roughness:.95,side:THREE.DoubleSide})};
 function slab(F,top,sideMat,topMat){
   /* a flat top with straight stone sides that drop down along the lot's own vertical until they're well under the ground */
-  const g=new THREE.Group(),o=new THREE.Mesh(lotGeo(F,allTiles(F),top,true),topMat);o.userData.own=1;g.add(o);const pos=[],nor=[],uv=[],P=(a,b,Y)=>lp(F,a,b,Y);
+  const g=new THREE.Group(),o=new THREE.Mesh(lotGeo(F,F.hs?allTiles(F).filter(t=>!(lvH(F,...t)<0)):allTiles(F),top,true),topMat);o.userData.own=1;g.add(o);const pos=[],nor=[],uv=[],P=(a,b,Y)=>lp(F,a,b,Y);
   const down=E=>E.clone().addScaledVector(F.c,-(Math.max(0,E.length()-R)+.45));
   const N=8,edge=(a0,b0,a1,b1,out)=>{const len=Math.hypot(a1-a0,b1-b0)*T;for(let k=0;k<N;k++){const A=P(a0+(a1-a0)*k/N,b0+(b1-b0)*k/N,top),B=P(a0+(a1-a0)*(k+1)/N,b0+(b1-b0)*(k+1)/N,top),Ad=down(A),Bd=down(B);
     const u0=len*k/N*.5,u1=len*(k+1)/N*.5,hA=A.distanceTo(Ad)*.5,hB=B.distanceTo(Bd)*.5;
@@ -3099,7 +3099,7 @@ function updateHover(){
     return;
   }
   marker.visible=false;
-  if(tool==='roof'){roofHover(P);return;}
+  if(tool==='roof'){roofHover(P);return;}if(tool==='level'){lvHover(P);return;}
   if(tool==='floor'){
     const fs=floorStyle,sfx_='',fl=FLOOR_BY[fs];
     if(drag?.type==='floor'){if(!P||P.lot!==drag.lot)return;drag.ci=cl(Math.floor(P.gi),0,P.F.w-1);drag.cj=cl(Math.floor(P.gj),0,P.F.h-1);
@@ -3156,7 +3156,7 @@ function del(kind,key){
   if(kind==='windows'){const d=state.windows?.[key];if(!d)return;changed();stash(d.type);delete state.windows[key];wallRedraw(key);commit();renderTray();return;}
   if(kind==='doors'){const d=state.doors[key];if(!d)return;changed();if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[key];wallRedraw(key);commit();renderTray();return;}
   const rec=state[kind][key];if(!rec)return;changed();
-  if(rec.bp)bpRefund(rec.bp);else if(kind==='items'&&ITEM_BY[rec.type]?.roof){}else if(kind==='items'){stash(rec.type);state.credits+=sofaExtra(rec);}else state.credits+=priceOf(kind,rec);
+  if(rec.bp)bpRefund(rec.bp);else if(kind==='items'&&(ITEM_BY[rec.type]?.roof||ITEM_BY[rec.type]?.nostash)){}else if(kind==='items'){stash(rec.type);state.credits+=sofaExtra(rec);}else state.credits+=priceOf(kind,rec);
   if(kind==='items'&&SOFA.sel===key)sofaDeselect();
   if(kind==='walls'&&state.doors[key]){const d=state.doors[key];if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[key];}
   if(kind==='walls'&&state.windows?.[key]){stash(state.windows[key].type);delete state.windows[key];}
@@ -3247,6 +3247,7 @@ function finishDrag(){
     const all=wallPath(d).filter(w=>!wallRec(w)),path=all.filter(supported);
     if(all.length>path.length)toast('Upper walls need a wall or floor on the level below');
     if(path.length){begin();changed();for(const w of path){const n={...w,style:wallStyle};n.bp=bpNew('walls',n);state.walls[wk(w.lot,w.i,w.j,w.d,w.l)]=n;}const roofed=autoRoof([...new Set(path.map(w=>w.lot))],path[0].l||0);rebuild();toast(`${path.length} wall${path.length>1?'s':''} built`+(roofed?` · room closed: ${roofed} floor tile${roofed>1?'s':''} added on top`:''),true);}
+  }else if(d.type==='level'){lvApply(d);hoverKey='~';
   }else if(d.type==='roof'){const h=hover?.rec;if(h){if(hover.bad)toast('You can only build on your own lot');else roofBuild(h);}hoverKey='~';
   }else if(d.type==='floor'){
     const st_=d.ceil?ceilStyle:floorStyle,sx_=d.ceil?'|c':'';const[a,b,c,e]=rect(d),list=[];for(let i=a;i<=c;i++)for(let j=b;j<=e;j++){const key=fk(d.lot,i,j,lvl)+sx_;if(state.floors[key]?.style!==st_)list.push([key,i,j]);}
@@ -3389,6 +3390,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
   else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it in the world: walk up to it and click it. It can't be sold or stored. Drag it to move it.</p>`;}
   else if(rec.type==='rkpark'){$('popB').innerHTML=rkparkPop(sel,rec);rkparkPopWire(sel,rec);}
+  else if(rec.type==='steps'){$('popB').innerHTML='<button data-st="mat">Stone or wood</button><button data-st="rm" class="warnb">Remove steps</button>';$('popB').onclick=e=>{const b=e.target.closest('[data-st]');if(!b||state.items[sel.key]!==rec)return;begin();if(b.dataset.st==='rm'){del('items',sel.key);closePop();commit();}else{changed();rec.mat=rec.mat==='wood'?'stone':'wood';removeObj('items',sel.key);addObj('items',sel.key,rec);commit();}};}
   else if(rec.type==='roof'){$('popB').innerHTML=roofPop(rec);roofWire(sel,rec);}
   else{const SO=SIZE_OPT[rec.type];$('popB').innerHTML=`${SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&rec.type==='statue'?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:''}`;}
   /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
@@ -3401,7 +3403,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
     sl.onchange=()=>{changed();commit();};}
   /* Sims style: storage and sell are little icons floating over the thing (objIconsTick keeps them there); the menu itself
      only opens when there's something else in it (colours, a size slider, a note) */
-  const plain=sel.kind!=='lots'&&!rec.bp&&rec.type!=='wreck'&&rec.type!=='roof';objIcons(plain?sel:null,def,rec);
+  const plain=sel.kind!=='lots'&&!rec.bp&&rec.type!=='wreck'&&rec.type!=='roof'&&rec.type!=='steps';objIcons(plain?sel:null,def,rec);
   if(plain&&$('popC').hidden&&!$('popB').innerHTML.trim()){$('pop').hidden=true;return;}
   const p=$('pop');p.hidden=false;if(sel.kind==='lots'||(sel.kind==='items'&&(def.stretch||def.roof))){x=-2;y=98;}/* lot and sofa menus sit in the corner so they never hide the arrows *//* lot menu sits in the corner so it never hides the arrows */
   p.style.left=Math.max(8,Math.min(x+14,innerWidth-p.offsetWidth-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';
@@ -3595,6 +3597,7 @@ canvas.addEventListener('pointerdown',e=>{
   /* the level above the top storey is only for roofs */if(lvl>=maxLv()&&(['wall','floor','door','window','skybridge','connect'].includes(tool)||(tool==='item'&&!ITEM_BY[itemType]?.roof&&!ITEM_BY[itemType]?.chim)))return toast('Only a roof goes up here · go down a level to build');
   const P=pickLot();
   if(tool==='wall'){if(!P)return toast('Walls go on a lot · lay one with the Lot tool');drag={type:'wall',lot:P.lot,si:cl(Math.round(P.gi),0,P.F.w),sj:cl(Math.round(P.gj),0,P.F.h)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
+  else if(tool==='level'){lvDown(P);}
   else if(tool==='roof'){if(!P)return toast('Roofs go on a lot · point at a building');drag={type:'roof',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
   else if(tool==='floor'){if(!P)return toast('Floors go on a lot · lay one with the Lot tool');drag={type:'floor',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
   else if(tool==='window'){if(!hover?.key)return;const{key}=hover,wd=WIN_BY[windowType];state.windows=state.windows||{};
@@ -3751,6 +3754,7 @@ function hintFor(){
   if(tool==='lot')return`Click open ground to lay a ${lotSize} × ${lotSize} lot · right-drag or R turns it 5° · ₵${fmt(lotPrice(lotSize,lotSize))}`;
   if(tool==='wall'&&WALL_BY[wallStyle]?.fence)return'Drag along a lot\'s grid lines to build a fence · gates are under House, Doors';if(tool==='wall')return`Drag along a lot's grid lines to build walls`+(lvl?' · needs a wall or floor below':'');
   if(tool==='floor')return`Click or drag a rectangle on a lot to lay floor · click or drag over a connector's tiles to change them`;
+  if(tool==='level')return lvStep()?'Click beside a raised or lowered part to put steps there':'Drag over the part of the lot to raise or lower';
   if(tool==='roof')return lvl?'Click a building to roof all of it, or drag over the part you want':'Go up to the level above your walls (▲), then click the building to roof it';
   if(tool==='delete')return'Furniture and doors go to Storage · walls and floors are refunded · trees and rocks can only be gathered in the world';
   if(tool==='select')return'Drag a box over lots and things to copy: from one corner to the other';
@@ -3790,7 +3794,7 @@ function doAct(act){const[k,v]=act.split(':');
   /* clicking the selected card again deselects it */
   if((k==='item'&&tool==='item'&&itemType===v)||(k==='door'&&tool==='door'&&doorType===v)||(k==='win'&&tool==='window'&&windowType===v)||(k==='tool'&&tool===v&&v!=='look'&&!(v==='wall'&&isFence({style:wallStyle})))){setTool('look');canvas.focus();return;}
   if(k==='tool'&&v==='fence'){if(tool==='wall'&&isFence({style:wallStyle})){setTool('look');canvas.focus();return;}wallStyle=BELT.lastF||'fpicket';setTool('wall');renderTray();}else if(k==='tool'&&v==='wall'&&isFence({style:wallStyle})){wallStyle=BELT.lastW||'log';if(tool!=='wall')setTool('wall');renderTray();}
-  else if(k==='tool')setTool(v);else if(k==='rf'){ROOF.shape=v;hoverKey='~';renderTray();}else if(k==='rfm'){ROOF.mat=v;ROOF.color=null;hoverKey='~';BELT.key='';renderTray();}else if(k==='snap'){lotSnapNext();renderTray();}else if(k==='lot'){lotSize=+v;hoverKey='~';renderTray();}else if(k==='wall'){wallStyle=v;BELT[isFence({style:v})?'lastF':'lastW']=v;renderTray();}else if(k==='skyst'){skyStyle=v;renderTray();}else if(k==='floor'){floorStyle=v;renderTray();}
+  else if(k==='tool')setTool(v);else if(k==='lv'){LVT=v;hoverKey='~';renderTray();}else if(k==='rf'){ROOF.shape=v;hoverKey='~';renderTray();}else if(k==='rfm'){ROOF.mat=v;ROOF.color=null;hoverKey='~';BELT.key='';renderTray();}else if(k==='snap'){lotSnapNext();renderTray();}else if(k==='lot'){lotSize=+v;hoverKey='~';renderTray();}else if(k==='wall'){wallStyle=v;BELT[isFence({style:v})?'lastF':'lastW']=v;renderTray();}else if(k==='skyst'){skyStyle=v;renderTray();}else if(k==='floor'){floorStyle=v;renderTray();}
   else if(k==='item'){itemType=v;rot=0;setTool('item');}else if(k==='door'){doorType=v;setTool('door');}else if(k==='win'){windowType=v;setTool('window');}canvas.focus();}
 $('bPin').onclick=()=>setTool(tool==='pin'?'look':'pin');$('bUndo').onclick=undo;$('bRedo').onclick=redo;
 
@@ -5632,7 +5636,7 @@ function groundH(d){const b=bridgeAt(d);if(b!=null)return b;
   let berm=-1e9,pit=1e9;
   for(const[id,F]of LF){const L=lotLocal(F,d);if(L){const hw=F.w*T/2,hh=F.h*T/2,ox=Math.max(0,Math.abs(L.X)-hw),oz=Math.max(0,Math.abs(L.Z)-hh);
       if((ox>0||oz>0)&&ox<4&&oz<4){const cx=Math.max(-hw,Math.min(hw,L.X)),cz=Math.max(-hh,Math.min(hh,L.Z)),e=lp(F,cx/T+F.w/2,cz/T+F.h/2,.015).length()-R;pit=Math.min(pit,e+.015+Math.hypot(ox,oz)*1.-.04);}}
-    if(insideLot(F,d,0)){const L=lotLocal(F,d),gi=L.X/T+F.w/2,gj=L.Z/T+F.h/2;return lp(F,gi,gj,.015).length()-R+(state.floors[fk(id,Math.floor(gi),Math.floor(gj),0)]&&!state.floors[fk(id,Math.floor(gi),Math.floor(gj),0)].bp?.03:0);}}
+    if(insideLot(F,d,0)){const L=lotLocal(F,d),gi=L.X/T+F.w/2,gj=L.Z/T+F.h/2;return(F.hs?lotPlaneAt(F,d,.015+lvGround(F,d,gi,gj)).h:lp(F,gi,gj,.015).length()-R)+(state.floors[fk(id,Math.floor(gi),Math.floor(gj),0)]&&!state.floors[fk(id,Math.floor(gi),Math.floor(gj),0)].bp?.03:0);}}
   let g=Math.min(pit,Math.max(berm,-bedDepth(waterDist(d),d)));
   /* the ground under a connector's filled ground floor is pressed down to it (the planet shader does the same) */
   let FS=null;try{FS=fillShapes;}catch(e){}if(FS)for(const S of FS.values()){if(S.levels[0]!==0)continue;const uv=fillUV(S,d);if(uv&&uv[0]>-.03&&uv[0]<1.03&&uv[1]>-.03&&uv[1]<1.03)g=Math.min(g,S.hAt(Math.min(1,Math.max(0,uv[0])),Math.min(1,Math.max(0,uv[1])),.04)-.04);}
@@ -5668,7 +5672,7 @@ function lotSurfaces(d){const out=[];
       /* a step counts if, at that step's own height, you're over it */
       for(const top of stairTops(it.type)){const Y=base+top,g=lotPlaneAt(F,d,Y);if(!g)continue;const dx=(g.gi-it.i-.5)*T,dz=(g.gj-it.j-.5)*T,th=(it.rot||0)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th),tmp=[];
         stairHeights(it.type,dx*c-dz*sn,dx*sn+dz*c,tmp,base);if(tmp.some(v=>Math.abs(v-Y)<1e-6))out.push({h:g.h,stair:true});}}
-    roofTops(F,id,d,out);
+    roofTops(F,id,d,out);if(F.hs)lvStepTops(F,id,d,out);
     for(let l=0;l<=maxLv();l++){
       {const g=lotPlaneAt(F,d,l*WALL_H+.04);if(l>0&&g){const f=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)];if(f&&!f.bp&&!overStairs(f))out.push({h:g.h,stair:false});}}
       {const g=lotPlaneAt(F,d,(l+1)*WALL_H);if(g){const c=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)+'|c'];if(c&&!c.bp&&!overStairs(c))out.push({h:g.h,stair:false});}}}}
@@ -5722,7 +5726,7 @@ function fpBlocked(d,y=-1e9){
     const ry=y<-1e8?0:L.H,lv=storeyOf(ry),hit=(b,t)=>ry<t-.16&&ry+1.65>b+.02;/* feet within .16 of a wall's top = standing on it (e.g. on a connector roof at a level-1 doorway) */
     for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp||!hit((w.l||0)*WALL_H,wallTop(w)))continue;const[ax,off]=wallLocal(w,gi,gj),t=Math.max(0,Math.min(1,ax));
       const dist=Math.hypot((ax-t)*wallLen(w),off)*T;if(dist>.32)continue;if(state.doors[k]&&(openDoors.has(k)||state.doors[k].bp)&&Math.abs(ax-.5)<.24/wallLen(w))continue;return .33-dist;}
-    {const sp=stairPen(F,id,gi,gj,ry);if(sp>0)return sp;}
+    {const sp=stairPen(F,id,gi,gj,ry);if(sp>0)return sp;}if(F.hs){const q=lvPen(F,gi,gj,ry);if(q>0)return q;}
     for(const[ik,it]of Object.entries(state.items)){if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs||!hit((it.l||0)*WALL_H,(it.l||0)*WALL_H+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2+(it.len||0)*1.2+Math.abs(it.off||0)*1.2)continue;}const ip=itemPen(ik,lp(F,gi,gj,(it.l||0)*WALL_H+.3));if(ip>0)return ip;}}
   return 0;}
 /* slide along the planet by a tangent vector (metres), unless that pushes you deeper into something */
@@ -6695,8 +6699,8 @@ const BROOMS={
   cartoon:[['inkoffice','Inkwell office',['ndesk','nchair','nfiling','ncoat']],['inkstreet','Inkwell street',['nlamp','nhydrant','nbench','nplant','ntree','nstairs']]],
   mining:[],factory:[],magic:[]};
 const BEMPTY={mining:'Nothing to build for mining yet.',factory:'Nothing to build for factories yet.',magic:'Nothing magical to build yet.',cartoon:'Fly to Inkwell to unlock the cartoon builds.'};
-const STYLE_TOOLS=new Set(['lot','wall','floor','roof','skybridge']);
-const BCORE=[['lot','Lot'],['wall','Walls'],['fence','Fences'],['floor','Floor'],['roof','Roof'],['skybridge','Sky bridge'],['connect','Connector'],['drain','Remove water'],['select','Copy area']];
+const STYLE_TOOLS=new Set(['lot','wall','floor','roof','skybridge','level']);
+const BCORE=[['lot','Lot'],['wall','Walls'],['fence','Fences'],['floor','Floor'],['roof','Roof'],['level','Raise & lower'],['skybridge','Sky bridge'],['connect','Connector'],['drain','Remove water'],['select','Copy area']];
 const BGLYPH={skybridge:'⌒',connect:'⧉',drain:'≋',select:'◌',paste:'⎘'};
 
 /* ---- what is on the belt right now ---- */
@@ -6710,7 +6714,7 @@ function beltRooms(cat){const used=new Set(),rooms=[];
     list.forEach(e=>e.kind==='item'&&used.add(e.x.id));if(list.length)rooms.push({id,name,list});}
   /* anything new that no room claims yet still shows up */
   if(cat==='house'){for(const r of Object.values(BROOMS))for(const[, ,src]of r)if(Array.isArray(src))src.forEach(k=>used.add(k));
-    const more=ITEMS.filter(x=>!used.has(x.id)&&x.cat!=='wild'&&x.cat!=='wreck'&&!x.craftOnly&&!x.roof&&x.th!=='noir'&&avail(x)&&!(x.cat==='stairs')&&!(x.cat==='farm'||x.plant)).map(x=>({kind:'item',x}));
+    const more=ITEMS.filter(x=>!used.has(x.id)&&x.cat!=='wild'&&x.cat!=='wreck'&&!x.craftOnly&&!x.roof&&!x.hide&&x.th!=='noir'&&avail(x)&&!(x.cat==='stairs')&&!(x.cat==='farm'||x.plant)).map(x=>({kind:'item',x}));
     if(more.length)rooms.push({id:'more',name:'Decorations',list:more});}
   return rooms;}
 const growTxt=x=>x.grow?`₵${x.value} every ${x.grow<60?x.grow+'s':Math.round(x.grow/60*10)/10+' min'}`:'';
@@ -6719,12 +6723,13 @@ function entryOf(e){const x=e.x,act=(e.kind==='item'?'item:':e.kind==='door'?'do
   return{key:act,act,name:x.name,price:'₵'+fmt(x.price||0),sub:[n?`${n} in storage`:'',growTxt(x)].filter(Boolean).join(' · '),model:()=>x.make(),on};}
 const iconUrl=s=>{const m=/url\(([^)]+)\)/.exec(s||'');return m?m[1].replace(/^["']|["']$/g,''):null;};
 function beltList(){const B=BELT;
-  if(B.view==='tool'&&STYLE_TOOLS.has(tool)){B.path=({lot:'Lots',wall:'Walls',floor:'Floors',roof:'Roofs',skybridge:'Sky bridges'})[tool];
+  if(B.view==='tool'&&STYLE_TOOLS.has(tool)){B.path=({lot:'Lots',wall:'Walls',floor:'Floors',roof:'Roofs',level:'Raise & lower',skybridge:'Sky bridges'})[tool];
     if(tool==='lot'){const L=LOT_SIZES.filter(n=>n<=maxSide()).map(n=>({key:'lot:'+n,act:'lot:'+n,name:`${n} × ${n} lot`,price:'₵'+fmt(lotPrice(n,n)),icon:lotIcon[n],on:lotSize===n}));
       return L;}
     if(tool==='wall'&&isFence({style:wallStyle})){B.path='Fences';return FENCES.filter(avail).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:'Free',model:()=>{const g=new THREE.Group();s.fx(g,2);return g;},on:wallStyle===s.id}));}
     if(tool==='wall')return WALLS.filter(s=>avail(s)&&!s.fence).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:'Free',icon:iconUrl(s.icon),css:s.icon,on:wallStyle===s.id}));
     if(tool==='floor')return FLOORS.filter(avail).map(s=>({key:'floor:'+s.id,act:'floor:'+s.id,name:s.name,price:'Free',icon:s.icon,on:floorStyle===s.id}));
+    if(tool==='level')return LV_OPTS.map(o=>({key:'lv:'+o[0],act:'lv:'+o[0],name:o[1],price:'Free',model:()=>lvModel(o),on:LVT===o[0]}));
     if(tool==='roof')return ROOFS.map(s=>({key:'rf:'+s.id+ROOF.mat,act:'rf:'+s.id,name:s.name,price:'Free',model:()=>roofModel({shape:s.id,rw:s.ring===2?3:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined}),on:ROOF.shape===s.id}));
     if(tool==='skybridge')return theme==='earth'?[{key:'skyst:plank',act:'skyst:plank',name:'Plank sky bridge',price:'Style',icon:FLOOR_BY_ID.plank?.icon||FLOORS[0].icon,on:skyStyle!=='log'},{key:'skyst:log',act:'skyst:log',name:'Log sky bridge',price:'Style',icon:FLOOR_BY_ID.logf?.icon,on:skyStyle==='log'}]:[];}
   B.view='cat';
@@ -6734,7 +6739,7 @@ function beltList(){const B=BELT;
   if(B.cat==='structure'){B.path='Structure';
     const wi=iconUrl(WALL_BY[BELT.lastW||'log']?.icon)||iconUrl(WALLS.find(avail)?.icon),fi=(FLOOR_BY_ID?.[floorStyle]||FLOORS.find(avail))?.icon;
     const icon={lot:lotIcon[lotSize]||lotIcon[4],wall:wi,floor:fi},css={wall:WALL_BY[BELT.lastW||'log']?.icon};
-    return[...BCORE,...(clip?[['paste','Paste']]:[])].map(([id,n])=>({key:'tool:'+id,act:'tool:'+id,toolId:id,name:n,price:STYLE_TOOLS.has(id)||id==='fence'?'Styles ›':'',icon:icon[id],css:css[id],glyph:BGLYPH[id],on:tool===id,...(id==='fence'?{model:()=>{const g=new THREE.Group();WALL_BY[BELT.lastF||'fpicket'].fx(g,2);return g;},on:tool==='wall'&&isFence({style:wallStyle})}:id==='wall'?{on:tool==='wall'&&!isFence({style:wallStyle})}:id==='roof'?{model:()=>roofModel({shape:ROOF.shape,rw:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined})}:{})}));}
+    return[...BCORE,...(clip?[['paste','Paste']]:[])].map(([id,n])=>({key:'tool:'+id,act:'tool:'+id,toolId:id,name:n,price:STYLE_TOOLS.has(id)||id==='fence'?'Styles ›':'',icon:icon[id],css:css[id],glyph:BGLYPH[id],on:tool===id,...(id==='fence'?{model:()=>{const g=new THREE.Group();WALL_BY[BELT.lastF||'fpicket'].fx(g,2);return g;},on:tool==='wall'&&isFence({style:wallStyle})}:id==='wall'?{on:tool==='wall'&&!isFence({style:wallStyle})}:id==='level'?{model:()=>lvModel(LV_OPTS[1])}:id==='roof'?{model:()=>roofModel({shape:ROOF.shape,rw:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined})}:{})}));}
   const rooms=beltRooms(B.cat),name=BCATS.find(c=>c[0]===B.cat)[1];
   const R0=B.room&&rooms.find(r=>r.id===B.room);if(B.room&&!R0)B.room=null;
   if(!B.room){B.path=name;return rooms.map(r=>{const f=r.list[0].x;return{key:'room:'+r.id,act:'room:'+r.id,name:r.name,price:`${r.list.length} ${r.list.length===1?'style':'styles'}`,model:()=>f.make(),room:true,on:false};});}
@@ -10097,6 +10102,56 @@ function fenceGeo(id,L,gap){const k=id+'|'+L.toFixed(2)+(gap?'g':'');let a=FENCE
  const r0=roomTris;roomTris=function(lot,l){const S=state.walls;let any=false;for(const k in S)if(isFence(S[k])){any=true;break;}if(!any)return r0(lot,l);/* a fence doesn't close a room */const W={};for(const k in S)if(!isFence(S[k]))W[k]=S[k];state.walls=W;try{return r0(lot,l);}finally{state.walls=S;}};}
 /* where a wall's top is, for bumping into it and jumping over it */
 const wallTop=w=>(w.l||0)*WALL_H+(isFence(w)?FENCE_H+(typeof lvWallBase==='function'?lvWallBase(w):0):WALL_H);
+/* ---------- raising and lowering parts of a lot, and steps between them ----------
+   state.lots[id].hs = {'i,j': metres above (or below) the lot}, on the ground storey only; prepLot carries it as F.hs (and F.pit, the deepest). lvH(F,i,j) reads it.
+   Everything that stands on a tile goes with it: floors (makeFloor), things (lotY), fences (lvWallBase), your feet (groundH in 11) and the mouse (rebuildPicks).
+   House walls keep their height, and reach down into a lowered part. The sides of a block or a pit are stone. The tool ('level', "Raise & lower"): pick how much on the belt,
+   drag over tiles; "Steps" puts a flight on the lower tile beside a higher one, as many treads as it needs. Tiles beside a door stay level. */
+var LEVEL={d:.5,MIN:-1.5,MAX:2.25};
+const lvH=(F,i,j)=>(F&&F.hs&&F.hs[i+','+j])||0,lvAt=(lot,i,j)=>{const L=state&&state.lots[lot];return(L&&L.hs&&L.hs[i+','+j])||0;};
+{const p0=prepLot;prepLot=function(r){const F=p0(r);if(r.hs){let m=0,n=0;for(const k in r.hs){n++;m=Math.min(m,r.hs[k]);}if(n){F.hs=r.hs;F.pit=-m;}}return F;};}
+/* the two tiles either side of a wall */
+const lvSides=w=>w.d===0?[[w.i,w.j-1],[w.i,w.j]]:w.d===1?[[w.i-1,w.j],[w.i,w.j]]:w.d===2?[[w.i,w.j],[w.i,w.j]]:[[w.i,w.j-1],[w.i,w.j-1]];
+function lvWallBase(w){if(w.l||!state.lots[w.lot]?.hs)return 0;const h=lvSides(w).map(t=>lvAt(w.lot,...t));return Math.max(...h)||Math.min(...h);}
+{const m0=makeWall;makeWall=function(rec,gm){const g=m0(rec,gm);if(rec.l||isFence(rec)||!state.lots[rec.lot]?.hs)return g;const lo=Math.min(...lvSides(rec).map(t=>lvAt(rec.lot,...t)));if(lo<-.01){const o=new THREE.Mesh(wallGeo(LF.get(rec.lot),rec,0,1,lo,.02,.16,.09),gm||(WMATS[rec.style]||WMATS.log).body);o.userData.own=1;g.add(o);}return g;};
+ const f0=makeFloor;makeFloor=function(rec){const h=rec.l||rec.ceil?0:lvAt(rec.lot,rec.i,rec.j);if(!h)return f0(rec);const F=LF.get(rec.lot);if(rec.style==='logf'&&LOGM.ready){const g=new THREE.Group();logFloorTile(F,rec.i,rec.j,.04+h,g);return g;}const o=new THREE.Mesh(lotGeo(F,[[rec.i,rec.j]],.04+h,false),FMATS[rec.style]||FMATS.oak);o.userData.own=1;return o;};
+ const l0=makeLot;makeLot=function(rec,key){const g=l0(rec,key),F=LF.get(key);if(!F||!F.hs)return g;const by=new Map(),pos=[],nor=[],uv=[],idx=[];for(const k in F.hs){const h=F.hs[k];if(!h)continue;const[i,j]=k.split(',').map(Number);if(i>=F.w||j>=F.h||i<0||j<0)continue;(by.get(h)||by.set(h,[]).get(h)).push([i,j]);}
+   for(const[h,L]of by){const o=new THREE.Mesh(lotGeo(F,L,.015+h,true),FOUND[theme]||FOUND.earth);o.userData.own=1;g.add(o);}
+   /* where two neighbours differ, the higher one shows its side */const ex=F.ex,ez=F.ez;for(let i=0;i<F.w;i++)for(let j=0;j<F.h;j++)for(const[di,dj,a,b,c,d]of[[1,0,1,0,1,1],[-1,0,0,1,0,0],[0,1,1,1,0,1],[0,-1,0,0,1,0]]){const out=i+di<0||j+dj<0||i+di>=F.w||j+dj>=F.h,h=lvH(F,i,j),q=out?(h>0?-.6:0):lvH(F,i+di,j+dj),hi=Math.max(h,q),lo=Math.min(h,q);if(hi-lo<.01||(!out&&h<q))continue;
+     const s=h>q?1:-1,n=ex.clone().multiplyScalar(di).addScaledVector(ez,dj).multiplyScalar(s),k=pos.length/3;for(const[u,v,y]of[[a,b,lo],[c,d,lo],[c,d,hi],[a,b,hi]]){const p=lp(F,i+u,j+v,y+.015);pos.push(p.x,p.y,p.z);nor.push(n.x,n.y,n.z);uv.push((di?j+v:i+u)*.7,y*.35);}idx.push(k,k+1,k+2,k,k+2,k+3);}
+   if(idx.length){const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G.setIndex(idx);const o=new THREE.Mesh(G,FWALL.earth);o.userData.own=1;g.add(o);}return g;};
+ const by=(F,L,dy)=>{const m=new Map();for(const[i,j]of L){const h=lvH(F,i,j);(m.get(h)||m.set(h,[]).get(h)).push([i,j]);}return mergeGeometries([...m].map(([h,l])=>lotGeo(F,l,h+dy,true,1)));};
+ const r0=rebuildPicks;rebuildPicks=function(){r0();for(const m of picks.children){const F=LF.get(m.userData.lot);if(m.userData.l||!F||!F.hs)continue;m.geometry.dispose();m.geometry=by(F,allTiles(F),.04);}};
+ const h0=setHL;setHL=function(F,i0,j0,i1,j1,bad){h0(F,i0,j0,i1,j1,bad);if(lvl||!F.hs)return;const L=[];for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)L.push([i,j]);hl.geometry.dispose();hl.geometry=by(F,L,.07);};
+ const q0=setHLRect;setHLRect=function(F,f,bad){q0(F,f,bad);if(lvl||!F.hs)return;const h=lvH(F,Math.floor((f.x0+f.x1)/2),Math.floor((f.y0+f.y1)/2));if(h)hl.geometry.translate(F.c.x*h,F.c.y*h,F.c.z*h);};
+ const t0=lotFits;lotFits=function(F,rec,k,o){const r=t0(F,rec,k,o);if(!r.ok||rec.l||!F.hs||rec.type==='roof'||rec.type==='steps')return r;const f=r.f,e=.02;let h=null;for(let i=Math.floor(f.x0+e);i<f.x1-e;i++)for(let j=Math.floor(f.y0+e);j<f.y1-e;j++){const q=lvH(F,i,j);if(h==null)h=q;else if(q!==h)return{ok:false,why:'a step in the ground',f};}return r;};
+ const s0=shiftLot;shiftLot=function(id,di,dj){const L=state.lots[id];if(L&&L.hs&&(di||dj)){const n={};for(const k in L.hs){const[i,j]=k.split(',').map(Number);n[(i+di)+','+(j+dj)]=L.hs[k];}L.hs=n;}return s0(id,di,dj);};
+ const z0=resized;resized=function(id,side,k){const r=z0(id,side,k),L=state.lots[id];if(L.hs)r.rec.hs={...L.hs};return r;};}
+/* the ground under d on a lot with levels: which tile you're over at that tile's own height */
+function lvGround(F,d,gi,gj){let i=Math.floor(gi),j=Math.floor(gj),h=lvH(F,i,j);for(let n=0;n<2;n++){const g=lotPlaneAt(F,d,h);if(!g)break;i=cl(Math.floor(g.gi),0,F.w-1);j=cl(Math.floor(g.gj),0,F.h-1);const q=lvH(F,i,j);if(q===h)break;h=q;}return h;}
+/* the side of a raised tile (or of a pit you're in) stops you; steps lead up it */
+function lvPen(F,gi,gj,ry){let pen=0;const r=.32;for(let i=Math.floor(gi-.2);i<=Math.floor(gi+.2);i++)for(let j=Math.floor(gj-.2);j<=Math.floor(gj+.2);j++){const h=i<0||j<0||i>=F.w||j>=F.h?0:lvH(F,i,j);if(h<=ry+.46)continue;const dx=Math.max(i-gi,0,gi-i-1)*T,dz=Math.max(j-gj,0,gj-j-1)*T,q=r-Math.hypot(dx,dz);if(q>pen)pen=q;}return pen;}
+/* ---- steps ---- */
+const LV_DIR=[[0,1],[1,0],[0,-1],[-1,0]];/* which way a flight climbs, by its rot */
+const stepRise=rec=>{if(!rec||!rec.lot)return 1;const d=LV_DIR[Math.round(rec.rot||0)%4];return lvAt(rec.lot,rec.i+d[0],rec.j+d[1])-lvAt(rec.lot,rec.i,rec.j);};
+{const def={id:'steps',name:'Steps',cat:'home',th:'earth',price:0,roof:0,nostash:1,hide:1,make(rec){const g=new THREE.Group(),H=Math.max(.2,stepRise(rec)),n=Math.max(1,Math.round(H/.19)),M=PIECE_M,wood=rec&&rec.mat==='wood';for(let k=0;k<n;k++){const y=H*(k+1)/n,z0=-T/2+T*k/n;const b=new THREE.Mesh(new THREE.BoxGeometry(T-.10,y-.05,T/n+.001),wood?M.oakD:M.stone);b.position.set(0,(y-.05)/2,z0+T/n/2);g.add(b);const t=new THREE.Mesh(new THREE.BoxGeometry(T-.04,.06,T/n+.05),wood?M.oak:M.stoneC);t.position.set(0,y-.03,z0+T/n/2-.02);g.add(t);}g.traverse(o=>{o.castShadow=o.receiveShadow=true;});return g;}};ITEMS.push(def);ITEM_BY.steps=def;HULL_NO.add('steps');}
+function lvStepTops(F,id,d,out){for(const it of Object.values(state.items)){if(it.type!=='steps'||it.lot!==id)continue;const b=lvAt(id,it.i,it.j),H=stepRise(it);if(H<=0)continue;const n=Math.max(1,Math.round(H/.19)),q=LV_DIR[Math.round(it.rot||0)%4];let y=b+H/2;for(let k=0;k<3;k++){const g=lotPlaneAt(F,d,y);if(!g){y=null;break;}const u=g.gi-it.i-.5,v=g.gj-it.j-.5;if(Math.abs(u)>.5||Math.abs(v)>.5){y=null;break;}const s=u*q[0]+v*q[1]+.5;y=b+H*Math.min(n,Math.floor(s*n)+1)/n;if(k===2)out.push({h:lotPlaneAt(F,d,y).h,stair:true});}}}
+/* ---- the tool ---- */
+var LV_OPTS=[['r25','Raise 25 cm',.25],['r50','Raise 50 cm',.5],['r100','Raise 1 m',1],['d25','Lower 25 cm',-.25],['d50','Lower 50 cm',-.5],['d100','Lower 1 m',-1],['flat','Make level',null],['stone','Stone steps','stone'],['wood','Wooden steps','wood']],LVT='r50';
+const lvOpt=()=>LV_OPTS.find(o=>o[0]===LVT),lvStep=()=>typeof lvOpt()[2]==='string';
+function lvModel(o){const g=new THREE.Group(),M=PIECE_M,b=(w,h,d,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);g.add(q);};if(typeof o[2]==='string')return ITEM_BY.steps.make({mat:o[2]});const h=o[2];if(h==null){b(2,.3,2,M.stone,0,.15,0);return g;}if(h>0){b(2,.2,2,M.stoneC,0,.1,0);b(1.1,h,1.1,M.stone,0,.2+h/2,0);}else{const k=1.2;b(2,.2+k,.5,M.stone,0,(.2+k)/2,-.75);b(.5,.2+k,2,M.stone,-.75,(.2+k)/2,0);b(.5,.2+k,2,M.stone,.75,(.2+k)/2,0);b(1,.2+k+h,2,M.stoneC,0,(.2+k+h)/2,0);}return g;}
+const lvNearDoor=(lot,i,j)=>Object.entries(state.walls).some(([k,w])=>w.lot===lot&&!w.l&&state.doors[k]&&state.doors[k].type!=='fgate'&&lvSides(w).some(t=>t[0]===i&&t[1]===j));
+/* where a flight would go with the mouse at (gi, gj): on this tile, up to its highest neighbour nearest the mouse; or, on the higher tile, down to the lower one */
+function lvStepSpot(lot,F,gi,gj){const i=cl(Math.floor(gi),0,F.w-1),j=cl(Math.floor(gj),0,F.h-1);let b=null;for(let r=0;r<4;r++){const[a,c]=LV_DIR[r],s=(gi-i-.5)*a+(gj-j-.5)*c;for(const[x,y,rr,w]of[[i,j,r,s],[i+a,j+c,(r+2)%4,s-.05]]){const q=LV_DIR[rr],u=x+q[0],v=y+q[1];if(x<0||y<0||x>=F.w||y>=F.h||u<0||v<0||u>=F.w||v>=F.h)continue;const H=lvH(F,u,v)-lvH(F,x,y);if(H<.1)continue;if(!b||w>b.w)b={w,rec:{type:'steps',lot,l:0,i:x,j:y,gx:x+.5,gy:y+.5,rot:rr,mat:lvOpt()[2]}};}}return b&&b.rec;}
+function lvHover(P){if(lvl){hideAll();setHint('Only the ground level of a lot can be raised or lowered');return;}if(!P){if(drag?.type!=='level')hideAll();return;}const F=P.F;
+  if(lvStep()){const rec=lvStepSpot(P.lot,F,P.gi,P.gj),k='st'+(rec?rec.i+','+rec.j+rec.rot+rec.mat:'x'+Math.floor(P.gi)+','+Math.floor(P.gj));if(k===hoverKey)return;hoverKey=k;clearGhost();hover=null;if(!rec){hideAll();hoverKey=k;setHint('Steps go beside a raised part, or down into a lowered one');return;}const fit=lotFits(F,rec),bad=!fit.ok||storeBlocks(P.lot);const o=ghostReal(ITEM_BY.steps.make(rec),bad);frameOnLot(o,F,rec.gx,rec.gy,lvH(F,rec.i,rec.j)+.02,rec.rot);ghost.add(o);hover={rec,bad,why:fit.why};setHint(bad?`No room there · ${fit.why||'not your lot'}`:`Steps · ${stepRise(rec).toFixed(2)} m high`);return;}
+  const i=cl(Math.floor(P.gi),0,F.w-1),j=cl(Math.floor(P.gj),0,F.h-1);if(drag?.type==='level'){if(P.lot!==drag.lot)return;drag.ci=i;drag.cj=j;}const q=drag?.type==='level'?rect(drag):[i,j,i,j],k='lv'+P.lot+q+LVT;if(k===hoverKey)return;hoverKey=k;clearGhost();setHL(F,...q,storeBlocks(P.lot));const h=lvH(F,i,j);setHint(`${lvOpt()[1]} · ${(q[2]-q[0]+1)*(q[3]-q[1]+1)} tile${q[0]===q[2]&&q[1]===q[3]?'':'s'}${h?` · now ${h>0?'+':''}${h.toFixed(2)} m`:''}`);}
+function lvApply(d){if(storeBlocks(d.lot))return toast('You can only build on your own lot');const L=state.lots[d.lot],[a,b,c,e]=rect(d),o=lvOpt()[2];let n=0,door=0,lim=0;begin();changed();const hs={...(L.hs||{})};for(let i=a;i<=c;i++)for(let j=b;j<=e;j++){if(lvNearDoor(d.lot,i,j)){door++;continue;}const k=i+','+j,h0=hs[k]||0;let h=o==null?0:Math.round((h0+o)*4)/4;const q=Math.max(LEVEL.MIN,Math.min(LEVEL.MAX,h));if(q!==h)lim++;h=q;if(h===h0)continue;if(h)hs[k]=h;else delete hs[k];n++;}
+  if(Object.keys(hs).length)L.hs=hs;else delete L.hs;/* steps that no longer lead anywhere go; so does what stood across the new edge */let gone=0;for(const[k,it]of Object.entries(state.items)){if(it.lot!==d.lot||it.l)continue;if(it.type==='steps'&&stepRise(it)<.1){delete state.items[k];gone++;}}
+  rebuild();const F=LF.get(d.lot);for(const[k,it]of Object.entries(state.items)){if(it.lot!==d.lot||it.l||it.y||it.type==='steps'||it.type==='roof'||ITEM_BY[it.type]?.stairs||ITEM_BY[it.type]?.wall)continue;const r=lotFits(F,it,k);if(!r.ok&&r.why==='a step in the ground'){delete state.items[k];stash(it.type);gone++;}}if(gone)rebuild();
+  commit();toast(n?`${n} tile${n>1?'s':''} ${o==null?'level again':o>0?'raised':'lowered'}`+(door?' · tiles beside a door stay level':'')+(gone?' · things across the new edge went to your storage':''):door?'Tiles beside a door stay level':lim?(o>0?'That\'s as high as it goes':'That\'s as deep as it goes'):'Nothing to change',!!n);}
+function lvDown(P){if(lvl)return toast('Go down to level 1 · only the ground can be raised or lowered');if(!P)return toast('Point at a lot');if(lvStep()){updateHover();if(!hover?.rec||hover.bad)return toast(hover?.rec?'No room for steps there':'Steps go beside a raised or lowered part');begin();changed();const r=hover.rec;state.items[itemKeyFor(r)]=r;rebuild();commit();hoverKey='~';toast('Steps built',true);return;}
+  drag={type:'level',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
 /* ---------- meditating: while the Esc menu is open, the player floats up and sits cross-legged in the air like a monk ----------
    He rises over about a second and a half, bobs gently, breathes, and a soft glow ring pulses on the ground under him. The
    view stays where it was (ZEN_CAM off; it used to swing out to look at him from the front, or the clearest side),

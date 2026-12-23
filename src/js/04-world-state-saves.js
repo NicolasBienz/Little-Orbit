@@ -106,7 +106,7 @@ function halfGeo(F,i,j,Y,H){const C=H.d===2?(H.top?[[0,0],[1,0],[1,1]]:[[0,0],[1
 function makeFloor(rec){if(overStairs(rec)){const g=new THREE.Group();g.userData.hole=1;return g;}const HF=floorHalf(rec);if(HF){const o=new THREE.Mesh(halfGeo(LF.get(rec.lot),rec.i,rec.j,rec.ceil?((rec.l||0)+1)*WALL_H-.04:.04+(rec.l||0)*WALL_H,HF),FMATS[rec.style]||(rec.ceil?FMATS.plaster:FMATS.oak));o.userData.own=1;if(rec.ceil)o.userData.ceil=1;return o;}if(rec.ceil){const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],((rec.l||0)+1)*WALL_H-.04,false),FMATS[rec.style]||FMATS.plaster);o.userData.own=1;o.userData.ceil=1;return o;}
   if(rec.style==='logf'&&LOGM.ready){const g=new THREE.Group();logFloorTile(LF.get(rec.lot),rec.i,rec.j,.04+(rec.l||0)*WALL_H,g);return g;}
   const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],.04+(rec.l||0)*WALL_H,false),FMATS[rec.style]||FMATS.oak);o.userData.own=1;return o;}
-const lotY=(rec)=>(rec.l||0)*WALL_H+(state.floors[fk(rec.lot,rec.i,rec.j,rec.l)]?.04:rec.l?0:.015);
+const lotY=(rec)=>(rec.l||0)*WALL_H+(rec.l||rec.gx==null&&rec.i==null?0:lvAt(rec.lot,rec.i,rec.j))+(state.floors[fk(rec.lot,rec.i,rec.j,rec.l)]?.04:rec.l?0:.015);
 function makeItem(rec){const g=ITEM_BY[rec.type].make(rec);
   if(rec.lot){const c=itemC(rec);if(ITEM_BY[rec.type].wall){const o=paintWallOff(rec);c[0]+=o[0];c[1]+=o[1];}frameOnLot(g,LF.get(rec.lot),c[0],c[1],lotY(rec)+(rec.y||0),rec.rot||0);}else freeFrame(g,new V3(...rec.p),new V3(...rec.f),rec.y||0);return g;}
 const stoneTex=tex(cv(256,256,draw.stone)),grateTex=tex(cv(256,256,draw.grate));for(const t of[stoneTex,grateTex])t.wrapS=t.wrapT=THREE.RepeatWrapping;
@@ -119,7 +119,7 @@ const BERM=1.25;
 const FWALL={earth:new THREE.MeshStandardMaterial({map:stoneTex,roughness:.95,side:THREE.DoubleSide})};
 function slab(F,top,sideMat,topMat){
   /* a flat top with straight stone sides that drop down along the lot's own vertical until they're well under the ground */
-  const g=new THREE.Group(),o=new THREE.Mesh(lotGeo(F,allTiles(F),top,true),topMat);o.userData.own=1;g.add(o);const pos=[],nor=[],uv=[],P=(a,b,Y)=>lp(F,a,b,Y);
+  const g=new THREE.Group(),o=new THREE.Mesh(lotGeo(F,F.hs?allTiles(F).filter(t=>!(lvH(F,...t)<0)):allTiles(F),top,true),topMat);o.userData.own=1;g.add(o);const pos=[],nor=[],uv=[],P=(a,b,Y)=>lp(F,a,b,Y);
   const down=E=>E.clone().addScaledVector(F.c,-(Math.max(0,E.length()-R)+.45));
   const N=8,edge=(a0,b0,a1,b1,out)=>{const len=Math.hypot(a1-a0,b1-b0)*T;for(let k=0;k<N;k++){const A=P(a0+(a1-a0)*k/N,b0+(b1-b0)*k/N,top),B=P(a0+(a1-a0)*(k+1)/N,b0+(b1-b0)*(k+1)/N,top),Ad=down(A),Bd=down(B);
     const u0=len*k/N*.5,u1=len*(k+1)/N*.5,hA=A.distanceTo(Ad)*.5,hB=B.distanceTo(Bd)*.5;
