@@ -24,16 +24,18 @@ $('invItemCraft').onclick=()=>{const c=RECIPES.find(x=>x.id===IVP.k);if(c)craftD
 function ivpModel(id){if(!IVP.sc){const sc=IVP.sc=new THREE.Scene();sc.background=new THREE.Color('#2b3658');
     sc.add(new THREE.HemisphereLight(0xeef4ff,0x6a5a48,1.5));const d=new THREE.DirectionalLight(0xfff6e8,2.2);d.position.set(2,3,2.5);sc.add(d);const d2=new THREE.DirectionalLight(0xb8d4ff,.9);d2.position.set(-3,1,-2);sc.add(d2);
     IVP.cam=new THREE.PerspectiveCamera(28,1,.01,50);}
-  if(IVP.obj){IVP.sc.remove(IVP.obj);IVP.obj=null;}
+  if(IVP.obj){IVP.sc.remove(IVP.obj);IVP.obj.traverse(o=>{if(o.geometry)o.geometry.dispose();/* its copy on the graphics card; a shared shape is simply sent again */});IVP.obj=null;}
   let m=null;try{m=id==='hoverboard'?boardMake({}):lhMake(id);}catch(e){m=null;}if(!m)return;
   /* centre it, size it to fit, stand long tools at a slant so they show their length */
   const P=new THREE.Group(),W=new THREE.Group();W.add(m);P.add(W);if(id==='drill')W.rotation.z=-.16;else if(foodIs(id))W.rotation.x=.18;else if(id!=='hoverboard')W.rotation.z=-.7;else W.rotation.x=.4;
   P.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(W),c=bx.getCenter(new V3()),z=bx.getSize(new V3());
   /* it turns, so across it needs room for its widest turn; the scale makes the bigger of height and that width 1 */
   const hr=Math.hypot(z.x,z.z)/2,s=1/Math.max(z.y,2*hr,1e-3);W.position.sub(c);P.scale.setScalar(s);IVP.hh=z.y/2*s;IVP.hr=hr*s;
-  P.traverse(o=>{o.frustumCulled=false;});IVP.sc.add(P);IVP.obj=P;IVP.t0=performance.now();}
+  P.traverse(o=>{o.frustumCulled=false;});IVP.sc.add(P);IVP.obj=P;IVP.t0=performance.now();
+  /* its shaders are built beside the game, the picture waits for them (1.5 s at most) instead of the game */
+  IVP.wait=0;const tm=renderer.toneMapping;renderer.toneMapping=THREE.NoToneMapping;try{const p=renderer.compileAsync(IVP.sc,IVP.cam),ok=()=>{if(IVP.obj===P)IVP.wait=0;};IVP.wait=IVP.t0+1500;p.then(ok,ok);}catch(e){}finally{renderer.toneMapping=tm;}}
 function ivpFrame(){const el=$('invItemPic'),r=el.getBoundingClientRect();if(r.width<20||r.height<20||r.bottom>innerHeight+5||!IVP.obj)return;
-  const t=(performance.now()-IVP.t0)/1000;IVP.obj.rotation.y=t*.7;
+  const t=(performance.now()-IVP.t0)/1000;IVP.obj.rotation.y=t*.7;IVP.obj.visible=!(IVP.wait>performance.now());
   const C=IVP.cam;C.aspect=r.width/r.height;const tv=Math.tan(C.fov*Math.PI/360),dist=Math.max(IVP.hh/tv,IVP.hr/(tv*C.aspect))*1.12+IVP.hr;C.position.set(0,.1*dist,dist);C.lookAt(0,0,0);C.updateProjectionMatrix();
   const x=r.left,y=innerHeight-r.bottom,tm=renderer.toneMapping;renderer.toneMapping=THREE.NoToneMapping;   /* true colours, not the world's adapted exposure */
   renderer.setScissorTest(true);renderer.setScissor(x,y,r.width,r.height);renderer.setViewport(x,y,r.width,r.height);renderer.render(IVP.sc,C);

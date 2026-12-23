@@ -442,7 +442,9 @@ function buildChar(){charScene=new THREE.Scene();charScene.add(new THREE.Ambient
   charCam=new THREE.PerspectiveCamera(32,200/280,.1,30);charCam.position.set(0,1.0,3.5);charCam.lookAt(0,.97,0);
   const f=makeFigure();charScene.add(f);charFig=f;}
 function charLoop(){const inMenu=!$('charSet').hidden&&(!$('menuWrap').hidden||!$('pins').hidden);if(($('inv').hidden&&$('custom').hidden&&!inMenu)||!charR)return;if(TOON.tpl){if(!TOON.inv){TOON.inv=newToon();charScene.add(TOON.inv.root);}charFig.visible=false;const dp=charDjStep();if(dp){TOON.inv.root.rotation.y=dp.yaw;TOON.inv.root.position.y=dp.y;toonAnim(TOON.inv,dp.dt,dp.st);}else{TOON.inv.root.position.y=0;TOON.inv.root.rotation.y=Math.sin(performance.now()/1400)*.7;toonAnim(TOON.inv,1/60,{speed:0,air:false,vy:0,swim:false});}
-    {const k=CDJ.cam;charCam.position.set(0,.82+.5*k,3.7+2.1*k);charCam.lookAt(0,.74+.5*k,0);}   /* Little (about 1.45 m with a hat) in the middle of the frame */charR.render(charScene,charCam);requestAnimationFrame(charLoop);return;}charFig.visible=true;charFig.rotation.y=Math.sin(performance.now()/1400)*.9;charR.render(charScene,charCam);requestAnimationFrame(charLoop);}
+    {const k=CDJ.cam;charCam.position.set(0,.82+.5*k,3.7+2.1*k);charCam.lookAt(0,.74+.5*k,0);}   /* Little (about 1.45 m with a hat) in the middle of the frame */charR.render(charScene,charCam);charNext();return;}charFig.visible=true;charFig.rotation.y=Math.sin(performance.now()/1400)*.9;charR.render(charScene,charCam);charNext();}
+/* one loop only, however often it's shown again (each opening started another) */
+var charRaf=0;function charNext(){cancelAnimationFrame(charRaf);charRaf=requestAnimationFrame(charLoop);}
 /* the double jump preview: picking a double jump in Customize plays it on the preview a few times (jump, then the double jump
    in the air with the chosen move, landing), side on so the move reads; heights are the game's, scaled down to fit the frame */
 var CDJ={t:-1,n:0,last:0,cam:0};
@@ -455,4 +457,4 @@ function charDjStep(){const now=performance.now(),rdt=Math.min(.05,(now-CDJ.last
   const dj=TOON.cfg.dj||'flip';return{dt:rdt,yaw:dj==='flip'?Math.PI/2*.85:dj==='spin'?.4:.12,y:Math.max(0,y)*.5,st:{speed:0,air,vy,swim:false,flip}};}
 function showChar(){
   if(!charR){try{charR=new THREE.WebGLRenderer({canvas:$('charCv'),antialias:true,alpha:true});charR.setPixelRatio(Math.min(devicePixelRatio,2));charR.setSize(300,420,false);buildChar();}catch(e){return;}}
-  requestAnimationFrame(charLoop);}
+  charNext();}
