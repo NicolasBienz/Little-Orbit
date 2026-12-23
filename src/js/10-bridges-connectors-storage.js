@@ -140,7 +140,7 @@ function fillMesh(S,f){/* in the editor's cut-away view, match the houses: only 
   if(topY>=S.top){tiles(S.top,'r');sheet(S.top-.08,under);}
   /* the two open sides: walls from under the ground up to the roof, built on the same verticals as the two lots
      (blending from one to the other), so their edges meet the houses' corners all the way down */
-  if((f.wall==='logw'&&LOGM.ready)||(f.wall==='log'&&LOGC.ready)){logFillWalls(S,g,topY>=S.top?S.top+.05:topY,f.wall==='log'?LOGC:LOGM);wm.body=CHINK2();}
+  if(f.wall==='log'&&LOGC.ready){logFillWalls(S,g,topY>=S.top?S.top+.05:topY,LOGC);wm.body=CHINK2();}
   for(const u of[0,1]){const pos=[],uv=[],idx=[],NH=6,TY=topY>=S.top?S.top+.05:topY,base=S.levels[0]*WALL_H;let run=0,last=null;
     for(const v of vs){const d=S.at(u,v,0).normalize(),Yb=Math.min(groundH(d)-S.hAt(u,v,0),base)-1.4,q=S.at(u,v,1);if(last)run+=q.distanceTo(last);last=q;
       for(let k=0;k<=NH;k++){const Y=Yb+(TY-Yb)*k/NH,p=S.at(u,v,Y);pos.push(p.x,p.y,p.z);uv.push(run/2,(Y-base)/WALL_H);}}
@@ -394,13 +394,15 @@ function clipPlan(P,th){const[e1,e2]=basisAt(P),cs=Math.cos(th),sn=Math.sin(th);
   const dirA=(d,a)=>{const v=e1.clone().multiplyScalar(Math.cos(a+th)).addScaledVector(e2,Math.sin(a+th));v.addScaledVector(d,-v.dot(d)).normalize();return v;};
   const lots=clip.lots.map(L=>{const c=toDir(L.xy);return{rec:{c:c.toArray(),ex:dirA(c,L.a).toArray(),w:L.w,h:L.h},src:L.src};});
   const items=clip.items.map(it=>{const p=toDir(it.xy);return{type:it.type,color:it.color,p,f:dirA(p,it.a)};});
-  const lotCost=clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h),0);let bad=state.credits<lotCost?'money':'';
+  const N=clipNeed();let bad=matHave('stone')<N.stone||matHave('wood')<N.wood?'money':'';
   if(!bad)for(const L of lots)if(!lotValid(L.rec)){bad='room';break;}
   if(!bad)for(const it of items){const def=ITEM_BY[it.type];if(!def)continue;const r=radOf(it.type);if(def.bridge?!bridgeOk(it.p,r):!freeOk(it.p,r)){bad='room';break;}}
   return{lots,items,bad};}
-function applyPaste(plan){begin();changed();state.credits-=clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h),0);const BP=(kind,n)=>{n.bp=bpNew(kind,n);return n;};const now=Date.now(),nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  for(const L of plan.lots){const id='L'+nid();state.lots[id]=L.rec;
-    for(const w of L.src.walls){const n={...w,lot:id};delete n.door;delete n.win;delete n.bp;const k=wk(id,n.i,n.j,n.d,n.l);state.walls[k]=BP('walls',n);if(w.win){state.windows=state.windows||{};state.windows[k]={...w.win};}if(w.door){const dd={...w.door};delete dd.bp;state.doors[k]=BP('doors',dd);}}
+/* what a paste costs: its lots in stone, its log walls in wood */
+const clipNeed=()=>({stone:clip.lots.reduce((a,L)=>a+lotStone(L.w,L.h),0),wood:clip.lots.reduce((a,L)=>a+wallWood(L.src.walls),0)}),clipTxt=()=>{const N=clipNeed();return[N.stone&&`${N.stone} stone`,N.wood&&`${N.wood} wood`].filter(Boolean).join(' and ')||'free';};
+function applyPaste(plan){begin();changed();{const N=clipNeed();matAdd('stone',-N.stone);matAdd('wood',-N.wood);}const BP=(kind,n)=>{n.bp=bpNew(kind,n);return n;};const now=Date.now(),nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  for(const L of plan.lots){const id='L'+nid();state.lots[id]={...L.rec,ps:lotStone(L.rec.w,L.rec.h)};
+    for(const w of L.src.walls){const n={...w,lot:id};delete n.door;delete n.win;delete n.bp;delete n.pw;if(n.style==='log')n.pw=1;const k=wk(id,n.i,n.j,n.d,n.l);state.walls[k]=BP('walls',n);if(w.win){state.windows=state.windows||{};state.windows[k]={...w.win};}if(w.door){const dd={...w.door};delete dd.bp;state.doors[k]=BP('doors',dd);}}
     for(const f of L.src.floors){const n={...f,lot:id};delete n.bp;state.floors[fk(id,f.i,f.j,f.l)]=BP('floors',n);}
     for(const it of L.src.items){const n={...it,lot:id};delete n.bp;if(ITEM_BY[n.type]?.grow)n.t0=now;state.items[itemKeyFor(n)]=BP('items',n);}}
   for(const it of plan.items){if(!ITEM_BY[it.type])continue;const n={type:it.type,p:it.p.toArray(),f:it.f.toArray()};if(it.color!=null)n.color=it.color;if(ITEM_BY[it.type].grow)n.t0=now;state.items['f'+nid()]=BP('items',n);}

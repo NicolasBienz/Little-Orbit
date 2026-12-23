@@ -4,9 +4,6 @@ function tex(c){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorS
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function rr(c,x,y,w,h,r){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);c.fill();}
 const draw={
-  logw(c,w,h){const n=6;for(let k=0;k<n;k++){const y=k*h/n,g=c.createLinearGradient(0,y,0,y+h/n);g.addColorStop(0,'#2a1d14');g.addColorStop(.35,'#6a5544');g.addColorStop(.6,'#5a4636');g.addColorStop(1,'#1e150e');c.fillStyle=g;c.fillRect(0,y,w,h/n);
-    c.strokeStyle='rgba(20,14,10,.55)';c.lineWidth=1.2;for(let q=0;q<6;q++){const yy=y+rnd(4,h/n-4);c.beginPath();c.moveTo(rnd(0,w*.3),yy);c.lineTo(rnd(w*.6,w),yy+rnd(-2,2));c.stroke();}
-    const ex=k%2?w-h/n*.5:h/n*.5,ey=y+h/n/2,r=h/n*.46;c.fillStyle='#c8a273';c.beginPath();c.arc(ex,ey,r,0,7);c.fill();c.strokeStyle='rgba(110,78,46,.7)';c.lineWidth=1;for(let q=1;q<4;q++){c.beginPath();c.arc(ex,ey,r*q/4,0,7);c.stroke();}c.strokeStyle='#3a2a1c';c.lineWidth=2;c.beginPath();c.arc(ex,ey,r,0,7);c.stroke();}},
   logf(c,w,h){const n=5;for(let k=0;k<n;k++){const x=k*w/n;c.fillStyle=['#c9ab80','#bf9f73','#d1b489'][k%3];c.fillRect(x,0,w/n,h);c.strokeStyle='rgba(120,88,52,.35)';c.lineWidth=1;
     for(let q=0;q<7;q++){const xx=x+rnd(6,w/n-6);c.beginPath();c.moveTo(xx,0);c.bezierCurveTo(xx+rnd(-6,6),h*.3,xx+rnd(-6,6),h*.7,xx+rnd(-4,4),h);c.stroke();}c.fillStyle='#3a2a1c';c.fillRect(x,0,4,h);}},
  log(c,w,h){const n=7;for(let k=0;k<n;k++){const y=k*h/n,g=c.createLinearGradient(0,y,0,y+h/n);g.addColorStop(0,'#3e2614');g.addColorStop(.5,'#a2703f');g.addColorStop(1,'#3e2614');c.fillStyle=g;c.fillRect(0,y,w,h/n);
@@ -151,7 +148,6 @@ const wallGlow=cv(256,256,(c,w,h)=>{c.fillStyle='#000';c.fillRect(0,0,w,h);c.fil
 const WALL_T=tex(wallBase),WALL_G=tex(wallGlow);
 const WALLS=[
  {id:'log',name:'Log cabin',th:'earth',price:25,top:0x4a2f1c,bot:0x6d6a66},
- {id:'logw',name:'Log wall',th:'earth',price:30,top:0x3a2a1c,bot:0x4a3a2c,logs:true},
  {id:'plank',name:'Plank wall',th:'earth',price:20,top:0x5a3a22,bot:0x6d6a66},
  {id:'stone',name:'Fieldstone',th:'earth',price:35,top:0x4a2f1c,bot:0x55524e},
  {id:'tudor',name:'Timber frame',th:'earth',price:30,top:0x3a2414,bot:0x6d6a66},

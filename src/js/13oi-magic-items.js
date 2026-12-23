@@ -49,6 +49,6 @@ SPRINGS.lushroom=[.30,1.35,.80,12.5];STAND.lushroom=.84;/* solid from the side, 
 BEMPTY.magic='Unlock magic builds in the skill tree (K), or light the towers of Lumbra';
 /* brewing at home */
 function cauldNear(){if(!fp||!state||fp.inRocket||MAG.on||dlg)return null;const me=fp.p.clone().multiplyScalar(R+(fp.y||0));for(const[k,r]of Object.entries(state.items))if(r.type==='lucauld'&&!r.bp){const o=objs.items.get(k);if(o&&o.getWorldPosition(new THREE.Vector3()).distanceTo(me)<1.9)return k;}return null;}
-{const f0=fpInteract;fpInteract=function(how){if(how!=='click'&&!dlg&&!MAG.on&&cauldNear()){brewOpen();return;}return f0(how);};const u0=updateBpTip0;let k=null,n=0;updateBpTip0=function(el){if(!MAG.on&&(n++%6===0||k))k=cauldNear();if(k&&!MAG.on){el.innerHTML='<b>Zarza\'s spare cauldron</b><div class="keys"><span><kbd>E</kbd>Brew a potion</span></div>';el.classList.add('on');return;}return u0(el);};}
+{const f0=fpInteract;fpInteract=function(how){if(how!=='click'&&!dlg&&!MAG.on&&cauldNear()){brewOpen();return;}return f0(how);};const u0=updateBpTip0;let k=null,n=0;updateBpTip0=function(el){if(!MAG.on&&(n++%6===0||k))k=cauldNear();if(k&&!MAG.on){el.innerHTML='<b>Zarza\'s spare cauldron</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Brew a potion</span></div>';el.classList.add('on');return;}return u0(el);};}
 /* what a tower brings you */
 function magNewItems(i){const L=LU_ITEMS.filter(x=>x.lic==='mg'+i).map(x=>x.name);if(L.length)toast(`New in your build menu under Magic: ${L.join(', ')}`,true,6500);}

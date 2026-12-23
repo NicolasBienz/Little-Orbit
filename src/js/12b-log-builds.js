@@ -10,14 +10,14 @@ loadModel('logs','logs.json',sc=>{
   LOGM.mats={Bark:M(maps.Bark,.95),End:M(maps.End,.8),Split:M(maps.Split,.78)};LOGM.ready=true;
   /* anything built before the logs arrived was drawn with the stand-in look: build it again */
   if(typeof state!=='undefined'&&state&&logsInUse()){try{rebuild();}catch(e){}}});
-function logsInUse(){const S=state;if(!S)return false;return Object.values(S.walls||{}).some(w=>WALL_BY_LOG(w.style))||Object.values(S.floors||{}).some(f=>f.style==='logf')||
-  Object.values(S.items||{}).some(i=>LOG_ITEMS.has(i.type))||Object.values(S.lots||{}).some(l=>l.style==='log')||Object.values(S.fills||{}).some(f=>f.wall==='logw'||f.floor==='logf'||Object.values(f.tiles||{}).includes('logf'))||Object.values(S.bridges||{}).some(b=>b.style==='log');}
+function logsInUse(){const S=state;if(!S)return false;return Object.values(S.floors||{}).some(f=>f.style==='logf')||
+  Object.values(S.items||{}).some(i=>LOG_ITEMS.has(i.type))||Object.values(S.lots||{}).some(l=>l.style==='log')||Object.values(S.fills||{}).some(f=>f.floor==='logf'||Object.values(f.tiles||{}).includes('logf'))||Object.values(S.bridges||{}).some(b=>b.style==='log');}
 let skyStyle='plank';
 const LOG_PICK=new THREE.MeshBasicMaterial({visible:false});
 /* chinking: the mortar packed between a real cabin's logs; a thin strip of it inside every log wall so you can never see through */
 const CHINK=new THREE.MeshStandardMaterial({color:0x8a8174,roughness:1,metalness:0});
 const WALL_BY_ID=Object.fromEntries(WALLS.map(w=>[w.id,w])),FLOOR_BY_ID=Object.fromEntries(FLOORS.map(f=>[f.id,f]));
-const WALL_BY_LOG=id=>id==='logw',LOG_ITEMS=new Set(['logstairs','logbridge','longlogbridge']);
+const LOG_ITEMS=new Set(['logstairs','logbridge','longlogbridge']);
 /* a batch of log pieces, merged into one mesh per material when done */
 /* the cartoon logs of the Log cabin wall (blender/logs_cartoon): the same pieces, smoother and chunkier, hand-painted
    in the farm table's style, with an ink line. Batches carry the set they're cut from */

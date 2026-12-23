@@ -1,4 +1,4 @@
-/* ---------- the water shot: right click while walking (hold it to keep firing) ----------
+/* ---------- the water shot: left click with an empty hotbar slot (hold it to keep firing) ----------
    The player's glove snaps up into a finger gun (the user's own pointing glove, models/glove_point.glb: index finger out, thumb up),
    and each shot kicks it up about the wrist with a cartoon squash, the thumb dropping like a hammer, flings a wobbly blob of water from the fingertip and goes
    "pew-bloop". The blobs fly where you aim (a little drop on the way), leave a dribble of droplets, and burst into a splash
@@ -83,10 +83,10 @@ var SPLAT_TEX=null;function splatTex(){if(SPLAT_TEX)return SPLAT_TEX;const c=doc
   x.fillStyle='#3aa6f2';x.beginPath();for(let i=0;i<=16;i++){const a=i/16*Math.PI*2,q=46*(1+.13*Math.sin(i*2.7+1)*(i%2?1:-.4));x.lineTo(Math.cos(a)*q,Math.sin(a)*q);}x.arc(0,0,40,0,Math.PI*2,true);x.fill();
   SPLAT_TEX=new THREE.CanvasTexture(c);SPLAT_TEX.colorSpace=THREE.SRGBColorSpace;return SPLAT_TEX;}
 function wgCanShoot(){return !!fp&&!fp.inRocket&&!fp.dive&&!fp.hs&&!fp.sit?.bath&&!flight&&!scope&&!dlg&&!(ZEN&&ZEN.k>0)&&$('inv').hidden;}
-/* right mouse button: shoot (or open the rocket's storage when that's what you're looking at) */
-function wgPress(){aimCenter();const o=pickObj([groups.items],5);if(o&&state.items[o.userData.key]?.type==='wreck'){fpInteract('rclick');return;}if(!wgCanShoot()){fpInteract('rclick');return;}WGUN.hold=true;if(WGUN.cool<=0)wgFire();}
+/* the left button with nothing in hand (leftUse, 06c); held down it keeps firing */
+function wgHold(){WGUN.hold=true;if(WGUN.cool<=0)wgFire();}
 function wgRelease(){WGUN.hold=false;}
-addEventListener('mouseup',e=>{if(e.button===2)wgRelease();});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)wgRelease();});
+addEventListener('mouseup',e=>{if(e.button===0)wgRelease();});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)wgRelease();});
 /* the War Zone skills (12zs): w1 fires faster, w2 homes in from further off, w3 bigger drops that splash, w4 faster and harder, w5 three at once */
 function wgSk(id){try{return skillHas(id);}catch(e){return false;}}
 function wgFire(){WGUN.cool=wgSk('w1')?.16:.24;WGUN.idle=0;WGUN.kick=1;

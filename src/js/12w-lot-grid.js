@@ -83,7 +83,7 @@ function paintSpot(lot,F,gi,gj,l){const i=cl(Math.floor(gi),0,F.w-1),j=cl(Math.f
 /* a painting on a log wall hangs out in front of the round logs (they bulge past the wall's line), not inside them:
    how far to move it into the room, in tile units */
 function paintWallOff(rec,side){const c=itemC(rec),r=Math.round(side??rec.rot??0),w=state.walls[sideWall(rec.lot,Math.floor(c[0]+1e-6),Math.floor(c[1]+1e-6),rec.l,r)];
-  const logs=w&&((w.style==='log'&&typeof LOGC!=='undefined'&&LOGC.ready)||(w.style==='logw'&&typeof LOGM!=='undefined'&&LOGM.ready));if(!logs)return[0,0];
+  const logs=w&&w.style==='log'&&typeof LOGC!=='undefined'&&LOGC.ready;if(!logs)return[0,0];
   const o=.13/T,th=r*Math.PI/2;return[Math.sin(th)*o,Math.cos(th)*o];}
 /* the blue (or red) squares under the thing you're placing */
 function setHLRect(F,f,bad){const pos=[],idx=[],p=new V3(),Y=lvl*WALL_H+.07,e=.02;let n=0;

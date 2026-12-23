@@ -23,7 +23,7 @@ function wrGroups(P){const G=[],y=P.length()-R,d=P.clone().normalize();
     for(const[k,w]of Object.entries(state.walls)){const bot=(w.l||0)*WALL_H;if(w.lot!==id||w.bp||isFence(w)||!(H<bot+WALL_H-.3&&H+1.4>bot+.3))continue;
       const D=WALL_DIR[w.d||0],N=WALL_N[w.d||0],q=w.d>1?Math.SQRT1_2:1,x=(w.i-F.w/2)*T,z=(w.j-F.h/2)*T,a=(x*D[0]+z*D[1])*q,off=x*N[0]+z*N[1],key=(w.d||0)+':'+off.toFixed(2);
       if(!L.has(key))L.set(key,{F,up:F.c,dx:D[0]*q,dz:D[1]*q,nx:N[0],nz:N[1],off,p:[],half:.08});
-      const g=L.get(key),len=wallLen(w)*T;g.p.push([a,a+len]);if(w.style==='log'||w.style==='logw')g.half=.14;
+      const g=L.get(key),len=wallLen(w)*T;g.p.push([a,a+len]);if(w.style==='log')g.half=.14;
       for(const q of doorsOn(k)||[])if(doorPass(q)&&H-bot<q.h-.1)(g.holes=g.holes||[]).push([a+q.t0*len,a+q.t1*len]);}
     for(const g of L.values()){/* pieces joined up; a gap of one tile counts as wall with nothing to step on */
       g.p.sort((a,b)=>a[0]-b[0]);g.runs=[];for(const[a,b]of g.p){const r=g.runs[g.runs.length-1];if(r&&a-r[1]<T*1.06){if(a-r[1]>.05)(g.holes=g.holes||[]).push([r[1],a]);r[1]=Math.max(r[1],b);}else g.runs.push([a,b]);}

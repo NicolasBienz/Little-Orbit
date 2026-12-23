@@ -46,7 +46,7 @@ function needUse(){const T=needThing();if(!T)return false;const{o,it,key}=T;
   const bed=it.type==='bed',P=o.localToWorld(bed?new V3(0,.53,.02):new V3(.26,.10,0)),f=new V3(bed?0:-1,0,bed?1:0).transformDirection(o.matrixWorld),d=P.clone().normalize();
   NEED.back={p:fp.p.clone(),y:fp.y};fp.p.copy(d);fp.y=P.length()-R;fp.vy=0;fp.jy=0;f.addScaledVector(d,-f.dot(d)).normalize();fp.f.copy(f);fp.pitch=bed?.35:0;
   fp.sit={key,f:f.clone(),hy:fp.y,x:0,zo:0,[bed?'bed':'bath']:1};NEED.use={k:bed?'bed':'bath',t:0};
-  toast(bed?'Good night · E or walk to get up':'Ahh… · E or walk to get out',true);if(!bed)try{noise(.7,1000,.7,.3,'bandpass');}catch(e){}return true;}
+  toast(bed?'Good night · right click or walk to get up':'Ahh… · right click or walk to get out',true);if(!bed)try{noise(.7,1000,.7,.3,'bandpass');}catch(e){}return true;}
 /* up again: back to where you stood before */
 function needGetUp(){const S=fp.sit,B=NEED.back;fp.sit=null;NEED.use=null;NEED.back=null;if(B){fp.p.copy(B.p);fp.y=B.y;fp.vy=0;}saveProfile();return!!S;}
 /* ---- tripping ---- */

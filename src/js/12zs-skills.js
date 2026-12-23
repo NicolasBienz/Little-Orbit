@@ -40,7 +40,7 @@ var SKILL_TREES=[
     {id:'gp',name:'Potions',cost:2,items:[],icon:'potion',desc:'Brew healing potions (60 health at once) and extra health potions (50 more health for 3 minutes)',got:'You can brew potions now: craft them in your inventory (I)'},
     {id:'g3',name:'Rune circle',cost:2,items:['grunes'],desc:'A slowly turning ring of glowing runes'},
     {id:'g4',name:'Floating orb',cost:2,items:['gorb'],desc:'A lamp that floats above its stand'},
-    {id:'g5',name:'Teleporter pads',cost:3,items:['gtele'],desc:'Stand on one and press E: you appear at another on the planet'}]},
+    {id:'g5',name:'Teleporter pads',cost:3,items:['gtele'],desc:'Stand on one and right click: you appear at another on the planet'}]},
   {id:'cartoon',name:'Roleplaying',col:'#f2f2f2',nodes:[
     {id:'c1',name:'Inkwell street',cost:1,items:['nlamp','nhydrant','nbench','nplant','ntree'],desc:'Street lamps, hydrants, benches, plants and trees in ink'},
     {id:'c2',name:'Inkwell office',cost:1,items:['ndesk','nchair','nfiling','ncoat'],desc:'A desk, chair, filing cabinet and coat stand in ink'},

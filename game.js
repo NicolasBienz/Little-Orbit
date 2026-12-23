@@ -174,9 +174,6 @@ function tex(c){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorS
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function rr(c,x,y,w,h,r){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);c.fill();}
 const draw={
-  logw(c,w,h){const n=6;for(let k=0;k<n;k++){const y=k*h/n,g=c.createLinearGradient(0,y,0,y+h/n);g.addColorStop(0,'#2a1d14');g.addColorStop(.35,'#6a5544');g.addColorStop(.6,'#5a4636');g.addColorStop(1,'#1e150e');c.fillStyle=g;c.fillRect(0,y,w,h/n);
-    c.strokeStyle='rgba(20,14,10,.55)';c.lineWidth=1.2;for(let q=0;q<6;q++){const yy=y+rnd(4,h/n-4);c.beginPath();c.moveTo(rnd(0,w*.3),yy);c.lineTo(rnd(w*.6,w),yy+rnd(-2,2));c.stroke();}
-    const ex=k%2?w-h/n*.5:h/n*.5,ey=y+h/n/2,r=h/n*.46;c.fillStyle='#c8a273';c.beginPath();c.arc(ex,ey,r,0,7);c.fill();c.strokeStyle='rgba(110,78,46,.7)';c.lineWidth=1;for(let q=1;q<4;q++){c.beginPath();c.arc(ex,ey,r*q/4,0,7);c.stroke();}c.strokeStyle='#3a2a1c';c.lineWidth=2;c.beginPath();c.arc(ex,ey,r,0,7);c.stroke();}},
   logf(c,w,h){const n=5;for(let k=0;k<n;k++){const x=k*w/n;c.fillStyle=['#c9ab80','#bf9f73','#d1b489'][k%3];c.fillRect(x,0,w/n,h);c.strokeStyle='rgba(120,88,52,.35)';c.lineWidth=1;
     for(let q=0;q<7;q++){const xx=x+rnd(6,w/n-6);c.beginPath();c.moveTo(xx,0);c.bezierCurveTo(xx+rnd(-6,6),h*.3,xx+rnd(-6,6),h*.7,xx+rnd(-4,4),h);c.stroke();}c.fillStyle='#3a2a1c';c.fillRect(x,0,4,h);}},
  log(c,w,h){const n=7;for(let k=0;k<n;k++){const y=k*h/n,g=c.createLinearGradient(0,y,0,y+h/n);g.addColorStop(0,'#3e2614');g.addColorStop(.5,'#a2703f');g.addColorStop(1,'#3e2614');c.fillStyle=g;c.fillRect(0,y,w,h/n);
@@ -321,7 +318,6 @@ const wallGlow=cv(256,256,(c,w,h)=>{c.fillStyle='#000';c.fillRect(0,0,w,h);c.fil
 const WALL_T=tex(wallBase),WALL_G=tex(wallGlow);
 const WALLS=[
  {id:'log',name:'Log cabin',th:'earth',price:25,top:0x4a2f1c,bot:0x6d6a66},
- {id:'logw',name:'Log wall',th:'earth',price:30,top:0x3a2a1c,bot:0x4a3a2c,logs:true},
  {id:'plank',name:'Plank wall',th:'earth',price:20,top:0x5a3a22,bot:0x6d6a66},
  {id:'stone',name:'Fieldstone',th:'earth',price:35,top:0x4a2f1c,bot:0x55524e},
  {id:'tudor',name:'Timber frame',th:'earth',price:30,top:0x3a2414,bot:0x6d6a66},
@@ -1529,7 +1525,7 @@ function makeWindow(rec,type,key,wrec,bodyMat){const def=WIN_BY[type],g=winFrame
 function doorFrameAt(rec,x=0){const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,T1=T*wallLen(rec),m=wallP(rec,.5+x/T1),pA=lp(F,...wallP(rec,0),L),pB=lp(F,...wallP(rec,1),L),up=lotUp(F,m[0],m[1],L),ax=pB.clone().sub(pA);ax.addScaledVector(up,-ax.dot(up)).normalize();
   const g=new THREE.Group();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ax,up,new V3().crossVectors(ax,up)));g.position.copy(lp(F,...m,L));return g;}
 function makeDoor(rec,type,h,key,drec){const def=DOOR_BY[type],g=doorFrameAt(rec,(drec&&drec.x)||0),hinge=new THREE.Group();Object.assign(g.userData,{kind:'doors',key,l:rec.l||0,hinge});if(!def){g.add(hinge);return g;}
-  const log=WALL_BY_LOG(rec.style)||rec.style==='log',m=doorModel(def,drec||{},log&&!def.gate?.30:.17,rec.style),t=new THREE.Group();t.add(hinge,m);g.add(t);if(drec&&drec.turn)t.rotation.y=Math.PI;if(drec&&drec.flip)t.scale.x=-1;
+  const log=rec.style==='log',m=doorModel(def,drec||{},log&&!def.gate?.30:.17,rec.style),t=new THREE.Group();t.add(hinge,m);g.add(t);if(drec&&drec.turn)t.rotation.y=Math.PI;if(drec&&drec.flip)t.scale.x=-1;
   if(h<def.h&&!def.gate)doorCut(m,h);const pose=m.userData.pose;hinge.userData.pose=k=>pose(Math.abs(k),k<0?-1:1);hinge.userData.slow=def.slow;if(key&&openDoors.has(key)){const s=doorSide.get(key)||-1;hinge.rotation.y=s*1.35;hinge.userData.pose(s);}return g;}
 /* a wall is "inside" when there's a closed room on both sides of it */
 let roomCache=new Map();
@@ -1546,7 +1542,7 @@ let wallCutT=0;function wallCutStep(dt){if((fp&&!LOTCAM.on)||viewMode!=='up'){wa
 function makeWall(rec,gm){
   const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,h=wallCut(rec)?.7:WALL_H,M=WMATS[rec.style]||WMATS.log,g=new THREE.Group();
   const key=wk(rec.lot,rec.i,rec.j,rec.d,rec.l),door=gm?null:state.doors[key];
-  const LOGW=!gm&&((WALL_BY_LOG(rec.style)&&LOGM.ready)||(rec.style==='log'&&LOGC.ready)),rects=[];/* the Log cabin wall: cartoon logs (12b) */
+  const LOGW=!gm&&rec.style==='log'&&LOGC.ready,rects=[];/* the Log cabin wall: cartoon logs (12b) */
   const part=(t0,t1,y0,y1,th,m)=>{if(LOGW){if(m===M.body){rects.push([t0,t1,L+y0,L+y1]);return;}if(m===M.bot)return;if(m===M.top&&y0>=h-.08)return;}const o=new THREE.Mesh(wallGeo(F,rec,t0,t1,L+y0,L+y1,th,th/2+.01),m);o.userData.own=1;g.add(o);};
   /* windows and doors cut their openings out of it: [t0, t1, y0, y1]. Cut-away walls stay low; only door openings show in them. A door may belong to a neighbouring piece (12w4) */
   const DH=(!gm&&doorsOn(key)||[]).map(q=>[q.t0,q.t1,0,Math.min(q.h,h)]),HO=[...DH,...(!gm&&h>=WALL_H-.01?winHoles(rec):[])];
@@ -1677,7 +1673,7 @@ function walletStart(){let n=0;try{const a=localAll();for(const[k,w]of Object.en
 let walletT=null;
 function walletGet(){if(profile.credits==null){profile.credits=walletStart();saveProfile();}return profile.credits;}
 function walletSet(v){profile.credits=Math.max(0,Math.round(+v||0));clearTimeout(walletT);walletT=setTimeout(saveProfile,400);}
-function bindWallet(st){if(!st)return st;const d=Object.getOwnPropertyDescriptor(st,'credits');if(d&&d.get)return st;if(profile.credits==null)walletGet();/* count this world's coins before they move into the wallet */delete st.credits;delete st.devReal;
+function bindWallet(st){if(!st)return st;noLogWall(st);const d=Object.getOwnPropertyDescriptor(st,'credits');if(d&&d.get)return st;if(profile.credits==null)walletGet();/* count this world's coins before they move into the wallet */delete st.credits;delete st.devReal;
   Object.defineProperty(st,'credits',{get:walletGet,set:walletSet,enumerable:false,configurable:true});return st;}
 const snapState=()=>JSON.stringify(Object.assign({},state,{credits:state.credits}));
 const fixUp=o=>{if(!o||!o.items)return null;if(o.size==null){const L=OLD_LEVELS[o.level||0]||OLD_LEVELS[0];o.size=L.d;o.theme=L.th;}o.doors=o.doors||{};o.storage=o.storage||{};o.level=o.level||0;o.savedAt=o.savedAt||0;o.credits=o.credits||0;
@@ -1752,8 +1748,8 @@ const persisted=()=>moving&&!state.items[moving.key]?{...state,items:{...state.i
 const begin=()=>{pending=snapState();};
 const redoStack=[];
 const changed=()=>{if(pending){undoStack.push(pending);if(undoStack.length>80)undoStack.shift();redoStack.length=0;pending=null;}};
-function undo(){if(moving){setTool('look');return toast('Move cancelled');}const s=undoStack.pop();if(!s)return toast('Nothing to undo');redoStack.push(snapState());{const o=JSON.parse(s);const c=o.credits;state=bindWallet(o);if(c!=null)walletSet(c);}applyLevel();rebuild();commit();renderTray();}
-function redo(){if(moving){setTool('look');}const s=redoStack.pop();if(!s)return toast('Nothing to redo');undoStack.push(snapState());{const o=JSON.parse(s);const c=o.credits;state=bindWallet(o);if(c!=null)walletSet(c);}applyLevel();rebuild();commit();renderTray();}
+function undo(){if(moving){setTool('look');return toast('Move cancelled');}const s=undoStack.pop();if(!s)return toast('Nothing to undo');if(!matSwap(state,JSON.parse(s))){undoStack.push(s);return;}redoStack.push(snapState());{const o=JSON.parse(s);const c=o.credits;state=bindWallet(o);if(c!=null)walletSet(c);}applyLevel();rebuild();commit();renderTray();}
+function redo(){if(moving){setTool('look');}const s=redoStack.pop();if(!s)return toast('Nothing to redo');if(!matSwap(state,JSON.parse(s))){redoStack.push(s);return;}undoStack.push(snapState());{const o=JSON.parse(s);const c=o.credits;state=bindWallet(o);if(c!=null)walletSet(c);}applyLevel();rebuild();commit();renderTray();}
 
 function commit(){if(!storeCheck())return;try{xpBuildCheck();}catch(e){}bindWallet(state);devTopUp();save();$('credits').textContent=DEV_CREDITS?'₵ ∞':'₵ '+fmt(state.credits);hoverKey='~';$('bUndo').disabled=!undoStack.length;$('bRedo').disabled=!redoStack.length;renderWorlds();
   if(state._moved){delete state._moved;setTimeout(()=>toast('Buildings now go on lots · everything you owned is in Storage',true),600);}}
@@ -2027,7 +2023,7 @@ function updateHover(){
   if(tool==='lot'){
     const dir=drag?.type==='lotturn'?drag.dir:pickSphere();if(!dir||lvl){hideAll();return;}
     const k='L'+dir.toArray().map(x=>x.toFixed(3))+lotSize+lotRot;if(k===hoverKey)return;hoverKey=k;
-    const rec=(r=>lotSnap?snapLotRec(r):r)({c:dir.toArray(),ex:exFor(dir).toArray(),w:lotSize,h:lotSize}),bad=!lotValid(rec)||state.credits<lotPrice(lotSize,lotSize);hover={rec,bad};
+    const rec=(r=>lotSnap?snapLotRec(r):r)({c:dir.toArray(),ex:exFor(dir).toArray(),w:lotSize,h:lotSize}),bad=!lotValid(rec)||matHave('stone')<lotStone(lotSize,lotSize);hover={rec,bad};
     clearGhost();const g=slab(prepLot(rec),.05,bad?ghostBad:ghostOk,bad?ghostBad:ghostOk);g.userData.disp=1;ghost.add(g);if(lotSnap==='mid')lotMidLine(ghost);hl.visible=marker.visible=foot.visible=false;return;
   }
   if(tool==='select'){hl.visible=marker.visible=false;const dir=pickSphere();ringMat.color.set(0x19f0ff);
@@ -2039,7 +2035,7 @@ function updateHover(){
     const k='P'+dir.toArray().map(x=>x.toFixed(3))+pasteRot;if(k===hoverKey)return;hoverKey=k;const plan=clipPlan(dir,pasteRot);hover={plan};
     clearGhost();const gm=plan.bad?ghostBad:ghostOk;for(const L of plan.lots){const g=slab(prepLot(L.rec),.06,gm,gm);g.userData.disp=1;ghost.add(g);}
     for(const it of plan.items){const def=ITEM_BY[it.type];if(!def)continue;const o=ghostReal(def.make(),!!plan.bad);freeFrame(o,it.p,it.f,.02);ghost.add(o);}
-    setHint(`Paste · lots ₵${fmt(clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h),0))}`+(plan.bad==='money'?' · not enough credits':plan.bad?' · no room here':'')+' · R turns it');return;}
+    setHint(`Paste · ${clipTxt()}`+(plan.bad==='money'?' · you don\'t have that much':plan.bad?' · no room here':'')+' · R turns it');return;}
   const P=pickLot();foot.visible=false;
   if(tool==='wall'){
     hl.visible=false;const w=WALL_BY[wallStyle];
@@ -2047,7 +2043,7 @@ function updateHover(){
       const k='w'+drag.ci+','+drag.cj+wallStyle;if(k===hoverKey)return;hoverKey=k;clearGhost();
       const path=wallPath(drag);let n=0,bad=0;
       for(const s of path){const ok=!wallRec(s)&&supported(s);if(ok)n++;else if(!wallRec(s))bad++;const gw=makeWall({...s,style:wallStyle},ok?null:ghostBad);gw.userData.disp=1;ghost.add(gw);}
-      placeMarker(P.F,...(drag.end||[drag.ci,drag.cj]));setHint(`${n} wall${n===1?'':'s'}`+(bad?` · ${bad} need support below`:''));
+      placeMarker(P.F,...(drag.end||[drag.ci,drag.cj]));setHint(`${n} wall${n===1?'':'s'}`+(wallStyle==='log'&&n?` · ${n*LOG_WOOD} wood (you have ${matHave('wood')})`:'')+(bad?` · ${bad} need support below`:''));
     }else{if(!P){hideAll();return;}const ci=cl(Math.round(P.gi),0,P.F.w),cj=cl(Math.round(P.gj),0,P.F.h),k='c'+P.lot+ci+','+cj;if(k!==hoverKey){hoverKey=k;clearGhost();placeMarker(P.F,ci,cj);}}
     return;
   }
@@ -2109,7 +2105,7 @@ function del(kind,key){
   if(kind==='windows'){const d=state.windows?.[key];if(!d)return;changed();stash(d.type);delete state.windows[key];wallRedraw(key);commit();renderTray();return;}
   if(kind==='doors'){const d=state.doors[key];if(!d)return;changed();if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[key];wallRedraw(key);commit();renderTray();return;}
   const rec=state[kind][key];if(!rec)return;changed();
-  if(rec.bp)bpRefund(rec.bp);else if(kind==='items'&&(ITEM_BY[rec.type]?.roof||ITEM_BY[rec.type]?.nostash)){}else if(kind==='items'){cropStash(rec);stash(rec.type);state.credits+=sofaExtra(rec);}else state.credits+=priceOf(kind,rec);
+  if(rec.bp)bpRefund(rec.bp);else if(kind==='items'&&(ITEM_BY[rec.type]?.roof||ITEM_BY[rec.type]?.nostash)){}else if(kind==='items'){cropStash(rec);stash(rec.type);state.credits+=sofaExtra(rec);}else if(kind==='walls')wallBack(rec);else state.credits+=priceOf(kind,rec);
   if(kind==='items'&&SOFA.sel===key)sofaDeselect();
   if(kind==='walls')for(const q of doorsOn(key)||[]){if(!state.doors[q.k])continue;if(q.d.bp)bpRefund(q.d.bp);else stash(q.d.type);delete state.doors[q.k];}/* also a door that stood half in it */
   if(kind==='walls'&&state.windows?.[key]){stash(state.windows[key].type);delete state.windows[key];}
@@ -2122,16 +2118,16 @@ function del(kind,key){
 /* removing a lot: its furniture and doors go to Storage, walls, floors and the lot itself are refunded */
 function removeLot(id){const L=state.lots[id];if(!L)return;begin();changed();
   for(const[k,it]of Object.entries(state.items))if(it.lot===id){if(it.bp)bpRefund(it.bp);else{cropStash(it);stash(it.type);}delete state.items[k];}
-  for(const[k,w]of Object.entries(state.walls))if(w.lot===id){if(w.bp)bpRefund(w.bp);else state.credits+=priceOf('walls',w);const d=state.doors[k];if(d){if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[k];}if(state.windows?.[k]){stash(state.windows[k].type);delete state.windows[k];}delete state.walls[k];}
+  for(const[k,w]of Object.entries(state.walls))if(w.lot===id){wallBack(w);const d=state.doors[k];if(d){if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[k];}if(state.windows?.[k]){stash(state.windows[k].type);delete state.windows[k];}delete state.walls[k];}
   for(const[k,f]of Object.entries(state.floors))if(f.lot===id){if(f.bp)bpRefund(f.bp);else state.credits+=priceOf('floors',f);delete state.floors[k];}
-  state.credits+=lotPrice(L.w,L.h);delete state.lots[id];if(selLot===id)deselectLot();rebuild();commit();renderTray();toast('Lot removed · its things are in Storage',true);}
+  lotBack(L,L.w*L.h);delete state.lots[id];if(selLot===id)deselectLot();rebuild();commit();renderTray();toast('Lot removed · its things are in Storage',true);}
 /* growing a lot adds a column (+i side) or a row (+j side); the centre slides so nothing already built moves */
 function growLot(id,col){const L=state.lots[id],F=LF.get(id);if(!L||!F)return;
   const w=L.w+(col?1:0),h=L.h+(col?0:1);if(Math.max(w,h)>maxSide())return toast(`Lots on this planet can be at most ${maxSide()} × ${maxSide()}`);
   const c=F.c.clone().multiplyScalar(R).addScaledVector(col?F.ex:F.ez,T/2).normalize(),ex=F.ex.clone();ex.addScaledVector(c,-ex.dot(c)).normalize();
-  const rec={c:c.toArray(),ex:ex.toArray(),w,h},cost=lotPrice(w,h)-lotPrice(L.w,L.h);
-  if(!lotValid(rec,id))return toast('Not enough room to grow this lot');if(state.credits<cost)return toast('Not enough credits');
-  begin();changed();state.credits-=cost;state.lots[id]=rec;rebuild();commit();toast(`Lot is now ${w} × ${h}`,true);}
+  const rec={c:c.toArray(),ex:ex.toArray(),w,h},cost=lotStone(w,h)-lotStone(L.w,L.h);
+  if(!lotValid(rec,id))return toast('Not enough room to grow this lot');if(matHave('stone')<cost)return toast(`That needs ${cost} stone · you have ${matHave('stone')}`);
+  begin();changed();lotChange(L,rec);state.lots[id]=rec;rebuild();commit();toast(`Lot is now ${w} × ${h}`,true);}
 /* ---------- Sims-style wall editing: with Select on, drag a wall to slide the whole straight wall, or drag one of its ends to make it longer or shorter ---------- */
 function pickWall(){const gT=groundT()+.3;for(const h of ray.intersectObjects([groups.walls],true)){if(h.distance>gT)break;let a=h.object;while(a&&a.userData.kind!=='walls')a=a.parent;if(a&&(a.userData.l||0)===lvl)return a;}return null;}
 function wallCursor(){const wo=pickWall();if(!wo)return'';const r=wallRun(wo.userData.key),g=r&&gridAt(r.lot);if(!g)return'';const par=runPar(r,g);return par-r.a<.4||r.b-par<.4?'ew-resize':'move';}
@@ -2161,15 +2157,15 @@ function showWallRunPlan(d){const P=d.plan=wallRunPlan(d),k='wr'+P.line+','+P.a+
   const n=P.b-P.a,o=d.r.b-d.r.a;setHint(P.bad==='lot'?'Walls can only go where there is lot · make the lot bigger first':P.bad==='wall'?'Another wall is in the way':P.bad==='support'?'Walls up here need a wall or floor below':P.bad==='above'?'There is a wall on top of this one':
     d.mode==='box'?(P.same?'':`Room ${P.b-P.a} × ${P.depth||0}`):d.mode==='move'?'Sliding the wall · let go to place it':`${n} segment${n===1?'':'s'}`+(n>o?` · ${n-o} new piece${n-o===1?'':'s'}`:n<o?` · ${o-n} removed`:''));}
 function applyWallRun(d){const P=d.plan;if(!P||P.same)return;if(P.bad){toast(P.bad==='lot'?'Walls can only go where there is lot':P.bad==='wall'?'Another wall is in the way':P.bad==='support'?'Upper walls need a wall or floor below':'Remove the wall above first');return;}
-  const r=d.r,oldSegs=runSegs(r);begin();changed();
-  if(d.mode==='box'){const style=state.walls[segKey(oldSegs[0])].style;for(const g2 of P.add){const n={...g2,style};n.bp=bpNew('walls',n);state.walls[segKey(g2)]=n;}
+  const r=d.r,oldSegs=runSegs(r);if(d.mode!=='move'&&state.walls[segKey(oldSegs[0])]?.style==='log'){const n=P.segs.filter(g2=>!state.walls[segKey(g2)]).length;if(n*LOG_WOOD>matHave('wood'))return toast(`${wallsTxt(n)} need${n===1?'s':''} ${n*LOG_WOOD} wood · you have ${matHave('wood')}`);}begin();changed();
+  if(d.mode==='box'){const style=state.walls[segKey(oldSegs[0])].style,pw=style==='log'?{pw:1}:null;if(pw)matAdd('wood',-LOG_WOOD*P.add.length);for(const g2 of P.add){const n={...g2,style,...pw};n.bp=bpNew('walls',n);state.walls[segKey(g2)]=n;}
     toast(`Room walled in · ${P.add.length} new piece${P.add.length>1?'s':''}`,true);}
   else if(d.mode==='move'){const moved=oldSegs.map(g2=>{const k=segKey(g2);return{rec:state.walls[k],door:state.doors[k],win:state.windows?.[k],k};});
     for(const m of moved){delete state.walls[m.k];delete state.doors[m.k];if(m.win)delete state.windows[m.k];}
     P.segs.forEach((g2,i)=>{const m=moved[i],k=segKey(g2);state.walls[k]={...m.rec,i:g2.i,j:g2.j};if(m.door)state.doors[k]=m.door;if(m.win)state.windows[k]=m.win;});toast('Wall moved',true);}
   else{const style=state.walls[segKey(oldSegs[0])].style,keep=new Set(P.segs.map(segKey));let add=0;
-    for(const g2 of oldSegs){const k=segKey(g2);if(!keep.has(k)){const w=state.walls[k];if(w.bp)bpRefund(w.bp);else state.credits+=priceOf('walls',w);const dr=state.doors[k];if(dr){if(dr.bp)bpRefund(dr.bp);else stash(dr.type);delete state.doors[k];}if(state.windows?.[k]){stash(state.windows[k].type);delete state.windows[k];}delete state.walls[k];}}
-    for(const g2 of P.segs){const k=segKey(g2);if(!state.walls[k]){const n={...g2,style};n.bp=bpNew('walls',n);state.walls[k]=n;add++;}}
+    for(const g2 of oldSegs){const k=segKey(g2);if(!keep.has(k)){const w=state.walls[k];wallBack(w);const dr=state.doors[k];if(dr){if(dr.bp)bpRefund(dr.bp);else stash(dr.type);delete state.doors[k];}if(state.windows?.[k]){stash(state.windows[k].type);delete state.windows[k];}delete state.walls[k];}}
+    for(const g2 of P.segs){const k=segKey(g2);if(!state.walls[k]){const n={...g2,style};if(style==='log'){n.pw=1;matAdd('wood',-LOG_WOOD);}n.bp=bpNew('walls',n);state.walls[k]=n;add++;}}
     toast(add?`Wall stretched · ${add} new piece${add>1?'s':''}`:'Wall shortened',true);}
   {const g0=P.segs[0]||oldSegs[0];if(g0?.lot){const n=autoRoof([g0.lot],g0.l||0);if(n)toast(`Room closed · ${n} floor tile${n>1?'s':''} added on top`,true);}}
   doorsFix();rebuild();commit();renderTray();}
@@ -2196,10 +2192,10 @@ function finishDrag(){
   if(d.type==='wall'){
     /* drawing over walls that are already there replaces them with the new style (their doors stay) */
     const over=wallPath(d).filter(w=>{const r=wallRec(w);return r&&r.style!==wallStyle;});
-    if(over.length){begin();changed();for(const w of over){const k=wk(w.lot,w.i,w.j,w.d,w.l);state.walls[k]={...state.walls[k],style:wallStyle};}doorsFix();rebuild();commit();toast(`${over.length} wall${over.length>1?'s':''} replaced`,true);}
+    if(over.length&&(wallStyle!=='log'||over.length*LOG_WOOD<=matHave('wood')||toast(`${wallsTxt(over.length)} need${over.length===1?'s':''} ${over.length*LOG_WOOD} wood · you have ${matHave('wood')}`))){begin();changed();const N=over.map(w=>{const o=state.walls[wk(w.lot,w.i,w.j,w.d,w.l)];if(o.style==='log')wallBack(o);return{...o,style:wallStyle};});wallsPay(N);over.forEach((w,i)=>state.walls[wk(w.lot,w.i,w.j,w.d,w.l)]=N[i]);doorsFix();rebuild();commit();toast(`${over.length} wall${over.length>1?'s':''} replaced`,true);}
     const all=wallPath(d).filter(w=>!wallRec(w)),path=all.filter(supported);
     if(all.length>path.length)toast('Upper walls need a wall or floor on the level below');
-    if(path.length){begin();changed();for(const w of path){const n={...w,style:wallStyle};n.bp=bpNew('walls',n);state.walls[wk(w.lot,w.i,w.j,w.d,w.l)]=n;}const roofed=autoRoof([...new Set(path.map(w=>w.lot))],path[0].l||0);rebuild();toast(`${path.length} wall${path.length>1?'s':''} built`+(roofed?` · room closed: ${roofed} floor tile${roofed>1?'s':''} added on top`:''),true);}
+    const pn=path.map(w=>({...w,style:wallStyle}));begin();if(path.length&&wallsPay(pn)){changed();for(const n of pn){const w=n;n.bp=bpNew('walls',n);state.walls[wk(w.lot,w.i,w.j,w.d,w.l)]=n;}const roofed=autoRoof([...new Set(path.map(w=>w.lot))],path[0].l||0);rebuild();toast(`${path.length} wall${path.length>1?'s':''} built`+(roofed?` · room closed: ${roofed} floor tile${roofed>1?'s':''} added on top`:''),true);}
   }else if(d.type==='level'){lvApply(d);hoverKey='~';
   }else if(d.type==='roof'){const h=hover?.rec;if(h){if(hover.bad)toast('You can only build on your own lot');else roofBuild(h);}hoverKey='~';
   }else if(d.type==='floor'){
@@ -2299,7 +2295,7 @@ function stripEmpty(id,side,k){if(k>=0)return true;const L=state.lots[id],n=-k;
     if(side==='px'?hi[0]>L.w-n:side==='nx'?lo[0]<n:side==='pz'?hi[1]>L.h-n:lo[1]<n)return false;}
   return true;}
 function resizeOk(id,side,k,R2){const{rec}=R2;if(rec.w<1||rec.h<1||Math.max(rec.w,rec.h)>maxSide())return'size';if(!stripEmpty(id,side,k))return'busy';
-  if(!lotValid(rec,id))return'room';const cost=lotPrice(rec.w,rec.h)-lotPrice(state.lots[id].w,state.lots[id].h);if(cost>state.credits)return'money';return'';}
+  if(!lotValid(rec,id))return'room';const cost=lotStone(rec.w,rec.h)-lotStone(state.lots[id].w,state.lots[id].h);if(cost>matHave('stone'))return'money';return'';}
 /* re-number everything on the lot when its first row or column moves */
 function shiftLot(id,di,dj){if(!di&&!dj)return;const W={},D={},Fl={},It={},N={};for(const[k,d]of Object.entries(state.windows||{}))if(state.walls[k]?.lot!==id)N[k]=d;
   for(const[k,d]of Object.entries(state.doors))if(state.walls[k]?.lot!==id)D[k]=d;
@@ -2308,15 +2304,15 @@ function shiftLot(id,di,dj){if(!di&&!dj)return;const W={},D={},Fl={},It={},N={};
   for(const[k,it]of Object.entries(state.items)){if(it.lot!==id){It[k]=it;continue;}const n={...it,i:it.i+di,j:it.j+dj};if(n.gx!=null){n.gx+=di;n.gy+=dj;}It[itemKeyFor(n)]=n;}
   Object.assign(state,{walls:W,doors:D,windows:N,floors:Fl,items:It});}
 function applyResize(id,side,k){if(!k)return;const R2=resized(id,side,k),why=resizeOk(id,side,k,R2);
-  if(why)return toast({size:`Lots here can be 1 to ${maxSide()} tiles on a side`,busy:'Clear that strip of the lot first',room:'Not enough room · keep clear of water, other lots and things',money:'Not enough credits'}[why]);
-  const cost=lotPrice(R2.rec.w,R2.rec.h)-lotPrice(state.lots[id].w,state.lots[id].h);
-  begin();changed();state.credits-=cost;clearNature(R2.rec);state.lots[id]=R2.rec;shiftLot(id,R2.di,R2.dj);rebuild();commit();toast(`Lot is now ${R2.rec.w} × ${R2.rec.h}`+(cost>0?` · ₵${fmt(cost)}`:cost<0?` · +₵${fmt(-cost)}`:''),true);}
+  if(why)return toast({size:`Lots here can be 1 to ${maxSide()} tiles on a side`,busy:'Clear that strip of the lot first',room:'Not enough room · keep clear of water, other lots and things',money:'Not enough stone · 10 for each new square'}[why]);
+  const cost=lotStone(R2.rec.w,R2.rec.h)-lotStone(state.lots[id].w,state.lots[id].h);
+  begin();changed();lotChange(state.lots[id],R2.rec);clearNature(R2.rec);state.lots[id]=R2.rec;shiftLot(id,R2.di,R2.dj);rebuild();commit();toast(`Lot is now ${R2.rec.w} × ${R2.rec.h}`+(cost>0?` · ${cost} stone`:''),true);}
 function resizePreview(){const d=drag,F0=prepLot(state.lots[d.lot]),hit=ray.ray.intersectPlane(new THREE.Plane(F0.c,-R),new V3());if(!hit)return;const Lc=lotLocal(F0,hit.normalize());if(!Lc)return;const S=SIDES[d.side],X=S.ax==='ex';
   const edge=(X?F0.w:F0.h)*T/2,pos=(X?Lc.X:Lc.Z)*S.s,k=Math.round((pos-edge)/T);if(k===d.k&&d.shown)return;d.k=k;d.shown=1;
   const R2=resized(d.lot,d.side,k),why=k?resizeOk(d.lot,d.side,k,R2):'';clearGhost();
   if(R2.rec.w>=1&&R2.rec.h>=1){const g=slab(prepLot(R2.rec),.06,why?ghostBad:ghostOk,why?ghostBad:ghostOk);g.userData.disp=1;ghost.add(g);}
-  const cost=lotPrice(R2.rec.w,R2.rec.h)-lotPrice(state.lots[d.lot].w,state.lots[d.lot].h);
-  setHint(`Lot ${Math.max(R2.rec.w,0)} × ${Math.max(R2.rec.h,0)}`+(cost>0?` · ₵${fmt(cost)}`:cost<0?` · refund ₵${fmt(-cost)}`:'')+(why==='busy'?' · that strip is not empty':why==='room'?' · no room there':why==='money'?' · not enough credits':why==='size'?` · 1 to ${maxSide()} tiles`:''));}
+  const cost=lotStone(R2.rec.w,R2.rec.h)-lotStone(state.lots[d.lot].w,state.lots[d.lot].h);
+  setHint(`Lot ${Math.max(R2.rec.w,0)} × ${Math.max(R2.rec.h,0)}`+(cost>0?` · ${cost} stone (you have ${matHave('stone')})`:'')+(why==='busy'?' · that strip is not empty':why==='room'?' · no room there':why==='money'?' · not enough stone':why==='size'?` · 1 to ${maxSide()} tiles`:''));}
 
 /* ---------- object menu (Look mode) ---------- */
 let popSel=null;
@@ -2339,7 +2335,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   if(sel.kind==='items'&&def.stretch&&!rec.bp)sofaSelect(sel.key);else sofaDeselect();if(sel.kind==='windows')winSelect(sel.key);else winDeselect();
   const pal=sel.kind!=='lots'&&def.colors,cur=pal?col(rec,pal):0;$('popC').hidden=!pal;
   $('popC').innerHTML=pal?pal.map(c=>`<button data-c="${c}" style="background:${hex(c)}" class="${c===cur?'on':''}" aria-label="Colour ${hex(c)}"></button>`).join(''):'';
-  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ₵${LOT_TILE} a tile</p><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
+  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ${LOT_STONE} stone a square</p><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
   else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
   else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it in the world: walk up to it and click it. It can't be sold or stored. Drag it to move it.</p>`;}
   else if(rec.type==='rkpark'){$('popB').innerHTML=rkparkPop(sel,rec);rkparkPopWire(sel,rec);}
@@ -2495,6 +2491,26 @@ $('pop').addEventListener('click',e=>{
     state.credits+=half;commit();toast(`Sold ${def.name} · +₵${fmt(half)}`,true);}
 });
 
+/* ---------- building with what you gather (the user's rules): a Log cabin wall costs 10 wood a piece, a lot 10 stone a square ----------
+   What was paid stands on the thing itself (wall.pw, lot.ps = stone), and comes back when it's taken away; things from before cost nothing back in
+   materials (an old lot still gives its ₵). Undo and redo hand the difference back or take it again (matSwap). */
+var LOG_WOOD=10,LOT_STONE=10;
+const lotStone=(w,h)=>w*h*LOT_STONE,matHave=k=>profile.res[k]||0;
+function matAdd(k,n){if(!n)return;profile.res[k]=Math.max(0,matHave(k)+n);saveProfile();try{renderInv();renderHot();}catch(e){}}
+/* pays, or says what's missing */
+function matPay(k,n,what){if(matHave(k)<n){toast(`${what} need${/s$/.test(what)?'':'s'} ${n} ${k} · you have ${matHave(k)}`);return false;}matAdd(k,-n);return true;}
+const wallWood=L=>L.filter(w=>w.style==='log').length*LOG_WOOD,wallsTxt=n=>`${n} Log cabin wall${n===1?'':'s'}`;
+/* pays for these new walls and marks them */
+function wallsPay(L){const c=wallWood(L);if(c&&!matPay('wood',c,wallsTxt(c/LOG_WOOD)))return false;for(const w of L)if(w.style==='log')w.pw=1;else delete w.pw;return true;}
+function wallBack(w){if(w.bp)bpRefund(w.bp);else if(w.style==='log'){if(w.pw)matAdd('wood',LOG_WOOD);}else state.credits+=priceOf('walls',w);}
+/* a lot of n squares goes: its stone, and the ₵ for squares bought the old way */
+function lotBack(L,n){const s=Math.min(L.ps||0,n*LOT_STONE);if(s)matAdd('stone',s);const old=n-s/LOT_STONE;if(old>0)state.credits+=old*LOT_TILE;L.ps=(L.ps||0)-s;return s?`+${s} stone`:old>0?`+₵${fmt(old*LOT_TILE)}`:'';}
+/* a lot changes from L to rec: true if that's paid (or given back) */
+function lotChange(L,rec){const n=rec.w*rec.h-L.w*L.h;if(n>0){if(!matPay('stone',n*LOT_STONE,'That'))return false;rec.ps=(L.ps||0)+n*LOT_STONE;return true;}rec.ps=L.ps||0;if(n<0)lotBack(rec,-n);return true;}
+const matIn=st=>({wood:Object.values(st.walls||{}).filter(w=>w.pw).length*LOG_WOOD,stone:Object.values(st.lots||{}).reduce((a,L)=>a+(L.ps||0),0)});
+function matSwap(a,b){const A=matIn(a),B=matIn(b);for(const k in A)if(matHave(k)+A[k]-B[k]<0){toast(`You need ${B[k]-A[k]} ${k} for that · you have ${matHave(k)}`);return false;}for(const k in A)matAdd(k,A[k]-B[k]);return true;}
+/* the old "Log wall" is gone (the user's wish): what was built with it is a Log cabin wall now */
+function noLogWall(st){if(!st)return st;for(const w of Object.values(st.walls||{}))if(w.style==='logw')w.style='log';for(const f of Object.values(st.fills||{}))if(f.wall==='logw')f.wall='log';return st;}
 let rotSel=null;   // the selected thing when the right button went down
 /* what was selected when the left button went down: clicking that same thing again deselects it */
 let downSel=null;const sameSel=o=>!!(o&&downSel&&downSel.kind===o.userData.kind&&downSel.key===o.userData.key);
@@ -2508,10 +2524,10 @@ canvas.addEventListener('pointerdown',e=>{
   downSel=e.button===0&&!fp&&tool==='pick'?popSel?{...popSel}:selLot?{kind:'lots',key:selLot}:null:null;
   if(fp&&!$('inv').hidden){if(invHold){invHold=null;$('heldStack').hidden=true;renderBag();renderHot();}return;}
   if(fp&&e.button===1){e.preventDefault();aimCenter();const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');}else{const d=pickSphere();if(d)addPin(d);}return;}
-  if(fp&&fp.inRocket&&!fp.tp&&!flight){if(document.pointerLockElement!==canvas){lockPointer();return;}if(!ENG.cine&&e.button!==1)screenClick(innerWidth/2,innerHeight/2,e.button);return;}
-  if(fp&&(fp.inRocket||flight)){fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};return;}
+  if(fp&&fp.inRocket&&!fp.tp&&!flight){if(document.pointerLockElement!==canvas){lockPointer();return;}if(!ENG.cine&&e.button===2&&(RI.deck||!screenHit(innerWidth/2,innerHeight/2)))useClick();else if(!ENG.cine&&e.button!==1)screenClick(innerWidth/2,innerHeight/2,e.button);return;}
+  if(fp&&(fp.inRocket||flight)){if(e.button===2){useClick();return;}fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};return;}
   if(fp&&LOTCAM.on&&!fp.inRocket){lotCamDown(e);return;}
-  if(fp){fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};if(document.pointerLockElement!==canvas)lockPointer();else if(e.button===2)wgPress();else fpInteract('click');return;}
+  if(fp){fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};if(document.pointerLockElement!==canvas)lockPointer();else if(e.button===2)useClick();else if(e.button===0)leftUse();return;}
   /* grabbing a selected sofa's end arrow keeps it selected (its menu closes, its arrows stay) */
   if(e.button===0&&tool==='pick'&&SOFA.sel){aim({x:e.clientX,y:e.clientY});const s=pickSofaArrow();if(s){const k=SOFA.sel;closePop();SOFA.sel=k;sofaShowHandles();canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};drag=sofaDragStart(s);if(drag){canvas.style.cursor='grabbing';hoverKey='~';return;}}}
   if(e.button===0&&tool==='pick'&&WSEL.key){aim({x:e.clientX,y:e.clientY});const ws=pickWinArrow();if(ws){const k=WSEL.key;closePop();winSelect(k);canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};drag=winDragStart(ws);if(drag){canvas.style.cursor='grabbing';hoverKey='~';return;}}}
@@ -2544,13 +2560,13 @@ canvas.addEventListener('pointerdown',e=>{
     const cost=Math.ceil(P.len)*SKY_PRICE;if(state.credits<cost)return toast(`Not enough credits · this bridge costs ₵${fmt(cost)}`);
     begin();changed();state.credits-=cost;state.bridges=state.bridges||{};state.bridges['B'+Date.now().toString(36)]=skyStyle==='log'?{a:skyFrom,b:k,style:'log'}:{a:skyFrom,b:k};skyFrom=null;clearGhost();rebuild();commit();doneTool();toast(`Sky bridge built · ${P.len.toFixed(1)} m · ₵${fmt(cost)}`,true);return;}
   hoverKey='~';updateHover();
-  if(tool==='lot'){if(!hover?.rec)return;const{rec,bad}=hover,cost=lotPrice(rec.w,rec.h);
-    if(bad)return toast(state.credits<cost?'Not enough credits':'Lots need open, dry ground · keep clear of water, other lots and things you built (trees and rocks are cleared away)');
-    begin();changed();state.credits-=cost;const cleared=clearNature(rec);state.lots['L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]=rec;rebuild();commit();toast(`Lot laid · ₵${fmt(cost)}`+(cleared?` · cleared ${cleared} natural thing${cleared>1?'s':''}`:''),true);doneTool();return;}
+  if(tool==='lot'){if(!hover?.rec)return;const{rec,bad}=hover,cost=lotStone(rec.w,rec.h);
+    if(bad)return toast(matHave('stone')<cost?`This lot needs ${cost} stone · you have ${matHave('stone')}`:'Lots need open, dry ground · keep clear of water, other lots and things you built (trees and rocks are cleared away)');
+    begin();changed();matAdd('stone',-cost);rec.ps=cost;const cleared=clearNature(rec);state.lots['L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]=rec;rebuild();commit();toast(`Lot laid · ${cost} stone`+(cleared?` · cleared ${cleared} natural thing${cleared>1?'s':''}`:''),true);doneTool();return;}
   if(tool==='pin'){const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');return;}const dir=pickSphere();if(!dir)return;addPin(dir);return;}
   if(tool==='path'){pathDown(e);return;}
   if(tool==='select'){const dir=pickSphere();if(!dir)return;selArea=null;drag={type:'select',B:selBasis(dir),b:dir};return;}
-  if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='money'?`You need ₵${fmt(clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h),0))} for the lots`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
+  if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='money'?`You need ${clipTxt()} for this`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
   /* the level above the top storey is only for roofs */if(lvl>=maxLv()&&(['wall','floor','door','window','skybridge','connect'].includes(tool)||(tool==='item'&&!ITEM_BY[itemType]?.roof&&!ITEM_BY[itemType]?.chim)))return toast('Only a roof goes up here · go down a level to build');
   const P=pickLot();
   if(tool==='wall'){if(!P)return toast('Walls go on a lot · lay one with the Lot tool');drag={type:'wall',lot:P.lot,si:cl(Math.round(P.gi),0,P.F.w),sj:cl(Math.round(P.gj),0,P.F.h)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
@@ -2566,7 +2582,7 @@ canvas.addEventListener('pointerdown',e=>{
   else if(tool==='door')doorPlace();
   else if(tool==='item'){if(!hover)return;const it=ITEM_BY[itemType],fs=stored(itemType)>0;
     let key,rec;
-    if(hover.why==='notyours'||(hover.free&&storeHere()))return toast(storeMine()?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and press E');
+    if(hover.why==='notyours'||(hover.free&&storeHere()))return toast(storeMine()?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and right click');
     if(hover.free&&it.wall)return toast('Paintings hang on a wall inside a house · point at a floor tile next to a wall');
     if(hover.wall!=null){if(hover.bad)return toast(hover.why==='nowall'?'No wall there · point at a floor tile next to a wall':hover.why==='taken'?'There is already a painting on that wall':'Not enough credits');}
     if(hover.free){if(it.stairs)return toast('Stairs go on a lot');if(hover.bad&&hover.why==='onepark')return toast('There is already a rocket parking lot on this planet · only one per planet');if(hover.bad&&itemType==='rkpark'&&hover.why)return toast(hover.why==='water'?'The parking lot can\'t go over water':`No room there · ${hover.why} is in the way`);if(hover.bad)return toast(it.bridge?'Bridges go across a lake or river · put the middle over the water':waterDist(hover.dir)<radOf(itemType)*.6?'That spot is in the water':'Too close to something else');
@@ -2656,12 +2672,12 @@ addEventListener('keydown',e=>{
   if(k==='KeyI'&&!e.ctrlKey){$('inv').hidden?openInv():closeInv();return;}
   if(k==='KeyJ'&&!e.ctrlKey){openDiary();return;}
   if(k==='Tab'){e.preventDefault();togglePins();return;}
-  if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and press E');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store')return toast(`You're visiting ${worldName(here())} · you can only build at home`);if(fp)exitFP();else enterFP();return;}
+  if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store')return toast(`You're visiting ${worldName(here())} · you can only build at home`);if(fp)exitFP();else enterFP();return;}
   if(k==='KeyF'&&!e.ctrlKey&&!intro){toggleFriends();return;}
   if(k==='Escape'&&fillEdit){closeFillPanel();return;}
   if(flight){if(k==='KeyP')togglePerson();return;}
-  if(fp&&scope){if(k==='Escape'||k==='KeyE'||k==='KeyT')exitScope();return;}
-  if(fp&&fp.inRocket){if(!$('rocket').hidden){if(k==='Escape'){$('rocket').hidden=true;lockPointer();}return;}if(k==='KeyE'){if(rkInside&&rkInside.out)exitRocket();else riUse();}else if(k==='Escape')exitRocket();else if(k==='KeyP')togglePerson();else if(k==='Space'){e.preventDefault?.();if(RI.tgt==='ladder'||RI.tgt==='down')rkClimb();}return;}
+  if(fp&&scope){if(k==='Escape'||k==='Use'||k==='KeyT')exitScope();return;}
+  if(fp&&fp.inRocket){if(!$('rocket').hidden){if(k==='Escape'){$('rocket').hidden=true;lockPointer();}return;}if(k==='Use'){if(rkInside&&rkInside.out)exitRocket();else riUse();}else if(k==='KeyE')openCraft();else if(k==='Escape')exitRocket();else if(k==='KeyP')togglePerson();else if(k==='Space'){e.preventDefault?.();if(RI.tgt==='ladder'||RI.tgt==='down')rkClimb();}return;}
   if(fp&&(k==='ControlLeft'||k==='ControlRight')){e.preventDefault();armCtrlGuard(true);
     if(!fp.swim&&!fp.roll&&!fp.dive&&!fp.emote&&fp.y!=null&&fp.y<=(fp.gnd??groundH(fp.p))+.08&&performance.now()-(fp.rollEnd||0)>ROLL_CD*1000){
       const up=fp.p.clone().normalize(),fwd=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(fwd,up).normalize();
@@ -2670,7 +2686,7 @@ addEventListener('keydown',e=>{
       noise(.25,500,.8,.18,'lowpass');tone(140,90,.18,'sine',.12);}
     return;}
   if(fp&&e.ctrlKey&&['KeyS','KeyD','KeyF','KeyP','KeyA','KeyE','KeyG','KeyH','KeyJ','KeyK','KeyL','KeyO','KeyU','KeyB'].includes(k))e.preventDefault();
-  if(fp){if(k==='Escape'){openMenu();return;}{const hk=/^Digit([1-6])$/.exec(k);if(hk)hotSelect(+hk[1]-1);}if(k==='KeyT'){enterScope();return;}if(k==='KeyY'&&fp.emote==null){fp.emote=0;tone(260,180,.22,'sawtooth',.18);tone(200,330,.32,'sawtooth',.2,.26);tone(260,180,.22,'sawtooth',.18,.75);tone(200,330,.32,'sawtooth',.2,1.01);}if(k==='KeyE')fpInteract('key');if(k==='KeyP')togglePerson();if(k==='KeyM'){mapBig=!mapBig;$('minimap').classList.toggle('big',mapBig);}if(k==='Space'){e.preventDefault();if(NEED.trip||(fp.sit&&fp.sit.bed))return;const gh=groundH(fp.p),floatY=-.35+.22-1.6;if(fp.swim){if(fp.y>floatY-.25){fp.vy=7.2;sfx('jump');}}else if(fp.wr){/* off the wall (each further jump before landing is a little weaker) */wrEnd('jump');sfx('jump');}
+  if(fp){if(k==='Escape'){openMenu();return;}{const hk=/^Digit([1-6])$/.exec(k);if(hk)hotSelect(+hk[1]-1);}if(k==='KeyT'){enterScope();return;}if(k==='KeyY'&&fp.emote==null){fp.emote=0;tone(260,180,.22,'sawtooth',.18);tone(200,330,.32,'sawtooth',.2,.26);tone(260,180,.22,'sawtooth',.18,.75);tone(200,330,.32,'sawtooth',.2,1.01);}if(k==='Use')fpInteract('key');if(k==='KeyE'){if(!e.repeat&&!e.ctrlKey&&!fp.hs&&!fp.dive&&!VIT.down&&!dlg)openCraft();return;}if(k==='KeyP')togglePerson();if(k==='KeyM'){mapBig=!mapBig;$('minimap').classList.toggle('big',mapBig);}if(k==='Space'){e.preventDefault();if(NEED.trip||(fp.sit&&fp.sit.bed))return;const gh=groundH(fp.p),floatY=-.35+.22-1.6;if(fp.swim){if(fp.y>floatY-.25){fp.vy=7.2;sfx('jump');}}else if(fp.wr){/* off the wall (each further jump before landing is a little weaker) */wrEnd('jump');sfx('jump');}
     else if(fp.y<=Math.max(gh,fp.gnd??gh)+.02){fp.vy=(fp.y<-.65?5.6:5)*(skillHas('e3')?1.14:1)*buffMul('jump');fp.dj=0;sfx('jump');}
     else if(!fp.dj){/* double jump, with a somersault */fp.dj=1;fp.vy=(Math.max(fp.vy,0)*.3+4.8)*(skillHas('e3')?1.14:1)*buffMul('jump');fp.flipT=0;sfx('jump');}}return;}
   if((e.ctrlKey||e.metaKey)&&(k==='KeyY'||(k==='KeyZ'&&e.shiftKey))){e.preventDefault();redo();return;}
@@ -2707,7 +2723,7 @@ function hintFor(){
   if(tool==='connect')return fillPick?'Now click the side of the other building that faces it':'Click the side of a building, then the side of the building across from it';
   if(tool==='skybridge')return skyFrom?'Now click the door on the other building · click the first door again to cancel':`Click a door, then the door it should connect to · ₵${SKY_PRICE} a metre · works between floors and over long distances`;
   if(tool==='pin')return'Click the ground to mark it on your map · click a pin to remove it';if(tool==='pick')return'Select: click a thing for its storage and sell buttons · drag it to move it · middle-click marks it on the map · drag a wall to slide it, drag its end to stretch it · click a lot to resize it';if(tool==='look')return'Drag to move around · turn on Select (top bar) to change things · pick a card to build';if(moving&&tool==='item')return`Moving ${ITEM_BY[moving.rec.type]?.name} · click where it should go · right click turns it · Esc cancels`;
-  if(tool==='lot')return`Click open ground to lay a ${lotSize} × ${lotSize} lot · right-drag or R turns it 5° · ₵${fmt(lotPrice(lotSize,lotSize))}`;
+  if(tool==='lot')return`Click open ground to lay a ${lotSize} × ${lotSize} lot · right-drag or R turns it 5° · ${lotStone(lotSize,lotSize)} stone`;
   if(tool==='wall'&&WALL_BY[wallStyle]?.fence)return'Drag along a lot\'s grid lines to build a fence · gates are under House, Doors';if(tool==='wall')return`Drag along a lot's grid lines to build walls`+(lvl?' · needs a wall or floor below':'');
   if(tool==='floor')return`Click or drag a rectangle on a lot to lay floor · click or drag over a connector's tiles to change them`;
   if(tool==='level')return lvStep()?'Click beside a raised or lowered part to put steps there':'Drag over the part of the lot to raise or lower';
@@ -2715,7 +2731,7 @@ function hintFor(){
   if(tool==='path')return'Drag over the ground to paint a path · Shift: straight · Shift + wheel: width';
   if(tool==='delete')return'Furniture and doors go to Storage · walls and floors are refunded · trees and rocks can only be gathered in the world';
   if(tool==='select')return'Drag a box over lots and things to copy: from one corner to the other';
-  if(tool==='paste')return clip?`Click to paste · R turns it · lots ₵${fmt(clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h),0))}`:'Copy something with Select first';
+  if(tool==='paste')return clip?`Click to paste · R turns it · ${clipTxt()}`:'Copy something with Select first';
   if(tool==='door')return'Click a wall to fit the door';
   if(tool==='window')return'Click a wall to fit the window · it replaces a door there';
   return ITEM_BY[itemType].bridge?'Put the middle over a lake or river · right click or R turns it':ITEM_BY[itemType].stairs?'Stairs go on a lot and climb to the level above · right click turns 90°':'Place anywhere outside, or on a lot tile · right click turns 90° · Esc stops';
@@ -2789,15 +2805,15 @@ const KB_ACTIONS=[
   /* [id, section, name, default codes (the first is the one checks use; the rest are alternates)] */
   ['fwd','walk','Move forward',['KeyW']],['left','walk','Move left',['KeyA']],['back','walk','Move back',['KeyS']],['right','walk','Move right',['KeyD']],
   ['run','walk','Run',['ShiftLeft','ShiftRight']],['jump','walk','Jump · swim up',['Space']],['roll','walk','Roll',['ControlLeft','ControlRight']],
-  ['use','walk','Interact',['KeyE']],['dive','walk','Dive',['KeyC']],['inv','walk','Inventory',['KeyI']],['diary','walk','Diary',['KeyJ']],
+  ['use','walk','Interact',['Use']],['craft','walk','Crafting',['KeyE']],['dive','walk','Dive',['KeyC']],['inv','walk','Inventory',['KeyI']],['diary','walk','Diary',['KeyJ']],
   ['skills','walk','Skill tree',['KeyK']],['map','walk','Big map',['KeyM']],['pins','walk','Map pins',['Tab']],['friends','walk','Friends',['KeyF']],
   ['view','walk','First / third person',['KeyP']],['lotv','walk','Raised view on lots',['KeyL']],['scope','walk','Telescope',['KeyT']],['emote','walk','Emote',['KeyY']],['carry','walk','Pick up · put down a companion',['KeyX']],['stay','walk','Tell a companion to stay',['KeyN']],['edit','walk','Planet editor',['KeyB']],
   ['camL','edit','Turn camera left',['KeyQ']],['camR','edit','Turn camera right',['KeyE']],['rot','edit','Turn what you place',['KeyR']],
   ['lvlU','edit','Level up',['PageUp']],['lvlD','edit','Level down',['PageDown']],['cut','edit','Next wall view',['KeyC']],['walls','edit','Walls up',['KeyV']],['grid','edit','Grid',['KeyG']]];
 /* actions that share one key between walking and the editor: the editor row just shows the walking binding */
-const KB_SAME={camR:'use',cut:'dive'};
+const KB_SAME={camR:'craft',cut:'dive'};
 /* things that can't be rebound (mouse, menu, number keys, shortcuts), shown as they are */
-const KB_FIXED={walk:[['Look around','Mouse'],['Use · pick up','Left click'],['Water shot','Right click'],['Drop a map pin','Middle click'],['Hotbar slot','1 – 6 · Wheel'],['Menu','Esc']],
+const KB_FIXED={walk:[['Look around','Mouse'],['Use what you hold','Left click'],['Finger gun','Left click, empty slot'],['Drop a map pin','Middle click'],['Hotbar slot','1 – 6 · Wheel'],['Menu','Esc']],
   edit:[['Move around','Left drag'],['Orbit and tilt','Right drag'],['Zoom','Wheel'],['Fly there','Double click'],['Drop a map pin','Middle click'],['Tools','1 – 6'],['Undo · Redo','Ctrl Z · Ctrl Y'],['Cancel · menu','Esc']]};
 const KB_LOCK=new Set(['Escape','MetaLeft','MetaRight','AltLeft','AltRight','ContextMenu','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','F5','F11','F12']);
 const KB={map:new Map(),cap:null,names:null};
@@ -2809,7 +2825,7 @@ function kbRebuild(){KB.map.clear();const dflt=new Map();
 /* the name printed on a key: the player's own keyboard layout when the browser tells us (a Swiss or French keyboard has
    Z and Y or A and Q swapped), else a name made from the code */
 function kbName(code){if(!code)return '—';if(KB.names&&KB.names.has(code)){const n=KB.names.get(code);if(n&&n.trim())return n.length===1?n.toUpperCase():n;}
-  const N={Space:'Space',ShiftLeft:'Shift',ShiftRight:'Right Shift',ControlLeft:'Ctrl',ControlRight:'Right Ctrl',Tab:'Tab',Enter:'Enter',Backspace:'Backspace',
+  const N={Use:'Right click',Space:'Space',ShiftLeft:'Shift',ShiftRight:'Right Shift',ControlLeft:'Ctrl',ControlRight:'Right Ctrl',Tab:'Tab',Enter:'Enter',Backspace:'Backspace',
     CapsLock:'Caps Lock',PageUp:'Page Up',PageDown:'Page Down',Home:'Home',End:'End',Insert:'Insert',Delete:'Delete',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',
     BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',Minus:'-',Equal:'=',Backquote:'`',IntlBackslash:'<'};
   if(N[code])return N[code];let m=/^Key(.)$/.exec(code);if(m)return m[1];m=/^Digit(.)$/.exec(code);if(m)return m[1];m=/^Numpad(.+)$/.exec(code);if(m)return 'Num '+m[1];return code;}
@@ -2834,11 +2850,23 @@ function kbRender(){const el=$('ctl');if(!el)return;const back=$('bHelpX');let h
       h+=`<div class="kbRow"><span>${a[2]}</span><button class="kbKey${wait?' wait':''}${b!==KB_ACTIONS.find(x=>x[0]===src)[3][0]?' changed':''}" data-kb="${src}" title="Click, then press the new key (Esc cancels)">${wait?'Press a key…':kbName(b)}</button></div>`;}
     for(const[n,k]of KB_FIXED[sec])h+=`<div class="kbRow fixed"><span>${n}</span><span class="kbFix">${k}</span></div>`;
     h+='</div>';}
-  h+=`<p class="kbNote">Click a key, then press the new one. Keys shared by walking and the editor (Interact and Turn camera right, Dive and Next wall view) change together.</p>`;
+  h+=`<p class="kbNote">Click a key, then press the new one. Keys shared by walking and the editor (Crafting and Turn camera right, Dive and Next wall view) change together.</p>`;
   h+=`<div class="kbFoot"><button id="kbReset">Reset to defaults</button></div>`;
   el.innerHTML=h;if(back)el.querySelector('.kbFoot').appendChild(back);
   el.querySelectorAll('[data-kb]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();KB.cap=KB.cap===b.dataset.kb?null:b.dataset.kb;kbRender();});
   $('kbReset').onclick=()=>{SET.keys={};KB.cap=null;saveSet();kbRebuild();kbRender();toast('Keys back to their defaults',true);};}
+/* ---------- right click is the Interact button (the user's wish; E opens the crafting menu) ----------
+   A right click sends the key event 'Use' through the page, so everything that waits for Interact (walking, the cockpit, films, panels) listens to
+   one code, and it can be bound to a key as well (06b). The left button uses what's in your hand; with an empty slot it's the finger gun (12y).
+   In the raised view on a lot the right button also turns the camera: it only counts as a click if the mouse hardly moved. */
+const RCL={at:null};
+const useSend=t=>window.dispatchEvent(new KeyboardEvent(t,{code:'Use',key:'Use',bubbles:true,cancelable:true}));
+function useClick(){keys.delete('Use');useSend('keydown');useSend('keyup');}
+/* the left button, walking: a bare hand shoots, unless it's the rocket (its storage), the boss's eye, or someone's talking to you */
+function leftUse(){if(dlg||heldItem()||!wgCanShoot())return fpInteract('click');aimCenter();const o=pickObj([groups.items],5);if(o&&state.items[o.userData.key]?.type==='wreck')return fpInteract('rclick');if(typeof bossMelee==='function'&&bossMelee())return;wgHold();}
+addEventListener('mouseup',e=>{if(e.button!==2||!RCL.at)return;const a=RCL.at;RCL.at=null;if(fp&&LOTCAM.on&&Math.hypot(e.clientX-a.x,e.clientY-a.y)<6&&performance.now()-a.t<450)useClick();});
+/* E: the crafting menu alone, nothing else of the inventory */
+function openCraft(){if($('inv').hidden===false)return closeInv();document.body.classList.add('craftonly','invopen');const el=$('inv');el.hidden=false;fpDrag=null;keys.clear();renderInv();craftGridRender();if(!IVP.k){const c=craftList()[0];if(c)craftShow(c.id);}try{document.exitPointerLock();}catch(e){}try{sfx('pick');}catch(e){}}
 /* ---------- the player's rocket: its level (0-100) decides how big a new planet can be ----------
    Level 0: floating where it crashed. Level 1: a boat pushes it to shore. Then upgrades cost wood, stone and food. */
 const PKEY='neon-orbit-profile',MAXLEVEL=10;
@@ -2861,7 +2889,7 @@ function enterRocketNow(){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R
   rkInside={mdl,p:fp.p.clone(),y:fp.y,o:R0.o,tp0:!!fp.tp,out:false};fp.inRocket=1;/* you always climb in looking through your own eyes; P still gives the outside view */fp.tp=false;camera.fov=64;camera.updateProjectionMatrix();
   /* the cockpit (07b) is drawn on its own over the finished picture: the rocket itself is hidden while you're in it */
   R0.o.traverse(m=>{if(m.isMesh||m.isLine){m.userData.hidIn=m.visible;m.visible=false;}});
-  document.body.classList.add('inrocket');lockPointer();mountCabin(mdl);mountScreen(mdl);mountEngine(mdl);renderCock();riArrive();if(!profile.ckSeen||profile.ckSeen<3){profile.ckSeen=(profile.ckSeen||0)+1;toast('Walk around with WASD · E sits down, climbs and opens things · click a world on the screen to fly, right click it for all of them · Esc climbs out',true);}
+  document.body.classList.add('inrocket');lockPointer();mountCabin(mdl);mountScreen(mdl);mountEngine(mdl);renderCock();riArrive();if(!profile.ckSeen||profile.ckSeen<3){profile.ckSeen=(profile.ckSeen||0)+1;toast('Walk around with WASD · right click sits down, climbs and opens things · click a world on the screen to fly, right click it for all of them · Esc climbs out',true);}
   try{PSND.creak(0);PSND.thunk(.1);}catch(e){}}
 function exitRocket(){if(!rkInside||landHeld())return;$('rhint').hidden=true;ENG.aim=false;unmountScreen();unmountEngine();unmountCabin();rkInside.o.traverse(m=>{if(m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});
   const mdl=rkInside.mdl;fp.p.copy(rkInside.p);fp.y=rkInside.y;fp.vy=0;fp.inRocket=0;fp.tp=rkInside.tp0;/* back to the view you had before climbing in */rkInside=null;camera.near=.1;camera.fov=50;camera.updateProjectionMatrix();document.body.classList.remove('inrocket');canvas.style.cursor='';$('rcock').hidden=true;canvas.focus();
@@ -3245,7 +3273,7 @@ function riTargets(){const L=[];if(!RI.deck){L.push(['chair',new V3(0,.78,-.12),
 function riTarget(eye,dir){if(RI.seat||riBusy())return null;let best=null,bs=1e9;for(const[id,p,r,far]of riTargets()){const v=p.clone().sub(eye),d=v.length();if(d>far+(id==='ladder'?1:0)&&Math.hypot(v.x,v.z)>far)continue;const a=Math.acos(Math.max(-1,Math.min(1,v.dot(dir)/d))),lim=Math.atan(r/d)+.05;if(a<lim){const s=a/lim+(id==='horn'?-1:0);if(s<bs){bs=s;best=id;}}}return best;}
 const RI_SAY={chair:()=>RI.dest?`Sit down and launch to ${worldName(RI.dest)}`:'Sit down',chair2:()=>'Sit down',engine:()=>'Say hi to the engine bird',window:()=>'Climb out',ladder:()=>'Climb up',down:()=>'Climb down',horn:()=>'Honk!'};
 const RI_MOUSE=b=>`<svg viewBox="0 0 22 30" width="17" height="23" aria-hidden="true"><rect x="2" y="2" width="18" height="26" rx="9" fill="#fff" stroke="#14112b" stroke-width="2.4"/><path d="${b?'M11 2 h0 a9 9 0 0 1 9 9 v2 h-9 z':'M11 2 h0 a9 9 0 0 0 -9 9 v2 h9 z'}" fill="#ff5a4a" stroke="#14112b" stroke-width="2"/><path d="M11 3 V13 M2 13 H20" stroke="#14112b" stroke-width="2"/></svg>`;
-function riHint(){const el=$('rhint');let h='';if(!riBusy()){if(CK.over)h=(CK.hover&&CK.hover!=='x'?`${RI_MOUSE(0)} ${CK.hover==='repair'?'Repairs':CK.hover==='dest'?'Cancel':'Fly there'} &nbsp; `:'')+(profile.level>=1?`${RI_MOUSE(1)} All worlds`:'');else if(RI.tgt)h=`<kbd>E</kbd> ${RI_SAY[RI.tgt]()}`;else if(RI.seat&&(RI.t-(RI.satT||0))<0)h='';}
+function riHint(){const el=$('rhint');let h='';if(!riBusy()){if(CK.over)h=(CK.hover&&CK.hover!=='x'?`${RI_MOUSE(0)} ${CK.hover==='repair'?'Repairs':CK.hover==='dest'?'Cancel':'Fly there'} &nbsp; `:'')+(profile.level>=1?`${RI_MOUSE(1)} All worlds`:'');else if(RI.tgt)h=`<kbd class="rc" aria-label="Right click"></kbd> ${RI_SAY[RI.tgt]()}`;else if(RI.seat&&(RI.t-(RI.satT||0))<0)h='';}
   if(h!==RI.hint){RI.hint=h;el.innerHTML=h;el.hidden=!h;}}
 /* E, or a click on the thing itself */
 function riUse(){if(!RI.on||riBusy())return false;if(RI.seat){riStand();return true;}switch(RI.tgt){
@@ -3392,13 +3420,13 @@ const RMB_ICON='<svg viewBox="0 0 16 22" aria-label="Right mouse button"><rect x
 function updateBpTip(dt){bpTipT-=dt;if(bpTipT>0)return;bpTipT=.15;const el=$('bpTip');if(!fp){el.classList.remove('on');return;}
   /* only things within reach are worth testing: a short ray skips everything else by its bounding sphere */const f0=ray.far;ray.far=6.5;try{updateBpTip0(el);}finally{ray.far=f0;}}
 function updateBpTip0(el){
-  {const fx=typeof facNear==='function'&&facNear();if(fx){el.innerHTML=fx.kind==='fab'?`<b>Fabricator</b> · making ${FAC_GOODS[fx.rec.recipe||'planks'].n.toLowerCase()}<div class="keys"><span><kbd>E</kbd>Choose what it makes</span></div>`:`<b>Loader</b> · loading ${(FAC_GOODS[fx.rec.res||'stone'].n).toLowerCase()}<div class="keys"><span><kbd>E</kbd>Choose what it loads</span></div>`;el.classList.add('on');return;}}
-  {const nt=!fp.hs&&needThing();if(nt){el.innerHTML=`<b>${ITEM_BY[nt.it.type].name}</b><div class="keys"><span><kbd>E</kbd>${NEED_USE[nt.it.type]}</span></div>`;el.classList.add('on');return;}const lt=!fp.hs&&lampThing();if(lt){el.innerHTML=`<b>${ITEM_BY[lt.it.type].name}</b><div class="keys"><span><kbd>E</kbd>${ROOM.lamps.get(lt.key).on?'Switch off':'Switch on'}</span></div>`;el.classList.add('on');return;}}
+  {const fx=typeof facNear==='function'&&facNear();if(fx){el.innerHTML=fx.kind==='fab'?`<b>Fabricator</b> · making ${FAC_GOODS[fx.rec.recipe||'planks'].n.toLowerCase()}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Choose what it makes</span></div>`:`<b>Loader</b> · loading ${(FAC_GOODS[fx.rec.res||'stone'].n).toLowerCase()}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Choose what it loads</span></div>`;el.classList.add('on');return;}}
+  {const nt=!fp.hs&&needThing();if(nt){el.innerHTML=`<b>${ITEM_BY[nt.it.type].name}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${NEED_USE[nt.it.type]}</span></div>`;el.classList.add('on');return;}const lt=!fp.hs&&lampThing();if(lt){el.innerHTML=`<b>${ITEM_BY[lt.it.type].name}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${ROOM.lamps.get(lt.key).on?'Switch off':'Switch on'}</span></div>`;el.classList.add('on');return;}}
   aimCenter();const B=bpAt(5);if(!B){
     /* the monkey: aim at him and his name shows */
     if(typeof MONKEY!=='undefined'&&MONKEY.g.visible){const near=monkeyNear(),h=near?null:ray.intersectObject(MONKEY.g,true)[0];if(near||(h&&h.distance<12)){
       /* close by, he offers to be told to follow you (he won't) */
-      el.innerHTML=`<b>${MONKEY.name}</b><div class="keys">${near?`<span><kbd>E</kbd>Follow me</span>`:`<span>${MONKEY.short}</span>`}</div>`;el.classList.add('on');return;}}{const fr=farRocket();if(fr&&fr.it.float&&fr.dist>5){el.innerHTML=`<b>Your rocket</b><div class="keys"><span><kbd>E</kbd>Haul ashore</span></div>`;el.classList.add('on');return;}}{const o=pickObj([groups.items],5),it=o&&state.items[o.userData.key];if(it&&(it.type==='wreck'||it.type==='telescope')){const near=it.type==='wreck'&&rocketDist(it)<=3;el.innerHTML=it.type==='wreck'?`<b>Your rocket</b><div class="keys"><span><kbd>E</kbd>${it.float?'Haul ashore':'Get inside'}</span><span style="opacity:${near?1:.45}">${RMB_ICON}${near?'Storage':'Storage (get closer)'}</span></div>`:`<b>Telescope</b><div class="keys"><span>${LMB_ICON}Look through</span></div>`;el.classList.add('on');return;}}{const T=needThing();if(T){el.innerHTML=`<b>${ITEM_BY[T.it.type].name}</b><div class="keys"><span><kbd>E</kbd>${NEED_USE[T.it.type]}</span></div>`;el.classList.add('on');return;}}const F=fishAt(6);if(F){el.innerHTML=`<b>Winged alien fish</b><br>${(profile.res.spear||0)>0?'Click to spear it':'You need a spear to catch it'}`;el.classList.add('on');}else el.classList.remove('on');return;}
+      el.innerHTML=`<b>${MONKEY.name}</b><div class="keys">${near?`<span><kbd class="rc" aria-label="Right click"></kbd>Follow me</span>`:`<span>${MONKEY.short}</span>`}</div>`;el.classList.add('on');return;}}{const fr=farRocket();if(fr&&fr.it.float&&fr.dist>5){el.innerHTML=`<b>Your rocket</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Haul ashore</span></div>`;el.classList.add('on');return;}}{const o=pickObj([groups.items],5),it=o&&state.items[o.userData.key];if(it&&(it.type==='wreck'||it.type==='telescope')){const near=it.type==='wreck'&&rocketDist(it)<=3;el.innerHTML=it.type==='wreck'?`<b>Your rocket</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${it.float?'Haul ashore':'Get inside'}</span><span style="opacity:${near?1:.45}">${RMB_ICON}${near?'Storage':'Storage (get closer)'}</span></div>`:`<b>Telescope</b><div class="keys"><span>${LMB_ICON}Look through</span></div>`;el.classList.add('on');return;}}{const T=needThing();if(T){el.innerHTML=`<b>${ITEM_BY[T.it.type].name}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${NEED_USE[T.it.type]}</span></div>`;el.classList.add('on');return;}}const F=fishAt(6);if(F){el.innerHTML=`<b>Winged alien fish</b><br>${(profile.res.spear||0)>0?'Click to spear it':'You need a spear to catch it'}`;el.classList.add('on');}else el.classList.remove('on');return;}
   const left=bpLeft(B.rec.bp),can=Object.keys(left).some(k=>(profile.res[k]||0)>0);
   const A=B.rec.bp.alien;if(A){const q=alienQ(),pos=q.findIndex(j=>j.key===B.key&&j.kind===B.kind),left2=Math.max(0,Math.ceil((state.alien.t0+60000*(pos+1)-Date.now())/1000));
     el.innerHTML=`<b>${esc(bpName(B.kind,B.rec))}</b> · the alien helper is on it<br>${pos===0?'Building':'Queued'} · ready in about ${left2>=60?Math.ceil(left2/60)+' min':left2+' s'}`;el.classList.add('on');return;}
@@ -3641,9 +3669,12 @@ function updatePinHud(){const box=$('pinHud');if(!fp||!state){if(box.childElemen
 /* the map: the planet seen from straight above you, your heading pointing up, like holding a map in Minecraft */
 const mapCam=new THREE.OrthographicCamera(-10,10,10,-10,.1,500);let mapBig=false;
 var MAPRT={rt:null,n:0};
+/* which way is up on the map: the way you face; in the raised view on a lot (12x2) the map stays still and your arrow turns instead (the user's wish) */
+function mapUp(){const me=$('mmArrow'),U=fp.p;let up=fp.f,a=0;if(LOTCAM.on){const m=LOTCAM.map||(LOTCAM.map=lotCamFwd(fp.up||fp.p).clone());m.addScaledVector(U,-m.dot(U)).normalize();up=m;a=Math.atan2(new V3().crossVectors(fp.f,m).dot(U),fp.f.dot(m));}else LOTCAM.map=null;
+  if(me&&mapUp.a!==a){mapUp.a=a;me.style.rotate=a?a+'rad':'';}return up;}
 function renderMap(){if(!fp||CIN.on||LND.on)return;const el=$('minimap'),r=el.getBoundingClientRect(),bw=4,w=r.width-2*bw,h=r.height-2*bw;if(w<10)return;
   const sz=mapBig?Math.min(R*1.08,80):Math.min(R*1.08,18);mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
-  mapCam.position.copy(fp.p).multiplyScalar(R+(ATL.on&&ATL.under?Math.min(-2,(fp.y||0)+26):40));mapCam.up.copy(fp.f);mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
+  mapCam.position.copy(fp.p).multiplyScalar(R+(ATL.on&&ATL.under?Math.min(-2,(fp.y||0)+26):40));mapCam.up.copy(mapUp());mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
   /* the map is drawn into its own small picture every 4th frame (it was a second full render of the world every frame) and pasted
      onto the screen in between; it looks 40 m down and a little past the ground, not through the planet to the far side */
   mapCam.far=80;mapCam.updateProjectionMatrix();const pr=renderer.getPixelRatio(),W=Math.round(w*pr),H=Math.round(h*pr);
@@ -3771,7 +3802,7 @@ function leafMesh(){const sh=new THREE.Shape();sh.moveTo(0,0);sh.bezierCurveTo(.
 function startLeaf(){if(leafEv||profile.leafDone)return;const m=leafMesh();scene.add(m);const at=fp.p.clone().applyAxisAngle(new V3().crossVectors(fp.p,fp.f).normalize(),1.7/R).normalize();
   leafEv={m,at,y:6,t:0,landed:false};quest('Something is falling from the sky…');}
 function leafUpdate(dt){if(!leafEv)return;const L=leafEv,gh=Math.max(groundH(L.at),-.3);L.t+=dt;
-  if(!L.landed){L.y=Math.max(gh+.03,L.y-dt*1.45);if(L.y<=gh+.03){L.landed=true;quest('Pick up your clothes · press <kbd>E</kbd>');}}
+  if(!L.landed){L.y=Math.max(gh+.03,L.y-dt*1.45);if(L.y<=gh+.03){L.landed=true;quest('Pick up your clothes · <kbd class="rc" aria-label="Right click"></kbd>');}}
   const[e1,e2]=basisAt(L.at),sw=L.landed?0:1,pos=L.at.clone().multiplyScalar(R+L.y).addScaledVector(e1,Math.sin(L.t*1.9)*.6*sw).addScaledVector(e2,Math.cos(L.t*1.3)*.3*sw);
   L.m.position.copy(pos);const q=new THREE.Quaternion().setFromUnitVectors(new V3(0,0,1),L.at);L.m.quaternion.copy(q);
   if(!L.landed)L.m.rotateX(-1.2+Math.sin(L.t*2.6)*.7),L.m.rotateY(Math.sin(L.t*1.9)*.9);}
@@ -4239,7 +4270,7 @@ function fillMesh(S,f){/* in the editor's cut-away view, match the houses: only 
   if(topY>=S.top){tiles(S.top,'r');sheet(S.top-.08,under);}
   /* the two open sides: walls from under the ground up to the roof, built on the same verticals as the two lots
      (blending from one to the other), so their edges meet the houses' corners all the way down */
-  if((f.wall==='logw'&&LOGM.ready)||(f.wall==='log'&&LOGC.ready)){logFillWalls(S,g,topY>=S.top?S.top+.05:topY,f.wall==='log'?LOGC:LOGM);wm.body=CHINK2();}
+  if(f.wall==='log'&&LOGC.ready){logFillWalls(S,g,topY>=S.top?S.top+.05:topY,LOGC);wm.body=CHINK2();}
   for(const u of[0,1]){const pos=[],uv=[],idx=[],NH=6,TY=topY>=S.top?S.top+.05:topY,base=S.levels[0]*WALL_H;let run=0,last=null;
     for(const v of vs){const d=S.at(u,v,0).normalize(),Yb=Math.min(groundH(d)-S.hAt(u,v,0),base)-1.4,q=S.at(u,v,1);if(last)run+=q.distanceTo(last);last=q;
       for(let k=0;k<=NH;k++){const Y=Yb+(TY-Yb)*k/NH,p=S.at(u,v,Y);pos.push(p.x,p.y,p.z);uv.push(run/2,(Y-base)/WALL_H);}}
@@ -4493,13 +4524,15 @@ function clipPlan(P,th){const[e1,e2]=basisAt(P),cs=Math.cos(th),sn=Math.sin(th);
   const dirA=(d,a)=>{const v=e1.clone().multiplyScalar(Math.cos(a+th)).addScaledVector(e2,Math.sin(a+th));v.addScaledVector(d,-v.dot(d)).normalize();return v;};
   const lots=clip.lots.map(L=>{const c=toDir(L.xy);return{rec:{c:c.toArray(),ex:dirA(c,L.a).toArray(),w:L.w,h:L.h},src:L.src};});
   const items=clip.items.map(it=>{const p=toDir(it.xy);return{type:it.type,color:it.color,p,f:dirA(p,it.a)};});
-  const lotCost=clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h),0);let bad=state.credits<lotCost?'money':'';
+  const N=clipNeed();let bad=matHave('stone')<N.stone||matHave('wood')<N.wood?'money':'';
   if(!bad)for(const L of lots)if(!lotValid(L.rec)){bad='room';break;}
   if(!bad)for(const it of items){const def=ITEM_BY[it.type];if(!def)continue;const r=radOf(it.type);if(def.bridge?!bridgeOk(it.p,r):!freeOk(it.p,r)){bad='room';break;}}
   return{lots,items,bad};}
-function applyPaste(plan){begin();changed();state.credits-=clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h),0);const BP=(kind,n)=>{n.bp=bpNew(kind,n);return n;};const now=Date.now(),nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  for(const L of plan.lots){const id='L'+nid();state.lots[id]=L.rec;
-    for(const w of L.src.walls){const n={...w,lot:id};delete n.door;delete n.win;delete n.bp;const k=wk(id,n.i,n.j,n.d,n.l);state.walls[k]=BP('walls',n);if(w.win){state.windows=state.windows||{};state.windows[k]={...w.win};}if(w.door){const dd={...w.door};delete dd.bp;state.doors[k]=BP('doors',dd);}}
+/* what a paste costs: its lots in stone, its log walls in wood */
+const clipNeed=()=>({stone:clip.lots.reduce((a,L)=>a+lotStone(L.w,L.h),0),wood:clip.lots.reduce((a,L)=>a+wallWood(L.src.walls),0)}),clipTxt=()=>{const N=clipNeed();return[N.stone&&`${N.stone} stone`,N.wood&&`${N.wood} wood`].filter(Boolean).join(' and ')||'free';};
+function applyPaste(plan){begin();changed();{const N=clipNeed();matAdd('stone',-N.stone);matAdd('wood',-N.wood);}const BP=(kind,n)=>{n.bp=bpNew(kind,n);return n;};const now=Date.now(),nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  for(const L of plan.lots){const id='L'+nid();state.lots[id]={...L.rec,ps:lotStone(L.rec.w,L.rec.h)};
+    for(const w of L.src.walls){const n={...w,lot:id};delete n.door;delete n.win;delete n.bp;delete n.pw;if(n.style==='log')n.pw=1;const k=wk(id,n.i,n.j,n.d,n.l);state.walls[k]=BP('walls',n);if(w.win){state.windows=state.windows||{};state.windows[k]={...w.win};}if(w.door){const dd={...w.door};delete dd.bp;state.doors[k]=BP('doors',dd);}}
     for(const f of L.src.floors){const n={...f,lot:id};delete n.bp;state.floors[fk(id,f.i,f.j,f.l)]=BP('floors',n);}
     for(const it of L.src.items){const n={...it,lot:id};delete n.bp;if(ITEM_BY[n.type]?.grow)n.t0=now;state.items[itemKeyFor(n)]=BP('items',n);}}
   for(const it of plan.items){if(!ITEM_BY[it.type])continue;const n={type:it.type,p:it.p.toArray(),f:it.f.toArray()};if(it.color!=null)n.color=it.color;if(ITEM_BY[it.type].grow)n.t0=now;state.items['f'+nid()]=BP('items',n);}
@@ -4737,7 +4770,7 @@ document.addEventListener('mousemove',e=>{if(fp&&!$('inv').hidden)return;if(docu
 document.addEventListener('pointerlockchange',()=>{if(fp&&document.pointerLockElement!==canvas)setTimeout(()=>{if(fp&&!document.pointerLockElement&&!LOTCAM.on&&!mousePanel()&&!fp.inRocket&&!fp.hs&&!scope&&!flight&&!ALS)openMenu();},60);});
 /* panels that need the mouse: letting go of the pointer for one of these doesn't bring up the Esc menu */
 const MOUSE_PANELS=['inv','swissKit','diary','pins','craft','rocket','rinv','menuWrap','friends','skills','facPanel','mshop','buyLot','profView','sleepBox','psPick','bigScr','worlds','custom'],mousePanel=()=>MOUSE_PANELS.some(id=>{const e=$(id);return!!e&&!e.hidden&&getComputedStyle(e).display!=='none'&&(id==='inv'/* open from the key press on, though it stays invisible until the hands have pulled it up (12z4) */||getComputedStyle(e).visibility!=='hidden');});
-$('bWalk').onclick=()=>enterFP();$('bEdit').onclick=()=>{if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and press E');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store')return toast(`You're visiting ${worldName(here())} · you can only build at home`);exitFP();};
+$('bWalk').onclick=()=>enterFP();$('bEdit').onclick=()=>{if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store')return toast(`You're visiting ${worldName(here())} · you can only build at home`);exitFP();};
 
 /* ---------- wall riding: running along the outside of a building ----------
    Jump beside a wall holding forward and he catches it and runs along it at full speed, holding his height, as long as his breath lasts
@@ -4764,7 +4797,7 @@ function wrGroups(P){const G=[],y=P.length()-R,d=P.clone().normalize();
     for(const[k,w]of Object.entries(state.walls)){const bot=(w.l||0)*WALL_H;if(w.lot!==id||w.bp||isFence(w)||!(H<bot+WALL_H-.3&&H+1.4>bot+.3))continue;
       const D=WALL_DIR[w.d||0],N=WALL_N[w.d||0],q=w.d>1?Math.SQRT1_2:1,x=(w.i-F.w/2)*T,z=(w.j-F.h/2)*T,a=(x*D[0]+z*D[1])*q,off=x*N[0]+z*N[1],key=(w.d||0)+':'+off.toFixed(2);
       if(!L.has(key))L.set(key,{F,up:F.c,dx:D[0]*q,dz:D[1]*q,nx:N[0],nz:N[1],off,p:[],half:.08});
-      const g=L.get(key),len=wallLen(w)*T;g.p.push([a,a+len]);if(w.style==='log'||w.style==='logw')g.half=.14;
+      const g=L.get(key),len=wallLen(w)*T;g.p.push([a,a+len]);if(w.style==='log')g.half=.14;
       for(const q of doorsOn(k)||[])if(doorPass(q)&&H-bot<q.h-.1)(g.holes=g.holes||[]).push([a+q.t0*len,a+q.t1*len]);}
     for(const g of L.values()){/* pieces joined up; a gap of one tile counts as wall with nothing to step on */
       g.p.sort((a,b)=>a[0]-b[0]);g.runs=[];for(const[a,b]of g.p){const r=g.runs[g.runs.length-1];if(r&&a-r[1]<T*1.06){if(a-r[1]>.05)(g.holes=g.holes||[]).push([r[1],a]);r[1]=Math.max(r[1],b);}else g.runs.push([a,b]);}
@@ -4865,7 +4898,7 @@ function wrView(dt){if(fp.lp){const v=fp.p.clone().sub(fp.lp).multiplyScalar(R/M
    Rope = 3 leaves. Axe = stick + rock + rope (chops pines). Pickaxe = stick + 2 rocks + rope (breaks boulders). */
 const INV=[['sticks','Sticks'],['pebbles','Small rocks'],['leaves','Leaves'],['rope','Rope'],['axe','Axe'],['pickaxe','Pickaxe'],['hammer','Hammer'],['spear','Spear'],['hoverboard','Hoverboard'],['appleseed','Apple seeds'],['hoe','Hoe'],['fabricator','Fabricator (broken)'],['computer','Computer'],['wood','Wood'],['stone','Stone'],['food','Food']];
 const RECIPES=[{id:'rope',name:'Rope',need:{leaves:3},note:'Twist leaves into rope'},{id:'axe',name:'Axe',need:{sticks:1,pebbles:1,rope:1},note:'Chops pine trees for wood'},{id:'pickaxe',name:'Pickaxe',need:{sticks:1,pebbles:2,rope:1},note:'Breaks boulders for stone'},{id:'hammer',name:'Hammer',need:{sticks:1,stone:1,rope:1},note:'The alien helper needs one to build'},{id:'spear',name:'Spear',need:{sticks:2,pebbles:1,rope:1},note:'Catches the winged fish in the water'},{id:'hoe',name:'Hoe',need:{sticks:2,pebbles:2,rope:1},note:'Digs the ground · sometimes turns up apple tree seeds'},
-  {id:'hoverboard',name:'Hoverboard',need:{chips:3,iron:4},note:'Hold it and click to ride: twice your running speed. E hops off and tucks it back in your bag',skill:'hb'},
+  {id:'hoverboard',name:'Hoverboard',need:{chips:3,iron:4},note:'Hold it and click to ride: twice your running speed. Right click hops off and tucks it back in your bag',skill:'hb'},
   {id:'drill',name:'Drill',need:{wood:4,stone:6,rope:2,sticks:2},note:'A jackhammer you ride. Breaks mineral veins for iron, copper, gold and crystals (the mining planet is full of them)',quick:1,one:1}];   /* one: you only ever need one */
 for(const[k]of INV)profile.res[k]=profile.res[k]||0;
 /* ---------- hotbar: 6 slots of things you own; the picked one is in your hand ---------- */
@@ -4926,7 +4959,7 @@ function renderInv(){if($('inv').hidden)return;hotSig='';renderHot();renderBag()
   craftGridRender();}
 /* the inventory slides out like a drawer: the hotbar rises first and the rest follows from underneath it */
 function openInv(){const el=$('inv');el.hidden=false;fpDrag=null;keys.clear();invaOpen();renderInv();showChar();renderInvMap();try{document.exitPointerLock();}catch(e){}}
-function closeInv(){if($('custom').hidden===false)custClose(false);craftShow(null);dropHeldBack();invHold=null;$('heldStack').hidden=true;$('inv').hidden=true;document.body.classList.remove('invopen');invaClose();canvas.focus();}
+function closeInv(){const cr=document.body.classList.contains('craftonly');document.body.classList.remove('craftonly');if($('custom').hidden===false)custClose(false);craftShow(null);dropHeldBack();invHold=null;$('heldStack').hidden=true;$('inv').hidden=true;document.body.classList.remove('invopen');if(!cr)invaClose();canvas.focus();}
 $('bInv2').onclick=openInv;$('invX').onclick=closeInv;
 /* the map in the inventory: drawn straight into the frame under its box (like the corner minimap), with you and your pins on top */
 /* the wheel over it zooms (the user's wish): INVZ 1 = as it opens, up to 6 times nearer, out to the whole side of the planet */
@@ -4934,12 +4967,12 @@ let INVZ=1;function invMapSize(){const a=Math.min(R*1.05,30),b=Math.max(a,R*1.08
 $('invMap').addEventListener('wheel',e=>{if(IVP.k)return;e.preventDefault();e.stopPropagation();const a=Math.min(R*1.05,30);INVZ=Math.max(a/Math.max(a,R*1.08),Math.min(6,INVZ*Math.pow(1.0016,-e.deltaY*(e.deltaMode===1?32:1))));},{passive:false});
 function renderInvMap(){}
 function invMapFrame(){if($('inv').hidden||!document.body.classList.contains('invopen'))return;if(IVP.k){ivpFrame();return;}const el=$('invMap'),r=el.getBoundingClientRect(),bw=2,w=r.width-2*bw,h=r.height-2*bw;if(w<20||r.bottom>innerHeight+5)return;
-  const P=fp?fp.p.clone():cam.f.clone().normalize(),fw=fp?fp.f.clone():basisAt(P)[0],sz=invMapSize();mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
+  const P=fp?fp.p.clone():cam.f.clone().normalize(),fw=fp?mapUp().clone():basisAt(P)[0],sz=invMapSize();mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
   mapCam.position.copy(P).multiplyScalar(R+40);mapCam.up.copy(fw);mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
   const cv=clouds.visible,av=atmo.visible,pv=pinG.visible;clouds.visible=atmo.visible=pinG.visible=false;const hid=[];for(const m of(typeof minis!=='undefined'?minis.values():[])){if(m.g.visible){m.g.visible=false;hid.push(m.g);}}
   const x=r.left+bw,y=innerHeight-(r.top+bw)-h;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);/* only the planet itself: no square of sky round it */const bg=scene.background,ac=renderer.autoClear,sg=sunGlow.visible,sb=sunBall.visible;scene.background=null;renderer.autoClear=false;sunGlow.visible=sunBall.visible=false;renderer.state.buffers.depth.setMask(true);renderer.clearDepth();try{renderer.render(scene,mapCam);}finally{scene.background=bg;renderer.autoClear=ac;sunGlow.visible=sg;sunBall.visible=sb;}
   renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);clouds.visible=cv;atmo.visible=av;pinG.visible=pv;hid.forEach(g=>g.visible=true);
-  const c=$('invMapPins'),W=c.width,H=c.height,ctx=c.getContext('2d');ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(W/2,H/2);ctx.fillStyle='#fff';ctx.strokeStyle='#0b1220';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(10,10);ctx.lineTo(0,5);ctx.lineTo(-10,10);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
+  const c=$('invMapPins'),W=c.width,H=c.height,ctx=c.getContext('2d');ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(W/2,H/2);if(fp)ctx.rotate(mapUp.a||0);ctx.fillStyle='#fff';ctx.strokeStyle='#0b1220';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(10,10);ctx.lineTo(0,5);ctx.lineTo(-10,10);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
   for(const q of pinList()){const d=new V3(...q.p).normalize();if(d.dot(P)<.2)continue;const v=d.clone().multiplyScalar(R).project(mapCam);if(Math.abs(v.x)>1||Math.abs(v.y)>1)continue;ctx.font='22px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(q.icon||'📍',(v.x+1)/2*W,(1-v.y)/2*H);}}
 /* customizing: the character stands right there and every change shows on it at once; Confirm keeps it, Cancel puts it back */
 let custSnap=null;
@@ -5128,14 +5161,14 @@ loadModel('logs','logs.json',sc=>{
   LOGM.mats={Bark:M(maps.Bark,.95),End:M(maps.End,.8),Split:M(maps.Split,.78)};LOGM.ready=true;
   /* anything built before the logs arrived was drawn with the stand-in look: build it again */
   if(typeof state!=='undefined'&&state&&logsInUse()){try{rebuild();}catch(e){}}});
-function logsInUse(){const S=state;if(!S)return false;return Object.values(S.walls||{}).some(w=>WALL_BY_LOG(w.style))||Object.values(S.floors||{}).some(f=>f.style==='logf')||
-  Object.values(S.items||{}).some(i=>LOG_ITEMS.has(i.type))||Object.values(S.lots||{}).some(l=>l.style==='log')||Object.values(S.fills||{}).some(f=>f.wall==='logw'||f.floor==='logf'||Object.values(f.tiles||{}).includes('logf'))||Object.values(S.bridges||{}).some(b=>b.style==='log');}
+function logsInUse(){const S=state;if(!S)return false;return Object.values(S.floors||{}).some(f=>f.style==='logf')||
+  Object.values(S.items||{}).some(i=>LOG_ITEMS.has(i.type))||Object.values(S.lots||{}).some(l=>l.style==='log')||Object.values(S.fills||{}).some(f=>f.floor==='logf'||Object.values(f.tiles||{}).includes('logf'))||Object.values(S.bridges||{}).some(b=>b.style==='log');}
 let skyStyle='plank';
 const LOG_PICK=new THREE.MeshBasicMaterial({visible:false});
 /* chinking: the mortar packed between a real cabin's logs; a thin strip of it inside every log wall so you can never see through */
 const CHINK=new THREE.MeshStandardMaterial({color:0x8a8174,roughness:1,metalness:0});
 const WALL_BY_ID=Object.fromEntries(WALLS.map(w=>[w.id,w])),FLOOR_BY_ID=Object.fromEntries(FLOORS.map(f=>[f.id,f]));
-const WALL_BY_LOG=id=>id==='logw',LOG_ITEMS=new Set(['logstairs','logbridge','longlogbridge']);
+const LOG_ITEMS=new Set(['logstairs','logbridge','longlogbridge']);
 /* a batch of log pieces, merged into one mesh per material when done */
 /* the cartoon logs of the Log cabin wall (blender/logs_cartoon): the same pieces, smoother and chunkier, hand-painted
    in the farm table's style, with an ink line. Batches carry the set they're cut from */
@@ -5614,10 +5647,10 @@ function beltFence(){return(tool==='wall'&&isFence({style:wallStyle}))||(tool===
 function fenceModel(id){const g=new THREE.Group();for(const[M,G]of fenceGeo(id,2,null))g.add(new THREE.Mesh(G,M));return g;}
 function beltList(){const B=BELT;
   if(B.view==='tool'&&(STYLE_TOOLS.has(tool)||beltFence())){B.path=({lot:'Lots',wall:'Walls',floor:'Floors',roof:'Roofs',level:'Raise & lower',skybridge:'Sky bridges'})[tool];
-    if(tool==='lot'){const L=LOT_SIZES.filter(n=>n<=maxSide()).map(n=>({key:'lot:'+n,act:'lot:'+n,name:`${n} × ${n} lot`,price:'₵'+fmt(lotPrice(n,n)),icon:lotIcon[n],on:lotSize===n}));
+    if(tool==='lot'){const L=LOT_SIZES.filter(n=>n<=maxSide()).map(n=>({key:'lot:'+n,act:'lot:'+n,name:`${n} × ${n} lot`,price:lotStone(n,n)+' stone',sub:`you have ${matHave('stone')}`,icon:lotIcon[n],on:lotSize===n}));
       return L;}
     if(beltFence()){B.path='Structure › Fences and gates';return[...FENCES.filter(avail).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:'Free',model:()=>fenceModel(s.id),on:tool==='wall'&&wallStyle===s.id})),...DOORS.filter(x=>x.gate&&avail(x)).map(x=>entryOf({kind:'door',x}))];}
-    if(tool==='wall')return WALLS.filter(s=>avail(s)&&!s.fence).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:'Free',icon:iconUrl(s.icon),css:s.icon,on:wallStyle===s.id}));
+    if(tool==='wall')return WALLS.filter(s=>avail(s)&&!s.fence).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:s.id==='log'?LOG_WOOD+' wood each':'Free',sub:s.id==='log'?`you have ${matHave('wood')}`:'',icon:iconUrl(s.icon),css:s.icon,on:wallStyle===s.id}));
     if(tool==='floor')return FLOORS.filter(avail).map(s=>({key:'floor:'+s.id,act:'floor:'+s.id,name:s.name,price:'Free',icon:s.icon,on:floorStyle===s.id}));
     if(tool==='level')return LV_OPTS.map(o=>({key:'lv:'+o[0],act:'lv:'+o[0],name:o[1],price:'Free',model:()=>lvModel(o),on:LVT===o[0]}));
     if(tool==='roof')return ROOFS.map(s=>({key:'rf:'+s.id+ROOF.mat,act:'rf:'+s.id,name:s.name,price:'Free',model:()=>roofModel({shape:s.id,rw:s.ring===2?3:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined}),on:ROOF.shape===s.id}));
@@ -5998,7 +6031,7 @@ function drillBoxOpen(k){if(drillBoxTaken()){toast('The crate is empty · you al
   const had=(profile.res.drill||0)>0,R_=profile.res;profile.drillBox=1;if(had){R_.iron=(R_.iron||0)+4;R_.copper=(R_.copper||0)+2;}else R_.drill=1;
   saveProfile();try{renderInv();renderHot();if(!had)hotUse('drill');}catch(e){}
   removeObj('items',k);addObj('items',k,state.items[k]);try{sample('foley-wood-slide',{rate:.9,g:.6});sample('mechanical-latch-heavy',{at:.12,rate:.8,g:.7});drillPutt(.35,5);}catch(e){}
-  toast(had?'Another drill, but yours is still good · you take it apart for 4 iron ore and 2 copper ore':'You found the Drill! · aim at a mineral vein and press E to drill out ore, gold and crystals',true);try{xpGain(20);}catch(e){}}
+  toast(had?'Another drill, but yours is still good · you take it apart for 4 iron ore and 2 copper ore':'You found the Drill! · aim at a mineral vein and right click to drill out ore, gold and crystals',true);try{xpGain(20);}catch(e){}}
 /* ---- drilling a vein (harvest in 10 calls drillStart) ---- */
 const DRILL_T=2.1;
 function drillStart(x){if(DRILL.on)return true;
@@ -6146,7 +6179,7 @@ const _cv1=new V3(),_cv2=new V3();
       (profile.alienAnswer: 'luck' or 'promise') for the story later.
    2. The first time you launch for your new home, Provisional Home blows up behind you. The flight stops, you watch it through
       the porthole: it trembles and glows, bursts in a flash and a shockwave, and its pieces swing round what's left of the core.
-      Press E to carry on to your new planet. Afterwards (profile.homeBoom) Provisional Home's save is kept, but in the sky
+      Right click to carry on to your new planet. Afterwards (profile.homeBoom) Provisional Home's save is kept, but in the sky
       there's only its debris, still circling the glowing core. You can fly over to look at it, and the alien helper is out
       there, drifting round with the pieces. */
 
@@ -6185,7 +6218,7 @@ function alsAnswer(a){if(!ALS||ALS.phase!=='ask')return;profile.alienAnswer=a;de
   setTimeout(()=>{if(!dlg){twStop();$('dlg').hidden=true;}},3200);try{tone(330,300,.1,'triangle',.06);}catch(e){}
   ALS.phase='react';ALS.t=0;setTimeout(()=>{alsBubble(a==='luck'?'😢':'🥹❤️');try{a==='luck'?tone(520,300,.4,'triangle',.06):[660,880,990].forEach((f,i)=>tone(f,f,.12,'sine',.05,i*.1));}catch(e){}},900);
   try{lockPointer();}catch(e){}}
-addEventListener('keydown',e=>{if(ALS&&ALS.phase==='ask'&&twBusy()&&(e.code==='KeyE'||e.code==='Space'||e.code==='Enter')){e.preventDefault();e.stopImmediatePropagation();twFinish();return;}
+addEventListener('keydown',e=>{if(ALS&&ALS.phase==='ask'&&twBusy()&&(e.code==='Use'||e.code==='Space'||e.code==='Enter')){e.preventDefault();e.stopImmediatePropagation();twFinish();return;}
   if(ALS&&ALS.phase==='ask'&&!twBusy()&&(e.code==='Digit1'||e.code==='Digit2')){e.preventDefault();e.stopImmediatePropagation();alsAnswer(e.code==='Digit1'?'luck':'promise');}},true);
 
 /* ===== 2. Provisional Home blows up ===== */
@@ -6213,7 +6246,7 @@ function boomStep(F,dt){const B=F.boom;B.t+=dt;const t=B.t,Rp=R;
     if(B.glow){B.glow.material.opacity=Math.max(0,.75-tb*1.5);}
     B.core.scale.setScalar(Rp*(.28+.03*Math.sin(t*6)));B.core.material.color.setHSL(.07,1,.5+.1*Math.sin(t*3));
     boomBits(dt,Rp);
-    if(tb>4.5&&!B.canGo){B.canGo=1;$('flyCap').innerHTML='Provisional Home is gone… <b>Press E to continue your journey</b>';}}
+    if(tb>4.5&&!B.canGo){B.canGo=1;$('flyCap').innerHTML='Provisional Home is gone… <b>Right click to continue your journey</b>';}}
   return!B.go;}
 function boomBurst(Rp,B){profile.homeBoom=1;saveProfile();
   try{noise(2.6,90,.4,.9,'lowpass');noise(.5,2400,1,.4,'highpass');tone(80,30,2.2,'sine',.6);}catch(e){}
@@ -6244,7 +6277,7 @@ function boomBits(dt,Rp){const G=Rp*Rp*Rp*.55;
     p.addScaledVector(b.v,dt);if(p.length()<Rp*.32)p.setLength(Rp*.32);b.m.rotateOnAxis(_bx.copy(b.w).normalize(),b.w.length()*dt);}}
 const _bx=new V3();
 /* E: carry on to the new planet */
-addEventListener('keydown',e=>{if(e.code==='KeyE'&&flight&&flight.boom&&flight.boom.canGo&&!flight.boom.go){e.preventDefault();e.stopImmediatePropagation();flight.boom.go=1;flight.boomEnd={t:0,from:camera.position.clone()};
+addEventListener('keydown',e=>{if(e.code==='Use'&&flight&&flight.boom&&flight.boom.canGo&&!flight.boom.go){e.preventDefault();e.stopImmediatePropagation();flight.boom.go=1;flight.boomEnd={t:0,from:camera.position.clone()};
   $('flyCap').textContent=`Flying to ${worldName('nhome')}…`;try{tone(70,140,2.4,'sawtooth',.06);noise(2,180,.6,.4,'lowpass');}catch(err){}}},true);
 /* once you've arrived, the debris and the hidden planet are cleaned up (the new world is drawn in their place) */
 function boomCleanup(){for(const o of BOOM.hidden)o.visible=true;BOOM.hidden=[];for(const c of BOOM.g.children.slice()){BOOM.g.remove(c);if(c.geometry&&c.geometry.dispose&&!(c.geometry.parameters&&c.geometry.type==='IcosahedronGeometry'&&false))c.geometry.dispose();}BOOM.bits=[];}
@@ -6341,7 +6374,7 @@ function debrisCam(F,dt){
     F.t=Math.min(1,F.t+dt/F.dur);const k=flightK(F.t,F.L);
     const p=F.path.getPointAt(k);
     domeCam(F,dt,p,k);
-    if(F.t>=1){domeEnd(F);F.rk.visible=false;F.phase='hold';F.ht=0;$('flyCap').innerHTML='The remains of Provisional Home · '+(profile.alienSaved?'':rescueCan()?'the alien is still out there… ':(profile.level||0)<3?'the alien is still out there! A level 3 rocket, with room for two, could bring him back · ':'')+'<b>Press E to fly back</b>';}}
+    if(F.t>=1){domeEnd(F);F.rk.visible=false;F.phase='hold';F.ht=0;$('flyCap').innerHTML='The remains of Provisional Home · '+(profile.alienSaved?'':rescueCan()?'the alien is still out there… ':(profile.level||0)<3?'the alien is still out there! A level 3 rocket, with room for two, could bring him back · ':'')+'<b>Right click to fly back</b>';}}
   else if(F.phase==='hold'){F.ht+=dt;const rel=F.view.clone().sub(F.C).applyAxisAngle(F.C.clone().normalize(),Math.sin(F.ht*.08)*.6),wide=F.C.clone().add(rel);
     /* after a look at the whole field, the view drifts in to the alien helper, tumbling along with the pieces, the glowing core behind it */
     let k=Math.min(1,Math.max(0,(F.ht-3)/4));k=k*k*(3-2*k);const A=DEB.alien.o.getWorldPosition(new V3()),out=A.clone().sub(F.C).normalize(),near=A.clone().addScaledVector(out,3.4).addScaledVector(F.up0,1);
@@ -6353,7 +6386,7 @@ function debrisLand(F){domeEnd(F);if(F.rk)scene.remove(F.rk);flight=null;flightH
   let d=fp?fp.p.clone():new V3(0,1,0);if(F.wreck&&state.items[F.wreck]){rkparkMine(state);const rec=state.items[F.wreck];addObj('items',F.wreck,rec);d=new V3(...rec.p).normalize();}
   const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},200);try{lockPointer();}catch(e){}toast(F.rescued?'🎉 You brought the alien home! He\'s moved in on New Home, ready to help you build again':`Back on ${worldName(here())}`,true);}
-addEventListener('keydown',e=>{if(e.code==='KeyE'&&flight&&flight.debris&&flight.phase==='hold'){e.preventDefault();e.stopImmediatePropagation();flight.phase='back';flight.bt=0;$('fade').style.opacity=1;$('flyCap').textContent='Heading back…';}},true);
+addEventListener('keydown',e=>{if(e.code==='Use'&&flight&&flight.debris&&flight.phase==='hold'){e.preventDefault();e.stopImmediatePropagation();flight.phase='back';flight.bt=0;$('fade').style.opacity=1;$('flyCap').textContent='Heading back…';}},true);
 /* ---------- achievements: kept in your profile (profile.ach: id -> when), so they follow your Claude account.
    Unlock one from anywhere with achieve('id'). Some can't be earned yet; their triggers come with the features they belong to ---------- */
 const ACH=[
@@ -6973,7 +7006,7 @@ function sofaSeatAt(){aimCenter();const me=fp.p.clone().multiplyScalar(R+fp.y);
 var CHAIR_SIT_Y=.12;
 function sofaSit(s){const P=s.o.localToWorld(new V3(s.x,s.y||0,s.zo+.13)),f=new V3(0,0,1).transformDirection(s.o.matrixWorld);
   const d=P.clone().normalize();fp.p.copy(d);fp.y=P.length()-R;fp.vy=0;fp.jy=0;f.addScaledVector(d,-f.dot(d)).normalize();fp.f.copy(f);fp.pitch=0;
-  fp.sit={key:s.key,x:s.x,zo:s.zo,f:f.clone(),hy:s.y?fp.y:null};toast('Sitting · press E or walk to get up');}
+  fp.sit={key:s.key,x:s.x,zo:s.zo,f:f.clone(),hy:s.y?fp.y:null};toast('Sitting · right click or walk to get up');}
 function sofaStand(){if(fp.hs)return;if(fp.sit&&(fp.sit.bed||fp.sit.bath||fp.sit.wc)){needGetUp();return;}const S=fp.sit;fp.sit=null;const o=S&&objs.items.get(S.key);if(!o)return;const P=o.localToWorld(new V3(S.x,0,S.zo+.42+.4));fp.p.copy(P.normalize());fp.y=null;}
 /* ---------- wild plants: ferns, broad-leaved plants, grass tufts, wildflowers and flowering bushes ----------
    They grow in little patches all over New Home (genPlants, run once per planet: new ones get them when they're made,
@@ -7108,7 +7141,7 @@ function jbDraw(rec,c){const x=c.cv.getContext('2d'),W=512,H=256,sel=rec.song|0,
     if(on&&pl){const b=x.createLinearGradient(X+196,0,X+230,0);for(let k=0;k<4;k++){const h=6+10*Math.abs(Math.sin(ph*6+k*1.7));x.fillStyle='#c2185b';x.fillRect(X+200+k*7,Y+30-h,5,h);}}});
   /* now playing / press E */x.textAlign='center';x.font='600 15px Fredoka,system-ui';
   if(pl){x.fillStyle='#7af0ff';x.shadowColor='#19f0ff';x.shadowBlur=8;x.fillText(`▶  NOW PLAYING · ${JB_SONGS[sel].t.toUpperCase()}`,W/2,H-16);x.shadowBlur=0;}
-  else{x.fillStyle='#d6c9ef';x.fillText('Press E to pick the next song and play it',W/2,H-16);}
+  else{x.fillStyle='#d6c9ef';x.fillText('Right click to pick the next song and play it',W/2,H-16);}
   c.t.needsUpdate=true;}
 /* the model: a real jukebox is about 1.55 m tall; its texture with glowing tubes, its screen our canvas, an ink outline */
 var JB_MAT=null;
@@ -7305,7 +7338,7 @@ function swissEat(w){const rec=state.items[SWK.open];if(!rec||!kitHas(w)||KIT.ea
 function swissFree(){if(profile.marmot||KIT.hop>0)return;if(!KIT.r)return swissOut();KIT.hop=.001;try{sample('move-spring',{g:.7});sample('whoosh-medium-soft',{at:.1,g:.6});}catch(e){}}
 function swissOut(){const rec=state.items[SWK.open];if(!rec||profile.marmot)return;const o=objs.items.get(SWK.open),at=o?o.localToWorld(new V3(0,0,.4)).normalize():fp.p.clone();
   profile.marmot={w:here(),p:at.toArray(),h:fp?fp.y:0,t:Date.now()};saveProfile();toast(`🐹 The marmot is free! ${petKeys()}`,true);swissClose();marmotSpawn();swissYodel(1,3);}
-addEventListener('keydown',e=>{const el=$('swissKit');if(!el||el.hidden)return;if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();swissClose();}else if(e.code==='KeyE'){e.preventDefault();e.stopImmediatePropagation();swissFree();}},true);
+addEventListener('keydown',e=>{const el=$('swissKit');if(!el||el.hidden)return;if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();swissClose();}else if(e.code==='KeyE'||e.code==='Use'){e.preventDefault();e.stopImmediatePropagation();swissFree();}},true);
 /* the yodels: a real voice singing, chest notes breaking into head voice, with the valley answering (sounds/yodel-1..3, tools/yodel).
    While he sings his mouth follows the recording's loudness (marmotLips) */
 function swissYodel(g=1,which){const n='yodel-'+(which||1+Math.floor(Math.random()*3));try{const A=audio();if(!A||!SET.vol)return;const b=smpLoad(n);const go=()=>{const buf=SMP.buf[n];if(!buf)return;const S=busIn('npc',()=>sample(n,{g:.55*g}));MARMOT.sing={S,near:!!(MARMOT.g&&!SWK.open),b:buf,t0:A.currentTime,A,end:Math.max(1,buf.duration-2.2)};};if(b)go();else if(SMP.wait[n])SMP.wait[n].then(go);}catch(e){}}
@@ -7445,7 +7478,7 @@ function needUse(){const T=needThing();if(!T)return false;const{o,it,key}=T;
   const bed=it.type==='bed',P=o.localToWorld(bed?new V3(0,.53,.02):new V3(.26,.10,0)),f=new V3(bed?0:-1,0,bed?1:0).transformDirection(o.matrixWorld),d=P.clone().normalize();
   NEED.back={p:fp.p.clone(),y:fp.y};fp.p.copy(d);fp.y=P.length()-R;fp.vy=0;fp.jy=0;f.addScaledVector(d,-f.dot(d)).normalize();fp.f.copy(f);fp.pitch=bed?.35:0;
   fp.sit={key,f:f.clone(),hy:fp.y,x:0,zo:0,[bed?'bed':'bath']:1};NEED.use={k:bed?'bed':'bath',t:0};
-  toast(bed?'Good night · E or walk to get up':'Ahh… · E or walk to get out',true);if(!bed)try{noise(.7,1000,.7,.3,'bandpass');}catch(e){}return true;}
+  toast(bed?'Good night · right click or walk to get up':'Ahh… · right click or walk to get out',true);if(!bed)try{noise(.7,1000,.7,.3,'bandpass');}catch(e){}return true;}
 /* up again: back to where you stood before */
 function needGetUp(){const S=fp.sit,B=NEED.back;fp.sit=null;NEED.use=null;NEED.back=null;if(B){fp.p.copy(B.p);fp.y=B.y;fp.vy=0;}saveProfile();return!!S;}
 /* ---- tripping ---- */
@@ -7613,7 +7646,7 @@ const HSC={
   else if(t<C){const k=(t-W)/.34,q=Math.sin(Math.PI*.5*k);dvPut(qS,0,H.Sp);dv={sy:1-.30*q,kick:.55*q,pi:-1.2*q,el:.3,ub:[.35*q,0,0],pit:-.25*q,an:0};once('coil',()=>PSND.stretch(0));}
   else if(t<E){/* up and in: knees to his chest, turning to face the tap */const k=(t-C)/.52;hsLeap(H,H.Sp.clone().addScaledVector(U,.30),hip.clone().addScaledVector(U,.05),.62,qS,dvX(qB,.15),k,.22);dv={kick:1.30*dvS(0,.4,k),flut:.3*Math.sin(k*14),pi:1.6*(1-k*.5),ab:1.2*Math.sin(Math.PI*Math.min(1,k*1.2)),el:.4,pit:.1,sy:1.14-.16*k,an:.4,spread:.04};once('whee',()=>PSND.whoosh(0,true));}
   else{const u=t-E,w=Math.exp(-u*4.2)*Math.cos(u*13),a=dvS(.30,.85,u);once('splash',()=>{sample('props-splash',{rate:.78,g:.7});sample('props-splash',{at:.05,rate:1.1,g:.3});hsDrops(hsL(o,.2,.55,0),U,26,2.0,3.0,.036);for(let i=0;i<5;i++)hsFoam(hsL(o,.1+.1*i,.62,(i%2?.2:-.2)),U);if(B){B.wave=1;B.t.wave=.35;B.t.duck=1;}});dvPut(qB,.16,hip.clone().addScaledVector(U,-.07*w));const hb=[0,1].map(i=>({w:a,p:hsL(o,.30,.655,(i?-1:1)*-.36),pole:new V3(1,.1,-.4),palm:new V3(0,-1,.1)}));dv={kick:1.22+.25*w,flut:.2*w,ab:.9*(1-a),pi:.9*(1-a),el:.4,hands:hb,pit:-.10-.35*Math.sin(Math.PI*Math.min(1,u/.9)),sy:1-.12*w,an:.3,yaw:0};}
-  return{dv,c,r:2.6,h:1.15,a:s>0?Math.PI/2+.35:-Math.PI/2-.35,end:t>F?()=>{hsDone(H);toast('Ahh… · E or walk to get out',true);}:null};},
+  return{dv,c,r:2.6,h:1.15,a:s>0?Math.PI/2+.35:-Math.PI/2-.35,end:t>F?()=>{hsDone(H);toast('Ahh… · right click or walk to get out',true);}:null};},
  bath_out(H,t,dt,st,once,T){const o=H.o,U=H.U,s=H.sd,B=o.userData.bath,A=.40,C=A+.24,E=C+.55,F=E+1.05,fO=hsD(o,0,0,s),qO=dvQ(U,fO),qB=dvX(dvQ(U,hsD(o,-1,0,0)),-.30),hip=hsL(o,.40,.165,0);let dv={};
   if(B){B.t={run:0,lvl:t>A?0:1,foam:t>A?0:1,steam:0,duck:t>A+.3?0:1,wave:t<E?1:0};}if(t>A)once('drain',()=>{sample('transform-empty',{rate:.55,g:.5});sample('transform-empty',{at:1.7,rate:.75,g:.35});});
   if(t<C){const k=t/C,q=dvS(.5,1,k);dvPut(qB.clone().slerp(dvX(dvQ(U,hsD(o,-1,0,0)),.12),dvS(0,.6,k)),.16,hip);dv={kick:1.22+.2*q,sy:1-.16*q,an:.2,pit:-.3,hands:[0,1].map(i=>({w:1,p:hsL(o,.26,.655,(i?-1:1)*-.36),pole:new V3(1,.2,-.5),palm:new V3(0,-1,.1)}))};}
@@ -7628,7 +7661,7 @@ const HSC={
   else if(t<D){const k=(t-C)/.20;dvPut(qO,0,H.Sp);dv={sy:1-.26*k,kick:.45*k,pi:.9*k,el:.5,ub:[.32*k,0,0],an:0};once('coil',()=>PSND.stretch(0));}
   else if(t<E){const k=(t-D)/.38;hsLeap(H,H.Sp,seat,.34,qO,qO,k,0);dv={kick:.45+.85*k,pi:.9,ab:.7*Math.sin(Math.PI*k),el:.4,sy:1.08,pit:-.1,an:.3,flut:.2*Math.sin(k*12)};}
   else{const u=t-E,b=Math.exp(-u*9)*Math.cos(u*20),k=dvS(.18,.60,u);once('sit',()=>{sample('impact-light-soft',{rate:.75,g:.4});});if(u>.18)once('paper',()=>sample('foley-paper-slide',{rate:1,g:.4}));dvPut(qO,0,seat);hsPaper(T,k);const r=hsReadPose(o,k,t,0);r.sy=1-.16*b;r.an=.2;r.pi=.4;r.el=.6;dv=r;}
-  if(t<E)hsPaperOff();st.sit=t>D;return{dv,r:2.4,h:.75,a:Math.PI/2-.6,end:t>F?()=>{hsDone(H);toast('The Daily Orbit · E or walk to get up',true);}:null};},
+  if(t<E)hsPaperOff();st.sit=t>D;return{dv,r:2.4,h:.75,a:Math.PI/2-.6,end:t>F?()=>{hsDone(H);toast('The Daily Orbit · right click or walk to get up',true);}:null};},
  wc_out(H,t,dt,st,once,T){const o=H.o,U=H.U,B=o.userData.bath,A=.30,C=A+.40,D=C+.42,E=D+.62,F=E+.42,fI=hsD(o,0,0,-1),fO=hsD(o,0,0,1),qI=dvQ(U,fI),qO=dvQ(U,fO),seat=hsL(o,0,HS.wy,.075);let dv={};
   if(t<A){const k=t/A;dvPut(qO,0,seat);hsPaper(T,1-dvS(.2,.9,k));dv=hsReadPose(o,1-k,t,0);dv.sy=1-.12*k;st.sit=true;once('fold',()=>sample('foley-paper-slide',{rate:1.3,g:.35}));}
   else if(t<C){hsPaperOff();const k=(t-A)/.40;hsLeap(H,seat,H.Sp,.30,qO,qO,k,0);dv={kick:1.2*(1-k),pi:.7,ab:.6*Math.sin(Math.PI*k),el:.3,sy:1.08,an:.3};}
@@ -7867,7 +7900,7 @@ const _qr=k=>profile.res[k]||0,_qb=id=>!!(profile.beat&&profile.beat[id]);
 var QUESTS=[
   {id:'axe',on:()=>profile.level<1,done:()=>_qr('axe')>0||profile.level>0,t:'Make an axe',s:'1 stick, 1 small rock, 1 rope · I to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(1,_qr('pebbles'))+Math.min(1,_qr('rope')),3]},
   {id:'wood',on:()=>profile.level<1,done:()=>_qr('wood')>=10||profile.level>0,t:'Chop 10 wood',s:'Swing the axe at pine trees',n:()=>[_qr('wood'),10]},
-  {id:'boat',on:()=>profile.level<1,done:()=>profile.level>0,t:'Bring your rocket ashore',s:'Go to the rocket, press E and build a boat'},
+  {id:'boat',on:()=>profile.level<1,done:()=>profile.level>0,t:'Bring your rocket ashore',s:'Go to the rocket, right click and build a boat'},
   {id:'home',on:()=>profile.level>=1&&!profile.newHome,done:()=>!!profile.newHome,t:'Find a new home',s:'In the rocket, right click the screen and use the planet scanner'},
   {id:'lv3',on:()=>!!profile.newHome&&profile.level<3,done:()=>profile.level>=3,t:'Repair the rocket to level 3',s:'Wood, stone and food · Repairs on its screen',n:()=>[profile.level,3]},
   {id:'alien',on:()=>profile.level>=3&&!!profile.homeBoom,done:()=>!!profile.alienSaved,t:'Rescue the alien',s:'Fly to the remains of Provisional Home'},
@@ -9193,7 +9226,7 @@ function boardOn(key){const o=objs.items.get(key),rec=state.items[key];if(!o||!r
   BOARD.ride={key,o,rec};fp.board=1;fp.vy=0;fp.roll=null;fp.wr=null;
   const f=new V3(...(rec.f||fp.f.toArray()));f.addScaledVector(fp.p,-f.dot(fp.p));if(f.lengthSq()>1e-6)fp.f.copy(f.normalize());
   try{ctone([[0,180],[.35,620]],{type:'triangle',g:.08,vib:[14,30]});}catch(e){}
-  boardHum(true);BOARD.jy=BOARD.jv=0;toast('On the hoverboard · glide with WASD (twice your running speed) · Space jumps, twice · E hops off and packs it up');}
+  boardHum(true);BOARD.jy=BOARD.jv=0;toast('On the hoverboard · glide with WASD (twice your running speed) · Space jumps, twice · right click hops off and packs it up');}
 const boardGive=()=>{profile.res.hoverboard=(profile.res.hoverboard||0)+1;const i=BOARD.slot;if(i>=0&&profile.hot[i]==null&&!profile.hot.includes('hoverboard'))profile.hot[i]='hoverboard';BOARD.slot=-1;hotSig='';renderHot();renderInv();saveProfile();};
 function boardOff(){const B=BOARD.ride;BOARD.ride=null;boardHum(false);BOARD.jy=BOARD.jv=0;if(fp){fp.board=0;fp.vy=0;}if(!B)return;
   if(state.items[B.key]){removeObj('items',B.key);delete state.items[B.key];commit();}boardGive();
@@ -9499,8 +9532,8 @@ function seedRingShow(S,type){if(!S||!S.put){if(seedRing)seedRing.visible=false;
   S.put(seedRing);seedRing.scale.setScalar(radOf(type));seedRing.children[0].material.color.set(S.ok?0x7cff8a:0xff4a5c);seedRing.visible=true;}
 const dnaSecs=s=>s>=90?Math.ceil(s/60)+' min':Math.max(1,Math.ceil(s))+' s';
 function dnaTipHTML(){if(fp.hs||fp.inRocket||fp.dive||fp.sit||dlg)return'';aimCenter();const x=labCropAt(),hk=heldItem(),s=isSeed(hk)&&seedOf(hk);let ring=null,out='';
-  if(x&&x.rec.type==='dnalab')out=`<b>The Lab</b><div class="keys"><span><kbd>E</kbd>Work with your seeds</span></div>`;
-  else if(x&&SEED_T[x.rec.type]){const p=growP(x.rec,x.def.grow),d=dnaOf(x.rec);out=`<b>${esc(x.def.name)}</b> · ${p>=1?'ready':`${Math.floor(p*100)}% grown · ${dnaSecs((1-p)*x.def.grow)} left`}${dnaHTML(d)}<small>Sells for ₵${dnaSum(d)} when it's grown</small>${dnaMine()&&p<1?'<div class="keys"><span><kbd>E</kbd>Pick it now for its seed</span></div>':''}`;}
+  if(x&&x.rec.type==='dnalab')out=`<b>The Lab</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Work with your seeds</span></div>`;
+  else if(x&&SEED_T[x.rec.type]){const p=growP(x.rec,x.def.grow),d=dnaOf(x.rec);out=`<b>${esc(x.def.name)}</b> · ${p>=1?'ready':`${Math.floor(p*100)}% grown · ${dnaSecs((1-p)*x.def.grow)} left`}${dnaHTML(d)}<small>Sells for ₵${dnaSum(d)} when it's grown</small>${dnaMine()&&p<1?'<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Pick it now for its seed</span></div>':''}`;}
   else if(s){ring=seedSpot(s.type);out=`<b>${SEED_T[s.type][0]} seed</b>${dnaHTML(s.dna)}${ring?ring.ok?`<div class="keys"><span>${LMB_ICON}Plant it here</span></div>`:`<small>${ring.why}</small>`:'<small>Aim at the ground to plant it</small>'}`;}
   seedRingShow(ring,s&&s.type);return out;}
 {const f0=updateBpTip0;updateBpTip0=function(el){const h=dnaTipHTML();if(h){if(dnaTip!==h||!el.querySelector('.dna,kbd')){el.innerHTML=h;dnaTip=h;}el.classList.add('on','dnaT');return;}dnaTip='';el.classList.remove('dnaT');return f0(el);};}
@@ -9516,7 +9549,7 @@ function labSlot(w,k,on){const s=k&&seedOf(k);return`<button class="lbSl${s?'':'
 function labRender(){const el=$('labPan');if(!el||el.hidden)return;for(const w of['a','b'])if(LAB[w]&&!((profile.res[LAB[w]]||0)>0))LAB[w]=null;if(LAB.a&&LAB.a===LAB.b&&(profile.res[LAB.a]||0)<2)LAB.b=null;
   const L=seedList(),r=LAB.res,sc=el.querySelector('.lbL')?.scrollTop||0,A=r?r.a:LAB.a,B=r?r.b:LAB.b,ok=LAB.a&&LAB.b&&!r;
   el.innerHTML=`<div class="lbBox" role="dialog" aria-label="The Lab"><header><h2>The Lab</h2><span class="lbM">₵ ${DEV_CREDITS?'∞':fmt(state.credits)}</span><button class="lbX" data-x="1" aria-label="Close">✕</button></header>
-   <div class="lbB"><section class="lbL" aria-label="Your seeds"><h3>Your seeds</h3>${L.length?L.map(labSeedCard).join(''):'<p>No seeds yet. Aim at a crop that\'s still growing and press E: you get its seed, with its DNA.</p>'}</section>
+   <div class="lbB"><section class="lbL" aria-label="Your seeds"><h3>Your seeds</h3>${L.length?L.map(labSeedCard).join(''):'<p>No seeds yet. Aim at a crop that\'s still growing and right click: you get its seed, with its DNA.</p>'}</section>
    <section class="lbR"><div class="lbTwo">${labSlot('a',A,r&&r.ia)}<i class="lbPlus">+</i>${labSlot('b',B,r&&r.ib)}</div>
     ${r?`<div class="lbNew"><span class="lbI">${ICON[r.k]}</span><div><b>New ${SEED_T[seedOf(r.k).type][0].toLowerCase()} seed</b><small>worth ₵${seedOf(r.k).worth}</small></div>${dnaHTML(seedOf(r.k).dna)}</div><button class="pri" data-again="1">Combine more</button>`
      :`<p class="lbN">${LAB.a&&LAB.b?`4 random values from each make a new ${SEED_T[seedOf(LAB.a).type][0].toLowerCase()} seed. Both seeds are used up.`:'Pick two seeds. The new one gets 4 random values from each.'}</p><button class="pri" data-mix="1" ${ok?'':'disabled'}>Combine</button>`}</section></div></div>`;
@@ -9531,7 +9564,7 @@ function labCopy(k){if(!((profile.res[k]||0)>0))return;if(state.credits<LAB_COPY
 const four=()=>{const a=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a.slice(0,4);};
 function labMix(){const{a,b}=LAB,A=seedOf(a),B=seedOf(b);if(!A||!B||LAB.res||A.n<(a===b?2:1)||B.n<1)return;const ia=four(),ib=four(),k=seedKey(A.type,ia.map(i=>A.dna[i]).join('')+ib.map(i=>B.dna[i]).join(''));
   seedAdd(a,-1);seedAdd(b,-1);seedAdd(k,1);dnaNoUndo();saveProfile();hotSig='';renderHot();LAB.res={a,b,ia,ib,k};LAB.a=LAB.b=null;LAB.till=WU.uTime.value+1.8;for(let i=0;i<8;i++)sample('pop-large-bubble',{at:.12+i*.09,rate:1+i*.1,g:.26});sample('shimmer-short-soft',{at:.85,g:.7});labRender();}
-addEventListener('keydown',e=>{const el=$('labPan');if(el&&!el.hidden&&(e.code==='Escape'||e.code==='KeyE')){e.preventDefault();e.stopImmediatePropagation();labClose();}},true);
+addEventListener('keydown',e=>{const el=$('labPan');if(el&&!el.hidden&&(e.code==='Escape'||e.code==='KeyE'||e.code==='Use')){e.preventDefault();e.stopImmediatePropagation();labClose();}},true);
 /* a seed in Little's hand: its paper packet */
 {const f0=lhMake;lhMake=function(k){const s=seedOf(k);if(!s)return f0(k);const g=new THREE.Group(),add=(geo,c,x,y,z)=>{const o=new THREE.Mesh(geo,toonMat(c));o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
   add(new THREE.BoxGeometry(.12,.15,.022),'#fff3d6',0,.05,0);add(new THREE.BoxGeometry(.124,.045,.026),SEED_T[s.type][1],0,.108,0);const d=add(new THREE.SphereGeometry(.026,12,8),SEED_T[s.type][1],0,.035,.012);d.scale.set(.8,1.25,.4);lhInk(g);g.scale.setScalar(1.5);return g;};}
@@ -9620,7 +9653,7 @@ function paintSpot(lot,F,gi,gj,l){const i=cl(Math.floor(gi),0,F.w-1),j=cl(Math.f
 /* a painting on a log wall hangs out in front of the round logs (they bulge past the wall's line), not inside them:
    how far to move it into the room, in tile units */
 function paintWallOff(rec,side){const c=itemC(rec),r=Math.round(side??rec.rot??0),w=state.walls[sideWall(rec.lot,Math.floor(c[0]+1e-6),Math.floor(c[1]+1e-6),rec.l,r)];
-  const logs=w&&((w.style==='log'&&typeof LOGC!=='undefined'&&LOGC.ready)||(w.style==='logw'&&typeof LOGM!=='undefined'&&LOGM.ready));if(!logs)return[0,0];
+  const logs=w&&w.style==='log'&&typeof LOGC!=='undefined'&&LOGC.ready;if(!logs)return[0,0];
   const o=.13/T,th=r*Math.PI/2;return[Math.sin(th)*o,Math.cos(th)*o];}
 /* the blue (or red) squares under the thing you're placing */
 function setHLRect(F,f,bad){const pos=[],idx=[],p=new V3(),Y=lvl*WALL_H+.07,e=.02;let n=0;
@@ -10792,7 +10825,7 @@ function lotStorey(){try{const F=fpLotUp();if(!F)return lvl;const L=lotAt(F,fp.p
 function lotCamEnter(){LOTCAM.on=true;LOTCAM.dir=fp.f.clone();/* the view keeps its heading across the switch, both ways, so the key you're holding goes on meaning the same way */LOTCAM.saved={cutaway,showAll,viewMode,lvl};
   if(document.pointerLockElement)try{document.exitPointerLock();}catch(e){}
   cutaway=true;viewMode='up';showAll=false;lvl=lotStorey();rebuild();document.body.classList.add('lotcam');
-  if(!LOTCAM.seen&&!profile.lotCamSeen){LOTCAM.seen=true;profile.lotCamSeen=1;saveProfile();toast('On a lot the camera rises, like in The Sims: hold the right mouse button to turn it, wheel to zoom, WASD to walk · L turns this view off',true);}}
+  if(!LOTCAM.seen&&!profile.lotCamSeen){LOTCAM.seen=true;profile.lotCamSeen=1;saveProfile();toast('On a lot the camera rises: hold the right mouse button to turn it, wheel to zoom, WASD to walk · L turns this view off',true);}}
 function lotCamLeave(relock=true){if(!LOTCAM.on)return;LOTCAM.on=false;if(fp&&!fp.inRocket&&!fp.sit&&!fp.hs&&!flight)fp.f.copy(lotCamFwd(fp.up||fp.p));const S=LOTCAM.saved||{};cutaway=false;showAll=true;viewMode=S.viewMode||viewMode;lvl=S.lvl??lvl;LOTCAM.drag=null;
   document.body.classList.remove('lotcam');rebuild();if(relock&&fp&&!fp.inRocket)try{lockPointer();}catch(e){}}
 /* every frame, before walking: switch on or off, follow your storey.
@@ -10817,8 +10850,8 @@ function lotCam(U,eye,dt){if(!(LOTCAM.k>0)||!fp)return;const k=LOTCAM.k,e=k*k*(3
   const p0=camera.position.clone(),q0=camera.quaternion.clone();camera.position.copy(cp);camera.up.copy(U);camera.lookAt(LOTCAM.tgt);const q1=camera.quaternion.clone();
   camera.position.lerpVectors(p0,cp,e);camera.quaternion.copy(q0).slerp(q1,e);}
 /* the pointer on a lot: right drag turns, left click walks there */
-function lotCamDown(e){LOTCAM.mx=e.clientX;LOTCAM.my=e.clientY;if(e.button===2){LOTCAM.drag={x:e.clientX,y:e.clientY};return;}
-  if(e.button===0)fpInteract('click');}/* the left button uses what's under the pointer, as everywhere; it never walks you there (the user's rule: only WASD walk) */
+function lotCamDown(e){LOTCAM.mx=e.clientX;LOTCAM.my=e.clientY;if(e.button===2){LOTCAM.drag={x:e.clientX,y:e.clientY};RCL.at={x:e.clientX,y:e.clientY,t:performance.now()};return;}
+  if(e.button===0)leftUse();}/* the left button uses what's under the pointer, as everywhere; it never walks you there (the user's rule: only WASD walk) */
 addEventListener('mousemove',e=>{LOTCAM.mx=e.clientX;LOTCAM.my=e.clientY;const D=LOTCAM.drag;if(!D||!LOTCAM.on||!fp)return;const dx=e.clientX-D.x,dy=e.clientY-D.y;D.x=e.clientX;D.y=e.clientY;
   const U=fp.up||fp.p;LOTCAM.dir=lotCamFwd(U).applyAxisAngle(U,-dx*.006);LOTCAM.pitch=Math.max(.3,Math.min(1.35,LOTCAM.pitch+dy*.004));});
 addEventListener('mouseup',e=>{if(e.button===2)LOTCAM.drag=null;});
@@ -10829,7 +10862,7 @@ function lotBtnTick(){const show=!!fp&&!!fp.tp&&!fp.front&&(LOTCAM.on||!!fp.onLo
   if(!LOTB){LOTB=document.createElement('button');LOTB.id='lotB';LOTB.type='button';document.body.appendChild(LOTB);LOTB.onpointerdown=e=>e.stopPropagation();LOTB.onclick=()=>lotViewSet(!SET.lotcam);}
   LOTB.hidden=!show;if(show){LOTB.setAttribute('aria-pressed',String(!!SET.lotcam));LOTB.innerHTML=`<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#14112b" stroke-width="2.4" stroke-linejoin="round"><path d="M4 17 16 7l12 10v10H4z" fill="${SET.lotcam?'#ffd84a':'#cfcbe0'}"/><path d="M13 27v-7h6v7z" fill="#fff"/></g></svg><span>Raised view<b>${SET.lotcam?'On':'Off'}</b></span><kbd>L</kbd>`;}}
 addEventListener('keydown',e=>{if(e.code!=='KeyL'||e.repeat||e.ctrlKey||e.metaKey||!lotBS||mousePanel()||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||''))return;lotViewSet(!SET.lotcam);});
-/* ---------- the water shot: right click while walking (hold it to keep firing) ----------
+/* ---------- the water shot: left click with an empty hotbar slot (hold it to keep firing) ----------
    The player's glove snaps up into a finger gun (the user's own pointing glove, models/glove_point.glb: index finger out, thumb up),
    and each shot kicks it up about the wrist with a cartoon squash, the thumb dropping like a hammer, flings a wobbly blob of water from the fingertip and goes
    "pew-bloop". The blobs fly where you aim (a little drop on the way), leave a dribble of droplets, and burst into a splash
@@ -10914,10 +10947,10 @@ var SPLAT_TEX=null;function splatTex(){if(SPLAT_TEX)return SPLAT_TEX;const c=doc
   x.fillStyle='#3aa6f2';x.beginPath();for(let i=0;i<=16;i++){const a=i/16*Math.PI*2,q=46*(1+.13*Math.sin(i*2.7+1)*(i%2?1:-.4));x.lineTo(Math.cos(a)*q,Math.sin(a)*q);}x.arc(0,0,40,0,Math.PI*2,true);x.fill();
   SPLAT_TEX=new THREE.CanvasTexture(c);SPLAT_TEX.colorSpace=THREE.SRGBColorSpace;return SPLAT_TEX;}
 function wgCanShoot(){return !!fp&&!fp.inRocket&&!fp.dive&&!fp.hs&&!fp.sit?.bath&&!flight&&!scope&&!dlg&&!(ZEN&&ZEN.k>0)&&$('inv').hidden;}
-/* right mouse button: shoot (or open the rocket's storage when that's what you're looking at) */
-function wgPress(){aimCenter();const o=pickObj([groups.items],5);if(o&&state.items[o.userData.key]?.type==='wreck'){fpInteract('rclick');return;}if(!wgCanShoot()){fpInteract('rclick');return;}WGUN.hold=true;if(WGUN.cool<=0)wgFire();}
+/* the left button with nothing in hand (leftUse, 06c); held down it keeps firing */
+function wgHold(){WGUN.hold=true;if(WGUN.cool<=0)wgFire();}
 function wgRelease(){WGUN.hold=false;}
-addEventListener('mouseup',e=>{if(e.button===2)wgRelease();});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)wgRelease();});
+addEventListener('mouseup',e=>{if(e.button===0)wgRelease();});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)wgRelease();});
 /* the War Zone skills (12zs): w1 fires faster, w2 homes in from further off, w3 bigger drops that splash, w4 faster and harder, w5 three at once */
 function wgSk(id){try{return skillHas(id);}catch(e){return false;}}
 function wgFire(){WGUN.cool=wgSk('w1')?.16:.24;WGUN.idle=0;WGUN.kick=1;
@@ -11318,14 +11351,14 @@ function splSet(){const U={uN:{value:new V3()},uA:{value:new V3()},uB:{value:new
   const grid=(nx,ny)=>{const G=new THREE.PlaneGeometry(1,1,nx,ny);return G;},mk=(geo,vs,fs,o={})=>{const m=new THREE.Mesh(geo,new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,vertexShader:SPL_AT+SPL_H+'uniform float uK,uS,uE;varying vec2 v;varying float vY,vF;'+vs,fragmentShader:SPL_H+'uniform float uK,uS,uE,uL;uniform vec3 uC,uD,uW;varying vec2 v;varying float vY,vF;'+fs+'',...o}));m.frustumCulled=false;m.raycast=()=>{};m.userData.noShadow=1;g.add(m);return m;};
   const OUT='gl_FragColor=vec4(c*uL,a);\n#include <colorspace_fragment>\n}';
   /* the crown: v.x round, v.y up. Its teeth lean out and stretch, then the whole thing sinks */
-  mk(grid(96,14),`void main(){v=uv;float a=uv.x*6.28318,y=uv.y,k=clamp(uK/.62,0.,1.);float n=floor(9.+uS*2.5),q=uv.x*n,i=floor(q),f=fract(q);float t=pow(1.-abs(f*2.-1.),1.35)*(.55+.75*h1(mod(i,n)+uE));
-      float up=sin(3.14159*pow(k,.62)),H=uS*.95*up*(.38+.62*t),r=uS*(.30+.62*sqrt(k))+uS*.42*y*y*(.35+k)*(.6+.6*t);vF=t;vY=H*y;float w=1.+.05*sin(a*5.+uE);vec3 p=vec3(cos(a)*r*w,H*y-.05-.25*uS*smoothstep(.75,1.,k),sin(a)*r*w);gl_Position=projectionMatrix*viewMatrix*vec4(at(p),1.);}`,
+  mk(grid(320,18),`void main(){v=uv;float a=uv.x*6.28318,y=uv.y,k=clamp(uK/.62,0.,1.);float n=floor(9.+uS*2.5),q=uv.x*n,i=floor(q),f=fract(q);float t=pow(.5-.5*cos(f*6.28318),.62)*(.45+.75*h1(mod(i,n)+uE));/* rounded fingers */
+      float up=sin(3.14159*pow(k,.62)),H=uS*.95*up*(.46+.54*t),r=uS*(.30+.62*sqrt(k))+uS*.42*y*y*(.35+k)*(.6+.6*t);vF=t;vY=H*y;float w=1.+.05*sin(a*5.+uE);vec3 p=vec3(cos(a)*r*w,H*y-.05-.25*uS*smoothstep(.75,1.,k),sin(a)*r*w);gl_Position=projectionMatrix*viewMatrix*vec4(at(p),1.);}`,
     `void main(){if(uK>.62)discard;float k=uK/.62;vec3 c=mix(uD,uC,smoothstep(.10,.13,v.y));float s=fract(v.x*(floor(9.+uS*2.5))*2.+.25);c=mix(c,uW,step(.72,v.y+.16*vF)*(1.-step(.93,v.y)));c=mix(c,uW,step(.42,s)*step(s,.56)*step(.25,v.y)*step(v.y,.80));if(!gl_FrontFacing)c=mix(c,uD,.45);
       /* it comes apart: holes near the top */float o=sin(v.x*61.+uE)*sin(v.y*13.-k*6.+uE);if(o>1.35-k*.9*(.4+v.y))discard;float e=smoothstep(.955,.965,v.y);c=mix(c,vec3(.03,.05,.10),e);float a=1.;`+OUT);
   /* the jet: up out of the middle a moment later, a fat blob on top */
-  mk(grid(20,26),`void main(){v=uv;float a=uv.x*6.28318,y=uv.y,k=clamp((uK-.13)/.80,0.,1.),big=smoothstep(.95,1.5,uS);float H=uS*1.75*big*sin(3.14159*pow(k,.75)),pinch=smoothstep(.45,.85,k);
-      float r=uS*(.20*(1.-y)*(1.-y)+.055*(1.-.8*pinch*smoothstep(.3,.6,y)*smoothstep(.85,.7,y))+.10*exp(-pow((y-.90)/.075,2.)));r*=sqrt(max(0.,1.-pow(max(0.,(y-.90)/.10),2.)));vF=k;vY=H*y;vec3 p=vec3(cos(a)*r+.04*uS*sin(y*5.+uE)*y,H*y-.12,sin(a)*r);gl_Position=projectionMatrix*viewMatrix*vec4(at(p),1.);}`,
-    `void main(){if(vF<=0.||vF>=1.||vY<.01)discard;float s=fract(v.x+.1);vec3 c=mix(uD,uC,step(.30,s));c=mix(c,uW,step(.52,s)*step(s,.66)+step(.90,v.y)*step(.40,s)*step(s,.75));float a=1.;`+OUT);
+  mk(grid(36,72),`void main(){v=uv;float a=uv.x*6.28318,y=uv.y,k=clamp((uK-.13)/.80,0.,1.),big=smoothstep(.95,1.5,uS);float H=uS*1.75*big*sin(3.14159*pow(k,.75)),pinch=smoothstep(.45,.85,k);
+      float r=uS*(.20*(1.-y)*(1.-y)+.06*(1.-.8*pinch*smoothstep(.3,.6,y)*smoothstep(.85,.7,y))+.13*sqrt(max(0.,1.-pow((y-.90)/.10,2.))));r=mix(r,uS*.19*sqrt(max(0.,1.-pow((y-.90)/.10,2.))),smoothstep(.88,.92,y));vF=k;vY=H*y;vec3 p=vec3(cos(a)*r+.04*uS*sin(y*5.+uE)*y,H*y-.12,sin(a)*r);gl_Position=projectionMatrix*viewMatrix*vec4(at(p),1.);}`,
+    `void main(){if(vF<=0.||vF>=1.||vY<.01)discard;float s=fract(v.x+.1);vec3 c=mix(uD,uC,step(.18,s));c=mix(c,uW,step(.52,s)*step(s,.66)+step(.90,v.y)*step(.40,s)*step(s,.75));float a=1.;`+OUT);
   /* on the water: a froth with a wobbly edge, and rings running out, thinner as they go */
   const rg=mk(grid(72,16),`void main(){v=uv;float a=uv.x*6.28318,r=uv.y*uS*3.4;vF=r;vY=0.;gl_Position=projectionMatrix*viewMatrix*vec4(at(vec3(cos(a)*r,.035,sin(a)*r)),1.);}`,
     `void main(){float r=vF/uS,a6=v.x*6.28318,wb=.05*sin(a6*7.+uE)+.04*sin(a6*11.-uE*2.);float fr=.95*sqrt(min(1.,uK*2.2))*(1.-.4*uK*.6);float on=step(r+wb,fr)*step(uK,1.5);float hol=sin(a6*9.+r*8.+uE)*sin(r*17.-uK*5.);on*=step(hol,1.25-uK*1.15);vec3 c=uW;float a=on*.92;
@@ -11394,7 +11427,7 @@ var SKILL_TREES=[
     {id:'gp',name:'Potions',cost:2,items:[],icon:'potion',desc:'Brew healing potions (60 health at once) and extra health potions (50 more health for 3 minutes)',got:'You can brew potions now: craft them in your inventory (I)'},
     {id:'g3',name:'Rune circle',cost:2,items:['grunes'],desc:'A slowly turning ring of glowing runes'},
     {id:'g4',name:'Floating orb',cost:2,items:['gorb'],desc:'A lamp that floats above its stand'},
-    {id:'g5',name:'Teleporter pads',cost:3,items:['gtele'],desc:'Stand on one and press E: you appear at another on the planet'}]},
+    {id:'g5',name:'Teleporter pads',cost:3,items:['gtele'],desc:'Stand on one and right click: you appear at another on the planet'}]},
   {id:'cartoon',name:'Roleplaying',col:'#f2f2f2',nodes:[
     {id:'c1',name:'Inkwell street',cost:1,items:['nlamp','nhydrant','nbench','nplant','ntree'],desc:'Street lamps, hydrants, benches, plants and trees in ink'},
     {id:'c2',name:'Inkwell office',cost:1,items:['ndesk','nchair','nfiling','ncoat'],desc:'A desk, chair, filing cabinet and coat stand in ink'},
@@ -12047,7 +12080,7 @@ function facOpen(N){try{document.exitPointerLock();}catch(e){}let el=$('facPanel
       ks.map(k=>`<button data-f="${k}" class="${k===cur?'on':''}"><span class="fi">${ICON[k]||'•'}</span><b>${FAC_GOODS[k].n}</b><small>you have ${fmt(profile.res[k]||0)}</small></button>`).join('')+`<button data-x="1" class="x">Close</button>`;}
   el.hidden=false;}
 function facClose(){const el=$('facPanel');if(el)el.hidden=true;FAC.open=null;canvas.focus();try{lockPointer();}catch(e){}}
-addEventListener('keydown',e=>{if(FAC.open&&(e.code==='Escape'||e.code==='KeyE')){e.preventDefault();e.stopImmediatePropagation();facClose();}},true);
+addEventListener('keydown',e=>{if(FAC.open&&(e.code==='Escape'||e.code==='KeyE'||e.code==='Use')){e.preventDefault();e.stopImmediatePropagation();facClose();}},true);
 {let last=performance.now();(function loop(){const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;try{facTick(dt);}catch(e){console.warn('facTick',e);}requestAnimationFrame(loop);})();}
 
 /* placing a belt: if the piece behind it hands things out up on the upper level (a ramp going up, or a belt already up
@@ -12286,7 +12319,7 @@ const ADS=[
   (x,t,W,H)=>{/* lots for sale */const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#ff8a1a');g.addColorStop(1,'#ffd84a');x.fillStyle=g;x.fillRect(0,0,W,H);
     x.fillStyle='#1a0f2e';for(let i=0;i<16;i++){const bw=30+(i*17)%30,bh=60+(i*53)%150;x.fillRect(i*42,H-bh,bw,bh);}x.fillStyle='#ffd84a';for(let i=0;i<60;i++)x.fillRect((i*37)%W,H-20-(i*61)%140,4,6);
     x.textAlign='center';x.fillStyle='#1a0f2e';x.font='900 72px system-ui';x.fillText(Math.sin(t*4)>0?'LOTS FOR SALE':'BUILD YOUR STORE',W/2,110);
-    x.font='800 28px system-ui';x.fillText('walk up to a FOR SALE sign · press E',W/2,160);x.font='900 34px ui-monospace,monospace';x.fillText('FROM ₵'+fmt(LOT_PRICE(2,2)),W/2,210);},
+    x.font='800 28px system-ui';x.fillText('walk up to a FOR SALE sign · right click',W/2,160);x.font='900 34px ui-monospace,monospace';x.fillText('FROM ₵'+fmt(LOT_PRICE(2,2)),W/2,210);},
   (x,t,W,H)=>{/* Zorp's Parts: a robot arm and a winking alien */x.fillStyle='#0e1636';x.fillRect(0,0,W,H);x.strokeStyle='rgba(25,240,255,.18)';x.lineWidth=1;for(let i=0;i<W;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,H);x.stroke();}for(let i=0;i<H;i+=32){x.beginPath();x.moveTo(0,i);x.lineTo(W,i);x.stroke();}
     const a1=Math.sin(t*1.5)*.6-.6,a2=Math.sin(t*2.1)*.8+.6;x.save();x.translate(470,320);x.strokeStyle='#ffd84a';x.lineWidth=18;x.lineCap='round';x.beginPath();x.moveTo(0,0);const p1=[Math.cos(a1-1.2)*120,Math.sin(a1-1.2)*120];x.lineTo(...p1);x.lineTo(p1[0]+Math.cos(a1+a2-1.2)*100,p1[1]+Math.sin(a1+a2-1.2)*100);x.stroke();
     x.fillStyle='#19f0ff';x.beginPath();x.arc(0,0,16,0,7);x.arc(...p1,12,0,7);x.fill();x.restore();
@@ -12556,7 +12589,7 @@ const CITY_ITEMS=[
     const key=`${rec?.w||3}x${rec?.hh||3}x${rec?.price||0}`;let sm=SALE_M.get(key);if(!sm){
     const c=cityCv(256,160,(x,w,h)=>{x.fillStyle='rgba(6,20,26,.92)';x.fillRect(0,0,w,h);x.strokeStyle='#3cff9a';x.lineWidth=6;x.strokeRect(5,5,w-10,h-10);
       x.fillStyle='#3cff9a';x.font='900 36px system-ui';x.textAlign='center';x.fillText('FOR SALE',w/2,50);x.fillStyle='#fff';x.font='800 26px system-ui';
-      x.fillText(`${rec?.w||3} × ${rec?.hh||3} lot · ₵${fmt(rec?.price||0)}`,w/2,92);x.fillStyle='#ffd84a';x.font='700 20px system-ui';x.fillText('press E to buy',w/2,130);});
+      x.fillText(`${rec?.w||3} × ${rec?.hh||3} lot · ₵${fmt(rec?.price||0)}`,w/2,92);x.fillStyle='#ffd84a';x.font='700 20px system-ui';x.fillText('right click to buy',w/2,130);});
     /* readable from both sides (a double-sided plane would show it mirrored from behind); one picture per size, shared */sm=new THREE.MeshBasicMaterial({map:cityTex(c),toneMapped:false,transparent:true,opacity:.95});SALE_M.set(key,sm);}
     for(const r of[0,Math.PI]){const p=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1),sm);p.position.set(0,1.75,r?-.045:.005);p.rotation.y=r;g.add(p);}
     const k=new THREE.Mesh(BOX,CITY_INK);k.scale.set(1.66,1.06,.03);k.position.set(0,1.75,-.02);g.add(k);return cityMerge(g);}},
@@ -12716,7 +12749,7 @@ function storeCheck(){if(!storeHere()||storeBypass){storeLen=undoStack.length;re
       if(kind==='doors'||kind==='windows'){if(lotOfKey(k)!==mine)bad=true;}else if(!okRec(a,k,kind)||!okRec(b,k,kind))bad=true;if(bad)break;}if(bad)break;}
   if(!bad)return true;
   const visit=state.visit;Object.assign(state,prev,{visit});undoStack.pop();storeLen=undoStack.length;rebuild();
-  toast(mine?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and press E');return false;}
+  toast(mine?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and right click');return false;}
 /* walking up to a FOR SALE sign and pressing E */
 function storeSignNear(){if(!storeHere()||!fp)return false;let best=null,bd=3.2;
   for(const[k,it]of Object.entries(state.items)){if(it.type!=='csale')continue;const d=new V3(...it.p).distanceTo(fp.p)*R;if(d<bd){bd=d;best=[k,it];}}
@@ -12847,13 +12880,13 @@ function storeShops(st){if(!st||st.shopsV===1)return st;let i=0,keep=R;R=(st.siz
   st.shopsV=1;return st;}
 /* the counter you're standing at, if any */
 function mshopNear(){if(!storeHere()||!fp)return null;let best=null,bd=3.4;for(const[k,it]of Object.entries(state.items)){if(it.type!=='cshop')continue;const d=new V3(...it.p).distanceTo(fp.p)*R;if(d<bd){bd=d;best=[k,it];}}return best;}
-setInterval(()=>{try{const n=mshopNear();if(n&&MSHOPS[n[1].shop]&&mshopNear.last!==n[0]){mshopNear.last=n[0];toast(`${MSHOPS[n[1].shop].i} ${MSHOPS[n[1].shop].n} · press E to shop`);}if(!n)mshopNear.last=null;}catch(e){}},500);
+setInterval(()=>{try{const n=mshopNear();if(n&&MSHOPS[n[1].shop]&&mshopNear.last!==n[0]){mshopNear.last=n[0];toast(`${MSHOPS[n[1].shop].i} ${MSHOPS[n[1].shop].n} · right click to shop`);}if(!n)mshopNear.last=null;}catch(e){}},500);
 /* ---- the shop window ---- */
 var MSH={si:0};
 function mshopEl(){let el=$('mshop');if(el)return el;el=document.createElement('section');el.id='mshop';el.hidden=true;el.setAttribute('role','dialog');
   el.innerHTML='<div class="mshBox"><header><span id="mshT"></span><span id="mshW"></span><button id="mshX">Close</button></header><p id="mshG"></p><div id="mshL"></div><p class="mshNote">Materials go into your bag. Things go into your storage on this planet: place them on your lot here from the build menu.</p></div>';
   document.body.appendChild(el);$('mshX').onclick=mshopClose;el.addEventListener('pointerdown',e=>{if(e.target===el)mshopClose();});
-  el.addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyE'){e.stopPropagation();e.preventDefault();mshopClose();}});
+  el.addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyE'||e.code==='Use'){e.stopPropagation();e.preventDefault();mshopClose();}});
   $('mshL').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const[kind,k,n]=b.dataset.buy.split(':');mshopBuy(kind,k,+n);});return el;}
 function mshopOpen(si){MSH.si=si;const el=mshopEl();el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}mshopRender();try{sfx('alien');}catch(e){}el.tabIndex=-1;el.focus();}
 function mshopClose(){const el=$('mshop');if(!el||el.hidden)return;el.hidden=true;if(fp&&!LOTCAM.on)try{lockPointer();}catch(e){}canvas.focus();}
@@ -16176,13 +16209,13 @@ function atlUse(){const q=atlReach();if(!q)return false;
   if(q.k==='chest'){const c=q.c;atlFinds()['c'+c.id]=Date.now();const L=ATL_LOOT[c.tier||0],o={},k=buffMul('loot');for(const n in L)o[n]=Math.max(1,Math.round(L[n]*k*(.8+.4*Math.random())));try{sample('mechanical-latch-heavy',{g:.7,rate:.8});sample('foley-wood-slide',{g:.7,rate:.7,at:.12});sample('shimmer-short-soft',{g:.5,at:.35});}catch(e){}setTimeout(()=>{atlBubble(c.p,26,.6);lootGive(o);lootCard('Chest of Atlantis',o,80);xpGain(80);},520);profile.atlN=(profile.atlN||0)+1;if(profile.atlN>=ATL.chest.length)achieve('atlhoard');saveProfile();return true;}
   if(q.k==='pearl'){atlFinds()['p'+atlClamId(q.c)]=Date.now();try{sample('pop-large-bubble',{g:.6,rate:1.3});sample('shimmer-short-soft',{g:.35,rate:1.2,at:.08});}catch(e){}const c=Math.round((350+Math.random()*350)*buffMul('loot'));lootGive({credits:c});toast('A pearl · sold for ₵'+fmt(c),true);xpGain(20);ATLF.at.set(1e9,0,0);saveProfile();return true;}
   if(q.k==='heart'){const t=GNT.t||0;if(t<(ATLA.hT||0)){toast('It\'s resting. Give it a moment');return true;}ATLA.hT=t+45;heal(999);buffAdd('heart');try{sample('atl-whale-song',{g:.25,rate:2.2,dur:3});sample('bass-rumble-short',{g:.6,rate:.8});sample('shimmer-short-soft',{g:.6,rate:.7});}catch(e){}atlBubble(ATL.heart.at,30,2.4);toast('The Heart beats with yours · fully healed, and you swim like a fish for three minutes',true);achieve('atlheart');return true;}
-  if(q.k==='ride'){ATL.ride={S:q.S,i:q.i,G:q.G,off:q.off,n:q.t,t:0};fp.kick=null;try{sample('foley-fabric-slide',{g:.5,rate:.7});}catch(e){}toast('Holding on · E, Space or C to let go');if(q.G)achieve('atlwhale');return true;}
+  if(q.k==='ride'){ATL.ride={S:q.S,i:q.i,G:q.G,off:q.off,n:q.t,t:0};fp.kick=null;try{sample('foley-fabric-slide',{g:.5,rate:.7});}catch(e){}toast('Holding on · right click, Space or C to let go');if(q.G)achieve('atlwhale');return true;}
   return false;}
 function atlLetGo(){const r=ATL.ride;if(!r)return;ATL.ride=null;if(fp){fp.kick=fp.p.clone().multiplyScalar(2.6);fp.vy=1;}}
 BUFFS.heart={n:'The Heart\'s blessing',good:1,t:180,speed:1.35,take:.75,d:'You swim 35% faster and take a quarter less damage'};BUFF_ART.heart='<path d="M14 23C7.400 18.200 5 15.200 5 11.700A4.800 4.800 0 0 1 14 9.200a4.800 4.800 0 0 1 9 2.500c0 3.500-2.400 6.500-9 11.300Z"/><path d="m8.500 14 3-3 2 4 2.500-5 1.500 4h2.500" fill="none"/>';
 ACH.push({id:'atlfound',name:'Under the sea',desc:'Swim down to the drowned city',icon:'🌊'},{id:'atlheart',name:'Heart of Atlantis',desc:'Lay a hand on the Heart',icon:'💠'},{id:'atlwhale',name:'Whale rider',desc:'Hold on to a sperm whale',icon:'🐋'},{id:'atlmega',name:'You\'re going to need a bigger rocket',desc:'Beat an alien megalodon',icon:'🦈'},{id:'atlhoard',name:'Everything they left behind',desc:'Open every chest in Atlantis',icon:'🔱'});for(const a of ACH.slice(-5))ACH_BY[a.id]=a;
 {const f0=fpInteract;fpInteract=function(how){if(ATL.on&&how!=='click'&&!dlg&&atlUse())return;return f0(how);};}
-{const u0=updateBpTip0;updateBpTip0=function(el){const q=ATL.on?atlReach():null;if(q){el.innerHTML=`<b>${q.t}</b><div class="keys"><span><kbd>E</kbd>${q.s}</span></div>`;el.classList.add('on');return;}return u0(el);};}
+{const u0=updateBpTip0;updateBpTip0=function(el){const q=ATL.on?atlReach():null;if(q){el.innerHTML=`<b>${q.t}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${q.s}</span></div>`;el.classList.add('on');return;}return u0(el);};}
 /* ---- holding on ---- he lies along its back, hands forward, legs trailing */
 {const s0=fpStep;fpStep=function(dt,fw,st){if(ATL.ride)return;return s0(dt,fw,st);};}
 {const z0=zenSt;zenSt=function(st){const r=z0(st);if(ATL.ride&&TOON.av){r.dv={kick:0,flut:.35,spread:.02,yaw:0,pit:-.75,ab:0,pi:2.5,el:.3,ub:[.12*Math.sin((GNT.t||0)*1.3),0,.10*Math.sin((GNT.t||0)*.9)],hands:[0,1].map(i=>({w:1,m:new THREE.Vector3((i?1:-1)*.17,1.02+.02*Math.sin((GNT.t||0)*2+i),.17),pole:new THREE.Vector3(1,.1,.35),palm:new THREE.Vector3(0,0,1),dir:new THREE.Vector3(-.15,1,.2)}))};r.swim=true;r.under=true;r.speed=0;r.air=false;}return r;};}
@@ -17418,7 +17451,7 @@ function bolUse(){const q=bolReach();if(!q)return false;const buy=(c,f)=>{if((st
   if(q.k==='stall'){const k=q.s0.buy,c={ice:4,juice:4,flower:9,pop:4,cotton:5,play:6}[k];buy(c,()=>{if(k==='play'){const n=Math.floor(Math.random()*7),w=[0,0,4,8,14,24,60][n];try{for(let i=0;i<n;i++)sample('impact-light-soft',{g:.4,rate:1.4+.2*i,at:i*.09});}catch(e){}if(w)lootGive({credits:w});toast(n===6?'All six down! ₵60 and a round of applause':n?`${n} of 6 down${w?` · you win ₵${w}`:''}`:'Missed them all. The bear on the shelf is laughing',n>2);if(n===6)achieve('bolcans');}else{needAdd(k==='flower'?'cozy':'food',k==='flower'?25:16);if(k!=='flower')needAdd('cozy',8);heal(6);try{sample('foley-paper-slide',{g:.4});}catch(e){}toast({ice:'Guanábana ice cream. It melts faster than you can lick',juice:'Cold mango juice',flower:'They smell of mornings',pop:'Popcorn, still warm',cotton:'Candy floss! Your gloves are sticky now'}[k],true);}});return true;}
   return false;}
 {const f0=fpInteract;fpInteract=function(how){if(BOL.on&&how!=='click'&&!dlg&&bolUse())return;return f0(how);};}
-{const u0=updateBpTip0;updateBpTip0=function(el){const q=BOL.on?bolReach():null;if(q){el.innerHTML=`<b>${q.t}</b><div class="keys"><span><kbd>E</kbd>${q.s}</span></div>`;el.classList.add('on');return;}return u0(el);};}
+{const u0=updateBpTip0;updateBpTip0=function(el){const q=BOL.on?bolReach():null;if(q){el.innerHTML=`<b>${q.t}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${q.s}</span></div>`;el.classList.add('on');return;}return u0(el);};}
 /* people stop for you when you talk to them, and don't walk into you */
 {const p0=pplAll;pplAll=function(dt,t){p0(dt,t);if(BOL.warm||!fp||fp.inRocket)return;const me=_pX.copy(fp.p).multiplyScalar(R+fp.y).clone();for(const N of PPL.L){if(!N.on||N.mgr)continue;const d=N.p.distanceTo(me);if(N.hold2>t){const u=_nB.copy(N.p).normalize(),v=_pF.copy(me).sub(N.p);v.addScaledVector(u,-v.dot(u)).normalize();if(!(N.pose==='eat'||N.pose==='sit'))N.f.lerp(v,Math.min(1,dt*8)).normalize();N.open=t+(Math.sin(t*16)>0?.05:0);if(N.pose==='stand')N.pose='talk';}if(N.want>t&&N.pose!=='eat'&&N.pose!=='sit')N.pose=N.v>.1?N.pose:'wave';if(d<.62&&d>.01&&!N.seat&&N.cmd&&N.cmd.go){const v=_pF.copy(N.p).sub(me);pplPush(N,v,(.64-d)/d*Math.min(1,dt*7));}}};}
 {const s0=pplStep;pplStep=function(N,dt,t){if(N.hold2>t&&N.cmd&&N.cmd.go){N.v=0;N.pose='talk';return;}return s0(N,dt,t);};}
@@ -17672,6 +17705,55 @@ function bolFire(dt){const c=bolClock()[0],s0=bolFrame('park').o.dot(sunDir),sho
   if(show&&BFW.t<=0&&BFW.on.length<BFW.S){BFW.t=s0<-.58?.28:.7+Math.random()*1.5;const used=new Set(BFW.on.map(o=>o.s));let s=0;while(used.has(s))s++;const p=bolP('park',(Math.random()-.5)*46,-20+Math.random()*34),h=38+Math.random()*24;U.uO.value[s].set(p.x*(BOL_R+h),p.y*(BOL_R+h),p.z*(BOL_R+h),-1.1);U.uC.value[s].set(...pick(FWC));U.uD.value[s].set(...pick(FWC));U.uK.value[s].set(1+Math.floor(Math.random()*3),15+Math.random()*11,h-2,0);BFW.on.push({s,t:-1.1,p:p.multiplyScalar(BOL_R+h)});}
   for(let i=BFW.on.length-1;i>=0;i--){const o=BFW.on[i],b=o.t;o.t+=dt;U.uO.value[o.s].w=o.t;if(b<0&&o.t>=0)bolShot(Math.random()<.6?'bol-boom1':'bol-boom2',o.p,150,.8,.8+.4*Math.random(),0,'sfx');if(o.t>3.2){U.uO.value[o.s].w=-9;BFW.on.splice(i,1);}}}
 {const l0=bolLife;bolLife=function(dt,t){l0(dt,t);bolFire(dt);};}
+/* ---------- eating the planet (the user's wish) ----------
+   On Bolon, a left click with an empty hotbar slot on the ground at your feet scoops up a piece of the planet: a warm lump, fried crust outside, soft plantain with cheese and
+   crackling inside. He bends an arm down for it, lifts it and eats it in three bites (the lump really gets smaller), crumbs flying. A bitten hollow stays in the ground and fries
+   shut again after a minute. It is a use like the potions (VIT.use 'bolbit', drawn by 12s5: poses added here), so other players' avatars can show it too. Aimed further away the click is
+   the finger gun as everywhere (06c). */
+var BITE={DUR:2.45,UP:.62,AT:[1.02,1.42,1.82],holes:[],crumbs:[],geo:null,mat:null};
+{const ui=()=>{USE.bolbit={dur:BITE.DUR,at:9,n:'A piece of Bolon'};};ui();}
+/* the lump: after n bites. Crust where the skin is left, soft yellow with bits where it was broken off or bitten */
+function biteGeo(n){const L=BITE.geo||(BITE.geo=[]);if(L[n])return L[n];const g=new THREE.IcosahedronGeometry(1,14),P=g.attributes.position,C=new Float32Array(P.count*3),v=new V3(),c=new THREE.Color(),N=mineNoise(77),
+    cuts=[[0,-1.25,.1,.95],[.75,.95,.35,.78],[-.35,1.05,.45,.86],[.1,.55,.75,1.02]].slice(0,n+1);/* the first: where it broke off the ground */
+  for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);const r=1+.13*N(v.x*1.7,v.y*1.7,v.z*1.7)+.05*N(v.x*5,v.y*5,v.z*5);v.multiplyScalar(r);v.y*=.86;let soft=0;for(const[x,y,z,q]of cuts){const dx=v.x-x,dy=v.y-y,dz=v.z-z,d=Math.hypot(dx,dy,dz),rq=q*(1+.05*Math.sin(Math.atan2(dy,dx)*9));if(d<rq){/* pushed to the far side of the bite, toward the lump's middle */const k=rq-d,l=Math.hypot(v.x,v.y,v.z)||1;v.multiplyScalar(Math.max(.12,1-k*1.05/l));soft=1;}}
+    P.setXYZ(i,v.x*.068,v.y*.068+.05,v.z*.068);const s=N(v.x*4+9,v.y*4,v.z*4);if(!soft)c.set(s>.18?0xc9791f:s<-.25?0x9a5413:0xb8691a);else c.set(s>.34?0xfff3cf:s<-.40?0x8a3f18:s>.05?0xf6cf62:0xefbf4c);C.set([c.r,c.g,c.b],i*3);}
+  g.setAttribute('color',new THREE.BufferAttribute(C,3));g.computeVertexNormals();return L[n]=g;}
+function biteModel(){const G=new THREE.Group(),m=BITE.mat||(BITE.mat=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:toonGrad})),o=new THREE.Mesh(biteGeo(0),m),k=new THREE.Mesh(biteGeo(0),INK);k.userData.ink=1;G.add(o,k);
+  G.userData.bite=n=>{if(G.userData.n===n)return;G.userData.n=n;G.visible=n<3;const g=biteGeo(Math.min(3,n));o.geometry=k.geometry=g;};return G;}
+{const v0=vitModel;vitModel=function(k){return k==='bolbit'?biteModel():v0(k);};}
+/* where he's pointing on the planet's own ground, near enough to grab */
+function biteSpot(){if(!BOL.on||!fp||fp.sit||fp.swim||fp.board||VIT.use||NEED.eat||fp.vy>.5)return null;aimCenter();const o=ray.ray.origin,d=ray.ray.direction,p=new V3(),u=new V3(),me=fp.p.clone().multiplyScalar(R+(fp.y||0));
+  for(let t=.2;t<9;t+=.06){p.copy(o).addScaledVector(d,t);const l=p.length();u.copy(p).divideScalar(l);const h=bolH(u);if(l-R>h)continue;if(p.distanceTo(me)>2.3)return null;/* a floor, a path of tiles or something standing there isn't food */if(Math.abs(groundH(u)-h)>.12||fpBlocked(u,h+.3)>0||waterDist(u)<.1)return null;return u.clone();}return null;}
+function biteStart(u){VIT.use={k:'bolbit',t:0,dur:BITE.DUR,done:1,s:{},u,b:0};/* he turns to it */const f=u.clone().sub(fp.p);f.addScaledVector(fp.p,-f.dot(fp.p));if(fp.tp&&f.lengthSq()>1e-5)fp.f.copy(f.normalize());return true;}
+{const l0=leftUse;leftUse=function(){if(!dlg&&!heldItem()&&BOL.on){if(VIT.use)return;const u=biteSpot();if(u){biteStart(u);return;}}return l0();};}
+/* the hollow it leaves: soft inside, a dark fried rim, bits of cheese; laid on the ground */
+function biteHoleTex(){return BITE.tx||(BITE.tx=(()=>{const c=cv(256,256,(x,w)=>{const N=mineNoise(5);const blob=(r,col,j)=>{x.fillStyle=col;x.beginPath();for(let i=0;i<=72;i++){const a=i/72*6.2832,q=r*(1+.10*N(Math.cos(a)*1.6+j,Math.sin(a)*1.6,j)+.035*Math.sin(a*11+j));x.lineTo(w/2+Math.cos(a)*q,w/2+Math.sin(a)*q);}x.fill();};
+      blob(116,'#3a1d0a',1);blob(107,'#a35a17',1);blob(97,'#7d4310',2);blob(90,'#d99c35',2);x.save();x.translate(4,7);blob(80,'#f0c456',3);x.restore();blob(60,'#f8d878',4);
+      for(let i=0;i<26;i++){const a=i*2.4,r=8+i*2.9,X=w/2+Math.cos(a)*r,Y=w/2+Math.sin(a)*r;x.fillStyle=i%3?'#fff6d8':'#9a4a1c';x.beginPath();x.ellipse(X,Y,i%3?7:5,i%3?4.5:4,a,0,7);x.fill();}});const t=tex(c);t.anisotropy=4;return t;})());}
+function biteHole(u){const g=new THREE.CircleGeometry(.21,28,0,Math.PI*2),[a,b]=basisAt(u),B=new V3().crossVectors(u,a).normalize(),P=g.attributes.position,v=new V3(),c0=u.clone().multiplyScalar(R+bolH(u)),nr=new Float32Array(P.count*3),w=Math.random()*6.28;
+  for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),X=x*Math.cos(w)-y*Math.sin(w),Y=x*Math.sin(w)+y*Math.cos(w);v.copy(u).multiplyScalar(R).addScaledVector(a,X).addScaledVector(B,Y).normalize();const h=bolH(v);nr.set([v.x,v.y,v.z],i*3);v.multiplyScalar(R+h+.014).sub(c0);P.setXYZ(i,v.x,v.y,v.z);}g.setAttribute('normal',new THREE.BufferAttribute(nr,3));
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:biteHoleTex(),transparent:true,roughness:.75,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.position.copy(c0);m.userData.noShadow=1;m.raycast=()=>{};scene.add(m);BITE.holes.push({m,t:0});while(BITE.holes.length>14){const h=BITE.holes.shift();biteFree(h.m);}}
+function biteFree(m){m.removeFromParent();m.geometry.dispose();m.material.dispose();}
+/* crumbs: a handful of little lumps that hop and roll out */
+function biteCrumbs(p,n,s=1,push){const u=p.clone().normalize();for(let i=0;i<n;i++){const o=new THREE.Mesh(BITE.cg||(BITE.cg=new THREE.IcosahedronGeometry(1,1)),(BITE.cm||(BITE.cm=[0xf6cf62,0xb8691a,0xfff3cf].map(c=>toonMat('#'+c.toString(16)))))[i%3]);o.position.copy(p);o.scale.setScalar((.007+.011*Math.random())*s);const v=new V3().randomDirection().multiplyScalar(.55*s).addScaledVector(u,1.1*Math.random()*s+.3);if(push)v.addScaledVector(push,.5);scene.add(o);BITE.crumbs.push({o,v,t:0});}}
+function biteMouth(){const a=new V3();if(!fp.tp){camera.getWorldDirection(a);return camera.position.clone().addScaledVector(a,.34).addScaledVector(camera.up,-.13);}const T=TOON.av;if(T&&T.mov){T.mov.localToWorld(a.set(-.03,.70*LITTLE.S-.5*LITTLE.S,.19*LITTLE.S));return a;}return fp.p.clone().multiplyScalar(R+fp.y+1);}
+{const t0=useTick;useTick=function(dt){const X=VIT.use;t0(dt);
+  if(X&&X.k==='bolbit'&&VIT.use===X){if(!X.s.up&&X.t>.42){X.s.up=1;biteHole(X.u);biteCrumbs(X.u.clone().multiplyScalar(R+bolH(X.u)+.05),12,1.5);try{sample('atl-bite',{g:.35,rate:.7});sample('foley-paper-slide',{g:.5,rate:1.7});sample('pop-large-out',{g:.25,rate:1.2,at:.05});}catch(e){}}
+    while(X.b<3&&X.t>=BITE.AT[X.b]){X.b++;biteCrumbs(biteMouth(),6,.8,fp.f);try{sample('atl-bite',{g:.5,rate:1.05+.13*X.b});sample('foley-paper-slide',{g:.38,rate:2.3+.2*X.b,dur:.16});}catch(e){}
+      if(X.b===3){needAdd('food',7);heal(3);needPop(['food']);profile.bolBite=(profile.bolBite||0)+1;saveProfile();if(profile.bolBite===1)toast('Crispy outside, cheesy inside. You just ate a piece of the planet',true);}}}
+  for(let i=BITE.crumbs.length;i--;){const c=BITE.crumbs[i],u=c.o.position.clone().normalize();c.t+=dt;c.v.addScaledVector(u,-6.5*dt);c.o.position.addScaledVector(c.v,dt);const g=R+(BOL.on?bolH(u):-9)+.008;if(c.o.position.length()<g){c.o.position.setLength(g);const vn=c.v.dot(u);if(vn<0)c.v.addScaledVector(u,-1.35*vn).multiplyScalar(.45);}if(c.t>1.5)c.o.scale.multiplyScalar(Math.pow(.02,dt));if(c.t>2.4){c.o.removeFromParent();BITE.crumbs.splice(i,1);}}
+  for(let i=BITE.holes.length;i--;){const h=BITE.holes[i];h.t+=dt;if(!BOL.on||h.t>64){biteFree(h.m);BITE.holes.splice(i,1);}else if(h.t>60)h.m.material.opacity=(64-h.t)/4;}};}
+/* third person: the arm (a hose: it just gets longer) goes down to the ground in front of him, comes up with the lump, and his head meets each bite */
+{const s=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);},l0=laUse;laUse=function(T,dt,st){const X=st.use!==undefined?st.use:T===TOON.av?VIT.use:null;if(!X||X.k!=='bolbit'||!T.arm)return l0(T,dt,st);
+  l0(T,dt,{...st,use:null});const t=X.t,e=s(0,.20,t)*(1-s(X.dur-.30,X.dur,t)),dn=s(.05,.36,t),up=s(.44,.86,t);let ch=0;for(const b of BITE.AT)ch+=Math.exp(-Math.pow((t-b)/.085,2));
+  const p=new V3(-.20,.45,.16).lerp(new V3(-.10,.035,.30),dn).lerp(new V3(-.105,.655,.215),up);p.z-=.035*ch;laHand(T.arm[0],e,p,new V3(-1,-.4+.6*(1-up),-.2),new V3(.5*up,1-up,-.6*up).normalize());laHand(T.arm[1],.55*e*(1-up),new V3(.17,.40,-.06),new V3(1,-.3,-.5),new V3(-1,0,0));
+  T.U.uPit.value+=.62*dn*(1-up)*e+.16*ch*e-.05*up*e;T.U.uYaw.value*=1-e;T.useR={k:'bolbit',e:0,t};return t>.40&&(X.b??BITE.AT.filter(b=>t>=b).length)<3?{k:'bolbit'}:null;};
+ const h0=littleHeld;littleHeld=function(T,dt,st){h0(T,dt,st);const X=st.use!==undefined?st.use:T===TOON.av?VIT.use:null;if(X&&X.k==='bolbit'&&T.held&&T.held.o){const i=T.held.o.userData.in;if(i&&i.userData.bite)i.userData.bite(X.b??BITE.AT.filter(b=>X.t>=b).length);}};
+ /* first person: down out of the view, up with the lump, to the mouth for each bite */
+ const u0=uvSetup;uvSetup=function(){const r=u0();if(r&&!UVM.it.bolbit){const o=vitModel('bolbit');o.scale.setScalar(1.05);o.traverse(q=>{q.frustumCulled=false;q.userData.fpHand=true;});o.visible=false;UVM.it.bolbit=o;UVM.R.add(o);}return r;};
+ const v0=useVMTick;useVMTick=function(dt,held){v0(dt,held);const X=VIT.use;if(!X||X.k!=='bolbit'||!UVM.g||!UVM.g.visible)return;const t=X.t,dn=s(.02,.34,t),up=s(.46,.84,t),out=s(X.dur-.34,X.dur-.04,t);let ch=0;for(const b of BITE.AT)ch+=Math.exp(-Math.pow((t-b)/.10,2));
+  const p=new V3(.24,-.30,-.42).lerp(new V3(.03,-.36,-.62),dn).lerp(new V3(.115,-.135,-.42),up);p.lerp(new V3(.045,-.085,-.27),Math.min(1,ch)*.8);p.lerp(new V3(.26,-.52,-.40),out);const q=_uvE(.10,2.45,.10).slerp(_uvE(-.9,2.6,.5),dn*(1-up)).slerp(_uvE(.05,2.62,-.12),up);UVM.R.position.copy(p);UVM.R.quaternion.copy(q);UVM.R.updateMatrix();const it=UVM.it.bolbit;it.position.set(0,.022,0);it.userData.bite(X.b);it.visible=t>.40&&X.b<3;uvArm(0,UVM.R,new V3(.36,-.46,-.12));};
+ /* his mouth opens for each bite */const a0=littleAnim;littleAnim=function(T,dt,st,...r){a0(T,dt,st,...r);const X=st.use!==undefined?st.use:T===TOON.av?VIT.use:null,U=T.U&&T.U.uMouth;if(!U)return;if(X&&X.k==='bolbit'){if(T.biteM==null)T.biteM=U.value;const t=X.t;let op=0;for(const b of BITE.AT)if(t>b-.24&&t<b)op=1;U.value=op||t<.4?LITTLE_MOUTHS.indexOf('open'):t>BITE.AT[0]?LITTLE_MOUTHS.indexOf('smile'):T.biteM;}else if(T.biteM!=null){U.value=T.biteM;T.biteM=null;}};}
 /* ---------- Lumbra (13o): the magic world ----------
    A planet 220 m across where night never ends. In its middle stands the Great Candle; round it a village of candle people and four towers whose flames have gone out, each in a land of its own:
    the garden tower (flor) in a mushroom forest, the library (tinta) among dunes of paper, the clock tower (hora) on terraces of brass, the observatory (astro) on fields of crystal.
@@ -18816,7 +18898,7 @@ function magGain(k,n,p){profile.res[k]=(profile.res[k]||0)+n;saveProfile();try{h
 /* a small model of an ingredient, for what lies on the ground */
 const MIGM={};function magIngModel(k){if(!MIGM[k]){const c=new THREE.Color(MING[k][2]).getHex();MIGM[k]=magProp(K=>{if(k==='mhollin'){for(let i=0;i<16;i++){const u=i/16*2-1,a=i*2.4,q=Math.sqrt(1-u*u);K.push();K.ry(a);K.rx(Math.acos(u));K.lathe([[.05,0],[.002,.17]],5,bm(BM.soot,0x3a3450),{cap:0});K.pop();}K.ball(0,0,0,.09,.09,.09,bm(BM.soot,0x3a3450),{seg:9});}else if(k==='mtornillo'){K.push();K.rz(.5);K.lathe([[.045,-.16],[.045,.06]],9,cB(),{cap:0});K.lathe([[.10,.05],[.11,.08],[.09,.11],[.01,.12]],12,cB(),{cap:0});for(let i=0;i<4;i++)K.at(0,-.13+i*.05,0,0,()=>K.ring(.047,.010,cB(),{n:10,seg:4}));K.pop();}else if(k==='mpiedra')K.rock(0,0,0,.13,bm(BM.rock,0xa8a0c0));else if(k==='mcera')K.blob((x,y,z)=>1+.12*Math.sin(x*5+y*4),14,bm(BM.wax,0xf0d8a0),{sx:.14,sy:.12,sz:.13});else if(k==='mpolvo'){K.bottle(.085,0xd8c8ff,0);}else if(k==='mtinta'){K.bottle(.085,0x5a40d0,4);}else K.ball(0,0,0,.12,.12,.12,bm(BM.glow,c),{seg:10});K.ball(0,0,0,.001,.001,.001,cP(0),{seg:3});}).geometry;}const m=new THREE.Mesh(MIGM[k],bkMat());m.raycast=()=>{};m.userData.lsw=LIT.sw;return m;}
 /* ================= the cauldron ================= */
-function brewEl(){let el=$('brew');if(el)return el;el=document.createElement('section');el.id='brew';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Zarza\'s recipe book');el.innerHTML='<div class="bk"><button class="x" aria-label="Close">×</button><div class="pg l"><h2>Zarza\'s recipes</h2><div class="gr"></div><p class="lk"></p></div><div class="pg r"></div></div>';document.body.appendChild(el);el.querySelector('.x').onclick=brewClose;el.addEventListener('pointerdown',e=>{if(e.target===el)brewClose();});el.addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyE'){e.stopPropagation();e.preventDefault();brewClose();}});el.querySelector('.gr').addEventListener('click',e=>{const b=e.target.closest('button');if(b){MPS.sel=b.dataset.k;brewRender();magSnd('page');}});return el;}
+function brewEl(){let el=$('brew');if(el)return el;el=document.createElement('section');el.id='brew';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Zarza\'s recipe book');el.innerHTML='<div class="bk"><button class="x" aria-label="Close">×</button><div class="pg l"><h2>Zarza\'s recipes</h2><div class="gr"></div><p class="lk"></p></div><div class="pg r"></div></div>';document.body.appendChild(el);el.querySelector('.x').onclick=brewClose;el.addEventListener('pointerdown',e=>{if(e.target===el)brewClose();});el.addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyE'||e.code==='Use'){e.stopPropagation();e.preventDefault();brewClose();}});el.querySelector('.gr').addEventListener('click',e=>{const b=e.target.closest('button');if(b){MPS.sel=b.dataset.k;brewRender();magSnd('page');}});return el;}
 function brewOpen(){const el=brewEl();if(!MPS.sel)MPS.sel='ppluma';el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}brewRender();magSnd('page');el.tabIndex=-1;el.focus();}
 function brewClose(){const el=$('brew');if(!el||el.hidden)return;el.hidden=true;if(fp&&!LOTCAM.on)try{lockPointer();}catch(e){}canvas.focus();}
 MOUSE_PANELS.push('brew');
@@ -19018,7 +19100,7 @@ function magReach(){if(!fp||!MAG.on||!MAG.done||flight||fp.inRocket||dlg||CIN.on
  if(!b){const w=magWell();if(w)near(w,3.2,{k:'well',t:'The wishing well',s:P.free||(P.wish||0)<Date.now()-6e5?'Throw in ₵50 and wish':'It\'s still working on your last wish'});}return b;}
 function magUse(){const q=magReach();if(!q)return false;if(q.k.startsWith('drg'))return drgUse(q);if(q.k==='npc'){MT[q.id](magPro());return true;}if(q.k==='chat'){magChat(q.A);return true;}if(q.k==='brew'){brewOpen();return true;}if(q.k==='pick'){magPick(q.q);return true;}if(q.k==='light'){magLight(q.i);return true;}if(q.k==='cut'){magCut(q.i);return true;}
  if(q.k==='note'){const P=magPro();if(P.free){toast(P.key?'It smells of dust and beeswax. Home, for lamplighters':'The door is open. On the table: a key with your name on it',true,4200);if(!P.key){P.key=1;lootGive({credits:3000,starmetal:1});saveProfile();}}else toast('“Back in five minutes. Do NOT wake Farolito.” The ink is a hundred years old',false,5200);return true;}if(q.k==='well'){magWish();return true;}return false;}
-{const f0=fpInteract;fpInteract=function(how){if(CIN.on)return;if(MAG.on&&how!=='click'&&!dlg&&magUse())return;return f0(how);};const u0=updateBpTip0;updateBpTip0=function(el){const q=MAG.on?magReach():null;if(q){el.innerHTML=`<b>${q.t}</b><div class="keys"><span><kbd>E</kbd>${q.s}</span></div>`;el.classList.add('on');return;}return u0(el);};}
+{const f0=fpInteract;fpInteract=function(how){if(CIN.on)return;if(MAG.on&&how!=='click'&&!dlg&&magUse())return;return f0(how);};const u0=updateBpTip0;updateBpTip0=function(el){const q=MAG.on?magReach():null;if(q){el.innerHTML=`<b>${q.t}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${q.s}</span></div>`;el.classList.add('on');return;}return u0(el);};}
 function magWish(){const P=magPro();if((P.wish||0)>Date.now()-6e5&&!P.free2){toast('The well gurgles. One wish at a time',false);return;}if((state.credits||0)<50){toast('You need ₵50 to make a wish',false);return;}lootGive({credits:-50});P.wish=Date.now();const L=['swift','might','stoneskin','moonlegs','lucky','vigor'],k=L[Math.floor(Math.random()*L.length)];buffAdd(k,240);saveProfile();const w=magWell();magBurst(w.clone().addScaledVector(w.clone().normalize(),1.2),{n:46,c:[0xffe08a,0xa0d8ff,0xffffff],s:.16,v:2.6,up:5,life:1.8});magSnd('wish');toast(`Your wish: ${buffName(k).toLowerCase()}, for 4 minutes`,true,4500);}
 /* ================= the light ================= */
 /* post i on the rim, h above the floor */
@@ -19282,7 +19364,7 @@ SPRINGS.lushroom=[.30,1.35,.80,12.5];STAND.lushroom=.84;/* solid from the side, 
 BEMPTY.magic='Unlock magic builds in the skill tree (K), or light the towers of Lumbra';
 /* brewing at home */
 function cauldNear(){if(!fp||!state||fp.inRocket||MAG.on||dlg)return null;const me=fp.p.clone().multiplyScalar(R+(fp.y||0));for(const[k,r]of Object.entries(state.items))if(r.type==='lucauld'&&!r.bp){const o=objs.items.get(k);if(o&&o.getWorldPosition(new THREE.Vector3()).distanceTo(me)<1.9)return k;}return null;}
-{const f0=fpInteract;fpInteract=function(how){if(how!=='click'&&!dlg&&!MAG.on&&cauldNear()){brewOpen();return;}return f0(how);};const u0=updateBpTip0;let k=null,n=0;updateBpTip0=function(el){if(!MAG.on&&(n++%6===0||k))k=cauldNear();if(k&&!MAG.on){el.innerHTML='<b>Zarza\'s spare cauldron</b><div class="keys"><span><kbd>E</kbd>Brew a potion</span></div>';el.classList.add('on');return;}return u0(el);};}
+{const f0=fpInteract;fpInteract=function(how){if(how!=='click'&&!dlg&&!MAG.on&&cauldNear()){brewOpen();return;}return f0(how);};const u0=updateBpTip0;let k=null,n=0;updateBpTip0=function(el){if(!MAG.on&&(n++%6===0||k))k=cauldNear();if(k&&!MAG.on){el.innerHTML='<b>Zarza\'s spare cauldron</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Brew a potion</span></div>';el.classList.add('on');return;}return u0(el);};}
 /* what a tower brings you */
 function magNewItems(i){const L=LU_ITEMS.filter(x=>x.lic==='mg'+i).map(x=>x.name);if(L.length)toast(`New in your build menu under Magic: ${L.join(', ')}`,true,6500);}
 /* ---------- Lumbra in the Diary (13oj) ----------
@@ -19448,7 +19530,7 @@ function drgAim(p){const F=DRG,u=_dfA.copy(F.H).normalize(),t=_dfB.copy(p).norma
 const _dsP=new THREE.Vector3(),_dsU=new THREE.Vector3(),_dsF=new THREE.Vector3(),_dsX=new THREE.Vector3(),_dsM=new THREE.Matrix4(),_dsQ=new THREE.Quaternion();
 /* the seat: where, which way is up, which way is ahead */
 function drgSeat(){const P=DRG.P,q=P.g.quaternion,W=P.W,o=P.r.ix.sad*16;P.at('sad',0,.10,0,_dsP);_dsU.set(W[o+4],W[o+5],W[o+6]).normalize().applyQuaternion(q);_dsF.set(W[o+8],W[o+9],W[o+10]).normalize().applyQuaternion(q);return _dsP;}
-function drgOn(){const F=DRG,pro=magPro();if(!fp||F.on)return;F.was=F.mode;F.mode='ride';F.on={t:0,p:fp.p.clone().multiplyScalar(R+fp.y),go:F.was==='rest'?1.5:0};fp.board=null;fp.kick=null;fp.vy=0;fp.swim=false;fp.jy=0;fp.sit={key:'bol',f:fp.f.clone(),hy:fp.y,x:0,zo:0,bol:1};MAG.gli=null;magSnd('drg-up',{at:F.H});if(!pro.rid){toast('Look where you want to go · W faster · S slower · Space up · C down · E jump off',true,9000);}pro.rid=(pro.rid||0)+1;saveProfile();achieve('magdragon');}
+function drgOn(){const F=DRG,pro=magPro();if(!fp||F.on)return;F.was=F.mode;F.mode='ride';F.on={t:0,p:fp.p.clone().multiplyScalar(R+fp.y),go:F.was==='rest'?1.5:0};fp.board=null;fp.kick=null;fp.vy=0;fp.swim=false;fp.jy=0;fp.sit={key:'bol',f:fp.f.clone(),hy:fp.y,x:0,zo:0,bol:1};MAG.gli=null;magSnd('drg-up',{at:F.H});if(!pro.rid){toast('Look where you want to go · W faster · S slower · Space up · C down · right click jumps off',true,9000);}pro.rid=(pro.rid||0)+1;saveProfile();achieve('magdragon');}
 /* off you go: a paper lantern takes you down */
 function drgOff(){const F=DRG;if(!F.on)return;const p=drgSeat().clone();F.on=null;F.mode='wait';F.c=p.clone().normalize();F.wt=0;fp.sit=null;p.addScaledVector(_dsU,.5);fp.p.copy(p).normalize();fp.y=p.length()-R;fp.vy=4.2;fp.gnd=fp.y;fp.jy=1;fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();fp.kick=_dsF.clone().multiplyScalar(Math.min(6,F.v*.5));lastP.copy(fp.p);MAG.gli={t:0,k:0};magSnd('drg-off');}
 function drgRideTick(dt){const F=DRG,q=F.on;if(!q||!fp)return;q.t+=dt;const s=drgSeat(),k=cinE(Math.min(1,q.t/.7)),l0=fp.p.clone();if(k<1){const a=q.p.clone().lerp(s,k);a.addScaledVector(_dsU,Math.sin(k*Math.PI)*1.1);s.copy(a);}
@@ -19923,7 +20005,7 @@ function twBusy(){return!!TW.timer;}
 function twFinish(){if(!TW.timer)return;clearTimeout(TW.timer);TW.timer=0;if(TW.el)TW.el.textContent=TW.full.join('');const d=TW.done;TW.done=null;if(d)d();}
 function twStop(){if(TW.timer)clearTimeout(TW.timer);TW.timer=0;TW.done=null;}
 const DLG_PITCH={slim:300,newsie:620,pip:560,You:420};
-function showDlg(){$('dlgName').textContent=dlg.name;typeLine($('dlgText'),dlg.lines[dlg.i],null,DLG_PITCH[dlg.id]||480);$('dlgHint').textContent=dlg.i<dlg.lines.length-1||dlg.intro?'Click or press E to continue':'Click or press E to close';}
+function showDlg(){$('dlgName').textContent=dlg.name;typeLine($('dlgText'),dlg.lines[dlg.i],null,DLG_PITCH[dlg.id]||480);$('dlgHint').textContent=dlg.i<dlg.lines.length-1||dlg.intro?'Click or right click to continue':'Click or right click to close';}
 function advanceDlg(){if(!dlg)return;if(twBusy()){twFinish();return;}dlg.i++;if(dlg.i<dlg.lines.length){showDlg();try{tone(330,300,.08,'triangle',.05);}catch(e){}return;}
   if(dlg.intro&&dlg.id==='slim'&&!dlg.spun){/* the reveal: a quick quarter turn with a paper "fwip", and he's a line */dlg.spun=1;const g=flats.slim;g.userData.spin=0;$('dlg').hidden=true;
     try{noise(.18,4200,1.5,.25,'bandpass');tone(900,1600,.12,'sine',.06,.05);}catch(e){}
@@ -19985,7 +20067,7 @@ function enterScope(o){if(!miniAim())return toast('Nothing to look at right now'
   if(o){o.updateMatrixWorld(true);eye=o.localToWorld(new V3(0,1.25,0));}else{if(!fp||fp.inRocket||fp.dive||fp.hs||flight||dlg)return;eye=fp.p.clone().multiplyScalar(R+(fp.y||0)+1.6);}
   scope={o,fov:9,yaw:0,pitch:0,eye};for(const m of minis.values()){if(m.g.parent!==scene)scene.add(m.g);if(m.imp)m.imp.visible=false;}for(const m of minis.values())m.g.traverse(x=>x.layers.enable(SCOPE_L));scene.traverse(x=>{if(x.isLight)x.layers.enable(SCOPE_L);});camera.layers.set(SCOPE_L);
   document.body.classList.add('scoping');$('scopeV').hidden=false;scopeCaption();try{tone(900,1300,.08,'sine',.05);}catch(e){}
-  toast('Wheel to zoom · move the mouse to look around · T, E or Esc to stop',true);}
+  toast('Wheel to zoom · move the mouse to look around · T, right click or Esc to stop',true);}
 function exitScope(){scope=null;camera.layers.set(0);clouds.visible=(state.theme||'earth')!=='cyber';document.body.classList.remove('scoping');$('scopeV').hidden=true;camera.fov=fpFovNow();camera.updateProjectionMatrix();}
 function scopeLook(dx,dy){if(!scope)return;const k=.0006*scope.fov/9;scope.yaw=Math.max(-.09,Math.min(.09,scope.yaw-dx*k));scope.pitch=Math.max(-.09,Math.min(.09,scope.pitch-dy*k));}
 function scopeCam(){clouds.visible=false;const tgt=miniAim(),e=scope.eye,dir=tgt.clone().sub(e).normalize(),up0=e.clone().normalize(),rt=new V3().crossVectors(dir,up0).normalize(),up=new V3().crossVectors(rt,dir);
@@ -20057,7 +20139,7 @@ function arrive(){const F=flight;domeEnd(F);flight=null;flightHold(false);tripAd
   setTimeout(()=>{$('fade').style.opacity=0;},60);
   if(F.rescued)setTimeout(()=>toast('🎉 You brought the alien home! He\'s moved in on New Home, ready to help you build again',true),900);
   profile.loc=F.dest==='home'?null:F.dest;saveProfile();try{achVisit(F.dest);}catch(e){}
-  let msg=F.dest==='store'?(storeMine()?'Back at the Intergalactic Corner Store · press B to work on your store':'Welcome to the Intergalactic Corner Store! Empty lots are for sale · walk up to a FOR SALE sign and press E'):F.dest==='nhome'?`Welcome to ${worldName('nhome')} · your new home!`:F.dest==='home'?'Back on Provisional Home':F.dest==='pip'?`Touchdown on ${FRIEND.planet}! Press F to see what ${FRIEND.name} is up to`:F.dest==='noir'?'Touchdown in Inkwell.':`Touchdown · ${worldName(F.dest)}`;
+  let msg=F.dest==='store'?(storeMine()?'Back at the Intergalactic Corner Store · press B to work on your store':'Welcome to the Intergalactic Corner Store! Empty lots are for sale · walk up to a FOR SALE sign and right click'):F.dest==='nhome'?`Welcome to ${worldName('nhome')} · your new home!`:F.dest==='home'?'Back on Provisional Home':F.dest==='pip'?`Touchdown on ${FRIEND.planet}! Press F to see what ${FRIEND.name} is up to`:F.dest==='noir'?'Touchdown in Inkwell.':`Touchdown · ${worldName(F.dest)}`;
   if(F.dest==='noir'&&!profile.noir){profile.noir=1;saveProfile();renderTray();setTimeout(()=>toast('New building style unlocked: Ink & Paper. Walls, floors, stairs and furniture, in every world',true),3500);}
   toast(msg,true);}
 /* ---------- the rocket screen brought up big: worlds to fly to, and (while you have no home of your own) the planet scanner.

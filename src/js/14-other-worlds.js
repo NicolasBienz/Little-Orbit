@@ -220,7 +220,7 @@ function twBusy(){return!!TW.timer;}
 function twFinish(){if(!TW.timer)return;clearTimeout(TW.timer);TW.timer=0;if(TW.el)TW.el.textContent=TW.full.join('');const d=TW.done;TW.done=null;if(d)d();}
 function twStop(){if(TW.timer)clearTimeout(TW.timer);TW.timer=0;TW.done=null;}
 const DLG_PITCH={slim:300,newsie:620,pip:560,You:420};
-function showDlg(){$('dlgName').textContent=dlg.name;typeLine($('dlgText'),dlg.lines[dlg.i],null,DLG_PITCH[dlg.id]||480);$('dlgHint').textContent=dlg.i<dlg.lines.length-1||dlg.intro?'Click or press E to continue':'Click or press E to close';}
+function showDlg(){$('dlgName').textContent=dlg.name;typeLine($('dlgText'),dlg.lines[dlg.i],null,DLG_PITCH[dlg.id]||480);$('dlgHint').textContent=dlg.i<dlg.lines.length-1||dlg.intro?'Click or right click to continue':'Click or right click to close';}
 function advanceDlg(){if(!dlg)return;if(twBusy()){twFinish();return;}dlg.i++;if(dlg.i<dlg.lines.length){showDlg();try{tone(330,300,.08,'triangle',.05);}catch(e){}return;}
   if(dlg.intro&&dlg.id==='slim'&&!dlg.spun){/* the reveal: a quick quarter turn with a paper "fwip", and he's a line */dlg.spun=1;const g=flats.slim;g.userData.spin=0;$('dlg').hidden=true;
     try{noise(.18,4200,1.5,.25,'bandpass');tone(900,1600,.12,'sine',.06,.05);}catch(e){}
@@ -282,7 +282,7 @@ function enterScope(o){if(!miniAim())return toast('Nothing to look at right now'
   if(o){o.updateMatrixWorld(true);eye=o.localToWorld(new V3(0,1.25,0));}else{if(!fp||fp.inRocket||fp.dive||fp.hs||flight||dlg)return;eye=fp.p.clone().multiplyScalar(R+(fp.y||0)+1.6);}
   scope={o,fov:9,yaw:0,pitch:0,eye};for(const m of minis.values()){if(m.g.parent!==scene)scene.add(m.g);if(m.imp)m.imp.visible=false;}for(const m of minis.values())m.g.traverse(x=>x.layers.enable(SCOPE_L));scene.traverse(x=>{if(x.isLight)x.layers.enable(SCOPE_L);});camera.layers.set(SCOPE_L);
   document.body.classList.add('scoping');$('scopeV').hidden=false;scopeCaption();try{tone(900,1300,.08,'sine',.05);}catch(e){}
-  toast('Wheel to zoom · move the mouse to look around · T, E or Esc to stop',true);}
+  toast('Wheel to zoom · move the mouse to look around · T, right click or Esc to stop',true);}
 function exitScope(){scope=null;camera.layers.set(0);clouds.visible=(state.theme||'earth')!=='cyber';document.body.classList.remove('scoping');$('scopeV').hidden=true;camera.fov=fpFovNow();camera.updateProjectionMatrix();}
 function scopeLook(dx,dy){if(!scope)return;const k=.0006*scope.fov/9;scope.yaw=Math.max(-.09,Math.min(.09,scope.yaw-dx*k));scope.pitch=Math.max(-.09,Math.min(.09,scope.pitch-dy*k));}
 function scopeCam(){clouds.visible=false;const tgt=miniAim(),e=scope.eye,dir=tgt.clone().sub(e).normalize(),up0=e.clone().normalize(),rt=new V3().crossVectors(dir,up0).normalize(),up=new V3().crossVectors(rt,dir);
@@ -354,7 +354,7 @@ function arrive(){const F=flight;domeEnd(F);flight=null;flightHold(false);tripAd
   setTimeout(()=>{$('fade').style.opacity=0;},60);
   if(F.rescued)setTimeout(()=>toast('🎉 You brought the alien home! He\'s moved in on New Home, ready to help you build again',true),900);
   profile.loc=F.dest==='home'?null:F.dest;saveProfile();try{achVisit(F.dest);}catch(e){}
-  let msg=F.dest==='store'?(storeMine()?'Back at the Intergalactic Corner Store · press B to work on your store':'Welcome to the Intergalactic Corner Store! Empty lots are for sale · walk up to a FOR SALE sign and press E'):F.dest==='nhome'?`Welcome to ${worldName('nhome')} · your new home!`:F.dest==='home'?'Back on Provisional Home':F.dest==='pip'?`Touchdown on ${FRIEND.planet}! Press F to see what ${FRIEND.name} is up to`:F.dest==='noir'?'Touchdown in Inkwell.':`Touchdown · ${worldName(F.dest)}`;
+  let msg=F.dest==='store'?(storeMine()?'Back at the Intergalactic Corner Store · press B to work on your store':'Welcome to the Intergalactic Corner Store! Empty lots are for sale · walk up to a FOR SALE sign and right click'):F.dest==='nhome'?`Welcome to ${worldName('nhome')} · your new home!`:F.dest==='home'?'Back on Provisional Home':F.dest==='pip'?`Touchdown on ${FRIEND.planet}! Press F to see what ${FRIEND.name} is up to`:F.dest==='noir'?'Touchdown in Inkwell.':`Touchdown · ${worldName(F.dest)}`;
   if(F.dest==='noir'&&!profile.noir){profile.noir=1;saveProfile();renderTray();setTimeout(()=>toast('New building style unlocked: Ink & Paper. Walls, floors, stairs and furniture, in every world',true),3500);}
   toast(msg,true);}
 /* ---------- the rocket screen brought up big: worlds to fly to, and (while you have no home of your own) the planet scanner.

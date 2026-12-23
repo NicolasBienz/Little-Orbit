@@ -54,8 +54,8 @@ function seedRingShow(S,type){if(!S||!S.put){if(seedRing)seedRing.visible=false;
   S.put(seedRing);seedRing.scale.setScalar(radOf(type));seedRing.children[0].material.color.set(S.ok?0x7cff8a:0xff4a5c);seedRing.visible=true;}
 const dnaSecs=s=>s>=90?Math.ceil(s/60)+' min':Math.max(1,Math.ceil(s))+' s';
 function dnaTipHTML(){if(fp.hs||fp.inRocket||fp.dive||fp.sit||dlg)return'';aimCenter();const x=labCropAt(),hk=heldItem(),s=isSeed(hk)&&seedOf(hk);let ring=null,out='';
-  if(x&&x.rec.type==='dnalab')out=`<b>The Lab</b><div class="keys"><span><kbd>E</kbd>Work with your seeds</span></div>`;
-  else if(x&&SEED_T[x.rec.type]){const p=growP(x.rec,x.def.grow),d=dnaOf(x.rec);out=`<b>${esc(x.def.name)}</b> · ${p>=1?'ready':`${Math.floor(p*100)}% grown · ${dnaSecs((1-p)*x.def.grow)} left`}${dnaHTML(d)}<small>Sells for ₵${dnaSum(d)} when it's grown</small>${dnaMine()&&p<1?'<div class="keys"><span><kbd>E</kbd>Pick it now for its seed</span></div>':''}`;}
+  if(x&&x.rec.type==='dnalab')out=`<b>The Lab</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Work with your seeds</span></div>`;
+  else if(x&&SEED_T[x.rec.type]){const p=growP(x.rec,x.def.grow),d=dnaOf(x.rec);out=`<b>${esc(x.def.name)}</b> · ${p>=1?'ready':`${Math.floor(p*100)}% grown · ${dnaSecs((1-p)*x.def.grow)} left`}${dnaHTML(d)}<small>Sells for ₵${dnaSum(d)} when it's grown</small>${dnaMine()&&p<1?'<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Pick it now for its seed</span></div>':''}`;}
   else if(s){ring=seedSpot(s.type);out=`<b>${SEED_T[s.type][0]} seed</b>${dnaHTML(s.dna)}${ring?ring.ok?`<div class="keys"><span>${LMB_ICON}Plant it here</span></div>`:`<small>${ring.why}</small>`:'<small>Aim at the ground to plant it</small>'}`;}
   seedRingShow(ring,s&&s.type);return out;}
 {const f0=updateBpTip0;updateBpTip0=function(el){const h=dnaTipHTML();if(h){if(dnaTip!==h||!el.querySelector('.dna,kbd')){el.innerHTML=h;dnaTip=h;}el.classList.add('on','dnaT');return;}dnaTip='';el.classList.remove('dnaT');return f0(el);};}
@@ -71,7 +71,7 @@ function labSlot(w,k,on){const s=k&&seedOf(k);return`<button class="lbSl${s?'':'
 function labRender(){const el=$('labPan');if(!el||el.hidden)return;for(const w of['a','b'])if(LAB[w]&&!((profile.res[LAB[w]]||0)>0))LAB[w]=null;if(LAB.a&&LAB.a===LAB.b&&(profile.res[LAB.a]||0)<2)LAB.b=null;
   const L=seedList(),r=LAB.res,sc=el.querySelector('.lbL')?.scrollTop||0,A=r?r.a:LAB.a,B=r?r.b:LAB.b,ok=LAB.a&&LAB.b&&!r;
   el.innerHTML=`<div class="lbBox" role="dialog" aria-label="The Lab"><header><h2>The Lab</h2><span class="lbM">₵ ${DEV_CREDITS?'∞':fmt(state.credits)}</span><button class="lbX" data-x="1" aria-label="Close">✕</button></header>
-   <div class="lbB"><section class="lbL" aria-label="Your seeds"><h3>Your seeds</h3>${L.length?L.map(labSeedCard).join(''):'<p>No seeds yet. Aim at a crop that\'s still growing and press E: you get its seed, with its DNA.</p>'}</section>
+   <div class="lbB"><section class="lbL" aria-label="Your seeds"><h3>Your seeds</h3>${L.length?L.map(labSeedCard).join(''):'<p>No seeds yet. Aim at a crop that\'s still growing and right click: you get its seed, with its DNA.</p>'}</section>
    <section class="lbR"><div class="lbTwo">${labSlot('a',A,r&&r.ia)}<i class="lbPlus">+</i>${labSlot('b',B,r&&r.ib)}</div>
     ${r?`<div class="lbNew"><span class="lbI">${ICON[r.k]}</span><div><b>New ${SEED_T[seedOf(r.k).type][0].toLowerCase()} seed</b><small>worth ₵${seedOf(r.k).worth}</small></div>${dnaHTML(seedOf(r.k).dna)}</div><button class="pri" data-again="1">Combine more</button>`
      :`<p class="lbN">${LAB.a&&LAB.b?`4 random values from each make a new ${SEED_T[seedOf(LAB.a).type][0].toLowerCase()} seed. Both seeds are used up.`:'Pick two seeds. The new one gets 4 random values from each.'}</p><button class="pri" data-mix="1" ${ok?'':'disabled'}>Combine</button>`}</section></div></div>`;
@@ -86,7 +86,7 @@ function labCopy(k){if(!((profile.res[k]||0)>0))return;if(state.credits<LAB_COPY
 const four=()=>{const a=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a.slice(0,4);};
 function labMix(){const{a,b}=LAB,A=seedOf(a),B=seedOf(b);if(!A||!B||LAB.res||A.n<(a===b?2:1)||B.n<1)return;const ia=four(),ib=four(),k=seedKey(A.type,ia.map(i=>A.dna[i]).join('')+ib.map(i=>B.dna[i]).join(''));
   seedAdd(a,-1);seedAdd(b,-1);seedAdd(k,1);dnaNoUndo();saveProfile();hotSig='';renderHot();LAB.res={a,b,ia,ib,k};LAB.a=LAB.b=null;LAB.till=WU.uTime.value+1.8;for(let i=0;i<8;i++)sample('pop-large-bubble',{at:.12+i*.09,rate:1+i*.1,g:.26});sample('shimmer-short-soft',{at:.85,g:.7});labRender();}
-addEventListener('keydown',e=>{const el=$('labPan');if(el&&!el.hidden&&(e.code==='Escape'||e.code==='KeyE')){e.preventDefault();e.stopImmediatePropagation();labClose();}},true);
+addEventListener('keydown',e=>{const el=$('labPan');if(el&&!el.hidden&&(e.code==='Escape'||e.code==='KeyE'||e.code==='Use')){e.preventDefault();e.stopImmediatePropagation();labClose();}},true);
 /* a seed in Little's hand: its paper packet */
 {const f0=lhMake;lhMake=function(k){const s=seedOf(k);if(!s)return f0(k);const g=new THREE.Group(),add=(geo,c,x,y,z)=>{const o=new THREE.Mesh(geo,toonMat(c));o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
   add(new THREE.BoxGeometry(.12,.15,.022),'#fff3d6',0,.05,0);add(new THREE.BoxGeometry(.124,.045,.026),SEED_T[s.type][1],0,.108,0);const d=add(new THREE.SphereGeometry(.026,12,8),SEED_T[s.type][1],0,.035,.012);d.scale.set(.8,1.25,.4);lhInk(g);g.scale.setScalar(1.5);return g;};}

@@ -32,7 +32,7 @@
 <label class="chk"><input id="sShake" type="checkbox"> Camera shake <span class="mnote">when you're hit, land hard or take off</span></label>
 <label class="chk"><input id="sLamp" type="checkbox"> Lamps switch themselves on and off <span class="mnote">off while it's light around them</span></label>
 <label class="chk"><input id="sHex" type="checkbox"> Show a hexagon grid on the ground in building mode <span class="mnote">(G)</span></label>
-<label class="chk"><input id="sLot" type="checkbox"> Raised view on lots, like The Sims (third person)</label>
+<label class="chk"><input id="sLot" type="checkbox"> Raised view on lots (third person)</label>
 <label class="chk"><input id="sOrb" type="checkbox"> Show the orbit of every planet as a line in the sky</label>
 </div>
 <div id="menuGfx" class="mset" hidden><label>Graphics quality <select id="sGfx"><option value="low">Low: no shadows, fastest</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra: sharpest shadows, most lamps</option></select></label>
@@ -71,15 +71,16 @@
     <dt>Wall run</dt><dd>Jump next to a wall while holding <kbd>W</kbd> to run along it · <kbd>Space</kbd> kicks off the wall</dd>
     <dt>Middle click</dt><dd>Drop a map pin where you're looking (click a pin to remove it)</dd>
     <dt><kbd>C</kbd></dt><dd>Dive under water</dd>
-    <dt>Click · <kbd>E</kbd></dt><dd>Pick up, chop, harvest, open doors, catch fish, talk to the alien</dd>
-    <dt>Right-click</dt><dd>Finger gun: shoot a water blob where you aim (hold to keep shooting) · right-click the rocket to open its storage</dd>
+    <dt>Right-click</dt><dd>Interact: pick up, harvest, open doors, get in the rocket, catch fish, talk to the alien</dd>
+    <dt>Left-click</dt><dd>Use what's in your hand. With an empty hotbar slot: finger gun, shoots a water blob where you aim (hold to keep shooting) · with an empty hand, click the rocket to open its storage</dd>
+    <dt><kbd>E</kbd></dt><dd>Crafting</dd>
     <dt><kbd>I</kbd></dt><dd>Inventory and crafting</dd>
     <dt><kbd>K</kbd></dt><dd>Skill tree: spend the points you earn by levelling up on Factory, Mining, Magic and Cartoon builds</dd>
     <dt><kbd>M</kbd></dt><dd>Big map</dd>
     <dt><kbd>Tab</kbd></dt><dd>Map pins</dd>
     <dt><kbd>P</kbd></dt><dd>First or third person</dd>
     <dt><kbd>1</kbd>–<kbd>6</kbd> · wheel</dt><dd>Pick a hotbar slot: the tool in it goes in your hand. Drag things from the inventory (I) onto the hotbar to arrange it · right-click a slot to empty it</dd>
-    <dt><kbd>T</kbd></dt><dd>Pocket telescope: look at your friend's planet (it takes no space in your inventory). T, E or Esc to put it away</dd>
+    <dt><kbd>T</kbd></dt><dd>Pocket telescope: look at your friend's planet (it takes no space in your inventory). T, right click or Esc to put it away</dd>
     <dt><kbd>Y</kbd></dt><dd>Emote: your eyes spring out of your head (the camera swings round so you can see it)</dd>
     <dt><kbd>B</kbd></dt><dd>Switch between walking and the planet editor</dd>
     <dt><kbd>Esc</kbd></dt><dd>This menu</dd>
@@ -109,7 +110,7 @@
 </section></div>
 <div id="toast" role="status"></div>
 <div id="hotbar" aria-label="Hotbar"></div><div id="hotbarName"></div>
-<div id="fpbar" class="panel"><span>WASD walk · Space jump · C dive · Shift run · click to pick up, chop or open doors · 1–6 or wheel hotbar · T telescope · Y emote · F friends · I inventory · M map · Tab pins · P view · Esc menu</span><button id="bFriends">👥 Friends</button><button id="bInv2">Inventory</button><button id="bEdit" style="color:var(--gr)">Planet editor (B)</button></div>
+<div id="fpbar" class="panel"><span>WASD walk · Space jump · C dive · Shift run · right click to pick up, open doors and get in · left click to use what you hold · E crafting · 1–6 or wheel hotbar · T telescope · Y emote · F friends · I inventory · M map · Tab pins · P view · Esc menu</span><button id="bFriends">👥 Friends</button><button id="bInv2">Inventory</button><button id="bEdit" style="color:var(--gr)">Planet editor (B)</button></div>
 <span id="credits" aria-label="Coins">₵ 4,000</span><section id="pins" class="panel" hidden aria-label="Menu"><header><h2>Menu</h2><button id="pinsX">Close</button></header><div id="pinTabs" role="tablist"><button role="tab" data-p="map" aria-selected="true">📍 Map</button><button role="tab" data-p="char" aria-selected="false">🎨 Character</button><button role="tab" data-p="prof" aria-selected="false">👤 Profile</button><button role="tab" data-p="ach" aria-selected="false">🏆 Achievements</button></div><div id="pinExtra"></div><div id="pinMain"><div class="pinTop"><button id="pFriends">👥 Friends <kbd>F</kbd></button><button id="pEdit">🛠 Planet editor <kbd>B</kbd></button></div><h3 class="pinH">Map pins</h3><div id="pinsList"></div><button id="pinHere" style="margin-top:8px">📍 Pin where I am</button></div></section><section id="rinv" class="panel" hidden aria-label="Storage"><header><h2>📦 Storage</h2><button id="rinvX">Close</button></header><p class="rnote">Left-click a stack to pick it all up · right-click to pick up one more each time · click the other side to put it down.</p><div class="stCols"><div><h3>Storage</h3><div id="rinvList" class="stGrid" data-w="S"></div></div><div><h3>Your bag</h3><div id="rinvBag" class="stGrid" data-w="B"></div></div></div></section><div id="fillPanel" class="panel" hidden role="dialog" aria-label="Connector"></div><div id="cross"></div><div id="quest" role="status"></div><div id="minimap" aria-hidden="true"><div id="mmPins"></div><div id="mmArrow"></div><span id="mmKey">M</span></div><div id="pinHud" aria-hidden="true"></div><div id="bpTip"></div><div id="aBub" aria-hidden="true"></div>
 <div id="title" hidden><div class="tiLogo" role="img" aria-label="Little Orbit">
  <div class="tiLittle" aria-hidden="true"><span>l</span><span>i</span><span>t</span><span>t</span><span>l</span><span>e</span></div>
@@ -155,7 +156,7 @@
 <section id="friends" class="panel" hidden aria-label="Friends"><header><h2>👥 Friends</h2><button id="frX">Close</button></header><div id="frBody"></div></section>
 <div id="scopeV" hidden><div class="ring"></div><div class="cap" id="scopeCap"></div></div>
 <div id="flyV" hidden><div class="port"></div><div class="cap" id="flyCap"></div></div><div id="fade"></div><div id="dlg" hidden role="dialog" aria-live="polite"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgHint"></div></div>
-<section id="rcock" class="panel" hidden aria-label="Inside your rocket"><header><h2>🚀 Cockpit</h2><button id="rcOut">Climb out (E)</button></header><div id="rcBody"></div></section>
+<section id="rcock" class="panel" hidden aria-label="Inside your rocket"><header><h2>🚀 Cockpit</h2><button id="rcOut">Climb out</button></header><div id="rcBody"></div></section>
 <section id="rocket" class="panel" hidden aria-label="Your rocket"><header><h2>Your rocket</h2><button id="rkInv">🚀 Storage</button><button id="rkX">Close</button></header><div id="rkBody"></div></section>
 <div id="pop" class="panel" hidden role="dialog" aria-label="Object options"><b id="popT"></b><div id="popC" aria-label="Colours"></div>
   <div class="pb" id="popB"></div></div>

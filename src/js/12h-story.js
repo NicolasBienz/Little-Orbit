@@ -4,7 +4,7 @@
       (profile.alienAnswer: 'luck' or 'promise') for the story later.
    2. The first time you launch for your new home, Provisional Home blows up behind you. The flight stops, you watch it through
       the porthole: it trembles and glows, bursts in a flash and a shockwave, and its pieces swing round what's left of the core.
-      Press E to carry on to your new planet. Afterwards (profile.homeBoom) Provisional Home's save is kept, but in the sky
+      Right click to carry on to your new planet. Afterwards (profile.homeBoom) Provisional Home's save is kept, but in the sky
       there's only its debris, still circling the glowing core. You can fly over to look at it, and the alien helper is out
       there, drifting round with the pieces. */
 
@@ -43,7 +43,7 @@ function alsAnswer(a){if(!ALS||ALS.phase!=='ask')return;profile.alienAnswer=a;de
   setTimeout(()=>{if(!dlg){twStop();$('dlg').hidden=true;}},3200);try{tone(330,300,.1,'triangle',.06);}catch(e){}
   ALS.phase='react';ALS.t=0;setTimeout(()=>{alsBubble(a==='luck'?'😢':'🥹❤️');try{a==='luck'?tone(520,300,.4,'triangle',.06):[660,880,990].forEach((f,i)=>tone(f,f,.12,'sine',.05,i*.1));}catch(e){}},900);
   try{lockPointer();}catch(e){}}
-addEventListener('keydown',e=>{if(ALS&&ALS.phase==='ask'&&twBusy()&&(e.code==='KeyE'||e.code==='Space'||e.code==='Enter')){e.preventDefault();e.stopImmediatePropagation();twFinish();return;}
+addEventListener('keydown',e=>{if(ALS&&ALS.phase==='ask'&&twBusy()&&(e.code==='Use'||e.code==='Space'||e.code==='Enter')){e.preventDefault();e.stopImmediatePropagation();twFinish();return;}
   if(ALS&&ALS.phase==='ask'&&!twBusy()&&(e.code==='Digit1'||e.code==='Digit2')){e.preventDefault();e.stopImmediatePropagation();alsAnswer(e.code==='Digit1'?'luck':'promise');}},true);
 
 /* ===== 2. Provisional Home blows up ===== */
@@ -71,7 +71,7 @@ function boomStep(F,dt){const B=F.boom;B.t+=dt;const t=B.t,Rp=R;
     if(B.glow){B.glow.material.opacity=Math.max(0,.75-tb*1.5);}
     B.core.scale.setScalar(Rp*(.28+.03*Math.sin(t*6)));B.core.material.color.setHSL(.07,1,.5+.1*Math.sin(t*3));
     boomBits(dt,Rp);
-    if(tb>4.5&&!B.canGo){B.canGo=1;$('flyCap').innerHTML='Provisional Home is gone… <b>Press E to continue your journey</b>';}}
+    if(tb>4.5&&!B.canGo){B.canGo=1;$('flyCap').innerHTML='Provisional Home is gone… <b>Right click to continue your journey</b>';}}
   return!B.go;}
 function boomBurst(Rp,B){profile.homeBoom=1;saveProfile();
   try{noise(2.6,90,.4,.9,'lowpass');noise(.5,2400,1,.4,'highpass');tone(80,30,2.2,'sine',.6);}catch(e){}
@@ -102,7 +102,7 @@ function boomBits(dt,Rp){const G=Rp*Rp*Rp*.55;
     p.addScaledVector(b.v,dt);if(p.length()<Rp*.32)p.setLength(Rp*.32);b.m.rotateOnAxis(_bx.copy(b.w).normalize(),b.w.length()*dt);}}
 const _bx=new V3();
 /* E: carry on to the new planet */
-addEventListener('keydown',e=>{if(e.code==='KeyE'&&flight&&flight.boom&&flight.boom.canGo&&!flight.boom.go){e.preventDefault();e.stopImmediatePropagation();flight.boom.go=1;flight.boomEnd={t:0,from:camera.position.clone()};
+addEventListener('keydown',e=>{if(e.code==='Use'&&flight&&flight.boom&&flight.boom.canGo&&!flight.boom.go){e.preventDefault();e.stopImmediatePropagation();flight.boom.go=1;flight.boomEnd={t:0,from:camera.position.clone()};
   $('flyCap').textContent=`Flying to ${worldName('nhome')}…`;try{tone(70,140,2.4,'sawtooth',.06);noise(2,180,.6,.4,'lowpass');}catch(err){}}},true);
 /* once you've arrived, the debris and the hidden planet are cleaned up (the new world is drawn in their place) */
 function boomCleanup(){for(const o of BOOM.hidden)o.visible=true;BOOM.hidden=[];for(const c of BOOM.g.children.slice()){BOOM.g.remove(c);if(c.geometry&&c.geometry.dispose&&!(c.geometry.parameters&&c.geometry.type==='IcosahedronGeometry'&&false))c.geometry.dispose();}BOOM.bits=[];}
@@ -199,7 +199,7 @@ function debrisCam(F,dt){
     F.t=Math.min(1,F.t+dt/F.dur);const k=flightK(F.t,F.L);
     const p=F.path.getPointAt(k);
     domeCam(F,dt,p,k);
-    if(F.t>=1){domeEnd(F);F.rk.visible=false;F.phase='hold';F.ht=0;$('flyCap').innerHTML='The remains of Provisional Home · '+(profile.alienSaved?'':rescueCan()?'the alien is still out there… ':(profile.level||0)<3?'the alien is still out there! A level 3 rocket, with room for two, could bring him back · ':'')+'<b>Press E to fly back</b>';}}
+    if(F.t>=1){domeEnd(F);F.rk.visible=false;F.phase='hold';F.ht=0;$('flyCap').innerHTML='The remains of Provisional Home · '+(profile.alienSaved?'':rescueCan()?'the alien is still out there… ':(profile.level||0)<3?'the alien is still out there! A level 3 rocket, with room for two, could bring him back · ':'')+'<b>Right click to fly back</b>';}}
   else if(F.phase==='hold'){F.ht+=dt;const rel=F.view.clone().sub(F.C).applyAxisAngle(F.C.clone().normalize(),Math.sin(F.ht*.08)*.6),wide=F.C.clone().add(rel);
     /* after a look at the whole field, the view drifts in to the alien helper, tumbling along with the pieces, the glowing core behind it */
     let k=Math.min(1,Math.max(0,(F.ht-3)/4));k=k*k*(3-2*k);const A=DEB.alien.o.getWorldPosition(new V3()),out=A.clone().sub(F.C).normalize(),near=A.clone().addScaledVector(out,3.4).addScaledVector(F.up0,1);
@@ -211,4 +211,4 @@ function debrisLand(F){domeEnd(F);if(F.rk)scene.remove(F.rk);flight=null;flightH
   let d=fp?fp.p.clone():new V3(0,1,0);if(F.wreck&&state.items[F.wreck]){rkparkMine(state);const rec=state.items[F.wreck];addObj('items',F.wreck,rec);d=new V3(...rec.p).normalize();}
   const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();if(fp){fp.p.copy(sp);fp.y=null;fp.vy=0;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
   setTimeout(()=>{$('fade').style.opacity=0;},200);try{lockPointer();}catch(e){}toast(F.rescued?'🎉 You brought the alien home! He\'s moved in on New Home, ready to help you build again':`Back on ${worldName(here())}`,true);}
-addEventListener('keydown',e=>{if(e.code==='KeyE'&&flight&&flight.debris&&flight.phase==='hold'){e.preventDefault();e.stopImmediatePropagation();flight.phase='back';flight.bt=0;$('fade').style.opacity=1;$('flyCap').textContent='Heading back…';}},true);
+addEventListener('keydown',e=>{if(e.code==='Use'&&flight&&flight.debris&&flight.phase==='hold'){e.preventDefault();e.stopImmediatePropagation();flight.phase='back';flight.bt=0;$('fade').style.opacity=1;$('flyCap').textContent='Heading back…';}},true);

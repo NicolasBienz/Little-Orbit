@@ -26,7 +26,7 @@ function jbDraw(rec,c){const x=c.cv.getContext('2d'),W=512,H=256,sel=rec.song|0,
     if(on&&pl){const b=x.createLinearGradient(X+196,0,X+230,0);for(let k=0;k<4;k++){const h=6+10*Math.abs(Math.sin(ph*6+k*1.7));x.fillStyle='#c2185b';x.fillRect(X+200+k*7,Y+30-h,5,h);}}});
   /* now playing / press E */x.textAlign='center';x.font='600 15px Fredoka,system-ui';
   if(pl){x.fillStyle='#7af0ff';x.shadowColor='#19f0ff';x.shadowBlur=8;x.fillText(`▶  NOW PLAYING · ${JB_SONGS[sel].t.toUpperCase()}`,W/2,H-16);x.shadowBlur=0;}
-  else{x.fillStyle='#d6c9ef';x.fillText('Press E to pick the next song and play it',W/2,H-16);}
+  else{x.fillStyle='#d6c9ef';x.fillText('Right click to pick the next song and play it',W/2,H-16);}
   c.t.needsUpdate=true;}
 /* the model: a real jukebox is about 1.55 m tall; its texture with glowing tubes, its screen our canvas, an ink outline */
 var JB_MAT=null;

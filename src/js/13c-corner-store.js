@@ -207,7 +207,7 @@ const ADS=[
   (x,t,W,H)=>{/* lots for sale */const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#ff8a1a');g.addColorStop(1,'#ffd84a');x.fillStyle=g;x.fillRect(0,0,W,H);
     x.fillStyle='#1a0f2e';for(let i=0;i<16;i++){const bw=30+(i*17)%30,bh=60+(i*53)%150;x.fillRect(i*42,H-bh,bw,bh);}x.fillStyle='#ffd84a';for(let i=0;i<60;i++)x.fillRect((i*37)%W,H-20-(i*61)%140,4,6);
     x.textAlign='center';x.fillStyle='#1a0f2e';x.font='900 72px system-ui';x.fillText(Math.sin(t*4)>0?'LOTS FOR SALE':'BUILD YOUR STORE',W/2,110);
-    x.font='800 28px system-ui';x.fillText('walk up to a FOR SALE sign · press E',W/2,160);x.font='900 34px ui-monospace,monospace';x.fillText('FROM ₵'+fmt(LOT_PRICE(2,2)),W/2,210);},
+    x.font='800 28px system-ui';x.fillText('walk up to a FOR SALE sign · right click',W/2,160);x.font='900 34px ui-monospace,monospace';x.fillText('FROM ₵'+fmt(LOT_PRICE(2,2)),W/2,210);},
   (x,t,W,H)=>{/* Zorp's Parts: a robot arm and a winking alien */x.fillStyle='#0e1636';x.fillRect(0,0,W,H);x.strokeStyle='rgba(25,240,255,.18)';x.lineWidth=1;for(let i=0;i<W;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,H);x.stroke();}for(let i=0;i<H;i+=32){x.beginPath();x.moveTo(0,i);x.lineTo(W,i);x.stroke();}
     const a1=Math.sin(t*1.5)*.6-.6,a2=Math.sin(t*2.1)*.8+.6;x.save();x.translate(470,320);x.strokeStyle='#ffd84a';x.lineWidth=18;x.lineCap='round';x.beginPath();x.moveTo(0,0);const p1=[Math.cos(a1-1.2)*120,Math.sin(a1-1.2)*120];x.lineTo(...p1);x.lineTo(p1[0]+Math.cos(a1+a2-1.2)*100,p1[1]+Math.sin(a1+a2-1.2)*100);x.stroke();
     x.fillStyle='#19f0ff';x.beginPath();x.arc(0,0,16,0,7);x.arc(...p1,12,0,7);x.fill();x.restore();
@@ -477,7 +477,7 @@ const CITY_ITEMS=[
     const key=`${rec?.w||3}x${rec?.hh||3}x${rec?.price||0}`;let sm=SALE_M.get(key);if(!sm){
     const c=cityCv(256,160,(x,w,h)=>{x.fillStyle='rgba(6,20,26,.92)';x.fillRect(0,0,w,h);x.strokeStyle='#3cff9a';x.lineWidth=6;x.strokeRect(5,5,w-10,h-10);
       x.fillStyle='#3cff9a';x.font='900 36px system-ui';x.textAlign='center';x.fillText('FOR SALE',w/2,50);x.fillStyle='#fff';x.font='800 26px system-ui';
-      x.fillText(`${rec?.w||3} × ${rec?.hh||3} lot · ₵${fmt(rec?.price||0)}`,w/2,92);x.fillStyle='#ffd84a';x.font='700 20px system-ui';x.fillText('press E to buy',w/2,130);});
+      x.fillText(`${rec?.w||3} × ${rec?.hh||3} lot · ₵${fmt(rec?.price||0)}`,w/2,92);x.fillStyle='#ffd84a';x.font='700 20px system-ui';x.fillText('right click to buy',w/2,130);});
     /* readable from both sides (a double-sided plane would show it mirrored from behind); one picture per size, shared */sm=new THREE.MeshBasicMaterial({map:cityTex(c),toneMapped:false,transparent:true,opacity:.95});SALE_M.set(key,sm);}
     for(const r of[0,Math.PI]){const p=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1),sm);p.position.set(0,1.75,r?-.045:.005);p.rotation.y=r;g.add(p);}
     const k=new THREE.Mesh(BOX,CITY_INK);k.scale.set(1.66,1.06,.03);k.position.set(0,1.75,-.02);g.add(k);return cityMerge(g);}},
@@ -637,7 +637,7 @@ function storeCheck(){if(!storeHere()||storeBypass){storeLen=undoStack.length;re
       if(kind==='doors'||kind==='windows'){if(lotOfKey(k)!==mine)bad=true;}else if(!okRec(a,k,kind)||!okRec(b,k,kind))bad=true;if(bad)break;}if(bad)break;}
   if(!bad)return true;
   const visit=state.visit;Object.assign(state,prev,{visit});undoStack.pop();storeLen=undoStack.length;rebuild();
-  toast(mine?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and press E');return false;}
+  toast(mine?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and right click');return false;}
 /* walking up to a FOR SALE sign and pressing E */
 function storeSignNear(){if(!storeHere()||!fp)return false;let best=null,bd=3.2;
   for(const[k,it]of Object.entries(state.items)){if(it.type!=='csale')continue;const d=new V3(...it.p).distanceTo(fp.p)*R;if(d<bd){bd=d;best=[k,it];}}
@@ -768,13 +768,13 @@ function storeShops(st){if(!st||st.shopsV===1)return st;let i=0,keep=R;R=(st.siz
   st.shopsV=1;return st;}
 /* the counter you're standing at, if any */
 function mshopNear(){if(!storeHere()||!fp)return null;let best=null,bd=3.4;for(const[k,it]of Object.entries(state.items)){if(it.type!=='cshop')continue;const d=new V3(...it.p).distanceTo(fp.p)*R;if(d<bd){bd=d;best=[k,it];}}return best;}
-setInterval(()=>{try{const n=mshopNear();if(n&&MSHOPS[n[1].shop]&&mshopNear.last!==n[0]){mshopNear.last=n[0];toast(`${MSHOPS[n[1].shop].i} ${MSHOPS[n[1].shop].n} · press E to shop`);}if(!n)mshopNear.last=null;}catch(e){}},500);
+setInterval(()=>{try{const n=mshopNear();if(n&&MSHOPS[n[1].shop]&&mshopNear.last!==n[0]){mshopNear.last=n[0];toast(`${MSHOPS[n[1].shop].i} ${MSHOPS[n[1].shop].n} · right click to shop`);}if(!n)mshopNear.last=null;}catch(e){}},500);
 /* ---- the shop window ---- */
 var MSH={si:0};
 function mshopEl(){let el=$('mshop');if(el)return el;el=document.createElement('section');el.id='mshop';el.hidden=true;el.setAttribute('role','dialog');
   el.innerHTML='<div class="mshBox"><header><span id="mshT"></span><span id="mshW"></span><button id="mshX">Close</button></header><p id="mshG"></p><div id="mshL"></div><p class="mshNote">Materials go into your bag. Things go into your storage on this planet: place them on your lot here from the build menu.</p></div>';
   document.body.appendChild(el);$('mshX').onclick=mshopClose;el.addEventListener('pointerdown',e=>{if(e.target===el)mshopClose();});
-  el.addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyE'){e.stopPropagation();e.preventDefault();mshopClose();}});
+  el.addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyE'||e.code==='Use'){e.stopPropagation();e.preventDefault();mshopClose();}});
   $('mshL').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const[kind,k,n]=b.dataset.buy.split(':');mshopBuy(kind,k,+n);});return el;}
 function mshopOpen(si){MSH.si=si;const el=mshopEl();el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}mshopRender();try{sfx('alien');}catch(e){}el.tabIndex=-1;el.focus();}
 function mshopClose(){const el=$('mshop');if(!el||el.hidden)return;el.hidden=true;if(fp&&!LOTCAM.on)try{lockPointer();}catch(e){}canvas.focus();}

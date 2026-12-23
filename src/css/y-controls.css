@@ -1,0 +1,11 @@
+/* the right mouse button, where a key would stand */
+kbd.rc{display:inline-block!important;width:1.5em!important;min-width:0!important;height:1.7em!important;padding:0!important;border:0!important;box-shadow:none!important;vertical-align:-.45em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 34'%3E%3Cpath d='M15 2.5c6.5 0 10.5 4.500 10.500 10.500v8c0 6-4 10.500-10.500 10.500S4.500 27 4.500 21v-8C4.500 7 8.500 2.500 15 2.500z' fill='%23fffaf0' stroke='%2314112b' stroke-width='3'/%3E%3Cpath d='M15 2.500c6.500 0 10.500 4.500 10.500 10.500v2H15z' fill='%23ffb81f' stroke='%2314112b' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M4.500 15h11' stroke='%2314112b' stroke-width='3'/%3E%3C/svg%3E") center/contain no-repeat!important;color:transparent!important}
+/* E: only the crafting menu */
+body.craftonly #inv #invBag,body.craftonly #inv .ivYou,body.craftonly #inv #invMap{display:none!important}
+body.craftonly .ivBuffs{display:none!important}
+body.craftonly #inv{align-items:stretch;bottom:auto;top:50%;transform:translateY(-50%)!important;transition:none!important;gap:16px}
+body.craftonly .ivSide{width:min(420px,44vw);height:min(560px,72vh)}
+body.craftonly #invItem{aspect-ratio:auto;flex:1;min-height:0}body.craftonly #ivBack{display:none}
+body.craftonly #invX{display:none}
+body.craftonly #hotbar{bottom:calc(30px + 6px)}
+@media(max-width:820px){body.craftonly .ivSide{display:flex;flex-direction:column;width:46vw}}

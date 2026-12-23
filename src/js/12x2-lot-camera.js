@@ -9,7 +9,7 @@ function lotStorey(){try{const F=fpLotUp();if(!F)return lvl;const L=lotAt(F,fp.p
 function lotCamEnter(){LOTCAM.on=true;LOTCAM.dir=fp.f.clone();/* the view keeps its heading across the switch, both ways, so the key you're holding goes on meaning the same way */LOTCAM.saved={cutaway,showAll,viewMode,lvl};
   if(document.pointerLockElement)try{document.exitPointerLock();}catch(e){}
   cutaway=true;viewMode='up';showAll=false;lvl=lotStorey();rebuild();document.body.classList.add('lotcam');
-  if(!LOTCAM.seen&&!profile.lotCamSeen){LOTCAM.seen=true;profile.lotCamSeen=1;saveProfile();toast('On a lot the camera rises, like in The Sims: hold the right mouse button to turn it, wheel to zoom, WASD to walk · L turns this view off',true);}}
+  if(!LOTCAM.seen&&!profile.lotCamSeen){LOTCAM.seen=true;profile.lotCamSeen=1;saveProfile();toast('On a lot the camera rises: hold the right mouse button to turn it, wheel to zoom, WASD to walk · L turns this view off',true);}}
 function lotCamLeave(relock=true){if(!LOTCAM.on)return;LOTCAM.on=false;if(fp&&!fp.inRocket&&!fp.sit&&!fp.hs&&!flight)fp.f.copy(lotCamFwd(fp.up||fp.p));const S=LOTCAM.saved||{};cutaway=false;showAll=true;viewMode=S.viewMode||viewMode;lvl=S.lvl??lvl;LOTCAM.drag=null;
   document.body.classList.remove('lotcam');rebuild();if(relock&&fp&&!fp.inRocket)try{lockPointer();}catch(e){}}
 /* every frame, before walking: switch on or off, follow your storey.
@@ -34,8 +34,8 @@ function lotCam(U,eye,dt){if(!(LOTCAM.k>0)||!fp)return;const k=LOTCAM.k,e=k*k*(3
   const p0=camera.position.clone(),q0=camera.quaternion.clone();camera.position.copy(cp);camera.up.copy(U);camera.lookAt(LOTCAM.tgt);const q1=camera.quaternion.clone();
   camera.position.lerpVectors(p0,cp,e);camera.quaternion.copy(q0).slerp(q1,e);}
 /* the pointer on a lot: right drag turns, left click walks there */
-function lotCamDown(e){LOTCAM.mx=e.clientX;LOTCAM.my=e.clientY;if(e.button===2){LOTCAM.drag={x:e.clientX,y:e.clientY};return;}
-  if(e.button===0)fpInteract('click');}/* the left button uses what's under the pointer, as everywhere; it never walks you there (the user's rule: only WASD walk) */
+function lotCamDown(e){LOTCAM.mx=e.clientX;LOTCAM.my=e.clientY;if(e.button===2){LOTCAM.drag={x:e.clientX,y:e.clientY};RCL.at={x:e.clientX,y:e.clientY,t:performance.now()};return;}
+  if(e.button===0)leftUse();}/* the left button uses what's under the pointer, as everywhere; it never walks you there (the user's rule: only WASD walk) */
 addEventListener('mousemove',e=>{LOTCAM.mx=e.clientX;LOTCAM.my=e.clientY;const D=LOTCAM.drag;if(!D||!LOTCAM.on||!fp)return;const dx=e.clientX-D.x,dy=e.clientY-D.y;D.x=e.clientX;D.y=e.clientY;
   const U=fp.up||fp.p;LOTCAM.dir=lotCamFwd(U).applyAxisAngle(U,-dx*.006);LOTCAM.pitch=Math.max(.3,Math.min(1.35,LOTCAM.pitch+dy*.004));});
 addEventListener('mouseup',e=>{if(e.button===2)LOTCAM.drag=null;});

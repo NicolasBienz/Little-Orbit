@@ -97,7 +97,7 @@ function drillBoxOpen(k){if(drillBoxTaken()){toast('The crate is empty · you al
   const had=(profile.res.drill||0)>0,R_=profile.res;profile.drillBox=1;if(had){R_.iron=(R_.iron||0)+4;R_.copper=(R_.copper||0)+2;}else R_.drill=1;
   saveProfile();try{renderInv();renderHot();if(!had)hotUse('drill');}catch(e){}
   removeObj('items',k);addObj('items',k,state.items[k]);try{sample('foley-wood-slide',{rate:.9,g:.6});sample('mechanical-latch-heavy',{at:.12,rate:.8,g:.7});drillPutt(.35,5);}catch(e){}
-  toast(had?'Another drill, but yours is still good · you take it apart for 4 iron ore and 2 copper ore':'You found the Drill! · aim at a mineral vein and press E to drill out ore, gold and crystals',true);try{xpGain(20);}catch(e){}}
+  toast(had?'Another drill, but yours is still good · you take it apart for 4 iron ore and 2 copper ore':'You found the Drill! · aim at a mineral vein and right click to drill out ore, gold and crystals',true);try{xpGain(20);}catch(e){}}
 /* ---- drilling a vein (harvest in 10 calls drillStart) ---- */
 const DRILL_T=2.1;
 function drillStart(x){if(DRILL.on)return true;
