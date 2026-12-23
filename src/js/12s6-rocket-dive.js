@@ -31,7 +31,7 @@ function dvPuff(p,n_=6){try{for(let i=0;i<n_;i++){const n=p.clone().normalize(),
 function dvCam(D,dt,cp,look,k=3.5){D.cp=D.cp?D.cp.lerp(cp,Math.min(1,dt*k)):cp.clone();D.lk=D.lk?D.lk.lerp(look,Math.min(1,dt*k*1.4)):look.clone();camera.position.copy(D.cp);camera.up.copy(D.wet?D.up:D.U)/* afloat the rocket lies on its side */;camera.lookAt(D.lk);}
 function dvEnd(D){sqzSet(0);SQZ.uSqG.value=SQZ.uSqX.value=0;SQZ.uSqA.value.set(0,0,0);cabinDeep(D.mdl,false);hingeTo(D.mdl,0);D.mdl.rotation.z=D.rz;document.body.classList.remove('diving','wetout');const T=TOON.av;if(T&&T.U){T.dvOn=0;T.U.uWl.value=0;T.U.uUb.value.set(0,0,0);}}
 /* ---- in ---- */
-function diveUpdate(dt){const D=fp.dive;if(D.out)return climbOutUpdate(dt);dt*=D.fast?1.8:1;const t=(D.t+=dt),T=TOON.av,S=LITTLE.S,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;
+function diveUpdate(dt){const D=fp.dive;if(D.out)return climbOutUpdate(dt);dt*=D.fast?1.8:1;const t=(D.t+=dt),T=TOON.av||hsAv(),S=LITTLE.S,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;
   if(!D.init){dvInit(D,T);
     /* where he stands to open it (a little to the knob's side, clear of the swinging pane), and how far back he goes for his run */
     const at=(n,s,free)=>{const p=D.W.clone().addScaledVector(D.N,n).addScaledVector(D.side,s),d=p.clone().normalize();if(waterDist(d)<.2)return null;const g=dvGround(p);try{if(free&&fpBlocked(d,g.length()-R)>.05)return null;}catch(e){}return g;};
@@ -60,10 +60,10 @@ function diveUpdate(dt){const D=fp.dive;if(D.out)return climbOutUpdate(dt);dt*=D
         if(fl>.5)once('g'+Math.floor(u*7),()=>{PSND.squelch(0,.8+Math.random()*.6);PSND.rub(.04);});if(dr>.4)once('sigh',()=>PSND.grunt(0,95));if(w1>.5)once('w1',()=>PSND.stretch(0));if(p1>.5)once('p1',()=>PSND.thunk(0));if(w2>.5)once('w2',()=>PSND.stretch(0));if(p2>.5)once('p2',()=>PSND.thunk(0));}
       else{/* plop */const k=(t-H)/.30,e=k*k;d=-.56-.75*e;D.rl=0;dv={kick:-.42*(1-k)+.25*k,flut:.5*Math.sin(k*20)*(1-k),spread:0,sy:1.10+.18*Math.sin(Math.PI*k),an:.3};bulge=.45*(1-k);rock=.03*(1-k);once('pop',()=>PSND.suck(0));}}
     dv.ab=0;dv.pi=2.4;dv.el=.4;dv.pit=0;dv.ub=[0,0,0];sq=1;dvPut(dvX(qD,D.rl||0,new V3(0,1,0)),.8,D.W.clone().addScaledVector(D.N,d*S));if(t>I){avatar.visible=false;fp.dive=null;dvEnd(D);if(D.then)D.then();else enterRocketNow();return;}}
-  sqzSet(sq,D.W,D.N,D.U);SQZ.uSqG.value=bulge*sq;SQZ.uSqX.value=0;SQZ.uSqA.value.set(...wave);dvRock(D,rock);if(dv)st.dv=dv;toonAnim(T,dt,st);
+  sqzSet(sq,D.W,D.N,D.U);SQZ.uSqG.value=bulge*sq;SQZ.uSqX.value=0;SQZ.uSqA.value.set(...wave);dvRock(D,rock);if(dv)st.dv=dv;toonAnim(T,dt,st);if(T&&(D.arm!==T.armK||D.av!==T)){D.arm=T.armK;D.av=T;sqzPatch(T);}/* armour is put on by the first toonAnim; a new look makes a new figure */sqzHead(T);
   const near=dvS(E-.1,G,t);dvCam(D,dt,D.W.clone().addScaledVector(D.N,2.75-1.05*near).addScaledVector(D.side,2.4-.75*near).addScaledVector(D.U,.65-.15*near),D.W.clone().addScaledVector(D.N,.95-.55*near).addScaledVector(D.U,-.30+.22*near));}
 /* ---- out ---- */
-function climbOutUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av,S=LITTLE.S,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;if(!D.init){dvInit(D,T);hingeTo(D.mdl,0);}
+function climbOutUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av||hsAv(),S=LITTLE.S,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;if(!D.init){dvInit(D,T);hingeTo(D.mdl,0);}
   const fwd=D.N.clone().addScaledVector(D.up,-D.N.dot(D.up)).normalize(),qO=dvQ(D.N,D.U.clone().negate()),qS=dvQ(D.up,fwd),A=.38,B=A+.24,C=B+.72,E=C+.30,F=E+1.20,G=F+.70,H=G+.38,I=H+.55;
   let st={speed:0,air:false,vy:0,swim:false},dv={},sq=1,ax=0,bulge=.12,rock=0,wave=[0,0,0];
   if(t<F){let d,rl=0;const j=.0;
@@ -85,7 +85,7 @@ function climbOutUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av,S=LITTLE.S,onc
   else if(t<H){/* lands: folds right down, springs back, arms out for balance */const u=t-G,b=Math.exp(-u*7)*Math.cos(u*17),lo=Math.exp(-u*8);sq=0;dvPut(qS,0,D.S);dv={sy:1-.36*b,ub:[.35*lo,0,.12*Math.sin(u*14)*lo],ab:1.15*lo+.05,pi:.55*lo,el:.25+.5*lo,kick:0,flut:0,spread:.05*lo,pit:.3*lo};once('land',()=>{OUTSND.boing(0);dvPuff(D.S,8);});}
   else if(t<I){/* turns back to the rocket (its window swings shut), so the camera can slip in behind his head */const k=(t-H)/.55,e=dvE(k);sq=0;once('shut',()=>{hingeTo(D.mdl,0);PSND.latch(.25);});dvPut(dvX(qS,Math.PI*e,new V3(0,1,0)),0,D.S);st.speed=1.1*Math.sin(Math.PI*k);dv=null;}
   else{fp.dive=null;dvEnd(D);fp.f.copy(fwd).negate();lockPointer();if(fp.tpAfter!=null){fp.tp=fp.tpAfter;fp.tpAfter=null;}camBlendFrom(camera.position,camera.quaternion,1.1,D.S.clone().addScaledVector(D.up,1.1).addScaledVector(fp.f,6),true);return;}
-  sqzSet(sq,D.W,D.N,D.U);SQZ.uSqG.value=bulge*sq;SQZ.uSqX.value=ax;SQZ.uSqA.value.set(...wave);dvRock(D,rock);if(dv)st.dv=dv;toonAnim(T,dt,st);
+  sqzSet(sq,D.W,D.N,D.U);SQZ.uSqG.value=bulge*sq;SQZ.uSqX.value=ax;SQZ.uSqA.value.set(...wave);dvRock(D,rock);if(dv)st.dv=dv;toonAnim(T,dt,st);if(T&&(D.arm!==T.armK||D.av!==T)){D.arm=T.armK;D.av=T;sqzPatch(T);}/* armour is put on by the first toonAnim; a new look makes a new figure */sqzHead(T);
   const fe=dvS(F,F+.7,t);let cp=D.W.clone().addScaledVector(D.N,2.0+1.9*fe).addScaledVector(D.side,1.6+1.25*fe).addScaledVector(D.U,.35+.45*fe),look=D.W.clone().addScaledVector(D.N,.5).addScaledVector(D.U,-.05).lerp(D.S.clone().addScaledVector(D.up,.9),fe);
   if(D.wet){const sd=new V3().crossVectors(D.up,fwd);cp.copy(D.W).addScaledVector(fwd,2.0+1.5*fe).addScaledVector(sd,1.9+.9*fe).addScaledVector(D.up,.9+.4*fe);}
   if(D.wet&&t>G){const e=dvS(G+.5,G+2.2,t);cp.lerp(D.S.clone().addScaledVector(D.up,2.1).addScaledVector(fwd,-3.2),e);look.lerp(D.S.clone().addScaledVector(D.up,.35).addScaledVector(fwd,1),e);}

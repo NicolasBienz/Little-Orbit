@@ -21,7 +21,7 @@ function enterRocketNow(){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R
   rkInside={mdl,p:fp.p.clone(),y:fp.y,o:R0.o,tp0:!!fp.tp,out:false};fp.inRocket=1;/* you always climb in looking through your own eyes; P still gives the outside view */fp.tp=false;camera.fov=64;camera.updateProjectionMatrix();
   /* the cockpit (07b) is drawn on its own over the finished picture: the rocket itself is hidden while you're in it */
   R0.o.traverse(m=>{if(m.isMesh||m.isLine){m.userData.hidIn=m.visible;m.visible=false;}});
-  document.body.classList.add('inrocket');lockPointer();mountCabin(mdl);mountScreen(mdl);mountEngine(mdl);renderCock();riArrive();if(!profile.ckSeen||profile.ckSeen<3){profile.ckSeen=(profile.ckSeen||0)+1;toast('Walk around with WASD · right click sits down, climbs and opens things · click a world on the screen to fly, right click it for all of them · Esc climbs out',true);}
+  document.body.classList.add('inrocket');lockPointer();mountCabin(mdl);mountScreen(mdl);mountEngine(mdl);renderCock();riArrive();if(!profile.ckSeen||profile.ckSeen<3){profile.ckSeen=(profile.ckSeen||0)+1;toast('Walk around with WASD · right click sits down, climbs and opens things · click a world on the screen to fly, right click it for all of them · click the window to climb out',true);}
   try{PSND.creak(0);PSND.thunk(.1);}catch(e){}}
 function exitRocket(){if(!rkInside||landHeld())return;$('rhint').hidden=true;ENG.aim=false;unmountScreen();unmountEngine();unmountCabin();rkInside.o.traverse(m=>{if(m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});
   const mdl=rkInside.mdl;fp.p.copy(rkInside.p);fp.y=rkInside.y;fp.vy=0;fp.inRocket=0;fp.tp=rkInside.tp0;/* back to the view you had before climbing in */rkInside=null;camera.near=.1;camera.fov=50;camera.updateProjectionMatrix();document.body.classList.remove('inrocket');canvas.style.cursor='';$('rcock').hidden=true;canvas.focus();
@@ -59,6 +59,7 @@ function realGlass(root){const old=root.getObjectByName('GlassCracked');const hu
   P.add(g);}
 /* ---------- getting in: a running dive, head first through the hole in the porthole... and stuck, legs kicking, then *plop* ---------- */
 function enterRocket(opt={}){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R0.o.getObjectByName('Hull')?.parent;if(!mdl)return toast('The rocket is still loading');
+  if(fp.dive&&!opt.then)return;/* already on his way in or out */
   if(!TOON.tpl||fp.dive)return opt.then?opt.then():enterRocketNow();
   if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);
   mdl.updateMatrixWorld(true);const W=mdl.localToWorld(GLASS_C.clone()),N=mdl.localToWorld(GLASS_C.clone().add(new V3(0,0,1))).sub(W).normalize(),U=mdl.localToWorld(new V3(0,1,0)).sub(mdl.localToWorld(new V3())).normalize();
@@ -254,6 +255,8 @@ function upgradeRocket(){const L=profile.level,c=upCost(L+1),r=profile.res;if(L>
   if(L===0){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){const p=new V3(...w[1].p),s=nearestShore(p,1.6);if(s){w[1].p=s.toArray();const f=p.clone().sub(s);f.addScaledVector(s,-f.dot(s));if(f.lengthSq()>1e-8)w[1].f=f.normalize().toArray();/* already ashore: it keeps facing the way it did */delete w[1].float;w[1].land=1;removeObj('items',w[0]);addObj('items',w[0],w[1]);save();}}
     toast('Rocket pushed ashore · level 1',true);}
   else toast(`Rocket level ${L+1} · new planets up to ${maxPlanet()} m · choose a story world to unlock on the rocket screen`+(L+1===3?' · two decks now, room for a passenger · fly to the wreck of your old home to rescue the alien':'')+(L+1===4?' · neon city unlocked':''),true);renderRocket();}
-$('rkX').onclick=()=>{$('rocket').hidden=true;canvas.focus();};
+$('rkX').onclick=()=>{$('rocket').hidden=true;canvas.focus();riLock();};
+/* a panel opened inside the rocket is closed: the mouse looks round the cabin again */
+function riLock(){if(fp&&fp.inRocket&&!flight&&!mousePanel())try{lockPointer();}catch(e){}}
 $('rkBody').addEventListener('click',e=>{if(e.target.closest('[data-r="up"]'))upgradeRocket();});
 /* what a harvest gives: crops give credits and food, wild trees and boulders give wood and stone */
