@@ -1,0 +1,28 @@
+/* every choice of the smart splitter, the splitters, the merger's turns and its side that goes first, the counter, a full container, a lift: what comes out where */
+(()=>{const out=[];let ok=0,no=0;const is=(n,a,f)=>{const g=typeof f==='function'?f(a):JSON.stringify(a)===JSON.stringify(f);g?ok++:no++;out.push((g?'ok   ':'WRONG ')+n+' '+JSON.stringify(a)+(g||typeof f==='function'?'':' (should be '+JSON.stringify(f)+')'));};
+const S=n=>(n+.5)/3,put=(t,x,y,r=0,o)=>PUT(t,S(x),S(y),r,o),run=(t,m,...p)=>{const[x,y]=p[0];return put(t,x,y,0,{path:{m,P:p.map(q=>[q[0]-x,q[1]-y,q[2]||0])}});};
+/* things fed by hand into a belt; what each way out swallowed */
+const feed=(mk,list,n=900,every=6)=>{CLR_();const K=mk();DONE();const got={},l0=facTake;facTake=(M,t,does,f)=>{const r=l0(M,t,does,f);if(r&&does){const w=Object.keys(K).find(k=>K[k]===M.k)||'?';got[w]=got[w]||{};got[w][t]=(got[w][t]||0)+1;}return r;};
+  try{const l=FAC.nodes.get(K.in).lanes[0];let i=0;for(let s=0;s<n;s++){if(s%every===0&&i<list.length&&facRoom(l)){facPut(l,list[i],0);i++;}RAN_(1);const l2=FAC.nodes.get(K.in).lanes[0];if(l2!==l){return feed2(K,list,i,got,n-s,every);}}return got;}finally{facTake=l0;}};
+const feed2=(K,list,i,got,n,every)=>{for(let s=0;s<n;s++){const l=FAC.nodes.get(K.in).lanes[0];if(s%every===0&&i<list.length&&facRoom(l)){facPut(l,list[i],0);i++;}RAN_(1);}return got;};
+const split=(type,o,stop={})=>()=>{const K={in:run('fbelt3','r',[14,4],[14,9])};put(type,14,10,0,o);if(stop.L!==2)run('fbelt','r',[15,10],[18,10]);if(stop.A!==2)run('fbelt','r',[14,11],[14,14]);if(stop.R!==2)run('fbelt','r',[13,10],[10,10]);if(!stop.L)K.L=put('fstore',19,10);if(!stop.A)K.A=put('fstore',14,15);if(!stop.R)K.R=put('fstore',9,10);return K;};
+const rep=(o)=>Object.entries(o).flatMap(([t,n])=>Array(n).fill(t)),mix=L=>L.map((v,i)=>[v,(i*7919)%101]).sort((a,b)=>a[1]-b[1]).map(v=>v[0]);
+is('3 ways, shared out',feed(split('fsplit3',{}),rep({wood:30})),{L:{wood:10},A:{wood:10},R:{wood:10}});
+is('2 ways left + right',feed(split('fsplit2',{},{A:2}),rep({wood:30})),{L:{wood:15},R:{wood:15}});
+is('2 ways left + ahead',feed(split('fsplit2',{wy:'a'},{R:2}),rep({wood:30})),{L:{wood:15},A:{wood:15}});
+is('3 ways, one with nothing there',feed(split('fsplit3',{},{R:2}),rep({wood:30})),g=>g.L.wood+g.A.wood===30&&Math.abs(g.L.wood-15)<2);
+is('smart: wood | iron | rest',feed(split('fsmart',{fl:['wood','iron','rest']}),mix(rep({wood:12,iron:9,stone:7,food:5}))),g=>g.L.wood===12&&g.A.iron===9&&g.R.stone===7&&g.R.food===5&&Object.keys(g.L).length+Object.keys(g.A).length===2);
+is('smart: wood | anything | nothing',feed(split('fsmart',{fl:['wood','any','none']}),mix(rep({wood:12,stone:10}))),g=>!g.R&&g.A.stone===10&&!g.L.stone&&g.L.wood+(g.A.wood||0)===12);
+is('smart: nothing | rest | nothing',feed(split('fsmart',{fl:['none','rest','none']}),rep({wood:12})),{A:{wood:12}});
+is('smart: over is dry while the other runs',feed(split('fsmart',{fl:['any','over','none']}),rep({wood:20}),1200,12),{L:{wood:20}});
+is('smart: over takes it when the other is blocked',feed(split('fsmart',{fl:['any','over','none']},{L:1}),rep({wood:30})),g=>g.A&&g.A.wood>10);
+is('smart: wood is blocked, nothing else may take it',feed(split('fsmart',{fl:['wood','none','none']},{L:1}),rep({wood:30})),g=>!g.A&&!g.R);
+is('smart: wood | wood | rest shared',feed(split('fsmart',{fl:['wood','wood','rest']}),rep({wood:20})),{L:{wood:10},A:{wood:10}});
+is('smart: rest with nothing else',feed(split('fsmart',{fl:['rest','over','none']}),rep({wood:20}),1200,12),{L:{wood:20}});
+/* merger */const merge=(pr,secs=60)=>{CLR_();Object.assign(profile.res,{wood:500,stone:500,iron:500});put('floader',14,4,0,{res:'wood'});run('fbelt3','r',[14,5],[14,9]);put('floader',18,10,0,{res:'stone'});run('fbelt3','r',[17,10],[15,10]);put('floader',10,10,0,{res:'iron'});run('fbelt3','r',[11,10],[13,10]);put('fmerge',14,10,0,pr==null?{}:{pr});run('fbelt','r',[14,11],[14,14]);put('fmeter',14,15);run('fbelt','r',[14,16],[14,17]);const k=put('fstore',14,18);DONE();RAN_(200);const got={},l0=facTake;facTake=(M,t,does,f)=>{const r=l0(M,t,does,f);if(r&&does)got[t]=(got[t]||0)+1;return r;};try{RAN_(secs*20);}finally{facTake=l0;}got.rate=[...FAC.nodes.values()].find(N=>N.kind==='meter').R.rate;return got;};
+is('merger in turn',merge(),g=>Math.max(g.wood,g.stone,g.iron)-Math.min(g.wood,g.stone,g.iron)<=2);
+is('merger behind first',merge(0),g=>g.wood>8*((g.stone||0)+(g.iron||0)));is('merger right first',merge(1),g=>g.stone>8*((g.wood||0)+(g.iron||0)));is('merger left first',merge(2),g=>g.iron>8*((g.wood||0)+(g.stone||0)));
+is('three express belts into a normal one fill it',merge().rate,v=>v>200);
+for(const[t,b]of Object.entries(BELT_T)){CLR_();const q=put('fbuffer',14,2);run(t,'r',[14,4],[14,14]);put('fmeter',14,15);run(t,'r',[14,16],[14,17]);put('fsell',14,18);DONE();const Q=FAC.nodes.get(q).R;for(let i=0;i<9;i++){while(Q.q.length<200)Q.q.push('wood');RAN_(100);}is(b.n+' '+Math.round(b.v/FAC_GAP*60)+' a minute',[...FAC.nodes.values()].find(N=>N.kind==='meter').R.rate,v=>Math.abs(v-b.v/FAC_GAP*60)/(b.v/FAC_GAP*60)<.08);}
+/* container: fills up, stops, hands on in the order it came */CLR_();profile.res.wood=2000;put('floader',14,3,0,{res:'wood'});run('fbelt3','r',[14,4],[14,8]);const bk=put('fbuffer',14,10);DONE();RAN_(1500);let B=FAC.nodes.get(bk);is('container full',B.R.q.length,200);is('belt before it stands still, full',FAC.lanes.find(l=>l.N.belt).items.length,v=>v>=13);const before=LED_();run('fbelt3','r',[14,12],[14,16]);put('fstore',14,17);DONE();RAN_(200);B=FAC.nodes.get(bk);is('opened: it runs on',B.R.q.length,v=>v>50&&v<200);is('nothing lost',SAME_(before,LED_()),true);
+out.push(ok+' right, '+no+' wrong');return out.join('\n')})()

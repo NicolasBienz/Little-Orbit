@@ -5,7 +5,7 @@
    Machines: loader (from your bag, or what a belt brings it), sell, store (into your bag), buf (Container: keeps 200, hands on), fab, comb, drill. A belt that starts at a machine's side is fed by it.
    Cargo is saved in profile.facCargo[world][item key] (never in the item: undo can't copy it); when a piece goes, what was on it goes back to your bag.
    A ramp and a lift go up or down by themselves, whichever way they're fed (rec.dn); a lift has rec.rh (metres it climbs) and rec.td (the side it opens on at the other end, quarter turns). */
-Object.assign(FAC,{rt:new Map(),fall:[],eat:[],lanes:[],world:null,re:0,ports:[]});
+Object.assign(FAC,{rt:new Map(),carry:new Map(),sold:0,fall:[],eat:[],lanes:[],world:null,re:0,ports:[]});
 const FAC_GAPL=.36;/* room between things in a lift */
 const facBeltish=k=>k==='line'||k==='s'||k==='l'||k==='r'||k==='u'||k==='d',facHubs={s2:1,s3:1,smart:1,merge:1,meter:1};
 const SMART_F=[['any','Anything'],['rest','What nothing else takes'],['over','Only when the others are full'],['none','Nothing']];
@@ -105,18 +105,23 @@ function facMake(k,rec,kind){const f=footRect(rec),R0=FAC.rt.get(k),R=R0||{items
   else{N.mach=1;N.top=facTall(rec);if(kind==='comb'){const m=[1,3].map(q=>FAC_D[(N.r+q)%4]),cx=N.c[0]*T,cy=N.c[1]*T;N.mouth=m.map(d=>[cx+d[0]*(N.rect[2]-N.rect[0])/2,cy+d[1]*(N.rect[3]-N.rect[1])/2]);}}
   R.N=N;return N;}
 /* carry over what was on it (after building, undo, or from the save) */
-function facCargoIn(N,C){for(const[i,t,d]of C.i||[]){const l=N.lanes[i];if(l&&d<=l.L+.01&&FAC_GOODS[t])l.items.push({t,d});else facBack(t,1);}for(const l of N.lanes)l.items.sort((a,b)=>b.d-a.d);N.R.inv={...(C.v||{})};N.R.q=[...(C.q||[])];N.R.out=C.o||0;N.R.made=C.m;}
-function facCargoOut(N){const c={i:[]};for(const l of N.lanes)for(const x of l.items)c.i.push([l.i,x.t,Math.round(x.d*100)/100]);if(!c.i.length)delete c.i;const R=N.R;if(Object.values(R.inv||{}).some(v=>v))c.v=R.inv;if(R.q&&R.q.length)c.q=R.q;if(R.out){c.o=R.out;c.m=R.made;}return Object.keys(c).length?c:null;}
+function facCargoIn(N,C){for(const[i,t,d]of C.i||[]){const l=N.lanes[i];if(l&&d<=l.L+.01&&FAC_GOODS[t])l.items.push({t,d});else facBack(t,1);}
+  for(const l of N.lanes){l.items.sort((a,b)=>b.d-a.d);/* two on one spot: the one behind makes room */for(let i=1;i<l.items.length;i++)l.items[i].d=Math.min(l.items[i].d,l.items[i-1].d-l.gap*.5);while(l.items.length&&l.items[l.items.length-1].d<0)facBack(l.items.pop().t,1);}
+  const R=N.R;R.inv={...(C.v||{})};R.q=[...(C.q||[])];R.out=C.o||0;R.made=C.m;if(C.b&&facMakes(N.kind)){R.doing=C.b[0];R.busy=C.b[1];}else{R.doing=null;R.busy=0;if(C.b)facBackAll({b:C.b});}
+  /* what it has no use for any more (it makes something else now) goes back to your bag */if(facMakes(N.kind)){const need=facRec(N.kind,N.rec).need;for(const t in R.inv)if(!need[t]){facBack(t,R.inv[t]);delete R.inv[t];}}}
+/* the recipe a maker is busy with (its choice may have been changed since) */
+const facDoing=N=>N.R.doing?(N.kind==='comb'?COMB_BY:FAC_REC_BY)[N.R.doing]:null;
+function facCargoOut(N){const c={i:[]};for(const l of N.lanes)for(const x of l.items)c.i.push([l.i,x.t,Math.round(x.d*100)/100]);if(!c.i.length)delete c.i;const R=N.R;if(Object.values(R.inv||{}).some(v=>v))c.v=R.inv;if(R.q&&R.q.length)c.q=R.q;if(R.out){c.o=R.out;c.m=R.made;}if(R.busy>0&&facMakes(N.kind))c.b=[(facDoing(N)||facRec(N.kind,N.rec)).id,Math.max(.01,Math.round(R.busy*100)/100),N.kind];return Object.keys(c).length?c:null;}
 function facBack(t,n){if(!t||!n||!FAC_GOODS[t]||!profile)return;profile.res[t]=Math.min(STACK_MAX,(profile.res[t]||0)+n);FAC.dirtyProf=1;}
-function facBackAll(C){if(!C)return;for(const[,t]of C.i||[])facBack(t,1);for(const[t,n]of Object.entries(C.v||{}))facBack(t,n);for(const t of C.q||[])facBack(t,1);if(C.o)facBack(C.m,C.o);}
+function facBackAll(C){if(!C)return;for(const[,t]of C.i||[])facBack(t,1);for(const[t,n]of Object.entries(C.v||{}))facBack(t,n);for(const t of C.q||[])facBack(t,1);if(C.o)facBack(C.m,C.o);if(C.b){const q=(C.b[2]==='comb'?COMB_BY:FAC_REC_BY)[C.b[0]];for(const[t,n]of Object.entries(q?.need||{}))facBack(t,n);}}
 function facSave(){if(FAC.world==null||!profile)return;const A=profile.facCargo||(profile.facCargo={}),D={};for(const f of FAC.fall)facBack(f.t,1);FAC.fall.length=0;for(const N of FAC.nodes.values()){N.R.pend={};const c=facCargoOut(N);if(c)D[N.k]=c;}if(Object.keys(D).length)A[FAC.world]=D;else delete A[FAC.world];}
 function facIndex(){if(!state||!state.items||!profile)return;const w=here();let from=null;
   if(FAC.prof&&FAC.prof!==profile){/* another save was put in: what's on the belts comes from there */FAC.nodes.clear();FAC.rt.clear();FAC.fall.length=0;FAC.world=null;}FAC.prof=profile;
   if(FAC.world!==w){/* another world: its own cargo comes out, the old one's is put away */if(FAC.world!=null&&FAC.nodes.size)facSave();FAC.nodes.clear();FAC.rt.clear();FAC.world=w;from=(profile.facCargo||{})[w]||{};}
   const old=FAC.nodes,had=new Map();if(!from)for(const N of old.values())had.set(N.k,facCargoOut(N));FAC.nodes=new Map();FAC.lanes=[];const lots=new Map();
   for(const[k,rec]of Object.entries(state.items)){const d=ITEM_BY[rec.type];if(!d||rec.bp||!rec.lot||rec.y||!LF.get(rec.lot))continue;const kind=d.fac||(d.id==='mdrill'||d.id==='mexcav'?'drill':null);if(!kind)continue;
-    const N=facMake(k,rec,kind);FAC.nodes.set(k,N);N.R.inv={};N.R.q=[];N.R.out=0;const C=from?from[k]:had.get(k);if(C)facCargoIn(N,C);had.delete(k);if(from)delete from[k];if(!lots.has(rec.lot))lots.set(rec.lot,[]);lots.get(rec.lot).push(N);}
-  for(const C of had.values())facBackAll(C);if(from)for(const k in from)facBackAll(from[k]);for(const k of[...FAC.rt.keys()])if(!FAC.nodes.has(k))FAC.rt.delete(k);
+    const N=facMake(k,rec,kind);FAC.nodes.set(k,N);N.R.inv={};N.R.q=[];N.R.out=0;N.R.busy=0;N.R.doing=null;const C=from?from[k]:had.get(k)||FAC.carry.get(k);if(C)facCargoIn(N,C);had.delete(k);FAC.carry.delete(k);if(from)delete from[k];if(!lots.has(rec.lot))lots.set(rec.lot,[]);lots.get(rec.lot).push(N);}
+  for(const C of had.values())facBackAll(C);for(const C of FAC.carry.values())facBackAll(C);FAC.carry.clear();if(from)for(const k in from)facBackAll(from[k]);for(const k of[...FAC.rt.keys()])if(!FAC.nodes.has(k))FAC.rt.delete(k);
   for(const f of FAC.fall){f.N=f.N&&FAC.nodes.get(f.N.k);if(f.l){const n=FAC.nodes.get(f.l.N.k);f.l=n&&n.lanes[f.l.i];}}
   /* ramps and lifts turn to the way they're fed */for(let pass=0;pass<4;pass++){let ch=false;for(const Ns of lots.values())for(const N of Ns){if(N.kind!=='u'&&N.kind!=='lift')continue;const I=N.ins[0],O=N.outs[0];if(!I||!O)continue;
       const meets=(p,q,rev)=>Math.hypot(p.x-q.x,p.y-q.y)<.24&&Math.abs(p.h-q.h)<.2,score=(p,want)=>{let s=0;for(const M of Ns){if(M===N)continue;for(const q of M.outs)if(meets(p,q)){const f=M.kind!=='u'&&M.kind!=='lift';s+=want==='in'?(f?2:1):-(f?2:1);}for(const q of M.ins)if(meets(p,q)){const f=M.kind!=='u'&&M.kind!=='lift';s+=want==='out'?(f?2:1):-(f?2:1);}}return s;};
@@ -132,6 +137,8 @@ function facIndex(){if(!state||!state.items||!profile)return;const w=here();let 
       }}
     for(const N of Ns)for(const p of N.ins){p.lot=lot;if(p.from){p.on=1;continue;}/* fed by the machine it starts at */const X=p.x-p.dx*.15,Y=p.y-p.dy*.15;for(const M of mach){const r=M.rect;if(X>r[0]-.04&&X<r[2]+.04&&Y>r[1]-.04&&Y<r[3]+.04&&Math.abs(p.h-FAC_Y-M.b)<.3&&(facMakes(M.kind)||M.kind==='loader'||M.kind==='buf'||M.kind==='drill')){M.outB.push(p.l);p.on=1;p.src=M;if(M.kind==='drill')FAC.fed.add(M.k);break;}}}
     for(const N of Ns)for(const p of[...N.ins,...N.outs])FAC.ports.push(p);}
+  /* a splitter, merger or counter runs as fast as the belts at it, so it never holds an express belt up */for(const N of FAC.nodes.values()){if(!N.hub)continue;const I=N.ins.map(p=>p.from&&!p.from.N.hub?p.from.v:0),O=N.outs.map(p=>p.l.to&&p.l.to.lane&&!p.l.to.lane.N.hub?p.l.to.lane.v:0),m=Math.max(...I,...O)||1.7;N.inL.forEach((l,i)=>l.v=N.kind==='meter'?m:I[i]||m);N.outL.forEach((l,i)=>l.v=O[i]||m);}
+  /* rings */facRings();
   /* downstream first, so a full line moves as one */const seen=new Set(),out=[];const go=l=>{const st=[[l,0]];while(st.length){const q=st[st.length-1];if(q[1]===0){if(seen.has(q[0])){st.pop();continue;}seen.add(q[0]);q[1]=1;const n=q[0].to&&q[0].to.lane?[q[0].to.lane]:q[0].N.hub&&q[0].N.outL.length&&q[0].N.inL.includes(q[0])?q[0].N.outL:[];for(const m of n)if(!seen.has(m))st.push([m,0]);}else{out.push(q[0]);st.pop();}}};for(const l of FAC.lanes)go(l);FAC.lanes=out;
   /* runs whose legs or wall frames changed are drawn again */for(const N of FAC.nodes.values()){if(!N.belt&&!N.lift)continue;const o=objs.items.get(N.k);if(!o||!o.userData.build||o.userData.csig==null)continue;let s='';try{s=beltCtx(N.rec)?.sig||'';}catch(e){}if(s!==o.userData.csig)o.userData.build();}}
 /* does the drill (or excavator) at key send its stone down a belt? autoHarvest then leaves its stone out of your inventory */
@@ -139,6 +146,13 @@ function facFed(k){return!!FAC.fed&&FAC.fed.has(k);}
 
 /* ================= running ================= */
 const facRoom=(l,d=0)=>{const q=l.items[l.items.length-1];return!q||q.d-d>=l.gap-.002;};
+/* a ring of belts that's packed to the last place could never move again: things from outside only get on while there's some air left in it.
+   Every lane of a ring has l.ring = {n: how many it takes, L: its lanes} (rings found as in Tarjan's way, without calling itself) */
+const facNext=l=>l.to&&l.to.lane?[l.to.lane]:l.N.hub&&l.N.outL.length&&l.N.inL.includes(l)?l.N.outL:[];
+function facRings(){const id=new Map(),low=new Map(),on=new Set(),st=[];let n=0;for(const l of FAC.lanes)l.ring=null;for(const r of FAC.lanes){if(id.has(r))continue;const W=[[r,0]];while(W.length){const w=W[W.length-1],l=w[0];if(!w[1]){id.set(l,n);low.set(l,n++);st.push(l);on.add(l);}const X=facNext(l);let deep=false;while(w[1]<X.length){const m=X[w[1]++];if(!id.has(m)){W.push([m,0]);deep=true;break;}if(on.has(m))low.set(l,Math.min(low.get(l),id.get(m)));}if(deep)continue;if(!X.length)w[1]=1;
+      W.pop();if(W.length){const u=W[W.length-1][0];low.set(u,Math.min(low.get(u),low.get(l)));}if(low.get(l)===id.get(l)){const L=[];let m;do{m=st.pop();on.delete(m);L.push(m);}while(m!==l);if(L.length>1||X.includes(l)){let s=0;for(const q of L)s+=q.L/q.gap;const R={n:Math.max(1,Math.floor(s*.94)-2),L};for(const q of L)q.ring=R;}}}}}
+/* may something coming from lane l (or a machine: null) get onto lane m? */
+const facMay=(l,m)=>{const r=m.ring;if(!r||l&&l.ring===r)return true;let n=0;for(const q of r.L)n+=q.items.length;for(const f of FAC.fall)if(f.l&&f.l.ring===r)n++;return n<r.n;};
 /* room beside a belt at s metres: the one ahead has gone by, the one behind can wait */
 const facRoomAt=(l,s)=>l.items.every(q=>q.d>=s?q.d-s>=l.gap*.92:s-q.d>=l.gap*.5);
 /* a place on a lane in the world */
@@ -151,16 +165,16 @@ function facPut(l,t,d){const x={t,d};let i=l.items.length;while(i&&l.items[i-1].
 /* would machine M take one of t? do: it does */
 function facTake(M,t,does,f=1){const R=M.R,p=R.pend[t]||0;let all=0;for(const k in R.pend)all+=R.pend[k];if(does&&!f){/* it was promised a place when it began to fall */R.pend[t]=Math.max(0,p-1);}
   if(facMakes(M.kind)){const n=facRec(M.kind,M.rec).need[t];if(does&&!f){R.inv[t]=(R.inv[t]||0)+1;return true;}if(!n||(R.inv[t]||0)+p>=n*3)return false;if(does)R.inv[t]=(R.inv[t]||0)+1;return true;}
-  if(M.kind==='sell'){if(does){const v=FAC_GOODS[t]?.w||itemWorth(t);state.credits+=v;FAC.gain.set(M.k,(FAC.gain.get(M.k)||0)+v);FAC.dirtySave=1;}return true;}
+  if(M.kind==='sell'){if(does){const v=FAC_GOODS[t]?.w||itemWorth(t);state.credits+=v;FAC.sold+=v;FAC.gain.set(M.k,(FAC.gain.get(M.k)||0)+v);FAC.dirtySave=1;}return true;}
   if(M.kind==='store'||M.kind==='loader'&&!M.outB.length){if(does){facBack(t,1);R.blink=.25;}return true;}
   if(M.kind==='buf'||M.kind==='loader'){if(!f&&does||R.q.length+all<(M.kind==='buf'?FAC_BUF:16)){if(does){R.q.push(t);R.blink=.25;}return true;}return false;}
   return false;}
 /* a smart splitter's choice for t: the ways it may go now, best first */
 function facWays(N,t){const L=N.outL,live=L.map((l,i)=>i).filter(i=>L[i].to),A=live.length?live:L.map((_,i)=>i);if(N.kind!=='smart')return[A];const f=i=>(N.rec.fl||[])[i]||'any',own=A.filter(i=>f(i)===t),any=A.filter(i=>f(i)==='any');const a=own.length?[...own,...any]:[...any,...A.filter(i=>f(i)==='rest')];return[a,A.filter(i=>f(i)==='over')];}
 function facHand(l,x,over){/* x stands at the end of l: true if it went on */const N=l.N;
-  if(N.hub&&N.inL.includes(l)&&N.outL.length){if(N.kind==='merge'){/* in turn, or the chosen side first */const o=N.outL[0];if(!facRoom(o,over))return false;const w=N.inL.filter(q=>q.items[0]&&q.items[0].d>=q.L-.03),pr=N.rec.pr;if(w.length>1){let best;if(pr!=null&&w.includes(N.inL[pr]))best=N.inL[pr];else best=w.reduce((a,b)=>(a.G||0)<=(b.G||0)?a:b);if(best!==l)return false;}l.G=++N.R.rr;(N.R.lit||(N.R.lit=[0,0,0]))[l.i]=.6;facPut(o,x.t,over);return true;}
-    for(const W of facWays(N,x.t)){const n=W.length;for(let k=0;k<n;k++){const i=W[(N.R.rr+k)%n],o=N.outL[i];if(facRoom(o,over)){N.R.rr=(N.R.rr+k+1)%n;facPut(o,x.t,over);(N.R.lit||(N.R.lit=[0,0,0]))[i]=.8;return true;}}}return false;}
-  const to=l.to;if(!to)return false;if(N.kind==='meter')N.cnt=1;
+  if(N.hub&&N.inL.includes(l)&&N.outL.length){if(N.kind==='merge'){/* in turn, or the chosen side first */const o=N.outL[0];if(!facRoom(o,over))return false;if(!facMay(l,o))return false;const w=N.inL.filter(q=>q.items[0]&&q.items[0].d>=q.L-.03&&facMay(q,o)),pr=N.rec.pr;if(w.length>1){let best;if(pr!=null&&w.includes(N.inL[pr]))best=N.inL[pr];else{const G=N.R.G||(N.R.G=[0,0,0]);best=w.reduce((a,b)=>G[a.i]<=G[b.i]?a:b);}if(best!==l)return false;}(N.R.G||(N.R.G=[0,0,0]))[l.i]=++N.R.rr;(N.R.lit||(N.R.lit=[0,0,0]))[l.i]=.6;facPut(o,x.t,over);return true;}
+    for(const W of facWays(N,x.t)){const n=W.length;for(let k=0;k<n;k++){const i=W[(N.R.rr+k)%n],o=N.outL[i];if(facRoom(o,over)&&facMay(l,o)){N.R.rr=(N.R.rr+k+1)%n;facPut(o,x.t,over);(N.R.lit||(N.R.lit=[0,0,0]))[i]=.8;return true;}}}return false;}
+  const to=l.to;if(!to||to.lane&&!facMay(l,to.lane))return false;if(N.kind==='meter')N.cnt=1;
   if(to.fall){if(to.node?!facTake(to.node,x.t,false):!facRoomAt(to.lane,to.at)||FAC.fall.some(f=>f.l===to.lane&&Math.abs(f.at-to.at)<.4))return false;if(to.node)to.node.R.pend[x.t]=(to.node.R.pend[x.t]||0)+1;const e=laneAt(l,l.L,{});FAC.fall.push({t:x.t,N:to.node,l:to.lane,at:to.at,h:to.fall,T:Math.sqrt(2*to.fall/7),a:0,from:N.k,e:[e.x,e.y,e.z],d:[e.tx,e.tz],v:Math.min(1.1,l.v*.6)});return true;}
   if(to.node){if(!facTake(to.node,x.t,true))return false;facEat(l,x.t);return true;}
   if(to.at!=null){if(!facRoomAt(to.lane,to.at))return false;const p=facAt(l,l.L,_fo);facHop(facPut(to.lane,x.t,to.at),to.lane,p,FHOP,.075);return true;}
@@ -171,8 +185,8 @@ function facStep(dt){
       let lim=l.to||l.N.hub&&l.N.outL.length&&l.N.inL.includes(l)?l.L+v:l.L-.10;const n=l.to&&l.to.lane&&l.to.at==null&&l.to.lane.items;if(n&&n.length)lim=Math.min(lim,l.L+n[n.length-1].d-Math.max(l.gap,l.to.lane.gap));
       const d=x.d+v;x.d=Math.max(x.d,Math.min(d,lim));if(x.d>=l.L-1e-6){if(l.N.kind==='meter')l.N.pass=x.t;if(facHand(l,x,Math.min(x.d-l.L,.3))){it.shift();i--;if(l.N.kind==='meter')l.N.R.hist.push(FAC.clock);}else x.d=Math.min(x.d,l.L);}}}
   for(const N of FAC.nodes.values()){const R=N.R;if(R.lit)for(let i=0;i<3;i++)R.lit[i]=Math.max(0,(R.lit[i]||0)-dt);if(R.blink>0)R.blink-=dt;if(N.kind==='meter'){while(R.hist.length&&FAC.clock-R.hist[0]>20)R.hist.shift();const s=Math.min(20,Math.max(4,FAC.clock-(R.t0??(R.t0=FAC.clock))));R.rate=Math.round(R.hist.length*60/s);continue;}if(!N.mach)continue;
-    const give=t=>{const n=N.outB.length;for(let k=0;k<n;k++){const l=N.outB[(R.rr+k)%n];if(facRoom(l)){R.rr=(R.rr+k+1)%n;const x=facPut(l,t,0),a=laneAt(l,0,{}),o=objs.items.get(l.N.k);if(o){_fo.set(a.x-a.tx*.36,a.y-a.ty*.36,a.z-a.tz*.36).applyMatrix4(o.matrixWorld);facHop(x,l,_fo,.36/l.v);}return l;}}return null;};
-    if(facMakes(N.kind)){const rc=facRec(N.kind,N.rec);if(R.busy>0){R.busy-=dt;if(R.busy<=0){R.busy=0;R.out+=rc.n;R.made=rc.id;}}else if((!R.out||R.made===rc.id)&&R.out+rc.n<=FAC_OUT_MAX&&Object.entries(rc.need).every(([k,v])=>(R.inv[k]||0)>=v)){for(const[k,v]of Object.entries(rc.need))R.inv[k]-=v;R.busy=rc.time;}
+    const give=t=>{const n=N.outB.length;for(let k=0;k<n;k++){const l=N.outB[(R.rr+k)%n];if(facRoom(l)&&facMay(null,l)){R.rr=(R.rr+k+1)%n;const q=l.items[l.items.length-1],x=facPut(l,t,q?Math.min(l.v*dt,q.d-l.gap):0),a=laneAt(l,0,{}),o=objs.items.get(l.N.k);if(o){_fo.set(a.x-a.tx*.36,a.y-a.ty*.36,a.z-a.tz*.36).applyMatrix4(o.matrixWorld);facHop(x,l,_fo,.36/l.v);}return l;}}return null;};
+    if(facMakes(N.kind)){const rc=facRec(N.kind,N.rec);if(R.busy>0){R.busy-=dt;if(R.busy<=0){const w=facDoing(N)||rc;R.busy=0;R.doing=null;R.out+=w.n;R.made=w.id;}}else if((!R.out||R.made===rc.id)&&R.out+rc.n<=FAC_OUT_MAX&&Object.entries(rc.need).every(([k,v])=>(R.inv[k]||0)>=v)){for(const[k,v]of Object.entries(rc.need))R.inv[k]-=v;R.busy=rc.time;R.doing=rc.id;}
       R.cool-=dt;if(R.out>0&&R.cool<=0&&give(R.made||rc.id)){R.out--;R.cool=.35;}continue;}
     if(N.kind==='buf'){R.emit-=dt;if(R.q.length&&R.emit<=0&&N.outB.length){if(give(R.q[0]))R.q.shift();R.emit=.02;}continue;}
     if(N.kind==='drill'||N.kind==='loader'){R.emit-=dt;if(R.emit>0||!N.outB.length)continue;
@@ -190,7 +204,12 @@ function facTick(dt){if(!state||!profile)return;FAC.clock+=dt;FAC.idx-=dt;if(FAC
   facDraw(dt);beltRide(dt);beltHum(dt);}
 {const t0=facTick;facTick=function(dt){t0(dt);beltArrows(FAC.clock);};}
 /* the save's copy of what's on the belts, without touching what's falling */
-function facKeep(){if(FAC.world==null)return;const A=profile.facCargo||(profile.facCargo={}),D={};for(const N of FAC.nodes.values()){const c=facCargoOut(N);if(c)D[N.k]=c;}for(const f of FAC.fall)if(f.N){const c=D[f.N.k]||(D[f.N.k]={});if(facMakes(f.N.kind))c.v={...(c.v||{}),[f.t]:((c.v||{})[f.t]||0)+1};else c.q=[...(c.q||[]),f.t];}if(Object.keys(D).length)A[FAC.world]=D;else delete A[FAC.world];}
+function facKeep(){if(FAC.world==null)return;const A=profile.facCargo||(profile.facCargo={}),D={};for(const N of FAC.nodes.values()){const c=facCargoOut(N);if(c)D[N.k]=c;}for(const[k,C]of FAC.carry){const c=D[k]||(D[k]={});c.i=[...(c.i||[]),...(C.i||[])];for(const n of['v','q','o','m','b'])if(C[n]!=null)c[n]=C[n];}for(const f of FAC.fall)if(f.N){const c=D[f.N.k]||(D[f.N.k]={});if(facMakes(f.N.kind))c.v={...(c.v||{}),[f.t]:((c.v||{})[f.t]||0)+1};else c.q=[...(c.q||[]),f.t];}else if(f.l){const c=D[f.l.N.k]||(D[f.l.N.k]={});c.i=[...(c.i||[]),[f.l.i,f.t,Math.round(f.at*100)/100]];}if(Object.keys(D).length)A[FAC.world]=D;else delete A[FAC.world];}
+/* whenever your things are saved, what's on the belts is saved with them: one can never be older than the other */
+{const s0=saveProfile;saveProfile=function(){if(FAC.world!=null&&FAC.prof===profile&&FAC.nodes.size)try{facKeep();}catch(e){}return s0();};addEventListener('pagehide',()=>{if(FAC.nodes.size)try{saveProfile();}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.hidden&&FAC.nodes.size)try{saveProfile();}catch(e){}});}
+/* taking back something you built doesn't take back what the Sell boxes earned meanwhile */
+{const n0=snapState,strip=()=>{if(state)delete state.facSold;};snapState=()=>{strip();if(!FAC.sold)return n0();state.facSold=FAC.sold;const s=n0();delete state.facSold;return s;};
+ const wrap=(f,L)=>function(){const s=L[L.length-1],was=FAC.sold,at=s&&!moving?(JSON.parse(s).facSold||0):null,n=L.length,r=f.apply(this,arguments);if(at!=null&&L.length===n-1&&was!==at)state.credits+=was-at;strip();return r;};undo=wrap(undo,undoStack);redo=wrap(redo,redoStack);}
 {const a0=addObj,r0=removeObj;addObj=function(kind,...a){if(kind==='items'||kind==='walls')FAC.dirty=true;return a0(kind,...a);};removeObj=function(kind,...a){if(kind==='items'||kind==='walls')FAC.dirty=true;return r0(kind,...a);};const b0=rebuild;rebuild=function(...a){FAC.dirty=true;return b0(...a);};}
 
 /* ================= drawing the cargo: one instanced mesh per kind of thing ================= */
