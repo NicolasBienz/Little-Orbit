@@ -5,7 +5,7 @@
    - lamps that are on spread a soft warm light round their room the same way (g), and out through its openings
    - rooms are numbered; a lamp's direct light stays in its own room but for what its doors and windows let through (rows 248..255 of the picture)
    Lamps (LAMP_AUTO) switch themselves on where it's dark and off where it isn't (Settings, `SET.lamp`); E on one switches it by hand until the light there next changes. */
-var ROOM={list:[],cache:new Map(),t:0,dirty:1,ver:0,cur:null,tgt:null,ease:0,sig:'',lampT:0,lamps:new Map(),conn:new Map(),doorSig:''},LAMP_AUTO=new Set(['mlampf','mlampt','mlampa','clight','cspot','lamp','lantern','nlamp']),ROOM_LOSS=.013,ROOM_LOSS_B=.022,ROOM_LAMP=.030;
+var ROOM={list:[],cache:new Map(),t:0,dirty:1,ver:0,cur:null,tgt:null,ease:0,sig:'',lampT:0,lamps:new Map(),conn:new Map(),doorSig:''},LAMP_AUTO=new Set(['mlampf','mlampt','mlampa','clight','cspot','lamp','lantern','nlamp','mirled','mirvan']),ROOM_LOSS=.013,ROOM_LOSS_B=.022,ROOM_LAMP=.030;
 {const c0=commit;commit=function(...a){const r=c0.apply(this,a);ROOM.dirty=1;ROOM.ver++;return r;};const r0=rebuild;rebuild=function(...a){const r=r0.apply(this,a);ROOM.dirty=1;ROOM.ver++;try{lampLook();}catch(e){}return r;};}
 /* the eye gets used to it: a room with a window looks much brighter than its share of the daylight */
 const roomDay=v=>v<=0?0:Math.min(1,1.22*Math.pow(v,.42));
