@@ -422,12 +422,12 @@ const ITEMS=[
  {id:'ntree',name:'Ink tree',cat:'home',th:'noir',price:40,make(){const g=new THREE.Group();ncyl(g,ND,.1,.18,2.2,0,1.1,0,9);
    const br=(x,y,z,rx,rz,l,r)=>{const b=ncyl(g,ND,r*.6,r,l,x,y,z,7);b.rotation.set(rx,0,rz);b.translateY(l/2);return b;};br(0,1.6,0,.2,.7,1,.07);br(0,1.9,0,-.5,-.6,.9,.06);br(0,2.1,0,.6,.1,.8,.05);br(0,1.3,0,-.3,-1,.7,.05);br(0,2.2,0,0,.3,.7,.04);return inkOut(g);}},
  /* farm */
- {id:'wheat',name:'Wheat field',cat:'farm',th:'earth',price:40,grow:40,value:30,crop:'wheat',make:rec=>cropMake('wheat',rec)},
- {id:'sunflower',name:'Sunflowers',cat:'farm',th:'earth',price:50,grow:90,value:75,crop:'sunflowers',make:rec=>cropMake('sunflower',rec)},
- {id:'carrot',name:'Carrot patch',cat:'farm',th:'earth',price:60,grow:60,value:50,crop:'carrots',make:rec=>cropMake('carrot',rec)},
- {id:'corn',name:'Corn rows',cat:'farm',th:'earth',price:90,grow:90,value:80,crop:'corn',make:rec=>cropMake('corn',rec)},
- {id:'pumpkin',name:'Pumpkin patch',cat:'farm',th:'earth',price:140,grow:120,value:140,crop:'pumpkins',make:rec=>cropMake('pumpkin',rec)},
- {id:'apple',name:'Apple tree',cat:'farm',th:'earth',price:300,grow:150,value:120,crop:'apples',make:rec=>cropMake('apple',rec)},
+ {id:'wheat',name:'Wheat field',cat:'farm',th:'earth',price:40,grow:400,value:30,crop:'wheat',make:rec=>cropMake('wheat',rec)},
+ {id:'sunflower',name:'Sunflowers',cat:'farm',th:'earth',price:50,grow:900,value:75,crop:'sunflowers',make:rec=>cropMake('sunflower',rec)},
+ {id:'carrot',name:'Carrot patch',cat:'farm',th:'earth',price:60,grow:600,value:50,crop:'carrots',make:rec=>cropMake('carrot',rec)},
+ {id:'corn',name:'Corn rows',cat:'farm',th:'earth',price:90,grow:900,value:80,crop:'corn',make:rec=>cropMake('corn',rec)},
+ {id:'pumpkin',name:'Pumpkin patch',cat:'farm',th:'earth',price:140,grow:1200,value:140,crop:'pumpkins',make:rec=>cropMake('pumpkin',rec)},
+ {id:'apple',name:'Apple tree',cat:'farm',th:'earth',price:300,grow:1500,value:120,crop:'apples',make:rec=>cropMake('apple',rec)},
  {id:'chicken',name:'Chicken',cat:'farm',th:'earth',price:150,grow:45,value:25,crop:'eggs',make(rec){const g=new THREE.Group(),h=new THREE.Group();g.add(h);
    sp(h,WHITE,0,.32,0,.2,.18,.28);sp(h,WHITE,0,.4,-.25,.08,.12,.06);for(const x of[-.07,.07])bx(h,.02,.16,.02,ORANGE,x,.08,0);
    const hd=new THREE.Group();hd.position.set(0,.5,.2);h.add(hd);sp(hd,WHITE,0,0,0,.1);bx(hd,.03,.07,.09,RED,0,.1,0);const bk=cn(hd,ORANGE,0,-.01,.12,.03,.08);bk.rotation.x=Math.PI/2;
@@ -526,7 +526,7 @@ const ITEMS=[
    if(rec&&rec.float){rk.position.y=-.2;const ph=Math.random()*6;g.userData.anim=t=>{inner.position.y=.05*Math.sin(t*1.4+ph);inner.rotation.z=.05*Math.sin(t*.8+ph);inner.rotation.x=.04*Math.sin(t*1.1+ph);};}
    else if(rec&&rec.land){rk.position.y=.33;}
    else{rk.position.y=-.85;rk.rotation.y=Math.PI;/* window up, clear of the water: he climbs out of it (13jb) */inner.rotation.x=1.3;inner.position.y=-.3;const ph=Math.random()*6;g.userData.anim=t=>{inner.position.y=-.3+.06*Math.sin(t*1.3+ph);inner.rotation.z=.06*Math.sin(t*.9+ph);};}return g;}},
- {id:'pine',name:'Tree',cat:'wild',th:'earth',price:80,plant:1,grow:90,value:3,res:'wood',crop:'wood',make(rec){const g=new THREE.Group(),top=new THREE.Group();g.add(top);
+ {id:'pine',name:'Tree',cat:'wild',th:'earth',price:80,plant:1,grow:900,value:3,res:'wood',crop:'wood',make(rec){const g=new THREE.Group(),top=new THREE.Group();g.add(top);
    const h=Math.abs(Math.sin((rec?.p?.[0]||0)*91.7+(rec?.p?.[2]||0)*37.3)),sc=.85+h*.3;top.rotation.y=h*40;
    useModel('tree',m=>{if(!top.children.length)top.add(m.clone(true));});const st=cy(g,.2,.35,WOOD,0,.17,0);
    g.userData.anim=()=>{const p=growP(rec,90),grown=p>.12;top.visible=grown;st.visible=!grown;if(grown)top.scale.setScalar((.35+.65*p)*sc);};g.userData.anim(0);return g;}},

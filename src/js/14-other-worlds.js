@@ -416,7 +416,7 @@ const dotCSS=(c1,c2)=>`background:radial-gradient(circle at 35% 30%,${c1},${c2})
 /* what a card says about its world: the user writes these later (id: text); the Diary keeps its own (STORY_WORLDS blurb) */
 const WORLD_DESC={};
 /* every world as a card, two to a row: your homes, your friend's planet, then the story worlds (unlocked or not) */
-function worldCard(id,{name,c,blurb,status,cls='',extra='',pre=''}){return`<div class="sw ${cls}" data-w="${id}">${skillBadge(id)}${pre||glbHTML(id,c)}<div class="t"><b>${esc(name)}</b>${blurb?`<p>${esc(blurb)}</p>`:''}${id!=='nhome'&&ORB_R[id]?`<p>${ORB_R[id]*2} m</p>`:''}${status}${extra}</div></div>`;}
+function worldCard(id,{name,c,blurb,status,cls='',extra='',pre=''}){return`<div class="sw ${cls}" data-w="${id}">${skillBadge(id)}${worldHave(id)?`<button class="pinW${pinWorlds().includes(id)?' on':''}" data-pinw="${id}" aria-pressed="${pinWorlds().includes(id)}" aria-label="Pin ${esc(name)} to the rocket's screen" title="${pinWorlds().includes(id)?'Unpin':'Pin to the rocket’s screen'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v7l3 4H5l3-4z"/><path d="M12 14v7"/></svg></button>`:''}${pre||glbHTML(id,c)}<div class="t"><b>${esc(name)}</b>${blurb?`<p>${esc(blurb)}</p>`:''}${id!=='nhome'&&ORB_R[id]?`<p>${ORB_R[id]*2} m</p>`:''}${status}${extra}</div></div>`;}
 function flyStatus(id){const r=worldRow(id);return{ok:r.ok,html:`<div class="st${r.ok?' fly':''}">${esc(r.note)}</div>`};}
 function renderWorldCards(){const left=storyLeft(),cards=[];
   $('storyLeft').textContent=!homeLeft()?'':left?`${left} unlock${left>1?'s':''} available`:(profile.level||0)<1?'repair the rocket first':'';
@@ -454,7 +454,7 @@ function renderBigScreen(){if(bigFriends){renderFriendCards();return;}storyAsk=s
 $('leaveB').onclick=leaveGo;
 $('bigX').onclick=closeBigScreen;
 $('bigWorlds').addEventListener('click',e=>{const b=e.target.closest('button');
-  if(b){if(b.dataset.pick){storyAsk=b.dataset.pick;renderWorldCards();return;}
+  if(b){if(b.dataset.pinw){pinWorld(b.dataset.pinw);return;}if(b.dataset.pick){storyAsk=b.dataset.pick;renderWorldCards();return;}
     if(b.dataset.no){storyAsk=null;renderWorldCards();return;}
     if(b.dataset.ren){renaming=true;renderWorldCards();return;}
     if(b.dataset.rencancel){renaming=false;renderWorldCards();return;}
@@ -477,12 +477,13 @@ function homeBoomCheck(){try{if(profile.homeBoom||flight||!(profile.newHome||pro
 setInterval(homeBoomCheck,2000);
 /* Play always takes you to your own planet: Provisional Home, or your new home once it has blown up (wherever you left the
    rocket, it comes back with you) */
-{let L=profile.homeBoom&&WORLDS.nhome?'nhome':null;
+function homeEnter(k){let L=profile.homeBoom&&WORLDS.nhome?'nhome':null;
   let st=null;if(L)try{st=WORLDS[L].load();}catch(e){st=null;}
   if(st){if(!Object.values(st.items||{}).some(x=>x.type==='wreck')){try{const n=landNear(L,st),d=(L==='store'&&n?n:drySpot(st,n||(L==='nhome'?waterSpot(st,null):null))).normalize();
         st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};}catch(e){}}
-    st.visit=L;homeSlot=active;enterWorld(st,active);if(profile.loc!==L){profile.loc=L;saveProfile();}}
+    st.visit=L;homeSlot=k;enterWorld(st,k);if(profile.loc!==L){profile.loc=L;saveProfile();}}
   else if(profile.loc&&profile.loc!=='home'){profile.loc=null;saveProfile();}}
+homeEnter(active);
 /* a rocket that was left "away" (page closed mid-visit) comes home on its own */
 if(!state.visit){const w=Object.values(state.items||{}).find(x=>x.type==='wreck'&&x.away);if(w){delete w.away;delete w.float;w.land=1;}}
 setTimeout(refreshMini,1500);

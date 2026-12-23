@@ -131,7 +131,7 @@ body.inrocket #hotbar,body.inrocket #fpbar,body.inrocket #cross,body.inrocket #p
 #heldStack{position:fixed;z-index:40;pointer-events:none;font-size:30px;transform:translate(-30%,-30%);filter:drop-shadow(0 2px 4px #000)}#heldStack b{position:absolute;right:-8px;bottom:-6px;font:800 14px system-ui;color:#fff;text-shadow:0 1px 2px #000}#heldStack[hidden]{display:none}
 @media(max-width:700px){.ivGrid{grid-template-columns:1fr}.cuBody{grid-template-columns:1fr}}
 @media(max-width:640px){#invBody{flex-direction:column;align-items:center}}
-#pins{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 24px));max-height:calc(100% - 40px);overflow:auto;padding:14px 16px;z-index:7}
+#pins{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(820px,calc(100% - 24px));/* one size for every page of the Tab menu: the Character page's (the user's wish) */height:min(690px,calc(100% - 40px));box-sizing:border-box;overflow:auto;scrollbar-gutter:stable;padding:14px 16px;z-index:7}
 #pins header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}#pins h2{margin:0;font-size:18px;color:var(--cy)}
 .pinRow{display:grid;grid-template-columns:44px 1fr auto auto;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
 .pinIco{width:40px;height:40px;border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;padding:0}
@@ -184,8 +184,9 @@ body.invopen #minimap{display:none!important}.ivSide .rec{padding:6px 0}.ivSide 
 body.fp #rocket:not([hidden]){display:block!important}body.fp #inv:not([hidden]){display:flex!important}
 #rocket header{display:flex;align-items:baseline;margin-bottom:6px}#rocket h2{margin:0;font-size:20px;color:var(--cy)}
 #rocket header #rkX{margin-left:6px}#rocket header button{margin-left:auto;min-height:36px;padding:4px 12px;border-radius:6px;border:1px solid var(--line)}
-#rkBody p{margin:0 0 10px}#rkBody .go{min-height:46px;padding:8px 16px;border-radius:8px;background:var(--gr);color:#06200a;font-weight:700;width:100%}
-#rkBody .go:disabled{opacity:.4;cursor:default}
+#rkBody .go{width:100%;min-height:84px;padding:12px 18px;border-radius:18px;border:4px solid #14112b;box-shadow:0 6px 0 #14112b;background:#ffc93c;color:#1a1026;font:600 28px Fredoka,sans-serif;cursor:pointer}
+#rkBody .go:not(:disabled):hover{background:#ffd866}#rkBody .go:not(:disabled):active{transform:translateY(4px);box-shadow:0 2px 0 #14112b}#rkBody .go:disabled{background:#4a4570;color:#bdb6de;cursor:default}
+.rkCost{display:flex;justify-content:center;gap:12px;margin:18px 0 4px}.rkCost span{flex:1;max-width:130px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:14px;border:3px solid #14112b;background:#2c2550}.rkCost i{width:44px;height:44px;display:grid;place-items:center}.rkCost i svg,.rkCost i img{width:44px;height:44px}.rkCost b{font:600 18px Fredoka,sans-serif}.rkCost small{font-size:13px;color:#cfc9ee}.rkCost .no b{color:#ff7d86}
 .newf{display:grid;gap:8px;flex:1 1 260px}.newf label{display:flex;gap:10px;align-items:center;font-size:14px}.newf input{flex:1;accent-color:var(--cy)}
 .seg{display:flex;gap:4px}.seg button{min-height:34px;padding:4px 12px;border-radius:6px;border:1px solid var(--line);font-size:14px}.seg button.on{background:rgba(25,240,255,.18);color:#fff}.seg button:disabled{opacity:.35}
 #wname{color:#fff;font-weight:600}
@@ -439,7 +440,7 @@ body.alscene #bpTip,body.alscene #aBub,body.alscene #cross{display:none}
 /* Tab menu pages */
 #pinTabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}#pinTabs button{font:inherit;font-size:14px;padding:5px 12px;border-radius:10px;border:1px solid rgba(127,246,255,.35);background:rgba(255,255,255,.04);color:#cfe;cursor:pointer}
 #pinTabs button[aria-selected="true"]{background:rgba(127,246,255,.18);border-color:#7ff6ff;color:#fff}#pinMain[hidden]{display:none}
-#pins.wide{width:min(820px,calc(100% - 24px))}#pinExtra #charSet,#pinExtra #achList{margin-top:4px}
+#pinExtra #charSet,#pinExtra #achList{margin-top:4px}
 
 #tiQuit{opacity:.85}
 #quitScr{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:#05070b;color:#fff;text-align:center;font-family:system-ui,sans-serif}#quitScr[hidden]{display:none}
@@ -741,6 +742,18 @@ body:not(.fp) #stam,body.inrocket #stam,body.invopen #stam,body.flying #stam{opa
 #dlg.low{bottom:20px;z-index:16}
 #bolJob{position:fixed;left:50%;top:86px;transform:translateX(-50%);z-index:12;background:#fff4d8;color:#2a1608;border:3px solid #2a1608;border-radius:14px;box-shadow:4px 4px 0 #2a1608;padding:7px 16px 9px;text-align:center;font-family:Fredoka,system-ui,sans-serif;pointer-events:none;max-width:min(520px,80vw)}
 #bolJob[hidden]{display:none}#bolJob b{display:block;font-size:15px;color:#a8421a}#bolJob span{font-size:16px}
+
+/* pinning a planet to the rocket's screen */
+#bigScr .sw{position:relative}#bigScr .sw .pinW{position:absolute;right:8px;bottom:8px;width:36px;height:36px;padding:5px;border-radius:50%;border:2.5px solid #14112b;background:#2c3a4c;z-index:3;cursor:pointer;box-shadow:0 2.5px 0 #14112b}
+.pinW svg{width:100%;height:100%;fill:#8fa3b6;stroke:#14112b;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;transform:rotate(30deg)}#bigScr .sw .pinW:hover{background:#3d5068}#bigScr .sw .pinW.on{background:#ffd24a}.pinW.on svg{fill:#ff5a4a}
+.rkcPrev{min-height:0;overflow:hidden}.rkcPrev .rkSide{position:absolute;left:12px;top:12px;z-index:2}
+/* the Companion page of the Tab menu (12q5b) */
+#coBox{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}#coBox[hidden]{display:none}
+#coBox article{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 12px;border-radius:16px;border:3px solid #14112b;background:#2c2550;text-align:center}
+#coBox article.on{background:#3d3478;border-color:#ffc93c}#coBox canvas{width:150px;height:150px}#coBox article.no canvas{filter:brightness(0) opacity(.45)}
+#coBox b{font:600 19px Fredoka,sans-serif}#coBox span{font-size:14px;color:#cfc9ee;min-height:38px}
+#coBox button{font:600 15px Fredoka,sans-serif;padding:9px 18px;border-radius:12px;border:3px solid #14112b;background:#ffc93c;color:#1a1026;cursor:pointer}#coBox .on button{background:#4a4570;color:#fff}#coBox button:disabled{background:#4a4570;color:#aaa3cc;cursor:default}
+.compSh{position:fixed;inset:0;pointer-events:none;z-index:6;border-radius:50%;box-shadow:inset 0 0 120px 40px rgba(110,240,140,.75);opacity:0;animation:compSh .7s ease-out}@keyframes compSh{0%{opacity:1}100%{opacity:0}}
 /* the right mouse button, where a key would stand */
 kbd.rc{display:inline-block!important;width:1.5em!important;min-width:0!important;height:1.7em!important;padding:0!important;border:0!important;box-shadow:none!important;vertical-align:-.45em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 34'%3E%3Cpath d='M15 2.5c6.5 0 10.5 4.500 10.500 10.500v8c0 6-4 10.500-10.500 10.500S4.500 27 4.500 21v-8C4.500 7 8.500 2.500 15 2.500z' fill='%23fffaf0' stroke='%2314112b' stroke-width='3'/%3E%3Cpath d='M15 2.500c6.500 0 10.500 4.500 10.500 10.500v2H15z' fill='%23ffb81f' stroke='%2314112b' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M4.500 15h11' stroke='%2314112b' stroke-width='3'/%3E%3C/svg%3E") center/contain no-repeat!important;color:transparent!important}
 /* E: only the crafting menu */
@@ -752,6 +765,7 @@ body.craftonly #invItem{aspect-ratio:auto;flex:1;min-height:0}body.craftonly #iv
 body.craftonly #invX{display:none}
 body.craftonly #hotbar{bottom:calc(30px + 6px)}
 @media(max-width:820px){body.craftonly .ivSide{display:flex;flex-direction:column;width:46vw}}
+body.craftonly .ivR{gap:0}body.craftonly .ivR>.ivHead{padding:9px 12px;border-radius:10px 10px 0 0}body.craftonly #invItem{border-radius:0 0 10px 10px}
 /* the planet scanner (13z2): a cartoon instrument, cream bezel and red rim like the rocket's own screen */
 #scanScr{position:fixed;inset:0;z-index:31;display:grid;place-items:center;background:rgba(3,8,18,.72);font-family:Fredoka,system-ui,sans-serif;color:#fff}
 #scanScr[hidden]{display:none}
@@ -1220,7 +1234,7 @@ body.cine>:not(#cine):not(#magPg):not(canvas):not(script):not(style):not(#fade):
     <dt>Middle click</dt><dd>Drop a map pin where you're looking (click a pin to remove it)</dd>
     <dt><kbd>C</kbd></dt><dd>Dive under water</dd>
     <dt>Right-click</dt><dd>Interact: pick up, harvest, open doors, get in the rocket, catch fish, talk to the alien</dd>
-    <dt>Left-click</dt><dd>Use what's in your hand. With an empty hotbar slot: finger gun, shoots a water blob where you aim (hold to keep shooting) · with an empty hand, click the rocket to open its storage</dd>
+    <dt>Left-click</dt><dd>Use what's in your hand. With an empty hotbar slot: finger gun, shoots a water blob where you aim (hold to keep shooting)</dd>
     <dt><kbd>E</kbd></dt><dd>Crafting</dd>
     <dt><kbd>I</kbd></dt><dd>Inventory and crafting</dd>
     <dt><kbd>K</kbd></dt><dd>Skill tree: spend the points you earn by levelling up on Factory, Mining, Magic and Cartoon builds</dd>

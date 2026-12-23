@@ -21,7 +21,7 @@ function needSocial(){return .4+.6*Math.min(1,needs().wash/50);}
 function needHurt(big){needAdd('cozy',big?-12:-6);needAdd('wash',big?-9:-5);needPop(['cozy','wash']);}
 function needKill(big){needAdd('cozy',big?-12:-3);needAdd('wash',big?-15:-4);needPop(['cozy','wash']);}
 /* ---- stamina ---- */
-const staMax=()=>buffOn('adrenaline')?100:35+65*needs().rest/100;
+const staMax=()=>(buffOn('adrenaline')?100:35+65*needs().rest/100)*(compWith('marmot')?1.2:1);/* the marmot at your side: 20% more (12q5b) */
 /* everything that costs stamina goes through here; it lasts three times as long as it first did (the user's rule) */
 function staUse(v){v/=3;if(buffOn('adrenaline')){NEED.st=staMax();NEED.tired=false;return;}if(NEED.st==null)NEED.st=staMax();NEED.st=Math.max(0,NEED.st-v);NEED.wait=.7;if(NEED.st<=0)NEED.tired=true;}
 /* one swing of a melee weapon; false when he's too worn out */

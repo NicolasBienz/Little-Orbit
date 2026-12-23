@@ -1,0 +1,7 @@
+/* the Companion page of the Tab menu (12q5b) */
+#coBox{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}#coBox[hidden]{display:none}
+#coBox article{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 12px;border-radius:16px;border:3px solid #14112b;background:#2c2550;text-align:center}
+#coBox article.on{background:#3d3478;border-color:#ffc93c}#coBox canvas{width:150px;height:150px}#coBox article.no canvas{filter:brightness(0) opacity(.45)}
+#coBox b{font:600 19px Fredoka,sans-serif}#coBox span{font-size:14px;color:#cfc9ee;min-height:38px}
+#coBox button{font:600 15px Fredoka,sans-serif;padding:9px 18px;border-radius:12px;border:3px solid #14112b;background:#ffc93c;color:#1a1026;cursor:pointer}#coBox .on button{background:#4a4570;color:#fff}#coBox button:disabled{background:#4a4570;color:#aaa3cc;cursor:default}
+.compSh{position:fixed;inset:0;pointer-events:none;z-index:6;border-radius:50%;box-shadow:inset 0 0 120px 40px rgba(110,240,140,.75);opacity:0;animation:compSh .7s ease-out}@keyframes compSh{0%{opacity:1}100%{opacity:0}}

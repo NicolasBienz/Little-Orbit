@@ -215,6 +215,8 @@ function pickObj(list,maxD=Infinity){const gT=Math.min(groundT()+.3,maxD);for(co
 function ripeAt(maxD){const o=pickObj([groups.items],maxD);if(!o)return null;const rec=state.items[o.userData.key],def=rec&&ITEM_BY[rec.type];
   return def&&!rec.bp&&def.grow&&growP(rec,def.grow)>=1?{rec,def,key:o.userData.key}:null;}
 const isNatural=o=>{const r=o?.userData.kind==='items'&&state.items[o.userData.key];return!!r&&((ITEM_BY[r.type]?.cat==='wild'&&!r.placed)||r.type==='wreck');};
+/* trees, bushes and rocks that grew here can be cleared with the Destroy tool (the user's wish): they're just gone, nothing goes to storage */
+const canClear=o=>['pine','boulder','wplant','stick','pebble'].includes(state.items[o.userData.key]?.type);
 const clickable=()=>{const pn=pickPin();if(pn)return pn;const o=pickObj([groups.items,groups.walls,groups.lots]);return o&&o.userData.kind!=='walls'&&(!isNatural(o)||state.items[o.userData.key]?.type==='wreck')?o:null;};
 
 function updateHover(){
@@ -233,9 +235,9 @@ function updateHover(){
     else if(skyFrom){const D=doorInfo(skyFrom);if(D){const m=new THREE.Mesh(new THREE.TorusGeometry(.55,.06,8,24),ghostOk);m.position.copy(D.p).addScaledVector(D.dir,.05);m.quaternion.setFromUnitVectors(new V3(0,0,1),D.dir);m.userData.disp=1;ghost.add(m);}}
     return;}
   if(tool==='delete'){
-    hl.visible=marker.visible=foot.visible=false;let o=pickObj([groups.items,groups.walls,groups.floors]);if(isNatural(o))o=null;
+    hl.visible=marker.visible=foot.visible=false;let o=pickObj([groups.items,groups.walls,groups.floors]);if(isNatural(o)&&!canClear(o))o=null;
     /* one press only deletes one kind of thing: taking a door out must not take the wall that comes back behind it a moment later */
-    if(o&&drag?.type==='del'){const kd=o.userData.kind,D=drag.kind||(drag.kind=kd);if(kd===D)del(kd,o.userData.key);else if(D==='walls'&&(kd==='doors'||kd==='windows'))del('walls',o.userData.key);return;}
+    if(o&&drag?.type==='del'){const kd=isNatural(o)?'wild':o.userData.kind,D=drag.kind||(drag.kind=kd);if(kd===D)del(o.userData.kind,o.userData.key);else if(D==='walls'&&(kd==='doors'||kd==='windows'))del('walls',o.userData.key);return;}
     const k=o?o.userData.kind+'|'+o.userData.key:'';
     if(k!==hoverKey){hoverKey=k;clearGhost();if(o)ghost.add(ghostify(o.clone(),true));}
     return;
@@ -326,7 +328,7 @@ function del(kind,key){
   if(kind==='windows'){const d=state.windows?.[key];if(!d)return;changed();stash(d.type);delete state.windows[key];wallRedraw(key);commit();renderTray();return;}
   if(kind==='doors'){const d=state.doors[key];if(!d)return;changed();if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[key];wallRedraw(key);commit();renderTray();return;}
   const rec=state[kind][key];if(!rec)return;changed();
-  if(rec.bp)bpRefund(rec.bp);else if(kind==='items'&&(ITEM_BY[rec.type]?.roof||ITEM_BY[rec.type]?.nostash)){}else if(kind==='items'){cropStash(rec);stash(rec.type);state.credits+=sofaExtra(rec);}else if(kind==='walls')wallBack(rec);else state.credits+=priceOf(kind,rec);
+  if(rec.bp)bpRefund(rec.bp);else if(kind==='items'&&isWild(rec)){try{sample(rec.type==='boulder'||rec.type==='pebble'?'impact-light-soft':'foley-fabric-slide',{rate:rec.type==='boulder'?.6:1.1,g:.6,dur:.5});}catch(e){}}else if(kind==='items'&&(ITEM_BY[rec.type]?.roof||ITEM_BY[rec.type]?.nostash)){}else if(kind==='items'){cropStash(rec);stash(rec.type);state.credits+=sofaExtra(rec);}else if(kind==='walls')wallBack(rec);else state.credits+=priceOf(kind,rec);
   if(kind==='items'&&SOFA.sel===key)sofaDeselect();
   if(kind==='walls')for(const q of doorsOn(key)||[]){if(!state.doors[q.k])continue;if(q.d.bp)bpRefund(q.d.bp);else stash(q.d.type);delete state.doors[q.k];}/* also a door that stood half in it */
   if(kind==='walls'&&state.windows?.[key]){stash(state.windows[key].type);delete state.windows[key];}

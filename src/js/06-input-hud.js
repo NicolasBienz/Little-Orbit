@@ -164,7 +164,7 @@ addEventListener('keydown',e=>{
   if(k==='Escape'&&fillEdit){closeFillPanel();return;}
   if(flight){if(k==='KeyP')togglePerson();return;}
   if(fp&&scope){if(k==='Escape'||k==='Use'||k==='KeyT')exitScope();return;}
-  if(fp&&fp.inRocket){if(!$('rocket').hidden){if(k==='Escape'){$('rocket').hidden=true;lockPointer();}return;}if(k==='Use'){if(rkInside&&rkInside.out)exitRocket();else riUse();}else if(k==='KeyE')openCraft();else if(k==='Escape')exitRocket();else if(k==='KeyP')togglePerson();else if(k==='Space'){e.preventDefault?.();if(RI.tgt==='ladder'||RI.tgt==='down')rkClimb();}return;}
+  if(fp&&fp.inRocket){if(!$('rocket').hidden){if(k==='Escape'){$('rocket').hidden=true;lockPointer();}return;}if(k==='Use'){if(rkInside&&rkInside.out)exitRocket();else riUse();}else if(k==='KeyE')openCraft();else if(k==='Escape')openMenu();/* never out of the rocket (the user's rule) */else if(k==='KeyP')togglePerson();else if(k==='Space'){e.preventDefault?.();if(RI.tgt==='ladder'||RI.tgt==='down')rkClimb();}return;}
   if(fp&&(k==='ControlLeft'||k==='ControlRight')){e.preventDefault();armCtrlGuard(true);
     if(!fp.swim&&!fp.roll&&!fp.dive&&!fp.emote&&fp.y!=null&&fp.y<=(fp.gnd??groundH(fp.p))+.08&&performance.now()-(fp.rollEnd||0)>ROLL_CD*1000){
       const up=fp.p.clone().normalize(),fwd=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(fwd,up).normalize();
@@ -216,7 +216,7 @@ function hintFor(){
   if(tool==='level')return lvStep()?'Click beside a raised or lowered part to put steps there':'Drag over the part of the lot to raise or lower';
   if(tool==='roof')return lvl?'Click a building to roof all of it, or drag over the part you want':'Go up to the level above your walls (▲), then click the building to roof it';
   if(tool==='path')return'Drag over the ground to paint a path · Shift: straight · Shift + wheel: width';
-  if(tool==='delete')return'Furniture and doors go to Storage · walls and floors are refunded · trees and rocks can only be gathered in the world';
+  if(tool==='delete')return'Furniture and doors go to Storage · walls and floors are refunded · trees, bushes and rocks that grew here are cleared away';
   if(tool==='select')return'Drag a box over lots and things to copy: from one corner to the other';
   if(tool==='paste')return clip?`Click to paste · R turns it · ${clipTxt()}`:'Copy something with Select first';
   if(tool==='door')return'Click a wall to fit the door';

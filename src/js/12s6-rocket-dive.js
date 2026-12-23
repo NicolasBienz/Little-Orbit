@@ -10,8 +10,14 @@
   add('uKick',V.kick);add('uFlut',V.flut);add('uSpread',V.spread);add('uYaw',V.yaw);add('uPit',V.pit);add('uAbR',V.ab);add('uTw',V.tw);
   if(V.pi!=null){U.uPiR.value=V.pi+(V.pid||0);U.uPiL.value=V.pi-(V.pid||0);}if(V.el!=null)laCalm(T,1,V.el,.1);
   if(V.ub){U.uWl.value=.001;U.uUb.value.set(...V.ub);}else{U.uWl.value=0;U.uUb.value.set(0,0,0);}
-  const sy=V.sy||1,sx=1/Math.sqrt(sy),an=V.an==null?0:V.an;T.mov.scale.set(sx,sy,sx);T.mov.position.set(0,.5*S+(an-.5)*S*(1-sy),0);T.mov.rotation.set(0,0,0);
+  dvHead(T);const sy=V.sy||1,sx=1/Math.sqrt(sy),an=V.an==null?0:V.an;T.mov.scale.set(sx,sy,sx);T.mov.position.set(0,.5*S+(an-.5)*S*(1-sy),0);T.mov.rotation.set(0,0,0);
   if(V.hands){T.mov.updateWorldMatrix(true,false);V.hands.forEach((H,i)=>{if(!H||!H.w)return;const s=i?1:-1,p=H.m?H.m.clone():T.mov.worldToLocal(H.p.clone()).multiplyScalar(1/S).add(new V3(0,.5,0));laHand(T.arm[i],H.w,p,(H.pole||new V3(.9,-.3,-.4)).clone().multiply(new V3(s,1,1)),(H.palm||new V3(-.6,0,.6)).clone().multiply(new V3(s,1,1)),H.dir?H.dir.clone().multiply(new V3(s,1,1)):null);});}};}
+/* his head as the shader has it now, for what sits on it (hat, glasses): the pose above changed it after littleAnim had put them there */
+function dvHead(T){const U=T.U,S=LITTLE.S,W=U.uAmp.value*(1-U.uSit.value),s=Math.sin(U.uPh.value),h=U.uYaw.value+.05*s*W,rl=.07*s*W+U.uHr.value,pt=-U.uPit.value*.45-.2*W,lb=-.13*W;
+  const X=new V3(1,0,0),Y=new V3(0,1,0),Z=new V3(0,0,1),v=new V3(-.046,.8,-.077),about=(ax,a,y)=>{v.y-=y;v.applyAxisAngle(ax,a);v.y+=y;};about(Y,h,0);about(Z,rl,.62);about(X,pt,.62);about(X,lb,.42);
+  T.head.rotation.set(pt+lb,h,rl,'YXZ');T.head.quaternion.setFromAxisAngle(X,pt+lb).multiply(new THREE.Quaternion().setFromAxisAngle(Z,rl)).multiply(new THREE.Quaternion().setFromAxisAngle(Y,h));
+  if(U.uWl.value>0){littleUb(U,v);T.head.quaternion.premultiply(littleUbQ(U));}
+  T.head.position.copy(v).multiplyScalar(S).add(new V3(0,-.27*T.head.scale.y,0).applyQuaternion(T.head.quaternion));}
 const dvE=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},dvS=(a,b,x)=>dvE((x-a)/(b-a)),dvBack=x=>{x=Math.max(0,Math.min(1,x))-1;return 1+2.7*x*x*x+1.7*x*x;},
   dvQ=(yb,zb)=>{const y=yb.clone().normalize(),z=zb.clone().addScaledVector(y,-zb.dot(y)).normalize(),x=new V3().crossVectors(y,z);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));},
   dvX=(q,a,ax)=>q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(ax||new V3(1,0,0),a));

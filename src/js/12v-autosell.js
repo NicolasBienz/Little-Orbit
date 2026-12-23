@@ -1,3 +1,5 @@
+/* Each crop and apple tree is either on autosell (rec.inv not set: when it's grown you get its money and nothing else) or on inventory (rec.inv 1: its food,
+   ingredients or seeds go in your bag, no money); U while looking at it switches (cropMode, 12v3's tip shows it). The user's rule. */
 /* ---------- money makes itself: anything on your farm that earns credits (crops, the apple tree, chickens) pays out the
    moment it's ready, without being clicked: the credits, its food and any seeds it drops (apple seeds) go straight to
    you, and it starts growing again. While you were away it kept going: every time it would have been ready counts.
@@ -15,18 +17,26 @@ function autoHarvest(){if(!state||!state.items||(state.visit&&state.visit!=='nho
     const per=d.grow*1000;let n;
     if(!rec.t0)n=1;else{n=Math.floor((now-rec.t0)/per);if(n<1)continue;}
     n=Math.min(n,1e7);
-    const money=cropPays(rec,d)*n;state.credits+=money;got+=money;
-    foodYield(rec.type,n);if(!d.machine)R_.food=Math.min(STACK_MAX,(R_.food||0)+(FOOD[rec.type]||1)*n);if(d.yield&&!(typeof facFed==='function'&&facFed(k)))for(const[r,v]of Object.entries(d.yield))R_[r]=Math.min(STACK_MAX,(R_[r]||0)+v*n);xpN+=Math.min(n,3);
-    if(rec.type==='apple'){let s=0;if(n<=30){for(let i=0;i<n;i++)if(Math.random()<.35)s++;}else s=Math.round(n*.35);if(s)R_.appleseed=Math.min(STACK_MAX,(R_.appleseed||0)+s);}
+    const crop=!!SEED_T[rec.type],bag=crop&&rec.inv,money=bag?0:cropPays(rec,d)*n;state.credits+=money;got+=money;let txt='';
+    if(bag)txt=cropBag(rec,n);else if(!crop){foodYield(rec.type,n);if(!d.machine)R_.food=Math.min(STACK_MAX,(R_.food||0)+(FOOD[rec.type]||1)*n);}if(d.yield&&!(typeof facFed==='function'&&facFed(k)))for(const[r,v]of Object.entries(d.yield))R_[r]=Math.min(STACK_MAX,(R_[r]||0)+v*n);xpN+=Math.min(n,3);
     if(typeof cropHarvest==='function')try{cropHarvest(k,false);}catch(e){console.warn('crop',e);}
     rec.t0=rec.t0?rec.t0+n*per:now;any=true;
-    const o=objs.items.get(k);if(o)moneyPop(o,money);}
+    const o=objs.items.get(k);if(o)moneyPop(o,txt||money);}
   if(any){sfx('pick');if(xpN)try{xpGain(Math.min(20,xpN));}catch(e){}saveProfile();commit();renderInv();}}
+/* n harvests of a crop into the bag; the words for it. Sunflowers have no food in them: they give their seeds */
+function cropBag(rec,n){const R_=profile.res,t=rec.type,add=(k,v)=>{R_[k]=Math.min(STACK_MAX,(R_[k]||0)+v);};
+  if(t==='sunflower'){seedAdd(seedKey(t,dnaOf(rec)),n);return`+${stackTxt(n)} ${n===1?'seed':'seeds'}`;}
+  const f=(FOOD[t]||1)*n;add('food',f);const y=foodYield(t,n);let s=0;if(t==='apple'){if(n<=30){for(let i=0;i<n;i++)if(Math.random()<.35)s++;}else s=Math.round(n*.35);if(s)add('appleseed',s);}
+  return y?y.slice(3):`+${stackTxt(f)} food`;}
+function cropMode(x){const r=x.rec;if(r.inv)delete r.inv;else r.inv=1;dnaNoUndo();dnaTip='';bpTipT=0;commit();save();try{sample('pop-large-in',{rate:r.inv?.9:1.15,g:.4});}catch(e){}}
+/* the crop you're looking at, close by, on a planet of yours */
+function cropAimed(){if(!fp||fp.inRocket||fp.dive||fp.sit||dlg||flight||intro||!dnaMine()||mousePanel())return null;aimCenter();const x=labCropAt();return x&&SEED_T[x.rec.type]?x:null;}
+addEventListener('keydown',e=>{if(e.code!=='KeyU'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;const x=cropAimed();if(x){e.preventDefault();cropMode(x);}});
 setInterval(()=>{try{autoHarvest();}catch(e){console.warn('autoHarvest',e);}},1000);
 /* "+₵30" in gold, floating up off the thing that earned it */
 const MPOP=[];
 function moneyPop(o,v){const c=document.createElement('canvas');c.width=256;c.height=96;const x=c.getContext('2d');x.font='bold 56px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';
-  const t='+₵'+(v>=1e3?stackTxt(v):v);x.lineWidth=10;x.strokeStyle='rgba(40,25,0,.85)';x.strokeText(t,128,50);x.fillStyle='#ffd43b';x.fillText(t,128,50);
+  const t=typeof v==='string'?v:'+₵'+(v>=1e3?stackTxt(v):v);if(t.length>8)x.font=`bold ${Math.floor(56*8/t.length)}px system-ui,sans-serif`;x.lineWidth=10;x.strokeStyle='rgba(40,25,0,.85)';x.strokeText(t,128,50);x.fillStyle='#ffd43b';x.fillText(t,128,50);
   const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));
   o.updateMatrixWorld(true);const p=o.getWorldPosition(new V3()),up=p.clone().normalize();s.position.copy(p).addScaledVector(up,1.6);s.scale.set(1.2,.45,1);scene.add(s);MPOP.push({s,up,t:0});
   if(MPOP.length===1)requestAnimationFrame(moneyPopTick);}

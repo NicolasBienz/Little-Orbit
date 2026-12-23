@@ -192,7 +192,7 @@ function lotValid(rec,skip){
 /* ---------- starting world: a small planet with only nature on it, and the alien (the user's rule: nothing is built when you begin).
    With farm: a log cabin on its lot and a farm around it (Pip's planet, 14) ---------- */
 function starter(size=20,th='earth',farm){
-  const N_=th==='cyber',s={v:2,size,theme:th,name:'World 1',credits:4000,lots:{},walls:{},floors:{},items:{},doors:{},storage:{}},now=Date.now();
+  const N_=th==='cyber',s={v:2,slowV:1,size,theme:th,name:'World 1',credits:4000,lots:{},walls:{},floors:{},items:{},doors:{},storage:{}},now=Date.now();
   const at=(x,z)=>new V3(x,size/2,z).normalize();
   if(farm){s.lots.home={c:at(0,-2.2).toArray(),ex:[1,0,0],w:3,h:3};
   const W=(i,j,d)=>{s.walls[wk('home',i,j,d,0)]={lot:'home',i,j,d,l:0,style:N_?'chrome':'log'};};
@@ -202,7 +202,7 @@ function starter(size=20,th='earth',farm){
   const LI=(type,i,j,r=0)=>{s.items[fk('home',i,j,0)]={lot:'home',i,j,l:0,type,rot:r};};
   LI('bed',0,0);LI('table',1,0);LI('barrel',2,1);LI('bench',0,2);LI('lantern',2,2);
   let n=0;const FI=(type,x,z,age,fz=[0,0,1])=>{const p=at(x,z),f=new V3(...fz);f.addScaledVector(p,-f.dot(p)).normalize();
-    s.items['f'+(n++)]={type,p:p.toArray(),f:f.toArray(),...(age!=null?{t0:now-age*1000}:{})};};
+    s.items['f'+(n++)]={type,p:p.toArray(),f:f.toArray(),...(age!=null?{t0:now-age*10000}:{})};};
   FI('wheat',-3,4.4,40);FI('wheat',-1,4.4,30);FI('carrot',1,4.4,20);FI('corn',3,4.4,10);FI('pumpkin',2,6.5,0);FI('scarecrow',-.6,6.6);
   FI('chicken',5.4,1.6,45);FI('chicken',6,-.6,20);FI('coop',6.3,-2.7,null,[-1,0,0]);FI('apple',-5.6,-1,120);FI('well',-5,2.6);FI('campfire',4.2,2.2);FI('flowers',-4.4,1.6);FI('hay',-6.6,4.2);}
   s.water={v:6,lakes:[],rivers:[]};genWater(s);genNature(s);return s;
@@ -227,7 +227,10 @@ function bindWallet(st){if(!st)return st;noLogWall(st);const d=Object.getOwnProp
 const snapState=()=>JSON.stringify(Object.assign({},state,{credits:state.credits}));
 /* a thing out in the open that faces nowhere (its f is no direction, or straight up or down) was drawn flat and tipped over: give it one */
 function faceFix(it){if(!it||it.lot||!it.p||it.f===undefined)return it;const p=new V3(...it.p).normalize(),f=new V3(...(Array.isArray(it.f)?it.f:[0,0,0]));if(!(f.addScaledVector(p,-f.dot(p)).lengthSq()>1e-6))it.f=new V3().crossVectors(Math.abs(p.y)<.9?new V3(0,1,0):new V3(1,0,0),p).normalize().toArray();return it;}
-const fixUp=o=>{if(!o||!o.items)return null;for(const k in o.items)faceFix(o.items[k]);if(o.size==null){const L=OLD_LEVELS[o.level||0]||OLD_LEVELS[0];o.size=L.d;o.theme=L.th;}o.doors=o.doors||{};o.storage=o.storage||{};o.level=o.level||0;o.savedAt=o.savedAt||0;o.credits=o.credits||0;
+/* crops and trees grow 10 times slower than they did (the user's wish): in a save from before, each keeps how far it had got */
+function cropSlow(o){if(o.slowV)return;o.slowV=1;const now=Date.now();for(const k in o.items){const it=o.items[k];if(it&&it.t0&&(SEED_OLD.includes(it.type)))it.t0=now-Math.min(ITEM_BY[it.type].grow*1000,Math.max(0,now-it.t0)*10);}}
+var SEED_OLD=['wheat','sunflower','carrot','corn','pumpkin','apple','pine'];
+const fixUp=o=>{if(!o||!o.items)return null;for(const k in o.items)faceFix(o.items[k]);cropSlow(o);if(o.size==null){const L=OLD_LEVELS[o.level||0]||OLD_LEVELS[0];o.size=L.d;o.theme=L.th;}o.doors=o.doors||{};o.storage=o.storage||{};o.level=o.level||0;o.savedAt=o.savedAt||0;o.credits=o.credits||0;
   if(o.v!==2){for(const it of Object.values(o.items||{}))if(ITEM_BY[it.type])o.storage[it.type]=(o.storage[it.type]||0)+1;
     for(const d of Object.values(o.doors||{}))if(DOOR_BY[d.type])o.storage[d.type]=(o.storage[d.type]||0)+1;
     for(const w of Object.values(o.walls||{}))o.credits+=WALL_BY[w.style]?.price||0;for(const f of Object.values(o.floors||{}))o.credits+=FLOOR_BY[f.style]?.price||0;
@@ -259,7 +262,7 @@ function enterWorld(st,k){if(st&&st.visit==='nhome'&&!st.plants)genPlants(st);/*
   cloud.collection(`data/users/${uid}`).onSnapshot(snap=>{
     cloudMeta={};let cp=null;for(const d of snap.docs){if(/^w\d$/.test(d.id)){const v=d.data();/* a slot holding a planet you were only visiting (an old bug copied it there) is not a save of that slot: ignore it, the browser's copy replaces it */let bad=false;try{bad=!!JSON.parse(v.data).visit;}catch(e){}if(!bad)cloudMeta[d.id]=v;}else if(d.id==='nhome')cloudMeta[d.id]=d.data();else if(d.id==='profile')cp=d.data();}
     saveSeen(snap.docs);if(STORE.lock)return;const first=!cloudReady&&!(snap.metadata&&snap.metadata.fromCache);if(first&&saveMeet())return;
-    if(cp&&cp.savedAt>(profile.savedAt||0)&&(cloudReady||first)){try{profile=profReal(JSON.parse(cp.p));try{STORE.put(PKEY,cp.p);}catch(e){}renderLevel();}catch(e){}}
+    if(cp&&(cloudReady||first)&&cpBeats(cp)){try{profile=profReal(JSON.parse(cp.p));try{STORE.put(PKEY,cp.p);}catch(e){}renderLevel();}catch(e){}}
     if(!cloudReady&&!(snap.metadata&&snap.metadata.fromCache)){cloudReady=true;
       /* reconcile: a newer copy in the account replaces the open world; slots only in this browser get uploaded */
       const c=cloudMeta['w'+active];if(c&&!state.visit&&c.savedAt>(state.savedAt||0)){try{const st=fixUp(JSON.parse(c.data));if(st){enterWorld(st,active);toast('Loaded your latest save',true);}}catch(e){}}

@@ -109,21 +109,21 @@ function rkLookRefit(){if(rkInside||flight){setTimeout(rkLookRefit,600);return;}
 /* ---- the customizer: a turning preview on the left (drag to turn it; with a sticker chosen, click the hull to stick it,
    click a sticker to peel it off), the choices on the right ---- */
 var RKC={el:null,r:null,sc:null,cam:null,g:null,yaw:.4,pitch:.12,drag:null,stk:null,ss:.16,raf:0,L:null};
-function rkcOpen(o){const el=rkcEl();RKC.menu=!!(o&&o.menu);el.querySelector('.cuTabs').hidden=!RKC.menu;el.querySelector('header b').textContent=RKC.menu?'Customization':'🎨 Customize your rocket';RKC.L=JSON.parse(JSON.stringify(profile.rkLook||{}));el.hidden=false;rkcUI();rkcBuild();if(!RKC.raf)rkcLoop();}
+function rkcOpen(o){const el=rkcEl();RKC.menu=!!(o&&o.menu);el.querySelector('.cuTabs').hidden=!RKC.menu;el.querySelector('header b').textContent=RKC.menu?'Customization':'🎨 Customize your rocket';RKC.L=JSON.parse(JSON.stringify(profile.rkLook||{}));RKI.L=JSON.parse(JSON.stringify(profile.rkIn||{}));el.hidden=false;try{document.exitPointerLock();}catch(e){}rkcBuild();rkiTab(!!(rkInside&&!RKC.menu));if(!RKC.raf)rkcLoop();}
 function rkcClose(){if(RKC.el)RKC.el.hidden=true;}
 /* Done: keep it; opened from the main menu's Customization, back to the title screen */
 function rkcExit(){rkcSave();rkcClose();try{if(intro&&intro.rk&&!intro.first)swapMyRocket(intro.rk);}catch(e){}if(RKC.menu){RKC.menu=0;if(typeof CUST!=='undefined'){CUST.menu=0;custTabs();}if(intro&&intro.menu){$('title').hidden=false;$('tiChar').focus();}}}
 function rkcEl(){if(RKC.el)return RKC.el;const el=document.createElement('section');el.id='rkCust';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Customize your rocket');
   el.innerHTML=`<div class="rkcBox"><header><b>🎨 Customize your rocket</b><div class="cuTabs" hidden role="tablist"><button data-tab="char" role="tab">Character</button><button data-tab="rocket" class="on" role="tab">Rocket</button></div><span><button id="rkcReset">Reset</button><button id="rkcDone" class="pri">Done</button></span></header>
-    <div class="rkcMain"><div class="rkcPrev"><canvas id="rkcCv"></canvas><p id="rkcHint">Drag to turn it</p></div><div id="rkcOpts"></div></div></div>`;
-  document.body.appendChild(el);RKC.el=el;$('rkcDone').onclick=rkcExit;$('rkcReset').onclick=()=>{RKC.L={};rkcUI();rkcBuild();};
+    <div class="rkcMain"><div class="rkcPrev"><div class="cuTabs rkSide" role="tablist"><button role="tab">Outside</button><button role="tab">Inside</button></div><canvas id="rkcCv"></canvas><p id="rkcHint">Drag to turn it</p></div><div id="rkcOpts"></div></div></div>`;
+  document.body.appendChild(el);RKC.el=el;$('rkcDone').onclick=rkcExit;el.querySelectorAll('.rkSide button').forEach((b,i)=>b.onclick=()=>rkiTab(!!i));$('rkcReset').onclick=()=>{if(RKI.on){RKI.L={};rkiUI();rkiBuild();return;}RKC.L={};rkcUI();rkcBuild();};
   el.addEventListener('keydown',e=>{if(e.code==='Escape'){e.stopPropagation();rkcExit();}});
-  const cv=$('rkcCv');cv.addEventListener('pointerdown',e=>{RKC.drag={x:e.clientX,y:e.clientY,yaw:RKC.yaw,pitch:RKC.pitch,moved:false};cv.setPointerCapture(e.pointerId);});
-  cv.addEventListener('pointermove',e=>{const D=RKC.drag;if(!D)return;const dx=e.clientX-D.x,dy=e.clientY-D.y;if(Math.hypot(dx,dy)>4)D.moved=true;if(D.moved){RKC.yaw=D.yaw-dx*.01;RKC.pitch=Math.max(-.5,Math.min(.8,D.pitch+dy*.006));}});
-  cv.addEventListener('pointerup',e=>{const D=RKC.drag;RKC.drag=null;if(D&&!D.moved)rkcClick(e);});
-  $('rkcOpts').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const[o,v]=b.dataset.o.split(':');const L=RKC.L;
+  const cv=$('rkcCv');cv.addEventListener('pointerdown',e=>{RKC.drag={x:e.clientX,y:e.clientY,yaw:RKI.on?RKI.yaw:RKC.yaw,pitch:RKI.on?RKI.pitch:RKC.pitch,moved:false};RKI.to=null;cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointermove',e=>{const D=RKC.drag;if(!D)return;const dx=e.clientX-D.x,dy=e.clientY-D.y;if(Math.hypot(dx,dy)>4)D.moved=true;if(D.moved&&RKI.on){RKI.yaw=D.yaw+dx*.005;RKI.pitch=Math.max(-1.1,Math.min(1.1,D.pitch+dy*.004));}else if(D.moved){RKC.yaw=D.yaw-dx*.01;RKC.pitch=Math.max(-.5,Math.min(.8,D.pitch+dy*.006));}});
+  cv.addEventListener('pointerup',e=>{const D=RKC.drag;RKC.drag=null;if(D&&!D.moved&&!RKI.on)rkcClick(e);});
+  $('rkcOpts').addEventListener('click',e=>{const q=e.target.closest('[data-i]');if(q){const i=q.dataset.i.indexOf(':');return rkiPick(q.dataset.i.slice(0,i),q.dataset.i.slice(i+1));}const b=e.target.closest('[data-o]');if(!b)return;const[o,v]=b.dataset.o.split(':');const L=RKC.L;
     if(o==='stk'){RKC.stk=RKC.stk===v?null:v;rkcUI();return;}if(o==='clear'){L.st=[];}else if(o==='body'||o==='paint'){L[o]=v==='def'?null:v;}else L[o]=v;rkcUI();rkcBuild();});
-  $('rkcOpts').addEventListener('input',e=>{const t=e.target;if(t.dataset.c){RKC.L[t.dataset.c]=t.value;rkcBuild();}if(t.id==='rkcSize'){RKC.ss=+t.value;}});
+  $('rkcOpts').addEventListener('input',e=>{const t=e.target;if(t.dataset.ic){RKI.L[t.dataset.ic]=t.value;RKI.to=RKI_AT[t.dataset.ic];rkiBuild();}if(t.dataset.c){RKC.L[t.dataset.c]=t.value;rkcBuild();}if(t.id==='rkcSize'){RKC.ss=+t.value;}});
   return el;}
 function rkcUI(){const L=RKC.L,top=rkTopKind(),ord=['patched','intact','big'],names={patched:'Level 1 · Patched',intact:'Level 2 · Classic',big:'Level 3 · Two-deck'},cur=L.model&&ord.indexOf(L.model)<=ord.indexOf(top)?L.model:top;
   const btns=(o,list,cv)=>list.map(([v,n])=>`<button data-o="${o}:${v}" class="${cv===v?'on':''}">${n}</button>`).join('');
@@ -144,6 +144,7 @@ function rkcBuild(){if(!RKC.sc){RKC.sc=new THREE.Scene();RKC.sc.add(new THREE.He
 function rkcLoop(){if(!RKC.el||RKC.el.hidden){RKC.raf=0;return;}RKC.raf=requestAnimationFrame(rkcLoop);const cv=$('rkcCv'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
   if(!RKC.r){RKC.r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});RKC.r.toneMapping=THREE.ACESFilmicToneMapping;RKC.r.setPixelRatio(Math.min(2,devicePixelRatio));}
   if(cv.width!==Math.round(W*RKC.r.getPixelRatio())||cv.height!==Math.round(H*RKC.r.getPixelRatio()))RKC.r.setSize(W,H,false);
+  if(RKI.on){rkiFrame(RKC.r,W,H);return;}
   if(!RKC.drag&&!RKC.stk)RKC.yaw+=.004;const tall=RKC.kind==='big'?1:0,cy=1.05+tall*.4,d=4.2+tall*1.2;RKC.cam.aspect=W/H;RKC.cam.updateProjectionMatrix();
   RKC.cam.position.set(Math.sin(RKC.yaw)*Math.cos(RKC.pitch)*d,cy+Math.sin(RKC.pitch)*d,Math.cos(RKC.yaw)*Math.cos(RKC.pitch)*d);RKC.cam.lookAt(0,cy,0);
   const a2=RKC.g&&RKC.g.children[0]&&RKC.g.children[0].userData.anim2;if(a2)a2(performance.now()/1000);RKC.r.render(RKC.sc,RKC.cam);}
@@ -152,4 +153,4 @@ function rkcClick(e){if(!RKC.g)return;const cv=$('rkcCv'),r=cv.getBoundingClient
   if(st&&!RKC.stk||st&&hits[0]===st){const S=st.object.userData.sticker,i=L.st.findIndex(q=>q.a===S.a&&q.y===S.y&&q.k===S.k);if(i>=0)L.st.splice(i,1);rkcUI();rkcBuild();return;}
   if(!RKC.stk)return;const h=hits.find(q=>q.object.name&&q.object.name.startsWith('Hull'));if(!h)return;const mdl=RKC.g.children[0];const p=mdl.worldToLocal(h.point.clone());
   if(L.st.length>=RK_STK_MAX)return toast(`${RK_STK_MAX} stickers at most · click one to peel it off first`);L.st.push({k:RKC.stk,a:+Math.atan2(p.x,p.z).toFixed(3),y:+p.y.toFixed(3),s:RKC.ss});try{sample('shimmer-short-soft',{g:.5});}catch(err){}rkcUI();rkcBuild();}
-function rkcSave(quiet){const L=RKC.L||{};for(const k of Object.keys(L))if(L[k]==null||L[k]==='classic'||(k==='fin'&&L[k]==='matte')||(Array.isArray(L[k])&&!L[k].length))delete L[k];profile.rkLook=L;saveProfile();rkLookRefit();if(!quiet)toast('Your rocket has its new look',true);}
+function rkcSave(quiet){rkiSave();const L=RKC.L||{};for(const k of Object.keys(L))if(L[k]==null||L[k]==='classic'||(k==='fin'&&L[k]==='matte')||(Array.isArray(L[k])&&!L[k].length))delete L[k];profile.rkLook=L;saveProfile();rkLookRefit();if(!quiet)toast('Your rocket has its new look',true);}

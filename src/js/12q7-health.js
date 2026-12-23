@@ -22,6 +22,9 @@ var BUFFS={
   weak:{n:'Weak arms',good:0,t:90,dmg:.5,d:'Your swings and water shots do half the damage'},
   brittle:{n:'Brittle',good:0,t:90,take:1.5,d:'You take half as much damage again'},
   loud:{n:'Loud steps',good:0,t:90,notice:1.8,d:'Enemies notice you from much further away'},
+  marmotb:{n:'Marmot at your side',good:1,until:'while he follows you',d:'20% more stamina'},
+  alienb:{n:'Alien shield',good:1,until:'until something hits you',d:'The next hit does nothing'},
+  alienc:{n:'Alien shield recharging',good:1,t:300,d:'Ready again when this runs out'},
   samey:{n:()=>'Same food again '+['','I','II','III','IV','V'][foodLv()],good:0,until:'until you eat something else',d:()=>`${foodNm(profile.ate.id).replace(/^./,c=>c.toUpperCase())} fills you ${Math.round(100-100*Math.pow(.75,foodLv()))}% less`},
   hungry:{n:'Hungry',good:0,until:'until you eat',d:'Your breath comes back half as fast, and you don\'t heal by yourself'},
   smelly:{n:'Smelly',good:0,until:'until you wash',d:'Enemies notice you from further away'},
@@ -39,6 +42,7 @@ function foodNm(id){return id==='food'?'This food':id==='bolbit'?'The planet':id
 function foodFill(id,v){const a=profile.ate&&profile.ate.id===id?profile.ate:(profile.ate={id,n:0}),l0=foodLv();needAdd('food',v*(buffOn('adrenaline')?1:Math.pow(.75,l0)));a.n=Math.min(25,a.n+1);const l=foodLv();VIT.sig='';
   const n=a.n,nm=foodNm(id).replace(/^./,c=>c.toUpperCase());if(l>l0)setTimeout(()=>toast(`${nm} ${n} times in a row · it fills you ${Math.round(100-100*Math.pow(.75,l))}% less until you eat something else`),900);}
 function buffList(){const L=[],T=buffTimed(),n=needs();if(foodLv())L.push({id:'samey',left:Infinity,tag:'×'+foodLv()});for(const id in T)if(T[id]>0&&BUFFS[id])L.push({id,left:T[id]});
+  if(compWith('marmot'))L.push({id:'marmotb',left:Infinity});if(compWith('alien')){const c=compCool();L.push(c>0?{id:'alienc',left:c}:{id:'alienb',left:Infinity});}
   if(typeof armorBuff==='function'){const a=armorBuff();if(a)L.push(a);}
   for(const[k,id]of[['food','hungry'],['wash','smelly'],['rest','tired'],['cozy','sore']])if(n[k]<(id==='smelly'?50:NEED_LOW)&&(id!=='smelly'||n[k]<NEED_LOW))L.push({id,left:Infinity});
   return L.sort((a,b)=>(BUFFS[b.id].good-BUFFS[a.id].good)||a.left-b.left);}
@@ -50,6 +54,7 @@ function hpNow(){const m=hpMax();if(!isFinite(profile.hp)||profile.hp==null)prof
 function heal(n){const a=hpNow();profile.hp=Math.min(hpMax(),a+n);const g=Math.round(profile.hp-a);if(g>0)hpPop('+'+g,true);VIT.sig='';saveProfile();return g;}
 /* something hits you. Returns whether it did (not while you're down, in the rocket, or just hit) */
 function hurt(dmg,o={}){if(!fp||VIT.down||VIT.inv>0||flight||fp.inRocket||intro)return false;
+  if(compShield())return false;/* the alien at your side takes it (12q5b) */
   const d=Math.max(1,Math.round(dmg*buffMul('take')));profile.hp=Math.max(0,hpNow()-d);VIT.inv=o.inv||.55;VIT.wait=10;VIT.shake=Math.min(1,.35+d/40);VIT.sig='';needHurt(o.big);hpPop('-'+d,false);
   const v=$('hurtV');if(v){v.classList.remove('on');void v.offsetWidth;v.style.setProperty('--h',Math.min(.9,.35+d/60));v.classList.add('on');}
   try{tone(230-Math.min(90,d*2),110,.16,'sawtooth',.09);noise(.12,420,.9,.35,'lowpass');sample('impact-medium-soft',{g:.7,rate:1.05+Math.random()*.2});}catch(e){}
@@ -110,6 +115,9 @@ function hpHud(dt){const el=hpBuild();VIT.hud-=dt;const mx=hpMax(),v=hpNow();if(
 function buffTime(s){s=Math.max(0,Math.ceil(s));return s>=60?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:s+'s';}
 /* the drawings: one white shape on a coloured disc, ink outlined, like the needs' badges */
 var BUFF_ART={
+  marmotb:'<circle cx="8.500" cy="8.500" r="3"/><circle cx="19.500" cy="8.500" r="3"/><path d="M14 6.500c5 0 7.800 3.700 7.800 8.300S18.500 23 14 23s-7.800-3.600-7.800-8.200S9 6.500 14 6.500Z"/><path d="M12.700 17.500h2.600v3.200h-2.600Z" fill="#2f9e4a"/>',
+  alienb:'<path d="M14 4.200 23 7v6.600c0 5-3.600 8.500-9 10.600-5.400-2.100-9-5.600-9-10.600V7Z"/><ellipse cx="10.700" cy="13" rx="1.700" ry="2.800" transform="rotate(-18 10.700 13)" fill="#14112b"/><ellipse cx="17.300" cy="13" rx="1.700" ry="2.800" transform="rotate(18 17.300 13)" fill="#14112b"/>',
+  alienc:'<path d="M14 4.200 23 7v6.600c0 5-3.600 8.500-9 10.600-5.400-2.100-9-5.600-9-10.600V7Z" fill="none" stroke-width="2.400"/><path d="M14 9v5.500l3.600 2.200" fill="none" stroke-width="2.600"/>',
   samey:'<path d="M6 14a8 8 0 0 1 13.600-5.700M22 14A8 8 0 0 1 8.400 19.700" fill="none" stroke-width="2.600"/><path d="M20.800 4.500v5.600h-5.600ZM7.200 23.500v-5.600h5.600Z"/><circle cx="14" cy="14" r="3"/>',
   adrenaline:'<path d="M15.800 3.600 7.600 15.400h5.300l-1.700 9 8.900-12.500h-5.300Z"/>',vigor:'<path d="M14 23C7.400 18.200 5 15.200 5 11.700A4.800 4.800 0 0 1 14 9.200a4.800 4.800 0 0 1 9 2.500c0 3.500-2.400 6.500-9 11.300Z"/><path d="M14 11.500v7M10.500 15h7" stroke="#2f9e4a" stroke-width="2.600"/>',
   swift:'<path d="M5.500 7.500 11.500 14l-6 6.500h4.700L16 14l-5.800-6.500ZM13 7.500l6 6.500-6 6.500h4.700l5.800-6.500-5.800-6.500Z"/>',might:'<path d="M20.500 4.500h3v3L13.700 17.300l1.800 1.800-1.700 1.700-2.500-2.500-3.900 4.200-2.100-2.100 4.200-3.900L7 14l1.700-1.700 1.800 1.800Z"/>',

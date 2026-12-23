@@ -44,12 +44,14 @@ for(const n of['ck_low','ck_up'])loadModel(n,n+'.json',sc=>{sc.updateMatrixWorld
     const p=o.userData.pivot;if(p)o.geometry.translate(-p[0],-p[1],-p[2]);});
   /* the outlines' smooth normals take a moment to work out: get them ready while nothing much is going on */
   const todo=[];sc.traverse(o=>{if(o.isMesh&&RI_INKED.test(o.name))todo.push(o.geometry);});const step=()=>{const g=todo.shift();if(g){riInkGeo(g);setTimeout(step,250);}};setTimeout(step,n==='ck_low'?6000:9000);});
-function riGroup(name){const g=new THREE.Group(),P={},sc=MODEL[name];if(!sc)return{g,P};RI_INKM=RI_INKM||riInk();
+/* own: {mat, ink} for a room drawn somewhere else (the customizer, 12k4). Each room has its own colours, so its shapes share all but those */
+function riGroup(name,own){const g=new THREE.Group(),P={},sc=MODEL[name];if(!sc)return{g,P};RI_INKM=RI_INKM||riInk();
   sc.traverse(o=>{if(!o.isMesh)return;const n=o.name,piv=o.userData.pivot,w=new THREE.Group(),glow=/^(Glow|Sweep)/.test(n);w.name=n;if(piv)w.position.set(...piv);g.add(w);
-    const m=new THREE.Mesh(o.geometry,glow?new THREE.MeshBasicMaterial({vertexColors:true}):RI_MAT);w.add(m);
-    if(RI_INKED.test(n)){const k=new THREE.Mesh(riInkGeo(o.geometry),n==='Chair'&&name==='ck_low'?riInk(RI_CHINK):RI_INKM);w.add(k);}
+    const m=new THREE.Mesh(riOwnGeo(o.geometry),glow?new THREE.MeshBasicMaterial({vertexColors:true}):own?own.mat:RI_MAT);w.add(m);
+    if(RI_INKED.test(n)){const k=new THREE.Mesh(riInkGeo(o.geometry),own?own.ink:n==='Chair'&&name==='ck_low'?riInk(RI_CHINK):RI_INKM);w.add(k);}
     P[n]={w,m,p:new V3(...(piv||[0,0,0])),ax:new V3(...(o.userData.axis||[0,1,0])).normalize()};});
   g.traverse(o=>{if(o.isMesh)o.raycast=()=>{};});return{g,P};}
+function riOwnGeo(g){const n=new THREE.BufferGeometry();for(const k in g.attributes)n.setAttribute(k,g.attributes[k]);n.setIndex(g.index);n.userData.src=g;return n;}
 const riTurn=(X,a)=>{if(X)X.w.quaternion.setFromAxisAngle(X.ax,a);};
 /* ---- putting the room in the rocket, and taking it out ---- */
 function riPlace(mdl){mdl.updateMatrixWorld(true);RI.root.matrix.copy(mdl.matrixWorld).multiply(RI_M0);RI.mroot.matrix.copy(mdl.matrixWorld);RI.root.updateMatrixWorld(true);RI.mroot.updateMatrixWorld(true);RI_U.uInv.value.copy(RI.root.matrixWorld).invert();}
@@ -60,6 +62,7 @@ function mountCabin(mdl,opt={}){unmountCabin();RI.mdl=mdl;RI.two=rkTwo(mdl)||rkT
   if(RI.pane){RI.pane.material=RI.fixed?RI.glassF:RI.glassB;RI.pane.geometry=RI.fixed?RI.gF:RI.gB;}
   if(!RI.hemi){RI.hemi=new THREE.HemisphereLight(0xfff6e6,0x9a88a8,2.1);RI.key=new THREE.DirectionalLight(0xffe9c8,1.6);RI.mroot.add(RI.hemi);RI.root.add(RI.key,RI.key.target);RI.key.position.set(.4,3,.8);RI.key.target.position.set(0,0,0);}
   Object.assign(RI,{deck:0,seat:null,tr:null,dest:null,tgt:null,bob:0,mv:0,x:-.62,z:-.85,on:true,last:performance.now()});RI_CHINK.uC.value.setRGB(.012,.010,.018);RI_CHINK.uW.value=1;
+  try{riDress();}catch(e){console.warn('inside look',e);}
   /* you, behind the porthole: only shown when the camera is outside, so your face peers out of the window */
   const g=new THREE.Group();if(TOON.tpl){const me=newToon();me.root.scale.setScalar(.38);me.root.position.set(.02,.17,.35);me.root.rotation.x=.3;g.add(me.root);me.root.visible=false;CAB.me=me;}mdl.add(g);CAB.g=g;riPlace(mdl);}
 function unmountCabin(){document.body.classList.remove('rkout');RI.on=false;RI.tr=null;RI.dest=null;RI.seat=null;if(CAB.g){CAB.g.parent?.remove(CAB.g);CAB.g=null;CAB.me=null;}riFxClear();}
@@ -81,14 +84,14 @@ function cabinUpdate(m){const now=performance.now(),dt=Math.min(.05,(now-RI.last
   const day=typeof LIT!=='undefined'&&LIT.dayK!=null?LIT.dayK:1;RI_U.uWinC.value.copy(scene.background).lerp(_riC.setRGB(1,1,1),.35).multiplyScalar(.18+.62*day);
   RI_U.uSun.value.copy(sunDir).transformDirection(_riM.copy(RI.root.matrixWorld).invert());RI_U.uSunC.value.setRGB(.62,.50,.28).multiplyScalar(day);RI_U.uWin.value.y=(RI.deck?RI_UPY+1.9:RI_WIN.y);RI_U.uEye.value.copy(RI.eye);
   /* the ceiling lamp; on the crashed ship it stutters */
-  const fl=RI.fixed?1:(Math.random()<.02?.25:Math.random()<.06?.8:1);RI.fl=RI.fl==null?1:RI.fl+(fl-RI.fl)*.6;RI_U.uLampC.value.setRGB(.40,.35,.26).multiplyScalar(RI.fl);RI_U.uLamp.value.set(RI.two&&!RI.deck?.35:0,RI.deck?RI_UPY+2.35:2.25,RI.two&&!RI.deck?.1:0);
+  const fl=RI.fixed?1:(Math.random()<.02?.25:Math.random()<.06?.8:1);RI.fl=RI.fl==null?1:RI.fl+(fl-RI.fl)*.6;RI_U.uLampC.value.setRGB(...riLampC(profile.rkIn)).multiplyScalar(RI.fl);RI_U.uLamp.value.set(RI.two&&!RI.deck?.35:0,RI.deck?RI_UPY+2.35:2.25,RI.two&&!RI.deck?.1:0);
   for(const Q of[P,RI.PU||{}]){if(Q.GlowL)Q.GlowL.m.material.color.setScalar(.35+.75*RI.fl);
     const bl=(k,o)=>((t*1.25+o)%1)<.55?1.15:.32;if(Q.GlowA)Q.GlowA.m.material.color.setScalar(Q===P?bl(1,0):.75+.35*Math.sin(t*1.7));if(Q.GlowB)Q.GlowB.m.material.color.setScalar(Q===P?bl(1,.34):.75+.35*Math.sin(t*1.7+2.1));
     if(Q.GlowC)Q.GlowC.m.material.color.setScalar(Q===P?(RI.fixed?bl(1,.67):.35+.85*(.5+.5*Math.sin(t*6.5))):.75+.35*Math.sin(t*1.7+4.2));if(Q.GlowS)Q.GlowS.m.material.color.setScalar(.8+.2*Math.sin(t*2.3));}
   riTurn(P.Fan,t*(RI.fixed?7:2.2+2*Math.sin(t*.7)));riTurn(P.Sweep,-t*1.9);
   const sh=ENG.cine&&ENG.cine.t>ENG_RUN?1:0,jit=(RI.fixed?.03:.16)+sh*.5;[[-.5,3.1],[.4,2.2],[1.1,2.7],[-.7,1.9],[.6,2.4],[1.3,3.3]].forEach(([b,f],i)=>riTurn(P['N'+(i+1)],-(b+(RI.fixed?0:(i%3-1)*.9)+jit*Math.sin(t*f*2.3+i)+jit*.5*Math.sin(t*17+i*2))*(i<3?-1:1)));
   /* the dice and the bird keep swinging after every bump (your steps, the engine) */
-  RI.sw=(RI.sw||0)*Math.pow(.35,dt)+RI.mv*dt*.9+sh*dt*2;const sw=Math.min(.6,.05+RI.sw);riTurn(P.Dice,sw*.7*Math.sin(t*3.3));riTurn(P.Bob,sw*.8*Math.sin(t*9)+.05*Math.sin(t*2));
+  RI.sw=(RI.sw||0)*Math.pow(.35,dt)+RI.mv*dt*.9+sh*dt*2;const sw=Math.min(.6,.05+RI.sw);riTurn(P.Dice,sw*.7*Math.sin(t*3.3));riDecoTick(RI.dec,t,sw);riTurn(P.Bob,sw*.8*Math.sin(t*9)+.05*Math.sin(t*2));
   RI.lever+=((RI.dest||ENG.cine?1:0)-RI.lever)*Math.min(1,dt*7);riTurn(P.Lever,-.55*RI.lever+.25);riTurn(P.Valve,.12*Math.sin(t*.4));
   RI.horn+=dt;
   /* a destination is set and the chair is empty: its outline glows gold until you sit */
@@ -108,7 +111,7 @@ const RI_OBS=[[[0,-.10,.55],[1.28,.62,.50],[1.67,-.22,.36],[-1.73,.28,.42],[.30,
 function riCollide(x,z){const L=RI_OBS[RI.deck];for(let i=0;i<4;i++){for(const[a,b,r]of L){const dx=x-a,dz=z-b,d=Math.hypot(dx,dz);if(d<r&&d>1e-4){x=a+dx/d*r;z=b+dz/d*r;}}
     if(RI.two&&!RI.deck){const dx=x+1.15,dz=z+1.15,d=Math.hypot(dx,dz);if(d<.36){x=-1.15+dx/d*.36;z=-1.15+dz/d*.36;}}if(!RI.fixed&&!RI.deck){const dx=x+.62,dz=z+1.18,d=Math.hypot(dx,dz);if(d<.36){x=-.62+dx/d*.36;z=-1.18+dz/d*.36;}}
     const d=Math.hypot(x,z);if(d>1.62){x*=1.62/d;z*=1.62/d;}const F=RI.deck?.86:.60;if(z>F)z=F;}return[x,z];}
-function riBusy(){return !rkInside||rkInside.out||!!RI.tr||!!ENG.cine||!!flight||!$('bigScr').hidden||!!(SCN.el&&!SCN.el.hidden)||!$('rocket').hidden||!$('menuWrap').hidden;}
+function riBusy(){return !rkInside||rkInside.out||!!RI.tr||!!ENG.cine||!!flight||!$('bigScr').hidden||!!(SCN.el&&!SCN.el.hidden)||!$('rocket').hidden||!$('menuWrap').hidden||!!(RKC.el&&!RKC.el.hidden)||!$('rinv').hidden;}
 function riStep(dt,fw,st){RI.mv*=Math.pow(.02,dt);if(!RI.on||riBusy())return;if(RI.seat){if(fw||st)riStand();return;}if(!fw&&!st)return;
   const y=rkInside.yaw||0,s=(keys.has('ShiftLeft')||keys.has('ShiftRight')?3.1:2.0)*dt/Math.hypot(fw,st),[x,z]=riCollide(RI.x+(Math.sin(y)*fw-Math.cos(y)*st)*s,RI.z+(Math.cos(y)*fw+Math.sin(y)*st)*s),d=Math.hypot(x-RI.x,z-RI.z);RI.x=x;RI.z=z;
   RI.mv=Math.min(1,d/Math.max(dt,1e-3)/2);const b0=Math.floor(RI.bob/Math.PI);RI.bob+=d*4.3;if(Math.floor(RI.bob/Math.PI)!==b0){RI.sw=(RI.sw||0)+.05;try{sample('impact-light-soft',{rate:(RI.deck?.62:.95)+Math.random()*.12,g:.16});}catch(e){}}}
@@ -145,7 +148,7 @@ function riTargets(){const L=[];if(!RI.deck){L.push(['chair',new V3(0,.78,-.12),
 function riTarget(eye,dir){if(RI.seat||riBusy())return null;let best=null,bs=1e9;for(const[id,p,r,far]of riTargets()){const v=p.clone().sub(eye),d=v.length();if(d>far+(id==='ladder'?1:0)&&Math.hypot(v.x,v.z)>far)continue;const a=Math.acos(Math.max(-1,Math.min(1,v.dot(dir)/d))),lim=Math.atan(r/d)+.05;if(a<lim){const s=a/lim+(id==='horn'?-1:0);if(s<bs){bs=s;best=id;}}}return best;}
 const RI_SAY={chair:()=>RI.dest?`Sit down and launch to ${worldName(RI.dest)}`:'Sit down',chair2:()=>'Sit down',engine:()=>'Say hi to the engine bird',window:()=>'Climb out',ladder:()=>'Climb up',down:()=>'Climb down',horn:()=>'Honk!'};
 const RI_MOUSE=b=>`<svg viewBox="0 0 22 30" width="17" height="23" aria-hidden="true"><rect x="2" y="2" width="18" height="26" rx="9" fill="#fff" stroke="#14112b" stroke-width="2.4"/><path d="${b?'M11 2 h0 a9 9 0 0 1 9 9 v2 h-9 z':'M11 2 h0 a9 9 0 0 0 -9 9 v2 h9 z'}" fill="#ff5a4a" stroke="#14112b" stroke-width="2"/><path d="M11 3 V13 M2 13 H20" stroke="#14112b" stroke-width="2"/></svg>`;
-function riHint(){const el=$('rhint');let h='';if(!riBusy()){if(CK.over)h=(CK.hover&&CK.hover!=='x'?`${RI_MOUSE(0)} ${CK.hover==='repair'?'Repairs':CK.hover==='dest'?'Cancel':'Fly there'} &nbsp; `:'')+(profile.level>=1?`${RI_MOUSE(1)} All worlds`:'');else if(RI.tgt)h=`<kbd class="rc" aria-label="Right click"></kbd> ${RI_SAY[RI.tgt]()}`;else if(RI.seat&&(RI.t-(RI.satT||0))<0)h='';}
+function riHint(){const el=$('rhint');let h='';if(!riBusy()){if(CK.over)h=(CK.hover&&CK.hover!=='x'?`${RI_MOUSE(0)} ${CK.hover==='repair'?'Repairs':CK.hover==='store'?'Storage':CK.hover==='dest'?'Cancel':'Fly there'} &nbsp; `:'')+(profile.level>=1?`${RI_MOUSE(1)} All worlds`:'');else if(RI.tgt)h=`<kbd class="rc" aria-label="Right click"></kbd> ${RI_SAY[RI.tgt]()}`;else if(RI.seat&&(RI.t-(RI.satT||0))<0)h='';}
   if(h!==RI.hint){RI.hint=h;el.innerHTML=h;el.hidden=!h;}}
 /* E, or a click on the thing itself */
 function riUse(){if(!RI.on||riBusy())return false;if(RI.seat){riStand();return true;}switch(RI.tgt){
@@ -183,11 +186,14 @@ function unmountScreen(){if(CK.g){CK.g.removeFromParent();CK.scr.material.dispos
 function worldRow(id){const L=profile.level,req=id==='home'?0:WORLDS[id]?.req||1;
   if(id===here())return{ok:false,note:"You're here"};if(id!=='home'&&id!=='nhome'&&!homeLeft())return{ok:false,note:L<1?'Repair the rocket first':'Find your new home first'};if((STORY_WORLDS.some(w=>w.id===id))&&!storyOpen(id))return{ok:false,note:'Locked'};if(L<1)return{ok:false,note:'Repair the rocket first'};if(L<req)return{ok:false,note:`Needs rocket level ${req}`};return{ok:true,note:'Fly ▶'};}
 const WORLD_DOT={magic:['#a98bff','#241250'],bolon:['#f0b04a','#7a3a12'],atlantis:['#5ff0d6','#145a78'],home:['#5fd068','#2e8a3a'],pip:['#6aa8ff','#2f5fb8'],noir:['#f2f2f2','#222222'],nhome:['#ffd26a','#c9742a'],store:['#ffb35a','#ff3fb8'],sparta:['#e0b070','#7a4a22'],maze:['#a8b89a','#4a3a5a'],mining:['#c8a07a','#4a3a30']};
-/* ---- Recent worlds: your last 20 trips (profile.trips, filled in arrive, 14), the most visited first; places you can fly to but
-   haven't been lately fill the rest of the four rows ---- */
+/* ---- the four rows of the screen (the user's rules): the planets you pinned in the planets menu (`profile.pinW`, at most 4) on top, then the
+   worlds you've been to most recently (profile.trips, filled in arrive, 14), then others you have; with fewer than four worlds the rest stays empty ---- */
 function tripAdd(id){profile.trips=[...(profile.trips||[]),id].slice(-20);profile.tripN=(profile.tripN||0)+1;}
-function recentWorlds(n=4){const T=(profile.trips||[]).slice(-20),ok=id=>id==='home'?!profile.homeBoom||!WORLDS.nhome:id==='nhome'?!!WORLDS.nhome&&!!profile.newHome:!!WORLDS[id],C={};T.forEach((id,i)=>{if(!ok(id))return;const e=C[id]=C[id]||{id,n:0,last:0};e.n++;e.last=i;});
-  const L=Object.values(C).sort((a,b)=>b.n-a.n||b.last-a.last);for(const id of[...(WORLDS.nhome&&profile.newHome?['nhome']:['home']),'store','pip',...storyGot().filter(id=>WORLDS[id])])if(L.length<n&&ok(id)&&!L.some(e=>e.id===id))L.push({id,n:0});return L.slice(0,n);}
+const worldHave=id=>id==='home'?!profile.homeBoom||!WORLDS.nhome:id==='nhome'?!!WORLDS.nhome&&!!profile.newHome:!!WORLDS[id]&&(!STORY_WORLDS.some(w=>w.id===id)||storyOpen(id));
+const pinWorlds=()=>(Array.isArray(profile.pinW)?profile.pinW:[]).filter(worldHave).slice(0,4);
+function pinWorld(id){const L=pinWorlds();if(L.includes(id))L.splice(L.indexOf(id),1);else if(L.length>=4)return toast('4 planets at most · unpin one first');else L.push(id);profile.pinW=L;saveProfile();try{sfx('pick');}catch(e){}renderWorldCards();try{renderCock();}catch(e){}}
+function recentWorlds(n=4){const L=pinWorlds().map(id=>({id,pin:1})),add=id=>{if(L.length<n&&worldHave(id)&&!L.some(e=>e.id===id))L.push({id});};
+  [...(profile.trips||[])].reverse().forEach(add);[...(WORLDS.nhome&&profile.newHome?['nhome']:['home']),'store','pip',...storyGot()].forEach(add);const C={};for(const id of profile.trips||[])C[id]=(C[id]||0)+1;for(const e of L)e.n=C[e.id]||0;return L;}
 function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d'),W=CK_W,H=CK_H,hv=CK.hover;CK.btns=[];if(CK.scr)CK.scr.material.uniforms.uMap.value=ENG.cine?0:1;
   const F=(w,s)=>`${w} ${s}px Fredoka,system-ui,sans-serif`,rr=(X,Y,w,h,r,f,s,lw=3)=>{x.beginPath();x.roundRect(X,Y,w,h,r);if(f){x.fillStyle=f;x.fill();}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke();}},
     tx=(s,X,Y,f,c,a='left',max)=>{x.font=f;x.textAlign=a;x.fillStyle=c;if(max){let q=s;while(q.length>3&&x.measureText(q).width>max)q=q.slice(0,-1);if(q!==s)s=q.trimEnd()+'…';}x.fillText(s,X,Y);};x.textBaseline='middle';x.lineJoin=x.lineCap='round';
@@ -216,16 +222,19 @@ function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d')
   bar(720,'Bird',1,'#ffc83a','happy');bar(772,'Rocket',profile.level/MAXLEVEL,'#40e0a0',`${profile.level}/${MAXLEVEL}`);
   /* recent worlds (or, just landed, the air check: 13p) */
   rr(478,136,W-506,682,26,PNL,LN,4);if(LND.on){landScreen(x,478,136,W-506,682);CK.tex.needsUpdate=true;return;}
-  const left=homeLeft();if(!left)leaveDraw(x,F,tx,rr,INK,hv==='leave');else{tx('RECENT WORLDS',506,178,F(700,40),'#ffffff');tx('Most visited in your last 20 trips',W-54,181,F(500,24),'#7fd6e0','right');}
-  const L=left?recentWorlds(4):[],top=Math.max(1,...L.map(e=>e.n));L.forEach((e,i)=>{const id=e.id,r=worldRow(id),X=500,Y=216+i*148,w=W-550,h=134,on=hv==='w:'+id&&r.ok,me=id===here(),dst=RI.dest===id;
+  const left=homeLeft();if(!left)leaveDraw(x,F,tx,rr,INK,hv==='leave');else{tx(pinWorlds().length?'PINNED WORLDS':'RECENT WORLDS',506,178,F(700,40),'#ffffff');}
+  const L=left?recentWorlds(4):[],P0=L.filter(e=>e.pin).length;L.forEach((e,i)=>{const id=e.id,r=worldRow(id),X=500,Y=216+i*148,w=W-550,h=134,on=hv==='w:'+id&&r.ok,me=id===here(),dst=RI.dest===id;
     rr(X,Y,w,h,24,on?'rgba(64,224,160,.24)':dst?'rgba(255,210,74,.16)':r.ok?'rgba(255,255,255,.07)':'rgba(255,255,255,.035)',on?'#40e0a0':dst?'#ffd24a':r.ok?'rgba(64,224,160,.6)':'rgba(255,255,255,.14)',on||dst?7:4);
     const cx=X+72,cy=Y+h/2,th=typeof wmThumb==='function'?wmThumb(id):null;if(th)x.drawImage(th,cx-66,cy-66,132,132);else{const c=WORLD_DOT[id]||['#ccc','#666'],g=x.createRadialGradient(cx-14,cy-16,4,cx,cy,50);g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);x.fillStyle=g;x.beginPath();x.arc(cx,cy,48,0,7);x.fill();x.strokeStyle=INK;x.lineWidth=4;x.stroke();}
+    if(e.pin){x.save();x.translate(X+w-26,Y+24);x.rotate(.55);x.strokeStyle=INK;x.lineWidth=4;x.fillStyle='#e6edf2';x.beginPath();x.rect(-2.5,8,5,19);x.stroke();x.fill();x.fillStyle='#ff5a4a';x.beginPath();x.roundRect(-9,-14,18,20,4);x.stroke();x.fill();x.beginPath();x.roundRect(-14,4,28,8,4);x.stroke();x.fill();x.restore();}
     x.globalAlpha=r.ok||me?1:.6;tx(worldName(id),X+146,Y+46,F(700,38),'#ffffff','left',w-146-214);
     if(e.n){for(let k=0;k<Math.min(e.n,12);k++){x.fillStyle=k<e.n?'#7ff6ff':'#345';x.beginPath();x.arc(X+154+k*19,Y+95,6.5,0,7);x.fill();}tx(`${e.n} trip${e.n>1?'s':''}`,X+164+Math.min(e.n,12)*19,Y+96,F(600,25),'#bfe6ee');}else tx(me?'You are here':'Not lately',X+146,Y+96,F(500,25),'#8fa8bc');x.globalAlpha=1;
     const bw=168,bx=X+w-bw-20,by=Y+h/2-33;if(r.ok){rr(bx,by,bw,66,33,on?'#6affc0':dst?'#ffd24a':'#40e0a0',INK,5);tx(dst?'SET ✓':'FLY',bx+(dst?84:62),by+35,F(700,36),INK,'center');if(!dst){x.fillStyle=INK;x.beginPath();x.moveTo(bx+104,by+19);x.lineTo(bx+130,by+33);x.lineTo(bx+104,by+47);x.closePath();x.fill();}CK.btns.push({id:'w:'+id,X,Y,w,h});}
     else tx(r.note,X+w-26,Y+h/2+2,F(600,27),me?'#ffd24a':'#9fb0c2','right',240);});
   /* the bottom bar: repairs on the left; on the right what the mouse does, or where you're off to */
-  {const on=hv==='repair';rr(28,838,430,94,26,on?'rgba(255,210,74,.28)':PNL,on?'#ffd24a':'#b8923a',on?7:4);x.save();x.translate(112,885);x.rotate(-.75);x.strokeStyle=INK;x.lineWidth=20;x.beginPath();x.moveTo(-24,0);x.lineTo(20,0);x.stroke();x.strokeStyle='#ffd24a';x.lineWidth=12;x.stroke();x.lineWidth=12;x.beginPath();x.arc(31,0,13,.7,Math.PI*2-.7);x.strokeStyle=INK;x.lineWidth=18;x.stroke();x.strokeStyle='#ffd24a';x.lineWidth=10;x.stroke();x.restore();tx('Repairs',164,886,F(700,40),'#ffe08a');CK.btns.push({id:'repair',X:28,Y:838,w:430,h:94});}
+  const sbar=(id,X,w,name,ic)=>{const on=hv===id;rr(X,838,w,94,26,on?'rgba(255,210,74,.28)':PNL,on?'#ffd24a':'#b8923a',on?7:4);x.save();x.translate(X+46,885);x.lineJoin='round';ic();x.restore();tx(name,X+84,886,F(700,32),'#ffe08a');CK.btns.push({id,X,Y:838,w,h:94});};
+  sbar('repair',28,212,'Repairs',()=>{x.scale(.8,.8);x.rotate(-.75);x.strokeStyle=INK;x.lineWidth=20;x.beginPath();x.moveTo(-24,0);x.lineTo(16,0);x.stroke();x.strokeStyle='#ffd24a';x.lineWidth=12;x.stroke();x.beginPath();x.arc(27,0,13,.7,Math.PI*2-.7);x.strokeStyle=INK;x.lineWidth=18;x.stroke();x.strokeStyle='#ffd24a';x.lineWidth=10;x.stroke();});
+  sbar('store',250,212,'Storage',()=>{x.strokeStyle=INK;x.lineWidth=5;x.fillStyle='#ffd24a';x.beginPath();x.rect(-25,-8,50,30);x.fill();x.stroke();x.fillStyle='#ffe58a';x.beginPath();x.rect(-29,-23,58,16);x.fill();x.stroke();x.fillStyle=INK;x.fillRect(-9,2,18,6);});
   const mouse=(X,Y,b)=>{x.fillStyle='#fff';x.strokeStyle=INK;x.lineWidth=4;x.beginPath();x.roundRect(X-16,Y-24,32,48,16);x.fill();x.stroke();x.fillStyle='#ff5a4a';x.beginPath();x.moveTo(X,Y-24);if(b){x.arcTo(X+16,Y-24,X+16,Y-6,16);x.lineTo(X+16,Y-3);}else{x.arcTo(X-16,Y-24,X-16,Y-6,16);x.lineTo(X-16,Y-3);}x.lineTo(X,Y-3);x.closePath();x.fill();x.stroke();};
   const blink=(performance.now()/600|0)%2;if(ENG.cine){rr(478,838,W-506,94,26,'rgba(64,224,160,.22)','#40e0a0',6);tx(`LAUNCHING · ${worldName(rkDest||here())}`,(478+W-28)/2,887,F(700,40),'#d8ffec','center',W-560);}
   else if(RI.dest){rr(478,838,W-506,94,26,blink?'rgba(255,210,74,.34)':'rgba(255,210,74,.16)','#ffd24a',6);tx(`${worldName(RI.dest)}`,506,887,F(700,38),'#ffffff','left',340);tx('SIT DOWN TO LAUNCH',W-56,887,F(700,36),'#ffd24a','right');CK.btns.push({id:'dest',X:478,Y:838,w:W-506,h:94});}
@@ -248,6 +257,7 @@ function screenClick(cx,cy,btn=0){if(riBusy())return;const b=RI.deck?null:screen
   if(btn===2){if(profile.level<1){toast('Repair the rocket first: it can\'t fly anywhere yet');return;}try{tone(520,980,.12,'sine',.06);}catch(e){}openBigScreen();return;}
   if(!b.id)return;const k=b.id;try{tone(660,880,.06,'square',.04);}catch(e){}
   if(k==='leave'){leaveGo();return;}if(k==='dest'){RI.dest=null;renderCock();return;}if(k.startsWith('w:')){launchTo(k.slice(2));return;}
+  if(k==='store'){openRinv();return;}
   if(k==='repair'){try{document.exitPointerLock();}catch(e){}$('rocket').hidden=false;renderRocket();}}
 /* ---- the launch: from the pilot's chair. Picked while you're on your feet, the place is set and the chair glows: sit down and
    you're off. The engine bird runs us off; flying costs nothing (the user's rule) ---- */

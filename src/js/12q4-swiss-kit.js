@@ -86,6 +86,7 @@ function marmotFree(a,b,y){if(waterDist(b)<.3&&fpGround(b,y+.1)<.05)return false
 var MARMOT_HEAR=13;
 function marmotTick(dt){const M=profile&&profile.marmot;if(!M||!state){if(MARMOT.g)marmotSpawn();return;}
   if(PET.carry==='marmot'){if(!MARMOT.g||!MARMOT.g.parent){M.w=here();if(MARMOT.g)scene.remove(MARMOT.g);MARMOT.g=marmotModel();scene.add(MARMOT.g);MARMOT.p=(fp?fp.p:new V3(0,1,0)).clone();MARMOT.f=basisAt(MARMOT.p)[0].clone();}marmotLips(dt);return;}
+  if(compWith('marmot')){compMarmot(dt);return;}if(MARMOT.g&&!MARMOT.g.visible)MARMOT.g.visible=true;
   if(M.w!==here()){if(MARMOT.g){scene.remove(MARMOT.g);MARMOT.g=null;}return;}if(!MARMOT.g){marmotSpawn();if(!MARMOT.g)return;}
   const P=MARMOT.p;MARMOT.t-=dt;MARMOT.yt-=dt;marmotLips(dt);if(M.stay)MARMOT.goal=null;
   if(!MARMOT.goal&&MARMOT.t<=0&&!M.stay){const rad=M.home?5:9;for(let k=0;k<6;k++){const ax=new V3().randomDirection(),q=MARMOT.home.clone().applyAxisAngle(ax.cross(MARMOT.home).normalize(),(1+Math.random()*rad)/R).normalize();if(waterDist(q)>.5){MARMOT.goal=q;break;}}MARMOT.t=2+Math.random()*4;}
