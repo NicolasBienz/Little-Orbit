@@ -1,0 +1,1 @@
+window.GP=(w=960,h=540)=>{STEP(1,.05);const c=renderer.domElement,q=document.createElement('canvas');q.width=w;q.height=h;q.getContext('2d').drawImage(c,0,0,w,h);return q.toDataURL('image/jpeg',.85);};'ok'
