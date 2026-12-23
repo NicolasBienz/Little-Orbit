@@ -165,7 +165,8 @@ function toolTarget(kind){const type=kind==='axe'?'pine':'boulder',reach=kind===
 /* enemies the tool's head reaches at the end of the stroke: in front of you, within arm's length of their hitbox */
 var MELEE_REACH=1.75,MELEE_DMG=2;
 function meleeHit(kind){const feet=playerFeet(),up=feet.clone().normalize(),chest=feet.clone().addScaledVector(up,1),look=(fp.tp?fp.f:camera.getWorldDirection(new V3())).clone();look.addScaledVector(up,-look.dot(up)).normalize();
-  let n=0;for(const E of ENEMIES.slice()){const p=E.pos(),r=E.r||.5,v=p.clone().sub(chest),h=v.dot(up);if(Math.abs(h)>r+1.1)continue;v.addScaledVector(up,-h);const d=v.length();if(d-r>MELEE_REACH)continue;
+  let n=0;/* something with parts (grp): only the part you're facing best */const ey=fp.tp?chest:camera.position,lk=fp.tp?look:camera.getWorldDirection(new V3()),best=new Map();for(const E of ENEMIES)if(E.grp){const v=E.pos().sub(ey),d=v.length(),a=v.angleTo(lk)+d*.12;const b=best.get(E.grp);if(!b||a<b[1])best.set(E.grp,[E,a]);}
+  for(const E of ENEMIES.slice()){if(E.grp&&best.get(E.grp)?.[0]!==E)continue;const p=E.pos(),r=E.r||.5,v=p.clone().sub(chest),h=v.dot(up);if(Math.abs(h)>r+1.1)continue;v.addScaledVector(up,-h);const d=v.length();if(d-r>MELEE_REACH)continue;
     if(d>.4&&Math.acos(Math.max(-1,Math.min(1,v.dot(look)/d)))>Math.atan2(r+.35,d))continue;
     try{E.hit({dmg:MELEE_DMG*buffMul('dmg'),p,dir:look.clone(),melee:kind});n++;}catch(e){console.warn(e);}}
   if(n){AXE.shake=.03;try{noise(.09,520,1,.35,'lowpass');tone(190,80,.12,'square',.07);sample('impact-deep-hard',{g:.35,rate:1.6});}catch(e){}}return n;}

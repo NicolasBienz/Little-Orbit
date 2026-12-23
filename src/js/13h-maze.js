@@ -12,7 +12,7 @@
    live here: some prowl the corridors, some cling to the walls (Crawl, belly to the stone) and drop on you. They wander
    cell to cell, chase you along the maze (breadth-first path) when you come near, bite or sting when they reach you
    (you're knocked back), and leap at you with a mid-air bite down a straight corridor. Meditating makes them lose interest
-   (playerIgnored). The water shot hits them (ENEMIES): 6 hits; they roll over and sink, and another turns up later. Only
+   (playerIgnored). Hits go to the part you aim at (13h1: legs, tail, head); without a head they roll over and sink, and another turns up later. Only
    monsters within MZ_VIEW metres are in the scene and animated. */
 var MZ_N=28,MZ_H=8,MZ_T=.9,MZ_MS=2.6,MZ_VIEW=58,MZ_SAFE=17,MZ_N_MON=88,MZ_N_WALL=28;
 var MZ={on:false,st:null,g:new THREE.Group(),wg:new THREE.Group(),chunks:[],open:null,cellsN:0,mons:[],respawn:[],inSafe:null,hitT:0,chest:false,lastBuild:null};scene.add(MZ.g,MZ.wg);
@@ -71,7 +71,7 @@ function mazeNew(){const size=200,R0=size/2;
   const s={v:1,size,theme:'earth',maze:1,name:'The Maze',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[],rivers:[],target:0},nature:1,loose:1,plantsV:99};
   s.mazeSeed=(Math.random()*4294967295)>>>0;const land=new THREE.Vector3().randomDirection();s.landing=land.toArray();s.spSafe=s.landing;s.mzHeart=land.clone().negate().toArray();
   {const t=new THREE.Vector3().randomDirection();t.addScaledVector(land,-t.dot(land)).normalize();s.mzBoss=t.toArray();}   /* the Red Monster's hall (13i): a quarter of the way round */
-  s.mzHalls=[];for(let k=0;k<200&&s.mzHalls.length<6;k++){const d=new THREE.Vector3().randomDirection();if(d.angleTo(land)*R0<45||d.angleTo(land.clone().negate())*R0<30||d.angleTo(new THREE.Vector3(...s.mzBoss))*R0<BOSS_ROOM+18||s.mzHalls.some(h=>d.angleTo(new THREE.Vector3(...h))*R0<35))continue;s.mzHalls.push(d.toArray());}
+  s.mzHalls=[];for(let k=0;k<700&&s.mzHalls.length<15;k++){const d=new THREE.Vector3().randomDirection();if(d.angleTo(land)*R0<45||d.angleTo(land.clone().negate())*R0<30||d.angleTo(new THREE.Vector3(...s.mzBoss))*R0<BOSS_ROOM+18||s.mzHalls.some(h=>d.angleTo(new THREE.Vector3(...h))*R0<35))continue;s.mzHalls.push(d.toArray());}
   const f=new THREE.Vector3().randomDirection();f.addScaledVector(land,-f.dot(land)).normalize();
   s.items.mzsafe={type:'ssafe',p:s.landing,f:f.toArray(),placed:1};
   const hf=new THREE.Vector3().randomDirection(),hd=land.clone().negate();hf.addScaledVector(hd,-hf.dot(hd)).normalize();s.items.mzchest={type:'mzchest',p:hd.toArray(),f:hf.toArray(),placed:1};
@@ -142,31 +142,25 @@ function mzChestOpen(){if(MZ.chest){toast('The chest is empty · you already too
 /* ---- the monsters ---- */
 var MZ_TPL=null;
 loadModel('monster','monster.json',sc=>{sc.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;if(o.material){o.material.side=THREE.FrontSide;}}});MZ_TPL=sc;});
-function mzModel(){const root=new THREE.Group(),inner=SkeletonUtils.clone(MZ_TPL);inner.rotation.y=Math.PI/2;inner.scale.setScalar(MZ_MS);root.add(inner);
-  const mixer=new THREE.AnimationMixer(inner),acts={};for(const cl of MZ_TPL.userData.anims||[])acts[cl.name]=mixer.clipAction(cl);return{root,inner,mixer,acts};}
-function mzPlay(E,name,{once=false,ts=1,fade=.18}={}){const A=E.mdl.acts[name];if(!A)return;if(E.cur===name&&!once){A.timeScale=ts;return;}
+function mzPlay(E,name,{once=false,ts=1,fade=.18}={}){if(!E.mdl)return;const A=E.mdl.acts[name];if(!A)return;if(E.cur===name&&!once){A.timeScale=ts;return;}
   const prev=E.cur?E.mdl.acts[E.cur]:null;A.reset();A.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);A.clampWhenFinished=once;A.timeScale=ts;A.enabled=true;A.setEffectiveWeight(1);
   if(prev&&prev!==A)A.crossFadeFrom(prev,fade,false);A.play();E.cur=name;E.clipT=0;}
 const mzClip=n=>(MZ_TPL.userData.anims||[]).find(c=>c.name===n)?.duration||1;
 function mzRandomCell(minFromMe){const G=mzGrid(),me=fp?fp.p:null;for(let k=0;k<300;k++){const c=Math.floor(Math.random()*G.C);if(mzNoGo(c))continue;const d=mzCellDir(c);if(d.angleTo(new THREE.Vector3(...state.landing))*R<MZ_SAFE+8)continue;if(me&&d.angleTo(me)*R<(minFromMe||0))continue;return c;}return 0;}
-function mzSpawnOne(wall){const c=mzRandomCell(40);const E={p:mzCellDir(c),cell:c,prevCell:-1,to:-1,h:null,mode:'wander',hp:6,dead:false,fall:0,idleT:0,atkT:0,jumpT:0,cur:null,clipT:0,mdl:null,hitDone:false,sq:0};
+function mzSpawnOne(wall){const c=mzRandomCell(40);const E={p:mzCellDir(c),cell:c,prevCell:-1,to:-1,h:null,mode:'wander',part:MZP.map(p=>p.hp),b:{y:0,vy:0,pt:0,vp:0,rl:0,vr:0,off:0,roll:0},near:99,dead:false,fall:0,idleT:0,atkT:0,jumpT:0,cur:null,clipT:0,mdl:null,hitDone:false,sq:0};
   const h=new THREE.Vector3().randomDirection();h.addScaledVector(E.p,-h.dot(E.p)).normalize();E.h=h;
   if(wall){const G=mzGrid();for(let k=0;k<8;k++){const s=Math.floor(Math.random()*4),n=G.nb[c*4+s];if(MZ.open.has(mzEdge(c,n)))continue;const[A,B]=G.cor[c*4+s];
       const mid=A.clone().add(B).normalize(),cen=mzCellDir(c),nrm=cen.clone().sub(mid);nrm.addScaledVector(mid,-nrm.dot(mid)).normalize();const t=B.clone().sub(A);t.addScaledVector(mid,-t.dot(mid)).normalize();
       E.mode='wall';E.wall={A,B,nrm,t,s:.5,dir:Math.random()<.5?1:-1,y:1.6+Math.random()*1.6};break;}}
-  E.api={pos:()=>{const y=E.mode==='wall'?E.wall.y:1.1;return mzWorld(E).addScaledVector(E.p,y);},r:1.3,hit:o=>mzHit(E,o)};ENEMIES.push(E.api);MZ.mons.push(E);return E;}
+  MZ.mons.push(E);return E;}
 function mzWorld(E){if(E.mode==='wall'){const W=E.wall,p=W.A.clone().lerp(W.B,W.s).normalize();return p.multiplyScalar(R).addScaledVector(W.nrm,MZ_T/2+.12);}return E.p.clone().multiplyScalar(R);}
-function mzMonClear(){for(const E of MZ.mons){if(E.mdl)MZ.g.remove(E.mdl.root);const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);}MZ.mons=[];MZ.respawn=[];}
-function mzHit(E,o){if(E.dead)return;E.hp-=o.dmg||1;E.sq=1;if(E.mode==='wall')mzDrop(E);else if(E.mode==='wander'||E.mode==='idle')E.mode='chase';
-  try{tone(300,120,.14,'sawtooth',.05);noise(.12,900,.3,.04,'bandpass');}catch(e){}
-  if(E.hp<=0){needKill();xpKill(40);E.dead=true;E.fall=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);if(E.mdl)mzPlay(E,'Idle',{ts:.2});MZ.respawn.push(performance.now()/1000+45);
-    try{tone(220,60,.6,'sawtooth',.06);}catch(e){}}}
+function mzMonClear(){for(const E of MZ.mons){mzAim(E,false);if(E.mdl)MZ.g.remove(E.mdl.root);}MZ.mons=[];MZ.respawn=[];}
 function mzDrop(E){if(E.mode!=='wall')return;const W=E.wall,p=W.A.clone().lerp(W.B,W.s).normalize().multiplyScalar(R).addScaledVector(W.nrm,1.4);E.p.copy(p.normalize());E.cell=mzCellOf(E.p);
   E.drop={t:0,y:W.y,nrm:W.nrm.clone(),t0:W.t.clone().multiplyScalar(W.dir)};E.mode='drop';E.h=W.nrm.clone();try{noise(.25,600,.5,.05,'bandpass');tone(500,180,.25,'sawtooth',.04);}catch(e){}}
 /* a monster reaches you */
 function mzBonk(E,kind){if(!fp)return;const me=fp.p,away=me.clone().sub(E.p);away.addScaledVector(me,-away.dot(me));if(away.lengthSq()<1e-8)away.copy(E.h);away.normalize();
-  const ax=new THREE.Vector3().crossVectors(me,away).normalize();for(let k=0;k<6;k++){const np=me.clone().applyAxisAngle(ax,.5/R).normalize();if(mazePen(np)>0)break;me.copy(np);}fp.vy=Math.max(fp.vy||0,4.4);hurt(kind==='Sting'?16:12);
-  try{tone(kind==='Sting'?900:160,kind==='Sting'?300:70,.22,'sawtooth',.08);noise(.2,kind==='Sting'?2400:500,.5,.06,'bandpass');}catch(e){}toast(kind==='Sting'?'☠️ Stung!':'💢 Bitten!');}
+  const ax=new THREE.Vector3().crossVectors(me,away).normalize();for(let k=0;k<6;k++){const np=me.clone().applyAxisAngle(ax,.5/R).normalize();if(mazePen(np)>0)break;me.copy(np);}fp.vy=Math.max(fp.vy||0,4.4);hurt(kind==='Sting'?16:kind==='Leap'?18:12);
+  try{tone(kind==='Sting'?900:160,kind==='Sting'?300:70,.22,'sawtooth',.08);noise(.2,kind==='Sting'?2400:500,.5,.06,'bandpass');}catch(e){}toast(kind==='Sting'?'☠️ Stung!':kind==='Leap'?'💥 It landed on you!':'💢 Bitten!');}
 function mazeTick(dt){const on=!!(state&&state.maze);
   if(on&&(!MZ.on||MZ.lastBuild!==state)){MZ.on=true;mzBuild(state);MZ.chest=false;MZ.inSafe=null;setTimeout(()=>{if(MZ.on)toast('Something purple moves along these walls… and the tallest ones, a quarter of the way round, hide something much bigger',true);},1600);}
   if(!on&&MZ.on){MZ.on=false;mzClear();MZ.lastBuild=null;}
@@ -176,54 +170,43 @@ function mazeTick(dt){const on=!!(state&&state.maze);
   const now=performance.now()/1000,me=fp&&!fp.inRocket?fp.p.clone().normalize():null,cam=camera.position,meCell=me?mzCellOf(me):-1;
   const meSafe=me?MZ.safe.has(meCell):true;if(me&&MZ.inSafe!==null&&meSafe!==MZ.inSafe)toast(meSafe?'🛡️ The clearing · nothing follows you in here':'🌀 Into the maze · stay out of reach of the purple things');if(me)MZ.inSafe=meSafe;
   while(MZ.respawn.length&&MZ.respawn[0]<now&&MZ_TPL){MZ.respawn.shift();mzSpawnOne(Math.random()<.25);}
-  const ign=typeof playerIgnored==='function'&&playerIgnored();
-  for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i],w=mzWorld(E),near=w.distanceTo(cam)<MZ_VIEW;
-    if(near&&!E.mdl&&MZ_TPL){E.mdl=mzModel();mzPlay(E,E.mode==='wall'?'Crawl':'Idle');}
+  mzTrack(dt);mzBits(dt);const ign=typeof playerIgnored==='function'&&playerIgnored();
+  for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i],w=mzWorld(E),near=w.distanceTo(cam)<MZ_VIEW;E.near=fp?w.distanceTo(fp.p.clone().multiplyScalar(R)):99;
+    if(near&&!E.mdl&&MZ_TPL){E.mdl=mzModel();mzPlay(E,'Idle');}mzAim(E,near&&!!E.mdl&&!E.dead);
     if(E.mdl&&near!==(E.mdl.root.parent===MZ.g)){if(near)MZ.g.add(E.mdl.root);else MZ.g.remove(E.mdl.root);}
     if(E.dead){E.fall+=dt;if(E.mdl)mzPose(E,dt);if(E.fall>2.6){if(E.mdl)MZ.g.remove(E.mdl.root);MZ.mons.splice(i,1);}continue;}
     const dme=me?w.distanceTo(me.clone().multiplyScalar(R)):1e9,hunt=me&&!ign&&!meSafe;
     if(E.mode==='wall'){const W=E.wall;W.s+=W.dir*dt*.45/(W.A.angleTo(W.B)*R);if(W.s>.85||W.s<.15){W.dir*=-1;W.s=Math.max(.15,Math.min(.85,W.s));}
       if(hunt&&dme<8*needNotice()&&mzLine(me,W.A.clone().lerp(W.B,W.s).normalize().addScaledVector(W.nrm,1.5/R).normalize()))mzDrop(E);
-      if(E.mdl&&near){mzPlay(E,'Crawl',{ts:1.6});mzPose(E,dt);}continue;}
+      if(E.mdl&&near){mzPlay(E,'Idle',{ts:1.2});mzPose(E,dt);}continue;}
     if(E.mode==='drop'){E.drop.t+=dt;if(E.drop.t>.7){E.mode='chase';}if(E.mdl&&near){mzPlay(E,'Idle');mzPose(E,dt);}continue;}
     if(!near&&E.mode!=='chase'){continue;}
     let speed=0;
-    if(E.mode==='attack'){E.clipT+=dt;const dur=mzClip(E.atk);if(!E.hitDone&&E.clipT>(E.atk==='Bite'?.5:.56)){E.hitDone=true;if(me&&dme<MZ_MS*1.25&&!ign)mzBonk(E,E.atk);}
-      if(me){const t=me.clone().addScaledVector(E.p,-me.dot(E.p));if(t.lengthSq()>1e-9)E.h.lerp(t.normalize(),Math.min(1,dt*4)).normalize();}
+    if(E.mode==='attack'){E.clipT+=dt;const dur=mzClip('Bite');if(!E.hitDone&&E.clipT>.5){E.hitDone=true;if(me&&dme<MZ_MS*1.25&&!ign)mzBonk(E,'Bite');}
+      if(me){const t=me.clone().addScaledVector(E.p,-me.dot(E.p));if(t.lengthSq()>1e-9)E.h.lerp(t.normalize(),Math.min(1,dt*6)).normalize();}
       if(E.clipT>=dur){E.mode='chase';E.atkT=now+.6;}}
-    else if(E.mode==='jump'){E.clipT+=dt;const dur=mzClip('JumpBite');if(!E.hitDone&&E.clipT>.85){E.hitDone=true;if(me&&dme<MZ_MS*1.1&&!ign)mzBonk(E,'Bite');}
-      if(E.clipT>=dur){/* the leap carried the body forward (root motion): move the monster there, then carry on */const ax=new THREE.Vector3().crossVectors(E.p,E.h).normalize();const np=E.p.clone().applyAxisAngle(ax,.9*MZ_MS/R).normalize();
-        if(mzLine(E.p,np)){E.p.copy(np);E.cell=mzCellOf(E.p);}E.mode='chase';E.jumpT=now+4;mzPlay(E,'Idle',{fade:.01});}}
-    else if(hunt&&dme<17*needNotice()){E.mode='chase';
+    else if(E.mode==='jump'||E.mode==='sting')mzAttack(E,dt,now,me,dme,ign);
+    else if(hunt&&dme<(E.mad>0?26:17)*needNotice()){E.mad=Math.max(0,(E.mad||0)-dt);E.mode='chase';
       const direct=dme<7&&mzLine(E.p,me);let tgt=null;
       if(direct)tgt=me;else{const n=mzNext(E.cell,meCell,Math.round(14*needNotice()));if(n>=0)tgt=mzCellDir(n);else E.mode='wander';}
-      if(tgt){const t=tgt.clone().addScaledVector(E.p,-tgt.dot(E.p));if(t.lengthSq()>1e-10)E.h.lerp(t.normalize(),Math.min(1,dt*7)).normalize();speed=dme>MZ_MS*1.05?3.3:0;}
-      if(dme<MZ_MS*1.05&&now>E.atkT){E.mode='attack';E.atk=Math.random()<.55?'Bite':'Sting';E.hitDone=false;mzPlay(E,E.atk,{once:true,fade:.12});speed=0;}
-      else if(direct&&dme>4.2&&dme<6.2&&now>E.jumpT&&Math.random()<dt*1.5){const fwd=E.h.clone(),ax=new THREE.Vector3().crossVectors(E.p,fwd).normalize();
-        if(mzLine(E.p,E.p.clone().applyAxisAngle(ax,.9*MZ_MS/R).normalize())){const t=me.clone().addScaledVector(E.p,-me.dot(E.p)).normalize();E.h.copy(t);E.mode='jump';E.hitDone=false;mzPlay(E,'JumpBite',{once:true,fade:.1});speed=0;}}}
+      if(tgt){const t=tgt.clone().addScaledVector(E.p,-tgt.dot(E.p));if(t.lengthSq()>1e-10)E.h.lerp(t.normalize(),Math.min(1,dt*7)).normalize();speed=(dme>MZ_MS*.95?3.9:0)*mzPace(E);}
+      const ln=dme<13&&mzLine(E.p,me),legs=mzLegsLeft(E);
+      if(dme<MZ_MS*1.05&&now>E.atkT){E.hitDone=false;E.clipT=0;E.mode='attack';E.atk='Bite';mzPlay(E,'Bite',{once:true,fade:.12});speed=0;}
+      else if(ln&&mzHas(E,'tail')&&dme>2.6&&dme<8.4&&now>E.atkT&&now>(E.stT||0)&&Math.random()<dt*1.1){mzStart(E,'sting');speed=0;}
+      else if(ln&&legs>=3&&dme>4&&dme<12.5&&now>E.jumpT&&Math.random()<dt*1.2){mzStart(E,'jump');speed=0;}}
     else{if(E.mode==='chase')E.mode='wander';
       if(E.mode==='idle'){E.idleT-=dt;if(E.idleT<=0)E.mode='wander';}
       else{if(E.to<0||E.to===E.cell){const G=mzGrid(),opts=[];for(let s=0;s<4;s++){const n=G.nb[E.cell*4+s];if(MZ.open.has(mzEdge(E.cell,n))&&!mzNoGo(n)&&n!==E.prevCell)opts.push(n);}
           if(!opts.length){const n=E.prevCell;E.to=n>=0?n:E.cell;}else E.to=opts[Math.floor(Math.random()*opts.length)];
           if(Math.random()<.12){E.mode='idle';E.idleT=1.5+Math.random()*3;}}
-        const tc=mzCellDir(E.to),t=tc.clone().addScaledVector(E.p,-tc.dot(E.p));if(t.lengthSq()>1e-10)E.h.lerp(t.normalize(),Math.min(1,dt*4)).normalize();speed=1.1;
+        const tc=mzCellDir(E.to),t=tc.clone().addScaledVector(E.p,-tc.dot(E.p));if(t.lengthSq()>1e-10)E.h.lerp(t.normalize(),Math.min(1,dt*4)).normalize();speed=(E.dash>0?2.3:0)*mzPace(E);/* scuttles: short dashes, short stops */E.dash=(E.dash??1)-dt;if(E.dash<-.35-.5*(E.ds||.5)){E.dash=.7+1.3*Math.random();E.ds=Math.random();}
         if(E.p.angleTo(tc)*R<.6){E.prevCell=E.cell;E.cell=E.to;E.to=-1;}}}
-    if(speed>0)mzStep(E,speed*dt);
+    /* it has weight: it gets up to speed and slows down */E.sp=(E.sp||0)+Math.max(-14*dt,Math.min(11*dt,speed-(E.sp||0)));if(E.mode==='jump'||E.mode==='sting')E.sp*=Math.pow(.001,dt);(E.vel||(E.vel=new THREE.Vector3())).copy(E.h).multiplyScalar(E.sp);if(E.sp>.02&&!(E.j&&E.j.ph==='fly'))mzStep(E,E.sp*dt);
     /* keep apart from each other */
-    for(const O of MZ.mons){if(O===E||O.dead||O.mode==='wall')continue;const dd=O.p.angleTo(E.p)*R;if(dd<2.2&&dd>1e-4){const away=E.p.clone().sub(O.p);away.addScaledVector(E.p,-away.dot(E.p)).normalize();mzStep(E,(2.2-dd)*.5*dt*4,away);}}
-    if(E.mdl&&near){if(E.mode==='attack'||E.mode==='jump'){}else if(speed>.05)mzPlay(E,'Walk',{ts:speed/(.25*MZ_MS)});else mzPlay(E,'Idle');mzPose(E,dt);}}}
+    for(const O of MZ.mons){if(O===E||O.dead||O.mode==='wall'||E.mode==='jump'||mzLegsLeft(E)<2)continue;const dd=O.p.angleTo(E.p)*R;if(dd<2.2&&dd>1e-4){const away=E.p.clone().sub(O.p);away.addScaledVector(E.p,-away.dot(E.p)).normalize();mzStep(E,(2.2-dd)*.5*dt*4,away);}}
+    if(E.mdl&&near){if(E.mode!=='attack'&&E.mode!=='jump'&&E.mode!=='sting')mzPlay(E,'Idle',{ts:1+E.sp*.3});mzPose(E,dt);}}}
 /* move along the ground, sliding along walls, never into the clearing */
 function mzStep(E,dist,dir){dir=dir||E.h;const ax=new THREE.Vector3().crossVectors(E.p,dir).normalize(),np=E.p.clone().applyAxisAngle(ax,dist/R).normalize(),c=mzCellOf(np);
   if(c!==E.cell){if(!MZ.open.has(mzEdge(E.cell,c))||mzNoGo(c))return false;E.prevCell=E.cell;E.cell=c;if(E.to===c)E.to=-1;}
   if(mazePen(np,.9)>0&&mazePen(np,.9)>mazePen(E.p,.9))return false;E.p.copy(np);E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();return true;}
-function mzPose(E,dt){const M=E.mdl,root=M.root;M.mixer.update(dt);
-  if(E.mode==='wall'){const W=E.wall,up=W.nrm.clone(),f=W.t.clone().multiplyScalar(W.dir),x=new THREE.Vector3().crossVectors(up,f).normalize();
-    root.position.copy(mzWorld(E)).addScaledVector(W.A.clone().lerp(W.B,W.s).normalize(),W.y);root.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,f));return;}
-  const up=E.p,f=E.h.clone().addScaledVector(up,-E.h.dot(up)).normalize(),x=new THREE.Vector3().crossVectors(up,f).normalize();
-  const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,f));
-  root.position.copy(up).multiplyScalar(R+Math.max(0,groundH(up)));
-  if(E.mode==='drop'){const k=Math.min(1,E.drop.t/.7),D=E.drop,wu=D.nrm,wf=D.t0,wx=new THREE.Vector3().crossVectors(wu,wf).normalize(),q0=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(wx,wu,wf));
-    root.quaternion.copy(q0).slerp(q,k*k*(3-2*k));root.position.addScaledVector(up,D.y*(1-k)*(1-k));}
-  else root.quaternion.slerp(q,root.userData.q0?Math.min(1,dt*10):1);root.userData.q0=1;
-  if(E.dead){const k=Math.min(1,E.fall/.7);root.rotateZ(k*Math.PI*.95);root.position.addScaledVector(up,.9*Math.sin(k*Math.PI)*.5-Math.max(0,E.fall-1.2)*.9);}
-  E.sq=Math.max(0,E.sq-dt*4);const s=1+.12*Math.sin(E.sq*10)*E.sq;M.inner.scale.set(MZ_MS*s,MZ_MS*(2-s),MZ_MS*s);}
+

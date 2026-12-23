@@ -1,0 +1,115 @@
+/* ---------- the purple monster's body ----------
+   It walks like a spider: every foot stands at its own spot in the world and stays there while the body moves over it; when a foot is left too far behind it
+   lifts, arcs over to where the body will be, and comes down (mzLegs). The legs take turns in two threes, but each goes when it needs to. The body has weight:
+   it speeds up and slows down, dips and rolls with the feet that are off the ground (E.b springs). Head, jaw and spine still play the model's clips (Idle, Bite, Sting).
+   Bones are laid along where their joints should be (mzLay): the matrices are worked out here (matrixAutoUpdate off), so a bone can be stretched along itself,
+   which is what the tail does when it strikes (E.tail).
+   Parts (MZP): six legs, tail, head, each with its own health (E.part). A part at 0 comes off (mzLose): it's thrown clear and its bones shrink to nothing.
+   No head: dead. No tail: no sting. Fewer legs: slower, sagging to the side they're missing from; with 1 or 0 it can't walk any more. */
+var MZP=[{id:'FR',b:['bone_7','bone_8'],hp:2,g:0},{id:'FL',b:['tripo0_Left_Limb_0','tripo0_Left_Limb_1','tripo0_Left_Limb_2'],hp:2,g:1},{id:'MR',b:['tripo0_Right_Limb_0','tripo0_Right_Limb_1','tripo0_Right_Limb_2'],hp:2,g:1},
+ {id:'ML',b:['tripo1_Left_Limb_0','tripo1_Left_Limb_1','tripo1_Left_Limb_2','tripo1_Left_Limb_3','tripo1_Left_Limb_4'],hp:2,g:0},{id:'HR',b:['tripo1_Right_Limb_0','tripo1_Right_Limb_1','tripo1_Right_Limb_2','tripo1_Right_Limb_3'],hp:2,g:0},{id:'HL',b:['2_Left_Limb_0','2_Left_Limb_1','2_Left_Limb_2','2_Left_Limb_3'],hp:2,g:1},
+ {id:'tail',b:['Tail_0','Tail_1','Tail_2','Tail_3','Tail_4','Telson','Aculeus'],hp:3},{id:'head',b:['tripoSpine_4','Jaw'],hp:6}],MZR=null,MZ_FLY=[];
+const _m1=new THREE.Matrix4(),_m2=new THREE.Matrix4(),_v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_q1=new THREE.Quaternion();
+const mzName=s=>s.replace(/[:.]/g,'');
+/* measured once on the model: each leg's tip, where its foot rests, and which triangles belong to each part */
+function mzRig(){if(MZR)return MZR;const R0=MZR={tip:{},rest:{},tris:{}};MZ_TPL.updateMatrixWorld(true);const sk=[];MZ_TPL.traverse(o=>{if(o.isSkinnedMesh)sk.push(o);});const bones=sk[0].skeleton.bones;R0.sk=sk;
+  for(const p of MZP){const ids=[];for(const s of sk){const set=new Set();const g=s.geometry,I=g.attributes.skinIndex,W=g.attributes.skinWeight,B=s.skeleton.bones,own=new Set(p.b.map(n=>B.findIndex(b=>mzName(b.name)===mzName(n))));p.b.forEach((n,k)=>{if(!B.some(b=>mzName(b.name)===mzName(n)))console.warn('monster bone?',n);});
+      const dom=i=>{let w=0;for(let j=0;j<4;j++)if(own.has(I.getComponent(i,j)))w+=W.getComponent(i,j);return w>.5;},T=[];for(let t=0;t<g.index.count;t+=3){const a=g.index.getX(t),b=g.index.getX(t+1),c=g.index.getX(t+2);if(dom(a)&&dom(b)&&dom(c))T.push(a,b,c);}ids.push(T);}
+    R0.tris[p.id]=ids;if(p.g==null)continue;/* the foot: the lowest part of the limb */const P=[],v=new THREE.Vector3();ids.forEach((T,k)=>{const s=sk[k];for(const i of new Set(T)){v.fromBufferAttribute(s.geometry.attributes.position,i);s.applyBoneTransform(i,v);P.push(v.clone().applyMatrix4(s.matrixWorld));}});P.sort((a,b)=>a.y-b.y);const n=Math.max(1,Math.round(P.length*.06)),f=new THREE.Vector3();for(const q of P.slice(0,n))f.add(q);f.multiplyScalar(1/n);
+    const last=bones.find(b=>mzName(b.name)===mzName(p.b[p.b.length-1]));R0.tip[p.id]=f.clone().applyMatrix4(last.matrixWorld.clone().invert());R0.rest[p.id]=f;}
+  return R0;}
+function mzModel(){mzRig();const root=new THREE.Group(),inner=SkeletonUtils.clone(MZ_TPL);inner.rotation.y=Math.PI/2;inner.scale.setScalar(MZ_MS);root.add(inner);
+  const mixer=new THREE.AnimationMixer(inner),acts={};for(const cl of MZ_TPL.userData.anims||[])acts[cl.name]=mixer.clipAction(cl);const by={};inner.traverse(o=>{if(o.isBone)by[mzName(o.name)]=o;});
+  const ch={};for(const p of MZP){ch[p.id]=p.b.map(n=>by[mzName(n)]);if(p.id!=='head')for(const b of ch[p.id])b.matrixAutoUpdate=false;}
+  return{root,inner,mixer,acts,ch,feet:MZP.filter(p=>p.g!=null).map(p=>({p,w:null,t:1,from:new THREE.Vector3(),to:new THREE.Vector3(),rest:MZR.rest[p.id].clone().multiplyScalar(MZ_MS).applyAxisAngle(new THREE.Vector3(0,1,0),Math.PI/2)}))};}
+/* lay a chain of bones along new joint places P (world, one more than the bones: the tip). st: also stretch each bone to reach the next joint */
+function mzLay(B,tipL,P,st){let pw=B[0].parent.matrixWorld,par=pw.clone();const old=[],W=[];for(const b of B){_m1.compose(b.position,b.quaternion,b.scale);const w=new THREE.Matrix4().multiplyMatrices(W.length?W[W.length-1]:pw,_m1);W.push(w);old.push(new THREE.Vector3().setFromMatrixPosition(w));}
+  old.push(tipL.clone().applyMatrix4(W[W.length-1]));
+  for(let k=0;k<B.length;k++){const d0=_v1.copy(old[k+1]).sub(old[k]),l0=d0.length()||1e-6;d0.multiplyScalar(1/l0);const d1=_v2.copy(P[k+1]).sub(P[k]),l1=d1.length()||1e-6;d1.multiplyScalar(1/l1);const N=new THREE.Matrix4().makeTranslation(P[k].x,P[k].y,P[k].z).multiply(_m1.makeRotationFromQuaternion(_q1.setFromUnitVectors(d0,d1)));
+    if(st){const s=l1/l0-1,{x,y,z}=d0;N.multiply(_m2.set(1+s*x*x,s*x*y,s*x*z,0,s*x*y,1+s*y*y,s*y*z,0,s*x*z,s*y*z,1+s*z*z,0,0,0,0,1));}
+    N.multiply(_m2.makeTranslation(-old[k].x,-old[k].y,-old[k].z)).multiply(W[k]);B[k].matrix.copy(par.invert()).multiply(N);par=N.clone();B[k].matrixWorldNeedsUpdate=true;}return W;}
+/* its joints as the clips have them (world), tip last */
+function mzJoints(B,tipL){let w=B[0].parent.matrixWorld;const o=[];for(const b of B){_m1.compose(b.position,b.quaternion,b.scale);w=new THREE.Matrix4().multiplyMatrices(w,_m1);o.push(new THREE.Vector3().setFromMatrixPosition(w));}o.push(tipL.clone().applyMatrix4(w));return o;}
+/* reach: move the joints so the tip is at T, bones keeping their lengths; knees kept up and out */
+function mzReach(J,T,up,out){const n=J.length-1,L=[];let tot=0;for(let i=0;i<n;i++){L.push(J[i].distanceTo(J[i+1]));tot+=L[i];}const O=J[0].clone();if(O.distanceTo(T)>tot*.995){const d=T.clone().sub(O).normalize();for(let i=1;i<=n;i++)J[i].copy(J[i-1]).addScaledVector(d,L[i-1]);return J;}
+  for(let i=1;i<n;i++)J[i].addScaledVector(up,.18*tot).addScaledVector(out,.08*tot);
+  for(let k=0;k<4;k++){J[n].copy(T);for(let i=n-1;i>=0;i--)J[i].sub(J[i+1]).setLength(L[i]).add(J[i+1]);J[0].copy(O);for(let i=1;i<=n;i++)J[i].sub(J[i-1]).setLength(L[i-1]).add(J[i-1]);}return J;}
+const mzLegsLeft=E=>E.part?MZP.reduce((n,p,i)=>n+(p.g!=null&&E.part[i]>0?1:0),0):6,mzHas=(E,id)=>!E.part||E.part[MZP.findIndex(p=>p.id===id)]>0;
+/* how fast it can go with the legs it has */
+const mzPace=E=>{const n=mzLegsLeft(E);return n<=1?0:Math.pow(n/6,.75);};
+function mzLegs(E,dt){const M=E.mdl,root=M.root,up=_mzU.set(0,1,0).applyQuaternion(root.quaternion).clone(),v=E.vel||(E.vel=new THREE.Vector3()),air=E.mode==='jump'&&E.j&&E.j.ph==='fly'||E.mode==='drop',dead=E.dead,Tst=.20,busy=[0,0];let off=0,roll=0;
+  for(const F of M.feet)if(F.t<1)busy[F.p.g]++;
+  M.feet.forEach((F,i)=>{const alive=!E.part||E.part[i]>0,home=root.localToWorld(F.rest.clone());if(!F.w)F.w=home.clone();
+    if(dead){/* legs curl up as it dies */const k=Math.min(1,E.fall/.8);F.w.lerp(root.localToWorld(F.rest.clone().multiplyScalar(.3).setY(.62*MZ_MS*.5)),Math.min(1,dt*(3+8*k)));F.t=1;}
+    else if(air){const q=E.j?E.j.k:.5,r=F.rest.clone();r.x*=1.12;r.z=r.z*.9+(q<.55?-.35:.42)*(q<.55?1:(q-.55)/.45);r.y=.30*Math.sin(Math.PI*Math.min(1,q));F.w.lerp(root.localToWorld(r),Math.min(1,dt*16));F.t=1;}
+    else{const ideal=home.clone().addScaledVector(v,Tst*.75),far=F.w.distanceTo(home),thr=.30+.05*v.length();if(F.t>=1&&(far>1.25||(far>thr&&(!busy[1-F.p.g]||far>thr*1.9)))){F.t=0;F.from.copy(F.w);busy[F.p.g]++;F.h=.20+.10*Math.random();F.d=Tst*(.85+.3*Math.random());}
+      if(F.t<1){F.t=Math.min(1,F.t+dt/F.d);F.to.copy(ideal);const e=F.t*F.t*(3-2*F.t);F.w.copy(F.from).lerp(F.to,e).addScaledVector(up,F.h*Math.sin(Math.PI*Math.pow(F.t,.8)));if(alive){off++;roll+=Math.sign(F.rest.x);}
+        if(F.t>=1&&alive&&E.near<14)mzTap(E);}}
+    const B=M.ch[F.p.id],tip=MZR.tip[F.p.id];if(!alive){B[0].matrix.compose(B[0].position,B[0].quaternion,_v1.setScalar(.001));for(let k=1;k<B.length;k++)B[k].matrix.compose(B[k].position,B[k].quaternion,B[k].scale);return;}
+    const out=home.clone().sub(root.position).addScaledVector(up,-home.clone().sub(root.position).dot(up)).normalize();mzLay(B,tip,mzReach(mzJoints(B,tip),F.w,up,out));});
+  return{off,roll};}
+const _mzU=new THREE.Vector3();
+function mzTap(E){const t=performance.now();if(t-(MZ.tapT||0)<45)return;MZ.tapT=t;const k=Math.pow(1-E.near/14,2);try{noise(.025,2100+Math.random()*900,3,.05*k,'bandpass');}catch(e){}}
+/* the tail: rears up, then its joints fly apart as it shoots out to E.tail.to, and it pulls itself back in */
+function mzTail(E,dt){const M=E.mdl,B=M.ch.tail,tipL=_v2.set(0,0,0).clone(),J=mzJoints(B,new THREE.Vector3(0,.08,0));if(!mzHas(E,'tail')){B.forEach((b,k)=>b.matrix.compose(b.position,b.quaternion,k===1?_v1.setScalar(.001):b.scale));return;}
+  const X=E.tail,root=M.root,up=_mzU.set(0,1,0).applyQuaternion(root.quaternion).clone();E.sway=(E.sway||Math.random()*9)+dt;
+  const n=J.length;if(!X){/* it never hangs still: a slow sway running up it, lagging behind the body */const side=new THREE.Vector3(1,0,0).applyQuaternion(root.quaternion),lag=(E.vel?E.vel.dot(side):0);for(let i=1;i<n;i++){const k=i/n;J[i].addScaledVector(side,(.16*Math.sin(E.sway*2.1-k*2.6)-lag*.05)*k*k).addScaledVector(up,.05*Math.sin(E.sway*3.3-k*2)*k);}mzLay(B,new THREE.Vector3(0,.08,0),J,1);return;}
+  /* the strike's own line: from the root up over its back, then straight down the line at the target */
+  const S=J[0].clone(),T=X.to,fwd=T.clone().sub(S);fwd.addScaledVector(up,-fwd.dot(up));const d=fwd.length();fwd.normalize();const s=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);},rear=s(0,.42,X.t)*(1-s(.5,.6,X.t)),go=s(.5,.64,X.t)*(1-s(.86,1.35,X.t));
+  const c=new THREE.CubicBezierCurve3(S,S.clone().addScaledVector(up,1.5).addScaledVector(fwd,-.55),S.clone().lerp(T,.45).addScaledVector(up,1.35+.10*d),T);
+  for(let i=1;i<n;i++){const k=i/(n-1),r=J[i].clone().addScaledVector(up,.55*k*rear).addScaledVector(fwd,-.55*k*rear);J[i].copy(r).lerp(c.getPoint(k),go);}mzLay(B,new THREE.Vector3(0,.08,0),J,1);}
+/* where a part is, to aim at */
+function mzPartPos(E,i){const p=MZP[i],M=E.mdl;if(p.g!=null){const B=M.ch[p.id][Math.min(1,M.ch[p.id].length-1)];return new THREE.Vector3().setFromMatrixPosition(B.matrixWorld).lerp(M.feet[i].w||E.p.clone().multiplyScalar(R),.45);}
+  const B=M.ch[p.id];return new THREE.Vector3().setFromMatrixPosition(B[p.id==='tail'?3:0].matrixWorld).addScaledVector(E.p,p.id==='head'?.05:0);}
+/* aimable while it's near: one target for each part it still has (grp: a swing only hits one of them) */
+function mzAim(E,on){if(on===!!E.aim)return;if(on){E.aim=MZP.map((p,i)=>({grp:E,pos:()=>mzPartPos(E,i),r:p.id==='head'?.42:p.id==='tail'?.42:.32,hit:o=>mzHitPart(E,i,o)}));E.aim.forEach((a,i)=>{if(E.part[i]>0)ENEMIES.push(a);});}else{for(const a of E.aim){const i=ENEMIES.indexOf(a);if(i>=0)ENEMIES.splice(i,1);}E.aim=null;}}
+function mzHitPart(E,i,o){if(E.dead||!(E.part[i]>0))return;const p=MZP[i],at=mzPartPos(E,i);E.part[i]-=o.dmg||1;E.sq=1;mzGoo(at,8);mzTell(E,i,at);if(E.mode==='wall')mzDrop(E);else if(E.mode==='wander'||E.mode==='idle')E.mode='chase';E.mad=8;
+  if(o.dir&&E.vel)E.vel.addScaledVector(o.dir,1.2);try{tone(300,120,.14,'sawtooth',.05);noise(.12,900,.3,.04,'bandpass');}catch(e){}if(E.part[i]<=0)mzLose(E,i,o.dir);}
+/* its parts and how they're doing, over it for a moment after each hit */
+function mzTell(E,i,at){let el=MZ.tell;if(!el){el=MZ.tell=document.createElement('div');el.id='mzTell';document.body.appendChild(el);}const n={head:'Head',tail:'Tail'}[MZP[i].id]||'Leg',m=MZP[i].hp,h=Math.max(0,E.part[i]);el.innerHTML=`<b>${n}</b><i><u style="width:${100*h/m}%"></u></i>`;MZ.tellA=at;MZ.tellT=1.1;el.classList.add('on');}
+function mzTellTick(dt){const el=MZ.tell;if(!el||!(MZ.tellT>0))return;MZ.tellT-=dt;if(MZ.tellT<=0||!MZ.on){el.classList.remove('on');return;}const v=MZ.tellA.clone().addScaledVector(MZ.tellA.clone().normalize(),.45).project(camera);if(v.z>1){el.classList.remove('on');return;}el.style.left=(v.x+1)/2*innerWidth+'px';el.style.top=(1-v.y)/2*innerHeight+'px';}
+/* a part comes off: its own triangles, as they are at this moment, thrown clear */
+function mzLose(E,i,dir){const p=MZP[i],M=E.mdl,at=mzPartPos(E,i);if(M){M.root.updateMatrixWorld(true);const g=new THREE.Group(),sk=[];M.inner.traverse(o=>{if(o.isSkinnedMesh)sk.push(o);});sk.forEach((s,k)=>{const T=MZR.tris[p.id][k];if(!T||!T.length)return;const mp=new Map(),P=[],UV=[],ix=[],v=new THREE.Vector3(),u=s.geometry.attributes.uv;for(const a of T){let q=mp.get(a);if(q==null){q=mp.size;mp.set(a,q);v.fromBufferAttribute(s.geometry.attributes.position,a);s.applyBoneTransform(a,v);v.applyMatrix4(s.matrixWorld).sub(at);P.push(v.x,v.y,v.z);UV.push(u.getX(a),u.getY(a));}ix.push(q);}
+      const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));G.setIndex(ix);G.computeVertexNormals();const o=new THREE.Mesh(G,s.material);o.castShadow=true;g.add(o);});
+    g.position.copy(at);MZ.g.add(g);const up=E.p.clone(),d=at.clone().sub(E.p.clone().multiplyScalar(R)).normalize();MZ_FLY.push({g,t:0,v:d.multiplyScalar(2.2).addScaledVector(up,3.6).addScaledVector(dir||up,1.2),ax:new THREE.Vector3().randomDirection(),r0:R+.12});}
+  if(E.aim){const k=ENEMIES.indexOf(E.aim[i]);if(k>=0)ENEMIES.splice(k,1);}mzGoo(at,22);try{noise(.18,700,1,.12,'lowpass');tone(180,60,.3,'sawtooth',.07);}catch(e){}
+  if(p.id==='head'){mzDie(E);return;}if(p.id==='tail'){E.tail=null;if(E.mode==='sting')E.mode='chase';toast('Its tail is off · no more stings from that one',true);}else{const n=mzLegsLeft(E);if(n===1||(n===0&&MZP[i].g!=null&&!E.said)){E.said=1;toast('It can\'t walk any more',true);}else if(n===5)toast('A leg is off · it\'s slower now',true);}}
+function mzDie(E){if(E.dead)return;needKill();xpKill(40);E.dead=true;E.fall=0;E.tail=null;mzAim(E,false);if(E.mdl)mzPlay(E,'Idle',{ts:.2});MZ.respawn.push(performance.now()/1000+45);try{tone(220,60,.6,'sawtooth',.06);}catch(e){}}
+/* purple drops */
+var MZG_G=null,MZG_P=[];
+function mzGoo(at,n){if(!MZG_G){MZG_G=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0x9b3fe0,roughness:.25,emissive:0x2a0846}),90);MZG_G.frustumCulled=false;MZG_G.raycast=()=>{};MZG_G.count=0;scene.add(MZG_G);}const up=at.clone().normalize();for(let i=0;i<n&&MZG_P.length<90;i++)MZG_P.push({p:at.clone(),v:new THREE.Vector3().randomDirection().multiplyScalar(1+2.2*Math.random()).addScaledVector(up,1.5+1.5*Math.random()),s:.03+.05*Math.random(),t:0});}
+function mzBits(dt){if(MZG_G){let n=0;for(let i=MZG_P.length-1;i>=0;i--){const o=MZG_P[i];o.t+=dt;if(o.t>1.1){MZG_P.splice(i,1);continue;}const l=o.p.length();if(l>R+.03){o.v.addScaledVector(o.p,-9*dt/l);o.p.addScaledVector(o.v,dt);}_m1.makeScale(o.s*(1.1-o.t),o.s*(1.1-o.t),o.s*(1.1-o.t)).setPosition(o.p);MZG_G.setMatrixAt(n++,_m1);}MZG_G.count=n;MZG_G.instanceMatrix.needsUpdate=true;}
+  for(let i=MZ_FLY.length-1;i>=0;i--){const o=MZ_FLY[i];o.t+=dt;if(o.t>4.5){MZ.g.remove(o.g);o.g.children.forEach(m=>m.geometry.dispose());MZ_FLY.splice(i,1);continue;}const p=o.g.position,l=p.length();if(l>o.r0||o.v.dot(p)>0){o.v.addScaledVector(p,-11*dt/l);p.addScaledVector(o.v,dt);o.g.rotateOnWorldAxis(o.ax,dt*6);if(p.length()<o.r0)p.setLength(o.r0);}else if(o.v.lengthSq()>.05){/* a couple of bounces, still twitching */const u=p.clone().normalize(),vn=o.v.dot(u);o.v.addScaledVector(u,-1.45*vn).multiplyScalar(.5);}else o.g.rotateOnWorldAxis(p.clone().normalize(),Math.sin(o.t*30)*.05*Math.max(0,2.5-o.t));if(o.t>3.7)o.g.scale.setScalar(Math.max(.01,(4.5-o.t)/.8));}
+  mzTellTick(dt);}
+/* where you'll be in t seconds, going on as you are (MZ.pv: your speed over the ground, smoothed) */
+function mzLead(t){return fp.p.clone().multiplyScalar(R).addScaledVector(MZ.pv||new THREE.Vector3(),t).normalize();}
+function mzTrack(dt){if(!fp){MZ.pl=null;return;}const p=fp.p.clone().multiplyScalar(R);if(MZ.pl&&dt>0){const v=p.clone().sub(MZ.pl).multiplyScalar(1/dt);if(v.length()<30)(MZ.pv||(MZ.pv=new THREE.Vector3())).lerp(v,Math.min(1,dt*10));}MZ.pl=p;}
+/* as far as it can go from a towards b without meeting a wall */
+function mzClip2(a,b,max){let ang=Math.min(a.angleTo(b),max/R);const ax=new THREE.Vector3().crossVectors(a,b).normalize();for(;ang>.8/R;ang-=.5/R){const q=a.clone().applyAxisAngle(ax,ang).normalize();if(!mzNoGo(mzCellOf(q))&&mzLine(a,q)&&mazePen(q,.9)<=0)return q;}return null;}
+/* the attacks. Leap: it crouches facing where you will be, then flies there in one go. Sting: the tail rears up, aims a little ahead of you, shoots out up to 8 m */
+function mzAttack(E,dt,now,me,dme,ign){
+  if(E.mode==='jump'){const J=E.j;J.t+=dt;if(J.ph==='crouch'){J.k=0;if(me&&!ign&&J.t<.34){J.aim=mzLead(.42-J.t+J.T*.9);const t=J.aim.clone().addScaledVector(E.p,-J.aim.dot(E.p));if(t.lengthSq()>1e-9)E.h.lerp(t.normalize(),Math.min(1,dt*12)).normalize();}
+      if(J.t>.42){const to=J.aim&&mzClip2(E.p,J.aim,13);if(!to){E.mode='chase';E.j=null;E.jumpT=now+1.2;return;}J.ph='fly';J.t=0;J.from=E.p.clone();J.to=to;const d=to.angleTo(E.p)*R;J.T=.38+.045*d;J.h=.9+.16*d;J.ax=new THREE.Vector3().crossVectors(J.from,to).normalize();J.ang=J.from.angleTo(to);mzPlay(E,'Bite',{once:true,fade:.08,ts:1.1});try{noise(.35,700,.6,.09,'bandpass');tone(140,320,.25,'sawtooth',.05);}catch(e){}}}
+    else if(J.ph==='fly'){const k=J.k=Math.min(1,J.t/J.T);E.p.copy(J.from).applyAxisAngle(J.ax,J.ang*k).normalize();E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();E.hop=J.h*4*k*(1-k);if(!E.hitDone&&me&&!ign&&E.p.angleTo(me)*R<1.35&&Math.abs(E.hop-(fp.y||0))<1.6){E.hitDone=true;mzBonk(E,'Leap');}
+      if(k>=1){E.hop=0;E.cell=mzCellOf(E.p);E.to=-1;J.ph='land';J.t=0;E.b.vy=-3.4;if(E.near<16)try{sample('impact-medium-soft',{rate:.7,g:.5*(1-E.near/16)});}catch(e){}if(!E.hitDone&&me&&!ign&&E.p.angleTo(me)*R<2.1&&(fp.y||0)<1.3){E.hitDone=true;mzBonk(E,'Leap');}}}
+    else if(J.t>.38){E.mode='chase';E.j=null;E.jumpT=now+2.6+Math.random()*1.6;}return;}
+  if(E.mode==='sting'){const X=E.tail;if(!X){E.mode='chase';return;}X.t+=dt;if(X.t<.48&&me&&!ign){const q=mzLead(.14+.48-X.t);const l=mzClip2(E.p,q,8.2)||E.p.clone().addScaledVector(E.h,2/R).normalize();X.to.copy(l).multiplyScalar(R+(X.t<.3?.9:Math.max(.35,Math.min(2.2,(fp.y||0)+.8))));const t=l.addScaledVector(E.p,-l.dot(E.p));if(t.lengthSq()>1e-9)E.h.lerp(t.normalize(),Math.min(1,dt*9)).normalize();}
+    if(!X.snd&&X.t>.5){X.snd=1;try{noise(.16,2600,1,.1,'bandpass');tone(700,1500,.12,'sawtooth',.04);}catch(e){}}
+    if(!E.hitDone&&X.t>.57&&X.t<.82&&fp&&!ign){const y=fp.p.clone().multiplyScalar(R+(fp.y||0)+.9);if(y.distanceTo(X.to)<1.15){E.hitDone=true;mzBonk(E,'Sting');}}
+    if(X.t>=1.4){E.tail=null;E.mode='chase';E.atkT=now+.5;E.stT=now+1.6+Math.random();}return;}}
+function mzStart(E,mode){E.mode=mode;E.hitDone=false;E.clipT=0;if(mode==='jump')E.j={ph:'crouch',t:0,k:0,T:.7,aim:null};else if(mode==='sting'){E.tail={t:0,to:E.p.clone().multiplyScalar(R+.8)};mzPlay(E,'Idle',{ts:1.6});try{noise(.4,1400,2,.05,'bandpass');}catch(e){}}}
+/* the whole body for this frame */
+function mzPose(E,dt){const M=E.mdl,root=M.root,b=E.b;M.mixer.update(dt);let up,f,wall=false;
+  if(E.mode==='wall'){const W=E.wall;wall=true;up=W.nrm.clone();f=W.t.clone().multiplyScalar(W.dir);root.position.copy(mzWorld(E)).addScaledVector(W.A.clone().lerp(W.B,W.s).normalize(),W.y);E.vel=E.vel||new THREE.Vector3();E.vel.copy(f).multiplyScalar(.45);}
+  else{up=E.p.clone();f=E.h.clone().addScaledVector(up,-E.h.dot(up)).normalize();root.position.copy(up).multiplyScalar(R+Math.max(0,groundH(up))+(E.hop||0));}
+  const x=new THREE.Vector3().crossVectors(up,f).normalize(),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,f));
+  if(E.mode==='drop'){const k=Math.min(1,E.drop.t/.7),D=E.drop,wx=new THREE.Vector3().crossVectors(D.nrm,D.t0).normalize(),q0=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(wx,D.nrm,D.t0));root.quaternion.copy(q0).slerp(q,k*k*(3-2*k));root.position.addScaledVector(up,D.y*(1-k)*(1-k));}
+  else if(wall||!root.userData.q0)root.quaternion.copy(q);else root.quaternion.slerp(q,Math.min(1,dt*14));root.userData.q0=1;
+  if(E.dead){const k=Math.min(1,E.fall/.7);root.rotateZ(k*k*(3-2*k)*Math.PI*.95);root.position.addScaledVector(up,.45*Math.sin(k*Math.PI)+.55*k-Math.max(0,E.fall-1.4)*.9);}
+  /* springs: how high it carries itself, and its lean forward (pt) and to the side (rl) */
+  const n=mzLegsLeft(E),J=E.j,cr=J&&J.ph==='crouch'?Math.min(1,J.t/.3):0,low=n<=1?.62:(6-n)*.05,sp=E.vel?E.vel.length():0,side=E.part?MZP.reduce((s,p,i)=>s+(p.g!=null&&E.part[i]<=0?Math.sign(M.feet[i].rest.x):0),0):0;E.t=(E.t||Math.random()*9)+dt;
+  const Y=-(low+.22*cr+.030*(b.off||0)*Math.min(1,sp))+.022*Math.sin(E.t*2.2)-(E.mode==='sting'?.10:0),P=(J&&J.ph==='fly'?(J.k<.5?-.42:.34):0)+.16*cr+Math.min(.12,sp*.022),RL=.10*side/2-.035*(b.roll||0);
+  for(const[k,vk,to,w]of[['y','vy',Y,17],['pt','vp',P,13],['rl','vr',RL,13]]){b[vk]+=((to-b[k])*w*w-b[vk]*2*.55*w)*Math.min(dt,.03);b[k]+=b[vk]*Math.min(dt,.03);}
+  M.inner.position.set(0,b.y,0);M.inner.rotation.set(0,Math.PI/2,0);M.inner.quaternion.premultiply(_q1.setFromEuler(new THREE.Euler(b.pt,0,b.rl)));
+  E.sq=Math.max(0,E.sq-dt*4);const s=1+.10*Math.sin(E.sq*10)*E.sq;M.inner.scale.set(MZ_MS*s,MZ_MS*(2-s),MZ_MS*s);if(!mzHas(E,'head')){const h=M.ch.head[0];h.scale.setScalar(.001);}
+  root.updateMatrixWorld(true);const g=mzLegs(E,dt);b.off=g.off;b.roll=g.roll;mzTail(E,dt);}
