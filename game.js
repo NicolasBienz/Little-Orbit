@@ -862,7 +862,15 @@ const ITEMS=[
  {id:'carrot',name:'Carrot patch',cat:'farm',th:'earth',price:60,grow:600,value:50,crop:'carrots',make:rec=>cropMake('carrot',rec)},
  {id:'corn',name:'Corn rows',cat:'farm',th:'earth',price:90,grow:900,value:80,crop:'corn',make:rec=>cropMake('corn',rec)},
  {id:'pumpkin',name:'Pumpkin patch',cat:'farm',th:'earth',price:140,grow:1200,value:140,crop:'pumpkins',make:rec=>cropMake('pumpkin',rec)},
+ {id:'lettuce',name:'Lettuce patch',cat:'farm',th:'earth',price:45,grow:480,value:35,crop:'lettuces',make:rec=>cropMake('lettuce',rec)},
+ {id:'onion',name:'Onion patch',cat:'farm',th:'earth',price:55,grow:600,value:45,crop:'onions',make:rec=>cropMake('onion',rec)},
+ {id:'potato',name:'Potato patch',cat:'farm',th:'earth',price:70,grow:750,value:60,crop:'potatoes',make:rec=>cropMake('potato',rec)},
+ {id:'tomato',name:'Tomato plants',cat:'farm',th:'earth',price:100,grow:900,value:85,crop:'tomatoes',make:rec=>cropMake('tomato',rec)},
+ {id:'strawberry',name:'Strawberry patch',cat:'farm',th:'earth',price:110,grow:1000,value:95,crop:'strawberries',make:rec=>cropMake('strawberry',rec)},
+ {id:'pepper',name:'Pepper plants',cat:'farm',th:'earth',price:120,grow:1100,value:110,crop:'peppers',make:rec=>cropMake('pepper',rec)},
  {id:'apple',name:'Apple tree',cat:'farm',th:'earth',price:300,grow:1500,value:120,crop:'apples',make:rec=>cropMake('apple',rec)},
+ {id:'banana',name:'Banana tree',cat:'farm',th:'earth',price:340,grow:1700,value:130,crop:'bananas',make:rec=>cropMake('banana',rec)},
+ {id:'cocoa',name:'Cocoa tree',cat:'farm',th:'earth',price:380,grow:1900,value:150,crop:'cocoa pods',make:rec=>cropMake('cocoa',rec)},
  {id:'chicken',name:'Chicken',cat:'farm',th:'earth',price:150,grow:45,value:25,crop:'eggs',make(rec){const g=new THREE.Group(),h=new THREE.Group();g.add(h);
    sp(h,WHITE,0,.32,0,.2,.18,.28);sp(h,WHITE,0,.4,-.25,.08,.12,.06);for(const x of[-.07,.07])bx(h,.02,.16,.02,ORANGE,x,.08,0);
    const hd=new THREE.Group();hd.position.set(0,.5,.2);h.add(hd);sp(hd,WHITE,0,0,0,.1);bx(hd,.03,.07,.09,RED,0,.1,0);const bk=cn(hd,ORANGE,0,-.01,.12,.03,.08);bk.rotation.x=Math.PI/2;
@@ -1625,7 +1633,7 @@ const picks=new THREE.Group(),overlay=new THREE.Group();scene.add(overlay);
 const SUB=2/3,fineG=new THREE.Group();scene.add(fineG);
 const fineMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.28}),fineTileMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.7});
 const wk=(lot,i,j,d,l)=>`${lot}|${d}|${i}|${j}|${l||0}`,fk=(lot,i,j,l)=>`${lot}|${i}|${j}|${l||0}`;
-const RAD={dnalab:1.02,jukebox:.45,pdirt:.45,prock:.45,pbrick:.45,shorebridge:.9,mlampf:.3,mlampt:.2,mlampa:.4,clight:.25,cspot:.25,hoverboard:.55,chair:.35,wplant:.3,sofa2:1.25,statue:.85,stick:.3,pebble:.25,wreck:1.05,pine:.6,boulder:.7,bridge:.9,longbridge:.9,stonebridge:1,neonbridge:.9,wheat:.92,sunflower:.92,telescope:.5,ndesk:.85,nchair:.6,nfiling:.45,ncoat:.35,nlamp:.3,nhydrant:.3,nbench:.8,nplant:.3,ntree:.5,carrot:.92,corn:.92,pumpkin:.92,apple:.95,chicken:.55,coop:.85,scarecrow:.55,hay:.65,bed:.95,table:.75,bench:.8,barrel:.4,campfire:.65,lantern:.35,well:.75,flowers:.85,
+const RAD={dnalab:1.02,jukebox:.45,pdirt:.45,prock:.45,pbrick:.45,shorebridge:.9,mlampf:.3,mlampt:.2,mlampa:.4,clight:.25,cspot:.25,hoverboard:.55,chair:.35,wplant:.3,sofa2:1.25,statue:.85,stick:.3,pebble:.25,wreck:1.05,pine:.6,boulder:.7,bridge:.9,longbridge:.9,stonebridge:1,neonbridge:.9,wheat:.92,sunflower:.92,telescope:.5,ndesk:.85,nchair:.6,nfiling:.45,ncoat:.35,nlamp:.3,nhydrant:.3,nbench:.8,nplant:.3,ntree:.5,carrot:.92,corn:.92,pumpkin:.92,potato:.92,strawberry:.92,tomato:.92,pepper:.92,lettuce:.92,onion:.92,apple:.95,banana:.95,cocoa:.95,chicken:.55,coop:.85,scarecrow:.55,hay:.65,bed:.95,table:.75,bench:.8,barrel:.4,campfire:.65,lantern:.35,well:.75,flowers:.85,
   vend:.6,sign:.5,pod:.95,desk:.8,plant:.35,lamp:.5,sofa:.9,rack:.6,holo:.6,palm:.7};
 const radOf=t=>RAD[t]||.8;
 const BOXG=new THREE.BoxGeometry(1,1,1);
@@ -2842,7 +2850,7 @@ canvas.addEventListener('pointerdown',e=>{
     if(rec.lot&&ITEM_BY[rec.type]?.stretch)rec._snap=1;
     if(moving){const keep={...moving.rec};for(const f of['p','f','lot','i','j','l','rot','y','gx','gy'])delete keep[f];rec={...keep,...rec,t0:keep.t0??rec.t0};if(rec.t0==null)delete rec.t0;if(rec._snap){delete rec._snap;sofaSnapRec(rec);}
       pending=moving.snap;changed();moving=null;if(rec.type==='rkpark')rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);state.items[key]=rec;addObj('items',key,rec);commit();toast(`${it.name} moved`,true);setTool('pick');return;}
-    if(rec._snap){delete rec._snap;sofaSnapRec(rec);}if(it.grow)rec.t0=Date.now();if(it.id==='apple')rec.yt=1;if(it.cat==='wild')rec.placed=1;
+    if(rec._snap){delete rec._snap;sofaSnapRec(rec);}if(it.grow)rec.t0=Date.now();if(cropTree(it.id))rec.yt=1;if(it.cat==='wild')rec.placed=1;
     const ip=it.price||0;if(!fs&&state.credits<ip)return toast(`Not enough credits · ${it.name} costs ₵${fmt(ip)}`);
     begin();changed();if(rec.type==='rkpark'&&!rec.lot){const n=rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);if(n)setTimeout(()=>toast(`Cleared ${n} natural thing${n>1?'s':''} under the parking lot`,true),600);}if(SEED_T[itemType]){delete rec.dna;if(fs)cropUnstash(rec,state.storage[itemType]);dnaOf(rec);}if(fs)state.storage[itemType]--;else{state.credits-=ip;if(ip)toast(`${it.name} · ₵${fmt(ip)}`,true);}state.items[key]=rec;addObj('items',key,rec);commit();if(fs)renderTray();keepPlacing();}
 });
@@ -3647,7 +3655,7 @@ function launchTo(dest){if(!worldRow(dest).ok)return false;if(landHeld())return 
   saveProfile();engLabel();renderInv();rkDest=dest;prepareDest(dest);playEngine(()=>startFlight(dest));renderCock();return true;}
 setInterval(()=>{if(rkInside&&!flight&&!rkInside.out)renderCock();},500);
 /* ---------- blueprints: building in the editor only marks the spot; you finish it in the world with materials ---------- */
-const BPCOST={pine:{sticks:2,leaves:4},boulder:{stone:5,pebbles:3},wheat:{leaves:2},carrot:{leaves:2,sticks:1},corn:{leaves:3,sticks:2},pumpkin:{leaves:3,food:1},apple:{appleseed:1,sticks:1},chicken:{food:3},coop:{wood:6,rope:1},
+const BPCOST={pine:{sticks:2,leaves:4},boulder:{stone:5,pebbles:3},wheat:{leaves:2},carrot:{leaves:2,sticks:1},corn:{leaves:3,sticks:2},pumpkin:{leaves:3,food:1},potato:{leaves:3,sticks:1},strawberry:{leaves:3,pebbles:1},tomato:{leaves:2,sticks:3},pepper:{leaves:3,sticks:1},lettuce:{leaves:2},onion:{leaves:2,sticks:1},apple:{appleseed:1,sticks:1},banana:{leaves:5,sticks:2},cocoa:{leaves:4,sticks:3},chicken:{food:3},coop:{wood:6,rope:1},
   scarecrow:{sticks:3,leaves:2,rope:1},hay:{leaves:6,rope:1},bed:{wood:5,leaves:4},table:{wood:4},bench:{wood:3},barrel:{wood:3,rope:1},campfire:{stone:3,sticks:3},
   lantern:{wood:2,stone:1},well:{stone:8,wood:2,rope:2},flowers:{leaves:2,pebbles:2},stairs:{wood:6},ladder:{sticks:6,rope:2},spiral:{wood:8},lstairs:{wood:8},switchstairs:{wood:10},
   bridge:{wood:6,rope:2},longbridge:{wood:10,rope:3},stonebridge:{stone:12},
@@ -3678,7 +3686,7 @@ function deposit(B){const{kind,key,rec}=B,left=bpLeft(rec.bp),R_=profile.res,got
   for(const[k,v]of Object.entries(left)){const n=Math.min(v,R_[k]||0);if(n>0){R_[k]-=n;rec.bp.have[k]=(rec.bp.have[k]||0)+n;got[k]=n;}}
   if(!Object.keys(got).length)return toast(`${bpName(kind,rec)} needs ${needTxt(left)} · you have none of that yet`);
   undoStack.length=0;redoStack.length=0;const rest=bpLeft(rec.bp);
-  if(!Object.keys(rest).length){sfx('built');delete rec.bp;if(kind==='items'&&ITEM_BY[rec.type]?.grow){rec.t0=Date.now();if(rec.type==='apple')rec.yt=1;}toast(`${bpName(kind,rec)} built!`,true);}
+  if(!Object.keys(rest).length){sfx('built');delete rec.bp;if(kind==='items'&&ITEM_BY[rec.type]?.grow){rec.t0=Date.now();if(cropTree(rec.type))rec.yt=1;}toast(`${bpName(kind,rec)} built!`,true);}
   else toast(`Added ${needTxt(got)} · still needs ${needTxt(rest)}`,true);
   saveProfile();bpRedraw(kind,key,rec);commit();renderInv();}
 let bpTipT=0;
@@ -3720,7 +3728,7 @@ function hireAlien(kind,key){const rec=bpRec(kind,key);if(!rec?.bp)return;if(!al
 function alienTick(){const q=alienQ(),A=state.alien;let changedAny=false;
   while(q.length&&!jobRec(q[0])?.bp?.alien){q.shift();A.t0=Date.now();changedAny=true;}
   while(q.length&&Date.now()>=A.t0+60000){const j=q.shift(),r=jobRec(j);A.t0+=60000;
-    if(r?.bp?.alien){sfx('built');delete r.bp;if(j.kind==='items'&&ITEM_BY[r.type]?.grow){r.t0=Date.now();if(r.type==='apple')r.yt=1;}bpRedraw(j.kind,j.key,r);toast(`The alien finished: ${bpName(j.kind,r)}`,true);}
+    if(r?.bp?.alien){sfx('built');delete r.bp;if(j.kind==='items'&&ITEM_BY[r.type]?.grow){r.t0=Date.now();if(cropTree(r.type))r.yt=1;}bpRedraw(j.kind,j.key,r);toast(`The alien finished: ${bpName(j.kind,r)}`,true);}
     while(q.length&&!jobRec(q[0])?.bp?.alien)q.shift();changedAny=true;undoStack.length=0;redoStack.length=0;}
   if(changedAny)commit();}
 /* the alien helper: the player's own model (blender/alien), a little green alien with big ears, an antenna and a tail
@@ -4721,7 +4729,7 @@ $('rinvX').onclick=()=>{dropHeldBack();$('rinv').hidden=true;canvas.focus();riLo
 for(const id of['rinvList','rinvBag']){const g=$(id);
   g.addEventListener('click',e=>{const sl=e.target.closest('.slot');stClick(g.dataset.w,sl?.dataset.k||null,false);});
   g.addEventListener('contextmenu',e=>{e.preventDefault();const sl=e.target.closest('.slot');stClick(g.dataset.w,sl?.dataset.k||null,true);});}
-const FOOD={wheat:1,carrot:1,corn:2,pumpkin:3,apple:2,chicken:1};
+const FOOD={wheat:1,carrot:1,corn:2,pumpkin:3,potato:2,strawberry:1,tomato:2,pepper:2,lettuce:1,onion:1,apple:2,banana:3,cocoa:2,chicken:1};
 function harvest(x){const d=x.def,R_=profile.res,now=Date.now(),t=x.rec.type;
   if(t==='stick'||t==='pebble'){sfx('pick');R_[t==='stick'?'sticks':'pebbles']++;x.rec.t0=now;saveProfile();save();renderInv();toast(t==='stick'?'+1 stick':'+1 small rock',true);return;}
   if(t==='pine'){if(R_.axe&&AXE.tpl&&fp&&toolSwing('axe',x))return;if(R_.axe){hotUse('axe');spearThrust=.35;sfx('chop');R_.wood+=d.value;R_.leaves++;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} wood`,true);return;}
@@ -4887,7 +4895,7 @@ function fpCross(p0,p1,y){if(fillCross(p0,p1,y))return true;for(const[id,F]of LF
    so slanted and round things aren't boxes). Not counted: ink shells, glows, glass-thin or invisible helpers. Measured once per kind and shape
    (length of a stretched sofa, size...; again once its model has loaded), and nothing but what you see: your body adds .2 m */
 const HULL_NO=new Set(['pdirt','prock','pbrick','xhwy','xhwyramp','rkpark','cpark','ssafe','gtele','grunes','cspring','xledarch','flowers','wplant','stick','pebble','ctower','clight','cspot','fwpipe']),   /* walked on or through */
-  HULL_R={wreck:.6,pine:.26,apple:.24,ntree:.16,palm:.28,wheat:.45,sunflower:.45,carrot:.4,corn:.45,pumpkin:.5,cboard:.33};   /* only the trunk, the thick of the crop, the post: metres round the middle */
+  HULL_R={wreck:.6,pine:.26,apple:.24,banana:.2,cocoa:.22,ntree:.16,palm:.28,wheat:.45,sunflower:.45,carrot:.4,corn:.45,pumpkin:.5,potato:.45,strawberry:.45,tomato:.45,pepper:.45,lettuce:.45,onion:.4,cboard:.33};   /* only the trunk, the thick of the crop, the post: metres round the middle */
 const HULL_D=[...Array(16)].map((_,i)=>[Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)]);var HULLS=new Map();
 function itemHull(o,it){let n=0;o.traverse(m=>{if(m.isMesh)n++;});const U=o.userData,sig=[it.type,it.len||0,it.off||0,it.sz||1,it.pk||0,it.bw||0,it.bl||0,it.lot?1:0,n].join('|');if(U.hull&&U.hullSig===sig)return U.hull;U.hullSig=sig;let H=HULLS.get(sig);
   if(!H){o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert(),s=new Float64Array(16).fill(-1e9),M=new THREE.Matrix4(),I=new THREE.Matrix4(),v=new V3();let any=false;
@@ -8595,7 +8603,7 @@ void main(){vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.)*planet
  if(uLmN>0)c+=c/lk*lampL(vW,n)*.55;/* alpha .98 marks grass for the corner shading (aoMat, 00), which leaves it out */gl_FragColor=vec4(c,.98);}`,blending:THREE.NoBlending});}
 /* one chunk's tufts: [dir xyz, height over the plain, turn, size, lot, hue] each */
 function grChunk(key,f,ci,cj,N){const D=new Float32Array(GR_C*GR_C*8),v=new THREE.Vector3(),mid=new THREE.Vector3(...GR_F[f]((ci+.5)*GR_C/N*2-1,(cj+.5)*GR_C/N*2-1)).normalize(),rad=GR_C*2*R/N*1.6+1,near=[],lots=[],W=state.water;
-  for(const[k,it]of Object.entries(state.items)){if(it.lot||it.type==='stick'||it.type==='pebble'||it.type==='wplant')continue;const p=new THREE.Vector3(...it.p),dd=p.distanceTo(mid)*R;const path=/^p(dirt|rock|brick)$/.test(it.type),grow=!!ITEM_BY[it.type]?.grow,r=path?1.2:BR[it.type]?2.2:grow?(it.type==='apple'?.35:1.05):it.type==='wreck'?.7:it.type==='rkpark'?12:Math.min(.6,radOf(it.type)*.5);if(dd<rad+r)near.push([p,r,path||BR[it.type]?new THREE.Vector3(...it.f):null,path?[.62,1.08]:BR[it.type]?[.8,BR[it.type][0]/2+.3]:null]);}
+  for(const[k,it]of Object.entries(state.items)){if(it.lot||it.type==='stick'||it.type==='pebble'||it.type==='wplant')continue;const p=new THREE.Vector3(...it.p),dd=p.distanceTo(mid)*R;const path=/^p(dirt|rock|brick)$/.test(it.type),grow=!!ITEM_BY[it.type]?.grow,r=path?1.2:BR[it.type]?2.2:grow?(cropTree(it.type)?.35:1.05):it.type==='wreck'?.7:it.type==='rkpark'?12:Math.min(.6,radOf(it.type)*.5);if(dd<rad+r)near.push([p,r,path||BR[it.type]?new THREE.Vector3(...it.f):null,path?[.62,1.08]:BR[it.type]?[.8,BR[it.type][0]/2+.3]:null]);}
   for(const F of LF.values())if(F.c.angleTo(mid)*R<rad+Math.hypot(F.w,F.h)*T/2+1)lots.push(F);let any=false;
   for(let b=0;b<GR_C;b++)for(let a=0;a<GR_C;a++){const o=(b*GR_C+a)*8,i=ci*GR_C+a,j=cj*GR_C+b,h1=grHash(i,j,f*7+1),h2=grHash(i,j,f*7+2),h3=grHash(i,j,f*7+3),h4=grHash(i,j,f*7+4);v.set(...GR_F[f]((i+.5+(h1-.5)*.95)/N*2-1,(j+.5+(h2-.5)*.95)/N*2-1)).normalize();
     const wd=W&&(W.lakes.length||W.rivers.length)?waterDist(v):99;if(wd<.55||(wd<1.5&&h3>(wd-.4)/1.1))continue;let ok=true;
@@ -9963,7 +9971,7 @@ function moneyPopTick(ts){const dt=Math.min(.05,mpLast?(ts-mpLast)/1000:.016);mp
     if(P.t>1.7){P.s.removeFromParent();P.s.material.map.dispose();P.s.material.dispose();MPOP.splice(i,1);}}
   if(MPOP.length)requestAnimationFrame(moneyPopTick);else mpLast=0;}
 /* ---------- crops ----------
-   Wheat, sunflowers, carrots, corn, pumpkins and apple trees. The plants are single models (blender/crops → models/crop_*.glb: 4 stages, 2 variants,
+   Eleven beds (wheat, sunflowers, carrots, corn, pumpkins, potatoes, strawberries, tomatoes, peppers, lettuces, onions) and three trees (apple, banana, cocoa). The plants are single models (blender/crops → models/crop_*.glb: 4 stages, 2 variants,
    3 levels of detail); cropGeo sets them out over a bed of soil (each turned, sized and tinted a bit differently) and keeps the result, so every bed
    of the same kind, stage and detail draws the same shape: one draw for the bed, one more for its ink line when you're near (CROP_LOD, CROP_INK: metres).
    cropMake(id,rec) is the items' make (02). cropTurn(bed) decides what it shows from growP. Growing, wind, the give round your feet, the spring when a
@@ -9973,7 +9981,8 @@ function moneyPopTick(ts){const dt=Math.min(.05,mpLast?(ts-mpLast)/1000:.016);mp
    aP on every corner: the plant's foot x, z, what it is (whole number: how limp ×10, 1 = tree; fraction: its own random number), flex (0..1; +2 = the
    part you harvest; -1 = soil). Harvest (cropHarvest): the bed's plants are copied into a one-off mesh that yanks them out one by one (CROP_FX),
    with leaves, crumbs of soil and puffs of dust (cropBits).
-   Apple trees keep standing when picked; one you've just planted has rec.yt (young tree) until its first harvest and grows up from a sapling. */
+   Trees keep standing when picked; one you've just planted has rec.yt (young tree) until its first harvest and grows up from a sapling. A tree's own measures are in its CROP_DEF row: hts its three heights, hit where the mouse
+   finds it (balls [x,y,z,r]), trunk [half width, height], fall what drops when it's picked (one_0 of the model, at [x,y,z,turn]). */
 var CRP;const CROP_K=16,CROP_Y=.165,CROP_LOD=[6.5,12],CROP_INK=9;
 var CROP_DEF={/* at: where the plants stand; h: height at the end of each stage; limp: how much the wind bends it; top: how high the star floats */
   wheat:{at:[-.62,0,.62].flatMap(z=>[-.70,-.42,-.14,.14,.42,.70].map((x,i)=>[x+(z?.0:.06),z+(i%2?.05:-.05)])),h:[.17,.40,.72,.86],limp:26,top:1.35},
@@ -9981,7 +9990,19 @@ var CROP_DEF={/* at: where the plants stand; h: height at the end of each stage;
   carrot:{at:[-.6,0,.6].flatMap(z=>[-.6,0,.6].map(x=>[x,z])),h:[.13,.25,.37,.47],limp:20,top:1.0},
   corn:{at:[-.6,0,.6].flatMap(z=>[-.58,0,.58].map(x=>[x,z])),h:[.2,.62,1.42,1.85],limp:8,top:2.35},
   pumpkin:{at:[[-.42,-.44],[.46,-.40],[-.46,.42],[.42,.46]],h:[.12,.14,.2,.24],limp:12,top:1.05},
-  apple:{at:[[0,0]],h:[1,1,1,1],limp:1,top:3.25,tree:1}};
+  potato:{at:[-.58,.02,.6].flatMap(z=>[-.44,.44].map((x,i)=>[x+(z>-.1&&z<.1?.06:-.03),z+(i?.05:-.05)])),h:[.12,.22,.46,.48],limp:14,top:1.1},
+  strawberry:{at:[-.58,0,.58].flatMap(z=>[-.5,.5].map((x,i)=>[x+(z?0:.05),z+(i?.05:-.05)])),h:[.09,.16,.24,.26],limp:12,top:.95},
+  tomato:{at:[[-.5,-.56],[.5,-.56],[0,0],[-.5,.56],[.5,.56]],h:[.15,.62,1.15,1.3],limp:4,top:1.85},
+  pepper:{at:[[-.5,-.54],[.5,-.54],[0,0],[-.5,.54],[.5,.54]],h:[.15,.32,.56,.64],limp:8,top:1.2},
+  lettuce:{at:[-.59,0,.59].flatMap(z=>[-.5,.5].map((x,i)=>[x+(z?0:.05),z+(i?.04:-.04)])),h:[.09,.12,.17,.22],limp:6,top:.9},
+  onion:{at:[-.6,0,.6].flatMap(z=>[-.6,0,.6].map(x=>[x,z])),h:[.16,.3,.5,.5],limp:14,top:1.0},
+  apple:{at:[[0,0]],h:[1,1,1,1],limp:1,top:3.25,tree:1,hts:[.75,1.7,2.95],trunk:[.2,1.4],hit:[[0,2.25,0,.78],[.6,1.85,.2,.55],[-.55,1.9,.25,.57],[.12,1.85,-.6,.57]],
+    fall:[...Array(24).keys()].map(i=>{const h=Math.sin(i*127.1+2*311.7)*43758.5453,y=1.55+.75*(h-Math.floor(h)),r=y>2.1?.62:.98;return[Math.sin(i*2.4)*r,y,Math.cos(i*2.4)*r,i*2.4];})},
+  banana:{at:[[0,0]],h:[1,1,1,1],limp:1,top:3.2,tree:1,hts:[.7,1.6,2.95],trunk:[.2,1.7],hit:[[0,2.2,0,.62],[.7,2.3,.1,.42],[-.7,2.2,.1,.45],[0,2.2,-.75,.45],[.36,1.3,.36,.34]],
+    fall:[...Array(8).keys()].map(i=>[.36+.10*Math.sin(i*2.4),1.72-i*.10,.36+.10*Math.cos(i*2.4),i*2.4])},
+  cocoa:{at:[[0,0]],h:[1,1,1,1],limp:1,top:3.0,tree:1,hts:[.65,1.7,2.8],trunk:[.27,1.4],hit:[[0,2.05,0,.75],[.66,1.85,.2,.55],[-.6,1.88,.3,.55],[.1,1.86,-.66,.55]],
+    fall:[[.30,.35],[.42,2.5],[.52,5.2],[.60,1.2],[.68,3.7],[.79,.1],[.85,2.2],[.36,4.4]].map(([t,a])=>[Math.sin(a)*.2,1.5*t-.2,Math.cos(a)*.2,a])}};
+const cropTree=t=>!!(CROP_DEF[t]&&CROP_DEF[t].tree);
 const CROP_GLSL=`attribute vec4 aP;uniform float uCT;uniform vec3 uCF;
 vec3 cropP;vec3 cropN;float cropG;
 void cropDeform(vec3 p0,vec3 n0){vec3 S=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));vec3 q=S.yzx/S.x;/* q.x=y/x, q.y=z/x */
@@ -10009,7 +10030,7 @@ void cropDeform(vec3 p0,vec3 n0){float sd=fract(aP.z),t=uHv-sd*.22;vec3 root=vec
  if(uAp<.5){/* crouch, then out it comes, long and thin, turning over in the air */
   float a=smoothstep(0.,.13,t),b=clamp((t-.13)/.42,0.,1.),up=b*(2.-b);float sy=1.-.34*a*(1.-smoothstep(.13,.19,t))+.42*smoothstep(.13,.19,t)*(1.-smoothstep(.19,.36,t));p.y*=sy;p.xz*=1./sqrt(sy);
   mat3 M=cropR(normalize(vec3(sin(sd*40.),.25,cos(sd*40.))),smoothstep(.2,.8,t)*(1.4+sd*1.2));p=M*p;cropN=M*n0;at.y+=up*(.55+.25*sd);}
- else{/* apples: let go, fall, bounce */
+ else{/* fruit: let go, fall, bounce */
   float f=max(0.,t-.05),y0=max(.05,aH.y-.09),T=sqrt(y0/6.),y=f<T?y0-6.*f*f:(f<T+.36?abs(sin((f-T)/.36*3.1416))*.30:0.);at.y=.09+y;vec2 o=normalize(aH.xz+.001);at.xz+=o*.28*smoothstep(T,T+.5,f);float sq=f>T&&f<T+.07?.25:0.;p.y*=1.-sq;p.xz*=1.+sq*.6;t-=.28;}
  float c=smoothstep(.62,1.02,t);at=mix(at,uTo,c*c);at.y+=sin(c*3.1416)*.25;s=1.-smoothstep(.72,1.04,t);cropP=at+p*s;}
 `;
@@ -10054,7 +10075,7 @@ function cropList(id,k,v,q){const D=CROP_DEF[id],L=[];
     for(const f of['','f']){const P=cropPart(id,f+'s'+k+'_'+va+'_'+q);if(P)L.push([P,f?{...S,fruit:1}:S]);}});return L;}
 function cropGeo(id,k,v,q){const K=[id,k,v,q].join('|');let g=CRP.geo.get(K);if(g)return g;if(!MODEL.crop_soil||!MODEL['crop_'+id])return null;const D=CROP_DEF[id],L=cropList(id,k,v,q);if(!D.tree){const S=cropPart('soil','bed'+v+'_'+q);if(S)L.unshift([S,{x:0,y:0,z:0,kind:-1,seed:0}]);}if(!L.length)return null;g=cropMerge(L);
   /* its box is the bed itself (the room it takes on a lot must not depend on which way a leaf hangs), its ball leaves room for the wind */
-  const top=D.tree?{s0:.75,s1:1.7}[k]||2.95:CROP_Y+D.h[k]*1.08;g.boundingBox=D.tree&&!(k in{s0:1,s1:1})?new THREE.Box3(new V3(-1.4523,0,-1.3285),new V3(1.4111,top,1.5344)):new THREE.Box3(new V3(-.9,0,-.9),new V3(.9,top,.9));g.boundingSphere=new THREE.Sphere(new V3(0,top/2,0),Math.hypot(top/2+.15,D.tree?1.7:1.5));CRP.geo.set(K,g);return g;}
+  const top=D.tree?D.hts[{s0:0,s1:1}[k]??2]:CROP_Y+D.h[k]*1.08;g.boundingBox=D.tree&&!(k in{s0:1,s1:1})?new THREE.Box3(new V3(-1.4523,0,-1.3285),new V3(1.4111,top,1.5344)):new THREE.Box3(new V3(-.9,0,-.9),new V3(.9,top,.9));g.boundingSphere=new THREE.Sphere(new V3(0,top/2,0),Math.hypot(top/2+.15,D.tree?1.7:1.5));CRP.geo.set(K,g);return g;}
 /* what a bed shows: [stage, size] at p (0..1 grown) */
 function cropStage(id,rec,p){const D=CROP_DEF[id];
   if(D.tree){if(rec&&rec.yt&&p<1)return p<.3?['s0',.45+.55*p/.3]:p<.65?['s1',.6+.4*(p-.3)/.35]:[p<.85?'tb':'tg',.72+.28*(p-.65)/.35];return[p<.12?'t0':p<.45?'tb':p<.8?'tg':'tr',1];}
@@ -10063,12 +10084,12 @@ function cropMake(id,rec){if(!CROP_DEF)return new THREE.Group();/* the build men
   A.v=rec?Math.floor(cropHash(rec.p?rec.p[0]*91+rec.p[1]*57:(rec.gx??rec.i??1)*12.9,rec.p?rec.p[2]*33:(rec.gy??rec.j??2)*7.7)*4):0;/* two arrangements, each also turned half round */if(D.tree){if(rec&&(rec.p||rec.i!=null))m.rotation.y=A.v/4*6.283+cropHash(A.v,3);/* {} is how its room on a lot is measured: unturned */}else if(A.v>1&&!D.face)m.rotation.y=Math.PI;A.v&=1;if(D.tree)A.v=0;
   m.raycast=(R0,out)=>cropHit(A,R0,out);
   if(!rec||!rec.bp){const k=A.ink=new THREE.Mesh(C.none,C.ink);k.userData.ink=1;k.castShadow=false;k.raycast=()=>{};m.add(k);}
-  g.userData.crop=A;g.userData.anim=t=>cropTurn(A,t);if(rec&&rec.t0&&growP(rec,ITEM_BY[id].grow)<.01)A.pop=C.uT.value-.25;cropTurn(A,0,1);if(!MODEL['crop_'+id]||!MODEL.crop_soil)C.wait.add(A);return g;}
+  Object.defineProperty(g.userData,'crop',{value:A,enumerable:false,writable:true,configurable:true});/* hidden from clone(), which copies userData as JSON and would trip over it (the Destroy tool's red copy) */g.userData.anim=t=>cropTurn(A,t);if(rec&&rec.t0&&growP(rec,ITEM_BY[id].grow)<.01)A.pop=C.uT.value-.25;cropTurn(A,0,1);if(!MODEL['crop_'+id]||!MODEL.crop_soil)C.wait.add(A);return g;}
 /* the mouse and your aim: boxes and balls, not leaves (easier to hit too) */
 const _chR=new THREE.Ray(),_chM=new THREE.Matrix4(),_chP=new V3(),_chB=new THREE.Box3(),_chS=new THREE.Sphere();
 function cropHit(A,R0,out){const m=A.m;if(m.geometry===CRP.none)return;_chM.copy(A.g.matrixWorld).invert();_chR.copy(R0.ray).applyMatrix4(_chM);let best=null;const hit=p=>{if(!p)return;const w=p.clone().applyMatrix4(A.g.matrixWorld),d=w.distanceTo(R0.ray.origin);if(d>=R0.near&&d<=R0.far&&(!best||d<best.distance))best={distance:d,point:w,object:m,face:null};};
   const D=CROP_DEF[A.id],y=D.tree?0:Math.max(.3,CROP_Y+D.h[A.k]*.9*(A.s||1));
-  if(D.tree){const s=A.k==='s0'?0:A.k==='s1'?.55:A.s||1;_chB.min.set(-.2*(s||.6),0,-.2*(s||.6));_chB.max.set(.2*(s||.6),s?1.4*s:.6,.2*(s||.6));hit(_chR.intersectBox(_chB,_chP));if(s)for(const[a,b,c,r]of[[0,2.25,0,.78],[.6,1.85,.2,.55],[-.55,1.9,.25,.57],[.12,1.85,-.6,.57]])hit(_chR.intersectSphere(_chS.set(new V3(a*s,b*s,c*s),r*s),_chP));}
+  if(D.tree){const s=A.k==='s0'?0:A.k==='s1'?.55:A.s||1;const w=D.trunk[0]*(s||.6);_chB.min.set(-w,0,-w);_chB.max.set(w,s?D.trunk[1]*s:.6,w);hit(_chR.intersectBox(_chB,_chP));if(s)for(const[a,b,c,r]of D.hit)hit(_chR.intersectSphere(_chS.set(new V3(a*s,b*s,c*s),r*s),_chP));}
   else{_chB.min.set(-.9,0,-.9);_chB.max.set(.9,.2,.9);hit(_chR.intersectBox(_chB,_chP));_chB.min.set(-.78,0,-.78);_chB.max.set(.78,y,.78);hit(_chR.intersectBox(_chB,_chP));}
   if(best)out.push(best);}
 const _ctP=new V3();
@@ -10098,20 +10119,21 @@ const _cbM=new THREE.Matrix4(),_cbQ=new THREE.Quaternion(),_cbS=new V3();
 function cropBitsTick(dt){const B=CRP.bits,n=[0,0];B.L=B.L.filter(b=>(b.t+=dt)<b.T);for(const b of B.L){if(b.t<0)continue;if(b.puff)b.v.multiplyScalar(Math.exp(-4*dt));else{b.v.addScaledVector(b.up,-b.gr*dt);if(!b.k)b.v.multiplyScalar(Math.exp(-2.2*dt));}b.p.addScaledVector(b.v,dt);b.a+=b.sp*dt;const u=b.t/b.T,s=b.s*(b.puff?Math.sin(Math.min(1,u*1.05+.12)*3.1)*1.3:u>.75?(1-u)*4:1),m=B.ms[b.k];if(n[b.k]>=140)continue;
     _cbM.compose(b.p,_cbQ.setFromAxisAngle(b.ax,b.a),_cbS.setScalar(Math.max(.0001,s)));m.setMatrixAt(n[b.k],_cbM);m.setColorAt(n[b.k],b.c);if(b.k){_cbM.scale(_cbS.setScalar(1+.009/Math.max(.004,s)));B.ms[2].setMatrixAt(n[1],_cbM);}n[b.k]++;}
   B.ms.forEach((m,k)=>{m.count=n[Math.min(k,1)];m.visible=m.count>0;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;});B.n=B.L.length;if(!B.n)for(const m of B.ms)scene.remove(m);}
-const CROP_BIT={wheat:['#eab63a','#ffe07a','#c98a24'],sunflower:['#ffd52e','#f08a12','#5fa53a'],carrot:['#4f9a33','#8fbf55','#79bd45'],corn:['#74b53c','#c3da7e','#ffce2b'],pumpkin:['#5d9a3c','#3d8a36','#a3c75a'],apple:['#4f9a33','#74b840','#3a8a34']};
+const CROP_BIT={wheat:['#eab63a','#ffe07a','#c98a24'],sunflower:['#ffd52e','#f08a12','#5fa53a'],carrot:['#4f9a33','#8fbf55','#79bd45'],corn:['#74b53c','#c3da7e','#ffce2b'],pumpkin:['#5d9a3c','#3d8a36','#a3c75a'],potato:['#4f9436','#a2c452','#e8c088'],strawberry:['#3a8f38','#6fbb45','#f0303c'],tomato:['#3d8c35','#76b545','#ee3a28'],pepper:['#2f8536','#62ae40','#f03a28'],lettuce:['#5cab36','#a9d65a','#dff0a4'],onion:['#7fc25e','#d9c04f','#c8669a'],
+  apple:['#4f9a33','#74b840','#3a8a34'],banana:['#4d9f38','#8cc84a','#ffe04a'],cocoa:['#2c6e33','#7cb845','#d9804a']};
 /* pulled up: a rustle, a pop, a thud in the soil, and it lands in your pocket (recorded sounds) */
-function cropSound(id){const tree=!!CROP_DEF[id].tree;const rt=tree?.9:{wheat:1.35,carrot:1.15,sunflower:1,corn:.95,pumpkin:.75}[id];
-  sample('foley-fabric-slide',{rate:1.7*rt,g:.5,dur:.35});sample('pop-large-out',{at:.13,rate:1.15*rt,g:.42});sample('impact-light-soft',{at:.16,rate:1.1,g:.35});if(id==='pumpkin'||tree)sample('impact-medium-soft',{at:tree?.55:.18,rate:1.4,g:.35});for(let i=0;i<4;i++)sample('pop-large-bubble',{at:(tree?1.0:.78)+i*.055,rate:1.5+i*.16,g:.22});sample('whoosh-fast-soft',{at:.55,rate:1.3,g:.22});}
+function cropSound(id){const tree=!!CROP_DEF[id].tree;const rt=tree?.9:{wheat:1.35,carrot:1.15,sunflower:1,corn:.95,pumpkin:.75,potato:.9,strawberry:1.35,tomato:1.05,pepper:1.1,lettuce:1.2,onion:1.15}[id]||1;
+  sample('foley-fabric-slide',{rate:1.7*rt,g:.5,dur:.35});sample('pop-large-out',{at:.13,rate:1.15*rt,g:.42});sample('impact-light-soft',{at:.16,rate:1.1,g:.35});if(id==='pumpkin'||id==='potato'||tree)sample('impact-medium-soft',{at:tree?.55:.18,rate:1.4,g:.35});for(let i=0;i<4;i++)sample('pop-large-bubble',{at:(tree?1.0:.78)+i*.055,rate:1.5+i*.16,g:.22});sample('whoosh-fast-soft',{at:.55,rate:1.3,g:.22});}
 /* the bed at key has just been harvested (before its clock starts again): mine = by hand. True if it made its own sounds */
 function cropHarvest(key,mine){const o=objs.items.get(key),A=o&&o.userData.crop;if(!A||!CRP||A.m.geometry===CRP.none)return false;const C=CRP,D=CROP_DEF[A.id];delete A.rec.yt;o.updateWorldMatrix(true,true);const p=o.getWorldPosition(new V3()),up=new V3(0,1,0).transformDirection(o.matrixWorld),d=p.distanceTo(camera.position);
   if(!mine&&(d>14||flight||C.fx.filter(F=>F.g.visible).length>=3))return false;
   let F=C.fx.find(F=>!F.g.visible);if(!F){const U={uHv:{value:0},uAp:{value:0},uTo:{value:new V3()}},M=C.mats(CROP_FX,U,'fx'),g=new THREE.Group(),a=new THREE.Mesh(C.none,M.toon),k=new THREE.Mesh(C.none,M.ink);a.customDepthMaterial=M.depth;k.userData.ink=1;for(const m of[a,k]){m.frustumCulled=false;m.raycast=()=>{};g.add(m);}g.matrixAutoUpdate=false;F={g,a,k,U};C.fx.push(F);}
   const q=mine||d<7?0:1,key2=A.id+'|'+A.v+'|'+q;C.hv=C.hv||new Map();let G=C.hv.get(key2);
-  if(!G){let L;if(D.tree){const P=cropPart('apple','one_0_'+q);L=[];if(P)for(let i=0;i<24;i++){const a=i*2.4,y=1.55+.75*cropHash(i,2),r=y>2.1?.62:.98;L.push([P,{x:Math.sin(a)*r,y,z:Math.cos(a)*r,turn:a,kind:1,seed:cropHash(i,5),fruit:1}]);}}
+  if(!G){let L;if(D.tree){const P=cropPart(A.id,'one_0_'+q);L=[];if(P)D.fall.forEach(([x,y,z,turn],i)=>L.push([P,{x,y,z,turn,kind:1,seed:cropHash(i,5),fruit:1}]));}
     else L=cropList(A.id,3,A.v,q).map(([P,s])=>[P,{...s,root:1}]);if(!L.length)return false;G=cropMerge(L,1);C.hv.set(key2,G);}
   F.a.geometry=F.k.geometry=G;F.g.matrix.copy(A.m.matrixWorld);/* without the numbers hidden in its scale */{const x=new V3(),y=new V3(),z=new V3();F.g.matrix.extractBasis(x,y,z);x.normalize();y.normalize();z.normalize();const pp=new V3().setFromMatrixPosition(F.g.matrix);F.g.matrix.makeBasis(x,y,z).setPosition(pp);}F.g.matrixWorldNeedsUpdate=true;F.inv=F.g.matrix.clone().invert();F.me=mine&&!!fp;F.t=0;F.U.uHv.value=0;F.U.uAp.value=D.tree?1:0;F.U.uTo.value.set(0,D.tree?.4:1.5,0);F.g.visible=true;scene.add(F.g);
   A.pop=C.uT.value-.26;A.nx=0;A.k=null;
-  const y=D.tree?1.7:.3,big=mine?1:.55;cropBits(p,up,Math.round(26*big),CROP_BIT[A.id],{leaf:1,y,dy:D.tree?.7:.5,s:D.tree?.075:.06,up:D.tree?.6:2.6,out:1.1,wait:.12,T:1.25,g:D.tree?3:6,r:D.tree?.9:.75});
+  const y=D.tree?(A.id==='cocoa'?1.4:1.7):.3,big=mine?1:.55;cropBits(p,up,Math.round(26*big),CROP_BIT[A.id],{leaf:1,y,dy:D.tree?.7:.5,s:D.tree?.075:.06,up:D.tree?.6:2.6,out:1.1,wait:.12,T:1.25,g:D.tree?3:6,r:D.tree?.9:.75});
   if(!D.tree){cropBits(p,up,Math.round(18*big),['#6e4529','#4a2d1b','#8a5a36'],{y:.15,dy:.08,s:.032,up:2.7,out:1,wait:.13,T:.75});cropBits(p,up,Math.round(20*big),['#f1e3cd','#e6d2b4','#f7eee0'],{puff:1,y:.14,dy:.08,s:.085,up:.75,out:2.3,wait:.14,T:.55,r:.7});}
   if(!mine)return false;cropSound(A.id);return true;}
 /* the models, then the build menu's pictures again */
@@ -10134,7 +10156,7 @@ addEventListener('pointerdown',()=>{if(HNAME.el){HNAME.el.hidden=true;HNAME.on=n
    to the bag by seedReg. Click with a seed in hand plants it (seedSpot, seedPlant). Taken away in build mode a crop goes to storage with its DNA (state.stDna).
    The Lab ('dnalab', E: labOpen): two seeds become one with 4 random values of each (it's the first one's kind; both are used up), or copy a seed for ₵100. */
 const DNA_G=['F','D','C-','C+','B-','B+','A-','A+','S+'],DNA_ODDS=[14,18,19,17,13,9,6,3,1],LAB_COPY=100;
-var SEED_T={wheat:['Wheat','#e8b93c'],sunflower:['Sunflower','#f59a1c'],carrot:['Carrot','#f0702a'],corn:['Corn','#7cc04a'],pumpkin:['Pumpkin','#d9582b'],apple:['Apple tree','#d8323a']};
+var SEED_T={wheat:['Wheat','#e8b93c'],sunflower:['Sunflower','#f59a1c'],carrot:['Carrot','#f0702a'],corn:['Corn','#7cc04a'],pumpkin:['Pumpkin','#d9582b'],potato:['Potato','#b98a4e'],strawberry:['Strawberry','#f0405a'],tomato:['Tomato','#e8452c'],pepper:['Pepper','#c9202a'],lettuce:['Lettuce','#a4d65e'],onion:['Onion','#a8386e'],apple:['Apple tree','#d8323a'],banana:['Banana tree','#ffd83a'],cocoa:['Cocoa tree','#8a4a26']};
 const dnaSort=s=>[...s].sort((a,b)=>b-a).join(''),dnaSum=s=>{let n=0;for(const c of s)n+=+c;return n;},dnaOk=s=>typeof s==='string'&&/^[0-8]{8}$/.test(s);
 function dnaRoll(){let s='';for(let i=0;i<8;i++){let r=Math.random()*100,k=0;while(k<8&&(r-=DNA_ODDS[k])>=0)k++;s+=k;}return dnaSort(s);}
 function dnaOf(rec){if(!dnaOk(rec.dna))rec.dna=dnaRoll();return rec.dna;}
@@ -10170,7 +10192,7 @@ function seedSpot(type){const f0=ray.far;ray.far=5.5;try{if(!dnaMine())return{ok
   const h=ray.intersectObject(planet,false)[0];if(!h)return null;const d=h.point.clone().normalize(),f=fFor(d),ok=freeOk(d,radOf(type));
   return{ok,why:waterDist(d)<radOf(type)*.6?'Too wet to plant here':'Too close to something else',rec:{type,p:d.toArray(),f:f.toArray()},put:o=>freeFrame(o,d,f,.06)};}finally{ray.far=f0;}}
 function seedPlant(k){const s=seedOf(k);if(!s||!s.n)return;const S=seedSpot(s.type);if(!S)return toast('Aim at the ground in front of you to plant it');if(!S.ok)return toast(S.why);
-  const rec={...S.rec,t0:Date.now(),dna:s.dna};if(s.type==='apple')rec.yt=1;const key=rec.lot?itemKeyFor(rec):'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  const rec={...S.rec,t0:Date.now(),dna:s.dna};if(cropTree(s.type))rec.yt=1;const key=rec.lot?itemKeyFor(rec):'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
   dnaNoUndo();state.items[key]=rec;addObj('items',key,rec);seedAdd(k,-1);commit();saveProfile();renderInv();hotSig='';renderHot();spearThrust=.35;sample('impact-light-soft',{rate:1.1,g:.45});sample('foley-fabric-slide',{at:.05,rate:1.3,g:.35,dur:.3});}
 {const f0=fpInteract;fpInteract=function(how){if(fp&&!dlg&&!fp.hs&&!fp.inRocket&&!fp.dive&&!fp.sit&&!fp.board&&!NEED.trip&&!VIT.down&&!(PET&&PET.carry)&&(how==='key'||how==='click')){const hk=heldItem();if(how==='key'||isSeed(hk)){aimCenter();const x=labCropAt();
     if(x&&how==='key'&&x.rec.type==='dnalab'){labOpen();return;}
