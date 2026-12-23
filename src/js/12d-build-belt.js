@@ -46,10 +46,10 @@ function beltList(){const B=BELT;
       return L;}
     if(beltFence()){B.path='Structure › Fences and gates';return[...FENCES.filter(avail).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:'Free',model:()=>fenceModel(s.id),on:tool==='wall'&&wallStyle===s.id})),...DOORS.filter(x=>x.gate&&avail(x)).map(x=>entryOf({kind:'door',x}))];}
     if(tool==='wall')return WALLS.filter(s=>avail(s)&&!s.fence).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:s.id==='log'?LOG_WOOD+' wood each':'Free',sub:s.id==='log'?`you have ${matHave('wood')}`:'',icon:iconUrl(s.icon),css:s.icon,on:wallStyle===s.id}));
-    if(tool==='floor')return FLOORS.filter(avail).map(s=>({key:'floor:'+s.id,act:'floor:'+s.id,name:s.name,price:'Free',icon:s.icon,on:floorStyle===s.id}));
+    if(tool==='floor')return floorCards(B);
     if(tool==='level')return LV_OPTS.map(o=>({key:'lv:'+o[0],act:'lv:'+o[0],name:o[1],price:'Free',model:()=>lvModel(o),on:LVT===o[0]}));
     if(tool==='roof')return ROOFS.map(s=>({key:'rf:'+s.id+ROOF.mat,act:'rf:'+s.id,name:s.name,price:'Free',model:()=>roofModel({shape:s.id,rw:s.ring===2?3:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined}),on:ROOF.shape===s.id}));
-    if(tool==='skybridge')return theme==='earth'?[{key:'skyst:plank',act:'skyst:plank',name:'Plank sky bridge',price:'Style',icon:FLOOR_BY_ID.plank?.icon||FLOORS[0].icon,on:skyStyle!=='log'},{key:'skyst:log',act:'skyst:log',name:'Log sky bridge',price:'Style',icon:FLOOR_BY_ID.logf?.icon,on:skyStyle==='log'}]:[];}
+    if(tool==='skybridge')return theme==='earth'?[{key:'skyst:plank',act:'skyst:plank',name:'Plank sky bridge',price:'Style',icon:FLOOR_BY_ID.plank?.icon||FLOORS[0].icon,on:skyStyle!=='log'},{key:'skyst:log',act:'skyst:log',name:'Log sky bridge',price:'Style',icon:iconUrl(WALL_BY.log?.icon),on:skyStyle==='log'}]:[];}
   B.view='cat';
   if(B.cat==='storage'){B.path='Storage';const out=[];
     for(const[kind,arr]of[['item',ITEMS],['door',DOORS],['win',WINDOWS]])for(const x of arr)if(stored(x.id)>0){const e=entryOf({kind,x});e.key='st:'+e.key;e.price=`×${stored(x.id)}`;e.sub='';e.sell=x.id;e.sellP=Math.floor(x.price/2);out.push(e);}
@@ -123,7 +123,7 @@ function beltRender(){if(!BELT)return;const B=BELT;
   if(B.view==='tool'&&!STYLE_TOOLS.has(tool)&&!beltFence())B.view='cat';
   const opts=tool==='lot'?`<button data-act="snap:1" class="${lotSnap?'on':''}">${LOT_SNAP_T[lotSnap||'']}</button>`:tool==='roof'?ROOF_MATS.map(m=>`<button data-act="rfm:${m.id}" class="rfm ${ROOF.mat===m.id?'on':''}" title="${esc(m.name)}" aria-label="${esc(m.name)}" style="background-image:url(${roofPic(m.id)})"></button>`).join(''):'';if($('beltOpts').innerHTML!==opts)$('beltOpts').innerHTML=opts;
   if(!B.G)return;
-  const list=beltList(),key=B.view+'|'+B.cat+'|'+(B.room||'')+'|'+(B.sub||'')+'|'+list.map(e=>e.key).join(',');
+  const list=beltList(),key=B.view+'|'+B.cat+'|'+(B.room||'')+'|'+(B.sub||'')+'|'+(B.fs||'')+'|'+list.map(e=>e.key).join(',');
   $('beltPath').textContent=B.path||'';$('beltBack').hidden=!(B.room||B.view==='tool');
   const em=!list.length?(B.cat==='storage'?'Storage is empty. Click a placed thing and choose Put in storage, or pick it up with the Delete tool.':B.view==='tool'?'No styles to choose here.':BEMPTY[B.cat]||'Nothing here yet.'):'';
   $('beltEmpty').hidden=!em;$('beltEmpty').textContent=em;
@@ -159,14 +159,14 @@ function beltLoop(){requestAnimationFrame(beltLoop);const B=BELT;if(!B||!B.G)ret
 function beltHit(ev){const G=BELT.G,rc=G.cv.getBoundingClientRect();G.ptr.set((ev.clientX-rc.left)/rc.width*2-1,-(ev.clientY-rc.top)/rc.height*2+1);G.ray.setFromCamera(G.ptr,G.cam);
   const h=G.ray.intersectObjects(BELT.slots.map(s=>s.pick),false)[0];return h?h.object.userData.slot:null;}
 function beltPick(s){const e=s.e;
-  if(e.room){BELT.room=e.act.split(':')[1];BELT.sub=null;beltRender();return;}if(e.dset){BELT.sub=e.dset;beltRender();return;}
+  if(e.room){BELT.room=e.act.split(':')[1];BELT.sub=null;beltRender();return;}if(e.dset){BELT.sub=e.dset;beltRender();return;}if(e.fset){BELT.fs=e.fset;beltRender();return;}
   if(e.toolId){const was=tool===e.toolId;BELT.cat='structure';doAct(e.act);BELT.view=(!was&&STYLE_TOOLS.has(e.toolId))||(e.toolId==='fence'&&beltFence())?'tool':'cat';renderTray();return;}
   doAct(e.act);renderTray();}
 function beltSetup(){BELT={cat:'structure',room:null,view:'cat',slots:[],leaving:[],off:0,vel:0,key:'',G:null,hover:null,drag:null,enter:null,path:''};
   BELT.G=beltInit();
   $('bcats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;BELT.cat=b.dataset.cat;BELT.room=null;BELT.view='cat';
     if(tool==='item'||tool==='door'||tool==='window'||STYLE_TOOLS.has(tool))setTool('look');renderTray();canvas.focus();});
-  $('beltBack').onclick=()=>{if(BELT.view==='tool'){if(tool==='door'&&beltFence())setTool('look');BELT.view='cat';}else if(BELT.sub)BELT.sub=null;else BELT.room=null;renderTray();canvas.focus();};
+  $('beltBack').onclick=()=>{if(BELT.view==='tool'&&tool==='floor'&&BELT.fs)BELT.fs=null;else if(BELT.view==='tool'){if(tool==='door'&&beltFence())setTool('look');BELT.view='cat';}else if(BELT.sub)BELT.sub=null;else BELT.room=null;renderTray();canvas.focus();};
   $('beltOpts').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){doAct(b.dataset.act);renderTray();}});
   $('beltLabels').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){doAct(b.dataset.act);renderTray();}});
   const cv=$('beltCv');if(!BELT.G){cv.hidden=true;return;}

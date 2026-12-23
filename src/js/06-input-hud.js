@@ -29,7 +29,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(e.button===2&&tool==='lot'){const dir=pickSphere();if(dir){drag={type:'lotturn',dir,rot0:lotRot,sx:e.clientX,sy:e.clientY};return;}}
   if(e.button===2||e.button===1||(e.button===0&&e.altKey)){drag={type:'cam',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,btn:e.button};return;}
   if(e.button!==0)return;
-  if(tool==='delete'){const fh=ray.intersectObject(fillG,true)[0];if(fh&&fh.distance<groundT()+2){const id=fh.object.userData.key;begin();changed();state.credits+=Math.floor(fillCost(state.fills[id])/2);delete state.fills[id];rebuild();commit();toast('Connector removed',true);doneTool();return;}
+  if(tool==='delete'){const fh=ray.intersectObject(fillG,true)[0];if(fh&&fh.distance<groundT()+2){const id=fh.object.userData.key;begin();changed();state.credits+=Math.floor(fillCost(state.fills[id])/2)+fillPaid(state.fills[id]);delete state.fills[id];rebuild();commit();toast('Connector removed',true);doneTool();return;}
     const sh=ray.intersectObject(skyG,true)[0];if(sh&&sh.distance<groundT()+2){const id=sh.object.userData.key,P=skyPaths.get(id);begin();changed();delete state.bridges[id];const back=P?Math.floor(Math.ceil(P.len)*SKY_PRICE/2):0;state.credits+=back;rebuild();commit();toast(`Sky bridge removed · +₵${fmt(back)}`,true);doneTool();return;}
     begin();drag={type:'del'};hoverKey='~';updateHover();return;}
   if(tool==='floor'){const fh=ray.intersectObject(fillG,true).find(h=>h.object.userData.tile!=null);if(fh&&fh.distance<groundT()+2){begin();changed();drag={type:'fillpaint'};paintFill(fh.object);return;}}
@@ -37,7 +37,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(tool==='connect'){if(fillEdit)return;const L=lotUnder();if(!L)return toast(fillPick?'Click the other building':'Click the side of a building');const F=LF.get(L.lot),edge=edgeAt(F,L.d);
     if(!fillPick){fillPick={lot:L.lot,edge};hoverKey='~';setHint();return toast('Now click the side of the other building that faces it',true);}
     if(L.lot===fillPick.lot){fillPick={lot:L.lot,edge};hoverKey='~';return toast('Picked another side · now click the other building');}
-    const f={a:fillPick,b:{lot:L.lot,edge},levels:[0],floor:(FLOORS.find(x=>x.th===theme)||FLOORS[0]).id,wall:(WALLS.find(x=>x.th===theme)||WALLS[0]).id};fillPick=null;
+    const f={a:fillPick,b:{lot:L.lot,edge},levels:[0],floor:avail(FLOOR_BY[floorStyle])?floorStyle:'oak',wall:(WALLS.find(x=>x.th===theme)||WALLS[0]).id};fillPick=null;
     if(!fillShape(f))return toast('Those two sides don\'t face each other (or are over 30 m apart) · pick the sides that look straight at each other');openFillPanel(f,null);setHint();return;}
   if(tool==='skybridge'){const k=pickDoorAny();if(!k)return toast(skyFrom?'Click the door it should connect to':'Click a door to start the bridge');
     if(!skyFrom){skyFrom=k;hoverKey='~';setHint();return toast('Now click the door on the other building',true);}

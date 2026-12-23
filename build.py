@@ -38,8 +38,8 @@ if artifact:
     n = size = 0
     last = None
     for k, (f, b) in files.items():
-        kind = 'late' if k.startswith(('snd/music-boss', 'snd/music-berg')) else k.split('/')[0]   # LATER in loader.js: fetched on its own
-        if last and (kind != last or size + b > PACK):
+        kind = 'late' if k.startswith(('snd/music-boss', 'snd/music-berg')) else 'floor' if k.startswith('img/fl_') and k != 'img/fl_icons' else k.split('/')[0]   # LATER in loader.js: fetched on its own
+        if last and (kind != last or size + b > (PACK / 3 if kind == 'floor' else PACK)):
             n, size = n + 1, 0
         last, size, name = kind, size + b, f'packs/{n}.json'
         packs.setdefault(name, {})[k] = base64.b64encode(open(p(f), 'rb').read()).decode()

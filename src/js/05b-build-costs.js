@@ -17,4 +17,4 @@ function lotChange(L,rec){const n=rec.w*rec.h-L.w*L.h;if(n>0){if(!matPay('stone'
 const matIn=st=>({wood:Object.values(st.walls||{}).filter(w=>w.pw).length*LOG_WOOD,stone:Object.values(st.lots||{}).reduce((a,L)=>a+(L.ps||0),0)});
 function matSwap(a,b){const A=matIn(a),B=matIn(b);for(const k in A)if(matHave(k)+A[k]-B[k]<0){toast(`You need ${B[k]-A[k]} ${k} for that · you have ${matHave(k)}`);return false;}for(const k in A)matAdd(k,A[k]-B[k]);return true;}
 /* the old "Log wall" is gone (the user's wish): what was built with it is a Log cabin wall now */
-function noLogWall(st){if(!st)return st;for(const w of Object.values(st.walls||{}))if(w.style==='logw')w.style='log';for(const f of Object.values(st.fills||{}))if(f.wall==='logw')f.wall='log';return st;}
+function noLogWall(st){if(!st)return st;noLogFloor(st);for(const w of Object.values(st.walls||{}))if(w.style==='logw')w.style='log';for(const f of Object.values(st.fills||{}))if(f.wall==='logw')f.wall='log';return st;}

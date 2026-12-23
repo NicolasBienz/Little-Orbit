@@ -174,24 +174,14 @@ function tex(c){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorS
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function rr(c,x,y,w,h,r){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);c.fill();}
 const draw={
-  logf(c,w,h){const n=5;for(let k=0;k<n;k++){const x=k*w/n;c.fillStyle=['#c9ab80','#bf9f73','#d1b489'][k%3];c.fillRect(x,0,w/n,h);c.strokeStyle='rgba(120,88,52,.35)';c.lineWidth=1;
-    for(let q=0;q<7;q++){const xx=x+rnd(6,w/n-6);c.beginPath();c.moveTo(xx,0);c.bezierCurveTo(xx+rnd(-6,6),h*.3,xx+rnd(-6,6),h*.7,xx+rnd(-4,4),h);c.stroke();}c.fillStyle='#3a2a1c';c.fillRect(x,0,4,h);}},
  log(c,w,h){const n=7;for(let k=0;k<n;k++){const y=k*h/n,g=c.createLinearGradient(0,y,0,y+h/n);g.addColorStop(0,'#3e2614');g.addColorStop(.5,'#a2703f');g.addColorStop(1,'#3e2614');c.fillStyle=g;c.fillRect(0,y,w,h/n);
    c.fillStyle='rgba(60,35,18,.5)';for(let q=0;q<2;q++){c.beginPath();c.ellipse(rnd(20,w-20),y+h/n/2,8,4,0,0,7);c.fill();}}},
  plank(c,w,h){const n=6;for(let k=0;k<n;k++){c.fillStyle=['#a8794a','#9a6c40','#b0824f'][k%3];c.fillRect(k*w/n,0,w/n,h);c.fillStyle='#3e2716';c.fillRect(k*w/n,0,3,h);c.fillStyle='#2a1a0e';c.fillRect(k*w/n+w/n/2-2,14,4,4);c.fillRect(k*w/n+w/n/2-2,h-18,4,4);}},
  stone(c,w,h){c.fillStyle='#4c4a46';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=36){let x=-rnd(0,30);while(x<w){const sw=rnd(40,70),g=(110+Math.random()*50)|0;c.fillStyle=`rgb(${g},${g-4},${g-10})`;rr(c,x+3,y+3,sw-6,30,8);x+=sw;}}},
  tudor(c,w,h){c.fillStyle='#ece4d2';c.fillRect(0,0,w,h);c.strokeStyle='#4a2f1c';c.lineWidth=20;c.strokeRect(10,10,w-20,h-20);c.beginPath();c.moveTo(w/2,0);c.lineTo(w/2,h);c.moveTo(10,h-10);c.lineTo(w/2,h/2);c.lineTo(w-10,h-10);c.stroke();},
  oak(c,w,h){const n=5;for(let k=0;k<n;k++){c.fillStyle=['#a0703f','#94663a','#a87a48'][k%3];c.fillRect(0,k*h/n,w,h/n);c.fillStyle='#4a2f1c';c.fillRect(0,k*h/n,w,3);c.fillRect((k*97)%w,k*h/n,3,h/n);}},
- cobble(c,w,h){c.fillStyle='#4e4a44';c.fillRect(0,0,w,h);for(let y=0;y<5;y++)for(let x=0;x<5;x++){const g=(120+Math.random()*50)|0;c.fillStyle=`rgb(${g},${g-6},${g-14})`;c.beginPath();c.ellipse(x*51+26+rnd(-5,5),y*51+26+rnd(-5,5),rnd(19,24),rnd(17,22),rnd(0,3),0,7);c.fill();}},
- dirt(c,w,h){c.fillStyle='#6b4a2e';c.fillRect(0,0,w,h);for(let k=0;k<500;k++){c.fillStyle=Math.random()<.5?'#5a3c24':'#80603e';c.fillRect(rnd(0,w),rnd(0,h),rnd(2,6),rnd(2,6));}},
- terra(c,w,h){c.fillStyle='#e6d8c0';c.fillRect(0,0,w,h);for(let y=0;y<2;y++)for(let x=0;x<2;x++){c.fillStyle=['#b5603a','#a95634','#bf6a40'][(x+y*2)%3];c.fillRect(x*w/2+5,y*h/2+5,w/2-10,h/2-10);}},
  grate(c,w,h){c.fillStyle='#1d212b';c.fillRect(0,0,w,h);c.strokeStyle='#323846';c.lineWidth=3;for(let k=-w;k<w*2;k+=18){c.beginPath();c.moveTo(k,0);c.lineTo(k+h,h);c.stroke();c.beginPath();c.moveTo(k+h,0);c.lineTo(k,h);c.stroke();}},
- neon(c,w,h){const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#141020');g.addColorStop(1,'#07060c');c.fillStyle=g;c.fillRect(0,0,w,h);},
- hex(c,w,h){c.fillStyle='#10242b';c.fillRect(0,0,w,h);c.strokeStyle='#1f4450';c.lineWidth=3;const r=22;for(let y=0;y<h+r;y+=r*1.5)for(let x=0;x<w+r;x+=r*1.732){const ox=(Math.round(y/(r*1.5))%2)*r*.866;c.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k+Math.PI/6;c.lineTo(x+ox+Math.cos(a)*r*.9,y+Math.sin(a)*r*.9);}c.closePath();c.stroke();}},
- deck(c,w,h){for(let k=0;k<6;k++){c.fillStyle=['#3b2519','#33201a','#40281b'][k%3];c.fillRect(0,k*h/6,w,h/6);}c.fillStyle='#1c120d';for(let k=1;k<6;k++)c.fillRect(0,k*h/6-1,w,2);},
 };
-const glowDraw={grate:(c,w,h)=>{c.strokeStyle='#19f0ff';c.lineWidth=5;c.strokeRect(3,3,w-6,h-6);},neon:(c,w,h)=>{c.strokeStyle='#ff2fb4';c.lineWidth=5;c.strokeRect(3,3,w-6,h-6);c.lineWidth=2;c.strokeRect(w*.3,h*.3,w*.4,h*.4);},
- hex:(c,w,h)=>{c.strokeStyle='rgba(255,212,0,.7)';c.lineWidth=3;c.strokeRect(2,2,w-4,h-4);},deck:(c,w,h)=>{c.fillStyle='#ff8a2a';c.fillRect(0,h-6,w,4);}};
 
 /* ---------- Ink & Paper: the black-and-white cartoon building style from the noir planet. Drawn like a 1930s cartoon:
    off-white paper, thick wobbly black ink lines, hatching for shade. Unlocked everywhere after your first visit ---------- */
@@ -205,17 +195,9 @@ Object.assign(draw,{
  npanel:(c,w,h)=>{paperBg(c,w,h,'#d9d3c6');for(let k=0;k<4;k++){const x=k*w/4;inkLine(c,[[x+8,8],[x+w/4-8,8],[x+w/4-8,h-8],[x+8,h-8],[x+8,8]],4);
    for(let g=0;g<5;g++){const gx=x+18+g*(w/4-36)/4;inkLine(c,[[gx,20],[gx+3,h*.4],[gx-2,h*.7],[gx+2,h-20]],1.2);}hatch(c,x+8,h*.82,w/4-16,h*.18-8,6);}},
  nstripe:(c,w,h)=>{paperBg(c,w,h);for(let x=0;x<w;x+=32){c.fillStyle='#1a1a1a';c.fillRect(x+12,0,6,h);}for(let y=20;y<h;y+=40)for(let x=0;x<w;x+=32){c.fillStyle='#111';c.beginPath();c.moveTo(x+28,y-5);c.lineTo(x+32,y);c.lineTo(x+28,y+5);c.lineTo(x+24,y);c.fill();}},
- ncheck:(c,w,h)=>{const n=4,sz=w/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){c.fillStyle=(i+j)%2?'#151515':PAPER;c.fillRect(i*sz,j*sz,sz,sz);}for(let k=0;k<=n;k++){inkLine(c,[[k*sz,0],[k*sz,h]],3);inkLine(c,[[0,k*sz],[w,k*sz]],3);}},
- nboard:(c,w,h)=>{paperBg(c,w,h,'#e2dccf');const n=5,bw=w/n;for(let k=0;k<n;k++){inkLine(c,[[k*bw+2,0],[k*bw+2,h]],4);for(let g=0;g<3;g++){const x=k*bw+10+g*bw/3.4;inkLine(c,[[x,0],[x+4,h*.5],[x-2,h]],1.2);}const y=(k*97)%h;inkLine(c,[[k*bw+2,y],[k*bw+bw,y]],3);}},
- ncarpet:(c,w,h)=>{c.fillStyle='#2a2a2a';c.fillRect(0,0,w,h);c.strokeStyle='#e8e4da';c.lineWidth=3;for(let k=-w;k<w*2;k+=64){c.beginPath();c.moveTo(k,0);c.lineTo(k+h,h);c.stroke();c.beginPath();c.moveTo(k+h,0);c.lineTo(k,h);c.stroke();}
-   c.fillStyle='#e8e4da';for(let x=0;x<w;x+=64)for(let y=0;y<h;y+=64){c.beginPath();c.arc(x+32,y+32,4,0,6.3);c.fill();}},
- ncobble:(c,w,h)=>{paperBg(c,w,h,'#cfcac0');for(let k=0;k<26;k++){const x=Math.random()*w,y=Math.random()*h,r=18+Math.random()*16;c.fillStyle='#e6e1d6';c.beginPath();c.ellipse(x,y,r,r*.75,Math.random()*3,0,6.3);c.fill();c.lineWidth=3.5;c.strokeStyle='#111';c.stroke();
-   if(Math.random()<.35){c.save();c.clip();hatch(c,x-r,y,r*2,r,6);c.restore();}}}});
-const FLOORS=[
- {id:'oak',name:'Oak boards',th:'earth',price:10},{id:'logf',name:'Split-log floor',th:'earth',price:14,logs:true},{id:'cobble',name:'Cobblestone',th:'earth',price:12},{id:'dirt',name:'Packed dirt',th:'earth',price:5},{id:'terra',name:'Terracotta',th:'earth',price:14},
- {id:'grate',name:'Steel grate',th:'cyber',price:15},{id:'neon',name:'Neon tile',th:'cyber',price:15},{id:'hex',name:'Hex plate',th:'cyber',price:15},{id:'deck',name:'Synth deck',th:'cyber',price:15},
- {id:'ffloor',name:'Factory floor',th:'earth',price:16,make:()=>floorFactory()},{id:'fmetal',name:'Metal tread plate',th:'earth',price:18,make:()=>floorMetal()},
- {id:'ncheck',name:'Ink checkerboard',th:'noir',price:14},{id:'nboard',name:'Inked boards',th:'noir',price:12},{id:'ncarpet',name:'Diamond carpet',th:'noir',price:14},{id:'ncobble',name:'Ink cobbles',th:'noir',price:12}];
+});
+/* the other floors are in 01c */const FLOORS=[
+ {id:'oak',name:'Oak boards',th:'earth',price:0,set:'wood'},{id:'fmetal',name:'Metal tread plate',th:'earth',price:18,set:'odd',make:()=>floorMetal()}];
 /* ---------- the factory floors: drawn at 1024 px per tile with a height picture turned into a normal map, so seams,
    bolts and tread stand out in the light; ink outlines keep them cartoon. One canvas pair per floor: colour (C) and
    height (Hh, grey: 128 flat, lighter is higher) ---------- */
@@ -223,35 +205,6 @@ function hgtNormal(hc,str){const w=hc.width,h=hc.height,src=hc.getContext('2d').
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(H(x+1,y)-H(x-1,y))*str,dy=(H(x,y+1)-H(x,y-1))*str,l=Math.hypot(dx,dy,1),i=(y*w+x)*4;
     d[i]=(-dx/l*.5+.5)*255;d[i+1]=(dy/l*.5+.5)*255;d[i+2]=(1/l*.5+.5)*255;d[i+3]=255;}
   const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(o,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.NoColorSpace;t.anisotropy=4;return t;}
-function hexBolt(C,Hh,x,y,r){for(const[c,col,hi]of[[C,null,0],[Hh,null,1]]){c.save();c.translate(x,y);c.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3+.3;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();
-    if(hi){c.fillStyle='#e8e8e8';c.fill();}else{const g=c.createLinearGradient(-r,-r,r,r);g.addColorStop(0,'#d7dce0');g.addColorStop(1,'#5d636a');c.fillStyle=g;c.fill();c.lineWidth=r*.28;c.strokeStyle='#17181b';c.stroke();
-      c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.arc(-r*.25,-r*.25,r*.22,0,7);c.fill();}c.restore();}}
-function floorFactory(){const S=1024,C=cv(S,S,()=>{}),Hh=cv(S,S,()=>{}),c=C.getContext('2d'),h=Hh.getContext('2d');
-  /* concrete-grey base with speckle */c.fillStyle='#8b8e91';c.fillRect(0,0,S,S);h.fillStyle='#808080';h.fillRect(0,0,S,S);
-  for(let i=0;i<9000;i++){const v=Math.random();c.fillStyle=v<.5?`rgba(255,255,255,${rnd(.03,.09)})`:`rgba(0,0,0,${rnd(.03,.1)})`;const s=rnd(1,3.5);c.fillRect(rnd(0,S),rnd(0,S),s,s);}
-  /* four panels, each a slightly different shade, chamfered edges, an ink seam between them */
-  const P=S/2;for(let i=0;i<2;i++)for(let j=0;j<2;j++){const x=i*P,y=j*P;c.fillStyle=`rgba(${[0,20,0,10][i*2+j]},${[0,10,20,10][i*2+j]},20,.06)`;c.fillRect(x,y,P,P);
-    const g=c.createLinearGradient(x,y,x+P,y+P);g.addColorStop(0,'rgba(255,255,255,.07)');g.addColorStop(1,'rgba(0,0,0,.08)');c.fillStyle=g;c.fillRect(x,y,P,P);
-    c.fillStyle='rgba(255,255,255,.28)';c.fillRect(x+6,y+6,P-12,5);c.fillRect(x+6,y+6,5,P-12);c.fillStyle='rgba(0,0,0,.28)';c.fillRect(x+6,y+P-11,P-12,5);c.fillRect(x+P-11,y+6,5,P-12);
-    h.fillStyle='#909090';h.fillRect(x+8,y+8,P-16,P-16);h.fillStyle='#868686';h.fillRect(x+5,y+5,P-10,P-10);h.fillStyle='#909090';h.fillRect(x+11,y+11,P-22,P-22);
-    /* bolts in the corners */for(const[a,b]of[[28,28],[P-28,28],[28,P-28],[P-28,P-28]])hexBolt(c,h,x+a,y+b,11);}
-  c.fillStyle='#232428';for(let k=0;k<=2;k++){c.fillRect(k*P-4,0,8,S);c.fillRect(0,k*P-4,S,8);}h.fillStyle='#202020';for(let k=0;k<=2;k++){h.fillRect(k*P-5,0,10,S);h.fillRect(0,k*P-5,S,10);}
-  /* a round drain in one panel, an inspection hatch in another, a stencilled arrow, worn yellow walkway paint */
-  {const x=P*1.5,y=P*.5,r=82;c.fillStyle='#5d6268';c.beginPath();c.arc(x,y,r+14,0,7);c.fill();c.lineWidth=6;c.strokeStyle='#17181b';c.stroke();c.fillStyle='#1b1c1f';c.beginPath();c.arc(x,y,r,0,7);c.fill();
-    h.fillStyle='#a0a0a0';h.beginPath();h.arc(x,y,r+14,0,7);h.fill();h.fillStyle='#303030';h.beginPath();h.arc(x,y,r,0,7);h.fill();
-    c.fillStyle='#7c8288';h.fillStyle='#a8a8a8';for(let k=-3;k<=3;k++){const yy=y+k*22,hw=Math.sqrt(r*r-(k*22)**2)-6;c.fillRect(x-hw,yy-5,hw*2,10);h.fillRect(x-hw,yy-5,hw*2,10);}
-    for(let k=0;k<6;k++){const a=k*Math.PI/3;hexBolt(c,h,x+Math.cos(a)*(r+7),y+Math.sin(a)*(r+7),6);}}
-  {const x=P*.5,y=P*1.5,s=150;c.fillStyle='#7a7f85';rr(c,x-s/2,y-s/2,s,s,14);c.lineWidth=6;c.strokeStyle='#17181b';c.stroke();h.fillStyle='#9a9a9a';rr(h,x-s/2,y-s/2,s,s,14);
-    c.fillStyle='rgba(255,255,255,.3)';c.fillRect(x-s/2+10,y-s/2+8,s-20,5);for(let k=0;k<5;k++){c.fillStyle='#5f646a';c.fillRect(x-s/2+18,y-s/2+30+k*22,s-36,8);h.fillStyle='#a6a6a6';h.fillRect(x-s/2+18,y-s/2+30+k*22,s-36,8);}
-    c.fillStyle='#c9a23a';c.fillRect(x-30,y+s/2-28,60,14);c.lineWidth=3;c.strokeStyle='#17181b';c.strokeRect(x-30,y+s/2-28,60,14);}
-  c.save();c.globalAlpha=.75;c.fillStyle='#c9a23a';c.fillRect(0,P-46,S,14);c.fillRect(0,P+32,S,14);c.globalAlpha=1;
-  for(let i=0;i<260;i++){c.fillStyle='#8b8e91';c.fillRect(rnd(0,S),P-46+rnd(0,14)-2+(Math.random()<.5?78:0),rnd(3,16),rnd(2,6));}c.restore();
-  c.save();c.translate(P*1.5,P*1.5);c.fillStyle='rgba(235,232,220,.55)';c.beginPath();c.moveTo(0,-90);c.lineTo(60,-20);c.lineTo(24,-20);c.lineTo(24,80);c.lineTo(-24,80);c.lineTo(-24,-20);c.lineTo(-60,-20);c.closePath();c.fill();c.restore();
-  /* oil stains, scuffs and a few inked cracks */
-  for(let i=0;i<4;i++){const x=rnd(60,S-60),y=rnd(60,S-60),r=rnd(25,60),g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(20,18,16,.28)');g.addColorStop(1,'rgba(20,18,16,0)');c.fillStyle=g;c.beginPath();c.ellipse(x,y,r,r*.7,rnd(0,3),0,7);c.fill();}
-  c.strokeStyle='rgba(0,0,0,.12)';c.lineWidth=2;for(let i=0;i<30;i++){const x=rnd(0,S),y=rnd(0,S);c.beginPath();c.moveTo(x,y);c.lineTo(x+rnd(-40,40),y+rnd(-8,8));c.stroke();}
-  c.strokeStyle='#26272b';c.lineWidth=2.5;h.strokeStyle='#606060';h.lineWidth=3;for(let i=0;i<5;i++){let x=rnd(40,S-40),y=rnd(40,S-40);c.beginPath();h.beginPath();c.moveTo(x,y);h.moveTo(x,y);for(let k=0;k<5;k++){x+=rnd(-22,22);y+=rnd(-22,22);c.lineTo(x,y);h.lineTo(x,y);}c.stroke();h.stroke();}
-  return{C,Hh,mat:{roughness:.85,metalness:.05,ns:5}};}
 function floorMetal(){const S=1024,C=cv(S,S,()=>{}),Hh=cv(S,S,()=>{}),c=C.getContext('2d'),h=Hh.getContext('2d');
   /* brushed steel, two plates per tile with a welded seam down the middle */
   const g=c.createLinearGradient(0,0,S,S);g.addColorStop(0,'#a9b0b7');g.addColorStop(.5,'#8f969e');g.addColorStop(1,'#a2a9b0');c.fillStyle=g;c.fillRect(0,0,S,S);h.fillStyle='#808080';h.fillRect(0,0,S,S);
@@ -277,11 +230,7 @@ function floorMake(fl,f){const{C,Hh,mat}=f(),small=cv(256,256,c=>c.drawImage(C,0
   FMATS[fl.id]=new THREE.MeshStandardMaterial({map:tex(C),normalMap:hgtNormal(Hh,mat.ns),normalScale:new THREE.Vector2(1,1),roughness:mat.roughness,metalness:mat.metalness,side:THREE.DoubleSide});
   fl.icon=small.toDataURL();}
 const FMATS={};
-for(const fl of FLOORS){if(fl.make){floorMake(fl,fl.make);continue;}const b=cv(256,256,draw[fl.id]);
-  if(glowDraw[fl.id]){const g=cv(256,256,(c,w,h)=>{c.fillStyle='#000';c.fillRect(0,0,w,h);glowDraw[fl.id](c,w,h);});
-    FMATS[fl.id]=new THREE.MeshStandardMaterial({map:tex(b),emissiveMap:tex(g),emissive:0xffffff,emissiveIntensity:1.5,roughness:.35,metalness:.55});
-    fl.icon=cv(128,128,c=>{c.drawImage(b,0,0,128,128);c.globalCompositeOperation='lighter';c.drawImage(g,0,0,128,128);}).toDataURL();}
-  else{FMATS[fl.id]=new THREE.MeshStandardMaterial({map:tex(b),roughness:.9,metalness:0});fl.icon=b.toDataURL();}FMATS[fl.id].side=THREE.DoubleSide;}
+for(const fl of FLOORS){if(fl.make){floorMake(fl,fl.make);continue;}const b=cv(256,256,draw[fl.id]);FMATS[fl.id]=new THREE.MeshStandardMaterial({map:tex(b),roughness:.9,metalness:0,side:THREE.DoubleSide});fl.icon=b.toDataURL();}
 /* ceilings: drag over tiles like floors; they sit at the top of the walls, facing down */
 const CEILS=[{id:'plaster',name:'Smooth plaster',th:'earth',price:8},{id:'beams',name:'Timber beams',th:'earth',price:14},{id:'pineboard',name:'Pine boards',th:'earth',price:10},
  {id:'coffer',name:'Coffered',th:'earth',price:18},{id:'tin',name:'Pressed tin',th:'earth',price:16},{id:'reed',name:'Reed thatch',th:'earth',price:7},
@@ -341,6 +290,144 @@ const termC=cv(128,80,(c,w,h)=>{c.fillStyle='#020';c.fillRect(0,0,w,h);c.fillSty
 const ledC=cv(64,128,(c,w,h)=>{c.fillStyle='#000';c.fillRect(0,0,w,h);const cols=['#3dff8a','#19f0ff','#ff2fb4','#3dff8a'];for(let y=4;y<h;y+=8)for(let x=4;x<w;x+=10)if(Math.random()<.55){c.fillStyle=cols[(Math.random()*4)|0];c.fillRect(x,y,4,3);}});
 const TEX={sign:tex(signC),term:tex(termC),led:tex(ledC)};
 
+/* the average colour of each floor (made by tools/floors/make_floors.py --icons): what it looks like until its picture has come, and from far away */
+var FL_AVG={fpine:0xcca060,fwide:0xaf8251,fmaple:0xe1c9a2,fash:0xd1ba97,fcherry:0x995739,fwalnut:0x71482e,febony:0x372b26,fteak:0x946337,fbamboo:0xcca868,fgrey:0x9a9286,freclaim:0x8d7459,fpaintw:0xe7e0d1,fpaintb:0x638e9f,fpaintg:0x809870,fcork:0xac7948,fherr:0xac7f4e,fherrw:0x6b442b,fherrg:0x9c9387,fchev:0xac7f4e,fchevm:0xa17f5f,fbasket:0xab7e4d,ffinger:0x936134,fversa:0xac7e4d,fcubes:0x9e7b5f,fstarwood:0x846248,cobble:0x928b80,fflag:0xa19687,fbrick:0x985541,fpebble:0xb7b1a4,fslate:0x505659,flime:0xd1c8b6,ftrav:0xccb492,fcarr:0xd7d8d7,fnero:0x39383a,fverde:0x406b57,fonyx:0xebccab,fcala:0xe3dcd1,fmcheck:0xa9a7a3,dirt:0x836141,fterw:0xe0dacf,fterb:0x545151,fterp:0xdfb3a1,fterg:0xa2b29a,fterc:0xe9e2d6,fterm:0xdad1c3,fporc:0x9b9a95,fporcw:0xefeee9,fporcb:0x333539,fplank:0xbeb7ab,fconc:0x8f8e88,fresin:0x73a4a3,fresing:0xbab6af,fblack:0x212124,fhexw:0xeeebe5,fhexb:0x5b4b34,fhexm:0xc5c5b9,fkit:0x9cb4a7,fkitp:0xdec4b3,fsubw:0x2d517e,fpicket:0xc4aca6,fwave:0xb4bdb5,fsteel:0xa8acb0,fglass:0xffffff,ftriang:0xadada7,fcube3:0xa7a7a6,farcs:0xe4cdb3,fbauh:0xa6927a,fscal:0x438c91,fcross:0xdcbaa1,fpenny:0xd8d8d4,fpennyc:0xdeaf9a,fzelg:0x377760,fzelb:0x38618d,fzelw:0xe2dac9,fmoroc:0xa5a898,terra:0xbd6e48,fcheck:0xaeaca5,fcheckg:0xc2ccb8,fvict:0xd6cab3,fencst:0xbeb3a4,fencfl:0xaaa592,fazul:0xb7c3d2,fdeco:0xb0aa96,fsunb:0x9a927c,fgreek:0xada391,fcarpg:0x74797e,fcarps:0x9e8c73,fplush:0x8c1d2b,fshag:0xc5c0b3,fherrc:0x9d978c,ftartan:0x72473c,fpersia:0x896557,ftatami:0xa7a26e,fsisal:0xa1865e,ffloor:0x797b7d,grate:0x4c5760,neon:0x2b152f,hex:0x395863,deck:0x422b20,fngrid:0x171826,fgold:0xd4a749,fice:0x82b5cf,fwax:0xe1c393,fplan:0xcc9034,fmoon:0x8c8c8e,ncheck:0xaaa8a2,nboard:0xc4beb4,ncarpet:0x797876,ncobble:0xc9c5bb};
+/* ---------- the floors: a row each in FL [id, name, section, ₵ a tile, metres its picture covers, how metal it is, whose style (cyber, noir; none = everybody's)] ----------
+   Oak boards (free, 01) and the Metal tread plate (01) are the only two still drawn in code. The others are pictures made by tools/floors/make_floors.py: fl_<id>.webp (colour), _n (red, green = which
+   way the surface leans, 2.5 times steeper than it is; blue = how rough) and for a few _g (what glows by itself). They are fetched the first time a floor is drawn near you (flLoad); until then, and in
+   far copies, it has its average colour (FL_AVG, 01b, made by the same script with --icons, like the little pictures fl_icons.webp for the menus, which are in the order of this list).
+   The pictures cover more than one tile: a floor's uv are lot tiles (12w9 sees to that), each picture repeats every S metres, so it runs on from tile to tile.
+   A new floor: a function in make_floors.py, a row here, run make_floors.py <id> and then --icons. Never rename an id: it's in saves. Paying for them: 12w9 */
+const FLOOR_SETS=[['wood','Wood'],['parq','Parquet'],['stone','Stone and marble'],['terr','Terrazzo'],['mod','Modern tiles'],['geo','Shaped and geometric tiles'],['old','Vintage tiles'],['soft','Carpets and mats'],['odd','Metal, neon and odd'],['ink','Ink and paper']];
+const FL=[
+ ['fpine','Knotty pine','wood',8,4],
+ ['fwide','Wide oak planks','wood',14,4],
+ ['fmaple','Maple strips','wood',12,4],
+ ['fash','Ash boards','wood',14,4],
+ ['fcherry','Cherry boards','wood',18,4],
+ ['fwalnut','Walnut boards','wood',22,4],
+ ['febony','Ebony strips','wood',34,4],
+ ['fteak','Teak ship\'s deck','wood',24,4],
+ ['fbamboo','Bamboo','wood',14,4],
+ ['fgrey','Weathered grey boards','wood',12,4],
+ ['freclaim','Reclaimed barn boards','wood',16,4],
+ ['fpaintw','White painted boards','wood',12,4],
+ ['fpaintb','Blue painted boards','wood',12,4],
+ ['fpaintg','Green painted boards','wood',12,4],
+ ['fcork','Cork','wood',9,4],
+ ['fherr','Oak herringbone','parq',22,3],
+ ['fherrw','Walnut herringbone','parq',28,3],
+ ['fherrg','Grey herringbone','parq',22,3],
+ ['fchev','Oak chevron','parq',24,3],
+ ['fchevm','Three-wood chevron','parq',30,3],
+ ['fbasket','Basket weave parquet','parq',20,3],
+ ['ffinger','Finger parquet','parq',16,3],
+ ['fversa','Versailles parquet','parq',45,2],
+ ['fcubes','Tumbling block parquet','parq',48,2.4],
+ ['fstarwood','Star marquetry','parq',60,2],
+ ['cobble','Cobblestone','stone',12,3],
+ ['fflag','Flagstone','stone',14,4],
+ ['fbrick','Brick herringbone','stone',12,3],
+ ['fpebble','Swirled pebbles','stone',18,2],
+ ['fslate','Slate','stone',18,4],
+ ['flime','Limestone','stone',18,4],
+ ['ftrav','Travertine','stone',24,4],
+ ['fcarr','Carrara marble','stone',35,4],
+ ['fnero','Nero Marquina marble','stone',40,4],
+ ['fverde','Green marble','stone',40,4],
+ ['fonyx','Honey onyx','stone',55,4],
+ ['fcala','Calacatta and brass','stone',60,4],
+ ['fmcheck','Marble checkerboard','stone',38,4],
+ ['dirt','Packed dirt','stone',5,4],
+ ['fterw','White terrazzo','terr',22,2],
+ ['fterb','Black terrazzo','terr',24,2],
+ ['fterp','Pink terrazzo','terr',24,2],
+ ['fterg','Sage terrazzo','terr',24,2],
+ ['fterc','Confetti terrazzo','terr',26,2],
+ ['fterm','Brass-lined terrazzo','terr',34,2],
+ ['fporc','Stone-look porcelain','mod',18,4],
+ ['fporcw','White gloss porcelain','mod',18,4],
+ ['fporcb','Charcoal porcelain','mod',18,4],
+ ['fplank','Wood-look porcelain','mod',18,4],
+ ['fconc','Polished concrete','mod',14,4],
+ ['fresin','Teal resin','mod',30,4],
+ ['fresing','Grey resin','mod',24,4],
+ ['fblack','Matte black tiles','mod',20,3],
+ ['fhexw','White hexagons','mod',16,2.42],
+ ['fhexb','Black and gold hexagons','mod',28,2.42],
+ ['fhexm','Mixed hexagons','mod',20,2.42],
+ ['fkit','Sage kit-kat tiles','mod',24,1.92],
+ ['fkitp','Blush kit-kat tiles','mod',24,1.92],
+ ['fsubw','Blue metro blocks','mod',18,2.4],
+ ['fpicket','Picket tiles','mod',22,2.4],
+ ['fwave','Wave tiles','mod',24,2.4],
+ ['fsteel','Brushed steel tiles','mod',28,3,.85],
+ ['fglass','Backlit glass','mod',50,2],
+ ['ftriang','Two-tone triangles','geo',20,2.4],
+ ['fcube3','Cube illusion','geo',22,2.4],
+ ['farcs','Rolling arcs','geo',24,2.4],
+ ['fbauh','Bold shapes','geo',28,2.4],
+ ['fscal','Fish scales','geo',26,2],
+ ['fcross','Star and cross','geo',24,2.4],
+ ['fpenny','Penny rounds','geo',18,1.386],
+ ['fpennyc','Coral penny rounds','geo',20,1.386],
+ ['fzelg','Emerald zellige','geo',28,2],
+ ['fzelb','Cobalt zellige','geo',28,2],
+ ['fzelw','Pearl zellige','geo',26,2],
+ ['fmoroc','Lantern tiles','geo',30,2],
+ ['terra','Terracotta','old',14,3],
+ ['fcheck','Diner checkerboard','old',14,3],
+ ['fcheckg','Mint checkerboard','old',14,3],
+ ['fvict','Octagon and dot','old',18,2.4],
+ ['fencst','Star cement tiles','old',26,2],
+ ['fencfl','Flower cement tiles','old',26,2],
+ ['fazul','Azulejo','old',30,2],
+ ['fdeco','Fan tiles','old',36,2],
+ ['fsunb','Sunburst tiles','old',36,2],
+ ['fgreek','Wave mosaic','old',38,2.4],
+ ['fcarpg','Grey loop carpet','soft',10,2],
+ ['fcarps','Striped carpet','soft',12,2],
+ ['fplush','Red plush carpet','soft',16,4],
+ ['fshag','Cream shag carpet','soft',18,2],
+ ['fherrc','Herringbone wool','soft',16,2],
+ ['ftartan','Tartan carpet','soft',16,2],
+ ['fpersia','Persian carpet','soft',40,2],
+ ['ftatami','Tatami mats','soft',18,3.6],
+ ['fsisal','Sisal weave','soft',10,2],
+ ['ffloor','Factory floor','odd',16,4],
+ ['grate','Steel grate','odd',15,2,.6,'cyber'],
+ ['neon','Neon tile','odd',15,2,.2,'cyber'],
+ ['hex','Hex plate','odd',15,2.42,.5,'cyber'],
+ ['deck','Synth deck','odd',15,4,0,'cyber'],
+ ['fngrid','Neon grid','odd',45,4],
+ ['fgold','Hammered gold','odd',90,2,.85],
+ ['fice','Ice','odd',24,4],
+ ['fwax','Candle wax','odd',18,4],
+ ['fplan','Fried plantain','odd',16,3],
+ ['fmoon','Moon dust','odd',10,4],
+ ['ncheck','Ink checkerboard','ink',14,2,0,'noir'],
+ ['nboard','Inked boards','ink',12,4,0,'noir'],
+ ['ncarpet','Diamond carpet','ink',14,2,0,'noir'],
+ ['ncobble','Ink cobbles','ink',12,3,0,'noir']];
+const FL_NEAR=90,flDot=(c)=>{const t=new THREE.CanvasTexture(cv(1,1,x=>{x.fillStyle=c;x.fillRect(0,0,1,1);}));t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t;},FL_FLAT=flDot('rgb(128,128,150)'),FL_DARK=flDot('#000');
+/* a floor's own material: the roughness and the lean come out of one picture */
+function flMat(q){const[id,,,,S,metal=0]=q,av='#'+(FL_AVG[id]??0x888888).toString(16).padStart(6,'0'),map=flDot(av),glow=ASSET.has('img/fl_'+id+'_g');map.colorSpace=THREE.SRGBColorSpace;
+  const m=new THREE.MeshStandardMaterial({map,normalMap:FL_FLAT,roughness:1,metalness:metal,side:THREE.DoubleSide,color:new THREE.Color(.72,.72,.72)/* or the light ones burn out in the noon sun */,...(glow?{emissiveMap:FL_DARK,emissive:0xffffff,emissiveIntensity:1.5}:{})});
+  m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','vec4 flT=texture2D(normalMap,vNormalMapUv);float roughnessFactor=roughness*flT.b;')
+    .replace('#include <normal_fragment_maps>','{vec2 q=flT.rg*2.-1.;normal=normalize(tbn*vec3(q/sqrt(max(.05,1.-dot(q,q)))*.4*normalScale,1.));}');};
+  m.customProgramCacheKey=()=>'floor';let st=0;const P=new THREE.Vector3();
+  m.onBeforeRender=(r,sc,cam,geo,o)=>{if(st)return;if(!geo.boundingSphere)geo.computeBoundingSphere();const b=geo.boundingSphere;if(P.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(FL_EYE.setFromMatrixPosition(cam.matrixWorld))-b.radius>FL_NEAR)return;st=1;
+    flLoad(id,m,2/S,glow).catch(e=>{console.warn('floor',id,e.message);setTimeout(()=>{st=0;},8000);});};
+  return m;}
+const FL_EYE=new THREE.Vector3();
+async function flLoad(id,m,k,glow){const low=GFX.q==='low',get=async(n,srgb)=>{const b=await ASSET.load('img/'+n),im=await createImageBitmap(new Blob([b],{type:'image/webp'}),{colorSpaceConversion:'none',premultiplyAlpha:'none',...(low?{resizeWidth:512,resizeHeight:512,resizeQuality:'high'}:{})});ASSET.free('img/'+n);
+    const t=new THREE.Texture(im);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(k,k);t.anisotropy=Math.min(low?4:8,renderer.capabilities.getMaxAnisotropy());if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t;};
+  const[c,n,g]=await Promise.all([get('fl_'+id,1),get('fl_'+id+'_n'),glow?get('fl_'+id+'_g',1):null]);m.map=c;m.normalMap=n;if(g)m.emissiveMap=g;}
+for(const q of FL){const[id,name,set,price,,,th='earth']=q;FMATS[id]=flMat(q);FLOORS.push({id,name,set,price,th,icon:FMATS[id].map.image.toDataURL()});}
+Object.assign(FLOOR_BY,Object.fromEntries(FLOORS.map(x=>[x.id,x])));
+/* the split-log floor is gone (the user's wish): what was laid with it is knotty pine now */FMATS.logf=FMATS.fpine;
+/* the little pictures for the menus come out of one sheet */
+{const im=new Image(),s=96;im.onload=()=>FL.forEach((q,i)=>{FLOOR_BY[q[0]].icon=cv(s,s,c=>c.drawImage(im,i%10*s,Math.floor(i/10)*s,s,s,0,0,s,s)).toDataURL('image/webp',.9);});const u=ASSET.uri('fl_icons');if(u)im.src=u;}
 /* ---------- models (local y up, front = +z, footprint about 1.8 m) ---------- */
 const BOX=new THREE.BoxGeometry(1,1,1),CYL=new THREE.CylinderGeometry(1,1,1,20),SPH=new THREE.SphereGeometry(1,16,12),CONE=new THREE.ConeGeometry(1,1,8);
 const std=(c,r=.45,m=.6)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
@@ -2072,7 +2159,7 @@ function updateHover(){
     if(drag?.type==='floor'){if(!P||P.lot!==drag.lot)return;drag.ci=cl(Math.floor(P.gi),0,P.F.w-1);drag.cj=cl(Math.floor(P.gj),0,P.F.h-1);
       const k='r'+drag.ci+','+drag.cj;if(k===hoverKey)return;hoverKey=k;const[a,b,c,d]=rect(drag);setHL(P.F,a,b,c,d);
       let n=0;for(let i=a;i<=c;i++)for(let j=b;j<=d;j++)if(state.floors[fk(drag.lot,i,j,lvl)+sfx_]?.style!==fs)n++;
-      setHint(`${n} tile${n===1?'':'s'} · ₵${fmt(n*fl.price)}`);
+      setHint(`${n} tile${n===1?'':'s'} · ${fl.price?'₵'+fmt(n*fl.price):'free'}`);
     }else{if(!P){hideAll();return;}const i=cl(Math.floor(P.gi),0,P.F.w-1),j=cl(Math.floor(P.gj),0,P.F.h-1),k='t'+P.lot+i+','+j;if(k!==hoverKey){hoverKey=k;setHL(P.F,i,j,i,j);}}
     return;
   }
@@ -2117,7 +2204,7 @@ function updateHover(){
 }
 const stash=t=>{state.storage[t]=(state.storage[t]||0)+1;};
 const stored=t=>state.storage[t]||0;
-const priceOf=(kind,rec)=>kind==='walls'?(WALL_BY[rec.style]?.price||0):kind==='floors'?(FLOOR_BY[rec.style]?.price||0):(ITEM_BY[rec.type]?.price||0);
+const priceOf=(kind,rec)=>kind==='walls'?(WALL_BY[rec.style]?.price||0):kind==='floors'?(rec.pd||0/* what was paid for it (12w9) */):(ITEM_BY[rec.type]?.price||0);
 function del(kind,key){
   clearGhost();hoverKey='';
   if(kind==='windows'){const d=state.windows?.[key];if(!d)return;changed();stash(d.type);delete state.windows[key];wallRedraw(key);commit();renderTray();return;}
@@ -2218,7 +2305,7 @@ function finishDrag(){
   }else if(d.type==='roof'){const h=hover?.rec;if(h){if(hover.bad)toast('You can only build on your own lot');else roofBuild(h);}hoverKey='~';
   }else if(d.type==='floor'){
     const st_=d.ceil?ceilStyle:floorStyle,sx_=d.ceil?'|c':'';const[a,b,c,e]=rect(d),list=[];for(let i=a;i<=c;i++)for(let j=b;j<=e;j++){const key=fk(d.lot,i,j,lvl)+sx_;if(state.floors[key]?.style!==st_)list.push([key,i,j]);}
-    if(list.length){begin();changed();for(const[key,i,j]of list){if(state.floors[key]?.bp)bpRefund(state.floors[key].bp);const n={lot:d.lot,i,j,l:lvl,style:st_};if(d.ceil)n.ceil=1;n.bp=bpNew('floors',n);state.floors[key]=n;}rebuild();toast(`${list.length} ${d.ceil?'ceiling':'floor'} tile${list.length>1?'s':''} built`,true);}
+    if(list.length&&floorsPay(list,st_)){for(const[key,i,j]of list){if(state.floors[key]?.bp)bpRefund(state.floors[key].bp);const n={lot:d.lot,i,j,l:lvl,style:st_};if(d.ceil)n.ceil=1;floorMark(n);n.bp=bpNew('floors',n);state.floors[key]=n;}rebuild();toast(`${list.length} ${d.ceil?'ceiling':'floor'} tile${list.length>1?'s':''} built`,true);}
   }
   pending=null;clearGhost();commit();setHint();/* walls, floors and ceilings stay in your hand, so you can keep building with the same one (the user's rule); Esc or a right click puts them away */if(d.type==='wall'||d.type==='floor')hoverKey='~';
 }
@@ -2528,7 +2615,7 @@ function lotChange(L,rec){const n=rec.w*rec.h-L.w*L.h;if(n>0){if(!matPay('stone'
 const matIn=st=>({wood:Object.values(st.walls||{}).filter(w=>w.pw).length*LOG_WOOD,stone:Object.values(st.lots||{}).reduce((a,L)=>a+(L.ps||0),0)});
 function matSwap(a,b){const A=matIn(a),B=matIn(b);for(const k in A)if(matHave(k)+A[k]-B[k]<0){toast(`You need ${B[k]-A[k]} ${k} for that · you have ${matHave(k)}`);return false;}for(const k in A)matAdd(k,A[k]-B[k]);return true;}
 /* the old "Log wall" is gone (the user's wish): what was built with it is a Log cabin wall now */
-function noLogWall(st){if(!st)return st;for(const w of Object.values(st.walls||{}))if(w.style==='logw')w.style='log';for(const f of Object.values(st.fills||{}))if(f.wall==='logw')f.wall='log';return st;}
+function noLogWall(st){if(!st)return st;noLogFloor(st);for(const w of Object.values(st.walls||{}))if(w.style==='logw')w.style='log';for(const f of Object.values(st.fills||{}))if(f.wall==='logw')f.wall='log';return st;}
 let rotSel=null;   // the selected thing when the right button went down
 /* what was selected when the left button went down: clicking that same thing again deselects it */
 let downSel=null;const sameSel=o=>!!(o&&downSel&&downSel.kind===o.userData.kind&&downSel.key===o.userData.key);
@@ -2560,7 +2647,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(e.button===2&&tool==='lot'){const dir=pickSphere();if(dir){drag={type:'lotturn',dir,rot0:lotRot,sx:e.clientX,sy:e.clientY};return;}}
   if(e.button===2||e.button===1||(e.button===0&&e.altKey)){drag={type:'cam',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,btn:e.button};return;}
   if(e.button!==0)return;
-  if(tool==='delete'){const fh=ray.intersectObject(fillG,true)[0];if(fh&&fh.distance<groundT()+2){const id=fh.object.userData.key;begin();changed();state.credits+=Math.floor(fillCost(state.fills[id])/2);delete state.fills[id];rebuild();commit();toast('Connector removed',true);doneTool();return;}
+  if(tool==='delete'){const fh=ray.intersectObject(fillG,true)[0];if(fh&&fh.distance<groundT()+2){const id=fh.object.userData.key;begin();changed();state.credits+=Math.floor(fillCost(state.fills[id])/2)+fillPaid(state.fills[id]);delete state.fills[id];rebuild();commit();toast('Connector removed',true);doneTool();return;}
     const sh=ray.intersectObject(skyG,true)[0];if(sh&&sh.distance<groundT()+2){const id=sh.object.userData.key,P=skyPaths.get(id);begin();changed();delete state.bridges[id];const back=P?Math.floor(Math.ceil(P.len)*SKY_PRICE/2):0;state.credits+=back;rebuild();commit();toast(`Sky bridge removed · +₵${fmt(back)}`,true);doneTool();return;}
     begin();drag={type:'del'};hoverKey='~';updateHover();return;}
   if(tool==='floor'){const fh=ray.intersectObject(fillG,true).find(h=>h.object.userData.tile!=null);if(fh&&fh.distance<groundT()+2){begin();changed();drag={type:'fillpaint'};paintFill(fh.object);return;}}
@@ -2568,7 +2655,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(tool==='connect'){if(fillEdit)return;const L=lotUnder();if(!L)return toast(fillPick?'Click the other building':'Click the side of a building');const F=LF.get(L.lot),edge=edgeAt(F,L.d);
     if(!fillPick){fillPick={lot:L.lot,edge};hoverKey='~';setHint();return toast('Now click the side of the other building that faces it',true);}
     if(L.lot===fillPick.lot){fillPick={lot:L.lot,edge};hoverKey='~';return toast('Picked another side · now click the other building');}
-    const f={a:fillPick,b:{lot:L.lot,edge},levels:[0],floor:(FLOORS.find(x=>x.th===theme)||FLOORS[0]).id,wall:(WALLS.find(x=>x.th===theme)||WALLS[0]).id};fillPick=null;
+    const f={a:fillPick,b:{lot:L.lot,edge},levels:[0],floor:avail(FLOOR_BY[floorStyle])?floorStyle:'oak',wall:(WALLS.find(x=>x.th===theme)||WALLS[0]).id};fillPick=null;
     if(!fillShape(f))return toast('Those two sides don\'t face each other (or are over 30 m apart) · pick the sides that look straight at each other');openFillPanel(f,null);setHint();return;}
   if(tool==='skybridge'){const k=pickDoorAny();if(!k)return toast(skyFrom?'Click the door it should connect to':'Click a door to start the bridge');
     if(!skyFrom){skyFrom=k;hoverKey='~';setHint();return toast('Now click the door on the other building',true);}
@@ -4276,7 +4363,7 @@ function fillMesh(S,f){/* in the editor's cut-away view, match the houses: only 
         for(let j=0;j+1<V.length;j++){let P=[[E[j][0],V[j]],[E[j][1],V[j]],[E[j+1][1],V[j+1]],[E[j+1][0],V[j+1]]];
           for(const[lim,sg]of[[x0,1],[x1,-1]]){const o=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],ip=(p[0]-lim)*sg>=-1e-6,iq=(q[0]-lim)*sg>=-1e-6;if(ip)o.push(p);if(ip!==iq){const k=(lim-p[0])/(q[0]-p[0]);o.push([lim,p[1]+(q[1]-p[1])*k]);}}P=o;}
           if(P.length<3)continue;/* a point in the middle of the tile keeps wide ones on the planet's curve */const n=pos.length/3,cx=P.reduce((q,p)=>q+p[0],0)/P.length,cv=P.reduce((q,p)=>q+p[1],0)/P.length;
-          for(const[q,v]of[[cx,cv],...P]){const w=S.base(q,v,Y);pos.push(w.x,w.y,w.z);const t=v*G/T,gi=a0[0]+eA[0]*q/T+oA[0]*t-gc[0],gj=a0[1]+eA[1]*q/T+oA[1]*t-gc[1];f.turn?uv.push(gj,1-gi):uv.push(gi,gj);}
+          for(const[q,v]of[[cx,cv],...P]){const w=S.base(q,v,Y);pos.push(w.x,w.y,w.z);const t=v*G/T,gi=a0[0]+eA[0]*q/T+oA[0]*t-gc[0],gj=a0[1]+eA[1]*q/T+oA[1]*t-gc[1];f.turn?uv.push(gj+gc[1],1-gi-gc[0]):uv.push(gi+gc[0],gj+gc[1]);}
           for(let i=0;i<P.length;i++)idx.push(n,n+1+i,n+1+(i+1)%P.length);}
         if(!idx.length)continue;
         /* the top side up, whichever way round the two sides were picked */
@@ -4303,8 +4390,8 @@ let CHINK_D=null;const CHINK2=()=>CHINK_D||(CHINK_D=(m=>{m.side=THREE.DoubleSide
 const fillMats=new Map();function fillMat(base,key){if(!fillMats.has(key)){const m=base.clone();if(m.map){m.map=m.map.clone();m.map.wrapS=m.map.wrapT=THREE.RepeatWrapping;m.map.needsUpdate=true;}m.side=THREE.DoubleSide;fillMats.set(key,m);}return fillMats.get(key);}
 const fillShapes=new Map();
 /* the floor tool on a connector: lay the chosen floor on the tile you click (drag to do several) */
-function paintFill(o){const f=state.fills[o.userData.key],tk=o.userData.tile;if(!f||tk==null)return;if((f.tiles?.[tk]||f.floor)===floorStyle)return;
-  f.tiles=f.tiles||{};f.tiles[tk]=floorStyle;rebuildFills();sfx('pick');}
+function paintFill(o){const f=state.fills[o.userData.key],tk=o.userData.tile;if(!f||tk==null)return;if((f.tiles?.[tk]||f.floor)===floorStyle||!fillTilePay(f,tk,floorStyle))return;
+  rebuildFills();sfx('pick');}
 function rebuildFills(){fillG.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});fillG.clear();fillShapes.clear();if(!state)return;state.fills=state.fills||{};
   for(const[id,f]of Object.entries(state.fills)){const S=fillShape(f);if(!S)continue;fillShapes.set(id,S);
     /* an older ground-floor connector may sit on top of crops or rocks: clear them once (placed things go to storage) */
@@ -4328,32 +4415,32 @@ function fillArea(S){let A=0;for(let k=0;k+1<S.vs.length;k++){const w=v=>S.sR(v)
 const fillCost=f=>{const S=fillShape(f);return S?Math.ceil(fillArea(S)*f.levels.length*FILL_PRICE):0;};
 function openFillPanel(f,id){fillEdit={f:JSON.parse(JSON.stringify(f)),id};renderFillPanel();$('fillPanel').hidden=false;}
 function closeFillPanel(){fillEdit=null;for(const c of fillG.children)c.visible=true;$('fillPanel').hidden=true;clearGhost();hoverKey='~';}
-function renderFillPanel(){const E=fillEdit;if(!E)return;const f=E.f,n=maxLv(),old=E.id?fillCost(state.fills[E.id]):0,cost=Math.max(0,fillCost(f)-old);
+function renderFillPanel(){const E=fillEdit;if(!E)return;const f=E.f,n=maxLv(),old=E.id?fillCost(state.fills[E.id]):0,cost=fillDue(E);
   const lv=[...Array(n).keys()].map(l=>`<button data-l="${l}" class="${f.levels.includes(l)?'on':''}" aria-pressed="${f.levels.includes(l)}">${l+1}</button>`).join('')+`<button data-l="all" class="${f.levels.length===n?'on':''}">All</button>`;
-  const fl=FLOORS.filter(x=>x.th===theme).map(x=>`<button data-f="${x.id}" class="${f.floor===x.id?'on':''}" title="${x.name}" aria-label="${x.name}" style="background-image:url(${x.icon})"></button>`).join('');
+  const fl=FLOOR_SETS.map(([id,nm])=>[nm,FLOORS.filter(x=>x.set===id&&avail(x))]).filter(q=>q[1].length).map(([nm,L])=>`<h5>${nm}</h5><div class="row">`+L.map(x=>`<button data-f="${x.id}" class="${f.floor===x.id?'on':''}" title="${x.name} · ${floorTxt(x)}" aria-label="${x.name}" style="background-image:url(${x.icon})"></button>`).join('')+'</div>').join('');const top=$('fillPanel').querySelector('.flPick')?.scrollTop||0;
   const wl=WALLS.filter(x=>x.th===theme).map(x=>`<button data-w="${x.id}" class="${f.wall===x.id?'on':''}" title="${x.name}" aria-label="${x.name}" style="${x.icon}"></button>`).join('');
-  $('fillPanel').innerHTML=`<h3>Connector</h3><h4>Levels to fill</h4><div class="row">${lv}</div><h4>Floor</h4><div class="row">${fl}</div><h4>Walls</h4><div class="row">${wl}</div>
+  $('fillPanel').innerHTML=`<h3>Connector</h3><h4>Levels to fill</h4><div class="row">${lv}</div><h4>Floor · ${FLOOR_BY[f.floor]?.name||''} · ${floorTxt(FLOOR_BY[f.floor])}</h4><div class="flPick">${fl}</div><h4>Walls</h4><div class="row">${wl}</div>
     <h4>Width</h4><div class="row fillW">${[['big','As wide as the bigger lot'],['small','As wide as the smaller lot'],['taper','From one width to the other']].map(([k,t])=>`<button data-shape="${k}" class="${(f.shape||'taper')===k?'on':''}" aria-pressed="${(f.shape||'taper')===k}">${FILL_ICON[k]}<span>${t}</span></button>`).join('')}</div>
     <h4>Edges</h4><label class="fillS"><span>Soft curve</span><input id="fillSharp" type="range" min="0" max="1" step=".02" value="${f.sharp??(f.shape==='big'||f.shape==='small'?1:.5)}" aria-label="How sharp the edges are"><span>Sharp corner</span></label>
     <div class="row"><button data-turn="1" class="fillT">↻ Turn the floor boards</button></div>
     <div class="cost">${E.id?(cost?`Extra: ₵${fmt(cost)}`:'No extra cost'):`₵${fmt(cost)}`}</div><div class="acts2"><button id="fillOk">${E.id?'Save':'Build'}</button>${E.id?'<button id="fillDel">Remove</button>':''}<button id="fillNo">Cancel</button></div>`;
-  fillPreview();$('fillSharp').oninput=e=>{f.sharp=+e.target.value;cancelAnimationFrame(E.raf);E.raf=requestAnimationFrame(()=>{if(fillEdit!==E)return;fillPreview();fillCostShow();});};}
+  $('fillPanel').querySelector('.flPick').scrollTop=top;fillPreview();$('fillSharp').oninput=e=>{f.sharp=+e.target.value;cancelAnimationFrame(E.raf);E.raf=requestAnimationFrame(()=>{if(fillEdit!==E)return;fillPreview();fillCostShow();});};}
 /* the real connector as it will be (red glaze if you can't pay for it); while you edit one, the built one is hidden */
 function fillPreview(){const E=fillEdit;if(!E)return;clearGhost();for(const c of fillG.children)c.visible=!(E.id&&c.userData.key===E.id);const S=fillShape(E.f);if(S){const g=ghostReal(fillMesh(S,E.f),state.credits<fillDue(E));g.userData.disp=1;ghost.add(g);}}
-const fillDue=E=>Math.max(0,fillCost(E.f)-(E.id?fillCost(state.fills[E.id]):0));
-function fillCostShow(){const E=fillEdit,c=fillDue(E);$('fillPanel').querySelector('.cost').textContent=E.id?(c?`Extra: ₵${fmt(c)}`:'No extra cost'):`₵${fmt(c)}`;}
+const fillDue=E=>Math.max(0,fillCost(E.f)-(E.id?fillCost(state.fills[E.id]):0))+fillFloorDue(E);
+function fillCostShow(){const E=fillEdit,c=Math.max(0,fillDue(E));$('fillPanel').querySelector('.cost').textContent=E.id?(c?`Extra: ₵${fmt(c)}`:'No extra cost'):`₵${fmt(c)}`;}
 const FILL_ICON=(I=>({big:I('M4 3h32v22H4z'),small:I('M12 3h16v22H12z'),taper:I('M4 3h32l-8 22H12z')}))(d=>`<svg viewBox="0 0 40 28" width="40" height="28" aria-hidden="true"><path d="M2 2h36M11 26h18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="${d}" fill="currentColor" opacity=".45"/></svg>`);
 
 $('fillPanel').addEventListener('click',e=>{const E=fillEdit;if(!E)return;const b=e.target.closest('button');if(!b)return;const f=E.f;
   if(b.dataset.l){if(b.dataset.l==='all')f.levels=[...Array(maxLv()).keys()];else{const l=+b.dataset.l;f.levels=f.levels.includes(l)?f.levels.filter(x=>x!==l):[...f.levels,l];if(!f.levels.length)f.levels=[l];}return renderFillPanel();}
-  if(b.dataset.f){f.floor=b.dataset.f;delete f.tiles;return renderFillPanel();}if(b.dataset.w){f.wall=b.dataset.w;return renderFillPanel();}
+  if(b.dataset.f){f.floor=b.dataset.f;delete f.tiles;delete f.pt;return renderFillPanel();}if(b.dataset.w){f.wall=b.dataset.w;return renderFillPanel();}
   if(b.dataset.shape){f.shape=b.dataset.shape;delete f.sharp;return renderFillPanel();}if(b.dataset.turn){f.turn=f.turn?0:1;return renderFillPanel();}
   if(b.id==='fillNo')return closeFillPanel();
-  if(b.id==='fillDel'){begin();changed();state.credits+=Math.floor(fillCost(state.fills[E.id])/2);delete state.fills[E.id];closeFillPanel();rebuild();commit();return toast('Connector removed',true);}
-  if(b.id==='fillOk'){const old=E.id?fillCost(state.fills[E.id]):0,cost=Math.max(0,fillCost(f)-old);if(state.credits<cost)return toast(`Not enough credits · ₵${fmt(cost)}`);
-    begin();changed();state.credits-=cost;state.fills=state.fills||{};state.fills[E.id||'C'+Date.now().toString(36)]=f;const was=E.id;{const S=fillShape(f);if(S)for(const[k,it]of Object.entries(state.items)){if(it.lot||!isWild(it))continue;const uv=fillUV(S,new V3(...it.p).normalize());if(uv&&uv[0]>-.05&&uv[0]<1.05&&uv[1]>-.05&&uv[1]<1.05){delete state.items[k];removeObj('items',k);}}
+  if(b.id==='fillDel'){begin();changed();state.credits+=Math.floor(fillCost(state.fills[E.id])/2)+fillPaid(state.fills[E.id]);delete state.fills[E.id];closeFillPanel();rebuild();commit();return toast('Connector removed',true);}
+  if(b.id==='fillOk'){const cost=fillDue(E);if(state.credits<cost)return toast(`Not enough credits · ₵${fmt(cost)}`);
+    begin();changed();state.credits-=cost;fillFloorMark(E);state.fills=state.fills||{};state.fills[E.id||'C'+Date.now().toString(36)]=f;const was=E.id;{const S=fillShape(f);if(S)for(const[k,it]of Object.entries(state.items)){if(it.lot||!isWild(it))continue;const uv=fillUV(S,new V3(...it.p).normalize());if(uv&&uv[0]>-.05&&uv[0]<1.05&&uv[1]>-.05&&uv[1]<1.05){delete state.items[k];removeObj('items',k);}}
     let moved=0;if(S&&f.levels.includes(0))for(const[k,it]of Object.entries(state.items)){if(it.lot||isWild(it)||it.type==='wreck')continue;const uv=fillUV(S,new V3(...it.p).normalize());if(uv&&uv[0]>-.05&&uv[0]<1.05&&uv[1]>-.05&&uv[1]<1.05){cropStash(it);stash(it.type);delete state.items[k];removeObj('items',k);moved++;}}
-    if(moved)toast(`${moved} thing${moved>1?'s':''} under the connector went to your storage`,true);}closeFillPanel();rebuild();commit();doneTool();toast(was?'Connector updated':`Connector built · ₵${fmt(cost)}`,true);}});
+    if(moved)toast(`${moved} thing${moved>1?'s':''} under the connector went to your storage`,true);}closeFillPanel();rebuild();commit();doneTool();toast(was?(cost<0?`Connector updated · +₵${fmt(-cost)}`:'Connector updated'):`Connector built · ₵${fmt(cost)}`,true);}});
 function lotUnder(){for(const h of ray.intersectObjects(groups.lots.children,true)){let a=h.object;while(a&&!a.userData.kind)a=a.parent;if(a?.userData.kind==='lots')return{lot:a.userData.key,d:h.point.clone().normalize()};}return null;}
 let hexSig='';
 /* the building grid: pentagons all over the planet. Start from a geodesic triangle grid (an icosahedron subdivided
@@ -4542,16 +4629,16 @@ function clipPlan(P,th){const[e1,e2]=basisAt(P),cs=Math.cos(th),sn=Math.sin(th);
   const dirA=(d,a)=>{const v=e1.clone().multiplyScalar(Math.cos(a+th)).addScaledVector(e2,Math.sin(a+th));v.addScaledVector(d,-v.dot(d)).normalize();return v;};
   const lots=clip.lots.map(L=>{const c=toDir(L.xy);return{rec:{c:c.toArray(),ex:dirA(c,L.a).toArray(),w:L.w,h:L.h},src:L.src};});
   const items=clip.items.map(it=>{const p=toDir(it.xy);return{type:it.type,color:it.color,p,f:dirA(p,it.a)};});
-  const N=clipNeed();let bad=matHave('stone')<N.stone||matHave('wood')<N.wood?'money':'';
+  const N=clipNeed();let bad=matHave('stone')<N.stone||matHave('wood')<N.wood||state.credits<N.cr?'money':'';
   if(!bad)for(const L of lots)if(!lotValid(L.rec)){bad='room';break;}
   if(!bad)for(const it of items){const def=ITEM_BY[it.type];if(!def)continue;const r=radOf(it.type);if(def.bridge?!bridgeOk(it.p,r):!freeOk(it.p,r)){bad='room';break;}}
   return{lots,items,bad};}
 /* what a paste costs: its lots in stone, its log walls in wood */
-const clipNeed=()=>({stone:clip.lots.reduce((a,L)=>a+lotStone(L.w,L.h),0),wood:clip.lots.reduce((a,L)=>a+wallWood(L.src.walls),0)}),clipTxt=()=>{const N=clipNeed();return[N.stone&&`${N.stone} stone`,N.wood&&`${N.wood} wood`].filter(Boolean).join(' and ')||'free';};
-function applyPaste(plan){begin();changed();{const N=clipNeed();matAdd('stone',-N.stone);matAdd('wood',-N.wood);}const BP=(kind,n)=>{n.bp=bpNew(kind,n);return n;};const now=Date.now(),nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const clipNeed=()=>({stone:clip.lots.reduce((a,L)=>a+lotStone(L.w,L.h),0),wood:clip.lots.reduce((a,L)=>a+wallWood(L.src.walls),0),cr:clip.lots.reduce((a,L)=>a+L.src.floors.reduce((q,f)=>q+(f.ceil?0:FLOOR_BY[f.style]?.price||0),0),0)}),clipTxt=()=>{const N=clipNeed();return[N.stone&&`${N.stone} stone`,N.wood&&`${N.wood} wood`,N.cr&&`₵${fmt(N.cr)}`].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1')||'free';};
+function applyPaste(plan){begin();changed();{const N=clipNeed();matAdd('stone',-N.stone);matAdd('wood',-N.wood);state.credits-=N.cr;}const BP=(kind,n)=>{n.bp=bpNew(kind,n);return n;};const now=Date.now(),nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   for(const L of plan.lots){const id='L'+nid();state.lots[id]={...L.rec,ps:lotStone(L.rec.w,L.rec.h)};
     for(const w of L.src.walls){const n={...w,lot:id};delete n.door;delete n.win;delete n.bp;delete n.pw;if(n.style==='log')n.pw=1;const k=wk(id,n.i,n.j,n.d,n.l);state.walls[k]=BP('walls',n);if(w.win){state.windows=state.windows||{};state.windows[k]={...w.win};}if(w.door){const dd={...w.door};delete dd.bp;state.doors[k]=BP('doors',dd);}}
-    for(const f of L.src.floors){const n={...f,lot:id};delete n.bp;state.floors[fk(id,f.i,f.j,f.l)]=BP('floors',n);}
+    for(const f of L.src.floors){const n={...f,lot:id};delete n.bp;floorMark(n);state.floors[fk(id,f.i,f.j,f.l)]=BP('floors',n);}
     for(const it of L.src.items){const n={...it,lot:id};delete n.bp;if(ITEM_BY[n.type]?.grow)n.t0=now;state.items[itemKeyFor(n)]=BP('items',n);}}
   for(const it of plan.items){if(!ITEM_BY[it.type])continue;const n={type:it.type,p:it.p.toArray(),f:it.f.toArray()};if(it.color!=null)n.color=it.color;if(ITEM_BY[it.type].grow)n.t0=now;state.items['f'+nid()]=BP('items',n);}
   rebuild();commit();renderTray();toast('Pasted',true);}
@@ -5669,10 +5756,10 @@ function beltList(){const B=BELT;
       return L;}
     if(beltFence()){B.path='Structure › Fences and gates';return[...FENCES.filter(avail).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:'Free',model:()=>fenceModel(s.id),on:tool==='wall'&&wallStyle===s.id})),...DOORS.filter(x=>x.gate&&avail(x)).map(x=>entryOf({kind:'door',x}))];}
     if(tool==='wall')return WALLS.filter(s=>avail(s)&&!s.fence).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:s.id==='log'?LOG_WOOD+' wood each':'Free',sub:s.id==='log'?`you have ${matHave('wood')}`:'',icon:iconUrl(s.icon),css:s.icon,on:wallStyle===s.id}));
-    if(tool==='floor')return FLOORS.filter(avail).map(s=>({key:'floor:'+s.id,act:'floor:'+s.id,name:s.name,price:'Free',icon:s.icon,on:floorStyle===s.id}));
+    if(tool==='floor')return floorCards(B);
     if(tool==='level')return LV_OPTS.map(o=>({key:'lv:'+o[0],act:'lv:'+o[0],name:o[1],price:'Free',model:()=>lvModel(o),on:LVT===o[0]}));
     if(tool==='roof')return ROOFS.map(s=>({key:'rf:'+s.id+ROOF.mat,act:'rf:'+s.id,name:s.name,price:'Free',model:()=>roofModel({shape:s.id,rw:s.ring===2?3:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined}),on:ROOF.shape===s.id}));
-    if(tool==='skybridge')return theme==='earth'?[{key:'skyst:plank',act:'skyst:plank',name:'Plank sky bridge',price:'Style',icon:FLOOR_BY_ID.plank?.icon||FLOORS[0].icon,on:skyStyle!=='log'},{key:'skyst:log',act:'skyst:log',name:'Log sky bridge',price:'Style',icon:FLOOR_BY_ID.logf?.icon,on:skyStyle==='log'}]:[];}
+    if(tool==='skybridge')return theme==='earth'?[{key:'skyst:plank',act:'skyst:plank',name:'Plank sky bridge',price:'Style',icon:FLOOR_BY_ID.plank?.icon||FLOORS[0].icon,on:skyStyle!=='log'},{key:'skyst:log',act:'skyst:log',name:'Log sky bridge',price:'Style',icon:iconUrl(WALL_BY.log?.icon),on:skyStyle==='log'}]:[];}
   B.view='cat';
   if(B.cat==='storage'){B.path='Storage';const out=[];
     for(const[kind,arr]of[['item',ITEMS],['door',DOORS],['win',WINDOWS]])for(const x of arr)if(stored(x.id)>0){const e=entryOf({kind,x});e.key='st:'+e.key;e.price=`×${stored(x.id)}`;e.sub='';e.sell=x.id;e.sellP=Math.floor(x.price/2);out.push(e);}
@@ -5746,7 +5833,7 @@ function beltRender(){if(!BELT)return;const B=BELT;
   if(B.view==='tool'&&!STYLE_TOOLS.has(tool)&&!beltFence())B.view='cat';
   const opts=tool==='lot'?`<button data-act="snap:1" class="${lotSnap?'on':''}">${LOT_SNAP_T[lotSnap||'']}</button>`:tool==='roof'?ROOF_MATS.map(m=>`<button data-act="rfm:${m.id}" class="rfm ${ROOF.mat===m.id?'on':''}" title="${esc(m.name)}" aria-label="${esc(m.name)}" style="background-image:url(${roofPic(m.id)})"></button>`).join(''):'';if($('beltOpts').innerHTML!==opts)$('beltOpts').innerHTML=opts;
   if(!B.G)return;
-  const list=beltList(),key=B.view+'|'+B.cat+'|'+(B.room||'')+'|'+(B.sub||'')+'|'+list.map(e=>e.key).join(',');
+  const list=beltList(),key=B.view+'|'+B.cat+'|'+(B.room||'')+'|'+(B.sub||'')+'|'+(B.fs||'')+'|'+list.map(e=>e.key).join(',');
   $('beltPath').textContent=B.path||'';$('beltBack').hidden=!(B.room||B.view==='tool');
   const em=!list.length?(B.cat==='storage'?'Storage is empty. Click a placed thing and choose Put in storage, or pick it up with the Delete tool.':B.view==='tool'?'No styles to choose here.':BEMPTY[B.cat]||'Nothing here yet.'):'';
   $('beltEmpty').hidden=!em;$('beltEmpty').textContent=em;
@@ -5782,14 +5869,14 @@ function beltLoop(){requestAnimationFrame(beltLoop);const B=BELT;if(!B||!B.G)ret
 function beltHit(ev){const G=BELT.G,rc=G.cv.getBoundingClientRect();G.ptr.set((ev.clientX-rc.left)/rc.width*2-1,-(ev.clientY-rc.top)/rc.height*2+1);G.ray.setFromCamera(G.ptr,G.cam);
   const h=G.ray.intersectObjects(BELT.slots.map(s=>s.pick),false)[0];return h?h.object.userData.slot:null;}
 function beltPick(s){const e=s.e;
-  if(e.room){BELT.room=e.act.split(':')[1];BELT.sub=null;beltRender();return;}if(e.dset){BELT.sub=e.dset;beltRender();return;}
+  if(e.room){BELT.room=e.act.split(':')[1];BELT.sub=null;beltRender();return;}if(e.dset){BELT.sub=e.dset;beltRender();return;}if(e.fset){BELT.fs=e.fset;beltRender();return;}
   if(e.toolId){const was=tool===e.toolId;BELT.cat='structure';doAct(e.act);BELT.view=(!was&&STYLE_TOOLS.has(e.toolId))||(e.toolId==='fence'&&beltFence())?'tool':'cat';renderTray();return;}
   doAct(e.act);renderTray();}
 function beltSetup(){BELT={cat:'structure',room:null,view:'cat',slots:[],leaving:[],off:0,vel:0,key:'',G:null,hover:null,drag:null,enter:null,path:''};
   BELT.G=beltInit();
   $('bcats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;BELT.cat=b.dataset.cat;BELT.room=null;BELT.view='cat';
     if(tool==='item'||tool==='door'||tool==='window'||STYLE_TOOLS.has(tool))setTool('look');renderTray();canvas.focus();});
-  $('beltBack').onclick=()=>{if(BELT.view==='tool'){if(tool==='door'&&beltFence())setTool('look');BELT.view='cat';}else if(BELT.sub)BELT.sub=null;else BELT.room=null;renderTray();canvas.focus();};
+  $('beltBack').onclick=()=>{if(BELT.view==='tool'&&tool==='floor'&&BELT.fs)BELT.fs=null;else if(BELT.view==='tool'){if(tool==='door'&&beltFence())setTool('look');BELT.view='cat';}else if(BELT.sub)BELT.sub=null;else BELT.room=null;renderTray();canvas.focus();};
   $('beltOpts').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){doAct(b.dataset.act);renderTray();}});
   $('beltLabels').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){doAct(b.dataset.act);renderTray();}});
   const cv=$('beltCv');if(!BELT.G){cv.hidden=true;return;}
@@ -10918,6 +11005,39 @@ function pathPan(){let el=$('pathPan');if(!el){el=document.createElement('sectio
   if(el._h!==h){const k=document.activeElement?.id;el._h=h;el.innerHTML=h;if(k==='ppW'||k==='ppF')$(k)?.focus();pathThumbs(el);}pathVals();}
 function pathVals(){const a=$('ppWT'),b=$('ppFT');if(a)a.textContent=PB.w.toFixed(1)+' m';if(b)b.textContent=Math.round(PB.f*100)+'%';}
 function pathThumbs(el){for(const q of el.querySelectorAll('[data-im]')){const k=q.dataset.im,U=PB.th||(PB.th={});if(U[k]){q.style.backgroundImage=`url(${U[k]})`;continue;}ASSET.load('img/pt_'+k).then(b=>{U[k]=U[k]||URL.createObjectURL(new Blob([b],{type:'image/webp'}));for(const e of document.querySelectorAll(`#pathPan [data-im="${k}"]`))e.style.backgroundImage=`url(${U[k]})`;},()=>{});}}
+/* ---------- laying floors (the floors themselves: 01c) ----------
+   Only Oak boards are free (the user's rule). A tile costs its ₵ when it's laid; what was paid stands on it (floor.pd) and comes back whole when it's taken away, or when another floor goes over it. Floors
+   from before they cost anything have no mark and give nothing back. Undo and redo put the credits back with the tiles, a paste pays for its floors (10).
+   Connectors: the floor picked in the panel costs its ₵ a tile (fill.fp = paid), a tile painted over it by hand too (fill.pt[tile] = paid). */
+const floorTxt=x=>x?.price?`₵${x.price} a tile`:'Free';
+function floorMark(n){delete n.pd;const p=n.ceil?0:FLOOR_BY[n.style]?.price||0;if(p)n.pd=p;}
+/* pays for these tiles ([key, i, j], all of one style) and gives back what lies there now; false if there isn't enough */
+function floorsPay(list,style){const p=style in FMATS&&FLOORS.some(x=>x.id===style)?FLOOR_BY[style].price:0,need=list.length*p,back=list.reduce((a,[k])=>a+(state.floors[k]?.bp?0:state.floors[k]?.pd||0),0);
+  if(state.credits+back<need){toast(`Not enough credits · ${list.length} tile${list.length>1?'s':''} of ${FLOOR_BY[style].name} cost ₵${fmt(need)}`);return false;}
+  begin();changed();if(back!==need)state.credits+=back-need;return true;}
+function noLogFloor(st){const f=o=>{if(o&&o.style==='logf')o.style='fpine';};Object.values(st.floors||{}).forEach(f);for(const q of Object.values(st.fills||{})){if(q.floor==='logf')q.floor='fpine';for(const k in q.tiles||{})if(q.tiles[k]==='logf')q.tiles[k]='fpine';}}
+/* ---- connectors ---- */
+const fillPaid=f=>(f.fp||0)+Object.values(f.pt||{}).reduce((a,b)=>a+b,0);
+const fillFloorCost=f=>{const S=fillShape(f),p=FLOOR_BY[f.floor]?.price||0;return S&&p?Math.ceil(fillArea(S)/(T*T)*f.levels.length*p):0;};
+/* one from before floors cost anything keeps its floor for nothing, until you pick another */
+const fillOld=E=>{const o=E.id&&state.fills[E.id];return!!o&&o.fp==null&&o.floor===E.f.floor;};
+const fillFloorDue=E=>(fillOld(E)?0:fillFloorCost(E.f))+fillPaid({pt:E.f.pt})-(E.id?fillPaid(state.fills[E.id]):0);
+function fillFloorMark(E){if(!fillOld(E))E.f.fp=fillFloorCost(E.f);}
+let fillNoT=0;
+function fillTilePay(f,tk,style){const base=style===f.floor,p=base?0:FLOOR_BY[style]?.price||0,back=f.pt?.[tk]||0;if(state.credits+back<p){if(performance.now()-fillNoT>2500){fillNoT=performance.now();toast(`Not enough credits · ${FLOOR_BY[style].name} costs ₵${p} a tile`);}return false;}
+  if(back!==p)state.credits+=back-p;f.pt=f.pt||{};f.tiles=f.tiles||{};if(p)f.pt[tk]=p;else delete f.pt[tk];if(base)delete f.tiles[tk];else f.tiles[tk]=style;return true;}
+/* ---- a floor's picture runs on from tile to tile: its uv say where on the lot it is ---- */
+{const f0=makeFloor;makeFloor=function(rec){const o=f0(rec);if(!rec.ceil&&o.isMesh){const uv=o.geometry.attributes.uv;if(uv)for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)+rec.i,uv.getY(k)+rec.j);}return o;};}
+/* the tile under the mouse shows the real floor, red when you can't pay for it */
+const FL_BAD=new THREE.Color(0xff5a5a),flGhost=new Map();
+function flGhostMat(id,bad){const k=id+(bad?1:0),b=FMATS[id]||FMATS.oak;let m=flGhost.get(k);if(!m){m=b.clone();m.onBeforeCompile=b.onBeforeCompile;m.customProgramCacheKey=b.customProgramCacheKey;if(b.onBeforeRender)m.onBeforeRender=function(...a){b.onBeforeRender(...a);if(m.map!==b.map||m.normalMap!==b.normalMap){m.map=b.map;m.normalMap=b.normalMap;if(!bad)m.emissiveMap=b.emissiveMap;m.needsUpdate=true;}};
+    if(bad){m.color.copy(FL_BAD);m.emissive.set(0x661018);m.emissiveMap=null;m.emissiveIntensity=1;}flGhost.set(k,m);}return m;}
+{const h0=setHL;setHL=function(F,i0,j0,i1,j1,bad){h0(F,i0,j0,i1,j1,bad);if(tool!=='floor'){hl.material=hlMat;return;}let lot;for(const[k,v]of LF)if(v===F)lot=k;const l=[];let need=0;const p=FLOOR_BY[floorStyle]?.price||0;for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){l.push([i,j]);const o=state.floors[fk(lot,i,j,lvl)];if(o?.style!==floorStyle)need+=p-(o?.pd||0);}
+  hl.geometry.dispose();hl.geometry=lotGeo(F,l,lvl*WALL_H+.075,true,2);hl.material=flGhostMat(floorStyle,need>state.credits);};}
+/* ---- the build menu: a section, then its floors ---- */
+function floorCards(B){const S=FLOOR_SETS.map(([id,n])=>[id,n,FLOORS.filter(x=>x.set===id&&avail(x))]).filter(q=>q[2].length),c=S.find(q=>q[0]===B.fs);
+  if(!c){B.fs=null;return S.map(([id,n,L])=>{const on=L.find(x=>x.id===floorStyle);return{key:'fset:'+id,act:'fset:'+id,name:n,price:`${L.length} ${L.length===1?'style':'styles'}`,icon:(on||L[id==='wood'?Math.min(2,L.length-1):0]).icon,fset:id,on:!!on};});}
+  B.path='Floors › '+c[1];return c[2].map(s=>({key:'floor:'+s.id,act:'floor:'+s.id,name:s.name,price:floorTxt(s),icon:s.icon,on:floorStyle===s.id}));}
 /* ---------- meditating: while the Esc menu is open, the player floats up and sits cross-legged in the air like a monk ----------
    He rises over about a second and a half, bobs gently, breathes, and a soft glow ring pulses on the ground under him. The
    view stays where it was (ZEN_CAM off; it used to swing out to look at him from the front, or the clearest side),

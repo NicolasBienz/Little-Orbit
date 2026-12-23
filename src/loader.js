@@ -8,7 +8,7 @@
    ASSET.uri(n)     picture n as a data: address, for <img> and CSS ('' if there's no such picture); works from any file, however early (imgUri in 12zs is the same)
    ASSET.rest()     quietly fetches the others in the background (not the ones in LATER: big and only wanted in one place) */
 window.ASSET=(()=>{
-  const LIST=/*@list*/{}/*list@*/,BOOT=['model','img'],LATER=/^snd\/music-(boss|berg)/,AT_ONCE=8;
+  const LIST=/*@list*/{}/*list@*/,BOOT=['model','img'],LATER=/^snd\/music-(boss|berg)|^img\/fl_(?!icons)/,AT_ONCE=8;
   const got={},jobs={},uris={},queue=[];let busy=0,sum=0,done=0;
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)),boot=()=>document.getElementById('boot');
   /* on claude.ai (build.py --artifact) models, pictures and sounds come in packs: json files of {'kind/name': base64}, because .glb files aren't served there */
@@ -25,7 +25,7 @@ window.ASSET=(()=>{
   const kind=k=>k.slice(0,k.indexOf('/')),names=t=>Object.keys(LIST).filter(k=>kind(k)===t).map(k=>k.slice(t.length+1));
   return{has:k=>!!LIST[k],names,load,bytes:k=>got[k]||null,free,uri(n){const k='img/'+n;if(uris[n]!==undefined)return uris[n];if(!got[k])return'';const u=new Uint8Array(got[k]);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
       free(k);return uris[n]='data:image/webp;base64,'+btoa(s);},
-    async start(){const must=Object.keys(LIST).filter(k=>BOOT.includes(kind(k))&&!/^img\/pt_/.test(k)/* the paths' pictures can come later (12w8) */);for(const k of must)sum+=LIST[k][1];const text=boot().textContent;
+    async start(){const must=Object.keys(LIST).filter(k=>BOOT.includes(kind(k))&&!/^img\/(pt_|fl_(?!icons))/.test(k)/* the paths' pictures can come later (12w8), a floor's when it's first seen (01c) */);for(const k of must)sum+=LIST[k][1];const text=boot().textContent;
       const font=Promise.race([document.fonts.load('600 16px Fredoka').catch(()=>{}),sleep(4000)]);
       await Promise.all(must.map(k=>load(k,1).then(()=>{done+=LIST[k][1];const b=boot();if(b)b.textContent=text+' '+Math.floor(done/sum*100)+'%';})));await font;},
     rest(){for(const k in LIST)if(!LATER.test(k)&&!got[k]&&!jobs[k])load(k,1).catch(e=>console.warn(e.message));},

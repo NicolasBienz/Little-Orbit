@@ -128,7 +128,7 @@ function fillMesh(S,f){/* in the editor's cut-away view, match the houses: only 
         for(let j=0;j+1<V.length;j++){let P=[[E[j][0],V[j]],[E[j][1],V[j]],[E[j+1][1],V[j+1]],[E[j+1][0],V[j+1]]];
           for(const[lim,sg]of[[x0,1],[x1,-1]]){const o=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],ip=(p[0]-lim)*sg>=-1e-6,iq=(q[0]-lim)*sg>=-1e-6;if(ip)o.push(p);if(ip!==iq){const k=(lim-p[0])/(q[0]-p[0]);o.push([lim,p[1]+(q[1]-p[1])*k]);}}P=o;}
           if(P.length<3)continue;/* a point in the middle of the tile keeps wide ones on the planet's curve */const n=pos.length/3,cx=P.reduce((q,p)=>q+p[0],0)/P.length,cv=P.reduce((q,p)=>q+p[1],0)/P.length;
-          for(const[q,v]of[[cx,cv],...P]){const w=S.base(q,v,Y);pos.push(w.x,w.y,w.z);const t=v*G/T,gi=a0[0]+eA[0]*q/T+oA[0]*t-gc[0],gj=a0[1]+eA[1]*q/T+oA[1]*t-gc[1];f.turn?uv.push(gj,1-gi):uv.push(gi,gj);}
+          for(const[q,v]of[[cx,cv],...P]){const w=S.base(q,v,Y);pos.push(w.x,w.y,w.z);const t=v*G/T,gi=a0[0]+eA[0]*q/T+oA[0]*t-gc[0],gj=a0[1]+eA[1]*q/T+oA[1]*t-gc[1];f.turn?uv.push(gj+gc[1],1-gi-gc[0]):uv.push(gi+gc[0],gj+gc[1]);}
           for(let i=0;i<P.length;i++)idx.push(n,n+1+i,n+1+(i+1)%P.length);}
         if(!idx.length)continue;
         /* the top side up, whichever way round the two sides were picked */
@@ -155,8 +155,8 @@ let CHINK_D=null;const CHINK2=()=>CHINK_D||(CHINK_D=(m=>{m.side=THREE.DoubleSide
 const fillMats=new Map();function fillMat(base,key){if(!fillMats.has(key)){const m=base.clone();if(m.map){m.map=m.map.clone();m.map.wrapS=m.map.wrapT=THREE.RepeatWrapping;m.map.needsUpdate=true;}m.side=THREE.DoubleSide;fillMats.set(key,m);}return fillMats.get(key);}
 const fillShapes=new Map();
 /* the floor tool on a connector: lay the chosen floor on the tile you click (drag to do several) */
-function paintFill(o){const f=state.fills[o.userData.key],tk=o.userData.tile;if(!f||tk==null)return;if((f.tiles?.[tk]||f.floor)===floorStyle)return;
-  f.tiles=f.tiles||{};f.tiles[tk]=floorStyle;rebuildFills();sfx('pick');}
+function paintFill(o){const f=state.fills[o.userData.key],tk=o.userData.tile;if(!f||tk==null)return;if((f.tiles?.[tk]||f.floor)===floorStyle||!fillTilePay(f,tk,floorStyle))return;
+  rebuildFills();sfx('pick');}
 function rebuildFills(){fillG.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});fillG.clear();fillShapes.clear();if(!state)return;state.fills=state.fills||{};
   for(const[id,f]of Object.entries(state.fills)){const S=fillShape(f);if(!S)continue;fillShapes.set(id,S);
     /* an older ground-floor connector may sit on top of crops or rocks: clear them once (placed things go to storage) */
@@ -180,32 +180,32 @@ function fillArea(S){let A=0;for(let k=0;k+1<S.vs.length;k++){const w=v=>S.sR(v)
 const fillCost=f=>{const S=fillShape(f);return S?Math.ceil(fillArea(S)*f.levels.length*FILL_PRICE):0;};
 function openFillPanel(f,id){fillEdit={f:JSON.parse(JSON.stringify(f)),id};renderFillPanel();$('fillPanel').hidden=false;}
 function closeFillPanel(){fillEdit=null;for(const c of fillG.children)c.visible=true;$('fillPanel').hidden=true;clearGhost();hoverKey='~';}
-function renderFillPanel(){const E=fillEdit;if(!E)return;const f=E.f,n=maxLv(),old=E.id?fillCost(state.fills[E.id]):0,cost=Math.max(0,fillCost(f)-old);
+function renderFillPanel(){const E=fillEdit;if(!E)return;const f=E.f,n=maxLv(),old=E.id?fillCost(state.fills[E.id]):0,cost=fillDue(E);
   const lv=[...Array(n).keys()].map(l=>`<button data-l="${l}" class="${f.levels.includes(l)?'on':''}" aria-pressed="${f.levels.includes(l)}">${l+1}</button>`).join('')+`<button data-l="all" class="${f.levels.length===n?'on':''}">All</button>`;
-  const fl=FLOORS.filter(x=>x.th===theme).map(x=>`<button data-f="${x.id}" class="${f.floor===x.id?'on':''}" title="${x.name}" aria-label="${x.name}" style="background-image:url(${x.icon})"></button>`).join('');
+  const fl=FLOOR_SETS.map(([id,nm])=>[nm,FLOORS.filter(x=>x.set===id&&avail(x))]).filter(q=>q[1].length).map(([nm,L])=>`<h5>${nm}</h5><div class="row">`+L.map(x=>`<button data-f="${x.id}" class="${f.floor===x.id?'on':''}" title="${x.name} · ${floorTxt(x)}" aria-label="${x.name}" style="background-image:url(${x.icon})"></button>`).join('')+'</div>').join('');const top=$('fillPanel').querySelector('.flPick')?.scrollTop||0;
   const wl=WALLS.filter(x=>x.th===theme).map(x=>`<button data-w="${x.id}" class="${f.wall===x.id?'on':''}" title="${x.name}" aria-label="${x.name}" style="${x.icon}"></button>`).join('');
-  $('fillPanel').innerHTML=`<h3>Connector</h3><h4>Levels to fill</h4><div class="row">${lv}</div><h4>Floor</h4><div class="row">${fl}</div><h4>Walls</h4><div class="row">${wl}</div>
+  $('fillPanel').innerHTML=`<h3>Connector</h3><h4>Levels to fill</h4><div class="row">${lv}</div><h4>Floor · ${FLOOR_BY[f.floor]?.name||''} · ${floorTxt(FLOOR_BY[f.floor])}</h4><div class="flPick">${fl}</div><h4>Walls</h4><div class="row">${wl}</div>
     <h4>Width</h4><div class="row fillW">${[['big','As wide as the bigger lot'],['small','As wide as the smaller lot'],['taper','From one width to the other']].map(([k,t])=>`<button data-shape="${k}" class="${(f.shape||'taper')===k?'on':''}" aria-pressed="${(f.shape||'taper')===k}">${FILL_ICON[k]}<span>${t}</span></button>`).join('')}</div>
     <h4>Edges</h4><label class="fillS"><span>Soft curve</span><input id="fillSharp" type="range" min="0" max="1" step=".02" value="${f.sharp??(f.shape==='big'||f.shape==='small'?1:.5)}" aria-label="How sharp the edges are"><span>Sharp corner</span></label>
     <div class="row"><button data-turn="1" class="fillT">↻ Turn the floor boards</button></div>
     <div class="cost">${E.id?(cost?`Extra: ₵${fmt(cost)}`:'No extra cost'):`₵${fmt(cost)}`}</div><div class="acts2"><button id="fillOk">${E.id?'Save':'Build'}</button>${E.id?'<button id="fillDel">Remove</button>':''}<button id="fillNo">Cancel</button></div>`;
-  fillPreview();$('fillSharp').oninput=e=>{f.sharp=+e.target.value;cancelAnimationFrame(E.raf);E.raf=requestAnimationFrame(()=>{if(fillEdit!==E)return;fillPreview();fillCostShow();});};}
+  $('fillPanel').querySelector('.flPick').scrollTop=top;fillPreview();$('fillSharp').oninput=e=>{f.sharp=+e.target.value;cancelAnimationFrame(E.raf);E.raf=requestAnimationFrame(()=>{if(fillEdit!==E)return;fillPreview();fillCostShow();});};}
 /* the real connector as it will be (red glaze if you can't pay for it); while you edit one, the built one is hidden */
 function fillPreview(){const E=fillEdit;if(!E)return;clearGhost();for(const c of fillG.children)c.visible=!(E.id&&c.userData.key===E.id);const S=fillShape(E.f);if(S){const g=ghostReal(fillMesh(S,E.f),state.credits<fillDue(E));g.userData.disp=1;ghost.add(g);}}
-const fillDue=E=>Math.max(0,fillCost(E.f)-(E.id?fillCost(state.fills[E.id]):0));
-function fillCostShow(){const E=fillEdit,c=fillDue(E);$('fillPanel').querySelector('.cost').textContent=E.id?(c?`Extra: ₵${fmt(c)}`:'No extra cost'):`₵${fmt(c)}`;}
+const fillDue=E=>Math.max(0,fillCost(E.f)-(E.id?fillCost(state.fills[E.id]):0))+fillFloorDue(E);
+function fillCostShow(){const E=fillEdit,c=Math.max(0,fillDue(E));$('fillPanel').querySelector('.cost').textContent=E.id?(c?`Extra: ₵${fmt(c)}`:'No extra cost'):`₵${fmt(c)}`;}
 const FILL_ICON=(I=>({big:I('M4 3h32v22H4z'),small:I('M12 3h16v22H12z'),taper:I('M4 3h32l-8 22H12z')}))(d=>`<svg viewBox="0 0 40 28" width="40" height="28" aria-hidden="true"><path d="M2 2h36M11 26h18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="${d}" fill="currentColor" opacity=".45"/></svg>`);
 
 $('fillPanel').addEventListener('click',e=>{const E=fillEdit;if(!E)return;const b=e.target.closest('button');if(!b)return;const f=E.f;
   if(b.dataset.l){if(b.dataset.l==='all')f.levels=[...Array(maxLv()).keys()];else{const l=+b.dataset.l;f.levels=f.levels.includes(l)?f.levels.filter(x=>x!==l):[...f.levels,l];if(!f.levels.length)f.levels=[l];}return renderFillPanel();}
-  if(b.dataset.f){f.floor=b.dataset.f;delete f.tiles;return renderFillPanel();}if(b.dataset.w){f.wall=b.dataset.w;return renderFillPanel();}
+  if(b.dataset.f){f.floor=b.dataset.f;delete f.tiles;delete f.pt;return renderFillPanel();}if(b.dataset.w){f.wall=b.dataset.w;return renderFillPanel();}
   if(b.dataset.shape){f.shape=b.dataset.shape;delete f.sharp;return renderFillPanel();}if(b.dataset.turn){f.turn=f.turn?0:1;return renderFillPanel();}
   if(b.id==='fillNo')return closeFillPanel();
-  if(b.id==='fillDel'){begin();changed();state.credits+=Math.floor(fillCost(state.fills[E.id])/2);delete state.fills[E.id];closeFillPanel();rebuild();commit();return toast('Connector removed',true);}
-  if(b.id==='fillOk'){const old=E.id?fillCost(state.fills[E.id]):0,cost=Math.max(0,fillCost(f)-old);if(state.credits<cost)return toast(`Not enough credits · ₵${fmt(cost)}`);
-    begin();changed();state.credits-=cost;state.fills=state.fills||{};state.fills[E.id||'C'+Date.now().toString(36)]=f;const was=E.id;{const S=fillShape(f);if(S)for(const[k,it]of Object.entries(state.items)){if(it.lot||!isWild(it))continue;const uv=fillUV(S,new V3(...it.p).normalize());if(uv&&uv[0]>-.05&&uv[0]<1.05&&uv[1]>-.05&&uv[1]<1.05){delete state.items[k];removeObj('items',k);}}
+  if(b.id==='fillDel'){begin();changed();state.credits+=Math.floor(fillCost(state.fills[E.id])/2)+fillPaid(state.fills[E.id]);delete state.fills[E.id];closeFillPanel();rebuild();commit();return toast('Connector removed',true);}
+  if(b.id==='fillOk'){const cost=fillDue(E);if(state.credits<cost)return toast(`Not enough credits · ₵${fmt(cost)}`);
+    begin();changed();state.credits-=cost;fillFloorMark(E);state.fills=state.fills||{};state.fills[E.id||'C'+Date.now().toString(36)]=f;const was=E.id;{const S=fillShape(f);if(S)for(const[k,it]of Object.entries(state.items)){if(it.lot||!isWild(it))continue;const uv=fillUV(S,new V3(...it.p).normalize());if(uv&&uv[0]>-.05&&uv[0]<1.05&&uv[1]>-.05&&uv[1]<1.05){delete state.items[k];removeObj('items',k);}}
     let moved=0;if(S&&f.levels.includes(0))for(const[k,it]of Object.entries(state.items)){if(it.lot||isWild(it)||it.type==='wreck')continue;const uv=fillUV(S,new V3(...it.p).normalize());if(uv&&uv[0]>-.05&&uv[0]<1.05&&uv[1]>-.05&&uv[1]<1.05){cropStash(it);stash(it.type);delete state.items[k];removeObj('items',k);moved++;}}
-    if(moved)toast(`${moved} thing${moved>1?'s':''} under the connector went to your storage`,true);}closeFillPanel();rebuild();commit();doneTool();toast(was?'Connector updated':`Connector built · ₵${fmt(cost)}`,true);}});
+    if(moved)toast(`${moved} thing${moved>1?'s':''} under the connector went to your storage`,true);}closeFillPanel();rebuild();commit();doneTool();toast(was?(cost<0?`Connector updated · +₵${fmt(-cost)}`:'Connector updated'):`Connector built · ₵${fmt(cost)}`,true);}});
 function lotUnder(){for(const h of ray.intersectObjects(groups.lots.children,true)){let a=h.object;while(a&&!a.userData.kind)a=a.parent;if(a?.userData.kind==='lots')return{lot:a.userData.key,d:h.point.clone().normalize()};}return null;}
 let hexSig='';
 /* the building grid: pentagons all over the planet. Start from a geodesic triangle grid (an icosahedron subdivided
@@ -394,16 +394,16 @@ function clipPlan(P,th){const[e1,e2]=basisAt(P),cs=Math.cos(th),sn=Math.sin(th);
   const dirA=(d,a)=>{const v=e1.clone().multiplyScalar(Math.cos(a+th)).addScaledVector(e2,Math.sin(a+th));v.addScaledVector(d,-v.dot(d)).normalize();return v;};
   const lots=clip.lots.map(L=>{const c=toDir(L.xy);return{rec:{c:c.toArray(),ex:dirA(c,L.a).toArray(),w:L.w,h:L.h},src:L.src};});
   const items=clip.items.map(it=>{const p=toDir(it.xy);return{type:it.type,color:it.color,p,f:dirA(p,it.a)};});
-  const N=clipNeed();let bad=matHave('stone')<N.stone||matHave('wood')<N.wood?'money':'';
+  const N=clipNeed();let bad=matHave('stone')<N.stone||matHave('wood')<N.wood||state.credits<N.cr?'money':'';
   if(!bad)for(const L of lots)if(!lotValid(L.rec)){bad='room';break;}
   if(!bad)for(const it of items){const def=ITEM_BY[it.type];if(!def)continue;const r=radOf(it.type);if(def.bridge?!bridgeOk(it.p,r):!freeOk(it.p,r)){bad='room';break;}}
   return{lots,items,bad};}
 /* what a paste costs: its lots in stone, its log walls in wood */
-const clipNeed=()=>({stone:clip.lots.reduce((a,L)=>a+lotStone(L.w,L.h),0),wood:clip.lots.reduce((a,L)=>a+wallWood(L.src.walls),0)}),clipTxt=()=>{const N=clipNeed();return[N.stone&&`${N.stone} stone`,N.wood&&`${N.wood} wood`].filter(Boolean).join(' and ')||'free';};
-function applyPaste(plan){begin();changed();{const N=clipNeed();matAdd('stone',-N.stone);matAdd('wood',-N.wood);}const BP=(kind,n)=>{n.bp=bpNew(kind,n);return n;};const now=Date.now(),nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const clipNeed=()=>({stone:clip.lots.reduce((a,L)=>a+lotStone(L.w,L.h),0),wood:clip.lots.reduce((a,L)=>a+wallWood(L.src.walls),0),cr:clip.lots.reduce((a,L)=>a+L.src.floors.reduce((q,f)=>q+(f.ceil?0:FLOOR_BY[f.style]?.price||0),0),0)}),clipTxt=()=>{const N=clipNeed();return[N.stone&&`${N.stone} stone`,N.wood&&`${N.wood} wood`,N.cr&&`₵${fmt(N.cr)}`].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1')||'free';};
+function applyPaste(plan){begin();changed();{const N=clipNeed();matAdd('stone',-N.stone);matAdd('wood',-N.wood);state.credits-=N.cr;}const BP=(kind,n)=>{n.bp=bpNew(kind,n);return n;};const now=Date.now(),nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   for(const L of plan.lots){const id='L'+nid();state.lots[id]={...L.rec,ps:lotStone(L.rec.w,L.rec.h)};
     for(const w of L.src.walls){const n={...w,lot:id};delete n.door;delete n.win;delete n.bp;delete n.pw;if(n.style==='log')n.pw=1;const k=wk(id,n.i,n.j,n.d,n.l);state.walls[k]=BP('walls',n);if(w.win){state.windows=state.windows||{};state.windows[k]={...w.win};}if(w.door){const dd={...w.door};delete dd.bp;state.doors[k]=BP('doors',dd);}}
-    for(const f of L.src.floors){const n={...f,lot:id};delete n.bp;state.floors[fk(id,f.i,f.j,f.l)]=BP('floors',n);}
+    for(const f of L.src.floors){const n={...f,lot:id};delete n.bp;floorMark(n);state.floors[fk(id,f.i,f.j,f.l)]=BP('floors',n);}
     for(const it of L.src.items){const n={...it,lot:id};delete n.bp;if(ITEM_BY[n.type]?.grow)n.t0=now;state.items[itemKeyFor(n)]=BP('items',n);}}
   for(const it of plan.items){if(!ITEM_BY[it.type])continue;const n={type:it.type,p:it.p.toArray(),f:it.f.toArray()};if(it.color!=null)n.color=it.color;if(ITEM_BY[it.type].grow)n.t0=now;state.items['f'+nid()]=BP('items',n);}
   rebuild();commit();renderTray();toast('Pasted',true);}
