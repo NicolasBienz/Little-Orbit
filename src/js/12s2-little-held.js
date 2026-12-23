@@ -53,7 +53,7 @@ function lhMake(k){const g=new THREE.Group(),M=c=>toonMat(c),add=(geo,m,x=0,y=0,
   else return null;
   lhInk(g);g.scale.setScalar({hammer:1.5,hoe:1.25,spear:1.1}[k]||1.6);return g;}
 /* what your own avatar holds and swings */
-function lhLocal(){if(typeof fp==='undefined'||!fp||fp.dive||fp.inRocket||(typeof flight!=='undefined'&&flight)||(typeof WGUN!=='undefined'&&(WGUN.out>.02)))return null;return heldItemTP();}
+function lhLocal(){if(typeof fp==='undefined'||!fp||fp.dive||fp.inRocket||(typeof flight!=='undefined'&&flight)||(typeof WGUN!=='undefined'&&(wgShown())))return null;return heldItemTP();}
 function lhLocalSwing(){for(const[k,C]of[['axe',typeof AXE!=='undefined'?AXE.chop:null],['pickaxe',typeof PICK!=='undefined'?PICK.mine:null]])if(C&&C.tp)return{kind:k,t:C.t,face:C.face||0,stuck:C.stuck};return null;}
 function littleHeld(T,dt,st){const own=T===TOON.av,U=T.U;
   let k=st.held!==undefined?st.held:own?lhLocal():null;const off=(st.swim||st.sit||st.lie||st.trip!=null||(st.zen||0)>.25||st.roll!=null||T.swim>.4);if(off)k=null;

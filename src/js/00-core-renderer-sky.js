@@ -17,13 +17,14 @@ let R=10;const WALL_H=3;
    behind it by setting window.orbitSaves = {get(key) → text or null, set(key,text), del(key), keys()} before the game starts (set must throw if it fails).
    STORE.get(key,def)  what was saved there (parsed), def if nothing is, or if it can't be read: then a copy is kept under key+'-broken', nothing is thrown away
    STORE.set(key,v)    saves v; false if it couldn't be saved (the player is told, once; not with quiet=true, for things that can be made again)
+   In the player's account too, on claude.ai: see 04b
    STORE.text / STORE.put   the same with plain text · STORE.del(key) · STORE.keys() */
 const STORE=(()=>{let L=null;try{L=window.localStorage;}catch(e){}
   const B=window.orbitSaves||{get:k=>L?L.getItem(k):null,set:(k,t)=>{if(!L)throw new Error('no storage');L.setItem(k,t);},del:k=>{if(L)L.removeItem(k);},keys:()=>L?Object.keys(L):[]};
   let told=false;const S={
     text(k){try{const t=B.get(k);return t==null?null:t;}catch(e){return null;}},
     get(k,def=null){const t=S.text(k);if(!t)return def;try{const v=JSON.parse(t);return v==null?def:v;}catch(e){console.warn('unreadable save',k,e);try{B.set(k+'-broken',t);}catch(e2){}return def;}},
-    put(k,t,quiet){try{B.set(k,t);return true;}catch(e){console.warn('not saved',k,e);if(!told&&!quiet){told=true;setTimeout(()=>{try{toast('⚠️ Saving failed: there’s no room left for saves in this browser. Free some space so you don’t lose progress',false,9000);}catch(e2){}},0);}return false;}},
+    put(k,t,quiet){if(S.lock)return true;/* 04b: the page is about to start again on another save */try{B.set(k,t);return true;}catch(e){console.warn('not saved',k,e);if(!told&&!quiet){told=true;setTimeout(()=>{try{toast('⚠️ Saving failed: there’s no room left for saves in this browser. Free some space so you don’t lose progress',false,9000);}catch(e2){}},0);}return false;}},
     set(k,v,quiet){return S.put(k,JSON.stringify(v),quiet);},
     del(k){try{B.del(k);}catch(e){}},keys(){try{return B.keys().filter(k=>k.startsWith('neon-orbit'));}catch(e){return[];}}};return S;})();
 /* ---------- test build or release ----------

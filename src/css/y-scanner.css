@@ -1,0 +1,51 @@
+/* the planet scanner (13z2): a cartoon instrument, cream bezel and red rim like the rocket's own screen */
+#scanScr{position:fixed;inset:0;z-index:31;display:grid;place-items:center;background:rgba(3,8,18,.72);font-family:Fredoka,system-ui,sans-serif;color:#fff}
+#scanScr[hidden]{display:none}
+#scanScr .scF{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 268px;width:min(1180px,96vw);height:min(720px,92vh);background:#f3e6c8;border:4px solid #081426;border-radius:38px;padding:20px;gap:18px;box-shadow:0 10px 0 #081426,0 34px 70px rgba(0,0,0,.6),inset 0 0 0 7px #fff6df,inset 0 -10px 0 7px #d9c598;animation:scIn .42s cubic-bezier(.2,1.35,.4,1)}
+@keyframes scIn{from{transform:translateY(40px) scale(.72);opacity:0}}
+#scanScr .scF>i{position:absolute;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a0,#c98a2a);border:2.5px solid #081426}
+#scanScr .b1{left:9px;top:9px}#scanScr .b2{right:9px;top:9px}#scanScr .b3{left:9px;bottom:14px}#scanScr .b4{right:9px;bottom:14px}
+#scanScr .scS{position:relative;border:4px solid #081426;border-radius:26px;overflow:hidden;background:#0a2038;box-shadow:0 0 0 6px #d8382c,0 0 0 10px #081426;margin:8px 0 8px 8px;min-width:0;min-height:0}
+#scanScr .scS canvas,#scanScr .scGl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#scanScr .scOv{cursor:grab;touch-action:none}#scanScr .scOv:active{cursor:grabbing}
+#scanScr .scGlass{position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,rgba(255,255,255,.10) 0 13%,transparent 13.4% 17%,rgba(255,255,255,.06) 17.4% 21%,transparent 21.5%),repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 1px,transparent 1px 3px);box-shadow:inset 0 0 70px rgba(2,8,20,.75);border-radius:20px}
+#scanScr header{position:absolute;left:30px;top:26px;right:30px;display:flex;justify-content:space-between;align-items:baseline;pointer-events:none;text-shadow:0 2px 0 #081426}
+#scanScr header b{font-size:24px;letter-spacing:.03em}#scanScr header span{font-weight:700;font-size:17px;color:#ffd24a}#scanScr .found header span{color:#40e0a0}#scanScr.found header span{color:#5ff0b0}
+#scanScr .scH{position:absolute;right:24px;bottom:24px;display:flex;flex-direction:column-reverse;gap:7px}
+#scanScr .scH button{display:flex;align-items:center;gap:5px;padding:2px 9px 2px 3px;font:600 12px/1.15 Fredoka,sans-serif;text-align:left;color:#cfeff5;background:rgba(8,26,48,.82);border:2px solid rgba(127,246,255,.35);border-radius:14px;cursor:pointer}
+#scanScr .scH button:hover{border-color:#7ff6ff}#scanScr .scH button.on{border-color:#40e0a0;background:rgba(20,90,80,.85);color:#fff}#scanScr .scH img,#scanScr .scH i{width:40px;height:40px;display:block}
+#scanScr aside{display:flex;flex-direction:column;gap:13px;padding:14px 12px 14px 4px;min-height:0;overflow:auto;color:#2a1c10}
+#scanScr .scRow label{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:17px;margin-bottom:5px}#scanScr .scRow label b{font-size:21px;color:#c4281e}#scanScr .scRow small{display:block;font-size:12.5px;font-weight:500;color:#7a6448;margin-top:2px}
+#scanScr input[type=text]{width:100%;box-sizing:border-box;font:600 18px Fredoka,sans-serif;color:#eafcff;background:#0d2a48;border:3px solid #081426;border-radius:14px;padding:8px 12px;box-shadow:inset 0 3px 0 rgba(0,0,0,.35)}
+#scanScr input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:none;cursor:pointer}
+#scanScr input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:9px;border:3px solid #081426;background:linear-gradient(90deg,var(--c,#ffb52e) var(--f,50%),#fff6df var(--f,50%))}
+#scanScr input[type=range]::-moz-range-track{height:9px;border-radius:9px;border:3px solid #081426;background:linear-gradient(90deg,var(--c,#ffb52e) var(--f,50%),#fff6df var(--f,50%))}
+#scanScr input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;border:3px solid #081426;background:radial-gradient(circle at 35% 28%,#ff9a8a 0 14%,#e8443a 34%);box-shadow:0 3px 0 #081426}
+#scanScr input[type=range]::-moz-range-thumb{width:23px;height:23px;border-radius:50%;border:3px solid #081426;background:#e8443a;box-shadow:0 3px 0 #081426}
+#scW{--c:#3aa2f0}
+#scD{margin:0;background:#0d2a48;border:3px solid #081426;border-radius:16px;padding:7px 13px;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;box-shadow:inset 0 3px 0 rgba(0,0,0,.35)}
+#scD div{display:flex;justify-content:space-between;gap:8px;font-size:15.5px;line-height:1.5}#scD dt{color:#8fd4de;font-weight:500}#scD dd{margin:0;color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+#scanScr aside button{display:flex;align-items:center;justify-content:center;gap:9px;font:700 18px Fredoka,sans-serif;border:3px solid #081426;border-radius:18px;padding:9px;cursor:pointer;color:#081426;background:#fff6df;box-shadow:0 4px 0 #081426}
+#scanScr aside button svg{width:24px;height:24px;flex:none}#scanScr #scGo{font-size:25px;padding:12px;background:#ffc02e}#scanScr #scGo svg{width:34px;height:34px}
+#scanScr aside button:hover:not(:disabled){filter:brightness(1.07);transform:translateY(-1px)}#scanScr aside button:active:not(:disabled){transform:translateY(4px);box-shadow:none}#scanScr aside button:disabled{opacity:.45;cursor:default}
+#scanScr button:focus-visible,#scanScr input:focus-visible{outline:3px solid #3aa2f0;outline-offset:2px}
+#scanScr .scX{position:absolute;right:-12px;top:-14px;width:42px;height:42px;border-radius:50%;border:3px solid #081426;background:#e8443a;color:#fff;font:700 18px Fredoka,sans-serif;cursor:pointer;box-shadow:0 3px 0 #081426}
+#scanScr.go .scF{animation:scGo .9s cubic-bezier(.6,-.2,.8,.4) forwards}@keyframes scGo{30%{transform:scale(1.03)}to{transform:scale(.2) translateY(30%);opacity:0}}
+@media (max-width:820px){#scanScr .scF{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;height:96vh}#scanScr aside{max-height:46vh}#scanScr .scS{margin:8px 8px 0}}
+@media (max-height:620px){#scanScr aside{gap:8px;padding-top:6px;padding-bottom:6px}#scD div{font-size:13.5px;line-height:1.3}#scanScr .scRow label{font-size:15px;margin-bottom:0}#scanScr .scRow label b{font-size:18px}#scanScr #scGo{font-size:21px;padding:7px}#scanScr aside button{padding:6px;font-size:16px}#scanScr header b{font-size:19px}#scanScr .scH img,#scanScr .scH i{width:30px;height:30px}}
+@media (prefers-reduced-motion:reduce){#scanScr .scF,#scanScr.go .scF{animation:none}}
+/* the big button on the worlds screen, and the skill badge on a planet's card */
+#leaveB{display:flex;align-items:center;justify-content:center;gap:16px;width:100%;margin:4px 0 16px;padding:18px;font:700 30px Fredoka,system-ui,sans-serif;color:#081426;background:#ffc02e;border:4px solid #081426;border-radius:24px;box-shadow:0 0 0 3px #ffe9a8,0 7px 0 3px #a8680e;cursor:pointer}
+#leaveB:hover:not(:disabled){filter:brightness(1.07)}#leaveB:active:not(:disabled){transform:translateY(5px);box-shadow:0 0 0 3px #ffe9a8}#leaveB:disabled{background:#7d8794;box-shadow:0 0 0 3px #a9b4c2,0 7px 0 3px #3c4654;cursor:default}#leaveB[hidden]{display:none}#leaveB small{display:block;font-size:16px;font-weight:600;opacity:.75}
+.sw{position:relative}.sw .wSkill{position:absolute;right:8px;top:8px;width:54px;height:54px}.sw .t{padding-right:56px}.sw.big .t,.sw.home .t{padding-right:0}.sw.lock .wSkill{filter:saturate(.45)}
+#scanScr .scGl canvas{filter:brightness(1.32) saturate(1.06)}
+/* the bed's menu (12q62) */
+.bdS{font-size:13px;color:var(--mut);margin:0 0 6px}.bdS b{color:#fff;font-size:15px}
+.bdR{display:flex;align-items:center;gap:6px;margin:0 0 6px}.bdR span{flex:1;font-size:13px;color:var(--mut)}
+#pop .bdR button{flex:none;width:34px;min-width:0;margin:0;padding:6px 0;text-align:center}#pop .bdR button.on{outline:2px solid var(--ac,#19f0ff);outline-offset:-2px}
+/* saves (04b) */
+#saveNote,#lostCard{position:fixed;left:50%;transform:translateX(-50%);z-index:60;background:#140c26;color:#fff;border:3px solid #000;border-radius:16px;box-shadow:0 5px 0 #000;font:600 16px Fredoka,sans-serif;text-align:center}
+#saveNote{bottom:32px;padding:12px 22px}#saveNote[hidden],#lostCard[hidden]{display:none}
+#lostCard{top:24px;padding:14px 20px;display:flex;flex-direction:column;gap:6px;max-width:min(420px,92vw)}#lostCard b{font-size:19px}#lostCard span{font-size:14px;opacity:.8}
+#lostCard div{display:flex;gap:10px;justify-content:center;margin-top:6px}#lostCard button{font:600 15px Fredoka,sans-serif;padding:9px 16px;border-radius:12px;border:3px solid #000;background:#3a2c5c;color:#fff;cursor:pointer}#lostCard button.go{background:#ffc93c;color:#1a1026}
+.bakH{margin:14px 0 6px;font-size:14px;color:var(--mut)}

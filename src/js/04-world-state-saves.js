@@ -139,7 +139,7 @@ function slab(F,top,sideMat,topMat){
   const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   const sk=new THREE.Mesh(sg,theme==='cyber'||theme==='desert'?sideMat:FWALL.earth);sk.userData.own=1;g.add(sk);return g;}
 function makeLot(rec,key){return slab(LF.get(key),.015,FSIDE[theme]||FSIDE.earth,FOUND[theme]||FOUND.earth);}
-function addObj(kind,key,rec){if(kind==='walls')DMV=(DMV||0)+1;const o=kind==='walls'?makeWall(rec):kind==='floors'?makeFloor(rec):kind==='lots'?makeLot(rec,key):makeItem(rec);if(rec.bp)blueprintify(o,rec.bp);
+function addObj(kind,key,rec){if(kind==='walls')DMV=(DMV||0)+1;if(kind==='items')faceFix(rec);const o=kind==='walls'?makeWall(rec):kind==='floors'?makeFloor(rec):kind==='lots'?makeLot(rec,key):makeItem(rec);if(rec.bp)blueprintify(o,rec.bp);
   Object.assign(o.userData,{kind,key,l:rec.l||0});o.visible=showAll||(rec.l||0)<=lvl;groups[kind].add(o);objs[kind].set(key,o);if(o.userData.anim&&!rec.bp)anims.add(o);if(kind==='items'&&rec.lot&&isStair(rec)){o.userData.stairHole=1;refreshHole(key);}}
 function removeObj(kind,key){if(kind==='walls')DMV=(DMV||0)+1;const o=objs[kind].get(key);if(!o)return;o.removeFromParent();anims.delete(o);o.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});objs[kind].delete(key);if(kind==='items'&&o.userData.stairHole)setTimeout(()=>refreshHole(key),0);}
 const pickMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),gridMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.45});
@@ -158,7 +158,7 @@ function rebuildPicks(){
   overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;gridMat.color.set(theme==='cyber'?0x19e6ff:0xfff4c0);for(const m of[fineMat,fineTileMat])m.color.set(theme==='cyber'?0x19e6ff:0xfff4c0);}
 function finishBlueprints(){if(!state)return;for(const k of['lots','walls','floors','items','doors'])for(const r of Object.values(state[k]||{}))if(r&&r.bp)delete r.bp;if(state.alien?.q)state.alien.q=[];}
 function rebuild(kinds=['lots','walls','floors','items']){DMV=(DMV||0)+1;finishBlueprints();roomCache=new Map();rebuildPins();
-  uploadWater();LF.clear();for(const[id,r]of Object.entries(state.lots))LF.set(id,prepLot(r));uploadLots();
+  LF.clear();for(const[id,r]of Object.entries(state.lots))LF.set(id,prepLot(r));uploadWater();shoreMesh();uploadLots();
   for(const k of kinds){for(const key of[...objs[k].keys()])removeObj(k,key);
     for(const[key,rec]of Object.entries(state[k])){if(k==='items'&&!ITEM_BY[rec.type])continue;if(rec.lot&&!LF.has(rec.lot))continue;addObj(k,key,rec);}}
   rebuildPicks();if(selLot)showArrows();rebuildSky();rebuildFills();hexRefresh();}
@@ -168,7 +168,7 @@ function supported(w){if(!w.l)return true;const b=w.l-1;if(state.walls[wk(w.lot,
   return(w.d===2?[[w.i,w.j]]:w.d===3?[[w.i,w.j-1]]:w.d?[[w.i,w.j],[w.i-1,w.j]]:[[w.i,w.j],[w.i,w.j-1]]).some(([i,j])=>state.floors[fk(w.lot,i,j,b)]);}
 /* free items keep clear of each other and of lots */
 /* a statue's footprint grows and shrinks with its size; something standing on a table takes no ground of its own */
-const radRec=it=>it.type==='rkpark'?rkparkRad(it):radOf(it.type)*(it.sz||1);
+const radRec=it=>it.type==='bed'&&(it.bw||it.bl)?Math.hypot(.58+bedDim(it).dx,.92+bedDim(it).dz)*.92:it.type==='rkpark'?rkparkRad(it):radOf(it.type)*(it.sz||1);
 /* furniture with a flat top a small statue can stand on, and how high that top is */
 const TOP_H={table:.79,nightstand:.61,ndesk:.82,desk:.79};
 const ON_TOP_MAX=.4;   // statues this size or smaller fit on a table
@@ -225,7 +225,9 @@ function walletSet(v){profile.credits=Math.max(0,Math.round(+v||0));clearTimeout
 function bindWallet(st){if(!st)return st;noLogWall(st);const d=Object.getOwnPropertyDescriptor(st,'credits');if(d&&d.get)return st;if(profile.credits==null)walletGet();/* count this world's coins before they move into the wallet */delete st.credits;delete st.devReal;
   Object.defineProperty(st,'credits',{get:walletGet,set:walletSet,enumerable:false,configurable:true});return st;}
 const snapState=()=>JSON.stringify(Object.assign({},state,{credits:state.credits}));
-const fixUp=o=>{if(!o||!o.items)return null;if(o.size==null){const L=OLD_LEVELS[o.level||0]||OLD_LEVELS[0];o.size=L.d;o.theme=L.th;}o.doors=o.doors||{};o.storage=o.storage||{};o.level=o.level||0;o.savedAt=o.savedAt||0;o.credits=o.credits||0;
+/* a thing out in the open that faces nowhere (its f is no direction, or straight up or down) was drawn flat and tipped over: give it one */
+function faceFix(it){if(!it||it.lot||!it.p||it.f===undefined)return it;const p=new V3(...it.p).normalize(),f=new V3(...(Array.isArray(it.f)?it.f:[0,0,0]));if(!(f.addScaledVector(p,-f.dot(p)).lengthSq()>1e-6))it.f=new V3().crossVectors(Math.abs(p.y)<.9?new V3(0,1,0):new V3(1,0,0),p).normalize().toArray();return it;}
+const fixUp=o=>{if(!o||!o.items)return null;for(const k in o.items)faceFix(o.items[k]);if(o.size==null){const L=OLD_LEVELS[o.level||0]||OLD_LEVELS[0];o.size=L.d;o.theme=L.th;}o.doors=o.doors||{};o.storage=o.storage||{};o.level=o.level||0;o.savedAt=o.savedAt||0;o.credits=o.credits||0;
   if(o.v!==2){for(const it of Object.values(o.items||{}))if(ITEM_BY[it.type])o.storage[it.type]=(o.storage[it.type]||0)+1;
     for(const d of Object.values(o.doors||{}))if(DOOR_BY[d.type])o.storage[d.type]=(o.storage[d.type]||0)+1;
     for(const w of Object.values(o.walls||{}))o.credits+=WALL_BY[w.style]?.price||0;for(const f of Object.values(o.floors||{}))o.credits+=FLOOR_BY[f.style]?.price||0;
@@ -240,9 +242,9 @@ let state=fixUp(boot.worlds[active])||Object.assign(starter(),{name:`World ${act
 let cloud=null,uid=null,cloudReady=false,cloudMeta={},cloudT=null,writeChain=Promise.resolve();
 const docPath=k=>`data/users/${uid}/w${k}`;
 const payload=st=>({name:st.name||'World',size:st.size||20,theme:st.theme||'earth',credits:st.credits||0,savedAt:st.savedAt||Date.now(),data:JSON.stringify(st)});
-function push(k,st){if(!cloudReady||!st||st.visit)return;const doc=payload(st);writeChain=writeChain.then(()=>cloud.doc(docPath(k)).set(doc)).catch(()=>{$('wnote').textContent='Could not reach your Claude account just now · saved in this browser';});}
+function push(k,st){if(!cloudReady||STORE.lock||!st||st.visit)return;const doc=payload(st);writeChain=writeChain.then(()=>cloud.doc(docPath(k)).set(doc)).catch(()=>{$('wnote').textContent='Could not reach your Claude account just now · saved in this browser';});}
 /* your new home is kept in your Claude account too, not only in this browser */
-let nhT=null;function pushNewHome(st){if(!cloudReady||!st)return;const doc=payload(st);writeChain=writeChain.then(()=>cloud.doc(`data/users/${uid}/nhome`).set(doc)).catch(()=>{});}
+let nhT=null;function pushNewHome(st){if(!cloudReady||STORE.lock||!st)return;const doc=payload(st);writeChain=writeChain.then(()=>cloud.doc(`data/users/${uid}/nhome`).set(doc)).catch(()=>{});}
 function save(){if(state.visit){if(state.visit==='nhome'){state.savedAt=Date.now();delete state.remade;}try{STORE.set(WORLDS[here()].key,state);}catch(e){}
     if(state.visit==='nhome'&&cloudReady){clearTimeout(nhT);const st=state;nhT=setTimeout(()=>{if(state===st)pushNewHome(st);},2500);}return;}state.savedAt=Date.now();localSet(a=>{a.active=active;a.worlds[active]=persisted();});
   if(cloudReady){clearTimeout(cloudT);const k=active;cloudT=setTimeout(()=>{if(k===active)push(k,persisted());},2500);}}
@@ -253,10 +255,11 @@ function slotState(k){let l=fixUp(localAll().worlds[k]);if(l&&l.visit)l=null;con
 function slotMeta(k){const l=localAll().worlds[k],c=cloudMeta['w'+k];const m=c&&(!l||c.savedAt>(l.savedAt||0))?c:l;return m?{name:m.name||`World ${k+1}`,size:m.size||(OLD_LEVELS[m.level||0]||OLD_LEVELS[0]).d,theme:m.theme||(OLD_LEVELS[m.level||0]||OLD_LEVELS[0]).th,credits:m.credits||0,savedAt:m.savedAt||0}:null;}
 function enterWorld(st,k){if(st&&st.visit==='nhome'&&!st.plants)genPlants(st);/* New Home grows wild plants (once) */active=k;state=bindWallet(st);alienP=null;alienBack=null;undoStack.length=0;pending=null;drag=null;clearGhost();if(lvl)setLvl(0,true);applyLevel();rebuild();commit();renderTray();renderWorlds();setTimeout(()=>heroCheck(),900);}
 (async()=>{try{if(!window.claude?.use)return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
-  if(!db||!user){$('wnote').textContent='Saved in this browser only';return;}uid=await user.id();cloud=db;
+  if(!db||!user){SAVEG.off=true;$('wnote').textContent='Saved in this browser only';return;}uid=await user.id();cloud=db;
   cloud.collection(`data/users/${uid}`).onSnapshot(snap=>{
     cloudMeta={};let cp=null;for(const d of snap.docs){if(/^w\d$/.test(d.id)){const v=d.data();/* a slot holding a planet you were only visiting (an old bug copied it there) is not a save of that slot: ignore it, the browser's copy replaces it */let bad=false;try{bad=!!JSON.parse(v.data).visit;}catch(e){}if(!bad)cloudMeta[d.id]=v;}else if(d.id==='nhome')cloudMeta[d.id]=d.data();else if(d.id==='profile')cp=d.data();}
-    if(cp&&cp.savedAt>(profile.savedAt||0)){try{profile=profReal(JSON.parse(cp.p));try{STORE.put(PKEY,cp.p);}catch(e){}renderLevel();}catch(e){}}
+    saveSeen(snap.docs);if(STORE.lock)return;const first=!cloudReady&&!(snap.metadata&&snap.metadata.fromCache);if(first&&saveMeet())return;
+    if(cp&&cp.savedAt>(profile.savedAt||0)&&(cloudReady||first)){try{profile=profReal(JSON.parse(cp.p));try{STORE.put(PKEY,cp.p);}catch(e){}renderLevel();}catch(e){}}
     if(!cloudReady&&!(snap.metadata&&snap.metadata.fromCache)){cloudReady=true;
       /* reconcile: a newer copy in the account replaces the open world; slots only in this browser get uploaded */
       const c=cloudMeta['w'+active];if(c&&!state.visit&&c.savedAt>(state.savedAt||0)){try{const st=fixUp(JSON.parse(c.data));if(st){enterWorld(st,active);toast('Loaded your latest save',true);}}catch(e){}}
@@ -269,7 +272,7 @@ function enterWorld(st,k){if(st&&st.visit==='nhome'&&!st.plants)genPlants(st);/*
         else if(cn&&!state.visit&&!flight)refreshMini();}
       $('wnote').textContent='Saved automatically to your Claude account · only you can see your worlds';}
     renderWorlds();
-  },()=>{$('wnote').textContent='Saved in this browser only';});
+  },()=>{SAVEG.off=true;$('wnote').textContent='Saved in this browser only';});
 }catch(e){$('wnote').textContent='Saved in this browser only';}})();
 setTimeout(()=>{if(!cloudReady&&$('wnote').textContent.startsWith('Connecting'))$('wnote').textContent='Saved in this browser only (your account is not reachable right now)';renderWorlds();},10000);
 const ago=t=>{if(!t)return'';const s=(Date.now()-t)/1000;return s<60?'just now':s<3600?`${Math.round(s/60)} min ago`:s<86400?`${Math.round(s/3600)} h ago`:`${Math.round(s/86400)} d ago`;};
@@ -286,7 +289,7 @@ function renderWorlds(){
     n++;const on=k===active;
     h+=`<div class="wrow${on?' on':''}"><div class="wi"><input class="wn" data-k="${k}" value="${esc(m.name)}" maxlength="28" aria-label="World name"><span class="wm">${m.size} m ${m.theme==='cyber'?'neon':'farm'} planet · saved ${ago(m.savedAt)}</span></div><div class="wb">`+
       (on?`<span class="badge">Playing</span><button class="go" data-w="save" data-k="${k}">Save now</button>`:`<button class="go" data-w="play" data-k="${k}">Play</button><button data-w="over" data-k="${k}">Overwrite</button><button data-w="del" data-k="${k}">Delete</button>`)+`</div></div>`;}
-  $('wlist').innerHTML=h;$('wcount').textContent=`${n} of ${SLOTS}`;$('wcount').style.color='var(--mut)';
+  $('wlist').innerHTML=h+bakHtml();$('wcount').textContent=`${n} of ${SLOTS}`;$('wcount').style.color='var(--mut)';
 }
 let armed=null,armT=null;
 function armed2(b,label){if(armed===b){clearTimeout(armT);armed=null;return true;}if(armed){armed.classList.remove('warn');armed.textContent=armed.dataset.l;}armed=b;b.dataset.l=b.textContent;b.textContent=label;b.classList.add('warn');

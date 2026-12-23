@@ -29,7 +29,9 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
 #lvlBox{display:flex;align-items:baseline;gap:10px;padding:0 6px 0 10px;white-space:nowrap;align-self:center}
 #lvlTxt{color:#fff;font-size:14px}#resBox{color:var(--mut);font-size:13px}
 body.fp #top,body.fp #dock,body.fp #pop,body.fp #worlds,body.intro #top,body.intro #dock,body.intro #pop,body.intro #worlds,body.intro #rocket{display:none!important}
-#minimap{position:fixed;right:16px;top:16px;width:140px;height:140px;border-radius:11px;border:3px solid #c9a86a;box-shadow:0 0 0 2px #5a4526,0 6px 18px rgba(0,0,0,.35);display:none;pointer-events:none;z-index:3;overflow:hidden}
+#minimap{position:fixed;right:16px;top:40px;width:140px;height:140px;border-radius:11px;border:3px solid #c9a86a;box-shadow:0 0 0 2px #5a4526,0 6px 18px rgba(0,0,0,.35);display:none;pointer-events:none;z-index:3}
+/* the planet's name above the map (the user's wish) */
+#mapName{position:absolute;left:50%;bottom:calc(100% + 7px);transform:translateX(-50%);width:max-content;max-width:176px;text-align:center;font:600 16px/1.05 Fredoka,system-ui,sans-serif;color:#fff;text-shadow:0 2px 0 #0b1220,0 0 5px #0b1220,0 0 5px #0b1220;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#minimap.big #mapName{max-width:100%;font-size:26px}
 body.fp #minimap{display:block}
 #hotbar{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:8;display:none;gap:6px;padding:6px;border-radius:12px;background:rgba(8,10,20,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(4px)}
 body.fp #hotbar,body.invopen #hotbar{display:flex}#hotbar{transition:bottom .45s cubic-bezier(.2,.85,.25,1)}body.invopen #hotbar{bottom:calc(30px + var(--bagH) + 6px)}#hotbar{transition:bottom .5s cubic-bezier(.2,.85,.25,1)}
@@ -128,7 +130,6 @@ body.inrocket #hotbar,body.inrocket #fpbar,body.inrocket #cross,body.inrocket #p
 .stGrid .slot{cursor:pointer;user-select:none;text-align:center}.stGrid .slot .ic{font-size:24px}.stGrid .slot b{font-size:16px}.stGrid .slot span{font-size:11px}.stGrid .slot:hover{border-color:var(--cy)}.stGrid.drop{border-color:var(--gr)}
 .ritem{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px}.ritem .ic{font-size:28px;text-align:center}.ritem b{display:block}.ritem small{color:var(--mut)}.ritem .bt{display:flex;gap:6px}
 .ritem button{border:1px solid var(--line);border-radius:6px;padding:6px 12px}#rinvBag .ritem{opacity:.95}
-#quest{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);display:none;z-index:4;padding:10px 18px;border-radius:10px;background:rgba(10,20,30,.78);border:1px solid #ffd84a;color:#fff;font-size:16px;font-weight:600;text-align:center;pointer-events:none}body.fp #quest.on{display:block}#quest kbd{display:inline-block;padding:1px 7px;margin:0 2px;border-radius:4px;background:#ffd84a;color:#222;font:inherit}
 :root{--sl:clamp(34px,calc((100vh - 242px)/9.7),54px);--bagH:calc(var(--sl)*8 + 90px)}   /* + the sort row (30px and its gap) */
 #inv{position:fixed;left:0;right:0;bottom:30px;z-index:7;display:flex;justify-content:center;align-items:flex-end;gap:14px;pointer-events:none;transform:translateY(calc(100% + 30px));visibility:hidden;transition:transform .5s cubic-bezier(.2,.85,.25,1),visibility 0s linear .55s}
 body.invopen #inv{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.2,.85,.25,1),visibility 0s}#inv>*{pointer-events:auto}
@@ -365,17 +366,8 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 .bw{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05);margin-bottom:8px;border:2px solid transparent}
 .bw.ok{border-color:rgba(64,224,160,.5);cursor:pointer}.bw.ok:hover{background:rgba(64,224,160,.18);border-color:#40e0a0}
 .bw i{width:34px;height:34px;border-radius:50%;flex:none}.bw b{flex:1;font-size:17px}.bw span{font-size:14px;color:#9fb0c2}.bw.ok span{color:#40e0a0;font-weight:700}
-#scanBody .row{margin:12px 0}#scanBody label{display:flex;justify-content:space-between;font-size:15px;margin-bottom:4px}#scanBody label b{color:#ffd24a}
-#scanBody input[type=range]{width:100%;accent-color:#40e0a0}
-#scanBody input[type=text]{width:100%;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#fff;font-size:15px}
-#scanPrev{display:block;margin:4px auto 6px;width:220px;height:220px}
-#scanGo{width:100%;margin-top:10px;padding:12px;font-size:18px;font-weight:800;border-radius:14px;border:2px solid #40e0a0;background:rgba(64,224,160,.18);color:#40e0a0}
-#scanGo:hover{background:rgba(64,224,160,.32)}#scanGo:disabled{opacity:.45;cursor:default}
-#scanMsg{text-align:center;font-size:15px;min-height:20px;color:#ffd24a;margin-top:8px}
-#scan p{color:#9fb0c2;font-size:15px}
 
 /* rocket screen: story worlds to unlock, one per rocket level */
-#scan{margin-top:18px;border-top:1px solid rgba(127,246,255,.18);padding-top:12px}#scan[hidden]{display:none}
 #storyLeft{font-size:14px;color:#ffd26a;text-transform:none;letter-spacing:0;margin-left:8px}
 .storyNote{margin:0 0 10px;color:#9fb0c2;font-size:14px}
 #bigWorlds{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -393,7 +385,6 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 .sw .st.fly{color:#40e0a0;font-weight:700}.sw.home{border-color:rgba(255,210,106,.45)}
 .sw .pen{margin-top:8px;border-color:rgba(255,210,106,.6);color:#ffd26a;background:rgba(255,210,106,.08)}
 .sw .ren{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.sw .ren input{flex:1;min-width:120px;font:inherit;font-size:15px;padding:5px 8px;border-radius:9px;border:2px solid rgba(255,210,106,.6);background:rgba(0,0,0,.35);color:#fff}
-#scanBody canvas{display:block;margin:0 auto;max-width:300px;width:100%}
 
 /* your planet's card: two columns wide, two rows tall, with the turning globe */
 .sw.big{grid-column:1/-1;grid-row:span 2;align-items:center;gap:18px}

@@ -295,7 +295,10 @@ var MAPRT={rt:null,n:0};
 /* which way is up on the map: the way you face; in the raised view on a lot (12x2) the map stays still and your arrow turns instead (the user's wish) */
 function mapUp(){const me=$('mmArrow'),U=fp.p;let up=fp.f,a=0;if(LOTCAM.on){const m=LOTCAM.map||(LOTCAM.map=lotCamFwd(fp.up||fp.p).clone());m.addScaledVector(U,-m.dot(U)).normalize();up=m;a=Math.atan2(new V3().crossVectors(fp.f,m).dot(U),fp.f.dot(m));}else LOTCAM.map=null;
   if(me&&mapUp.a!==a){mapUp.a=a;me.style.rotate=a?a+'rad':'';}return up;}
+/* the planet's name above a map: this one and the inventory's (12) */
+function mapNameSet(t){let n='';try{n=worldName(here());}catch(e){n=state.name||'';}if(t.textContent!==n)t.textContent=t.title=n;}
 function renderMap(){if(!fp||CIN.on||LND.on)return;const el=$('minimap'),r=el.getBoundingClientRect(),bw=4,w=r.width-2*bw,h=r.height-2*bw;if(w<10)return;
+  mapNameSet($('mapName'));
   const sz=mapBig?Math.min(R*1.08,80):Math.min(R*1.08,18);mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
   mapCam.position.copy(fp.p).multiplyScalar(R+(ATL.on&&ATL.under?Math.min(-2,(fp.y||0)+26):40));mapCam.up.copy(mapUp());mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
   /* the map is drawn into its own small picture every 4th frame (it was a second full render of the world every frame) and pasted
@@ -322,7 +325,7 @@ const fishG=new THREE.Group();scene.add(fishG);let fishes=[],fishSig='';
 const FISH_PALS=[null,{body:[.4,1.7,.28],wing:[1.25,.85,.08]},{body:[1.6,3.4,4.6],wing:[.75,.45,1.5]},{body:[.85,.18,1.5],wing:[1.6,.15,.7]}];
 function fishModel(){const g=new THREE.Group();g.scale.setScalar(.8+Math.random()*.25);g.userData.U=null;
   useModel('fish',m=>{const c=m.clone(true),M=window.__fishMats(FISH_PALS[Math.floor(Math.random()*FISH_PALS.length)]);g.userData.U=M.U;c.traverse(o=>{if(!o.isMesh)return;const n=o.name;o.material=n.startsWith('Wing')?M.Wing:n.startsWith('Body')?M.Body:n.startsWith('Eyes')?M.Eyes:M.Fins;o.frustumCulled=false;});g.add(c);});return g;}
-const FISH_SPACE=.75,FISH_GAP=.25+.32,fishDepthOk=d=>waterDist(d)<-FISH_GAP&&groundH(d)<-.35-.5;
+const FISH_SPACE=.75,FISH_GAP=.25+.32,fishDepthOk=d=>waterDist(d)<-FISH_GAP&&groundH(d)<-.35-.7;/* never in a pond too shallow for them */
 function fishSpot(c,rad,avoid){let best=null,bs=-1;for(let t=0;t<40;t++){const[e1,e2]=basisAt(c),a=Math.random()*6.283,r=Math.sqrt(Math.random())*rad/R;
     const q=c.clone().applyAxisAngle(e1.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2,Math.sin(a)),r).normalize();if(!fishDepthOk(q))continue;
     const sep=Math.min(9,...avoid.map(o=>o.distanceTo(q)*R));if(sep>2.5)return q;if(sep>bs){bs=sep;best=q;}}return best;}
@@ -332,7 +335,7 @@ function spawnFish(){fishG.clear();fishes=[];if(!state?.water)return;const W=sta
   for(const rv of W.rivers)for(let i=4;i<rv.length-3;i+=14)if(rv[i][3]>1.2)spots.push([new V3(rv[i][0],rv[i][1],rv[i][2]).normalize(),rv[i][3]*.4]);
   const placed=[];
   for(const[c,rad]of spots.slice(0,18)){const d=fishSpot(c,rad,placed);if(!d)continue;placed.push(d);const[e1]=basisAt(d),m=fishModel();fishG.add(m);m.userData.i=fishes.length;
-    fishes.push({home:[c,rad],p:d,f:e1.clone(),y:-.9,v:.5,vT:.55,turn:0,turnT:0,tT:0,st:'swim',stT:0,ph:Math.random()*9,amp:.04,flap:0,fold:1,pitch:0,roll:0,yT:-.9,yv:0,gone:0,m});}}
+    fishes.push({home:[c,rad],p:d,f:e1.clone(),y:Math.max(-.9,groundH(d)+.25),v:.5,vT:.55,turn:0,turnT:0,tT:0,st:'swim',stT:0,ph:Math.random()*9,amp:.04,flap:0,fold:1,pitch:0,roll:0,yT:-.9,yv:0,gone:0,m});}}
 const BIG_LAKE=4;
 function lakeOf(d){const W=state.water;if(!W)return -1;let best=-1;W.lakes.forEach((L,i)=>{if(L[3]>=BIG_LAKE&&new V3(L[0],L[1],L[2]).normalize().angleTo(d)*R<L[3]*.95)best=i;});return best;}
 function migrationTarget(F){const here=lakeOf(F.p);if(here<0)return null;const W=state.water,opts=W.lakes.map((L,i)=>[L,i]).filter(([L,i])=>i!==here&&L[3]>=BIG_LAKE);if(!opts.length)return null;
@@ -413,24 +416,13 @@ const toolVM={};for(const kind of['axe','pickaxe','hammer','hoe']){const g=new T
   else{for(const sx of[-1,1]){const c=new THREE.Mesh(new THREE.ConeGeometry(.03,.16,6),mat(0x9a948a));c.rotation.z=-sx*Math.PI/2;c.position.x=sx*.09;hd.add(c);}hd.add(new THREE.Mesh(rockGeo(.04,2),rockMat));}
   const rp=new THREE.Mesh(new THREE.TorusGeometry(.028,.01,5,10),mat(0xb89a5a));rp.rotation.x=Math.PI/2;rp.position.y=.18;g.add(rp);
   g.scale.setScalar(.6);g.position.set(.3,-.27,-.6);g.rotation.set(.35,.2,-.35);g.visible=false;vmCam.add(g);toolVM[kind]=g;}
-function spearUpdate(dt){if(fp&&(frame.ht=(frame.ht||0)+dt)>.25){frame.ht=0;renderHot();}const held=fp&&!fp.tp&&!fp.inRocket&&!fp.dive&&!fp.hs&&!fp.roll&&!flight&&!scope&&!camBlendOn()&&!(WGUN.out>.02||WGUN.idle<1.1)&&!VIT.use?heldItem():null;try{useVMTick(dt,held);}catch(e){if(!window._uvErr){window._uvErr=1;console.error(e);}}tillStep();spearThrust=Math.max(0,spearThrust-dt);const k=spearThrust>0?Math.sin((1-spearThrust/.35)*Math.PI):0,bob=Math.sin(performance.now()/400)*.008;
+function spearUpdate(dt){if(fp&&(frame.ht=(frame.ht||0)+dt)>.25){frame.ht=0;renderHot();}const held=fp&&!fp.tp&&!fp.inRocket&&!fp.dive&&!fp.hs&&!fp.roll&&!flight&&!scope&&!camBlendOn()&&!wgShown()&&!VIT.use?heldItem():null;try{useVMTick(dt,held);}catch(e){if(!window._uvErr){window._uvErr=1;console.error(e);}}tillStep();spearThrust=Math.max(0,spearThrust-dt);const k=spearThrust>0?Math.sin((1-spearThrust/.35)*Math.PI):0,bob=Math.sin(performance.now()/400)*.008;
   axeFxTick(dt);axeVM(dt,held);pickVM(dt,held);drillTick(dt,held);if(typeof fpHandsAttach==='function'&&FPH.tpl&&FPH.done.size<2)fpHandsAttach();if(typeof fpArmsTick==='function')fpArmsTick(held);for(const[kind,g]of Object.entries(toolVM)){if(kind==='axe'&&AXE.vm)continue;if(kind==='pickaxe'&&PICK.vm)continue;g.visible=held===kind;if(g.visible){g.rotation.x=.35-k*1.3;g.position.y=-.27+bob;}}
   const on=held==='spear';spearVM.visible=on;if(!on)return;spearVM.position.z=-.5-k*.4;spearVM.position.y=-.26+bob;}
-/* ---------- first landfall: a leaf drifts down in front of you. You lost your clothes in the crash, so it becomes your outfit ---------- */
-let leafEv=null;
-function quest(html){const q=$('quest');q.innerHTML=html||'';q.classList.toggle('on',!!html);}
+/* a leaf (the bunch you hold, 12s2) */
 function leafMesh(){const sh=new THREE.Shape();sh.moveTo(0,0);sh.bezierCurveTo(.2,.08,.26,.32,0,.62);sh.bezierCurveTo(-.26,.32,-.2,.08,0,0);
   const g=new THREE.Group(),m=new THREE.Mesh(new THREE.ShapeGeometry(sh,12),new THREE.MeshStandardMaterial({color:0x3f9a3a,side:THREE.DoubleSide,roughness:.6}));m.position.y=-.31;g.add(m);
   const rib=new THREE.Mesh(new THREE.BoxGeometry(.012,.66,.006),new THREE.MeshStandardMaterial({color:0x9fd88a}));rib.position.set(0,-.02,.003);g.add(rib);g.scale.setScalar(1.15);return g;}
-function startLeaf(){if(leafEv||profile.leafDone)return;const m=leafMesh();scene.add(m);const at=fp.p.clone().applyAxisAngle(new V3().crossVectors(fp.p,fp.f).normalize(),1.7/R).normalize();
-  leafEv={m,at,y:6,t:0,landed:false};quest('Something is falling from the sky…');}
-function leafUpdate(dt){if(!leafEv)return;const L=leafEv,gh=Math.max(groundH(L.at),-.3);L.t+=dt;
-  if(!L.landed){L.y=Math.max(gh+.03,L.y-dt*1.45);if(L.y<=gh+.03){L.landed=true;quest('Pick up your clothes · <kbd class="rc" aria-label="Right click"></kbd>');}}
-  const[e1,e2]=basisAt(L.at),sw=L.landed?0:1,pos=L.at.clone().multiplyScalar(R+L.y).addScaledVector(e1,Math.sin(L.t*1.9)*.6*sw).addScaledVector(e2,Math.cos(L.t*1.3)*.3*sw);
-  L.m.position.copy(pos);const q=new THREE.Quaternion().setFromUnitVectors(new V3(0,0,1),L.at);L.m.quaternion.copy(q);
-  if(!L.landed)L.m.rotateX(-1.2+Math.sin(L.t*2.6)*.7),L.m.rotateY(Math.sin(L.t*1.9)*.9);}
-function pickLeaf(){const L=leafEv;if(!L||!L.landed)return false;if(camera.position.distanceTo(L.m.position)>3.2)return false;
-  sfx('leaf');scene.remove(L.m);leafEv=null;profile.leafDone=1;profile.outfit='leaf';saveProfile();toast('You picked up the leaf · it will have to do',true);quest('Press <kbd>I</kbd> to see your character');return true;}
 /* your character, shown in the inventory */
 let charR=null,charScene=null,charCam=null,charFig=null;
 function makeFigure(){const skin=new THREE.MeshStandardMaterial({color:0xe2a978,roughness:.7}),hair=new THREE.MeshStandardMaterial({color:0x4a2e1c,roughness:.8}),dark=new THREE.MeshStandardMaterial({color:0x1d1a1a});
@@ -449,7 +441,7 @@ function buildChar(){charScene=new THREE.Scene();charScene.add(new THREE.Ambient
   charCam=new THREE.PerspectiveCamera(32,200/280,.1,30);charCam.position.set(0,1.0,3.5);charCam.lookAt(0,.97,0);
   const f=makeFigure();charScene.add(f);charFig=f;}
 function charLoop(){const inMenu=!$('charSet').hidden&&(!$('menuWrap').hidden||!$('pins').hidden);if(($('inv').hidden&&$('custom').hidden&&!inMenu)||!charR)return;if(TOON.tpl){if(!TOON.inv){TOON.inv=newToon();charScene.add(TOON.inv.root);}charFig.visible=false;const dp=charDjStep();if(dp){TOON.inv.root.rotation.y=dp.yaw;TOON.inv.root.position.y=dp.y;toonAnim(TOON.inv,dp.dt,dp.st);}else{TOON.inv.root.position.y=0;TOON.inv.root.rotation.y=Math.sin(performance.now()/1400)*.7;toonAnim(TOON.inv,1/60,{speed:0,air:false,vy:0,swim:false});}
-    {const k=CDJ.cam;charCam.position.set(0,.82+.5*k,3.7+2.1*k);charCam.lookAt(0,.74+.5*k,0);}   /* Little (about 1.45 m with a hat) in the middle of the frame */charR.render(charScene,charCam);requestAnimationFrame(charLoop);return;}const has=profile.outfit==='leaf';charFig.visible=has;charFig.rotation.y=Math.sin(performance.now()/1400)*.9;charR.render(charScene,charCam);requestAnimationFrame(charLoop);}
+    {const k=CDJ.cam;charCam.position.set(0,.82+.5*k,3.7+2.1*k);charCam.lookAt(0,.74+.5*k,0);}   /* Little (about 1.45 m with a hat) in the middle of the frame */charR.render(charScene,charCam);requestAnimationFrame(charLoop);return;}charFig.visible=true;charFig.rotation.y=Math.sin(performance.now()/1400)*.9;charR.render(charScene,charCam);requestAnimationFrame(charLoop);}
 /* the double jump preview: picking a double jump in Customize plays it on the preview a few times (jump, then the double jump
    in the air with the chosen move, landing), side on so the move reads; heights are the game's, scaled down to fit the frame */
 var CDJ={t:-1,n:0,last:0,cam:0};
@@ -462,4 +454,4 @@ function charDjStep(){const now=performance.now(),rdt=Math.min(.05,(now-CDJ.last
   const dj=TOON.cfg.dj||'flip';return{dt:rdt,yaw:dj==='flip'?Math.PI/2*.85:dj==='spin'?.4:.12,y:Math.max(0,y)*.5,st:{speed:0,air,vy,swim:false,flip}};}
 function showChar(){
   if(!charR){try{charR=new THREE.WebGLRenderer({canvas:$('charCv'),antialias:true,alpha:true});charR.setPixelRatio(Math.min(devicePixelRatio,2));charR.setSize(300,420,false);buildChar();}catch(e){return;}}
-  if($('quest').textContent.includes('see your character'))quest('');requestAnimationFrame(charLoop);}
+  requestAnimationFrame(charLoop);}

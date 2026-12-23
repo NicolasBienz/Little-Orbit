@@ -45,7 +45,7 @@ body.inrocket #hpB,body.flying #hpB,body.scoping #hpB,body.title #hpB,body.intro
 #skHud:hover,#skHud:focus-visible{transform:translateX(-50%) scale(1.12)}#skHud em{display:none}
 body.inrocket #skHud,body.flying #skHud,body.scoping #skHud{display:none}
 #needs{left:12px;bottom:12px;gap:4px}#needs svg{width:24px;height:24px;margin-right:-8px}#needs .b{width:66px;height:11px;border-width:2px}#needs .b span{display:none}#needs .b i:after{top:1px;height:2px}
-#quests{position:fixed;right:14px;top:170px;width:214px;z-index:3;display:none;pointer-events:none;font-family:Fredoka,system-ui,sans-serif;color:#fff}
+#quests{position:fixed;right:14px;top:194px;width:214px;z-index:3;display:none;pointer-events:none;font-family:Fredoka,system-ui,sans-serif;color:#fff}
 body.fp #quests:not([hidden]){display:block}
 body.invopen #quests,body.inrocket #quests,body.flying #quests,body.scoping #quests,body.title #quests,body.intro #quests,body.alscene #quests{display:none!important}
 #quests ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -61,7 +61,7 @@ body.invopen #quests,body.inrocket #quests,body.flying #quests,body.scoping #que
 #craftCan{flex:none;height:34px;padding:0 10px;border-radius:9px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#d6dcea;font:600 12.500px system-ui;cursor:pointer}#craftCan[aria-pressed=true]{background:#7bd85f;border-color:#7bd85f;color:#10200a}.cNone{grid-column:1/-1;color:var(--mut);font-size:14px;margin:6px 2px}
 @media (max-width:760px),(max-height:460px){#quests{transform:scale(.8);transform-origin:right top}#hpB{left:10px;top:10px}#buffs{top:46px}}
 /* a smaller map leaves your character room to be seen under the buffs */
-#invMap{width:66%;margin:0 auto}.ivYou{min-height:0}#charHome{min-height:110px}
+#invMap{width:66%;margin:0 auto}#invWorld{margin:0 0 6px;text-align:center;font:600 19px/1.15 Fredoka,system-ui,sans-serif;color:#fff;text-shadow:0 2px 0 #0b1220,0 0 6px #0b1220;overflow-wrap:anywhere}#invWorld:has(+#invMap[hidden]),body.craftonly #invWorld{display:none}.ivYou{min-height:0}#charHome{min-height:110px}
 
 /* the Tab menu's quests (12q8) */
 #qBox ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}#qBox li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid rgba(127,246,255,.22);background:rgba(255,255,255,.04)}#qBox li>div{flex:1;min-width:0}#qBox li.off>div{opacity:.5}

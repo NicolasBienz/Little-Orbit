@@ -56,6 +56,10 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 
 - 00 renderer, sky · 01 textures · 02 models + item catalog `ITEM_BY` `{id,name,cat,th,price,make(rec)}`, `MODEL`
 - 03 planet, lots, water; clouds (`cloudGeo`: smooth union of blobs with a flat base as a distance field, an icosphere pushed out to it; toon `cloudMat` + ink `cloudInk`, 3 shapes instanced in `CLOUD_IM`; they cast shadows, don't receive) · 04 world state, saves, `RAD`/`radRec`/`freeOk` (lot collision), fine floor grid (`SUB`)
+- Lakes and rivers (03; the user's rules: smooth, and the smaller the shallower): `waterDist` (JS) and `waterD` (shader `WG`) are the same formula, change both. Joins are smooth minimums (`wJoin`), rivers curves through
+  their points (`riverPts`/`riverLine`; never read `rv` for where a river is), and it leaves in `WPR`/`wPr` how deep it gets there (lake .85·r-.35 m, river .55+.7·half width), which `bedDepth`/`wDepth` read right after, for
+  the same spot. `waterFit`: rounder joins only where nothing the player built would get wet. `shoreMesh` (from rebuild) cuts the ground finer along the shores. Banks and beds are marked alpha .98 (no AO, like grass). Over 1.3 m of water he swims, less he
+  wades; fish need .7 m. Bolon's pond (`uCof`) keeps the old formula, Atlantis its own sea. Saved `water` is unchanged (v 6)
 - 05 builder camera, tools, object popups, floating 📦/₵ icons, the wall tool's comic pillar on the corner (`comicPillar`, `markerTick`) · 06 input, HUD, key bindings (I, J, P, Esc...)
 - 06b key bindings (Esc menu → Controls, `kbRender`): a capture listener rewrites each key event's `code` (`kbRemap`: a bound key reports its action's
   default code, a moved default reports 'Unbound'), so the rest of the game keeps checking default codes. `KB_ACTIONS`, `SET.keys` (only changes), `KB_SAME` (E and C shared by walking and the editor).
@@ -152,7 +156,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - Cartoon wood furniture: `blender/table` (wood_tex.py paints the grain), `blender/chair`, `blender/bed` (both use
   `blender/woodkit.py`), loaded by `woodModel(name, g, {mesh: colour|material})` in 02 (shared grain texture, tint, ink shell).
   The Log cabin wall ('log' style) is built from cartoon logs (`blender/logs_cartoon`, `LOGC` in 12b, with an ink shell);
-  the Log wall, log floors, stairs and bridges keep the realistic logs (`LOGM`). Chairs can be sat on (`sofaSeatAt`, `CHAIR_SIT_Y`). Selected things' popup/buttons close when the camera moves (`popCamCheck`)
+  log floors, stairs and bridges (the Log wall is gone; old ones became Log cabin) keep the realistic logs (`LOGM`). Chairs can be sat on (`sofaSeatAt`, `CHAIR_SIT_Y`). Selected things' popup/buttons close when the camera moves (`popCamCheck`)
 - 12u hoverboard (ride with E, `BOARD`; Space jumps once `boardJump`/`BOARD.jy`; quiet hover hum `boardHum`/`boardHumTick`; hzItems never hides the ridden board;
   crafted, not bought: `craftOnly`, recipe needs chips 3 + iron 4 and skill 'hb' (tree 'hover' with `between:['g1','c1']`, node `prevAny`: open from Magic or Cartoon)) · 12v farm auto-sell, stack sizes (`stackTxt`, `stackCls`, 1T max)
 - 12v2 crops (its header explains the data): plants from `blender/crops/make_crops.py` (kit `plantkit.py`, numpy; `sh blender/crops/build.sh [name,...]` → `models/crop_*.glb`: 4 stages × 2 variants × 3 details, `f…` = the harvested part),
@@ -164,6 +168,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 12v4 cooking (its header explains the data): `PLATES` (7 dishes: ingredients, Management skill k1..k5, needs filled, buff), `FOOD_ING`/`FOOD_SRC` ingredients and where they come from, `foodYield` (wheat, corn, eggs with a harvest), eating
   (`plateAt`), held with both hands (`PTP` third person, `plateVM` first). Models `models/food/*.glb` (`blender/food/make_plates.py`, `make_ingredients.py`, then `tools/pack_plain.mjs`) are kind 'food' in the loader, fetched when first wanted (`foodGet`). Shops that sell ingredients: 13p.
   The crafting panel's sections (`CRAFT_SEC`: recipe id → tools/armour/crafting/healing/food) and the numbers under a thing (`CRAFT_STAT`: id → list of short texts from the game's own values). The user's rule: stats only, no descriptions. Recipes a skill still has to teach are shown greyed (`craftLocked`)
+- 12v5 food going off, the fridge, electricity (its header explains the data). The user's rules: food lasts 24 real hours, in a fridge with electricity it doesn't age, a fridge has 12 slots. `freshSync` keeps the clocks (`profile.fresh`) by comparing them with the real counts, so code that gives or
+  takes food needs nothing; dry goods `FOOD_DRY` keep; what goes off is `fspoiled` (compost for a growing crop). A fridge's food is in `profile.fridges[rec.fid]`, not in the item, so undo, moving or removing can't copy or lose it (`frTick` gives it back to the bag).
+  Electricity is for the whole planet: `PWR_GIVE` (hmill 1, fwind 4, fcoalgen 6), `PWR_USE`, `powerAt(rec)` → {on, have, need}; a new electric thing: one entry in `PWR_USE`. Models `m_fridge`, `m_mill` from blender/fridge/make_fridge.py
 - 12w lot things on the 3×3 small squares: `rec.gx/gy` (tile units; none = tile middle), `footRect` (squares covered,
   from the model's measured size), `snapOrigin`, `lotFits` (lot edge, walls, other things), `itemKeyFor` (always use it
   for lot item keys), `paintSpot` (paintings slide along walls), `gridMigrateNow` (old saves, once models are loaded)
@@ -176,7 +183,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   WASD walk camera-relative (`lotCamWalk`; never click to walk, the user's rule), left click uses what's under the pointer (`aimCenter`); walls cut on the near side (`viewMode` 'up' + `wallCutStep`), upper storeys/ceilings hide. Stepping on or off a lot counts
   after `LOT_WAIT` 3 s (the user's rule) and the heading is kept across the switch, or S walked you back and forth over the edge. On/off: button `#lotB`, L, Settings (`SET.lotcam`). `lotCamLeave` restores everything and relocks.
   For future enemies: `playerIgnored()` is true after `ZEN_IGNORE_DELAY` (5) seconds of meditating, false once the menu closes
-- 12y water shot: right click while walking (hold = keep firing; on the rocket it still opens storage). The hand is the user's `point` glove (`PSG`, 13j) as a
+- 12y water shot: left click with an empty hotbar slot (hold = keep firing; on the rocket it opens storage; on Bolon's ground 13n9b breaks off a snack). The hand is the user's `point` glove (`PSG`, 13j) as a
   finger gun: first person `wgVM`/`wgPose` (cel shaded `gunGlove`, rubber-hose arm, the thumb drops like a hammer via `uTh`, kick about the wrist, `WGUN_AT`);
   third person and other players `littleGun(T,st)` from littleHeld with `st.gun` {k raised, kick, pitch} (his own right glove hidden by `uGun`), the drops leave
   from the fingertip (`wgTipTP`). Each shot kicks; cel-shaded water blobs (`waterBlob`) arc to the crosshair and splash (`wgSplash`). Held tools hide while it's out.
@@ -477,6 +484,17 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
   At boot (14) Play takes you to your own planet: Provisional Home, or New Home once `profile.homeBoom` (the user wants Play to go to the player's planet, not the last world).
   Worlds with no water (the market planet) give the title rocket a spot a quarter round from the parked rocket (`startIntro`).
+
+## Controls and rules added later (each file's header explains it)
+
+- Controls (the user's rules, 06c): right click = Interact, sent as the key event 'Use' (`fpInteract('key')`); wherever these notes say E for using something it's that. E opens the crafting menu alone (`openCraft`, body class `craftonly`), I the whole inventory.
+  In texts write `<kbd class="rc" aria-label="Right click"></kbd>` (a drawn mouse), never "E" or "press".
+- 05b costs: Log cabin wall 10 wood a piece, a lot 10 stone a square; given back when removed. 13p landing: you arrive inside the rocket while the world is built ("Checking if O2 levels are safe"), never a white screen.
+- 12z6 splash (size by drop height). In lots' raised view the map stays still and the arrow turns (`mapUp`, 08); the wheel zooms the inventory's map. `FARW`/`farWalls` (04) = the view with the two far sides of a building up.
+- 12q7 `foodFill(id,v)`: everything eaten goes through it. The same food 5 times in a row fills 25% less, up to 5 levels, multiplied (the user's rule); other food ends it.
+- 13z2 leaving Provisional Home: until you've been to New Home (`homeLeft`) `worldRow` lets you fly nowhere else and the rocket's screens show one big button (`leaveState/leaveGo`), which opens the planet scanner `#scanScr` (`SCN`).
+  It shows the real planet (`makeNewHome` → `createNewHome({state})`), revealed line by line over a hologram. `WORLD_SKILL` = the badge of the skill on a world's card (the store has the community one, your own planets none).
+  Cards carry stats only: the user writes the descriptions (`WORLD_DESC`, 14).
 
 ## Music
 

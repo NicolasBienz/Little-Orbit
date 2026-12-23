@@ -86,7 +86,7 @@ function sofaDragEnd(d){const rec=state.items[d.key];if(!rec)return;
   if(!d.moved)return;const keep={...rec};rec.len=d.len0;rec.off=d.off0;begin();changed();rec.len=keep.len;rec.off=keep.off;state.credits-=cost;commit();
   toast(cost>0?`Sofa lengthened · ₵${fmt(cost)}`:cost<0?`Sofa shortened · +₵${fmt(-cost)} back`:'Sofa resized',true);}
 /* what a sofa's extra length was worth, given back when it's sold or put away (it comes back out at 2 m) */
-const sofaExtra=rec=>rec&&rec.type==='sofa2'?Math.max(0,Math.round(((rec.len||2)-2)*SOFA.SC*SOFA.PER_M)):0;
+const sofaExtra=rec=>rec&&rec.type==='bed'?bedExtra(rec):rec&&rec.type==='sofa2'?Math.max(0,Math.round(((rec.len||2)-2)*SOFA.SC*SOFA.PER_M)):0;
 /* ---------- sitting on a sofa: look at a seat and press E. Your character faces out from the sofa and sits on that
    cushion, thighs forward and feet on the floor; the view drops to seated eye height. E again, or walking, stands you up
    in front of the seat ---------- */
