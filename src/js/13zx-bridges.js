@@ -176,7 +176,7 @@ const WB=[
  st('red','Lacquer','red',D(['a','Boards','W','dwal'],['b','Lacquer','ENA,P,W','enred'],['h','Fittings','MET,MEX','bronze'])),
  st('garden','Garden','garden',D(['a','Boards','W,P','honey'],['b','Paint','P,ENA','white'],['h','Nails','MET','steel'])),
  st('cover','Covered','cover',[['a','Frame','W,P','teak'],['b','Walls','P,W','brick'],['c','Trim','P,W','white'],['d','Shingles','W,P','grey']]),
- st('iron','Cast iron','iron',D(['a','Boards','W','walnut'],['b','Iron','MEX,ENA','cast'],['h','Finials','MET','brass'])),
+ st('iron','Cast iron','iron',D(['a','Boards','W','walnut'],['b','Iron','MEX,ENA','cast'],['h','Finials','MET','brass']),{lamp:[0xffc070,3.2,9,1.7,0]}),
  st('truss','Steel bow','truss',[['a','Boards','W,P','oak'],['b','Steel','ENA,MET,MEX','entea'],['c','Rivets','ENA,MET,MEX','steel'],SM]),
  st('glass','Glass','glass',[['h','Metal','MET,MEX','steel'],['g','Glass',{clear:'Clear',frost:'Frosted',smoke:'Smoked',bronze:'Bronze'},'clear'],RR]),
  st('brick','Brick','brick',[['a','Bricks','MAS','brred'],['b','Stone','STO,GRA','stlim'],['h','Railing','MET,MEX,ENA','iron'],RR]),
