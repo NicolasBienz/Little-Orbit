@@ -524,7 +524,7 @@ normalises the peak and writes the mp3s. Add a sound to the catalogue when you a
 
 - The shadow map is drawn once a frame (`renderer.shadowMap.autoUpdate=false`, `needsUpdate` set in `lightTick`); with autoUpdate on, every other
   `renderer.render` of a scene with lights (minimap, previews) redrew it.
-- The minimap (`renderMap`, 08) renders into `MAPRT.rt` every 4th frame and is pasted in between; `mapCam.far` 80, not through the planet.
+- Never draw the world straight to the screen (three.js then builds every material a second time, tone mapping in it: that was the inventory lag): the inventory map (`invMapFrame`, `INVRT`) and the minimap draw into their own picture every 4th frame and paste it. `renderMap`, 08: `MAPRT.rt`; `mapCam.far` 80, not through the planet.
 - `planet.raycast` is an exact sphere test (03): the CPU mesh is a plain sphere, and testing its ~200k triangles cost milliseconds per aim ray.
 - Exposure read-back is asynchronous (PBO + fence in `litMeasure`); a plain readPixels stalled the CPU on the GPU every 15 frames.
 - The planet shader holds 24 lots (`uLotC/X/H`: `lotPress` pushes the ground down under each, `aboveLot` hides it). Lots are flat and sit
