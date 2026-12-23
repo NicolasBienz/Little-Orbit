@@ -222,7 +222,7 @@ function walletStart(){let n=0;try{const a=localAll();for(const[k,w]of Object.en
 let walletT=null;
 function walletGet(){if(profile.credits==null){profile.credits=walletStart();saveProfile();}return profile.credits;}
 function walletSet(v){profile.credits=Math.max(0,Math.round(+v||0));clearTimeout(walletT);walletT=setTimeout(saveProfile,400);}
-function bindWallet(st){if(!st)return st;noLogWall(st);const d=Object.getOwnPropertyDescriptor(st,'credits');if(d&&d.get)return st;if(profile.credits==null)walletGet();/* count this world's coins before they move into the wallet */delete st.credits;delete st.devReal;
+function bindWallet(st){if(!st)return st;st.slowV=1;/* anything in use has been through fixUp or was just made: its plants already grow at the slow pace (cropSlow) */noLogWall(st);const d=Object.getOwnPropertyDescriptor(st,'credits');if(d&&d.get)return st;if(profile.credits==null)walletGet();/* count this world's coins before they move into the wallet */delete st.credits;delete st.devReal;
   Object.defineProperty(st,'credits',{get:walletGet,set:walletSet,enumerable:false,configurable:true});return st;}
 const snapState=()=>JSON.stringify(Object.assign({},state,{credits:state.credits}));
 /* a thing out in the open that faces nowhere (its f is no direction, or straight up or down) was drawn flat and tipped over: give it one */
