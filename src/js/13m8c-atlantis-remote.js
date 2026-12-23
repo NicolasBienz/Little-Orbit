@@ -8,7 +8,7 @@
    · Air: SEAC.wells, basins with a column of big bubbles, set out so that you can go everywhere in the city from one to the next on one breath (tools/headless/dvwells.js measures it); and the
      tent (ogTent). Inside one OX.free is kept up. All of it is made during the flight there (seaWork) and lives in ATL.g; nothing of it is saved
    · The row of what he's wearing in the inventory: ogRow */
-var SEAC={on:false,AT:[-5.2,9.4,.52],g:null,P:null,F:null,W:[],wells:[],k:0,sh:null,sec:null,sel:null,job:null,done:false,cut:[],sh3:[],gone:{},tent:null,fly:[],an:0,av:0,nod:0,nv:0,press:{},t:0,say:0};
+var SEAC={on:false,AT:[-3.3,9.6,2.66],g:null,P:null,F:null,W:[],wells:[],k:0,sh:null,sec:null,sel:null,job:null,done:false,cut:[],sh3:[],gone:{},tent:null,fly:[],an:0,av:0,nod:0,nv:0,press:{},t:0,say:0};
 const SEA_AGAIN=240,SEA_KASE=['m_K','s_K','g_K','Screen','Lamp','Ant','Pad','Go','Knob','Wheel','B0','B1','B2','B3','B4','B5','B6','B7'],SEA_K0=new THREE.Vector3(0,1.125,-.115),SEA_AX=new THREE.Vector3(0,.2377,.9713),SEA_UP=new THREE.Vector3(0,.9713,-.2377);
 const SEA_SECS=[['swim','Swim','#5fd0f5','<path d="M4 18c3 0 3-2.500 6-2.500S13 18 16 18s3-2.500 6-2.500V21c-3 0-3 2.500-6 2.500S13 21 10 21s-3 2.500-6 2.500Z"/><path d="M5 13.500 13.500 8l4.500 5" fill="none" stroke-width="3.600"/><circle cx="20.500" cy="8" r="3.200"/>'],
   ['air','Breathe','#ffd24a','<path d="M9 9.500C9 7 11 6 14 6s5 1 5 3.500V21a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3Z"/><path d="M11.500 3.500h5M14 3.500V6M9 13h10"/>'],
@@ -197,3 +197,8 @@ function ogRow(force){const inv=$('inv');if(inv.hidden||document.body.classList.
 {const t0=diaryTools;diaryTools=function(){return t0().map(e=>OGD[e.id]?{...e,hint:'Make it at the remote on Atlantis\' island.'}:e);};
  const p0=diaryPic;diaryPic=function(s,e){if(s!=='t'||!OGD[e.id])return p0(s,e);const k='t:'+e.id;if(DY.pics[k])return Object.assign({k},DY.pics[k]);diaryQueue(k,()=>new Promise(r=>{const im=new Image();im.onload=()=>r(diaryCanvas(x=>x.drawImage(im,12,12,232,232)));im.onerror=()=>r(null);im.src=imgUri('ic_'+e.id);}));return{k,url:DIARY_BLANK,dark:DIARY_BLANK,pending:1};};}
 ACH.push({id:'dvall',name:'Fully equipped',desc:'Make every piece of water gear',icon:ogPic('dvbrass')},{id:'dvphoto',name:'Say plankton!',desc:'Photograph every kind of creature in Atlantis',icon:ogPic('dvcamera')});for(const a of ACH.slice(-2))ACH_BY[a.id]=a;
+/* ---- the pocket air in first person ---- in his fist like a potion, but the mouthpiece comes to his mouth: it isn't tipped back */
+{const s0=uvSetup;uvSetup=function(){const r=s0();if(r&&!UVM.it.dvbottle){const o=UVM.it.dvbottle=new THREE.Group(),fill=()=>{const P=ogGet('bottle');if(!P||o.children.length)return;const m=ogMake(P,.0030);m.position.y=.045;m.traverse(q=>{q.frustumCulled=false;q.userData.fpHand=true;});o.add(m);};o.visible=false;o.scale.setScalar(.95);UVM.R.add(o);if(ogGet('bottle',fill))fill();}return r;};
+ const t0=useVMTick;useVMTick=function(dt,held){t0(dt,held);const X=VIT.use;if(!X||X.k!=='dvbottle'||!UVM.g||!UVM.g.visible)return;const t=X.t,e=seaSm(0,.28,t)*(1-seaSm(X.dur-.26,X.dur,t)),b=.012*Math.sin(t*17)*seaSm(.3,.45,t)*(1-seaSm(X.dur-.4,X.dur-.2,t)),R0=UVM.R;R0.position.lerp(_seA.set(.045,-.150,-.245+b),e);R0.quaternion.slerp(_uvE(.30,2.50,.05),e);R0.updateMatrix();uvArm(0,R0,new THREE.Vector3(.36,-.46,-.12));};}
+/* the turning picture in the panel isn't under water, whatever the world's light says (it stands at the middle of the planet) */
+{const i0=ivpFrame;ivpFrame=function(){const l=SEA.l[0];SEA.l[0]=0;try{i0();}finally{SEA.l[0]=l;}};}

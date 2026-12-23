@@ -34,7 +34,8 @@ class shoe(at):
         for t in D['T']:
             if all(PT[i]==s.i+1 for i in t) and all(keep(s.inv@V[i]) for i in t):T.append(t);ids.update(t)
         ids=sorted(ids);mp={j:k for k,j in enumerate(ids)};N3=s.inv.to_3x3()
-        nn={j:(N3@Vector(D['V'][j][5:8])).normalized() for j in ids};return mesh([s.inv@V[j]+nn[j]*off for j in ids],[[mp[i] for i in t] for t in T],col,grp,sharp,(thin(k),),recalc=False)
+        nn={j:(N3@Vector(D['V'][j][5:8])).normalized() for j in ids};fl=-1 if s.inv.determinant()<0 else 1   # the mirrored shoe: mesh() turns every face round, these are already right
+        return mesh([s.inv@V[j]+nn[j]*off for j in ids],[[mp[i] for i in t][::fl] for t in T],col,grp,sharp,(thin(k),),recalc=False)
 def scallop(r,c1,c2,grp,n=9,seg=36):
     """a scallop shell lying on y=0, hinge at -z, ribs fanning out to +z"""
     rows=[];R=7
