@@ -58,11 +58,11 @@ function pfrSetup(){if(PFR.r)return true;const cv=document.createElement('canvas
   const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
   PFR.shadow=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false});return true;}
 function pfrBlob(x,z,r){const m=new THREE.Mesh(new THREE.CircleGeometry(r,24),PFR.shadow);m.rotation.x=-Math.PI/2;m.position.set(x,.005,z);m.scale.y=.55;return m;}
-function pfrSet(P){if(!pfrSetup())return;const key=JSON.stringify([P.look,P.rk,P.kind,!!TOON.tpl]);PFR.tool=P.tool||null;if(key===PFR.key)return;PFR.key=key;
+function pfrSet(P){if(!pfrSetup())return;const key=JSON.stringify([P.look,P.rk,P.kind,P.rkl,!!TOON.tpl]);PFR.tool=P.tool||null;if(key===PFR.key)return;PFR.key=key;
   for(const c of[...PFR.g.children])PFR.g.remove(c);PFR.toon=null;PFR.rk=null;PFR.rkFit=false;
   if(TOON.tpl){const C0=TOON.cfg;TOON.cfg={...C0,...P.look};try{PFR.toon=newToon();}catch(e){PFR.toon=null;}TOON.cfg=C0;
     if(PFR.toon){PFR.toon.root.position.set(-.75,0,.25);PFR.g.add(PFR.toon.root,pfrBlob(-.75,.25,.42));}}
-  try{const rk=myRocket(P.rk,P.kind);const w=new THREE.Group();w.add(rk);w.position.set(.95,0,-.35);PFR.g.add(w,pfrBlob(.95,-.35,.72));PFR.rk=w;}catch(e){console.warn('profile rocket',e);}}
+  try{const rk=myRocket({...P.rk,kl:P.rkl||0},P.kind);const w=new THREE.Group();w.add(rk);w.position.set(.95,0,-.35);PFR.g.add(w,pfrBlob(.95,-.35,.72));PFR.rk=w;}catch(e){console.warn('profile rocket',e);}}
 /* the rocket model loads in its own time: once it has, stand it on the floor at about twice his height */
 function pfrFitRocket(){if(PFR.rkFit||!PFR.rk)return;const b=new THREE.Box3().setFromObject(PFR.rk.children[0]);if(b.isEmpty())return;const h=b.max.y-b.min.y;if(!(h>.2))return;
   const k=2.15/h,R0=PFR.rk.children[0];R0.scale.multiplyScalar(k);R0.position.y-=b.min.y*k;PFR.rkFit=true;}
