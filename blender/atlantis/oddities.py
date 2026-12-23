@@ -84,3 +84,71 @@ def seahorse():
     def DF(s_, t): b = Bc(s_); an = np.radians(16 - 44 * s_); return b + np.array([0, 0, .010]) + (lf(s_) * t)[..., None] * V(0 * s_, np.sin(an), -np.cos(an))
     def ff(e): n = fbm(e.P, 26, 3, seed=6); c = mix(hx('#ffd87a'), hx('#fff4d0'), np.clip(e.t + .5 * n, 0, 1)); c = mix(c, OR, e.ray * .55); b_ = g(e.t, .74, .07); return mix(c, RD, b_ * .7), .35, .72 * (1 - .4 * b_)
     s.fin(DF, 18, (170, 90), 2, 0, 6, ff, name='dorsal', edge=.06, ripple=.004); s.fin(fan([(.0345, .262, .026), (.0355, .306, .020)], nz(np.array([.62, .06, -.80])), nz(np.array([.1, 1, .1])), [[0, -48], [.5, 0], [1, 48]], [[0, .034], [.5, .050], [1, .036]]), 13, (70, 90), 3, 0, 5, ff, mirror=True, name='ear', edge=.06, ripple=.002); return s
+
+def both(P, uv=None):
+    """the same on the other side as copies of their own (they need ids of their own): points (n, r, c, 3) → (2n, ...), uv likewise"""
+    P = np.asarray(P, float); P = P[None] if P.ndim == 3 else P; Q = np.concatenate([P, P[..., ::-1, :] * [-1, 1, 1]])
+    if uv is None: return Q
+    uv = np.broadcast_to(np.asarray(uv, float), P.shape[:3] + (2,)); return Q, np.concatenate([uv, uv[..., ::-1, :]])
+def pipe(C, R, up, cols=9, sq=None):
+    """a limb along points C (m, 3), radii R (m, 2): across `up` and along it → (m, cols, 3), skin out"""
+    C, R = np.asarray(C, float), np.asarray(R, float); T = nz(np.gradient(C, axis=0)); up = np.broadcast_to(np.asarray(up, float), C.shape); X = nz(np.cross(up, T)); Y = np.cross(T, X); a = np.linspace(0, 2 * PI, cols); c, s_ = np.cos(a), np.sin(a)
+    if sq: c, s_ = np.sign(c) * np.abs(c) ** sq, np.sign(s_) * np.abs(s_) ** sq
+    return (C[:, None] + X[:, None] * (c * R[:, :1])[..., None] + Y[:, None] * (s_ * R[:, 1:])[..., None])[:, ::-1]
+
+@creature
+def crab():
+    s = Sea('crab', 1280, 1.); s.shots = [[0, 22, 1.75, (0, .10, .06), 38], [35, 24, 1.75, (0, .10, .06), 38], [20, 14, .80, (0, .15, .16), 38], [0, 6, .62, (0, .15, .16), 38], [150, 34, 1.7, (0, .10, .0), 38], [0, 78, 1.8, (0, .10, .06), 38], [70, 16, 1.7, (0, .10, .06), 38], [0, -50, 1.7, (0, .10, .06), 38]]
+    RD, DR, OR, CR, YL = hx('#c8341a'), hx('#741410'), hx('#f07a2a'), hx('#fbe6c4'), hx('#ffb45a')
+    # its outline seen from above, front to back, with five saw teeth on each front edge
+    O = np.array([[0, .186], [.030, .196], [.052, .190], [.070, .172], [.094, .176], [.116, .192], [.160, .180], [.212, .144], [.256, .096], [.286, .040], [.288, -.010], [.262, -.066], [.214, -.118], [.150, -.156], [.078, -.178], [0, -.184]]); oc = cub(O); q = oc(np.linspace(0, 1, 2400)); al = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(q, axis=0).T))]); al /= al[-1]; at_ = lambda v: np.stack([np.interp(v, al, q[:, 0]), np.interp(v, al, q[:, 1])], -1)
+    TH = [(.255, .016), (.315, .018), (.375, .020), (.435, .023), (.500, .040)]
+    def edge(v): b = at_(v); d = at_(np.minimum(v + 2e-3, 1)) - at_(np.maximum(v - 2e-3, 0)); n = nz(np.stack([d[..., 1] * -1, d[..., 0]], -1)); n = np.where((n * b).sum(-1, keepdims=True) < 0, -n, n); h = 0 * v; [np.maximum(h, H * np.clip(1 - np.abs(v - c) / .028, 0, 1) ** 1.2, out=h) for c, H in TH]; return b + n * h[..., None] + np.stack([0 * h, h * .55], -1), h
+    def bf(e): b, h = edge(e.v); r = np.where(e.u < .54, (e.u / .54) ** .92, (1 - (e.u - .54) / .46) ** .80); tp = e.u < .54; y = np.where(tp, .146 + .074 * np.clip(1 - r ** 2.7, 0, 1) ** .72, .146 - .096 * np.clip(1 - r ** 3.4, 0, 1) ** .62) - .020 * r ** 6 * 0 + h * .3 * r ** 8; e.r, e.top = r, tp; P = V(b[..., 0] * r, y + .012 * (b[..., 1] * r) * tp, b[..., 1] * r); P[..., 0] = np.where((e.v <= 0) | (e.v >= 1), 0, P[..., 0]); return P
+    G1 = [([(.115, .026), (.078, .034), (.044, .046), (.012, .040)], .0050), ([(.060, .052), (.020, .046), (-.028, .036), (-.070, .058), (-.108, .072)], .0052), ([(.036, .046), (.058, .100), (.098, .172), (.110, .215)], .0050), ([(-.028, .036), (-.048, .095), (-.036, .160), (-.002, .225)], .0044), ([(-.070, .058), (-.118, .112), (-.112, .172)], .0040)]
+    G2 = [([(.105 - .055 * i, .062 + .006 * i), (.098 - .058 * i, .130), (.080 - .062 * i, .215)], .0038) for i in range(4)] + [([(.150, .058), (.060, .056), (-.060, .050), (-.150, .034)], .0034)] + [([(-.030 - .034 * i, .0), (-.030 - .034 * i, .046)], .0026) for i in range(4)]
+    def disp(e):
+        P, x, y, z = e.P, np.abs(e.x), e.y, e.z; n = fbm(P, 9, 3, seed=3); e.n = n; h = .0030 * n; e.gv = 0 * z
+        for L_, k in ((G1, e.top), (G2, ~e.top)):
+            for q_, w in L_: d, t, _ = line(z, x, q_); m = np.exp(-(d / w) ** 2) * k * ss(1, .88, t) * ss(0, .05, t); e.gv = np.maximum(e.gv, m); h = h - w * 1.05 * m + w * .55 * np.exp(-((d - w * 2.4) / (w * 1.6)) ** 2) * k
+        f1, _, i = cells(P, 48, 5); e.tb = (1 - ss(.10, .42, f1)) * (i > .45) * e.top * ss(.2, .55, e.r + .25 * ss(.02, .12, z)); h = h + .0042 * e.tb * (1 - e.gv); g1, _, j = cells(P, 130, 6); h = h + .0009 * (1 - ss(.1, .5, g1)) * np.where(e.top, 1, .4); so = np.exp(-(np.hypot(x - .071, (z - .176) * 1.2) / .020) ** 2); e.so = so; h = h - .012 * so * (y > .10); lip = ss(.90, .97, e.r) * (1 - ss(.97, 1., e.r)); h = h + .0024 * lip; mx = (1 - e.top) * ss(.118, .130, z) * (x < .055); h = h + .010 * mx * ss(.055, .045, x) - .006 * np.exp(-(x / .0035) ** 2) * mx - .004 * np.exp(-((x - .030) / .003) ** 2) * mx; e.mx = mx; return h
+    def paint(e):
+        P, x, y, z = e.P, np.abs(e.x), e.y, e.z; n = e.n; n2 = fbm(P, 22, 4, seed=4); c = mix(RD, DR, np.clip(.35 + 1.2 * n + .6 * n2, 0, 1)); c = mix(c, OR, ss(.05, .5, n2 - .4 * n) * .55); w = P + .012 * V(n2, n, n2); f1, _, i = cells(w, 21, 9); c = mix(c, YL, (1 - ss(.16, .30, f1)) * (i > .55) * .75); c = mix(c, CR, e.tb * .50); c = mix(c, DR * .6, e.gv * .55); c = mix(c, YL, ss(.93, 1., e.r) * .55 * e.top); u_ = mix(CR, hx('#e8a878'), np.clip(.35 + 1.1 * n2, 0, 1) * .6); u_ = mix(u_, hx('#9a5a3a'), e.gv * .55); u_ = mix(u_, OR, ss(.80, 1., e.r) * .6); c = mix(c, u_, np.where(e.top, 0, 1.)); c = mix(c, hx('#d86a3a'), e.mx * .45); return mix(c, hx('#2a0a08'), e.so * .8), .34 + .10 * n2, .03
+    p = s.patch(bf, 57, 57, (560, 520), 0, 0, disp, paint, mirror=True, sym=True, name='shell'); p.out = (0, .14, 0)
+    # eyes on stalks
+    st = s.swatch(lambda e: (mix(mix(RD, OR, .5 + .5 * np.sin(e.u * 40)), CR, ss(.6, 1, e.u) * .5), .35, 0.), (40, 30)); s.tube(np.array([[.066, .150, .168], [.074, .196, .190], [.080, .232, .203]]), np.array([.0145, .0110, .0150]), cols=9, rows=6, part=0, use=st, mirror=True, lods=[(1, 1), (5, 2), (5, 4), None], name='stalk')
+    ey = s.swatch(lambda e: (mix(mix(hx('#0a0608'), hx('#2c1414'), .5 + .5 * np.cos(e.u * 90) * np.cos(e.v * 160)), hx('#e8a050'), (1 - ss(.0, .16, 1 - e.u)) * .9), .06, 0.), (50, 80)); a, b_ = np.meshgrid(np.linspace(0, .86 * PI, 9), np.linspace(0, 2 * PI, 13), indexing='ij'); s.mesh(_o2(np.stack([.0810 + .0195 * np.sin(a) * np.cos(b_), .2500 + .0255 * np.cos(a), .2070 + .0215 * np.sin(a) * np.sin(b_)], -1), (.081, .25, .207)), uv=_uv(9, 13), use=ey, part=4, ray=np.linspace(0, 1, 9)[:, None] * np.ones(13), mirror=True, wrap=True, lods=[(1, 1), (2, 2), (4, 3), (8, 6)], name='eyes', pole=1)
+    s.tube(np.array([[[.030, .150, .184], [.052, .178, .232], [.090, .190, .290], [.138, .176, .335]], [[.014, .152, .190], [.018, .170, .212], [.026, .176, .226], [.034, .170, .238]]]), np.array([.0052, .0032, .0022, .0010]), cols=5, rows=9, part=0, use=st, mirror=True, lods=[(1, 1), (4, 2), None, None], name='feelers')
+    # one skin for all the legs: hip, long upper leg, knee, shin, claw
+    J = [0, .10, .44, .56, .84, 1.]
+    def lp(e):
+        n = fbm(V(e.u * 9, np.cos(e.v * 2 * PI) * .6, np.sin(e.v * 2 * PI) * .6), 1.4, 4, seed=6); c = mix(RD, DR, np.clip(.35 + 1.1 * n, 0, 1)); bd = ss(.25, .8, np.sin(e.u * 2 * PI * 7 + 1.2 * n)); c = mix(c, YL, bd * .55); un = ss(.1, .9, -np.sin(e.v * 2 * PI)); c = mix(c, CR, un * .55)
+        for j in J[1:5]: c = mix(c, CR, g(e.u, j, .012) * .75); c = mix(c, DR * .7, g(e.u, j + .016, .006) * .7)
+        c = mix(c, hx('#3a1410'), ss(.90, .99, e.u) * .85); return c, .36 + .1 * n, 0.
+    ls = s.swatch(lp, (360, 60), lambda e: .0010 * fbm(V(e.u * 20, e.v * 6, 0 * e.u), 1.5, 3, seed=7) + .0008 * (1 - ss(.2, .5, cells(V(e.u * 40, e.v * 7, 0 * e.u), 1., 4)[0])))
+    us = np.array([0, .05, .10, .13, .20, .30, .38, .43, .455, .49, .53, .56, .585, .65, .74, .81, .84, .865, .91, .96, 1.]); RW = np.interp(us, [0, .06, .10, .115, .16, .30, .40, .44, .452, .50, .55, .562, .60, .72, .82, .842, .855, .92, 1.], [.020, .021, .023, .0165, .0225, .0270, .0245, .0265, .0165, .0215, .0235, .0150, .0190, .0175, .0165, .0175, .0110, .0085, .0008]); LEGS = []; IDS = []; RY = []
+    for i in range(4):
+        z = .086 - .083 * i; f = [.055, .010, -.040, -.095][i]; k = [.95, 1.04, 1.02, .90][i]; pts = np.array([[.185, .112, z * .92], [.232, .124, z + f * .12], [.232 + .165 * k, .124 + .100 * k, z + f * .62], [.232 + .226 * k, .124 + .072 * k, z + f * .85], [.232 + .292 * k, .044 + .010, z + f * 1.12], [.232 + .322 * k, .002, z + f * 1.30]]); C_ = np.stack([np.interp(us, J, pts[:, a_]) for a_ in range(3)], -1); C_[1:-1] = C_[1:-1] * .7 + (C_[2:] + C_[:-2]) * .15; LEGS.append(pipe(C_, np.stack([RW * .62, RW], -1), (0, 1, .02), 9)); IDS.append(i * 2 + 1); RY.append(np.clip((us - .05) / .95, 0, 1))
+    P, uv = both(np.array(LEGS), _uv(len(us), 9) * [0, 1] + np.stack([us[:, None] * np.ones(9), 0 * us[:, None] * np.ones(9)], -1)); s.mesh(P, uv=uv, use=ls, part=7, id=np.array(IDS + [q_ - 1 for q_ in IDS])[:, None, None], ray=np.array(RY + RY)[:, :, None] * np.ones(9), wrap=True, lods=[(1, 1), (2, 2), (4, 4), (10, 4)], name='legs')
+    th = s.swatch(lambda e: (mix(RD, CR, ss(.1, .7, e.u)), .35, 0.), (24, 14)); T_ = []; I_ = []; R_ = []
+    for i in range(4):
+        C_ = LEGS[i][:, :-1].mean(1)
+        for u0 in (.17, .24, .31, .38): k = np.array([np.interp(u0, us, C_[:, a_]) for a_ in range(3)]); d = np.array([-.45, .9, .28]); T_.append((k + nz(d) * .020, nz(d + [.5, 0, 0]))); I_.append(i * 2 + 1); R_.append((u0 - .05) / .95)
+    P, uv = both(fang([t[0] for t in T_], [t[1] for t in T_], .0150, .0042, rows=4, cols=5), _uv(4, 5)); s.mesh(P, uv=uv, use=th, part=7, id=np.array(I_ + [q_ - 1 for q_ in I_])[:, None, None], ray=np.array(R_ + R_)[:, None, None] * np.ones((4, 5)), wrap=True, lods=[(1, 1), (3, 2), None, None], name='leg spines')
+    # the claws: his right one is the big one
+    def hp(e):
+        n = fbm(V(e.u * 7, np.cos(e.v * 2 * PI) * 1.2, np.sin(e.v * 2 * PI) * 1.2), 1.6, 4, seed=8); c = mix(RD, DR, np.clip(.30 + 1.1 * n, 0, 1)); f1, _, i = cells(V(e.u * 9, np.cos(e.v * 2 * PI) * 1.6, np.sin(e.v * 2 * PI) * 1.6), 1.5, 9); e.tu = (1 - ss(.12, .40, f1)) * (i > .4); c = mix(c, YL, e.tu * .75); c = mix(c, CR, ss(.35, .95, -np.sin(e.v * 2 * PI)) * .55); c = mix(c, CR, g(e.u, .0, .03) * .8); c = mix(c, hx('#4a1a14'), ss(.72, .92, e.u) * .75); return mix(c, CR, ss(.96, 1, e.u) * .7), .26 + .1 * n, 0.
+    def hd_(e): f1, _, i = cells(V(e.u * 9, np.cos(e.v * 2 * PI) * 1.6, np.sin(e.v * 2 * PI) * 1.6), 1.5, 9); return .0050 * (1 - ss(.10, .42, f1)) * (i > .4) + .0014 * fbm(V(e.u * 9, e.v * 6, 0 * e.u), 2.5, 3, seed=3)
+    hs = s.swatch(hp, (260, 150), hd_); ar = s.swatch(hp, (110, 70), hd_); nb = s.swatch(lambda e: (mix(hx('#ffe8c8'), hx('#ffffff'), e.u), .25, 0.), (16, 12)); HN = []; FG = []; AR = []; NB = []; NI = []
+    for sd, g_ in ((1, 1.25), (-1, .92)):
+        W = np.array([.322, .166, .322]); rel = lambda P_: W + (np.asarray(P_, float) - W) * g_
+        A1 = np.array([[.190, .120, .112], [.232, .136, .150], [.300, .152, .200], [.352, .166, .244], [.366, .172, .272], [.350, .170, .304], [.326, .166, .330]]); RR = np.array([[.020, .022], [.024, .026], [.029, .031], [.031, .033], [.030, .033], [.031, .034], [.026, .028]]) * g_ ** .6; arm = pipe(A1, RR, (0, 1, 0), 11)
+        t = np.linspace(0, 1, 17); C_ = cub(rel([[.330, .166, .318], [.322, .166, .345], [.304, .162, .400], [.284, .156, .455], [.266, .150, .510], [.254, .148, .560], [.258, .156, .600]]))(t); RH = np.stack([np.interp(t, [0, .06, .22, .42, .56, .68, .85, 1], [.020, .032, .046, .046, .032, .022, .014, .0015]), np.interp(t, [0, .06, .22, .42, .52, .62, .85, 1], [.022, .038, .060, .060, .040, .022, .014, .0015])], -1) * g_; hn = pipe(C_, RH, (0, 1, 0), 15, sq=.92)
+        t2 = np.linspace(0, 1, 13); C2 = cub(rel([[.300, .190, .432], [.292, .212, .470], [.280, .214, .520], [.266, .200, .570], [.258, .176, .606]]))(t2); R2_ = np.stack([np.interp(t2, [0, .12, .5, 1], [.021, .024, .017, .0015]), np.interp(t2, [0, .12, .5, 1], [.022, .025, .017, .0015])], -1) * g_; fg = pipe(C2, R2_, (0, 1, .3), 11)
+        flip = (lambda P_: P_) if sd > 0 else (lambda P_: P_[:, ::-1] * [-1, 1, 1]); AR.append(flip(arm)); HN.append(flip(hn)); FG.append(flip(fg))
+        for k in range(5): u0 = .60 + .072 * k; c_ = cub(C_)(np.array(u0)); r0 = np.interp(u0, t, RH[:, 1]); q0 = fang([c_ + [0, r0 * .80, 0]], [[0, 1., -.1]], .0115 * g_ * (1.3 - .15 * k), .0062 * g_, rows=4, cols=5, sharp=.6)[0]; NB.append(flip(q0)); NI.append(9 if sd > 0 else 8)
+        for k in range(4): u0 = .30 + .16 * k; c_ = cub(C2)(np.array(u0)); r0 = np.interp(u0, t2, R2_[:, 1]); q0 = fang([c_ - [0, r0 * .80, 0]], [[0, -1., -.1]], .0105 * g_ * (1.3 - .15 * k), .0060 * g_, rows=4, cols=5, sharp=.6)[0]; NB.append(flip(q0)); NI.append(9 if sd > 0 else 8)
+    two = lambda r, c: np.stack([_uv(r, c), _uv(r, c)[:, ::-1]]); id2 = np.array([9, 8])[:, None, None]; s.mesh(np.array(AR), uv=two(7, 11), use=ar, part=7, id=id2, ray=np.array([.0, .10, .28, .44, .54, .62, .70])[:, None] * np.ones(11), wrap=True, lods=[(1, 1), (2, 2), (3, 5), (6, 5)], name='claw arms'); s.mesh(np.array(HN), uv=two(17, 15), use=hs, part=7, id=id2, ray=np.linspace(.70, 1, 17)[:, None] * np.ones(15), wrap=True, lods=[(1, 1), (2, 2), (4, 7), (8, 7)], name='hands'); s.mesh(np.array(FG), uv=two(13, 11) * [.45, 1] + [.55, 0], use=hs, part=7, id=id2, ray=np.linspace(.84, 1, 13)[:, None] * np.ones(11), wrap=True, lods=[(1, 1), (2, 2), (4, 5), (12, 5)], name='fingers'); s.mesh(np.array(NB), uv=_uv(4, 5), use=nb, part=7, id=np.array(NI)[:, None, None], ray=.93, wrap=True, lods=[(1, 1), (3, 2), None, None], name='claw teeth'); return s
+def _o2(P, inside):
+    from seakit import _out
+    return _out(P, np.array(inside, float))
