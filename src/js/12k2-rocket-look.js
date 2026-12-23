@@ -109,6 +109,8 @@ function rkLookRefit(){if(rkInside||flight){setTimeout(rkLookRefit,600);return;}
 /* ---- the customizer: a turning preview on the left (drag to turn it; with a sticker chosen, click the hull to stick it,
    click a sticker to peel it off), the choices on the right ---- */
 var RKC={el:null,r:null,sc:null,cam:null,g:null,yaw:.4,pitch:.12,drag:null,stk:null,ss:.16,raf:0,L:null};
+/* Esc: this one first, before the rocket's screen it was opened from (14) or the Esc menu */
+addEventListener('keydown',e=>{if(e.code==='Escape'&&RKC.el&&!RKC.el.hidden){e.preventDefault();e.stopImmediatePropagation();rkcExit();riLock();}},true);
 function rkcOpen(o){const el=rkcEl();RKC.menu=!!(o&&o.menu);el.querySelector('.cuTabs').hidden=!RKC.menu;el.querySelector('header b').textContent=RKC.menu?'Customization':'🎨 Customize your rocket';RKC.L=JSON.parse(JSON.stringify(profile.rkLook||{}));RKI.L=JSON.parse(JSON.stringify(profile.rkIn||{}));el.hidden=false;try{document.exitPointerLock();}catch(e){}rkcBuild();rkiTab(!!(rkInside&&!RKC.menu));if(!RKC.raf)rkcLoop();}
 function rkcClose(){if(RKC.el)RKC.el.hidden=true;}
 /* Done: keep it; opened from the main menu's Customization, back to the title screen */
@@ -117,7 +119,6 @@ function rkcEl(){if(RKC.el)return RKC.el;const el=document.createElement('sectio
   el.innerHTML=`<div class="rkcBox"><header><b>🎨 Customize your rocket</b><div class="cuTabs" hidden role="tablist"><button data-tab="char" role="tab">Character</button><button data-tab="rocket" class="on" role="tab">Rocket</button></div><span><button id="rkcReset">Reset</button><button id="rkcDone" class="pri">Done</button></span></header>
     <div class="rkcMain"><div class="rkcPrev"><div class="cuTabs rkSide" role="tablist"><button role="tab">Outside</button><button role="tab">Inside</button></div><canvas id="rkcCv"></canvas><p id="rkcHint">Drag to turn it</p></div><div id="rkcOpts"></div></div></div>`;
   document.body.appendChild(el);RKC.el=el;$('rkcDone').onclick=rkcExit;el.querySelectorAll('.rkSide button').forEach((b,i)=>b.onclick=()=>rkiTab(!!i));$('rkcReset').onclick=()=>{if(RKI.on){RKI.L={};rkiUI();rkiBuild();return;}RKC.L={};rkcUI();rkcBuild();};
-  el.addEventListener('keydown',e=>{if(e.code==='Escape'){e.stopPropagation();rkcExit();}});
   const cv=$('rkcCv');cv.addEventListener('pointerdown',e=>{RKC.drag={x:e.clientX,y:e.clientY,yaw:RKI.on?RKI.yaw:RKC.yaw,pitch:RKI.on?RKI.pitch:RKC.pitch,moved:false};RKI.to=null;cv.setPointerCapture(e.pointerId);});
   cv.addEventListener('pointermove',e=>{const D=RKC.drag;if(!D)return;const dx=e.clientX-D.x,dy=e.clientY-D.y;if(Math.hypot(dx,dy)>4)D.moved=true;if(D.moved&&RKI.on){RKI.yaw=D.yaw+dx*.005;RKI.pitch=Math.max(-1.1,Math.min(1.1,D.pitch+dy*.004));}else if(D.moved){RKC.yaw=D.yaw-dx*.01;RKC.pitch=Math.max(-.5,Math.min(.8,D.pitch+dy*.006));}});
   cv.addEventListener('pointerup',e=>{const D=RKC.drag;RKC.drag=null;if(D&&!D.moved&&!RKI.on)rkcClick(e);});

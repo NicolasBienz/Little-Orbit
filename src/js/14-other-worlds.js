@@ -448,7 +448,7 @@ let bigFriends=false;
 function renderFriendCards(){$('bigFriends').innerHTML=['pip'].map(id=>{const f=flyStatus(id);return worldCard(id,{name:worldName(id),c:WORLD_DOT[id],blurb:WORLD_DESC[id],status:f.html,cls:f.ok?'ok':''});}).join('');}
 function setBigView(fr){bigFriends=fr;$('friendsSec').hidden=!fr;$('worldsSec').hidden=fr;const b=$('bigFr');b.textContent=fr?'🌍 Worlds':'👥 Friends';b.setAttribute('aria-pressed',fr);if(fr)renderFriendCards();else renderBigScreen();}
 $('bigFr').onclick=()=>setBigView(!bigFriends);
-$('bigFriends').addEventListener('click',e=>{const w=e.target.closest('.sw.ok');if(!w)return;$('bigScr').hidden=true;try{lockPointer();}catch(err){}launchTo(w.dataset.w);});
+$('bigFriends').addEventListener('click',e=>{const b=e.target.closest('[data-pinw]');if(b){pinWorld(b.dataset.pinw);return;}const w=e.target.closest('.sw.ok');if(!w)return;$('bigScr').hidden=true;try{lockPointer();}catch(err){}launchTo(w.dataset.w);});
 function renderBigScreen(){if(bigFriends){renderFriendCards();return;}storyAsk=storyAsk&&!storyOpen(storyAsk)?storyAsk:null;renderWorldCards();
   const b=$('leaveB'),L=leaveState();b.hidden=homeLeft();b.disabled=!L.ok;b.innerHTML=`<span>${esc(L.t[0]+L.t.slice(1).toLowerCase().replace(profile.newHome?profile.newHome.name.toLowerCase():'\0',profile.newHome?profile.newHome.name:''))}<small>${L.s}</small></span>`;}
 $('leaveB').onclick=leaveGo;
