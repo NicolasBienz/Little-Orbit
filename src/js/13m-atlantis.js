@@ -99,10 +99,13 @@ function atlLook(){const F=farBlur.uniforms;if(!ATL.on||flight){F.uUw.value.w=0;
   const U=O.material.uniforms;U.uT.value=t%1000;U.uSky.value.copy(scene.background).multiplyScalar(.95);U.uDeep.value.copy(F.uUwC.value).multiplyScalar(.9);U.uL.value.copy(sunDir);U.uDay.value=day;
   const W=S.material.uniforms;W.uT.value=t%10000;W.uUp.value.copy(_atU);W.uPx.value=renderer.getPixelRatio()*Math.max(.7,innerHeight/900);W.uC.value.setRGB(.30*a[0]*k+.02,.62*a[1]*k+.05,.62*a[2]*k+.07);}
 /* ================= every frame ================= */
+/* the light under water goes by how far a thing is from the planet's middle, so it's only on (SEA.l[0], the radius of the surface) while the world itself is drawn. What has a scene of its own
+   (your hands, the cockpit, the pictures in the menus) lies round 0,0,0: with the sea on that counted as 159 m deep, and the tool in your hand was black */
+SEA.v=0;scene.onBeforeRender=()=>{SEA.l[0]=SEA.v;};scene.onAfterRender=()=>{SEA.l[0]=0;};
 function atlTick(dt){const on=!!(state&&state.water&&state.water.sea);
   if(on!==ATL.on||(on&&ATL.st!==state)){ATL.on=on;ATL.st=on?state:null;atlEnter(on);}
-  if(!on){SEA.l[0]=0;if(ATL_SEA.g&&ATL_SEA.un)atlSeaTick(0);if(typeof flight!=='undefined'&&flight&&flight.dest==='atlantis')atlWork(7);return;}
-  const t=performance.now()/1000;ATL.t=t;SEA.l[0]=ATL_R-.35;SEA.l[1]=t%2000;SEA.l[2]=1;if(ATL_MAT)ATL_MAT.userData.U.uAT.value=t%5000;atlCull();if(ATL.done){atlAliveTick(dt,t);atlFloraTick(t);gntTick(dt,t);fshTick(dt,t);atlFindTick(dt,t);}else atlSeaTick(t);}
+  if(!on){SEA.v=0;if(ATL_SEA.g&&ATL_SEA.un)atlSeaTick(0);if(typeof flight!=='undefined'&&flight&&flight.dest==='atlantis')atlWork(7);return;}
+  const t=performance.now()/1000;ATL.t=t;SEA.v=ATL_R-.35;SEA.l[1]=t%2000;SEA.l[2]=1;if(ATL_MAT)ATL_MAT.userData.U.uAT.value=t%5000;atlCull();if(ATL.done){atlAliveTick(dt,t);atlFloraTick(t);gntTick(dt,t);fshTick(dt,t);atlFindTick(dt,t);}else atlSeaTick(t);}
 /* draw only what you could see: near enough through the water, and not round the curve of the ball */
 function atlCull(){const c=camera.position,un=ATL.under,q=SET.gfx,far=un?(q==='low'?62:98):42,near=q==='low'?16:q==='medium'?30:q==='high'?40:52;water.visible=!un;for(const o of ATL.chunks){const d=c.distanceTo(o.c)-o.r,v=d<far,h=v&&(!o.lo||d<near);o.hi.visible=h;if(o.lo)o.lo.visible=v&&!h;o.sh.visible=d<60;}}
 function atlEnter(on){ATL.g.visible=on;atlUpload(on?state:null,planetMat.uniforms,true);if(on){if(!LND.on)atlWork();/* else the landing finishes it (13p) */}else{const F=farBlur.uniforms;F.uUw.value.w=0;water.visible=true;}}
