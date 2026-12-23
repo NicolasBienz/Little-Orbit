@@ -41,7 +41,7 @@ globalThis.zxKit=function(K,L,rec){const S=SHP,Z={K,L,G:K.F,f:K.fine},one=(m)=>m
   Z.b=(w,h,d,m,x=0,y=0,z=0,o)=>K.box(Z.G,w,h,d,m,x,y,z,o);
   Z.cy=(r,h,m,x=0,y=0,z=0,o={})=>{const[a,b]=AX[o.d||'y'];return K.put(Z.G,new THREE.CylinderGeometry(o.r2??r,r,h,o.n||18,1,!!o.open),m,x,y,z,{rx:o.rx??a,ry:o.ry||0,rz:o.rz??b,gr:o.gr});};
   Z.la=(P,m,x=0,y=0,z=0,o={})=>{const[a,b]=AX[o.d||'y'];return K.put(Z.G,DK.LAT(P,o.n||24),m,x,y,z,{rx:o.rx??a,ry:o.ry||0,rz:o.rz??b,gr:o.gr});};
-  Z.sp=(r,m,x=0,y=0,z=0,s,o={})=>{const q=K.put(Z.G,S.ball(r,o.n||16,Math.round((o.n||16)*.7)),m,x,y,z,o);if(s)q.scale.set(...s);return q;};
+  Z.sp=(r,m,x=0,y=0,z=0,s,o={})=>{const q=K.put(Z.G,S.ball(r,o.n||(r<.03?9:r<.06?12:16),Math.round((o.n||(r<.03?9:r<.06?12:16))*.7)),m,x,y,z,o);if(s)q.scale.set(...s);return q;};
   Z.rd=(P,r,m,o)=>K.rod(Z.G,P,r,m,o);Z.tb=(A,B,r,m,o)=>K.tube(Z.G,A,B,r,m,{s:8,...o});
   Z.pl=(P,t,m,x=0,y=0,z=0,o={})=>K.put(Z.G,K.plate(P,t,o.holes||[],o.b??.002),m,x,y,z,o);
   Z.put=(ge,m,x,y,z,o)=>K.put(Z.G,ge,m,x,y,z,o);
