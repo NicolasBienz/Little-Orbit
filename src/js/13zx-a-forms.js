@@ -8,7 +8,7 @@
      sect(w,h,r,x,y)                              a rounded ring for tub · bez(points,n) a smooth line in 2D
    tuft = {k:'dia'|'ch'|'sq', du, dv, v0, v1, d, s0}: buttons du apart along, dv apart round the ring between v0 and v1 (metres round the ring from its first point), d deep; 'ch' = upright channels only
    The seats' legs (last part): sitting on anything (fp.sit with a key) he sets his shoes on the floor, his thighs over the front of the seat. A style's seat may say
-     fr how far the front edge is from the middle of the seat (.22), legs:0 legs straight out (an ottoman, a bowl), ft how high what his feet stand on is, rock: r the rockers' radius (the chair's part 'rock' and he sway together), arm: [out, up, forward from the middle of the seat] his wrists, on the arms of the chair; without it his hands lie on his knees */
+     up how far in front of the seat he gets up (.69; less than 0: behind it, a bench at a table), fr how far the front edge is from the middle of the seat (.22), legs:0 legs straight out (an ottoman, a bowl), ft how high what his feet stand on is, rock: r the rockers' radius (the chair's part 'rock' and he sway together), arm: [out, up, forward from the middle of the seat] his wrists, on the arms of the chair; without it his hands lie on his knees */
 var FRM={};{const PI=Math.PI,V=(x,y,z)=>new THREE.Vector3(x,y,z),{rod,rr,ell,ball}=SHP,cl1=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=cl1((x-a)/(b-a));return x*x*(3-2*x);},fn=f=>typeof f==='function'?f:()=>f;
 const loft=(R,o={})=>{const n=R.length,m=R[0].length,W=m+1,N1=o.c?n+1:n,p=[],uv=[],I=[],P=(k,i)=>R[k%n][i%m];
   const build=()=>{p.length=0;for(let k=0;k<N1;k++)for(let i=0;i<W;i++){const q=P(k,i);p.push(q.x,q.y,q.z);}};build();
