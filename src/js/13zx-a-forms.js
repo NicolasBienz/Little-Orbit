@@ -58,6 +58,12 @@ const tub=(K,g,C,sec,m,o={})=>{const cu=new THREE.CatmullRomCurve3(C.map(([x,z,y
 const four=f=>{for(const x of[-1,1])for(const z of[-1,1])f(x,z);},two=f=>{f(-1);f(1);};
 Object.assign(FRM,{V,ss,cl1,loft,lath,sect,slab,slabG,pad,padG,tub,bez,nails,four,two});}
 
+/* ================= small coloured things in one draw =================
+   FRM.dab(0xrrggbb, rough): a plain colour for things that stand on furniture (fruit, flowers, cards). All of them are one material with a palette: any number of colours is one draw. rough 0 shiny .. 1 matt */
+{const C=new Map(),N=16,cc=document.createElement('canvas'),rc=document.createElement('canvas');cc.width=cc.height=rc.width=rc.height=N*4;let T=null;const mt=()=>{if(T)return T;const t=c=>{const q=new THREE.CanvasTexture(c);q.magFilter=q.minFilter=THREE.NearestFilter;q.generateMipmaps=false;return q;},m=t(cc),r=t(rc);m.colorSpace=THREE.SRGBColorSpace;T=new THREE.MeshStandardMaterial({map:m,roughnessMap:r,roughness:1,metalness:0});T.name='st_dabs';return T;};
+ FRM.dab=(c,r=.5)=>{const k=c+'|'+r;let e=C.get(k);if(!e){const i=C.size;for(const[q,v]of[[cc,'#'+c.toString(16).padStart(6,'0')],[rc,`rgb(0,${Math.round(r*255)},0)`]]){const x=q.getContext('2d');x.fillStyle=v;x.fillRect(i%N*4,Math.floor(i/N)*4,4,4);}const m=mt();m.map.needsUpdate=true;m.roughnessMap.needsUpdate=true;e=new THREE.MeshStandardMaterial({color:c});e.userData.dab=[(i%N+.5)/N,1-(Math.floor(i/N)+.5)/N];C.set(k,e);}return e;};
+ const b0=doorBake.b0||doorBake;doorBake=function(root,gs){root.traverse(o=>{const d=o.isMesh&&o.material.userData.dab;if(!d)return;const g=o.geometry=o.geometry.clone(),n=g.attributes.position.count,U=new Float32Array(n*2);for(let i=0;i<n;i++){U[i*2]=d[0];U[i*2+1]=d[1];}g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.userData.uvok=1;o.userData.gr='u';o.material=mt();});return b0(root,gs);};doorBake.b0=b0;}
+
 /* ================= his legs when he sits ================= (littleHeld runs last in littleAnim; the leg curves are the wall ride's: 12s3, and the drill's: 12s7) */
 {const h0=littleHeld.sh0||littleHeld,E=(x,y=0,z=0)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ'));
  littleHeld=function(T,dt,st){const r=h0(T,dt,st),U=T.U,S=LITTLE.S,own=T===TOON.av,q=st.seat!==undefined?st.seat:T===TOON.av&&fp&&fp.sit&&fp.sit.key&&!fp.sit.bed&&!fp.sit.bath&&!fp.sit.wc?fp.sit.st:null;
