@@ -87,7 +87,7 @@ globalThis.zxKit=function(K,L,rec){const S=SHP,Z={K,L,G:K.F,f:K.fine},one=(m)=>m
 /* styled(), its builds drawn with Z */
 globalThis.zxStyled=function(id,o){const w=f=>f&&((K,L,rec)=>{const Z=zxKit(K,L,rec);f(K,L,rec,Z);fix(K.F);fix(K.fine);for(const p of K.parts)fix(p.g);});const q={...o,styles:o.styles.map(s=>({...s,build:w(s.build)}))};if(o.build)q.build=w(o.build);return styled(id,q);};
 /* a style that is the thing as it was: old(rec) its make from before; its moving goes on as it did */
-globalThis.zxOld=(old,o={})=>({build(){},after(g,rec,L,G){const m=old(rec,L);if(o.fix)o.fix(m,rec,L);g.add(m);G.userData.zxo=m;for(const k in m.userData)if(k!=='anim')G.userData[k]=m.userData[k];},anim(P,rec,L,G){const m=G.userData.zxo;return m&&m.userData.anim?t=>m.userData.anim(t):null;},...o});
+globalThis.zxOld=(old,o={})=>({build(){},after(g,rec,L,G){const m=old(rec,L);if(o.fix)o.fix(m,rec,L);g.add(m);G.userData.zxo=m;for(const k in m.userData)if(k!=='anim')G.userData[k]=m.userData[k];},anim(P,rec,L,G){const m=G.userData.zxo;return m&&m.userData.anim?t=>{m.userData.key=G.userData.key;m.userData.anim(t);}:null;},...o});
 /* its make from before the styles */
 globalThis.zxMake=function(id){const d=ITEM_BY[id];return d.make0||(d.make0=d.make);};
 /* a model from before in other colours: PAL[key] = [[from,to]...] (none: as it is). name: the .glb it waits for */
