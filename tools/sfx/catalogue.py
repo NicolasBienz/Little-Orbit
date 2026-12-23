@@ -40,7 +40,9 @@ CAT=[
 ('2-gathering','pickaxe-hits-rock','The pickaxe strikes a rock (each hit).',0.4,[[0,"sfx('mine');noise(.05,4200,1,.3,'highpass');tone(1900,1300,.07,'square',.05);tone(140,80,.18,'sine',.25)"]]),
 ('2-gathering','rock-shatters','The last hit: the rock splits apart.',0.8,[[0,"tone(160,60,.45,'sawtooth',.05);noise(.6,700,.8,.4,'lowpass');noise(.15,3200,1,.25,'highpass')"]]),
 ('2-gathering','leaves-rustle','You brush through leaves / pick up leaves.',0.6,[[0,"sfx('leaf')"]]),
-('2-gathering','pick-up','You pick something up or harvest (also used for many small "got it" moments).',0.3,[[0,"sfx('pick')"]]),
+('2-gathering','harvest-crop','You harvest a ripe bed: a rustle, the plants pop out of the soil and hop into your pocket.',1.5,[[0,"cropSound('carrot')"]]),
+ ('2-gathering','harvest-apples','You pick an apple tree: rustling leaves, apples falling.',1.8,[[0,"cropSound('apple')"]]),
+ ('2-gathering','pick-up','You pick something up or harvest (also used for many small "got it" moments).',0.3,[[0,"sfx('pick')"]]),
 # --- crafting & building ---
 ('3-crafting-and-building','crafted','Something is crafted.',0.6,[[0,"sfx('craft')"]]),
 ('3-crafting-and-building','built','You place or build something.',0.7,[[0,"sfx('built')"]]),

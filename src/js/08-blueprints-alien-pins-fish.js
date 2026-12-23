@@ -30,7 +30,7 @@ function deposit(B){const{kind,key,rec}=B,left=bpLeft(rec.bp),R_=profile.res,got
   for(const[k,v]of Object.entries(left)){const n=Math.min(v,R_[k]||0);if(n>0){R_[k]-=n;rec.bp.have[k]=(rec.bp.have[k]||0)+n;got[k]=n;}}
   if(!Object.keys(got).length)return toast(`${bpName(kind,rec)} needs ${needTxt(left)} · you have none of that yet`);
   undoStack.length=0;redoStack.length=0;const rest=bpLeft(rec.bp);
-  if(!Object.keys(rest).length){sfx('built');delete rec.bp;if(kind==='items'&&ITEM_BY[rec.type]?.grow)rec.t0=Date.now();toast(`${bpName(kind,rec)} built!`,true);}
+  if(!Object.keys(rest).length){sfx('built');delete rec.bp;if(kind==='items'&&ITEM_BY[rec.type]?.grow){rec.t0=Date.now();if(rec.type==='apple')rec.yt=1;}toast(`${bpName(kind,rec)} built!`,true);}
   else toast(`Added ${needTxt(got)} · still needs ${needTxt(rest)}`,true);
   saveProfile();bpRedraw(kind,key,rec);commit();renderInv();}
 let bpTipT=0;
@@ -72,7 +72,7 @@ function hireAlien(kind,key){const rec=bpRec(kind,key);if(!rec?.bp)return;if(!al
 function alienTick(){const q=alienQ(),A=state.alien;let changedAny=false;
   while(q.length&&!jobRec(q[0])?.bp?.alien){q.shift();A.t0=Date.now();changedAny=true;}
   while(q.length&&Date.now()>=A.t0+60000){const j=q.shift(),r=jobRec(j);A.t0+=60000;
-    if(r?.bp?.alien){sfx('built');delete r.bp;if(j.kind==='items'&&ITEM_BY[r.type]?.grow)r.t0=Date.now();bpRedraw(j.kind,j.key,r);toast(`The alien finished: ${bpName(j.kind,r)}`,true);}
+    if(r?.bp?.alien){sfx('built');delete r.bp;if(j.kind==='items'&&ITEM_BY[r.type]?.grow){r.t0=Date.now();if(r.type==='apple')r.yt=1;}bpRedraw(j.kind,j.key,r);toast(`The alien finished: ${bpName(j.kind,r)}`,true);}
     while(q.length&&!jobRec(q[0])?.bp?.alien)q.shift();changedAny=true;undoStack.length=0;redoStack.length=0;}
   if(changedAny)commit();}
 /* the alien helper: the player's own model (blender/alien), a little green alien with big ears, an antenna and a tail

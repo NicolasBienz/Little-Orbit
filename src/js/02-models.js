@@ -51,8 +51,6 @@ const growP=(rec,s)=>rec&&rec.t0?Math.min(1,Math.max(0,(Date.now()-rec.t0)/1000/
 const IND_GEO=new THREE.OctahedronGeometry(.17),IND_MAT=new THREE.MeshBasicMaterial({color:new THREE.Color(1,.85,.2).multiplyScalar(1.6)});
 function grower(g,rec,s,indY,upd){const ind=new THREE.Mesh(IND_GEO,IND_MAT);ind.visible=false;g.add(ind);
   g.userData.anim=t=>{const p=growP(rec,s);upd(p,t);ind.visible=!!rec&&p>=1;ind.position.y=indY+.1*Math.sin(t*3);ind.rotation.y=t*2;};g.userData.anim(0);}
-function soil(g){bx(g,1.8,.12,1.8,SOIL,0,.06,0);for(const z of[-.6,0,.6])bx(g,1.7,.06,.22,SOIL_D,0,.14,z);const P=new THREE.Group();P.position.y=.14;g.add(P);return P;}
-const grid3=f=>{for(const x of[-.6,0,.6])for(const z of[-.6,0,.6])f(x,z);};
 function roof(g,w,d,y,m){const a=bx(g,w,.08,d*.62,m,0,y,d*.25);a.rotation.x=.6;const b=bx(g,w,.08,d*.62,m,0,y,-d*.25);b.rotation.x=-.6;}
 /* a bridge arching along z (its length), with rails and legs that reach down into the banks */
 /* ---- paths, a shore bridge, modern lamps and ceiling lights ---- */
@@ -212,7 +210,7 @@ function floatGeo(g){for(const k of['position','normal']){const a=g.attributes[k
   const f=new Float32Array(a.count*3);for(let i=0;i<a.count;i++){f[i*3]=a.getX(i);f[i*3+1]=a.getY(i);f[i*3+2]=a.getZ(i);}g.setAttribute(k,new THREE.BufferAttribute(f,3));}return g;}
 function loadModel(name,file,prep){const fk='model/'+file.replace(/\.json$/,''),fb=ASSET.bytes(fk);if(!fb){console.warn('missing model',file);return;}ASSET.free(fk);
   window.modelsPending=(window.modelsPending||0)+1;
-  const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(fb,'',gl=>{gl.scene.userData.anims=gl.animations;gl.scene.traverse(o=>{if(o.isMesh){floatGeo(o.geometry);o.geometry.computeVertexNormals();}});prep(gl.scene);MODEL[name]=gl.scene;window.modelsPending--;(modelWait[name]||[]).splice(0).forEach(f=>f(gl.scene));const ids={tree:['pine'],apple:['apple'],table:['table','chair','bed'],chair:['chair'],bed:['bed'],logs:['logstairs','logbridge','longlogbridge'],m_drill:['mdrill'],m_wind:['fwind'],m_gen:['fcoalgen']}[name];if(ids&&typeof iconFor==='function'){setTimeout(()=>{ids.forEach(id=>iconFor(ITEM_BY[id]));try{renderTray();}catch(e){}},0);}},err=>console.warn(file,err));}
+  const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(fb,'',gl=>{gl.scene.userData.anims=gl.animations;gl.scene.traverse(o=>{if(o.isMesh){floatGeo(o.geometry);o.geometry.computeVertexNormals();}});prep(gl.scene);MODEL[name]=gl.scene;window.modelsPending--;(modelWait[name]||[]).splice(0).forEach(f=>f(gl.scene));const ids={tree:['pine'],table:['table','chair','bed'],chair:['chair'],bed:['bed'],logs:['logstairs','logbridge','longlogbridge'],m_drill:['mdrill'],m_wind:['fwind'],m_gen:['fcoalgen']}[name];if(ids&&typeof iconFor==='function'){setTimeout(()=>{ids.forEach(id=>iconFor(ITEM_BY[id]));try{renderTray();}catch(e){}},0);}},err=>console.warn(file,err));}
 {const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;};
   /* leaf: midrib, side veins and a slightly darker rim, multiplied over each leaf's own colour */
   const leafTex=tex(128,256,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(0,0,0,.16)');g.addColorStop(.18,'rgba(0,0,0,0)');g.addColorStop(.82,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.16)');x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -226,12 +224,9 @@ function loadModel(name,file,prep){const fk='model/'+file.replace(/\.json$/,''),
   for(const n of['table','chair','bed'])loadModel(n,n+'.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh)o.geometry.applyMatrix4(o.matrixWorld);});});   /* cartoon wooden furniture (blender/table, chair, bed) */
 loadModel('bush','bush.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});});   /* flowering bushes (12p-plants.js) */
   loadModel('tree','tree.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o.name.startsWith('Leaves')?leafM:barkM;}));
-  /* apple tree (an Earth tree, from seeds you brought): its own bark, glossy leaves, waxy apples */
-  const appleLeafM=new THREE.MeshStandardMaterial({vertexColors:true,map:leafTex,side:THREE.DoubleSide,roughness:.45,color:new THREE.Color(1.9,1.9,1.6)}),appleM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.05});
   loadModel('statue','statue.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();o.geometry.computeVertexNormals();}});});
 loadModel('roadrunner','roadrunner.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});});
 loadModel('jukebox','jukebox.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});});
-loadModel('apple','apple_tree.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o.name.startsWith('Leaves')?appleLeafM:o.name.startsWith('Apple')?appleM:barkM;}));
   /* winged fish: scaled skin, glowing eyes, glassy fins, leathery dragon-wing membranes */
   const scaleTex=tex(128,128,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);for(let r=0;r<9;r++)for(let c=0;c<9;c++){const cx=c*16+(r%2)*8,cy=r*16;x.strokeStyle='rgba(0,20,40,.35)';x.lineWidth=2;x.beginPath();x.arc(cx,cy,10,.15*Math.PI,.85*Math.PI);x.stroke();
     const g=x.createRadialGradient(cx,cy+3,1,cx,cy+3,9);g.addColorStop(0,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(cx-9,cy-6,18,18);}});
@@ -427,27 +422,12 @@ const ITEMS=[
  {id:'ntree',name:'Ink tree',cat:'home',th:'noir',price:40,make(){const g=new THREE.Group();ncyl(g,ND,.1,.18,2.2,0,1.1,0,9);
    const br=(x,y,z,rx,rz,l,r)=>{const b=ncyl(g,ND,r*.6,r,l,x,y,z,7);b.rotation.set(rx,0,rz);b.translateY(l/2);return b;};br(0,1.6,0,.2,.7,1,.07);br(0,1.9,0,-.5,-.6,.9,.06);br(0,2.1,0,.6,.1,.8,.05);br(0,1.3,0,-.3,-1,.7,.05);br(0,2.2,0,0,.3,.7,.04);return inkOut(g);}},
  /* farm */
- {id:'wheat',name:'Wheat field',cat:'farm',th:'earth',price:40,grow:40,value:30,crop:'wheat',make(rec){const g=new THREE.Group(),P=soil(g),m=mat(0x6aa83a),G=new THREE.Color(0x6aa83a),Y=new THREE.Color(0xe3c04a);
-   for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++)cn(P,m,x*.33+(z&1)*.08,.375,z*.33,.07,.75);
-   grower(g,rec,40,1.4,(p,t)=>{P.scale.set(1,.12+.88*p,1);m.color.lerpColors(G,Y,p);P.rotation.z=Math.sin(t*1.5)*.03;});return g;}},
- {id:'sunflower',name:'Sunflowers',cat:'farm',th:'earth',price:50,grow:90,value:75,crop:'sunflowers',make(rec){const g=new THREE.Group(),P=soil(g),st=mat(0x5f8f2e),pe=mat(0xf2c21b),ce=mat(0x4a2e16);
-   for(const[x,z]of[[-.5,-.5],[.5,-.45],[0,0],[-.45,.5],[.5,.5]]){const f=new THREE.Group();f.position.set(x,0,z);P.add(f);bx(f,.05,1.1,.05,st,0,.55,0);const h=new THREE.Group();h.position.set(0,1.12,.05);h.rotation.x=-.35;f.add(h);
-     for(let k=0;k<10;k++){const a=k/10*Math.PI*2,pt=bx(h,.08,.16,.02,pe,Math.cos(a)*.14,Math.sin(a)*.14,0);pt.rotation.z=a-Math.PI/2;}sp(h,ce,0,0,.02,.1,.1,.04);bx(f,.22,.04,.1,st,.08,.5,0).rotation.z=.5;}
-   grower(g,rec,90,1.5,(p,t)=>{P.scale.set(1,.15+.85*p,1);P.rotation.z=Math.sin(t*1.2)*.03;});return g;}},
- {id:'carrot',name:'Carrot patch',cat:'farm',th:'earth',price:60,grow:60,value:50,crop:'carrots',make(rec){const g=new THREE.Group(),P=soil(g),tops=[];
-   grid3((x,z)=>{cn(P,LEAF,x,.2,z,.1,.4);cn(P,LEAF,x+.08,.16,z+.05,.07,.32);tops.push(cy(P,.07,.06,ORANGE,x,.02,z));});
-   grower(g,rec,60,1.1,p=>{P.scale.set(.5+.5*p,.2+.8*p,.5+.5*p);tops.forEach(o=>o.visible=p>=1);});return g;}},
- {id:'corn',name:'Corn rows',cat:'farm',th:'earth',price:90,grow:90,value:80,crop:'corn',make(rec){const g=new THREE.Group(),P=soil(g),cobs=[];
-   grid3((x,z)=>{cy(P,.04,1.9,LEAF_D,x,.95,z);const l=bx(P,.55,.03,.08,LEAF,x,.8,z);l.rotation.y=x*3+z*5;const l2=bx(P,.5,.03,.08,LEAF,x,1.3,z);l2.rotation.y=x*5-z*3;cobs.push(sp(P,YEL,x+.07,1.15,z,.06,.15,.06));});
-   grower(g,rec,90,2.4,(p,t)=>{P.scale.set(1,.08+.92*p,1);cobs.forEach(o=>o.visible=p>.7);P.rotation.x=Math.sin(t*1.2)*.02;});return g;}},
- {id:'pumpkin',name:'Pumpkin patch',cat:'farm',th:'earth',price:140,grow:120,value:140,crop:'pumpkins',make(rec){const g=new THREE.Group(),P=soil(g),pk=[];
-   bx(P,1.5,.04,.05,LEAF_D,0,.03,0).rotation.y=.8;bx(P,1.5,.04,.05,LEAF_D,0,.03,0).rotation.y=-.8;
-   for(let k=0;k<6;k++)sp(P,LEAF,Math.cos(k)*.5,.06,Math.sin(k*1.7)*.5,.2,.05,.2);
-   for(const[x,z]of[[-.45,-.45],[.45,-.4],[-.4,.45],[.45,.45]]){const o=new THREE.Group();o.position.set(x,.18,z);sp(o,ORANGE,0,0,0,.26,.2,.26);cy(o,.03,.12,WOOD_D,0,.22,0);P.add(o);pk.push(o);}
-   grower(g,rec,120,1,p=>{const q=Math.max(.05,(p-.15)/.85);pk.forEach(o=>o.scale.setScalar(q));});return g;}},
- {id:'apple',name:'Apple tree',cat:'farm',th:'earth',price:300,grow:150,value:120,crop:'apples',make(rec){const g=new THREE.Group(),tr=new THREE.Group();g.add(tr);tr.scale.setScalar(.8);tr.rotation.y=Math.abs(Math.sin((rec?.i||1)*12.9+(rec?.j||2)*78.2))*6.28;
-   let ap=[],sz=0;useModel('apple',m=>{const c=m.clone(true);tr.add(c);c.traverse(o=>{if(o.name.startsWith('Apple_'))ap.push(o);});ap.forEach(o=>{o.scale.setScalar(sz);o.visible=sz>0;});});
-   grower(g,rec,150,3.2,p=>{sz=Math.max(0,(p-.3)/.7);ap.forEach(o=>{o.scale.setScalar(sz);o.visible=sz>0;});tr.scale.setScalar(.8*(.55+.45*Math.min(1,p*1.6)));});return g;}},
+ {id:'wheat',name:'Wheat field',cat:'farm',th:'earth',price:40,grow:40,value:30,crop:'wheat',make:rec=>cropMake('wheat',rec)},
+ {id:'sunflower',name:'Sunflowers',cat:'farm',th:'earth',price:50,grow:90,value:75,crop:'sunflowers',make:rec=>cropMake('sunflower',rec)},
+ {id:'carrot',name:'Carrot patch',cat:'farm',th:'earth',price:60,grow:60,value:50,crop:'carrots',make:rec=>cropMake('carrot',rec)},
+ {id:'corn',name:'Corn rows',cat:'farm',th:'earth',price:90,grow:90,value:80,crop:'corn',make:rec=>cropMake('corn',rec)},
+ {id:'pumpkin',name:'Pumpkin patch',cat:'farm',th:'earth',price:140,grow:120,value:140,crop:'pumpkins',make:rec=>cropMake('pumpkin',rec)},
+ {id:'apple',name:'Apple tree',cat:'farm',th:'earth',price:300,grow:150,value:120,crop:'apples',make:rec=>cropMake('apple',rec)},
  {id:'chicken',name:'Chicken',cat:'farm',th:'earth',price:150,grow:45,value:25,crop:'eggs',make(rec){const g=new THREE.Group(),h=new THREE.Group();g.add(h);
    sp(h,WHITE,0,.32,0,.2,.18,.28);sp(h,WHITE,0,.4,-.25,.08,.12,.06);for(const x of[-.07,.07])bx(h,.02,.16,.02,ORANGE,x,.08,0);
    const hd=new THREE.Group();hd.position.set(0,.5,.2);h.add(hd);sp(hd,WHITE,0,0,0,.1);bx(hd,.03,.07,.09,RED,0,.1,0);const bk=cn(hd,ORANGE,0,-.01,.12,.03,.08);bk.rotation.x=Math.PI/2;
