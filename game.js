@@ -12806,8 +12806,8 @@ function invaVMProj(){for(const g of INVH.frozen)g.matrixAutoUpdate=true;INVH.fr
     g.updateMatrix();const c=g===S.g?S.c:invhCentre({g,it:[g]}),dr=S.dir;
     if(S.mode==='away')_ivD.makeTranslation(0,-60,0);
     else if(S.mode==='drop'){const u=t,f=Math.abs(c.z)/.5;/* distances in proportion to how far in front of the eye it is */_ivR.makeRotationZ(-9*u*dr).multiply(_ivT.makeRotationX(2.2*u));_ivD.makeTranslation(c.x+f*(1.15*u*dr),c.y+f*(1.9*u-7.5*u*u),c.z+.05*u).multiply(_ivR).multiply(_ivT.makeTranslation(-c.x,-c.y,-c.z));}
-    else{const u=Math.min(1,t/INVH_PICK),b=1+2.2*Math.pow(u-1,3)+1.2*Math.pow(u-1,2),k=1-b;_ivR.makeRotationZ(.8*k);
-      const f=Math.abs(c.z)/.5;_ivD.makeTranslation(c.x+.5*k*f,c.y-.5*k*f,c.z).multiply(_ivR).multiply(_ivT.makeTranslation(-c.x,-c.y,-c.z));}
+    else{const u=Math.min(1,t/INVH_PICK),b=1+2.2*Math.pow(u-1,3)+1.2*Math.pow(u-1,2),k=1-b;_ivR.makeRotationZ(.8*k*dr);
+      const f=Math.abs(c.z)/.5;_ivD.makeTranslation(c.x+.5*k*f*dr,c.y-.5*k*f,c.z).multiply(_ivR).multiply(_ivT.makeTranslation(-c.x,-c.y,-c.z));}
     g.matrix.premultiply(_ivD);g.matrixAutoUpdate=false;INVH.frozen.push(g);}
   if(typeof FPA!=='undefined')FPA.arms.forEach(a=>{a.visible=false;});}
 function invaVMDone(){for(const g of INVH.frozen){g.matrixAutoUpdate=true;g.updateMatrix();}INVH.frozen.length=0;}
