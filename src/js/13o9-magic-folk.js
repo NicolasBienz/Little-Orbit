@@ -3,7 +3,7 @@ const FOLK={};
 /* ================= Lila, the lamplighter's apprentice of an apprentice: half girl, half moth ================= */
 {const m={hy:.44,cy:.60,ny:.80,sh:.125,sy:.735,aL:.40,hw:.065,lh:.44,an:.075,hs:1.0,eye:[.088,1.005,.178],jaw:[.905,.200],bry:.105,brz:.03,brh:.035};
 const rig=pupMan(m,{hat0:['head',0,1.14,0],hat1:['hat0',0,1.33,-.03],hat2:['hat1',0,1.50,-.09],hat3:['hat2',0,1.64,-.18],hat4:['hat3',0,1.74,-.30],anR0:['head',.12,1.13,.10],anR1:['anR0',.19,1.24,.24],anL0:['head',-.12,1.13,.10],anL1:['anL0',-.19,1.24,.24],wuR:['chest',.05,.72,-.085],wlR:['chest',.04,.64,-.085],wuL:['chest',-.05,.72,-.085],wlL:['chest',-.04,.64,-.085],hem:['hips',0,.50,0],lamp0:['hR',m.sh+m.aL+.085,m.sy-.02,.62],lamp1:['lamp0',m.sh+m.aL+.085,m.sy-.02,.74]});
-FOLK.lila={key:'lila',rig,h:1.75,ink:.011,w:1.12,absR:[-1.45,-1.0,0],lidUp:-1.15,lidDn:1.22,
+FOLK.lila={key:'lila',rig,h:1.75,ink:.011,w:1.12,absR:[-1.45,-1.0,0],lidUp:-1.42,lidDn:1.49,
  sw:[{b:['hat1','hat2','hat3','hat4'],k:70,c:6.5,g:-.10,v:.16,u:.10,w:.05,f:.45,e:[[-.08,0,0],[-.22,0,.12],[-.30,0,.18],[-.30,0,.1]]},{b:['anR0','anR1'],k:110,c:7,v:.10,w:.08,f:.3},{b:['anL0','anL1'],k:110,c:7,v:.10,w:.08,f:.3},{b:['hem'],at:'hips',k:80,c:7,v:.12,u:.04,w:.02,f:0},{b:['lamp1'],at:'hips',k:60,c:3,v:.2,w:.06,f:0}],
  extra(P,dt,t){const f=P.flap??0,b=Math.sin(t*(f?19:1.7)),a=f?.55+.62*b:.30+.10*b;P.e('wuR',.1,a+.25,.18+.10*b);P.e('wlR',.05,a*.8+.35,-.25-.08*b);P.e('wuL',.1,-a-.25,-.18-.10*b);P.e('wlL',.05,-a*.8-.35,.25+.08*b);},
  draw(K){const SK=bm(BM.skin,0xf3c9ae),HA=cS(0x6fd0cc),H2=cS(0x54b4bc),RB=bm(BM.robe,0x4a2f8c),IN=cP(0x1a1030),GL=cS(0xfaf6ff),HT=bm(BM.robe,0x3a2a80);

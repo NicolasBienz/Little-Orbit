@@ -13,20 +13,20 @@ const ACT={
  clap(T,P,t){const c=Math.abs(Math.sin(t*8.5))*.16;P.H(T,1,-.34+c,-.12,.52);P.H(T,-1,-.34+c,-.12,.52);T.ra=-1.4;T.qa=1.4;T.rf=T.ri=T.qf=T.qi=.05;T.sm=1;T.br=.6;T.by+=.02*Math.abs(Math.sin(t*4.2));},
  shrug(T,P,t){const u=.5+.5*Math.sin(t*2.2);P.H(T,-1,.52,-.20+.06*u,.34);if(!P.absR)P.H(T,1,.52,-.20+.06*u,.34);T.qa=-1.5;T.ra=1.5;T.rf=T.qf=0;T.by+=-.01;T.hz+=.16;T.br=1;T.sm=-.4;T.cx=-.05;},
  bow(T,P,t){T.lx=.85;T.hx=.35;P.H(T,-1,-.10,-.62,.42);if(!P.absR)P.H(T,1,.35,-.62,-.35);T.lid=.9;},
- cry(T,P,t){const s=Math.abs(Math.sin(t*6.5));P.H(T,1,-.16,.30,.36);P.H(T,-1,-.16,.30,.36);T.rf=T.qf=T.ri=T.qi=.9;T.hx=.35;T.lx=.18;T.by=-.02*s;T.sq=-.03*s;T.sm=-1;T.ba=-1;T.lid=.85;T.mo=.25*s;},
- scared(T,P,t){const s=Math.sin(t*34)*.012;P.H(T,1,-.18,-.02,.34);P.H(T,-1,-.18,-.02,.34);T.rf=T.qf=.8;T.bx+=s;T.lx=-.14;T.hx=-.10;T.br=1;T.ba=-.9;T.lid=-.05;T.mo=.35;T.sm=-1;T.sq=-.05;},
+ cry(T,P,t){const s=Math.abs(Math.sin(t*6.5));if(!P.absR)P.H(T,1,-.16,.30,.36);P.H(T,-1,-.16,.30,.36);T.rf=T.qf=T.ri=T.qi=.9;T.hx=.35;T.lx=.18;T.by=-.02*s;T.sq=-.03*s;T.sm=-1;T.ba=-1;T.lid=.85;T.mo=.25*s;},
+ scared(T,P,t){const s=Math.sin(t*34)*.012;if(P.absR)P.H(T,1,.50,-.20,.10);else{P.H(T,1,-.18,-.02,.34);T.rf=.8;}P.H(T,-1,-.18,-.02,.34);T.qf=.8;T.bx+=s;T.lx=-.14;T.hx=-.10;T.br=1;T.ba=-.9;T.lid=-.05;T.mo=.35;T.sm=-1;T.sq=-.05;},
  laugh(T,P,t){const s=Math.sin(t*15)*.5+.5;P.H(T,-1,-.12,-.52,.36);if(!P.absR)P.H(T,1,.24,-.42,.30);T.hx=-.35;T.lx=-.10;T.by=.018*s;T.sq=.025*s;T.mo=.55+.4*s;T.sm=1;T.lid=.75;T.br=.6;},
  sleep(T,P,t){T.lid=1.05;T.hx=.42+.05*Math.sin(t*1.3);T.hz+=.10;T.lx=.08;T.mo=.10+.10*Math.sin(t*1.3);T.by=-.012+.008*Math.sin(t*1.3);},
  yawn(T,P,t){P.H(T,-1,.30,.55,-.05);if(!P.absR)P.H(T,1,-.12,.24,.36);T.mo=1.0;T.lid=.9;T.hx=-.28;T.cx=-.12;T.br=.8;},
  stir(T,P,t){const w=t*2.1;P.H(T,1,.06+.17*Math.cos(w),-.20,.62+.17*Math.sin(w));T.ri=T.rf=T.rt=1;T.lx=.14;T.tw=.10*Math.cos(w);T.hx=.18;P.H(T,-1,.24,-.42,.36);},
  sweep(T,P,t){const w=Math.sin(t*2.6);P.H(T,1,.05+.10*w,-.45,.45);P.H(T,-1,-.02-.10*w,-.12,.40);T.ri=T.rf=T.qi=T.qf=1;T.tw=.28*w;T.lx=.16;T.hx=.2;},
- beg(T,P,t){P.H(T,1,-.22,-.05,.44);P.H(T,-1,-.22,-.05,.44);T.ra=-1.4;T.qa=1.4;T.rf=T.qf=.1;T.br=1;T.ba=-1;T.sm=-.6;T.hx=-.10;T.lx=.10;},
- cast(T,P,t){P.H(T,1,.12,.62+.04*Math.sin(t*5),.55);P.H(T,-1,.40,.20,.52);T.qf=T.qi=0;T.lx=-.10;T.hx=-.16;T.br=.7;T.mo=.4;T.by+=.02*Math.sin(t*3);},
+ beg(T,P,t){if(!P.absR){P.H(T,1,-.22,-.05,.44);T.ra=-1.4;T.rf=.1;}P.H(T,-1,-.22,-.05,.44);T.qa=1.4;T.qf=.1;T.br=1;T.ba=-1;T.sm=-.6;T.hx=-.10;T.lx=.10;},
+ cast(T,P,t){P.H(T,1,.26,.62+.04*Math.sin(t*5),.55);P.H(T,-1,.40,.20,.52);T.qf=T.qi=0;T.lx=-.10;T.hx=-.16;T.br=.7;T.mo=.4;T.by+=.02*Math.sin(t*3);},
  angry(T,P,t){P.H(T,-1,.16,-.52,-.02);T.qf=T.qi=1;if(!P.absR){P.H(T,1,.16,-.52,-.02);T.rf=T.ri=1;}T.qbx=T.rbx=1;T.qbz=T.rbz=-.4;T.ba=1;T.br=-.5;T.lid=.25;T.lx=.10;T.fa=-.35*Math.max(0,Math.sin(t*9));},
  sit(T,P,t){const m=P.r.m,k=m.lh*.62;T.by=-k;T.fz=T.gz=m.lh*.80;T.fx=m.hw*1.1;T.gx=-m.hw*1.1;P.H(T,1,-.05,-.62,.42);P.H(T,-1,-.05,-.62,.42);T.lx=-.02;T.hx=.04;},
  fly(T,P,t){T.by+=.05*Math.sin(t*3.1);T.lx=.22;T.fz=-.10;T.gz=-.16;T.fy=T.gy=.05;T.fa=T.ga=.8;T.hx=-.18;P.H(T,-1,.34,-.42,-.28);}};
 /* how the ones with a staff stand, and the owl with his wings folded */
-FOLK.lila.idle=(P)=>{const T=P.T;P.H(T,1,.44,-.34,.26);T.ri=T.rf=T.rt=1;};FOLK.ambrosio.idle=(P)=>{const T=P.T;P.H(T,1,.50,-.26,.30);T.ri=T.rf=T.rt=1;T.br=-.4;T.lid=.35;P.H(T,-1,.06,-.44,.40);};
+FOLK.lila.idle=(P)=>{const T=P.T;P.H(T,1,.44,-.34,.26);T.ri=T.rf=T.rt=1;T.sm=.55;T.br=.25;};FOLK.ambrosio.idle=(P)=>{const T=P.T;P.H(T,1,.50,-.26,.30);T.ri=T.rf=T.rt=1;T.br=-.4;T.lid=.35;P.H(T,-1,.06,-.44,.40);};
 FOLK.zarza.idle=(P)=>{const T=P.T;P.H(T,1,.34,-.44,.52);T.ri=T.rf=T.rt=1;P.H(T,-1,.22,-.60,.24);T.sm=.5;T.lid=.18;};FOLK.cometa.idle=(P)=>{const T=P.T;T.rbx=T.qbx=1;T.rbz=T.qbz=0;P.H(T,1,.10,-.86,.10);P.H(T,-1,.10,-.86,.10);T.lid=.12;};
 FOLK.pendulo.idle=(P)=>{const T=P.T;P.H(T,1,-.10,-.52,.34);T.rf=.8;P.H(T,-1,.10,-.58,-.30);T.sm=.5;};
 MAG.act=[];MAG.ac={};
@@ -65,7 +65,7 @@ function*magFolk(){const V=(id,x,z)=>magP(id,x,z);/* Lila by the rocket */{const
   {const s=MAG.spots.astro.find(q=>q.k==='cometa'),d=s.p.clone().normalize();new MagActor('cometa','cometa',d,s.f,{y:s.p.length()-MAG_R,far:44,see:7});}yield;
   /* the candle people */for(let i=0;i<16;i++){const k=i%6,n=(i*7)%24,N=MVN[n],d=V('villa',N[0],N[1]),A=new MagActor('m'+i,'mecha'+k,d,magFdir('villa',N[0],N[1],Math.sin(i),Math.cos(i)),{far:42,see:3.4,k:.92+.05*((i*5)%5),seed:i*2.3,turn:0});A.free=1;A.n=n;A.wait=1+i*.7;A.g=i%4+1;A.nm=MNAMES[i];A.off=[((i*13)%7-3)*.10,((i*17)%7-3)*.10];A.tick=mechaTick;if(i%3===2)yield;}}
 /* a villager's day: along the lanes, a word with a neighbour, a sit on a bench */
-function mechaTick(dt,t,A){const P=A.P,n=MAG.lit.reduce((a,b)=>a+b,0),want=MAG.veil<.5||n>=A.g?1:0;P.lit=(P.lit||0)+(want-(P.lit||0))*Math.min(1,dt*1.5);if(A.hold||CIN&&CIN.on&&CIN.folk)return;A.wait-=dt;const me=fp?fp.p:null,near=me&&A.d.angleTo(me)*MAG_R<2.4;
+function mechaTick(dt,t,A){const P=A.P,n=MAG.lit.reduce((a,b)=>a+b,0),want=A.fl??(MAG.veil<.5||n>=A.g?1:0);P.lit=(P.lit||0)+(want-(P.lit||0))*Math.min(1,dt*1.5);if(A.hold||CIN&&CIN.on&&CIN.folk)return;A.wait-=dt;const me=fp?fp.p:null,near=me&&A.d.angleTo(me)*MAG_R<2.4;
   if(near&&!A.goal&&A.act==='idle'&&!A.hi){A.hi=1;A.act='wave';A.actT=1.6;}if(!near)A.hi=0;if(A.actT>0){A.actT-=dt;if(A.actT<=0)A.act='idle';}
   if(A.wait>0||A.goal)return;if(A.seat){/* up again */A.y=null;A.seat.by=null;A.seat=null;A.act='idle';A.wait=.4;return;}
   const r=Math.random();if(r<.18){A.act=P.lit>.5?['cheer','laugh','clap'][Math.floor(Math.random()*3)]:['yawn','shrug','think'][Math.floor(Math.random()*3)];A.actT=2.2;A.wait=2.6;return;}

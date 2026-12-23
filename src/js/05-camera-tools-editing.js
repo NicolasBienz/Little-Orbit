@@ -115,8 +115,10 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     lotCam(U,eye,dt);zenCam(U,fh);vitKick(camera);}
   else{if(!focusR)focusR=R;focusR+=(R+lvl*WALL_H-focusR)*Math.min(1,dt*6);focus=cam.f.clone().multiplyScalar(focusR);
     camera.position.copy(focus).addScaledVector(cam.t,-Math.cos(cam.pitch)*cam.dist).addScaledVector(cam.f,Math.sin(cam.pitch)*cam.dist);camera.up.copy(cam.f);camera.lookAt(focus);}
-  const right=new V3().crossVectors(ct,cf);
-  skyUpdate();
+  camSky(focus,cf);
+}
+/* what goes with a camera: the sun over the place you look at (focus), the colour of the sky, the stars (scenes with their own camera call it too) */
+function camSky(focus,cf){skyUpdate();
   /* ceilings: always there when you walk around; in the editor only for levels below the one you're looking into */
   for(const o of objs.floors.values())if(o.userData.ceil)o.visible=fp&&!LOTCAM.on?true:o.userData.l<lvl;
   /* real sunlight from the sun; a soft cool fill from the opposite side so the night side stays playable */
