@@ -134,3 +134,5 @@ Object.assign(FLOOR_BY,Object.fromEntries(FLOORS.map(x=>[x.id,x])));
 /* the split-log floor is gone (the user's wish): what was laid with it is knotty pine now */FMATS.logf=FMATS.fpine;
 /* the little pictures for the menus come out of one sheet */
 {const im=new Image(),s=96;im.onload=()=>FL.forEach((q,i)=>{FLOOR_BY[q[0]].icon=cv(s,s,c=>c.drawImage(im,i%10*s,Math.floor(i/10)*s,s,s,0,0,s,s)).toDataURL('image/webp',.9);});const u=ASSET.uri('fl_icons');if(u)im.src=u;}
+/* oak and the tread plate: floors count their uv in lot tiles (12w9), so their pictures have to repeat too */
+for(const id of['oak','fmetal'])for(const k of['map','normalMap']){const t=FMATS[id][k];if(t)t.wrapS=t.wrapT=THREE.RepeatWrapping;}
