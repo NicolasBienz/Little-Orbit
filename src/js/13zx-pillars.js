@@ -32,7 +32,7 @@ finAdd('bambo','Bamboo','b',0xcfae5c,{r:.5,tx:[.30,(x,w,r,f)=>{const A=FTX.PN(r,
 
 /* stone and concrete worked smooth, so that carving stays readable: clouds of tone, fine grain, a few pores */
 {const honed=(c2,pore)=>(x,w,r,f)=>{const A=FTX.FB(r,3,4),B=FTX.FB(r,9,3),G=FTX.PN(r,150),W=FTX.WO(r,15,15,.95),a=FTX.rgb(f.c),b=FTX.rgb(c2),q=[0,0,0];return FTX.pix(x,w,(u,v,o)=>{const m=FTX.ss(.34,.68,A(u,v)),n=B(u,v),g=G(u,v);FTX.mix(o,b,a,m,.90+.12*n+.07*(g-.5));o[3]=.55+.10*(n-.5)+.08*(g-.5);W(u,v,q);if(q[2]>pore&&q[0]<.13){const e=1-q[0]/.13;for(let i=0;i<3;i++)o[i]*=1-.34*e;o[3]-=.30*e;}});};
- for(const[id,n,c,c2,p]of[['sthon','Honed limestone',0xdcd1ba,0xc6b798,.80],['sthos','Honed sandstone',0xcda878,0xb88d5c,.80],['stsmo','Smooth concrete',0xb4b2ab,0x9b9992,.72]])finAdd(id,n,'s',c,{r:.86,tx:[.9,honed(c2,p)],n:.7});}
+ for(const[id,n,c,c2,p]of[['stpot','Clay pot',0xc4683c,0xa94f2a,.86],['sthon','Honed limestone',0xdcd1ba,0xc6b798,.80],['sthos','Honed sandstone',0xcda878,0xb88d5c,.80],['stsmo','Smooth concrete',0xb4b2ab,0x9b9992,.72]])finAdd(id,n,'s',c,{r:.86,tx:[.9,honed(c2,p)],n:.7});}
 
 /* ================= wood ================= */
 {const W=['a','Wood','W,P','oak'],B=['b','Base and braces','W,P','doak'];
