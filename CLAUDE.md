@@ -148,6 +148,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   the Log wall, log floors, stairs and bridges keep the realistic logs (`LOGM`). Chairs can be sat on (`sofaSeatAt`, `CHAIR_SIT_Y`). Selected things' popup/buttons close when the camera moves (`popCamCheck`)
 - 12u hoverboard (ride with E, `BOARD`; Space jumps once `boardJump`/`BOARD.jy`; quiet hover hum `boardHum`/`boardHumTick`; hzItems never hides the ridden board;
   crafted, not bought: `craftOnly`, recipe needs chips 3 + iron 4 and skill 'hb' (tree 'hover' with `between:['g1','c1']`, node `prevAny`: open from Magic or Cartoon)) · 12v farm auto-sell, stack sizes (`stackTxt`, `stackCls`, 1T max)
+- 12v2 crops (its header explains the data): plants from `blender/crops/make_crops.py` (kit `plantkit.py`, numpy; `sh blender/crops/build.sh [name,...]` → `models/crop_*.glb`: 4 stages × 2 variants × 3 details, `f…` = the harvested part),
+  set out over a bed by `cropGeo` (shared per kind/stage/detail: one draw a bed, plus ink within `CROP_INK` m). `CROP_DEF` places, heights, limpness; `cropStage` = what shows at which growth; wind, feet, stage spring, ripe bob and shadow in `CROP_GLSL`.
+  A bed's own numbers travel in its mesh's scale (y/x growth, z/x spring), so never scale that mesh. `cropHarvest(key,mine)` before `t0` is reset: plants fly out (`CROP_FX`), `cropBits`, sounds. Apple trees stay standing; `rec.yt` = planted, not picked yet.
 - 12w lot things on the 3×3 small squares: `rec.gx/gy` (tile units; none = tile middle), `footRect` (squares covered,
   from the model's measured size), `snapOrigin`, `lotFits` (lot edge, walls, other things), `itemKeyFor` (always use it
   for lot item keys), `paintSpot` (paintings slide along walls), `gridMigrateNow` (old saves, once models are loaded)

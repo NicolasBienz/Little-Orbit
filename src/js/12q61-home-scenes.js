@@ -18,7 +18,7 @@ function hsStart(k,ph,o,key){o.updateMatrixWorld(true);o=hsFrame(o);const U=hsD(
   document.body.classList.add('diving');HS.on=1;HS.at={key,o};const f0=fp.f.clone(),H=fp.hs={k,ph,t:0,o,key,sd,U,S0:me,f0,Sp,snd:{},walk:Math.min(1.3,Math.max(.22,me.distanceTo(Sp)/2.3)),pod:state.items[key]?.type==='pod'};
   if(ph==='in'||ph==='use'){NEED.back={p:Sp.clone().normalize(),y:Sp.length()-R};const P=k==='bed'?hsL(o,0,.53,.02):k==='bath'?hsL(o,.60,-.02,0):k==='wc'?hsL(o,0,.145,.13):Sp,f=k==='bed'?hsD(o,0,0,1):k==='bath'?hsD(o,-1,0,0):k==='wc'?hsD(o,0,0,1):hsD(o,0,0,-1),d=P.clone().normalize();
     fp.p.copy(d);fp.y=P.length()-R;fp.vy=0;fp.jy=0;f.addScaledVector(d,-f.dot(d)).normalize();fp.f.copy(f);fp.pitch=k==='bed'?.35:k==='wc'?-.42:k==='bath'?-.20:-.12;fp.sit={key,f:f.clone(),hy:fp.y,x:0,zo:0,hs:1,[k]:1};NEED.use={k,t:0};}
-  HS.cam=null;hsAv();LOTCAM.goto=null;return H;}
+  HS.cam=null;hsAv();return H;}
 /* ---- the camera: the clearest of a ring of places round the thing, preferring the side he's on ---- */
 const _hsR=new THREE.Raycaster();
 function hsCam(H,dt,c,r=2.7,h=1.0,ang=0,two=H.k==='wc'||H.k==='sink'){HS.film=1;const o=H.o,U=H.U,look=c;if(!HS.cam||HS.cam.H!==H){const tg=[groups.walls,groups.floors].filter(Boolean),ok=x=>x.object.visible&&!(x.object.material&&x.object.material.transparent&&x.object.material.opacity<.6);let b=null;const f0=camera.position.clone().sub(look);

@@ -10,7 +10,7 @@ const KB_ACTIONS=[
   ['run','walk','Run',['ShiftLeft','ShiftRight']],['jump','walk','Jump · swim up',['Space']],['roll','walk','Roll',['ControlLeft','ControlRight']],
   ['use','walk','Interact',['KeyE']],['dive','walk','Dive',['KeyC']],['inv','walk','Inventory',['KeyI']],['diary','walk','Diary',['KeyJ']],
   ['skills','walk','Skill tree',['KeyK']],['map','walk','Big map',['KeyM']],['pins','walk','Map pins',['Tab']],['friends','walk','Friends',['KeyF']],
-  ['view','walk','First / third person',['KeyP']],['scope','walk','Telescope',['KeyT']],['emote','walk','Emote',['KeyY']],['carry','walk','Pick up · put down a companion',['KeyX']],['stay','walk','Tell a companion to stay',['KeyN']],['edit','walk','Planet editor',['KeyB']],
+  ['view','walk','First / third person',['KeyP']],['lotv','walk','Raised view on lots',['KeyL']],['scope','walk','Telescope',['KeyT']],['emote','walk','Emote',['KeyY']],['carry','walk','Pick up · put down a companion',['KeyX']],['stay','walk','Tell a companion to stay',['KeyN']],['edit','walk','Planet editor',['KeyB']],
   ['camL','edit','Turn camera left',['KeyQ']],['camR','edit','Turn camera right',['KeyE']],['rot','edit','Turn what you place',['KeyR']],
   ['lvlU','edit','Level up',['PageUp']],['lvlD','edit','Level down',['PageDown']],['cut','edit','Next wall view',['KeyC']],['walls','edit','Walls up',['KeyV']],['grid','edit','Grid',['KeyG']]];
 /* actions that share one key between walking and the editor: the editor row just shows the walking binding */

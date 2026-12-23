@@ -398,8 +398,6 @@ const growP=(rec,s)=>rec&&rec.t0?Math.min(1,Math.max(0,(Date.now()-rec.t0)/1000/
 const IND_GEO=new THREE.OctahedronGeometry(.17),IND_MAT=new THREE.MeshBasicMaterial({color:new THREE.Color(1,.85,.2).multiplyScalar(1.6)});
 function grower(g,rec,s,indY,upd){const ind=new THREE.Mesh(IND_GEO,IND_MAT);ind.visible=false;g.add(ind);
   g.userData.anim=t=>{const p=growP(rec,s);upd(p,t);ind.visible=!!rec&&p>=1;ind.position.y=indY+.1*Math.sin(t*3);ind.rotation.y=t*2;};g.userData.anim(0);}
-function soil(g){bx(g,1.8,.12,1.8,SOIL,0,.06,0);for(const z of[-.6,0,.6])bx(g,1.7,.06,.22,SOIL_D,0,.14,z);const P=new THREE.Group();P.position.y=.14;g.add(P);return P;}
-const grid3=f=>{for(const x of[-.6,0,.6])for(const z of[-.6,0,.6])f(x,z);};
 function roof(g,w,d,y,m){const a=bx(g,w,.08,d*.62,m,0,y,d*.25);a.rotation.x=.6;const b=bx(g,w,.08,d*.62,m,0,y,-d*.25);b.rotation.x=-.6;}
 /* a bridge arching along z (its length), with rails and legs that reach down into the banks */
 /* ---- paths, a shore bridge, modern lamps and ceiling lights ---- */
@@ -559,7 +557,7 @@ function floatGeo(g){for(const k of['position','normal']){const a=g.attributes[k
   const f=new Float32Array(a.count*3);for(let i=0;i<a.count;i++){f[i*3]=a.getX(i);f[i*3+1]=a.getY(i);f[i*3+2]=a.getZ(i);}g.setAttribute(k,new THREE.BufferAttribute(f,3));}return g;}
 function loadModel(name,file,prep){const fk='model/'+file.replace(/\.json$/,''),fb=ASSET.bytes(fk);if(!fb){console.warn('missing model',file);return;}ASSET.free(fk);
   window.modelsPending=(window.modelsPending||0)+1;
-  const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(fb,'',gl=>{gl.scene.userData.anims=gl.animations;gl.scene.traverse(o=>{if(o.isMesh){floatGeo(o.geometry);o.geometry.computeVertexNormals();}});prep(gl.scene);MODEL[name]=gl.scene;window.modelsPending--;(modelWait[name]||[]).splice(0).forEach(f=>f(gl.scene));const ids={tree:['pine'],apple:['apple'],table:['table','chair','bed'],chair:['chair'],bed:['bed'],logs:['logstairs','logbridge','longlogbridge'],m_drill:['mdrill'],m_wind:['fwind'],m_gen:['fcoalgen']}[name];if(ids&&typeof iconFor==='function'){setTimeout(()=>{ids.forEach(id=>iconFor(ITEM_BY[id]));try{renderTray();}catch(e){}},0);}},err=>console.warn(file,err));}
+  const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(fb,'',gl=>{gl.scene.userData.anims=gl.animations;gl.scene.traverse(o=>{if(o.isMesh){floatGeo(o.geometry);o.geometry.computeVertexNormals();}});prep(gl.scene);MODEL[name]=gl.scene;window.modelsPending--;(modelWait[name]||[]).splice(0).forEach(f=>f(gl.scene));const ids={tree:['pine'],table:['table','chair','bed'],chair:['chair'],bed:['bed'],logs:['logstairs','logbridge','longlogbridge'],m_drill:['mdrill'],m_wind:['fwind'],m_gen:['fcoalgen']}[name];if(ids&&typeof iconFor==='function'){setTimeout(()=>{ids.forEach(id=>iconFor(ITEM_BY[id]));try{renderTray();}catch(e){}},0);}},err=>console.warn(file,err));}
 {const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;};
   /* leaf: midrib, side veins and a slightly darker rim, multiplied over each leaf's own colour */
   const leafTex=tex(128,256,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(0,0,0,.16)');g.addColorStop(.18,'rgba(0,0,0,0)');g.addColorStop(.82,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.16)');x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -573,12 +571,9 @@ function loadModel(name,file,prep){const fk='model/'+file.replace(/\.json$/,''),
   for(const n of['table','chair','bed'])loadModel(n,n+'.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh)o.geometry.applyMatrix4(o.matrixWorld);});});   /* cartoon wooden furniture (blender/table, chair, bed) */
 loadModel('bush','bush.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});});   /* flowering bushes (12p-plants.js) */
   loadModel('tree','tree.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o.name.startsWith('Leaves')?leafM:barkM;}));
-  /* apple tree (an Earth tree, from seeds you brought): its own bark, glossy leaves, waxy apples */
-  const appleLeafM=new THREE.MeshStandardMaterial({vertexColors:true,map:leafTex,side:THREE.DoubleSide,roughness:.45,color:new THREE.Color(1.9,1.9,1.6)}),appleM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.05});
   loadModel('statue','statue.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();o.geometry.computeVertexNormals();}});});
 loadModel('roadrunner','roadrunner.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});});
 loadModel('jukebox','jukebox.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});});
-loadModel('apple','apple_tree.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o.name.startsWith('Leaves')?appleLeafM:o.name.startsWith('Apple')?appleM:barkM;}));
   /* winged fish: scaled skin, glowing eyes, glassy fins, leathery dragon-wing membranes */
   const scaleTex=tex(128,128,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);for(let r=0;r<9;r++)for(let c=0;c<9;c++){const cx=c*16+(r%2)*8,cy=r*16;x.strokeStyle='rgba(0,20,40,.35)';x.lineWidth=2;x.beginPath();x.arc(cx,cy,10,.15*Math.PI,.85*Math.PI);x.stroke();
     const g=x.createRadialGradient(cx,cy+3,1,cx,cy+3,9);g.addColorStop(0,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(cx-9,cy-6,18,18);}});
@@ -774,27 +769,12 @@ const ITEMS=[
  {id:'ntree',name:'Ink tree',cat:'home',th:'noir',price:40,make(){const g=new THREE.Group();ncyl(g,ND,.1,.18,2.2,0,1.1,0,9);
    const br=(x,y,z,rx,rz,l,r)=>{const b=ncyl(g,ND,r*.6,r,l,x,y,z,7);b.rotation.set(rx,0,rz);b.translateY(l/2);return b;};br(0,1.6,0,.2,.7,1,.07);br(0,1.9,0,-.5,-.6,.9,.06);br(0,2.1,0,.6,.1,.8,.05);br(0,1.3,0,-.3,-1,.7,.05);br(0,2.2,0,0,.3,.7,.04);return inkOut(g);}},
  /* farm */
- {id:'wheat',name:'Wheat field',cat:'farm',th:'earth',price:40,grow:40,value:30,crop:'wheat',make(rec){const g=new THREE.Group(),P=soil(g),m=mat(0x6aa83a),G=new THREE.Color(0x6aa83a),Y=new THREE.Color(0xe3c04a);
-   for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++)cn(P,m,x*.33+(z&1)*.08,.375,z*.33,.07,.75);
-   grower(g,rec,40,1.4,(p,t)=>{P.scale.set(1,.12+.88*p,1);m.color.lerpColors(G,Y,p);P.rotation.z=Math.sin(t*1.5)*.03;});return g;}},
- {id:'sunflower',name:'Sunflowers',cat:'farm',th:'earth',price:50,grow:90,value:75,crop:'sunflowers',make(rec){const g=new THREE.Group(),P=soil(g),st=mat(0x5f8f2e),pe=mat(0xf2c21b),ce=mat(0x4a2e16);
-   for(const[x,z]of[[-.5,-.5],[.5,-.45],[0,0],[-.45,.5],[.5,.5]]){const f=new THREE.Group();f.position.set(x,0,z);P.add(f);bx(f,.05,1.1,.05,st,0,.55,0);const h=new THREE.Group();h.position.set(0,1.12,.05);h.rotation.x=-.35;f.add(h);
-     for(let k=0;k<10;k++){const a=k/10*Math.PI*2,pt=bx(h,.08,.16,.02,pe,Math.cos(a)*.14,Math.sin(a)*.14,0);pt.rotation.z=a-Math.PI/2;}sp(h,ce,0,0,.02,.1,.1,.04);bx(f,.22,.04,.1,st,.08,.5,0).rotation.z=.5;}
-   grower(g,rec,90,1.5,(p,t)=>{P.scale.set(1,.15+.85*p,1);P.rotation.z=Math.sin(t*1.2)*.03;});return g;}},
- {id:'carrot',name:'Carrot patch',cat:'farm',th:'earth',price:60,grow:60,value:50,crop:'carrots',make(rec){const g=new THREE.Group(),P=soil(g),tops=[];
-   grid3((x,z)=>{cn(P,LEAF,x,.2,z,.1,.4);cn(P,LEAF,x+.08,.16,z+.05,.07,.32);tops.push(cy(P,.07,.06,ORANGE,x,.02,z));});
-   grower(g,rec,60,1.1,p=>{P.scale.set(.5+.5*p,.2+.8*p,.5+.5*p);tops.forEach(o=>o.visible=p>=1);});return g;}},
- {id:'corn',name:'Corn rows',cat:'farm',th:'earth',price:90,grow:90,value:80,crop:'corn',make(rec){const g=new THREE.Group(),P=soil(g),cobs=[];
-   grid3((x,z)=>{cy(P,.04,1.9,LEAF_D,x,.95,z);const l=bx(P,.55,.03,.08,LEAF,x,.8,z);l.rotation.y=x*3+z*5;const l2=bx(P,.5,.03,.08,LEAF,x,1.3,z);l2.rotation.y=x*5-z*3;cobs.push(sp(P,YEL,x+.07,1.15,z,.06,.15,.06));});
-   grower(g,rec,90,2.4,(p,t)=>{P.scale.set(1,.08+.92*p,1);cobs.forEach(o=>o.visible=p>.7);P.rotation.x=Math.sin(t*1.2)*.02;});return g;}},
- {id:'pumpkin',name:'Pumpkin patch',cat:'farm',th:'earth',price:140,grow:120,value:140,crop:'pumpkins',make(rec){const g=new THREE.Group(),P=soil(g),pk=[];
-   bx(P,1.5,.04,.05,LEAF_D,0,.03,0).rotation.y=.8;bx(P,1.5,.04,.05,LEAF_D,0,.03,0).rotation.y=-.8;
-   for(let k=0;k<6;k++)sp(P,LEAF,Math.cos(k)*.5,.06,Math.sin(k*1.7)*.5,.2,.05,.2);
-   for(const[x,z]of[[-.45,-.45],[.45,-.4],[-.4,.45],[.45,.45]]){const o=new THREE.Group();o.position.set(x,.18,z);sp(o,ORANGE,0,0,0,.26,.2,.26);cy(o,.03,.12,WOOD_D,0,.22,0);P.add(o);pk.push(o);}
-   grower(g,rec,120,1,p=>{const q=Math.max(.05,(p-.15)/.85);pk.forEach(o=>o.scale.setScalar(q));});return g;}},
- {id:'apple',name:'Apple tree',cat:'farm',th:'earth',price:300,grow:150,value:120,crop:'apples',make(rec){const g=new THREE.Group(),tr=new THREE.Group();g.add(tr);tr.scale.setScalar(.8);tr.rotation.y=Math.abs(Math.sin((rec?.i||1)*12.9+(rec?.j||2)*78.2))*6.28;
-   let ap=[],sz=0;useModel('apple',m=>{const c=m.clone(true);tr.add(c);c.traverse(o=>{if(o.name.startsWith('Apple_'))ap.push(o);});ap.forEach(o=>{o.scale.setScalar(sz);o.visible=sz>0;});});
-   grower(g,rec,150,3.2,p=>{sz=Math.max(0,(p-.3)/.7);ap.forEach(o=>{o.scale.setScalar(sz);o.visible=sz>0;});tr.scale.setScalar(.8*(.55+.45*Math.min(1,p*1.6)));});return g;}},
+ {id:'wheat',name:'Wheat field',cat:'farm',th:'earth',price:40,grow:40,value:30,crop:'wheat',make:rec=>cropMake('wheat',rec)},
+ {id:'sunflower',name:'Sunflowers',cat:'farm',th:'earth',price:50,grow:90,value:75,crop:'sunflowers',make:rec=>cropMake('sunflower',rec)},
+ {id:'carrot',name:'Carrot patch',cat:'farm',th:'earth',price:60,grow:60,value:50,crop:'carrots',make:rec=>cropMake('carrot',rec)},
+ {id:'corn',name:'Corn rows',cat:'farm',th:'earth',price:90,grow:90,value:80,crop:'corn',make:rec=>cropMake('corn',rec)},
+ {id:'pumpkin',name:'Pumpkin patch',cat:'farm',th:'earth',price:140,grow:120,value:140,crop:'pumpkins',make:rec=>cropMake('pumpkin',rec)},
+ {id:'apple',name:'Apple tree',cat:'farm',th:'earth',price:300,grow:150,value:120,crop:'apples',make:rec=>cropMake('apple',rec)},
  {id:'chicken',name:'Chicken',cat:'farm',th:'earth',price:150,grow:45,value:25,crop:'eggs',make(rec){const g=new THREE.Group(),h=new THREE.Group();g.add(h);
    sp(h,WHITE,0,.32,0,.2,.18,.28);sp(h,WHITE,0,.4,-.25,.08,.12,.06);for(const x of[-.07,.07])bx(h,.02,.16,.02,ORANGE,x,.08,0);
    const hd=new THREE.Group();hd.position.set(0,.5,.2);h.add(hd);sp(hd,WHITE,0,0,0,.1);bx(hd,.03,.07,.09,RED,0,.1,0);const bk=cn(hd,ORANGE,0,-.01,.12,.03,.08);bk.rotation.x=Math.PI/2;
@@ -2599,7 +2579,7 @@ canvas.addEventListener('pointerdown',e=>{
     if(rec.lot&&ITEM_BY[rec.type]?.stretch)rec._snap=1;
     if(moving){const keep={...moving.rec};for(const f of['p','f','lot','i','j','l','rot','y','gx','gy'])delete keep[f];rec={...keep,...rec,t0:keep.t0??rec.t0};if(rec.t0==null)delete rec.t0;if(rec._snap){delete rec._snap;sofaSnapRec(rec);}
       pending=moving.snap;changed();moving=null;if(rec.type==='rkpark')rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);state.items[key]=rec;addObj('items',key,rec);commit();toast(`${it.name} moved`,true);setTool('pick');return;}
-    if(rec._snap){delete rec._snap;sofaSnapRec(rec);}if(it.grow)rec.t0=Date.now();if(it.cat==='wild')rec.placed=1;
+    if(rec._snap){delete rec._snap;sofaSnapRec(rec);}if(it.grow)rec.t0=Date.now();if(it.id==='apple')rec.yt=1;if(it.cat==='wild')rec.placed=1;
     const ip=it.price||0;if(!fs&&state.credits<ip)return toast(`Not enough credits · ${it.name} costs ₵${fmt(ip)}`);
     begin();changed();if(rec.type==='rkpark'&&!rec.lot){const n=rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);if(n)setTimeout(()=>toast(`Cleared ${n} natural thing${n>1?'s':''} under the parking lot`,true),600);}if(SEED_T[itemType]){delete rec.dna;if(fs)cropUnstash(rec,state.storage[itemType]);dnaOf(rec);}if(fs)state.storage[itemType]--;else{state.credits-=ip;if(ip)toast(`${it.name} · ₵${fmt(ip)}`,true);}state.items[key]=rec;addObj('items',key,rec);commit();if(fs)renderTray();keepPlacing();}
 });
@@ -2811,7 +2791,7 @@ const KB_ACTIONS=[
   ['run','walk','Run',['ShiftLeft','ShiftRight']],['jump','walk','Jump · swim up',['Space']],['roll','walk','Roll',['ControlLeft','ControlRight']],
   ['use','walk','Interact',['KeyE']],['dive','walk','Dive',['KeyC']],['inv','walk','Inventory',['KeyI']],['diary','walk','Diary',['KeyJ']],
   ['skills','walk','Skill tree',['KeyK']],['map','walk','Big map',['KeyM']],['pins','walk','Map pins',['Tab']],['friends','walk','Friends',['KeyF']],
-  ['view','walk','First / third person',['KeyP']],['scope','walk','Telescope',['KeyT']],['emote','walk','Emote',['KeyY']],['carry','walk','Pick up · put down a companion',['KeyX']],['stay','walk','Tell a companion to stay',['KeyN']],['edit','walk','Planet editor',['KeyB']],
+  ['view','walk','First / third person',['KeyP']],['lotv','walk','Raised view on lots',['KeyL']],['scope','walk','Telescope',['KeyT']],['emote','walk','Emote',['KeyY']],['carry','walk','Pick up · put down a companion',['KeyX']],['stay','walk','Tell a companion to stay',['KeyN']],['edit','walk','Planet editor',['KeyB']],
   ['camL','edit','Turn camera left',['KeyQ']],['camR','edit','Turn camera right',['KeyE']],['rot','edit','Turn what you place',['KeyR']],
   ['lvlU','edit','Level up',['PageUp']],['lvlD','edit','Level down',['PageDown']],['cut','edit','Next wall view',['KeyC']],['walls','edit','Walls up',['KeyV']],['grid','edit','Grid',['KeyG']]];
 /* actions that share one key between walking and the editor: the editor row just shows the walking binding */
@@ -3399,7 +3379,7 @@ function deposit(B){const{kind,key,rec}=B,left=bpLeft(rec.bp),R_=profile.res,got
   for(const[k,v]of Object.entries(left)){const n=Math.min(v,R_[k]||0);if(n>0){R_[k]-=n;rec.bp.have[k]=(rec.bp.have[k]||0)+n;got[k]=n;}}
   if(!Object.keys(got).length)return toast(`${bpName(kind,rec)} needs ${needTxt(left)} · you have none of that yet`);
   undoStack.length=0;redoStack.length=0;const rest=bpLeft(rec.bp);
-  if(!Object.keys(rest).length){sfx('built');delete rec.bp;if(kind==='items'&&ITEM_BY[rec.type]?.grow)rec.t0=Date.now();toast(`${bpName(kind,rec)} built!`,true);}
+  if(!Object.keys(rest).length){sfx('built');delete rec.bp;if(kind==='items'&&ITEM_BY[rec.type]?.grow){rec.t0=Date.now();if(rec.type==='apple')rec.yt=1;}toast(`${bpName(kind,rec)} built!`,true);}
   else toast(`Added ${needTxt(got)} · still needs ${needTxt(rest)}`,true);
   saveProfile();bpRedraw(kind,key,rec);commit();renderInv();}
 let bpTipT=0;
@@ -3441,7 +3421,7 @@ function hireAlien(kind,key){const rec=bpRec(kind,key);if(!rec?.bp)return;if(!al
 function alienTick(){const q=alienQ(),A=state.alien;let changedAny=false;
   while(q.length&&!jobRec(q[0])?.bp?.alien){q.shift();A.t0=Date.now();changedAny=true;}
   while(q.length&&Date.now()>=A.t0+60000){const j=q.shift(),r=jobRec(j);A.t0+=60000;
-    if(r?.bp?.alien){sfx('built');delete r.bp;if(j.kind==='items'&&ITEM_BY[r.type]?.grow)r.t0=Date.now();bpRedraw(j.kind,j.key,r);toast(`The alien finished: ${bpName(j.kind,r)}`,true);}
+    if(r?.bp?.alien){sfx('built');delete r.bp;if(j.kind==='items'&&ITEM_BY[r.type]?.grow){r.t0=Date.now();if(r.type==='apple')r.yt=1;}bpRedraw(j.kind,j.key,r);toast(`The alien finished: ${bpName(j.kind,r)}`,true);}
     while(q.length&&!jobRec(q[0])?.bp?.alien)q.shift();changedAny=true;undoStack.length=0;redoStack.length=0;}
   if(changedAny)commit();}
 /* the alien helper: the player's own model (blender/alien), a little green alien with big ears, an antenna and a tail
@@ -4094,7 +4074,7 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleA
     g.rotation.set(air&&st.vy>0?Math.PI:sp>.05?ls*.6:0,0,air?sx*-.5:sx*-.15+(sp>.05?0:.06*Math.sin(T.t*2+i)));if(z>0){g.rotation.x*=1-z;g.rotation.z=g.rotation.z*(1-z)-sx*1.2*z;}}}
 
 /* ---------- settings (kept in this browser) and the Esc menu ---------- */
-const SET=Object.assign({vol:70,music:100,sfx:100,npc:100,foe:100,rck:100,res:100,bri:100,shake:true,lamp:true,fps:false,fov:72,sens:100,hex:false},(()=>{try{return STORE.get(KEY+'-settings',{});}catch(e){return{};}})());
+const SET=Object.assign({vol:70,music:100,sfx:100,npc:100,foe:100,rck:100,res:100,bri:100,shake:true,lamp:true,lotcam:true,fps:false,fov:72,sens:100,hex:false},(()=>{try{return STORE.get(KEY+'-settings',{});}catch(e){return{};}})());
 if(SET.fovLot==null)SET.fovLot=SET.fov;
 /* walking field of view: one for the open, curved ground and one for standing on a lot; the view blends between them */
 const fpFovNow=()=>fp&&fp.onLot?SET.fovLot:SET.fov;
@@ -4114,6 +4094,7 @@ function fpsTick(){if(!SET.fps){if(FPSB.el)FPSB.el.hidden=true;return;}if(!FPSB.
 $('sFov').oninput=e=>{SET.fov=+e.target.value;saveSet();showSet();};
 $('sFovL').oninput=e=>{SET.fovLot=+e.target.value;saveSet();showSet();};
 $('sSens').oninput=e=>{SET.sens=+e.target.value;saveSet();showSet();};
+$('sLot').checked=SET.lotcam!==false;$('sLot').onchange=e=>{SET.lotcam=e.target.checked;saveSet();};
 $('sOrb').checked=!!SET.orbits;$('sOrb').onchange=e=>{SET.orbits=e.target.checked;saveSet();};
 $('sHex').onchange=e=>{SET.hex=e.target.checked;saveSet();hexRefresh();};
 /* ---------- pentagon grid over the ground (building mode, optional): see pentGrid() below ---------- */
@@ -4453,7 +4434,7 @@ function harvest(x){const d=x.def,R_=profile.res,now=Date.now(),t=x.rec.type;
   if(t==='mvein'){if(!R_.drill)return toast('Mineral vein · you need a drill to get the ore out');drillStart(x);return;}
   if(t==='boulder'){if(!R_.pickaxe)return toast('You need a pickaxe to break boulders · try picking up small rocks');if(PICK.tpl&&fp&&toolSwing('pickaxe',x))return;hotUse('pickaxe');spearThrust=.35;sfx('mine');R_.stone+=d.value;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} stone`,true);return;}
   if(d.res){R_[d.res]+=d.value;saveProfile();x.rec.t0=now;save();toast(`+${d.value} ${d.res}`,true);return;}
-  sfx('pick');if(x.rec.type==='apple'&&Math.random()<.35){profile.res.appleseed=(profile.res.appleseed||0)+1;toast('Found an apple seed',true);}state.credits+=cropPays(x.rec,d);profile.res.food+=FOOD[x.rec.type]||1;saveProfile();x.rec.t0=Date.now();commit();toast(`+₵${cropPays(x.rec,d)} · +${FOOD[x.rec.type]||1} food · ${d.crop}`,true);}
+  if(!cropHarvest(x.key,true))sfx('pick');if(x.rec.type==='apple'&&Math.random()<.35){profile.res.appleseed=(profile.res.appleseed||0)+1;toast('Found an apple seed',true);}state.credits+=cropPays(x.rec,d);profile.res.food+=FOOD[x.rec.type]||1;saveProfile();x.rec.t0=Date.now();commit();toast(`+₵${cropPays(x.rec,d)} · +${FOOD[x.rec.type]||1} food · ${d.crop}`,true);}
 /* wild pines and boulders scattered over dry land, kept clear of water and builds */
 /* the market planet is a city: nothing wild grows or lies about there */
 function noNature(st){return !!(st&&st.storeV);}
@@ -4947,9 +4928,12 @@ function openInv(){const el=$('inv');el.hidden=false;fpDrag=null;keys.clear();in
 function closeInv(){if($('custom').hidden===false)custClose(false);craftShow(null);dropHeldBack();invHold=null;$('heldStack').hidden=true;$('inv').hidden=true;document.body.classList.remove('invopen');invaClose();canvas.focus();}
 $('bInv2').onclick=openInv;$('invX').onclick=closeInv;
 /* the map in the inventory: drawn straight into the frame under its box (like the corner minimap), with you and your pins on top */
+/* the wheel over it zooms (the user's wish): INVZ 1 = as it opens, up to 6 times nearer, out to the whole side of the planet */
+let INVZ=1;function invMapSize(){const a=Math.min(R*1.05,30),b=Math.max(a,R*1.08);return Math.max(a/6,Math.min(b,a/INVZ));}
+$('invMap').addEventListener('wheel',e=>{if(IVP.k)return;e.preventDefault();e.stopPropagation();const a=Math.min(R*1.05,30);INVZ=Math.max(a/Math.max(a,R*1.08),Math.min(6,INVZ*Math.pow(1.0016,-e.deltaY*(e.deltaMode===1?32:1))));},{passive:false});
 function renderInvMap(){}
 function invMapFrame(){if($('inv').hidden||!document.body.classList.contains('invopen'))return;if(IVP.k){ivpFrame();return;}const el=$('invMap'),r=el.getBoundingClientRect(),bw=2,w=r.width-2*bw,h=r.height-2*bw;if(w<20||r.bottom>innerHeight+5)return;
-  const P=fp?fp.p.clone():cam.f.clone().normalize(),fw=fp?fp.f.clone():basisAt(P)[0],sz=Math.min(R*1.05,30);mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
+  const P=fp?fp.p.clone():cam.f.clone().normalize(),fw=fp?fp.f.clone():basisAt(P)[0],sz=invMapSize();mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
   mapCam.position.copy(P).multiplyScalar(R+40);mapCam.up.copy(fw);mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
   const cv=clouds.visible,av=atmo.visible,pv=pinG.visible;clouds.visible=atmo.visible=pinG.visible=false;const hid=[];for(const m of(typeof minis!=='undefined'?minis.values():[])){if(m.g.visible){m.g.visible=false;hid.push(m.g);}}
   const x=r.left+bw,y=innerHeight-(r.top+bw)-h;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);/* only the planet itself: no square of sky round it */const bg=scene.background,ac=renderer.autoClear,sg=sunGlow.visible,sb=sunBall.visible;scene.background=null;renderer.autoClear=false;sunGlow.visible=sunBall.visible=false;renderer.state.buffers.depth.setMask(true);renderer.clearDepth();try{renderer.render(scene,mapCam);}finally{scene.background=bg;renderer.autoClear=ac;sunGlow.visible=sg;sunBall.visible=sb;}
@@ -7525,7 +7509,7 @@ function hsStart(k,ph,o,key){o.updateMatrixWorld(true);o=hsFrame(o);const U=hsD(
   document.body.classList.add('diving');HS.on=1;HS.at={key,o};const f0=fp.f.clone(),H=fp.hs={k,ph,t:0,o,key,sd,U,S0:me,f0,Sp,snd:{},walk:Math.min(1.3,Math.max(.22,me.distanceTo(Sp)/2.3)),pod:state.items[key]?.type==='pod'};
   if(ph==='in'||ph==='use'){NEED.back={p:Sp.clone().normalize(),y:Sp.length()-R};const P=k==='bed'?hsL(o,0,.53,.02):k==='bath'?hsL(o,.60,-.02,0):k==='wc'?hsL(o,0,.145,.13):Sp,f=k==='bed'?hsD(o,0,0,1):k==='bath'?hsD(o,-1,0,0):k==='wc'?hsD(o,0,0,1):hsD(o,0,0,-1),d=P.clone().normalize();
     fp.p.copy(d);fp.y=P.length()-R;fp.vy=0;fp.jy=0;f.addScaledVector(d,-f.dot(d)).normalize();fp.f.copy(f);fp.pitch=k==='bed'?.35:k==='wc'?-.42:k==='bath'?-.20:-.12;fp.sit={key,f:f.clone(),hy:fp.y,x:0,zo:0,hs:1,[k]:1};NEED.use={k,t:0};}
-  HS.cam=null;hsAv();LOTCAM.goto=null;return H;}
+  HS.cam=null;hsAv();return H;}
 /* ---- the camera: the clearest of a ring of places round the thing, preferring the side he's on ---- */
 const _hsR=new THREE.Raycaster();
 function hsCam(H,dt,c,r=2.7,h=1.0,ang=0,two=H.k==='wc'||H.k==='sink'){HS.film=1;const o=H.o,U=H.U,look=c;if(!HS.cam||HS.cam.H!==H){const tg=[groups.walls,groups.floors].filter(Boolean),ok=x=>x.object.visible&&!(x.object.material&&x.object.material.transparent&&x.object.material.opacity<.6);let b=null;const f0=camera.position.clone().sub(look);
@@ -8352,6 +8336,14 @@ function littleMouthPatch(g){if(LITTLE.patch!==undefined)return LITTLE.patch;LIT
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));
   G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G.setAttribute('aPart',new THREE.Float32BufferAttribute(ap,1));G.setAttribute('aSide',new THREE.Float32BufferAttribute(as,1));G.setIndex(idx);
   return LITTLE.patch=G;}
+/* he's the star of the show: however dark it is he keeps at least this much light (HERO, worked out for the exposure in 13e), a soft cool one from
+   above, so night and unlit rooms never swallow him, and an edge light that draws his outline against the dark */
+var HERO={value:0};const HERO_GLSL=`{float got=dot(totalDiffuse,vec3(.3333))/max(dot(diffuseColor.rgb,vec3(.3333)),.002),need=max(0.,uHero-got)*step(.0001,uHero);
+ vec3 hv=normalize(vViewPosition);float rim=pow(1.-saturate(dot(normal,hv)),2.6);outgoingLight+=diffuseColor.rgb*vec3(.90,.95,1.08)*need*(.78+.32*normal.y)+vec3(.62,.74,1.)*rim*need*.30;}
+`;
+/* the same for what he wears (its own copies: the materials are shared with the world) */
+function heroWear(g){const M=heroWear.m=heroWear.m||new Map();g.traverse(o=>{if(!o.isMesh||Array.isArray(o.material)||!o.material.lights&&!o.material.isMeshToonMaterial&&!o.material.isMeshStandardMaterial||o.material.isShaderMaterial||o.material.userData.hero)return;const a=o.material;let b=M.get(a);if(!b){b=a.clone();b.userData.hero=1;const f=a.onBeforeCompile,k=a.customProgramCacheKey();
+  b.onBeforeCompile=(sh,r)=>{f&&f.call(a,sh,r);sh.uniforms.uHero=HERO;const T=sh.fragmentShader.includes('totalDiffuse')?'':'vec3 totalDiffuse=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;';sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',HERO_GLSL.replace('{float got','{'+T+'float got')+'#include <opaque_fragment>').replace('void main() {','uniform float uHero;\nvoid main() {');};b.customProgramCacheKey=()=>'hero|'+k;M.set(a,b);}o.material=b;});}
 const LITTLE_UNI='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uAbX,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uMouth,uGun,uWl,uHr,uTw;uniform vec3 uLg[6],uUb;uniform vec4 uLq[2];uniform vec2 uElb,uWrs;uniform vec3 uAg[8];uniform vec4 uAq[2];\nattribute float aPart,aSide;\nvarying vec3 vLo;\n';
 /* his shadow is cast by the same moving body */
 function littleDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.defines={FLAT_SHADED:''};m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);};m.customProgramCacheKey=()=>'littleD15';return m;}
@@ -8360,11 +8352,11 @@ function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,
   const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uAbX:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin')>0?LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin'):0},uGun:{value:0},uNoHd:{value:0},uGone:{value:0},uWl:{value:0},uHr:{value:0},uTw:{value:0},uLg:{value:[...Array(6)].map(()=>new V3())},uUb:{value:new V3()},uLq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uElb:{value:new THREE.Vector2()},uWrs:{value:new THREE.Vector2()},uAg:{value:[...Array(8)].map(()=>new V3())},uAq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uTx:{value:1/1024}};
   L.traverse(o=>{if(!o.isMesh)return;const iw=o.material.map?.image?.width;if(iw)U.uTx.value=1/iw;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3});
     m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
-      sh.fragmentShader='uniform vec3 uSkin;uniform float uTx,uZen,uMouth,uNoHd,uGone;\nvarying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN);};
-    m.customProgramCacheKey=()=>'little18';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
+      sh.uniforms.uHero=HERO;sh.fragmentShader='uniform vec3 uSkin;uniform float uTx,uZen,uMouth,uNoHd,uGone;\nvarying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN).replace('#include <opaque_fragment>',HERO_GLSL+'#include <opaque_fragment>').replace('void main() {','uniform float uHero;\nvoid main() {');};
+    m.customProgramCacheKey=()=>'little19';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
   /* a head the size of the classic one, where his is, for hats: his head is .2 across, its middle .81 up */
   const hk=.2*S/.29;head.scale.setScalar(hk);head.position.y=.81*S-.27*hk;
-  dressToon(body,head,{...C,top:'none'});
+  dressToon(body,head,{...C,top:'none'});heroWear(head);
   /* hands (for anything that reaches for them) and stand-in arms, hidden: his are part of the model */
   const gl=[[.17,.3],[-.3,.3]].map(([x,y])=>{const g=new THREE.Group();g.position.set(x*S,y*S,.04);root.add(g);return g;}),sh=[0,1].map(()=>new THREE.Group());
   const arms=[makeHose(.026,'#111'),makeHose(.026,'#111')],legs=[makeHose(.03,'#111'),makeHose(.03,'#111')];[...arms,...legs].forEach(h=>{h.visible=false;root.add(h);});
@@ -9187,6 +9179,7 @@ function autoHarvest(){if(!state||!state.items||(state.visit&&state.visit!=='nho
     const money=cropPays(rec,d)*n;state.credits+=money;got+=money;
     if(!d.machine)R_.food=Math.min(STACK_MAX,(R_.food||0)+(FOOD[rec.type]||1)*n);if(d.yield&&!(typeof facFed==='function'&&facFed(k)))for(const[r,v]of Object.entries(d.yield))R_[r]=Math.min(STACK_MAX,(R_[r]||0)+v*n);xpN+=Math.min(n,3);
     if(rec.type==='apple'){let s=0;if(n<=30){for(let i=0;i<n;i++)if(Math.random()<.35)s++;}else s=Math.round(n*.35);if(s)R_.appleseed=Math.min(STACK_MAX,(R_.appleseed||0)+s);}
+    if(typeof cropHarvest==='function')try{cropHarvest(k,false);}catch(e){console.warn('crop',e);}
     rec.t0=rec.t0?rec.t0+n*per:now;any=true;
     const o=objs.items.get(k);if(o)moneyPop(o,money);}
   if(any){sfx('pick');if(xpN)try{xpGain(Math.min(20,xpN));}catch(e){}saveProfile();commit();renderInv();}}
@@ -9203,6 +9196,160 @@ function moneyPopTick(ts){const dt=Math.min(.05,mpLast?(ts-mpLast)/1000:.016);mp
   for(let i=MPOP.length-1;i>=0;i--){const P=MPOP[i];P.t+=dt;P.s.position.addScaledVector(P.up,dt*.9);P.s.material.opacity=Math.max(0,1-Math.max(0,P.t-.9)/.8);
     if(P.t>1.7){P.s.removeFromParent();P.s.material.map.dispose();P.s.material.dispose();MPOP.splice(i,1);}}
   if(MPOP.length)requestAnimationFrame(moneyPopTick);else mpLast=0;}
+/* ---------- crops ----------
+   Wheat, sunflowers, carrots, corn, pumpkins and apple trees. The plants are single models (blender/crops → models/crop_*.glb: 4 stages, 2 variants,
+   3 levels of detail); cropGeo sets them out over a bed of soil (each turned, sized and tinted a bit differently) and keeps the result, so every bed
+   of the same kind, stage and detail draws the same shape: one draw for the bed, one more for its ink line when you're near (CROP_LOD, CROP_INK: metres).
+   cropMake(id,rec) is the items' make (02). cropTurn(bed) decides what it shows from growP. Growing, wind, the give round your feet, the spring when a
+   stage is reached and the ripe little dance are all in the vertex shader (CROP_GLSL), and in the shadow's too. Every bed shares the same three
+   materials, so what is a bed's own goes to the shader inside its mesh's scale: y/x = how grown (0..1, 1.5 = ready to pick), z/x = where it is in its
+   spring (0 = still), both squeezed into CROP_K hundredths; the shader takes that scale out again.
+   aP on every corner: the plant's foot x, z, what it is (whole number: how limp ×10, 1 = tree; fraction: its own random number), flex (0..1; +2 = the
+   part you harvest; -1 = soil). Harvest (cropHarvest): the bed's plants are copied into a one-off mesh that yanks them out one by one (CROP_FX),
+   with leaves, crumbs of soil and puffs of dust (cropBits).
+   Apple trees keep standing when picked; one you've just planted has rec.yt (young tree) until its first harvest and grows up from a sapling. */
+var CRP;const CROP_K=16,CROP_Y=.165,CROP_LOD=[6.5,12],CROP_INK=9;
+var CROP_DEF={/* at: where the plants stand; h: height at the end of each stage; limp: how much the wind bends it; top: how high the star floats */
+  wheat:{at:[-.62,0,.62].flatMap(z=>[-.70,-.42,-.14,.14,.42,.70].map((x,i)=>[x+(z?.0:.06),z+(i%2?.05:-.05)])),h:[.17,.40,.72,.86],limp:26,top:1.35},
+  sunflower:{at:[[-.52,-.6],[.52,-.6],[0,0],[-.52,.6],[.52,.6]],h:[.13,.55,1.05,1.36],limp:9,top:1.95,face:1},
+  carrot:{at:[-.6,0,.6].flatMap(z=>[-.6,0,.6].map(x=>[x,z])),h:[.13,.25,.37,.47],limp:20,top:1.0},
+  corn:{at:[-.6,0,.6].flatMap(z=>[-.58,0,.58].map(x=>[x,z])),h:[.2,.62,1.42,1.85],limp:8,top:2.35},
+  pumpkin:{at:[[-.42,-.44],[.46,-.40],[-.46,.42],[.42,.46]],h:[.12,.14,.2,.24],limp:12,top:1.05},
+  apple:{at:[[0,0]],h:[1,1,1,1],limp:1,top:3.25,tree:1}};
+const CROP_GLSL=`attribute vec4 aP;uniform float uCT;uniform vec3 uCF;
+vec3 cropP;vec3 cropN;float cropG;
+void cropDeform(vec3 p0,vec3 n0){vec3 S=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));vec3 q=S.yzx/S.x;/* q.x=y/x, q.y=z/x */
+ float gk=(q.x-1.)*${CROP_K}.,pk=(q.y-1.)*${CROP_K}.;vec3 un=vec3(1.,1./q.x,1./q.y);cropN=n0*vec3(1.,q.x,q.y);cropG=0.;if(aP.w<-.5){cropP=p0*un;return;}
+ float fr=step(1.5,aP.w),fl=aP.w-2.*fr,kd=floor(aP.z),sd=fract(aP.z),tree=step(kd,1.5),limp=kd*.1;vec3 root=vec3(aP.x,${CROP_Y}*(1.-tree),aP.y),p=(p0-root)*min(gk,1.);float rdy=smoothstep(1.2,1.4,gk);
+ /* the spring when a stage is reached: down a little, then up past its height and settling */
+ float sy=1.;if(pk>.002){float a=clamp(pk*4.,0.,1.),b=clamp((pk-.25)*1.333*1.35-sd*.35,0.,1.);sy=1.-.42*sin(a*1.5708)*exp(-5.5*b)*cos(b*15.);}
+ /* ripe: it bobs in time, like everything that's happy in a cartoon */
+ sy+=rdy*.035*sin(uCT*4.2+sd*2.);sy=mix(sy,1.+(sy-1.)*.22,tree);p.y*=sy;p.xz*=mix(1.,1./sqrt(max(sy,.3)),.8);
+ vec3 W=(modelMatrix*vec4(root*un,1.)).xyz,N=normalize(modelMatrix[1].xyz),ax=abs(N.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),e1=normalize(cross(ax,N)),e2=cross(N,e1);
+ /* the same gusts as the grass (12q9) */
+ float g=sin(dot(W,vec3(.31,.23,.27))+uCT*1.1)*.6+sin(dot(W,vec3(.9,.4,-.7))+uCT*2.3)*.25+sin(uCT*5.+sd*9.)*.10,h=max(p.y,0.),hh=h*sqrt(h);
+ vec3 w=(e1*g+e2*g*.6)*hh*.085*limp+(e1*cos(sd*6.28)+e2*sin(sd*6.28))*rdy*sin(uCT*2.1+sd*2.)*.022*h*(1.-tree);
+ vec3 df=W-uCF;df-=N*dot(df,N);float fd=length(df),pr=smoothstep(.85,.25,fd)*(1.-tree);w+=df/max(fd,.05)*pr*min(h,.5)*.62;
+ /* leaves tremble on their own */
+ float fq=sin(uCT*6.3+sd*21.+dot(p0,vec3(9.,7.,11.))),fa=fl*(.007+.010*abs(g))*(tree>.5?1.6:1.);w+=(N*fq+e1*sin(uCT*4.7+dot(p0,vec3(13.,5.,8.))))*fa*min(1.,gk);
+ vec3 lw=vec3(dot(w,modelMatrix[0].xyz)/(S.x*S.x),dot(w,modelMatrix[1].xyz)/(S.x*S.y),dot(w,modelMatrix[2].xyz)/(S.x*S.z));p+=lw;p.y-=dot(lw.xz,lw.xz)/(2.*h+.25);
+ cropG=fr*rdy*pow(max(0.,sin(uCT*2.4-p.y*3.-dot(W,vec3(.5)))),10.);
+ cropP=(root+p)*un;}
+`;
+/* the same for the plants being pulled out: aH is the middle of what flies off, uHv the time since, uTo where you stand (in the bed's own frame) */
+const CROP_FX=`attribute vec4 aP;attribute vec3 aH;uniform float uHv,uAp;uniform vec3 uTo;vec3 cropP;vec3 cropN;float cropG;
+mat3 cropR(vec3 u,float a){float c=cos(a),s=sin(a);vec3 k=u*(1.-c);return mat3(k.x*u.x+c,k.x*u.y+u.z*s,k.x*u.z-u.y*s,k.y*u.x-u.z*s,k.y*u.y+c,k.y*u.z+u.x*s,k.z*u.x+u.y*s,k.z*u.y-u.x*s,k.z*u.z+c);}
+void cropDeform(vec3 p0,vec3 n0){float sd=fract(aP.z),t=uHv-sd*.22;vec3 root=vec3(aP.x,aH.y,aP.y),p=p0-aH;cropG=0.;cropN=n0;vec3 at=aH;float s=1.;
+ if(uAp<.5){/* crouch, then out it comes, long and thin, turning over in the air */
+  float a=smoothstep(0.,.13,t),b=clamp((t-.13)/.42,0.,1.),up=b*(2.-b);float sy=1.-.34*a*(1.-smoothstep(.13,.19,t))+.42*smoothstep(.13,.19,t)*(1.-smoothstep(.19,.36,t));p.y*=sy;p.xz*=1./sqrt(sy);
+  mat3 M=cropR(normalize(vec3(sin(sd*40.),.25,cos(sd*40.))),smoothstep(.2,.8,t)*(1.4+sd*1.2));p=M*p;cropN=M*n0;at.y+=up*(.55+.25*sd);}
+ else{/* apples: let go, fall, bounce */
+  float f=max(0.,t-.05),y0=max(.05,aH.y-.09),T=sqrt(y0/6.),y=f<T?y0-6.*f*f:(f<T+.36?abs(sin((f-T)/.36*3.1416))*.30:0.);at.y=.09+y;vec2 o=normalize(aH.xz+.001);at.xz+=o*.28*smoothstep(T,T+.5,f);float sq=f>T&&f<T+.07?.25:0.;p.y*=1.-sq;p.xz*=1.+sq*.6;t-=.28;}
+ float c=smoothstep(.62,1.02,t);at=mix(at,uTo,c*c);at.y+=sin(c*3.1416)*.25;s=1.-smoothstep(.72,1.04,t);cropP=at+p*s;}
+`;
+function cropInit(){if(CRP&&CRP.toon)return CRP;const C=CRP=CRP||{};C.uT=WU.uTime;C.feet=new THREE.Vector3(1e4,0,0);C.parts=new Map();C.geo=new Map();C.fx=[];C.wait=new Set();
+  const d=new Uint8Array([92,92,96,255,165,165,168,255,226,226,226,255,255,255,255,255]),gr=C.grad=new THREE.DataTexture(d,4,1,THREE.RGBAFormat);gr.minFilter=gr.magFilter=THREE.NearestFilter;gr.needsUpdate=true;
+  const U={uCT:C.uT,uCF:{value:C.feet}};const M=C.mats=(glsl,U,key)=>{
+    const toon=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:gr});toon.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+      sh.vertexShader=sh.vertexShader.replace('void main() {','varying float vCropG;\n'+glsl+'void main() {').replace('#include <beginnormal_vertex>','cropDeform(position,normal);vec3 objectNormal=cropN;vCropG=cropG;').replace('#include <begin_vertex>','vec3 transformed=cropP;');
+      sh.fragmentShader=sh.fragmentShader.replace('void main() {','varying float vCropG;\nvoid main() {').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=(diffuseColor.rgb*.8+vec3(.18,.14,.03))*vCropG;');};toon.customProgramCacheKey=()=>'crop1'+key;
+    const ink=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:U,vertexShader:`attribute vec4 color;varying vec3 vC;\n${glsl}void main(){cropDeform(position,normal);vec4 mv=modelViewMatrix*vec4(cropP,1.);float w=clamp(-mv.z*.0014,.0022,.011);mv.xyz+=normalize(normalMatrix*cropN)*w;mv.z-=w*.6;vC=color.rgb;gl_Position=projectionMatrix*mv;}`,
+      fragmentShader:'varying vec3 vC;void main(){gl_FragColor=vec4(vC*.10+vec3(.006,.005,.004),1.);}'});
+    const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});depth.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=sh.vertexShader.replace('void main() {',glsl+'void main() {').replace('#include <begin_vertex>','cropDeform(position,vec3(0.,1.,0.));vec3 transformed=cropP;');};depth.customProgramCacheKey=()=>'cropD1'+key;
+    return{toon,ink,depth};};
+  Object.assign(C,M(CROP_GLSL,U,''));
+  /* a four-pointed star, gold on ink, over what's ready */
+  const P=[],K=[],put=(r,z,c)=>{for(let k=0;k<8;k++){const a=k*Math.PI/4,b=a+Math.PI/4,q=k%2?.42:1,s=k%2?1:.42;for(const f of[1,-1]){const A=[[0,0,z*f],[Math.sin(a)*r*q,Math.cos(a)*r*q,(z-.012)*f],[Math.sin(b)*r*s,Math.cos(b)*r*s,(z-.012)*f]];for(const v of f>0?[A[0],A[2],A[1]]:A){P.push(...v);K.push(...c);}}}};put(.18,.012,[.02,.015,.01]);put(.146,.032,[1.5,.86,.05]);
+  C.star=new THREE.BufferGeometry();C.star.setAttribute('position',new THREE.Float32BufferAttribute(P,3));C.star.setAttribute('color',new THREE.Float32BufferAttribute(K,3));C.starM=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
+  C.none=new THREE.BufferGeometry();C.none.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,0,0,0,0,0,0],3));C.none.setAttribute('normal',new THREE.Float32BufferAttribute(9,3));C.none.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(12),4));C.none.setAttribute('aP',new THREE.Float32BufferAttribute(new Float32Array(12),4));return C;}
+const cropHash=(a,b=0)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s);};
+/* one plant's shape: positions in metres, soft normals, colours with the flex in the fourth */
+function cropPart(id,name){const k=id+'/'+name;let P=CRP.parts.get(k);if(P!==undefined)return P;P=null;const sc=MODEL['crop_'+id];let o=null;if(!sc)return null;sc.traverse(m=>{if(m.isMesh&&m.name===name)o=m;});
+  if(o){const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);smoothSeamNormals(g);const p=g.attributes.position,n=g.attributes.normal,c=g.attributes.color,N=p.count,col=new Float32Array(N*4);for(let i=0;i<N;i++){col[i*4]=c.getX(i);col[i*4+1]=c.getY(i);col[i*4+2]=c.getZ(i);col[i*4+3]=c.itemSize>3?c.getW(i):0;}
+    P={p:new Float32Array(p.array),n:new Float32Array(n.array),c:col,x:g.index?Array.from(g.index.array):[...Array(N).keys()],N};}
+  CRP.parts.set(k,P);return P;}
+/* parts put together: L = [part, {x,y,z,turn,size,lean,leanTo,hue,lum,seed,kind,fruit}] */
+function cropMerge(L,centre){let n=0,t=0;for(const[P]of L){n+=P.N;t+=P.x.length;}const p=new Float32Array(n*3),nn=new Int8Array(n*4),c=new Uint8Array(n*4),a=new Float32Array(n*4),h=centre?new Float32Array(n*3):null,X=n>65535?new Uint32Array(t):new Uint16Array(t);let o=0,q=0;
+  const M=new THREE.Matrix4(),E=new THREE.Quaternion(),E2=new THREE.Quaternion(),v=new V3(),up=new V3(0,1,0);
+  for(const[P,s]of L){E.setFromAxisAngle(up,s.turn||0);if(s.lean)E.premultiply(E2.setFromAxisAngle(v.set(Math.cos(s.leanTo),0,-Math.sin(s.leanTo)),s.lean));M.makeRotationFromQuaternion(E);const m=M.elements,z=s.size||1,hu=s.hue||0,lu=s.lum||1,ce=[0,0,0],soil=s.kind<0;
+    if(h){const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<P.N*3;i++){const w=P.p[i],k=i%3;if(w<b[k])b[k]=w;if(w>b[k+3])b[k+3]=w;}for(let k=0;k<3;k++)ce[k]=s.root?[0,.0,0][k]:(b[k]+b[k+3])/2;}
+    for(let i=0;i<P.N;i++){const x=P.p[i*3]*z,y=P.p[i*3+1]*z,w=P.p[i*3+2]*z,j=o+i;p[j*3]=m[0]*x+m[4]*y+m[8]*w+s.x;p[j*3+1]=m[1]*x+m[5]*y+m[9]*w+s.y;p[j*3+2]=m[2]*x+m[6]*y+m[10]*w+s.z;
+      const nx=P.n[i*3],ny=P.n[i*3+1],nz=P.n[i*3+2];nn[j*4]=127*(m[0]*nx+m[4]*ny+m[8]*nz);nn[j*4+1]=127*(m[1]*nx+m[5]*ny+m[9]*nz);nn[j*4+2]=127*(m[2]*nx+m[6]*ny+m[10]*nz);
+      const f=P.c[i*4+3];c[j*4]=255*Math.sqrt(Math.min(1,P.c[i*4]*lu*(1+hu)));c[j*4+1]=255*Math.sqrt(Math.min(1,P.c[i*4+1]*lu));c[j*4+2]=255*Math.sqrt(Math.min(1,P.c[i*4+2]*lu*(1-hu)));c[j*4+3]=255*f;
+      a[j*4]=s.x;a[j*4+1]=s.z;a[j*4+2]=soil?0:s.kind+Math.min(.98,s.seed);a[j*4+3]=soil?-1:f+(s.fruit?2:0);if(h){h[j*3]=m[0]*ce[0]+m[8]*ce[2]+s.x;h[j*3+1]=ce[1]*z+s.y;h[j*3+2]=m[2]*ce[0]+m[10]*ce[2]+s.z;}}
+    for(let i=0;i<P.x.length;i++)X[q++]=P.x[i]+o;o+=P.N;}
+  /* colours are kept as their square roots in 8 bits (no banding in the darks), squared again here into 16 for the card */
+  const c16=new Uint16Array(n*4);for(let i=0;i<n*4;i++){const w=c[i]/255;c16[i]=65535*((i&3)===3?w:w*w);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(nn,4,true));g.setAttribute('color',new THREE.BufferAttribute(c16,4,true));g.setAttribute('aP',new THREE.BufferAttribute(a,4));if(h)g.setAttribute('aH',new THREE.BufferAttribute(h,3));g.setIndex(new THREE.BufferAttribute(X,1));return g;}
+/* the plants of a bed (stage k, arrangement v, detail q): what cropMerge wants */
+function cropList(id,k,v,q){const D=CROP_DEF[id],L=[];
+  if(D.tree){const S={x:0,y:0,z:0,turn:0,size:1,kind:1,seed:.5},a=k[0]==='s'?k.slice(0,2):'s2',P=cropPart(id,a+'_0_'+q);if(P)L.push([P,S]);const F=k==='s0'||k==='s1'||k==='t0'?null:cropPart(id,k.slice(1)+'_0_'+q);if(F)L.push([F,{...S,fruit:1}]);return L;}
+  D.at.forEach(([x,z],i)=>{const r=j=>cropHash(i*7.3+v*31+j*3.1+1,k+j),va=r(0)<.5?0:1,S={x:x+(r(1)-.5)*.07,y:CROP_Y,z:z+(r(2)-.5)*.06,turn:D.face?(r(3)-.5)*1.1:r(3)*6.2832,size:.88+.24*r(4),lean:.10*r(5),leanTo:r(6)*6.28,hue:(r(7)-.5)*.16,lum:.92+.16*r(8),kind:D.limp,seed:r(9)};
+    for(const f of['','f']){const P=cropPart(id,f+'s'+k+'_'+va+'_'+q);if(P)L.push([P,f?{...S,fruit:1}:S]);}});return L;}
+function cropGeo(id,k,v,q){const K=[id,k,v,q].join('|');let g=CRP.geo.get(K);if(g)return g;if(!MODEL.crop_soil||!MODEL['crop_'+id])return null;const D=CROP_DEF[id],L=cropList(id,k,v,q);if(!D.tree){const S=cropPart('soil','bed'+v+'_'+q);if(S)L.unshift([S,{x:0,y:0,z:0,kind:-1,seed:0}]);}if(!L.length)return null;g=cropMerge(L);
+  /* its box is the bed itself (the room it takes on a lot must not depend on which way a leaf hangs), its ball leaves room for the wind */
+  const top=D.tree?{s0:.75,s1:1.7}[k]||2.95:CROP_Y+D.h[k]*1.08;g.boundingBox=D.tree&&!(k in{s0:1,s1:1})?new THREE.Box3(new V3(-1.4523,0,-1.3285),new V3(1.4111,top,1.5344)):new THREE.Box3(new V3(-.9,0,-.9),new V3(.9,top,.9));g.boundingSphere=new THREE.Sphere(new V3(0,top/2,0),Math.hypot(top/2+.15,D.tree?1.7:1.5));CRP.geo.set(K,g);return g;}
+/* what a bed shows: [stage, size] at p (0..1 grown) */
+function cropStage(id,rec,p){const D=CROP_DEF[id];
+  if(D.tree){if(rec&&rec.yt&&p<1)return p<.3?['s0',.45+.55*p/.3]:p<.65?['s1',.6+.4*(p-.3)/.35]:[p<.85?'tb':'tg',.72+.28*(p-.65)/.35];return[p<.12?'t0':p<.45?'tb':p<.8?'tg':'tr',1];}
+  const T=[0,.12,.42,.8,1],k=p<.12?0:p<.42?1:p<.8?2:3,u=(p-T[k])/(T[k+1]-T[k]),a=k?Math.max(k===3?.8:.5,Math.min(.95,D.h[k-1]/D.h[k])):.4;return[k,a+(1-a)*Math.min(1,u)];}
+function cropMake(id,rec){if(!CROP_DEF)return new THREE.Group();/* the build menu's first pictures, made before this file has run */const C=cropInit(),D=CROP_DEF[id],g=new THREE.Group(),m=new THREE.Mesh(C.none,C.toon);m.customDepthMaterial=C.depth;m.castShadow=m.receiveShadow=true;g.add(m);const A={id,rec,g,m,k:null,q:-1,pop:0,nx:0,v:0,ink:null,star:null};
+  A.v=rec?Math.floor(cropHash(rec.p?rec.p[0]*91+rec.p[1]*57:(rec.gx??rec.i??1)*12.9,rec.p?rec.p[2]*33:(rec.gy??rec.j??2)*7.7)*4):0;/* two arrangements, each also turned half round */if(D.tree){if(rec&&(rec.p||rec.i!=null))m.rotation.y=A.v/4*6.283+cropHash(A.v,3);/* {} is how its room on a lot is measured: unturned */}else if(A.v>1&&!D.face)m.rotation.y=Math.PI;A.v&=1;if(D.tree)A.v=0;
+  m.raycast=(R0,out)=>cropHit(A,R0,out);
+  if(!rec||!rec.bp){const k=A.ink=new THREE.Mesh(C.none,C.ink);k.userData.ink=1;k.castShadow=false;k.raycast=()=>{};m.add(k);}
+  g.userData.crop=A;g.userData.anim=t=>cropTurn(A,t);if(rec&&rec.t0&&growP(rec,ITEM_BY[id].grow)<.01)A.pop=C.uT.value-.25;cropTurn(A,0,1);if(!MODEL['crop_'+id]||!MODEL.crop_soil)C.wait.add(A);return g;}
+/* the mouse and your aim: boxes and balls, not leaves (easier to hit too) */
+const _chR=new THREE.Ray(),_chM=new THREE.Matrix4(),_chP=new V3(),_chB=new THREE.Box3(),_chS=new THREE.Sphere();
+function cropHit(A,R0,out){const m=A.m;if(m.geometry===CRP.none)return;_chM.copy(A.g.matrixWorld).invert();_chR.copy(R0.ray).applyMatrix4(_chM);let best=null;const hit=p=>{if(!p)return;const w=p.clone().applyMatrix4(A.g.matrixWorld),d=w.distanceTo(R0.ray.origin);if(d>=R0.near&&d<=R0.far&&(!best||d<best.distance))best={distance:d,point:w,object:m,face:null};};
+  const D=CROP_DEF[A.id],y=D.tree?0:Math.max(.3,CROP_Y+D.h[A.k]*.9*(A.s||1));
+  if(D.tree){const s=A.k==='s0'?0:A.k==='s1'?.55:A.s||1;_chB.min.set(-.2*(s||.6),0,-.2*(s||.6));_chB.max.set(.2*(s||.6),s?1.4*s:.6,.2*(s||.6));hit(_chR.intersectBox(_chB,_chP));if(s)for(const[a,b,c,r]of[[0,2.25,0,.78],[.6,1.85,.2,.55],[-.55,1.9,.25,.57],[.12,1.85,-.6,.57]])hit(_chR.intersectSphere(_chS.set(new V3(a*s,b*s,c*s),r*s),_chP));}
+  else{_chB.min.set(-.9,0,-.9);_chB.max.set(.9,.2,.9);hit(_chR.intersectBox(_chB,_chP));_chB.min.set(-.78,0,-.78);_chB.max.set(.78,y,.78);hit(_chR.intersectBox(_chB,_chP));}
+  if(best)out.push(best);}
+const _ctP=new V3();
+function cropTurn(A,t,first){const C=CRP,T=C.uT.value;if(!first&&!A.pop&&T<A.nx&&A.nx-T<2)return;const m=A.m,D=CROP_DEF[A.id],rec=A.rec,p=growP(rec,ITEM_BY[A.id].grow),[k,s]=cropStage(A.id,rec,p),rdy=!!(rec&&rec.t0&&p>=1);
+  /* how near: the menus' little pictures always get the full plant */
+  let r=A.g;while(r.parent)r=r.parent;A.g.getWorldPosition(_ctP);const inS=r===scene,d=inS?_ctP.distanceTo(camera.position)/(D.tree?1.7:1)/(GFX.q==='low'?.6:GFX.q==='medium'?.85:GFX.q==='ultra'?1.4:1):0,q=d<CROP_LOD[0]*(A.q===0?1.08:1)?0:d<CROP_LOD[1]*(A.q===1?1.08:1)?1:2;
+  A.nx=T+(q<2?.12:.5)*(1+.3*cropHash(_ctP.x,_ctP.z));let sw=k;
+  if(A.k!==null&&k!==A.k&&!A.pop&&inS&&d<30&&!first){A.pop=T;if(rdy===true||k===3||k==='tr')cropRipeSound(_ctP);}
+  if(A.pop){const a=(T-A.pop)/1.05;if(a<0||a>=1)A.pop=0;else{if(a<.25)sw=A.k??k;m.scale.z=1+a/CROP_K;}}if(!A.pop)m.scale.z=1;
+  if(sw!==A.k||q!==A.q||m.geometry===C.none){const g=cropGeo(A.id,sw,A.v,q);if(g){m.geometry=g;A.k=sw;A.q=q;if(A.ink){A.ink.geometry=g;}}else A.k=sw;}
+  if(A.ink)A.ink.visible=d<CROP_INK;A.s=sw===k?s:1;m.scale.y=1+(rdy&&sw===k?1.5:A.s)/CROP_K;
+  const st=rdy&&d<26;if(st&&!A.star){A.star=new THREE.Mesh(C.star,C.starM);A.star.raycast=()=>{};A.star.userData.noShadow=1;A.star.userData.ink=1;A.g.add(A.star);}
+  if(A.star){A.star.visible=st;if(st){A.nx=0;const y=T*2.4+A.v;A.star.position.y=D.top+.07*Math.sin(y);A.star.rotation.y=T*1.7+A.v;const b=1+.08*Math.sin(y*2);A.star.scale.set(b,1/b,b);}}}
+function cropRipeSound(p){const C=CRP,T=C.uT.value;if(C.rs&&T-C.rs<1.2&&T>C.rs)return;const h=typeof hearK==='function'?hearK(p,9):0;if(h<.04)return;C.rs=T;sample('pop-large-bubble',{rate:1.5+.3*Math.random(),g:.16*h});}
+/* once a frame: your feet, what flies off */
+function cropTick(){const C=CRP;if(!C)return;const T=C.uT.value,dt=Math.min(.05,Math.max(0,T-(C.t||T)));C.t=T;if(fp&&(fp.y||0)<.8&&!fp.inRocket)C.feet.copy(fp.p).multiplyScalar(R+groundH(fp.p)+(fp.y||0));else C.feet.set(1e4,0,0);
+  for(const F of C.fx)if(F.g.visible){F.t+=dt;F.U.uHv.value=F.t;if(F.me&&fp)F.U.uTo.value.copy(fp.p).multiplyScalar(R+groundH(fp.p)+(fp.y||0)+.95).applyMatrix4(F.inv);if(F.t>(F.U.uAp.value?2.0:1.3)){F.g.visible=false;if(F.own){F.own.dispose();F.own=null;}scene.remove(F.g);}}
+  if(C.bits&&C.bits.n)cropBitsTick(dt);}
+anims.add({userData:{anim:cropTick}});
+/* leaves, crumbs of soil and dust: three small instanced draws, there only while something flies */
+function cropBits(p,up,n,cols,o={}){const C=cropInit();let B=C.bits;if(!B){const lf=new THREE.OctahedronGeometry(1,0);lf.scale(.45,.10,1);const bl=new THREE.SphereGeometry(1,14,10),mt=new THREE.MeshToonMaterial({gradientMap:C.grad});B=C.bits={L:[],n:0,ms:[lf,bl].map((g,k)=>{const m=new THREE.InstancedMesh(g,mt,140);m.count=0;m.frustumCulled=false;m.raycast=()=>{};m.setColorAt(0,new THREE.Color());m.userData.noShadow=1;return m;})};const k=new THREE.InstancedMesh(bl,new THREE.MeshBasicMaterial({color:0x1c120b,side:THREE.BackSide}),140);k.count=0;k.frustumCulled=false;k.raycast=()=>{};k.userData.noShadow=k.userData.ink=1;B.ms.push(k);}
+  if(!B.ms[0].parent)for(const m of B.ms)scene.add(m);const e1=new V3().crossVectors(up,Math.abs(up.y)<.9?new V3(0,1,0):new V3(1,0,0)).normalize(),e2=new V3().crossVectors(up,e1);
+  for(let i=0;i<n&&B.L.length<260;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*(o.r??.75),d=e1.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2,Math.sin(a)),c=new THREE.Color(cols[Math.floor(Math.random()*cols.length)]);
+    B.L.push({k:o.leaf?0:1,p:p.clone().addScaledVector(d,r).addScaledVector(up,(o.y??.2)+Math.random()*(o.dy??.3)),v:d.clone().multiplyScalar((o.out??1)*(.4+Math.random())).addScaledVector(up,(o.up??2.4)*(.6+.7*Math.random())),up,c,s:(o.s??.05)*(.7+.7*Math.random()),t:-(o.wait||0)-Math.random()*(o.spread??.12),T:(o.T??.9)*(.8+.5*Math.random()),puff:!!o.puff,gr:o.g??7,sp:(Math.random()-.5)*14,ax:new V3().randomDirection(),a:Math.random()*6});}
+  B.n=B.L.length;}
+const _cbM=new THREE.Matrix4(),_cbQ=new THREE.Quaternion(),_cbS=new V3();
+function cropBitsTick(dt){const B=CRP.bits,n=[0,0];B.L=B.L.filter(b=>(b.t+=dt)<b.T);for(const b of B.L){if(b.t<0)continue;if(b.puff)b.v.multiplyScalar(Math.exp(-4*dt));else{b.v.addScaledVector(b.up,-b.gr*dt);if(!b.k)b.v.multiplyScalar(Math.exp(-2.2*dt));}b.p.addScaledVector(b.v,dt);b.a+=b.sp*dt;const u=b.t/b.T,s=b.s*(b.puff?Math.sin(Math.min(1,u*1.05+.12)*3.1)*1.3:u>.75?(1-u)*4:1),m=B.ms[b.k];if(n[b.k]>=140)continue;
+    _cbM.compose(b.p,_cbQ.setFromAxisAngle(b.ax,b.a),_cbS.setScalar(Math.max(.0001,s)));m.setMatrixAt(n[b.k],_cbM);m.setColorAt(n[b.k],b.c);if(b.k){_cbM.scale(_cbS.setScalar(1+.009/Math.max(.004,s)));B.ms[2].setMatrixAt(n[1],_cbM);}n[b.k]++;}
+  B.ms.forEach((m,k)=>{m.count=n[Math.min(k,1)];m.visible=m.count>0;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;});B.n=B.L.length;if(!B.n)for(const m of B.ms)scene.remove(m);}
+const CROP_BIT={wheat:['#eab63a','#ffe07a','#c98a24'],sunflower:['#ffd52e','#f08a12','#5fa53a'],carrot:['#4f9a33','#8fbf55','#79bd45'],corn:['#74b53c','#c3da7e','#ffce2b'],pumpkin:['#5d9a3c','#3d8a36','#a3c75a'],apple:['#4f9a33','#74b840','#3a8a34']};
+/* pulled up: a rustle, a pop, a thud in the soil, and it lands in your pocket (recorded sounds) */
+function cropSound(id){const tree=!!CROP_DEF[id].tree;const rt=tree?.9:{wheat:1.35,carrot:1.15,sunflower:1,corn:.95,pumpkin:.75}[id];
+  sample('foley-fabric-slide',{rate:1.7*rt,g:.5,dur:.35});sample('pop-large-out',{at:.13,rate:1.15*rt,g:.42});sample('impact-light-soft',{at:.16,rate:1.1,g:.35});if(id==='pumpkin'||tree)sample('impact-medium-soft',{at:tree?.55:.18,rate:1.4,g:.35});for(let i=0;i<4;i++)sample('pop-large-bubble',{at:(tree?1.0:.78)+i*.055,rate:1.5+i*.16,g:.22});sample('whoosh-fast-soft',{at:.55,rate:1.3,g:.22});}
+/* the bed at key has just been harvested (before its clock starts again): mine = by hand. True if it made its own sounds */
+function cropHarvest(key,mine){const o=objs.items.get(key),A=o&&o.userData.crop;if(!A||!CRP||A.m.geometry===CRP.none)return false;const C=CRP,D=CROP_DEF[A.id];delete A.rec.yt;o.updateWorldMatrix(true,true);const p=o.getWorldPosition(new V3()),up=new V3(0,1,0).transformDirection(o.matrixWorld),d=p.distanceTo(camera.position);
+  if(!mine&&(d>14||flight||C.fx.filter(F=>F.g.visible).length>=3))return false;
+  let F=C.fx.find(F=>!F.g.visible);if(!F){const U={uHv:{value:0},uAp:{value:0},uTo:{value:new V3()}},M=C.mats(CROP_FX,U,'fx'),g=new THREE.Group(),a=new THREE.Mesh(C.none,M.toon),k=new THREE.Mesh(C.none,M.ink);a.customDepthMaterial=M.depth;k.userData.ink=1;for(const m of[a,k]){m.frustumCulled=false;m.raycast=()=>{};g.add(m);}g.matrixAutoUpdate=false;F={g,a,k,U};C.fx.push(F);}
+  const q=mine||d<7?0:1,key2=A.id+'|'+A.v+'|'+q;C.hv=C.hv||new Map();let G=C.hv.get(key2);
+  if(!G){let L;if(D.tree){const P=cropPart('apple','one_0_'+q);L=[];if(P)for(let i=0;i<24;i++){const a=i*2.4,y=1.55+.75*cropHash(i,2),r=y>2.1?.62:.98;L.push([P,{x:Math.sin(a)*r,y,z:Math.cos(a)*r,turn:a,kind:1,seed:cropHash(i,5),fruit:1}]);}}
+    else L=cropList(A.id,3,A.v,q).map(([P,s])=>[P,{...s,root:1}]);if(!L.length)return false;G=cropMerge(L,1);C.hv.set(key2,G);}
+  F.a.geometry=F.k.geometry=G;F.g.matrix.copy(A.m.matrixWorld);/* without the numbers hidden in its scale */{const x=new V3(),y=new V3(),z=new V3();F.g.matrix.extractBasis(x,y,z);x.normalize();y.normalize();z.normalize();const pp=new V3().setFromMatrixPosition(F.g.matrix);F.g.matrix.makeBasis(x,y,z).setPosition(pp);}F.g.matrixWorldNeedsUpdate=true;F.inv=F.g.matrix.clone().invert();F.me=mine&&!!fp;F.t=0;F.U.uHv.value=0;F.U.uAp.value=D.tree?1:0;F.U.uTo.value.set(0,D.tree?.4:1.5,0);F.g.visible=true;scene.add(F.g);
+  A.pop=C.uT.value-.26;A.nx=0;A.k=null;
+  const y=D.tree?1.7:.3,big=mine?1:.55;cropBits(p,up,Math.round(26*big),CROP_BIT[A.id],{leaf:1,y,dy:D.tree?.7:.5,s:D.tree?.075:.06,up:D.tree?.6:2.6,out:1.1,wait:.12,T:1.25,g:D.tree?3:6,r:D.tree?.9:.75});
+  if(!D.tree){cropBits(p,up,Math.round(18*big),['#6e4529','#4a2d1b','#8a5a36'],{y:.15,dy:.08,s:.032,up:2.7,out:1,wait:.13,T:.75});cropBits(p,up,Math.round(20*big),['#f1e3cd','#e6d2b4','#f7eee0'],{puff:1,y:.14,dy:.08,s:.085,up:.75,out:2.3,wait:.14,T:.55,r:.7});}
+  if(!mine)return false;cropSound(A.id);return true;}
+/* the models, then the build menu's pictures again */
+for(const n of['soil',...Object.keys(CROP_DEF)])loadModel('crop_'+n,'crop_'+n+'.json',sc=>{sc.updateMatrixWorld(true);setTimeout(()=>{const id=n;if(CRP)for(const A of CRP.wait)if(MODEL.crop_soil&&MODEL['crop_'+A.id]){CRP.wait.delete(A);A.nx=0;cropTurn(A,0,1);}if(id==='soil')return;try{iconFor(ITEM_BY[id]);renderTray();}catch(e){}},0);});
 /* ---------- item names on hover (inventory, storage, hotbar): just the name in cartoon lettering by the pointer, no box ----------
    The slots keep their names in title attributes (also read by screen readers); the first hover moves it to data-tip so the
    browser's own grey tooltip box never shows */
@@ -10553,32 +10700,33 @@ function zenCam(U,fh){if(!ZEN_CAM||!(ZEN.k>0)||!fp){if(ZEN.off){camera.clearView
   const W=innerWidth,H=innerHeight;if(W>=900){camera.setViewOffset(W,H,W*.2*e,0,W,H);ZEN.off=true;}else if(ZEN.off){camera.clearViewOffset();ZEN.off=false;}}
 /* ---------- the lot camera, like The Sims 4: in third person, stepping onto a lot lifts the camera up and back. It follows
    you without turning with the mouse: the pointer is free, hold the right button and drag to turn the view round you (up and
-   down tilts it), the wheel zooms. WASD walk the way the camera looks (you turn to face where you go); click the ground to
-   walk there; E acts on what's under the pointer. The walls on the near side drop low and the floors above you hide (the
+   down tilts it), the wheel zooms. WASD walk the way the camera looks (you turn to face where you go);
+   E and the left button act on what's under the pointer. The walls on the near side drop low and the floors above you hide (the
    editor's "walls up" cut, following this camera), like cutaway walls. Stepping off the lot brings the normal camera back ---------- */
-var LOTCAM={on:false,k:0,t:0,dir:null,pitch:.78,dist:7.5,tgt:null,drag:null,saved:null,goto:null,gotoT:0,mx:0,my:0,seen:false};
-function lotCamWanted(){return!!fp&&!!fp.tp&&!fp.front&&!!fp.onLot&&!fp.wr&&!fp.inRocket&&!fp.dive&&(!fp.hs||(LOTCAM.on&&fp.hs.ph!=='night'))&&!fp.board&&!flight&&!scope&&!intro&&!camBlendOn();}
+var LOTCAM={on:false,k:0,t:0,dir:null,pitch:.78,dist:7.5,tgt:null,drag:null,saved:null,mx:0,my:0,seen:false,lot:false,lotT:0};
+function lotCamWanted(){return SET.lotcam!==false&&!!fp&&!!fp.tp&&!fp.front&&LOTCAM.lot&&!fp.wr&&!fp.inRocket&&!fp.dive&&(!fp.hs||(LOTCAM.on&&fp.hs.ph!=='night'))&&!fp.board&&!flight&&!scope&&!intro&&!camBlendOn();}
 function lotStorey(){try{const F=fpLotUp();if(!F)return lvl;const L=lotAt(F,fp.p,fp.y);return L?storeyOf(L.H):lvl;}catch(e){return lvl;}}
-function lotCamEnter(){LOTCAM.on=true;LOTCAM.saved={cutaway,showAll,viewMode,lvl};LOTCAM.goto=null;
+function lotCamEnter(){LOTCAM.on=true;LOTCAM.dir=fp.f.clone();/* the view keeps its heading across the switch, both ways, so the key you're holding goes on meaning the same way */LOTCAM.saved={cutaway,showAll,viewMode,lvl};
   if(document.pointerLockElement)try{document.exitPointerLock();}catch(e){}
   cutaway=true;viewMode='up';showAll=false;lvl=lotStorey();rebuild();document.body.classList.add('lotcam');
-  if(!LOTCAM.seen&&!profile.lotCamSeen){LOTCAM.seen=true;profile.lotCamSeen=1;saveProfile();toast('On a lot the camera rises, like in The Sims: hold the right mouse button to turn it, wheel to zoom, WASD or click to walk',true);}}
-function lotCamLeave(relock=true){if(!LOTCAM.on)return;LOTCAM.on=false;const S=LOTCAM.saved||{};cutaway=false;showAll=true;viewMode=S.viewMode||viewMode;lvl=S.lvl??lvl;LOTCAM.goto=null;LOTCAM.drag=null;
+  if(!LOTCAM.seen&&!profile.lotCamSeen){LOTCAM.seen=true;profile.lotCamSeen=1;saveProfile();toast('On a lot the camera rises, like in The Sims: hold the right mouse button to turn it, wheel to zoom, WASD to walk · L turns this view off',true);}}
+function lotCamLeave(relock=true){if(!LOTCAM.on)return;LOTCAM.on=false;if(fp&&!fp.inRocket&&!fp.sit&&!fp.hs&&!flight)fp.f.copy(lotCamFwd(fp.up||fp.p));const S=LOTCAM.saved||{};cutaway=false;showAll=true;viewMode=S.viewMode||viewMode;lvl=S.lvl??lvl;LOTCAM.drag=null;
   document.body.classList.remove('lotcam');rebuild();if(relock&&fp&&!fp.inRocket)try{lockPointer();}catch(e){}}
-/* every frame, before walking: switch on or off, follow your storey, and walk where you clicked */
-function lotCamTick(dt){const want=lotCamWanted();LOTCAM.t=want?LOTCAM.t+dt:0;
-  if(!LOTCAM.on&&want&&LOTCAM.t>.25)lotCamEnter();else if(LOTCAM.on&&!want&&!(fp&&fp.onLot&&(ZEN.k>0)))lotCamLeave(!!fp&&!flight);
+/* every frame, before walking: switch on or off, follow your storey.
+   Stepping on or off a lot only counts once it has lasted LOT_WAIT seconds (the user's rule): at the edge the view would flip back and forth */
+const LOT_WAIT=3;
+function lotCamTick(dt){lotBtnTick();const here=!!(fp&&fp.onLot);if(!fp||flight)LOTCAM.lot=false;if(here===LOTCAM.lot)LOTCAM.lotT=0;else if((LOTCAM.lotT+=dt)>=LOT_WAIT){LOTCAM.lot=here;LOTCAM.lotT=0;}
+  const want=lotCamWanted();LOTCAM.t=want?LOTCAM.t+dt:0;
+  if(!LOTCAM.on&&want)lotCamEnter();else if(LOTCAM.on&&!want&&!(fp&&fp.onLot&&(ZEN.k>0)))lotCamLeave(!!fp&&!flight);
   LOTCAM.k+=((LOTCAM.on?1:0)-LOTCAM.k)*Math.min(1,dt*3);if(LOTCAM.k<.002)LOTCAM.k=0;
   if(LOTCAM.on){const s=lotStorey();if(s!==lvl){lvl=s;rebuild();}}}
 /* the way the camera looks, flat along the ground here */
 function lotCamFwd(U){if(!LOTCAM.dir)LOTCAM.dir=fp.f.clone();const d=LOTCAM.dir.clone().addScaledVector(U,-LOTCAM.dir.dot(U));if(d.lengthSq()<1e-8)d.copy(basisAt(U)[0]);d.normalize();LOTCAM.dir.copy(d);return d;}
 /* the walking keys, turned to the camera: returns true if it moved you */
 function lotCamWalk(dt,fw,st){if(!LOTCAM.on||!fp||fp.sit||fp.roll)return false;const U=fp.up||fp.p,cf=lotCamFwd(U),cr=new V3().crossVectors(cf,U).normalize();
-  let m=null;if(fw||st){LOTCAM.goto=null;m=cf.clone().multiplyScalar(fw).addScaledVector(cr,st);}
-  else if(LOTCAM.goto){const g=LOTCAM.goto,d=g.clone().sub(fp.p);d.addScaledVector(fp.p,-d.dot(fp.p));const dist=fp.p.angleTo(g)*R;LOTCAM.gotoT+=dt;
-    if(dist<.25||LOTCAM.gotoT>12){LOTCAM.goto=null;return false;}m=d;}
+  let m=null;if(fw||st){m=cf.clone().multiplyScalar(fw).addScaledVector(cr,st);}
   if(!m||m.lengthSq()<1e-8)return false;m.normalize();fp.f.lerp(m,Math.min(1,dt*14)).addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();
-  const p0=fp.p.clone();fpStep(dt,1,0);if(LOTCAM.goto&&p0.angleTo(fp.p)*R<1e-4&&LOTCAM.gotoT>.4)LOTCAM.goto=null;return true;}
+  fpStep(dt,1,0);return true;}
 /* called by the walking camera (05) after it has placed the normal camera: blend toward the lot camera */
 function lotCam(U,eye,dt){if(!(LOTCAM.k>0)||!fp)return;const k=LOTCAM.k,e=k*k*(3-2*k),cf=lotCamFwd(U);
   const t=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,.9);if(!LOTCAM.tgt)LOTCAM.tgt=t.clone();LOTCAM.tgt.lerp(t,Math.min(1,dt*7));if(LOTCAM.tgt.distanceTo(t)>6)LOTCAM.tgt.copy(t);
@@ -10587,17 +10735,17 @@ function lotCam(U,eye,dt){if(!(LOTCAM.k>0)||!fp)return;const k=LOTCAM.k,e=k*k*(3
   camera.position.lerpVectors(p0,cp,e);camera.quaternion.copy(q0).slerp(q1,e);}
 /* the pointer on a lot: right drag turns, left click walks there */
 function lotCamDown(e){LOTCAM.mx=e.clientX;LOTCAM.my=e.clientY;if(e.button===2){LOTCAM.drag={x:e.clientX,y:e.clientY};return;}
-  if(e.button!==0)return;const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
-  const hits=ray.intersectObjects([planet,groups.floors,groups.items,fillG,skyG].filter(Boolean),true).filter(h=>h.object.visible);const h=hits[0];if(!h)return;
-  const g=h.point.clone().normalize();if(g.angleTo(fp.p)*R>40)return;LOTCAM.goto=g;LOTCAM.gotoT=0;lotMark(h.point);}
+  if(e.button===0)fpInteract('click');}/* the left button uses what's under the pointer, as everywhere; it never walks you there (the user's rule: only WASD walk) */
 addEventListener('mousemove',e=>{LOTCAM.mx=e.clientX;LOTCAM.my=e.clientY;const D=LOTCAM.drag;if(!D||!LOTCAM.on||!fp)return;const dx=e.clientX-D.x,dy=e.clientY-D.y;D.x=e.clientX;D.y=e.clientY;
   const U=fp.up||fp.p;LOTCAM.dir=lotCamFwd(U).applyAxisAngle(U,-dx*.006);LOTCAM.pitch=Math.max(.3,Math.min(1.35,LOTCAM.pitch+dy*.004));});
 addEventListener('mouseup',e=>{if(e.button===2)LOTCAM.drag=null;});
-/* a ring where you clicked to walk */
-var LOTMK=null;
-function lotMark(p){if(!LOTMK){LOTMK=new THREE.Mesh(new THREE.RingGeometry(.18,.26,28),new THREE.MeshBasicMaterial({color:0x7dffb0,transparent:true,depthWrite:false,side:THREE.DoubleSide}));LOTMK.renderOrder=5;scene.add(LOTMK);}
-  const up=p.clone().normalize();LOTMK.position.copy(p).addScaledVector(up,.03);LOTMK.quaternion.setFromUnitVectors(new V3(0,0,1),up);LOTMK.userData.t=0;LOTMK.visible=true;LOTMK.material.opacity=1;}
-function lotMarkTick(dt){if(!LOTMK||!LOTMK.visible)return;const t=(LOTMK.userData.t+=dt);LOTMK.scale.setScalar(1+t*1.5);LOTMK.material.opacity=Math.max(0,1-t*1.6);if(t>.7||!LOTCAM.on)LOTMK.visible=false;}
+/* the user's button: on a lot in third person (or L), the raised view on or off; off keeps the normal third person view (SET.lotcam, also in Settings) */
+var LOTB=null,lotBS='';
+function lotViewSet(on){SET.lotcam=!!on;saveSet();$('sLot').checked=SET.lotcam;sfx('pick');toast(SET.lotcam?'Raised view on lots is on':'Raised view on lots is off',true);canvas.focus();}
+function lotBtnTick(){const show=!!fp&&!!fp.tp&&!fp.front&&(LOTCAM.on||!!fp.onLot)&&!fp.inRocket&&!fp.dive&&!fp.hs&&!fp.board&&!flight&&!scope&&!intro,s=show?(SET.lotcam?'1':'0'):'';if(s===lotBS)return;lotBS=s;
+  if(!LOTB){LOTB=document.createElement('button');LOTB.id='lotB';LOTB.type='button';document.body.appendChild(LOTB);LOTB.onpointerdown=e=>e.stopPropagation();LOTB.onclick=()=>lotViewSet(!SET.lotcam);}
+  LOTB.hidden=!show;if(show){LOTB.setAttribute('aria-pressed',String(!!SET.lotcam));LOTB.innerHTML=`<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#14112b" stroke-width="2.4" stroke-linejoin="round"><path d="M4 17 16 7l12 10v10H4z" fill="${SET.lotcam?'#ffd84a':'#cfcbe0'}"/><path d="M13 27v-7h6v7z" fill="#fff"/></g></svg><span>Raised view<b>${SET.lotcam?'On':'Off'}</b></span><kbd>L</kbd>`;}}
+addEventListener('keydown',e=>{if(e.code!=='KeyL'||e.repeat||e.ctrlKey||e.metaKey||!lotBS||mousePanel()||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||''))return;lotViewSet(!SET.lotcam);});
 /* ---------- the water shot: right click while walking (hold it to keep firing) ----------
    The player's glove snaps up into a finger gun (the user's own pointing glove, models/glove_point.glb: index finger out, thumb up),
    and each shot kicks it up about the wrist with a cartoon squash, the thumb dropping like a hammer, flings a wobbly blob of water from the fingertip and goes
@@ -11789,7 +11937,7 @@ function frame(){
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;swingStep(dt);if(state&&!state.grid&&(!window.modelsPending||t>20))try{gridMigrateNow();}catch(e){state.grid=1;console.warn(e);}wallCutStep(dt);debrisTick(dt);galCheck();hingeTick(dt);if(typeof monkeyUpdate==='function')monkeyUpdate(dt);try{diaryTick(dt);}catch(e){}if(typeof alienTunes==='function')alienTunes(dt);fineG.visible=(!!SET.hex||(tool==='item'&&!!hover&&!hover.free))&&!fp;/* also while you place something on a lot */objIconsTick();popCamCheck();cityTick(dt);markerTick(t);wgTick(dt);/* the fine floor grid shows with G, in the builder */
   const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
   const st=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
-  lotCamTick(dt);lotMarkTick(dt);if(fp){if(!fp.roll&&!ALS&&!lotCamWalk(dt,ZEN.k?0:fw,ZEN.k?0:st))fpStep(dt,ZEN.k?0:fw,ZEN.k?0:st);if(fp.inRocket)riStep(dt,fw,st);if(keys.has('KeyQ')&&!ZEN.k)fpLook(-300*dt,0);}
+  lotCamTick(dt);if(fp){if(!fp.roll&&!ALS&&!lotCamWalk(dt,ZEN.k?0:fw,ZEN.k?0:st))fpStep(dt,ZEN.k?0:fw,ZEN.k?0:st);if(fp.inRocket)riStep(dt,fw,st);if(keys.has('KeyQ')&&!ZEN.k)fpLook(-300*dt,0);}
   else if(!intro){if(fw||st)camMove(fw*sp,st*sp);
   if(keys.has('KeyQ'))cam.t.applyAxisAngle(cam.f,1.6*dt);if(keys.has('KeyE'))cam.t.applyAxisAngle(cam.f,-1.6*dt);}
   if(flyTo&&!fp&&!intro){const a=cam.f.angleTo(flyTo);if(a<.002)flyTo=null;else{const ax=new V3().crossVectors(cam.f,flyTo).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,Math.min(a,a*6*dt+.001));cam.f.applyQuaternion(q);cam.t.applyQuaternion(q);cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();}}

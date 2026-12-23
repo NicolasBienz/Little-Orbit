@@ -26,3 +26,8 @@
 @keyframes lbIn{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){#labPan .lbNew,#labPan .lbNew .dna i{animation:none!important}}
 @media (max-width:760px){#labPan .lbBox{overflow:auto}#labPan .lbB{grid-template-columns:1fr;flex:none}#labPan .lbL{max-height:300px}}
+/* the raised view on lots, on or off (12x2) */
+#lotB{position:fixed;right:16px;bottom:24px;z-index:9;display:flex;align-items:center;gap:9px;padding:7px 12px 7px 9px;border:3px solid #14112b;border-radius:16px;background:linear-gradient(180deg,#40348f,#271e60);box-shadow:0 4px 0 #14112b;color:#fff;font:600 15px/1.1 Fredoka,system-ui,sans-serif;cursor:pointer;letter-spacing:0;text-transform:none;clip-path:none}
+#lotB[hidden]{display:none}#lotB svg{width:30px;height:30px}#lotB span{text-align:left}#lotB b{display:block;margin-top:3px;font-size:13px;font-weight:600;color:#cfc6ff}#lotB[aria-pressed=true] b{color:#ffe27a}
+#lotB kbd{font:600 13px/1 Fredoka,system-ui,sans-serif;padding:5px 8px;border-radius:7px;background:#fff;color:#14112b;border:2px solid #14112b}#lotB:hover{filter:brightness(1.12)}#lotB:focus-visible{outline:3px solid #19f0ff;outline-offset:2px}
+body:not(.fp) #lotB,body.invopen #lotB,body.scoping #lotB,body.diving #lotB,body.title #lotB{display:none}
