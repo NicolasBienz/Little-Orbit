@@ -68,9 +68,21 @@ function makeDoor(rec,type,h,key,drec){const def=DOOR_BY[type],g=doorFrameAt(rec
 let roomCache=new Map();
 function insideWall(rec){if(rec.d>1)return false;const k=rec.lot+'|'+(rec.l||0);if(!roomCache.has(k))roomCache.set(k,new Set(roomCells(rec.lot,rec.l||0).map(([i,j])=>i+','+j)));const S=roomCache.get(k);
   return rec.d?S.has((rec.i-1)+','+rec.j)&&S.has(rec.i+','+rec.j):S.has(rec.i+','+(rec.j-1))&&S.has(rec.i+','+rec.j);}
-/* "outer walls" (like the Sims 4): walls on the camera's side of the lot are cut low, the far ones stay up */
-function nearSide(rec){const F=LF.get(rec.lot);if(!F)return false;const C=lp(F,F.w/2,F.h/2,0),v=camera.position.clone().sub(C),cx=v.dot(F.ex),cz=v.dot(F.ez),n=Math.hypot(cx,cz)||1;
-  const q=wallP(rec,.5),mx=q[0]-F.w/2,mz=q[1]-F.h/2;return (mx*cx+mz*cz)/n>.15;}
+/* "far walls" (the user's rule): of every building only its two far sides, seen from the camera, stay up; all its other walls, inside ones too, are cut low. A side = the
+   farthest wall of each column (walls along i) or row (walls along j) of tiles, so stepped houses keep their whole back; a diagonal wall counts when it's the farthest both ways.
+   sg remembers which way each building is seen, so it doesn't flicker when you look at it nearly square on */
+const FARW={up:new Set(),t:-1,n:-1,w:null,sg:new Map()};
+function farWalls(){const W=state.walls,ks=Object.keys(W),now=performance.now();if(FARW.w===W&&FARW.n===ks.length&&now-FARW.t<120)return FARW.up;FARW.w=W;FARW.n=ks.length;FARW.t=now;const up=FARW.up=new Set(),pa=new Map(),
+  root=x=>{while(pa.get(x)!==x){pa.set(x,pa.get(pa.get(x)));x=pa.get(x);}return x;},L=ks.filter(k=>(W[k].l||0)===lvl);
+  for(const k of L){const w=W[k],e=wallP(w,1),a=w.lot+'|'+w.i+'|'+w.j,b=w.lot+'|'+e[0]+'|'+e[1];for(const x of[a,b])if(!pa.has(x))pa.set(x,x);pa.set(root(a),root(b));}
+  const G=new Map();for(const k of L){const w=W[k],r=root(w.lot+'|'+w.i+'|'+w.j);(G.get(r)||G.set(r,[]).get(r)).push(k);}
+  for(const g of G.values()){const F=LF.get(W[g[0]].lot);if(!F)continue;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;const M=g.map(k=>{const q=wallP(W[k],.5);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);return q;});
+    const v=camera.position.clone().sub(lp(F,(x0+x1)/2,(z0+z1)/2,lvl*WALL_H)),cx=v.dot(F.ex),cz=v.dot(F.ez),n=Math.hypot(cx,cz)||1,id=W[g[0]].lot+'|'+x0+'|'+z0,o=FARW.sg.get(id),side=(c,p)=>p&&Math.abs(c/n)<.07?p:c>0?1:-1,sx=side(cx,o&&o[0]),sz=side(cz,o&&o[1]);FARW.sg.set(id,[sx,sz]);
+    const col=new Map(),row=new Map(),put=(m,c,d)=>{if(!m.has(c)||m.get(c)<d)m.set(c,d);},at=i=>{const w=W[g[i]],d=w.d||0;return{d,c:d===1?null:w.i,r:d===0?null:d===3?w.j-1:w.j,fz:-sz*M[i][1],fx:-sx*M[i][0]};};
+    g.forEach((k,i)=>{const a=at(i);if(a.c!==null)put(col,a.c,a.fz);if(a.r!==null)put(row,a.r,a.fx);});
+    g.forEach((k,i)=>{const a=at(i);if((a.c===null||a.fz>=col.get(a.c)-.01)&&(a.r===null||a.fx>=row.get(a.r)-.01))up.add(k);});}
+  if(FARW.sg.size>400)FARW.sg.clear();return up;}
+function nearSide(rec){const k=wk(rec.lot,rec.i,rec.j,rec.d,rec.l);return !!state.walls[k]&&!farWalls().has(k);}
 const wallCutState=new Map();
 const wallCut=rec=>cutaway&&(rec.l||0)===lvl&&(viewMode==='down'||nearSide(rec));
 /* follow the camera: re-cut only the walls whose side changed */

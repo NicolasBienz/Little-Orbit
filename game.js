@@ -1531,9 +1531,21 @@ function makeDoor(rec,type,h,key,drec){const def=DOOR_BY[type],g=doorFrameAt(rec
 let roomCache=new Map();
 function insideWall(rec){if(rec.d>1)return false;const k=rec.lot+'|'+(rec.l||0);if(!roomCache.has(k))roomCache.set(k,new Set(roomCells(rec.lot,rec.l||0).map(([i,j])=>i+','+j)));const S=roomCache.get(k);
   return rec.d?S.has((rec.i-1)+','+rec.j)&&S.has(rec.i+','+rec.j):S.has(rec.i+','+(rec.j-1))&&S.has(rec.i+','+rec.j);}
-/* "outer walls" (like the Sims 4): walls on the camera's side of the lot are cut low, the far ones stay up */
-function nearSide(rec){const F=LF.get(rec.lot);if(!F)return false;const C=lp(F,F.w/2,F.h/2,0),v=camera.position.clone().sub(C),cx=v.dot(F.ex),cz=v.dot(F.ez),n=Math.hypot(cx,cz)||1;
-  const q=wallP(rec,.5),mx=q[0]-F.w/2,mz=q[1]-F.h/2;return (mx*cx+mz*cz)/n>.15;}
+/* "far walls" (the user's rule): of every building only its two far sides, seen from the camera, stay up; all its other walls, inside ones too, are cut low. A side = the
+   farthest wall of each column (walls along i) or row (walls along j) of tiles, so stepped houses keep their whole back; a diagonal wall counts when it's the farthest both ways.
+   sg remembers which way each building is seen, so it doesn't flicker when you look at it nearly square on */
+const FARW={up:new Set(),t:-1,n:-1,w:null,sg:new Map()};
+function farWalls(){const W=state.walls,ks=Object.keys(W),now=performance.now();if(FARW.w===W&&FARW.n===ks.length&&now-FARW.t<120)return FARW.up;FARW.w=W;FARW.n=ks.length;FARW.t=now;const up=FARW.up=new Set(),pa=new Map(),
+  root=x=>{while(pa.get(x)!==x){pa.set(x,pa.get(pa.get(x)));x=pa.get(x);}return x;},L=ks.filter(k=>(W[k].l||0)===lvl);
+  for(const k of L){const w=W[k],e=wallP(w,1),a=w.lot+'|'+w.i+'|'+w.j,b=w.lot+'|'+e[0]+'|'+e[1];for(const x of[a,b])if(!pa.has(x))pa.set(x,x);pa.set(root(a),root(b));}
+  const G=new Map();for(const k of L){const w=W[k],r=root(w.lot+'|'+w.i+'|'+w.j);(G.get(r)||G.set(r,[]).get(r)).push(k);}
+  for(const g of G.values()){const F=LF.get(W[g[0]].lot);if(!F)continue;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;const M=g.map(k=>{const q=wallP(W[k],.5);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);return q;});
+    const v=camera.position.clone().sub(lp(F,(x0+x1)/2,(z0+z1)/2,lvl*WALL_H)),cx=v.dot(F.ex),cz=v.dot(F.ez),n=Math.hypot(cx,cz)||1,id=W[g[0]].lot+'|'+x0+'|'+z0,o=FARW.sg.get(id),side=(c,p)=>p&&Math.abs(c/n)<.07?p:c>0?1:-1,sx=side(cx,o&&o[0]),sz=side(cz,o&&o[1]);FARW.sg.set(id,[sx,sz]);
+    const col=new Map(),row=new Map(),put=(m,c,d)=>{if(!m.has(c)||m.get(c)<d)m.set(c,d);},at=i=>{const w=W[g[i]],d=w.d||0;return{d,c:d===1?null:w.i,r:d===0?null:d===3?w.j-1:w.j,fz:-sz*M[i][1],fx:-sx*M[i][0]};};
+    g.forEach((k,i)=>{const a=at(i);if(a.c!==null)put(col,a.c,a.fz);if(a.r!==null)put(row,a.r,a.fx);});
+    g.forEach((k,i)=>{const a=at(i);if((a.c===null||a.fz>=col.get(a.c)-.01)&&(a.r===null||a.fx>=row.get(a.r)-.01))up.add(k);});}
+  if(FARW.sg.size>400)FARW.sg.clear();return up;}
+function nearSide(rec){const k=wk(rec.lot,rec.i,rec.j,rec.d,rec.l);return !!state.walls[k]&&!farWalls().has(k);}
 const wallCutState=new Map();
 const wallCut=rec=>cutaway&&(rec.l||0)===lvl&&(viewMode==='down'||nearSide(rec));
 /* follow the camera: re-cut only the walls whose side changed */
@@ -2750,7 +2762,7 @@ function renderTray(){if(typeof beltRender==='function')beltRender();setHint();}
 function setTool(t){if(t==='look'&&selDefault)t='pick';closePop();if(t!=='pick')deselectWall();skyFrom=null;fillPick=null;if(moving)cancelMove();if(t!=='pick')deselectLot();tool=t;$('bPick').classList.toggle('on',t==='pick');$('bDel').classList.toggle('on',t==='delete');$('bDel').setAttribute('aria-pressed',t==='delete');$('bPin').classList.toggle('on',t==='pin');$('bPin').setAttribute('aria-pressed',t==='pin');$('bPick').setAttribute('aria-pressed',t==='pick');clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=selBox.visible=false;canvas.style.cursor='';overlay.visible=!(t==='look'||t==='pick')||lvl>0;renderTray();}
 /* three views: walls down (low cutaway walls), walls up, and every level at once */
 function setView(v){viewMode=v;const wasCut=cutaway,wasAll=showAll;cutaway=v!=='all';showAll=false;
-  const NAME={down:'Walls down',up:'Outer walls',all:'Walls up'},NEXT={down:'up',up:'all',all:'down'};document.querySelectorAll('#views [data-v]').forEach(x=>x.hidden=x.dataset.v!==v);
+  const NAME={down:'Walls down',up:'Two far sides up',all:'Walls up'},NEXT={down:'up',up:'all',all:'down'};document.querySelectorAll('#views [data-v]').forEach(x=>x.hidden=x.dataset.v!==v);
   $('views').title=`${NAME[v]} · click for ${NAME[NEXT[v]].toLowerCase()} (C)`;$('views').setAttribute('aria-label','Wall view: '+NAME[v].toLowerCase());
   rebuild(['walls']);if(wasAll!==showAll)for(const m of Object.values(objs))for(const o of m.values())o.visible=showAll||o.userData.l<=lvl;}
 const cycleView=()=>setView({down:'up',up:'all',all:'down'}[viewMode]);
@@ -17713,12 +17725,12 @@ function bolFire(dt){const c=bolClock()[0],s0=bolFrame('park').o.dot(sunDir),sho
 var BITE={DUR:2.45,UP:.62,AT:[1.02,1.42,1.82],holes:[],crumbs:[],geo:null,mat:null};
 {const ui=()=>{USE.bolbit={dur:BITE.DUR,at:9,n:'A piece of Bolon'};};ui();}
 /* the lump: after n bites. Crust where the skin is left, soft yellow with bits where it was broken off or bitten */
-function biteGeo(n){const L=BITE.geo||(BITE.geo=[]);if(L[n])return L[n];const g=new THREE.IcosahedronGeometry(1,14),P=g.attributes.position,C=new Float32Array(P.count*3),v=new V3(),c=new THREE.Color(),N=mineNoise(77),
+function biteGeo(n){const L=BITE.geo||(BITE.geo=[]);if(L[n])return L[n];let g=new THREE.IcosahedronGeometry(1,14);g.deleteAttribute('normal');g.deleteAttribute('uv');g=mergeVertices(g,1e-3);/* one skin, or its ink outline falls apart */const P=g.attributes.position,C=new Float32Array(P.count*3),v=new V3(),c=new THREE.Color(),N=mineNoise(77),
     cuts=[[0,-1.25,.1,.95],[.75,.95,.35,.78],[-.35,1.05,.45,.86],[.1,.55,.75,1.02]].slice(0,n+1);/* the first: where it broke off the ground */
   for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);const r=1+.13*N(v.x*1.7,v.y*1.7,v.z*1.7)+.05*N(v.x*5,v.y*5,v.z*5);v.multiplyScalar(r);v.y*=.86;let soft=0;for(const[x,y,z,q]of cuts){const dx=v.x-x,dy=v.y-y,dz=v.z-z,d=Math.hypot(dx,dy,dz),rq=q*(1+.05*Math.sin(Math.atan2(dy,dx)*9));if(d<rq){/* pushed to the far side of the bite, toward the lump's middle */const k=rq-d,l=Math.hypot(v.x,v.y,v.z)||1;v.multiplyScalar(Math.max(.12,1-k*1.05/l));soft=1;}}
     P.setXYZ(i,v.x*.068,v.y*.068+.05,v.z*.068);const s=N(v.x*4+9,v.y*4,v.z*4);if(!soft)c.set(s>.18?0xc9791f:s<-.25?0x9a5413:0xb8691a);else c.set(s>.34?0xfff3cf:s<-.40?0x8a3f18:s>.05?0xf6cf62:0xefbf4c);C.set([c.r,c.g,c.b],i*3);}
   g.setAttribute('color',new THREE.BufferAttribute(C,3));g.computeVertexNormals();return L[n]=g;}
-function biteModel(){const G=new THREE.Group(),m=BITE.mat||(BITE.mat=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:toonGrad})),o=new THREE.Mesh(biteGeo(0),m),k=new THREE.Mesh(biteGeo(0),INK);k.userData.ink=1;G.add(o,k);
+function biteModel(){const G=new THREE.Group(),m=BITE.mat||(BITE.mat=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:toonGrad})),o=new THREE.Mesh(biteGeo(0),m),k=new THREE.Mesh(biteGeo(0),INK_THIN);k.userData.ink=1;G.add(o,k);
   G.userData.bite=n=>{if(G.userData.n===n)return;G.userData.n=n;G.visible=n<3;const g=biteGeo(Math.min(3,n));o.geometry=k.geometry=g;};return G;}
 {const v0=vitModel;vitModel=function(k){return k==='bolbit'?biteModel():v0(k);};}
 /* where he's pointing on the planet's own ground, near enough to grab */
@@ -17730,9 +17742,9 @@ function biteStart(u){VIT.use={k:'bolbit',t:0,dur:BITE.DUR,done:1,s:{},u,b:0};/*
 function biteHoleTex(){return BITE.tx||(BITE.tx=(()=>{const c=cv(256,256,(x,w)=>{const N=mineNoise(5);const blob=(r,col,j)=>{x.fillStyle=col;x.beginPath();for(let i=0;i<=72;i++){const a=i/72*6.2832,q=r*(1+.10*N(Math.cos(a)*1.6+j,Math.sin(a)*1.6,j)+.035*Math.sin(a*11+j));x.lineTo(w/2+Math.cos(a)*q,w/2+Math.sin(a)*q);}x.fill();};
       blob(116,'#3a1d0a',1);blob(107,'#a35a17',1);blob(97,'#7d4310',2);blob(90,'#d99c35',2);x.save();x.translate(4,7);blob(80,'#f0c456',3);x.restore();blob(60,'#f8d878',4);
       for(let i=0;i<26;i++){const a=i*2.4,r=8+i*2.9,X=w/2+Math.cos(a)*r,Y=w/2+Math.sin(a)*r;x.fillStyle=i%3?'#fff6d8':'#9a4a1c';x.beginPath();x.ellipse(X,Y,i%3?7:5,i%3?4.5:4,a,0,7);x.fill();}});const t=tex(c);t.anisotropy=4;return t;})());}
-function biteHole(u){const g=new THREE.CircleGeometry(.21,28,0,Math.PI*2),[a,b]=basisAt(u),B=new V3().crossVectors(u,a).normalize(),P=g.attributes.position,v=new V3(),c0=u.clone().multiplyScalar(R+bolH(u)),nr=new Float32Array(P.count*3),w=Math.random()*6.28;
-  for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),X=x*Math.cos(w)-y*Math.sin(w),Y=x*Math.sin(w)+y*Math.cos(w);v.copy(u).multiplyScalar(R).addScaledVector(a,X).addScaledVector(B,Y).normalize();const h=bolH(v);nr.set([v.x,v.y,v.z],i*3);v.multiplyScalar(R+h+.014).sub(c0);P.setXYZ(i,v.x,v.y,v.z);}g.setAttribute('normal',new THREE.BufferAttribute(nr,3));
-  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:biteHoleTex(),transparent:true,roughness:.75,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.position.copy(c0);m.userData.noShadow=1;m.raycast=()=>{};scene.add(m);BITE.holes.push({m,t:0});while(BITE.holes.length>14){const h=BITE.holes.shift();biteFree(h.m);}}
+function biteHole(u){const g=new THREE.CircleGeometry(.25,36,0,Math.PI*2),[a,b]=basisAt(u),B=new V3().crossVectors(u,a).normalize(),P=g.attributes.position,v=new V3(),c0=u.clone().multiplyScalar(R+bolH(u)),nr=new Float32Array(P.count*3),w=Math.random()*6.28;
+  for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),X=x*Math.cos(w)-y*Math.sin(w),Y=x*Math.sin(w)+y*Math.cos(w);v.copy(u).multiplyScalar(R).addScaledVector(a,X).addScaledVector(B,Y).normalize();const h=bolH(v);nr.set([v.x,v.y,v.z],i*3);v.multiplyScalar(R+h+.03).sub(c0);P.setXYZ(i,v.x,v.y,v.z);}g.setAttribute('normal',new THREE.BufferAttribute(nr,3));
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:biteHoleTex(),transparent:true,roughness:.75,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}));m.position.copy(c0);m.userData.noShadow=1;m.raycast=()=>{};scene.add(m);BITE.holes.push({m,t:0});while(BITE.holes.length>14){const h=BITE.holes.shift();biteFree(h.m);}}
 function biteFree(m){m.removeFromParent();m.geometry.dispose();m.material.dispose();}
 /* crumbs: a handful of little lumps that hop and roll out */
 function biteCrumbs(p,n,s=1,push){const u=p.clone().normalize();for(let i=0;i<n;i++){const o=new THREE.Mesh(BITE.cg||(BITE.cg=new THREE.IcosahedronGeometry(1,1)),(BITE.cm||(BITE.cm=[0xf6cf62,0xb8691a,0xfff3cf].map(c=>toonMat('#'+c.toString(16)))))[i%3]);o.position.copy(p);o.scale.setScalar((.007+.011*Math.random())*s);const v=new V3().randomDirection().multiplyScalar(.55*s).addScaledVector(u,1.1*Math.random()*s+.3);if(push)v.addScaledVector(push,.5);scene.add(o);BITE.crumbs.push({o,v,t:0});}}
@@ -17746,11 +17758,11 @@ function biteMouth(){const a=new V3();if(!fp.tp){camera.getWorldDirection(a);ret
 /* third person: the arm (a hose: it just gets longer) goes down to the ground in front of him, comes up with the lump, and his head meets each bite */
 {const s=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);},l0=laUse;laUse=function(T,dt,st){const X=st.use!==undefined?st.use:T===TOON.av?VIT.use:null;if(!X||X.k!=='bolbit'||!T.arm)return l0(T,dt,st);
   l0(T,dt,{...st,use:null});const t=X.t,e=s(0,.20,t)*(1-s(X.dur-.30,X.dur,t)),dn=s(.05,.36,t),up=s(.44,.86,t);let ch=0;for(const b of BITE.AT)ch+=Math.exp(-Math.pow((t-b)/.085,2));
-  const p=new V3(-.20,.45,.16).lerp(new V3(-.10,.035,.30),dn).lerp(new V3(-.105,.655,.215),up);p.z-=.035*ch;laHand(T.arm[0],e,p,new V3(-1,-.4+.6*(1-up),-.2),new V3(.5*up,1-up,-.6*up).normalize());laHand(T.arm[1],.55*e*(1-up),new V3(.17,.40,-.06),new V3(1,-.3,-.5),new V3(-1,0,0));
+  const p=new V3(-.20,.45,.16).lerp(new V3(-.10,.035,.30),dn).lerp(new V3(-.085,.585,.225),up);p.z-=.035*ch;laHand(T.arm[0],e,p,new V3(-1,-.4+.6*(1-up),-.2),new V3(.5*up,1-up,-.6*up).normalize());laHand(T.arm[1],.55*e*(1-up),new V3(.17,.40,-.06),new V3(1,-.3,-.5),new V3(-1,0,0));
   T.U.uPit.value+=.62*dn*(1-up)*e+.16*ch*e-.05*up*e;T.U.uYaw.value*=1-e;T.useR={k:'bolbit',e:0,t};return t>.40&&(X.b??BITE.AT.filter(b=>t>=b).length)<3?{k:'bolbit'}:null;};
  const h0=littleHeld;littleHeld=function(T,dt,st){h0(T,dt,st);const X=st.use!==undefined?st.use:T===TOON.av?VIT.use:null;if(X&&X.k==='bolbit'&&T.held&&T.held.o){const i=T.held.o.userData.in;if(i&&i.userData.bite)i.userData.bite(X.b??BITE.AT.filter(b=>X.t>=b).length);}};
  /* first person: down out of the view, up with the lump, to the mouth for each bite */
- const u0=uvSetup;uvSetup=function(){const r=u0();if(r&&!UVM.it.bolbit){const o=vitModel('bolbit');o.scale.setScalar(1.05);o.traverse(q=>{q.frustumCulled=false;q.userData.fpHand=true;});o.visible=false;UVM.it.bolbit=o;UVM.R.add(o);}return r;};
+ const u0=uvSetup;uvSetup=function(){const r=u0();if(r&&!UVM.it.bolbit){const o=vitModel('bolbit');o.scale.setScalar(.86);o.traverse(q=>{q.frustumCulled=false;q.userData.fpHand=true;});o.visible=false;UVM.it.bolbit=o;UVM.R.add(o);}return r;};
  const v0=useVMTick;useVMTick=function(dt,held){v0(dt,held);const X=VIT.use;if(!X||X.k!=='bolbit'||!UVM.g||!UVM.g.visible)return;const t=X.t,dn=s(.02,.34,t),up=s(.46,.84,t),out=s(X.dur-.34,X.dur-.04,t);let ch=0;for(const b of BITE.AT)ch+=Math.exp(-Math.pow((t-b)/.10,2));
   const p=new V3(.24,-.30,-.42).lerp(new V3(.03,-.36,-.62),dn).lerp(new V3(.115,-.135,-.42),up);p.lerp(new V3(.045,-.085,-.27),Math.min(1,ch)*.8);p.lerp(new V3(.26,-.52,-.40),out);const q=_uvE(.10,2.45,.10).slerp(_uvE(-.9,2.6,.5),dn*(1-up)).slerp(_uvE(.05,2.62,-.12),up);UVM.R.position.copy(p);UVM.R.quaternion.copy(q);UVM.R.updateMatrix();const it=UVM.it.bolbit;it.position.set(0,.022,0);it.userData.bite(X.b);it.visible=t>.40&&X.b<3;uvArm(0,UVM.R,new V3(.36,-.46,-.12));};
  /* his mouth opens for each bite */const a0=littleAnim;littleAnim=function(T,dt,st,...r){a0(T,dt,st,...r);const X=st.use!==undefined?st.use:T===TOON.av?VIT.use:null,U=T.U&&T.U.uMouth;if(!U)return;if(X&&X.k==='bolbit'){if(T.biteM==null)T.biteM=U.value;const t=X.t;let op=0;for(const b of BITE.AT)if(t>b-.24&&t<b)op=1;U.value=op||t<.4?LITTLE_MOUTHS.indexOf('open'):t>BITE.AT[0]?LITTLE_MOUTHS.indexOf('smile'):T.biteM;}else if(T.biteM!=null){U.value=T.biteM;T.biteM=null;}};}
