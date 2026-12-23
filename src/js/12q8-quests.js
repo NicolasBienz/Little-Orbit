@@ -11,7 +11,7 @@ var QUESTS=[
   {id:'lv3',on:()=>!!profile.newHome&&profile.level<3,done:()=>profile.level>=3,t:'Repair the rocket to level 3',s:'Wood, stone and food · Repairs on its screen',n:()=>[profile.level,3]},
   {id:'alien',on:()=>profile.level>=3&&!!profile.homeBoom,done:()=>!!profile.alienSaved,t:'Rescue the alien',s:'Fly to the remains of Provisional Home'},
   {id:'world',on:()=>!!profile.newHome&&storyLeft()>0&&STORY_WORLDS.some(w=>w.live&&!storyOpen(w.id)),done:()=>storyLeft()<=0,t:'Unlock a story world',s:'On the rocket\'s big screen'},
-  {id:'drill',at:'mining',on:()=>storyOpen('mining'),done:()=>_qr('drill')>0,t:'Find the drill',s:'In a crate on the mining planet'},
+  {id:'drill',at:'mining',on:()=>storyOpen('mining'),done:()=>_qr('drill')>0,t:'Get a drill',s:'Craft one (I), or find the crate on the mining planet'},
   {id:'crys',at:'mining',on:()=>_qr('drill')>0,done:()=>_qr('crystal')>=5||!!profile.qCrys,t:'Drill 5 crystals',s:'The best veins are down in the old mine',n:()=>[_qr('crystal'),5],end:()=>{profile.qCrys=1;}},
   {id:'champ',at:'sparta',on:()=>storyOpen('sparta'),done:()=>_qb('sparta'),t:'Beat the Spartan Champion',s:'On the far side of the War Zone'},
   {id:'red',at:'maze',on:()=>storyOpen('maze'),done:()=>_qb('maze'),t:'Beat the Red Monster',s:'Behind the tallest walls of the Maze'},
