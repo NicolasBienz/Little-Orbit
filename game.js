@@ -17,13 +17,14 @@ let R=10;const WALL_H=3;
    behind it by setting window.orbitSaves = {get(key) → text or null, set(key,text), del(key), keys()} before the game starts (set must throw if it fails).
    STORE.get(key,def)  what was saved there (parsed), def if nothing is, or if it can't be read: then a copy is kept under key+'-broken', nothing is thrown away
    STORE.set(key,v)    saves v; false if it couldn't be saved (the player is told, once; not with quiet=true, for things that can be made again)
+   In the player's account too, on claude.ai: see 04b
    STORE.text / STORE.put   the same with plain text · STORE.del(key) · STORE.keys() */
 const STORE=(()=>{let L=null;try{L=window.localStorage;}catch(e){}
   const B=window.orbitSaves||{get:k=>L?L.getItem(k):null,set:(k,t)=>{if(!L)throw new Error('no storage');L.setItem(k,t);},del:k=>{if(L)L.removeItem(k);},keys:()=>L?Object.keys(L):[]};
   let told=false;const S={
     text(k){try{const t=B.get(k);return t==null?null:t;}catch(e){return null;}},
     get(k,def=null){const t=S.text(k);if(!t)return def;try{const v=JSON.parse(t);return v==null?def:v;}catch(e){console.warn('unreadable save',k,e);try{B.set(k+'-broken',t);}catch(e2){}return def;}},
-    put(k,t,quiet){try{B.set(k,t);return true;}catch(e){console.warn('not saved',k,e);if(!told&&!quiet){told=true;setTimeout(()=>{try{toast('⚠️ Saving failed: there’s no room left for saves in this browser. Free some space so you don’t lose progress',false,9000);}catch(e2){}},0);}return false;}},
+    put(k,t,quiet){if(S.lock)return true;/* 04b: the page is about to start again on another save */try{B.set(k,t);return true;}catch(e){console.warn('not saved',k,e);if(!told&&!quiet){told=true;setTimeout(()=>{try{toast('⚠️ Saving failed: there’s no room left for saves in this browser. Free some space so you don’t lose progress',false,9000);}catch(e2){}},0);}return false;}},
     set(k,v,quiet){return S.put(k,JSON.stringify(v),quiet);},
     del(k){try{B.del(k);}catch(e){}},keys(){try{return B.keys().filter(k=>k.startsWith('neon-orbit'));}catch(e){return[];}}};return S;})();
 /* ---------- test build or release ----------
@@ -1664,7 +1665,7 @@ function slab(F,top,sideMat,topMat){
   const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   const sk=new THREE.Mesh(sg,theme==='cyber'||theme==='desert'?sideMat:FWALL.earth);sk.userData.own=1;g.add(sk);return g;}
 function makeLot(rec,key){return slab(LF.get(key),.015,FSIDE[theme]||FSIDE.earth,FOUND[theme]||FOUND.earth);}
-function addObj(kind,key,rec){if(kind==='walls')DMV=(DMV||0)+1;const o=kind==='walls'?makeWall(rec):kind==='floors'?makeFloor(rec):kind==='lots'?makeLot(rec,key):makeItem(rec);if(rec.bp)blueprintify(o,rec.bp);
+function addObj(kind,key,rec){if(kind==='walls')DMV=(DMV||0)+1;if(kind==='items')faceFix(rec);const o=kind==='walls'?makeWall(rec):kind==='floors'?makeFloor(rec):kind==='lots'?makeLot(rec,key):makeItem(rec);if(rec.bp)blueprintify(o,rec.bp);
   Object.assign(o.userData,{kind,key,l:rec.l||0});o.visible=showAll||(rec.l||0)<=lvl;groups[kind].add(o);objs[kind].set(key,o);if(o.userData.anim&&!rec.bp)anims.add(o);if(kind==='items'&&rec.lot&&isStair(rec)){o.userData.stairHole=1;refreshHole(key);}}
 function removeObj(kind,key){if(kind==='walls')DMV=(DMV||0)+1;const o=objs[kind].get(key);if(!o)return;o.removeFromParent();anims.delete(o);o.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});objs[kind].delete(key);if(kind==='items'&&o.userData.stairHole)setTimeout(()=>refreshHole(key),0);}
 const pickMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),gridMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.45});
@@ -1693,7 +1694,7 @@ function supported(w){if(!w.l)return true;const b=w.l-1;if(state.walls[wk(w.lot,
   return(w.d===2?[[w.i,w.j]]:w.d===3?[[w.i,w.j-1]]:w.d?[[w.i,w.j],[w.i-1,w.j]]:[[w.i,w.j],[w.i,w.j-1]]).some(([i,j])=>state.floors[fk(w.lot,i,j,b)]);}
 /* free items keep clear of each other and of lots */
 /* a statue's footprint grows and shrinks with its size; something standing on a table takes no ground of its own */
-const radRec=it=>it.type==='rkpark'?rkparkRad(it):radOf(it.type)*(it.sz||1);
+const radRec=it=>it.type==='bed'&&(it.bw||it.bl)?Math.hypot(.58+bedDim(it).dx,.92+bedDim(it).dz)*.92:it.type==='rkpark'?rkparkRad(it):radOf(it.type)*(it.sz||1);
 /* furniture with a flat top a small statue can stand on, and how high that top is */
 const TOP_H={table:.79,nightstand:.61,ndesk:.82,desk:.79};
 const ON_TOP_MAX=.4;   // statues this size or smaller fit on a table
@@ -1750,7 +1751,9 @@ function walletSet(v){profile.credits=Math.max(0,Math.round(+v||0));clearTimeout
 function bindWallet(st){if(!st)return st;noLogWall(st);const d=Object.getOwnPropertyDescriptor(st,'credits');if(d&&d.get)return st;if(profile.credits==null)walletGet();/* count this world's coins before they move into the wallet */delete st.credits;delete st.devReal;
   Object.defineProperty(st,'credits',{get:walletGet,set:walletSet,enumerable:false,configurable:true});return st;}
 const snapState=()=>JSON.stringify(Object.assign({},state,{credits:state.credits}));
-const fixUp=o=>{if(!o||!o.items)return null;if(o.size==null){const L=OLD_LEVELS[o.level||0]||OLD_LEVELS[0];o.size=L.d;o.theme=L.th;}o.doors=o.doors||{};o.storage=o.storage||{};o.level=o.level||0;o.savedAt=o.savedAt||0;o.credits=o.credits||0;
+/* a thing out in the open that faces nowhere (its f is no direction, or straight up or down) was drawn flat and tipped over: give it one */
+function faceFix(it){if(!it||it.lot||!it.p||it.f===undefined)return it;const p=new V3(...it.p).normalize(),f=new V3(...(Array.isArray(it.f)?it.f:[0,0,0]));if(!(f.addScaledVector(p,-f.dot(p)).lengthSq()>1e-6))it.f=new V3().crossVectors(Math.abs(p.y)<.9?new V3(0,1,0):new V3(1,0,0),p).normalize().toArray();return it;}
+const fixUp=o=>{if(!o||!o.items)return null;for(const k in o.items)faceFix(o.items[k]);if(o.size==null){const L=OLD_LEVELS[o.level||0]||OLD_LEVELS[0];o.size=L.d;o.theme=L.th;}o.doors=o.doors||{};o.storage=o.storage||{};o.level=o.level||0;o.savedAt=o.savedAt||0;o.credits=o.credits||0;
   if(o.v!==2){for(const it of Object.values(o.items||{}))if(ITEM_BY[it.type])o.storage[it.type]=(o.storage[it.type]||0)+1;
     for(const d of Object.values(o.doors||{}))if(DOOR_BY[d.type])o.storage[d.type]=(o.storage[d.type]||0)+1;
     for(const w of Object.values(o.walls||{}))o.credits+=WALL_BY[w.style]?.price||0;for(const f of Object.values(o.floors||{}))o.credits+=FLOOR_BY[f.style]?.price||0;
@@ -1765,9 +1768,9 @@ let state=fixUp(boot.worlds[active])||Object.assign(starter(),{name:`World ${act
 let cloud=null,uid=null,cloudReady=false,cloudMeta={},cloudT=null,writeChain=Promise.resolve();
 const docPath=k=>`data/users/${uid}/w${k}`;
 const payload=st=>({name:st.name||'World',size:st.size||20,theme:st.theme||'earth',credits:st.credits||0,savedAt:st.savedAt||Date.now(),data:JSON.stringify(st)});
-function push(k,st){if(!cloudReady||!st||st.visit)return;const doc=payload(st);writeChain=writeChain.then(()=>cloud.doc(docPath(k)).set(doc)).catch(()=>{$('wnote').textContent='Could not reach your Claude account just now · saved in this browser';});}
+function push(k,st){if(!cloudReady||STORE.lock||!st||st.visit)return;const doc=payload(st);writeChain=writeChain.then(()=>cloud.doc(docPath(k)).set(doc)).catch(()=>{$('wnote').textContent='Could not reach your Claude account just now · saved in this browser';});}
 /* your new home is kept in your Claude account too, not only in this browser */
-let nhT=null;function pushNewHome(st){if(!cloudReady||!st)return;const doc=payload(st);writeChain=writeChain.then(()=>cloud.doc(`data/users/${uid}/nhome`).set(doc)).catch(()=>{});}
+let nhT=null;function pushNewHome(st){if(!cloudReady||STORE.lock||!st)return;const doc=payload(st);writeChain=writeChain.then(()=>cloud.doc(`data/users/${uid}/nhome`).set(doc)).catch(()=>{});}
 function save(){if(state.visit){if(state.visit==='nhome'){state.savedAt=Date.now();delete state.remade;}try{STORE.set(WORLDS[here()].key,state);}catch(e){}
     if(state.visit==='nhome'&&cloudReady){clearTimeout(nhT);const st=state;nhT=setTimeout(()=>{if(state===st)pushNewHome(st);},2500);}return;}state.savedAt=Date.now();localSet(a=>{a.active=active;a.worlds[active]=persisted();});
   if(cloudReady){clearTimeout(cloudT);const k=active;cloudT=setTimeout(()=>{if(k===active)push(k,persisted());},2500);}}
@@ -1778,10 +1781,11 @@ function slotState(k){let l=fixUp(localAll().worlds[k]);if(l&&l.visit)l=null;con
 function slotMeta(k){const l=localAll().worlds[k],c=cloudMeta['w'+k];const m=c&&(!l||c.savedAt>(l.savedAt||0))?c:l;return m?{name:m.name||`World ${k+1}`,size:m.size||(OLD_LEVELS[m.level||0]||OLD_LEVELS[0]).d,theme:m.theme||(OLD_LEVELS[m.level||0]||OLD_LEVELS[0]).th,credits:m.credits||0,savedAt:m.savedAt||0}:null;}
 function enterWorld(st,k){if(st&&st.visit==='nhome'&&!st.plants)genPlants(st);/* New Home grows wild plants (once) */active=k;state=bindWallet(st);alienP=null;alienBack=null;undoStack.length=0;pending=null;drag=null;clearGhost();if(lvl)setLvl(0,true);applyLevel();rebuild();commit();renderTray();renderWorlds();setTimeout(()=>heroCheck(),900);}
 (async()=>{try{if(!window.claude?.use)return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
-  if(!db||!user){$('wnote').textContent='Saved in this browser only';return;}uid=await user.id();cloud=db;
+  if(!db||!user){SAVEG.off=true;$('wnote').textContent='Saved in this browser only';return;}uid=await user.id();cloud=db;
   cloud.collection(`data/users/${uid}`).onSnapshot(snap=>{
     cloudMeta={};let cp=null;for(const d of snap.docs){if(/^w\d$/.test(d.id)){const v=d.data();/* a slot holding a planet you were only visiting (an old bug copied it there) is not a save of that slot: ignore it, the browser's copy replaces it */let bad=false;try{bad=!!JSON.parse(v.data).visit;}catch(e){}if(!bad)cloudMeta[d.id]=v;}else if(d.id==='nhome')cloudMeta[d.id]=d.data();else if(d.id==='profile')cp=d.data();}
-    if(cp&&cp.savedAt>(profile.savedAt||0)){try{profile=profReal(JSON.parse(cp.p));try{STORE.put(PKEY,cp.p);}catch(e){}renderLevel();}catch(e){}}
+    saveSeen(snap.docs);if(STORE.lock)return;const first=!cloudReady&&!(snap.metadata&&snap.metadata.fromCache);if(first&&saveMeet())return;
+    if(cp&&cp.savedAt>(profile.savedAt||0)&&(cloudReady||first)){try{profile=profReal(JSON.parse(cp.p));try{STORE.put(PKEY,cp.p);}catch(e){}renderLevel();}catch(e){}}
     if(!cloudReady&&!(snap.metadata&&snap.metadata.fromCache)){cloudReady=true;
       /* reconcile: a newer copy in the account replaces the open world; slots only in this browser get uploaded */
       const c=cloudMeta['w'+active];if(c&&!state.visit&&c.savedAt>(state.savedAt||0)){try{const st=fixUp(JSON.parse(c.data));if(st){enterWorld(st,active);toast('Loaded your latest save',true);}}catch(e){}}
@@ -1794,7 +1798,7 @@ function enterWorld(st,k){if(st&&st.visit==='nhome'&&!st.plants)genPlants(st);/*
         else if(cn&&!state.visit&&!flight)refreshMini();}
       $('wnote').textContent='Saved automatically to your Claude account · only you can see your worlds';}
     renderWorlds();
-  },()=>{$('wnote').textContent='Saved in this browser only';});
+  },()=>{SAVEG.off=true;$('wnote').textContent='Saved in this browser only';});
 }catch(e){$('wnote').textContent='Saved in this browser only';}})();
 setTimeout(()=>{if(!cloudReady&&$('wnote').textContent.startsWith('Connecting'))$('wnote').textContent='Saved in this browser only (your account is not reachable right now)';renderWorlds();},10000);
 const ago=t=>{if(!t)return'';const s=(Date.now()-t)/1000;return s<60?'just now':s<3600?`${Math.round(s/60)} min ago`:s<86400?`${Math.round(s/3600)} h ago`:`${Math.round(s/86400)} d ago`;};
@@ -1811,7 +1815,7 @@ function renderWorlds(){
     n++;const on=k===active;
     h+=`<div class="wrow${on?' on':''}"><div class="wi"><input class="wn" data-k="${k}" value="${esc(m.name)}" maxlength="28" aria-label="World name"><span class="wm">${m.size} m ${m.theme==='cyber'?'neon':'farm'} planet · saved ${ago(m.savedAt)}</span></div><div class="wb">`+
       (on?`<span class="badge">Playing</span><button class="go" data-w="save" data-k="${k}">Save now</button>`:`<button class="go" data-w="play" data-k="${k}">Play</button><button data-w="over" data-k="${k}">Overwrite</button><button data-w="del" data-k="${k}">Delete</button>`)+`</div></div>`;}
-  $('wlist').innerHTML=h;$('wcount').textContent=`${n} of ${SLOTS}`;$('wcount').style.color='var(--mut)';
+  $('wlist').innerHTML=h+bakHtml();$('wcount').textContent=`${n} of ${SLOTS}`;$('wcount').style.color='var(--mut)';
 }
 let armed=null,armT=null;
 function armed2(b,label){if(armed===b){clearTimeout(armT);armed=null;return true;}if(armed){armed.classList.remove('warn');armed.textContent=armed.dataset.l;}armed=b;b.dataset.l=b.textContent;b.textContent=label;b.classList.add('warn');
@@ -1850,6 +1854,62 @@ function applyLevel(){const r=(state.size||20)/2;setTheme(state.theme||'earth');
   if(lvl>maxLv())setLvl(maxLv(),true);else updLvl();}
 const maxDist=()=>R*4.2+20;
 
+/* ---------- looking after saves ----------
+   A save lives in the browser and, on claude.ai, also in the player's account (04: data/users/<uid>/ w0..w9, nhome, profile). Browser storage can vanish (another
+   browser or device, cleared site data); the game must then take the account's copy, never start afresh and write over it (that happened: the user's rule is that a save is never lost).
+   - Every game has an id, `profile.gid`. `saveFresh()` = nothing has been played here yet: then the account always wins, whatever the dates say (`accountLoad`), and Play waits
+     for the account's answer (`playHold`, at most SAVEG.WAIT ms).
+   - Anything in the account that belongs to another game is copied before it's written over: documents bak-<time>-<w0|nhome|profile> (`bakAll`, `bakNow`); one a day of the
+     running game too (`daily`), the last 3 kept. They're listed under Worlds → Older saves (`bakHtml`, `bakRestore`), and a planet that was left behind is offered on the title screen (`lostCard`).
+   - `STORE.lock` stops all saving while the page reloads onto another save */
+var SAVEG={WAIT:12000,t0:performance.now(),known:false,baks:{},cp:null,busy:false,late:false};
+const saveFresh=()=>!profile.introDone;
+const bakDoc=(ts,id)=>`data/users/${uid}/bak-${ts}-${id}`,BAK_RE=/^bak-(\d+)-(w\d|nhome|profile)$/;
+/* the account's documents as they are now → SAVEG.cp (profile), cloudMeta (planets, by 04), SAVEG.baks {time: {id: doc}} */
+function saveSeen(docs){const B={};for(const d of docs){const m=BAK_RE.exec(d.id);if(m)(B[m[1]]||(B[m[1]]={}))[m[2]]=d.data();else if(d.id==='profile')SAVEG.cp=d.data();}SAVEG.baks=B;}
+const cpProfile=()=>{try{return SAVEG.cp?JSON.parse(SAVEG.cp.p):null;}catch(e){return null;}};
+/* is the game in the account this one? (games from before ids: the one that was already here) */
+function sameGame(){const p=cpProfile();return !p||p.gid===profile.gid||(!p.gid&&!!SAVEG.old);}
+function bakPut(ids,x={}){const ts=Date.now();let n=0;for(const id of ids){const c=id==='profile'?SAVEG.cp:cloudMeta[id];if(!c)continue;n++;const doc={...c,...x};writeChain=writeChain.then(()=>cloud.doc(bakDoc(ts,id)).set(doc)).catch(()=>{});}return n?ts:0;}
+const bakAll=x=>bakPut(['profile',...Object.keys(cloudMeta)],x);
+/* the account's New Home before another planet takes its place */
+function bakHome(){if(cloud&&cloudMeta.nhome)bakPut(['nhome']);}
+function bakPrune(){const D=Object.keys(SAVEG.baks).filter(t=>Object.values(SAVEG.baks[t]).some(x=>x.daily)).sort((a,b)=>b-a);for(const t of D.slice(3))for(const id in SAVEG.baks[t])writeChain=writeChain.then(()=>cloud.doc(bakDoc(t,id)).delete()).catch(()=>{});}
+function bakDaily(){const p=cpProfile();if(!p||!p.introDone)return;const last=Math.max(0,...Object.keys(SAVEG.baks).map(Number));if(Date.now()-last>20*3600e3)bakAll({daily:1});bakPrune();}
+/* called by 04 when the account answers for the first time, before anything is compared or uploaded → true: the page is about to start again with the account's save */
+function saveMeet(){SAVEG.known=true;const p=cpProfile(),some=(p&&p.introDone)||cloudMeta.nhome;
+  if(some&&saveFresh()&&(!intro||intro.menu)&&!flight){if(p&&p.introDone)return accountLoad({p:SAVEG.cp.p,docs:cloudMeta});}
+  else if(p&&p.introDone&&!sameGame())bakAll();/* two different games: the newer one goes on (04), the other is kept */
+  bakDaily();setTimeout(lostCard,400);return false;}
+/* puts a save in this browser and starts the page again on it. now: it's to win over what's in the account */
+function accountLoad({p,docs},now){const t=Date.now();try{const pr=JSON.parse(p);if(now)pr.savedAt=t;if(!pr.gid)pr.gid=profile.gid;const a={active:0,worlds:{}};let nh=null;
+    for(const id in docs){let s=null;try{s=JSON.parse(docs[id].data);}catch(e){}if(!s)continue;if(now)s.savedAt=t;if(id==='nhome')nh=s;else if(!s.visit)a.worlds[+id.slice(1)]=s;}
+    const ks=Object.keys(a.worlds).map(Number);if(ks.length&&!a.worlds[0])a.active=ks.sort((x,y)=>a.worlds[y].savedAt-a.worlds[x].savedAt)[0];
+    if(!STORE.set(PKEY,pr))return false;if(ks.length)STORE.set(LKEY,a);if(nh)STORE.set(HKEY,nh);else if(now)STORE.del(HKEY);}catch(e){console.warn('account save',e);return false;}
+  return saveReload();}
+/* window.name lives through a reload: never twice in a row, in case this browser forgets what was just saved */
+function saveReload(){if(window.name==='orbit-again'&&performance.now()<30000)return false;try{if(!STORE.text(PKEY))return false;window.name='orbit-again';STORE.lock=true;
+    saveNote('Loading your saved game…');setTimeout(()=>location.reload(),350);setTimeout(()=>saveNote('Your save is ready. Refresh the page to load it.'),6000);return true;}catch(e){STORE.lock=false;return false;}}
+function saveNote(t){let el=$('saveNote');if(!el){el=document.createElement('div');el.id='saveNote';el.setAttribute('role','status');document.body.appendChild(el);}el.textContent=t||'';el.hidden=!t;}
+/* Play, with nothing saved in this browser: wait for the account's answer first */
+function playHold(go){if(!saveFresh()||SAVEG.known||!window.claude?.use||SAVEG.off)return false;if(SAVEG.busy)return true;SAVEG.busy=true;const t0=performance.now();saveNote('Looking for your saved game…');
+  const f=()=>{if(STORE.lock)return;if(!SAVEG.known&&!SAVEG.off&&performance.now()-t0<SAVEG.WAIT)return setTimeout(f,150);SAVEG.busy=false;SAVEG.off=true;saveNote('');go();};f();return true;}
+/* ---- bringing one back ---- */
+const bakList=()=>Object.keys(SAVEG.baks).sort((a,b)=>b-a).map(t=>{const g=SAVEG.baks[t];let p=null;try{p=g.profile&&JSON.parse(g.profile.p);}catch(e){}const n=g.nhome,w=g.w0||g[Object.keys(g).find(k=>k[0]==='w')];return{t,g,p,n,at:Math.max(...Object.values(g).map(x=>x.savedAt||0)),name:n?n.name:w?w.name:'Your progress',size:(n||w||{}).size};});
+function bakHtml(){const L=bakList();return L.length?`<h3 class="bakH">Older saves</h3>`+L.map(b=>`<div class="wrow"><div class="wi"><span class="wn">${esc(b.name)}</span><span class="wm">${b.size?b.size+' m · ':''}${b.p?`rocket level ${b.p.level||0} · `:'only the planet · '}saved ${ago(b.at)}</span></div><div class="wb"><button data-bak="${b.t}">Bring back</button></div></div>`).join(''):'';}
+async function bakRestore(t){const b=bakList().find(x=>x.t===String(t));if(!b||!cloudReady)return toast('Your account can’t be reached right now');
+  saveNote('Bringing it back…');try{flush();saveProfile();await writeChain;await cloud.doc(`data/users/${uid}/profile`).set({p:JSON.stringify(profile),savedAt:profile.savedAt});SAVEG.cp={p:JSON.stringify(profile),savedAt:profile.savedAt};bakAll();await writeChain;}catch(e){saveNote('');return toast('That didn’t work just now. Nothing was changed');}
+  let p=b.p,docs=b.g;if(!p){/* only the planet is left of it: it joins the game you're in now */p=JSON.parse(JSON.stringify(profile));const s=JSON.parse(b.n.data),dir=new V3(-.55,-.35,-.76).normalize(),size=s.size;
+    p.newHome={name:s.name,size,water:Math.round((s.water&&s.water.target!=null?s.water.target:.2)*100),pos:dir.multiplyScalar(170+size*2.4).toArray()};p.homeBoom=1;p.loc='nhome';p.visited={...(p.visited||{}),nhome:1};p.introDone=1;p.level=Math.max(1,p.level||0);docs={...cloudMeta,nhome:b.n};}
+  window.name='';if(!accountLoad({p:JSON.stringify(p),docs},true)){STORE.lock=false;saveNote('');toast('That didn’t work just now. Nothing was changed');}}
+/* the title screen offers a planet that this game has lost */
+function lostCard(){const b=!profile.newHome&&!STORE.lock&&bakList().find(x=>x.n)||(!profile.newHome&&cloudMeta.nhome?{n:cloudMeta.nhome,name:cloudMeta.nhome.name,size:cloudMeta.nhome.size,at:cloudMeta.nhome.savedAt,live:1}:null);
+  let el=$('lostCard');if(!b||!intro||!intro.menu||STORE.text('neon-orbit-lost')===String(b.at)){if(el)el.hidden=true;return;}
+  if(!el){el=document.createElement('div');el.id='lostCard';el.setAttribute('role','dialog');el.setAttribute('aria-label','A planet of yours');document.body.appendChild(el);}
+  el.innerHTML=`<b>Your planet ${esc(b.name)} is still here</b><span>${b.size} m · saved ${ago(b.at)}</span><div><button class="go">Bring it back</button><button>Not now</button></div>`;el.hidden=false;
+  const[y,n]=el.querySelectorAll('button');n.onclick=()=>{STORE.put('neon-orbit-lost',String(b.at));el.hidden=true;};
+  y.onclick=()=>{el.hidden=true;if(b.live){const ts=bakPut(['nhome']);SAVEG.baks[ts]={nhome:b.n};bakRestore(ts);}else bakRestore(b.t);};}
+$('wlist').addEventListener('click',e=>{const b=e.target.closest('[data-bak]');if(b&&armed2(b,'Sure? Click again'))bakRestore(b.dataset.bak);});
 /* ---------- camera ---------- */
 const cam={f:new V3(0,1,.25).normalize(),t:new V3(0,0,-1),dist:24,pitch:.58};
 cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();
@@ -2149,7 +2209,7 @@ function updateHover(){
         const nb=storeBlocks(P.lot),bad=sp.bad||poor||nb;hover={rec:sp.rec,bad,wall:sp.side,why:nb?'notyours':sp.why||(poor?'poor':'')};
         clearGhost();const o=ghostReal(def.make(),bad),po=sp.side<0?[0,0]:paintWallOff(sp.rec,sp.side);frameOnLot(o,P.F,sp.rec.gx+po[0],sp.rec.gy+po[1],lotY(sp.rec)+.01,sp.side<0?r4:sp.side);ghost.add(o);setHLRect(P.F,sp.hl,bad);return;}
       /* everything else keeps to the small squares: as many as its real size covers, centred on the mouse */
-      const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...(ext?{len:ext.len,off:ext.off}:{}),...(def.roof&&moving?roofLook(moving.rec):{})};
+      const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...(ext?{len:ext.len,off:ext.off}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(moving&&bedKeep(moving.rec))};
       /* a small statue over a table goes on top of it, in its middle */
       let top=0,tk=itemType==='statue'&&sz<=ON_TOP_MAX?lotTableAt(P.lot,lvl,P.gi,P.gj):null;if(tk&&state.items[tk+'|t'])tk=null;if(tk)top=TOP_H[state.items[tk].type];
       const t=tk&&state.items[tk],c=t?itemC(t):snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:tileOf(P.F,c);
@@ -2165,7 +2225,7 @@ function updateHover(){
       clearGhost();const o=placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(full.el?{el:1}:{}),...(def.roof&&moving?roofLook(moving.rec):{})},sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rq);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
     hl.visible=false;const dir=lvl?null:pickSphere();if(!dir){hideAll();hover=null;return;}
     const sz=moving?.rec.sz||1,tk=itemType==='statue'&&sz<=ON_TOP_MAX?tableUnder(dir):null,top=tk?TOP_H[state.items[tk].type]:0;
-    const f=fFor(dir),pkr=itemType==='rkpark'?(moving?.rec||{pk:RKP.pk}):null,r=pkr?rkparkRad(pkr):Math.max(radOf(itemType)*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),one=def.onePerPlanet&&Object.entries(state.items).some(([k,x])=>x.type===itemType&&k!==moving?.key),pkw=pkr?rkpFits(dir,f,pkr,moving?.key):'',bad=one||poor||!!def.stairs||storeHere()||(!top&&(pkr?!!pkw:def.bridge?!bridgeOk(dir,r):!freeOk(dir,r,moving?.key)));hover={dir,f,bad,free:1,top,why:one?'onepark':pkw==='water'?'water':pkw?pkw:''};
+    const f=fFor(dir),pkr=itemType==='rkpark'?(moving?.rec||{pk:RKP.pk}):null,r=pkr?rkparkRad(pkr):Math.max(moving?.rec.type==='bed'?radRec(moving.rec):radOf(itemType)*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),one=def.onePerPlanet&&Object.entries(state.items).some(([k,x])=>x.type===itemType&&k!==moving?.key),pkw=pkr?rkpFits(dir,f,pkr,moving?.key):'',bad=one||poor||!!def.stairs||storeHere()||(!top&&(pkr?!!pkw:def.bridge?!bridgeOk(dir,r):!freeOk(dir,r,moving?.key)));hover={dir,f,bad,free:1,top,why:one?'onepark':pkw==='water'?'water':pkw?pkw:''};
     const k='f'+dir.toArray().map(x=>x.toFixed(3))+itemType+rot+top+bad+(pkr?'p'+rkpPk(pkr):'');if(k!==hoverKey){hoverKey=k;clearGhost();const o=placeModel(def,pkr?{pk:rkpPk(pkr)}:{},sz,bad);freeFrame(o,dir,f,.01+top);ghost.add(o);}
     freeFrame(foot,dir,f,.03);foot.scale.setScalar(r);ringMat.color.set(bad?0xff3355:0x19f0ff);foot.visible=true;
   }
@@ -2405,7 +2465,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
     const pp=$('pop');pp.hidden=false;pp.style.left=Math.min(x+14,innerWidth-pp.offsetWidth-8)+'px';pp.style.top=Math.min(y+14,innerHeight-pp.offsetHeight-8)+'px';
     $('pinName').oninput=e=>{pn.name=e.target.value.trim()||'Pin';commit();};return;}
   const sel={kind:o.userData.kind,key:o.userData.key},I=popInfo(sel);if(!I)return;popSel=sel;const{rec,def}=I;$('popT').textContent=def.name;
-  if(sel.kind==='items'&&def.stretch&&!rec.bp)sofaSelect(sel.key);else sofaDeselect();if(sel.kind==='windows')winSelect(sel.key);else winDeselect();
+  if(sel.kind==='items'&&(def.stretch||def.bedsz)&&!rec.bp)sofaSelect(sel.key);else sofaDeselect();if(sel.kind==='windows')winSelect(sel.key);else winDeselect();
   const pal=sel.kind!=='lots'&&def.colors,cur=pal?col(rec,pal):0;$('popC').hidden=!pal;
   $('popC').innerHTML=pal?pal.map(c=>`<button data-c="${c}" style="background:${hex(c)}" class="${c===cur?'on':''}" aria-label="Colour ${hex(c)}"></button>`).join(''):'';
   if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ${LOT_STONE} stone a square</p><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
@@ -2415,6 +2475,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   else if(rec.type==='steps'){$('popB').innerHTML='<button data-st="mat">Stone or wood</button><button data-st="rm" class="warnb">Remove steps</button>';$('popB').onclick=e=>{const b=e.target.closest('[data-st]');if(!b||state.items[sel.key]!==rec)return;begin();if(b.dataset.st==='rm'){del('items',sel.key);closePop();commit();}else{changed();rec.mat=rec.mat==='wood'?'stone':'wood';removeObj('items',sel.key);addObj('items',sel.key,rec);commit();}};}
   else if(rec.type==='roof'){$('popB').innerHTML=roofPop(rec);roofWire(sel,rec);}
   else if(sel.kind==='doors'&&DOOR_BY[rec.type])$('popB').innerHTML=doorPop(rec,def);
+  else if(sel.kind==='items'&&COMFORT[rec.type]){$('popB').innerHTML=bedPop(rec);bedWire(sel,def);}
   else if(sel.kind==='items'&&def.fpop)$('popB').innerHTML=finPop(rec,def);
   else{const SO=SIZE_OPT[rec.type];$('popB').innerHTML=`${SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&rec.type==='statue'?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:''}`;}
   /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
@@ -2429,7 +2490,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
      only opens when there's something else in it (colours, a size slider, a note) */
   const plain=sel.kind!=='lots'&&!rec.bp&&rec.type!=='wreck'&&rec.type!=='roof'&&rec.type!=='steps';objIcons(plain?sel:null,def,rec);
   if(plain&&$('popC').hidden&&!$('popB').innerHTML.trim()){$('pop').hidden=true;return;}
-  const p=$('pop');p.hidden=false;if(sel.kind==='lots'||(sel.kind==='items'&&(def.stretch||def.roof))){x=-2;y=98;}/* lot and sofa menus sit in the corner so they never hide the arrows *//* lot menu sits in the corner so it never hides the arrows */
+  const p=$('pop');p.hidden=false;if(sel.kind==='lots'||(sel.kind==='items'&&(def.stretch||def.bedsz||def.roof))){x=-2;y=98;}/* lot and sofa menus sit in the corner so they never hide the arrows *//* lot menu sits in the corner so it never hides the arrows */
   p.style.left=Math.max(8,Math.min(x+14,innerWidth-p.offsetWidth-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';
 }
 /* room to grow a free-standing statue to size v */
@@ -2944,12 +3005,13 @@ function openCraft(){if($('inv').hidden===false)return closeInv();document.body.
    Level 0: floating where it crashed. Level 1: a boat pushes it to shore. Then upgrades cost wood, stone and food. */
 const PKEY='neon-orbit-profile',MAXLEVEL=10;
 let profile=(()=>{try{const p=STORE.get(PKEY);if(p&&p.res){p.level=Math.min(p.level||0,MAXLEVEL);return profReal(p);}}catch(e){}return{level:0,res:{wood:0,stone:0,food:0},introDone:0,savedAt:0};})();
+if(!profile.gid){SAVEG.old=!!profile.introDone;profile.gid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 /* the biggest planet the scanner can find (and a new world can be): 60 m at rocket level 1, 100 m at 2, 150 m at 3, 200 m at 4, then 50 m more a level */
 const maxPlanet=(L=profile.level)=>L<1?20:L===1?60:L===2?100:L===3?150:200+50*(L-4);
 const upCost=n=>n<=1?{wood:10,stone:0,food:0}:{wood:4+3*(n-1),stone:2+2*(n-1),food:3+3*(n-1)};
 let profT=null;
 function saveProfile(){profile.savedAt=Date.now();/* a stack holds at most 1 trillion */for(const k in profile.res)if(profile.res[k]>1e12)profile.res[k]=1e12;try{STORE.set(PKEY,profile);}catch(e){}renderLevel();
-  clearTimeout(profT);profT=setTimeout(()=>{if(cloudReady)writeChain=writeChain.then(()=>cloud.doc(`data/users/${uid}/profile`).set({p:JSON.stringify(profile),savedAt:profile.savedAt})).catch(()=>{});},2000);}
+  clearTimeout(profT);profT=setTimeout(()=>{if(cloudReady&&!STORE.lock)writeChain=writeChain.then(()=>cloud.doc(`data/users/${uid}/profile`).set({p:JSON.stringify(profile),savedAt:profile.savedAt})).catch(()=>{});},2000);}
 /* birdseed used to be the rocket's fuel; it's gone from the game, also from old bags and storage */
 try{delete profile.res.birdseed;delete profile.res.fuel;delete profile.engSeed;delete profile.giftSeed1M;if(profile.rinv){delete profile.rinv.birdseed;delete profile.rinv.fuel;}for(const k of['hot','inv'])if(Array.isArray(profile[k]))profile[k]=profile[k].map(x=>x==='birdseed'?null:x);}catch(e){}
 /* level 2: the parked rocket swaps to the repaired model (once you're out of it, so the cabin view isn't disturbed) */
@@ -3193,7 +3255,7 @@ function renderRocket(){
       :`<button class="go" data-r="up" ${can?'':'disabled'}>Upgrade to level ${L+1} · ${need}</button>`);}
 function upgradeRocket(){const L=profile.level,c=upCost(L+1),r=profile.res;if(L>=MAXLEVEL||c.wood>r.wood||c.stone>r.stone||c.food>r.food)return toast('Not enough resources yet');
   r.wood-=c.wood;r.stone-=c.stone;r.food-=c.food;profile.level=L+1;if(L===0&&!profile.alienAnswer)profile.alienAsk=1;saveProfile();if(L+1===2||L+1===3)rkRefit();
-  if(L===0){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){const p=new V3(...w[1].p),s=nearestShore(p,1.6);if(s){w[1].p=s.toArray();const f=p.clone().sub(s);f.addScaledVector(s,-f.dot(s)).normalize();w[1].f=f.toArray();w[1].land=1;removeObj('items',w[0]);addObj('items',w[0],w[1]);save();}}
+  if(L===0){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){const p=new V3(...w[1].p),s=nearestShore(p,1.6);if(s){w[1].p=s.toArray();const f=p.clone().sub(s);f.addScaledVector(s,-f.dot(s));if(f.lengthSq()>1e-8)w[1].f=f.normalize().toArray();/* already ashore: it keeps facing the way it did */delete w[1].float;w[1].land=1;removeObj('items',w[0]);addObj('items',w[0],w[1]);save();}}
     toast('Rocket pushed ashore · level 1',true);}
   else toast(`Rocket level ${L+1} · new planets up to ${maxPlanet()} m · choose a story world to unlock on the rocket screen`+(L+1===3?' · two decks now, room for a passenger · fly to the wreck of your old home to rescue the alien':'')+(L+1===4?' · neon city unlocked':''),true);renderRocket();}
 $('rkX').onclick=()=>{$('rocket').hidden=true;canvas.focus();};
@@ -4694,7 +4756,7 @@ function fpCross(p0,p1,y){if(fillCross(p0,p1,y))return true;for(const[id,F]of LF
 const HULL_NO=new Set(['pdirt','prock','pbrick','xhwy','xhwyramp','rkpark','cpark','ssafe','gtele','grunes','cspring','xledarch','flowers','wplant','stick','pebble','ctower','clight','cspot']),   /* walked on or through */
   HULL_R={wreck:.6,pine:.26,apple:.24,ntree:.16,palm:.28,wheat:.45,sunflower:.45,carrot:.4,corn:.45,pumpkin:.5,cboard:.33};   /* only the trunk, the thick of the crop, the post: metres round the middle */
 const HULL_D=[...Array(16)].map((_,i)=>[Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)]);var HULLS=new Map();
-function itemHull(o,it){let n=0;o.traverse(m=>{if(m.isMesh)n++;});const U=o.userData,sig=[it.type,it.len||0,it.off||0,it.sz||1,it.pk||0,it.lot?1:0,n].join('|');if(U.hull&&U.hullSig===sig)return U.hull;U.hullSig=sig;let H=HULLS.get(sig);
+function itemHull(o,it){let n=0;o.traverse(m=>{if(m.isMesh)n++;});const U=o.userData,sig=[it.type,it.len||0,it.off||0,it.sz||1,it.pk||0,it.bw||0,it.bl||0,it.lot?1:0,n].join('|');if(U.hull&&U.hullSig===sig)return U.hull;U.hullSig=sig;let H=HULLS.get(sig);
   if(!H){o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert(),s=new Float64Array(16).fill(-1e9),M=new THREE.Matrix4(),I=new THREE.Matrix4(),v=new V3();let any=false;
     const solid=m=>{const x=Array.isArray(m)?m[0]:m;return x&&x.visible!==false&&x.colorWrite!==false&&x.blending!==THREE.AdditiveBlending&&!(x.transparent&&x.opacity<.35)&&!(x.side===THREE.BackSide)&&!(x.isShaderMaterial&&x.uniforms&&x.uniforms.uW);};
     /* triangle by triangle, cut off at ankle and head height: a tall flat side counts even when all its corners are above or below that */
@@ -7064,7 +7126,7 @@ function sofaDragEnd(d){const rec=state.items[d.key];if(!rec)return;
   if(!d.moved)return;const keep={...rec};rec.len=d.len0;rec.off=d.off0;begin();changed();rec.len=keep.len;rec.off=keep.off;state.credits-=cost;commit();
   toast(cost>0?`Sofa lengthened · ₵${fmt(cost)}`:cost<0?`Sofa shortened · +₵${fmt(-cost)} back`:'Sofa resized',true);}
 /* what a sofa's extra length was worth, given back when it's sold or put away (it comes back out at 2 m) */
-const sofaExtra=rec=>rec&&rec.type==='sofa2'?Math.max(0,Math.round(((rec.len||2)-2)*SOFA.SC*SOFA.PER_M)):0;
+const sofaExtra=rec=>rec&&rec.type==='bed'?bedExtra(rec):rec&&rec.type==='sofa2'?Math.max(0,Math.round(((rec.len||2)-2)*SOFA.SC*SOFA.PER_M)):0;
 /* ---------- sitting on a sofa: look at a seat and press E. Your character faces out from the sofa and sits on that
    cushion, thighs forward and feet on the floor; the view drops to seated eye height. E again, or walking, stands you up
    in front of the seat ---------- */
@@ -7575,8 +7637,8 @@ function needTick(dt){needHud(dt);needFlies(dt);needZ(dt);if(!state||!profile)re
   if(needBusy())return;
   const S=fp.sit;
   for(const[k]of NEED_DEF)if(!(S&&(k==='cozy'||(k==='rest'&&S.bed)||(k==='wash'&&S.bath))))needAdd(k,-100/NEED_LAST[k]*dt);
-  if(S){if(S.bed){if(!fp.hs){needAdd('rest',9*dt);needAdd('cozy',7*dt);if(n.rest>=99.9&&n.cozy>=99.9&&NEED.use&&NEED.use.t>1.5){needGetUp();toast('☀️ Rested and ready',true);return;}}}
-    else if(S.bath){needAdd('wash',13*dt);needAdd('cozy',4*dt);}else needAdd('cozy',4.5*dt);}
+  if(S){if(S.bed){if(!fp.hs){needAdd('rest',9*dt);needAdd('cozy',bedComfort(state.items[S.key])*.63*dt);if(n.rest>=99.9&&NEED.use&&NEED.use.t>1.5){needGetUp();toast('☀️ Rested and ready',true);return;}}}
+    else if(S.bath){needAdd('wash',13*dt);needAdd('cozy',4*dt);}else needAdd('cozy',SIT_COMFORT/60*dt);/* a sofa or chair: 10 a real minute (the user's rule) */}
   if(fp.swim)needAdd('wash',5*dt);
   if(NEED.use){NEED.use.t+=dt;if(NEED.use.k==='sink'&&NEED.use.t>1)NEED.use=null;else if(!S&&NEED.use&&NEED.use.k!=='sink')NEED.use=null;}
   /* uncomfortable: a trip every one to two minutes, on foot and moving */
@@ -7626,12 +7688,14 @@ var HS={ask:false,cam:null,film:0,wy:.075,by:.90,bz:-.02},HS_KIND={bed:'bed',pod
 const hsL=(o,x,y,z)=>o.localToWorld(new V3(x,y,z)),hsD=(o,x,y,z)=>new V3(x,y,z).transformDirection(o.matrixWorld);
 function hsAv(){if(!TOON.tpl)return null;if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);TOON.av.root.position.y=0;return TOON.av;}
 /* the sleep pod lies the other way and lower: a frame of its own in it, laid out like the bed's (head at -z, mattress .519 up) */
-function hsFrame(o){if(!o||state.items[o.userData.key]?.type!=='pod')return o;let f=o.userData.fr;if(!f){f=o.userData.fr=new THREE.Object3D();f.rotation.y=Math.PI/2;f.position.y=-.14;o.add(f);f.userData.podOf=o;}f.updateMatrixWorld(true);return f;}
+function hsFrame(o){const it=o&&state.items[o.userData.key];if(it&&it.type==='bed'&&it.bw>1&&o.userData.bed){/* a wide bed (12q62): over to the pillow on the side he got in from */const D=bedDim(it);let f=o.userData.fr;if(!f){f=o.userData.fr=new THREE.Object3D();o.add(f);f.userData.bed=o.userData.bed;f.userData.ex=D.px-D.dx;}f.position.x=(HS.sd||1)*D.px;o.userData.bed.px=f.position.x;f.updateMatrixWorld(true);return f;}
+  if(!o||it?.type!=='pod')return o;let f=o.userData.fr;if(!f){f=o.userData.fr=new THREE.Object3D();f.rotation.y=Math.PI/2;f.position.y=-.14;o.add(f);f.userData.podOf=o;}f.updateMatrixWorld(true);return f;}
 /* he's drawn while a scene runs, whatever the view */
 function hsShow(){avatar.visible=true;selfHide(false);selfNoHead(false);}
-function hsStart(k,ph,o,key){o.updateMatrixWorld(true);o=hsFrame(o);const U=hsD(o,0,1,0),me=fp.p.clone().multiplyScalar(R+fp.y),l=o.worldToLocal(me.clone()),free=(x,z)=>{const p=hsL(o,x,.05,z),d=p.clone().normalize();try{return fpBlocked(d,p.length()-R)<=.02;}catch(e){return true;}};
+function hsStart(k,ph,o,key){o.updateMatrixWorld(true);const wide=k==='bed'&&state.items[key]?.type==='bed'&&state.items[key].bw>1;if(wide)HS.sd=o.worldToLocal(fp.p.clone().multiplyScalar(R+fp.y)).x>=0?1:-1;const o0=o;o=hsFrame(o);const U=hsD(o,0,1,0),me=fp.p.clone().multiplyScalar(R+fp.y),l=o.worldToLocal(me.clone()),free=(x,z)=>{const p=hsL(o,x,.05,z),d=p.clone().normalize();try{return fpBlocked(d,p.length()-R)<=.02;}catch(e){return true;}};
   let sd=1,Sp;const pick=(a,b)=>{const f=free(...a),g=free(...b);return f||!g?a:b;};
   if(k==='bath'){sd=l.z>=0?1:-1;const q=pick([.12,sd*.70],[.12,-sd*.70]);sd=Math.sign(q[1]);Sp=hsL(o,q[0],0,q[1]);}
+  else if(wide){/* the side he comes from, or the other when that one is against a wall */const bx=.90-o.userData.ex;if(ph!=='out'&&!free(HS.sd*bx,.02)){HS.sd*=-1;o=hsFrame(o0);if(!free(HS.sd*bx,.02)){HS.sd*=-1;o=hsFrame(o0);}}sd=HS.sd;Sp=hsL(o,sd*bx,0,.02);}
   else if(k==='bed'){sd=l.x>=0?1:-1;const q=pick([sd*.90,.02],[-sd*.90,.02]);sd=Math.sign(q[0]);Sp=hsL(o,q[0],0,q[1]);}
   else if(k==='wc')Sp=hsL(o,0,0,.68);else Sp=hsL(o,0,0,.60);
   document.body.classList.add('diving');HS.on=1;HS.at={key,o};const f0=fp.f.clone(),H=fp.hs={k,ph,t:0,o,key,sd,U,S0:me,f0,Sp,snd:{},walk:Math.min(1.3,Math.max(.22,me.distanceTo(Sp)/2.3)),pod:state.items[key]?.type==='pod'};
@@ -7661,19 +7725,19 @@ function hsWalk(H,A,B,fA,fB,k,st,sp=1.7){const e=dvE(k),U=H.U,flat=v=>v.clone().
 function hsLeap(H,a,b,hgt,q0,q1,k,h=.42){dvPut(q0.clone().slerp(q1,dvE(k)),h,a.clone().lerp(b,k).addScaledVector(H.U,4*hgt*k*(1-k)));}
 /* ================= the bed's blanket: a cloth that folds back, and lies over whoever is in it ================= */
 var BEDC={W:.43,z0:-.398,L:1.218,y:.532};
-function bedCloth(color){const nx=36,nz=46,N=(nx+1)*(nz+1),g=new THREE.BufferGeometry(),P=new Float32Array(N*3),C=new Float32Array(N*3),I=[],w=new THREE.Color(0xf4efe4),c=new THREE.Color(color);for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const q=j*(nx+1)+i,s=j/nz*BEDC.L,k=s<.212?w:c;C.set([k.r,k.g,k.b],q*3);if(i<nx&&j<nz){I.push(q,q+nx+1,q+1,q+1,q+nx+1,q+nx+2);}}
+function bedCloth(color,X=0,Z=0){const L=BEDC.L+Z,nx=Math.round(36*(.74+X)/.74/2)*2,nz=Math.round(46*L/BEDC.L),N=(nx+1)*(nz+1),g=new THREE.BufferGeometry(),P=new Float32Array(N*3),C=new Float32Array(N*3),I=[],w=new THREE.Color(0xf4efe4),c=new THREE.Color(color);for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const q=j*(nx+1)+i,s=j/nz*L,k=s<.212?w:c;C.set([k.r,k.g,k.b],q*3);if(i<nx&&j<nz){I.push(q,q+nx+1,q+1,q+1,q+nx+1,q+nx+2);}}
   g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setIndex(I);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}));m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.userData.own=1;
   /* f: how much is folded back from the head end (metres of cloth), b 0..1: somebody is in it, br: breathing, sd/lift: the side being lifted */
-  m.userData.set=(f,b,t,lift=0,sd=1)=>{const ss=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k);},br=1+.030*Math.sin(t*1.5)*b;
+  m.userData.set=(f,b,t,lift=0,sd=1,px=0)=>{const ss=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k);},br=1+.030*Math.sin(t*1.5)*b;
     /* his shape under it: chest, belly, thighs, shoes */const Hz=z=>{const X=ss(-.02,.20,z),Y=ss(.30,.48,z);return b*(.305*ss(-.50,-.26,z)*(1-X)*br+.240*X*(1-Y)+.415*Y*(1-ss(.62,.81,z)));},Wz=z=>.25+.12*ss(.28,.48,z);
-    const r=.030;for(let j=0;j<=nz;j++){const s=j/nz*BEDC.L;let z,up=0,ov=0;if(s>=f){z=BEDC.z0+s;}else{const d=f-s,h=Math.PI*r;if(d<h){z=BEDC.z0+f-r*Math.sin(d/r);up=r*(1-Math.cos(d/r));ov=d/h;}else{z=BEDC.z0+f+(d-h);up=2*r;ov=1;}}
-      const H=Hz(z),W=Wz(z);for(let i=0;i<=nx;i++){const u=i/nx*2-1,a=Math.abs(u)*.74,sg=Math.sign(u);let x,y;if(a<.43){x=a;y=0;}else if(a<.54){const q=(a-.43)/.07;x=.43+.07*Math.sin(q);y=-.07*(1-Math.cos(q));}else{x=.50+.055*((a-.54)/.2);y=-.07-(a-.54);}
-        const tn=x/W,bump=1/(1+Math.pow(Math.abs(tn),3.2)),hang=ss(.43,.60,a),fold=.010*hang*Math.sin(z*17+sg*1.3)+.004*Math.sin(z*9+x*7)*(1-hang)*(1+b*2);
-        y+=H*bump*(1-hang*.75)+fold*.6+.006*Math.sin(x*11+z*6)*b;x+=fold*.7+hang*up*.6;y+=up*(1-hang*.4)+.004;if(lift&&sg===sd)y+=lift*ss(.05,.5,a)*(.25*(1-ss(.0,.6,z-BEDC.z0)));const q=(j*(nx+1)+i)*3;P[q]=sg*x;P[q+1]=BEDC.y+y;P[q+2]=z;}}
+    const r=.030;for(let j=0;j<=nz;j++){const s=j/nz*L;let z,up=0,ov=0;if(s>=f){z=BEDC.z0+s;}else{const d=f-s,h=Math.PI*r;if(d<h){z=BEDC.z0+f-r*Math.sin(d/r);up=r*(1-Math.cos(d/r));ov=d/h;}else{z=BEDC.z0+f+(d-h);up=2*r;ov=1;}}
+      const H=Hz(z),W=Wz(z);for(let i=0;i<=nx;i++){const u=i/nx*2-1,a=Math.abs(u)*(.74+X),sg=Math.sign(u);let x,y;if(a<.43+X){x=a;y=0;}else if(a<.54+X){const q=(a-X-.43)/.07;x=X+.43+.07*Math.sin(q);y=-.07*(1-Math.cos(q));}else{x=X+.50+.055*((a-X-.54)/.2);y=-.07-(a-X-.54);}
+        const tn=(x-sg*px)/W,bump=1/(1+Math.pow(Math.abs(tn),3.2)),hang=ss(.43+X,.60+X,a),fold=.010*hang*Math.sin(z*17+sg*1.3)+.004*Math.sin(z*9+x*7)*(1-hang)*(1+b*2);
+        y+=H*bump*(1-hang*.75)+fold*.6+.006*Math.sin(x*11+z*6)*b;x+=fold*.7+hang*up*.6;y+=up*(1-hang*.4)+.004;if(lift&&sg===sd)y+=lift*ss(.05+X,.5+X,a)*(.25*(1-ss(.0,.6,z-BEDC.z0)));const q=(j*(nx+1)+i)*3;P[q]=sg*x;P[q+1]=BEDC.y+y;P[q+2]=z;}}
     g.attributes.position.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();};m.userData.set(0,0,0);return m;}
-{const d=ITEM_BY.bed;d.make=rec=>{const g=new THREE.Group(),cl=bedCloth(col(rec,FABRIC));g.add(cl);woodModel('bed',g,{BedWood:0x8a5a32,Pillow:mat(0xf8f4ec)});
-   /* the mattress without the sheet edge that was modelled onto it: the cloth has its own */useModel('bed',sc=>sc.traverse(o=>{if(!o.isMesh||o.name!=='Mattress')return;let G=BEDC.mg;if(!G){const p=o.geometry.attributes.position,X=o.geometry.index,I=[],v=new V3(),big=i=>{v.fromBufferAttribute(p,i);return Math.abs(v.x)>.452||v.y>.5205;};const n=p.count,par=[...Array(n).keys()],f=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i;},K=new Map();for(let i=0;i<n;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(q=>q.toFixed(4)).join();if(K.has(k))par[f(i)]=f(K.get(k));else K.set(k,i);}for(let i=0;i<X.count;i+=3){par[f(X.getX(i))]=f(X.getX(i+1));par[f(X.getX(i+1))]=f(X.getX(i+2));}const bad=new Set();for(let i=0;i<n;i++)if(big(i))bad.add(f(i));for(let i=0;i<X.count;i+=3)if(!bad.has(f(X.getX(i))))I.push(X.getX(i),X.getX(i+1),X.getX(i+2));G=BEDC.mg=o.geometry.clone();G.setIndex(I);}const m=new THREE.Mesh(G,mat(0xeee8dc));m.castShadow=m.receiveShadow=true;g.add(m);}));
-   const S=g.userData.bed={f:0,b:0,lift:0,sd:1,t:{f:0,b:0,lift:0}};let l=null,still=0;g.userData.anim=t=>{const dt=l==null?0:Math.max(0,Math.min(.1,t-l));l=t;let mv=0;for(const k of['f','b','lift']){const q=S.t[k]-S[k];if(Math.abs(q)>1e-4){S[k]+=q*Math.min(1,dt*(S.r||6));mv=1;}else S[k]=S.t[k];}if(mv||S.b>.01||still<2){still=mv||S.b>.01?0:still+1;cl.userData.set(S.f,S.b,t,S.lift,S.sd);}};return g;};}
+{const d=ITEM_BY.bed;d.make=rec=>{const g=new THREE.Group(),D=bedDim(rec),cl=bedCloth(col(rec,FABRIC),D.dx,D.dz);g.add(cl);useModel('bed',()=>woodModel(bedModel(D),g,{BedWood:0x8a5a32,Pillow:mat(0xf8f4ec)}));
+   /* the mattress without the sheet edge that was modelled onto it: the cloth has its own */useModel('bed',sc=>sc.traverse(o=>{if(!o.isMesh||o.name!=='Mattress')return;let G=BEDC.mg;if(!G){const p=o.geometry.attributes.position,X=o.geometry.index,I=[],v=new V3(),big=i=>{v.fromBufferAttribute(p,i);return Math.abs(v.x)>.452||v.y>.5205;};const n=p.count,par=[...Array(n).keys()],f=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i;},K=new Map();for(let i=0;i<n;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(q=>q.toFixed(4)).join();if(K.has(k))par[f(i)]=f(K.get(k));else K.set(k,i);}for(let i=0;i<X.count;i+=3){par[f(X.getX(i))]=f(X.getX(i+1));par[f(X.getX(i+1))]=f(X.getX(i+2));}const bad=new Set();for(let i=0;i<n;i++)if(big(i))bad.add(f(i));for(let i=0;i<X.count;i+=3)if(!bad.has(f(X.getX(i))))I.push(X.getX(i),X.getX(i+1),X.getX(i+2));G=BEDC.mg=o.geometry.clone();G.setIndex(I);}const m=new THREE.Mesh(bedMattress(G,D),mat(0xeee8dc));m.castShadow=m.receiveShadow=true;g.add(m);}));
+   const S=g.userData.bed={f:0,b:0,lift:0,sd:1,px:0,t:{f:0,b:0,lift:0}};let l=null,still=0;g.userData.anim=t=>{const dt=l==null?0:Math.max(0,Math.min(.1,t-l));l=t;let mv=0;for(const k of['f','b','lift']){const q=S.t[k]-S[k];if(Math.abs(q)>1e-4){S[k]+=q*Math.min(1,dt*(S.r||6));mv=1;}else S[k]=S.t[k];}if(mv||S.b>.01||still<2){still=mv||S.b>.01?0:still+1;cl.userData.set(S.f,S.b,t,S.lift,S.sd,S.px);}};return g;};}
 /* the sleep pod's canopy lifts and closes */
 {const d=ITEM_BY.pod,m0=d.make;d.make=rec=>{const g=m0(rec),c=g.children.find(q=>q.geometry&&q.geometry.type==='CapsuleGeometry'),S=g.userData.pod={k:0,t:0};if(!c)return g;c.userData.noShadow=1;const a0=g.userData.anim;let l=null;g.userData.anim=t=>{a0&&a0(t);const dt=l==null?0:Math.max(0,Math.min(.1,t-l));l=t;S.k+=(S.t-S.k)*Math.min(1,dt*5);c.position.y=.78+.80*S.k;c.rotation.x=-.25*S.k;};return g;};}
 /* where the blanket's free edge is, x across (his hands hold it) */
@@ -7755,18 +7819,18 @@ const HSC={
   else{const k=Math.min(1,(t-J)/.36);hsLeap(H,up,H.Sp,.10,qI,qI,k,0);dv={kick:.35*Math.sin(Math.PI*k),pi:.2,el:.2,sy:1+.04*Math.sin(Math.PI*k),an:.2};}
   return{dv,c,r:1.95,h:.45,a:.22,end:t>K?()=>{H.step.userData.t=0;fp.f.copy(fI).addScaledVector(fp.p,-fI.dot(fp.p)).normalize();hsLeave(H);toast('Fresh again',true);}:null};},
  /* ---- the bed ---- */
- bed_in(H,t,dt,st,once,T){const o=H.o,U=H.U,s=H.sd,B=o.userData.bed,P=o.userData.podOf?.userData.pod,A=H.walk,C=A+(P?.70:.85),D=C+.34,E=D+.42,G=E+.75,I=G+(P?.6:.95),J=I+.75,fT=hsD(o,-s,0,0),fO=hsD(o,s,0,0),fF=hsD(o,0,0,1),qT=dvQ(U,fT),qO=dvQ(U,fO),head=hsD(o,0,0,-1),edge=hsL(o,s*.30,.335,-.12),qL=hsLieQ(o),lie=hsLieAt(o);let dv={};if(B)B.sd=s;
+ bed_in(H,t,dt,st,once,T){const o=H.o,U=H.U,s=H.sd,B=o.userData.bed,P=o.userData.podOf?.userData.pod,A=H.walk,C=A+(P?.70:.85),D=C+.34,E=D+.42,G=E+.75,I=G+(P?.6:.95),J=I+.75,fT=hsD(o,-s,0,0),fO=hsD(o,s,0,0),fF=hsD(o,0,0,1),qT=dvQ(U,fT),qO=dvQ(U,fO),head=hsD(o,0,0,-1),edge=hsL(o,s*(.30-(o.userData.ex||0)),.335,-.12),qL=hsLieQ(o),lie=hsLieAt(o);let dv={};if(B)B.sd=s;
   if(t<A){hsWalk(H,H.S0,H.Sp,H.f0,fT,t/A,st);dv=null;}
   else if(t<C&&P){/* the pod: a touch on its rim and the canopy glides up */const k=(t-A)/.70,g=dvS(0,.3,k)*(1-dvS(.6,.9,k)),i=s>0?0:1,hs=[null,null];if(k>.32){P.t=1;once('fab',()=>{sample('mechanical-slider-heavy',{rate:1.5,g:.28});sample('mechanical-switch-heavy',{rate:1.4,g:.3});});}hs[i]={w:g,p:hsL(o,s*.47,.52,-.10),pole:new V3(1,.1,-.2),palm:new V3(0,-1,.2)};dvPut(qT,0,H.Sp);dv={hands:hs,ub:[.22*g,0,0],pit:.25*g-.35*dvS(.45,.8,k)*(1-dvS(.85,1,k)),el:.3,pi:.1,an:0};}
-  else if(t<C){/* takes the blanket's corner and throws it open */const k=(t-A)/.85,g=dvS(0,.22,k)*(1-dvS(.82,1,k)),f=dvS(.24,.80,k);if(B){B.r=9;B.t.f=.60*f;B.t.lift=1.0*Math.sin(Math.PI*f);}if(k>.24)once('fab',()=>sample('foley-fabric-slide',{rate:.85,g:.55}));dvPut(dvX(qT,-s*.20*f,new V3(0,1,0)),0,H.Sp);const z=BEDC.z0+(B?2*B.f:.0),p=hsL(o,s*.36,.60+.20*Math.sin(Math.PI*f),Math.min(.72,z+.02)),i=s>0?0:1;const hs=[null,null];hs[i]={w:g,p,pole:new V3(1,.1,-.2),palm:new V3(0,-1,.2)};dv={hands:hs,ub:[.30*g,(s>0?-1:1)*.25*f*g,0],pit:.35*g,yaw:(s>0?-.3:.3)*f*g,el:.3,pi:.1,an:0,sy:1-.03*g};}
-  else if(t<D){const k=(t-C)/.34;dvPut(dvX(qT,Math.PI*dvE(k)*s,new V3(0,1,0)),0,H.Sp.clone().lerp(hsL(o,s*.80,0,-.10),dvE(k)));st.speed=1.4*Math.sin(Math.PI*k);dv=null;}
-  else if(t<E){/* hops up backwards onto the edge */const k=(t-D)/.42,w=dvS(0,.28,k),j=Math.max(0,(k-.28)/.72);hsLeap(H,hsL(o,s*.80,0,-.10),edge,.24,qO,qO,j,0);dv={kick:.4*w*(1-j)+1.25*j,sy:1-.20*w*(1-j)+.06*j,pi:.9*w,ab:.6*Math.sin(Math.PI*j),el:.4,ub:[.25*(1-j)*w,0,0],an:j>0?.3:0};if(j>.95)once('boing',()=>{PSND.stretch(0);sample('foley-fabric-slide',{rate:1.1,g:.35});});}
+  else if(t<C){/* takes the blanket's corner and throws it open */const k=(t-A)/.85,g=dvS(0,.22,k)*(1-dvS(.82,1,k)),f=dvS(.24,.80,k);if(B){B.r=9;B.t.f=.60*f;B.t.lift=1.0*Math.sin(Math.PI*f);}if(k>.24)once('fab',()=>sample('foley-fabric-slide',{rate:.85,g:.55}));dvPut(dvX(qT,-s*.20*f,new V3(0,1,0)),0,H.Sp);const z=BEDC.z0+(B?2*B.f:.0),p=hsL(o,s*(.36-(o.userData.ex||0)),.60+.20*Math.sin(Math.PI*f),Math.min(.72,z+.02)),i=s>0?0:1;const hs=[null,null];hs[i]={w:g,p,pole:new V3(1,.1,-.2),palm:new V3(0,-1,.2)};dv={hands:hs,ub:[.30*g,(s>0?-1:1)*.25*f*g,0],pit:.35*g,yaw:(s>0?-.3:.3)*f*g,el:.3,pi:.1,an:0,sy:1-.03*g};}
+  else if(t<D){const k=(t-C)/.34;dvPut(dvX(qT,Math.PI*dvE(k)*s,new V3(0,1,0)),0,H.Sp.clone().lerp(hsL(o,s*(.80-(o.userData.ex||0)),0,-.10),dvE(k)));st.speed=1.4*Math.sin(Math.PI*k);dv=null;}
+  else if(t<E){/* hops up backwards onto the edge */const k=(t-D)/.42,w=dvS(0,.28,k),j=Math.max(0,(k-.28)/.72);hsLeap(H,hsL(o,s*(.80-(o.userData.ex||0)),0,-.10),edge,.24,qO,qO,j,0);dv={kick:.4*w*(1-j)+1.25*j,sy:1-.20*w*(1-j)+.06*j,pi:.9*w,ab:.6*Math.sin(Math.PI*j),el:.4,ub:[.25*(1-j)*w,0,0],an:j>0?.3:0};if(j>.95)once('boing',()=>{PSND.stretch(0);sample('foley-fabric-slide',{rate:1.1,g:.35});});}
   else if(t<G){/* a bounce on the mattress, then the legs swing in as he lies back */const u=t-E,b=Math.exp(-u*6)*Math.cos(u*19),k=dvS(.18,.75,u),q0=qO.clone(),mid=dvQ(U.clone().multiplyScalar(.8).add(head.clone().multiplyScalar(.6)),fF);const q=k<.5?q0.slerp(mid,dvE(k*2)):mid.slerp(qL,dvE(k*2-1));dvPut(q,.22,edge.clone().addScaledVector(U,.22*LITTLE.S*1).lerp(lie.clone().addScaledVector(head,-.28*LITTLE.S),k).addScaledVector(U,.045*b*(1-k)+.06*Math.sin(Math.PI*k)));dv={kick:1.25*(1-dvS(.55,1,k)),flut:.15*Math.sin(u*10)*(1-k),pi:.6,ab:.35*(1-k),el:.5,pit:.2*k,sy:1-.12*b*(1-k),an:.3,spread:-.05*dvS(.4,1,k)};if(B&&k>.55){B.t.b=.35;}}
   else if(t<I&&P){/* the canopy comes down over him */const k=(t-G)/.6;P.t=0;once('up',()=>sample('mechanical-slider-heavy',{rate:1.3,g:.25}));hsLie(o);dv=hsPose({key:H.key,bed:1},dt)||{};if(dv.hands)dv.hands.forEach(h=>{h.w=dvS(0,.8,k);});}
   else if(t<I){/* pulls it up to his chin with both hands */const k=(t-G)/.95,g=dvS(0,.25,k),f=dvS(.22,.85,k);if(B){B.r=11;B.t.f=.60-.44*f;B.t.b=.35+.65*f;B.t.lift=0;}if(k>.2)once('up',()=>sample('foley-fabric-slide',{rate:.95,g:.55}));dvPut(dvX(qL,.22*g*(1-f)),.5,lie.clone().addScaledVector(U,.04*g*(1-f)));const h=i=>({w:Math.max(g,.01),p:bedEdge(o,(i?1:-1)*.17,B||{f:.6-.44*f,b:f}),pole:new V3(1,-.1,.2),palm:new V3(0,-.6,-.8),dir:new V3(-.15,-1,-.55)});dv={kick:.05-.09*k,hands:[h(0),h(1)],pit:.16+.5*g*(1-f),sy:1,an:.5,pi:.5,el:.6,spread:-.05};}
   else{const k=(t-I)/.75;hsLie(o);const w=dvS(0,.5,k);dv=hsPose({key:H.key,bed:1},dt)||{};if(dv.hands&&!P)dv.hands.forEach((h,i)=>{const e=bedEdge(o,(i?1:-1)*.17,B||{f:.16,b:1});h.p.copy(e.lerp(h.p,w)).addScaledVector(U,.10*Math.sin(Math.PI*w));});dv.yaw=.35*Math.sin(k*9)*(1-w);H.eyes=w;}
   H.zz=t>I+.25;return{dv,c:hsL(o,0,.75,-.05),r:2.5,h:1.25,a:s>0?.55:Math.PI-.55,end:t>J?()=>{if(H.sleep){H.ph='night';H.t=0;hsNightStart(H);}else{hsDone(H);}}:null};},
- bed_out(H,t,dt,st,once,T){const o=H.o,U=H.U,s=H.sd,B=o.userData.bed,P=o.userData.podOf?.userData.pod,A=.55,C=A+1.15,D=C+.55,E=D+.42,F=E+.55,fO=hsD(o,s,0,0),fF=hsD(o,0,0,1),qO=dvQ(U,fO),head=hsD(o,0,0,-1),qL=hsLieQ(o),lie=hsLieAt(o),edge=hsL(o,s*.30,.335,-.12),sit=hsL(o,0,.335,-.12),qF=dvQ(U,fF);let dv={};if(B)B.sd=s;
+ bed_out(H,t,dt,st,once,T){const o=H.o,U=H.U,s=H.sd,B=o.userData.bed,P=o.userData.podOf?.userData.pod,A=.55,C=A+1.15,D=C+.55,E=D+.42,F=E+.55,fO=hsD(o,s,0,0),fF=hsD(o,0,0,1),qO=dvQ(U,fO),head=hsD(o,0,0,-1),qL=hsLieQ(o),lie=hsLieAt(o),edge=hsL(o,s*(.30-(o.userData.ex||0)),.335,-.12),sit=hsL(o,0,.335,-.12),qF=dvQ(U,fF);let dv={};if(B)B.sd=s;
   if(t<A){/* stirs, then throws the blanket off */const k=t/A;hsLie(o);if(B){B.r=12;B.t.f=.16+.44*dvS(.35,1,k);B.t.b=1-.65*dvS(.8,1,k);}if(P)P.t=1;if(k>.35||P)once('fab',()=>P?sample('mechanical-slider-heavy',{rate:1.5,g:.28}):sample('foley-fabric-slide',{rate:1.05,g:.55}));dv={kick:.05,yaw:.3*Math.sin(k*8)*(1-k),pit:.2,hands:[0,1].map(i=>({w:1-dvS(.7,1,k),p:bedEdge(o,(i?1:-1)*.17,B||{f:.16,b:1}).lerp(bedRest(o,i).p,1-dvS(0,.3,k)),pole:new V3(1,-.1,.2),palm:new V3(0,-.4,-1),dir:new V3(-.3,-1,-.4)})),pi:.5,el:.6,an:.5,spread:-.05};}
   else if(t<C){/* sits up with a great big stretch */const u=(t-A)/1.15,k=dvS(0,.30,u),y=dvS(.28,.52,u)*(1-dvS(.78,1,u));if(B)B.t.b=.35*(1-dvS(.6,1,u));dvPut(qL.clone().slerp(dvX(qF,-.12*y),k),.22,lie.clone().addScaledVector(head,-.28*LITTLE.S).lerp(sit.clone().addScaledVector(U,.22*LITTLE.S),k));dv={kick:1.15*k,pi:.4*(1-y)+2.75*y,ab:.55*y,el:.5*(1-y)+.12,tw:.12*Math.sin(u*18)*y,ub:[-.20*y,0,.10*Math.sin(u*11)*y],pit:-.55*y,sy:1+.10*y,an:.2,spread:.02};if(y>.4)once('yawn',()=>PSND.stretch(0));}
   else if(t<D){/* legs over the edge */const k=(t-C)/.55;if(B)B.t.b=0;dvPut(qF.clone().slerp(qO,dvE(k)),.22,sit.clone().lerp(edge,dvE(k)).addScaledVector(U,.22*LITTLE.S+.04*Math.sin(Math.PI*k)));dv={kick:1.15+.12*Math.sin(Math.PI*k),flut:.25*Math.sin(k*8)*(1-k),pi:.5,ab:.25,el:.4,sy:1,an:.3};}
@@ -7794,7 +7858,7 @@ function hsAsk(o,key){if(HS.ask)return;let el=$('sleepBox');if(!el){el=document.
   /* you pick the hour to wake up at (the user's rule: no "for so many hours", no "until morning"); it starts on the first full hour after sunrise */
   const d=fp.p.clone(),hh=h=>String(h).padStart(2,'0')+':00';let h=Math.ceil(localHour(d,orbNow()+sleepTill(d))-.05)%24;
   el.innerHTML=`<div class="slH"><b>Bedtime</b><span>It's <span id="slNow"></span></span></div><div class="slR"><label for="slN">Sleep until</label><div class="slT"><button id="slA" aria-label="An hour earlier">−</button><b id="slT"></b><button id="slP" aria-label="An hour later">+</button></div><input id="slN" type="range" min="0" max="23" step="1"><div class="slD" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div><small id="slU"></small></div><div class="slB"><button id="slG" class="pri"></button><button id="slX">Not now</button></div>`;
-  const n=$('slN'),tx=()=>{const w=sleepSecs(d,h)/dayLen()*24,r=Math.round(w);n.value=h;n.setAttribute('aria-valuetext',hh(h));$('slT').textContent=hh(h);$('slG').textContent=`Sleep until ${hh(h)}`;$('slNow').textContent=hhmm(localHour(d));$('slU').textContent=w<.75?'Just a nap':`About ${r} hour${r===1?'':'s'} of sleep`;},st=k=>{h=(h+k+24)%24;tx();};
+  const n=$('slN'),tx=()=>{const w=sleepSecs(d,h)/dayLen()*24,r=Math.round(w);n.value=h;n.setAttribute('aria-valuetext',hh(h));$('slT').textContent=hh(h);$('slG').textContent=`Sleep until ${hh(h)}`;$('slNow').textContent=hhmm(localHour(d));$('slU').textContent=w<.75?'Just a nap':`About ${r} hour${r===1?'':'s'} of sleep · +${Math.min(100,Math.round(w*bedComfort(state.items[key])))} comfort`;},st=k=>{h=(h+k+24)%24;tx();};
   n.oninput=()=>{h=+n.value;tx();};$('slA').onclick=()=>st(-1);$('slP').onclick=()=>st(1);tx();clearInterval(HS.askT);HS.askT=setInterval(()=>{if(HS.ask)tx();else clearInterval(HS.askT);},500);el.hidden=false;HS.ask=true;keys.clear();if(document.pointerLockElement)try{document.exitPointerLock();}catch(e){}
   const close=()=>{el.hidden=true;HS.ask=false;clearInterval(HS.askT);if(fp&&!LOTCAM.on)lockPointer();canvas.focus();};HS.close=close;
   $('slG').onclick=()=>{close();if(!fp||!o.parent)return;const H=hsStart('bed','in',o,key);H.sleep={until:h,sec:0,h:0};};$('slX').onclick=close;setTimeout(()=>$('slG').focus(),30);}
@@ -7808,7 +7872,7 @@ function hsNight(H,dt){const AV=hsAv(),A=.7,t=(H.t+=dt),Z=H.dur,Q=H.sleep.sec;if
   hsShow();if(t<A||t>=end-A){hsFade(t<A?dvE(t/A):1-dvE((t-(end-A))/A));const st={speed:0,air:false,vy:0,swim:false};hsLie(H.o);st.dv=hsPose({key:H.key,bed:1},dt);toonAnim(AV,dt,st);H.zz=1;if(!LOTCAM.on){const c0=HS.cam&&HS.cam.H===H;hsCam(H,dt,hsL(H.o,0,.75,-.05),2.5,1.25,H.sd>0?.55:Math.PI-.55);if(H.view&&!c0){HS.cam.e=1;hsCam(H,dt,hsL(H.o,0,.75,-.05),2.5,1.25);}}}
   else{HS.film=1;HS.cam=null;hsFade(Math.max(0,1-dvE((t-A)/.6),dvE((t-(end-A-.6))/.6)));const VF=H.VF===undefined?(H.VF=fpLotUp()||null):H.VF,U=VF?VF.c:H.at,[a,b]=basisAt(U),w=(H.w0??(H.w0=(()=>{/* start so that the sun is up in front of you */const s=orbSun().normalize();return Math.atan2(-s.dot(b),-s.dot(a))-.35;})()))+.13*(t-A),sz=VF?Math.hypot(VF.w,VF.h)*T*.55:4,r=Math.min(24,Math.max(9,sz*1.25+4+R*.10)),c0=H.at.clone().multiplyScalar(R+2.0),p=c0.clone().addScaledVector(a,Math.cos(w)*r).addScaledVector(b,Math.sin(w)*r).addScaledVector(U,2.6+r*.16);const pd=p.clone().normalize(),mn=R+Math.max(groundH(pd),0)+2.2;if(p.length()<mn)p.setLength(mn);camera.position.copy(p);camera.up.copy(U);camera.lookAt(c0.addScaledVector(U,2.4));if(camera.fov!==58){camera.fov=58;camera.updateProjectionMatrix();}avatar.visible=false;}
   if(t>=end){hsFade(0);if(c)c.classList.remove('on');hsWoke(H);}}
-function hsWoke(H){const s=H.done,D=dayLen(),h=s/D*24;/* the crops grew and the machines ran meanwhile */for(const it of Object.values(state.items))if(it.t0)it.t0-=s*1000;const n=needs();needAdd('rest',h/7*100);needAdd('cozy',h/7*100);n.food=Math.max(12,n.food-h*2.2);n.wash=Math.max(8,n.wash-h*.9);needPop(['rest','cozy']);profile.skyT=(profile.skyT||0)%(D*400000);saveProfile();try{save();}catch(e){}
+function hsWoke(H){const s=H.done,D=dayLen(),h=s/D*24;/* the crops grew and the machines ran meanwhile */for(const it of Object.values(state.items))if(it.t0)it.t0-=s*1000;const n=needs();needAdd('rest',h/7*100);needAdd('cozy',h*bedComfort(state.items[H.key]));n.food=Math.max(12,n.food-h*2.2);n.wash=Math.max(8,n.wash-h*.9);needPop(['rest','cozy']);profile.skyT=(profile.skyT||0)%(D*400000);saveProfile();try{save();}catch(e){}
   H.ph='out';H.t=0;H.snd={};H.walk=.2;{const q=localHour(H.at);toast(`${q<4.5||q>=21.5?'🌙 Up in the night':q<11.5?'☀️ Good morning':q<17.5?'☀️ Good afternoon':'🌆 Good evening'} · ${hhmm(q)}`,true);}}
 for(const ev of['keydown','pointerdown'])addEventListener(ev,e=>{const H=fp&&fp.hs;if(H&&H.ph==='night'&&H.t>1.2&&!e.repeat){H.wake=1;e.preventDefault();e.stopImmediatePropagation();}else if(H&&ev==='keydown'&&!/^(Escape|F\d+)$/.test(e.code)&&!e.metaKey&&!e.ctrlKey){keys.clear();e.stopImmediatePropagation();}},true);
 /* ================= E at one of them ================= */
@@ -7818,6 +7882,84 @@ Object.assign(NEED_USE,NEED_USE2);
  needGetUp=function(){const S=fp.sit;if(fp.hs)return true;const o=S&&objs.items.get(S.key);if(!S)return false;const k=S.bed?'bed':S.bath?'bath':S.wc?'wc':null;if(!k||!o||!TOON.tpl){fp.sit=null;const B=NEED.back;NEED.use=null;NEED.back=null;if(B){fp.p.copy(B.p);fp.y=B.y;fp.vy=0;}hsPaperOff();return true;}
    const B=NEED.back;const H=hsStart(k,'out',o,S.key);if(B){H.Sp.copy(B.p).multiplyScalar(R+B.y);const l=o.worldToLocal(H.Sp.clone());H.sd=(k==='bath'?l.z:l.x)>=0?1:-1;NEED.back=B;}return true;};}
 function hsTick(dt){if(HS.on&&!(fp&&fp.hs))hsStop();if(HS.at){if(fp&&fp.sit&&fp.sit.key===HS.at.key)hsObj(HS.at);else if(!(fp&&fp.hs))HS.at=null;}hsDropTick(dt);hsFoamTick(dt);if(fp&&!fp.hs&&HSP&&HSP.g.parent&&!(fp.sit&&fp.sit.wc))hsPaperOff();}
+/* ---------- beds you can make bigger, and how comfortable they are ----------
+   The user's rules: a bed is 1 to 3 squares wide (rec.bw, 1 when missing) and 3 or 4 long (rec.bl, 3 when missing), two pillows from 2 wide on.
+   COMFORT is what an hour's sleep gives back (of 100); the basic bed 10. A sofa or chair gives SIT_COMFORT a real minute (12q6).
+   The head end stays where it is when the bed gets longer (its own frame is the same for every size, so the bedtime scenes of 12q61 fit);
+   when it gets wider it grows to the side you pull. In a wide bed he lies on the side he got in from: hsFrame (12q61) hands the scenes a frame
+   moved over to that pillow (`px`), with `ex` = how much nearer the bed's edge is there than in a single.
+   The wood is the one Blender model, stretched part by part (`bedModel`): posts, knobs and pegs only move, rails get longer between their ends, spindles are added */
+var COMFORT={bed:10,pod:20},SIT_COMFORT=10;
+var BED_DX=[0,0,.12,.45],BED_DZ=2/3,BED_COST={w:120,l:90};
+const bedComfort=rec=>COMFORT[rec&&rec.type]||0;
+function bedDim(rec){const w=cl(Math.round(rec?.bw||1),1,3),l=cl(Math.round(rec?.bl||3),3,4),dx=BED_DX[w];return{w,l,dx,dz:(l-3)*BED_DZ,px:w>1?(.45+dx)/2:0};}
+const bedKeep=rec=>rec&&rec.type==='bed'&&(rec.bw||rec.bl)?{bw:rec.bw,bl:rec.bl}:null;
+const bedExtra=rec=>{const D=bedDim(rec);return(D.w-1)*BED_COST.w+(D.l-3)*BED_COST.l;};
+ITEM_BY.bed.bedsz=1;
+/* the parts of a mesh: which corners hang together (same place = same corner) → [[vertex numbers]] */
+function meshParts(g){const p=g.attributes.position,X=g.index,n=p.count,par=[...Array(n).keys()],f=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i;},K=new Map();
+  for(let i=0;i<n;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(q=>q.toFixed(4)).join();if(K.has(k))par[f(i)]=f(K.get(k));else K.set(k,i);}
+  const at=i=>X?X.getX(i):i,m=X?X.count:n;for(let i=0;i<m;i+=3){par[f(at(i))]=f(at(i+1));par[f(at(i+1))]=f(at(i+2));}
+  const G=new Map();for(let i=0;i<n;i++){const r=f(i);let a=G.get(r);if(!a)G.set(r,a=[]);a.push(i);}return[...G.values()];}
+/* a wider or longer bed, kept as a model of its own in MODEL → its name */
+function bedModel(D){const id=`bed_${D.w}_${D.l}`;if(D.w===1&&D.l===3)return'bed';if(MODEL[id]||!MODEL.bed)return id;const{dx,dz}=D,sc=new THREE.Group();
+  /* the ends of a long part keep their shape, the middle takes the stretch */
+  const cut=(v,e,d)=>v>e?v+d:v<-e?v-d:v*(1+d/e),far=(v,a,b,d)=>v<=a?v:v>=b?v+d:v+d*(v-a)/(b-a);
+  MODEL.bed.traverse(o=>{if(!o.isMesh||(o.name!=='BedWood'&&o.name!=='Pillow'))return;const g=o.geometry.clone(),p=g.attributes.position;
+    if(o.name==='Pillow'){if(D.w>1){const s=D.w===2?.9:1,c=new THREE.Vector3();g.computeBoundingBox();g.boundingBox.getCenter(c);const mk=k=>{const q=g.clone(),a=new THREE.Matrix4().makeTranslation(k*D.px,c.y,c.z).multiply(new THREE.Matrix4().makeRotationY(k*.035)).multiply(new THREE.Matrix4().makeScale(s,1,1)).multiply(new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z));return q.applyMatrix4(a);};
+        const m=new THREE.Mesh(mergeGeometries([mk(-1),mk(1)]),o.material);m.name='Pillow';sc.add(m);return;}}
+    else{const P=meshParts(g),spin=[];
+      for(const L of P){let x0=9,x1=-9,z0=9,z1=-9;for(const i of L){const x=p.getX(i),z=p.getZ(i);x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);}const cx=(x0+x1)/2,cz=(z0+z1)/2;
+        if(x1-x0<.12&&Math.abs(cx)<.4&&z1-z0<.12){spin.push({L,cx});continue;}
+        const mx=x1-x0>.5?null:Math.sign(cx)*dx,mz=z1-z0>.8?null:cz>.3?dz:0;
+        for(const i of L)p.setXYZ(i,mx==null?cut(p.getX(i),.40,dx):p.getX(i)+mx,p.getY(i),mz==null?far(p.getZ(i),-.7,.7,dz):p.getZ(i)+mz);}
+      /* the spindles: as many as keep about the same gaps */
+      if(spin.length){spin.sort((a,b)=>a.cx-b.cx);const n=dx>.3?8:4,gap=(.8+2*dx)/n,all=[],X=g.index;
+        const part=s=>{const map=new Map(),I=[];s.L.forEach((v,k)=>map.set(v,k));for(let i=0;i<X.count;i+=3)if(map.has(X.getX(i)))I.push(map.get(X.getX(i)),map.get(X.getX(i+1)),map.get(X.getX(i+2)));const q=new THREE.BufferGeometry();for(const k in g.attributes){const a=g.attributes[k],b=new a.array.constructor(s.L.length*a.itemSize);s.L.forEach((v,j)=>{for(let c=0;c<a.itemSize;c++)b[j*a.itemSize+c]=a.array[v*a.itemSize+c];});q.setAttribute(k,new THREE.BufferAttribute(b,a.itemSize,a.normalized));}q.setIndex(I);return q;};
+        const shapes=spin.map(part),of=new Set(spin.flatMap(s=>s.L)),I=[];for(let k=0;k<n;k++){const s=k%spin.length;all.push(shapes[s].clone().translate((k-(n-1)/2)*gap-spin[s].cx,0,0));}
+        for(let i=0;i<X.count;i+=3)if(!of.has(X.getX(i)))I.push(X.getX(i),X.getX(i+1),X.getX(i+2));g.setIndex(I);const m=new THREE.Mesh(mergeGeometries([g,...all]),o.material);m.name='BedWood';sc.add(m);return;}}
+    const m=new THREE.Mesh(g,o.material);m.name=o.name;sc.add(m);});
+  MODEL[id]=sc;return id;}
+var BEDMG={};
+function bedMattress(G,D){const id=D.w+'|'+D.l;if(id==='1|3')return G;if(BEDMG[id])return BEDMG[id];const g=G.clone(),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setXYZ(i,Math.abs(x)>.3?x+Math.sign(x)*D.dx:x*(1+D.dx/.3),p.getY(i),z<=-.55?z:z>=.55?z+D.dz:z+D.dz*(z+.55)/1.1);}return BEDMG[id]=g;}
+/* the bed `o` made bw wide and bl long: where it goes and whether it fits there. side: the edge that moves (1 or -1; 0 = whichever has room) → {rec, key, why} */
+function bedFit(key,rec,bw,bl,side,o){const D0=bedDim(rec),D1=bedDim({bw,bl});let first=null;
+  for(const s of side?[side]:[1,-1]){const n={...rec,bw:D1.w,bl:D1.l},sh=s*(D1.dx-D0.dx);let r;
+    if(rec.lot){const F=LF.get(rec.lot);if(!F)return null;const c0=itemC(rec),th=(rec.rot||0)*Math.PI/2,c=[c0[0]+sh*Math.cos(th)/T,c0[1]-sh*Math.sin(th)/T],f=footRect(n,c),q=fitNear(F,n,key,c[0]+f.dx,c[1]+f.dy,rec.rot||0);
+      r={rec:q.m,key:itemKeyFor(q.m),why:q.fit.ok?'':q.fit.why==='edge'?'It would go off the lot':`${q.fit.why[0].toUpperCase()+q.fit.why.slice(1)} is in the way`};
+      if(!r.why&&r.key!==key&&state.items[r.key])r.why='Something is in the way';}
+    else{const p=o.localToWorld(new V3(sh,0,0)).normalize();n.p=p.toArray();const f=new V3(...rec.f);n.f=f.addScaledVector(p,-f.dot(p)).normalize().toArray();const ok=freeOk(p,radRec(n),key);r={rec:n,key,why:ok?'':freeWhy?`${freeWhy[0].toUpperCase()+freeWhy.slice(1)} is in the way`:'No room there'};}
+    if(!r.why)return r;first=first||r;}
+  return first;}
+function bedPut(k0,k1,rec){removeObj('items',k0);delete state.items[k0];state.items[k1]=rec;addObj('items',k1,rec);}
+/* for good, paid for → the bed's (new) key, or null */
+function bedResize(key,bw,bl,side=0){const rec=state.items[key],o=objs.items.get(key);if(!rec||!o)return null;o.updateMatrixWorld(true);
+  const q=bedFit(key,rec,bw,bl,side,o);if(!q)return null;if(q.why){toast('No room for that · '+q.why);return null;}
+  const cost=bedExtra(q.rec)-bedExtra(rec);if(cost>0&&state.credits<cost){toast(`Not enough credits · a bed that size costs ₵${fmt(cost)} more`);return null;}
+  begin();changed();state.credits-=cost;bedPut(key,q.key,q.rec);commit();sfx('pick');const D=bedDim(q.rec);toast(`Bed · ${D.w} × ${D.l} squares${cost>0?` · ₵${fmt(cost)}`:cost<0?` · +₵${fmt(-cost)} back`:''}`,true);return q.key;}
+/* ---- its menu ---- */
+function bedPop(rec){const D=bedDim(rec),row=(t,k,L,cur)=>`<div class="bdR"><span>${t}</span>${L.map(v=>`<button data-bd="${k}:${v}" class="${v===cur?'on':''}" aria-pressed="${v===cur}" aria-label="${t} ${v} squares">${v}</button>`).join('')}</div>`;
+  return`<div class="bdS"><b>${bedComfort(rec)}</b> comfort an hour</div>`+(rec.type==='bed'?row('Wide','w',[1,2,3],D.w)+row('Long','l',[3,4],D.l):'');}
+function bedWire(sel,def){$('popB').onclick=e=>{const b=e.target.closest('[data-bd]'),rec=state.items[sel.key];if(!b||!rec||rec.type!=='bed')return;const[k,v]=b.dataset.bd.split(':'),D=bedDim(rec);if(+v===D[k])return;
+  const nk=bedResize(sel.key,k==='w'?+v:D.w,k==='l'?+v:D.l);if(!nk)return;sel.key=nk;sofaSelect(nk);$('popB').innerHTML=bedPop(state.items[nk]);objIcons(sel,def,state.items[nk]);};}
+/* ---- arrows at its sides and foot, the sofa's machinery (12o): SOFA.sel, SOFA.h, drag type 'sofa' ---- */
+{const show0=sofaShowHandles,start0=sofaDragStart,move0=sofaDragMove,end0=sofaDragEnd,isBed=k=>state.items[k]?.type==='bed';
+ sofaShowHandles=function(){const key=SOFA.sel,rec=key&&state.items[key],o=key&&objs.items.get(key);if(!isBed(key)||!o)return show0();SOFA.h.clear();o.updateMatrixWorld(true);const D=bedDim(rec);
+   for(const s of[1,-1,2]){const g=new THREE.Group();if(s===2){g.position.set(0,.12,.92+D.dz+.38);g.rotation.y=-Math.PI/2;}else{g.position.set(s*(.58+D.dx+.38),.12,D.dz/2);if(s<0)g.rotation.y=Math.PI;}
+     bx(g,.42,.08,.2,arrowMat,-.1,0,0);const c=new THREE.Mesh(CONE,arrowMat);c.scale.set(.18,.32,.18);c.rotation.z=-Math.PI/2;c.position.x=.24;g.add(c);const pad=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({visible:false}));pad.scale.set(.8,.5,.7);g.add(pad);
+     g.userData.sofaSide=s;g.traverse(m=>{m.renderOrder=5;});const w=new THREE.Group();w.matrixAutoUpdate=false;w.matrix.copy(o.matrixWorld);w.add(g);SOFA.h.add(w);}};
+ sofaDragStart=function(side){const key=SOFA.sel;if(!isBed(key))return start0(side);const rec=state.items[key],o=objs.items.get(key);if(!o)return null;o.updateMatrixWorld(true);
+   return{type:'sofa',bed:1,side,key,k0:key,r0:{...rec},o,M:o.matrixWorld.clone(),I:o.matrixWorld.clone().invert(),D:bedDim(rec),at:null};};
+ sofaDragMove=function(d){if(!d.bed)return move0(d);const up=new V3().setFromMatrixColumn(d.M,1).normalize(),pos=new V3().setFromMatrixPosition(d.M),hit=new V3();if(!ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(up,pos),hit))return;hit.applyMatrix4(d.I);
+   const g=d.side===2?hit.z:d.side*hit.x;if(d.at==null)d.at=g;const by=g-d.at;let w=d.D.w,l=d.D.l;
+   if(d.side===2)l=d.D.dz+by>BED_DZ/2?4:3;else{const want=2*d.D.dx+by;w=[1,2,3].reduce((a,b)=>Math.abs(2*BED_DX[b]-want)<Math.abs(2*BED_DX[a]-want)?b:a);}
+   const now=bedDim(state.items[d.key]);if(now.w===w&&now.l===l)return;d.o.matrixWorld.copy(d.M);
+   const cur=state.items[d.key],q=(()=>{/* measured from where it stood at first, with itself out of the way */delete state.items[d.key];state.items[d.k0]=d.r0;const q=bedFit(d.k0,d.r0,w,l,d.side===2?1:d.side,d.o);delete state.items[d.k0];state.items[d.key]=cur;return q;})();
+   if(!q||q.why){if(!d.blockT||performance.now()-d.blockT>1500){d.blockT=performance.now();toast('No room for that'+(q?' · '+q.why:''));}return;}
+   bedPut(d.key,q.key,q.rec);d.key=q.key;SOFA.sel=q.key;sofaShowHandles();const c=bedExtra(q.rec)-bedExtra(d.r0);toast(`Bed · ${w} × ${l} squares${c>0?` · ₵${fmt(c)}`:c<0?` · +₵${fmt(-c)} back`:''}`);};
+ sofaDragEnd=function(d){if(!d.bed)return end0(d);const rec=state.items[d.key];if(!rec)return;const cost=bedExtra(rec)-bedExtra(d.r0),k1=d.key;if(bedDim(rec).w===d.D.w&&bedDim(rec).l===d.D.l){if(k1!==d.k0)bedPut(k1,d.k0,d.r0);SOFA.sel=d.k0;return sofaShowHandles();}
+   bedPut(k1,d.k0,d.r0);SOFA.sel=d.k0;if(cost>0&&state.credits<cost){sofaShowHandles();return toast(`Not enough credits · a bed that size costs ₵${fmt(cost)} more`);}
+   begin();changed();state.credits-=cost;bedPut(d.k0,k1,rec);SOFA.sel=k1;commit();sofaShowHandles();const D=bedDim(rec);toast(`Bed · ${D.w} × ${D.l} squares${cost>0?` · ₵${fmt(cost)}`:cost<0?` · +₵${fmt(-cost)} back`:''}`,true);};}
 /* ---------- health, buffs and debuffs, potions, bandages, adrenaline ----------
    Health: profile.hp, 0..hpMax() (100, more with armour and buffs). Anything that hurts you calls hurt(damage, {big}); heal(n) gives some back.
    After a hit nothing can hurt you for half a second; ten seconds without one and it slowly comes back by itself (not while hungry).
@@ -9934,6 +10076,7 @@ function footBox(rec){const def=ITEM_BY[rec.type],s=rec.sz||1;if(!def)return{x0:
       o.traverse(m=>{if(!m.isMesh||!m.visible||m.material?.visible===false)return;P.setFromObject(m);if(P.isEmpty()||P.max.y-P.min.y<.01||P.min.y>2.2)return;B.union(P);});
       if(!B.isEmpty()&&B.max.x-B.min.x>.05&&B.max.z-B.min.z>.02){b={x0:B.min.x,x1:B.max.x,z0:B.min.z,z1:B.max.z};FOOT_C[rec.type]=b;}}catch(e){}
     if(!b){const r=radOf(rec.type);b={x0:-r,x1:r,z0:-r,z1:r};}}
+  if(rec.type==='bed'&&(rec.bw||rec.bl)){const D=bedDim(rec);return{x0:b.x0-D.dx,x1:b.x1+D.dx,z0:b.z0,z1:b.z1+D.dz};}
   return s===1?b:{x0:b.x0*s,x1:b.x1*s,z0:b.z0*s,z1:b.z1*s};}
 /* the small squares it covers: {x0,y0,x1,y1} in tile units, w × h squares, (dx, dy) from where it stands to their middle.
    c: where it stands (default: where it is), r: how it's turned in quarter turns */
@@ -15221,7 +15364,7 @@ function psConfirm(){const P=PSC;if(P.sel.length!==2||!P.on||P.c)return;profile.
   P.page='done';P.dirty=true;P.c=P.t;P.tip=1;psPickHide();try{sample('shimmer-short-soft',{g:.9});}catch(e){}try{canvas.focus();}catch(e){}}
 /* after the landing (or the first crash): a reminder about the free points */
 function psAfterToast(){if(!PSC.tip)return;PSC.tip=0;setTimeout(()=>{try{toast(`★ Your playstyles give you ${psFreeTotal()} free skill points · press K for the skill tree`,true);}catch(e){}},7000);}
-{const f0=playFromTitle;playFromTitle=function(){if(intro&&intro.menu&&!PSC.on&&psNeed()&&intro.rk&&intro.rk.getObjectByName('Hull')){
+{const f0=playFromTitle;playFromTitle=function(){if(playHold(playFromTitle))return;{const l=$('lostCard');if(l)l.hidden=true;}if(intro&&intro.menu&&!PSC.on&&psNeed()&&intro.rk&&intro.rk.getObjectByName('Hull')){
     $('title').hidden=true;document.body.classList.remove('title');try{tiCredClose();}catch(e){}psCockStart(f0);return;}return f0.apply(this,arguments);};$('tiPlay').onclick=playFromTitle;}
 {const f0=introUpdate;introUpdate=function(dt){if(intro&&intro.cock&&PSC.on)return psCockUpdate(intro,dt);return f0(dt);};}
 {const f0=endIntro;endIntro=function(){if(PSC.on)psCockAbort();const r=f0.apply(this,arguments);psAfterToast();return r;};$('introSkip').onclick=()=>endIntro();}
@@ -20691,7 +20834,7 @@ function createNewHome(o){const size=Math.round(o.size),s=o.state||makeNewHome(o
   
   /* it hangs in the sky away from the others, further out the bigger it is so it never fills the view */
   const dir=new V3(-.55,-.35,-.76).normalize(),pos=dir.multiplyScalar(170+size*2.4);
-  try{STORE.set(HKEY,s);}catch(e){}pushNewHome(s);profile.newHome={name:o.name,size,water:o.water,pos:pos.toArray()};saveProfile();registerNewHome();
+  bakHome();try{STORE.set(HKEY,s);}catch(e){}pushNewHome(s);profile.newHome={name:o.name,size,water:o.water,pos:pos.toArray()};saveProfile();registerNewHome();
   if(!state.visit)save();return s;}
 const here=()=>state.visit?(state.visit===1?'pip':state.visit):'home';
 const worldName=id=>id==='home'?'Provisional Home':WORLDS[id].name;

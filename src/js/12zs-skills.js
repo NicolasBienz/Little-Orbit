@@ -14,7 +14,7 @@ var SKILL_TREES=[
     {id:'w2',name:'Lock-on',cost:1,items:[],icon:'lock',desc:'Shots home in on enemies twice as far from the crosshair',got:'Your shots home in on enemies from further off'},
     {id:'w3',name:'Big splash',cost:2,items:[],icon:'splash',desc:'Bigger drops that also soak every enemy within 2 m of where they burst',got:'Your drops are bigger and splash nearby enemies'},
     {id:'w4',name:'Pressure nozzle',cost:2,items:[],icon:'gauge',desc:'Shots fly faster and hit 50% harder',got:'Your shots fly faster and hit harder'},
-    {id:'w5',name:'Triple shot',cost:3,items:[],icon:'triple',desc:'Every shot sprays three drops at once',got:'Every shot sprays three drops'}]},
+    {id:'w5',name:'Cannonball',cost:3,items:[],icon:'triple',desc:'Every shot is one great big drop that hits twice as hard',got:'Your drops are huge and hit twice as hard'}]},
   /* Exploration (Atlantis's branch): you get about faster. Read with skillHas where you swim, run (11), jump (06), fly and unlock worlds (14) */
   {id:'atlantis',name:'Exploration',col:'#3ec8d8',nodes:[
     {id:'e1',name:'Strong swimmer',cost:1,items:[],icon:'pk_swim',desc:'Under water: you swim half again as fast',got:'You swim faster'},
@@ -116,7 +116,7 @@ var SK_ICON_SVG={
   lock:'<circle r="13" fill="#fff"/><path d="M0 -21 V-8 M0 8 V21 M-21 0 H-8 M8 0 H21" fill="none"/><path d="M0 -6 C3 -2 5 0 5 3 A5 5 0 0 1 -5 3 C-5 0 -3 -2 0 -6Z" fill="#4fb8ff"/>',
   splash:'<path d="M-17 12 Q-15 0 -9 -2 Q-8 -14 -3 -6 Q0 -19 3 -6 Q8 -14 9 -2 Q15 0 17 12 Z" fill="#4fb8ff"/><circle cx="-14" cy="-12" r="2.6" fill="#4fb8ff"/><circle cx="14" cy="-13" r="2.2" fill="#4fb8ff"/><circle cx="0" cy="-19" r="2" fill="#4fb8ff"/>',
   gauge:'<path d="M-17 8 A17 17 0 0 1 17 8 Z" fill="#fff"/><path d="M-11 2 L-13 -1 M0 -9 V-12 M11 2 L13 -1" fill="none"/><path d="M0 7 L10 -7" fill="none" stroke="#e0402a"/><circle cy="7" r="3" fill="#e0402a"/>',
-  triple:'<g transform="translate(-11 3) scale(.62)"><path d="M0 -15 C7 -6 10 0 10 5 A10 10 0 0 1 -10 5 C-10 0 -7 -6 0 -15Z" fill="#4fb8ff"/></g><g transform="translate(11 3) scale(.62)"><path d="M0 -15 C7 -6 10 0 10 5 A10 10 0 0 1 -10 5 C-10 0 -7 -6 0 -15Z" fill="#4fb8ff"/></g><g transform="translate(0 -4) scale(.75)"><path d="M0 -15 C7 -6 10 0 10 5 A10 10 0 0 1 -10 5 C-10 0 -7 -6 0 -15Z" fill="#4fb8ff"/></g>'};
+  triple:'<path d="M0 -17 C9 -6 14 1 14 6 A14 12 0 0 1 -14 6 C-14 1 -9 -6 0 -17Z" fill="#4fb8ff"/><path d="M-7 6 A7 6 0 0 0 0 12" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"/>'};
 var SK_ICON_URI={};
 /* the build menu tab a branch's builds are in */
 function skTab(T){const c=BCATS.find(b=>b[0]===T.id);return c?c[1]:T.name;}

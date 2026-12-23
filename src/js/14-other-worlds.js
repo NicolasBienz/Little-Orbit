@@ -69,7 +69,7 @@ function createNewHome(o){const size=Math.round(o.size),s=o.state||makeNewHome(o
   
   /* it hangs in the sky away from the others, further out the bigger it is so it never fills the view */
   const dir=new V3(-.55,-.35,-.76).normalize(),pos=dir.multiplyScalar(170+size*2.4);
-  try{STORE.set(HKEY,s);}catch(e){}pushNewHome(s);profile.newHome={name:o.name,size,water:o.water,pos:pos.toArray()};saveProfile();registerNewHome();
+  bakHome();try{STORE.set(HKEY,s);}catch(e){}pushNewHome(s);profile.newHome={name:o.name,size,water:o.water,pos:pos.toArray()};saveProfile();registerNewHome();
   if(!state.visit)save();return s;}
 const here=()=>state.visit?(state.visit===1?'pip':state.visit):'home';
 const worldName=id=>id==='home'?'Provisional Home':WORLDS[id].name;

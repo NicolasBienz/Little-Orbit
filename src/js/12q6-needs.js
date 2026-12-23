@@ -70,8 +70,8 @@ function needTick(dt){needHud(dt);needFlies(dt);needZ(dt);if(!state||!profile)re
   if(needBusy())return;
   const S=fp.sit;
   for(const[k]of NEED_DEF)if(!(S&&(k==='cozy'||(k==='rest'&&S.bed)||(k==='wash'&&S.bath))))needAdd(k,-100/NEED_LAST[k]*dt);
-  if(S){if(S.bed){if(!fp.hs){needAdd('rest',9*dt);needAdd('cozy',7*dt);if(n.rest>=99.9&&n.cozy>=99.9&&NEED.use&&NEED.use.t>1.5){needGetUp();toast('☀️ Rested and ready',true);return;}}}
-    else if(S.bath){needAdd('wash',13*dt);needAdd('cozy',4*dt);}else needAdd('cozy',4.5*dt);}
+  if(S){if(S.bed){if(!fp.hs){needAdd('rest',9*dt);needAdd('cozy',bedComfort(state.items[S.key])*.63*dt);if(n.rest>=99.9&&NEED.use&&NEED.use.t>1.5){needGetUp();toast('☀️ Rested and ready',true);return;}}}
+    else if(S.bath){needAdd('wash',13*dt);needAdd('cozy',4*dt);}else needAdd('cozy',SIT_COMFORT/60*dt);/* a sofa or chair: 10 a real minute (the user's rule) */}
   if(fp.swim)needAdd('wash',5*dt);
   if(NEED.use){NEED.use.t+=dt;if(NEED.use.k==='sink'&&NEED.use.t>1)NEED.use=null;else if(!S&&NEED.use&&NEED.use.k!=='sink')NEED.use=null;}
   /* uncomfortable: a trip every one to two minutes, on foot and moving */
