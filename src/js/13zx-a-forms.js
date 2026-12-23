@@ -56,7 +56,9 @@ const tub=(K,g,C,sec,m,o={})=>{const cu=new THREE.CatmullRomCurve3(C.map(([x,z,y
 /* smooth 2D line through points, n steps */const bez=(P,n=24,c=false)=>new THREE.CatmullRomCurve3(P.map(p=>V(p[0],p[1],0)),c,'centripetal').getSpacedPoints(n).slice(0,c?-1:undefined).map(p=>[p.x,p.y]);
 /* nail heads along points */const nails=(K,g,P,m,o={})=>{const C=new THREE.CatmullRomCurve3(P.map(v3),!!o.c,'centripetal'),n=Math.round(C.getLength()/(o.l||.017)),ge=new THREE.SphereGeometry(o.r||.0058,6,2,0,PI*2,0,PI/2);ge.scale(1,.6,1);const d=v3(o.d||[0,0,1]).clone().normalize();for(let i=0;i<=(o.c?n-1:n);i++){const q=K.put(g,ge,m,0,0,0,{gr:'r'});q.position.copy(C.getPointAt(i/n));q.quaternion.setFromUnitVectors(V(0,1,0),o.nd?v3(o.nd(i/n)).normalize():d);}};
 const four=f=>{for(const x of[-1,1])for(const z of[-1,1])f(x,z);},two=f=>{f(-1);f(1);};
-Object.assign(FRM,{V,ss,cl1,loft,lath,sect,slab,slabG,pad,padG,tub,bez,nails,four,two});}
+Object.assign(FRM,{V,ss,cl1,loft,lath,sect,slab,slabG,pad,padG,tub,bez,nails,four,two});
+/* colours from before there were styles (WOODS, FABRIC in 02): what they are now */const was=(k,M)=>rec=>rec.color==null?null:{[k]:M[rec.color]||Object.values(M)[0]};
+FRM.oldWood=was('a',{0x8a5a32:'teak',0x5a3a22:'walnut',0xc89a62:'honey',0x6b8f8a:'dusty',0xa83a2a:'mahog'});FRM.oldCloth=was('c',{0x9b3b3b:'lred',0x3b5f9b:'lblu',0x3b8b4b:'lgrn',0xd9b54a:'lmus',0x6b3b8b:'vpur',0xe8e0cc:'lnat'});}
 
 /* ================= small coloured things in one draw =================
    FRM.dab(0xrrggbb, rough): a plain colour for things that stand on furniture (fruit, flowers, cards). All of them are one material with a palette: any number of colours is one draw. rough 0 shiny .. 1 matt */

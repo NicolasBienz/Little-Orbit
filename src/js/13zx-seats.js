@@ -5,7 +5,7 @@ const FABS='LIN,VEL,BOU,PAT',CU={none:'Bare',pad:'Tied cushion'};
 /* a flat seat cushion tied to the back posts with bows. O its outline */
 const tied=(K,O,y,bx,bz,m,o={})=>{pad(K,K.F,O,.036,m,0,y,0,{puff:.014,sag:.016,pipe:m,pr:.0042,n:6});two(s=>{const p=[s*bx,y+.016,bz];for(const[a,b,c]of[[.030,.012,.034],[-.012,.004,.040]])K.rod(K.F,[p,[p[0]+s*a*.6,p[1]+b,p[2]-.004],[p[0]+s*a,p[1]-.004,p[2]+.012],[p[0]+s*a*.4,p[1]-.012,p[2]+.012],p],.0042,m,{s:6,n:12});for(const a of[-1,1])K.rod(K.F,[p,[p[0]+a*.010,p[1]-.035,p[2]+.006],[p[0]+a*.018,p[1]-.080,p[2]+.004]],u=>.0040*(1-.2*u),m,{s:6,n:8});K.put(K.F,ball(.0085,8,6),m,...p);});};
 const pegs=(K,L,m)=>{for(const[x,y,z,rx,ry]of L)K.put(K.fine,CYL(.0058,.003,10),m||K.fin('walnut'),x,y,z,{rx:rx||0,rz:ry||0});};
-styled('chair',{sz:null,
+styled('chair',{sz:null,old:FRM.oldWood,
   fins:[['a','Wood','W,P','honey']],
   styles:[
   {id:'farm',name:'Farmhouse',seat:{h:.462,z:-.005,fr:.20},fins:[['a','Wood','W,P','honey'],['t','Seat',CU,'none'],['c','Cushion','LIN,GIN,PLA,STR,FLO','gired']],build(K,L){const F=K.F,a=K.a;
@@ -56,7 +56,7 @@ styled('chair',{sz:null,
     four((x,z)=>K.leg(F,'bun',.088,K.b,x*.265,z*.262-(z<0?-.0:0),{t:.062}));if(L.t==='pil')K.pillow(F,.34,.32,.13,K.c,.02,.56,-.155,{rx:-.28,rz:.06});}},
   {id:'wing',name:'Wing chair',seat:{h:.435,z:.030,fr:.29,arm:[.292,.715,.10]},fins:[['a','Cover','LIN,VEL,PLA,FLO,TWE,BOU,LEA','vgrn'],['b','Legs','W','mahog'],['h','Buttons and nails','MET','brass']],build(K,L){const F=K.F,a=K.a;
     /* a buttoned back with wings to keep the draught out, scrolled arms, bowed front legs */
-    const W=[[-.318,.070],[-.322,-.060],[-.296,-.190],[-.215,-.258],[-.090,-.276],[0,-.278],[.090,-.276],[.215,-.258],[.296,-.190],[.322,-.060],[.318,.070]],C=bez(W,60);
+    const W=[[-.313,.070],[-.317,-.060],[-.296,-.190],[-.215,-.258],[-.090,-.276],[0,-.278],[.090,-.276],[.215,-.258],[.296,-.190],[.317,-.060],[.313,.070]],C=bez(W,60);
     tub(K,F,C,u=>{const q=Math.abs(u-.5)*2,wg=ss(.50,.68,q),top=1.075+.030*Math.cos(q*3.4)-.115*ss(.70,1,q)*ss(.70,1,q),bot=.300+.320*ss(.52,.60,q),w=.105-.047*wg;return sect(w,top-bot,.026,0,(top+bot)/2,3,[1,14],.012*(1-wg)).map(([x,y])=>{const k=(y-.40)/.7;/* leaning back, the wings curling out at the top */return[x+.075*Math.max(0,k)*(1-wg)+.012*wg*k,y];});},a,{n:52,er:.018,tuft:{k:'dia',du:.112,dv:.082,v0:.19,v1:.60,d:.017,s0:.27},btn:a,br:.0095});
     two(s=>{/* arms: a post that ends in a scroll */const A=[[s*.292,-.20],[s*.296,.0],[s*.292,.255]];const cr=x=>x;tub(K,F,s<0?A.slice().reverse():A,u=>{const P=bez([[.052,.26],[.030,.30],[.030,.50],[.052,.545],[.056,.592],[.026,.628],[-.020,.626],[-.046,.594],[-.042,.545],[-.036,.48],[-.036,.30],[-.030,.26],[.0,.245]],40,true);return s<0?P.map(([x,y])=>[-x*-1,y]):P;},a,{n:12,er:.012});
       const sc=curl(0,0,PI,.17,u=>17+42*u,()=>0,30).map(p=>V(s*(p.x)*.9,p.y*.9,0));K.rod(K.grp(F,s*.293,.622,.272),sc,.0055,a,{s:7,n:36});nails(K,K.fine,[[s*.262,.27,.2695],[s*.260,.40,.2695],[s*.258,.52,.2695]],K.h,{l:.018});nails(K,K.fine,[[s*.324,.27,.2695],[s*.328,.40,.2695],[s*.332,.52,.2695]],K.h,{l:.018});});

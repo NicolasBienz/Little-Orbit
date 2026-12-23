@@ -29,7 +29,7 @@ const valance=(K,g,A,B,h,m,o={})=>{const L=Math.hypot(B[0]-A[0],B[1]-A[1]),n=o.n
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(p,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G.setIndex(I);G.computeVertexNormals();G.userData.uvok=1;return K.put(g,G,m,0,0,0,{gr:'r'});};
 const FR=['a','Wood','W,P','cherry'],ME=['h','Metal','MET','brass'],BL=['c','Blanket','LIN,KNI,VEL,PLA,FLO,STR,COR,BOU,GIN','lred'],PW=['d','Sheets and pillows','LIN,STR,FLO,GIN','lnat'],QU=['q','Blanket',{plain:'Smooth',quilt:'Quilted',puff:'Duvet'},'plain'],
   ON=['t','On the bed',{none:'Nothing',throw:'Throw',cush:'Cushions',both:'Both'},'none'],TH=['e','Throw and cushions','KNI,LIN,VEL,PLA,BOU','kncre'],BE=[QU,BL,PW,ON,TH],UPH='LIN,VEL,BOU,LEA,COR,TWE',CUR=['k','Curtains','LIN,VEL,FLO,STR,GIN','lnat'];
-styled('bed',{near:12,after,oldRow:'c',key:rec=>{const D=bedDim(rec);return D.w+'x'+D.l;},
+styled('bed',{near:12,after,old:FRM.oldCloth,key:rec=>{const D=bedDim(rec);return D.w+'x'+D.l;},
   styles:[
   {id:'farm',name:'Farmhouse',fins:[FR,...BE],build(K,L,rec){const D=dim(rec),F=K.F,a=K.a;bedding(K,L,D);rails(K,D,a);const w=D.W-.018;
     /* turned knobs on square posts, spindles between bowed rails */const post=(x,z,h)=>{K.box(F,.066,h,.066,a,x,h/2+.0,z,{b:.010});K.box(F,.080,.014,.080,a,x,h+.006,z,{b:.004});K.turn(F,[[0,0],[.022,0],[.018,.008],[.016,.016],[.030,.026],[.041,.044],[.043,.062],[.036,.083],[.020,.096],[0,.100]],a,x,h+.012,z,{n:18});K.box(F,.074,.030,.074,a,x,.015,z,{b:.006});};

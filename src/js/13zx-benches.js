@@ -2,7 +2,7 @@
    In styles (12w8b): 1.5 m wide, two places to sit, the seat about .45 high, the front +z. Forms from 13zx-a-forms (FRM). */
 {const PI=Math.PI,TAU=PI*2,{ell,rr,pol,swp,ball,dome,curl}=SHP,{V,ss,cl1,lath,slab,pad,sect,tub,bez,nails,four,two,loft}=FRM,CYL=DK.CYL,W=['a','Wood','W,P','oak'],XS=[-.36,.36],CU=['t','Cushion',{none:'Bare',pad:'Cushion'},'none'],CC=['c','Its cover','LIN,STR,GIN,FLO,PLA','stblu'];
 const cushion=(K,L,w,d,y,z)=>{if(L.t==='pad')pad(K,K.F,rr(w,d,.045,4),.045,K.c,0,y,z,{puff:.012,sag:.006,pipe:K.c,pr:.0045,n:5});};
-styled('bench',{near:12,seat:{h:.46,z:-.01,xs:XS,fr:.21},fins:[W,CU,CC],clear:null,
+styled('bench',{old:FRM.oldWood,near:12,seat:{h:.46,z:-.01,xs:XS,fr:.21},fins:[W,CU,CC],clear:null,
   styles:[
   {id:'plank',name:'Farmhouse',build(K,L){const F=K.F,a=K.a;
     /* ends sawn out of a board, a through-wedged stretcher, a back of one wide plank on two leaning posts */two(s=>{const O=[[-.205,0],[-.120,0],[-.085,.075],[-.030,.115],[.030,.115],[.085,.075],[.120,0],[.205,0],[.196,.20],[.190,.425],[-.190,.425],[-.196,.20]];K.put(F,K.plate(O,.034,[],.004),a,s*.62,0,0,{ry:PI/2});lath(K,F,[[s*.62,.16,-.205],[s*.62,.44,-.212],[s*.62,.93,-.262]],.060,.030,a,{r:.007,n:10});K.box(F,.030,.036,.052,a,s*.655,.245,0,{rx:0,b:.004});K.put(F,K.dBox(.012,.085,.026,.002),K.fin('walnut'),s*.654,.245,0);for(const y of[.32,.40])K.bolt(K.fine,K.fin('iron'),s*.62,y,-.230,{d:'-z',r:.006});});
