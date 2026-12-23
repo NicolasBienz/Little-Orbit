@@ -1,0 +1,5 @@
+(()=>{window.MGO=(fresh=1)=>{if(fresh)localStorage.removeItem(MKEY);if(fp)exitFP();closeMenu();const st=miningState();st.visit='mining';const d=new V3(...st.landing);st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};enterWorld(st,active);profile.loc='mining';refreshMini();const pit=new V3(...st.mine.pit.c),sp=d.clone().lerp(pit,.12).normalize();enterFP(sp,pit);fp.up=sp.clone();fp.tp=false;document.body.classList.remove('flying');return here()+' '+R;};
+/* free camera: eye and target from map coordinates round the pit [x,y,height above the plain] */
+window.MP=(x,y,h)=>{const M=state.mine,Q=new V3(...M.pit.c),e1=new V3(...M.pit.e1),e2=new V3(...M.pit.e2),a=Math.hypot(x,y)/R,t=e1.multiplyScalar(x).addScaledVector(e2,y);if(t.lengthSq()>1e-9)t.normalize();return Q.multiplyScalar(Math.cos(a)).addScaledVector(t,Math.sin(a)).normalize().multiplyScalar(R+h);};
+window.MFLY=(x,y,h,tx,ty,th)=>{/* put the player there (first person) */const p=MP(x,y,0).normalize();fp.p.copy(p);fp.up=p.clone();fp.y=h;fp.vy=0;fp.lp=null;LOOKAT(MP(tx,ty,th));};
+return 'ok'})()

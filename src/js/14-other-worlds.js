@@ -100,14 +100,17 @@ function miniLots(st,built){const th=st.theme||'earth',top=[],side=[],Rm=R+.07;f
       if(!flat)for(let j=0;j<P.count;j++){const x=P.getX(j),y=P.getY(j),z=P.getZ(j),r=Math.hypot(x,y,z);if(r<Rm&&(i===0||r>R-.05))P.setXYZ(j,x*Rm/r,y*Rm/r,z*Rm/r);}
       if(!q.attributes.normal)q.computeVertexNormals();if(!q.attributes.uv)q.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.count*2),2));(i===0?top:side).push(q);});}
   const g=new THREE.Group();for(const[L,m]of[[top,FOUND[th]||FOUND.earth],[side,FSIDE[th]||FSIDE.earth]])if(L.length){const G=mergeGeometries(L);if(G)g.add(new THREE.Mesh(G,m));}return g;}
-function buildMini(st,cull=true,face=MINI_UP){const g=new THREE.Group(),sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};const Rf=(st.size||20)/2,anims=[];
-  try{R=Rf;state=st;cutaway=false;showAll=true;LF.clear();for(const[id,rec]of Object.entries(st.lots||{}))LF.set(id,prepLot(rec));
-    const built=new Set();for(const G of[st.floors,st.walls])for(const r of Object.values(G||{}))if(r.lot&&LF.has(r.lot)&&built.size<24)built.add(r.lot);
+/* the ground and the water of a world's copy, on a ball of shape geo (inside miniCtx or buildMini: LF and R are that world's) */
+function miniGround(g,st,Rf,built,geo){
     /* the same ground and water shading as the real planet, with this world's lakes and lots: what you see from afar is what you land on */
     const U2=THREE.UniformsUtils.clone(WU);for(const k in WU){const v=WU[k].value;if(v&&v.isTexture)U2[k].value=v;else if(Array.isArray(v))U2[k].value=v.map(x=>x&&x.clone?x.clone():x);}U2.uShOn={value:0};U2.uLmN={value:0};U2.uShMap={value:null};U2.uDry={value:st.sparta?1:0};U2.uMine={value:st.mine?1:0};if(st.mine)mineUpload(st,U2,Rf);else{U2.uHN.value=0;U2.uTN.value=0;}
     const realU=planetMat.uniforms,fsE=[...fillShapes];fillShapes.clear();planetMat.uniforms=U2;LOT_PICK=[...built].map(id=>LF.get(id));try{uploadWater();uploadLots();}finally{LOT_PICK=null;planetMat.uniforms=realU;for(const[k,v]of fsE)fillShapes.set(k,v);}
-    U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;U2.uDesert.value=st.theme==='desert'?1:0;const pm=planetMat.clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;const geo=planetGeo(Rf);
-    g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;
+    U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;U2.uDesert.value=st.theme==='desert'?1:0;const pm=planetMat.clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;
+    g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;}
+function buildMini(st,cull=true,face=MINI_UP){const g=new THREE.Group(),sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};const Rf=(st.size||20)/2,anims=[];
+  try{R=Rf;state=st;cutaway=false;showAll=true;LF.clear();for(const[id,rec]of Object.entries(st.lots||{}))LF.set(id,prepLot(rec));
+    const built=new Set();for(const G of[st.floors,st.walls])for(const r of Object.values(G||{}))if(r.lot&&LF.has(r.lot)&&built.size<24)built.add(r.lot);
+    miniGround(g,st,Rf,built,planetGeo(Rf));
     if(LF.size)try{g.add(miniLots(st,built));}catch(e){console.warn('lots',e);}
     if(st.sky)try{g.add(skyGroup(st.sky,Rf,false,true,st.items));}catch(e){console.warn('sky',e);}/* the city planet's skyline, plain from afar (all round: it's cheap, and the planet turns) */
     if(st.maze)try{g.add(mzMini(st,Rf));}catch(e){console.warn('maze walls',e);}   /* the maze's walls, all round */
@@ -348,7 +351,7 @@ function arrive(){const F=flight;domeEnd(F);flight=null;flightHold(false);tripAd
 /* ---------- the rocket screen brought up big: worlds to fly to, and (while you have no home of your own) the planet scanner.
    "Filtering planets" really makes one: the water share and size you pick, then the normal launch flies you there. ---------- */
 $('bigCust')&&($('bigCust').onclick=()=>rkcOpen());
-function openBigScreen(){try{document.exitPointerLock();}catch(e){}HP.stale=true;$('bigScr').hidden=false;bigFriends=false;$('friendsSec').hidden=true;$('worldsSec').hidden=false;$('bigFr').textContent='👥 Friends';renderBigScreen();}
+function openBigScreen(){try{document.exitPointerLock();}catch(e){}HP.stale=true;for(const id of['home','store','pip',here()])GLB.stale.add(id);$('bigScr').hidden=false;bigFriends=false;$('friendsSec').hidden=true;$('worldsSec').hidden=false;$('bigFr').textContent='👥 Friends';renderBigScreen();}
 /* ---- the globe on your planet's card: a full little copy of the world (like the ones in the sky, but whole), turning slowly.
    Its own small renderer; built when the screen opens, and stopped while the screen is closed ---- */
 const HP={r:null,cv:null,sc:null,cam:null,piv:null,g:null,id:null,stale:true,raf:0,last:0,sun:new V3(.55,.5,.67).normalize()};
@@ -367,6 +370,7 @@ function homePreview(id){const host=$('homePrev');if(!host)return;
   if(!HP.raf){HP.last=performance.now();HP.raf=requestAnimationFrame(homeSpin);}}
 const _hq=new THREE.Quaternion();
 function homeSpin(now){if($('bigScr').hidden||!HP.cv||!HP.cv.isConnected){HP.raf=0;return;}const dt=Math.min(.05,(now-HP.last)/1000);HP.last=now;
+  try{glbFrame(now/1000,dt);}catch(e){if(!GLB.err){GLB.err=1;console.warn('globes',e);}}
   if(HP.g){HP.g.rotation.y+=dt*.32;const U=HP.g.userData.U;if(U){HP.g.updateMatrixWorld(true);HP.g.getWorldQuaternion(_hq).invert();U.uLight.value.copy(HP.sun).applyQuaternion(_hq);U.uTime.value=now/1000;}
     for(const o of HP.g.userData.anims||[])try{o.userData.anim(dt);}catch(e){}}
   HP.r.render(HP.sc,HP.cam);HP.raf=requestAnimationFrame(homeSpin);}
@@ -399,7 +403,7 @@ const storyLeft=()=>Math.max(0,(profile.level||0)+(skillHas('e5')?1:0)-storyPick
 const storyOpen=id=>storyGot().includes(id);
 const dotCSS=(c1,c2)=>`background:radial-gradient(circle at 35% 30%,${c1},${c2})`;
 /* every world as a card, two to a row: your homes, your friend's planet, then the story worlds (unlocked or not) */
-function worldCard(id,{name,c,blurb,status,cls='',extra='',pre=''}){return`<div class="sw ${cls}" data-w="${id}">${pre||`<i style="${dotCSS(c[0],c[1])}"></i>`}<div class="t"><b>${esc(name)}</b>${blurb?`<p>${esc(blurb)}</p>`:''}${status}${extra}</div></div>`;}
+function worldCard(id,{name,c,blurb,status,cls='',extra='',pre=''}){return`<div class="sw ${cls}" data-w="${id}">${pre||glbHTML(id,c)}<div class="t"><b>${esc(name)}</b>${blurb?`<p>${esc(blurb)}</p>`:''}${status}${extra}</div></div>`;}
 function flyStatus(id){const r=worldRow(id);return{ok:r.ok,html:`<div class="st${r.ok?' fly':''}">${esc(r.note)}</div>`};}
 function renderWorldCards(){const left=storyLeft(),cards=[];
   $('storyLeft').textContent=left?`${left} unlock${left>1?'s':''} available`:(profile.level||0)<1?'repair the rocket first':'';
@@ -470,7 +474,7 @@ $('bigWorlds').addEventListener('click',e=>{const b=e.target.closest('button');
     if(b.dataset.ren){renaming=true;renderWorldCards();return;}
     if(b.dataset.rencancel){renaming=false;renderWorldCards();return;}
     if(b.dataset.rensave){renameHome($('renIn')?.value);return;}
-    if(b.dataset.yes&&storyLeft()>0&&!storyOpen(b.dataset.yes)){const W=STORY_WORLDS.find(w=>w.id===b.dataset.yes);profile.story=[...storyPicked(),W.id];storyAsk=null;saveProfile();
+    if(b.dataset.yes&&storyLeft()>0&&!storyOpen(b.dataset.yes)){const W=STORY_WORLDS.find(w=>w.id===b.dataset.yes);profile.story=[...storyPicked(),W.id];storyAsk=null;saveProfile();GLB.open[W.id]=performance.now()/1000;
       try{[523,659,784,1046].forEach((f,i)=>tone(f,f,.14,'square',.05,i*.09));}catch(err){}
       toast(W.live?`${W.name} unlocked · fly there from the rocket screen`:`${W.name} unlocked · you'll be able to fly there in a future update`,true);renderBigScreen();try{renderCock();}catch(err){}}
     return;}

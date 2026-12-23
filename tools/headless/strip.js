@@ -1,0 +1,12 @@
+(()=>{const S2=new THREE.Scene();S2.background=new THREE.Color('#b9c4cc');S2.add(new THREE.HemisphereLight(0xffffff,0x889988,2.2));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(2,4,4);S2.add(dl);
+const gr=new THREE.Mesh(new THREE.CircleGeometry(3,40),new THREE.MeshStandardMaterial({color:0x8fa08a}));gr.rotation.x=-Math.PI/2;S2.add(gr);
+const AV={};window.AVT=k=>{if(!AV[k]){const o=TOON.cfg.lskin;TOON.cfg.lskin=k;AV[k]=newToon();TOON.cfg.lskin=o;AV[k].root.traverse(o=>{o.layers.mask=1;});}return AV[k];};
+/* rows: list of {st, ang (0 front, 90 his left side...), warm, n, dt} */
+window.STRIP=(rows,o={})=>{const{cols=8,w=190,h=250,skin='#c08a5a',dist=3.4,fov=30}=o,cv=document.createElement('canvas');cv.width=w*cols;cv.height=h*rows.length;const x=cv.getContext('2d'),pc=new THREE.PerspectiveCamera(fov,w/h,.05,50),rr=window.__rr||renderer.render,sz=renderer.getSize(new THREE.Vector2()),pr=renderer.getPixelRatio(),tm=renderer.toneMappingExposure,ac=renderer.autoClear;
+rows.forEach((r,j)=>{const T=AVT(r.skin||skin);S2.children.filter(c=>c.userData.av).forEach(c=>S2.remove(c));T.root.userData.av=1;T.root.position.set(0,0,0);T.root.rotation.set(0,0,0);S2.add(T.root);const st=()=>typeof r.st==='function'?r.st(T):{...r.st};
+if(!r.keep){for(let i=0;i<(r.warm??90);i++)toonAnim(T,1/60,st());}
+if(r.per){/* sample one cycle: step phase to exact fractions */}
+for(let i=0;i<cols;i++){if(r.pre)r.pre(T,i);const dt=r.dt||.05;for(let q=0;q<4;q++)toonAnim(T,dt/4,r.sti?r.sti(i+q/4):st());const a=(r.ang||0)*Math.PI/180,el=(r.el||6)*Math.PI/180,at=new THREE.Vector3(0,r.y||.72,0);pc.position.set(Math.sin(a)*Math.cos(el),Math.sin(el),Math.cos(a)*Math.cos(el)).multiplyScalar(r.dist||dist).add(at);pc.lookAt(at);pc.updateMatrixWorld();
+renderer.setRenderTarget(null);renderer.setPixelRatio(1);renderer.setSize(w,h,false);renderer.toneMappingExposure=.8;renderer.autoClear=true;S2.updateMatrixWorld(true);const su=renderer.shadowMap.enabled;renderer.shadowMap.enabled=false;rr.call(renderer,S2,pc);renderer.shadowMap.enabled=su;x.drawImage(renderer.domElement,i*w,j*h);if(!i){x.fillStyle='#000';x.font='bold 14px sans-serif';x.fillText(r.name||'',5,16+j*h);}}});
+renderer.setPixelRatio(pr);renderer.setSize(sz.x,sz.y,false);renderer.toneMappingExposure=tm;renderer.autoClear=ac;return cv.toDataURL('image/jpeg',.9);};
+window.SW={walk:{speed:2.4},run:{speed:4.8,run:1},crawl:{swim:1,speed:2},breast:{swim:1,under:1,speed:2},tread:{swim:1,speed:0},idle:{speed:0}};return 'ok'})()

@@ -1,0 +1,3 @@
+(async()=>{window.FILM=(shots,step,cols,w,h)=>{const cv=document.createElement('canvas');const rows=Math.ceil(shots/cols);cv.width=cols*w;cv.height=rows*h;const x=cv.getContext('2d');renderer.render=()=>{};
+ for(let i=0;i<shots;i++){const n=Math.round(step/.05);renderer.render=()=>{};if(n>1)STEP(n-1,.05);renderer.render=__rr;STEP(1,.05);x.drawImage(renderer.domElement,(i%cols)*w,Math.floor(i/cols)*h,w,h);if(flight){x.fillStyle='#fff';x.fillText('T'+(flight.dome&&flight.dome.T.toFixed(2)),(i%cols)*w+6,Math.floor(i/cols)*h+12);}}return cv.toDataURL('image/jpeg',.85);};
+ enterRocketNow();STEP(40,.05);RI.seat='pilot';rkInside.yaw=0;rkInside.pitch=-.1;STEP(3,.05);return [!!rkInside,RI.on,typeof launchTo].join()})()

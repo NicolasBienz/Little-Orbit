@@ -1,0 +1,5 @@
+(()=>{window.ANG=(times,out)=>{const V=THREE.Vector3,cams=[[2.0,1.6,.35],[.9,-2.6,.3],[-2.4,.4,.5],[.35,2.4,.9]],w=480,h=360,cv=document.createElement('canvas');cv.width=cams.length*w;cv.height=times.length*h;const x=cv.getContext('2d');
+ times.forEach((t,r)=>{renderer.render=()=>{};for(let i=0;i<400&&fp.dive&&fp.dive.t<t;i++)STEP(1,.02);const D=fp.dive;if(!D)return;
+  cams.forEach(([n,s,u],c)=>{const p0=camera.position.clone(),q0=camera.quaternion.clone();camera.position.copy(D.W).addScaledVector(D.N,n).addScaledVector(D.side,s).addScaledVector(D.U,u);camera.up.copy(D.U);camera.lookAt(D.W.clone().addScaledVector(D.N,.15));camera.updateMatrixWorld(true);renderer.setRenderTarget(null);__rr.call(renderer,scene,camera);x.drawImage(renderer.domElement,c*w,r*h,w,h);camera.position.copy(p0);camera.quaternion.copy(q0);});
+  x.fillStyle='#000';x.font='16px sans-serif';x.fillText('t'+D.t.toFixed(2)+(D.out?' out':' in'),6,r*h+18);});
+ renderer.render=()=>{};return cv.toDataURL('image/jpeg',.88);};return 'ok'})()

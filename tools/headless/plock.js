@@ -1,0 +1,1 @@
+(()=>{let el=canvas;Object.defineProperty(document,'pointerLockElement',{configurable:true,get:()=>el});const ch=()=>document.dispatchEvent(new Event('pointerlockchange'));canvas.requestPointerLock=()=>{if(el!==canvas){el=canvas;setTimeout(ch,5);}return Promise.resolve();};document.exitPointerLock=()=>{if(el){el=null;setTimeout(ch,5);}};return 'lock'})()
