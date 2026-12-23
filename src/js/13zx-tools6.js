@@ -93,7 +93,8 @@ row.addEventListener('click',e=>{const b=e.target.closest('[data-look]'),t=IVP.k
 const tkSig=()=>IVP.k&&LOOKS.includes(IVP.k)?tkLook(IVP.k)+TGL.T[IVP.k].filter(tkOpen).length:'';
 
 /* ---- the Diary, the profile page (others see your look: `tl`) ---- */
-window.tkDiary=t=>TOOLS.includes(t)?tkModel(t,tkLook(t),1.7):null;
+/* how each lies for its picture in the Diary */const DV={hoverboard:{yaw:.7,pitch:.55},drill:{yaw:.5,pitch:.1},suit:{yaw:.45,pitch:.06},vit:{yaw:.5,roll:-.28,pitch:.12}};
+window.tkDiary=t=>{const v=(g,d)=>{if(g)g.userData.dv=d;return g;};return TOOLS.includes(t)?tkModel(t,tkLook(t),1.7):t==='hoverboard'?v(tkModel(t,tkLook(t)),DV.hoverboard):ARMORS[t]?v(armorModel(t),DV.suit):USE[t]?v(tkVit(t),DV.vit):t==='drill'?v(lhMake('drill'),DV.drill):null;};
 {const p0=profPublic;profPublic=function(){const d=p0();if(d.tool&&LOOKS.includes(d.tool))d.tl=tkLook(d.tool);return d;};
  const c0=profClean;profClean=function(d,id){const P=c0(d,id);if(P&&P.tool&&tkValid(P.tool,d.tl))P.tl=d.tl;return P;};
  const s0=pfrSet;pfrSet=function(P){s0(P);if(PFR.toon)PFR.toon.toolLook=P.tool?{[P.tool]:P.tl}:{};};}
