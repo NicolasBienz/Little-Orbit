@@ -12,7 +12,7 @@ function diaryPlanets(){const nh=profile.newHome;return[
   {id:'pip',name:FRIEND.planet,desc:()=>`${FRIEND.name}'s farm. Crops grow on the real clock while ${FRIEND.name} walks his rounds. Watch through a telescope, or fly there in your rocket.`,hint:'A friend lives out there. Fly over in your rocket.'},
   ...STORY_WORLDS.map(w=>({id:w.id,name:w.name,desc:()=>w.blurb+(w.live?'':' Nobody has landed there yet.'),hint:'Unlock it from the rocket.'}))];}
 function diaryCreatures(){return[
-  {id:'monkey',name:'Cool Ass Monkey',model:'monkey',desc:'CAM for short. Wanders the planet as if he owns it, a third of your height and twice as cool. Doesn\'t follow orders.',hint:'Something small and cool wanders around at home.'},
+  {id:'monkey',name:'Cool Ass Monkey',model:'monkey',desc:'CAM for short. Wanders the planet as if he owns it, a third of your height and twice as cool. Doesn\'t follow orders.',hint:'Something small and cool wanders around on New Home.'},
   {id:'alien',name:'Green alien helper',model:'alien',desc:'A little green alien who floats about whistling a tune and nodding along to it. Bring him a hammer and he builds things for you.',hint:'Someone at home needs rescuing.'},
   {id:'fish',name:'Winged alien fish',model:'fish',desc:'Swims in lakes and rivers and now and then leaps out to glide on little dragon wings. Comes in crimson, green, light blue and purple. A spear catches one.',hint:'Something swims in the lakes.'},
   {id:'pip',name:FRIEND.name,draw:'pip',desc:`Your farmer friend on ${FRIEND.planet}. Always out and about, tending his crops.`,hint:'A friend lives on another planet.'},

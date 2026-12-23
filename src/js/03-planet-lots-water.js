@@ -83,8 +83,10 @@ varying vec3 vNo;varying float vDk;
  vec3 lampL(vec3 w,vec3 n){vec3 c=vec3(0.);for(int i=0;i<8;i++){if(i>=uLmN)break;vec3 v=uLmP[i].xyz-w;float d=length(v),r=uLmP[i].w;if(d>=r)continue;float q=d/r;q*=q;q=1.-q*q;
    c+=uLmC[i]*(max(dot(n,v),0.)/d*q*q*pow(max(d,.1),-1.25));}return c;}
  float shTap(vec2 uv,float z){return step(z,unpackRGBAToDepth(texture2D(uShMap,uv)));}
- float planetShadow(vec3 w,vec3 n){if(uShOn<.5)return 1.;vec4 s=uShM*vec4(w+n*.03,1.);vec3 q=s.xyz/s.w;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.||q.z>1.)return 1.;float z=q.z-.0006,o=uShTx*1.5;
-  float v=(shTap(q.xy,z)*2.+shTap(q.xy+vec2(o,0.),z)+shTap(q.xy-vec2(o,0.),z)+shTap(q.xy+vec2(0.,o),z)+shTap(q.xy-vec2(0.,o),z)+shTap(q.xy+vec2(o,o)*.7,z)+shTap(q.xy-vec2(o,o)*.7,z))/8.;
+ float planetShadow(vec3 w,vec3 n){if(uShOn<.5)return 1.;vec4 s=uShM*vec4(w+n*.03,1.);vec3 q=s.xyz/s.w;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.||q.z>1.)return 1.;float z=q.z-.0006;
+  /* 4×4 texels blended with a smooth curve (cubic B-spline), so an edge is a soft even line and never shows the shadow picture's own squares */
+  vec2 st=q.xy/uShTx-.5,f=fract(st),b=(floor(st)-.5)*uShTx,g=1.-f;vec4 wx=vec4(g.x*g.x*g.x,3.*f.x*f.x*f.x-6.*f.x*f.x+4.,3.*g.x*g.x*g.x-6.*g.x*g.x+4.,f.x*f.x*f.x)/6.,wy=vec4(g.y*g.y*g.y,3.*f.y*f.y*f.y-6.*f.y*f.y+4.,3.*g.y*g.y*g.y-6.*g.y*g.y+4.,f.y*f.y*f.y)/6.;float v=0.;
+  for(int j=0;j<4;j++){float y=b.y+float(j)*uShTx;v+=wy[j]*dot(wx,vec4(shTap(vec2(b.x,y),z),shTap(vec2(b.x+uShTx,y),z),shTap(vec2(b.x+2.*uShTx,y),z),shTap(vec2(b.x+3.*uShTx,y),z)));}
   vec2 e=min(q.xy,1.-q.xy);return mix(1.,v,smoothstep(0.,.04,min(e.x,e.y)));}
  bool aboveLot(vec3 w){vec3 n=normalize(w);float rw=length(w);for(int i=0;i<24;i++){if(i>=uLotN)break;if(uLotH[i].y>.5)continue;vec3 c=uLotC[i].xyz,ex=uLotX[i].xyz;float dc=dot(n,c);if(dc<.3)continue;
    float pl=uR-uLotC[i].w;vec3 q=n*(pl/dc)-c*pl,ez=cross(ex,c);if(abs(dot(q,ex))<uLotX[i].w&&abs(dot(q,ez))<uLotH[i].x&&rw>pl/dc-.1-uLotH[i].z)return true;}return false;}

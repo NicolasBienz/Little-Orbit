@@ -19,7 +19,7 @@ function grGeo(B,fl){const P=[],A=[],I=[];/* A: height 0..1, side, blade number,
   const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aB',new THREE.Float32BufferAttribute(A,4));g.setIndex(I);return g;}
 function grMat(){const f=planetMat.fragmentShader,head=f.slice(0,f.indexOf(' void main(){'));
   return new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:Object.assign({},WU,{uEye:{value:new THREE.Vector3()},uFeet:{value:GRS.feet},uFar:{value:20},uDkG:{value:0}}),
-    vertexShader:`attribute vec4 aB,iP,iQ;uniform float uTime,uFar,uR;uniform vec3 uEye,uFeet;varying vec3 vP,vW,vTi;varying vec4 vB;
+    vertexShader:`attribute vec4 aB,iP,iQ;uniform float uTime,uFar,uR;uniform vec3 uEye,uFeet;varying vec3 vP,vW,vTi,vRt;varying vec4 vB;
 void main(){vec3 n=iP.xyz,ax=abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),e1=normalize(cross(ax,n)),e2=cross(n,e1);vec3 base=n*(uR+iP.w);float ds=distance(base,uEye),k=1.-smoothstep(uFar*.55,uFar,ds+iQ.z*uFar*.25),h=iQ.y*k,cs=cos(iQ.x),sn=sin(iQ.x);
  if(aB.z>2.5)h*=1.-smoothstep(uFar*.24,uFar*.36,ds);if(k<=.001||h<=.001){gl_Position=vec4(0.,0.,2.,0.);return;}
  vec3 p=position;p.xz*=mix(1.,1.35,smoothstep(uFar*.2,uFar*.7,ds));vec2 q=vec2(p.x*cs-p.z*sn,p.x*sn+p.z*cs)*(.75+iQ.y*1.1)*min(1.,k*1.6);
@@ -27,13 +27,13 @@ void main(){vec3 n=iP.xyz,ax=abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),e1=normal
  float t2=aB.x*aB.x,g=sin(dot(base,vec3(.31,.23,.27))+uTime*1.1)*.6+sin(dot(base,vec3(.9,.4,-.7))+uTime*2.3)*.25+sin(uTime*5.+iQ.x*9.+aB.z)*.12;vec2 w=vec2(g,g*.6)*h*.42*t2;
  /* pressed aside round your feet */vec3 df=base-uFeet;float fd=length(df);vec2 away=vec2(dot(df,e1),dot(df,e2))/max(fd,.05);float pr=smoothstep(.62,.12,fd);w+=away*pr*.26*aB.x;
  vec3 W=base+e1*(q.x+w.x)+e2*(q.y+w.y)+n*(p.y*h*(1.-.55*pr)-dot(w,w)*.7);
- vP=n*uR;vW=W;vB=aB;vTi=vec3(iQ.z,iQ.w,k);gl_Position=projectionMatrix*viewMatrix*vec4(W,1.);}`,
-    fragmentShader:head+`varying vec3 vTi;varying vec4 vB;
-void main(){vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.)*planetShadow(vW,n),lk=.45+.9*d;vec3 gr=grassTone(vP,n,0.)*lk;
+ vRt=base+n*.10+(W-base)*.25;vP=n*uR;vW=W;vB=aB;vTi=vec3(iQ.z,iQ.w,k);gl_Position=projectionMatrix*viewMatrix*vec4(W,1.);}`,
+    fragmentShader:head+`varying vec3 vTi,vRt;varying vec4 vB;
+void main(){vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.)*planetShadow(vRt,n)/* the shadow where the tuft stands: worked out for every bit of a thin blade it came out speckled */,lk=.45+.9*d;vec3 gr=grassTone(vP,n,0.)*lk;
  float t=vB.x;vec3 c=gr*mix(.62,1.42,t)*mix(vec3(1.),vec3(1.16,1.08,.72),t*(.35+.65*vTi.y));c*=.92+.16*fract(vB.z*.37+vTi.y*3.);
  /* two flat tones, like a drawn blade: one half of it a little darker */c*=1.-.14*step(0.,vB.y)*step(.5,abs(vB.y)+.5);
  if(vB.w>.5&&vB.w<1.5){float q=fract(vTi.y*7.);c=(q<.45?vec3(.92,.92,.88):q<.75?vec3(.95,.72,.12):vec3(.88,.42,.62))*lk;}else if(vB.w>1.5&&vB.w<2.5)c=vec3(.95,.66,.08)*lk;
- if(uLmN>0)c+=c/lk*lampL(vW,n)*.55;gl_FragColor=vec4(c,1.);}`});}
+ if(uLmN>0)c+=c/lk*lampL(vW,n)*.55;/* alpha .98 marks grass for the corner shading (aoMat, 00), which leaves it out */gl_FragColor=vec4(c,.98);}`,blending:THREE.NoBlending});}
 /* one chunk's tufts: [dir xyz, height over the plain, turn, size, lot, hue] each */
 function grChunk(key,f,ci,cj,N){const D=new Float32Array(GR_C*GR_C*8),v=new THREE.Vector3(),mid=new THREE.Vector3(...GR_F[f]((ci+.5)*GR_C/N*2-1,(cj+.5)*GR_C/N*2-1)).normalize(),rad=GR_C*2*R/N*1.6+1,near=[],lots=[],W=state.water;
   for(const[k,it]of Object.entries(state.items)){if(it.lot||it.type==='stick'||it.type==='pebble'||it.type==='wplant')continue;const p=new THREE.Vector3(...it.p),dd=p.distanceTo(mid)*R;const path=/^p(dirt|rock|brick)$/.test(it.type),grow=!!ITEM_BY[it.type]?.grow,r=path?1.2:BR[it.type]?2.2:grow?(it.type==='apple'?.35:1.05):it.type==='wreck'?.7:it.type==='rkpark'?12:Math.min(.6,radOf(it.type)*.5);if(dd<rad+r)near.push([p,r,path||BR[it.type]?new THREE.Vector3(...it.f):null,path?[.62,1.08]:BR[it.type]?[.8,BR[it.type][0]/2+.3]:null]);}

@@ -299,7 +299,7 @@ function sfx(k){try{const xp={chop:3,mine:3,built:8,craft:6}[k];if(xp&&typeof xp
   craft:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,f,.18,'triangle',.14,i*.08));},built:()=>{[392,494,587].forEach(f=>tone(f,f,.5,'sine',.1));tone(784,784,.35,'triangle',.08,.12);},
   alien:()=>busIn('npc',()=>{tone(1200,1900,.07,'square',.06);tone(1500,2300,.07,'square',.06,.1);}),leaf:()=>noise(.5,2500,.8,.12,'highpass'),
   splashOut:()=>noise(.35,1400,.8,.25,'bandpass')})[k]?.();}catch(e){}}
-try{if(!STORE.text(KEY+'-esc')){STORE.put(KEY+'-esc','1');const escHint=()=>{if(!$('title').hidden||intro)return setTimeout(escHint,1500);toast('Press Esc for the menu: controls and settings');};setTimeout(escHint,4000);}}catch(e){}
+try{if(!STORE.text(KEY+'-esc')){STORE.put(KEY+'-esc','1');const escHint=()=>{if(!$('title').hidden||intro||fp&&fp.dive)return setTimeout(escHint,1500);toast('Press Esc for the menu: controls and settings');};setTimeout(escHint,4000);}}catch(e){}
 /* ---------- rocket storage: what survived the crash ---------- */
 const RITEMS={appleseed:['🌱','Apple tree seeds','From Earth. Plant one to grow an apple tree (needs 1 seed and 1 stick).'],
   fabricator:['🖨️','Fabricator (broken)','It could make anything, if it worked. Sparks a little when you shake it.'],computer:['💻','Computer','The ship\'s computer. It needs a power supply to start.']};
@@ -323,7 +323,6 @@ function renderRinv(){if($('rinv').hidden)return;const keys=ST_KEYS();
     $(id).innerHTML=list.length?list.map(k=>`<div class="slot${stackCls(I[k])}" data-k="${k}" title="${esc(stName(k))}${I[k]>=1e3?' · '+fmt(I[k]):''}"><span class="ic">${stIcon(k)}</span><b>${stackTxt(I[k])}</b><span>${esc(stName(k))}</span></div>`).join(''):'<p class="rnote" style="grid-column:1/-1">Empty.</p>';}}
 $('rkInv').onclick=()=>{$('rocket').hidden=true;openRinv();};
 $('rinvX').onclick=()=>{dropHeldBack();$('rinv').hidden=true;canvas.focus();};
-$('introInv').onclick=openRinv;
 for(const id of['rinvList','rinvBag']){const g=$(id);
   g.addEventListener('click',e=>{const sl=e.target.closest('.slot');stClick(g.dataset.w,sl?.dataset.k||null,false);});
   g.addEventListener('contextmenu',e=>{e.preventDefault();const sl=e.target.closest('.slot');stClick(g.dataset.w,sl?.dataset.k||null,true);});}

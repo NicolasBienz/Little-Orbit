@@ -545,7 +545,7 @@ const ITEMS=[
  {id:'wreck',name:'Your rocket',cat:'wreck',th:'earth',price:0,make(rec){const g=new THREE.Group(),inner=new THREE.Group();if(rec&&rec.away)return g;const rk=rec&&(rec.land||rec.float)?myRocket():rocketModel('junk');inner.add(rk);g.add(inner);
    if(rec&&rec.float){rk.position.y=-.2;const ph=Math.random()*6;g.userData.anim=t=>{inner.position.y=.05*Math.sin(t*1.4+ph);inner.rotation.z=.05*Math.sin(t*.8+ph);inner.rotation.x=.04*Math.sin(t*1.1+ph);};}
    else if(rec&&rec.land){rk.position.y=.33;}
-   else{rk.position.y=-.85;inner.rotation.x=1.3;inner.position.y=-.3;const ph=Math.random()*6;g.userData.anim=t=>{inner.position.y=-.3+.06*Math.sin(t*1.3+ph);inner.rotation.z=.06*Math.sin(t*.9+ph);};}return g;}},
+   else{rk.position.y=-.85;rk.rotation.y=Math.PI;/* window up, clear of the water: he climbs out of it (13jb) */inner.rotation.x=1.3;inner.position.y=-.3;const ph=Math.random()*6;g.userData.anim=t=>{inner.position.y=-.3+.06*Math.sin(t*1.3+ph);inner.rotation.z=.06*Math.sin(t*.9+ph);};}return g;}},
  {id:'pine',name:'Tree',cat:'wild',th:'earth',price:80,plant:1,grow:90,value:3,res:'wood',crop:'wood',make(rec){const g=new THREE.Group(),top=new THREE.Group();g.add(top);
    const h=Math.abs(Math.sin((rec?.p?.[0]||0)*91.7+(rec?.p?.[2]||0)*37.3)),sc=.85+h*.3;top.rotation.y=h*40;
    useModel('tree',m=>{if(!top.children.length)top.add(m.clone(true));});const st=cy(g,.2,.35,WOOD,0,.17,0);

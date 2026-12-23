@@ -12,7 +12,7 @@ function craftCostHTML(c){return Object.entries(c.need).map(([k,v])=>{const h=pr
 function craftFill(c){if(!c)return;$('ivRHead').textContent=c.name;$('invItemTxt').textContent=c.note;const ok=have(c.need),b=$('invItemCraft');b.disabled=!ok;b.title=ok?'':'You need more materials';$('invItemCost').innerHTML=craftCostHTML(c);}
 /* show a recipe (id) in place of the map, or the map again (null) */
 function craftShow(id){const c=id&&RECIPES.find(x=>x.id===id);IVP.k=c?c.id:null;$('invMap').hidden=!!c;$('invItem').hidden=!c;$('ivBack').hidden=!c;
-  if(!c)$('ivRHead').textContent='Map';else{craftFill(c);ivpModel(c.id);}
+  $('ivRHead').hidden=!c;if(c){craftFill(c);ivpModel(c.id);}
   $('invCraft').querySelectorAll('.cIcon').forEach(b=>b.classList.toggle('on',b.dataset.c===IVP.k));}
 $('invCraft').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;sfx('pick');craftShow(IVP.k===b.dataset.c?null:b.dataset.c);});
 $('ivBack').onclick=()=>craftShow(null);

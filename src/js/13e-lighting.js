@@ -16,7 +16,7 @@
 /* how lamp light thins out with distance (the user: a bigger circle of light, just as bright at the lamp). Softer than the real
    inverse square and reaching LAMP_REACH times as far; LAMP_K keeps it as bright as before 1.4 m from the bulb */
 var LAMP_DECAY=1.25,LAMP_REACH=2.3,LAMP_K=Math.pow(1.4,LAMP_DECAY-2);
-var GFX_Q={low:{sh:0,ao:0,shaft:0,lamps:2,pr:1},medium:{sh:1024,ao:8,shaft:12,lamps:3,pr:1.5},high:{sh:2048,ao:12,shaft:20,lamps:4,pr:1.5},ultra:{sh:4096,ao:16,shaft:28,lamps:6,pr:2}};
+var GFX_Q={low:{sh:0,ao:0,shaft:0,lamps:2,pr:1},medium:{sh:2048,ao:8,shaft:12,lamps:3,pr:1.5},high:{sh:3072,ao:12,shaft:20,lamps:4,pr:1.5},ultra:{sh:4096,ao:16,shaft:28,lamps:6,pr:2}};
 var GFX={q:'high',P:null};
 var LIT={th:null,base:null,hemi:null,pool:[],env:null,envUp:new THREE.Vector3(),envT:-99,envDay:-1,pm:null,envScene:null,envMat:null,sweepT:0,lampT:0,lamps:[],
   exp:1,expT:1,lumRT:null,lumBuf:null,lumQ:null,lumN:0,dayK:1,up:new THREE.Vector3(0,1,0)};
@@ -125,7 +125,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   const B=LIT.base,elev=up.dot(sunDir)+dip,inSpace=camera.position.length()>R*3.5;/* well out in space: no air between you and things */
   const dayK=THREE.MathUtils.smoothstep(elev,-.1,.18);LIT.dayK=dayK;
   /* the sky over where you are: day colour, to space at night or from high up (was in 05) */
-  if(theme==='earth'||theme==='desert'){const cr=camera.position.length(),k=Math.max(THREE.MathUtils.smoothstep(cr,R*1.5,R*4.2),(1-dayK)*.92);scene.background.copy(theme==='desert'?DSKY:SKY).lerp(SPACE,k);starMat.opacity=k;rim.intensity=B.rim*(.6+.5*(1-dayK));}
+  if(theme==='earth'||theme==='desert'){const cr=camera.position.length(),k0=Math.max(THREE.MathUtils.smoothstep(cr,R*1.5,R*4.2),(1-dayK)*.92),k=intro&&intro.op&&intro.op.sky!=null?intro.op.sky/* the opening film (13jb) paints its own */:k0;scene.background.copy(theme==='desert'?DSKY:SKY).lerp(SPACE,k);starMat.opacity=k;rim.intensity=B.rim*(.6+.5*(1-dayK));}
   /* the sun: theme colour, warmer and weaker low in the sky (more air to go through), gone below the horizon */
   const warm=THREE.MathUtils.smoothstep(elev,-.05,.5);const tint=new THREE.Color(1,.62+.38*warm,.38+.62*warm);
   sun.color.copy(B.sunC).multiply(tint);sun.intensity=B.sun*1.15*dayK*(.55+.45*THREE.MathUtils.smoothstep(elev,-.05,.35));

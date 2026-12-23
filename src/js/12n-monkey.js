@@ -49,7 +49,7 @@ loadModel('monkey','monkey.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>
 /* where he's allowed: your own planet (the first home, or New Home), out of the water and clear of walls */
 function monkeyOk(d){try{return waterDist(d)>.35&&!(fpBlocked(d)>0);}catch(e){return waterDist(d)>.35;}}
 function monkeyUpdate(dt){const M=MONKEY,g=M.g;
-  const on=!!(M.m&&state&&(here()==='home'||here()==='nhome')&&!flight);g.visible=on;if(!on)return;
+  const on=!!(M.m&&state&&here()==='nhome'/* only on New Home (the user's rule) */&&!flight);g.visible=on;if(!on)return;
   /* a third of the player's height, measured from the player's character */
   if(TOON.av&&M.av!==TOON.av.root){M.av=TOON.av.root;const b=new THREE.Box3().setFromObject(TOON.av.root),h=b.max.y-b.min.y;if(h>.3&&h<4)M.h=h/3;}
   if(M.st!==state||!M.p){M.st=state;M.p=drySpot(state,new V3(.3,1,.25));const[e1]=basisAt(M.p);M.f=e1.clone();M.face=e1.clone();M.t=3;M.walk=true;}

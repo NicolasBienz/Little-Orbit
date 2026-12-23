@@ -71,7 +71,7 @@ function invMapFrame(){if($('inv').hidden||!document.body.classList.contains('in
   const P=fp?fp.p.clone():cam.f.clone().normalize(),fw=fp?fp.f.clone():basisAt(P)[0],sz=Math.min(R*1.05,30);mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
   mapCam.position.copy(P).multiplyScalar(R+40);mapCam.up.copy(fw);mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
   const cv=clouds.visible,av=atmo.visible,pv=pinG.visible;clouds.visible=atmo.visible=pinG.visible=false;const hid=[];for(const m of(typeof minis!=='undefined'?minis.values():[])){if(m.g.visible){m.g.visible=false;hid.push(m.g);}}
-  const x=r.left+bw,y=innerHeight-(r.top+bw)-h;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(scene,mapCam);
+  const x=r.left+bw,y=innerHeight-(r.top+bw)-h;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);/* only the planet itself: no square of sky round it */const bg=scene.background,ac=renderer.autoClear,sg=sunGlow.visible,sb=sunBall.visible;scene.background=null;renderer.autoClear=false;sunGlow.visible=sunBall.visible=false;renderer.state.buffers.depth.setMask(true);renderer.clearDepth();try{renderer.render(scene,mapCam);}finally{scene.background=bg;renderer.autoClear=ac;sunGlow.visible=sg;sunBall.visible=sb;}
   renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);clouds.visible=cv;atmo.visible=av;pinG.visible=pv;hid.forEach(g=>g.visible=true);
   const c=$('invMapPins'),W=c.width,H=c.height,ctx=c.getContext('2d');ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(W/2,H/2);ctx.fillStyle='#fff';ctx.strokeStyle='#0b1220';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(10,10);ctx.lineTo(0,5);ctx.lineTo(-10,10);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
   for(const q of pinList()){const d=new V3(...q.p).normalize();if(d.dot(P)<.2)continue;const v=d.clone().multiplyScalar(R).project(mapCam);if(Math.abs(v.x)>1||Math.abs(v.y)>1)continue;ctx.font='22px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(q.icon||'📍',(v.x+1)/2*W,(1-v.y)/2*H);}}
@@ -151,8 +151,11 @@ function startIntro(){
   const ast=new THREE.Mesh(new THREE.IcosahedronGeometry(1.6,0),new THREE.MeshStandardMaterial({color:0x6a625a,roughness:1,flatShading:true}));scene.add(ast);
   const C=P.clone().multiplyScalar(R*3.2).addScaledVector(e[0],R*1.2),S0=C.clone().addScaledVector(e[0],-R*3).addScaledVector(e[1],R*.8),A0=C.clone().addScaledVector(e[0],R*2.5).addScaledVector(e[1],-R*1.5);
   const fx=new THREE.Group();scene.add(fx);intro={t:0,P,e,g,rk,flame,ast,C,S0,A0,fx,parts:[],end:P.clone().multiplyScalar(R)};
-  document.body.classList.add('intro');$('introOut').style.display='none';$('introRegen').style.display='none';$('introInv').style.display='none';intro.first=!profile.introDone;}
+  document.body.classList.add('intro');intro.first=!profile.introDone;}
 function puff(pos,col,sz,vel,life,grav){const m=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.85,depthWrite:false}));m.position.copy(pos);m.scale.setScalar(sz);intro.fx.add(m);intro.parts.push({m,vel:vel||new V3(),life,age:0,sz,grav});}
+function introPuffs(I,dt){for(const p of I.parts){p.age+=dt;if(p.grav)p.vel.addScaledVector(p.m.position.clone().normalize(),-9.8*dt);p.m.position.addScaledVector(p.vel,dt);p.vel.multiplyScalar(p.grav?1:.96);
+    const f=p.age/p.life;if(p.op){/* the opening film's inked smoke: swells, then shrinks away */const e=Math.min(1,p.age/.12),q=p.bang?(f<.7?1+.12*Math.sin(p.age*60):(1-f)/.3):(1+f*.9)*(1-f*f*f);p.m.scale.setScalar(Math.max(.001,p.sz*e*q));if(!p.bang)p.m.material.rotation+=p.w*dt;continue;}p.m.scale.setScalar(p.sz*(p.grav?1:1+f*2.5));p.m.material.opacity=.85*(1-f);}
+  for(const p of I.parts.filter(p=>p.age>=p.life)){I.fx.remove(p.m);p.m.material.dispose();}I.parts=I.parts.filter(p=>p.age<p.life);}
 const bez=(a,b,c,t)=>a.clone().multiplyScalar((1-t)*(1-t)).addScaledVector(b,2*t*(1-t)).addScaledVector(c,t*t);
 function introUpdate(dt){
   const I=intro;I.t+=dt;const t=I.t,P=I.P,end=I.end,Y=new V3(0,1,0);let rp,look,camPos,cap;
@@ -187,25 +190,9 @@ function introUpdate(dt){
     if(Math.random()<.8)puff(rp.clone().addScaledVector(dv,-1.5),Math.random()<.5?0xffb060:0xff7a2a,.18+Math.random()*.1,dv.clone().multiplyScalar(-6-Math.random()*3),.7);
     I.flame.scale.y=.7+Math.random()*.6;cap='';const a=t*.08;
     camPos=rp.clone().addScaledVector(rad,-3.2).addScaledVector(side,Math.cos(a)*6.5).addScaledVector(dv,Math.sin(a)*3+1.2);look=rp.clone().addScaledVector(side,-1.6);galStep(dt,camPos,look,rad);}
-  else if(t<3){const k=t/3,dv=I.C.clone().sub(I.S0).normalize();rp=I.S0.clone().lerp(I.C,k);I.ast.position.copy(I.A0.clone().lerp(I.C,k));I.ast.rotation.x+=dt;I.ast.rotation.y+=dt*.7;
-    I.g.quaternion.setFromUnitVectors(Y,dv);if(Math.random()<.7)puff(rp.clone().addScaledVector(dv,-1.6),0xffb060,.22,null,.4);
-    cap='Almost home…';camPos=I.C.clone().addScaledVector(P,R*1.1).addScaledVector(I.e[1],R*1.6);look=rp.clone().lerp(I.C,.35);}
-  else if(t<7){const k=(t-3)/4;
-    if(!I.boom){I.boom=1;if(I.rk)swapRocket(I.rk,'junk');I.astV=I.C.clone().sub(I.A0).normalize().multiplyScalar(R*.7);for(let q=0;q<36;q++)puff(I.C,q%3?0xff8a2a:0x777777,.3+Math.random()*.4,new V3().randomDirection().multiplyScalar(2+Math.random()*5),.9+Math.random()*.6);}
-    I.ast.position.addScaledVector(I.astV,dt);I.ast.rotation.x+=dt*2;
-    rp=bez(I.C,I.C.clone().lerp(end,.5).addScaledVector(P,R*1.1).addScaledVector(I.e[1],R*.6),end,k*k);I.g.rotateX(dt*5);I.g.rotateZ(dt*3);
-    if(Math.random()<.85)puff(rp,0x555555,.3,null,1.6);I.flame.scale.y=.6+Math.random()*.8;
-    cap=t<4.4?'An asteroid!':'Hold on…';camPos=end.clone().addScaledVector(P,R*.9+6).addScaledVector(I.e[1],R*.8+8);look=rp;}
-  else{const k=t-7;
-    if(!I.splash){I.splash=1;I.flame.visible=false;for(let q=0;q<46;q++){const tv=new V3().randomDirection();tv.addScaledVector(P,-tv.dot(P)).normalize();puff(end,0xffffff,.12+Math.random()*.16,P.clone().multiplyScalar(3+Math.random()*5).addScaledVector(tv,1+Math.random()*3),1.3,1);}}
-    const y=k<1.2?-.35-1.6*Math.sin(Math.PI*k/1.2):-.3+.06*Math.sin(t*1.3);rp=P.clone().multiplyScalar(R+y);
-    const x=new V3().crossVectors(P,I.e[0]);I.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,P,I.e[0]));I.g.rotateX(1.3);I.rk.position.y=-1.4;
-    cap=k<1.6?'Splash!':I.first&&t>10.5?'Like this planet? Get out, or roll a new one':'…but it floats. Time to get out.';const a=.22*k+.8,z=I.first?ss(10.5,13,t):0;camPos=P.clone().multiplyScalar(R+3.5+(R*2.4+6)*z).addScaledVector(I.e[0],Math.cos(a)*(8+R*.8*z)).addScaledVector(I.e[1],Math.sin(a)*(8+R*.8*z));look=P.clone().multiplyScalar(R*(1-z));
-    if(t>10.5&&!I.out){I.out=1;$('introOut').style.display='block';$('introInv').style.display='block';if(I.first){$('introRegen').style.display='block';document.body.classList.add('regen');}}}
+  else return openingUpdate(I,dt);   /* the first landing: the opening film (13jb) */
   I.g.position.copy(rp);
-  for(const p of I.parts){p.age+=dt;if(p.grav)p.vel.addScaledVector(p.m.position.clone().normalize(),-9.8*dt);p.m.position.addScaledVector(p.vel,dt);p.vel.multiplyScalar(p.grav?1:.96);
-    const f=p.age/p.life;p.m.scale.setScalar(p.sz*(p.grav?1:1+f*2.5));p.m.material.opacity=.85*(1-f);}
-  for(const p of I.parts.filter(p=>p.age>=p.life)){I.fx.remove(p.m);p.m.material.dispose();}I.parts=I.parts.filter(p=>p.age<p.life);
+  introPuffs(I,dt);
   $('introCap').textContent=cap;I.cp=I.cp?I.cp.lerp(camPos,Math.min(1,dt*2.2)):camPos.clone();I.lk=I.lk?I.lk.lerp(look,Math.min(1,dt*4)):look.clone();
   camera.position.copy(I.cp);camera.up.copy(I.cp.clone().normalize());camera.lookAt(I.lk);return I.lk.clone();}
 function once_(o,k,f){o.snd=o.snd||{};if(!o.snd[k]){o.snd[k]=1;f();}}
@@ -224,14 +211,14 @@ function finishLanding(){const I=intro;if(!I)return;const W=I.land.W;W.o=objs.it
   enterFP(spot,W.P.clone().multiplyScalar(R+1.2));
   /* you climb out of the window (seen from outside), then the camera glides into your eyes */
   if(mdl&&TOON.tpl)startClimbOut(mdl);else camBlendFrom(cp,cq,1.4,W.P.clone().multiplyScalar(R+1.2));}
-function endIntro(){if(!intro)return;const I=intro;$('introInv').style.display='none';$('rinv').hidden=true;document.body.classList.remove('regen');$('introRegen').style.display='none';scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');
+function endIntro(o={}){if(!intro)return;const I=intro;openingFree(I);scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');
   profile.introDone=1;saveProfile();
-  if(!Object.values(state.items).some(x=>x.type==='wreck')){state.items.wreck={type:'wreck',p:I.P.toArray(),f:I.e[0].toArray()};addObj('items','wreck',state.items.wreck);save();}
+  if(!Object.values(state.items).some(x=>x.type==='wreck')){state.items.wreck={type:'wreck',p:I.P.toArray(),f:(o.f||I.e[0]).toArray()};addObj('items','wreck',state.items.wreck);save();}
   const w=Object.values(state.items).find(x=>x.type==='wreck'),wp=w?new V3(...w.p):I.P,shore=nearestShore(wp,1)||wp;
   let tg=shore.clone().sub(wp);tg.addScaledVector(wp,-tg.dot(wp));if(tg.lengthSq()<1e-9)tg=basisAt(wp)[0];tg.normalize();
   const spawn=wp.clone().applyAxisAngle(new V3().crossVectors(wp,tg).normalize(),2/R);enterFP(spawn,shore);
-  toast('Swim to shore · then gather sticks, small rocks and leaves (I for inventory)',true,6500);}
-$('introSkip').onclick=endIntro;
+  if(!o.quiet)openingHint();}
+$('introSkip').onclick=()=>endIntro();
 /* ---------- title menu: Play, Settings, Character customization, Credits ---------- */
 function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=false;if(!intro.first){const W=wreckInfo();if(W&&W.ok){intro.flame.userData.keep=1;swapMyRocket(intro.rk);}}}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
 function playFromTitle(){$('title').hidden=true;document.body.classList.remove('title');tiCredClose();
@@ -262,10 +249,4 @@ $('tiPlay').onclick=playFromTitle;$('tiSet').onclick=()=>{$('title').hidden=true
 $('tiQuit').onclick=()=>{try{flush();saveProfile();}catch(e){}try{if(masterGain)masterGain.gain.value=0;}catch(e){}
   try{window.close();}catch(e){}setTimeout(()=>{$('quitScr').hidden=false;document.body.classList.add('quit');},150);};
 $('quitBack').onclick=()=>{$('quitScr').hidden=true;document.body.classList.remove('quit');try{setVols();}catch(e){}};
-$('tiCredits').onclick=tiCredClose;$('tiCredits').querySelector('.tiRoll').addEventListener('animationend',tiCredClose);$('introOut').onclick=endIntro;
-/* first landing only: don't like the planet? roll a fresh one (new lakes, rivers, trees and rocks; water stays 20-50%) and land again */
-$('introRegen').onclick=()=>{if(!intro?.first)return;const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;
-  const old=state,st=starter(old.size||20,old.theme||'earth');st.name=old.name;st.credits=old.credits;enterWorld(st,active);
-  startIntro();if(!intro)return;Object.assign(intro,{t:7,boom:1,regened:1});intro.ast.visible=false;toast('A brand new planet',true);};
-
-
+$('tiCredits').onclick=tiCredClose;$('tiCredits').querySelector('.tiRoll').addEventListener('animationend',tiCredClose);

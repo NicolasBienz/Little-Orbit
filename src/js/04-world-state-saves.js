@@ -177,11 +177,12 @@ function lotValid(rec,skip){
   const nx=Math.ceil(F.w*T/.4),nz=Math.ceil(F.h*T/.4),m=.25/T;
   for(let a=0;a<=nx;a++)for(let b=0;b<=nz;b++)if(waterDist(lp(F,-m+(F.w+2*m)*a/nx,-m+(F.h+2*m)*b/nz,0).normalize())<.2)return false;return true;}
 
-/* ---------- starting world: a log cabin on its lot, a farm around it ---------- */
-function starter(size=20,th='earth'){
+/* ---------- starting world: a small planet with only nature on it, and the alien (the user's rule: nothing is built when you begin).
+   With farm: a log cabin on its lot and a farm around it (Pip's planet, 14) ---------- */
+function starter(size=20,th='earth',farm){
   const N_=th==='cyber',s={v:2,size,theme:th,name:'World 1',credits:4000,lots:{},walls:{},floors:{},items:{},doors:{},storage:{}},now=Date.now();
   const at=(x,z)=>new V3(x,size/2,z).normalize();
-  s.lots.home={c:at(0,-2.2).toArray(),ex:[1,0,0],w:3,h:3};
+  if(farm){s.lots.home={c:at(0,-2.2).toArray(),ex:[1,0,0],w:3,h:3};
   const W=(i,j,d)=>{s.walls[wk('home',i,j,d,0)]={lot:'home',i,j,d,l:0,style:N_?'chrome':'log'};};
   for(let i=0;i<3;i++){W(i,0,0);W(i,2,0);}for(let j=0;j<2;j++){W(0,j,1);W(3,j,1);}
   s.doors[wk('home',1,2,0,0)]={type:N_?'slidedoor':'plankdoor'};
@@ -191,7 +192,7 @@ function starter(size=20,th='earth'){
   let n=0;const FI=(type,x,z,age,fz=[0,0,1])=>{const p=at(x,z),f=new V3(...fz);f.addScaledVector(p,-f.dot(p)).normalize();
     s.items['f'+(n++)]={type,p:p.toArray(),f:f.toArray(),...(age!=null?{t0:now-age*1000}:{})};};
   FI('wheat',-3,4.4,40);FI('wheat',-1,4.4,30);FI('carrot',1,4.4,20);FI('corn',3,4.4,10);FI('pumpkin',2,6.5,0);FI('scarecrow',-.6,6.6);
-  FI('chicken',5.4,1.6,45);FI('chicken',6,-.6,20);FI('coop',6.3,-2.7,null,[-1,0,0]);FI('apple',-5.6,-1,120);FI('well',-5,2.6);FI('campfire',4.2,2.2);FI('flowers',-4.4,1.6);FI('hay',-6.6,4.2);
+  FI('chicken',5.4,1.6,45);FI('chicken',6,-.6,20);FI('coop',6.3,-2.7,null,[-1,0,0]);FI('apple',-5.6,-1,120);FI('well',-5,2.6);FI('campfire',4.2,2.2);FI('flowers',-4.4,1.6);FI('hay',-6.6,4.2);}
   s.water={v:6,lakes:[],rivers:[]};genWater(s);genNature(s);return s;
 }
 

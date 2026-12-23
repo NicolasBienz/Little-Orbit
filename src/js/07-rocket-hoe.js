@@ -26,12 +26,13 @@ function exitRocket(){if(!rkInside)return;$('rhint').hidden=true;ENG.aim=false;u
   const mdl=rkInside.mdl;fp.p.copy(rkInside.p);fp.y=rkInside.y;fp.vy=0;fp.inRocket=0;fp.tp=rkInside.tp0;/* back to the view you had before climbing in */rkInside=null;camera.near=.1;camera.fov=50;camera.updateProjectionMatrix();document.body.classList.remove('inrocket');canvas.style.cursor='';$('rcock').hidden=true;canvas.focus();
   /* climbing out: the same squeeze through the broken window, the other way round */
   if(TOON.tpl&&mdl)startClimbOut(mdl);}
-function startClimbOut(mdl){mdl.updateMatrixWorld(true);const W=mdl.localToWorld(GLASS_C.clone()),N=mdl.localToWorld(GLASS_C.clone().add(new V3(0,0,1))).sub(W).normalize(),U=mdl.localToWorld(new V3(0,1,0)).sub(mdl.localToWorld(new V3())).normalize();
-  let spot=W.clone().addScaledVector(N,2.2).normalize();if(waterDist(spot)<.3){const s=nearestShore(spot,1);if(s)spot=s;}
+/* o.wet: he drops into the sea right there instead of on the shore (the opening film, 13jb); o.then when he's out */
+function startClimbOut(mdl,o={}){mdl.updateMatrixWorld(true);const W=mdl.localToWorld(GLASS_C.clone()),N=mdl.localToWorld(GLASS_C.clone().add(new V3(0,0,1))).sub(W).normalize(),U=mdl.localToWorld(new V3(0,1,0)).sub(mdl.localToWorld(new V3())).normalize();
+  let spot=W.clone().addScaledVector(N,2.2).normalize();if(o.wet){const n=W.clone().normalize(),h=N.clone().addScaledVector(n,-N.dot(n)).normalize();spot=n.applyAxisAngle(new V3().crossVectors(n,h).normalize(),2.1/R);}else if(waterDist(spot)<.3){const s=nearestShore(spot,1);if(s)spot=s;}
   if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);
-  const up=spot.clone(),S=spot.clone().multiplyScalar(R+Math.max(groundH(spot),-.35));fp.p.copy(spot);fp.y=null;fp.vy=0;
+  const up=spot.clone(),S=spot.clone().multiplyScalar(R+(o.wet?-.55:Math.max(groundH(spot),-.35)));fp.p.copy(spot);fp.y=null;fp.vy=0;
   const f=N.clone().addScaledVector(up,-N.dot(up));if(f.lengthSq()>1e-6)fp.f.copy(f.normalize());
-  fp.dive={out:true,t:0,W,N,U,S,up,snd:{},mdl};document.body.classList.add('diving');}
+  fp.dive={out:true,t:0,W,N,U,S,up,snd:{},mdl,wet:!!o.wet,then:o.then};document.body.classList.add('diving');if(o.wet)document.body.classList.add('wetout');}
 /* ---------- the porthole glass: thin and faintly tinted, a spiderweb of cracks around a jagged hole you can squeeze through ---------- */
 const GLASS_C=new V3(0,.56,.422),GLASS_R=.2;let GLASS_MAT=null,GLASS_HOLE=null;
 function glassHole(){if(GLASS_HOLE)return GLASS_HOLE;const pts=[];const n=17;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=(i%2?.085:.135)+Math.sin(i*2.7)*.018;pts.push([Math.cos(a)*r+.01,Math.sin(a)*r-.025]);}return GLASS_HOLE=pts;}

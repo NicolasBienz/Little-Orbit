@@ -4,7 +4,7 @@
 const FRIEND={id:'pip',name:'Pip',emoji:'🧑‍🌾',planet:"Pip's planet"};
 const NKEY='neon-orbit-noir-v1',MINI_POS=new V3(95,58,-120),NOIR_POS=new V3(-190,105,235);
 function friendState(){let st=null;try{st=fixUp(STORE.get(FKEY));}catch(e){}if(!st){st=makeFriendWorld();try{STORE.set(FKEY,st);}catch(e){}}return st;}
-function makeFriendWorld(){const s=starter(24,'earth');s.name=FRIEND.planet;s.friend=FRIEND.id;s.credits=0;
+function makeFriendWorld(){const s=starter(24,'earth',true);s.name=FRIEND.planet;s.friend=FRIEND.id;s.credits=0;
   for(const w of Object.values(s.walls))w.style='stone';s.windows={};
   const W=(i,j,d,t)=>{const k=wk('home',i,j,d,0);if(s.walls[k]&&!s.doors[k])s.windows[k]={type:t};};
   W(0,0,0,'cottagewin');W(2,0,0,'cottagewin');W(0,1,1,'porthole');W(3,0,1,'smallwin');W(0,2,0,'widewin');W(2,2,0,'widewin');

@@ -103,6 +103,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 12q7 health, buffs, things to use (`VIT` state; `hurt(dmg,{big})`, `heal`, `hpMax()`; at 0 `hpDown` = cartoon iris, wake at the landing spot; `BUFFS`, `buffAdd(id,secs)`, `buffList()`, `buffMul('speed'|'dmg'|'take'|
   'jump'|'notice'|'loot')`; `useItem(id)`, `VIT.use`; `lootGive`/`lootCard`; item drawings are inline SVG in `ICON`). 12q8 quests under the map (`QUESTS`), buffs in the inventory (`ivBuffs`), crafting search (`CSR`).
   XP: `xpNeed` = 100+50L+6L² (`xpFix` carries old saves over), `xpKill(n)`. Only tools go to the hotbar by themselves (`HOT_TOOLS`)
+- New games start wild: `starter(size,theme,farm)` (04) gives the cabin and farm only with `farm` true (Pip's planet). Cool Ass Monkey lives on New Home only. The user's rules.
+- Sleeping (12q61) is until a full hour you pick (`sleepSecs(d,h)`), never for a number of hours (the user's rule)
+- 12q9 grass: a tuft takes the sun shadow where it stands (`vRt`), and is drawn with alpha .98 as a mark so the half-res AO (`grs` in `aoMat`, 00) leaves it out: AO between blades looked pixelated. `planetShadow` (03) is a 4×4 cubic blend
 - 12q9 grass (`grassTick`, green worlds only): tufts at fixed places, chunks of 8×8 on a cube sphere worked out a couple a frame (`grChunk`), packed into three
   instanced draws (`grPack`: near, far with 3 blades, flowers); far and density per quality `GR_Q`; `commit` marks it dirty. Colour: `grassTone` in the planet's fragment
   shader, shared with the blades. Door sounds: `doorSound` (11), recorded samples (the user hates beeps for real things)
@@ -431,6 +434,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   true (galaxy, music, Escape ignored). `#psFade` does the dips to black. Customize has a Playstyles row (`psCuRender`,
   kept on Confirm: `psCuCommit`), disabled once a free point is used. A toast after landing points at K (`psAfterToast`).
   Tests: /tmp/tests/cock.py (first Play, PICK=1 picks and confirms), cock2.py (returning player, tree, Customize)
+- 13jb the opening film (`intro.op`, acts fly → rock → fall → sea; `openingOut`): narrators Bers (blue) and Yuni (green), the lines are the user's; thought bubble with Little's parents, asteroid (`models/asteroid.glb`,
+  blender/asteroid; close-up pits in `opRockMat`), inked smoke `opPuff`, `lightTick` wrapped for a rim light. Its end: `startClimbOut(mdl,{wet,then})` (07; 12s6 `D.wet`: the wreck lies on its side, so the camera's up is the
+  planet's; `body.wetout` hides the panels) puts Little in the sea, never in the rocket's menu. Little's frown = mouth 6
 - 13k your profile (what friends see): Tab menu → 👤 Profile (`pinTab` wrapped, `profOpenMine`, editable) and Friends (F) → View
   profile for yourself, Pip (`profPip`) and other players (`profFriendsList`, opened in `#profView`). `profRender(el,P)` draws one page:
   a card over a painted background (`PROF_BGS`, `portPaint(id,W,H)` from 12zs, plus 'space' and 'sunset'), the name (from the
@@ -487,6 +493,8 @@ normalises the peak and writes the mp3s. Add a sound to the catalogue when you a
 - Ground textures get the maximum anisotropic filtering (13e).
 
 ## Traps already hit
+
+- A panel that opens while still `visibility:hidden` (the inventory in first person, until the hands have pulled it up) must count as open in `mousePanel()` (11), or letting go of the mouse opens the Esc menu.
 
 - The game's code sits inside one block: `{` opened at the top of 00 (after the imports) and closed at the very end of
   14-other-worlds.js. A new file must sort before that end (13j, not 14b): code after it sees none of the game's names.
