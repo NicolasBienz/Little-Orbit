@@ -12,7 +12,7 @@ function atlBuf(){let cap=4096,ic=8192;const B={P:new Float32Array(cap*3),N:new 
   B.geo=()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(B.P.slice(0,B.n*3),3));g.setAttribute('normal',new THREE.BufferAttribute(B.N.slice(0,B.n*4),4,true));g.setAttribute('aC',new THREE.BufferAttribute(B.C.slice(0,B.n*4),4,true));g.setIndex(new THREE.BufferAttribute(B.n<65536?new Uint16Array(B.I.subarray(0,B.k)):B.I.slice(0,B.k),1));g.computeBoundingSphere();return g;};return B;}
 function atlChunk(u,v){const k=Math.floor(u/ATL_CELL)+'|'+Math.floor(v/ATL_CELL);let c=ATL_CUR.get(k);if(!c)ATL_CUR.set(k,c=atlBuf());return c;}
 /* K: see above. at: a direction and frame instead of [u, v] (things outside the city) */
-function atlBuild(u,v,yaw,y,seed,o={}){const F=o.frame||atlFrame(u,v,yaw),r0=ATL_R-y,B=o.buf||atlChunk(u,v),rnd=atlRng(seed*7919+13),S={F,r0,b:[],c:[],R:0,u,v,top:0},lo=!!o.lo;if(!o.nosolid)ATL_ST.push(S);
+function atlBuild(u,v,yaw,y,seed,o={}){const F=o.frame||atlFrame(u,v,yaw),r0=o.r0||ATL_R-y,rnd=atlRng(seed*7919+13),S={F,r0,b:[],c:[],q:[],R:0,u,v,top:0},lo=!!o.lo;let B=o.buf||atlChunk(u,v),UO=null;const UV=!!B.uv;if(!o.nosolid)(o.st||ATL_ST).push(S);
   let m=[1,0,0,0,0,1,0,0,0,0,1,0];const st=[],K={rnd,S,F,r0,u,v,yaw,B,lo},ox=F.o.x,oy=F.o.y,oz=F.o.z,xx=F.x.x,xy=F.x.y,xz=F.x.z,zx=F.z.x,zy=F.z.y,zz=F.z.z;let tone=128,shade=1,wear=0,bend=true;
   K.r=(a=1,b=0)=>b+(a-b)*rnd();K.pm=a=>(rnd()*2-1)*a;K.pick=L=>L[Math.floor(rnd()*L.length)];
   K.push=()=>{st.push(m.slice(),tone,shade);};K.pop=()=>{shade=st.pop();tone=st.pop();m=st.pop();};
@@ -21,9 +21,10 @@ function atlBuild(u,v,yaw,y,seed,o={}){const F=o.frame||atlFrame(u,v,yaw),r0=ATL
   K.at=(x,y,z,a,f)=>{K.push();K.mv(x,y,z);if(a)K.ry(a);const r=f();K.pop();return r;};
   K.tone=t=>{tone=Math.max(0,Math.min(255,t*255));return K;};K.rt=(a=.35,b=.75)=>{tone=(a+(b-a)*rnd())*255;return K;};K.shade=s=>{shade=s;return K;};K.wear=w=>{wear=w*255;return K;};
   /* a corner, in the current space */
-  K.V=(x,y,z,nx,ny,nz,id,sh=1)=>{const X=m[0]*x+m[1]*y+m[2]*z+m[3],Y=m[4]*x+m[5]*y+m[6]*z+m[7],Z=m[8]*x+m[9]*y+m[10]*z+m[11];let a=m[0]*nx+m[1]*ny+m[2]*nz,b=m[4]*nx+m[5]*ny+m[6]*nz,c=m[8]*nx+m[9]*ny+m[10]*nz;let l=Math.sqrt(a*a+b*b+c*c);if(!(l>1e-9)){b=l=1;}l=1/l;a*=l;b*=l;c*=l;
+  /* draw into another mesh for a while; say where on its pattern the next corners lie (kit 13n1) */K.into=(b,f)=>{const q=B;B=b;try{return f();}finally{B=q;}};K.uv=(u,v)=>{UO=u==null?null:[u,v];};K.sway=s=>{B.x=s*255;};K.M=()=>m;/* where a point of this space is in the world */K.wp=(x,y,z)=>{const X=m[0]*x+m[1]*y+m[2]*z+m[3],Y=m[4]*x+m[5]*y+m[6]*z+m[7],Z=m[8]*x+m[9]*y+m[10]*z+m[11],r=Math.hypot(X,Z);if(o.flat)return new THREE.Vector3(X,Y,Z);if(r<1e-6)return F.o.clone().multiplyScalar(r0+Y);const a=r/r0,s=Math.sin(a)/r;return F.o.clone().multiplyScalar(Math.cos(a)).addScaledVector(F.x,X*s).addScaledVector(F.z,Z*s).multiplyScalar(r0+Y);};
+  K.V=(x,y,z,nx,ny,nz,id,sh=1)=>{if(UV){if(UO){B.u0=UO[0];B.u1=UO[1];}else{const ax=Math.abs(nx),ay=Math.abs(ny),az=Math.abs(nz);if(ay>=ax&&ay>=az){B.u0=x;B.u1=z;}else if(ax>az){B.u0=z;B.u1=y;}else{B.u0=x;B.u1=y;}}}const X=m[0]*x+m[1]*y+m[2]*z+m[3],Y=m[4]*x+m[5]*y+m[6]*z+m[7],Z=m[8]*x+m[9]*y+m[10]*z+m[11];let a=m[0]*nx+m[1]*ny+m[2]*nz,b=m[4]*nx+m[5]*ny+m[6]*nz,c=m[8]*nx+m[9]*ny+m[10]*nz;let l=Math.sqrt(a*a+b*b+c*c);if(!(l>1e-9)){b=l=1;}l=1/l;a*=l;b*=l;c*=l;
     if(o.flat)return B.v(X,Y,Z,a,b,c,id,Math.max(0,Math.min(255,255*sh*shade)),tone,wear);
-    if(Y>S.top)S.top=Y;const r=Math.sqrt(X*X+Z*Z);if(r>S.R)S.R=r;const g=Y<.9?.60+.40*Math.max(0,Y)/.9:1,s8=Math.max(0,Math.min(255,255*sh*shade*g));
+    if(Y>S.top)S.top=Y;const r=Math.sqrt(X*X+Z*Z);if(r>S.R)S.R=r;const g=Y<.9&&!UV?.60+.40*Math.max(0,Y)/.9:1,s8=Math.max(0,Math.min(255,255*sh*shade*g));
     if(r<1e-5)return B.v(ox*(r0+Y),oy*(r0+Y),oz*(r0+Y),xx*a+ox*b+zx*c,xy*a+oy*b+zy*c,xz*a+oz*b+zz*c,id,s8,tone,wear);
     const an=r/r0,ca=Math.cos(an),sa=Math.sin(an),p=X/r,q=Z/r,hx=xx*p+zx*q,hy=xy*p+zy*q,hz=xz*p+zz*q,dx=ox*ca+hx*sa,dy=oy*ca+hy*sa,dz=oz*ca+hz*sa,R0=r0+Y,nr=a*p+c*q,nf=c*p-a*q,tx=hx*ca-ox*sa,ty=hy*ca-oy*sa,tz=hz*ca-oz*sa,fx=zx*p-xx*q,fy=zy*p-xy*q,fz=zz*p-xz*q;
     return B.v(dx*R0,dy*R0,dz*R0,dx*b+tx*nr+fx*nf,dy*b+ty*nr+fy*nf,dz*b+tz*nr+fz*nf,id,s8,tone,wear);};
@@ -151,7 +152,7 @@ function atlMat(){if(ATL_MAT)return ATL_MAT;const m=ATL_MAT=new THREE.MeshStanda
       .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=aEm;');};m.customProgramCacheKey=()=>'atl2';return m;}
 /* ---- solid things ---- how far a point (from the planet's middle) is from the nearest of them: negative inside. near: the structures worth asking */
 const _asP=new THREE.Vector3();
-function atlNear(p,r){const d=_asP.copy(p).normalize(),L=[];for(const S of ATL_ST){const c=d.dot(S.F.o);if(c<.6)continue;if(Math.acos(Math.min(1,c))*S.r0<S.R+r)L.push(S);}return L;}
+function atlNear(p,r,LS=ATL_ST){const d=_asP.copy(p).normalize(),L=[];for(const S of LS){const c=d.dot(S.F.o);if(c<.6)continue;if(Math.acos(Math.min(1,c))*S.r0<S.R+r)L.push(S);}return L;}
 function atlDist(p,L,max=9){let D=max;const l=p.length(),dx=p.x/l,dy=p.y/l,dz=p.z/l;for(const S of L){const F=S.F,c=dx*F.o.x+dy*F.o.y+dz*F.o.z,a=dx*F.x.x+dy*F.x.y+dz*F.x.z,b=dx*F.z.x+dy*F.z.y+dz*F.z.z,s=Math.sqrt(a*a+b*b),k=s>1e-7?Math.atan2(s,c)*S.r0/s:S.r0,X=a*k,Z=b*k,Y=l-S.r0;if(Math.sqrt(X*X+Z*Z)>S.R+max||Y>S.top+max)continue;
     for(const q of S.b){const ex=X-q[0],ez=Z-q[2],ey=Y-q[1],qx=Math.abs(ex*q[6]+ez*q[7])-q[3],qz=Math.abs(ez*q[6]-ex*q[7])-q[5],qy=Math.abs(ey)-q[4],o=Math.max(qx,qy,qz);const e=o<0?o:Math.sqrt(Math.max(qx,0)**2+Math.max(qy,0)**2+Math.max(qz,0)**2);if(e<D)D=e;}
     for(const q of S.c){const r=Math.sqrt((X-q[0])**2+(Z-q[1])**2)-q[2],y=Math.max(q[3]-Y,Y-q[4]),o=Math.max(r,y),e=o<0?o:Math.sqrt(Math.max(r,0)**2+Math.max(y,0)**2);if(e<D)D=e;}}
