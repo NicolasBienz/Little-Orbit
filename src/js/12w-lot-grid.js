@@ -67,10 +67,10 @@ const wallOk=k=>!!state.walls[k]&&!isFence(state.walls[k])&&!state.walls[k].bp&&
 /* a painting with the mouse at (gi, gj): on the wall of that tile nearest the mouse, slid along it to the small square
    under the mouse. It needs wall behind all of it (no door or window) and no other painting there.
    → {rec, side, bad, why, hl (the squares in front of it)} */
-function paintSpot(lot,F,gi,gj,l){const i=cl(Math.floor(gi),0,F.w-1),j=cl(Math.floor(gj),0,F.h-1),u=gi-i,v=gj-j;
+function paintSpot(lot,F,gi,gj,l,what){const i=cl(Math.floor(gi),0,F.w-1),j=cl(Math.floor(gj),0,F.h-1),u=gi-i,v=gj-j;
   const order=[[0,v],[1,u],[2,1-v],[3,1-u]].sort((a,b)=>a[1]-b[1]).map(a=>a[0]),side=order.find(r=>wallOk(sideWall(lot,i,j,l,r)));
   const mid={lot,i,j,l,gx:i+.5,gy:j+.5};if(side==null)return{rec:mid,side:-1,bad:true,why:'nowall',hl:{x0:i,y0:j,x1:i+1,y1:j+1,w:3,h:3}};
-  const b=footBox({type:'painting'}),n=Math.max(1,Math.ceil((b.x1-b.x0)/SUB-.15)),th=side*Math.PI/2,ax=[Math.cos(th),-Math.sin(th)],horiz=Math.abs(ax[0])>.5,sg=horiz?ax[0]:ax[1],cx=(b.x0+b.x1)/2/T;
+  const b=footBox(what||{type:'painting'}),n=Math.max(1,Math.ceil((b.x1-b.x0)/SUB-.15)),th=side*Math.PI/2,ax=[Math.cos(th),-Math.sin(th)],horiz=Math.abs(ax[0])>.5,sg=horiz?ax[0]:ax[1],cx=(b.x0+b.x1)/2/T;
   /* along the wall: its squares centred on the mouse, on the grid, kept on the lot */
   const s=horiz?gi:gj,len=horiz?F.w:F.h,e0=cl(Math.round((s-n/6)*3),0,len*3-n)/3,mA=e0+n/6,oA=Math.round((mA-sg*cx)*1e6)/1e6;
   const rec={lot,l,gx:horiz?oA:i+.5,gy:horiz?j+.5:oA};[rec.i,rec.j]=tileOf(F,[rec.gx,rec.gy]);
