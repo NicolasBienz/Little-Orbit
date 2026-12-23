@@ -1837,7 +1837,7 @@ function walletStart(){let n=0;try{const a=localAll();for(const[k,w]of Object.en
 let walletT=null;
 function walletGet(){if(profile.credits==null){profile.credits=walletStart();saveProfile();}return profile.credits;}
 function walletSet(v){profile.credits=Math.max(0,Math.round(+v||0));clearTimeout(walletT);walletT=setTimeout(saveProfile,400);}
-function bindWallet(st){if(!st)return st;noLogWall(st);const d=Object.getOwnPropertyDescriptor(st,'credits');if(d&&d.get)return st;if(profile.credits==null)walletGet();/* count this world's coins before they move into the wallet */delete st.credits;delete st.devReal;
+function bindWallet(st){if(!st)return st;st.slowV=1;/* anything in use has been through fixUp or was just made: its plants already grow at the slow pace (cropSlow) */noLogWall(st);const d=Object.getOwnPropertyDescriptor(st,'credits');if(d&&d.get)return st;if(profile.credits==null)walletGet();/* count this world's coins before they move into the wallet */delete st.credits;delete st.devReal;
   Object.defineProperty(st,'credits',{get:walletGet,set:walletSet,enumerable:false,configurable:true});return st;}
 const snapState=()=>JSON.stringify(Object.assign({},state,{credits:state.credits}));
 /* a thing out in the open that faces nowhere (its f is no direction, or straight up or down) was drawn flat and tipped over: give it one */
@@ -2257,7 +2257,8 @@ function updateHover(){
   if(tool==='delete'){
     hl.visible=marker.visible=foot.visible=false;let o=pickObj([groups.items,groups.walls,groups.floors]);if(isNatural(o)&&!canClear(o))o=null;
     /* one press only deletes one kind of thing: taking a door out must not take the wall that comes back behind it a moment later */
-    if(o&&drag?.type==='del'){const kd=isNatural(o)?'wild':o.userData.kind,D=drag.kind||(drag.kind=kd);if(kd===D)del(o.userData.kind,o.userData.key);else if(D==='walls'&&(kd==='doors'||kd==='windows'))del('walls',o.userData.key);return;}
+    if(o&&drag?.type==='del'){/* this runs every frame: a click must not go on through to what stands behind, so the mouse has to move on before the next one goes */if(drag.at&&Math.hypot(pointer.x-drag.at.x,pointer.y-drag.at.y)<9)return;drag.at={x:pointer.x,y:pointer.y};
+      const kd=isNatural(o)?'wild':o.userData.kind,D=drag.kind||(drag.kind=kd);if(kd===D)del(o.userData.kind,o.userData.key);else if(D==='walls'&&(kd==='doors'||kd==='windows'))del('walls',o.userData.key);return;}
     const k=o?o.userData.kind+'|'+o.userData.key:'';
     if(k!==hoverKey){hoverKey=k;clearGhost();if(o)ghost.add(ghostify(o.clone(),true));}
     return;
@@ -3824,7 +3825,7 @@ function alienHere(){try{return here()==='home'&&!profile.homeBoom||here()==='nh
 /* the first time you're on New Home after rescuing him: he moves in, with the hammer he never let go of */
 function alienMoveIn(){if(!profile.alienSaved||profile.alienMoved||here()!=='nhome')return;profile.alienMoved=1;saveProfile();alienQ();state.alien.hammer=1;try{save();}catch(e){}
   setTimeout(()=>toast('👽 The alien has moved in! He still has his hammer: give him food and he\'ll build blueprints for you (H)',true),1200);}
-function alienUpdate(dt,t){AT.U.uIdle.value+=dt;if(!state)return;if(PET&&PET.carry==='alien'&&alien.visible){/* in your arms (12q5): he only looks about */alien.visible=true;if(fp)alienP=fp.p.clone();SQ.mv=0;SQ.last=null;alienPose(dt,t,false);return;}const home=alienHere(),comp=compWith('alien');alien.visible=home||comp&&compShown('alien');if(home)alienMoveIn();if(!alien.visible){alienP=null;return;}if(comp&&!alienP)alienP=compSpot();let chk=false;alienTickT-=dt;if(home&&alienTickT<=0){alienTickT=.5;alienTick();chk=true;}
+function alienUpdate(dt,t){AT.U.uIdle.value+=dt;if(!state)return;if(PET&&PET.carry==='alien'&&alien.visible){/* in your arms (12q5): he only looks about */alien.visible=true;if(fp)alienP=fp.p.clone();SQ.mv=0;SQ.last=null;alienPose(dt,t,false);return;}const home=alienHere(),comp=compWith('alien');alien.visible=home||comp&&compShown()||compAbroad();if(home)alienMoveIn();if(!alien.visible){alienP=null;return;}if(comp&&!alienP)alienP=compSpot(1);let chk=false;alienTickT-=dt;if(home&&alienTickT<=0){alienTickT=.5;alienTick();chk=true;}
   if(!alienP||alienP.lengthSq()<.5){alienP=state.alien&&state.alien.at?new V3(...state.alien.at).normalize():alienHome();alienPath=null;SQ.anchor=null;}
   const sceneOn=home&&alsUpdate(dt);/* the alien's request (12h) takes over while it runs */
   const q=sceneOn||!home?[]:alienQ(),job=q[0],tgt=job?jobDir(job):null;let working=false;
@@ -7789,11 +7790,11 @@ function petSpot(){const f=fp.f?fp.f.clone():new V3();camera.getWorldDirection(f
   for(const m of[1,.75,.5]){const d=fp.p.clone().applyAxisAngle(ax,m/R).normalize();if(fpCross(fp.p,d,fp.y)||fpBlocked(d,fp.y)>.12)continue;const y=fpGround(d,fp.y+.1);if(waterDist(d)<.25&&y<.05)continue;if(fp.y-y>1.5)continue;return{d,y,f};}return{d:fp.p.clone(),y:fpGround(fp.p,fp.y+.1),f};}
 function petDrop(quiet){const k=PET.carry;if(!k)return;PET.carry=null;const S=petSpot(),face=S.f.clone().negate();
   if(k==='marmot'){const M=profile.marmot;if(!M)return;Object.assign(M,{w:here(),p:S.d.toArray(),home:S.d.toArray(),h:S.y});delete M.stay;saveProfile();if(!MARMOT.g)marmotSpawn();MARMOT.p=S.d.clone();MARMOT.home=S.d.clone();MARMOT.y=MARMOT.vy=S.y;MARMOT.f=face;MARMOT.goal=null;MARMOT.t=3;}
-  else{alienP=S.d.clone();alienF=face.clone();alienFace=face.clone();alienPath=null;alienPathFor='';alienBack=null;SQ.anchor=S.d.clone();SQ.mode='freeze';SQ.t=1.5;SQ.last=null;if(alienHere()){alienQ();Object.assign(state.alien,{at:S.d.toArray(),h:S.y});delete state.alien.stay;try{save();}catch(e){}}}
+  else{alienP=S.d.clone();alienF=face.clone();alienFace=face.clone();alienPath=null;alienPathFor='';alienBack=null;SQ.anchor=S.d.clone();SQ.mode='freeze';SQ.t=1.5;SQ.last=null;if(alienHere()||state.alien){alienQ();Object.assign(state.alien,{at:S.d.toArray(),h:S.y});delete state.alien.stay;try{save();}catch(e){}}}
   if(!quiet){try{sample('impact-light-soft',{g:.6});if(k==='alien')sfx('alien');}catch(e){}if(!compIs(k))toast(`${k==='marmot'?'The marmot':'The alien'} makes himself at home here · ${kbName(kbBind('stay'))} tells him to stay put`,true);}}
 function petToggleStay(k){const on=!petStay(k);if(k==='marmot'){const M=profile.marmot;if(on){M.stay=1;M.p=M.home=MARMOT.p.toArray();M.h=MARMOT.y;MARMOT.home=MARMOT.p.clone();}else delete M.stay;saveProfile();}
   else{alienQ();const A=state.alien;if(on){A.stay=1;A.at=alienP.toArray();A.h=fpGround(alienP,petAlienY()+.3);SQ.anchor=alienP.clone();SQ.dart=null;SQ.mode='stand';SQ.t=1;}else delete A.stay;try{save();}catch(e){}}
-  try{tone(on?520:640,on?390:880,.12,'triangle',.07);}catch(e){}toast(on?`${k==='marmot'?'The marmot':'The alien'} stays right here${k==='alien'?' (he still goes off to build, then comes back)':''}`:`${k==='marmot'?'The marmot':'The alien'} ${compIs(k)?'follows you again':'can wander again'}`,true);PET.html='';}
+  try{tone(on?520:640,on?390:880,.12,'triangle',.07);}catch(e){}toast(on?`${k==='marmot'?'The marmot':'The alien'} stays right here${k==='alien'&&alienHere()?' (he still goes off to build, then comes back)':''}`:`${k==='marmot'?'The marmot':'The alien'} ${compIs(k)?'follows you again':'can wander again'}`,true);PET.html='';}
 function petHello(){const k=PET.near;if(k!=='marmot')return false;if(!MARMOT.sing){swissYodel(1);const d=fp.p.clone().sub(MARMOT.p);d.addScaledVector(MARMOT.p,-d.dot(MARMOT.p));if(d.lengthSq()>1e-9)MARMOT.f.copy(d.normalize());MARMOT.goal=null;MARMOT.t=6;}return true;}
 /* the height the alien stands at: the ground, or the floor he was put down on while he's near that spot */
 function petAlienY(){if(COMP.A.on)return COMP.A.y;const g=Math.max(groundH(alienP),-.3),A=state.alien;if(!A||!A.at||A.h==null)return g;if(alienP.angleTo(new V3(...A.at))*R>8)return g;return Math.max(g,fpGround(alienP,A.h+.35));}
@@ -7802,7 +7803,7 @@ addEventListener('keydown',e=>{if(!fp||fp.inRocket||flight||intro||e.repeat||e.c
   if(e.code==='KeyX'){if(PET.carry)petDrop();else if(PET.near)petPick(PET.near);}else if(PET.near)petToggleStay(PET.near);});
 /* every frame, after both have moved */
 function petTick(dt){const k=PET.carry;
-  if(k&&(!fp||(k==='marmot'&&!profile.marmot)||(k==='alien'&&!alienHere()&&!compWith('alien')))){if(fp||k==='marmot')petDrop(true);else PET.carry=null;}
+  if(k&&(!fp||(k==='marmot'&&!profile.marmot)||(k==='alien'&&!alienHere()&&!compIs('alien')))){if(fp||k==='marmot')petDrop(true);else PET.carry=null;}
   if(PET.carry==='alien'&&fp&&(fp.inRocket||flight)){const c=compIs('alien');petDrop(true);if(!c)toast('👽 The alien hops out of your arms · he stays with his planet');}
   if(PET.carry){const o=PET.carry==='marmot'?MARMOT.g:alien;if(o){const hide=!!(fp.inRocket||flight);o.visible=!hide;if(!hide){PET.sw+=dt;const up=fp.p.clone(),f=new V3();
       if(fp.tp){f.copy(fp.f||basisAt(up)[0]);f.addScaledVector(up,-f.dot(up)).normalize();const sc=PET.carry==='marmot'?1:.8;o.position.copy(up).multiplyScalar(R+fp.y+.24+(PET.carry==='alien'?.32:0)).addScaledVector(f,.44);o.scale.setScalar(sc);}
@@ -7822,11 +7823,13 @@ function petLittle(T,dt){const c=T===TOON.av&&PET.carry?1:0;T.petK=(T.petK||0)+(
    (profile.comp 'marmot' | 'alien'). The user's rules: Cool Ass Monkey can't be one, he won't follow anybody; each one gives you a buff while he's with you:
    the alien takes one hit for you, whole, then needs COMP_CD (5 minutes; profile.compT = when he's ready again); the marmot gives 20% more stamina (staMax, 12q6).
    N (12q5) tells him to wait where he is: no buff until he follows again. The alien still builds what you order on his own planet, then comes back to you.
-   COMP.M / COMP.A = each one's walk: p, y, f (which way), v (speed now), on. compStep walks either: behind your shoulder, round what's in the way (feelers), and if
+   COMP.M / COMP.A = each one's walk: p, y, f (which way), v (speed now), on. compStep walks either: at your side, round what's in the way (feelers), and if
    he's left far behind or stuck he pops up beside you. The marmot waits at the shore while you swim; the alien floats, so he comes along over the water. */
 var COMP_CD=300000,COMP={M:{y:0,v:0,on:0,st:0},A:{y:0,v:0,on:0,st:0,air:1},pic:{}};
 const compIs=k=>profile.comp===k&&compHave(k),compHave=k=>{try{return k==='marmot'?!!profile.marmot:k==='alien'?!!profile.alienSaved||!profile.homeBoom&&(here()==='home'||!!profile.compA):false;}catch(e){return false;}};
-const compWaits=k=>k==='marmot'?!!(profile.marmot&&profile.marmot.stay):alienHere()&&!!(state.alien&&state.alien.stay);
+const compWaits=k=>k==='marmot'?!!(profile.marmot&&profile.marmot.stay):!!(state.alien&&state.alien.stay);
+/* told to wait on a planet that isn't his: he stands there until you call him, or leave (then he comes along) */
+const compAbroad=()=>!alienHere()&&compIs('alien')&&compWaits('alien')&&compShown();
 /* is he with you (and his buff on)? */
 function compWith(k){return!!profile&&profile.comp===k&&!!state&&compHave(k)&&!compWaits(k);}
 /* nobody to see him: you're in the rocket, flying, deep under water, or a film is on */
@@ -7834,20 +7837,22 @@ function compShown(){return!!fp&&!fp.inRocket&&!flight&&!intro&&!fp.dive&&!(ATL.
 const compDry=(d,y)=>waterDist(d)>.3||fpGround(d,y+.1)>.05;
 /* a free spot by you: behind you to one side, else further round */
 function compSpot(air){if(!fp)return new V3(0,1,0);const f=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p));if(f.lengthSq()<1e-8)f.copy(basisAt(fp.p)[0]);f.normalize();
-  for(const a of[2.5,-2.5,3.14,1.7,-1.7,.9,-.9,0]){const d=fp.p.clone().applyAxisAngle(new V3().crossVectors(fp.p,f.clone().applyAxisAngle(fp.p,a)).normalize(),1.15/R).normalize();if(!fpCross(fp.p,d,fp.y)&&fpBlocked(d,fp.y)<=0&&(air||compDry(d,fp.y))&&Math.abs(fpGround(d,fp.y+.2)-fp.y)<1)return d;}return fp.p.clone();}
-function compPop(C){C.p=compSpot(C.air);C.y=fpGround(C.p,fp.y+.2);C.st=0;C.v=0;C.pop=0;C.f=fp.p.clone().sub(C.p);C.f.addScaledVector(C.p,-C.f.dot(C.p));if(C.f.lengthSq()<1e-10)C.f=basisAt(C.p)[0].clone();C.f.normalize();
+  for(const a of[1.9,-1.9,2.5,-2.5,3.14,1.7,-1.7,.9,-.9,0]){const d=fp.p.clone().applyAxisAngle(new V3().crossVectors(fp.p,f.clone().applyAxisAngle(fp.p,a)).normalize(),1.15/R).normalize();if(!fpCross(fp.p,d,fp.y)&&fpBlocked(d,fp.y)<=0&&(air||compDry(d,fp.y))&&Math.abs(fpGround(d,fp.y+.2)-fp.y)<1)return d;}
+  /* nothing dry beside you (you're wading): null */return air||compDry(fp.p,fp.y)?fp.p.clone():null;}
+function compShore(){const[a,b]=basisAt(fp.p);for(let r=2;r<=16;r+=1.5)for(let k=0;k<12;k++){const w=k/12*Math.PI*2+r,d=fp.p.clone().addScaledVector(a,Math.cos(w)*r/R).addScaledVector(b,Math.sin(w)*r/R).normalize();if(waterDist(d)>.3&&fpBlocked(d,groundH(d))<=0)return d;}return fp.p.clone();}
+function compPop(C){const q=compSpot(C.air);if(!q&&C.p){/* he waits on the shore while you wade */C.st=0;return;}C.p=q||compShore();C.y=fpGround(C.p,fp.y+.2);C.st=0;C.v=0;C.pop=0;C.f=fp.p.clone().sub(C.p);C.f.addScaledVector(C.p,-C.f.dot(C.p));if(C.f.lengthSq()<1e-10)C.f=basisAt(C.p)[0].clone();C.f.normalize();
   try{dvPuff(C.p.clone().multiplyScalar(R+C.y+.25),5);sample('pop-large-in',{rate:1.35,g:.22});}catch(e){}}
-function compStep(C,dt){const S=C;if(!S.p||S.w!==here()||!S.on){S.w=here();S.on=1;compPop(S);}
+function compStep(C,dt){const S=C;if(!S.p||S.w!==here()||!S.on){S.w=here();S.on=1;S.p=null;compPop(S);}
   C.pop=Math.min(1,(C.pop||0)+dt/.28);const me=fp.p,far=S.p.angleTo(me)*R,grounded=!fp.swim&&fp.y<=(fp.gnd??fpGround(me,fp.y+.1))+.12,ok=C.air||!fp.swim;
   if(ok&&(far>17||S.st>1.5&&far>2.6||Math.abs(S.y-fp.y)>2.2&&far<6&&(S.lv=(S.lv||0)+dt)>1.2)&&(grounded||C.air&&fp.swim)){S.lv=0;compPop(S);return 0;}if(Math.abs(S.y-fp.y)<2.2)S.lv=0;
-  /* where he wants to be: behind your shoulder; he only sets off once you've got a few steps away, and stops before he runs into you */
-  const f=fp.f.clone().addScaledVector(me,-fp.f.dot(me)).normalize(),rt=new V3().crossVectors(f,me),to=me.clone().addScaledVector(f,-.95/R).addScaledVector(rt,.62/R).normalize(),d=S.p.angleTo(to)*R;
+  /* where he wants to be: at your right side, a little behind, where you see him from behind too; he only sets off once you've got a few steps away, and stops before he runs into you */
+  const f=fp.f.clone().addScaledVector(me,-fp.f.dot(me)).normalize(),rt=new V3().crossVectors(f,me),to=me.clone().addScaledVector(f,-.3/R).addScaledVector(rt,1.1/R).normalize(),d=S.p.angleTo(to)*R;
   if(!S.go&&far>2.3)S.go=1;if(S.go&&(d<.3||far<.95))S.go=0;
   let want=S.go&&(ok||far>2.6)?Math.min(10,Math.max(1.1,d*2.3)):0;S.v+=(want-S.v)*Math.min(1,dt*(want>S.v?5:9));let moved=0;
   const look=S.v>.15?to:me,w=look.clone().sub(S.p);w.addScaledVector(S.p,-w.dot(S.p));
   if(S.v>.05&&d>.05){const st=Math.min(d,S.v*dt)/R,dir=w.clone().normalize();let q=null;
     /* feelers: straight on, else the nearest way round */for(const a of S.side<0?[0,-.6,.6,-1.15,1.15,-1.7]:[0,.6,-.6,1.15,-1.15,1.7]){const g=dir.clone().applyAxisAngle(S.p,a),n=S.p.clone().addScaledVector(g,st).normalize(),ah=S.p.clone().addScaledVector(g,Math.max(st,.22/R)).normalize();
-      const y1=fpGround(ah,S.y+.35);if(fpCross(S.p,ah,S.y)||fpBlocked(ah,S.y)>0&&fpBlocked(ah,S.y)>=fpBlocked(S.p,S.y)-1e-4||!C.air&&!compDry(ah,S.y)||S.y-y1>1.6)continue;q=n;w.copy(g);if(a)S.side=Math.sign(a);break;}
+      const y1=fpGround(ah,S.y+.35);if(fpCross(S.p,ah,S.y)||fpBlocked(ah,S.y)>0&&fpBlocked(ah,S.y)>=fpBlocked(S.p,S.y)-1e-4||!C.air&&!compDry(ah,S.y)&&!(waterDist(ah)>waterDist(S.p)&&!compDry(S.p,S.y))||S.y-y1>1.6)continue;q=n;w.copy(g);if(a)S.side=Math.sign(a);break;}
     if(q){moved=S.p.angleTo(q)*R/Math.max(dt,1e-4);S.p.copy(q);S.st=Math.max(0,S.st-dt);}else{S.st+=dt;S.v*=.6;}}
   if(!S.f)S.f=basisAt(S.p)[0].clone();S.f.addScaledVector(S.p,-S.f.dot(S.p)).normalize();if(w.lengthSq()>1e-12){w.normalize();const an=Math.atan2(new V3().crossVectors(S.f,w).dot(S.p),S.f.dot(w));if(moved>.1||Math.abs(an)>.5)S.f.applyAxisAngle(S.p,Math.sign(an)*Math.min(Math.abs(an),dt*9));}
   const g=C.air?Math.max(-.3,fpGround(S.p,S.y+.4)):fpGround(S.p,S.y+.4);S.y+=(g-S.y)*Math.min(1,dt*12);return moved;}
@@ -7866,10 +7871,10 @@ function compAlien(dt){const C=COMP.A;if(!C.on&&alienP&&alienHere()){C.p=alienP.
 /* standing by you: he looks about, nibbles, sits up tall, but doesn't dart off */
 function squirrelIdle(dt){SQ.t-=dt;if(SQ.t>0&&SQ.mode!=='dart')return;const r=Math.random();SQ.mode=r<.5?'freeze':r<.75?'groom':'stand';SQ.t=.6+Math.random()*1.2;}
 /* picking one, or none */
-function compSet(k){const old=profile.comp;if(old===k)k=null;
+function compSet(k){const old=profile.comp;if(old===k&&compWaits(k)){/* waiting somewhere: call him back */if(k==='marmot')delete profile.marmot.stay;else{delete state.alien.stay;try{save();}catch(e){}}COMP.M.on=COMP.A.on=0;saveProfile();VIT.sig='';PET.html='';try{if(k==='alien')sfx('alien');else swissYodel(1);}catch(e){}toast(`${k==='marmot'?'The marmot':'The alien'} follows you again`,true);return;}if(old===k)k=null;
   if(old==='marmot'&&profile.marmot){const M=profile.marmot,B=M.base;delete M.base;if(B&&here()!=='home'&&here()!=='nhome'){Object.assign(M,{w:B.w,p:B.p,home:B.p,h:B.h});}if(MARMOT.g){scene.remove(MARMOT.g);MARMOT.g=null;}}
   if(old==='alien'){if(alienHere()&&alienP&&COMP.A.on){alienQ();Object.assign(state.alien,{at:alienP.toArray(),h:COMP.A.y});}}
-  COMP.M.on=COMP.A.on=0;profile.comp=k;if(k==='marmot')delete profile.marmot.stay;if(k==='alien'){profile.compA=1;if(alienHere()&&state.alien)delete state.alien.stay;}
+  COMP.M.on=COMP.A.on=0;profile.comp=k;if(k==='marmot')delete profile.marmot.stay;if(k==='alien'){profile.compA=1;if(state.alien)delete state.alien.stay;}
   if(old==='marmot'&&k!=='marmot'&&profile.marmot.w===here())marmotSpawn();
   saveProfile();VIT.sig='';try{sample('pop-large-in',{g:.5});if(k==='alien')sfx('alien');if(k==='marmot')swissYodel(1);}catch(e){}toast(k?`${k==='marmot'?'The marmot':'The alien helper'} is your companion now`:'You go on alone',true);}
 /* ---- the alien's shield ---- */
@@ -7881,7 +7886,7 @@ function compShield(){if(!compWith('alien')||compCool()>0)return false;profile.c
 {const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.p='comp';b.setAttribute('aria-selected','false');b.textContent='🐾 Companion';$('pinTabs').querySelector('[data-p=char]').after(b);b.onclick=()=>pinTab('comp');
  const f0=pinTab;pinTab=function(p){const r=f0.apply(this,arguments);let el=$('coBox');if(p==='comp'){if(!el){el=document.createElement('div');el.id='coBox';$('pinMain').before(el);el.addEventListener('click',e=>{const k=e.target.closest('[data-c]')?.dataset.c;if(k){compSet(k);coRender();}});}coRender();}if(el)el.hidden=p!=='comp';return r;};}
 function coRender(){const C=[['marmot','Marmot','20% more stamina',()=>marmotModel()],['alien','Alien helper','Blocks one hit completely · 5 minutes to recharge',()=>alien],['cam','Cool Ass Monkey','He won\'t follow you',()=>MONKEY.m]],el=$('coBox');
-  el.innerHTML=C.map(([k,n,d])=>{const has=k!=='cam'&&compHave(k),on=profile.comp===k&&has;return`<article class="${on?'on':''}${!has&&k!=='cam'?' no':''}" data-k="${k}"><canvas width="256" height="256" aria-hidden="true"></canvas><b>${n}</b><span>${d}</span><button ${k==='cam'||!has?'disabled':`data-c="${k}"`}>${k==='cam'?'Too cool':!has?'Not met yet':on?'With you · let him go':'Choose'}</button></article>`;}).join('');
+  el.innerHTML=C.map(([k,n,d])=>{const has=k!=='cam'&&compHave(k),on=profile.comp===k&&has,wt=on&&compWaits(k);return`<article class="${on?'on':''}${!has&&k!=='cam'?' no':''}" data-k="${k}"><canvas width="256" height="256" aria-hidden="true"></canvas><b>${n}</b><span>${d}</span><button ${k==='cam'||!has?'disabled':`data-c="${k}"`}>${k==='cam'?'Too cool':!has?'Not met yet':wt?'Waiting · call him back':on?'With you · let him go':'Choose'}</button></article>`;}).join('');
   for(const[k,,,mk]of C){try{const p=COMP.pic[k]||(COMP.pic[k]=diaryShot(mk(),{}));if(p)el.querySelector(`[data-k=${k}] canvas`).getContext('2d').drawImage(p,0,0);}catch(e){console.warn('companion picture',k,e);}}}
 /* ---------- needs: hunger, hygiene, energy, comfort; and stamina ----------
    Four bars at the bottom left, 0..100, kept in profile.needs {food,wash,rest,cozy}. They only go down while you're walking about in
