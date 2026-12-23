@@ -231,7 +231,7 @@ class Sea:
         """all triangles as points (n, 3, 3), jaws opened by `jaw`"""
         T = []
         for p in s.p:
-            if p.P is None: continue
+            if p.P is None or getattr(p, 'ghost', 0): continue   # ghost: throws no shade on the others (things on one side only: the skin under them is shared with the other side)
             P = s.posed(p, jaw); q = _quads(P, True); T.append(q)
             if p.mirror: T.append(q[:, ::-1] * np.array([-1, 1, 1.]))
         return np.concatenate(T).astype(np.float32)

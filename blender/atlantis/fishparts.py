@@ -27,7 +27,7 @@ class Bony:
     def coat(b, e, c, w=0., ro=.34, sil=None):
         """scales, slits, nostrils, lips, inside of the mouth over the pattern c; w: where the pattern is white (softer edges)"""
         c = c * (1 + .10 * (e.id - .5) * e.sc + .13 * (e.la - .5) * e.sc)[..., None]; c = mix(c, c * b.edge, e.sc * (1 - ss(0, .14, e.ed)) * b.dark * (1 - .5 * w)); c = mix(c, c * .55, e.ll * .45) if b.llc is None else mix(c, hx(b.llc), e.ll * .8); c = mix(c, b.slit, np.clip(e.sl, 0, 1) * .85); c = mix(c, c * .75, e.s0 * .7); c = mix(c, b.nok, e.no * .85); c = mix(c, b.lip, e.lipk * .55); c = mix(c, b.inn[0], e.inn); c = mix(c, b.inn[1], e.inn * e.deep)
-        sv = (np.asarray(b.silver(e)) if b.silver else 0) if sil is None else sil; return c, ro + .08 * e.n + .10 * e.sl - .12 * e.inn, np.clip(sv, 0, 1) * .5 * (1 - e.inn)
+        sv = (np.asarray(b.silver(e)) if b.silver else 0) if sil is None else sil; return c, ro + .08 * e.n + .10 * e.sl + .20 * e.inn, np.clip(sv, 0, 1) * .5 * (1 - e.inn)
     def skin(b, paint, mouth, grid=(57, 25), px=(600, 250), **k):
         b.body = b.s.body(b.L, *grid, px, mouth, b.disp, lambda e: b.coat(e, *_t(paint(e, e.z, e.y))), **k); return b.body
     def eye(b, iris, px=84, out=.52, lidh=.17, lidw=.30, **k): return b.s.eye(*b.E[:3], iris, out=out, px=px, lidh=lidh, lidw=lidw, **k)
