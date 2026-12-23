@@ -223,6 +223,8 @@ MMA.put=(P,g,k)=>{const Q=g.userData.P,set=(X,x,y,z,e)=>{if(X){const r=X.w.rotat
   /* how fast you come at him, and from how far */
   const you=fp&&!fp.inRocket?fp.p:null,dist=you?you.distanceTo(p)*R:99,v=MMA.ld==null?0:(MMA.ld-dist)/Math.max(dt,.004);MMA.ld=dist;MMA.sp+=(v-MMA.sp)*Math.min(1,dt*6);
   const comp=compWith('marmot');if(!busy&&!comp&&dist<3.2&&MMA.sp>4.2&&S.id!=='dead'&&(MMA.cd||0)<performance.now()){MMA.cd=performance.now()+30000;MARMOT.goal=null;S.k=.001;MMA.go('dead',6.2);}
+  /* on his way somewhere: music near him, or having walked long enough, stops him (his walks follow each other with hardly a pause) */
+  if(st.walk>.05&&!carried&&!comp&&MARMOT.goal&&dist>3){MMA.wait-=dt*.5;if((MMA.jt=(MMA.jt||0)-dt)<=0){MMA.jt=1.5;if(PLAY.music(g.position)){MARMOT.goal=null;MARMOT.t=3;MMA.jt=.2;}}if(MMA.wait<=0){MARMOT.goal=null;MARMOT.t=2;}}
   if(!busy&&(MMA.jt=(MMA.jt||0)-dt)<=0){MMA.jt=1.5;const j=PLAY.music(g.position);if(j&&S.id!=='dance'&&S.id!=='dead')MMA.go('dance',1e9);else if(!j&&S.id==='dance'&&S.dur>1e8)S.dur=S.t;}
   if(!S.id){if(!busy){MMA.wait-=dt;if(MMA.wait<=0){MMA.wait=3+Math.random()*8;const r=Math.random(),day=sunDir.dot(p);if(PLAY.night(p)&&!comp)MMA.go('sleep',45+Math.random()*50);else if(r<.3)MMA.go('eat',7);else if(r<.5&&day>.25)MMA.go('sun',12+Math.random()*10);else if(r<.75)MMA.go('watch',4.2);else MMA.go('wash',4.2);}}if(!S.id)return;}
   if(!carried&&!comp){MARMOT.goal=null;MARMOT.t=Math.max(MARMOT.t,.6);MARMOT.yt=Math.max(MARMOT.yt,4);}
