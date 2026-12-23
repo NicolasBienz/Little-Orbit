@@ -221,9 +221,12 @@ const waterMat=new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite
  void main(){vec3 n=normalize(vP);float wd=waterD(n);float dp=wDepth(wd,n)-WL;if(dp<=0.)discard;float fw=length(fwidth(vP)),rf=1.-smoothstep(.1,.6,fw);float k=1.-exp(-dp*.32),d=max(dot(n,normalize(uLight)),0.),sh=mix(.45,ripple(vP),rf);
   if(uSea>.5){/* the open sea of Atlantis: turquoise over the sand, dark blue over the deep, the sky in it at a slant, foam where it runs up the beach */
    vec3 nW=normalize(vWp-vCen),V=normalize(cameraPosition-vWp);float t=uTime,r2=1.-smoothstep(.25,2.2,fw);vec3 q=vP;
-   vec3 w1=vec3(wNoise(q*.55+vec3(t*.30,0.,-t*.22)),wNoise(q*.55+vec3(5.2,-t*.28,t*.2)),wNoise(q*.55+vec3(-t*.26,9.7,t*.3)))-.5,w2=vec3(wNoise(q*2.1+vec3(t*.6,1.,0.)),wNoise(q*2.1+vec3(7.,-t*.55,2.)),wNoise(q*2.1+vec3(3.,11.,t*.6)))-.5;
-   vec3 Nw=normalize(nW+w1*.26*r2+w2*.17*rf);float nv=max(dot(V,Nw),0.),fr=.02+.98*pow(1.-nv,5.),dy=smoothstep(-.2,.3,dot(nW,normalize(uSunDir)));
-   vec3 body=mix(vec3(.20,.74,.66),mix(vec3(.02,.44,.52),vec3(.006,.13,.27),1.-exp(-dp*.10)),1.-exp(-dp*.55))*(.10+.90*d*dy+.10*dy);body+=vec3(.05,.35,.30)*max(w1.x+w2.y,0.)*dy*r2;
+   /* the swell: thirteen trains of waves with sharp crests, each going its own way through space, their fronts bent and broken up by a slow noise */
+   float H=0.;vec3 G=vec3(0.);{float w0=wNoise(q*.13+t*.03)*7.,w1=wNoise(q*.41-t*.06)*3.;vec3 dir=vec3(.36,.48,.80);float L=10.5;for(int i=0;i<13;i++){float k=6.2832/L,fd=1.-smoothstep(.10,.42,fw/L);if(fd>0.){float ph=dot(q,dir)*k+t*sqrt(9.8*k)*.62+w0*(1.+float(i)*.13)+w1,e=exp(sin(ph)-1.),am=(L*.013+.004)*fd;H+=am*e;G+=dir*(am*k*e*cos(ph));}
+    dir=vec3(-.7374*dir.x+.6755*dir.y,-.6755*dir.x-.7374*dir.y,dir.z);dir=vec3(dir.x,.5403*dir.y-.8415*dir.z,.8415*dir.y+.5403*dir.z);L*=.77;}}
+   G-=n*dot(G,n);vec3 Nw=normalize(nW-G*(1.15-.35*smoothstep(.4,3.,fw)));float nv=max(dot(V,Nw),0.),fr=.02+.98*pow(1.-nv,5.),dy=smoothstep(-.2,.3,dot(nW,normalize(uSunDir)));
+   vec3 body=mix(vec3(.20,.74,.66),mix(vec3(.02,.44,.52),vec3(.006,.13,.27),1.-exp(-dp*.10)),1.-exp(-dp*.55))*(.10+.90*d*dy+.10*dy);
+   /* light through the crests */body+=mix(vec3(.03,.16,.15),vec3(.02,.20,.20),exp(-dp*.08))*smoothstep(.27,.62,H)*dy*r2*(.5+.5*rf);
    vec3 Rf=reflect(-V,Nw);float gl=pow(max(dot(Rf,normalize(uSunDir)),0.),260.)*dy;vec3 c=mix(body,uHzC*(.35+.75*dy),fr*.85)+vec3(1.,.95,.85)*gl*4.;float a=max(mix(.93,1.,smoothstep(8.,40.,length(cameraPosition-vWp)))*(1.-exp(-dp*.42)),fr*.9);
    /* foam: the lace at the very edge, and long lines rolling in */float br=wNoise(q*1.9+t*.12),wv=wNoise(q*.28);float ed=dp+.10*sin(t*.8+wv*7.)+.16*(br-.5),f=smoothstep(.17,.05,ed);float ph=dp*1.35+t*.16+wv*1.3,s=fract(ph);f=max(f,smoothstep(.10,.02,abs(s-.5))*smoothstep(.40,.62,br)*smoothstep(1.7,.35,dp)*.8);f*=mix(.5,1.,rf);
    c=mix(c,vec3(.95,.99,1.)*(.14+.95*d*dy+.1*dy),f);a=max(a,f*.95);gl_FragColor=vec4(c,min(1.,a+gl));return;}

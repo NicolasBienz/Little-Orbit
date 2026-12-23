@@ -107,11 +107,15 @@ function wgFire(){WGUN.cool=wgSk('w1')?.16:.24;WGUN.idle=0;WGUN.kick=1;
   else{const fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(fw,up);from=avatar.position.clone().addScaledVector(up,.95+(fp.sit?-.4:0)).addScaledVector(rt,.3).addScaledVector(fw,.45);}
   /* aim a touch above so the drop on the way lands it on the spot */
   const dist=tgt.distanceTo(from),T=dist/(wgSk('w4')?34:24),vel=tgt.clone().sub(from).divideScalar(Math.max(T,.02)).addScaledVector(from.clone().normalize(),.5*5*T),sz=wgSk('w3')?.12:.085;
-  const g=waterBlob(sz,true);g.position.copy(from);WGUN.orbs.push({g,vel,t:0,foe,prev:from.clone(),sz});
+  /* under water it's a jet that goes straight, in a train of bubbles */const wet=wgWet(from);if(wet)vel.copy(tgt).sub(from).normalize().multiplyScalar(wgSk('w4')?30:22);
+  const g=waterBlob(sz,true);g.position.copy(from);WGUN.orbs.push({g,vel,t:0,foe,prev:from.clone(),sz,wet});
   /* Triple shot: two more drops, fanned out a little to either side */
-  if(wgSk('w5'))for(const a of[-.07,.07]){const v2=vel.clone().applyAxisAngle(from.clone().normalize(),a),g2=waterBlob(sz,true);g2.position.copy(from);WGUN.orbs.push({g:g2,vel:v2,t:0,foe:null,prev:from.clone(),sz});}
+  if(wgSk('w5'))for(const a of[-.07,.07]){const v2=vel.clone().applyAxisAngle(from.clone().normalize(),a),g2=waterBlob(sz,true);g2.position.copy(from);WGUN.orbs.push({g:g2,vel:v2,t:0,foe:null,prev:from.clone(),sz,wet});}
+  if(wet){atlBubble(from,5,.12);try{sample('atl-dash',{g:.16,rate:2.6,dur:.3});}catch(e){}return;}
   tone(1100,420,.13,'sine',.14);tone(520,1250,.07,'sine',.08,.05);}
-function wgSplash(p,n,big){const k=big?1.4:1;for(let i=0;i<9;i++){const g=waterBlob(.025+Math.random()*.03*k,false),v=new V3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(1.5+Math.random()*2.5*k).addScaledVector(n,2+Math.random()*2);
+/* is this point under the sea of Atlantis? */
+function wgWet(p){return typeof ATL!=='undefined'&&ATL.on&&p.length()<ATL_R-.2;}
+function wgSplash(p,n,big){const k=big?1.4:1;if(wgWet(p)){atlBubble(p,big?16:9,.35*k);try{sample('atl-bite',{g:.10,rate:2.2,dur:.25});}catch(e){}return;}for(let i=0;i<9;i++){const g=waterBlob(.025+Math.random()*.03*k,false),v=new V3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(1.5+Math.random()*2.5*k).addScaledVector(n,2+Math.random()*2);
     g.position.copy(p).addScaledVector(n,.03);WGUN.drops.push({g,vel:v,t:0,life:.45+Math.random()*.35});}
   const s=new THREE.Mesh(new THREE.PlaneGeometry(.6*k,.6*k),new THREE.MeshBasicMaterial({map:splatTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));
   s.position.copy(p).addScaledVector(n,.012);s.quaternion.setFromUnitVectors(new V3(0,0,1),n);s.rotation.z+=Math.random()*6;scene.add(s);WGUN.splats.push({g:s,t:0});
@@ -125,17 +129,18 @@ function wgTick(dt){
       WGUN.flash.visible=k>.7;if(WGUN.flash.visible){WGUN.flash.position.copy(PSG.tip).add(new V3(-.02,0,0));WGUN.flash.scale.setScalar(1+(1-k)*4);WGUN.flash.material.opacity=(k-.7)/.3;WGUN.flash.quaternion.copy(WGUN.hand.getWorldQuaternion(new THREE.Quaternion()).invert());}}}
   /* the blobs: fly, wobble, drop a little, leave droplets, burst on what they hit */
   for(let i=WGUN.orbs.length-1;i>=0;i--){const O=WGUN.orbs[i],p=O.g.position,up=p.clone().normalize();O.t+=dt;O.prev.copy(p);
-    O.vel.addScaledVector(up,-5*dt);p.addScaledVector(O.vel,dt);
+    if(O.wet){O.vel.multiplyScalar(Math.exp(-dt*.35));if(!wgWet(p))O.wet=false;else if(Math.random()<dt*55)atlBubble(p,1,.05);}else O.vel.addScaledVector(up,-5*dt);p.addScaledVector(O.vel,dt);
     const v=O.vel.clone().normalize(),w=Math.sin(O.t*38)*.12,z=O.sz||.085;O.g.quaternion.setFromUnitVectors(new V3(0,0,1),v);O.g.scale.set(z*(1-w*.5),z*(1+w*.5),z*(1.25+w));
-    if(Math.random()<dt*30){const d=waterBlob(.018+Math.random()*.014,false);d.position.copy(p);WGUN.drops.push({g:d,vel:O.vel.clone().multiplyScalar(.15).addScaledVector(up,.4),t:0,life:.3});}
+    if(!O.wet&&Math.random()<dt*30){const d=waterBlob(.018+Math.random()*.014,false);d.position.copy(p);WGUN.drops.push({g:d,vel:O.vel.clone().multiplyScalar(.15).addScaledVector(up,.4),t:0,life:.3});}
     let hit=null;
     for(const E of ENEMIES){const q=E.pos();if(q.distanceTo(p)<(E.r||.5)+.09){hit={p:p.clone(),n:p.clone().sub(q).normalize(),foe:E};break;}}
     if(!hit){const seg=p.clone().sub(O.prev),len=seg.length();if(len>1e-4){WGUN.rc.set(O.prev,seg.divideScalar(len));WGUN.rc.far=len+.09;
       const h=WGUN.rc.intersectObjects([groups.walls,groups.items,groups.floors],true).find(h=>h.object.visible);if(h){let n=h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld):up;if(n.dot(WGUN.rc.ray.direction)>0)n.negate();hit={p:h.point,n};}}}
-    if(!hit){const d=up,gh=Math.max(groundH(d),-.35);if(p.length()<R+gh+.05)hit={p:d.clone().multiplyScalar(R+gh),n:d.clone()};}
+    if(!hit&&O.wet){const sg=p.clone().sub(O.prev),l=sg.length(),q=l>1e-4?atlRay(O.prev,sg.divideScalar(l),l+.05):1e9;if(q<l+.05)hit={p:O.prev.clone().addScaledVector(sg,q),n:sg.clone().negate()};else if(p.length()<ATL_R-atlDepth(up)+.05)hit={p:p.clone(),n:up.clone()};}
+    if(!hit&&!O.wet){const d=up,gh=Math.max(groundH(d),-.35);if(p.length()<R+gh+.05)hit={p:d.clone().multiplyScalar(R+gh),n:d.clone()};}
     if(hit||O.t>3){if(hit){const dmg=WATER_DMG*(wgSk('w4')?1.5:1)*buffMul('dmg');wgSplash(hit.p,hit.n,!!hit.foe||wgSk('w3'));if(hit.foe&&hit.foe.hit)try{hit.foe.hit({dmg,p:hit.p,dir:O.vel.clone().normalize()});}catch(e){console.warn(e);}
         /* Big splash: everyone else within 2 m gets half */
-        if(wgSk('w3'))for(const E of ENEMIES.slice()){if(E===hit.foe||!E.hit)continue;const q=E.pos();if(q.distanceTo(hit.p)<2+(E.r||.5)*.5)try{E.hit({dmg:dmg*.5,p:hit.p,dir:q.clone().sub(hit.p).normalize()});}catch(e){}}}
+        if(wgSk('w3'))for(const E of ENEMIES.slice()){if(E===hit.foe||!E.hit||hit.foe&&E.grp&&E.grp===hit.foe.grp)continue;/* not the other parts of the one it hit */const q=E.pos();if(q.distanceTo(hit.p)<2+(E.r||.5)*.5)try{E.hit({dmg:dmg*.5,p:hit.p,dir:q.clone().sub(hit.p).normalize()});}catch(e){}}}
       O.g.removeFromParent();WGUN.orbs.splice(i,1);}}
   for(let i=WGUN.drops.length-1;i>=0;i--){const D=WGUN.drops[i];D.t+=dt;const up=D.g.position.clone().normalize();D.vel.addScaledVector(up,-9*dt);D.g.position.addScaledVector(D.vel,dt);
     const f=1-D.t/D.life;D.g.scale.multiplyScalar(f>0?Math.pow(.2,dt/D.life):0);if(D.t>D.life){D.g.removeFromParent();WGUN.drops.splice(i,1);}}

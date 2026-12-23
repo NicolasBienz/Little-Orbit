@@ -300,6 +300,21 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   cube-sphere cell grid (`mzGrid`, `mzCarve` seeded DFS + loops + rooms), instanced stone walls `MZ.wg` (camera ray list in 05), `mazePen` collision,
   purple monsters (`models/monster.glb`, from blender/purple_monster: anims Idle/Walk/Crawl/Sting/Bite/Jump/JumpBite, SkeletonUtils clones,
   modes wander/chase/attack/jump/wall lurkers, `ENEMIES` 6 hp), treasure 'mzchest' at the antipode
+- 13m* Atlantis (story world 'atlantis', R 160, `live`, one island at the north pole, the rest is sea up to 60 m deep; made fresh from a seed, nothing saved but
+  `profile.atlF`/`atlN`). While testing every finished story world is open to fly to (`DEV_WORLDS` in 00; also `DEV_SKILLS`, `DEV_CREDITS`: switch all three off before sharing).
+  · 13m the sea: `atlRaw/atlCity/atlDepth(d)` (depth of the floor; `atlDir(u,v)`/`atlUV` = metres round the city's middle `ATL_C0`), `atlField` cube of heights shared by JS and the
+  planet shader, `atlTop` (the surface seen from below), `atlLook()` (fog, rays, colour under water: uniforms uUw.. of farBlur in 00), `atlWork(ms)` (everything is made
+  during the flight there, 7 ms a frame), `atlCull` (city in chunks: full copy near, plain copy far and for shadows), `atlRay(o,dir,len)` (distance to the city's solids).
+  Light under water for every lit material: `seaSun`/`seaAmb` (SEA in 00, caustics `uCau`).
+  · 13m2 the kit: `atlBuild(u,v,yaw,y,seed,o)` → K with walls, columns (d/i/c/p/s), arches, steps, beams, gables, tiles, crystals, rubble… (solids are collected on the way); `AM`
+  material ids, `atlStone` GLSL (weathering, algae, sand). 13m2s statues (`atlSculpt(K)`). 13m3 the city: 17 quarters (`ATL_BLD`), wrecks (`ATL_WR`), `K.chest`.
+  · 13m3a alive: Heart (`ATLA.heart`, beats through the crystals), orrery, lighthouse beam, smokers, `atlBubble(p,n,spread)`, glass helmet `atlHelmet`, dive lamp.
+  · 13m4 plants: 16 kinds, ~13,800 sown, the near ones streamed into instanced draws; clams shut when you rush (`k.g`). 13m5/13m5b 25 kinds of fish (`FSH.sc` schools: S.P/S.F/S.L arrays,
+  fear, hunting, day and night). 13m6/13m6b giants (`GNT.list`: whale squid croc mega asquid sword; states in `G.mode`, `GNT_DO[kind]`, stats `GNT_IN`, `gntHit/gntDie`,
+  skin in `GNT_FS`, body motion in the vertex shader). They leave you alone within 46 m of the island (`gntMe`). Whales dive and eat squids by themselves.
+  · 13m7 what you can do (E: `atlReach`/`atlUse`): 12 chests, pearls, the Heart (heal + buff), holding on to turtles, mantas, dolphins, sunfish and whales (`ATL.ride`), sounds
+  (`sounds/atl-*`, tools/atlantis/voices.py), the map under water. The water shot is a straight jet of bubbles under water (`wgWet`, 12y). `swimV()` (11): Shift swims faster.
+  Test helpers: tools/headless (atlin.sh, atl0.js, gfilm.js, fight.js…).
 - 13i the Red Monster, the Maze's boss (`models/redboss.glb` from blender/red_monster, see its README): his hall `st.mzBoss` (set in
   `mazeNew` a quarter of the way round from the landing; `mzCarve` leaves its cells out of the walk, opens it with two doors `MZ.doors`
   ([0] faces the landing, he faces it); walls and pillars `mzWallH` = `BOSS_WALL` 31 m, taller than him; `mazePen(d,rad,y)` checks each
