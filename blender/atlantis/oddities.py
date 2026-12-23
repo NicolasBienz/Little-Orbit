@@ -122,7 +122,7 @@ def crab():
     # one skin for all the legs: hip, long upper leg, knee, shin, claw
     J = [0, .10, .44, .56, .84, 1.]
     def lp(e):
-        n = fbm(V(e.u * 9, np.cos(e.v * 2 * PI) * .6, np.sin(e.v * 2 * PI) * .6), 1.4, 4, seed=6); c = mix(RD, DR, np.clip(.35 + 1.1 * n, 0, 1)); bd = ss(.25, .8, np.sin(e.u * 2 * PI * 7 + 1.2 * n)); c = mix(c, YL, bd * .55); un = ss(.1, .9, -np.sin(e.v * 2 * PI)); c = mix(c, CR, un * .55)
+        n = fbm(V(e.u * 9, np.cos(e.v * 2 * PI) * .6, np.sin(e.v * 2 * PI) * .6), 1.4, 4, seed=6); c = mix(RD, DR, np.clip(.35 + 1.1 * n, 0, 1)); bd = ss(.25, .8, np.sin(e.u * 2 * PI * 7 + 1.2 * n)); c = mix(c, YL, bd * .55); un = ss(.1, .9, np.sin(e.v * 2 * PI)); c = mix(c, CR, un * .65)
         for j in J[1:5]: c = mix(c, CR, g(e.u, j, .012) * .75); c = mix(c, DR * .7, g(e.u, j + .016, .006) * .7)
         c = mix(c, hx('#3a1410'), ss(.90, .99, e.u) * .85); return c, .36 + .1 * n, 0.
     ls = s.swatch(lp, (360, 60), lambda e: .0010 * fbm(V(e.u * 20, e.v * 6, 0 * e.u), 1.5, 3, seed=7) + .0008 * (1 - ss(.2, .5, cells(V(e.u * 40, e.v * 7, 0 * e.u), 1., 4)[0])))
@@ -137,7 +137,7 @@ def crab():
     P, uv = both(fang([t[0] for t in T_], [t[1] for t in T_], .0150, .0042, rows=4, cols=5), _uv(4, 5)); s.mesh(P, uv=uv, use=th, part=7, id=np.array(I_ + [q_ - 1 for q_ in I_])[:, None, None], ray=np.array(R_ + R_)[:, None, None] * np.ones((4, 5)), wrap=True, lods=[(1, 1), (3, 2), None, None], name='leg spines')
     # the claws: his right one is the big one
     def hp(e):
-        n = fbm(V(e.u * 7, np.cos(e.v * 2 * PI) * 1.2, np.sin(e.v * 2 * PI) * 1.2), 1.6, 4, seed=8); c = mix(RD, DR, np.clip(.30 + 1.1 * n, 0, 1)); f1, _, i = cells(V(e.u * 9, np.cos(e.v * 2 * PI) * 1.6, np.sin(e.v * 2 * PI) * 1.6), 1.5, 9); e.tu = (1 - ss(.12, .40, f1)) * (i > .4); c = mix(c, YL, e.tu * .75); c = mix(c, CR, ss(.35, .95, -np.sin(e.v * 2 * PI)) * .55); c = mix(c, CR, g(e.u, .0, .03) * .8); c = mix(c, hx('#4a1a14'), ss(.72, .92, e.u) * .75); return mix(c, CR, ss(.96, 1, e.u) * .7), .26 + .1 * n, 0.
+        n = fbm(V(e.u * 7, np.cos(e.v * 2 * PI) * 1.2, np.sin(e.v * 2 * PI) * 1.2), 1.6, 4, seed=8); c = mix(RD, DR, np.clip(.30 + 1.1 * n, 0, 1)); f1, _, i = cells(V(e.u * 9, np.cos(e.v * 2 * PI) * 1.6, np.sin(e.v * 2 * PI) * 1.6), 1.5, 9); e.tu = (1 - ss(.12, .40, f1)) * (i > .4); c = mix(c, YL, e.tu * .75); c = mix(c, CR, ss(.35, .95, np.sin(e.v * 2 * PI)) * .65); c = mix(c, CR, g(e.u, .0, .03) * .8); c = mix(c, hx('#4a1a14'), ss(.72, .92, e.u) * .75); return mix(c, CR, ss(.96, 1, e.u) * .7), .26 + .1 * n, 0.
     def hd_(e): f1, _, i = cells(V(e.u * 9, np.cos(e.v * 2 * PI) * 1.6, np.sin(e.v * 2 * PI) * 1.6), 1.5, 9); return .0050 * (1 - ss(.10, .42, f1)) * (i > .4) + .0014 * fbm(V(e.u * 9, e.v * 6, 0 * e.u), 2.5, 3, seed=3)
     hs = s.swatch(hp, (260, 150), hd_); ar = s.swatch(hp, (110, 70), hd_); nb = s.swatch(lambda e: (mix(hx('#ffe8c8'), hx('#ffffff'), e.u), .25, 0.), (16, 12)); HN = []; FG = []; AR = []; NB = []; NI = []
     for sd, g_ in ((1, 1.25), (-1, .92)):
@@ -152,3 +152,99 @@ def crab():
 def _o2(P, inside):
     from seakit import _out
     return _out(P, np.array(inside, float))
+
+@creature
+def octo():
+    s = Sea('octo', 1408, 1.); s.shots = [[90, 8, 1.9, (0, .10, -.02), 38], [38, 16, 1.9, (0, .08, .0), 38], [52, 10, .72, (0, .17, .0), 38], [6, 12, .95, (0, .15, .0), 38], [150, 26, 1.8, (0, .08, -.04), 38], [90, 6, .52, (0, .19, -.02), 36], [0, 74, 2.0, (0, .05, .0), 38], [60, -30, 1.7, (0, .06, .0), 38]]
+    BR, RU, OR, CR, DK, PK, BL = hx('#8c3a26'), hx('#b85630'), hx('#e08a4c'), hx('#fbe2bc'), hx('#4a1814'), hx('#f6c9b6'), hx('#cfe8f4')
+    # head and mantle: one bag along a bent line [y, z, half width, half thickness]
+    C = cub(np.array([[.046, .046, .122, .110], [.070, .046, .122, .106], [.100, .041, .109, .093], [.132, .029, .098, .080], [.164, .004, .090, .068], [.188, -.034, .090, .067], [.206, -.080, .110, .088], [.219, -.135, .131, .112], [.224, -.200, .138, .121], [.219, -.268, .125, .108], [.208, -.328, .094, .080], [.197, -.374, .054, .046], [.190, -.402, .021, .019], [.187, -.412, .0015, .0015]]))
+    def fr(t): h = 1e-3; q = C(t); a = C(np.minimum(t + h, 1)) - C(np.maximum(t - h, 0)); T = nz(np.stack([a[..., 0], a[..., 1]], -1)); return q, T
+    uz = spl([[0, 0], [.12, .06], [.50, .42], [.85, .82], [1, 1]])
+    def bf(e): t = uz(e.u); q, T = fr(t); a = e.v * PI; e.t, e.a = t, a; n = np.cos(a) * q[..., 3]; return V(np.where((e.v <= 0) | (e.v >= 1), 0, np.sin(a) * q[..., 2]), q[..., 0] - T[..., 1] * n, q[..., 1] + T[..., 0] * n)
+    EC = np.array([.0735, .2020, .0300]); EN = nz(np.array([.86, .36, .36])); ER = .0265
+    def skin(e, P, up):
+        """tiles with dark seams, warts, blotches: the same for head, arms and web → height, colour"""
+        n = fbm(P, 7, 4, seed=3); n2 = fbm(P, 24, 3, seed=4); w = P + .010 * V(n2, n, n2); f1, f2, i = cells(w, 92, 5)[:3]; sm = 1 - ss(.02, .26, f2 - f1); b1, b2, _ = cells(w + .012 * V(n, n2, n), 26, 8)[:3]; big = 1 - ss(.0, .22, b2 - b1); g1, _, j = cells(w, 19, 6)[:3]; wa = (1 - ss(.04, .32, g1)) * (j > .45); c = mix(BR, RU, np.clip(.5 + 1.4 * n, 0, 1)); c = mix(c, OR, ss(-.05, .40, n2 + .6 * n) * .70); bl = ss(.06, .30, fbm(P, 5.2, 4, seed=9)); c = mix(c, CR, bl * .60 * up); c = mix(c, c * (.72 + .56 * i)[..., None], .7); c = mix(c, DK, sm * .30 + big * .34); c = mix(c, CR, wa * .72 * up); h = .0011 * (1 - sm) - .0022 * big + .0080 * wa * (.4 + j) * up + .0018 * n2; return h, c, n, n2, wa
+    def disp(e):
+        P, a, t = e.P, e.a, e.t; up = ss(2.3, 1.2, a) * .85 + .15; e.up = up; h, e.c0, e.n, e.n2, e.wa = skin(e, P, up); nk = g(t, .43, .035) * ss(.4, 1.2, a); e.nk = nk; h = h - .010 * nk + .006 * g(t, .50, .04) * ss(.4, 1.2, a); fo = np.sin(t * 150 + 3 * e.n) * g(t, .37, .05); h = h + .0022 * fo; d = np.linalg.norm(np.abs(P) * [1, 1, 1] - EC, axis=-1) / ER; e.de = d; h = h + .0030 * np.cos(d * 7.5) * g(d, 2.3, .8); return h * ss(0, .05, t) * ss(1., .96, t)
+    def paint(e):
+        c = e.c0; un = 1 - e.up; c = mix(c, PK, ss(.3, .85, un) * .62); c = mix(c, DK, e.nk * .75); a = np.arctan2(e.P[..., 1] - EC[1], e.P[..., 2] - EC[2]); st = ss(.2, .8, np.sin(a * 9 + e.n * 2)) * ss(1.2, 1.7, e.de) * ss(4.0, 2.2, e.de); c = mix(c, DK, st * .60); for_ = [(.0, .30, .013), (.0, .36, .010), (.016, .335, .009)]
+        for x_, t_, r_ in for_: c = mix(c, CR, 1 - ss(.6, 1., np.hypot((np.abs(e.x) - x_) / r_, (e.t - t_) / .018)) * 1. + (e.a > .6) * -1.) if False else c
+        return c, .46 + .12 * e.n2 - .10 * e.wa, .02
+    p = s.patch(bf, 57, 25, (760, 330), 0, 0, disp, paint, mirror=True, sym=True, name='mantle'); p.out = (0, .20, -.10)
+    q = paint_eye(['#ffe9a0', '#b86a20'], ring='#1c0a08', pupil=.52, gold='#fffbe0', seed=4, pup=(1.42, .46), fib=1.0); s.eye(EC[2], EC[1], ER, q, body=p, c=EC, n=EN, px=96, lid=False, rows=9, cols=21)
+    def tp(e): h, c, n, n2, wa = skin(e, e.P, 1.); c = mix(c, DK, ss(.30, .0, e.t) * .65); return mix(c, CR, g(e.t, .30, .07) * .55), .42, 0.
+    turret(s, EC, EN, ER, tp, lambda e: skin(e, e.P, 1.)[0] * .7 + .0016 * np.cos(e.t * 26) * ss(.15, .4, e.t), px=(80, 190), prof=((.88, .36), (1.02, .56), (1.28, .52), (1.75, -.05), (2.45, -1.15)), rows=9, cols=25, name='eye mound')
+    # soft horns over the eyes and along the back
+    hs = s.swatch(lambda e: (mix(RU, CR, ss(.25, .95, e.u)), .45, 0.), (40, 20)); B = [EC + [-.018, .024, -.004], EC + [-.006, .018, -.024], EC + [-.020, .022, .016]]; D = [[-.20, 1, -.10], [.10, .9, -.55], [-.25, .9, .50]]; H = [.040, .026, .022]
+    for t_, a_, l in ((.56, .55, .030), (.66, .85, .026), (.66, .30, .030), (.76, .60, .030), (.86, .35, .026), (.86, .95, .022), (.52, 1.05, .020)): q0, T0 = fr(np.array(t_)); n_ = np.cos(a_); m_ = np.sin(a_); O = np.array([m_ * q0[2], q0[0] - T0[1] * n_ * q0[3], q0[1] + T0[0] * n_ * q0[3]]); N_ = nz(np.array([m_ / q0[2], -T0[1] * n_ / q0[3], T0[0] * n_ / q0[3]])); B.append(O); D.append(N_ + [0, 0, -.35]); H.append(l)
+    s.mesh(fang(B, D, H, np.array(H) * .30, bend=[[0, .004, -.006]] * len(B), rows=6, cols=7, foot=.55), uv=_uv(6, 7), use=hs, part=0, mirror=True, wrap=True, lods=[(1, 1), (5, 2), None, None], name='horns')
+    # the funnel it breathes and jets through, on its left
+    s.tube(np.array([[.052, .150, -.075], [.092, .138, -.058], [.122, .136, -.028], [.140, .142, .002]]), np.array([.034, .029, .022, .021]), cols=11, rows=9, part=0, use=s.swatch(lambda e: (mix(mix(RU, PK, .45 + fbm(V(e.u * 2, np.cos(e.v * 2 * PI), np.sin(e.v * 2 * PI)), 2.6, 3, seed=5)), DK, ss(.90, .99, e.u) * .8), .42, 0.), (70, 90)), lods=[(1, 1), (2, 2), (4, 5), None], name='funnel'); s.tube(np.array([[.140, .142, .002], [.122, .136, -.028]]), np.array([.0205, .014]), cols=9, rows=3, part=5, use=s.swatch(lambda e: (mix(PK * .6, DK * .3, ss(0, .7, e.u)), .5, 0.), (20, 20)), lods=[(1, 1), (2, 2), None, None], name='funnel hole')
+    # underneath: the beak in its ring of lips
+    def md(e): r = .126 * e.u; a = e.v * 2 * PI; return V(np.sin(a) * r, .052 + .010 * np.cos(e.u * PI) - .016 * ss(.30, .10, e.u) - .010 * g(e.u, .34, .07), .046 + np.cos(a) * r * .90)
+    q = s.patch(md, 9, 25, (90, 160), 0, 0, lambda e: .0022 * np.cos(e.v * 2 * PI * 18) * g(e.u, .32, .14), lambda e: (mix(mix(PK, hx('#e2907c'), g(e.u, .30, .12)), hx('#1a0c0a'), ss(.17, .11, e.u)), .35, 0.), wrap=True, name='mouth', lods=[(1, 1), (2, 2), (4, 4), None]); q.out = (0, .10, .046)
+    # eight arms, each with a bend and a curl of its own; ray 0..1 along them, two rows of suckers underneath
+    t = np.linspace(0, 1, 35) ** 1.04; rA = lambda t: .043 * np.clip(1 - t, 0, 1) ** .82 + .0045; rng = np.random.RandomState(4); AR = []; CL = []; SK = []; SI = []; SR = []; ts = [.055]
+    while ts[-1] < .955: ts.append(ts[-1] + .62 * 0 + 1.62 * rA(ts[-1]) * .80 / .62 * .98 + .006)
+    ts = np.array(ts[:17]); CURL = [3.6, -4.4, 4.2, -3.4, 4.6, -3.8, 3.4, -4.4]; BEND = [.34, .42, -.36, .40, -.44, .38, -.40, .34]; LIFT = [.030, .0, .045, .0, .020, .050, .0, .035]
+    for i in range(8):
+        th = i * PI / 4; tt = np.linspace(0, 1, 500); ps = BEND[i] * np.sin(tt * 2 * PI * .85 + .3 * i) * ss(.05, .4, tt) + CURL[i] * ss(.52, 1.02, tt) ** 1.6 * 1.25; L_ = .12 + np.concatenate([[0], np.cumsum(np.cos((ps[1:] + ps[:-1]) / 2))]) * .62 / 499; S_ = np.concatenate([[0], np.cumsum(np.sin((ps[1:] + ps[:-1]) / 2))]) * .62 / 499; Y_ = .06 * (1 - tt) ** 2 + .8 * rA(tt) + LIFT[i] * ss(.60, 1, tt) ** 1.3; f = lambda q, L_=L_, S_=S_, Y_=Y_: np.stack([np.interp(q, tt, L_), np.interp(q, tt, S_), np.interp(q, tt, Y_)], -1); K = np.concatenate([[[.045, 0, .118], [.085, 0, .112]], f(t)]); W = lambda K, th=th: np.stack([np.cos(th) * K[..., 0] - np.sin(th) * K[..., 1], K[..., 2], np.sin(th) * K[..., 0] + np.cos(th) * K[..., 1]], -1); r = np.concatenate([[.048, .049], rA(t)]); AR.append(pipe(W(K), np.stack([r, r * .90], -1), (0, 1, 0), 10)); CL.append((f, W))
+        K2 = W(f(ts)); T = nz(W(f(np.minimum(ts + .004, 1))) - W(f(ts - .004))); X = nz(np.cross([0, 1., 0], T)); Y = np.cross(T, X)
+        for k, t_ in enumerate(ts):
+            for sd in (-1, 1): a_ = 1.5 * PI + sd * .62; r_ = rA(t_); N_ = nz(X[k] * np.cos(a_) + Y[k] * np.sin(a_) * 1.1); O = K2[k] + X[k] * np.cos(a_) * r_ * .97 + Y[k] * np.sin(a_) * r_ * .90 * .97 + T[k] * (r_ * .30 * sd); SK.append((O, N_, T[k], r_ * .43)); SI.append(i); SR.append(t_)
+    us = np.concatenate([[0, .03], .06 + .94 * t]); ut = lambda u: np.clip((u - .06) / .94, 0, 1)
+    def ap(e):
+        P = V(e.u * .66, np.cos(e.v * 2 * PI) * .035, np.sin(e.v * 2 * PI) * .035); un = np.sin(e.v * 2 * PI); up = ss(.55, -.35, un); h, c, n, n2, wa = skin(e, P * 1.0, up); tt_ = ut(e.u); bd = ss(.1, .8, np.sin(e.u * 58 + 2.0 * n)); c = mix(c, DK, bd * .26 * up); c = mix(c, PK, ss(.10, .62, un + .15 * n) * .92); r = rA(tt_); d = np.full(e.u.shape, 9.)
+        for t_ in ts:
+            for sd in (-1, 1): v0 = .25 - sd * .62 / (2 * PI); d = np.minimum(d, np.hypot((tt_ - t_ - rA(t_) * .30 * sd / .62) * .62, (e.v - v0) * 2 * PI * r) / (rA(t_) * .43))
+        e.d = d; e.h0 = h; c = mix(c, hx('#c4705c'), (1 - ss(1.0, 1.5, d)) * .55); c = mix(c, hx('#fff0e2'), 1 - ss(.85, 1.0, d)); c = mix(c, hx('#b8604e'), 1 - ss(.38, .55, d)); return c, .44 + .12 * n2 - .1 * (d < 1), 0.
+    def ah(e): c = ap(e); return e.h0 * .85 + .0040 * (1 - ss(.8, 1.05, e.d)) - .0050 * (1 - ss(.30, .55, e.d))
+    asw = s.swatch(ap, (560, 130), ah, name='arm skin'); s.mesh(np.array(AR), uv=np.stack(np.meshgrid(us, np.linspace(0, 1, 10), indexing='ij'), -1), use=asw, part=7, id=np.arange(8)[:, None, None], ray=np.concatenate([[0, 0], t])[:, None] * np.ones(10), wrap=True, lods=[(1, 1), (2, 3), (4, 3), (9, 3)], name='arms')
+    cup = s.swatch(lambda e: (mix(mix(hx('#ffe9d8'), hx('#fff6ec'), g(e.u, .45, .15)), hx('#a8503e'), ss(.72, .98, e.u) * .85), .30, 0.), (36, 40), lambda e: .0008 * np.cos(e.v * 2 * PI * 12) * g(e.u, .5, .2)); O, N_, T, R_ = [np.array(q) for q in zip(*SK)]; X = nz(np.cross(N_, T)); Y = np.cross(N_, X); a = np.linspace(0, 2 * PI, 7)[::-1]; pr = [(.62, -.10), (1.0, .34), (.62, .46), (.0, .05)]
+    s.mesh(np.stack([O[:, None] + N_[:, None] * (R_ * h_)[:, None, None] + (X[:, None] * np.cos(a)[None, :, None] + Y[:, None] * np.sin(a)[None, :, None]) * (R_ * w_)[:, None, None] for w_, h_ in pr], 1), uv=_uv(4, 7), use=cup, part=7, id=np.array(SI)[:, None, None], ray=np.array(SR)[:, None, None] * np.ones((4, 7)), wrap=True, lods=[(1, 1), None, None, None], name='suckers', ao=.6)
+    # the skin between the arms: one sheet an arm, half of it on either side, so neighbours meet in the middle
+    webs = []; wr = []; ph = np.linspace(-1, 1, 11); ph = np.sign(ph) * np.abs(ph) ** 1.35; rr = np.linspace(0, 1, 9)
+    for i in range(8):
+        f, W = CL[i]; ed = .27 + .30 * (1 - np.abs(ph)) ** 2.3; ry = rr[:, None] * ed[None]; an = ph * PI / 8; Rm = .12 + .62 * ry; w_ = 1 - ss(0, 1, np.abs(ph)); ce = f(ry); Ls = Rm * np.cos(an); Ss = Rm * np.sin(an) + ce[..., 1] * w_; mid = .052 * (1 - ry) ** 2 + .030 - .030 * ry; Yy = ce[..., 2] * w_ + mid * (1 - w_) + .010 * np.sin(rr * PI)[:, None] * np.sin(np.abs(ph) * PI) + .004 * np.sin(rr * 9 + 2 * i)[:, None] * (1 - w_); webs.append(W(np.stack([Ls * w_ + (Ls) * (1 - w_), Ss, Yy], -1))); wr.append(ry)
+    def wp(e): an = np.sign(e.v - .5) * np.abs(e.v * 2 - 1) ** 1.35 * PI / 8; R_ = .12 + .62 * e.u * .45; P = V(R_ * np.cos(an), 0 * an, R_ * np.sin(an)); h, c, n, n2, wa = skin(e, P, .9); e.h0 = h; ve = np.exp(-(np.sin(np.abs(an) * 34 + 1.5 * n + e.u * 3) / .22) ** 2); c = mix(c, DK, ve * .35 * ss(.1, .5, np.abs(an) / .39)); c = mix(c, OR, ss(.5, 1, e.u) * .35); c = mix(c, CR, ss(.93, .99, e.u) * .6); return c, .42, .55 * ss(.05, .30, np.abs(an))
+    def wh(e): wp(e); return e.h0 * .8 + .0016 * np.sin(np.abs(e.v - .5) * 60)
+    s.mesh(np.array(webs), uv=_uv(9, 11), use=s.swatch(wp, (170, 170), wh), part=8, id=np.arange(8)[:, None, None], ray=np.array(wr), lods=[(1, 1), (2, 2), (4, 5), None], name='web'); return s
+
+@creature
+def jelly():
+    """a sea nettle: glass bell with sixteen rays and a skirt of lobes, four frilled mouth arms, sixteen threads. Painted violet (the shader turns half of them pink); special: how much of it you see (the rest is water). Its patches are drawn in this order: the bell's inside, what hangs in it, the glass last"""
+    s = Sea('jelly', 1024, 1.); s.shots = [[20, 6, 3.0, (0, -.35, 0), 40], [20, 14, 1.45, (0, .16, 0), 38], [40, -28, 1.5, (0, .10, 0), 38], [10, 60, 1.5, (0, .16, 0), 38], [0, 2, 1.0, (.1, .05, .0), 36], [30, 2, 1.1, (0, -.25, 0), 36], [70, 4, 1.3, (0, -.75, 0), 36], [20, -70, 1.6, (0, .1, 0), 38]]
+    V0, V1, V2, WH, PK, IN = hx('#6a4ad8'), hx('#9a7cf0'), hx('#cbbcff'), hx('#f6f2ff'), hx('#e88ad8'), hx('#3a1f96')
+    O = cub(np.array([[0, .404], [.075, .399], [.150, .378], [.222, .338], [.284, .280], [.328, .208], [.352, .136], [.360, .080], [.352, .044], [.338, .026]]), p=.8); I = cub(np.array([[0, .318], [.070, .314], [.140, .296], [.205, .262], [.262, .212], [.306, .152], [.332, .098], [.344, .060], [.3425, .040], [.338, .026]]), p=.8)
+    lob = lambda a: np.abs(np.sin(a * 8)) ** .55
+    def wall(cv, skirt):
+        def f(e): u = e.u; q = cv(u); a = e.v * 2 * PI; k = ss(.80, 1., u); y = q[..., 1] - skirt * k * lob(a) - .014 * k * np.cos(a * 4) ** 2; r = q[..., 0] * (1 + .012 * np.cos(a * 16) * ss(.45, .95, u)) - .018 * k * (1 - lob(a)); e.a = a; return V(np.sin(a) * r, y, np.cos(a) * r)
+        return f
+    # 1: the inside of the bell, seen through its glass: muscle rings, the stomach's pouches
+    ci = lambda e: np.cos(e.a * 8)
+    def ip(e): n = fbm(e.P, 9, 3, seed=2); ring = (.5 + .5 * np.sin(e.u * 96 + 5 * n)) * np.clip(.5 + 1.6 * fbm(e.P, 14, 2, seed=8), 0, 1); ry = np.exp(-((np.abs(((e.a * 16 / (2 * PI)) % 1) - .5) - .5) / .10) ** 2); c = mix(V2, V1, np.clip(.45 + .8 * n, 0, 1)); c = mix(c, V0, ring * .22 * ss(.30, .55, e.u) + ry * .40 * ss(.25, .6, e.u)); c = mix(c, IN, g(e.u, .97, .05) * .5); return c, .35, .20 + .18 * ring * ss(.30, .6, e.u) + .30 * ry * ss(.3, .7, e.u) + .30 * ss(.9, 1, e.u)
+    q = s.patch(wall(I, .030), 13, 65, (150, 420), 5, 0, lambda e: .0016 * np.sin(e.u * 96 + 5 * fbm(e.P, 9, 3, seed=2)) * ss(.3, .55, e.u), ip, wrap=True, name='inside', lods=[(1, 1), (2, 2), (3, 4), (6, 8)], ao=0); q.out = (0, 10, 0)
+    # 2: what hangs in it. four horseshoes of eggs
+    gs = s.swatch(lambda e: (mix(mix(PK, hx('#ffd9b8'), .5 + .5 * np.sin(e.u * 60 + 3 * np.sin(e.v * 12.6))), WH, ss(.5, 1, np.sin(e.v * PI * 2)) * .5), .3, .92), (150, 40), lambda e: .004 * np.sin(e.u * 60 + 3 * np.sin(e.v * 12.6))); G = []
+    for i in range(4): a0 = i * PI / 2 + PI / 4 + .4; tt = np.linspace(-1, 1, 17); w = tt * 2.35; cx = .118; x = cx - np.cos(w) * .056; z = np.sin(w) * .072; y = .262 - .030 * ((x - .06) / .12) + .006 * np.sin(tt * 19); G.append(np.stack([np.sin(a0) * x + np.cos(a0) * z, y, np.cos(a0) * x - np.sin(a0) * z], -1))
+    s.tube(np.array(G), np.array([.007, .016, .019, .020, .019, .016, .007]), cols=8, rows=17, part=5, use=gs, lods=[(1, 1), (2, 2), (4, 3), None], name='eggs', id=1)
+    # the four frilled arms: two crossing curtains each, ruffled more and more towards their edges
+    rng = np.random.RandomState(3); R_, Cc = 121, 9; ar = []; ai = []; ry = np.linspace(0, 1, R_); wv = np.linspace(-1, 1, Cc); lens = [1.05, .96, 1.10, 1.0]
+    for i in range(4):
+        a0 = i / 4 * 2 * PI + .4
+        for b in (0, 1):
+            an = a0 + b * PI / 2 + .35; dr = 1 if i % 2 else -1; tw = an + dr * (1.9 * ry ** 1.15) + .25 * np.sin(ry * 6 + i); wd = ((.026 + .066 * ss(.0, .20, ry)) if b == 0 else (.022 + .030 * ss(0, .14, ry))) * (1 - ry) ** .55 * (1 + .20 * np.sin(ry * 17 + i * 2 + b)); ph1, ph2 = rng.uniform(0, 6, 2); am = (.034 if b == 0 else .024) * (1 - .55 * ry) * ss(.02, .18, ry); k = np.abs(wv)[None] ** 1.9; sg = np.sign(wv)[None]; R1_ = ry[:, None] ** .92 * 2 * PI; ru = am[:, None] * k * (np.sin(R1_ * 9 + ph1 + sg * .8) + .42 * np.sin(R1_ * 15 + ph2 - sg * 1.3)); X = np.stack([np.cos(tw), -np.sin(tw)], -1); N = np.stack([np.sin(tw), np.cos(tw)], -1); rc = .058 + .050 * ry; cx, cz = np.sin(a0 + .5 * dr * ry) * rc, np.cos(a0 + .5 * dr * ry) * rc; sx = .030 * np.sin(ry * 6 + i * 1.7) * ry; sz = .030 * np.cos(ry * 5 + i * 2.1) * ry
+            u_ = wd[:, None] * wv[None] * (1 - .18 * k); ar.append(np.stack([(cx + sx)[:, None] + X[:, :1] * u_ + N[:, :1] * ru, .215 - ry[:, None] * lens[i] * 1.07 + .010 * k * np.sin(R1_ * 12 + ph2), (cz + sz)[:, None] + X[:, 1:] * u_ + N[:, 1:] * ru], -1)); ai.append(i)
+    def fp(e): w = np.abs(e.v - .5) * 2; n = fbm(V(e.u * 11, e.v * 2.2, 0 * e.u), 2.2, 4, seed=6); ve = np.exp(-(np.sin(e.u * 150 + 5 * n + w * 3) / .30) ** 2); c = mix(WH, hx('#f3c6ee'), np.clip(.45 + 1.1 * n, 0, 1)); c = mix(c, hx('#e070c8'), g(w, .0, .24) * .80); c = mix(c, V1, ve * .40 * ss(.1, .5, w)); c = mix(c, hx('#8a54e8'), ss(.78, .97, w) * .75); f1 = cells(V(e.u * 40, e.v * 6, 0 * e.u), 1.3, 4)[0]; c = mix(c, WH, (1 - ss(.1, .3, f1)) * .6 * (w > .4)); return c, .30, np.clip(.62 + .30 * g(w, 0, .25) + .25 * ss(.85, 1, w) - .20 * n, .3, 1) * (1 - .25 * e.u)
+    s.mesh(np.array(ar), uv=np.stack(np.meshgrid(ry, np.linspace(0, 1, Cc), indexing='ij'), -1), use=s.swatch(fp, (900, 90), lambda e: .0012 * np.sin(e.u * 150 + np.abs(e.v - .5) * 6)), part=7, id=np.array(ai)[:, None, None], ray=np.broadcast_to(ry[None, :, None], (8, R_, Cc)), lods=[(1, 1), (2, 2), (4, 4), (12, 8)], name='frills')
+    # sixteen threads, beaded
+    th = []; tid = []; t = np.linspace(0, 1, 29) ** 1.15
+    for j in range(16): a = j / 16 * 2 * PI + PI / 16; l = 1.2 + .3 * (j % 3); r = .345 + .022 * np.sin(t * 9 + j * 2.4) * t; a_ = a + .10 * np.sin(t * 7 + j * 1.9) * t; th.append(np.stack([np.sin(a_) * r, .044 - t * l, np.cos(a_) * r], -1)); tid.append(j + 4)
+    ts = s.swatch(lambda e: (mix(mix(V0, V1, .5 + .5 * np.sin(e.u * 420)), WH, ss(.6, 1, np.sin(e.u * 420)) * .7), .3, .85 - .2 * e.u), (560, 10), lambda e: .0012 * np.sin(e.u * 420)); P = np.array([pipe(q_, np.stack([.0066 * (1 - .62 * t)] * 2, -1), (0, 0, 1) if abs(np.sin(j / 16 * 2 * PI)) > .7 else (1, 0, 0), 5) for j, q_ in enumerate(th)]); s.mesh(P, uv=np.stack(np.meshgrid(t, np.linspace(0, 1, 5), indexing='ij'), -1), use=ts, part=7, id=np.array(tid)[:, None, None], ray=np.broadcast_to(t[None, :, None], (16, 29, 5)), wrap=True, lods=[(1, 1), (2, 1), (4, 2), (14, 2)], name='threads')
+    # 3: the glass: rays, warts, lobes, eight little lamps on the rim
+    def od(e): n = fbm(e.P, 8, 3, seed=5); e.n = n; f1, _, i = cells(e.P + .01 * n[..., None], 30, 4)[:3]; e.w = (1 - ss(.10, .34, f1)) * (i > .35) * ss(1., .5, e.u); d = np.abs(((e.a * 16 / (2 * PI) + .5) % 1) - .5); e.d = d; return .0052 * e.w + .0050 * ss(.62, .9, e.u) * np.cos(e.a * 16) - .0012 * np.exp(-(d / .03) ** 2) + .001 * n
+    def op(e):
+        u, d = e.u, e.d; fr = fbm(V(np.sin(e.a) * 9, u * 5, np.cos(e.a) * 9), 2.4, 4, seed=7); sp = fbm(e.P, 60, 2, seed=9); wd = np.interp(u, [.26, .40, .80, 1.0], [.0, .07, .24, .27]) + .06 * fr; fo = np.interp(u, [.30, .62, .95], [.0, .02, .15]); st = ss(.10, -.10, np.abs(d) - wd) * ss(.25, .36, u) * np.clip(.80 + 1.1 * sp + .3 * fr, 0, 1) * (1 - .62 * ss(.05, -.05, np.abs(d) - fo) * ss(.5, .66, u)); ed = g(np.abs(d) - wd, .0, .055) * ss(.26, .36, u) * np.clip(.7 + sp, 0, 1); hub = g(u, .215, .018) * np.clip(.7 + 1.2 * fr, 0, 1) + .35 * ss(.20, .10, u); c = mix(V2, WH, np.clip(.5 + e.n, 0, 1) * .6); c = mix(c, V0, st * .85); c = mix(c, IN, ed * .50); c = mix(c, V0, hub * .6); c = mix(c, WH, e.w * .85); rim = ss(.90, .985, u); c = mix(c, V0, rim * .7); lp = 1 - ss(.55, 1., np.hypot((((e.a * 8 / (2 * PI)) % 1) - .5) / .035, (u - .965) / .018)); c = mix(c, hx('#fff4c8'), lp); a = .08 + .42 * st + .24 * ed + .20 * hub + .40 * e.w + .42 * rim + .08 * e.n; return c, .10 + .1 * e.w, np.clip(np.maximum(a, lp), .04, 1)
+    q = s.patch(wall(O, .034), 21, 97, (330, 760), 0, 0, od, op, wrap=True, name='glass', lods=[(1, 1), (2, 2), (4, 4), (10, 8)], ao=0); q.out = (0, .15, 0); return s

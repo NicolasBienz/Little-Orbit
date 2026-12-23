@@ -144,7 +144,7 @@ class Sea:
     # ---- eyes ----
     def eye(s, z, y, r, paint, L=None, tilt=(0, 0), out=.55, bulge=.72, px=72, rows=7, cols=17, lid=True, lidh=.22, lidw=.42, part=4, id=0, c=None, n=None, lidrows=5, body=None):
         """a round eye on the body at (z, y), radius r, sitting with `out` of its depth outside the skin, with lids that wear the body's own picture"""
-        L = L or s.loft; x0 = float(L.side(np.array(z), np.array(y))[0]); e = r * .6; dz = (float(L.side(np.array(z + e), np.array(y))[0]) - float(L.side(np.array(z - e), np.array(y))[0])) / (2 * e); dy = (float(L.side(np.array(z), np.array(y + e))[0]) - float(L.side(np.array(z), np.array(y - e))[0])) / (2 * e)
+        L = L or getattr(s, 'loft', None) or Loft([[z + 2 * r, y + r, y - r, r], [z, y + r, y - r, r], [z - 2 * r, y + r, y - r, r]]); x0 = float(L.side(np.array(z), np.array(y))[0]); e = r * .6; dz = (float(L.side(np.array(z + e), np.array(y))[0]) - float(L.side(np.array(z - e), np.array(y))[0])) / (2 * e); dy = (float(L.side(np.array(z), np.array(y + e))[0]) - float(L.side(np.array(z), np.array(y - e))[0])) / (2 * e)
         N = nz(np.array([1, -dy * .8 + tilt[1], -dz * .8 + tilt[0]])) if n is None else nz(np.array(n, float)); F = nz(np.array([0, 0, 1.]) - N * N[2]); U = np.cross(N, F); U = U if U[1] > 0 else -U; C = np.array([x0, y, z]) - N * r * bulge * (1 - out) * 1. if c is None else np.array(c, float)
         s.eyes.append((z, y, r)); al = np.linspace(0, 1, rows) ** .9 * PI * .52; be = np.linspace(0, 2 * PI, cols); A, B = np.meshgrid(al, be, indexing='ij')
         P = C + r * (np.cos(A)[..., None] * N * bulge + np.sin(A)[..., None] * (np.cos(B)[..., None] * F + np.sin(B)[..., None] * U)); k = np.sin(np.minimum(A, PI / 2)) * .5 * .98
