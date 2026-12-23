@@ -2349,7 +2349,7 @@ function updateHover(){if(drag?.type==='pipe')return;
       /* a statue that's been made big also needs room up to the ceiling */
       if(itemType==='statue'&&!top&&sz>1&&!freeOkSz(moving?.key||'~',full,sz)){bad=true;why=why||freeWhy;}
       hover={rec,bad,top,why,cut:SN?.cut,say:fit.say};
-      clearGhost();const o=def.fac?ghostReal(def.make({...(moving?.rec||{}),...full}),bad):placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(top?{y:top}:{}),...(def.roof&&moving?roofLook(moving.rec):{})},sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rr);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
+      clearGhost();const o=def.fac?ghostReal(def.make({...(moving?.rec||{}),...full}),bad):placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(top?{y:top}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(def.sty?.place?def.sty.place(rec,full):{})},sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rr);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
     hl.visible=false;const dir=lvl?null:pickSphere();if(!dir){hideAll();hover=null;return;}
     const sz=moving?.rec.sz||1,tk=onTopOk(itemType,sz)?tableUnder(dir):null,top=tk?styTopOf(state.items[tk]):0;
     const f=fFor(dir),pkr=itemType==='rkpark'?(moving?.rec||{pk:RKP.pk}):null,r=pkr?rkparkRad(pkr):Math.max(moving?.rec.type==='bed'?radRec(moving.rec):styRad({type:itemType,...lkq})*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),one=def.onePerPlanet&&Object.entries(state.items).some(([k,x])=>x.type===itemType&&k!==moving?.key),pkw=pkr?rkpFits(dir,f,pkr,moving?.key):'',bad=one||poor||!!def.stairs||!!def.pipe||!!def.sbelt||storeHere()||(!top&&(pkr?!!pkw:def.bridge?!bridgeOk(dir,r):!freeOk(dir,r,moving?.key)));hover={dir,f,bad,free:1,top,why:one?'onepark':pkw==='water'?'water':pkw?pkw:''};
@@ -4869,31 +4869,28 @@ const STAIR_BOX=(()=>{const B={},st=[];for(let k=0;k<10;k++)st.push([-.55,.55,.9
   const D=[];for(let k=1;k<=10;k++)D.push([-.4,.4,-1.05,-.35,k*.3]);D.push([-.5,.5,-1.25,-.9,3]);B.ladder=D;return B;})();
 /* the boxes of a thing that stands: 13zx-stairs works them out for as high as it has to climb */var stairBox=it=>STAIR_BOX[it.type]||[];
 function stairHeights(type,x,z,out,base,it){const m=.06;
-  if(type==='spiral'){for(let k=0;k<12;k++){const a=k*.5,u=x*Math.cos(a)-z*Math.sin(a),v=x*Math.sin(a)+z*Math.cos(a);if(Math.abs(u-.45)<.4+m&&Math.abs(v)<.16+m)out.push(base+(k+1)*.25);}return;}
   for(const[x0,x1,z0,z1,top]of it?stairBox(it):STAIR_BOX[type]||[])if(x>x0-m&&x<x1+m&&z>z0-m&&z<z1+m)out.push(base+top);}
 /* stairs as solid things: how far you'd be inside a step that's too tall to step onto (0 = free). Body radius ~.22 m */
 function stairPen(F,id,gi,gj,y){let pen=0;const rb=.22;
   for(const it of Object.values(state.items)){if(it.lot!==id||it.bp||it.type==='ladder'||!ITEM_BY[it.type]?.stairs)continue;if(Math.abs(gi-it.i-.5)>.8||Math.abs(gj-it.j-.5)>.8)continue;
     const dx=(gi-it.i-.5)*T,dz=(gj-it.j-.5)*T,th=(it.rot||0)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th),x=dx*c-dz*sn,z=dx*sn+dz*c,base=lotY(it);
     const test=(dist,top,bot)=>{if(dist>=rb)return;if(base+top>y+.65&&base+bot<y+1.5)pen=Math.max(pen,rb-dist);};
-    if(it.type==='spiral'){for(let k=0;k<12;k++){const a=k*.5,u=x*Math.cos(a)-z*Math.sin(a),v=x*Math.sin(a)+z*Math.cos(a);test(Math.hypot(Math.max(0,Math.abs(u-.45)-.4),Math.max(0,Math.abs(v)-.16)),(k+1)*.25,(k+1)*.25-.3);}
-      test(Math.hypot(x,z)-.07,3.2,0);continue;}
+    if(it.type==='spiral'){pen=Math.max(pen,wstPen(it,x,z,y-base));continue;}/* 12w8s */
     for(const[x0,x1,z0,z1,top,bot=0]of stairBox(it)){const ox=Math.max(x0-x,0,x-x1),oz=Math.max(z0-z,0,z-z1),inside=ox===0&&oz===0;
       test(inside?-Math.min(x-x0,x1-x,z-z0,z1-z):Math.hypot(ox,oz),top,bot);}}
   return pen;}
 /* everything you could stand on over this spot of a lot: steps, upper floors and the tops of ceilings (heights like groundH) */
 function lotSurfaces(d){const out=[];
   for(const[id,F]of LF){if(!insideLot(F,d,.3))continue;
-    for(const it of Object.values(state.items)){if(it.lot!==id||it.bp||!ITEM_BY[it.type]?.stairs)continue;const base=lotY(it),g0=lotPlaneAt(F,d,base+1.5);if(!g0||Math.abs(g0.gi-it.i-.5)>.9||Math.abs(g0.gj-it.j-.5)>.9)continue;
+    for(const it of Object.values(state.items)){if(it.lot!==id||it.bp||!ITEM_BY[it.type]?.stairs)continue;if(it.type==='spiral'){wstTops(it,d,out);continue;}const base=lotY(it),g0=lotPlaneAt(F,d,base+1.5);if(!g0||Math.abs(g0.gi-it.i-.5)>.9||Math.abs(g0.gj-it.j-.5)>.9)continue;
       /* a step counts if, at that step's own height, you're over it */
-      for(const top of it.type==='spiral'?stairTops(it.type):new Set(stairBox(it).map(b=>b[4]))){const Y=base+top,g=lotPlaneAt(F,d,Y);if(!g)continue;const dx=(g.gi-it.i-.5)*T,dz=(g.gj-it.j-.5)*T,th=(it.rot||0)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th),tmp=[];
+      for(const top of new Set(stairBox(it).map(b=>b[4]))){const Y=base+top,g=lotPlaneAt(F,d,Y);if(!g)continue;const dx=(g.gi-it.i-.5)*T,dz=(g.gj-it.j-.5)*T,th=(it.rot||0)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th),tmp=[];
         stairHeights(it.type,dx*c-dz*sn,dx*sn+dz*c,tmp,base,it);if(tmp.some(v=>Math.abs(v-Y)<1e-6))out.push({h:g.h,stair:true});}}
     roofTops(F,id,d,out);if(F.hs)lvStepTops(F,id,d,out);
     for(let l=0;l<=maxLv();l++){
       {const g=lotPlaneAt(F,d,l*WALL_H+.04);if(l>0&&g){const f=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)];if(f&&!f.bp&&!overStairs(f))out.push({h:g.h,stair:false});}}
       {const g=lotPlaneAt(F,d,(l+1)*WALL_H);if(g){const c=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)+'|c'];if(c&&!c.bp&&!overStairs(c))out.push({h:g.h,stair:false});}}}}
   return out;}
-const STAIR_TOPS={};function stairTops(type){if(STAIR_TOPS[type])return STAIR_TOPS[type];const t=new Set();if(type==='spiral')for(let k=0;k<12;k++)t.add((k+1)*.25);else for(const b of STAIR_BOX[type]||[])t.add(b[4]);return STAIR_TOPS[type]=[...t];}
 /* which storey a height is on */
 const storeyOf=y=>Math.max(0,Math.floor((y+.6)/WALL_H));
 function fpGround(d,y=Infinity,tol=.42){let h=groundH(d);for(const it of Object.values(state.items)){if(it.lot||it.bp||STAND[it.type]==null)continue;if(new V3(...it.p).distanceTo(d)*R<radOf(it.type)*.5)h=Math.max(h,itemTop(it));}
@@ -12770,6 +12767,7 @@ mir('mirdress','Dressing table with three mirrors',560,{w:1.11,h:1.59,d:.52,fin:
 {const f0=freeOkSz;freeOkSz=function(key,rec,v){const def=ITEM_BY[rec.type];if(!def?.mirror||!def.wall)return f0(key,rec,v);freeWhy='';const F=LF.get(rec.lot);if(!F)return true;const r=Math.round(rec.rot||0),l=rec.l||0,h=r%2===0,span=it=>{const b=footBox(it),th=r*PI/2,sg=h?Math.cos(th):-Math.sin(th),c=itemC(it),m=(h?c[0]:c[1])+sg*(b.x0+b.x1)/2/T,q=(b.x1-b.x0)/2/T;return[m-q,m+q];},[a,b]=span({...rec,sz:v}),j=Math.floor((h?rec.gy:rec.gx)+1e-6),line=r===0||r===1?j:j+1;
     if(a<-.01||b>(h?F.w:F.h)+.01){freeWhy='the end of the wall';return false;}for(let k=Math.floor(a+.02);k<Math.ceil(b-.02);k++)if(!wallOk(h?wk(rec.lot,k,line,0,l):wk(rec.lot,line,k,1,l))){freeWhy='a door, a window or the end of the wall';return false;}
     for(const[k,it]of Object.entries(state.items)){if(k===key||it.lot!==rec.lot||(it.l||0)!==l||!ITEM_BY[it.type]?.wall||Math.round(it.rot||0)!==r)continue;const c=itemC(it);if(Math.abs((h?c[1]:c[0])-(h?rec.gy:rec.gx))>.01)continue;const[p,q]=span(it);if(p<b-.02&&q>a+.02){freeWhy='the '+ITEM_BY[it.type].name.toLowerCase();return false;}}return true;};}
+/* shapes other things use too (the spiral stairs, 12w8s) */Object.assign(DK,{swp,rod,rope,curl,leafG,ballG:ball,domeG:dome});
 }
 /* ---------- painted paths (Build → Structure → Paths) ----------
    A path is a stroke painted on the planet's own ground; the ground's shader draws it (02z). What's saved is only the strokes, in order, in state.paths:
@@ -13475,6 +13473,822 @@ styled('nightstand',{top:.60,seat:null,
     for(const x of[-1,1])for(const z of[-1,1]){K.rod(F,[[x*.180,.30,z*.150],[x*.196,.18,z*.166],[x*.206,.08,z*.176],[x*.214,.010,z*.184]],.0145,a,{s:10,n:14});K.put(F,ball(.018,12,8),a,x*.214,.012,z*.184).scale.y=.62;}
     for(const[s,ax]of[[1,0],[-1,0],[1,1],[-1,1]]){const l=ax?.150:.180,f=ax?.196:.166,P=[[-l,.235,f],[-l*.55,.175,f+.004],[0,.158,f+.006],[l*.55,.175,f+.004],[l,.235,f]];K.rod(F,P.map(([u,y,v])=>ax?[s*v,y,u]:[u,y,s*v]),.0075,a,{s:7,n:20});}
     K.top(F,K.inset(O,-.028),.026,K.b,0,.60,0,{edge:'bull'});K.top(F,K.inset(O,-.006),.012,K.b,0,.576,0);things(K,L,.60);}}]});}
+/* ---------- the spiral stairs: one thing (item 'spiral') in many styles ----------
+   Choosing a style and its finishes is the styles system's (12w8b: panel, menu, rec.lk); the styles themselves are in 12w8t. Two more rows are the same for all: w which way it turns as you climb ('l' left, 'r' right)
+   and e where the first step is, seen from the way off ('o' opposite, 's' beside it, 'u' the same side). 'au' = whatever suits the place: decided once, when it's put down (wstFix), and kept in rec.lk.
+   The way off is always its local -z edge (rot turns it): the landing ends straight on the tile's edge, exactly as high as the floor there (wstH), whatever the storey or the level of its own tile.
+   wstPlan(H, en) is the one set of numbers for all of it: the model, the steps under your feet (wstTops), what's solid (wstPen), the smooth walk (wstWalk, wstRide).
+   Angles: r metres out from the pole at angle a (0 = +x, 90 degrees = -z, the way off), growing the way you climb: the first step covers a0-90..a0 (its straight front on the tile's edge), the treads run
+   from a0 to a1 (= 45 degrees, some turns on), the landing a1..a1+90. That stair turns left; one that turns right is its mirror image (x), w = -1.
+   Shapes are made once per style, plan and side (WST_SH) with slots for materials, so another finish costs nothing; the real ones a little a frame (WST_JOBS, a few hundred ms in all), the plain copy (K.lo) stands in for them
+   until they're done, is drawn from far and is what the mouse hits. K.F is the stair, K.T what stands on the storey above (the railing round the opening, and the ring of floor there: wstRing): seen only with that storey, and
+   only there when it has floors round it.
+   Walking: on the treads you're led round the pole at an arm's length from it (the view turns with you), your height follows a slope through the middles of the treads and settles on the real step when you stop. */
+var WSTS=[],WST_PL=new Map(),WST_M=new Map(),WST_SH=new Map(),WST_JOBS=[];
+/* the two rows every style has */const WST_ROWS=[['w','Turns',{au:'Automatic',l:'Left',r:'Right'},'au'],['e','First step',{au:'Automatic',o:'Opposite',s:'Beside',u:'Same side'},'au']],WST_EN={o:0,s:1,u:2},WST_EK=['o','s','u'];
+/* how far out things are: treads, the stair's rail, the opening upstairs, the railing round it; how high the rails are */
+var WST_R={tr:.81,rail:.785,open:.84,ring:.868,RH:.86,GH:.96,nose:.026};
+const WST_D=Math.PI/180;
+/* ---- the numbers ---- */
+function wstPlan(H,en){const key=H.toFixed(3)+'|'+en;let p=WST_PL.get(key);if(p!==undefined)return p;p=null;let best=1e9;
+  /* where the climb starts and how far round it goes (and whole turns on top); beside the way off there are two sides to start from */for(const[a0,S0]of[[[-45,90]],[[45,0],[-135,180]],[[135,270]]][en])for(let m=0;m<4;m++)for(let n=Math.max(3,Math.ceil(H/.252));n<=Math.floor(H/.14+1e-6);n++){const S=S0+360*m,N=n-2,d=S/N,h=H/n;if(!S||N<1||d<20||d>50)continue;
+    const q={H,en,n,N,h,S:S*WST_D,d:d*WST_D,a0:a0*WST_D,a1:(a0+S)*WST_D,am:(a0-45)*WST_D};
+    /* room for your head under the turn above, from where you step on */let ok=true;for(let a=a0-45;ok&&a<=a0+S+45;a+=3)for(let b=a+360;b<=a0+S+90;b+=360)if(wstY(q,b*WST_D)-.09-wstY(q,a*WST_D)<1.8){ok=false;break;}
+    if(!ok)continue;const w=Math.abs(h-.21)*40+Math.abs(d-30)/10+m*.2;if(w<best){best=w;p=q;}}
+  WST_PL.set(key,p);return p;}
+/* how high the step at angle a is; the line over the fronts of the treads */
+const wstY=(p,a)=>a<p.a0-1e-6?p.h:a<p.a1-1e-6?(Math.floor((a-p.a0)/p.d+1e-6)+2)*p.h:p.H;
+const wstLine=(p,a)=>p.h*((a-p.a0)/p.d+2);
+/* from its own floor to the floor above */
+function wstH(rec){return rec&&rec.lot&&rec.i!=null&&LF.has(rec.lot)?((rec.l||0)+1)*WALL_H+.04-lotY({...rec,type:'spiral'}):WALL_H;}
+/* where you can get on: what was chosen if it goes, else the nearest that does */
+function wstEn(H,en){for(const e of[en,1,0,2])if(e!=null&&wstPlan(H,e))return e;return 0;}
+function wstPlanOf(rec,L){const H=wstH(rec);return wstPlan(H,wstEn(H,WST_EN[(L||(rec&&rec.lk)||{}).e]))||wstPlan(WALL_H,1);}
+const wstSide=L=>L&&L.w==='r'?-1:1;
+/* ---- shapes ---- */
+var WSK=null;{
+const PI=Math.PI,TAU=PI*2,V=(x,y,z=0)=>new THREE.Vector3(x,y,z),P=(r,a,y=0)=>V(r*Math.cos(a),y,-r*Math.sin(a));
+const geo=(p,n,u,I)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(I);g.userData.uvok=1;return g;};
+/* a flat piece seen from above: outline [[x, y away]...] anticlockwise, top at 0, th thick. o.e[k]: the edge from point k to k+1: 0 sharp, 1 a fine chamfer (b), 2 a half round nosing, 3 rounded on top only.
+   o.g: the way its grain runs (angle), o.uv: metres a picture covers */
+const slab=(pts,th,o={})=>{const n=pts.length,L=o.lo?2:o.L||6,ed=o.e||[],b=Math.min(o.b??.003,th*.3),r=Math.min(th/2,o.r??th/2),g=o.g||0,[su,sv]=o.uv||[.6,1.8],[ou,ov]=o.off||[0,0],gx=Math.cos(g),gy=Math.sin(g),
+   D=pts.map((q,k)=>{const w=pts[(k+1)%n],l=Math.hypot(w[0]-q[0],w[1]-q[1])||1e-9;return[(w[1]-q[1])/l,-(w[0]-q[0])/l];}),ty=k=>ed[k]??(o.k??1),
+   LV=[...Array(L)].map((_,j)=>{const f=PI/2-PI*j/(L-1);return{y:-th*(1-Math.sin(f))/2,o:1-Math.cos(f),c:Math.cos(f),s:Math.sin(f)};}),
+   off=(k,j)=>{const t=ty(k);if(o.lo||!t)return 0;const e=j===0||j===L-1;return t===2?-r*LV[j].o:t===3&&j<L/2?-r*LV[j].o:e?-b:0;},
+   nrm=(k,j)=>{const t=ty(k);if(o.lo||!t)return[1,0];if(t===2||(t===3&&j<L/2))return[LV[j].c,LV[j].s];return j===0?[0,1]:j===L-1?[0,-1]:[1,0];},
+   cor=(k,j)=>{const a=(k-1+n)%n,n1=D[a],n2=D[k],o1=off(a,j),o2=off(k,j),det=n1[0]*n2[1]-n1[1]*n2[0],q=pts[k];if(Math.abs(det)<.12){const w=(o1+o2)/2/(1+n1[0]*n2[0]+n1[1]*n2[1]);return[q[0]+(n1[0]+n2[0])*w,q[1]+(n1[1]+n2[1])*w];}return[q[0]+(o1*n2[1]-o2*n1[1])/det,q[1]+(n1[0]*o2-n2[0]*o1)/det];},
+   p=[],nn=[],uv=[],I=[],C=[...Array(L)].map((_,j)=>pts.map((_,k)=>cor(k,j))),
+   sm=(a,c)=>D[a][0]*D[c][0]+D[a][1]*D[c][1]>.86&&ty(a)===ty(c)?(()=>{const x=D[a][0]+D[c][0],y=D[a][1]+D[c][1],l=Math.hypot(x,y);return[x/l,y/l];})():null;
+  for(let k=0;k<n;k++){const k1=(k+1)%n,na=sm((k-1+n)%n,k)||D[k],nb=sm(k,k1)||D[k],c1=D[k][0]*-gy+D[k][1]*gx,c2=D[k][0]*gx+D[k][1]*gy,b0=p.length/3;if(Math.hypot(pts[k1][0]-pts[k][0],pts[k1][1]-pts[k][1])<1e-6)continue;let s=0;
+    for(let j=0;j<L;j++){if(j)s+=Math.hypot(LV[j].y-LV[j-1].y,off(k,j)-off(k,j-1));const[c,w]=nrm(k,j);for(const[q,N]of[[C[j][k],na],[C[j][k1],nb]]){p.push(q[0],LV[j].y,-q[1]);nn.push(N[0]*c,w,-N[1]*c);const z=q===C[j][k]?pts[k]:pts[k1];uv.push((z[0]*-gy+z[1]*gx+s*c1)/su+ou,(z[0]*gx+z[1]*gy+s*c2)/sv+ov);}}
+    for(let j=0;j<L-1;j++){const a=b0+j*2;I.push(a+2,a+3,a+1,a+2,a+1,a);}}
+  for(const[j,s]of[[0,1],[L-1,-1]]){if(s<0&&o.nobot)continue;const c=C[j].map(q=>new THREE.Vector2(q[0],q[1])),b0=p.length/3,ar=THREE.ShapeUtils.area(c);for(const q of C[j]){p.push(q[0],LV[j].y,-q[1]);nn.push(0,s,0);uv.push((q[0]*-gy+q[1]*gx)/su+ou,(q[0]*gx+q[1]*gy)/sv+ov);}
+    for(const[a,b1,c1]of THREE.ShapeUtils.triangulateShape(c,[])){const w=(c[b1].x-c[a].x)*(c[c1].y-c[a].y)-(c[b1].y-c[a].y)*(c[c1].x-c[a].x);if(Math.abs(w)<1e-12)continue;if((w>0)===(s>0))I.push(b0+a,b0+b1,b0+c1);else I.push(b0+a,b0+c1,b0+b1);}}
+  return geo(p,nn,uv,I);};
+/* a bar, a moulding or a rail along a line of points: prof [[out, up]...] anticlockwise as you look along it (out = to the right; on a climb that's away from the pole). o.c: closed line, o.open: the profile isn't
+   closed, o.up: the profile stays upright (else it leans with the slope), o.cap 0: open ends, o.sm: how alike two sides must point to shade as one curve */
+const sweep=(L,prof,o={})=>{const n=L.length,cl=!!o.c,sg=cl?n:n-1,m=prof.length,ms=o.open?m-1:m,Y=V(0,1,0),d=[],[su,sv]=o.uv||[.6,1.8],[ou,ov]=o.off||[0,0],cs=o.cs??.82,p=[],nn=[],uv=[],I=[];
+  for(let k=0;k<sg;k++)d.push(L[(k+1)%n].clone().sub(L[k]).normalize());let last=V(1,0,0);
+  const frame=t=>{const R=V(-t.z,0,t.x);if(R.lengthSq()<1e-4)R.copy(last);R.normalize();last=R;return{R,U:o.up?Y:V().crossVectors(R,t).normalize()};};
+  /* the profile's sides, soft bends in it shaded round */
+  const E=[];for(let i=0;i<ms;i++){const a=prof[i],b=prof[(i+1)%m],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1e-9;E.push([(b[1]-a[1])/l,-(b[0]-a[0])/l,l]);}
+  const sm=(i,j)=>{if(j<0||j>=ms){if(o.open)return E[i];j=(j+ms)%ms;}const a=E[i],b=E[j];if(a[0]*b[0]+a[1]*b[1]<(o.sm??.5))return a;const l=Math.hypot(a[0]+b[0],a[1]+b[1]);return[(a[0]+b[0])/l,(a[1]+b[1])/l];};
+  const PV=[];let ac=0;for(let i=0;i<ms;i++){PV.push([prof[i],sm(i,i-1),ac],[prof[(i+1)%m],sm(i,i+1),ac+=E[i][2]]);}
+  const ring=(k,F,M,run)=>{const b=p.length/3,q=L[k];for(const[c,N,s]of PV){p.push(q.x+M.x*c[0]+F.U.x*c[1],q.y+M.y*c[0]+F.U.y*c[1],q.z+M.z*c[0]+F.U.z*c[1]);nn.push(F.R.x*N[0]+F.U.x*N[1],F.R.y*N[0]+F.U.y*N[1],F.R.z*N[0]+F.U.z*N[1]);uv.push(s/su+ou,run/sv+ov);}return b;};
+  const FR=d.map(frame),A=[],B=[];let run=0;const R=[0];for(let k=0;k<sg;k++)R.push(run+=L[k].distanceTo(L[(k+1)%n]));
+  for(let k=0;k<n;k++){const i=k-1<0?(cl?sg-1:-1):k-1,j=k<sg?k:(cl?0:-1);if(i<0){A[k]=ring(k,FR[j],FR[j].R,0);continue;}if(j<0){B[k]=ring(k,FR[i],FR[i].R,R[k]);continue;}
+    const dt=d[i].dot(d[j]);if(dt>cs){const F=frame(d[i].clone().add(d[j]).normalize());A[k]=ring(k,F,F.R,R[k]);B[k]=k===0?ring(k,F,F.R,R[sg]):A[k];}
+    else{const M=FR[i].R.clone().add(FR[j].R).multiplyScalar(1/Math.max(.25,1+FR[i].R.dot(FR[j].R)));B[k]=ring(k,FR[i],M,R[k||sg]);A[k]=ring(k,FR[j],M,R[k]);}}
+  for(let k=0;k<sg;k++){const a=A[k],b=B[(k+1)%n];for(let i=0;i<ms;i++){const x=i*2;I.push(a+x,b+x,a+x+1,a+x+1,b+x,b+x+1);}}
+  if(!cl&&!o.open&&o.cap!==0){const T=THREE.ShapeUtils.triangulateShape(prof.map(q=>new THREE.Vector2(...q)),[]);for(const[k,F,t,s]of[[0,FR[0],d[0],-1],[n-1,FR[sg-1],d[sg-1],1]]){const b=p.length/3;for(const c of prof){p.push(L[k].x+F.R.x*c[0]+F.U.x*c[1],L[k].y+F.R.y*c[0]+F.U.y*c[1],L[k].z+F.R.z*c[0]+F.U.z*c[1]);nn.push(t.x*s,t.y*s,t.z*s);uv.push(c[0]/su+ou,c[1]/su+ov);}
+    for(const[x,y,z]of T){const w=(prof[y][0]-prof[x][0])*(prof[z][1]-prof[x][1])-(prof[y][1]-prof[x][1])*(prof[z][0]-prof[x][0]);if((w>0)===(s<0))I.push(b+x,b+y,b+z);else I.push(b+x,b+z,b+y);}}}
+  return geo(p,nn,uv,I);};
+const circ=(r,s=10,ry=r,a0=0)=>[...Array(s)].map((_,k)=>[r*Math.cos(a0+k/s*TAU),ry*Math.sin(a0+k/s*TAU)]),rect=(x0,y0,x1,y1,b=0)=>b?[[x1,y0+b],[x1,y1-b],[x1-b,y1],[x0+b,y1],[x0,y1-b],[x0,y0+b],[x0+b,y0],[x1-b,y0]]:[[x1,y0],[x1,y1],[x0,y1],[x0,y0]];
+/* a band that follows the curve, r0 to r1, S = [[angle, bottom, top]...] (two with one angle = a step in it) */
+const band=(S,r0,r1,o={})=>{const p=[],n=[],u=[],I=[],[su,sv]=o.uv||[.6,1.8],q=(A,N,U)=>{const b=p.length/3;for(let i=0;i<4;i++){p.push(A[i].x,A[i].y,A[i].z);n.push(N[i].x,N[i].y,N[i].z);u.push(...U[i]);}I.push(b,b+1,b+2,b,b+2,b+3);},dr=a=>V(Math.cos(a),0,-Math.sin(a));
+  for(let k=0;k+1<S.length;k++){const[a,b0,t0]=S[k],[c,b1,t1]=S[k+1],A=dr(a),C=dr(c),run=(a*r1)/sv,rn=(c*r1)/sv;if(c-a>1e-6){const ia=A.clone().negate(),ic=C.clone().negate();
+      q([P(r1,a,b0),P(r1,c,b1),P(r1,c,t1),P(r1,a,t0)],[A,C,C,A],[[0,run],[0,rn],[(t1-b1)/su,rn],[(t0-b0)/su,run]]);if(!o.out)q([P(r0,c,b1),P(r0,a,b0),P(r0,a,t0),P(r0,c,t1)],[ic,ia,ia,ic],[[.5,rn],[.5,run],[.5+(t0-b0)/su,run],[.5+(t1-b1)/su,rn]]);}
+    for(const[y0,y1,s]of[[t0,t1,1],[b0,b1,-1]]){if(c-a<1e-6&&Math.abs(y1-y0)<1e-6)continue;const e=P(r1,a,y0),f=P(r1,c,y1),g=P(r0,c,y1),h=P(r0,a,y0),N=f.clone().sub(e).cross(h.clone().sub(e)).normalize().multiplyScalar(s),W=(r1-r0)/su,X=[[W,run],[W,rn],[0,rn],[0,run]];s>0?q([e,f,g,h],[N,N,N,N],X):q([h,g,f,e],[N,N,N,N],X.slice().reverse());}}
+  for(const[k,s]of[[0,-1],[S.length-1,1]]){const[a,b,t]=S[k],N=V(-Math.sin(a),0,-Math.cos(a)).multiplyScalar(s),A=[P(r0,a,b),P(r1,a,b),P(r1,a,t),P(r0,a,t)],U=[[0,0],[(r1-r0)/su,0],[(r1-r0)/su,(t-b)/sv],[0,(t-b)/sv]];s<0?q(A,[N,N,N,N],U):q(A.reverse(),[N,N,N,N],U.reverse());}
+  return geo(p,n,u,I);};
+/* a smooth twisted surface from r0 to r1 at height y(a), seen from below (the underside of a closed stair) */
+const under=(r0,r1,a0,a1,y,n,o={})=>{const p=[],N=[],u=[],I=[],m=2,[su,sv]=o.uv||[.6,1.8];for(let k=0;k<=n;k++){const a=a0+(a1-a0)*k/n,dy=(y(a+.01)-y(a-.01))/.02;for(let i=0;i<=m;i++){const r=r0+(r1-r0)*i/m,q=P(r,a,y(a));p.push(q.x,q.y,q.z);/* down */const t=V(-Math.sin(a)*r,dy,-Math.cos(a)*r).normalize(),e=V(Math.cos(a),0,-Math.sin(a)),w=t.cross(e);if(w.y>0)w.negate();N.push(w.x,w.y,w.z);u.push(r/su,a*.6/sv);}}
+  for(let k=0;k<n;k++)for(let i=0;i<m;i++){const a=k*(m+1)+i,b=a+1,c=a+m+1,d=c+1;I.push(a,c,b,b,c,d);}const g=geo(p,N,u,I);/* the winding that faces down */const A=V(...p.slice(0,3)),B=V(...p.slice((m+1)*3,(m+1)*3+3)),C=V(...p.slice(3,6));if(B.sub(A).cross(C.sub(A)).y>0){const X=g.index.array;for(let i=0;i<X.length;i+=3){const t=X[i];X[i]=X[i+1];X[i+1]=t;}}return g;};
+/* points on the climb, r out, y(a) up */
+const helix=(r,a0,a1,y,n)=>[...Array(n+1)].map((_,k)=>{const a=a0+(a1-a0)*k/n;return P(typeof r==='function'?r(a):r,a,y(a));});
+WSK={V,P,geo,slab,sweep,circ,rect,band,under,helix};
+
+/* ---- the kit a stair is drawn with ---- */
+WSK.kit=(S,p,lo)=>{const K=DK({id:S.id,w:2,h:p.H},{fin:'oak',fr:'oak',hw:'steel',gl:'clear'},.1),slot={},frame2=K.sweep;Object.assign(K,WSK,{p,lo,S,T:new THREE.Group(),live:[],/* the doors' moulding round a flat outline */frame:frame2});
+  K.s=new Proxy({},{get:(_,k)=>slot[k]||(slot[k]={name:'fin_'+k,slot:k,map:1})});const{h,d,N,a0,a1,H}=p,R=WST_R;
+  K.lat=(L,n=lo?6:16)=>DK.LAT(L,n);K.cyl=(r,l,n=lo?6:16,r2=r)=>DK.CYL(r,l,n,r2);K.ball=(r,n=lo?6:14)=>new THREE.SphereGeometry(r,n,Math.ceil(n*.7));
+  K.yT=i=>(i+1)*h;K.aT=i=>a0+(i-1)*d;/* tread i, 1..N */
+  /* a wedge between angles a and b from ri to ro; its front e metres ahead of a, its back k past b. returns [points, edges]: t = [front, outside, back] */
+  K.wedge=(a,b,ri,ro,o={})=>{const e=o.e??R.nose,k=o.k??0,m=lo?3:o.m||Math.max(3,Math.round((b-a)/.105)),t=o.t||[2,2,1],at=(r,x,s,w)=>{const c=Math.cos(x),q=Math.sin(x),l=Math.sqrt(Math.max(0,r*r-w*w));return[c*l+s*-q*w,q*l+s*c*w];},x0=a-Math.asin(e/ro),x1=b+Math.asin(k/ro),A=[at(ri,a,-1,e)],E=[t[0]];
+    for(let i=0;i<=m;i++){const x=x0+(x1-x0)*i/m;A.push([ro*Math.cos(x),ro*Math.sin(x)]);E.push(i<m?t[1]:t[2]);}A.push(at(ri,b,1,k));E.push(0);return[A,E];};
+  /* the first step: a wide one, its front straight along the edge of the tile (out = 1) with round corners. in: how much smaller all round (for a riser under its nosing) */
+  K.first=(o={})=>{const q=o.in||0,c=(o.w??.86)-q,f=1-q,rr=Math.min(o.r??.15,c),m=lo?2:7,A=[],E=[],t=o.t??2,ri=o.ri??.03,put=(x,y,e)=>{const s=p.am;A.push([x*Math.cos(s)-y*Math.sin(s),x*Math.sin(s)+y*Math.cos(s)]);E.push(e);};put(ri,-ri,1);
+    for(let i=0;i<=m;i++){const x=-PI/2+PI/2*i/m;put(f-rr+rr*Math.cos(x),-c+rr+rr*Math.sin(x),t);}for(let i=0;i<=m;i++){const x=PI/2*i/m;put(f-rr+rr*Math.cos(x),c-rr+rr*Math.sin(x),i<m?t:1);}put(ri,ri,0);return[A,E];};
+  /* the last one: the landing, to both corners of the tile; its far edge is the tile's edge. Its front has the treads' nosing as far as the opening goes */
+  K.last=(o={})=>{const e=o.e??R.nose,c=Math.SQRT1_2,ri=o.ri??.04,t=o.t||[2,1],ro=R.open-.004,l=Math.sqrt(ro*ro-e*e),l0=Math.sqrt(Math.max(1e-4,ri*ri-e*e));return[[[c*l0+c*e,c*l0-c*e],[c*l+c*e,c*l-c*e],[c*ro,c*ro],[1,1],[-1,1],[-ri*c,ri*c]],[t[0],0,0,0,t[1],0]];};
+  K.slab=(g,A,y,th,m,o={})=>K.put(g,slab(A[0],th,{e:A[1],lo,off:[K.rnd(),K.rnd()],...o}),m,0,y,0);
+  K.sw=(g,L,prof,m,o)=>K.put(g,sweep(L,prof,o),m);
+  K.arc=(r,x0,x1,y,n)=>[...Array(n+1)].map((_,k)=>P(r,x0+(x1-x0)*k/n,y));
+  /* where the stair's railing starts (on the first step) and stops (the post at the landing) */
+  K.r0=a0-.17;K.r1=a1;K.rail=(a,q=0)=>wstLine(p,a)+R.RH+q;
+  /* the rail's end below: from where the climb starts it goes on e further down, then bends straight down (rho round) to height y1. points, lowest first. K.fore(e): the place e metres before the climb starts */
+  K.fore=(e,r=R.rail,y)=>{const a=K.r0,q=P(r,a),sl=h/d/r;return V(q.x+Math.sin(a)*e,y??K.rail(a)-sl*e,q.z+Math.cos(a)*e);};
+  K.fall=(r,e,rho,y1,n=6,q=0)=>{const b=Math.atan(h/d/r),L=[],y0=K.rail(K.r0)-Math.tan(b)*e+q;for(let i=0;i<=n;i++){const f=b+(PI/2-b)*i/n;L.unshift(K.fore(e+rho*(Math.sin(f)-Math.sin(b)),r,y0-rho*(Math.cos(b)-Math.cos(f))));}const l=L[0];L.unshift(V(l.x,y1,l.z));return L;};
+  K.steps=f=>{for(let i=1;i<=N;i++)f(i,K.aT(i),K.yT(i));};
+  /* balusters: f(angle, foot, top) k to a tread; under rail height RH - q */
+  K.bals=(k,f,q=.03)=>{for(let i=1;i<=N;i++)for(let j=0;j<k;j++){const a=K.aT(i)+d*(j+.5)/k;f(a,K.yT(i),K.rail(a)-q,j,i);}};
+  /* upstairs: the ring runs from the far side of the landing round to where you come up. f(position, angle it faces, foot, top) */
+  K.g0=3*PI/4;K.g1=9*PI/4;
+  K.ringAt=(n,f,o={})=>{const x0=K.g0+(o.a??.075),x1=K.g1-(o.a??.075);for(let i=0;i<n;i++){const a=x0+(x1-x0)*(i+(o.c?0:.5))/(o.c?n-1:n);f(P(R.ring,a,H),a,i);}};
+  /* across the landing's far side, from the pole to the ring: points s 0..1, a little in from its edge */
+  K.side=(s,y=0,r0=.05)=>{const r=r0+(R.ring-r0)*s,a=K.g0,q=.030;return V(r*Math.cos(a)+q*Math.sin(a),H+y,-r*Math.sin(a)+q*Math.cos(a));};
+  return K;};}
+/* ---- parts the styles share ---- */
+{const PI=Math.PI,TAU=PI*2,D=WST_D,{V,P,slab,sweep,circ,rect,band,under,helix}=WSK,R=WST_R;
+/* part of a flat outline between two lines x = x0 and x1 in a frame turned by angle g (boards): keeps what each edge is like, the cuts get jt */
+WSK.strip=(A,x0,x1,g=0,jt=1)=>{const c=Math.cos(g),s=Math.sin(g);let L=A[0].map((q,k)=>[q[0]*c+q[1]*s,-q[0]*s+q[1]*c,A[1][k]]);for(const[lim,sg]of[[x0,1],[x1,-1]]){const O=[];for(let k=0;k<L.length;k++){const a=L[k],b=L[(k+1)%L.length],ia=(a[0]-lim)*sg>=-1e-7,ib=(b[0]-lim)*sg>=-1e-7;if(ia)O.push(ib?a:[a[0],a[1],a[2]]);if(ia!==ib){const f=(lim-a[0])/(b[0]-a[0]),q=[lim,a[1]+(b[1]-a[1])*f];O.push([q[0],q[1],ia?jt:a[2]]);}}L=O;if(L.length<3)return null;}
+  /* no doubled points */L=L.filter((q,k)=>{const b=L[(k+1)%L.length];return Math.hypot(q[0]-b[0],q[1]-b[1])>1e-4;});if(L.length<3)return null;return[L.map(q=>[q[0]*c-q[1]*s,q[0]*s+q[1]*c]),L.map(q=>q[2])];};
+/* more of the kit: K is extended here for every stair */
+const kit0=WSK.kit;WSK.kit=(S,p,lo)=>{const K=kit0(S,p,lo),{h,d,N,a0,a1,H}=p;
+  /* points of an outline as a line at height y */K.line=(A,y,i0=0,i1=A[0].length)=>A[0].slice(i0,i1).map(q=>V(q[0],y,-q[1]));
+  /* a box standing along a radius: r0..r1 out at angle a, y0..y1, t thick, its middle o past the radius */
+  K.rad=(g,r0,r1,a,o,y0,y1,t,m,q={})=>{const r=(r0+r1)/2;return K.put(g,q.g||K.dBox(r1-r0,y1-y0,t,q.b??.003),m,r*Math.cos(a)-o*Math.sin(a),(y0+y1)/2,-r*Math.sin(a)-o*Math.cos(a),{ry:a,gr:q.gr||'h'});};
+  /* a thing standing at r, a (its x axis out, its -z the way you climb) */K.at=(g,ge,m,r,a,y,o={})=>K.put(g,ge,m,r*Math.cos(a),y,-r*Math.sin(a),{ry:a,...o});
+  /* ornament on the outside of a drum r round, at angle 0 (turn it into place with ry): points or shapes drawn flat, x along the climb, y up, z out. wrap: a scroll both ways from a point, [[length, how it bends]...] */
+  K.cyP=(q,r)=>P(r+(q.z||0),q.x/r,q.y);K.rodC=(L,r,rn,rz,o={})=>DK.rod(L.map(q=>K.cyP(q,r)),rn,rz,{ref:V(1,0,0),s:5,n:14,...o});
+  K.wrap=([x,y],a,E,r,rn,rz,n=14)=>E.map(([L,k],i)=>K.rodC(DK.curl(x,y,a+i*PI,L,k,undefined,24),r,u=>rn*(1-.38*u),u=>rz*(1-.25*u),{n}));
+  K.wrapG=(g,r,x,y,rz=0,k=1)=>{const A=g.attributes.position,N=g.attributes.normal,c=Math.cos(rz),s2=Math.sin(rz);for(let i=0;i<A.count;i++){const u=A.getX(i)*k,w=A.getY(i)*k,q=P(r+A.getZ(i)*k,(x+u*c-w*s2)/r,y+u*s2+w*c),nx=N.getX(i)*c-N.getY(i)*s2,ny=N.getX(i)*s2+N.getY(i)*c,b=(x+u*c-w*s2)/r,nz=N.getZ(i);A.setXYZ(i,q.x,q.y,q.z);N.setXYZ(i,nz*Math.cos(b)-nx*Math.sin(b),ny,-nz*Math.sin(b)-nx*Math.cos(b));}return g;};
+  /* one shape used for every step, turned into place; its grain starts somewhere else each time */
+  K.flat=(A,th,o={})=>slab(A[0],th,{e:A[1],lo,...o});K.on=(g,ge,m,a,y=0,o={})=>{const q=K.put(g,ge,m,0,y,0,{ry:a,...o});q.userData.uo=[K.rnd(),K.rnd()];return q;};
+  K.tube=(g,L,r,m,n=8,o)=>K.sw(g,L,circ(r,lo?4:n),m,o);
+  /* the lines of the rails with their ends led into the post where you come up (r .822) and the one across the landing: the stair's, and the ring upstairs at height y (k points) */
+  K.railL=(n,q=0,r=R.rail)=>[...helix(r,K.r0,K.r1-.085,a=>K.rail(a)+q,n),P(.822,a1,H+R.RH+q)];K.ringL=(y,k=56)=>[K.side(1,y),...K.arc(R.ring,K.g0+.09,K.g1-.085,H+y,k),P(.822,a1,H+y)];
+  /* the underside of a closed stair, and it running on under the landing until it's lo below it */
+  K.und=(q=.085,lo2=.24)=>a=>Math.min(H-lo2,h*((a-a0)/d+1)-q);
+  /* boards on the landing, w wide */K.boards=(g,A,y,th,m,w=.25,o={})=>{const G=o.dir??0;for(let x=-1;x<1-1e-6;x+=w){const q=WSK.strip(A,x,x+w,G,1);if(q)K.slab(g,q,y,th,m,{g:G+PI/2,...o});}};
+  return K;};
+/* the plain copy every style has for far away: q = {tr, th, pole, r, top (how far the pole stands over the landing), rl, rw, rh, bal, bw, ris, cl (closed underneath)} */
+WSK.plain=(K,q)=>{const{p,F,T:Q,s}=K,{N,h,d,H,a0,a1,am}=p,t=s[q.tr],rs=s[q.ris||q.tr],pr=rect(-q.rw/2,-q.rh/2,q.rw/2,q.rh/2),n=Math.round(p.S/.26);
+  K.slab(F,K.first(),h,q.ris?.04:h,t,{g:am+PI/2});if(q.ris)K.slab(F,K.first({in:.03}),h-.04,h-.04,rs);
+  K.steps((i,a,y)=>{K.slab(F,K.wedge(a,a+d,.05,R.tr),y,q.th,t,{g:a+d/2});if(q.ris)K.rad(F,.05,.79,a,.007,i*h,y-q.th,.014,rs);});
+  K.slab(F,K.last(),H,q.th,t,{g:PI/2});if(q.cl){const y=K.und();K.put(F,under(.04,.79,a0,a1+.2,y,n),rs);K.slab(F,K.last({e:0}),H-q.th,h-q.th+.03,rs);const S=[];for(let i=1;i<=N;i++){const a=K.aT(i);S.push([a,y(a),K.yT(i)-q.th],[a+d,y(a+d),K.yT(i)-q.th]);}K.put(F,band(S,.775,.8),rs);}
+  K.put(F,K.cyl(q.r,H+q.top,8),s[q.pole],0,(H+q.top)/2,0);
+  K.sw(F,helix(R.rail,K.r0,K.r1,K.rail,n),pr,s[q.rl],{up:1});K.bals(q.bn||1,(a,y0,y1)=>K.at(F,K.dBox(q.bw,y1-y0,q.bw),s[q.bal],R.rail,a,(y0+y1)/2));K.at(F,K.dBox(q.bw*1.6,K.rail(K.r0)-h,q.bw*1.6),s[q.bal],R.rail,K.r0,(K.rail(K.r0)+h)/2);
+  if(q.noring)return;K.sw(Q,K.arc(R.ring,K.g0,K.g1,H+R.GH,16),pr,s[q.rl],{up:1});K.sw(Q,[K.side(0,R.GH),K.side(1,R.GH)],pr,s[q.rl],{up:1});K.ringAt(12,(o,a)=>K.at(Q,K.dBox(q.bw,R.GH,q.bw),s[q.bal],R.ring,a,H+R.GH/2));for(const f of[.35,.68])K.put(Q,K.dBox(q.bw,R.GH,q.bw),s[q.bal],...K.side(f,R.GH/2).toArray());
+  for(const a of[K.g0,K.g1])K.at(Q,K.dBox(q.bw*1.6,R.GH+.05,q.bw*1.6),s[q.bal],R.ring-.02,a,H+R.GH/2);K.sw(Q,K.arc(R.open,K.g0,K.g1,H,16),rect(-.022,-(q.fa||.1),.002,-.0004),rs,{up:1,sm:.9});};
+}
+
+/* ---- a stair's shapes ---- */
+/* everything drawn into g as one shape a slot (what doorBake does, 12w4, but straight into the arrays: a stair has hundreds of parts); w -1: its mirror image */
+function*wstBake(g,w){g.scale.x=w;g.updateMatrixWorld(true);yield;const by=new Map(),NM=new THREE.Matrix3(),out=[];
+  /* how much of each slot there is, then straight into arrays of that size */
+  g.traverse(o=>{if(!o.isMesh)return;const s=o.material.slot,G=o.geometry,n=G.attributes.position.count;let b=by.get(s);if(!b)by.set(s,b={L:[],n:0,m:0});b.L.push(o);b.n+=n;b.m+=G.index?G.index.count:n;});
+  for(const[s,b]of by){const p=new Float32Array(b.n*3),q=new Float32Array(b.n*3),u=new Float32Array(b.n*2),I=b.n>65535?new Uint32Array(b.m):new Uint16Array(b.m);let k0=0,i0=0,did=0;
+    for(const o of b.L){const G=o.geometry,P=G.attributes.position.array,N=G.attributes.normal.array,U=G.attributes.uv&&G.attributes.uv.array,X=G.index&&G.index.array,n=P.length/3,E=o.matrixWorld.elements,gr=o.userData.gr,own=U&&(gr==='u'||G.userData.uvok),[ou,ov]=o.userData.off||[0,0],[uo,vo]=o.userData.uo||[0,0],ax0=gr==='h'?0:gr==='z'?2:1,F=o.matrixWorld.determinant()<0,M=NM.getNormalMatrix(o.matrixWorld).elements,
+       e0=E[0],e1=E[1],e2=E[2],e4=E[4],e5=E[5],e6=E[6],e8=E[8],e9=E[9],e10=E[10],e12=E[12],e13=E[13],e14=E[14],m0=M[0],m1=M[1],m2=M[2],m3=M[3],m4=M[4],m5=M[5],m6=M[6],m7=M[7],m8=M[8];
+      for(let i=0,j=k0*3,t2=k0*2;i<n*3;i+=3,j+=3,t2+=2){const x=P[i],y=P[i+1],z=P[i+2],a=N[i],c=N[i+1],d=N[i+2];p[j]=e0*x+e4*y+e8*z+e12;p[j+1]=e1*x+e5*y+e9*z+e13;p[j+2]=e2*x+e6*y+e10*z+e14;
+        const nx=m0*a+m3*c+m6*d,ny=m1*a+m4*c+m7*d,nz=m2*a+m5*c+m8*d,l=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);q[j]=nx*l;q[j+1]=ny*l;q[j+2]=nz*l;
+        if(own){const v=i/3*2;u[t2]=U[v]+uo;u[t2+1]=U[v+1]+vo;}else{/* the grain runs along the piece itself, wherever it's turned */const ex=Math.abs(a),ey=Math.abs(c),ez=Math.abs(d),ax=ex>ey?(ex>ez?0:2):(ey>ez?1:2);let r,t;if(ax===ax0){r=ax===0?y:ax===1?z:x;t=(ax===0?z:ax===1?x:y)*.3;}else{const o3=3-ax-ax0;r=(o3===0?x:o3===1?y:z)+(ax===0?.11:d<0?.23:0);t=ax0===0?x:ax0===1?y:z;}u[t2]=r/.6+ou;u[t2+1]=t/1.8+ov;}}
+      const m=X?X.length:n;if(F)for(let i=0;i<m;i+=3){I[i0+i]=k0+(X?X[i]:i);I[i0+i+1]=k0+(X?X[i+2]:i+2);I[i0+i+2]=k0+(X?X[i+1]:i+1);}else for(let i=0;i<m;i++)I[i0+i]=k0+(X?X[i]:i);k0+=n;i0+=m;did+=n;if(did>2600){did=0;yield;}}
+    const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.BufferAttribute(p,3));g2.setAttribute('normal',new THREE.BufferAttribute(q,3));g2.setAttribute('uv',new THREE.BufferAttribute(u,2));g2.setIndex(new THREE.BufferAttribute(I,1));g2.computeBoundingSphere();g2.computeBoundingBox();out.push([g2,s]);yield;}
+  return out;}
+/* an outline goes round the whole stair at once: its corners' directions smoothed over every edge, or it would gape there */
+function*wstInkG(L,no){let n=0,m=0;const Q=L.filter(([,s])=>!no.has(s));for(const[g]of Q){n+=g.attributes.position.count;m+=g.index.count;}if(!n)return null;const p=new Float32Array(n*3),I=new Uint32Array(m);let k0=0,i0=0;for(const[g]of Q){p.set(g.attributes.position.array,k0*3);const X=g.index.array;for(let i=0;i<X.length;i++)I[i0+i]=X[i]+k0;k0+=g.attributes.position.count;i0+=X.length;}yield;
+  /* corners in one place are one: a hash of where they are */const id=new Int32Array(n),H=new Int32Array(1<<18).fill(-1),nx=new Int32Array(n),W=[];let c=0;for(let i=0;i<n;i++){const x=Math.round(p[i*3]*5e3),y=Math.round(p[i*3+1]*5e3),z=Math.round(p[i*3+2]*5e3),h=((x*73856093)^(y*19349663)^(z*83492791))&262143;let j=H[h];while(j>=0&&(W[j*3]!==x||W[j*3+1]!==y||W[j*3+2]!==z))j=nx[j];if(j<0){j=c++;W.push(x,y,z);nx[j]=H[h];H[h]=j;}id[i]=j;if((i&4095)===4095)yield;}
+  const N=new Float32Array(c*3),V=new Float32Array(c*3),J=new Uint32Array(m);let q=0;for(let i=0;i<n;i++){const j=id[i]*3;V[j]=p[i*3];V[j+1]=p[i*3+1];V[j+2]=p[i*3+2];}
+  for(let i=0;i<m;i+=3){const a=id[I[i]],b=id[I[i+1]],d=id[I[i+2]];if(a===b||b===d||a===d)continue;const ax=V[a*3],ay=V[a*3+1],az=V[a*3+2],ux=V[b*3]-ax,uy=V[b*3+1]-ay,uz=V[b*3+2]-az,vx=V[d*3]-ax,vy=V[d*3+1]-ay,vz=V[d*3+2]-az;let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.sqrt(Math.sqrt(x*x+y*y+z*z))||1;x/=l;y/=l;z/=l;for(const k of[a,b,d]){N[k*3]+=x;N[k*3+1]+=y;N[k*3+2]+=z;}J[q++]=a;J[q++]=b;J[q++]=d;if((i%9000)===0)yield;}
+  for(let i=0;i<c*3;i+=3){const l=Math.sqrt(N[i]*N[i]+N[i+1]*N[i+1]+N[i+2]*N[i+2])||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(V,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setIndex(new THREE.BufferAttribute(J.slice(0,q),1));g.computeBoundingSphere();return g;}
+/* the job: draw it, then one shape a slot. {F, T: [[shape, slot]...], L: parts that move, FI, TI: outlines} */
+function*wstBuild(S,L,p,w,lo){const K=WSK.kit(S,p,!!lo);K.sel=L;const it=S.draw(K);if(it&&it.next)yield*it;const c={F:yield*wstBake(K.F,w),T:yield*wstBake(K.T,w),L:K.live.map(q=>({...q,x:q.x*w})),hit:K.hit||null};
+  if(S.ink&&!lo){const no=new Set(S.noInk||[]);c.FI=yield*wstInkG(c.F,no);c.TI=yield*wstInkG(c.T,no);}return c;}
+const wstKey=(S,L,p,w,lo)=>[S.id,p.H.toFixed(3),p.en,w,lo?1:0,S.shape&&!lo?S.shape(L):'',S.ver?S.ver():''].join('|');
+function wstPut(k,c){WST_SH.set(k,c);/* the ones that weren't used for longest leave (a shape still in use is simply sent to the graphics card again) */if(WST_SH.size>44)for(const[q,o]of WST_SH){if(q===k)continue;WST_SH.delete(q);for(const[g]of[...o.F,...o.T])g.dispose();for(const g of[o.FI,o.TI])if(g)g.dispose();break;}return c;}
+/* the shapes of a stair. now: work them out at once; else null until they're ready */
+function wstShape(S,L,p,w,lo,now){const k=wstKey(S,L,p,w,lo),c=WST_SH.get(k);if(c){if(!lo){WST_SH.delete(k);WST_SH.set(k,c);}return c;}const i=WST_JOBS.findIndex(j=>j.k===k);
+  if(lo||now){const it=i>=0?WST_JOBS.splice(i,1)[0].it:wstBuild(S,L,p,w,lo);let r;do r=it.next();while(!r.done);return wstPut(k,r.value);}
+  if(i<0)WST_JOBS.push({k,it:wstBuild(S,L,p,w,lo)});return null;}
+/* a few ms a frame */
+var WST_ICON=null;
+function wstWork(ms){if(!WST_JOBS.length)return;const t=performance.now();while(WST_JOBS.length&&performance.now()-t<ms){const j=WST_JOBS[0];let r;try{r=j.it.next();}catch(e){console.error('spiral '+j.k,e);WST_JOBS.shift();continue;}if(r.done){WST_JOBS.shift();wstPut(j.k,r.value);
+    /* its picture in the menu too, if that was waiting for it */if(j.k===WST_ICON){WST_ICON=null;try{iconFor(ITEM_BY.spiral);renderTray();}catch(e){}}
+    /* the one in your hand is drawn again */if(ghost.children.length&&tool==='item'&&itemType==='spiral'){hoverKey='~';try{updateHover();}catch(e){}}}}}
+/* pictures of the styles wait until their shapes are done */
+{const t0=styTick;styTick=function(){const D=ITEM_BY.spiral,hold=[];for(let i=STY.want.length-1;i>=0;i--){const q=STY.want[i];if(!q.k||!q.k.startsWith('spiral|'))continue;const s=q.k.slice(7),L=styLook(D,{type:'spiral',lk:{s}});if(!wstShape(D.sty.by[s],L,wstPlan(WALL_H,1),1,0)){hold.push(q);STY.want.splice(i,1);}}
+  t0();STY.want.push(...hold.reverse());wstWork(6);};}
+
+/* ---- a stair in the world ---- */
+const WST_PICK=new THREE.MeshBasicMaterial({visible:false});
+/* a way in the stair's own frame (x right, z towards you) on the lot's squares */
+const wstDir=(rec,x,z)=>{const t=(rec.rot||0)*Math.PI/2,c=Math.round(Math.cos(t)),s=Math.round(Math.sin(t));return[x*c+z*s,-x*s+z*c];};
+/* what's on the storey above, round the opening: nothing, or the floor its ring is laid with (the tile's own, else the one you step onto, else any beside it) */
+function wstUp(rec){if(!rec||!rec.lot||rec.i==null||wstH(rec)<1.95/* so low that you'd walk into that floor on your way to the first step: left open */)return null;const l=(rec.l||0)+1,f=(x,z)=>{const[a,b]=wstDir(rec,x,z);return state.floors[fk(rec.lot,rec.i+a,rec.j+b,l)];};for(const[x,z]of[[0,0],[0,-1],[1,0],[-1,0],[0,1]]){const q=f(x,z);if(q&&!q.bp)return q;}return null;}
+/* the ring of floor round the opening, exactly at the floor's height; its pattern runs on from the tiles beside it */
+var WST_RING=null;
+function wstRing(rec,up,H){if(!WST_RING){const L=[[-1,1],[-1,-1],[1,-1],[1,1]],n=54;for(let k=0;k<=n;k++){const a=(405-270*k/n)*WST_D;L.push([WST_R.open*Math.cos(a),WST_R.open*Math.sin(a)]);}const I=THREE.ShapeUtils.triangulateShape(L.map(q=>new THREE.Vector2(...q)),[]);
+    /* all facing up */WST_RING={L,I:I.flatMap(([a,b,c])=>{const A=L[a],B=L[b],C=L[c];return(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0])<0?[a,c,b]:[a,b,c];})};}
+  const p=[],u=[],n=[],t=(rec.rot||0)*Math.PI/2,c=Math.cos(t),s=Math.sin(t);for(const[x,y]of WST_RING.L){p.push(x,H,-y);n.push(0,1,0);u.push(rec.i+.5+(x*c-y*s)/T,rec.j+.5+(-x*s-y*c)/T);}
+  const g=WSK.geo(p,n,u,WST_RING.I.slice());g.computeBoundingSphere();const o=new THREE.Mesh(g,FMATS[up.style]||FMATS.oak);o.userData.own=1;o.receiveShadow=true;return o;}
+var WST_INK=new Map();const wstInk=w=>{let m=WST_INK.get(w);if(!m){m=INKM.clone();m.uniforms.w.value=w;WST_INK.set(w,m);}return m;};
+/* what its shape hangs on besides its record: how high the next floor is, what that is laid with, models that arrive later */
+const wstSig=(rec,S)=>[rec&&rec.lot&&rec.i!=null?wstH(rec).toFixed(3):'',(rec&&wstUp(rec)||{}).style||'-',S.ver?S.ver():''].join('|');
+/* the model. U.rec: its record; near and far copies are made when they're first seen */
+function wstModel(rec){const gh=rec&&rec.gh;if(gh)rec=gh;const D=ITEM_BY.spiral,on=!!(rec&&rec.lot&&rec.i!=null&&LF.has(rec.lot)),g=new THREE.Group();if(on&&!gh){if(STY.thin)rec=wstDecide(rec);else wstFix(rec);}
+  const S=styOf(rec||{type:'spiral'}),U=g.userData.wst={rec:on?rec:null,S,L:styLook(D,rec),gh:!!gh,bp:!!(rec&&rec.bp),thin:!!STY.thin,shot:!!STY.shot,t:0,A:[]};
+  wstFill(g);if(!rec&&!U.thin&&!U.near)WST_ICON=wstKey(S,U.L,U.p,U.w,0);if(!U.thin&&!U.bp)g.userData.anim=t=>wstAnim(g,t);return g;}
+function wstFill(g){const U=g.userData.wst,{rec,S,L}=U,p=U.p=wstPlanOf(rec,L),w=U.w=wstSide(L);U.sig=wstSig(rec,S);for(const c of[...g.children]){c.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});g.remove(c);}
+  U.M=S.mats(L);U.near=U.far=U.nearT=U.farT=U.top=null;U.A=[];const up=rec&&!U.bp?wstUp(rec):null;if(up){U.top=new THREE.Group();g.add(U.top);U.top.add(wstRing(rec,up,p.H));if(U.gh)U.top.visible=showAll||lvl>(rec.l||0);}
+  if(U.thin||U.bp){wstShow(g,1);return g;}
+  /* what the mouse hits */if(rec&&!U.gh){const q=new THREE.Group();for(const[ge]of wstShape(S,L,p,w,1).F)q.add(new THREE.Mesh(ge,WST_PICK));g.add(q);}
+  wstLod(g);if(U.gh)wstArrows(g);return g;}
+/* one of its two copies, made once */
+function wstShow(g,far){const U=g.userData.wst,k=far?'far':'near',S=U.S;if(U[k])return true;const c=wstShape(S,U.L,U.p,U.w,far,U.shot);if(!c)return false;const G=U[k]=new THREE.Group(),Q=U.top?U[k+'T']=new THREE.Group():null;g.add(G);if(Q)U.top.add(Q);
+  const add=(q,l,ink)=>{for(const[ge,s]of l){const m=U.M[s]||U.M[Object.keys(U.M)[0]],e=new THREE.Mesh(ge,m);e.castShadow=!m.transparent&&!m.userData.noSh;e.receiveShadow=true;if(U.rec&&!U.bp)e.raycast=()=>{};q.add(e);}
+      if(ink){const i=new THREE.Mesh(ink,wstInk(S.ink));i.userData.ink=1;i.raycast=()=>{};i.castShadow=false;q.add(i);}};
+  add(G,c.F,c.FI);if(Q)add(Q,c.T,c.TI);
+  for(const q of c.L){const o=new THREE.Group();o.position.set(q.x,q.y,q.z);add(o,q.parts.map(([ge,s])=>[ge,typeof s==='string'?s:s.slot]));G.add(o);U.A.push({k:q.k,v:q.v||1,o,f:Math.random()*9});}return true;}
+/* from near the real one, from far the plain one (also while the real one is being made) */
+function wstLod(g){const U=g.userData.wst;let far=!!U.rec&&!U.gh&&!!g.parent&&g.position.lengthSq()>1&&camera.position.distanceTo(g.position)>(U.lod?17:19);if(!far&&!wstShow(g,0))far=true;if(far)wstShow(g,1);U.lod=far;for(const[k,v]of[['near',!far],['nearT',!far],['far',far],['farT',far]])if(U[k])U[k].visible=v;}
+/* every frame: flames, what turns; the storey above shows or not; now and then: near or far, and whether anything round it changed */
+function wstAnim(g,t){const U=g.userData.wst,rec=U.rec;if(U.top)U.top.visible=showAll||lvl>(rec.l||0);
+  if(!U.lod)for(const a of U.A){if(a.k==='spin')a.o.rotation.y=t*a.v;else{const q=t*9+a.f,s=Math.sin(q)*.5+Math.sin(q*1.73+1)*.3+Math.sin(q*3.1)*.2;a.o.scale.set(1-.07*s,1+.13*s,1-.05*s);a.o.rotation.z=.05*Math.sin(q*.61);a.o.rotation.x=.05*Math.sin(q*.47+2);}}
+  if((U.t-=1)>0&&!(U.lod&&!U.near))return;U.t=12+Math.floor(Math.random()*8);if(rec&&wstSig(rec,U.S)!==U.sig)wstFill(g);else wstLod(g);}
+/* where the ways on and off are, while it's in your hand: an arrow in at the first step, one out over the floor above */
+function wstArrows(g){const U=g.userData.wst,p=U.p,put=(a,y,out)=>{const o=new THREE.Group();bx(o,.52,.05,.17,arrowMat,-.07,0,0);const c=new THREE.Mesh(CONE,arrowMat);c.scale.set(.21,.36,.21);c.rotation.z=-Math.PI/2;c.position.x=.36;c.scale.z=.05;o.add(c);
+    const x=Math.cos(a)*1.32*U.w,z=-Math.sin(a)*1.32;o.position.set(x,y,z);o.rotation.y=Math.atan2(-z*out,x*out);o.traverse(m=>{if(m.isMesh){m.renderOrder=9;m.userData.noShadow=1;m.castShadow=false;}});g.add(o);};
+  put(p.am,.10,-1);put(Math.PI/2,p.H+.10,1);}
+
+/* ---- where it turns and starts, when nobody has said ---- */
+function wstWallAt(lot,i,j,di,dj,l){const w=di>0?wk(lot,i+1,j,1,l):di<0?wk(lot,i,j,1,l):dj>0?wk(lot,i,j+1,0,l):wk(lot,i,j,0,l);return state.walls[w]&&!state.walls[w].bp?w:null;}
+const wstShut=(lot,i,j,di,dj,l)=>{const w=wstWallAt(lot,i,j,di,dj,l);return!!w&&!(doorsOn(w)||[]).length;};
+/* the best of all ways it can stand (turn: the four turns too): off where there's a floor and no wall, on where there's room to walk up to it */
+function wstBest(rec,turn){const k=rec.lk||{},F=LF.get(rec.lot),l=rec.l||0,H=wstH(rec);let best=null,bs=-1e9;const inn=(a,b)=>a>=0&&b>=0&&a<F.w&&b<F.h;
+  for(const r of turn?[0,1,2,3]:[rec.rot||0])for(const w of[1,-1])for(const en of[0,1,2]){const P=wstPlan(H,en);if(!P)continue;const q={...rec,rot:r},[ox,oz]=wstDir(q,0,-1),[ex,ez]=wstDir(q,w*Math.round(Math.cos(P.am)),-Math.round(Math.sin(P.am))),a=rec.i+ox,b=rec.j+oz,c=rec.i+ex,d=rec.j+ez;let s=0;
+      if(wstShut(rec.lot,rec.i,rec.j,ox,oz,l+1))s-=30;if(state.floors[fk(rec.lot,a,b,l+1)])s+=20;else if(!inn(a,b))s-=12;
+      if(wstShut(rec.lot,rec.i,rec.j,ex,ez,l))s-=16;if(l){if(!state.floors[fk(rec.lot,c,d,l)])s-=10;}else if(inn(c,d)){const u=lvAt(rec.lot,c,d)-lvAt(rec.lot,rec.i,rec.j);if(u>.3)s-=14;else if(u<-.5)s-=6;}else s-=3;
+      if(inn(c,d)&&Object.values(state.items).some(x=>x.lot===rec.lot&&(x.l||0)===l&&x.i===c&&x.j===d&&!ITEM_BY[x.type]?.wall))s-=4;
+      if(k.w&&k.w!=='au')s+=(k.w==='r'?-1:1)===w?200:0;if(k.e&&k.e!=='au')s+=WST_EN[k.e]===en?100:0;s+=w===1?1:0;s+=en===1?1.5:en===0?.4:0;s-=r*.1;if(s>bs){bs=s;best={rot:r,w,en};}}
+  return best||{rot:rec.rot||0,w:1,en:wstEn(H,1)};}
+/* the same record with both decided. One from before all this (no rec.lk) may also turn: its way off had nothing to do with rot */
+function wstDecide(rec){const k=rec.lk||{};if(k.w&&k.w!=='au'&&k.e&&k.e!=='au')return rec;const b=wstBest(rec,!rec.lk&&!rec.gh1);return{...rec,rot:b.rot,lk:{...k,w:b.w<0?'r':'l',e:WST_EK[b.en]}};}
+function wstFix(rec){const n=wstDecide(rec);if(n!==rec){rec.lk=n.lk;rec.rot=n.rot;}}
+/* in your hand (05): the way it would go here, for the ghost and for the one that's put down */
+function wstPlace(rec,full){const n=wstDecide({...full,i:rec.i,j:rec.j,gh1:1});rec.lk=n.lk;return{gh:n};}
+/* the menu of one that stands: no 'Automatic' (that's been decided), and only the first steps that go with how high it climbs. What you choose there about ways isn't what the next one starts with */
+{const s0=styShow;styShow=function(el,def,L,key){s0(el,def,L,key);if(def.id!=='spiral'||el.id!=='popS')return;const rec=state.items[key],H=rec?wstH(rec):WALL_H;for(const b of el.querySelectorAll('[data-df^="w:"],[data-df^="e:"]')){const[k,v]=b.dataset.df.split(':');b.style.display=v==='au'||(k==='e'&&!wstPlan(H,WST_EN[v]))?'none':'';}};
+ const k0=styKeep;styKeep=function(def,L){if(def.id==='spiral'&&popSel){const q=styLast(def);L={...L,w:q.w,e:q.e};}k0(def,L);};}
+
+/* ---- standing on it and bumping into it ---- */
+var WST_ALL={t:-1e9,st:null,L:[]};
+/* the spiral stairs of this world with their numbers, looked up a few times a second */
+function wstAll(){const n=performance.now(),C=WST_ALL;if(C.st===state&&n-C.t>=0&&n-C.t<150)return C.L;C.t=n;C.st=state;C.L=[];
+  for(const it of Object.values(state.items)){if(it.type!=='spiral'||!it.lot||it.bp)continue;const F=LF.get(it.lot);if(!F)continue;const L=styLook(ITEM_BY.spiral,it),p=wstPlanOf(it,L),t=(it.rot||0)*Math.PI/2;
+    C.L.push({it,F,p,w:wstSide(L),base:lotY(it),c:Math.round(Math.cos(t)),s:Math.round(Math.sin(t)),R0:styOf(it).pole||.07,up:!!wstUp(it)});}return C.L;}
+function wstOf(it){let s=wstAll().find(q=>q.it===it);if(!s){WST_ALL.t=-1e9;s=wstAll().find(q=>q.it===it);}return s;}
+/* metres on the lot from the tile's middle → the plan's own x, y (y towards the way off) */
+const wstIn=(s,dx,dz)=>[(dx*s.c-dz*s.s)*s.w,-(dx*s.s+dz*s.c)];
+/* a place on the plan, Y above the stair's foot, as a point in the world */
+function wstOut(s,x,y,Y,o){x*=s.w;const z=-y;return lp(s.F,s.it.i+.5+(x*s.c+z*s.s)/T,s.it.j+.5+(-x*s.s+z*s.c)/T,s.base+Y,o);}
+/* a way on the plan as a direction in the world, and back */
+const wstVec=(s,x,y)=>{x*=s.w;const z=-y;return new V3().addScaledVector(s.F.ex,x*s.c+z*s.s).addScaledVector(s.F.ez,-x*s.s+z*s.c);};
+const wstFlat=(s,v)=>wstIn(s,v.dot(s.F.ex),v.dot(s.F.ez));
+/* is this place on the first step, on the landing, or on the ring of floor round the opening? */
+const wstOn1=(p,x,y)=>{const c=Math.cos(p.am),q=Math.sin(p.am),u=x*c+y*q,v=y*c-x*q;return u>=Math.abs(v)&&u<=1&&Math.abs(v)<=.86;},wstOnL=(x,y)=>y>=Math.abs(x)&&y<=1,wstOnR=(x,y)=>Math.max(Math.abs(x),Math.abs(y))<=1&&Math.hypot(x,y)>=WST_R.open&&!wstOnL(x,y);
+/* what you can stand on over a spot (for lotSurfaces, 11). A way straight up from the planet's middle leans across a lot, so every step is looked at where that way passes its own height */
+function wstTops(it,d,out){const s=wstOf(it);if(!s)return;const{F,p,base}=s,G=lotPlaneAt(F,d,base),Q=lotPlaneAt(F,d,base+p.H);if(!G||!Q)return;const A=wstIn(s,(G.gi-it.i-.5)*T,(G.gj-it.j-.5)*T),B=wstIn(s,(Q.gi-it.i-.5)*T,(Q.gj-it.j-.5)*T),ex=B[0]-A[0],ey=B[1]-A[1];
+  /* how near that way comes */{const l=ex*ex+ey*ey,k=l>1e-9?Math.max(0,Math.min(1,-(A[0]*ex+A[1]*ey)/l)):0;if(Math.hypot(A[0]+ex*k,A[1]+ey*k)>1.45)return;}
+  const add=(Y,f)=>{const k=Y/p.H;if(f(A[0]+ex*k,A[1]+ey*k))out.push({h:G.h+(Q.h-G.h)*k,stair:false});};
+  add(p.h,(x,y)=>wstOn1(p,x,y));for(let i=1;i<=p.N;i++)add((i+1)*p.h,(x,y)=>{if(x*x+y*y>.69)return false;let a=(Math.atan2(y,x)-p.a0-(i-1)*p.d)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a<=p.d;});add(p.H,(x,y)=>wstOnL(x,y)||(s.up&&wstOnR(x,y)));}
+/* how far your body (.22 m round) is inside something of it: the pole, a step too high to step onto, the railings (for stairPen, 11). x z: the stair's own frame, Y: your feet above its foot */
+function wstPen(it,x0,z0,Y){const s=wstOf(it);return s?wstHit(s,x0*s.w,-z0,Y):0;}
+function wstHit(s,x,y,Y){const{p,R0,up}=s,rb=.22,TAU=Math.PI*2,r=Math.hypot(x,y);if(r>1.3||Y>p.H+1.2||Y<-1.7)return 0;let pen=Math.max(0,rb-(r-R0));const a=Math.atan2(y,x),hit=d=>{if(d<rb)pen=Math.max(pen,rb-d);},ray=(b,r0,r1)=>{const c=r*Math.cos(a-b),q=r*Math.sin(a-b);return Math.hypot(c-Math.max(r0,Math.min(r1,c)),q);};
+  /* steps between knee and head */for(let i=1;i<=p.N+1;i++){const top=i>p.N?p.H:(i+1)*p.h;if(!(top>Y+.65&&top-.10<Y+1.5))continue;if(i>p.N){hit(wstOnL(x,y)?0:Math.min(ray(Math.PI/4,0,Math.SQRT2),ray(Math.PI*.75,0,Math.SQRT2),Math.hypot(Math.max(0,Math.abs(x)-1),y-1)));continue;}
+    const b=p.a0+(i-1)*p.d;let k=(a-b)%TAU;if(k<0)k+=TAU;hit(k<=p.d?Math.max(0,r-.81):Math.min(ray(b,R0,.81),ray(b+p.d,R0,.81)));}
+  /* the stair's rail: at every turn that passes here */const A0=p.a0-.17,A1=p.a1;if(r>.4){let k=a;while(k>A0-.4)k-=TAU;while((k+=TAU)<A1+.4){const q=Math.max(A0,Math.min(A1,k)),l=wstLine(p,q);if(l+WST_R.RH>Y+.35&&l-.1<Y+1.5)hit(Math.hypot(r*Math.cos(k-q)-WST_R.rail,r*Math.sin(k-q)));}}
+  /* the railings upstairs: across the landing's far side, and round the opening */if(p.H+WST_R.GH>Y+.35&&p.H<Y+1.5){hit(ray(Math.PI*.75,R0,WST_R.ring)+.02);if(up&&r>.5){const k0=Math.PI*.75,k1=k0+Math.PI*1.5;let k=(a-k0)%TAU;if(k<0)k+=TAU;k+=k0;const q=k<=k1?k:k-k1<k0+TAU-k?k1:k0;hit(Math.hypot(r*Math.cos(k-q)-WST_R.ring,r*Math.sin(k-q)));}}
+  return pen;}
+/* the step under feet at height y (from the ground's level, like fp.y): {s, z: 1 the first step 2 the treads 3 the landing, x, y, r, a: the angle, turns counted, h: how high that step is, Y: the feet} */
+function wstAt(d,y){let best=null,bd=.5;for(const s of wstAll()){const{F,p,it}=s;if(d.dot(F.c)<=.2)continue;const L=lotAt(F,d,y),dx=L.X-(it.i+.5-F.w/2)*T,dz=L.Z-(it.j+.5-F.h/2)*T;if(Math.abs(dx)>1.001||Math.abs(dz)>1.001)continue;const Y=L.H-s.base;if(Y<-.5||Y>p.H+.5)continue;const[x,yy]=wstIn(s,dx,dz),r=Math.hypot(x,yy),a=Math.atan2(yy,x),TAU=Math.PI*2,
+      put=(z,al,h)=>{const e=Math.abs(h-Y);if(e<bd){bd=e;best={s,z,x,y:yy,r,a:al,h,Y};}},near=(al,m)=>al+TAU*Math.round((m-al)/TAU);
+    if(wstOn1(p,x,yy))put(1,near(a,p.am),p.h);if(wstOnL(x,yy))put(3,near(a,p.a1+Math.PI/4),p.H);if(r<=.83){let al=near(a,p.a0+Math.PI);while(al>=p.a0)al-=TAU;while((al+=TAU)<p.a1)put(2,al,wstY(p,al));}}
+  return best;}
+
+/* ---- going up and down smoothly ---- */
+/* your feet follow a slope through the middles of the treads while you walk (k 1) and rest on the step itself when you stand (k 0) */
+function wstSlope(q,k){const{p}=q.s;if(k<=0)return q.h;let g;if(q.z===2)g=(q.a-p.a0)/p.d+1.5;else{const e=q.r*Math.abs(Math.sin(q.z===1?p.a0-q.a:q.a-p.a1))/(.48*p.d);g=q.z===1?1.5-e:p.N+1.5+e;}
+  /* no corner where it starts and ends */const K=p.h*.7,sm=(a,b)=>{const m=Math.max(0,K-Math.abs(a-b));return Math.max(a,b)+m*m/(4*K);};let y=-sm(-sm(g*p.h,p.h),-p.H);/* out on the wide ends there's no tread beside you */if(q.z!==2){const m=Math.max(0,Math.min(1,(q.r-.57)/.26));y+=(q.h-y)*m*m*(3-2*m);}return y+(q.h-y)*(1-k);}
+/* on: on a stair; o, v: how far the feet still are from where they should be, and how fast that changes (a soft spring, so there's never a jerk); m: how much you're moving; p, y: where you were */
+var WSR={on:null,o:0,v:0,m:0,p:new V3(),y:0,sx:0,sy:0,off:0};
+const wstSoft=(W,dt,k=12)=>{const e=Math.exp(-k*dt),j=(W.v+k*W.o)*dt;W.o=(W.o+j)*e;W.v=(W.v-k*j)*e;};
+const wstFree=()=>!!fp&&!(fp.vy>0)&&!fp.swim&&!fp.sit&&!fp.inRocket&&!fp.dive&&!fp.board&&!fp.wr&&!fp.roll&&!fp.hs&&!flight&&!NEED.trip;
+function wstRide(dt){const W=WSR;let q=null;if(wstFree())q=wstAt(fp.p,fp.y);const was=W.on;
+  if(q&&!was&&fp.gnd!=null&&fp.y>fp.gnd+.03)q=null;/* still in the air */
+  if(q){const mv=was===q.s.it?Math.hypot(q.x-W.sx,q.y-W.sy)/Math.max(dt,1e-3):1;W.m+=Math.sign((mv>.12?1:0)-W.m)*Math.min(Math.abs((mv>.12?1:0)-W.m),dt/.16);
+    if(was!==q.s.it){W.on=q.s.it;W.m=1;const Y0=W.p.lengthSq()&&W.p.distanceTo(fp.p)*R<1.5?lotAt(q.s.F,W.p,W.y).H-q.s.base:q.Y;W.o=Math.max(-.6,Math.min(.6,Y0-wstSlope(q,W.m)));W.v=0;}
+    wstSoft(W,dt);const P=wstOut(q.s,q.x,q.y,wstSlope(q,W.m)+W.o,_wsP);fp.y=P.length()-R;fp.p.copy(P).normalize();fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();fp.vy=0;fp.gnd=fp.y;W.sx=q.x;W.sy=q.y;W.off=0;}
+  else{/* stepping off: down to the floor without a drop */if(was&&wstFree()&&fp.gnd!=null){W.o=W.y-fp.gnd;W.v=0;W.off=W.o>.004&&W.o<.36?1:0;}W.on=null;if(W.off){if(!wstFree()||!(fp.gnd!=null)||fp.y>fp.gnd+.36)W.off=0;else{wstSoft(W,dt);if(W.o<.002)W.off=0;const g=fp.gnd;fp.y=g+W.o;fp.vy=0;fp.gnd=fp.y;W.g=g;}}}
+  W.p.copy(fp.p);W.y=fp.y;}
+const _wsP=new V3();
+{const w0=wrView;wrView=function(dt){try{wstRide(dt);}catch(e){if(!window._wsErr){window._wsErr=1;console.error('spiral',e);}}return w0(dt);};
+ /* while you're on it your feet are where wstRide put them: not in the air, nothing to fall to */
+ const g0=fpGround;fpGround=function(d,y=Infinity,tol=.42){if(fp&&d===fp.p&&y===fp.y&&WSR.on&&wstFree()&&wstAt(d,y))return y;return g0(d,y,tol);};}
+
+/* ---- being led round the pole ---- */
+/* the middle of the way: a bend over the first step, the circle r .48, a bend out over the landing. For the bends: points every few cm, which way they go, how far you can be to the right (+, away from the pole) and to the left of them */
+const WST_RW=.48;
+function wstWay(s){const k=s.R0+(s.up?'u':'');const c=s.p.way||(s.p.way={});if(c[k])return c[k];const{p}=s,mk=(ang,rev)=>{const q=WST_RW*Math.SQRT1_2,E=[1,.12],Q=[.558,.12],C=[q,q],L=[],n=30,C1=Math.cos(ang),S1=Math.sin(ang);
+      for(let i=0;i<=n;i++){const t=i/n,u=(1-t)*(1-t)*E[0]+2*t*(1-t)*Q[0]+t*t*C[0],v=(1-t)*(1-t)*E[1]+2*t*(1-t)*Q[1]+t*t*C[1],w=rev?-v:v;L.push([u*C1-w*S1,u*S1+w*C1]);}if(rev)L.reverse();
+      const l=[0],D=[];for(let i=1;i<=n;i++)l.push(l[i-1]+Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]));for(let i=0;i<=n;i++){const A=L[Math.max(0,i-1)],B=L[Math.min(n,i+1)],m=Math.hypot(B[0]-A[0],B[1]-A[1]);D.push([(B[0]-A[0])/m,(B[1]-A[1])/m]);}
+      const Y=rev?p.H:p.h,on=rev?wstOnL:(x,y)=>wstOn1(p,x,y),B=L.map(([x,y],i)=>[1,-1].map(g=>{let e=0;for(;e<1;e+=.02){const X=x+D[i][1]*g*e,Z=y-D[i][0]*g*e;if(wstHit(s,X,Z,Y)>0||(e>.12&&!on(X*.99,Z*.99)))break;}return Math.max(0,e-.02);}));return{L,l,D,B,len:l[n],n};};
+  return c[k]={A:mk(p.am,0),C:mk(p.a1+Math.PI/4,1)};}
+/* where you are along it: {z, t (metres along a bend, or the angle), e: metres to the right of it} and which way it goes there */
+function wstSpot(q){if(q.z===2)return{z:2,t:q.a,e:q.r-WST_RW};const w=wstWay(q.s)[q.z===1?'A':'C'];let b=1e9,o=null;for(let i=0;i<w.n;i++){const A=w.L[i],B=w.L[i+1],x=B[0]-A[0],y=B[1]-A[1],l=x*x+y*y,k=Math.max(0,Math.min(1,((q.x-A[0])*x+(q.y-A[1])*y)/l)),X=q.x-A[0]-x*k,Z=q.y-A[1]-y*k,m=X*X+Z*Z;if(m<b){b=m;o={z:q.z,t:w.l[i]+Math.sqrt(l)*k,e:(X*y-Z*x)/Math.sqrt(l)};}}return o;}
+function wstMid(s,o){if(o.z===2){const c=Math.cos(o.t),q=Math.sin(o.t);return{x:WST_RW*c,y:WST_RW*q,D:[-q,c],b:[.565-WST_RW,WST_RW-s.R0-.225]};}const w=wstWay(s)[o.z===1?'A':'C'],t=Math.max(0,Math.min(w.len,o.t));let i=0;while(i<w.n-1&&w.l[i+1]<t)i++;const k=(t-w.l[i])/(w.l[i+1]-w.l[i]),m=(A,j)=>A[i][j]+(A[i+1][j]-A[i][j])*k,x=o.t-t,D=[m(w.D,0),m(w.D,1)],l=Math.hypot(D[0],D[1]);D[0]/=l;D[1]/=l;return{x:m(w.L,0)+D[0]*x,y:m(w.L,1)+D[1]*x,D,b:[m(w.B,0),m(w.B,1)]};}
+/* one step further along it: m metres (minus: down) */
+function wstGo(s,o,m){const{p}=s,W=wstWay(s);let{z,t}=o;for(let i=0;i<4;i++){if(z===1){t+=m;if(t<=W.A.len)break;m=t-W.A.len;z=2;t=p.a0;}else if(z===2){t+=m/WST_RW;if(t<p.a0){m=(t-p.a0)*WST_RW;z=1;t=W.A.len;}else if(t>=p.a1){m=(t-p.a1)*WST_RW;z=3;t=0;}else break;}else{t+=m;if(t>=0)break;m=t;z=2;t=p.a1-1e-6;}}return{z,t,e:o.e};}
+/* dir: 1 up, -1 down, 0 not yet; k: the keys held; f: the way you face in the lot view; look: when the mouse last turned you; out: just walked off it, with those keys still down */
+var WSW={dir:0,k:0,look:0,out:null,f:null,da:0};
+const wstKeys=()=>{const h=(...a)=>a.some(c=>keys.has(c))?1:0;return h('KeyW','ArrowUp')|h('KeyS','ArrowDown')<<1|h('KeyA','ArrowLeft')<<2|h('KeyD','ArrowRight')<<3;};
+/* true: it moved you (or held you), false: walk as usual */
+function wstWalk(dt,fw,st){const W=WSW,lot=LOTCAM.on;if(!fw&&!st){W.dir=0;W.k=0;W.da=0;W.out=null;W.f=null;return false;}if(!wstFree()||fp.jy||scope||dlg||!$('inv').hidden||!$('diary').hidden||!wstAll().length)return false;
+  const k=lot?wstKeys():0,q=wstAt(fp.p,fp.y),up=fp.p;if(k!==W.k){W.k=k;W.dir=0;W.out=null;}
+  /* the way you want to go */let v;if(lot){const cf=lotCamFwd(fp.up||fp.p),cr=new V3().crossVectors(cf,fp.up||fp.p).normalize(),a=(k&1)-(k>>1&1),b=(k>>3&1)-(k>>2&1);v=cf.multiplyScalar(a).addScaledVector(cr,b);if(v.lengthSq()<1e-6)v=fp.f.clone();}else v=fp.f.clone().multiplyScalar(fw).addScaledVector(new V3().crossVectors(fp.f,up).normalize(),st);
+  if(!q){W.dir=0;W.da=0;/* the lot's view doesn't turn with you: the same key would walk you straight back onto it. So you go on to just beside it and wait there for another key */if(lot&&W.out){const s=W.out,n=wstFlat(s,v),l=Math.hypot(...n)||1,L=lotAt(s.F,fp.p,fp.y),[x,y]=wstIn(s,L.X-(s.it.i+.5-s.F.w/2)*T,L.Z-(s.it.j+.5-s.F.h/2)*T),X=x+n[0]/l*.3,Z=y+n[1]/l*.3;const e=Math.max(Math.abs(x),Math.abs(y));if(e>1.9)W.out=null;else if(Math.max(Math.abs(X),Math.abs(Z))<Math.max(1.02,e-.05)){if(W.f)fp.f.copy(W.f).addScaledVector(up,-W.f.dot(up)).normalize();return e>1.16;}}return false;}
+  const s=q.s,n=wstFlat(s,v),l=Math.hypot(...n)||1,o=wstSpot(q),M=wstMid(s,o),al=(n[0]*M.D[0]+n[1]*M.D[1])/l;
+  if(!W.dir){if(o.z!==2&&Math.abs(al)<.36)return false;W.dir=al>=0?1:-1;}else if(!lot&&al*W.dir<-.3){W.dir=-W.dir;}else if(!lot&&o.z!==2&&Math.abs(al)<.2){W.dir=0;return false;}
+  /* how fast: easy on the treads (easier the steeper they are), as usual at both ends */const run=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,1):0,A=wstWay(s),f=o.z===2?0:Math.max(0,Math.min(1,(o.z===1?A.A.len-o.t:o.t)/.55)),V0=(run?1.85:1.2)*Math.min(1,1.05*WST_RW*s.p.d/s.p.h),V=(V0+((run?4.5:2.6)-V0)*f*f)*buffMul('speed');let m=V*dt;
+  /* first towards the middle as far as the railings ask for it, then on */const side=e=>e>=0?0:1,B=M.b[side(o.e)],over=Math.abs(o.e)-B;if(over>0){const c=Math.min(m,over);o.e-=Math.sign(o.e)*c;m-=c;}
+  let N=o;if(m>1e-6){N=wstGo(s,o,m*W.dir);N.e=Math.sign(o.e)*Math.max(0,Math.abs(o.e)-m*.6);}const Q=wstMid(s,N),b=Q.b[side(N.e)];if(Math.abs(N.e)>b)N.e=Math.sign(N.e)*Math.max(b,Math.abs(N.e)-V*dt);
+  const x=Q.x+Q.D[1]*N.e,y=Q.y-Q.D[0]*N.e,P=wstOut(s,x,y,q.Y,new V3()),np=P.clone().normalize(),ny=P.length()-R;
+  /* a wall or a table at one of its ends: then you walk as usual */if(N.z!==2){if(fpCross(fp.p,np,fp.y))return false;const c=fpBlocked(np,fp.y);if(c>0&&!(c<fpBlocked(fp.p,fp.y)-1e-5)&&wstHit(s,x,y,q.Y)<=0)return false;}
+  fp.p.copy(np);fp.y=ny;/* you turn with the way */let da=Math.atan2(M.D[0]*Q.D[1]-M.D[1]*Q.D[0],M.D[0]*Q.D[0]+M.D[1]*Q.D[1])*s.w;const D=wstVec(s,Q.D[0]*W.dir,Q.D[1]*W.dir).normalize();
+  if(lot){if(!W.f)W.f=fp.f.clone();fp.f.copy(W.f).lerp(D,Math.min(1,dt*12));}else{W.da+=da;da=W.da*(1-Math.exp(-dt*12));W.da-=da;fp.f.applyAxisAngle(fp.p,da);/* and look along it again, a little ahead, once the mouse is still */if(performance.now()-W.look>350){const A=wstMid(s,wstGo(s,N,.16*W.dir)).D,wv=v.applyAxisAngle(fp.p,da).normalize(),e=Math.atan2(new V3().crossVectors(wv,D.copy(wstVec(s,A[0]*W.dir,A[1]*W.dir)).normalize()).dot(fp.p),wv.dot(D));fp.f.applyAxisAngle(fp.p,e*Math.min(1,dt*2.6));}}
+  fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();if(lot)W.f=fp.f.clone();W.out=lot&&(N.z===3&&N.t>=A.C.len-.02||N.z===1&&N.t<=.02)?s:W.out;return true;}
+{const f0=fpStep;fpStep=function(dt,fw,st){let r=false;try{r=!!fp&&wstWalk(dt,fw,st);}catch(e){if(!window._wsEr2){window._wsEr2=1;console.error('spiral',e);}}if(!r)f0(dt,fw,st);};
+ const l0=fpLook;fpLook=function(x,y){if(x||y)WSW.look=performance.now();l0(x,y);};}
+/* ---------- the spiral stairs' styles (12w8s is the kit they're drawn with, and everything else; the choosing is the styles system's, 12w8b) ----------
+   sps(id, name, {fins: rows as in styled(), from, lamp, ink, shape(L), ver()}, mats(L) → {slot: material}, draw(K): a generator, so that it can be made a little a frame: yield between the parts). L is the look: the finish of every row. K.F is the stair, K.T what's upstairs round the opening.
+   pole: how thick the middle is (.07 unless said). shape: what else the shapes depend on. ver: a number that grows when a model the style borrows has arrived. K.lo: the plain copy, WSK.plain does it.
+   Every tread is the same shape turned round the pole: make it once at angle 0 (K.flat, K.on). Angles grow the way you climb; the stair that climbs the other way is mirrored by itself.
+   A style must keep to the plan: treads' tops at K.yT(i) between K.aT(i) and + d, the first step K.first, the landing K.last with its far face on the tile's edge and its top at H, the rail at K.rail(a), the railings upstairs
+   at R.ring from K.g0 to K.g1 and along K.side(0..1). */
+{const PI=Math.PI,TAU=PI*2,D=WST_D,{V,P,slab,sweep,circ,rect,band,under,helix}=WSK,R=WST_R;
+const sps=(id,name,o,mats,draw)=>WSTS.push({id,name,build(){},...o,mats,draw,fins:[...o.fins,...WST_ROWS]});
+/* ---- finishes only the stairs have: paint on steel, ropes, candle wax, logs, books ---- */
+{const pic=(id,css)=>{FINPIC[id]=css;};
+for(const[id,name,k,c,r,m]of[['ibla','Black paint','m',0x26282b,.52,.35],['iyel','Safety yellow','m',0xe5ad14,.48,.10],['ired','Red oxide','m',0x8a3a2a,.62,.12],['iblu','Blue paint','m',0x23527f,.5,.12],['igrn','Green paint','m',0x2f5b45,.5,.12],
+  ['rhemp','Hemp','p',0xb08a55],['rcrim','Crimson','p',0x8c1f2a],['rnavy','Navy','p',0x26406e],['rgrn','Green','p',0x2f5a40],['rgold','Gold','p',0xc79a3a],['rwhi','White','p',0xe9e4d6],['rblk','Black','p',0x232021],
+  ['wivo','Ivory','p',0xf1e4c4],['wred','Red','p',0xb02a2c],['wgrn','Green','p',0x3f6b4c],['wvio','Violet','p',0x7a55a8],['wblk','Black','p',0x2a2530],
+  ['lonat','Natural','p',0xd9b27c],['lohon','Honey','p',0xe3a95a],['lodrk','Dark','p',0x94683f],['logry','Weathered','p',0xaba59a],['bmix','Mixed','p',0x7a3a2c]])DFIN[id]={id,name,k,c,r,m};
+for(const[id,a,b]of[['lonat','#7b5233','#d9b27c'],['lohon','#8a5a2c','#e3a95a'],['lodrk','#47301f','#94683f'],['logry','#625e58','#aba59a']])pic(id,`linear-gradient(90deg,${a} 50%,${b} 50%)`);
+pic('bmix','linear-gradient(90deg,#64201f 0 18%,#d9b25a 18% 21%,#26334b 21% 38%,#d9b25a 38% 41%,#284a36 41% 58%,#d9b25a 58% 61%,#6a3e26 61% 78%,#d9b25a 78% 81%,#a3572a 81%)');
+for(const id of['rhemp','rcrim','rnavy','rgrn','rgold','rwhi','rblk']){const h='#'+DFIN[id].c.toString(16).padStart(6,'0');pic(id,`repeating-linear-gradient(55deg,#0005 0 1px,#0000 2px 6px,#fff3 7px),${h}`);}}
+FSETS.SPA=['ibla','galv','zinc','cort','iyel','ired','iblu','igrn'];FSETS.ROP=['rcrim','rhemp','rnavy','rgrn','rgold','rwhi','rblk'];
+const glow=(c,k=1.7)=>()=>new THREE.MeshStandardMaterial({color:new THREE.Color(c).multiplyScalar(.12),emissive:c,emissiveIntensity:k,roughness:.4}),once=(id,f)=>{let m=WST_M.get(id);if(!m){m=f();m.name=m.name||'sp_'+id;WST_M.set(id,m);}return m;},tone=(id,k,r,g,b)=>once(k+id,()=>{const m=finMat(id).clone();m.color.setRGB(r,g,b);return m;});
+/* ---- shapes the styles share ---- */
+/* a rope (k strands) or a twisted bar (sq: k flat sides) along points: r thick, a full turn every pitch metres (or turn turns in all), q steps to a turn, rr(u) its thickness along it */
+const twist=(L,r,o={})=>{const C=L.isCurve?L:L.length>2?new THREE.CatmullRomCurve3(L,false,'centripetal'):new THREE.LineCurve3(L[0],L[1]),len=C.getLength(),k=o.k||3,sq=o.sq,tn=o.turn??len/(o.pitch||r*7),n=Math.max(o.n||2,Math.ceil(Math.abs(tn)*(o.q||6))),m=sq?k:k*2,p=[],u=[],I=[],t=V(),N=V(),B=V(),ref=o.ref||(Math.abs(C.getTangent(.5).y)>.8?V(1,0,0):V(0,1,0)),rr=o.rr||(()=>1);
+  for(let i=0;i<=n;i++){const s=i/n,q=C.getPointAt(s);C.getTangentAt(s,t);N.copy(ref).addScaledVector(t,-ref.dot(t)).normalize();B.crossVectors(t,N);const c=j=>{const a=TAU*tn*s+j/m*TAU+(o.a||0),x=r*(sq||!(j&1)?1:.70)*rr(s);p.push(q.x+(N.x*Math.cos(a)+B.x*Math.sin(a))*x,q.y+(N.y*Math.cos(a)+B.y*Math.sin(a))*x,q.z+(N.z*Math.cos(a)+B.z*Math.sin(a))*x);u.push(j/m,s*len/.6);};for(let j=0;j<m;j++){c(j);if(sq)c(j+1);}}
+  const w=sq?m*2:m;for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*w+(sq?j*2:j),b=i*w+(sq?j*2+1:(j+1)%m);I.push(a,b,a+w,b,b+w,a+w);}
+  const g=WSK.geo(p,p.slice(),u,I);g.computeVertexNormals();return g;};
+/* a cord wound round a post: k turns of it */const coil=(r,t,k,n=9)=>{const L=[];for(let i=0;i<k;i++)for(let j=0;j<=4;j++){const a=-PI/2+PI*j/4;L.push([r+t*.5*Math.cos(a),t*(i+.5)+t*.5*Math.sin(a)]);}return DK.LAT(L.map(([x,y])=>[x,y-t*k/2]),n);};
+const starP=(n,a,b,x=0,y=0,t=PI/2)=>[...Array(n*2)].map((_,k)=>{const r=k&1?b:a,q=t+k*PI/n;return[x+r*Math.cos(q),y+r*Math.sin(q)];}),bolt=(r=.008,h=.006)=>DK.CYL(r,h,6),DK_circ=(r,x,y,n=12)=>[...Array(n)].map((_,k)=>[x+r*Math.cos(k/n*TAU),y+r*Math.sin(k/n*TAU)]),
+ /* a flat shape lying down, th thick, its middle at the origin */lie=(pts,th,b)=>slab(THREE.ShapeUtils.area(pts.map(q=>new THREE.Vector2(...q)))<0?pts.slice().reverse():pts,th,{k:b?1:0,b:b||0,L:b?6:2,nobot:1}),
+ /* a flat shape standing up, d deep, holes in it */up=(pts,d,holes=[],b=0)=>{const s=new THREE.Shape(pts.map(q=>new THREE.Vector2(...q)));for(const h of holes)s.holes.push(new THREE.Path(h.map(q=>new THREE.Vector2(...q))));const g=new THREE.ExtrudeGeometry(s,{depth:Math.max(.0005,d-2*b),bevelEnabled:b>0,bevelThickness:b,bevelSize:b,bevelOffset:-b,bevelSegments:1,curveSegments:8});g.translate(0,0,-d/2+b);return g;};
+/* a flame that flickers (K.live: parts that move, drawn on their own) */
+const flameP=h=>[[0,0],[.18,.02],[.30,.09],[.345,.19],[.32,.31],[.25,.45],[.165,.60],[.09,.76],[.035,.90],[0,1]].map(([r,y])=>[r*h,y*h]);
+const flame=(K,x,y,z,h,hang)=>{const n=K.lo?6:14;if(K.lo){K.put(K.F,DK.LAT(flameP(h),n),K.s.fo,x,y,z);return;}K.live.push({k:'flame',x,y,z,parts:[[DK.LAT(flameP(h*.62),n).translate(0,h*.03,0),'fi'],[DK.LAT(flameP(h),n),'fo']]});};
+const FLAME=()=>({fo:once('fo',()=>{const m=new THREE.MeshStandardMaterial({color:0x331100,emissive:0xff8420,emissiveIntensity:1.5,transparent:true,opacity:.62,depthWrite:false,roughness:1});m.userData.noInk=m.userData.noSh=1;return m;}),fi:once('fi',()=>{const m=new THREE.MeshStandardMaterial({color:0x332200,emissive:0xffeaa0,emissiveIntensity:2.1,roughness:1});m.userData.noInk=m.userData.noSh=1;return m;})});
+/* a turned post: its outline [[radius, share of the length]...] stretched to L, on a square foot */
+const turned=(K,L,q,n)=>DK.LAT(q.map(([r,y])=>[r,y*L]),n);
+
+/* ---- turned wood: painted risers, string and spindles, a wooden rail that starts in a scroll ---- */
+sps('wood','Turned wood',{fins:[['a','Treads and rail','W','oak'],['b','Paintwork','P','white']]},s=>({L:finMat(s.a),W:finMat(s.b)}),function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,L=s.L,W=s.W,th=.034;
+  if(lo)return WSK.plain(K,{tr:'L',th,pole:'L',r:.07,top:1.1,rl:'L',rw:.058,rh:.05,bal:'W',bw:.028,ris:'W',cl:1,fa:.19});
+  const cove=[[0,-.020],[.003,-.018],[.013,-.006],[.014,0],[0,0]],und=K.und();yield;
+  /* the first step */const f0=K.first({in:.030,t:1}),f1=K.first({}),n0=f0[0].length;K.slab(F,f1,h,th,L,{g:am+PI/2});K.slab(F,f0,h-th,h-th,W);yield;
+  K.sw(F,K.line(f0,h-th,1,n0-1),cove,W);K.sw(F,K.line(f0,0,1,n0-1),[[0,0],[.015,0],[.015,.024],[.011,.030],[.004,.036],[0,.036]],W);yield;
+  /* the others: a rounded tread, a hollow moulding under its nosing, a panelled riser */
+  const c=K.wedge(0,d,.06,R.tr-.020,{e:.010,m:3}),TR=K.flat(K.wedge(0,d,.055,R.tr),th,{g:d/2}),CV=sweep(K.line(c,0,0,c[0].length-1),cove);K.steps((i,a,y)=>{K.on(F,TR,L,a,y);K.on(F,CV,W,a,y-th);
+    K.rad(F,.05,.785,a,.005,i*h-.002,y-th,.010,W,{b:.001});const x0=.175,x1=.715,y0=i*h+.030,y1=y-th-.034;const A=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];const g=new THREE.Group();F.add(g);g.rotation.y=a;K.put(g,K.frame(A,true,[[-.016,0],[-.014,.003],[-.008,.0065],[-.002,.0065],[0,0]]),W,0,0,0,{gr:'r'});});yield;
+  /* the string along the outside, its bead, a carved bracket under each tread's end */
+  {const S=[],e=[];for(let i=1;i<=N;i++){const a=K.aT(i);for(let j=0;j<=3;j++)S.push([a+d*j/3,und(a+d*j/3),K.yT(i)-th]);}const x=a1+.25;for(let j=1;j<=2;j++)S.push([a1+.125*j,und(a1+.125*j),H-h-.02]);K.put(F,band(S,.768,.793),W);
+   K.sw(F,helix(.793,a0,x,a=>und(a)+.014,Math.round(p.S/.12)),[[0,-.014],[.007,-.012],[.010,-.006],[.007,0],[.003,.003],[0,.004]],W);
+   const sc=K.wrap([.185,-.082],.46,[[.215,u=>-(2+150*u*u*u)],[.27,u=>-(1.5+88*u*u*u)]],.7965,.0062,.0048,15),lf=K.wrapG(DK.leafG(.060,.030,{lob:2,cu:.10,ny:7,th:.008}),.7955,.185,-.082,-2.4);
+   K.steps((i,a,y)=>{K.put(F,sc[0],W,0,y-th,0,{ry:a});K.put(F,sc[1],W,0,y-th,0,{ry:a});K.put(F,lf,W,0,y-th,0,{ry:a});});}yield;
+  K.put(F,under(.05,.772,a0,a1+.25,a=>und(a)+.004,Math.round(p.S/.12)),W);yield;
+  /* the landing: boards on a painted frame, its last riser and its face straight on the tile's edge */
+  const A=K.last();K.boards(F,A,H,th,L,.25);K.slab(F,K.last({e:0}),H-th,h-th+.03,W,{b:.002});{const c=K.last({e:.010}),l=c[0];K.sw(F,[V(l[0][0],H-th,-l[0][1]),V(l[1][0],H-th,-l[1][1])],cove,W);}yield;
+  /* the column */K.put(F,K.lat([[0,0],[.118,0],[.118,.050],[.112,.058],[.100,.062],[.098,.072],[.104,.084],[.100,.096],[.084,.104],[.078,.120],[.070,.135],[.070,H-.02]],22),L);yield;
+  K.put(F,K.lat([[.070,H-.06],[.070,H+.010],[.082,H+.016],[.082,H+.034],[.070,H+.044],[.058,H+.060],[.056,H+.075],[.064,H+.11],[.071,H+.20],[.068,H+.32],[.054,H+.48],[.044,H+.56],[.043,H+.585],[.056,H+.592],[.056,H+.606],[.044,H+.614],[.044,H+.64],[.053,H+.70],[.052,H+.80],[.050,H+R.GH+.02],[.060,H+R.GH+.030],[.060,H+R.GH+.046],[.040,H+R.GH+.056],[.034,H+R.GH+.066],[.050,H+R.GH+.086],[.060,H+R.GH+.112],[.060,H+R.GH+.130],[.048,H+R.GH+.156],[.030,H+R.GH+.170],[.016,H+R.GH+.180],[.012,H+R.GH+.196],[0,H+R.GH+.202]],22),L);yield;
+  /* spindles */
+  const SPN=[[.0125,.155],[.0145,.165],[.0085,.180],[.0135,.205],[.0168,.27],[.0125,.38],[.0082,.455],[.0128,.470],[.0128,.482],[.0080,.497],[.0110,.60],[.0088,.82],[.0072,1]],cache={},spin=l=>{const k=l.toFixed(3);return cache[k]||(cache[k]=turned(K,l,SPN,7));},sq=l=>K.dBox(.029,l*.16,.029,.002);yield;
+  const post=(g,x,y,z,ry,l)=>{K.put(g,sq(l),W,x,y+l*.08,z,{ry});K.put(g,spin(l),W,x,y,z,{ry});};yield;
+  K.bals(3,(a,y0,y1)=>{const q=P(R.rail,a);post(F,q.x,y0,q.z,a,y1-y0);},.028);yield;
+  K.ringAt(37,(q,a)=>post(Q,q.x,H+.020,q.z,a,R.GH-.048),{a:.085});for(let i=0;i<7;i++){const q=K.side((i+.62)/7.2);post(F,q.x,H+.018,q.z,K.g0,R.GH-.046);}yield;
+  /* the rail: a scroll over a turned post on the first step, then up in one curve */
+  const PR=[[.019,-.030],[.023,-.021],[.029,-.014],[.0295,-.004],[.024,.008],[.012,.0165],[-.012,.0165],[-.024,.008],[-.0295,-.004],[-.029,-.014],[-.023,-.021],[-.019,-.030]];yield;
+  {const a=K.r0,q=P(R.rail,a),t=V(Math.sin(a),0,Math.cos(a)),o=V(Math.cos(a),0,-Math.sin(a)),y=K.rail(a),sl=h/d/R.rail,ln=.13,L0=[],C=q.clone().addScaledVector(t,ln).addScaledVector(o,.074);const y0=y-sl*ln*.5;
+   for(let i=44;i>0;i--){const f=i/44*TAU*1.42,r=.074-.046*Math.pow(i/44,.8);L0.push(C.clone().addScaledVector(o,-r*Math.cos(f)).addScaledVector(t,r*Math.sin(f)).setY(y0));}for(let i=8;i>0;i--){const u=i/8;L0.push(q.clone().addScaledVector(t,ln*u).setY(y-sl*ln*(u-u*u/2)));}
+   K.sw(F,[...L0,...helix(R.rail,a,K.r1,K.rail,Math.round(p.S/.085))],PR,L,{cs:.6});K.put(F,K.cyl(.036,.047,20),L,C.x,y0-.0068,C.z);K.put(F,K.lat([[.036,.0165],[.034,.022],[.022,.026],[.018,.030],[.020,.036],[.016,.044],[.006,.049],[0,.050]],16),L,C.x,y0,C.z);
+   const l=y0-.030-h,nw=[[.030,0],[.034,.004],[.034,.10],[.026,.112],[.031,.125],[.031,.137],[.022,.150],[.027,.18],[.033,.25],[.029,.36],[.020,.455],[.019,.475],[.028,.485],[.028,.50],[.018,.515],[.022,.62],[.018,.85],[.017,.93],[.026,.945],[.026,.960],[.019,.975],[.030,1]];K.put(F,K.lat([[0,0],[.046,0],[.046,.018],[.036,.028],...nw.map(([r,u])=>[r,.028+u*(l-.028)])],16),W,C.x,h,C.z);}yield;
+  /* the posts upstairs: square, with a ball */
+  const newel=(g,x,z,ry,dn=0)=>{K.box(g,.074,R.GH+.075+dn,.074,W,x,H+(R.GH+.075-dn)/2,z,{ry,b:.005});for(const[y,w,k]of[[.02,.092,.034],[R.GH+.066,.094,.018],[R.GH+.080,.080,.012]])K.box(g,w,k,w,y>.5?L:W,x,H+y,z,{ry,b:.005});for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){}K.put(g,K.lat([[.026,0],[.018,.008],[.016,.014],[.030,.026],[.036,.044],[.033,.062],[.020,.076],[0,.081]],16),L,x,H+R.GH+.086,z);};yield;
+  {const q=P(.826,a1);newel(F,q.x,q.z,a1,h+.05);const b=K.side(1.0);newel(F,b.x,b.z,K.g0);for(const x of[225*D,315*D]){const c=P(R.ring,x);newel(Q,c.x,c.z,x);}}yield;
+  const lr=y=>[K.side(0,y,.045),K.side(.97,y)];K.sw(F,lr(R.GH),PR,L);K.sw(F,lr(.010),rect(-.025,-.010,.025,.010,.004),L);yield;
+  K.sw(Q,K.arc(R.ring,K.g0+.04,K.g1-.03,H+R.GH,64),PR,L);K.sw(Q,K.arc(R.ring,K.g0+.04,K.g1-.03,H,64),rect(-.027,0,.027,.022,.004),L);yield;
+  K.sw(Q,K.arc(R.open,K.g0,K.g1,H,64),[[.002,-.030],[.002,0],[-.012,0],[-.021,-.004],[-.026,-.015],[-.021,-.026],[-.012,-.030]],L);K.sw(Q,K.arc(R.open,K.g0,K.g1,H,64),[[.002,-.20],[.002,-.031],[-.012,-.031],[-.012,-.050],[-.002,-.062],[-.002,-.200]],W);
+});
+
+/* ---- industrial: folded checker plate on a flanged tube, tube rails, hazard stripes, a caged lamp on top ---- */
+/* raised lozenges, two ways round, as a normal map: .24 m of plate */
+const checker=()=>{const n=256,h=document.createElement('canvas');h.width=h.height=n;const x=h.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,n,n);const c=n/8;x.lineCap='round';for(const[w,g]of[[.30,70],[.24,140],[.17,210],[.09,255]]){x.strokeStyle=`rgb(${g},${g},${g})`;x.lineWidth=c*w;for(let j=-1;j<9;j++)for(let i=-1;i<9;i++){const s=(i+j)&1?1:-1,a=c*.36*(1-w*.5),X=(i+.5)*c,Y=(j+.5)*c;x.beginPath();x.moveTo(X-a*.72,Y-a*.72*s);x.lineTo(X+a*.72,Y+a*.72*s);x.stroke();}}
+  const t=hgtNormal(h,2.2);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(.6/.24,1.8/.24);t.anisotropy=8;return t;};
+sps('steel','Industrial steel',{lamp:(L,r)=>[0xffd28a,2.4,5.5,wstH(r)+1.17],fins:[['a','Frame','SPA','ibla'],['b','Railing','SPA','iyel']]},s=>({F:finMat(s.a),C:once('chk_'+s.a,()=>{const m=finMat(s.a).clone();m.normalMap=once('chk_n',checker);m.normalScale.setScalar(.9);return m;}),R:finMat(s.b),B:finMat('steel'),Z:once('hz',()=>dMat('haz').clone()),G:once('lamp',()=>new THREE.MeshStandardMaterial({color:0x40381c,emissive:0xffd28a,emissiveIntensity:1.25,roughness:.3})),D:dMat('rub')}),function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,{F:M,C,R:Y,B,Z,G,D:RB}=s,th=.006,pr=.052;
+  if(lo)return WSK.plain(K,{tr:'C',th:.04,pole:'F',r:pr,top:1.12,rl:'R',rw:.042,rh:.042,bal:'R',bw:.028,ris:0,fa:.16});
+  const lip=[[0,-.052],[.0,0],[-.006,0],[-.006,-.052]],hole=[],bl=bolt(.0105,.009),bs=bolt(.008,.007);yield;
+  /* a tread: plate, its folded edges, a tapered rib under it, a sleeve round the pole, bolts */
+  const A=K.wedge(0,d,.045,R.tr,{t:[1,1,1],e:.024,k:0,m:4}),pl=K.flat(A,th,{g:d/2,b:.002}),E=K.line(A,0,0,A[0].length),fold=sweep(E,lip,{sm:.99}),mid=d*.46,
+   rib=up([[.05,0],[.70,0],[.70,-.030],[.40,-.052],[.05,-.112]],.008,[DK_circ(.0195,.20,-.052),DK_circ(.016,.33,-.040),DK_circ(.013,.45,-.031)]);yield;
+  const sl=K.lat([[pr,-.128],[pr+.014,-.128],[pr+.014,-.112],[pr+.007,-.108],[pr+.007,-.018],[pr+.014,-.014],[pr+.014,.004],[pr,.004]],16),collar=K.lat([[pr,0],[pr+.018,0],[pr+.018,.010],[pr,.010]],16);yield;
+  const step=(i,a,y)=>{K.on(F,pl,C,a,y);K.on(F,fold,M,a,y);K.on(F,rib,M,a+mid,y-th);K.put(F,sl,M,0,y,0);for(const q of[-1,1])K.at(F,bs,B,.115,a+mid+q*.38,y+.0025);};yield;
+  K.steps(step);yield;
+  /* the first step: on its own feet, a striped edge */
+  {const A1=K.first({t:1,r:.05}),x=.07,c0=WSK.strip(A1,-2,1-x,am,0),c1=WSK.strip(A1,1-x,2,am,0);K.slab(F,c0,h,th,C,{g:am,b:.002});K.slab(F,c1,h,th,Z,{g:am+PI/2,b:.002});const L=K.line(A1,h);K.sw(F,L,[[0,-.060],[0,0],[-.006,0],[-.006,-.060]],M,{c:1,sm:.99});
+   for(const[u,w]of[[.90,.62],[.90,-.62],[.42,.26],[.42,-.26]]){const X=u*Math.cos(am)-w*Math.sin(am),Yy=u*Math.sin(am)+w*Math.cos(am);K.put(F,K.dBox(.046,h-.012,.046,.004),M,X,(h-.012)/2+.004,-Yy,{ry:am});K.put(F,K.dBox(.10,.010,.10,.002),M,X,.005,-Yy,{ry:am});}
+   for(const w of[-.62,.62]){const a=am,o=.90;K.put(F,K.dBox(.03,.04,1.20,.003),M,o*Math.cos(a),h-.075,-o*Math.sin(a),{ry:a});break;}}yield;
+  /* the landing: plate with a striped edge, straight on the tile's edge, a channel frame and two arms under it */
+  {const A1=K.last({t:[1,1]}),c0=WSK.strip(A1,-2,.925,PI/2,0),c1=WSK.strip(A1,.925,2,PI/2,0);K.slab(F,c0,H,th,C,{g:PI/2,b:.002});K.slab(F,c1,H,th,Z,{g:0,b:0});K.sw(F,K.line(A1,H,0,A1[0].length-1),[[0,-.11],[0,0],[-.006,0],[-.006,-.11]],M,{sm:.99,c:0});
+   for(const a of[PI/4+.09,PI/2,3*PI/4-.09])K.rad(F,.05,a===PI/2?.985:1.18,a,0,H-.085,H-th-.001,.026,M);K.put(F,sl,M,0,H,0);}yield;
+  /* the pole: a flange bolted to the floor, gussets, sleeves, a cap and the lamp */
+  K.put(F,K.cyl(pr,H+R.GH+.10,18),M,0,(H+R.GH+.10)/2,0);K.put(F,K.lat([[0,0],[.165,0],[.165,.010],[.160,.014],[0,.014]],28),M);const gus=up([[pr-.004,0],[.140,0],[.140,.012],[pr+.010,.125],[pr-.004,.125]],.009);for(let k=0;k<6;k++){const a=k/6*TAU+.3;K.on(F,gus,M,a,.013);K.at(F,K.cyl(.0165,.004,12),B,.132,a+TAU/12,.016);K.at(F,bl,B,.132,a+TAU/12,.0225);K.at(F,K.cyl(.0055,.022,8),B,.132,a+TAU/12,.030);}yield;
+  {const y=H+R.GH+.10;K.put(F,collar,M,0,H+R.GH*.5,0);K.put(F,K.lat([[0,0],[.074,0],[.074,.010],[.050,.016],[.050,.030],[.062,.034],[.062,.052],[0,.052]],18),M,0,y,0);K.put(F,K.lat([[.046,.052],[.050,.070],[.050,.120],[.044,.148],[.028,.168],[0,.176]],16),G,0,y,0);
+   for(let k=0;k<4;k++){const L=[];for(let i=0;i<=9;i++){const f=i/9*PI/2;L.push([.058*Math.cos(f*.999),.125+.066*Math.sin(f)]);}const c=[[.058,.050],...L].map(([r,q])=>V(r,q,0));K.put(F,DK.rod(c,.0030,null,{n:9,s:5}),M,0,y,0,{ry:k*PI/2+.4});}K.put(F,new THREE.TorusGeometry(.0585,.0030,5,18).rotateX(PI/2),M,0,y+.095,0);K.put(F,K.cyl(.010,.006,8),M,0,y+.1935,0);}yield;
+  /* stanchions bolted to the folds, three rails */
+  const st=(g,q,y0,y1,a,sm)=>{K.put(g,K.cyl(.0135,y1-y0,8),Y,q.x,(y0+y1)/2,q.z);if(sm){K.at(g,K.dBox(.012,.058,.058,.003),Y,R.tr+.006,a,y0+.026);for(const w of[-.016,.016])K.at(g,bs.clone().rotateZ(PI/2),B,R.tr+.014,a+w/R.tr,y0+.026);}else{K.put(g,K.cyl(.034,.007,14),Y,q.x,y0+.0035,q.z);for(let k=0;k<3;k++)K.put(g,bs,B,q.x+.024*Math.cos(k*2.1+a),y0+.009,q.z-.024*Math.sin(k*2.1+a));}};yield;
+  K.steps((i,a,y)=>{const b=a+d*.5;st(F,P(R.tr-.006,b),y-.055,K.rail(b),b,1);});yield;
+  const tb=(q,r,n)=>K.tube(F,helix(R.rail+.008,K.r0,K.r1,a=>wstLine(p,a)+q,Math.round(p.S/.10)),r,Y,n,{cs:.6});tb(R.RH*.36,.0095,6);tb(R.RH*.68,.0095,6);yield;
+  /* the top rail comes down to the first step in one bend */{const r=R.rail+.008,L=K.fall(r,.03,.13,h+.004);K.tube(F,[...L,...helix(r,K.r0,K.r1,K.rail,Math.round(p.S/.085))],.0205,Y,10,{cs:.6});const b=L[0];K.put(F,K.cyl(.045,.009,18),Y,b.x,h+.0045,b.z);for(let k=0;k<4;k++)K.put(F,bs,B,b.x+.032*Math.cos(k*PI/2+.8),h+.012,b.z+.032*Math.sin(k*PI/2+.8));
+   for(const f of[.36,.68]){const y=wstLine(p,K.r0)+R.RH*f,q=K.fore(0,r,y),e=L[1].clone().sub(q).setY(0).length();K.tube(F,[K.fore(e,r,y-e*h/d/r),q],.0095,Y,6);}}yield;
+  /* upstairs */
+  const post=(g,x,z,a)=>{K.put(g,K.cyl(.0205,R.GH+.004,12),Y,x,H+(R.GH+.004)/2,z);K.put(g,K.cyl(.046,.009,16),Y,x,H+.0045,z);for(let k=0;k<4;k++)K.put(g,bs,B,x+.033*Math.cos(k*PI/2+a),H+.012,z+.033*Math.sin(k*PI/2+a));K.put(g,K.ball(.0215,10),Y,x,H+R.GH+.004,z);};yield;
+  {const q=P(.822,a1);post(F,q.x,q.z,a1);const b=K.side(1);post(F,b.x,b.z,K.g0);for(const f of[.36,.68,1])K.tube(F,[K.side(0,R.GH*f),K.side(1,R.GH*f)],f===1?.0205:.0095,Y,f===1?10:6);const c=K.side(.5);st(F,c,H,H+R.GH,.4);K.sw(F,[K.side(.04,.055),K.side(.98,.055)],rect(-.003,-.055,.003,.055),Y);}yield;
+  for(const f of[.36,.68,1])K.tube(Q,K.arc(R.ring,K.g0+.02,K.g1-.02,H+R.GH*f,48),f===1?.0205:.0095,Y,f===1?10:6);K.sw(Q,K.arc(R.ring+.004,K.g0+.02,K.g1-.02,H+.055,48),rect(-.003,-.055,.003,.055),Y);yield;
+  K.ringAt(8,(q,a,i)=>{if(i===7||i===0)return;st(Q,q,H,H+R.GH,a);},{a:0,c:1});yield;
+  K.sw(Q,K.arc(R.open,K.g0,K.g1,H,56),[[.004,-.17],[.004,0],[-.030,0],[-.030,-.006],[-.003,-.006],[-.003,-.164],[-.030,-.164],[-.030,-.17]],M,{sm:.95});K.ringAt(16,(q,a)=>{const z=P(R.open-.004,a,H-.085);K.put(Q,bl.clone().rotateZ(PI/2),B,z.x,z.y,z.z,{ry:a});});
+});
+/*@stone*/
+/* ---- castle: worn stone blocks, each with its drum of the newel; iron posts with a rope sagging through them, a crenellated parapet upstairs, a fire basket on top ---- */
+sps('stone','Castle stone',{lamp:(L,r)=>[0xff8a3a,5,7.5,wstH(r)+1.06,1],pole:.125,fins:[['a','Stone','STO,GRA','stlim'],['b','Rope','ROP','rcrim']]},s=>({S:finMat(s.a),S2:tone(s.a,'st2_',.70,.69,.70),S3:tone(s.a,'st3_',1.10,1.05,.95),I:finMat('iron'),O:finMat(s.b),...FLAME(),em:once('em',glow(0xff5a14,1.1))}),function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,{S,S2,S3,I,O}=s,pr=.125;
+  if(lo){WSK.plain(K,{tr:'S',th:h*.98,pole:'S2',r:pr,top:1.0,rl:'O',rw:.032,rh:.032,bal:'I',bw:.022,fa:.2,noring:1});K.put(Q,band([[K.g0,H-.2,H+.72],[K.g1,H-.2,H+.72]].flatMap(([a,b,t],i,L)=>i?[...Array(12)].map((_,k)=>[K.g0+(K.g1-K.g0)*(k+1)/12,b,t]):[[a,b,t]]),.845,.935),S);K.sw(F,[K.side(.1),K.side(1)],rect(-.045,-.1,.045,.72),S);return;}yield;
+  const mix=[S,S3,S,S2,S,S3,S2,S],pick=i=>mix[(i*5+3)%8],j=()=>K.rnd()-.5;yield;
+  /* the blocks: a rounded, worn front, square joints; each lies on the back of the one below */
+  const th=h+.036,W=[0,1,2].map(q=>{const A=K.wedge(0,d,.05,R.tr-.004+q*.005,{t:[3,1,1],e:.022,k:.05,m:5});A[0]=A[0].map(([x,y],i)=>i&&i<A[0].length-1?[x+(((i*7+q*5)%5)-2)*.0022,y+(((i*3+q)%5)-2)*.0018]:[x,y]);return K.flat(A,th,{g:d/2,r:.022,b:.009,L:8});});yield;
+  K.steps((i,a,y)=>K.on(F,W[i%3],pick(i),a,y));yield;
+  {const A=K.first({t:3,r:.12}),xs=[-1,-.30,.34,1],m=[S3,S,S2];for(let k=0;k<3;k++){const c=WSK.strip(A,xs[k]+(k?.0015:0),xs[k+1]-(k<2?.0015:0),am-PI/2,0);if(c)K.slab(F,c,h,h,m[k],{g:am+k,r:.024,b:.010,L:8});}}yield;
+  /* the landing: big slabs on a shaped corbel */
+  {const A=K.last({t:[3,1],e:.022}),xs=[-1.02,-.34,.32,1.02],m=[S2,S,S3];for(let k=0;k<3;k++){const c=WSK.strip(A,xs[k]+(k?.0015:0),xs[k+1]-(k<2?.0015:0),0,0);if(c)K.slab(F,c,H,th*.62,m[k],{g:k*.7,r:.02,L:8,b:.006});}
+   K.slab(F,K.last({e:0,t:[1,1]}),H-th*.62,th*.38+.02,S2,{b:.006});}yield;
+  /* the newel: a drum to a step */
+  const dr=l=>K.lat([[0,0],[pr-.010,0],[pr-.002,.006],[pr,.014],[pr,l-.014],[pr-.002,l-.006],[pr-.010,l],[0,l]],20),D1=dr(h);for(let i=0;i<p.n;i++)K.on(F,D1,pick(i+2),i*1.3,i*h);yield;
+  K.put(F,K.lat([[0,0],[.215,0],[.215,.045],[.205,.058],[.165,.066],[.150,.084],[.148,.100],[pr,.112]],24),S2);yield;
+  {const D2=dr(.25);for(let i=0;i<3;i++)K.on(F,D2,pick(i+5),i*2.1,H+i*.25);const y=H+.75;K.put(F,K.lat([[pr,0],[pr+.004,.010],[pr+.030,.030],[pr+.034,.040],[pr+.034,.076],[pr+.024,.088],[.09,.104],[0,.112]],22),S2,0,y,0);
+   /* the fire basket */const yb=y+.112;K.put(F,K.cyl(.020,.07,10),I,0,yb+.03,0);K.put(F,K.lat([[0,.055],[.050,.058],[.072,.072],[.074,.082],[.068,.082],[.046,.070],[0,.068]],18),I,0,yb,0);for(let k=0;k<9;k++){const c=[[.066,.072],[.092,.11],[.100,.16],[.094,.20],[.104,.232]].map(([r,q])=>V(r,q,0));K.put(F,DK.rod(c,.0055,null,{n:9,s:5}),I,0,yb,0,{ry:k*TAU/9});K.put(F,K.ball(.0095,8),I,.106*Math.cos(k*TAU/9),yb+.238,-.106*Math.sin(k*TAU/9));}
+   for(const[r,q]of[[.0935,.112],[.099,.186]])K.put(F,new THREE.TorusGeometry(r+.002,.0065,6,24).rotateX(PI/2),I,0,yb+q,0);for(let k=0;k<7;k++)K.put(F,new THREE.IcosahedronGeometry(.026+.008*K.rnd(),0),k%3?I:s.em,.044*Math.cos(k*2.4)*(k?1:0),yb+.092+.012*K.rnd(),.044*Math.sin(k*2.4)*(k?1:0),{rx:k,ry:k*2});flame(K,0,yb+.09,0,.27);}yield;
+  /* iron posts leaded into every other step, a ring on each, the rope hanging from ring to ring */
+  const PT=[[0,-.004],[.020,-.004],[.020,.006],[.012,.012],[.0085,.018]],po=l=>K.lat([...PT,[.0085,l*.47],[.015,l*.48],[.015,l*.50],[.0085,l*.51],[.0085,l-.018],[.013,l-.012],[.013,l+.004],[.006,l+.012],[.004,l+.020],[.011,l+.030],[.013,l+.040],[.009,l+.050],[0,l+.058]],10),rg=new THREE.TorusGeometry(.021,.0052,6,14);yield;
+  const G=[];const stand=(a,y,g=F)=>{const l=K.rail(a)-y,q=P(R.rail,a,y);K.put(g,po(l),I,q.x,y,q.z);K.on(g,rg.clone().rotateY(PI/2).translate(R.rail,0,0),I,a,y+l-.030);G.push(P(R.rail,a,y+l-.030));};yield;
+  const ks=[];for(let i=1;i<=N;i+=2)ks.push(i);for(const i of ks)stand(K.aT(i)+d*.5,K.yT(i));yield;
+  /* the bollard on the first step */{const c=K.fore(.10,R.rail,0),l=R.RH-.10;K.put(F,K.lat([[0,0],[.098,0],[.098,.050],[.090,.062],[.070,.072],[.066,.090],[.060,.12],[.057,l*.55],[.060,l-.07],[.070,l-.055],[.082,l-.040],[.084,l-.012],[.072,l],[.040,l+.008],[.034,l+.020],[.050,l+.036],[.068,l+.064],[.070,l+.090],[.058,l+.122],[.034,l+.142],[0,l+.150]],20),S3,c.x,h,c.z);K.put(F,rg.clone().rotateY(K.r0+.4),I,c.x+.075*Math.sin(K.r0)*-1,h+l-.10,c.z-.075*Math.cos(K.r0));G.unshift(V(c.x-.066*Math.sin(K.r0),h+l-.12,c.z-.066*Math.cos(K.r0)));}yield;
+  G.push(P(R.rail+.01,a1-.05,H+.62));yield;
+  {const L=[];for(let k=0;k+1<G.length;k++){const a=G[k],b=G[k+1],A0=Math.atan2(-a.z,a.x),df=((Math.atan2(-b.z,b.x)-A0)%TAU+TAU)%TAU,r0=Math.hypot(a.x,a.z),r1=Math.hypot(b.x,b.z),sg=.10*Math.min(1,df*r0/.7);for(let i=0;i<(k===G.length-2?7:6);i++){const u=i/6;L.push(P(r0+(r1-r0)*u-.012*Math.sin(PI*u),A0+df*u,a.y+(b.y-a.y)*u-sg*4*u*(1-u)*(1+.0*u)));}}K.put(F,twist(L,.0155,{pitch:.115,q:4,ref:V(0,1,0)}),O);
+   /* a tassel at the lower end */const e=G[0];K.put(F,K.lat([[0,0],[.010,-.004],[.019,-.020],[.017,-.034],[.012,-.040],[.020,-.052],[.026,-.12],[.022,-.150],[0,-.146]],10),O,e.x-.004,e.y-.008,e.z);}yield;
+  /* the parapet: two courses and merlons, a string course under the floor's edge on corbels */
+  const arc=(r0,r1,x0,x1,e=1)=>{const m=Math.max(2,Math.round((x1-x0)/.13)),A=[],E=[];for(let i=0;i<=m;i++){const x=x0+(x1-x0)*i/m;A.push([r1*Math.cos(x),r1*Math.sin(x)]);E.push(e);}for(let i=m;i>=0;i--){const x=x0+(x1-x0)*i/m;A.push([r0*Math.cos(x),r0*Math.sin(x)]);E.push(e);}return[A,E];},g0=K.g0+.012,g1=K.g1-.012,row=(n,off,y0,y1,r0,r1,o={})=>{const w=(g1-g0)/n;let k=0;for(let i=off?-1:0;i<n;i++){const x0=Math.max(g0,g0+w*(i+off)),x1=Math.min(g1,g0+w*(i+off+1));if(x1-x0<.02)continue;K.slab(Q,arc(r0+j()*.004,r1+j()*.004,x0+.0018,x1-.0018),y1,y1-y0-.002,pick(k+++n),{g:x0,b:o.b||.007});}};yield;
+  row(12,0,H,H+.31,.846,.934);row(12,.5,H+.31,H+.60,.846,.934);yield;
+  {const n=8,w=(g1-g0)/(n-.42);for(let i=0;i<n;i++){const x0=g0+w*i,x1=x0+w*.58;K.slab(Q,arc(.846,.934,x0,x1),H+.86,.258,pick(i+1),{g:x0,b:.007});K.slab(Q,arc(.838,.942,x0-.010,x1+.010,3),H+.90,.040,S2,{g:x0,r:.02,b:.004});}for(let i=0;i<n-1;i++)K.slab(Q,arc(.838,.942,g0+w*(i+.58)+.012,g0+w*(i+1)-.012,3),H+.628,.030,S2,{r:.016,b:.004});}yield;
+  K.slab(Q,arc(R.open-.028,R.open+.004,K.g0,K.g1,1),H-.001,.060,S3,{b:.004});K.slab(Q,arc(R.open-.004,R.open+.02,K.g0,K.g1,0),H-.06,.15,S,{});{const cb=K.dBox(.05,.085,.055,.010);K.ringAt(18,(q,a)=>{const z=P(R.open-.020,a,H-.104);K.put(Q,cb,pick(Math.round(a*7)),z.x,z.y,z.z,{ry:a});});}yield;
+  /* the landing's far side: the same wall, straight */
+  {const A=K.side(.135),B=K.side(1.02),t=B.clone().sub(A),L=t.length();t.normalize();const yaw=Math.atan2(-t.z,t.x),box=(u0,u1,y0,y1,w,m,b=.008)=>{const c=A.clone().addScaledVector(t,(u0+u1)/2*L);K.put(F,K.dBox((u1-u0)*L-.003,y1-y0-.002,w,b),m,c.x,H+(y0+y1)/2,c.z,{ry:yaw,gr:'h'});};
+   box(0,.36,0,.31,.088,S);box(.36,.70,0,.31,.088,S2);box(.70,1,0,.31,.088,S3);box(0,.20,.31,.60,.088,S3);box(.20,.55,.31,.60,.088,S);box(.55,.86,.31,.60,.088,S2);box(.86,1,.31,.60,.088,S);
+   box(.0,.26,.60,.86,.088,S);box(.52,.78,.60,.86,.088,S2);box(-.01,.275,.86,.90,.104,S2,.014);box(.505,.795,.86,.90,.104,S2,.014);box(.28,.50,.60,.628,.104,S2,.01);box(.80,1,.60,.628,.104,S2,.01);
+   const q=P(.845,a1);K.box(F,.115,1.02+th*.62,.115,S,q.x,H+(1.02-th*.62)/2,q.z,{ry:a1,b:.010});K.box(F,.135,.036,.135,S2,q.x,H+1.03,q.z,{ry:a1,b:.012});K.put(F,K.lat([[.040,0],[.030,.010],[.046,.026],[.060,.052],[.058,.078],[.040,.102],[0,.114]],18),S3,q.x,H+1.048,q.z);}
+});
+/*@end*/
+/*@log*/
+/* ---- log cabin: split logs that widen outwards, bark below and their rings at the end, branches for posts, a peeled pole for a rail, tied with rope; an owl carved from the top of the trunk ---- */
+const LTONE={lonat:null,lohon:{Bark:[1.25,1.0,.72],End:[1.12,.92,.62],Split:[1.14,.92,.62]},lodrk:{Bark:[.62,.56,.52],End:[.58,.48,.40],Split:[.56,.45,.36]},logry:{Bark:[.82,.98,1.16],End:[.62,.74,.92],Split:[.62,.74,.94]}},
+ logM=(k,t)=>{if(!LOGC.ready)return finMat(k==='Bark'?'doak':'pine');const c=LTONE[t]&&LTONE[t][k];if(!c)return LOGC.mats[k];return once('lg_'+k+t,()=>{const m=LOGC.mats[k].clone();m.color.setRGB(...c);return m;});};
+sps('log','Log cabin',{pole:.115,ink:.0085,ver:()=>LOGC.ready?1:0,fins:[['a','Logs',['lonat','lohon','lodrk','logry'],'lonat'],['b','Rope','ROP','rhemp']]},s=>({B:logM('Bark',s.a),E:logM('End',s.a),S:logM('Split',s.a),P:finMat({lonat:'honey',lohon:'cherry',lodrk:'walnut',logry:'grey'}[s.a]),O:finMat(s.b),K:finMat('enblk'),Y:finMat('enyel'),X:finMat('enwht')}),function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,{B,E,S,P:W,O}=s,pr=.115;
+  if(lo){WSK.plain(K,{tr:'S',th:.11,pole:'B',r:pr,top:1.0,rl:'P',rw:.05,rh:.05,bal:'B',bw:.045,fa:.16});return;}yield;
+  let sd=3;const ready=LOGC.ready,v3=q=>V(q.x,q.y,q.z);yield;
+  /* a round log between two points */
+  const log=(g,a,b,t,up=V(0,1,0))=>{sd+=7;if(!ready){K.put(g,DK.rod([v3(a),v3(b)],t/2,null,{n:3,s:8}),B);return;}const q=logBatch(LOGC),c=v3(a).lerp(b,.5);/* the modelled logs are 8% longer than asked for */a=c.clone().lerp(a,.925);b=c.lerp(b,.925);if(Math.abs(b.y-a.y)>a.distanceTo(b)*.9)up=V(1,0,0);logPiece(q,a,b,up,t,sd);for(const[k,m]of[['Bark',B],['End',E]])for(const ge of q[k]){ge.userData.uvok=1;K.put(g,ge,m);}},
+   half=(g,a,b,w,t)=>{sd+=5;if(!ready){return;}const q=logBatch(LOGC);halfPiece(q,v3(a),v3(b),V(0,1,0),w,t,sd);for(const[k,m]of[['Bark',B],['End',E],['Split',S]])for(const ge of q[k]){ge.userData.uvok=1;K.put(g,ge,m);}};yield;
+  /* a split log that gets wider from the pole out: x along it, sawn face at 0, its belly t deep; three shapes: bark, sawn face, end */
+  const wide=(ri,ro,e,k,seed)=>{const m=6,n=9,bp=[],bu=[],bi=[],tp=[],tu=[],q=x=>[-(x*Math.tan(d/2)+e/Math.cos(d/2)),x*Math.tan(d/2)+k/Math.cos(d/2)],T1=x=>.055+.125*Math.pow((x-ri)/(ro-ri),.8),wb=(x,f)=>1+.045*Math.sin(x*23+seed*1.7+f*2)+.03*Math.sin(x*41+f*5+seed);
+    for(let i=0;i<=m;i++){const x=ri+(ro-ri)*i/m,[y0,y1]=q(x),c=(y0+y1)/2,w=(y1-y0)/2,t=T1(x);for(let j=0;j<=n;j++){const f=PI*j/n,l=j===0||j===n?1:wb(x,j),sx=x+(i===m?-.012*Math.sin(f)*0:0);bp.push(sx,-t*Math.pow(Math.sin(f),.8)*l,-(c-w*Math.cos(f)*(1+(j&&j<n?.03:0))));bu.push(x/1.5+seed*.13,f/PI*.5+seed*.21);}}
+    for(let i=0;i<m;i++)for(let j=0;j<n;j++){const a=i*(n+1)+j,b=a+1,c=a+n+1;bi.push(a,c,b,b,c,c+1);}
+    const g=WSK.geo(bp,bp.slice(),bu,bi);g.computeVertexNormals();/* normals must point down */if(g.attributes.normal.getY(Math.floor(n/2)+(n+1)*3)>0){const X=g.index.array;for(let i=0;i<X.length;i+=3){const z=X[i];X[i]=X[i+1];X[i+1]=z;}g.computeVertexNormals();}
+    /* the sawn face */const[y0,y1]=q(ri),[z0,z1]=q(ro),sg=WSK.geo([ri,0,-y0,ro,0,-z0,ro,0,-z1,ri,0,-y1],[0,1,0,0,1,0,0,1,0,0,1,0],[ri/1.2,y0/1.2,ro/1.2,z0/1.2,ro/1.2,z1/1.2,ri/1.2,y1/1.2].map((x,i)=>x+seed*.27),[0,1,2,0,2,3]);
+    /* its end, the rings round the middle of the sawn face */const ep=[],en=[],eu=[],ei=[],c=(z0+z1)/2,w=(z1-z0)/2,t=T1(ro),Rr=Math.max(w,t*1.05);ep.push(ro,0,-c);en.push(1,0,0);eu.push(.5,.5);for(let j=0;j<=n;j++){const b=m*(n+1)+j,y=bp[b*3+1],z=bp[b*3+2];ep.push(ro,y,z);en.push(1,0,0);eu.push(.5+(-z-c)/(2.06*Rr),.5+y/(2.06*Rr));if(j)ei.push(0,j,j+1);}const eg=WSK.geo(ep,en,eu,ei);{const A=V(...ep.slice(0,3)),X1=V(...ep.slice(3,6)),X2=V(...ep.slice(6,9));if(X1.sub(A).cross(X2.sub(A)).x<0){const X=eg.index.array;for(let i=0;i<X.length;i+=3){const z=X[i+1];X[i+1]=X[i+2];X[i+2]=z;}}}
+    return[g,sg,eg];};yield;
+  const ro=R.tr*Math.cos(d/2)+.012,TR=[0,1,2].map(q=>wide(.05,ro,R.nose,.014,q+1));yield;
+  K.steps((i,a,y)=>{const t=TR[i%3],r=a+d/2;K.on(F,t[0],B,r,y);K.put(F,t[1],S,0,y,0,{ry:r});K.put(F,t[2],E,0,y,0,{ry:r});});yield;
+  /* the first step: three split logs side by side, their front on the tile's edge */
+  {const c=Math.cos(am),z=Math.sin(am),at=(u,w)=>V(u*c-w*z,h,-(u*z+w*c));for(const[u,L,w]of[[.832,.86,.336],[.500,.62,.332],[.175,.33,.322]])half(F,at(u,-L*.95),at(u,L*.95),w/1.048,h*.97);}yield;
+  /* the landing: boards sawn from the trunk on two round logs, a squared beam along the tile's edge */
+  {const A=K.last({t:[3,3]}),xs=[0,.22,.42,.62,.81,1.001];for(let k=0;k<5;k++){const c=WSK.strip(A,xs[k]+.0015,xs[k+1]-(k<4?.0015:-1),PI/2,k<4?3:0);if(c)K.slab(F,c,H,k===4?.13:.062,S,{g:PI/2,uv:[1.2,1.2],r:.018,b:.002,L:7});}
+   for(const a of[PI/4+.13,3*PI/4-.13])log(F,P(.04,a,H-.125),P(1.20,a,H-.125),.135);}yield;
+  /* the trunk */log(F,V(0,-.03,0),V(0,H+R.GH+.05,0),pr*2.02);for(let k=0;k<5;k++){const a=k*1.35+.4;K.put(F,DK.rod([V(.06*Math.cos(a),.17,-.06*Math.sin(a)),V(.12*Math.cos(a),.075,-.12*Math.sin(a)),V(.19*Math.cos(a),.012,-.19*Math.sin(a)),V(.25*Math.cos(a),-.02,-.25*Math.sin(a))],u=>.052*(1-u*.62),null,{n:9,s:8}),B);}yield;
+  /* a sawn-off branch or two on it */for(const[y,a]of[[.62*H,a0+.6],[H+.30,a1+2.3]])log(F,P(.07,a,y),P(.185,a,y+.055),.058);yield;
+  /* the owl */{const y=H+R.GH+.035,oa=a1+PI/4-.25,o=new THREE.Group();o.position.set(0,y,0);o.rotation.y=oa;F.add(o);K.put(o,K.lat([[0,0],[.088,0],[.098,.014],[.104,.05],[.103,.10],[.094,.15],[.086,.175],[.090,.20],[.092,.225],[.080,.262],[.050,.284],[0,.292]],18),W);
+   for(const q of[-1,1]){K.put(o,new THREE.ConeGeometry(.026,.062,7),W,.022,.292,q*.052,{rx:q*.42,rz:.10});K.put(o,K.lat([[0,0],[.034,0],[.036,.006],[.030,.014],[0,.016]],16).rotateZ(-PI/2),s.X,.076,.222,q*.036,{ry:-q*.32});K.put(o,K.lat([[0,0],[.020,0],[.018,.006],[0,.009]],12).rotateZ(-PI/2),s.Y,.091,.222,q*.041,{ry:-q*.32});K.put(o,K.ball(.0105,10),s.K,.098,.222,q*.043);
+     K.put(o,DK.leafG(.17,.085,{lob:3,cu:.06,ny:9,th:.018}),W,-.006,.185,q*.092,{rx:PI,ry:q>0?0:PI,rz:0});for(let k=0;k<3;k++)K.put(o,K.ball(.012,7),s.Y,.092,.010,q*.038+(k-1)*.015);}
+   K.put(o,new THREE.ConeGeometry(.014,.040,8),s.Y,.106,.196,0,{rz:-2.6});for(let r=0;r<3;r++)for(let k=0;k<4-r%2;k++){const w=(k-(3-r%2)/2)*.034;K.put(o,DK.rod([V(.1035-w*w*2.2,.135-r*.032,w-.013),V(.108-w*w*2.2,.122-r*.032,w),V(.1035-w*w*2.2,.135-r*.032,w+.013)],.0036,null,{n:5,s:4}),s.K);}}yield;
+  /* posts and railings */
+  const tie=(g,q,up=1)=>K.put(g,coil(.034,.0115,3,10),O,q.x,q.y,q.z);yield;
+  const post=(g,q,y0,y1,t)=>{log(g,V(q.x,y0,q.z),V(q.x,y1,q.z),t);},cap=coil(.066,.012,3,14);yield;
+  const rl=(a,q)=>P(R.rail,a,wstLine(p,a)+q);yield;
+  /* a crooked branch from each step, forking under the rail */
+  K.steps((i,a,y)=>{const b=a+d*.30,q=P(R.rail-.012,b),t=K.rail(b);log(F,V(q.x,y-.05,q.z),V(q.x,t+.012,q.z),.050);tie(F,V(q.x,t-.052,q.z));const m=rl(b,.30),e=rl(b+d*.62,R.RH-.012);log(F,m,e,.034);});yield;
+  K.sw(F,helix(R.rail,K.r0,K.r1,a=>wstLine(p,a)+.155,Math.round(p.S/.15)),circ(.021,7),W,{cs:.6});yield;
+  /* the rail: a long pole, its lower end sticking out past the first post */
+  const pole=(L,r)=>K.tube(F,L,r,W,9,{cs:.5});{const L=[];for(let i=4;i>0;i--)L.push(K.fore(.05*i));pole([...L,...helix(R.rail,K.r0,K.r1,K.rail,Math.round(p.S/.10))],.031);const b=K.fore(.045),y=K.fore(.045).y;post(F,b,h-.01,y+.055,.118);K.put(F,cap,O,b.x,y-.005,b.z);K.put(F,cap,O,b.x,h+.10,b.z);}yield;
+  /* upstairs: stout posts, a pole between them, crossed branches */
+  const big=(g,q,a)=>{post(g,q,H-.02,H+R.GH+.085,.112);K.put(g,cap,O,q.x,H+R.GH-.005,q.z);};yield;
+  {const q=P(.822,a1);log(F,V(q.x,H-h-.05,q.z),V(q.x,H+R.GH+.085,q.z),.112);K.put(F,cap,O,q.x,H+R.GH-.005,q.z);const b=K.side(1);big(F,b);pole([K.side(.02,R.GH),K.side(1,R.GH)],.030);pole([K.side(.02,.13),K.side(1,.13)],.022);
+   const X=(u0,u1)=>{log(F,K.side(u0,.14),K.side(u1,R.GH-.01),.036);log(F,K.side(u0,R.GH-.01),K.side(u1,.14),.036);};X(.16,.54);X(.56,.94);log(F,K.side(.55,.0),K.side(.55,R.GH),.040);}yield;
+  for(const x of[225*D,315*D])big(Q,P(R.ring,x));K.tube(Q,K.arc(R.ring,K.g0,K.g1,H+R.GH,40),.030,W,9);K.tube(Q,K.arc(R.ring,K.g0,K.g1,H+.13,40),.022,W,7);yield;
+  for(let k=0;k<3;k++)for(let j=0;j<3;j++){const x0=K.g0+PI/2*k+.075+j*(PI/2-.15)/3,x1=x0+(PI/2-.15)/3,A=(x,y)=>P(R.ring,x,H+y);log(Q,A(x0+.02,.14),A(x1-.02,R.GH-.01),.034);log(Q,A(x0+.02,R.GH-.01),A(x1-.02,.14),.034);if(j<2)log(Q,A(x1,0),A(x1,R.GH),.038);}yield;
+  /* the floor's edge: a bent log over a skirt of split boards */K.tube(Q,K.arc(R.open-.004,K.g0,K.g1,H-.030,48),.0300,B,8,{uv:[.4,1.5]});{const n=20,w=(K.g1-K.g0)/n,sk=band([[.004,-.21,-.035],[w/2,-.215,-.035],[w-.004,-.21,-.035]],R.open-.012,R.open+.004);for(let i=0;i<n;i++)K.put(Q,sk,S,0,H-.006*(i%3),0,{ry:K.g0+w*i});}
+});
+/*@end*/
+/*@hose*/
+/* ---- rubber hose: fat cream steps on a wobbly candy pole, a black hose for a rail carried up by pairs of legs, white gloves that wave you in and point you off, a little planet for a head ---- */
+/* the glove models (12z4, 13j) with fewer corners: those in one small cell become one */
+const gloveLo=(()=>{const C={};return(k,g)=>{if(!g)return null;if(C[k])return C[k];const P=g.attributes.position,X=g.index?g.index.array:[...Array(P.count).keys()],c=.0160,M=new Map(),p=[],n=[],id=new Int32Array(P.count);for(let i=0;i<P.count;i++){const q=[P.getX(i),P.getY(i),P.getZ(i)],s=q.map(v=>Math.round(v/c)).join();let j=M.get(s);if(j===undefined){M.set(s,j=n.length);n.push(0);p.push(0,0,0);}id[i]=j;n[j]++;for(let a=0;a<3;a++)p[j*3+a]+=q[a];}
+  n.forEach((m,j)=>{for(let a=0;a<3;a++)p[j*3+a]/=m;});const I=[],seen=new Set();for(let i=0;i<X.length;i+=3){const a=id[X[i]],b=id[X[i+1]],e=id[X[i+2]];if(a===b||b===e||a===e)continue;const s=[a,b,e].sort((x,y)=>x-y).join();if(seen.has(s))continue;seen.add(s);I.push(a,b,e);}const o=WSK.geo(p,p.slice(),p.map(()=>0).slice(0,n.length*2),I);o.computeVertexNormals();return C[k]=o;};})();
+sps('hose','Rubber hose',{ink:.0115,ver:()=>(INVH.geo.open?1:0)+(PSG.geo?2:0),fins:[['a','Stripes and shorts','ENA','enred'],['b','Shoes','ENA,cocoa','enyel']]},s=>{const q=(id,c,r=.42)=>once('ho_'+id,()=>new THREE.MeshStandardMaterial({color:c,roughness:r}));return{C:q('c',0xf5e9cb),A:q(s.a,DFIN[s.a].c),W:q('w',0xfffaec),K:q('k',0x191617,.32),S:q('s'+s.b,DFIN[s.b].c,.34),P:q('p',0xe9767a),L:q('l'+(s.a==='enblk'?1:0),s.a==='enblk'?0xd9d2bd:0xfffaec)};},function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,{C,A,W,K:B,S,P:PK}=s,th=.088;
+  if(lo)return WSK.plain(K,{tr:'C',th,pole:'A',r:.075,top:1.16,rl:'K',rw:.048,rh:.048,bal:'K',bw:.030,fa:.12});
+  /* steps like cushions with a coloured top */
+  const TR=K.flat(K.wedge(0,d-.012,.05,R.tr,{t:[2,2,2],e:.030}),th,{L:7}),IN=(()=>{const a=K.wedge(.075,d-.085,.19,.735,{t:[0,0,0],e:0});return slab(a[0],.004,{e:a[1],k:0,L:2,nobot:1});})();yield;
+  K.steps((i,a,y)=>{K.on(F,TR,C,a,y);K.on(F,IN,A,a,y+.0022);});yield;
+  K.slab(F,K.first({t:2,r:.2}),h,th,C,{L:7});K.slab(F,K.first({in:.055,t:1,r:.16}),h-th+.004,h-th+.004,A,{b:.02});yield;
+  {const L=K.last({t:[2,1]});K.slab(F,L,H,th,C,{L:7,b:.004});const e=[[-.72,.90],[.72,.90],[.16,.34],[-.16,.34]].map(([x,y])=>[x*.93,y*.93+.04]);K.slab(F,[e.slice().reverse(),[0,0,0,0]],H+.0022,.004,A,{L:2,nobot:1});}yield;
+  /* a striped pole: stripes wind round it, it swells and sways a little */
+  const candy=(L,rr,tw,n=16,b=4)=>{const q=[[],[]].map(()=>({p:[],i:[],u:[]})),m=L.length,run=[0];for(let i=1;i<m;i++)run.push(run[i-1]+L[i].distanceTo(L[i-1]));for(let k=0;k<n;k++){const g=q[Math.floor(k/(n/b))&1],b0=g.p.length/3;for(let i=0;i<m;i++){const t=(L[Math.min(m-1,i+1)]).clone().sub(L[Math.max(0,i-1)]).normalize(),U=Math.abs(t.y)>.7?V(1,0,0):V(0,1,0);U.addScaledVector(t,-U.dot(t)).normalize();const O=V().crossVectors(t,U);for(const z of[k,k+1]){const a=z/n*TAU+run[i]*tw,r=rr(i/(m-1),run[i]);g.p.push(L[i].x+(U.x*Math.cos(a)+O.x*Math.sin(a))*r,L[i].y+(U.y*Math.cos(a)+O.y*Math.sin(a))*r,L[i].z+(U.z*Math.cos(a)+O.z*Math.sin(a))*r);g.u.push(0,0);}}
+      for(let i=0;i+1<m;i++){const a=b0+i*2;g.i.push(a,a+1,a+2,a+1,a+3,a+2);}}
+    /* normals from the axis, so the stripes shade as one */return q.map(g=>{const o=WSK.geo(g.p,g.p.slice(),g.u,g.i),Np=o.attributes.normal;o.computeVertexNormals();const w=o.attributes.normal,ps=g.p.length/3;for(let i=0;i<ps;i++){const row=(i%(m*2))>>1,x=g.p[i*3]-L[row].x,y=g.p[i*3+1]-L[row].y,z=g.p[i*3+2]-L[row].z,l=Math.hypot(x,y,z)||1;w.setXYZ(i,x/l,y/l,z/l);}return o;});};yield;
+  const top=H+R.GH+.10;{const n=Math.round(top/.055),L=[...Array(n+1)].map((_,i)=>{const y=top*i/n,k=Math.min(1,y/.4)*Math.min(1,(top-y)/.4);return V(.013*k*Math.sin(y*3.1),y,.013*k*Math.cos(y*2.6+1));}),[a,b]=candy(L,(u,y)=>.064+.010*Math.cos(TAU*(y/h)),7.5);K.put(F,a,A);K.put(F,b,s.L);}yield;
+  const cuff=new THREE.TorusGeometry(.070,.017,6,14).rotateX(PI/2);for(let i=1;i<=N;i++)K.put(F,cuff,B,.012*Math.sin(K.yT(i)*3.1),K.yT(i)+.008,.012*Math.cos(K.yT(i)*2.6+1));yield;
+  K.put(F,K.lat([[0,0],[.150,0],[.178,.018],[.184,.045],[.168,.075],[.120,.098],[.090,.108],[.082,.122]],22),B);yield;
+  /* the legs. In the rail's own bent plane: x along the climb, y up, z out */
+  const cy=(x,y,z=0)=>K.cyP(V(x,y,z),R.rail),leg=(pts,r=.0145)=>DK.rod(pts.map(([x,y,z])=>cy(x,y,z)),r,null,{n:12,s:6});yield;
+  const shoe=(()=>{const q=new THREE.Group(),b=new THREE.SphereGeometry(1,10,6),put=(g,x,y,z,sx,sy,sz,m)=>{const e=new THREE.Mesh(g,m);e.position.set(x,y,z);e.scale.set(sx,sy,sz);q.add(e);};put(b,.034,.030,0,.052,.034,.036,S);put(b,-.012,.032,0,.034,.030,.028,S);put(b,.014,.009,0,.078,.0115,.040,B);put(new THREE.TorusGeometry(.018,.0085,5,9).rotateX(PI/2),-.018,.064,0,1,1,1,W);return q;})();yield;
+  /* a foot standing at x, y on the bent plane, toe up by tilt */
+  const foot=(g,a,x,y,tilt=0,k=1,r=R.rail)=>{const o=shoe.clone();const th2=x/r;o.position.copy(K.cyP(V(x,y,0),r));const h1=new THREE.Group();h1.rotation.y=a;g.add(h1);const e=new THREE.Group();e.position.copy(o.position);e.rotation.y=th2+PI/2;o.position.set(0,0,0);o.rotation.z=tilt;o.scale.setScalar(k);e.add(o);h1.add(e);o.traverse(m=>{if(m.isMesh)m.userData.gr='v';});};yield;
+  const pants=(g,a,x,y,sl=0)=>{const o=new THREE.Group();o.rotation.y=a;g.add(o);const e=new THREE.Group();e.position.copy(cy(x,y));e.rotation.y=x/R.rail+PI/2;o.add(e);K.put(e,PN[0],A,0,0,0).scale.set(.056,.044,.044);for(const q of[-1,1]){K.put(e,PN[1],A,q*.030,-.058,0,{rz:-q*.50});for(const z of[-1,1])K.put(e,PN[z>0?2:3],W,q*.024,.006,z*.0415);}K.put(e,PN[4],B,0,.036,0);},PN=[new THREE.SphereGeometry(1,11,7),K.lat([[.016,.0],[.031,.004],[.034,.016],[.028,.050],[0,.056]],9),...[1,-1].map(z=>K.lat([[.0125,0],[.0125,.004],[.007,.009],[0,.009]],7).rotateX(PI/2*z)),K.lat([[.030,0],[.036,.004],[.036,.014],[.026,.018]],10)];yield;
+  /* one that strides: its feet on x0, y0 and x1, y1, its hips under the rail at x, y */
+  const walker=(g,a,x0,y0,x1,y1,x,y)=>{pants(g,a,x,y);const k=[[x-.034,y-.050,0],[x-.02+(x0-x)*.38,y+(y0-y)*.46,.012],[x0-.004,y0+.20,.004],[x0-.018,y0+.058,0]],q=[[x+.034,y-.050,0],[x+(x1-x)*.62+.075,y+(y1-y)*.42,-.012],[x1+.012,y1+.18,-.004],[x1-.018,y1+.058,0]];K.on(g,leg(k),B,a);K.on(g,leg(q),B,a);foot(g,a,x0,y0,0);foot(g,a,x1,y1,0);};yield;
+  const rr=R.rail;for(let i=1;i<=N;i+=2){const a=K.aT(i),y=K.yT(i);if(i<N){const x0=d*.42*rr,x1=d*1.62*rr,x=(x0+x1)/2+.01,yr=K.rail(a+x/rr);walker(F,a,x0,y,x1,y+h,x,yr-.074);}else{const x=d*.5*rr,yr=K.rail(a+x/rr);walker(F,a,x-.09,y,x+.085,y,x,yr-.074);}}yield;
+  /* the rail; its lower end is an arm that waves */
+  const hose=(g,L,r=.0245)=>K.tube(g,L,r,B,10,{cs:.4}),hand=(g,ge,o,q,rot,k)=>{if(!ge)return null;const e=new THREE.Group();e.position.copy(q);e.rotation.set(...rot);e.scale.setScalar(k);g.add(e);K.put(e,ge,W);return e;};yield;
+  {const c=K.fore(.02),nw=K.fore(.02,R.rail,0),y0=c.y;/* the post it leans on */const L=[...Array(9)].map((_,i)=>V(nw.x+.008*Math.sin(i*1.3),h+(y0-h-.03)*i/8,nw.z+.008*Math.cos(i*1.7))),[a,b]=candy(L,(u)=>.030+.004*Math.cos(u*TAU*3),11,12);K.put(F,a,A);K.put(F,b,s.L);K.put(F,K.lat([[0,0],[.066,0],[.078,.012],[.076,.032],[.052,.048],[.036,.054]],18),B,nw.x,h,nw.z);K.put(F,K.ball(.044,14),A,nw.x,y0,nw.z);
+   const t=V(Math.sin(K.r0),0,Math.cos(K.r0)),o=V(Math.cos(K.r0),0,-Math.sin(K.r0)),e=c.clone().addScaledVector(t,.155).addScaledVector(o,.02).setY(y0+.10),M=[c,c.clone().addScaledVector(t,.075).setY(y0-.052),c.clone().addScaledVector(t,.145).setY(y0-.010),e].map(v=>v.clone()),cv2=new THREE.CatmullRomCurve3(M,false,'centripetal').getPoints(12);hose(F,cv2);hose(F,K.railL(Math.round(p.S/.09)));
+   /* an open hand, its palm to whoever comes: towards the edge of the first step */const g=gloveLo('open',INVH.geo.open);hand(F,g,0,e.clone().add(V(0,.085,0)),[0,am+PI/2,.10],.80);if(!g)K.put(F,K.ball(.05,12),W,e.x,e.y+.04,e.z);}yield;
+  /* upstairs: a post with a hand that points at the way off, legs marching round */
+  {const q=P(.822,a1),y1=H+R.GH+.02,L=[...Array(11)].map((_,i)=>V(q.x+.008*Math.sin(i*1.3),H-h-.02+(y1-H+h)*i/10,q.z+.008*Math.cos(i*1.7))),[a,b]=candy(L,u=>.034+.004*Math.cos(u*TAU*4),11,12);K.put(F,a,A);K.put(F,b,s.L);K.put(F,K.lat([[0,0],[.062,0],[.072,.010],[.070,.026],[.050,.040],[.038,.046]],18),B,q.x,H,q.z);K.put(F,K.ball(.047,14),B,q.x,y1+.02,q.z);const g=gloveLo('point',PSG.geo),c=V(q.x+.02,y1+.135,q.z-.02);K.put(F,DK.rod([V(q.x,y1+.02,q.z),V(q.x+.004,y1+.07,q.z+.050),V(q.x+.03,y1+.13,q.z+.085),V(q.x+.045,y1+.14,q.z+.05)],.0245,null,{n:10,s:9}),B);hand(F,g,0,V(q.x+.01,y1+.155,q.z-.060),[0,-PI/2,0],.80);if(!g)K.put(F,new THREE.ConeGeometry(.045,.13,12).rotateX(-PI/2),W,c.x,c.y,c.z-.05);}yield;
+  {const b=K.side(1),L=[...Array(9)].map((_,i)=>V(b.x+.007*Math.sin(i*1.4),H+(R.GH+.02)*i/8,b.z+.007*Math.cos(i*1.8))),[u,w]=candy(L,q=>.034+.004*Math.cos(q*TAU*3),11,12);K.put(F,u,A);K.put(F,w,s.L);K.put(F,K.lat([[0,0],[.062,0],[.072,.010],[.070,.026],[.050,.040],[.038,.046]],18),B,b.x,H,b.z);K.put(F,K.ball(.050,14),A,b.x,H+R.GH+.045,b.z);
+   hose(F,[0,.2,.4,.6,.8,1].map((f,i)=>K.side(f,R.GH-.022*Math.sin(PI*f))));/* two legs dancing under it */const c=V(),q0=K.side(.5,0),dir=K.side(1,0).sub(K.side(0,0)).normalize(),yaw=Math.atan2(-dir.z,dir.x),e=new THREE.Group();e.position.set(q0.x,H,q0.z);e.rotation.y=yaw;F.add(e);const y=R.GH-.095;
+   K.put(e,PN[0],A,0,y,0).scale.set(.056,.044,.044);for(const q of[-1,1]){K.put(e,PN[1],A,q*.030,y-.058,0,{rz:-q*.5});for(const z of[-1,1])K.put(e,PN[z>0?2:3],W,q*.024,y+.006,z*.0415);K.put(e,DK.rod([V(q*.034,y-.05),V(q*.155,y*.52),V(q*.10,y*.24),V(q*.105,.058)],.0145,null,{n:12,s:6}),B);const o=shoe.clone();o.position.set(q*.12,0,0);o.rotation.y=q>0?0:PI;e.add(o);}}yield;
+  hose(Q,K.ringL(R.GH));{const n=6,x0=K.g0+.12,x1=K.g1-.12;for(let i=0;i<n;i++){const a=x0+(x1-x0)*(i+.5)/n,G=new THREE.Group();Q.add(G);/* the same legs, a little further out */const k=R.ring/R.rail;G.scale.set(k,1,k);walker(G,a,-.125,H,.135,H,.0,H+R.GH-.074);}}yield;
+  for(const x of[225*D,315*D]){const c=P(R.ring,x),L=[...Array(9)].map((_,i)=>V(c.x+.007*Math.sin(i*1.4),H+(R.GH+.02)*i/8,c.z+.007*Math.cos(i*1.8))),[u,w]=candy(L,q=>.034+.004*Math.cos(q*TAU*3),11,12);K.put(Q,u,A);K.put(Q,w,s.L);K.put(Q,K.lat([[0,0],[.062,0],[.072,.010],[.070,.026],[.050,.040],[.038,.046]],18),B,c.x,H,c.z);K.put(Q,K.ball(.050,14),A,c.x,H+R.GH+.045,c.z);}yield;
+  K.tube(Q,K.arc(R.open+.012,K.g0-.02,K.g1+.02,H-.032,56),.034,C,10);K.tube(Q,K.arc(R.open+.020,K.g0-.02,K.g1+.02,H-.088,56),.026,A,8);yield;
+  /* the head: a little planet with a ring, pie eyes and a grin */
+  {const o=new THREE.Group(),r=.115;o.position.set(0,top+.085,0);o.rotation.y=a1+PI/4-.12;F.add(o);K.put(o,K.ball(r,22),A);K.put(o,K.lat([[.072,-.012],[.080,-.012],[.080,.012],[.066,.014]],16),B,0,-.092,0);const rg=new THREE.Group();rg.rotation.set(.32,0,.16);o.add(rg);K.put(rg,new THREE.TorusGeometry(.176,.0135,8,34).rotateX(PI/2),C).scale.y=.55;
+   const face=(u,v,out=0)=>V((r+out)*Math.cos(v)*Math.cos(u),(r+out)*Math.sin(v),-(r+out)*Math.cos(v)*Math.sin(u)),pac=(()=>{const L=[[0,0]];for(let i=0;i<=14;i++){const a=.95+(TAU-.75)*i/14;L.push([Math.cos(a),Math.sin(a)]);}return up(L.map(([x,y])=>[x*.0150,y*.0245]),.006);})();
+   for(const q of[-1,1]){const c=face(q*.235,.26,-.004),e=new THREE.Group();e.position.copy(c);e.rotation.set(0,q*.235,.18);o.add(e);K.put(e,K.ball(1,14),W).scale.set(.013,.043,.0265);K.put(e,pac,B,.0125,-.006,0,{ry:PI/2});K.put(o,K.ball(1,10),PK,...face(q*.62,-.16,-.006).toArray()).scale.set(.012,.015,.018);}
+   K.put(o,K.ball(1,12),B,...face(0,-.02,.012).toArray()).scale.set(.020,.0165,.022);const m=[];for(let i=0;i<=10;i++){const u=-.52+1.04*i/10;m.push(face(u,-.26-.30*Math.cos(u*2.6)*.72,.001));}K.put(o,DK.rod(m,.0052,null,{n:16,s:6}),B);for(const q of[-1,1])K.put(o,DK.rod([face(q*.56,-.20,.001),face(q*.52,-.27,.001),face(q*.44,-.31,.001)],.0050,null,{n:4,s:5}),B);
+   /* eyebrows */for(const q of[-1,1])K.put(o,DK.rod([face(q*.10,.70,.002),face(q*.24,.80,.002),face(q*.40,.72,.002)],.0046,null,{n:6,s:5}),B);}
+});
+/*@end*/
+/*@iron*/
+/* ---- wrought iron: treads and risers cast like lace, twisted bars and scrolls between them, brass knobs ---- */
+sps('iron','Wrought iron',{fins:[['a','Ironwork','iron,cast,verd,cort,bronze,galu,enwht,engrn,enblu,gold','iron'],['h','Knobs and collars','MET','brass']]},s=>({I:finMat(s.a),A:finMat(s.h)}),function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,{I,A}=s,th=.014,pr=.042;
+  if(lo)return WSK.plain(K,{tr:'I',th:.03,pole:'I',r:pr,top:1.12,rl:'I',rw:.042,rh:.022,bal:'I',bw:.016,bn:3,fa:.14});
+  const rad=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];yield;
+  const QF=(x,y,r,n=8)=>[...Array(n)].map((_,k)=>{const a=k/n*TAU+PI/4,f=k&1?.52:1.06;return[x+r*f*Math.cos(a),y+r*f*Math.sin(a)];}),DMD=(x,y,r)=>[[x+r,y],[x,y+r],[x-r,y],[x,y-r]];yield;
+  /* a cast plate with a rim: rows of pointed openings that fan out from the pole */
+  const lace=(A0,x0,x1,rows)=>{const holes=[];for(const[r0,r1,n,k]of rows)for(let i=0;i<n;i++){const w=(x1-x0)/n,m=x0+w*(i+.5),f=w*(k??.36),rm=(r0+r1)/2,L=[];for(const[u,v]of[[0,0],[.22,.62],[.5,1],[.78,.62],[1,0],[.78,-.62],[.5,-1],[.22,-.62]])L.push(rad(r0+(r1-r0)*u,m+f*v));holes.push(L);}return up(A0,th,holes).rotateX(-PI/2).translate(0,-th/2,0);};yield;
+  const T0=K.wedge(0,d,.05,R.tr,{e:.024,m:5}),PL=lace(T0[0],.012,d-.012,[[.125,.255,2,.33],[.285,.415,3,.33],[.445,.575,4,.34],[.605,.745,5,.35]]);yield;const ED=sweep(K.line(T0,0,0,T0[0].length-1),[[-.006,-.026],[.0055,-.022],[.0085,-.010],[.0065,-.0005],[-.004,.0004]],{open:1,sm:.4});yield;
+  /* the riser: a frieze of rings and points under the front edge */
+  const RS=(()=>{const x0=.085,x1=.775,y=-.022,hh=h*.60,n=5,hl=[];for(let i=0;i<n;i++){const c=x0+(x1-x0)*(i+.5)/n,w=(x1-x0)/n;hl.push([...Array(9)].map((_,k)=>[c+w*.30*Math.cos(k/9*TAU),y-hh*.46+hh*.30*Math.sin(k/9*TAU)]));if(i){const q=x0+(x1-x0)*i/n;for(const s2 of[.20,.72])hl.push([[q-.014,y-hh*s2],[q,y-hh*(s2+.13)],[q+.014,y-hh*s2],[q,y-hh*(s2-.13)]]);}}
+   const L=[[x0,y+.012]];for(let i=0;i<n;i++){const a=x0+(x1-x0)*i/n,w=(x1-x0)/n;L.push([a+.004,y-hh*.80],[a+w*.5,y-hh],[a+w-.004,y-hh*.80]);}L.push([x1,y+.012]);return up(L.reverse(),.007,hl);})();yield;
+  const COL=K.lat([[pr,-.060],[pr+.010,-.058],[pr+.012,-.046],[pr+.004,-.036],[pr+.004,-.026],[pr+.022,-.022],[pr+.028,-.012],[pr+.022,-.002],[pr+.004,.002],[pr+.004,.010],[pr+.010,.018],[pr,.026]].filter((q,i)=>i!==3&&i!==7),12);yield;
+  K.steps((i,a,y)=>{K.on(F,PL,I,a,y);K.on(F,ED,I,a,y);K.on(F,RS,I,a-.0,y,{});K.put(F,COL,i%2?A:I,0,y,0);});yield;
+  /* the first step and the landing, in the same lace */
+  {const A1=K.first({r:.10}),B1=A1[0].map(([x,y])=>{const c=Math.cos(-am),q=Math.sin(-am);return[x*c-y*q,x*q+y*c];}),hl=[],q=.142;
+   for(let i=0;i<6;i++)for(let j=-5;j<=5;j++){const x=.905-i*q,y=j*q;if(x>.12&&Math.abs(y)+.062<Math.min(.80,x-.030))hl.push(QF(x,y,.054));const u=x-q/2,v=y+q/2;if(u>.12&&Math.abs(v)+.018<Math.min(.80,u-.03))hl.push(DMD(u,v,.021));}
+   const g=up(B1,th,hl).rotateX(-PI/2).translate(0,-th/2,0);K.put(F,g,I,0,h,0,{ry:am});K.sw(F,K.line(A1,h),[[-.006,-.026],[.0055,-.022],[.0085,-.010],[.0065,-.0005],[-.004,.0004]].map(([x,y])=>[x-.0085,y]),I,{open:1,sm:.4,c:1});yield;
+   /* its lattice front and sides, standing on the floor */const ln=(P0,P1,n)=>{const c=P0.clone().add(P1).multiplyScalar(.5),L=P0.distanceTo(P1),t=P1.clone().sub(P0),hh=h-.022,w=L/n,q=[];for(let i=0;i<n;i++)q.push([...Array(12)].map((_,k)=>[-L/2+w*(i+.5)+w*.36*Math.cos(k/12*TAU),hh*.52+hh*.36*Math.sin(k/12*TAU)]));for(let i=1;i<n;i++)for(const y of[.17,.87])q.push([[-L/2+w*i-.013,hh*y],[-L/2+w*i,hh*(y+.10)],[-L/2+w*i+.013,hh*y],[-L/2+w*i,hh*(y-.10)]].reverse());K.put(F,up([[-L/2,0],[L/2,0],[L/2,hh],[-L/2,hh]],.010,q),I,c.x,0,c.z,{ry:Math.atan2(-t.z,t.x)});},at=(u,w)=>V(u*Math.cos(am)-w*Math.sin(am),0,-(u*Math.sin(am)+w*Math.cos(am)));
+   ln(at(.965,-.76),at(.965,.76),9);ln(at(.88,.83),at(.13,.10),6);ln(at(.13,-.10),at(.88,-.83),6);}yield;
+  {const A1=K.last(),hl=[],q=.142;for(let i=0;i<6;i++)for(let j=-6;j<=6;j++){const y=.905-i*q,x=j*q;if(y>.12&&Math.abs(x)+.062<y-.030)hl.push(QF(x,y,.054));const u=x+q/2,v=y-q/2;if(v>.12&&Math.abs(u)+.018<v-.03)hl.push(DMD(u,v,.021));}
+   K.put(F,up(A1[0],th,hl).rotateX(-PI/2).translate(0,-th/2,0),I,0,H,0);K.sw(F,K.line(A1,H,0,A1[0].length-1),[[-.006,-.028],[-.001,-.026],[0,-.010],[0,0],[-.006,.0]],I,{open:1,sm:.4});K.on(F,RS,I,a1,H);K.put(F,COL,A,0,H,0);yield;
+   /* scrolled arms under it */for(const a of[PI/4+.12,PI/2,3*PI/4-.12]){const l=a===PI/2?.86:1.10,g=new THREE.Group();g.rotation.y=a;g.position.y=H-th-.012;F.add(g);K.put(g,K.dBox(l,.024,.014,.003),I,l/2,0,0);const c=DK.curl(.05,-.30,1.35,l*.98,u=>-(1.2+5.2*u*u)/l,()=>0,30);K.put(g,DK.rod(c,u=>.0095*(1-.3*u),.007,{n:22,s:5}),I);}}yield;
+  /* the column: slim, ringed, a wide foot with leaves, a wrought basket on top */
+  K.put(F,K.cyl(pr,H+R.GH+.04,16),I,0,(H+R.GH+.04)/2,0);K.put(F,K.lat([[0,0],[.170,0],[.172,.012],[.160,.024],[.128,.032],[.122,.044],[.104,.050],[.086,.062],[.076,.084],[.066,.12],[.056,.15],[.064,.158],[.064,.172],[pr,.182]],26),I);{const lf=DK.leafG(.135,.082,{lob:3,cu:.42,ny:7,th:.008});for(let k=0;k<6;k++){const g=new THREE.Group();g.rotation.y=k*TAU/6;F.add(g);K.put(g,lf,A,.060,.150,0,{rx:PI,ry:PI/2,rz:.38});}}yield;
+  {const y=H+R.GH+.02;K.put(F,K.lat([[pr,0],[.066,.006],[.072,.016],[.066,.028],[pr,.036]],18),A,0,y-.01,0);for(let k=0;k<6;k++){const L=[];for(let i=0;i<=12;i++){const u=i/12,a=k*TAU/6+u*2.6,r=.012+.050*Math.pow(Math.sin(PI*Math.min(1,.10+u*.92)),.8);L.push(V(r*Math.cos(a),y+.022+u*.215,r*Math.sin(a)));}K.put(F,DK.rod(L,.0062,null,{n:16,s:5}),I);}K.put(F,K.lat([[0,0],[.020,.002],[.022,.012],[.014,.018],[.012,.026],[.028,.044],[.031,.058],[.025,.074],[.012,.086],[.007,.104],[0,.112]],16),A,0,y+.228,0);}yield;
+  K.put(F,K.lat([[pr,-.05],[.056,-.045],[.060,-.030],[.050,-.020],[.050,.020],[.060,.030],[.056,.045],[pr,.05]],18),A,0,H+R.GH*.52,0);yield;
+  /* bars and scrolls, bent round the stair and leaning with it */
+  const rr=R.rail,sl=h/d/rr,bw=.0068,KN=K.lat([[.007,-.022],[.012,-.018],[.013,-.012],[.009,-.007],[.017,.000],[.018,.008],[.012,.016],[.007,.022]],8);yield;
+  const bar=(g,x,y,z,ry,l,tw=1)=>{const a=l*.27,b=l*.72;K.put(g,new THREE.BoxGeometry(bw*2,a+.03,bw*2),I,x,y+a/2-.015,z,{ry});K.put(g,twist([V(0,a,0),V(0,b,0)],bw*1.41,{sq:1,k:4,turn:tw?1.75:0,q:6,a:PI/4}),I,x,y,z,{ry});K.put(g,new THREE.BoxGeometry(bw*2,l-b,bw*2),I,x,y+(l+b)/2,z,{ry});K.put(g,KN,A,x,y+a,z);K.put(g,KN,A,x,y+b,z);};yield;
+  /* a panel w wide between two bars, l high: a pair of scrolls back to back, a smaller pair under them, a rosette. sh: how it leans */
+  const panel=(w,l,r,sh)=>{const P2=[],put=(L,a,b)=>P2.push(K.rodC(L.map(q=>V(q.x,q.y+q.x*sh)),r,a,b,{n:18,s:4}));for(const q of[-1,1]){const f=(x,y,a,L,k)=>DK.curl(x,y,a,L,k,undefined,30).map(v=>V(v.x*q,v.y));
+      put(f(.010,l*.46,PI/2-.55,w*1.62,u=>u<.42?2.0/w*(.62):(-1)*0+(u-.42)*22/w),u=>.0066*(1-.34*u),.0052);put(f(.010,l*.46,-PI/2+.55,w*1.62,u=>u<.42?-2.0/w*(.62):-(u-.42)*22/w),u=>.0066*(1-.34*u),.0052);}
+    return P2;};yield;
+  const ROS=K.lat([[0,-.012],[.012,-.011],[.021,-.004],[.021,.004],[.012,.011],[0,.012]],8).rotateZ(PI/2),FROS=ROS.clone().rotateY(PI/2);yield;
+  const pw=d*rr,PN=panel(pw*.66,R.RH,rr,sl);yield;
+  K.steps((i,a,y)=>{const x=a+d*.10,q=P(rr,x);bar(F,q.x,y-.002,q.z,x,K.rail(x)-y-.008,1);
+    const c=x+d*.5,yb=wstLine(p,c);if(c<a1-.02)for(const g of PN)K.put(F,g,I,0,yb+.02,0,{ry:c});/* the boss in the middle */const m=K.cyP(V(0,0),rr);if(c<a1-.02)K.at(F,ROS,A,rr,c,yb+.02+R.RH*.46);});yield;
+  for(const q of[.10,R.RH-.075])K.sw(F,helix(rr,a0+d*.10,a1,a=>wstLine(p,a)+q,Math.round(p.S/.12)),rect(-.008,-.0045,.008,.0045,.0015),I,{cs:.6});yield;
+  /* the rail: a flat moulded bar, its end rolled up */
+  const PR=[[.021,-.0085],[.0235,-.003],[.020,.004],[.010,.0085],[-.010,.0085],[-.020,.004],[-.0235,-.003],[-.021,-.0085]];yield;
+  {const L=[],b=Math.atan(sl),R0=.062,n=26,c=K.fore(.0),t=V(Math.sin(K.r0),0,Math.cos(K.r0));/* a roll in the upright plane, down and in */let x=.10,y=-sl*.10-.0,a=-b,X=[];for(let i=0;i<=n;i++){const u=i/n;X.push([x,y]);const k=2.5+22*u*u,l=.36/n;a-=k*l;x+=Math.cos(a)*l;y+=Math.sin(a)*l;}
+   K.sw(F,[...X.reverse().map(([x,y])=>c.clone().addScaledVector(t,x).setY(c.y+y)),K.fore(.05),...K.railL(Math.round(p.S/.085))],PR,I,{cs:.5});const nx=K.fore(.045),q=K.fore(.045,rr,0);bar(F,q.x,h,q.z,K.r0,nx.y-h-.006,1);K.put(F,K.lat([[0,0],[.040,0],[.042,.008],[.030,.016],[.016,.024],[.010,.040]],16),A,q.x,h,q.z);const e=X[0];K.put(F,K.lat([[0,-.024],[.012,-.022],[.018,-.012],[.018,.012],[.012,.022],[0,.024]],14).rotateX(PI/2),A,c.x+t.x*e[0],c.y+e[1],c.z+t.z*e[0],{ry:K.r0});}yield;
+  /* upstairs */
+  const post=(g,x,z)=>{K.put(g,K.dBox(.030,R.GH+.03,.030,.003),I,x,H+(R.GH+.03)/2,z);for(const[y,r]of[[0,.044],[R.GH*.46,.028],[R.GH*.54,.028]])K.put(g,K.lat([[.012,0],[r,.002],[r+.003,.010],[r-.006,.020],[.018,.026]],12),A,x,H+y,z);K.put(g,K.lat([[0,0],[.024,0],[.026,.008],[.014,.016],[.012,.026],[.028,.040],[.036,.060],[.034,.080],[.020,.097],[.009,.104],[.006,.120],[0,.126]],12),A,x,H+R.GH+.024,z);};yield;
+  {const q=P(.822,a1);post(F,q.x,q.z);const b=K.side(1);post(F,b.x,b.z);const pl=(f0,f1)=>{const a=K.side(f0),e=K.side(f1),w=a.distanceTo(e),dir=e.clone().sub(a).normalize(),yaw=Math.atan2(-dir.z,dir.x),c=a.clone().lerp(e,.5);for(const g of FL(w))K.put(F,g,I,c.x,H+.03,c.z,{ry:yaw});K.put(F,FROS,A,c.x,H+.03+R.GH*.46,c.z,{ry:yaw});},FL=w=>{const G2=[],put=L=>G2.push(DK.rod(L,u=>.0066*(1-.34*u),.0052,{n:18,s:4})),l=R.GH*1.0,v=w*.5;for(const q of[-1,1])for(const e of[-1,1])put(DK.curl(.010,l*.46,e*(PI/2-.55),v*1.62,u=>e*(u<.42?1.24/v:(u-.42)*22/v),undefined,30).map(z=>V(z.x*q,z.y)));return G2;};
+   K.sw(F,[K.side(0,R.GH),K.side(1,R.GH)],PR,I);for(const y of[.075,R.GH-.075])K.sw(F,[K.side(.02,y),K.side(1,y)],rect(-.008,-.0045,.008,.0045,.0015),I);yield;const n=2;for(let k=0;k<n;k++)pl((k+.06)/n,(k+.94)/n);const c=K.side(.5);bar(F,c.x,H,c.z,K.g0,R.GH-.008);}yield;
+  {const n=9,w=(K.g1-K.g0)/n,PQ=panel(w*R.ring*.62,R.GH,R.ring,0);for(let k=0;k<n;k++){const c=K.g0+w*(k+.5);for(const g of PQ)K.put(Q,g,I,0,H+.03,0,{ry:c});K.at(Q,ROS,A,R.ring,c,H+.03+R.GH*.46);if(k){const a=K.g0+w*k,q=P(R.ring,a);if(k===3||k===6)post(Q,q.x,q.z);else bar(Q,q.x,H,q.z,a,R.GH-.008);}}
+   K.sw(Q,K.ringL(R.GH),PR,I,{cs:.5});for(const y of[.075,R.GH-.075])K.sw(Q,K.arc(R.ring,K.g0+.02,K.g1-.02,H+y,48),rect(-.008,-.0045,.008,.0045,.0015),I);}yield;
+  /* the floor's edge: a cast fringe */K.sw(Q,K.arc(R.open,K.g0,K.g1,H,56),[[.002,-.05],[.004,0],[-.014,0],[-.019,-.006],[-.019,-.014],[-.010,-.024],[-.006,-.05]],I);{const n=27,w=(K.g1-K.g0)/n*R.open,L=[[-w/2,0],[-w/2+.002,-.055],[-w*.30,-.072],[-w*.16,-.105],[0,-.142],[w*.16,-.105],[w*.30,-.072],[w/2-.002,-.055],[w/2,0]].reverse().map(q=>q).reverse(),g=K.wrapG(up(L,.007,[[...Array(8)].map((_,k)=>[w*.20*Math.cos(k/8*TAU),-.050+.022*Math.sin(k/8*TAU)])]),R.open-.004,0,0);for(let i=0;i<n;i++)K.put(Q,g,I,0,H-.045,0,{ry:K.g0+(i+.5)*w/R.open});}
+});
+/*@end*/
+/*@marble*/
+/* ---- marble and brass: polished slabs on a fluted column, brass balusters, a runner held by brass rods ---- */
+sps('marble','Marble and brass',{pole:.075,shape:s=>s.t,fins:[['a','Marble','MAR,GRA,sttra,stter,stnig','mawht'],['h','Metal','MET','brass'],['t','Carpet',{run:'Runner',no:'None'},'run'],['c','Runner','VEL','vred']]},s=>({M:finMat(s.a),W:tone('mawht','mw'+(s.a==='mawht'?0:1),...(s.a==='mawht'?[.93,.93,.94]:[1,.98,.95])),B:finMat(s.h),C:finMat(s.c),G:finMat(s.c==='vgld'?'vblk':'vgld')}),function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,{M,W,B,C,G}=s,th=.036,pr=.078,cp=K.sel.t!=='no';
+  if(lo){WSK.plain(K,{tr:'M',th,pole:'W',r:pr,top:1.14,rl:'B',rw:.044,rh:.044,bal:'B',bw:.020,ris:'W',cl:1,fa:.19,bn:2});if(cp)K.steps((i,a,y)=>{const A=K.wedge(a,a+d,.27,.69,{e:.034});K.slab(F,A,y+.012,.012,C);K.rad(F,.27,.69,a,.034,y-h+.004,y,.008,C);});return;}yield;
+  const und=K.und(.090),nose=[[0,0],[.006,-.003],[.009,-.009],[.006,-.015],[0,-.018]],cove=[[0,-.026],[.004,-.024],[.006,-.016],[.013,-.007],[.014,0],[0,0]];yield;
+  /* slabs with a half round edge on risers of white marble; a brass bead under each edge */
+  const TR=K.flat(K.wedge(0,d,.06,R.tr),th,{g:d/2,L:8}),c=K.wedge(0,d,.07,R.tr-.022,{e:.008,m:4}),BD=sweep(K.line(c,-th,0,c[0].length-1),cove),RI=K.dBox(.73,h-th+.004,.012,.001);yield;
+  K.steps((i,a,y)=>{K.on(F,TR,M,a,y);K.on(F,BD,B,a,y);K.on(F,RI,W,a,y-th-(h-th)/2,{}).position.set(.42*Math.cos(a),y-th-(h-th)/2,-.42*Math.sin(a));/* a framed panel on it */const g=new THREE.Group();g.rotation.y=a;F.add(g);const x0=.18,x1=.72,y0=y-h+.034,y1=y-th-.040;K.put(g,K.frame([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],true,[[-.0045,0],[-.003,.0095],[.003,.0095],[.0045,0]]),B,0,0,0,{gr:'r'});});yield;
+  /* the first step and the landing */
+  K.slab(F,K.first({}),h,th,M,{g:am,L:8});{const f=K.first({in:.026,t:1}),n=f[0].length;K.slab(F,f,h-th,h-th,W,{g:am+PI/2});K.sw(F,K.line(f,h-th,1,n-1),cove,B);K.sw(F,K.line(f,0,1,n-1),[[0,0],[.010,0],[.010,.016],[.004,.026],[0,.026]],B);}yield;
+  {const A=K.last({}),e=[[-.80,.90],[.80,.90],[.115,.215],[-.115,.215]].reverse(),inl=(pts,m,y=.0009)=>K.slab(F,[pts,pts.map(()=>0)],H+y,.0008,m,{L:2,nobot:1,g:.4});K.slab(F,A,H,th,M,{g:PI/2,L:8});/* a white field in a brass line, a star in it */
+   const ins=(P2,o)=>P2.map((q,k)=>{const a=P2[(k+3)%4],b=P2[(k+1)%4],u=(r,t)=>{const l=Math.hypot(t[0]-r[0],t[1]-r[1]);return[-(t[1]-r[1])/l,(t[0]-r[0])/l];},m=u(a,q),n=u(q,b),D1=1+m[0]*n[0]+m[1]*n[1];return[q[0]+(m[0]+n[0])/D1*o,q[1]+(m[1]+n[1])/D1*o];});inl(e,B,.0006);inl(ins(e,.009),W,.0009);const S8=starP(8,.150,.062,0,.655);inl(S8,B,.0012);inl(starP(8,.128,.052,0,.655),M,.0015);inl(starP(4,.092,.028,0,.655),B,.0018);
+   K.slab(F,K.last({e:0}),H-th,h-th+.03,W,{b:.002});const c2=K.last({e:.008}),l=c2[0];K.sw(F,[V(l[0][0],H-th,-l[0][1]),V(l[1][0],H-th,-l[1][1])],cove,B);}yield;
+  /* the string: a band of white marble edged in brass, the smooth underside */
+  {const S=[];for(let i=1;i<=N;i++){const a=K.aT(i);for(let j=0;j<=3;j++)S.push([a+d*j/3,und(a+d*j/3),K.yT(i)-th]);}const x=a1+.25;for(let j=1;j<=2;j++)S.push([a1+.125*j,und(a1+.125*j),H-h-.02]);K.put(F,band(S,.764,.790),W);const n=Math.round(p.S/.11);K.sw(F,helix(.790,a0,x,a=>und(a)+.016,n),[[0,-.018],[.008,-.016],[.012,-.008],[.008,0],[.003,.004],[0,.005]],B);K.put(F,under(.05,.768,a0,x,a=>und(a)+.004,n),W);
+   /* a brass drop under each end */const dp=K.lat([[0,-.038],[.006,-.034],[.011,-.022],[.008,-.012],[.014,-.004],[.014,0]],10),sc=K.wrap([.19,-.078],.42,[[.20,u=>-(2+150*u*u*u)],[.24,u=>-(1.5+88*u*u*u)]],.7925,.0064,.0056,18);K.steps((i,a,y)=>{for(const g of sc)K.put(F,g,B,0,y-th,0,{ry:a});K.at(F,dp,B,.800,a+.014,y-th);});}yield;
+  /* the column: flutes, a moulded base, a capital with leaves, a marble ball in a brass cup */
+  {const n=14,L=[];for(let k=0;k<n;k++)for(const[u,f]of[[0,1],[.18,1],[.36,.90],[.59,.86],[.82,.90]]){const a=(k+u)/n*TAU;L.push([pr*f*Math.cos(a),pr*f*Math.sin(a)]);}const y0=.150,y1=H+R.GH-.09;K.sw(F,[V(0,y0,0),V(0,(y0+y1)/2,0),V(0,y1,0)],L,W,{sm:.86,uv:[.6,1.8]});
+   K.put(F,K.lat([[0,0],[.165,0],[.165,.040],[.158,.046],[.146,.050],[.150,.062],[.144,.078],[.126,.084],[.114,.094],[.118,.106],[.110,.118],[.092,.124],[.088,.136],[.084,.156]],30),W);K.put(F,K.lat([[.147,.050],[.1535,.056],[.1535,.068],[.147,.076]],30),B);K.put(F,K.lat([[.084,.128],[.0935,.132],[.0935,.144],[.084,.152]],26),B);
+   for(const y of[H-.012,y1-.004])K.put(F,K.lat([[pr-.006,-.012],[pr+.010,-.010],[pr+.014,0],[pr+.010,.010],[pr-.006,.012]],26),B,0,y,0);
+   const lf=DK.leafG(.105,.052,{lob:3,cu:.52,ny:7,th:.007});for(let k=0;k<10;k++){const g=new THREE.Group();g.rotation.y=k*TAU/10;F.add(g);K.put(g,lf,B,.066,y1+.006,0,{ry:PI/2,rx:-.10});}K.put(F,K.lat([[.064,0],[.068,.05],[.086,.088],[.104,.098],[.106,.110],[.098,.120],[0,.122]],26),W,0,y1,0);
+   K.put(F,K.lat([[.050,.122],[.052,.130],[.030,.142],[.030,.150],[.050,.166],[.058,.180],[.054,.184],[0,.170]],20),B,0,y1,0);K.put(F,K.ball(.068,22),M,0,y1+.236,0);K.put(F,K.lat([[0,0],[.010,.001],[.007,.008],[.011,.016],[.007,.026],[0,.030]],12),B,0,y1+.301,0);}yield;
+  /* balusters: a slim brass vase, a ring, a ball */
+  const BL=[[.0225,0],[.0225,.012],[.0085,.030],[.0120,.075],[.0165,.13],[.0135,.20],[.0072,.29],[.0072,.345],[.0125,.352],[.0190,.385],[.0190,.405],[.0125,.438],[.0070,.445],[.0098,.72],[.0062,.965],[.0125,.985]],ca={},bl=(g,x,y,z,l)=>{const k=l.toFixed(3);K.put(g,ca[k]||(ca[k]=K.lat(BL.map(([r,u])=>[r,u*l]),8)),B,x,y,z);};yield;
+  K.bals(2,(a,y0,y1)=>{const q=P(R.rail,a);bl(F,q.x,y0,q.z,y1-y0);},.020);K.ringAt(24,(q,a)=>bl(Q,q.x,H+.030,q.z,R.GH-.050),{a:.10});for(let i=0;i<5;i++){const q=K.side((i+.72)/5.4);bl(F,q.x,H+.030,q.z,R.GH-.050);}yield;
+  /* the rail: a brass tube that winds into a scroll over a brass post on a marble block */
+  const tube=(g,L,r=.0225,n=12)=>K.tube(g,L,r,B,n,{cs:.5});yield;
+  {const a=K.r0,q=P(R.rail,a),t=V(Math.sin(a),0,Math.cos(a)),o=V(Math.cos(a),0,-Math.sin(a)),y=K.rail(a),sl=h/d/R.rail,ln=.12,L0=[],Cc=q.clone().addScaledVector(t,ln).addScaledVector(o,.078),y0=y-sl*ln*.5;for(let i=36;i>0;i--){const f=i/36*TAU*1.38,r=.078-.050*Math.pow(i/36,.85);L0.push(Cc.clone().addScaledVector(o,-r*Math.cos(f)).addScaledVector(t,r*Math.sin(f)).setY(y0));}for(let i=7;i>0;i--){const u=i/7;L0.push(q.clone().addScaledVector(t,ln*u).setY(y-sl*ln*(u-u*u/2)));}
+   tube(F,[...L0,...helix(R.rail,a,K.r1,K.rail,Math.round(p.S/.085))]);K.put(F,K.lat([[0,-.030],[.032,-.030],[.036,-.020],[.030,.014],[.034,.022],[.026,.032],[.040,.052],[.046,.074],[.040,.096],[.022,.112],[0,.116]],18),B,Cc.x,y0,Cc.z);
+   K.put(F,K.dBox(.150,.100,.150,.008),M,Cc.x,h+.050,Cc.z,{ry:am});K.put(F,K.lat([[0,.100],[.052,.100],[.054,.110],[.040,.122],[.030,.132],[.022,.150],[.026,.20],[.032,.27],[.027,.35],[.018,.43],[.018,.46],[.028,.472],[.030,.486],[.020,.50],[.020,.56],[.024,.66],[.018,.80],[.022,y0-h-.028]].filter(q2=>q2[1]<=y0-h-.027),16),B,Cc.x,h,Cc.z);}yield;
+  /* posts upstairs: marble with brass caps and balls */
+  const post=(g,x,z,ry,dn=0)=>{K.box(g,.078,R.GH+.02+dn,.078,W,x,H+(R.GH+.02-dn)/2,z,{ry,b:.004});K.box(g,.094,.060,.094,M,x,H+.030,z,{ry,b:.006});K.box(g,.086,.010,.086,B,x,H+.065,z,{ry});K.box(g,.090,.010,.090,B,x,H+R.GH+.020,z,{ry});K.box(g,.100,.024,.100,M,x,H+R.GH+.037,z,{ry,b:.008});K.put(g,K.lat([[.026,0],[.016,.010],[.016,.018],[.034,.034],[.041,.058],[.036,.082],[.018,.100],[.008,.105],[.007,.116],[0,.120]],16),B,x,H+R.GH+.048,z);};yield;
+  {const q=P(.824,a1);post(F,q.x,q.z,a1,h+.05);const b=K.side(1);post(F,b.x,b.z,K.g0);for(const x of[225*D,315*D]){const v=P(R.ring,x);post(Q,v.x,v.z,x);}}yield;
+  tube(F,[K.side(0,R.GH),K.side(.97,R.GH)]);tube(Q,K.arc(R.ring,K.g0+.04,K.g1-.03,H+R.GH,56));yield;
+  /* a marble kerb round the opening, its face in white with brass lines */
+  K.sw(F,[K.side(.04,.0),K.side(.97,.0)],[[.036,0],[.036,.024],[.030,.030],[-.030,.030],[-.036,.024],[-.036,0]],M);K.sw(Q,K.arc(R.ring,K.g0+.04,K.g1-.03,H,56),[[.036,0],[.036,.024],[.030,.030],[-.024,.030],[-.032,.024],[-.0335,.0],[-.0335,-.024],[-.026,-.030],[.0,-.030],[.0,0]],M);yield;
+  K.sw(Q,K.arc(R.open,K.g0,K.g1,H,56),[[.002,-.205],[.002,-.029],[-.006,-.029],[-.006,-.205]],W);for(const y of[-.040,-.188])K.sw(Q,K.arc(R.open-.006,K.g0,K.g1,H+y,56),[[0,-.007],[0,.007],[-.007,.004],[-.007,-.004]],B);{const b=K.ball(.0095,6);K.ringAt(30,(q,a)=>K.at(Q,b,B,R.open-.007,a,H-.114));}yield;
+  /* the runner: up each riser, round the edge and over the tread; a rod in every corner */
+  if(cp){const r0=.27,r1=.69,t=.007,at=(r,a,e)=>{const l=Math.sqrt(r*r-e*e),k=Math.cos(a),q=Math.sin(a);return[k*l+q*e,q*l-k*e];},rows=[[r0,-1],[r0,0],[r0+.030,0],[r0+.030,0],[r0+.046,0],[r0+.046,0],[r1-.046,0],[r1-.046,0],[r1-.030,0],[r1-.030,0],[r1,0],[r1,-1]],col=[1,1,0,2,0,1,0,2,0,1,1];
+   const run=(e,last,yb)=>{/* [how far in front of the riser, height] or [angle] on the tread; and which way is out */const X=[{e:.005,y:yb,n:[1,0]},{e:.005,y:-th-.006,n:[1,0]},{e:e-.004,y:-th-.002,n:[.7,-.7]}];for(let i=0;i<=5;i++){const f=-PI/2+PI*i/5;X.push({e:e-th/2+th/2*Math.cos(f),y:-th/2+th/2*Math.sin(f),n:[Math.cos(f),Math.sin(f)]});}if(last)for(let i=1;i<=last.n;i++)X.push({a:last.a*i/last.n,y:0,n:[0,1]});
+     const out=[{p:[],u:[],i:[]},{p:[],u:[],i:[]}];for(let c2=0;c2<rows.length-1;c2++){const k=col[c2];const g=out[k===2||k===0&&(c2===2||c2===4||c2===6||c2===8)?1:0];const b=g.p.length/3;for(const o of X)for(const[r,dn]of[rows[c2],rows[c2+1]]){const q=dn<0?0:t,z=o.a!=null?[r*Math.cos(o.a),r*Math.sin(o.a)]:at(r,0,o.e+o.n[0]*q);g.p.push(z[0],o.y+o.n[1]*q,-z[1]);g.u.push(0,0);}for(let i=0;i+1<X.length;i++){const a=b+i*2;g.i.push(a,a+1,a+3,a,a+3,a+2);}}
+     return out.map(g=>{const o=WSK.geo(g.p,g.p.slice(),g.u,g.i);o.computeVertexNormals();return o;});};
+   const RN=run(R.nose,{a:d,n:3},-h+.007),L1=run(R.nose,null,-h+.007);K.steps((i,a,y)=>RN.forEach((g,k)=>K.on(F,g,k?G:C,a,y)));L1.forEach((g,k)=>K.on(F,g,k?G:C,a1,H));
+   const rd=K.cyl(.0055,r1-r0+.07,8).rotateZ(PI/2),kb=K.lat([[0,-.012],[.0095,-.006],[.0095,.006],[0,.012]],8).rotateZ(PI/2);for(let i=0;i<=N;i++){const a=a0+i*d,y=(i+1)*h+.016,m=(r0+r1)/2,o=.019;K.put(F,rd,B,m*Math.cos(a)+o*Math.sin(a),y,-m*Math.sin(a)+o*Math.cos(a),{ry:a});for(const r of[r0-.040,r1+.040])K.put(F,kb,B,r*Math.cos(a)+o*Math.sin(a),y,-r*Math.sin(a)+o*Math.cos(a),{ry:a});}}
+});
+/*@end*/
+/*@modern*/
+/* ---- oak and glass: thick oak blocks on steel arms, a line of light under each, bent glass or cables for a railing ---- */
+sps('modern','Oak and glass',{lamp:(L,r)=>[0xffd9a0,1.6,4.5,wstH(r)*.55],shape:s=>s.t==='cab'?'c':'g',fins:[['a','Treads','W','oak'],['h','Metal','MET,white','bsteel'],['t','Railing',{clr:'Clear glass',smk:'Smoked glass',frs:'Frosted glass',cab:'Cables'},'clr']]},s=>({T:finMat(s.a),M:finMat(s.h),S:finMat('steel'),G:dMat({smk:'g_smoke',frs:'g_frost'}[s.t]||'g_clear'),E:dMat('edge'),L:once('mo_l',glow(0xffd9a0,1.9)),R:dMat('rub')}),function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,{T:W,M,S,G,E,L:LT,R:RB}=s,th=.062,pr=.050,cab=K.sel.t==='cab';
+  if(lo){WSK.plain(K,{tr:'T',th,pole:'M',r:pr,top:.10,rl:'T',rw:.044,rh:.034,bal:'M',bw:.012,fa:.26});if(!cab){const n=Math.round(p.S/.26);K.put(F,band([...Array(n+1)].map((_,k)=>{const a=a0+(a1-a0)*k/n;return[a,wstLine(p,a)-.06,K.rail(a)-.03];}),R.rail-.004,R.rail+.004),G);}return;}yield;
+  const top=H+.115,SCR=bolt(.0065,.004),SCR2=bolt(.0055,.004),PST=(()=>{const g=new THREE.CylinderGeometry(.0065,.0065,.042,10);return g;})(),FER=K.lat([[.0036,-.011],[.0068,-.010],[.0068,.010],[.0036,.011]],8).rotateX(PI/2);yield;
+  /* blocks of oak: end grain shows on the round end; the edge you step on is eased, a groove with light under it */
+  const TR=K.flat(K.wedge(0,d-.004,.05,R.tr,{e:.030,t:[3,1,1],m:5}),th,{L:6,r:.010,b:.004,g:d/2}),LB=K.dBox(.60,.006,.010,.001),CH=K.dBox(.62,.010,.016,.001);yield;
+  /* the arm: a tapering steel blade let into the tread, welded to a sleeve on the pole */
+  const ARM=(()=>{const l=.70,L=[[pr-.004,-.064],[l*.55,-.034],[l,-.018],[l,0],[pr-.004,0]],g=up(L.reverse(),.010);return g;})(),SL=K.lat([[pr,-.092],[pr+.012,-.090],[pr+.012,.006],[pr,.008]],24),FL=K.dBox(.52,.006,.058,.001);yield;
+  K.steps((i,a,y)=>{K.on(F,TR,W,a,y);const m=a+d*.5,o=y-th;K.put(F,ARM,M,0,o,0,{ry:m});K.at(F,FL,M,.38,m,o-.003);for(const x of[.20,.37,.54])for(const q of[-1,1])K.put(F,SCR,S,x*Math.cos(m)+q*.018*Math.sin(m),o-.008,-x*Math.sin(m)+q*.018*Math.cos(m));K.put(F,SL,M,0,o,0);
+    /* the light: a slim strip set back behind the edge */const g=new THREE.Group();g.position.y=o;g.rotation.y=a;F.add(g);K.put(g,CH,RB,.44,-.003,-.012);K.put(g,LB,LT,.44,-.0085,-.012);});yield;
+  /* first step: a block of the same oak that floats on a steel plinth, light round its foot */
+  {const A=K.first({t:3,r:.045}),B=K.first({in:.075,t:1,r:.035}),C2=K.first({in:.066,t:1,r:.035}),bh=h-th;K.slab(F,A,h,th,W,{g:am+PI/2,r:.010,b:.004});K.slab(F,B,bh,bh,M);K.slab(F,C2,bh-.004,.010,LT,{b:.002});}yield;
+  /* the landing: two boards of oak, a steel channel under them, the light runs on */
+  {const A=K.last({t:[3,1],e:.030});for(const[x0,x1]of[[-1,0],[0,1]]){const q=WSK.strip(A,x0,x1,0,1);if(q)K.slab(F,q,H,th,W,{g:0,r:.010,b:.0015});}
+   const B=[[.07,.09],[.80,.84],[.82,.955],[-.82,.955],[-.80,.84],[-.07,.09]];K.sw(F,B.map(([x,y])=>V(x*.94,H-th,-y)),[[-.006,-.085],[.034,-.085],[.034,-.077],[.002,-.077],[.002,-.008],[.034,-.008],[.034,0],[-.006,0]].map(([x,y])=>[x-.028,y]),M,{up:1,c:1,cs:.99});for(const a of[PI/4+.10,PI/2,3*PI/4-.10]){const l=a===PI/2?.93:1.12,L2=[[pr-.004,-.088],[l*.6,-.062],[l,-.050],[l,0],[pr-.004,0]];K.put(F,up(L2.reverse(),.012),M,0,H-th,0,{ry:a});}K.put(F,SL,M,0,H-th,0);
+   const g=new THREE.Group();g.position.y=H-th;g.rotation.y=a1;F.add(g);K.put(g,CH,RB,.44,-.003,-.012);K.put(g,LB,LT,.44,-.0085,-.012);}yield;
+  /* the pole: one straight tube, a flat foot with bolts, a flat cap with a ring of light */
+  K.put(F,K.cyl(pr,top,28),M,0,top/2,0);K.put(F,K.lat([[0,0],[.150,0],[.150,.010],[.147,.013],[pr+.016,.013],[pr+.010,.020],[pr,.024]],32),M);for(let k=0;k<6;k++){const a=k*TAU/6+.3;K.put(F,bolt(.0115,.009),S,.118*Math.cos(a),.013,.118*Math.sin(a));}yield;
+  K.put(F,K.lat([[pr-.001,0],[pr+.001,0],[pr+.001,.010],[pr-.001,.010]],28),LT,0,top,0);K.put(F,K.lat([[0,.026],[pr-.002,.026],[pr,.024],[pr,.010],[0,.010]],28),M,0,top,0);yield;
+  /* the railing */
+  const HR=[[.024,-.010],[.0245,.006],[.019,.0155],[.009,.019],[-.009,.019],[-.019,.0155],[-.0245,.006],[-.024,-.010]],UC=rect(-.010,-.020,.010,-.010,.001),rr=R.rail,sl=h/d/rr;yield;
+  const rail=(g,L,o={})=>{K.sw(g,L,HR,W,{cs:.5,...o});K.sw(g,L,UC,M,{cs:.5});},cap=(g,q,ry)=>{K.at(g,K.dBox(.052,.036,.006,.002),M,0,0,0,{}).position.copy(q);g.children[g.children.length-1].rotation.y=ry;};yield;
+  /* bent glass: [[angle, bottom, top]...] r out, polished edges in green */
+  const pane=(g,A,r,t=.010)=>{const n=A.length,pts=k=>A.map(q=>P(r,q[0],q[k]));K.put(g,band(A,r-t/2,r+t/2),G);for(const k of[1,2])K.sw(g,pts(k),rect(-t*.36,-.0012,t*.36,.0012),E,{cs:.3,cap:0});for(const q of[A[0],A[n-1]])K.put(g,new THREE.BoxGeometry(t*.72,q[2]-q[1],.0024),E,r*Math.cos(q[0]),(q[1]+q[2])/2,-r*Math.sin(q[0]),{ry:q[0]});};yield;
+  /* a round steel fixing through the glass */
+  const PIN=K.lat([[0,-.030],[.009,-.030],[.009,-.007],[.022,-.007],[.024,-.004],[.024,.0085],[.022,.0115],[0,.012]].map(q=>q),18).rotateZ(-PI/2);yield;
+  const post=(g,x,z,y0,y1,ry)=>{K.box(g,.036,y1-y0,.014,M,x,(y0+y1)/2,z,{ry,b:.002});K.box(g,.070,.008,.058,M,x,y0+.004,z,{ry,b:.002});for(const q of[-1,1])K.put(g,SCR2,S,x+Math.cos(ry)*q*.026,y0+.008,z-Math.sin(ry)*q*.026);};yield;
+  if(!cab){/* panels three treads long */const m=Math.max(1,Math.round(N/3)),x0=K.r0+.02,x1=a1-.035,w=(x1-x0)/m;for(let k=0;k<m;k++){const a=x0+w*k+.010,b=x0+w*(k+1)-.010,n=9,A=[...Array(n+1)].map((_,i)=>{const q=a+(b-a)*i/n;return[q,Math.max(h-.10,wstLine(p,q)-.145),K.rail(q)-.018];});pane(F,A,rr+.030);
+     }
+   /* fixed to the end of every tread */K.steps((i,a,y)=>{const x=a+d*.5;K.at(F,PIN,M,rr+.030,x,y-th*.5);K.at(F,K.dBox(.006,.050,.050,.002),M,R.tr+.001,x,y-th*.5);});for(let i=1;i<=N;i+=1){const x=K.aT(i)+d*.5;if(i%3===2){K.at(F,PST,M,rr+.012,x,K.rail(x)-.034);}}}
+  else{/* a post on every other tread, seven cables through them */const X=[];K.steps((i,a,y)=>{if(i%2===0||i===1){const x=a+d*.5;X.push(x);const q=P(rr,x);post(F,q.x,q.z,y,K.rail(x)-.014,x);}});const c0=K.r0+.02,c1=a1-.02;for(let k=0;k<7;k++){const q=.060+k*.108;K.sw(F,helix(rr,c0,c1,a=>wstLine(p,a)+q,Math.round(p.S/.10)),circ(.0036,6),S,{cs:.3});for(const x of X)K.at(F,FER,S,rr,x,wstLine(p,x)+q);}}yield;
+  /* the rail: starts with a flat end over a post on the first step */
+  {const c=K.fore(.10),L=[c,...K.railL(Math.round(p.S/.085))];rail(F,L);const q=K.fore(.030,rr,0);post(F,q.x,q.z,h,K.fore(.030).y-.012,K.r0);cap(F,c,K.r0);}yield;
+  /* upstairs: posts, flat glass beside the landing, bent glass round the opening */
+  {const q=P(.826,a1);post(F,q.x,q.z,H,H+R.GH-.012,a1);const b=K.side(1);post(F,b.x,b.z,H,H+R.GH-.012,K.g0);K.box(F,.048,.036,.010,M,q.x,H+R.GH+.002,q.z,{ry:a1});
+   rail(F,[K.side(.02,R.GH),K.side(1,R.GH)]);const e=K.side(1,0).sub(K.side(0,0)).normalize(),yaw=Math.atan2(-e.z,e.x);if(!cab){const c=K.side(.52,0),l=.74;K.put(F,K.dBox(l,R.GH-.075,.010,.001),G,c.x,H+.045+(R.GH-.075)/2,c.z,{ry:yaw});for(const y of[H+.045,H+R.GH-.030])K.put(F,new THREE.BoxGeometry(l,.0024,.0074),E,c.x,y,c.z,{ry:yaw});for(const f of[-1,1])K.put(F,new THREE.BoxGeometry(.0024,R.GH-.075,.0074),E,c.x+e.x*f*l/2,H+.045+(R.GH-.075)/2,c.z+e.z*f*l/2,{ry:yaw});K.put(F,K.dBox(l+.06,.030,.030,.002),M,c.x,H+.030,c.z,{ry:yaw});for(const f of[-.30,.30])K.box(F,.012,.02,.012,M,c.x+e.x*f,H+.010,c.z+e.z*f,{ry:yaw});}
+   else{for(let k=0;k<8;k++)K.sw(F,[K.side(.03,.060+k*.108),K.side(1,.060+k*.108)],circ(.0036,6),S);const c=K.side(.5,0);post(F,c.x,c.z,H,H+R.GH-.012,K.g0);}}yield;
+  const x0=K.g0+.035,x1=K.g1-.035,nP=6,w=(x1-x0)/nP;if(!cab){for(let k=0;k<nP;k++){const a=x0+w*k+.011,b=x0+w*(k+1)-.011,A=[...Array(8)].map((_,i)=>[a+(b-a)*i/7,H+.012,H+R.GH-.018]);pane(Q,A,R.ring);for(const u of[.18,.82]){const q=a+(b-a)*u;K.at(Q,K.dBox(.034,.090,.046,.003),M,R.ring,q,H+.045);K.at(Q,PST,M,R.ring-.018,q,H+R.GH-.034);}}}
+  else{for(let k=0;k<=nP;k++){const a=x0+w*k,q=P(R.ring,a);if(k&&k<nP)post(Q,q.x,q.z,H,H+R.GH-.012,a);}for(let k=0;k<8;k++)K.sw(Q,K.arc(R.ring,x0,x1,H+.060+k*.108,40),circ(.0036,6),S);}yield;
+  rail(Q,K.ringL(R.GH));yield;
+  /* the floor's edge: an oak band between two steel lines, light under it */
+  K.sw(Q,K.arc(R.open,K.g0,K.g1,H,56),[[.002,-.235],[.002,0],[-.012,0],[-.012,-.235]],W,{uv:[1.8,1.8]});for(const y of[-.004,-.231])K.sw(Q,K.arc(R.open-.012,K.g0,K.g1,H+y,56),rect(-.004,-.004,.0005,.004),M);K.sw(Q,K.arc(R.open-.004,K.g0,K.g1,H-.240,56),rect(-.004,-.004,.004,.004),LT);
+});
+/*@end*/
+/*@neon*/
+/* ---- neon: black plates lit from inside, three tubes of light along the rail; the colour runs from one light to the other on the way up ---- */
+sps('neon','Neon City',{from:'store',lamp:(L,r)=>[new THREE.Color(DFIN[L.a].c).lerp(new THREE.Color(DFIN[L.b].c),.5).getHex(),2.6,5,wstH(r)*.55],fins:[['a','Light below','NEO','nemag'],['b','Light above','NEO','necya'],['c','Body',['ibla','enwht','steel','bsteel','enpur','gold'],'ibla']]},s=>{const o={M:finMat(s.c),K:once('ne_k',()=>new THREE.MeshStandardMaterial({color:0x101116,roughness:.28,metalness:.35})),S:finMat('steel'),R:dMat('rub')},a=new THREE.Color(DFIN[s.a].c),b=new THREE.Color(DFIN[s.b].c);const A={},B2={};a.getHSL(A);b.getHSL(B2);let dh=B2.h-A.h;if(dh>.5)dh-=1;if(dh<-.5)dh+=1;/* round the colour wheel the short way; white fades */const gr=Math.min(A.s*(1-Math.abs(2*A.l-1)),B2.s*(1-Math.abs(2*B2.l-1)))<.25;for(let i=0;i<6;i++){const u=i/5,c=gr?a.clone().lerp(b,u):new THREE.Color().setHSL((A.h+dh*u+1)%1,A.s+(B2.s-A.s)*u,A.l+(B2.l-A.l)*u),k=`${s.a}${s.b}${i}`;/* the bright line, and the plates that glow more softly */o['L'+i]=once('nl_'+k,()=>new THREE.MeshStandardMaterial({color:c.clone().multiplyScalar(.10),emissive:c,emissiveIntensity:2.0,roughness:.4}));o['P'+i]=once('np_'+k,()=>new THREE.MeshStandardMaterial({color:c.clone().multiplyScalar(.16),emissive:c,emissiveIntensity:.62,roughness:.22}));}return o;},function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,{M,K:B,S,R:RB}=s,th=.052,pr=.052,rr=R.rail,lv=y=>Math.max(0,Math.min(5,Math.floor(y/(H+R.GH)*6.6))),Lt=y=>s['L'+lv(y)],Pn=y=>s['P'+lv(y)];
+  if(lo){WSK.plain(K,{tr:'K',th:.05,pole:'M',r:pr,top:1.12,rl:'M',rw:.040,rh:.030,bal:'M',bw:.014,fa:.16});K.steps((i,a,y)=>{K.rad(F,.10,.80,a,.030,y-.05,y-.026,.006,Lt(y));K.rad(F,.18,.72,a+d*.5,0,y+.0005,y+.002,.20,Pn(y));});const n=6;for(let k=0;k<n;k++)for(const q of[.30,.62]){const x0=K.r0+(a1-K.r0)*k/n,x1=K.r0+(a1-K.r0)*(k+1)/n;K.sw(F,helix(rr,x0,x1,a=>wstLine(p,a)+q,2),circ(.013,4),Lt(wstLine(p,(x0+x1)/2)+q));}for(const q of[.34,.64])K.sw(Q,K.arc(R.ring,K.g0,K.g1,H+q,14),circ(.013,4),s.L5);return;}yield;
+  /* runs of light along a climb, cut where the colour changes */
+  const runs=(g,r,x0,x1,y,rad,m=.09)=>{const n=Math.max(2,Math.round((x1-x0)*r/m)),A=[...Array(n+1)].map((_,i)=>x0+(x1-x0)*i/n);let i=0;while(i<n){const c=lv(y(A[i]));let j=i+1;while(j<n&&lv(y(A[j]))===c)j++;K.sw(g,A.slice(i,j+1).map(a=>P(r,a,y(a))),circ(rad,7),s['L'+c],{cap:i===0||j===n?1:0});i=j;}};yield;
+  /* a tread: a black tray, a plate of light in it behind dark bars, a bright line all round under the edge */
+  const W0=K.wedge(0,d-.010,.06,R.tr,{e:.028,t:[1,1,1],m:4}),TR=K.flat(W0,.020,{b:.004,L:4}),IN=K.flat(K.wedge(.070,d-.080,.155,.755,{e:0,t:[0,0,0],m:4}),.0012,{L:2,nobot:1}),BD=K.flat(K.wedge(.012,d-.022,.075,R.tr-.022,{e:.012,t:[1,1,1],m:4}),th-.030,{b:.010,L:4}),LN=sweep(K.line(K.wedge(.004,d-.014,.068,R.tr-.010,{e:.020,m:4}),0,0,6),rect(-.004,-.005,.004,.005),{}),BR=(()=>{const L=[];for(let i=0;i<8;i++){const r=.200+i*.072;L.push([r,d-.15]);}return L;})(),
+   ARM=up([[pr-.004,-.070],[.40,-.034],[.70,-.018],[.70,0],[pr-.004,0]].reverse(),.022);yield;
+  K.steps((i,a,y)=>{K.on(F,TR,B,a,y);K.on(F,IN,Pn(y),a,y+.0012);K.on(F,LN,Lt(y),a,y-.025);K.on(F,BD,M,a,y-.030);for(const[r,w]of BR)K.sw(F,K.arc(r,a+.055,a+d-.065,y+.0014,3),rect(-.0055,-.001,.0055,.0022),B,{up:1});K.put(F,ARM,M,0,y-th,0,{ry:a+d*.5});K.at(F,K.dBox(.36,.004,.008,.001),Lt(y),.42,a+d*.5,y-th-.030,{rz:.088});});yield;
+  /* the first step: an arrowed plate */
+  const chev=(w,t,l)=>[[0,l],[w,0],[w,-t],[0,l-t],[-w,-t],[-w,0]].reverse(),pt=(L,g,u,v)=>{const c=Math.cos(g),q=Math.sin(g);return L.map(([x,y])=>[u+x*c-y*q,v+x*q+y*c]);};yield;
+  {const A=K.first({t:1,r:.10}),n=A[0].length;K.slab(F,A,h,.022,B,{b:.004,L:4});K.slab(F,K.first({in:.030,t:1,r:.08}),h-.030,h-.030,M,{b:.004,L:4});K.sw(F,K.line(K.first({in:.012,t:1,r:.09}),h-.0265,1,n-1),rect(-.004,-.005,.004,.005),Lt(h));K.sw(F,K.line(K.first({in:.026,t:1,r:.08}),.014,1,n-1),rect(-.004,-.005,.004,.005),Lt(0));
+   for(let k=0;k<3;k++){const u=.82-k*.18,L=pt(chev(.30-k*.07,.050,.13),am+PI/2,Math.cos(am)*u,Math.sin(am)*u);K.put(F,lie(L,.0014),Lt(h),0,h+.0014,0);}
+   /* vents in its front */for(let k=0;k<11;k++){const w=-.60+k*.12,c=V(.9695*Math.cos(am)-w*Math.sin(am),(h-.03)*.52,-(.9695*Math.sin(am)+w*Math.cos(am)));K.put(F,K.dBox(.004,.052,.060,.001),k%2?Pn(0):RB,c.x,c.y,c.z,{ry:am});}}yield;
+  /* the landing: arrows to the way off */
+  {const A=K.last({t:[1,1]});K.slab(F,A,H,.022,B,{b:.003,L:4});const C2=[[.115,.150],[.80,.835],[.82,.965],[-.82,.965],[-.80,.835],[-.115,.150]];K.slab(F,[C2,[1,1,1,1,1,1]],H-.030,th+.022,M,{b:.006,L:4});K.sw(F,K.line([C2.map(([x,y])=>[x*1.02,y*1.012]),[]],H-.0265),rect(-.004,-.005,.004,.005),Lt(H),{c:1,cs:.99});
+   for(let k=0;k<4;k++){const v=.42+k*.145,w=.20+k*.115;K.put(F,lie(pt(chev(w,.042,.105),0,0,v),.0014),Lt(H),0,H+.0014,0);}for(const a of[PI/4+.10,3*PI/4-.10])K.put(F,up([[pr-.004,-.080],[.7,-.045],[1.10,-.030],[1.10,0],[pr-.004,0]].reverse(),.024),M,0,H-th-.018,0,{ry:a});}yield;
+  /* the pole: black, four strips of light let into it, a collar at every tread */
+  const top=H+R.GH+.02;{const y0=.10,y1=top-.03,L=[];for(let k=0;k<4;k++){const a=k*PI/2;for(const[u,f]of[[-.62,1],[-.36,1],[-.13,1],[-.11,.86],[.11,.86],[.13,1],[.36,1],[.62,1]])L.push([pr*f*Math.cos(a+u),pr*f*Math.sin(a+u)]);}K.sw(F,[V(0,y0,0),V(0,(y0+y1)/2,0),V(0,y1,0)],L,M,{sm:.9});
+   const m=6;for(let k=0;k<4;k++){const a=k*PI/2;for(let j=0;j<m;j++){const u0=y0+(y1-y0)*j/m,u1=y0+(y1-y0)*(j+1)/m;K.put(F,new THREE.BoxGeometry(.006,u1-u0,.0095),Lt((u0+u1)/2),pr*.875*Math.cos(a),(u0+u1)/2,-pr*.875*Math.sin(a),{ry:a});}}
+   K.put(F,K.lat([[0,0],[.150,0],[.156,.006],[.156,.020],[.146,.030],[.108,.034],[.096,.046],[.090,.090],[.080,.102],[pr,.106]],28),M);K.put(F,K.lat([[.1475,.024],[.151,.026],[.124,.0365],[.120,.0345]],28),Lt(0));const CO=K.lat([[pr-.002,-.030],[pr+.009,-.027],[pr+.009,.004],[pr-.002,.007]],20),CL=K.lat([[pr+.0085,-.014],[pr+.0108,-.014],[pr+.0108,-.008],[pr+.0085,-.008]],20);K.steps((i,a,y)=>{K.put(F,CO,B,0,y-th+.018,0);K.put(F,CL,Lt(y),0,y-th+.018,0);});K.put(F,CO,B,0,H-th+.018,0);}yield;
+  /* its sign: a planet with a ring that turns */
+  {const y=top+.175;K.put(F,K.lat([[pr-.004,-.03],[pr+.016,-.024],[pr+.018,0],[pr+.004,.014],[.026,.022],[.020,.040],[0,.044]],24),M,0,top-.01,0);const bl=K.ball(.086,20),G=[];/* bands of light round it */for(const v of[-.62,-.22,.22,.62]){const r=.0875*Math.cos(v);G.push([new THREE.TorusGeometry(r,.0042,5,26).rotateX(PI/2).translate(0,.0875*Math.sin(v),0),'L5']);}
+   const rg=new THREE.TorusGeometry(.142,.0075,7,44).rotateX(PI/2),r2=new THREE.TorusGeometry(.122,.0035,5,40).rotateX(PI/2);for(const g of[rg,r2])g.rotateX(.42);G.push([bl,'K'],[rg,'L4'],[r2,'L0']);for(let k=0;k<3;k++){const a=k*TAU/3;G.push([new THREE.SphereGeometry(.0105,8,6).translate(.142*Math.cos(a),0,.142*Math.sin(a)).rotateX(.42),'L0']);}K.live.push({k:'spin',v:.7,x:0,y,z:0,parts:G});}yield;
+  /* the railing: blades, three tubes, a black grip with a line of light under it */
+  const GR=[[.023,-.010],[.024,.004],[.018,.014],[.008,.0175],[-.008,.0175],[-.018,.014],[-.024,.004],[-.023,-.010]],TB=[.20,.42,.64],CLP=K.lat([[.0130,-.016],[.0195,-.014],[.0195,.014],[.0130,.016]],9).rotateX(PI/2),
+   blade=(g,x,z,y0,y1,ry,sl=0,yl)=>{K.put(g,up([[-.030,0],[.030,0],[.017,.055],[.0125,(y1-y0)*.6],[.0125,y1-y0],[-.0125,y1-y0],[-.0125,(y1-y0)*.6],[-.020,.055]].map(([x2,y])=>[x2*.9,y]),.012),M,x,y0,z,{ry});K.box(g,.074,.007,.052,B,x,y0+.0035,z,{ry,b:.001});for(const q of TB)K.put(g,CLP,B,x,(yl??y0)+q,z,{ry});};yield;
+  {const x0=K.r0+.015,x1=a1-.012,st=Math.max(1,Math.round(N/6));for(let k=0;k<TB.length;k++)runs(F,rr,x0,x1,a=>wstLine(p,a)+TB[k],.0105);for(let i=2;i<=N;i+=2){const x=K.aT(i)+d*.5,q=P(rr,x);blade(F,q.x,q.z,K.yT(i),K.rail(x)-.008,x,0,wstLine(p,x));}
+   const L=[K.fore(.13),K.fore(.05),...K.railL(Math.round(p.S/.085))];K.sw(F,L,GR,B,{cs:.5});runs(F,rr,K.r0,a1,a=>K.rail(a)-.0135,.0042,.10);const e=K.fore(.135);K.at(F,K.dBox(.052,.036,.010,.003),M,0,0,0).position.copy(e);F.children[F.children.length-1].rotation.y=K.r0;K.at(F,K.dBox(.030,.014,.0025),Lt(e.y),0,0,0).position.copy(K.fore(.1415));F.children[F.children.length-1].rotation.y=K.r0;
+   const q=K.fore(.018,rr,0);blade(F,q.x,q.z,h,K.fore(.018).y-.008,K.r0,0,wstLine(p,K.r0)-h/d/rr*.018);}yield;
+  {const b=K.side(1),q=P(.824,a1),y1=H+R.GH-.006;blade(F,q.x,q.z,H,y1,a1,0,H+.06);blade(F,b.x,b.z,H,y1,K.g0,0,H+.06);const e=K.side(1,0).sub(K.side(0,0)).normalize(),yaw=Math.atan2(-e.z,e.x);for(const t of TB){K.sw(F,[K.side(.06,t+.06),K.side(.99,t+.06)],circ(.0105,7),s.L5);}K.sw(F,[K.side(.03,R.GH),K.side(1,R.GH)],GR,B);K.sw(F,[K.side(.04,R.GH-.0135),K.side(1,R.GH-.0135)],circ(.0042,5),s.L5);}yield;
+  {const x0=K.g0+.03,x1=K.g1-.03,n=7;for(const t of TB)K.sw(Q,K.arc(R.ring,x0,x1,H+t+.06,56),circ(.0105,7),s.L5);for(let i=1;i<n;i++){const a=x0+(x1-x0)*i/n,q=P(R.ring,a);blade(Q,q.x,q.z,H,H+R.GH-.006,a,0,H+.06);}K.sw(Q,K.ringL(R.GH),GR,B,{cs:.5});K.sw(Q,K.arc(R.ring,x0,x1,H+R.GH-.0135,56),circ(.0042,5),s.L5);}yield;
+  /* the floor's edge: a black band, two lines, small lamps between them */
+  K.sw(Q,K.arc(R.open,K.g0,K.g1,H,56),[[.002,-.165],[.002,0],[-.014,0],[-.014,-.030],[-.007,-.034],[-.007,-.126],[-.014,-.130],[-.014,-.160]],M,{sm:.9});for(const y of[-.032,-.128])K.sw(Q,K.arc(R.open-.0105,K.g0,K.g1,H+y,56),rect(-.0035,-.0035,.002,.0035),s.L5);{const g=K.dBox(.004,.034,.080,.001),n=24;K.ringAt(n,(q,a,i)=>K.at(Q,g,i%3===1?s.P5:B,R.open-.0085,a,H-.080));}
+});
+/*@end*/
+/*@magic*/
+/* ---- Lumbra: every step a book, the pole a candle that has dripped for years, a rope to hold, a shelf of books round the opening ---- */
+/* the leathers its books are bound in, and how light each of the five is */const BKM=['leoxb','lenav','legrn','lebrn','lecog'],BKT=[1,.80,1.16,.90,1.28];
+const waxGlow=(()=>{let t;return()=>{if(!t){const n=64,A=new Uint8Array(n*4);for(let i=0;i<n;i++){const v=Math.round(255*Math.pow(i/(n-1),2.2));A.set([v,v,v,255],i*4);}t=new THREE.DataTexture(A,1,n);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;}return t;};})();
+sps('magic','Books and candle',{pole:.085,from:'magic',lamp:(L,r)=>[0xffc070,3,6,wstH(r)+1.01,.6],fins:[['a','Books','bmix,LEA','bmix'],['h','Metal','MET','brass'],['c','Candle','wivo,wred,wgrn,wvio,wblk','wivo']]},s=>{const o={A:finMat(s.h),X:once('wx_'+s.c,()=>new THREE.MeshStandardMaterial({color:DFIN[s.c].c,roughness:.38})),/* lit through by its flame, less and less further down */Y:once('wy_'+s.c,()=>new THREE.MeshStandardMaterial({color:DFIN[s.c].c,roughness:.38,emissive:new THREE.Color(DFIN[s.c].c).lerp(new THREE.Color(0xff8a3a),.55),emissiveIntensity:.42,emissiveMap:waxGlow()})),P:once('mg_p',()=>new THREE.MeshStandardMaterial({color:0xefe2bd,roughness:.95})),Q:once('mg_q',()=>new THREE.MeshStandardMaterial({color:0xd4bf8e,roughness:.95})),R:finMat(s.a==='leoxb'?'rnavy':'rcrim'),B:once('mg_b',()=>new THREE.MeshStandardMaterial({color:0xa3212b,roughness:.6,side:THREE.DoubleSide})),W:finMat('doak'),K:once('mg_k',()=>new THREE.MeshStandardMaterial({color:0x1b1512,roughness:.9})),...FLAME()};for(let i=0;i<5;i++)o['C'+i]=s.a==='bmix'?finMat(BKM[i]):tone(s.a,'bk'+i,BKT[i],BKT[i],BKT[i]);return o;},function*(K){const{p,F,T:Q,s,lo}=K,{h,d,N,H,a0,a1,am}=p,{A,X,Y,P:PG,Q:PQ,R:RP,B:RB,W}=s,pr=.080,rr=R.rail,CV=k=>s['C'+((k%5+5)%5)];
+  if(lo){WSK.plain(K,{tr:'C0',th:.085,pole:'X',r:pr,top:1.02,rl:'R',rw:.040,rh:.040,bal:'A',bw:.014,fa:.24});K.steps((i,a,y)=>{K.rad(F,.10,.79,a,.026,y-.070,y-.014,.012,PG);if(i%5!==1)K.rad(F,.10,.80,a+d*.5,0,y-.002,y+.002,.34,CV(i));});flame(K,0,H+1.03,0,.17);return;}yield;
+  const cv=.011,bh=.086;/* cover, whole book */
+  /* a book lying down: covers, pages in uneven layers, a round spine on the outside with raised bands. made once, painted five ways */
+  const WC=K.wedge(0,d-.014,.085,R.tr-.006,{e:.028,t:[1,1,1],m:5}),CT=K.flat(WC,cv,{b:.0035,L:4,g:d/2}),_1=yield,LAY=[0,.004,.001,.005,.002],ph=(bh-2*cv)/LAY.length,PGS=LAY.map(q=>K.flat(K.wedge(.008,d-.026,.105,R.tr-.030,{e:.016-q,k:-.004-q,t:[0,0,0],m:4}),ph-.0012,{L:2,nobot:1})),_2=yield,
+   SP=(()=>{const n=8,p2=[];for(let i=0;i<=n;i++){const f=-PI/2+PI*i/n;p2.push([Math.cos(f)*.020-.004,-bh/2+Math.sin(f)*bh/2]);}return sweep(K.arc(R.tr-.012,.012,d-.026,0,5),p2,{up:1,open:1,sm:.3});})(),RIB=sweep([...Array(7)].map((_,i)=>{const f=-PI/2+PI*i/6;return V(Math.cos(f)*.0215-.002,-bh/2+Math.sin(f)*(bh/2+.001),0);}),[[.0045,-.002],[.0045,.0012],[.0018,.0030],[-.0018,.0030],[-.0045,.0012],[-.0045,-.002]],{open:1,cs:.2,sm:.3}),
+   /* gold: corners, a thin frame, moon and stars */corner=(c,u,v,l,t=.0014)=>lie([[0,0],[1,0],[.60,.17],[.33,.33],[.17,.60],[0,1]].map(([x,y])=>[c[0]+(u[0]*x+v[0]*y)*l,c[1]+(u[1]*x+v[1]*y)*l]),t),CO=(()=>{const f=(x,q)=>{const r=R.tr-.010;return corner([r*Math.cos(x),r*Math.sin(x)],[-Math.cos(x),-Math.sin(x)],[-Math.sin(x)*q,Math.cos(x)*q],.082);};return[f(-.028,1),f(d-.0165,-1)];})(),moon=(r,n=16)=>{const f=.70,c=.394,q=.744,L=[],g=Math.atan2(Math.sin(f),Math.cos(f)-c);for(let i=0;i<=n;i++){const x=f+(TAU-2*f)*i/n;L.push([r*Math.cos(x),r*Math.sin(x)]);}for(let i=1;i<n-2;i++){const x=-g-(TAU-2*g)*i/(n-2);L.push([r*(c+q*Math.cos(x)),r*q*Math.sin(x)]);}return L;},MO=moon(.080),ST=starP(5,.030,.0125);yield;
+  const frame=(A0,y,t=.0045,g=F,m=A,ry=0)=>K.sw(g,K.line([A0,[]],y),rect(-t/2,-.001,t/2,.0014),m,{c:1,cs:.99});yield;
+  const deco=(()=>{const f=K.wedge(.075,d-.085,.215,.735,{e:0,t:[0,0,0],m:4})[0],FR=sweep(K.line([f,[]],0),rect(-.0024,-.001,.0024,.0013),{c:1,cs:.97}),f2=K.wedge(.100,d-.110,.250,.715,{e:0,t:[0,0,0],m:4})[0],FR2=sweep(K.line([f2,[]],0),rect(-.0011,-.001,.0011,.0010),{c:1,cs:.97});return[FR,FR2];})();yield;
+  K.steps((i,a,y)=>{const c=CV(i*2+(i>>1));K.on(F,CT,c,a,y);K.on(F,CT,c,a,y-bh+cv);PGS.forEach((g,k)=>K.on(F,g,k&1?PQ:PG,a,y-cv-k*ph));K.on(F,SP,c,a,y);for(const u of[.14,.38,.62,.86])K.at(F,RIB,A,R.tr-.013,a+.012+(d-.038)*u,y);for(const g of deco)K.on(F,g,A,a,y);
+    const m=a+d*.5,r=.52,g=new THREE.Group();g.position.set(r*Math.cos(m),y+.0009,-r*Math.sin(m));g.rotation.y=m;F.add(g);const k=i%3;if(k===0){K.put(g,lie(MO,.0014),A,-.02,0,0);K.put(g,lie(ST,.0014),A,.040,0,0);}else if(k===1){K.put(g,lie(starP(8,.078,.030),.0014),A);}else{K.put(g,lie(starP(5,.060,.0245,0,0,0),.0014),A,-.03,0,0);for(const q of[-1,1])K.put(g,lie(ST,.0014),A,.075,0,q*.055,{});}
+    for(const g of CO)K.on(F,g,A,a,y+.0009);
+    /* a ribbon between the pages, out at the front */if(i%2){const L=[],w=.62,b=a-.02;for(let j=0;j<=5;j++){const o=.02+.016*Math.sin(j*.5)-(j?0:.03);L.push(V(w*Math.cos(a)+o*Math.sin(a),y-.044-.075*j/5,-w*Math.sin(a)+o*Math.cos(a)));}K.sw(F,L,[[.012,0],[-.012,0]],RB,{open:1});}});yield;
+  /* arms: a ring round the candle, a scroll under the book */
+  const RG=K.lat([[pr-.004,-.050],[pr+.007,-.047],[pr+.010,-.040],[pr+.006,-.030],[pr+.006,-.016],[pr+.010,-.006],[pr+.004,.002]],18),ARM=[DK.rod([V(.078,-.010),V(.30,-.010),V(.50,-.010)],.0085,.0075,{n:2,s:5}),DK.rod(DK.curl(.498,-.010,0,.27,u=>-(5+46*u*u),()=>0,30),u=>.0085*(1-.40*u),.0070,{n:17,s:5}),DK.rod([V(.080,-.062),V(.14,-.060),V(.20,-.046),V(.255,-.020),V(.30,-.012)],.0070,null,{n:7,s:5}),new THREE.SphereGeometry(.0125,8,6).translate(.300,-.014,0)];K.steps((i,a,y)=>{K.put(F,RG,A,0,y-bh-.004,0);for(const g of ARM)K.put(F,g,A,0,y-bh,0,{ry:a+d*.5});});K.put(F,RG,A,0,H-bh-.004,0);yield;
+  /* the first step: a great book on the floor */
+  {const A0=K.first({t:1,r:.05}),n=A0[0].length,c=CV(0);K.slab(F,A0,h,.016,c,{b:.005,L:4});const L=[0,.006,.002,.008,.003,.007,.001],q=(h-.032)/L.length;L.forEach((v,k)=>K.slab(F,K.first({in:.022+v,t:0,r:.03}),h-.016-k*q,q-.0014,k&1?PQ:PG,{L:2,nobot:1}));K.slab(F,A0,.016,.016,c,{b:.005,L:4});yield;
+   const e=(o)=>K.first({in:o,t:0,r:.02,w:.86,ri:.10})[0];K.sw(F,K.line([e(.070),[]],h),rect(-.0035,-.001,.0035,.0014),A,{c:1,cs:.99});K.sw(F,K.line([e(.090),[]],h),rect(-.0012,-.001,.0012,.0011),A,{c:1,cs:.99});for(const w of[-1,1])K.put(F,corner([.982,w*.815],[0,-w],[-Math.SQRT1_2,-w*Math.SQRT1_2],.21,.0016),A,0,h+.0010,0,{ry:am});
+   const g=new THREE.Group();g.rotation.y=am;g.position.y=h+.0010;F.add(g);K.put(g,lie(moon(.155),.0016),A,.60,0,0);for(const[x,z,r]of[[.665,0,.052],[.72,.30,.034],[.72,-.30,.034],[.50,.17,.020],[.50,-.17,.020]])K.put(g,lie(starP(5,r,r*.42),.0016),A,x,0,z);}yield;
+  /* the landing: a greater one, its spine under the side you come from */
+  {const A0=K.last({t:[1,1]}),c=CV(3);K.slab(F,A0,H,.014,c,{b:.004,L:4,g:0});const L=[0,.006,.002,.007,.003],q=(.110-.028)/L.length,B=o=>[[.10,.125+o],[.80-o,.825],[.80-o,.984-o],[-.80+o,.984-o],[-.80+o,.825],[-.10,.125+o]];L.forEach((v,k)=>K.slab(F,[B(v),[0,0,0,0,0,0]],H-.014-k*q,q-.0014,k&1?PQ:PG,{L:2,nobot:1}));K.slab(F,[B(-.012),[1,1,1,1,1,1]],H-.096,.014,c,{b:.004,L:4});yield;
+   const T1=(o)=>[[0,.13+o*1.7],[.93-o*2.1,.985-o],[-.93+o*2.1,.985-o]].map(([x,y],i)=>i?[x,y]:[x,y+.03]);K.sw(F,K.line([T1(.055),[]],H),rect(-.0035,-.001,.0035,.0014),A,{c:1,cs:.99});K.sw(F,K.line([T1(.075),[]],H),rect(-.0012,-.001,.0012,.0011),A,{c:1,cs:.99});
+   const g=new THREE.Group();g.position.set(0,H+.0010,-.66);g.rotation.y=PI/2;F.add(g);K.put(g,lie(moon(.135),.0016),A,0,0,0);K.put(g,lie(starP(5,.045,.019),.0016),A,.058,0,0);for(const[x,z,r]of[[.14,.40,.040],[.14,-.40,.040],[.03,.24,.022],[.03,-.24,.022],[-.23,0,.026]])K.put(g,lie(starP(5,r,r*.42),.0016),A,x,0,z);for(const q2 of[PI/4+.13,PI/2,3*PI/4-.13])for(const g of ARM)K.put(F,g,A,0,H-.110,0,{ry:q2});}yield;
+  /* the candle: swollen, streaked with wax, in a dish with a handle */
+  const top=H+.90;{const m=22,n=26,L=[],pp=[],nn=[],uu=[],II=[],f=(a,y)=>pr+.0045*Math.sin(a*3+y*2.1)+.0030*Math.sin(a*5-y*4.3+1)+.004*Math.sin(y*5.2)+.010*Math.max(0,1-(top-y)/.10)*Math.max(0,Math.sin(a*4+.6));const grid=(y0,y1,k,m2)=>{const p3=[],u3=[],I3=[];for(let i=0;i<=k;i++)for(let j=0;j<=n;j++){const y=y0+(y1-y0)*i/k,a=j/n*TAU,r=f(a,y);p3.push(r*Math.cos(a),y,-r*Math.sin(a));u3.push(.5,Math.max(.02,Math.min(.98,1-(top-y)/.42)));}for(let i=0;i<k;i++)for(let j=0;j<n;j++){const a=i*(n+1)+j;I3.push(a,a+1,a+n+1,a+1,a+n+2,a+n+1);}const g=WSK.geo(p3,p3.slice(),u3,I3);g.computeVertexNormals();const N3=g.attributes.normal;for(let i=0;i<=k;i++){const a=i*(n+1),b=a+n,v=V(N3.getX(a)+N3.getX(b),N3.getY(a)+N3.getY(b),N3.getZ(a)+N3.getZ(b)).normalize();N3.setXYZ(a,v.x,v.y,v.z);N3.setXYZ(b,v.x,v.y,v.z);}K.put(F,g,m2);};
+   grid(.03,top-.42,m,X);grid(top-.42,top,8,Y);yield;/* the hollow at the top */K.put(F,K.lat([[pr+.004,0],[pr-.004,.006],[pr-.016,-.004],[pr-.030,-.030],[.018,-.040],[0,-.040]],22),X,0,top-.001,0);
+   K.put(F,DK.rod([V(0,top-.045,0),V(.002,top+.012,0),V(.010,top+.040,.002)],.0050,null,{n:5,s:5}),s.K);flame(K,.006,top+.018,0,.185);
+   /* drips */const drip=(a,y,l,r,m2)=>{const L2=[];for(let i=0;i<=5;i++){const u=i/5,yy=y-l*u,ra=f(a,yy)-r*.25;L2.push(V(ra*Math.cos(a),yy,-ra*Math.sin(a)));}K.put(F,DK.rod(L2,u=>r*(.55+.45*u+.55*Math.max(0,u-.82)*3),null,{n:9,s:6}),m2);const e=f(a,y-l);K.put(F,new THREE.SphereGeometry(r*1.32,8,6),m2,e*Math.cos(a),y-l,-e*Math.sin(a)).scale.y=1.35;};
+   for(let i=0;i<9;i++)drip(i*TAU/9+K.rnd()*.4,top+.002,.10+K.rnd()*.22,.0095+K.rnd()*.004,X);for(let i=0;i<Math.round(H*5.2);i++){const y=.45+K.rnd()*(H+.1);drip(K.rnd()*TAU,y,.08+K.rnd()*.16,.007+K.rnd()*.005,X);}
+   K.put(F,K.lat([[pr-.01,.150],[pr+.014,.120],[pr+.030,.070],[pr+.062,.044],[pr+.078,.034],[pr+.080,.026],[pr+.060,.022]].reverse(),22),X);
+   K.put(F,K.lat([[0,0],[.150,0],[.158,.006],[.176,.034],[.182,.050],[.188,.052],[.188,.058],[.178,.058],[.168,.040],[.148,.020],[0,.018]],30),A);}yield;
+  /* posts with a star or a moon on them, a rope through their rings, stars on wires between */
+  const PT=K.lat([[.0085,.030],[.012,.036],[.012,.044],[.0075,.052],[.0070,.30],[.0110,.31],[.0135,.325],[.0110,.34],[.0070,.35],[.0062,.80]],9),FT=K.lat([[0,0],[.028,0],[.030,.006],[.020,.012],[.012,.022],[.0085,.030]],12),RN=new THREE.TorusGeometry(.0285,.0055,5,12),SG=up(starP(5,.040,.0170),.009,[],.0015),MG=(()=>{const g=up(moon(.036),.009,[],.0015);g.rotateZ(PI/2);return g;})(),s1=up(starP(5,.034,.0145),.006),m1=(()=>{const g=up(moon(.034),.006);g.rotateZ(PI*.8);return g;})();yield;
+  const post=(g,x,z,y0,y1,ry,k,sl=0)=>{K.put(g,FT,A,x,y0,z);const l=y1-y0-.030,q=K.put(g,PT,A,x,y0,z);q.scale.y=l/.80;K.put(g,RN,A,x,y1,z,{ry,rx:-sl});K.put(g,k?SG:MG,A,x,y1+.028+(k?.036:.034),z,{ry:ry+PI/2});K.put(g,K.cyl(.005,.02,6),A,x,y1+.030,z);},sl=Math.atan(h/d/rr);yield;
+  const wire=(g,L)=>K.sw(g,L,circ(.0026,5),A,{cs:.2,cap:0});yield;
+  {const X0=[];K.steps((i,a,y)=>{if(i%2===0){const x=a+d*.5,q=P(rr,x);post(F,q.x,q.z,y,K.rail(x),x,i%4===0,sl);}const c=a+d*(i%2?.5:1.0),yy=wstLine(p,c);if(c<a1-.05)for(const[u,g]of[[.30,s1],[.56,m1]]){K.at(F,g,A,rr,c+(u>.4?.16:-.10),yy+u+(u>.4?.16:-.10)*h/d,{ry:c+PI/2});}});
+   for(const q of[.17,.43,.69])wire(F,helix(rr,K.r0+.01,a1-.01,a=>wstLine(p,a)+q,Math.round(p.S/.14)));yield;
+   const L=[],c=K.fore(.02),t=V(Math.sin(K.r0),0,Math.cos(K.r0)),e0=c.clone().addScaledVector(t,.075).setY(c.y-.075),e1=c.clone().addScaledVector(t,.088).setY(c.y-.20);L.push(e1,e0,c.clone().addScaledVector(t,.035).setY(c.y-.018),c);L.push(...helix(rr,K.r0,K.r1-.10,K.rail,Math.round(p.S/.14)),P(.822,a1,H+R.RH));K.put(F,twist(L,.0205,{k:3,pitch:.105,q:7}),RP);yield;
+   const q=K.fore(.02,rr,0);post(F,q.x,q.z,h,c.y,K.r0,1);/* the tassel */K.put(F,K.lat([[.012,.02],[.024,.012],[.026,-.004],[.014,-.014],[.014,-.022],[.024,-.034],[.030,-.110],[.026,-.150],[0,-.152]],12),RP,e1.x,e1.y,e1.z);K.put(F,K.lat([[.0145,-.012],[.0185,-.018],[.0145,-.024]],12),A,e1.x,e1.y,e1.z);}yield;
+  {const q=P(.822,a1),b=K.side(1);post(F,q.x,q.z,H,H+R.GH,a1,1);K.put(F,RN,A,q.x,H+R.RH,q.z,{ry:a1});post(F,b.x,b.z,H,H+R.GH,K.g0,0);K.put(F,twist([K.side(.10,R.GH-.004),K.side(.35,R.GH-.022),K.side(.6,R.GH-.022),K.side(1,R.GH)],.0205,{k:3,pitch:.105,q:7}),RP);for(const y of[.17,.43,.69])wire(F,[K.side(.09,y),K.side(1,y)]);const e=b.clone().sub(K.side(0)).normalize(),yaw=Math.atan2(-e.z,e.x);[.22,.40,.58,.76].forEach((f,i)=>{const c=K.side(f,.30+(i&1)*.26);K.put(F,i&1?m1:s1,A,c.x,c.y,c.z,{ry:yaw});});K.put(F,RN,A,...K.side(.10,R.GH).toArray(),{ry:yaw+PI/2});}yield;
+  {const n=9,x0=K.g0+.03,x1=K.g1-.03;K.put(Q,twist([K.side(1,R.GH),...K.arc(R.ring,x0+.10,x1-.06,H+R.GH,40),P(.822,a1,H+R.GH)],.0205,{k:3,pitch:.105,q:7}),RP);yield;for(let i=1;i<n;i++){const a=x0+(x1-x0)*i/n,q=P(R.ring,a);post(Q,q.x,q.z,H,H+R.GH,a,i&1);}for(const y of[.17,.43,.69])wire(Q,K.arc(R.ring,x0,x1,H+y,44));K.ringAt(n*2,(q,a,i)=>K.at(Q,i&1?m1:s1,A,R.ring,a,H+.30+(i&1)*.26,{ry:a+PI/2}));}yield;
+  /* a shelf round the opening, books in it on both sides: towards the stair and towards the room below */
+  {const y0=H-.262;K.sw(Q,K.arc(R.open,K.g0,K.g1,H,56),[[.078,-.024],[.090,-.024],[.094,-.019],[.094,-.0045],[.090,-.0004],[-.012,0],[-.016,-.005],[-.016,-.019],[-.012,-.024]],W);K.sw(Q,K.arc(R.open,K.g0,K.g1,y0,56),[[.090,-.024],[.094,-.019],[.094,-.005],[.090,0],[-.012,0],[-.016,-.005],[-.016,-.019],[-.012,-.024]],W);
+   for(const q of[-1,1])K.sw(Q,K.arc(R.open+.039+q*.002,K.g0,K.g1,y0,30),q<0?[[0,.240],[0,0]]:[[0,0],[0,.240]],W,{open:1});for(const x of[K.g0+.008,K.g0+PI*.5,K.g0+PI,K.g1-.008]){const g=new THREE.BoxGeometry(.094,.240,.016);K.at(Q,g,W,R.open+.039,x,y0+.120);}yield;
+   const bx=new THREE.BoxGeometry(1,1,1);for(const q of[-1,1]){const r0=q<0?R.open+.0175:R.open+.0605,rf=q<0?r0-.0175:r0+.0175;let a=K.g0+.026;while(a<K.g1-.075){const w=(.034+K.rnd()*.036)/rf,hh=.148+K.rnd()*.070,o=K.rnd()*.007,nx=Math.ceil((a-K.g0+.001)/(PI*.5))*PI*.5+K.g0;if(a+w>nx-.012&&a<nx+.012){a=nx+.013;continue;}const c=CV(Math.floor(K.rnd()*5)),g=new THREE.Group(),W2=w*rf-.0025;g.position.copy(P(r0-q*o,a+w/2,y0+hh/2));g.rotation.y=a+w/2;Q.add(g);K.put(g,bx,c,0,0,0).scale.set(.034,hh,W2);const x=q*.0172;for(const u of K.rnd()<.5?[-.34,.34]:[-.36,.30])K.put(g,bx,A,x,u*hh,0).scale.set(.0012,.0036,W2+.0003);if(K.rnd()<.45)K.put(g,bx,K.rnd()<.4?PG:A,x,.06*hh,0).scale.set(.0012,.030,W2*.66);a+=w;if(K.rnd()<.07)a+=.030;}}}
+});
+/* ---- in the game: one item, one price; the look, which way it turns and where its first step is are kept in rec.lk ---- */
+styled('spiral',{styles:WSTS,auto:0,place:wstPlace});ITEM_BY.spiral.make=wstModel;}
 /* ---------- laying floors (the floors themselves: 01c) ----------
    Only Oak boards are free (the user's rule). A tile costs its ₵ when it's laid; what was paid stands on it (floor.pd) and comes back whole when it's taken away, or when another floor goes over it. Floors
    from before they cost anything have no mark and give nothing back. Undo and redo put the credits back with the tiles, a paste pays for its floors (10).
