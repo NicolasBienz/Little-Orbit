@@ -10369,11 +10369,11 @@ function plateAt(t){let left=1;for(const b of PLATE_BITE)left-=plateSm(b-.03,b+.
    if(fp.swim){toast('Not in the water: it would get soggy');return true;}if(needs().food>=99&&buffOn(P.buff)){toast('You\'re full',true);return true;}
    if(!$('inv').hidden)closeInv();VIT.use={k,t:0,dur:PLATE_DUR,done:0,s:{b:0}};try{sample('foley-glass-slide',{g:.25,rate:1.3});}catch(e){}return true;};
  const t0=useTick;useTick=function(dt){const X=VIT.use,P=X&&PLATES[X.k];if(!P)return t0(dt);if(!fp||fp.inRocket||flight||VIT.down){VIT.use=null;return;}
-   X.t+=dt;while(X.s.b<3&&X.t>=PLATE_BITE[X.s.b]){const i=X.s.b++;try{sample(X.k==='f_ramen'&&i<2?'bol-sip':'atl-bite',X.k==='f_ramen'&&i<2?{g:.5,rate:1.05+i*.08}:{g:.22,rate:2.3+i*.15,dur:.5});}catch(e){}foodCrumbs(X.k);}
+   X.t+=dt;while(X.s.b<3&&X.t>=PLATE_BITE[X.s.b]){const i=X.s.b++;try{const sip=X.k==='f_ramen'&&i<2||X.k==='f_psoup';sample(sip?'bol-sip':'atl-bite',sip?{g:.5,rate:1.05+i*.08}:{g:.22,rate:2.3+i*.15,dur:.5});}catch(e){}foodCrumbs(X.k);}
    if(!X.done&&X.t>=PLATE_BITE[2]){X.done=1;profile.res[X.k]=Math.max(0,(profile.res[X.k]||0)-1);for(const n in P.eat)n==='food'?foodFill(X.k,P.eat[n]):needAdd(n,P.eat[n]);needPop(Object.keys(P.eat));if(P.heal)heal(P.heal);buffAdd(P.buff);
      try{sample('lum-gulp',{g:.4,at:.2});}catch(e){}toast(`${P.n} · ${buffStat(P.buff)[0]}`,true);saveProfile();hotSig='';renderHot();try{renderInv();}catch(e){}}
    if(X.t>=X.dur)VIT.use=null;};}
-function foodCrumbs(k){usePuff({f_ramen:'#ffe2a0',f_bolon:'#f0b24a',f_pizza:'#ffb03a',f_sushi:'#ffffff',f_lasagna:'#ff8a4a',f_burrito:'#ffe0a0',f_ceviche:'#c8ff9a'}[k]||'#ffd98a');}
+function foodCrumbs(k){usePuff({f_ramen:'#ffe2a0',f_bolon:'#f0b24a',f_pizza:'#ffb03a',f_sushi:'#ffffff',f_lasagna:'#ff8a4a',f_burrito:'#ffe0a0',f_ceviche:'#c8ff9a',f_popcorn:'#fff3c0',f_omelette:'#ffd84a',f_salad:'#a8f07a',f_pancakes:'#f2b45a',f_burger:'#e8a050',f_fishchips:'#f0b040',f_spaghetti:'#ff7a4a',f_fondue:'#ffd040',f_psoup:'#ff9a3a',f_kebab:'#c87a4a',f_applepie:'#f0b060',f_carrotcake:'#ffffff',f_churros:'#d89048',f_bsplit:'#ffd0e0',f_roast:'#e09040'}[k]||'#ffd98a');}
 
 /* ---- in his hands, third person: both hands under the rim, the plate level (tipped to him as he eats) ---- */
 var PTP={y:.40,up:.15,z:.275,hx:.125,hy:.065,hz:.155,in:.15,dx:.15,dy:.12,s:.125};   /* where: the plate's height, lift, how far out; the wrists from it (across, below, behind), palm lean, fingers, size */
