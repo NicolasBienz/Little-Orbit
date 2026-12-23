@@ -2,13 +2,13 @@
    FRM, used by 13zx-beds, -seats and -tables on top of the styles' kit (12w8b); every one takes the kit K and the group g first:
      loft(rings, {c closed along, cap 0, disp})   a skin over rings of points (all equally many), turned the right way out by itself. disp: buttons and folds, see tuft
      lath(K,g,P,w,t,m,{side,r,n,ex})              a bent board along points P: w wide towards `side` ([x,y,z] or u→), t thick (numbers or u→); ex: evenly spaced ends stay straight cuts
-     slab(K,g,O,t,m,x,y,z,{top(x,z),r,n,gr})      a seat or a board of any outline O (x z, anticlockwise from above), its top hollowed by top(); y = its rim's upper side
+     slab(K,g,O,t,m,x,y,z,{top(x,z),r,n,gr,thin}) a seat or a board of any outline O (x z, anticlockwise from above), its top hollowed by top(); y = its rim's upper side
      pad(K,g,O,h,m,x,y,z,{puff,sag,pipe,r})       a cushion of any outline, y = its foot
      tub(K,g,C,sec,m,{n,er,tuft,btn,close})       a stuffed back: sec(u) = a ring of [outwards, up] carried round the plan curve C (points [x,z], its outside on the left hand of the way it runs), its ends rounded off er
      sect(w,h,r,x,y)                              a rounded ring for tub · bez(points,n) a smooth line in 2D
    tuft = {k:'dia'|'ch'|'sq', du, dv, v0, v1, d, s0}: buttons du apart along, dv apart round the ring between v0 and v1 (metres round the ring from its first point), d deep; 'ch' = upright channels only
    The seats' legs (last part): sitting on anything (fp.sit with a key) he sets his shoes on the floor, his thighs over the front of the seat. A style's seat may say
-     fr how far the front edge is from the middle of the seat (.22), legs:0 legs straight out (an ottoman, a bowl), ft how high what his feet stand on is, rock: r the rockers' radius (the chair's part 'rock' and he sway together) */
+     fr how far the front edge is from the middle of the seat (.22), legs:0 legs straight out (an ottoman, a bowl), ft how high what his feet stand on is, rock: r the rockers' radius (the chair's part 'rock' and he sway together), arm: [out, up, forward from the middle of the seat] his wrists, on the arms of the chair; without it his hands lie on his knees */
 var FRM={};{const PI=Math.PI,V=(x,y,z)=>new THREE.Vector3(x,y,z),{rod,rr,ell,ball}=SHP,cl1=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=cl1((x-a)/(b-a));return x*x*(3-2*x);},fn=f=>typeof f==='function'?f:()=>f;
 const loft=(R,o={})=>{const n=R.length,m=R[0].length,W=m+1,N1=o.c?n+1:n,p=[],uv=[],I=[],P=(k,i)=>R[k%n][i%m];
   const build=()=>{p.length=0;for(let k=0;k<N1;k++)for(let i=0;i<W;i++){const q=P(k,i);p.push(q.x,q.y,q.z);}};build();
@@ -32,6 +32,7 @@ const lath=(K,g,P,w,t,m,o={})=>{P=P.map(v3);const c=P.length>2?new THREE.Catmull
 /* outline O scaled in towards its middle */
 const slabG=(O,t,o={})=>{const top=o.top||(()=>0),r=Math.min(o.r??.008,t*.49),n=o.n||6,cx=O.reduce((a,p)=>a+p[0],0)/O.length,cz=O.reduce((a,p)=>a+p[1],0)/O.length,IN=K0.inset(O,r),IN2=K0.inset(O,r*.3),R=[],ri=(Q,s,y)=>Q.map(([x,z])=>{const X=cx+(x-cx)*s,Z=cz+(z-cz)*s;return V(X,y+top(X,-Z),-Z);});
   for(let k=1;k<=n;k++)R.push(ri(IN,Math.pow(k/n,.85),0));R.push(ri(IN2,1,-r*.3));R.push(ri(O,1,-r));const lo=o.under;R.push(O.map(([x,z])=>V(x,(lo?0:top(x,-z))-t+r,-z)));R.push(IN2.map(([x,z])=>V(x,(lo?0:top(x,-z))-t+r*.3,-z)));R.push(IN.map(([x,z])=>V(x,(lo?0:top(x,-z))-t,-z)));
+  if(o.thin)for(let k=n-1;k>=0;k--)R.push(ri(IN,Math.max(1e-4,Math.pow(k/n,.85)),-t));/* a pressed sheet: its underside follows */
   /* its first ring closes over the middle */const c0=V(cx,top(cx,-cz),-cz);R.unshift(O.map(()=>c0.clone()));const g=loft(R,{});/* wood runs along z over the whole of it */if(o.flat!==0){const P=g.attributes.position,U=g.attributes.uv,q=o.gr==='h';for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),y=P.getY(i);U.setXY(i,((q?z:x)+y*.6)/.6+(o.ou||0),((q?x:z)+y*.3)/1.8+(o.ov||0));}}return g;};
 const K0=SHP.kit({id:'frm',w:1,h:1},{fin:'oak',fr:'oak',hw:'steel'});
 const slab=(K,g,O,t,m,x,y,z,o={})=>K.put(g,slabG(O,t,{...o,ou:K.rnd(),ov:K.rnd()}),m,x,y,z,{gr:'r',ry:o.ry,rx:o.rx,rz:o.rz});
@@ -59,12 +60,13 @@ Object.assign(FRM,{V,ss,cl1,loft,lath,sect,slab,slabG,pad,padG,tub,bez,nails,fou
 
 /* ================= his legs when he sits ================= (littleHeld runs last in littleAnim; the leg curves are the wall ride's: 12s3, and the drill's: 12s7) */
 {const h0=littleHeld.sh0||littleHeld,E=(x,y=0,z=0)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ'));
- littleHeld=function(T,dt,st){const r=h0(T,dt,st),U=T.U,S=LITTLE.S,q=st.seat!==undefined?st.seat:T===TOON.av&&fp&&fp.sit&&fp.sit.key&&!fp.sit.bed&&!fp.sit.bath&&!fp.sit.wc?fp.sit.st:null;
+ littleHeld=function(T,dt,st){const r=h0(T,dt,st),U=T.U,S=LITTLE.S,own=T===TOON.av,q=st.seat!==undefined?st.seat:T===TOON.av&&fp&&fp.sit&&fp.sit.key&&!fp.sit.bed&&!fp.sit.bath&&!fp.sit.wc?fp.sit.st:null;
   if(!q||!st.sit||st.dv||T.wl||q.legs===0&&!q.rock){if(T.stLeg){T.stLeg=0;if(!T.wl&&!T.drLeg&&!T.dvOn)U.uWl.value=0;}return r;}
   const t=T.t,k=Math.min(1,T.sit);
   if(q.rock){/* rolling on the rockers: about their middle, which stays at the same height */const a=.075*Math.sin(t*1.9)*k,h=q.rock-(q.fl||0),Q=E(a),c=new V3(0,h-.0*S,q.rz||0);const M=T.mov;M.position.sub(c).applyQuaternion(Q).add(c);M.position.z+=q.rock*a;M.quaternion.premultiply(Q);T.rock=a;}
   if(q.legs===0)return r;
   T.mov.updateMatrix();const Mi=T.mov.matrix.clone().invert(),Bq=T.mov.quaternion.clone().invert(),toM=p=>{const v=p.applyMatrix4(Mi);v.y+=.5*S;return v.multiplyScalar(1/S);},dirM=v=>v.applyQuaternion(Bq).normalize();
+  /* his hands: on the arms (`arm`: [out, up, forward] of the wrist), else on his knees */if(T.arm&&!st.held&&!st.use&&!st.swing&&!st.gun&&!st.inv&&st.eat==null&&!(own&&(lhLocal()||VIT.use||!$('inv').hidden))){const ar=q.arm,y0=(q.sh??.45)-(q.fl||0);laCalm(T,k,0,0);for(let i=0;i<2;i++){const s=i?1:-1,p=toM(ar?new V3(LITTLE_X0*S+s*ar[0],ar[1]-(q.fl||0),ar[2]):new V3((LITTLE_X0+s*.125)*S,y0+.185,(q.fr??.22)-.075));laHand(T.arm[i],k,p,new V3(s*.9,-.35,-.6),new V3(0,-1,ar?0:-.25),new V3(ar?0:-s*.12,ar?-.05:-.45,1));}}
   T.stLeg=1;U.uWl.value=k;U.uUb.value.set(0,0,0);U.uHr.value=0;const fr=(q.fr??.22)+.02,fy=(q.ft||0)-(q.fl||0);
   for(let li=0;li<2;li++){const s=li?1:-1,H=LW.hip[li],sw=.5+.5*Math.sin(t*.5+li*2.2),tap=Math.max(0,Math.sin(t*(li?.31:.23)+li*2))>.86?Math.max(0,Math.sin(t*9)):0;/* now and then a foot taps */
     const N=dirM(new V3(s*.03,1,-.05-.35*tap).normalize()),Tb=dirM(new V3(s*.30,.30*tap,1));Tb.addScaledVector(N,-Tb.dot(N)).normalize();
