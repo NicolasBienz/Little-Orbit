@@ -9,13 +9,14 @@ var TM={paint:0,wood:1,bark:2,leather:3,stone:4,steel:5,bronze:6,crystal:7,glow:
 var TGL={U:{uGT:{value:0}},T:{},geo:new Map(),mat:null,ink:null};
 const tkP=(m,c,w=0,t=0,e=0)=>({m:TM[m],c,w,t,e});
 function tkKit(seed=7){
-  const pos=[],nor=[],col=[],mt=[],uvs=[],wr=[],idx=[],ip=[],inn=[],ii=[];let M=new THREE.Matrix4(),sd=seed;const K={};
+  const pos=[],nor=[],col=[],mt=[],uvs=[],wr=[],idx=[],ip=[],inn=[],ii=[],iw=new Map();let M=new THREE.Matrix4(),sd=seed;const K={};
   K.rnd=(a=0,b=1)=>{sd=(sd*16807+11)%2147483647;return a+(b-a)*(sd/2147483647);};
   const _q=new THREE.Quaternion(),_e=new THREE.Euler(),_p=new V3(),_s=new V3();
   /* draw f somewhere else: moved, turned (x, then y, then z), sized */
   K.at=(x,y,z,f,rx=0,ry=0,rz=0,s=1)=>{const M0=M.clone();_e.set(rx,ry,rz,'ZYX');M.multiply(new THREE.Matrix4().compose(new V3(x,y,z),_q.setFromEuler(_e),Array.isArray(s)?new V3(...s):new V3(s,s,s)));f();M=M0;};
   /* the same turned round the handle n times */
   K.round=(n,f,a0=0)=>{for(let i=0;i<n;i++)K.at(0,0,0,()=>f(i),0,a0+i/n*Math.PI*2,0);};
+  /* drawn at p with its +y turned to point along d */K.along=(p,d,f,spin=0,s=1)=>{const M0=M.clone();M.multiply(new THREE.Matrix4().compose(new V3(...p),new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),new V3(...d).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),spin)),Array.isArray(s)?new V3(...s):new V3(s,s,s)));f();M=M0;};
   K.raw=(P,F,mat,o={})=>{const flip=M.determinant()<0,V=P.map(p=>new V3(p[0],p[1],p[2]).applyMatrix4(M)),key=new Map(),W=new Int32Array(V.length),wp=[];
     V.forEach((v,i)=>{const k=Math.round(v.x*2e4)+','+Math.round(v.y*2e4)+','+Math.round(v.z*2e4);let j=key.get(k);if(j===undefined){key.set(k,j=wp.length);wp.push(v);}W[i]=j;});
     const T=[],adj=wp.map(()=>[]),ab=new V3(),ac=new V3();
@@ -25,10 +26,11 @@ function tkKit(seed=7){
       if(j===undefined){j=pos.length/3;seen.set(k,j);const v=V[a];pos.push(v.x,v.y,v.z);nor.push(sm.x,sm.y,sm.z);let cc=C;if(o.vc){const q=o.vc(P[a],a);if(q!=null){const z=new THREE.Color(q).convertLinearToSRGB();cc=[z.r*255,z.g*255,z.b*255];}}
         const sh=o.sh?o.sh(P[a],a):1;col.push(cc[0],cc[1],cc[2],Math.max(0,Math.min(1,sh))*255);mt.push(mat.m,(mat.t||0)*255,(mat.e||0)*255,0);const u=o.uv?o.uv(P[a],a):[P[a][1],P[a][0]+P[a][2]];uvs.push(u[0],u[1]);wr.push(o.vw?o.vw(P[a],a):mat.w||0);}
       idx.push(j);}
-    if(o.ink!==0){const b=ip.length/3;wp.forEach((v,i)=>{ip.push(v.x,v.y,v.z);sm.set(0,0,0);for(const q of adj[i])sm.addScaledVector(q.n,q.A);sm.normalize();inn.push(sm.x,sm.y,sm.z);});for(const t of T)ii.push(b+W[t.v[0]],b+W[t.v[1]],b+W[t.v[2]]);}
+    /* the ink shell is one closed skin over all the pieces that touch: points in the same place share a corner */if(o.ink!==0){const J=wp.map((v,i)=>{const k=Math.round(v.x*2e4)+','+Math.round(v.y*2e4)+','+Math.round(v.z*2e4);let j=iw.get(k);if(j===undefined){iw.set(k,j=ip.length/3);ip.push(v.x,v.y,v.z);inn.push(0,0,0);}for(const q of adj[i]){inn[j*3]+=q.n.x*q.A;inn[j*3+1]+=q.n.y*q.A;inn[j*3+2]+=q.n.z*q.A;}return j;});for(const t of T)ii.push(J[W[t.v[0]]],J[W[t.v[1]]],J[W[t.v[2]]]);}
     return K;};
   /* skin over rings of points (all the same number), closed at the ends. cap: paint for the ends (their middle a little domed: dome) */
-  K.loft=(R,mat,o={})=>{const n=R[0].length,P=[],U=[],F=[];let L=0;R.forEach((r,i)=>{if(i){let d=0;for(let k=0;k<n;k++)d+=Math.hypot(r[k][0]-R[i-1][k][0],r[k][1]-R[i-1][k][1],r[k][2]-R[i-1][k][2]);L+=d/n;}let a=0;for(let k=0;k<=n;k++){const q=r[k%n];if(k){const z=r[k-1];a+=Math.hypot(q[0]-z[0],q[1]-z[1],q[2]-z[2]);}P.push(q);U.push([L+(o.u0||0),a]);}});
+  K.loft=(R,mat,o={})=>{/* whichever way round the rings were given, the outside is out */{const n=R[0].length;let s=0;for(let i=0;i<R.length-1;i++){const c=[0,1,2].map(d=>(R[i].reduce((a,p)=>a+p[d],0)+R[i+1].reduce((a,p)=>a+p[d],0))/(2*n));for(let k=0;k<n;k++){const a=R[i][k],b=R[i][(k+1)%n],e=R[i+1][k];const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=e[0]-a[0],vy=e[1]-a[1],vz=e[2]-a[2];s+=(uy*vz-uz*vy)*(a[0]-c[0])+(uz*vx-ux*vz)*(a[1]-c[1])+(ux*vy-uy*vx)*(a[2]-c[2]);}}if(s<0)R=R.map(r=>[...r].reverse());}
+   const n=R[0].length,P=[],U=[],F=[];let L=0;R.forEach((r,i)=>{if(i){let d=0;for(let k=0;k<n;k++)d+=Math.hypot(r[k][0]-R[i-1][k][0],r[k][1]-R[i-1][k][1],r[k][2]-R[i-1][k][2]);L+=d/n;}let a=0;for(let k=0;k<=n;k++){const q=r[k%n];if(k){const z=r[k-1];a+=Math.hypot(q[0]-z[0],q[1]-z[1],q[2]-z[2]);}P.push(q);U.push([L+(o.u0||0),a]);}});
     const m=n+1;for(let i=0;i<R.length-1;i++)for(let k=0;k<n;k++){const a=i*m+k;F.push([a,a+1,a+m+1,a+m]);}
     if(o.loop){const l=(R.length-1)*m;for(let k=0;k<n;k++)F.push([l+k,l+k+1,k+1,k]);}
     K.raw(P,F,mat,{...o,uv:o.uv||((p,i)=>U[i])});
@@ -60,13 +62,13 @@ function tkKit(seed=7){
   /* a blade: f(s,t,side) → [x, y, half thickness, z] for s,t in 0..1 (side 1 front, -1 back). The two faces are sewn together all the way round */
   K.sheet=(f,ns,nt,mat,o={})=>{const P=[],F=[],m=nt+1,g=(ns+1)*m,st=[];for(const sd of[1,-1])for(let i=0;i<=ns;i++)for(let j=0;j<=nt;j++){const s=o.ss?o.ss[i]:i/ns,t=o.ts?o.ts[j]:j/nt,q=f(s,t,sd);P.push([q[0],q[1],(q[3]||0)+sd*q[2]]);st.push([s,t]);}
     for(let i=0;i<ns;i++)for(let j=0;j<nt;j++){const a=i*m+j;F.push([a,a+m,a+m+1,a+1]);const b=g+a;F.push([b,b+1,b+m+1,b+m]);}
-    const E=[];for(let j=0;j<nt;j++)E.push([ns*m+j,ns*m+j+1]);for(let i=ns;i>0;i--)E.push([i*m+nt,(i-1)*m+nt]);for(let j=nt;j>0;j--)E.push([j,j-1]);for(let i=0;i<ns;i++)E.push([i*m,(i+1)*m]);for(const[a,b]of E)F.push([a,g+a,g+b,b]);
+    const E=[];for(let j=0;j<nt;j++)E.push([ns*m+j,ns*m+j+1]);for(let i=ns;i>0;i--)E.push([i*m+nt,(i-1)*m+nt]);for(let j=nt;j>0;j--)E.push([j,j-1]);for(let i=0;i<ns;i++)E.push([i*m,(i+1)*m]);for(const[a,b]of E)F.push([a,g+a,g+b,b]);/* the outside is out, whichever way f runs */{let A=0;for(let i=0;i<ns;i++)for(let j=0;j<nt;j++){const a=P[i*m+j],b=P[(i+1)*m+j],c=P[i*m+j+1];A+=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}if(A<0)for(const f of F)f.reverse();}
     const q={cr:24,uv:p=>[p[0],p[1]],...o};if(o.fw)q.vw=(p,i)=>o.fw(st[i][0],st[i][1]);if(o.fc)q.vc=(p,i)=>o.fc(st[i][0],st[i][1]);return K.raw(P,F,mat,q);};
   /* flakes struck off a stone: how deep the scars are at (x,y). list [[x,y,radius,depth]…]; where two meet there's a ridge */
-  K.flakes=L=>(x,y)=>{let d=0;for(const[a,b,r,h]of L){const q=1-((x-a)*(x-a)+(y-b)*(y-b))/(r*r);if(q>0&&h*q>d)d=h*q;}return d;};
+  K.flakes=L=>{const f=(x,y)=>{let d=0,e=0;for(const[a,b,r,h]of L){const q=1-((x-a)*(x-a)+(y-b)*(y-b))/(r*r);if(q>0){if(h*q>d){e=d;d=h*q;}else if(h*q>e)e=h*q;}}f.rid=d-e;return d;};return f;};
   /* a stone: a ball cut flat by many planes */
   K.rock=(rx,ry,rz,mat,o={})=>{const g=new THREE.IcosahedronGeometry(1,o.det||6),N=[];for(let i=0;i<(o.n||18);i++){const y=1-2*(i+.5)/(o.n||18),a=i*2.39996+K.rnd()*.7,r=Math.sqrt(1-y*y);N.push([Math.cos(a)*r,y,Math.sin(a)*r,(o.d||.84)+K.rnd()*.13]);}
-    return K.geo(g,mat,{cr:o.cr??16,map:p=>{for(let k=0;k<2;k++)for(const q of N){const d=p[0]*q[0]+p[1]*q[1]+p[2]*q[2]-q[3];if(d>0){p=[p[0]-q[0]*d,p[1]-q[1]*d,p[2]-q[2]*d];}}const b=1+.012*Math.sin(p[0]*9+p[1]*7)*Math.sin(p[2]*8-p[1]*5);p=[p[0]*rx*b,p[1]*ry*b,p[2]*rz*b];return o.map?o.map(p):p;},uv:p=>[p[1],p[0]+p[2]],...o,...(o.map?{map:undefined}:{})});};
+    const mp=p=>{for(let k=0;k<2;k++)for(const q of N){const d=p[0]*q[0]+p[1]*q[1]+p[2]*q[2]-q[3];if(d>0){p=[p[0]-q[0]*d,p[1]-q[1]*d,p[2]-q[2]*d];}}const b=1+.012*Math.sin(p[0]*9+p[1]*7)*Math.sin(p[2]*8-p[1]*5);p=[p[0]*rx*b,p[1]*ry*b,p[2]*rz*b];return o.map?o.map(p):p;};return K.geo(g,mat,{cr:16,uv:p=>[p[1],p[0]+p[2]],...o,map:mp});};
   /* a crystal: six sides, a crooked point */
   K.gem=(r,h,mat,o={})=>{const n=o.n||6,t=o.tip??.36,R=[[],[],[]],w=[...Array(n)].map(()=>K.rnd(.82,1.12));const lx=K.rnd(-.3,.3)*r,lz=K.rnd(-.3,.3)*r;for(let k=0;k<n;k++){const a=-k/n*6.2832,x=Math.cos(a)*w[k],z=Math.sin(a)*w[k];R[0].push([x*r*(o.b??.8),0,z*r*(o.b??.8)]);R[1].push([x*r,h*(1-t)*K.rnd(.9,1.06),z*r]);R[2].push([lx+x*r*.04,h,lz+z*r*.04]);}return K.loft(R,mat,{cr:5,dome:0,capCr:5,...o});};
   /* cord wound round the handle (K.haft first), from y0 up to y1; the ends tuck in under the turns */
@@ -77,7 +79,7 @@ function tkKit(seed=7){
     return K.loft(R,mat,{cr:30,dome:0,ink:0,...o});};
   /* rivet, screw */K.rivet=(r,mat,o={})=>K.ball(r,mat,{half:1,sy:.6,seg:10,lat:3,ink:0,...o});
   K.screw=(r,mat)=>{K.lathe([[r,0],[r,r*.3],[r*.8,r*.5]],12,mat,{ink:0,dome:.05});K.at(0,r*.52,0,()=>K.box(r*1.4,r*.12,r*.24,tkP('paint','#14100c'),{ink:0,ch:0}),0,.6);};
-  K.done=()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('aTc',new THREE.BufferAttribute(new Uint8Array(col),4,true));g.setAttribute('aTm',new THREE.BufferAttribute(new Uint8Array(mt),4,false));g.setAttribute('aTu',new THREE.Float32BufferAttribute(uvs,2));g.setAttribute('aTw',new THREE.Float32BufferAttribute(wr,1));g.setIndex(pos.length/3>65535?new THREE.Uint32BufferAttribute(idx,1):new THREE.Uint16BufferAttribute(idx,1));g.computeBoundingSphere();g.computeBoundingBox();
+  K.done=()=>{for(let i=0;i<inn.length;i+=3){const l=Math.hypot(inn[i],inn[i+1],inn[i+2])||1;inn[i]/=l;inn[i+1]/=l;inn[i+2]/=l;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('aTc',new THREE.BufferAttribute(new Uint8Array(col),4,true));g.setAttribute('aTm',new THREE.BufferAttribute(new Uint8Array(mt),4,false));g.setAttribute('aTu',new THREE.Float32BufferAttribute(uvs,2));g.setAttribute('aTw',new THREE.Float32BufferAttribute(wr,1));g.setIndex(pos.length/3>65535?new THREE.Uint32BufferAttribute(idx,1):new THREE.Uint16BufferAttribute(idx,1));g.computeBoundingSphere();g.computeBoundingBox();
     const k=new THREE.BufferGeometry();k.setAttribute('position',new THREE.Float32BufferAttribute(ip,3));k.setAttribute('normal',new THREE.Float32BufferAttribute(inn,3));k.setIndex(ip.length/3>65535?new THREE.Uint32BufferAttribute(ii,1):new THREE.Uint16BufferAttribute(ii,1));k.computeBoundingSphere();return{g,k};};
   return K;}
 /* ---- the material: every pattern worked out from the place on the piece, so it stays put while the tool swings ---- */
@@ -89,7 +91,7 @@ float tHt(int m,vec2 u,vec3 w,float t){
  if(m==1)return .00050*tn(vec3(u.x*7.,u.y*230.,t*9.));
  if(m==2)return .0062*smoothstep(.22,.62,tf(vec3(u.x*13.,u.y*62.+2.*tn(vec3(u.x*9.,u.y*30.,1.)),t*9.)));
  if(m==3)return .0011*tn(w*230.)+.0012*tn(w*60.);
- if(m==4)return .0016*tf(w*46.)+.0005*sin(length(w.xy-vec2(.16,.30))*620.+6.*tn(w*30.));
+ if(m==4)return .0004*tf(w*70.);
  if(m==6)return .0010*tf(w*70.);
  if(m==9)return .0026*abs(sin(3.14159*(u.y/.0065*.5+u.x/.0085)));
  if(m==10)return .0006*(sin(u.x*1500.)*sin(u.y*1500.));
@@ -105,8 +107,8 @@ vec3 tkCol(vec3 N,vec3 V){int m=int(vTm.x+.5);vec2 u=vTu;vec3 w=vTp,c=pow(vTc.rg
  else if(m==1){float g=tn(vec3(u.x*5.,u.y*95.,t*31.)),r=tn(vec3(u.x*2.2,u.y*24.,t*11.)),p=smoothstep(.70,.86,tn(vec3(u.x*26.,u.y*520.,t*7.)));c*=.62+.42*g+.36*r;c*=1.-.40*p*fine;c=mix(c,c*vec3(1.12,.92,.70),.6*r);float gr=k*(.6+.4*tn(w*60.));c*=mix(1.,.66,gr);tRo=mix(.66,.36,k);}
  else if(m==2){float a=tf(vec3(u.x*13.,u.y*62.+2.*tn(vec3(u.x*9.,u.y*30.,1.)),t*9.)),z=smoothstep(.24,.60,a);c*=mix(.36,1.18,z)*(.80+.40*n);c=mix(c,vec3(.20,.24,.10),smoothstep(.62,.80,tn(w*21.+4.))*.35);tRo=.92;}
  else if(m==3){float a=tn(w*230.);c*=.72+.30*n+.22*a*fine;c=mix(c,c*1.55,k*.5*n);tRo=.55-.15*k;}
- else if(m==4){float a=tf(w*17.+t*5.);c*=.66+.62*a;c*=1.+.22*(tn(w*210.)-.5)*fine;c=mix(c,vec3(.72,.70,.66),smoothstep(.735,.80,tn(w*95.))*.55*fine);c=mix(c,c*1.75+.05,k*.8);c+=.05*fr;tRo=.44;tEn=.22;}
- else if(m==5){float b=tn(vec3(w.x*46.,w.y*46.+w.x*500.,w.z*160.+t*9.));c*=.90+.20*b*fine;float s=smoothstep(.62,.80,tf(w*23.+t*7.))*(1.-k);c=mix(c,c*vec3(.60,.52,.46),s*.75);c*=mix(1.,1.30,k);float l=smoothstep(.985,1.,sin(w.x*310.+w.y*170.+8.*tn(w*12.)));c*=1.+.35*l*fine*(1.-.5*k);tRo=mix(.40,.22,k);tEn=1.;}
+ else if(m==4){float a=tf(w*17.+t*5.);c*=.66+.62*a;c*=1.+.22*(tn(w*210.)-.5)*fine;c*=1.+.5*smoothstep(.74,.80,tn(w*420.+t*9.))*fine;c*=mix(1.,.72,smoothstep(.55,.72,tf(w*9.+3.)));c=mix(c,c*2.2+.07,k*.85);c+=.05*fr;tRo=.44;tEn=.22;}
+ else if(m==5){float b=tn(vec3(w.x*46.,w.y*46.+w.x*500.,w.z*160.+t*9.));c*=.90+.20*b*fine;float s=smoothstep(.62,.80,tf(w*23.+t*7.))*(1.-k);c=mix(c,c*vec3(.60,.52,.46),s*.75);c*=mix(1.,1.30,k);float l=smoothstep(.985,1.,sin(w.x*310.+w.y*170.+40.*tn(w*12.)))*step(.52,tn(w*37.));c*=1.+.22*l*fine*(1.-.5*k);tRo=mix(.40,.22,k);tEn=1.;}
  else if(m==6){float a=tf(w*24.+t*5.);float p=smoothstep(.44,.66,a+.16*(1.-vTc.a)-.34*k);c*=.86+.3*n;c=mix(c*mix(1.,1.3,k),vec3(.10,.36,.29)*(.65+.7*n),p*.85);tRo=mix(.30,.85,p);tEn=1.-p;}
  else if(m==7){vec3 q=w*30.+V*1.6;float a=tn(q),b=tn(w*17.-V*1.1+5.);float v=smoothstep(.10,.0,abs(a-.5))+.6*smoothstep(.07,.0,abs(b-.5));vec3 d=c;c=mix(c,c.gbr*.6+c*.7,.35*b);c*=.55+.5*a;tEm=d*(.16+.55*fr*fr+.34*v+.20*k)*(.88+.12*sin(uGT*1.7+t*6.3));tRo=.08;tEn=.55;}
  else if(m==8){float f=1.-fr;float pl=1.-e*(.35+.35*sin(uGT*5.+w.y*30.));tEm=mix(c*1.15,vec3(1.)*.95+c*.25,smoothstep(.55,.98,f)*mix(.8,.25,k))*pl*1.25;c*=.15;tRo=.4;}
@@ -140,7 +142,7 @@ function tkMat(){if(TGL.mat)return TGL.mat;const m=TGL.mat=new THREE.MeshStandar
       .replace('#include <normal_fragment_maps>',`{int bi=int(vTm.x+.5);vec3 wx=dFdx(vTp),wy=dFdy(vTp);float px=length(wx)+length(wy);float fd=1.-smoothstep(.0030,.0120,px);if(fd>.01&&(bi==1||bi==2||bi==3||bi==4||bi==6||bi==9||bi==10||bi==14||bi==17||bi==18||bi==23||bi==24)){vec2 ux=dFdx(vTu),uy=dFdy(vTu);float tt=vTm.y/255.,h0=tHt(bi,vTu,vTp,tt),hx=tHt(bi,vTu+ux,vTp+wx,tt)-h0,hy=tHt(bi,vTu+uy,vTp+wy,tt)-h0;vec3 p1=-dFdx(vViewPosition),p2=-dFdy(vViewPosition);float sc=(length(p1)+length(p2))/max(px,1e-9);vec3 r1=cross(p2,normal),r2=cross(normal,p1);float dt=dot(p1,r1),ad=abs(dt);if(ad>1e-14)normal=normalize(ad*normal-(r1*hx+r2*hy)*sign(dt)*fd*sc);}
         diffuseColor.rgb*=tkCol(normal,normalize(vViewPosition));roughnessFactor=tRo;}`)
       .replace('#include <emissivemap_fragment>','').replace('#include <lights_physical_fragment>','totalEmissiveRadiance+=tEm;\n#include <lights_physical_fragment>');};
-  m.customProgramCacheKey=()=>'tk1';return m;}
+  {let h=0;for(let i=0;i<TK_FS.length;i++)h=(h*31+TK_FS.charCodeAt(i))|0;m.customProgramCacheKey=()=>'tk'+h;}return m;}
 function tkInk(){if(!TGL.ink){TGL.ink=TOOL_INK.clone();TGL.ink.uniforms.uW.value=.0048;}return TGL.ink;}
 /* ---- the list of looks ---- TGL.T[tool] = [{id,name,from (world it opens with, or nothing),build(K),haft (colour of the handle between the fingers)}] ---- */
 function tkDef(tool,id,name,from,haft,build){const L=TGL.T[tool]||(TGL.T[tool]=[]),i=L.findIndex(x=>x.id===id),d={id,name,from,haft,build,tool};if(i>=0)L[i]=d;else L.push(d);TGL.geo.delete(tool+':'+id);}
