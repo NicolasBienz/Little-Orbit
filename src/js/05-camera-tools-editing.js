@@ -47,7 +47,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     const gh=groundH(fp.p),surf=(MW.on&&MW.inT)||waterDist(fp.p)>.8||lvDry(fp.p)?-1e4:-.35/* the ground also goes below the water's level in dry places: the mining planet, lowered parts of a lot */,EYE=1.6,floatY=surf+.22-EYE,tt=performance.now()/1000;
     if(fp.y==null)fp.y=surf-gh>1.3?floatY:gh;
     const deep=!fp.board&&surf-gh>1.3&&fp.y<surf-1.0;
-    if(deep!==fp.swim){sfx(deep?'splash':'splashOut');fp.swim=deep;document.body.classList.toggle('swim',deep);if(deep&&!fp.saidSwim){fp.saidSwim=1;toast('Swimming · look where you want to go · Ctrl dives, Space swims up · Space at the surface jumps out');}}
+    if(deep!==fp.swim){if(!deep)sfx('splashOut');/* going in: 12z6 */fp.swim=deep;document.body.classList.toggle('swim',deep);if(deep&&!fp.saidSwim){fp.saidSwim=1;toast('Swimming · look where you want to go · Ctrl dives, Space swims up · Space at the surface jumps out');}}
     if(fp.board)boardHover(dt,gh,surf);   /* on the hoverboard (12u): no gravity, no swimming, just floating */
     else if(deep){fp.roll=null;/* you swim where you look: forward while looking down takes you down. Ctrl dives, Space swims up.
          Underwater you hang where you stop (no more bobbing back up); at the surface you float */

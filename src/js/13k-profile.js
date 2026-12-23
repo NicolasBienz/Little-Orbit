@@ -19,7 +19,7 @@ function profCard(){return profile.card||(profile.card={bg:'home',tool:null,pin:
 function profOwns(k){return (profile.res[k]||0)>0;}
 /* the tool you've chosen to hold, while you still own it */
 function profTool(){const k=profCard().tool;return k&&PROF_TOOLS.includes(k)&&profOwns(k)?k:null;}
-function profLook(){const C=TOON.cfg,o={};for(const k of['pupil','hair','dj','top','hat','cloth','model','lskin','hatCol','hatDes','mouth'])if(C[k]!=null)o[k]=C[k];return o;}
+function profLook(){const C=TOON.cfg,o={};for(const k of['pupil','hair','dj','top','hat','cloth','model','lskin','hatCol','hatDes','mouth','leye'])if(C[k]!=null)o[k]=C[k];return o;}
 /* what your friends see (no name: theirs come from their accounts) */
 function profPublic(){const c=profCard(),ach={};for(const a of ACH)if(achGot(a.id))ach[a.id]=+profile.ach[a.id]||1;
   return{v:1,lv:xpLevel(profile.xp||0).L,rkl:profile.level||0,styles:psStyles(),look:profLook(),rk:rkLook(),kind:rkFixedKind(),bg:profBgId(c.bg),tool:profTool(),pin:c.pin&&achGot(c.pin)?c.pin:null,ach};}
@@ -31,7 +31,7 @@ setInterval(()=>{try{profPush();}catch(e){}},20000);
 /* someone else's page, as stored: only what the game knows how to draw gets through */
 function profClean(d,id){if(!d||typeof d!=='object')return null;const hex=v=>typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v)?v:null,word=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,24}$/.test(v)?v:null,
     num=(v,a,b,df)=>typeof v==='number'&&isFinite(v)?Math.max(a,Math.min(b,v)):df;
-  const L=d.look&&typeof d.look==='object'?d.look:{},look={model:'little'};for(const k of['pupil','dj','top','hat','hatDes','mouth'])if(word(L[k]))look[k]=L[k];for(const k of['hair','cloth','lskin','hatCol'])if(hex(L[k]))look[k]=L[k];
+  const L=d.look&&typeof d.look==='object'?d.look:{},look={model:'little'};for(const k of['pupil','dj','top','hat','hatDes','mouth','leye'])if(word(L[k]))look[k]=L[k];for(const k of['hair','cloth','lskin','hatCol'])if(hex(L[k]))look[k]=L[k];
   const K=d.rk&&typeof d.rk==='object'?d.rk:{},kinds=['patched','intact','big'],rk={model:kinds.includes(K.model)?K.model:null,body:hex(K.body),paint:hex(K.paint),fin:['matte','metal','gloss'].includes(K.fin)?K.fin:'matte',
     wings:word(K.wings)||'classic',win:word(K.win)||'classic',ant:word(K.ant)||'classic',st:(Array.isArray(K.st)?K.st:[]).slice(0,RK_STK_MAX).filter(q=>q&&RK_STK.includes(q.k)).map(q=>({k:q.k,a:num(q.a,-7,7,0),y:num(q.y,0,4,1),s:num(q.s,.08,.6,.16)}))};
   const ach={};if(d.ach&&typeof d.ach==='object')for(const a of ACH)if(d.ach[a.id])ach[a.id]=num(d.ach[a.id],0,1e13,1);

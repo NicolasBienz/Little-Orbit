@@ -131,7 +131,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   pieces and legs, `littleLeg` blends both legs' motion, single-jump pose, `littleSwim`: breaststroke under water, treading
   at the surface, head-up front crawl, `uRun` run cycle: heel kick, knee drive, flight phase, pumping arms; `st.run` 0..1 from
   speed over 3.6 m/s, also used by Classic/Guy in `toonAnim`); his wave is an occasional idle gesture (`T.gt`, `uArmDn`)
-- Little is never too dark (the user's rule): `HERO` (12s, set in 13e for the exposure) is the least light he gets, `HERO_GLSL` in his shader and `heroWear` on his clothes. On dark skin his eyes are white with pie-cut pupils (`eD` in LITTLE_SKIN)
+- Little is never too dark (the user's rule): `HERO` (12s, set in 13e for the exposure) is the least light he gets, `HERO_GLSL` in his shader and `heroWear` on his clothes. His eyes are black on every skin; white ones with pie-cut pupils are a choice in Customize (`TOON.cfg.leye`, `uEye`)
 - 12s2 held items in third person (`littleHeld`, end of `littleAnim`): `st.held` (inventory key; your own avatar uses `heldItem`) and
   `st.swing` {kind,t,face} (yours: AXE.chop/PICK.mine started in third person); other players' avatars will pass theirs. `littleHandR` puts
   his right glove where the shader does (same arm maths); models from `lhMake` (grip at the origin, +y handle, +x edge), children of `T.mov`;

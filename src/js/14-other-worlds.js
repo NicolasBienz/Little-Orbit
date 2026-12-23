@@ -110,7 +110,8 @@ function miniGround(g,st,Rf,built,geo){
     const realU=planetMat.uniforms,fsE=[...fillShapes];fillShapes.clear();planetMat.uniforms=U2;LOT_PICK=[...built].map(id=>LF.get(id));try{uploadWater();uploadLots();}finally{LOT_PICK=null;planetMat.uniforms=realU;for(const[k,v]of fsE)fillShapes.set(k,v);}
     U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;U2.uDesert.value=st.theme==='desert'?1:0;const pm=(st.bolV?bolGround():st.magV?magGround():planetMat).clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;
     g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;}
-function buildMini(st,cull=true,face=MINI_UP){const g=new THREE.Group(),sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};const Rf=(st.size||20)/2,anims=[];
+/* lazy: only the ground now, what stands on it later, a few things a frame (orbTick) */
+function buildMini(st,cull=true,face=MINI_UP,lazy=false){const g=new THREE.Group(),sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};const Rf=(st.size||20)/2,anims=[];
   try{R=Rf;state=st;cutaway=false;showAll=true;LF.clear();for(const[id,rec]of Object.entries(st.lots||{}))LF.set(id,prepLot(rec));
     const built=new Set();for(const G of[st.floors,st.walls])for(const r of Object.values(G||{}))if(r.lot&&LF.has(r.lot)&&built.size<24)built.add(r.lot);
     miniGround(g,st,Rf,built,planetGeo(Rf));
@@ -118,13 +119,15 @@ function buildMini(st,cull=true,face=MINI_UP){const g=new THREE.Group(),sv={R,st
     if(st.sky)try{g.add(skyGroup(st.sky,Rf,false,true,st.items));}catch(e){console.warn('sky',e);}/* the city planet's skyline, plain from afar (all round: it's cheap, and the planet turns) */
     if(st.maze)try{g.add(mzMini(st,Rf));}catch(e){console.warn('maze walls',e);}   /* the maze's walls, all round */
     if(farOf(st))g.add(farMini(st));/* Lumbra's and Bolon's towers and houses (13ok) */
-    g.userData.lf=[...LF];const out={g:new THREE.Group(),anims};for(const _ of miniContent(st,face,cull,out));g.add(out.g);g.userData.cont=out.g;g.userData.face=face.clone();
+    g.userData.lf=[...LF];const out={g:new THREE.Group(),anims};if(lazy)g.userData.lazy=1;else for(const _ of miniContent(st,face,cull,out));g.add(out.g);g.userData.cont=out.g;g.userData.face=face.clone();
   }finally{R=sv.R;state=sv.state;cutaway=sv.cut;showAll=sv.show;LF.clear();for(const[k,v]of sv.LFe)LF.set(k,v);}
   g.userData.R=Rf;g.userData.anims=anims;g.userData.culled=cull;return g;}
-function refreshMini(){miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);if(m.imp)scene.remove(m.imp);}minis.clear();const cur=here();
+function refreshMini(){for(const _ of refreshMiniJob(false));}
+/* the same one world at a time (landing, 13p) */
+function* refreshMiniJob(lazy=true){miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);if(m.imp)scene.remove(m.imp);}minis.clear();const cur=here();
   for(const id of['home',...Object.keys(WORLDS)]){if(id===cur||(id==='home'&&profile.homeBoom))continue;try{const st=loadWorld(id);if(!st)continue;const pos=posOf(id),q=orbSpin(id),face=pos.clone().negate().normalize().applyQuaternion(q.clone().invert());
-    const g=buildMini(st,true,face);g.position.copy(pos);g.quaternion.copy(q);scene.add(g);const m={id,g,st,npc:null,snapT:1e9};
-    if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}}
+    const g=buildMini(st,true,face,lazy);g.position.copy(pos);g.quaternion.copy(q);scene.add(g);const m={id,g,st,npc:null,snapT:1e9};
+    if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}if(lazy)yield;}
   try{uploadWater();uploadLots();}catch(e){}}
 /* ---- Pip: walks his rounds on a loop set by the real clock, so the telescope and a visit always agree ---- */
 const NPC_PATH=[[-4.4,2.6,'drawing water at the well',5],[-2,3.7,'checking on the wheat',6],[2.6,3.7,'looking over the corn',5],[3.6,2,'warming up by the campfire',8],[5.2,.6,'feeding the chickens',7],[5.4,-2.3,'collecting eggs from the coop',5],
@@ -340,14 +343,15 @@ function arrive(){const F=flight;domeEnd(F);flight=null;flightHold(false);tripAd
   const d=F.landD.clone().normalize();
   /* the parking lot as it is now, whatever the far copy you flew to showed */if(F.dest!=='sparta'&&F.dest!=='maze')try{const st=F.dest==='home'?slotState(homeSlot)||F.dst:WORLDS[F.dest].load(),b=rkparkBay(st);if(b){F.bay=b;F.landF=b.f;d.copy(b.d);}}catch(e){}
   if(F.dest==='home'){const home=slotState(homeSlot)||F.dst,w=Object.entries(home.items).find(([,x])=>x.type==='wreck');
-    if(w){Object.assign(w[1],{p:d.toArray(),land:1});if(F.landF)w[1].f=F.landF.toArray();delete w[1].float;delete w[1].away;}else home.items.wreck={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1};enterWorld(home,homeSlot);save();}
-  else{const st=F.dest==='sparta'?spartaNew():WORLDS[F.dest].load();if(st.maze)st.used=1;   /* War Zone is Sparta; The Maze is the one you saw in the sky, and the next trip gets a new one */if(st.sparta||st.maze){d.copy(new V3(...st.landing)).normalize();}   /* these are made anew on arrival: land on the new one's landing spot */st.visit=F.dest;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];st.items.myrocket={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1};enterWorld(st,active);
+    if(w){Object.assign(w[1],{p:d.toArray(),land:1});if(F.landF)w[1].f=F.landF.toArray();delete w[1].float;delete w[1].away;}else home.items.wreck={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1};landWorld(home,homeSlot);save();}
+  else{const st=F.dest==='sparta'?spartaNew():WORLDS[F.dest].load();if(st.maze)st.used=1;   /* War Zone is Sparta; The Maze is the one you saw in the sky, and the next trip gets a new one */if(st.sparta||st.maze){d.copy(new V3(...st.landing)).normalize();}   /* these are made anew on arrival: land on the new one's landing spot */st.visit=F.dest;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];st.items.myrocket={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1};landWorld(st,active);
     if(F.dest==='store'&&!F.bay&&st.bays&&!profile.parkSeen){profile.parkSeen=1;saveProfile();setTimeout(()=>toast('Your rocket is parked in bay P1 of the Rocket Car Park'),1500);}}
   if(F.dest==='sparta'&&state.sparta)setTimeout(()=>toast('📡 The distress call came from Sparta · soldiers everywhere, a champion on the far side. The plaza you landed on is safe',true),1600);
   if(F.bay)setTimeout(()=>toast(`🅿️ Landed in bay P${F.bay.i+1} of the rocket parking lot`),1500);
-  refreshMini();const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();
+  const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();
   if(fp){fp.p.copy(sp);fp.up=sp.clone();/* upright here from the first moment (it still had the last world's up) */fp.y=null;fp.vy=0;fp.lp=null;fp.f.copy(d.clone().sub(sp)).addScaledVector(sp,-d.clone().sub(sp).dot(sp)).normalize();}else enterFP(sp,d);
-  setTimeout(()=>{$('fade').style.opacity=0;},120);
+  landInside();
+  setTimeout(()=>{$('fade').style.opacity=0;},60);
   if(F.rescued)setTimeout(()=>toast('🎉 You brought the alien home! He\'s moved in on New Home, ready to help you build again',true),900);
   profile.loc=F.dest==='home'?null:F.dest;saveProfile();try{achVisit(F.dest);}catch(e){}
   let msg=F.dest==='store'?(storeMine()?'Back at the Intergalactic Corner Store · press B to work on your store':'Welcome to the Intergalactic Corner Store! Empty lots are for sale · walk up to a FOR SALE sign and press E'):F.dest==='nhome'?`Welcome to ${worldName('nhome')} · your new home!`:F.dest==='home'?'Back on Provisional Home':F.dest==='pip'?`Touchdown on ${FRIEND.planet}! Press F to see what ${FRIEND.name} is up to`:F.dest==='noir'?'Touchdown in Inkwell.':`Touchdown · ${worldName(F.dest)}`;

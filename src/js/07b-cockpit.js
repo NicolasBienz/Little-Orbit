@@ -214,8 +214,8 @@ function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d')
   /* what the ship has: two bars */
   rr(28,676,430,142,26,PNL,LN,4);const bar=(Y,n,k,c,s)=>{tx(n,52,Y,F(600,24),'#bfe6ee');rr(190,Y-13,180,26,13,'rgba(255,255,255,.09)',null);if(k>0)rr(190,Y-13,Math.max(26,180*k),26,13,c,null);rr(190,Y-13,180,26,13,null,INK,3);tx(s,436,Y,F(700,24),'#ffffff','right');};
   bar(720,'Bird',1,'#ffc83a','happy');bar(772,'Rocket',profile.level/MAXLEVEL,'#40e0a0',`${profile.level}/${MAXLEVEL}`);
-  /* recent worlds */
-  rr(478,136,W-506,682,26,PNL,LN,4);tx('RECENT WORLDS',506,178,F(700,40),'#ffffff');tx('Most visited in your last 20 trips',W-54,181,F(500,24),'#7fd6e0','right');
+  /* recent worlds (or, just landed, the air check: 13p) */
+  rr(478,136,W-506,682,26,PNL,LN,4);if(LND.on){landScreen(x,478,136,W-506,682);CK.tex.needsUpdate=true;return;}tx('RECENT WORLDS',506,178,F(700,40),'#ffffff');tx('Most visited in your last 20 trips',W-54,181,F(500,24),'#7fd6e0','right');
   const L=recentWorlds(4),top=Math.max(1,...L.map(e=>e.n));L.forEach((e,i)=>{const id=e.id,r=worldRow(id),X=500,Y=216+i*148,w=W-550,h=134,on=hv==='w:'+id&&r.ok,me=id===here(),dst=RI.dest===id;
     rr(X,Y,w,h,24,on?'rgba(64,224,160,.24)':dst?'rgba(255,210,74,.16)':r.ok?'rgba(255,255,255,.07)':'rgba(255,255,255,.035)',on?'#40e0a0':dst?'#ffd24a':r.ok?'rgba(64,224,160,.6)':'rgba(255,255,255,.14)',on||dst?7:4);
     const cx=X+72,cy=Y+h/2,th=typeof wmThumb==='function'?wmThumb(id):null;if(th)x.drawImage(th,cx-66,cy-66,132,132);else{const c=WORLD_DOT[id]||['#ccc','#666'],g=x.createRadialGradient(cx-14,cy-16,4,cx,cy,50);g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);x.fillStyle=g;x.beginPath();x.arc(cx,cy,48,0,7);x.fill();x.strokeStyle=INK;x.lineWidth=4;x.stroke();}
@@ -242,7 +242,7 @@ function screenClick(cx,cy,btn=0){if(riBusy())return;const b=RI.deck?null:screen
   if(k==='repair'){try{document.exitPointerLock();}catch(e){}$('rocket').hidden=false;renderRocket();}}
 /* ---- the launch: from the pilot's chair. Picked while you're on your feet, the place is set and the chair glows: sit down and
    you're off. The engine bird runs us off; flying costs nothing (the user's rule) ---- */
-function launchTo(dest){if(!worldRow(dest).ok)return false;
+function launchTo(dest){if(!worldRow(dest).ok)return false;if(landHeld())return false;
   if(rkInside&&!rkInside.out&&RI.on&&RI.seat!=='pilot'){RI.dest=dest;renderCock();try{tone(880,880,.07,'triangle',.05);tone(1320,1320,.12,'triangle',.05,.08);}catch(e){}toast(`${worldName(dest)} it is · sit in the pilot's chair to launch`,true);return true;}
   RI.dest=null;
   saveProfile();engLabel();renderInv();rkDest=dest;prepareDest(dest);playEngine(()=>startFlight(dest));renderCock();return true;}

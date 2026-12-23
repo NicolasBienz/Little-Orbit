@@ -292,7 +292,7 @@ function updatePinHud(){const box=$('pinHud');if(!fp||!state){if(box.childElemen
 /* the map: the planet seen from straight above you, your heading pointing up, like holding a map in Minecraft */
 const mapCam=new THREE.OrthographicCamera(-10,10,10,-10,.1,500);let mapBig=false;
 var MAPRT={rt:null,n:0};
-function renderMap(){if(!fp||CIN.on)return;const el=$('minimap'),r=el.getBoundingClientRect(),bw=4,w=r.width-2*bw,h=r.height-2*bw;if(w<10)return;
+function renderMap(){if(!fp||CIN.on||LND.on)return;const el=$('minimap'),r=el.getBoundingClientRect(),bw=4,w=r.width-2*bw,h=r.height-2*bw;if(w<10)return;
   const sz=mapBig?Math.min(R*1.08,80):Math.min(R*1.08,18);mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
   mapCam.position.copy(fp.p).multiplyScalar(R+(ATL.on&&ATL.under?Math.min(-2,(fp.y||0)+26):40));mapCam.up.copy(fp.f);mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
   /* the map is drawn into its own small picture every 4th frame (it was a second full render of the world every frame) and pasted

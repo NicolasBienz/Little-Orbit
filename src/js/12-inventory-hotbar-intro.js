@@ -233,7 +233,7 @@ function playFromTitle(){$('title').hidden=true;document.body.classList.remove('
   if(W&&W.ok){I.menu=false;document.body.classList.add('rkTrans');I.land={t:0,W,p0:I.g.position.clone(),q0:I.g.quaternion.clone()};I.rk.position.y=W.ly;I.flame.visible=true;W.o.visible=false;return;}
   scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');enterFP();}
 /* Esc menu → Main menu: you dash into the rocket, it takes off and becomes the menu's rocket */
-function goMainMenu(){closeMenu();const W=wreckInfo();if(fp&&fp.inRocket)exitRocket();
+function goMainMenu(){landFinish();closeMenu();const W=wreckInfo();if(fp&&fp.inRocket)exitRocket();
   if(!W||!W.ok){if(fp)exitFP();startTitle();return;}
   if(fp&&TOON.tpl&&!fp.dive){const mdl=W.o.getObjectByName('Hull')?.parent;if(mdl){mdl.updateMatrixWorld(true);const win=mdl.localToWorld(GLASS_C.clone()),N=mdl.localToWorld(GLASS_C.clone().add(new V3(0,0,1))).sub(win).normalize();
       const spot=win.clone().addScaledVector(N,2.4).normalize();fp.p.copy(spot);fp.y=null;fp.vy=0;const to=W.P.clone().sub(spot);to.addScaledVector(spot,-to.dot(spot));fp.f.copy(to.normalize());
