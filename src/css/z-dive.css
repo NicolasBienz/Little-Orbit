@@ -1,0 +1,22 @@
+/* ---- oxygen (12q9b): the bar over the stamina bar, the dark edges when it runs out ---- */
+#oxB{position:fixed;left:50%;bottom:calc(28px + var(--sl,54px) + 40px);transform:translate(-50%,6px);z-index:8;display:flex;align-items:center;opacity:0;pointer-events:none;font-family:Fredoka,system-ui,sans-serif;transition:opacity .25s,transform .25s}
+#oxB.on{opacity:1;transform:translate(-50%,0)}
+#oxB>svg{width:42px;height:42px;position:relative;z-index:1;margin:-3px -14px 0 0;filter:drop-shadow(0 2px 0 #14112b)}
+#oxB .b{--c:100%;position:relative;width:184px;height:21px;border-radius:12px;border:2.5px solid #14112b;background:rgba(20,17,43,.78);box-shadow:0 2px 0 #14112b;overflow:hidden;transition:width .4s cubic-bezier(.3,1.4,.5,1)}
+#oxB .b i{position:absolute;inset:0 auto 0 0;width:100%;transition:width .12s linear}
+#oxB .b i.l{background:#46c8f0}#oxB .b i.t{left:var(--c);background:#ffc53a}
+#oxB .b i:after{content:'';position:absolute;left:0;right:4px;top:2.5px;height:3.5px;border-radius:3px;background:rgba(255,255,255,.5)}
+#oxB .b u{display:none;position:absolute;left:calc(var(--c) - 1.5px);top:0;bottom:0;width:3px;background:#14112b}
+#oxB .b span{position:absolute;inset:0;padding-left:20px;font-size:15px;font-weight:600;line-height:17px;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 2px #14112b,0 1.5px 0 #14112b,1.5px 0 0 #14112b,-1.5px 0 0 #14112b,0 -1.5px 0 #14112b}
+#oxB .b .tk{display:none;position:absolute;right:7px;top:-.5px;width:12px;height:18px}
+#oxB.two .b u,#oxB.two .b .tk{display:block}
+#oxB.fill>svg{animation:oxFill .5s ease-in-out infinite}@keyframes oxFill{50%{transform:scale(1.13)}}
+#oxB.pop>svg{animation:oxPop .5s cubic-bezier(.3,1.7,.5,1)}@keyframes oxPop{35%{transform:scale(1.35) rotate(-8deg)}}
+#oxB.low .b i.l{background:#ff7a3c}#oxB.low>svg{animation:oxLow .6s ease-in-out infinite}#oxB.low .b{animation:oxLowB .6s ease-in-out infinite}#oxB.low .b span{font-size:17px}
+@keyframes oxLow{40%{transform:scale(1.28) rotate(-7deg)}}@keyframes oxLowB{40%{border-color:#ff4b5c;transform:scale(1.03)}}
+#oxB.out .b{border-color:#ff4b5c;animation:oxOut .22s linear infinite}#oxB.out>svg{filter:grayscale(1) drop-shadow(0 2px 0 #14112b);animation:oxOut .22s linear infinite}@keyframes oxOut{25%{transform:translate(-2px,1px)}75%{transform:translate(2px,-1px)}}
+body:not(.fp) #oxB,body.inrocket #oxB,body.invopen #oxB,body.flying #oxB,body.scoping #oxB,body.title #oxB,body.intro #oxB,body.diving #oxB,body.wetout #oxB,body.alscene #oxB{opacity:0}
+#oxV{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 48%,transparent 26%,rgba(6,16,58,.62) 68%,rgba(3,6,30,.96) 108%)}
+body:not(.fp) #oxV,body.invopen #oxV{opacity:0!important}
+@media (max-width:760px),(max-height:460px){#oxB{transform:translate(-50%,6px) scale(.86)}#oxB.on{transform:translate(-50%,0) scale(.86)}}
+@media (prefers-reduced-motion:reduce){#oxB *,#oxB{animation:none!important}}
