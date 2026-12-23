@@ -182,7 +182,7 @@ function unmountScreen(){if(CK.g){CK.g.removeFromParent();CK.scr.material.dispos
 /* what a world's row says, and whether you can fly there */
 function worldRow(id){const L=profile.level,req=id==='home'?0:WORLDS[id]?.req||1;
   if(id===here())return{ok:false,note:"You're here"};if((STORY_WORLDS.some(w=>w.id===id))&&!storyOpen(id))return{ok:false,note:'Locked'};if(L<1)return{ok:false,note:'Repair the rocket first'};if(L<req)return{ok:false,note:`Needs rocket level ${req}`};return{ok:true,note:'Fly ▶'};}
-const WORLD_DOT={bolon:['#f0b04a','#7a3a12'],atlantis:['#5ff0d6','#145a78'],home:['#5fd068','#2e8a3a'],pip:['#6aa8ff','#2f5fb8'],noir:['#f2f2f2','#222222'],nhome:['#ffd26a','#c9742a'],store:['#ffb35a','#ff3fb8'],sparta:['#e0b070','#7a4a22'],maze:['#a8b89a','#4a3a5a'],mining:['#c8a07a','#4a3a30']};
+const WORLD_DOT={magic:['#a98bff','#241250'],bolon:['#f0b04a','#7a3a12'],atlantis:['#5ff0d6','#145a78'],home:['#5fd068','#2e8a3a'],pip:['#6aa8ff','#2f5fb8'],noir:['#f2f2f2','#222222'],nhome:['#ffd26a','#c9742a'],store:['#ffb35a','#ff3fb8'],sparta:['#e0b070','#7a4a22'],maze:['#a8b89a','#4a3a5a'],mining:['#c8a07a','#4a3a30']};
 /* ---- Recent worlds: your last 20 trips (profile.trips, filled in arrive, 14), the most visited first; places you can fly to but
    haven't been lately fill the rest of the four rows ---- */
 function tripAdd(id){profile.trips=[...(profile.trips||[]),id].slice(-20);profile.tripN=(profile.tripN||0)+1;}

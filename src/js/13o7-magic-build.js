@@ -1,0 +1,2 @@
+/* everything on Lumbra, in the order it's made during the flight there */
+function*magBuild(){yield*magCandle();for(const f of[typeof magVilla==='function'&&magVilla,typeof magFlor==='function'&&magFlor,typeof magTinta==='function'&&magTinta,typeof magHora==='function'&&magHora,typeof magAstro==='function'&&magAstro,typeof magWild==='function'&&magWild,typeof magFolk==='function'&&magFolk])if(f)yield*f();}
