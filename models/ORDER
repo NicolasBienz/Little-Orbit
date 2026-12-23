@@ -63,7 +63,15 @@ crop_sunflower
 crop_carrot
 crop_corn
 crop_pumpkin
+crop_potato
+crop_strawberry
+crop_tomato
+crop_pepper
+crop_lettuce
+crop_onion
 crop_apple
+crop_banana
+crop_cocoa
 iceberg
 bergdeck
 drill

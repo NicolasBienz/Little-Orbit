@@ -302,17 +302,18 @@ def soil():
             P['bed%d_%d'%(v,q)]=m
     return P
 
-CROPS={'wheat':wheat,'sunflower':sunflower,'carrot':carrot,'corn':corn,'pumpkin':pumpkin}
+from make_crops2 import CROPS2,TREES2
+CROPS={'wheat':wheat,'sunflower':sunflower,'carrot':carrot,'corn':corn,'pumpkin':pumpkin,**CROPS2};TREES={'apple':apple,**TREES2}
 if __name__=='__main__':
-    D=sys.argv[1];only=sys.argv[2].split(',') if len(sys.argv)>2 else list(CROPS)+['apple','soil'];os.makedirs(D,exist_ok=True)
+    D=sys.argv[1];only=sys.argv[2].split(',') if len(sys.argv)>2 else list(CROPS)+list(TREES)+['soil'];os.makedirs(D,exist_ok=True)
     for nm in only:
         P={}
         if nm=='soil':P=soil()
-        elif nm=='apple':
-            for q in range(3):P.update(apple(q))
+        elif nm in TREES:
+            for q in range(3):P.update(TREES[nm](q))
         else:
             for st in range(4):
                 for v in range(2):
                     for q in range(3):
                         random.seed(st*100+v*7+3);m,f=M(q),M(q);CROPS[nm](st,v*1.9+.4,q,m,f);k='s%d_%d_%d'%(st,v,q);P[k]=m;P['f'+k]=f
-        t=save(os.path.join(D,nm+'.glb'),P);print(nm,{k:n for k,n in t.items() if '_1_' not in k or nm in('apple','soil')},flush=True)
+        t=save(os.path.join(D,nm+'.glb'),P);print(nm,{k:n for k,n in t.items() if '_1_' not in k or nm=='soil' or nm in TREES},flush=True)

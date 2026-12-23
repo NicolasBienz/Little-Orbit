@@ -427,7 +427,15 @@ const ITEMS=[
  {id:'carrot',name:'Carrot patch',cat:'farm',th:'earth',price:60,grow:600,value:50,crop:'carrots',make:rec=>cropMake('carrot',rec)},
  {id:'corn',name:'Corn rows',cat:'farm',th:'earth',price:90,grow:900,value:80,crop:'corn',make:rec=>cropMake('corn',rec)},
  {id:'pumpkin',name:'Pumpkin patch',cat:'farm',th:'earth',price:140,grow:1200,value:140,crop:'pumpkins',make:rec=>cropMake('pumpkin',rec)},
+ {id:'lettuce',name:'Lettuce patch',cat:'farm',th:'earth',price:45,grow:480,value:35,crop:'lettuces',make:rec=>cropMake('lettuce',rec)},
+ {id:'onion',name:'Onion patch',cat:'farm',th:'earth',price:55,grow:600,value:45,crop:'onions',make:rec=>cropMake('onion',rec)},
+ {id:'potato',name:'Potato patch',cat:'farm',th:'earth',price:70,grow:750,value:60,crop:'potatoes',make:rec=>cropMake('potato',rec)},
+ {id:'tomato',name:'Tomato plants',cat:'farm',th:'earth',price:100,grow:900,value:85,crop:'tomatoes',make:rec=>cropMake('tomato',rec)},
+ {id:'strawberry',name:'Strawberry patch',cat:'farm',th:'earth',price:110,grow:1000,value:95,crop:'strawberries',make:rec=>cropMake('strawberry',rec)},
+ {id:'pepper',name:'Pepper plants',cat:'farm',th:'earth',price:120,grow:1100,value:110,crop:'peppers',make:rec=>cropMake('pepper',rec)},
  {id:'apple',name:'Apple tree',cat:'farm',th:'earth',price:300,grow:1500,value:120,crop:'apples',make:rec=>cropMake('apple',rec)},
+ {id:'banana',name:'Banana tree',cat:'farm',th:'earth',price:340,grow:1700,value:130,crop:'bananas',make:rec=>cropMake('banana',rec)},
+ {id:'cocoa',name:'Cocoa tree',cat:'farm',th:'earth',price:380,grow:1900,value:150,crop:'cocoa pods',make:rec=>cropMake('cocoa',rec)},
  {id:'chicken',name:'Chicken',cat:'farm',th:'earth',price:150,grow:45,value:25,crop:'eggs',make(rec){const g=new THREE.Group(),h=new THREE.Group();g.add(h);
    sp(h,WHITE,0,.32,0,.2,.18,.28);sp(h,WHITE,0,.4,-.25,.08,.12,.06);for(const x of[-.07,.07])bx(h,.02,.16,.02,ORANGE,x,.08,0);
    const hd=new THREE.Group();hd.position.set(0,.5,.2);h.add(hd);sp(hd,WHITE,0,0,0,.1);bx(hd,.03,.07,.09,RED,0,.1,0);const bk=cn(hd,ORANGE,0,-.01,.12,.03,.08);bk.rotation.x=Math.PI/2;

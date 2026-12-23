@@ -1,5 +1,5 @@
 /* ---------- crops ----------
-   Wheat, sunflowers, carrots, corn, pumpkins and apple trees. The plants are single models (blender/crops → models/crop_*.glb: 4 stages, 2 variants,
+   Eleven beds (wheat, sunflowers, carrots, corn, pumpkins, potatoes, strawberries, tomatoes, peppers, lettuces, onions) and three trees (apple, banana, cocoa). The plants are single models (blender/crops → models/crop_*.glb: 4 stages, 2 variants,
    3 levels of detail); cropGeo sets them out over a bed of soil (each turned, sized and tinted a bit differently) and keeps the result, so every bed
    of the same kind, stage and detail draws the same shape: one draw for the bed, one more for its ink line when you're near (CROP_LOD, CROP_INK: metres).
    cropMake(id,rec) is the items' make (02). cropTurn(bed) decides what it shows from growP. Growing, wind, the give round your feet, the spring when a
@@ -9,7 +9,8 @@
    aP on every corner: the plant's foot x, z, what it is (whole number: how limp ×10, 1 = tree; fraction: its own random number), flex (0..1; +2 = the
    part you harvest; -1 = soil). Harvest (cropHarvest): the bed's plants are copied into a one-off mesh that yanks them out one by one (CROP_FX),
    with leaves, crumbs of soil and puffs of dust (cropBits).
-   Apple trees keep standing when picked; one you've just planted has rec.yt (young tree) until its first harvest and grows up from a sapling. */
+   Trees keep standing when picked; one you've just planted has rec.yt (young tree) until its first harvest and grows up from a sapling. A tree's own measures are in its CROP_DEF row: hts its three heights, hit where the mouse
+   finds it (balls [x,y,z,r]), trunk [half width, height], fall what drops when it's picked (one_0 of the model, at [x,y,z,turn]). */
 var CRP;const CROP_K=16,CROP_Y=.165,CROP_LOD=[6.5,12],CROP_INK=9;
 var CROP_DEF={/* at: where the plants stand; h: height at the end of each stage; limp: how much the wind bends it; top: how high the star floats */
   wheat:{at:[-.62,0,.62].flatMap(z=>[-.70,-.42,-.14,.14,.42,.70].map((x,i)=>[x+(z?.0:.06),z+(i%2?.05:-.05)])),h:[.17,.40,.72,.86],limp:26,top:1.35},
@@ -17,7 +18,19 @@ var CROP_DEF={/* at: where the plants stand; h: height at the end of each stage;
   carrot:{at:[-.6,0,.6].flatMap(z=>[-.6,0,.6].map(x=>[x,z])),h:[.13,.25,.37,.47],limp:20,top:1.0},
   corn:{at:[-.6,0,.6].flatMap(z=>[-.58,0,.58].map(x=>[x,z])),h:[.2,.62,1.42,1.85],limp:8,top:2.35},
   pumpkin:{at:[[-.42,-.44],[.46,-.40],[-.46,.42],[.42,.46]],h:[.12,.14,.2,.24],limp:12,top:1.05},
-  apple:{at:[[0,0]],h:[1,1,1,1],limp:1,top:3.25,tree:1}};
+  potato:{at:[-.58,.02,.6].flatMap(z=>[-.44,.44].map((x,i)=>[x+(z>-.1&&z<.1?.06:-.03),z+(i?.05:-.05)])),h:[.12,.22,.46,.48],limp:14,top:1.1},
+  strawberry:{at:[-.58,0,.58].flatMap(z=>[-.5,.5].map((x,i)=>[x+(z?0:.05),z+(i?.05:-.05)])),h:[.09,.16,.24,.26],limp:12,top:.95},
+  tomato:{at:[[-.5,-.56],[.5,-.56],[0,0],[-.5,.56],[.5,.56]],h:[.15,.62,1.15,1.3],limp:4,top:1.85},
+  pepper:{at:[[-.5,-.54],[.5,-.54],[0,0],[-.5,.54],[.5,.54]],h:[.15,.32,.56,.64],limp:8,top:1.2},
+  lettuce:{at:[-.59,0,.59].flatMap(z=>[-.5,.5].map((x,i)=>[x+(z?0:.05),z+(i?.04:-.04)])),h:[.09,.12,.17,.22],limp:6,top:.9},
+  onion:{at:[-.6,0,.6].flatMap(z=>[-.6,0,.6].map(x=>[x,z])),h:[.16,.3,.5,.5],limp:14,top:1.0},
+  apple:{at:[[0,0]],h:[1,1,1,1],limp:1,top:3.25,tree:1,hts:[.75,1.7,2.95],trunk:[.2,1.4],hit:[[0,2.25,0,.78],[.6,1.85,.2,.55],[-.55,1.9,.25,.57],[.12,1.85,-.6,.57]],
+    fall:[...Array(24).keys()].map(i=>{const h=Math.sin(i*127.1+2*311.7)*43758.5453,y=1.55+.75*(h-Math.floor(h)),r=y>2.1?.62:.98;return[Math.sin(i*2.4)*r,y,Math.cos(i*2.4)*r,i*2.4];})},
+  banana:{at:[[0,0]],h:[1,1,1,1],limp:1,top:3.2,tree:1,hts:[.7,1.6,2.95],trunk:[.2,1.7],hit:[[0,2.2,0,.62],[.7,2.3,.1,.42],[-.7,2.2,.1,.45],[0,2.2,-.75,.45],[.36,1.3,.36,.34]],
+    fall:[...Array(8).keys()].map(i=>[.36+.10*Math.sin(i*2.4),1.72-i*.10,.36+.10*Math.cos(i*2.4),i*2.4])},
+  cocoa:{at:[[0,0]],h:[1,1,1,1],limp:1,top:3.0,tree:1,hts:[.65,1.7,2.8],trunk:[.27,1.4],hit:[[0,2.05,0,.75],[.66,1.85,.2,.55],[-.6,1.88,.3,.55],[.1,1.86,-.66,.55]],
+    fall:[[.30,.35],[.42,2.5],[.52,5.2],[.60,1.2],[.68,3.7],[.79,.1],[.85,2.2],[.36,4.4]].map(([t,a])=>[Math.sin(a)*.2,1.5*t-.2,Math.cos(a)*.2,a])}};
+const cropTree=t=>!!(CROP_DEF[t]&&CROP_DEF[t].tree);
 const CROP_GLSL=`attribute vec4 aP;uniform float uCT;uniform vec3 uCF;
 vec3 cropP;vec3 cropN;float cropG;
 void cropDeform(vec3 p0,vec3 n0){vec3 S=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));vec3 q=S.yzx/S.x;/* q.x=y/x, q.y=z/x */
@@ -45,7 +58,7 @@ void cropDeform(vec3 p0,vec3 n0){float sd=fract(aP.z),t=uHv-sd*.22;vec3 root=vec
  if(uAp<.5){/* crouch, then out it comes, long and thin, turning over in the air */
   float a=smoothstep(0.,.13,t),b=clamp((t-.13)/.42,0.,1.),up=b*(2.-b);float sy=1.-.34*a*(1.-smoothstep(.13,.19,t))+.42*smoothstep(.13,.19,t)*(1.-smoothstep(.19,.36,t));p.y*=sy;p.xz*=1./sqrt(sy);
   mat3 M=cropR(normalize(vec3(sin(sd*40.),.25,cos(sd*40.))),smoothstep(.2,.8,t)*(1.4+sd*1.2));p=M*p;cropN=M*n0;at.y+=up*(.55+.25*sd);}
- else{/* apples: let go, fall, bounce */
+ else{/* fruit: let go, fall, bounce */
   float f=max(0.,t-.05),y0=max(.05,aH.y-.09),T=sqrt(y0/6.),y=f<T?y0-6.*f*f:(f<T+.36?abs(sin((f-T)/.36*3.1416))*.30:0.);at.y=.09+y;vec2 o=normalize(aH.xz+.001);at.xz+=o*.28*smoothstep(T,T+.5,f);float sq=f>T&&f<T+.07?.25:0.;p.y*=1.-sq;p.xz*=1.+sq*.6;t-=.28;}
  float c=smoothstep(.62,1.02,t);at=mix(at,uTo,c*c);at.y+=sin(c*3.1416)*.25;s=1.-smoothstep(.72,1.04,t);cropP=at+p*s;}
 `;
@@ -90,7 +103,7 @@ function cropList(id,k,v,q){const D=CROP_DEF[id],L=[];
     for(const f of['','f']){const P=cropPart(id,f+'s'+k+'_'+va+'_'+q);if(P)L.push([P,f?{...S,fruit:1}:S]);}});return L;}
 function cropGeo(id,k,v,q){const K=[id,k,v,q].join('|');let g=CRP.geo.get(K);if(g)return g;if(!MODEL.crop_soil||!MODEL['crop_'+id])return null;const D=CROP_DEF[id],L=cropList(id,k,v,q);if(!D.tree){const S=cropPart('soil','bed'+v+'_'+q);if(S)L.unshift([S,{x:0,y:0,z:0,kind:-1,seed:0}]);}if(!L.length)return null;g=cropMerge(L);
   /* its box is the bed itself (the room it takes on a lot must not depend on which way a leaf hangs), its ball leaves room for the wind */
-  const top=D.tree?{s0:.75,s1:1.7}[k]||2.95:CROP_Y+D.h[k]*1.08;g.boundingBox=D.tree&&!(k in{s0:1,s1:1})?new THREE.Box3(new V3(-1.4523,0,-1.3285),new V3(1.4111,top,1.5344)):new THREE.Box3(new V3(-.9,0,-.9),new V3(.9,top,.9));g.boundingSphere=new THREE.Sphere(new V3(0,top/2,0),Math.hypot(top/2+.15,D.tree?1.7:1.5));CRP.geo.set(K,g);return g;}
+  const top=D.tree?D.hts[{s0:0,s1:1}[k]??2]:CROP_Y+D.h[k]*1.08;g.boundingBox=D.tree&&!(k in{s0:1,s1:1})?new THREE.Box3(new V3(-1.4523,0,-1.3285),new V3(1.4111,top,1.5344)):new THREE.Box3(new V3(-.9,0,-.9),new V3(.9,top,.9));g.boundingSphere=new THREE.Sphere(new V3(0,top/2,0),Math.hypot(top/2+.15,D.tree?1.7:1.5));CRP.geo.set(K,g);return g;}
 /* what a bed shows: [stage, size] at p (0..1 grown) */
 function cropStage(id,rec,p){const D=CROP_DEF[id];
   if(D.tree){if(rec&&rec.yt&&p<1)return p<.3?['s0',.45+.55*p/.3]:p<.65?['s1',.6+.4*(p-.3)/.35]:[p<.85?'tb':'tg',.72+.28*(p-.65)/.35];return[p<.12?'t0':p<.45?'tb':p<.8?'tg':'tr',1];}
@@ -99,12 +112,12 @@ function cropMake(id,rec){if(!CROP_DEF)return new THREE.Group();/* the build men
   A.v=rec?Math.floor(cropHash(rec.p?rec.p[0]*91+rec.p[1]*57:(rec.gx??rec.i??1)*12.9,rec.p?rec.p[2]*33:(rec.gy??rec.j??2)*7.7)*4):0;/* two arrangements, each also turned half round */if(D.tree){if(rec&&(rec.p||rec.i!=null))m.rotation.y=A.v/4*6.283+cropHash(A.v,3);/* {} is how its room on a lot is measured: unturned */}else if(A.v>1&&!D.face)m.rotation.y=Math.PI;A.v&=1;if(D.tree)A.v=0;
   m.raycast=(R0,out)=>cropHit(A,R0,out);
   if(!rec||!rec.bp){const k=A.ink=new THREE.Mesh(C.none,C.ink);k.userData.ink=1;k.castShadow=false;k.raycast=()=>{};m.add(k);}
-  g.userData.crop=A;g.userData.anim=t=>cropTurn(A,t);if(rec&&rec.t0&&growP(rec,ITEM_BY[id].grow)<.01)A.pop=C.uT.value-.25;cropTurn(A,0,1);if(!MODEL['crop_'+id]||!MODEL.crop_soil)C.wait.add(A);return g;}
+  Object.defineProperty(g.userData,'crop',{value:A,enumerable:false,writable:true,configurable:true});/* hidden from clone(), which copies userData as JSON and would trip over it (the Destroy tool's red copy) */g.userData.anim=t=>cropTurn(A,t);if(rec&&rec.t0&&growP(rec,ITEM_BY[id].grow)<.01)A.pop=C.uT.value-.25;cropTurn(A,0,1);if(!MODEL['crop_'+id]||!MODEL.crop_soil)C.wait.add(A);return g;}
 /* the mouse and your aim: boxes and balls, not leaves (easier to hit too) */
 const _chR=new THREE.Ray(),_chM=new THREE.Matrix4(),_chP=new V3(),_chB=new THREE.Box3(),_chS=new THREE.Sphere();
 function cropHit(A,R0,out){const m=A.m;if(m.geometry===CRP.none)return;_chM.copy(A.g.matrixWorld).invert();_chR.copy(R0.ray).applyMatrix4(_chM);let best=null;const hit=p=>{if(!p)return;const w=p.clone().applyMatrix4(A.g.matrixWorld),d=w.distanceTo(R0.ray.origin);if(d>=R0.near&&d<=R0.far&&(!best||d<best.distance))best={distance:d,point:w,object:m,face:null};};
   const D=CROP_DEF[A.id],y=D.tree?0:Math.max(.3,CROP_Y+D.h[A.k]*.9*(A.s||1));
-  if(D.tree){const s=A.k==='s0'?0:A.k==='s1'?.55:A.s||1;_chB.min.set(-.2*(s||.6),0,-.2*(s||.6));_chB.max.set(.2*(s||.6),s?1.4*s:.6,.2*(s||.6));hit(_chR.intersectBox(_chB,_chP));if(s)for(const[a,b,c,r]of[[0,2.25,0,.78],[.6,1.85,.2,.55],[-.55,1.9,.25,.57],[.12,1.85,-.6,.57]])hit(_chR.intersectSphere(_chS.set(new V3(a*s,b*s,c*s),r*s),_chP));}
+  if(D.tree){const s=A.k==='s0'?0:A.k==='s1'?.55:A.s||1;const w=D.trunk[0]*(s||.6);_chB.min.set(-w,0,-w);_chB.max.set(w,s?D.trunk[1]*s:.6,w);hit(_chR.intersectBox(_chB,_chP));if(s)for(const[a,b,c,r]of D.hit)hit(_chR.intersectSphere(_chS.set(new V3(a*s,b*s,c*s),r*s),_chP));}
   else{_chB.min.set(-.9,0,-.9);_chB.max.set(.9,.2,.9);hit(_chR.intersectBox(_chB,_chP));_chB.min.set(-.78,0,-.78);_chB.max.set(.78,y,.78);hit(_chR.intersectBox(_chB,_chP));}
   if(best)out.push(best);}
 const _ctP=new V3();
@@ -134,20 +147,21 @@ const _cbM=new THREE.Matrix4(),_cbQ=new THREE.Quaternion(),_cbS=new V3();
 function cropBitsTick(dt){const B=CRP.bits,n=[0,0];B.L=B.L.filter(b=>(b.t+=dt)<b.T);for(const b of B.L){if(b.t<0)continue;if(b.puff)b.v.multiplyScalar(Math.exp(-4*dt));else{b.v.addScaledVector(b.up,-b.gr*dt);if(!b.k)b.v.multiplyScalar(Math.exp(-2.2*dt));}b.p.addScaledVector(b.v,dt);b.a+=b.sp*dt;const u=b.t/b.T,s=b.s*(b.puff?Math.sin(Math.min(1,u*1.05+.12)*3.1)*1.3:u>.75?(1-u)*4:1),m=B.ms[b.k];if(n[b.k]>=140)continue;
     _cbM.compose(b.p,_cbQ.setFromAxisAngle(b.ax,b.a),_cbS.setScalar(Math.max(.0001,s)));m.setMatrixAt(n[b.k],_cbM);m.setColorAt(n[b.k],b.c);if(b.k){_cbM.scale(_cbS.setScalar(1+.009/Math.max(.004,s)));B.ms[2].setMatrixAt(n[1],_cbM);}n[b.k]++;}
   B.ms.forEach((m,k)=>{m.count=n[Math.min(k,1)];m.visible=m.count>0;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;});B.n=B.L.length;if(!B.n)for(const m of B.ms)scene.remove(m);}
-const CROP_BIT={wheat:['#eab63a','#ffe07a','#c98a24'],sunflower:['#ffd52e','#f08a12','#5fa53a'],carrot:['#4f9a33','#8fbf55','#79bd45'],corn:['#74b53c','#c3da7e','#ffce2b'],pumpkin:['#5d9a3c','#3d8a36','#a3c75a'],apple:['#4f9a33','#74b840','#3a8a34']};
+const CROP_BIT={wheat:['#eab63a','#ffe07a','#c98a24'],sunflower:['#ffd52e','#f08a12','#5fa53a'],carrot:['#4f9a33','#8fbf55','#79bd45'],corn:['#74b53c','#c3da7e','#ffce2b'],pumpkin:['#5d9a3c','#3d8a36','#a3c75a'],potato:['#4f9436','#a2c452','#e8c088'],strawberry:['#3a8f38','#6fbb45','#f0303c'],tomato:['#3d8c35','#76b545','#ee3a28'],pepper:['#2f8536','#62ae40','#f03a28'],lettuce:['#5cab36','#a9d65a','#dff0a4'],onion:['#7fc25e','#d9c04f','#c8669a'],
+  apple:['#4f9a33','#74b840','#3a8a34'],banana:['#4d9f38','#8cc84a','#ffe04a'],cocoa:['#2c6e33','#7cb845','#d9804a']};
 /* pulled up: a rustle, a pop, a thud in the soil, and it lands in your pocket (recorded sounds) */
-function cropSound(id){const tree=!!CROP_DEF[id].tree;const rt=tree?.9:{wheat:1.35,carrot:1.15,sunflower:1,corn:.95,pumpkin:.75}[id];
-  sample('foley-fabric-slide',{rate:1.7*rt,g:.5,dur:.35});sample('pop-large-out',{at:.13,rate:1.15*rt,g:.42});sample('impact-light-soft',{at:.16,rate:1.1,g:.35});if(id==='pumpkin'||tree)sample('impact-medium-soft',{at:tree?.55:.18,rate:1.4,g:.35});for(let i=0;i<4;i++)sample('pop-large-bubble',{at:(tree?1.0:.78)+i*.055,rate:1.5+i*.16,g:.22});sample('whoosh-fast-soft',{at:.55,rate:1.3,g:.22});}
+function cropSound(id){const tree=!!CROP_DEF[id].tree;const rt=tree?.9:{wheat:1.35,carrot:1.15,sunflower:1,corn:.95,pumpkin:.75,potato:.9,strawberry:1.35,tomato:1.05,pepper:1.1,lettuce:1.2,onion:1.15}[id]||1;
+  sample('foley-fabric-slide',{rate:1.7*rt,g:.5,dur:.35});sample('pop-large-out',{at:.13,rate:1.15*rt,g:.42});sample('impact-light-soft',{at:.16,rate:1.1,g:.35});if(id==='pumpkin'||id==='potato'||tree)sample('impact-medium-soft',{at:tree?.55:.18,rate:1.4,g:.35});for(let i=0;i<4;i++)sample('pop-large-bubble',{at:(tree?1.0:.78)+i*.055,rate:1.5+i*.16,g:.22});sample('whoosh-fast-soft',{at:.55,rate:1.3,g:.22});}
 /* the bed at key has just been harvested (before its clock starts again): mine = by hand. True if it made its own sounds */
 function cropHarvest(key,mine){const o=objs.items.get(key),A=o&&o.userData.crop;if(!A||!CRP||A.m.geometry===CRP.none)return false;const C=CRP,D=CROP_DEF[A.id];delete A.rec.yt;o.updateWorldMatrix(true,true);const p=o.getWorldPosition(new V3()),up=new V3(0,1,0).transformDirection(o.matrixWorld),d=p.distanceTo(camera.position);
   if(!mine&&(d>14||flight||C.fx.filter(F=>F.g.visible).length>=3))return false;
   let F=C.fx.find(F=>!F.g.visible);if(!F){const U={uHv:{value:0},uAp:{value:0},uTo:{value:new V3()}},M=C.mats(CROP_FX,U,'fx'),g=new THREE.Group(),a=new THREE.Mesh(C.none,M.toon),k=new THREE.Mesh(C.none,M.ink);a.customDepthMaterial=M.depth;k.userData.ink=1;for(const m of[a,k]){m.frustumCulled=false;m.raycast=()=>{};g.add(m);}g.matrixAutoUpdate=false;F={g,a,k,U};C.fx.push(F);}
   const q=mine||d<7?0:1,key2=A.id+'|'+A.v+'|'+q;C.hv=C.hv||new Map();let G=C.hv.get(key2);
-  if(!G){let L;if(D.tree){const P=cropPart('apple','one_0_'+q);L=[];if(P)for(let i=0;i<24;i++){const a=i*2.4,y=1.55+.75*cropHash(i,2),r=y>2.1?.62:.98;L.push([P,{x:Math.sin(a)*r,y,z:Math.cos(a)*r,turn:a,kind:1,seed:cropHash(i,5),fruit:1}]);}}
+  if(!G){let L;if(D.tree){const P=cropPart(A.id,'one_0_'+q);L=[];if(P)D.fall.forEach(([x,y,z,turn],i)=>L.push([P,{x,y,z,turn,kind:1,seed:cropHash(i,5),fruit:1}]));}
     else L=cropList(A.id,3,A.v,q).map(([P,s])=>[P,{...s,root:1}]);if(!L.length)return false;G=cropMerge(L,1);C.hv.set(key2,G);}
   F.a.geometry=F.k.geometry=G;F.g.matrix.copy(A.m.matrixWorld);/* without the numbers hidden in its scale */{const x=new V3(),y=new V3(),z=new V3();F.g.matrix.extractBasis(x,y,z);x.normalize();y.normalize();z.normalize();const pp=new V3().setFromMatrixPosition(F.g.matrix);F.g.matrix.makeBasis(x,y,z).setPosition(pp);}F.g.matrixWorldNeedsUpdate=true;F.inv=F.g.matrix.clone().invert();F.me=mine&&!!fp;F.t=0;F.U.uHv.value=0;F.U.uAp.value=D.tree?1:0;F.U.uTo.value.set(0,D.tree?.4:1.5,0);F.g.visible=true;scene.add(F.g);
   A.pop=C.uT.value-.26;A.nx=0;A.k=null;
-  const y=D.tree?1.7:.3,big=mine?1:.55;cropBits(p,up,Math.round(26*big),CROP_BIT[A.id],{leaf:1,y,dy:D.tree?.7:.5,s:D.tree?.075:.06,up:D.tree?.6:2.6,out:1.1,wait:.12,T:1.25,g:D.tree?3:6,r:D.tree?.9:.75});
+  const y=D.tree?(A.id==='cocoa'?1.4:1.7):.3,big=mine?1:.55;cropBits(p,up,Math.round(26*big),CROP_BIT[A.id],{leaf:1,y,dy:D.tree?.7:.5,s:D.tree?.075:.06,up:D.tree?.6:2.6,out:1.1,wait:.12,T:1.25,g:D.tree?3:6,r:D.tree?.9:.75});
   if(!D.tree){cropBits(p,up,Math.round(18*big),['#6e4529','#4a2d1b','#8a5a36'],{y:.15,dy:.08,s:.032,up:2.7,out:1,wait:.13,T:.75});cropBits(p,up,Math.round(20*big),['#f1e3cd','#e6d2b4','#f7eee0'],{puff:1,y:.14,dy:.08,s:.085,up:.75,out:2.3,wait:.14,T:.55,r:.7});}
   if(!mine)return false;cropSound(A.id);return true;}
 /* the models, then the build menu's pictures again */
