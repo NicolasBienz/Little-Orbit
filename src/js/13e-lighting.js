@@ -83,19 +83,20 @@ function litEnvBuild(up){if(!LIT.pm){LIT.pm=new THREE.PMREMGenerator(renderer);
 var LIT_LAMP={mlampf:[0xffd49a,4,6.5,1.45],mlampt:[0xffd49a,2.5,4.5,.38],mlampa:[0xffd49a,4.5,7,1.6],clight:[0xfff0d0,4.5,7.5,2.1],cspot:[0xfff4e2,4,7.5,2.9],lamp:[0xffc27a,17,9,3.4,0,.72],lantern:[0xffb35a,4,6,.9],nlamp:[0xfff2d8,5,7,2.3],campfire:[0xff8a3a,7,8,.5,1],mlantern:[0xffb35a,4,6,.9],mghotel:[0xffd49a,2.5,4.5,1.4],mgdiner:[0xffb070,2.5,5,1.8],gcandles:[0xffc070,2.5,5,.6,1],xled:[0xff4fd0,3,6,1],xledarch:[0x4ff0ff,4,7,2.5],ssafe:[0xff9a40,9,16,1.7,1],gcrystal:[0x7af0ff,4,8,.7]};
 var LIT_MINE=[0xffb866,11,9.5,1.45];/* the mine's lanterns have to light whole halls */
 function litLamps(dt){const P=GFX.P,t=performance.now()/1000;if(t-LIT.lampT>.5){LIT.lampT=t;const cp=camera.position,list=[];
-    if(state&&state.items&&typeof objs!=='undefined')for(const[k,it]of Object.entries(state.items)){const L=MW.on&&it.type==='mlantern'?LIT_MINE:LIT_LAMP[it.type];if(!L)continue;const o=objs.items.get(k);if(!o||!o.visible)continue;
-      const w=new THREE.Vector3();o.getWorldPosition(w);const d=w.distanceTo(cp);if(d>40)continue;{const sz=it.sz||1,hh=ITEM_BY[it.type]?.ceil?WALL_H-(WALL_H-L[3])*sz:L[3]*sz;w.addScaledVector(w.clone().normalize(),hh);if(L[5])w.add(new THREE.Vector3(L[5],0,0).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion())));}   /* resized lamps: the light moves with the bulb */list.push({w,d,L,k});}
+    if(state&&state.items&&typeof objs!=='undefined')for(const[k,it]of Object.entries(state.items)){const L=MW.on&&it.type==='mlantern'?LIT_MINE:LIT_LAMP[it.type];if(!L)continue;const o=objs.items.get(k);if(!o||!o.visible)continue;const Q=ROOM.lamps.get(k);if(Q&&!Q.on)continue;
+      const w=new THREE.Vector3();o.getWorldPosition(w);const d=w.distanceTo(cp);if(d>40)continue;{const sz=it.sz||1,hh=ITEM_BY[it.type]?.ceil?WALL_H-(WALL_H-L[3])*sz:L[3]*sz;w.addScaledVector(w.clone().normalize(),hh);if(L[5])w.add(new THREE.Vector3(L[5],0,0).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion())));}   /* resized lamps: the light moves with the bulb */list.push({w,d,L,k,Q,gid:Q?Q.gid:0});}
     if(MW.on)for(const g of MW.glow){const d=g.w.distanceTo(cp);if(d<26)list.push({w:g.w,d:d+4,L:g.L,k:g.k});}/* glowing mushrooms in the mine */
-    list.sort((a,b)=>a.d-b.d);LIT.lamps=list.slice(0,P.lamps);}
+    /* lamps in the room you're in first, then the nearest */const me=fp&&RM.b[0]?roomAt(_rmB.copy(fp.p).multiplyScalar(R+(fp.y||0)+1)):null,mg=me?me.gid:0;for(const q of list){q.q=q.d;if(RM.b[0]&&q.gid!==undefined&&q.gid!==mg)q.q+=q.gid?14*(1-(ROOM.conn.get(q.gid<mg?q.gid*1000+mg:mg*1000+q.gid)||0)):4;}
+    list.sort((a,b)=>a.q-b.q);LIT.lamps=list.slice(0,P.lamps);}
   const night=Math.max(.35+.65*(1-LIT.dayK),MW.deep||0);
   /* a lamp keeps its light while it's among the nearest; a light changing lamps fades out and in, so nothing pops as you walk */
   const want=new Map(LIT.lamps.map(s=>[s.k,s]));for(const l of LIT.pool)if(l.userData.k!=null&&want.has(l.userData.k)){l.userData.s=want.get(l.userData.k);want.delete(l.userData.k);l.userData.out=0;}else l.userData.out=1;
   const free=[...want.values()],WUl=planetMat.uniforms,st=Math.min(1,(dt||.016)*4);let n=0;
   LIT.pool.forEach((l,i)=>{const U=l.userData;U.e=U.e||0;if(U.out){U.e=Math.max(0,U.e-st);if(!U.e&&free.length){U.s=free.shift();U.k=U.s.k;}else if(!U.e){U.k=null;U.s=null;}}else U.e=Math.min(1,U.e+st);
     const s=U.s;if(!s||!U.e){l.intensity=0;return;}l.position.copy(s.w);l.color.set(s.L[0]);l.distance=s.L[2]*LAMP_REACH;
-    const fl=s.L[4]?(.82+.18*Math.sin(t*11+i*3.1)*Math.sin(t*7.3+i)):1;l.intensity=s.L[1]*LAMP_K*night*fl*U.e;
+    U.gid=s.gid||0;if(RM.b[0])l.distance=Math.floor(l.distance)+(i+1)/1000;/* which light of the pool it is, for the rooms (RM in 00) */const fl=s.L[4]?(.82+.18*Math.sin(t*11+i*3.1)*Math.sin(t*7.3+i)):1,nt=s.Q?Math.max(night,.35+.65*(1-(s.Q.v??0))):night;l.intensity=s.L[1]*LAMP_K*nt*fl*U.e;const ot=U.gid&&RM.b[0]?(ROOM.conn.get(U.gid)||0)*.5:1;/* what reaches the ground outside */
     /* the planet's ground is its own shader: it gets the same lamps */
-    if(n<8){WUl.uLmP.value[n].set(s.w.x,s.w.y,s.w.z,l.distance);WUl.uLmC.value[n].set(l.color.r,l.color.g,l.color.b).multiplyScalar(l.intensity);n++;}});WUl.uLmN.value=n;}
+    if(n<8){WUl.uLmP.value[n].set(s.w.x,s.w.y,s.w.z,l.distance);WUl.uLmC.value[n].set(l.color.r,l.color.g,l.color.b).multiplyScalar(l.intensity*ot);n++;}});WUl.uLmN.value=n;roomPool(LIT.pool);}
 /* ---- exposure: average brightness of the frame (log average of a 16×16 grid), read back four times a second, the exposure
    eases towards a target around each planet's own setting, so a dark room or night opens up a little and bright noon
    calms down, never more than about a stop either way ---- */
@@ -146,7 +147,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   /* reflections */
   const now=performance.now()/1000;/* rebuilding the environment map is a GPU hitch: only now and then (it changes slowly), not every few metres you walk */if(now-LIT.envT>30||(Math.abs((MW.deep||0)-(LIT.envDeep||0))>.3&&now-LIT.envT>.8)||(up.angleTo(LIT.envUp)>.7&&now-LIT.envT>4)||(Math.abs(dayK-LIT.envDay)>.12&&now-LIT.envT>4))litEnvBuild(up);
   if(now-LIT.sweepT>.5||LIT.sweepT===0){LIT.sweepT=now;litSweep();}
-  litLamps(dt);try{litTowerShadows(focus);}catch(e){}try{lotNearTick();}catch(e){}
+  try{roomTick(dt);}catch(e){if(!window._rmErr){window._rmErr=1;console.error(e);}}litLamps(dt);try{litTowerShadows(focus);}catch(e){}try{lotNearTick();}catch(e){}
   /* post: haze in the sky's colour, the sun on screen for shafts */
   const F=farBlur.uniforms;F.uHazeC.value.copy(scene.background).lerp(new THREE.Color(1,1,1),.15);F.uHazeK.value=theme==='noir'?0:inSpace?0:(theme==='earth'?.004:theme==='desert'?.006:.004)*Math.min(1,40/Math.max(R,10));F.uHazeMax.value=theme==='earth'?.35:.45;F.uHazeZ.value=R*3.2;
   F.uInvP.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);

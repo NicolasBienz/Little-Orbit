@@ -83,6 +83,8 @@ function makeWall(rec,gm){
   const part=(t0,t1,y0,y1,th,m)=>{if(LOGW){if(m===M.body){rects.push([t0,t1,L+y0,L+y1]);return;}if(m===M.bot)return;if(m===M.top&&y0>=h-.08)return;}const o=new THREE.Mesh(wallGeo(F,rec,t0,t1,L+y0,L+y1,th,th/2+.01),m);o.userData.own=1;g.add(o);};
   /* windows and doors cut their openings out of it: [t0, t1, y0, y1]. Cut-away walls stay low; only door openings show in them. A door may belong to a neighbouring piece (12w4) */
   const DH=(!gm&&doorsOn(key)||[]).map(q=>[q.t0,q.t1,0,Math.min(q.h,h)]),HO=[...DH,...(!gm&&h>=WALL_H-.01?winHoles(rec):[])];
+  /* the storey above lies 4 cm higher than the wall is tall: a strip along the top closes the gap (daylight came in all round a dark room) */
+  if(!gm&&h>=WALL_H-.01){const o=new THREE.Mesh(wallGeo(F,rec,0,1,L+h-.05,L+h+.044,.19,.1),M.top||M.body);o.userData.own=1;g.add(o);}
   if(HO.length){const ts=[...new Set([0,1,...HO.flatMap(q=>[q[0],q[1]])])].sort((a,b)=>a-b);
     for(let k=0;k+1<ts.length;k++){const a=ts[k],b=ts[k+1];if(b-a<1e-4)continue;let y=0,dr=false;for(const q of HO.filter(q=>q[0]<(a+b)/2&&q[1]>(a+b)/2).sort((p,q)=>p[2]-q[2])){if(q[2]>y)part(a,b,y,q[2],.16,M.body);if(!q[2])dr=true;y=Math.max(y,q[3]);}if(y<h-1e-3)part(a,b,y,h,.16,M.body);if(!dr)part(a,b,.01,.11,.2,M.bot);if(!dr||h>=WALL_H-.01)part(a,b,h-.07,h,.2,M.top);}
     const win=state.windows?.[key];if(win&&!DH.length&&h>=WALL_H-.01&&WIN_BY[win.type])g.add(makeWindow(rec,win.type,key,win,M.body));

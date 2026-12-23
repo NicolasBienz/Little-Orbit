@@ -1,0 +1,7 @@
+(()=>{LAB.noon();gfxSet('medium');const A=[];window.HV0=window.HV0||((w,h)=>{camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(1);renderer.setSize(w,h,false);composer.setPixelRatio(1);composer.setSize(w,h);renderer.toneMappingExposure=LIT.exp;composer.render();const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(renderer.domElement,0,0,w,h);return cv;});
+const lab=(c,t)=>{const x=c.getContext('2d');x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=3;x.font='bold 14px sans-serif';x.strokeText(t,6,16);x.fillText(t,6,16);A.push(c);};
+LAB.stand(2.5,2.5,2.5,1.2);RUNQ(1);lab(HV0(560,380),'closed room, first person');fp.tp=true;fp.front=false;RUNQ(3);lab(HV0(560,380),'lot camera, day '+LOTCAM.on);
+/* night */const c=LF.get('L1').c;let b=9,bt=0;for(let k=0;k<240;k++){const t=k*4,s=orbSun(orbNow()+t).normalize().dot(c);if(Math.abs(s+.35)<b){b=Math.abs(s+.35);bt=t;}}profile.skyT=(profile.skyT||0)+bt;skyUpdate();RUNQ(4);lab(HV0(560,380),'lot camera, night '+[...ROOM.lamps.values()].map(q=>+q.on).join());
+fp.tp=false;RUNQ(1);LAB.stand(4.5,-1.2,5.8,1.5);fp.pitch=0;RUNQ(1.5);lab(HV0(560,380),'outside at night');LAB.stand(5.6,3.5,6,1.2);RUNQ(1);lab(HV0(560,380),'two windows, night');
+exitFP();cam.f.copy(c);cam.dist=16;cam.pitch=1;RUNQ(2);lab(HV0(560,380),'editor, night');
+const cv=document.createElement('canvas');cv.width=1680;cv.height=760;const x=cv.getContext('2d');A.forEach((c,i)=>x.drawImage(c,(i%3)*560,Math.floor(i/3)*380));return cv.toDataURL('image/jpeg',.9);})()

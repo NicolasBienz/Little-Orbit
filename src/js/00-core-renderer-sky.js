@@ -28,6 +28,30 @@ const canvas=$('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight,false);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
+/* ---- daylight indoors: every lit material asks a small picture (RM.tex, filled in by 13e2) how much daylight reaches the spot it's drawn at, and which room that is.
+   A texel is a third of a tile on one storey of a lot: r = daylight 0..1, g = light bounced round from lamps, b = the room's number (0: outdoors), a = a diagonal wall cuts it.
+   Inside, the sky's light is scaled down by it, and a lamp only shines in its own room (its rows at the end of the picture: how much of it gets into every other room).
+   uRmA: 4 vec4 for each of the (at most 4) lots near you: up + distance of its floor from the planet's middle, x axis + width, z axis + depth, place in the picture + storeys;
+   uRmB: how many lots, 1 = the sun's direct light is dimmed inside too (roofs hidden, or no shadows), light left in a room with none at all, strength of the bounced light */
+const RM={S:256,n:0,a:new Float32Array(64),b:new Float32Array([0,0,.06,1]),px:new Uint8Array(256*256*4)};
+RM.tex=new THREE.DataTexture(RM.px,RM.S,RM.S);RM.tex.minFilter=RM.tex.magFilter=THREE.NearestFilter;RM.tex.generateMipmaps=false;RM.tex.needsUpdate=true;
+if(renderer.capabilities.isWebGL2){const C=THREE.ShaderChunk,rep=(k,a,b)=>{if(!C[k].includes(a))console.warn('room light: '+k);C[k]=C[k].replace(a,b);};
+  for(const k of['lambert','phong','standard','physical','toon'])Object.assign(THREE.ShaderLib[k].uniforms,{uRmA:{value:RM.a},uRmB:{value:RM.b},uRmT:{value:[RM.tex]}});
+  C.lights_pars_begin+=`
+uniform vec4 uRmA[16];uniform vec4 uRmB;uniform highp sampler2D uRmT[1];float rmId=0.;
+vec3 rmLook(vec3 P){for(int i=0;i<4;i++){if(float(i)>=uRmB.x)break;vec4 a=uRmA[i*4],b=uRmA[i*4+1],c=uRmA[i*4+2],d=uRmA[i*4+3];vec3 q=P-a.xyz*a.w;float Y=dot(q,a.xyz);vec2 S=vec2(b.w,c.w),g=vec2(dot(q,b.xyz),dot(q,c.xyz))*1.5+S*.5;float l=max(0.,floor((Y-.06)/3.));
+  if(g.x<=0.||g.y<=0.||g.x>=S.x||g.y>=S.y||Y<-3.||l>=d.z)continue;ivec2 o=ivec2(d.xy)+ivec2(0,int(l)*int(S.y)),k=ivec2(g);vec4 t=texelFetch(uRmT[0],o+k,0);
+  /* a diagonal wall through this square: the other half belongs to the square beside it */if(t.a>.2){vec2 f=fract(g);if(t.a<.7?f.x>f.y:f.x+f.y<1.){int kx=k.x+(t.a<.7?1:-1);if(kx>=0&&kx<int(S.x))t=texelFetch(uRmT[0],o+ivec2(kx,k.y),0);}}
+  /* smoothed over the squares of the same room */vec2 h=g-.5,s=vec2(0.);ivec2 m=ivec2(floor(h));h-=floor(h);float W=0.;for(int j=0;j<4;j++){int jx=j-(j/2)*2,jy=j/2;ivec2 e=m+ivec2(jx,jy);if(e.x<0||e.y<0||e.x>=int(S.x)||e.y>=int(S.y))continue;vec4 u=texelFetch(uRmT[0],o+e,0);if(abs(u.b-t.b)>.002)continue;float z=(jx==1?h.x:1.-h.x)*(jy==1?h.y:1.-h.y);W+=z;s+=u.rg*z;}
+  s=W>.05?s/W:t.rg;rmId=floor(t.b*255.+.5);return vec3(s,rmId>.5?1.:0.);}return vec3(1.,0.,0.);}
+#if NUM_POINT_LIGHTS > 0
+float rmLamp(PointLight L){if(uRmB.x<.5||abs(L.decay-1.25)>.004)return 1.;float n=floor(fract(L.distance)*1000.+.5);if(n<.5||n>8.5)return 1.;return texelFetch(uRmT[0],ivec2(int(rmId),256-int(n)),0).r;}
+#endif
+`;
+  rep('lights_fragment_begin','vec3 geometryNormal = normal;','vec3 geometryNormal = normal;\nvec3 rmW=vec3(1.,0.,0.);if(uRmB.x>.5)rmW=rmLook(cameraPosition+(normal*.16-vViewPosition)*mat3(viewMatrix));float rmK=mix(uRmB.z,1.,rmW.x);');
+  rep('lights_fragment_begin','getPointLightInfo( pointLight, geometryPosition, directLight );','getPointLightInfo( pointLight, geometryPosition, directLight );\n\t\tdirectLight.color*=rmLamp(pointLight);');
+  rep('lights_fragment_begin','getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )\n\t\tdirectLight.color*=mix(1.,mix(min(1.,rmW.x*3.),rmW.x*.4,uRmB.y),rmW.z);\n\t\t#else\n\t\tdirectLight.color*=rmK;\n\t\t#endif');
+  C.lights_fragment_end='#if defined( RE_IndirectDiffuse )\n\tirradiance=irradiance*rmK+vec3(1.,.78,.52)*rmW.y*uRmB.w;iblIrradiance*=rmK;\n#endif\n#if defined( RE_IndirectSpecular )\n\tradiance*=rmK;clearcoatRadiance*=rmK;\n#endif\n'+C.lights_fragment_end;}
 let lotSnap=(()=>{try{const v=localStorage.getItem('neon-orbit-lotsnap');return v==='1'||v==='grid'?'grid':v==='mid'?'mid':false;}catch(e){return false;}})();
 const scene=new THREE.Scene();scene.background=new THREE.Color();
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.1,7000);

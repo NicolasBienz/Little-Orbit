@@ -44,7 +44,7 @@ function updateBpTip(dt){bpTipT-=dt;if(bpTipT>0)return;bpTipT=.15;const el=$('bp
   /* only things within reach are worth testing: a short ray skips everything else by its bounding sphere */const f0=ray.far;ray.far=6.5;try{updateBpTip0(el);}finally{ray.far=f0;}}
 function updateBpTip0(el){
   {const fx=typeof facNear==='function'&&facNear();if(fx){el.innerHTML=fx.kind==='fab'?`<b>Fabricator</b> · making ${FAC_GOODS[fx.rec.recipe||'planks'].n.toLowerCase()}<div class="keys"><span><kbd>E</kbd>Choose what it makes</span></div>`:`<b>Loader</b> · loading ${(FAC_GOODS[fx.rec.res||'stone'].n).toLowerCase()}<div class="keys"><span><kbd>E</kbd>Choose what it loads</span></div>`;el.classList.add('on');return;}}
-  {const nt=!fp.hs&&needThing();if(nt){el.innerHTML=`<b>${ITEM_BY[nt.it.type].name}</b><div class="keys"><span><kbd>E</kbd>${NEED_USE[nt.it.type]}</span></div>`;el.classList.add('on');return;}}
+  {const nt=!fp.hs&&needThing();if(nt){el.innerHTML=`<b>${ITEM_BY[nt.it.type].name}</b><div class="keys"><span><kbd>E</kbd>${NEED_USE[nt.it.type]}</span></div>`;el.classList.add('on');return;}const lt=!fp.hs&&lampThing();if(lt){el.innerHTML=`<b>${ITEM_BY[lt.it.type].name}</b><div class="keys"><span><kbd>E</kbd>${ROOM.lamps.get(lt.key).on?'Switch off':'Switch on'}</span></div>`;el.classList.add('on');return;}}
   aimCenter();const B=bpAt(5);if(!B){
     /* the monkey: aim at him and his name shows */
     if(typeof MONKEY!=='undefined'&&MONKEY.g.visible){const near=monkeyNear(),h=near?null:ray.intersectObject(MONKEY.g,true)[0];if(near||(h&&h.distance<12)){

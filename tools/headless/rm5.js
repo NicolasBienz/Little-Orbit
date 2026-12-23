@@ -1,0 +1,6 @@
+/* lamps by themselves: a day going by; E on a lamp; a door opening lets light in */
+(()=>{const L=[];LAB.noon();LAB.stand(2.5,2.5,1.4,3.5);RUNQ(3);const on=()=>[HK.l1,HK.l2,HK.l3].map(k=>+ROOM.lamps.get(k).on).join('');L.push('noon '+on()+' hour '+localHour(fp.p).toFixed(1));
+for(let h=0;h<8;h++){profile.skyT=(profile.skyT||0)+dayLen()/8;RUNQ(2.5);L.push(localHour(fp.p).toFixed(1)+'h '+on());}
+LAB.noon();RUNQ(3);LAB.stand(2.2,3.1,1.5,3.4);fp.pitch=-.35;RUNQ(.5);L.push('tip: '+$('bpTip').textContent);TAP('KeyE');RUNQ(.4);L.push('after E '+on()+' sw '+state.items[HK.l2].sw);TAP('KeyE');RUNQ(.4);L.push('again '+on()+' sw '+state.items[HK.l2].sw);
+/* a door in the closed room's wall */const G0=ROOM.cache.get('L1'),v=()=>{const G=ROOM.cache.get('L1');return G.v[Math.floor(2.5*3)*G.W+Math.floor(2*3)].toFixed(3);};L.push('closed '+v());const dk=wk('L1',1,3,1,0);state.doors[dk]={type:'plankdoor'};wallRedraw(dk);commit();RUNQ(1);L.push('door shut '+v());openDoors.add(dk);RUNQ(1);L.push('door open '+v()+' rooms '+ROOM.cache.get('L1').rooms);openDoors.delete(dk);delete state.doors[dk];wallRedraw(dk);commit();RUNQ(1);L.push('wall again '+v());
+SET.lamp=false;RUNQ(1.5);L.push('setting off: '+on());SET.lamp=true;RUNQ(2);L.push('setting on: '+on());return L.join('\n');})()
