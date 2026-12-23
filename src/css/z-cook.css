@@ -1,0 +1,6 @@
+/* cooking (12v7, 12v8): the station on a dish, and the hint while he cooks */
+.cIcon.kcD .kcI{position:absolute;left:1px;bottom:1px;width:17px;height:17px;color:#fff;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5));pointer-events:none}
+.cIcon.kcNo:not(.lock){opacity:.42;filter:grayscale(.6)}.cIcon.kcNo.can::after{display:none}
+#invItemTxt b.kcS{display:inline-flex;align-items:center;gap:4px;padding:1px 8px 1px 4px;background:#5fae9b;color:#14112b}#invItemTxt b.kcS.no{background:#ffd84a}#invItemTxt b.kcS .kcI{width:18px;height:18px;color:#fff}
+#ckSkip{position:fixed;right:18px;bottom:18px;z-index:30;padding:6px 12px 8px;border-radius:12px;border:2px solid #14112b;background:#fff3dc;color:#14112b;font:600 14px Fredoka,system-ui;box-shadow:0 3px 0 #14112b;overflow:hidden;pointer-events:none}#ckSkip[hidden]{display:none}
+#ckSkip kbd{border:2px solid #14112b;border-radius:6px;padding:0 7px;font:inherit;background:#fff}#ckSkip i{position:absolute;left:0;right:0;bottom:0;height:4px;background:#5fae9b;transform:scaleX(0);transform-origin:0 0}
