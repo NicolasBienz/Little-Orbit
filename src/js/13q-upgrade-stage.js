@@ -39,7 +39,7 @@ function upMat(base,U,fr,kind){const m=base.clone();m.userData=base.userData;con
     sh.fragmentShader=f;};
   m.customProgramCacheKey=()=>key;return m;}
 /* one stand-in rocket with those materials. Its glass and seats can't be cut: they come with the cell the window is in */
-function upRocket(kind,U,look){const g=kind==='junk'?rocketModel('junk'):myRocket(look,kind),S=UP.S;g.userData.win=[];g.userData.win2=[];g.updateMatrixWorld(true);const Us={...U,uStr:{value:1}},rig=new Set();/* what's added on top (antenna) rides along in one piece; the frame of the second window comes with that window */
+function upRocket(kind,U,look){UP.raw=1;let g;try{g=kind==='junk'?rocketModel('junk'):myRocket(look,kind);}finally{UP.raw=0;}const S=UP.S;g.userData.win=[];g.userData.win2=[];g.updateMatrixWorld(true);const Us={...U,uStr:{value:1}},rig=new Set();/* what's added on top (antenna) rides along in one piece; the frame of the second window comes with that window */
   g.traverse(D=>{if(!D.userData.rkDecor)return;for(const c of D.children){const b=new THREE.Box3().setFromObject(c),y=g.worldToLocal(b.getCenter(new V3())).y;if(b.isEmpty()||y<1.2)continue;c.traverse(q=>rig.add(q));if(kind==='big'&&y<1.75)c.traverse(q=>{if(q.isMesh)g.userData.win2.push(q);});else(g.userData.top=g.userData.top||[]).push([c,c.position.y]);}});const M=[];g.traverse(o=>{if(o.isMesh||o.isLine)M.push(o);});
   for(const o of M){o.castShadow=!!o.isMesh&&!o.userData.ink&&!o.isLine;let own=o;while(own.parent&&own.parent!==g&&!/^(Glass|Cabin|SeatG|MetalRim)/.test(own.name||''))own=own.parent;const p=o,n=(p.userData.ink?p.parent.name:p.name)||'',up=/^(Glass|Cabin|Seat|MetalRim)/.test(n)||/^(Glass|SeatG)/.test(p.parent.name||'');
     if(up){const y=(()=>{const c=new THREE.Box3().setFromObject(o).getCenter(new V3());g.worldToLocal(c);return c.y;})();(y>1.02?g.userData.win2:g.userData.win).push(o);if(p.userData.ink||/^Rope|^Dark/.test(n))continue;continue;}
@@ -166,7 +166,7 @@ function upSoot0(S){if(S.sk)for(const[m,c]of S.sk)m.color.copy(c);}
 function upAdd(S,g,U,par){g.userData.upU=U;(par||S.rk).add(g);return g;}
 /* ---- from the button on the rocket's screen ---- the level is already paid for and saved: out of the cabin, the film, back into the cabin */
 function upWatch(from,msg){const was=UP.was;UP.was=null;const inside=!!rkInside,p0=fp&&fp.p.clone(),y0=fp&&fp.y,f0=fp&&fp.f.clone(),rp=inside?{p:rkInside.p.clone(),y:rkInside.y,tp:rkInside.tp0}:was?{p:was.p.clone(),y:was.y,tp:was.tp0}:null,say=()=>toast(...msg);
-  if(!fp||flight||CIN.on){say();return;}$('rocket').hidden=true;if(inside){exitRocketQuiet();fp.tp=rp.tp;}try{rkRefit();}catch(e){}
+  if(!fp||flight||CIN.on){try{rkRefit();}catch(e){}say();return;}$('rocket').hidden=true;if(inside){exitRocketQuiet();fp.tp=rp.tp;}try{rkRefit();}catch(e){}
   const back=()=>{if(!fp)return;const e=cinEl().querySelector('.fd');if(rp){fp.p.copy(rp.p);fp.y=rp.y;fp.vy=0;/* the shore the rocket was pushed onto may be somewhere else now */const R1=rocketObj();if(R1&&R1.o&&fp.p.angleTo(R1.o.position.clone().normalize())*R>4){const w=upBeside(R1.o);fp.p.copy(w);fp.y=null;}delete fp.tpAfter;enterRocketNow();if(!rkInside)fp.tp=rp.tp;}else{delete fp.tpAfter;fp.p.copy(p0);fp.y=y0;fp.f.copy(f0);}lastP.copy(fp.p);say();};
   if(!upFilm(from,back))back();}
 function upBeside(o){const n=new V3(0,0,1).transformDirection(o.matrixWorld);const d=o.position.clone().addScaledVector(n,1.6).normalize();if(waterDist(d)>.2)return d;const s=nearestShore(d,.6);return s||d;}
