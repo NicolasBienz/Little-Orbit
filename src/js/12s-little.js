@@ -224,6 +224,11 @@ const LITTLE_SKIN=`if(uNoHd>.5&&vLo.y>.578)discard;/* seen through his own eyes 
      patch with little black round it (the pie-cut in each eye) keeps the skin colour */
   float ins=face*smoothstep(.2035,.2005,length(vLo-vec3(-.046,.8,-.077)));
   float feat=max(face*smoothstep(10.,11.,nb),ins*smoothstep(1.5,3.5,nb));diffuseColor.rgb=mix(mix(cc,uSkin,k*(1.-feat)),vec3(.004),feat*smoothstep(.3,.2,lm));
+  /* on dark skin black eyes vanish: there the eyes turn white with a black pie-cut pupil in each (the user's wish) */
+  float eD=1.-smoothstep(.09,.20,dot(uSkin,vec3(.2126,.7152,.0722)));if(eD>.001&&dn.z>.1&&vLo.y>.785){vec2 e=vLo.xy-vec2(-.046,.8);float sd=e.x<-.02?-1.:1.;e-=sd<0.?vec2(-.095,.052):vec2(.057,.054);
+    vec2 er=sd<0.?vec2(.0445,.0545):vec2(.0465,.0525);float o=length(e/er),aw=max(fwidth(o),.02),w1=1.-smoothstep(1.-aw,1.+aw,o);vec2 pe=(e-vec2(-.006,-.008))/(er*vec2(.60,.66));float po=length(pe),pw=max(fwidth(po),.03);
+    float an=atan(pe.y,pe.x),cut=smoothstep(.36,.30,abs(abs(an)<1.6?9.:an>0.?an-2.85:an+3.43))*smoothstep(.12,.2,po);float pup=(1.-smoothstep(1.-pw,1.+pw,po))*(1.-cut);
+    vec3 ec=mix(vec3(.93,.91,.86),vec3(.006),pup);diffuseColor.rgb=mix(diffuseColor.rgb,ec,eD*w1);}
   /* meditating: his grin closes. The open mouth (teeth and all) is painted over with skin, and a calm closed mouth is
      drawn instead, a thin line with the corners turned up a touch, a shade lighter than dark skin (darker than light skin) */
   /* a mouth of his own (Customize, uMouth 1..5), or the calm closed mouth while meditating: the grin (teeth and all) is painted
@@ -282,7 +287,7 @@ function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,
   L.traverse(o=>{if(!o.isMesh)return;const iw=o.material.map?.image?.width;if(iw)U.uTx.value=1/iw;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3});
     m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
       sh.uniforms.uHero=HERO;sh.fragmentShader='uniform vec3 uSkin;uniform float uTx,uZen,uMouth,uNoHd,uGone;\nvarying vec3 vLo;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN).replace('#include <opaque_fragment>',HERO_GLSL+'#include <opaque_fragment>').replace('void main() {','uniform float uHero;\nvoid main() {');};
-    m.customProgramCacheKey=()=>'little19';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
+    m.customProgramCacheKey=()=>'little20';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
   /* a head the size of the classic one, where his is, for hats: his head is .2 across, its middle .81 up */
   const hk=.2*S/.29;head.scale.setScalar(hk);head.position.y=.81*S-.27*hk;
   dressToon(body,head,{...C,top:'none'});heroWear(head);
