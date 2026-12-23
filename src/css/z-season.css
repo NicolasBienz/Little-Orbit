@@ -1,0 +1,5 @@
+/* the season's badge by the planet's name (13e3): over the corner map and the one in the inventory */
+.ssnB{position:absolute;left:-25px;top:-9px;width:46px;height:46px;z-index:2;filter:drop-shadow(0 2px 0 #0b1220);pointer-events:none}.ssnB[hidden]{display:none}
+.ssnB svg{display:block;width:100%;height:100%;overflow:visible}.ssnB svg.wx{position:absolute;right:-9px;bottom:-9px;width:25px;height:25px}
+#minimap.big .ssnB{width:84px;height:84px;left:-42px;top:-22px}#minimap.big .ssnB svg.wx{width:44px;height:44px;right:-14px;bottom:-12px}
+#invMap{position:relative}#invMap .ssnB{width:54px;height:54px;left:-24px;top:-14px;pointer-events:auto}#invMap .ssnB svg.wx{width:29px;height:29px}
