@@ -3,7 +3,8 @@
    Rope = 3 leaves. Axe = stick + rock + rope (chops pines). Pickaxe = stick + 2 rocks + rope (breaks boulders). */
 const INV=[['sticks','Sticks'],['pebbles','Small rocks'],['leaves','Leaves'],['rope','Rope'],['axe','Axe'],['pickaxe','Pickaxe'],['hammer','Hammer'],['spear','Spear'],['hoverboard','Hoverboard'],['appleseed','Apple seeds'],['hoe','Hoe'],['fabricator','Fabricator (broken)'],['computer','Computer'],['wood','Wood'],['stone','Stone'],['food','Food']];
 const RECIPES=[{id:'rope',name:'Rope',need:{leaves:3},note:'Twist leaves into rope'},{id:'axe',name:'Axe',need:{sticks:1,pebbles:1,rope:1},note:'Chops pine trees for wood'},{id:'pickaxe',name:'Pickaxe',need:{sticks:1,pebbles:2,rope:1},note:'Breaks boulders for stone'},{id:'hammer',name:'Hammer',need:{sticks:1,stone:1,rope:1},note:'The alien helper needs one to build'},{id:'spear',name:'Spear',need:{sticks:2,pebbles:1,rope:1},note:'Catches the winged fish in the water'},{id:'hoe',name:'Hoe',need:{sticks:2,pebbles:2,rope:1},note:'Digs the ground · sometimes turns up apple tree seeds'},
-  {id:'hoverboard',name:'Hoverboard',need:{chips:3,iron:4},note:'Hold it and click to ride: twice your running speed. E hops off and tucks it back in your bag',skill:'hb'}];
+  {id:'hoverboard',name:'Hoverboard',need:{chips:3,iron:4},note:'Hold it and click to ride: twice your running speed. E hops off and tucks it back in your bag',skill:'hb'},
+  {id:'drill',name:'Drill',need:{wood:4,stone:6,rope:2,sticks:2},note:'A jackhammer you ride. Breaks mineral veins for iron, copper, gold and crystals (the mining planet is full of them)',quick:1,one:1}];   /* one: you only ever need one */
 for(const[k]of INV)profile.res[k]=profile.res[k]||0;
 /* ---------- hotbar: 6 slots of things you own; the picked one is in your hand ---------- */
 const ICON={sticks:'🥢',pebbles:'🪨',leaves:'🍃',rope:'🧶',axe:'🪓',pickaxe:'⛏️',hammer:'🔨',spear:'🔱',hoverboard:'🛹',appleseed:'🌱',hoe:'🪏',fabricator:'⚙️',computer:'💻',wood:'🪵',stone:'🧱',food:'🍎'};
@@ -95,7 +96,7 @@ function custTab(t){if(t==='rocket'){if($('custom').hidden)return;custClose(true
 document.addEventListener('click',e=>{const b=e.target.closest('.cuTabs button');if(b&&!b.classList.contains('on'))custTab(b.dataset.tab);});
 $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel').onclick=()=>custClose(false);
 $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;custMark();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
-function craftDo(c){if(!c||!have(c.need))return;
+function craftDo(c){if(!c||!have(c.need))return;if(c.one&&(profile.res[c.id]||0)>0){toast('You already have a '+c.name.toLowerCase());return;}if(c.id==='drill')profile.drillMade=1;
   for(const[k,v]of Object.entries(c.need))profile.res[k]-=v;saveProfile();
   const done=()=>{if(c.store){state.storage[c.id]=(state.storage[c.id]||0)+1;save();renderInv();try{renderTray();}catch(e){}toast(`${c.name} crafted · it's in Storage in the build menu (B)`,true);return;}profile.res[c.id]=(profile.res[c.id]||0)+(c.n||1);saveProfile();renderInv();toast(`${c.name} crafted`,true);};
   if(c.id==='rope'||c.store||c.quick||c.id==='hoverboard')done();else playCraft(c.id,done);}

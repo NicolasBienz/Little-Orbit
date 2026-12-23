@@ -38,6 +38,8 @@ CAT=[
 ('2-gathering','tree-hits-the-ground','The felled tree lands.',0.7,[[0,"noise(.5,300,1,.5,'lowpass');tone(90,40,.4,'sine',.4)"]]),
 ('2-gathering','pickaxe-swing','You swing the pickaxe.',0.45,[[0,"tone(260,480,.28,'sine',.03,.05)"]]),
 ('2-gathering','pickaxe-hits-rock','The pickaxe strikes a rock (each hit).',0.4,[[0,"sfx('mine');noise(.05,4200,1,.3,'highpass');tone(1900,1300,.07,'square',.05);tone(140,80,.18,'sine',.25)"]]),
+('2-gathering','drill-taken-in-hand','You take the drill in your hands: its engine coughs into life.',0.9,[[0,"drillPutt(.22,4)"]]),
+('2-gathering','drill-mining','Riding the drill on a mineral vein: he hops on, the chisel hammers away, he hops off.',2.6,[[0,"drillPutt(.5,3,.09)"]]+[[.24+(n+.02)/9.2,"DRILL.n=%d;drillHitSound(1,true)"%n] for n in range(1,14)]+[[1.76,"sample('move-spring',{rate:1.5,g:.16,dur:.5});drillPutt(.35,4,.13)"]]),
 ('2-gathering','rock-shatters','The last hit: the rock splits apart.',0.8,[[0,"tone(160,60,.45,'sawtooth',.05);noise(.6,700,.8,.4,'lowpass');noise(.15,3200,1,.25,'highpass')"]]),
 ('2-gathering','leaves-rustle','You brush through leaves / pick up leaves.',0.6,[[0,"sfx('leaf')"]]),
 ('2-gathering','harvest-crop','You harvest a ripe bed: a rustle, the plants pop out of the soil and hop into your pocket.',1.5,[[0,"cropSound('carrot')"]]),

@@ -4431,7 +4431,7 @@ function harvest(x){const d=x.def,R_=profile.res,now=Date.now(),t=x.rec.type;
   if(t==='pine'){if(R_.axe&&AXE.tpl&&fp&&toolSwing('axe',x))return;if(R_.axe){hotUse('axe');spearThrust=.35;sfx('chop');R_.wood+=d.value;R_.leaves++;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} wood`,true);return;}
     if(now-(x.rec.lt||0)<15000)return toast('No leaves left within reach · they grow back soon · an axe would fell the tree');
     sfx('leaf');R_.leaves+=2;x.rec.lt=now;saveProfile();save();renderInv();toast('+2 leaves · you need an axe to chop trees',true);return;}
-  if(t==='mvein'){if(!R_.drill)return toast('Mineral vein · you need a drill to get the ore out');drillStart(x);return;}
+  if(t==='mvein'){if(!R_.drill)return toast('Mineral vein · you need a drill to get the ore out (you can craft one: I)');drillStart(x);return;}
   if(t==='boulder'){if(!R_.pickaxe)return toast('You need a pickaxe to break boulders · try picking up small rocks');if(PICK.tpl&&fp&&toolSwing('pickaxe',x))return;hotUse('pickaxe');spearThrust=.35;sfx('mine');R_.stone+=d.value;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} stone`,true);return;}
   if(d.res){R_[d.res]+=d.value;saveProfile();x.rec.t0=now;save();toast(`+${d.value} ${d.res}`,true);return;}
   if(!cropHarvest(x.key,true))sfx('pick');if(x.rec.type==='apple'&&Math.random()<.35){profile.res.appleseed=(profile.res.appleseed||0)+1;toast('Found an apple seed',true);}state.credits+=cropPays(x.rec,d);profile.res.food+=FOOD[x.rec.type]||1;saveProfile();x.rec.t0=Date.now();commit();toast(`+₵${cropPays(x.rec,d)} · +${FOOD[x.rec.type]||1} food · ${d.crop}`,true);}
@@ -4865,7 +4865,8 @@ function wrView(dt){if(fp.lp){const v=fp.p.clone().sub(fp.lp).multiplyScalar(R/M
    Rope = 3 leaves. Axe = stick + rock + rope (chops pines). Pickaxe = stick + 2 rocks + rope (breaks boulders). */
 const INV=[['sticks','Sticks'],['pebbles','Small rocks'],['leaves','Leaves'],['rope','Rope'],['axe','Axe'],['pickaxe','Pickaxe'],['hammer','Hammer'],['spear','Spear'],['hoverboard','Hoverboard'],['appleseed','Apple seeds'],['hoe','Hoe'],['fabricator','Fabricator (broken)'],['computer','Computer'],['wood','Wood'],['stone','Stone'],['food','Food']];
 const RECIPES=[{id:'rope',name:'Rope',need:{leaves:3},note:'Twist leaves into rope'},{id:'axe',name:'Axe',need:{sticks:1,pebbles:1,rope:1},note:'Chops pine trees for wood'},{id:'pickaxe',name:'Pickaxe',need:{sticks:1,pebbles:2,rope:1},note:'Breaks boulders for stone'},{id:'hammer',name:'Hammer',need:{sticks:1,stone:1,rope:1},note:'The alien helper needs one to build'},{id:'spear',name:'Spear',need:{sticks:2,pebbles:1,rope:1},note:'Catches the winged fish in the water'},{id:'hoe',name:'Hoe',need:{sticks:2,pebbles:2,rope:1},note:'Digs the ground · sometimes turns up apple tree seeds'},
-  {id:'hoverboard',name:'Hoverboard',need:{chips:3,iron:4},note:'Hold it and click to ride: twice your running speed. E hops off and tucks it back in your bag',skill:'hb'}];
+  {id:'hoverboard',name:'Hoverboard',need:{chips:3,iron:4},note:'Hold it and click to ride: twice your running speed. E hops off and tucks it back in your bag',skill:'hb'},
+  {id:'drill',name:'Drill',need:{wood:4,stone:6,rope:2,sticks:2},note:'A jackhammer you ride. Breaks mineral veins for iron, copper, gold and crystals (the mining planet is full of them)',quick:1,one:1}];   /* one: you only ever need one */
 for(const[k]of INV)profile.res[k]=profile.res[k]||0;
 /* ---------- hotbar: 6 slots of things you own; the picked one is in your hand ---------- */
 const ICON={sticks:'🥢',pebbles:'🪨',leaves:'🍃',rope:'🧶',axe:'🪓',pickaxe:'⛏️',hammer:'🔨',spear:'🔱',hoverboard:'🛹',appleseed:'🌱',hoe:'🪏',fabricator:'⚙️',computer:'💻',wood:'🪵',stone:'🧱',food:'🍎'};
@@ -4957,7 +4958,7 @@ function custTab(t){if(t==='rocket'){if($('custom').hidden)return;custClose(true
 document.addEventListener('click',e=>{const b=e.target.closest('.cuTabs button');if(b&&!b.classList.contains('on'))custTab(b.dataset.tab);});
 $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel').onclick=()=>custClose(false);
 $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;custMark();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
-function craftDo(c){if(!c||!have(c.need))return;
+function craftDo(c){if(!c||!have(c.need))return;if(c.one&&(profile.res[c.id]||0)>0){toast('You already have a '+c.name.toLowerCase());return;}if(c.id==='drill')profile.drillMade=1;
   for(const[k,v]of Object.entries(c.need))profile.res[k]-=v;saveProfile();
   const done=()=>{if(c.store){state.storage[c.id]=(state.storage[c.id]||0)+1;save();renderInv();try{renderTray();}catch(e){}toast(`${c.name} crafted · it's in Storage in the build menu (B)`,true);return;}profile.res[c.id]=(profile.res[c.id]||0)+(c.n||1);saveProfile();renderInv();toast(`${c.name} crafted`,true);};
   if(c.id==='rope'||c.store||c.quick||c.id==='hoverboard')done();else playCraft(c.id,done);}
@@ -5898,66 +5899,56 @@ function splitStep(F,dt){const o=F.o;
     axeChips(F.ctr,F.away,F.up,22,[0xbab4aa,0x8f8a82,0xd8d2c6,0x6d6861]);pickSparks(F.ctr.clone().addScaledVector(F.away,-F.r*.6),F.away.clone().negate(),F.up,10);
     pickDust(F.ctr,F.up,12,F.r*.75);}
   if(F.t>1.4)F.done=true;}
-/* ---------- the drill: a mining tool found on the Mining facilities ----------
-   A chunky cartoon power drill, all built here: a mustard-yellow motor housing with a hazard band, cooling vents, a
-   pressure gauge and a headlamp on top, a riveted steel collar and a three-jaw chuck, a long spiral auger bit with a
-   teal carbide tip, a rubber pistol grip with finger grooves, a red trigger, a side handle, and a battery pack with
-   charge lights. Toon colours and the ink outline like the rest of the game.
-   It's in a crate by the landing spot on the Mining facilities (E opens it). With it in hand, E or a click on a mineral
-   vein (on the hills and along the tunnel walls) drills it for a couple of seconds: the bit spins and bites, sparks,
-   grit and chips of the mineral fly, the motor whines and grinds, and you get iron ore, copper ore, gold nuggets or
-   crystals. A drilled vein grows back in a few minutes. */
+/* ---------- the drill: a jackhammer you ride ----------
+   Little's version of the one in Club Penguin: a fat yellow body with a steel handle on each side, a gauge, a headlamp, an exhaust pipe with a
+   chattering flap, foot pegs, a red spring and a chisel with an arrow tip (models/drill.glb, blender/drill/make_drill.py).
+   You craft it (12: RECIPES), or find one in the crate by the landing spot on the Mining facilities (E opens it). With it in hand, E or a click on a
+   mineral vein (on the hills and along the tunnel walls) drills it for a couple of seconds, and you get iron ore, copper ore, gold nuggets or
+   crystals. A drilled vein grows back in a few minutes.
+   Here: the model, first person, the veins, the crate, what a drilling pays, chips, smoke and sound. How Little carries it and rides it: 12s7.
+   Everything that moves on it comes from one clock, `drillBeat`, so the chisel, the spring, his bounce, the noise and the smoke stay together. */
 INV.push(['drill','Drill'],['iron','Iron ore'],['copper','Copper ore'],['gold','Gold nuggets'],['crystal','Crystals']);
-Object.assign(ICON,{drill:'🪛',iron:'🟤',copper:'🟠',gold:'🟡',crystal:'💎'});
+Object.assign(ICON,{drill:'🛠️',iron:'🟤',copper:'🟠',gold:'🟡',crystal:'💎'});
 HOT_ORDER.splice(2,0,'drill');for(const k of['drill','iron','copper','gold','crystal'])profile.res[k]=profile.res[k]||0;
 var MINERALS={iron:{name:'Iron ore',col:'#8a5a3c',fleck:'#c9b8a8',n:[2,3]},copper:{name:'Copper ore',col:'#d9773a',fleck:'#3fbfa8',n:[2,3]},
   gold:{name:'Gold nuggets',col:'#f2c43a',fleck:'#fff1a8',n:[1,2]},crystal:{name:'Crystals',col:'#a46cf2',fleck:'#7af0ff',n:[1,2]}};
-var DRILL={on:null,fx:[],vm:null,snd:null,fist:null};
+var DRILL={on:null,fx:[],vm:null,fist:null,puffs:[],rev:0,n:0,set:0};
 /* the user's fist glove (blender/fist from models/hands/fist.glb) closes round the drill's grip in first person */
 loadModel('fist','fist.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh&&!DRILL.fist){const g=floatGeo(o.geometry.clone());g.applyMatrix4(o.matrixWorld);g.computeVertexNormals();DRILL.fist=g;}});});
-/* ---- the model: origin in the grip, bit along +x, up +y; about 55 cm from the battery to the tip ---- */
-function drillModel(){const g=new THREE.Group(),M=c=>toonMat(c),YEL=M('#f2b630'),YD=M('#c98a1a'),STL=M('#aeb4bc'),DK=M('#2c2f36'),RUB=M('#3a3a42'),RED=M('#e0402e'),TEAL=M('#2fc4b2');
-  const add=(geo,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;g.add(o);return o;},H=Math.PI/2;
-  /* housing: a fat capsule lying along x above the grip, a darker belly, the hazard band */
-  add(new THREE.CapsuleGeometry(.062,.17,6,18),YEL,.02,.1,0,0,0,H);
-  add(new THREE.CylinderGeometry(.064,.064,.05,24),DK,-.035,.1,0,0,0,H);
-  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;const s=add(new THREE.BoxGeometry(.03,.012,.026),M(i%2?'#1c1c20':'#f2c230'),-.035,.1+Math.cos(a)*.0655,Math.sin(a)*.0655,a,0,0);s.rotation.order='YXZ';s.userData.ink=1;}
-  /* cooling vents along both sides, a back cap */
-  for(const z of[-1,1])for(let i=0;i<5;i++)add(new THREE.BoxGeometry(.012,.04,.006),DK,-.1+i*.02+.07,.1,z*.061).userData.ink=1;
-  add(new THREE.SphereGeometry(.058,18,12),YD,-.095,.1,0).scale.set(.45,1,1);
-  /* the gauge on top at the back, and the headlamp at the front */
-  add(new THREE.CylinderGeometry(.022,.022,.012,18),STL,-.05,.163,0);add(new THREE.CylinderGeometry(.018,.018,.004,18),M('#f4f1e6'),-.05,.17,0).userData.ink=1;
-  add(new THREE.BoxGeometry(.016,.002,.003),RED,-.044,.1725,0,0,.6,0).userData.ink=1;
-  add(new THREE.CylinderGeometry(.02,.024,.04,16),DK,.07,.167,0,0,0,H);const lens=add(new THREE.CircleGeometry(.017,16),new THREE.MeshBasicMaterial({color:new THREE.Color(1,.92,.6).multiplyScalar(1.6),toneMapped:false}),.0905,.167,0,0,H,0);lens.userData.ink=1;
-  /* the steel collar with rivets, and the chuck with three jaws */
-  add(new THREE.CylinderGeometry(.05,.056,.04,24),STL,.125,.1,0,0,0,H);for(let i=0;i<8;i++){const a=i/8*Math.PI*2;add(new THREE.SphereGeometry(.006,8,6),DK,.125,.1+Math.cos(a)*.054,Math.sin(a)*.054).userData.ink=1;}
-  add(new THREE.CylinderGeometry(.03,.042,.05,20),DK,.17,.1,0,0,0,H);for(let i=0;i<3;i++){const a=i/3*Math.PI*2;add(new THREE.BoxGeometry(.04,.01,.012),STL,.17,.1+Math.cos(a)*.035,Math.sin(a)*.035,a,0,0).userData.ink=1;}
-  /* the auger bit: a shaft, a double spiral flute and a carbide tip; it spins (userData.bit) */
-  const bit=new THREE.Group();bit.position.set(.195,.1,0);g.add(bit);
-  const sh=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.27,10),STL);sh.rotation.z=-H;sh.position.x=.135;bit.add(sh);
-  for(const ph of[0,Math.PI]){const pts=[];for(let i=0;i<=80;i++){const t=i/80,a=t*Math.PI*2*4.5+ph;pts.push(new V3(.01+t*.23,Math.cos(a)*.026*(1-.35*t),Math.sin(a)*.026*(1-.35*t)));}
-    const fl=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),160,.0075,6,false),M('#c9ced6'));fl.userData.ink=1;bit.add(fl);}
-  const tip=new THREE.Mesh(new THREE.ConeGeometry(.02,.05,10),TEAL);tip.rotation.z=-H;tip.position.x=.29;bit.add(tip);
-  /* the pistol grip, angled back, with finger grooves, the trigger, the side handle */
-  const grip=new THREE.Group();grip.rotation.z=-.22;g.add(grip);
-  const gr=new THREE.Mesh(new THREE.CapsuleGeometry(.03,.08,6,14),RUB);gr.scale.set(1,1,.85);grip.add(gr);
-  for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(.028,.006,6,14,Math.PI),DK);t.position.set(.012,.03-i*.026,0);t.rotation.set(0,H,-H);t.userData.ink=1;grip.add(t);}
-  add(new THREE.BoxGeometry(.018,.03,.016),RED,.045,.045,0,0,0,-.3);
-  add(new THREE.CylinderGeometry(.014,.016,.09,12),RUB,.08,.1,.09,H,0,0);add(new THREE.SphereGeometry(.018,10,8),RUB,.08,.1,.135);
-  /* the battery pack under the grip, with three green charge lights */
-  add(new THREE.BoxGeometry(.11,.05,.075),DK,-.02,-.085,0);add(new THREE.BoxGeometry(.112,.012,.077),YEL,-.02,-.066,0).userData.ink=1;
-  for(let i=0;i<3;i++){const l=add(new THREE.BoxGeometry(.008,.008,.004),new THREE.MeshBasicMaterial({color:new THREE.Color(.3,1,.45).multiplyScalar(1.4),toneMapped:false}),-.05+i*.015,-.085,.039);l.userData.ink=1;}
-  inkOut(g);g.userData.bit=bit;return g;}
-/* ---- in your hand: first person (vmCam) and third person (12s2 lhMake) ---- */
-/* the drill with the fist closed round its grip: the fist's hole runs along the grip, the wrist goes back, the thumb on top */
+/* ---- the model ---- 1 tall, the chisel's tip at the origin, the rider behind it (-z). userData.P: its moving parts (machineModel, 12zs) */
+loadModel('drill','drill.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(!o.isMesh)return;o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();
+  const p=o.userData.pivot;if(p)o.geometry.translate(-p[0],-p[1],-p[2]);});});
+var DRILL_AT={hand:.335,y:.783,z:-.008,peg:new V3(.2,.492,-.045),spring:.115,pipe:new V3(-.27,1.04,.105)};
+function drillModel(){const g=new THREE.Group();g.userData.P=machineModel('drill',g);return g;}
+/* how it stands at time t of a drilling that lasts `dur`: on 0..1 (he's on it and it's hammering), hop (jumping on, jumping off), b 0..1 the body
+   thrown up by the blow, n the number of the blow. t null: in his hands, the engine just ticking over */
+const DRILL_HZ=9.2,DRILL_ON=.34,DRILL_OFF=.34;
+function drillBeat(t,dur){const sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};if(t==null)return{ride:0,on:0,hop:0,b:0,n:-1,p:0};if(dur==null||dur>1e5)dur=t+9;/* no end yet */
+  const a=sm(0,DRILL_ON*.8,t),z=sm(dur-DRILL_OFF*.85,dur,t),on=sm(DRILL_ON*.7,DRILL_ON*1.15,t)*(1-sm(dur-DRILL_OFF-.10,dur-DRILL_OFF,t)),p=Math.max(0,t-DRILL_ON*.7)*DRILL_HZ;
+  return{ride:a*(1-z),on,hop:Math.sin(Math.PI*Math.min(1,t/DRILL_ON))+.8*Math.sin(Math.PI*Math.max(0,Math.min(1,(t-dur+DRILL_OFF)/DRILL_OFF))),b:Math.pow(Math.abs(Math.sin(Math.PI*p)),.7),n:on>.3?Math.floor(p):-1,p};}
+/* its moving parts for this frame. lift: how far the body is above where it rests on the chisel (model units), rev 0..1 the engine */
+function drillPose(g,lift,rev,on){const P=g&&g.userData.P;if(!P||!P.Chisel)return;const t=performance.now()/1000,put=Math.max(0,Math.sin(t*19))*(1-rev);
+  machSlide(P.Chisel,-lift);if(P.Spring){P.Spring.w.scale.y=Math.max(.35,1+lift/DRILL_AT.spring);P.Spring.w.scale.x=P.Spring.w.scale.z=1-.12*Math.max(-1,Math.min(1,lift/DRILL_AT.spring));}
+  machSpin(P.Needle,1.7-2.9*rev+.10*Math.sin(t*41)*(rev+.15)+.05*Math.sin(t*23));machSpin(P.Flap,-(.12+.35*put+rev*(.55+.45*Math.sin(t*70))));machSpin(P.Lever,-.22*Math.min(1,rev*1.4));machGlow(P.Glow,.85+.55*rev+.1*Math.sin(t*50)*rev);}
+/* ---- in your hands, first person: both fists on the side handles, looking down over the lid along the chisel (vmCam) ---- */
+/* where a fist's hole is and how it leans: also used by 12s5's hands */
 var FIST_AT={s:.62,hole:new V3(0,.035,-.012),tilt:-.22};
-function drillHeld(){const g=new THREE.Group(),d=drillModel();g.add(d);g.userData.bit=d.userData.bit;
-  if(DRILL.fist&&typeof drawnMat==='function'){const c=Math.cos(FIST_AT.tilt),sn=Math.sin(FIST_AT.tilt),fx=new V3(-sn,c,0),fy=new V3(c,sn,0),fz=new V3(0,0,-1);
-    const M=new THREE.Matrix4().makeBasis(fx,fy,fz).scale(new V3(FIST_AT.s,FIST_AT.s,FIST_AT.s));M.setPosition(FIST_AT.hole.clone().multiplyScalar(-FIST_AT.s).applyMatrix4(new THREE.Matrix4().makeBasis(fx,fy,fz)));
-    const geo=DRILL.fist.clone().applyMatrix4(M);geo.computeVertexNormals();const h=new THREE.Group();h.add(new THREE.Mesh(geo,penMat(.0045)),new THREE.Mesh(geo,drawnMat('#fffdf3',.14)));h.userData.fist=1;g.add(h);}
-  return g;}
-function drillVM(){if(DRILL.vm&&(DRILL.vm.userData.hasFist||!DRILL.fist))return DRILL.vm;if(DRILL.vm)vmCam.remove(DRILL.vm);const g=new THREE.Group(),d=drillHeld();d.rotation.y=Math.PI/2+.3;d.scale.setScalar(.8);g.add(d);g.userData.bit=d.userData.bit;g.userData.hasFist=!!DRILL.fist;
-  g.position.set(.3,-.33,-.55);g.visible=false;vmCam.add(g);g.traverse(o=>{if(o.isMesh){o.frustumCulled=false;}});DRILL.vm=g;return g;}
+function drillVM(){if(DRILL.vm)return DRILL.vm;if(!DRILL.fist||typeof uvFist!=='function')return null;const g=DRILL.vm=new THREE.Group(),d=drillModel(),b=new THREE.Group();b.add(d);g.add(b);d.scale.setScalar(DVM.s);d.rotation.y=Math.PI;d.position.y=-DRILL_AT.y*DVM.s;
+  const R=uvFist(),L=uvFist();L.scale.z=-1;g.add(R,L);const arm=[0,1].map(()=>{const a=new THREE.Mesh(new THREE.BufferGeometry(),ARM_M),k=new THREE.Mesh(a.geometry,INK_ARM);a.add(k);g.add(a);return a;});
+  Object.assign(g.userData,{d,b,R,L,arm});for(const h of[R,L,...arm])h.traverse(o=>{o.userData.fpHand=true;});g.traverse(o=>{o.frustumCulled=false;});g.visible=false;vmCam.add(g);return g;}
+var DVM={s:.46,e:0,sx:0,sv:0,tl:.80,q:new THREE.Quaternion()};
+function drillVMPose(g,dt,K){const D=g.userData,t=performance.now()/1000,mv=fp&&(keys.has('KeyW')||keys.has('KeyS')||keys.has('KeyA')||keys.has('KeyD'))&&!K.ride?1:0,X=DVM;ARM_M.uniforms.uCol.value.set(fpArmCol());
+  /* a spring for the recoil: each blow kicks it, and when it's over it rocks back to rest */
+  if(K.n>=0&&K.n!==X.n)X.sv+=1.5+.7*Math.random();X.n=K.n;X.sv+=(-190*X.sx-13*X.sv)*dt;X.sx+=X.sv*dt;
+  const r=K.ride,on=K.on,j=on*.0055,rj=()=>(Math.random()-.5)*2,put=.0016*Math.sin(t*38)*(1-on),wk=Math.sin(t*9)*mv,lift=K.b*on*.050;
+  const tl=.92+.26*r-.10*X.sx*8*.12+.05*K.hop*(1-r),y=-.315+.075*r-.36*(1-X.e)+.10*K.hop*(1-on)*.5+lift*.95-.016*on+put+.007*Math.abs(wk)+.005*Math.sin(t*1.9)*(1-on);
+  g.position.set(.010*wk+rj()*j,y+rj()*j,-.50-.03*r-X.sx*.12);
+  D.b.rotation.set(tl+rj()*.012*on,.05*Math.sin(t*5.1)*on+.02*wk,.045*Math.sin(t*7.7)*on+rj()*.014*on+.02*wk+put*2,'XYZ');
+  drillPose(D.d,lift/X.s*1.25+K.on*-.02,Math.max(on,.25*K.ride),on);D.b.updateMatrix();
+  for(let i=0;i<2;i++){const s=i?-1:1,H=i?D.L:D.R,ax=new V3(s,-.14,0).applyQuaternion(D.b.quaternion).normalize(),y1=ax.clone().negate(),back=new V3(s*.16,-.50,.85);back.addScaledVector(y1,-back.dot(y1)).normalize();
+    const x1=back.clone().negate(),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x1,y1,new V3().crossVectors(x1,y1)));
+    H.position.set(s*DRILL_AT.hand*X.s,-.004,-DRILL_AT.z*X.s).applyMatrix4(D.b.matrix).add(new V3(rj()*j*.5,rj()*j*.5,0));H.quaternion.copy(q);H.updateMatrix();
+    uvArm(i,H,new V3(s*.36,-.44,.36),false,D.arm);}}
 var H2=Math.PI/2;
 /* ---- mineral veins: a rocky outcrop with chunks of its mineral, smaller while it grows back ---- */
 /* shared: the four rock shapes and one material per mineral; each vein's chunks are merged into one mesh (and the flecks into
@@ -5980,10 +5971,9 @@ var DRILL_ITEMS=[
   {id:'mvein',name:'Mineral vein',cat:'wild',th:'earth',price:0,plant:1,grow:240,value:2,crop:'minerals',make:veinMake},
   {id:'mdrillbox',name:'Drill crate',cat:'wild',th:'earth',price:0,make(rec){const g=new THREE.Group(),W=toonMat('#a8743e'),WD=toonMat('#7a5028'),MT=toonMat('#9aa2ac');
     bx(g,.9,.5,.55,W,0,.25,0);for(const y of[.08,.42])bx(g,.92,.07,.57,WD,0,y,0);for(const x of[-.44,.44])for(const z of[-.27,.27])bx(g,.06,.52,.06,MT,x,.26,z);
-    const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#1c1c20';x.font='900 64px Fredoka,system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('DRILL',128,58);x.font='600 22px Fredoka,system-ui';x.fillText('⚠ MINING CO.',128,104);
+    const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#1c1c20';x.font='900 52px Fredoka,system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('DRILL',146,58);x.lineWidth=5;x.strokeStyle='#1c1c20';x.lineJoin=x.lineCap='round';x.fillStyle='#ffcf1c';x.beginPath();x.moveTo(18,46);x.lineTo(62,46);x.moveTo(40,72);x.lineTo(40,90);x.stroke();x.beginPath();x.moveTo(26,30);x.lineTo(54,30);x.lineTo(50,72);x.lineTo(30,72);x.closePath();x.fill();x.stroke();x.fillStyle='#1c1c20';x.beginPath();x.moveTo(32,86);x.lineTo(48,86);x.lineTo(40,98);x.fill();x.font='600 22px Fredoka,system-ui';x.fillText('⚠ MINING CO.',146,104);
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const lab=new THREE.Mesh(new THREE.PlaneGeometry(.6,.3),new THREE.MeshBasicMaterial({map:t,transparent:true}));lab.position.set(0,.25,.281);lab.userData.ink=1;g.add(lab);
-    const lid=new THREE.Group();lid.position.set(0,.5,-.28);g.add(lid);bx(lid,.92,.05,.57,W,0,.025,.28);const open=(profile.res.drill||0)>0;lid.rotation.x=open?-1.9:0;
-    if(!open){const d=drillModel();d.position.set(-.08,.5,0);d.rotation.set(-H2,0,.1);d.scale.setScalar(.9);d.visible=false;g.add(d);}
+    const lid=new THREE.Group();lid.position.set(0,.5,-.28);g.add(lid);bx(lid,.92,.05,.57,W,0,.025,.28);const open=drillBoxTaken();lid.rotation.x=open?-1.9:0;
     inkOut(g);return g;}}];
 for(const x of DRILL_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{mvein:.75,mdrillbox:.55});
 /* ---- the mining world: veins on the hillsides and along the tunnel walls, the crate by the landing (old saves get them once) ---- */
@@ -6002,53 +5992,85 @@ function mineExtras(st){if(!st||!st.mine||st.drillV===1)return false;const M=st.
 /* ---- E at the crate: the drill is yours ---- */
 function drillBoxNear(){if(!fp||!state)return null;const me=fp.p.clone().multiplyScalar(R+fp.h);let best=null,bd=2;
   for(const[k,rec]of Object.entries(state.items))if(rec.type==='mdrillbox'){const o=objs.items.get(k);if(!o)continue;const d=o.getWorldPosition(new V3()).distanceTo(me);if(d<bd){bd=d;best=k;}}return best;}
-function drillBoxOpen(k){if((profile.res.drill||0)>0){toast('The crate is empty · the drill is in your bag');return;}
-  profile.res.drill=1;saveProfile();try{renderInv();renderHot();hotUse('drill');}catch(e){}
-  removeObj('items',k);addObj('items',k,state.items[k]);try{sfx('pick');tone(520,1040,.25,'triangle',.06);tone(780,1560,.3,'triangle',.05,.12);}catch(e){}
-  toast('🪛 You found the Drill! · aim at a mineral vein and press E to drill out ore, gold and crystals',true);try{xpGain(20);}catch(e){}}
+/* taken already? (saves from before the drill could be crafted: having one means it came from here) */
+function drillBoxTaken(){return !!profile.drillBox||(profile.res.drill||0)>0&&!profile.drillMade;}
+function drillBoxOpen(k){if(drillBoxTaken()){toast('The crate is empty · you already took what was in it');return;}
+  const had=(profile.res.drill||0)>0,R_=profile.res;profile.drillBox=1;if(had){R_.iron=(R_.iron||0)+4;R_.copper=(R_.copper||0)+2;}else R_.drill=1;
+  saveProfile();try{renderInv();renderHot();if(!had)hotUse('drill');}catch(e){}
+  removeObj('items',k);addObj('items',k,state.items[k]);try{sample('foley-wood-slide',{rate:.9,g:.6});sample('mechanical-latch-heavy',{at:.12,rate:.8,g:.7});drillPutt(.35,5);}catch(e){}
+  toast(had?'Another drill, but yours is still good · you take it apart for 4 iron ore and 2 copper ore':'You found the Drill! · aim at a mineral vein and press E to drill out ore, gold and crystals',true);try{xpGain(20);}catch(e){}}
 /* ---- drilling a vein (harvest in 10 calls drillStart) ---- */
 const DRILL_T=2.1;
 function drillStart(x){if(DRILL.on)return true;
   /* still in the bag (the hotbar was full): it swaps places with something on the hotbar that isn't a tool */
   if(!profile.hot.includes('drill')){const junk=k=>!k||!['axe','pickaxe','spear','hoverboard','hoe','hammer','drill'].includes(k);let i=profile.hot.findIndex(k=>!k);if(i<0&&junk(profile.hot[profile.hotSel||0]))i=profile.hotSel||0;if(i<0)i=profile.hot.findIndex(junk);if(i<0)i=5;profile.hot[i]='drill';hotSync();bagSync();hotSig='';renderHot();}
-  hotUse('drill');DRILL.on={t:0,x,rec:x.rec,key:x.key,min:MINERALS[x.rec.min]?x.rec.min:'iron'};drillSound(true);return true;}
-function drillEnd(ok){const C=DRILL.on;DRILL.on=null;drillSound(false);if(!ok||!C)return;const R_=profile.res,D=MINERALS[C.min],n=D.n[0]+Math.floor(Math.random()*(D.n[1]-D.n[0]+1));
+  hotUse('drill');const C=DRILL.on={t:0,x,rec:x.rec,key:x.key,min:MINERALS[x.rec.min]?x.rec.min:'iron',dur:DRILL_T,face:0};
+  const o=objs.items.get(C.key);if(o&&fp)drillStepUp(C,o.getWorldPosition(new V3()),1.15);
+  return true;}
+/* on foot he turns to what he drills and steps up to it (as far as `gap` metres), so the chisel comes down where it should */
+function drillStepUp(C,w,gap){const up=fp.p.clone().normalize(),wd=w.clone().normalize(),to=wd.clone().addScaledVector(up,-wd.dot(up)),fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize();C.at=w;if(to.length()*R<.05)return;to.normalize();C.face=Math.atan2(new V3().crossVectors(fw,to).dot(up),fw.dot(to));
+    const d=up.angleTo(wd)*R;if(fp.tp&&d>gap&&!fp.jy&&!fp.swim){C.from=up;C.to=up.clone().applyAxisAngle(new V3().crossVectors(up,wd).normalize(),Math.min(1.2,d-gap)/R).normalize();}}
+/* ---- drilling without an end or a payout (the iceberg in Neon City): the same hop on, blows, noise and dust until drillHoldEnd().
+   o = {p: the point on the ground (V3, world), tint: colour of the chips, tick(dt): called every frame while the chisel is going, end(): it's over}.
+   `DRILL.hold` is true from the start until he begins to hop off. It ends by itself when you walk off or jump, swim, sit, go down, fly, open a panel or
+   put the drill away. What another player's avatar needs to show it: `drillSwing()` → st.swing {kind:'drill',t,dur,face} (dur null = no end yet) with st.held 'drill' */
+function drillHoldStart(o){if(DRILL.on||!fp||heldItem()!=='drill'||drillCant())return false;const C=DRILL.on={t:0,hold:o,tint:o.tint||'#cfeeff',min:'iron',dur:1e9,face:0};if(o.p)drillStepUp(C,o.p.clone(),.25);return true;}
+function drillHoldEnd(){const C=DRILL.on;if(!C||!C.hold||C.off)return;C.off=1;C.dur=C.t+(C.t<DRILL_ON?.01:DRILL_OFF+.10);}
+function drillCant(){return !fp||!!(fp.swim||fp.sit||fp.dive||fp.inRocket||fp.board||fp.roll||fp.wr||fp.hs||flight||VIT.down||NEED.trip||ZEN.k||mousePanel());}
+function drillSwing(){const D=DRILL.on;return D?{kind:'drill',t:D.t,dur:D.dur<1e5?D.dur:null,face:D.face||0}:null;}
+Object.defineProperty(DRILL,'hold',{get(){const C=DRILL.on;return !!(C&&C.hold&&!C.off);}});
+function drillEnd(ok){const C=DRILL.on;DRILL.on=null;if(C)drillVeinBack(C);if(C&&C.hold){if(C.hold.end)try{C.hold.end();}catch(e){console.error(e);}return;}if(!ok||!C)return;const R_=profile.res,D=MINERALS[C.min],n=D.n[0]+Math.floor(Math.random()*(D.n[1]-D.n[0]+1));
   R_[C.min]=(R_[C.min]||0)+n;C.rec.t0=Date.now();saveProfile();save();try{renderInv();}catch(e){}toast(`+${n} ${D.name.toLowerCase()}`,true);try{xpGain(8);}catch(e){}}
-function drillTick(dt,vmHeld){const held=fp?heldItem():null,vm=drillVM();
-  vm.visible=vmHeld==='drill';const C=DRILL.on,now=performance.now()/1000;
-  if(C){C.t+=dt;const TT=C.air?.75:DRILL_T;if(!fp||held!=='drill'||C.t>TT){drillEnd(!C.air&&C.t>TT&&held==='drill');}}
-  const on=!!DRILL.on,k=on?Math.min(1,DRILL.on.t/.35):0,bite=on&&!DRILL.on.air&&DRILL.on.t>.35;
-  /* the bit spins up, the drill pushes in and shakes while it bites */
-  DRILL.spin=(DRILL.spin||0)+dt*(on?60:Math.max(0,(DRILL.spin2||0)));DRILL.spin2=on?60:Math.max(0,(DRILL.spin2||0)-dt*90);
-  if(vm.visible){vm.userData.bit.rotation.x=DRILL.spin;const sh=bite?.006:0;vm.position.set(.3+(Math.random()-.5)*sh,-.33+Math.sin(now*2.2)*.006+(Math.random()-.5)*sh,-.55-.09*k);vm.rotation.z=bite?(Math.random()-.5)*.03:0;}
-  /* third person: the held drill's bit */
-  if(TOON.av&&TOON.av.held&&TOON.av.held.k==='drill'&&TOON.av.held.o)TOON.av.held.o.userData.bit.rotation.x=DRILL.spin;
-  /* sparks, grit and chips at the vein */
-  if(bite&&C){const o=objs.items.get(C.key);if(o&&Math.random()<dt*40){const w=o.getWorldPosition(new V3()),up=w.clone().normalize(),me=fp.p.clone().multiplyScalar(R+fp.h);
-      const p=w.clone().addScaledVector(up,.45).lerp(me.clone().addScaledVector(up,.6),.18);drillFx(p,up,C.min);}}
-  drillFxTick(dt);if(DRILL.snd)drillSoundTick(on,bite);}
+function drillTick(dt,vmHeld){const held=fp?heldItem():null,vm=held==='drill'||DVM.e>.02?drillVM():DRILL.vm,C=DRILL.on;
+  if(C&&C.hold&&!C.off){if(drillCant()){drillEnd(false);}else if(C.t>.6&&(fp.jy||['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(k=>keys.has(k))))drillHoldEnd();}
+  if(C&&DRILL.on===C){C.t+=dt;if(C.to&&fp&&C.t<.32)fp.p.copy(C.from).lerp(C.to,ease(Math.min(1,C.t/.28))).normalize();if(!fp||held!=='drill'||fp.swim||fp.sit||VIT.down||C.t>C.dur)drillEnd(!C.air&&C.t>C.dur&&held==='drill');}
+  const D=DRILL.on,K=drillBeat(D?D.t:null,D?D.dur:0),show=vmHeld==='drill';DVM.e+=((show?1:0)-DVM.e)*Math.min(1,dt*9);if(!show&&DVM.e<.3)DVM.e=0;
+  if(vm){vm.visible=show;if(show)drillVMPose(vm,Math.min(dt,.03),K);}
+  /* taken in hand: it coughs into life */
+  if(held!==DRILL.was){DRILL.was=held;if(held==='drill'&&!D)drillPutt(.22,4);}
+  /* the blows: noise, chips and dust where the chisel goes in, a puff out of the pipe */
+  if(D){if(D.t-dt<=.02&&D.t>0)drillPutt(.5,3,.09);if(K.n>=0&&K.n!==DRILL.n)drillBlow(D,K);if(D.at&&K.on>.1){const o=objs.items.get(D.key);if(o){if(!D.q0){D.o=o;D.q0=o.quaternion.clone();}if(D.o===o)o.quaternion.copy(D.q0).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((Math.random()-.5)*.05*K.on,0,(Math.random()-.5)*.05*K.on)));}}
+    if(D.hold&&K.on>.5&&D.hold.tick)try{D.hold.tick(dt);}catch(e){console.error(e);}
+    if(!D.end&&D.t>D.dur-DRILL_OFF){D.end=1;drillVeinBack(D);sample('move-spring',{rate:1.5,g:.16,dur:.5});if(D.at)for(let i=0;i<9;i++)drillFx(drillHit(D),fp.p.clone().normalize(),D.min,.5,D.tint);drillPutt(.35,4,.13);}}
+  else if(held==='drill'&&!fp.inRocket){/* ticking over: a small puff now and then */DRILL.idle=(DRILL.idle||0)-dt;if(DRILL.idle<=0){DRILL.idle=.55+.5*Math.random();drillSmoke(.45);}}
+  DRILL.n=K.n;drillFxTick(dt);}
+/* the vein stands still again */
+function drillVeinBack(C){if(C.o&&C.q0)C.o.quaternion.copy(C.q0);C.q0=null;C.o=null;}
+/* where the chisel strikes: under him in third person, in the side of the vein facing you in first */
+function drillHit(D){const up=fp.p.clone().normalize(),g=fp.p.clone().multiplyScalar(R+(fp.y||0));
+  if(fp.tp&&TOON.av&&TOON.av.drTip)return TOON.av.drTip.clone();if(D.hold&&D.at)return D.at.clone().addScaledVector(up,.03);if(D.at){const m=g.clone().sub(D.at),l=m.length();return D.at.clone().addScaledVector(m,Math.min(.62,.5*l)/Math.max(l,.01)).addScaledVector(up,.42+.16*Math.random()).add(new V3().randomDirection().multiplyScalar(.22));}
+  const f=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize();return g.addScaledVector(f,1.1);}
+function drillBlow(D,K){const up=fp.p.clone().normalize(),p=drillHit(D);drillHitSound(K.on,!!D.at);if(K.n%3===0)drillSmoke(1);
+  if(D.at)for(let i=0;i<4;i++)drillFx(p,up,D.min,1,D.tint);if(K.n%2===0)drillPuff(p.clone().addScaledVector(up,.03),up.clone().multiplyScalar(.35).add(new V3().randomDirection().addScaledVector(up,-.2).multiplyScalar(1.1)),D.tint&&D.hold?0xeaf6ff:D.at?0xcdbfa8:0xe3dccb,.075+.05*Math.random(),.5);
+  D.kick=.010;}
+/* cartoon smoke: a round inked puff that swells as it leaves, slows down, and shrinks to nothing */
+var DPUFF=null;
+function drillPuff(p,v,col,s,life){if(!DPUFF){/* three lumps, like a comic's puff */const ge=mergeGeometries([[0,-.05,0,.78],[.62,.12,.1,.52],[-.58,.02,.16,.56],[.08,.55,-.1,.56],[.05,.0,-.6,.5]].map(([x,y,z,r])=>new THREE.SphereGeometry(r,16,12).translate(x,y,z)));DPUFF={ge,m:{},ink:new THREE.MeshBasicMaterial({color:0x17131f,side:THREE.BackSide})};}
+  let f=DRILL.puffs.find(q=>!q.g.visible);if(!f){if(DRILL.puffs.length>=26)return;const g=new THREE.Group(),a=new THREE.Mesh(DPUFF.ge),k=new THREE.Mesh(DPUFF.ge,DPUFF.ink);a.userData.own=1;k.scale.setScalar(1.12);k.userData.ink=1;g.add(a,k);g.traverse(o=>{o.castShadow=false;o.raycast=()=>{};});scene.add(g);f={g,a};DRILL.puffs.push(f);}
+  f.a.material=DPUFF.m[col]||(DPUFF.m[col]=new THREE.MeshToonMaterial({color:col,gradientMap:toonGrad,emissive:col,emissiveIntensity:.18}));f.g.position.copy(p);f.g.quaternion.random();f.w=(Math.random()-.5)*3;f.v=v;f.t=0;f.s=s;f.l=life;f.g.scale.setScalar(.001);f.g.visible=true;}
+/* out of the exhaust. First person: from beside the lid, so you see it drift off */
+function drillSmoke(k){if(!fp)return;const up=fp.p.clone().normalize();let p,sd;
+  if(fp.tp){const T=TOON.av,o=T&&T.held&&T.held.k==='drill'&&T.held.o;if(!o||!o.visible||!avatar.visible)return;p=DRILL_AT.pipe.clone().applyMatrix4(o.matrixWorld);sd=new V3(-1,0,.2).transformDirection(o.matrixWorld);}
+  else{if(k<1)return;p=new V3(.30,-.24,-.8).applyMatrix4(camera.matrixWorld);sd=new V3(.5,.1,-.4).transformDirection(camera.matrixWorld);}
+  drillPuff(p,up.clone().multiplyScalar(.45+.3*Math.random()).addScaledVector(sd,.9+.5*Math.random()),k<1?0xf6f1e6:0xd9d4cc,(.045+.030*Math.random())*(k<1?.7:1.1),.9);}
 const DRILL_SPARK=new THREE.MeshBasicMaterial({color:new THREE.Color(1,.75,.3).multiplyScalar(2),toneMapped:false}),DRILL_GEO=new THREE.BoxGeometry(.02,.02,.06);
-function drillFx(p,up,min){const kind=Math.random();let m;
-  if(kind<.45){m=new THREE.Mesh(DRILL_GEO,DRILL_SPARK);}else if(kind<.75){m=new THREE.Mesh(new THREE.TetrahedronGeometry(.03,0),toonMat(MINERALS[min].col));}else{m=new THREE.Mesh(new THREE.SphereGeometry(.05,6,5),new THREE.MeshBasicMaterial({color:0xb8aa96,transparent:true,opacity:.6,depthWrite:false}));}
-  m.position.copy(p);const v=new V3().randomDirection().addScaledVector(up,1.2).normalize().multiplyScalar(kind<.45?3.5:kind<.75?2:.6);scene.add(m);DRILL.fx.push({m,v,a:0,life:kind<.45?.35:kind<.75?.8:.9,up,dust:kind>=.75});}
-function drillFxTick(dt){for(const f of DRILL.fx){f.a+=dt;f.m.position.addScaledVector(f.v,dt);if(!f.dust)f.v.addScaledVector(f.up,-9.8*dt);else{f.m.scale.setScalar(1+f.a*2.5);f.m.material.opacity=.6*(1-f.a/f.life);}f.m.rotation.x+=dt*9;f.m.rotation.y+=dt*7;}
+var DRCH={};function drillChip(c){return DRCH[c]||(DRCH[c]=toonMat(c));}
+function drillFx(p,up,min,far,tint){const kind=Math.random()*(far===.5?.7:.8);let m;
+  if(kind<.45){m=new THREE.Mesh(DRILL_GEO,DRILL_SPARK);}else if(kind<.75){m=new THREE.Mesh(new THREE.TetrahedronGeometry(.03+.03*Math.random(),0),drillChip(tint||MINERALS[min].col));}else{m=new THREE.Mesh(new THREE.SphereGeometry(.05,6,5),new THREE.MeshBasicMaterial({color:0xb8aa96,transparent:true,opacity:.6,depthWrite:false}));}
+  m.position.copy(p);const v=new V3().randomDirection().addScaledVector(up,1.2).normalize().multiplyScalar(kind<.45?3.5:kind<.75?2.4:.6);scene.add(m);DRILL.fx.push({m,v,a:0,life:kind<.45?.35:kind<.75?.8:.9,up,dust:kind>=.75});}
+function drillFxTick(dt){for(const f of DRILL.puffs){if(!f.g.visible)continue;f.t+=dt/f.l;if(f.t>=1){f.g.visible=false;continue;}f.v.multiplyScalar(Math.pow(.18,dt));f.g.position.addScaledVector(f.v,dt);f.g.rotateZ(f.w*dt);const t=f.t;f.g.scale.setScalar(f.s*(t<.55?.4+1.1*Math.sin(t/.55*Math.PI/2):1.5*(1-Math.pow((t-.55)/.45,1.6)))+.0005);}
+  for(const f of DRILL.fx){f.a+=dt;f.m.position.addScaledVector(f.v,dt);if(!f.dust)f.v.addScaledVector(f.up,-9.8*dt);else{f.m.scale.setScalar(1+f.a*2.5);f.m.material.opacity=.6*(1-f.a/f.life);}f.m.rotation.x+=dt*9;f.m.rotation.y+=dt*7;}
   DRILL.fx=DRILL.fx.filter(f=>{if(f.a<f.life)return true;scene.remove(f.m);if(f.dust)f.m.material.dispose();if(f.m.geometry!==DRILL_GEO)f.m.geometry.dispose();return false;});}
-/* the motor: a sawtooth hum rising with speed through a body resonance, a high whine, and a grinding rasp while it bites */
-function drillSound(on){const A=audio();if(on){if(!A||!SET.vol||DRILL.snd)return;const t=A.currentTime,out=A.createGain();out.gain.value=0;out.gain.setTargetAtTime(.55,t,.05);out.connect(sfxGain);
-    const mo=A.createOscillator();mo.type='sawtooth';mo.frequency.setValueAtTime(70,t);mo.frequency.exponentialRampToValueAtTime(190,t+.35);const bp=A.createBiquadFilter();bp.type='bandpass';bp.frequency.value=700;bp.Q.value=1.4;const mg=A.createGain();mg.gain.value=.12;mo.connect(bp);bp.connect(mg);mg.connect(out);
-    const wh=A.createOscillator();wh.type='sine';wh.frequency.setValueAtTime(600,t);wh.frequency.exponentialRampToValueAtTime(1900,t+.35);const wg=A.createGain();wg.gain.value=.025;wh.connect(wg);wg.connect(out);
-    const nb=A.createBuffer(1,A.sampleRate,A.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const ns=A.createBufferSource();ns.buffer=nb;ns.loop=true;
-    const nf=A.createBiquadFilter();nf.type='bandpass';nf.frequency.value=2400;nf.Q.value=.9;const ng=A.createGain();ng.gain.value=0;ns.connect(nf);nf.connect(ng);ng.connect(out);
-    const am=A.createOscillator();am.frequency.value=31;const ag=A.createGain();ag.gain.value=.05;am.connect(ag);ag.connect(ng.gain);
-    mo.start();wh.start();ns.start();am.start();DRILL.snd={A,out,mo,wh,ns,am,ng};}
-  else{const S=DRILL.snd;if(!S)return;DRILL.snd=null;const t=S.A.currentTime;S.out.gain.setTargetAtTime(0,t,.08);S.mo.frequency.setTargetAtTime(60,t,.15);S.wh.frequency.setTargetAtTime(300,t,.15);for(const n of[S.mo,S.wh,S.ns,S.am])try{n.stop(t+.6);}catch(e){}}}
-function drillSoundTick(on,bite){const S=DRILL.snd,t=S.A.currentTime;S.ng.gain.setTargetAtTime(bite?.11:0,t,.05);S.mo.frequency.setTargetAtTime(bite?150+Math.random()*25:190,t,.03);}
+/* the sound, all recorded: steel on rock for every blow, the works rattling after it, and the engine's putter in between (a truck's, played fast) */
+function drillHitSound(k,rock){const r=.94+Math.random()*.12;sample('mechanical-latch-heavy',{rate:1.25*r,g:.34*k,dur:.13});sample(rock?'impact-medium-soft':'impact-light-soft',{rate:(rock?1.15:.9)*r,g:.62*k,dur:.16});
+  if(rock)sample('impact-deep-hard',{rate:2.3*r,g:.13*k,dur:.20});if(DRILL.n%2)sample('mechanical-ratchet-heavy',{at:.045,rate:1.9*r,g:.14*k,off:.1,dur:.10});sample('bol-engine',{rate:2.1*r,g:.22*k,off:.4+Math.random()*2,dur:.24});}
+function drillPutt(g,n,gap=.12){for(let i=0;i<n;i++)sample('bol-engine',{at:i*gap*(1+.12*Math.random()),rate:1.75+.1*Math.random(),g:g*(1-.12*i),off:.3+Math.random()*2.4,dur:.15});}
 
 /* ---- swinging a tool at nothing (a click with no tree, rock or vein to work on): the same swing, a whoosh, no hit ---- */
 function toolWhoosh(){try{noise(.24,1300,1.4,.12,'bandpass');tone(380,170,.22,'sine',.025);}catch(e){}}
 function toolAirSwing(){if(!fp||fp.inRocket||fp.dive||fp.sit)return;const h=heldItem();
   if(h==='axe'&&AXE.tpl||h==='pickaxe'&&typeof PICK!=='undefined'&&PICK.tpl){toolSwing(h);return;}
-  if(h==='drill'){if(!DRILL.on){DRILL.on={t:0,air:true};drillSound(true);}return;}
+  if(h==='drill'){if(!DRILL.on&&!drillCant())DRILL.on={t:0,air:true,dur:1.25,face:0};return;}
   if(h==='hammer'||h==='hoe'||h==='spear'){if(spearThrust<=0){spearThrust=.35;toolWhoosh();}}}
 /* ---------- sea caves: on planets big enough for them (radius 35 m and up), a few winding rock tunnels lie on the deep
    sea floor, swelling into a chamber part way along, with glowing pods inside. More, and longer, the bigger the planet.
@@ -7850,7 +7872,7 @@ var QUESTS=[
   {id:'lv3',on:()=>!!profile.newHome&&profile.level<3,done:()=>profile.level>=3,t:'Repair the rocket to level 3',s:'Wood, stone and food · Repairs on its screen',n:()=>[profile.level,3]},
   {id:'alien',on:()=>profile.level>=3&&!!profile.homeBoom,done:()=>!!profile.alienSaved,t:'Rescue the alien',s:'Fly to the remains of Provisional Home'},
   {id:'world',on:()=>!!profile.newHome&&storyLeft()>0&&STORY_WORLDS.some(w=>w.live&&!storyOpen(w.id)),done:()=>storyLeft()<=0,t:'Unlock a story world',s:'On the rocket\'s big screen'},
-  {id:'drill',at:'mining',on:()=>storyOpen('mining'),done:()=>_qr('drill')>0,t:'Find the drill',s:'In a crate on the mining planet'},
+  {id:'drill',at:'mining',on:()=>storyOpen('mining'),done:()=>_qr('drill')>0,t:'Get a drill',s:'Craft one (I), or find the crate on the mining planet'},
   {id:'crys',at:'mining',on:()=>_qr('drill')>0,done:()=>_qr('crystal')>=5||!!profile.qCrys,t:'Drill 5 crystals',s:'The best veins are down in the old mine',n:()=>[_qr('crystal'),5],end:()=>{profile.qCrys=1;}},
   {id:'champ',at:'sparta',on:()=>storyOpen('sparta'),done:()=>_qb('sparta'),t:'Beat the Spartan Champion',s:'On the far side of the War Zone'},
   {id:'red',at:'maze',on:()=>storyOpen('maze'),done:()=>_qb('maze'),t:'Beat the Red Monster',s:'Behind the tallest walls of the Maze'},
@@ -8502,7 +8524,8 @@ function laSwim(T,i){const w=T.sw,u=w.ph%1,s=i?1:-1,n=Math.max(1e-3,w.br+w.tr+w.
 function laNow(T,i){const U=T.U,A=T.arm||(T.arm=[laNew(),laNew()]),a=A[i],pi=(i?U.uPiL:U.uPiR).value,o=laAng(laNew(),i,U.uAbR.value+(i?U.uAbX.value:0),pi,a.el+.35*Math.max(0,pi)*(1-Math.min(1,a.el))+(i?U.uElb.value.y:U.uElb.value.x),a.tw,a.wr);
   const k=T.swK||0;if(k>.001){const w=laSwim(T,i);o.E.lerp(w.E,k);o.W.lerp(w.W,k);o.Q.slerp(w.Q,k);}
   if(a.hq)o.Q.slerp(a.hq,a.hk);   /* a hand turned by what it holds (12s2) */
-  laBody(U,o);const w=T.wl&&T.wl.arm&&T.wl.arm[i],wk=U.uWl.value;if(w&&wk>0){o.S.lerp(w.S,wk);o.E.lerp(w.E,wk);o.W.lerp(w.W,wk);o.Q.slerp(w.Q,wk);}return o;}
+  laBody(U,o);const w=T.wl&&T.wl.arm&&T.wl.arm[i],wk=U.uWl.value;if(w&&wk>0){o.S.lerp(w.S,wk);o.E.lerp(w.E,wk);o.W.lerp(w.W,wk);o.Q.slerp(w.Q,wk);}
+  const c=T.drC;if(c&&c.k>0){const a=c.arm[i];for(const n of['S','E','W'])o[n].lerp(a[n],c.k);o.Q.slerp(a.Q,c.k);}/* both hands on the drill (12s7) */return o;}
 /* chest twist and the walk's lean back (the same as the shader does to his chest), and the spine riding a wall */
 function laBodyQ(U){const walk=U.uAmp.value*(1-U.uSit.value);return _laQ().setFromAxisAngle(LA.X,-.13*walk).multiply(_laQ().setFromAxisAngle(LA.Y,U.uTw.value));}
 function laBody(U,o){const q=laBodyQ(U),c=new V3(-.0255,.42,-.05),b=new V3(0,.42,0),qt=_laQ().setFromAxisAngle(LA.Y,U.uTw.value),ql=_laQ().setFromAxisAngle(LA.X,-.13*U.uAmp.value*(1-U.uSit.value));
@@ -8544,7 +8567,7 @@ function lhMake(k){const g=new THREE.Group(),M=c=>toonMat(c),add=(geo,m,x=0,y=0,
   const wood=M('#8a5a32'),stoneM=M('#9b958c'),cord=M('#c9a35e');
   const haft=(a,b,r=.022)=>add(new THREE.CylinderGeometry(r*.9,r,b-a,10),wood,0,(a+b)/2,0);
   /* carried under the arm, on its edge */if(k==='hoverboard'){const b=boardMake({}).userData.board;b.position.set(.06,-.02,0);b.rotation.set(1.45,0,Math.PI/2);b.scale.setScalar(.8);g.add(b);return g;}
-  if(k==='drill'){const d=drillModel();d.scale.setScalar(1.5);g.add(d);g.userData.bit=d.userData.bit;return g;}
+  if(k==='drill'){/* a jackhammer: how he holds it and rides it is 12s7 */const d=drillModel();g.add(d);g.userData.d=d;return g;}
   if(k==='axe'||k==='pickaxe'){const tpl=k==='axe'?AXE.tpl:(typeof PICK!=='undefined'?PICK.tpl:null);if(!tpl)return null;const c=axeClone(false,tpl);c.scale.setScalar(LH_SC);g.add(c);toolInk(c);return g;}
   if(k==='hammer'){haft(-.1,.34);add(new THREE.BoxGeometry(.2,.1,.1),stoneM,.02,.34,0);add(new THREE.TorusGeometry(.026,.009,6,12),cord,0,.28,0).rotation.x=Math.PI/2;}
   else if(k==='hoe'){haft(-.12,.62);const b=add(new THREE.BoxGeometry(.03,.16,.12),M('#a19c93'),.07,.55,0);b.rotation.z=-.25;add(new THREE.BoxGeometry(.08,.03,.03),M('#a19c93'),.03,.62,0);}
@@ -8822,7 +8845,7 @@ function uvSetup(){if(UVM.g)return true;if(!DRILL.fist||typeof drawnMat!=='funct
   /* the bandage round the forearm: a flat strip wound in a spiral, uncovered as it's laid */const n=1100,turn=9,P=[],N=[],I=[],w=.030;for(let i=0;i<=n;i++){const u=i/n,a=u*turn*6.2832,x=-.045-.20*u,r=.0375+.0012*Math.sin(u*40);for(const s of[-1,1]){P.push(x+s*w/2,Math.cos(a)*(r+(s>0?.0035:0)),Math.sin(a)*(r+(s>0?.0035:0)));N.push(0,Math.cos(a),Math.sin(a));}if(i<n){const q=i*2;I.push(q,q+1,q+2,q+1,q+3,q+2);}}const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));G.setIndex(I);UVM.coil=new THREE.Mesh(G,new THREE.ShaderMaterial({side:THREE.DoubleSide,vertexShader:'varying vec3 vP;varying vec3 vN;void main(){vP=position;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 vP;varying vec3 vN;void main(){float a=atan(vP.z,vP.y)/6.2832,u=fract((-.045-vP.x)/.0222-a);vec3 c=vec3(1.,.955,.88);c=mix(vec3(.66,.55,.42),c,smoothstep(.0,.13,u)*smoothstep(1.,.93,u));c*=mix(.80,1.,step(.25,vN.y*.5+.5));gl_FragColor=vec4(c,1.);}`}));UVM.n=n;UVM.turn=turn;UVM.R.add(UVM.coil);UVM.strip=new THREE.Mesh(new THREE.BoxGeometry(1,.028,.003),drawnMat('#fff4e0'));g.add(UVM.strip);
   g.traverse(o=>{o.frustumCulled=false;o.userData.fpHand=true;});g.visible=false;vmCam.add(g);return true;}
 /* a hose from a fist's wrist back to a shoulder off the screen */
-function uvArm(i,H,sh,str){const a=UVM.arm[i],w=new V3(H.userData.x0+.012,.0,0).applyMatrix4(H.matrix),d=new V3(-1,0,0).applyQuaternion(H.quaternion),L=w.distanceTo(sh)*.4,g=new THREE.TubeGeometry(str?new THREE.LineCurve3(w,sh):new THREE.CubicBezierCurve3(w,w.clone().addScaledVector(d,L),sh.clone().addScaledVector(d,-L*.3),sh),16,.033,12,false);if(!a.geometry.attributes.position){a.geometry.dispose();a.geometry=g;a.children[0].geometry=g;}else{for(const n of['position','normal']){a.geometry.attributes[n].array.set(g.attributes[n].array);a.geometry.attributes[n].needsUpdate=true;}g.dispose();}}
+function uvArm(i,H,sh,str,arms=UVM.arm){const a=arms[i],w=new V3(H.userData.x0+.012,.0,0).applyMatrix4(H.matrix),d=new V3(-1,0,0).applyQuaternion(H.quaternion),L=w.distanceTo(sh)*.4,g=new THREE.TubeGeometry(str?new THREE.LineCurve3(w,sh):new THREE.CubicBezierCurve3(w,w.clone().addScaledVector(d,L),sh.clone().addScaledVector(d,-L*.3),sh),16,.033,12,false);if(!a.geometry.attributes.position){a.geometry.dispose();a.geometry=g;a.children[0].geometry=g;}else{for(const n of['position','normal']){a.geometry.attributes[n].array.set(g.attributes[n].array);a.geometry.attributes[n].needsUpdate=true;}g.dispose();}}
 const _uvE=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ'));
 function useVMTick(dt,held){const X=VIT.use,ok=!!fp&&!fp.tp&&!fp.inRocket&&!flight&&!scope&&!fp.dive&&!fp.hs&&!VIT.down;const k=X?X.k:held&&(USE[held]||held==='starmetal')?held:null;if(!UVM.g&&!k)return;if(!uvSetup())return;const g=UVM.g;const want=ok&&k;UVM.e+=((want?1:0)-UVM.e)*Math.min(1,dt*(want?12:14));if(k&&ok)UVM.k=k;g.visible=ok&&UVM.e>.02&&!!UVM.k;if(!g.visible)return;ARM_M.uniforms.uCol.value.set(fpArmCol());
   const K=UVM.k,t=X?X.t:0,sm=(a,b,x)=>{const q=Math.max(0,Math.min(1,(x-a)/(b-a)));return q*q*(3-2*q);},T0=performance.now()/1000,bob=.004*Math.sin(T0*2.3),sp=fp&&(keys.has('KeyW')||keys.has('KeyS')||keys.has('KeyA')||keys.has('KeyD'))?1:0,wk=.008*sp*Math.sin(T0*9),R0=UVM.R,L0=UVM.L;for(const q in UVM.it)UVM.it[q].visible=q===K&&(q!=='bandage'||true);UVM.coil.visible=K==='bandage';UVM.strip.visible=false;L0.visible=UVM.arm[1].visible=K==='bandage';R0.visible=UVM.arm[0].visible=K!=='bandage'||!!X;
@@ -8924,6 +8947,60 @@ function climbOutUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av,S=LITTLE.S,onc
   if(D.wet&&t>G){const e=dvS(G+.5,G+2.2,t);cp.lerp(D.S.clone().addScaledVector(D.up,2.1).addScaledVector(fwd,-3.2),e);look.lerp(D.S.clone().addScaledVector(D.up,.35).addScaledVector(fwd,1),e);}
   else if(t>H){const e=dvS(H,I,t);cp.lerp(D.S.clone().addScaledVector(D.up,1.75).addScaledVector(fwd,2.3).addScaledVector(D.side,.5),e);look.lerp(D.S.clone().addScaledVector(D.up,1.2).addScaledVector(fwd,-4),e);}
   dvCam(D,dt,cp,look,t>H?6:4);}
+/* ---------- Little and his drill (the drill itself: 12f2) ----------
+   Carried: he holds it by both side handles in front of his belly, the chisel pointing ahead and down, trembling a little with the engine.
+   Drilling: he swings it upright, hops on, his shoes on the pegs and his fists on the handles, and rides it: every blow throws the body up off
+   its spring and him after it, a moment later (squashed as it lands, stretched as he's thrown), the whole thing swaying about; then he hops off.
+   In: st.held 'drill' and st.swing {kind:'drill',t,dur,face} (yours: `drillSwing()`, dur null = no end yet; other players' avatars can pass theirs).
+   Out: T.drC (both arms, blended in by laNow, 12s1), the shader's legs (uWl, uLg, uLq as on a wall, 12s3), T.mov, the drill's own matrix. */
+var DRR={ds:.78,z:.175,lift:.185};   /* the drill's size in his heights, how far in front of him the chisel stands, how high his shoes' floor is lifted */
+function drrSwing(){return fp&&fp.tp?drillSwing():null;}
+function drrOff(T){if(T.drC)T.drC.k=0;if(T.drLeg){T.drLeg=0;if(!T.wl)T.U.uWl.value=0;}if(T.drMo!=null){T.U.uMouth.value=T.drMo;T.drMo=null;}if(T.drFace){T.drFace=0;T.root.rotation.y=0;}if(T===TOON.av)T.drTip=null;}
+{const h0=littleHeld;littleHeld=function(T,dt,st){const own=T===TOON.av,sw=st.swing!==undefined?st.swing:own?drrSwing():null,mine=sw&&sw.kind==='drill';
+  h0(T,dt,mine?{...st,swing:null}:st);const o=T.held&&T.held.k==='drill'&&T.held.o;
+  if(!o||!o.visible||st.dv||T.wl||T.useR){if(T.drC)drrOff(T);return;}
+  const U=T.U,S=LITTLE.S,Q4=()=>new THREE.Quaternion(),E=(x,y,z)=>Q4().setFromEuler(new THREE.Euler(x,y,z,'YXZ')),C=T.drC||(T.drC={k:0,arm:[laNew(),laNew()]}),K=drillBeat(mine?sw.t:null,mine?sw.dur:0),t=T.t,r=K.ride,on=K.on,sc=DRR.ds*S,x0=LITTLE_X0*S;
+  C.k=Math.min(1,C.k+dt*6);
+  /* ---- where the drill is ---- (his root's space, metres) carried: hung from his hands, it goes with his body and swings with his step */
+  const w=Math.min(1,U.uAmp.value),s1=Math.sin(T.ph),put=(1-on)*Math.sin(t*44)*.006,hy=.785*sc;T.mov.updateMatrix();
+  const cq=E(-1.13+.05*w*Math.cos(2*T.ph)-.12*T.air,.10*w*s1,put+.05*w*s1),cp=new V3(0,DRILL_AT.y,DRILL_AT.z).multiplyScalar(sc).applyQuaternion(cq).negate().add(new V3(x0,(.405-.5+.012*w*Math.cos(2*T.ph))*S+put*.3,.235*S));
+  cp.applyMatrix4(T.mov.matrix);cq.premultiply(T.mov.quaternion);
+  /* ridden: the tip in the rock, the body thrown up by each blow, swaying and twisting round the tip */
+  const j=()=>(Math.random()-.5)*2*on,lift=K.b*on*.095,rq=E(.05*Math.sin(t*6.1)*on+j()*.012,.16*Math.sin(t*4.3)*on+j()*.02,.075*Math.sin(t*5.2+1)*on+j()*.012),up1=new V3(0,1,0).applyQuaternion(rq);
+  const rp=new V3(x0,-.035*S*on,DRR.z*S).addScaledVector(up1,lift*sc);
+  const dq=cq.clone().slerp(rq,r),dp=cp.clone().lerp(rp,r);dp.y+=.10*S*K.hop*(1-on);
+  /* ---- his body ---- he goes where the pegs go, a beat behind the drill: up after it, squashed when it comes down */
+  if(r>.001){const late=Math.pow(Math.abs(Math.sin(Math.PI*(K.p-.16))),.8)*on,M=T.mov,base=new V3(0,DRR.lift*S+late*.085*S,0);
+    /* leaning with the drill, round its foot */const lean=E(0,0,0).slerp(rq,.8*on);const p=M.position.clone().add(base);p.x-=x0;p.z-=DRR.z*S;p.applyQuaternion(lean);p.x+=x0;p.z+=DRR.z*S;
+    M.position.lerp(p,r);M.position.y+=.16*S*K.hop*(1-on);M.quaternion.slerp(lean.clone().multiply(E(-.07-.05*late,0,0)).multiply(M.quaternion),r);
+    const sq=on*(.11*late-.075)+.10*K.hop*(1-on);M.scale.y*=1+sq*r;M.scale.x*=1-.5*sq*r;M.scale.z*=1-.5*sq*r;M.position.y+=.5*S*sq*r*.6;
+    T.drFace=1;T.root.rotation.y=(sw.face||0)*Math.min(1,sw.t/.2)*(sw.dur&&sw.t>sw.dur-.2?Math.max(0,(sw.dur-sw.t)/.2):1);}
+  else if(T.drFace){T.drFace=0;T.root.rotation.y=0;}
+  T.mov.updateMatrix();const Mi=T.mov.matrix.clone().invert(),Bq=T.mov.quaternion.clone().invert(),D=new THREE.Matrix4().compose(dp,dq,new V3(sc,sc,sc)),
+    toM=p=>{const q=p.applyMatrix4(Mi);q.y+=.5*S;return q.multiplyScalar(1/S);},dirM=v=>v.applyQuaternion(Bq).normalize();
+  o.matrixAutoUpdate=false;o.matrix.multiplyMatrices(Mi,D);o.matrixWorldNeedsUpdate=true;drillPose(o.userData.d,lift,Math.max(on,.3*r),on);
+  if(own){T.root.updateWorldMatrix(true,false);T.drTip=new V3(0,.05-lift,0).applyMatrix4(D).applyMatrix4(T.root.matrixWorld);}
+  /* ---- the arms ---- fists closed round the grips, knuckles ahead, elbows out */
+  for(let i=0;i<2;i++){const s=i?1:-1,G=i?new V3(-LWA.G.x,LWA.G.y,LWA.G.z):LWA.G.clone(),ax=dirM(new V3(s,-.14,0).applyQuaternion(dq)),fw=dirM(new V3(s*-.10,-.55+.25*r,.80).applyQuaternion(T.mov.quaternion));
+    /* the glove hangs fingers down (-y), palm to his leg (x, inwards): the palm goes down onto the grip, the fingers ahead over it, the thumb inwards */
+    const f=fw.addScaledVector(ax,-fw.dot(ax)).normalize(),pl=new V3().crossVectors(f,ax).multiplyScalar(s);if(pl.dot(dirM(new V3(0,1,0)))>0)pl.negate();
+    const B=(a,b)=>Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,b,new V3().crossVectors(a,b))),q=B(pl,f).multiply(B(new V3(-s,0,0),new V3(0,-1,0)).invert());
+    const g=toM(new V3(s*DRILL_AT.hand,DRILL_AT.y,DRILL_AT.z).applyMatrix4(D)).addScaledVector(pl,-.030),W=g.sub(G.applyQuaternion(q)),a=C.arm[i];a.S.copy(lwMir(LWA.S,!i));laReach(a,i,W,new V3(s*.9,-.35+.5*r,-.45),null,q);}
+  /* ---- the legs ---- shoes on the pegs, knees out; a big blow shakes a shoe loose for a moment */
+  if(r>.001){T.drLeg=1;U.uWl.value=r;U.uUb.value.set(0,0,0);U.uHr.value=0;
+    for(let li=0;li<2;li++){const s=li?1:-1,H=LW.hip[li],loose=on*Math.max(0,Math.sin(t*7.3+li*2.6)-.35)*1.2,b=Math.pow(Math.abs(Math.sin(Math.PI*(K.p-.24))),.8)*on;
+      const N=dirM(new V3(s*(.10+.45*loose),1,.12).normalize().applyQuaternion(dq)),Tb=dirM(new V3(s*.42,0,1).applyQuaternion(dq));Tb.addScaledVector(N,-Tb.dot(N)).normalize();
+      const ball=toM(new V3(s*(DRILL_AT.peg.x+.10*loose),DRILL_AT.peg.y+.10*loose+.03*b,DRILL_AT.peg.z+.05+.05*loose).applyMatrix4(D)),A=ball.addScaledVector(N,.105).addScaledVector(Tb,-LW.BALL),HA=A.clone().sub(H),l=HA.length(),dir=HA.clone().multiplyScalar(1/Math.max(l,1e-4)),kn=new V3(s*1.1,.35,.75);
+      kn.addScaledVector(dir,-kn.dot(dir)).normalize();const bend=.92*Math.sqrt(Math.max(0,.205*.205-l*l))+.03,l3=Math.max(l/3,.05);
+      U.uLg.value[li*3].copy(A);U.uLg.value[li*3+1].copy(H).addScaledVector(HA,.36).addScaledVector(kn,bend*1.2);U.uLg.value[li*3+2].copy(A).addScaledVector(N,l3).addScaledVector(kn,bend*.6);
+      const q=lwTurn(LW.toe[li],N,Tb);U.uLq.value[li].set(q.x,q.y,q.z,q.w);}
+    /* his jaw rattles: an open mouth, now and then clenched */if(T.drMo==null&&on>.2)T.drMo=U.uMouth.value;if(on>.2)U.uMouth.value=Math.sin(t*3.1)>-.3?2:5;}
+  else if(T.drLeg){T.drLeg=0;U.uWl.value=0;}
+  if(on<=.2&&T.drMo!=null){U.uMouth.value=T.drMo;T.drMo=null;}};}
+/* the camera feels it (Settings → camera shake) */
+{const v0=vitKick;vitKick=function(cam){v0(cam);const D=DRILL.on;if(!D||!fp||SET.shake===false)return;const K=drillBeat(D.t,D.dur),a=K.on*(fp.tp?.0016:.0034),t=performance.now()/1000;if(a<1e-4)return;cam.rotateX(a*(K.b*1.6-.8)+a*.6*Math.sin(t*83));cam.rotateZ(a*Math.sin(t*61));};}
+/* its picture in the bag and on the hotbar */
+ICON.drill=IVI('<path d="M3 12.500h26" stroke-width="5.400"/><path d="M3 12.500h26" stroke="#c3cad2" stroke-width="2.200"/><path d="M2.800 12.500h4M25.200 12.500h4" stroke="#e23c2c" stroke-width="3"/><path d="M14 20h4v6h-4Z" fill="#e23c2c"/><path d="m16 31.200 4.400-5.700h-8.800Z" fill="#dfe5ec" stroke-width="1.700"/><path d="M8 6.500c0-1.200.8-2 2-2h12c1.200 0 2 .8 2 2 0 5.500-1.300 10.200-4 13.800-.6.900-1.300 1.200-2.200 1.200h-3.600c-.9 0-1.600-.3-2.200-1.200C9.300 16.700 8 12 8 6.500Z" fill="#ffcf1c"/><path d="M9.800 15.500h12.400l-1 3H10.800Z" fill="#14112b" stroke="none"/><path d="m12 18.500 1.600-3h2.200l-1.600 3ZM16.600 18.500l1.600-3h2.200l-1.600 3Z" fill="#ffe15a" stroke="none"/><path d="M12.500 8h7M12.500 11h7" stroke-width="1.700"/><path d="M10 4.500V2.200H7.800" fill="none" stroke-width="2.400"/>');
 /* ---------- the Diary (J): a Pokédex-like notebook of the planets, creatures and tools you've found ----------
    A leather book with ribbon bookmarks down its right edge (Planets, Creatures, Tools, Rockets), like the survival guide in
    The Forest: click one to turn to that section. The left page lists the entries, numbered; ones you haven't found yet are a
@@ -11194,7 +11271,7 @@ function craftGridRender(){$('invCraft').innerHTML=craftList().map(c=>`<button c
 /* what a thing costs: each material with its icon, how many it takes and how many you have (red when short); credits as ₵ */
 function craftCostHTML(c){return Object.entries(c.need).map(([k,v])=>{const h=profile.res[k]||0,ok=h>=v,coin=k==='credits'||k==='coins';
   return `<span class="cc${ok?'':' short'}"><i>${coin?'₵':ICON[k]||'•'}</i><b>${coin?fmt(v):v}</b> ${coin?'credits':v===1?({sticks:'stick',pebbles:'small rock',leaves:'leaf'})[k]||nameOf(k).toLowerCase():nameOf(k).toLowerCase()}<small>${fmt(h)}</small></span>`;}).join('');}
-function craftFill(c){if(!c)return;$('ivRHead').textContent=c.name;$('invItemTxt').textContent=c.note;const ok=have(c.need),b=$('invItemCraft');b.disabled=!ok;b.title=ok?'':'You need more materials';$('invItemCost').innerHTML=craftCostHTML(c);}
+function craftFill(c){if(!c)return;$('ivRHead').textContent=c.name;$('invItemTxt').textContent=c.note;const got=c.one&&(profile.res[c.id]||0)>0,ok=have(c.need)&&!got,b=$('invItemCraft');b.disabled=!ok;b.title=ok?'':got?'You already have one':'You need more materials';$('invItemCost').innerHTML=craftCostHTML(c);}
 /* show a recipe (id) in place of the map, or the map again (null) */
 function craftShow(id){const c=id&&RECIPES.find(x=>x.id===id);IVP.k=c?c.id:null;$('invMap').hidden=!!c;$('invItem').hidden=!c;$('ivBack').hidden=!c;
   $('ivRHead').hidden=!c;if(c){craftFill(c);ivpModel(c.id);}
@@ -11209,7 +11286,7 @@ function ivpModel(id){if(!IVP.sc){const sc=IVP.sc=new THREE.Scene();sc.backgroun
   if(IVP.obj){IVP.sc.remove(IVP.obj);IVP.obj=null;}
   let m=null;try{m=id==='hoverboard'?boardMake({}):lhMake(id);}catch(e){m=null;}if(!m)return;
   /* centre it, size it to fit, stand long tools at a slant so they show their length */
-  const P=new THREE.Group(),W=new THREE.Group();W.add(m);P.add(W);if(id!=='hoverboard')W.rotation.z=-.7;else W.rotation.x=.4;
+  const P=new THREE.Group(),W=new THREE.Group();W.add(m);P.add(W);if(id==='drill')W.rotation.z=-.16;else if(id!=='hoverboard')W.rotation.z=-.7;else W.rotation.x=.4;
   P.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(W),c=bx.getCenter(new V3()),z=bx.getSize(new V3());
   /* it turns, so across it needs room for its widest turn; the scale makes the bigger of height and that width 1 */
   const hr=Math.hypot(z.x,z.z)/2,s=1/Math.max(z.y,2*hr,1e-3);W.position.sub(c);P.scale.setScalar(s);IVP.hh=z.y/2*s;IVP.hr=hr*s;
@@ -14603,7 +14680,7 @@ var PROF_BG_URL={},PROF_BG_THUMB={};
 function profBgId(b){return PROF_BGS.some(q=>q[0]===b)?b:'home';}
 function profBgUrl(b){b=profBgId(b);return PROF_BG_URL[b]||(PROF_BG_URL[b]=portPaint(b,960,400).toDataURL('image/jpeg',.88));}
 function profBgThumb(b){b=profBgId(b);return PROF_BG_THUMB[b]||(PROF_BG_THUMB[b]=portPaint(b,144,64).toDataURL('image/jpeg',.85));}
-function profToolIcon(k){return k==='drill'?'🛠️':(ICON[k]||'🧰');}
+function profToolIcon(k){return ICON[k]||'🧰';}
 function profCard(){return profile.card||(profile.card={bg:'home',tool:null,pin:null});}
 function profOwns(k){return (profile.res[k]||0)>0;}
 /* the tool you've chosen to hold, while you still own it */
