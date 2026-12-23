@@ -19,7 +19,7 @@ const puff=()=>{if(PUF)return PUF;const B=[[0,0,0,.14],[.085,.045,.03,.098],[-.0
 const smoke=(g,rec,L,G)=>{if(STY.thin||STY.shot)return;const d=ITEM_BY[rec.type||''],st=d&&d.sty.by[L.s];if(!st)return;const P=st.pots(hOf(rec)),S=[];for(let i=0;i<6;i++){const o=new THREE.Mesh(puff(),SM[i]);o.userData.ink=1;o.castShadow=false;o.raycast=()=>{};g.add(o);S.push(o);}G.userData.puffs=[S,P];};
 const drift=(P,rec,L,G)=>{const q=G.userData.puffs,st=ITEM_BY[rec.type||'']?.sty.by[L.s],mv=st&&st.move?st.move(P):null;if(!q)return mv;const[S,A]=q;return t=>{if(mv)mv(t);for(let i=0;i<6;i++){const o=S[i],u=(t*.22+i/6)%1,a=A[(i+Math.floor(t*.22+i/6)*6)%A.length];o.position.set(a[0]+.16*Math.sin(u*5+i)*u*1.6+.38*u,a[1]+.03+1.5*u,a[2]+.12*(Math.cos(u*4+i*2)-Math.cos(i*2))*Math.min(1,u*3));o.scale.setScalar(.42+1.8*u);o.rotation.set(i,t*.3+i*2,u*2);SM[i].opacity=.52*Math.sin(PI*Math.min(1,u*1.05));}};};
 const hOf=rec=>2.6*Math.round((rec&&rec.sz||1)*100)/100;
-const chim=(id,fins,styles,o={})=>styled(id,{fins,own:1,key:rec=>hOf(rec).toFixed(2),after:smoke,anim:drift,styles:styles.map(s=>({...s,build:(K,L,rec)=>s.build(K,L,hOf(rec))})),...o});
+const chim=(id,fins,styles,o={})=>styled(id,{fins,own:1,key:rec=>hOf(rec).toFixed(2),after:smoke,anim:drift,styles:styles.map(s=>({...s,build:(K,L,rec)=>{s.build(K,L,hOf(rec));PXG.flat(K);}})),...o});
 const ST='sthon,sthos,STO,GRA',POT=['c','Pots','stpot,stclay,CER,stlim,stdar','stpot'];
 
 /* ================= brick ================= */
