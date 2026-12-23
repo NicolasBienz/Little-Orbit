@@ -10,6 +10,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 {
+/* floating pictures (sprites) are never aimed at: a raycaster without a camera crashed on them (the icon over a Fabricator) */
+THREE.Sprite.prototype.raycast=()=>{};
 const V3=THREE.Vector3;
 let R=10;const WALL_H=3;
 /* ---------- the save store: the only place that reads or writes saved data ----------

@@ -26,6 +26,7 @@ m_drill
 m_wind
 m_gen
 m_fab
+m_comb
 m_belt_s
 m_belt_l
 m_belt_r

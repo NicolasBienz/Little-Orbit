@@ -11,11 +11,11 @@ window.ASSET=(()=>{
   const LIST=/*@list*/{}/*list@*/,BOOT=['model','img'],LATER=/^snd\/music-(boss|berg)|^img\/fl_(?!icons)/,AT_ONCE=8;
   const got={},jobs={},uris={},queue=[];let busy=0,sum=0,done=0;
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)),boot=()=>document.getElementById('boot');
-  /* on claude.ai (build.py --artifact) models, pictures and sounds come in packs: json files of {'kind/name': base64}, because .glb files aren't served there */
+  /* on claude.ai (build.py --artifact) models, pictures and sounds come in packs: json files of {'kind/name': base64} (models gzipped first: LIST's third number is 2), because .glb files aren't served there */
   const packs={};
   async function get(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status+' '+url);return r;}
-  async function unpack(url,k){const P=await(packs[url]=packs[url]||get(url).then(r=>r.json()).catch(e=>{delete packs[url];throw e;}));const s=atob(P[k]),u=new Uint8Array(s.length);for(let i=0;i<u.length;i++)u[i]=s.charCodeAt(i);delete P[k];return u.buffer;}
-  async function fetchIt(k){const[url,size,packed]=LIST[k];for(let n=0;;n++){try{const b=packed?await unpack(url,k):await(await get(url)).arrayBuffer();if(b.byteLength!==size)throw new Error('only part of '+url+' arrived');return b;}
+  async function unpack(url,k,zip){const P=await(packs[url]=packs[url]||get(url).then(r=>r.json()).catch(e=>{delete packs[url];throw e;}));const s=atob(P[k]),u=new Uint8Array(s.length);for(let i=0;i<u.length;i++)u[i]=s.charCodeAt(i);delete P[k];return zip?new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():u.buffer;}
+  async function fetchIt(k){const[url,size,packed]=LIST[k];for(let n=0;;n++){try{const b=packed?await unpack(url,k,packed===2):await(await get(url)).arrayBuffer();if(b.byteLength!==size)throw new Error('only part of '+url+' arrived');return b;}
     catch(e){if(n>=3)throw e;await sleep(400*Math.pow(3,n));}}}
   function pump(){while(busy<AT_ONCE&&queue.length){const j=queue.shift();busy++;fetchIt(j.k).then(b=>{got[j.k]=b;j.ok(b);},e=>{delete jobs[j.k];j.no(e);}).finally(()=>{busy--;pump();});}}
   function load(k,back){if(!LIST[k])return Promise.reject(new Error('no such file: '+k));if(got[k])return Promise.resolve(got[k]);

@@ -10,6 +10,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 {
+/* floating pictures (sprites) are never aimed at: a raycaster without a camera crashed on them (the icon over a Fabricator) */
+THREE.Sprite.prototype.raycast=()=>{};
 const V3=THREE.Vector3;
 let R=10;const WALL_H=3;
 /* ---------- the save store: the only place that reads or writes saved data ----------
@@ -3689,7 +3691,7 @@ const RMB_ICON='<svg viewBox="0 0 16 22" aria-label="Right mouse button"><rect x
 function updateBpTip(dt){bpTipT-=dt;if(bpTipT>0)return;bpTipT=.15;const el=$('bpTip');if(!fp){el.classList.remove('on');return;}
   /* only things within reach are worth testing: a short ray skips everything else by its bounding sphere */const f0=ray.far;ray.far=6.5;try{updateBpTip0(el);}finally{ray.far=f0;}}
 function updateBpTip0(el){
-  {const fx=typeof facNear==='function'&&facNear();if(fx){el.innerHTML=fx.kind==='fab'?`<b>Fabricator</b> · making ${FAC_GOODS[fx.rec.recipe||'planks'].n.toLowerCase()}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Choose what it makes</span></div>`:`<b>Loader</b> · loading ${(FAC_GOODS[fx.rec.res||'stone'].n).toLowerCase()}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Choose what it loads</span></div>`;el.classList.add('on');return;}}
+  {const fx=typeof facNear==='function'&&facNear();if(fx){el.innerHTML=fx.kind!=='loader'?`<b>${fx.kind==='comb'?'Combiner':'Fabricator'}</b> · making ${facRec(fx.kind,fx.rec).name.toLowerCase()}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Choose what it makes</span></div>`:`<b>Loader</b> · loading ${(FAC_GOODS[fx.rec.res||'stone'].n).toLowerCase()}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Choose what it loads</span></div>`;el.classList.add('on');return;}}
   {const nt=!fp.hs&&needThing();if(nt){el.innerHTML=`<b>${ITEM_BY[nt.it.type].name}</b>${tapTip(nt)}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${NEED_USE[nt.it.type]}</span></div>`;el.classList.add('on');return;}const lt=!fp.hs&&lampThing();if(lt){el.innerHTML=`<b>${ITEM_BY[lt.it.type].name}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${ROOM.lamps.get(lt.key).on?'Switch off':'Switch on'}</span></div>`;el.classList.add('on');return;}}
   aimCenter();const B=bpAt(5);if(!B){
     /* the monkey: aim at him and his name shows */
@@ -7930,7 +7932,7 @@ function coRender(){const C=[['marmot','Marmot','20% more stamina',()=>marmotMod
    Stamina: running (Shift) uses it, and so does every swing of an axe or pickaxe; empty, you walk till you've got your breath back */
 var NEED_DEF=[['food','Hunger','#ff9a3c'],['wash','Hygiene','#4fc8ff'],['rest','Energy','#ffd84a'],['cozy','Comfort','#c48bff']],NEED_LOW=25;
 /* how long a full bar lasts, in seconds of play */
-var NEED_LAST={food:1500,wash:2700,rest:2000,cozy:2100};
+var NEED_LAST={food:7500,wash:13500,rest:10000,cozy:10500};/* seconds from full to empty (5 times slower than at first: the user's rule) */
 var NEED={st:null,wait:0,tired:false,trip:null,tripIn:0,eat:null,said:{},save:0,hud:0,run:false,use:null};
 function needs(){const n=profile.needs||(profile.needs={});for(const[k]of NEED_DEF)if(!isFinite(n[k]))n[k]=100;return n;}
 function needAdd(k,v){const n=needs();n[k]=Math.max(0,Math.min(100,n[k]+v));}
@@ -9938,9 +9940,9 @@ function autoHarvest(){if(!state||!state.items||(state.visit&&state.visit!=='nho
     rec.t0=rec.t0?rec.t0+n*per:now;any=true;
     const o=objs.items.get(k);if(o)moneyPop(o,txt||money);}
   if(any){sfx('pick');if(xpN)try{xpGain(Math.min(20,xpN));}catch(e){}saveProfile();commit();renderInv();}}
-/* n harvests of a crop into the bag; the words for it. Sunflowers have no food in them: they give their seeds */
+/* n harvests of a crop into the bag; the words for it. Sunflowers give their seeds, and oil for the kitchen */
 function cropBag(rec,n){const R_=profile.res,t=rec.type,add=(k,v)=>{R_[k]=Math.min(STACK_MAX,(R_[k]||0)+v);};
-  if(t==='sunflower'){seedAdd(seedKey(t,dnaOf(rec)),n);return`+${stackTxt(n)} ${n===1?'seed':'seeds'}`;}
+  if(t==='sunflower'){seedAdd(seedKey(t,dnaOf(rec)),n);return`+${stackTxt(n)} ${n===1?'seed':'seeds'}${foodYield(t,n)}`;}
   const f=(FOOD[t]||1)*n;add('food',f);const y=foodYield(t,n);let s=0;if(t==='apple'){if(n<=30){for(let i=0;i<n;i++)if(Math.random()<.35)s++;}else s=Math.round(n*.35);if(s)add('appleseed',s);}
   return y?y.slice(3):`+${stackTxt(f)} food`;}
 function cropMode(x){const r=x.rec;if(r.inv)delete r.inv;else r.inv=1;dnaNoUndo();dnaTip='';bpTipT=0;commit();save();try{sample('pop-large-in',{rate:r.inv?.9:1.15,g:.4});}catch(e){}}
@@ -10182,7 +10184,7 @@ function seedRingShow(S,type){if(!S||!S.put){if(seedRing)seedRing.visible=false;
 const dnaSecs=s=>s>=5400?Math.round(s/360)/10+' h':s>=90?Math.ceil(s/60)+' min':Math.max(1,Math.ceil(s))+' s';
 function dnaTipHTML(){if(fp.hs||fp.inRocket||fp.dive||fp.sit||dlg)return'';aimCenter();const x=labCropAt(),hk=heldItem(),s=isSeed(hk)&&seedOf(hk);let ring=null,out='';
   if(x&&x.rec.type==='dnalab')out=`<b>The Lab</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Work with your seeds</span></div>`;
-  else if(x&&SEED_T[x.rec.type]){const p=growP(x.rec,x.def.grow),d=dnaOf(x.rec);out=`<b>${esc(x.def.name)}</b> · ${p>=1?'ready':`${Math.floor(p*100)}% grown · ${dnaSecs((1-p)*x.def.grow)} left`}${dnaHTML(d)}<small>${x.rec.inv?`Inventory · ${x.rec.type==='sunflower'?'seeds':'food'} in your bag when it's grown`:`Autosell · ₵${dnaSum(d)} when it's grown`}</small>${dnaMine()?`<div class="keys"><span><kbd>${kbName(kbBind('crop'))}</kbd>${x.rec.inv?'Set to autosell':'Set to inventory'}</span>${p<1?'<span><kbd class="rc" aria-label="Right click"></kbd>Pick it now for its seed</span>':''}</div>`:''}`;}
+  else if(x&&SEED_T[x.rec.type]){const p=growP(x.rec,x.def.grow),d=dnaOf(x.rec);out=`<b>${esc(x.def.name)}</b> · ${p>=1?'ready':`${Math.floor(p*100)}% grown · ${dnaSecs((1-p)*x.def.grow)} left`}${dnaHTML(d)}<small>${x.rec.inv?`Inventory · ${x.rec.type==='sunflower'?'seeds and oil':'food'} in your bag when it's grown`:`Autosell · ₵${dnaSum(d)} when it's grown`}</small>${dnaMine()?`<div class="keys"><span><kbd>${kbName(kbBind('crop'))}</kbd>${x.rec.inv?'Set to autosell':'Set to inventory'}</span>${p<1?'<span><kbd class="rc" aria-label="Right click"></kbd>Pick it now for its seed</span>':''}</div>`:''}`;}
   else if(s){ring=seedSpot(s.type);out=`<b>${SEED_T[s.type][0]} seed</b>${dnaHTML(s.dna)}${ring?ring.ok?`<div class="keys"><span>${LMB_ICON}Plant it here</span></div>`:`<small>${ring.why}</small>`:'<small>Aim at the ground to plant it</small>'}`;}
   seedRingShow(ring,s&&s.type);return out;}
 {const f0=updateBpTip0;updateBpTip0=function(el){const h=dnaTipHTML();if(h){if(dnaTip!==h||!el.querySelector('.dna,kbd')){el.innerHTML=h;dnaTip=h;}el.classList.add('on','dnaT');return;}dnaTip='';el.classList.remove('dnaT');return f0(el);};}
@@ -10217,11 +10219,12 @@ addEventListener('keydown',e=>{const el=$('labPan');if(el&&!el.hidden&&(e.code==
 /* a seed in Little's hand: its paper packet */
 {const f0=lhMake;lhMake=function(k){const s=seedOf(k);if(!s)return f0(k);const g=new THREE.Group(),add=(geo,c,x,y,z)=>{const o=new THREE.Mesh(geo,toonMat(c));o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
   add(new THREE.BoxGeometry(.12,.15,.022),'#fff3d6',0,.05,0);add(new THREE.BoxGeometry(.124,.045,.026),SEED_T[s.type][1],0,.108,0);const d=add(new THREE.SphereGeometry(.026,12,8),SEED_T[s.type][1],0,.035,.012);d.scale.set(.8,1.25,.4);lhInk(g);g.scale.setScalar(1.5);return g;};}
-/* ---------- cooking: seven plates and what goes in them ----------
+/* ---------- cooking: 22 plates and what goes in them ----------
    Everything here is an ordinary bag item (profile.res, INV, ICON). PLATES: each dish's need (its real ingredients), the Management skill that teaches it (k1..k5), what
    eating it does (eat: needs filled, heal, and buff: a BUFFS id of its own). FOOD_ING: the ingredients; FOOD_SRC: where each one comes from, shown when you're short of it.
-   Wheat, corn and eggs come with a harvest (foodYield, called by hand and automatic harvests), fish from the spear (08), the rest from shops (13p).
-   Models: models/food/<plate>.glb (meshes Dish and Food) and bits.glb (one mesh per ingredient, named by its key), made by blender/food, fetched when first wanted
+   What a harvest gives the kitchen is FOOD_FROM (type → [ingredient, how many]; foodYield, called by hand and automatic harvests): the last 15 plates can be made from the
+   farm alone (and a fish from the spear, 08), the user's wish. Butter, cheese, chocolate and flour are made in the crafting panel; the rest is sold in shops (13p).
+   Models: models/food/<plate>.glb (meshes Dish and Food) and bits.glb, bits2.glb (FOOD_B2; one mesh per ingredient, named by its key), made by blender/food, fetched when first wanted
    (foodGet). Pictures images/ic_f_<plate>.webp and ic_<ingredient>.webp.
    Holding: both hands under the rim, in third person (platePose) and first (plateVM); a click (useItem) eats it in three bites, the Food mesh shrinking to an empty dish.
    Also here, for the crafting panel (12z5): its sections (CRAFT_SECS, craftSec) and the numbers under a thing (craftStat). A new craftable thing: put its section in
@@ -10233,12 +10236,35 @@ var PLATES={
   f_pizza:{n:'Pizza',skill:'k3',need:{fflour:2,ftomato:2,fcheese:2,fpepp:1,fbasil:1},eat:{food:55,cozy:10},buff:'flucky',worth:120},
   f_lasagna:{n:'Lasagna',skill:'k4',need:{fflour:2,ftomato:2,fcheese:2,fbeef:1,fonion:1,fbasil:1},eat:{food:80},buff:'fhearty',worth:140},
   f_sushi:{n:'Sushi',skill:'k4',need:{frice:2,fnori:1,ffish:1,fprawn:1,favocado:1,fegg:1,fsoy:1},eat:{food:45},buff:'flight',worth:150},
-  f_ceviche:{n:'Ceviche',skill:'k5',need:{fprawn:2,flime:2,fonion:1,ftomato:1,fcilan:1,fplantain:1,fcorn:1},eat:{food:45,rest:15},buff:'fcool',worth:150}};
+  f_ceviche:{n:'Ceviche',skill:'k5',need:{fprawn:2,flime:2,fonion:1,ftomato:1,fcilan:1,fplantain:1,fcorn:1},eat:{food:45,rest:15},buff:'fcool',worth:150},
+  /* these can all be grown */
+  f_popcorn:{n:'Popcorn',skill:'k1',need:{fcorn:2,fbutter:1},eat:{food:25,cozy:15},buff:'fpop',worth:40},
+  f_omelette:{n:'Omelette',skill:'k1',need:{fegg:3,fmilk:1,fcheese:1,fpepper:1,fonion:1},eat:{food:45},buff:'fsunny',worth:70},
+  f_salad:{n:'Garden salad',skill:'k1',need:{flettuce:2,ftomato:1,fcarrot:1,fonion:1,fpepper:1,foil:1,fcheese:1},eat:{food:35,rest:10},heal:20,buff:'ffresh',worth:75},
+  f_pancakes:{n:'Pancakes',skill:'k2',need:{fflour:1,fegg:1,fmilk:1,fbutter:1,fhoney:1,fstraw:1},eat:{food:45,rest:15},buff:'fstack',worth:80},
+  f_burger:{n:'Cheeseburger',skill:'k2',need:{fflour:1,fbeef:1,fcheese:1,ftomato:1,flettuce:1,fonion:1},eat:{food:60},buff:'fbig',worth:95},
+  f_fishchips:{n:'Fish & chips',skill:'k2',need:{ffish:1,fpotato:2,fflour:1,fegg:1,foil:1},eat:{food:60},buff:'fsalty',worth:95},
+  f_spaghetti:{n:'Spaghetti & meatballs',skill:'k3',need:{fflour:2,fegg:1,fbeef:1,ftomato:2,fcheese:1},eat:{food:70},buff:'flong',worth:120},
+  f_fondue:{n:'Cheese fondue',skill:'k3',need:{fcheese:3,fflour:1,fpotato:1,fapple:1},eat:{food:55,cozy:25},buff:'fgooey',worth:125},
+  f_psoup:{n:'Pumpkin soup',skill:'k3',need:{fpumpkin:1,fonion:1,fmilk:1,fbutter:1},eat:{food:50,cozy:15},buff:'fspook',worth:95},
+  f_kebab:{n:'Kebabs',skill:'k4',need:{fbeef:2,fpepper:1,fonion:1,ftomato:1,foil:1},eat:{food:60},buff:'ffire',worth:130},
+  f_applepie:{n:'Apple pie',skill:'k4',need:{fapple:3,fflour:2,fbutter:1,fhoney:1},eat:{food:45,cozy:25},buff:'fhomey',worth:120},
+  f_carrotcake:{n:'Carrot cake',skill:'k4',need:{fcarrot:2,fflour:1,fegg:1,fcheese:1,fhoney:1},eat:{food:45,rest:20},buff:'fkeen',worth:120},
+  f_churros:{n:'Churros with chocolate',skill:'k5',need:{fflour:2,fegg:1,foil:1,fchoc:1,fhoney:1},eat:{food:40,cozy:20},buff:'fcrunch',worth:130},
+  f_bsplit:{n:'Banana split',skill:'k5',need:{fbanana:1,fmilk:2,fchoc:1,fstraw:1},eat:{food:40,cozy:20},buff:'fsugar',worth:130},
+  f_roast:{n:'Whole roasted turkey',skill:'k5',need:{fturkey:1,fpotato:2,fcarrot:2,fonion:1,fbutter:1},eat:{food:100,cozy:20},heal:50,buff:'ffeast',worth:220}};
 /* name, worth */
 var FOOD_ING={fwheat:['Wheat',3],fcorn:['Corn',4],fegg:['Eggs',5],ffish:['Fish',8],fflour:['Flour',6],ftomato:['Tomatoes',4],fonion:['Red onions',4],fspring:['Spring onions',4],fbasil:['Basil',4],fcilan:['Cilantro',4],flime:['Limes',4],favocado:['Avocados',6],
-  fplantain:['Green plantains',4],fcheese:['Cheese',7],fpork:['Pork',9],fbeef:['Beef',9],fpepp:['Pepperoni',8],fprawn:['Prawns',9],fnori:['Nori',5],fnaruto:['Naruto',7],fsoy:['Soy sauce',5],frice:['Rice',4],fbeans:['Beans',4],fcoffee:['Coffee',6]};
-var FOOD_SRC={fwheat:'harvest wheat',fcorn:'harvest corn',fegg:'from chickens',ffish:'spear a fish',fflour:'made from wheat'};
-Object.assign(RES1,{fegg:'egg',ftomato:'tomato',fonion:'red onion',fspring:'spring onion',flime:'lime',favocado:'avocado',fplantain:'green plantain',fprawn:'prawn'});
+  fplantain:['Green plantains',4],fcheese:['Cheese',7],fpork:['Pork',9],fbeef:['Beef',9],fpepp:['Pepperoni',8],fprawn:['Prawns',9],fnori:['Nori',5],fnaruto:['Naruto',7],fsoy:['Soy sauce',5],frice:['Rice',4],fbeans:['Beans',4],fcoffee:['Coffee',6],
+  fmilk:['Milk',6],fbutter:['Butter',8],fhoney:['Honey',8],fpotato:['Potatoes',4],fcarrot:['Carrots',4],fpumpkin:['Pumpkin',9],fpepper:['Red peppers',5],flettuce:['Lettuce',4],fstraw:['Strawberries',5],fapple:['Apples',5],fbanana:['Bananas',5],
+  fcocoa:['Cocoa pods',7],fchoc:['Chocolate',10],foil:['Sunflower oil',7],fturkey:['Turkey',30]};
+var FOOD_B2=new Set(['fmilk','fbutter','fhoney','fpotato','fcarrot','fpumpkin','fpepper','flettuce','fstraw','fapple','fbanana','fcocoa','fchoc','foil','fturkey']);
+/* what one harvest of a thing gives the kitchen */
+var FOOD_FROM={wheat:['fwheat',1],corn:['fcorn',1],chicken:['fegg',1],sunflower:['foil',1],carrot:['fcarrot',2],pumpkin:['fpumpkin',1],apple:['fapple',3],potato:['fpotato',2],strawberry:['fstraw',2],tomato:['ftomato',2],pepper:['fpepper',2],lettuce:['flettuce',2],onion:['fonion',2],
+  banana:['fbanana',2],cocoa:['fcocoa',2],cow:['fmilk',2],bull:['fbeef',3],turkey:['fturkey',1],beehive:['fhoney',1]};
+var FOOD_SRC={fwheat:'harvest wheat',fcorn:'harvest corn',fegg:'from chickens',ffish:'spear a fish',fflour:'made from wheat',fmilk:'from a dairy cow',fbutter:'made from milk',fcheese:'made from milk',fhoney:'from a beehive',fbeef:'from a bull',fturkey:'raise a turkey',foil:'harvest sunflowers',fcarrot:'harvest carrots',
+  fpumpkin:'harvest pumpkins',fapple:'pick apples',fpotato:'harvest potatoes',fstraw:'harvest strawberries',ftomato:'harvest tomatoes',fpepper:'harvest peppers',flettuce:'harvest lettuce',fonion:'harvest onions',fbanana:'pick bananas',fcocoa:'pick cocoa',fchoc:'made from cocoa'};
+Object.assign(RES1,{fegg:'egg',ftomato:'tomato',fonion:'red onion',fspring:'spring onion',flime:'lime',favocado:'avocado',fplantain:'green plantain',fprawn:'prawn',fpotato:'potato',fcarrot:'carrot',fpepper:'red pepper',fstraw:'strawberry',fapple:'apple',fbanana:'banana',fcocoa:'cocoa pod'});
 var foodPlate=k=>PLATES[k]||null,foodIs=k=>!!(PLATES[k]||FOOD_ING[k]);
 Object.assign(BUFFS,{
   fdash:{n:'Burrito power',good:1,t:240,speed:1.15,d:'You move 15% faster'},
@@ -10247,7 +10273,22 @@ Object.assign(BUFFS,{
   flucky:{n:'Lucky slice',good:1,t:120,loot:2,d:'Chests and bosses give twice as much'},
   fhearty:{n:'Hearty meal',good:1,t:300,hp:30,d:'30 more health while it lasts'},
   flight:{n:'Light as rice',good:1,t:240,jump:1.2,speed:1.08,d:'You jump higher and move a little faster'},
-  fcool:{n:'Cool as lime',good:1,t:240,notice:.6,d:'Enemies notice you from less far away'}});
+  fcool:{n:'Cool as lime',good:1,t:240,notice:.6,d:'Enemies notice you from less far away'},
+  fpop:{n:'Popping',good:1,t:180,jump:1.3,d:'You jump a lot higher'},
+  fsunny:{n:'Sunny start',good:1,t:240,hp:15,speed:1.08,d:'15 more health, and you move a little faster'},
+  ffresh:{n:'Fresh from the garden',good:1,t:300,hp:20,speed:1.06,d:'20 more health, and you move a little faster'},
+  fstack:{n:'Full stack',good:1,t:240,speed:1.12,jump:1.08,d:'You move faster and jump a little higher'},
+  fbig:{n:'Big bite',good:1,t:240,dmg:1.3,hp:15,d:'You hit harder, and have 15 more health'},
+  fsalty:{n:'Salty sailor',good:1,t:240,dmg:1.15,jump:1.15,d:'You hit a little harder and jump higher'},
+  flong:{n:'Never-ending noodle',good:1,t:600,speed:1.1,d:'You move faster, for a long time'},
+  fgooey:{n:'Gooey armour',good:1,t:300,take:.8,d:'You take a fifth less damage'},
+  fspook:{n:'Pumpkin shadow',good:1,t:240,notice:.5,d:'Enemies notice you from half as far'},
+  ffire:{n:'Off the grill',good:1,t:180,dmg:1.6,d:'You hit a lot harder'},
+  fhomey:{n:'Taste of home',good:1,t:300,take:.85,hp:15,d:'You take less damage and have 15 more health'},
+  fkeen:{n:'Keen eyes',good:1,t:240,notice:.75,dmg:1.2,d:'You hit harder, and enemies notice you later'},
+  fcrunch:{n:'Crunch time',good:1,t:240,speed:1.15,dmg:1.1,d:'You move faster and hit a little harder'},
+  fsugar:{n:'Sugar rush',good:1,t:120,speed:1.3,jump:1.1,d:'You move a lot faster'},
+  ffeast:{n:'Feast',good:1,t:480,hp:50,dmg:1.25,d:'50 more health, and you hit harder'}});
 Object.assign(BUFF_ART,{
   fdash:'<path d="M8 20 5.500 15.500 15 5.500c3-2.500 7.500 1.500 5.500 5Z"/><path d="m5.500 15.500 4.800 4.800M12 23h9M15 19.500h8" fill="none"/>',
   fmight:'<circle cx="14" cy="14" r="8.500"/><path d="M10 12.500h.1M15.500 10.500h.1M17 16h.1M11.500 17.500h.1" stroke-width="3" fill="none"/>',
@@ -10255,13 +10296,29 @@ Object.assign(BUFF_ART,{
   flucky:'<path d="M14 24 5 7.500c5.500-3 12.500-3 18 0Z"/><path d="M12 11.500h.1M17 11h.1M14 17h.1" stroke-width="3.400" fill="none"/>',
   fhearty:'<path d="M5 19.500V11l5-4h13v8.500l-5 4Z"/><path d="M5 11h13v8.500M18 11l5-4M5 15.300h13" fill="none"/>',
   flight:'<rect x="5" y="13" width="18" height="8" rx="4"/><path d="M5.500 13c1-5 6-6 9.500-5.500S22 10 22.500 13Z"/><path d="M12 8v13M16 8v13" fill="none"/>',
-  fcool:'<circle cx="14" cy="14" r="9"/><path d="M14 14V6.500M14 14l6.500-3.700M14 14l6.500 3.700M14 14v7.500M14 14l-6.500 3.700M14 14l-6.500-3.700" fill="none"/>'});
+  fcool:'<circle cx="14" cy="14" r="9"/><path d="M14 14V6.500M14 14l6.500-3.700M14 14l6.500 3.700M14 14v7.500M14 14l-6.500 3.700M14 14l-6.500-3.700" fill="none"/>',
+  fpop:'<path d="M8 13h12l-2 11h-8Z"/><path d="M8 13c-3-2-.5-6 2-5 .5-4 6-4.500 7-1.500 3-1 5.500 3 3 6.500Z"/><path d="m12 13.500.7 10M16 13.500l-.7 10" fill="none"/>',
+  fsunny:'<path d="M5 16c-1.500-5 3-6 5-8 3-3 8-1 9 2 4 1 5 6 2 9-2 3-6 1-8 3-4 2-7-2-8-6Z"/><circle cx="14" cy="14.500" r="3.600"/>',
+  ffresh:'<path d="M5 23C4 11 11 5 23 5c0 12-6 19-18 18Z"/><path d="M5 23 17 11M10.500 17.500V12M12 16h5.500" fill="none"/>',
+  fstack:'<path d="M6 18.500h16v3.500c0 1-1 2-2 2H8c-1 0-2-1-2-2ZM5 13h18v4c0 1-1 1.500-2 1.500H7c-1 0-2-.5-2-1.500ZM6 9.500C6 7 22 7 22 9.500V13H6Z"/><path d="M12 5h4v3.500h-4Z"/>',
+  fbig:'<path d="M5 13C5 3.500 23 3.500 23 13ZM5 19h18v2c0 2-1 3-3 3H8c-2 0-3-1-3-3Z"/><path d="M4 16c2-2 3.500 2 5.500 0s3.500 2 5.500 0 3.500 2 5.500 0 2-1 3.500 0M11 8.500h.1M16 9.500h.1" fill="none"/>',
+  fsalty:'<path d="M5 14c4-7 11-7 14 0-3 7-10 7-14 0Z"/><path d="m19 14 5-5v10ZM9.500 12.500h.1M13 10.500c1.500 2 1.500 5 0 7" />',
+  flong:'<path d="M5 17h18c0 4-4 7-9 7s-9-3-9-7Z"/><path d="M7 17c0-5 4-3 4-7s4-3 4 0-3 3-1 7M17 17c0-4 4-3 4-8 0-4-3-5-5-3" fill="none"/>',
+  fgooey:'<path d="M5 9h18v5c0 1.500-2 1.500-2 0v6c0 2-3 2-3 0v-3c0-1.500-2-1.500-2 0v5c0 2-3 2-3 0v-6c0-1.500-2-1.500-2 0v2c0 2-3 2-3 0v-5c-1 1-3 1-3-1Z"/><path d="M5 9c2-4 16-4 18 0" fill="none"/>',
+  fspook:'<path d="M14 9c10-4 12 14 3 15h-6C2 23 4 5 14 9Z"/><path d="M14 9c0-3 1-4 3-4.500M9.500 14l2 2h-3ZM18.500 14l-2 2h3ZM9.500 19.500c3 2 6 2 9 0" />',
+  ffire:'<path d="M14 4c1 5 7 7 7 13 0 4-3 7-7 7s-7-3-7-7c0-3 2-4 3-7 1 1 2 2 2 3 2-2 2.500-5 2-9Z"/><path d="M14 23c-2-2-2-4 0-6 2 2 2 4 0 6Z"/>',
+  fhomey:'<path d="M4 14 14 5l10 9h-3v10H7V14Z"/><path d="M14 20.500c-5-3-3-6 0-4 3-2 5 1 0 4Z"/>',
+  fkeen:'<path d="M3.500 14c5-8 16-8 21 0-5 8-16 8-21 0Z"/><circle cx="14" cy="14" r="3.800"/><path d="M14 14h.1" stroke-width="3" fill="none"/>',
+  fcrunch:'<path d="M8 23 17 5l4 2-9 18Z"/><path d="m11 17 4 2M13 13l4 2M15 9l4 2M4 8l3 2M4 14h3M23 15l-3-1M23 21l-4-2" fill="none"/>',
+  fsugar:'<path d="M9 12c-3-7 13-7 10 0ZM8 12h12l-6 13Z"/><path d="M4 16h2.500M3 20h5M20 20h5" fill="none"/>',
+  ffeast:'<path d="M6 17c0-8 6-10 10-8 4 1 6 5 5 9-1 5-15 5-15-1Z"/><path d="m19 11 4-4c-1-2 2-3 2-1 2 0 1 3-1 2l-3 5M4 23.500h20" />'});
 {const pic=(n,a)=>`<img class="icf" src="${ASSET.uri(n)}" alt="" draggable="false">`,add=(k,n,ic,w)=>{ICON[k]=pic(ic);INV.push([k,n]);HOT_ORDER.push(k);profile.res[k]=profile.res[k]||0;RESN[k]=n.toLowerCase();ITEM_WORTH[k]=w;};
  for(const k in PLATES)add(k,PLATES[k].n,'ic_'+k,PLATES[k].worth);for(const k in FOOD_ING)add(k,FOOD_ING[k][0],'ic_'+k,FOOD_ING[k][1]);
- RECIPES.push({id:'fflour',name:'Flour (2)',n:2,quick:1,sec:'food',need:{fwheat:2},note:'Ground from wheat'});
+ RECIPES.push({id:'fflour',name:'Flour (2)',n:2,quick:1,sec:'food',need:{fwheat:2},note:'Ground from wheat'},{id:'fbutter',name:'Butter (2)',n:2,quick:1,sec:'food',need:{fmilk:1},note:'Churned from milk'},{id:'fcheese',name:'Cheese',quick:1,sec:'food',need:{fmilk:2},note:'Made from milk'},
+  {id:'fchoc',name:'Chocolate (2)',n:2,quick:1,sec:'food',need:{fcocoa:1,fmilk:1},note:'Made from cocoa and milk'});
  for(const k in PLATES)RECIPES.push({id:k,name:PLATES[k].n,quick:1,sec:'food',skill:PLATES[k].skill,need:PLATES[k].need,note:'A plate of '+PLATES[k].n});}
-/* what a harvest gives the kitchen besides food: n more of it; returns the words for the message */
-function foodYield(t,n){const k={wheat:'fwheat',corn:'fcorn',chicken:'fegg'}[t];if(!k)return'';profile.res[k]=Math.min(STACK_MAX,(profile.res[k]||0)+n);return` · +${n} ${n===1?RES1[k]||RESN[k]:RESN[k]}`;}
+/* what n harvests of a thing give the kitchen besides food; returns the words for the message */
+function foodYield(t,n){const F=FOOD_FROM[t];if(!F)return'';const k=F[0];n*=F[1];profile.res[k]=Math.min(STACK_MAX,(profile.res[k]||0)+n);return` · +${stackTxt(n)} ${n===1?RES1[k]||RESN[k]:RESN[k]}`;}
 
 /* ---- the crafting panel's sections ---- */
 var CRAFT_SECS=[['tools','Tools','#ffb347','<path d="M20.500 4.500a6 6 0 0 0-7.800 7.600L4.500 20.300a2.300 2.300 0 0 0 3.200 3.200l8.200-8.200a6 6 0 0 0 7.600-7.800L20 11l-3-3Z"/>'],
@@ -10300,7 +10357,7 @@ function plateMake(k,then){const S=foodGet(k.slice(2),then);if(!S)return null;co
 function plateLeft(G,left){const f=G.userData.food;f.visible=left>.02;const s=Math.max(.02,left);f.scale.set(.35+.65*s,s,.35+.65*s);}
 {const l0=lhMake;lhMake=function(k){if(!foodIs(k))return l0(k);const again=()=>{if(IVP.k===k)ivpModel(k);};
   if(PLATES[k]){const p=plateMake(k,again);if(!p)return null;const G=new THREE.Group();G.add(p);G.scale.setScalar(.12);return G;}
-  const S=foodGet('bits',again),X=S&&S[k];if(!X)return null;const b=X.g.boundingBox,c=b.getCenter(new V3()),z=b.getSize(new V3()),s=.17/Math.max(z.x,z.y,z.z),G=new THREE.Group(),m=foodMesh(X,.012/Math.max(.01,s)*.12);m.position.copy(c).multiplyScalar(-1);const W=new THREE.Group();W.add(m);W.scale.setScalar(s);G.add(W);G.scale.setScalar(1.5);return G;};}
+  const S=foodGet(FOOD_B2.has(k)?'bits2':'bits',again),X=S&&S[k];if(!X)return null;const b=X.g.boundingBox,c=b.getCenter(new V3()),z=b.getSize(new V3()),s=.17/Math.max(z.x,z.y,z.z),G=new THREE.Group(),m=foodMesh(X,.012/Math.max(.01,s)*.12);m.position.copy(c).multiplyScalar(-1);const W=new THREE.Group();W.add(m);W.scale.setScalar(s);G.add(W);G.scale.setScalar(1.5);return G;};}
 
 /* ---- eating: VIT.use {k,t,dur}, bites at PLATE_BITE ---- */
 var PLATE_BITE=[.55,1.12,1.69],PLATE_DUR=2.5;
@@ -10349,7 +10406,7 @@ function plateVM(dt,held){const X=VIT.use,eat=X&&PLATES[X.k]?X:null,ok=!!fp&&!fp
      clearing a lot can't copy or lose it: frTick gives back to the bag whatever is in a fridge that isn't there any more. Without power (on: 0) its clocks run on from where they stood.
    · Electricity, for any item: PWR_GIVE what makes it, PWR_USE what needs it (units), for the whole planet; first placed, first served. powerAt(rec) → {on, have, need}.
    Models m_fridge, m_mill: blender/fridge/make_fridge.py. The panel's look: z-fridge.css */
-var FOOD_LASTS=864e5,SEED_LASTS=7*864e5,FOOD_DRY=new Set(['fflour','frice','fbeans','fcoffee','fnori','fsoy','fwheat']);
+var FOOD_LASTS=864e5,SEED_LASTS=7*864e5,FOOD_DRY=new Set(['fflour','frice','fbeans','fcoffee','fnori','fsoy','fwheat','fhoney','foil','fchoc','fcocoa']);
 var foodOld=k=>k==='food'||foodIs(k)&&!FOOD_DRY.has(k)||isSeed(k),lastsMs=k=>isSeed(k)?SEED_LASTS:FOOD_LASTS,foodAll=k=>k==='food'||foodIs(k),FR_KS=null;
 for(const n of['m_fridge','m_mill'])loadModel(n,n+'.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(!o.isMesh)return;o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();const p=o.userData.pivot;if(p)o.geometry.translate(-p[0],-p[1],-p[2]);});});
 
@@ -12731,7 +12788,7 @@ function machMetal(){if(MACH.metal)return MACH.metal;let env=null;try{const pm=n
   return MACH.metal=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.6,roughness:.38,envMap:env,envMapIntensity:1.1});}
 function machineModel(name,g,opt={}){const P={};useModel(name,sc=>{const M=machMats();
   sc.traverse(o=>{if(!o.isMesh)return;const piv=o.userData.pivot,w=new THREE.Group();g.add(w);
-    const glow=o.name==='Glow'||/^Arr\d/.test(o.name),mt=/^Arr\d/.test(o.name)?new THREE.MeshBasicMaterial({color:0x1e1f22,toneMapped:false}):glow?M.glow.clone():opt.metal?machMetal():M.toon,m=new THREE.Mesh(o.geometry,mt);m.castShadow=!glow;m.receiveShadow=true;w.add(m);
+    const glow=o.name==='Glow'||o.name==='Core'||/^Arr\d/.test(o.name),mt=/^Arr\d/.test(o.name)?new THREE.MeshBasicMaterial({color:0x1e1f22,toneMapped:false}):glow?M.glow.clone():opt.metal?machMetal():M.toon,m=new THREE.Mesh(o.geometry,mt);m.castShadow=!glow;m.receiveShadow=true;w.add(m);
     if(!glow){let ig=MACH.ig[o.geometry.uuid];if(!ig){ig=new THREE.BufferGeometry();ig.setAttribute('position',o.geometry.attributes.position);if(o.geometry.index)ig.setIndex(o.geometry.index);smoothSeamNormals(ig);MACH.ig[o.geometry.uuid]=ig;}
       const k=new THREE.Mesh(ig,M.ink);k.userData.ink=1;k.castShadow=false;k.raycast=()=>{};w.add(k);}
     if(piv)w.position.set(...piv);P[o.name]={w,p:new V3(...(piv||[0,0,0])),ax:new V3(...(o.userData.axis||[0,1,0])).normalize(),mt};});});return P;}
@@ -12887,11 +12944,11 @@ const MG_ITEMS=[
 var _mgY=new V3(0,1,0);
 for(const x of MG_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{mgfount:1,mgpicnic:.95,mgstall:.95,mgdiner:1.1,mghotel:1.2,mgzoo:1.45});
 SKILL_TREES.push({id:'manage',name:'Management',col:'#5fd08a',nodes:[
-  {id:'k1',name:'Park',cost:1,items:['mgfount','mgpicnic'],desc:'A fountain and a picnic table for your visitors. You also learn to cook burritos',got:'you can now cook burritos'},
-  {id:'k2',name:'Store',cost:1,items:['mgstall'],desc:'A market stall that sells fruit: ₵6 every 30 s. You also learn to cook bolón mixto',got:'you can now cook bolón mixto'},
-  {id:'k3',name:'Restaurant',cost:2,items:['mgdiner'],desc:'A diner counter with stools: serves ₵12 of food every 30 s. You also learn to cook ramen and pizza',got:'you can now cook ramen and pizza'},
-  {id:'k4',name:'Hotel',cost:2,items:['mghotel'],desc:'A front desk with a room key for every guest: ₵16 every 30 s. You also learn to cook lasagna and sushi',got:'you can now cook lasagna and sushi'},
-  {id:'k5',name:'Zoo',cost:3,items:['mgzoo'],desc:'A penguin enclosure people pay to see: ₵28 every 30 s. You also learn to cook ceviche',got:'you can now cook ceviche'}]});
+  {id:'k1',name:'Park',cost:1,items:['mgfount','mgpicnic'],desc:'A fountain and a picnic table for your visitors. You also learn to cook burritos, popcorn, omelettes and garden salad',got:'you can now cook burritos, popcorn, omelettes and garden salad'},
+  {id:'k2',name:'Store',cost:1,items:['mgstall'],desc:'A market stall that sells fruit: ₵6 every 30 s. You also learn to cook bolón mixto, pancakes, cheeseburgers and fish & chips',got:'you can now cook bolón mixto, pancakes, cheeseburgers and fish & chips'},
+  {id:'k3',name:'Restaurant',cost:2,items:['mgdiner'],desc:'A diner counter with stools: serves ₵12 of food every 30 s. You also learn to cook ramen, pizza, spaghetti, fondue and pumpkin soup',got:'you can now cook ramen, pizza, spaghetti, fondue and pumpkin soup'},
+  {id:'k4',name:'Hotel',cost:2,items:['mghotel'],desc:'A front desk with a room key for every guest: ₵16 every 30 s. You also learn to cook lasagna, sushi, kebabs, apple pie and carrot cake',got:'you can now cook lasagna, sushi, kebabs, apple pie and carrot cake'},
+  {id:'k5',name:'Zoo',cost:3,items:['mgzoo'],desc:'A penguin enclosure people pay to see: ₵28 every 30 s. You also learn to cook ceviche, churros, banana splits and whole roasted turkey',got:'you can now cook ceviche, churros, banana splits and whole roasted turkey'}]});
 {const T=SKILL_TREES[SKILL_TREES.length-1];T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});}
 BCATS.push(['manage','Management']);BROOMS.manage=[['mgpark','Park',['mgfount','mgpicnic']],['mgbiz','Businesses',['mgstall','mgdiner','mghotel','mgzoo']]];BEMPTY.manage='Unlock Management builds in the skill tree: press K';
 setTimeout(()=>{for(const x of MG_ITEMS)try{iconFor(x);}catch(e){}},0);
@@ -12901,6 +12958,8 @@ setTimeout(()=>{for(const x of MG_ITEMS)try{iconFor(x);}catch(e){}},0);
    Belt pieces take one small square and face the way they carry things (rec.rot, quarter turns): straight, turn left,
    turn right, split in 2 (left and right), split in 3 (left, ahead, right). A belt takes things only in at its back.
    Machines take things in on any side; the Fabricator puts what it makes out at the middle of its front.
+   The Combiner (the user's wish) has a mouth on its left and one on its right side, at the middle: two belts bring two different materials, any way round, and it makes
+   them into a new one (COMB_RECIPES), out at the middle of its front. Metal (iron ore) and plastic (food) come from the Fabricator.
    The models are Blender-made (blender/machines/make_factory.py); the moving rubber belt is drawn here (FAC.belt).
    Cargo on the belts lives only while you're in the world; a fabricator keeps its recipe in rec.recipe, a loader what it
    loads in rec.res ---------- */
@@ -12909,17 +12968,37 @@ const FAC_S=2/3,FAC_H=1/3,FAC_Y=.3,FAC_SPEED=.85,FAC_GAP=.24,FAC_E=.7;/* FAC_E: 
 const FAC_BELTS=['s','l','r','s2','s3','u','d'];
 const FAC_D=[[0,1],[1,0],[0,-1],[-1,0]];
 /* products: name, icon, credit worth, colour and shape of the little thing riding the belt */
-var FAC_GOODS={wood:{n:'Wood',w:1,c:0x8a5a33,sh:'log'},stone:{n:'Stone',w:1,c:0x8f8a84,sh:'rock'},food:{n:'Food',w:1,c:0xd9472b,sh:'ball'},
-  planks:{n:'Planks',i:'🟫',w:3,c:0xd9a35e,sh:'plank'},bricks:{n:'Bricks',i:'🟥',w:6,c:0xc24a32,sh:'brick'},bolts:{n:'Bolts',i:'🔩',w:3,c:0xb8c0c8,sh:'bolt'},
-  glass:{n:'Glass',i:'🔷',w:10,c:0x9fd8f0,sh:'pane'},chips:{n:'Chips',i:'💾',w:40,c:0x3f9a5a,sh:'chip'}};
+var FAC_GOODS={wood:{n:'Wood',w:1,c:0x8a5a33,sh:'log'},stone:{n:'Stone',w:1,c:0x8f8a84,sh:'rock'},food:{n:'Food',w:1,c:0xd9472b,sh:'ball'},iron:{n:'Iron ore',w:0,c:0x9a6248,sh:'rock'},
+  planks:{n:'Planks',w:3,c:0xd9a35e,sh:'plank'},bricks:{n:'Bricks',w:6,c:0xc24a32,sh:'brick'},bolts:{n:'Bolts',w:3,c:0xb8c0c8,sh:'bolt'},
+  glass:{n:'Glass',w:10,c:0x9fd8f0,sh:'pane'},metal:{n:'Metal',w:8,c:0x9fb0c4,sh:'ingot'},plastic:{n:'Plastic',w:5,c:0x2fc0b0,sh:'pellet'},chips:{n:'Chips',w:40,c:0x3f9a5a,sh:'chip'},
+  toys:{n:'Toys',w:22,c:0xffc93a,sh:'duck'},chairs:{n:'Chairs',w:26,c:0xc07a3e,sh:'chair'},lamps:{n:'Light bulbs',w:34,c:0xffe58a,sh:'bulb'},motors:{n:'Motors',w:36,c:0xd9662b,sh:'motor'},robots:{n:'Robots',w:110,c:0x58a8e8,sh:'robot'}};
 var FAC_RECIPES=[{id:'planks',name:'Planks',need:{wood:1},n:2,time:2,note:'1 wood → 2 planks'},
   {id:'bricks',name:'Bricks',need:{stone:2},n:1,time:2.5,note:'2 stone → 1 brick'},
   {id:'bolts',name:'Bolts',need:{stone:1},n:2,time:2,note:'1 stone → 2 bolts'},
   {id:'glass',name:'Glass',need:{stone:3},n:1,time:3,note:'3 stone → 1 glass'},
+  {id:'metal',name:'Metal',need:{iron:1},n:2,time:2.5,note:'1 iron ore → 2 metal'},
+  {id:'plastic',name:'Plastic',need:{food:3},n:1,time:2,note:'3 food → 1 plastic'},
   {id:'chips',name:'Chips',need:{glass:1,bolts:2},n:1,time:4,note:'1 glass + 2 bolts → 1 chip'}];
-const FAC_REC_BY={};FAC_RECIPES.forEach(r=>FAC_REC_BY[r.id]=r);
-/* the new products join the inventory */
-for(const k of['planks','bricks','bolts','glass','chips']){const G=FAC_GOODS[k];if(!INV.find(x=>x[0]===k))INV.push([k,G.n]);ICON[k]=G.i;HOT_ORDER.push(k);ITEM_WORTH[k]=G.w;RESN[k]=G.n.toLowerCase();}
+/* the Combiner's: always two different materials, one belt each */
+var COMB_RECIPES=[{id:'chips',name:'Chips',need:{metal:1,plastic:1},n:1,time:3},{id:'toys',name:'Toys',need:{plastic:2,planks:1},n:1,time:3},{id:'chairs',name:'Chairs',need:{planks:2,bolts:2},n:1,time:3},
+  {id:'lamps',name:'Light bulbs',need:{glass:1,metal:1},n:1,time:3},{id:'motors',name:'Motors',need:{metal:2,bolts:2},n:1,time:4},{id:'robots',name:'Robots',need:{chips:1,motors:1},n:1,time:6}];
+const FAC_REC_BY={},COMB_BY={};FAC_RECIPES.forEach(r=>FAC_REC_BY[r.id]=r);COMB_RECIPES.forEach(r=>COMB_BY[r.id]=r);
+const facMakes=k=>k==='fab'||k==='comb',facRec=(kind,rec)=>kind==='comb'?COMB_BY[rec.recipe]||COMB_BY.chips:FAC_REC_BY[rec.recipe]||FAC_REC_BY.planks,facNoun=(k,n)=>n+' '+(n===1&&RES1[k]||RESN[k]||k),facNote=r=>Object.entries(r.need).map(([k,v])=>facNoun(k,v)).join(' + ')+' → '+facNoun(r.id,r.n);
+/* the products join the inventory, each with a drawn icon */
+{const D={planks:'<path fill="#d9a35e" d="m4 20 17-9 7 3-17 10Z"/><path fill="#b87f42" d="m4 20 7 4v3l-7-4ZM11 24l17-10v3L11 27Z"/><path fill="#e8bd7c" d="m4 13 17-9 7 3-17 10Z"/><path fill="#b87f42" d="m4 13 7 4v3l-7-4ZM11 17 28 7v3L11 20Z"/>',
+  bricks:'<path fill="#d9583c" d="M3 18h12v8H3ZM17 18h12v8H17ZM10 8h12v8H10Z"/><path fill="none" d="M6 21h4M20 21h4M13 11h4" stroke="#ffb59c"/>',
+  bolts:'<path fill="#c3ccd6" d="m6 9 5-5 8 2 2 7-5 5-8-2Z"/><path fill="#97a3b0" d="m15 17 4-4 10 10-4 5Z"/><path fill="none" d="m18 20 3-3M21 23l3-3"/>',
+  glass:'<path fill="#a9e0f6" d="M6 4h20v24H6Z"/><path fill="none" stroke="#fff" d="m11 14 7-7M11 21 22 10"/>',
+  metal:'<path fill="#b9c6d6" d="m9 9 14 0 6 13H3Z"/><path fill="#8b9bb0" d="M3 22h26v4H3Z"/><path fill="none" stroke="#fff" d="M11 12h7"/>',
+  plastic:'<path fill="#2fc0b0" d="M8 9h16l3 17c-7 3-15 3-22 0Z"/><path fill="#1f8f86" d="M10 4h12l-2 5h-8Z"/><path fill="#8ff0e4" d="M12 16h.1M18 15h.1M15 20h.1M21 20h.1M10 22h.1" stroke="#c8fff6" stroke-width="3.500"/>',
+  chips:'<path fill="none" d="M4 11h4M4 16h4M4 21h4M24 11h4M24 16h4M24 21h4M11 4v4M16 4v4M21 4v4M11 24v4M16 24v4M21 24v4"/><path fill="#3f9a5a" d="M8 8h16v16H8Z"/><path fill="#24303a" d="M12 12h8v8h-8Z"/>',
+  toys:'<path fill="#ffc93a" d="M4 17c3 2 6 1 8-1-4-5-1-12 5-12s9 7 5 11c6 0 7 4 6 7-2 6-17 7-21 2-2-2-3-5-3-7Z"/><path fill="#ff7a2a" d="m23 8 6 1-6 4Z"/><path fill="none" d="M18 9h.1M14 20c3 3 7 2 8-1" stroke-width="2.500"/>',
+  chairs:'<path fill="#c07a3e" d="M7 3h4v14h13v4h-1v8h-4v-8h-8v8H7Z"/><path fill="#e0a062" d="M11 5h7l1 9h-8Z"/>',
+  lamps:'<path fill="#ffe58a" d="M16 3c7 0 10 5 9 10-1 4-4 5-4 9H11c0-4-3-5-4-9-1-5 2-10 9-10Z"/><path fill="#a9b6c6" d="M11 22h10v4l-3 3h-4l-3-3Z"/><path fill="none" d="m13 21-1-7 4 3 4-3-1 7"/>',
+  motors:'<path fill="#8b98a8" d="M24 14h5v5h-5Z"/><path fill="#d9662b" d="M6 8h15c3 0 4 2 4 4v9c0 2-1 4-4 4H6c-2 0-3-2-3-4v-9c0-2 1-4 3-4Z"/><path fill="none" d="M9 12v9M13 12v9M17 12v9"/><path fill="#5b6675" d="M6 25h5v3H6ZM17 25h5v3h-5ZM10 4h8v4h-8Z"/>',
+  robots:'<path fill="none" d="M16 7V3"/><path fill="#58a8e8" d="M6 7h20v12H6ZM9 21h14v8H9Z"/><path fill="#1d2a3a" d="M9 10h14v6H9Z"/><path fill="none" stroke="#8ff6ff" stroke-width="3" d="M13 13h.1M19 13h.1"/><path fill="none" d="M9 24H5M23 24h4"/>'};
+  for(const k in D){const G=FAC_GOODS[k];if(!INV.find(x=>x[0]===k))INV.push([k,G.n]);ICON[k]=IVI(D[k]);HOT_ORDER.push(k);ITEM_WORTH[k]=G.w;RESN[k]=G.n.toLowerCase();}FAC_GOODS.iron.w=itemWorth('iron')||4;
+  Object.assign(RES1,{planks:'plank',bricks:'brick',bolts:'bolt',chips:'chip',toys:'toy',chairs:'chair',lamps:'light bulb',motors:'motor',robots:'robot'});}
 /* ---- the moving rubber: a striped texture scrolled along every belt at once ---- */
 function facBeltMat(){if(FAC.beltMat)return FAC.beltMat;const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');
   x.fillStyle='#2b2b30';x.fillRect(0,0,64,128);x.fillStyle='#45454c';for(const y of[0,64]){x.beginPath();x.moveTo(6,y+40);x.lineTo(32,y+16);x.lineTo(58,y+40);x.lineTo(58,y+52);x.lineTo(32,y+28);x.lineTo(6,y+52);x.closePath();x.fill();}
@@ -12957,35 +13036,39 @@ function facItem(id,name,price,model,kind,o={}){return Object.assign({id,name,ca
     if(FAC_BELTS.includes(kind)){const m=new THREE.Mesh(facSurface(kind),facBeltMat());m.receiveShadow=true;inner.add(m);}
     g.userData.facG=1;if(rec)FAC_OBJ.set(rec,g);
     g.userData.anim=t=>{const R=rec&&FAC_RT_BY.get(rec);if(P.Legs)P.Legs.w.visible=!up;/* a belt on the upper level just floats */
-      if(kind==='fab'){const on=R&&R.busy>0;const k=on?Math.max(0,Math.sin(t*9)):0;machSlide(P.Press,-.15*k);if(on){R.ga=(R.ga||0)+.03;}machSpin(P.Gear,(R?.ga||0)*1.2);machSpin(P.Gear2,-(R?.ga||0)*2.1);
-        machGlow(P.Glow,on?1.2+.2*Math.sin(t*6):R&&R.out>=FAC_OUT_MAX?.5+.5*((t*2)%1<.5):.85);if(R&&R.icon!==(rec.recipe||'planks'))facIcon(g,rec,R);}
+      if(kind==='comb'){/* the rams stand apart, then come together on the anvil, again and again while it works */const on=R&&R.busy>0,q=t*1.6%1,near=on?(q<.28?q/.28:q<.42?1:q<.8?1-(q-.42)/.38:0):0,h=near*near*(3-2*near);machSlide(P.RamL,-.115*h);machSlide(P.RamR,-.115*h);
+        if(on){R.ga=(R.ga||0)+.05;if(q>=.28&&(R.lq||0)<.28)combHit(g,R);}if(R)R.lq=q;machSpin(P.Gear,R?.ga||0);machGlow(P.Core,on?.7+.9*h:.35);machGlow(P.Glow,on?1.1+.25*Math.sin(t*6):R&&R.out>=FAC_OUT_MAX?.5+.5*((t*2)%1<.5):.7);if(R&&R.icon!==facRec(kind,rec).id)facIcon(g,rec,R);}
+      else if(kind==='fab'){const on=R&&R.busy>0;const k=on?Math.max(0,Math.sin(t*9)):0;machSlide(P.Press,-.15*k);if(on){R.ga=(R.ga||0)+.03;}machSpin(P.Gear,(R?.ga||0)*1.2);machSpin(P.Gear2,-(R?.ga||0)*2.1);
+        machGlow(P.Glow,on?1.2+.2*Math.sin(t*6):R&&R.out>=FAC_OUT_MAX?.5+.5*((t*2)%1<.5):.85);if(R&&R.icon!==facRec(kind,rec).id)facIcon(g,rec,R);}
       else if(kind==='sell')machSpin(P.Coin,t*2.5);
       else if(kind==='loader'||kind==='store')machGlow(P.Glow,R&&R.blink>0?1.5:.8);
       else{machGlow(P.Glow,1+.3*Math.sin(t*4));
         /* splitters: each way's arrow lights up green while things are going out that way */
         for(let i=0;i<3;i++){const A=P['Arr'+i];if(!A)continue;const k=Math.max(0,Math.min(1,(R?.lit?.[i]||0)/.4));A.mt.color.setRGB(.12+k*.18,.12+k*1.1,.13+k*.25);}}};
     return g;}},o);}
+/* the rams meet: a clunk if you're near */
+function combHit(g,R){const k=hearK(g.getWorldPosition(new V3()),12);if(k>.02)try{sample('mechanical-latch-heavy',{g:.22*k,rate:.75+.08*Math.random()});}catch(e){}}
 var FAC_OBJ=new WeakMap(),FAC_RT_BY=new WeakMap();
 const FAC_OUT_MAX=8;
 var FAC_ITEMS=[facItem('fbelt','Conveyor belt',20,'m_belt_s','s'),facItem('fturnl','Belt turn (left)',25,'m_belt_l','l'),facItem('fturnr','Belt turn (right)',25,'m_belt_r','r'),
   facItem('fsplit2','Splitter (2 ways)',60,'m_split2','s2'),facItem('fsplit3','Splitter (3 ways)',80,'m_split3','s3'),
   facItem('frampu','Belt ramp (up)',60,'m_ramp_u','u'),facItem('frampd','Belt ramp (down)',60,'m_ramp_d','d'),
   facItem('floader','Loader',150,'m_loader','loader'),facItem('fsell','Sell box',120,'m_sell','sell'),facItem('fstore','Storage box',300,'m_store','store'),
-  facItem('ffab','Fabricator',1200,'m_fab','fab',{skill:'f7'})];
-for(const n of['m_ramp_u','m_ramp_d','m_fab','m_belt_s','m_belt_l','m_belt_r','m_split2','m_split3','m_loader','m_sell','m_store'])loadModel(n,n+'.json',sc=>{sc.updateMatrixWorld(true);
+  facItem('ffab','Fabricator',1200,'m_fab','fab',{skill:'f7'}),facItem('fcomb','Combiner',2000,'m_comb','comb',{skill:'f7'})];
+for(const n of['m_ramp_u','m_ramp_d','m_fab','m_comb','m_belt_s','m_belt_l','m_belt_r','m_split2','m_split3','m_loader','m_sell','m_store'])loadModel(n,n+'.json',sc=>{sc.updateMatrixWorld(true);
   sc.traverse(o=>{if(!o.isMesh)return;o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();const p=o.userData.pivot;if(p)o.geometry.translate(-p[0],-p[1],-p[2]);});
   try{for(const x of FAC_ITEMS)if(x.model===n)iconFor(x);renderTray();}catch(e){}});
 for(const x of FAC_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}
 /* the skill tree: two more Factory nodes after the wind turbine */
 {const T=SKILL_TREES.find(t=>t.id==='factory'),add=(n)=>{T.nodes.push(n);n.tree=T;n.prev=T.nodes[T.nodes.length-2].id;SKILL_BY[n.id]=n;};
   add({id:'f6',name:'Conveyor belts',cost:2,items:['fbelt','fturnl','fturnr','fsplit2','fsplit3','frampu','frampd','floader','fsell','fstore'],desc:'Belts, turns, splitters and ramps, a Loader, a Sell box and a Storage box'});
-  add({id:'f7',name:'Fabricator',cost:3,items:['ffab'],desc:'Turns wood and stone into planks, bricks, bolts and glass, and glass and bolts into chips'});}
-BROOMS.factory.push(['flogi','Belts & machines',['fbelt','fturnl','fturnr','fsplit2','fsplit3','frampu','frampd','floader','fsell','fstore','ffab']]);
+  add({id:'f7',name:'Fabricator',cost:3,items:['ffab','fcomb'],desc:'The Fabricator turns one material into another: planks, bricks, bolts, glass, metal, plastic. The Combiner takes two belts and makes two materials into chips, toys, chairs, light bulbs, motors and robots'});}
+BROOMS.factory.push(['flogi','Belts & machines',['fbelt','fturnl','fturnr','fsplit2','fsplit3','frampu','frampd','floader','fsell','fstore','ffab','fcomb']]);
 /* the recipe's icon floating over a fabricator */
-function facIcon(g,rec,R){R.icon=rec.recipe||'planks';let s=g.userData.iconS;if(!s){s=new THREE.Sprite(new THREE.SpriteMaterial({depthWrite:false}));s.scale.set(.45,.45,1);s.position.set(0,2.95,0);g.add(s);g.userData.iconS=s;}
+function facIcon(g,rec,R){const id=facRec(ITEM_BY[rec.type].fac,rec).id;R.icon=id;let s=g.userData.iconS;if(!s){s=new THREE.Sprite(new THREE.SpriteMaterial({depthWrite:false}));s.scale.set(.45,.45,1);s.position.set(0,ITEM_BY[rec.type].fac==='comb'?2.35:2.95,0);g.add(s);g.userData.iconS=s;}
   const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle='rgba(255,250,235,.92)';x.beginPath();x.arc(48,48,44,0,7);x.fill();x.lineWidth=5;x.strokeStyle='#202024';x.stroke();
-  x.font='52px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(FAC_GOODS[rec.recipe||'planks']?.i||'⚙️',48,52);
-  s.material.map?.dispose();s.material.map=new THREE.CanvasTexture(c);s.material.map.colorSpace=THREE.SRGBColorSpace;s.material.needsUpdate=true;}
+  s.material.map?.dispose();const t=s.material.map=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;s.material.needsUpdate=true;
+  const im=new Image();im.onload=()=>{x.drawImage(im,18,18,60,60);t.needsUpdate=true;};im.src='data:image/svg+xml,'+encodeURIComponent(ICON[id].replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"'));}
 /* ---- the map of the factory: which small square holds which piece ---- */
 const facSq=(lot,l,x,y,v=0)=>lot+'|'+l+'|'+x+'|'+y+'|'+v;
 function facIndex(){FAC.nodes.clear();FAC.occ.clear();if(!state||!state.items)return;const keep=new Set();
@@ -13009,7 +13092,8 @@ function facIndex(){FAC.nodes.clear();FAC.occ.clear();if(!state||!state.items)re
   for(const k of[...FAC.rt.keys()])if(!keep.has(k))FAC.rt.delete(k);
   /* where machines hand things out: the fabricator at the middle of its front, the others onto any belt leading away */
   for(const N of FAC.nodes.values()){if(N.belt)continue;const cx=Math.floor((N.sx0+N.sx1)/2),cy=Math.floor((N.sy0+N.sy1)/2);
-    if(N.kind==='fab'&&N.square){let x=cx,y=cy;while(x>=N.sx0&&x<N.sx1&&y>=N.sy0&&y<N.sy1){x+=N.F[0];y+=N.F[1];}N.outSq=[[x,y,x-N.F[0],y-N.F[1]]];}
+    if(N.kind==='comb'){N.inSq=[];if(N.square)for(const q of[1,3]){/* its two mouths: the middle of the left and of the right side */const d=FAC_D[(N.r+q)%4];let x=cx,y=cy;while(x>=N.sx0&&x<N.sx1&&y>=N.sy0&&y<N.sy1){x+=d[0];y+=d[1];}N.inSq.push([x,y]);}}
+    if(facMakes(N.kind)&&N.square){let x=cx,y=cy;while(x>=N.sx0&&x<N.sx1&&y>=N.sy0&&y<N.sy1){x+=N.F[0];y+=N.F[1];}N.outSq=[[x,y,x-N.F[0],y-N.F[1]]];}
     else if(N.kind==='drill'||N.kind==='loader'){N.outSq=[];for(let x=N.sx0-1;x<=N.sx1;x++)for(let y=N.sy0-1;y<=N.sy1;y++){const inX=x>=N.sx0&&x<N.sx1,inY=y>=N.sy0&&y<N.sy1;if(inX===inY)continue;/* edge neighbours only, no corners */
         N.outSq.push([x,y,Math.min(N.sx1-1,Math.max(N.sx0,x)),Math.min(N.sy1-1,Math.max(N.sy0,y))]);}}}
   FAC.fed=new Set();for(const N of FAC.nodes.values())if(N.kind==='drill'&&facOutBelt(N,true))FAC.fed.add(N.k);}
@@ -13026,7 +13110,7 @@ function facTake(N,t,fx,fy,lv=0){if(!N)return false;
       const live=N.outs.map((d,i)=>facNext(N,i)?i:-1).filter(i=>i>=0);if(!live.length)o=N.R.rr++%N.outs.length;else o=live[N.R.rr++%live.length];}
     N.R.items.push({t,p:0,o});if(N.outs.length>1)(N.R.lit||(N.R.lit=[0,0,0]))[o]=1.6;return true;}
   const R=N.R;if(lv!==0)return false;/* machines only take from the floor level */
-  if(N.kind==='fab'){const rc=FAC_REC_BY[N.rec.recipe||'planks'],need=rc.need[t];if(!need||(R.inv[t]||0)>=need*3)return false;R.inv[t]=(R.inv[t]||0)+1;return true;}
+  if(facMakes(N.kind)){if(N.kind==='comb'&&!N.inSq.some(q=>q[0]===fx&&q[1]===fy))return false;const rc=facRec(N.kind,N.rec),need=rc.need[t];if(!need||(R.inv[t]||0)>=need*3)return false;R.inv[t]=(R.inv[t]||0)+1;return true;}
   if(N.kind==='sell'){const v=FAC_GOODS[t]?.w||itemWorth(t);state.credits+=v;FAC.gain.set(N.k,(FAC.gain.get(N.k)||0)+v);FAC.dirtySave=1;return true;}
   if(N.kind==='store'){profile.res[t]=Math.min(STACK_MAX,(profile.res[t]||0)+1);R.blink=.25;FAC.dirtyProf=1;return true;}
   return false;}
@@ -13042,7 +13126,7 @@ function facTick(dt){if(!state)return;FAC.idx-=dt;if(FAC.idx<=0){FAC.idx=.5;try{
       for(let i=0;i<it.length;i++){const c=it[i];if(c.p<1)continue;const nx=facNext(N,c.o||0);if(nx&&facTake(nx,c.t,N.ex,N.ey,N.lout)){it.splice(i,1);i--;if(N.outs.length>1){(R.lit||(R.lit=[0,0,0]))[c.o||0]=1.2;}}}
       if(R.lit)for(let i=0;i<3;i++)R.lit[i]=Math.max(0,R.lit[i]-dt);
       continue;}
-    if(N.kind==='fab'){const rc=FAC_REC_BY[N.rec.recipe||'planks'];
+    if(facMakes(N.kind)){const rc=facRec(N.kind,N.rec);
       if(R.busy>0){R.busy-=dt;if(R.busy<=0){R.busy=0;R.out+=rc.n;R.made=rc.id;}}
       else if(R.out+rc.n<=FAC_OUT_MAX&&Object.entries(rc.need).every(([k,v])=>(R.inv[k]||0)>=v)){for(const[k,v]of Object.entries(rc.need))R.inv[k]-=v;R.busy=rc.time;}
       R.cool-=dt;if(R.out>0&&R.cool<=0&&N.outSq){const[x,y,fx,fy]=N.outSq[0],B=facBeltFrom(N.lot,N.l,x,y,fx,fy);if(B&&facTake(B,R.made||rc.id,fx,fy)){R.out--;R.cool=.35;}}
@@ -13066,7 +13150,13 @@ function facGoodGeo(sh){switch(sh){
   case'bolt':{const a=new THREE.CylinderGeometry(.045,.045,.03,6),b=new THREE.CylinderGeometry(.018,.018,.12,8);a.translate(0,.05,0);b.translate(0,-.01,0);return mergeGeometries([a.toNonIndexed(),b.toNonIndexed()]);}
   case'pane':return new THREE.BoxGeometry(.2,.02,.2);
   case'chip':return new THREE.BoxGeometry(.16,.025,.16);}
+  if(FAC_SHAPE[sh])return mergeGeometries(FAC_SHAPE[sh]().map(g=>g.index?g.toNonIndexed():g));
   return new THREE.BoxGeometry(.1,.1,.1);}
+const fsB=(w,h,d,x,y,z)=>new THREE.BoxGeometry(w,h,d).translate(x,y,z),fsS=(r,x,y,z)=>new THREE.SphereGeometry(r,12,9).translate(x,y,z),fsC=(a,b,h,x,y,z,rx=0)=>new THREE.CylinderGeometry(a,b,h,14).rotateX(rx).translate(x,y,z);
+var FAC_SHAPE={ingot:()=>[new THREE.CylinderGeometry(.075,.11,.08,4,1).rotateY(Math.PI/4).scale(.85,1,1.35).translate(0,.04,0)],pellet:()=>[[-.05,-.04],[.05,-.05],[-.045,.055],[.055,.045]].map(([x,z])=>fsS(.045,x,.045,z)).concat(fsS(.045,0,.11,0)),
+  duck:()=>[fsS(.085,0,.075,-.015).scale(.85,1,1.15),fsS(.058,0,.19,.045),fsB(.045,.018,.05,0,.185,.11),fsB(.05,.05,.03,0,.13,-.12)],chair:()=>[fsB(.15,.025,.15,0,.1,0),fsB(.15,.15,.022,0,.185,-.064),...[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>fsB(.024,.1,.024,a*.06,.05,b*.06))],
+  bulb:()=>[fsS(.075,0,.17,0),fsC(.042,.042,.075,0,.075,0),fsC(.03,.018,.04,0,.02,0)],motor:()=>[fsC(.075,.075,.17,0,.09,-.01,Math.PI/2),fsC(.02,.02,.07,0,.09,.1,Math.PI/2),fsB(.13,.025,.12,0,.0125,-.01),fsB(.07,.04,.08,0,.18,-.01)],
+  robot:()=>[fsB(.12,.1,.09,0,.09,0),fsB(.14,.1,.11,0,.2,0),fsC(.007,.007,.05,0,.27,0),fsS(.016,0,.3,0),fsB(.035,.05,.05,-.035,.02,0),fsB(.035,.05,.05,.035,.02,0),fsB(.025,.08,.035,-.077,.09,0),fsB(.025,.08,.035,.077,.09,0)]};
 const _fq2=new THREE.Quaternion(),_fx=new V3(1,0,0),_fm=new THREE.Matrix4(),_fq=new THREE.Quaternion(),_fp=new V3(),_fs=new V3(1,1,1),_fy=new V3(0,1,0);
 function facDraw(dt){if(FAC.beltMat)FAC.beltMat.map.offset.y+=FAC_SPEED*dt/.22;
   const cnt={};for(const N of FAC.nodes.values()){if(!N.belt||!N.R.items.length)continue;const o=objs.items.get(N.k);if(!o||!o.visible)continue;
@@ -13077,17 +13167,17 @@ function facDraw(dt){if(FAC.beltMat)FAC.beltMat.map.offset.y+=FAC_SPEED*dt/.22;
   for(const[t,M]of Object.entries(FAC.inst)){M.count=cnt[t]||0;M.instanceMatrix.needsUpdate=true;}}
 /* ---- walking up to a fabricator or a loader: E chooses what it makes or loads ---- */
 function facNear(){if(!fp||fp.inRocket||!avatar)return null;let best=null,bd=1e9;const P=avatar.position;
-  for(const N of FAC.nodes.values()){if(N.kind!=='fab'&&N.kind!=='loader')continue;const o=objs.items.get(N.k);if(!o)continue;const d=o.getWorldPosition(_fp).distanceTo(P);if(d<(N.kind==='fab'?2.1:1.4)&&d<bd){bd=d;best=N;}}return best;}
+  for(const N of FAC.nodes.values()){if(!facMakes(N.kind)&&N.kind!=='loader')continue;const o=objs.items.get(N.k);if(!o)continue;const d=o.getWorldPosition(_fp).distanceTo(P);if(d<(facMakes(N.kind)?2.1:1.4)&&d<bd){bd=d;best=N;}}return best;}
 function facOpen(N){try{document.exitPointerLock();}catch(e){}let el=$('facPanel');if(!el){el=document.createElement('div');el.id='facPanel';el.className='facPanel';document.body.appendChild(el);
-    el.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){const M=FAC.open;if(!M)return;if(M.kind==='fab'){M.rec.recipe=b.dataset.f;M.R.inv={};}else M.rec.res=b.dataset.f;try{commit();}catch(e){}sfx('pick');facClose();}
+    el.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){const M=FAC.open;if(!M)return;if(facMakes(M.kind)){M.rec.recipe=b.dataset.f;M.R.inv={};}else M.rec.res=b.dataset.f;try{commit();}catch(e){}sfx('pick');facClose();}
       else if(e.target.closest('[data-x]'))facClose();});}
   FAC.open=N;const R=N.R;
-  if(N.kind==='fab'){const cur=N.rec.recipe||'planks';
-    el.innerHTML=`<h3>⚙️ Fabricator</h3><p>What should it make? Belts bring what it needs in on any side; what it makes comes out at the front.</p>`+
-      FAC_RECIPES.map(r=>`<button data-f="${r.id}" class="${r.id===cur?'on':''}"><span class="fi">${FAC_GOODS[r.id].i}</span><b>${r.name}</b><small>${r.note} · worth ₵${FAC_GOODS[r.id].w} each</small></button>`).join('')+
-      `<p class="st">${R.busy>0?'Working…':'Waiting for '+Object.entries(FAC_REC_BY[cur].need).map(([k,v])=>`${v} ${RESN[k]||k}`).join(' + ')} · inside: ${Object.entries(R.inv).filter(([,v])=>v).map(([k,v])=>`${v} ${RESN[k]||k}`).join(', ')||'nothing yet'} · ready: ${R.out}</p><button data-x="1" class="x">Close</button>`;}
-  else{const cur=N.rec.res||'stone',ks=['wood','stone','food','planks','bricks','bolts','glass','chips'];
-    el.innerHTML=`<h3>📦 Loader</h3><p>Takes one thing a second from your inventory and puts it on the belt that leads away from it.</p>`+
+  if(facMakes(N.kind)){const C=N.kind==='comb',rc=facRec(N.kind,N.rec),cur=rc.id;
+    el.innerHTML=`<h3>${C?'Combiner':'Fabricator'}</h3><p>${C?'Lead one belt into its left side and one into its right side, a material on each. What it makes comes out at the front.':'Belts bring what it needs in on any side; what it makes comes out at the front.'}</p>`+
+      (C?COMB_RECIPES:FAC_RECIPES).map(r=>`<button data-f="${r.id}" class="${r.id===cur?'on':''}"><span class="fi">${ICON[r.id]}</span><b>${r.name}</b><small>${facNote(r)} · worth ₵${FAC_GOODS[r.id].w} each</small></button>`).join('')+
+      `<p class="st">${R.busy>0?'Working…':'Waiting for '+Object.entries(rc.need).map(([k,v])=>facNoun(k,v)).join(' + ')} · inside: ${Object.entries(R.inv).filter(([,v])=>v).map(([k,v])=>facNoun(k,v)).join(', ')||'nothing yet'} · ready: ${R.out}</p><button data-x="1" class="x">Close</button>`;}
+  else{const cur=N.rec.res||'stone',ks=Object.keys(FAC_GOODS);
+    el.innerHTML=`<h3>Loader</h3><p>Takes one thing a second from your inventory and puts it on the belt that leads away from it.</p>`+
       ks.map(k=>`<button data-f="${k}" class="${k===cur?'on':''}"><span class="fi">${ICON[k]||'•'}</span><b>${FAC_GOODS[k].n}</b><small>you have ${fmt(profile.res[k]||0)}</small></button>`).join('')+`<button data-x="1" class="x">Close</button>`;}
   el.hidden=false;}
 function facClose(){const el=$('facPanel');if(el)el.hidden=true;FAC.open=null;canvas.focus();try{lockPointer();}catch(e){}}
@@ -21194,7 +21284,7 @@ Object.assign(MFX,(()=>{const S=(n,g,rate=1,at=0,x={})=>k=>sample(n,{g:g*k,rate:
    shelves (or at a till) opens the same shop window, MSHOPS.bolon (kept beside the list, so the city's counters don't use it) */
 {const by=n=>MSHOPS.find(s=>s.n===n);by("Pip's Farm Market").res.push('ftomato','fonion','fbasil','fcheese','fbeef','fpepp','favocado','fbeans');by('Neon Wares').res.push('frice','fnori','fnaruto','fsoy','fspring');}
 MSHOPS.bolon={n:'La Crocante',i:'🧺',c:'#ffd84a',greet:'¡Bienvenido! Everything fresh this morning.',res:['fplantain','fcheese','fpork','fprawn','flime','fcilan','fonion','ftomato','favocado','fcoffee'],items:[],mul:6,who:'Pilar'};
-{for(const k in FOOD_ING){if(FOOD_SRC[k])continue;const b=MSHOPS.bolon.res.includes(k),s=MSHOPS.find(S=>S.res.includes(k));FOOD_SRC[k]=b?s?'buy: Bolon or neon city':'buy: Bolon':s?'buy: neon city, '+s.n:'';}
+{for(const k in FOOD_ING){const own=FOOD_SRC[k];const b=MSHOPS.bolon.res.includes(k),s=MSHOPS.find(S=>S.res.includes(k));if(own){if(b||s)FOOD_SRC[k]=own+', or buy';continue;}FOOD_SRC[k]=b?s?'buy: Bolon or neon city':'buy: Bolon':s?'buy: neon city, '+s.n:'';}
  const p0=mshopResPrice;mshopResPrice=function(k){const S=MSHOPS[MSH.si];return S&&S.mul&&!$('mshop')?.hidden?Math.round(itemWorth(k)*S.mul):p0(k);};
  const r0=mshopRender;mshopRender=function(){r0();const S=MSHOPS[MSH.si],n=$('mshop').querySelector('.mshNote');if(S.who)$('mshG').textContent=`${S.who}: “${S.greet}”`;if(n)n.hidden=!S.items.length;};
  const b0=bolReach;bolReach=function(){const q=b0();if(q||!BOL.spots||!BOL.spots.store||!fp||BOL.carry||BOL.ride)return q;const o=bolFrame('store').o;if(fp.p.dot(o)<Math.cos(26/BOL_R))return q;const me=fp.p.clone().multiplyScalar(R+fp.y);let d=2.3;let s=null;for(const x of BOL.spots.store)if(x.k==='shelf'||x.k==='till'){const e=x.p.distanceTo(me);if(e<d){d=e;s=x;}}return s?{k:'grocery',t:'La Crocante',s:'Buy ingredients'}:q;};

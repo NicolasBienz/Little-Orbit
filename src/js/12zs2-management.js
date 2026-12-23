@@ -25,11 +25,11 @@ const MG_ITEMS=[
 var _mgY=new V3(0,1,0);
 for(const x of MG_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{mgfount:1,mgpicnic:.95,mgstall:.95,mgdiner:1.1,mghotel:1.2,mgzoo:1.45});
 SKILL_TREES.push({id:'manage',name:'Management',col:'#5fd08a',nodes:[
-  {id:'k1',name:'Park',cost:1,items:['mgfount','mgpicnic'],desc:'A fountain and a picnic table for your visitors. You also learn to cook burritos',got:'you can now cook burritos'},
-  {id:'k2',name:'Store',cost:1,items:['mgstall'],desc:'A market stall that sells fruit: ₵6 every 30 s. You also learn to cook bolón mixto',got:'you can now cook bolón mixto'},
-  {id:'k3',name:'Restaurant',cost:2,items:['mgdiner'],desc:'A diner counter with stools: serves ₵12 of food every 30 s. You also learn to cook ramen and pizza',got:'you can now cook ramen and pizza'},
-  {id:'k4',name:'Hotel',cost:2,items:['mghotel'],desc:'A front desk with a room key for every guest: ₵16 every 30 s. You also learn to cook lasagna and sushi',got:'you can now cook lasagna and sushi'},
-  {id:'k5',name:'Zoo',cost:3,items:['mgzoo'],desc:'A penguin enclosure people pay to see: ₵28 every 30 s. You also learn to cook ceviche',got:'you can now cook ceviche'}]});
+  {id:'k1',name:'Park',cost:1,items:['mgfount','mgpicnic'],desc:'A fountain and a picnic table for your visitors. You also learn to cook burritos, popcorn, omelettes and garden salad',got:'you can now cook burritos, popcorn, omelettes and garden salad'},
+  {id:'k2',name:'Store',cost:1,items:['mgstall'],desc:'A market stall that sells fruit: ₵6 every 30 s. You also learn to cook bolón mixto, pancakes, cheeseburgers and fish & chips',got:'you can now cook bolón mixto, pancakes, cheeseburgers and fish & chips'},
+  {id:'k3',name:'Restaurant',cost:2,items:['mgdiner'],desc:'A diner counter with stools: serves ₵12 of food every 30 s. You also learn to cook ramen, pizza, spaghetti, fondue and pumpkin soup',got:'you can now cook ramen, pizza, spaghetti, fondue and pumpkin soup'},
+  {id:'k4',name:'Hotel',cost:2,items:['mghotel'],desc:'A front desk with a room key for every guest: ₵16 every 30 s. You also learn to cook lasagna, sushi, kebabs, apple pie and carrot cake',got:'you can now cook lasagna, sushi, kebabs, apple pie and carrot cake'},
+  {id:'k5',name:'Zoo',cost:3,items:['mgzoo'],desc:'A penguin enclosure people pay to see: ₵28 every 30 s. You also learn to cook ceviche, churros, banana splits and whole roasted turkey',got:'you can now cook ceviche, churros, banana splits and whole roasted turkey'}]});
 {const T=SKILL_TREES[SKILL_TREES.length-1];T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});}
 BCATS.push(['manage','Management']);BROOMS.manage=[['mgpark','Park',['mgfount','mgpicnic']],['mgbiz','Businesses',['mgstall','mgdiner','mghotel','mgzoo']]];BEMPTY.manage='Unlock Management builds in the skill tree: press K';
 setTimeout(()=>{for(const x of MG_ITEMS)try{iconFor(x);}catch(e){}},0);

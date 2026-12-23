@@ -494,6 +494,11 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - Crops and trees grow 10× slower (`cropSlow` carries old saves over once). Key U on the plant you look at: autosell (money only) or inventory (`rec.inv`: food or seeds, no money).
 - Destroy tool also clears wild trees, bushes, rocks (`canClear`, 05; nothing in return) and stays selected.
 - Rocket: its storage and repairs only from inside, on its screen; Repairs (`renderRocket`) is one big upgrade button with its cost, no text; Esc inside opens the Esc menu.
+- 12zt Combiner (`fcomb`, kind 'comb', the user's wish; with the Fabricator in skill f7): a belt into the middle of its left side and one into its right (`N.inSq`), two different materials (`COMB_RECIPES`) → a new one at the front. `facRec(kind,rec)` = what a Fabricator or Combiner makes; metal and plastic
+  come from the Fabricator. A new good: a row in `FAC_GOODS`, its drawing in the icon list below it (no emojis), its little shape in `FAC_SHAPE`.
+- Needs bars last 5× as long as at first (`NEED_LAST`, the user's rule). Sprites are never hit by aiming (00): a raycaster without a camera crashed on them.
+- 12v4 has 22 dishes. The last 15 can be made from the farm alone: `FOOD_FROM` = what one harvest of a crop, tree or animal gives the kitchen; a new ingredient = `FOOD_ING`, `FOOD_FROM` or a recipe, `FOOD_SRC`, a mesh in models/food/bits2.glb (`FOOD_B2`) and `images/ic_<key>.webp`.
+- In the artifact build models are gzipped inside the packs (loader.js unzips them: third number 2 in the list).
 - 12zt2 supply (its header explains rules and data): crate 'fcrate', sacks 'fpallet', pipes 'fwpipe' (key ends '|p'), gauge panel 'fgauge', small belts 'sbelt/sbturnl/sbturnr' (plates only, kept in `profile.sbelts[world][item key]`). `supTick` runs every frame (13-loop).
   Water: a new thing that wants water = an entry in `WATER_USE`; if it isn't used through `needUse`, also call `tapReady`/`tapUsed`. No pipes = 24 in-game hours between uses (`rec.wt`; the user's rule). `tapIndex` works out what is fed.
   12v5: `FR_BOX` lists the storage boxes (fridge, crate, sacks: what fits, electricity, ageing). Seeds go off after `SEED_LASTS` (7 real days) outside sacks. 12zs: a tree with `between` and `mix:[a,b]` (Supply) is drawn between two branches and comes whole with either profession.

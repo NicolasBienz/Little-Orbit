@@ -18,7 +18,7 @@
   fonts/             *.css is used as it is; any other *.woff2 (variable weight) becomes an @font-face named after the file
   vendor/three/      three.js r160
 """
-import base64, glob, json, os, shutil, sys
+import base64, glob, gzip, json, os, shutil, sys
 here = os.path.dirname(os.path.abspath(__file__))
 p = lambda *a: os.path.join(here, *a)
 read = lambda f: open(f, encoding='utf-8').read()
@@ -39,11 +39,16 @@ if artifact:
     last = None
     for k, (f, b) in files.items():
         kind = 'late' if k.startswith(('snd/music-boss', 'snd/music-berg')) else 'floor' if k.startswith('img/fl_') and k != 'img/fl_icons' else k.split('/')[0]   # LATER in loader.js: fetched on its own
-        if last and (kind != last or size + b > (PACK / 3 if kind == 'floor' else PACK)):
+        raw = open(p(f), 'rb').read()
+        z = f.endswith('.glb')   # models get a quarter smaller; loader.js unzips them
+        if z:
+            raw = gzip.compress(raw, 9, mtime=0)
+        zb = len(raw)
+        if last and (kind != last or size + zb > (PACK / 3 if kind == 'floor' else PACK)):
             n, size = n + 1, 0
-        last, size, name = kind, size + b, f'packs/{n}.json'
-        packs.setdefault(name, {})[k] = base64.b64encode(open(p(f), 'rb').read()).decode()
-        files[k] = [name, b, 1]
+        last, size, name = kind, size + zb, f'packs/{n}.json'
+        packs.setdefault(name, {})[k] = base64.b64encode(raw).decode()
+        files[k] = [name, b, 2 if z else 1]
 
 fontcss = ''.join(read(f) for f in sorted(glob.glob(p('fonts', '*.css'))))
 fonts = sorted(glob.glob(p('fonts', '*.woff2')))

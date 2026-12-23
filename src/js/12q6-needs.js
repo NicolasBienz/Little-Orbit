@@ -10,7 +10,7 @@
    Stamina: running (Shift) uses it, and so does every swing of an axe or pickaxe; empty, you walk till you've got your breath back */
 var NEED_DEF=[['food','Hunger','#ff9a3c'],['wash','Hygiene','#4fc8ff'],['rest','Energy','#ffd84a'],['cozy','Comfort','#c48bff']],NEED_LOW=25;
 /* how long a full bar lasts, in seconds of play */
-var NEED_LAST={food:1500,wash:2700,rest:2000,cozy:2100};
+var NEED_LAST={food:7500,wash:13500,rest:10000,cozy:10500};/* seconds from full to empty (5 times slower than at first: the user's rule) */
 var NEED={st:null,wait:0,tired:false,trip:null,tripIn:0,eat:null,said:{},save:0,hud:0,run:false,use:null};
 function needs(){const n=profile.needs||(profile.needs={});for(const[k]of NEED_DEF)if(!isFinite(n[k]))n[k]=100;return n;}
 function needAdd(k,v){const n=needs();n[k]=Math.max(0,Math.min(100,n[k]+v));}
