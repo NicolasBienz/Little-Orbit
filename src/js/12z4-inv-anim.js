@@ -137,7 +137,7 @@ function invhCloseAt(S,t,hb,g,grip,root,H){const t1=.13,t2=.36,t3=.42,t4=.62;if(
    What the first opening used to do all at once, in the middle of play, and what you felt as a jerk: two more WebGL canvases, his whole model and picture sent to
    one of them and its shaders built there, all the slots and recipes, and the map's look at the whole side of the planet. invWarmTick (13-loop) does one of
    these at a time while nothing is going on: on the title screen, behind the cockpit's window as a world is made (13p), or when you stand still */
-var INVW={i:0,t:0,map:'',busy:0};
+var INVW={i:0,t:0,map:'',busy:0,av:null};
 const invwReady=r=>{try{return!(r.info.programs||[]).some(p=>p.isReady&&!p.isReady());}catch(e){return true;}};
 const INVW_STEPS=[
   ()=>invhSetup(),
@@ -148,15 +148,18 @@ const INVW_STEPS=[
   ()=>{if(charR&&TOON.inv)charR.compile(charScene,charCam);return true;},
   ()=>{if(!charR||!TOON.inv)return true;if(!invwReady(charR))return false;charDraw();return true;},
   ()=>{if($('inv').hidden){hotSig='';renderHot();renderBag();craftGridRender();}return true;},
-  /* and what the first swing of an axe or pickaxe shows for the first time (12c, 12s2): the smear, his fists */
-  ()=>{const T=TOON.av;if(!T||!fp)return !fp&&!intro;const s=renderer.getRenderTarget();try{if(!VMSM.g){VMSM.g=smearMake(false);vmCam.add(VMSM.g);}renderer.compile(VMSM.g,vmCam,vmScene);if(!T.smear){T.smear=smearMake(true);T.mov.add(T.smear);}
-    renderer.setRenderTarget(composer.renderTarget1);renderer.compile(T.smear,camera,scene);const F=T.little&&lhFists(T);if(F)renderer.compile(F[0],camera,scene);}finally{renderer.setRenderTarget(s);}return true;}];
+  /* and the smear behind the head, which the first swing of an axe or pickaxe shows for the first time (12c) */
+  ()=>{if(!VMSM.g){VMSM.g=smearMake(false);vmCam.add(VMSM.g);}renderer.compile(VMSM.g,vmCam,vmScene);
+    const c=VMSM.g.userData.c,m=c.material,t=renderer.getRenderTarget();c.material=TO.mS;renderer.setRenderTarget(composer.renderTarget1);try{renderer.compile(VMSM.g,vmCam,vmScene);}finally{c.material=m;renderer.setRenderTarget(t);}/* and in the outline's mask */return true;}];
+/* the same for your own figure, once there is one (he's made when you first see yourself): his fists and his smear (12s2) */
+function invWarmFists(T){const s=renderer.getRenderTarget();try{renderer.setRenderTarget(composer.renderTarget1);if(!T.smear){T.smear=smearMake(true);T.mov.add(T.smear);}renderer.compile(T.smear,camera,scene);const F=lhFists(T);if(F)renderer.compile(F[0],camera,scene);}finally{renderer.setRenderTarget(s);}}
 function invWarmTick(dt){INVW.t+=dt;if(INVW.t<.2||window.modelsPending||!$('inv').hidden||INVH.seq||INVH.vm)return;
   const land=LND.on&&LND.ph==='show',still=intro||LND.on||(fp&&!keys.size&&!AXE.chop&&!PICK.mine&&!fp.air&&Math.abs(fp.vy||0)<.01&&!flight);if(!still){INVW.t=Math.min(INVW.t,.2);INVW.still=0;return;}
   INVW.still=(INVW.still||0)+dt;if(!intro&&!LND.on&&INVW.still<.6)return;INVW.t=0;
   if(INVW.i<INVW_STEPS.length){let ok=true;try{ok=INVW_STEPS[INVW.i]();}catch(e){console.warn('inventory warm-up',INVW.i,e);}if(ok!==false||!intro&&++INVW.busy>25){INVW.i++;INVW.busy=0;}return;}
   /* the map: once for every world you come to */
-  if(!intro&&fp&&(land||!LND.on)&&!landView()){const k=here()+'|'+R;if(INVW.map!==k){INVW.map=k;try{invMapWarm();}catch(e){console.warn('inventory map',e);}}}}
+  if(!intro&&fp&&(land||!LND.on)&&!landView()){const k=here()+'|'+R;if(INVW.map!==k){INVW.map=k;try{invMapWarm();}catch(e){console.warn('inventory map',e);}return;}
+    const T=TOON.av;if(!LND.on&&T&&T.little&&INVW.av!==T){INVW.av=T;try{invWarmFists(T);}catch(e){console.warn('fists',e);}}}}
 /* third person: the sack and the digging arms (called from littleHeld, before the held item is chosen) */
 var INV_SACK_G=null;
 function invaSackModel(){const pts=[];for(let i=0;i<=14;i++){const t=i/14,y=t*.34,r=.02+.17*Math.sin(Math.min(1,t*1.15)*Math.PI*.62)*(t>.86?1-(t-.86)*2.4:1)+(t>.92?(t-.92)*1.4:0);pts.push(new THREE.Vector2(Math.max(.01,r),y));}
