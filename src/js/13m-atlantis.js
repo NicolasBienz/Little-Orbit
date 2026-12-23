@@ -48,6 +48,7 @@ function atlRaw(x,y,z){const N=ATL_N||(ATL_N=mineNoise(ATL_SEED)),px=x*ATL_RB,py
   /* the island and its shore: a beach, then the slope down to whatever lies there */
   {const ri=19.5+2.1*Math.sin(2*ph+1)+1.5*Math.sin(3*ph+2.3)+.8*Math.sin(5*ph+.6)-2.2*Math.exp(-((ph/.35)**2)),d=s-ri;if(d<92){const L=aMix(70,34,aSS(.7,1.3,ap))+8*N(px*.03,py*.03,5),t=Math.max(0,Math.min(1,(d-4)/(L-4))),sl=.35+.13*Math.max(0,d)+(D-.35-.13*Math.max(0,d))*Math.pow(t*t*(3-2*t),1.15),h=d<0?.35-2.15*(1-Math.exp(d/6.5))*(1+.35*fb(.12,61))-.55*aSS(9,3,s):0;
       if(d<0)D=h;else D=d<L?sl:D;}}
+  /* a level spot in the middle, where your rocket stands */if(s<5.2)D=aMix(-2.25,D,aSS(2.4,5.2,s));
   /* the grand stair: an even slope from the beach to the gate */
   {const w=x*ATL_RB*(1/Math.max(.2,Math.sin(th)))*Math.sin(th),k=aSS(11.5,8.2,Math.abs(w))*(z>0?1:0);if(k>0&&s>22&&s<101)D=aMix(D,aMix(1.1,40,(s-23)/(97.5-23))+.85*aSS(7.3,6.2,Math.abs(w))*aSS(24,26,s)*aSS(99,97,s),k*aSS(22,25,s)*aSS(101,97.5,s));}
   /* the ground under each building, level */

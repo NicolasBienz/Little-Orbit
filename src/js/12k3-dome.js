@@ -36,7 +36,7 @@ function domeCam(F,dt,p,k){const X=F.dome,rk=F.rk,NT=new V3(),NF=new V3(),k2=Mat
   {const s=X.rm.getObjectByName('SeatG');if(s)s.visible=!tp;}
   if(X.room&&(tp||T>1.0))domeRoomOff(X);
   const fov=tp?50:64+6*ea((T-.8)/1.2),near=tp?.1:.02;if(Math.abs(camera.fov-fov)>.01||camera.near!==near){camera.fov=fov;camera.near=near;camera.updateProjectionMatrix();}
-  if(tp){const cp=p.clone().addScaledVector(T1,-2.7).addScaledVector(X.fw,2.7).addScaledVector(side,2.6);camera.position.copy(F.plan?camOutside(cp,F.plan):cp);camera.up.copy(X.fw.clone().lerp(T1,.35).normalize());camera.lookAt(p.clone().addScaledVector(T1,1.2));return;}
+  if(tp){const cp=p.clone().addScaledVector(T1,-2.7).addScaledVector(X.fw,2.7).addScaledVector(side,2.6);camera.position.copy(flightOver(F,F.plan?camOutside(cp,F.plan):cp));camera.up.copy(X.fw.clone().lerp(T1,.35).normalize());camera.lookAt(p.clone().addScaledVector(T1,1.2));return;}
   if(X.room){cabinUpdate(X.rm);}
   /* lean in: from the chair up to the ring, then on into the bubble */
   const ring=new V3(0,GLASS_C.y,GLASS_C.z-.02),a=ea((T-.2)/.75),b=ea((T-.75)/.8),E=E0.clone().lerp(ring,a);E.y=E0.y+(ring.y+.03-E0.y)*ea(T/.5)-.03*ea((T-.6)/.4);E.lerp(DOME_EYE,b);
