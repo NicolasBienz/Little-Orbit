@@ -3,7 +3,7 @@
    Song: sounds/music-boss.mp3 (tools/music/boss_rock.py: 4 bars of intro, then a 36-bar loop between the BMUS_LOOP times) and
    music-boss-end.mp3, its last chord, for when you win. It starts the moment the fight does, goes through the music volume (musGain), sounds
    muffled while the Esc menu is open, fades if you get away. Decoded only on those two worlds (it's big), and let go again when you leave ---------- */
-const BMUS_LOOP=[8.33546,65.17757],BMUS_VOL=.62;
+const BMUS_LOOP=BSCORE.loop,BMUS_VOL=.62;
 var BMUS={src:null,g:null,lp:null,id:null,end:null},BBAR={el:null,id:null,hp:-1,max:0,out:0};
 function bossFight(){try{if(!state||!fp||flight)return null;
   if(state.maze&&BOSS.live&&!BOSS.gone){const left=BOSS.eyes.filter(e=>!e.shut).length;if(BOSS.dead)return{id:'maze',won:1};if(BOSS.mode==='fight'||bossInRoom()&&!BOSS.koT)return{id:'maze',name:'The Red Monster',sub:`${left} of ${BOSS.eyes.length} eyes open`,hp:left,max:BOSS.eyes.length,seg:1};return null;}
