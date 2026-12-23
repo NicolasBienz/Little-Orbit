@@ -38,13 +38,13 @@ function bookPass(){const c=MBK.c,q=renderer.domElement;c.aspect=q.width/q.heigh
 {const r0=riPass;riPass=function(){if(MBK.on)return bookPass();return r0();};const c0=composer.render.bind(composer);composer.render=function(d){if(MBK.on)return;c0(d);};}
 function bkFree(){MBK.on=false;if(!MBK.s)return;MBK.s.traverse(o=>{if(o.geometry&&o!==MBK.cd)o.geometry.dispose();const m=o.material;if(m&&o!==MBK.cd)for(const q of Array.isArray(m)?m:[m])q.dispose();});for(const t of MBK.tex)t.dispose();if(MBK.L.shadow.map)MBK.L.shadow.map.dispose();MBK.s=null;}
 /* ---- told ---- */
-function magBook(done){bkBuild();MBK.on=true;MBK.op=0;const V=(x,y,z)=>new THREE.Vector3(x,y,z),cam=(e0,e1,t0,t1,f=41,g=f)=>{const q=cinCam(e0,e1,t0,t1,f,g,k=>k);return k=>{const r=q(k);MBK.c.position.copy(r.e);MBK.c.up.set(0,1,0);MBK.c.lookAt(r.t);MBK.c.fov=r.fov;return null;};},tk=(k,dt)=>bkTick(dt),pg=(i,T,say,c)=>({T,say:['',say],cam:c,do(){MBK.dur=T-1.4;bkTurn(i);magVoice('libro',Math.min(3.5,say.length*.045));},tick:tk});
+function magBook(done){bkBuild();MBK.on=true;MBK.op=0;const V=(x,y,z)=>new THREE.Vector3(x,y,z),cam=(e0,e1,t0,t1,f=41,g=f)=>{const q=cinCam(e0,e1,t0,t1,f,g,k=>k);return k=>{const r=q(k);MBK.c.position.copy(r.e);MBK.c.up.set(0,1,0);MBK.c.lookAt(r.t);MBK.c.fov=r.fov;return null;};},tk=(k,dt)=>bkTick(dt),pg=(i,T,say,c,mus)=>({T,say:['',say],cam:c,do(){if(mus)magMusic(mus);MBK.dur=T-1.4;bkTurn(i);magVoice('libro',Math.min(3.5,say.length*.045));},tick:tk});
  const c1=[V(.2,2.9,3.9),V(-.3,2.5,3.6)],m=V(0,.55,-.2);const S=[{T:3.4,in:1.2,cam:cam(V(1.5,4.6,2.6),V(1.1,3.6,3.2),V(.9,0,0),V(.9,.0,0),38),do(){magMusic('book');},tick:tk},
   {T:2.6,cam:cam(V(1.1,3.6,3.2),V(.2,3.3,3.9),V(.9,0,0),V(0,.2,0),38,41),do(){magSnd('book-open');},tick:(k,dt)=>{MBK.op=k;bkTick(dt);}},
   pg(1,7.6,'Far away, where the maps run out of paper, there is a small world called Lumbra.',cam(...c1,m,V(0,.7,-.3))),
   pg(2,8.2,'Its night was so beautiful that a star came down to stay, up on the Great Candle. That is how the wizard Aurelio told it.',cam(V(-.6,2.3,3.5),V(.5,2.0,3.2),V(0,.8,-.3),V(.2,.95,-.4))),
   pg(3,8.0,'Four flames in four towers kept her company. The candle people danced, and nobody ever had to go to bed.',cam(V(.8,2.7,3.5),V(-.6,2.1,3.3),V(0,.6,-.2),V(0,.7,-.3))),
-  pg(4,8.6,'Then he came. The Snuffer. One. Two. Three. Four.',cam(V(0,1.75,4.0),V(0,1.45,3.7),V(0,.8,-.3),V(0,1.02,-.5),41,43)),
+  pg(4,8.6,'Then he came. The Snuffer. One. Two. Three. Four.',cam(V(0,1.75,4.0),V(0,1.45,3.7),V(0,.8,-.3),V(0,1.02,-.5),41,43),'book2'),
   pg(5,7.6,'In the dark, the candle people wrote a letter.',cam(V(-.4,2.2,3.4),V(.4,2.0,3.2),V(0,.55,-.2),V(0,.6,-.2))),
   {...pg(6,6.2,'That was a hundred years ago.',cam(V(0,2.9,3.4),V(.2,2.5,2.4),V(0,0,0),V(.25,0,0))),out:1.4}];
  cinPlay(S,{done(){bkFree();magMusic(null);if(done)done();}});}
