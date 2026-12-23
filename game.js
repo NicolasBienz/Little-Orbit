@@ -12767,7 +12767,7 @@ mir('mirdress','Dressing table with three mirrors',560,{w:1.11,h:1.59,d:.52,fin:
 {const f0=freeOkSz;freeOkSz=function(key,rec,v){const def=ITEM_BY[rec.type];if(!def?.mirror||!def.wall)return f0(key,rec,v);freeWhy='';const F=LF.get(rec.lot);if(!F)return true;const r=Math.round(rec.rot||0),l=rec.l||0,h=r%2===0,span=it=>{const b=footBox(it),th=r*PI/2,sg=h?Math.cos(th):-Math.sin(th),c=itemC(it),m=(h?c[0]:c[1])+sg*(b.x0+b.x1)/2/T,q=(b.x1-b.x0)/2/T;return[m-q,m+q];},[a,b]=span({...rec,sz:v}),j=Math.floor((h?rec.gy:rec.gx)+1e-6),line=r===0||r===1?j:j+1;
     if(a<-.01||b>(h?F.w:F.h)+.01){freeWhy='the end of the wall';return false;}for(let k=Math.floor(a+.02);k<Math.ceil(b-.02);k++)if(!wallOk(h?wk(rec.lot,k,line,0,l):wk(rec.lot,line,k,1,l))){freeWhy='a door, a window or the end of the wall';return false;}
     for(const[k,it]of Object.entries(state.items)){if(k===key||it.lot!==rec.lot||(it.l||0)!==l||!ITEM_BY[it.type]?.wall||Math.round(it.rot||0)!==r)continue;const c=itemC(it);if(Math.abs((h?c[1]:c[0])-(h?rec.gy:rec.gx))>.01)continue;const[p,q]=span(it);if(p<b-.02&&q>a+.02){freeWhy='the '+ITEM_BY[it.type].name.toLowerCase();return false;}}return true;};}
-/* shapes other things use too (the spiral stairs, 12w7c) */Object.assign(DK,{swp,rod,rope,curl,leafG,ballG:ball,domeG:dome});
+/* shapes other things use too (the spiral stairs, 12w8s) */Object.assign(DK,{swp,rod,rope,curl,leafG,ballG:ball,domeG:dome});
 }
 /* ---------- painted paths (Build → Structure → Paths) ----------
    A path is a stroke painted on the planet's own ground; the ground's shader draws it (02z). What's saved is only the strokes, in order, in state.paths:
