@@ -251,7 +251,7 @@ function unstuckFree(d,h){const P=fp.p,f0=new V3().crossVectors(d,Math.abs(d.y)<
     if(fpCross(d,np,h)||fpBlocked(np,h)>0)continue;const g=fpGround(np,h+.5,.6);if(g-h>.45)continue;if(!fp.swim&&waterDist(np)<=.1)continue;n++;}
   return n>=5;}
 function unstuck(){if(!fp){toast('Unstuck works while you are walking around');return;}
-  if(fp.dive){toast('Wait until you are through the window');return;}
+  if(fp.dive){toast('Wait until you are through the window');return;}if(fp.hs)hsStop();
   if(fp.inRocket&&rkInside){const ri=rkInside;exitRocketQuiet();try{unmountEngine();unmountCabin();}catch(e){}$('rhint').hidden=true;
     fp.p.copy(ri.p);fp.y=ri.y;fp.tp=ri.tp0;camera.near=.1;camera.updateProjectionMatrix();}
   if(fp.board)try{boardOff();}catch(e){fp.board=0;}

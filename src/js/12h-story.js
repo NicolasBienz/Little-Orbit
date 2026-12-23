@@ -12,7 +12,7 @@
 var ALS=null;   // the running alien scene
 const ALS_LINES=['🌍💥','👽➡️🚀'];
 function alsCheck(){if(ALS||!profile.alienAsk||profile.alienAnswer)return;
-  try{if(!fp||fp.inRocket||fp.dive||flight||dlg||intro||here()!=='home'||!$('rocket').hidden||!$('bigScr').hidden||!$('inv').hidden)return;}catch(e){return;}
+  try{if(!fp||fp.inRocket||fp.dive||fp.hs||flight||dlg||intro||here()!=='home'||!$('rocket').hidden||!$('bigScr').hidden||!$('inv').hidden)return;}catch(e){return;}
   if(!alienP)return;ALS={t:0,phase:'walk',shown:-1};}
 function alsUpdate(dt){alsCheck();document.body.classList.toggle('alscene',!!ALS);if(!ALS)return false;ALS.t+=dt;const S=ALS;
   if(!fp||flight){return true;}

@@ -8,7 +8,7 @@
    Third person (and how others will see you, through st.inv): a sack pops up in front of him and he digs in it with both
    hands until the inventory closes. INVA.k is that sack's 0..1 */
 var INVA={k:0,want:false,wt:0,k0:0};
-function invaFirst(){return !!(typeof fp!=='undefined'&&fp&&!fp.tp&&!fp.inRocket&&!fp.dive&&!intro);}
+function invaFirst(){return !!(typeof fp!=='undefined'&&fp&&!fp.tp&&!fp.inRocket&&!fp.dive&&!fp.hs&&!intro);}
 /* ---- first person ---- */
 var INVH={cv:null,r:null,sc:null,cam:null,hands:null,geo:{},wrist:{},raf:0,seq:null,vm:null,frozen:[],tid:0,size:''};
 const D2R=Math.PI/180,INVH_POSE={open:{p:0,r:30},grab:{p:-20,r:35}},INVH_D=.5,INVH_DROP=.3,INVH_PICK=.3;

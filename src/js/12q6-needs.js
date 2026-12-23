@@ -33,7 +33,13 @@ function needEat(){const r=profile.res;if(!((r.food||0)>0)||NEED.eat)return fals
   r.food--;NEED.eat={t:0};needAdd('food',14);saveProfile();hotSig='';renderHot();try{for(const a of[0,.17,.34]){noise(.07,1500+a*900,1.4,.28,'bandpass');}}catch(e){}needPop(['food']);return true;}
 /* ---- beds, baths and washstands: E ---- */
 const NEED_USE={bed:'Sleep',bathtub:'Have a bath',sink:'Wash'};
-function needThing(maxD=3){if(!fp||fp.inRocket||fp.sit||fp.swim||fp.board)return null;aimCenter();const o=pickObj([groups.items],maxD),it=o&&state.items[o.userData.key];return it&&!it.bp&&NEED_USE[it.type]?{o,it,key:o.userData.key}:null;}
+function needThing(maxD=3){if(!fp||fp.inRocket||fp.sit||fp.swim||fp.board)return null;aimCenter();const o=pickObj([groups.items],maxD),it=o&&state.items[o.userData.key];if(it)return !it.bp&&NEED_USE[it.type]?{o,it,key:o.userData.key}:null;
+  /* looking between the bars of the headboard, or just past the washstand: whatever is close by and nearly in the middle of the view counts too */
+  const e=fp.p.clone().multiplyScalar(R+fp.y+1.45),d=ray.ray.direction,v=new V3();let b=null;for(const[key,rec]of Object.entries(state.items)){const w=NEED_REACH[rec.type];if(!w||rec.bp)continue;const q=objs.items.get(key);if(!q||q.position.distanceTo(e)>4)continue;
+    for(let k=0;k<5;k++){v.set(k===1?w[0]:k===2?-w[0]:0,.55,k===3?w[1]:k===4?-w[1]:0);q.localToWorld(v).sub(e);const l=v.length(),a=v.angleTo(d);if(l<maxD+.2&&a<.42&&(!b||a<b.a))b={a,o:q,it:rec,key};}}
+  return b&&{o:b.o,it:b.it,key:b.key};}
+/* half its length across and along, for finding it (above) */
+var NEED_REACH={bed:[.35,.65],pod:[.35,.65],bathtub:[.6,.25],toilet:[0,.2],sink:[.3,0]};
 function needUse(){const T=needThing();if(!T)return false;const{o,it,key}=T;
   if(it.type==='sink'){if(NEED.use)return true;NEED.use={k:'sink',t:0};needAdd('wash',35);needPop(['wash']);try{noise(.9,1800,.6,.22,'bandpass');noise(.5,900,.8,.14,'bandpass');}catch(e){}toast('Fresh again',true);saveProfile();return true;}
   /* lie down in the middle of the bed, feet to its foot end, or sit in the tub with your back to its end */
@@ -64,7 +70,7 @@ function needTick(dt){needHud(dt);needFlies(dt);needZ(dt);if(!state||!profile)re
   if(needBusy())return;
   const S=fp.sit;
   for(const[k]of NEED_DEF)if(!(S&&(k==='cozy'||(k==='rest'&&S.bed)||(k==='wash'&&S.bath))))needAdd(k,-100/NEED_LAST[k]*dt);
-  if(S){if(S.bed){needAdd('rest',9*dt);needAdd('cozy',7*dt);if(n.rest>=99.9&&n.cozy>=99.9&&NEED.use&&NEED.use.t>1.5){needGetUp();toast('☀️ Rested and ready',true);return;}}
+  if(S){if(S.bed){if(!fp.hs){needAdd('rest',9*dt);needAdd('cozy',7*dt);if(n.rest>=99.9&&n.cozy>=99.9&&NEED.use&&NEED.use.t>1.5){needGetUp();toast('☀️ Rested and ready',true);return;}}}
     else if(S.bath){needAdd('wash',13*dt);needAdd('cozy',4*dt);}else needAdd('cozy',4.5*dt);}
   if(fp.swim)needAdd('wash',5*dt);
   if(NEED.use){NEED.use.t+=dt;if(NEED.use.k==='sink'&&NEED.use.t>1)NEED.use=null;else if(!S&&NEED.use&&NEED.use.k!=='sink')NEED.use=null;}
@@ -84,7 +90,7 @@ function needBuild(){let el=$('needs');if(el)return el;el=document.createElement
   const s=document.createElement('div');s.id='stam';s.setAttribute('aria-hidden','true');s.innerHTML='<i></i>';document.body.appendChild(s);const z=document.createElement('div');z.id='sleepV';z.setAttribute('aria-hidden','true');document.body.appendChild(z);return el;}
 function needPop(ks){const el=needBuild();for(const k of ks){const r=el.querySelector(`[data-k=${k}]`);if(!r)continue;r.classList.remove('pop');void r.offsetWidth;r.classList.add('pop');}}
 function needHud(dt){NEED.hud-=dt;const el=needBuild(),s=$('stam'),n=needs(),mx=staMax();s.style.width=(mx/100*100).toFixed(1)+'%';s.style.width=`calc(var(--stw) * ${(mx/100).toFixed(3)})`;s.firstChild.style.width=(100*(NEED.st??mx)/mx).toFixed(1)+'%';
-  s.classList.toggle('on',!!fp&&!fp.inRocket&&(NEED.st??mx)<mx-.5);s.classList.toggle('out',NEED.tired);$('sleepV').classList.toggle('on',!!(fp&&fp.sit&&fp.sit.bed));if(NEED.hud>0)return;NEED.hud=.2;
+  s.classList.toggle('on',!!fp&&!fp.inRocket&&(NEED.st??mx)<mx-.5);s.classList.toggle('out',NEED.tired);$('sleepV').classList.toggle('on',!!(fp&&fp.sit&&fp.sit.bed&&!fp.hs));if(NEED.hud>0)return;NEED.hud=.2;
   for(const r of el.children){const v=n[r.dataset.k];r.querySelector('i').style.width=v.toFixed(1)+'%';r.classList.toggle('low',v<NEED_LOW);r.setAttribute('aria-valuenow',Math.round(v));}}
 /* flies round him when he's filthy (seen from outside) */
 var NFLY=null;
@@ -95,7 +101,7 @@ function needFlies(dt){const T=TOON.av,on=!!(T&&T.little&&avatar.visible&&fp&&!f
   NFLY.children.forEach((f,i)=>{const[a,w,r]=f.userData.p,q=t*w+a;f.position.set(Math.cos(q)*r+.05*Math.sin(t*9+a),1.12+.22*Math.sin(q*1.7+a)+.03*Math.sin(t*13+a),Math.sin(q)*r+.05*Math.cos(t*11+a));for(let k=1;k<3;k++)f.children[k].rotation.y=(k===1?-1:1)*(.5+.5*Math.sin(t*70+k));});}
 /* asleep: letters drifting up from his head, and a sleeping mask */
 var NZZ=null;
-function needZ(dt){const T=TOON.av,on=!!(T&&T.little&&avatar.visible&&fp&&fp.sit&&fp.sit.bed);if(T&&T.little)needMask(T,on);if(!on){if(NZZ)NZZ.visible=false;return;}
+function needZ(dt){const T=TOON.av,on=!!(T&&T.little&&avatar.visible&&fp&&fp.sit&&fp.sit.bed&&(!fp.hs||fp.hs.zz));if(T&&T.little)needMask(T,on);if(!on){if(NZZ)NZZ.visible=false;return;}
   if(!NZZ){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='700 52px Fredoka,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=10;x.strokeStyle='#14112b';x.strokeText('Z',32,35);x.fillStyle='#fff';x.fillText('Z',32,35);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;NZZ=new THREE.Group();
     for(let i=0;i<3;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));s.userData.o=i/3;NZZ.add(s);}scene.add(NZZ);}
   NZZ.visible=true;const h=T.head.getWorldPosition(new V3()),up=fp.p,rt=new V3().crossVectors(up,fp.sit.f).normalize(),t=performance.now()/1000;

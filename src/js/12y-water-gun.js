@@ -82,7 +82,7 @@ var SPLAT_TEX=null;function splatTex(){if(SPLAT_TEX)return SPLAT_TEX;const c=doc
   x.fillStyle='#0b2340';for(const[r,s]of[[50,1],[41,0]]){x.beginPath();for(let i=0;i<=16;i++){const a=i/16*Math.PI*2,q=r*(1+.16*Math.sin(i*2.7+1)*(i%2?1:-.4));x.lineTo(Math.cos(a)*q,Math.sin(a)*q);}x.closePath();if(s)x.fill();else{x.globalCompositeOperation='destination-out';x.fill();x.globalCompositeOperation='source-over';}}
   x.fillStyle='#3aa6f2';x.beginPath();for(let i=0;i<=16;i++){const a=i/16*Math.PI*2,q=46*(1+.13*Math.sin(i*2.7+1)*(i%2?1:-.4));x.lineTo(Math.cos(a)*q,Math.sin(a)*q);}x.arc(0,0,40,0,Math.PI*2,true);x.fill();
   SPLAT_TEX=new THREE.CanvasTexture(c);SPLAT_TEX.colorSpace=THREE.SRGBColorSpace;return SPLAT_TEX;}
-function wgCanShoot(){return !!fp&&!fp.inRocket&&!fp.dive&&!flight&&!scope&&!dlg&&!(ZEN&&ZEN.k>0)&&$('inv').hidden;}
+function wgCanShoot(){return !!fp&&!fp.inRocket&&!fp.dive&&!fp.hs&&!fp.sit?.bath&&!flight&&!scope&&!dlg&&!(ZEN&&ZEN.k>0)&&$('inv').hidden;}
 /* right mouse button: shoot (or open the rocket's storage when that's what you're looking at) */
 function wgPress(){aimCenter();const o=pickObj([groups.items],5);if(o&&state.items[o.userData.key]?.type==='wreck'){fpInteract('rclick');return;}if(!wgCanShoot()){fpInteract('rclick');return;}WGUN.hold=true;if(WGUN.cool<=0)wgFire();}
 function wgRelease(){WGUN.hold=false;}

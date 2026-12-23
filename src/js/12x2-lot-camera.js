@@ -4,7 +4,7 @@
    walk there; E acts on what's under the pointer. The walls on the near side drop low and the floors above you hide (the
    editor's "walls up" cut, following this camera), like cutaway walls. Stepping off the lot brings the normal camera back ---------- */
 var LOTCAM={on:false,k:0,t:0,dir:null,pitch:.78,dist:7.5,tgt:null,drag:null,saved:null,goto:null,gotoT:0,mx:0,my:0,seen:false};
-function lotCamWanted(){return!!fp&&!!fp.tp&&!fp.front&&!!fp.onLot&&!fp.wr&&!fp.inRocket&&!fp.dive&&!fp.board&&!flight&&!scope&&!intro&&!camBlendOn();}
+function lotCamWanted(){return!!fp&&!!fp.tp&&!fp.front&&!!fp.onLot&&!fp.wr&&!fp.inRocket&&!fp.dive&&(!fp.hs||(LOTCAM.on&&fp.hs.ph!=='night'))&&!fp.board&&!flight&&!scope&&!intro&&!camBlendOn();}
 function lotStorey(){try{const F=fpLotUp();if(!F)return lvl;const L=lotAt(F,fp.p,fp.y);return L?storeyOf(L.H):lvl;}catch(e){return lvl;}}
 function lotCamEnter(){LOTCAM.on=true;LOTCAM.saved={cutaway,showAll,viewMode,lvl};LOTCAM.goto=null;
   if(document.pointerLockElement)try{document.exitPointerLock();}catch(e){}

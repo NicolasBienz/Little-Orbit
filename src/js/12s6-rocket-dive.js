@@ -4,14 +4,14 @@
    and plops in. Coming out: his head pops through and looks about, the shoulders squeeze out, he braces both hands on the hull and
    heaves, then shoots out, tumbles over once and lands. The squash that keeps him inside the hull is in 12k (SQZ).
    st.dv poses Little on top of everything else (littleHeld is the last thing before his arms are drawn): kick/flut/spread legs, pi/ab/el arms swung,
-   raised, bent, ub spine [forward, twist, sideways], yaw/pit head, sy stretch along his body about height `an`, hands [right, left]: {w, p (world) or m (his space), pole, palm} */
+   raised, bent, ub spine [forward, twist, sideways], yaw/pit head, sy stretch along his body about height `an`, hands [right, left]: {w, p (world) or m (his space), pole, palm, dir (where the fingers point; else they follow the forearm)} */
 {const h0=littleHeld;littleHeld=function(T,dt,st){const V=st.dv,U=T.U;if(!V){if(T.dvOn){T.dvOn=0;U.uWl.value=0;U.uUb.value.set(0,0,0);}return h0(T,dt,st);}
   h0(T,dt,{...st,held:null,swing:null,gun:null,inv:0,use:null});T.dvOn=1;const S=LITTLE.S,add=(n,v)=>{if(v!=null)U[n].value=v;};
   add('uKick',V.kick);add('uFlut',V.flut);add('uSpread',V.spread);add('uYaw',V.yaw);add('uPit',V.pit);add('uAbR',V.ab);add('uTw',V.tw);
   if(V.pi!=null){U.uPiR.value=V.pi+(V.pid||0);U.uPiL.value=V.pi-(V.pid||0);}if(V.el!=null)laCalm(T,1,V.el,.1);
   if(V.ub){U.uWl.value=.001;U.uUb.value.set(...V.ub);}else{U.uWl.value=0;U.uUb.value.set(0,0,0);}
   const sy=V.sy||1,sx=1/Math.sqrt(sy),an=V.an==null?0:V.an;T.mov.scale.set(sx,sy,sx);T.mov.position.set(0,.5*S+(an-.5)*S*(1-sy),0);T.mov.rotation.set(0,0,0);
-  if(V.hands){T.mov.updateWorldMatrix(true,false);V.hands.forEach((H,i)=>{if(!H||!H.w)return;const s=i?1:-1,p=H.m?H.m.clone():T.mov.worldToLocal(H.p.clone()).multiplyScalar(1/S).add(new V3(0,.5,0));laHand(T.arm[i],H.w,p,(H.pole||new V3(.9,-.3,-.4)).clone().multiply(new V3(s,1,1)),(H.palm||new V3(-.6,0,.6)).clone().multiply(new V3(s,1,1)));});}};}
+  if(V.hands){T.mov.updateWorldMatrix(true,false);V.hands.forEach((H,i)=>{if(!H||!H.w)return;const s=i?1:-1,p=H.m?H.m.clone():T.mov.worldToLocal(H.p.clone()).multiplyScalar(1/S).add(new V3(0,.5,0));laHand(T.arm[i],H.w,p,(H.pole||new V3(.9,-.3,-.4)).clone().multiply(new V3(s,1,1)),(H.palm||new V3(-.6,0,.6)).clone().multiply(new V3(s,1,1)),H.dir?H.dir.clone().multiply(new V3(s,1,1)):null);});}};}
 const dvE=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},dvS=(a,b,x)=>dvE((x-a)/(b-a)),dvBack=x=>{x=Math.max(0,Math.min(1,x))-1;return 1+2.7*x*x*x+1.7*x*x;},
   dvQ=(yb,zb)=>{const y=yb.clone().normalize(),z=zb.clone().addScaledVector(y,-zb.dot(y)).normalize(),x=new V3().crossVectors(y,z);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));},
   dvX=(q,a,ax)=>q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(ax||new V3(1,0,0),a));
