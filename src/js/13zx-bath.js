@@ -15,6 +15,22 @@ FSETS.BAM||(FSETS.BAM=[finAdd('bamgo','Golden bamboo','w2',0xd3ae5c,{r:.42}),fin
 BX.shell=(K,g,R,m,o={})=>K.put(g,loft(R.map(q=>{const L=sup(q[0],q[1],q[2],q[3]||o.n||2.5,o.seg||72,o.cx||0,o.cz||0);if(o.mod)L.forEach((p,i)=>o.mod(p,i/L.length*2*PI,q));return L;}),o.flip),m,o.x||0,o.y||0,o.z||0,{gr:o.gr||'v'});
 /* the same outline as points in x z for K.top and K.body */
 BX.sup2=(a,b,n=2.5,seg=72)=>sup(a,b,0,n,seg).map(p=>[p[0],p[2]]);
+/* turned shapes: whichever way the outline was written, it faces outwards (LAT0: as written; from the middle outwards = facing down) */
+BX.DK=Object.create(DK);BX.DK.LAT=(P,...a)=>DK.LAT(P.reduce((s,p,i)=>{const q=P[(i+1)%P.length];return s+p[0]*q[1]-q[0]*p[1];},0)<0?P.slice().reverse():P,...a);BX.DK.LAT0=(...a)=>DK.LAT(...a);
+/* part of an ellipse as points */
+BX.ar=(a,b,t0,t1,n=12,x=0,y=0)=>[...Array(n+1)].map((_,i)=>{const t=t0+(t1-t0)*i/n;return[x+a*Math.cos(t),y+b*Math.sin(t)];});
+/* a pan's plan: round in front, squarer behind; w half its width, f how far forward, k how far back, nb how square behind */
+BX.dsh=(w,f,k,y,cz=.02,nb=7,seg=64)=>[...Array(seg)].map((_,i)=>{const t=i/seg*2*PI,c=Math.cos(t),s=Math.sin(t);return s>=0?[w*Math.sign(c)*Math.pow(Math.abs(c),2/2.15),y,cz+f*Math.pow(s,2/2.15)]:[w*Math.sign(c)*Math.pow(Math.abs(c),2/nb),y,cz-k*Math.pow(-s,2/nb)];});
+BX.pan=(K,g,R,m,o={})=>K.put(g,loft(R.map(q=>{const L=BX.dsh(q[0],q[1],q[2],q[3],q[5]??o.cz??.02,q[4]||o.nb||7,o.seg||64);if(o.mod)L.forEach((p,i)=>o.mod(p,i,q));return L;})),m,0,o.y||0,0,{gr:'v'});
+/* its inside from the rim (y .4085) down to the bend */
+BX.PIN=[[.172,.275,.235,.409],[.148,.250,.150,.4085],[.142,.243,.140,.401],[.139,.238,.132,.385],[.132,.226,.120,.33],[.112,.185,.095,.265],[.085,.125,.070,.225],[.060,.080,.052,.205],[.030,.035,.030,.196],[.001,.001,.001,.194]];
+/* seat and lid on their hinges, the parts the scenes turn. w f k: outline, y the seat's underside, hz the hinge, nb, ms ml materials, mh the hinges, lid 0 = none */
+BX.seat=(K,o={})=>{const w=o.w||.184,f=o.f||.288,k=o.k||.200,y=o.y||.414,cz=o.cz??.02,hz=o.hz??cz-.205,nb=o.nb||7,q=K.part('seat',0,y,hz),D=(a,b,c,h)=>BX.dsh(a,b,c,h,cz-hz,nb);
+  K.put(q,loft([D(w-.004,f-.004,k-.004,0),D(w,f,k,.004),D(w,f,k,.013),D(w-.005,f-.005,k-.005,.018),D(w-.034,f-.034,k-.060,.0185),D(w-.048,f-.048,k-.078,.013),D(w-.050,f-.050,k-.080,.004),D(w-.047,f-.047,k-.077,0),D(w-.004,f-.004,k-.004,0)]),o.ms||K.a,0,0,0,{gr:'v'});let l=null;
+  if(o.lid!==0){l=K.part('lid',0,y+.020,hz);K.put(l,loft([D(.001,.001,.001,.0015),D(w-.002,f-.002,k-.002,0),D(w+.002,f+.002,k+.002,.004),D(w+.001,f+.001,k+.001,.013),D(w-.010,f-.012,k-.010,.0215),D(w*.65,f*.70,k*.7,.0265),D(w*.27,f*.31,k*.3,.0280),D(.001,.001,.001,.0282)]),o.ml||o.ms||K.a,0,0,0,{gr:'v'});}
+  if(o.mh)both(s=>{K.put(K.F,DK.CYL(.013,.026,16),o.mh,s*.078,y+.004,hz-.012);K.put(K.F,DK.CYL(.0125,.040,16),o.mh,s*.078,y+.016,hz-.002,{rz:PI/2});});return[q,l];};
+/* a paper roll whose axis runs along x (the group turns it) */
+BX.paper=(K,g,x,y,z,ry=0)=>{const q=K.grp(g,x,y,z,0,ry,0),m=stMat('looroll',{color:0xf7f4ec,roughness:1});K.put(q,DK.LAT([[.020,-.048],[.054,-.048],[.056,-.045],[.056,.045],[.054,.048],[.020,.048],[.020,-.048]],26),m,0,0,0,{rz:PI/2});K.box(q,.092,.110,.0016,m,0,-.055,.0555,{b:0});return q;};
 /* a moulding run round an outline, facing outwards whichever way round either was written */
 const sar=P=>P.reduce((s,p,i)=>{const q=P[(i+1)%P.length];return s+p[0]*q[1]-q[0]*p[1];},0);BX.sw=(O,P,o)=>{const k=sar(O)*sar(P)*BX.sw0;return swp(O,k>0?P.slice().reverse():P,o);};BX.sw0=Math.sign(sar(rr(2,1,.1,3))*sar([[-.03,0],[0,0],[0,.03],[-.03,.03]]));
 /* a flat top with a hole in it, its upper side at y */
@@ -73,5 +89,12 @@ BLIVE.tub=(P,rec,L,G)=>{const c=scOf(ITEM_BY.bathtub,L),y0=c.y0??.135,y1=c.y1??.
   const water=lazy(S=>S.lvl>.012,()=>{const w=mk(G,sup1(c.n||2.5),wat());return(S,t)=>{const h=wy(),[a,b]=inAt(c.in,h);w.visible=S.lvl>.012;w.position.set(X,h+.004*S.wave*Math.sin(t*5.1),0);w.rotation.z=.010*S.wave*Math.sin(t*3.9);w.rotation.x=.006*S.wave*Math.sin(t*4.7);w.scale.set(a*.998,1,b*.998);};});
   return live(G,S,[turner(P,c),water,(S,t)=>{if(P.plug)P.plug.position.y=c.plug+(S.t.lvl>0||S.lvl<.01?0:.017);if(!dk)return;const q=S.lvl>.35?S.duck:0,x=-.33+.10*Math.sin(t*.31),z=.10*Math.sin(t*.43+1),h=wy();dk.position.set(D.x+(x-D.x)*q,D.y+(h-.012-D.y)*q+.16*Math.sin(PI*Math.min(1,q)*1)*(q<1?1:0)+q*.006*Math.sin(t*2.3),D.z+(z-D.z)*q);dk.rotation.set(q*.06*Math.sin(t*1.9),.4+q*(.9*Math.sin(t*.21)),q*.05*Math.sin(t*2.6));},
     stream(G,tap,()=>S.lvl>.01?wy():y0),foamer(G,FL,wy),steamer(G,X-.05,y1+.165,0,.45,.18)],{run:7,lvl:-.21,foam:.55,steam:.8,duck:2.2,wave:3});};
+/* ---- the toilet: lid, seat, the flush. wat [y,half width,half depth,z] the water; btn [[part, axis, how far, 'push' slides | '' turns]]; open: how far the lid goes back */
+const swirlM=()=>{if(M.sw)return M.sw;const c=cv(128,128,(x,w,h)=>{x.clearRect(0,0,w,h);x.translate(64,64);for(let k=0;k<5;k++){x.rotate(2*PI/5);x.beginPath();for(let i=0;i<=30;i++){const u=i/30,a=u*3.6,q=6+u*56;x.lineTo(q*Math.cos(a),q*Math.sin(a));}x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=5;x.lineCap='round';x.stroke();}});return M.sw=new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c),color:0xffffff,transparent:true,opacity:0,depthWrite:false,roughness:.3,side:THREE.DoubleSide});},
+ panM=()=>M.pan||(M.pan=new THREE.MeshStandardMaterial({color:0xa9dbe6,transparent:true,opacity:.75,roughness:.04,depthWrite:false}));
+BLIVE.toilet=(P,rec,L,G)=>{const c=scOf(ITEM_BY.toilet,L),S={lid:0,seat:0,flush:0,btn:0,at:c,t:{lid:0,seat:0,btn:0}},[wy,a,b,wz]=c.wat||[.236,.084,.105,.042],op=c.open||1.60,B=(c.btn||[]).map(([n,ax,k,kind])=>[P[n],ax,k,kind,P[n]&&P[n].position.clone()]).filter(q=>q[0]);
+  const wa=c.dry?null:mk(G,ge('pw',()=>new THREE.CircleGeometry(1,36).rotateX(-PI/2)),panM());if(wa){wa.visible=true;wa.position.set(0,wy,wz);wa.scale.set(a,1,b);}
+  const sw=lazy(S=>S.flush>0,()=>{const o=mk(G,ge('swc',()=>{const g=new THREE.ConeGeometry(1,.55,40,1,true).rotateX(PI),Q=g.attributes.position,U=g.attributes.uv;for(let i=0;i<Q.count;i++)U.setXY(i,.5+Q.getX(i)*.5,.5+Q.getZ(i)*.5);return g;}),swirlM());o.position.set(0,wy+.014,wz);return(S,t)=>{const k=S.flush,q=k>0?Math.sin(PI*Math.min(1,(1-k)*1.15)):0;o.visible=q>.02;if(q>.02){o.material.opacity=.85*q;o.scale.set(a*.79+.020*q,.09,b*.80+.022*q);o.rotation.y=-t*13;}wa.position.y=wy-.030*q;wa.scale.set(a*(1-.35*q),1,b*(1-.35*q));};});
+  return live(G,S,[(S,t,dt)=>{if(P.lid)P.lid.rotation.x=-op*S.lid;if(P.seat)P.seat.rotation.x=-1.555*S.seat;for(const[o,ax,k,kind,p]of B){if(kind==='push')o.position[ax]=p[ax]+k*S.btn;else o.rotation[ax]=k*S.btn;}if(S.flush>0)S.flush=Math.max(0,S.flush-dt/3.2);},...(wa?[sw]:[])],{lid:-1.25,seat:-1.4,btn:14});};
 BX.live={M,lazy,stream,foamer,steamer,turner,live,scOf,inAt,mk,ge,sup1,wat,strM,ripM};
 }

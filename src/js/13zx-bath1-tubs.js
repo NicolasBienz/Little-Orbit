@@ -1,6 +1,6 @@
 /* ---------- bathtubs in fourteen styles ----------
    Each lies along x, its tap at the -x end, you lean on the +x end (13zx-bath.js explains sc, BX and BLIVE.tub). Row t is what waits on the rim: the duck goes swimming once there's water. */
-{const PI=Math.PI,{V,ell,rr,swp:swp0,rod,ball,dome,curl,leafG}=SHP,swp=BX.sw,both=f=>{f(1);f(-1);},S2=BX.sup2,ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
+{const DK=BX.DK,PI=Math.PI,{V,ell,rr,swp:swp0,rod,ball,dome,curl,leafG}=SHP,swp=BX.sw,both=f=>{f(1);f(-1);},S2=BX.sup2,ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
 const IN=[[.822,.369,.585],[.805,.360,.53],[.765,.345,.42],[.700,.320,.30],[.620,.285,.20],[.520,.235,.145],[.400,.175,.128],[.200,.090,.122],[.001,.001,.120]],
  OUT=[[.60,.27,.012],[.645,.292,.030],[.700,.325,.10],[.755,.355,.22],[.800,.378,.36],[.835,.392,.48],[.855,.400,.555],[.862,.403,.585],[.860,.401,.597],[.850,.394,.604],[.838,.384,.604],[.828,.375,.598]];
 /* the duck, the towel, a tray across it */
