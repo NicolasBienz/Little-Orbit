@@ -2581,7 +2581,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   $('popC').innerHTML=pal?pal.map(c=>`<button data-c="${c}" style="background:${hex(c)}" class="${c===cur?'on':''}" aria-label="Colour ${hex(c)}"></button>`).join(''):'';
   if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ${LOT_STONE} stone a square</p><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
   else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
-  else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it in the world: walk up to it and click it. It can't be sold or stored. Drag it to move it.</p>`;}
+  else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it from inside: walk up to it and right click it, then Repairs on its screen. It can't be sold or stored. Drag it to move it.</p>`;}
   else if(rec.type==='rkpark'){$('popB').innerHTML=rkparkPop(sel,rec);rkparkPopWire(sel,rec);}
   else if(rec.type==='steps'){$('popB').innerHTML='<button data-st="mat">Stone or wood</button><button data-st="rm" class="warnb">Remove steps</button>';$('popB').onclick=e=>{const b=e.target.closest('[data-st]');if(!b||state.items[sel.key]!==rec)return;begin();if(b.dataset.st==='rm'){del('items',sel.key);closePop();commit();}else{changed();rec.mat=rec.mat==='wood'?'stone':'wood';removeObj('items',sel.key);addObj('items',sel.key,rec);commit();}};}
   else if(rec.type==='roof'){$('popB').innerHTML=roofPop(rec);roofWire(sel,rec);}
@@ -3137,7 +3137,7 @@ function enterRocketNow(){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R
   rkInside={mdl,p:fp.p.clone(),y:fp.y,o:R0.o,tp0:!!fp.tp,out:false};fp.inRocket=1;/* you always climb in looking through your own eyes; P still gives the outside view */fp.tp=false;camera.fov=64;camera.updateProjectionMatrix();
   /* the cockpit (07b) is drawn on its own over the finished picture: the rocket itself is hidden while you're in it */
   R0.o.traverse(m=>{if(m.isMesh||m.isLine){m.userData.hidIn=m.visible;m.visible=false;}});
-  document.body.classList.add('inrocket');lockPointer();mountCabin(mdl);mountScreen(mdl);mountEngine(mdl);renderCock();riArrive();if(!profile.ckSeen||profile.ckSeen<3){profile.ckSeen=(profile.ckSeen||0)+1;toast('Walk around with WASD · right click sits down, climbs and opens things · click a world on the screen to fly, right click it for all of them · Esc climbs out',true);}
+  document.body.classList.add('inrocket');lockPointer();mountCabin(mdl);mountScreen(mdl);mountEngine(mdl);renderCock();riArrive();if(!profile.ckSeen||profile.ckSeen<3){profile.ckSeen=(profile.ckSeen||0)+1;toast('Walk around with WASD · right click sits down, climbs and opens things · click a world on the screen to fly, right click it for all of them · click the window to climb out',true);}
   try{PSND.creak(0);PSND.thunk(.1);}catch(e){}}
 function exitRocket(){if(!rkInside||landHeld())return;$('rhint').hidden=true;ENG.aim=false;unmountScreen();unmountEngine();unmountCabin();rkInside.o.traverse(m=>{if(m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});
   const mdl=rkInside.mdl;fp.p.copy(rkInside.p);fp.y=rkInside.y;fp.vy=0;fp.inRocket=0;fp.tp=rkInside.tp0;/* back to the view you had before climbing in */rkInside=null;camera.near=.1;camera.fov=50;camera.updateProjectionMatrix();document.body.classList.remove('inrocket');canvas.style.cursor='';$('rcock').hidden=true;canvas.focus();
@@ -3175,6 +3175,7 @@ function realGlass(root){const old=root.getObjectByName('GlassCracked');const hu
   P.add(g);}
 /* ---------- getting in: a running dive, head first through the hole in the porthole... and stuck, legs kicking, then *plop* ---------- */
 function enterRocket(opt={}){const R0=rocketObj();if(!R0?.o||!fp)return;const mdl=R0.o.getObjectByName('Hull')?.parent;if(!mdl)return toast('The rocket is still loading');
+  if(fp.dive&&!opt.then)return;/* already on his way in or out */
   if(!TOON.tpl||fp.dive)return opt.then?opt.then():enterRocketNow();
   if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);
   mdl.updateMatrixWorld(true);const W=mdl.localToWorld(GLASS_C.clone()),N=mdl.localToWorld(GLASS_C.clone().add(new V3(0,0,1))).sub(W).normalize(),U=mdl.localToWorld(new V3(0,1,0)).sub(mdl.localToWorld(new V3())).normalize();
@@ -3370,7 +3371,9 @@ function upgradeRocket(){const L=profile.level,c=upCost(L+1),r=profile.res;if(L>
   if(L===0){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){const p=new V3(...w[1].p),s=nearestShore(p,1.6);if(s){w[1].p=s.toArray();const f=p.clone().sub(s);f.addScaledVector(s,-f.dot(s));if(f.lengthSq()>1e-8)w[1].f=f.normalize().toArray();/* already ashore: it keeps facing the way it did */delete w[1].float;w[1].land=1;removeObj('items',w[0]);addObj('items',w[0],w[1]);save();}}
     toast('Rocket pushed ashore · level 1',true);}
   else toast(`Rocket level ${L+1} · new planets up to ${maxPlanet()} m · choose a story world to unlock on the rocket screen`+(L+1===3?' · two decks now, room for a passenger · fly to the wreck of your old home to rescue the alien':'')+(L+1===4?' · neon city unlocked':''),true);renderRocket();}
-$('rkX').onclick=()=>{$('rocket').hidden=true;canvas.focus();};
+$('rkX').onclick=()=>{$('rocket').hidden=true;canvas.focus();riLock();};
+/* a panel opened inside the rocket is closed: the mouse looks round the cabin again */
+function riLock(){if(fp&&fp.inRocket&&!flight&&!mousePanel())try{lockPointer();}catch(e){}}
 $('rkBody').addEventListener('click',e=>{if(e.target.closest('[data-r="up"]'))upgradeRocket();});
 /* what a harvest gives: crops give credits and food, wild trees and boulders give wood and stone */
 /* ---------- inside the rocket: a cockpit you can walk about in ----------
@@ -3566,8 +3569,8 @@ const WORLD_DOT={magic:['#a98bff','#241250'],bolon:['#f0b04a','#7a3a12'],atlanti
 function tripAdd(id){profile.trips=[...(profile.trips||[]),id].slice(-20);profile.tripN=(profile.tripN||0)+1;}
 const worldHave=id=>id==='home'?!profile.homeBoom||!WORLDS.nhome:id==='nhome'?!!WORLDS.nhome&&!!profile.newHome:!!WORLDS[id]&&(!STORY_WORLDS.some(w=>w.id===id)||storyOpen(id));
 const pinWorlds=()=>(Array.isArray(profile.pinW)?profile.pinW:[]).filter(worldHave).slice(0,4);
-function pinWorld(id){const L=pinWorlds();if(L.includes(id))L.splice(L.indexOf(id),1);else if(L.length>=4)return toast('4 planets at most · unpin one first');else L.push(id);profile.pinW=L;saveProfile();try{sfx('pick');}catch(e){}renderWorldCards();try{renderCock();}catch(e){}}
-function recentWorlds(n=4){const L=pinWorlds().map(id=>({id,pin:1})),add=id=>{if(L.length<n&&worldHave(id)&&!L.some(e=>e.id===id))L.push({id});};
+function pinWorld(id){const L=pinWorlds();if(L.includes(id))L.splice(L.indexOf(id),1);else if(L.length>=4)return toast('4 planets at most · unpin one first');else L.push(id);profile.pinW=L;saveProfile();try{sfx('pick');}catch(e){}if(bigFriends)renderFriendCards();else renderWorldCards();try{renderCock();}catch(e){}}
+function recentWorlds(n=4){const L=pinWorlds().map(id=>({id,pin:1})),/* not the ones your rocket's level can't reach yet */reach=id=>id===here()||id==='home'||(WORLDS[id]?.req||1)<=Math.max(1,profile.level),add=id=>{if(L.length<n&&worldHave(id)&&reach(id)&&!L.some(e=>e.id===id))L.push({id});};
   [...(profile.trips||[])].reverse().forEach(add);[...(WORLDS.nhome&&profile.newHome?['nhome']:['home']),'store','pip',...storyGot()].forEach(add);const C={};for(const id of profile.trips||[])C[id]=(C[id]||0)+1;for(const e of L)e.n=C[e.id]||0;return L;}
 function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d'),W=CK_W,H=CK_H,hv=CK.hover;CK.btns=[];if(CK.scr)CK.scr.material.uniforms.uMap.value=ENG.cine?0:1;
   const F=(w,s)=>`${w} ${s}px Fredoka,system-ui,sans-serif`,rr=(X,Y,w,h,r,f,s,lw=3)=>{x.beginPath();x.roundRect(X,Y,w,h,r);if(f){x.fillStyle=f;x.fill();}if(s){x.strokeStyle=s;x.lineWidth=lw;x.stroke();}},
@@ -3593,21 +3596,21 @@ function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d')
         const g=x.createRadialGradient(X-4,Y-4,1,X,Y,14);g.addColorStop(0,lk?'#7a8696':c[0]);g.addColorStop(1,lk?'#3a4454':c[1]);x.fillStyle=g;x.beginPath();x.arc(X,Y,me?11:8.5,0,7);x.fill();x.strokeStyle=INK;x.lineWidth=3;x.stroke();if(me){x.strokeStyle='#ff5a4a';x.lineWidth=4;x.beginPath();x.arc(X,Y,20+4*Math.sin(performance.now()/160),0,7);x.stroke();}}}catch(e){}
     pin(66,622);tx('you',84,623,F(600,24),'#ffd2c8');x.fillStyle='#7a8696';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.arc(166,622,9,0,7);x.fill();x.stroke();tx('locked',184,623,F(600,24),'#a8b8c8');tx(`${fmt(profile.tripN||0)} trips flown`,436,623,F(600,24),'#7fd6e0','right');}
   /* what the ship has: two bars */
-  rr(28,676,430,142,26,PNL,LN,4);const bar=(Y,n,k,c,s)=>{tx(n,52,Y,F(600,24),'#bfe6ee');rr(190,Y-13,180,26,13,'rgba(255,255,255,.09)',null);if(k>0)rr(190,Y-13,Math.max(26,180*k),26,13,c,null);rr(190,Y-13,180,26,13,null,INK,3);tx(s,436,Y,F(700,24),'#ffffff','right');};
+  rr(28,676,430,142,26,PNL,LN,4);const bar=(Y,n,k,c,s)=>{tx(n,52,Y,F(600,24),'#bfe6ee');rr(184,Y-13,164,26,13,'rgba(255,255,255,.09)',null);if(k>0)rr(184,Y-13,Math.max(26,164*k),26,13,c,null);rr(184,Y-13,164,26,13,null,INK,3);tx(s,436,Y,F(700,24),'#ffffff','right');};
   bar(720,'Bird',1,'#ffc83a','happy');bar(772,'Rocket',profile.level/MAXLEVEL,'#40e0a0',`${profile.level}/${MAXLEVEL}`);
   /* recent worlds (or, just landed, the air check: 13p) */
   rr(478,136,W-506,682,26,PNL,LN,4);if(LND.on){landScreen(x,478,136,W-506,682);CK.tex.needsUpdate=true;return;}
   const left=homeLeft();if(!left)leaveDraw(x,F,tx,rr,INK,hv==='leave');else{tx(pinWorlds().length?'PINNED WORLDS':'RECENT WORLDS',506,178,F(700,40),'#ffffff');}
-  const L=left?recentWorlds(4):[],P0=L.filter(e=>e.pin).length;L.forEach((e,i)=>{const id=e.id,r=worldRow(id),X=500,Y=216+i*148,w=W-550,h=134,on=hv==='w:'+id&&r.ok,me=id===here(),dst=RI.dest===id;
+  const L=left?recentWorlds(4):[];L.forEach((e,i)=>{const id=e.id,r=worldRow(id),X=500,Y=216+i*148,w=W-550,h=134,on=hv==='w:'+id&&r.ok,me=id===here(),dst=RI.dest===id;
     rr(X,Y,w,h,24,on?'rgba(64,224,160,.24)':dst?'rgba(255,210,74,.16)':r.ok?'rgba(255,255,255,.07)':'rgba(255,255,255,.035)',on?'#40e0a0':dst?'#ffd24a':r.ok?'rgba(64,224,160,.6)':'rgba(255,255,255,.14)',on||dst?7:4);
     const cx=X+72,cy=Y+h/2,th=typeof wmThumb==='function'?wmThumb(id):null;if(th)x.drawImage(th,cx-66,cy-66,132,132);else{const c=WORLD_DOT[id]||['#ccc','#666'],g=x.createRadialGradient(cx-14,cy-16,4,cx,cy,50);g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);x.fillStyle=g;x.beginPath();x.arc(cx,cy,48,0,7);x.fill();x.strokeStyle=INK;x.lineWidth=4;x.stroke();}
-    if(e.pin){x.save();x.translate(X+w-26,Y+24);x.rotate(.55);x.strokeStyle=INK;x.lineWidth=4;x.fillStyle='#e6edf2';x.beginPath();x.rect(-2.5,8,5,19);x.stroke();x.fill();x.fillStyle='#ff5a4a';x.beginPath();x.roundRect(-9,-14,18,20,4);x.stroke();x.fill();x.beginPath();x.roundRect(-14,4,28,8,4);x.stroke();x.fill();x.restore();}
+    if(e.pin){x.save();x.translate(X+22,Y+22);x.rotate(-.55);x.strokeStyle=INK;x.lineWidth=4;x.fillStyle='#e6edf2';x.beginPath();x.rect(-2.5,8,5,19);x.stroke();x.fill();x.fillStyle='#ff5a4a';x.beginPath();x.roundRect(-9,-14,18,20,4);x.stroke();x.fill();x.beginPath();x.roundRect(-14,4,28,8,4);x.stroke();x.fill();x.restore();}
     x.globalAlpha=r.ok||me?1:.6;tx(worldName(id),X+146,Y+46,F(700,38),'#ffffff','left',w-146-214);
     if(e.n){for(let k=0;k<Math.min(e.n,12);k++){x.fillStyle=k<e.n?'#7ff6ff':'#345';x.beginPath();x.arc(X+154+k*19,Y+95,6.5,0,7);x.fill();}tx(`${e.n} trip${e.n>1?'s':''}`,X+164+Math.min(e.n,12)*19,Y+96,F(600,25),'#bfe6ee');}else tx(me?'You are here':'Not lately',X+146,Y+96,F(500,25),'#8fa8bc');x.globalAlpha=1;
     const bw=168,bx=X+w-bw-20,by=Y+h/2-33;if(r.ok){rr(bx,by,bw,66,33,on?'#6affc0':dst?'#ffd24a':'#40e0a0',INK,5);tx(dst?'SET ✓':'FLY',bx+(dst?84:62),by+35,F(700,36),INK,'center');if(!dst){x.fillStyle=INK;x.beginPath();x.moveTo(bx+104,by+19);x.lineTo(bx+130,by+33);x.lineTo(bx+104,by+47);x.closePath();x.fill();}CK.btns.push({id:'w:'+id,X,Y,w,h});}
     else tx(r.note,X+w-26,Y+h/2+2,F(600,27),me?'#ffd24a':'#9fb0c2','right',240);});
   /* the bottom bar: repairs on the left; on the right what the mouse does, or where you're off to */
-  const sbar=(id,X,w,name,ic)=>{const on=hv===id;rr(X,838,w,94,26,on?'rgba(255,210,74,.28)':PNL,on?'#ffd24a':'#b8923a',on?7:4);x.save();x.translate(X+46,885);x.lineJoin='round';ic();x.restore();tx(name,X+84,886,F(700,32),'#ffe08a');CK.btns.push({id,X,Y:838,w,h:94});};
+  const sbar=(id,X,w,name,ic)=>{const on=hv===id;rr(X,838,w,94,26,on?'rgba(255,210,74,.28)':PNL,on?'#ffd24a':'#b8923a',on?7:4);x.save();x.translate(X+42,885);x.lineJoin='round';ic();x.restore();tx(name,X+78,886,F(700,32),'#ffe08a');CK.btns.push({id,X,Y:838,w,h:94});};
   sbar('repair',28,212,'Repairs',()=>{x.scale(.8,.8);x.rotate(-.75);x.strokeStyle=INK;x.lineWidth=20;x.beginPath();x.moveTo(-24,0);x.lineTo(16,0);x.stroke();x.strokeStyle='#ffd24a';x.lineWidth=12;x.stroke();x.beginPath();x.arc(27,0,13,.7,Math.PI*2-.7);x.strokeStyle=INK;x.lineWidth=18;x.stroke();x.strokeStyle='#ffd24a';x.lineWidth=10;x.stroke();});
   sbar('store',250,212,'Storage',()=>{x.strokeStyle=INK;x.lineWidth=5;x.fillStyle='#ffd24a';x.beginPath();x.rect(-25,-8,50,30);x.fill();x.stroke();x.fillStyle='#ffe58a';x.beginPath();x.rect(-29,-23,58,16);x.fill();x.stroke();x.fillStyle=INK;x.fillRect(-9,2,18,6);});
   const mouse=(X,Y,b)=>{x.fillStyle='#fff';x.strokeStyle=INK;x.lineWidth=4;x.beginPath();x.roundRect(X-16,Y-24,32,48,16);x.fill();x.stroke();x.fillStyle='#ff5a4a';x.beginPath();x.moveTo(X,Y-24);if(b){x.arcTo(X+16,Y-24,X+16,Y-6,16);x.lineTo(X+16,Y-3);}else{x.arcTo(X-16,Y-24,X-16,Y-6,16);x.lineTo(X-16,Y-3);}x.lineTo(X,Y-3);x.closePath();x.fill();x.stroke();};
@@ -4658,7 +4661,7 @@ function unstuck(){if(!fp){toast('Unstuck works while you are walking around');r
   const moved=pick[0].distanceTo(P)*R;
   const q=new THREE.Quaternion().setFromUnitVectors(fp.p,pick[0]);fp.p.copy(pick[0]);fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();
   fp.y=pick[1];fp.vy=0;fp.gnd=pick[1];fp.wr=null;fp.kick=null;fp.grab=0;fp.dj=0;closeMenu();lockPointer();toast(moved>.2?'Unstuck!':'Unstuck! (you were already free here)');}
-$('menuX').onclick=closeMenu;$('unstuck').onclick=unstuck;$('menuWrap').addEventListener('pointerdown',e=>{if(e.target===$('menuWrap'))closeMenu();});
+$('menuX').onclick=()=>{closeMenu();riLock();};$('unstuck').onclick=unstuck;$('menuWrap').addEventListener('pointerdown',e=>{if(e.target===$('menuWrap'))closeMenu();});
 /* sound effects, made on the fly (no files) */
 /* everything goes through masterGain (SET.vol): sound effects by sfxGain (SET.sfx), music (menu waltz, jukebox, boss fight) by musGain (SET.music), people and
    creatures by npcGain (SET.npc), enemies by foeGain (SET.foe), the rocket's engine by rckGain (SET.rck). tone, noise, ctone and sample play on whichever is
@@ -4712,8 +4715,7 @@ function stClick(w,k,right){const I=invOf(w);
 function renderRinv(){if($('rinv').hidden)return;const keys=ST_KEYS();
   for(const[w,id]of[['S','rinvList'],['B','rinvBag']]){const I=invOf(w),list=keys.filter(k=>(I[k]||0)>0);
     $(id).innerHTML=list.length?list.map(k=>`<div class="slot${stackCls(I[k])}" data-k="${k}" title="${esc(stName(k))}${I[k]>=1e3?' · '+fmt(I[k]):''}"><span class="ic">${stIcon(k)}</span><b>${stackTxt(I[k])}</b><span>${esc(stName(k))}</span></div>`).join(''):'<p class="rnote" style="grid-column:1/-1">Empty.</p>';}}
-$('rkInv').onclick=()=>{$('rocket').hidden=true;openRinv();};
-$('rinvX').onclick=()=>{dropHeldBack();$('rinv').hidden=true;canvas.focus();};
+$('rinvX').onclick=()=>{dropHeldBack();$('rinv').hidden=true;canvas.focus();riLock();};
 for(const id of['rinvList','rinvBag']){const g=$(id);
   g.addEventListener('click',e=>{const sl=e.target.closest('.slot');stClick(g.dataset.w,sl?.dataset.k||null,false);});
   g.addEventListener('contextmenu',e=>{e.preventDefault();const sl=e.target.closest('.slot');stClick(g.dataset.w,sl?.dataset.k||null,true);});}
@@ -6754,20 +6756,30 @@ function cabinDeep(mdl,on){const c=mdl&&mdl.getObjectByName('Cabin');if(!c)retur
    sideways, uSqU up; d = how far out). Going through, he is never wider than the hole; just outside it he bulges against the ring; what's
    inside is folded up like an accordion and kept inside the hull (uSqH: the hull is a round tube), so nothing can poke out of the rocket.
    What's outside wriggles in a wave running along him (uSqA: sideways, up and down, phase). uSqX: his arms stay out of all this (braced on the hull) ---------- */
-const SQZ={uSqOn:{value:0},uSqW:{value:new V3()},uSqN:{value:new V3(0,0,1)},uSqS:{value:new V3(1,0,0)},uSqU:{value:new V3(0,1,0)},uSqR:{value:GLASS_R*.84},uSqH:{value:.42},uSqG:{value:0},uSqX:{value:0},uSqA:{value:new V3()}};
-const SQZ_GLSL=`if(uSqOn>0.){vec4 wp=modelMatrix*vec4(transformed,1.);vec3 q=wp.xyz-uSqW;float d=dot(q,uSqN);vec2 l=vec2(dot(q,uSqS),dot(q,uSqU));float k=uSqOn*(1.-uSqX*SQZ_ARM);
+const SQZ={uSqOn:{value:0},uSqW:{value:new V3()},uSqN:{value:new V3(0,0,1)},uSqS:{value:new V3(1,0,0)},uSqU:{value:new V3(0,1,0)},uSqR:{value:GLASS_R*.84},uSqH:{value:.42},uSqG:{value:0},uSqX:{value:0},uSqA:{value:new V3()},uSqHm:{value:new THREE.Matrix4()},uSqHi:{value:new THREE.Matrix4()}};
+const SQZ_CORE=`vec3 q=wp.xyz-uSqW;float d=dot(q,uSqN);vec2 l=vec2(dot(q,uSqS),dot(q,uSqU));float k=uSqOn*(1.-uSqX*SQZ_ARM);
   float sc=uSqH/.42,g=smoothstep(.02,.55,d);l+=vec2(uSqA.x*sin(uSqA.z-d*5.),uSqA.y*sin(uSqA.z*1.31+1.-d*4.3))*g*k;
   l*=1.+uSqG*k*smoothstep(.0,.07,d)*(1.-smoothstep(.10,.34,d))*(1.-smoothstep(.19,.28,length(l)));
   float L=length(l),lim=d>0.?mix(uSqR,.9,smoothstep(0.,.20*sc,d)):mix(uSqR,.34*sc,smoothstep(0.,.22*sc,-d)),L2=L<lim*.7?L:lim*(1.-.3*exp(-(L-lim*.7)/(lim*.3)));l*=mix(1.,L2/max(L,1e-4),k);
   if(d<0.){d=mix(d,-.52*sc*(1.-exp(d/(.52*sc))),k);float h=uSqH-.03*sc,c=h+.02*sc+d,w=max(uSqR,sqrt(max(0.,h*h-c*c)));l.x=mix(l.x,clamp(l.x,-w,w),k);}
-  wp.xyz=uSqW+l.x*uSqS+l.y*uSqU+d*uSqN;transformed=(inverse(modelMatrix)*wp).xyz;}
+  wp.xyz=uSqW+l.x*uSqS+l.y*uSqU+d*uSqN;`;
+const SQZ_GLSL=`if(uSqOn>0.){vec4 wp=modelMatrix*vec4(transformed,1.);${SQZ_CORE}transformed=(inverse(modelMatrix)*wp).xyz;}
 `;
-function sqzPatch(T){if(!T)return;T.root.traverse(o=>{if(!o.isMesh||!o.material)return;const m0=o.material;if(m0.userData.sqz)return;
-  const ob=m0.onBeforeCompile,ck=m0.customProgramCacheKey,m=m0.clone();m.userData.sqz=1;
+/* what he wears on his head (hats, helmets) stays put on the head beneath it: every point goes with the point of his head it stands over (uSqHm: a ball of
+   radius 1 → his head in the world, uSqHi back), as far off it as before. Squashed by its own place instead, a hat came loose from him. Inside, a brim
+   wider than the rocket is folded in, or it comes out through the hull */
+const SQZ_HEADF=`vec3 sqzF(vec3 w0){vec4 wp=vec4(w0,1.);${SQZ_CORE.replace('SQZ_ARM','0.')}return wp.xyz;}
+vec3 sqzOn(vec3 w){vec3 u=(uSqHi*vec4(w,1.)).xyz;float L=max(length(u),1e-3);vec3 n=u/L,h=sqzF((uSqHm*vec4(n,1.)).xyz),g=sqzF((uSqHm*vec4(n*.8,1.)).xyz),t=h-g;
+  vec3 q=h+t/max(length(t),1e-5)*length(mat3(uSqHm)*n)*(L-1.)-uSqW;float d=dot(q,uSqN),sc=uSqH/.42;if(d<0.){float D=max(d,-.68*sc),r=uSqH-.05*sc,c=r+.02*sc+D,m=max(uSqR,sqrt(max(0.,r*r-c*c))),x=dot(q,uSqS);q+=uSqOn*((D-d)*uSqN+(clamp(x,-m,m)-x)*uSqS);}return uSqW+q;}
+`,SQZ_HEAD='transformed=(inverse(modelMatrix)*vec4(sqzOn((modelMatrix*vec4(transformed,1.)).xyz),1.)).xyz;';
+function sqzPatch(T){if(!T)return;const wn=new Set();if(T.head)T.head.traverse(o=>wn.add(o));T.root.traverse(o=>{if(!o.isMesh||!o.material)return;const hat=wn.has(o),m0=o.material;if(m0.userData.sqz)return;
+  const ob=m0.onBeforeCompile,ck=m0.customProgramCacheKey,m=m0.clone();m.userData.sqz=1;if(m0.defines)m.defines={...m0.defines};/* clone() leaves these out */
   m.onBeforeCompile=(sh,r)=>{if(ob&&ob!==THREE.Material.prototype.onBeforeCompile)ob.call(m0,sh,r);Object.assign(sh.uniforms,SQZ);
     const little=sh.vertexShader.includes('attribute float aPart');
-    sh.vertexShader='uniform float uSqOn,uSqR,uSqH,uSqG,uSqX;uniform vec3 uSqW,uSqN,uSqS,uSqU,uSqA;\n'+sh.vertexShader.replace('#include <project_vertex>',(little?'float sqArm=max(step(2.5,aPart)*step(aPart,6.5),step(abs(aPart),.5)*smoothstep(-.10,-.15,-abs(position.x+.0255)+.0)*smoothstep(.62,.56,position.y)*smoothstep(.2,.26,position.y));\n':'')+SQZ_GLSL.replace('SQZ_ARM',little?'sqArm':'0.')+'#include <project_vertex>');};
-  m.customProgramCacheKey=()=>(ck?ck.call(m0):'')+'|sqz2';o.material=m;});}
+    sh.vertexShader='uniform float uSqOn,uSqR,uSqH,uSqG,uSqX;uniform vec3 uSqW,uSqN,uSqS,uSqU,uSqA;uniform mat4 uSqHm,uSqHi;\n'+sh.vertexShader.replace('void main() {',SQZ_HEADF+'void main() {').replace('#include <project_vertex>',hat?'if(uSqOn>0.)'+SQZ_HEAD+'\n#include <project_vertex>':(little?'float sqArm=max(step(2.5,aPart)*step(aPart,6.5),step(abs(aPart),.5)*smoothstep(-.10,-.15,-abs(position.x+.0255)+.0)*smoothstep(.62,.56,position.y)*smoothstep(.2,.26,position.y));\n':'')+(little?'if(uSqOn>0.&&aPart>6.5&&aPart<7.5)'+SQZ_HEAD+'else ':'')+SQZ_GLSL.replace('SQZ_ARM',little?'sqArm':'0.')+'#include <project_vertex>');};
+  m.customProgramCacheKey=()=>(ck?ck.call(m0):'')+'|sqz3'+(hat?'h':'');o.material=m;});}
+/* where his head is now, for what sits on it; after toonAnim, once he's in place */
+function sqzHead(T){const h=T&&T.head;if(!h)return;h.updateWorldMatrix(true,false);const r=.203*LITTLE.S/h.scale.x;SQZ.uSqHm.value.copy(h.matrixWorld).multiply(new THREE.Matrix4().makeTranslation(0,.27,0)).multiply(new THREE.Matrix4().makeScale(r,r,r));SQZ.uSqHi.value.copy(SQZ.uSqHm.value).invert();}
 function sqzSet(on,W,N,U){SQZ.uSqOn.value=on;if(W)SQZ.uSqW.value.copy(W);if(N)SQZ.uSqN.value.copy(N);if(U){SQZ.uSqU.value.copy(U).addScaledVector(N,-U.dot(N)).normalize();SQZ.uSqS.value.crossVectors(SQZ.uSqU.value,N).normalize();}}
 /* a hand reaching for a point in the world: the glove goes there, the arm hose bends to follow */
 function reachHand(T,i,pt,k=1){const sx=i?-1:1;T.root.updateMatrixWorld(true);const inv=T.root.matrixWorld.clone().invert();
@@ -6885,6 +6897,8 @@ function rkLookRefit(){if(rkInside||flight){setTimeout(rkLookRefit,600);return;}
 /* ---- the customizer: a turning preview on the left (drag to turn it; with a sticker chosen, click the hull to stick it,
    click a sticker to peel it off), the choices on the right ---- */
 var RKC={el:null,r:null,sc:null,cam:null,g:null,yaw:.4,pitch:.12,drag:null,stk:null,ss:.16,raf:0,L:null};
+/* Esc: this one first, before the rocket's screen it was opened from (14) or the Esc menu */
+addEventListener('keydown',e=>{if(e.code==='Escape'&&RKC.el&&!RKC.el.hidden){e.preventDefault();e.stopImmediatePropagation();rkcExit();riLock();}},true);
 function rkcOpen(o){const el=rkcEl();RKC.menu=!!(o&&o.menu);el.querySelector('.cuTabs').hidden=!RKC.menu;el.querySelector('header b').textContent=RKC.menu?'Customization':'🎨 Customize your rocket';RKC.L=JSON.parse(JSON.stringify(profile.rkLook||{}));RKI.L=JSON.parse(JSON.stringify(profile.rkIn||{}));el.hidden=false;try{document.exitPointerLock();}catch(e){}rkcBuild();rkiTab(!!(rkInside&&!RKC.menu));if(!RKC.raf)rkcLoop();}
 function rkcClose(){if(RKC.el)RKC.el.hidden=true;}
 /* Done: keep it; opened from the main menu's Customization, back to the title screen */
@@ -6893,7 +6907,6 @@ function rkcEl(){if(RKC.el)return RKC.el;const el=document.createElement('sectio
   el.innerHTML=`<div class="rkcBox"><header><b>🎨 Customize your rocket</b><div class="cuTabs" hidden role="tablist"><button data-tab="char" role="tab">Character</button><button data-tab="rocket" class="on" role="tab">Rocket</button></div><span><button id="rkcReset">Reset</button><button id="rkcDone" class="pri">Done</button></span></header>
     <div class="rkcMain"><div class="rkcPrev"><div class="cuTabs rkSide" role="tablist"><button role="tab">Outside</button><button role="tab">Inside</button></div><canvas id="rkcCv"></canvas><p id="rkcHint">Drag to turn it</p></div><div id="rkcOpts"></div></div></div>`;
   document.body.appendChild(el);RKC.el=el;$('rkcDone').onclick=rkcExit;el.querySelectorAll('.rkSide button').forEach((b,i)=>b.onclick=()=>rkiTab(!!i));$('rkcReset').onclick=()=>{if(RKI.on){RKI.L={};rkiUI();rkiBuild();return;}RKC.L={};rkcUI();rkcBuild();};
-  el.addEventListener('keydown',e=>{if(e.code==='Escape'){e.stopPropagation();rkcExit();}});
   const cv=$('rkcCv');cv.addEventListener('pointerdown',e=>{RKC.drag={x:e.clientX,y:e.clientY,yaw:RKI.on?RKI.yaw:RKC.yaw,pitch:RKI.on?RKI.pitch:RKC.pitch,moved:false};RKI.to=null;cv.setPointerCapture(e.pointerId);});
   cv.addEventListener('pointermove',e=>{const D=RKC.drag;if(!D)return;const dx=e.clientX-D.x,dy=e.clientY-D.y;if(Math.hypot(dx,dy)>4)D.moved=true;if(D.moved&&RKI.on){RKI.yaw=D.yaw+dx*.005;RKI.pitch=Math.max(-1.1,Math.min(1.1,D.pitch+dy*.004));}else if(D.moved){RKC.yaw=D.yaw-dx*.01;RKC.pitch=Math.max(-.5,Math.min(.8,D.pitch+dy*.006));}});
   cv.addEventListener('pointerup',e=>{const D=RKC.drag;RKC.drag=null;if(D&&!D.moved&&!RKI.on)rkcClick(e);});
@@ -9527,7 +9540,7 @@ function dvPuff(p,n_=6){try{for(let i=0;i<n_;i++){const n=p.clone().normalize(),
 function dvCam(D,dt,cp,look,k=3.5){D.cp=D.cp?D.cp.lerp(cp,Math.min(1,dt*k)):cp.clone();D.lk=D.lk?D.lk.lerp(look,Math.min(1,dt*k*1.4)):look.clone();camera.position.copy(D.cp);camera.up.copy(D.wet?D.up:D.U)/* afloat the rocket lies on its side */;camera.lookAt(D.lk);}
 function dvEnd(D){sqzSet(0);SQZ.uSqG.value=SQZ.uSqX.value=0;SQZ.uSqA.value.set(0,0,0);cabinDeep(D.mdl,false);hingeTo(D.mdl,0);D.mdl.rotation.z=D.rz;document.body.classList.remove('diving','wetout');const T=TOON.av;if(T&&T.U){T.dvOn=0;T.U.uWl.value=0;T.U.uUb.value.set(0,0,0);}}
 /* ---- in ---- */
-function diveUpdate(dt){const D=fp.dive;if(D.out)return climbOutUpdate(dt);dt*=D.fast?1.8:1;const t=(D.t+=dt),T=TOON.av,S=LITTLE.S,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;
+function diveUpdate(dt){const D=fp.dive;if(D.out)return climbOutUpdate(dt);dt*=D.fast?1.8:1;const t=(D.t+=dt),T=TOON.av||hsAv(),S=LITTLE.S,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;
   if(!D.init){dvInit(D,T);
     /* where he stands to open it (a little to the knob's side, clear of the swinging pane), and how far back he goes for his run */
     const at=(n,s,free)=>{const p=D.W.clone().addScaledVector(D.N,n).addScaledVector(D.side,s),d=p.clone().normalize();if(waterDist(d)<.2)return null;const g=dvGround(p);try{if(free&&fpBlocked(d,g.length()-R)>.05)return null;}catch(e){}return g;};
@@ -9556,10 +9569,10 @@ function diveUpdate(dt){const D=fp.dive;if(D.out)return climbOutUpdate(dt);dt*=D
         if(fl>.5)once('g'+Math.floor(u*7),()=>{PSND.squelch(0,.8+Math.random()*.6);PSND.rub(.04);});if(dr>.4)once('sigh',()=>PSND.grunt(0,95));if(w1>.5)once('w1',()=>PSND.stretch(0));if(p1>.5)once('p1',()=>PSND.thunk(0));if(w2>.5)once('w2',()=>PSND.stretch(0));if(p2>.5)once('p2',()=>PSND.thunk(0));}
       else{/* plop */const k=(t-H)/.30,e=k*k;d=-.56-.75*e;D.rl=0;dv={kick:-.42*(1-k)+.25*k,flut:.5*Math.sin(k*20)*(1-k),spread:0,sy:1.10+.18*Math.sin(Math.PI*k),an:.3};bulge=.45*(1-k);rock=.03*(1-k);once('pop',()=>PSND.suck(0));}}
     dv.ab=0;dv.pi=2.4;dv.el=.4;dv.pit=0;dv.ub=[0,0,0];sq=1;dvPut(dvX(qD,D.rl||0,new V3(0,1,0)),.8,D.W.clone().addScaledVector(D.N,d*S));if(t>I){avatar.visible=false;fp.dive=null;dvEnd(D);if(D.then)D.then();else enterRocketNow();return;}}
-  sqzSet(sq,D.W,D.N,D.U);SQZ.uSqG.value=bulge*sq;SQZ.uSqX.value=0;SQZ.uSqA.value.set(...wave);dvRock(D,rock);if(dv)st.dv=dv;toonAnim(T,dt,st);
+  sqzSet(sq,D.W,D.N,D.U);SQZ.uSqG.value=bulge*sq;SQZ.uSqX.value=0;SQZ.uSqA.value.set(...wave);dvRock(D,rock);if(dv)st.dv=dv;toonAnim(T,dt,st);if(T&&(D.arm!==T.armK||D.av!==T)){D.arm=T.armK;D.av=T;sqzPatch(T);}/* armour is put on by the first toonAnim; a new look makes a new figure */sqzHead(T);
   const near=dvS(E-.1,G,t);dvCam(D,dt,D.W.clone().addScaledVector(D.N,2.75-1.05*near).addScaledVector(D.side,2.4-.75*near).addScaledVector(D.U,.65-.15*near),D.W.clone().addScaledVector(D.N,.95-.55*near).addScaledVector(D.U,-.30+.22*near));}
 /* ---- out ---- */
-function climbOutUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av,S=LITTLE.S,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;if(!D.init){dvInit(D,T);hingeTo(D.mdl,0);}
+function climbOutUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av||hsAv(),S=LITTLE.S,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;if(!D.init){dvInit(D,T);hingeTo(D.mdl,0);}
   const fwd=D.N.clone().addScaledVector(D.up,-D.N.dot(D.up)).normalize(),qO=dvQ(D.N,D.U.clone().negate()),qS=dvQ(D.up,fwd),A=.38,B=A+.24,C=B+.72,E=C+.30,F=E+1.20,G=F+.70,H=G+.38,I=H+.55;
   let st={speed:0,air:false,vy:0,swim:false},dv={},sq=1,ax=0,bulge=.12,rock=0,wave=[0,0,0];
   if(t<F){let d,rl=0;const j=.0;
@@ -9581,7 +9594,7 @@ function climbOutUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av,S=LITTLE.S,onc
   else if(t<H){/* lands: folds right down, springs back, arms out for balance */const u=t-G,b=Math.exp(-u*7)*Math.cos(u*17),lo=Math.exp(-u*8);sq=0;dvPut(qS,0,D.S);dv={sy:1-.36*b,ub:[.35*lo,0,.12*Math.sin(u*14)*lo],ab:1.15*lo+.05,pi:.55*lo,el:.25+.5*lo,kick:0,flut:0,spread:.05*lo,pit:.3*lo};once('land',()=>{OUTSND.boing(0);dvPuff(D.S,8);});}
   else if(t<I){/* turns back to the rocket (its window swings shut), so the camera can slip in behind his head */const k=(t-H)/.55,e=dvE(k);sq=0;once('shut',()=>{hingeTo(D.mdl,0);PSND.latch(.25);});dvPut(dvX(qS,Math.PI*e,new V3(0,1,0)),0,D.S);st.speed=1.1*Math.sin(Math.PI*k);dv=null;}
   else{fp.dive=null;dvEnd(D);fp.f.copy(fwd).negate();lockPointer();if(fp.tpAfter!=null){fp.tp=fp.tpAfter;fp.tpAfter=null;}camBlendFrom(camera.position,camera.quaternion,1.1,D.S.clone().addScaledVector(D.up,1.1).addScaledVector(fp.f,6),true);return;}
-  sqzSet(sq,D.W,D.N,D.U);SQZ.uSqG.value=bulge*sq;SQZ.uSqX.value=ax;SQZ.uSqA.value.set(...wave);dvRock(D,rock);if(dv)st.dv=dv;toonAnim(T,dt,st);
+  sqzSet(sq,D.W,D.N,D.U);SQZ.uSqG.value=bulge*sq;SQZ.uSqX.value=ax;SQZ.uSqA.value.set(...wave);dvRock(D,rock);if(dv)st.dv=dv;toonAnim(T,dt,st);if(T&&(D.arm!==T.armK||D.av!==T)){D.arm=T.armK;D.av=T;sqzPatch(T);}/* armour is put on by the first toonAnim; a new look makes a new figure */sqzHead(T);
   const fe=dvS(F,F+.7,t);let cp=D.W.clone().addScaledVector(D.N,2.0+1.9*fe).addScaledVector(D.side,1.6+1.25*fe).addScaledVector(D.U,.35+.45*fe),look=D.W.clone().addScaledVector(D.N,.5).addScaledVector(D.U,-.05).lerp(D.S.clone().addScaledVector(D.up,.9),fe);
   if(D.wet){const sd=new V3().crossVectors(D.up,fwd);cp.copy(D.W).addScaledVector(fwd,2.0+1.5*fe).addScaledVector(sd,1.9+.9*fe).addScaledVector(D.up,.9+.4*fe);}
   if(D.wet&&t>G){const e=dvS(G+.5,G+2.2,t);cp.lerp(D.S.clone().addScaledVector(D.up,2.1).addScaledVector(fwd,-3.2),e);look.lerp(D.S.clone().addScaledVector(D.up,.35).addScaledVector(fwd,1),e);}
@@ -21918,7 +21931,7 @@ let bigFriends=false;
 function renderFriendCards(){$('bigFriends').innerHTML=['pip'].map(id=>{const f=flyStatus(id);return worldCard(id,{name:worldName(id),c:WORLD_DOT[id],blurb:WORLD_DESC[id],status:f.html,cls:f.ok?'ok':''});}).join('');}
 function setBigView(fr){bigFriends=fr;$('friendsSec').hidden=!fr;$('worldsSec').hidden=fr;const b=$('bigFr');b.textContent=fr?'🌍 Worlds':'👥 Friends';b.setAttribute('aria-pressed',fr);if(fr)renderFriendCards();else renderBigScreen();}
 $('bigFr').onclick=()=>setBigView(!bigFriends);
-$('bigFriends').addEventListener('click',e=>{const w=e.target.closest('.sw.ok');if(!w)return;$('bigScr').hidden=true;try{lockPointer();}catch(err){}launchTo(w.dataset.w);});
+$('bigFriends').addEventListener('click',e=>{const b=e.target.closest('[data-pinw]');if(b){pinWorld(b.dataset.pinw);return;}const w=e.target.closest('.sw.ok');if(!w)return;$('bigScr').hidden=true;try{lockPointer();}catch(err){}launchTo(w.dataset.w);});
 function renderBigScreen(){if(bigFriends){renderFriendCards();return;}storyAsk=storyAsk&&!storyOpen(storyAsk)?storyAsk:null;renderWorldCards();
   const b=$('leaveB'),L=leaveState();b.hidden=homeLeft();b.disabled=!L.ok;b.innerHTML=`<span>${esc(L.t[0]+L.t.slice(1).toLowerCase().replace(profile.newHome?profile.newHome.name.toLowerCase():'\0',profile.newHome?profile.newHome.name:''))}<small>${L.s}</small></span>`;}
 $('leaveB').onclick=leaveGo;
