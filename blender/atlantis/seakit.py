@@ -238,7 +238,7 @@ class Sea:
         P = p.P
         if jaw and s.hinge is not None and p.part in (2, 8, 10, 15):
             k = jaw * (1. if p.part != 15 or p.rayv is None else p.rayv); c, d = np.cos(k), np.sin(k); y, z = P[..., 1] - s.hinge[0], P[..., 2] - s.hinge[1]; P = P.copy(); P[..., 1] = s.hinge[0] + c * y - d * z; P[..., 2] = s.hinge[1] + d * y + c * z
-            if len(s.hinge) > 2 and s.hinge[2]: b = k * s.hinge[2] * np.sign(P[..., 0] + 1e-5); cz, sz = np.cos(b), np.sin(b); x, r = P[..., 0].copy(), P[..., 2] - s.hinge[1]; P[..., 0] = cz * x + sz * r; P[..., 2] = s.hinge[1] + cz * r - sz * x
+            if len(s.hinge) > 2 and s.hinge[2]: b = k * s.hinge[2] * (np.clip(P[..., 0] * 36, -1, 1) if p.part == 15 else np.sign(P[..., 0] + 1e-5)); cz, sz = np.cos(b), np.sin(b); x, r = P[..., 0].copy(), P[..., 2] - s.hinge[1]; P[..., 0] = cz * x + sz * r; P[..., 2] = s.hinge[1] + cz * r - sz * x
         return P
     # ---- what the game gets ----
     def pack_tex(s, q=78, qd=72):
@@ -277,7 +277,8 @@ class Sea:
             p.sh = sh if p.cw else sh[:, :, ::-1]; J.append(j)
         return J, b''.join(L)
     def save(s, path):
-        J, raw = s.geo(); z = zlib.compress(raw, 9); hd = {'v': 1, 'id': s.id, 'q': 5e-5, 'w': s.W, 'h': s.H, 'k': round(s.hs, 7), 'g': [len(z), len(raw)], 'a': len(s.wcol), 'b': len(s.wdet), 'p': J, **s.notes}; t = json.dumps(hd, separators=(',', ':')).encode(); t += b' ' * (-(len(t) + 4) % 4)
+        J, raw = s.geo(); z = zlib.compress(raw, 9); hd = {'v': 1, 'id': s.id, 'q': 5e-5, 'w': s.W, 'h': s.H, 'k': round(s.hs, 7), 'g': [len(z), len(raw)], 'a': len(s.wcol), 'b': len(s.wdet), 'p': J, **s.notes}; sw = {p.name[1:]: [round(p.at[0] / s.W, 5), round(p.at[1] / s.H, 5), round(p.px[0] / s.W, 5), round(p.px[1] / s.H, 5)] for p in s.p if p.px and p.name[:1] == '@'}; hd.update({'sw': sw} if sw else {})   # pictures the game cuts out itself (@name)
+        t = json.dumps(hd, separators=(',', ':')).encode(); t += b' ' * (-(len(t) + 4) % 4)
         open(path, 'wb').write(struct.pack('<I', len(t)) + t + z + s.wcol + s.wdet); n = [sum(p.n * (len(range(0, p.rows, l[k][0])) - 1) * (len(range(0, p.cols, l[k][1])) - 1) * 2 * (2 if p.mirror else 1) for p in s.p if p.P is not None for l in [p.lods or [(1, 1), (2, 2), (4, 4), (8, 8)]] if l[k]) for k in range(4)]
         print('%s: %.0f KB (shape %.0f, colour %.0f, height %.0f, head %.0f), picture %dx%d, triangles %s, height ±%.4f' % (s.id, os.path.getsize(path) / 1024, len(z) / 1024, len(s.wcol) / 1024, len(s.wdet) / 1024, len(t) / 1024, s.W, s.H, n, s.hs)); return n
     # ---- looking at it ----

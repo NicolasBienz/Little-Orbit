@@ -35,7 +35,7 @@ function*seaShape(K){const J=K.J,U=K.raw;let V=0,o=0;for(const p of J.p)V+=p.n*p
 function seaGeo(K,l){const g=new THREE.BufferGeometry();for(const k in K.at)g.setAttribute(k,K.at[k]);g.setIndex(K.ix[l]);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1.5);return g;}
 /* make it ready, a few milliseconds at a time; waits for the file if there's time to wait (in flight), not when everything has to be there at once: then it follows later */
 function*seaReady(K){let v=SEA_KN.v,t=performance.now(),n=0;SEA_KN.t0=SEA_KN.t0||t;while(K.st===0&&performance.now()-SEA_KN.t0<25000){Promise.resolve().then(()=>SEA_KN.v++);yield;if(SEA_KN.v!==v){v=SEA_KN.v;t=performance.now();n=0;}else if(++n>2e5||performance.now()-t>60)break;}
-  if(K.st===1&&!K.job){K.job=1;yield*seaShape(K);yield;const f=seaPics(K);yield;f();K.st=2;for(const g of K.on)g(K);K.on.length=0;}
+  if(K.st===1&&!K.job){K.job=1;yield*seaShape(K);yield;const f=seaPics(K);yield;f();if(K.J.sw&&K.J.sw.arm){K.arms=[];for(let l=0;l<4;l++){yield;K.arms.push(gntSuck(K,l));}}K.st=2;for(const g of K.on)g(K);K.on.length=0;}
   else if(K.st===0&&!K.late){K.late=1;const w=()=>{if(K.st===0){setTimeout(w,120);return;}if(K.st!==1||K.job)return;const J=seaReady(K),s=()=>{if(!J.next().done)setTimeout(s,16);};s();};setTimeout(w,120);}}
 /* what every skin shader starts with: reads the pictures, bends the normal by the slopes, lets light through thin fins, a spark in the eyes */
 const SEA_SKIN=`uniform sampler2D uMap,uDet;uniform vec2 uGr;uniform vec4 uUw;uniform vec3 uUwC,uUwT,uUwB;varying vec2 vSk;varying float vSz;vec4 skD;float skTh;
