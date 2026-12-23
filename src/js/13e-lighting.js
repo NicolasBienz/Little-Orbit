@@ -133,7 +133,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   LIT.hemi.color.copy(scene.background).lerp(new THREE.Color(1,1,1),.35);LIT.hemi.groundColor.set(litGround());
   const cv=1-.86*(MW.deep||0);/* deep in the mine no daylight reaches you */LIT.hemi.intensity=H[0]*(.3+.7*dayK)*cv;amb.color.copy(B.ambC);amb.intensity=B.amb*H[1]*(.75+.25*dayK)*cv;
   /* shadows: the sun's box round the focus, sized to what you can see, snapped to whole texels */
-  if(P.sh&&dayK>0){const cd=camera.position.distanceTo(focus);let S=Math.max(14,Math.min(theme==='desert'?60:90,cd*1.15+8));
+  LIT.sh=!!P.sh&&dayK>0;if(LIT.sh){const cd=camera.position.distanceTo(focus);let S=Math.max(14,Math.min(theme==='desert'?60:90,cd*1.15+8));
     /* standing on a lot, the box takes in the whole lot: in a big house the far end of the room was outside it, unshadowed, so the
        sun seemed to shine in through the roof there */
     if(typeof fp!=='undefined'&&fp&&fp.onLot&&!fp.inRocket){const F=fpLotUp();if(F&&F.c)S=Math.max(S,Math.min(130,focus.distanceTo(F.c.clone().normalize().multiplyScalar(R))+Math.hypot(F.w,F.h)*T/2+3));}
@@ -141,14 +141,16 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
     if(c.right!==S){c.left=-S;c.right=S;c.top=S;c.bottom=-S;c.far=D*2+S;c.updateProjectionMatrix();}
     const fwd=sunDir.clone().negate(),rt=new THREE.Vector3().crossVectors(c.up,fwd).normalize(),u2=new THREE.Vector3().crossVectors(fwd,rt),tx=2*S/P.sh;
     const a=focus.dot(rt),b=focus.dot(u2),sf=focus.clone().addScaledVector(rt,Math.round(a/tx)*tx-a).addScaledVector(u2,Math.round(b/tx)*tx-b);
-    sun.target.position.copy(sf);sun.position.copy(sf).addScaledVector(sunDir,D);sun.castShadow=true;}
-  else sun.castShadow=false;
-  sun.target.updateMatrixWorld();sun.updateMatrixWorld();planetMat.uniforms.uLight.value.copy(sunDir);renderer.shadowMap.needsUpdate=true;
+    sun.target.position.copy(sf);sun.position.copy(sf).addScaledVector(sunDir,D);}
+  /* at night the shadow map just isn't drawn. The sun stays a light that casts shadows: turning castShadow off and on (every dusk, and on every flight) made every lit
+     shader compile again */
+  sun.castShadow=P.sh>0;
+  sun.target.updateMatrixWorld();sun.updateMatrixWorld();planetMat.uniforms.uLight.value.copy(sunDir);renderer.shadowMap.needsUpdate=LIT.sh&&!(FLY.on&&camera.position.length()>R+45);/* up there the last one will do: nothing on the ground moves */try{alienGlow();}catch(e){}
   /* the planet ground's own copy of the shadow map (filled after this frame's shadow pass: one frame behind, unnoticeable) */
-  const WUu=planetMat.uniforms;WUu.uHzC.value.copy(scene.background).lerp(new THREE.Color(1,1,1),.2);WUu.uSunDir.value.copy(sunDir);WUu.uCamP.value.copy(camera.position);if(WUu.uShOn){const m=sun.shadow.map;WUu.uShOn.value=sun.castShadow&&m?1:0;if(m){WUu.uShMap.value=m.texture;WUu.uShM.value.copy(sun.shadow.matrix);WUu.uShTx.value=1/P.sh;}}
+  const WUu=planetMat.uniforms;WUu.uHzC.value.copy(scene.background).lerp(new THREE.Color(1,1,1),.2);WUu.uSunDir.value.copy(sunDir);WUu.uCamP.value.copy(camera.position);if(WUu.uShOn){const m=sun.shadow.map;WUu.uShOn.value=LIT.sh&&m?1:0;if(m){WUu.uShMap.value=m.texture;WUu.uShM.value.copy(sun.shadow.matrix);WUu.uShTx.value=1/P.sh;}}
   /* reflections */
-  const now=performance.now()/1000;/* rebuilding the environment map is a GPU hitch: only now and then (it changes slowly), not every few metres you walk */if(now-LIT.envT>30||(Math.abs((MW.deep||0)-(LIT.envDeep||0))>.3&&now-LIT.envT>.8)||(up.angleTo(LIT.envUp)>.7&&now-LIT.envT>4)||(Math.abs(dayK-LIT.envDay)>.12&&now-LIT.envT>4))litEnvBuild(up);
-  if(now-LIT.sweepT>.5||LIT.sweepT===0){LIT.sweepT=now;litSweep();}
+  const now=performance.now()/1000;/* rebuilding the environment map is a GPU hitch: only now and then (it changes slowly), not every few metres you walk, and not in flight */if(FLY.on);else if(now-LIT.envT>30||(Math.abs((MW.deep||0)-(LIT.envDeep||0))>.3&&now-LIT.envT>.8)||(up.angleTo(LIT.envUp)>.7&&now-LIT.envT>4)||(Math.abs(dayK-LIT.envDay)>.12&&now-LIT.envT>4))litEnvBuild(up);
+  if((now-LIT.sweepT>.5&&!FLY.on)||LIT.sweepT===0){LIT.sweepT=now;litSweep();}
   try{roomTick(dt);}catch(e){if(!window._rmErr){window._rmErr=1;console.error(e);}}litLamps(dt);try{litTowerShadows(focus);}catch(e){}try{lotNearTick();}catch(e){}
   /* post: haze in the sky's colour, the sun on screen for shafts */
   const F=farBlur.uniforms;F.uHazeC.value.copy(scene.background).lerp(new THREE.Color(1,1,1),.15);F.uHazeK.value=theme==='noir'?0:inSpace?0:(theme==='earth'?.004:theme==='desert'?.006:.004)*Math.min(1,40/Math.max(R,10));F.uHazeMax.value=theme==='earth'?.35:.45;F.uHazeZ.value=R*3.2;

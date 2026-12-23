@@ -8,17 +8,16 @@ var DOME_EYE=new V3(0,.565,GLASS_C.z+.088),DOME_TILT=.10,DOME_NOSE=.25;
 /* where the camera and the window are now, before you leave the parked rocket: the flight starts from exactly there */
 function domeFrom(){const m=rkInside&&rkInside.mdl;if(!m)return null;m.updateMatrixWorld(true);const N=m.localToWorld(new V3(0,0,1)).sub(m.localToWorld(new V3())).normalize(),U=m.localToWorld(new V3(0,1,0)).sub(m.localToWorld(new V3())),s=U.length();
   return{N,U:U.normalize(),s,q:camera.quaternion.clone(),pos:camera.position.clone(),e:m.worldToLocal(camera.position.clone()),seat:RI.on&&!fp.tp};}
-function flightRocket(F){const rk=new THREE.Group(),rm=myRocket(),W=F.win;if(W)rm.scale.setScalar(W.s);rk.add(rm);
+/* the rocket, its window's glass and you, for outside: made while the engine starts (prepareDest, 13pa) */
+function flightRocketMake(){const rm=myRocket(),gl=new THREE.Mesh(domeGeo(GLASS_R),domeMat(.3));gl.position.copy(GLASS_C);gl.renderOrder=6;gl.raycast=()=>{};rm.add(gl);let me=null;if(TOON.tpl){me=newToon();me.root.scale.setScalar(.38);me.root.position.set(.02,.17,.35);rm.add(me.root);}return{rm,gl,me,sig:rkLookSig()+rkFixedKind()};}
+function flightRocket(F){let M=PREP.rk;PREP.rk=null;if(!M||M.sig!==rkLookSig()+rkFixedKind())M=flightRocketMake();const rk=new THREE.Group(),{rm,gl,me}=M,W=F.win;if(W)rm.scale.setScalar(W.s);rk.add(rm);
   const mk=(r,h,c,o)=>{const f=new THREE.Mesh(new THREE.ConeGeometry(r,h,12),new THREE.MeshBasicMaterial({color:c,transparent:o<1,opacity:o}));f.rotation.x=Math.PI;rk.add(f);return f;},f1=mk(.22,.9,0xffa23a,.85),f2=mk(.12,.55,0xfff2a0,1);f1.position.y=-.45;f2.position.y=-.3;rk.userData.fl=[f1,f2];
-  /* the glass as you see it from inside, and you, from outside */
-  const gl=new THREE.Mesh(domeGeo(GLASS_R),domeMat(.3));gl.position.copy(GLASS_C);gl.renderOrder=6;gl.raycast=()=>{};rm.add(gl);
-  let me=null;if(TOON.tpl){me=newToon();me.root.scale.setScalar(.38);me.root.position.set(.02,.17,.35);rm.add(me.root);}
   scene.add(rk);F.rk=rk;const X=F.dome={rm,gl,me,T:0,yaw:0,pit:DOME_TILT,vy:0,vp:DOME_TILT,q:null,fw:W?W.N.clone():null,room:false,off:null};
   X.off=(W?W.e.clone():DOME_EYE.clone()).multiplyScalar(W?W.s:1);
   /* the room stays until your head is out in the bubble */
   if(W&&W.seat&&RI.low)try{mountCabin(rm);mountScreen(rm);renderCock();X.room=true;}catch(e){console.warn(e);}}
 function domeRoomOff(X){if(!X.room)return;X.room=false;unmountScreen();unmountCabin();}
-function domeEnd(F){const X=F.dome;$('flyV').classList.remove('dome');if(!X||X.end)return;X.end=1;domeRoomOff(X);camera.near=.1;camera.fov=50;camera.updateProjectionMatrix();}
+function domeEnd(F){flyEnd();const X=F.dome;$('flyV').classList.remove('dome');if(!X||X.end)return;X.end=1;domeRoomOff(X);camera.near=.1;camera.fov=50;camera.updateProjectionMatrix();}
 function domeLook(dx,dy){const X=flight&&flight.dome;if(!X||X.end)return;X.man=1;const s=.0028*(SET.sens||100)/100;X.yaw-=dx*s;X.pit=Math.max(-1.25,Math.min(1.5,X.pit-dy*s));}
 const _dmA=new THREE.Quaternion(),_dmB=new THREE.Quaternion(),_dmM=new THREE.Matrix4(),
   /* camera frames in the rocket's own: facing the window (up = the nose), and facing the way you fly (up = out of the window) */

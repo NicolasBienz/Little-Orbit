@@ -7,7 +7,7 @@
    The city itself: 13m2 (the builder), 13m3 (its quarters); plants and corals 13m4; fish 13m5; whales, squids and the enemies 13m6.
    Under water: the light falls off with depth and is broken up by the waves (SEA_GLSL, in every lit material: 00), the fog is drawn after everything else (farBlur, uUw) */
 var ATL_R=160,ATL_TH=1.25,ATL_RB=120,ATL_KEY='neon-orbit-atlantis-v1',ATL_SEED=4217,ATL_POS=new THREE.Vector3(420,-60,260);
-var ATL={on:false,st:null,g:new THREE.Group(),dep:0,under:false,job:null,glow:[],vents:[],chest:[],orr:null,heart:null,beacon:null,t:0,chunks:[],done:false};scene.add(ATL.g);
+var ATL={on:false,st:null,g:new THREE.Group(),dep:0,under:false,job:null,glow:[],vents:[],chest:[],orr:null,heart:null,beacon:null,t:0,chunks:[],done:false};ATL.g.visible=false;scene.add(ATL.g);
 /* ---- directions and places ---- */
 const ATL_C0=new THREE.Vector3(0,Math.cos(ATL_TH),Math.sin(ATL_TH)),ATL_EU=new THREE.Vector3(1,0,0),ATL_EV=new THREE.Vector3(0,-Math.sin(ATL_TH),Math.cos(ATL_TH));
 function atlDir(u,v,out){const r=Math.hypot(u,v),a=r/ATL_RB,k=r>1e-6?Math.sin(a)/r:1/ATL_RB;return(out||new THREE.Vector3()).copy(ATL_C0).multiplyScalar(Math.cos(a)).addScaledVector(ATL_EU,u*k).addScaledVector(ATL_EV,v*k);}
@@ -105,9 +105,9 @@ function atlTick(dt){const on=!!(state&&state.water&&state.water.sea);
   const t=performance.now()/1000;ATL.t=t;SEA.l[0]=ATL_R-.35;SEA.l[1]=t%2000;SEA.l[2]=1;if(ATL_MAT)ATL_MAT.userData.U.uAT.value=t%5000;atlCull();if(ATL.done){atlAliveTick(dt,t);atlFloraTick(t);gntTick(dt,t);fshTick(dt,t);atlFindTick(dt,t);}else atlSeaTick(t);}
 /* draw only what you could see: near enough through the water, and not round the curve of the ball */
 function atlCull(){const c=camera.position,un=ATL.under,q=SET.gfx,far=un?(q==='low'?62:98):42,near=q==='low'?16:q==='medium'?30:q==='high'?40:52;water.visible=!un;for(const o of ATL.chunks){const d=c.distanceTo(o.c)-o.r,v=d<far,h=v&&(!o.lo||d<near);o.hi.visible=h;if(o.lo)o.lo.visible=v&&!h;o.sh.visible=d<60;}}
-function atlEnter(on){ATL.g.visible=on;atlUpload(on?state:null,planetMat.uniforms,true);if(on)atlWork();else{const F=farBlur.uniforms;F.uUw.value.w=0;water.visible=true;}}
+function atlEnter(on){ATL.g.visible=on;atlUpload(on?state:null,planetMat.uniforms,true);if(on){if(!LND.on)atlWork();/* else the landing finishes it (13p) */}else{const F=farBlur.uniforms;F.uUw.value.w=0;water.visible=true;}}
 /* the heavy part (the floor, then the city, quarter by quarter), a few milliseconds a frame while you fly there; ms left out: all of it, now */
-function atlWork(ms){const J=ATL.job||(ATL.job=(function*(){yield*atlField(288).fill();atlField(288).texture();mineN3();yield;if(typeof atlCityBuild==='function')yield*atlCityBuild();if(typeof atlFloraBuild==='function')yield*atlFloraBuild();yield*fshBuild();if(typeof gntBuild==='function')yield*gntBuild();})());if(ATL.done)return;const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){ATL.done=true;/* and the shaders, while you're still in the air */try{ATL.g.visible=true;if(renderer.compileAsync&&ms!=null)renderer.compileAsync(ATL.g,camera,scene).catch(()=>{});if(ms!=null)ATL.g.visible=false;}catch(e){}break;}}
+function atlWork(ms){const J=ATL.job||(ATL.job=(function*(){yield*atlField(288).fill();atlField(288).texture();mineN3();yield;if(typeof atlCityBuild==='function')yield*atlCityBuild();if(typeof atlFloraBuild==='function')yield*atlFloraBuild();yield*fshBuild();if(typeof gntBuild==='function')yield*gntBuild();})());if(ATL.done)return;const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){ATL.done=true;/* and off to the graphics card with it, while you're still in the air (13pa) */if(ms!=null)gpuAsk(ATL.g);break;}}
 /* ================= moving about in it ================= */
 /* the solid things near you (13m2 atlNear), looked up again when you've moved a few metres */
 const _atQ=new THREE.Vector3();var ATL_NR={p:new THREE.Vector3(1e9,0,0),L:[]};
