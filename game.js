@@ -1409,7 +1409,19 @@ const planet=new THREE.Mesh(new THREE.BufferGeometry(),planetMat);scene.add(plan
    sphere exactly instead of testing its ~200 000 triangles one by one (that cost milliseconds per aim test) */
 planet.raycast=function(rc,out){const o=rc.ray.origin,d=rc.ray.direction,b=o.dot(d),c=o.lengthSq()-R*R,disc=b*b-c;if(disc<0)return;const s=Math.sqrt(disc);let t=-b-s;if(t<rc.near)t=-b+s;if(t<rc.near||t>rc.far)return;
   const p=o.clone().addScaledVector(d,t);out.push({distance:t,point:p,object:this,face:{normal:p.clone().normalize()},faceIndex:null});};
-const PGEO=new Map();function planetGeo(r){const det=Math.max(56,Math.min(100,Math.round(r*1.6))),k=r+'|'+det;if(!PGEO.has(k))PGEO.set(k,new THREE.IcosahedronGeometry(r,det));return PGEO.get(k);}
+/* the ball every planet's ground and water is drawn on: an icosahedron cut det+1 times along each edge, the same triangles as three's IcosahedronGeometry, but each corner is kept
+   once instead of six times (the shaders work the land out at every corner: that's most of what a planet costs) and only where it is, nothing else. The corners are worked out
+   once per fineness (a hundredth of the time) and scaled for each size, so a planet you haven't seen yet no longer holds the game up for a third of a second */
+const PGEO=new Map(),PUNIT=new Map();
+function planetUnit(det){if(PUNIT.has(det))return PUNIT.get(det);const n=det+1,t=(1+Math.sqrt(5))/2,L=Math.hypot(1,t),A=[-1,t,0,1,t,0,-1,-t,0,1,-t,0,0,-1,t,0,1,t,0,-1,-t,0,1,-t,t,0,-1,t,0,1,-t,0,-1,-t,0,1].map(x=>x/L),
+    F=[0,11,5,0,5,1,0,1,7,0,7,10,0,10,11,1,5,9,5,11,4,11,10,2,10,7,6,7,1,8,3,9,4,3,4,2,3,2,6,3,6,8,3,8,9,4,9,5,2,4,11,6,2,10,8,6,7,9,8,1],m=(n+1)*(n+2)/2,p=new Float32Array(60*m),I=new Uint32Array(60*n*n);let o=0,q=0;
+  for(let f=0;f<20;f++){const a=F[f*3]*3,b=F[f*3+1]*3,c=F[f*3+2]*3,base=o/3;for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const w=n-i-j;/* each corner's three shares in whole numbers: the same corner of two faces comes out exactly the same, no hairline cracks */
+        let x=A[a]*w+A[b]*j+A[c]*i,y=A[a+1]*w+A[b+1]*j+A[c+1]*i,z=A[a+2]*w+A[b+2]*j+A[c+2]*i;const l=1/Math.sqrt(x*x+y*y+z*z);p[o++]=x*l;p[o++]=y*l;p[o++]=z*l;}
+    let r0=base;for(let i=0;i<n;i++){const w=n-i+1,r1=r0+w;for(let k=0;k<n-i;k++){I[q++]=r0+k+1;I[q++]=r1+k;I[q++]=r0+k;if(k<n-i-1){I[q++]=r0+k+1;I[q++]=r1+k+1;I[q++]=r1+k;}}r0=r1;}}
+  const u={p,i:new THREE.BufferAttribute(I,1)};PUNIT.set(det,u);return u;}
+function planetGeo(r,det=Math.max(56,Math.min(100,Math.round(r*1.6)))){const k=r+'|'+det;let g=PGEO.get(k);if(!g){const U=planetUnit(det),p=new Float32Array(U.p.length);for(let i=0;i<p.length;i++)p[i]=U.p[i]*r;g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setIndex(U.i);g.boundingSphere=new THREE.Sphere(new V3(),r);PGEO.set(k,g);}return g;}
+/* the same, triangle by triangle */
+function planetSoup(r){const g=planetGeo(r),p=g.attributes.position.array,I=g.index.array,o=new Float32Array(I.length*3);for(let i=0,k=0;i<I.length;i++){const a=I[i]*3;o[k++]=p[a];o[k++]=p[a+1];o[k++]=p[a+2];}return o;}
 function buildPlanet(){planet.geometry=planetGeo(R);water.geometry=planet.geometry;water.scale.setScalar(1-.35/R);}
 const atmoMat=new THREE.ShaderMaterial({uniforms:{uFade:{value:1},uA:{value:new THREE.Color()},uB:{value:new THREE.Color()}},side:THREE.BackSide,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,
  vertexShader:`varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -1619,7 +1631,7 @@ const SHORE_G={key:'',geo:null};
 function shoreMesh(){const W=state.water,big=R<200&&W&&!W.sea&&!state.bolV&&!state.magV&&W.lakes.length+W.rivers.length>0,key=big?R+JSON.stringify([W.lakes,W.rivers]):'';
   if(key===SHORE_G.key){if(key)planet.geometry=SHORE_G.geo;return;}
   const old=SHORE_G.geo;SHORE_G.key=key;SHORE_G.geo=null;if(!key){planet.geometry=planetGeo(R);if(old)old.dispose();return;}
-  let p=planetGeo(R).attributes.position.array,out,lo=-1.2,hi=.3;const v=new V3();let lx=9e9,ly=0,lz=0,ld=0;
+  let p=planetSoup(R),out,lo=-1.2,hi=.3;const v=new V3();let lx=9e9,ly=0,lz=0,ld=0;
   /* near the shore? A spot far from it answers for those round it */
   const near=(x,y,z)=>{const g=Math.sqrt((x-lx)*(x-lx)+(y-ly)*(y-ly)+(z-lz)*(z-lz))*1.7;if(ld-g>hi||ld+g<lo)return false;v.set(x,y,z).normalize();ld=waterDist(v);lx=x;ly=y;lz=z;return ld<hi&&ld>lo;};
   const M=[0,0,0,0,0,0,0,0,0],mid=(o,a,b,k)=>{for(let c=0;c<3;c++)M[k*3+c]=(p[o+a*3+c]+p[o+b*3+c])*.5;return near(M[k*3],M[k*3+1],M[k*3+2]);};
@@ -1630,6 +1642,9 @@ function shoreMesh(){const W=state.water,big=R<200&&W&&!W.sea&&!state.bolV&&!sta
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(out,3));g.boundingSphere=new THREE.Sphere(new V3(),R*1.4);SHORE_G.geo=planet.geometry=g;if(old)old.dispose();}
 /* ---------- world state ---------- */
 let cutaway=true,showAll=false,viewMode='down',lvl=0,theme='',curR=0;
+/* how the world that's standing was made. BLT.walk: whole walls, every storey, as you see it walking. Behind the title it's made that way from the start (titleWalk, 13-loop), so nothing has
+   to be made a second time when you land after Play; BLT.prev = the builder's view for when you stop walking */
+var BLT={st:null,walk:false,prev:null};function titleWalk(){BLT.prev={showAll,cutaway};showAll=true;cutaway=false;}
 const maxLv=()=>5;/* storeys on every planet (the user's rule); the level buttons go one higher, for the roof */
 const groups={lots:new THREE.Group(),walls:new THREE.Group(),floors:new THREE.Group(),items:new THREE.Group()};Object.values(groups).forEach(g=>scene.add(g));
 const objs={lots:new Map(),walls:new Map(),floors:new Map(),items:new Map()};const anims=new Set(),LF=new Map();
@@ -1747,8 +1762,14 @@ function makeFloor(rec){if(overStairs(rec)){const g=new THREE.Group();g.userData
   if(rec.style==='logf'&&LOGM.ready){const g=new THREE.Group();logFloorTile(LF.get(rec.lot),rec.i,rec.j,.04+(rec.l||0)*WALL_H,g);return g;}
   const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],.04+(rec.l||0)*WALL_H,false),FMATS[rec.style]||FMATS.oak);o.userData.own=1;return o;}
 const lotY=(rec)=>(rec.l||0)*WALL_H+(rec.l||rec.gx==null&&rec.i==null?0:rec.type&&ITEM_BY[rec.type]?.edge?edgeBase(rec):lvAt(rec.lot,rec.i,rec.j))+(state.floors[fk(rec.lot,rec.i,rec.j,rec.l)]?.04:rec.l?0:.015);
+/* how high the land lies at a direction, metres over the bare ball, on the worlds with real ground (Atlantis' island, Lumbra, Bolon, Mining). It asks the world's own numbers, so
+   it's right for a world you haven't reached yet too. Your rocket stands on it (makeItem), a flight ends on it and the flying camera stays over it (14) */
+const _lyN=new V3();
+function landY(d,st=state){if(!st)return 0;const n=_lyN.copy(d).normalize(),of=(F,raw)=>F.full?F.at(n):raw(n.x,n.y,n.z)[0];
+  if(st.atlV)return Math.max(-.35,-atlField().at(n));if(st.bolV)return of(bolField(),bolRaw);if(st.magV)return of(magField(),magRaw);
+  if(st.mine){const M=st.mine;if(!M.st)Object.defineProperty(M,'st',{value:st,enumerable:false,configurable:true});return mineH(n,M);}return 0;}
 function makeItem(rec){const g=ITEM_BY[rec.type].make(rec);
-  if(rec.lot){const c=itemC(rec);if(ITEM_BY[rec.type].wall){const o=paintWallOff(rec);c[0]+=o[0];c[1]+=o[1];}frameOnLot(g,LF.get(rec.lot),c[0],c[1],lotY(rec)+(rec.y||0),rec.rot||0);}else freeFrame(g,new V3(...rec.p),new V3(...rec.f),rec.y||0);return g;}
+  if(rec.lot){const c=itemC(rec);if(ITEM_BY[rec.type].wall){const o=paintWallOff(rec);c[0]+=o[0];c[1]+=o[1];}frameOnLot(g,LF.get(rec.lot),c[0],c[1],lotY(rec)+(rec.y||0),rec.rot||0);}else freeFrame(g,new V3(...rec.p),new V3(...rec.f),(rec.y||0)+(rec.type==='wreck'&&rec.land?landY(new V3(...rec.p)):0));return g;}
 const stoneTex=tex(cv(256,256,draw.stone)),grateTex=tex(cv(256,256,draw.grate));for(const t of[stoneTex,grateTex])t.wrapS=t.wrapT=THREE.RepeatWrapping;
 const bermTex=tex(cv(256,256,(x,w,h)=>{x.fillStyle='#4e7a2e';x.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const g=Math.random();x.fillStyle=g<.5?`rgba(${70+Math.random()*40},${120+Math.random()*50},${40+Math.random()*20},.8)`:g<.85?`rgba(40,${80+Math.random()*30},25,.7)`:`rgba(${110+Math.random()*40},${85+Math.random()*25},${50+Math.random()*20},.6)`;x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,2+Math.random()*4);}}));bermTex.wrapS=bermTex.wrapT=THREE.RepeatWrapping;
 const BERM_M=new THREE.MeshStandardMaterial({map:bermTex,roughness:1,side:THREE.DoubleSide});
@@ -1791,7 +1812,7 @@ function rebuild(kinds=['lots','walls','floors','items']){DMV=(DMV||0)+1;finishB
   LF.clear();for(const[id,r]of Object.entries(state.lots))LF.set(id,prepLot(r));uploadWater();shoreMesh();uploadLots();
   for(const k of kinds){for(const key of[...objs[k].keys()])removeObj(k,key);
     for(const[key,rec]of Object.entries(state[k])){if(k==='items'&&!ITEM_BY[rec.type])continue;if(rec.lot&&!LF.has(rec.lot))continue;addObj(k,key,rec);}}
-  rebuildPicks();if(selLot)showArrows();rebuildSky();rebuildFills();hexRefresh();}
+  rebuildPicks();if(selLot)showArrows();rebuildSky();rebuildFills();hexRefresh();if(kinds.includes('walls')&&kinds.includes('floors')){BLT.st=state;BLT.walk=showAll&&!cutaway;}else if(!showAll||cutaway)BLT.walk=false;}
 const wallRec=w=>state.walls[wk(w.lot,w.i,w.j,w.d,w.l)];
 /* an upper-level wall needs a wall right below it, or a floor tile below on either side of it */
 function supported(w){if(!w.l)return true;const b=w.l-1;if(state.walls[wk(w.lot,w.i,w.j,w.d,b)])return true;
@@ -3778,13 +3799,17 @@ function alienModel(){const g=new THREE.Group(),body=new THREE.Group();g.add(bod
   /* his antenna bulb glows softly */
   const tip=new THREE.Group();tip.position.set(.08*ALIEN_H,.94*ALIEN_H,.38*ALIEN_H);body.add(tip);
   const halo=new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),new THREE.MeshBasicMaterial({color:0xe8ffd8,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending}));tip.add(halo);
-  const pl=new THREE.PointLight(0xd8ffc0,.8,1.6,2);tip.add(pl);
   const arm=new THREE.Group(),armL=new THREE.Group();body.add(arm,armL);
   /* the hammer, gripped in his little right hand (the nub at the front of his body, model (-.19,.2,.27)) when he has one, head up */
   const hm=new THREE.Group();bx(hm,.034,.3,.034,mat(0x8a5a32),0,.09,0);bx(hm,.15,.075,.075,mat(0x777b80),0,.24,0);bx(hm,.05,.05,.05,mat(0x5a3a22),0,-.06,0);hm.position.set(-.19*ALIEN_H,.2*ALIEN_H,.29*ALIEN_H);hm.rotation.set(.35,0,.3);body.add(hm);
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(.3,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.22,depthWrite:false}));shadow.rotation.x=-Math.PI/2;g.add(shadow);
   Object.assign(g.userData,{body,arm,armL,shadow,hm,tip,float:1});return g;}
 const alien=alienModel();scene.add(alien);
+/* the light his antenna bulb throws on him: one light, always in the scene, that goes to whichever of him you see (him, or the one on the debris, 12h).
+   A light of his own in every copy came and went with him, and every time the number of lights changes every shader is compiled again */
+const ALIEN_PL=new THREE.PointLight(0xd8ffc0,0,1.6,2);scene.add(ALIEN_PL);
+function alienGlow(){let tip=null,k=.8;for(const a of[alien,typeof DEB!=='undefined'&&DEB.alien&&DEB.alien.o]){if(!a)continue;let o=a,v=true;while(o&&v){v=o.visible;if(!o.parent&&o!==scene)v=false;o=o.parent;}if(v){tip=a.userData.tip;if(a===alien)k=ALIEN_PL.userData.k??.8;break;}}
+  ALIEN_PL.intensity=tip?k:0;if(tip){tip.updateWorldMatrix(true,false);ALIEN_PL.position.setFromMatrixPosition(tip.matrixWorld);}}
 /* the alien's squirrel moods while he has nothing to do: freeze (alert, head flicking), a quick dart to a spot nearby,
    a bout of grooming (fast nibbling), or sitting up tall to look round. He keeps within a few metres of home */
 var SQ={mode:'freeze',t:1,look:0,lookT:0,tilt:0,dart:null,hop:0,mv:0,last:null,anchor:null};
@@ -3881,7 +3906,7 @@ function alienUpdate(dt,t){AT.U.uIdle.value+=dt;if(!state)return;if(PET&&PET.car
   const U=alien.userData;U.shadow.position.y=gy-h+.02;U.hm.visible=home&&!!state.alien?.hammer;{/* head flicks: snap to a new way to look every so often */SQ.lookT-=dt;if(SQ.lookT<=0&&SQ.mv<.3){SQ.lookT=.22+Math.random()*.6;SQ.look=(Math.random()-.5)*1.7;SQ.tilt=(Math.random()-.5)*.35;}if(SQ.mv>.3){SQ.look=0;SQ.tilt=0;}
   const k=Math.min(1,dt*24);U.body.rotation.y+=(SQ.look*.3-U.body.rotation.y)*k;U.body.rotation.z+=(SQ.tilt*.3-U.body.rotation.z)*k;
   U.body.scale.set(1,1,1);}
-  if(home&&!alienReady())U.body.rotation.x=.18;else U.body.rotation.x=SQ.mv*.26+(1-SQ.mv)*(SQ.mode==='groom'?.32+.07*Math.sin(t*24):SQ.mode==='stand'?-.16:.04*Math.sin(t*7.5));if(working)U.body.rotation.x+= .15*Math.sin(t*7);alienPose(dt,t,working);if(U.tip){const k=1+.12*Math.sin(t*3.2);U.tip.scale.setScalar(k);U.tip.children[1].intensity=.6+.35*Math.sin(t*3.2);}}
+  if(home&&!alienReady())U.body.rotation.x=.18;else U.body.rotation.x=SQ.mv*.26+(1-SQ.mv)*(SQ.mode==='groom'?.32+.07*Math.sin(t*24):SQ.mode==='stand'?-.16:.04*Math.sin(t*7.5));if(working)U.body.rotation.x+= .15*Math.sin(t*7);alienPose(dt,t,working);if(U.tip){const k=1+.12*Math.sin(t*3.2);U.tip.scale.setScalar(k);ALIEN_PL.userData.k=.6+.35*Math.sin(t*3.2);}}
 /* speech bubble over his head when you walk up to him and he still needs food or a hammer */
 function alienBubble(){const el=$('aBub');if(!fp||!alienHere()||alienReady()){el.classList.remove('on');return;}
   const head=alien.position.clone().addScaledVector(alien.position.clone().normalize(),1.3),dist=camera.position.distanceTo(alien.position);
@@ -4970,12 +4995,12 @@ function fpSlide(mv,right,tryMove){const L=mv.length();if(L<1e-6)return false;co
   for(let a=10;a<=80;a+=10){const r=a*Math.PI/180,v=mv.clone().applyAxisAngle(fp.p,sg*r).multiplyScalar(Math.cos(r));if(tryMove(v))return true;}return false;}
 function findSpot(d){if(!fpBlocked(d)&&waterDist(d)>.3)return d;return nearestShore(d,.5)||d;}
 function enterFP(spawn,lookAt){if(fp)return;closePop();deselectLot();setTool('look');$('worlds').hidden=$('rocket').hidden=true;if(lvl)setLvl(0,true);
-  fpPrev={showAll,cutaway};showAll=true;cutaway=false;rebuild();overlay.visible=false;
+  fpPrev=BLT.prev||{showAll,cutaway};BLT.prev=null;showAll=true;cutaway=false;if(BLT.st!==state||!BLT.walk)rebuild();overlay.visible=false;
   const p=(spawn||findSpot(cam.f.clone())).clone().normalize();let f=lookAt?lookAt.clone().sub(p):cam.t.clone();f.addScaledVector(p,-f.dot(p));if(f.lengthSq()<1e-8)f=basisAt(p)[0];f.normalize();
   fp={p,f,pitch:-Math.min(.6,Math.acos(R/(R+1.6))*.85),h:groundH(p),jy:0,vy:0,swim:false,tp:SET.view==='third'||SET.view==='front',front:SET.view==='front'};lastP.copy(p);/* tiny planets: the horizon sits well below eye level */document.body.classList.add('fp');camera.fov=SET.fov;camera.updateProjectionMatrix();
   lockPointer();}
-function exitFP(){if(!fp)return;landFinish();lotCamLeave(false);if(fp.inRocket)exitRocket();if(BOARD.ride)boardOff();cam.f.copy(fp.p);cam.t.copy(fp.f);cam.dist=Math.min(cam.dist,24);fp=null;document.body.classList.remove('fp','swim');try{document.exitPointerLock();}catch(e){}
-  camera.fov=50;camera.updateProjectionMatrix();showAll=fpPrev.showAll;cutaway=fpPrev.cutaway;rebuild();overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;setTimeout(()=>{if(!fp&&!flight)alienWarn();},350);}
+function exitFP(title){if(!fp)return;/* title: to the main menu; the world stays as you saw it walking (BLT, 04) */landFinish();lotCamLeave(false);if(fp.inRocket)exitRocket();if(BOARD.ride)boardOff();cam.f.copy(fp.p);cam.t.copy(fp.f);cam.dist=Math.min(cam.dist,24);fp=null;document.body.classList.remove('fp','swim');try{document.exitPointerLock();}catch(e){}
+  camera.fov=50;camera.updateProjectionMatrix();if(title===true&&showAll&&!cutaway&&!state.alien?.q?.length)BLT.prev=fpPrev;else{showAll=fpPrev.showAll;cutaway=fpPrev.cutaway;rebuild();}overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;setTimeout(()=>{if(!fp&&!flight)alienWarn();},350);}
 /* the door you're pointing at while walking, on any floor: hitting its frame or the wall it sits in counts too */
 function doorObj(key){let d=null;objs.walls.get(key)?.traverse(x=>{if(!d&&x.userData.kind==='doors')d=x;});return d;}
 function fpDoorAt(maxD=5){const gT=Math.min(groundT()+.3,maxD);for(const h of ray.intersectObjects([groups.walls,groups.items],true)){if(h.distance>gT)break;let a=h.object,vis=true;for(let x=a;x;x=x.parent)if(!x.visible)vis=false;if(!vis)continue;
@@ -5364,7 +5389,8 @@ function introPuffs(I,dt){for(const p of I.parts){p.age+=dt;if(p.grav)p.vel.addS
 const bez=(a,b,c,t)=>a.clone().multiplyScalar((1-t)*(1-t)).addScaledVector(b,2*t*(1-t)).addScaledVector(c,t*t);
 function introUpdate(dt){
   const I=intro;I.t+=dt;const t=I.t,P=I.P,end=I.end,Y=new V3(0,1,0);let rp,look,camPos,cap;
-  if(I.land){/* Play: the menu rocket flies down and lands where you left it */const L=I.land,W=L.W,lt=(L.t+=dt),hid=(()=>{const o=objs.items.get(W.k);if(o){W.o=o;o.visible=false;}})(),base=W.P.clone().multiplyScalar(R),qEnd=poseAt(W.P,W.f),above=W.P.clone().multiplyScalar(R+7),side=basisAt(W.P)[0];
+  const hold=I.land&&titleHold(I.land);if(hold){I.land.hold=(I.land.hold||0)+dt;I.land.p0.copy(I.g.position);I.land.q0.copy(I.g.quaternion);}/* not all is ready yet: it flies on for a moment (13pa) */
+  if(I.land&&!hold){/* Play: the menu rocket flies down and lands where you left it */const L=I.land,W=L.W,lt=(L.t+=dt),hid=(()=>{const o=objs.items.get(W.k);if(o){W.o=o;o.visible=false;}})(),base=W.P.clone().multiplyScalar(R),qEnd=poseAt(W.P,W.f),above=W.P.clone().multiplyScalar(R+7),side=basisAt(W.P)[0];
     /* the way down: round the planet if the landing spot is on its far side, never through it (12l) */
     if(!L.path){const o0=keepOut(new V3(),R);L.path=safePath(L.p0,above,[o0],null,o0);L.T=Math.max(2.4,Math.min(6,L.path.getLength()/38));}const T1=L.T;
     if(lt<T1){const e=sst(0,T1,lt),k2=Math.min(1,e+.004);rp=L.path.getPointAt(e);const tan=L.path.getPointAt(k2).sub(rp);
@@ -5389,7 +5415,7 @@ function introUpdate(dt){
       if(kt>3.6){/* high above the planet: it becomes the menu's cruising rocket */try{rengStop(2.5);}catch(e){}I.takeoff=null;I.menu=true;I.t=0;I.S0=rp.clone();I.C=rp.clone().addScaledVector(K.vel,R*3);
         document.body.classList.remove('rkTrans');$('title').hidden=false;document.body.classList.add('title');setTimeout(()=>$('tiPlay').focus(),50);}}
     cap='';const climb=Math.min(1,Math.max(0,kt-.9)/2.7);camPos=base.clone().addScaledVector(side,9-3*climb).addScaledVector(W.P,3+rp.distanceTo(base)*.55);look=rp.clone();}
-  else if(I.menu){if(!I.first){const w=wreckInfo();if(w)w.o.visible=false;}/* title menu: the rocket cruising through deep space, seen from the planet side so only stars are behind it */
+  else if(I.menu||hold){if(!I.first){const w=wreckInfo();if(w)w.o.visible=false;}/* title menu: the rocket cruising through deep space, seen from the planet side so only stars are behind it */
     const dv=I.C.clone().sub(I.S0).normalize(),rad=I.S0.clone().normalize(),side=new V3().crossVectors(rad,dv).normalize();
     rp=I.S0.clone().addScaledVector(rad,Math.sin(t*.9)*.12);I.g.quaternion.setFromUnitVectors(Y,dv);I.g.rotateY(t*.35);
     if(Math.random()<.8)puff(rp.clone().addScaledVector(dv,-1.5),Math.random()<.5?0xffb060:0xff7a2a,.18+Math.random()*.1,dv.clone().multiplyScalar(-6-Math.random()*3),.7);
@@ -5425,14 +5451,14 @@ function endIntro(o={}){if(!intro)return;const I=intro;openingFree(I);scene.remo
   if(!o.quiet)openingHint();}
 $('introSkip').onclick=()=>endIntro();
 /* ---------- title menu: Play, Settings, Character customization, Credits ---------- */
-function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=false;if(!intro.first){const W=wreckInfo();if(W&&W.ok){intro.flame.userData.keep=1;swapMyRocket(intro.rk);}}}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
+function startTitle(){if(BLT.st!==state||!BLT.walk){if(!BLT.prev)titleWalk();rebuild();}/* made ready for walking now, not when you land (BLT, 04) */startIntro();if(intro){intro.menu=true;intro.ast.visible=false;if(!intro.first){const W=wreckInfo();if(W&&W.ok){intro.flame.userData.keep=1;swapMyRocket(intro.rk);}}}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
 function playFromTitle(){$('title').hidden=true;document.body.classList.remove('title');tiCredClose();
   if(!intro){if(!fp)enterFP();return;}
   if(intro.first){intro.menu=false;intro.t=0;intro.ast.visible=true;return;}/* first landing: the asteroid hits and the crash plays on */
   const I=intro;let W=wreckInfo();
   if(W&&(W.rec.float||waterDist(W.P)<.6)){/* only the very first landing ends in the water */const d=drySpot(state,W.P);W.rec.p=d.toArray();W.rec.land=1;delete W.rec.float;W.rec.f=basisAt(d)[0].toArray();save();rebuild();W=wreckInfo();}
   if(W&&W.ok&&rkparkMine(state)){removeObj('items',W.k);addObj('items',W.k,state.items[W.k]);save();W=wreckInfo();}   /* the rocket parking lot (12q3) */
-  if(W&&W.ok){I.menu=false;document.body.classList.add('rkTrans');I.land={t:0,W,p0:I.g.position.clone(),q0:I.g.quaternion.clone()};I.rk.position.y=W.ly;I.flame.visible=true;W.o.visible=false;return;}
+  if(W&&W.ok){I.menu=false;cam.f.copy(W.P);/* the grass grows where you'll land */document.body.classList.add('rkTrans');I.land={t:0,W,p0:I.g.position.clone(),q0:I.g.quaternion.clone()};I.rk.position.y=W.ly;I.flame.visible=true;W.o.visible=false;return;}
   scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');enterFP();}
 /* Esc menu → Main menu: you dash into the rocket, it takes off and becomes the menu's rocket */
 function goMainMenu(){landFinish();closeMenu();const W=wreckInfo();if(fp&&fp.inRocket)exitRocket();
@@ -5441,7 +5467,7 @@ function goMainMenu(){landFinish();closeMenu();const W=wreckInfo();if(fp&&fp.inR
       const spot=win.clone().addScaledVector(N,2.4).normalize();fp.p.copy(spot);fp.y=null;fp.vy=0;const to=W.P.clone().sub(spot);to.addScaledVector(spot,-to.dot(spot));fp.f.copy(to.normalize());
       enterRocket({fast:true,then:()=>takeoff(W)});return;}}
   takeoff(W);}
-function takeoff(W){if(fp)exitFP();const cp=camera.position.clone();startIntro();const I=intro;if(!I)return startTitle();
+function takeoff(W){if(fp)exitFP(true);const cp=camera.position.clone();startIntro();const I=intro;if(!I)return startTitle();
   I.flame.userData.keep=1;swapMyRocket(I.rk);I.rk.position.y=W.ly;I.ast.visible=false;W.o.visible=false;
   I.g.position.copy(W.P.clone().multiplyScalar(R));const q0=poseAt(W.P,W.f);I.g.quaternion.copy(q0);I.cp=cp;
   I.takeoff={t:0,W,q0,dir:basisAt(W.P)[1].clone()};document.body.classList.add('rkTrans');$('introCap').textContent='';}
@@ -6716,8 +6742,7 @@ function rescueFlyHome(F){let m=null;try{m=minis.get('nhome');if(!m){refreshMini
   if(!m||F.from==='nhome'){F.phase='back';F.bt=0;F.rescued=1;$('fade').style.opacity=1;return;}
   miniWhole(m);const dst=m.st,bay=rkparkBay(dst),landD=bay?bay.d:drySpot(dst,landNear('nhome',dst)||waterSpot(dst,null));
   flight={t:0,dur:FLIGHT_SEC,dest:'nhome',from:F.from,mini:m.g,eye:camera.position.clone(),up0:camera.up.clone(),landD,landF:bay?bay.f:null,bay,dst,boomWanted:false,rescued:1};
-  const rk=new THREE.Group(),rm=myRocket();rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
-  const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];rk.visible=false;scene.add(rk);flight.rk=rk;
+  if(F.rk)scene.remove(F.rk);flightRocket(flight);
   $('flyCap').textContent='Taking him home to New Home…';try{rengSet(1,1.2);}catch(e){}}
 function rescueClean(F,quiet){const X=F&&F.R;if(!X)return;for(const o of[X.rock,X.grass])scene.remove(o);const al=DEB.alien.o;al.visible=false;al.scale.setScalar(2.2);if(DEB.g)DEB.g.attach(al);DEB.freeze=0;F.R=null;
   if(!quiet)toast('🎉 You rescued the alien! He\'s moved in on New Home, ready to help you build again',true);}
@@ -6830,7 +6855,7 @@ function galStep(dt,camPos,look,up){if(!GAL.on)galBuild();GAL.t+=dt;
     const g=P.g;g.position.copy(_gp);P.ang+=dt*P.w;g.quaternion.setFromAxisAngle(P.spin,P.ang);
     const U=g.userData.U;if(U){g.updateMatrixWorld(true);g.getWorldQuaternion(_gq).invert();U.uLight.value.copy(sunDir).applyQuaternion(_gq).normalize();U.uTime.value=WU.uTime.value;}
     for(const o of g.userData.anims||[])try{o.userData.anim(clock.elapsedTime);}catch(e){}}}
-function galCheck(){if(GAL.on&&!(intro&&intro.menu))galOff();}
+function galCheck(){if(GAL.on&&!(intro&&(intro.menu||intro.land&&titleHold(intro.land))))galOff();}
 /* ---------- the porthole opens: the glass swings out on a hinge at its side, with a little knob to pull it by ----------
    The frame (MetalRim) stays on the hull; only the pane moves. Built once per rocket model, the first time it's needed */
 var HINGE={mdl:null,a:0,v:0,tg:0,clunk:false};
@@ -7056,17 +7081,16 @@ var DOME_EYE=new V3(0,.565,GLASS_C.z+.088),DOME_TILT=.10,DOME_NOSE=.25;
 /* where the camera and the window are now, before you leave the parked rocket: the flight starts from exactly there */
 function domeFrom(){const m=rkInside&&rkInside.mdl;if(!m)return null;m.updateMatrixWorld(true);const N=m.localToWorld(new V3(0,0,1)).sub(m.localToWorld(new V3())).normalize(),U=m.localToWorld(new V3(0,1,0)).sub(m.localToWorld(new V3())),s=U.length();
   return{N,U:U.normalize(),s,q:camera.quaternion.clone(),pos:camera.position.clone(),e:m.worldToLocal(camera.position.clone()),seat:RI.on&&!fp.tp};}
-function flightRocket(F){const rk=new THREE.Group(),rm=myRocket(),W=F.win;if(W)rm.scale.setScalar(W.s);rk.add(rm);
+/* the rocket, its window's glass and you, for outside: made while the engine starts (prepareDest, 13pa) */
+function flightRocketMake(){const rm=myRocket(),gl=new THREE.Mesh(domeGeo(GLASS_R),domeMat(.3));gl.position.copy(GLASS_C);gl.renderOrder=6;gl.raycast=()=>{};rm.add(gl);let me=null;if(TOON.tpl){me=newToon();me.root.scale.setScalar(.38);me.root.position.set(.02,.17,.35);rm.add(me.root);}return{rm,gl,me,sig:rkLookSig()+rkFixedKind()};}
+function flightRocket(F){let M=PREP.rk;PREP.rk=null;if(!M||M.sig!==rkLookSig()+rkFixedKind())M=flightRocketMake();const rk=new THREE.Group(),{rm,gl,me}=M,W=F.win;if(W)rm.scale.setScalar(W.s);rk.add(rm);
   const mk=(r,h,c,o)=>{const f=new THREE.Mesh(new THREE.ConeGeometry(r,h,12),new THREE.MeshBasicMaterial({color:c,transparent:o<1,opacity:o}));f.rotation.x=Math.PI;rk.add(f);return f;},f1=mk(.22,.9,0xffa23a,.85),f2=mk(.12,.55,0xfff2a0,1);f1.position.y=-.45;f2.position.y=-.3;rk.userData.fl=[f1,f2];
-  /* the glass as you see it from inside, and you, from outside */
-  const gl=new THREE.Mesh(domeGeo(GLASS_R),domeMat(.3));gl.position.copy(GLASS_C);gl.renderOrder=6;gl.raycast=()=>{};rm.add(gl);
-  let me=null;if(TOON.tpl){me=newToon();me.root.scale.setScalar(.38);me.root.position.set(.02,.17,.35);rm.add(me.root);}
   scene.add(rk);F.rk=rk;const X=F.dome={rm,gl,me,T:0,yaw:0,pit:DOME_TILT,vy:0,vp:DOME_TILT,q:null,fw:W?W.N.clone():null,room:false,off:null};
   X.off=(W?W.e.clone():DOME_EYE.clone()).multiplyScalar(W?W.s:1);
   /* the room stays until your head is out in the bubble */
   if(W&&W.seat&&RI.low)try{mountCabin(rm);mountScreen(rm);renderCock();X.room=true;}catch(e){console.warn(e);}}
 function domeRoomOff(X){if(!X.room)return;X.room=false;unmountScreen();unmountCabin();}
-function domeEnd(F){const X=F.dome;$('flyV').classList.remove('dome');if(!X||X.end)return;X.end=1;domeRoomOff(X);camera.near=.1;camera.fov=50;camera.updateProjectionMatrix();}
+function domeEnd(F){flyEnd();const X=F.dome;$('flyV').classList.remove('dome');if(!X||X.end)return;X.end=1;domeRoomOff(X);camera.near=.1;camera.fov=50;camera.updateProjectionMatrix();}
 function domeLook(dx,dy){const X=flight&&flight.dome;if(!X||X.end)return;X.man=1;const s=.0028*(SET.sens||100)/100;X.yaw-=dx*s;X.pit=Math.max(-1.25,Math.min(1.5,X.pit-dy*s));}
 const _dmA=new THREE.Quaternion(),_dmB=new THREE.Quaternion(),_dmM=new THREE.Matrix4(),
   /* camera frames in the rocket's own: facing the window (up = the nose), and facing the way you fly (up = out of the window) */
@@ -7084,7 +7108,7 @@ function domeCam(F,dt,p,k){const X=F.dome,rk=F.rk,NT=new V3(),NF=new V3(),k2=Mat
   {const s=X.rm.getObjectByName('SeatG');if(s)s.visible=!tp;}
   if(X.room&&(tp||T>1.0))domeRoomOff(X);
   const fov=tp?50:64+6*ea((T-.8)/1.2),near=tp?.1:.02;if(Math.abs(camera.fov-fov)>.01||camera.near!==near){camera.fov=fov;camera.near=near;camera.updateProjectionMatrix();}
-  if(tp){const cp=p.clone().addScaledVector(T1,-2.7).addScaledVector(X.fw,2.7).addScaledVector(side,2.6);camera.position.copy(F.plan?camOutside(cp,F.plan):cp);camera.up.copy(X.fw.clone().lerp(T1,.35).normalize());camera.lookAt(p.clone().addScaledVector(T1,1.2));return;}
+  if(tp){const cp=p.clone().addScaledVector(T1,-2.7).addScaledVector(X.fw,2.7).addScaledVector(side,2.6);camera.position.copy(flightOver(F,F.plan?camOutside(cp,F.plan):cp));camera.up.copy(X.fw.clone().lerp(T1,.35).normalize());camera.lookAt(p.clone().addScaledVector(T1,1.2));return;}
   if(X.room){cabinUpdate(X.rm);}
   /* lean in: from the chair up to the ring, then on into the bubble */
   const ring=new V3(0,GLASS_C.y,GLASS_C.z-.02),a=ea((T-.2)/.75),b=ea((T-.75)/.8),E=E0.clone().lerp(ring,a);E.y=E0.y+(ring.y+.03-E0.y)*ea(T/.5)-.03*ea((T-.6)/.4);E.lerp(DOME_EYE,b);
@@ -7278,7 +7302,8 @@ const DRAWN_F=`#define STICK_END 6.7
 uniform vec3 uCol,uInk,uHaft;uniform float uEdge;varying vec3 vN,vV,vP;${STICK_GLSL}
 void main(){if(uR>0.&&stickR(vP)<uR*1.12&&dot(vP-uP0,uD)>uR*STICK_END)discard;vec3 n=normalize(vN);float f=dot(n,normalize(vV));
   float e=uEdge>0.?1.-smoothstep(uEdge-.06,uEdge+.02,abs(f)):0.;vec3 c=mix(uCol,uInk,e);
-  if(uR>0.){float r=stickR(vP),k=uR*1.12,w=fwidth(r);c=r<k?uHaft:mix(uInk,c,smoothstep(k+uR*.06,k+uR*.06+w,r));}
+  if(uR>0.){float r=stickR(vP),k=uR*1.12,w=fwidth(r);/* the handle: lit from the same side as the tool, with a little bark */vec3 q=(vP-uP0)/uR;float a=dot(q,uD);q-=uD*a;float g=.5+.5*sin(q.x*4.3+q.z*3.7+1.6*sin(a*.9)+.7*sin(a*2.3));
+    vec3 h=uHaft*(.62+.62*max(0.,dot(n,vec3(.424,.707,.566))))*(.80+.30*g);c=r<k?h:mix(uInk,c,smoothstep(k+uR*.06,k+uR*.06+w,r));}
   gl_FragColor=vec4(c,1.);}`;
 function drawnMat(col,edge,stick,haft){return new THREE.ShaderMaterial({uniforms:{uCol:{value:new THREE.Color(col)},uInk:{value:new THREE.Color('#15100d')},uEdge:{value:edge||0},
   uHaft:{value:new THREE.Color(haft||'#1d1612')},uP0:{value:stick?stick.p0:new V3()},uD:{value:stick?stick.d:new V3(0,1,0)},uR:{value:stick?stick.R:0}},
@@ -7315,7 +7340,7 @@ function fpHand(local,haft){const g=new THREE.Group();
   g.traverse(o=>{o.frustumCulled=false;if(o.material===glove)o.userData.maskH=mk;});return g;}
 function fpHandsAttach(){if(!FPH.tpl)return;
   const I=uhToolIdle();
-  for(const[vm,K,haft]of[[typeof AXE!=='undefined'&&AXE.vm,typeof AXE_VM!=='undefined'&&AXE_VM,'#4f321e'],[typeof PICK!=='undefined'&&PICK.vm,typeof PICK_VM!=='undefined'&&PICK_VM,'#1d1612']]){
+  for(const[vm,K,haft]of[[typeof AXE!=='undefined'&&AXE.vm,typeof AXE_VM!=='undefined'&&AXE_VM,'#4f321e'],[typeof PICK!=='undefined'&&PICK.vm,typeof PICK_VM!=='undefined'&&PICK_VM,'#4a3628']]){
     if(!vm||!K||FPH.done.has(vm))continue;const tool=vm.children[0];if(!tool)continue;
     K.idle.p.copy(I.p);K.idle.q.copy(I.q);if(K.off)K.idle.p.add(K.off);
     /* hands in the tool's own frame: undo the tool's resting pose (and its .6 scale), then apply the camera placement */
@@ -7346,7 +7371,9 @@ function fpArmsTick(held){
    gloves always close round the handle. `mask` (optional): [tool material, glove material] for the outline's mask */
 function vmParts(){const tool=[],hand=[];for(const g of vmCam.children){if(!g.visible)continue;if(typeof FPA!=='undefined'&&FPA.arms.includes(g)){g.traverse(o=>{if(o.isMesh)hand.push(o);});continue;}
     g.traverse(o=>{if(!o.isMesh||!o.visible)return;let h=false;for(let a=o;a;a=a.parent)if(a.userData.fpHand){h=true;break;}(h?hand:tool).push(o);});}return{tool,hand};}
-function vmRenderPass(mask){const{tool,hand}=vmParts(),swap=[],hid=[];
+/* under water they get a little of the sea's light (SEA, 00): as if a few metres down, however deep you are, so that you always see what you hold */
+function vmRenderPass(mask){const w=!mask&&typeof ATL!=='undefined'&&ATL.on&&ATL.under&&fp&&fp.y<0;SEA.l[0]=w?.8+Math.min(4,-fp.y*.3):0;try{vmDraw(mask);}finally{SEA.l[0]=0;}}
+function vmDraw(mask){const{tool,hand}=vmParts(),swap=[],hid=[];
   if(mask){for(const o of tool){if(o.userData.ink){hid.push(o);continue;}swap.push([o,o.material]);o.material=o.userData.maskM||(o.parent&&o.parent.userData.smear?TO.mS:mask[0]);}
     for(const o of hand){if(o.material&&o.material.side===THREE.BackSide){hid.push(o);continue;}swap.push([o,o.material]);o.material=o.userData.maskH||mask[1];}hid.forEach(o=>o.visible=false);}
   hand.forEach(o=>{if(o.visible){o.userData._v=1;o.visible=false;}});renderer.render(vmScene,vmCam);
@@ -8673,7 +8700,8 @@ var CSR={q:'',can:false};
    GR_Q: how far and how thick for each graphics quality */
 var GR_C=8,GR_Q={low:{r:11,s:.42,b:4},medium:{r:16,s:.34,b:5},high:{r:21,s:.30,b:6},ultra:{r:27,s:.27,b:7}};
 var GRS={m:null,q:'',R:0,st:null,slots:new Map(),cache:new Map(),t:0,ver:0,sig:'',want:[],feet:new THREE.Vector3(),n:0};
-function grOn(){return!!state&&!state.mine&&!state.atlV&&!state.bolV&&!state.magV&&!state.sparta&&!state.maze&&!state.sky&&theme==='earth'&&!flight&&!(fp&&fp.inRocket&&rkInside&&!rkInside.out)&&$('title').hidden!==false;}
+const grHas=()=>!!state&&!state.mine&&!state.atlV&&!state.bolV&&!state.magV&&!state.sparta&&!state.maze&&!state.sky&&theme==='earth';
+function grOn(){return grHas()&&!flight&&!(fp&&fp.inRocket&&rkInside&&!rkInside.out)&&$('title').hidden!==false;}
 const GR_F=[(u,v)=>[1,v,-u],(u,v)=>[-1,v,u],(u,v)=>[u,1,-v],(u,v)=>[u,-1,v],(u,v)=>[u,v,1],(u,v)=>[-u,v,-1]];
 function grHash(a,b,c){let h=Math.imul(a,374761393)^Math.imul(b,668265263)^Math.imul(c,2147483647);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296;}
 /* a tuft: a few curved, tapering blades leaning out, and (for one in thirty) a flower, folded away in the others */
@@ -8724,14 +8752,15 @@ function grPack(ce){const Q=GRS.mat.uniforms.uFar.value,n=[0,0,0],cs=GR_C*2*R/GR
 /* something on the ground was built, moved or taken away: look again at every chunk near you */
 function grDirty(){GRS.cache.clear();GRS.p=null;}
 {const c0=commit;commit=function(){const r=c0.apply(this,arguments);grDirty();return r;};}
-function grassTick(dt){const on=grOn();if(!on||(!fp&&camera.position.length()>R+45)){for(const m of GRS.ms||[])m.visible=false;return;}if(!GRS.m||GRS.q!==GFX.q||GRS.R!==R||GRS.st!==state)grBuild();const Q=GR_Q[GRS.q]||GR_Q.medium;for(const m of GRS.ms)m.visible=true;
+/* ready: behind the title it's worked out for where you'll land (titleJob, 13pa), not shown */
+function grassTick(dt,ready){const on=grOn()||ready;if(!on||(!ready&&!fp&&camera.position.length()>R+45)){for(const m of GRS.ms||[])m.visible=false;return;}if(!GRS.m||GRS.q!==GFX.q||GRS.R!==R||GRS.st!==state)grBuild();const Q=GR_Q[GRS.q]||GR_Q.medium;for(const m of GRS.ms)m.visible=!ready;
   const eye=fp?camera.position.clone():camera.position.clone(),c=(fp?fp.p:cam.f).clone().normalize(),ce=c.clone().multiplyScalar(R),E=GRS.mat.uniforms;/* from high up (building) it's thinned from the spot you look at */E.uEye.value.copy(fp?eye:ce);GRS.feet.copy(fp&&(fp.y||0)<.6?c.clone().multiplyScalar(R+(fp.y||0)):new THREE.Vector3());E.uFar.value=Q.r;
   /* which chunks are in reach (looked at again after every metre) */
   if(!GRS.p||GRS.p.distanceTo(ce)>1){GRS.p=ce.clone();const N=GRS.N,nc=N/GR_C,L=[],v=new THREE.Vector3(),lim=Q.r+GR_C*2*R/N*.8,cl=Math.cos(Math.min(3.1,lim/R));for(let f=0;f<6;f++){const w=GR_F[f](0,0);if(w[0]*c.x+w[1]*c.y+w[2]*c.z<Math.cos(Math.min(3.14,lim/R+.96)))continue;for(let i=0;i<nc;i++)for(let j=0;j<nc;j++){const q=GR_F[f]((i+.5)/nc*2-1,(j+.5)/nc*2-1);v.set(q[0],q[1],q[2]).normalize();const d=v.dot(c);if(d>cl)L.push([d,f*1e6+i*1e3+j,f,i,j]);}}
     L.sort((a,b)=>b[0]-a[0]);L.length=Math.min(L.length,GRS.nSlot);const S=new Map();GRS.want=[];for(const x of L){const D=GRS.cache.get(x[1]);if(D===undefined)GRS.want.push(x);S.set(x[1],D===undefined?GRS.slots.get(x[1]):D);}GRS.slots=S;GRS.dirty=1;}
   /* fill in, nearest first, two milliseconds a frame */
   const t0=performance.now();let k=0;while(GRS.want.length&&(k++<2||performance.now()-t0<2)){const[,key,f,i,j]=GRS.want.shift(),D=grChunk(key,f,i,j,GRS.N);GRS.cache.set(key,D);if(GRS.cache.size>2500)GRS.cache.delete(GRS.cache.keys().next().value);GRS.slots.set(key,D);GRS.dirty=1;}
-  GRS.t+=dt;if(GRS.dirty&&(!GRS.want.length||GRS.t>.12)){GRS.t=0;GRS.dirty=0;grPack(ce);}}
+  GRS.t+=dt;if(GRS.dirty&&(!GRS.want.length||GRS.t>.12&&!ready)){GRS.t=0;GRS.dirty=0;grPack(ce);}}
 /* ---------- the alien helper's travelling tune: while he floats from place to place he bobs his head to the beat
    and whistles a little tune, with ♪ notes rising off him. You hear him louder the closer you are. When he stops,
    so does the music ---------- */
@@ -16494,8 +16523,8 @@ function supTip(){const rc='<kbd class="rc" aria-label="Right click"></kbd>',A=s
   if(!frFree())return'';const x=labCropAt();if(x&&x.rec.type==='fgauge')return`<b>Gauge panel</b>${gaugeLine(x.key)}`;return'';}
 {const f0=updateBpTip0;let was='';updateBpTip0=function(el){const h=supTip();if(h){if(was!==h||!el.querySelector('b')){el.innerHTML=h;was=h;}el.classList.add('on','frT');return;}if(was){was='';el.classList.remove('frT');}return f0(el);};}
 /* ---------- loop ---------- */
-/* the things standing on the planet are built at the very end (14), when every file has given them their shapes */
-applyLevel();rebuild(['lots','walls','floors']);commit();renderTray();renderLevel();setTimeout(startTitle,300);
+/* the things standing on the planet are built at the very end (14), when every file has given them their shapes. titleWalk: whole walls, as you see them walking (BLT, 04) */
+applyLevel();titleWalk();rebuild(['lots','walls','floors']);commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
 function frame(){
   if(document.body.classList.contains('quit')){clock.getDelta();requestAnimationFrame(frame);return;}   /* quit: nothing runs or draws */
@@ -17308,7 +17337,7 @@ function mshopBuy(kind,k,n){const p=(kind==='r'?mshopResPrice(k):mshopItemPrice(
 /* street things (signs, billboards, shops, your lot's walls and floors) below your horizon aren't drawn either; sticks, pebbles
    and plants only within 60 m. Only on planets big enough for it to matter. Whatever this hides it shows again itself */
 var HZ_FAR={stick:60,pebble:60,wplant:60,flowers:60,csale:160,cshop:140,pine:260,boulder:260};/* how far each kind of thing is drawn at all (metres) */
-function hzItems(){if(R<60){if(HZ_ITEMS_ON){HZ_ITEMS_ON=false;for(const m of[objs.items,objs.walls,objs.floors,objs.lots])for(const o of m.values())if(o.userData.hzOff){o.userData.hzOff=0;o.visible=true;}}return;}
+function hzItems(){if(FLY.on)return;/* in flight: flyHere (13pa) */if(R<60){if(HZ_ITEMS_ON){HZ_ITEMS_ON=false;for(const m of[objs.items,objs.walls,objs.floors,objs.lots])for(const o of m.values())if(o.userData.hzOff){o.userData.hzOff=0;o.visible=true;}}return;}
   HZ_ITEMS_ON=true;const cp=camera.position,rc=cp.length(),cu=cp.clone().divideScalar(rc||1),hc=hzAngle(rc),tmp=new V3(),ug=MW.on&&(MW.inT||rc<R-1.5);/* down in the mine there's no horizon: by distance */
   for(const m of[objs.items,objs.walls,objs.floors,objs.lots]){if(!showAll&&m!==objs.items)continue;/* storeys are being shown/hidden by the lot view: leave those alone */
    for(const[k,o]of m){let U=o.userData;if(m===objs.items&&!showAll&&state.items[k]&&state.items[k].lot)continue;
@@ -17748,9 +17777,9 @@ function impPose(m){const g=m.g,c=g.position,dir=c.clone().negate().normalize();
 function orbTick(){if(ORB.rb){const B=ORB.rb;if(!minis.get(B.m.id)||B.m.g!==B.g){ORB.rb=null;return;}const t0=performance.now();
     while(performance.now()-t0<3){const r=miniCtx(B.m.st,B.g.userData.lf||[],()=>B.it.next());if(r.done){const g=B.g,old=g.userData.cont;
       if(old){g.remove(old);old.traverse(o=>{if(o.isMesh&&o.geometry)try{o.geometry.dispose();}catch(e){}});}g.add(B.out.g);g.userData.cont=B.out.g;g.userData.anims=B.out.anims;g.userData.face=B.face;
-      if(B.m.layered)B.out.g.traverse(x=>x.layers.enable(SCOPE_L));if(g.userData.lazy){g.userData.lazy=0;B.m.snapT=1e9;}ORB.rb=null;break;}}return;}
+      B.m.ok=B.m.ask=0;if(B.m.layered)B.out.g.traverse(x=>x.layers.enable(SCOPE_L));if(g.userData.lazy){g.userData.lazy=0;B.m.snapT=1e9;}ORB.rb=null;break;}}return;}
   for(const m of minis.values()){const g=m.g;if(!g.userData.culled||!g.userData.face)continue;const f=orbFace(g);
-    if(g.userData.lazy||f.angleTo(g.userData.face)>ORB_REB){const out={g:new THREE.Group(),anims:[]};ORB.rb={m,g,face:f,out,it:miniContent(m.st,f,true,out)};return;}}}
+    if(g.userData.lazy||!PREP.it&&f.angleTo(g.userData.face)>ORB_REB){const out={g:new THREE.Group(),anims:[]};ORB.rb={m,g,face:f,out,it:miniContent(m.st,f,true,out)};return;}}}
 /* ---------- lighting (13e): sun shadows, sky and bounce light, reflections, lamps, exposure, graphics quality ----------
    What the pipeline does each frame (lightTick, called from the loop just before the composer renders):
    - the sun: a DirectionalLight whose shadow map covers a box round where you are (sized from the camera distance), snapped
@@ -17886,7 +17915,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   LIT.hemi.color.copy(scene.background).lerp(new THREE.Color(1,1,1),.35);LIT.hemi.groundColor.set(litGround());
   const cv=1-.86*(MW.deep||0);/* deep in the mine no daylight reaches you */LIT.hemi.intensity=H[0]*(.3+.7*dayK)*cv;amb.color.copy(B.ambC);amb.intensity=B.amb*H[1]*(.75+.25*dayK)*cv;
   /* shadows: the sun's box round the focus, sized to what you can see, snapped to whole texels */
-  if(P.sh&&dayK>0){const cd=camera.position.distanceTo(focus);let S=Math.max(14,Math.min(theme==='desert'?60:90,cd*1.15+8));
+  LIT.sh=!!P.sh&&dayK>0;if(LIT.sh){const cd=camera.position.distanceTo(focus);let S=Math.max(14,Math.min(theme==='desert'?60:90,cd*1.15+8));
     /* standing on a lot, the box takes in the whole lot: in a big house the far end of the room was outside it, unshadowed, so the
        sun seemed to shine in through the roof there */
     if(typeof fp!=='undefined'&&fp&&fp.onLot&&!fp.inRocket){const F=fpLotUp();if(F&&F.c)S=Math.max(S,Math.min(130,focus.distanceTo(F.c.clone().normalize().multiplyScalar(R))+Math.hypot(F.w,F.h)*T/2+3));}
@@ -17894,14 +17923,16 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
     if(c.right!==S){c.left=-S;c.right=S;c.top=S;c.bottom=-S;c.far=D*2+S;c.updateProjectionMatrix();}
     const fwd=sunDir.clone().negate(),rt=new THREE.Vector3().crossVectors(c.up,fwd).normalize(),u2=new THREE.Vector3().crossVectors(fwd,rt),tx=2*S/P.sh;
     const a=focus.dot(rt),b=focus.dot(u2),sf=focus.clone().addScaledVector(rt,Math.round(a/tx)*tx-a).addScaledVector(u2,Math.round(b/tx)*tx-b);
-    sun.target.position.copy(sf);sun.position.copy(sf).addScaledVector(sunDir,D);sun.castShadow=true;}
-  else sun.castShadow=false;
-  sun.target.updateMatrixWorld();sun.updateMatrixWorld();planetMat.uniforms.uLight.value.copy(sunDir);renderer.shadowMap.needsUpdate=true;
+    sun.target.position.copy(sf);sun.position.copy(sf).addScaledVector(sunDir,D);}
+  /* at night the shadow map just isn't drawn. The sun stays a light that casts shadows: turning castShadow off and on (every dusk, and on every flight) made every lit
+     shader compile again */
+  sun.castShadow=P.sh>0;
+  sun.target.updateMatrixWorld();sun.updateMatrixWorld();planetMat.uniforms.uLight.value.copy(sunDir);renderer.shadowMap.needsUpdate=LIT.sh&&!(FLY.on&&camera.position.length()>R+45);/* up there the last one will do: nothing on the ground moves */try{alienGlow();}catch(e){}
   /* the planet ground's own copy of the shadow map (filled after this frame's shadow pass: one frame behind, unnoticeable) */
-  const WUu=planetMat.uniforms;WUu.uHzC.value.copy(scene.background).lerp(new THREE.Color(1,1,1),.2);WUu.uSunDir.value.copy(sunDir);WUu.uCamP.value.copy(camera.position);if(WUu.uShOn){const m=sun.shadow.map;WUu.uShOn.value=sun.castShadow&&m?1:0;if(m){WUu.uShMap.value=m.texture;WUu.uShM.value.copy(sun.shadow.matrix);WUu.uShTx.value=1/P.sh;}}
+  const WUu=planetMat.uniforms;WUu.uHzC.value.copy(scene.background).lerp(new THREE.Color(1,1,1),.2);WUu.uSunDir.value.copy(sunDir);WUu.uCamP.value.copy(camera.position);if(WUu.uShOn){const m=sun.shadow.map;WUu.uShOn.value=LIT.sh&&m?1:0;if(m){WUu.uShMap.value=m.texture;WUu.uShM.value.copy(sun.shadow.matrix);WUu.uShTx.value=1/P.sh;}}
   /* reflections */
-  const now=performance.now()/1000;/* rebuilding the environment map is a GPU hitch: only now and then (it changes slowly), not every few metres you walk */if(now-LIT.envT>30||(Math.abs((MW.deep||0)-(LIT.envDeep||0))>.3&&now-LIT.envT>.8)||(up.angleTo(LIT.envUp)>.7&&now-LIT.envT>4)||(Math.abs(dayK-LIT.envDay)>.12&&now-LIT.envT>4))litEnvBuild(up);
-  if(now-LIT.sweepT>.5||LIT.sweepT===0){LIT.sweepT=now;litSweep();}
+  const now=performance.now()/1000;/* rebuilding the environment map is a GPU hitch: only now and then (it changes slowly), not every few metres you walk, and not in flight */if(FLY.on);else if(now-LIT.envT>30||(Math.abs((MW.deep||0)-(LIT.envDeep||0))>.3&&now-LIT.envT>.8)||(up.angleTo(LIT.envUp)>.7&&now-LIT.envT>4)||(Math.abs(dayK-LIT.envDay)>.12&&now-LIT.envT>4))litEnvBuild(up);
+  if((now-LIT.sweepT>.5&&!FLY.on)||LIT.sweepT===0){LIT.sweepT=now;litSweep();}
   try{roomTick(dt);}catch(e){if(!window._rmErr){window._rmErr=1;console.error(e);}}litLamps(dt);try{litTowerShadows(focus);}catch(e){}try{lotNearTick();}catch(e){}
   /* post: haze in the sky's colour, the sun on screen for shafts */
   const F=farBlur.uniforms;F.uHazeC.value.copy(scene.background).lerp(new THREE.Color(1,1,1),.15);F.uHazeK.value=theme==='noir'?0:inSpace?0:(theme==='earth'?.004:theme==='desert'?.006:.004)*Math.min(1,40/Math.max(R,10));F.uHazeMax.value=theme==='earth'?.35:.45;F.uHazeZ.value=R*3.2;
@@ -17991,8 +18022,8 @@ var _rmA=new V3();
 /* daylight where you stand (0..1), for things drawn apart from the world (your own hands) */
 function roomHere(){if(!fp||fp.y==null||!RM.b[0])return 1;const c=roomAt(_rmB.copy(fp.p).multiplyScalar(R+fp.y+1.2));return c&&c.id?RM.b[2]+(1-RM.b[2])*roomDay(c.v):1;}
 var _rmB=new V3();
-/* what you hold in first person has lights of its own: they go down with the room's */
-let handK=1;function roomHands(dt){let k=1;if(fp&&!fp.inRocket&&RM.b[0]){const c=roomAt(_rmB.copy(fp.p).multiplyScalar(R+(fp.y||0)+1.2));if(c&&c.id)k=Math.max(.14,Math.min(1,RM.b[2]+(1-RM.b[2])*roomDay(c.v)+.75*(1-Math.exp(-c.G.b[c.n]*1.3))));}if(Math.abs(k-handK)<.004)return;handK+=(k-handK)*Math.min(1,dt*3);for(const l of vmScene.children)if(l.isLight){l.userData.i0??=l.intensity;l.intensity=l.userData.i0*handK;}}
+/* what you hold in first person has lights of its own: they go down with the room's, but never far (nothing of his is ever too dark, the user's rule) */
+let handK=1;function roomHands(dt){let k=1;if(fp&&!fp.inRocket&&RM.b[0]){const c=roomAt(_rmB.copy(fp.p).multiplyScalar(R+(fp.y||0)+1.2));if(c&&c.id)k=Math.max(.55,Math.min(1,RM.b[2]+(1-RM.b[2])*roomDay(c.v)+.75*(1-Math.exp(-c.G.b[c.n]*1.3))));}if(Math.abs(k-handK)<.004)return;handK+=(k-handK)*Math.min(1,dt*3);for(const l of vmScene.children)if(l.isLight){l.userData.i0??=l.intensity;l.intensity=l.userData.i0*handK;}}
 /* ---- the lots near you, worked out one at a time and laid into the picture ---- */
 function roomTick(dt){if(!renderer.capabilities.isWebGL2)return;roomHands(dt);const now=performance.now()/1000,off=!state||!!flight||!!scope||!!(intro&&!fp)||!LF.size||camera.position.length()>R*3+40;if(off){if(RM.b[0]){RM.b[0]=0;ROOM.sig='';ROOM.dirty=1;}lampTick(now);return;}
   RM.b[2]=fp?(.11+.12*(1-LIT.dayK)):.6;RM.b[1]=fp&&(LOTCAM.on||!renderer.shadowMap.enabled)?1:0;RM.b[3]=1.15;
@@ -18330,45 +18361,47 @@ function minePen(d,y){if(!MW.on||y<-1e8)return 0;const M=state.mine;let pen=0;fo
   for(const q of MW.spike){if(Math.abs(q.y-y)>2||y>q.y+q.h)continue;pen=Math.max(pen,q.r+.28-Math.acos(Math.min(1,q.d.dot(d)))*R);}return pen>.02?pen:0;}
 {const fb0=fpBlocked;fpBlocked=function(d,y){const p=minePen(d,y);if(p>0)return p;return fb0(d,y);};}
 function mineTick(dt){const on=!!(state&&state.mine);try{planetMat.uniforms.uMine.value=on?1:0;}catch(e){}
-  if(on!==MW.on||MW.st!==state){MW.on=on;MW.st=state;if(on)Object.defineProperty(state.mine,'st',{value:state,enumerable:false,configurable:true});mineBuild();}
+  if(on!==MW.on||MW.st!==state){MW.on=on;MW.st=state;if(on)Object.defineProperty(state.mine,'st',{value:state,enumerable:false,configurable:true});if(on&&LND.on){MW.it=mineBuildJ();MW.glow=[];MW.spike=[];}else mineBuild();}
   if(!on){MW.inT=false;MW.deep=0;if(typeof flight!=='undefined'&&flight&&flight.dest==='mining'&&flight.dst&&flight.dst.mine){const M=flight.dst.mine;if(!M.st)Object.defineProperty(M,'st',{value:flight.dst,enumerable:false,configurable:true});mineWork(flight.dst,5);}return;}
   let dp=0;if(fp&&fp.y!=null){const H=mineH(fp.p,state.mine),was=MW.inT;MW.inT=fp.y+1<H-.6&&(waterDist(fp.p)>.8||mineUnder(state.mine,fp.p,H));dp=MW.inT?mSS(.6,5,H-fp.y-1):0;if(MW.inT&&!was&&!MW.said){MW.said=1;toast('⛏️ The old mine · it goes a long way down');}
     /* no jumping through the roof */if(fp.vy>0){const r=R+fp.y+1.72+fp.vy*dt;if(mineFree(state.mine,fp.p.x*r,fp.p.y*r,fp.p.z*r)<.05)fp.vy=0;}}
   MW.deep+=(dp-MW.deep)*Math.min(1,dt*3);}
 /* the caves' mesh, and the heights and patches into the planet's shader */
-function mineBuild(){for(const c of MW.g.children.slice()){c.traverse(o=>{if(o.geometry&&!o.userData.shared)o.geometry.dispose();});}MW.g.clear();const U=planetMat.uniforms;if(!MW.on){U.uHN.value=0;U.uTN.value=0;MW.glow=[];MW.spike=[];return;}
-  mineUpload(state,U,R);const m=mineCaveMat(),geos=mineWork(state);for(const g0 of geos){const g=g0.clone();const o=new THREE.Mesh(g,m);o.castShadow=true;o.receiveShadow=false;MW.g.add(o);}mineShade(state);mineDecor(state);MW.g.updateMatrixWorld(true);}
+/* all at once, or (a landing, 13p) a piece at a time */
+function mineBuild(){MW.it=null;for(const _ of mineBuildJ());}
+function*mineBuildJ(){for(const c of MW.g.children.slice()){c.traverse(o=>{if(o.geometry&&!o.userData.shared)o.geometry.dispose();});}MW.g.clear();const U=planetMat.uniforms;if(!MW.on){U.uHN.value=0;U.uTN.value=0;MW.glow=[];MW.spike=[];return;}
+  mineUpload(state,U,R);yield;const m=mineCaveMat(),geos=mineWork(state);for(const g0 of geos){const g=g0.clone();const o=new THREE.Mesh(g,m);o.castShadow=true;o.receiveShadow=false;MW.g.add(o);yield;}yield*mineShade(state);yield*mineDecor(state);MW.g.updateMatrixWorld(true);}
 function mineUpload(st,U,Rr){const M=st&&st.mine;if(!M){U.uHN.value=0;U.uTN.value=0;return;}const main=U===planetMat.uniforms;if(!M.st)Object.defineProperty(M,'st',{value:st,enumerable:false,configurable:true});
   U.uN3.value=mineN3();U.uHt.value=mineTex(mineField(st,main?MINE_N:80));U.uRh.value=Rr;U.uHN.value=1;let n=0;if(main)for(const q of M.mouths.slice(0,4))U.uMo.value[n++].set(q.c[0],q.c[1],q.c[2],Math.cos(q.r/MINE_R));U.uTN.value=n;}
 /* the land's shadow: a coarse copy of it that only the sun's camera sees (mountains and the pit's walls throw shadows on the ground and on
    everything standing on it, and no sun gets into the caves). Its back faces are drawn, so lit slopes never shade themselves */
-function mineShade(st){const M=st.mine,N=72,Pn=4,q=N/Pn,m=new THREE.MeshBasicMaterial(),v=new THREE.Vector3();for(const f of MCF)for(let a=0;a<Pn;a++)for(let b=0;b<Pn;b++){const P=[],I=[];
+function*mineShade(st){const M=st.mine,N=72,Pn=4,q=N/Pn,m=new THREE.MeshBasicMaterial(),v=new THREE.Vector3();for(const f of MCF)for(let a=0;a<Pn;a++)for(let b=0;b<Pn;b++){const P=[],I=[];
     for(let j=0;j<=q;j++)for(let i=0;i<=q;i++){v.set(...f((a*q+i)/N*2-1,(b*q+j)/N*2-1)).normalize();const h=mineH(v,M);P.push(...v.clone().multiplyScalar(MINE_R+h-.25).toArray());}
     for(let j=0;j<q;j++)for(let i=0;i<q;i++){const o=j*(q+1)+i;I.push(o,o+1,o+q+1,o+1,o+q+2,o+q+1);}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));/* facing out */const A=new THREE.Vector3(...P.slice(0,3)),B=new THREE.Vector3(...P.slice(3,6)).sub(A),C=new THREE.Vector3(...P.slice((q+1)*3,(q+1)*3+3)).sub(A);if(B.cross(C).dot(A)<0)for(let k=0;k<I.length;k+=3){const t=I[k];I[k]=I[k+1];I[k+1]=t;}
-    g.setIndex(I);g.computeBoundingSphere();const o=new THREE.Mesh(g,m);o.layers.set(2);o.castShadow=true;o.userData.lsw=-1;o.raycast=()=>{};MW.g.add(o);}
+    g.setIndex(I);g.computeBoundingSphere();const o=new THREE.Mesh(g,m);o.layers.set(2);o.castShadow=true;o.userData.lsw=-1;o.raycast=()=>{};MW.g.add(o);yield;}
   sun.shadow.camera.layers.enable(2);}
 /* one stalactite: a bent, lumpy cone with a rounded tip, grown out of the rock at p along d */
 function mineSpike(out,p,d,r,h,rnd,rock){const[a,b]=basisAt(d),W=10,H=13,base=out.P.length/3,bx=(rnd()-.5)*.35*h,by=(rnd()-.5)*.35*h,ph=rnd()*6.28,lob=2+Math.floor(rnd()*3);
   for(let j=0;j<=H;j++){const t=j/H,rr=r*(.10+.90*Math.pow(1-t,1.25))*(1+.13*Math.sin(t*h*6+ph))+r*.75*Math.exp(-t*9)-(j===H?r*.10:0),y=t*h-.18*r;for(let i=0;i<W;i++){const an=i/W*6.2832,k=rr*(1+.14*Math.sin(an*lob+ph+t*2)+(i&1?.05:-.05)*(1-t)+.10*(j&1?1:-1)*(j>1&&j<H?1:0));/* flutes down it, a ring for every few hundred years */const v=p.clone().addScaledVector(d,y).addScaledVector(a,Math.cos(an)*k+bx*t*t).addScaledVector(b,Math.sin(an)*k+by*t*t);out.P.push(v.x,v.y,v.z);out.D.push(rock);}}
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const o=base+j*W+i,o2=base+j*W+(i+1)%W;out.I.push(o,o2,o+W,o2,o2+W,o+W);}}
 /* stalactites and stalagmites (the same rock as the walls), glowing mushrooms in clumps, timber frames */
-function mineDecor(st){const M=st.mine,rnd=mineNoise(M.seed+7).rnd,V=(...a)=>new THREE.Vector3(...a),up=V(),R0=MINE_R;MW.glow=[];MW.spike=[];const mu=[],fr=[],mat=mineCaveMat();
+function*mineDecor(st){const M=st.mine,rnd=mineNoise(M.seed+7).rnd,V=(...a)=>new THREE.Vector3(...a),up=V(),R0=MINE_R;MW.glow=[];MW.spike=[];const mu=[],fr=[],mat=mineCaveMat();
   const ceil=(d,y0)=>{const H=mineH(d,M);let y=y0;for(let k=0;k<300;k++){const rr=R0+y,f=mineFree(M,d.x*rr,d.y*rr,d.z*rr);if(f<.03)return y;y+=Math.max(.04,f*.6);if(y>H-.4)break;}return null;/* open sky */},depth=(d,y)=>mSS(.3,5.5,mineH(d,M)-y);
   const onWay=(d,y,m)=>mineOnWay(M,d,y,m);
   for(const S of M.segs){const a=V(...S.a),b=V(...S.b),len=a.distanceTo(b),hall=len<1,out={P:[],D:[],I:[]},cl=Math.round(hall?S.ra*2.1:len*.45),sp=(d,s,q,e1,e2)=>d.clone().addScaledVector(e1,Math.cos(s)*q/R0).addScaledVector(e2,Math.sin(s)*q/R0).normalize();
-    for(let i=0;i<cl;i++){const p=a.clone().lerp(b,rnd()),r=S.ra+(S.rb-S.ra)*(hall?0:.5);up.copy(p).normalize();const[e1,e2]=basisAt(up),c=sp(up,rnd()*6.28,r*(hall?.15+.75*rnd():.45+.4*rnd()),e1,e2),y0=p.length()-R0,fl=mineFloorAt(M,c,y0);if(fl==null||fl>mineH(c,M)-3)continue;
+    for(let i=0;i<cl;i++){yield;const p=a.clone().lerp(b,rnd()),r=S.ra+(S.rb-S.ra)*(hall?0:.5);up.copy(p).normalize();const[e1,e2]=basisAt(up),c=sp(up,rnd()*6.28,r*(hall?.15+.75*rnd():.45+.4*rnd()),e1,e2),y0=p.length()-R0,fl=mineFloorAt(M,c,y0);if(fl==null||fl>mineH(c,M)-3)continue;
       const top=ceil(c,y0);if(top==null)continue;const room=top-fl,big=Math.min(1,room/7),m=1+Math.floor(rnd()*(hall?5:3));
       for(let k=0;k<m;k++){const d=k?sp(c,rnd()*6.28,.35+rnd()*1.1*big,e1,e2):c,y=k?ceil(d,fl+room*.5):top;if(y==null)continue;const h=(k?.35+.55*rnd():1)*(.7+rnd()*1.1)*(hall?2.1:.75)*big;if(y-fl<h+2.1&&onWay(d,fl,1.6))continue;mineSpike(out,d.clone().multiplyScalar(R0+y),d.clone().negate(),h*(.13+.07*rnd()),h,rnd,depth(d,y));
         /* what drips from it has grown a stump below */if(hall&&rnd()<.42){const f2=mineFloorAt(M,d,fl+room*.5);if(f2!=null&&!onWay(d,f2,2.1)){const hh=h*(.35+.4*rnd()),rr=hh*(.20+.10*rnd());mineSpike(out,d.clone().multiplyScalar(R0+f2),d,rr,hh,rnd,depth(d,f2));if(hh>.55)MW.spike.push({d,y:f2,h:hh,r:rr*1.2});}}}}
     if(out.P.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(out.P,3));g.setAttribute('aDk',new THREE.Float32BufferAttribute(out.D,1));g.setIndex(out.I);g.computeVertexNormals();g.computeBoundingSphere();const o=new THREE.Mesh(g,mat);o.raycast=()=>{};MW.g.add(o);}
     /* mushrooms: clumps by the walls; each clump lights the rock round it */
-    for(let i=0,m=Math.round(hall?S.ra*.75:len*.16+.35);i<m;i++){const p=a.clone().lerp(b,rnd()),r=S.ra+(S.rb-S.ra)*(hall?0:.5);up.copy(p).normalize();const[e1,e2]=basisAt(up),c=sp(up,rnd()*6.28,r*(hall?.55+.35*rnd():.62+.2*rnd()),e1,e2),fl=mineFloorAt(M,c,p.length()-R0);if(fl==null||fl>mineH(c,M)-3)continue;const kind=rnd()<.5?0:1,k=3+Math.floor(rnd()*5);
+    for(let i=0,m=Math.round(hall?S.ra*.75:len*.16+.35);i<m;i++){yield;const p=a.clone().lerp(b,rnd()),r=S.ra+(S.rb-S.ra)*(hall?0:.5);up.copy(p).normalize();const[e1,e2]=basisAt(up),c=sp(up,rnd()*6.28,r*(hall?.55+.35*rnd():.62+.2*rnd()),e1,e2),fl=mineFloorAt(M,c,p.length()-R0);if(fl==null||fl>mineH(c,M)-3)continue;const kind=rnd()<.5?0:1,k=3+Math.floor(rnd()*5);
       for(let w=0;w<k;w++){const d=sp(c,rnd()*6.28,w?.18+rnd()*.75:0,e1,e2),f2=mineFloorAt(M,d,fl+.6);if(f2==null)continue;const s=w?.35+rnd()*.75:1.25+rnd()*.5,ax=basisAt(d)[0].clone().applyAxisAngle(d,rnd()*6.28),bz=V().crossVectors(ax,d),lean=d.clone().addScaledVector(ax,(rnd()-.5)*.35).normalize();mu.push({k:kind,m:new THREE.Matrix4().makeBasis(ax.multiplyScalar(s),lean.multiplyScalar(s*(.85+.4*rnd())),bz.multiplyScalar(s)).setPosition(d.clone().multiplyScalar(R0+f2-.02))});}
       MW.glow.push({w:c.clone().multiplyScalar(R0+fl+.55),k:'mu'+MW.glow.length,L:[kind?0xb060ff:0x30e8c8,2.6,5.5,.5]});}
     /* timber frames holding the roof up along the passages near the ways in */
     if(!hall&&len>4&&Math.min(S.ra,S.rb)>2.3)for(const t of[.25,.75]){const p=a.clone().lerp(b,t),u=p.clone().normalize(),y0=p.length()-R0,H=mineH(u,M);if(y0>H-3.4||y0<-14)continue;const fl=mineFloorAt(M,u,y0);if(fl==null)continue;const tg=b.clone().sub(a);tg.addScaledVector(u,-tg.dot(u)).normalize();const sd=V().crossVectors(u,tg).normalize(),r=S.ra+(S.rb-S.ra)*t;fr.push({p:u.clone().multiplyScalar(R0+fl),u,sd,tg,w:r*.80,h:r*1.24});}}
-  const inst=(g,m,L)=>{if(!L.length)return null;const o=new THREE.InstancedMesh(g,m,L.length);L.forEach((x,i)=>o.setMatrixAt(i,x));o.frustumCulled=false;MW.g.add(o);o.raycast=()=>{};return o;},ink=new THREE.MeshBasicMaterial({color:0x1b1420,side:THREE.BackSide});
+  yield;const inst=(g,m,L)=>{if(!L.length)return null;const o=new THREE.InstancedMesh(g,m,L.length);L.forEach((x,i)=>o.setMatrixAt(i,x));o.frustumCulled=false;MW.g.add(o);o.raycast=()=>{};return o;},ink=new THREE.MeshBasicMaterial({color:0x1b1420,side:THREE.BackSide});
   /* a mushroom: a bell cap, pale at its rim and in its spots, gills under it, a waisted stem */
   const lathe=(pts,col)=>{const g=new THREE.LatheGeometry(pts.map(q=>new THREE.Vector2(q[0],q[1])),14),c=[],n=pts.length;for(let i=0;i<g.attributes.position.count;i++){const k=col[Math.min(n-1,i%n)];c.push(k,k,k);}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));return g;};
   const cap=lathe([[.001,.235],[.05,.225],[.10,.205],[.150,.185],[.168,.175],[.165,.20],[.15,.255],[.115,.305],[.06,.335],[.001,.345]],[.35,.45,.6,.8,1.25,1.1,.82,.68,.60,.58]),stem=lathe([[.055,0],[.036,.06],[.030,.14],[.036,.24]],[.5,.7,.85,1]),capI=lathe([[.001,.215],[.10,.185],[.182,.158],[.182,.20],[.165,.262],[.125,.318],[.065,.350],[.001,.360]],Array(8).fill(1));
@@ -19696,7 +19729,7 @@ setInterval(()=>{try{bossBar(bossFight());}catch(e){if(!window._bbErr){window._b
    The city itself: 13m2 (the builder), 13m3 (its quarters); plants and corals 13m4; fish 13m5; whales, squids and the enemies 13m6.
    Under water: the light falls off with depth and is broken up by the waves (SEA_GLSL, in every lit material: 00), the fog is drawn after everything else (farBlur, uUw) */
 var ATL_R=160,ATL_TH=1.25,ATL_RB=120,ATL_KEY='neon-orbit-atlantis-v1',ATL_SEED=4217,ATL_POS=new THREE.Vector3(420,-60,260);
-var ATL={on:false,st:null,g:new THREE.Group(),dep:0,under:false,job:null,glow:[],vents:[],chest:[],orr:null,heart:null,beacon:null,t:0,chunks:[],done:false};scene.add(ATL.g);
+var ATL={on:false,st:null,g:new THREE.Group(),dep:0,under:false,job:null,glow:[],vents:[],chest:[],orr:null,heart:null,beacon:null,t:0,chunks:[],done:false};ATL.g.visible=false;scene.add(ATL.g);
 /* ---- directions and places ---- */
 const ATL_C0=new THREE.Vector3(0,Math.cos(ATL_TH),Math.sin(ATL_TH)),ATL_EU=new THREE.Vector3(1,0,0),ATL_EV=new THREE.Vector3(0,-Math.sin(ATL_TH),Math.cos(ATL_TH));
 function atlDir(u,v,out){const r=Math.hypot(u,v),a=r/ATL_RB,k=r>1e-6?Math.sin(a)/r:1/ATL_RB;return(out||new THREE.Vector3()).copy(ATL_C0).multiplyScalar(Math.cos(a)).addScaledVector(ATL_EU,u*k).addScaledVector(ATL_EV,v*k);}
@@ -19737,6 +19770,7 @@ function atlRaw(x,y,z){const N=ATL_N||(ATL_N=mineNoise(ATL_SEED)),px=x*ATL_RB,py
   /* the island and its shore: a beach, then the slope down to whatever lies there */
   {const ri=19.5+2.1*Math.sin(2*ph+1)+1.5*Math.sin(3*ph+2.3)+.8*Math.sin(5*ph+.6)-2.2*Math.exp(-((ph/.35)**2)),d=s-ri;if(d<92){const L=aMix(70,34,aSS(.7,1.3,ap))+8*N(px*.03,py*.03,5),t=Math.max(0,Math.min(1,(d-4)/(L-4))),sl=.35+.13*Math.max(0,d)+(D-.35-.13*Math.max(0,d))*Math.pow(t*t*(3-2*t),1.15),h=d<0?.35-2.15*(1-Math.exp(d/6.5))*(1+.35*fb(.12,61))-.55*aSS(9,3,s):0;
       if(d<0)D=h;else D=d<L?sl:D;}}
+  /* a level spot in the middle, where your rocket stands */if(s<5.2)D=aMix(-2.25,D,aSS(2.4,5.2,s));
   /* the grand stair: an even slope from the beach to the gate */
   {const w=x*ATL_RB*(1/Math.max(.2,Math.sin(th)))*Math.sin(th),k=aSS(11.5,8.2,Math.abs(w))*(z>0?1:0);if(k>0&&s>22&&s<101)D=aMix(D,aMix(1.1,40,(s-23)/(97.5-23))+.85*aSS(7.3,6.2,Math.abs(w))*aSS(24,26,s)*aSS(99,97,s),k*aSS(22,25,s)*aSS(101,97.5,s));}
   /* the ground under each building, level */
@@ -19787,15 +19821,18 @@ function atlLook(){const F=farBlur.uniforms;if(!ATL.on||flight){F.uUw.value.w=0;
   const U=O.material.uniforms;U.uT.value=t%1000;U.uSky.value.copy(scene.background).multiplyScalar(.95);U.uDeep.value.copy(F.uUwC.value).multiplyScalar(.9);U.uL.value.copy(sunDir);U.uDay.value=day;
   const W=S.material.uniforms;W.uT.value=t%10000;W.uUp.value.copy(_atU);W.uPx.value=renderer.getPixelRatio()*Math.max(.7,innerHeight/900);W.uC.value.setRGB(.30*a[0]*k+.02,.62*a[1]*k+.05,.62*a[2]*k+.07);}
 /* ================= every frame ================= */
+/* the light under water goes by how far a thing is from the planet's middle, so it's only on (SEA.l[0], the radius of the surface) while the world itself is drawn. What has a scene of its own
+   (your hands, the cockpit, the pictures in the menus) lies round 0,0,0: with the sea on that counted as 159 m deep, and the tool in your hand was black */
+SEA.v=0;scene.onBeforeRender=()=>{SEA.l[0]=SEA.v;};scene.onAfterRender=()=>{SEA.l[0]=0;};
 function atlTick(dt){const on=!!(state&&state.water&&state.water.sea);
   if(on!==ATL.on||(on&&ATL.st!==state)){ATL.on=on;ATL.st=on?state:null;atlEnter(on);}
-  if(!on){SEA.l[0]=0;if(ATL_SEA.g&&ATL_SEA.un)atlSeaTick(0);if(typeof flight!=='undefined'&&flight&&flight.dest==='atlantis')atlWork(7);return;}
-  const t=performance.now()/1000;ATL.t=t;SEA.l[0]=ATL_R-.35;SEA.l[1]=t%2000;SEA.l[2]=1;if(ATL_MAT)ATL_MAT.userData.U.uAT.value=t%5000;atlCull();if(ATL.done){atlAliveTick(dt,t);atlFloraTick(t);gntTick(dt,t);fshTick(dt,t);atlFindTick(dt,t);}else atlSeaTick(t);}
+  if(!on){SEA.v=0;if(ATL_SEA.g&&ATL_SEA.un)atlSeaTick(0);if(typeof flight!=='undefined'&&flight&&flight.dest==='atlantis')atlWork(7);return;}
+  const t=performance.now()/1000;ATL.t=t;SEA.v=ATL_R-.35;SEA.l[1]=t%2000;SEA.l[2]=1;if(ATL_MAT)ATL_MAT.userData.U.uAT.value=t%5000;atlCull();if(ATL.done){atlAliveTick(dt,t);atlFloraTick(t);gntTick(dt,t);fshTick(dt,t);atlFindTick(dt,t);}else atlSeaTick(t);}
 /* draw only what you could see: near enough through the water, and not round the curve of the ball */
 function atlCull(){const c=camera.position,un=ATL.under,q=SET.gfx,far=un?(q==='low'?62:98):42,near=q==='low'?16:q==='medium'?30:q==='high'?40:52;water.visible=!un;for(const o of ATL.chunks){const d=c.distanceTo(o.c)-o.r,v=d<far,h=v&&(!o.lo||d<near);o.hi.visible=h;if(o.lo)o.lo.visible=v&&!h;o.sh.visible=d<60;}}
-function atlEnter(on){ATL.g.visible=on;atlUpload(on?state:null,planetMat.uniforms,true);if(on)atlWork();else{const F=farBlur.uniforms;F.uUw.value.w=0;water.visible=true;}}
+function atlEnter(on){ATL.g.visible=on;atlUpload(on?state:null,planetMat.uniforms,true);if(on){if(!LND.on)atlWork();/* else the landing finishes it (13p) */}else{const F=farBlur.uniforms;F.uUw.value.w=0;water.visible=true;}}
 /* the heavy part (the floor, then the city, quarter by quarter), a few milliseconds a frame while you fly there; ms left out: all of it, now */
-function atlWork(ms){const J=ATL.job||(ATL.job=(function*(){yield*atlField(288).fill();atlField(288).texture();mineN3();yield;if(typeof atlCityBuild==='function')yield*atlCityBuild();if(typeof atlFloraBuild==='function')yield*atlFloraBuild();yield*fshBuild();if(typeof gntBuild==='function')yield*gntBuild();})());if(ATL.done)return;const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){ATL.done=true;/* and the shaders, while you're still in the air */try{ATL.g.visible=true;if(renderer.compileAsync&&ms!=null)renderer.compileAsync(ATL.g,camera,scene).catch(()=>{});if(ms!=null)ATL.g.visible=false;}catch(e){}break;}}
+function atlWork(ms){const J=ATL.job||(ATL.job=(function*(){yield*atlField(288).fill();atlField(288).texture();mineN3();yield;if(typeof atlCityBuild==='function')yield*atlCityBuild();if(typeof atlFloraBuild==='function')yield*atlFloraBuild();yield*fshBuild();if(typeof gntBuild==='function')yield*gntBuild();})());if(ATL.done)return;const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){ATL.done=true;/* and off to the graphics card with it, while you're still in the air (13pa) */if(ms!=null)gpuAsk(ATL.g);break;}}
 /* ================= moving about in it ================= */
 /* the solid things near you (13m2 atlNear), looked up again when you've moved a few metres */
 const _atQ=new THREE.Vector3();var ATL_NR={p:new THREE.Vector3(1e9,0,0),L:[]};
@@ -20600,34 +20637,113 @@ const _fX=new THREE.Vector3(),_fU=new THREE.Vector3();
 /* draw one fish: where, facing along f, its back towards u, size s, then the four swimming numbers and tint, fear; d: how far from the camera */
 function fshPut(K,px,py,pz,f,u,s,a,b,c,sp,tint,fear,d=0){const k=K.lo&&(d>13||K.hi.n>=K.hi.cap)?K.lo:K.hi,i=k.n;if(i>=k.cap)return;k.n++;_fX.crossVectors(u,f).normalize();_fU.crossVectors(f,_fX);const e=k.im.instanceMatrix.array,o=i*16;e[o]=_fX.x*s;e[o+1]=_fX.y*s;e[o+2]=_fX.z*s;e[o+3]=0;e[o+4]=_fU.x*s;e[o+5]=_fU.y*s;e[o+6]=_fU.z*s;e[o+7]=0;e[o+8]=f.x*s;e[o+9]=f.y*s;e[o+10]=f.z*s;e[o+11]=0;e[o+12]=px;e[o+13]=py;e[o+14]=pz;e[o+15]=1;const S=k.iS.array,T=k.iT.array,q=i*4;S[q]=a;S[q+1]=b;S[q+2]=c;S[q+3]=sp;T[q]=tint;T[q+1]=fear;}
 function fshFlush(){for(const id in FSH.sp)for(const k of[FSH.sp[id].hi,FSH.sp[id].lo]){if(!k)continue;k.im.count=k.n;k.im.visible=k.n>0;if(k.n){k.im.instanceMatrix.needsUpdate=k.iS.needsUpdate=k.iT.needsUpdate=true;}k.n=0;}}
+/* ---------- Atlantis: nobody swims through the ground (13m5a) ----------
+   What a body has to keep off is, close by, a few flat planes: one or two lying on the sea floor under it, tilted up towards what lies ahead (so a slope or a cliff is felt well before the nose is in it),
+   and one on each of the nearest walls (the solids of 13m2).
+   · seaFloor(...) finds the first kind, seaWalls(...) the others: rows [nx, ny, nz, off] in SEAP, the free side is n·x > off.
+   · seaBody(K) = the outermost points of a kind's shape, however its wings or flippers beat; seaReach = how far it sticks out towards a plane: a nose, a wing tip or a belly counts, whichever
+     way it is turned. Both come from the shape itself, so a new model needs nothing here.
+   · seaLook(S, i...) keeps those planes for fish i of a shoal (S.kP) and looks again only when it has gone far enough for them to be out of date (S.kD, metres).
+   · seaSpot: the spot a fish makes for, moved out of the ground. seaKeep: its speed, bent along whatever is near: the closer, the slower it may come nearer, so it never gets there and nothing jumps.
+   fshStep and the others of 13m5b use these; the giants have their own (13m6b, gntKeep) on the same planes. */
+const SEAP=new Float64Array(32),SEAV=new Float64Array(3),_sD=new THREE.Vector3(),_sA=new THREE.Vector3(),_sB=new THREE.Vector3();
+const seaFl=(x,y,z)=>ATL_R-atlDepth(_sD.set(x,y,z).normalize());
+/* the outermost points of a shape, 1 long (26 ways out of it). mv: how it moves in its shader (13m5): the wings of a ray beat up and down, a turtle's flippers, a dolphin's tail; a fish waves sideways */
+function seaPoints(g,mv=0){const id='sb'+mv;if(g.userData[id])return g.userData[id];const P=g.attributes.position,A=P.array,n=P.count,best=[],out=[],D=[];for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++)if(x||y||z){const l=Math.hypot(x,y,z);D.push(x/l,y/l,z/l);best.push(-1e9);out.push(0,0,0);}
+  const step=Math.max(1,Math.floor(n/6000)),nd=best.length;for(let i=0;i<n;i+=step){const x=A[i*3],y=A[i*3+1],z=A[i*3+2],ax=Math.abs(x);let dx=0,dy=0;if(mv===1)dy=.9*ax*ax;else if(mv===2)dy=ax>.2?.75*(ax-.2):0;else if(mv===6)dy=z<.1?.09:.03;else if(mv===0||mv===4)dx=.02+.06*Math.max(0,.4-z);else if(mv===7||mv===3)dx=.03;
+    for(let k=0;k<nd;k++){const a=D[k*3],b=D[k*3+1],X=x+(a>0?dx:a<0?-dx:0),Y=y+(b>0?dy:b<0?-dy:0),v=a*X+b*Y+D[k*3+2]*z;if(v>best[k]){best[k]=v;out[k*3]=X;out[k*3+1]=Y;out[k*3+2]=z;}}}
+  const L=[];for(let k=0;k<nd;k++){let dup=false;for(let j=0;j<L.length;j+=3)if(Math.hypot(L[j]-out[k*3],L[j+1]-out[k*3+1],L[j+2]-out[k*3+2])<.012){dup=true;break;}if(!dup)L.push(out[k*3],out[k*3+1],out[k*3+2]);}
+  const B=g.userData[id]=new Float32Array(L);B.r=0;B.w=0;B.dn=0;B.up=0;for(let j=0;j<B.length;j+=3){B.r=Math.max(B.r,Math.hypot(B[j],B[j+1],B[j+2]));B.w=Math.max(B.w,Math.abs(B[j]));B.dn=Math.max(B.dn,-B[j+1]);B.up=Math.max(B.up,B[j+1]);}return B;}
+function seaBody(K){if(K.sb)return K.sb;let B=seaPoints(K.hi.g,K.mv);if(K.id==='puffer'){/* blown up */B=Float32Array.from(B);const o=seaPoints(K.hi.g,K.mv);for(let j=0;j<B.length;j+=3){B[j]*=1.9;B[j+1]*=1.7;}B.r=o.r*1.1;B.w=o.w*1.9;B.dn=o.dn*1.7;B.up=o.up*1.7;}return K.sb=B;}
+/* how far it reaches against a plane whose normal is (a, b, c) seen from the body itself (across, up, ahead) */
+function seaReach(B,a,b,c){let m=-1e9;for(let j=0;j<B.length;j+=3){const v=-(a*B[j]+b*B[j+1]+c*B[j+2]);if(v>m)m=v;}return m;}
+/* the floor under p (its middle), heading f, as one or two planes from row k on; reach: how far ahead, w: half as wide as it is, bk: how far back. Gives [k, how high it is] in SEAF */
+const SEAF=[0,0];
+function seaFloor(px,py,pz,fx,fy,fz,reach,w,bk,k){const l=Math.sqrt(px*px+py*py+pz*pz),nx=px/l,ny=py/l,nz=pz/l,f0=seaFl(px,py,pz),h=l-f0;SEAF[0]=k;SEAF[1]=h;if(h>reach*1.5+2.5)return;
+  let up=fx*nx+fy*ny+fz*nz,hx=fx-nx*up,hy=fy-ny*up,hz=fz-nz*up,q=Math.sqrt(hx*hx+hy*hy+hz*hz);if(q<.05){if(Math.abs(ny)<.9){hx=nz;hy=0;hz=-nx;}else{hx=0;hy=-nz;hz=ny;}q=Math.sqrt(hx*hx+hy*hy+hz*hz);}hx/=q;hy/=q;hz/=q;const sx=ny*hz-nz*hy,sy=nz*hx-nx*hz,sz=nx*hy-ny*hx;
+  const at=(a,b)=>seaFl(px+hx*a+sx*b,py+hy*a+sy*b,pz+hz*a+sz*b)-f0,a1=reach*.45,s1=at(a1,0)/a1,s2=at(reach,0)/reach,gf=Math.max(s1,s2),gb=-at(-bk,0)/bk,gr=at(0,w)/w,gl=-at(0,-w)/w,gs=Math.abs(gr)>Math.abs(gl)?gr:gl;
+  /* ahead and behind both higher: a hollow, two planes. Both lower: a ridge, a level one will do */let g1,g2=null;if(gf>gb+.12){g1=gf;g2=gb;}else g1=gf<0&&gb>0?0:Math.abs(gf)<Math.abs(gb)?gf:gb;
+  for(const g of g2==null?[g1]:[g1,g2]){let a=nx-hx*g-sx*gs,b=ny-hy*g-sy*gs,c=nz-hz*g-sz*gs;const m=1/Math.sqrt(a*a+b*b+c*c),o=k*4;a*=m;b*=m;c*=m;SEAP[o]=a;SEAP[o+1]=b;SEAP[o+2]=c;SEAP[o+3]=(a*nx+b*ny+c*nz)*f0;k++;}SEAF[0]=k;}
+/* the nearest walls: the (at most) max nearest solids within reach that face different ways, as planes from row k on. Gives the distance to the nearest; SEAF[0] the next free row */
+const SEAW=new Float64Array(5*8);
+function seaWalls(px,py,pz,L,reach,k,max=3){const l=Math.sqrt(px*px+py*py+pz*pz),dx=px/l,dy=py/l,dz=pz/l;let D=reach+1,n=0;
+  for(const S of L){const F=S.F,c=dx*F.o.x+dy*F.o.y+dz*F.o.z,a=dx*F.x.x+dy*F.x.y+dz*F.x.z,b=dx*F.z.x+dy*F.z.y+dz*F.z.z,s=Math.sqrt(a*a+b*b),q0=s>1e-7?Math.atan2(s,c)*S.r0/s:S.r0,X=a*q0,Z=b*q0,Y=l-S.r0;if(Math.sqrt(X*X+Z*Z)>S.R+reach||Y>S.top+reach)continue;
+    /* this structure's axes, carried over to where p is */let ax=0,ay=0,az=0,cx=0,cy=0,cz=0,set=false;
+    const put=(e,gx,gy,gz)=>{if(e<D)D=e;if(e>=reach)return;if(!set){set=true;const u=a/(1+c),v=b/(1+c);ax=F.x.x-u*(F.o.x+dx);ay=F.x.y-u*(F.o.y+dy);az=F.x.z-u*(F.o.z+dz);cx=F.z.x-v*(F.o.x+dx);cy=F.z.y-v*(F.o.y+dy);cz=F.z.z-v*(F.o.z+dz);}
+      const Nx=ax*gx+dx*gy+cx*gz,Ny=ay*gx+dy*gy+cy*gz,Nz=az*gx+dz*gy+cz*gz;let j=0;for(;j<n;j++){const o=j*5;if(SEAW[o]*Nx+SEAW[o+1]*Ny+SEAW[o+2]*Nz>.93)break;}
+      if(j<n){if(e>=SEAW[j*5+3])return;}else if(n<8)n++;else{let w=0;for(let i=1;i<8;i++)if(SEAW[i*5+3]>SEAW[w*5+3])w=i;if(SEAW[w*5+3]<=e)return;j=w;}const o=j*5;SEAW[o]=Nx;SEAW[o+1]=Ny;SEAW[o+2]=Nz;SEAW[o+3]=e;};
+    for(const q of S.b){const ex=X-q[0],ez=Z-q[2],ey=Y-q[1],bx=ex*q[6]+ez*q[7],bz=ez*q[6]-ex*q[7],qx=Math.abs(bx)-q[3],qz=Math.abs(bz)-q[5],qy=Math.abs(ey)-q[4];if(qx>reach||qy>reach||qz>reach)continue;let gx=0,gy=0,gz=0,e;
+      if(qx<0&&qy<0&&qz<0){e=Math.max(qx,qy,qz);if(e===qy)gy=ey<0?-1:1;else if(e===qx)gx=bx<0?-1:1;else gz=bz<0?-1:1;}else{gx=Math.max(qx,0)*(bx<0?-1:1);gy=Math.max(qy,0)*(ey<0?-1:1);gz=Math.max(qz,0)*(bz<0?-1:1);e=Math.sqrt(gx*gx+gy*gy+gz*gz)||1e-6;gx/=e;gy/=e;gz/=e;}
+      put(e,gx*q[6]-gz*q[7],gy,gx*q[7]+gz*q[6]);}
+    for(const q of S.c){const ex=X-q[0],ez=Z-q[1],r0=Math.sqrt(ex*ex+ez*ez)||1e-6,r=r0-q[2],y=Math.max(q[3]-Y,Y-q[4]);if(r>reach||y>reach)continue;const ys=Y>(q[3]+q[4])/2?1:-1;if(r<0&&y<0){if(r>y)put(r,ex/r0,0,ez/r0);else put(y,0,ys,0);}else{const a1=Math.max(r,0),b1=Math.max(y,0),e=Math.sqrt(a1*a1+b1*b1)||1e-6;put(e,ex/r0*a1/e,ys*b1/e,ez/r0*a1/e);}}}
+  /* the nearest of them, as planes */for(let m=0;m<max&&m<n;m++){let j=-1,e=1e9;for(let i=0;i<n;i++)if(SEAW[i*5+3]<e){e=SEAW[i*5+3];j=i;}if(j<0||e>=reach)break;const o=j*5,p=k*4;SEAP[p]=SEAW[o];SEAP[p+1]=SEAW[o+1];SEAP[p+2]=SEAW[o+2];SEAP[p+3]=SEAW[o]*px+SEAW[o+1]*py+SEAW[o+2]*pz-e;SEAW[o+3]=1e9;k++;}
+  SEAF[0]=k;return D;}
+/* ---- a shoal's planes ---- five a fish at most */
+function seaShoal(S){if(S.kP)return;S.kP=new Float64Array(S.n*20);S.kN=new Uint8Array(S.n);S.kD=new Float32Array(S.n);}
+function seaLook(S,i,px,py,pz,fx,fy,fz,L,v){const B=seaBody(S.k),r=L*B.r,rch=r+.35+v*.8;let go=6;seaFloor(px,py,pz,fx,fy,fz,rch,Math.max(.3,B.w*L+.15),Math.max(.3,L*.5),0);let k=SEAF[0];const h=SEAF[1];go=k?Math.max(.06,Math.min(1.2,(h-r)*.35)):Math.max(.5,(h-rch)*.4);
+  if(S.Ln&&S.Ln.length){const D=seaWalls(px,py,pz,S.Ln,r+.5+v*.8,k);k=SEAF[0];go=Math.min(go,Math.max(.05,(D-r)*.5));}
+  S.kN[i]=k;S.kD[i]=go;const o=i*20;for(let j=0;j<k*4;j++)S.kP[o+j]=SEAP[j];return k;}
+/* its axes, for those that are near something: across and up (what fshPut draws it with) */
+const SEAX=new Float64Array(6);
+function seaAxes(nx,ny,nz,fx,fy,fz){let a=ny*fz-nz*fy,b=nz*fx-nx*fz,c=nx*fy-ny*fx;const m=1/(Math.sqrt(a*a+b*b+c*c)||1);a*=m;b*=m;c*=m;SEAX[0]=a;SEAX[1]=b;SEAX[2]=c;SEAX[3]=fy*c-fz*b;SEAX[4]=fz*a-fx*c;SEAX[5]=fx*b-fy*a;}
+/* the spot it makes for (p + SEAV) moved to the free side of every plane, with room m to spare */
+function seaSpot(S,i,px,py,pz,fx,fy,fz,L,m){const B=seaBody(S.k),k=S.kN[i],Q=S.kP;for(let j=0;j<k;j++){const o=i*20+j*4,a=Q[o],b=Q[o+1],c=Q[o+2],d=a*(px+SEAV[0])+b*(py+SEAV[1])+c*(pz+SEAV[2])-Q[o+3];if(d>L*B.r+m)continue;const s=seaReach(B,a*SEAX[0]+b*SEAX[1]+c*SEAX[2],a*SEAX[3]+b*SEAX[4]+c*SEAX[5],a*fx+b*fy+c*fz)*L+m-d;if(s>0){SEAV[0]+=a*s;SEAV[1]+=b*s;SEAV[2]+=c*s;}}}
+/* the speed SEAV bent along what's near: towards a plane no faster than c times the gap that's left, away from it at least that fast if there's none left. Gives how much had to go */
+function seaKeep(S,i,px,py,pz,fx,fy,fz,L,c,out,mg){const B=seaBody(S.k),k=S.kN[i],Q=S.kP,V=SEAV;let hit=0;for(let r=0;r<2;r++){let again=false;for(let j=0;j<k;j++){const o=i*20+j*4,a=Q[o],b=Q[o+1],e=Q[o+2],d=a*px+b*py+e*pz-Q[o+3],vn=a*V[0]+b*V[1]+e*V[2];if(d>L*B.r+mg&&(vn>=0||(d-L*B.r-mg)*c>-vn))continue;
+      const g=d-seaReach(B,a*SEAX[0]+b*SEAX[1]+e*SEAX[2],a*SEAX[3]+b*SEAX[4]+e*SEAX[5],a*fx+b*fy+e*fz)*L-mg,lim=g>0?-g*c:Math.min(-g*c,out);if(vn<lim-1e-6){const w=lim-vn;V[0]+=a*w;V[1]+=b*w;V[2]+=e*w;hit+=w;again=true;}}if(!again||k<2)break;}return hit;}
+/* a spot free of ground and walls near p: up from the floor, out of the walls, over the top if need be (for putting a fish somewhere) */
+function seaFree(p,r,near){for(let g=0;g<6;g++){const l=p.length(),f=seaFl(p.x,p.y,p.z)+r;if(l<f)p.multiplyScalar(f/l);if(!near||!near.length)return p;const D=seaWalls(p.x,p.y,p.z,near,r,0,1);if(D>=r)return p;p.x+=SEAP[0]*(r-D+.02);p.y+=SEAP[1]*(r-D+.02);p.z+=SEAP[2]*(r-D+.02);if(g>2)p.multiplyScalar(1+.6/l);}return p;}
+/* away from the island along the ball, level: where the water gets deeper */
+function seaOut(p,out){const l=p.length(),y=p.y/l;return out.set(p.x/l*y,y*y-1,p.z/l*y).normalize();}
+/* the direction d (from the middle), moved away from the island until there's at least dep of water */
+function seaDeep(d,dep){for(let i=0;i<14&&atlDepth(d)<dep;i++){seaOut(d,_sA);d.addScaledVector(_sA,5/ATL_R).normalize();}return d;}
+/* the middle of a shoal keeps off them too: over the floor by S.lo, round and over buildings, out of the shallows */
+function seaMid(S,dt,cv){const c=S.c;if(S.lo==null){const B=seaBody(S.k);S.lo=Math.max(S.h0*.6,B.dn*S.k.s1+.2,S.rad*S.flat*.45);S.cq=new Float64Array(4);S.ck=0;S.cf=0;}
+  if((FSH.fr+S.id)%5===0){const l=c.length();_sA.copy(S.t).sub(c);const m=_sA.length()||1;_sA.multiplyScalar(Math.min(1,(2+cv)/m)).add(c);S.cf=Math.max(seaFl(c.x,c.y,c.z),seaFl(_sA.x,_sA.y,_sA.z))+S.lo;S.ck=0;if(S.Ln&&S.Ln.length){const D=seaWalls(c.x,c.y,c.z,S.Ln,1.6,0,1);if(D<1.6){S.ck=1;for(let j=0;j<4;j++)S.cq[j]=SEAP[j];}}S.sh=S.cf>ATL_R-Math.max(1,S.top)-.3;}
+  const l=c.length(),sp=(cv*1.3+.3)*dt;if(l<S.cf)c.multiplyScalar(Math.min(S.cf,l+sp)/l);if(S.sh)c.addScaledVector(seaOut(c,_sA),sp*1.6);if(S.ck){const q=S.cq,d=q[0]*c.x+q[1]*c.y+q[2]*c.z-q[3];if(d<.9){const w=Math.min(.9-d,sp*1.2);c.x+=q[0]*w;c.y+=q[1]*w;c.z+=q[2]*w;const u=1+sp*.8/c.length();if(c.length()*u<ATL_R-1.5)c.multiplyScalar(u);}}}
+/* ---- on the ground, and at home ---- */
+const _sN=new THREE.Vector3(),_sU=new THREE.Vector3(),_sW=new THREE.Vector3();
+/* standing at p, r wide: p is put on the floor so high that no bump comes through, the slope's normal goes into N[j], eased by k */
+function seaStand(p,r,N,j,k){const n=_sN.copy(p).normalize(),u=Math.abs(n.y)<.9?_sU.set(n.z,0,-n.x).normalize():_sU.set(0,-n.z,n.y).normalize(),w=_sW.crossVectors(n,u),l=p.length(),at=(a,b)=>seaFl(n.x*l+u.x*a+w.x*b,n.y*l+u.y*a+w.y*b,n.z*l+u.z*a+w.z*b),c=at(0,0),e=at(r,0),o=at(-r,0),s=at(0,r),q=at(0,-r),g=(e-o)/(2*r),h=(s-q)/(2*r),z=r*.75,v=(g+h)*z,y=(g-h)*z;
+  p.copy(n).multiplyScalar(Math.max(c,(e+o)/2,(s+q)/2,at(z,z)-v,at(-z,-z)+v,at(z,-z)-y,at(-z,z)+y));n.addScaledVector(u,-g).addScaledVector(w,-h).normalize();if(!(N[j]||N[j+1]||N[j+2]))k=1;n.set(N[j]+(n.x-N[j])*k,N[j+1]+(n.y-N[j+1])*k,N[j+2]+(n.z-N[j+2])*k).normalize();N[j]=n.x;N[j+1]=n.y;N[j+2]=n.z;return p;}
+/* crabs and octopuses start on open ground, not under a building */
+function seaGround(S){for(let i=0;i<S.n;i++){fshBasis(_fN.copy(S.dir));let a=0;for(let g=0;g<30;g++){a=S.q()*6.283;const m=(S.rad+g*.4)*Math.sqrt(S.q())/ATL_R;_fA.copy(S.dir).addScaledVector(_fB,Math.cos(a)*m).addScaledVector(_fC,Math.sin(a)*m).normalize();_fA.multiplyScalar(ATL_R-atlDepth(_fA)+.3);if(_fA.length()<ATL_R-1&&(!S.Ln.length||atlDist(_fA,S.Ln,2)>.75))break;}
+  const j=i*3;S.P[j]=_fA.x;S.P[j+1]=_fA.y;S.P[j+2]=_fA.z;S.F[j]=_fB.x*Math.cos(a)+_fC.x*Math.sin(a);S.F[j+1]=_fB.y*Math.cos(a)+_fC.y*Math.sin(a);S.F[j+2]=_fB.z*Math.cos(a)+_fC.z*Math.sin(a);S.kD[i]=0;}}
+/* the walls round one that walks, as upright planes (only what stands in its way sideways); and its speed v bent along them. Gives how much had to go */
+function seaFoot(S,i,p,n){S.kN[i]=0;S.kD[i]=1.5;if(!S.Ln||!S.Ln.length)return;const D=seaWalls(p.x+n.x*.12,p.y+n.y*.12,p.z+n.z*.12,S.Ln,2,0,5),m=SEAF[0],Q=S.kP;let k=0;S.kD[i]=Math.max(.05,(D-.35)*.5);if(D>=2)return;for(let j=0;j<m;j++){const a=SEAP[j*4],b=SEAP[j*4+1],c=SEAP[j*4+2],e=SEAP[j*4+3],u=a*n.x+b*n.y+c*n.z;if(u>.93)continue;const o=i*20+k*4,x=a-n.x*u,y=b-n.y*u,z=c-n.z*u,q=1/Math.sqrt(x*x+y*y+z*z),d=a*p.x+b*p.y+c*p.z-e;Q[o]=x*q;Q[o+1]=y*q;Q[o+2]=z*q;Q[o+3]=(x*p.x+y*p.y+z*p.z)*q-d;k++;}S.kN[i]=k;}
+function seaFeet(S,i,p,v,r){const Q=S.kP;let hit=0;for(let j=0;j<S.kN[i];j++){const o=i*20+j*4,d=Q[o]*p.x+Q[o+1]*p.y+Q[o+2]*p.z-Q[o+3]-r,lim=d>0?-d*5:Math.min(-d*5,.8),vn=Q[o]*v.x+Q[o+1]*v.y+Q[o+2]*v.z;if(vn<lim){const w=lim-vn;v.x+=Q[o]*w;v.y+=Q[o+1]*w;v.z+=Q[o+2]*w;hit+=w;}}return hit;}
+/* for those that never leave their place (p, up u): the planes within r of it, once (S.hP, S.hN); and a point moved r out of them */
+function seaHome(S,p,u,r){if(S.hP)return;fshBasis(_fN.copy(u));const x=p.x+u.x*.25,y=p.y+u.y*.25,z=p.z+u.z*.25;seaFloor(x,y,z,_fB.x,_fB.y,_fB.z,r*.7,r*.5,r*.5,0);let k=SEAF[0];const L=atlNear(p,r+3);if(L.length){seaWalls(x,y,z,L,r,k,3);k=SEAF[0];}S.hN=k;S.hP=Float64Array.from(SEAP.subarray(0,k*4));}
+function seaOutOf(P,k,q,r){for(let j=0;j<k;j++){const o=j*4,d=P[o]*q.x+P[o+1]*q.y+P[o+2]*q.z-P[o+3];if(d<r){const w=r-d;q.x+=P[o]*w;q.y+=P[o+1]*w;q.z+=P[o+2]*w;}}return q;}
 /* ---------- Atlantis: how the fish live (13m5b) ----------
    fshBuild sows the shoals once; fshTick moves every shoal near you. A shoal has a middle that travels between places in its patch; each fish keeps its own spot round it (its slot), looks
    about, and drops everything when something frightens it. FSH.threat: [x, y, z, reach, how bad] of everything worth fleeing from this frame (you, barracudas, the big hunters of 13m6). */
 const _fA=new THREE.Vector3(),_fB=new THREE.Vector3(),_fC=new THREE.Vector3(),_fF=new THREE.Vector3(),_fN=new THREE.Vector3(),_fQ=new THREE.Vector3();
-function fshSchool(kind,n,dir,o={}){const K=FSH_SP[kind],q=atlRng(FSH.sc.length*31+7),S={kind,n,dir:dir.clone().normalize(),r:o.r??14,h0:o.h0??1,h1:o.h1??4,top:o.top??1.2,rad:o.rad??Math.max(.6,Math.cbrt(n)*K[9]*1.1),flat:o.flat??.55,mode:o.mode||'',P:new Float32Array(n*3),V:new Float32Array(n*3),F:new Float32Array(n*3),O:new Float32Array(n*4),L:new Float32Array(n),ph:new Float32Array(n),fe:new Float32Array(n),fl:new Float32Array(n),dead:new Float32Array(n),x:new Float32Array(n),c:new THREE.Vector3(),t:new THREE.Vector3(),wt:0,q,k:null,on:false,sol:o.sol??0,Ln:null,Lt:0,...o};
-  const D=atlDepth(S.dir);S.c.copy(S.dir).multiplyScalar(ATL_R-(o.dep??Math.max(1.4,D-(S.h0+S.h1)/2)));S.t.copy(S.c);for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),a=i*2.39996,m=Math.cbrt((q()+.15)/1.15);S.O[i*4]=Math.cos(a)*r*m;S.O[i*4+1]=y*m;S.O[i*4+2]=Math.sin(a)*r*m;S.O[i*4+3]=q();S.L[i]=K[3]+(K[4]-K[3])*q();S.ph[i]=q()*6.283;fshLay(S,i);}FSH.sc.push(S);return S;}
+function fshSchool(kind,n,dir,o={}){const K=FSH_SP[kind],q=atlRng(FSH.sc.length*31+7),S={kind,n,dir:dir.clone().normalize(),r:o.r??14,h0:o.h0??1,h1:o.h1??4,top:o.top??1.2,rad:o.rad??Math.max(.6,Math.cbrt(n)*K[9]*1.1),flat:o.flat??.55,mode:o.mode||'',P:new Float32Array(n*3),V:new Float32Array(n*3),F:new Float32Array(n*3),O:new Float32Array(n*4),L:new Float32Array(n),ph:new Float32Array(n),fe:new Float32Array(n),fl:new Float32Array(n),dead:new Float32Array(n),x:new Float32Array(n),c:new THREE.Vector3(),t:new THREE.Vector3(),wt:0,q,k:null,on:false,sol:o.sol??0,Ln:null,Lt:0,id:FSH.sc.length,...o};
+  if(!o.at)seaDeep(S.dir,S.loop?9:S.top+S.h0+1.5);const D=atlDepth(S.dir);S.c.copy(S.dir).multiplyScalar(ATL_R-Math.min(o.dep??1e3,Math.max(1.4,D-(S.h0+S.h1)/2)));S.Ln=atlNear(S.c,S.rad+12);if(o.at)S.c.copy(o.at);else seaFree(S.c,.8,S.Ln);S.t.copy(S.c);for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),a=i*2.39996,m=Math.cbrt((q()+.15)/1.15);S.O[i*4]=Math.cos(a)*r*m;S.O[i*4+1]=y*m;S.O[i*4+2]=Math.sin(a)*r*m;S.O[i*4+3]=q();S.L[i]=K[3]+(K[4]-K[3])*q();S.ph[i]=q()*6.283;fshLay(S,i);}FSH.sc.push(S);return S;}
 /* put a fish at its slot */
-function fshLay(S,i){_fN.copy(S.c).normalize();fshBasis(_fN);const o=S.O,j=i*4,k=i*3;_fA.copy(S.c).addScaledVector(_fB,o[j]*S.rad).addScaledVector(_fN,o[j+1]*S.rad*S.flat).addScaledVector(_fC,o[j+2]*S.rad);S.P[k]=_fA.x;S.P[k+1]=_fA.y;S.P[k+2]=_fA.z;S.V[k]=_fB.x*.1;S.V[k+1]=_fB.y*.1;S.V[k+2]=_fB.z*.1;S.F[k]=_fB.x;S.F[k+1]=_fB.y;S.F[k+2]=_fB.z;S.fl[i]=ATL_R-atlDepth(_fA.normalize());}
+function fshLay(S,i){_fN.copy(S.c).normalize();fshBasis(_fN);const o=S.O,j=i*4,k=i*3;_fA.copy(S.c).addScaledVector(_fB,o[j]*S.rad).addScaledVector(_fN,o[j+1]*S.rad*S.flat).addScaledVector(_fC,o[j+2]*S.rad);if(!S.at)seaFree(_fA,S.L[i]*.55+.12,S.Ln);if(S.kD)S.kD[i]=0;S.P[k]=_fA.x;S.P[k+1]=_fA.y;S.P[k+2]=_fA.z;S.V[k]=_fB.x*.1;S.V[k+1]=_fB.y*.1;S.V[k+2]=_fB.z*.1;S.F[k]=_fB.x;S.F[k+1]=_fB.y;S.F[k+2]=_fB.z;S.fl[i]=ATL_R-atlDepth(_fA.normalize());}
 /* two level directions at an upright n: _fB, _fC */
 function fshBasis(n){if(Math.abs(n.y)<.9)_fB.set(n.z,0,-n.x).normalize();else _fB.set(0,-n.z,n.y).normalize();_fC.crossVectors(n,_fB);}
 /* a fright: everything within r of p scatters */
 function fshScare(p,r=5,k=1){FSH.pop=FSH.pop||[];FSH.pop.push([p.x,p.y,p.z,r,k,FSH.t+.5]);}
-function fshRoam(S){const q=S.q,n=_fN.copy(S.dir);fshBasis(n);const a=q()*6.283,m=S.r*Math.sqrt(q())/ATL_R;_fA.copy(n).addScaledVector(_fB,Math.cos(a)*m).addScaledVector(_fC,Math.sin(a)*m).normalize();const D=atlDepth(_fA);let d;if(S.dep!=null)d=S.dep+(q()*2-1)*(S.dv??3);else d=D-(S.h0+(S.h1-S.h0)*q());d=Math.max(S.top,Math.min(D-S.h0*.7,d));S.t.copy(_fA).multiplyScalar(ATL_R-d);S.wt=FSH.t+6+q()*9;}
+function fshRoam(S){const q=S.q,n=_fN.copy(S.dir);fshBasis(n);const a=q()*6.283,m=S.r*Math.sqrt(q())/ATL_R;_fA.copy(n).addScaledVector(_fB,Math.cos(a)*m).addScaledVector(_fC,Math.sin(a)*m).normalize();seaDeep(_fA,S.h0*.7+S.top+1.6);const D=atlDepth(_fA);let d;if(S.dep!=null)d=S.dep+(q()*2-1)*(S.dv??3);else d=D-(S.h0+(S.h1-S.h0)*q());d=Math.max(S.top,Math.min(D-S.h0*.7,d));S.t.copy(_fA).multiplyScalar(ATL_R-d);S.wt=FSH.t+6+q()*9;}
 function fshStep(S,dt,t,cam){const K=S.k,n=S.n,P=S.P,V=S.V,F=S.F,O=S.O,TH=FSH.threat,ball=S.mode==='ball',ring=S.mode==='ring',fr=FSH.fr;
-  if(t>S.wt||S.c.distanceToSquared(S.t)<4){if(S.loop){/* always on the way round the world */S.dir.applyAxisAngle(S.loop,.12+.05*S.q());fshRoam(S);S.wt=t+30;}else fshRoam(S);}
-  /* the middle moves on; close-by walls turn it back */_fA.copy(S.t).sub(S.c);let l=_fA.length();const cv=K.v0*(ball?.35:ring?.3:.8)*(S.hurry||1);if(l>.01)S.c.addScaledVector(_fA,Math.min(1,cv*dt/l));if(S.sol&&t>S.Lt){S.Lt=t+1.2;S.Ln=atlNear(S.c,S.rad+7);if(S.Ln.length&&atlDist(S.c,S.Ln,2)<S.rad*.3+.3){fshRoam(S);}}
-  _fN.copy(S.c).normalize();const ux=_fN.x,uy=_fN.y,uz=_fN.z;fshBasis(_fN);const bx=_fB.x,by=_fB.y,bz=_fB.z,ex=_fC.x,ey=_fC.y,ez=_fC.z,ag=Math.min(1,dt*(K.s1<.6?3.2:K.s1<1.6?1.7:.8)),tw=t*(ball?.0:.16);
+  if(t>S.wt||S.c.distanceToSquared(S.t)<4){if(S.loop){/* always on the way round the world */S.dir.applyAxisAngle(S.loop,.12+.05*S.q());seaDeep(S.dir,9);fshRoam(S);S.wt=t+30;}else fshRoam(S);}
+  /* the middle moves on; close-by walls turn it back */_fA.copy(S.t).sub(S.c);let l=_fA.length();const cv=K.v0*(ball?.35:ring?.3:.8)*(S.hurry||1);if(l>.01)S.c.addScaledVector(_fA,Math.min(1,cv*dt/l));seaShoal(S);if(t>S.Lt){S.Lt=t+1.2;S.Ln=atlNear(S.c,S.rad+10);}seaMid(S,dt,cv);
+  _fN.copy(S.c).normalize();const ux=_fN.x,uy=_fN.y,uz=_fN.z;fshBasis(_fN);const bx=_fB.x,by=_fB.y,bz=_fB.z,ex=_fC.x,ey=_fC.y,ez=_fC.z,ag=Math.min(1,dt*(K.s1<.6?3.2:K.s1<1.6?1.7:.8)),tw=t*(ball?.0:.16),rm=Math.min(.7,.14+S.h0*.22);
   for(let i=0;i<n;i++){const j=i*3,o=i*4;if(S.dead[i]){if(t<S.dead[i])continue;S.dead[i]=0;fshLay(S,i);}let px=P[j],py=P[j+1],pz=P[j+2];const pl=Math.sqrt(px*px+py*py+pz*pz),nx=px/pl,ny=py/pl,nz=pz/pl;
-    if((i+fr)%4===0){_fQ.set(nx,ny,nz);S.fl[i]=ATL_R-atlDepth(_fQ);}
+    /* what's near it (13m5a) */const sL=S.L[i],hX=F[j],hY=F[j+1],hZ=F[j+2];if(S.kD[i]<=0)seaLook(S,i,px,py,pz,hX,hY,hZ,sL,Math.sqrt(V[j]*V[j]+V[j+1]*V[j+1]+V[j+2]*V[j+2]));const by_=S.kN[i]>0;if(by_)seaAxes(nx,ny,nz,hX,hY,hZ);
     /* its place: turns slowly about the middle, wavers */const a=O[o+3]*6.283+tw*(.6+.8*O[o+3]),wv=Math.sin(t*.7+O[o+3]*40)*.22,c0=Math.cos(a),s0=Math.sin(a),ox=(O[o]*c0-O[o+2]*s0+wv)*S.rad,oz=(O[o]*s0+O[o+2]*c0)*S.rad,oy=(O[o+1]+.25*Math.sin(t*.43+O[o+3]*23))*S.rad*S.flat;
-    let dx=S.c.x+bx*ox+ux*oy+ex*oz-px,dy=S.c.y+by*ox+uy*oy+ey*oz-py,dz=S.c.z+bz*ox+uz*oy+ez*oz-pz,d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-3,sp=Math.min(K.v0*1.5,d*(ball?1.6:.9)),k=sp/d;dx*=k;dy*=k;dz*=k;
+    let dx=S.c.x+bx*ox+ux*oy+ex*oz-px,dy=S.c.y+by*ox+uy*oy+ey*oz-py,dz=S.c.z+bz*ox+uz*oy+ez*oz-pz;if(by_){SEAV[0]=dx;SEAV[1]=dy;SEAV[2]=dz;seaSpot(S,i,px,py,pz,hX,hY,hZ,sL,rm);dx=SEAV[0];dy=SEAV[1];dz=SEAV[2];}let d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-3;if(d>9+S.rad){const cx=px-cam.x,cy=py-cam.y,cz=pz-cam.z,q=Math.sqrt(cx*cx+cy*cy+cz*cz);if(q>FSH.far+3||q>12&&cx*FSH.look.x+cy*FSH.look.y+cz*FSH.look.z<-q*.3){fshLay(S,i);continue;}}let sp=Math.min(K.v0*1.5,d*(ball?1.6:.9)),k=sp/d;dx*=k;dy*=k;dz*=k;
     if(ball||ring){/* round and round */let rx=px-S.c.x,ry=py-S.c.y,rz=pz-S.c.z;const w=K.v0*(ball?1.0:.9);let tx=uy*rz-uz*ry,ty=uz*rx-ux*rz,tz=ux*ry-uy*rx;const q=Math.sqrt(tx*tx+ty*ty+tz*tz)||1;dx+=tx/q*w;dy+=ty/q*w;dz+=tz/q*w;}
     else if(sp<K.v0*.35){/* idling: drift ahead */dx+=F[j]*K.v0*.45;dy+=F[j+1]*K.v0*.45;dz+=F[j+2]*K.v0*.45;}
     let fe=S.fe[i];for(let h=0;h<TH.length;h++){const T=TH[h],qx=px-T[0],qy=py-T[1],qz=pz-T[2],q2=qx*qx+qy*qy+qz*qz,r=T[3];if(q2<r*r&&T[5]!==S){const q=Math.sqrt(q2)||.01,w=(1-q/r)*T[4];fe=Math.max(fe,Math.min(1,w*1.8));const m=K.v1*w*2.2/q;dx+=qx*m;dy+=qy*m;dz+=qz*m;}}
-    /* floor and surface */const hf=pl-S.fl[i],hs=ATL_R-.35-pl,mn=S.L[i]*.5+.12;if(hf<S.h0*.5+mn){const w=(S.h0*.5+mn-hf)*2.5;dx+=nx*w;dy+=ny*w;dz+=nz*w;}if(hs<S.top*.6+mn){const w=-(S.top*.6+mn-hs)*2.5;dx+=nx*w;dy+=ny*w;dz+=nz*w;}
+    /* the surface; the floor and the walls: it turns along them in good time */const hs=ATL_R-.35-pl,mn=sL*.5+.12;if(hs<S.top*.6+mn){const w=-(S.top*.6+mn-hs)*2.5;dx+=nx*w;dy+=ny*w;dz+=nz*w;}
+    if(by_){const w0=Math.sqrt(dx*dx+dy*dy+dz*dz);SEAV[0]=dx;SEAV[1]=dy;SEAV[2]=dz;if(seaKeep(S,i,px,py,pz,hX,hY,hZ,sL,1.3,K.v0*.6+.3,.08)>w0*.3){const w1=Math.sqrt(SEAV[0]**2+SEAV[1]**2+SEAV[2]**2),wm=Math.min(w0,K.v1)*.6;if(w1<wm){const sd=V[j]*SEAX[0]+V[j+1]*SEAX[1]+V[j+2]*SEAX[2]+((S.id+i)&1?.05:-.05)*K.v0>0?1:-1,w=(wm-w1)*sd;SEAV[0]+=SEAX[0]*w;SEAV[1]+=SEAX[1]*w;SEAV[2]+=SEAX[2]*w;}}dx=SEAV[0];dy=SEAV[1];dz=SEAV[2];}
     let ga=ag*(1+fe*2.2);let vx=V[j]+(dx-V[j])*ga,vy=V[j+1]+(dy-V[j+1])*ga,vz=V[j+2]+(dz-V[j+2])*ga;
-    /* walls */if(S.sol&&S.Ln&&S.Ln.length&&(i+fr)%3===0){_fQ.set(px,py,pz);const D=atlDist(_fQ,S.Ln,1.3),lim=S.L[i]*.4+.22;if(D<lim){const e=.12;_fQ.x+=e;const gx=atlDist(_fQ,S.Ln,1.3)-D;_fQ.x-=e;_fQ.y+=e;const gy=atlDist(_fQ,S.Ln,1.3)-D;_fQ.y-=e;_fQ.z+=e;const gz=atlDist(_fQ,S.Ln,1.3)-D,g=Math.sqrt(gx*gx+gy*gy+gz*gz)||1,vn=(vx*gx+vy*gy+vz*gz)/g,w=Math.max(0,-vn)+(lim-D)*4;vx+=gx/g*w;vy+=gy/g*w;vz+=gz/g*w;if(D<0){px+=gx/g*(-D+.05);py+=gy/g*(-D+.05);pz+=gz/g*(-D+.05);}}}
     let v=Math.sqrt(vx*vx+vy*vy+vz*vz)||1e-3;const vm=K.v0*1.7+(K.v1-K.v0*1.7)*Math.min(1,fe*1.6+(S.dash||0));if(v>vm){const m=vm/v;vx*=m;vy*=m;vz*=m;v=vm;}
+    /* and whatever it wants, never through */if(by_){SEAV[0]=vx;SEAV[1]=vy;SEAV[2]=vz;if(seaKeep(S,i,px,py,pz,hX,hY,hZ,sL,4.5,K.v0*.8+.6,.03)){vx=SEAV[0];vy=SEAV[1];vz=SEAV[2];v=Math.sqrt(vx*vx+vy*vy+vz*vz)||1e-3;}}S.kD[i]-=Math.max(v,.3)*dt;
     V[j]=vx;V[j+1]=vy;V[j+2]=vz;px+=vx*dt;py+=vy*dt;pz+=vz*dt;P[j]=px;P[j+1]=py;P[j+2]=pz;S.fe[i]=Math.max(0,fe-dt*.7);
     /* which way it points: along its way, never too steep, turned gradually */let hx=vx/v,hy=vy/v,hz=vz/v;const up=hx*nx+hy*ny+hz*nz,mxp=.62;if(Math.abs(up)>mxp){const m=up-Math.sign(up)*mxp;hx-=nx*m;hy-=ny*m;hz-=nz*m;}const m0=Math.min(1,dt*(K.s1<.6?9:3.2))*Math.min(1,v/(K.v0*.3));let fx=F[j]+(hx-F[j])*m0,fy=F[j+1]+(hy-F[j+1])*m0,fz=F[j+2]+(hz-F[j+2])*m0;const q=1/(Math.sqrt(fx*fx+fy*fy+fz*fz)||1);fx*=q;fy*=q;fz*=q;
     const tn=((F[j+1]*fz-F[j+2]*fy)*nx+(F[j+2]*fx-F[j]*fz)*ny+(F[j]*fy-F[j+1]*fx)*nz)/Math.max(dt,.004);S.x[i]+=(Math.max(-1,Math.min(1,tn*.28))-S.x[i])*Math.min(1,dt*6);F[j]=fx;F[j+1]=fy;F[j+2]=fz;
@@ -20635,33 +20751,40 @@ function fshStep(S,dt,t,cam){const K=S.k,n=S.n,P=S.P,V=S.V,F=S.F,O=S.O,TH=FSH.th
     _fF.set(fx,fy,fz);_fQ.set(nx,ny,nz);let ex_=0;if(K.id==='puffer'){const w=S.pf||(S.pf=new Float32Array(n));w[i]+=((fe>.25?1:0)-w[i])*Math.min(1,dt*(fe>.25?5:.6));ex_=w[i];}fshPut(K,px,py,pz,_fF,_fQ,L,S.ph[i],Math.min(1.35,.35+.55*v/K.v0),S.x[i],ex_,O[o+3],S.fe[i],dc);}}
 /* ---- those with a life of their own ---- */
 /* a clownfish never leaves its anemone; it dives into the arms when you come close */
-function fshClown(S,dt,t,cam){const K=S.k;for(let i=0;i<S.n;i++){const j=i*3,o=i*4,A=S.at,U=S.up;let sc=0;for(const T of FSH.threat){const q=Math.hypot(A.x-T[0],A.y-T[1],A.z-T[2]);if(q<T[3])sc=Math.max(sc,1-q/T[3]);}S.fe[i]+=((sc>.25?1:0)-S.fe[i])*Math.min(1,dt*(sc>.25?6:.7));const f=S.fe[i],a=t*(.5+.4*S.O[o+3])*(i&1?1:-1)+i*2.4+Math.sin(t*.7+i)*.8,r=(.42+.16*Math.sin(t*.9+i*2))*(1-f)+.10*f,h=(.42+.14*Math.sin(t*1.3+i*1.7))*(1-f)+.20*f;fshBasis(_fN.copy(U));
-    const x=A.x+(_fB.x*Math.cos(a)+_fC.x*Math.sin(a))*r+U.x*h,y=A.y+(_fB.y*Math.cos(a)+_fC.y*Math.sin(a))*r+U.y*h,z=A.z+(_fB.z*Math.cos(a)+_fC.z*Math.sin(a))*r+U.z*h;const vx=(x-S.P[j]),vy=(y-S.P[j+1]),vz=(z-S.P[j+2]),m=Math.min(1,dt*3);S.P[j]+=vx*m;S.P[j+1]+=vy*m;S.P[j+2]+=vz*m;_fF.set(S.F[j],S.F[j+1],S.F[j+2]);const w=Math.hypot(vx,vy,vz);if(w>.01)_fF.lerp(_fQ.set(vx/w,vy/w,vz/w).addScaledVector(U,-.6*(vx*U.x+vy*U.y+vz*U.z)/w),Math.min(1,dt*5)).normalize();S.F[j]=_fF.x;S.F[j+1]=_fF.y;S.F[j+2]=_fF.z;S.ph[i]+=dt*(9+f*14);const dc=Math.hypot(S.P[j]-cam.x,S.P[j+1]-cam.y,S.P[j+2]-cam.z);if(dc<40)fshPut(K,S.P[j],S.P[j+1],S.P[j+2],_fF,U,S.L[i],S.ph[i],.9,0,0,S.O[o+3],f,dc);}}
+function fshClown(S,dt,t,cam){const K=S.k;seaHome(S,S.at,S.up,1.1);for(let i=0;i<S.n;i++){const j=i*3,o=i*4,A=S.at,U=S.up;let sc=0;for(const T of FSH.threat){const q=Math.hypot(A.x-T[0],A.y-T[1],A.z-T[2]);if(q<T[3])sc=Math.max(sc,1-q/T[3]);}S.fe[i]+=((sc>.25?1:0)-S.fe[i])*Math.min(1,dt*(sc>.25?6:.7));const f=S.fe[i],a=t*(.5+.4*S.O[o+3])*(i&1?1:-1)+i*2.4+Math.sin(t*.7+i)*.8,r=(.42+.16*Math.sin(t*.9+i*2))*(1-f)+.10*f,h=(.42+.14*Math.sin(t*1.3+i*1.7))*(1-f)+.20*f;fshBasis(_fN.copy(U));
+    _fA.set(A.x+(_fB.x*Math.cos(a)+_fC.x*Math.sin(a))*r+U.x*h,A.y+(_fB.y*Math.cos(a)+_fC.y*Math.sin(a))*r+U.y*h,A.z+(_fB.z*Math.cos(a)+_fC.z*Math.sin(a))*r+U.z*h);seaOutOf(S.hP,S.hN,_fA,S.L[i]*.5+.04);const vx=(_fA.x-S.P[j]),vy=(_fA.y-S.P[j+1]),vz=(_fA.z-S.P[j+2]),m=Math.min(1,dt*3);S.P[j]+=vx*m;S.P[j+1]+=vy*m;S.P[j+2]+=vz*m;_fF.set(S.F[j],S.F[j+1],S.F[j+2]);const w=Math.hypot(vx,vy,vz);if(w>.01)_fF.lerp(_fQ.set(vx/w,vy/w,vz/w).addScaledVector(U,-.6*(vx*U.x+vy*U.y+vz*U.z)/w),Math.min(1,dt*5)).normalize();S.F[j]=_fF.x;S.F[j+1]=_fF.y;S.F[j+2]=_fF.z;S.ph[i]+=dt*(9+f*14);const dc=Math.hypot(S.P[j]-cam.x,S.P[j+1]-cam.y,S.P[j+2]-cam.z);if(dc<40)fshPut(K,S.P[j],S.P[j+1],S.P[j+2],_fF,U,S.L[i],S.ph[i],.9,0,0,S.O[o+3],f,dc);}}
 /* a sea horse holds on to a stalk; a moray looks out of its hole and draws back */
 function fshStill(S,dt,t,cam){const K=S.k,A=S.at,U=S.up,dc=A.distanceTo(cam);if(dc>45)return;let sc=0;for(const T of FSH.threat){const q=Math.hypot(A.x-T[0],A.y-T[1],A.z-T[2]);if(q<T[3]+1.2)sc=1;}const L=S.L[0];S.ph[0]+=dt*2;
   if(S.kind==='moray'){S.fe[0]+=((sc?1:0)-S.fe[0])*Math.min(1,dt*(sc?5:.35));const out=(.34+.10*Math.sin(t*.5+S.O[3]*9))*(1-S.fe[0]*1.25)*L,sway=.22*Math.sin(t*.8+S.O[3]*20);_fF.copy(S.out).addScaledVector(S.sd,sway).normalize();const x=A.x+_fF.x*(out-L*.5),y=A.y+_fF.y*(out-L*.5),z=A.z+_fF.z*(out-L*.5);fshPut(K,x,y,z,_fF,U,L,t*1.6,.35,0,.35+.65*Math.max(0,Math.sin(t*1.9+S.O[3]*5)),S.O[3],S.fe[0],dc);}
   else{_fF.copy(S.out).applyAxisAngle(U,.7*Math.sin(t*.21+S.O[3]*30));fshPut(K,A.x+U.x*.03*Math.sin(t*1.1),A.y+U.y*.03*Math.sin(t*1.1),A.z+U.z*.03*Math.sin(t*1.1),_fF,U,L,S.ph[0],1,0,0,S.O[3],0,dc);}}
 /* jellies: each squeeze lifts them, then they sink a little; a sting if you swim into one */
-function fshJelly(S,dt,t,cam){const K=S.k;for(let i=0;i<S.n;i++){const j=i*3,o=i*4,P=S.P;let px=P[j],py=P[j+1],pz=P[j+2];const dc=Math.hypot(px-cam.x,py-cam.y,pz-cam.z);const pl=Math.hypot(px,py,pz),nx=px/pl,ny=py/pl,nz=pz/pl;S.ph[i]+=dt*(1.7+.6*S.O[o+3]);const sq=Math.max(0,Math.cos(S.ph[i]+1.9)),dep=ATL_R-pl,w0=S.dep??(S.fl[i]?0:0),want=S.y0?S.y0[i]:(S.y0=new Float32Array(S.n).map((_,k)=>{const D=atlDepth(S.dir);return Math.max(4,D-S.h0-(S.h1-S.h0)*S.O[k*4+3]);}),dep);const up=(dep>want?1.35:.72)*sq*.42-.17;fshBasis(_fN.set(nx,ny,nz));const dr=.10;px+=(nx*up+_fB.x*dr*Math.sin(t*.05+i)+_fC.x*dr*Math.cos(t*.04+i*2))*dt;py+=(ny*up+_fB.y*dr*Math.sin(t*.05+i)+_fC.y*dr*Math.cos(t*.04+i*2))*dt;pz+=(nz*up+_fB.z*dr*Math.sin(t*.05+i)+_fC.z*dr*Math.cos(t*.04+i*2))*dt;P[j]=px;P[j+1]=py;P[j+2]=pz;if(dc>FSH.far+10)continue;
-    /* the bell leans the way it drifts */_fU2.set(nx,ny,nz).addScaledVector(_fB,.25*Math.sin(t*.3+i)).addScaledVector(_fC,.2*Math.cos(t*.23+i*3)).normalize();_fF.copy(_fC).addScaledVector(_fU2,-_fC.dot(_fU2)).normalize();fshPut(K,px,py,pz,_fF,_fU2,S.L[i],S.ph[i],1,0,0,(i*.618)%1,0,dc);
+function fshJelly(S,dt,t,cam){const K=S.k,B=seaBody(K);seaShoal(S);if(!S.y0){const D=atlDepth(S.dir);S.y0=new Float32Array(S.n).map((_,k)=>Math.max(4,D-S.h0-(S.h1-S.h0)*S.O[k*4+3]));S.Ln=atlNear(S.c,S.rad+16);for(let i=0;i<S.n;i++){const j=i*3;seaFree(_fA.set(S.P[j],S.P[j+1],S.P[j+2]),S.L[i]*B.r*.8+.4,S.Ln);S.P[j]=_fA.x;S.P[j+1]=_fA.y;S.P[j+2]=_fA.z;S.fl[i]=seaFl(_fA.x,_fA.y,_fA.z);}}
+  for(let i=0;i<S.n;i++){const j=i*3,o=i*4,P=S.P,L=S.L[i];let px=P[j],py=P[j+1],pz=P[j+2];const dc=Math.hypot(px-cam.x,py-cam.y,pz-cam.z);const pl=Math.hypot(px,py,pz),nx=px/pl,ny=py/pl,nz=pz/pl;S.ph[i]+=dt*(1.7+.6*S.O[o+3]);const sq=Math.max(0,Math.cos(S.ph[i]+1.9)),dep=ATL_R-pl,want=Math.min(S.y0[i],ATL_R-S.fl[i]-L*B.dn-1.2);const up=(dep>want?1.35+Math.min(1,(dep-want)*.3):.72)*sq*.42-.17;fshBasis(_fN.set(nx,ny,nz));const dr=.10,bx=_fB.x,by=_fB.y,bz=_fB.z;
+    SEAV[0]=nx*up+bx*dr*Math.sin(t*.05+i)+_fC.x*dr*Math.cos(t*.04+i*2);SEAV[1]=ny*up+by*dr*Math.sin(t*.05+i)+_fC.y*dr*Math.cos(t*.04+i*2);SEAV[2]=nz*up+bz*dr*Math.sin(t*.05+i)+_fC.z*dr*Math.cos(t*.04+i*2);
+    /* the bell leans the way it drifts */_fU2.set(nx,ny,nz).addScaledVector(_fB,.25*Math.sin(t*.3+i)).addScaledVector(_fC,.2*Math.cos(t*.23+i*3)).normalize();_fF.copy(_fC).addScaledVector(_fU2,-_fC.dot(_fU2)).normalize();
+    if(S.kD[i]<=0){seaLook(S,i,px,py,pz,_fF.x,_fF.y,_fF.z,L,.4);S.fl[i]=seaFl(px,py,pz);}if(S.kN[i]){seaAxes(_fU2.x,_fU2.y,_fU2.z,_fF.x,_fF.y,_fF.z);seaKeep(S,i,px,py,pz,_fF.x,_fF.y,_fF.z,L,1.5,.5,.12);}const v=Math.sqrt(SEAV[0]**2+SEAV[1]**2+SEAV[2]**2);S.kD[i]-=Math.max(v,.12)*dt;px+=SEAV[0]*dt;py+=SEAV[1]*dt;pz+=SEAV[2]*dt;P[j]=px;P[j+1]=py;P[j+2]=pz;if(dc>FSH.far+10)continue;
+    fshPut(K,px,py,pz,_fF,_fU2,L,S.ph[i],1,0,0,(i*.618)%1,0,dc);
     if(fp&&fp.swim&&!playerIgnored()){const L=S.L[i];_fA.copy(fp.p).multiplyScalar(R+fp.y+.8).sub(_fQ.set(px,py,pz));const h=_fA.dot(_fU2);if(h<.5*L+.5&&h>-1.2*L&&_fA.lengthSq()-h*h<(.42*L+.3)**2&&t>(FSH.stT||0)){FSH.stT=t+1.6;hurt(3);try{noise(.12,3800,3,.12,'bandpass');}catch(e){}toast('Stung by a jellyfish');}}}}
 const _fU2=new THREE.Vector3();
 /* crabs go sideways, stop, wave their claws at you, and run */
-function fshCrab(S,dt,t,cam){const K=S.k;for(let i=0;i<S.n;i++){const j=i*3,o=i*4,P=S.P;let sc=0,ax=0,ay=0,az=0;_fA.set(P[j],P[j+1],P[j+2]);const dc=_fA.distanceTo(cam);if(dc>42)continue;for(const T of FSH.threat){const qx=_fA.x-T[0],qy=_fA.y-T[1],qz=_fA.z-T[2],q=Math.hypot(qx,qy,qz);if(q<T[3]+.6){sc=1;ax=qx/q;ay=qy/q;az=qz/q;}}S.fe[i]+=((sc?1:0)-S.fe[i])*Math.min(1,dt*(sc?7:.5));if(t>S.x[i]){S.x[i]=t+1.5+3.5*S.q();S.V[j]=S.q()<.45?0:(S.q()<.5?-1:1);S.V[j+1]=(S.q()-.5)*1.4;}
-    _fN.copy(_fA).normalize();_fF.set(S.F[j],S.F[j+1],S.F[j+2]).addScaledVector(_fN,-(S.F[j]*_fN.x+S.F[j+1]*_fN.y+S.F[j+2]*_fN.z)).normalize();if(sc){/* face it, claws up, scuttling off to one side */_fQ.set(-ax,-ay,-az).addScaledVector(_fN,ax*_fN.x+ay*_fN.y+az*_fN.z).normalize();_fF.lerp(_fQ,Math.min(1,dt*6)).normalize();}else _fF.applyAxisAngle(_fN,S.V[j+1]*dt);S.F[j]=_fF.x;S.F[j+1]=_fF.y;S.F[j+2]=_fF.z;_fC.crossVectors(_fN,_fF);const v=(sc?K.v1*(i&1?1:-1):K.v0*S.V[j])*(S.fe[i]>.05||S.V[j]?1:0);_fA.addScaledVector(_fC,v*dt);if(sc)_fA.addScaledVector(_fQ.set(ax,ay,az),.5*dt);_fN.copy(_fA).normalize();
-    if(_fA.distanceTo(S.c)>S.r)_fA.lerp(S.c,dt*.2),_fN.copy(_fA).normalize();const D=atlDepth(_fN);_fA.copy(_fN).multiplyScalar(ATL_R-D+.0);P[j]=_fA.x;P[j+1]=_fA.y;P[j+2]=_fA.z;S.ph[i]+=dt*Math.abs(v)*22;fshPut(K,_fA.x,_fA.y,_fA.z,_fF,_fN,S.L[i],S.ph[i],Math.min(1,Math.abs(v)*3),0,0,S.O[o+3],S.fe[i],dc);}}
+function fshCrab(S,dt,t,cam){const K=S.k,B=seaBody(K);if(!S.kP){seaShoal(S);S.N=new Float32Array(S.n*3);S.Ln=atlNear(S.c,S.r+S.rad+6);seaGround(S);}for(let i=0;i<S.n;i++){const j=i*3,o=i*4,P=S.P,L=S.L[i];let sc=0,ax=0,ay=0,az=0;_fA.set(P[j],P[j+1],P[j+2]);const dc=_fA.distanceTo(cam);if(dc>42)continue;for(const T of FSH.threat){const qx=_fA.x-T[0],qy=_fA.y-T[1],qz=_fA.z-T[2],q=Math.hypot(qx,qy,qz);if(q<T[3]+.6){sc=1;ax=qx/q;ay=qy/q;az=qz/q;}}S.fe[i]+=((sc?1:0)-S.fe[i])*Math.min(1,dt*(sc?7:.5));if(t>S.x[i]){S.x[i]=t+1.5+3.5*S.q();S.V[j]=S.q()<.45?0:(S.q()<.5?-1:1);S.V[j+1]=(S.q()-.5)*1.4;}
+    _fN.copy(_fA).normalize();_fF.set(S.F[j],S.F[j+1],S.F[j+2]).addScaledVector(_fN,-(S.F[j]*_fN.x+S.F[j+1]*_fN.y+S.F[j+2]*_fN.z)).normalize();if(sc){/* face it, claws up, scuttling off to one side */_fQ.set(-ax,-ay,-az).addScaledVector(_fN,ax*_fN.x+ay*_fN.y+az*_fN.z).normalize();_fF.lerp(_fQ,Math.min(1,dt*6)).normalize();}else _fF.applyAxisAngle(_fN,S.V[j+1]*dt);S.F[j]=_fF.x;S.F[j+1]=_fF.y;S.F[j+2]=_fF.z;_fC.crossVectors(_fN,_fF);const v0=(sc?K.v1*(i&1?1:-1):K.v0*S.V[j])*(S.fe[i]>.05||S.V[j]?1:0);
+    /* round the feet of walls */_fB.copy(_fC).multiplyScalar(v0);if(sc)_fB.addScaledVector(_fQ.set(ax,ay,az),.5);_fQ.copy(_fA).sub(S.c);if(_fQ.lengthSq()>S.r*S.r)_fB.addScaledVector(_fQ,-.2*Math.min(1,3/S.r));_fB.addScaledVector(_fN,-_fB.dot(_fN));if(S.kD[i]<=0)seaFoot(S,i,_fA,_fN);if(S.kN[i]&&seaFeet(S,i,_fA,_fB,Math.max(B.w,B.r*.6)*L+.05)>.15&&!sc)S.x[i]=Math.min(S.x[i],t+.5);const v=_fB.length()*(v0<0?-1:1);S.kD[i]-=Math.max(Math.abs(v),.05)*dt;_fA.addScaledVector(_fB,dt);
+    /* flat on the slope, on top of the bumps */seaStand(_fA,L*.5,S.N,j,Math.min(1,dt*8));P[j]=_fA.x;P[j+1]=_fA.y;P[j+2]=_fA.z;_fN.set(S.N[j],S.N[j+1],S.N[j+2]);const y=B.dn*L-.012;if(y>0)_fA.addScaledVector(_fN,y);_fF.addScaledVector(_fN,-_fF.dot(_fN)).normalize();S.ph[i]+=dt*Math.abs(v)*22;fshPut(K,_fA.x,_fA.y,_fA.z,_fF,_fN,L,S.ph[i],Math.min(1,Math.abs(v)*3),0,0,S.O[o+3],S.fe[i],dc);}}
 /* an octopus creeps over the stones; frightened, it squirts ink and is gone */
-function fshOcto(S,dt,t,cam){const K=S.k,P=S.P;_fA.set(P[0],P[1],P[2]);const dc=_fA.distanceTo(cam);if(dc>50)return;let sc=0,T0=null;for(const T of FSH.threat){const q=Math.hypot(_fA.x-T[0],_fA.y-T[1],_fA.z-T[2]);if(q<T[3]+.4&&T[4]>=.6){sc=1;T0=T;}}_fN.copy(_fA).normalize();
-  if(sc&&!(S.jet>0)&&t>(S.jt||0)){S.jet=1.5;S.jt=t+9;_fF.set(_fA.x-T0[0],_fA.y-T0[1],_fA.z-T0[2]);_fF.addScaledVector(_fN,-_fF.dot(_fN)*.7+1.2).normalize();S.V[0]=_fF.x;S.V[1]=_fF.y;S.V[2]=_fF.z;atlInk(_fA,1.1);}
-  if(S.jet>0){S.jet-=dt;const v=K.v1*Math.min(1,S.jet*1.2);_fA.x+=S.V[0]*v*dt;_fA.y+=S.V[1]*v*dt;_fA.z+=S.V[2]*v*dt;S.x[0]+=(1-S.x[0])*Math.min(1,dt*8);_fF.set(S.F[0],S.F[1],S.F[2]).lerp(_fQ.set(S.V[0],S.V[1],S.V[2]),Math.min(1,dt*6)).normalize();}
-  else{S.x[0]+=(0-S.x[0])*Math.min(1,dt*2);if(t>S.wt){S.wt=t+4+6*S.q();S.V[1]=(S.q()-.5)*.8;S.V[0]=S.q()<.35?0:1;}_fF.set(S.F[0],S.F[1],S.F[2]).addScaledVector(_fN,-(S.F[0]*_fN.x+S.F[1]*_fN.y+S.F[2]*_fN.z)).normalize().applyAxisAngle(_fN,S.V[1]*dt);if(_fA.distanceTo(S.c)>S.r)_fF.lerp(_fQ.copy(S.c).sub(_fA).normalize(),dt).normalize();_fA.addScaledVector(_fF,K.v0*S.V[0]*(.6+.4*Math.sin(t*1.7))*dt);}
-  _fN.copy(_fA).normalize();const fl=ATL_R-atlDepth(_fN),h=_fA.length()-fl;if(!(S.jet>0))_fA.setLength(fl+Math.max(0,h-dt*.9*Math.min(1,h)));else if(h<.2)_fA.setLength(fl+.2);if(_fA.length()>ATL_R-1.5)_fA.setLength(ATL_R-1.5);P[0]=_fA.x;P[1]=_fA.y;P[2]=_fA.z;S.F[0]=_fF.x;S.F[1]=_fF.y;S.F[2]=_fF.z;S.fe[0]=Math.max(sc,S.fe[0]-dt*.3);S.ph[0]+=dt*3;fshPut(K,_fA.x,_fA.y,_fA.z,_fF,_fN,S.L[0],S.ph[0],S.x[0],0,0,(S.O[3]+.12*Math.sin(t*.2))%1,S.fe[0],dc);}
+function fshOcto(S,dt,t,cam){const K=S.k,P=S.P,B=seaBody(K),L=S.L[0];if(!S.kP){seaShoal(S);S.N=new Float32Array(3);S.Ln=atlNear(S.c,S.r+8);seaGround(S);}_fA.set(P[0],P[1],P[2]);const dc=_fA.distanceTo(cam);if(dc>50)return;let sc=0,T0=null;for(const T of FSH.threat){const q=Math.hypot(_fA.x-T[0],_fA.y-T[1],_fA.z-T[2]);if(q<T[3]+.4&&T[4]>=.6){sc=1;T0=T;}}_fN.copy(_fA).normalize();
+  if(sc&&!(S.jet>0)&&t>(S.jt||0)){S.jet=1.5;S.jt=t+9;_fF.set(_fA.x-T0[0],_fA.y-T0[1],_fA.z-T0[2]);_fF.addScaledVector(_fN,-_fF.dot(_fN)*.7+1.2).normalize();S.V[0]=_fF.x;S.V[1]=_fF.y;S.V[2]=_fF.z;atlInk(_fA,1.1);}const j=S.jet>0;let v=0;
+  if(j){S.jet-=dt;v=K.v1*Math.min(1,S.jet*1.2);SEAV[0]=S.V[0]*v;SEAV[1]=S.V[1]*v;SEAV[2]=S.V[2]*v;S.x[0]+=(1-S.x[0])*Math.min(1,dt*8);_fF.set(S.F[0],S.F[1],S.F[2]).lerp(_fQ.set(S.V[0],S.V[1],S.V[2]),Math.min(1,dt*6)).normalize();}
+  else{S.x[0]+=(0-S.x[0])*Math.min(1,dt*2);if(t>S.wt){S.wt=t+4+6*S.q();S.V[1]=(S.q()-.5)*.8;S.V[0]=S.q()<.35?0:1;}_fF.set(S.F[0],S.F[1],S.F[2]).addScaledVector(_fN,-(S.F[0]*_fN.x+S.F[1]*_fN.y+S.F[2]*_fN.z)).normalize().applyAxisAngle(_fN,S.V[1]*dt);if(_fA.distanceTo(S.c)>S.r)_fF.lerp(_fQ.copy(S.c).sub(_fA).normalize(),dt).normalize();v=K.v0*S.V[0]*(.6+.4*Math.sin(t*1.7));/* and down again, slower and slower */const h=Math.max(0,(S.hi||0)),dn=.9*Math.min(1,h);SEAV[0]=_fF.x*v-_fN.x*dn;SEAV[1]=_fF.y*v-_fN.y*dn;SEAV[2]=_fF.z*v-_fN.z*dn;}
+  /* walls, and roofs to come down on */if(S.kD[0]<=0){const D=S.Ln.length?seaWalls(_fA.x,_fA.y,_fA.z,S.Ln,L+1.5,0,4):9;S.kN[0]=D<9?SEAF[0]:0;for(let q=0;q<S.kN[0]*4;q++)S.kP[q]=SEAP[q];S.kD[0]=Math.max(.06,Math.min(1,(D-L*.6)*.5));}
+  if(S.kN[0]){seaAxes(S.N[0]||_fN.x,S.N[1]||_fN.y,S.N[2]||_fN.z,_fF.x,_fF.y,_fF.z);if(seaKeep(S,0,_fA.x,_fA.y,_fA.z,_fF.x,_fF.y,_fF.z,L,4,1,.03)>.1&&!j)S.V[1]=Math.abs(S.V[1])<.5?.9:S.V[1];}S.kD[0]-=Math.max(.1,Math.hypot(SEAV[0],SEAV[1],SEAV[2]))*dt;_fA.x+=SEAV[0]*dt;_fA.y+=SEAV[1]*dt;_fA.z+=SEAV[2]*dt;
+  _fQ.copy(_fA);seaStand(_fQ,L*.7,S.N,0,Math.min(1,dt*5));const lf=_fQ.length()+Math.max(0,B.dn*L-.02);S.hi=_fA.length()-lf;if(S.hi<0){_fA.setLength(lf);S.hi=0;}if(_fA.length()>ATL_R-1.5)_fA.setLength(ATL_R-1.5);P[0]=_fA.x;P[1]=_fA.y;P[2]=_fA.z;/* it lies along the slope, upright in the water */_fN.copy(_fA).normalize().lerp(_fQ.set(S.N[0],S.N[1],S.N[2]),Math.max(0,1-S.hi*1.6)).normalize();if(!j)_fF.addScaledVector(_fN,-_fF.dot(_fN)*Math.min(1,dt*6)).normalize();S.F[0]=_fF.x;S.F[1]=_fF.y;S.F[2]=_fF.z;S.fe[0]=Math.max(sc,S.fe[0]-dt*.3);S.ph[0]+=dt*3;fshPut(K,_fA.x,_fA.y,_fA.z,_fF,_fN,L,S.ph[0],S.x[0],0,0,(S.O[3]+.12*Math.sin(t*.2))%1,S.fe[0],dc);}
 /* dolphins race along under the surface and leap, one after the other */
-function fshDolphin(S,dt,t,cam){const K=S.k,n=S.n;if(t>S.wt||S.c.distanceToSquared(S.t)<25){S.dir.applyAxisAngle(S.loop,.22);_fN.copy(S.dir);S.t.copy(S.dir).multiplyScalar(ATL_R-3.2);S.wt=t+30;}_fA.copy(S.t).sub(S.c);const l=_fA.length();S.c.addScaledVector(_fA,Math.min(1,K.v0*dt/Math.max(l,.01))).setLength(ATL_R-3.2);
-  for(let i=0;i<n;i++){const j=i*3,o=i*4;_fN.copy(S.c).normalize();fshBasis(_fN);let px=S.P[j],py=S.P[j+1],pz=S.P[j+2];const pl=Math.hypot(px,py,pz),nx=px/pl,ny=py/pl,nz=pz/pl,hs=pl-(ATL_R-.35),out=hs>.15;let vx=S.V[j],vy=S.V[j+1],vz=S.V[j+2];
+function fshDolphin(S,dt,t,cam){const K=S.k,n=S.n;seaShoal(S);if(t>S.Lt){S.Lt=t+1.5;S.Ln=atlNear(S.c,S.rad+14);}if(t>S.wt||S.c.distanceToSquared(S.t)<25){S.dir.applyAxisAngle(S.loop,.22);seaDeep(S.dir,10);_fN.copy(S.dir);S.t.copy(S.dir).multiplyScalar(ATL_R-3.2);S.wt=t+30;}_fA.copy(S.t).sub(S.c);const l=_fA.length();S.c.addScaledVector(_fA,Math.min(1,K.v0*dt/Math.max(l,.01))).setLength(ATL_R-3.2);
+  for(let i=0;i<n;i++){const j=i*3,o=i*4;_fN.copy(S.c).normalize();fshBasis(_fN);let px=S.P[j],py=S.P[j+1],pz=S.P[j+2];const pl=Math.hypot(px,py,pz),nx=px/pl,ny=py/pl,nz=pz/pl,hs=pl-(ATL_R-.35),out=hs>.15;let vx=S.V[j],vy=S.V[j+1],vz=S.V[j+2];const hX=S.F[j],hY=S.F[j+1],hZ=S.F[j+2],L=S.L[i];if(S.kD[i]<=0)seaLook(S,i,px,py,pz,hX,hY,hZ,L,Math.sqrt(vx*vx+vy*vy+vz*vz));const by=S.kN[i]>0;if(by)seaAxes(nx,ny,nz,hX,hY,hZ);
     if(out){vx-=nx*9.5*dt;vy-=ny*9.5*dt;vz-=nz*9.5*dt;}
-    else{const ox=S.O[o]*S.rad*1.6,oz=S.O[o+2]*S.rad*2.2,cy=(t*.16+S.O[o+3])%1,oy=cy<.80?-1.2-1.6*Math.sin(cy/.8*3.14):0;let dx=S.c.x+_fB.x*ox+_fC.x*oz+nx*oy-px,dy=S.c.y+_fB.y*ox+_fC.y*oz+ny*oy-py,dz=S.c.z+_fB.z*ox+_fC.z*oz+nz*oy-pz;const d=Math.hypot(dx,dy,dz)||1,sp=Math.min(K.v1,K.v0*.5+d*.8),_l=Math.max(l,.01);dx=dx/d*sp+_fA.x/_l*K.v0*.8;dy=dy/d*sp+_fA.y/_l*K.v0*.8;dz=dz/d*sp+_fA.z/_l*K.v0*.8;if(cy>=.80&&hs>-4){/* up and out */const w=7.4+1.2*S.O[o+3];dx+=nx*w*1.5;dy+=ny*w*1.5;dz+=nz*w*1.5;}const m=Math.min(1,dt*(cy>=.80?3.2:1.8));vx+=(dx-vx)*m;vy+=(dy-vy)*m;vz+=(dz-vz)*m;const v=Math.hypot(vx,vy,vz),mx=K.v1;if(v>mx){vx*=mx/v;vy*=mx/v;vz*=mx/v;}}
-    px+=vx*dt;py+=vy*dt;pz+=vz*dt;const h2=Math.hypot(px,py,pz)-(ATL_R-.35),dc=Math.hypot(px-cam.x,py-cam.y,pz-cam.z);if((h2>0)!==(hs>0)&&dc<60){atlSplash(_fQ.set(px,py,pz),h2>0?.8:1.3);}S.P[j]=px;S.P[j+1]=py;S.P[j+2]=pz;S.V[j]=vx;S.V[j+1]=vy;S.V[j+2]=vz;const v=Math.hypot(vx,vy,vz)||1;_fF.set(S.F[j],S.F[j+1],S.F[j+2]).lerp(_fQ.set(vx/v,vy/v,vz/v),Math.min(1,dt*(out?7:4))).normalize();S.F[j]=_fF.x;S.F[j+1]=_fF.y;S.F[j+2]=_fF.z;S.ph[i]+=dt*(out?3:3+v*1.4);if(dc<130)fshPut(K,px,py,pz,_fF,_fQ.set(nx,ny,nz),S.L[i],S.ph[i],out?.35:1,0,0,S.O[o+3],0,dc);}}
+    else{const ox=S.O[o]*S.rad*1.6,oz=S.O[o+2]*S.rad*2.2,cy=(t*.16+S.O[o+3])%1,oy=cy<.80?-1.2-1.6*Math.sin(cy/.8*3.14):0;let dx=S.c.x+_fB.x*ox+_fC.x*oz+nx*oy-px,dy=S.c.y+_fB.y*ox+_fC.y*oz+ny*oy-py,dz=S.c.z+_fB.z*ox+_fC.z*oz+nz*oy-pz;const d=Math.hypot(dx,dy,dz)||1,sp=Math.min(K.v1,K.v0*.5+d*.8),_l=Math.max(l,.01);dx=dx/d*sp+_fA.x/_l*K.v0*.8;dy=dy/d*sp+_fA.y/_l*K.v0*.8;dz=dz/d*sp+_fA.z/_l*K.v0*.8;if(cy>=.80&&hs>-4){/* up and out */const w=7.4+1.2*S.O[o+3];dx+=nx*w*1.5;dy+=ny*w*1.5;dz+=nz*w*1.5;}if(by){SEAV[0]=dx;SEAV[1]=dy;SEAV[2]=dz;seaKeep(S,i,px,py,pz,hX,hY,hZ,L,1.2,1.5,.3);dx=SEAV[0];dy=SEAV[1];dz=SEAV[2];}const m=Math.min(1,dt*(cy>=.80?3.2:1.8));vx+=(dx-vx)*m;vy+=(dy-vy)*m;vz+=(dz-vz)*m;const v=Math.hypot(vx,vy,vz),mx=K.v1;if(v>mx){vx*=mx/v;vy*=mx/v;vz*=mx/v;}}
+    if(by){SEAV[0]=vx;SEAV[1]=vy;SEAV[2]=vz;if(seaKeep(S,i,px,py,pz,hX,hY,hZ,L,4.5,3,.05)){vx=SEAV[0];vy=SEAV[1];vz=SEAV[2];}}S.kD[i]-=Math.max(.3,Math.sqrt(vx*vx+vy*vy+vz*vz))*dt;px+=vx*dt;py+=vy*dt;pz+=vz*dt;const h2=Math.hypot(px,py,pz)-(ATL_R-.35),dc=Math.hypot(px-cam.x,py-cam.y,pz-cam.z);if((h2>0)!==(hs>0)&&dc<60){atlSplash(_fQ.set(px,py,pz),h2>0?.8:1.3);}S.P[j]=px;S.P[j+1]=py;S.P[j+2]=pz;S.V[j]=vx;S.V[j+1]=vy;S.V[j+2]=vz;const v=Math.hypot(vx,vy,vz)||1;_fF.set(S.F[j],S.F[j+1],S.F[j+2]).lerp(_fQ.set(vx/v,vy/v,vz/v),Math.min(1,dt*(out?7:4))).normalize();S.F[j]=_fF.x;S.F[j+1]=_fF.y;S.F[j+2]=_fF.z;S.ph[i]+=dt*(out?3:3+v*1.4);if(dc<130)fshPut(K,px,py,pz,_fF,_fQ.set(nx,ny,nz),S.L[i],S.ph[i],out?.35:1,0,0,S.O[o+3],0,dc);}}
 /* ---- ink, splashes ---- */
 var FSH_INK=[];
 function atlInk(p,s=1){let m=FSH_INK.find(m=>!m.visible);if(!m){if(FSH_INK.length>=6)m=FSH_INK[0];else{const g=ATLA.puff.geometry;m=new THREE.Mesh(new THREE.InstancedBufferGeometry(),new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uA:{value:0},uS:{value:1}},vertexShader:'attribute vec4 iR;uniform float uA,uS;varying vec2 vQ;varying float vS,vA;void main(){float a=uA;vec3 c=normalize(iR.xyz-.5)*(iR.w*.9+.2)*uS*(1.-exp(-a*2.2))*1.5;vec4 v=modelViewMatrix*vec4(c,1.);vQ=position.xy;vS=iR.x*31.;vA=smoothstep(0.,.12,a)*smoothstep(6.5,1.5,a);float s=uS*(.25+.55*iR.w)*(.4+1.4*(1.-exp(-a*1.4)));v.xy+=position.xy*s;gl_Position=projectionMatrix*v;}',fragmentShader:HEART_N3+'uniform float uA;varying vec2 vQ;varying float vS,vA;void main(){float r=length(vQ);if(r>1.)discard;float n=hn(vec3(vQ*2.4+vS,uA*.5));gl_FragColor=vec4(vec3(.012,.010,.025)*(.6+n),smoothstep(1.,.25,r+.5*(n-.5))*vA*.72);}'}));m.geometry.setAttribute('position',g.attributes.position);m.geometry.setIndex(g.index);const q=new Float32Array(40*4);for(let i=0;i<q.length;i++)q[i]=Math.random();m.geometry.setAttribute('iR',new THREE.InstancedBufferAttribute(q,4));m.geometry.instanceCount=40;m.frustumCulled=false;m.raycast=()=>{};m.renderOrder=3;m.userData.noShadow=1;ATL.g.add(m);FSH_INK.push(m);}}m.visible=true;m.position.copy(p);m.userData.t0=FSH.t;m.material.uniforms.uS.value=s;m.material.uniforms.uA.value=0;}
@@ -20690,7 +20813,7 @@ function fshTick(dt,t){if(!FSH.ready)return;FSH.t=t;FSH_T.value=t%4000;FSH.fr=(F
   FSH.far=ATL.under?(SET.gfx==='low'?38:62):30;FSH.look=camera.getWorldDirection(_fL);const T=FSH.threat;T.length=0;if(fp&&!fp.inRocket){_fA.copy(fp.p).multiplyScalar(R+(fp.y||0)+.9);if(!FSH.pp)FSH.pp=_fA.clone();const v=FSH.pp.distanceTo(_fA)/Math.max(dt,.004);FSH.pp.copy(_fA);FSH.pv=(FSH.pv||0)*.9+Math.min(9,v)*.1;if(!playerIgnored())T.push([_fA.x,_fA.y,_fA.z,1.5+.42*FSH.pv,.55+.10*FSH.pv]);}
   if(FSH.pop){FSH.pop=FSH.pop.filter(p=>p[5]>t);for(const p of FSH.pop)T.push([p[0],p[1],p[2],p[3],p[4]]);}if(typeof gntThreats==='function')gntThreats(T);
   for(const S of FSH.sc)if(S.hunt&&S.on)for(let i=0;i<S.n;i+=2)T.push([S.P[i*3],S.P[i*3+1],S.P[i*3+2],S.prey?4.2:2.4,.8,S]);
-  const d=Math.min(dt,.05);for(const S of FSH.sc){const l=(S.at||S.c).distanceTo(cam);S.on=l<FSH_NEAR+S.rad+(S.kind==='dolphin'?60:0);if(!S.on){if(S.loop&&S.kind!=='dolphin'){/* far away it still goes on its way */S.dir.applyAxisAngle(S.loop,(FSH_SP[S.kind][6]*.8)*dt/ATL_R);S.wt=0;if((FSH.fr&31)===0){S.c.copy(S.dir).multiplyScalar(ATL_R-S.dep);for(let i=0;i<S.n;i++)fshLay(S,i);}}else if(S.kind==='dolphin'){S.c.applyAxisAngle(S.loop,3.4*dt/ATL_R);S.dir.copy(S.c).normalize();if((FSH.fr&31)===0)for(let i=0;i<S.n;i++)fshLay(S,i);}continue;}S.k=S.k||fshKind(S.kind);if(S.hunt)fshHunt(S,t);(FSH_DO[S.kind]||fshStep)(S,d,t,cam);}
+  const d=Math.min(dt,.05);for(const S of FSH.sc){const l=(S.at||S.c).distanceTo(cam);S.on=l<FSH_NEAR+S.rad+(S.kind==='dolphin'?60:0);if(!S.on){if(S.loop&&S.kind!=='dolphin'){/* far away it still goes on its way */S.dir.applyAxisAngle(S.loop,(FSH_SP[S.kind][6]*.8)*dt/ATL_R);S.wt=0;if((FSH.fr&31)===0){seaDeep(S.dir,9);S.c.copy(S.dir).multiplyScalar(ATL_R-Math.min(S.dep,atlDepth(S.dir)-3));S.Ln=atlNear(S.c,S.rad+10);for(let i=0;i<S.n;i++)fshLay(S,i);}}else if(S.kind==='dolphin'){S.c.applyAxisAngle(S.loop,3.4*dt/ATL_R);S.dir.copy(S.c).normalize();if((FSH.fr&31)===0){seaDeep(S.dir,10);S.c.copy(S.dir).multiplyScalar(ATL_R-3.2);S.Ln=atlNear(S.c,S.rad+10);}if((FSH.fr&31)===0)for(let i=0;i<S.n;i++)fshLay(S,i);}continue;}S.k=S.k||fshKind(S.kind);if(S.hunt)fshHunt(S,t);(FSH_DO[S.kind]||fshStep)(S,d,t,cam);}
   fshFlush();}
 const _fL=new THREE.Vector3();
 /* ---------- Atlantis: the giants (13m6) ----------
@@ -20821,9 +20944,11 @@ const _gA=new THREE.Vector3(),_gB=new THREE.Vector3(),_gC=new THREE.Vector3(),_g
 /* top speeds, turning (radians a second), health, how far from floor and surface they keep, what beating them pays */
 const GNT_IN={whale:{v:2.6,vx:7.5,tr:.42,hp:1e9,hm:5,dm:1.4,city:17,st:.62},squid:{v:1.1,vx:6.5,tr:1.6,hp:14,hm:2.5,dm:9,city:20,st:.8},croc:{v:2.1,vx:9.2,tr:1.35,hp:26,hm:1.1,dm:1.6,city:2.0,st:.58,xp:60,loot:{credits:180,iron:2}},mega:{v:3.2,vx:12.5,tr:.62,hp:150,hm:3.2,dm:3,city:15,st:.62,xp:420,loot:{credits:2200,gold:6,crystal:5,starmetal:1}},asquid:{v:1.3,vx:8,tr:1.8,hp:64,hm:2.4,dm:5,city:5,st:.8,xp:160,loot:{credits:600,crystal:3}},sword:{v:4.0,vx:15.5,tr:1.9,hp:13,hm:1.6,dm:1.2,city:5,st:.60,xp:70,loot:{credits:240,copper:2,iron:1}}};
 function gntNew(kind,dir,dep,o={}){const I=GNT_IN[kind],G={kind,I,L:GNT_SP[kind][1]*(o.s||1),s:o.s||1,home:dir.clone().normalize(),dep,p:dir.clone().normalize().multiplyScalar(ATL_R-dep),f:new THREE.Vector3(),u:new THREE.Vector3(),w:new THREE.Vector3(),v:I.v*.6,vt:I.v,hp:I.hp,mx:I.hp,ph:Math.random()*6,yaw:0,pit:0,roll:0,rt:0,jaw:0,jt:0,gl:.3,gt:.3,hurt:0,inj:0,mode:'roam',mt:0,t0:0,q:Math.random(),r:o.r||30,tgt:new THREE.Vector3(),api:[],...o};
-  _gN.copy(G.p).normalize();fshBasis(_gN);const a=Math.random()*6.28;G.f.copy(_fB).multiplyScalar(Math.cos(a)).addScaledVector(_fC,Math.sin(a));G.w.copy(G.f);G.u.copy(_gN);GNT.list.push(G);
+  gntPlace(G);_gN.copy(G.p).normalize();fshBasis(_gN);const a=Math.random()*6.28;G.f.copy(_fB).multiplyScalar(Math.cos(a)).addScaledVector(_fC,Math.sin(a));G.w.copy(G.f);G.u.copy(_gN);GNT.list.push(G);
   if(I.hp<1e8&&kind!=='squid'){const at=kind==='mega'?[.34,.08,-.2]:kind==='asquid'?[-.24,.12]:kind==='croc'?[.24,-.05]:[.06];G.api=at.map((z,i)=>({grp:G,pos:()=>G.p.clone().addScaledVector(G.f,z*G.L),r:kind==='mega'?1.75:kind==='asquid'?.9:kind==='croc'?.62:.55,hit:o=>gntHit(G,o,i)}));}
   if(kind==='squid'||kind==='asquid'){G.N=new Float32Array(240);G.arm=0;G.reach=0;}return G;}
+/* at home: in open water, over the ground there and out of the walls */
+function gntPlace(G){const L=G.L,D=atlDepth(G.home);G.p.copy(G.home).multiplyScalar(ATL_R-Math.max(G.I.dm+1,Math.min(G.dep,D-G.I.hm-L*.25)));const N=atlNear(G.p,L+4);seaFree(G.p,L*.3+.6,N);G.lt=0;G.Ln=N;G.kF=-99;}
 /* ---- you, as they see you ---- */
 function gntMe(){if(!fp||!ATL.on||fp.inRocket||flight||VIT.down||playerIgnored()||!fp.swim||-fp.y<2)return null;const s=Math.acos(Math.max(-1,Math.min(1,fp.p.y)))*ATL_R;if(s<46)return null;return _me.copy(fp.p).multiplyScalar(R+fp.y+.9);}
 const _me=new THREE.Vector3();
@@ -20839,14 +20964,36 @@ function gntGrab(G,secs){if(GNT.held||!fp)return false;GNT.held=G;G.hold=GNT.t+s
 function gntLetGo(G){if(GNT.held!==G)return;GNT.held=null;G.hold=0;if(fp){const n=fp.p,a=_gA.copy(fp.p).multiplyScalar(R+fp.y).sub(G.p);a.addScaledVector(n,-a.dot(n));if(a.lengthSq()<1e-4)a.copy(fp.f).negate();fp.kick=a.normalize().multiplyScalar(7).clone();fp.vy=1.5;VIT.inv=Math.max(VIT.inv||0,1.2);}gntMode(G,'away',3.2);}
 /* where its mouth is */
 const gntMouth=(G,o)=>o.copy(G.p).addScaledVector(G.f,G.L*(G.kind==='croc'?.40:G.kind==='mega'?.36:G.kind==='asquid'?-.40:.45)).addScaledVector(G.u,-G.L*.02);
-/* ---- moving: turn towards G.w, bank, bend, keep off the floor, the surface and the walls ---- */
-function gntMove(G,dt,t,near){const I=G.I,L=G.L,p=G.p,f=G.f,n=_gN.copy(p).normalize(),w=_gW.copy(G.w).normalize(),pl=p.length();
-  const fr=(GNT.fr+G.i)%3===0||!near;if(fr){_gQ.copy(p).addScaledVector(f,L*.55+G.v*1.1);G.h1=_gQ.length()-ATL_R+atlDepth(_gA.copy(_gQ).normalize());G.h0=pl-ATL_R+atlDepth(n);const uv=n.dot(ATL_C0)>.55?atlUV(n):null;G.ct=uv&&Math.abs(uv[0])<100&&Math.abs(uv[1])<92;}
-  const low=G.low?.35:1,c=Math.max(L*.13,(G.ct?I.city:I.hm)*low),h=Math.min(G.h0??9,G.h1??9);if(h<c)w.addScaledVector(n,Math.min(2.4,(c-h)/c*2.2));const ds=ATL_R-.35-pl,dm=(G.up?0:I.dm)+L*.07;if(ds<dm)w.addScaledVector(n,-Math.min(2,(dm-ds)/Math.max(.5,dm)*1.6));
-  if(near&&G.kind!=='whale'&&t>(G.lt||0)){G.lt=t+1;G.Ln=atlNear(p,L+9);}if(near&&G.Ln&&G.Ln.length&&!G.thru){_gQ.copy(p).addScaledVector(f,L*.42+G.v*.35);const lim=L*.16+.7,D=atlDist(_gQ,G.Ln,lim+1.5);if(D<lim+1){const e=.4,gx=atlDist(_gA.copy(_gQ).setX(_gQ.x+e),G.Ln,lim+2)-D,gy=atlDist(_gA.copy(_gQ).setY(_gQ.y+e),G.Ln,lim+2)-D,gz=atlDist(_gA.copy(_gQ).setZ(_gQ.z+e),G.Ln,lim+2)-D,q=Math.hypot(gx,gy,gz)||1;w.addScaledVector(_gA.set(gx/q,gy/q,gz/q),Math.min(2.6,(lim+1-D)*1.3));G.wall=D;}else G.wall=9;const D0=atlDist(p,G.Ln,lim+1);if(D0<L*.09+.25){const e=.3,gx=atlDist(_gA.copy(p).setX(p.x+e),G.Ln,9)-D0,gy=atlDist(_gA.copy(p).setY(p.y+e),G.Ln,9)-D0,gz=atlDist(_gA.copy(p).setZ(p.z+e),G.Ln,9)-D0,q=Math.hypot(gx,gy,gz)||1;p.addScaledVector(_gA.set(gx/q,gy/q,gz/q),Math.min(.6,(L*.09+.25-D0)*Math.min(1,dt*8)));}}
-  w.normalize();const mp=G.steep||.62,vn=w.dot(n);if(Math.abs(vn)>mp){w.addScaledVector(n,-vn).normalize().multiplyScalar(Math.sqrt(1-mp*mp)).addScaledVector(n,Math.sign(vn)*mp);}
-  /* turn */const cs=Math.max(-1,Math.min(1,f.dot(w))),an=Math.acos(cs),tr=I.tr*(G.trk||1)*(.55+.45*Math.min(1.4,G.v/I.v)),st=Math.min(an,tr*dt)*Math.min(1,an*3+.15);_gX.crossVectors(G.u,f).normalize();let y0=0,q0=0;if(an>1e-4){_gA.crossVectors(f,w);if(_gA.lengthSq()<1e-8)_gA.copy(n);_gA.normalize();y0=_gA.dot(G.u)*st/Math.max(dt,.004);q0=-_gA.dot(_gX)*st/Math.max(dt,.004);f.applyAxisAngle(_gA,st).normalize();}
-  const k=Math.min(1,dt*2.6);G.yaw+=(y0-G.yaw)*k;G.pit+=(q0-G.pit)*k;G.v+=(G.vt-G.v)*Math.min(1,dt*(G.acc||1.1));p.addScaledVector(f,G.v*dt);if(G.h0!=null&&G.h0<L*.085){const e=(L*.085-G.h0)*Math.min(1,dt*6);p.addScaledVector(n,e);G.h0+=e;}
+/* ---- keeping off the ground ---- a giant is long, so its body counts as seven slices from nose to tail, each with its own outermost points and its own few planes of floor and walls (13m5a).
+   gntKeep bends its speed V (turning by W a second) so that no slice comes nearer to any of them than it may; gives how much had to go. Out of sight only the floor counts */
+function gntSlices(kind){const g=gntGeo(kind,false);if(g.userData.sl)return g.userData.sl;const A=g.attributes.position.array,n=A.length/3,m=7;let z0=1e9,z1=-1e9;for(let i=0;i<n;i++){z0=Math.min(z0,A[i*3+2]);z1=Math.max(z1,A[i*3+2]);}const h=(z1-z0)/m,D=[];for(let k=0;k<12;k++)D.push(Math.cos(k*Math.PI/6),Math.sin(k*Math.PI/6));
+  const L=[];for(let s=0;s<m;s++)L.push({z:z0+h*(s+.5),b:new Float32Array(12).fill(-1e9),q:new Float32Array(36),any:0});const st=Math.max(1,Math.floor(n/9000));for(let i=0;i<n;i+=st){const x=A[i*3],y=A[i*3+1],z=A[i*3+2],S=L[Math.max(0,Math.min(m-1,Math.floor((z-z0)/h)))];S.any=1;for(let k=0;k<12;k++){const v=x*D[k*2]+y*D[k*2+1];if(v>S.b[k]){S.b[k]=v;S.q[k*3]=x;S.q[k*3+1]=y;S.q[k*3+2]=z-S.z;}}}
+  return g.userData.sl=L.filter(S=>S.any).map(S=>{const q=[];/* the ends of a slice stick out as far as its middle */for(let k=0;k<12;k++){const o=k*3;let dup=false;for(let j=0;j<q.length;j+=3)if(Math.hypot(q[j]-S.q[o],q[j+1]-S.q[o+1])<.006)dup=true;if(!dup){q.push(S.q[o],S.q[o+1],h*.5,S.q[o],S.q[o+1],-h*.5);}}const B=new Float32Array(q);B.z=S.z;B.r=0;B.w=0;for(let j=0;j<B.length;j+=3){B.r=Math.max(B.r,Math.hypot(B[j],B[j+1],B[j+2]));B.w=Math.max(B.w,Math.abs(B[j]));}return B;});}
+/* beside a steep or lumpy slope those planes, taken from under its middle, aren't enough: the outermost point of the slice that's closest to the ground gets the ground's own plane there (row q) */
+function gntTouch(B,L,x,y,z,xx,xy,xz,u,f,reach,q){let g0=-reach,X=0,Y=0,Z=0,l0=1;for(let j=0;j<B.length;j+=3){const a=B[j]*L,b=B[j+1]*L,c=B[j+2]*L,px=x+xx*a+u.x*b+f.x*c,py=y+xy*a+u.y*b+f.y*c,pz=z+xz*a+u.z*b+f.z*c,l=Math.sqrt(px*px+py*py+pz*pz),g=seaFl(px,py,pz)-l;if(g>g0){g0=g;X=px;Y=py;Z=pz;l0=l;}}
+  if(!X&&!Y)return q;const nx=X/l0,ny=Y/l0,nz=Z/l0;let ax,ay,az;if(Math.abs(ny)<.9){ax=nz;ay=0;az=-nx;}else{ax=0;ay=-nz;az=ny;}const m=1/Math.sqrt(ax*ax+ay*ay+az*az),e=.8;ax*=m;ay*=m;az*=m;const bx=ny*az-nz*ay,by=nz*ax-nx*az,bz=nx*ay-ny*ax,
+    s=(seaFl(X+ax*e,Y+ay*e,Z+az*e)-seaFl(X-ax*e,Y-ay*e,Z-az*e))/(2*e),t=(seaFl(X+bx*e,Y+by*e,Z+bz*e)-seaFl(X-bx*e,Y-by*e,Z-bz*e))/(2*e),w=1/Math.sqrt(1+s*s+t*t),o=q*4,A=(nx-ax*s-bx*t)*w,C=(ny-ay*s-by*t)*w,E=(nz-az*s-bz*t)*w;
+  SEAP[o]=A;SEAP[o+1]=C;SEAP[o+2]=E;SEAP[o+3]=A*X+C*Y+E*Z+g0*w;SEAF[0]=q+1;return q+1;}
+function gntKeep(G,dt,V,W,near){const L=G.L*(G.sz??1),SL=gntSlices(G.kind),m=SL.length,f=G.f,u=G.u,p=G.p,sp=Math.sqrt(V.x*V.x+V.y*V.y+V.z*V.z),bw=V.x*f.x+V.y*f.y+V.z*f.z<0?-1:1,mg=.10+.010*L,c=Math.min(4,.7/Math.max(dt,.004)),out=1.2+sp*.5;if(!G.kP){G.kP=new Float64Array(m*20);G.kN=new Uint8Array(m);G.kF=0;}
+  const xx=u.y*f.z-u.z*f.y,xy=u.z*f.x-u.x*f.z,xz=u.x*f.y-u.y*f.x,all=!near||G.kF<GNT.fr-6;G.kF=GNT.fr;
+  for(let k=0;k<m;k++){if(!all&&(GNT.fr+k+G.i)%3)continue;const B=SL[k],a=B.z*L,x=p.x+f.x*a,y=p.y+f.y*a,z=p.z+f.z*a,rr=B.r*L;seaFloor(x,y,z,f.x*bw,f.y*bw,f.z*bw,rr+.5+sp*.45,Math.max(.35,B.w*L*.8),Math.max(.35,L*.07),0);let q=SEAF[0];if(q&&near)q=gntTouch(B,L,x,y,z,xx,xy,xz,u,f,.5+sp*.3,q);
+    if(near&&G.Ln&&G.Ln.length&&!(G.thru&&B.z>-.05)){seaWalls(x,y,z,G.Ln,rr+.6+sp*.45,q,Math.min(3,5-q));q=SEAF[0];}G.kN[k]=q;const o=k*20;for(let j=0;j<q*4;j++)G.kP[o+j]=SEAP[j];}
+  let hit=0;const Q=G.kP;for(let r=0;r<2;r++){let again=false;for(let k=0;k<m;k++){const n=G.kN[k];if(!n)continue;const B=SL[k],a=B.z*L,x=p.x+f.x*a,y=p.y+f.y*a,z=p.z+f.z*a,rr=B.r*L;for(let j=0;j<n;j++){const o=k*20+j*4,A=Q[o],C=Q[o+1],E=Q[o+2],d=A*x+C*y+E*z-Q[o+3],vn=A*(V.x+W.x*a)+C*(V.y+W.y*a)+E*(V.z+W.z*a);if(d>rr+mg&&(vn>=0||(d-rr-mg)*c>-vn))continue;
+      const g=d-seaReach(B,A*xx+C*xy+E*xz,A*u.x+C*u.y+E*u.z,A*f.x+C*f.y+E*f.z)*L-mg,lim=g>0?-g*c:Math.min(-g*c,out);if(vn<lim-1e-6){const w=lim-vn;V.x+=A*w;V.y+=C*w;V.z+=E*w;hit+=w;again=true;}}}if(!again)break;}return hit;}
+const _gV0=new THREE.Vector3(),_gW0=new THREE.Vector3(),_gF0=new THREE.Vector3(),_gS=new THREE.Vector3();
+/* ---- moving: turn towards G.w, bank, bend, keep off the floor, the surface and the walls ---- it looks ahead: over what's coming in good time, round what's too steep (G.cl: the climb it takes, G.sd: the lower side) */
+function gntMove(G,dt,t,near){const I=G.I,L=G.L,p=G.p,f=G.f,n=_gN.copy(p).normalize(),w=_gW.copy(G.w).normalize(),pl=p.length(),bw=G.v<-.3?-1:1,av=Math.abs(G.v),low=G.low?.35:1;if(!G.kn){G.kn=new THREE.Vector3();G.kh=0;G.cf=-1;G.cl=-1;G.sd=1;}
+  if((GNT.fr+G.i)%3===0||!near){G.h0=pl-seaFl(p.x,p.y,p.z);const uv=n.dot(ATL_C0)>.55?atlUV(n):null;G.ct=uv&&Math.abs(uv[0])<100&&Math.abs(uv[1])<92;const c=Math.max(L*.13,(G.ct?I.city:I.hm)*low),fn=f.dot(n);_gS.copy(f).addScaledVector(n,-fn);if(_gS.lengthSq()<.01){fshBasis(n);_gS.copy(_fB);}_gS.normalize().multiplyScalar(bw);
+    let cl=-1;G.h1=9;for(let i=0;i<4;i++){const a=L*.5+[.3,.75,1.4,2.3][i]*Math.max(2,av),h=pl-seaFl(p.x+_gS.x*a,p.y+_gS.y*a,p.z+_gS.z*a);cl=Math.max(cl,(Math.min(c,I.hm*1.4+L*.1)-h)/a);if(i===1)G.h1=h;}G.cl=cl;
+    if(cl>.4){_gC.crossVectors(n,_gS);const a=L*.5+av*1.5+2,side=s=>pl-seaFl(p.x+_gS.x*a*.6+_gC.x*a*.8*s,p.y+_gS.y*a*.6+_gC.y*a*.8*s,p.z+_gS.z*a*.6+_gC.z*a*.8*s),d=side(1)-side(-1);if(Math.abs(d)>1.5||!G.sdt||G.sdt<t){G.sd=d>0?1:-1;G.sdt=t+2;}}}
+  G.cf+=(G.cl-G.cf)*Math.min(1,dt*(G.cl>G.cf?6:2));const c=Math.max(L*.13,(G.ct?I.city:I.hm)*low),h=Math.min(G.h0??9,G.h1??9);if(h<c)w.addScaledVector(n,Math.min(2.4,(c-h)/c*2.2));const ds=ATL_R-.35-pl,dm=(G.up?0:I.dm)+L*.07;if(ds<dm)w.addScaledVector(n,-Math.min(2,(dm-ds)/Math.max(.5,dm)*1.6));
+  if(near&&t>(G.lt||0)){G.lt=t+1;G.Ln=atlNear(p,L+11);}if(near&&G.Ln&&G.Ln.length&&!G.thru){_gQ.copy(p).addScaledVector(f,(L*.42+av*.35)*bw);const lim=L*.16+.7,D=atlDist(_gQ,G.Ln,lim+1.5);if(D<lim+1){const e=.4,gx=atlDist(_gA.copy(_gQ).setX(_gQ.x+e),G.Ln,lim+2)-D,gy=atlDist(_gA.copy(_gQ).setY(_gQ.y+e),G.Ln,lim+2)-D,gz=atlDist(_gA.copy(_gQ).setZ(_gQ.z+e),G.Ln,lim+2)-D,q=Math.hypot(gx,gy,gz)||1;w.addScaledVector(_gA.set(gx/q,gy/q,gz/q),Math.min(2.6,(lim+1-D)*1.3)*bw);G.wall=D;}else G.wall=9;}
+  /* turned off by what it had to keep away from a moment ago */if(G.kh>.02){w.addScaledVector(G.kn,G.kh*bw);G.kh*=Math.exp(-dt*2.2);}
+  w.normalize();let mp=G.steep||.62;{const hz=Math.sqrt(Math.max(.03,1-w.dot(n)**2)),k=G.cf*hz-w.dot(n)*bw;if(k>0&&G.cf>-.6&&!(G.up&&G.h0>L*.6)){w.addScaledVector(n,Math.min(1.8,k)*bw);if(G.cf>.55)w.addScaledVector(_gC.crossVectors(n,f),G.sd*Math.min(1.3,(G.cf-.55)*1.5));w.normalize();mp=Math.max(mp,Math.min(.87,G.cf));}}
+  const vn=w.dot(n);if(Math.abs(vn)>mp){w.addScaledVector(n,-vn).normalize().multiplyScalar(Math.sqrt(1-mp*mp)).addScaledVector(n,Math.sign(vn)*mp);}
+  /* turn */_gF0.copy(f);const cs=Math.max(-1,Math.min(1,f.dot(w))),an=Math.acos(cs),tr=I.tr*(G.trk||1)*(.55+.45*Math.min(1.4,G.v/I.v)),st=Math.min(an,tr*dt)*Math.min(1,an*3+.15);_gX.crossVectors(G.u,f).normalize();let y0=0,q0=0;if(an>1e-4){_gA.crossVectors(f,w);if(_gA.lengthSq()<1e-8)_gA.copy(n);_gA.normalize();y0=_gA.dot(G.u)*st/Math.max(dt,.004);q0=-_gA.dot(_gX)*st/Math.max(dt,.004);f.applyAxisAngle(_gA,st).normalize();}
+  const k=Math.min(1,dt*2.6);G.yaw+=(y0-G.yaw)*k;G.pit+=(q0-G.pit)*k;/* slower when it has to get over something */const bl=Math.max(0,G.cf-(f.dot(n)*bw)/Math.sqrt(Math.max(.05,1-f.dot(n)**2))),vt=G.mode==='dash'||bl<.35?G.vt:G.vt*(1-.55*Math.min(1,(bl-.35)*1.1));G.v+=(vt-G.v)*Math.min(1,dt*(G.acc||1.1));
+  /* and not into anything, whatever it's after */_gV0.copy(f).multiplyScalar(G.v);_gW0.copy(f).sub(_gF0).divideScalar(Math.max(dt,.004));if(gntKeep(G,dt,_gV0,_gW0,near)>.05){const vf=_gV0.dot(f);_gA.copy(_gV0).addScaledVector(f,-vf);const q=_gA.length();if(q>.15){G.kn.lerp(_gA.divideScalar(q),Math.min(1,dt*8)).normalize();G.kh=Math.max(G.kh,Math.min(1.4,q*.5));}if(vf*bw<av*.7)G.v+=(Math.max(vf*bw,av*.25)*bw-G.v)*Math.min(1,dt*4);}p.addScaledVector(_gV0,dt);
   /* its back stays up, leaning into turns; G.rt spins it over (a death roll, a hard knock) */G.roll+=G.rt*dt;if(!G.rt)G.roll-=Math.atan2(Math.sin(G.roll),Math.cos(G.roll))*Math.min(1,dt*1.8)*(G.mode==='dead'?0:1);n.copy(p).normalize();G.u.copy(n).addScaledVector(f,-n.dot(f)).normalize().applyAxisAngle(f,G.roll-Math.max(-.7,Math.min(.7,G.yaw*.75)));}
 /* ---- drawing one ---- */
 function gntDraw(G,dt,t,dc){if(!G.b)gntBody(G);const U=G.U,L=G.L,b=G.b,hi=dc<(SET.gfx==='low'?16:32);b.visible=true;G.hi.visible=hi;G.lo.visible=!hi;b.position.copy(G.p);_gX.crossVectors(G.u,G.f).normalize();_gM.makeBasis(_gX,G.u,G.f);b.quaternion.setFromRotationMatrix(_gM);b.scale.setScalar(L*(G.sz??1));
@@ -20861,8 +21008,11 @@ function gntArmsDraw(G,dt,t,hi){const N=G.N,L=G.L,S=G.AU.uNo.value,Bn=G.AU.uBn.v
     for(let j=1;j<8;j++){const i=o+j*3,q=j/7;/* at rest they stream behind, waving, spread a little like a flower when it hangs still */const sprd=(.10+.42*Math.max(0,1-sp)*Math.sin(q*2.7)+open*1.15*Math.sin(q*2.2))*L*(te?.45:1),bk=.300*L+len*q*(1-.40*open),wv=.055*L*q*Math.sin(ph-q*4.2)*(1.2-.3*sp),wv2=.045*L*q*Math.cos(ph*.8-q*3.6);let tx=G.p.x-f.x*bk+rx*(R0+sprd+wv)+Bn[a].x*wv2,ty=G.p.y-f.y*bk+ry*(R0+sprd+wv)+Bn[a].y*wv2,tz=G.p.z-f.z*bk+rz*(R0+sprd+wv)+Bn[a].z*wv2;
       if(rc>.01&&G.at){/* reach for it, the last part winding round */const A=G.at,dx=A.x-bx,dy=A.y-by,dz=A.z-bz,D=Math.hypot(dx,dy,dz)||1,e=Math.min(1,D/len+.05),k=Math.min(1,q/e);let gx=bx+dx*k,gy=by+dy*k,gz=bz+dz*k;const ov=Math.max(0,q-e*.86)/Math.max(.08,1-e*.86);if(ov>0&&G.co){const co=G.co,b=th+ov*5.2*(a&1?1:-1)+t*.4;gx=A.x+(x.x*Math.cos(b)+u.x*Math.sin(b))*co+f.x*(ov-.5)*co*.9;gy=A.y+(x.y*Math.cos(b)+u.y*Math.sin(b))*co+f.y*(ov-.5)*co*.9;gz=A.z+(x.z*Math.cos(b)+u.z*Math.sin(b))*co+f.z*(ov-.5)*co*.9;}else{const bow=Math.sin(k*3.14)*.14*D*(te?.5:1);gx+=rx*bow;gy+=ry*bow;gz+=rz*bow;}tx+=(gx-tx)*rc;ty+=(gy-ty)*rc;tz+=(gz-tz)*rc;}
       const m=first?1:1-Math.exp(-dt*((te&&rc>.3?16:8.5)-j*.75));let nx=N[i]+(tx-N[i])*m,ny=N[i+1]+(ty-N[i+1])*m,nz=N[i+2]+(tz-N[i+2])*m;/* never longer than it is */const ux=nx-N[i-3],uy=ny-N[i-2],uz=nz-N[i-1],d=Math.hypot(ux,uy,uz)||1,mx=seg*(te&&rc>.3?1.35:1.02),mn=seg*.72,w=d>mx?mx/d:d<mn?mn/d:1;N[i]=N[i-3]+ux*w;N[i+1]=N[i-2]+uy*w;N[i+2]=N[i-1]+uz*w;}
-    for(let j=0;j<8;j++)S[a*8+j].set(N[o+j*3]-G.p.x,N[o+j*3+1]-G.p.y,N[o+j*3+2]-G.p.z);}
+    gntArmKeep(G,a,o,L);for(let j=0;j<8;j++)S[a*8+j].set(N[o+j*3]-G.p.x,N[o+j*3+1]-G.p.y,N[o+j*3+2]-G.p.z);}
   if(G.sz!=null&&G.sz<1)for(const v of S)v.multiplyScalar(Math.max(.02,G.sz));G.AU.uAr.value=(al?1.25:1)*G.s*(L/GNT_SP[G.kind][1]/G.s)*(G.sz??1);}
+/* one arm, from the root out: no point of it in the floor, none on the other side of a wall the one before it is on this side of */
+function gntArmKeep(G,a,o,L){const N=G.N,W=G.Ln&&G.Ln.length?G.Ln:null;for(let j=1;j<8;j++){const i=o+j*3,h=i-3,r=L*(.030-.0026*j)+.03;if(W){const g=Math.hypot(N[i]-N[h],N[i+1]-N[h+1],N[i+2]-N[h+2])+r;if(seaWalls(N[h],N[h+1],N[h+2],W,g,0,2)<g)for(let q=0;q<SEAF[0]*4;q+=4){const d=SEAP[q]*N[i]+SEAP[q+1]*N[i+1]+SEAP[q+2]*N[i+2]-SEAP[q+3];if(d<r){const w=r-d;N[i]+=SEAP[q]*w;N[i+1]+=SEAP[q+1]*w;N[i+2]+=SEAP[q+2]*w;}}}
+    const l=Math.sqrt(N[i]*N[i]+N[i+1]*N[i+1]+N[i+2]*N[i+2]),fl=seaFl(N[i],N[i+1],N[i+2])+r;if(l<fl){const k=fl/l;N[i]*=k;N[i+1]*=k;N[i+2]*=k;}}}
 /* the way to a far-off point: along the curve of the ball, not through it */
 function gntTo(G,q){const n=_gN.copy(G.p).normalize(),l=G.p.length(),m=q.length(),c=Math.max(-1,Math.min(1,n.dot(q)/m)),a=Math.acos(c)*l;G.w.copy(q).divideScalar(m).addScaledVector(n,-c);const k=G.w.length();if(k>1e-5)G.w.multiplyScalar(a/k);G.w.addScaledVector(n,m-l);return Math.hypot(a,m-l);}
 /* ---- roaming ---- */
@@ -20877,13 +21027,13 @@ function gntWhale(G,dt,t){const n=_gB.copy(G.p).normalize();if(G.mom){const M=G.
   if(G.mode==='rise'){_gA.copy(G.tgt.lengthSq()?G.tgt:G.p).normalize();if(!G.did){G.did=1;fshBasis(n);const a=Math.random()*6.28;_gA.copy(n).addScaledVector(_fB,Math.cos(a)*.35).addScaledVector(_fC,Math.sin(a)*.35).normalize();if(_gA.y>.86)_gA.y-=.5;_gA.normalize();G.tgt.copy(_gA).multiplyScalar(ATL_R-2.2);}gntTo(G,G.tgt);G.vt=G.I.v*1.25;G.steep=.72;G.jt=0;if(dp<3.4||G.w.length()<9){gntMode(G,'breathe',26+Math.random()*14);G.bn=0;}}
   else if(G.mode==='breathe'){G.w.copy(G.f).addScaledVector(n,-G.f.dot(n)).normalize().addScaledVector(n,(ATL_R-1.6-G.p.length())*.10);G.vt=1.1;G.steep=.35;if(t>(G.bt||0)){G.bt=t+6+Math.random()*3;atlSpout(G);}if(t>G.mt){gntMode(G,'sound');G.sq=null;gntSay(G,'song');}}
   else if(G.mode==='sound'){/* down, tail in the air */if(!G.sq||G.sq.mode==='dead')G.sq=gntNear(G,'squid',1e9,H=>!H.by&&H.mode!=='gone');if(!G.sq){gntMode(G,'rise');return;}const d=gntTo(G,G.sq.p);if(dp<14)G.w.normalize().addScaledVector(n,-1.6);G.steep=.92;G.vt=d<40?G.I.vx*.72:G.I.vx*.55;if(d<34&&t>(G.ck||0)){G.ck=t+.55;gntSay(G,'click');}G.jt=d<16?.55:0;gntMouth(G,_gA);if(_gA.distanceTo(G.sq.p)<G.L*.13+1.2){gntMode(G,'fight',5.5+Math.random()*2.5);G.sq.by=G;gntMode(G.sq,'held');G.jt=.42;gntSay(G,'clash');atlInk(G.sq.p,3);}if(t-G.t0>150)gntMode(G,'rise');}
-  else if(G.mode==='fight'){/* the squid winds its arms round the great head while they roll over each other */const Q=G.sq;G.w.copy(G.f).applyAxisAngle(n,.5*Math.sin(t*.9)).addScaledVector(n,.25*Math.sin(t*1.3));G.vt=1.4;G.rt=.9*Math.sin((t-G.t0)*1.1);gntMouth(G,_gA);Q.p.copy(_gA).addScaledVector(G.f,Q.L*.36).addScaledVector(G.u,-.5+.3*Math.sin(t*4));Q.f.copy(G.f);Q.u.copy(G.u);Q.w.copy(G.f);Q.at=(Q.at_||(Q.at_=new THREE.Vector3())).copy(G.p).addScaledVector(G.f,G.L*.33);Q.co=G.L*.115;Q.wrap=1;Q.reach=Math.min(1,Q.reach+dt*2);Q.open=.4;G.jt=.35+.18*Math.abs(Math.sin(t*3.1));if(Math.random()<dt*3)atlBubble(_gA,5,2);if(t>G.mt){gntMode(G,'gulp',2.6);G.rt=0;gntSay(G,'gulp');}}
+  else if(G.mode==='fight'){/* the squid winds its arms round the great head while they roll over each other */const Q=G.sq;G.w.copy(G.f).applyAxisAngle(n,.5*Math.sin(t*.9)).addScaledVector(n,.25*Math.sin(t*1.3)+((G.h0??99)<G.L*.9?.6:0));G.vt=1.4;G.rt=.9*Math.sin((t-G.t0)*1.1);gntMouth(G,_gA);{const k=Math.min(1,dt*3+(t-G.t0)*.7);Q.p.lerp(_gC.copy(_gA).addScaledVector(G.f,Q.L*.36).addScaledVector(G.u,-.5+.3*Math.sin(t*4)),k);const fl=seaFl(Q.p.x,Q.p.y,Q.p.z)+Q.L*.2;if(Q.p.length()<fl)Q.p.setLength(fl);Q.f.lerp(G.f,k).normalize();Q.u.copy(G.u).addScaledVector(Q.f,-G.u.dot(Q.f)).normalize();}Q.w.copy(G.f);Q.at=(Q.at_||(Q.at_=new THREE.Vector3())).copy(G.p).addScaledVector(G.f,G.L*.33);Q.co=G.L*.115;Q.wrap=1;Q.reach=Math.min(1,Q.reach+dt*2);Q.open=.4;G.jt=.35+.18*Math.abs(Math.sin(t*3.1));if(Math.random()<dt*3)atlBubble(_gA,5,2);if(t>G.mt){gntMode(G,'gulp',2.6);G.rt=0;gntSay(G,'gulp');}}
   else if(G.mode==='gulp'){const Q=G.sq,k=1-Math.max(0,(G.mt-t)/2.6);gntMouth(G,_gA);Q.p.copy(_gA).addScaledVector(G.f,Q.L*.36*(1-k)-G.L*.16*k).addScaledVector(G.u,-.4);Q.f.copy(G.f);Q.u.copy(G.u);Q.sz=1-.72*k;Q.reach=Math.max(0,1-k*1.6);Q.at=Q.at_;G.w.copy(G.f);G.vt=1.8;G.jt=k<.75?.5:0;if(k>=1||t>G.mt){Q.mode='gone';Q.by=null;Q.sz=1;Q.reach=0;Q.back=t+70+Math.random()*60;if(Q.b){Q.b.visible=false;Q.ab.visible=false;}gntAim(Q,false);G.sq=null;G.full=t;GNT.scraps={p:_gA.clone(),t:t+25};gntMode(G,'rise');}}
   else if(G.mode==='ram'){/* something has come for the calf */const M=G.foe;if(!M||M.mode==='dead'||t>G.mt||M.mode==='flee'){gntMode(G,'rise');return;}gntTo(G,M.p);G.vt=G.I.vx;G.acc=2;G.trk=2;if(_gA.copy(G.p).addScaledVector(G.f,G.L*.45).distanceTo(M.p)<4.5){M.hurt=1;M.rt=3.4;M.spin=t+1.5;M.v=9;M.f.copy(G.f).addScaledVector(n,.3).normalize();gntMode(M,'flee',26);atlBubble(M.p,20,4);gntSay(G,'clash');gntMode(G,'rise');}}}
 /* a blow: a slanting plume of spray */
 function atlSpout(G){if(G.p.distanceTo(camera.position)>150)return;const p=G.p.clone().addScaledVector(G.f,G.L*.47),n=p.clone().normalize();p.copy(n).multiplyScalar(ATL_R-.3);for(let i=0;i<5;i++)setTimeout(()=>{if(ATL.on)atlSplash(p.clone().addScaledVector(G.f,.12*i),1.15);},i*120);gntSay(G,'blow');}
 /* ================= the giant squid: shy, and everybody's dinner ================= */
-function gntSquid(G,dt,t){if(G.mode==='held')return;if(G.mode==='gone'){if(t>G.back&&!(fp&&_gA.copy(G.home).multiplyScalar(ATL_R-G.dep).distanceTo(camera.position)<70)){G.p.copy(G.home).multiplyScalar(ATL_R-G.dep);G.arm=0;G.hp=G.mx;gntMode(G,'roam');}return;}
+function gntSquid(G,dt,t){if(G.mode==='held')return;if(G.mode==='gone'){if(t>G.back&&!(fp&&_gA.copy(G.home).multiplyScalar(ATL_R-G.dep).distanceTo(camera.position)<70)){gntPlace(G);G.arm=0;G.hp=G.mx;gntMode(G,'roam');}return;}
   let th=null,td=1e9;for(const H of GNT.list)if((H.kind==='whale'&&H.mode==='sound'&&H.sq===G)||H.kind==='mega'&&H.mode!=='dead'){const d=H.p.distanceTo(G.p)-H.L*.4;if(d<td){td=d;th=H.p;}}if(fp&&fp.swim){_gA.copy(fp.p).multiplyScalar(R+fp.y);const d=_gA.distanceTo(G.p)+5;if(d<td){td=d;th=_gC.copy(_gA);}}
   gntRoam(G,t);G.open=.35+.3*Math.sin(t*.4+G.q*7);G.reach=Math.max(0,G.reach-dt);if(th&&td<16){/* off, mantle first, with a cloud of ink */G.w.copy(G.p).sub(th).normalize().addScaledVector(_gB.copy(G.p).normalize(),.2*Math.sin(t));G.vt=td<8?G.I.vx*.72:G.I.vx*.5;G.acc=3;G.open=0;if(t>(G.ink||0)&&td<9){G.ink=t+11;atlInk(_gA.copy(G.p).addScaledVector(G.f,-G.L*.4),2.6);}}
   /* it moves in pulses */G.vt*=.55+.75*Math.max(0,Math.sin(G.ph));}
@@ -20928,13 +21078,13 @@ function gntSword(G,dt,t,me){const d=me?me.distanceTo(G.p):1e9,see=me&&d<(G.angr
   else if(G.mode==='away'){if(!G.did){G.did=1;G.wv=G.f.clone().applyAxisAngle(_gB.copy(G.p).normalize(),(Math.random()-.5)*1.8);}G.w.copy(G.wv);G.vt=G.I.v*1.7;G.gt=.3;if(t>G.mt)gntMode(G,me&&d<40?'stalk':'roam',1+Math.random()*1.6);}
   else if(G.mode==='flee')gntFlee(G,t,me);}
 /* ================= dead ================= */
-function gntDead(G,dt,t){const a=t-G.t0;G.jt=.3;G.gt=0;G.reach=0;G.lash=0;G.open=.6;G.rt=0;const n=_gB.copy(G.p).normalize();G.roll+=(Math.PI*.92-G.roll)*Math.min(1,dt*1.1);G.v*=Math.exp(-dt*1.6);const h=G.p.length()-ATL_R+atlDepth(n);if(h>G.L*.09)G.p.addScaledVector(n,-Math.min(1.6,.2+a*.35)*dt);G.f.addScaledVector(n,-G.f.dot(n)*Math.min(1,dt)).normalize();G.u.copy(n).addScaledVector(G.f,-n.dot(G.f)).normalize().applyAxisAngle(G.f,G.roll);if(a>9){G.sz=Math.max(0,1-(a-9)/1.4);if(Math.random()<dt*22)atlBubble(G.p,6,G.L*.4);}
+function gntDead(G,dt,t){const a=t-G.t0;G.jt=.3;G.gt=0;G.reach=0;G.lash=0;G.open=.6;G.rt=0;const n=_gB.copy(G.p).normalize();G.roll+=(Math.PI*.92-G.roll)*Math.min(1,dt*1.1);G.v*=Math.exp(-dt*1.6);G.h0=G.p.length()-seaFl(G.p.x,G.p.y,G.p.z);_gV0.copy(n).multiplyScalar(-Math.min(1.6,.2+a*.35));gntKeep(G,dt,_gV0,_gW0.set(0,0,0),!G.off);G.p.addScaledVector(_gV0,dt);/* and lies along it */_gA.copy(n);if(G.h0<G.L*.35&&G.kN[3])_gA.set(G.kP[60],G.kP[61],G.kP[62]);G.f.addScaledVector(_gA,-G.f.dot(_gA)*Math.min(1,dt)).normalize();G.u.copy(n).addScaledVector(G.f,-n.dot(G.f)).normalize().applyAxisAngle(G.f,G.roll);if(a>9){G.sz=Math.max(0,1-(a-9)/1.4);if(Math.random()<dt*22)atlBubble(G.p,6,G.L*.4);}
   if(a>10.5){if(G.b){G.b.visible=false;if(G.ab)G.ab.visible=false;}G.mode='gone';G.back=t+(G.kind==='mega'?240:G.kind==='asquid'?150:90)+Math.random()*30;}}
 /* ---- every frame ---- */
 const GNT_DO={whale:gntWhale,squid:gntSquid,croc:gntCroc,mega:gntMega,asquid:gntASquid,sword:gntSword};
 function gntThreats(T){for(const G of GNT.list){if(G.mode==='gone'||G.mode==='dead'||G.off)continue;const big=G.kind==='mega'||G.kind==='whale';T.push([G.p.x,G.p.y,G.p.z,G.L*(big?.55:.62)+(G.mode==='roam'?1:3),big?.7:.9]);if(big)T.push([G.p.x+G.f.x*G.L*.35,G.p.y+G.f.y*G.L*.35,G.p.z+G.f.z*G.L*.35,G.L*.42+1.5,.8]);}}
 function gntTick(dt,t){if(!GNT.ready)return;GNT.t=t;GNT.fr=(GNT.fr||0)+1;const cam=camera.position,vis=ATL.under||cam.length()<ATL_R+45;GNT.g.visible=vis;const me=gntMe();if(fp){_gA.copy(fp.p).multiplyScalar(R+(fp.y||0));const k=Math.min(1,dt*6);_gV.lerp(_gB.copy(_gA).sub(_gP).divideScalar(Math.max(dt,.004)).clampLength(0,8),k);_gP.copy(_gA);}
-  const d1=Math.min(dt,.05);GNT.list.forEach((G,i)=>{G.i=i;const dc=G.p.distanceTo(cam)-G.L*.5,far=dc>(ATL.under?78:60);G.off=far;if(G.mode==='gone'){if(G.kind==='squid')gntSquid(G,dt,t);else if(t>G.back&&dc>60){G.hp=G.mx;G.sz=1;G.roll=0;G.arm=0;G.angry=0;G.fled=0;G.p.copy(G.home).multiplyScalar(ATL_R-G.dep);G.f.copy(G.w).normalize();gntMode(G,'roam');}return;}
+  const d1=Math.min(dt,.05);GNT.list.forEach((G,i)=>{G.i=i;const dc=G.p.distanceTo(cam)-G.L*.5,far=dc>(ATL.under?78:60);G.off=far;if(G.mode==='gone'){if(G.kind==='squid')gntSquid(G,dt,t);else if(t>G.back&&dc>60){G.hp=G.mx;G.sz=1;G.roll=0;G.arm=0;G.angry=0;G.fled=0;gntPlace(G);G.f.copy(G.w).normalize();gntMode(G,'roam');}return;}
     let d=d1;if(far){/* out of sight they think less often, in longer steps */G.acD=(G.acD||0)+dt;if((GNT.fr+i)%8)return;d=Math.min(.25,G.acD);G.acD=0;}
     if(G.mode==='dead')gntDead(G,d,t);else{GNT_DO[G.kind](G,d,t,far?null:me);if(G.mode!=='held'&&G.mode!=='gone')gntMove(G,d,t,!far);}if(G.kind!=='whale'&&G.kind!=='squid'&&G.mode!=='dead')gntAim(G,!far&&dc<45);
     if(far||!vis){if(G.b){G.b.visible=false;if(G.ab)G.ab.visible=false;}}else if(G.mode!=='gone')gntDraw(G,d1,t,Math.max(0,dc));});
@@ -20988,7 +21138,7 @@ ACH.push({id:'atlfound',name:'Under the sea',desc:'Swim down to the drowned city
 {const a0=avatarUpdate;avatarUpdate=function(dt){a0(dt);const r=ATL.ride;if(r&&r.p&&avatar.visible)dvPut(dvQ(r.f,r.u.clone().negate()),.60,r.p);};}
 function atlRideTick(dt,t){const r=ATL.ride;if(!r)return;if(!fp||flight||VIT.down||GNT.held||keys.has('Space')&&r.t>.4||keys.has('ControlLeft')||keys.has('KeyC')){atlLetGo();return;}r.t+=dt;const P=r.p||(r.p=new THREE.Vector3()),F=r.f||(r.f=new THREE.Vector3()),U=r.u||(r.u=new THREE.Vector3());
   if(r.G){const G=r.G;if(G.mode==='gone'){atlLetGo();return;}F.copy(G.f);U.copy(G.u);P.copy(G.p);}else{const S=r.S,j=r.i*3;if(!S.on){atlLetGo();return;}F.set(S.F[j],S.F[j+1],S.F[j+2]);P.set(S.P[j],S.P[j+1],S.P[j+2]);U.copy(P).normalize();U.addScaledVector(F,-U.dot(F)).normalize();S.wt=Math.max(S.wt,t+1);}
-  P.addScaledVector(U,r.off[0]).addScaledVector(F,r.off[1]);const l=P.length(),k=Math.min(1,r.t*3);_atP.copy(fp.p).multiplyScalar(R+fp.y+.55).lerp(P,k);const m=_atP.length();fp.p.copy(_atP).divideScalar(m);fp.y=m-R-.55;fp.vy=0;fp.kick=null;fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();}
+  P.addScaledVector(U,r.off[0]).addScaledVector(F,r.off[1]);const l=P.length(),k=Math.min(1,r.t*3);_atP.copy(fp.p).multiplyScalar(R+fp.y+.55).lerp(P,k);const m=_atP.length();fp.p.copy(_atP).divideScalar(m);fp.y=Math.max(groundH(fp.p)+.12,m-R-.55);fp.vy=0;fp.kick=null;fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();}
 /* ---- voices ---- */
 const ATL_VO={whale:{song:['atl-whale-song',.55,1,110],click:['atl-whale-click',.5,1,70],blow:['props-splash',.7,.55,60],clash:['impact-deep-hard',.9,.6,70],gulp:['transform-empty',.8,.55,50]},croc:{growl:['atl-snarl',.45,.72,34],roar:['atl-snarl',.8,1,40],snap:['atl-bite',.7,1.1,34],bite:['atl-bite',1,1,30],hurt:['atl-snarl',.4,1.45,30],die:['atl-snarl',.7,.6,36]},mega:{growl:['atl-growl',.9,.85,80],roar:['atl-roar',1,.86,90],bite:['atl-bite',1,.66,50],hurt:['atl-roar',.35,1.5,50],die:['atl-roar',.9,.6,80],clash:['impact-deep-hard',1,.6,60]},
  asquid:{click:['atl-whale-click',.45,1.7,34],growl:['atl-snarl',.5,1.55,34],bite:['transform-stretch',.8,.5,28],hurt:['atl-snarl',.35,1.9,28],die:['atl-snarl',.6,.8,34]},sword:{charge:['atl-charge',.55,1,34],dash:['atl-dash',.8,1.1,34],bite:['atl-bite',.7,1.7,24],clash:['impact-heavy-soft',.9,1.4,30],hurt:['atl-dash',.4,1.7,24],die:['atl-charge',.5,.5,30]},squid:{}};
@@ -21120,10 +21270,10 @@ function bolTick(dt){const on=!!(state&&state.bolV);if(on!==BOL.on||on&&BOL.st!=
   const t=performance.now()/1000;BOL.t=t;if(BK_MAT){const U=BK_MAT.userData.U;U.uBT.value=t%5000;U.uNt.value=bolNight();}bolCull();if(BOL.done&&typeof bolLife==='function')bolLife(dt,t);}
 /* 0 by day, 1 at night, where the camera is */
 function bolNight(){const c=_bq.copy(camera.position).normalize(),s=c.dot(sunDir);return 1-mSS(-.06,.22,s);}
-function bolG(){if(!BOL.g){BOL.g=new THREE.Group();BOL.g.name='bolon';scene.add(BOL.g);}return BOL.g;}
-function bolEnter(on){bolG().visible=on;planet.material=on?bolGround():planetMat;planetMat.uniforms.uCof.value=on?1:0;if(on){bolUpload(planetMat.uniforms,true);bolWork();}else{BOL.near.n=-1;if(typeof bolLeave==='function')bolLeave();}}
+function bolG(){if(!BOL.g){BOL.g=new THREE.Group();BOL.g.name='bolon';BOL.g.visible=false;/* until you're there */scene.add(BOL.g);}return BOL.g;}
+function bolEnter(on){bolG().visible=on;planet.material=on?bolGround():planetMat;planetMat.uniforms.uCof.value=on?1:0;if(on){bolUpload(planetMat.uniforms,true);if(!LND.on)bolWork();/* else the landing finishes it (13p) */}else{BOL.near.n=-1;if(typeof bolLeave==='function')bolLeave();}}
 /* everything heavy, a few milliseconds a frame while you fly there (ms left out: all of it now) */
-function bolWork(ms){if(BOL.done)return;const J=BOL.job||(BOL.job=(function*(){yield*bolField().fill();bolField().texture();mineN3();yield;bkAtlas();yield;if(typeof bolBuild==='function')yield*bolBuild();if(typeof bolPeople==='function')yield*bolPeople();})());const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){BOL.done=true;try{BOL.g.visible=true;if(renderer.compileAsync&&ms!=null)renderer.compileAsync(BOL.g,camera,scene).catch(()=>{});if(ms!=null)BOL.g.visible=false;}catch(e){}break;}}
+function bolWork(ms){if(BOL.done)return;const J=BOL.job||(BOL.job=(function*(){yield*bolField().fill();bolField().texture();mineN3();yield;bkAtlas();yield;if(typeof bolBuild==='function')yield*bolBuild();if(typeof bolPeople==='function')yield*bolPeople();})());const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){BOL.done=true;if(ms!=null)gpuAsk(bolG());break;}}
 /* a place: its meshes, and how near you must be to see each of them */
 function bolChunk(o){return{a:bkBuf(),i:bkBuf(),g:bkBuf(),l:bkBuf(),lamps:[],...o};}
 function*bolFlush(C){const g=bolG(),mk=(b,m,sh)=>{const G=b.geo();if(!G)return null;const o=new THREE.Mesh(G,m);o.raycast=()=>{};o.matrixAutoUpdate=false;o.receiveShadow=!sh;o.castShadow=!!sh;o.userData.lsw=LIT.sw;if(sh){o.layers.set(2);sun.shadow.camera.layers.enable(2);}g.add(o);return o;};
@@ -22652,8 +22802,8 @@ function magSky(){if(MAG.sky)return MAG.sky;const m=new THREE.ShaderMaterial({si
    #include <tonemapping_fragment>
    }`.replace('#include <tonemapping_fragment>','')});m.uniforms.uN3.value=mineN3();const o=new THREE.Mesh(new THREE.IcosahedronGeometry(100,4),m);o.frustumCulled=false;o.renderOrder=-9999;o.raycast=()=>{};o.userData.lsw=LIT.sw;o.name='lumbraSky';return MAG.sky=o;}
 /* ================= being there ================= */
-function magG(){if(!MAG.g){MAG.g=new THREE.Group();MAG.g.name='lumbra';scene.add(MAG.g);}return MAG.g;}
-function magEnter(on){magG().visible=on;const S=magSky();if(on){if(!S.parent)scene.add(S);const P=magPro();MAG.veil=P.free?0:1;MAG.lit=[0,1,2,3].map(i=>P.lit[i]?1:0);planet.material=magGround();magUpload(planetMat.uniforms,true);magWork();}else{if(S.parent)scene.remove(S);if(planet.material===MAG_GM)planet.material=planetMat;cloudMat.color.set(0xffffff);MAG.near.n=-1;if(typeof magLeave==='function')magLeave();}}
+function magG(){if(!MAG.g){MAG.g=new THREE.Group();MAG.g.name='lumbra';MAG.g.visible=false;/* until you're there */scene.add(MAG.g);}return MAG.g;}
+function magEnter(on){magG().visible=on;const S=magSky();if(on){if(!S.parent)scene.add(S);const P=magPro();MAG.veil=P.free?0:1;MAG.lit=[0,1,2,3].map(i=>P.lit[i]?1:0);planet.material=magGround();magUpload(planetMat.uniforms,true);if(!LND.on)magWork();/* else the landing finishes it (13p) */}else{if(S.parent)scene.remove(S);if(planet.material===MAG_GM)planet.material=planetMat;cloudMat.color.set(0xffffff);MAG.near.n=-1;if(typeof magLeave==='function')magLeave();}}
 function magPro(){return profile.mag=profile.mag||{st:0,lit:[0,0,0,0]};}
 function magTick(dt){const on=!!(state&&state.magV);if(on!==MAG.on||on&&MAG.st!==state){MAG.on=on;MAG.st=on?state:null;magEnter(on);}
   if(!on){if(typeof flight!=='undefined'&&flight&&flight.dest==='magic')magWork(7);return;}
@@ -22661,7 +22811,7 @@ function magTick(dt){const on=!!(state&&state.magV);if(on!==MAG.on||on&&MAG.st!=
   const U=planetMat.uniforms;if(U.uMg){const n=MAG.lit.reduce((a,b)=>a+b,0);U.uMg.value.set(MAG.veil,n,t%5000,0);U.uCl.value.set(...MAG.lit);}
   const S=magSky().material.uniforms;S.uT.value=t%5000;S.uUp.value.copy(camera.position).normalize();S.uMd.value.copy(sunDir);const sr=S.uSd.value.copy(orbSun()).normalize();S.uF.value=MAG.lit.reduce((a,b)=>a+b,0);const hi=mSS(MAG_R*1.6,MAG_R*3.4,camera.position.length());S.uK.value=1-hi;const dy=MAG.dy=(1-MAG.veil)*Math.max(LIT.dayK,.62*mSS(-.16,.04,sr.dot(S.uUp.value)));S.uDy.value=dy;{/* clouds take the colour of the hour */const lo=1-mSS(.06,.5,sr.dot(S.uUp.value));cloudMat.color.setRGB(.50+.50*dy,.43+(.57-.24*lo)*dy,.80+(.20-.36*lo)*dy);}magSky().visible=S.uK.value>.004;
   magCull();magFx(t);if(MAG.done&&typeof magLife==='function')magLife(dt,t);}
-function magWork(ms){if(MAG.done)return;const J=MAG.job||(MAG.job=(function*(){yield*magField().fill();magField().texture();mineN3();yield;bkAtlas();yield;if(typeof magBuild==='function')yield*magBuild();})());const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){MAG.done=true;try{MAG.g.visible=true;if(renderer.compileAsync&&ms!=null)renderer.compileAsync(MAG.g,camera,scene).catch(()=>{});if(ms!=null)MAG.g.visible=false;}catch(e){}break;}}
+function magWork(ms){if(MAG.done)return;const J=MAG.job||(MAG.job=(function*(){yield*magField().fill();magField().texture();mineN3();yield;bkAtlas();yield;if(typeof magBuild==='function')yield*magBuild();})());const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){MAG.done=true;if(ms!=null)gpuAsk(magG());break;}}
 /* the moon follows you: always half way up the same side of your sky, so nowhere is the dark side */
 const _mgS=new THREE.Vector3(),_mgT=new THREE.Vector3();
 {const s0=skyUpdate;skyUpdate=function(){s0();if(!(state&&state.magV)||flight&&flight.dest!=='magic'&&camera.position.length()>MAG_R*4)return;const v=MAG.veil;if(v<=0)return;const u=_mgS.copy(fp?fp.p:camera.position).normalize(),x=_mgT.set(.35,.12,-.93).addScaledVector(u,-_mgT.dot(u));if(x.lengthSq()<.05)x.set(1,0,0).addScaledVector(u,-u.x);x.normalize();const m=u.clone().multiplyScalar(.63).addScaledVector(x,.776);if(v>.35)sunDir.copy(m).normalize();};}
@@ -24395,35 +24545,39 @@ MSHOPS.bolon={n:'La Crocante',i:'🧺',c:'#ffd84a',greet:'¡Bienvenido! Everythi
  const u0=bolUse;bolUse=function(){const q=bolReach();if(q&&q.k==='grocery'){mshopOpen('bolon');try{sample('props-shop-bell',{g:.3});}catch(e){}return true;}return u0();};}
 /* ---------- touching down: the world is made while you walk about in your rocket ----------
    arrive (14) puts you straight in the cockpit (landWorld, then landInside). Everything that stands on the new planet waits in LND.q and is
-   built a few milliseconds a frame (landTick), then the other planets in its sky, the pictures are sent to the graphics card and the shaders
-   compiled in the background. Until all that's done the world isn't drawn (landView): the window shows the dust your landing kicked up, the
-   cockpit's screen shows the air check, and the door stays shut (landHeld): "Checking if O2 levels are safe". */
-var LND={on:false,defer:false,q:[],n:0,it:null,ph:'',k:0,t:0,st:null,dust:null,U:null,shown:0,mats:new Set(),tex:[],settle:0};
+   built a few milliseconds a frame (landTick): what the world itself still has to make (Atlantis' city, the mine's caves...: worldWork, 13pa), then the
+   things on it, then the other planets in its sky; all of it goes to the graphics card through the queue of 13pa. Until all that's done the world isn't
+   drawn (landView): the window shows the dust your landing kicked up, the cockpit's screen shows the air check, and the door stays shut (landHeld):
+   "Checking if O2 levels are safe". Then it's shown a part at a time behind the last of the dust. */
+var LND={on:false,defer:false,q:[],n:0,it:null,ph:'',k:0,t:0,st:null,dust:null,U:null,shown:0,settle:0,hid:null,wait:0};
 {const a0=addObj;addObj=function(kind,key,rec){if(LND.defer&&kind!=='lots'&&!(kind==='items'&&rec.type==='wreck')){LND.q.push([kind,key]);return;}return a0(kind,key,rec);};}
 /* enterWorld, but its things wait their turn */
 function landWorld(st,k){LND.q=[];LND.defer=true;try{enterWorld(st,k);}finally{LND.defer=false;}LND.st=state;}
 /* into the cockpit, and the work begins. False: no cockpit to be in (then all is made at once, as before) */
-function landInside(){Object.assign(LND,{on:true,ph:'build',n:LND.q.length,k:0,t:0,it:null,shown:0,settle:0,said:0});LND.mats.clear();LND.tex=[];
+function landInside(){Object.assign(LND,{on:true,ph:'world',n:LND.q.length,k:0,t:0,it:null,shown:0,settle:0,said:0,hid:null,wait:0});
   try{enterRocketNow();}catch(e){console.error(e);}if(!rkInside){landFinish();return false;}landDust();renderCock();return true;}
 function landOne(){const[kind,key]=LND.q.shift(),rec=state[kind]&&state[kind][key];if(!rec||objs[kind].has(key)||kind==='items'&&!ITEM_BY[rec.type]||rec.lot&&!LF.has(rec.lot))return;
-  try{addObj(kind,key,rec);}catch(e){console.warn('landing',key,e);}const o=objs[kind].get(key);if(o)o.traverse(m=>{for(const x of Array.isArray(m.material)?m.material:m.material?[m.material]:[])if(!LND.mats.has(x)){LND.mats.add(x);LND.fresh.push(m);}});}
+  try{addObj(kind,key,rec);}catch(e){console.warn('landing',key,e);}gpuAsk(objs[kind].get(key));}
 /* everything still waiting, now (leaving for the menu, or no cockpit) */
-function landFinish(){if(!LND.on&&!LND.q.length)return;LND.fresh=[];if(state===LND.st){while(LND.q.length)landOne();landBuilt();try{refreshMini();}catch(e){}}LND.q=[];LND.on=false;LND.ph='';LND.it=null;if(LND.dust)LND.dust.visible=false;}
+function landFinish(){if(!LND.on&&!LND.q.length)return;landShowAll();if(state===LND.st){if(MW.it)mineBuild();worldWork(here(),state);while(LND.q.length)landOne();landBuilt();try{refreshMini();}catch(e){}}LND.q=[];LND.on=false;LND.ph='';LND.it=null;if(LND.dust)LND.dust.visible=false;}
 function landBuilt(){DMV=(DMV||0)+1;roomCache=new Map();ROOM.dirty=1;ROOM.ver++;try{lampLook();}catch(e){}try{applyLevel();}catch(e){}}
-/* shaders for what was just made, compiled in the background where the browser can (as they will be used: into the composer's picture) */
-function landCompile(L){if(!L.length)return;const rt=renderer.getRenderTarget(),each=f=>L.forEach(f);try{renderer.setRenderTarget(composer.readBuffer);renderer.compile({traverse:each,traverseVisible:()=>{}},camera,scene);}catch(e){}renderer.setRenderTarget(rt);
-  for(const m of L)for(const x of Array.isArray(m.material)?m.material:[m.material]){const add=t=>{if(t&&t.isTexture&&t.image&&t.version>0&&!t.isRenderTargetTexture&&!t.isVideoTexture&&!LND.tex.includes(t))LND.tex.push(t);};for(const k of['map','normalMap','roughnessMap','emissiveMap','aoMap','alphaMap','metalnessMap'])add(x[k]);if(x.uniforms)for(const u of Object.values(x.uniforms))if(u)add(u.value);}}
-const LND_PART={build:[0,.55],sky:[.55,.8],pics:[.8,.92],shade:[.92,1],show:[1,1]};
+const LND_PART={world:[0,.30],build:[.30,.65],sky:[.65,.78],gpu:[.78,.97],show:[.97,1]};
+/* the world's own heavy part; true when it's there */
+function landWorldWork(ms){const t=performance.now();if(!worldWork(here(),state,ms))return false;if(MW.it)do{if(MW.it.next().done){MW.it=null;break;}}while(performance.now()-t<ms);return!MW.it;}
+/* the first sight of it: everything standing there is hidden, then shown some at a time (each thing's first drawing costs a little) */
+function landHide(){const L=LND.hid=[];for(const k in objs)for(const o of objs[k].values())if(o.visible){o.visible=false;L.push(o);}}
+function landShowAll(n=1e9){const L=LND.hid;if(!L)return true;while(L.length&&n-->0)L.pop().visible=true;if(!L.length)LND.hid=null;return!LND.hid;}
 function landTick(dt){if(!LND.on){if(LND.dust&&LND.dust.visible){LND.U.uK.value-=dt/2.2;if(LND.U.uK.value<=0||!rkInside)LND.dust.visible=false;LND.U.uT.value+=dt;}return;}
   if(state!==LND.st||!rkInside){LND.q=state===LND.st?LND.q:[];landFinish();return;}
-  LND.t+=dt;LND.U.uT.value+=dt;const t0=performance.now(),left=()=>performance.now()-t0<9;LND.fresh=[];
+  LND.t+=dt;LND.U.uT.value+=dt;const t0=performance.now(),left=ms=>performance.now()-t0<ms;
   /* the first moments are yours: the drop from the window plays smoothly */
   if(LND.t<.12)return;let p=0;
-  if(LND.ph==='build'){do{if(!LND.q.length)break;landOne();}while(left());landCompile(LND.fresh);p=1-LND.q.length/Math.max(1,LND.n);if(!LND.q.length){landBuilt();LND.ph='sky';LND.it=refreshMiniJob();LND.i=0;}}
-  else if(LND.ph==='sky'){let d=false;try{d=LND.it.next().done;}catch(e){console.warn('landing sky',e);d=true;}LND.i++;p=Math.min(1,LND.i/10);if(d){LND.it=null;LND.ph='pics';LND.n=LND.tex.length;}}
-  else if(LND.ph==='pics'){while(LND.tex.length&&left()){try{renderer.initTexture(LND.tex.shift());}catch(e){}}p=1-LND.tex.length/Math.max(1,LND.n);if(!LND.tex.length){LND.ph='shade';LND.wait=0;}}
-  else if(LND.ph==='shade'){LND.wait+=dt;const P=renderer.info.programs||[],w=P.filter(q=>{try{return!q.isReady();}catch(e){return false;}}).length;p=1-w/Math.max(1,P.length);if(!w||LND.wait>15)LND.ph='show';}
-  else if(LND.ph==='show'&&++LND.settle>4){LND.on=false;LND.ph='';LND.U.uK.value=1;renderCock();try{sample('mechanical-latch-heavy',{g:.5});sample('props-shop-bell',{g:.35,at:.15});}catch(e){}toast(LND.said?'O2 levels are safe · you can climb out now':'O2 levels are safe',true);return;}
+  if(LND.ph==='world'){p=1-Math.exp(-LND.t/2.5);if(landWorldWork(7))LND.ph='build';gpuTick(2.5);}
+  else if(LND.ph==='build'){do{if(!LND.q.length)break;landOne();}while(left(6.5));gpuTick(2.5);p=1-LND.q.length/Math.max(1,LND.n);if(!LND.q.length){landBuilt();LND.ph='sky';LND.it=refreshMiniJob();LND.i=0;}}
+  else if(LND.ph==='sky'){let d=false;try{d=LND.it.next().done;}catch(e){console.warn('landing sky',e);d=true;}LND.i++;p=Math.min(1,LND.i/10);gpuTick(2.5);if(d){LND.it=null;LND.ph='gpu';LND.wait=0;LND.n=0;}}
+  /* all that's in view goes to the graphics card; once more when it's done, for what the world has made in the meantime */
+  else if(LND.ph==='gpu'){if(LND.n<2&&!gpuLeft()){LND.n++;gpuAsk(scene,true);LND.m=Math.max(1,gpuLeft());}gpuTick(9);LND.wait+=dt;p=(LND.n>1?1:1-gpuLeft()/LND.m);if(LND.n>1&&!gpuLeft()||LND.wait>20){landHide();LND.ph='show';}}
+  else if(LND.ph==='show'){if(landShowAll(90)&&++LND.settle>4){LND.on=false;LND.ph='';LND.U.uK.value=1;renderCock();try{sample('mechanical-latch-heavy',{g:.5});sample('props-shop-bell',{g:.35,at:.15});}catch(e){}toast(LND.said?'O2 levels are safe · you can climb out now':'O2 levels are safe',true);return;}}
   const a=LND_PART[LND.ph]||[1,1],k=a[0]+(a[1]-a[0])*Math.max(0,Math.min(1,p));LND.k=Math.max(LND.k,k);}
 /* asked by the door, the pilot and the outside view: may he? */
 function landHeld(){if(!LND.on)return false;const n=performance.now();if(n-(LND.said||0)>900){LND.said=n;toast('Checking if O2 levels are safe');RI.sw=.5;try{sample('mechanical-lock-heavy',{g:.4,rate:1.1});}catch(e){}}return true;}
@@ -24454,6 +24608,145 @@ function landScreen(x,X,Y,w,h){const t=performance.now()/1000,F=(q,s)=>`${q} ${s
   for(let i=0;i<14;i++){const u=(t*(.16+.02*(i%5))+i*.37)%1,bx=cx+Math.sin(i*2.4+t)*(R0-60)*(.3+.7*((i*37%10)/10)),by=cy+R0-u*(R0*2-20),r=5+i%4*3;if(by<top)continue;x.strokeStyle='rgba(223,250,255,.8)';x.lineWidth=3;x.beginPath();x.arc(bx,by,r,0,7);x.stroke();}x.restore();
   x.lineJoin='round';x.strokeStyle=INK;x.lineWidth=16;x.font=F(700,92);x.strokeText('O',cx-22,cy+22);x.fillStyle='#fff';x.fillText('O',cx-22,cy+22);x.font=F(700,52);x.lineWidth=12;x.strokeText('2',cx+34,cy+50);x.fillText('2',cx+34,cy+50);
   x.fillStyle='#7ff6ff';x.font=F(700,40);x.fillText(`${Math.round(k*100)}%`,cx,cy+R0+76);x.fillStyle='#bfe6ee';x.font=F(600,32);x.fillText('Checking if O2 levels are safe'+'.'.repeat(1+(t*2|0)%3),cx,cy+R0+128);x.fillStyle='#8fa8bc';x.font=F(500,26);x.fillText('The window stays shut until then',cx,cy+R0+170);x.restore();}
+/* ---------- getting things ready, so that flights and landings run smoothly ----------
+   Everything new costs time once: made (JavaScript), then sent to the graphics card (shapes, pictures) and its shader compiled the first time it's drawn. All of it used to
+   fall in the few frames where a new world came into view. Now it's done beforehand, a few milliseconds a frame:
+   · gpuAsk(o[,shown,vm]) puts all under o (a thing, or a list of them; shown: leave out what's hidden; vm: it's drawn with vmScene, straight onto the screen, as your hands are) in a queue for the graphics card; readyTick, every frame, works through it
+     (gpuTick(ms)): one shader at a time, compiled in the background and only looked at again once it's ready, one picture at a time, a few MB of shapes at a time. gpuLeft() = how much is
+     still waiting. Anything that's going to come into view all at once should be asked for in time.
+     Shaders are made for the lights, the shadows and the target (the composer's picture) the game really draws with: renderer.compile by itself makes a second set, for the screen,
+     that nothing uses. For the same reason the number of lights in the scene never changes (the alien's antenna: ALIEN_PL, 08), and the sun always "casts shadows" (13e).
+   · prepareDest(id) (the moment you launch, 07b): while the engine is started (6 s) the far copy of the world you're going to gets its other half, your flight's rocket is made, and the
+     world's own heavy part begins (atlWork, bolWork, magWork, mineWork).
+   · In flight nothing out there moves (13d), so flyCopy sets each copy down once, and from then on only decides what of it is worth drawing: things smaller than FLY.px pixels or round the
+     curve of their ball aren't (flyList, flySee), and a ball gets as many corners as its size on the screen needs (flyBall). The same for the world you leave (flyHere).
+   · The landing (13p) does the rest under its air check.
+   · Behind the title everything Play is going to show is made ready the same way (titleJob, below). */
+var GQ={m:[],w:[],t:[],g:[],sm:new WeakMap(),sp:new WeakSet(),st:new WeakSet(),sg:new WeakSet(),dm:{},rate:9e5,sc:null,cam:null,rt:null,mat:null,lay:null};
+const gpuMats=o=>Array.isArray(o.material)?o.material:o.material?[o.material]:[];
+/* a stand-in for a thing: the same in all but what's given */
+const gpuAs=(o,p)=>Object.create(o,p);
+function gpuAsk(o,shown,vm=false){if(!o)return;const put=(q,m,k)=>{let S=GQ.sm.get(m);if(!S)GQ.sm.set(m,S=new Set());if(vm)k+=64;if(S.has(k))return;S.add(k);GQ.m.push([q,m,vm]);},sh=renderer.shadowMap.enabled&&!vm,
+    add=q=>{const g=q.geometry;if(!g||!(q.isMesh||q.isLine||q.isPoints))return;if(q.isInstancedMesh||!GQ.sg.has(g)){GQ.sg.add(g);GQ.g.push(q);}
+      const k=(q.isInstancedMesh?q.instanceColor?3:1:0)+(q.isSkinnedMesh?4:0)+(g.morphAttributes&&g.morphAttributes.position?8:0)+(q.isLine?16:q.isPoints?32:0);for(const m of gpuMats(q)){put(q,m,k);
+        if(sh&&q.castShadow&&m.visible&&!q.customDepthMaterial){const s=m.shadowSide!=null?m.shadowSide:m.side===THREE.DoubleSide?THREE.DoubleSide:m.side===THREE.BackSide?THREE.FrontSide:THREE.BackSide,D=GQ.dm[s]||(GQ.dm[s]=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:s}));put(q,D,k);}}
+      if(sh&&q.customDepthMaterial)put(q,q.customDepthMaterial,k);};
+  for(const r of Array.isArray(o)?o:[o])if(shown)r.traverseVisible(add);else r.traverse(add);}
+function gpuLeft(){return GQ.m.length+GQ.w.length+GQ.t.length+GQ.g.length;}
+/* the pictures a material uses: its own and those among its shader's numbers */
+function gpuPics(m,U){const add=t=>{if(!t||!t.isTexture||t.isRenderTargetTexture||t.isVideoTexture||!t.version||!t.image||t.image.complete===false||GQ.st.has(t))return;GQ.st.add(t);GQ.t.push(t);};
+  for(const k in m){const v=m[k];if(v&&v.isTexture)add(v);}if(U)for(const k in U){const v=U[k]&&U[k].value;if(v&&v.isTexture)add(v);else if(Array.isArray(v))for(const x of v)add(x);}}
+function gpuTick(ms){if(!gpuLeft())return;const t0=performance.now(),left=()=>ms-(performance.now()-t0),rt=renderer.getRenderTarget();
+  /* shaders the browser has finished: the first look at one asks for all its numbers */
+  for(let i=0,n=0;i<GQ.w.length&&n<8&&left()>0;n++){const p=GQ.w[i];let ok=true;try{ok=p.isReady();}catch(e){}if(!ok){GQ.w.push(GQ.w.splice(i,1)[0]);continue;}GQ.w.splice(i,1);try{p.getUniforms();p.getAttributes();}catch(e){}}
+  if(GQ.m.length&&left()>0){const L=[],vm=GQ.m[0][2],S=vm?vmScene:scene,C=vm?vmCam:camera;S.traverseVisible(o=>{if(o.isLight&&o.layers.test(C.layers))L.push(o);});renderer.setRenderTarget(vm?null:composer.readBuffer);S.traverseVisible=f=>L.forEach(f);
+    /* a new shader takes a few ms to put together, whatever the clock says: one or two a frame */let made=0;const cap=ms<4?1:ms<8?2:4;
+    try{do{const[q,m]=GQ.m.shift(),o=gpuAs(q,{material:{value:m}});try{renderer.compile({traverse:f=>f(o),traverseVisible(){}},C,S);const P=renderer.properties.get(m);if(P.programs)for(const p of P.programs.values())if(!GQ.sp.has(p)){GQ.sp.add(p);GQ.w.push(p);made++;}gpuPics(m,P.uniforms);}catch(e){}}while(GQ.m.length&&GQ.m[0][2]===vm&&made<cap&&left()>ms*.35);}finally{delete S.traverseVisible;renderer.setRenderTarget(rt);}}
+  while(GQ.t.length&&left()>0)try{renderer.initTexture(GQ.t.shift());}catch(e){}
+  /* shapes: three.js sends them when it goes through a scene, drawn or not. So: a scene of stand-ins whose material isn't visible */
+  if(GQ.g.length&&left()>0){if(!GQ.sc){GQ.sc=new THREE.Scene();GQ.sc.matrixWorldAutoUpdate=false;GQ.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);GQ.rt=new THREE.WebGLRenderTarget(1,1,{depthBuffer:false});GQ.mat=new THREE.MeshBasicMaterial({visible:false});GQ.lay=new THREE.Layers();GQ.lay.enableAll();}
+    const C=[],max=left()*GQ.rate;let b=0;while(GQ.g.length&&(!C.length||b<max&&left()>0)){const q=GQ.g.shift(),g=q.geometry;for(const k in g.attributes){const a=g.attributes[k];b+=(a.array||a.data?.array||'').byteLength||0;}if(g.index)b+=g.index.array.byteLength;
+      if(!q.isInstancedMesh&&!g.boundingSphere)try{g.computeBoundingSphere();}catch(e){}C.push(gpuAs(q,{material:{value:GQ.mat},visible:{value:true},frustumCulled:{value:false},children:{value:[]},layers:{value:GQ.lay}}));}
+    const so=renderer.sortObjects,ch=GQ.sc.children,t1=performance.now();GQ.sc.children=C;renderer.sortObjects=false;renderer.setRenderTarget(GQ.rt);try{renderer.render(GQ.sc,GQ.cam);}catch(e){}finally{renderer.sortObjects=so;renderer.setRenderTarget(rt);GQ.sc.children=ch;}
+    const d=performance.now()-t1;if(b>3e5&&d>.2)GQ.rate=Math.max(1.5e5,Math.min(3e6,GQ.rate*.6+b/d*.4));}}
+/* ================= the launch: everything the flight will show ================= */
+var PREP={id:null,it:null,rk:null};
+function prepareDest(id){PREP.id=id;PREP.rk=null;PREP.it=prepJob(id);}
+/* the half of a far copy that its builder left out (miniContent, 14): what stands on the side turned away from you */
+function*miniRest(st,face,out){const back=o=>{if(miniFacing(o,face))return false;out.g.add(o);return true;};let n=0;
+  for(const rec of Object.values(st.walls||{})){back(makeWall(rec));if(++n%3===0)yield;}
+  for(const rec of Object.values(st.floors||{})){back(makeFloor(rec));if(++n%3===0)yield;}
+  for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;if(rec.p&&!rec.lot){const d=new V3(...rec.p);if(!(d.lengthSq()>0)||d.normalize().dot(face)>MINI_CULL+.05)continue;}
+    try{STY.thin=1;let o;try{o=makeItem(rec);}finally{STY.thin=0;}if(back(o)&&o.userData.anim)out.anims.push(o);}catch(e){}if(++n%2===0)yield;}
+  if(st.npcs)for(const[id,nn]of Object.entries(st.npcs)){const d=new V3(...nn.p).normalize();if(d.dot(face)>=MINI_CULL)continue;const f=flatNpc(id);f.position.copy(d).multiplyScalar(R+.02);const fw=new V3(...nn.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));out.g.add(f);yield;}}
+function*prepJob(id){if(id==='home'&&profile.homeBoom)return;if(!minis.has(id))for(const _ of refreshMiniJob())yield;const m=minis.get(id);if(!m)return;const g=m.g,U=g.userData,st=m.st;
+  /* its far side, or all of it if nobody has got round to it yet (orbTick, 13d, leaves it alone meanwhile) */
+  if(U.culled){const lazy=!!U.lazy||ORB.rb&&ORB.rb.m===m;if(ORB.rb&&ORB.rb.m===m)ORB.rb=null;U.culled=false;const out={g:new THREE.Group(),anims:[]},it=lazy?miniContent(st,U.face,false,out):miniRest(st,U.face,out),lf=U.lf||[];
+    for(let d=false;!d;){d=miniCtx(st,lf,()=>it.next()).done;yield;}
+    if(lazy){U.lazy=0;if(U.cont)g.remove(U.cont);U.cont=out.g;U.anims=out.anims;g.add(out.g);}else{for(const o of out.g.children.slice()){out.g.remove(o);U.cont.add(o);}U.anims.push(...out.anims);}
+    m.sph=null;m.layered=0;U.fl=null;}
+  gpuAsk(g);yield;
+  /* the rocket you fly in, and you in it */
+  try{PREP.rk=flightRocketMake();gpuAsk(PREP.rk.rm);}catch(e){console.warn('flight rocket',e);}yield;
+  for(const q of minis.values()){if(!q.g.userData.lazy)yield*flyList(q.g,q.g.userData.cont.children,q.g.userData.R);yield*flyBalls(q.g,q.g.userData.R);}yield*flyBalls(null,R);
+  PREP.here=null;const all=[];for(const k of['lots','walls','floors','items'])all.push(...objs[k].values());const H={};yield*flyList({userData:H,matrixWorld:new THREE.Matrix4()},all,R);PREP.here=H.fl;PREP.st=state;}
+/* a world's own heavy part, a few milliseconds of it: while you're on your way there, and at the landing (13p). True: all done */
+function worldWork(id,st,ms){if(id==='atlantis'){atlWork(ms);return ATL.done;}if(id==='bolon'){bolWork(ms);return BOL.done;}if(id==='magic'){magWork(ms);return MAG.done;}
+  if(id==='mining'&&st&&st.mine){const M=st.mine;if(!M.st)Object.defineProperty(M,'st',{value:st,enumerable:false,configurable:true});return!!mineWork(st,ms);}return true;}
+/* ================= in flight ================= */
+var FLY={f:null,px:1.7,k:900,on:false,frz:null,an:null};
+/* what stands on a world, as numbers: where the middle of each thing is, how big, and how far round the ball it can be seen */
+function*flyList(g,L,Rf){const U=g.userData;if(U.fl&&U.fl.n===L.length)return;const n=L.length,F={n,o:L.slice(),p:new Float32Array(n*3),r:new Float32Array(n),a:new Float32Array(n)},v=new V3(),lo=new V3(),hi=new V3(),inv=new THREE.Matrix4(),m4=new THREE.Matrix4();let k=0;
+  for(let i=0;i<n;i++){const o=F.o[i];lo.setScalar(1e9);hi.setScalar(-1e9);inv.copy(g.matrixWorld).invert();const C=[];o.updateWorldMatrix(true,true);
+    o.traverse(q=>{const G=q.geometry;if(!G||!(q.isMesh||q.isLine||q.isPoints||q.isSprite))return;let s=q.isInstancedMesh?null:G.boundingSphere;if(q.isInstancedMesh){const b=new THREE.Box3().setFromObject(q);if(b.isEmpty())return;s=b.getBoundingSphere(new THREE.Sphere());s.applyMatrix4(inv);C.push(s.center.x,s.center.y,s.center.z,s.radius);}
+      else{if(!s){G.computeBoundingSphere();s=G.boundingSphere;}if(!(s.radius>=0))return;m4.multiplyMatrices(inv,q.matrixWorld);v.copy(s.center).applyMatrix4(m4);C.push(v.x,v.y,v.z,s.radius*m4.getMaxScaleOnAxis());}
+      const j=C.length-4,r=C[j+3];lo.min(v.set(C[j]-r,C[j+1]-r,C[j+2]-r));hi.max(v.set(C[j]+r,C[j+1]+r,C[j+2]+r));});
+    if(C.length){lo.add(hi).multiplyScalar(.5);let r=0;for(let j=0;j<C.length;j+=4)r=Math.max(r,Math.hypot(C[j]-lo.x,C[j+1]-lo.y,C[j+2]-lo.z)+C[j+3]);F.p[i*3]=lo.x;F.p[i*3+1]=lo.y;F.p[i*3+2]=lo.z;F.r[i]=r;const l=lo.length();F.a[i]=l<r*1.5||l<Rf*.5?9:Math.acos(Math.min(1,Rf/Math.max(Rf+.01,l+r)))+r/l+.03;}else F.a[i]=9;
+    if(++k%4===0)yield;}
+  U.fl=F;}
+/* show what's worth it from the point c (in that world's own frame) */
+function flySee(F,cx,cy,cz,Rf){const l=Math.hypot(cx,cy,cz)||1,ha=Math.acos(Math.min(1,(Rf-2)/Math.max(Rf-1.99,l))),K=2*FLY.k/FLY.px,P=F.p;for(let i=0;i<F.n;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2],dx=x-cx,dy=y-cy,dz=z-cz,d2=dx*dx+dy*dy+dz*dz,q=F.r[i]*K,o=F.o[i];let on=q*q>d2;
+      if(on&&F.a[i]<4){const a=ha+F.a[i];if(a<Math.PI){const c=(x*cx+y*cy+z*cz)/(l*(Math.hypot(x,y,z)||1));if(c<Math.cos(a))on=false;}}
+      const u=o.userData;if(!on){if(o.visible){o.visible=false;u.flOff=1;}}else if(u.flOff){u.flOff=0;o.visible=true;}}}
+/* how fine a ball is, by how big it is on the screen: a corner every 3 pixels or so (no more than it has in the end) */
+const FLY_DET=[14,24,40,64];
+function flyDet(r){const d=Math.max(56,Math.min(100,Math.round(r*1.6)));return{full:d,L:FLY_DET.filter(x=>x<d)};}
+function*flyBalls(g,r){const b=planet;for(const d of flyDet(r).L){GQ.g.push(gpuAs(b,{geometry:{value:planetGeo(r,d)}}));yield;}}
+function flyBall(a,b,r,px,full){const want=px*.42,d=flyDet(r).L.find(x=>x>=want),G=d?planetGeo(r,d):full;if(a.geometry!==G){a.geometry=G;b.geometry=G;}}
+/* one far copy, every frame of the flight (from friendStep, 14): set down once, then only looked at */
+function flyCopy(m,t){if(!FLY.on)return false;const g=m.g,U=g.userData;if(U.fly!==FLY.f){U.fly=FLY.f;if(g.parent!==scene)scene.add(g);if(m.imp)m.imp.visible=false;g.position.copy(posOf(m.id));g.quaternion.copy(orbSpin(m.id));g.visible=true;g.updateMatrixWorld(true);g.matrixAutoUpdate=false;g.matrixWorldAutoUpdate=false;
+    if(U.U){U.U.uTime.value=WU.uTime.value;U.U.uLight.value.copy(sunBall.position).sub(g.position).applyQuaternion(g.quaternion.clone().invert()).normalize();}U.inv=g.matrixWorld.clone().invert();}
+  const n=U.cont.children.length;if(U.flN!==n){U.flN=n;U.cont.updateMatrixWorld(true);}/* something was added on the way */
+  if(n&&(!U.fl||U.fl.n!==n)){const it=U.flIt||(U.flIt=flyList(g,U.cont.children,U.R)),t0=performance.now();while(performance.now()-t0<1.5)if(it.next().done){U.flIt=null;break;}}
+  const c=_flC.copy(camera.position).applyMatrix4(U.inv),l=c.length();if(U.fl)flySee(U.fl,c.x,c.y,c.z,U.R);flyBall(g.children[0],g.children[1],U.R,U.R/Math.max(1,l-U.R*.2)*FLY.k,planetGeo(U.R));
+  if(U.U)U.U.uTime.value=WU.uTime.value;
+  /* what moves on it, only where you could see it move */
+  const kk=FLY.k/Math.max(1,l-U.R-6);if(kk>4)for(const o of U.anims)if(o.visible){o.userData.anim(t);o.updateMatrixWorld(true);}
+  if(m.npc){m.npc.g.visible=kk>3;if(kk>3){placeNpc(m.npc,U.R,()=>.02,.016);m.npc.g.updateMatrixWorld(true);}}return true;}
+const _flC=new V3();
+/* the flight begins: the world you leave stands still too */
+function flyBegin(){const G=[groups.lots,groups.walls,groups.floors,groups.items];FLY.f=flight;FLY.on=true;FLY.here=PREP.st===state?PREP.here:null;PREP.here=null;FLY.frz=G;FLY.an=null;FLY.geo=[planet.geometry,water.geometry];
+  scene.updateMatrixWorld();for(const g of G)g.matrixWorldAutoUpdate=false;scene.matrixAutoUpdate=false;scene.matrixWorldNeedsUpdate=false;}
+function flyHere(){const p=camera.position,l=p.length();FLY.k=innerHeight/2/Math.tan(camera.fov*Math.PI/360);if(FLY.here&&l>R+12)flySee(FLY.here,p.x,p.y,p.z,R);
+  flyBall(planet,water,R,R/Math.max(1,l-R*.2)*FLY.k,FLY.geo[0]);
+  /* what moves there: still as long as you could see it, then left alone */
+  if(!FLY.an&&l>R+260){FLY.an=[...anims];anims.clear();}if(!FLY.an)for(const o of anims)if(o.visible)o.updateMatrixWorld(true);}
+/* over (landed, or broken off): all as it was */
+function flyEnd(){if(!FLY.on)return;FLY.on=false;FLY.f=null;scene.matrixAutoUpdate=true;for(const g of FLY.frz)g.matrixWorldAutoUpdate=true;if(FLY.an){for(const o of FLY.an)if(o.parent)anims.add(o);FLY.an=null;}
+  const back=F=>{if(F)for(const o of F.o)if(o.userData.flOff){o.userData.flOff=0;o.visible=true;}};back(FLY.here);FLY.here=null;[planet.geometry,water.geometry]=FLY.geo;
+  for(const m of minis.values()){const g=m.g,U=g.userData;g.matrixAutoUpdate=true;g.matrixWorldAutoUpdate=true;U.fly=null;back(U.fl);flyBall(g.children[0],g.children[1],U.R,1e6,planetGeo(U.R));if(m.npc)m.npc.g.visible=true;}}
+/* ================= behind the title: what Play will show =================
+   The title's camera looks out at the stars: your planet, what stands on it and you yourself have never been drawn when you press Play, and then all of it came into view at once, in the middle of the
+   landing. So it's made ready while the title is up (titleJob): you, everything on the planet, the grass round your landing spot, what's in your hands; after that the other worlds' copies for its sky
+   (refreshMini used to make them all in one go, a second and a half after the start). If you're quicker than that, the rocket flies on among the stars for a moment before it turns (titleHold, 12) */
+var TRD={it:null,st:null,av:null,ready:false,max:3.5};
+function*titleJob(){const wait=function*(s){for(const t=clock.elapsedTime+s;clock.elapsedTime<t;)yield 1;};
+  while(window.modelsPending||FINQ.length)yield 1;yield*wait(.1);
+  if(TOON.tpl&&!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);yield;}if(TOON.av){sqzPatch(TOON.av);/* he climbs out of the window: another shader (12k) */yield;}TRD.av=TOON.av;
+  /* what casts a shadow is found by the sweep of 13e, twice a second */yield*wait(.6);
+  gpuAsk([planet,water,avatar]);const W=wreckInfo();if(W){cam.f.copy(W.P);gpuAsk(W.o);}yield;
+  let n=0;for(const k of['lots','floors','walls','items'])for(const o of[...objs[k].values()]){gpuAsk(o);if(++n%40===0)yield;}gpuAsk(scene.children.filter(o=>!minis.size||![...minis.values()].some(m=>m.g===o||m.imp===o)),true);yield;
+  if(grHas()){for(let i=0;i<600;i++){grassTick(0,true);if(!GRS.want.length&&!GRS.dirty)break;yield;}gpuAsk(GRS.ms);}yield;
+  gpuAsk(vmCam,false,true);while(gpuLeft())yield 1;TRD.ready=true;
+  /* the sky */if(MINI_ST!==state)for(const _ of refreshMiniJob())yield 2;}
+/* the landing waits for it a moment, no longer than TRD.max */
+const titleHold=L=>!TRD.ready&&!!TRD.it&&!L.t&&(L.hold||0)<TRD.max;
+function titleTick(){if(!TRD.it&&(TRD.st!==state||TRD.av!==TOON.av)){TRD.st=state;TRD.ready=false;TRD.it=titleJob();}if(!TRD.it)return;
+  /* from the moment you've turned towards the planet until you stand on it the other worlds wait */if(TRD.ready&&!intro.menu)return;
+  const t0=performance.now();let r;do{try{r=TRD.it.next();}catch(e){console.warn('title',e);r={done:true};}if(r.done){TRD.it=null;TRD.ready=true;break;}}while(!r.value&&performance.now()-t0<4);}
+/* pressed Play, on the way down until you've climbed out: nothing else is done meanwhile */
+const landingNow=()=>!!(intro&&intro.land&&TRD.ready||fp&&fp.dive&&fp.dive.out);
+/* a far copy goes to the graphics card, a little a frame, before its first picture is taken (friendStep, 14) */
+function miniReady(m){if(m.ok)return true;if(m.g.userData.lazy||ORB.rb&&ORB.rb.m===m)return false;if(!m.ask){m.ask=1;gpuAsk(m.g);}return m.ok=!gpuLeft();}
+/* ================= every frame ================= */
+function readyTick(){const t0=performance.now(),used=()=>performance.now()-t0;if(FLY.on&&!flight)flyEnd();
+  if(PREP.it){do{let d=true;try{d=PREP.it.next().done;}catch(e){console.warn('launch',e);}if(d){PREP.it=null;break;}}while(used()<4);}
+  /* the world you're on your way to: a little of it each frame from the launch on (in flight its own tick does it) */
+  if(PREP.id&&!flight&&rkInside&&ENG.cine){const m=minis.get(PREP.id);if(m&&used()<5)worldWork(PREP.id,m.st,3);}
+  if(intro)titleTick();else if(!flight&&!LND.on&&!(fp&&fp.dive)&&clock.elapsedTime>1){/* you were quicker, or there was no title: the rest of the sky, now that you stand there */if(!TRD.it&&!MINI_ST)TRD.it=refreshMiniJob();
+    if(TRD.it){let r;try{r=TRD.it.next();}catch(e){r={done:true};}if(r.done)TRD.it=null;}}
+  if(gpuLeft()&&!LND.on)gpuTick(Math.max(1.5,6-used()));}
+{const l0=landTick;landTick=function(dt){l0(dt);readyTick();};}
 /* ---------- the worlds on the big screen: a little turning model of each ----------
    Every card in the worlds menu (14, worldCard → glbHTML) has a canvas; while the screen is open the home globe's loop (homeSpin, 14) calls
    glbFrame, which draws them a couple per frame with the home globe's own renderer (HP.r) and copies the picture over.
@@ -33201,10 +33494,11 @@ function buildMini(st,cull=true,face=MINI_UP,lazy=false){const g=new THREE.Group
   g.userData.R=Rf;g.userData.anims=anims;g.userData.culled=cull;return g;}
 function refreshMini(){for(const _ of refreshMiniJob(false));}
 /* the same one world at a time (landing, 13p) */
-function* refreshMiniJob(lazy=true){miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);if(m.imp)scene.remove(m.imp);}minis.clear();const cur=here();
+/* a newer one puts an end to it; MINI_ST = the world whose sky they were made for */var MINI_JOB=0,MINI_ST=null;
+function* refreshMiniJob(lazy=true){const job=++MINI_JOB;MINI_ST=state;miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);if(m.imp)scene.remove(m.imp);}minis.clear();const cur=here();
   for(const id of['home',...Object.keys(WORLDS)]){if(id===cur||(id==='home'&&profile.homeBoom))continue;try{const st=loadWorld(id);if(!st)continue;const pos=posOf(id),q=orbSpin(id),face=pos.clone().negate().normalize().applyQuaternion(q.clone().invert());
     const g=buildMini(st,true,face,lazy);g.position.copy(pos);g.quaternion.copy(q);scene.add(g);const m={id,g,st,npc:null,snapT:1e9};
-    if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}if(lazy)yield;}
+    if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}if(lazy){yield;if(job!==MINI_JOB)return;}}
   try{uploadWater();uploadLots();}catch(e){}}
 /* ---- Pip: walks his rounds on a loop set by the real clock, so the telescope and a visit always agree ---- */
 const NPC_PATH=[[-4.4,2.6,'drawing water at the well',5],[-2,3.7,'checking on the wheat',6],[2.6,3.7,'looking over the corn',5],[3.6,2,'warming up by the campfire',8],[5.2,.6,'feeding the chickens',7],[5.4,-2.3,'collecting eggs from the coop',5],
@@ -33312,11 +33606,11 @@ const miniSpin=new THREE.Quaternion();
 /* each world's snapshot is retaken every MINI_EVERY seconds (their own timers, so not all at once) */
 var MINI_EVERY=45,miniWait=1e9,miniWasReal=false;const IMP_RES=512;
 function friendStep(dt){const t=clock.elapsedTime;const real=!!scope||!!flight;if(miniWasReal&&!real)for(const m of minis.values())m.snapT=1e9;miniWasReal=real;
-  const T=orbNow();orbTick();orbLinesTick();
-  for(const m of minis.values()){const g=m.g,U2=g.userData.U;/* where it is on its orbit, how it's turned on its axis */g.position.copy(posOf(m.id));g.quaternion.copy(orbSpin(m.id,T));if(m.imp)impPose(m);
-    m.snapT=(m.snapT??1e9)+dt;const tick=real||m.snapT>=MINI_EVERY,mdt=real?dt:Math.min(m.snapT,5);if(tick&&!real)m.snapT=Math.random()*3;
+  const T=orbNow(),busy=landingNow();let shot=false;if(!busy)orbTick();orbLinesTick();
+  for(const m of minis.values()){if(flyCopy(m,t))continue;/* in flight they hold still (13pa) */const g=m.g,U2=g.userData.U;/* where it is on its orbit, how it's turned on its axis */g.position.copy(posOf(m.id));g.quaternion.copy(orbSpin(m.id,T));if(m.imp)impPose(m);
+    m.snapT=(m.snapT??1e9)+dt;/* one picture a frame at most, and only when all of it is on the graphics card (miniReady, 13pa) */const tick=real||m.snapT>=MINI_EVERY&&!busy&&!shot&&miniReady(m),mdt=real?dt:Math.min(m.snapT,5);if(tick&&!real)m.snapT=Math.random()*3;
     if(real){if(g.parent!==scene)scene.add(g);if(m.imp)m.imp.visible=false;}
-    else{if(m.imp)m.imp.visible=true;if(!tick&&m.imp){if(g.parent===scene)scene.remove(g);continue;}}
+    else{if(m.imp)m.imp.visible=true;if(!tick){if(g.parent===scene)scene.remove(g);continue;}shot=true;}
     if(!tick&&real)continue;
     if(U2){U2.uTime.value=WU.uTime.value;g.updateMatrixWorld(true);U2.uLight.value.copy(sunBall.position).sub(g.position).applyQuaternion(g.quaternion.clone().invert()).normalize();}
     for(const o of g.userData.anims)o.userData.anim(t);if(m.npc)placeNpc(m.npc,g.userData.R,()=>.02,mdt);
@@ -33387,29 +33681,29 @@ let flight=null;
 var FLIGHT_SEC=15;
 /* the sky stands still while you fly: worlds on their orbits, sun and moon */
 function flightHold(on){ORB.hold=on?orbNow():0;}
-/* start getting the destination ready the moment you launch: its planet mesh, its models and its shaders, in small steps so this world keeps running smoothly */
-function prepareDest(id){const dst=minis.get(id)?.st||loadWorld(id);if(!dst)return;planetGeo((dst.size||20)/2);if(!minis.has(id))refreshMini();
-  const types=[...new Set(Object.values(dst.items||{}).map(x=>x.type))].filter(t=>ITEM_BY[t]);let i=0;
-  const step=()=>{const t0=performance.now();while(i<types.length&&performance.now()-t0<6){try{ITEM_BY[types[i]].make({type:types[i],p:[0,1,0],f:[1,0,0]});}catch(e){}i++;}if(i<types.length)setTimeout(step,30);else try{renderer.compile(scene,camera);}catch(e){}};setTimeout(step,30);}
 function openFlight(id){id=id||(here()==='home'?'pip':'home');const W=WORLDS[id];if(W&&profile.level<W.req)return toast(`Repair your rocket to level ${W.req} first`);startFlight(id);}
 function landNear(id,dst){if(id==='home'){const w=Object.values(dst.items).find(x=>x.type==='wreck');return w?new V3(...w.p):null;}return dst.landing?new V3(...dst.landing):null;}
-function startFlight(dest){if(dest==='home'&&profile.homeBoom)return startDebrisFlight();let m=minis.get(dest);if(!m&&rkInside){refreshMini();m=minis.get(dest);}if(!m||!rkInside)return toast('Could not find the way');miniWhole(m);const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
+function startFlight(dest){if(dest==='home'&&profile.homeBoom)return startDebrisFlight();let m=minis.get(dest);if(!m&&rkInside){refreshMini();m=minis.get(dest);}if(!m||!rkInside)return toast('Could not find the way');if(PREP.id!==dest)miniWhole(m);/* else it's whole already, or nearly (13pa) */const eye=camera.position.clone(),up0=eye.clone().normalize(),dst=m.st;
   const bay=dest==='sparta'||dest==='maze'||dest==='atlantis'?null:rkparkBay(dst),landD=bay?bay.d:drySpot(dst,landNear(dest,dst)||waterSpot(dst,null));   /* a rocket parking lot there: the first free bay */
-  const win=domeFrom();exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flightHold(true);flight={t:0,dur:FLIGHT_SEC,dest,from:here(),mini:m.g,eye,up0,landD,landF:bay?bay.f:null,bay,dst,boomWanted:boomWanted(dest),win};flightRocket(flight);document.body.classList.add('flying');$('flyV').hidden=false;
+  const win=domeFrom();exitRocketQuiet();{const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){removeObj('items',w[0]);}}flightHold(true);flight={t:0,dur:FLIGHT_SEC,dest,from:here(),mini:m.g,eye,up0,landD,landF:bay?bay.f:null,bay,dst,boomWanted:boomWanted(dest),win};flightRocket(flight);flyBegin();document.body.classList.add('flying');$('flyV').hidden=false;
   $('flyCap').textContent=dest==='home'?'Heading back to Provisional Home…':`Flying to ${worldName(dest)}…`;try{rengIgnite();rengSet(1,1.2);}catch(e){}}
 function exitRocketQuiet(){if(!rkInside)return;fp.tpAfter=rkInside.tp0;unmountScreen();unmountEngine();unmountCabin();$('rhint').hidden=true;RI.hint='';camera.near=.1;camera.fov=50;camera.updateProjectionMatrix();rkInside.o.traverse(m=>{if(m.userData.hidIn!=null){m.visible=m.userData.hidIn;delete m.userData.hidIn;}});rkInside=null;fp.inRocket=0;document.body.classList.remove('inrocket');$('rcock').hidden=true;}
 const bez3=(a,b,c,d,t)=>{const u=1-t;return a.clone().multiplyScalar(u*u*u).addScaledVector(b,3*u*u*t).addScaledVector(c,3*u*t*t).addScaledVector(d,t*t*t);};
+/* and never under the land of the two worlds you fly between: hills and islands stand higher than the bare balls camOutside (12l) knows */
+const _foV=new V3();
+function flightOver(F,p){const M=F.mini;if(!M)return p;const a=_foV.copy(p),L=a.length();if(L<R+40&&L>1e-3){const h=R+landY(a,state)+1.2;if(L<h)p.setLength(h);}
+  const Rf=M.userData.R,q=M.worldToLocal(_foV.copy(p)),l=q.length();if(l<Rf+40&&l>1e-3){const h=Rf+landY(q,F.dst)+1.2;if(l<h)p.copy(M.localToWorld(q.setLength(h)));}return p;}
 function flightCam(dt){const F=flight,M=F.mini;if(F.debris){debrisCam(F,dt);return;}
   /* first trip to your new home: stop shortly after take-off and watch Provisional Home go (12h) */
   if(F.boomWanted&&!F.boom&&F.t>=.1){F.boom={t:0,p0:camera.position.clone(),up:camera.up.clone()};}
-  if(F.boom&&!F.boom.go){boomStep(F,dt);return;}if(F.boom)boomBits(dt,R);
-  M.updateMatrixWorld(true);const Rf=M.userData.R,landW=M.localToWorld(F.landD.clone().multiplyScalar(Rf+.8)),landUp=landW.clone().sub(M.position).normalize();
+  if(F.boom&&!F.boom.go){boomStep(F,dt);return;}if(F.boom){boomBits(dt,R);if(!FLY.on)flyBegin();}
+  if(M.matrixWorldAutoUpdate)M.updateMatrixWorld(true);const Rf=M.userData.R,landW=M.localToWorld(F.landD.clone().multiplyScalar(Rf+landY(F.landD,F.dst)+.8));
   /* the route: straight up off this planet, round it if the other one is behind it, then straight down onto the landing spot (12l) */
   if(!F.path){const o0=keepOut(new V3(),R),o1=keepOut(M.position,Rf),sky=skyBalls(F.from,F.dest);F.path=safePath(F.eye,landW,[o0,o1,...sky],o0,o1);F.plan=[[new V3(),R+1.5],[M.position.clone(),Rf+1.5],...sky.map(o=>[o.c,o.R0*1.02+1.5])];
     F.L=F.path.getLength();F.dur=FLIGHT_SEC;/* Warp cruise (12zs) */if(skillHas('e4'))F.dur*=.5;}
   F.t=Math.min(1,F.t+dt/F.dur);/* the engine: full power lifting off, eased back cruising, a landing burn coming in */try{rengSet(F.t<.15?1:F.t<.25?1-(F.t-.15)*3.5:F.t<.78?.65:F.t<.86?.65+(F.t-.78)*3.5:.93,.4);}catch(e){}const k=flightK(F.t,F.L);
   const p=F.path.getPointAt(k);
-  domeCam(F,dt,p,k);
+  domeCam(F,dt,p,k);if(FLY.on)flyHere();
   if(F.boomEnd&&F.boomEnd.t<1.6){F.boomEnd.t+=dt;const k=Math.min(1,F.boomEnd.t/1.6),e=k*k*(3-2*k);camera.position.lerpVectors(F.boomEnd.from,camera.position,e);}
   if(F.t>.93&&!F.fade){F.fade=1;$('fade').style.opacity=1;}if(F.t>=1)arrive();}
 function arrive(){const F=flight;domeEnd(F);flight=null;flightHold(false);tripAdd(F.dest);try{rengStop(.9);}catch(e){}if(F.rk)scene.remove(F.rk);if(F.boom)boomCleanup();document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();
@@ -33563,7 +33857,7 @@ function homeEnter(k){let L=profile.homeBoom&&WORLDS.nhome?'nhome':null;
 homeEnter(active);
 /* a rocket that was left "away" (page closed mid-visit) comes home on its own */
 if(!state.visit){const w=Object.values(state.items||{}).find(x=>x.type==='wreck'&&x.away);if(w){delete w.away;delete w.float;w.land=1;}}
-setTimeout(refreshMini,1500);
+/* the other worlds in the sky are made behind the title, a bit at a time (titleJob, 13pa) */
 rebuild(['items']);   /* only now does everything have its shape (13zx) */
 setTool('pick');$('boot').remove();frame();
 }

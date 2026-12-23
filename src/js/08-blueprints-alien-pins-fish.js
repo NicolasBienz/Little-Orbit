@@ -108,13 +108,17 @@ function alienModel(){const g=new THREE.Group(),body=new THREE.Group();g.add(bod
   /* his antenna bulb glows softly */
   const tip=new THREE.Group();tip.position.set(.08*ALIEN_H,.94*ALIEN_H,.38*ALIEN_H);body.add(tip);
   const halo=new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),new THREE.MeshBasicMaterial({color:0xe8ffd8,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending}));tip.add(halo);
-  const pl=new THREE.PointLight(0xd8ffc0,.8,1.6,2);tip.add(pl);
   const arm=new THREE.Group(),armL=new THREE.Group();body.add(arm,armL);
   /* the hammer, gripped in his little right hand (the nub at the front of his body, model (-.19,.2,.27)) when he has one, head up */
   const hm=new THREE.Group();bx(hm,.034,.3,.034,mat(0x8a5a32),0,.09,0);bx(hm,.15,.075,.075,mat(0x777b80),0,.24,0);bx(hm,.05,.05,.05,mat(0x5a3a22),0,-.06,0);hm.position.set(-.19*ALIEN_H,.2*ALIEN_H,.29*ALIEN_H);hm.rotation.set(.35,0,.3);body.add(hm);
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(.3,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.22,depthWrite:false}));shadow.rotation.x=-Math.PI/2;g.add(shadow);
   Object.assign(g.userData,{body,arm,armL,shadow,hm,tip,float:1});return g;}
 const alien=alienModel();scene.add(alien);
+/* the light his antenna bulb throws on him: one light, always in the scene, that goes to whichever of him you see (him, or the one on the debris, 12h).
+   A light of his own in every copy came and went with him, and every time the number of lights changes every shader is compiled again */
+const ALIEN_PL=new THREE.PointLight(0xd8ffc0,0,1.6,2);scene.add(ALIEN_PL);
+function alienGlow(){let tip=null,k=.8;for(const a of[alien,typeof DEB!=='undefined'&&DEB.alien&&DEB.alien.o]){if(!a)continue;let o=a,v=true;while(o&&v){v=o.visible;if(!o.parent&&o!==scene)v=false;o=o.parent;}if(v){tip=a.userData.tip;if(a===alien)k=ALIEN_PL.userData.k??.8;break;}}
+  ALIEN_PL.intensity=tip?k:0;if(tip){tip.updateWorldMatrix(true,false);ALIEN_PL.position.setFromMatrixPosition(tip.matrixWorld);}}
 /* the alien's squirrel moods while he has nothing to do: freeze (alert, head flicking), a quick dart to a spot nearby,
    a bout of grooming (fast nibbling), or sitting up tall to look round. He keeps within a few metres of home */
 var SQ={mode:'freeze',t:1,look:0,lookT:0,tilt:0,dart:null,hop:0,mv:0,last:null,anchor:null};
@@ -211,7 +215,7 @@ function alienUpdate(dt,t){AT.U.uIdle.value+=dt;if(!state)return;if(PET&&PET.car
   const U=alien.userData;U.shadow.position.y=gy-h+.02;U.hm.visible=home&&!!state.alien?.hammer;{/* head flicks: snap to a new way to look every so often */SQ.lookT-=dt;if(SQ.lookT<=0&&SQ.mv<.3){SQ.lookT=.22+Math.random()*.6;SQ.look=(Math.random()-.5)*1.7;SQ.tilt=(Math.random()-.5)*.35;}if(SQ.mv>.3){SQ.look=0;SQ.tilt=0;}
   const k=Math.min(1,dt*24);U.body.rotation.y+=(SQ.look*.3-U.body.rotation.y)*k;U.body.rotation.z+=(SQ.tilt*.3-U.body.rotation.z)*k;
   U.body.scale.set(1,1,1);}
-  if(home&&!alienReady())U.body.rotation.x=.18;else U.body.rotation.x=SQ.mv*.26+(1-SQ.mv)*(SQ.mode==='groom'?.32+.07*Math.sin(t*24):SQ.mode==='stand'?-.16:.04*Math.sin(t*7.5));if(working)U.body.rotation.x+= .15*Math.sin(t*7);alienPose(dt,t,working);if(U.tip){const k=1+.12*Math.sin(t*3.2);U.tip.scale.setScalar(k);U.tip.children[1].intensity=.6+.35*Math.sin(t*3.2);}}
+  if(home&&!alienReady())U.body.rotation.x=.18;else U.body.rotation.x=SQ.mv*.26+(1-SQ.mv)*(SQ.mode==='groom'?.32+.07*Math.sin(t*24):SQ.mode==='stand'?-.16:.04*Math.sin(t*7.5));if(working)U.body.rotation.x+= .15*Math.sin(t*7);alienPose(dt,t,working);if(U.tip){const k=1+.12*Math.sin(t*3.2);U.tip.scale.setScalar(k);ALIEN_PL.userData.k=.6+.35*Math.sin(t*3.2);}}
 /* speech bubble over his head when you walk up to him and he still needs food or a hammer */
 function alienBubble(){const el=$('aBub');if(!fp||!alienHere()||alienReady()){el.classList.remove('on');return;}
   const head=alien.position.clone().addScaledVector(alien.position.clone().normalize(),1.3),dist=camera.position.distanceTo(alien.position);
