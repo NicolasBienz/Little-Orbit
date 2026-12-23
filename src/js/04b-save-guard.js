@@ -40,8 +40,8 @@ function gameSwap(p,docs){try{const old=profile,I=intro;STORE.lock=false;
     const W={};let nh=null;for(const id in docs){let s=null;try{s=JSON.parse(docs[id].data);}catch(e){}if(!s)continue;if(id==='nhome')nh=s;else if(/^w\d$/.test(id)&&!s.visit)W[+id.slice(1)]=s;}
     STORE.set(PKEY,profile);if(nh)STORE.set(HKEY,nh);const ks=Object.keys(W).map(Number);if(ks.length){const k=W[0]?0:ks.sort((x,y)=>W[y].savedAt-W[x].savedAt)[0];STORE.set(LKEY,{active:k,worlds:W});}
     if(I){scene.remove(I.g,I.ast,I.fx);for(const q of I.parts)q.m.material.dispose();intro=null;document.body.classList.remove('intro','title');}if(fp)exitFP();
-    const L=localAll(),st=fixUp(L.worlds[L.active||0]);let k=L.active||0;
-    if(profile.homeBoom&&WORLDS.nhome&&nh){homeEnter(k);}else{enterWorld(st||state,k);homeSlot=k;}
+    if(profile.newHome)registerNewHome();const L=localAll(),st=fixUp(L.worlds[L.active||0]);let k=L.active||0;
+    if(profile.homeBoom&&profile.newHome&&nh){homeEnter(k);}else{enterWorld(st||state,k);homeSlot=k;}
     hotSig='';bagSync();hotSync();renderHot();renderInv();refreshMini();$('worlds').hidden=true;$('menuWrap').hidden=true;startTitle();$('title').hidden=false;return true;}
   catch(e){console.error('changing to a save',e);return false;}}
 function saveNote(t){let el=$('saveNote');if(!el){el=document.createElement('div');el.id='saveNote';el.setAttribute('role','status');document.body.appendChild(el);}el.textContent=t||'';el.hidden=!t;}
