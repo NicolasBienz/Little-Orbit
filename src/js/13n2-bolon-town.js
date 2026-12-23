@@ -137,7 +137,7 @@ const _btQ=new THREE.Quaternion(),_btY=new THREE.Vector3(0,1,0),_btX=new THREE.V
 /* ---- build it all ---- */
 function*bolBuild(){yield*bolPlaza();yield*bolFood();if(typeof bolHotel==='function')yield*bolHotel();if(typeof bolStore==='function')yield*bolStore();if(typeof bolZoo==='function')yield*bolZoo();if(typeof bolPark==='function')yield*bolPark();if(typeof bolWild==='function')yield*bolWild();}
 /* lamps near you that light things for real (13e) */
-function bolLamps(cp,list){const nt=bolNight();for(const C of BOL.CH)for(let i=0;i<C.lamps.length;i++){const p=C.lamps[i],k=p.in?Math.max(.9,nt):nt;if(k<.03)continue;const d=p.distanceTo(cp);if(d>(p.in?16:42))continue;const o=p._L||(p._L={w:p,d:0,L:[0xffc98a,1.9,8,0],k:'bol'+(BOL.lk=(BOL.lk||0)+1)});o.d=d;o.L[1]=1.9*k;list.push(o);}}
+function bolLamps(cp,list){const nt=bolNight();for(const C of BOL.CH)for(let i=0;i<C.lamps.length;i++){const p=C.lamps[i],k=p.in?Math.max(.9,nt):nt;if(k<.03)continue;const d=p.distanceTo(cp);if(d>(p.in?16:42))continue;const o=p._L||(p._L={w:p,d:0,L:[0xffc98a,3.1,11,0],k:'bol'+(BOL.lk=(BOL.lk||0)+1)});o.d=d;o.L[1]=3.1*k;list.push(o);}}
 /* ================= the hotel: Gran Hotel Océano ================= streamlined 1930s: rounded corners, bands of ribs, a stepped tower, neon */
 function*bolHotel(){const CR=0xf6ead2,TE=0x2f8f8b,CO=0xe8836a,GO=0xd9a441,H0=4.6,HF=3.25,NF=4;
   /* the outline, piece by piece: [x, z, yaw, width, kind] (f front, c corner, s side, b back) */

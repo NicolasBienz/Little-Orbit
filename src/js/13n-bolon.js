@@ -18,17 +18,19 @@ const _bn=new THREE.Vector3(),_bm=new THREE.Vector3(),_bd=new THREE.Vector3();
 /* ---- the ground ---- */
 var BOL_N=null,BOL_FL={};
 /* cells: how far to the nearest middle, and that cell's own numbers */
-function bolCell(x,y,z,sd){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z);let b=9,h=0,h2=0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let k=-1;k<2;k++){const a=X+i,c=Y+j,e=Z+k;let q=(a*374761393+c*668265263+e*2147483647+sd*974634533)|0;q=Math.imul(q^q>>>13,1274126177);q^=q>>>16;const r1=(q&1023)/1023,r2=(q>>>10&1023)/1023,r3=(q>>>20&1023)/1023,dx=a+.1+.8*r1-x,dy=c+.1+.8*r2-y,dz=e+.1+.8*r3-z,d=dx*dx+dy*dy+dz*dz;if(d<b){b=d;h=(r1*7.13+r2*3.7+r3)%1;h2=(r1*2.9+r2*9.1+r3*5.3)%1;}}return[Math.sqrt(b),h,h2];}
+function bolCell(x,y,z,sd){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z);let b=9,h=0,h2=0;/* its own cell first; the others only if they can still be nearer */const fx=x-X,fy=y-Y,fz=z-Z,mx=[0,(fx+.1)**2,(1.1-fx)**2],my=[0,(fy+.1)**2,(1.1-fy)**2],mz=[0,(fz+.1)**2,(1.1-fz)**2];for(let u=0;u<3;u++){if(mx[u]>=b)continue;const a=X+(u===1?-1:u===2?1:0);for(let v=0;v<3;v++){const m2=mx[u]+my[v];if(m2>=b)continue;const c=Y+(v===1?-1:v===2?1:0);for(let w=0;w<3;w++){if(m2+mz[w]>=b)continue;const e=Z+(w===1?-1:w===2?1:0);let q=(a*374761393+c*668265263+e*2147483647+sd*974634533)|0;q=Math.imul(q^q>>>13,1274126177);q^=q>>>16;const r1=(q&1023)/1023,r2=(q>>>10&1023)/1023,r3=(q>>>20&1023)/1023,dx=a+.1+.8*r1-x,dy=c+.1+.8*r2-y,dz=e+.1+.8*r3-z,d=dx*dx+dy*dy+dz*dz;if(d<b){b=d;h=(r1*7.13+r2*3.7+r3)%1;h2=(r1*2.9+r2*9.1+r3*5.3)%1;}}}}return[Math.sqrt(b),h,h2];}
+var BOL_RN=null;
 function bolRaw(x,y,z){const N=BOL_N||(BOL_N=mineNoise(BOL_SEED)),d=_bd.set(x,y,z),px=x*BOL_R,py=y*BOL_R,pz=z*BOL_R;
-  /* the mash: big soft lumps, smaller ones between them */
-  const w=N(px*.05+3,py*.05,pz*.05)*3,A=bolCell(px/8.6+w*.12,py/8.6,pz/8.6+w*.1,1),B=bolCell(px/3.1+w*.2,py/3.1+w*.1,pz/3.1,2);let h=1.35*N(px*.022+9,py*.022,pz*.022)*1.6+1.55*(.62-A[0])+.62*(.55-B[0])+.18*N(px*.55,py*.55,pz*.55);
-  /* cheese, in lumps that have run a little */
-  const C=bolCell(px/15.5+w*.06,py/15.5+4,pz/15.5,3),cs=.30+.30*C[2]+.07*N(px*.35,py*.35,pz*.35+7);let ch=C[1]<.40?mSS(cs+.055,cs-.035,C[0]):0;const cb=C[1]<.40?Math.max(0,1-C[0]/cs):0;h=h*(1-.75*ch)+ch*(.35+1.15*Math.sqrt(cb));
-  let pv=0,gr=0,fl=0;
+  let pv=0,gr=0,fl=0,h=0,ch=0;
   /* the places and roads are pressed flat */
-  for(const id of BOL_ID){const S=BOL_AT[id],F=bolFrame(id),a=d.angleTo(F.o)*BOL_R;fl=Math.max(fl,mSS(S.r+7,S.r+.6,a));pv=Math.max(pv,mSS(S.r+.25,S.r-.25,a+.35*N(px*.4,py*.4,pz*.4)));}
-  for(const[p,q,wd]of BOL_RD){const[s]=bolSeg(d,bolFrame(p).o,bolFrame(q).o);if(s>wd+7)continue;fl=Math.max(fl,mSS(wd+5.5,wd+.7,s));pv=Math.max(pv,mSS(wd+.22,wd-.22,s));}
+  for(const id of BOL_ID){const S=BOL_AT[id],F=bolFrame(id),c=d.dot(F.o);if(c<Math.cos((S.r+7.5)/BOL_R))continue;const a=Math.acos(Math.min(1,c))*BOL_R;fl=Math.max(fl,mSS(S.r+7,S.r+.6,a));pv=Math.max(pv,mSS(S.r+.25,S.r-.25,a+.35*N(px*.4,py*.4,pz*.4)));}
+  if(!BOL_RN)BOL_RN=BOL_RD.map(([p,q])=>new THREE.Vector3().crossVectors(bolFrame(p).o,bolFrame(q).o).normalize());
+  BOL_RD.forEach(([p,q,wd],i)=>{if(Math.abs(d.dot(BOL_RN[i]))*BOL_R>wd+7.2)return;const[s]=bolSeg(d,bolFrame(p).o,bolFrame(q).o);if(s>wd+7)return;fl=Math.max(fl,mSS(wd+5.5,wd+.7,s));pv=Math.max(pv,mSS(wd+.22,wd-.22,s));});
   {const S=BOL_POND,a=d.angleTo(S.o||(S.o=bolDir(S.c,S.a)))*BOL_R;fl=Math.max(fl,mSS(S.r+13,S.r+5.5,a));}
+  if(fl<.999){/* the mash: big soft lumps, smaller ones between them */
+    const w=N(px*.05+3,py*.05,pz*.05)*3,A=bolCell(px/8.6+w*.12,py/8.6,pz/8.6+w*.1,1),B=bolCell(px/3.1+w*.2,py/3.1+w*.1,pz/3.1,2);h=1.35*N(px*.022+9,py*.022,pz*.022)*1.6+1.55*(.62-A[0])+.62*(.55-B[0])+.18*N(px*.55,py*.55,pz*.55);
+    /* cheese, in lumps that have run a little */
+    const C=bolCell(px/15.5+w*.06,py/15.5+4,pz/15.5,3),cs=.30+.30*C[2]+.07*N(px*.35,py*.35,pz*.35+7);ch=C[1]<.40?mSS(cs+.055,cs-.035,C[0]):0;const cb=C[1]<.40?Math.max(0,1-C[0]/cs):0;h=h*(1-.75*ch)+ch*(.35+1.15*Math.sqrt(cb));}
   h*=1-fl;ch*=1-fl;
   /* green: sprigs of coriander grow in the hollows round the places */{const g=N(px*.045+21,py*.045,pz*.045);gr=mSS(.10,.34,g)*(1-pv)*(1-ch)*(fl>.02?1:.75);}
   /* the bite: three rows of teeth marks */{const S=BOL_BITE,o=S.o||(S.o=bolDir(S.c,S.a)),a=d.angleTo(o)*BOL_R;if(a<S.r+4){const[u,v]=bolLoc(d,o);let m=0;for(let k=0;k<9;k++){const t=k/9*6.283,bx=Math.cos(t)*S.r*.62,bz=Math.sin(t)*S.r*.62,q=Math.hypot(u-bx,v-bz);m=Math.max(m,1-q/(S.r*.47));}m=Math.max(m,1-Math.hypot(u,v)/(S.r*.85));const dp=6.4*Math.sqrt(Math.max(0,m))+.35*N(px*.9,py*.9,pz*.9);if(m>0){h=Math.min(h,.4-dp);gr=0;ch=m>.06&&N(px*.16,py*.16,pz*.16+4)>.22?.9:ch*.3;pv=-mSS(0,.07,m);}}}

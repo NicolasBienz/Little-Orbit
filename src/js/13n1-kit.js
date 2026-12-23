@@ -58,7 +58,7 @@ const BK_FS=`uniform highp sampler3D uN3;uniform sampler2D uAtl;uniform float uB
   else if(m==9){bRo=.26+.18*n;bMe=.66;c*=1.12+.16*n2;}
   else if(m==10){bRo=.05;bMe=.55;c*=.5;}
   else if(m==11){float k=mix(.55,2.3,uNt);bEm=c*k*(.9+.1*t);c*=.6;bRo=.4;}
-  else if(m==26){float k=mix(1.1,3.6,uNt);k*=wr>.5?.55+.45*step(.35,fract(uBT*.9+t*7.)):1.;bEm=c*k;c*=.25;bRo=.3;}
+  else if(m==26){float k=mix(1.1,1.75,uNt);c=mix(c,c*c*1.25,uNt*.75);k*=wr>.5?.55+.45*step(.35,fract(uBT*.9+t*7.)):1.;bEm=c*k;c*=.25;bRo=.3;}
   else if(m==12){/* cloth: striped when wear is on (white between), else plain */if(wr>.05){float s=.05+wr*.55;float f=fract(u.x/s);c=mix(c,vec3(.93,.90,.84),smoothstep(.0,fw/s+.02,abs(f-.5)-.25));}c*=.90+.12*t+.07*sin(u.x*900.)*sin(u.y*900.)*nr*.6;c*=.90+.18*n;bBp=1.;bRo=.92;}
   else if(m==13){c*=.95+.10*n2;bRo=.28+.25*wr;}
   else if(m==14){float v=abs(u.x);c*=.70+.55*t;c*=.85+.35*B3(w,2.6,0.).r;c*=1.+.35*smoothstep(.012,.0,v)*nr;c*=1.-.18*nm*smoothstep(.35,.5,abs(fract(u.y*9.+v*7.)-.5));bRo=.55;}
