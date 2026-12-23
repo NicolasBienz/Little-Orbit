@@ -113,6 +113,11 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   direction: swimming strokes `laSwim`, wall riding), `laWalk` (walk, run, jump), `laCalm` (something else wants his hands), `laNow` (the arm as it is now; `littleHandR` uses it),
   `laPut` writes the hose curves `uAg`/`uAq` the shader draws. The elbow is halfway down and only folds forward. `uTw` = shoulders against hips. Carried tools: `a.hq` holds
   the head up and out to his right (12s2). Film strips: /tmp/tests/strip.js (`STRIP([{st,ang,...}])` on a plain background with light skin)
+- 12w8 painted paths (Build → Structure → Paths; replaced the old pieces `pdirt/prock/pbrick`, `hide:1`, still drawn in old saves): strokes in `state.paths` ({m,w,s side 0/1 stone/2 wood,f softness,g straight,p points as text} or {e:1,w,p} = eraser, in order).
+  The planet's own shader paints them (02z: `PATH_M` the 12 materials, `PATH_U` uniforms, `PATH_GLSL` `pathAt`): a cube map `uPm` says for each spot which piece of stroke and how far inside the edge, `uPs` lists the pieces, the pictures are two texture arrays
+  (`pathTex2`, loaded when first needed). `pathSync()` after any change to strokes (only the tiles that changed are redone: `pathSet`, `pathRaster`, `pathEval` = the outline of everything together), `pathEnv` (from commit) when lots, bridges or water changed.
+  Edges are real geometry along that outline (`pathTrace` → `pathRuns` → `pathLoopMake`), none across open ends, water, lots, bridges; `pathStep`: a low step, stepping off isn't a fall. `pathMini` for far copies. Grass (12q9) reads the same map. Tool `PB`, panel `pathPan` (z-paths.css).
+  Pictures `images/pt_<id>.webp` + `pt_<id>_n.webp` (lean + height), edges `pt_kstone/pt_kwood`: made by `tools/paths/make_paths.py [names] [--sheet out.jpg]`. A new material: a function there, a row at the END of `PATH_M`
 - 12w2 roofs (Roof tool, replaced the ceiling tiles; old `|c` tiles in saves still draw): things of type 'roof' (`ROOFS` shapes, `ROOF_MATS` tiles, ht/cv/ov/rw/rd), `roofModel`, `roofAuto`
   (a click covers the whole building), panel `roofPop`/`roofWire`, walkable `roofTops`. `maxLv()` = 5 storeys everywhere; `lvl===maxLv()` is the roof-only level
 - 12q8 also: Quests page of the Tab menu (`qBoxRender`, `profile.qOff`). `staUse` divides by 3 (stamina lasts 3×, the user's rule)
