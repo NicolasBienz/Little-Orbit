@@ -108,7 +108,7 @@ const nest=()=>{if(CRK.nest)return CRK.nest;const C=CRK.make({seed:5}),D=CRK.mak
   C.ball('a',[0,.004,0],[.105,.012,.105],0xb98a3a,{seg:12});D.ball('a',[0,0,0],1,0xffffff,{seg:16,grad:(x,y,z)=>CRK.mix3(CRK.col(0xe8cfae),CRK.col(0xfff3e2),.5+.5*y)});const g=D.done(),p=g.attributes.position,egg=u=>{for(let i=0;i<p.count;i++){const y=p.getY(i),k=1-.16*y;p.setXYZ(i,p.getX(i)*.036*k,.048+y*.048,p.getZ(i)*.036*k);}};egg();g.computeVertexNormals();
   const n=C.done();return CRK.nest={n,nk:CRK.ink(n),e:g,ek:CRK.ink(g)};};
 const mats=()=>CRK.hm||(CRK.hm={toon:anMats().toon,ink:CRK.inkMat(.0034),dust:new THREE.MeshToonMaterial({color:0xd8c09a,gradientMap:anMats().toon.gradientMap})});
-const stat=(g,ink)=>{const G=new THREE.Group(),m=new THREE.Mesh(g,mats().toon);m.castShadow=m.receiveShadow=true;m.raycast=()=>{};G.add(m);if(ink){const k=new THREE.Mesh(ink,CRK.hk||(CRK.hk=CRK.inkMat(.003)));k.userData.ink=1;k.raycast=()=>{};G.add(k);}return G;};
+const stat=(g,ink)=>{g.computeBoundingBox();g.computeBoundingSphere();ink.computeBoundingBox();ink.computeBoundingSphere();const G=new THREE.Group(),m=new THREE.Mesh(g,mats().toon);m.castShadow=m.receiveShadow=true;m.raycast=()=>{};G.add(m);if(ink){const k=new THREE.Mesh(ink,CRK.hk||(CRK.hk=CRK.inkMat(.003)));k.userData.ink=1;k.raycast=()=>{};G.add(k);}return G;};
 const box=new THREE.Box3(new V3(-.15,0,-.22),new V3(.15,.66,.24)),_r=new THREE.Ray(),_i=new THREE.Matrix4(),_p=new V3();
 const henOf=rec=>HENS[rec&&rec.lk&&rec.lk.s]?rec.lk.s:'white';
 function make(rec){const g=new THREE.Group(),kind=henOf(rec),M=mats(),K=henKind(kind),H=CRK.one(K,M.toon,M.ink),r=new THREE.Group(),h=n=>rec?cropHash((rec.t0||0)%1e5+n*7.7,n):.5;g.add(r);r.add(H.g);
@@ -130,5 +130,6 @@ function make(rec){const g=new THREE.Group(),kind=henOf(rec),M=mats(),K=henKind(
 Object.assign(ITEM_BY.chicken,{make});
 CRK.henMake=make;
 setTimeout(()=>{try{iconFor(ITEM_BY.chicken);renderTray();}catch(e){}},0);
-if(typeof styled==='function')try{styled('chicken',{styles:Object.entries(HENS).map(([id,h])=>({id,name:h.name}))});}catch(e){}
+/* breeds are styles (12w8b): one item, five looks, chosen like any other style; the bird itself is drawn here, not by the styles' kit */
+styled('chicken',{styles:Object.entries(HENS).map(([id,h])=>({id,name:h.name})),build(){}});ITEM_BY.chicken.make=make;
 }
