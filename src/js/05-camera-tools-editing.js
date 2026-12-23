@@ -293,27 +293,27 @@ function updateHover(){if(drag?.type==='pipe')return;
     dg.traverse(m=>{if(!m.isMesh)return;const f=x=>{const c=x.clone();c.onBeforeCompile=x.onBeforeCompile;c.customProgramCacheKey=x.customProgramCacheKey;c.polygonOffset=true;c.polygonOffsetFactor=-60;c.polygonOffsetUnits=-400;return c;};m.material=Array.isArray(m.material)?m.material.map(f):f(m.material);});ghost.add(dg);return;
   }
   if(tool==='item'){
-    const def=ITEM_BY[itemType],poor=!moving&&stored(itemType)<=0&&state.credits<(def?.price||0);
+    const def=ITEM_BY[itemType];if(def?.line&&!moving){btHover(P);return;}const poor=!moving&&stored(itemType)<=0&&state.credits<(def?.price||0);
     if(P){const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?.rec.sz||1;
       /* a painting hangs on the wall of the tile nearest the mouse, slid along it a small square at a time */
       if(def.wall){const sp=paintSpot(P.lot,P.F,P.gi,P.gj,lvl),k=`w${P.lot},${sp.rec.gx},${sp.rec.gy},${sp.side},${sp.bad}`;if(k===hoverKey)return;hoverKey=k;
         const nb=storeBlocks(P.lot),bad=sp.bad||poor||nb;hover={rec:sp.rec,bad,wall:sp.side,why:nb?'notyours':sp.why||(poor?'poor':'')};
         clearGhost();const o=ghostReal(def.make(),bad),po=sp.side<0?[0,0]:paintWallOff(sp.rec,sp.side);frameOnLot(o,P.F,sp.rec.gx+po[0],sp.rec.gy+po[1],lotY(sp.rec)+.01,sp.side<0?r4:sp.side);ghost.add(o);setHLRect(P.F,sp.hl,bad);return;}
       /* everything else keeps to the small squares: as many as its real size covers, centred on the mouse */
-      const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...(ext?{len:ext.len,off:ext.off}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(moving&&bedKeep(moving.rec))};
+      const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...(ext?{len:ext.len,off:ext.off}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(moving&&bedKeep(moving.rec)),...(def.fac==='lift'?{rh:BT.rh,td:BT.td}:{}),...(def.fac&&moving?beltKeep(moving.rec):{})};
       /* a small statue over a table goes on top of it, in its middle */
       let top=0,tk=itemType==='statue'&&sz<=ON_TOP_MAX?lotTableAt(P.lot,lvl,P.gi,P.gj):null;if(tk&&state.items[tk+'|t'])tk=null;if(tk)top=TOP_H[state.items[tk].type];
-      const t=tk&&state.items[tk],c=t?itemC(t):snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:tileOf(P.F,c);
+      const t=tk&&state.items[tk],SN=def.fac&&!t?facSnap(full,P):null,rr=SN?SN.r:rq,c=t?itemC(t):SN?SN.c:snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:tileOf(P.F,c);
       const rec={lot:P.lot,i,j,l:lvl,...(def.stairs||(t&&t.gx==null)?{}:{gx:c[0],gy:c[1]}),...(ext?{len:ext.len,off:ext.off}:{})};Object.assign(full,rec);
-      /* a belt placed onto the end of one that's up high goes up there too */
-      if(def.fac){const el=facElevFor(full);if(el){full.el=rec.el=1;}}
-      const k=`i${P.lot},${c[0]},${c[1]},${itemType},${rq},${top},${full.el||0}`;if(k===hoverKey)return;hoverKey=k;
-      const fit=top?{ok:true,why:'',f:footRect(full)}:lotFits(P.F,full,moving?.key);
+      /* belts, splitters, lifts: joined to what's there, as high as it is (12zt1c) */
+      if(def.fac){if(SN){full.rot=rr;delete full.el;delete full.eh;delete full.dn;if(SN.eh)full.eh=SN.eh;if(SN.rh)full.rh=SN.rh;if(SN.dn)full.dn=1;}else if(moving&&!def.line){delete full.eh;delete full.el;}Object.assign(rec,beltKeep(full),{rot:rr});}
+      const k=`i${P.lot},${c[0]},${c[1]},${itemType},${rr},${top},${SN?JSON.stringify(SN):''},${full.rh||''},${full.td||''}`;if(k===hoverKey)return;hoverKey=k;
+      const fit=top?{ok:true,why:'',f:footRect(full)}:lotFits(P.F,full,moving?.key,{cut:SN?.cut?.k});
       let bad=!fit.ok||poor||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;if(storeBlocks(P.lot)){bad=true;why='notyours';}if(def.freeOnly){bad=true;why='freeonly';}/* the desert city: only your own lot */
       /* a statue that's been made big also needs room up to the ceiling */
       if(itemType==='statue'&&!top&&sz>1&&!freeOkSz(moving?.key||'~',full,sz)){bad=true;why=why||freeWhy;}
-      hover={rec,bad,top,why};
-      clearGhost();const o=placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(full.el?{el:1}:{}),...(def.roof&&moving?roofLook(moving.rec):{})},sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rq);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
+      hover={rec,bad,top,why,cut:SN?.cut,say:fit.say};
+      clearGhost();const o=def.fac?ghostReal(def.make({...(moving?.rec||{}),...full}),bad):placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(def.roof&&moving?roofLook(moving.rec):{})},sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rr);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
     hl.visible=false;const dir=lvl?null:pickSphere();if(!dir){hideAll();hover=null;return;}
     const sz=moving?.rec.sz||1,tk=itemType==='statue'&&sz<=ON_TOP_MAX?tableUnder(dir):null,top=tk?TOP_H[state.items[tk].type]:0;
     const f=fFor(dir),pkr=itemType==='rkpark'?(moving?.rec||{pk:RKP.pk}):null,r=pkr?rkparkRad(pkr):Math.max(moving?.rec.type==='bed'?radRec(moving.rec):radOf(itemType)*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),one=def.onePerPlanet&&Object.entries(state.items).some(([k,x])=>x.type===itemType&&k!==moving?.key),pkw=pkr?rkpFits(dir,f,pkr,moving?.key):'',bad=one||poor||!!def.stairs||!!def.pipe||!!def.sbelt||storeHere()||(!top&&(pkr?!!pkw:def.bridge?!bridgeOk(dir,r):!freeOk(dir,r,moving?.key)));hover={dir,f,bad,free:1,top,why:one?'onepark':pkw==='water'?'water':pkw?pkw:''};
@@ -321,15 +321,15 @@ function updateHover(){if(drag?.type==='pipe')return;
     freeFrame(foot,dir,f,.03);foot.scale.setScalar(r);ringMat.color.set(bad?0xff3355:0x19f0ff);foot.visible=true;
   }
 }
-const stash=t=>{state.storage[t]=(state.storage[t]||0)+1;};
+const stash=(t,n=1)=>{state.storage[t]=(state.storage[t]||0)+n;};
 const stored=t=>state.storage[t]||0;
-const priceOf=(kind,rec)=>kind==='walls'?(WALL_BY[rec.style]?.price||0):kind==='floors'?(rec.pd||0/* what was paid for it (12w9) */):(ITEM_BY[rec.type]?.price||0);
+const priceOf=(kind,rec)=>kind==='walls'?(WALL_BY[rec.style]?.price||0):kind==='floors'?(rec.pd||0/* what was paid for it (12w9) */):(ITEM_BY[rec.type]?.price||0)*beltUnits(rec);
 function del(kind,key){
   clearGhost();hoverKey='';
   if(kind==='windows'){const d=state.windows?.[key];if(!d)return;changed();stash(d.type);delete state.windows[key];wallRedraw(key);commit();renderTray();return;}
   if(kind==='doors'){const d=state.doors[key];if(!d)return;changed();if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[key];wallRedraw(key);commit();renderTray();return;}
   const rec=state[kind][key];if(!rec)return;changed();
-  if(rec.bp)bpRefund(rec.bp);else if(kind==='items'&&isWild(rec)){try{sample(rec.type==='boulder'||rec.type==='pebble'?'impact-light-soft':'foley-fabric-slide',{rate:rec.type==='boulder'?.6:1.1,g:.6,dur:.5});}catch(e){}}else if(kind==='items'&&(ITEM_BY[rec.type]?.roof||ITEM_BY[rec.type]?.nostash)){}else if(kind==='items'){cropStash(rec);stash(rec.type);state.credits+=sofaExtra(rec);}else if(kind==='walls')wallBack(rec);else state.credits+=priceOf(kind,rec);
+  if(rec.bp)bpRefund(rec.bp);else if(kind==='items'&&isWild(rec)){try{sample(rec.type==='boulder'||rec.type==='pebble'?'impact-light-soft':'foley-fabric-slide',{rate:rec.type==='boulder'?.6:1.1,g:.6,dur:.5});}catch(e){}}else if(kind==='items'&&(ITEM_BY[rec.type]?.roof||ITEM_BY[rec.type]?.nostash)){}else if(kind==='items'){cropStash(rec);stash(rec.type,beltUnits(rec));state.credits+=sofaExtra(rec);}else if(kind==='walls')wallBack(rec);else state.credits+=priceOf(kind,rec);
   if(kind==='items'&&SOFA.sel===key)sofaDeselect();
   if(kind==='walls')for(const q of doorsOn(key)||[]){if(!state.doors[q.k])continue;if(q.d.bp)bpRefund(q.d.bp);else stash(q.d.type);delete state.doors[q.k];}/* also a door that stood half in it */
   if(kind==='walls'&&state.windows?.[key]){stash(state.windows[key].type);delete state.windows[key];}
@@ -341,7 +341,7 @@ function del(kind,key){
 }
 /* removing a lot: its furniture and doors go to Storage, walls, floors and the lot itself are refunded */
 function removeLot(id){const L=state.lots[id];if(!L)return;begin();changed();
-  for(const[k,it]of Object.entries(state.items))if(it.lot===id){if(it.bp)bpRefund(it.bp);else{cropStash(it);stash(it.type);}delete state.items[k];}
+  for(const[k,it]of Object.entries(state.items))if(it.lot===id){if(it.bp)bpRefund(it.bp);else{cropStash(it);stash(it.type,beltUnits(it));}delete state.items[k];}
   for(const[k,w]of Object.entries(state.walls))if(w.lot===id){wallBack(w);const d=state.doors[k];if(d){if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[k];}if(state.windows?.[k]){stash(state.windows[k].type);delete state.windows[k];}delete state.walls[k];}
   for(const[k,f]of Object.entries(state.floors))if(f.lot===id){if(f.bp)bpRefund(f.bp);else state.credits+=priceOf('floors',f);delete state.floors[k];}
   lotBack(L,L.w*L.h);delete state.lots[id];if(selLot===id)deselectLot();rebuild();commit();renderTray();toast('Lot removed · its things are in Storage',true);}
@@ -567,6 +567,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   else if(rec.type==='roof'){$('popB').innerHTML=roofPop(rec);roofWire(sel,rec);}
   else if(sel.kind==='doors'&&DOOR_BY[rec.type])$('popB').innerHTML=doorPop(rec,def);
   else if(sel.kind==='items'&&COMFORT[rec.type]){$('popB').innerHTML=bedPop(rec);bedWire(sel,def);}
+  else if(sel.kind==='items'&&def.fac&&facCfg(rec)){$('popB').innerHTML=facCfg(rec);facPopWire(sel);}
   else if(sel.kind==='items'&&def.fpop)$('popB').innerHTML=finPop(rec,def);
   else{const SO=SIZE_OPT[rec.type];$('popB').innerHTML=`${SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&rec.type==='statue'?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:''}`;}
   /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
@@ -663,7 +664,7 @@ function objIcons(sel,def,rec){if(!OI.el){OI.el=document.createElement('div');OI
     OI.el.addEventListener('pointerdown',e=>e.stopPropagation());
     OI.el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!popSel)return;const t=document.createElement('button');t.dataset.p=b.dataset.p;t.hidden=true;$('popB').appendChild(t);t.click();t.remove();});}
   OI.sel=sel;OI.o=null;if(!sel){OI.el.hidden=true;return;}
-  const half=Math.floor(def.price/2)+(sel.kind==='items'?sofaExtra(rec):0);
+  const half=Math.floor(def.price*(sel.kind==='items'?beltUnits(rec):1)/2)+(sel.kind==='items'?sofaExtra(rec):0);
   OI.el.innerHTML=`<button data-p="store" title="Put in storage" aria-label="Put in storage">📦</button><button data-p="sell" class="sell" title="Sell for ₵${fmt(half)}" aria-label="Sell for ${fmt(half)} credits">₵<small>${fmt(half)}</small></button>`;
   OI.el.hidden=false;objIconsTick();}
 const _oiB=new THREE.Box3(),_oiV=new V3();
@@ -681,7 +682,7 @@ function rotateItem(key){const rec=state.items[key],def=rec&&ITEM_BY[rec.type];i
   if(rec.lot){const step=def.stairs||def.quarter?1:.5,r=(((rec.rot||0)+step)%4+4)%4,F=LF.get(rec.lot);
     /* on a lot it keeps to the small squares: turned, it may cover others (a long thing turns about its middle), and they must be free */
     let n={...rec,rot:r};if(F&&!def.stairs&&!rec.y){const f=footRect(rec),q=fitNear(F,rec,key,(f.x0+f.x1)/2,(f.y0+f.y1)/2,r),fit=q.fit;n=q.m;
-      if(!fit.ok){toast(fit.why==='edge'?'No room to turn it here · it would go off the lot':`No room to turn it here · ${fit.why} is in the way`);return false;}}
+      if(!fit.ok){toast(fit.say?fit.say:fit.why==='edge'?'No room to turn it here · it would go off the lot':`No room to turn it here · ${fit.why} is in the way`);return false;}}
     const nk=itemKeyFor(n);begin();changed();
     if(nk!==key){delete state.items[key];removeObj('items',key);
       /* what stands on it goes with it */
@@ -711,8 +712,8 @@ $('pop').addEventListener('click',e=>{
   if(p==='alien'){hireAlien(sel.kind,sel.key);return;}
   if(p==='cancelbp'){begin();del(sel.kind,sel.key);toast('Blueprint removed · materials you added are back in your inventory',true);return;}
   if(p==='store'){begin();del(sel.kind,sel.key);toast(`${def.name} put in storage`,true);}
-  else if(p==='sell'){const half=Math.floor(def.price/2)+(sel.kind==='items'?sofaExtra(state.items[sel.key]):0);begin();changed();if(SOFA.sel===sel.key)sofaDeselect();
-    if(sel.kind==='items'){delete state.items[sel.key];removeObj('items',sel.key);}else{if(sel.kind==='windows')delete state.windows[sel.key];else delete state.doors[sel.key];wallRedraw(sel.key);}
+  else if(p==='sell'){const half=Math.floor(def.price*(sel.kind==='items'?beltUnits(state.items[sel.key]):1)/2)+(sel.kind==='items'?sofaExtra(state.items[sel.key]):0),was=sel.kind==='items'&&state.items[sel.key];begin();changed();if(SOFA.sel===sel.key)sofaDeselect();
+    if(sel.kind==='items'){delete state.items[sel.key];removeObj('items',sel.key);if(facHubs[def.fac])facHeal(was);}else{if(sel.kind==='windows')delete state.windows[sel.key];else delete state.doors[sel.key];wallRedraw(sel.key);}
     state.credits+=half;commit();toast(`Sold ${def.name} · +₵${fmt(half)}`,true);}
 });
 

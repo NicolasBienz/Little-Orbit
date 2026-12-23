@@ -2323,27 +2323,27 @@ function updateHover(){if(drag?.type==='pipe')return;
     dg.traverse(m=>{if(!m.isMesh)return;const f=x=>{const c=x.clone();c.onBeforeCompile=x.onBeforeCompile;c.customProgramCacheKey=x.customProgramCacheKey;c.polygonOffset=true;c.polygonOffsetFactor=-60;c.polygonOffsetUnits=-400;return c;};m.material=Array.isArray(m.material)?m.material.map(f):f(m.material);});ghost.add(dg);return;
   }
   if(tool==='item'){
-    const def=ITEM_BY[itemType],poor=!moving&&stored(itemType)<=0&&state.credits<(def?.price||0);
+    const def=ITEM_BY[itemType];if(def?.line&&!moving){btHover(P);return;}const poor=!moving&&stored(itemType)<=0&&state.credits<(def?.price||0);
     if(P){const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?.rec.sz||1;
       /* a painting hangs on the wall of the tile nearest the mouse, slid along it a small square at a time */
       if(def.wall){const sp=paintSpot(P.lot,P.F,P.gi,P.gj,lvl),k=`w${P.lot},${sp.rec.gx},${sp.rec.gy},${sp.side},${sp.bad}`;if(k===hoverKey)return;hoverKey=k;
         const nb=storeBlocks(P.lot),bad=sp.bad||poor||nb;hover={rec:sp.rec,bad,wall:sp.side,why:nb?'notyours':sp.why||(poor?'poor':'')};
         clearGhost();const o=ghostReal(def.make(),bad),po=sp.side<0?[0,0]:paintWallOff(sp.rec,sp.side);frameOnLot(o,P.F,sp.rec.gx+po[0],sp.rec.gy+po[1],lotY(sp.rec)+.01,sp.side<0?r4:sp.side);ghost.add(o);setHLRect(P.F,sp.hl,bad);return;}
       /* everything else keeps to the small squares: as many as its real size covers, centred on the mouse */
-      const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...(ext?{len:ext.len,off:ext.off}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(moving&&bedKeep(moving.rec))};
+      const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...(ext?{len:ext.len,off:ext.off}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(moving&&bedKeep(moving.rec)),...(def.fac==='lift'?{rh:BT.rh,td:BT.td}:{}),...(def.fac&&moving?beltKeep(moving.rec):{})};
       /* a small statue over a table goes on top of it, in its middle */
       let top=0,tk=itemType==='statue'&&sz<=ON_TOP_MAX?lotTableAt(P.lot,lvl,P.gi,P.gj):null;if(tk&&state.items[tk+'|t'])tk=null;if(tk)top=TOP_H[state.items[tk].type];
-      const t=tk&&state.items[tk],c=t?itemC(t):snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:tileOf(P.F,c);
+      const t=tk&&state.items[tk],SN=def.fac&&!t?facSnap(full,P):null,rr=SN?SN.r:rq,c=t?itemC(t):SN?SN.c:snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:tileOf(P.F,c);
       const rec={lot:P.lot,i,j,l:lvl,...(def.stairs||(t&&t.gx==null)?{}:{gx:c[0],gy:c[1]}),...(ext?{len:ext.len,off:ext.off}:{})};Object.assign(full,rec);
-      /* a belt placed onto the end of one that's up high goes up there too */
-      if(def.fac){const el=facElevFor(full);if(el){full.el=rec.el=1;}}
-      const k=`i${P.lot},${c[0]},${c[1]},${itemType},${rq},${top},${full.el||0}`;if(k===hoverKey)return;hoverKey=k;
-      const fit=top?{ok:true,why:'',f:footRect(full)}:lotFits(P.F,full,moving?.key);
+      /* belts, splitters, lifts: joined to what's there, as high as it is (12zt1c) */
+      if(def.fac){if(SN){full.rot=rr;delete full.el;delete full.eh;delete full.dn;if(SN.eh)full.eh=SN.eh;if(SN.rh)full.rh=SN.rh;if(SN.dn)full.dn=1;}else if(moving&&!def.line){delete full.eh;delete full.el;}Object.assign(rec,beltKeep(full),{rot:rr});}
+      const k=`i${P.lot},${c[0]},${c[1]},${itemType},${rr},${top},${SN?JSON.stringify(SN):''},${full.rh||''},${full.td||''}`;if(k===hoverKey)return;hoverKey=k;
+      const fit=top?{ok:true,why:'',f:footRect(full)}:lotFits(P.F,full,moving?.key,{cut:SN?.cut?.k});
       let bad=!fit.ok||poor||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;if(storeBlocks(P.lot)){bad=true;why='notyours';}if(def.freeOnly){bad=true;why='freeonly';}/* the desert city: only your own lot */
       /* a statue that's been made big also needs room up to the ceiling */
       if(itemType==='statue'&&!top&&sz>1&&!freeOkSz(moving?.key||'~',full,sz)){bad=true;why=why||freeWhy;}
-      hover={rec,bad,top,why};
-      clearGhost();const o=placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(full.el?{el:1}:{}),...(def.roof&&moving?roofLook(moving.rec):{})},sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rq);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
+      hover={rec,bad,top,why,cut:SN?.cut,say:fit.say};
+      clearGhost();const o=def.fac?ghostReal(def.make({...(moving?.rec||{}),...full}),bad):placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(def.roof&&moving?roofLook(moving.rec):{})},sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rr);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
     hl.visible=false;const dir=lvl?null:pickSphere();if(!dir){hideAll();hover=null;return;}
     const sz=moving?.rec.sz||1,tk=itemType==='statue'&&sz<=ON_TOP_MAX?tableUnder(dir):null,top=tk?TOP_H[state.items[tk].type]:0;
     const f=fFor(dir),pkr=itemType==='rkpark'?(moving?.rec||{pk:RKP.pk}):null,r=pkr?rkparkRad(pkr):Math.max(moving?.rec.type==='bed'?radRec(moving.rec):radOf(itemType)*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),one=def.onePerPlanet&&Object.entries(state.items).some(([k,x])=>x.type===itemType&&k!==moving?.key),pkw=pkr?rkpFits(dir,f,pkr,moving?.key):'',bad=one||poor||!!def.stairs||!!def.pipe||!!def.sbelt||storeHere()||(!top&&(pkr?!!pkw:def.bridge?!bridgeOk(dir,r):!freeOk(dir,r,moving?.key)));hover={dir,f,bad,free:1,top,why:one?'onepark':pkw==='water'?'water':pkw?pkw:''};
@@ -2351,15 +2351,15 @@ function updateHover(){if(drag?.type==='pipe')return;
     freeFrame(foot,dir,f,.03);foot.scale.setScalar(r);ringMat.color.set(bad?0xff3355:0x19f0ff);foot.visible=true;
   }
 }
-const stash=t=>{state.storage[t]=(state.storage[t]||0)+1;};
+const stash=(t,n=1)=>{state.storage[t]=(state.storage[t]||0)+n;};
 const stored=t=>state.storage[t]||0;
-const priceOf=(kind,rec)=>kind==='walls'?(WALL_BY[rec.style]?.price||0):kind==='floors'?(rec.pd||0/* what was paid for it (12w9) */):(ITEM_BY[rec.type]?.price||0);
+const priceOf=(kind,rec)=>kind==='walls'?(WALL_BY[rec.style]?.price||0):kind==='floors'?(rec.pd||0/* what was paid for it (12w9) */):(ITEM_BY[rec.type]?.price||0)*beltUnits(rec);
 function del(kind,key){
   clearGhost();hoverKey='';
   if(kind==='windows'){const d=state.windows?.[key];if(!d)return;changed();stash(d.type);delete state.windows[key];wallRedraw(key);commit();renderTray();return;}
   if(kind==='doors'){const d=state.doors[key];if(!d)return;changed();if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[key];wallRedraw(key);commit();renderTray();return;}
   const rec=state[kind][key];if(!rec)return;changed();
-  if(rec.bp)bpRefund(rec.bp);else if(kind==='items'&&isWild(rec)){try{sample(rec.type==='boulder'||rec.type==='pebble'?'impact-light-soft':'foley-fabric-slide',{rate:rec.type==='boulder'?.6:1.1,g:.6,dur:.5});}catch(e){}}else if(kind==='items'&&(ITEM_BY[rec.type]?.roof||ITEM_BY[rec.type]?.nostash)){}else if(kind==='items'){cropStash(rec);stash(rec.type);state.credits+=sofaExtra(rec);}else if(kind==='walls')wallBack(rec);else state.credits+=priceOf(kind,rec);
+  if(rec.bp)bpRefund(rec.bp);else if(kind==='items'&&isWild(rec)){try{sample(rec.type==='boulder'||rec.type==='pebble'?'impact-light-soft':'foley-fabric-slide',{rate:rec.type==='boulder'?.6:1.1,g:.6,dur:.5});}catch(e){}}else if(kind==='items'&&(ITEM_BY[rec.type]?.roof||ITEM_BY[rec.type]?.nostash)){}else if(kind==='items'){cropStash(rec);stash(rec.type,beltUnits(rec));state.credits+=sofaExtra(rec);}else if(kind==='walls')wallBack(rec);else state.credits+=priceOf(kind,rec);
   if(kind==='items'&&SOFA.sel===key)sofaDeselect();
   if(kind==='walls')for(const q of doorsOn(key)||[]){if(!state.doors[q.k])continue;if(q.d.bp)bpRefund(q.d.bp);else stash(q.d.type);delete state.doors[q.k];}/* also a door that stood half in it */
   if(kind==='walls'&&state.windows?.[key]){stash(state.windows[key].type);delete state.windows[key];}
@@ -2371,7 +2371,7 @@ function del(kind,key){
 }
 /* removing a lot: its furniture and doors go to Storage, walls, floors and the lot itself are refunded */
 function removeLot(id){const L=state.lots[id];if(!L)return;begin();changed();
-  for(const[k,it]of Object.entries(state.items))if(it.lot===id){if(it.bp)bpRefund(it.bp);else{cropStash(it);stash(it.type);}delete state.items[k];}
+  for(const[k,it]of Object.entries(state.items))if(it.lot===id){if(it.bp)bpRefund(it.bp);else{cropStash(it);stash(it.type,beltUnits(it));}delete state.items[k];}
   for(const[k,w]of Object.entries(state.walls))if(w.lot===id){wallBack(w);const d=state.doors[k];if(d){if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[k];}if(state.windows?.[k]){stash(state.windows[k].type);delete state.windows[k];}delete state.walls[k];}
   for(const[k,f]of Object.entries(state.floors))if(f.lot===id){if(f.bp)bpRefund(f.bp);else state.credits+=priceOf('floors',f);delete state.floors[k];}
   lotBack(L,L.w*L.h);delete state.lots[id];if(selLot===id)deselectLot();rebuild();commit();renderTray();toast('Lot removed · its things are in Storage',true);}
@@ -2597,6 +2597,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   else if(rec.type==='roof'){$('popB').innerHTML=roofPop(rec);roofWire(sel,rec);}
   else if(sel.kind==='doors'&&DOOR_BY[rec.type])$('popB').innerHTML=doorPop(rec,def);
   else if(sel.kind==='items'&&COMFORT[rec.type]){$('popB').innerHTML=bedPop(rec);bedWire(sel,def);}
+  else if(sel.kind==='items'&&def.fac&&facCfg(rec)){$('popB').innerHTML=facCfg(rec);facPopWire(sel);}
   else if(sel.kind==='items'&&def.fpop)$('popB').innerHTML=finPop(rec,def);
   else{const SO=SIZE_OPT[rec.type];$('popB').innerHTML=`${SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&rec.type==='statue'?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:''}`;}
   /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
@@ -2693,7 +2694,7 @@ function objIcons(sel,def,rec){if(!OI.el){OI.el=document.createElement('div');OI
     OI.el.addEventListener('pointerdown',e=>e.stopPropagation());
     OI.el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!popSel)return;const t=document.createElement('button');t.dataset.p=b.dataset.p;t.hidden=true;$('popB').appendChild(t);t.click();t.remove();});}
   OI.sel=sel;OI.o=null;if(!sel){OI.el.hidden=true;return;}
-  const half=Math.floor(def.price/2)+(sel.kind==='items'?sofaExtra(rec):0);
+  const half=Math.floor(def.price*(sel.kind==='items'?beltUnits(rec):1)/2)+(sel.kind==='items'?sofaExtra(rec):0);
   OI.el.innerHTML=`<button data-p="store" title="Put in storage" aria-label="Put in storage">📦</button><button data-p="sell" class="sell" title="Sell for ₵${fmt(half)}" aria-label="Sell for ${fmt(half)} credits">₵<small>${fmt(half)}</small></button>`;
   OI.el.hidden=false;objIconsTick();}
 const _oiB=new THREE.Box3(),_oiV=new V3();
@@ -2711,7 +2712,7 @@ function rotateItem(key){const rec=state.items[key],def=rec&&ITEM_BY[rec.type];i
   if(rec.lot){const step=def.stairs||def.quarter?1:.5,r=(((rec.rot||0)+step)%4+4)%4,F=LF.get(rec.lot);
     /* on a lot it keeps to the small squares: turned, it may cover others (a long thing turns about its middle), and they must be free */
     let n={...rec,rot:r};if(F&&!def.stairs&&!rec.y){const f=footRect(rec),q=fitNear(F,rec,key,(f.x0+f.x1)/2,(f.y0+f.y1)/2,r),fit=q.fit;n=q.m;
-      if(!fit.ok){toast(fit.why==='edge'?'No room to turn it here · it would go off the lot':`No room to turn it here · ${fit.why} is in the way`);return false;}}
+      if(!fit.ok){toast(fit.say?fit.say:fit.why==='edge'?'No room to turn it here · it would go off the lot':`No room to turn it here · ${fit.why} is in the way`);return false;}}
     const nk=itemKeyFor(n);begin();changed();
     if(nk!==key){delete state.items[key];removeObj('items',key);
       /* what stands on it goes with it */
@@ -2741,8 +2742,8 @@ $('pop').addEventListener('click',e=>{
   if(p==='alien'){hireAlien(sel.kind,sel.key);return;}
   if(p==='cancelbp'){begin();del(sel.kind,sel.key);toast('Blueprint removed · materials you added are back in your inventory',true);return;}
   if(p==='store'){begin();del(sel.kind,sel.key);toast(`${def.name} put in storage`,true);}
-  else if(p==='sell'){const half=Math.floor(def.price/2)+(sel.kind==='items'?sofaExtra(state.items[sel.key]):0);begin();changed();if(SOFA.sel===sel.key)sofaDeselect();
-    if(sel.kind==='items'){delete state.items[sel.key];removeObj('items',sel.key);}else{if(sel.kind==='windows')delete state.windows[sel.key];else delete state.doors[sel.key];wallRedraw(sel.key);}
+  else if(p==='sell'){const half=Math.floor(def.price*(sel.kind==='items'?beltUnits(state.items[sel.key]):1)/2)+(sel.kind==='items'?sofaExtra(state.items[sel.key]):0),was=sel.kind==='items'&&state.items[sel.key];begin();changed();if(SOFA.sel===sel.key)sofaDeselect();
+    if(sel.kind==='items'){delete state.items[sel.key];removeObj('items',sel.key);if(facHubs[def.fac])facHeal(was);}else{if(sel.kind==='windows')delete state.windows[sel.key];else delete state.doors[sel.key];wallRedraw(sel.key);}
     state.credits+=half;commit();toast(`Sold ${def.name} · +₵${fmt(half)}`,true);}
 });
 
@@ -2835,7 +2836,7 @@ canvas.addEventListener('pointerdown',e=>{
     state.windows[key]={type:windowType};if(fs)state.storage[windowType]--;else{state.credits-=wp;if(wp)toast(`${wd.name} fitted · ₵${fmt(wp)}`,true);}
     wallRedraw(key);commit();renderTray();keepPlacing();}
   else if(tool==='door')doorPlace();
-  else if(tool==='item'){if(!hover)return;if(pipeDown())return;const it=ITEM_BY[itemType],fs=stored(itemType)>0;
+  else if(tool==='item'){if(btDown(P))return;if(!hover)return;if(pipeDown())return;const it=ITEM_BY[itemType],fs=stored(itemType)>0;
     let key,rec;
     if(hover.why==='notyours'||(hover.free&&storeHere()))return toast(storeMine()?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and right click');
     if(hover.free&&it.wall)return toast('Paintings hang on a wall inside a house · point at a floor tile next to a wall');
@@ -2843,8 +2844,8 @@ canvas.addEventListener('pointerdown',e=>{
     if(hover.free){if(it.stairs)return toast('Stairs go on a lot');if(it.pipe||it.sbelt)return toast(`${it.name}s go on a lot`);if(hover.bad&&hover.why==='onepark')return toast('There is already a rocket parking lot on this planet · only one per planet');if(hover.bad&&itemType==='rkpark'&&hover.why)return toast(hover.why==='water'?'The parking lot can\'t go over water':`No room there · ${hover.why} is in the way`);if(hover.bad)return toast(it.bridge?'Bridges go across a lake or river · put the middle over the water':waterDist(hover.dir)<radOf(itemType)*.6?'That spot is in the water':'Too close to something else');
       key='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);rec={type:itemType,p:hover.dir.toArray(),f:hover.f.toArray()};if(hover.top)rec.y=hover.top;if(itemType==='rkpark'&&!moving)rec.pk=RKP.pk;}
     else{if(it.bridge)return toast('Bridges go across a lake or river, not on a lot');
-      rec={...hover.rec,l:lvl,type:itemType,rot:hover.wall!=null?hover.wall:it.stairs?Math.round(rot/2)%4:(rot/2)%4};if(hover.top)rec.y=hover.top;key=itemKeyFor(rec);
-      if(hover.bad&&(moving||fs||state.credits>=(it.price||0))&&!(it.stairs&&lvl>=maxLv()-1))return toast(hover.why==='freeonly'?'The rocket parking lot goes on open ground, not on a lot':hover.why==='edge'?'It has to fit on the lot':hover.why&&hover.why!=='poor'&&hover.wall==null?`No room there · ${hover.why} is in the way`:it.stretch?'The sofa doesn\'t fit there · a wall or something else is in the way':'It can\'t go there');
+      rec={...hover.rec,l:lvl,type:itemType,rot:hover.wall!=null?hover.wall:it.fac&&hover.rec.rot!=null?hover.rec.rot:it.stairs?Math.round(rot/2)%4:(rot/2)%4};if(hover.top)rec.y=hover.top;key=itemKeyFor(rec);
+      if(hover.bad&&(moving||fs||state.credits>=(it.price||0))&&!(it.stairs&&lvl>=maxLv()-1))return toast(hover.say?hover.say:hover.why==='freeonly'?'The rocket parking lot goes on open ground, not on a lot':hover.why==='edge'?'It has to fit on the lot':hover.why&&hover.why!=='poor'&&hover.wall==null?`No room there · ${hover.why} is in the way`:it.stretch?'The sofa doesn\'t fit there · a wall or something else is in the way':'It can\'t go there');
       if(state.items[key])return toast(hover.top?'Something is already on that table':'That spot is taken');
       if(it.stairs&&lvl>=maxLv()-1)return toast('No storey above this one');}
     if(rec.lot&&ITEM_BY[rec.type]?.stretch)rec._snap=1;
@@ -2852,7 +2853,7 @@ canvas.addEventListener('pointerdown',e=>{
       pending=moving.snap;changed();moving=null;if(rec.type==='rkpark')rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);state.items[key]=rec;addObj('items',key,rec);commit();toast(`${it.name} moved`,true);setTool('pick');return;}
     if(rec._snap){delete rec._snap;sofaSnapRec(rec);}if(it.grow)rec.t0=Date.now();if(cropTree(it.id))rec.yt=1;if(it.cat==='wild')rec.placed=1;
     const ip=it.price||0;if(!fs&&state.credits<ip)return toast(`Not enough credits · ${it.name} costs ₵${fmt(ip)}`);
-    begin();changed();if(rec.type==='rkpark'&&!rec.lot){const n=rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);if(n)setTimeout(()=>toast(`Cleared ${n} natural thing${n>1?'s':''} under the parking lot`,true),600);}if(SEED_T[itemType]){delete rec.dna;if(fs)cropUnstash(rec,state.storage[itemType]);dnaOf(rec);}if(fs)state.storage[itemType]--;else{state.credits-=ip;if(ip)toast(`${it.name} · ₵${fmt(ip)}`,true);}state.items[key]=rec;addObj('items',key,rec);commit();if(fs)renderTray();keepPlacing();}
+    begin();changed();if(rec.type==='rkpark'&&!rec.lot){const n=rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);if(n)setTimeout(()=>toast(`Cleared ${n} natural thing${n>1?'s':''} under the parking lot`,true),600);}if(SEED_T[itemType]){delete rec.dna;if(fs)cropUnstash(rec,state.storage[itemType]);dnaOf(rec);}if(fs)state.storage[itemType]--;else{state.credits-=ip;if(ip)toast(`${it.name} · ₵${fmt(ip)}`,true);}state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);commit();if(fs)renderTray();keepPlacing();}
 });
 /* after placing something from the catalog it stays in your hand, so you can put down another straight away; Ctrl or
    clicking it in the catalog again puts it away */
@@ -2891,7 +2892,7 @@ canvas.addEventListener('pointerup',e=>{
   /* a right click that didn't drag turns an item or stairs you're placing by 90°; on the thing you have selected it turns
      that 45° (and it stays selected); anywhere else it puts the tool back */
   if(drag?.type==='cam'&&drag.btn===2&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5&&tool!=='look'){drag=null;
-    if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){const nk=rotateItem(k);const o2=objs.items.get(nk||k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){rot=(rot+(ITEM_BY[itemType]?.stairs?2:1))%8;hoverKey='~';updateHover();return;}   /* 45° a turn (stairs 90°) */setTool('look');return;}
+    if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){const nk=rotateItem(k);const o2=objs.items.get(nk||k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){if(btBack())return;rot=(rot+(ITEM_BY[itemType]?.stairs||ITEM_BY[itemType]?.quarter?2:1))%8;hoverKey='~';updateHover();return;}   /* 45° a turn (stairs 90°) */setTool('look');return;}
   if(drag?.type==='wallrun'){const d=drag;drag=null;canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved){applyWallRun(d);const s=d.plan&&!d.plan.bad&&d.plan.segs[0];if(s&&state.walls[segKey(s)])selectWall(segKey(s));else if(selWall)showWallSel();}
     else if(d.door&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){deselectLot();deselectWall();if(!sameSel(d.door))openPop(d.door,e.clientX,e.clientY);}
     else if(!d.sel&&selWall&&runSegs(d.r).some(s=>segKey(s)===selWall.key))deselectWall();/* a second click on the wall lets it go */
@@ -2911,7 +2912,7 @@ canvas.addEventListener('pointerup',e=>{
   if(drag?.type==='del'){drag=null;pending=null;hoverKey='~';updateHover();return;}
   if(drag?.type==='cam'){drag=null;pending=null;return;}finishDrag();});
 canvas.addEventListener('pointerleave',()=>{if(!drag){pointer=null;clearGhost();hoverKey='';hl.visible=marker.visible=foot.visible=selBox.visible=false;}});
-canvas.addEventListener('wheel',e=>{e.preventDefault();if(tool==='path'&&!fp&&e.shiftKey){pathSize((e.deltaY||e.deltaX)>0?-.2:.2);return;}if(fp&&LOTCAM.on){LOTCAM.dist=Math.max(4,Math.min(18,LOTCAM.dist*Math.pow(1.0012,e.deltaY)));return;}if(scope){scope.fov=Math.max(1.2,Math.min(25,scope.fov*Math.pow(1.0015,e.deltaY)));return;}if(fp&&!intro){hotSelect(((profile.hotSel||0)+(e.deltaY>0?1:-1)+6)%6);return;}if(fp||intro)return;if(tool==='item'&&itemType==='rkpark'){rkpWheel(e.deltaY);return;}cam.dist=Math.max(6,Math.min(maxDist(),cam.dist*Math.pow(1.0015,e.deltaY)));},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();if(btWheel(e))return;if(tool==='path'&&!fp&&e.shiftKey){pathSize((e.deltaY||e.deltaX)>0?-.2:.2);return;}if(fp&&LOTCAM.on){LOTCAM.dist=Math.max(4,Math.min(18,LOTCAM.dist*Math.pow(1.0012,e.deltaY)));return;}if(scope){scope.fov=Math.max(1.2,Math.min(25,scope.fov*Math.pow(1.0015,e.deltaY)));return;}if(fp&&!intro){hotSelect(((profile.hotSel||0)+(e.deltaY>0?1:-1)+6)%6);return;}if(fp||intro)return;if(tool==='item'&&itemType==='rkpark'){rkpWheel(e.deltaY);return;}cam.dist=Math.max(6,Math.min(maxDist(),cam.dist*Math.pow(1.0015,e.deltaY)));},{passive:false});
 canvas.addEventListener('dblclick',e=>{if(fp||intro)return;aim({x:e.clientX,y:e.clientY});const d=pickSphere();if(d)flyTo=d;});
 addEventListener('keydown',e=>{
   /* Esc closes whatever inventory or storage is open first, before it would open the Esc menu */
@@ -2948,6 +2949,7 @@ addEventListener('keydown',e=>{
     else if(!fp.dj){/* double jump, with a somersault */fp.dj=1;fp.vy=(Math.max(fp.vy,0)*.3+4.8)*(skillHas('e3')?1.14:1)*buffMul('jump');fp.flipT=0;sfx('jump');}}return;}
   if((e.ctrlKey||e.metaKey)&&(k==='KeyY'||(k==='KeyZ'&&e.shiftKey))){e.preventDefault();redo();return;}
   if((e.ctrlKey||e.metaKey)&&k==='KeyZ'){e.preventDefault();undo();return;}
+  if(btKey(k,e)){e.preventDefault();return;}
   if(k==='KeyR'&&!e.ctrlKey){if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='paste')pasteRot+=Math.PI/12;else rot=(rot+(hover?.free?1:2))%8;hoverKey='~';}
   if(k==='KeyC'&&!e.ctrlKey)toggleCut();
   if(k==='KeyV'&&!e.ctrlKey)toggleAll();
@@ -2991,6 +2993,7 @@ function hintFor(){
   if(tool==='paste')return clip?`Click to paste · R turns it · ${clipTxt()}`:'Copy something with Select first';
   if(tool==='door')return'Click a wall to fit the door';
   if(tool==='window')return'Click a wall to fit the window · it replaces a door there';
+  if(ITEM_BY[itemType].line)return'Click a lot to put it down · then click where it should go, or on it to build it';
   return ITEM_BY[itemType].bridge?'Put the middle over a lake or river · right click or R turns it':ITEM_BY[itemType].stairs?'Stairs go on a lot and climb to the level above · right click turns 90°':'Place anywhere outside, or on a lot tile · right click turns 90° · Esc stops';
 }
 function setHint(s){$('hint').textContent=s||hintFor();}
@@ -3699,7 +3702,7 @@ const RMB_ICON='<svg viewBox="0 0 16 22" aria-label="Right mouse button"><rect x
 function updateBpTip(dt){bpTipT-=dt;if(bpTipT>0)return;bpTipT=.15;const el=$('bpTip');if(!fp){el.classList.remove('on');return;}
   /* only things within reach are worth testing: a short ray skips everything else by its bounding sphere */const f0=ray.far;ray.far=6.5;try{updateBpTip0(el);}finally{ray.far=f0;}}
 function updateBpTip0(el){
-  {const fx=typeof facNear==='function'&&facNear();if(fx){el.innerHTML=fx.kind!=='loader'?`<b>${fx.kind==='comb'?'Combiner':'Fabricator'}</b> · making ${facRec(fx.kind,fx.rec).name.toLowerCase()}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Choose what it makes</span></div>`:`<b>Loader</b> · loading ${(FAC_GOODS[fx.rec.res||'stone'].n).toLowerCase()}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Choose what it loads</span></div>`;el.classList.add('on');return;}}
+  {const fx=typeof facNear==='function'&&facNear();if(fx){el.innerHTML=facTip(fx);el.classList.add('on');return;}}
   {const nt=!fp.hs&&needThing();if(nt){el.innerHTML=`<b>${ITEM_BY[nt.it.type].name}</b>${tapTip(nt)}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${NEED_USE[nt.it.type]}</span></div>`;el.classList.add('on');return;}const lt=!fp.hs&&lampThing();if(lt){el.innerHTML=`<b>${ITEM_BY[lt.it.type].name}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${ROOM.lamps.get(lt.key).on?'Switch off':'Switch on'}</span></div>`;el.classList.add('on');return;}}
   aimCenter();const B=bpAt(5);if(!B){
     /* the monkey: aim at him and his name shows */
@@ -11092,7 +11095,7 @@ function lvHover(P){if(lvl){hideAll();setHint('Only the ground level of a lot ca
   const i=cl(Math.floor(P.gi),0,F.w-1),j=cl(Math.floor(P.gj),0,F.h-1);if(drag?.type==='level'){if(P.lot!==drag.lot)return;drag.ci=i;drag.cj=j;}const q=drag?.type==='level'?rect(drag):[i,j,i,j],k='lv'+P.lot+q+LVT;if(k===hoverKey)return;hoverKey=k;clearGhost();setHL(F,...q,storeBlocks(P.lot));const h=lvH(F,i,j);setHint(`${lvOpt()[1]} · ${(q[2]-q[0]+1)*(q[3]-q[1]+1)} tile${q[0]===q[2]&&q[1]===q[3]?'':'s'}${h?` · now ${h>0?'+':''}${h.toFixed(2)} m`:''}`);}
 function lvApply(d){if(storeBlocks(d.lot))return toast('You can only build on your own lot');const L=state.lots[d.lot],[a,b,c,e]=rect(d),o=lvOpt()[2];let n=0,door=0,lim=0;begin();changed();const hs={...(L.hs||{})};for(let i=a;i<=c;i++)for(let j=b;j<=e;j++){if(lvNearDoor(d.lot,i,j)){door++;continue;}const k=i+','+j,h0=hs[k]||0;/* the height you pick is the tile's height, whatever it was before (the user's rule) */let h=o==null?0:o;const q=Math.max(LEVEL.MIN,Math.min(LEVEL.MAX,h));if(q!==h)lim++;h=q;if(h===h0)continue;if(h)hs[k]=h;else delete hs[k];n++;}
   if(Object.keys(hs).length)L.hs=hs;else delete L.hs;poolSync(L);/* steps that no longer lead anywhere go; so does what stood across the new edge */let gone=0;for(const[k,it]of Object.entries(state.items)){if(it.lot!==d.lot||it.l)continue;if(it.type==='steps'&&stepRise(it)<.1){delete state.items[k];gone++;}}
-  rebuild();const F=LF.get(d.lot);for(const[k,it]of Object.entries(state.items)){if(it.lot!==d.lot||it.l||it.y||it.type==='steps'||it.type==='roof'||ITEM_BY[it.type]?.stairs||ITEM_BY[it.type]?.wall)continue;const r=lotFits(F,it,k);if(!r.ok&&r.why==='a step in the ground'){delete state.items[k];cropStash(it);stash(it.type);gone++;}}if(gone)rebuild();
+  rebuild();const F=LF.get(d.lot);for(const[k,it]of Object.entries(state.items)){if(it.lot!==d.lot||it.l||it.y||it.type==='steps'||it.type==='roof'||ITEM_BY[it.type]?.stairs||ITEM_BY[it.type]?.wall)continue;const r=lotFits(F,it,k);if(!r.ok&&(r.why==='a step in the ground'||r.why==='the ground')){delete state.items[k];cropStash(it);stash(it.type,beltUnits(it));gone++;}}if(gone)rebuild();
   commit();toast(n?`${n} tile${n>1?'s':''} ${o==null?'level again':o>0?'raised':'lowered'}`+(door?' · tiles beside a door stay level':'')+(gone?' · things across the new edge went to your storage':''):door?'Tiles beside a door stay level':lim?(o>0?'That\'s as high as it goes':'That\'s as deep as it goes'):'Nothing to change',!!n);}
 function lvDown(P){if(lvl)return toast('Go down to level 1 · only the ground can be raised or lowered');if(!P)return toast('Point at a lot');if(lvWet())return poolClick(P);if(lvStep()){updateHover();if(!hover?.rec||hover.bad)return toast(hover?.rec?'No room for steps there':'Steps go beside a raised or lowered part');begin();changed();const r=hover.rec;state.items[itemKeyFor(r)]=r;rebuild();commit();hoverKey='~';toast('Steps built',true);return;}
   drag={type:'level',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
@@ -13220,20 +13223,15 @@ SKILL_TREES.push({id:'manage',name:'Management',col:'#5fd08a',nodes:[
 {const T=SKILL_TREES[SKILL_TREES.length-1];T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});}
 BCATS.push(['manage','Management']);BROOMS.manage=[['mgpark','Park',['mgfount','mgpicnic']],['mgbiz','Businesses',['mgstall','mgdiner','mghotel','mgzoo']]];BEMPTY.manage='Unlock Management builds in the skill tree: press K';
 setTimeout(()=>{for(const x of MG_ITEMS)try{iconFor(x);}catch(e){}},0);
-/* ---------- the factory (Factory skill tree f6, f7): conveyor belts on the lot's small squares, a Fabricator that turns
-   raw stuff into products, a Loader that puts things from your inventory on a belt, a Sell box and a Storage box at the end.
-   Drill rigs and excavators put their stone on a belt that leads away from them instead of into your inventory.
-   Belt pieces take one small square and face the way they carry things (rec.rot, quarter turns): straight, turn left,
-   turn right, split in 2 (left and right), split in 3 (left, ahead, right). A belt takes things only in at its back.
-   Machines take things in on any side; the Fabricator puts what it makes out at the middle of its front.
-   The Combiner (the user's wish) has a mouth on its left and one on its right side, at the middle: two belts bring two different materials, any way round, and it makes
-   them into a new one (COMB_RECIPES), out at the middle of its front. Metal (iron ore) and plastic (food) come from the Fabricator.
-   The models are Blender-made (blender/machines/make_factory.py); the moving rubber belt is drawn here (FAC.belt).
-   Cargo on the belts lives only while you're in the world; a fabricator keeps its recipe in rec.recipe, a loader what it
-   loads in rec.res ---------- */
-var FAC={nodes:new Map(),occ:new Map(),rt:new Map(),t:0,idx:0,sig:'',inst:{},beltMat:null,dirty:true,gain:new Map(),saveT:0};
-const FAC_S=2/3,FAC_H=1/3,FAC_Y=.3,FAC_SPEED=.85,FAC_GAP=.24,FAC_E=.7;/* FAC_E: how much higher the upper belt level is */
-const FAC_BELTS=['s','l','r','s2','s3','u','d'];
+/* ---------- the factory (Factory skill tree f6, f7): what can be made, and the machines ----------
+   This file: the goods (FAC_GOODS), the recipes (FAC_RECIPES the Fabricator's, COMB_RECIPES the Combiner's), the machines (facItem: Loader, Sell box, Storage box, Fabricator, Combiner; models from
+   blender/machines/make_factory.py), the skills, the little shapes that ride the belts, and the panel you open at a machine (facNear, facTip, facOpen).
+   12zt1: belts as runs (their path and their drawing) · 12zt1b: splitters, mergers, lifts, the Container, what meets what, and how it all runs · 12zt1c: laying and changing them.
+   Machines take things in on any side, or from above; the Fabricator and the Combiner put what they make out where a belt starts at them. The Combiner (the user's wish) has a mouth on its left and one on its
+   right side, at the middle: two belts bring two different materials, any way round. Metal (iron ore) and plastic (food) come from the Fabricator.
+   A fabricator keeps its recipe in rec.recipe, a loader what it loads in rec.res, a smart splitter its choices in rec.fl (left, ahead, right), a merger the side that goes first in rec.pr ---------- */
+var FAC={nodes:new Map(),rt:new Map(),t:0,idx:0,inst:{},dirty:true,gain:new Map(),saveT:0};
+const FAC_S=2/3,FAC_H=1/3,FAC_Y=.3,FAC_SPEED=.85,FAC_GAP=.24,FAC_E=.7;/* FAC_E: how high a ramp climbs */
 const FAC_D=[[0,1],[1,0],[0,-1],[-1,0]];
 /* products: name, icon, credit worth, colour and shape of the little thing riding the belt */
 var FAC_GOODS={wood:{n:'Wood',w:1,c:0x8a5a33,sh:'log'},stone:{n:'Stone',w:1,c:0x8f8a84,sh:'rock'},food:{n:'Food',w:1,c:0xd9472b,sh:'ball'},iron:{n:'Iron ore',w:0,c:0x9a6248,sh:'rock'},
@@ -13267,63 +13265,24 @@ const facMakes=k=>k==='fab'||k==='comb',facRec=(kind,rec)=>kind==='comb'?COMB_BY
   robots:'<path fill="none" d="M16 7V3"/><path fill="#58a8e8" d="M6 7h20v12H6ZM9 21h14v8H9Z"/><path fill="#1d2a3a" d="M9 10h14v6H9Z"/><path fill="none" stroke="#8ff6ff" stroke-width="3" d="M13 13h.1M19 13h.1"/><path fill="none" d="M9 24H5M23 24h4"/>'};
   for(const k in D){const G=FAC_GOODS[k];if(!INV.find(x=>x[0]===k))INV.push([k,G.n]);ICON[k]=IVI(D[k]);HOT_ORDER.push(k);ITEM_WORTH[k]=G.w;RESN[k]=G.n.toLowerCase();}FAC_GOODS.iron.w=itemWorth('iron')||4;
   Object.assign(RES1,{planks:'plank',bricks:'brick',bolts:'bolt',chips:'chip',toys:'toy',chairs:'chair',lamps:'light bulb',motors:'motor',robots:'robot'});}
-/* ---- the moving rubber: a striped texture scrolled along every belt at once ---- */
-function facBeltMat(){if(FAC.beltMat)return FAC.beltMat;const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');
-  x.fillStyle='#2b2b30';x.fillRect(0,0,64,128);x.fillStyle='#45454c';for(const y of[0,64]){x.beginPath();x.moveTo(6,y+40);x.lineTo(32,y+16);x.lineTo(58,y+40);x.lineTo(58,y+52);x.lineTo(32,y+28);x.lineTo(6,y+52);x.closePath();x.fill();}
-  x.fillStyle='#1c1c20';x.fillRect(0,0,4,128);x.fillRect(60,0,4,128);
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;
-  return FAC.beltMat=new THREE.MeshToonMaterial({map:t,color:0xffffff});}
-/* the route through a piece, in its own frame (y up, in at z = -1/3, ahead is +z, local +x is its left): pieces of
-   straight lines and quarter circles. Splitters have a route per way out. */
-function facRoutes(kind){const H=FAC_H,line=(a,b,y0=0,y1=0)=>({a,b,y0,y1,len:Math.hypot(b[0]-a[0],b[1]-a[1],y1-y0)}),arc=(c,a0,a1)=>({c,a0,a1,r:H,len:Math.abs(a1-a0)*H});
-  if(kind==='s')return[[line([0,-H],[0,H])]];
-  /* ramps: two squares long, up (or down) to the upper level */
-  if(kind==='u')return[[line([0,-2*H],[0,2*H],0,FAC_E)]];
-  if(kind==='d')return[[line([0,-2*H],[0,2*H],FAC_E,0)]];
-  if(kind==='l')return[[arc([H,-H],Math.PI,Math.PI/2)]];
-  if(kind==='r')return[[arc([-H,-H],0,Math.PI/2)]];
-  const inn=line([0,-H],[0,0]);return(kind==='s2'?[[1,0],[-1,0]]:[[1,0],[0,1],[-1,0]]).map(d=>[inn,line([0,0],[d[0]*H,d[1]*H])]);}
-function facAt(route,p){/* position (x, z) and heading at p (0..1) along a route */let L=0;for(const s of route)L+=s.len;let d=p*L;
-  for(const s of route){if(d<=s.len+1e-9||s===route[route.length-1]){const k=Math.min(1,d/s.len);
-      if(s.a){const x=s.a[0]+(s.b[0]-s.a[0])*k,z=s.a[1]+(s.b[1]-s.a[1])*k,fl=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1]);return[x,z,Math.atan2(s.b[0]-s.a[0],s.b[1]-s.a[1]),s.y0+(s.y1-s.y0)*k,Math.atan2(s.y1-s.y0,fl)];}
-      const a=s.a0+(s.a1-s.a0)*k,x=s.c[0]+Math.cos(a)*s.r,z=s.c[1]+Math.sin(a)*s.r,dir=Math.sign(s.a1-s.a0);return[x,z,Math.atan2(-Math.sin(a)*dir,Math.cos(a)*dir),0,0];}
-    d-=s.len;}}
-function facRouteLen(route){let L=0;for(const s of route)L+=s.len;return L;}
-/* the belt surface for a piece: strips along each route, texture running with the flow */
-var FAC_SURF={};
-function facSurface(kind){if(FAC_SURF[kind])return FAC_SURF[kind];const W=.44,P=[],U=[],I=[];
-  const seen=new Set();for(const route of facRoutes(kind))for(const s of route){const id=JSON.stringify(s);if(seen.has(id))continue;seen.add(id);
-    const n=s.a?2:12,base=P.length/3;for(let i=0;i<=n;i++){const[x,z,h]=facAt([s],i/n),nx=Math.cos(h),nz=-Math.sin(h);
-      for(const side of[-1,1]){P.push(x+nx*side*W/2,FAC_Y+(facAt([s],i/n)[3]||0),z+nz*side*W/2);U.push(side<0?0:1,-(i/n)*s.len/.22);}
-      if(i){const b=base+(i-1)*2;I.push(b,b+2,b+1,b+1,b+2,b+3);}}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
-  /* make sure it faces up whichever way the strip was wound */
-  if(kind!=='u'&&kind!=='d'){const nr=g.attributes.normal;for(let i=0;i<nr.count;i++)nr.setXYZ(i,0,1,0);}else{const nr=g.attributes.normal;for(let i=0;i<nr.count;i++)if(nr.getY(i)<0)nr.setXYZ(i,-nr.getX(i),-nr.getY(i),-nr.getZ(i));}return FAC_SURF[kind]=g;}
 /* ---- the pieces ---- */
-function facItem(id,name,price,model,kind,o={}){return Object.assign({id,name,cat:'home',th:'earth',price,skill:o.skill||'f6',fac:kind,quarter:1,model,make(rec){const g=new THREE.Group(),inner=new THREE.Group();g.add(inner);const up=!!(rec&&rec.el);if(up)inner.position.y=FAC_E;const P=machineModel(model,inner,{metal:true});
-    if(FAC_BELTS.includes(kind)){const m=new THREE.Mesh(facSurface(kind),facBeltMat());m.receiveShadow=true;inner.add(m);}
+function facItem(id,name,price,model,kind,o={}){return Object.assign({id,name,cat:'home',th:'earth',price,skill:o.skill||'f6',fac:kind,quarter:1,model,make(rec){const g=new THREE.Group(),P=machineModel(model,g,{metal:true});
     g.userData.facG=1;if(rec)FAC_OBJ.set(rec,g);
-    g.userData.anim=t=>{const R=rec&&FAC_RT_BY.get(rec);if(P.Legs)P.Legs.w.visible=!up;/* a belt on the upper level just floats */
+    g.userData.anim=t=>{const R=rec&&FAC_RT_BY.get(rec);
       if(kind==='comb'){/* the rams stand apart, then come together on the anvil, again and again while it works */const on=R&&R.busy>0,q=t*1.6%1,near=on?(q<.28?q/.28:q<.42?1:q<.8?1-(q-.42)/.38:0):0,h=near*near*(3-2*near);machSlide(P.RamL,-.115*h);machSlide(P.RamR,-.115*h);
         if(on){R.ga=(R.ga||0)+.05;if(q>=.28&&(R.lq||0)<.28)combHit(g,R);}if(R)R.lq=q;machSpin(P.Gear,R?.ga||0);machGlow(P.Core,on?.7+.9*h:.35);machGlow(P.Glow,on?1.1+.25*Math.sin(t*6):R&&R.out>=FAC_OUT_MAX?.5+.5*((t*2)%1<.5):.7);if(R&&R.icon!==facRec(kind,rec).id)facIcon(g,rec,R);}
       else if(kind==='fab'){const on=R&&R.busy>0;const k=on?Math.max(0,Math.sin(t*9)):0;machSlide(P.Press,-.15*k);if(on){R.ga=(R.ga||0)+.03;}machSpin(P.Gear,(R?.ga||0)*1.2);machSpin(P.Gear2,-(R?.ga||0)*2.1);
         machGlow(P.Glow,on?1.2+.2*Math.sin(t*6):R&&R.out>=FAC_OUT_MAX?.5+.5*((t*2)%1<.5):.85);if(R&&R.icon!==facRec(kind,rec).id)facIcon(g,rec,R);}
       else if(kind==='sell')machSpin(P.Coin,t*2.5);
-      else if(kind==='loader'||kind==='store')machGlow(P.Glow,R&&R.blink>0?1.5:.8);
-      else{machGlow(P.Glow,1+.3*Math.sin(t*4));
-        /* splitters: each way's arrow lights up green while things are going out that way */
-        for(let i=0;i<3;i++){const A=P['Arr'+i];if(!A)continue;const k=Math.max(0,Math.min(1,(R?.lit?.[i]||0)/.4));A.mt.color.setRGB(.12+k*.18,.12+k*1.1,.13+k*.25);}}};
+      else if(kind==='loader'||kind==='store')machGlow(P.Glow,R&&R.blink>0?1.5:.8);};
     return g;}},o);}
 /* the rams meet: a clunk if you're near */
 function combHit(g,R){const k=hearK(g.getWorldPosition(new V3()),12);if(k>.02)try{sample('mechanical-latch-heavy',{g:.22*k,rate:.75+.08*Math.random()});}catch(e){}}
 var FAC_OBJ=new WeakMap(),FAC_RT_BY=new WeakMap();
 const FAC_OUT_MAX=8;
-var FAC_ITEMS=[facItem('fbelt','Conveyor belt',20,'m_belt_s','s'),facItem('fturnl','Belt turn (left)',25,'m_belt_l','l'),facItem('fturnr','Belt turn (right)',25,'m_belt_r','r'),
-  facItem('fsplit2','Splitter (2 ways)',60,'m_split2','s2'),facItem('fsplit3','Splitter (3 ways)',80,'m_split3','s3'),
-  facItem('frampu','Belt ramp (up)',60,'m_ramp_u','u'),facItem('frampd','Belt ramp (down)',60,'m_ramp_d','d'),
-  facItem('floader','Loader',150,'m_loader','loader'),facItem('fsell','Sell box',120,'m_sell','sell'),facItem('fstore','Storage box',300,'m_store','store'),
+var FAC_ITEMS=[facItem('floader','Loader',150,'m_loader','loader'),facItem('fsell','Sell box',120,'m_sell','sell'),facItem('fstore','Storage box',300,'m_store','store'),
   facItem('ffab','Fabricator',1200,'m_fab','fab',{skill:'f7'}),facItem('fcomb','Combiner',2000,'m_comb','comb',{skill:'f7'})];
-for(const n of['m_ramp_u','m_ramp_d','m_fab','m_comb','m_belt_s','m_belt_l','m_belt_r','m_split2','m_split3','m_loader','m_sell','m_store'])loadModel(n,n+'.json',sc=>{sc.updateMatrixWorld(true);
+for(const n of['m_fab','m_comb','m_loader','m_sell','m_store'])loadModel(n,n+'.json',sc=>{sc.updateMatrixWorld(true);
   sc.traverse(o=>{if(!o.isMesh)return;o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();const p=o.userData.pivot;if(p)o.geometry.translate(-p[0],-p[1],-p[2]);});
   try{for(const x of FAC_ITEMS)if(x.model===n)iconFor(x);renderTray();}catch(e){}});
 for(const x of FAC_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}
@@ -13337,77 +13296,6 @@ function facIcon(g,rec,R){const id=facRec(ITEM_BY[rec.type].fac,rec).id;R.icon=i
   const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle='rgba(255,250,235,.92)';x.beginPath();x.arc(48,48,44,0,7);x.fill();x.lineWidth=5;x.strokeStyle='#202024';x.stroke();
   s.material.map?.dispose();const t=s.material.map=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;s.material.needsUpdate=true;
   const im=new Image();im.onload=()=>{x.drawImage(im,18,18,60,60);t.needsUpdate=true;};im.src='data:image/svg+xml,'+encodeURIComponent(ICON[id].replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"'));}
-/* ---- the map of the factory: which small square holds which piece ---- */
-const facSq=(lot,l,x,y,v=0)=>lot+'|'+l+'|'+x+'|'+y+'|'+v;
-function facIndex(){FAC.nodes.clear();FAC.occ.clear();if(!state||!state.items)return;const keep=new Set();
-  for(const[k,rec]of Object.entries(state.items)){const d=ITEM_BY[rec.type];if(!d||rec.bp||!rec.lot||rec.y)continue;
-    const kind=d.fac||(d.id==='mdrill'||d.id==='mexcav'?'drill':null);if(!kind)continue;
-    const f=footRect(rec),sx0=Math.round(f.x0*3),sy0=Math.round(f.y0*3),sx1=Math.round(f.x1*3),sy1=Math.round(f.y1*3),l=rec.l||0;
-    const rq=rec.rot||0,r=((Math.round(rq)%4)+4)%4,square=Math.abs(rq-Math.round(rq))<.01;
-    let R=FAC.rt.get(k);if(!R||R.rec!==rec){R={rec,items:[],rr:0,busy:0,out:0,inv:{},cool:0,emit:0};FAC.rt.set(k,R);}FAC_RT_BY.set(rec,R);keep.add(k);
-    const N={k,rec,kind,lot:rec.lot,l,sx0,sy0,sx1,sy1,r,square,R,F:FAC_D[r]};
-    N.lin=N.lout=0;N.base=0;
-    if(FAC_BELTS.includes(kind)){N.belt=1;N.routes=facRoutes(kind);N.lens=N.routes.map(facRouteLen);
-      /* local +x (its left) is grid direction r+1, its right r+3 */
-      N.outs=(kind==='s'||kind==='u'||kind==='d'?[r]:kind==='l'?[r+1]:kind==='r'?[r+3]:kind==='s2'?[r+1,r+3]:[r+1,r,r+3]).map(q=>FAC_D[q%4]);
-      /* the square things come in on (the back one) and the one they leave from (the front one): different for a ramp */
-      let lo=1e9,hi=-1e9;for(let x=sx0;x<sx1;x++)for(let y=sy0;y<sy1;y++){const d=x*N.F[0]+y*N.F[1];if(d<lo){lo=d;N.bx=x;N.by=y;}if(d>hi){hi=d;N.ex=x;N.ey=y;}}
-      N.back=[N.bx-N.F[0],N.by-N.F[1]];
-      /* levels: 0 on the floor, 1 up high; ramps go from one to the other */
-      if(kind==='u'){N.lin=0;N.lout=1;}else if(kind==='d'){N.lin=1;N.lout=0;}else{N.lin=N.lout=rec.el?1:0;N.base=rec.el?FAC_E:0;}}
-    FAC.nodes.set(k,N);const lv=N.belt&&kind!=='u'&&kind!=='d'?[N.lin]:N.belt?[0,1]:[0];
-    for(let x=sx0;x<sx1;x++)for(let y=sy0;y<sy1;y++)for(const v of lv)FAC.occ.set(facSq(rec.lot,l,x,y,v),N);}
-  for(const k of[...FAC.rt.keys()])if(!keep.has(k))FAC.rt.delete(k);
-  /* where machines hand things out: the fabricator at the middle of its front, the others onto any belt leading away */
-  for(const N of FAC.nodes.values()){if(N.belt)continue;const cx=Math.floor((N.sx0+N.sx1)/2),cy=Math.floor((N.sy0+N.sy1)/2);
-    if(N.kind==='comb'){N.inSq=[];if(N.square)for(const q of[1,3]){/* its two mouths: the middle of the left and of the right side */const d=FAC_D[(N.r+q)%4];let x=cx,y=cy;while(x>=N.sx0&&x<N.sx1&&y>=N.sy0&&y<N.sy1){x+=d[0];y+=d[1];}N.inSq.push([x,y]);}}
-    if(facMakes(N.kind)&&N.square){let x=cx,y=cy;while(x>=N.sx0&&x<N.sx1&&y>=N.sy0&&y<N.sy1){x+=N.F[0];y+=N.F[1];}N.outSq=[[x,y,x-N.F[0],y-N.F[1]]];}
-    else if(N.kind==='drill'||N.kind==='loader'){N.outSq=[];for(let x=N.sx0-1;x<=N.sx1;x++)for(let y=N.sy0-1;y<=N.sy1;y++){const inX=x>=N.sx0&&x<N.sx1,inY=y>=N.sy0&&y<N.sy1;if(inX===inY)continue;/* edge neighbours only, no corners */
-        N.outSq.push([x,y,Math.min(N.sx1-1,Math.max(N.sx0,x)),Math.min(N.sy1-1,Math.max(N.sy0,y))]);}}}
-  FAC.fed=new Set();for(const N of FAC.nodes.values())if(N.kind==='drill'&&facOutBelt(N,true))FAC.fed.add(N.k);}
-/* does the drill (or excavator) at key send its stone down a belt? autoHarvest then leaves its stone out of your inventory */
-function facFed(k){return!!FAC.fed&&FAC.fed.has(k);}
-/* a belt at (x, y) that takes things in from square (fx, fy) */
-function facBeltFrom(lot,l,x,y,fx,fy){const B=FAC.occ.get(facSq(lot,l,x,y,0));return B&&B.belt&&B.square&&B.lin===0&&B.back[0]===fx&&B.back[1]===fy?B:null;}
-function facOutBelt(N,any){for(const[x,y,fx,fy]of N.outSq||[]){const B=facBeltFrom(N.lot,N.l,x,y,fx,fy);if(B&&(any||facRoom(B)))return B;}return null;}
-const facRoom=B=>{const it=B.R.items;return!it.length||it[it.length-1].p*B.lens[it[it.length-1].o||0]>FAC_GAP;};
-/* something arriving at node N from square (fx, fy): true if N took it */
-function facTake(N,t,fx,fy,lv=0){if(!N)return false;
-  if(N.belt){if(!N.square||N.lin!==lv||N.back[0]!==fx||N.back[1]!==fy||!facRoom(N))return false;
-    let o=0;if(N.outs.length>1){/* splitters share things out in turn between the ways that lead somewhere */
-      const live=N.outs.map((d,i)=>facNext(N,i)?i:-1).filter(i=>i>=0);if(!live.length)o=N.R.rr++%N.outs.length;else o=live[N.R.rr++%live.length];}
-    N.R.items.push({t,p:0,o});if(N.outs.length>1)(N.R.lit||(N.R.lit=[0,0,0]))[o]=1.6;return true;}
-  const R=N.R;if(lv!==0)return false;/* machines only take from the floor level */
-  if(facMakes(N.kind)){if(N.kind==='comb'&&!N.inSq.some(q=>q[0]===fx&&q[1]===fy))return false;const rc=facRec(N.kind,N.rec),need=rc.need[t];if(!need||(R.inv[t]||0)>=need*3)return false;R.inv[t]=(R.inv[t]||0)+1;return true;}
-  if(N.kind==='sell'){const v=FAC_GOODS[t]?.w||itemWorth(t);state.credits+=v;FAC.gain.set(N.k,(FAC.gain.get(N.k)||0)+v);FAC.dirtySave=1;return true;}
-  if(N.kind==='store'){profile.res[t]=Math.min(STACK_MAX,(profile.res[t]||0)+1);R.blink=.25;FAC.dirtyProf=1;return true;}
-  return false;}
-/* what a belt hands on to, out of way i */
-function facNext(N,i){const d=N.outs[i],x=N.ex+d[0],y=N.ey+d[1],M=FAC.occ.get(facSq(N.lot,N.l,x,y,N.lout))||null;return M&&!M.belt&&N.lout?null:M;}
-function facTick(dt){if(!state)return;FAC.idx-=dt;if(FAC.idx<=0){FAC.idx=.5;try{facIndex();}catch(e){console.warn('facIndex',e);}}
-  for(const N of FAC.nodes.values()){const R=N.R;
-    if(N.belt){const it=R.items;for(let i=0;i<it.length;i++){const c=it[i],L=N.lens[c.o||0];let lim=1;
-        /* keep a gap behind the one in front (on a splitter only on the shared stretch in) */
-        if(i>0){const a=it[i-1];if((a.o||0)===(c.o||0)||a.p*N.lens[a.o||0]<FAC_H+.01)lim=Math.min(1,(a.p*N.lens[a.o||0]-FAC_GAP)/L);}
-        c.p=Math.max(c.p,Math.min(lim,c.p+FAC_SPEED*dt/L));}
-      /* the front one hands over when there's room */
-      for(let i=0;i<it.length;i++){const c=it[i];if(c.p<1)continue;const nx=facNext(N,c.o||0);if(nx&&facTake(nx,c.t,N.ex,N.ey,N.lout)){it.splice(i,1);i--;if(N.outs.length>1){(R.lit||(R.lit=[0,0,0]))[c.o||0]=1.2;}}}
-      if(R.lit)for(let i=0;i<3;i++)R.lit[i]=Math.max(0,R.lit[i]-dt);
-      continue;}
-    if(facMakes(N.kind)){const rc=facRec(N.kind,N.rec);
-      if(R.busy>0){R.busy-=dt;if(R.busy<=0){R.busy=0;R.out+=rc.n;R.made=rc.id;}}
-      else if(R.out+rc.n<=FAC_OUT_MAX&&Object.entries(rc.need).every(([k,v])=>(R.inv[k]||0)>=v)){for(const[k,v]of Object.entries(rc.need))R.inv[k]-=v;R.busy=rc.time;}
-      R.cool-=dt;if(R.out>0&&R.cool<=0&&N.outSq){const[x,y,fx,fy]=N.outSq[0],B=facBeltFrom(N.lot,N.l,x,y,fx,fy);if(B&&facTake(B,R.made||rc.id,fx,fy)){R.out--;R.cool=.35;}}
-      continue;}
-    if(N.kind==='drill'||N.kind==='loader'){R.emit-=dt;if(R.emit>0)continue;const B=facOutBelt(N);if(!B){R.emit=.3;continue;}
-      const fx=B.back[0],fy=B.back[1];
-      if(N.kind==='drill'){if(facTake(B,'stone',fx,fy))R.emit=N.rec.type==='mexcav'?2:4;}
-      else{const res=N.rec.res||'stone';if((profile.res[res]||0)>=1){if(facTake(B,res,fx,fy)){profile.res[res]--;FAC.dirtyProf=1;R.blink=.25;R.emit=1;}}else R.emit=1;}}
-    if(R.blink>0)R.blink-=dt;}
-  /* money pops on sell boxes, and saving now and then */
-  FAC.saveT-=dt;if(FAC.saveT<=0){FAC.saveT=2;for(const[k,v]of FAC.gain){const o=objs.items.get(k);if(o&&v)moneyPop(o,v);}if(FAC.gain.size){FAC.gain.clear();try{sfx('pick');}catch(e){}}
-    if(FAC.dirtySave){FAC.dirtySave=0;try{commit();}catch(e){}}if(FAC.dirtyProf){FAC.dirtyProf=0;saveProfile();try{renderInv();}catch(e){}}}
-  facDraw(dt);}
 /* ---- drawing what rides the belts: one instanced mesh per kind of thing ---- */
 function facGoodGeo(sh){switch(sh){
   case'log':{const g=new THREE.CylinderGeometry(.06,.06,.22,10);g.rotateX(Math.PI/2);return g;}
@@ -13426,41 +13314,520 @@ var FAC_SHAPE={ingot:()=>[new THREE.CylinderGeometry(.075,.11,.08,4,1).rotateY(M
   bulb:()=>[fsS(.075,0,.17,0),fsC(.042,.042,.075,0,.075,0),fsC(.03,.018,.04,0,.02,0)],motor:()=>[fsC(.075,.075,.17,0,.09,-.01,Math.PI/2),fsC(.02,.02,.07,0,.09,.1,Math.PI/2),fsB(.13,.025,.12,0,.0125,-.01),fsB(.07,.04,.08,0,.18,-.01)],
   robot:()=>[fsB(.12,.1,.09,0,.09,0),fsB(.14,.1,.11,0,.2,0),fsC(.007,.007,.05,0,.27,0),fsS(.016,0,.3,0),fsB(.035,.05,.05,-.035,.02,0),fsB(.035,.05,.05,.035,.02,0),fsB(.025,.08,.035,-.077,.09,0),fsB(.025,.08,.035,.077,.09,0)]};
 const _fq2=new THREE.Quaternion(),_fx=new V3(1,0,0),_fm=new THREE.Matrix4(),_fq=new THREE.Quaternion(),_fp=new V3(),_fs=new V3(1,1,1),_fy=new V3(0,1,0);
-function facDraw(dt){if(FAC.beltMat)FAC.beltMat.map.offset.y+=FAC_SPEED*dt/.22;
-  const cnt={};for(const N of FAC.nodes.values()){if(!N.belt||!N.R.items.length)continue;const o=objs.items.get(N.k);if(!o||!o.visible)continue;
-    for(const c of N.R.items){const G=FAC_GOODS[c.t]||FAC_GOODS.stone;let M=FAC.inst[c.t];
-      if(!M){const g=facGoodGeo(G.sh);g.computeBoundingBox();M=FAC.inst[c.t]=new THREE.InstancedMesh(g,new THREE.MeshToonMaterial({color:G.c}),400);M.userData.lift=-g.boundingBox.min.y;M.frustumCulled=false;M.castShadow=true;scene.add(M);}
-      const n=cnt[c.t]||0;if(n>=400)continue;cnt[c.t]=n+1;const[x,z,h,yy,pt]=facAt(N.routes[c.o||0],Math.min(1,c.p));
-      _fp.set(x,FAC_Y+N.base+yy+M.userData.lift+.005,z);_fq.setFromAxisAngle(_fy,h);if(pt)_fq.multiply(_fq2.setFromAxisAngle(_fx,-pt));_fm.compose(_fp,_fq,_fs).premultiply(o.matrixWorld);M.setMatrixAt(n,_fm);}}
-  for(const[t,M]of Object.entries(FAC.inst)){M.count=cnt[t]||0;M.instanceMatrix.needsUpdate=true;}}
-/* ---- walking up to a fabricator or a loader: E chooses what it makes or loads ---- */
+/* ---- walking up to a machine: right click chooses what it makes, loads or lets through ---- */
+const FAC_ASK={fab:2.1,comb:2.3,loader:1.4,buf:2.1,smart:1.2,merge:1.2};/* how near you have to be, m */
 function facNear(){if(!fp||fp.inRocket||!avatar)return null;let best=null,bd=1e9;const P=avatar.position;
-  for(const N of FAC.nodes.values()){if(!facMakes(N.kind)&&N.kind!=='loader')continue;const o=objs.items.get(N.k);if(!o)continue;const d=o.getWorldPosition(_fp).distanceTo(P);if(d<(facMakes(N.kind)?2.1:1.4)&&d<bd){bd=d;best=N;}}return best;}
-function facOpen(N){try{document.exitPointerLock();}catch(e){}let el=$('facPanel');if(!el){el=document.createElement('div');el.id='facPanel';el.className='facPanel';document.body.appendChild(el);
-    el.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){const M=FAC.open;if(!M)return;if(facMakes(M.kind)){M.rec.recipe=b.dataset.f;M.R.inv={};}else M.rec.res=b.dataset.f;try{commit();}catch(e){}sfx('pick');facClose();}
-      else if(e.target.closest('[data-x]'))facClose();});}
-  FAC.open=N;const R=N.R;
+  for(const N of FAC.nodes.values()){const r=FAC_ASK[N.kind];if(!r)continue;const o=objs.items.get(N.k);if(!o)continue;o.getWorldPosition(_fp);if(N.lanes.length)_fp.addScaledVector(fp.p,beltBase(N.rec));const d=_fp.distanceTo(P);if(d>=r)continue;
+    /* the one you look at comes first */const q=d-1.5*Math.max(0,_fp.sub(P).normalize().dot(fp.f));if(q<bd){bd=q;best=N;}}return best;}
+function facTip(N){const k=(t)=>`<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${t}</span></div>`,n=ITEM_BY[N.rec.type].name;
+  if(facMakes(N.kind))return`<b>${n}</b> · making ${facRec(N.kind,N.rec).name.toLowerCase()}`+k('Choose what it makes');
+  if(N.kind==='loader')return`<b>${n}</b> · ${N.fed?'loading what comes in':'loading '+(FAC_GOODS[N.rec.res]||FAC_GOODS.stone).n.toLowerCase()}`+k('Choose what it loads');
+  if(N.kind==='buf')return`<b>${n}</b> · ${(N.R.q||[]).length} of ${FAC_BUF}`+k('Look inside');
+  if(N.kind==='smart')return`<b>${n}</b>`+k('Choose what goes where');return`<b>${n}</b>`+k('Choose which side goes first');}
+function facPanel(){let el=$('facPanel');if(!el){el=document.createElement('div');el.id='facPanel';el.className='facPanel';document.body.appendChild(el);
+    el.addEventListener('click',e=>{const M=FAC.open,b=e.target.closest('[data-f]'),p=e.target.closest('[data-p]');if(b){if(!M)return;if(facMakes(M.kind)){if(M.rec.recipe!==b.dataset.f){for(const[k,v]of Object.entries(M.R.inv||{}))facBack(k,v);M.R.inv={};}M.rec.recipe=b.dataset.f;}else M.rec.res=b.dataset.f;try{commit();}catch(e){}sfx('pick');facClose();}
+      else if(p&&M){if(p.dataset.p==='-')delete M.rec.pr;else M.rec.pr=+p.dataset.p;try{commit();}catch(e){}sfx('pick');facOpen(M);}
+      else if(e.target.closest('[data-take]')&&M){const n=(M.R.q||[]).length;for(const t of M.R.q||[])facBack(t,1);M.R.q=[];facKeep();saveProfile();try{renderInv();}catch(e){}if(n){toast(`${n} thing${n>1?'s':''} into your inventory`,true);sfx('pick');}facOpen(M);}
+      else if(e.target.closest('[data-x]'))facClose();});
+    el.addEventListener('change',e=>{const M=FAC.open,s=e.target.closest('select[data-i]');if(!M||!s)return;const f=[...(M.rec.fl||['any','any','any'])];f[+s.dataset.i]=s.value;M.rec.fl=f;try{commit();}catch(e){}});}return el;}
+function facOpen(N){try{document.exitPointerLock();}catch(e){}const el=facPanel();FAC.open=N;const R=N.R,X='<button data-x="1" class="x">Close</button>',name=ITEM_BY[N.rec.type].name;
   if(facMakes(N.kind)){const C=N.kind==='comb',rc=facRec(N.kind,N.rec),cur=rc.id;
-    el.innerHTML=`<h3>${C?'Combiner':'Fabricator'}</h3><p>${C?'Lead one belt into its left side and one into its right side, a material on each. What it makes comes out at the front.':'Belts bring what it needs in on any side; what it makes comes out at the front.'}</p>`+
-      (C?COMB_RECIPES:FAC_RECIPES).map(r=>`<button data-f="${r.id}" class="${r.id===cur?'on':''}"><span class="fi">${ICON[r.id]}</span><b>${r.name}</b><small>${facNote(r)} · worth ₵${FAC_GOODS[r.id].w} each</small></button>`).join('')+
-      `<p class="st">${R.busy>0?'Working…':'Waiting for '+Object.entries(rc.need).map(([k,v])=>facNoun(k,v)).join(' + ')} · inside: ${Object.entries(R.inv).filter(([,v])=>v).map(([k,v])=>facNoun(k,v)).join(', ')||'nothing yet'} · ready: ${R.out}</p><button data-x="1" class="x">Close</button>`;}
+    el.innerHTML=`<h3>${name}</h3>`+(C?COMB_RECIPES:FAC_RECIPES).map(r=>`<button data-f="${r.id}" class="${r.id===cur?'on':''}"><span class="fi">${ICON[r.id]}</span><b>${r.name}</b><small>${facNote(r)} · ${r.time} s · worth ₵${FAC_GOODS[r.id].w} each</small></button>`).join('')+
+      `<p class="st">${R.busy>0?'Working…':'Waiting for '+Object.entries(rc.need).map(([k,v])=>facNoun(k,v)).join(' + ')} · inside: ${Object.entries(R.inv).filter(([,v])=>v).map(([k,v])=>facNoun(k,v)).join(', ')||'nothing yet'} · ready: ${R.out}</p>${X}`;}
+  else if(N.kind==='buf'){const q=R.q||[],c={};for(const t of q)c[t]=(c[t]||0)+1;el.innerHTML=`<h3>${name} · ${q.length} of ${FAC_BUF}</h3><div class="fbar"><i style="width:${q.length/FAC_BUF*100}%"></i></div><div class="fcq">${Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<span title="${FAC_GOODS[t].n}">${ICON[t]||''}<b>${n}</b></span>`).join('')||'<small>Nothing in it yet</small>'}</div>${q.length?'<button data-take="1" class="x">Take it all</button> ':''}${X}`;}
+  else if(N.kind==='smart')el.innerHTML=`<h3>${name}</h3>`+[['Left',0],['Ahead',1],['Right',2]].map(([n,i])=>`<label class="fcr"><span>${n}</span><select data-i="${i}">${smartOpts((N.rec.fl||[])[i]||'any')}</select></label>`).join('')+X;
+  else if(N.kind==='merge')el.innerHTML=`<h3>${name}</h3>`+[['-','In turn'],[2,'Left first'],[0,'From behind first'],[1,'Right first']].map(([i,n])=>`<button data-p="${i}" class="${(N.rec.pr??'-')===i?'on':''}">${n}</button>`).join('')+X;
   else{const cur=N.rec.res||'stone',ks=Object.keys(FAC_GOODS);
-    el.innerHTML=`<h3>Loader</h3><p>Takes one thing a second from your inventory and puts it on the belt that leads away from it.</p>`+
-      ks.map(k=>`<button data-f="${k}" class="${k===cur?'on':''}"><span class="fi">${ICON[k]||'•'}</span><b>${FAC_GOODS[k].n}</b><small>you have ${fmt(profile.res[k]||0)}</small></button>`).join('')+`<button data-x="1" class="x">Close</button>`;}
+    el.innerHTML=`<h3>${name}</h3>`+(N.fed?'<p>A belt brings it things, so it loads those.</p>':'')+
+      ks.map(k=>`<button data-f="${k}" class="${k===cur?'on':''}"><span class="fi">${ICON[k]||''}</span><b>${FAC_GOODS[k].n}</b><small>you have ${fmt(profile.res[k]||0)}</small></button>`).join('')+X;}
   el.hidden=false;}
 function facClose(){const el=$('facPanel');if(el)el.hidden=true;FAC.open=null;canvas.focus();try{lockPointer();}catch(e){}}
 addEventListener('keydown',e=>{if(FAC.open&&(e.code==='Escape'||e.code==='KeyE'||e.code==='Use')){e.preventDefault();e.stopImmediatePropagation();facClose();}},true);
-{let last=performance.now();(function loop(){const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;try{facTick(dt);}catch(e){console.warn('facTick',e);}requestAnimationFrame(loop);})();}
+/* ---------- conveyor belts as runs (the user's rules): a click puts one square down, clicking it again builds it, clicking somewhere else makes it reach there; it follows the clicks straight, curved, or
+   straight with round corners, and can climb. Belts join whatever they end at: other belts (also into the side of one), machines, and anything at all from above.
+   A run is one thing in state.items (types BELT_T, one per speed): rec.path = {m: 'r' round corners | 's' straight | 'c' curved, P: [[x, y, h] ...] the clicked points in small squares from where it stands (gx, gy) and metres up,
+   a / b: the way it must set off / arrive ([x, y], when it joins something)}, rec.bid makes its key its own. No path = one square, straight. The old turns and ramps are drawn as little runs too (beltDef).
+   beltShape(rec) → {p: points in metres in the thing's own frame [x, height, z], L, bad: why it can't be, ends} ; beltRunModel draws it (rails, rubber, bolts, rollers, legs; frames where it goes through a wall).
+   The running of the things on it is 12zt; laying and changing one: BT, further down. */
+const BELT_T={fbelt:{v:.85,c:0xd98a2e,n:'Conveyor belt'},fbelt2:{v:1.7,c:0x3f8fd0,n:'Fast belt'},fbelt3:{v:3.2,c:0xd8453a,n:'Express belt'}};
+const BSQ=2/3,BELT_UP=.35;/* a step of height, m */
+const beltUnits=rec=>{const d=ITEM_BY[rec.type];return d&&d.fac==='line'&&rec.path?Math.max(1,Math.round(beltShape(rec).L/BSQ)):1;};
+/* ================= the path ================= */
+function beltDef(rec){if(rec.path)return rec.path;const k=ITEM_BY[rec.type]?.fac;return k==='l'?{m:'r',P:[[0,0,0]],a:[0,1],b:[1,0]}:k==='r'?{m:'r',P:[[0,0,0]],a:[0,1],b:[-1,0]}:k==='u'?{m:'s',P:rec.dn?[[0,.5,FAC_E],[0,-.5,0]]:[[0,-.5,0],[0,.5,FAC_E]],free:1}:k==='d'?{m:'s',P:[[0,-.5,FAC_E],[0,.5,0]],free:1}:{m:'r',P:[[0,0,0]],a:[0,1]};}
+/* straight with corners: the shortest way with the fewest turns along the squares, from A (setting off da, if given) to B (arriving db, if given). Returns the corners and the way it goes at both ends */
+function beltRoute(A,da,B,db){const D=[[1,0],[0,1],[-1,0],[0,-1]],u=L=>[...new Set(L.map(v=>Math.round(v*1e4)/1e4))].sort((a,b)=>a-b),mid=(a,b)=>a+Math.round((b-a)/2);
+  const X=u([A[0],B[0],mid(A[0],B[0]),A[0]+1,A[0]-1,B[0]+1,B[0]-1]),Y=u([A[1],B[1],mid(A[1],B[1]),A[1]+1,A[1]-1,B[1]+1,B[1]-1]),nx=X.length,ny=Y.length,at=(L,v)=>L.findIndex(q=>Math.abs(q-v)<2e-4),id=d=>d?D.findIndex(q=>Math.abs(q[0]-d[0])<.05&&Math.abs(q[1]-d[1])<.05):-1;
+  const s=[at(X,A[0]),at(Y,A[1])],t=[at(X,B[0]),at(Y,B[1])],ia=id(da),ib=id(db),N=nx*ny*4,C=new Float64Array(N).fill(1e9),F=new Int32Array(N).fill(-1),done=new Uint8Array(N),K=(x,y,d)=>(y*nx+x)*4+d;
+  for(let d=0;d<4;d++)if(ia<0||d===ia)C[K(s[0],s[1],d)]=0;else if(d!==(ia+2)%4)C[K(s[0],s[1],d)]=1.6;/* a turn in its first square */
+  for(;;){let b=-1,bc=1e9;for(let i=0;i<N;i++)if(!done[i]&&C[i]<bc){bc=C[i];b=i;}if(b<0)break;done[b]=1;const d=b%4,c=b>>2,x=c%nx,y=(c-x)/nx,X2=x+D[d][0],Y2=y+D[d][1];
+    if(X2>=0&&Y2>=0&&X2<nx&&Y2<ny){const len=Math.abs(X[X2]-X[x])+Math.abs(Y[Y2]-Y[y]),k=K(X2,Y2,d);if(C[k]>bc+len){C[k]=bc+len;F[k]=b;}}
+    if(!(x===s[0]&&y===s[1]))for(const e of[1,3]){const k=K(x,y,(d+e)%4);if(C[k]>bc+1.6){C[k]=bc+1.6;F[k]=b;}}}
+  let best=-1,bc=1e9;for(let d=0;d<4;d++){const k=K(t[0],t[1],d),c=C[k]+(ib<0||d===ib?0:d===(ib+2)%4?1e9:1.6);if(c<bc){bc=c;best=k;}}if(best<0||bc>=1e8)return null;
+  const L=[];for(let k=best;k>=0;k=F[k]){const c=k>>2,x=c%nx;L.unshift([X[x],Y[(c-x)/nx],D[k%4]]);}
+  const out=[];for(const q of L)if(!out.length||Math.hypot(q[0]-out[out.length-1][0],q[1]-out[out.length-1][1])>1e-3)out.push([q[0],q[1]]);
+  return{p:out,d0:L.length>1||ia<0?L[0][2]:da,d1:D[best%4]};}
+const beltNrm=(x,y)=>{const l=Math.hypot(x,y)||1;return[x/l,y/l];};
+function beltShapeOf(Q,base=0){const P=Q.P,n=P.length,m=Q.m||'r';let poly=[],bad='',way=[];/* way: the points of poly that carry a height */
+  if(n===1){const a=Q.a||Q.b||[0,1],b=Q.b||a;poly=[[P[0][0]-a[0]*.5,P[0][1]-a[1]*.5],...(a[0]===b[0]&&a[1]===b[1]?[]:[[P[0][0],P[0][1]]]),[P[0][0]+b[0]*.5,P[0][1]+b[1]*.5]];way=[[0,P[0][2]],[1,P[0][2]]];}
+  else if(m==='c'){/* a smooth curve through the points */const q=P.map(p=>[p[0],p[1]]),t0=Q.a||beltNrm(q[1][0]-q[0][0],q[1][1]-q[0][1]),t1=Q.b||beltNrm(q[n-1][0]-q[n-2][0],q[n-1][1]-q[n-2][1]);q[0]=[q[0][0]-t0[0]*.5,q[0][1]-t0[1]*.5];q[n-1]=[q[n-1][0]+t1[0]*.5,q[n-1][1]+t1[1]*.5];
+    const T=q.map((p,i)=>i===0?t0:i===n-1?t1:beltNrm(q[i+1][0]-q[i-1][0],q[i+1][1]-q[i-1][1]));
+    /* an end left free bows the way the other end asks for */if(n===2){const c=beltNrm(q[1][0]-q[0][0],q[1][1]-q[0][1]);if(Q.a&&!Q.b){const k=2*(c[0]*t0[0]+c[1]*t0[1]);T[1]=beltNrm(k*c[0]-t0[0],k*c[1]-t0[1]);if(k<0)T[1]=c;}else if(Q.b&&!Q.a){const k=2*(c[0]*t1[0]+c[1]*t1[1]);T[0]=beltNrm(k*c[0]-t1[0],k*c[1]-t1[1]);if(k<0)T[0]=c;}}
+    poly=[q[0]];way=[[0,P[0][2]]];for(let i=0;i+1<n;i++){const A=q[i],B=q[i+1],l=Math.hypot(B[0]-A[0],B[1]-A[1])*1.15,K=Math.max(8,Math.ceil(l*5));for(let k=1;k<=K;k++){const t=k/K,t2=t*t,t3=t2*t,a=2*t3-3*t2+1,b=t3-2*t2+t,c=-2*t3+3*t2,d=t3-t2;poly.push([a*A[0]+b*l*T[i][0]+c*B[0]+d*l*T[i+1][0],a*A[1]+b*l*T[i][1]+c*B[1]+d*l*T[i+1][1]]);}way.push([poly.length-1,P[i+1][2]]);}}
+  else if(m==='s'){const f=beltNrm(P[1][0]-P[0][0],P[1][1]-P[0][1]),g=beltNrm(P[n-1][0]-P[n-2][0],P[n-1][1]-P[n-2][1]),a=Q.a||f,b=Q.b||g;poly=P.map(p=>[p[0],p[1]]);poly[0]=[P[0][0]-a[0]*.5,P[0][1]-a[1]*.5];poly[n-1]=[P[n-1][0]+b[0]*.5,P[n-1][1]+b[1]*.5];way=P.map((p,i)=>[i,p[2]]);}
+  else{let dir=Q.a||null;for(let i=0;i+1<n;i++){const r=beltRoute(P[i],dir,P[i+1],i===n-2?Q.b:null);if(!r){bad='turn';break;}if(!i){const d=Q.a||r.d0;poly.push([P[0][0]-d[0]*.5,P[0][1]-d[1]*.5]);way.push([0,P[0][2]]);}for(const c of r.p){const e=poly[poly.length-1];if(Math.hypot(c[0]-e[0],c[1]-e[1])>1e-3)poly.push(c);}way.push([poly.length-1,P[i+1][2]]);dir=r.d1;}
+    if(bad)return{bad,p:[],L:0};const d=Q.b||dir;way[way.length-1][0]=poly.length;poly.push([P[n-1][0]+d[0]*.5,P[n-1][1]+d[1]*.5]);}
+  /* round the corners off (a curve is one already) */const W=poly.map(()=>null);for(const[i,h]of way)W[i]=h;
+  let pts=[],H=[];/* [x, z] in metres; H: [index in pts, height] */const push=(x,y)=>{const e=pts[pts.length-1];if(!e||Math.hypot(e[0]-x,e[1]-y)>1e-3)pts.push([x,y]);};
+  if(m==='c')poly.forEach((p,i)=>{push(p[0]*BSQ,p[1]*BSQ);if(W[i]!=null)H.push([pts.length-1,W[i]]);});
+  else poly.forEach((p,i)=>{const x=p[0]*BSQ,y=p[1]*BSQ;if(i&&i<poly.length-1){const A=poly[i-1],B=poly[i+1],l0=Math.hypot(p[0]-A[0],p[1]-A[1]),l1=Math.hypot(B[0]-p[0],B[1]-p[1]);if(l0<1e-4||l1<1e-4){if(W[i]!=null)H.push([Math.max(0,pts.length-1),W[i]]);return;}const u=[(p[0]-A[0])/l0,(p[1]-A[1])/l0],v=[(B[0]-p[0])/l1,(B[1]-p[1])/l1],th=Math.acos(Math.max(-1,Math.min(1,u[0]*v[0]+u[1]*v[1])));
+      if(th>.02){if(th>2.45){bad=bad||'sharp';}const k=Math.tan(th/2),room=Math.min(i===1?l0:l0/2,i===poly.length-2?l1:l1/2),r=Math.min(m==='s'?.62:1,room/k);if(r*BSQ<.30)bad=bad||'tight';const t=r*k,c=Math.sign(u[0]*v[1]-u[1]*v[0]),N=[-u[1]*c,u[0]*c],sx=p[0]-u[0]*t,sy=p[1]-u[1]*t,cx=sx+N[0]*r,cy=sy+N[1]*r,K=Math.max(2,Math.ceil(th/.13));
+        for(let q=0;q<=K;q++){const a=th*q/K*c,ca=Math.cos(a),sa=Math.sin(a),dx=-N[0]*r,dy=-N[1]*r;push((cx+dx*ca-dy*sa)*BSQ,(cy+dx*sa+dy*ca)*BSQ);if(W[i]!=null&&q===K>>1)H.push([pts.length-1,W[i]]);}return;}}
+    push(x,y);if(W[i]!=null)H.push([pts.length-1,W[i]]);});
+  /* even steps, close together where it bends */const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));const Lf=cum[cum.length-1],hs=H.map(([i,h])=>[cum[i],h]);
+  const N=Math.max(4,Math.round(Lf/.09)),out=[];let j=0;const E=(t,w=.2)=>t<=0?0:t>=1?1:t<w?t*t/(2*w*(1-w)):t>1-w?1-(1-t)*(1-t)/(2*w*(1-w)):(t-w/2)/(1-w);
+  for(let i=0;i<=N;i++){const s=Lf*i/N;while(j<cum.length-2&&cum[j+1]<s)j++;const k=(s-cum[j])/Math.max(1e-9,cum[j+1]-cum[j]);let h=hs[0][1];for(let q=0;q+1<hs.length;q++)if(s>=hs[q][0]){const a=hs[q][0],b=hs[q+1][0],dh=hs[q+1][1]-hs[q][1],e=Math.min(.30,(b-a)*.12);if(!Q.free&&Math.abs(dh)*1.25>(b-a-2*e)*1.02)bad=bad||'steep';h=hs[q][1]+dh*E((s-a-e)/Math.max(.01,b-a-2*e));}
+    out.push([pts[j][0]+(pts[j+1][0]-pts[j][0])*k,FAC_Y+base+h,pts[j][1]+(pts[j+1][1]-pts[j][1])*k]);}
+  /* too tight a bend in a curve, or running into itself */if(m==='c'&&!bad)for(let i=4;i+4<out.length;i++){const a=beltNrm(out[i][0]-out[i-4][0],out[i][2]-out[i-4][2]),b=beltNrm(out[i+4][0]-out[i][0],out[i+4][2]-out[i][2]),t=Math.acos(Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1])));if(t>.09*4/.29){bad='tight';break;}}
+  if(!bad&&Lf>1.6)L1:for(let i=0;i<out.length;i+=2)for(let k=i+14;k<out.length;k+=2)if(Math.abs(out[i][0]-out[k][0])<.5&&Math.abs(out[i][2]-out[k][2])<.5&&Math.abs(out[i][1]-out[k][1])<.42&&Math.hypot(out[i][0]-out[k][0],out[i][2]-out[k][2])<.5){/* a ring may meet itself end to end */if(i<8&&k>out.length-9)continue;bad='itself';break L1;}
+  const lane=laneOf(out);return{p:out,L:lane.L,lane,bad};}
+const BELT_WHY={turn:'It can\'t turn round there',sharp:'That corner is too sharp',tight:'That bend is too tight',steep:'Too steep · make it longer, or use a lift',itself:'It runs into itself'};
+var BSH=new WeakMap();const beltBase=rec=>rec.eh??(rec.el?FAC_E:0);
+function beltShape(rec){const k=rec.type+JSON.stringify(rec.path||0)+beltBase(rec)+(rec.dn?'d':''),c=BSH.get(rec);if(c&&c.k===k)return c.S;const S=beltShapeOf(beltDef(rec),beltBase(rec));BSH.set(rec,{k,S});return S;}
+/* a line of points you can look things up along: laneAt(l, metres) fills BLA with place and way */
+function laneOf(p){const c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1],p[i][2]-p[i-1][2]));return{p,c,L:c[c.length-1]};}
+const BLA={x:0,y:0,z:0,tx:0,ty:0,tz:1};
+function laneAt(l,s,o=BLA){const c=l.c,p=l.p,n=p.length;s=s<0?0:s>l.L?l.L:s;let a=0,b=n-2;while(a<b){const m=(a+b+1)>>1;if(c[m]<=s)a=m;else b=m-1;}const k=(s-c[a])/Math.max(1e-9,c[a+1]-c[a]),A=p[a],B=p[a+1];o.x=A[0]+(B[0]-A[0])*k;o.y=A[1]+(B[1]-A[1])*k;o.z=A[2]+(B[2]-A[2])*k;
+  /* the way it goes, smoothed over the joint */const q=p[Math.max(0,a-(k<.5?1:0))],r=p[Math.min(n-1,a+1+(k>=.5?1:0))];let x=r[0]-q[0],y=r[1]-q[1],z=r[2]-q[2];const l2=Math.hypot(x,y,z)||1;o.tx=x/l2;o.ty=y/l2;o.tz=z/l2;return o;}
 
-/* placing a belt: if the piece behind it hands things out up on the upper level (a ramp going up, or a belt already up
-   there), the new belt joins it up there, floating. Called while you place it (05). */
-function facElevFor(rec){const d=ITEM_BY[rec.type];if(!d||!['s','l','r','s2','s3'].includes(d.fac)||!rec.lot)return 0;try{
-  const rq=rec.rot||0,r=((Math.round(rq)%4)+4)%4,F=FAC_D[r],f=footRect(rec),x=Math.round(f.x0*3),y=Math.round(f.y0*3),bx=x-F[0],by=y-F[1];
-  const B=FAC.occ.get(facSq(rec.lot,rec.l||0,bx,by,1));if(!B||!B.belt||B.lout!==1)return 0;
-  return B.outs.some(o=>B.ex+o[0]===x&&B.ey+o[1]===y)?1:0;}catch(e){return 0;}}
-/* can two lot things share squares? Only a belt up high over things down on the floor that are belts too */
-function facLevels(rec){const d=ITEM_BY[rec.type];if(d&&['s','l','r','s2','s3'].includes(d.fac))return rec.el?1:0;return-1;}
-function facApart(a,b){const la=facLevels(a),lb=facLevels(b);return la>=0&&lb>=0&&la!==lb;}
+/* ================= drawing it ================= */
+/* shapes with a colour each, written straight into one mesh. A place: {o: middle, x: sideways, y: up, z: along} */
+class BeltGeo{constructor(){this.p=[];this.n=[];this.c=[];this.i=[];this.k=[];}
+  col(h){const q=BELT_C[h]||(BELT_C[h]=new THREE.Color(h));return q;}
+  v(F,x,y,z,nx,ny,nz,q){const{o,x:X,y:Y,z:Z}=F;this.p.push(o[0]+X[0]*x+Y[0]*y+Z[0]*z,o[1]+X[1]*x+Y[1]*y+Z[1]*z,o[2]+X[2]*x+Y[2]*y+Z[2]*z);this.n.push(X[0]*nx+Y[0]*ny+Z[0]*nz,X[1]*nx+Y[1]*ny+Z[1]*nz,X[2]*nx+Y[2]*ny+Z[2]*nz);this.c.push(q.r,q.g,q.b);return this.p.length/3-1;}
+  quad(a,b,c,d,ink){this.i.push(a,b,c,a,c,d);if(ink)this.k.push(a,b,c,a,c,d);}
+  box(F,w,h,d,c,x=0,y=0,z=0,ink=1){const q=this.col(c),W=w/2,H=h/2,D=d/2;for(const[n,a,b]of[[[1,0,0],[0,1,0],[0,0,1]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[0,0,1],[1,0,0]],[[0,-1,0],[1,0,0],[0,0,1]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[0,1,0],[1,0,0]]]){const m=[];for(const[s,t]of[[-1,-1],[1,-1],[1,1],[-1,1]])m.push(this.v(F,x+(n[0]+a[0]*s+b[0]*t)*W,y+(n[1]+a[1]*s+b[1]*t)*H,z+(n[2]+a[2]*s+b[2]*t)*D,...n,q));this.quad(...m,ink);}return this;}
+  /* a drum lying sideways (axis x), up (y) or along (z) */
+  cyl(F,r,l,c,x=0,y=0,z=0,ax='x',seg=12,ink=1,r2=r){const q=this.col(c),A=ax==='x'?(a,b,h)=>[h,a,b]:ax==='y'?(a,b,h)=>[b,h,a]:(a,b,h)=>[a,b,h],at=(a,h,rr,n)=>{const P=A(Math.cos(a)*rr,Math.sin(a)*rr,h);return this.v(F,x+P[0],y+P[1],z+P[2],...n,q);};
+    for(let i=0;i<seg;i++){const a=i/seg*6.28319,b=(i+1)/seg*6.28319,na=A(Math.cos(a),Math.sin(a),0),nb=A(Math.cos(b),Math.sin(b),0);this.quad(at(a,-l/2,r,na),at(b,-l/2,r,nb),at(b,l/2,r2,nb),at(a,l/2,r2,na),ink);for(const s of[-1,1]){const n=A(0,0,s),rr=s<0?r:r2,m0=this.v(F,...A(0,0,s*l/2).map((v,k)=>v+[x,y,z][k]),...n,q),p=at(a,s*l/2,rr,n),p2=at(b,s*l/2,rr,n);if(s>0){this.i.push(m0,p,p2);if(ink)this.k.push(m0,p,p2);}else{this.i.push(m0,p2,p);if(ink)this.k.push(m0,p2,p);}}}return this;}
+  bar(A,B,w,h,c,ink=1){/* a bar from A to B */const z=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],l=Math.hypot(...z);if(l<.01)return this;const Z=z.map(v=>v/l),up=Math.abs(Z[1])>.95?[0,0,1]:[0,1,0],X=[up[1]*Z[2]-up[2]*Z[1],up[2]*Z[0]-up[0]*Z[2],up[0]*Z[1]-up[1]*Z[0]],q=Math.hypot(...X);for(let i=0;i<3;i++)X[i]/=q;const Y=[Z[1]*X[2]-Z[2]*X[1],Z[2]*X[0]-Z[0]*X[2],Z[0]*X[1]-Z[1]*X[0]];return this.box({o:[(A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2],x:X,y:Y,z:Z},w,h,l,c,0,0,0,ink);}
+  /* a drawn arrow head, flat on the side of a rail */
+  chev(F,x,y,z,s,c,ny=0){const q=this.col(c),n=ny?[0,1,0]:[Math.sign(x),0,0],T=[[-.045,-.030],[-.012,-.030],[.030,0],[-.012,.030],[-.045,.030],[-.004,0]].map(([a,b])=>this.v(F,ny?x+b*s*1.2:x,ny?y:y+b*s,z+a*s,...n,q));for(const[a,b,d]of[[0,1,5],[1,2,5],[2,3,5],[3,4,5]])this.i.push(a+T[0],b+T[0],d+T[0],a+T[0],d+T[0],b+T[0]);return this;}
+  geo(own=1){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));g.setIndex(this.i);return g;}
+  ink(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setIndex(this.k);smoothSeamNormals(g);return g;}
+  /* into a group: the shape with a metal sheen, and its ink line */
+  into(g,w=.011){const m=new THREE.Mesh(this.geo(),machMetal());m.castShadow=m.receiveShadow=true;m.userData.own=1;g.add(m);const k=new THREE.Mesh(this.ink(),supInk(w));k.userData.ink=1;k.userData.own=1;k.castShadow=false;k.raycast=()=>{};g.add(k);return m;}}
+var BELT_C={};const BW0={o:[0,0,0],x:[1,0,0],y:[0,1,0],z:[0,0,1]};
+const BC={d:0x2c2e33,g:0x4b4f57,r:0x737983,l:0xb4bac3,s:0x8f969f,k:0x1c1d21,h:0xf0b62a,w:0xe9edf2};
+/* the frame of the belt at s metres */
+function beltFrame(l,s,flat){const a=laneAt(l,s,{}),h=Math.hypot(a.tx,a.tz)||1,x=[a.tz/h,0,-a.tx/h],z=flat?[a.tx/h,0,a.tz/h]:[a.tx,a.ty,a.tz],y=flat?[0,1,0]:[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];return{o:[a.x,a.y,a.z],x,y,z};}
+/* the rubber: cleats and arrows, running (one picture per speed) */
+var BELT_M={};
+function beltRubber(type){const k=BELT_T[type]?type:'fbelt';if(BELT_M[k])return BELT_M[k];const c=document.createElement('canvas');c.width=256;c.height=512;const x=c.getContext('2d'),col='#'+new THREE.Color(BELT_T[k].c).getHexString();
+  x.fillStyle='#313238';x.fillRect(0,0,256,512);let sd=5;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;for(let i=0;i<900;i++){x.fillStyle=rnd()<.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.10)';x.fillRect(rnd()*256,rnd()*512,2+rnd()*3,8+rnd()*26);}
+  /* ribs across */for(let y=0;y<512;y+=64){x.fillStyle='#1b1c20';x.fillRect(0,y+26,256,14);x.fillStyle='#4d4f58';x.fillRect(0,y+22,256,5);x.fillStyle='#24252a';x.fillRect(0,y+19,256,3);}
+  /* arrows */for(const y of[0,256]){x.fillStyle=col;x.beginPath();x.moveTo(62,y+196);x.lineTo(128,y+130);x.lineTo(194,y+196);x.lineTo(194,y+226);x.lineTo(128,y+160);x.lineTo(62,y+226);x.closePath();x.fill();x.strokeStyle='rgba(0,0,0,.55)';x.lineWidth=5;x.stroke();x.fillStyle='rgba(255,255,255,.16)';x.beginPath();x.moveTo(62,y+196);x.lineTo(128,y+130);x.lineTo(194,y+196);x.lineTo(194,y+202);x.lineTo(128,y+137);x.lineTo(62,y+202);x.fill();
+    /* a little worn */for(let i=0;i<40;i++){x.fillStyle='rgba(49,50,56,.55)';x.fillRect(66+rnd()*124,y+140+rnd()*80,3+rnd()*5,2+rnd()*3);}}
+  /* the edges, sewn */x.fillStyle='#17181b';x.fillRect(0,0,14,512);x.fillRect(242,0,14,512);x.fillStyle='#8d8f98';for(let y=4;y<512;y+=16){x.fillRect(18,y,3,9);x.fillRect(235,y,3,9);}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return BELT_M[k]=new THREE.MeshStandardMaterial({map:t,roughness:.82,metalness:0,side:THREE.DoubleSide});}
+const BELT_REP=.9;/* metres one picture covers */
+function beltStrip(l,w=.23,dy=0,s0=0,s1=l.L){const P=[],U=[],N=[],I=[],K=beltKeys(l,s0,s1);K.forEach((s,i)=>{const F=beltFrame(l,s);for(const e of[-1,1]){P.push(F.o[0]+F.x[0]*w*e+F.y[0]*dy,F.o[1]+F.y[1]*dy,F.o[2]+F.x[2]*w*e+F.y[2]*dy);N.push(...F.y);U.push(e<0?1:0,s/BELT_REP);}if(i){const b=i*2-2;I.push(b,b+2,b+1,b+1,b+2,b+3);}});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);return g;}
+/* where along it a new ring of points is needed: only where the way changes */
+function beltKeys(l,s0=0,s1=l.L){const K=[s0];let q=laneAt(l,s0,{});for(let i=1;i<l.p.length-1;i++){const s=l.c[i];if(s<=s0+.01||s>=s1-.01)continue;const a=laneAt(l,s,{});if(a.tx*q.tx+a.ty*q.ty+a.tz*q.tz<.9985){const b=l.c[i-1];if(b>K[K.length-1]+.05)K.push(b);K.push(s);q=a;}}K.push(s1);return K;}
+/* rails, swept along: [x0, y0, x1, y1, colour] seen from the end, right side; y from the rubber */
+const BELT_RAIL=c=>[[.292,-.088,.292,-.046,BC.g],[.292,-.046,.296,-.042,BC.l],[.296,-.042,.296,-.006,c],[.296,-.006,.292,-.002,BC.l],[.292,-.002,.292,.034,BC.g],[.292,.034,.302,.044,BC.l],[.302,.044,.302,.056,BC.l],[.302,.056,.296,.062,BC.w],[.296,.062,.242,.062,BC.l],[.242,.062,.236,.056,BC.w],[.236,.056,.236,-.012,BC.s],[.236,-.012,.236,-.088,BC.d],[.236,-.088,.292,-.088,BC.d]];
+function beltRails(G,l,c,s0=0,s1=l.L){const K=beltKeys(l,s0,s1).map(s=>beltFrame(l,s)),R=BELT_RAIL(c);for(const side of[1,-1])for(const[x0,y0,x1,y1,q]of R){const C=G.col(q),L=Math.hypot(x1-x0,y1-y0),nx=(y1-y0)/L*side,ny=-(x1-x0)/L;let pa,pb;K.forEach((F,i)=>{const a=G.v(F,x0*side,y0,0,nx,ny,0,C),b=G.v(F,x1*side,y1,0,nx,ny,0,C);if(i){if(side>0)G.quad(pa,pb,b,a,1);else G.quad(pa,a,b,pb,1);}pa=a;pb=b;});
+    }for(const side of[1,-1])for(const[F,z]of[[K[0],-1],[K[K.length-1],1]]){const C=G.col(BC.r),m=[[.236,-.088],[.292,-.088],[.302,.056],[.236,.062]].map(([x,y])=>G.v(F,x*side,y,0,0,0,z,C));if(side*z>0)G.quad(m[0],m[1],m[2],m[3],1);else G.quad(m[0],m[3],m[2],m[1],1);}
+  /* the way back underneath */const C=G.col(BC.k);let pa,pb;K.forEach((F,i)=>{const a=G.v(F,-.225,-.078,0,0,-1,0,C),b=G.v(F,.225,-.078,0,0,-1,0,C);if(i)G.i.push(pa,pb,b,pa,b,a);pa=a;pb=b;});}
+/* the little things along it */
+function beltTrim(G,l,c,o={}){const L=l.L,n=Math.max(1,Math.round(L/.667));
+  for(let i=0;i<Math.max(2,Math.round(L/.222));i++){const s=(i+.5)*L/Math.max(2,Math.round(L/.222)),F=beltFrame(l,s);for(const e of[-1,1])G.cyl(F,.0105,.010,BC.w,e*.296,.018,0,'x',6,0);}
+  for(let i=0;i<n;i++){const F=beltFrame(l,(i+.5)*L/n);for(const e of[-1,1]){G.chev(F,e*.2975,-.024,-.03,.55,BC.w);G.chev(F,e*.2975,-.024,.03,.55,BC.w);}}
+  /* drums at the ends, idlers between */for(const s of[.05,L-.05]){const F=beltFrame(l,s);G.cyl(F,.042,.468,BC.l,0,-.044,0,'x',14,0);for(const e of[-1,1]){G.cyl(F,.030,.020,BC.d,e*.302,-.044,0,'x',10,1);G.cyl(F,.012,.012,BC.h,e*.316,-.044,0,'x',8,0);}}
+  for(let i=1;i<n*2;i++){const F=beltFrame(l,i*L/(n*2));G.cyl(F,.026,.46,BC.s,0,-.040,0,'x',8,0);}
+  /* the motor that turns it, hung on one side */if(L>1.25&&!o.lite){const F=beltFrame(l,Math.min(.62,L*.3)),x=.362;G.box(F,.10,.095,.20,c,x,-.055,0);G.box(F,.030,.115,.055,BC.d,.322,-.05,0);for(let i=0;i<5;i++)G.box(F,.108,.103,.008,BC.d,x,-.055,-.075+i*.030,0);G.cyl(F,.046,.030,BC.d,x,-.055,.112,'z',12);G.cyl(F,.034,.008,BC.l,x,-.055,.129,'z',10,0);G.box(F,.050,.026,.060,BC.l,x,.004,-.03);G.cyl(F,.010,.010,0x7dff7a,x,.020,-.03,'y',8,0);}}
+/* legs down to the floor: under(x, z) = how high the floor is there, or null where something else is in the way */
+function beltLegs(G,l,under,every=1.34){const L=l.L,n=Math.max(1,Math.ceil((L-.3)/every)),S=n===1&&L<1?[L/2]:[...Array(n+1)].map((_,i)=>.30+(L-.60)*i/n);
+  for(const s of S){const F=beltFrame(l,s,1),q=beltFrame(l,s),y=F.o[1]-.088-Math.abs(q.z[1])*.02,fl=under(F.o[0],F.o[2],F.o[1]);if(fl==null)continue;const h=y-fl;if(h<.05)continue;const at=(x,yy,z=0)=>[F.o[0]+F.x[0]*x+F.z[0]*z,yy,F.o[2]+F.x[2]*x+F.z[2]*z],X=h>1?.235:.262,B={o:[F.o[0],0,F.o[2]],x:F.x,y:[0,1,0],z:F.z};
+    for(const e of[-1,1]){G.box(B,.046,h,.046,BC.g,e*X,fl+h/2,0);G.box(B,.070,.030,.070,BC.r,e*X,fl+h-.015,0);G.box(B,.115,.016,.115,BC.r,e*X,fl+.008,0);G.box(B,.076,.030,.076,BC.d,e*X,fl+.030,0);for(const u of[-1,1])G.cyl(B,.009,.012,BC.w,e*X+u*.042,fl+.020,u*.042,'y',6,0);
+      if(h>.12)G.box(B,.050,.026,.050,BC.h,e*X,fl+Math.min(h*.5,.62),0,0);}
+    G.box(B,2*X,.040,.034,BC.r,0,fl+h-.050,0);if(h>.5)for(let y0=fl+.10;y0<fl+h-.30;y0+=.86){const y1=Math.min(fl+h-.08,y0+.80);G.bar(at(-X,y0,.012),at(X,y1,.012),.020,.026,BC.s,0);G.bar(at(X,y0,-.012),at(-X,y1,-.012),.020,.026,BC.s,0);if(y1<fl+h-.2)G.box(B,2*X,.030,.026,BC.r,0,y1+.03,0);}}}
+/* where it goes through a wall: a black-and-yellow frame on both sides, with rubber flaps */
+function beltHatch(G,F,ang=0){const c=Math.cos(ang),s=Math.sin(ang),B={o:F.o,x:[F.x[0]*c+F.z[0]*s,0,F.x[2]*c+F.z[2]*s],y:[0,1,0],z:[F.z[0]*c-F.x[0]*s,0,F.z[2]*c-F.x[2]*s]},w=.72,h=.62,y=.21,d=.40;/* the hole */G.box(B,w-.10,h-.10,d-.03,0x101114,0,y,0,0);
+  for(const e of[-1,1])for(const[ww,hh,x,yy]of[[w,.06,0,y+h/2],[w,.06,0,y-h/2],[.06,h,-w/2,y],[.06,h,w/2,y]])G.box(B,ww+(ww===w?.06:0),hh,.045,BC.r,x,yy,e*d/2);
+  for(const e of[-1,1]){for(let i=0;i<6;i++)G.box(B,.050,.030,.006,i%2?BC.k:BC.h,-.275+i*.11,y+h/2,e*(d/2+.025),0);for(let i=0;i<7;i++)G.box(B,.076,.235+.02*Math.sin(i*2.3),.010,i%2?0x3a3c43:0x2f3137,-.255+i*.085,y+.155,e*(d/2-.02),0);for(const a of[-1,1])for(const b of[-1,1])G.cyl(B,.013,.012,BC.w,a*w/2,y+b*h/2,e*(d/2+.026),'z',6,0);}}
+/* where it runs into the side of another belt: a little steel slide over the edge */
+function beltLip(G,l,c){const F=beltFrame(l,l.L,1),B={o:F.o,x:F.x,y:[0,1,0],z:F.z},P=[[-.03,.004],[.012,.034],[.035,.068],[.096,.070],[.128,.040],[.150,.014]],q=G.col(BC.l),q2=G.col(BC.r);
+  for(let i=0;i+1<P.length;i++){const[a,b]=P[i],[e,d]=P[i+1],L=Math.hypot(e-a,d-b),ny=(e-a)/L,nz=-(d-b)/L;G.quad(G.v(B,-.215,b,a,0,ny,nz,q),G.v(B,-.215,d,e,0,ny,nz,q),G.v(B,.215,d,e,0,ny,nz,q),G.v(B,.215,b,a,0,ny,nz,q),1);G.quad(G.v(B,.215,b-.010,a,0,-ny,-nz,q2),G.v(B,.215,d-.010,e,0,-ny,-nz,q2),G.v(B,-.215,d-.010,e,0,-ny,-nz,q2),G.v(B,-.215,b-.010,a,0,-ny,-nz,q2));}
+  for(const s of[-1,1]){G.box(B,.016,.060,.19,c,s*.222,.062,.060);G.box(B,.030,.10,.05,BC.g,s*.236,.030,-.012);}}
+/* the whole thing, into group g. ctx: {under, walls: [[s, angle]...]} from beltCtx when it stands on a lot */
+function beltRunModel(g,rec,ctx){const S=beltShape(rec),l=S.lane;if(!l||!(l.L>.05))return;const T=BELT_T[rec.type]||BELT_T.fbelt,G=new BeltGeo();beltRails(G,l,T.c);beltTrim(G,l,T.c);if(!(rec.el&&!rec.path))beltLegs(G,l,ctx?.under||(()=>0));for(const[s,a]of ctx?.walls||[])beltHatch(G,beltFrame(l,s,1),a);if(ctx?.lip)beltLip(G,l,T.c);
+  G.into(g);const m=new THREE.Mesh(beltStrip(l),beltRubber(rec.type));m.receiveShadow=true;m.userData.own=1;g.add(m);}
+/* ---------- what runs on the belts, and the machines on the line ----------
+   Everything that carries is made of lanes: {p, c, L (12zt1's laneOf, in the thing's own frame), items [{t what, d metres along}] front one first, v speed, to: where its end leads}. A belt or a lift has one, a splitter one in and
+   one for each way out, a merger one for each way in and one out. facIndex (when something was built, else every 2 s) finds what meets what by where the ends really are, not by squares:
+   l.to = {lane} the next belt · {lane, at} into the side of a belt · {node} a machine · {node|lane, at, fall} from above: it drops in (the user's wish: anything ending over a loader falls into it).
+   Machines: loader (from your bag, or what a belt brings it), sell, store (into your bag), buf (Container: keeps 200, hands on), fab, comb, drill. A belt that starts at a machine's side is fed by it.
+   Cargo is saved in profile.facCargo[world][item key] (never in the item: undo can't copy it); when a piece goes, what was on it goes back to your bag.
+   A ramp and a lift go up or down by themselves, whichever way they're fed (rec.dn); a lift has rec.rh (metres it climbs) and rec.td (the side it opens on at the other end, quarter turns). */
+Object.assign(FAC,{rt:new Map(),fall:[],eat:[],lanes:[],world:null,re:0,ports:[]});
+const FAC_GAPL=.36;/* room between things in a lift */
+const facBeltish=k=>k==='line'||k==='s'||k==='l'||k==='r'||k==='u'||k==='d',facHubs={s2:1,s3:1,smart:1,merge:1,meter:1};
+const SMART_F=[['any','Anything'],['rest','What nothing else takes'],['over','Only when the others are full'],['none','Nothing']];
+/* ================= the machines' looks ================= */
+const FH=1/3;
+function hubLanes(kind,b){const Y=FAC_Y+b,O=[0,Y,0],E=(x,z)=>[x*FH,Y,z*FH],i=(x,z)=>laneOf([E(x,z),[x*FH*.5,Y,z*FH*.5],O]),o=(x,z)=>laneOf([O,[x*FH*.5,Y,z*FH*.5],E(x,z)]);
+  return kind==='merge'?{in:[i(0,-1),i(1,0),i(-1,0)],out:[o(0,1)]}:kind==='meter'?{in:[laneOf([E(0,-1),O,E(0,1)])],out:[]}:{in:[i(0,-1)],out:kind==='s2'?[o(1,0),o(-1,0)]:[o(1,0),o(0,1),o(-1,0)]};}
+function hubModel(g,rec,kind){const b=beltBase(rec),HL=hubLanes(kind,b),G=new BeltGeo(),Y=FAC_Y+b,C={s2:0xd98a2e,s3:0xd98a2e,smart:0x2fa89c,merge:0x3f8fd0,meter:0x8f6fd0}[kind],F={o:[0,Y,0],x:[1,0,0],y:[0,1,0],z:[0,0,1]},open=new Set(),P={arr:[]};
+  const strip=[];for(const l of[...HL.in,...HL.out]){const e=l.p[0],q=l.p[l.p.length-1],end=Math.hypot(e[0],e[2])>.1?e:q;if(kind==='meter'){beltRails(G,l,C);open.add('0,1');open.add('0,-1');}else{open.add(Math.sign(Math.round(end[0]*3))+','+Math.sign(Math.round(end[2]*3)));const inn=l.p[0]===end||end===e;beltRails(G,l,C,inn?0:.21,inn?l.L-.21:l.L);}strip.push(beltStrip(l,.23,-.0015*strip.length));
+    const dr=beltFrame(l,end===e?.05:l.L-.05);G.cyl(dr,.042,.468,BC.l,0,-.044,0,'x',14,0);for(const s of[-1,1]){G.cyl(dr,.030,.020,BC.d,s*.302,-.044,0,'x',10);G.cyl(dr,.012,.012,BC.h,s*.316,-.044,0,'x',8,0);}}
+  /* legs, tray */for(const x of[-1,1])for(const z of[-1,1]){const y0=-Y;G.box(F,.050,Y+.30,.050,BC.g,x*.262,(.30+y0)/2,z*.262);G.box(F,.110,.016,.110,BC.r,x*.262,y0+.008,z*.262);G.box(F,.072,.034,.072,BC.d,x*.262,y0+.032,z*.262);if(Y>.25)G.box(F,.054,.028,.054,BC.h,x*.262,y0+Math.min(.18,Y*.5),z*.262,0);}
+  if(b>.5)for(const s of[-1,1]){G.bar([s*.262,.10,-.262],[s*.262,Y-.12,.262],.020,.026,BC.s,0);G.bar([-.262,.10,s*.262],[.262,Y-.12,s*.262],.020,.026,BC.s,0);}
+  G.box(F,.50,.030,.50,BC.d,0,-.075,0);
+  if(kind!=='meter'){/* walls on the closed sides, with slots; a roof on the posts */for(const[x,z]of[[1,0],[-1,0],[0,1],[0,-1]]){if(open.has(x+','+z))continue;G.box(F,x?.030:.48,.20,x?.48:.030,BC.g,x*.262,.045,z*.262);for(let i=-2;i<=2;i++)G.box(F,x?.012:.040,.110,x?.040:.012,BC.d,x*.280+(x?0:i*.075),.045,z*.280+(x?i*.075:0),0);}
+    G.box(F,.60,.045,.60,C,0,.300,0);G.box(F,.62,.014,.62,BC.w,0,.280,0);G.box(F,.50,.028,.50,BC.g,0,.334,0);for(const x of[-1,1])for(const z of[-1,1])G.cyl(F,.016,.018,BC.w,x*.262,.330,z*.262,'y',6,0);
+    for(const[x,z]of[[1,0],[-1,0],[0,1],[0,-1]])if(open.has(x+','+z))for(let i=0;i<5;i++)G.box(F,x?.008:.052,.030,x?.052:.008,i%2?BC.k:BC.h,x*.304+(x?0:-.21+i*.105),.300,z*.304+(x?-.21+i*.105:0),0);
+    G.box(F,.10,.055,.075,BC.d,-.17,.372,-.17);G.cyl(F,.022,.034,0xff9a2a,-.17,.415,-.17,'y',12);}
+  else{/* an arch with an eye that counts, and a number on both sides */for(const s of[-1,1]){G.box(F,.055,.42,.12,BC.g,s*.335,.13,0);G.box(F,.062,.028,.13,C,s*.335,.20,0);G.cyl(F,.020,.016,0xff5a4a,s*.303,.11,0,'x',10,0);}G.box(F,.74,.22,.15,C,0,.44,0);G.box(F,.76,.020,.17,BC.w,0,.33,0);G.box(F,.76,.020,.17,BC.w,0,.552,0);for(const z of[-1,1])G.box(F,.60,.155,.010,BC.k,0,.44,z*.077);G.cyl(F,.008,.12,BC.l,.28,.62,0,'y',8,0);G.cyl(F,.018,.020,0x7dff7a,.28,.685,0,'y',10,0);}
+  G.into(g);for(const s of strip){const m=new THREE.Mesh(s,beltRubber('fbelt'));m.receiveShadow=true;m.userData.own=1;g.add(m);}
+  /* arrows on the roof: they light up as things go that way */const way=kind==='merge'?[[0,-1],[1,0],[-1,0]]:kind==='s2'?[[1,0],[-1,0]]:kind==='meter'?[]:[[1,0],[0,1],[-1,0]];
+  way.forEach(([x,z],i)=>{const A=new BeltGeo(),f={o:[x*.135,Y+.3495,z*.135],x:[z,0,-x],y:[0,1,0],z:kind==='merge'?[-x,0,-z]:[x,0,z]};f.x=[f.z[2],0,-f.z[0]];A.chev(f,0,0,-.02,1.35,0xffffff,1);const m=new THREE.Mesh(A.geo(),new THREE.MeshBasicMaterial({color:0x222326,toneMapped:false,side:THREE.DoubleSide}));m.userData.own=1;g.add(m);P.arr.push(m);});
+  if(kind==='meter'){const c=document.createElement('canvas');c.width=256;c.height=64;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;P.cv=c;P.tx=t;for(const s of[-1,1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(.58,.145),new THREE.MeshBasicMaterial({map:t,toneMapped:false}));m.position.set(0,Y+.44,s*.0835);if(s<0)m.rotation.y=Math.PI;m.userData.own=1;g.add(m);}meterDraw(P,0);}
+  return P;}
+function meterDraw(P,n){if(P.n===n||!P.cv)return;P.n=n;const x=P.cv.getContext('2d');x.fillStyle='#0b1512';x.fillRect(0,0,256,64);x.fillStyle='#7dffb0';x.font='600 44px Fredoka,sans-serif';x.textBaseline='middle';x.textAlign='right';x.fillText(n,132,35);x.textAlign='left';x.font='500 27px Fredoka,sans-serif';x.fillStyle='#4fbf86';x.fillText('/ min',142,37);P.tx.needsUpdate=true;}
+/* ---- the lift ---- */
+const LIFT_MIN=.7,LIFT_MAX=15,liftH=rec=>Math.max(LIFT_MIN,Math.min(LIFT_MAX,rec.rh||1.4)),FTD=[[0,1],[1,0],[0,-1],[-1,0]];
+function liftLane(rec){const b=beltBase(rec),y0=FAC_Y+b,y1=y0+liftH(rec),d=FTD[(rec.td||0)%4],p=[[0,y0,-FH],[0,y0,-.12]],q=.12;for(let k=1;k<=5;k++){const a=k/5*Math.PI/2;p.push([0,y0+q-Math.cos(a)*q,-q+Math.sin(a)*q]);}const n=Math.max(2,Math.round((y1-y0-2*q)/.3));for(let k=1;k<n;k++)p.push([0,y0+q+(y1-y0-2*q)*k/n,0]);
+  for(let k=0;k<=5;k++){const a=k/5*Math.PI/2;p.push([d[0]*q*(1-Math.cos(a)),y1-q+Math.sin(a)*q,d[1]*q*(1-Math.cos(a))]);}p.push([d[0]*FH,y1,d[1]*FH]);if(rec.dn)p.reverse();return laneOf(p);}
+function liftModel(g,rec,ctx){const b=beltBase(rec),y0=FAC_Y+b,H=liftH(rec),y1=y0+H,d=FTD[(rec.td||0)%4],G=new BeltGeo(),C=0xd98a2e,F=BW0,top=y1+.42,X=.268;
+  /* posts, feet, a head */for(const x of[-1,1])for(const z of[-1,1]){G.box(F,.056,top,.056,BC.g,x*X,top/2,z*X);G.box(F,.120,.016,.120,BC.r,x*X,.008,z*X);G.box(F,.080,.036,.080,BC.d,x*X,.034,z*X);G.box(F,.060,.030,.060,BC.h,x*X,.17,z*X,0);}
+  G.box(F,.66,.060,.66,C,0,top,0);G.box(F,.68,.016,.68,BC.w,0,top-.036,0);G.box(F,.34,.13,.24,BC.g,0,top+.090,0);for(let i=0;i<6;i++)G.box(F,.35,.014,.012,BC.d,0,top+.045+i*.018,.121,0);G.cyl(F,.060,.10,BC.l,.215,top+.085,0,'x',16);G.cyl(F,.024,.115,BC.d,.215,top+.085,0,'x',10,0);G.cyl(F,.026,.040,0xff9a2a,-.24,top+.050,.24,'y',12);
+  /* sides: rungs and crosses, open where things come in and go out */const Q=[[1,0],[-1,0],[0,1],[0,-1]],n=Math.max(1,Math.round((top-.10)/.78));
+  for(const[x,z]of Q)for(let i=0;i<=n;i++){const y=.06+(top-.16)*i/n,yb=.06+(top-.16)*(i+1)/n,s=x||z,at=(e,yy)=>x?[x*(X+.004),yy,e*X]:[e*X,yy,z*(X+.004)],free=(a,c)=>(z===-1&&a<y0+.40&&c>y0-.12)||(x===d[0]&&z===d[1]&&a<y1+.38&&c>y1-.12);
+    if(!free(y-.02,y+.02))G.box(F,x?.030:.50,.036,x?.50:.030,BC.r,x*X,y,z*X);if(i<n&&!free(y,yb)){if(i%2)G.bar(at(-1,y),at(1,yb),.018,.030,BC.s,0);else G.bar(at(1,y),at(-1,yb),.018,.030,BC.s,0);}}
+  /* the mouths */const mouth=(y,x,z)=>{const l=laneOf([[x*.10,y,z*.10],[x*.2,y,z*.2],[x*FH,y,z*FH]]);beltRails(G,l,C,.08,l.L);const f=beltFrame(l,l.L-.05);G.cyl(f,.042,.468,BC.l,0,-.044,0,'x',14,0);for(const s of[-1,1]){G.cyl(f,.030,.020,BC.d,s*.302,-.044,0,'x',10);G.cyl(f,.012,.012,BC.h,s*.316,-.044,0,'x',8,0);}
+    const M={o:[x*.300,y+.37,z*.300],x:[z,0,-x],y:[0,1,0],z:[x,0,z]};G.box(M,.60,.050,.035,C);for(let i=0;i<5;i++)G.box(M,.056,.034,.008,i%2?BC.k:BC.h,-.22+i*.11,0,.020,0);return l;};
+  const m0=mouth(y0,0,-1),m1=mouth(y1,...d);
+  /* where it goes through a floor */for(const y of ctx?.floors||[])if(y>.4&&y<top-.3){G.box(F,.80,.085,.80,BC.d,0,y-.02,0);for(const[x,z]of Q)for(let i=0;i<7;i++)G.box(F,x?.010:.056,.030,x?.056:.010,i%2?BC.k:BC.h,x*.402+(x?0:-.33+i*.11),y+.006,z*.402+(x?-.33+i*.11:0),0);}
+  G.into(g);const add=geo=>{const m=new THREE.Mesh(geo,beltRubber('fbelt'));m.userData.own=1;m.receiveShadow=true;g.add(m);};for(const l of[m0,m1]){/* the rubber runs the right way: in at one, out at the other */const out=(l===m1)!==!!rec.dn;add(beltStrip(out?l:laneOf(l.p.slice().reverse())));}
+  /* the two running chains */{const P=[],U=[],N=[],I=[];for(const s of[-1,1]){const k=P.length/3,a=y0-.05,c=y1+.30;for(const[y,z]of[[a,-.09],[a,.09],[c,.09],[c,-.09]]){P.push(s*.238,y,z);N.push(-s,0,0);U.push(z<0?.2:.8,(rec.dn?-1:1)*(y-a)/BELT_REP);}I.push(k,k+1,k+2,k,k+2,k+3);}const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(P,3));q.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));q.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));q.setIndex(I);add(q);}}
+/* ---- the container ---- */
+function bufModel(g){const G=new BeltGeo(),F=BW0,C=0x3f7fb0,C2=0x356c98,W=1.86,H=1.42;G.box(F,W+.06,.10,W+.06,BC.g,0,.05,0);G.box(F,W-.10,H-.16,W-.10,BC.d,0,H/2+.04,0,0);
+  for(const x of[-1,1])for(const z of[-1,1]){G.box(F,.13,H,.13,BC.r,x*(W/2-.05),H/2+.04,z*(W/2-.05));for(const y of[.10,H])G.box(F,.17,.12,.17,BC.d,x*(W/2-.05),y,z*(W/2-.05));}
+  for(const[x,z]of[[1,0],[-1,0],[0,1],[0,-1]]){const B={o:[x*(W/2-.06),0,z*(W/2-.06)],x:[z,0,-x],y:[0,1,0],z:[x,0,z]};/* ribbed walls round the mouth */for(let i=0;i<13;i++){const u=-.78+i*.13,mid=Math.abs(u)<.36;const y0=mid?.72:.12,y1=H-.02;G.box(B,.085,y1-y0,.075,i%2?C:C2,u,(y0+y1)/2,0,i%2);}
+    G.box(B,W-.10,.09,.11,BC.r,0,H+.01,0);G.box(B,.76,.055,.12,BC.h,0,.71,.02);for(const s of[-1,1])G.box(B,.055,.62,.12,BC.h,s*.36,.42,.02);G.box(B,.66,.54,.02,0x141519,0,.40,-.02,0);for(let i=0;i<7;i++)G.box(B,.086,.24,.012,i%2?0x3a3c43:0x2f3137,-.27+i*.09,.57,.02,0);G.box(B,.60,.035,.16,BC.l,0,.235,.03);for(let i=0;i<6;i++)G.box(B,.056,.030,.010,i%2?BC.k:BC.h,-.27+i*.108,.71,.083,0);}
+  G.box(F,W-.04,.06,W-.04,C,0,H+.05,0);for(let i=0;i<9;i++)G.box(F,W-.16,.035,.09,C2,0,H+.09,-.76+i*.19);G.box(F,.9,.05,.9,BC.g,0,H+.115,0);G.box(F,.74,.02,.74,0x17181c,0,H+.135,0,0);for(let i=-2;i<=2;i++)G.box(F,.03,.03,.74,BC.r,i*.148,H+.14,0,0);/* the grid you drop things through */
+  G.into(g,.013);const L=[];/* how full: eight lights by the mouth, on every side */for(let i=0;i<8;i++){const K=new BeltGeo();for(const[x,z]of[[1,0],[-1,0],[0,1],[0,-1]])K.box({o:[x*(W/2-.012),0,z*(W/2-.012)],x:[z,0,-x],y:[0,1,0],z:[x,0,z]},.095,.075,.02,0xffffff,.60,.30+i*.115,0,0);const m=new THREE.Mesh(K.geo(),new THREE.MeshBasicMaterial({color:0x222326,toneMapped:false}));m.userData.own=1;g.add(m);L.push(m);}return{full:L};}
+/* ================= the pieces ================= */
+function beltItem(id,name,price,kind,o={}){return{id,name,cat:'home',th:'earth',price,skill:'f6',fac:kind,quarter:1,...o,make(rec){const g=new THREE.Group(),r=rec&&rec.type?rec:{...(rec||{}),type:id};let P=null;const build=()=>{for(const c of[...g.children]){g.remove(c);c.traverse(m=>{if(m.isMesh&&m.userData.own){m.geometry.dispose();if(m.material.map&&m.material.map===P?.tx)m.material.map.dispose();}});}
+      let ctx=null;try{ctx=beltCtx(r);}catch(e){}g.userData.csig=ctx?.sig||'';P=null;if(facHubs[kind])P=hubModel(g,r,kind);else if(kind==='lift')liftModel(g,r,ctx);else if(kind==='buf')P=bufModel(g);else beltRunModel(g,r,ctx);g.userData.hull=null;g.userData.hullSig=null;};
+    build();g.userData.build=build;g.userData.facG=1;if(rec)FAC_OBJ.set(rec,g);
+    if(P||facHubs[kind]||kind==='buf')g.userData.anim=t=>{const R=rec&&FAC_RT_BY.get(rec);if(!P)return;if(P.arr)P.arr.forEach((m,i)=>{const k=Math.max(0,Math.min(1,(R?.lit?.[i]||0)/.4));m.material.color.setRGB(.10+k*.18,.105+k*1.1,.12+k*.25);});
+      if(P.full){const n=R?Math.ceil((R.q||[]).length/FAC_BUF*8):0;P.full.forEach((m,i)=>m.material.color.setHex(i<n?(n===8?0xff6a4a:i>5?0xffc23a:0x6dff8a):0x26282d));}if(P.cv&&R)meterDraw(P,R.rate||0);};
+    return g;}};}
+const FAC_BUF=200;
+{const L=[beltItem('fbelt','Conveyor belt',20,'line',{line:1,over:1}),beltItem('fbelt2','Fast belt',40,'line',{line:1,over:1}),beltItem('fbelt3','Express belt',80,'line',{line:1,over:1}),
+   beltItem('fturnl','Belt turn (left)',25,'l',{hide:1,over:1}),beltItem('fturnr','Belt turn (right)',25,'r',{hide:1,over:1}),beltItem('frampu','Belt ramp',60,'u'),beltItem('frampd','Belt ramp',60,'d',{hide:1}),
+   beltItem('flift','Belt lift',250,'lift'),beltItem('fsplit2','Splitter (2 ways)',60,'s2'),beltItem('fsplit3','Splitter (3 ways)',80,'s3'),beltItem('fsmart','Smart splitter',260,'smart'),beltItem('fmerge','Merger',80,'merge'),
+   beltItem('fmeter','Belt counter',120,'meter'),beltItem('fbuffer','Container',400,'buf')];
+ for(const x of L){const o=ITEM_BY[x.id];if(o){if(o.model)delete o.model;Object.assign(o,x);}else{ITEMS.push(x);ITEM_BY[x.id]=x;}}
+ const all=['fbelt','fbelt2','fbelt3','frampu','flift','fsplit2','fsplit3','fsmart','fmerge','fmeter','floader','fbuffer','fsell','fstore'],N=SKILL_BY.f6;N.items=all;N.desc='Belts in three speeds, ramps and lifts, splitters, mergers, a counter, a Loader, a Container, a Sell box and a Storage box';
+ const B=BROOMS.factory.find(b=>b[0]==='flogi');if(B){B[1]='Belts';B[2]=all.slice(0,10);BROOMS.factory.splice(BROOMS.factory.indexOf(B)+1,0,['fmach','Machines on belts',['floader','fbuffer','fsell','fstore','ffab','fcomb']]);}
+ for(const k of['fbelt','fbelt2','fbelt3','fturnl','fturnr','frampu','frampd'])HULL_NO.add(k);
+ setTimeout(()=>{for(const x of L)try{iconFor(ITEM_BY[x.id]);}catch(e){}try{renderTray();}catch(e){}},0);}
+
+/* ================= where things are ================= */
+/* a point of the thing's own frame in its lot: [x, y in metres along the lot, height over the lot's plane] */
+const facBaseY=rec=>lotY(rec);
+function facLot(rec,x,y,z,c=itemC(rec),b=facBaseY(rec)){const r=(rec.rot||0)*Math.PI/2,cs=Math.cos(r),sn=Math.sin(r);return[c[0]*T+x*cs+z*sn,c[1]*T+z*cs-x*sn,b+y];}
+function facDir(rec,x,z){const r=(rec.rot||0)*Math.PI/2,cs=Math.cos(r),sn=Math.sin(r);return[x*cs+z*sn,z*cs-x*sn];}
+/* how tall a thing is (from its model, once per kind and size) */
+var FAC_TOPS={};function facTall(rec){const d=ITEM_BY[rec.type];if(!d)return 1;if(d.stairs)return 3;if(d.fac==='lift')return beltBase(rec)+liftH(rec)+.9;const k=rec.type+(rec.sz||1);if(FAC_TOPS[k])return FAC_TOPS[k];let o=null;for(const[q,r]of Object.entries(state.items))if(r.type===rec.type&&(r.sz||1)===(rec.sz||1)&&objs.items.get(q)){o=objs.items.get(q);break;}
+  let own=false;if(!o){try{o=d.make({type:rec.type,sz:rec.sz});own=true;}catch(e){return 1;}}o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert(),B=new THREE.Box3(),Q=new THREE.Box3(),M=new THREE.Matrix4();let any=false;o.traverse(m=>{if(!m.isMesh||m.userData.ink||!m.geometry||!m.visible)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();B.union(Q.copy(m.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(inv,m.matrixWorld)));any=true;});
+  if(!any)return 1;const h=B.max.y;if(h>.05)FAC_TOPS[k]=h;return h;}
+/* what a run has to know about where it stands: floors under its legs, walls it goes through */
+function beltCtx(rec){const F=rec.lot&&LF.get(rec.lot);if(!F||rec.gx==null)return null;const def=ITEM_BY[rec.type],l=rec.l||0,b=lotY(rec),c=itemC(rec);
+  if(def.fac==='lift'){const L=[],b0=b+beltBase(rec);for(let k=l+1;k<=l+6;k++){const y=k*WALL_H+.04-b;if(y<liftH(rec)+1&&state.floors[fk(rec.lot,Math.floor(c[0]),Math.floor(c[1]),k)])L.push(y);}return{floors:L,sig:L.join(',')+(rec.dn?'d':'')};}
+  const S=beltShape(rec);if(!S.p.length)return{sig:'',under:()=>0};const W=[],P=S.p.map(p=>facLot(rec,p[0],p[1],p[2],c,b));
+  for(const[k,w]of Object.entries(state.walls)){if(w.lot!==rec.lot||w.bp||isFence(w)&&0)continue;for(let i=0;i+2<P.length;i+=2){const A=P[i],B=P[i+2],y=(A[2]+B[2])/2;if(y<(w.l||0)*WALL_H||y>wallTop(w))continue;const[u0,s0]=wallLocal(w,A[0]/T,A[1]/T),[u1,s1]=wallLocal(w,B[0]/T,B[1]/T);if(s0*s1>0||s0===s1)continue;const t=s0/(s0-s1),u=u0+(u1-u0)*t;if(u<-.001||u>1.001||doorGap(k,u,T*wallLen(w),.2)&&y-(w.l||0)*WALL_H<1.7)continue;
+      const D=WALL_DIR[w.d],n=wallLen(w),wx=D[0]/n,wy=D[1]/n,q=facDir({rot:-(rec.rot||0)},wx,wy),a=laneAt(S.lane,S.lane.c[i+1],{}),h=Math.hypot(a.tx,a.tz)||1,fx=a.tz/h,fz=-a.tx/h;/* turn the frame so it lies in the wall */let an=Math.atan2(q[0]*a.tx/h+q[1]*a.tz/h,q[0]*fx+q[1]*fz);if(an>Math.PI/2)an-=Math.PI;if(an<-Math.PI/2)an+=Math.PI;W.push([S.lane.c[i]+(S.lane.c[i+2]-S.lane.c[i])*t,an]);break;}}
+  const others=[];for(const[k,r]of Object.entries(state.items)){if(r===rec||r.lot!==rec.lot||(r.l||0)!==l||r.y)continue;const d=ITEM_BY[r.type];if(!d||d.pipe||d.wall)continue;if(d.line||facBeltish(d.fac)){if(r.bid&&r.bid===rec.bid)continue;const bb=lotY(r),cc=itemC(r);others.push({P:beltShape(r).p.filter((_,i)=>i%3===0).map(p=>facLot(r,p[0],p[1],p[2],cc,bb))});}else if(!d.over)others.push({f:footRect(r),y:lotY(r)});}
+  let sg='';const under=(x,z,y)=>{const q=facLot(rec,x,y,z,c,b);let r=0;for(const o of others){if(o.P){for(const p of o.P)if(p[2]<q[2]-.2&&Math.abs(p[0]-q[0])<.5&&Math.abs(p[1]-q[1])<.5&&Math.hypot(p[0]-q[0],p[1]-q[1])<.52)return null;}else if(q[0]>o.f.x0*T-.12&&q[0]<o.f.x1*T+.12&&q[1]>o.f.y0*T-.12&&q[1]<o.f.y1*T+.12)return null;}
+    const i=cl(Math.floor(q[0]/T),0,F.w-1),j=cl(Math.floor(q[1]/T),0,F.h-1);r=lotY({lot:rec.lot,l,i,j,type:rec.type})-b;return r;};
+  /* a short name for all of it: when it changes, the run is drawn again */const n=Math.max(1,Math.ceil(S.L/.67));for(let i=0;i<=n;i++){const p=laneAt(S.lane,S.L*i/n,{}),u=under(p.x,p.z,p.y);sg+=u==null?'x':Math.round(u*20);}
+  const N=FAC_RT_BY.get(rec)?.N,to=N&&N.rec===rec&&N.belt&&N.lanes[0]?.to,lip=!!(to&&to.at!=null&&!to.fall);
+  return{under,walls:W,lip,sig:W.map(w=>w.map(v=>v.toFixed(2))).join(';')+'|'+sg+(rec.dn?'d':'')+(lip?'l':'')};}
+
+/* ================= the map of it all ================= */
+function facMake(k,rec,kind){const f=footRect(rec),R0=FAC.rt.get(k),R=R0||{items:[],inv:{},q:[],busy:0,out:0,cool:0,emit:0,rr:0,pend:{},hist:[]};R.rec=rec;FAC.rt.set(k,R);FAC_RT_BY.set(rec,R);FAC.eat=FAC.eat.filter(f=>f.k!==k);
+  const N={k,rec,kind,lot:rec.lot,l:rec.l||0,R,b:lotY(rec),c:itemC(rec),r:((Math.round(rec.rot||0)%4)+4)%4,rect:[f.x0*T,f.y0*T,f.x1*T,f.y1*T],lanes:[],ins:[],outs:[],outB:[],fed:0};
+  const lane=(l,v=.85,gap=FAC_GAP)=>{const q={p:l.p,c:l.c,L:l.L,N,v,gap,items:[],to:null,i:N.lanes.length,G:null};N.lanes.push(q);return q;},port=(l,end)=>{const s=end?l.L:0,a=laneAt(l,s,{}),p=facLot(rec,a.x,a.y,a.z,N.c,N.b),h=Math.hypot(a.tx,a.tz)||1,d=facDir(rec,a.tx/h,a.tz/h);return{l,N,x:p[0],y:p[1],h:p[2],dx:d[0],dy:d[1],end};};
+  if(facBeltish(kind)){const S=beltShape(rec);if(S.lane&&S.L>.05){N.belt=1;const l=lane(S.lane,(BELT_T[rec.type]||BELT_T.fbelt).v);N.ins.push(port(l,0));N.outs.push(port(l,1));}}
+  else if(kind==='lift'){N.lift=1;const l=lane(liftLane(rec),.95,FAC_GAPL);l.up=1;N.ins.push(port(l,0));N.outs.push(port(l,1));}
+  else if(facHubs[kind]){N.hub=1;const H=hubLanes(kind,beltBase(rec));N.inL=H.in.map(l=>lane(l,1.7));N.outL=H.out.map(l=>lane(l,1.7));for(const l of N.inL)N.ins.push(port(l,0));for(const l of kind==='meter'?N.inL:N.outL)N.outs.push(port(l,1));}
+  else{N.mach=1;N.top=facTall(rec);if(kind==='comb'){const m=[1,3].map(q=>FAC_D[(N.r+q)%4]),cx=N.c[0]*T,cy=N.c[1]*T;N.mouth=m.map(d=>[cx+d[0]*(N.rect[2]-N.rect[0])/2,cy+d[1]*(N.rect[3]-N.rect[1])/2]);}}
+  R.N=N;return N;}
+/* carry over what was on it (after building, undo, or from the save) */
+function facCargoIn(N,C){for(const[i,t,d]of C.i||[]){const l=N.lanes[i];if(l&&d<=l.L+.01&&FAC_GOODS[t])l.items.push({t,d});else facBack(t,1);}for(const l of N.lanes)l.items.sort((a,b)=>b.d-a.d);N.R.inv={...(C.v||{})};N.R.q=[...(C.q||[])];N.R.out=C.o||0;N.R.made=C.m;}
+function facCargoOut(N){const c={i:[]};for(const l of N.lanes)for(const x of l.items)c.i.push([l.i,x.t,Math.round(x.d*100)/100]);if(!c.i.length)delete c.i;const R=N.R;if(Object.values(R.inv||{}).some(v=>v))c.v=R.inv;if(R.q&&R.q.length)c.q=R.q;if(R.out){c.o=R.out;c.m=R.made;}return Object.keys(c).length?c:null;}
+function facBack(t,n){if(!t||!n||!FAC_GOODS[t]||!profile)return;profile.res[t]=Math.min(STACK_MAX,(profile.res[t]||0)+n);FAC.dirtyProf=1;}
+function facBackAll(C){if(!C)return;for(const[,t]of C.i||[])facBack(t,1);for(const[t,n]of Object.entries(C.v||{}))facBack(t,n);for(const t of C.q||[])facBack(t,1);if(C.o)facBack(C.m,C.o);}
+function facSave(){if(FAC.world==null||!profile)return;const A=profile.facCargo||(profile.facCargo={}),D={};for(const f of FAC.fall)facBack(f.t,1);FAC.fall.length=0;for(const N of FAC.nodes.values()){N.R.pend={};const c=facCargoOut(N);if(c)D[N.k]=c;}if(Object.keys(D).length)A[FAC.world]=D;else delete A[FAC.world];}
+function facIndex(){if(!state||!state.items||!profile)return;const w=here();let from=null;
+  if(FAC.prof&&FAC.prof!==profile){/* another save was put in: what's on the belts comes from there */FAC.nodes.clear();FAC.rt.clear();FAC.fall.length=0;FAC.world=null;}FAC.prof=profile;
+  if(FAC.world!==w){/* another world: its own cargo comes out, the old one's is put away */if(FAC.world!=null&&FAC.nodes.size)facSave();FAC.nodes.clear();FAC.rt.clear();FAC.world=w;from=(profile.facCargo||{})[w]||{};}
+  const old=FAC.nodes,had=new Map();if(!from)for(const N of old.values())had.set(N.k,facCargoOut(N));FAC.nodes=new Map();FAC.lanes=[];const lots=new Map();
+  for(const[k,rec]of Object.entries(state.items)){const d=ITEM_BY[rec.type];if(!d||rec.bp||!rec.lot||rec.y||!LF.get(rec.lot))continue;const kind=d.fac||(d.id==='mdrill'||d.id==='mexcav'?'drill':null);if(!kind)continue;
+    const N=facMake(k,rec,kind);FAC.nodes.set(k,N);N.R.inv={};N.R.q=[];N.R.out=0;const C=from?from[k]:had.get(k);if(C)facCargoIn(N,C);had.delete(k);if(from)delete from[k];if(!lots.has(rec.lot))lots.set(rec.lot,[]);lots.get(rec.lot).push(N);}
+  for(const C of had.values())facBackAll(C);if(from)for(const k in from)facBackAll(from[k]);for(const k of[...FAC.rt.keys()])if(!FAC.nodes.has(k))FAC.rt.delete(k);
+  for(const f of FAC.fall){f.N=f.N&&FAC.nodes.get(f.N.k);if(f.l){const n=FAC.nodes.get(f.l.N.k);f.l=n&&n.lanes[f.l.i];}}
+  /* ramps and lifts turn to the way they're fed */for(let pass=0;pass<4;pass++){let ch=false;for(const Ns of lots.values())for(const N of Ns){if(N.kind!=='u'&&N.kind!=='lift')continue;const I=N.ins[0],O=N.outs[0];if(!I||!O)continue;
+      const meets=(p,q,rev)=>Math.hypot(p.x-q.x,p.y-q.y)<.24&&Math.abs(p.h-q.h)<.2,score=(p,want)=>{let s=0;for(const M of Ns){if(M===N)continue;for(const q of M.outs)if(meets(p,q)){const f=M.kind!=='u'&&M.kind!=='lift';s+=want==='in'?(f?2:1):-(f?2:1);}for(const q of M.ins)if(meets(p,q)){const f=M.kind!=='u'&&M.kind!=='lift';s+=want==='out'?(f?2:1):-(f?2:1);}}return s;};
+      if(score(I,'in')+score(O,'out')<0){if(N.rec.dn)delete N.rec.dn;else N.rec.dn=1;const c=facCargoOut(N),M=facMake(N.k,N.rec,N.kind);Object.assign(N,{lanes:M.lanes,ins:M.ins,outs:M.outs});for(const l of N.lanes)l.N=N;for(const p of[...N.ins,...N.outs])p.N=N;if(c){for(const x of c.i||[])x[2]=Math.max(0,N.lanes[0].L-x[2]);facCargoIn(N,c);}ch=true;}}if(!ch)break;}
+  /* what each end leads to */FAC.fed=new Set();FAC.ports=[];for(const[lot,Ns]of lots){const cell=new Map(),ck=(x,y)=>Math.round(x*2)+','+Math.round(y*2);for(const N of Ns)for(const p of N.ins){p.from=null;const k=ck(p.x,p.y);if(!cell.has(k))cell.set(k,[]);cell.get(k).push(p);}const mach=Ns.filter(N=>N.mach),run=Ns.filter(N=>N.belt);
+    for(const N of Ns){for(const l of N.lanes)FAC.lanes.push(l);for(const p of N.outs){p.lot=lot;const l=p.l;l.to=null;let best=null,bd=.22;const cx=Math.round(p.x*2),cy=Math.round(p.y*2);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const q of cell.get((cx+a)+','+(cy+b))||[]){if(Math.abs(q.h-p.h)>.2||q.dx*p.dx+q.dy*p.dy<-.3||q.from)continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=q;}}
+        if(best){best.from=l;l.to={lane:best.l};p.on=1;continue;}
+        const X=p.x+p.dx*.15,Y=p.y+p.dy*.15,X2=p.x-p.dx*.12,Y2=p.y-p.dy*.12;for(const M of mach){if(M.l!==N.l&&M.b>p.h)continue;const r=M.rect,inn=(x,y)=>x>r[0]-.04&&x<r[2]+.04&&y>r[1]-.04&&y<r[3]+.04;if(!inn(X,Y)&&!inn(X2,Y2))continue;const h=p.h-FAC_Y-M.b;if(M.kind==='drill')continue;
+          if(Math.abs(h)<.3){if(M.kind==='comb'&&!M.mouth.some(m=>Math.hypot(m[0]-p.x,m[1]-p.y)<.36))continue;l.to={node:M};M.fed=1;p.on=1;break;}
+          if(h>0&&p.h-.1>M.b+(facMakes(M.kind)?M.top-.35:Math.min(M.top-.35,.5))){const g=l.to&&l.to.node?l.to.node:null;if(g&&g.b+g.top>M.b+M.top)continue;/* the nearest one below */l.to={node:M,fall:p.h-Math.min(p.h-.15,M.b+M.top*.82)};M.fed=1;p.on=1;}}
+        if(l.to)continue;
+        /* into the side of a belt, or down onto one */let sd=1e9;for(const M of run){if(M===N&&N.lanes[0].L<1.5)continue;const q=M.lanes[0];for(let i=0;i<q.p.length;i+=2){const a=facLot(M.rec,...q.p[i],M.c,M.b),dh=p.h-a[2],d=Math.hypot(a[0]-p.x,a[1]-p.y);if(M===N&&q.c[i]>q.L-1.2)continue;const side=Math.abs(dh)<.2&&d<.40,drop=dh>.3&&d<.26;if(!side&&!drop)continue;const s=drop?d+dh*3+1:d;if(s<sd){sd=s;l.to=drop?{lane:q,at:q.c[i],fall:dh}:{lane:q,at:q.c[i]};p.on=1;}}}
+      }}
+    for(const N of Ns)for(const p of N.ins){p.lot=lot;if(p.from){p.on=1;continue;}/* fed by the machine it starts at */const X=p.x-p.dx*.15,Y=p.y-p.dy*.15;for(const M of mach){const r=M.rect;if(X>r[0]-.04&&X<r[2]+.04&&Y>r[1]-.04&&Y<r[3]+.04&&Math.abs(p.h-FAC_Y-M.b)<.3&&(facMakes(M.kind)||M.kind==='loader'||M.kind==='buf'||M.kind==='drill')){M.outB.push(p.l);p.on=1;p.src=M;if(M.kind==='drill')FAC.fed.add(M.k);break;}}}
+    for(const N of Ns)for(const p of[...N.ins,...N.outs])FAC.ports.push(p);}
+  /* downstream first, so a full line moves as one */const seen=new Set(),out=[];const go=l=>{const st=[[l,0]];while(st.length){const q=st[st.length-1];if(q[1]===0){if(seen.has(q[0])){st.pop();continue;}seen.add(q[0]);q[1]=1;const n=q[0].to&&q[0].to.lane?[q[0].to.lane]:q[0].N.hub&&q[0].N.outL.length&&q[0].N.inL.includes(q[0])?q[0].N.outL:[];for(const m of n)if(!seen.has(m))st.push([m,0]);}else{out.push(q[0]);st.pop();}}};for(const l of FAC.lanes)go(l);FAC.lanes=out;
+  /* runs whose legs or wall frames changed are drawn again */for(const N of FAC.nodes.values()){if(!N.belt&&!N.lift)continue;const o=objs.items.get(N.k);if(!o||!o.userData.build||o.userData.csig==null)continue;let s='';try{s=beltCtx(N.rec)?.sig||'';}catch(e){}if(s!==o.userData.csig)o.userData.build();}}
+/* does the drill (or excavator) at key send its stone down a belt? autoHarvest then leaves its stone out of your inventory */
+function facFed(k){return!!FAC.fed&&FAC.fed.has(k);}
+
+/* ================= running ================= */
+const facRoom=(l,d=0)=>{const q=l.items[l.items.length-1];return!q||q.d-d>=l.gap-.002;};
+/* room beside a belt at s metres: the one ahead has gone by, the one behind can wait */
+const facRoomAt=(l,s)=>l.items.every(q=>q.d>=s?q.d-s>=l.gap*.92:s-q.d>=l.gap*.5);
+/* a place on a lane in the world */
+const _fo=new V3(),_fo2=new V3();function facAt(l,s,v){const o=objs.items.get(l.N.k),a=laneAt(l,s);v.set(a.x,a.y,a.z);return o?v.applyMatrix4(o.matrixWorld):v;}
+/* x has just come onto lane m: it was drawn at world point p, and slides over from there (T s, with a little hop of h m) */
+const FHOP=.3;function facHop(x,m,p,T=FHOP,h=0){const q=facAt(m,x.d,_fo2);if(p.distanceToSquared(q)<1.6)x.o={x:p.x-q.x,y:p.y-q.y,z:p.z-q.z,t:0,T,h};return x;}
+/* the machine M swallows t: it slides in from the end of lane l */
+function facEat(l,t){const e=laneAt(l,l.L,{});FAC.eat.push({t,k:l.N.k,e:[e.x,e.y,e.z],d:[e.tx,e.ty,e.tz],v:Math.max(.6,Math.min(2,l.v)),a:0,T:.42/Math.max(.6,Math.min(2,l.v))});}
+function facPut(l,t,d){const x={t,d};let i=l.items.length;while(i&&l.items[i-1].d<d)i--;l.items.splice(i,0,x);return x;}
+/* would machine M take one of t? do: it does */
+function facTake(M,t,does,f=1){const R=M.R,p=R.pend[t]||0;let all=0;for(const k in R.pend)all+=R.pend[k];if(does&&!f){/* it was promised a place when it began to fall */R.pend[t]=Math.max(0,p-1);}
+  if(facMakes(M.kind)){const n=facRec(M.kind,M.rec).need[t];if(does&&!f){R.inv[t]=(R.inv[t]||0)+1;return true;}if(!n||(R.inv[t]||0)+p>=n*3)return false;if(does)R.inv[t]=(R.inv[t]||0)+1;return true;}
+  if(M.kind==='sell'){if(does){const v=FAC_GOODS[t]?.w||itemWorth(t);state.credits+=v;FAC.gain.set(M.k,(FAC.gain.get(M.k)||0)+v);FAC.dirtySave=1;}return true;}
+  if(M.kind==='store'||M.kind==='loader'&&!M.outB.length){if(does){facBack(t,1);R.blink=.25;}return true;}
+  if(M.kind==='buf'||M.kind==='loader'){if(!f&&does||R.q.length+all<(M.kind==='buf'?FAC_BUF:16)){if(does){R.q.push(t);R.blink=.25;}return true;}return false;}
+  return false;}
+/* a smart splitter's choice for t: the ways it may go now, best first */
+function facWays(N,t){const L=N.outL,live=L.map((l,i)=>i).filter(i=>L[i].to),A=live.length?live:L.map((_,i)=>i);if(N.kind!=='smart')return[A];const f=i=>(N.rec.fl||[])[i]||'any',own=A.filter(i=>f(i)===t),any=A.filter(i=>f(i)==='any');const a=own.length?[...own,...any]:[...any,...A.filter(i=>f(i)==='rest')];return[a,A.filter(i=>f(i)==='over')];}
+function facHand(l,x,over){/* x stands at the end of l: true if it went on */const N=l.N;
+  if(N.hub&&N.inL.includes(l)&&N.outL.length){if(N.kind==='merge'){/* in turn, or the chosen side first */const o=N.outL[0];if(!facRoom(o,over))return false;const w=N.inL.filter(q=>q.items[0]&&q.items[0].d>=q.L-.03),pr=N.rec.pr;if(w.length>1){let best;if(pr!=null&&w.includes(N.inL[pr]))best=N.inL[pr];else best=w.reduce((a,b)=>(a.G||0)<=(b.G||0)?a:b);if(best!==l)return false;}l.G=++N.R.rr;(N.R.lit||(N.R.lit=[0,0,0]))[l.i]=.6;facPut(o,x.t,over);return true;}
+    for(const W of facWays(N,x.t)){const n=W.length;for(let k=0;k<n;k++){const i=W[(N.R.rr+k)%n],o=N.outL[i];if(facRoom(o,over)){N.R.rr=(N.R.rr+k+1)%n;facPut(o,x.t,over);(N.R.lit||(N.R.lit=[0,0,0]))[i]=.8;return true;}}}return false;}
+  const to=l.to;if(!to)return false;if(N.kind==='meter')N.cnt=1;
+  if(to.fall){if(to.node?!facTake(to.node,x.t,false):!facRoomAt(to.lane,to.at)||FAC.fall.some(f=>f.l===to.lane&&Math.abs(f.at-to.at)<.4))return false;if(to.node)to.node.R.pend[x.t]=(to.node.R.pend[x.t]||0)+1;const e=laneAt(l,l.L,{});FAC.fall.push({t:x.t,N:to.node,l:to.lane,at:to.at,h:to.fall,T:Math.sqrt(2*to.fall/7),a:0,from:N.k,e:[e.x,e.y,e.z],d:[e.tx,e.tz],v:Math.min(1.1,l.v*.6)});return true;}
+  if(to.node){if(!facTake(to.node,x.t,true))return false;facEat(l,x.t);return true;}
+  if(to.at!=null){if(!facRoomAt(to.lane,to.at))return false;const p=facAt(l,l.L,_fo);facHop(facPut(to.lane,x.t,to.at),to.lane,p,FHOP,.075);return true;}
+  if(!facRoom(to.lane,over))return false;{const y=facPut(to.lane,x.t,over);if(x.o){y.o=x.o;}else if(N.lift||to.lane.N.lift||N.mach);else{const p=facAt(l,l.L,_fo);if(p.distanceToSquared(facAt(to.lane,0,_fo2))>.0009)facHop(y,to.lane,p,.2);}}return true;}
+function facStep(dt){
+  for(const l of FAC.lanes){const it=l.items,v=l.v*dt;for(let i=0;i<it.length;i++){const x=it[i];
+      if(i){x.d=Math.max(x.d,Math.min(x.d+v,it[i-1].d-l.gap));continue;}
+      let lim=l.to||l.N.hub&&l.N.outL.length&&l.N.inL.includes(l)?l.L+v:l.L-.10;const n=l.to&&l.to.lane&&l.to.at==null&&l.to.lane.items;if(n&&n.length)lim=Math.min(lim,l.L+n[n.length-1].d-Math.max(l.gap,l.to.lane.gap));
+      const d=x.d+v;x.d=Math.max(x.d,Math.min(d,lim));if(x.d>=l.L-1e-6){if(l.N.kind==='meter')l.N.pass=x.t;if(facHand(l,x,Math.min(x.d-l.L,.3))){it.shift();i--;if(l.N.kind==='meter')l.N.R.hist.push(FAC.clock);}else x.d=Math.min(x.d,l.L);}}}
+  for(const N of FAC.nodes.values()){const R=N.R;if(R.lit)for(let i=0;i<3;i++)R.lit[i]=Math.max(0,(R.lit[i]||0)-dt);if(R.blink>0)R.blink-=dt;if(N.kind==='meter'){while(R.hist.length&&FAC.clock-R.hist[0]>20)R.hist.shift();const s=Math.min(20,Math.max(4,FAC.clock-(R.t0??(R.t0=FAC.clock))));R.rate=Math.round(R.hist.length*60/s);continue;}if(!N.mach)continue;
+    const give=t=>{const n=N.outB.length;for(let k=0;k<n;k++){const l=N.outB[(R.rr+k)%n];if(facRoom(l)){R.rr=(R.rr+k+1)%n;const x=facPut(l,t,0),a=laneAt(l,0,{}),o=objs.items.get(l.N.k);if(o){_fo.set(a.x-a.tx*.36,a.y-a.ty*.36,a.z-a.tz*.36).applyMatrix4(o.matrixWorld);facHop(x,l,_fo,.36/l.v);}return l;}}return null;};
+    if(facMakes(N.kind)){const rc=facRec(N.kind,N.rec);if(R.busy>0){R.busy-=dt;if(R.busy<=0){R.busy=0;R.out+=rc.n;R.made=rc.id;}}else if((!R.out||R.made===rc.id)&&R.out+rc.n<=FAC_OUT_MAX&&Object.entries(rc.need).every(([k,v])=>(R.inv[k]||0)>=v)){for(const[k,v]of Object.entries(rc.need))R.inv[k]-=v;R.busy=rc.time;}
+      R.cool-=dt;if(R.out>0&&R.cool<=0&&give(R.made||rc.id)){R.out--;R.cool=.35;}continue;}
+    if(N.kind==='buf'){R.emit-=dt;if(R.q.length&&R.emit<=0&&N.outB.length){if(give(R.q[0]))R.q.shift();R.emit=.02;}continue;}
+    if(N.kind==='drill'||N.kind==='loader'){R.emit-=dt;if(R.emit>0||!N.outB.length)continue;
+      if(N.kind==='drill'){if(give('stone'))R.emit=N.rec.type==='mexcav'?2:4;}
+      else if(R.q.length||N.fed){if(R.q.length&&give(R.q[0])){R.q.shift();R.blink=.25;}}
+      else{const res=N.rec.res||'stone';if((profile.res[res]||0)>=1){const l=give(res);if(l){profile.res[res]--;FAC.dirtyProf=1;R.blink=.25;R.emit=.85/l.v;}}else R.emit=1;}}}
+  for(const l of FAC.lanes)for(const x of l.items)if(x.o&&(x.o.t+=dt)>=x.o.T)x.o=null;for(let i=FAC.eat.length-1;i>=0;i--)if((FAC.eat[i].a+=dt)>=FAC.eat[i].T)FAC.eat.splice(i,1);
+  for(let i=FAC.fall.length-1;i>=0;i--){const f=FAC.fall[i];f.a+=dt;if(f.a<f.T)continue;FAC.fall.splice(i,1);if(f.N){facTake(f.N,f.t,true,0);facThunk(f);}else if(f.l){if(f.l.items.every(q=>Math.abs(q.d-f.at)>.02)){const o=objs.items.get(f.from),x=facPut(f.l,f.t,f.at);if(o)facHop(x,f.l,_fo.set(f.e[0]+f.d[0]*f.v*f.T,f.e[1]-3.5*f.T*f.T,f.e[2]+f.d[1]*f.v*f.T).applyMatrix4(o.matrixWorld),.22,.05);}else facBack(f.t,1);facThunk(f);}else facBack(f.t,1);}}
+var FTH=0;function facThunk(f){const o=objs.items.get(f.N?f.N.k:f.l.N.k);if(!o||FAC.clock-FTH<.09)return;const k=hearK(o.getWorldPosition(new V3()),9);if(k>.03){FTH=FAC.clock;try{sample('impact-light-soft',{g:.30*k,rate:.9+.4*Math.random()});}catch(e){}}}
+FAC.clock=0;
+function facTick(dt){if(!state||!profile)return;FAC.clock+=dt;FAC.idx-=dt;if(FAC.dirty||FAC.idx<=0||FAC.st!==state||FAC.world!==here()){FAC.dirty=false;FAC.idx=2;FAC.st=state;try{facIndex();}catch(e){console.warn('facIndex',e);}}
+  if(!FAC.nodes.size)return facDraw(0);/* small steps, so fast belts never jump over each other */for(let t=dt;t>1e-5;t-=.05)facStep(Math.min(t,.05));
+  FAC.saveT-=dt;if(FAC.saveT<=0){FAC.saveT=2;for(const[k,v]of FAC.gain){const o=objs.items.get(k);if(o&&v)moneyPop(o,v);}if(FAC.gain.size){FAC.gain.clear();try{sfx('pick');}catch(e){}}
+    if(FAC.dirtySave){FAC.dirtySave=0;try{commit();}catch(e){}}if(FAC.dirtyProf){FAC.dirtyProf=0;facKeep();saveProfile();try{renderInv();}catch(e){}}}
+  facDraw(dt);beltRide(dt);beltHum(dt);}
+{const t0=facTick;facTick=function(dt){t0(dt);beltArrows(FAC.clock);};}
+/* the save's copy of what's on the belts, without touching what's falling */
+function facKeep(){if(FAC.world==null)return;const A=profile.facCargo||(profile.facCargo={}),D={};for(const N of FAC.nodes.values()){const c=facCargoOut(N);if(c)D[N.k]=c;}for(const f of FAC.fall)if(f.N){const c=D[f.N.k]||(D[f.N.k]={});if(facMakes(f.N.kind))c.v={...(c.v||{}),[f.t]:((c.v||{})[f.t]||0)+1};else c.q=[...(c.q||[]),f.t];}if(Object.keys(D).length)A[FAC.world]=D;else delete A[FAC.world];}
+{const a0=addObj,r0=removeObj;addObj=function(kind,...a){if(kind==='items'||kind==='walls')FAC.dirty=true;return a0(kind,...a);};removeObj=function(kind,...a){if(kind==='items'||kind==='walls')FAC.dirty=true;return r0(kind,...a);};const b0=rebuild;rebuild=function(...a){FAC.dirty=true;return b0(...a);};}
+
+/* ================= drawing the cargo: one instanced mesh per kind of thing ================= */
+const FAC_MAXI=900,_fz=new V3(),_fxx=new V3(),_fyy=new V3(),_fw=new V3();
+function facInst(t){let M=FAC.inst[t];if(!M){const G=FAC_GOODS[t]||FAC_GOODS.stone,g=facGoodGeo(G.sh);g.computeBoundingBox();M=FAC.inst[t]=new THREE.InstancedMesh(g,new THREE.MeshToonMaterial({color:G.c}),FAC_MAXI);M.userData.lift=-g.boundingBox.min.y;M.frustumCulled=false;M.castShadow=true;M.count=0;const k=new THREE.InstancedMesh(facInkGeo(g),facInkMat(),FAC_MAXI);k.instanceMatrix=M.instanceMatrix;k.frustumCulled=false;k.count=0;k.userData.ink=1;k.raycast=()=>{};M.raycast=()=>{};M.userData.k=k;scene.add(M,k);}return M;}
+/* an ink line round the things too */
+function facInkGeo(g){const q=g.clone();for(const n in q.attributes)if(n!=='position'&&n!=='normal')q.deleteAttribute(n);smoothSeamNormals(q);return q;}
+var FINK=null;function facInkMat(){return FINK||(FINK=new THREE.ShaderMaterial({side:THREE.BackSide,vertexShader:'void main(){vec4 p=instanceMatrix*vec4(position,1.);vec3 n=normalize(mat3(instanceMatrix)*normal);p.xyz+=n*.0065;gl_Position=projectionMatrix*modelViewMatrix*p;}',fragmentShader:'void main(){gl_FragColor=vec4(.012,.010,.016,1.);}'}));}
+function facTrayMesh(){if(FAC.tray)return FAC.tray;const G=new BeltGeo(),F=BW0;G.box(F,.44,.022,.34,BC.l,0,-.012,0);G.box(F,.40,.008,.30,BC.d,0,.002,0,0);for(const s of[-1,1])G.box(F,.030,.060,.12,BC.h,s*.232,-.010,0);const m=FAC.tray=new THREE.InstancedMesh(G.geo(),machMetal(),400);m.frustumCulled=false;m.count=0;m.raycast=()=>{};scene.add(m);return m;}
+function facDraw(dt){for(const k in BELT_M)BELT_M[k].map.offset.y=(BELT_M[k].map.offset.y-BELT_T[k].v*dt/BELT_REP)%1;
+  const cnt={};let nt=0;const put=(t,p,z,y,lift)=>{const M=facInst(t),n=cnt[t]||0;if(n>=FAC_MAXI)return;cnt[t]=n+1;_fxx.crossVectors(y,z).normalize();_fyy.crossVectors(z,_fxx);_fm.makeBasis(_fxx,_fyy,z);_fp.copy(p).addScaledVector(_fyy,M.userData.lift+.004+(lift||0));_fm.setPosition(_fp);M.setMatrixAt(n,_fm);};
+  const cp=camera.getWorldPosition(_fs.set(0,0,0));
+  for(const N of FAC.nodes.values()){if(!N.lanes.length)continue;const o=objs.items.get(N.k);if(!o||!o.visible)continue;let any=false;for(const l of N.lanes)if(l.items.length){any=true;break;}if(!any)continue;const e=o.matrixWorld.elements,W=(x,y,z,v)=>v.set(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]),up=new V3(e[4],e[5],e[6]).normalize();if(o.matrixWorld.getMaxScaleOnAxis()>0&&new V3(e[12],e[13],e[14]).distanceTo(cp)>90)continue;
+    for(const l of N.lanes)for(const x of l.items){const a=laneAt(l,Math.min(l.L,x.d));W(a.x,a.y,a.z,_fw);if(x.o){const q=x.o,k=Math.min(1,q.t/q.T),r=1-k*k*(3-2*k),j=q.h*Math.sin(Math.PI*k);_fw.x+=q.x*r+up.x*j;_fw.y+=q.y*r+up.y*j;_fw.z+=q.z*r+up.z*j;}if(l.up){/* upright on a tray */const d=N.rec.td||0,q=FTD[d%4],k=Math.min(1,Math.max(0,(a.y-FAC_Y-beltBase(N.rec))/liftH(N.rec)));let hx=q[0]*k*k,hz=(1-k)*(1-k)+q[1]*k*k;if(Math.hypot(hx,hz)<.2){hx=.7;hz=.7;}_fz.set(e[0]*hx+e[8]*hz,e[1]*hx+e[9]*hz,e[2]*hx+e[10]*hz).normalize();const in_=Math.hypot(a.x,a.z)<.16;if(in_){const M=facTrayMesh();if(nt<400){_fxx.crossVectors(up,_fz).normalize();_fm.makeBasis(_fxx,up,_fz);_fm.setPosition(_fw);M.setMatrixAt(nt++,_fm);}}put(x.t,_fw,_fz,up,in_?.006:0);}
+        else{_fz.set(e[0]*a.tx+e[4]*a.ty+e[8]*a.tz,e[1]*a.tx+e[5]*a.ty+e[9]*a.tz,e[2]*a.tx+e[6]*a.ty+e[10]*a.tz).normalize();put(x.t,_fw,_fz,up,0);}}}
+  for(const f of FAC.eat){const o=objs.items.get(f.k);if(!o||!o.visible)continue;const e=o.matrixWorld.elements,s=f.v*f.a,D=f.d;_fw.set(f.e[0]+D[0]*s,f.e[1]+D[1]*s,f.e[2]+D[2]*s).applyMatrix4(o.matrixWorld);_fz.set(e[0]*D[0]+e[4]*D[1]+e[8]*D[2],e[1]*D[0]+e[5]*D[1]+e[9]*D[2],e[2]*D[0]+e[6]*D[1]+e[10]*D[2]).normalize();put(f.t,_fw,_fz,new V3(e[4],e[5],e[6]).normalize(),0);}
+  for(const f of FAC.fall){const o=objs.items.get(f.from);if(!o||!o.visible)continue;const k=f.a,e=o.matrixWorld.elements;_fw.set(f.e[0]+f.d[0]*f.v*k,f.e[1]-3.5*k*k,f.e[2]+f.d[1]*f.v*k).applyMatrix4(o.matrixWorld);const an=k*6;const up=new V3(e[4],e[5],e[6]),z=new V3(e[0]*f.d[0]+e[8]*f.d[1],e[1]*f.d[0]+e[9]*f.d[1],e[2]*f.d[0]+e[10]*f.d[1]).normalize();const z2=z.clone().multiplyScalar(Math.cos(an)).addScaledVector(up,-Math.sin(an)),u2=up.clone().multiplyScalar(Math.cos(an)).addScaledVector(z,Math.sin(an));put(f.t,_fw,z2,u2,0);}
+  for(const[t,M]of Object.entries(FAC.inst)){M.count=M.userData.k.count=cnt[t]||0;if(M.count||M.userData.was)M.instanceMatrix.needsUpdate=true;M.userData.was=M.count;M.visible=M.userData.k.visible=M.count>0;}if(FAC.tray){FAC.tray.count=nt;FAC.tray.visible=nt>0;if(nt)FAC.tray.instanceMatrix.needsUpdate=true;}}
+
+/* ================= you and the belts: stand on them and they carry you ================= */
+function beltAt(F,id,d,y0,y1){/* the belts over this spot of a lot: f(node, metres along, height, sideways) */const out=[];for(const N of FAC.nodes.values()){if(!N.belt||N.lot!==id)continue;const l=N.lanes[0];if(!l)continue;if(!N.box){let a=1e9,b=-1e9,c=1e9,e=-1e9;N.Q=l.p.map(p=>{const q=facLot(N.rec,p[0],p[1],p[2],N.c,N.b);a=Math.min(a,q[0]);b=Math.max(b,q[0]);c=Math.min(c,q[1]);e=Math.max(e,q[1]);return q;});N.box=[a-.6,b+.6,c-.6,e+.6];}
+    const g=lotPlaneAt(F,d,N.b+FAC_Y);if(!g)continue;const x=g.gi*T,y=g.gj*T;if(x<N.box[0]||x>N.box[1]||y<N.box[2]||y>N.box[3])continue;let bi=-1,bd=.55;for(let i=0;i<N.Q.length;i++){const q=N.Q[i],k=Math.hypot(q[0]-x,q[1]-y);if(k<bd){bd=k;bi=i;}}if(bi>=0)out.push({N,l,s:l.c[bi],h:N.Q[bi][2],w:bd});}return out;}
+function beltTops(F,id,d,out){for(const b of beltAt(F,id,d))if(b.w<.34){const g=lotPlaneAt(F,d,b.h);if(g)out.push({h:g.h,stair:false});}}
+{const s0=lotSurfaces;lotSurfaces=function(d){const out=s0(d);if(FAC.nodes.size)for(const[id,F]of LF)if(insideLot(F,d,.3))beltTops(F,id,d,out);return out;};
+ /* one up high at the height of your body is in your way; lower ones you step onto, higher ones you walk under */
+ const b0=fpBlocked;fpBlocked=function(d,y=-1e9){const p=b0(d,y);if(p>0||y<-1e8||!FAC.nodes.size)return p;for(const[id,F]of LF){if(!insideLot(F,d,.5))continue;const A=lotAt(F,d,y);for(const b of beltAt(F,id,d))if(b.h-.09<A.H+1.62&&b.h>A.H+.44&&b.w<.5)return .505-b.w;}return p;};}
+function beltRide(dt){if(!fp||!FAC.nodes.size||fp.inRocket||fp.sit||fp.swim||fp.fly||flight||fp.hs)return;const gh=fpGround(fp.p,fp.y,.2);if(fp.y>gh+.12)return;for(const[id,F]of LF){if(!insideLot(F,fp.p,.2))continue;const A=lotAt(F,fp.p,fp.y);for(const b of beltAt(F,id,fp.p))if(b.w<.34&&Math.abs(b.h-A.H)<.14){const a=laneAt(b.l,b.s,{}),h=Math.hypot(a.tx,a.tz)||1,q=facDir(b.N.rec,a.tx/h,a.tz/h),v=F.ex.clone().multiplyScalar(q[0]).addScaledVector(F.ez,q[1]);v.addScaledVector(fp.p,-v.dot(fp.p)).normalize().multiplyScalar(b.l.v*dt);const f=fp.f.clone();fpNudge(v);return;}}}
+/* a soft rattle when you stand by a running belt */
+var BHUM=0;function beltHum(dt){BHUM-=dt;if(BHUM>0||!fp||!FAC.nodes.size)return;BHUM=.42+Math.random()*.25;let best=0;for(const N of FAC.nodes.values()){if(!N.belt||!N.lanes[0]?.items.length)continue;const o=objs.items.get(N.k);if(!o)continue;const a=laneAt(N.lanes[0],Math.random()*N.lanes[0].L,{}),k=hearK(o.localToWorld(new V3(a.x,a.y,a.z)),5);if(k>best)best=k;}if(best>.05)try{sample('mechanical-latch-light',{g:.045*best,rate:.55+Math.random()*.3});}catch(e){}}
+/* called every frame by 13-loop */let facErr=0;function facFrame(dt){try{facTick(dt);}catch(e){if(!facErr){facErr=1;console.error(e);}}}
+/* ---------- laying belts (the user's rules): click: a square goes down · click on it: it's built · click somewhere else: it grows to there · right click: a step back · Enter builds, Esc puts it away.
+   R (or the panel) picks how it follows the clicks: round corners, straight, curved. Shift + wheel: higher and lower (a slope in between). It can start at a machine or at the end of a belt, and be drawn backwards from where something goes in.
+   BT holds the one being laid: Q its clicked points in the lot's small squares (a square's middle is at .5) with metres up, a / b the way it has to set off / arrive, rev = drawn backwards.
+   beltFits says what's in its way; facSnap puts splitters, lifts and the like onto belts (cutting the belt in two: path.c = the piece of it that's left) or at the end of one, as high as it is. */
+var BT={on:false,m:'r',h:0,Q:[],a:null,b:null,rev:false,rh:1.4,td:0,T:null,key:'',cost:0};
+const BST=[['r','Round corners','<path d="M4 25h9q8 0 8-8V4"/>'],['s','Straight','<path d="M4 25 14 18 25 5"/>'],['c','Curved','<path d="M4 25C17 26 11 5 25 5"/>']],bstIcon=d=>`<svg viewBox="0 0 29 29" fill="none" stroke="#0c0914" stroke-width="9" stroke-linecap="butt">${d}<g stroke="#d98a2e" stroke-width="6.500">${d}</g><g stroke="#2f3138" stroke-width="3.500">${d}</g></svg>`;
+const beltKeep=r=>{const o={};for(const k of['path','bid','eh','el','rh','td','dn','fl','pr'])if(r[k]!=null)o[k]=r[k];return o;};
+/* the piece of a run that's left after something was put into it */
+{const b0=beltShapeOf;beltShapeOf=function(Q,base){const S=b0(Q,base);if(!Q.c||!S.lane)return S;const l=S.lane,[s0,s1]=[Math.max(0,Q.c[0]),Math.min(l.L,Q.c[1])],p=[];const at=s=>{const a=laneAt(l,s,{});return[a.x,a.y,a.z];};p.push(at(s0));for(let i=0;i<l.p.length;i++)if(l.c[i]>s0+.02&&l.c[i]<s1-.02)p.push(l.p[i]);p.push(at(s1));const n=laneOf(p);return{p,L:n.L,lane:n,bad:S.bad};};}
+/* the squares a run covers */
+{const f0=footRect;footRect=function(rec,c,r){const d=ITEM_BY[rec.type];if(!d||d.fac!=='line'||!rec.path)return f0(rec,c,r);c=c||itemC(rec);const S=beltShape(rec),q={rot:r??(rec.rot||0)};let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of S.p){const u=facDir(q,p[0]/BSQ,p[2]/BSQ);x0=Math.min(x0,u[0]);x1=Math.max(x1,u[0]);y0=Math.min(y0,u[1]);y1=Math.max(y1,u[1]);}if(x0>x1)return f0(rec,c,r);
+   const a=Math.floor(x0+.52),b=Math.max(a,Math.floor(x1+.48)),e=Math.floor(y0+.52),g=Math.max(e,Math.floor(y1+.48)),w=b-a+1,h=g-e+1,dx=(a+b)/6,dy=(e+g)/6;return{x0:c[0]+dx-w/6,x1:c[0]+dx+w/6,y0:c[1]+dy-h/6,y1:c[1]+dy+h/6,w,h,dx,dy};};
+ const k0=itemKeyFor;itemKeyFor=function(rec){const k=k0(rec);return rec.bid?k+'|b'+rec.bid:rec.eh?k+'|e'+Math.round(rec.eh*100):k;};
+ const l0=lotFits;lotFits=function(F,rec,self,o={}){const d=ITEM_BY[rec.type];if(d&&facBeltish(d.fac)&&(d.fac==='line'||rec.path))return beltFits(F,rec,self);const r=l0(F,rec,self,o);if(!r.ok||!d||d.pipe||d.wall||rec.y||d.over&&!d.fac)return r;
+   /* belts in its way: not under it, not through it; one that ends at its side is fine */const f=r.f,y0=lotY(rec),y1=y0+facTall(rec),X0=f.x0*T,X1=f.x1*T,Y0=f.y0*T,Y1=f.y1*T;
+   for(const[k,b]of Object.entries(state.items)){if(b.lot!==rec.lot||k===self||k===o.cut||b.bp)continue;const bd=ITEM_BY[b.type];if(!bd)continue;if(facBeltish(bd.fac)){const S=beltShape(b);if(!S.lane)continue;const c=itemC(b),bb=lotY(b);if(beltHitsRect(S,S.p.map(p=>facLot(b,p[0],p[1],p[2],c,bb)),X0,X1,Y0,Y1,y0,y1))return{ok:false,why:'a belt',f};}
+     else if((d.fac==='lift'||bd.fac==='lift')&&(b.l||0)!==(rec.l||0)&&!b.y&&!bd.wall&&!bd.over){/* a lift stands on every storey it goes through */const g=footRect(b),q0=lotY(b),q1=q0+facTall(b);if(g.x0<f.x1-1e-4&&g.x1>f.x0+1e-4&&g.y0<f.y1-1e-4&&g.y1>f.y0+1e-4&&q0<y1&&q1>y0)return{ok:false,why:'the '+(bd.name||b.type).toLowerCase(),f};}}
+   return r;};
+ facElevFor=()=>0;facApart=()=>false;}
+var facElevFor,facApart;/* (they were the old two levels) */
+function beltHitsRect(S,P,X0,X1,Y0,Y1,y0,y1){const L=S.lane.L;for(let i=0;i<P.length;i++){const p=P[i];if(p[2]-.12>=y1-.02||p[2]+.40<=y0)continue;const dx=Math.max(X0-p[0],p[0]-X1),dy=Math.max(Y0-p[1],p[1]-Y1),d=dx>0&&dy>0?Math.hypot(dx,dy):Math.max(dx,dy);if(d>=.26)continue;const e=Math.min(S.lane.c[i],L-S.lane.c[i]);if(d>-.03&&e<.55&&(()=>{/* the end that touches it */const q=S.lane.c[i]<L/2?P[0]:P[P.length-1],ax=Math.max(X0-q[0],q[0]-X1),ay=Math.max(Y0-q[1],q[1]-Y1);return Math.max(ax,ay)<.06;})())continue;return true;}return false;}
+/* what's in a run's way: {ok, why} (say: the whole sentence) */
+function beltFits(F,rec,self){const S=beltShape(rec),f=footRect(rec);if(S.bad||!S.lane)return{ok:false,why:'belt',say:BELT_WHY[S.bad]||'It doesn\'t fit there',f};
+  const c=itemC(rec),b=lotY(rec),P=S.p.map(p=>facLot(rec,p[0],p[1],p[2],c,b)),W=F.w*T,H=F.h*T,no=(why,say)=>({ok:false,why,say:say||`No room there · ${why} is in the way`,f}),l0=rec.l||0;
+  for(const p of P)if(p[0]<.28||p[1]<.28||p[0]>W-.28||p[1]>H-.28){const e=.02;if(p[0]<-e||p[1]<-e||p[0]>W+e||p[1]>H+e||!(p===P[0]||p===P[P.length-1]||Math.hypot(p[0]-P[0][0],p[1]-P[0][1])<.36||Math.hypot(p[0]-P[P.length-1][0],p[1]-P[P.length-1][1])<.36))return no('edge','It has to fit on the lot');}
+  let ti=-1,tj=-1,fl=0,up=[];for(const p of P){const i=cl(Math.floor(p[0]/T),0,F.w-1),j=cl(Math.floor(p[1]/T),0,F.h-1);if(i!==ti||j!==tj){ti=i;tj=j;fl=lotY({lot:rec.lot,l:l0,i,j,type:rec.type});up=[];for(let k=l0+1;k<=l0+6;k++)if(state.floors[fk(rec.lot,i,j,k)])up.push(k*WALL_H);}if(p[2]-FAC_Y<fl-.07)return no('the ground','The ground is higher there · raise the belt');for(const y of up)if(p[2]-.12<y+.06&&p[2]+.42>y-.10)return no('the floor above','The floor above is in the way · use a lift');}
+  for(const[k,w]of Object.entries(state.walls)){if(w.lot!==rec.lot||w.bp)continue;const D=WALL_DIR[w.d],n=wallLen(w),y0=(w.l||0)*WALL_H,y1=wallTop(w);let ps=null;for(let i=0;i<P.length;i++){const p=P[i];if(p[2]+.4<y0||p[2]-.1>y1){ps=null;continue;}const[u,s]=wallLocal(w,p[0]/T,p[1]/T),q=P[Math.min(P.length-1,i+1)],o=P[Math.max(0,i-1)],h=Math.hypot(q[0]-o[0],q[1]-o[1])||1,al=Math.abs(((q[0]-o[0])*D[0]+(q[1]-o[1])*D[1])/h/n);
+      if(u>-.03&&u<1.03&&Math.abs(s)*T<.27&&al>.74)return no('a wall','It runs along a wall there');if(ps!=null&&ps*s<0&&u>0&&u<1&&state.windows?.[k]&&p[2]-y0>.35)return no('a window');ps=s;}}
+  const ends=[P[0],P[P.length-1]],near=(p,q,r,h=.2)=>Math.abs(p[2]-q[2])<h&&Math.hypot(p[0]-q[0],p[1]-q[1])<r;
+  for(const[k,r]of Object.entries(state.items)){if(r===rec||k===self||r.lot!==rec.lot||r.y||r.bp&&0)continue;const d=ITEM_BY[r.type];if(!d||d.pipe||d.wall||(d.over&&!d.fac)||d.sbelt)continue;
+    if(facBeltish(d.fac)){const O=beltShape(r);if(!O.lane)continue;const cc=itemC(r),bb=lotY(r),Q=O.p.map(p=>facLot(r,p[0],p[1],p[2],cc,bb)),qe=[Q[0],Q[Q.length-1]],X=[];for(const a of ends)for(const z of qe)if(near(a,z,.26))X.push(a);if(Q.some(q=>near(ends[1],q,.40)))X.push(ends[1]);if(P.some(q=>near(qe[1],q,.40)))X.push(qe[1]);
+      for(let i=0;i<P.length;i+=2)for(let j=0;j<Q.length;j+=2)if(Math.abs(P[i][0]-Q[j][0])<.56&&Math.abs(P[i][1]-Q[j][1])<.56&&Math.abs(P[i][2]-Q[j][2])<.42&&Math.hypot(P[i][0]-Q[j][0],P[i][1]-Q[j][1])<.56&&!X.some(x=>Math.hypot(x[0]-P[i][0],x[1]-P[i][1])<1))return no('another belt');continue;}
+    const g=footRect(r),y0=lotY(r);if(beltHitsRect(S,P,g.x0*T,g.x1*T,g.y0*T,g.y1*T,y0,y0+facTall(r)))return no('the '+(d.name||r.type).toLowerCase());}
+  return{ok:true,why:'',f};}
+
+/* a lot can't be made smaller under a belt */
+{const s0=stripEmpty;stripEmpty=function(id,side,k){if(!s0(id,side,k))return false;if(k>=0)return true;const L=state.lots[id],n=-k;for(const r of Object.values(state.items)){if(r.lot!==id||ITEM_BY[r.type]?.fac!=='line'||!r.path)continue;const c=itemC(r);for(const p of beltShape(r).p){const q=facLot(r,p[0],p[1],p[2],c,0),x=q[0]/T,y=q[1]/T;if(side==='px'?x>L.w-n+.01:side==='nx'?x<n-.01:side==='pz'?y>L.h-n+.01:y<n-.01)return false;}}return true;};}
+/* ================= where the mouse is ================= */
+function rayLot(F,Y){const n=F.c,d=R-(F.s||0)+Y,o=ray.ray.origin,v=ray.ray.direction,k=v.dot(n);if(Math.abs(k)<1e-5)return null;const t=(d-o.dot(n))/k;if(t<0)return null;const p=o.clone().addScaledVector(v,t);return[p.dot(F.ex)/BSQ+F.w*1.5,p.dot(F.ez)/BSQ+F.h*1.5];}
+const btBase=(F,lot,x,y)=>lotY({lot,l:lvl,i:cl(Math.floor(x/3),0,F.w-1),j:cl(Math.floor(y/3),0,F.h-1),type:'fbelt'});
+const sinks=k=>facMakes(k)||k==='sell'||k==='store'||k==='buf'||k==='loader',sources=k=>facMakes(k)||k==='loader'||k==='buf'||k==='drill';
+/* where the run would start or end with the mouse here. want: 'start' | 'in' (something it can run into) | 'out' (drawn backwards) */
+function btAim(lot,F,want){const base=BT.on?BT.base:null,q0=rayLot(F,(BT.on?BT.base:lvl*WALL_H+(LF.get(lot)?lvAt0(lot,F):0))+BT.h+FAC_Y);if(!q0)return null;let best=null,bs=.8;const last=BT.on?BT.Q[BT.Q.length-1]:null,add=(s,o)=>{if(s<bs){bs=s;best=o;}},bh=h=>Math.round((h-FAC_Y-(base??0))*1e4)/1e4,D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  for(const p of FAC.ports){if(p.lot!==lot||p.on||p.N.l>lvl)continue;const ins=!p.end;if(want==='in'&&!ins||want==='out'&&ins)continue;const s=ins?-.5:.5,x=p.x/BSQ+p.dx*s,y=p.y/BSQ+p.dy*s,q=rayLot(F,p.h);if(!q)continue;const d=Math.min(D(q,[x,y]),D(q,[p.x/BSQ,p.y/BSQ])+.1);add(d*.8,{x,y,H:p.h,dir:[p.dx,p.dy],ins,port:p});}
+  const near=[];for(const N of FAC.nodes.values()){if(N.lot!==lot||N.l>lvl)continue;
+    if(N.mach){const can=want==='in'?sinks(N.kind):want==='out'?sources(N.kind):sinks(N.kind)||sources(N.kind);if(!can)continue;const r=N.rect.map(v=>v/BSQ),q=rayLot(F,N.b+FAC_Y),qt=rayLot(F,N.b+N.top);if(!q)continue;const over=[q,qt].some(z=>z&&z[0]>r[0]-.02&&z[0]<r[2]+.02&&z[1]>r[1]-.02&&z[1]<r[3]+.02);
+      /* over it and up high: it ends right above, and drops in */if(want==='in'&&BT.on&&BT.h+BT.base>N.b+N.top-.5&&sinks(N.kind)&&N.kind!=='comb'){const z=q0;if(z[0]>r[0]-.3&&z[0]<r[2]+.3&&z[1]>r[1]-.3&&z[1]<r[3]+.3){const x=cl(Math.floor(z[0])+.5,r[0]+.5,r[2]-.5),y=cl(Math.floor(z[1])+.5,r[1]+.5,r[3]-.5);add(-1,{x,y,h:BT.h,dir:null,ins:true,drop:N});}continue;}
+      if(BT.on&&Math.abs(BT.h+BT.base-N.b)>.3&&!over)continue;const W=Math.round(r[2]-r[0]),H=Math.round(r[3]-r[1]),spots=[];if(N.kind==='comb'&&want!=='out'&&want!=='start')for(const m of N.mouth){const cx=(r[0]+r[2])/2,cy=(r[1]+r[3])/2,n=beltNrm(m[0]/BSQ-cx,m[1]/BSQ-cy);spots.push([m[0]/BSQ,m[1]/BSQ,n]);}else{for(let i=0;i<W;i++){spots.push([r[0]+i+.5,r[1],[0,-1]],[r[0]+i+.5,r[3],[0,1]]);}for(let j=0;j<H;j++){spots.push([r[0],r[1]+j+.5,[-1,0]],[r[2],r[1]+j+.5,[1,0]]);}}
+      for(const[x,y,n]of spots){const c=[x+n[0]*.5,y+n[1]*.5];let d=D(q,c);if(over)d=(want==='start'?.5:.3)+D(q,c)*.02+(last?D(last,c)*.01:0);else if(d>.72)continue;const inn=want==='in'||want==='start'&&!sources(N.kind);add(d+.12,{x:c[0],y:c[1],H:N.b+FAC_Y,dir:inn?[-n[0],-n[1]]:[n[0],n[1]],ins:inn,mach:N});}}
+    else if(N.belt&&want==='in'&&N.lanes[0]){const l=N.lanes[0];if(!N.Q)N.Q=l.p.map(p=>facLot(N.rec,p[0],p[1],p[2],N.c,N.b));/* into its side, or down onto it */for(let i=2;i<N.Q.length-2;i+=1){const p=N.Q[i];if(l.c[i]<.3||l.c[i]>l.L-.05)continue;const q=rayLot(F,p[2]);if(!q)continue;const d=D(q,[p[0]/BSQ,p[1]/BSQ]);if(d<.5)near.push([d,N,i]);}}}
+  if(near.length&&last){near.sort((a,b)=>a[0]-b[0]);const[d,N,i]=near[0];const p=N.Q[i],a=N.Q[i-2],b=N.Q[i+2],t=beltNrm(b[0]-a[0],b[1]-a[1]);let px=p[0]/BSQ,py=p[1]/BSQ;/* on the grid where the belt is on it */if(Math.abs(t[0])<.02&&Math.abs(px%1-.5)<.02)py=Math.floor(py)+.5;else if(Math.abs(t[1])<.02&&Math.abs(py%1-.5)<.02)px=Math.floor(px)+.5;
+    let n=[-t[1],t[0]];if((last[0]-px)*n[0]+(last[1]-py)*n[1]<0)n=[-n[0],-n[1]];const up=BT.base+BT.h+FAC_Y-p[2]>.3;add(d*.6+.05,up?{x:px+n[0]*.5,y:py+n[1]*.5,h:BT.h,dir:[-n[0],-n[1]],ins:true,onto:N}:{x:px+n[0],y:py+n[1],H:p[2],dir:[-n[0],-n[1]],ins:true,side:N});}
+  if(best){if(best.H!=null)best.h=base==null?null:bh(best.H);return best;}
+  const x=cl(Math.floor(q0[0]),0,F.w*3-1)+.5,y=cl(Math.floor(q0[1]),0,F.h*3-1)+.5;return{x,y,h:BT.on?Math.round((BT.h+btBase(F,lot,x,y)-BT.base)*100)/100:BT.h};}
+const lvAt0=(lot,F)=>{const q=rayLot(F,lvl*WALL_H);return q&&!lvl?lvAt(lot,cl(Math.floor(q[0]/3),0,F.w-1),cl(Math.floor(q[1]/3),0,F.h-1)):0;};
+/* the run made of the points so far (and t, where the mouse is) */
+function btPath(t){const Q=BT.Q.map(p=>p.slice());let b=BT.b;if(t){const e=Q[Q.length-1];if(Math.hypot(e[0]-t.x,e[1]-t.y)<.02&&Math.abs(e[2]-t.h)<.02);else if(Math.hypot(e[0]-t.x,e[1]-t.y)<.3)Q[Q.length-1]=[t.x,t.y,t.h];else Q.push([t.x,t.y,t.h]);b=t.dir||null;}
+  let a=BT.a,P=Q;if(BT.rev){P=Q.slice().reverse();[a,b]=[b,a];}if(P.length===1&&!a&&!b)a=BT.d||[0,1];return{m:BT.m,P,a,b};}
+function btRec(D){const F=LF.get(BT.lot),p=D.P[0],sx=cl(Math.floor(p[0]+1e-6),0,F.w*3-1),sy=cl(Math.floor(p[1]+1e-6),0,F.h*3-1),q=v=>Math.round(v*1e4)/1e4,g=v=>Math.round(v*1e6)/1e6,gx=g((sx+.5)/3),gy=g((sy+.5)/3),i=Math.floor(sx/3),j=Math.floor(sy/3),rec={type:BT.type,lot:BT.lot,l:BT.l,i,j,gx,gy,rot:0};
+  const dh=BT.base-lotY(rec);rec.path={m:D.m,P:D.P.map(([x,y,h])=>[q(x-sx-.5),q(y-sy-.5),q(h+dh)])};if(D.a)rec.path.a=D.a.map(q);if(D.b)rec.path.b=D.b.map(q);rec.bid=BT.bid;return rec;}
+const btNew=()=>Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,5);
+function btReset(){Object.assign(BT,{on:false,Q:[],a:null,b:null,rev:false,T:null,key:'',bid:btNew()});}
+/* is the mouse on the run that's lying there? */
+function btOver(){const F=LF.get(BT.lot);if(!F)return false;const rec=btRec(btPath()),S=beltShape(rec);if(!S.lane)return false;const c=itemC(rec),b=lotY(rec);for(let i=0;i<S.p.length;i++){const p=facLot(rec,...S.p[i],c,b),q=rayLot(F,p[2]);if(q&&Math.hypot(q[0]-p[0]/BSQ,q[1]-p[1]/BSQ)<.5)return true;}return false;}
+const btBuy=(type,n)=>{const fs=Math.min(n,stored(type)),c=(n-fs)*(ITEM_BY[type].price||0);return{fs,c};};
+function btHover(P){const def=ITEM_BY[itemType];if(BT.on&&(BT.w!==here()||!LF.get(BT.lot)||BT.l!==lvl))btReset();if(BT.on&&BT.type!==itemType){BT.type=itemType;hoverKey='~';}
+  hl.visible=false;let F,lot;if(BT.on){lot=BT.lot;F=LF.get(lot);}else{if(!P){hideAll();clearGhost();hoverKey='~';hover=null;beltPan();return;}lot=P.lot;F=P.F;}
+  let over=false,t=null;if(BT.on){over=btOver();if(!over){t=btAim(lot,F,BT.rev?'out':'in');if(!t)return;if(BT.rev&&t.dir)t.dir=t.dir;}}
+  else{t=btAim(lot,F,'start');if(!t)return;}
+  const S0=BT.on?null:{...BT};if(!BT.on){const base=t.H!=null?0:btBase(F,lot,t.x,t.y);/* a first look: what one click would put down */Object.assign(BT,{lot,l:lvl,type:itemType,base:t.H!=null?btBase(F,lot,t.x,t.y):base,bid:BT.bid||btNew()});const h=t.H!=null?Math.round((t.H-FAC_Y-BT.base)*1e4)/1e4:BT.h;t.h=h;BT.rev=!!(t.dir&&t.ins);BT.Q=[[t.x,t.y,h]];BT.a=t.dir||null;BT.b=null;BT.d=FAC_D[Math.floor(rot/2)%4];}
+  const D=btPath(BT.on&&!over?t:null),rec=btRec(D),nb=storeBlocks(lot),k=JSON.stringify(rec.path)+rec.gx+','+rec.gy+itemType+nb+over+BT.on+lot;
+  if(k!==hoverKey){hoverKey=k;const fit=beltFits(F,rec,null),n=beltUnits(rec),buy=btBuy(itemType,n),poor=buy.c>state.credits;BT.n=n;BT.buy=buy;BT.fit=nb?{ok:false,say:storeMine()?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and right click'}:!fit.ok?fit:poor?{ok:false,poor:1,say:`Not enough credits · ${n} squares cost ₵${fmt(buy.c)}`}:fit;BT.T=t;BT.over=over;
+    clearGhost();const o=ghostReal(def.make(rec),!BT.fit.ok);const c=itemC(rec);frameOnLot(o,F,c[0],c[1],lotY(rec)+.01,0);ghost.add(o);hover={rec,bad:!BT.fit.ok,why:'belt'};
+    setHint(!BT.fit.ok?BT.fit.say:over?`Click to build it · ${n} square${n===1?'':'s'} · ₵${fmt(buy.c)}`:BT.on?(t.dir||t.drop?'Click to join it up':'Click to make it reach here')+` · ${n} squares · ₵${fmt(buy.c)}`:t.dir?(t.ins?'Click to lead a belt here, back from where things go in':'Click to lead a belt away from here'):'Click to put it down · then click where it should go, or on it to build it');beltPan();}
+  if(!BT.on){const keep={lot:BT.lot,l:BT.l,base:BT.base,Q:BT.Q,a:BT.a,rev:BT.rev};BT.first=keep;BT.Q=[];BT.a=null;BT.rev=false;}}
+/* a click with a belt in hand: true if that was it */
+function btDown(P){const def=ITEM_BY[itemType];if(!def?.line||moving)return false;hoverKey='~';btHover(P);if(!P&&!BT.on){toast('Belts go on a lot');return true;}if(!BT.fit||!hover)return true;
+  if(BT.on&&BT.over){btBuild();return true;}
+  if(!BT.fit.ok){toast(BT.fit.say);return true;}
+  try{sample('mechanical-latch-light',{g:.4,rate:1.1});}catch(e){}
+  if(!BT.on){Object.assign(BT,BT.first,{on:true,w:here(),b:null});if(BT.Q[0][2])BT.h=BT.Q[0][2];}
+  else{const t=BT.T,e=BT.Q[BT.Q.length-1],d=Math.hypot(e[0]-t.x,e[1]-t.y);BT.U=(BT.U||[]).slice(-40);if(d<.3)BT.Q[BT.Q.length-1]=[t.x,t.y,t.h];else BT.Q.push([t.x,t.y,t.h]);BT.b=t.dir||null;if(!t.drop&&!t.onto&&t.H==null&&BT.base===btBase(LF.get(BT.lot),BT.lot,t.x,t.y))BT.h=t.h;}
+  hoverKey='~';btHover(P);return true;}
+function btBack(){if(!BT.on)return false;if(BT.Q.length>1){BT.Q.pop();BT.b=null;}else btReset();hoverKey='~';updateHover();beltPan();return true;}
+function btBuild(){if(!BT.on)return;const F=LF.get(BT.lot),D=btPath(),rec=btRec(D),fit=beltFits(F,rec,null);if(!fit.ok){toast(fit.say);return;}const n=beltUnits(rec),buy=btBuy(BT.type,n);if(buy.c>state.credits){toast(`Not enough credits · ${n} squares cost ₵${fmt(buy.c)}`);return;}
+  begin();changed();if(buy.fs)state.storage[BT.type]-=buy.fs;state.credits-=buy.c;const key=itemKeyFor(rec);btReset();clearGhost();state.items[key]=rec;addObj('items',key,rec);commit();toast(`${ITEM_BY[rec.type].name} · ${n} square${n===1?'':'s'}${buy.c?' · ₵'+fmt(buy.c):''}`,true);try{sfx('built');}catch(e){}if(buy.fs)renderTray();FAC.dirty=true;try{facIndex();}catch(e){}keepPlacing();beltPan();}
+function btKey(k,e){if(tool!=='item'||fp||moving)return false;const d=ITEM_BY[itemType];if(!d||!d.fac)return false;if(BT.on&&d.line){if(k==='Escape'){btReset();hoverKey='~';updateHover();beltPan();return true;}if(k==='Enter'||k==='NumpadEnter'){btBuild();return true;}if(k==='Backspace'){btBack();return true;}if(k==='KeyR'){btStyle();return true;}}
+  if((d.line||d.fac==='lift')&&(k==='PageUp'||k==='PageDown')){btHigher(k==='PageUp'?1:-1);return true;}return false;}
+function btStyle(m){BT.m=m||{r:'s',s:'c',c:'r'}[BT.m];hoverKey='~';updateHover();beltPan();}
+function btHigher(s){const d=ITEM_BY[itemType];if(d?.fac==='lift')BT.rh=Math.round(cl(BT.rh+s*BELT_UP,LIFT_MIN,LIFT_MAX)*100)/100;else BT.h=Math.round(cl(BT.h+s*BELT_UP,0,12)*100)/100;hoverKey='~';updateHover();beltPan();}
+/* Shift + wheel */
+function btWheel(e){if(tool!=='item'||fp||!e.shiftKey)return false;const d=ITEM_BY[itemType];if(!d||!(d.line||d.fac==='lift'))return false;const v=e.deltaY||e.deltaX;BT.wh=(BT.wh||0)+v;if(Math.abs(BT.wh)>=40){btHigher(BT.wh>0?-1:1);BT.wh=0;}return true;}
+/* ---- its panel ---- */
+function beltPan(){let el=$('beltPan');const d=tool==='item'&&!fp&&!moving?ITEM_BY[itemType]:null,on=!!(d&&(d.line||d.fac==='lift'));if(!on){if(el)el.classList.remove('on');return;}
+  if(!el){el=document.createElement('section');el.id='beltPan';el.setAttribute('aria-label','Belts');$('dock').parentNode.appendChild(el);el.addEventListener('pointerdown',e=>e.stopPropagation());
+    el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const q=b.dataset;if(q.m)btStyle(q.m);else if(q.h)btHigher(+q.h);else if(q.td){BT.td=+q.td;hoverKey='~';updateHover();beltPan();}else if(q.x==='build')btBuild();else if(q.x==='back')btBack();canvas.focus();});}
+  const lift=d.fac==='lift',H=lift?BT.rh:BT.h,h=`<header><b>${esc(d.name)}</b></header>${lift?'':`<div class="bpm">${BST.map(([m,n,s])=>`<button data-m="${m}" class="${BT.m===m?'on':''}" aria-pressed="${BT.m===m}">${bstIcon(s)}<span>${n}</span></button>`).join('')}</div>`}<div class="bph"><span>${lift?'Lifts':'Height'}</span><button data-h="-1" aria-label="Lower">−</button><b>${H.toFixed(2).replace(/0$/,'')} m</b><button data-h="1" aria-label="Higher">+</button></div>${lift?liftSides(BT.td):''}${BT.on&&!lift?`<div class="bpg"><button data-x="back">Step back</button><button data-x="build" class="go">Build · ₵${fmt((BT.over?BT.buy:btBuy(BT.type,beltUnits(btRec(btPath()))))?.c||0)}</button></div>`:''}<small>${lift?'Shift + wheel: how high · right click turns it':BT.on?'R: how it bends · Shift + wheel: height · Enter builds it':'Shift + wheel: height'}</small>`;
+  if(el._h!==h){el._h=h;el.innerHTML=h;}el.classList.add('on');}
+const liftSides=td=>`<div class="bpt"><span>Comes out</span>${[['0','Ahead'],['1','Left'],['3','Right'],['2','Back']].map(([k,n])=>`<button data-td="${k}" class="${+k===td?'on':''}">${n}</button>`).join('')}</div>`;
+
+/* ================= putting hubs, ramps and lifts where belts are ================= */
+/* → {c, r, eh, rh, cut} when there's a belt to go on or to go to; full: what's in hand */
+function facSnap(full,P){const d=ITEM_BY[full.type],k=d.fac,hub=facHubs[k];if(!hub&&k!=='u'&&k!=='lift')return null;const F=P.F,lot=P.lot;let best=null,bs=.95;const D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),g=v=>Math.round(v*1e6)/1e6,qd=(x,y)=>FAC_D.findIndex(q=>Math.abs(q[0]-x)<.04&&Math.abs(q[1]-y)<.04),add=(s,o)=>{if(s<bs){bs=s;best=o;}};
+  for(const N of FAC.nodes.values()){if(N.lot!==lot||N.l>lvl)continue;if(N.belt&&hub&&N.lanes[0]&&N.rec.path&&N.kind==='line'&&N.k!==moving?.key){const l=N.lanes[0];if(!N.Q)N.Q=l.p.map(p=>facLot(N.rec,p[0],p[1],p[2],N.c,N.b));for(let i=1;i<N.Q.length-1;i++){const p=N.Q[i],q=rayLot(F,p[2]);if(!q)continue;const x=p[0]/BSQ,y=p[1]/BSQ,e=D(q,[x,y]);if(e>.62)continue;const a=laneAt(l,l.c[i],{}),v=facDir(N.rec,a.tx,a.tz),r=qd(v[0],v[1]);if(r<0||Math.abs(a.ty)>.03)continue;const cx=Math.floor(x)+.5,cy=Math.floor(y)+.5;if(Math.abs(v[0])>.5?Math.abs(y-cy)>.04||Math.abs(x-cx)>.09:Math.abs(x-cx)>.04||Math.abs(y-cy)>.09)continue;
+        const s=l.c[i]+((cx-x)*v[0]+(cy-y)*v[1])*BSQ;/* it has to run straight right through the square */const A=laneAt(l,s-.33,{}),B=laneAt(l,s+.33,{});if(s<.30||s>l.L-.30||Math.abs(A.tx*a.tx+A.tz*a.tz)<.985||Math.abs(B.tx*a.tx+B.tz*a.tz)<.985||Math.abs(A.y-B.y)>.02)continue;add(e*.6,{c:[g(cx/3),g(cy/3)],r,eh:p[2]-FAC_Y-N.b,cut:{k:N.k,s}});}}}
+  for(const p of FAC.ports){if(p.lot!==lot||p.on||p.N.l>lvl||p.N.k===moving?.key)continue;const r=qd(p.dx,p.dy);if(r<0)continue;const out=p.end,s=out?.5:-.5,x=p.x/BSQ+p.dx*s,y=p.y/BSQ+p.dy*s;if(Math.abs(x%1-.5)>.06||Math.abs(y%1-.5)>.06)continue;const q=rayLot(F,p.h);if(!q)continue;const e=D(q,[x,y])*.8,c=[g((Math.floor(x)+.5)/3),g((Math.floor(y)+.5)/3)],h=p.h-FAC_Y-btBase(F,lot,x,y);
+    if(k==='u'){const eh=h<.05?0:h;if(out){/* up from the floor, or down from up there */if(h>.6)add(e,{c:rampC(c,r,1),r,eh:h-FAC_E,dn:1,flip:1});else add(e,{c:rampC(c,r,1),r,eh});}continue;}
+    if(k==='lift'){if(out)add(e,h>.6?{c,r:(r+2+(full.td||0)*3+0)%4,lo:0,dn:1,rh:h,eh:0,down:r}:{c,r,eh:Math.max(0,h)});else if(h>.6)add(e,{c,r:((r-(full.td||0))%4+4)%4,eh:0,rh:h});else add(e,{c,r:r,eh:0});continue;}
+    if(out||k!=='merge'&&k!=='s2'&&k!=='smart'&&k!=='s3'||k==='merge'||k==='s3'||k==='smart')add(e+(out?0:.05),{c,r,eh:Math.max(0,h)});}
+  if(!best){BT.spot='';BT.lastRot=rot;return null;}const spot=best.c.join()+best.r;/* turned by hand while it was there: that's how it stays */if(BT.spot===spot&&BT.lastRot!==rot)BT.turned=spot;BT.spot=spot;BT.lastRot=rot;if(BT.turned===spot){best.r=(rot/2)%4;delete best.cut;}
+  if(best.flip)best.r=(best.r+2)%4;if(best.down!=null){/* a lift that takes things down: its upper mouth meets the belt */best.r=((best.down+2-(full.td||0))%4+4)%4;}best.eh=best.eh>.04?Math.round(best.eh*1e3)/1e3:0;if(best.rh)best.rh=Math.round(cl(best.rh,LIFT_MIN,LIFT_MAX)*1e3)/1e3;return best;}
+/* a ramp is two squares long: its middle, with its first square at c */
+function rampC(c,r){const d=FAC_D[r];return[Math.round((c[0]+d[0]/6)*1e6)/1e6,Math.round((c[1]+d[1]/6)*1e6)/1e6];}
+/* a hub went into a belt: the belt becomes two */
+function facPlaced(rec,cut){if(!cut)return;const r=state.items[cut.k];if(!r||!r.path)return;const L=beltShape(r).L,c0=(r.path.c||[0,L])[0],s=c0+cut.s,c1=(r.path.c||[0,c0+L])[1];delete state.items[cut.k];removeObj('items',cut.k);for(const c of[[c0,s-BSQ/2],[s+BSQ/2,c1]]){if(c[1]-c[0]<.12)continue;const n={...r,path:{...r.path,c:c.map(v=>Math.round(v*1e4)/1e4),o:r.path.o||r.bid},bid:btNew()};const k=itemKeyFor(n);state.items[k]=n;addObj('items',k,n);}FAC.dirty=true;}
+/* and when it's taken out again, one */
+function facHeal(rec){const c=itemC(rec),cx=c[0]*T,cy=c[1]*T,L=Object.entries(state.items).filter(([,r])=>r.lot===rec.lot&&r.path?.c&&r.path.o);for(const[k,a]of L)for(const[q,b]of L){if(k===q||a.path.o!==b.path.o||a.gx!==b.gx||a.gy!==b.gy||a.type!==b.type||(a.rot||0)!==(b.rot||0)||Math.abs(b.path.c[0]-a.path.c[1]-BSQ)>.02)continue;const S=beltShape(a),e=S.p[S.p.length-1],p=facLot(a,...e);if(Math.hypot(p[0]-cx,p[1]-cy)>.4)continue;const n={...a,path:{...a.path,c:[a.path.c[0],b.path.c[1]]},bid:btNew()};for(const z of[k,q]){delete state.items[z];removeObj('items',z);}const nk=itemKeyFor(n);state.items[nk]=n;addObj('items',nk,n);return;}}
+{const d0=del;del=function(kind,key){const r=kind==='items'&&state.items[key],hub=r&&facHubs[ITEM_BY[r.type]?.fac];d0(kind,key);if(hub&&!state.items[key]){facHeal(r);commit();}};}
+
+/* ================= changing one that's there ================= */
+function facRemake(key,rec,ch){/* the same thing with other settings, if it fits */const n={...rec,...ch};for(const k in ch)if(ch[k]==null)delete n[k];const F=LF.get(rec.lot);delete state.items[key];const fit=lotFits(F,n,key),nk=itemKeyFor(n);if(!fit.ok||nk!==key&&state.items[nk]){state.items[key]=rec;toast(fit.say||`No room for that · ${fit.why} is in the way`);return null;}state.items[key]=rec;begin();changed();delete state.items[key];removeObj('items',key);state.items[nk]=n;addObj('items',nk,n);FAC.dirty=true;commit();return nk;}
+const smartOpts=v=>[...SMART_F,...Object.entries(FAC_GOODS).map(([k,g])=>[k,g.n])].map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('');
+function facCfg(rec){const k=ITEM_BY[rec.type].fac;
+  if(k==='line'){const n=rec.path?.P.length||1,cu=!!rec.path?.c;return`${n>1&&!cu?`<div class="bpm">${BST.map(([m,t,s])=>`<button data-b="m:${m}" class="${rec.path.m===m?'on':''}">${bstIcon(s)}<span>${t}</span></button>`).join('')}</div>`:''}<div class="bps">${Object.entries(BELT_T).map(([t,b])=>`<button data-b="t:${t}" class="${rec.type===t?'on':''}" style="--c:${hex(b.c)}">${b.n.replace(/ belt|Conveyor /g,'').replace(/^belt$/,'Normal')}<small>${Math.round(b.v/FAC_GAP*60)}/min</small></button>`).join('')}</div><div class="bpg"><button data-b="more">Longer</button><button data-b="turn">Turn round</button></div>`;}
+  if(k==='lift')return`<div class="bph"><span>Lifts</span><button data-b="h:-1" aria-label="Lower">−</button><b>${liftH(rec).toFixed(2).replace(/0$/,'')} m</b><button data-b="h:1" aria-label="Higher">+</button></div>${liftSides(rec.td||0).replace(/data-td="/g,'data-b="d:')}`;
+  if(k==='smart')return[['Left',0],['Ahead',1],['Right',2]].map(([n,i])=>`<label class="bpf"><span>${n}</span><select data-f="${i}">${smartOpts((rec.fl||[])[i]||'any')}</select></label>`).join('');
+  if(k==='merge')return`<div class="bpt"><span>Goes first</span>${[['-','In turn'],[2,'Left'],[0,'Behind'],[1,'Right']].map(([i,n])=>`<button data-b="p:${i}" class="${(rec.pr??'-')===i?'on':''}">${n}</button>`).join('')}</div>`;return'';}
+/* does what a button of facCfg says; the thing's key afterwards, or null */
+function facCfgDo(key,rec,b){const[w,v]=(b||'').split(':');
+  if(w==='m')return facRemake(key,rec,{path:{...rec.path,m:v}});if(w==='d')return facRemake(key,rec,{td:+v||null});if(w==='h')return facRemake(key,rec,{rh:Math.round(cl(liftH(rec)+ +v*BELT_UP,LIFT_MIN,LIFT_MAX)*100)/100});
+  if(w==='p')return facRemake(key,rec,{pr:v==='-'?null:+v});
+  if(w==='t'){if(v===rec.type)return key;const n=beltUnits(rec),c=n*(ITEM_BY[v].price-ITEM_BY[rec.type].price);if(c>state.credits){toast(`Not enough credits · that costs ₵${fmt(c)}`);return key;}const nk=facRemake(key,rec,{type:v});if(nk){state.credits-=c;commit();toast(`${ITEM_BY[v].name} · ${c>0?'₵'+fmt(c):'+₵'+fmt(-c)}`,true);}return nk;}
+  if(w==='turn'){const D=beltDef(rec),neg=q=>q&&[-q[0]||0,-q[1]||0],L=beltShape({...rec,path:{...D,c:null}}).L,P=D.P.slice().reverse().map(p=>p.slice());/* from the other end */const n={m:D.m,P};if(D.b)n.a=neg(D.b);if(D.a)n.b=neg(D.a);if(P.length===1&&!D.b){delete n.b;n.a=neg(D.a);}if(D.free)n.free=1;if(D.c){n.c=[L-D.c[1],L-D.c[0]].map(q=>Math.round(Math.max(0,q)*1e4)/1e4);n.o=btNew();}return facRemake(key,rec,{path:n,bid:rec.bid||btNew()});}
+  if(w==='more'){const N=FAC.nodes.get(key),p=N&&N.outs[0];setTool('look');itemType=rec.type;tab='home';setTool('item');if(p&&!p.on){btReset();const F=LF.get(rec.lot),x=p.x/BSQ+p.dx*.5,y=p.y/BSQ+p.dy*.5,base=btBase(F,rec.lot,x,y);Object.assign(BT,{on:true,w:here(),lot:rec.lot,l:lvl,type:rec.type,base,Q:[[x,y,Math.round((p.h-FAC_Y-base)*1e4)/1e4]],a:[p.dx,p.dy],rev:false});BT.h=Math.max(0,BT.Q[0][2]);hoverKey='~';beltPan();}else toast('Its end leads somewhere already · start a new belt where you like');return'gone';}
+  return key;}
+/* the menu over a placed one */
+function facPopWire(sel){const B=$('popB'),R=()=>{const r=state.items[sel.key];if(!r)return closePop();B.innerHTML=facCfg(r);wire();};const wire=()=>{B.querySelectorAll('[data-b]').forEach(b=>b.onclick=e=>{e.stopPropagation();const r=state.items[sel.key];if(!r)return closePop();const k=facCfgDo(sel.key,r,b.dataset.b);if(k==='gone'){closePop();return;}if(k){sel.key=k;const o=objs.items.get(k);objIcons(sel,ITEM_BY[state.items[k].type],state.items[k]);$('popT').textContent=ITEM_BY[state.items[k].type].name;}R();});
+    B.querySelectorAll('select').forEach(s=>s.onchange=()=>{const r=state.items[sel.key];if(!r)return;begin();changed();const f=[...(r.fl||['any','any','any'])];f[+s.dataset.f]=s.value;r.fl=f;commit();});};wire();}
+
+/* ================= arrows where a belt can go on ================= */
+var BTA=null;function beltArrows(t){const d=tool==='item'&&!fp&&!intro?ITEM_BY[itemType]:null,on=!!(d&&d.fac);if(!on){if(BTA)BTA.visible=false;const e=$('beltPan');if(e&&e.classList.contains('on'))beltPan();if(BT.on&&!moving)btReset();return;}
+  if(!BTA){BTA=new THREE.Group();scene.add(BTA);BTA.userData.m=[0x7dff8a,0x5fd8ff].map(c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.95,depthTest:false,side:THREE.DoubleSide,toneMapped:false}));const s=new THREE.Shape();[[-.13,-.10],[0,-.02],[.13,-.10],[.13,.02],[0,.12],[-.13,.02]].forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));BTA.userData.g=new THREE.ShapeGeometry(s).rotateX(Math.PI/2);}
+  BTA.visible=true;let n=0;for(const p of FAC.ports){if(p.on||p.N.l>lvl)continue;const F=LF.get(p.lot);if(!F)continue;let m=BTA.children[n];if(!m){m=new THREE.Mesh(BTA.userData.g,BTA.userData.m[0]);m.renderOrder=6;m.raycast=()=>{};BTA.add(m);}n++;m.material=BTA.userData.m[p.end?0:1];const k=(p.end?.28:-.38)+.07*Math.sin(t*5);frameOnLot(m,F,(p.x+p.dx*k)/T,(p.y+p.dy*k)/T,p.h+.16,Math.atan2(p.dx,p.dy)/(Math.PI/2));m.visible=true;if(n>150)break;}
+  for(let i=n;i<BTA.children.length;i++)BTA.children[i].visible=false;}
 /* ---------- Supply: crates & sacks, water pipes & the gauge panel, small conveyor belts (skills f1, f2, fs: the branch between Factory and Management, 12zs) ----------
    The user's rules:
    · Ingredients in a crate ('fcrate') and seeds in sacks ('fpallet') never go bad. They work like the fridge, without electricity: 12v5 (FR_BOX) keeps the contents, only the models are here.
@@ -13600,22 +13967,25 @@ function pipeUp(D){clearGhost();hoverKey='~';const F=LF.get(D.lot),have=pipeHave
 /* ================= small conveyor belts ================= */
 const SB_Y=.80,SB_W=.175,SB_V=.42,SB_GAP=.36,SB_END=.175,SB_S=.133;/* height of the belt, half its width, metres a second, between two plates, from the last plate's middle to the end, the plate's size */
 var SBT={nodes:new Map(),sq:new Map(),fr:new Map(),t:0,s:0,g:null,dr:new Map(),dirty:0,miss:{},mat:null};
+/* the way through a small belt, in its own frame (y up, in at z = -1/3, ahead is +z, local +x is its left): a line or a quarter circle; sbAt: position and heading at p (0..1) */
+const SB_H=1/3,sbRoute=kind=>kind==='s'?{len:2*SB_H}:{c:kind==='l'?SB_H:-SB_H,a0:kind==='l'?Math.PI:0,a1:Math.PI/2,len:Math.PI/2*SB_H};
+function sbAt(r,p){if(r.c==null)return[0,-SB_H+2*SB_H*p,0];const a=r.a0+(r.a1-r.a0)*p,d=Math.sign(r.a1-r.a0);return[r.c+Math.cos(a)*SB_H,-SB_H+Math.sin(a)*SB_H,Math.atan2(-Math.sin(a)*d,Math.cos(a)*d)];}
 /* a cross-section [across, up] carried along the piece's route */
-function sbSweep(kind,prof,closed=true){const R=facRoutes(kind)[0],n=kind==='s'?1:12,rings=[];for(let i=0;i<=n;i++){const[x,z,h]=facAt(R,i/n),nx=Math.cos(h),nz=-Math.sin(h);rings.push(prof.map(([u,y])=>[x+nx*u,y,z+nz*u]));}
+function sbSweep(kind,prof,closed=true){const R=sbRoute(kind),n=kind==='s'?1:12,rings=[];for(let i=0;i<=n;i++){const[x,z,h]=sbAt(R,i/n),nx=Math.cos(h),nz=-Math.sin(h);rings.push(prof.map(([u,y])=>[x+nx*u,y,z+nz*u]));}
   const P=[],q=(a,b,c,d)=>P.push(...a,...c,...b,...b,...c,...d),m=prof.length;for(let i=0;i<n;i++)for(let k=0;k<m-(closed?0:1);k++)q(rings[i][k],rings[i][(k+1)%m],rings[i+1][k],rings[i+1][(k+1)%m]);
   if(closed)for(const[r,f]of[[rings[0],1],[rings[n],0]])for(let k=1;k+1<m;k++)f?P.push(...r[0],...r[k],...r[k+1]):P.push(...r[0],...r[k+1],...r[k]);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();return g;}
 const sbCirc=(u,y,r,n=10)=>[...Array(n)].map((_,i)=>{const a=-i/n*Math.PI*2;return[u+r*Math.cos(a),y+r*Math.sin(a)];});
 function sbShape(K,kind){const w=SB_W+.028,y=SB_Y;/* cream enamel trough with rounded shoulders, a red pinstripe */K.add(sbSweep(kind,[[-w,y+.010],[w,y+.010],[w+.012,y-.006],[w+.010,y-.055],[w-.030,y-.095],[-w+.030,y-.095],[-w-.010,y-.055],[-w-.012,y-.006]]),0xfff2d8);for(const s of[-1,1])K.add(sbSweep(kind,[[s*(w+.010),y-.028],[s*(w+.024),y-.028],[s*(w+.022),y-.044],[s*(w+.009),y-.044]].slice()[s>0?'slice':'reverse']()),0xd8403a);}
-function sbMetal(K,kind){const w=SB_W+.022,y=SB_Y,[x,z,h]=facAt(facRoutes(kind)[0],.5),B=0xe9bb52,D=0x6a6f7a;for(const s of[-1,1])K.add(sbSweep(kind,sbCirc(s*w,y+.030,.0125)),B);/* the rails */
+function sbMetal(K,kind){const w=SB_W+.022,y=SB_Y,[x,z,h]=sbAt(sbRoute(kind),.5),B=0xe9bb52,D=0x6a6f7a;for(const s of[-1,1])K.add(sbSweep(kind,sbCirc(s*w,y+.030,.0125)),B);/* the rails */
   /* one slim leg in the middle on a round foot */K.c(.024,y-.10,0xd6dae2,x,(y-.09)/2,z);K.c(.110,.020,0xd6dae2,x,.012,z,0,0,0,.100,28);K.c(.050,.040,0xd6dae2,x,.036,z,0,0,0,.028,20);K.c(.036,.026,B,x,.30,z);K.add(new THREE.CylinderGeometry(.095,.030,.07,20),0xd6dae2,x,y-.125,z);
-  for(const p of[.12,.5,.88]){const[a,b,q]=facAt(facRoutes(kind)[0],p);for(const s of[-1,1])K.c(.008,.030,B,a+Math.cos(q)*s*w,y+.014,b-Math.sin(q)*s*w,0,0,0,.008,8);}}
+  for(const p of[.12,.5,.88]){const[a,b,q]=sbAt(sbRoute(kind),p);for(const s of[-1,1])K.c(.008,.030,B,a+Math.cos(q)*s*w,y+.014,b-Math.sin(q)*s*w,0,0,0,.008,8);}}
 /* the moving belt: dark scales, like at a sushi bar */
 function sbMat(){if(SBT.mat)return SBT.mat;const c=cv(128,128,(x,w,h)=>{x.fillStyle='#35323c';x.fillRect(0,0,w,h);for(let j=-1;j<=4;j++)for(let i=-1;i<=2;i++){const cx=(i+(j%2?.5:0))*64,cy=j*32;x.beginPath();x.arc(cx,cy,34,0,Math.PI);x.closePath();x.fillStyle=(i+j)%2?'#4a4653':'#423e4b';x.fill();x.strokeStyle='#1d1b22';x.lineWidth=4;x.stroke();}}),t=tex(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return SBT.mat=new THREE.MeshToonMaterial({map:t});}
-var SB_SURF={};function sbSurface(kind){if(SB_SURF[kind])return SB_SURF[kind];const R=facRoutes(kind)[0],L=facRouteLen(R),n=kind==='s'?2:14,P=[],U=[],I=[];for(let i=0;i<=n;i++){const[x,z,h]=facAt(R,i/n);for(const s of[-1,1]){P.push(x+Math.cos(h)*s*SB_W,SB_Y+.013,z-Math.sin(h)*s*SB_W);U.push(s<0?0:2,-i/n*L/.175);}if(i){const b=(i-1)*2;I.push(b,b+2,b+1,b+1,b+2,b+3);}}
+var SB_SURF={};function sbSurface(kind){if(SB_SURF[kind])return SB_SURF[kind];const R=sbRoute(kind),L=R.len,n=kind==='s'?2:14,P=[],U=[],I=[];for(let i=0;i<=n;i++){const[x,z,h]=sbAt(R,i/n);for(const s of[-1,1]){P.push(x+Math.cos(h)*s*SB_W,SB_Y+.013,z-Math.sin(h)*s*SB_W);U.push(s<0?0:2,-i/n*L/.175);}if(i){const b=(i-1)*2;I.push(b,b+2,b+1,b+1,b+2,b+3);}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return SB_SURF[kind]=g;}
 /* ---- which belt leads where: a belt takes plates in at its back, from the belt that ends there ---- */
 const SB_DATA=()=>{const A=profile.sbelts||(profile.sbelts={}),w=here();return A[w]||(A[w]={});};
-function sbIndex(){const N=new Map(),sq=new Map(),fr=new Map();for(const k in state.items){const r=state.items[k];if(r.bp||!r.lot||r.y)continue;const kind=ITEM_BY[r.type]?.sbelt;if(kind){const[x,y]=sqOf(r),q=((Math.round(r.rot||0)%4)+4)%4,n={k,r,kind,x,y,q,out:kind==='l'?(q+1)%4:kind==='r'?(q+3)%4:q,route:facRoutes(kind)[0]};n.len=facRouteLen(n.route);N.set(k,n);sq.set(sqKey(r.lot,r.l||0,x,y),n);}else if(r.type==='fridge')for(const[x,y]of sqList(r))fr.set(sqKey(r.lot,r.l||0,x,y),r);}
+function sbIndex(){const N=new Map(),sq=new Map(),fr=new Map();for(const k in state.items){const r=state.items[k];if(r.bp||!r.lot||r.y)continue;const kind=ITEM_BY[r.type]?.sbelt;if(kind){const[x,y]=sqOf(r),q=((Math.round(r.rot||0)%4)+4)%4,n={k,r,kind,x,y,q,out:kind==='l'?(q+1)%4:kind==='r'?(q+3)%4:q,route:sbRoute(kind)};n.len=n.route.len;N.set(k,n);sq.set(sqKey(r.lot,r.l||0,x,y),n);}else if(r.type==='fridge')for(const[x,y]of sqList(r))fr.set(sqKey(r.lot,r.l||0,x,y),r);}
   for(const n of N.values()){const[a,b]=FAC_D[n.out],s=sqKey(n.r.lot,n.r.l||0,n.x+a,n.y+b),m=sq.get(s);n.next=m&&m!==n&&m.q===n.out?m:null;n.fridge=n.next?null:fr.get(s)||null;}SBT.nodes=N;SBT.sq=sq;}
 /* room in a fridge for plate k */
 function sbFrRoom(rec,k){const F=frOf(rec.fid);return!F||F.s.some(q=>!q||q.k===k);}
@@ -13638,7 +14008,7 @@ function supTick(dt){try{WTR.t-=dt;if(WTR.t<=0&&state&&state.items){WTR.t=.5;tap
 /* the plates themselves, near you */
 function sbDraw(D){if(!SBT.g){SBT.g=new THREE.Group();scene.add(SBT.g);}for(const q of SBT.dr.values())q.on=0;const v=_sbV;
   if(D&&!flight)for(const k in D){const n=SBT.nodes.get(k),o=objs.items.get(k);if(!n||!o||!o.visible||o.position.distanceTo(camera.position)>45)continue;o.updateMatrixWorld();for(const c of D[k]){let q=SBT.dr.get(c);if(!q||!q.m){const t=performance.now();if(q&&t<q.t)continue;const m=plateMake(c.k);SBT.dr.set(c,q={m,t:t+500,on:0});if(!m)continue;m.scale.setScalar(SB_S);m.traverse(x=>{x.raycast=()=>{};x.castShadow=!x.userData.ink;});m.rotation.y=0;q.a=(c.p*7.3+n.x)%6.28;SBT.g.add(m);}
-      q.on=1;const[x,z,h]=facAt(n.route,Math.max(0,Math.min(1,c.p)));q.m.position.copy(o.localToWorld(v.set(x,SB_Y+.018,z)));q.m.quaternion.copy(o.quaternion).multiply(_sbQ.setFromAxisAngle(_sbUp,h+q.a));}}
+      q.on=1;const[x,z,h]=sbAt(n.route,Math.max(0,Math.min(1,c.p)));q.m.position.copy(o.localToWorld(v.set(x,SB_Y+.018,z)));q.m.quaternion.copy(o.quaternion).multiply(_sbQ.setFromAxisAngle(_sbUp,h+q.a));}}
   for(const[c,q]of SBT.dr)if(!q.on&&q.m){SBT.g.remove(q.m);SBT.dr.delete(c);}else if(!q.on&&!q.m&&performance.now()>q.t+3000)SBT.dr.delete(c);}
 const _sbV=new V3(),_sbQ=new THREE.Quaternion(),_sbUp=new V3(0,1,0);
 function sbSnd(w){try{if(w==='on'){sample('foley-glass-slide',{rate:1.7,g:.22,dur:.25});sample('impact-light-soft',{at:.05,rate:1.7,g:.4});}else if(w==='off')sample('foley-glass-slide',{rate:1.9,g:.28,dur:.3});else if(w==='in'){sample('foley-plastic-slide',{rate:1.1,g:.25});sample('mechanical-latch-light',{at:.12,rate:.9,g:.25});}}catch(e){}}
@@ -13646,7 +14016,7 @@ function sbSnd(w){try{if(w==='on'){sample('foley-glass-slide',{rate:1.7,g:.22,du
 const sbCan=()=>fp&&!dlg&&!fp.hs&&!fp.inRocket&&!fp.dive&&!fp.swim&&!fp.board&&!(fp.sit&&(fp.sit.bed||fp.sit.bath||fp.sit.wc))&&!NEED.trip&&!VIT.down&&!(PET&&PET.carry)&&dnaMine();
 function sbAim(){if(!sbCan()||!SBT.nodes.size)return null;aimCenter();const r=ray.ray,D=profile.sbelts&&profile.sbelts[here()];let b=null;if(D)for(const k in D)for(const c of D[k]){const q=SBT.dr.get(c);if(!q||!q.m)continue;const p=_sbV.copy(q.m.position).addScaledVector(_sbN.copy(q.m.position).normalize(),.05),d=p.distanceTo(r.origin);if(d>4)continue;const e=r.distanceToPoint(p);if(e<.19&&(!b||e<b.e))b={e,c,k,d};}
   const x=labCropAt(),n=x&&SBT.nodes.get(x.key);if(b){/* not through a wall */const w=pickObj([groups.walls],b.d-.2);if(!w)return{plate:b.c,key:b.k};}
-  if(!n)return null;const o=objs.items.get(x.key),h=ray.intersectObject(o,true)[0];let p=.5;if(h){o.worldToLocal(_sbV.copy(h.point));let bd=9;for(let i=0;i<=20;i++){const[a,z]=facAt(n.route,i/20),d=Math.hypot(a-_sbV.x,z-_sbV.z);if(d<bd){bd=d;p=i/20;}}}return{belt:n,p};}
+  if(!n)return null;const o=objs.items.get(x.key),h=ray.intersectObject(o,true)[0];let p=.5;if(h){o.worldToLocal(_sbV.copy(h.point));let bd=9;for(let i=0;i<=20;i++){const[a,z]=sbAt(n.route,i/20),d=Math.hypot(a-_sbV.x,z-_sbV.z);if(d<bd){bd=d;p=i/20;}}}return{belt:n,p};}
 const _sbN=new V3();
 /* a free place on that piece as near p as can be, or null */
 function sbRoom(n,p){const D=profile.sbelts&&profile.sbelts[here()]||{},L=D[n.k]||[],g=SB_GAP/n.len,ok=q=>L.every(c=>Math.abs(c.p-q)>=g-.001)&&!(n.next&&(D[n.next.k]||[]).some(c=>c.p*n.next.len+(1-q)*n.len<SB_GAP-.001));let mx=n.next?1:1-SB_END/n.len;/* room for the ones coming on from the belt before */
@@ -13673,7 +14043,7 @@ function frame(){
   else if(!intro){if(fw||st)camMove(fw*sp,st*sp);
   if(keys.has('KeyQ'))cam.t.applyAxisAngle(cam.f,1.6*dt);if(keys.has('KeyE'))cam.t.applyAxisAngle(cam.f,-1.6*dt);}
   if(flyTo&&!fp&&!intro){const a=cam.f.angleTo(flyTo);if(a<.002)flyTo=null;else{const ax=new V3().crossVectors(cam.f,flyTo).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,Math.min(a,a*6*dt+.001));cam.f.applyQuaternion(q);cam.t.applyQuaternion(q);cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();}}
-  planetMat.uniforms.uTime.value=t;friendStep(dt);fpsTick();supTick(dt);try{marmotTick(dt);}catch(e){if(!window._mmErr){window._mmErr=1;console.error(e);}}try{mineTick(dt);}catch(e){if(!window._mwErr){window._mwErr=1;console.error(e);}}try{atlTick(dt);}catch(e){if(!window._atErr){window._atErr=1;console.error(e);}}try{bolTick(dt);}catch(e){if(!window._boErr){window._boErr=1;console.error(e);}}try{magTick(dt);}catch(e){if(!window._mgErr){window._mgErr=1;console.error(e);}}try{busIn('foe',()=>spartaTick(dt));}catch(e){if(!window._spErr){window._spErr=1;console.error(e);}}try{busIn('foe',()=>mazeTick(dt));}catch(e){if(!window._mzErr){window._mzErr=1;console.error(e);}}try{landTick(dt);}catch(e){if(!window._laErr){window._laErr=1;console.error(e);}}zenTick(dt);try{jbTick();}catch(e){}updateCamera(dt);camBlendApply(Math.min(dt,.05));try{splashTick(dt);}catch(e){if(!window._spE){window._spE=1;console.error(e);}}try{needTick(dt);}catch(e){if(!window._ndErr){window._ndErr=1;console.error(e);}}try{pathTick(dt);}catch(e){if(!window._paErr){window._paErr=1;console.error(e);}}try{grassTick(dt);}catch(e){if(!window._grErr){window._grErr=1;console.error(e);}}try{hpTick(dt);}catch(e){if(!window._hpErr){window._hpErr=1;console.error(e);}}try{petTick(dt);}catch(e){if(!window._ptErr){window._ptErr=1;console.error(e);}}wallSelTick(t);if(AXE.shake>.002&&fp){camera.rotateX((Math.random()-.5)*AXE.shake);camera.rotateZ((Math.random()-.5)*AXE.shake*.6);}updateHover();updateBpTip(dt);avatarUpdate(dt);hsTick(dt);if(fp&&!$('pins').hidden&&(t*4|0)!==(frame.pt|0)){frame.pt=t*4;document.querySelectorAll('#pinsList .pinRow').forEach(r=>{const q=pinList().find(x=>x.id===r.dataset.id),el=r.querySelector('.pinDist');if(q&&el)el.textContent=distTxt(R*fp.p.angleTo(new V3(...q.p)));});}alienUpdate(dt,t);fishUpdate(dt,t);spearUpdate(dt);updateSky(t);
+  planetMat.uniforms.uTime.value=t;friendStep(dt);fpsTick();supTick(dt);facFrame(dt);try{marmotTick(dt);}catch(e){if(!window._mmErr){window._mmErr=1;console.error(e);}}try{mineTick(dt);}catch(e){if(!window._mwErr){window._mwErr=1;console.error(e);}}try{atlTick(dt);}catch(e){if(!window._atErr){window._atErr=1;console.error(e);}}try{bolTick(dt);}catch(e){if(!window._boErr){window._boErr=1;console.error(e);}}try{magTick(dt);}catch(e){if(!window._mgErr){window._mgErr=1;console.error(e);}}try{busIn('foe',()=>spartaTick(dt));}catch(e){if(!window._spErr){window._spErr=1;console.error(e);}}try{busIn('foe',()=>mazeTick(dt));}catch(e){if(!window._mzErr){window._mzErr=1;console.error(e);}}try{landTick(dt);}catch(e){if(!window._laErr){window._laErr=1;console.error(e);}}zenTick(dt);try{jbTick();}catch(e){}updateCamera(dt);camBlendApply(Math.min(dt,.05));try{splashTick(dt);}catch(e){if(!window._spE){window._spE=1;console.error(e);}}try{needTick(dt);}catch(e){if(!window._ndErr){window._ndErr=1;console.error(e);}}try{pathTick(dt);}catch(e){if(!window._paErr){window._paErr=1;console.error(e);}}try{grassTick(dt);}catch(e){if(!window._grErr){window._grErr=1;console.error(e);}}try{hpTick(dt);}catch(e){if(!window._hpErr){window._hpErr=1;console.error(e);}}try{petTick(dt);}catch(e){if(!window._ptErr){window._ptErr=1;console.error(e);}}wallSelTick(t);if(AXE.shake>.002&&fp){camera.rotateX((Math.random()-.5)*AXE.shake);camera.rotateZ((Math.random()-.5)*AXE.shake*.6);}updateHover();updateBpTip(dt);avatarUpdate(dt);hsTick(dt);if(fp&&!$('pins').hidden&&(t*4|0)!==(frame.pt|0)){frame.pt=t*4;document.querySelectorAll('#pinsList .pinRow').forEach(r=>{const q=pinList().find(x=>x.id===r.dataset.id),el=r.querySelector('.pinDist');if(q&&el)el.textContent=distTxt(R*fp.p.angleTo(new V3(...q.p)));});}alienUpdate(dt,t);fishUpdate(dt,t);spearUpdate(dt);updateSky(t);
   for(const o of anims)o.userData.anim(t);
   pinG.visible=!fp;{const sk=$('skills');/* the skill tree covers the whole screen: no need to draw the world behind it */if(!sk||sk.hidden){if(!LND.on||LND.ph==='show')try{lightTick(dt);}catch(e){if(!window._litErr){window._litErr=1;console.error(e);}}try{atlLook();}catch(e){if(!window._alErr){window._alErr=1;console.error(e);}}try{mirrorTick(dt);}catch(e){if(!window._miErr){window._miErr=1;console.error(e);}}if(!landView())composer.render();riPass();}}invMapFrame();if(fp&&!document.body.classList.contains('craftonly')/* nothing in your hands over the crafting menu */&&!fp.tp&&!ZEN.k&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();invaVMProj();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();vmRenderPass();renderer.autoClear=ac;toolOutlinePass();invaVMDone();}renderMap();updatePinHud();alienBubble();requestAnimationFrame(frame);
 }
