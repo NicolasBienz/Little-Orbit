@@ -627,7 +627,7 @@ function studioEnv(r){const s=new THREE.Scene(),B=(c,k,x,y,z,w,h)=>{const m=new 
 try{const tr=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});tr.setSize(128,128);tr.toneMapping=THREE.ACESFilmicToneMapping;
   const s=new THREE.Scene(),al=new THREE.AmbientLight(0xd8d0ff,1.0);s.add(al);const dl=new THREE.DirectionalLight(0xffffff,2.4);dl.position.set(3,5,4);s.add(dl);
   const cm=new THREE.PerspectiveCamera(32,1,.05,80);
-  iconPic=make=>{if(!s.environment)s.environment=studioEnv(tr);const g=make();s.add(g);const b=new THREE.Box3().setFromObject(g),sz=b.getSize(new V3()).length(),c=b.getCenter(new V3());
+  iconPic=make=>{if(!s.environment)s.environment=studioEnv(tr);const g=make();s.add(g);const b=new THREE.Box3().setFromObject(g),s3=b.getSize(new V3()),sz=Math.max(s3.length(),s3.y*1.33),c=b.getCenter(new V3());/* s3.y: tall things fit in too */
     cm.position.copy(c).add(new V3(1,.75,1.5).normalize().multiplyScalar(sz*1.35));cm.lookAt(c);tr.render(s,cm);s.remove(g);return tr.domElement.toDataURL();};
   /* its picture is made when something first asks for it.icon; iconFor(it) again: its model has changed */
   iconFor=it=>{let u=null;Object.defineProperty(it,'icon',{configurable:true,get(){if(u==null){u='';try{u=iconPic(()=>it.make());}catch(e){console.warn('icon',it.id,e);}}return u;},set(v){u=v;}});};
