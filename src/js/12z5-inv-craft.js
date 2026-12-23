@@ -9,7 +9,7 @@ function craftGridRender(){$('invCraft').innerHTML=craftList().map(c=>`<button c
 /* what a thing costs: each material with its icon, how many it takes and how many you have (red when short); credits as ₵ */
 function craftCostHTML(c){return Object.entries(c.need).map(([k,v])=>{const h=profile.res[k]||0,ok=h>=v,coin=k==='credits'||k==='coins';
   return `<span class="cc${ok?'':' short'}"><i>${coin?'₵':ICON[k]||'•'}</i><b>${coin?fmt(v):v}</b> ${coin?'credits':v===1?({sticks:'stick',pebbles:'small rock',leaves:'leaf'})[k]||nameOf(k).toLowerCase():nameOf(k).toLowerCase()}<small>${fmt(h)}</small></span>`;}).join('');}
-function craftFill(c){if(!c)return;$('ivRHead').textContent=c.name;$('invItemTxt').textContent=c.note;const ok=have(c.need),b=$('invItemCraft');b.disabled=!ok;b.title=ok?'':'You need more materials';$('invItemCost').innerHTML=craftCostHTML(c);}
+function craftFill(c){if(!c)return;$('ivRHead').textContent=c.name;$('invItemTxt').textContent=c.note;const got=c.one&&(profile.res[c.id]||0)>0,ok=have(c.need)&&!got,b=$('invItemCraft');b.disabled=!ok;b.title=ok?'':got?'You already have one':'You need more materials';$('invItemCost').innerHTML=craftCostHTML(c);}
 /* show a recipe (id) in place of the map, or the map again (null) */
 function craftShow(id){const c=id&&RECIPES.find(x=>x.id===id);IVP.k=c?c.id:null;$('invMap').hidden=!!c;$('invItem').hidden=!c;$('ivBack').hidden=!c;
   $('ivRHead').hidden=!c;if(c){craftFill(c);ivpModel(c.id);}
@@ -24,7 +24,7 @@ function ivpModel(id){if(!IVP.sc){const sc=IVP.sc=new THREE.Scene();sc.backgroun
   if(IVP.obj){IVP.sc.remove(IVP.obj);IVP.obj=null;}
   let m=null;try{m=id==='hoverboard'?boardMake({}):lhMake(id);}catch(e){m=null;}if(!m)return;
   /* centre it, size it to fit, stand long tools at a slant so they show their length */
-  const P=new THREE.Group(),W=new THREE.Group();W.add(m);P.add(W);if(id!=='hoverboard')W.rotation.z=-.7;else W.rotation.x=.4;
+  const P=new THREE.Group(),W=new THREE.Group();W.add(m);P.add(W);if(id==='drill')W.rotation.z=-.16;else if(id!=='hoverboard')W.rotation.z=-.7;else W.rotation.x=.4;
   P.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(W),c=bx.getCenter(new V3()),z=bx.getSize(new V3());
   /* it turns, so across it needs room for its widest turn; the scale makes the bigger of height and that width 1 */
   const hr=Math.hypot(z.x,z.z)/2,s=1/Math.max(z.y,2*hr,1e-3);W.position.sub(c);P.scale.setScalar(s);IVP.hh=z.y/2*s;IVP.hr=hr*s;

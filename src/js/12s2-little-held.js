@@ -32,7 +32,7 @@ function lhMake(k){const g=new THREE.Group(),M=c=>toonMat(c),add=(geo,m,x=0,y=0,
   const wood=M('#8a5a32'),stoneM=M('#9b958c'),cord=M('#c9a35e');
   const haft=(a,b,r=.022)=>add(new THREE.CylinderGeometry(r*.9,r,b-a,10),wood,0,(a+b)/2,0);
   /* carried under the arm, on its edge */if(k==='hoverboard'){const b=boardMake({}).userData.board;b.position.set(.06,-.02,0);b.rotation.set(1.45,0,Math.PI/2);b.scale.setScalar(.8);g.add(b);return g;}
-  if(k==='drill'){const d=drillModel();d.scale.setScalar(1.5);g.add(d);g.userData.bit=d.userData.bit;return g;}
+  if(k==='drill'){/* a jackhammer: how he holds it and rides it is 12s7 */const d=drillModel();g.add(d);g.userData.d=d;return g;}
   if(k==='axe'||k==='pickaxe'){const tpl=k==='axe'?AXE.tpl:(typeof PICK!=='undefined'?PICK.tpl:null);if(!tpl)return null;const c=axeClone(false,tpl);c.scale.setScalar(LH_SC);g.add(c);toolInk(c);return g;}
   if(k==='hammer'){haft(-.1,.34);add(new THREE.BoxGeometry(.2,.1,.1),stoneM,.02,.34,0);add(new THREE.TorusGeometry(.026,.009,6,12),cord,0,.28,0).rotation.x=Math.PI/2;}
   else if(k==='hoe'){haft(-.12,.62);const b=add(new THREE.BoxGeometry(.03,.16,.12),M('#a19c93'),.07,.55,0);b.rotation.z=-.25;add(new THREE.BoxGeometry(.08,.03,.03),M('#a19c93'),.03,.62,0);}

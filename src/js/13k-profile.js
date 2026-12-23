@@ -14,7 +14,7 @@ var PROF_BG_URL={},PROF_BG_THUMB={};
 function profBgId(b){return PROF_BGS.some(q=>q[0]===b)?b:'home';}
 function profBgUrl(b){b=profBgId(b);return PROF_BG_URL[b]||(PROF_BG_URL[b]=portPaint(b,960,400).toDataURL('image/jpeg',.88));}
 function profBgThumb(b){b=profBgId(b);return PROF_BG_THUMB[b]||(PROF_BG_THUMB[b]=portPaint(b,144,64).toDataURL('image/jpeg',.85));}
-function profToolIcon(k){return k==='drill'?'🛠️':(ICON[k]||'🧰');}
+function profToolIcon(k){return ICON[k]||'🧰';}
 function profCard(){return profile.card||(profile.card={bg:'home',tool:null,pin:null});}
 function profOwns(k){return (profile.res[k]||0)>0;}
 /* the tool you've chosen to hold, while you still own it */

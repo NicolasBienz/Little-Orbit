@@ -38,6 +38,8 @@ To make these again after the sounds change: see *Sound effects folder* in CLAUD
 | [`tree-hits-the-ground.mp3`](2-gathering/tree-hits-the-ground.mp3) | The felled tree lands. |
 | [`pickaxe-swing.mp3`](2-gathering/pickaxe-swing.mp3) | You swing the pickaxe. |
 | [`pickaxe-hits-rock.mp3`](2-gathering/pickaxe-hits-rock.mp3) | The pickaxe strikes a rock (each hit). |
+| [`drill-taken-in-hand.mp3`](2-gathering/drill-taken-in-hand.mp3) | You take the drill in your hands: its engine coughs into life. |
+| [`drill-mining.mp3`](2-gathering/drill-mining.mp3) | Riding the drill on a mineral vein: he hops on, the chisel hammers away, he hops off. |
 | [`rock-shatters.mp3`](2-gathering/rock-shatters.mp3) | The last hit: the rock splits apart. |
 | [`leaves-rustle.mp3`](2-gathering/leaves-rustle.mp3) | You brush through leaves / pick up leaves. |
 | [`harvest-crop.mp3`](2-gathering/harvest-crop.mp3) | You harvest a ripe bed: a rustle, the plants pop out of the soil and hop into your pocket. |

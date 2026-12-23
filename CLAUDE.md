@@ -81,13 +81,15 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   (`meleeHit`, 2 damage), then the tree or boulder you're looking at or facing from close enough (`toolTarget`: crosshair, else a cone), which counts towards
   felling it; `C.stuck` holds the head in the wood for a moment, else it carries through. First-person arms are one curve leaving the wrist (12m).
   Test: /tmp/tests/sw.js (strips), hit.js (hit rules)
-- 12f2 the drill (Mining facilities): `drillModel` (procedural cartoon power drill, spinning auger `userData.bit`), first person `drillVM`/`drillHeld`
-  (the user's fist glove `models/fist.glb`, blender/fist, closed round the grip: `FIST_AT`), third person through `lhMake('drill')`. `mineExtras(st)` (called
-  by `miningState`, once per save via `st.drillV`) adds ~34 mineral veins on the hills and some along the tunnel walls ('mvein', `rec.min` iron/copper/
-  gold/crystal, `MINERALS`, regrows like a crop; geometry shared/merged in `veinMake`) and the 'mdrillbox' crate by the landing (E: `drillBoxOpen` gives
-  `profile.res.drill`). E/click on a ripe vein with the drill → `harvest` → `drillStart`; `drillTick` (from spearUpdate) runs it for `DRILL_T` s with sparks,
-  grit, chips (`drillFx`) and the motor sound (`drillSound`), then `drillEnd` pays out. Headless tests: the mining world can run SwiftShader out of
-  memory; test the drill on the home world (put a crate and veins in `state.items` and `addObj` them)
+- 12f2 the drill: a jackhammer he rides, like Club Penguin's (the user's wish). `models/drill.glb` from `blender/drill/make_drill.py` (1 tall, chisel tip at the origin, rider at -z; moving parts Chisel, Spring, Needle, Flap,
+  Lever, Glow), `drillModel()` → group with `userData.P` posed by `drillPose(g,lift,rev,on)`. Crafted (`RECIPES`, `one:1` = never a second one) or from the crate 'mdrillbox' (`drillBoxOpen`, `profile.drillBox`; ore instead if you made yours, `profile.drillMade`).
+  One clock for everything: `drillBeat(t,dur)` → {ride, on, hop, b (thrown up by the blow), n (blow number)}. First person `drillVM` (both fists on the handles). E/click on a ripe vein → `harvest` → `drillStart` → `DRILL.on` {t,dur}, `drillTick` (from spearUpdate),
+  `DRILL_T` s, `drillEnd` pays. Chips `drillFx`, inked puffs `drillPuff`/`drillSmoke`, recorded sounds `drillHitSound`/`drillPutt`.
+  Without an end or payout (the iceberg): `drillHoldStart({p: ground point (world), tint: chip colour, tick(dt), end()})` → true if it started (needs the drill in hand), `drillHoldEnd()` hops off, `DRILL.hold` true while running; it also ends by itself
+  (walking off, jump, swim, sit, down, flight, a panel, drill put away: `drillCant`). Another player's avatar: `st.held='drill'`, `st.swing=drillSwing()` {kind,t,dur (null = no end yet),face}.
+  12s7 is Little carrying and riding it (both arms `T.drC`, legs through `uWl/uLg/uLq` like 12s3).
+  `mineExtras(st)` (called by `miningState`, once per save via `st.drillV`) adds the crate and veins ('mvein', `rec.min` iron/copper/gold/crystal, `MINERALS`, regrows like a crop; geometry shared/merged in `veinMake`). Headless tests: the mining world can run
+  SwiftShader out of memory; test the drill on the home world (put a crate and veins in `state.items` and `addObj` them)
 - 12g sea caves · 12h story · 12i achievements · 12j main menu galaxy · 12k rocket window · 12l flight paths
 - 12m first-person hands · 12o stretchy sofa + sitting · 12p wild plants · 12q paintings
 - 12n Cool Ass Monkey: the user's clothed monkey (blender/monkey2/prep.py → `models/monkey.glb`, ~18k triangles, 1024 JPEG; baggy
