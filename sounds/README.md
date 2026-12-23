@@ -15,6 +15,7 @@ Made by `tools/bolon/sounds.py` from CC0 recordings:
 Made by `tools/lumbra/sounds.py`:
 - `lum-notes` (one file holding every note the music is played from; the table is `MNT` in src/js/13oh-magic-sound.js) from the VSCO 2 Community Edition, CC0 (https://github.com/sgossner/VSCO-2-CE).
 - `lum-voice`: our own yodel recordings, cut into syllables.
+- `drg-*`, Farolito's voice (`tools/lumbra/dragon.py`): a dog, a snore and a sneeze slowed down, from ESC-50 clips whose originals are CC0: 3-155312, 1-20545, 3-144692. `drg-whistle` is made there from nothing.
 - the rest from ESC-50 clips whose originals on freesound.org are CC0: 3-170383, 1-35687, 3-149189, 3-146972, 3-103401, 3-117504, 4-183882, 3-203377, 3-166326, 2-122763, 1-87565, 5-186924, 4-182368, 5-187201-B.
 
 `foley-plastic-slide`, `foley-paper-slide` and `props-page-turn` are from the SFX Kit too.

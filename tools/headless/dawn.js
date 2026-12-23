@@ -1,0 +1,1 @@
+(()=>{const P=magPro();P.st=5;P.lit=[1,1,1,1];P.cut=[1,1,1,1];P.met=1;MAG.lit=[1,1,1,1];BOS.a=2.4;bosTired();BOS.win=1;fp.p.copy(magP('vela',2,-5));fp.y=BOS_Y;SRQ(4);magDawn();return CIN.q.length+' shots '+CIN.q.map((s,i)=>i+':'+s.T).join(' ');})()

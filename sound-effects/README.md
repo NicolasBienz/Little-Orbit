@@ -194,6 +194,12 @@ To make these again after the sounds change: see *Sound effects folder* in CLAUD
 | [`enemy-don-nadie.mp3`](12-lumbra/enemy-don-nadie.mp3) 🎙 | Don nadie: sees you, winds up, strikes, is hit, is beaten. |
 | [`enemy-gargoyle.mp3`](12-lumbra/enemy-gargoyle.mp3) 🎙 | Gargoyle: sees you, winds up, strikes, is hit, is beaten. |
 | [`enemy-ceron.mp3`](12-lumbra/enemy-ceron.mp3) 🎙 | Ceron: sees you, winds up, strikes, is hit, is beaten. |
+| [`farolito-snores.mp3`](12-lumbra/farolito-snores.mp3) 🎙 | Farolito the dragon, fast asleep: in, and out. |
+| [`farolito-sneezes.mp3`](12-lumbra/farolito-sneezes.mp3) 🎙 | You tickled his nose. |
+| [`farolito-barks.mp3`](12-lumbra/farolito-barks.mp3) 🎙 | He is glad to see you. |
+| [`farolito-takes-off.mp3`](12-lumbra/farolito-takes-off.mp3) 🎙 | You climb on, and off he goes. |
+| [`farolito-candles.mp3`](12-lumbra/farolito-candles.mp3) 🎙 | His candles catch, one after the other, and his tail last. |
+| [`whistle-for-farolito.mp3`](12-lumbra/whistle-for-farolito.mp3) 🎙 | You whistle for him. |
 | [`voice-lila.mp3`](12-lumbra/voice-lila.mp3) 🎙 | Lila talks. |
 | [`voice-ambrosio.mp3`](12-lumbra/voice-ambrosio.mp3) 🎙 | Ambrosio talks. |
 | [`voice-zarza.mp3`](12-lumbra/voice-zarza.mp3) 🎙 | Madame Zarza talks. |
@@ -211,4 +217,4 @@ To make these again after the sounds change: see *Sound effects folder* in CLAUD
 | [`music-dread.mp3`](12-lumbra/music-dread.mp3) 🎙 | Music: he comes up over the edge of the candle. |
 | [`music-boss.mp3`](12-lumbra/music-boss.mp3) 🎙 | Music: the fight with the Snuffer. |
 | [`music-truth.mp3`](12-lumbra/music-truth.mp3) 🎙 | Music: the truth, and the four chains. |
-| [`music-dawn.mp3`](12-lumbra/music-dawn.mp3) 🎙 | Music: the first morning in a hundred years. |
+| [`music-dawn.mp3`](12-lumbra/music-dawn.mp3) 🎙 | Music: the first morning in a hundred years, and Farolito. |

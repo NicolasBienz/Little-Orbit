@@ -3,7 +3,7 @@
    bm(BM.brick, 0xb5533c): the pattern (BM) and its colour. The patterns (bricks, boards, tiles, cloth, marble...) are drawn in the shader from the place on the face in metres.
    A place is a chunk C: C.a outside, C.i inside (K.in(f), only drawn when you're near), C.g glass (K.gl(f)), and a plainer copy C.l for far off and the shadows (K.lo). */
 var BM={paint:0,plaster:1,planks:2,wood:3,brick:4,rtile:5,floor:6,ctile:7,metal:8,brass:9,dglass:10,glow:11,fabric:12,satin:13,leaf:14,ashlar:15,pave:16,marble:17,carpet:18,sign:19,grass:20,dirt:21,water:22,straw:23,rock:24,plush:25,neon:26,room:27,clay:28,food:29,flame:30,paper:31,
- crystal:32,scale:33,bark:34,cap:35,wax:36,rune:37,robe:38,soot:39,wing:40,pages:41,text:42,leather:43,dome:44,skin:45,moon:46,ink:47,stained:48,hide:49,gill:50};/* the last row: Lumbra's (13o) */
+ crystal:32,scale:33,bark:34,cap:35,wax:36,rune:37,robe:38,soot:39,wing:40,pages:41,text:42,leather:43,dome:44,skin:45,moon:46,ink:47,stained:48,hide:49,gill:50,lampion:51};/* the last row: Lumbra's (13o) */
 const bm=(m,c)=>m+(c&0xffffff)*64;
 /* a mesh growing, with paint: position, normal, [red, green, blue, shade], [pattern, tone, wear, -], place on the pattern (1/256 m) */
 function bkBuf(){let cap=4096,ic=8192;const B={uv:1,u0:0,u1:0,P:new Float32Array(cap*3),N:new Int8Array(cap*4),C:new Uint8Array(cap*4),M:new Uint8Array(cap*4),U:new Int16Array(cap*2),I:new Uint32Array(ic),n:0,k:0};const TY=[['P',Float32Array,3],['N',Int8Array,4],['C',Uint8Array,4],['M',Uint8Array,4],['U',Int16Array,2]];
@@ -12,7 +12,7 @@ function bkBuf(){let cap=4096,ic=8192;const B={uv:1,u0:0,u1:0,P:new Float32Array
   B.geo=()=>{if(!B.k)return null;const g=new THREE.BufferGeometry(),n=B.n;g.setAttribute('position',new THREE.BufferAttribute(B.P.slice(0,n*3),3));g.setAttribute('normal',new THREE.BufferAttribute(B.N.slice(0,n*4),4,true));g.setAttribute('aC',new THREE.BufferAttribute(B.C.slice(0,n*4),4,true));g.setAttribute('aM',new THREE.BufferAttribute(B.M.slice(0,n*4),4,false));g.setAttribute('aU',new THREE.BufferAttribute(B.U.slice(0,n*2),2,false));g.setIndex(new THREE.BufferAttribute(n<65536?new Uint16Array(B.I.subarray(0,B.k)):B.I.slice(0,B.k),1));g.computeBoundingSphere();return g;};return B;}
 /* ---- the look ---- */
 const BK_VX=`uniform float uBT;attribute vec4 aC,aM;attribute vec2 aU;varying vec4 vBc,vBm;varying vec2 vBu;varying vec3 vAw,vBn,vBq;varying float vBl;\n`;
-const BK_FS=`uniform highp sampler3D uN3;uniform sampler2D uAtl;uniform float uBT,uNt;varying vec4 vBc,vBm;varying vec2 vBu;varying vec3 vAw,vBn,vBq;varying float vBl;float bRo,bMe,bBp,bLd;vec3 bEm;
+const BK_FS=`uniform highp sampler3D uN3;uniform sampler2D uAtl;uniform float uBT,uNt;uniform vec4 uLb;varying vec4 vBc,vBm;varying vec2 vBu;varying vec3 vAw,vBn,vBq;varying float vBl;float bRo,bMe,bBp,bLd;vec3 bEm;
  vec4 B3(vec3 q,float s,float o){return textureLod(uN3,(q*s+o)*.125,max(0.,bLd+log2(s)));}
  float bh1(float n){return fract(sin(n*12.9898)*43758.5453);}float bh2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
  /* bricks: [distance to the nearest joint, the brick's number] */vec2 bBrick(vec2 u,vec2 s){float r=floor(u.y/s.y);float x=u.x/s.x+.5*mod(r,2.);vec2 id=vec2(floor(x),r),f=vec2(fract(x)*s.x,fract(u.y/s.y)*s.y),e=min(f,s-f);return vec2(min(e.x,e.y),bh2(id+.5));}
@@ -111,10 +111,16 @@ const BK_FS=`uniform highp sampler3D uN3;uniform sampler2D uAtl;uniform float uB
    else if(m==47){vec4 k=B3(w,4.2,2.);c*=.62+.55*k.b;c=mix(c,c.brg*1.9,fr*fr*.8);bEm=vec3(.42,.16,.70)*pow(fr,3.)*(.25+.35*uNt);bRo=.20;}
    else if(m==48){/* leaded glass: a lamp behind it at night */vec2 k=bVor(u*2.1+t*17.);float h=fract(k.y*7.+t*3.),fa=smoothstep(.12,.45,fw*2.1);vec3 q=h<.22?vec3(1.,.28,.20):h<.42?vec3(1.,.72,.20):h<.62?vec3(.20,.62,1.):h<.80?vec3(.62,.30,1.):vec3(.25,.95,.60);q=mix(q,vec3(.62,.56,.62),fa*.8);q=mix(q,c,.45)*(.72+.5*fract(k.y*31.));float ld=mix(smoothstep(.035,.035+max(.05,fw*3.),k.x),.86,fa);c=q*.18*ld;q*=q;bEm=q*ld*(.16+.95*uNt)*(.72+.55*smoothstep(0.,.45,k.x))*(.75+.5*B3(w,2.,9.).r);bRo=.12;}
    else if(m==50){/* the gills under a mushroom's cap, lit from within */float a=atan(u.y,u.x),r=length(u),g=abs(sin(a*34.+.6*sin(r*9.))),q=smoothstep(.25,.75,g);q=mix(.62,q,1.-smoothstep(.02,.16,fw/max(r,.1)*3.));c*=.25+.45*q;bEm=c*(.45+.9*q)*(.35+.85*uNt)*(1.05-.25*smoothstep(.2,1.6,r));bRo=.7;}
+   else if(m==51){/* a paper lantern, painted, with a light inside that breathes: uLb = how bright, how much the breath changes it, where the breath is, little lights running along. u: eight pictures round it, one hoop to the next along it; worn: plain paper */
+    float pl=1.-step(.5,wr),k=mod(floor(u.y),4.),d=1.,fu=max(fwidth(u.x),fwidth(u.y)),s=u.y*.5;vec2 g=fract(u)-.5;float hh=bh2(vec2(floor(u.y),3.));
+    if(k<.5)d=min(abs(length(g)-.27)-.055,length(g)-.11);else if(k<1.5)d=abs(g.y*.9-(abs(g.x)*1.15-.29))-.07;else if(k<2.5){float q=atan(g.y,g.x);d=max(length(g)-(.20+.13*cos(q*5.+hh*6.)),.085-length(g));}else{vec2 z=fract(u*vec2(2.,1.)+vec2(.25,0.))-.5;d=length(z*vec2(.5,1.))-.085;d=min(d,abs(g.y+.31)-.028);}
+    float p=smoothstep(fu*.6,-fu*.6,d)*(1.-smoothstep(.30,.95,fu))*pl,rib=mix(1.,smoothstep(.52,.30,abs(g.y)),pl*(1.-smoothstep(.4,1.2,fu)));vec3 ink=hh<.34?vec3(.012,.17,.21):hh<.67?vec3(.30,.012,.12):vec3(.10,.03,.24);
+    float wv=.5+.5*sin(uLb.z-s*.42),rn=pow(.5+.5*sin(uBT*4.6-s*1.25),7.),lm=uLb.x*(1.-uLb.y+uLb.y*wv)+uLb.w*rn;c*=.86+.22*n;vec3 pc=c;c=mix(c,ink,p*.9)*(.86+.14*rib);
+    bEm=(pc*vec3(1.15,.72,.40)+pc*pc*.5)*lm*(.30+.70*rib)*(1.-.85*p)*mix(1.2,.45,fr)*(.30+.32*uNt)*(.75+.40*B3(w,2.6,4.).r);bRo=.66;}
    else if(m==49){/* hide, warty */vec4 k=B3(w,6.5,3.);c*=.70+.5*B3(w,2.3,0.).r;c=mix(c,c*1.55,smoothstep(.03,-.03,k.a-.30)*nm*.8);bBp=1.;bRo=.46;}}
   c*=mix(.34,1.,vBc.a);bEm*=mix(.6,1.,vBc.a);return c;}`;
 var BK_MAT=null,BK_GL=null,BK_ATL=null;
-function bkMat(){if(BK_MAT)return BK_MAT;const m=BK_MAT=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:THREE.DoubleSide});m.shadowSide=THREE.DoubleSide;m.envMapIntensity=.6;m.userData.envSet=1;const U=m.userData.U={uN3:{value:null},uAtl:{value:null},uBT:{value:0},uNt:{value:0}};
+function bkMat(){if(BK_MAT)return BK_MAT;const m=BK_MAT=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:THREE.DoubleSide});m.shadowSide=THREE.DoubleSide;m.envMapIntensity=.6;m.userData.envSet=1;const U=m.userData.U={uN3:{value:null},uAtl:{value:null},uBT:{value:0},uNt:{value:0},uLb:{value:new THREE.Vector4(.8,.7,0,0)}};
   m.onBeforeCompile=sh=>{U.uN3.value=mineN3();U.uAtl.value=bkAtlas();Object.assign(sh.uniforms,U);
     sh.vertexShader=BK_VX+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       vBl=0.;{float mt=aM.x;if(mt>13.5&&mt<14.5&&aM.w>.5){/* leaves in the wind */float k=aM.w/255.;float ph=0.;
