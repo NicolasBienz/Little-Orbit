@@ -141,7 +141,7 @@ const HSC={
   return{dv,c,r:1.95,h:.45,a:.22,end:t>K?()=>{H.step.userData.t=0;fp.f.copy(fI).addScaledVector(fp.p,-fI.dot(fp.p)).normalize();hsLeave(H);toast('Fresh again',true);}:null};},
  /* ---- the shower: in, tap on, soap from head to toe, a twirl under the water, shake dry, out ---- */
  shower_use(H,t,dt,st,once,T){const o=H.o,U=H.U,B=o.userData.bath,S=LITTLE.S,A=H.walk,C=A+.62,D=C+.50,E=D+.42,F=E+2.30,G=F+1.15,I=G+.42,J=I+.85,K=J+.70,fI=hsD(o,0,0,-1),fO=hsD(o,0,0,1),qI=dvQ(U,fI),qO=dvQ(U,fO),X=hsD(o,1,0,0),mid=hsL(o,0,.052,-.03),at=h=>mid.clone().addScaledVector(U,h);let dv={},foam=0;
-  if(B){B.t.run=t>C+.30&&t<G+.12?1:0;B.t.foam=t>E+.4&&t<G?1:0;B.t.steam=t>D&&t<J?1:0;}
+  if(B){B.t.run=t>C+.30&&t<G+.12?1:0;B.t.foam=t>E+.4&&t<G?1:0;B.t.steam=t>D&&t<J?1:0;if('door'in B.t)B.t.door=(t>A-.5&&t<C+.15)||t>J-.30?1:0;}
   if(t>C+.28)once('tap',()=>{sample('mechanical-latch-light',{rate:1.2,g:.3});hsWater(G-C-.05,.24,1.15);sample('transform-fill',{rate:.8,g:.2});});
   if(t<A){hsWalk(H,H.S0,H.Sp,H.f0,fI,t/A,st);dv=null;}
   else if(t<C){hsWalk(H,H.Sp,mid,fI,fI,(t-A)/(C-A),st,1.3);dv=null;}
