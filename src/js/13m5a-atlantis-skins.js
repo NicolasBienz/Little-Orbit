@@ -38,7 +38,7 @@ function*seaReady(K){let v=SEA_KN.v,t=performance.now(),n=0;SEA_KN.t0=SEA_KN.t0|
   if(K.st===1&&!K.job){K.job=1;yield*seaShape(K);yield;const f=seaPics(K);yield;f();if(K.J.sw&&K.J.sw.arm){K.arms=[];for(let l=0;l<4;l++){yield;K.arms.push(yield*gntSuck(K,l));}}K.st=2;for(const g of K.on)g(K);K.on.length=0;}
   else if(K.st===0&&!K.late){K.late=1;const w=()=>{if(K.st===0){setTimeout(w,120);return;}if(K.st!==1||K.job)return;const J=seaReady(K),s=()=>{if(!J.next().done)setTimeout(s,16);};s();};setTimeout(w,120);}}
 /* what every skin shader starts with: reads the pictures, bends the normal by the slopes, lets light through thin fins, a spark in the eyes */
-const SEA_SKIN=`uniform sampler2D uMap,uDet;uniform vec2 uGr;uniform vec4 uUw;uniform vec3 uUwC,uUwT,uUwB;varying vec2 vSk;varying float vSz;vec4 skD;float skTh,skSee=0.;
+var SEA_SKIN=`uniform sampler2D uMap,uDet;uniform vec2 uGr;uniform vec4 uUw;uniform vec3 uUwC,uUwT,uUwB;varying vec2 vSk;varying float vSz;vec4 skD;float skTh,skSee=0.;
  vec3 skUp(){return uUw.w>0.?uUw.xyz:vec3(0.,1.,0.);}
  vec3 skBack(vec3 v){float h=dot(v,uUw.xyz);return h>0.?mix(uUwC,uUwT,h*h*(1.6-.6*h)):mix(uUwC,uUwB,min(1.,-h*1.5));}
  vec3 skBump(vec3 n,vec3 p,float k){vec2 g=(skD.xy-.50196)*2.*uGr*vSz*k;vec3 px=dFdx(p),py=dFdy(p);vec2 ux=dFdx(vSk),uy=dFdy(vSk);vec3 r1=cross(py,n),r2=cross(n,px);float d=dot(px,r1);vec3 s=(r1*dot(g,ux)+r2*dot(g,uy))*sign(d);float a=abs(d);return a>1e-14?normalize(a*n-s):n;}
@@ -52,7 +52,7 @@ function seaFrag(fs,head,col,glass){return fs.replace('void main() {',()=>head+'
   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\n{/* no shine where no light gets in */float ao_=vC.y*vC.y;reflectedLight.indirectSpecular*=ao_;reflectedLight.directSpecular*=.25+.75*ao_;}\n#if NUM_DIR_LIGHTS > 0\nif(skTh>0.){vec3 L_=directionalLights[0].direction;reflectedLight.directDiffuse+=diffuseColor.rgb*skTh*directionalLights[0].color*max(0.,dot(-normal,L_))*.22*seaSun(seaP,L_*mat3(viewMatrix));}\n#endif`)
   .replace('#include <opaque_fragment>','if(uUw.w>0.)outgoingLight=mix(outgoingLight,skBack(normalize(-vViewPosition)),max(skSee,skTh*.36));'+(glass?'diffuseColor.a=min(1.,skA+dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular,vec3(.6)));':'')+'\n#include <opaque_fragment>');}
 /* the fish's own colour: the picture, silver that shimmers, lights that breathe, and what some kinds do with their skin */
-const SEA_FISH=`uniform int uSp;uniform float uFT;uniform vec3 uGl;varying vec4 vC;varying vec3 vFp;varying vec4 vS,vT;vec3 aEm;float aRo,aMe,skEye,skA=1.;
+var SEA_FISH=`uniform int uSp;uniform float uFT;uniform vec3 uGl;varying vec4 vC;varying vec3 vFp;varying vec4 vS,vT;vec3 aEm;float aRo,aMe,skEye,skA=1.;
  vec3 seaFish(){float pt=floor(vC.x*255.+.5);vec3 c=texture2D(uMap,vSk).rgb;skD=texture2D(uDet,vSk);bool fin=pt>.5&&pt<3.5||pt==7.||pt==8.;skEye=pt==4.?1.:0.;skTh=fin?skD.a:0.;float b=fin||skEye>.5?0.:1.,sv=b*min(1.,skD.a*2.),gl=b*max(0.,skD.a*2.-1.);aRo=max(.05,skD.b);aMe=sv*.6;aEm=vec3(0.);
   if(sv>.02){float f=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));c=mix(c,c*(.55+.9*skIrid(f*1.1+vFp.y*3.+vT.x*.3)),sv*.42);}
   if(gl>0.)aEm+=uGl*gl*(1.5+.7*sin(uFT*2.+vFp.z*20.+vT.x*9.));

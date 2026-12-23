@@ -142,7 +142,7 @@ class Sea:
         """a piece of picture without a shape of its own, for mesh(use=...)"""
         p = Patch(f=None, P=None, px=(int(px[0] * s.dens), int(px[1] * s.dens)), paint=paint, disp=disp, name=name, rows=0, cols=0, n=0, uv=None, use=None, ao=0, mirror=False, sym=False, wrap=False, lods=None, part=0, id=0, ray=None, out=None, shade=None, grp=0, weld=False, aorec=False); s.p.append(p); return p
     # ---- eyes ----
-    def eye(s, z, y, r, paint, L=None, tilt=(0, 0), out=.55, bulge=.72, px=72, rows=7, cols=17, lid=True, lidh=.22, lidw=.42, part=4, id=0, c=None, n=None, lidrows=5, body=None):
+    def eye(s, z, y, r, paint, L=None, tilt=(0, 0), out=.55, bulge=.72, px=72, rows=7, cols=25, lid=True, lidh=.22, lidw=.42, part=4, id=0, c=None, n=None, lidrows=5, body=None):
         """a round eye on the body at (z, y), radius r, sitting with `out` of its depth outside the skin, with lids that wear the body's own picture"""
         L = L or getattr(s, 'loft', None) or Loft([[z + 2 * r, y + r, y - r, r], [z, y + r, y - r, r], [z - 2 * r, y + r, y - r, r]]); x0 = float(L.side(np.array(z), np.array(y))[0]); e = r * .6; dz = (float(L.side(np.array(z + e), np.array(y))[0]) - float(L.side(np.array(z - e), np.array(y))[0])) / (2 * e); dy = (float(L.side(np.array(z), np.array(y + e))[0]) - float(L.side(np.array(z), np.array(y - e))[0])) / (2 * e)
         N = nz(np.array([1, -dy * .8 + tilt[1], -dz * .8 + tilt[0]])) if n is None else nz(np.array(n, float)); F = nz(np.array([0, 0, 1.]) - N * N[2]); U = np.cross(N, F); U = U if U[1] > 0 else -U; C = np.array([x0, y, z]) - N * r * bulge * (1 - out) * 1. if c is None else np.array(c, float)
@@ -206,7 +206,10 @@ class Sea:
                 gu, gv = (np.clip(u, 0, 1) * (p.rows - 1)), (np.clip(v, 0, 1) * (p.cols - 1)); Dg = p.Dg; res = D - _cubic(gv, p.cols) @ Dg.T @ _cubic(gu, p.rows).T
             c, ro, sp = (tuple(c) + (.45, 0.))[:3] if isinstance(c, tuple) else (c, .45, 0.); c = np.asarray(c, float) * np.ones(e.u.shape + (3,)); ro = ro * np.ones_like(e.u); sp = sp * np.ones_like(e.u)
             if p.f is not None and p.ao > 0:   # the shadows in folds and under fins, painted in
-                st = 2; Q = (e.P + e.N * (D - res)[..., None])[::st, ::st]; a = _ao(occ, Q, e.N[::st, ::st], 40, .0022, .16); a = blur(a, .8); a = np.repeat(np.repeat(a, st, 0), st, 1)[:e.u.shape[0], :e.u.shape[1]]; a = blur(a, 1.0); a = np.clip(a * 1.12, 0, 1) ** (.95 * p.ao); tint = np.stack([a ** .82, a ** 1.02, a ** 1.06], -1); c = c * tint; sp = sp if p.part in (1, 2, 3, 7) else np.where(sp > .5, sp, sp * a)
+                st = 2; Q = (e.P + e.N * (D - res)[..., None])[::st, ::st]; QN = e.N[::st, ::st]
+                if s.jaw_ao and s.hinge is not None and p.part in (2, 8, 10, 15):   # a jaw: its shade as it hangs open, or the teeth above leave stains on it
+                    rv = (p.ray(e) * np.ones_like(e.u))[::st, ::st] if p.ray is not None else None; Q2 = s.turned(Q + QN * 1e-3, p.part, rv, s.jaw_ao); Q = s.turned(Q, p.part, rv, s.jaw_ao); QN = nz(Q2 - Q)
+                a = _ao(occ, Q, QN, 40, .0022, .16); a = blur(a, .8); a = np.repeat(np.repeat(a, st, 0), st, 1)[:e.u.shape[0], :e.u.shape[1]]; a = blur(a, 1.0); a = np.clip(a * 1.12, 0, 1) ** (.95 * p.ao); tint = np.stack([a ** .82, a ** 1.02, a ** 1.06], -1); c = c * tint; sp = sp if p.part in (1, 2, 3, 7) else np.where(sp > .5, sp, sp * a)
             X, Y = p.at; s.col[Y - m:Y + h + m, X - m:X + w + m] = c; s.hgt[Y - m:Y + h + m, X - m:X + w + m] = res; s.rgh[Y - m:Y + h + m, X - m:X + w + m] = ro; s.spc[Y - m:Y + h + m, X - m:X + w + m] = sp
         s.col = np.clip(s.col, 0, 1); s.hs = float(np.clip(np.percentile(np.abs(s.hgt[s.hgt != 0]), 99.7), 1e-5, 1)) if (s.hgt != 0).any() else 1e-4; s.pack_tex(); return s
     def verts(s):
@@ -235,11 +238,11 @@ class Sea:
             P = s.posed(p, jaw); q = _quads(P, True); T.append(q)
             if p.mirror: T.append(q[:, ::-1] * np.array([-1, 1, 1.]))
         return np.concatenate(T).astype(np.float32)
-    def posed(s, p, jaw):
-        P = p.P
-        if jaw and s.hinge is not None and p.part in (2, 8, 10, 15):
-            k = jaw * (1. if p.part != 15 or p.rayv is None else p.rayv); c, d = np.cos(k), np.sin(k); y, z = P[..., 1] - s.hinge[0], P[..., 2] - s.hinge[1]; P = P.copy(); P[..., 1] = s.hinge[0] + c * y - d * z; P[..., 2] = s.hinge[1] + d * y + c * z
-            if len(s.hinge) > 2 and s.hinge[2]: b = k * s.hinge[2] * (np.clip(P[..., 0] * 36, -1, 1) if p.part == 15 else np.sign(P[..., 0] + 1e-5)); cz, sz = np.cos(b), np.sin(b); x, r = P[..., 0].copy(), P[..., 2] - s.hinge[1]; P[..., 0] = cz * x + sz * r; P[..., 2] = s.hinge[1] + cz * r - sz * x
+    def posed(s, p, jaw): return s.turned(p.P, p.part, p.rayv, jaw)
+    def turned(s, P, part, rayv, jaw):
+        if jaw and s.hinge is not None and part in (2, 8, 10, 15):
+            k = jaw * (1. if part != 15 or rayv is None else rayv); c, d = np.cos(k), np.sin(k); y, z = P[..., 1] - s.hinge[0], P[..., 2] - s.hinge[1]; P = P.copy(); P[..., 1] = s.hinge[0] + c * y - d * z; P[..., 2] = s.hinge[1] + d * y + c * z
+            if len(s.hinge) > 2 and s.hinge[2]: b = k * s.hinge[2] * (np.clip(P[..., 0] * 36, -1, 1) if part == 15 else np.sign(P[..., 0] + 1e-5)); cz, sz = np.cos(b), np.sin(b); x, r = P[..., 0].copy(), P[..., 2] - s.hinge[1]; P[..., 0] = cz * x + sz * r; P[..., 2] = s.hinge[1] + cz * r - sz * x
         return P
     # ---- what the game gets ----
     def pack_tex(s, q=78, qd=72):
