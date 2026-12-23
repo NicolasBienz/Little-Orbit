@@ -152,6 +152,11 @@ function magHere(p){const N=MAG.near;if(N.p.distanceToSquared(p)>9||N.n!==MAG.ST
 {const g0=fpGround;fpGround=function(d,y=Infinity,tol=.42){const h=g0(d,y,tol);if(!MAG.on||y>1e8)return h;const f=bkFloor(d,y,magHere(_md.copy(d).multiplyScalar(R+Math.max(-20,Math.min(90,y)))),tol+.05);return Math.max(h,f);};}
 {const c0=cavePen;cavePen=function(d,y){if(!MAG.on||y==null||y<-1e8)return c0(d,y);_md.copy(d).multiplyScalar((R+y)/d.length());return bkPen(d,y,magHere(_md));};}
 function magRay(o,dir,len){return bkRay(o,dir,len,magHere(o));}
+/* the lowest underside above height y at d: a floor over your head stops a jump, you don't come up through it */
+function bkCeil(d,y,L){let best=1e9;for(const S of L){const F=S.F,c=d.dot(F.o),a=d.dot(F.x),b=d.dot(F.z),s=Math.sqrt(a*a+b*b),k=s>1e-7?Math.atan2(s,c)*S.r0/s:S.r0,X=a*k,Z=b*k,o=S.r0-R;if(X*X+Z*Z>(S.R+1)**2)continue;
+    for(const q of S.b){const u=q[1]-q[4]+o;if(u<y-.03||u>=best)continue;const ex=X-q[0],ez=Z-q[2];if(Math.abs(ex*q[6]+ez*q[7])<q[3]&&Math.abs(ez*q[6]-ex*q[7])<q[5])best=u;}
+    for(const q of S.c){const u=q[3]+o;if(u<y-.03||u>=best)continue;if((X-q[0])**2+(Z-q[1])**2<q[2]**2)best=u;}}return best;}
+{const r0=fpRise;fpRise=function(dy){if(dy>0&&fp.vy>0&&!fp.wr&&(MAG.on||BOL.on)){const h=fp.y+1.66*(MAG.on?Math.min(1,MPS.k):1),c=bkCeil(fp.p,h,(MAG.on?magHere:bolHere)(_md.copy(fp.p).multiplyScalar(R+fp.y)));if(c<h+dy){dy=Math.max(0,c-h-.01);fp.vy=0;}}r0(dy);};}
 /* ---- making things ---- as on Bolon: a structure is drawn twice, full and plain; its frame lies on the ball */
 function magLocal(id,x,z,yaw=0){const o=magP(id,x,z),a=magP(id,x,z+.5).sub(o),zz=a.addScaledVector(o,-a.dot(o)).normalize(),xx=new THREE.Vector3().crossVectors(o,zz).normalize(),c=Math.cos(yaw),s=Math.sin(yaw);return{o,x:xx.clone().multiplyScalar(c).addScaledVector(zz,-s),z:zz.clone().multiplyScalar(c).addScaledVector(xx,s)};}
 function magLocalAt(d,yaw=0){const X=new THREE.Vector3(),Z=new THREE.Vector3();bolBasis(d,yaw,X,Z);return{o:d.clone(),x:X,z:Z};}
