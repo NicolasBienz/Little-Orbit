@@ -32,7 +32,7 @@ const V=(x,y,z=0)=>new THREE.Vector3(x,y,z),AX={y:[0,0],x:[0,-PI/2],z:[PI/2,0]},
 const gearP=(r,n,h)=>{const P=[];for(let i=0;i<n;i++)for(const[a,q]of[[-.26,r-h],[-.14,r],[.14,r],[.26,r-h]]){const t=(i+a)/n*TAU;P.push([q*Math.cos(t),q*Math.sin(t)]);}return P;};
 /* cloth between two lines of points, seen from both sides */
 const sheet=(A,B,t=.006)=>{const n=A.length,p=[],I=[],q=[];for(const s of[0,1])for(const L of[A,B])for(const a of L)p.push(a[0],a[1]-s*t,a[2]);const f=(a,b,c,d)=>I.push(a,b,c,a,c,d);for(let i=0;i+1<n;i++){f(i,n+i,n+i+1,i+1);f(2*n+i,2*n+i+1,3*n+i+1,3*n+i);f(n+i,3*n+i,3*n+i+1,n+i+1);f(i+1,2*n+i+1,2*n+i,i);}f(0,2*n,3*n,n);f(n-1,2*n-1,4*n-1,3*n-1);let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(I);g=g.toNonIndexed();g.computeVertexNormals();return g;};
-globalThis.zxKit=function(K,L,rec){const S=SHP,Z={K,L,G:K.F,f:K.fine},one=(m)=>m;
+globalThis.zxMachKit=function(K,L,rec){const S=SHP,Z={K,L,G:K.F,f:K.fine},one=(m)=>m;
   Z.c=c=>tok('c',c);Z.g=c=>tok('g',c);Z.m=c=>tok('m',c);Z.e=c=>tok('e',c);Z.dk=Z.c(0x1b1a1e);Z.ir=Z.m(0x3a3d43);Z.st=Z.m(0xa9b0b6);Z.br=Z.m(0xd2a24a);Z.co=Z.m(0xc97a4a);Z.rub=Z.c(0x26262a);
   const push=(g,f,fn)=>{const a=Z.G,b=Z.f;Z.G=g;Z.f=f;try{fn(g);}finally{Z.G=a;Z.f=b;}return g;};
   Z.at=(x,y,z,ry,fn,rx=0,rz=0)=>{const g=K.grp(Z.G,x,y,z,rx,ry||0,rz),f=Z.f===Z.G||Z.f===a0.G?g:K.grp(Z.f,x,y,z,rx,ry||0,rz);return push(g,Z.inPart?g:f,fn);};const a0={G:null};
@@ -85,7 +85,7 @@ globalThis.zxKit=function(K,L,rec){const S=SHP,Z={K,L,G:K.F,f:K.fine},one=(m)=>m
   /* a coil round x, y or z */Z.coil=(r,t,h,n,m,x,y,z,o={})=>{const N=n*10,P=[];for(let i=0;i<=N;i++){const a=i/N*n*TAU,u=(i/N-.5)*h,c=Math.cos(a)*r,s=Math.sin(a)*r;P.push(o.d==='x'?[u,c,s]:o.d==='z'?[c,s,u]:[c,u,s]);}const g=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map(p=>V(...p))),N,t,6);return Z.put(g,m,x,y,z);};
   return Z;};
 /* styled(), its builds drawn with Z */
-globalThis.zxStyled=function(id,o){const w=f=>f&&((K,L,rec)=>{const Z=zxKit(K,L,rec);f(K,L,rec,Z);fix(K.F);fix(K.fine);for(const p of K.parts)fix(p.g);});const q={...o,styles:o.styles.map(s=>({...s,build:w(s.build)}))};if(o.build)q.build=w(o.build);return styled(id,q);};
+globalThis.zxStyled=function(id,o){const w=f=>f&&((K,L,rec)=>{const Z=zxMachKit(K,L,rec);f(K,L,rec,Z);fix(K.F);fix(K.fine);for(const p of K.parts)fix(p.g);});const q={...o,styles:o.styles.map(s=>({...s,build:w(s.build)}))};if(o.build)q.build=w(o.build);return styled(id,q);};
 /* a style that is the thing as it was: old(rec) its make from before; its moving goes on as it did */
 globalThis.zxOld=(old,o={})=>({build(){},after(g,rec,L,G){const m=old(rec,L);if(o.fix)o.fix(m,rec,L);g.add(m);G.userData.zxo=m;for(const k in m.userData)if(k!=='anim')G.userData[k]=m.userData[k];},anim(P,rec,L,G){const m=G.userData.zxo;return m&&m.userData.anim?t=>{m.userData.key=G.userData.key;m.userData.anim(t);}:null;},...o});
 /* its make from before the styles */
