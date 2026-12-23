@@ -132,10 +132,10 @@ class Sea:
     def __init__(s, id, W=1024, dens=1.): s.id, s.W, s.dens, s.p, s.body_, s.hinge, s.jaw_ao = id, W, dens, [], None, None, 0; s.eyes = []; s.notes = {}
     # ---- patches ----
     def patch(s, f, rows, cols, px, part=0, id=0, disp=None, paint=None, ray=None, mirror=False, sym=False, wrap=False, lods=None, name='', out=None, ao=1., shade=None, grp=0, weld=False, aorec=True):
-        """rows×cols points; px: its size in the picture (width along u, height along v); sym: its first and last column lie on the middle plane; wrap: closed round v; out: a point inside, to know which side is out"""
+        """rows×cols points; id: a number or id(e) (which arm or leg each point belongs to); px: its size in the picture (width along u, height along v); sym: its first and last column lie on the middle plane; wrap: closed round v; out: a point inside, to know which side is out"""
         p = Patch(f=f, rows=rows, cols=cols, px=(int(px[0] * s.dens), int(px[1] * s.dens)), part=part, id=id, disp=disp, paint=paint, ray=ray, mirror=mirror, sym=sym, wrap=wrap, lods=lods, name=name, out=out, ao=ao, shade=shade, grp=grp, weld=weld, n=1, uv=None, use=None, aorec=aorec); s.p.append(p); return p
     def mesh(s, P, rect=None, uv=None, part=0, id=0, ray=None, mirror=False, wrap=False, lods=None, name='', shade=None, use=None, ao=1., grp=0, pole=0):
-        """ready-made points (copies, rows, cols, 3): teeth, suckers, spines. use: the patch whose picture they wear (uv 0..1 in it), or uv given"""
+        """ready-made points (copies, rows, cols, 3): teeth, suckers, spines; id: a number or an array that fits (copies, rows, cols). use: the patch whose picture they wear (uv 0..1 in it), or uv given"""
         P = np.asarray(P, float); P = P[None] if P.ndim == 3 else P; n, r, c = P.shape[:3]
         p = Patch(f=None, P=P, rows=r, cols=c, n=n, part=part, id=id, ray=ray, mirror=mirror, sym=False, wrap=wrap, lods=lods, name=name, shade=shade, uv=uv, use=use, ao=ao, px=None, disp=None, paint=None, out=None, grp=grp, weld=False, pole=pole, aorec=True); s.p.append(p); return p
     def swatch(s, paint, px, disp=None, name=''):
@@ -221,10 +221,11 @@ class Sea:
                 Ng = nz(np.cross(p.f(eu) - p.f(ev), p.f(ew) - p.f(ex))) * sg; x = np.clip(U * tw - .5, 0, tw - 1); y = np.clip(Vv * th - .5, 0, th - 1); X0, Y0 = np.minimum(x.astype(int), tw - 2), np.minimum(y.astype(int), th - 2); fx, fy = (x - X0)[:, None], (y - Y0)[None]
                 Dg = (D[np.ix_(Y0, X0)].T * (1 - fy) + D[np.ix_(Y0 + 1, X0)].T * fy) * (1 - fx) + (D[np.ix_(Y0, X0 + 1)].T * (1 - fy) + D[np.ix_(Y0 + 1, X0 + 1)].T * fy) * fx; p.Dg = Dg; Q = Pg + Ng * Dg[..., None]
                 if p.sym: Q[:, [0, -1], 0] = 0
+                if p.mirror: Q[..., 0] = np.where(np.abs(Pg[..., 0]) < 1e-7, 0, Q[..., 0])   # what lies on the middle stays there, or a gap opens between the two sides
                 if p.wrap: Q[:, -1] = Q[:, 0]
-                p.e2 = e2; p.P = Q[None]; p.rayv = (p.ray(e2) * np.ones((p.rows, p.cols)))[None] if p.ray is not None else None; p.cw = sg > 0
+                p.e2 = e2; p.P = Q[None]; p.rayv = (p.ray(e2) * np.ones((p.rows, p.cols)))[None] if p.ray is not None else None; p.cw = sg > 0; p.idv = np.broadcast_to(np.asarray(p.id(e2)), (1, p.rows, p.cols)) if callable(p.id) else None
             elif p.P is not None:
-                p.cw = True; p.rayv = None if p.ray is None else np.broadcast_to(np.asarray(p.ray, float), p.P.shape[:3]) if np.ndim(p.ray) else np.full(p.P.shape[:3], float(p.ray))
+                p.cw = True; p.rayv = None if p.ray is None else np.broadcast_to(np.asarray(p.ray, float), p.P.shape[:3]) if np.ndim(p.ray) else np.full(p.P.shape[:3], float(p.ray)); p.idv = np.broadcast_to(np.asarray(p.id), p.P.shape[:3]) if np.ndim(p.id) else None
     def near(s, Q): raise NotImplementedError
     def tris(s, lod=0, jaw=0., groups=None):
         """all triangles as points (n, 3, 3), jaws opened by `jaw`"""
@@ -255,7 +256,7 @@ class Sea:
             a = a.astype(np.int64); d = a.copy(); d[..., 1:, :] -= a[..., :-1, :]; e = d.copy(); e[..., :, 1:] -= d[..., :, :-1]; z = np.where(e >= 0, e * 2, -e * 2 - 1).ravel().astype(np.uint32) & 0xffff; L.append((z & 255).astype(np.uint8).tobytes()); L.append((z >> 8).astype(np.uint8).tobytes())
         for p in s.p:
             if p.P is None: continue
-            j = {'n': p.n, 'r': p.rows, 'c': p.cols, 't': p.part, 'i': p.id}; P = p.P; sh = s.shades(p, occ); ry = p.rayv; b = p.use or p; uv = p.uv
+            j = {'n': p.n, 'r': p.rows, 'c': p.cols, 't': p.part, 'i': p.id if p.idv is None else 'v'}; P = p.P; sh = s.shades(p, occ); ry = p.rayv; b = p.use or p; uv = p.uv
             if p.mirror: j['m'] = 1
             if p.sym: j['s'] = 1
             if p.wrap: j['w'] = 1
@@ -273,6 +274,7 @@ class Sea:
             elif np.ptp(ry) < 1e-6: j['y'] = round(float(ry.flat[0]), 4)
             elif np.abs(ry - np.linspace(0, 1, p.rows)[None, :, None]).max() < 1e-6: j['y'] = 'r'
             else: j['y'] = 'v'; put(np.round(np.clip(ry, 0, 1) * 255))
+            if p.idv is not None: put(p.idv[:, :, ::-1] if fl else p.idv)   # which arm or leg, point by point
             if sh.min() < .995: j['h'] = 1; put(np.round(sh * 255))
             p.sh = sh if p.cw else sh[:, :, ::-1]; J.append(j)
         return J, b''.join(L)
