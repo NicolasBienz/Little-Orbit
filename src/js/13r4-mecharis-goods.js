@@ -102,7 +102,7 @@ var MCF_PHASES=[{ibar:60},{plate:80,bolts:120},{wire:200,gear:60},{steel:150,spr
 var MCF_CAP=[6,30,30,36,45,80,130],mcfCap=t=>MCF_CAP[MCF_GOODS[t]?.tier??3]*(1+.25*PWU('market')),PWU=k=>{try{return PW.up('mecharis',k)||0;}catch(e){return 0;}};
 function mcfDemand(t,S=mcfS()){const B=S.bk,now=Date.now(),c=mcfCap(t),b=B[t]||(B[t]=[c*10,now]);b[0]=Math.min(c*10,b[0]+Math.max(0,now-b[1])/6e4*c);b[1]=now;return b;}
 var mcfMine=t=>{const g=MCF_GOODS[t];return!!g&&!['iron','copper','glass','bolts','plastic'].includes(t);};
-{const p0=facPrice;facPrice=(t,N)=>{const w=p0(t,N);if(CREATIVE||!(mcfOn()||mcfMine(t)))return w;const b=mcfDemand(t);if(b[0]>=w){b[0]-=w;return w;}return Math.max(1,Math.round(w/4));};}
+{const p0=facPrice;facPrice=(t,N)=>{const w=p0(t,N);if(CREATIVE||!(mcfOn()||mcfMine(t)))return w;const b=mcfDemand(t);if(b[0]>=w){b[0]-=w;return w;}/* the market has had enough: say so, once in a while */const lo=Math.max(1,Math.round(w/4)),t1=Date.now();if(mcfOn()&&lo<w&&!(t1-(MCFX.lowT||0)<6e4)&&!(t1-((MCFX.low||(MCFX.low={}))[t]||0)<9e5)){MCFX.low[t]=MCFX.lowT=t1;toast(`Too many ${FAC_GOODS[t].n.toLowerCase()} on the market · now ₵${lo} instead of ₵${w}`);}return lo;};}
 /* n of t sold in one go (while you were away): how much it brings */
 function mcfBulk(t,n,mins){const S=mcfS(),w=FAC_GOODS[t]?.w||1,b=mcfDemand(t,S),full=Math.min(n,Math.floor((b[0]+mcfCap(t)*mins)/w));b[0]=Math.max(0,Math.min(mcfCap(t)*10,b[0]+mcfCap(t)*mins-full*w));return Math.round(full*w+(n-full)*Math.max(1,w/4));}
 /* ================= counting =================

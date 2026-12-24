@@ -41,7 +41,7 @@ MCO.html=()=>{if(!mcfOn())return'<p class="moN">Only on Mecharis</p>';const s=MC
 MCO.price=()=>{const L=Object.keys(MCF_GOODS).filter(t=>FAC_GOODS[t]&&(mcfOpen(MCF_GOODS[t].r))).sort((a,b)=>MCF_GOODS[b].tier-MCF_GOODS[a].tier);return`<div class="moP">${L.map(t=>{const b=mcfDemand(t),c=mcfCap(t),k=b[0]/(c*10);return`<div>${ICON[t]}<b>${esc(FAC_GOODS[t].n)}</b><span>₵${fmt(b[0]>=1?FAC_GOODS[t].w||1:Math.max(1,Math.round((FAC_GOODS[t].w||1)/4)))}</span><em class="${k<.15?'lo':''}"><u style="width:${Math.round(k*100)}%"></u></em></div>`;}).join('')}</div><p class="moN">Bar: how much they still buy at this price</p>`;};
 /* ================= the kit: workshop, cards, pages ================= */
 /* the ranks stand here only until the robots' file gives theirs (same key, it comes later and wins) */
-PW.def('mecharis',{name:'Mecharis',builds:1,job:'Factory',acc:'#e8a13a',ranks:[{n:'Greaser'},{n:'Bolt sorter'},{n:'Fitter'},{n:'Machinist'},{n:'Line boss'},{n:'Engineer'},{n:'Chief engineer'},{n:'Works manager'},{n:'Inventor'},{n:'Master of the Clockwork'}],
+PW.def('mecharis',{name:'Mecharis',upAt:'Go to Mr. Rivett to upgrade',builds:1,job:'Factory',acc:'#e8a13a',ranks:[{n:'Greaser'},{n:'Bolt sorter'},{n:'Fitter'},{n:'Machinist'},{n:'Line boss'},{n:'Engineer'},{n:'Chief engineer'},{n:'Works manager'},{n:'Inventor'},{n:'Master of the Clockwork'}],
  ups:[{id:'drill',n:'Extractors',ic:'<svg viewBox="0 0 32 32"><g stroke="#14112b" stroke-width="2.4" stroke-linejoin="round"><path d="M10 4h12v6H10z" fill="#e8a13a"/><path d="M11 10h10l-5 18z" fill="#cfd6e4"/><path d="M12.500 15l6 2M14 20l3.500 1" fill="none"/></g></svg>',lv:[{t:'Normal'},{t:'+15 % ore',cr:900,need:{ibar:20}},{t:'+30 % ore',cr:5500,need:{gear:30},r:4},{t:'+45 % ore',cr:28000,need:{frame:20},r:7}]},
   {id:'mover',n:'Long belts',ic:'<svg viewBox="0 0 32 32"><g stroke="#14112b" stroke-width="2.4" stroke-linejoin="round"><rect x="3" y="12" width="26" height="9" rx="4.500" fill="#4a5262"/><path d="M8 21v7M24 21v7" /><rect x="11" y="4" width="10" height="8" rx="1.500" fill="#e8a13a"/></g></svg>',lv:[{t:'240 a minute'},{t:'360 a minute',cr:4000,need:{plate:60},r:3},{t:'480 a minute',cr:26000,need:{cable:60},r:6}]},
   {id:'wind',n:'Mainspring motors',ic:'<svg viewBox="0 0 32 32"><path d="M16 16c0-3 5-3 5 1s-6 7-10 3-2-13 5-14 13 5 12 12" fill="none" stroke="#14112b" stroke-width="3.400" stroke-linecap="round"/><circle cx="16" cy="16" r="3" fill="#e8a13a" stroke="#14112b" stroke-width="2"/></svg>',lv:[{t:'4 min a turn'},{t:'5 min a turn',cr:500},{t:'6 min a turn',cr:2500,need:{spring:20},r:3},{t:'7 min a turn',cr:9000,need:{steel:40},r:5}]},
@@ -70,9 +70,9 @@ MCO.goals=[{id:'plot',t:'Take your plot on the works',s:'The sign with YOUR PLOT
  {id:'bar',t:'Make 5 iron bars',/* a Smelter holds 8 until something takes them */on,n:()=>[Math.min(5,(S().tot.ibar||0)+(MCFX.ev.ibar||0)),5],done:()=>(S().tot.ibar||0)+(MCFX.ev.ibar||0)>=5,pts:25},
  {id:'sell',t:'Belt the bars into a Sell box',s:'Click the Smelter, then the Sell box',on,done:()=>PW.n('mecharis','sold')>0||MCFX.sold>0,pts:20},
  {id:'order',t:'Take an order',s:'Mr. Rivett, at the Great Clockwork',on,done:()=>PW.active('mecharis').length>0||PW.n('mecharis','contracts')>0||CREATIVE,pts:10},
- {id:'bolt',t:'Turn bars into bolts',s:'With a Press between Smelter and Sell box',on:()=>on()&&mcfRank()>=2,done:()=>!!S().made.bolts,pts:30},
- {id:'prod',t:'Look at your rates',s:'Tab or the board · Production',on:()=>on()&&mcfRank()>=2,done:ever('prod',()=>MCO.saw)},
- {id:'copper',t:'Bring in copper',on:()=>on()&&mcfRank()>=2,done:()=>S().ln.some(l=>l.f&&MCFD[l.n].g==='copper'),pts:40},
+ {id:'bolt',t:'Press bars into plates',s:'A Press between Smelter and Sell box',on:()=>on()&&mcfRank()>=2,done:()=>!!(S().made.plate||S().made.bolts),pts:30},
+ {id:'prod',t:'Look at your rates',s:'Tab · Careers · Production',on:()=>on()&&mcfRank()>=2,done:ever('prod',()=>MCO.saw)},
+ {id:'copper',t:'Bring in copper',s:'An extractor, a long belt, an Intake',on:()=>on()&&mcfRank()>=2,done:()=>S().ln.some(l=>l.f&&MCFD[l.n].g==='copper'),pts:40},
  {id:'plot2',t:'Buy a second plot',on:()=>on()&&mcfRank()>=3,done:()=>S().own.length>1,pts:40},
  {id:'coal',t:'Run a Steam engine on coal',on:()=>on()&&mcfRank()>=3,done:ever('coal',()=>nodes('steam').some(N=>N.R.burn>0)),pts:60},
  {id:'perfect',t:'A perfect line',s:'5 machines, 5 minutes at 100 %',on:()=>on()&&mcfRank()>=3,done:()=>(S().best.aw||0)>0,pts:80},
@@ -81,12 +81,13 @@ PW.goal('mecharis',MCO.goals);
 /* an arrow to where the next step is */
 MCO.next=()=>{const g=PW.S('mecharis').k?.g||{};for(const q of MCO.goals){if(g[q.id])continue;if(!q.on())continue;return q.id;}return null;};
 const pt=(d,h=2.2)=>d.clone().multiplyScalar(R+mecH(d)+h);MCO.marks=()=>{const L=[],c='#ffd84a',C=MCFW.carry;if(C){for(const N of nodes('gate')){const p=mcfTop(N,2.5);if(p)L.push({at:p,ic:MCFD[C.n].g,c:'#6fd37a',edge:1,far:900});}return L;}const n=MCO.next();if(n==='plot'&&!S().own.length)L.push({at:pt(mcfPlotD(MCF_FIRST),2.6),ic:'hand',c,edge:1,far:900});
-  if(n==='ex'){let b=null,bd=9;for(const id in MCFD)if(MCFD[id].g==='iron'){const d=mcfDir(MCFD[id]),q=d.distanceTo(fp.p)-(MCFD[id].k==='r'?.05:0);if(q<bd){bd=q;b=d;}}if(b)L.push({at:pt(b),ic:'iron',c,edge:1,far:900});}
+  const G=n==='copper'?'copper':'iron',ex=n==='copper'&&Object.keys(S().ex).find(k=>MCFD[k]&&MCFD[k].g==='copper');
+  if(n==='ex'||n==='copper'&&!ex){let b=null,bd=9;for(const id in MCFD)if(MCFD[id].g===G){const d=mcfDir(MCFD[id]),q=d.distanceTo(fp.p)-(MCFD[id].k==='r'?.05:0);if(q<bd){bd=q;b=d;}}if(b)L.push({at:pt(b),ic:G,c,edge:1,far:900,t:FAC_GOODS[G].n});}
   if(n==='order'&&typeof mcrFolk!=='undefined'&&mcrFolk.rivett)L.push({at:mcrFolk.rivett.p.clone().addScaledVector(mcrFolk.rivett.p.clone().normalize(),1.9),ic:'paper',c,edge:1,far:900,t:'Mr. Rivett'});
-  /* far from the works: the way back to it */if(S().own.length&&n!=='ex'&&n!=='line'){const d=mcfPlotD(S().own[0]);if(d.angleTo(fp.p)*R>40)L.push({at:pt(d,3),ic:'home',c:'#e8a13a',edge:n!=='order'?1:0,far:900,t:'Your works'});}
-  if(n==='line'){const id=Object.keys(S().ex).find(k=>k.startsWith('iron')&&!mcfLn(k));if(id)L.push({at:pt(mcfDir(MCFD[id]),4),ic:'iron',c,edge:1,far:900});}
+  /* far from the works: the way back to it */if(S().own.length&&n!=='ex'&&n!=='line'&&n!=='copper'){const d=mcfPlotD(S().own[0]);if(d.angleTo(fp.p)*R>16)L.push({at:pt(d,3),ic:'home',c:'#e8a13a',edge:n!=='order'?1:0,far:900,t:'Your works'});}
+  if(n==='line'||ex){const id=ex||Object.keys(S().ex).find(k=>k.startsWith('iron')&&!mcfLn(k));if(id)L.push({at:pt(mcfDir(MCFD[id]),4),ic:G,c,edge:1,far:900});}
   /* a machine that stands still because of electricity */if(MCFX.pw.trip>0)for(const N of nodes('board')){const p=mcfTop(N,2.4);if(p)L.push({at:p,ic:PW.IC.up,c:'#ff8a72',edge:1,far:900});}
-  if(MCFX.pw.have<MCFX.pw.need*.02+.01)for(const N of nodes('spr')){const p=mcfTop(N,1.9);if(p){L.push({at:p,ic:'time',c:'#ff8a72',far:60});break;}}return L;};
+  if(MCFX.pw.have<MCFX.pw.need*.02+.01)for(const N of nodes('spr')){const p=mcfTop(N,1.9);if(p){L.push({at:p,ic:'time',c:'#ff8a72',edge:1,far:900,t:'Wind it up'});break;}}return L;};
 PW.mark('mecharis',()=>MCO.marks());}
 /* ================= while you were away ================= */
 MCO.mark=()=>{const S=mcfS(),A=S.aw||(S.aw={});let T=0;for(const b of MCFX.B)T+=b.T;if(T>=45||!A.r){const r={st:{},sh:{},c:Math.round(mcfPerMin('c','',300)*10)/10,s:{}};for(const k of['st','sh','s']){const G=new Set();for(const b of MCFX.B)for(const t in b[k])G.add(t);for(const t of G){const v=Math.round(mcfPerMin(k,t,300)*10)/10;if(v>0)r[k][t]=v;}}A.r=r;
