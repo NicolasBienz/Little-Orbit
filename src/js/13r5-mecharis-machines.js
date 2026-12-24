@@ -69,3 +69,5 @@ addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#facPan
 /* ---- every frame: a few times a second is enough ---- */
 function mcfMachTick(dt){MCFX.pt=(MCFX.pt||0)+dt;if(MCFX.pt<.25)return;const d=MCFX.pt;MCFX.pt=0;mcfPower(d);mcfLook(d);MCFX.pr=(MCFX.pr||0)+d;if(FAC.open&&MCFX.pn===FAC.open&&MCFX.pr>1&&MCM[FAC.open.rec.type]&&!$('facPanel').hidden&&!$('facPanel').matches(':active')){MCFX.pr=0;const el=$('facPanel'),y=el.scrollTop;mcfPanel(FAC.open,el);el.scrollTop=y;}}
 /* a motor is wound without a menu */{const o0=facOpen;facOpen=function(N){if(N.kind==='spr')return mcfWindUp(N);return o0(N);};}
+/* the machines light up the works at night: fire, sparks, lamps (13e's lamp pool: the number of lights stays the same) */
+Object.assign(LIT_LAMP,{msmelt:[0xffa050,7,8,2.7,1],mcoil:[0x9fd8ff,9,11,3,1],msteam:[0xffa050,6,8,2.6,1],mgate:[0xffc27a,5,7.5,2.6],mship:[0xffd49a,6,9,2.4],mbench:[0xffd49a,3,5.5,1.6],mextr:[0xffc27a,5,8,2.4]});

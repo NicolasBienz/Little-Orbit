@@ -1,0 +1,7 @@
+/* a full works: 60 machines, 300 belts, ore coming in; then what a frame costs without drawing (after go.js, fac.js) */
+(()=>{FCL();const S=mcfS();S.own=[0,1,2,3,4,5,6,7,8];S.ln=[];PW.dev('mecharis',10);const g=[];let nb=0;
+/* ten rows of: Intake, smelter, press, assembler ... each turned to the right, short belts between, and a longer one round */
+for(let r=0;r<10;r++){const y=1.5+r*2.33333;let x=1.5;const T=['mgate','msmelt','mpress','massem','mrefine','mbench'];for(let i=0;i<6;i++){const k=FP(T[i],x,y,{rot:1});if(i===0)g.push(k);const sx=Math.round(x*3-.5)+2,sy=Math.round(y*3-.5);if(i<5){for(let q=0;q<5;q++){FB([[sx+q,sy]],'fbelt',[1,0]);nb++;}}x+=8/3;}for(let q=0;q<5;q++){FB([[Math.round(x*3-.5)-6+q,Math.round(y*3-.5)]],'fbelt',[1,0]);nb++;}}
+for(let n=0;n<4;n++)FP('mcoil',18.5+n*1.33333,1.5+n*3);FAC.dirty=true;facFrame(.05);const E=['iron0','iron1','iron2','copper0','copper1','copper2','coal0','coal1','sand0','oil0'];E.forEach((e,i)=>FL_(e,g[i]));FT(200);
+let n=0;for(const N of FAC.nodes.values())for(const l of N.lanes)n+=l.items.length;const M=(f,k=200)=>{const t=performance.now();for(let i=0;i<k;i++)f();return((performance.now()-t)/k).toFixed(2)+' ms';};
+return[FAC.nodes.size+' nodes, belts '+nb+', on belts '+n,'facFrame '+M(()=>facFrame(.016)),'planet '+M(()=>{for(const a of MEC_TK)a(.016,0);}),'facMoved '+M(()=>facMoved()),'facIndex '+M(()=>facIndex(),10),'scan '+M(()=>MCO.scan()),'page '+M(()=>MCO.html(),20)].join('\n');})()
