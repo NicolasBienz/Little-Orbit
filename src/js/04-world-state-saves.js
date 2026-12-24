@@ -228,7 +228,7 @@ function walletGet(){if(profile.credits==null){profile.credits=walletStart();sav
 function walletSet(v){profile.credits=Math.max(0,Math.round(+v||0));clearTimeout(walletT);walletT=setTimeout(saveProfile,400);}
 function bindWallet(st){if(!st)return st;st.slowV=1;/* anything in use has been through fixUp or was just made: its plants already grow at the slow pace (cropSlow) */noLogWall(st);const d=Object.getOwnPropertyDescriptor(st,'credits');if(d&&d.get)return st;if(profile.credits==null)walletGet();/* count this world's coins before they move into the wallet */delete st.credits;delete st.devReal;
   Object.defineProperty(st,'credits',{get:walletGet,set:walletSet,enumerable:false,configurable:true});return st;}
-const snapState=()=>JSON.stringify(Object.assign({},state,{credits:state.credits}));
+let snapState=()=>JSON.stringify(Object.assign({},state,{credits:state.credits}));
 /* a thing out in the open that faces nowhere (its f is no direction, or straight up or down) was drawn flat and tipped over: give it one */
 function faceFix(it){if(!it||it.lot||!it.p||it.f===undefined)return it;const p=new V3(...it.p).normalize(),f=new V3(...(Array.isArray(it.f)?it.f:[0,0,0]));if(!(f.addScaledVector(p,-f.dot(p)).lengthSq()>1e-6))it.f=new V3().crossVectors(Math.abs(p.y)<.9?new V3(0,1,0):new V3(1,0,0),p).normalize().toArray();return it;}
 /* crops and trees grow 10 times slower than they did (the user's wish): in a save from before, each keeps how far it had got */
