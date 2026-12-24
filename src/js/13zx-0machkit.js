@@ -148,6 +148,7 @@ class ZxLod extends THREE.LOD{constructor(d,rec,G,g,o){super();this.d=d;this.rec
   raycast(){}}
 const farOn=(d,rec,G,o)=>{if(o.far===0||STY.shot)return G;const g=G.children[0];if(!g)return G;const st=d.sty.by[styLook(d,rec||{type:d.id}).s],mo=st.move||o.move,r=rec||{type:d.id};
   if(STY.thin){const F=farMade(d,{...r,type:d.id},G,g,null);if(F){const w=new THREE.Group();w.scale.copy(g.scale);farPut(w,F,1);G.remove(g);G.add(w);}return G;}
+  /* drawn with the kit: 12w8b2 makes the light shapes (it also gives the sun a light one); what moves goes on moving further off. This is for the models from before */const sr=styRec.get(G);if(sr)sr.slp=70;if(STY.all&&sr&&sr.p.m.length)return G;
   const l=new ZxLod(d,{...r,type:d.id},G,g,{move:mo}),b=st.farAt||o.farAt;G.remove(g);l.add(g);G.add(l);G.children.unshift(G.children.pop());const bx=new THREE.Box3();let R=1.2;const p=(STY.geo.get(d.id+'|'+styKey({...r,type:d.id},styLook(d,r)))||{m:[]}).m;for(const[ge]of p){ge.boundingBox||ge.computeBoundingBox();bx.union(ge.boundingBox);}if(!bx.isEmpty())R=bx.getSize(_fw).length();l.D=(b||Math.min(24,8+2.2*R))*(g.scale.x||1);
   const f=G.userData.anim;if(f){/* the smoke is made by the first step */let puff=null,i=0;G.userData.anim=t=>{if(l.rest&&!mo&&puff!==null&&(!puff&&!l.smk||++i%3))return;f(t);if(puff===null)puff=G.children.some(c=>c.isInstancedMesh);};}return G;};
 /* styled(), its builds drawn with Z */

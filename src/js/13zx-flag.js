@@ -1,4 +1,5 @@
 /* ---------- the flag ----------
+   Rows of its own in Customize (the user's wish): z size of the cloth (FZ), n one or two poles, t how tall the poles are (FT: metres from the ground to the cloth). On one pole it flies free (FREE in the cloth's shader).
    Hung between two poles: American (13 stripes, 50 stars) or Ecuadorian (with its coat of arms), drawn on a canvas; one cloth shape for all, moved by the wind in the vertex shader (FLAGP.t).
    Row p, Picture: every flags/*.png on GitHub is a choice, exactly in the middle of the American flag (flags/README.md). Look at a new picture before it goes in the game.
    Poles, feet, cords and rings come from the styles kit (12w8b); the cloth is hung on in `after`. Build menu → House → Garden. */
@@ -36,23 +37,30 @@ const pic=(s,k)=>{const c=document.createElement('canvas'),w=c.width=1024,h=c.he
 const GL=`uniform float uFt;float fz(vec2 p,float s){float u=clamp(p.x/${W.toFixed(2)}+.5,0.,1.),v=clamp(p.y/${H.toFixed(2)}+.5,0.,1.),e=4.*u*(1.-u),g=.6+.4*sin(uFt*.55+s);
   return e*(.075*g*(1.-.45*v)+.040*sin(p.x*5.2-uFt*2.6+p.y*1.4+s)*(1.1-.5*v)+.018*sin(p.x*10.5-uFt*4.3-p.y*2.2+s*2.));}
 `;
-const cloth=(st,k)=>{const id=st+'|'+k;let m=MT.get(id);if(m)return m;if(!FLAGP.geo){FLAGP.geo=new THREE.PlaneGeometry(W,H,48,22);FLAGP.geo.computeBoundingSphere();FLAGP.geo.boundingSphere.radius+=.2;}
-  MT.set(id,m=new THREE.MeshStandardMaterial({map:pic(st,k),roughness:.86,side:THREE.DoubleSide}));
-  m.onBeforeCompile=s=>{s.uniforms.uFt=FLAGP.t;s.vertexShader=GL+s.vertexShader
+/* on one pole: held at the left edge only, blown out to the right; the ripples grow towards the free end, which hangs a little and tugs in and out */
+const GL1=`uniform float uFt;vec3 fw(vec2 p,float s){float u=clamp(p.x/${W.toFixed(2)}+.5,0.,1.),q=uFt*3.4+s,a=smoothstep(0.,.35,u)*(.35+.65*u);
+  return vec3(p.x-.10*u*u*(1.+.5*sin(q*.31)),p.y-.16*u*u+.035*u*sin(q*.8-u*3.),a*(.20*sin(u*7.2-q+p.y*.7)+.060*sin(u*15.-q*1.7-p.y*1.6)+.10*u*sin(q*.23)));}
+`;
+const cloth=(st,k,free)=>{const id=st+'|'+k+(free?'|1':'');let m=MT.get(id);if(m)return m;if(!FLAGP.geo){FLAGP.geo=new THREE.PlaneGeometry(W,H,48,22);FLAGP.geo.computeBoundingSphere();FLAGP.geo.boundingSphere.radius+=.2;}
+  MT.set(id,m=new THREE.MeshStandardMaterial({map:(MT.get(st+'|'+k+(free?'':'|1'))||{}).map||pic(st,k),roughness:.86,side:THREE.DoubleSide}));
+  m.onBeforeCompile=s=>{s.uniforms.uFt=FLAGP.t;if(free){s.vertexShader=GL1+s.vertexShader.replace('#include <beginnormal_vertex>',`float fS=modelMatrix[3].x*1.7+modelMatrix[3].z*2.3;vec3 f0=fw(position.xy,fS);
+      vec3 objectNormal=normalize(cross(fw(position.xy+vec2(.02,0.),fS)-f0,fw(position.xy+vec2(0.,.02),fS)-f0));`).replace('#include <begin_vertex>','vec3 transformed=f0;');return;}s.vertexShader=GL+s.vertexShader
     .replace('#include <beginnormal_vertex>',`float fS=modelMatrix[3].x*1.7+modelMatrix[3].z*2.3;vec2 fP=position.xy;float fE=.02,f0=fz(fP,fS);
       vec3 objectNormal=normalize(vec3(-(fz(fP+vec2(fE,0.),fS)-f0)/fE,-(fz(fP+vec2(0.,fE),fS)-f0)/fE,1.));`)
-    .replace('#include <begin_vertex>','vec3 transformed=vec3(position.xy,f0);');};m.customProgramCacheKey=()=>'flagcloth1';return m;};
+    .replace('#include <begin_vertex>','vec3 transformed=vec3(position.xy,f0);');};m.customProgramCacheKey=()=>free?'flagcloth1f':'flagcloth1';return m;};
 const it={id:'flag',name:'Flag',cat:'home',th:'earth',price:120,make(){return new THREE.Group();}};ITEMS.push(it);ITEM_BY.flag=it;RAD.flag=1.3;BPCOST.flag={sticks:4,leaves:4,rope:2};
 for(const r of BROOMS.house)if(r[0]==='garden')r[2].push('flag');
-styled('flag',{sz:[.4,2,{h:2.3}],fins:[...(SK.length?[['p','Picture',Object.fromEntries([['none','None'],...SK.map(k=>[k,k[0].toUpperCase()+k.slice(1).replace(/-/g,' ')])]),'none']]:[]),['h','Poles','MET,W','bsteel']],
-  styles:[{id:'stars',name:'American flag'},{id:'ecuador',name:'Ecuadorian flag',no:['p']}],build(K){const F=K.F,m=K.h,X=W/2+.10,c=K.mat('flagcord',{color:0xe8dfc8,roughness:.9});
-    for(const s of[-1,1]){const x=s*X;
-      /* the foot: a plate, a collar and four splayed legs on rubber pads */K.turn(F,[[0,0],[.10,0],[.105,.008],[.10,.018],[.045,.024],[.038,.05],[.034,.12],[.026,.13]],m,x,0,0,{n:24});
-      for(let i=0;i<4;i++){const a=PI/4+i*PI/2,cx=Math.cos(a),cz=Math.sin(a);K.rod(F,[[x+cx*.03,.115,cz*.03],[x+cx*.13,.085,cz*.13],[x+cx*.235,.016,cz*.235]],.0125,m,{n:12});K.put(F,ball(.020,10,8),K.mat('flagpad',{color:0x1c1a1a,roughness:.95}),x+cx*.238,.014,cz*.238).scale.y=.7;}
-      /* the pole in two lengths, a sleeve where they meet, a ball on top */K.tube(F,[x,.10,0],[x,1.24,0],.024,m);K.tube(F,[x,1.20,0],[x,2.22,0],.020,m);K.turn(F,[[.0205,0],[.030,.004],[.031,.05],[.0205,.056]],m,x,1.20,0,{n:20});
-      K.turn(F,[[0,0],[.030,0],[.032,.010],[.018,.018],[.016,.028],[.030,.040],[.036,.058],[.030,.078],[.014,.090],[0,.092]],m,x,2.215,0,{n:24});
-      /* five cords from the hem's eyelets round the pole */for(let i=0;i<5;i++){const y=Y+.05+i*(H-.10)/4,ex=s*(W/2-.028);K.rod(F,[[ex,y,.006],[x-s*.03,y+.004,.022],[x+s*.020,y+.006,.018],[x+s*.024,y+.002,-.012],[x-s*.02,y-.003,-.024],[ex,y,-.006]],.0045,c,{n:22,s:6});
-        K.put(K.fine,new THREE.TorusGeometry(.014,.004,8,18),K.fin('brass'),ex,y,.003);K.put(K.fine,ball(.009,8,6),c,x+s*.029,y+.003,.004);}}},
-  after(g,rec,L){const m=cloth(L.s,L.p&&L.p!=='none'?L.p:''),o=new THREE.Mesh(FLAGP.geo,m);o.position.set(0,Y+H/2,0);o.castShadow=o.receiveShadow=true;g.add(o);},
+const FZ={s:.6,m:1,l:1.6,xl:2.4},FT={low:.25,mid:Y,high:1.8,top:3.6,max:6.5},dimOf=L=>{const z=FZ[L.z]||1,y=FT[L.t]??Y;return{z,y,w:W*z,h:H*z,one:L.n==='one',px:W*z/2+.10,top:y+H*z+.10};};
+styled('flag',{sz:[.4,2,{h:2.3}],fins:[...(SK.length?[['p','Picture',Object.fromEntries([['none','None'],...SK.map(k=>[k,k[0].toUpperCase()+k.slice(1).replace(/-/g,' ')])]),'none']]:[]),['z','Flag size',{s:'Small',m:'Medium',l:'Large',xl:'Huge'},'m'],['n','How many poles',{two:'Two poles',one:'One pole'},'two'],['t','Pole height',{low:'Low',mid:'Medium',high:'Tall',top:'Very tall',max:'Giant'},'mid'],['h','Poles','MET,W','bsteel']],
+  styles:[{id:'stars',name:'American flag'},{id:'ecuador',name:'Ecuadorian flag',no:['p']}],build(K,L){const F=K.F,m=K.h,D=dimOf(L),c=K.mat('flagcord',{color:0xe8dfc8,roughness:.9}),q=Math.max(1,Math.min(2.2,Math.sqrt(D.top/2.22))),r0=.024*q,r1=.020*q,J=D.top*.55;
+    /* one pole stands in the middle of its place, the cloth flies off to its right */for(const s of D.one?[-1]:[-1,1]){const x=D.one?0:s*D.px,cl0=D.one?D.px:0,V=a=>a.map(([r,y])=>[r*q,y*q]);
+      /* the foot: a plate, a collar and four splayed legs on rubber pads */K.turn(F,V([[0,0],[.10,0],[.105,.008],[.10,.018],[.045,.024],[.038,.05],[.034,.12],[.026,.13]]),m,x,0,0,{n:24});
+      for(let i=0;i<4;i++){const a=PI/4+i*PI/2,cx=Math.cos(a)*q,cz=Math.sin(a)*q;K.rod(F,[[x+cx*.03,.115*q,cz*.03],[x+cx*.13,.085*q,cz*.13],[x+cx*.235,.016*q,cz*.235]],.0125*q,m,{n:12});K.put(F,ball(.020*q,10,8),K.mat('flagpad',{color:0x1c1a1a,roughness:.95}),x+cx*.238,.014*q,cz*.238).scale.y=.7;}
+      /* the pole in two lengths, a sleeve where they meet, a ball on top */K.tube(F,[x,.10*q,0],[x,J+.04,0],r0,m);K.tube(F,[x,J,0],[x,D.top,0],r1,m);K.turn(F,V([[.0205,0],[.030,.004],[.031,.05],[.0205,.056]]),m,x,J,0,{n:20});
+      K.turn(F,V([[0,0],[.030,0],[.032,.010],[.018,.018],[.016,.028],[.030,.040],[.036,.058],[.030,.078],[.014,.090],[0,.092]]),m,x,D.top-.005,0,{n:24});
+      /* cords from the hem's eyelets round the pole */const N=Math.max(4,Math.round(D.h/.30));for(let i=0;i<N;i++){const y=D.y+.05+i*(D.h-.10)/(N-1),ex=cl0+s*(D.w/2-.028),e=r1+.004;K.rod(F,[[ex,y,.006],[x-s*e*1.25,y+.004,e*.92],[x+s*e*.83,y+.006,e*.75],[x+s*e,y+.002,-e*.5],[x-s*e*.83,y-.003,-e],[ex,y,-.006]],.0045*q,c,{n:22,s:6});
+        K.put(K.fine,new THREE.TorusGeometry(.014,.004,8,18),K.fin('brass'),ex,y,.003);K.put(K.fine,ball(.009,8,6),c,x+s*(e+.005),y+.003,.004);}}},
+  after(g,rec,L,G){const m=cloth(L.s,L.p&&L.p!=='none'?L.p:'',dimOf(L).one),D=dimOf(L),o=new THREE.Mesh(FLAGP.geo,m);o.position.set(D.one?D.px:0,D.y+D.h/2,0);o.scale.setScalar(D.z);/* walk through under a cloth that hangs high */if(D.y>1.6||D.one){const s=rec.sz||1;(G||g).userData.posts=(D.one?[0]:[-D.px,D.px]).map(x=>[x*s,0,.05*s]);}o.castShadow=o.receiveShadow=true;g.add(o);},
   anim(){return t=>{FLAGP.t.value=t%3600;};}});
+/* the room it takes: from pole to pole; one pole hardly any */it.radBy=rec=>{const D=dimOf(styLook(it,rec));return D.one?.45:D.px-.05;};
 }
