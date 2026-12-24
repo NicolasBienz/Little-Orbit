@@ -16338,7 +16338,7 @@ const _fq2=new THREE.Quaternion(),_fx=new V3(1,0,0),_fm=new THREE.Matrix4(),_fq=
 const FAC_ASK={fab:2.1,comb:2.3,loader:1.4,buf:2.1,smart:1.2,merge:1.2};/* how near you have to be, m */
 function facNear(){if(!fp||fp.inRocket||!avatar)return null;let best=null,bd=1e9;const P=avatar.position;
   for(const N of FAC.nodes.values()){const r=FAC_ASK[N.kind];if(!r)continue;const o=objs.items.get(N.k);if(!o)continue;o.getWorldPosition(_fp);if(N.lanes.length)_fp.addScaledVector(fp.p,beltBase(N.rec));const d=_fp.distanceTo(P);if(d>=r)continue;
-    /* the one you look at comes first */const q=d-1.5*Math.max(0,_fp.sub(P).normalize().dot(fp.f));if(q<bd){bd=q;best=N;}}return best;}
+    /* the one you look at comes first */const lk=_fp.sub(P).normalize().dot(fp.f),q=d-1.5*Math.max(0,lk)-(lk>.9?2:0);if(q<bd){bd=q;best=N;}}return best;}
 function facTip(N){const k=(t)=>`<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${t}</span></div>`,n=ITEM_BY[N.rec.type].name;
   if(facMakes(N.kind))return`<b>${n}</b> · making ${facRec(N.kind,N.rec).name.toLowerCase()}`+k('Choose what it makes');
   if(N.kind==='loader')return`<b>${n}</b> · ${N.fed?'loading what comes in':'loading '+(FAC_GOODS[N.rec.res]||FAC_GOODS.stone).n.toLowerCase()}`+k('Choose what it loads');
@@ -16853,13 +16853,15 @@ function btReset(){if(BT.on&&BT.h0!=null)BT.h=BT.h0;Object.assign(BT,{on:false,Q
 function btOver(){const F=LF.get(BT.lot);if(!F)return false;const rec=btRec(btPath()),S=beltShape(rec);if(!S.lane)return false;const c=itemC(rec),b=lotY(rec);let m=.5,at=-1,Q=null;const n=S.p.length,P=S.p.map(p=>facLot(rec,...p,c,b));for(let i=0;i<n;i++){const p=P[i],q=rayLot(F,p[2]);if(!q)continue;const d=Math.hypot(q[0]-p[0]/BSQ,q[1]-p[1]/BSQ);if(d<m){m=d;at=i;Q=q;}}if(at<0)return false;
   /* past one of its ends is the next square: the belt gets longer */const e=at===0?[P[0],P[1]]:at===n-1?[P[n-1],P[n-2]]:null;if(e){const t=beltNrm(e[0][0]-e[1][0],e[0][1]-e[1][1]);if((Q[0]-e[0][0]/BSQ)*t[0]+(Q[1]-e[0][1]/BSQ)*t[1]>.04)return false;}return true;}
 const btBuy=(type,n)=>{const fs=Math.min(n,stored(type)),c=(n-fs)*(ITEM_BY[type].price||0);return{fs,c};};
+/* the mouse is on a machine this belt can't end at: say why (both take things in, or both give them out), not that it's in the way */
+function btWrong(lot,F){const want=BT.rev?'out':'in';for(const N of FAC.nodes.values()){if(N.lot!==lot||N.l>lvl||!N.mach||N.k===BT.sm||(want==='in'?sinks:sources)(N.kind))continue;const r=N.rect.map(v=>v/BSQ);if([rayLot(F,N.b+FAC_Y),rayLot(F,N.b+N.top)].some(z=>z&&z[0]>r[0]&&z[0]<r[2]&&z[1]>r[1]&&z[1]<r[3]))return want==='out'?`Both take things in · nothing comes out of the ${ITEM_BY[N.rec.type].name}`:`Both give things out · nothing goes into the ${ITEM_BY[N.rec.type].name}`;}return'';}
 function btHover(P){const def=ITEM_BY[itemType];if(BT.on&&(BT.w!==here()||!LF.get(BT.lot)||BT.l!==lvl))btReset();if(BT.on&&BT.type!==itemType){BT.type=itemType;hoverKey='~';}
   hl.visible=false;let F,lot;if(BT.on){lot=BT.lot;F=LF.get(lot);}else{if(!P){hideAll();clearGhost();hoverKey='~';hover=null;beltPan();return;}lot=P.lot;F=P.F;}
   let over=false,t=null;if(BT.on){over=btOver();if(!over){t=btAim(lot,F,BT.rev?'out':'in');if(!t)return;/* still on the machine it starts at: that's the belt's own square */const e=BT.Q[0],w=BT.a;if(BT.Q.length===1&&w&&t.dir&&Math.hypot(e[0]-t.x,e[1]-t.y)<.3&&t.dir[0]*w[0]+t.dir[1]*w[1]<-.9){over=true;t=null;}}}
   else{t=btAim(lot,F,'start');if(!t)return;}
   const S0=BT.on?null:{...BT};if(!BT.on){const base=t.H!=null?0:btBase(F,lot,t.x,t.y);/* a first look: what one click would put down */Object.assign(BT,{lot,l:lvl,type:itemType,base:t.H!=null?btBase(F,lot,t.x,t.y):base,bid:BT.bid||btNew()});const h=t.H!=null?Math.round((t.H-FAC_Y-BT.base)*1e4)/1e4:BT.h;t.h=h;BT.rev=!!(t.dir&&t.ins);BT.Q=[[t.x,t.y,h]];BT.a=t.dir||null;BT.b=null;BT.d=FAC_D[Math.floor(rot/2)%4];}
   let D=btReach(btPath(BT.on&&!over?t:null)),rec=btRec(D);const nb=storeBlocks(lot),k=JSON.stringify(rec.path)+rec.gx+','+rec.gy+itemType+nb+over+BT.on+lot;
-  if(k!==hoverKey){hoverKey=k;let fit=beltFits(F,rec,null);BT.alt=null;if(!fit.ok&&BT.on&&!over){const A=btOther(F,t);if(A){BT.alt=A;rec=A.rec;fit=A.fit;}}const n=beltUnits(rec),buy=btBuy(itemType,n),poor=buy.c>state.credits;BT.n=n;BT.buy=buy;BT.fit=nb?{ok:false,say:storeMine()?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and right click'}:!fit.ok?fit:poor?{ok:false,poor:1,say:`Not enough credits · ${n} squares cost ₵${fmt(buy.c)}`}:fit;BT.T=t;BT.over=over;
+  if(k!==hoverKey){hoverKey=k;let fit=beltFits(F,rec,null);BT.alt=null;if(!fit.ok&&BT.on&&!over){const A=btOther(F,t);if(A){BT.alt=A;rec=A.rec;fit=A.fit;}}if(!fit.ok&&BT.on){const w=btWrong(lot,F);if(w)fit={...fit,say:w};}const n=beltUnits(rec),buy=btBuy(itemType,n),poor=buy.c>state.credits;BT.n=n;BT.buy=buy;BT.fit=nb?{ok:false,say:storeMine()?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and right click'}:!fit.ok?fit:poor?{ok:false,poor:1,say:`Not enough credits · ${n} squares cost ₵${fmt(buy.c)}`}:fit;BT.T=t;BT.over=over;
     clearGhost();const o=ghostReal(def.make(rec),!BT.fit.ok);const c=itemC(rec);frameOnLot(o,F,c[0],c[1],lotY(rec)+.01,0);ghost.add(o);hover={rec,bad:!BT.fit.ok,why:'belt'};if(!BT.alt)for(const a of btArrows(D,BT.fit.ok).children.slice()){const[x,y,h]=a.userData.at,w=new THREE.Group(),yw=a.rotation.y;frameOnLot(w,F,x/T,y/T,h,0);w.add(a);a.rotation.y=yw;ghost.add(w);}
     setHint(!BT.fit.ok?BT.fit.say:over?`Click to build it · ${n} square${n===1?'':'s'} · ₵${fmt(buy.c)}`:BT.on?(t.dir||t.drop?'Click to join it up and build it':'Click where it goes')+` · ${n} squares · ₵${fmt(buy.c)}`:t.dir||D.sn?(t.ins||D.sn&&D.fa?'Click to lead a belt in here':'Click to lead a belt out of here'):'Click where it starts');beltPan();}
   if(!BT.on){const keep={lot:BT.lot,l:BT.l,base:BT.base,Q:BT.Q,a:BT.a,rev:BT.rev};BT.first=keep;BT.Q=[];BT.a=null;BT.rev=false;}}
@@ -16891,7 +16893,7 @@ function beltPan(){let el=$('beltPan');const d=tool==='item'&&!fp&&!moving?ITEM_
   const lift=d.fac==='lift',H=lift?BT.rh:BT.h,h=`<header><b>${esc(d.name)}</b></header><p class="bsay" aria-live="polite"></p>${lift?'':`<div class="bpm">${BST.map(([m,n,s])=>`<button data-m="${m}" class="${BT.m===m?'on':''}" aria-pressed="${BT.m===m}">${bstIcon(s)}<span>${n}</span></button>`).join('')}</div>`}<div class="bph"><span>${lift?'Lifts':'Height'}</span><button data-h="-1" aria-label="Lower">−</button><b>${+H.toFixed(2)} m</b><button data-h="1" aria-label="Higher">+</button></div>${lift?liftSides(BT.td):''}${BT.on&&!lift&&(BT.Q.length>1||BT.over)?`<div class="bpg"><button data-x="back">Step back</button><button data-x="build" class="go">Build</button></div>`:''}<small>${lift?'Shift + wheel: how high · right click turns it':BT.on?'R: how it bends · Shift + wheel: height · Enter builds it':'Shift + wheel: height'}</small>`;
   if(el._h!==h){el._h=h;el.innerHTML=h;}el.classList.add('on');btSay();}
 /* what a click does here, or why it can't go here: the line under the build tabs is never shown (the user wanted it gone), so it stands in the belt's own panel */
-function btSay(){const p=document.querySelector('#beltPan.on .bsay');if(!p)return;const s=$('hint').textContent,bad=!!(hover&&hover.bad);if(p.textContent!==s)p.textContent=s;p.classList.toggle('bad',bad);}
+function btSay(){const p=document.querySelector('#beltPan.on .bsay');if(!p)return;{/* something else in hand by now */const d=ITEM_BY[itemType];if(tool!=='item'||fp||!d||!(d.line||d.fac==='lift'))return $('beltPan').classList.remove('on');}const s=$('hint').textContent,bad=!!(hover&&hover.bad);if(p.textContent!==s)p.textContent=s;p.classList.toggle('bad',bad);}
 {const s0=setHint;setHint=function(s){s0(s);btSay();};}
 const liftSides=td=>`<div class="bpt"><span>Comes out</span>${[['0','Ahead'],['1','Left'],['3','Right'],['2','Back']].map(([k,n])=>`<button data-td="${k}" class="${+k===td?'on':''}">${n}</button>`).join('')}</div>`;
 
@@ -21604,7 +21606,7 @@ function mnDrillGo(){if(DRILL.on||heldItem()!=='drill'||MND.jam>0)return false;c
 function mnDrillTick(dt){const up=mnUp('drill'),D=MND.dr;MND.jam=Math.max(0,MND.jam-dt);if(!D){MND.heat=Math.max(0,MND.heat-dt*.30);return;}const on=(SWH.on||MND.rb||keys.has('KeyE'))&&MND.jam<=0;MND.thr+=((on?1:0)-MND.thr)*Math.min(1,dt*(on?9:12));MND.heat=Math.max(0,MND.heat+(on?dt/(3.6*(1+.2*up)):-dt*.42));
   if(!on)D.idle+=dt;else D.idle=0;if(D.idle>2.2){drillHoldEnd();return;}
   if(MND.heat>=1){/* seized up: a bang, black smoke, and you're off it */MND.heat=.98;MND.jam=2.6;MND.streak=0;mnSnd('bol-boom2',{rate:1.7,g:.4,dur:.8});mnSnd('lum-hiss',{g:.6,at:.1});AXE.shake=.09;const p=fp.p.clone().multiplyScalar(R+fp.y+1);for(let i=0;i<9;i++)drillPuff(p.clone().add(_dgb.randomDirection().multiplyScalar(.2)),fp.p.clone().multiplyScalar(1+Math.random()).add(_dgb.randomDirection().multiplyScalar(.7)),0x2a2630,.12+.1*Math.random(),1.2);drillHoldEnd();mnHudSay('Too hot!');return;}
-  if(MND.thr<.5||DRILL.on&&DRILL.on.t<DRILL_ON)return;const hot=MND.heat>MN_HOT;D.b+=dt*(hot?2.2:1.2)*(1+.12*up);if(!D.l||D.l.hp<=0){D.l=D.v.L.filter(l=>l.hp>0&&(!l.row||D.v.row)).sort((a,b)=>mnMiss(a.p)-mnMiss(b.p))[0];if(!D.l){drillHoldEnd();return;}}D.l.sh=.6;mnLumpPut(D.l);
+  if(MND.thr<.5||DRILL.on&&DRILL.on.t<DRILL_ON)return;const hot=MND.heat>MN_HOT;D.b+=dt*(hot?3.1:1.7)*(1+.12*up);if(!D.l||D.l.hp<=0){D.l=D.v.L.filter(l=>l.hp>0&&(!l.row||D.v.row)).sort((a,b)=>mnMiss(a.p)-mnMiss(b.p))[0];if(!D.l){drillHoldEnd();return;}}D.l.sh=.6;mnLumpPut(D.l);
   while(D.b>=1&&D.l&&D.l.hp>0){D.b-=1;if(hot)mnK().count('mining','clean',.25);mnStrike(D.l,{pow:1,quiet:1,more:hot?1:0});mnSnd(D.v.o.gem?'lum-glass':'ck-clink',{rate:.8+MND.heat*.9,g:.14+.12*MND.heat,dur:.25,dry:1});}}
 /* ================= on screen: the pack, how deep you are, the drill's heat ================= */
 const MN_BAG='<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#14112b" stroke-width="2" stroke-linejoin="round"><path d="M11 8a5 5 0 0 1 10 0" fill="none" stroke-width="2.600"/><path d="M7 13c0-4 3-6 9-6s9 2 9 6v13a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3Z" fill="#c9763c"/><path d="M10 19h12v7a1.500 1.500 0 0 1-1.500 1.500h-9A1.500 1.500 0 0 1 10 26Z" fill="#e59a55"/><path d="M7 13h18M14.500 21.500h3" fill="none"/></g></svg>';
@@ -21626,7 +21628,7 @@ MN_TICK.push(function mnDig(dt){MND.T+=dt;MND.streakT-=dt;if(!MND.v1&&MW.g1&&!MW
   /* the glint */const s=mnStar();let G=MND.gl;if(fp&&MW.inT&&!DRILL.on&&!flight){let b=null,bd=3.6;_dgf.copy(fp.p).multiplyScalar(R+fp.y+1);for(const v of MND.v[lv]){if(v.gone)continue;const d=v.c.distanceTo(_dgf);if(d<bd&&mnPickOk(v.o)){bd=d;b=v;}}if(!b)MND.gl=G=null;else if(!G||G.v!==b||G.l.hp<=0){mnGlint(b);G=MND.gl;}}else MND.gl=G=null;
   s.visible=!!G;if(G){G.t+=dt;const k=Math.min(1,G.t*7),w=(.15+.035*Math.sin(MND.T*7))*k*(heldItem()==='pickaxe'?1.25:.8);s.position.copy(G.p).addScaledVector(G.n,.03);s.quaternion.copy(camera.quaternion);s.rotateZ(MND.T*1.1);s.scale.setScalar(w);}});
 /* looking at a vein: its name, and what the drill in your hand would do */
-{let cur=null;MN_SPOT.push({k:'vein',r:9,aim:-2,at(){return cur?cur.p:null;},on(){cur=null;if(DRILL.on||!MW.inT)return false;const h=heldItem();if(h!=='drill'&&h!=='pickaxe'&&!fp)return false;cur=mnAim(h==='drill'?2.6:2.35);return!!cur;},t:()=>cur.v.o.n+(cur.v.lode?' · motherlode':cur.v.big?' · big vein':''),s:()=>heldItem()==='drill'?(mnDrillOk(cur.v.o)?'Drill':''):'',use(){if(heldItem()==='drill')mnDrillGo();}});}
+{let cur=null;MN_SPOT.push({k:'vein',r:9,aim:-2,at(){return cur?cur.p:null;},on(){cur=null;if(DRILL.on||!MW.inT)return false;const h=heldItem();if(h!=='drill'&&h!=='pickaxe'&&!fp)return false;cur=mnAim(h==='drill'?2.6:2.35);return!!cur;},t:()=>cur.v.o.n+(cur.v.lode?' · motherlode':cur.v.big?' · big vein':''),s(){const h=heldItem(),o=cur.v.o;if(h==='drill')return mnDrillOk(o)?'Drill':'Hand drill upgrade '+(o.hard-1);/* which upgrade it takes (the pips in the workshop), before you've struck it in vain */if(!mnPickOk(o))return'Pickaxe upgrade '+o.hard;return h==='pickaxe'?'':(profile.res.pickaxe||0)>0?'Take your pickaxe':'You need a pickaxe';},use(){if(heldItem()==='drill')mnDrillGo();}});}
 /* ---------- the deep mine: the lift, the rails and the cart (13g3) ----------
    The lift: MN.cg {y the cage's floor, at station 0..4 it stands at (or -1), to, v, gate 0..1 open, in you're in it}. Its own metres: up along the shaft, z = where the gates look (M.shaft.g), x = y × z; mnLp(d,r) puts a place in them.
    It comes by itself when you wait at a gate; in it are round buttons (look, right click). Stations: MN_FL. Locked levels (mnOpen) have a dark button, and planks lie across the shaft under the last open one.
@@ -31312,7 +31314,8 @@ function layer(){let L=$('brcMk');if(!L){L=document.createElement('div');L.id='b
 /* ================= marks over what can be used now ================= */
 let MK=[],PIN=[];const marksOff=()=>{MK=[];for(const e of PIN)e.style.display='none';};BRC.marks=()=>MK;
 const DOTI='<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="5" fill="#14112b"/></svg>';
-function pins(){const L=layer(),W=innerWidth,H=innerHeight;let n=0;for(const m of MK){if(m.hide)continue;const q=m.m||m.p.clone().addScaledVector(_s.copy(m.p).normalize(),m.h||.9);const d=camera.position.distanceTo(q);if(d>(m.far||45))continue;let s=scr(q),edge=0;if(!s||s[0]<30||s[0]>W-30||s[1]<70||s[1]>H-90){if(!m.edge)continue;/* at the screen's edge, pointing there */const v=q.clone().sub(camera.position).applyQuaternion(camera.quaternion.clone().invert()),a=Math.atan2(v.x,-v.z),b=Math.atan2(v.y,Math.hypot(v.x,v.z));const x=Math.abs(a)>.5?Math.sign(a):a/.5;s=[W/2+x*(W/2-52),Math.abs(x)<1?(b>0?96:H-130):Math.max(110,Math.min(H-150,H/2-b*300))];edge=1;}
+let QL=0,QT=0;const qLow=()=>{const n=performance.now();if(n-QT>500){QT=n;const e=$('quests');QL=e&&!e.hidden?Math.min(innerHeight-150,e.getBoundingClientRect().bottom+62):0;}return QL;};
+function pins(){const L=layer(),W=innerWidth,H=innerHeight;let n=0;for(const m of MK){if(m.hide)continue;const q=m.m||m.p.clone().addScaledVector(_s.copy(m.p).normalize(),m.h||.9);const d=camera.position.distanceTo(q);if(d>(m.far||45))continue;let s=scr(q),edge=0;if(!s||s[0]<30||s[0]>W-30||s[1]<70||s[1]>H-90){if(!m.edge)continue;/* at the screen's edge, pointing there */const v=q.clone().sub(camera.position).applyQuaternion(camera.quaternion.clone().invert()),a=Math.atan2(v.x,-v.z),b=Math.atan2(v.y,Math.hypot(v.x,v.z));const x=Math.abs(a)>.5?Math.sign(a):a/.5;s=[W/2+x*(W/2-52),Math.abs(x)<1?(b>0?96:H-130):Math.max(110,Math.min(H-150,H/2-b*300))];/* not behind the map and the quests */if(s[0]>W-250)s[1]=Math.max(s[1],qLow());edge=1;}
     let e=PIN[n];if(!e){e=PIN[n]=document.createElement('div');e.className='mk';e.innerHTML='<i></i><b></b><span></span>';L.appendChild(e);}n++;e.style.display='';const k=edge?.8:Math.max(.5,Math.min(1.05,5.5/d))*(m.big?1.45:1)*(m===BRC.sel?1.18:1);e.style.transform=`translate(${(s[0]-27).toFixed(1)}px,${(s[1]-60).toFixed(1)}px) scale(${k.toFixed(2)})`;e.style.zIndex=m===BRC.sel?3:1;const h=m.ic||DOTI;if(e._h!==h){e._h=h;e.children[1].innerHTML=h;}const c=m.hurry>.75?'#ff6a5a':m.c||'#ffd84a',bg=m.hurry!=null?`conic-gradient(from 45deg,${c} ${((1-m.hurry)*360).toFixed(0)}deg,#fff7e4 0)`:c;if(e._c!==bg){e._c=bg;e.children[0].style.background=bg;}const lb=m.lb||'';if(e._l!==lb){e._l=lb;e.children[2].innerHTML=lb;e.children[2].hidden=!lb;}}
   for(;n<PIN.length;n++)PIN[n].style.display='none';for(let i=FL.length-1;i>=0;i--){const f=FL[i],s=scr(f.p);if(f.t>1.4){f.e.remove();FL.splice(i,1);continue;}f.e.style.visibility=s?'':'hidden';if(s){f.e.style.left=s[0]+'px';f.e.style.top=s[1]+'px';}}}
 /* the one he looks at, else the nearest */
@@ -31632,7 +31635,7 @@ function band(){const b=.268;FI.bt=b*16;const g=.30*Math.max(0,1-camera.position
 ACH.push({id:'bolfiesta',name:'La Gran Sartén',desc:'Light the biggest pan in the galaxy',icon:'🍳'});ACH_BY.bolfiesta=ACH[ACH.length-1];
 {const l0=bolLife;bolLife=function(dt,t){l0(dt,t);fiesta(dt,t);show();};const v0=bolLeave;bolLeave=function(){v0();if(FI){FI=null;}PPL.L=PPL.L.filter(N=>!N.brc);};}
 /* ================= what can be used on the plaza ================= */
-BRC.idle=()=>{const M=[];if(BOL.warm||!fp||dlg||BOL.job&&BOL.job.id||BRC.panel||BRC.cardOn)return M;const s=BRC.S(),J=BOL.spots.plaza&&BOL.spots.plaza.find(q=>q.k==='jobs');if(J&&fp.p.dot(bolFrame('plaza').o)>.94)M.push({p:J.p,m:up(J.p,2.75),r:2.4,far:26,t:'Job centre',a:'See the jobs',ic:IC.job,edge:!s.seen&&!BRC.goal,use:()=>BRC.pick(BRC.goal&&BRC.goal.at||BRC.busy(),1)});
+BRC.idle=()=>{const M=[];if(BOL.warm||!fp||fp.inRocket||dlg||BOL.job&&BOL.job.id||BRC.panel||BRC.cardOn)return M;const s=BRC.S(),J=BOL.spots.plaza&&BOL.spots.plaza.find(q=>q.k==='jobs');if(J&&fp.p.dot(bolFrame('plaza').o)>.94)M.push({p:J.p,m:up(J.p,2.75),r:2.4,far:26,t:'Job centre',a:'See the jobs',ic:IC.job,edge:!s.seen&&!BRC.goal,use:()=>BRC.pick(BRC.goal&&BRC.goal.at||BRC.busy(),1)});
   if(BRC.goal){const N=MGR.find(m=>m.mgr===BRC.goal.at);if(N)M.push({p:N.p,h:1.9,r:2.7,far:400,edge:1,t:N.name,a:'Talk',ic:BRC.PIC[N.mgr],c:'#8fe08a',use:()=>{const a=BRC.goal.at;BRC.goal=null;if(bolM(a).st>=2&&BRC.of(a).length)BRC.pick(a);else bolTalk(a);}});}
   if(P0&&BRC.rank()>=10&&!FI&&s.fd!==BRC.day().d&&fp.p.angleTo(P0.d)*R<16){const q=ring(0,6.6);M.push({p:q,m:up(q,1.6),r:3,far:40,t:'La Gran Sartén',a:'Light the fire',ic:IC.pan,c:'#ff9a5c',use:()=>BRC.fiesta()});}return M;};
 BRC.pan=()=>P0;
@@ -37373,7 +37376,7 @@ addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#facPan
 /* what the tip over a machine says */
 {const t0=facTip;facTip=N=>{const m=MCM[N.rec.type];if(!m)return t0(N);const k=t=>`<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${t}</span></div>`,R=N.R;
   if(m.k==='spr'){const s=(N.rec.wu||0)-Date.now();return`<b>${m.n}</b> · ${s>0?`${Math.floor(s/6e4)}:${String(Math.floor(s/1e3)%60).padStart(2,'0')} left`:'run down'}`+k('Wind it up');}
-  if(FAC_KINDS[m.k]){const rc=facRec(m.k,N.rec);return`<b>${m.n}</b> · ${esc(rc.name)}<small style="color:${MCF_STC[R.st]||'#fff'}">${mcfStTxt(N)} · ${Math.round((R.use||0)*100)} % busy</small>`+k('Open');}
+  if(FAC_KINDS[m.k]){const rc=facRec(m.k,N.rec);return`<b>${m.n}</b> · ${esc(rc.name)}<small style="display:block;font-size:14px;margin-top:3px;color:${MCF_STC[R.st]||'#fff'}">${mcfStTxt(N)} · ${Math.round((R.use||0)*100)} % busy</small>`+k('Open');}
   if(m.k==='steam')return`<b>${m.n}</b> · ${R.burn>0?'gives '+m.g:'waiting for coal'}`+k('Open');if(m.k==='ship')return`<b>${m.n}</b> · to ${mcfTo(N.rec)==='clock'?'the Great Clockwork':'orders'}`+k('Open');return`<b>${m.n}</b>`+k(m.k==='board'?'Use the switch':'Open');};}
 /* ---- every frame: a few times a second is enough ---- */
 function mcfMachTick(dt){MCFX.pt=(MCFX.pt||0)+dt;if(MCFX.pt<.25)return;const d=MCFX.pt;MCFX.pt=0;mcfPower(d);mcfLook(d);MCFX.pr=(MCFX.pr||0)+d;if(FAC.open&&MCFX.pn===FAC.open&&MCFX.pr>1&&MCM[FAC.open.rec.type]&&!$('facPanel').hidden&&!$('facPanel').matches(':active')){MCFX.pr=0;const el=$('facPanel'),y=el.scrollTop;mcfPanel(FAC.open,el);el.scrollTop=y;}}
@@ -37534,7 +37537,16 @@ var MCO={t:0,s:null,fine:0,jam:new Map(),n:0,aw:0,cards:[]},MCF_AWARD=[[5,300,40
 MCO.scan=()=>{const M=[],need={},short={},over={};for(const N of FAC.nodes.values())if(MCM[N.rec.type]&&FAC_KINDS[N.kind])M.push(N);let e=0;for(const N of M){const rc=facRec(N.kind,N.rec),sp=mcfOc()&&N.rec.oc||1;e+=N.R.use||0;for(const t in rc.need)need[t]=(need[t]||0)+mcfPer(rc,rc.need[t])*sp;}
   /* missing: a machine waits for it, and more is wanted than there is */for(const N of M)if(N.R.why&&(N.R.use||0)<.93)for(const t of N.R.why){const g=mcfPerMin('m',t)+mcfPerMin('l',t);short[t]=Math.max(short[t]||0,need[t]-g);}
   for(const N of M)if(N.R.st===3&&(N.R.use||0)<.85){const t=facGood(facRec(N.kind,N.rec));over[t]=(over[t]||0)+1;}for(const l of mcfS().ln)if(l.full)over[MCFD[l.n].g]=(over[MCFD[l.n].g]||0)+1;
-  return MCO.s={M,eff:M.length?e/M.length:0,need,short,over};};
+  /* what each one waited for last: a machine that stops and starts tells its reason too */for(const N of M)if(N.R.st!==1)N.R.lw=[N.R.st,N.R.why||[]];
+  return MCO.s={M,eff:M.length?e/M.length:0,need,short,over,neck:MCO.neck(M,short)};};
+/* the bottleneck: of everything that's short, what isn't short because something before it is. n = how many more machines would do (0 = it comes from outside: a line, a crate) */
+MCO.neck=(M,short)=>{const L=[];for(const t in short)if(short[t]>.5){const K=M.filter(N=>facGood(facRec(N.kind,N.rec))===t),dry=K.some(N=>(N.R.use||0)<.93&&Object.keys(facRec(N.kind,N.rec).need).some(q=>short[q]>.5));if(dry)continue;const one=K[0]?mcfPer(facRec(K[0].kind,K[0].rec)):0;L.push({t,g:short[t],n:one?Math.ceil(short[t]/one-.05):0,N:K[0]});}return L.sort((a,b)=>b.g-a.g)[0]||null;};
+/* machines that stand still, the same ones with the same reason together: [{id, type, N:[nodes], st, why, use}] */
+MCO.idle=s=>{const G=new Map();for(const N of s.M){const u=N.R.use||0;if(u>=.9||!N.R.lw)continue;const[st,why]=N.R.lw,id=N.rec.type+'/'+st+'/'+why.join('+');let g=G.get(id);if(!g)G.set(id,g={id,type:N.rec.type,N:[],st,why,use:0});g.N.push(N);g.use+=u;}for(const g of G.values())g.use/=g.N.length;return[...G.values()].sort((a,b)=>b.N.length*(1-b.use)-a.N.length*(1-a.use));};
+/* the camera goes to a machine and comes back; a group's click shows the next of them each time */
+MCO.show=N=>{const o=N&&objs.items.get(N.k);if(!o||!fp||fp.inRocket||flight||CIN.on)return;PW.close();const t=new THREE.Vector3().setFromMatrixPosition(o.matrixWorld),u=t.clone().normalize(),e0=camera.position.clone(),f0=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).multiplyScalar(4).add(e0),b=e0.clone().sub(t).projectOnPlane(u);if(b.lengthSq()<.1)b.set(u.y,u.z,u.x).projectOnPlane(u);b.normalize();
+  const e1=t.clone().addScaledVector(b,3.6).addScaledVector(u,3.1),t1=t.clone().addScaledVector(u,.55),sd=new THREE.Vector3().crossVectors(u,b),e2=e1.clone().addScaledVector(sd,.8),fv=camera.fov,far=e0.distanceTo(e1),m=e0.clone().lerp(e1,.5).setLength(Math.max(e0.length(),e1.length())+Math.min(9,far*.22)),go=(a,c,ta,tb,fa,fb)=>k=>{const q=cinE(k),h=1-q;return{e:a.clone().multiplyScalar(h*h).addScaledVector(m,2*h*q).addScaledVector(c,q*q),t:ta.clone().lerp(tb,q),fov:fa+(fb-fa)*q};},T=Math.min(1.7,.7+far*.03);
+  cinPlay([{T,cam:go(e0,e1,f0,t1,fv,45)},{T:3.2,keep:1,cam:cinCam(e1,e2,t1,t1,45,42),do(){cinSub(MCM[N.rec.type].n,mcfStTxt(N),3);}},{T:T*.8,cam:go(e2,e0,t1,f0,42,fv)}]);};
 /* stars: how busy, and that there's something to be busy with */
 MCO.stars=s=>{if(!s||!s.M.length)return 0;const e=s.eff*(MCFX.pw.trip>0?0:1),k=[.4,.6,.78,.9,.97].filter(x=>e>=x).length;return Math.min(k,s.M.length<2?2:s.M.length<4?3:s.M.length<5?4:5);};
 MCO.tick=dt=>{if((MCO.t+=dt)<1)return;const d=MCO.t;MCO.t=0;const s=MCO.scan(),S=mcfS(),n=s.M.length;
@@ -37549,12 +37561,13 @@ MCO.sold=0;{const e0=facEv;facEv=(w,N,t,n)=>{e0(w,N,t,n);if(w==='sold'&&mcfOn()&
 MCFX.first=t=>{const g=MCF_GOODS[t],T=g?.tier||0;if(!T)return;const p=[0,10,20,45,90,180,350][T]||10;PW.pts('mecharis',p);PW.card({t:'Made for the first time',n:FAC_GOODS[t].n,ic:ICON[t],gets:['+'+p+' points']});};
 /* ================= the Production page ================= */
 MCO.html=()=>{if(!mcfOn())return'<p class="moN">Only on Mecharis</p>';const s=MCO.s||MCO.scan(),S=mcfS(),p=MCFX.pw,st=MCO.stars(s),G=new Set();for(const b of MCFX.B.slice(0,31))for(const k of['m','u','s','st','l','sh'])for(const t in b[k])G.add(t);for(const N of s.M)G.add(facGood(facRec(N.kind,N.rec)));
-  const T=t=>MCF_GOODS[t]?.tier??9,L=[...G].sort((a,b)=>T(a)-T(b)),mx=Math.max(1,...L.map(t=>Math.max(mcfPerMin('m',t),mcfPerMin('u',t)))),n1=v=>v?mcfN(v):'–',short=Object.entries(s.short).filter(q=>q[1]>.5).sort((a,b)=>b[1]-a[1]),over=Object.keys(s.over);
+  const T=t=>MCF_GOODS[t]?.tier??9,L=[...G].sort((a,b)=>T(a)-T(b)),mx=Math.max(1,...L.map(t=>Math.max(mcfPerMin('m',t),mcfPerMin('u',t)))),n1=v=>v?mcfN(v):'–',short=Object.entries(s.short).filter(q=>q[1]>.5).sort((a,b)=>b[1]-a[1]),over=Object.keys(s.over),nk=s.neck,idle=MCO.idle(s);
   let sr='';for(let i=0;i<5;i++)sr+=`<i class="${i<st?'on':''}">${PW.IC.star}</i>`;const a=MCF_AWARD[S.best.aw||0];
   return`<div class="moT"><div class="moS"><p>${sr}</p><b>${Math.round(s.eff*100)} %</b><small>busy</small></div><div><b>${s.M.length}</b><small>machines</small></div><div><b>₵${fmt(Math.round(mcfPerMin('c','')))}</b><small>sold a minute</small></div><div class="${p.need>p.have||p.trip>0?'bad':''}"><b>${BOLT_SVG}${Math.round(p.need)} / ${Math.round(p.have)}</b><small>electricity</small></div></div>
-  ${short.length||over.length?`<div class="moW">${short.slice(0,4).map(([t,n])=>`<span class="no">${ICON[t]}<b>${esc(FAC_GOODS[t].n)}</b>${mcfN(n)} a minute short</span>`).join('')}${over.slice(0,4).map(t=>`<span>${ICON[t]}<b>${esc(FAC_GOODS[t].n)}</b>nobody takes it away</span>`).join('')}</div>`:s.M.length?'<div class="moW"><span class="ok">'+PW.IC.ok+'<b>Nothing is short</b></span></div>':''}
+  ${nk?`<div class="moK"><i>${ICON[nk.t]||''}</i><p><small>Bottleneck</small><b>${esc(FAC_GOODS[nk.t].n)}</b></p><em>${mcfN(nk.g)} a minute short</em>${nk.n?`<span>${PW.ic(nk.N.rec.type)}<b>+${nk.n}</b></span>`:'<span>'+PW.ic('mgate')+'<b>+'+Math.max(1,Math.ceil(nk.g/60))+'</b></span>'}</div>`:s.M.length&&!idle.length?'<div class="moK ok"><i>'+PW.IC.ok+'</i><p><b>Nothing is short</b></p></div>':''}
+  ${idle.length?`<div class="moI">${idle.slice(0,9).map(g=>`<button data-f="show:${g.id}" aria-label="Show ${esc(MCM[g.type].n)}"><i>${PW.ic(g.type)}${g.N.length>1?`<u>${g.N.length}</u>`:''}</i><p><b>${esc(MCM[g.type].n)}</b><small>${g.st===3?'Full':g.st===4?(p.trip>0?'Blackout':'No electricity'):g.why.length?'Waits for':'Waiting'}</small></p><span>${g.st===3?ICON[facGood(facRec(g.N[0].kind,g.N[0].rec))]||'':g.st===4?BOLT_SVG:g.why.map(t=>ICON[t]||'').join('')}</span><em><u style="width:${Math.round(g.use*100)}%"></u></em></button>`).join('')}</div>`:''}
   ${a?`<div class="moA"><span>Perfect line · ${a[0]} machines, 5 minutes at 100 %</span><em><u style="width:${Math.min(100,MCO.fine/3)}%"></u></em><b>₵${fmt(a[1])}</b></div>`:''}
-  ${L.length?`<table class="moL"><tr><th></th><th>made</th><th>used</th><th>sold</th><th>sent</th><th>kept</th><th></th></tr>${L.map(t=>{const m=mcfPerMin('m',t),u=mcfPerMin('u',t);return`<tr class="${s.short[t]>.5?'no':''}"><td>${ICON[t]||''}<b>${esc(FAC_GOODS[t]?.n||t)}</b></td><td>${n1(m)}</td><td>${n1(u)}</td><td>${n1(mcfPerMin('s',t))}</td><td>${n1(mcfPerMin('sh',t))}</td><td>${n1(mcfPerMin('st',t))}</td><td><s><i style="width:${100*m/mx}%"></i><i style="width:${100*u/mx}%"></i></s></td></tr>`;}).join('')}</table><p class="moN">a minute, over the last minute</p>`:'<p class="moN">Nothing runs yet</p>'}`;};
+  ${L.length?`<table class="moL"><tr><th></th><th>made</th><th>used</th><th>sold</th><th>sent</th><th>kept</th><th></th></tr>${L.map(t=>{const m=mcfPerMin('m',t),u=mcfPerMin('u',t);return`<tr class="${nk&&nk.t===t?'nk':s.short[t]>.5?'no':''}"><td>${ICON[t]||''}<b>${esc(FAC_GOODS[t]?.n||t)}</b></td><td>${n1(m)}</td><td>${n1(u)}</td><td>${n1(mcfPerMin('s',t))}</td><td>${n1(mcfPerMin('sh',t))}</td><td>${n1(mcfPerMin('st',t))}</td><td><s><i style="width:${100*m/mx}%"></i><i style="width:${100*u/mx}%"></i></s></td></tr>`;}).join('')}</table><p class="moN">a minute, over the last minute</p>`:'<p class="moN">Nothing runs yet</p>'}`;};
 /* what the market pays now, and the cards found */
 MCO.price=()=>{const L=Object.keys(MCF_GOODS).filter(t=>FAC_GOODS[t]&&(mcfOpen(MCF_GOODS[t].r))).sort((a,b)=>MCF_GOODS[b].tier-MCF_GOODS[a].tier);return`<div class="moP">${L.map(t=>{const b=mcfDemand(t),c=mcfCap(t),k=b[0]/(c*10);return`<div>${ICON[t]}<b>${esc(FAC_GOODS[t].n)}</b><span>₵${fmt(b[0]>=1?FAC_GOODS[t].w||1:Math.max(1,Math.round((FAC_GOODS[t].w||1)/4)))}</span><em class="${k<.15?'lo':''}"><u style="width:${Math.round(k*100)}%"></u></em></div>`;}).join('')}</div><p class="moN">Bar: how much they still buy at this price</p>`;};
 /* ================= the kit: workshop, cards, pages ================= */
@@ -37565,7 +37578,7 @@ PW.def('mecharis',{name:'Mecharis',builds:1,job:'Factory',acc:'#e8a13a',ranks:[{
   {id:'wind',n:'Mainspring motors',ic:'<svg viewBox="0 0 32 32"><path d="M16 16c0-3 5-3 5 1s-6 7-10 3-2-13 5-14 13 5 12 12" fill="none" stroke="#14112b" stroke-width="3.400" stroke-linecap="round"/><circle cx="16" cy="16" r="3" fill="#e8a13a" stroke="#14112b" stroke-width="2"/></svg>',lv:[{t:'4 min a turn'},{t:'5 min a turn',cr:500},{t:'6 min a turn',cr:2500,need:{spring:20},r:3},{t:'7 min a turn',cr:9000,need:{steel:40},r:5}]},
   {id:'market',n:'Market stall',ic:'coin',lv:[{t:'Normal'},{t:'Buys 25 % more',cr:1000},{t:'Buys 50 % more',cr:8000,need:{lantern:15},r:4},{t:'Buys 75 % more',cr:34000,need:{clock:15},r:7},{t:'Buys 100 % more',cr:80000,need:{piston:20},r:9}]},
   {id:'night',n:'Night shift',ic:'time',lv:[{t:'1 hour'},{t:'3 hours',cr:3000,need:{gear:20},r:3},{t:'8 hours',cr:30000,need:{lantern:40},r:6}]}],
- tabs:[{id:'made',n:'Production',live:1,html:()=>MCO.html()},{id:'price',n:'Prices',html:()=>MCO.price()}],
+ tabs:[{id:'made',n:'Production',live:1,html:()=>MCO.html(),click:(f,a)=>{if(f!=='show')return;const g=MCO.idle(MCO.s||MCO.scan()).find(g=>g.id===a);if(g){MCO.nx=(MCO.nx|0)+1;MCO.show(g.N[MCO.nx%g.N.length]);}}},{id:'price',n:'Prices',html:()=>MCO.price()}],
  stats:[{t:'Machines',key:'machines'},{t:'Plots',key:'plots'},{t:'Extractors',key:'extractors'},{t:'Perfect lines',key:'eff'}],
  album:MCF_CARDS.map(([id])=>({id:'c_'+id,n:'Card: '+(FAC_GOODS[id.slice(0,-1)]?.n||id),ic:FAC_GOODS[id.slice(0,-1)]?id.slice(0,-1):'paper',g:'Punched cards'})),sets:{'Punched cards':{cr:12000,pts:600}}});
 /* ================= the punched cards: another way to make a thing ================= */
@@ -37585,7 +37598,7 @@ MCO.goals=[{id:'plot',t:'Take your plot on the works',s:'The sign with YOUR PLOT
  {id:'line',t:'Bring the iron in',s:'Take the belt’s end at the extractor, walk to the Intake',on,done:ever('line',()=>S().ln.some(l=>l.to[0]==='g')),pts:20},
  {id:'pow',t:'Put up a Mainspring motor and wind it',s:'It gives the machines electricity',on,done:ever('pow',()=>nodes('spr').some(N=>N.rec.wu>Date.now()))},
  {id:'smelt',t:'Belt the iron into a Smelter',s:'Belt in hand: click the Intake, then the Smelter',on,done:ever('smelt',joined)},
- {id:'bar',t:'Make 10 iron bars',on,n:()=>[Math.min(10,(S().tot.ibar||0)+(MCFX.ev.ibar||0)),10],done:()=>(S().tot.ibar||0)+(MCFX.ev.ibar||0)>=10,pts:25},
+ {id:'bar',t:'Make 5 iron bars',/* a Smelter holds 8 until something takes them */on,n:()=>[Math.min(5,(S().tot.ibar||0)+(MCFX.ev.ibar||0)),5],done:()=>(S().tot.ibar||0)+(MCFX.ev.ibar||0)>=5,pts:25},
  {id:'sell',t:'Belt the bars into a Sell box',s:'Click the Smelter, then the Sell box',on,done:()=>PW.n('mecharis','sold')>0||MCFX.sold>0,pts:20},
  {id:'bolt',t:'Turn bars into bolts',s:'With a Press between Smelter and Sell box',on:()=>on()&&mcfRank()>=2,done:()=>!!S().made.bolts,pts:30},
  {id:'prod',t:'Look at your rates',s:'Tab or the board · Production',on:()=>on()&&mcfRank()>=2,done:ever('prod',()=>MCO.saw)},
@@ -37609,12 +37622,12 @@ MCO.mark=()=>{const S=mcfS(),A=S.aw||(S.aw={});let T=0;for(const b of MCFX.B)T+=
 /* the game open on another planet counts in full */
 {const f0=facFrame;let o=0;facFrame=function(dt){f0(dt);if(mcfOn()||!profile||!profile.pw||!profile.pw.mecharis)return;if((o+=dt)>30){const A=mcfS().aw;if(A){A.o=(A.o||0)+o;PW.save();}o=0;}};}
 MCO.back=()=>{const S=mcfS(),A=S.aw;if(!A||!A.r||!A.t)return;const all=(Date.now()-A.t)/6e4,open=Math.min(all,(A.o||0)/60),night=[60,180,480][PWU('night')]||60;let m=Math.min(720,open+Math.min(night,Math.max(0,all-open)));const ran=A.e!=null&&A.e<m;if(ran)m=A.e;A.t=Date.now();A.o=0;if(m<2){PW.save();return;}
-  const rows=[],got=[];let c=0;for(const t in A.r.s){const n=Math.floor(A.r.s[t]*m);if(n)c+=Math.min(mcfBulk(t,n,m),n*(FAC_GOODS[t].w||1));}for(const t in A.r.st){const n=Math.min(999,Math.floor(A.r.st[t]*m));if(n>0){profile.res[t]=(profile.res[t]||0)+n;got.push([FAC_GOODS[t].n,'+'+fmt(n)]);}}
-  for(const t in A.r.sh){let n=Math.floor(A.r.sh[t]*m);if(n>0){let a=0;try{a=typeof mcrTake==='function'?(mcrTake('clock',t,n)|0)||(mcrTake('ship',t,n)|0):0;}catch(e){}if(a>0)got.push([FAC_GOODS[t].n+' sent',fmt(a)]);}}
-  c=Math.round(c);if(c&&!CREATIVE){state.credits+=c;$('credits').textContent='₵ '+fmt(state.credits);}if(c)rows.push(['Sold','₵'+fmt(c)]);rows.push(...got.slice(0,5));if(ran)rows.push(['Motor','ran down']);saveProfile();save();if(rows.length)PW.card({t:'While you were away',n:m>=60?`${Math.floor(m/60)} h ${Math.round(m%60)} min of work`:`${Math.round(m)} min of work`,ic:'time',rows,secs:6});};
+  /* cards that others show because of it come after this one */const rows=[],got=[],held=[],c0=PW.card;PW.card=o=>{held.push(o);};let c=0;try{for(const t in A.r.s){const n=Math.floor(A.r.s[t]*m);if(n)c+=Math.min(mcfBulk(t,n,m),n*(FAC_GOODS[t].w||1));}for(const t in A.r.st){const n=Math.min(999,Math.floor(A.r.st[t]*m));if(n>0){profile.res[t]=(profile.res[t]||0)+n;got.push([FAC_GOODS[t].n,'+'+fmt(n)]);}}
+  for(const t in A.r.sh){let n=Math.floor(A.r.sh[t]*m);if(n>0){let a=0;try{a=typeof mcrTake==='function'?(mcrTake('clock',t,n)|0)||(mcrTake('ship',t,n)|0):0;}catch(e){}if(a>0)got.push([FAC_GOODS[t].n+' sent',fmt(a)]);}}}finally{PW.card=c0;}
+  c=Math.round(c);if(c&&!CREATIVE){state.credits+=c;$('credits').textContent='₵ '+fmt(state.credits);}if(c)rows.push(['Sold','₵'+fmt(c)]);rows.push(...got.slice(0,5));if(ran)rows.push(['Motor','ran down']);saveProfile();save();if(rows.length)PW.card({t:'While you were away',n:m>=60?`${Math.floor(m/60)} h ${Math.round(m%60)} min of work`:`${Math.round(m)} min of work`,ic:'time',rows,secs:6});held.forEach(PW.card);};
 MCFX.come=()=>{MCFX.B=[mcfNew()];MCFX.ev={};MCO.fine=0;MCO.wait=2;MCO.laid=0;};
 MCFX.go=()=>{try{MCO.mark();}catch(e){console.error(e);}for(const m of MCO.cards)if(m){MCFW.g.remove(m.g);m.s.off();}MCO.cards=[];};
-MEC_TK.push((dt,t)=>{if(!MCFW.g||!profile)return;if(MCO.wait>0&&fp&&!fp.inRocket&&!flight){MCO.wait-=dt;if(MCO.wait<=0)MCO.back();}if(!(MCO.wait>0))MCO.tick(dt);if(!MCO.laid&&MEC.spots){MCO.laid=1;MCO.lay();}for(const m of MCO.cards)if(m&&m.g.visible){const f=m.g.userData.f;f.position.y=m.g.userData.y+.05*Math.sin(t*2);f.rotation.y=t*.9;}const o=PW.opened&&PW.opened();if(o)MCO.saw=1;});
+MEC_TK.push((dt,t)=>{if(!MCFW.g||!profile)return;if(MCO.wait>0&&fp&&!fp.inRocket&&!flight&&!fp.dive&&!fp.hs&&!CIN.on&&!landHeld()){MCO.wait-=dt;if(MCO.wait<=0)MCO.back();}if(!(MCO.wait>0))MCO.tick(dt);if(!MCO.laid&&MEC.spots){MCO.laid=1;MCO.lay();}for(const m of MCO.cards)if(m&&m.g.visible){const f=m.g.userData.f;f.position.y=m.g.userData.y+.05*Math.sin(t*2);f.rotation.y=t*.9;}const o=PW.opened&&PW.opened();if(o)MCO.saw=1;});
 /* a Dispatch needs somebody who takes its parcels (the robots' file, 13r9) */
 if(typeof mcrWant!=='function')ITEM_BY.mship.no=1;
 /* ---------- the robots of Mecharis: their bodies (13r7) ----------
@@ -54416,6 +54429,374 @@ MGK.sty('cspring',{ink:INK,auto:0,rad:.48,after:(g,rec,L,G)=>{G.userData.spring=
    K.rod(F,[[s*.225,.20,.225],[s*.245,.11,.315],[s*.215,.035,.330]],u=>.044-.014*u,A,{n:9,s:9});for(let i=-1;i<2;i++){K.rod(F,[[s*.215,.030,.330],[s*.215+i*.050,.016,.400-.012*Math.abs(i)]],.017,A,{s:7,n:4});K.put(F,ball(.021,6,4),K.c,s*.215+i*.052,.018,.405-.012*Math.abs(i));}}
   for(const[x,y,z,r]of[[.20,.43,-.24,.045],[-.24,.40,-.20,.055],[.30,.36,-.08,.04],[-.31,.35,.02,.035],[-.06,.36,-.33,.05],[.12,.30,-.34,.035]]){const l=Math.hypot(x/.42,(y-.275)/.24,z/.37),e=[x/l,.275+(y-.275)/l,z/l];const q=K.put(b,ball(r,14,8),K.mat('tnspot',{color:0x2f7a3a,roughness:.4}),...e);MGK.aim(q,[e[0]/.176,(e[1]-.275)/.058,e[2]/.137]);q.scale.y=.22;}},
   anim:AN((P,k,t)=>{const br=.012*Math.sin(t*1.8),q=1-.42*Math.max(-.25,k)+br*.6;P.top.scale.set(1+.16*k,q,1+.16*k);})}]});0}
+/* ---------- melee weapons: the engine (WPN) ----------
+   One system for every weapon you hit things with. The weapons themselves: 13zx-weapons-a* blades, -b* heavy and cartoon, -c* chains and throws. Try them: tools/weapons/README.md (film strips, a dummy, a table of numbers).
+
+   A WEAPON   WPN.add('ksword',{n:'Knight\'s sword', hands, need:{iron:12,wood:4}, from, dmg, rate, reach, draw or model, carry, combo:[A,B,C], heavy:H, air:J, dash:D, ...})
+     hands   'two' both on one handle · 'one' right hand, the left free · 'pair' one in each hand · 'fists' worn on both hands (gloves, knuckles)
+     need, from   what it's made of (12's RECIPES) · 'sparta' | 'maze': can be made from the first landing there on. dmg (of one light blow), rate (blows a second), reach (metres from his chest): the numbers in the crafting menu
+     draw(K,near,side)   draws it with the tools' kit (tkKit, 13zx-tools): grip at the origin, +y along the handle to the head, +x the way the edge faces, handle .02 thick at the hands. An axe is .62 long, in his hand 1 = `sc` metres (1.75).
+                     near 0 = the far version (under 900 triangles). side 1 = the left one of a pair (default: the same). Or model(near,own,side) → a group of your own (own: for first person; ink = meshes with userData.ink)
+     parts   {name:{at:[x,y,z],draw(K,near),hang:{len}}}   things that move: g.userData.P[name] is their group; with `hang` it dangles by itself from `at`, drawn from there down (-y), len long
+     grip {r:0,l:-.105}   where the right and left fist hold the handle · tip, root  height of the blade's end and beginning (the trail) · tx how far the tip bends to +x · flex how rubbery (.3) · trail {c:colour,w}
+     carry   {st:KEY, walk:KEY, run:KEY}   how he holds it when nothing happens; bob: how much it goes with his step (1) · fx(o,c) may change the pose every frame (c: {t,ph,amp,run,own,fpv})
+     hooks   tick(dt,A) every frame while it's in your hand (A = the stroke or null) · onHit(E,o,r,A) after a hit (r = what the enemy answered: {ko,crit,block}) · mul(E,o,A) → × damage · speed(A) → how fast strokes run
+             draws(c) after the model has been placed, both views (c: {g,g2,T,own,fpv,v (the pose),A,t,kind}): chains, arcs, wisps · sound(kind,A) your own whoosh ('whoosh') or hit ('hit','ko','wall','charge'); return true = done
+   AN ATTACK   {d:seconds, tp:[[0,'carry'],[.09,KEY,'out'],[.16,KEY,'in'],[.26,KEY,'out'],[.5,'carry','io']], hit:[{t0,t1,dmg,kb,up,stun,reach,arc,brk,pull}], cancel, step, move:[t0,t1,metres], at:[[t,fn(A)],...], fx(t,o,A), vol, low, slow, hv}
+     tp   the track of keys. Easing = how it gets THERE: 'in' speeding up (the stroke), 'out' slowing down, 'io' both, 'lin', 'back' past it and back, 'spr' wobbling. First person is worked out from the same keys; a key's v:{x,y,z,f,e,d,s} says it itself.
+     hit  between t0 and t1 the blade sweeps: whoever its edge passes within reach is hit, once a stroke (each:1 = once for each entry; n: how many times over with `every` seconds). dmg × the weapon's, kb metres a second (away), pull towards him, up lift, stun seconds,
+          arc = degrees either side of the blade that still count (12), all:1 = all round, brk = × against shields
+     cancel  from when the next stroke may start (d). step = metres he steps into it, done by the first hit. Next click is remembered. hv: the stamina it costs (light 5, heavy 14)
+   A KEY   WPN.k([deg,out,up], f, e, {d, tw, ln, cr, hop, trn, sd, ft, l, L, s, bn, sy, v})
+     [deg,out,up] where his right fist is: degrees round from straight ahead (+ = his right), how far out, how high, in his heights (his chest is .5, the top of his head 1). f, e where the weapon points: degrees to the right of ahead, degrees up (past 90 = over his head to the back)
+     d which way the edge looks, as you see it from behind him: 0 right, 90 up, 180 left, 270 down. Left out: that of the next key that has one, so give it on the key where the blow lands
+     tw twist of his chest (+ left), ln lean forward, cr crouch 0..1, hop up in the air (heights), trn degrees he has turned round (+ left; whole spins), sd lean to his left, hy head turned (+ left)
+     ft his feet: rdy | n | fR | fL | wide | dR | dL (lunges) | tuck | kick, or [Lx,Lz,Lyaw,Rx,Rz,Ryaw,Ly,Ry]  · l moves the left fist along the handle · L:[deg,out,up,f,e,d] the left hand: its own weapon (pair, fists: left out = the mirror image of the right), or, with 'two' and 'one', off the handle (L alone; h:0 without L = the arm goes with his walk)
+     Every pose is a row of numbers (WPN.F names → places), so any two can be mixed: a stroke starts from wherever the weapon is right then.
+   For fists f, e is where the knuckles point and d where the thumb is (90 up); the model has +y out of the knuckles, +x to the thumb; W.glove:1 = it replaces his glove.
+   PLAYING   WPN.A = your stroke {id,kind:'c0'|'c1'..|'charge'|'heavy'|'air'|'dash',t,at (the attack),ch 0..1 how far charged,face,hs hit so far}. Click = the next of the combo; still holding once the blow is through = charge (key W.heavy.hold), let go = heavy.
+     WPN.hurt(E,{dmg,dir,kb,up,stun,p,k})  one enemy, for things that fly: does all of it · WPN.near(p,r,fn) enemies within r of a point · WPN.word(p,text) · WPN.bits(kind,p,n,o) kinds star, streak, chip, puff, cut, pow · WPN.push(E,dir,ms,up,stun)
+     WPN.cam() {o, d} where you aim · WPN.chest() · WPN.start(kind) · WPN.step(metres) · WPN.shake(k) · WPN.snd(name,{...}) · WPN.tipAt(out,y,left) a place on the blade in the world
+   ENEMIES   Everything on `ENEMIES` gets hit({dmg,p,dir,melee,spot,kb,k:'wpn',wpn:{id,kb,up,stun,brk}}). What pushes them is at the end of this file. Other players' avatars: st.held = the key, st.swing = {kind:key,atk,t,face,ch}. */
+{
+const D=Math.PI/180,V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion(),cl=(x,a,b)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);},wrap=a=>a-360*Math.round(a/360),S0=()=>LITTLE.S;
+const NM=['a','o','u','f','e','d','tw','ln','cr','hop','trn','sd','hy','bn','sy','sx','s','l','Lh','La','Lo','Lu','Lf','Le','Ld','lx','lz','lw','rx','rz','rw','ly','ry','vx','vy','vz','vf','ve','vs','wx','wy','wz','wf','we'],F={};NM.forEach((n,i)=>F[n]=i);
+const N=NM.length,TURN=[F.a,F.f,F.d,F.La,F.Lf,F.Ld];
+const EZ={in:u=>Math.pow(u,1.9),out:u=>1-Math.pow(1-u,2.6),io:u=>u*u*(3-2*u),lin:u=>u,back:u=>1+2.7*Math.pow(u-1,3)+1.7*Math.pow(u-1,2),spr:u=>springK(u,8.5)};
+/* his feet, in his heights from the middle of him: left x, z, toes out, right x, z, toes out, left up, right up */
+const FT={rdy:[.075,.075,12,-.080,-.070,-38,0,0],n:[.058,0,10,-.058,0,-10,0,0],fR:[.080,-.115,40,-.055,.175,-6,0,0],fL:[.055,.175,6,-.080,-.115,-40,0,0],wide:[.160,.02,38,-.160,.02,-38,0,0],dR:[.085,-.200,50,-.045,.270,-4,0,0],dL:[.045,.270,4,-.085,-.200,-50,0,0],tuck:[.060,.06,8,-.060,.03,-8,.20,.16],kick:[.060,-.10,8,-.05,.16,-4,.10,.03],bL:[.070,-.10,20,-.055,.05,-20,0,0]};
+const WPN=window.WPN={W:{},A:null,F,N,FT,EZ,L:[],t:0,idx:0,idleT:9,next:0,hold:0,combo:0};
+const k_=WPN.k=(p,f,e,o={})=>{const v=new Float32Array(N).fill(0);v.own=o;v[F.a]=p[0];v[F.o]=p[1];v[F.u]=p[2];v[F.f]=f;v[F.e]=e;v[F.d]=o.d??NaN;for(const n of['tw','ln','cr','hop','trn','sd','hy','bn','l'])v[F[n]]=o[n]||0;v[F.sy]=o.sy??1;v[F.sx]=o.sx??1;v[F.s]=o.s??NaN;
+  const ft=o.ft||'rdy',q=typeof ft==='string'?FT[ft]:ft;q.forEach((x,i)=>v[F.lx+i]=x);const L=o.L;v[F.Lh]=o.h??(L?0:1);if(L){for(let i=0;i<6;i++)v[F.La+i]=L[i]??0;}else{v[F.La]=-p[0];v[F.Lo]=p[1];v[F.Lu]=p[2];v[F.Lf]=-f;v[F.Le]=e;v[F.Ld]=o.d!=null?180-o.d:NaN;if(o.h===0)v[F.Lo]=0;}return v;};
+/* ---- third person numbers → where it is in first person: x, y, z, f, e (camera space, 12c) ---- */
+const fpMap=(a,o,u,f,e,out)=>{const w=Math.abs(f)>95?(Math.abs(f)-95)/85:0,c=cl(a,-100,100)*D;out[0]=.27*Math.sin(c);out[1]=-.19+(u-.46)*(u>.46?.30:.42)-.45*w*w;out[2]=-(.37+Math.max(-.05,(o-.38)*1.1*Math.max(0,Math.cos(c))));out[3]=f*.62;out[4]=e>90?90+(e-90)*.55:20+.72*e;return out;};
+const _f5=[0,0,0,0,0];
+/* first person numbers a key gives itself are kept as the difference to what would have been worked out */
+const own=(v,W)=>{const o=v.own||{};for(const[q,b,A]of[[o.v,F.vx,[F.a,F.o,F.u,F.f,F.e]],[o.vL,F.wx,[F.La,F.Lo,F.Lu,F.Lf,F.Le]]]){if(!q)continue;fpMap(v[A[0]],v[A[1]],v[A[2]],v[A[3]],v[A[4]],_f5);const m=b===F.vx?F.vx:F.wx;if(q.x!=null)v[m]=q.x-_f5[0];if(q.y!=null)v[m+1]=q.y-_f5[1];if(q.z!=null)v[m+2]=q.z-_f5[2];if(q.f!=null)v[m+3]=q.f-_f5[3];if(q.e!=null)v[m+4]=q.e-_f5[4];if(q.s!=null&&b===F.vx)v[F.vs]=q.s;}return v;};
+const near360=(x,y)=>x+360*Math.round((y-x)/360);
+/* two ways to say the same direction (over the top): the one nearer to where it's going */
+const nearer=(v,w,a=F.f)=>{const f=v[a],e=v[a+1],d=v[a+2],c=near360(f,w[a]),f2=near360(f+180,w[a]),e2=180-e,x=a===F.f?F.vf:F.wf,b=a-3;if(Math.abs(f2-w[a])+Math.abs(e2-w[a+1])<Math.abs(c-w[a])+Math.abs(e-w[a+1])){/* its own first-person numbers go the same way round */fpMap(v[b],v[b+1],v[b+2],f,e,_f5);const F0=_f5[3]+v[x]+180,E0=180-_f5[4]-v[x+1];v[a]=f2;v[a+1]=e2;v[a+2]=near360(d+180,w[a+2]);fpMap(v[b],v[b+1],v[b+2],f2,e2,_f5);v[x]=near360(F0,_f5[3])-_f5[3];v[x+1]=E0-_f5[4];}else{v[a]=c;v[a+2]=near360(d,w[a+2]);}};
+const compile=(A,W,carry)=>{if(A.T)return A.T;const L=A.tp.map(([t,k,ez])=>({t,k:k==='carry'?null:k,ez:EZ[ez]||(typeof ez==='function'?ez:EZ.io),st:ez==='in'}));
+  for(const x of L)if(x.k&&!x.k.done){own(x.k,W);x.k.done=1;}
+  for(const d of[F.d,F.Ld]){let last=null;for(let i=L.length-1;i>=0;i--){const k=L[i].k;if(!k)continue;if(Number.isNaN(k[d])){if(last!=null)k[d]=last;}else last=k[d];}for(const x of L)if(x.k){if(Number.isNaN(x.k[d]))x.k[d]=last??(d===F.d?180:0);else last=x.k[d];}}
+  for(const x of L)if(x.k&&Number.isNaN(x.k[F.s]))x.k[F.s]=W.big||1.15;
+  A.tEnd=A.d??L[L.length-1].t;return A.T=L;};
+/* how he carries it right now, as numbers. c: {t,ph,amp,run,air,own,fpv} */
+const _c0=new Float32Array(N);
+const carryV=(W,c,out)=>{const C=W.carry;if(!C.ok){C.ok=1;C.walk=C.walk||C.st;C.run=C.run||C.walk;for(const n of['st','walk','run'])if(!C[n].done){const k=C[n];if(Number.isNaN(k[F.d]))k[F.d]=180;if(Number.isNaN(k[F.Ld]))k[F.Ld]=180-k[F.d];if(Number.isNaN(k[F.s]))k[F.s]=.68;own(k,W);k.done=1;}}
+  const a=cl(c.amp*1.4,0,1),r=cl(c.run,0,1)*a;for(let i=0;i<N;i++){const w=C.st[i]+(C.walk[i]-C.st[i])*a;out[i]=w+(C.run[i]-w)*r;}
+  const b=C.bob??1,s=Math.sin(c.ph),s2=Math.cos(2*c.ph);out[F.u]+=b*(.010*a*s2+.004*Math.sin(c.t*2.1)*(1-a));out[F.e]+=b*((3+4*r)*a*s2+1.2*Math.sin(c.t*2.1+.6)*(1-a));out[F.a]+=b*(5+5*r)*a*s;out[F.f]+=b*4*a*s;out[F.Lu]+=b*.010*a*s2;out[F.La]+=b*(5+5*r)*a*s;out[F.Le]+=b*3*a*s2;
+  if(C.fx)C.fx(out,c);return out;};
+/* the pose at time t of an attack. from: the numbers it started from, else the carry pose */
+const mix=(a,b,k,o)=>{for(let i=0;i<N;i++)o[i]=a[i]+(b[i]-a[i])*k;for(const i of TURN){const d=b[i]-a[i];if(i===F.d||i===F.Ld)o[i]=a[i]+wrap(d)*k;}return o;};
+const _ca=new Float32Array(N),_cb=new Float32Array(N);
+const poseAt=(W,at,t,from,car,o,A)=>{const T=compile(at,W);let i=1;while(i<T.length-1&&t>=T[i].t)i++;const p=T[i-1],n=T[i],k=n.ez(cl((t-p.t)/Math.max(1e-4,n.t-p.t),0,1));let a=i===1&&from?from:p.k||car,b=n.k||car;
+  /* going back to the carry pose after a spin: that turn counts as none; and the short way round */
+  if(!n.k&&p.k||i===1){if(i===1&&a!==b&&(from||!p.k)){_ca.set(a);nearer(_ca,b);if(W.hands==='pair'||W.hands==='fists'||b[F.Lh]<.5)nearer(_ca,b,F.Lf);_ca[F.a]=near360(_ca[F.a],b[F.a]);_ca[F.La]=near360(_ca[F.La],b[F.La]);_ca[F.trn]=near360(_ca[F.trn],b[F.trn]);if(_ca[F.Lh]>.5&&W.hands!=='pair'&&W.hands!=='fists')for(let j=F.La;j<=F.Ld;j++)_ca[j]=b[j];a=_ca;}
+    else if(!n.k){_cb.set(b);nearer(_cb,a);if(W.hands==='pair'||W.hands==='fists')nearer(_cb,a,F.Lf);_cb[F.trn]=near360(_cb[F.trn],a[F.trn]);b=_cb;}}
+  mix(a,b,k,o);
+  /* a foot on its way to another place is lifted */
+  for(const[x,z,y]of[[F.lx,F.lz,F.ly],[F.rx,F.rz,F.ry]]){const m=Math.hypot(b[x]-a[x],b[z]-a[z]);o[y]+=Math.sin(Math.PI*k)*Math.min(.07,m*.4);}
+  /* the cartoon part: held back and shivering before the blow, stretched while it flies, squashed and wobbling after */
+  const fl=W.flex??.3;if(at.hit)for(const h of at.hit){if(h.quiet)continue;const d=t-h.t1,q=t-h.t0;if(q>0&&d<0){const u=q/(h.t1-h.t0);o[F.bn]+=fl*Math.min(1,u*2.2);o[F.sy]*=1+.16*Math.sin(Math.PI*Math.min(1,u*.85+.1));}else if(d>=0&&d<.3){const x=Math.exp(-d*15);o[F.bn]-=fl*1.1*x*Math.cos(d*46+2.4)*-1*Math.min(1,d*40)-fl*x*(1-Math.min(1,d*40));o[F.sy]*=1+.10*x*Math.cos(d*40);}}
+  if(at.fx)at.fx(t,o,A);return o;};
+WPN.poseAt=poseAt;WPN.carryV=carryV;WPN.compile=compile;
+/* the attack a name stands for */
+const atkOf=(W,k)=>k==='charge'?W.charge||(W.charge={d:1e9,tp:[[0,'carry'],[.20,W.heavy.hold,'back'],[1e6,W.heavy.hold]],fx:(t,o,A)=>{const c=A&&A.ch||0,q=Math.sin(t*88)*(.25+.75*c);o[F.a]+=q*.9;o[F.f]+=q*1.3;o[F.cr]+=.25*c;if(W.heavy.chargeFx)W.heavy.chargeFx(t,o,A);}}):k[0]==='c'?W.combo[+k.slice(1)]:W[k];
+WPN.atk=atkOf;
+
+/* ================= the models ================= */
+const GEO=new Map(),MAT={};
+const fpMat=()=>{if(!MAT.fp){const m=tkMat(0);MAT.fp=m.clone();MAT.fp.onBeforeCompile=m.onBeforeCompile;MAT.fp.customProgramCacheKey=m.customProgramCacheKey;}return MAT.fp;};
+WPN.geo=(key,f)=>{let g=GEO.get(key);if(!g){const K=tkKit(key.length*131+key.charCodeAt(0)*7+3);f(K);g=K.done();GEO.set(key,g);}return g;};
+/* a drawn shape as mesh + ink. own: with the first-person hands */
+WPN.mesh=(G,o={})=>{const g=new THREE.Group(),m=new THREE.Mesh(G.g,o.own?fpMat():tkMat(0)),k=new THREE.Mesh(G.k,tkInkW(o.ink||1.15));m.castShadow=!o.own;k.userData.ink=1;k.castShadow=false;m.frustumCulled=k.frustumCulled=false;for(const x of[m,k])x.raycast=()=>{};g.add(m,k);return g;};
+WPN.model=(id,near=1,own=0,side=0)=>{const W=WPN.W[id];if(W.model)return W.model(near,own,side);const n=near?1:0,s=side&&W.draw.length>2?1:0,g=new THREE.Group(),b=WPN.mesh(WPN.geo(id+n+s,K=>W.draw(K,n,s)),{own}),P=g.userData.P={};g.add(b);if((W.flex??.3)>0)g.userData.bend=toolBend(b);
+  for(const q in W.parts||{}){const p=W.parts[q];if(!near&&!p.far||p.side!=null&&p.side!==side)continue;const h=new THREE.Group(),m=WPN.mesh(WPN.geo(id+n+q,K=>p.draw(K,n)),{own});h.position.set(...p.at);h.add(m);g.add(h);P[q]=h;if(p.hang)(g.userData.H=g.userData.H||[]).push({h,p,len:p.hang.len||.12,at:new V3(...p.at),m:V(),v:V(),on:0});}
+  return g;};
+/* things that dangle: a weight on a string, in the world (or in front of the camera), and the part turned to it */
+const _h=[...Array(6)].map(V),_hq=[Q(),Q(),Q()],DN=new THREE.Vector3(0,-1,0);
+const dangle=(g,dt,up)=>{const H=g.userData.H;if(!H)return;dt=Math.min(dt,.04);g.updateWorldMatrix(true,false);const sc=_h[5].setFromMatrixScale(g.matrixWorld).y;g.matrixWorld.decompose(_h[4],_hq[0],_h[3]);
+  for(const x of H){const p=_h[0].copy(x.at);if(g.userData.bend)p.add(bentPt(x.at.y,g.userData.bend.value,_h[1])).sub(_h[2].set(0,x.at.y,0));x.h.position.copy(p);p.applyMatrix4(g.matrixWorld);const L=x.len*sc;if(!x.on||x.m.distanceTo(p)>L*6){x.on=1;x.m.copy(p).addScaledVector(up,-L);x.v.set(0,0,0);}
+    x.v.addScaledVector(up,-9*dt).multiplyScalar(Math.pow(.06,dt));x.m.addScaledVector(x.v,dt);const d=_h[1].subVectors(x.m,p),l=d.length()||1e-6;d.multiplyScalar(1/l);const nx=_h[2].copy(p).addScaledVector(d,L);x.v.addScaledVector(d,-x.v.dot(d));x.m.copy(nx);
+    d.applyQuaternion(_hq[1].copy(_hq[0]).invert());x.h.quaternion.setFromUnitVectors(DN,d);}};
+
+/* ================= the trail behind the blade ================= a flat swoosh between its middle and its tip, with an inked stroke along the edge */
+const TN=14;let TRM=null;
+const trailMake=(ink)=>{if(!TRM)TRM=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,depthWrite:false,toneMapped:false,fog:false});const g=new THREE.Group(),G=new THREE.BufferGeometry(),ix=[];G.setAttribute('position',new THREE.BufferAttribute(new Float32Array((TN+1)*6),3).setUsage(THREE.DynamicDrawUsage));G.setAttribute('color',new THREE.BufferAttribute(new Float32Array((TN+1)*8),4).setUsage(THREE.DynamicDrawUsage));
+  for(let i=0;i<TN;i++){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2);}G.setIndex(ix);const m=new THREE.Mesh(G,TRM);m.frustumCulled=false;m.renderOrder=7;m.raycast=()=>{};const sm=smearMake(ink);g.add(m,sm);g.userData={m,sm,smear:1,A:[...Array(TN+1)].map(V),B:[...Array(TN+1)].map(V)};m.userData.trail=1;g.visible=false;return g;};
+const _tc=new THREE.Color();
+const trailSet=(g,W,eye,w,inkW)=>{const{m,sm,A,B}=g.userData,P=m.geometry.attributes.position,C=m.geometry.attributes.color;_tc.set((W.trail&&W.trail.c)||'#fff3d6');let ln=0;for(let i=0;i<TN;i++)ln+=B[i].distanceTo(B[i+1]);const al=Math.min(1,ln/(w*3));
+  for(let i=0;i<=TN;i++){const u=i/TN,k=Math.pow(u,1.4);P.setXYZ(i*2,A[i].x+(B[i].x-A[i].x)*k,A[i].y+(B[i].y-A[i].y)*k,A[i].z+(B[i].z-A[i].z)*k);P.setXYZ(i*2+1,B[i].x,B[i].y,B[i].z);const a=al*.80*Math.pow(1-u,.9);C.setXYZW(i*2,_tc.r,_tc.g,_tc.b,a*.25);C.setXYZW(i*2+1,_tc.r,_tc.g,_tc.b,a);}P.needsUpdate=C.needsUpdate=true;smearSet(sm,B,eye,w,inkW);g.visible=true;};
+/* the stretch of time the trail covers now */
+const span=(at,t,fpv)=>{if(!at||!at.hit)return null;for(const h of at.hit){if(h.quiet)continue;const T=fpv?Math.min(.055,h.tail||.055):h.tail||.075,a=Math.max(h.t0-.02,t-T),b=Math.min(t,h.t1+.05);if(b-a>.008)return[b,a];}return null;};
+
+/* ================= third person ================= the same way as 12s2's lhSwing: the weapon goes along its keys in front of the way he faces, his body turns under it, and his arms are worked out from where the fists sit on the handle */
+const _v=new Float32Array(N),_v2=new Float32Array(N),_car=new Float32Array(N),_p=[...Array(14)].map(V),_q=[...Array(10)].map(Q),YY=new THREE.Vector3(0,1,0),XX=new THREE.Vector3(1,0,0),_m=new THREE.Matrix4(),_m2=new THREE.Matrix4(),_dir=[0,0];
+const basis=(a,b,o)=>o.setFromRotationMatrix(_m.makeBasis(a,b,_p[13].crossVectors(a,b)));
+const toolQ=(f,e,d,o,tp)=>{_dir[0]=Math.cos(d*D);_dir[1]=Math.sin(d*D);return strokeQ(f,e,_dir,o,tp);};
+const cyl=(a,o,u,bq,out)=>out.set(-Math.sin(a*D)*o,u-.5,Math.cos(a*D)*o).applyQuaternion(bq).add(_p[12].set(LITTLE_X0,0,-.05)).multiplyScalar(S0());
+const onHandle=(y,v,sc,q,pos,out)=>{bentPt(y,v[F.bn],out).multiplyScalar(sc);out.y*=v[F.sy];return out.applyQuaternion(q).add(pos);};
+const FARD=13;
+function held(T,dt,st,o,k){const W=WPN.W[k],own=T===TOON.av,U=T.U,M=T.mov,S=S0(),X=T.wp||(T.wp={fw:0,tr:[],arm:[laNew(),laNew()],w:0}),sw=st.swing!==undefined?st.swing:own&&WPN.A&&WPN.A.id===k?WPN.A:null,A=sw&&(sw.at||sw.atk)?sw:null,at=A&&(A.at||atkOf(W,A.atk));
+  const C=T.swC||(T.swC={k:0,arm:[laNew(),laNew()]}),cx=X.cx||(X.cx={});cx.t=T.t;cx.ph=T.ph;cx.amp=Math.min(1,U.uAmp.value+(T.air||0)*.6);cx.run=T.run||0;cx.air=T.air||0;cx.own=own;cx.fpv=0;carryV(W,cx,_car);const v=_v;
+  if(at)poseAt(W,at,A.t,A.from,_car,v,A);else v.set(_car);
+  if(own&&A)A.tpv=1;const w=X.w=Math.min(1,X.w+dt*7);
+  /* the body */
+  const yaw=v[F.tw]*.42*(1-0),cr=v[F.cr],my=M.scale.y,q8=1-.055*cr;U.uTw.value=U.uTw.value*(at?.15:1)+v[F.tw]*.62;M.rotation.y+=yaw;M.rotation.x+=v[F.ln]*.8;M.rotation.z+=-v[F.tw]*.12-v[F.sd];M.scale.y*=q8;M.scale.x*=2-q8;M.scale.z*=2-q8;M.position.y+=.5*S*(M.scale.y-my)+(v[F.hop]-.05*cr)*S;
+  U.uYaw.value-=yaw*.8-v[F.hy]*D;T.head.rotation.y-=yaw*.8-v[F.hy]*D;if(at){T.root.rotation.y=((A.face||0)+v[F.trn]*D)%6.28318;}
+  const jt=A&&A.stop>0?Math.sin(T.t*190)*.006*S:0;
+  const bq=_q[0].setFromAxisAngle(YY,-yaw),bt=_q[7].copy(bq).multiply(_q[8].setFromAxisAngle(XX,-v[F.ln]*.8))/* where the weapon points doesn't lean with him */,sc=(o.userData.s0||1)*(W.sc||1.75),fist=W.hands==='fists',two=fist||W.hands==='pair';
+  const g1=o.userData.g,g2=o.userData.g2,H=_p[0],pos=_p[1],posL=_p[2],q=_q[1],qL=_q[2];
+  cyl(v[F.a],v[F.o],v[F.u],bq,pos);pos.x+=jt;toolQ(v[F.f],v[F.e],v[F.d],q,1).premultiply(bt);cyl(v[F.La],v[F.Lo],v[F.Lu],bq,posL);toolQ(v[F.Lf],v[F.Le],v[F.Ld],qL,1).premultiply(bt);
+  if(w<1){littleHandR(T,_p[11]);pos.lerp(_p[11],1-w);}
+  const gr=W.grip||{};o.position.set(0,0,0);o.quaternion.identity();o.scale.setScalar(1);
+  const put=(g,p,q)=>{g.position.copy(p);g.quaternion.copy(q);g.scale.set(sc*v[F.sx],sc*v[F.sy],sc);if(g.userData.bend)g.userData.bend.value=v[F.bn];};put(g1,pos,q);if(g2&&two)put(g2,posL,qL);
+  /* his arms */
+  const Fi=lhFists(T),onH=!two&&v[F.Lh]>.5&&W.hands==='two',shutL=two||onH,shut=!!Fi;
+  for(let i=0;i<2;i++){const s=i?1:-1,a=C.arm[i],r=laNow(T,i),left=i===1,Tq=left&&two?qL:q,m=_p[3];
+    if(left&&!two){onHandle((gr.l??-.105)+v[F.l],v,sc,q,pos,m);if(v[F.Lo]<.15&&v[F.Lh]<1){/* let go: the arm as it walks */const nw=_p[8].copy(LWA.G);nw.x*=-1;nw.applyQuaternion(r.Q).add(r.W);nw.y-=.5;posL.lerp(nw.multiplyScalar(S),1-v[F.Lo]/.15);}if(v[F.Lh]<1)m.lerp(posL,1-v[F.Lh]);}else onHandle(two&&left?gr.r||0:gr.r||0,v,sc,Tq,left?posL:pos,m);
+    const h=_p[4].copy(m).multiplyScalar(1/S);h.y+=.5;const closed=shut&&(left?shutL:true),f=_p[5];
+    if(closed){if(fist){f.set(0,1,0).applyQuaternion(Tq);H.set(1,0,0).applyQuaternion(Tq);}else{H.set(0,1,0).applyQuaternion(Tq);f.copy(h).sub(r.S);f.y+=.10;f.addScaledVector(H,-f.dot(H)).normalize();if(W.rev&&W.rev(A,left))H.negate();}
+      const G=Fi[i];G.position.copy(m);basis(H,f,G.quaternion);const Wr=_p[6].copy(LH_CUFF);if(i)Wr.z*=-1;Wr.applyQuaternion(G.quaternion).multiplyScalar(1/S).add(h);const pl=_p[7].crossVectors(H,f);if(i)pl.negate();
+      const qq=_q[3];basis(pl,f,qq);_p[8].set(-s,0,0);_p[9].set(0,-1,0);qq.multiply(basis(_p[8],_p[9],_q[4]).invert());a.S.copy(r.S);laReach(a,i,Wr,_p[10].set(s*.8,-.7,-.35),null,qq);}
+    else{a.S.copy(r.S);const nat=left?1-cl(v[F.Lo]/.15,0,1):0;if(nat>.98){a.E.copy(r.E);a.W.copy(r.W);a.Q.copy(r.Q);}else{laReach(a,i,h.clone(),_p[10].set(s*.9,-.5,-.45),_p[9].set(-s*.8,-.2,.3));if(nat>0){a.E.lerp(r.E,nat);a.W.lerp(r.W,nat);a.Q.slerp(r.Q,nat);}}}
+    if(w<1&&!closed){a.E.lerpVectors(r.E,a.E,w);}}
+  if(Fi){Fi[0].visible=shut&&!W.glove;Fi[1].visible=shut&&shutL&&!W.glove;}U.uGun.value=shut?(shutL?2:1):0;C.k=1;
+  /* his feet: planted while he strikes standing still, else his walk goes on under it */
+  const mv=own?(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(c=>keys.has(c))):(st.speed||0)>1,want=at&&(!mv||at.plant)&&(!(T.air>.3)||at.air)||!at&&W.stance&&!mv&&!(T.air>.1)?1:0;X.fw+=cl(want-X.fw,-dt*9,dt*14);
+  legs(T,v,X.fw);
+  /* the trail */
+  const sp=at?span(at,A.t):null;for(let j=0;j<(two?2:1);j++){let g=X.tr[j];if(!sp||W.trail===0||at.trail===0||j&&at.trail===1){if(g)g.visible=false;continue;}if(!g)g=X.tr[j]=trailMake(true);if(g.parent!==M)M.add(g);
+    const T0=v[F.trn],y1=(W.tip||.7)*(at.tipK||1),y0=y1-(y1-(W.root||.15))*(W.trail&&W.trail.w||.62),{A:PA,B:PB}=g.userData;for(let i=0;i<=TN;i++){poseAt(W,at,sp[0]+(sp[1]-sp[0])*i/TN,A.from,_car,_v2,A);const bb=_q[5].setFromAxisAngle(YY,-yaw+(_v2[F.trn]-T0)*D),b=j?F.La:F.a,pp=cyl(_v2[b],_v2[b+1],_v2[b+2],bb,_p[8]);toolQ(_v2[b+3],_v2[b+4],_v2[b+5],_q[6],1).premultiply(_q[8].setFromAxisAngle(XX,-_v2[F.ln]*.8)).premultiply(bb);
+      bentPt(y0,_v2[F.bn],PA[i]).multiplyScalar(sc).applyQuaternion(_q[6]).add(pp);const e=bentPt(y1,_v2[F.bn],PB[i]);e.x+=W.tx||0;e.multiplyScalar(sc);e.y*=_v2[F.sy];e.applyQuaternion(_q[6]).add(pp);}
+    M.updateMatrix();T.root.updateWorldMatrix(true,false);const eye=_p[9].copy(camera.position).applyMatrix4(_m2.multiplyMatrices(T.root.matrixWorld,M.matrix).invert());trailSet(g,W,eye,.05*S*(W.smear||1),.009*S);}
+  /* near or far shape, and what dangles */
+  const u=o.userData,cd=T.root.getWorldPosition(_p[9]).distanceTo(camera.position),far=cd>FARD&&!T.wpNear;if(u.far!==far){u.far=far;for(const g of[g1,g2]){if(!g)continue;g.userData.near.visible=!far;if(far&&!g.userData.fm){g.userData.fm=WPN.model(k,0,0,g===g2?1:0);g.add(g.userData.fm);}if(g.userData.fm)g.userData.fm.visible=far;}}
+  if(!far){const up=T===TOON.av&&fp?_p[7].copy(fp.p).normalize():_p[7].set(0,1,0).applyQuaternion(T.root.getWorldQuaternion(_q[7]));for(const g of[g1,g2])if(g&&g.visible)dangle(g.userData.near,dt,up);}
+  if(W.draws){const c=X.dc||(X.dc={});c.g=g1;c.g2=g2;c.T=T;c.own=own;c.fpv=0;c.v=v;c.A=A;c.at=at;c.t=T.t;c.kind=A?A.kind||A.atk:null;c.sc=sc;c.dt=dt;W.draws(c);}}
+const legs=(T,v,w)=>{const U=T.U;if(T.wl||T.stp&&T.stp.k>0){T.wpLeg=0;return;}if(w<.002){if(T.wpLeg){T.wpLeg=0;U.uWl.value=0;}return;}T.wpLeg=1;U.uWl.value=w*w*(3-2*w);U.uUb.value.set(0,0,0);U.uHr.value=0;const M=T.mov,S=S0();M.updateMatrix();const Mi=_m2.copy(M.matrix).invert(),Bq=_q[8].copy(M.quaternion).invert();
+  for(let li=0;li<2;li++){const s=li?1:-1,b=li?F.lx:F.rx,x=v[b],z=v[b+1],yw=v[b+2]*D,y=v[li?F.ly:F.ry],th=Math.max(0,Math.min(.75,(-z-.09)*5))+(y>.02?Math.min(.5,y*2):0),H=LW.hip[li];
+    const Nn=_p[3].set(Math.sin(yw)*Math.sin(th),Math.cos(th),Math.cos(yw)*Math.sin(th)).applyQuaternion(Bq),Tb=_p[4].set(Math.sin(yw)*Math.cos(th),-Math.sin(th),Math.cos(yw)*Math.cos(th)).applyQuaternion(Bq);Nn.normalize();Tb.addScaledVector(Nn,-Tb.dot(Nn)).normalize();
+    const A=_p[5].set((LITTLE_X0+x+Math.sin(yw)*.06)*S,y*S,(-.05+z+Math.cos(yw)*.06)*S).applyMatrix4(Mi);A.y+=.5*S;A.multiplyScalar(1/S).addScaledVector(Nn,.105).addScaledVector(Tb,-LW.BALL);
+    const HA=_p[6].copy(A).sub(H),l=HA.length(),dir=_p[7].copy(HA).multiplyScalar(1/Math.max(l,1e-4)),kn=_p[8].set(s*.35+Math.sin(yw)*.5,.15,.9).applyQuaternion(Bq);kn.addScaledVector(dir,-kn.dot(dir)).normalize();const bd=.92*Math.sqrt(Math.max(0,.205*.205-l*l))+.015,l3=Math.max(l/3,.05),G=U.uLg.value;
+    G[li*3].copy(A);G[li*3+1].copy(H).addScaledVector(HA,.36).addScaledVector(kn,bd*1.2);G[li*3+2].copy(A).addScaledVector(Nn,l3).addScaledVector(kn,bd*.6);const q=lwTurn(LW.toe[li],Nn,Tb,_q[9]);U.uLq.value[li].set(q.x,q.y,q.z,q.w);}};
+const heldMake=(k)=>{const W=WPN.W[k],o=new THREE.Group(),mk=s=>{const g=new THREE.Group(),n=WPN.model(k,1,0,s);g.add(n);g.userData.near=n;g.userData.bend=n.userData.bend;o.add(g);return g;};o.userData.g=mk(0);if(W.hands==='pair'||W.hands==='fists')o.userData.g2=mk(1);o.userData.wpn=k;
+  /* shown by itself (the bag, the crafting panel): a pair crossed */const sc=W.sc||1.75;o.userData.g.scale.setScalar(sc);if(o.userData.g2){o.userData.g2.scale.setScalar(sc);const c=W.hands==='fists'?.13:.10;o.userData.g.position.x=-c;o.userData.g2.position.x=c;o.userData.g.rotation.z=-.38;o.userData.g2.rotation.z=.38;}return o;};
+{const l0=lhMake;lhMake=function(k){return WPN.W[k]?heldMake(k):l0(k);};
+ const h0=littleHeld;littleHeld=function(T,dt,st){const k0=st.held!==undefined?st.held:T===TOON.av?lhLocal():null,W=k0&&WPN.W[k0],s=W&&st.swing?{...st,swing:null}:st;h0(T,dt,s);const H=T.held,o=H&&H.o;if(W&&H.k===k0&&o&&o.visible&&!T.wl&&!T.useR&&!st.dv){held(T,dt,st,o,k0);T.wpOn=1;return;}
+  if(T.wpOn){T.wpOn=0;if(T.wp){T.wp.w=0;T.wp.fw=0;for(const g of T.wp.tr)if(g)g.visible=false;}if(T.wpLeg){T.wpLeg=0;if(!T.wl)T.U.uWl.value=0;}if(T.swC)T.swC.k=0;if(T.U.uGun.value===1||T.U.uGun.value===2)if(!(T.gun&&T.gun.visible))T.U.uGun.value=0;if(T.fists)for(const x of T.fists)x.visible=false;}
+  else if(T.wp)T.wp.w=0;};}
+
+/* ================= first person ================= the weapon in front of the camera, the user's fists on it, rubber arms from below */
+const VM=WPN.VM={g:null,H:null,arm:null,it:{},tr:[],id:null,e:0};
+const vmMake=()=>{if(VM.g)return true;if(!DRILL.fist||typeof drawnMat!=='function')return false;const g=VM.g=new THREE.Group();VM.H=[uvFist(),uvFist()];VM.H[1].children.forEach(c=>c.scale.z=-1);VM.arm=[0,1].map(()=>{const a=new THREE.Mesh(invhHose(),ARM_M),k=new THREE.Mesh(a.geometry,INK_ARM);a.add(k);return a;});for(const h of[...VM.H,...VM.arm]){h.traverse(o=>{o.frustumCulled=false;o.userData.fpHand=true;});g.add(h);}g.visible=false;vmCam.add(g);return true;};
+{const t0=tkVMShown;window.tkVMShown=()=>VM.g&&VM.g.visible?VM.g:t0();}
+const fpOne=(v,b,off,pos,q)=>{const f=wrap(v[b+3]+v[F.trn]);fpMap(v[b],v[b+1],v[b+2],f,v[b+4],_f5);const kx=Math.min(1,vmCam.aspect/1.6);pos.set((_f5[0]+v[off])*kx,_f5[1]+v[off+1]+v[F.hop]*.12-v[F.cr]*.012-v[F.ln]*.03,_f5[2]+v[off+2]);toolQ(_f5[3]+v[off+3],_f5[4]+v[off+4],v[b+5],q,0);};
+WPN.fpTick=(dt,id)=>fpTick(dt,id);const fpTick=(dt,id)=>{const W=id&&WPN.W[id];if(!W){if(VM.g){VM.g.visible=false;VM.e=0;VM.id=null;}return;}if(!vmMake())return;const g=VM.g;let I=VM.it[id];if(!I){I=VM.it[id]={g:WPN.model(id,1,1,0)};g.add(I.g);if(W.hands==='pair'||W.hands==='fists'){I.g2=WPN.model(id,1,1,1);g.add(I.g2);}}
+  if(VM.id!==id){VM.id=id;VM.e=0;}for(const k in VM.it){VM.it[k].g.visible=k===id;if(VM.it[k].g2)VM.it[k].g2.visible=k===id;}g.visible=true;ARM_M.uniforms.uCol.value.set(fpArmCol());VM.e=Math.min(1,VM.e+dt*4.5);
+  const A=WPN.A&&WPN.A.id===id?WPN.A:null,at=A&&A.at,cx=VM.cx||(VM.cx={}),mv=fp&&!fp.swim?cl((VM.sp||0)/3,0,1):0;cx.t=WPN.t;VM.ph=(VM.ph||0)+dt*(4+5*mv);cx.ph=VM.ph;VM.amp=(VM.amp||0)+(mv-(VM.amp||0))*Math.min(1,dt*8);cx.amp=VM.amp*.8;cx.run=NEED.run?1:0;cx.air=0;cx.own=true;cx.fpv=1;VM.run=(VM.run||0)+(cx.run-(VM.run||0))*Math.min(1,dt*6);cx.run=VM.run;
+  carryV(W,cx,_car);const v=_v;if(at)poseAt(W,at,A.t,A.from,_car,v,A);else v.set(_car);const pos=_p[0],q=_q[0],posL=_p[1],qL=_q[1],two=W.hands==='pair'||W.hands==='fists',fist=W.hands==='fists';fpOne(v,F.a,F.vx,pos,q);fpOne(v,F.La,F.wx,posL,qL);
+  const dn=.42*Math.pow(1-VM.e,2),j=A&&A.stop>0?Math.sin(WPN.t*170)*.006:0;pos.y-=dn;posL.y-=dn;pos.x+=j;const sz=.6*(v[F.s]+v[F.vs])*(W.fs||1),put=(m,p,q)=>{m.position.copy(p);m.quaternion.copy(q);m.scale.set(sz*v[F.sx],sz*v[F.sy],sz);if(m.userData.bend)m.userData.bend.value=v[F.bn];};put(I.g,pos,q);if(I.g2)put(I.g2,posL,qL);
+  const gr=W.grip||{},onH=W.hands==='two';for(let i=0;i<2;i++){const s=i?-1:1,h=VM.H[i],arm=VM.arm[i],left=i===1,Tq=left&&two?qL:q,m=_p[2],vis=!W.glove&&(left?two||onH||v[F.Lh]<.5&&W.leftFp:true);h.visible=vis;arm.visible=vis||!!W.glove;
+    if(left&&!two){onHandle((gr.l??-.105)+v[F.l],v,sz,q,pos,m);if(v[F.Lh]<1)m.lerp(posL,1-v[F.Lh]);}else onHandle(gr.r||0,v,sz,Tq,left?posL:pos,m);
+    const sh=_p[3].set(s*.34,-.52,-.06),y=_p[4],x=_p[5];if(fist){x.set(0,1,0).applyQuaternion(Tq);y.set(1,0,0).applyQuaternion(Tq);}else{y.set(0,1,0).applyQuaternion(Tq);x.copy(m).sub(sh);x.z-=.10;x.addScaledVector(y,-x.dot(y));if(x.lengthSq()<1e-5)x.set(0,0,-1);x.normalize();if(W.rev&&W.rev(A,left))y.negate();}
+    h.position.copy(m);basis(x,y,h.quaternion);h.scale.setScalar(sz/.6*(W.fistS||.92));h.updateMatrix();const w0=_p[6].set(h.userData.x0+.012,0,0).applyMatrix4(h.matrix),L=w0.distanceTo(sh)*.42,b=_p[7].copy(w0).addScaledVector(x,-L),c=_p[8].copy(sh);c.y+=L*.55;c.z-=.04;invhHoseSet(arm.geometry,w0,b,c,sh,.033*sz/.6,.040);}
+  /* the trail */
+  const sp=at?span(at,A.t,1):null;for(let i=0;i<(two?2:1);i++){let t=VM.tr[i];if(!sp||W.trail===0||at.trail===0||i&&at.trail===1){if(t)t.visible=false;continue;}if(!t){t=VM.tr[i]=trailMake(false);t.children[0].userData.maskM=TO.mS;g.add(t);}const y1=(W.tip||.7)*(at.tipK||1),y0=y1-(y1-(W.root||.15))*(W.trail&&W.trail.w||.62)*.8,{A:PA,B:PB}=t.userData;
+    for(let n=0;n<=TN;n++){poseAt(W,at,sp[0]+(sp[1]-sp[0])*n/TN,A.from,_car,_v2,A);const pp=_p[8],qq=_q[3];fpOne(_v2,i?F.La:F.a,i?F.wx:F.vx,pp,qq);const z=.6*(_v2[F.s]+_v2[F.vs])*(W.fs||1);bentPt(y0,_v2[F.bn],PA[n]).multiplyScalar(z).applyQuaternion(qq).add(pp);const e=bentPt(y1,_v2[F.bn],PB[n]);e.x+=W.tx||0;e.multiplyScalar(z);e.y*=_v2[F.sy];e.applyQuaternion(qq).add(pp);}
+    trailSet(t,W,_p[9].set(0,0,0),.045*(W.smear||1),0);}
+  if(VM.tr[1]&&!two)VM.tr[1].visible=false;
+  dangle(I.g,dt,_p[7].set(0,1,0).applyQuaternion(_q[4].copy(vmCam.quaternion)));if(I.g2)dangle(I.g2,dt,_p[7]);
+  if(W.draws){const c=VM.dc||(VM.dc={});c.g=I.g;c.g2=I.g2;c.T=null;c.own=true;c.fpv=1;c.v=v;c.A=A;c.at=at;c.t=WPN.t;c.kind=A?A.kind:null;c.sc=sz;c.dt=dt;W.draws(c);}};
+
+/* ================= playing ================= */
+const can=()=>fp&&!fp.inRocket&&!fp.dive&&!fp.sit&&!fp.hs&&!fp.board&&!fp.swim&&!fp.wr&&!fp.roll&&!flight&&!scope&&!dlg&&!NEED.trip&&!VIT.down&&!VIT.use;
+WPN.can=can;
+const airH=()=>fp.y!=null?fp.y-groundH(_p[10].copy(fp.p).normalize()):0;
+const cost=v=>{if(NEED.st==null)NEED.st=staMax();if(NEED.st<Math.min(8/3,v/3))return needSwing();staUse(v*(skillHas('m2')?.5:1));return true;};
+const snap=(W,A,out)=>{/* the pose right now, to start the next one from */const c=fp.tp&&TOON.av&&TOON.av.wp&&TOON.av.wp.cx||VM.cx||{t:0,ph:0,amp:0,run:0,air:0};carryV(W,c,_car);if(A&&A.at)poseAt(W,A.at,A.t,A.from,_car,out,A);else out.set(_car);out[F.bn]=0;out[F.sy]=out[F.sx]=1;return out;};
+const FR=[new Float32Array(N),new Float32Array(N)];let fri=0;
+const _fw=V(),_up=V(),_a=V(),_b=V(),_c=V(),_d=V(),_e=V();
+const look=()=>{_up.copy(fp.p).normalize();_fw.copy(fp.f).addScaledVector(_up,-fp.f.dot(_up)).normalize();return _fw;};
+WPN.chest=(o=V())=>o.copy(fp.p).normalize().multiplyScalar(R+(fp.y!=null?fp.y:groundH(fp.p))+.95);
+WPN.cam=()=>{aimCenter();return{o:ray.ray.origin.clone(),d:ray.ray.direction.clone()};};
+/* who he turns to in third person: the enemy nearest to where you look */
+const faceTo=(W,far)=>{if(!fp.tp)return 0;look();const ch=WPN.chest(_a);let b=1e9,f=0;for(const E of ENEMIES){if(E.nof)continue;const v=_b.copy(E.pos()).sub(ch),h=v.dot(_up);v.addScaledVector(_up,-h);const d=v.length()-(E.r||.5);if(d>far||Math.abs(h)>(E.r||.5)+1.6)continue;v.normalize();const an=Math.atan2(_c.crossVectors(_fw,v).dot(_up),_fw.dot(v)),s=Math.abs(an)+d*.16;if(Math.abs(an)<1.25&&s<b){b=s;f=an;}}return f;};
+WPN.start=(kind,o={})=>{const id=heldItem(),W=WPN.W[id];if(!W)return false;const at=atkOf(W,kind);if(!at)return false;if(kind!=='charge'&&!cost(at.hv??(kind==='heavy'?14:kind[0]==='c'?W.hv||4:7)))return false;hotUse(id);
+  const old=WPN.A,fr=FR[fri^=1];snap(W,old,fr);const mv=at.move,A={id,kind,atk:kind,at,W,t:0,ch:o.ch||0,face:o.face??faceTo(W,W.reach+(at.step||0)+(mv?mv[2]:0)+.7),from:fr,hs:new Map(),n:0,stop:0,tp:!!fp.tp,who:0,w0:false,ei:0,ps:0,cx:null};compile(at,W);WPN.A=A;WPN.idleT=0;WPN.hits=0;if(at.start)at.start(A);return true;};
+WPN.end=()=>{const A=WPN.A;WPN.A=null;WPN.idleT=0;if(A&&A.W.over)A.W.over(A);};
+/* a click */
+WPN.press=()=>{const id=heldItem(),W=WPN.W[id];if(!W)return false;if(!can())return!!(fp&&(fp.swim||fp.wr));const A=WPN.A;WPN.hold=0;if(W.press&&W.press(A))return true;if(A&&A.id===id&&A.kind!=='charge'){WPN.next=.42;return true;}if(A&&A.kind==='charge')return true;go(W);return true;};
+const go=W=>{WPN.next=0;const up=airH();if(up>.28&&W.air&&!(WPN.airN>=(W.airs||2))){WPN.airN=(WPN.airN||0)+1;return WPN.start('air');}if(NEED.run&&W.dash&&(!WPN.A||WPN.A.kind!=='dash')){WPN.idx=0;return WPN.start('dash');}
+  if(WPN.idleT>.7&&!WPN.A)WPN.idx=0;const i=WPN.idx%W.combo.length;if(!WPN.start('c'+i))return false;WPN.idx=i+1;return true;};
+{const t0=toolClick;toolClick=function(){const id=fp&&!fp.inRocket&&!flight?heldItem():null;return id&&WPN.W[id]&&WPN.press()||t0();};}
+/* a step along the ground, never through anything */
+const _s1=V(),_s2=V();
+WPN.step=(m,dir)=>{const n=Math.max(1,Math.ceil(Math.abs(m)/.12)),up=_s1;for(let i=0;i<n;i++){up.copy(fp.p).normalize();const d=_s2.copy(dir||look());d.addScaledVector(up,-d.dot(up)).normalize();const to=up.clone().addScaledVector(d,m/n/R).normalize(),y=fp.y!=null?fp.y:groundH(to);if(fpBlocked(to,y)>0.02&&fpBlocked(to,y)>=fpBlocked(up,y))return false;if(groundH(to)<-.3&&waterDist(to)<0)return false;fp.p.copy(to);}return true;};
+const faceDir=(A,o=_d)=>o.copy(look()).applyAxisAngle(_up,A.face||0);
+WPN.dir=(A=WPN.A)=>faceDir(A||{face:0},V());
+/* a place on the blade, in the world */
+WPN.tipAt=(out,y,left)=>{const W=WPN.W[heldItem()];if(!W)return null;y=y??W.tip;let g=null;if(fp.tp){const o=TOON.av&&TOON.av.held&&TOON.av.held.o;g=o&&(left?o.userData.g2:o.userData.g);if(!g)return null;g.updateWorldMatrix(true,false);return bentPt(y,g.userData.bend?g.userData.bend.value:0,out).applyMatrix4(g.matrixWorld);}
+  const I=VM.it[heldItem()];g=I&&(left?I.g2:I.g);if(!g)return null;vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();g.updateWorldMatrix(true,false);bentPt(y,g.userData.bend?g.userData.bend.value:0,out).applyMatrix4(g.matrixWorld);const d=Math.max(.5,_a.copy(out).applyMatrix4(vmCam.matrixWorldInverse).z*-2.2);out.project(vmCam);out.z=.5;out.unproject(camera).sub(camera.position).normalize();return out.multiplyScalar(d).add(camera.position);};
+
+/* ---- hitting ---- */
+WPN.near=(p,r,fn)=>{for(const E of ENEMIES.slice()){const d=E.pos().distanceTo(p)-(E.r||.5);if(d<=r)fn(E,d);}};
+WPN.hurt=(E,o)=>{const p=o.p||E.pos().clone(),kb=o.kb||0,x={dmg:(o.dmg||1)*buffMul('dmg'),p,dir:o.dir||look().clone(),melee:o.id||heldItem()||'wpn',k:'wpn',kb:kb/3.4,spot:o.spot,wpn:{id:o.id,kb,up:o.up||0,stun:o.stun||0,brk:o.brk||1}};let r=null;try{r=E.hit(x);}catch(e){console.warn(e);}if(!r||!r.ko){const X=E.E||E.grp||E;if(X.dead||X.hp<=0){r=r&&typeof r==="object"?r:{};r.ko=1;}}WPN.push(E,x.dir,kb,o.up||0,o.stun||0,r);if(WPN.onAny)WPN.onAny(E,x,r);return r;};
+const hitOne=(A,E,h,yaw)=>{const W=A.W,ch=WPN.chest(_a),c=E.pos(),dir=_b.copy(c).sub(ch);dir.addScaledVector(_up,-dir.dot(_up));const dl=dir.length();if(dl>.05)dir.multiplyScalar(1/dl);else dir.copy(faceDir(A));const p=c.clone().addScaledVector(dir,-(E.r||.5)*.8);let spot=null;if(E.test){const f=ch.clone(),to=c.clone().addScaledVector(dir,.4);try{const q=E.test(f,to,.12);if(q){spot=q.spot;p.copy(q.p);}}catch(e){}}
+  const sg=Math.sign(A.sw||1),o={id:A.id,p,spot,dmg:W.dmg*(h.dmg||1)*(A.kind==='heavy'?.55+.6*A.ch:1),dir:dir.clone(),kb:h.kb??2.5,up:h.up||0,stun:h.stun||0,brk:h.brk||W.brk||1};
+  if(h.pull)o.dir.negate(),o.kb=h.pull*Math.min(1,Math.max(0,dl-.9));else if(h.side)o.dir.addScaledVector(_c.crossVectors(_up,dir),h.side*sg).normalize();
+  if(W.mul)o.dmg*=W.mul(E,o,A)||1;const r=WPN.hurt(E,o);A.n++;A.last=E;if(W.onHit)W.onHit(E,o,r,A);
+  /* what you see and hear of it */
+  const big=(h.dmg||1)>1.3||A.kind==='heavy',ko=r&&r.ko,bl=r&&r.block,wt=W.weight||.5;A.stop=Math.max(A.stop,(h.stop??.045+.035*wt)+(big?.015:0)+(ko?.015:0));
+  WPN.bits('pow',p,1,{size:(big?.62:.42)*(W.pow||1),c:bl?'#bcd4ff':W.powC||'#fff3b0'});if(bl)WPN.bits('streak',p,7,{c:'#ffe9a8',spd:5,size:.16});else if(W.cut!==0)WPN.bits('cut',p,1,{size:big?1.25:.9,roll:A.roll||0,c:W.cutC||'#ffffff'});if(W.star||h.stun>.8)WPN.bits('star',p,h.stun>.8?5:3,{up:3,spd:2.4,size:.13});
+  if(fp){WPN.shake((big?1.1:.65)*(.6+.6*wt));}const k=ko?'ko':bl?'block':'hit';if(!(W.sound&&W.sound(k,A,big)))WPN.thud(k,W,big);
+  if((big||ko)&&Math.random()<(W.wordP??.35)&&W.words)WPN.word(p,W.words[Math.floor(Math.random()*W.words.length)],ko?'crit':'');return r;};
+WPN.hitOne=hitOne;
+const yawOf=(E,A)=>{const v=_b.copy(E.pos()).sub(_a),h=v.dot(_up);v.addScaledVector(_up,-h);const d=v.length();v.multiplyScalar(1/Math.max(d,1e-4));return[Math.atan2(_c.crossVectors(_fw,v).dot(_up),_fw.dot(v))/D,d,h];};
+const _w1=new Float32Array(N);
+const sweep=(A,t0,t1)=>{const W=A.W;if(!A.at.hit)return;look();WPN.chest(_a);const fd=A.face/D;for(let hi=0;hi<A.at.hit.length;hi++){const h=A.at.hit[hi],a=Math.max(t0,h.t0),b=Math.min(t1,h.t1);if(b<a||t1<h.t0||t0>h.t1)continue;
+    if(!A.bossd&&fp){A.bossd=1;if(bossMelee(true)){A.stop=.07;WPN.shake(1.1);WPN.thud('hit',W,true);}}
+    const cx=fp.tp&&TOON.av.wp&&TOON.av.wp.cx||VM.cx;if(cx)carryV(W,cx,_car);poseAt(W,A.at,a,A.from,_car,_w1,A);const y0=-_w1[F.f]+_w1[F.trn],la=-_w1[F.Lf]+_w1[F.trn];poseAt(W,A.at,b,A.from,_car,_w1,A);const y1=-_w1[F.f]+_w1[F.trn],lb=-_w1[F.Lf]+_w1[F.trn];A.sw=y1-y0||A.sw;const over=_w1[F.e]>90;A.roll=Math.atan2(_w1[F.e]-A.e0||0,-(y1-y0)||.01);A.e0=_w1[F.e];
+    const L=h.L?[[la,lb]]:h.both?[[y0,y1],[la,lb]]:[[y0,y1]],reach=W.reach*(h.reach||1),best=new Map();
+    for(const E of ENEMIES.slice()){const key=(E.grp||E);const n=A.hs.get(h.each||h.every?key:key)||0;const id=h.each?hi+1:1;if(h.every){const lt=A['l'+hi]||(A['l'+hi]=new Map());if((lt.get(key)??-9)>A.t-h.every)continue;}else if(n&id&&!h.each||h.each&&(n>>hi&1))continue;
+      const r=E.r||.5,[ye,d,ht]=yawOf(E,A);if(Math.abs(ht)>r+1.15+(h.high||0)||d-r>reach)continue;const wd=Math.max(h.arc||12,Math.atan2(r+.3,Math.max(.25,d))/D);let ok=!!h.all||d<.45;if(!ok)for(const[p,q]of L){const lo=Math.min(p,q)-wd+fd,hi2=Math.max(p,q)+wd+fd;const y=ye+360*Math.ceil((lo-ye)/360);if(y<=hi2){ok=true;break;}}if(!ok)continue;
+      if(E.grp){const s=Math.abs(wrap(ye-fd))+d*8+Math.abs(ht)*9,q=best.get(key);if(!q||s<q[1])best.set(key,[E,s]);}else best.set(key,[E,0]);}
+    for(const[key,[E]]of best){if(h.max&&A.n>=h.max)break;if(h.every)A['l'+hi].set(key,A.t);else A.hs.set(key,(A.hs.get(key)||0)|(h.each?1<<hi:1));hitOne(A,E,h);if(!fp||!WPN.A)return;look();WPN.chest(_a);}
+    /* a wall in the way: sparks, and it stops */
+    if(!A.wall&&!A.n&&b>=h.t1-1e-3&&!h.all&&!A.at.air){const f=faceDir(A),yy=(fp.y||0)+.9;for(const d of[.6,.95]){const p=_e.copy(fp.p).normalize().addScaledVector(f,reach*d/R).normalize();if(fpBlocked(p,yy)>0){const q=p.clone().multiplyScalar(R+yy).addScaledVector(f,-.12);A.wall=1;A.stop=.05;WPN.bits('streak',q,9,{c:'#ffd98a',spd:5.5,size:.15,dir:f.clone().negate()});WPN.shake(.5);if(!(W.sound&&W.sound('wall',A)))WPN.thud('wall',W);break;}}}}};
+
+/* ---- what pushes the enemies there are ---- */
+const PU=[];
+/* the ground in front of him takes a blow: dust, chips, a thud. m metres ahead, k how hard */
+WPN.ground=(m,k=1)=>{if(!fp||airH()>.35)return null;const A=WPN.A,f=faceDir(A||{face:0},_e),p=fp.p.clone().normalize().addScaledVector(f,m/R).normalize();if(waterDist(p)<0)return null;p.multiplyScalar(R+Math.max(groundH(p),fp.y??0)+.05);WPN.bits('puff',p,3+Math.round(4*k),{spd:1.6*k+.6,size:.13+.10*k,up:.5});WPN.bits('chip',p,Math.round(5*k),{spd:2,up:2.6,size:.045+.02*k,c:'#8c7458'});WPN.shake(.5+.6*k,0);WPN.snd('impact-medium-soft',{g:.3+.2*k,rate:.95-.2*k});return p;};
+WPN.push=(E,dir,ms,up,stun,r)=>{if(r&&r.ko)return;const X=E.E||E.grp||E,own=E.push;if(own){own.call(E,dir,ms,up,stun);return;}if(X&&X.K&&X.kb&&X.kb.s!=null){/* Lumbra (13oa) */X.kb.s=X.K.heavy?0:ms*1.15;if(stun&&!X.K.heavy)X.frz=Math.max(X.frz||0,stun);return;}
+  if(X&&X.kv){/* War Zone (13f2): its own push; a stun is a stagger */if(stun>.25&&X.hp>0&&!X.dead&&X.st!=='drop'&&X.st!=='bub'&&typeof wzGo==='function'&&X.role)wzGo(X,'stag',stun*(X.role==='cap'||X.role==='fat'?.5:1));return;}
+  if(X&&X.part){/* the purple monsters (13h) */const big=(X.sc||1)>1.4;X.wst=Math.max(X.wst||0,(stun||0)*(big?.5:1)+.12);PU.push({E:X,d:dir.clone(),v:ms*(big?.45:1),k:'mz',t:0});if(up>1)X.wup=Math.max(X.wup||0,up);}};
+const pushTick=dt=>{for(let i=PU.length-1;i>=0;i--){const p=PU[i];p.t+=dt;p.v*=Math.pow(.012,dt);if(p.v<.25||p.E.dead||!MZ.on){PU.splice(i,1);continue;}const d=p.d.clone().addScaledVector(p.E.p,-p.d.dot(p.E.p));if(d.lengthSq()>1e-6&&!mzStep(p.E,p.v*dt,d.normalize()))p.v*=.3;}};
+/* a stunned monster stands and wobbles: the Maze doesn't move it meanwhile */
+{const m0=mazeTick;mazeTick=function(dt){let L=null;if(MZ.mons)for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i];if(E.wst>0&&!E.dead&&E.mdl&&E.mode!=='wall'&&E.mode!=='drop'){E.wst-=dt;if(E.wst<=0){E.atkT=Math.max(E.atkT||0,performance.now()/1000+.25);continue;}(L=L||[]).push(E);MZ.mons.splice(i,1);}}try{return m0(dt);}finally{if(L)for(const E of L){MZ.mons.push(E);if(E.mode==='attack'||E.mode==='sting'||E.mode==='jump')E.mode='chase';E.sp=0;try{mzPlay(E,'Idle',{ts:.25});mzPose(E,dt);}catch(e){}}}};}
+/* steel doesn't make a soldier wet, and a heavy weapon breaks a shield sooner */
+if(window.wzHit){const h0=window.wzHit;window.wzHit=function(E,o){if(!o.wpn)return h0(E,o);const w=E.wet||0,b=o.wpn.brk||1;E.wet=-9;if(b>1&&E.gd>0)E.gd-=o.dmg*(b-1);const r=h0(E,o);E.wet=w;return r;};}
+
+/* ---- sounds and the view ---- */
+WPN.snd=(n,o)=>{try{sample(n,o);}catch(e){}};const rr=(a,b)=>a+Math.random()*(b-a);
+WPN.whoosh=(W,h)=>{const w=W.weight??.5;WPN.snd(w>.7?'whoosh-medium-hard':'whoosh-fast-soft',{rate:(w>.7?1.25-.35*w:1.55-.6*w)*rr(.94,1.07),g:.34+.24*w});if(W.steel!==0&&w<.75)WPN.snd('shimmer-short-soft',{rate:2.1-.6*w,g:.05,dur:.18});};
+WPN.thud=(k,W,big)=>{const w=W.weight??.5;if(k==='block'){WPN.snd('ck-clink',{g:.35,rate:.62*rr(.95,1.05)});WPN.snd('mechanical-lock-heavy',{g:.30,rate:1.7});return;}if(k==='wall'){WPN.snd('ck-clink',{g:.32,rate:.80*rr(.9,1.1)});WPN.snd('impact-light-soft',{g:.4,rate:1.2});return;}
+  WPN.snd('impact-deep-hard',{g:(big?.42:.27)+.12*w,rate:(1.75-.7*w)*rr(.94,1.06)});if(W.steel!==0)WPN.snd('ck-chop',{g:big?.5:.38,rate:(1.35-.45*w)*rr(.92,1.08)});else WPN.snd('impact-medium-soft',{g:.4,rate:1.1*rr(.9,1.1)});if(k==='ko'||big)WPN.snd('impact-heavy-soft',{g:.42,rate:rr(.95,1.1),at:.012});};
+const KK={t:9,k:0,x:0,y:0};WPN.shake=(k,x)=>{KK.t=0;KK.k=k;KK.x=x??-Math.sign(WPN.A&&WPN.A.sw||1);KK.y=WPN.A?Math.sin(WPN.A.roll||0):0;};
+{const v0=vitKick;vitKick=function(cam){v0(cam);if(KK.t>.45||!fp||SET.shake===false)return;const e=Math.exp(-KK.t*12)*KK.k*(fp.tp?.38:1);cam.rotateZ(.026*e*KK.x*Math.sin(KK.t*42+.6));cam.rotateY(.016*e*KK.x*Math.cos(KK.t*36));cam.rotateX(.016*e*(KK.y||.4)*Math.cos(KK.t*40));};}
+
+/* ---- comic words ---- */
+const WD=[];WPN.word=(p,s,c='')=>{let w=WD.find(w=>!w.on);if(!w){if(WD.length>=8)w=WD.reduce((a,b)=>a.t>b.t?a:b);else{w={e:document.createElement('b'),p:V()};w.e.className='wzW';w.e.setAttribute('aria-hidden','true');document.body.appendChild(w.e);WD.push(w);}}w.on=1;w.t=0;w.p.copy(p);w.e.textContent=s;w.e.className='wzW '+c;w.a=rr(-9,9);};
+const wordTick=dt=>{for(const w of WD){if(!w.on)continue;w.t+=dt;if(w.t>.95||!fp){w.on=0;w.e.style.display='none';continue;}_a.copy(w.p).addScaledVector(_b.copy(w.p).normalize(),.35+w.t*.6).project(camera);if(_a.z>1||Math.abs(_a.x)>1.1){w.e.style.display='none';continue;}const k=w.t<.1?w.t/.1*1.3:w.t<.2?1.3-(w.t-.1)*3:w.t>.75?1-(w.t-.75)/.2:1;w.e.style.display='block';w.e.style.transform=`translate(${((_a.x+1)/2*innerWidth).toFixed(1)}px,${((1-_a.y)/2*innerHeight).toFixed(1)}px) translate(-50%,-50%) rotate(${w.a.toFixed(1)}deg) scale(${Math.max(0,k).toFixed(3)})`;}};
+
+/* ---- bits: flat inked shapes that fly and turn to you: stars, sparks, chips, puffs, the cut itself, the burst of a hit ---- one draw a shape */
+const BN=48,BI={},INKC=[.09,.07,.06];
+const shape=(P,ink,k)=>{/* a flat outline with its ink round it; the middle takes the piece's colour */const pos=[],col=[],ix=[],n=P.length;const ring=(s,c,z)=>{const b=pos.length/3;pos.push(0,0,z);col.push(...c);for(const[x,y]of P){const l=Math.hypot(x,y)||1;pos.push(x+x/l*s,y+y/l*s,z);col.push(...c);}for(let i=0;i<n;i++)ix.push(b,b+1+i,b+1+(i+1)%n);};ring(ink,INKC,0);ring(0,[1,1,1],.004);if(k){for(let i=0;i<P.length;i++);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(ix);return g;};
+const starP=(n,a,b,j=0)=>[...Array(n*2)].map((_,i)=>{const r=(i%2?b:a)*(1+j*Math.sin(i*7.3)),q=i/(n*2)*6.2832+Math.PI/2;return[Math.cos(q)*r,Math.sin(q)*r];});
+const BS={star:()=>shape(starP(5,1,.46),.22),streak:()=>shape([[1.6,0],[.2,.16],[-1,0],[.2,-.16]],.13),chip:()=>shape([[.9,.1],[.2,.7],[-.8,.4],[-.6,-.5],[.3,-.7]],.2),puff:()=>shape([...Array(16)].map((_,i)=>{const a=i/16*6.2832,r=1+.13*Math.sin(a*5);return[Math.cos(a)*r,Math.sin(a)*r];}),.12),cut:()=>shape([[1,0],[.55,.045],[0,.075],[-.55,.045],[-1,0],[-.55,-.045],[0,-.075],[.55,-.045]],.035),pow:()=>shape(starP(9,1,.50,.16),.07)};
+const bim=k=>{if(BI[k])return BI[k];const m=new THREE.InstancedMesh(BS[k](),MAT.b||(MAT.b=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,toneMapped:false,fog:false})),BN);m.frustumCulled=false;m.raycast=()=>{};m.count=0;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.setColorAt(0,_tc.set('#fff'));m.renderOrder=6;m.userData.noHz=1;scene.add(m);return BI[k]={m,L:[...Array(BN)].map(()=>({on:0,p:V(),v:V(),c:new THREE.Color(),s:.1,r:0,w:0,t:0,T:1,g:0})),n:0,live:0};};
+WPN.bits=(k,p,n=1,o={})=>{const B=bim(k);if(B.m.parent!==scene)scene.add(B.m);const up=_d.copy(p).normalize();for(let i=0;i<n;i++){const b=B.L[B.n++%BN];b.on=1;b.t=0;b.k=k;b.p.copy(p);const sp=o.spd||0;b.v.set(rr(-1,1),rr(-1,1),rr(-1,1)).normalize().multiplyScalar(sp*rr(.5,1.1));if(o.dir)b.v.addScaledVector(o.dir,sp*.7);if(o.up)b.v.addScaledVector(up,o.up*rr(.6,1.1));b.c.set(o.c||(k==='star'?'#ffd23e':k==='puff'?'#efe6d6':'#ffffff'));b.s=(o.size||.12)*rr(.8,1.2);b.r=o.roll??rr(-3,3);b.w=k==='star'?rr(-9,9):0;b.T=(o.life||(k==='pow'?.15:k==='cut'?.17:k==='streak'?.26:k==='puff'?.5:.6))*rr(.85,1.15);b.g=o.g??(k==='star'||k==='chip'?9:0);b.o=o;}B.live=1;};
+const _bm=new THREE.Matrix4(),_bq=Q(),_bs=V(),_rx=V(),_ry=V();
+const bitTick=dt=>{for(const k in BI){const B=BI[k];if(!B.live)continue;let n=0;_bq.copy(camera.quaternion);_rx.set(1,0,0).applyQuaternion(_bq);_ry.set(0,1,0).applyQuaternion(_bq);for(const b of B.L){if(!b.on)continue;b.t+=dt;if(b.t>=b.T){b.on=0;continue;}const u=b.t/b.T;if(b.g)b.v.addScaledVector(_d.copy(b.p).normalize(),-b.g*dt);if(k==='puff'||k==='streak')b.v.multiplyScalar(Math.pow(.03,dt));b.p.addScaledVector(b.v,dt);let s=b.s,sx=1,sy=1,r=b.r+b.w*b.t;
+      if(k==='pow'){s*=u<.35?.5+u/.35*.6:1.1-.25*(u-.35);if(u>.6)sy=sx=1-(u-.6)/.4*.9;}else if(k==='cut'){sx=u<.3?.35+u/.3*.75:1.1;sy=u<.3?1:Math.max(.02,1-(u-.3)/.7);}else if(k==='streak'){r=Math.atan2(b.v.dot(_ry),b.v.dot(_rx));s*=1-u*u;sx=1+b.v.length()*.12;}else if(k==='puff')s*=(.5+.9*Math.sqrt(u))*(u>.55?1-(u-.55)/.45:1);else s*=u>.7?1-(u-.7)/.3:1;
+      _hq[2].setFromAxisAngle(_h[0].set(0,0,1),r).premultiply(_bq);_bm.compose(b.p,_hq[2],_bs.set(s*sx,s*sy,s));if(k==='pow'||k==='cut'){/* in front of what was hit */_h[1].copy(camera.position).sub(b.p).normalize().multiplyScalar(.45).add(b.p);_bm.setPosition(_h[1]);}B.m.setMatrixAt(n,_bm);B.m.setColorAt(n++,b.c);}
+    B.m.count=n;B.m.visible=n>0;B.m.instanceMatrix.needsUpdate=true;if(B.m.instanceColor)B.m.instanceColor.needsUpdate=true;if(!n)B.live=0;}};
+
+/* ================= every frame ================= */
+const _lp=V();
+const tick=dt=>{WPN.t+=dt;KK.t+=dt;WPN.idleT+=dt;WPN.next=Math.max(0,WPN.next-dt);if(fp){VM.sp=(VM.sp||0)*.8+.2*_lp.distanceTo(fp.p)*R/Math.max(dt,.004);_lp.copy(fp.p);if(fp.y==null||airH()<.05)WPN.airN=0;}
+  const id=fp&&!fp.inRocket&&!flight?heldItemTP():null,W=id&&WPN.W[id];let A=WPN.A;if(A&&(A.id!==id||!can()&&!A.at.air)){WPN.A=null;A=null;WPN.next=0;}
+  if(A){let left=dt;if(A.stop>0){const s=Math.min(A.stop,left);A.stop-=s;left-=s;}
+    if(left>0){const t0=A.t,at=A.at,sp=W.speed?W.speed(A):1;A.t+=left*sp;const h0=at.hit&&at.hit[0];
+      if(A.kind==='charge'){const hv=W.heavy,mn=hv.charge||.35,mx=hv.max||1;WPN.hold+=left;const c=cl((WPN.hold-.12)/mx,0,1);if(A.ch<1&&c>=1){WPN.shake(.3);WPN.snd('shimmer-short-soft',{g:.3,rate:1.3});const p=WPN.tipAt(_a);if(p)WPN.bits('star',p.clone(),4,{spd:1.6,up:1,size:.08});}A.ch=c;if(!A.snd&&c>.12){A.snd=1;if(!(W.sound&&W.sound('charge',A)))WPN.snd('reverse-whoosh-short-soft',{g:.4,rate:.8});}
+        if(hv.whileCharge)hv.whileCharge(A,left);if(!SWH.on||mousePanel()){if(WPN.hold>=mn)WPN.start('heavy',{ch:c,face:A.face});else go(W);}else if(WPN.hold>6)WPN.start('heavy',{ch:1});}
+      else{
+        if(h0&&t0<h0.t0-.02&&A.t>=h0.t0-.02&&!A.w0){A.w0=1;if(!(W.sound&&W.sound('whoosh',A)))WPN.whoosh(W,h0);}
+        if(at.step&&h0){const e=h0.t0+.02,k0=EZ.io(cl(t0/e,0,1)),k1=EZ.io(cl(A.t/e,0,1));if(k1>k0){let m=at.step*(k1-k0);/* never into who he's hitting */look();WPN.chest(_a);const f=faceDir(A,_e);for(const E of ENEMIES){const[y,d]=yawOf(E,A);if(Math.abs(wrap(y-A.face/D))<40&&d-(E.r||.5)<.55){m=0;break;}}if(m>0)WPN.step(m,f);}}
+        if(at.move){const[a,b,m]=at.move,k0=EZ.io(cl((t0-a)/(b-a),0,1)),k1=EZ.io(cl((A.t-a)/(b-a),0,1));if(k1>k0)WPN.step(m*(k1-k0),faceDir(A,_e));}
+        if(at.at)for(;A.ei<at.at.length&&A.t>=at.at[A.ei][0];)at.at[A.ei++][1](A);
+        if(WPN.A===A)sweep(A,t0,A.t);
+        if(WPN.A===A){/* a jump or running off cuts the rest short */const c=at.cancel??at.tEnd*.7,air=airH()>.12;if(at.air&&!air&&A.t>.05&&at.land&&!A.ld){A.ld=1;at.land(A);if(WPN.A!==A)return;}
+          if(A.t>=c){if(WPN.next>0){go(W);}else if(SWH.on&&W.heavy&&A.kind!=='heavy'&&!air&&can()&&A.hold0!==false){WPN.hold=.12;WPN.start('charge');}else if(A.t>=at.tEnd||air&&!at.air)WPN.end();}}}}}
+  if(W&&W.tick)W.tick(dt,WPN.A);pushTick(dt);wordTick(dt);bitTick(dt);for(const f of WPN.L)f(dt);
+  const fpv=W&&!fp.tp&&!fp.dive&&!fp.hs&&!fp.roll&&!fp.sit&&!scope&&!camBlendOn()&&!wgShown()&&!VIT.use;fpTick(dt,fpv?id:null);};
+{const s0=spearUpdate;spearUpdate=function(dt){try{tick(dt);}catch(e){if(!WPN.err){WPN.err=e;console.error(e);}}return s0(dt);};}
+
+/* ================= in the bag, on the bench ================= */
+WPN.add=(id,W)=>{const nw=!WPN.W[id];W.id=id;WPN.W[id]=W;if(!nw)return W;WPN.ids=Object.keys(WPN.W);ICON[id]=`<img class="icf" src="${ASSET.uri('ic_'+id)}" alt="" draggable="false">`;if(!INV.find(x=>x[0]===id))INV.push([id,W.n]);HOT_ORDER.push(id);HOT_TOOLS.add(id);profile.res[id]=profile.res[id]||0;RESN[id]=W.n.toLowerCase();ITEM_WORTH[id]=W.worth||200;
+  if(W.need)RECIPES.push({id,name:W.n,need:W.need,one:W.many?0:1,quick:1,sec:'weapons',from:W.from,make:W.many});CRAFT_STAT[id]=()=>{const w=WPN.W[id],n=x=>+x.toFixed(1);return w.stats?w.stats():[n(w.dmg)+' damage',n(w.rate)+' a second',n(w.reach)+' m reach'];};return W;};
+CRAFT_SECS.splice(1,0,['weapons','Weapons','#ff8f6b','<path d="M23.500 4.500 12 16M23.500 4.500l-1 5L11.500 20 8 16.500 18.500 5.500Z"/><path d="m6.500 13.500 8 8M8.500 19.500 4.500 23.500" fill="none"/>']);
+{const l0=craftLocked;craftLocked=function(c){return c.sec==='weapons'&&c.from&&!been(c.from)||l0(c);};const t0=craftSkillTxt;craftSkillTxt=function(c){return c.sec==='weapons'&&c.from?'Land on '+(c.from==='sparta'?'the War Zone':'The Maze')+' first':t0(c);};}
+/* the ready-made tab bar gets its button too (12v4 draws it before this file) */
+{const d=$('craftTabs');if(d&&!d.querySelector('[data-s="weapons"]')){const[id,n,col,art]=CRAFT_SECS[1],b=document.createElement('button');b.dataset.s=id;b.title=n;b.setAttribute('aria-label',n);b.style.setProperty('--c',col);b.innerHTML=secSvg(art);d.insertBefore(b,d.children[2]||null);}}
+}
+/* ---------- blades 1: the knight's sword and the dual daggers (the engine and its manual: 13zx-weapons-0) ---------- */
+{
+const P=tkP,k=WPN.k,ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);},pw=Math.pow,ab=Math.abs;
+/* A forged blade standing up along y, two edges (or one: o.back = where the spine is, -1..0). o: y0,y1, w(s) half width, c(s) the middle line's x, th thickness, bev where the ground edge starts, ful [half width, depth, from, to], tip how much of it is the point */
+const BL=WPN.BL={ss,blade(K,near,o){const ns=near?o.ns||34:7,ts=near?[0,.05,.5-.5*(o.bev||.62),.5-.5*(o.bev||.62)+.02,...(o.ful?[.5-o.ful[0]*.62,.5-o.ful[0]*.5,.5-o.ful[0]*.25]:[.38]),.5]:[0,.2,.5];const T=[...ts,...ts.slice(0,-1).reverse().map(t=>1-t)],bv=o.bev||.62,tp=o.tip??.16;
+  const f=(s,t)=>{const v=2*t-1,y=o.y0+(o.y1-o.y0)*s,q=s>1-tp?(s-1+tp)/tp:0,w=o.w(s)*(q>0?Math.max(.012,o.pt?o.pt(q):Math.sqrt(Math.max(0,1-pw(q,o.tp||1.7)))):1),x=(o.c?o.c(s):0)+(o.off?o.off(q)*o.w(s):0)+w*v,th=o.th*(1-.35*s)*(q>0?1-.55*q:1),av=o.back&&v<0?ab(v)*o.back:ab(v);let h=av<bv?th*(1-.22*pw(av/bv,2)):th*.78*(1-(av-bv)/(1-bv));if(o.ful&&near){const[fw,fd,a,b]=o.ful,u=ab(v)/fw;if(u<1)h-=fd*th*pw(1-u*u,.6)*ss(a,a+.03,s)*(1-ss(b-.07,b,s));}return[x+(o.wav?o.wav(s,v):0),y,Math.max(.0004,h),0];};
+  const z=(s,t)=>{const v=2*t-1;return(o.back&&v<0?ab(v)*o.back:ab(v))>bv+.01?1:o.wk??.06;};
+  K.sheet(f,ns,T.length-1,o.m||P('steel','#aeb6c0',.4,.2),{ts:T,ss:o.ss&&near?o.ss:null,fw:z,fc:o.fc,cr:22});return f;},
+ /* a strap wound handle with the turns standing out */
+ grip(K,near,y0,y1,rx,rz,m,o={}){K.haft([[y0,rx*.92,rz*.92],[(y0+y1)/2,rx*1.03,rz*1.03],[y1,rx*.95,rz*.95]],o.core||m,{seg:near?16:7,n:near?12:2,cap:near?1:0});if(near){if(o.cord)K.wind(y0+.004,y1-.004,.0021,o.cord,{turns:o.turns||Math.round((y1-y0)/.0125),out:-.0004,seg:5});else K.strap(y0+.004,y1-.004,o.sw||.0165,.0022,m,{st:10});}},
+ /* a tassel hanging down from its knot */
+ tassel(K,c,gold,L=.085,near=1){K.tube([[0,.004,0],[0,-.014,0]],.0024,5,gold,{ink:0,n:2});K.at(0,-.020,0,()=>{K.ball(.0085,gold,{seg:near?12:6,lat:near?6:3});K.at(0,-.010,0,()=>K.lathe([[.0052,.004],[.0088,-.002],[.0072,-.007]],near?12:6,gold,{ink:0}));});const n=near?9:4;for(let i=0;i<n;i++){const a=i*2.4,r=.0062*Math.sqrt(i/n+.05),l=L*(.86+.14*Math.sin(i*5.1));K.tube([[Math.cos(a)*r*.6,-.030,Math.sin(a)*r*.6],[Math.cos(a)*r*1.9,-.030-l*.45,Math.sin(a)*r*1.9],[Math.cos(a)*r*1.7+.003*Math.sin(i),-.030-l,Math.sin(a)*r*1.7]],u=>.0040*(1-.35*u),near?4:3,c,{n:near?4:2,cap:0,t:i/n});}}};
+
+/* a ribbon: two tails, wavy */BL.ribbon=(K,m,near=1,L=.115)=>{for(const s of[1,-1])K.sheet((u,t)=>[(t-.5)*.017*(1-.2*u)+s*.008*u+.003*Math.sin(u*9+s),.004-L*(1+.12*s)*u-(u>.98?.006*Math.abs(2*t-1):0),.0009,.0045*Math.sin(u*7+s*1.3)*u],near?10:2,near?2:1,m,{cr:60});K.ball(.0062,m,{seg:near?8:4,lat:near?5:2});};
+/* ================= the knight's sword ================= */
+const GOLD='#d9a336',STEEL='#c6cfd9';
+WPN.add('ksword',{n:"Knight's sword",hands:'two',need:{iron:14,wood:4,copper:2},worth:260,dmg:2.6,rate:2,reach:1.75,weight:.5,flex:.22,tip:.77,root:.10,trail:{c:'#eaf4ff'},hv:4,words:['Clash!','Slash!','Have at thee!','Swish!'],
+ draw(K,near){const g=P('gold',GOLD,.5,.2),dk=P('steel','#5e6670',.25,.4);
+  BL.blade(K,near,{y0:.082,y1:.785,w:s=>.0400-.0115*s,th:.0088,ful:[.34,.55,.0,.66],bev:.60,tip:.13,tp:1.35,m:P('steel',STEEL,.4,.2),ss:near?[...Array(35)].map((_,i)=>i<26?i/25*.87:.87+(i-25)/9*.13):null});
+  if(near){/* a line of letters let into the fuller in gold, both sides */const L=[[0,-1,0,1],[-1,1,1,1],[-1,0,.6,0],[0,-1,0,1],[-1,-1,1,1],[1,-1,-1,1],[0,-1,0,1],[-1,-1,1,-1],[-1,-1,-1,1],[1,-1,1,1],[0,-1,0,1],[-1,1,1,1]];for(const s of[1,-1])L.forEach(([a,b,c,d],i)=>K.tube([[a*.0045,.150+i*.0155+b*.005,s*.0057],[c*.0045,.150+i*.0155+d*.005,s*.0057]],.0011,4,g,{ink:0}));
+   /* the collar where the blade enters the guard */K.at(0,.088,0,()=>K.loft([[-.014,1],[.004,1],[.016,.55]].map(([y,q])=>[[1,0],[.55,1],[-.55,1],[-1,0],[-.55,-1],[.55,-1]].map(([x,z])=>[x*.030*q,y,z*.0135*(q*.5+.5)])),g,{cr:20,dome:0}));}
+  /* the guard: two arms bowing up towards the blade, their ends split like clover */
+  const G=near?16:4;for(const s of[1,-1]){K.tube([[0,.066,0],[s*.045,.064,0],[s*.088,.070,0],[s*.128,.088,0]],u=>[.0125-.0035*u,.0110-.0035*u],near?10:5,dk,{n:G,ref:[0,1,0],sq:2.6});if(near)for(const a of[0,2.1,-2.1])K.at(s*(.132+.009*Math.cos(a)),.091+.009*Math.sin(a+s*.35),0,()=>K.ball(.0082,g,{seg:10,lat:6}));else K.at(s*.134,.092,0,()=>K.ball(.014,g,{seg:5,lat:3}));}
+  if(near){K.at(0,.066,0,()=>{K.box(.046,.034,.034,dk,{ch:.007});for(const s of[1,-1])K.along([0,0,s*.0165],[0,0,s],()=>{K.lathe([[.0125,0],[.0125,.0030],[.0100,.0046]],14,g,{ink:0});K.at(0,.0040,0,()=>K.ball(.0078,P('crystal','#d3202e',.7,.2),{seg:10,lat:4,half:1,sy:.7,ink:0}));});});for(const s of[1,-1])for(const x of[.034,.052])K.at(s*x,.0655,0,()=>K.ring(.0128,.0021,g,{n:14,seg:5,ink:0}),0,0,Math.PI/2);}
+  /* the grip: red leather over cord, a gilt ring in the middle */BL.grip(K,near,-.158,.052,.0195,.0175,P('leather','#8e1f22',.35,.1));for(const y of near?[-.158,-.052,.050]:[-.052])K.at(0,y,0,()=>K.lathe([[.0190,-.005],[.0238,-.0022],[.0238,.0022],[.0190,.005]],near?16:6,g,{sz:.92,dome:0}));
+  /* a wheel pommel, a lion's sun on each side */K.along([0,-.188,-.0165],[0,0,1],()=>K.lathe([[.018,0],[.030,.0045],[.0345,.010],[.0345,.023],[.030,.0285],[.018,.033]],near?26:8,dk,{dome:.10}));if(near){for(const s of[1,-1])K.along([0,-.188,s*.0158],[0,0,s],()=>{K.ring(.0245,.0022,g,{n:22,seg:5,ink:0});K.round(8,()=>K.at(.0135,.0012,0,()=>K.box(.0110,.0022,.0036,g,{ink:0,ch:.0006,tp:1})));K.ball(.0075,g,{half:1,seg:12,lat:4,ink:0});});K.at(0,-.226,0,()=>K.ball(.0065,g,{seg:10,lat:5}));}},
+ parts:{tas:{at:[0,-.228,0],hang:{len:.10},draw:(K,near)=>BL.tassel(K,P('cloth','#b3202a',0,.3),P('gold',GOLD,.5),.080,near)}},
+ carry:{st:k([20,.285,.405],-16,66,{d:180,tw:-.10,v:{x:.145,y:-.235,z:-.42,f:16,e:64,s:.58}}),walk:k([28,.27,.40],-10,64,{d:180,v:{x:.15,y:-.24,z:-.42,f:16,e:62,s:.58}}),run:k([78,.25,.40],138,14,{d:200,h:0,v:{x:.19,y:-.25,z:-.40,f:34,e:52,s:.58}}),bob:1},
+ combo:[
+  /* from the right shoulder across */{tp:[[0,'carry'],[.10,k([72,.32,.60],122,40,{tw:-.80,ln:-.10,cr:.55,ft:'rdy',hy:14}),'out'],[.165,k([0,.44,.50],-4,8,{d:184,tw:.30,ln:.30,cr:.1,ft:'fR'}),'in'],[.25,k([-64,.33,.45],-112,-4,{d:180,tw:1.0,ln:.14,cr:.35,ft:'fR',hy:-10}),'out'],[.36,k([-66,.32,.46],-118,2,{d:180,tw:1.0,ln:.10,cr:.35,ft:'fR',hy:-10}),'io'],[.70,'carry','io']],hit:[{t0:.115,t1:.20,kb:2.2}],cancel:.40,step:.35},
+  /* back from the left, rising */{tp:[[0,'carry'],[.10,k([-78,.31,.42],-138,-10,{tw:1.05,ln:.10,cr:.65,ft:'fR',hy:-12}),'out'],[.165,k([0,.44,.52],2,12,{d:12,tw:.05,ln:.22,cr:0,ft:'fL'}),'in'],[.25,k([68,.35,.66],108,44,{d:30,tw:-.85,ln:-.05,cr:-.2,ft:'fL',hy:10}),'out'],[.36,k([70,.34,.66],114,48,{d:30,tw:-.85,ln:-.06,cr:.05,ft:'fL',hy:10}),'io'],[.70,'carry','io']],hit:[{t0:.115,t1:.20,kb:2.2}],cancel:.40,step:.35},
+  /* up over his head and down through everything */{tp:[[0,'carry'],[.14,k([22,.26,.90],14,146,{tw:-.25,ln:-.28,cr:.2,hop:.05,ft:'rdy'}),'out'],[.20,k([20,.25,.92],12,152,{tw:-.28,ln:-.32,cr:.35,ft:'rdy'}),'io'],[.275,k([-2,.47,.42],-3,-14,{d:270,tw:.12,ln:.58,cr:.9,ft:'dR'}),'in'],[.42,k([-2,.45,.40],-3,-17,{d:270,tw:.12,ln:.55,cr:.9,ft:'dR'}),'io'],[.95,'carry','io']],hit:[{t0:.215,t1:.28,dmg:1.5,kb:3.4,stun:.35,arc:16}],cancel:.62,step:.45,at:[[.28,()=>WPN.ground(.9,.6)]]}],
+ heavy:{charge:.38,max:.85,hold:k([98,.30,.47],158,10,{d:180,tw:-1.0,ln:.10,cr:1,ft:'wide',hy:26}),
+  tp:[[0,'carry'],[.06,k([92,.34,.48],112,6,{d:180,tw:-.9,cr:.7,ln:.1,ft:'wide'}),'io'],[.34,k([60,.44,.50],60,6,{d:180,trn:330,tw:-.2,cr:.1,ln:.14,ft:'n',hop:.05}),'in'],[.46,k([-40,.42,.48],-70,2,{d:180,trn:380,tw:.7,cr:.45,ln:.16,ft:'fR'}),'out'],[.62,k([-62,.34,.46],-112,0,{d:180,trn:368,tw:.9,cr:.55,ln:.1,ft:'fR'}),'out'],[1.0,'carry','io']],hit:[{t0:.07,t1:.44,dmg:2.5,kb:6,up:2,stun:.5,tail:.13}],cancel:.70,d:1.0},
+ air:{air:1,tp:[[0,'carry'],[.10,k([14,.26,.92],10,150,{ln:-.3,cr:.3,ft:'tuck'}),'out'],[.17,k([0,.46,.40],0,-26,{d:270,ln:.65,ft:'kick'}),'in'],[.6,k([0,.45,.38],0,-32,{d:270,ln:.6,ft:'tuck'}),'out'],[.85,'carry','io']],hit:[{t0:.10,t1:.20,dmg:1.6,kb:3,stun:.4,arc:18,high:.8}],at:[[.10,()=>{fp.vy=Math.min(fp.vy,-3.5);}]],land:()=>WPN.ground(.8,.8),cancel:.34,d:.85},
+ dash:{tp:[[0,'carry'],[.10,k([70,.24,.44],24,2,{tw:-.75,ln:.10,cr:.7,ft:'fL'}),'out'],[.17,k([4,.56,.55],-2,6,{d:180,tw:.45,ln:.50,cr:.2,ft:'dR',sy:1.12}),'in'],[.34,k([2,.54,.53],-3,4,{d:180,tw:.42,ln:.46,cr:.3,ft:'dR'}),'io'],[.72,'carry','io']],move:[.04,.24,1.7],hit:[{t0:.11,t1:.24,dmg:1.6,kb:4.2,stun:.4,arc:13,reach:1.12}],cancel:.44}});
+
+/* ================= the dual daggers ================= right one red, left one blue; from behind they do three times as much */
+const RED='#c42a30',BLUE='#2a62c4';
+const back=(E,o)=>{const X=E.E||E.grp||E,h=X&&X.h;return h&&h.isVector3&&o.dir.dot(h)>.45;};
+WPN.add('daggers',{n:'Dual daggers',hands:'pair',need:{iron:8,copper:4,leaves:6},worth:240,dmg:1.25,rate:4,reach:1.35,weight:.12,flex:.10,sc:1.72,tip:.43,root:.10,trail:{c:'#fff2cf',w:.7},smear:.7,hv:2,powC:'#ffe9c4',pow:.8,words:['Snick!','Snack!','Zip!'],
+ mul:(E,o,A)=>{if(back(E,o)){A.bk=1;WPN.word(o.p,'Backstab!','crit');return 3;}return 1;},
+ draw(K,near,side){const c=side?BLUE:RED,g=P('gold',GOLD,.5,.2),dk=P('steel','#4d545e',.2,.4);
+  /* a leaf blade with a waist, dark in the middle, a slot cut through it filled with colour */
+  BL.blade(K,near,{y0:.060,y1:.435,w:s=>.0285-.0095*Math.sin(Math.min(1,s*2.2)*Math.PI)*(s<.4545?1:0)+.0075*ss(.35,.62,s)-.006*ss(.62,.86,s),c:s=>.010*Math.sin(s*3.0),th:.0085,bev:.50,tip:.30,tp:1.25,wk:.05,m:P('steel','#a3adb9',.35,.2),ns:30});
+  if(near)for(const s of[1,-1]){K.tube([[.004,.100,s*.0072],[.0085,.165,s*.0070],[.0098,.235,s*.0062],[.0085,.300,s*.0050]],u=>.0032*(1-.75*u),6,P('enamel',c,.1),{ink:0,n:14});for(let i=0;i<3;i++)K.along([.0045+.0018*i,.082+.013*i,s*.0070],[0,0,s],()=>K.rivet(.0024,g));}
+  /* wings for a guard, one longer */
+  for(const s of[1,-1]){const L=s>0?.078:.056;K.tube([[0,.048,0],[s*L*.5,.050,0],[s*L*.86,.062,0],[s*L,.084,0]],u=>[.0098*(1-.72*u),.0088*(1-.6*u)],near?9:4,dk,{n:near?14:4,ref:[0,1,0]});if(near)K.tube([[s*.012,.0555,0],[s*L*.55,.0580,0],[s*L*.84,.0680,0]],.0026,5,g,{ink:0,n:8});}
+  if(near)for(const s of[1,-1])K.along([0,.048,s*.0090],[0,0,s],()=>K.gem(.0085,.0085,P('crystal',c,.8,side*.4),{n:6,tip:.5,ink:0}));
+  /* cross-wound grip */BL.grip(K,near,-.062,.040,.0178,.0165,P('leather','#2c2a33',.3,.2),{cord:P('cloth',c,0,.2),turns:8});if(near)K.wind(-.056,.034,.0018,P('cloth',c,0,.4),{turns:8,dir:-1,seg:5,out:-.0004});
+  K.at(0,-.066,0,()=>K.lathe([[.0165,.006],[.0205,0],[.0165,-.007]],near?14:6,g,{dome:0}));/* a ring to spin it by */K.at(0,-.092,0,()=>K.ring(.0185,.0050,dk,{n:near?22:8,seg:near?8:4}),Math.PI/2);},
+ parts:{rib:{at:[0,-.110,0],side:0,hang:{len:.12},draw:(K,n)=>BL.ribbon(K,P('cloth',RED,0,.3),n)},rib2:{at:[0,-.110,0],side:1,hang:{len:.12},draw:(K,n)=>BL.ribbon(K,P('cloth',BLUE,0,.3),n)}},
+ carry:{st:k([38,.30,.44],-22,38,{d:200,cr:.25,ln:.10,L:[-34,.31,.50,24,30,-20],v:{x:.185,y:-.22,z:-.42,f:-16,e:44,s:.78},vL:{x:-.185,y:-.21,z:-.40,f:16,e:46}}),walk:k([50,.27,.42],-6,28,{d:210,L:[-50,.27,.42,6,28,-30],v:{x:.19,y:-.23,z:-.42,f:-14,e:42,s:.78},vL:{x:-.19,y:-.22,z:-.40,f:14,e:44}}),run:k([112,.27,.42],166,-18,{d:200,ln:.16,L:[-112,.27,.42,-166,-18,-20],v:{x:.21,y:-.25,z:-.40,f:-4,e:36,s:.78},vL:{x:-.21,y:-.24,z:-.38,f:4,e:38}}),bob:1.2},
+ combo:[
+  /* right across */{tp:[[0,'carry'],[.055,k([82,.32,.58],112,24,{tw:-.65,cr:.3,ft:'fL',L:[-46,.26,.46,30,34,-20]}),'out'],[.10,k([0,.48,.52],-6,6,{d:186,tw:.45,ln:.28,ft:'fR',L:[-70,.28,.44,10,34,-20]}),'in'],[.155,k([-50,.36,.46],-104,-4,{d:180,tw:.85,ln:.2,ft:'fR',L:[-88,.30,.42,-60,20,0]}),'out'],[.42,'carry','io']],hit:[{t0:.06,t1:.125,kb:.9}],cancel:.165,step:.22},
+  /* left across */{tp:[[0,'carry'],[.055,k([40,.27,.46],-20,30,{d:180,tw:.75,cr:.3,ft:'fR',L:[-84,.32,.58,-112,24,-4]}),'out'],[.10,k([70,.28,.44],0,34,{d:180,tw:-.45,ln:.28,ft:'fL',L:[0,.48,.52,6,6,-6]}),'in'],[.155,k([88,.30,.42],60,20,{d:180,tw:-.85,ln:.2,ft:'fL',L:[50,.36,.46,104,-4,0]}),'out'],[.42,'carry','io']],hit:[{t0:.06,t1:.125,kb:.9,L:1}],cancel:.165,step:.22},
+  /* both down in a cross */{tp:[[0,'carry'],[.07,k([64,.30,.84],52,92,{tw:0,ln:-.20,cr:-.1,hop:.05,ft:'n',L:[-64,.30,.84,-52,92,240]}),'out'],[.12,k([-6,.47,.46],-38,-8,{d:236,ln:.45,cr:.6,ft:'fR',L:[6,.47,.50,38,-8,304]}),'in'],[.20,k([-28,.40,.38],-70,-24,{d:230,ln:.42,cr:.6,ft:'fR',L:[28,.40,.40,70,-24,310]}),'out'],[.48,'carry','io']],hit:[{t0:.075,t1:.13,dmg:1.35,kb:1.6,both:1}],cancel:.20,step:.25},
+  /* a turn on his toes, both held out: round once, both cut */{tp:[[0,'carry'],[.05,k([70,.34,.52],80,8,{tw:-.6,cr:.4,ft:'n',L:[-70,.34,.52,-80,8,180]}),'out'],[.22,k([86,.46,.55],88,4,{d:180,trn:350,hop:.07,cr:-.2,ft:[.05,.02,10,-.02,.0,-10,0,.10],L:[-86,.46,.55,-88,4,180]}),'io'],[.30,k([60,.36,.48],50,10,{d:180,trn:360,cr:.4,ft:'rdy',L:[-60,.36,.48,-50,10,180]}),'out'],[.55,'carry','io']],hit:[{t0:.05,t1:.215,dmg:1.4,kb:2.6,both:1,tail:.10}],cancel:.25}],
+ heavy:{charge:.32,max:.7,hold:k([140,.24,.44],168,-20,{d:200,cr:1,ln:.30,tw:0,ft:'dL',L:[-140,.24,.44,-168,-20,-20]}),
+  /* a leap over the ground, spinning like a top, then both points down */
+  tp:[[0,'carry'],[.07,k([80,.36,.52],84,6,{d:180,hop:.05,ln:.2,ft:'tuck',L:[-80,.36,.52,-84,6,180]}),'out'],[.42,k([84,.44,.55],88,4,{d:180,trn:720,hop:.10,ln:.22,ft:'tuck',L:[-84,.44,.55,-88,4,180]}),'lin'],[.48,k([26,.34,.86],8,120,{d:270,trn:720,hop:.10,ln:-.1,ft:'tuck',L:[-26,.34,.86,-8,120,270]}),'out'],[.55,k([14,.47,.36],4,-34,{d:270,trn:720,ln:.6,cr:1,ft:'dR',L:[-14,.47,.36,-4,-34,270]}),'in'],[.72,k([14,.45,.34],4,-36,{d:270,trn:720,ln:.55,cr:1,ft:'dR',L:[-14,.45,.34,-4,-36,270]}),'io'],[1.05,'carry','io']],
+  at:[[.02,()=>{fp.vy=3.4;if(fp.y==null)fp.y=groundH(fp.p);}],[.54,()=>WPN.ground(.6,.5)]],move:[.04,.50,2.6],hit:[{t0:.07,t1:.42,dmg:.9,kb:.6,every:.13,both:1,all:1,tail:.12},{t0:.49,t1:.56,dmg:2.2,kb:4,stun:.5,each:1,arc:24}],air:1,plant:1,cancel:.74,d:1.05},
+ air:{air:1,tp:[[0,'carry'],[.05,k([88,.40,.55],92,10,{d:180,ft:'tuck',L:[-88,.40,.55,-92,10,180]}),'out'],[.28,k([88,.44,.52],92,-14,{d:180,trn:-360,ln:.25,ft:'tuck',L:[-88,.44,.52,-92,-14,180]}),'io'],[.52,'carry','io']],at:[[.02,()=>{fp.vy=Math.max(fp.vy,1.8);}]],hit:[{t0:.05,t1:.28,dmg:1.1,kb:1.4,every:.14,both:1,high:.9,tail:.10}],cancel:.32,d:.52},
+ dash:{tp:[[0,'carry'],[.07,k([96,.30,.50],130,14,{d:180,tw:-.2,ln:.2,cr:.6,ft:'fL',L:[-96,.30,.50,-130,14,0]}),'out'],[.14,k([-18,.50,.50],-52,2,{d:180,ln:.5,cr:.3,ft:'dR',L:[18,.50,.46,52,2,0]}),'in'],[.25,k([-50,.38,.46],-100,0,{d:180,ln:.35,cr:.4,ft:'dR',L:[50,.38,.42,100,0,0]}),'out'],[.5,'carry','io']],move:[.02,.20,2.0],hit:[{t0:.08,t1:.19,dmg:1.7,kb:1.2,both:1}],cancel:.30,d:.5}});
+}
 /* ---------- the factory drawn together (13zy) ----------
    Machines and belts of a kind share their shapes and materials, so what looks the same is drawn in one go: while the scene is being drawn (scene.onBeforeRender ... onAfterRender) every solid mesh of everything in FAC.nodes (and FBT.also) hands its place to one InstancedMesh a shape + material,
    moving parts too, and steps aside itself (layers 0). Nothing else has to know: animations, light shapes far off, aiming, hiding work on the real meshes as before. Left alone: see-through things, instanced ones, skinned ones, meshes with a hook of their own, and what there are fewer than FBT.min of.
@@ -54440,6 +54821,22 @@ function fbtIn(cam){FBT.fr++;FBT.use.length=0;FBT.out.length=0;if(!FBT.g){FBT.g=
 function fbtOff(){for(let i=0;i<FBT.out.length;i+=2)FBT.out[i].layers.mask=FBT.out[i+1];FBT.out.length=0;for(const P of FBT.use)P.im.visible=false;}
 {const b0=scene.onBeforeRender,a0=scene.onAfterRender;scene.onBeforeRender=function(r,s,c,...z){b0.call(this,r,s,c,...z);if(FBT.on&&!FBT.depth++&&FAC.nodes.size)try{fbtIn(c);}catch(e){fbtOff();FBT.on=false;console.error('factory batch',e);}};
  scene.onAfterRender=function(...z){if(FBT.depth>0&&!--FBT.depth)fbtOff();a0.apply(this,z);};}
+/* ---------- Mecharis' goods out in the world ----------
+   MCT_ORD: what other planets order from your works, on their own boards (kit PW). An order only comes up when you have a plot and the rank to make the thing, and it pays more than a Sell box: worth x 1.7 plus a delivery fee. [good, how many at least, at most, how it's called, icon]
+   Penny's shop (MSHOPS.mecharis) also sells what goes into your machines, as far as your rank opens it (tiers 1 to 3): dear, for when a line is short of a few. */
+var MCT_ORD={
+ mining:[['tube',8,24,'Pipes for the pump'],['lantern',4,12,'Lanterns for the tunnels'],['bolts',40,120,'Bolts for the pit props'],['cable',8,24,'Cable for the lift']],
+ store:[['plate',20,60,'Plates for a facade'],['glass',20,60,'Glass for shop windows'],['frame',4,14,'Frames for a tower'],['cable',10,30,'Cable for the neon'],['circuit',6,18,'Circuits for a screen']],
+ pip:[['gear',4,12,'Gears for the tractor'],['tube',8,20,'Pipes for the garden'],['spring',8,24,'Springs for the henhouse door'],['lube',10,24,'Oil for the squeaky mill']],
+ bolon:[['plate',10,30,'Trays for the kitchen'],['glass',12,36,'Glasses for the bar'],['spring',10,24,'Springs for hotel beds'],['rubber',12,30,'Rubber for the go-karts']],
+ atlantis:[['prism',6,18,'Glass eyes for the lighthouse'],['rubber',10,28,'Rubber for diving suits'],['tube',8,24,'Pipes for the air pump']],
+ noir:[['clock',2,8,'Clocks that are never late'],['lantern',4,12,'Lamps for dark corners'],['wire',30,80,'Wire for the telephones']],
+ sparta:[['steel',12,40,'Steel for shields'],['spring',10,30,'Springs for the catapult'],['bolts',50,150,'Bolts for the barracks']],
+ maze:[['lantern',4,12,'Lanterns for lost people'],['clock',2,8,'Clocks for the timekeeper']],
+ magic:[['prism',6,18,'Cut quartz for a wand'],['glass',12,40,'Bottles for potions'],['clock',2,8,'A clock for the endless night']]};
+var mctCan=k=>{const g=MCF_GOODS[k];return!!g&&!!profile&&(CREATIVE||!!(mcfS().own.length&&mcfRank()>=g.r));};
+for(const w in MCT_ORD){const D=PW.W[w];if(!D||!D.board)continue;PW.def(w,{board:{tpl:[{id:'mech',r:1,w:.7,on:()=>MCT_ORD[w].some(o=>mctCan(o[0])),make(rnd){const L=MCT_ORD[w].filter(o=>mctCan(o[0])),[k,a,b,t]=L[Math.floor(rnd()*L.length)]||MCT_ORD[w][0],up=CREATIVE?1:Math.min(1,.25+(mcfRank()-MCF_GOODS[k].r)*.25),n=Math.max(a,Math.round(a+(b-a)*up*(.6+.4*rnd()))),f=PW.fair(w,1.5);return{t,ic:k,need:{[k]:n},pay:{cr:Math.round((FAC_GOODS[k].w*n*1.7+f.cr)/10)*10,pts:f.pts}};}}]}});}
+{const S=MSHOPS.mecharis,own=S.res.slice();Object.defineProperty(S,'res',{configurable:true,enumerable:true,get(){return[...own,...Object.keys(MCF_GOODS).filter(k=>MCF_GOODS[k].tier>=1&&MCF_GOODS[k].tier<=3&&!own.includes(k)&&mctCan(k))];}});}
 /* ---------- looks for the war (13zy): what the soldiers of 13f2 carry beyond 13zx-sparta's eight ranks ----------
    A new rank = a row in SPX.K with n:0 (spxPick never takes it by itself) and what it carries drawn on its bones in spxDraw's wrapper. */
 Object.assign(SPX.K,{drm:{key:'drm',n:0,helm:'pilos',arm:'linen',lin:0xb8542c,trim:0xf0c060,cape:0,sh:0,wp:'',k:.96,b:{h:.92,w:1.12,tm:.5},gr:0,cl:0xe0b860,strips:0,stub:1,sk:0xd08a5c,nose:1.3,drum:1},
