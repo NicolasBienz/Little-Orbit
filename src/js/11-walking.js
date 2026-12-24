@@ -5,7 +5,7 @@ const BR={shorebridge:[5,0],bridge:[4,.42],longbridge:[6.5,.42],logbridge:[4,.42
    for them thousands of times while a world is built, and going through every item each time (500 of them in the city)
    made arriving at the Corner Store take half a second longer */
 var _brC={st:null,t:-1e9,list:[]};
-function bridgeItems(){const now=performance.now();if(_brC.st!==state||now-_brC.t>100){_brC.st=state;_brC.t=now;_brC.list=state?Object.values(state.items).filter(it=>BR[it.type]&&!it.lot&&!it.bp):[];}return _brC.list;}
+function bridgeItems(){const now=performance.now();if(_brC.st!==state||now-_brC.t>100&&_brC.v!==ITMV||now-_brC.t>2000){_brC.st=state;_brC.v=ITMV;_brC.t=now;_brC.list=state?Object.values(state.items).filter(it=>BR[it.type]&&!it.lot&&!it.bp):[];}return _brC.list;}
 function bridgeAt(d){for(const it of bridgeItems()){const B=BR[it.type];const p=new V3(...it.p);if(p.distanceTo(d)*R>B[0])continue;
   const f=new V3(...it.f);f.addScaledVector(p,-f.dot(p)).normalize();const x=new V3().crossVectors(p,f),v=d.clone().sub(p).multiplyScalar(R),/* metres along the ground, as the bridges are drawn (13zx-bridges) */z=R*Math.asin(Math.max(-1,Math.min(1,v.dot(f)/R))),a=Math.abs(z)-B[0]/2;
   if(a<BR_END&&Math.abs(v.dot(x))<.6){if(a<0)return .14+B[1]*Math.cos(Math.PI*z/B[0])+.04;if(B[1]||z<0)return .18*(1-a/BR_END);}}return null;}
