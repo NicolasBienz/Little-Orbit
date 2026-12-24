@@ -42,7 +42,7 @@ wzKind('can',K=>{K.push();K.sc(1.5);K.rx(-.2);WZW.can.d(K);K.pop();},2);WZGET.ca
 window.wzPlacesNew=P=>{PW.mark('sparta',wzMarks);WF.from=null;WF.bring=1;if(typeof wzCampNew==='function')wzCampNew(P);};window.wzPlacesOff=()=>{if(typeof wzCampOff==='function')wzCampOff();};
 {const f0=wzFrontTick;wzFrontTick=function(dt,me,C){f0(dt,me,C);if(WF.bring&&me&&C.out){WF.bring=0;wzBring();}if(typeof wzCampTick==='function')wzCampTick(dt,me,C);};}
 /* boots and coat */
-WZ.soft=()=>[1-.1*up('coat'),1-.2*up('boots')];
+WZ.soft=()=>[(1-.1*up('coat'))*(WZ.bs||1),1-.2*up('boots')];
 {const g0=WZGET.canteen;WZGET.canteen=w=>{g0(w);const l=up('flask');if(l)WZG.tank=Math.min(wzMax(),WZG.tank+wzMax()*[0,.13,.28][l]);};}
 PW.goal('sparta',[{id:'g1',t:'Beat the three outside the plaza',s:'Left click: finger gun. Aim for the plume',n:()=>[Math.min(3,PW.n('sparta','ko')),3],done:()=>PW.n('sparta','ko')>=3,pts:20},
  {id:'g2',t:'Take Snore Camp',s:'Follow the tent',done:()=>wzF().t>0,pts:30},{id:'g3',t:'Take a contract',s:'The General, on the plaza',done:()=>PW.active('sparta').length>0||PW.n('sparta','contracts')>0},{id:'g4',t:'Buy a second weapon',s:'The Quartermaster, on the plaza',on:()=>PW.rank('sparta')>1,done:()=>Object.values(wzS().own).filter(l=>l>0).length>1,pts:30},
