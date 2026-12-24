@@ -70,8 +70,7 @@ window.swtVMs=()=>['hammer','hoe','spear'].map(k=>[VM(k),SWT.K[k].vm,'#4f321e'])
 window.swtHand=k=>SWT.K[k]?VM(k):null;
 window.swtVM=(dt,held)=>{if(spearThrust>SWT.last){const h=fp&&heldItemTP();if(SWT.K[h])start(h);}SWT.last=spearThrust;tick(dt);
   for(const k in SWT.K){const g=VM(k);g.visible=held===k;if(!g.visible)continue;const C=SWT.C&&SWT.C.kind===k&&!SWT.C.tp?SWT.C:null,K=SWT.K[k].vm;K.from=C&&C.from?C.from.vm:null;toolVMPose(g,C,K);
-    const r=_pv.roll||0,c=Math.cos(r)**2,m=g.children[0].children.find(o=>!o.userData.fpHand);g.quaternion.multiply(_r.setFromAxisAngle(_y,-r));if(m)m.rotation.y=r;const s=_pv.s;g.scale.x=s*(1+(_pv.sx-1)*c);g.scale.z=s*(1+(_pv.sx-1)*(1-c));}
-  return true;};
+    const r=_pv.roll||0,c=Math.cos(r)**2,m=g.children[0].children.find(o=>!o.userData.fpHand);g.quaternion.multiply(_r.setFromAxisAngle(_y,-r));if(m)m.rotation.y=r;const s=_pv.s;g.scale.x=s*(1+(_pv.sx-1)*c);g.scale.z=s*(1+(_pv.sx-1)*(1-c));}};
 
 /* ---- third person: 12s2 asks for the swing and plays it with these keys ---- */
 {const l0=lhLocalSwing;lhLocalSwing=function(){const C=SWT.C;return C&&C.tp?{kind:C.kind,t:C.t,face:C.face,from:C.from&&C.from.tp}:l0();};
