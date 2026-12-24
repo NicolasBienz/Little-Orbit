@@ -15,4 +15,4 @@ bounce on springs, climb scrap hills, let a vent throw you.
 **Look at it:** `sh tools/items/up.sh reload`, load tools/worlds/go.js and go.js here, `GOTO('mecharis')`, `MPH(8)`, `MV('town',[4,16,4],[-4,-12,3],70)`, `MB('inn',...)`, `MSUN('town',.7)` (-.5 = night), `mecWeather('drizzle')`.
 Far copy: window.__far='mecharis' + tools/far/collect.js + bake.mjs (9000 .9), leaving out the sky's gears and the wheels.
 
-**Left:** a few decorations unlocked by the visit.
+**For your own planets** (13r3b, open after the first landing): bent street lamp, Cogtown clock, pot of cogs, cog bench, charging post, happy boiler.
