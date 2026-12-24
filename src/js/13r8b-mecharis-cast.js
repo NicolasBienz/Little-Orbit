@@ -49,7 +49,7 @@ function mcrCast(){for(const id in MCCAST){const C=MCCAST[id],N=mcrNew(C.kind,{r
 function mcrHome(N){const C=MCCAST[N.cid];if(N.place)return N.place;if(C.spot){const s=(MEC.spots[C.spot[0]]||[]).find(s=>s.k===C.spot[1]);if(s){s.who=N;return N.place={k:'any',at:C.spot[0],p:s.p.clone(),f:s.f.clone(),xz:mecXZ(C.spot[0],s.p.clone().normalize())};}return mcrAny('town',8,14);}
  const F=mecLocal(C.at,C.x,C.z,C.yaw||0);return N.place={k:'any',at:C.at,xz:[C.x,C.z],p:F.o.clone().multiplyScalar(MEC_R+mecH(F.o)+(C.y||0)),f:F.z.clone()};}
 /* they keep to their places; Mr. Rivett first meets you at the dock */
-function*mcrCastLife(N){const C=MCCAST[N.cid];if(N.cid==='rivett'&&!(mcrS().st>=2)&&!CREATIVE){yield*mcrWelcome(N);return;}
+function*mcrCastLife(N){const C=MCCAST[N.cid];if(N.cid==='rivett'&&!(mcrS().st>=2)){yield*mcrWelcome(N);return;}
  yield{go:mcrHome(N)};N.f.copy(N.place.f);let z=0;for(;;){const ngt=mcrHour()==='night'&&N.cid!=='rivett'&&N.cid!=='tick'&&N.cid!=='grumbold';if(N.cid==='sprocket'&&!mcrWound())yield{wait:4,pose:'frozen',f:N.place.f};
   else if(ngt)yield{wait:5,pose:'sleep',f:N.place.f,each:dt=>{if((z-=dt)<0){z=mcrRnd(3,6);mcrBub(N,'zzz',2.4);}}};
   else if(N.cid==='tick')yield{wait:mcrRnd(6,12),pose:mecPhase()>=7?'conduct':mecPhase()>=2?mcrPick(['conduct','frozen','frozen']):'frozen',f:N.place.f};
@@ -99,5 +99,5 @@ function mcrWorks(){const S=mcrS();if(S.st>=2)return;S.st=2;PW.save();PW.count('
 MCRTK.push((dt,t)=>{const N=mcrFolk.rivett;if(!N||!N.lead||!fp||fp.inRocket)return;const d=N.p.distanceTo(mcrMe(_mlA));if(d>17){N.halt=t+.5;if(!N.re&&t>(N.wvT||0)){N.wvT=t+4.5;N.re={p:'wave',t:t+2.6,look:mcrMe()};mcrBub(N,'!',2);}}
  if(d<13&&t>(N.sayT||0)&&!dlg&&!CIN.on&&(N.sayI||0)<mcrRoadLines.length-1){N.sayT=t+6.2;cinSub('Mr. Rivett',mcrRoadLines[N.sayI||0],3.2);mcrVoice(N,5);N.sayI=(N.sayI||0)+1;N.talk=t+3;}});
 CIN_COL['Mr. Rivett']='#f0b060';for(const id in MCCAST)CIN_COL[MCCAST[id].n]=CIN_COL[MCCAST[id].n]||{tilda:'#ff9a7a',hawser:'#8ac8e0',penny:'#f0c878',perk:'#e8a868',dora:'#8ae0d0',tick:'#e0c0ff',grumbold:'#b8bcc8',sprocket:'#f0d8a0',nutmeg:'#ffc85a'}[id];
-PW.mark('mecharis',()=>{const S=mcrS(),N=mcrFolk.rivett,L=[];if(!MCLIFE.ready||!N||CREATIVE)return L;if(!(S.st>=2)){const v=_mlC.copy(N.p).addScaledVector(_mlU.copy(N.p).normalize(),1.55).clone();L.push({at:v,ic:'paper',c:'#f0b060',edge:1,t:'Mr. Rivett'});}return L;});
-PW.goal('mecharis',[{id:'hire',t:'Say hello to Mr. Rivett',s:'He saw you land',on:()=>!CREATIVE,done:()=>mcrS().st>=1},{id:'walk',t:'Follow Mr. Rivett to the works',s:'He waits if you fall behind',on:()=>!CREATIVE,done:()=>mcrS().st>=2,pts:20}]);
+PW.mark('mecharis',()=>{const S=mcrS(),N=mcrFolk.rivett,L=[];if(!MCLIFE.ready||!N)return L;if(!(S.st>=2)){const v=_mlC.copy(N.p).addScaledVector(_mlU.copy(N.p).normalize(),1.55).clone();L.push({at:v,ic:'paper',c:'#f0b060',edge:1,t:'Mr. Rivett'});}return L;});
+PW.goal('mecharis',[{id:'hire',t:'Say hello to Mr. Rivett',s:'He saw you land',on:()=>true,done:()=>mcrS().st>=1},{id:'walk',t:'Follow Mr. Rivett to the works',s:'He waits if you fall behind',on:()=>true,done:()=>mcrS().st>=2,pts:20}]);
