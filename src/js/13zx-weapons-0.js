@@ -234,8 +234,9 @@ const hitOne=(A,E,h,yaw)=>{const W=A.W,ch=WPN.chest(_a),c=E.pos(),dir=_b.copy(c)
 WPN.hitOne=hitOne;
 const yawOf=(E,A)=>{const v=_b.copy(E.pos()).sub(_a),h=v.dot(_up);v.addScaledVector(_up,-h);const d=v.length();v.multiplyScalar(1/Math.max(d,1e-4));return[Math.atan2(_c.crossVectors(_fw,v).dot(_up),_fw.dot(v))/D,d,h];};
 const _w1=new Float32Array(N);
+const askBoss=A=>{if(A.bossd||!fp)return;A.bossd=1;if(bossMelee(true)){A.stop=.07;WPN.shake(1.1);WPN.thud('hit',A.W,true);}};/* the Red Monster's eye: once a stroke, at arm's reach */
 const sweep=(A,t0,t1)=>{const W=A.W;if(!A.at.hit)return;look();WPN.chest(_a);const fd=A.face/D;for(let hi=0;hi<A.at.hit.length;hi++){const h=A.at.hit[hi],a=Math.max(t0,h.on??h.t0),b=Math.min(t1,h.t1);if(b<a||t1<(h.on??h.t0)||t0>h.t1)continue;
-    if(!A.bossd&&fp){A.bossd=1;if(bossMelee(true)){A.stop=.07;WPN.shake(1.1);WPN.thud('hit',W,true);}}
+    askBoss(A);
     const cx=fp.tp&&TOON.av.wp&&TOON.av.wp.cx||VM.cx;if(cx)carryV(W,cx,_car);poseAt(W,A.at,a,A.from,_car,_w1,A);const y0=-_w1[F.f]+_w1[F.trn],la=-_w1[F.Lf]+_w1[F.trn];poseAt(W,A.at,b,A.from,_car,_w1,A);const y1=-_w1[F.f]+_w1[F.trn],lb=-_w1[F.Lf]+_w1[F.trn];A.sw=y1-y0||A.sw;const over=_w1[F.e]>90;A.roll=Math.atan2(_w1[F.e]-A.e0||0,-(y1-y0)||.01);A.e0=_w1[F.e];
     const L=h.rev?[[y0+180,y1+180]]:h.L?[[la,lb]]:h.both?[[y0,y1],[la,lb]]:[[y0,y1]],reach=W.reach*(h.reach||1),best=new Map();
     for(const E of ENEMIES.slice()){const key=(E.grp||E);const n=A.hs.get(h.each||h.every?key:key)||0;const id=h.each?hi+1:1;if(h.every){const lt=A['l'+hi]||(A['l'+hi]=new Map());if((lt.get(key)??-9)>A.t-h.every)continue;}else if(n&id&&!h.each||h.each&&(n>>hi&1))continue;
@@ -295,7 +296,7 @@ const tick=dt=>{WPN.t+=dt;KK.t+=dt;WPN.idleT+=dt;WPN.next=Math.max(0,WPN.next-dt
         if(h0&&t0<h0.t0-.02&&A.t>=h0.t0-.02&&!A.w0){A.w0=1;if(!(W.sound&&W.sound('whoosh',A)))WPN.whoosh(W,h0);}
         if(at.step&&h0){const e=h0.t0+.02,k0=EZ.io(cl(t0/e,0,1)),k1=EZ.io(cl(A.t/e,0,1));if(k1>k0){let m=at.step*(k1-k0);/* never into who he's hitting */look();WPN.chest(_a);const f=faceDir(A,_e);for(const E of ENEMIES){const[y,d]=yawOf(E,A);if(Math.abs(wrap(y-A.face/D))<40&&d-(E.r||.5)<.55){m=0;break;}}if(m>0)WPN.step(m,f);}}
         if(at.move){const[a,b,m]=at.move,k0=EZ.io(cl((t0-a)/(b-a),0,1)),k1=EZ.io(cl((A.t-a)/(b-a),0,1));if(k1>k0)WPN.step(m*(k1-k0),faceDir(A,_e));}
-        if(at.at)for(;A.ei<at.at.length&&A.t>=at.at[A.ei][0];)at.at[A.ei++][1](A);
+        if(at.at)for(;A.ei<at.at.length&&A.t>=at.at[A.ei][0];){if(!at.hit&&at.at[A.ei][0]>.08)askBoss(A);at.at[A.ei++][1](A);}
         if(W.chargeAt&&t0<W.chargeAt&&A.t>=W.chargeAt&&SWH.on&&W.heavy&&/^c\d/.test(A.kind)&&can()&&airH()<.12){/* slow ones: still held when it's drawn back = it stays up there and gathers strength */WPN.hold=.12;WPN.start('charge');return;}
         if(WPN.A===A)sweep(A,t0,A.t);
         if(WPN.A===A){/* a jump or running off cuts the rest short */const c=at.cancel??at.tEnd*.7,air=airH()>.12;if(at.air&&!air&&A.t>.05&&at.land&&!A.ld){A.ld=1;at.land(A);if(WPN.A!==A)return;}
