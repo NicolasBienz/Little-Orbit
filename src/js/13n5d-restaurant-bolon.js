@@ -5,7 +5,7 @@
 var RSB_ME={me:1,p:new THREE.Vector3(),f:new THREE.Vector3(0,0,1)};
 function rsbPlace(){const S=(k,f)=>BOL.spots.food.filter(s=>s.k===k&&(!f||f(s))),one=k=>S(k)[0],P=k=>S(k).map(s=>s.p),g=one('gpick'),ck=S('rcook');for(const c of ck)if(c.out)c.pass={p:g.p,f:g.f,put:P('gput'),back:one('gback')};
   const h=one('rhatch'),st=one('rstack');h.put=P('rput');h.back=one('rback');st.put=one('rstackput').p;for(const s of S('seat'))s.tp=s.tp||rsAt(s.p,s.f,0,.44,.30);
-  const V={id:'food',at:'food',R:BOL_R,root:bolG(),seats:S('seat'),till:one('till'),queue:S('queue').sort((a,b)=>a.n-b.n),hatch:h,cook:ck,sink:one('rsink'),drop:one('rdrop'),sinkPut:one('rsinkput').p,stack:st,rest:S('rrest'),door:one('rdoor'),owner:one('rowner'),board:one('rmenu').p,plates:40,menu:null,fire:1,quick:.55,count:one('rcount'),
+  const V={id:'food',at:'food',R:BOL_R,root:bolG(),seats:S('seat'),till:one('till'),queue:S('queue').sort((a,b)=>a.n-b.n),hatch:h,cook:ck,sink:one('rsink'),drop:one('rdrop'),sinkPut:one('rsinkput').p,stack:st,rest:S('rrest'),door:one('rdoor'),owner:one('rowner'),board:one('rmenu').p,plates:40,menu:null,fire:1,quick:.4,count:one('rcount'),
     open:()=>{const c=bolClock()[0];return c>.01&&c<.67;},quiet:()=>!!BOL.warm,has:N=>PPL.L.includes(N),hand:rsbHand,on:rsbOn};return V;}
 /* the staff, made like everybody else (13n5b) and hired */
 function rsbOpen(){if(!BOL.spots.food)return;const V=BOL.rst=rstNew(rsbPlace()),mk=(role,s,o={})=>{const N=pplDress(pplLook(pplNew({})),role);Object.assign(N,{staff:1,on:true,at:'food',sp:1.6,lat:0,kid:0},o);N.sc=pR(1.0,1.08);N.p.copy(s.p);N.f.copy(s.f);N.ft=s.f;N.y=s.p.length()-BOL_R;STF.push(N);return rstHire(V,N,role);},ck=V.cook.filter(c=>!c.out),out=V.cook.find(c=>c.out);

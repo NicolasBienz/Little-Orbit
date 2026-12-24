@@ -389,9 +389,9 @@ var MZXM={L:null,dens:[],zz:null};
    chuckles, and has a tantrum now and then. Hands near you, or that hit, are never touched, and his head turns so little that standing on it stays true */
 var MZXB={m:null,next:5,last:''};
 {const S=Math.sin,sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);},pose=bossPose,eyes=bossEyes,hands=bossHands,X=MZXB,W=new THREE.Vector3(),L=new THREE.Vector3();
- bossPose=function(dt){pose(dt);const B=BOSS;if(!dt||!B.piv)return;const busy=B.dead||B.roar||B.lunge>0||B.koT,at=B.hands&&B.hands.some(h=>h.atk),f=B.mode==='fight';
+ bossPose=function(dt){pose(dt);const B=BOSS;if(!dt||!B.piv)return;const busy=B.dead||B.roar||B.lunge>0||B.koT,at=B.hands&&B.hands.some(h=>h.a&&h.a.k!=='beat'),f=B.mode==='fight';
   if(X.m&&(busy||X.m.f!==f||(X.m.id==='tantrum'&&at&&X.m.t<X.m.d-.3)))X.m.t=Math.max(X.m.t,X.m.d-.3);
-  if(!X.m&&!busy){X.next-=dt;if(X.next<=0&&(f?!at:1)){const O=f?['grin','grin','tantrum']:['yawn','scratch','look'];let id=O[Math.floor(Math.random()*O.length)];if(id===X.last)id=O[(O.indexOf(id)+(f?2:1))%O.length];X.last=id;X.m={id,t:0,f,d:{yawn:4.2,scratch:4.5,look:5,grin:2.6,tantrum:2.0}[id],s:Math.random()<.5?1:-1,h:null,n:0};X.next=f?4+Math.random()*5:3+Math.random()*4;if(id==='scratch'){let q=-1e9;for(const h of B.hands){const v=h.slot.y+(h.slot.z>0?6:0);if(!h.atk&&v>q){q=v;X.m.h=h;}}}}}
+  if(!X.m&&!busy){X.next-=dt;if(X.next<=0&&(f?!at:1)){const O=f?['grin','grin','tantrum']:['yawn','scratch','look'];let id=O[Math.floor(Math.random()*O.length)];if(id===X.last)id=O[(O.indexOf(id)+(f?2:1))%O.length];X.last=id;X.m={id,t:0,f,d:{yawn:4.2,scratch:4.5,look:5,grin:2.6,tantrum:2.0}[id],s:Math.random()<.5?1:-1,h:null,n:0};X.next=f?4+Math.random()*5:3+Math.random()*4;if(id==='scratch'){let q=-1e9;for(const h of B.hands){const v=h.home.y+(h.home.z>0?6:0)-Math.abs(h.z-2)*8;if(!h.a&&!h.ret&&!h.eyes&&v>q){q=v;X.m.h=h;}}}}}
   const m=X.m;if(!m)return;m.t+=dt;const w=sm(0,.45,m.t)*(1-sm(m.d-.45,m.d,m.t)),r=B.piv.rotation,p=B.piv.position,t=m.t;
   if(m.id==='yawn'){const o=sm(.5,1.7,t)*(1-sm(2.8,3.5,t));r.x-=.13*o;r.z+=.05*m.s*o;p.y+=.5*o;B.jaw.value+=.42*o;if(!m.n&&t>.6){m.n=1;try{busIn('foe',()=>{tone(70,120,1.0,'sawtooth',.05);tone(120,48,1.5,'sawtooth',.05,1.0);noise(2.2,300,.8,.05,'lowpass',.2);});}catch(e){}}}
   else if(m.id==='scratch'){r.z+=m.s*.09*w;r.y+=.03*S(t*15)*w;B.jaw.value+=.05*w*(.5+.5*S(t*15));}
@@ -401,6 +401,6 @@ var MZXB={m:null,next:5,last:''};
   B.piv.updateMatrixWorld(true);if(m.t>=m.d)X.m=null;};
  bossEyes=function(dt){const m=X.m;if(m&&m.t<m.d-.4&&BOSS.eyes){const c=m.id==='yawn'&&m.t>.6&&m.t<3.2?.36:m.id==='tantrum'&&m.t>.2?.10:m.id==='scratch'&&m.t>.8?.14:0;if(c)for(const e of BOSS.eyes)if(!e.shut)e.blink=Math.max(.001,c-dt/.22);}eyes(dt);};
  bossHands=function(dt){hands(dt);const m=X.m,B=BOSS;if(!m)return;const w=sm(0,.7,m.t)*(1-sm(m.d-.7,m.d,m.t)),me=bossMe();
-  if(m.id==='scratch'&&m.h&&!m.h.atk&&!me_near(m.h,me,9)){const g=m.h.grp,s=Math.sign(g.position.x)||1;L.set(s*3.7,BOSS_HC+5.6+.55*S(m.t*15),1.5);g.position.lerp(L,w);g.rotation.z+=s*.9*w;g.rotation.x+=.3*S(m.t*15)*w;}
-  else if(m.id==='tantrum')for(const h of B.hands)if(!h.atk&&!me_near(h,me,9))h.grp.position.y+=.55*Math.abs(S(m.t*9+h.ph))*w;};
- const me_near=(h,me,d)=>me&&Math.hypot(h.L.x-me.x,h.L.y-me.y,h.L.z-me.z)<d||BOSS.standOn===h;}
+  if(m.id==='scratch'&&m.h&&!m.h.a&&!m.h.ret&&!me_near(m.h,me,9)){const h=m.h,s=Math.sign(h.P.x)||1;L.set(s*3.7,BOSS_HC+5.6+.55*S(m.t*15),1.5);h.P.lerp(L,w);h.aH[0]+=(.6+.4*S(m.t*15))*w;}
+  else if(m.id==='tantrum')for(const h of B.hands)if(!h.a&&!h.ret&&!me_near(h,me,9))h.P.y+=.55*Math.abs(S(m.t*9+h.ph))*w;};
+ const me_near=(h,me,d)=>me&&Math.hypot(h.P.x-me.x,h.top-me.y,h.P.z-me.z)<d||BOSS.standOn===h;}
