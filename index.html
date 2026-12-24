@@ -1517,6 +1517,12 @@ body:not(.fp) #lotB,body.invopen #lotB,body.scoping #lotB,body.diving #lotB,body
 #mnHud .bag.dyn{gap:4px;padding-right:10px}
 #mnHud .bag.dyn[hidden]{display:none}
 #mnHud .bag.dyn b{min-width:14px}
+#mnHud .can{padding:4px 7px}
+#mnHud .can[hidden]{display:none}
+#mnHud .can svg{animation:mnBird .5s infinite alternate}
+#mnHud .can.out{background:#4d7a2ad9}
+#mnHud .can.out svg{animation:none;transform:rotate(175deg) translateY(-3px)}
+@keyframes mnBird{to{transform:translateY(-3px) rotate(-6deg)}}
 /* ---------- the Builder's district (13c3 to 13c9): the client's list beside you, plans and pictures in the panel ---------- */
 #ncbReq{position:fixed;right:16px;top:300px;z-index:4;width:270px;box-sizing:border-box;padding:10px 13px 12px;border-radius:17px;border:3px solid #14112b;background:#fff7e4;color:#14112b;box-shadow:0 4px 0 #14112b;font-family:Fredoka,system-ui,sans-serif;pointer-events:none}#ncbReq[hidden]{display:none}
 #ncbReq>b{display:block;font-size:18px;font-weight:600;margin-bottom:5px}#ncbReq ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}#ncbReq li{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:7px;font-size:16px;line-height:1.15}
