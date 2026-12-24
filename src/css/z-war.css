@@ -1,0 +1,43 @@
+/* the War Zone: water weapons (13f1), soldiers, the front */
+#wzHud{position:fixed;left:calc(50% + 196px);bottom:28px;z-index:8;display:none;align-items:center;gap:7px;height:66px;box-sizing:border-box;padding:6px 9px 6px 7px;border-radius:14px;background:#2b2140;border:3px solid #120c18;box-shadow:3px 4px 0 rgba(8,5,16,.6);pointer-events:none}
+#wzHud.on{display:flex}
+#wzHud .i{width:46px;height:46px}
+#wzHud svg{width:100%;height:100%;display:block}
+#wzHud .t{position:relative;width:17px;height:46px;border-radius:7px;background:#120c18;border:2.5px solid #120c18;overflow:hidden}
+#wzHud .t i{position:absolute;left:0;right:0;bottom:0;background:#3aa6f2;border-top:3px solid #c8ecff;transition:height .12s linear}
+#wzHud.low .t i{background:#f2683a;border-top-color:#ffd8b0}
+#wzHud kbd{font:700 14px/1 Fredoka,system-ui;color:#fff;background:#4a3a6c;border:2px solid #120c18;border-radius:7px;padding:4px 6px}
+#wzHud.dry{animation:wzDry .4s}
+@keyframes wzDry{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}}
+body:not(.fp) #wzHud,body.invopen #wzHud,body.flying #wzHud,body.inrocket #wzHud,body.scoping #wzHud{display:none!important}
+#wzMk{position:fixed;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:4;opacity:0}
+#wzMk svg{width:100%;height:100%;overflow:visible}
+#wzMk path{stroke:#fff;stroke-width:3.4;stroke-linecap:round;filter:drop-shadow(0 0 0 #120c18) drop-shadow(1px 1.5px 0 #120c18)}
+#wzMk.on{animation:wzMk .26s ease-out}
+#wzMk.crit path{stroke:#ffd23f;stroke-width:4.6}
+#wzMk.ko path{stroke:#ff6a4a;stroke-width:5.4}
+#wzMk.block path{stroke:#a8b0c0;stroke-width:2.6}
+#wzMk.ko{animation-duration:.42s}
+@keyframes wzMk{0%{opacity:1;transform:scale(1.5)}35%{opacity:1;transform:scale(.85)}100%{opacity:0;transform:scale(1)}}
+.wzW{position:fixed;left:0;top:0;z-index:4;pointer-events:none;display:none;font:700 25px/1 Fredoka,system-ui;color:#fff;-webkit-text-stroke:5px #120c18;paint-order:stroke fill;will-change:transform;white-space:nowrap}
+.wzW.crit{color:#ffd23f;font-size:29px}
+.wzW.ko{color:#7fd8ff;font-size:29px}
+.wzW.bad{color:#ff7a5a}
+#wzCb{position:fixed;right:26px;top:42%;z-index:6;text-align:right;pointer-events:none;opacity:0;transform:translateX(30px);transition:opacity .25s,transform .25s;color:#fff}
+#wzCb.on{opacity:1;transform:none}
+#wzCb b{display:block;font:700 54px/1 Fredoka,system-ui;-webkit-text-stroke:8px #120c18;paint-order:stroke fill;color:#ffd23f;transform-origin:100% 50%;animation:wzCb .28s cubic-bezier(.2,1.7,.4,1)}
+#wzCb span{display:block;font:700 22px/1.2 Fredoka,system-ui;-webkit-text-stroke:5px #120c18;paint-order:stroke fill;min-height:26px;color:#7fd8ff}
+#wzCb i{display:block;width:124px;height:11px;margin:4px 0 0 auto;border-radius:6px;background:#120c18;border:2.5px solid #120c18;overflow:hidden}
+#wzCb u{display:block;height:100%;background:#ffd23f;transform-origin:0 50%}
+#wzCb.big b{color:#7fd8ff}
+@keyframes wzCb{0%{transform:scale(1.7) rotate(-6deg)}}
+#wzWh{position:fixed;inset:0;z-index:20;display:none;place-items:center;pointer-events:none}
+#wzWh.on{display:grid}
+#wzWh>div{position:relative;width:min(430px,74vh);aspect-ratio:1;border-radius:50%;background:rgba(27,20,44,.82);border:5px solid #120c18;box-shadow:0 0 0 3px #6a55a0 inset,5px 7px 0 rgba(8,5,16,.6);animation:wzWh .16s cubic-bezier(.2,1.6,.4,1)}
+#wzWh>div::before{content:'';position:absolute;inset:31%;border-radius:50%;background:#120c18;box-shadow:0 0 0 3px #6a55a0}
+#wzWh span{position:absolute;width:23%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#3a2d58;border:4px solid #120c18;padding:3.4%;box-sizing:border-box;transition:transform .1s}
+#wzWh span.on{background:#ffd23f;transform:translate(-50%,-50%) scale(1.24)}
+#wzWh span svg{width:100%;height:100%;display:block}
+#wzWh em{position:absolute;inset:31%;display:grid;place-items:center;text-align:center;font:600 19px/1.15 Fredoka,system-ui;font-style:normal;color:#fff}
+@keyframes wzWh{0%{transform:scale(.6)}}
+@media (prefers-reduced-motion:reduce){#wzCb b,#wzWh>div,#wzHud.dry{animation:none}}
