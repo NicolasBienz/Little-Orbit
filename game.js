@@ -12354,10 +12354,10 @@ set('sink',{name:'Washstand with mirror',price:380,fpop:[['fin','Drawer',[...DSE
 /* ---------- a real mirror ----------
    The mirror nearest the camera shows the room, drawn from behind the glass (a camera mirrored in its plane) into a picture of its own, while you're near enough, in front of it and looking its way.
    MIR_Q, by graphics quality: how many mirrors at once (n), how far off (far), how often (t seconds; 0 = every frame, the ones after the first take turns), the picture's longest side (px; the size it has on your
-   screen, in steps), smoothing (s), how far it sees (see). MIR.S = the pictures. Your own figure is in it too, also in first person. Off on the Low quality setting: then it's silvery glass with a drawn shine.
+   screen, k times that, in steps), smoothing (s), how far it sees (see). MIR.S = the pictures. Your own figure is in it too, also in first person. Off on the Low quality setting: then it's silvery glass with a drawn shine.
    Any flat glass facing its own +z works, whatever its outline, size, tilt or turn: the picture is drawn for the box round it. m.userData.panes = more panes (12w7b) that show the same picture */
 var MIR={S:[],cam:null,fr:null,k:0},MIR_M=null;
-var MIR_Q={medium:{n:1,far:4.5,t:.05,px:512,s:2,see:60},high:{n:1,far:7,t:1/30,px:1024,s:4,see:120},ultra:{n:3,far:16,t:0,px:2048,s:4,see:0}};
+var MIR_Q={medium:{n:1,far:4.5,t:.05,px:512,s:2,see:60},high:{n:1,far:7,t:1/30,px:1024,s:4,see:120},ultra:{n:3,far:16,t:0,px:2048,s:4,see:0,k:1.7}};
 function mirrorMat(){if(MIR_M)return MIR_M;const c=cv(128,128,(x,w,h)=>{const g=x.createLinearGradient(0,0,w*.5,h);g.addColorStop(0,'#eef6f8');g.addColorStop(.55,'#bccdd5');g.addColorStop(1,'#93a8b3');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='rgba(255,255,255,.55)';for(const[a,b]of[[.10,.17],[.33,.05]]){x.beginPath();x.moveTo(w*(a+.42),0);x.lineTo(w*(a+b+.42),0);x.lineTo(w*(a+b-.10),h);x.lineTo(w*(a-.10),h);x.fill();}});return MIR_M=new THREE.MeshStandardMaterial({map:tex(c),roughness:.07,metalness:.35});}
 function mirrorSet(m,x){m.material=x;for(const p of m.userData.panes||[])p.material=x;}
 function mirrorTick(dt){const Q=MIR_Q[SET.gfx],ok=Q&&fp&&!flight&&!scope&&renderer.capabilities.isWebGL2,L=[];MIR.k++;if(ok)for(const[k,o]of objs.items){const m=o.userData.mirror;if(!m||!o.visible)continue;const p=_miA.setFromMatrixPosition(m.matrixWorld);if(p.distanceToSquared(camera.position)>(Q.far+4.5)**2)continue;const g=m.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const sp=_miS.copy(g.boundingSphere).applyMatrix4(m.matrixWorld);
@@ -12368,7 +12368,7 @@ function mirrorTick(dt){const Q=MIR_Q[SET.gfx],ok=Q&&fp&&!flight&&!scope&&render
   /* pictures no longer needed (a lower quality was picked) */if(MIR.S.length>(ok?Q.n:3))for(const S of MIR.S.splice(Q.n)){if(S.on)mirrorSet(S.on,mirrorMat());S.rt?.dispose();S.mat?.dispose();}}
 /* the picture's size: what the glass covers on your screen, in steps so that it isn't made again at every one of yours */
 function mirrorSize(S,l,Q){const g=l.m.geometry;if(!g.boundingBox)g.computeBoundingBox();const q=g.boundingBox.getSize(_miC),sc=l.m.getWorldScale(_miA),W=q.x*sc.x,H=q.y*sc.y,big=Math.max(W,H),pr=renderer.getPixelRatio();
-  const near=Math.max(.35,l.d0-big*.35),on=big/(2*near*Math.tan(camera.fov*Math.PI/360))*innerHeight*pr;let px=Q.px;if(Q.px>512){const st=[384,512,768,1024,1536,2048].filter(v=>v<=Q.px);px=st.find(v=>v>=on)||Q.px;if(S.px>px&&S.px<=px*2&&S.px<=Q.px)px=S.px;}
+  const near=Math.max(.35,l.d0-big*.35),on=big/(2*near*Math.tan(camera.fov*Math.PI/360))*innerHeight*pr*(Q.k||1);let px=Q.px;if(Q.px>512){const st=[384,512,768,1024,1536,2048].filter(v=>v<=Q.px);px=st.find(v=>v>=on)||Q.px;if(S.px>px&&S.px<=px*2&&S.px<=Q.px)px=S.px;}
   const w=Math.max(128,Math.round(px*W/big/32)*32),h=Math.max(128,Math.round(px*H/big/32)*32);S.px=px;
   if(!S.rt||S.rt.samples!==Q.s){S.rt?.dispose();S.rt=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,samples:Q.s});if(!S.mat)S.mat=mirrorPane();S.mat.uniforms.t.value=S.rt.texture;}else if(S.rt.width!==w||S.rt.height!==h)S.rt.setSize(w,h);}
 function mirrorPane(){return new THREE.ShaderMaterial({uniforms:{t:{value:null},m:{value:new THREE.Matrix4()}},vertexShader:'uniform mat4 m;varying vec4 v;void main(){vec4 w=modelMatrix*vec4(position,1.);v=m*w;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:'uniform sampler2D t;varying vec4 v;void main(){gl_FragColor=vec4(texture2D(t,v.xy/v.w).rgb*vec3(.93,.96,.97),1.);}'});}
@@ -15154,11 +15154,11 @@ const SK_ANG={},SK_RC=150;['mining','factory','food','city','cartoon','magic','a
 function skLayout(){const L={nodes:[],links:[],sockets:[]};
   for(const T of SKILL_TREES){if(T.between)continue;const a0=(SK_ANG[T.id]??0)*Math.PI/180,dir=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
     const sock=dir(a0,SK_RC+4);L.sockets.push({T,x:sock[0],y:sock[1],a:a0});let prev={x:sock[0],y:sock[1],sock:true};const n=T.nodes.length;
-    T.nodes.forEach((N,i)=>{const r=SK_RC+92+i*86,a=a0+.13*Math.sin(i*1.25+a0*2),[x,y]=dir(a,r),big=i===n-1?2:1;
+    T.nodes.forEach((N,i)=>{/* the fewer, the further apart: their names need room */const r=SK_RC+92+i*(n>4?86:n>3?106:124),a=a0+.13*Math.sin(i*1.25+a0*2),[x,y]=dir(a,r),big=i===n-1?2:1;
       const P={N,T,x,y,big,i,last:i===n-1};L.nodes.push(P);L.links.push({a:prev,b:P,T});prev=P;});}
   /* a skill between two branches: out past the first skills of both, linked to each */
   for(const T of SKILL_TREES){if(!T.between)continue;const ends=T.between.map(id=>L.nodes.find(P=>P.N.id===id)).filter(Boolean);if(ends.length<2)continue;
-    const mx=(ends[0].x+ends[1].x)/2,my=(ends[0].y+ends[1].y)/2,r=Math.hypot(mx,my);let prev=null;const n=T.nodes.length;T.nodes.forEach((N,i)=>{/* several of them run on outward */const q=r+120+i*124,w=Math.atan2(my,mx)+(n>1?.05+.02*i:0),P={N,T,x:Math.cos(w)*q,y:Math.sin(w)*q,big:n>1?(i===n-1?2:0):1,i:1+i,last:i===n-1};L.nodes.push(P);if(prev)L.links.push({a:prev,b:P,T});else for(const E of ends)L.links.push({a:E,b:P,T});prev=P;});if(n>1)L.sockets.push({T,a:Math.atan2(my,mx)+.09,mid:1});}
+    const mx=(ends[0].x+ends[1].x)/2,my=(ends[0].y+ends[1].y)/2,r=Math.hypot(mx,my);let prev=null;const n=T.nodes.length;T.nodes.forEach((N,i)=>{/* several of them run on outward */const q=r+120+i*124,w=Math.atan2(my,mx)+(n>1?(T.id==='manage'?.02-.035*i:.05+.02*i):0),P={N,T,x:Math.cos(w)*q,y:Math.sin(w)*q,big:n>1?(i===n-1?2:0):1,i:1+i,last:i===n-1};L.nodes.push(P);if(prev)L.links.push({a:prev,b:P,T});else for(const E of ends)L.links.push({a:E,b:P,T});prev=P;});if(n>1)L.sockets.push({T,a:Math.atan2(my,mx)+.09,mid:1});}
   return L;}
 function skEl(){let el=$('skills');if(el)return el;el=document.createElement('section');el.id='skills';el.hidden=true;el.setAttribute('aria-label','Skill tree');
   el.innerHTML='<svg id="skSvg" xmlns="http://www.w3.org/2000/svg"></svg><header class="skTop"><h2>Skill tree</h2><div id="skLvl"></div><button id="skFit" title="Show the whole tree">Fit</button><button id="skX">Close</button></header>'
