@@ -86,7 +86,7 @@ function sizedUV(m,sx,sy,podium,wash){m.onBeforeCompile=sh=>{sh.vertexShader=sh.
   isc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
   #endif
   vec3 lp=position*isc,an=abs(normal);vec2 fu=an.x>.5?vec2(lp.z,lp.y):an.y>.5?vec2(lp.x,lp.z):vec2(lp.x,lp.y);fu/=vec2(${sx.toFixed(1)},${sy.toFixed(1)});
-  ${podium?'fu.y=position.y+.5;':''}
+  ${podium?'fu.y=position.y+.5;fu.x*=an.x>.5?-sign(normal.x):sign(normal.z);/* read from outside on every side */':''}
   ${wash?'vWL=lp;vWH=isc*.5;vWN=normal;':''}
   #ifdef USE_MAP
   vMapUv=fu;
@@ -425,11 +425,11 @@ function parkMake(rec){const g=new THREE.Group(),Rr=rec?.R||R,drop=(x,z)=>-(x*x+
   /* landing plates: a raised octagon of steel with a glowing ring, and a service post at the walkway end with the bay's number light */
   PARK_BAYS.forEach(([x,z],i)=>{const p=at(new THREE.Mesh(PARK_OCT,PARK_PAD_M),x,z,.1);p.scale.set(1.62,.06,1.62);
     const r=at(new THREE.Mesh(PARK_RING,i===0?NEON_M[3]:NEON_M[2]),x,z,.135);r.scale.set(1.5,1,1.5);
-    const inward=z>0?-1:1,pz=z+inward*2.05,px=x+1.6;const post=at(new THREE.Mesh(BOX,POLE_M),px,pz,.65);post.scale.set(.32,1.3,.32);
+    const inward=z>0?-1:1,pz=z+inward*2.05,px=x+1.6;if(typeof parkDress==='function'){parkDress(at,'post',px,pz,inward>0?0:Math.PI,i,st);return;}/* 13zx-shops */const post=at(new THREE.Mesh(BOX,POLE_M),px,pz,.65);post.scale.set(.32,1.3,.32);
     const cap=at(new THREE.Mesh(BOX,FRAME_M),px,pz,1.34);cap.scale.set(.42,.08,.42);const lamp=at(new THREE.Mesh(BOX,i===0?NEON_M[3]:NEON_M[0]),px,pz+inward*.165,1.05);lamp.scale.set(.22,.3,.02);
     const hose=at(new THREE.Mesh(new THREE.TorusGeometry(.16,.035,5,12,Math.PI*1.4),RAIL_M),px+.17,pz,.55);hose.rotation.y=Math.PI/2;});
   /* lamp posts along the walkways: a pole, an arm over the path and a glowing head */
-  for(let x=-W2+4;x<W2-2;x+=8)for(const[z,sd]of[[-1.35,1],[1.35,-1],[6.95,-1],[-6.95,1]]){if(Math.abs(z)>6&&((x/8|0)%2))continue;
+  for(let x=-W2+4;x<W2-2;x+=8)for(const[z,sd]of[[-1.35,1],[1.35,-1],[6.95,-1],[-6.95,1]]){if(Math.abs(z)>6&&((x/8|0)%2))continue;if(typeof parkDress==='function'){parkDress(at,'lamp',x,z,sd>0?0:Math.PI,1,st);continue;}
     const pl=at(new THREE.Mesh(CYL,POLE_M),x,z,2.4);pl.scale.set(.07,4.8,.07);const arm=at(new THREE.Mesh(BOX,POLE_M),x,z+sd*.45,4.75);arm.scale.set(.07,.07,.9);
     const hd=at(new THREE.Mesh(BOX,FRAME_M),x,z+sd*.9,4.7);hd.scale.set(.34,.12,.5);const lt=at(new THREE.Mesh(BOX,NEON_M[2]),x,z+sd*.9,4.63);lt.scale.set(.28,.03,.42);}
   /* the gate over the main walkway, at the -x end */
@@ -447,7 +447,7 @@ function parkMake(rec){const g=new THREE.Group(),Rr=rec?.R||R,drop=(x,z)=>-(x*x+
   {const x=W2+1.4,z=D2-1.4,y=drop(x,z);cy(st,.25,9,POLE_M,x,y+4.5,z);bx(st,2.7,6.6,.5,FRAME_M,x,y+6,z);for(const s of[1,-1]){const p=new THREE.Mesh(PLANE1,parkSignMat());p.scale.set(2.5,6.25,1);p.position.set(x,y+6,z+s*.26);if(s<0)p.rotation.y=Math.PI;st.add(p);}
     const k=new THREE.Mesh(BOX,CITY_INK);k.scale.set(2.85,6.75,.6);k.position.set(x,y+6,z);st.add(k);}
   {const x=-W2-1.6,z=-4,y=drop(x,z);bx(st,2.4,2.6,2,ROOF_M,x,y+1.3,z);bx(st,2.8,.2,2.4,FRAME_M,x,y+2.7,z);bx(st,.05,.9,1.6,NEON_M[2],x+1.21,y+1.6,z);bx(st,.1,.1,2.6,NEON_M[1],x+1.4,y+2.6,z);}
-  g.add(deck);g.add(cityMerge(st));
+  g.add(deck);if(st.userData.dress)st.userData.dress(g);g.add(cityMerge(st));
   /* the radar dish on the tower turns */
   const dish=new THREE.Group();{const d=new THREE.Mesh(new THREE.SphereGeometry(.9,16,8,0,Math.PI*2,0,Math.PI/2.6),DISH_M);d.rotation.x=-Math.PI/2+.5;d.position.z=.3;dish.add(d);
     const arm=new THREE.Mesh(CYL,POLE_M);arm.scale.set(.06,.8,.06);arm.position.y=-.4;dish.add(arm);}
@@ -749,7 +749,7 @@ function mshopKeeper(si,g){const S=MSHOPS[si%MSHOPS.length],h=new THREE.Group();
         mt.customProgramCacheKey=()=>pk+'|tint'+si;MSHOP_SKIN[key]=mt;}o.material=mt;});h.add(c);});
   return h;}
 function mshopSignTex(si){const S=MSHOPS[si%MSHOPS.length];const c=cityCv(512,128,(x,w,h)=>{x.fillStyle='#0a0810';x.fillRect(0,0,w,h);x.strokeStyle=S.c;x.lineWidth=6;x.shadowColor=S.c;x.shadowBlur=14;x.strokeRect(8,8,w-16,h-16);
-  x.font='64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.shadowBlur=0;x.fillText(S.i,64,68);
+  x.font='64px "Orbit Icons","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.shadowBlur=0;x.fillText(S.i,64,68);
   const T=S.n.toUpperCase();let fs=44;x.font=`900 ${fs}px system-ui`;while(x.measureText(T).width>370&&fs>18){fs-=2;x.font=`900 ${fs}px system-ui`;}x.fillStyle=S.c;x.shadowBlur=14;x.fillText(T,300,68);x.shadowBlur=0;x.fillStyle='rgba(255,255,255,.55)';x.fillText(T,300,68);});return cityTex(c);}
 var MSHOP_SIGN={};
 {const def={id:'cshop',name:'Shop counter',cat:'city',th:'desert',city:1,price:0,make(rec){const si=(rec&&rec.shop)||0,S=MSHOPS[si%MSHOPS.length],g=new THREE.Group(),neon=new THREE.MeshBasicMaterial({color:new THREE.Color(S.c).multiplyScalar(2.2),toneMapped:false});
@@ -794,7 +794,7 @@ function mshopBuy(kind,k,n){const p=(kind==='r'?mshopResPrice(k):mshopItemPrice(
 /* street things (signs, billboards, shops, your lot's walls and floors) below your horizon aren't drawn either; sticks, pebbles
    and plants only within 60 m. Only on planets big enough for it to matter. Whatever this hides it shows again itself */
 var HZ_FAR={stick:60,pebble:60,wplant:60,flowers:60,csale:160,cshop:140,pine:260,boulder:260};/* how far each kind of thing is drawn at all (metres) */
-function hzItems(){if(R<60){if(HZ_ITEMS_ON){HZ_ITEMS_ON=false;for(const m of[objs.items,objs.walls,objs.floors,objs.lots])for(const o of m.values())if(o.userData.hzOff){o.userData.hzOff=0;o.visible=true;}}return;}
+function hzItems(){if(FLY.on)return;/* in flight: flyHere (13pa) */if(R<60){if(HZ_ITEMS_ON){HZ_ITEMS_ON=false;for(const m of[objs.items,objs.walls,objs.floors,objs.lots])for(const o of m.values())if(o.userData.hzOff){o.userData.hzOff=0;o.visible=true;}}return;}
   HZ_ITEMS_ON=true;const cp=camera.position,rc=cp.length(),cu=cp.clone().divideScalar(rc||1),hc=hzAngle(rc),tmp=new V3(),ug=MW.on&&(MW.inT||rc<R-1.5);/* down in the mine there's no horizon: by distance */
   for(const m of[objs.items,objs.walls,objs.floors,objs.lots]){if(!showAll&&m!==objs.items)continue;/* storeys are being shown/hidden by the lot view: leave those alone */
    for(const[k,o]of m){let U=o.userData;if(m===objs.items&&!showAll&&state.items[k]&&state.items[k].lot)continue;

@@ -308,7 +308,7 @@ function openRinv(){if(!state)return;$('rinv').hidden=false;renderRinv();if(fp)t
 /* ---------- storage: carry stacks with the mouse. Left-click takes the whole stack; right-click takes one more each click;
    click the other side to put down (right-click puts down one). Closing puts anything still carried back where it came from ---------- */
 const ST_KEYS=()=>[...new Set([...Object.keys(RITEMS),...INV.map(x=>x[0])])];
-const stName=k=>RITEMS[k]?.[1]||INV.find(x=>x[0]===k)?.[1]||k,stIcon=k=>RITEMS[k]?.[0]||ICON[k]||'•';
+const stName=k=>RITEMS[k]?.[1]||INV.find(x=>x[0]===k)?.[1]||k,stIcon=k=>ICON[k]||RITEMS[k]?.[0]||'•';
 let held=null;const invOf=w=>w==='S'?rinv():profile.res;
 function renderHeld(){const el=$('heldStack');if(!held){el.hidden=true;return;}el.innerHTML=`${stIcon(held.k)}<b>${held.n}</b>`;el.hidden=false;}
 addEventListener('pointermove',e=>{if(held){const el=$('heldStack');el.style.left=e.clientX+'px';el.style.top=e.clientY+'px';}});
