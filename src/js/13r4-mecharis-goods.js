@@ -5,9 +5,9 @@
    For the others (13r7..): MCF_PHASES what the Great Clockwork wants, mcfRate(good) made a minute, mcfFirst() first steps, mcfOpen(rank). They give mcrWant, mcrTake, mcrHatches; mcrOn(what, data) hears what happens.
    How it runs: 12zt1b (belts and machines), by the hooks in 12zt: FAC_KINDS, FAC_HOOK, facRate, facPrice, facEv. ---------- */
 var MCFX={on:false,mk:new Map(),t:0,ev:{},sold:0,B:[],bi:0,bt:0,pw:{have:0,need:0,sat:1,trip:0}};
-const mcfOn=()=>here()==='mecharis';
+var mcfOn=()=>here()==='mecharis';
 function mcfS(){const S=PW.S('mecharis'),f=S.f||(S.f={});for(const k of['ex','cards','bk','best','made','tot'])if(!f[k])f[k]={};if(!f.ln)f.ln=[];if(!f.own)f.own=[];return f;}
-const mcfRank=()=>{try{return PW.rank('mecharis')||1;}catch(e){return 1;}},mcfOpen=r=>DEV_BUILD||CREATIVE||!r||mcfRank()>=r;
+var mcfRank=()=>{try{return PW.rank('mecharis')||1;}catch(e){return 1;}},mcfOpen=r=>DEV_BUILD||CREATIVE||!r||mcfRank()>=r;
 /* ================= the goods ================= [name, tier, rank, worth, colour, one of it] */
 var MCF_GOODS={};
 {const L={iron:['Iron ore',0,1,4],copper:['Copper ore',0,2,4,0xd9773a,'copper ore'],coal:['Coal',0,2,3,0x33343c,'coal'],sand:['Sand',0,3,2,0xe2c27e,'sand'],oil:['Oil barrels',0,5,4,0x2f6f8f,'oil barrel'],quartz:['Quartz',0,7,5,0xcdbcf2,'quartz'],
@@ -94,20 +94,20 @@ var MCF_REC={
   {id:'mainsp',n:1,time:16,need:{heart:2,engine:1,spring:8,steel:4},r:10},{id:'dream',n:1,time:16,need:{thinker:2,eye:2,heart:1,cable:4},r:10},{id:'sun',n:1,time:16,need:{engine:2,eye:1,prism:4,circuit:4},r:10}]},MCF_ALT=[];
 for(const k in MCF_REC){const by={};for(const r of MCF_REC[k]){const g=FAC_GOODS[facGood(r)];r.name=g.n+(r.alt?' (card)':'');r.kind=k;r.ok=r.alt?()=>CREATIVE||!!mcfS().cards[r.id]:()=>mcfOpen(r.r);by[r.id]=r;if(r.alt)MCF_ALT.push(r);}FAC_KINDS[k]={L:MCF_REC[k],by,mcf:1};}
 /* what one machine makes, or uses, a minute at speed 1 */
-const mcfPer=(r,n=r.n)=>Math.round(n*60/r.time*100)/100;
+var mcfPer=(r,n=r.n)=>Math.round(n*60/r.time*100)/100;
 /* what the Great Clockwork wants, phase by phase */
 var MCF_PHASES=[{ibar:60},{plate:80,bolts:120},{wire:200,gear:60},{steel:150,spring:120,glass:100},{cable:150,lantern:60,plastic:150},{frame:80,circuit:100,clock:60},{dynamo:120,piston:120,prism:100},{engine:40,heart:30},{thinker:40,eye:40,heart:60},{mainsp:20,dream:20,sun:10}].map(need=>({need}));
 /* ================= the market: a Sell box pays the full worth while there's demand =================
    Each good has a bucket of credits, MCF_CAP a minute flows in, it holds ten minutes' worth; empty = a quarter of the worth. On Mecharis for everything, elsewhere for the goods that only come from here */
-const MCF_CAP=[4,9,16,28,45,80,130],mcfCap=t=>MCF_CAP[MCF_GOODS[t]?.tier??3]*(1+.25*PWU('market')),PWU=k=>{try{return PW.up('mecharis',k)||0;}catch(e){return 0;}};
+var MCF_CAP=[4,9,16,28,45,80,130],mcfCap=t=>MCF_CAP[MCF_GOODS[t]?.tier??3]*(1+.25*PWU('market')),PWU=k=>{try{return PW.up('mecharis',k)||0;}catch(e){return 0;}};
 function mcfDemand(t,S=mcfS()){const B=S.bk,now=Date.now(),c=mcfCap(t),b=B[t]||(B[t]=[c*10,now]);b[0]=Math.min(c*10,b[0]+Math.max(0,now-b[1])/6e4*c);b[1]=now;return b;}
-const mcfMine=t=>{const g=MCF_GOODS[t];return!!g&&!['iron','copper','glass','bolts','plastic'].includes(t);};
+var mcfMine=t=>{const g=MCF_GOODS[t];return!!g&&!['iron','copper','glass','bolts','plastic'].includes(t);};
 {const p0=facPrice;facPrice=(t,N)=>{const w=p0(t,N);if(CREATIVE||!(mcfOn()||mcfMine(t)))return w;const b=mcfDemand(t);if(b[0]>=w){b[0]-=w;return w;}return Math.max(1,Math.round(w/4));};}
 /* n of t sold in one go (while you were away): how much it brings */
 function mcfBulk(t,n,mins){const S=mcfS(),w=FAC_GOODS[t]?.w||1,b=mcfDemand(t,S),full=Math.min(n,Math.floor((b[0]+mcfCap(t)*mins)/w));b[0]=Math.max(0,Math.min(mcfCap(t)*10,b[0]+mcfCap(t)*mins-full*w));return Math.round(full*w+(n-full)*Math.max(1,w/4));}
 /* ================= counting =================
    MCFX.B: 30 drawers of 10 s, each {m made, u used, s sold (n), c credits, st into the bag, l out of the bag}. Rates are over the last minute, or the last five */
-const MCF_DR=10,mcfNew=()=>({m:{},u:{},s:{},st:{},l:{},sh:{},c:0,T:0});
+var MCF_DR=10,mcfNew=()=>({m:{},u:{},s:{},st:{},l:{},sh:{},c:0,T:0});
 MCFX.B=[mcfNew()];
 facEv=(w,N,t,n)=>{if(!mcfOn())return;const b=MCFX.B[0];if(w==='sold'){b.s[t]=(b.s[t]||0)+1;b.c+=n;MCFX.sold+=n;return;}const o=b[{made:'m',used:'u',store:'st',load:'l',ship:'sh'}[w]];if(o)o[t]=(o[t]||0)+n;
   if(w==='made'){const S=mcfS();MCFX.ev[t]=(MCFX.ev[t]||0)+n;if(!S.made[t]){S.made[t]=1;MCFX.first&&MCFX.first(t);}window.mcrOn?.('made',{k:t,n});}};
