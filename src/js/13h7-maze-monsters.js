@@ -24,9 +24,9 @@ const wear=(E,o,bone,p,r=[0,0,0],s=1)=>{E.wr=E.wr||[];E.wr.push({o,bone,p,r,s,re
 const _m=new THREE.Matrix4(),_n=new THREE.Matrix4(),_e=new THREE.Euler(),_q=new THREE.Quaternion();
 function wearTick(E){const M=E.mdl;if(!M||!E.wr)return;const root=M.root;for(const w of E.wr){if(w.gone)continue;if(!w.b){M.inner.traverse(b=>{if(b.isBone&&mzName(b.name)===mzName(w.bone))w.b=b;});if(!w.b){w.gone=1;continue;}/* where the bone is when it stands still, in the body's own metres */const R1=REST[w.bone]||(REST[w.bone]=rest(w.bone));w.rel=new THREE.Matrix4().multiplyMatrices(R1.clone().invert(),new THREE.Matrix4().compose(new V3(...w.p),new THREE.Quaternion().setFromEuler(new THREE.Euler(...w.r)),new V3(w.s,w.s,w.s)));w.o.matrixAutoUpdate=false;root.add(w.o);}
    w.o.matrix.copy(root.matrixWorld).invert().multiply(w.b.matrixWorld).multiply(w.rel);w.o.matrixWorldNeedsUpdate=true;}}
-const REST={};let RM0=null;function rest(n){if(!RM0){RM0=mzModel();RM0.root.updateMatrixWorld(true);}let m=null;RM0.inner.traverse(b=>{if(b.isBone&&mzName(b.name)===mzName(n))m=b.matrixWorld.clone();});return m;}
+MZRN.wear=wear;MZRN.wearTick=wearTick;const REST={};let RM0=null;function rest(n){if(!RM0){RM0=mzModel();RM0.root.updateMatrixWorld(true);}let m=null;RM0.inner.traverse(b=>{if(b.isBone&&mzName(b.name)===mzName(n))m=b.matrixWorld.clone();});return m;}
 const HEAD_='tripoSpine_4',BACK='tripoSpine_1',TAIL='Aculeus';
-const unwear=(E,o)=>{const w=(E.wr||[]).find(w=>w.o===o);if(w){w.gone=1;if(o.parent)o.parent.remove(o);}};
+const unwear=MZRN.unwear=(E,o)=>{const w=(E.wr||[]).find(w=>w.o===o);if(w){w.gone=1;if(o.parent)o.parent.remove(o);}};
 /* ================= making one ================= */
 const RL={runt:{sc:.56,k:.34,spd:1.18,dmg:.45,pay:2.2,xp:6},prowl:{sc:1,k:1,spd:1,dmg:1,pay:6,xp:14},shield:{sc:1.06,k:1.15,spd:.8,dmg:1.15,pay:9,xp:20},spit:{sc:.9,k:.75,spd:1,dmg:.8,pay:8,xp:18},lamp:{sc:.85,k:.8,spd:1.15,dmg:.6,pay:9,xp:18},mimic:{sc:.95,k:1.5,spd:1.05,dmg:1.25,pay:10,xp:26},thief:{sc:.72,k:1.6,spd:1.4,dmg:0,pay:0,xp:30},boss:{sc:1.95,k:1,spd:.95,dmg:1.3,pay:26,xp:120}};MZRN.RL=RL;
 const grow=d=>(1+.14*(Math.min(d,15)-1))*Math.pow(1.075,Math.max(0,d-15));
