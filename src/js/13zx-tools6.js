@@ -39,13 +39,13 @@ window.tkCraft=t=>TOOLS.includes(t)?TGL['tpl_'+t]||(TGL['tpl_'+t]=tpl(t)):null;
 window.tkCraftLand=(a,t)=>{const id=tkLook(t);if(id===TGL.T[t][0].id)return;const g=a.children[0];for(const c of g.children)c.visible=false;g.add(tkModel(t,id,.7));};
 
 /* ---- everything set up: filled in the empty slots of 08 ---- */
-const setup=(A,t)=>{const g=toolVM[t];A.tpl=tkCraft(t);g.scale.setScalar(1);g.rotation.set(0,0,0);const a=new THREE.Group();a.scale.setScalar(.6);g.add(a);A.vm=g;A.tp=new THREE.Group();A.tp.scale.setScalar(1.05);A.tp.visible=false;slot(t,a,g);fill(t);};
+const setup=(A,t)=>{const g=toolVM[t];Object.defineProperty(A,'tpl',{configurable:true,get:()=>tkCraft(t)});g.scale.setScalar(1);g.rotation.set(0,0,0);const a=new THREE.Group();a.scale.setScalar(.6);g.add(a);A.vm=g;A.tp=new THREE.Group();A.tp.scale.setScalar(1.05);A.tp.visible=false;slot(t,a,g);};
 setup(AXE,'axe');setup(PICK,'pickaxe');
 /* the hammer, hoe and spear are held like the axe, with the same hands (13zx-toolswing) */
-for(const t of['hammer','hoe','spear']){const g=t==='spear'?spearVM:toolVM[t],b=new THREE.Group();g.clear();g.scale.setScalar(1);b.scale.setScalar(.6);g.add(b);slot(t,b,g);fill(t);}
+for(const t of['hammer','hoe','spear']){const g=t==='spear'?spearVM:toolVM[t],b=new THREE.Group();g.clear();g.scale.setScalar(1);b.scale.setScalar(.6);g.add(b);slot(t,b,g);}
 /* the ink round it (toolOutlinePass, 12c) for the three that had none */
 window.tkVMShown=()=>toolVM.hammer.visible?toolVM.hammer:toolVM.hoe.visible?toolVM.hoe:spearVM.visible?spearVM:null;
-window.tkTick=dt=>{TGL.U.uGT.value=(TGL.U.uGT.value+dt)%3600;for(const t in HOLD)fill(t);if(TGL.q&&TGL.q.length&&!document.hidden)tkPump();};
+window.tkTick=dt=>{TGL.U.uGT.value=(TGL.U.uGT.value+dt)%3600;for(const t in HOLD){const n=!HOLD[t].id;fill(t);if(n)break;}/* the first time one a frame, behind the title: making them is work */if(TGL.q&&TGL.q.length&&!document.hidden)tkPump();};
 {const s0=spearUpdate;spearUpdate=function(dt){tkTick(dt);return s0(dt);};}
 
 /* ---- third person and the inventory ---- */

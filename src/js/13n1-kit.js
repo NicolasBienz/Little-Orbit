@@ -7,6 +7,8 @@ var BM={paint:0,plaster:1,planks:2,wood:3,brick:4,rtile:5,floor:6,ctile:7,metal:
  plate:52,corr:53,hazard:54,tread:55};/* the third row: Lumbra's (13o), the last: Mecharis' (13r): riveted sheets, corrugated iron, warning stripes, chequer plate or (worn) a grating */
 const bm=(m,c)=>m+(c&0xffffff)*64;
 /* a mesh growing, with paint: position, normal, [red, green, blue, shade], [pattern, tone, wear, -], place on the pattern (1/256 m) */
+/* how wide the picture of all the signs is (bkAtlas); 4096 high */
+const BK_AW=3072;
 function bkBuf(){let cap=4096,ic=8192;const B={uv:1,u0:0,u1:0,P:new Float32Array(cap*3),N:new Int8Array(cap*4),C:new Uint8Array(cap*4),M:new Uint8Array(cap*4),U:new Int16Array(cap*2),I:new Uint32Array(ic),n:0,k:0};const TY=[['P',Float32Array,3],['N',Int8Array,4],['C',Uint8Array,4],['M',Uint8Array,4],['U',Int16Array,2]];
   B.v=(x,y,z,a,b,c,id,sh,tn,w)=>{const n=B.n;if(n>=cap){cap*=2;for(const[k,Ty,m]of TY){const q=new Ty(cap*m);q.set(B[k]);B[k]=q;}}const p=n*3,q=n*4,mt=id%64,rgb=(id-mt)/64;B.P[p]=x;B.P[p+1]=y;B.P[p+2]=z;B.N[q]=a*127;B.N[q+1]=b*127;B.N[q+2]=c*127;B.C[q]=rgb>>16&255;B.C[q+1]=rgb>>8&255;B.C[q+2]=rgb&255;B.C[q+3]=sh;B.M[q]=mt;B.M[q+1]=tn;B.M[q+2]=w;B.M[q+3]=B.x||0;const u=n*2;B.U[u]=Math.max(-32768,Math.min(32767,B.u0*256));B.U[u+1]=Math.max(-32768,Math.min(32767,B.u1*256));return B.n++;};
   B.t=(a,b,c)=>{if(B.k+3>ic){ic*=2;const q=new Uint32Array(ic);q.set(B.I);B.I=q;}B.I[B.k++]=a;B.I[B.k++]=b;B.I[B.k++]=c;};
@@ -79,7 +81,7 @@ const BK_FS=`uniform highp sampler3D uN3;uniform sampler2D uAtl;uniform float uB
   else if(m==16){vec2 b=bBrick(u,vec2(.34,.22));c*=(.76+.42*b.y)*(.86+.26*n);c*=1.-.55*bLine(b.x,.010,fw)*nm;bBp=1.;bRo=.88;}
   else if(m==17){float a=B3(w+vec3(n2)*1.6,.7,0.).r,b=B3(w+vec3(n)*.5,1.7,3.).r;float v=smoothstep(.045,.0,abs(a-.5))+.5*smoothstep(.03,.0,abs(b-.5));c=mix(c*(.93+.12*n),c*vec3(.42,.42,.46),v*.55);bRo=.14;}
   else if(m==18){vec2 q=u/.62,f=fract(q)-.5;float r=length(f);vec3 g=vec3(.86,.62,.22);float k=smoothstep(.018,.0,abs(r-.33))+smoothstep(.016,.0,abs(abs(f.x)+abs(f.y)-.19))+smoothstep(.05,.03,r);c=mix(c*(.86+.2*n),g,clamp(k,0.,1.)*.75*(.35+.65*nm));bRo=.96;}
-  else if(m==19||m==31){vec4 a=texture2D(uAtl,vBu/vec2(2048.,4096.));if(a.a<.4)discard;if(m==31)c=a.rgb;else c=mix(c,a.rgb,a.a);if(wr>.05)bEm=a.rgb*a.a*wr*mix(.45,1.9,uNt);bRo=.55;}
+  else if(m==19||m==31){vec4 a=texture2D(uAtl,vBu/vec2(${BK_AW}.,4096.));if(a.a<.4)discard;if(m==31)c=a.rgb;else c=mix(c,a.rgb,a.a);if(wr>.05)bEm=a.rgb*a.a*wr*mix(.45,1.9,uNt);bRo=.55;}
   else if(m==20){c*=.62+.75*B3(w,7.,0.).r;c*=.80+.4*n;c=mix(c,c*vec3(1.35,1.15,.6),smoothstep(.5,.75,n2)*.5);bBp=1.;bRo=.95;}
   else if(m==21){c*=.72+.55*n;vec4 k=B3(w,3.,0.);c=mix(c,c*1.5,smoothstep(.02,-.02,k.a-.44)*nm*.7);bBp=1.;bRo=.96;}
   else if(m==22){float a=B3(w+vec3(0.,uBT*.12,0.),1.6,0.).r,b=B3(w-vec3(uBT*.10,0.,uBT*.08),3.1,2.).r;c*=.75+.55*a;c+=vec3(.5,.7,.75)*smoothstep(.60,.74,a*.5+b*.5)*.35;bRo=.06;bMe=.1;}
@@ -164,10 +166,10 @@ function bkGlass(){if(BK_GL)return BK_GL;const m=BK_GL=new THREE.MeshStandardMat
   m.onBeforeCompile=sh=>{sh.vertexShader='attribute vec4 aC;varying vec4 vBc;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBc=aC;');sh.fragmentShader='varying vec4 vBc;\n'+sh.fragmentShader.replace('#include <map_fragment>','{vec3 c=pow(vBc.rgb,vec3(2.2));diffuseColor.rgb=c;diffuseColor.a=mix(.05,.60,vBc.a);}').replace('#include <opaque_fragment>','{float f=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);diffuseColor.a=clamp(diffuseColor.a+f*.30,0.,1.);}\n#include <opaque_fragment>');};m.customProgramCacheKey=()=>'bkg1';return m;}
 /* ---- signs, menus, posters ---- drawn once on one big picture (BK_ART: name, width, height, how to draw it) */
 var BK_ART=[],BK_SG={};
-function bkAtlas(){if(BK_ATL)return BK_ATL;const c=document.createElement('canvas');c.width=2048;c.height=4096;const x=c.getContext('2d');const L=BK_ART.slice().sort((a,b)=>b[2]-a[2]);
+function bkAtlas(){if(BK_ATL)return BK_ATL;const c=document.createElement('canvas');c.width=BK_AW;c.height=4096;const x=c.getContext('2d');const L=BK_ART.slice().sort((a,b)=>b[2]-a[2]);
   /* where each one goes at size k; null = the sheet is too small for that */
-  const lay=k=>{let X=4,Y=4,H=0;const o=[];for(const q of L){const w=Math.floor(q[1]*k),h=Math.floor(q[2]*k);if(X+w+4>2048){X=4;Y+=H+6;H=0;}if(Y+h+4>4096)return null;H=Math.max(H,h);o.push([X,Y,w,h]);X+=w+6;}return o;};
-  /* all signs of all worlds share this sheet: when they don't fit, every one is drawn a little smaller, none is left out */
+  const lay=k=>{let X=4,Y=4,H=0;const o=[];for(const q of L){const w=Math.floor(q[1]*k),h=Math.floor(q[2]*k);if(X+w+4>BK_AW){X=4;Y+=H+6;H=0;}if(Y+h+4>4096)return null;H=Math.max(H,h);o.push([X,Y,w,h]);X+=w+6;}return o;};
+  /* all signs of all worlds share this sheet, BK_AW x 4096: when they don't fit, every one is drawn a little smaller, none is left out (a missing one breaks what asks for it) */
   let k=1,P=lay(k);while(!P&&k>.3)P=lay(k-=.02);if(k<.7)console.warn('sign sheet: only',k.toFixed(2));
   L.forEach(([n,w0,h0,f],i)=>{const[X,Y,w,h]=P[i];x.save();x.beginPath();x.rect(X-2,Y-2,w+4,h+4);x.clip();x.translate(X,Y);x.scale(w/w0,h/h0);x.textAlign='center';x.textBaseline='middle';x.lineJoin=x.lineCap='round';try{f(x,w0,h0);}catch(e){console.warn('art',n,e);}x.restore();BK_SG[n]=[X,Y,w,h];});BK_ART.k=k;
   const t=new THREE.CanvasTexture(c);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;return BK_ATL=t;}
