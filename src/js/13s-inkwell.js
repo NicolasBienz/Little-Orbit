@@ -182,7 +182,7 @@ function inkCull(){const c=camera.position,cl=c.length(),q=SET.gfx,k=q==='low'?.
   for(const C of IKW.CH){const d=c.distanceTo(C.c)-C.r,ang=c.angleTo(C.c),top=C.top||20,vis=ang<ha+Math.acos(INK_R/(INK_R+top))+C.r/INK_R+.05,near=vis&&d<(C.nr||26)*k&&!hi;if(C.ma)C.ma.visible=near||vis&&!C.ml;if(C.ml)C.ml.visible=vis&&!near;if(C.mi)C.mi.visible=vis&&d<(C.ni||10)*k;if(C.mg)C.mg.visible=near;if(C.ms)C.ms.visible=vis&&d<60&&IKW.night<.95;C.near=near;}}
 /* ---- walking about in it ---- */
 function inkHere(p){const N=IKW.near;if(N.p.distanceToSquared(p)>9||N.n!==IKW.ST.length){N.p.copy(p);N.n=IKW.ST.length;N.L=atlNear(p,14,IKW.ST);}return N.L;}
-{const g0=groundH;groundH=function(d){if(!IKW.on)return g0(d);return g0(d)+inkH(d);};}
+{const g0=groundH;groundH=function(d){if(!IKW.on||!state.inkV)return g0(d);return g0(d)+inkH(d);};}
 {const g0=fpGround;fpGround=function(d,y=Infinity,tol=.42){const h=g0(d,y,tol);if(!IKW.on||y>1e8)return h;return Math.max(h,bkFloor(d,y,inkHere(_ia.copy(d).multiplyScalar(R+Math.max(-20,Math.min(60,y)))),tol+.05));};}
 {const c0=cavePen;cavePen=function(d,y){if(!IKW.on||y==null||y<-1e8)return c0(d,y);_ia.copy(d).multiplyScalar((R+y)/d.length());return bkPen(d,y,inkHere(_ia));};}
 {const r0=fpRise;fpRise=function(dy){if(dy>0&&fp.vy>0&&!fp.wr&&IKW.on){const h=fp.y+1.66,c=bkCeil(fp.p,h,inkHere(_ia.copy(fp.p).multiplyScalar(R+fp.y)));if(c<h+dy){dy=Math.max(0,c-h-.01);fp.vy=0;}}r0(dy);};}

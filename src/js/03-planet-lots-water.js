@@ -320,7 +320,7 @@ function cloudGeo(seed){let sd=seed*9301+49297;const rnd=()=>((sd=(sd*9301+49297
   const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25;};
   const sdf=(x,y,z)=>{let d=1e9;for(const b of B){const dx=x-b[0],dy=y-b[1],dz=z-b[2];d=smin(d,Math.sqrt(dx*dx+dy*dy+dz*dz)-b[3],.16);}
     /* the flat base: cut at y=-.3, rounded into the sides */const cut=-(y+.3);const k=.25,h=Math.max(k-Math.abs(d-cut),0)/k;return Math.max(d,cut)+h*h*k*.25;};
-  const g=mergeVertsLite(new THREE.IcosahedronGeometry(1,24)),P=g.attributes.position,v=new V3();/* welded first: each corner is solved once */
+  const g=(cloudGeo.ball||(cloudGeo.ball=mergeVertsLite(new THREE.IcosahedronGeometry(1,24)))).clone(),P=g.attributes.position,v=new V3();/* welded first: each corner is solved once */
   for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).normalize();let lo=0,hi=3;for(let k=0;k<26;k++){const m=(lo+hi)/2;if(sdf(v.x*m,v.y*m+.05,v.z*m)<0)lo=m;else hi=m;}P.setXYZ(i,v.x*lo,v.y*lo+.05,v.z*lo);}
   g.computeVertexNormals();return g;}
 /* IcosahedronGeometry is unindexed: weld shared corners so the normals come out smooth */
@@ -342,7 +342,7 @@ function updateSky(t){
     const zf=(maxDist()-cam.dist)/(maxDist()-6),op=fp||intro?1:zf<=.25?1:zf>=.5?.15:1-(zf-.25)/.25*.85;
     for(const cm of[cloudMat,cloudInk]){const tr=op<1;cm.opacity=op;if(cm.transparent!==tr){cm.transparent=tr;cm.depthWrite=!tr;cm.needsUpdate=true;}}
     const cnt=[0,0,0];cloudList.forEach((c,i)=>{const z=(.45+R*.035)*c.s,{p}=orbit(c,t,R+6.5+R*.25*c.alt);
-      const fd=Math.min(1,Math.max(0,(dummy.position.distanceTo(camera.position)-1.6*z)/(2*z)))*(typeof BOSS!=='undefined'&&BOSS.live&&!BOSS.gone&&BOSS.C&&p.dot(BOSS.C)>Math.cos((BOSS_ROOM+16)/R)?0:1);   /* none drift through the Red Monster's hall (13i) */dummy.scale.set(1.45*z*fd,1.3*z*fd,1.2*z*fd);dummy.updateMatrix();
+      const fd=Math.min(1,Math.max(0,(dummy.position.distanceTo(camera.position)-1.6*z)/(2*z)))*(MEC.on&&p.dot(mecFrame('clock').o)>.965?0:1)*(typeof BOSS!=='undefined'&&BOSS.live&&!BOSS.gone&&BOSS.C&&p.dot(BOSS.C)>Math.cos((BOSS_ROOM+16)/R)?0:1);   /* none drift through the Red Monster's hall (13i) */dummy.scale.set(1.45*z*fd,1.3*z*fd,1.2*z*fd);dummy.updateMatrix();
       const v=i%3,I=CLOUD_IM[v];if(cnt[v]<8){I.body.setMatrixAt(cnt[v],dummy.matrix);I.ink.setMatrixAt(cnt[v],dummy.matrix);cnt[v]++;}});
     CLOUD_IM.forEach((I,v)=>{I.body.count=I.ink.count=cnt[v];I.body.instanceMatrix.needsUpdate=I.ink.instanceMatrix.needsUpdate=true;});}
 }
@@ -494,13 +494,13 @@ function uploadWater(){const W=state.water||{lakes:[],rivers:[]},U=planetMat.uni
   let n=0;for(const rv of W.rivers){const P=riverPts(rv);if(n+P.length+1>MAXRV)break;U.uRv.value[n++].set(...P.c,-(P.length*10+P.r));for(const q of P)U.uRv.value[n++].set(q[0],q[1],q[2],q[3]/R);}U.uRN.value=n;}
 /* the planet's triangles are up to .55 m wide on a big planet: along the shores each is cut in four (and its neighbours to match), twice, so the banks and the water's
    edge are smooth lines. Only this world's own ground; the far copies keep the plain ball. Called when the water or the planet's size changed (rebuild, 04) */
-const SHORE_G={key:'',geo:null,pre:null,it:null,ik:''};
+const SHORE_G={wait:true/* starting: behind the title (titleJob, 13pa) */,key:'',geo:null,pre:null,it:null,ik:''};
 /* what decides the shape: the planet's size, its water, and how round the joins are (waterFit) */
-function shoreKey(st,Rf){const W=st.water;return Rf<200&&W&&!W.sea&&!st.bolV&&!st.magV&&!st.inkV&&W.lakes.length+W.rivers.length>0?Rf+JSON.stringify([W.lakes,W.rivers,WATER_K.get(W)||1]):'';}
+function shoreKey(st,Rf){const W=st.water;return Rf<200&&W&&!W.sea&&!st.bolV&&!st.magV&&!st.mecV&&!st.inkV&&W.lakes.length+W.rivers.length>0?Rf+JSON.stringify([W.lakes,W.rivers,WATER_K.get(W)||1]):'';}
 function shoreMesh(){const key=shoreKey(state,R),old=SHORE_G.geo;if(key===SHORE_G.key){if(key)planet.geometry=old;return;}
   const pre=SHORE_G.pre,mine=key&&pre&&pre.key===key;SHORE_G.key=key;SHORE_G.geo=null;
   if(!key)planet.geometry=planetGeo(R);else if(mine){SHORE_G.geo=planet.geometry=pre.geo;SHORE_G.pre=null;}
-  /* arriving somewhere and not ready: the plain ball, until the landing has it (shoreWork) */else if(typeof LND!=='undefined'&&LND&&LND.defer){planet.geometry=planetGeo(R);SHORE_G.key='?';}
+  /* arriving somewhere and not ready: the plain ball, until the landing has it (shoreWork) */else if(SHORE_G.wait||typeof LND!=='undefined'&&LND&&LND.defer){planet.geometry=planetGeo(R);SHORE_G.key='?';}
   else{const it=shoreJob(state.water,R);for(;;){const r=it.next();if(r.done){SHORE_G.geo=planet.geometry=r.value;break;}}}
   if(old)old.dispose();}
 /* seconds of work on a big planet: a little a frame, on the way there (worldWork, 13pa) and while landing. True when it's there */

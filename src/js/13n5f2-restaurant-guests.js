@@ -68,7 +68,7 @@ function assign(V){const left=new Map();for(const q of srcs(V))for(const x of q.
  /* nobody of the staff starts on what there's nothing for: he may still make it himself */const c0=rsCan;rsCan=function(V,j,who){if(V===RSL.V&&j.k==='cook'&&!j.rd&&who&&!who.me&&!(poss(j.d.id,RSL.raw||(RSL.raw=larder(rslSave())))>0))return false;return c0(V,j,who);};
  /* a plate that's ready: a waiter fetches it when there's no cook, or he's slow */const f0=rstFind;rstFind=function(V,who,K){const j=f0(V,who,K);if(j||V!==RSL.V||!who||who.role!=='waiter')return j;const ck=V.staff.some(n=>n.role==='cook');let b=null;for(const q of V.jobs)if(q.k==='cook'&&q.rd&&!q.who&&!q.off&&(!ck||V.t-q.t0>5)&&rsCan(V,q,who)&&(!b||q.t0<b.t0))b=q;return b;};}
 /* ================= money ================= */
-function pay(N,n,kind,S=rslSave()){n=Math.round(n);if(!n)return;const D=S.day;state.credits=Math.max(0,(state.credits||0)+n);if(kind==='tip')D.tips+=n;else{D.takings+=n;S.tot.takings+=n;}bindWallet(state);const e=$('credits');if(e)e.textContent=crFree()?'₵ ∞':'₵ '+fmt(state.credits);
+function pay(N,n,kind,S=rslSave()){n=Math.round(kind==='tip'&&S.k&&S.k.fr?n*2:n);if(!n)return;const D=S.day;state.credits=Math.max(0,(state.credits||0)+n);if(kind==='tip')D.tips+=n;else{D.takings+=n;S.tot.takings+=n;}bindWallet(state);const e=$('credits');if(e)e.textContent=crFree()?'₵ ∞':'₵ '+fmt(state.credits);
   if(N&&N.p&&n>0&&N.p.distanceTo(camera.position)<16)try{sample('ck-clink',{g:.22,rate:1.5});}catch(e){}RSL.pops&&N&&N.p&&RSL.pops(N.p,n);store();}
 RSL.pay=pay;
 /* ================= the chiva ================= */
@@ -77,7 +77,7 @@ function chiva(){const V=RSL.V,L=V.land;if(!L){if(RSL.ch)RSL.ch.g.visible=false;
 const T_IN=6,T_OUT=5;
 function room(){const V=RSL.V,s=V.seats.filter(s=>!s.off&&!s.who).length,on=RSL.L.filter(N=>N.guest&&!N.over).length;return Math.max(0,Math.min(6,s+Math.min(3,V.queue.length)-on));}
 /* how many want to come: stars and prices */
-rslWish=(S,M)=>{if(!M.length)return 0;let q=0;for(const id of M)q+=rslPrice(id,S)/rslWorth(id);q/=M.length;return Math.max(1,(1.5+rslStars(S)*.9)*Math.max(.25,Math.min(1.3,1.9-.9*q)));};const wish=()=>RSL.V.bare?0:rslWish(rslSave(),RSL.V.menu);
+rslWish=(S,M)=>{if(!M.length)return 0;let q=0;for(const id of M)q+=rslPrice(id,S)/rslWorth(id);q/=M.length;return(S.k&&S.k.fr?1.2:1)*Math.max(1,(1.5+rslStars(S)*.9)*Math.max(.25,Math.min(1.3,1.9-.9*q)));};const wish=()=>RSL.V.bare?0:rslWish(rslSave(),RSL.V.menu);
 function chivaGo(dt,t){const S=rslSave(),V=RSL.V,C=RSL.ch;const W=RSL.L.filter(N=>N.over&&N.on);if(!C){/* on foot */RSL.foot=(RSL.foot??3)-dt;if(RSL.foot<=0&&V.open()&&!V.bare&&V.see){RSL.foot=22+Math.random()*16;const n=Math.min(room(),2);for(let i=0;i<n;i++)guest(i);}return;}
   C.t+=dt;const out=RSL.L.filter(N=>N.guest&&N.trip===C.n&&!N.off);if(C.st==='away'){if(C.t>C.w&&(W.length||V.open()&&room()>0&&!V.bare)){C.st='in';C.t=0;C.n++;const n=V.open()?Math.min(room(),Math.max(1,Math.round(wish()*(.7+.6*Math.random())))):0;for(let i=0;i<n;i++)guest(i);}}
   else if(C.st==='in'){if(C.t>=T_IN){C.st='open';C.t=0;try{if(C.d<30)sample('props-shop-bell',{g:.25});}catch(e){}}}else if(C.st==='open'){if((C.t>4&&!out.length&&!W.length)||C.t>40){C.st='out';C.t=0;}}else if(C.t>=T_OUT){C.st='away';C.t=0;C.w=24+Math.random()*16+(5-rslStars())*5;}
@@ -88,7 +88,7 @@ function guest(i){const C=RSL.ch,N=person({guest:1,trip:C?C.n:0,off:0,sl:i});if(
 function*visit(N,i){let V=RSL.V;const C=RSL.ch;if(C){yield{until:()=>C.st==='open'};yield{wait:.4+i*.75};N.p.copy(C.door);N.y=N.p.length()-R;N.f.copy(C.F.z);N.on=true;const a=V.land.off,d=RSL.near(V,_v.copy(a.p).addScaledVector(C.F.x,((i%3)-1)*.7),.9)||a.p.clone().normalize();yield{hop:d.clone().multiplyScalar(R+V.floor(d)),h:.5,T:.6};N.off=1;}
   else{const e=V.see[0],d=RSL.near(V,lp(V.F,e[0]/T+V.F.w/2+(i-.5),e[1]/T+V.F.h/2,0),2);N.p.copy(d).multiplyScalar(R+V.floor(d));N.on=true;N.off=1;}
   rslSave().day.guests++;/* again if the place was rebuilt under him (rslSwap) */do{N.redo=0;yield{wait:.05};N.V=V=RSL.V;yield*rstVisit(V,N);V=RSL.V;}while(N.redo);N.mood=N.mood||0;N.over=1;
-  if(C){const w=V.land?V.land.wait:[],s=w.length?w[N.i%w.length]:V.land?V.land.off:V.door;yield{go:s};yield{until:()=>C.st==='open'&&C.n>N.trip,pose:'stand',f:s.f};yield{wait:.3+Math.random()*3};if(RSL.V.land)yield{go:RSL.V.land.off};yield{hop:C.door.clone(),h:.6,T:.6};}
+  if(C){/* a waiting place of his own, and in one by one: walkers push each other off a place they share, for ever */const w=V.land?V.land.wait:[],o=new Set(RSL.L.filter(q=>q!==N).map(q=>q.ws)),s=N.ws=w.find(q=>!o.has(q))||null;if(s)yield{go:s};yield{until:()=>C.st==='open'&&C.n>N.trip&&C.t<37&&(!C.bd||C.bd===N||C.bd.gone||!RSL.L.includes(C.bd))&&!!(C.bd=N),pose:'stand',f:s?s.f:N.f};N.ws=null;if(RSL.V.land)yield{go:RSL.V.land.off};C.bd=null;yield{hop:C.door.clone(),h:.6,T:.6};}
   else{const e=V.see[0];yield{go:{p:lp(V.F,e[0]/T+V.F.w/2,e[1]/T+V.F.h/2,0),f:N.f.clone(),at:V.lot}};}}
 /* staff: he unlocks them one by one and says what they do */
 rslCost=(n=rslSave().unl||0)=>500*Math.pow(2,n);
@@ -96,7 +96,7 @@ const busy=S=>RSL_ROLES.reduce((n,r)=>n+(S.staff[r]||0),0);RSL.busy=busy;
 rslUnlock=()=>{const S=rslSave(),n=S.unl||0,c=rslCost(n);if(n>=RSL_MOST)return false;if(!crFree()){if((state.credits||0)<c){toast(`That costs ₵${fmt(c)} · you have ₵${fmt(state.credits||0)}`);return false;}state.credits-=c;bindWallet(state);const e=$('credits');if(e)e.textContent='₵ '+fmt(state.credits);save();}
   S.unl=n+1;/* does what's missing first */const r=RSL_ROLES.find(r=>!(S.staff[r]>0))||['waiter','cook'].find(r=>S.staff[r]<RSL_MAX[r]);if(r)rslStaff(r,(S.staff[r]||0)+1);try{sample('ck-tada',{g:.35});}catch(e){}saveProfile();return true;};
 rslStaff=(role,n)=>{const S=rslSave(),V=RSL.V;if(n!=null){const free=Math.max(0,(S.unl||0)-busy(S)+(S.staff[role]||0));S.staff[role]=Math.max(0,Math.min(RSL_MAX[role],free,n));store();}if(!V||!RSL.ready)return S.staff[role]||0;
-  for(const r of RSL_ROLES){const want=S.staff[r]||0,L=RSL.L.filter(N=>N.r0===r);while(L.length>want){const N=L.pop();mine(()=>rstFire(V,N));RSL.L=RSL.C.L=RSL.C.L.filter(q=>q!==N);}while(L.length<want){const i=L.length,N=person({role:r,r0:r,staff:1,on:true,sp:1.8,kid:0});if(N.sc<.9)N.sc=1;N.sc=Math.max(.94,N.sc);N.fl=(N.fl&~1)|2;N.hat=r==='cook'?10:r==='dish'?14:r==='waiter'?0:N.hat===5?0:N.hat;if(N.hat===10||N.hat===14)N.hair=N.hair===2||N.hair===4?1:N.hair;if(r!=='cook')N.cols[1]=0xf4ead6;else N.cols[1]=0xfffdf6;N.cols[2]=0x2a2a34;
+  for(const r of RSL_ROLES){const want=S.staff[r]||0,L=RSL.L.filter(N=>N.r0===r);while(L.length>want){const N=L.pop();mine(()=>rstFire(V,N));RSL.L=RSL.C.L=RSL.C.L.filter(q=>q!==N);}while(L.length<want){const i=L.length,N=person({role:r,r0:r,staff:1,on:true,sp:1.8*BRC.wk(r),kid:0});if(N.sc<.9)N.sc=1;N.sc=Math.max(.94,N.sc);N.fl=(N.fl&~1)|2;N.hat=r==='cook'?10:r==='dish'?14:r==='waiter'?0:N.hat===5?0:N.hat;if(N.hat===10||N.hat===14)N.hair=N.hair===2||N.hair===4?1:N.hair;if(r!=='cook')N.cols[1]=0xf4ead6;else N.cols[1]=0xfffdf6;N.cols[2]=0x2a2a34;
       const s=(r==='cook'?V.cook[i%V.cook.length]:r==='cashier'?V.till:r==='dish'?V.sink:V.rest[i%Math.max(1,V.rest.length)])||V.till;N.p.copy(s.p);N.y=N.p.length()-R;N.f.copy(s.f);mine(()=>rstHire(V,N,r));L.push(N);}}return S.staff[role]||0;};
 /* ================= open, close, start, stop ================= */
 rslOpenSet=o=>{const S=rslSave();if(o&&(!RSL.V||RSL.V.miss.length))return false;S.open=o?1:0;store();if(o&&RSL.ch&&RSL.ch.st==='away')RSL.ch.w=Math.min(RSL.ch.w,RSL.ch.t+2);try{sample('props-shop-bell',{g:.3,rate:o?1:.8});}catch(e){}return true;};
@@ -104,7 +104,7 @@ rslStart=lot=>{if(RSL.V||!LF.get(lot))return;RSL.on=true;const S=rslSave();S.lot
 function ready(V){RSL.V=V;V.root=RSL.root;V.row={};V.menu=[];V.plates=24;V.me=RSL.me;V.late=1;V.open=()=>!!rslSave().open&&!V.miss.length&&!V.bare;V.has=N=>!N.gone;V.hand=N=>N.me?RSL.hand():rsHand(N);V.quiet=()=>!!RSL.open;V.on=on;
   if(V.miss.length)return;keep(V);card(V);go();}
 /* what's remembered of the place for when he's away */
-function keep(V){const S=rslSave(),fids=[];for(const k of V.fr||[]){const r=state.items[k];if(!r)continue;if(!r.fid)frMake(r);if(r.fid)fids.push(r.fid);}S.k={seats:V.seats.length,st:[...new Set(V.cook.filter(c=>!c.cold).map(c=>c.st))],fids};}
+function keep(V){const S=rslSave(),fids=[];for(const k of V.fr||[]){const r=state.items[k];if(!r)continue;if(!r.fid)frMake(r);if(r.fid)fids.push(r.fid);}S.k={seats:V.seats.length,st:[...new Set(V.cook.filter(c=>!c.cold).map(c=>c.st))],fids,fr:Object.values(state.items).some(r=>r.type==='bgsarten')?1:0};}
 RSL.keep=keep;
 /* what the engine tells: money, larder, numbers, sounds */
 function on(k,d){const V=RSL.V,S=rslSave(),D=S.day,snd=(n,p,g,r=1)=>{const h=hearK(p,10);if(h>.05)try{sample(n,{g:g*h,rate:r*(.94+Math.random()*.12)});}catch(e){}};
