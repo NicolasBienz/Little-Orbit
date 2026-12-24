@@ -17,7 +17,7 @@ PWR_USE.microwave=1;
 TOP_H.kcounter=TOP_H.kcounter1=KC_H;
 RAD.kcounter=.75;RAD.kcounter1=.48;RAD.stove=.75;RAD.microwave=.42;
 /* what may stand on a table or a worktop */
-function onTopOk(type,sz){return type==='microwave'||type==='mlampt'||STATUES.has(type)&&sz<=ON_TOP_MAX;}
+function onTopOk(type,sz){return type==='microwave'||type==='mlampt'||STATUES.has(type)&&sz<=ON_TOP_MAX||PLN.top.has(type)&&sz<=(SIZE_OPT[type]?.max||9);}
 
 
 /* ================= shapes the kit lacks ================= */
