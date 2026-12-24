@@ -52,7 +52,7 @@ PW.def('mining',{name:'Nugget Hollow',job:'Miner',acc:'#ffb23e',dark:'#4a2a1c',b
   {n:'Shift boss',gets:['Gold bars','Big orders'],pay:{cr:3000},...mcStage(3)},{n:'Gem master',gets:['Third claim'],pay:{res:{geode:5}}},{n:'Surveyor',gets:['Self-running furnace'],pay:{cr:8000},...mcStage(5)},{n:'Overseer',gets:['Fourth claim'],pay:{cr:12000}},{n:'Mine Baron',gets:['Top prices'],pay:{cr:30000,res:{geode:10}},...mcStage(7)}],
  onRank(r){mcCheer();},
  board:{who:"Mortimer's board",slots:5,take:3,tpl:[
-  {id:'first',to:1,w:1e6,make:(r)=>({t:'Copper for the kettle',ic:'copper',need:{copper:6},pay:{cr:mcS().lent?220:320,pts:30}}),on:S=>!S.fst,start:(c,S)=>{S.fst=1;}},
+  {id:'first',to:1,w:1e6,make:(r)=>({t:'Copper for the kettle',ic:'copper',need:{copper:6},pay:{cr:mcS().lent?220:320,pts:45}}),on:S=>!S.fst,start:(c,S)=>{S.fst=1;}},
   {id:'ore',w:3,make(r,k){const o=mcRnd(r,mcOreList()),n=Math.min(60,mcCount(o,3+r()*2));return{t:`${n} ${RESN[o]}`,ic:o,need:{[o]:n},pay:mcOrd(o,n,4)};}},
   {id:'mix',w:2,make(r,k){const L=mcOreList(),a=mcRnd(r,L),b=mcRnd(r,L.filter(x=>x!==a)),x=Math.min(40,mcCount(a,2)),y=Math.min(40,mcCount(b,2)),p=mcOrd(a,x,2.3),q=mcOrd(b,y,2.3);return{t:'Mixed cartload',ic:'crate',need:{[a]:x,[b]:y},pay:{cr:p.cr+q.cr,pts:p.pts+q.pts}};}},
   {id:'bars',w:3,make(r,k){const L=mcBarList(),b=mcRnd(r,L.slice(-3)),n=Math.max(3,Math.min(24,mcCount(b,4)));return{t:`${n} ${PW.many(n,RESN[b])}`,ic:b,need:{[b]:n},pay:mcOrd(b,n,5)};}},
