@@ -617,6 +617,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 13z2 leaving Provisional Home: until you've been to New Home (`homeLeft`) `worldRow` lets you fly nowhere else and the rocket's screens show one big button (`leaveState/leaveGo`), which opens the planet scanner `#scanScr` (`SCN`).
   It shows the real planet (`makeNewHome` → `createNewHome({state})`), revealed line by line over a hologram. `WORLD_SKILL` = the badge of the skill on a world's card (the store has the community one, your own planets none).
   Cards carry stats only: the user writes the descriptions (`WORLD_DESC`, 14).
+- Melee weapons (the user's wish: many, each with its own attacks, speeds and animations): engine `WPN` in 13zx-weapons-0 (header = manual), the weapons in -a* blades, -b* heavy and cartoon, -c* chains and throws; how to look at and test one: tools/weapons/README.md. Firearms `GUN` (13zx-guns*): tools/guns/BRIEF.md.
+  The user's words and rules for the Red Monster's second round (13i*) are in tools/weapons/BOSS.md, for the Maze's mini bosses, chests with teeth and rooms (13h9*, 13h10*) in tools/weapons/MAZE.md: no red circles on the floor, 20 damage a blow.
+- A planet that gets something new where an old save has something built: never delete it, move it (`cmpMakeRoom`, 13g6: lots with everything on them, connectors, things in the open; test tools/worlds/mining/oldsaves.js).
 
 ## Music
 
