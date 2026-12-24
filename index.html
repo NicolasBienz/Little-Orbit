@@ -372,7 +372,7 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 #alienWarnB::after{content:"";position:absolute;left:18px;bottom:-12px;border:12px solid transparent;border-top-color:#fff;border-bottom:0;border-left-width:4px}
 
 /* ---------- the rocket screen, brought up big (rocket level 2) ---------- */
-#bigScr{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(2,6,12,.55);backdrop-filter:blur(3px)}
+#bigScr{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(2,6,12,.72)}/* no blur: it was worked out again every frame */
 #bigScr[hidden]{display:none}
 #bigScr .mon{width:min(980px,94vw);max-height:90vh;overflow:auto;border-radius:22px;border:10px solid #2a2f38;box-shadow:0 0 0 2px #444b57,0 30px 80px rgba(0,0,0,.6),inset 0 0 60px rgba(64,224,160,.08);
   background:linear-gradient(#0e1a2a,#081019);color:#eaf6ff;padding:18px 22px 22px;animation:bigIn .35s cubic-bezier(.2,1.3,.4,1);background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 4px),linear-gradient(#0e1a2a,#081019)}
