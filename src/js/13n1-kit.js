@@ -138,7 +138,7 @@ function bkMat(){if(BK_MAT)return BK_MAT;const m=BK_MAT=new THREE.MeshStandardMa
 #ifdef USE_INSTANCING
 ph=instanceMatrix[3].x*.31+instanceMatrix[3].z*.27;
 #endif
-transformed+=vec3(sin(uBT*1.1+position.x*.6+ph),.35*sin(uBT*1.7+position.z+ph),cos(uBT*.9+position.z*.7+ph))*.14*k*k;}else if(mt>11.5&&mt<12.5&&aM.w>.5){/* flags, awnings' edges */float k=aM.w/255.;transformed+=normal*sin(uBT*3.1+position.x*2.3+position.y*1.7+position.z*1.9)*.16*k;}else if((mt>7.5&&mt<9.5||mt>51.5)&&aM.w>.5){/* a pipe something runs through: it bulges where that is (K.hose, 13r1) */float k=aM.w/255.,q=fract(aU.x/256./11.-uBT*.22);transformed+=normal*k*(exp(-pow((q-.5)*9.,2.))*.9+exp(-pow((q-.36)*14.,2.))*.35);}}
+transformed+=vec3(sin(uBT*1.1+position.x*.6+ph),.35*sin(uBT*1.7+position.z+ph),cos(uBT*.9+position.z*.7+ph))*.14*k*k;}else if(mt>11.5&&mt<12.5&&aM.w>.5){/* flags, awnings' edges */float k=aM.w/255.;transformed+=normal*sin(uBT*3.1+position.x*2.3+position.y*1.7+position.z*1.9)*.16*k;}else if((mt>7.5&&mt<9.5||mt>51.5)&&aM.w>39.){/* a pipe something runs through: it bulges where that is (K.hose, 13r1) */float k=(aM.w-40.)/215.,q=fract(aU.x/256./11.-uBT*.22);transformed+=normal*k*(exp(-pow((q-.5)*9.,2.))*.9+exp(-pow((q-.36)*14.,2.))*.35);}}
       vBc=aC;vBm=aM;vBu=aU;
 #ifdef USE_INSTANCING
 vAw=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
