@@ -46,4 +46,4 @@ function splashTick(dt){const D=SPL.D;if(D)D.U.uT.value+=dt;for(const S of SPL.s
   if(!fp||fp.y==null||flight||fp.inRocket||fp.dive||fp.sit||fp.board){SPL.top=SPL.was=null;return;}
   const y=fp.y,was=SPL.was;SPL.was=y;if(SPL.top==null||fp.swim||was==null){SPL.top=y;return;}
   /* standing somewhere: the fall is counted from here */if(fp.gnd!=null&&Math.abs(fp.vy)<.01)SPL.top=y;SPL.top=Math.max(SPL.top,y);
-  const pt=poolTop(fp.p),SF=pt??SPL_SURF;if(was>SF&&y<=SF&&fp.vy<-1.2&&!(MW.on&&MW.inT)&&(pt!=null||!lvDry(fp.p)&&waterDist(fp.p)<.1)&&SF-groundH(fp.p)>.1){waterSplash(fp.p,SPL.top-SF,SF);SPL.top=y;}}
+  const pt=MW.on&&MW.inT?mnSurf(fp.p,fp.y):poolTop(fp.p),SF=pt??SPL_SURF;if(was>SF&&y<=SF&&fp.vy<-1.2&&(pt!=null||!lvDry(fp.p)&&waterDist(fp.p)<.1)&&SF-groundH(fp.p)>.1){waterSplash(fp.p,SPL.top-SF,SF);SPL.top=y;}}
