@@ -172,3 +172,5 @@ ITEM_BY.csale.make=rec=>{const g=new THREE.Group(),w=rec?.w||3,h=rec?.hh||3,pr=r
   sm=new THREE.MeshBasicMaterial({map:cityTex(c),toneMapped:false});SALE_M.set(key,sm);}
  for(const{g:ge,m}of once('sale',SALE)){const k=new THREE.Mesh(ge,m);k.userData.noShadow=1;k.receiveShadow=true;g.add(k);}const f=BK.face||(BK.face=(()=>{const a=new THREE.PlaneGeometry(1.60,1.0),b=a.clone().rotateY(PI);a.translate(0,1.75,.0285);b.translate(0,1.75,-.0285);return mergeGeometries([a,b]);})());g.add(new THREE.Mesh(f,sm));return g;};
 }
+/* light versions for far off, for everything of this group */
+NX.lod(['vend','sign','pod','desk','plant','lamp','sofa','rack','holo','palm','xled','xledarch','xvend','xscreen','xwscreen']);NX.lod(['xhwy','xhwyramp'],{cell:.10,far:32});NX.lod(['xshop','cshop'],{cell:.06});
