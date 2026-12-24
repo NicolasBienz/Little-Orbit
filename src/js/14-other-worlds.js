@@ -142,7 +142,7 @@ function* buildMiniJob(st,cull=true,face=MINI_UP,lazy=false){const g=new THREE.G
 function refreshMini(){for(const _ of refreshMiniJob(false));}
 /* the same one world at a time (landing, 13p) */
 /* a newer one puts an end to it; MINI_ST = the world whose sky they were made for */var MINI_GAP=0,MINI_JOB=0,MINI_ST=null;
-function* refreshMiniJob(lazy=true){const job=++MINI_JOB;MINI_ST=state;miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);if(m.imp)scene.remove(m.imp);}minis.clear();const cur=here();
+function* refreshMiniJob(lazy=true){const job=++MINI_JOB;MINI_ST=state;miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);if(m.imp){scene.remove(m.imp);m.imp.geometry.dispose();m.imp.material.dispose();}/* its picture is used again: 5 MB each, eleven of them, after every landing */if(m.rt){SNAPOOL.push(m.rt);m.rt=null;}}minis.clear();const cur=here();
   for(const id of['home',...Object.keys(WORLDS)]){if(id===cur||(id==='home'&&profile.homeBoom))continue;try{const st=loadWorld(id);if(!st)continue;if(lazy){yield;if(job!==MINI_JOB)return;}const pos=posOf(id),q=orbSpin(id),face=pos.clone().negate().normalize().applyQuaternion(q.clone().invert());
     let g;for(const it=buildMiniJob(st,true,face,lazy);;){const r=it.next();if(r.done){g=r.value;break;}if(lazy){yield;if(job!==MINI_JOB)return;}}g.position.copy(pos);g.quaternion.copy(q);scene.add(g);const m={id,g,st,npc:null,snapT:1e9};
     if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}if(lazy){yield;if(job!==MINI_JOB)return;}}
@@ -265,7 +265,7 @@ function friendStep(dt){const t=clock.elapsedTime;const real=!!scope||!!flight;i
   if(scope&&(frame.sc=(frame.sc||0)+dt)>.5){frame.sc=0;scopeCaption();}}
 /* the picture of a far-off world for your sky. Hundreds of things stand on some, too many to draw in one frame: a job, SNAP_N pieces a frame, drawn into a picture of its own (SNAPRT, twice
    as fine as it's shown, its mipmaps smooth it) that only takes the old one's place once it's done. Only that world and the lights are gone through, not the one you're on. snapMini: all at once */
-var SNAP=null,SNAPRT=null,SNAP_N=260;const snapCount=o=>{const U=o.userData;if(U.snN==null){let n=0;o.traverse(q=>{if(q.isMesh||q.isSprite||q.isLine||q.isPoints)n++;});U.snN=n;}return U.snN;};
+var SNAPOOL=[]/* pictures of the last copies, free to be drawn on */,SNAP=null,SNAPRT=null,SNAP_N=260;const snapCount=o=>{const U=o.userData;if(U.snN==null){let n=0;o.traverse(q=>{if(q.isMesh||q.isSprite||q.isLine||q.isPoints)n++;});U.snN=n;}return U.snN;};
 function snapMini(m){for(const _ of snapJob(m,1e9));}
 function*snapJob(m,N=SNAP_N){const g=m.g,U=g.userData,cont=U.cont;g.removeFromParent();g.updateMatrixWorld(true);
   if(!m.layered){g.traverse(x=>x.layers.enable(SCOPE_L));m.layered=1;}
@@ -275,7 +275,7 @@ function*snapJob(m,N=SNAP_N){const g=m.g,U=g.userData,cont=U.cont;g.removeFromPa
   const oc=new THREE.OrthographicCamera(-rb,rb,rb,-rb,.1,rb*8);oc.position.copy(c).addScaledVector(dir,rb*3);
   {const u=orbUp();oc.up.copy(Math.abs(dir.dot(u))>.97?orbUp2():u);}oc.lookAt(c);oc.layers.set(SCOPE_L);oc.updateMatrixWorld();
   /* mipmaps: shown smaller than the snapshot, it was sampled without them and sparkled */
-  if(!SNAPRT){SNAPRT=new THREE.WebGLRenderTarget(IMP_RES*2,IMP_RES*2,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});SNAPRT.texture.anisotropy=renderer.capabilities.getMaxAnisotropy();}
+  if(!SNAPRT)SNAPRT=SNAPOOL.pop()||null;if(!SNAPRT){SNAPRT=new THREE.WebGLRenderTarget(IMP_RES*2,IMP_RES*2,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});SNAPRT.texture.anisotropy=renderer.capabilities.getMaxAnisotropy();}
   const rt=SNAPRT;SNAPRT=null;const wm=g.children[1],P=g.children.filter(o=>o!==cont&&o!==wm);if(cont)P.push(...cont.children);P.push(wm);/* its water last: you see what's in it through it */
   let first=true;try{for(let i=0;i<P.length;){if(!first){yield;if(U.cont!==cont||m.g!==g||minis.get(m.id)!==m){m.snapT=1e9;return;}}const L=[];for(let n=0;i<P.length&&(!L.length||n<N);i++){L.push(P[i]);n+=snapCount(P[i]);}snapDraw(rt,oc,L,c,first);first=false;}
     const old=m.rt;m.rt=rt;SNAPRT=old||null;
@@ -521,10 +521,11 @@ function homeEnter(k){let L=profile.homeBoom&&WORLDS.nhome?'nhome':null;
         st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};}catch(e){}}
     st.visit=L;homeSlot=k;enterWorld(st,k);if(profile.loc!==L){profile.loc=L;saveProfile();}}
   else if(profile.loc&&profile.loc!=='home'){profile.loc=null;saveProfile();}}
+/* what stands on it waits in TRD.q and is set out behind the title, a few things a frame (titleJob, 13pa) */LND.defer=true;
 homeEnter(active);
 /* a rocket that was left "away" (page closed mid-visit) comes home on its own */
 if(!state.visit){const w=Object.values(state.items||{}).find(x=>x.type==='wreck'&&x.away);if(w){delete w.away;delete w.float;w.land=1;}}
 /* the other worlds in the sky are made behind the title, a bit at a time (titleJob, 13pa) */
-rebuild(['items']);   /* only now does everything have its shape (13zx) */
+LND.q=[];rebuild();LND.defer=false;TRD.q=LND.q;TRD.qs=state;LND.q=[];   /* only now does everything have its shape (13zx) */
 setTool('pick');$('boot').remove();frame();
 }

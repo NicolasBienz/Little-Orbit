@@ -1,6 +1,6 @@
 /* ---------- loop ---------- */
 /* the things standing on the planet are built at the very end (14), when every file has given them their shapes. titleWalk: whole walls, as you see them walking (BLT, 04) */
-applyLevel();titleWalk();rebuild(['lots','walls','floors']);commit();renderTray();renderLevel();setTimeout(startTitle,300);
+applyLevel();titleWalk();rebuild(['lots']);commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
 function frame(){
   if(document.body.classList.contains('quit')){clock.getDelta();requestAnimationFrame(frame);return;}   /* quit: nothing runs or draws */
