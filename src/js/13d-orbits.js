@@ -53,6 +53,6 @@ function impPose(m){const g=m.g,c=g.position,dir=c.clone().negate().normalize();
 function orbTick(){if(ORB.rb){const B=ORB.rb;if(!minis.get(B.m.id)||B.m.g!==B.g){ORB.rb=null;return;}const t0=performance.now();
     while(performance.now()-t0<3){const r=miniCtx(B.m.st,B.g.userData.lf||[],()=>B.it.next());if(r.done){const g=B.g,old=g.userData.cont;
       if(old){g.remove(old);old.traverse(o=>{if(o.isMesh&&o.geometry)try{o.geometry.dispose();}catch(e){}});}g.add(B.out.g);g.userData.cont=B.out.g;g.userData.anims=B.out.anims;g.userData.face=B.face;
-      if(B.m.layered)B.out.g.traverse(x=>x.layers.enable(SCOPE_L));if(g.userData.lazy){g.userData.lazy=0;B.m.snapT=1e9;}ORB.rb=null;break;}}return;}
+      B.m.ok=B.m.ask=0;if(B.m.layered)B.out.g.traverse(x=>x.layers.enable(SCOPE_L));if(g.userData.lazy){g.userData.lazy=0;B.m.snapT=1e9;}ORB.rb=null;break;}}return;}
   for(const m of minis.values()){const g=m.g;if(!g.userData.culled||!g.userData.face)continue;const f=orbFace(g);
-    if(g.userData.lazy||f.angleTo(g.userData.face)>ORB_REB){const out={g:new THREE.Group(),anims:[]};ORB.rb={m,g,face:f,out,it:miniContent(m.st,f,true,out)};return;}}}
+    if(g.userData.lazy||!PREP.it&&f.angleTo(g.userData.face)>ORB_REB){const out={g:new THREE.Group(),anims:[]};ORB.rb={m,g,face:f,out,it:miniContent(m.st,f,true,out)};return;}}}
