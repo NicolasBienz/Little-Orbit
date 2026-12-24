@@ -78,9 +78,9 @@ const FAC_BUF=200;
 const facBaseY=rec=>lotY(rec);
 function facLot(rec,x,y,z,c=itemC(rec),b=facBaseY(rec)){const r=(rec.rot||0)*Math.PI/2,cs=Math.cos(r),sn=Math.sin(r);return[c[0]*T+x*cs+z*sn,c[1]*T+z*cs-x*sn,b+y];}
 function facDir(rec,x,z){const r=(rec.rot||0)*Math.PI/2,cs=Math.cos(r),sn=Math.sin(r);return[x*cs+z*sn,z*cs-x*sn];}
-/* how tall a thing is (from its model, once per kind and size) */
-var FAC_TOPS={};function facTall(rec){const d=ITEM_BY[rec.type];if(!d)return 1;if(d.stairs)return 3;if(d.fac==='lift')return beltBase(rec)+liftH(rec)+.9;const k=rec.type+(rec.sz||1);if(FAC_TOPS[k])return FAC_TOPS[k];let o=null;for(const[q,r]of Object.entries(state.items))if(r.type===rec.type&&(r.sz||1)===(rec.sz||1)&&objs.items.get(q)){o=objs.items.get(q);break;}
-  let own=false;if(!o){try{o=d.make({type:rec.type,sz:rec.sz});own=true;}catch(e){return 1;}}o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert(),B=new THREE.Box3(),Q=new THREE.Box3(),M=new THREE.Matrix4();let any=false;o.traverse(m=>{if(!m.isMesh||m.userData.ink||!m.geometry||!m.visible)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();B.union(Q.copy(m.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(inv,m.matrixWorld)));any=true;});
+/* how tall a thing is (from its model, once per kind, size and style) */
+var FAC_TOPS={};function facTall(rec){const d=ITEM_BY[rec.type];if(!d)return 1;if(d.stairs)return 3;if(d.fac==='lift')return beltBase(rec)+liftH(rec)+.9;const ls=rec.lk&&rec.lk.s||'',k=rec.type+(rec.sz||1)+ls;if(FAC_TOPS[k])return FAC_TOPS[k];let o=null;for(const[q,r]of Object.entries(state.items))if(r.type===rec.type&&(r.sz||1)===(rec.sz||1)&&(r.lk&&r.lk.s||'')===ls&&objs.items.get(q)){o=objs.items.get(q);break;}
+  let own=false;if(!o){try{o=d.make({type:rec.type,sz:rec.sz,lk:rec.lk});own=true;}catch(e){return 1;}}o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert(),B=new THREE.Box3(),Q=new THREE.Box3(),M=new THREE.Matrix4();let any=false;o.traverse(m=>{if(!m.isMesh||m.userData.ink||!m.geometry||!m.visible)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();B.union(Q.copy(m.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(inv,m.matrixWorld)));any=true;});
   if(!any)return 1;const h=B.max.y;if(h>.05)FAC_TOPS[k]=h;return h;}
 /* what a run has to know about where it stands: floors under its legs, walls it goes through */
 function beltCtx(rec){const F=rec.lot&&LF.get(rec.lot);if(!F||rec.gx==null)return null;const def=ITEM_BY[rec.type],l=rec.l||0,b=lotY(rec),c=itemC(rec);

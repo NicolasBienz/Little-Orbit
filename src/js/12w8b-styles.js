@@ -293,7 +293,7 @@ function styLook(def,rec){const S=def.sty,k=styOld(S,rec),st=k&&S.by[k.s]||S.sty
   if(rec&&rec.color!=null&&!rec.lk){const q=S.oldRow||'a',r=styRows(def,st).find(x=>x[0]===q);if(r&&!(k&&k[q])){const c=new THREE.Color(rec.color),e=new THREE.Color();let b=9;for(const id of r[2]){const f=DFIN[id];e.set(f.ramp?f.ramp[1]:f.c);const w=Math.hypot(c.r-e.r,c.g-e.g,c.b-e.b);if(w<b){b=w;L[q]=id;}}}}
   return rec&&S.look?S.look(rec,L)||L:L;}
 /* what's kept of a look: only what isn't the usual */
-function styPack(def,L){const S=def.sty,st=S.by[L.s]||S.styles[0],o={};if(st!==S.styles[0])o.s=st.id;for(const[q,,,d]of styRows(def,st))if(L[q]&&L[q]!==d)o[q]=L[q];return Object.keys(o).length?o:undefined;}
+function styPack(def,L){const S=def.sty,st=S.by[L.s]||S.styles[0],o={};if(st!==S.styles[0]||S.old)o.s=st.id;/* with old() the first style is said too, or old() would answer again */for(const[q,,,d]of styRows(def,st))if(L[q]&&L[q]!==d)o[q]=L[q];return Object.keys(o).length?o:undefined;}
 /* the same thing in another style: finishes you chose yourself stay, the others are the new style's own */
 function styTo(def,L,s){const S=def.sty,A=styRows(def,S.by[L.s]),N={s};for(const[q,,l,d]of styRows(def,S.by[s])){const r=A.find(x=>x[0]===q);N[q]=r&&L[q]!==r[3]&&l.includes(L[q])?L[q]:d;}return N;}
 /* tells shapes apart (finishes don't change them) */

@@ -1,35 +1,39 @@
 /* ---------- touching down: the world is made while you walk about in your rocket ----------
    arrive (14) puts you straight in the cockpit (landWorld, then landInside). Everything that stands on the new planet waits in LND.q and is
-   built a few milliseconds a frame (landTick), then the other planets in its sky, the pictures are sent to the graphics card and the shaders
-   compiled in the background. Until all that's done the world isn't drawn (landView): the window shows the dust your landing kicked up, the
-   cockpit's screen shows the air check, and the door stays shut (landHeld): "Checking if O2 levels are safe". */
-var LND={on:false,defer:false,q:[],n:0,it:null,ph:'',k:0,t:0,st:null,dust:null,U:null,shown:0,mats:new Set(),tex:[],settle:0};
+   built a few milliseconds a frame (landTick): what the world itself still has to make (Atlantis' city, the mine's caves...: worldWork, 13pa), then the
+   things on it, then the other planets in its sky; all of it goes to the graphics card through the queue of 13pa. Until all that's done the world isn't
+   drawn (landView): the window shows the dust your landing kicked up, the cockpit's screen shows the air check, and the door stays shut (landHeld):
+   "Checking if O2 levels are safe". Then it's shown a part at a time behind the last of the dust. */
+var LND={on:false,defer:false,q:[],n:0,it:null,ph:'',k:0,t:0,st:null,dust:null,U:null,shown:0,settle:0,hid:null,wait:0};
 {const a0=addObj;addObj=function(kind,key,rec){if(LND.defer&&kind!=='lots'&&!(kind==='items'&&rec.type==='wreck')){LND.q.push([kind,key]);return;}return a0(kind,key,rec);};}
 /* enterWorld, but its things wait their turn */
 function landWorld(st,k){LND.q=[];LND.defer=true;try{enterWorld(st,k);}finally{LND.defer=false;}LND.st=state;}
 /* into the cockpit, and the work begins. False: no cockpit to be in (then all is made at once, as before) */
-function landInside(){Object.assign(LND,{on:true,ph:'build',n:LND.q.length,k:0,t:0,it:null,shown:0,settle:0,said:0});LND.mats.clear();LND.tex=[];
+function landInside(){Object.assign(LND,{on:true,ph:'world',n:LND.q.length,k:0,t:0,it:null,shown:0,settle:0,said:0,hid:null,wait:0});
   try{enterRocketNow();}catch(e){console.error(e);}if(!rkInside){landFinish();return false;}landDust();renderCock();return true;}
 function landOne(){const[kind,key]=LND.q.shift(),rec=state[kind]&&state[kind][key];if(!rec||objs[kind].has(key)||kind==='items'&&!ITEM_BY[rec.type]||rec.lot&&!LF.has(rec.lot))return;
   /* a shape in styles nobody has made yet (12w8b2): the others go first */if(kind==='items'&&LND.on&&!styReady(rec,1)){LND.q.push([kind,key]);styWork(6);return;}
-  try{addObj(kind,key,rec);}catch(e){console.warn('landing',key,e);}const o=objs[kind].get(key);if(o)o.traverse(m=>{for(const x of Array.isArray(m.material)?m.material:m.material?[m.material]:[])if(!LND.mats.has(x)){LND.mats.add(x);LND.fresh.push(m);}});}
+  try{addObj(kind,key,rec);}catch(e){console.warn('landing',key,e);}gpuAsk(objs[kind].get(key));}
 /* everything still waiting, now (leaving for the menu, or no cockpit) */
-function landFinish(){if(!LND.on&&!LND.q.length)return;LND.fresh=[];if(state===LND.st){while(LND.q.length)landOne();landBuilt();try{refreshMini();}catch(e){}}LND.q=[];LND.on=false;LND.ph='';LND.it=null;if(LND.dust)LND.dust.visible=false;}
+function landFinish(){if(!LND.on&&!LND.q.length)return;landShowAll();if(state===LND.st){if(MW.it)mineBuild();worldWork(here(),state);while(LND.q.length)landOne();landBuilt();try{refreshMini();}catch(e){}}LND.q=[];LND.on=false;LND.ph='';LND.it=null;if(LND.dust)LND.dust.visible=false;}
 function landBuilt(){DMV=(DMV||0)+1;roomCache=new Map();ROOM.dirty=1;ROOM.ver++;try{lampLook();}catch(e){}try{applyLevel();}catch(e){}}
-/* shaders for what was just made, compiled in the background where the browser can (as they will be used: into the composer's picture) */
-function landCompile(L){if(!L.length)return;const rt=renderer.getRenderTarget(),each=f=>L.forEach(f);try{renderer.setRenderTarget(composer.readBuffer);renderer.compile({traverse:each,traverseVisible:()=>{}},camera,scene);}catch(e){}renderer.setRenderTarget(rt);
-  for(const m of L)for(const x of Array.isArray(m.material)?m.material:[m.material]){const add=t=>{if(t&&t.isTexture&&t.image&&t.version>0&&!t.isRenderTargetTexture&&!t.isVideoTexture&&!LND.tex.includes(t))LND.tex.push(t);};for(const k of['map','normalMap','roughnessMap','emissiveMap','aoMap','alphaMap','metalnessMap'])add(x[k]);if(x.uniforms)for(const u of Object.values(x.uniforms))if(u)add(u.value);}}
-const LND_PART={build:[0,.55],sky:[.55,.8],pics:[.8,.92],shade:[.92,1],show:[1,1]};
+const LND_PART={world:[0,.30],build:[.30,.65],sky:[.65,.78],gpu:[.78,.97],show:[.97,1]};
+/* the world's own heavy part; true when it's there */
+function landWorldWork(ms){const t=performance.now();if(!worldWork(here(),state,ms))return false;if(MW.it)do{if(MW.it.next().done){MW.it=null;break;}}while(performance.now()-t<ms);return!MW.it;}
+/* the first sight of it: everything standing there is hidden, then shown some at a time (each thing's first drawing costs a little) */
+function landHide(){const L=LND.hid=[];for(const k in objs)for(const o of objs[k].values())if(o.visible){o.visible=false;L.push(o);}}
+function landShowAll(n=1e9){const L=LND.hid;if(!L)return true;while(L.length&&n-->0)L.pop().visible=true;if(!L.length)LND.hid=null;return!LND.hid;}
 function landTick(dt){if(!LND.on){if(LND.dust&&LND.dust.visible){LND.U.uK.value-=dt/2.2;if(LND.U.uK.value<=0||!rkInside)LND.dust.visible=false;LND.U.uT.value+=dt;}return;}
   if(state!==LND.st||!rkInside){LND.q=state===LND.st?LND.q:[];landFinish();return;}
-  LND.t+=dt;LND.U.uT.value+=dt;const t0=performance.now(),left=()=>performance.now()-t0<9;LND.fresh=[];
+  LND.t+=dt;LND.U.uT.value+=dt;const t0=performance.now(),left=ms=>performance.now()-t0<ms;
   /* the first moments are yours: the drop from the window plays smoothly */
   if(LND.t<.12)return;let p=0;
-  if(LND.ph==='build'){do{if(!LND.q.length)break;landOne();}while(left());landCompile(LND.fresh);p=1-LND.q.length/Math.max(1,LND.n);if(!LND.q.length){landBuilt();LND.ph='sky';LND.it=refreshMiniJob();LND.i=0;}}
-  else if(LND.ph==='sky'){let d=false;try{d=LND.it.next().done;}catch(e){console.warn('landing sky',e);d=true;}LND.i++;p=Math.min(1,LND.i/10);if(d){LND.it=null;LND.ph='pics';LND.n=LND.tex.length;}}
-  else if(LND.ph==='pics'){while(LND.tex.length&&left()){try{renderer.initTexture(LND.tex.shift());}catch(e){}}p=1-LND.tex.length/Math.max(1,LND.n);if(!LND.tex.length){LND.ph='shade';LND.wait=0;}}
-  else if(LND.ph==='shade'){LND.wait+=dt;const P=renderer.info.programs||[],w=P.filter(q=>{try{return!q.isReady();}catch(e){return false;}}).length;p=1-w/Math.max(1,P.length);if(!w||LND.wait>15)LND.ph='show';}
-  else if(LND.ph==='show'&&++LND.settle>4){LND.on=false;LND.ph='';LND.U.uK.value=1;renderCock();try{sample('mechanical-latch-heavy',{g:.5});sample('props-shop-bell',{g:.35,at:.15});}catch(e){}toast(LND.said?'O2 levels are safe · you can climb out now':'O2 levels are safe',true);return;}
+  if(LND.ph==='world'){p=1-Math.exp(-LND.t/2.5);if(landWorldWork(7))LND.ph='build';gpuTick(2.5);}
+  else if(LND.ph==='build'){do{if(!LND.q.length)break;landOne();}while(left(6.5));gpuTick(2.5);p=1-LND.q.length/Math.max(1,LND.n);if(!LND.q.length){landBuilt();LND.ph='sky';LND.it=refreshMiniJob();LND.i=0;}}
+  else if(LND.ph==='sky'){let d=false;try{d=LND.it.next().done;}catch(e){console.warn('landing sky',e);d=true;}LND.i++;p=Math.min(1,LND.i/10);gpuTick(2.5);if(d){LND.it=null;LND.ph='gpu';LND.wait=0;LND.n=0;}}
+  /* all that's in view goes to the graphics card; once more when it's done, for what the world has made in the meantime */
+  else if(LND.ph==='gpu'){if(LND.n<2&&!gpuLeft()){LND.n++;gpuAsk(scene,true);LND.m=Math.max(1,gpuLeft());}gpuTick(9);LND.wait+=dt;p=(LND.n>1?1:1-gpuLeft()/LND.m);if(LND.n>1&&!gpuLeft()||LND.wait>20){landHide();LND.ph='show';}}
+  else if(LND.ph==='show'){if(landShowAll(90)&&++LND.settle>4){LND.on=false;LND.ph='';LND.U.uK.value=1;renderCock();try{sample('mechanical-latch-heavy',{g:.5});sample('props-shop-bell',{g:.35,at:.15});}catch(e){}toast(LND.said?'O2 levels are safe · you can climb out now':'O2 levels are safe',true);return;}}
   const a=LND_PART[LND.ph]||[1,1],k=a[0]+(a[1]-a[0])*Math.max(0,Math.min(1,p));LND.k=Math.max(LND.k,k);}
 /* asked by the door, the pilot and the outside view: may he? */
 function landHeld(){if(!LND.on)return false;const n=performance.now();if(n-(LND.said||0)>900){LND.said=n;toast('Checking if O2 levels are safe');RI.sw=.5;try{sample('mechanical-lock-heavy',{g:.4,rate:1.1});}catch(e){}}return true;}

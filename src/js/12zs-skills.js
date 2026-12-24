@@ -391,7 +391,7 @@ const SKILL_ITEMS=[
   {id:'fwind',name:'Wind turbine',cat:'home',th:'earth',price:1500,skill:'f5',machine:1,grow:30,value:25,make(){const g=new THREE.Group();const P=machineModel('m_wind',g);
     g.userData.anim=t=>{machSpin(P.Rotor,-t*1.6);machSpin(P.Cups,t*5);machGlow(P.Glow,Math.sin(t*2.2)>.6?1.4:.75);};return g;}},
   /* mining */
-  {id:'mrocks',name:'Rock pile',cat:'home',th:'earth',price:30,skill:'m1',make(){const g=new THREE.Group();[[0,.25,0,.35],[.32,.16,.1,.24],[-.3,.15,.12,.22],[.1,.12,-.3,.2],[-.12,.5,.02,.2]].forEach(([x,y,z,s],i)=>sp(g,skm(i%2?0x8f8a84:0x76726d,{roughness:.95}),x,y,z,s,s*.8,s));return g;}},
+  {id:'mrocks',name:'Rock pile',cat:'home',th:'earth',price:30,skill:'m1'},
   {id:'mlantern',name:'Mine lantern post',cat:'home',th:'earth',price:60,skill:'m1',make(){const g=new THREE.Group();bx(g,.12,1.7,.12,skm(SK_WD),0,.85,0);bx(g,.5,.08,.08,skm(SK_WD),.2,1.62,0);
     const L=new THREE.Group();L.position.set(.4,1.45,0);g.add(L);bx(L,.04,.12,.04,skm(SK_IR),0,.1,0);cy(L,.09,.16,skGlow(0xffc060,1.5),0,-.03,0);cy(L,.1,.03,skm(SK_IR),0,.06,0);cy(L,.1,.03,skm(SK_IR),0,-.12,0);
     g.userData.anim=t=>{L.rotation.z=.08*Math.sin(t*1.3);};return g;}},
