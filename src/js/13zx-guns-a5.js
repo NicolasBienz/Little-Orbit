@@ -1,0 +1,17 @@
+/* ---------- the six kinds of ammunition as things to look at: GK.extra.am_light … (pictures, shelves, what enemies drop): gunModel('am_light',near,false) ----------
+   Drawn like the guns: metres, noses to +z, about 8 cm. */
+{
+const P=(m,c,w=0,t=0,e=0)=>tkP(m,c,w,t,e),PI=Math.PI,S=Math.sin,C=Math.cos,X=GK.extra;
+/* a card box with its flap open, w wide, h high, d deep, in one colour with a paper band */
+const box=(K,w,h,d,c,band)=>{const B=P('paint',c),D=P('paint','#2a2220'),W=P('paint',band);K.at(0,h/2,0,()=>K.box(w,h,d,B,{ch:.0014}));K.at(0,h+.0004,0,()=>K.box(w-.004,.0010,d-.004,D,{ink:0,ch:.0002}));K.at(0,h*.46,0,()=>K.box(w+.0012,h*.40,d+.0012,W,{ink:0,ch:.0008}));K.at(0,h+.010,-d/2-.0045,()=>K.box(w,.0016,.022,B,{ch:.0004}),-1.15);};
+const up=(K,f)=>K.at(0,0,0,f,-PI/2);/* noses up */
+X.am_light={make(K){const n=K.n;box(K,.052,.030,.040,'#c8452f','#f3e6c8');for(let i=0;i<4;i++)for(let j=0;j<3;j++){const h=.016+((i*7+j*3)%4)*.0012;K.at(-.0172+i*.0115,h,-.0115+j*.0115,()=>up(K,()=>K.cart(0,0,0,.029,.0047,{tip:'round',ink:j===2||i===0||i===3?1:0,n:12})));}
+ K.at(.040,.0050,.012,()=>K.cart(0,0,-.012,.029,.0050,{tip:'round'}),0,.7);}};
+X.am_shells={make(K){const R=P('enamel','#c8322c',.2),R2=P('enamel','#8f1f1f',.2),G=P('gold','#d9a035',.6),n=K.n;const sh=(x,y,z,c)=>K.z(x,y,z,()=>{K.lathe([[.0085,0],[.0122,.0004],[.0122,.0026],[.0108,.0034],[.0108,.0165]],n(20,8),G);K.lathe([[.0106,.0160],[.0106,.0560],[.0096,.0585],[.0060,.0580],[.0040,.0560],[.0002,.0558]],n(20,8),c);});
+ K.at(-.014,.012,0,()=>sh(0,0,-.028,R),0,.10);K.at(.0125,.012,.002,()=>sh(0,0,-.028,R),0,-.08);K.at(-.001,.0325,.002,()=>sh(0,0,-.028,R2),0,.02);}};
+X.am_rifle={make(K){const N=P('steel','#c9d1d9',.6);for(let i=0;i<5;i++)K.cart(-.022+i*.011,.004,-.036+(i%2)*.0004,.072,.0052,{tip:'spitz',neck:.66,n:14});K.at(0,.004,-.0335,()=>K.box(.060,.0125,.0060,N,{ch:.0012}));for(const s of[1,-1])K.at(0,.004+s*.0060,-.030,()=>K.box(.058,.0016,.0110,N,{ch:.0004}));}};
+X.am_heavy={make(K){K.at(-.014,.0125,0,()=>K.cart(0,0,-.040,.082,.0125,{tip:'spitz',neck:.72,n:20,lead:'#c0402c'}),0,.12);K.at(.0150,.0125,.002,()=>K.cart(0,0,-.040,.082,.0125,{tip:'spitz',neck:.72,n:20,lead:'#c0402c'}),0,-.10);K.at(0,.0340,-.002,()=>K.cart(0,0,-.040,.082,.0125,{tip:'spitz',neck:.72,n:20,lead:'#2f3a46'}),0,.02);}};
+X.am_belt={make(K){const N=P('steel','#6d7885',.5);const at=t=>[-.055+t*.110,.012+.016*S(t*PI*2+.4)];for(let i=0;i<11;i++){const t=i/10,[x,y]=at(t),[x2,y2]=at(t+.01),a=Math.atan2(y2-y,x2-x);K.at(x,y,0,()=>{K.cart(0,0,-.030,.060,.0046,{tip:'spitz',neck:.66,n:12});for(const z of[-.016,-.002])K.z(0,0,z,()=>K.lathe([[.0050,0],[.0060,.0004],[.0060,.0064],[.0050,.0068]],K.n(14,6),N,{cap:0}));K.at(.0055,0,-.0062,()=>K.box(.0060,.0022,.0170,N,{ch:.0005,ink:0}));},0,0,a);}}};
+X.am_rocket={make(K){const n=K.n,G=P('enamel','#5e7a4a',.3),R=P('enamel','#d8402f',.2),W=P('enamel','#f6efe2',.2),N=P('steel','#8b96a2',.5);K.z(0,.02,-.060,()=>{K.lathe([[.0060,-.006],[.0095,0],[.0080,.006],[.0080,.030],[.0100,.036],[.0100,.050],[.0190,.062],[.0205,.070],[.0205,.092]],n(26,9),G);K.lathe([[.0207,.0915],[.0207,.0985]],n(26,9),W,{cap:0});K.lathe([[.0205,.0980],[.0200,.104],[.0165,.116],[.0100,.126],[.0050,.130],[.0002,.131]],n(26,9),R,{sm:1});K.lathe([[.0036,.130],[.0036,.138],[.0002,.139]],10,N);K.lathe([[.0102,.0375],[.0112,.0385],[.0112,.0465],[.0102,.0475]],n(22,8),W,{cap:0,ink:0});});
+ for(let i=0;i<4;i++)K.at(0,.02,0,()=>K.slab(K.rnd2([[-.062,.0075,.001],[-.066,.0230,.003],[-.056,.0250,.003],[-.034,.0085,.002]]),.0024,R,{bev:.0006}),0,0,PI/4+i*PI/2);}};
+}

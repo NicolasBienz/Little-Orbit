@@ -7,7 +7,7 @@
    and falls when you let go, over MN_HOT it bites nearly twice as fast, at 1 it seizes up.
    What the workshop's levels do (PW.up('mining',…)): pick 0..5 breaks hard ≤ its level (+12% speed each) · drill 0..4 breaks hard ≤ level+1 (+12% bite, +20% longer to overheat each) · pack 0..5 = MN_PACK pieces · lamp, boots, helmet, dyn: 13g4.
    The pack: S.pack {id:n}; it goes to profile.res when you're up in the open (mnUnload) or it's sent up in a cart (13g3). */
-var MN_ORE={coal:{n:'Coal',lv:1,worth:5,hard:0,col:'#3a3a46',hp:2},iron:{n:'Iron ore',lv:1,worth:8,hard:0,col:'#c0704a',hp:3},copper:{n:'Copper ore',lv:1,worth:9,hard:0,col:'#f08a42',hp:3},crystal:{n:'Crystals',lv:1,worth:12,hard:0,col:'#5fe0f0',gem:1,hp:3},
+var MN_ORE={coal:{n:'Coal',lv:1,worth:5,hard:0,col:'#3a3a46',hp:2},iron:{n:'Iron ore',lv:1,worth:8,hard:0,col:'#d0603a',hp:3},copper:{n:'Copper ore',lv:1,worth:9,hard:0,col:'#38c9a4',hp:3},crystal:{n:'Crystals',lv:1,worth:12,hard:0,col:'#5fe0f0',gem:1,hp:3},
   silver:{n:'Silver ore',lv:2,worth:15,hard:1,col:'#d4e2f0',hp:3},amethyst:{n:'Amethyst',lv:2,worth:18,hard:1,col:'#a45cf5',gem:1,hp:3},gold:{n:'Gold nuggets',lv:2,worth:22,hard:1,col:'#ffc832',hp:4},
   sapphire:{n:'Sapphire',lv:3,worth:28,hard:2,col:'#2f6cff',gem:1,hp:5},ruby:{n:'Ruby',lv:3,worth:31,hard:3,col:'#ff2f56',gem:1,hp:5},emerald:{n:'Emerald',lv:3,worth:34,hard:3,col:'#20d878',gem:1,hp:5},
   diamond:{n:'Diamond',lv:4,worth:70,hard:4,col:'#d8f6ff',gem:1,hp:5},starstone:{n:'Starstone',lv:4,worth:160,hard:5,col:'#ff9af0',gem:1,hp:6}};

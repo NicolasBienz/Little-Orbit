@@ -153,7 +153,7 @@ function inkRoomStuff(C){const L=C.il||[],V=()=>new THREE.Vector3(),U={uRl:{valu
 function inkGlass(){return bkGlass();}
 /* ---- being there ---- */
 function inkG(){if(!IKW.g){IKW.g=new THREE.Group();IKW.g.name='inkwell';IKW.g.visible=false;scene.add(IKW.g);}return IKW.g;}
-function inkEnter(on){inkG().visible=on;planet.material=on?inkGround():planetMat;if(on){inkUpload(planetMat.uniforms,true);if(!LND.on)inkWork();}else{IKW.near.n=-1;cloudMat.color.setHex(0xffffff);}farBlur.uniforms.uNoir.value=on?2:theme==='noir'?1:0;if(typeof inkGo2==='function')inkGo2(on);}
+function inkEnter(on){inkG().visible=on;if(on)planet.material=inkGround();else if(planet.material===INK_GM)planet.material=planetMat;if(on){inkUpload(planetMat.uniforms,true);if(!LND.on)inkWork();}else{IKW.near.n=-1;cloudMat.color.setHex(0xffffff);}farBlur.uniforms.uNoir.value=on?2:theme==='noir'?1:0;if(typeof inkGo2==='function')inkGo2(on);}
 /* everything heavy, a few milliseconds a frame on the way there (ms left out: all of it now) */
 function inkWork(ms){if(IKW.done)return;const J=IKW.job||(IKW.job=(function*(){inkLots();yield;yield*inkField().fill();inkField().texture();yield;yield*inkField2().fill();inkField2().texture();mineN3();yield;bkAtlas();yield;if(typeof inkBuild==='function')yield*inkBuild();if(typeof inkPeople==='function')yield*inkPeople();if(typeof inkStrays==='function')yield*inkStrays();if(typeof inkBackroom==='function')yield*inkBackroom();})());
   const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){IKW.done=true;if(ms!=null)gpuAsk(inkG());break;}}

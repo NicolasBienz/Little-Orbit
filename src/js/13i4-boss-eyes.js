@@ -41,7 +41,8 @@ function beVeins(){const W=1024,H=512,c=document.createElement('canvas');c.width
   for(let i=0;i<62;i++)grow(rnd()*W,H*(.36+.26*rnd()),-Math.PI/2+(rnd()-.5)*1.6,.9+rnd()*.7,40,false);
   const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.anisotropy=4;t.flipY=false;return t;}
 /* ---- the ball ---- */
-const BE_EYE=`uniform sampler2D uIr,uVe;uniform mat3 uRot;uniform float uPu,uAng,uPain;uniform vec3 uSun;uniform vec3 uTint;varying vec3 vP,vV,vNo;float beWet,beOcc,beTear;${BE_NOISE}${BE_LID}
+const BE_EYE=`uniform sampler2D uIr,uVe;uniform mat3 uRot;uniform float uPu,uAng,uPain;uniform vec3 uSun;uniform vec3 uTint;varying vec3 vP,vV,vNo;float beWet,beOcc,beTear,beIrL;${BE_NOISE}${BE_LID}
+  /* where the iris is; beIrL = the light of its own it gets: sky gathered by the cornea, or the lids' shade swallows it */float co0(float th){return 1.-smoothstep(${(BE_TI-.055).toFixed(3)},${(BE_TI+.075).toFixed(3)},th);}
   vec3 beCol(){vec3 P=vP,V=normalize(vV),N=normalize(vNo);float len=length(P),th=acos(clamp(P.y/len,-1.,1.));
     /* the white: cream, yellower and pinker towards the back, stains, veins with a soft red halo */
     float fu=atan(P.z,P.x)/6.28318+uSeed*.137,lv=log2(max(length(fwidth(P))*170.,1.));vec3 ve=textureLod(uVe,vec2(fu,th/3.14159),lv).rgb,vb=textureLod(uVe,vec2(fu,th/3.14159),lv+3.5).rgb;
@@ -53,11 +54,12 @@ const BE_EYE=`uniform sampler2D uIr,uVe;uniform mat3 uRot;uniform float uPu,uAng
     const float RI=${Math.sin(BE_TI).toFixed(4)},H0=${(Math.cos(BE_TI)-.06).toFixed(4)};vec3 rd=refract(-V,N,.745);rd.y=min(rd.y,-.14);float hh=H0,tt;vec3 q=P;for(int i=0;i<3;i++){tt=max(0.,(hh-P.y)/rd.y);q=P+rd*tt;hh=H0-.13*max(0.,1.-dot(q.xz,q.xz)/(RI*RI));}
     float ro=length(q.xz)/RI,an=atan(q.z,q.x),sp=uPu*(1.+.012*sin(an*7.+uSeed)+.007*sin(an*17.)),y=clamp((ro-sp)/(1.-sp),0.,1.),li=log2(max(length(fwidth(q.xz))*230.,1.));
     vec4 f=textureLod(uIr,vec2(an/6.28318+uSeed*.31,y),li);
-    vec3 dk=uTint*.18,md=uTint,lt=mix(uTint*1.9,vec3(.78,.86,.34),.35),ir=mix(dk,md,smoothstep(.05,.45,f.r));ir=mix(ir,lt,smoothstep(.40,.95,f.r)*.85);
+    vec3 dk=uTint*.20,md=uTint*1.2,lt=mix(uTint*2.3,vec3(.85,.95,.38),.30),ir=mix(dk,md,smoothstep(.05,.45,f.r));ir=mix(ir,lt,smoothstep(.40,.95,f.r)*.85);
     ir=mix(ir,vec3(.80,.50,.09)*(.45+.9*f.r),clamp(smoothstep(.34,.02,y)*.8+f.a*.45,0.,.9));ir*=1.-.72*f.g;ir=mix(ir,vec3(.40,.20,.04),f.b*.7);
-    ir*=mix(1.,.10,smoothstep(.72,1.02,ro));ir*=.45+.55*smoothstep(0.,.14,y);
+    ir*=mix(1.,.10,smoothstep(.74,.98,ro));ir*=.62+.38*smoothstep(0.,.12,y);
     /* the light that comes in on one side gathers on the other; the side it comes from lies in shade */
-    vec2 lq=uSun.xz,qd=q.xz/RI;float cs=dot(qd,lq);ir*=clamp(.86-cs*1.05,.28,2.1);ir+=lt*pow(max(0.,-cs),3.)*.7*max(0.,uSun.y+.4);
+    vec2 lq=uSun.xz,qd=q.xz/RI;float cs=dot(qd,lq);ir*=clamp(1.05-cs*.85,.62,2.);
+    /* the ring of light the bulging cornea throws on the far side */ir+=lt*(.35+f.r)*pow(max(0.,-cs/max(.2,length(lq))),2.)*exp(-pow((ro-.74)/.17,2.))*.65;beIrL=co0(th)*(1.-smoothstep(sp+.03,sp,ro));
     float pp=smoothstep(sp+.018+.4*fwidth(ro),sp-.006,ro);ir=mix(ir,vec3(.10,.045,.02),smoothstep(sp+.055,sp,ro)*.8);ir=mix(ir,vec3(.004,.002,.003)+vec3(.022,.002,.002)*smoothstep(.93,1.,V.y),pp);
     float co=1.-smoothstep(${(BE_TI-.055).toFixed(3)},${(BE_TI+.075).toFixed(3)},th);c=mix(c,vec3(.10,.11,.07),.62*exp(-pow((th-${(BE_TI+.02).toFixed(2)})/.075,2.)));c=mix(c,ir,co);
     /* under the lids: shade, the wet line on the lower one, pink corners */
@@ -71,7 +73,7 @@ function beBallMat(U){const m=new THREE.MeshStandardMaterial({color:0xffffff,rou
     sh.vertexShader='varying vec3 vP,vV,vNo;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vNo=normal;vV=(inverse(modelViewMatrix)*vec4(0.,0.,0.,1.)).xyz-position;');
     sh.fragmentShader=BE_EYE+'\n'+sh.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=beCol()*beOcc;').replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.20+.12*bn(vP*14.),.035,max(beWet,beTear));')
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 w=vec3(bn(vP*26.),bn(vP*26.+9.),bn(vP*26.+17.))-.5;normal=normalize(normal+w*.075*(1.-beWet)+vec3(0.,.55,.1)*beTear);}')
-      .replace('#include <opaque_fragment>','outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.06,.93,.90),.4);outgoingLight+=beTear*vec3(.22,.20,.19)*beOcc*(reflectedLight.indirectDiffuse.g*1.6+.05);\n#include <opaque_fragment>');};
+      .replace('#include <opaque_fragment>','outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.06,.93,.90),.4);outgoingLight+=beIrL*diffuseColor.rgb/max(beOcc,.3)*(.05+min(1.,reflectedLight.indirectDiffuse.r/max(diffuseColor.r,.02))*.48);outgoingLight+=beTear*vec3(.22,.20,.19)*beOcc*(reflectedLight.indirectDiffuse.g*1.6+.05);\n#include <opaque_fragment>');};
   m.customProgramCacheKey=()=>'bosseyeball';return m;}
 /* ---- the lids ---- aT = v (0 the edge .. 1 back in the head; plaster and corner: the angle a itself), da (moved by this angle), rr (height over the ball in lid thicknesses), aK = side ±1 skin, ±2 lash, 3 plaster, 4 the pink corner */
 const BE_LIDV=`attribute vec4 aT;attribute float aK;varying vec4 vL;varying float vKi;varying vec3 vE;${BE_NOISE}${BE_LID}
@@ -121,7 +123,7 @@ function beInkMat(U){return new THREE.ShaderMaterial({side:THREE.BackSide,unifor
 var BE_G=null;
 {const s0=bossSetup;bossSetup=function(st){s0(st);if(!BOSS.live)return;try{beMake();}catch(e){console.error('boss eyes',e);}};}
 function beMake(){if(!BE_TX)BE_TX={iris:beIris(),veins:beVeins()};if(!BE_G)BE_G={ball:beBallGeo(),lid:beLidGeo()};if(!BED.im)beDropsMake();BED.L=[];BOSS.g.add(BED.im);
-  BOSS.eyes.forEach((e,i)=>{for(const m of[e.ball,...e.lids])e.grp.remove(m);const u=v=>({value:v}),U={uIr:u(BE_TX.iris),uVe:u(BE_TX.veins),uRot:u(new THREE.Matrix3()),uPu:u(.36),uAng:u(0),uPain:u(0),uSun:u(new THREE.Vector3(0,1,0)),uTint:u(new THREE.Color().setRGB(...[[.075,.36,.045],[.10,.38,.04],[.06,.34,.08],[.12,.36,.03]][i%4])),
+  BOSS.eyes.forEach((e,i)=>{for(const m of[e.ball,...e.lids])e.grp.remove(m);const u=v=>({value:v}),U={uIr:u(BE_TX.iris),uVe:u(BE_TX.veins),uRot:u(new THREE.Matrix3()),uPu:u(.36),uAng:u(0),uPain:u(0),uSun:u(new THREE.Vector3(0,1,0)),uTint:u(new THREE.Color().setRGB(...[[.075,.36,.045],[.17,.37,.03],[.04,.33,.11],[.25,.32,.03],[.09,.40,.04],[.05,.34,.06],[.20,.38,.05],[.05,.36,.09]][i%8])),
       uAu:u(BE_A.up),uAl:u(BE_A.lo),uSl:u(0),uIn:u((e.c.x-BOSS.tpl.hc.x)*e.ex.x>0?-1:1),uSk:u(Math.min(1,Math.abs(e.c.x-BOSS.tpl.hc.x)*BOSS_S/1.6)),uSw:u(0),uShut:u(0),uSeed:u(i*1.7+.4),uLk:u(new THREE.Vector3(0,0,1))};
     const F=new THREE.Group();F.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(e.ex,e.ez,e.n));F.scale.setScalar(e.r);e.grp.add(F);const ball=new THREE.Mesh(BE_G.ball,beBallMat(U)),lid=new THREE.Mesh(BE_G.lid,beLidMat(U)),ink=new THREE.Mesh(BE_G.lid,beInkMat(U));
     ink.userData.ink=1;ink.userData.noShadow=1;for(const m of[ball,lid,ink]){m.frustumCulled=false;m.raycast=()=>{};}F.add(ball,lid,ink);e.F=F;e.ball=ball;e.U=U;
@@ -130,6 +132,7 @@ function beMake(){if(!BE_TX)BE_TX={iris:beIris(),veins:beVeins()};if(!BE_G)BE_G=
 const _beQ=new THREE.Quaternion(),_beV=new THREE.Vector3(),_beW=new THREE.Vector3(),_beM=new THREE.Matrix4(),_beZ=new THREE.Vector3(0,1,0);
 function beAnger(){const B=BOSS;return B.anger!=null?B.anger:Math.min(1,B.eyes.filter(e=>e.shut).length/7);}
 bossEyes=function(dt){const B=BOSS;if(!B.eyes.length||!B.eyes[0].F)return;const me=fp&&!fp.inRocket?_beV.copy(fp.p).multiplyScalar(R+fp.y+1.45):null,an=beAnger(),t=B.t,held=!!(typeof heldItem==='function'&&heldItem()),strike=B.hands.some(h=>h.a&&h.a.k!=='beat'),night=1-Math.max(0,Math.min(1,sunDir.dot(B.C)*3+.4));
+  if(!isFinite(B.piv.position.y+(me?me.x:0)))return;
   for(const e of B.eyes){const V=e.V,U=e.U;e.F.updateWorldMatrix(true,false);_beM.copy(e.F.matrixWorld).invert();let near=99;
     /* where he looks, in the eye's own frame: at you, within 52°, with small jumps */
     const L=_beW;if(me&&!B.dead){L.copy(me).applyMatrix4(_beM);near=L.length()*e.r*B.hm.scale.x;L.normalize();}else L.set(.35*Math.sin(t*.5+e.i),.25*Math.sin(t*.37+e.i*2),1).normalize();
@@ -143,7 +146,7 @@ bossEyes=function(dt){const B=BOSS;if(!B.eyes.length||!B.eyes[0].F)return;const 
     V.wide=Math.max(0,V.wide-dt*.8);V.fear=Math.max(0,V.fear-dt*.55);const sq=e.shut||B.dead?0:Math.max(held&&near<9?bossSm(9,3.5,near):0,.35*an),w=bossSm(0,.4,V.wide);
     const k=1-Math.exp(-dt*9);V.up+=((BE_A.up-.40*sq)*(1-w)+1.12*w-V.up)*k;V.lo+=((BE_A.lo+.34*sq)*(1-w)-1.10*w-V.lo)*k;V.sl+=((.10+.42*an)*(1-w)*(e.shut?0:1)-V.sl)*k;
     /* the pupil: small in light and when he strikes, wide in the dark and when hurt */
-    const p=e.shut?.3:w>0?.36+.34*w:strike?.20:.34+.14*night-.06*an+.04*(1-Math.min(1,near/9));V.pu+=(p+.012*Math.sin(t*2.1+e.i*1.9)+.008*Math.sin(t*5.3+e.i)-V.pu)*(1-Math.exp(-dt*(strike||w?11:4)));
+    const p=e.shut?.3:w>0?.36+.34*w:strike?.17:.25+.17*night-.05*an+.03*(1-Math.min(1,near/9));V.pu+=(p+.012*Math.sin(t*2.1+e.i*1.9)+.008*Math.sin(t*5.3+e.i)-V.pu)*(1-Math.exp(-dt*(strike||w?11:4)));
     /* shut for good: swells up, twitches now and then */
     V.sw+=((e.shut?1:0)-V.sw)*(1-Math.exp(-dt*3.2));let tw=0;if(e.shut){if((V.tw-=dt)<0){V.tw=1.4+Math.random()*3.6;V.tr=.5;}V.tr=Math.max(0,V.tr-dt);tw=V.tr*Math.sin(t*46+e.i);if((V.dr=(V.dr||.5)-dt)<0){V.dr=1.3+Math.random()*2.6;beDrop(e);}}
     U.uAu.value=V.up+(BE_A.shut-V.up)*e.cl+tw*.05;U.uAl.value=V.lo+(BE_A.shut-.015-V.lo)*Math.pow(e.cl,1.6);U.uSl.value=V.sl*(1-e.cl);U.uPu.value=V.pu;U.uAng.value+=(an-U.uAng.value)*Math.min(1,dt*2);U.uPain.value=V.fear;
