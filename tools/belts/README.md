@@ -19,6 +19,6 @@ Newer, each prints "n right, n wrong" (`sh tools/belts/init.sh` first loads ever
 t13 undo, redo and money (needs fuzz.js) · t14 hubs, filters, priority, counter · t15 fabricator and combiner chains, speeds, blocked lines, loops · t16 leaving, saving, two worlds · t17 walls, doors, raised ground, storeys, copy, blueprints, shifting a lot ·
 t18 walking on them, being carried, what blocks you · t19 the walkway · t20 nothing jumps at a join (scene.js first).
 - `fuzz.js`: `FUZZ_(seed,rounds)` builds, deletes, moves, sells, undoes and saves at random; whatever went in must be there or paid once.
-- `big.js`: a factory of 180 runs and 40 machines, `TIMES_()` what it costs · `scene.js` something of everything · `goods.js` every good on a belt · `walk.js` walkways · `lay.js` `LAY_(0..3)` the panels.
+- `big.js` (makes the lot 20 x 20: reload before the other tests): a factory of 180 runs and 40 machines, `TIMES_()` what it costs · `scene.js` something of everything · `goods.js` every good on a belt · `walk.js` walkways · `lay.js` `LAY_(0..3)` the panels.
 - `shots.sh out.jpg 'eye;target;fov|...'` pictures, `strip.sh out.jpg 'eye;target;fov' 6 .2` a film strip; the ones in `pics/` are a slope, a curve, a merger and a lift.
 - `sounds.py` makes sounds/belt-run.mp3.
