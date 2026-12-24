@@ -135,9 +135,9 @@ function bhRound(me){const B=BOSS,S=BHST,A=B.anger||0,up=me.y>1.5,out=B.hands.re
   bossSnd('wind');return true;}
 /* inside a line: s along it from its middle, half length len, half width w */
 const bhLine=(a,p)=>{const dx=p.x-a.x,dz=p.z-a.z,c=Math.cos(a.yaw),s=-Math.sin(a.yaw);return[dx*c+dz*s,-dx*s+dz*c];};
-function bhHurt(a,x,z,dmg,v,vy){const B=BOSS,me=bhMe();if(!me||B.dead||B.koT||B.inv>0)return;B.inv=1.3;B.shake=Math.max(B.shake,.9);const d=new THREE.Vector3(me.x-x,0,me.z-z);if(d.lengthSq()<1e-4)d.set(1,0,0);bossFling(d.normalize(),v,vy);hurt(dmg,{big:true,inv:1.2});}
+function bhHurt(a,x,z,dmg,v,vy){const B=BOSS,me=bhMe();if(!me||B.dead||B.koT||B.inv>0)return;B.inv=1.9;B.shake=Math.max(B.shake,.9);const d=new THREE.Vector3(me.x-x,0,me.z-z);if(d.lengthSq()<1e-4)d.set(1,0,0);bossFling(d.normalize(),v,vy);hurt(dmg,{big:true,inv:1.6});}
 /* it hits: marks, dust, stones, and you if you're under it */
-function bhImpact(h,a,late){const B=BOSS,me=bhMe(),hf=bhHalf(h.z),k=a.k,ign=typeof playerIgnored==='function'&&playerIgnored(),q=[.10,.17,.26,.42,.6,.95][h.z];
+function bhImpact(h,a,late){if(!a.up)bossSquash(a,bhHalf(h.z));const B=BOSS,me=bhMe(),hf=bhHalf(h.z),k=a.k,ign=typeof playerIgnored==='function'&&playerIgnored(),q=[.10,.17,.26,.42,.6,.95][h.z];
   if(k==='beat'){const s=a.s;bhWear(a.side,s);bhWave(a.x,a.z,hf*.8,hf*(1.5+.35*s),.28+.05*h.z,0,late);bhDust(a.x,a.z,hf*.8,3+h.z*2,.4+.28*h.z,late);bhHop(a.x,a.z,hf+3.5+h.z,(.35+.2*s)*(.6+.12*h.z));
     if(me&&!ign&&B.standOn!==h&&me.y<1.7&&Math.hypot(me.x-a.x,me.z-a.z)<Math.max(1.5,hf*.92+.2))bhHurt(a,a.x,a.z,BH_DMG,8,3.6);if(B.mode==='fight'&&me){const f=Math.max(0,1-Math.hypot(me.x-a.x,me.z-a.z)/34);B.shake=Math.max(B.shake,Math.min(.45,q*.55+(s===3?.1:0))*f);}return;}
   if(!a.heard)bossSnd('slam');if(a.up){/* up there: a flick */if(me&&Math.hypot(me.x-a.x,me.z-a.z)*(1+me.y/R)<a.rad&&Math.abs(me.y-a.ty)<1.35)bhHurt(a,a.fx,a.fz,BH_DMG,3.6,3);try{sample('whoosh-medium-hard',{g:.5,rate:1.5});}catch(e){}return;}

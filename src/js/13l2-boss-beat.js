@@ -47,12 +47,12 @@ function beatTick(dt){const B=BEAT,F=bossFight();if(!F){if(B.on)beatEnd();return
   /* the audio clock moves in steps (up to some 25 ms), so what it says is always a little old: the computer's clock carries it, set by the freshest
      reading seen (off = the largest difference, let down very slowly). A real jump (the sound held up, a hidden tab) is taken at once */
   const now=performance.now()/1000,r=beatNow(),was=B.t,o=r-now;if(!(o<=B.off&&o>B.off-.06))B.off=o;else B.off-=dt*.002;const t=B.test!=null?r:now+B.off;B.t=t;if(B.src)B.p0=now-t;   /* if the sound stops, the other clock goes on from here */
-  if(t<was-.2||t>was+1.5){B.i=beatSeek(t);B.j=Math.max(B.i,0);}
+  if(t<was-.2||t>was+1.5){if(B.lastA>t)B.lastA=-9;B.i=beatSeek(t);B.j=Math.max(B.i,0);}
   const D=DRUMMERS[B.id];
   while(beatT(B.i)<=t){const i=B.i++,late=t-beatT(i);if(beatK(i)===3){B.lastA=beatT(i);B.kA=1;}if(late<.25){if(D)D.hit(i,late);}}
   if(B.j<B.i)B.j=B.i;const ah=t+BEAT_AHEAD+(actx?beatLat(actx):0);while(beatT(B.j)<=ah){const i=B.j++;if(D)try{beatSound(D,i,beatT(i)-t);}catch(e){}}}
 /* how hard the last slap or beat still rings: 1 at the hit, dying away in a third of a second. For heads that nod */
-function beatPulse(){if(!BEAT.on||BEAT.t<0)return 0;const a=BEAT.i>0?BEAT.t-beatT(BEAT.i-1):9,k=BEAT.i>0?beatK(BEAT.i-1):0;return Math.max((k===3?1:k===2?.5:.3)*Math.exp(-a*8),Math.exp(-(BEAT.t-BEAT.lastA)*7));}
+function beatPulse(){if(!BEAT.on||BEAT.t<0)return 0;const a=BEAT.i>0?BEAT.t-beatT(BEAT.i-1):9,k=BEAT.i>0?beatK(BEAT.i-1):0;return Math.max((k===3?1:k===2?.5:.3)*Math.exp(-a*8),Math.exp(-Math.max(0,BEAT.t-BEAT.lastA)*7));}
 /* a recording with its hit landing `at` seconds from now, whatever silence it starts with */
 function beatPlay(n,at,rate,g){const b=smpLoad(n);if(!b)return;const w=at-beatHit(b)/rate;if(w>=0)sample(n,{at:w,rate,g});else sample(n,{off:-w*rate,rate,g});}
 /* the slaps' own sounds: with the song playing only a thump under it, near him; without it the whole slap */
