@@ -23,7 +23,11 @@ const tick=(id,D,dt,g)=>{const m=g.m,u=m.userData,k=g.tr&&g.tr.k||{},s=g.bs||(g.
  s.free=!!(k.mag||k.saw||k.needle||k.barrels&&g.kind!=='idle'||k.dish||k.eyes)&&g.kind!=='fire';if(GBG.tick[id])GBG.tick[id](dt,m,s);
  if(g.own&&s.wait>.02&&s.on)GUN.B.cool=Math.max(GUN.B.cool,.06);
  if(D.belt&&u.G===gunGeo(id,true)){if(!u.belt){u.belt=GBG.belt(D);m.add(u.belt);}const L=g.tr&&g.tr.k.belt,on=L?at(L,g.t):g.n>0||MECH.test(g.kind||'')?1:0;if(g.kind!=='empty')s.newb=0;else if(L&&on<.02)s.newb=1;u.belt.userData.set(g.kind==='empty'?s.newb?99:0:g.kind==='reload'&&(s.newb2=on<.02?1:g.t<.05?0:s.newb2)?99:Math.max(0,g.n),cl(g.rs*(D.rate||8)*1.15),.010*g.amp*Math.sin(g.ph)+(s.on&&g.rs<.2?.005*Math.sin(g.T*70):0),on);}
- g.humAt=g.own?g.T:-1;};
+ if(id==='rksteer'&&g.own)EYE.show(m,v);};
+/* the pigeon's screen: what it sees, small, every fourth frame; the picture is made while the gun is drawn, never while it's fired */
+const EYE={rt:null,mat:null,cam:null,n:0,show(m,v){const P=m.userData.P.screen;if(!P)return;if(!this.rt){this.rt=new THREE.WebGLRenderTarget(176,128,{type:THREE.HalfFloatType});this.mat=new THREE.MeshBasicMaterial({map:this.rt.texture,color:0xd2ffd8,toneMapped:false,fog:false});this.cam=new THREE.PerspectiveCamera(64,176/128,.2,160);}
+  let q=m.userData.eye;if(!q){q=m.userData.eye=new THREE.Mesh(new THREE.PlaneGeometry(.0605,.0445),this.mat);q.rotation.y=Math.PI;q.position.set(.030,.012,-.0152);q.raycast=()=>{};P.b.add(q);}q.visible=!!v&&!!this.on;if(!v)this.on=0;},
+ tick(){const v=RKT.view;if(!v||!v.on||!this.rt||!GUN.S||GUN.S.id!=='rksteer'||this.n++%4)return;const c=this.cam,up=_a.copy(v.p).normalize();c.up.copy(up);c.position.copy(v.p).addScaledVector(up,.12);c.lookAt(_b.copy(c.position).add(v.v));c.updateMatrixWorld();const vis=v.m.visible,rt=renderer.getRenderTarget(),au=scene.matrixWorldAutoUpdate;v.m.visible=false;scene.matrixWorldAutoUpdate=false;try{renderer.setRenderTarget(this.rt);renderer.render(scene,c);this.on=1;}finally{renderer.setRenderTarget(rt);scene.matrixWorldAutoUpdate=au;v.m.visible=vis;}}};GBG.eye=EYE;
 /* the tubes: beside his cheek, never in it (thicker ones further out) */const TP=(x,y)=>({tp:{p:[x,y,.19]},ready:{p:[x-.01,y-.02,.15]},rt:{p:[x-.01,y-.02,.11]}}),TPS={rktube:TP(-.225,.445),rkpoint:TP(-.215,.445),rkfour:TP(-.265,.430),rksteer:TP(-.250,.430),rkdrum:TP(-.20,.445),rkonce:TP(-.225,.440),rkshark:TP(-.255,.435)};
 /* his body while his hands work: he looks at what he's doing [turn, down], sways, and dips with everything that goes in or shuts */
 const HARD={magin:.16,one:.10,lidshut:.16,beltin:.08,clack:.10,magout:.06,cylshut:.16,boltfwd:.10,slap:.16,chomp:.18,pat:.05,shoulder:.12},EYES={lmgpan:[.10,.26],lmgbelt:[.12,.30],lmgtop:[.06,.18],lmgsaw:[.16,.30],lmgwater:[.10,.24],lmgsix:[.05,.28],rktube:[.05,.20],rkpoint:[.10,.10],rkfour:[.12,.14],rksteer:[.12,.16],rkdrum:[.14,.24],rkonce:[.10,.12],rkshark:[.14,.18]};
@@ -40,6 +44,7 @@ for(const id of GBG.ord){const D=GBG.def[id],M=GBG.move[id],N=GBG.num[id],rk=!!G
   T.reload={start:conv(id,slice(W,0,st.t(0),drop),'start'),one:f,end:conv(id,slice(W,st.t(st.n),W.d,drop),'end')};for(let i=0;i<st.n;i++)D.parts[st.own+i].o.show=(n,g)=>n>i||!!g&&g.kind==='ro'&&g.n===i&&st.own==='r';if(id==='rkdrum')D.parts.cup.o.show=(n,g)=>!!g&&g.kind==='ro';}
  else{T.reload=conv(id,M.reload,'reload');T.empty=conv(id,M.empty,'empty');for(const n of['reload','empty']){const R=T[n],mg=(R.ev.find(e=>e[1]==='magin')||[R.d])[0];R.cut=Math.max(mg+.30,R.d-.55);}}
  /* what stays open after the last round */const open={};for(const n in T.last.k){const L=T.last.k[n],v=L[L.length-1][1];if(typeof v==='number'&&v&&!/trigger|mag|belt|saw|cyl/.test(n))open[n]=v;}
+ /* aiming goes over what stands in the way */const up={lmgpan:.058,lmgsix:.075}[id];if(up&&!D.pts.up){D.pts.up=1;for(const n of['sight','front'])if(D.pts[n])D.pts[n][1]+=up;}
  const h=M.hold,r=M.run.pose;GK.geo.delete(id);GK.geo.delete(id+'~');delete GK.extra[id];
  GUN.add(id,{n:N.n,cls:rk?'bazooka':'mg',need:NEED[id],price:N.price,rank:N.rank,dmg:N.dmg,rate:N.rate,auto:N.auto,mag:N.mag,ammo:N.ammo,load:st?'one':N.load,reach:N.reach,pierce:rk?0:1,spread:N.spread,slow:1-N.slow,push:rk?0:.18,R:N.R,
   kick:rk?{up:N.kick.up,side:N.kick.side,back:N.kick.back,settle:.6,keep:.1,shove:id==='rkonce'||id==='rkdrum'?.12:.26}:{up:N.kick.up,side:N.kick.side,back:.014,settle:.4,keep:.30,pat:N.kick.pattern.map(q=>[1,q])},
@@ -48,5 +53,5 @@ for(const id of GBG.ord){const D=GBG.def[id],M=GBG.move[id],N=GBG.num[id],rk=!!G
   ...(rk?{flash,shot(o){const to=_a.copy(o.eye||o.from).addScaledVector(o.dir,40),dir=to.sub(o.from).normalize().clone();const q=GBG.launch(id,o.from.clone().addScaledVector(dir,.12),dir,{mine:!!o.own,...(o.own?{}:{dmg:0})});if(q.turn){if(o.own)q.look=()=>_b.copy(DIRV());else q.turn=0;}return true;}}:{})});}
 const _d=new THREE.Vector3(),DIRV=()=>camera.getWorldDirection(_d);
 /* sounds that last: while the gun is in his hands, and rockets on their way */
-{const t0=wgTick;wgTick=function(dt){t0(dt);const g=GUN.S,id=g&&g.id;GBG.hum(g&&g.D&&GBG.def[id]?id:null,g&&g.bs,1);};}
+{const t0=wgTick;wgTick=function(dt){t0(dt);EYE.tick();const g=GUN.S,id=g&&g.id;GBG.hum(g&&g.D&&GBG.def[id]?id:null,g&&g.bs,1);};}
 }
