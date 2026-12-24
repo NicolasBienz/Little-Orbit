@@ -9,11 +9,12 @@
      parts   {name:{at:[x,y,z],draw(K,near),hang:{len}}}   things that move: g.userData.P[name] is their group; with `hang` it dangles by itself from `at`, drawn from there down (-y), len long
      grip {r:0,l:-.105}   where the right and left fist hold the handle · tip, root  height of the blade's end and beginning (the trail) · tx how far the tip bends to +x · flex how rubbery (.3) · trail {c:colour,w}
      carry   {st:KEY, walk:KEY, run:KEY}   how he holds it when nothing happens; bob: how much it goes with his step (1) · fx(o,c) may change the pose every frame (c: {t,ph,amp,run,own,fpv})
-     hooks   tick(dt,A) every frame while it's in your hand (A = the stroke or null) · onHit(E,o,r,A) after a hit (r = what the enemy answered: {ko,crit,block}) · mul(E,o,A) → × damage · speed(A) → how fast strokes run
+     hooks   tick(dt,A) every frame while it's in your hand (A = the stroke or null) · onHit(E,o,r,A) after a hit (r = what the enemy answered: {ko,crit,block}) · mul(E,o,A) → × damage · speed(A) → how fast strokes run · chargeAt: seconds into a combo stroke at which a button still held turns it into the charge (slow weapons; else that comes after the stroke)
              draws(c) after the model has been placed, both views (c: {g,g2,T,own,fpv,v (the pose),A,t,kind}): chains, arcs, wisps · sound(kind,A) your own whoosh ('whoosh') or hit ('hit','ko','wall','charge'); return true = done
    AN ATTACK   {d:seconds, tp:[[0,'carry'],[.09,KEY,'out'],[.16,KEY,'in'],[.26,KEY,'out'],[.5,'carry','io']], hit:[{t0,t1,dmg,kb,up,stun,reach,arc,brk,pull}], cancel, step, move:[t0,t1,metres], at:[[t,fn(A)],...], fx(t,o,A), vol, low, slow, hv}
      tp   the track of keys. Easing = how it gets THERE: 'in' speeding up (the stroke), 'out' slowing down, 'io' both, 'lin', 'back' past it and back, 'spr' wobbling. First person is worked out from the same keys; a key's v:{x,y,z,f,e,d,s} says it itself.
      hit  between t0 and t1 the blade sweeps: whoever its edge passes within reach is hit, once a stroke (each:1 = once for each entry; n: how many times over with `every` seconds). dmg × the weapon's, kb metres a second (away), pull towards him, up lift, stun seconds,
+          on = from when it counts, if the edge arrives later than t0 (straight down, straight ahead, up) · rev:1 = the other end of it hits,
           arc = degrees either side of the blade that still count (12), all:1 = all round, brk = × against shields
      cancel  from when the next stroke may start (d). step = metres he steps into it, done by the first hit. Next click is remembered. hv: the stamina it costs (light 5, heavy 14)
    A KEY   WPN.k([deg,out,up], f, e, {d, tw, ln, cr, hop, trn, sd, ft, l, L, s, bn, sy, v})
@@ -224,10 +225,10 @@ const hitOne=(A,E,h,yaw)=>{const W=A.W,ch=WPN.chest(_a),c=E.pos(),dir=_b.copy(c)
 WPN.hitOne=hitOne;
 const yawOf=(E,A)=>{const v=_b.copy(E.pos()).sub(_a),h=v.dot(_up);v.addScaledVector(_up,-h);const d=v.length();v.multiplyScalar(1/Math.max(d,1e-4));return[Math.atan2(_c.crossVectors(_fw,v).dot(_up),_fw.dot(v))/D,d,h];};
 const _w1=new Float32Array(N);
-const sweep=(A,t0,t1)=>{const W=A.W;if(!A.at.hit)return;look();WPN.chest(_a);const fd=A.face/D;for(let hi=0;hi<A.at.hit.length;hi++){const h=A.at.hit[hi],a=Math.max(t0,h.t0),b=Math.min(t1,h.t1);if(b<a||t1<h.t0||t0>h.t1)continue;
+const sweep=(A,t0,t1)=>{const W=A.W;if(!A.at.hit)return;look();WPN.chest(_a);const fd=A.face/D;for(let hi=0;hi<A.at.hit.length;hi++){const h=A.at.hit[hi],a=Math.max(t0,h.on??h.t0),b=Math.min(t1,h.t1);if(b<a||t1<(h.on??h.t0)||t0>h.t1)continue;
     if(!A.bossd&&fp){A.bossd=1;if(bossMelee(true)){A.stop=.07;WPN.shake(1.1);WPN.thud('hit',W,true);}}
     const cx=fp.tp&&TOON.av.wp&&TOON.av.wp.cx||VM.cx;if(cx)carryV(W,cx,_car);poseAt(W,A.at,a,A.from,_car,_w1,A);const y0=-_w1[F.f]+_w1[F.trn],la=-_w1[F.Lf]+_w1[F.trn];poseAt(W,A.at,b,A.from,_car,_w1,A);const y1=-_w1[F.f]+_w1[F.trn],lb=-_w1[F.Lf]+_w1[F.trn];A.sw=y1-y0||A.sw;const over=_w1[F.e]>90;A.roll=Math.atan2(_w1[F.e]-A.e0||0,-(y1-y0)||.01);A.e0=_w1[F.e];
-    const L=h.L?[[la,lb]]:h.both?[[y0,y1],[la,lb]]:[[y0,y1]],reach=W.reach*(h.reach||1),best=new Map();
+    const L=h.rev?[[y0+180,y1+180]]:h.L?[[la,lb]]:h.both?[[y0,y1],[la,lb]]:[[y0,y1]],reach=W.reach*(h.reach||1),best=new Map();
     for(const E of ENEMIES.slice()){const key=(E.grp||E);const n=A.hs.get(h.each||h.every?key:key)||0;const id=h.each?hi+1:1;if(h.every){const lt=A['l'+hi]||(A['l'+hi]=new Map());if((lt.get(key)??-9)>A.t-h.every)continue;}else if(n&id&&!h.each||h.each&&(n>>hi&1))continue;
       const r=E.r||.5,[ye,d,ht]=yawOf(E,A);if(Math.abs(ht)>r+1.15+(h.high||0)||d-r>reach)continue;const wd=Math.max(h.arc||12,Math.atan2(r+.3,Math.max(.25,d))/D);let ok=!!h.all||d<.45;if(!ok)for(const[p,q]of L){const lo=Math.min(p,q)-wd+fd,hi2=Math.max(p,q)+wd+fd;const y=ye+360*Math.ceil((lo-ye)/360);if(y<=hi2){ok=true;break;}}if(!ok)continue;
       if(E.grp){const s=Math.abs(wrap(ye-fd))+d*8+Math.abs(ht)*9,q=best.get(key);if(!q||s<q[1])best.set(key,[E,s]);}else best.set(key,[E,0]);}
@@ -286,6 +287,7 @@ const tick=dt=>{WPN.t+=dt;KK.t+=dt;WPN.idleT+=dt;WPN.next=Math.max(0,WPN.next-dt
         if(at.step&&h0){const e=h0.t0+.02,k0=EZ.io(cl(t0/e,0,1)),k1=EZ.io(cl(A.t/e,0,1));if(k1>k0){let m=at.step*(k1-k0);/* never into who he's hitting */look();WPN.chest(_a);const f=faceDir(A,_e);for(const E of ENEMIES){const[y,d]=yawOf(E,A);if(Math.abs(wrap(y-A.face/D))<40&&d-(E.r||.5)<.55){m=0;break;}}if(m>0)WPN.step(m,f);}}
         if(at.move){const[a,b,m]=at.move,k0=EZ.io(cl((t0-a)/(b-a),0,1)),k1=EZ.io(cl((A.t-a)/(b-a),0,1));if(k1>k0)WPN.step(m*(k1-k0),faceDir(A,_e));}
         if(at.at)for(;A.ei<at.at.length&&A.t>=at.at[A.ei][0];)at.at[A.ei++][1](A);
+        if(W.chargeAt&&t0<W.chargeAt&&A.t>=W.chargeAt&&SWH.on&&W.heavy&&/^c\d/.test(A.kind)&&can()&&airH()<.12){/* slow ones: still held when it's drawn back = it stays up there and gathers strength */WPN.hold=.12;WPN.start('charge');return;}
         if(WPN.A===A)sweep(A,t0,A.t);
         if(WPN.A===A){/* a jump or running off cuts the rest short */const c=at.cancel??at.tEnd*.7,air=airH()>.12;if(at.air&&!air&&A.t>.05&&at.land&&!A.ld){A.ld=1;at.land(A);if(WPN.A!==A)return;}
           if(A.t>=c){if(WPN.next>0){go(W);}else if(SWH.on&&W.heavy&&A.kind!=='heavy'&&!air&&can()&&A.hold0!==false){WPN.hold=.12;WPN.start('charge');}else if(A.t>=at.tEnd||air&&!at.air)WPN.end();}}}}}

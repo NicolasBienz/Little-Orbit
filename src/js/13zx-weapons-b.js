@@ -1,5 +1,5 @@
 /* ---------- heavy and cartoon weapons (W2): their models ----------
-   Mace, heavy battle hammer, boxing gloves, brass knuckles, cartoon bat, pencil. How they strike: 13zx-weapons-b2.js; the engine WPN: 13zx-weapons.js; the drawing kit K: 13zx-tools.js.
+   Mace, heavy battle hammer, boxing gloves, brass knuckles, cartoon bat, pencil. How they strike: 13zx-weapons-b2.js; the engine WPN: 13zx-weapons-0.js; the drawing kit K: 13zx-tools.js.
    WPB.d[id] = {parts:[names], d(K,near,part), haft: colour between his fingers}. One mesh and one ink shell a part, shared by every copy (wpbModel).
    Mace, hammer, bat, pencil: grip at the origin, +y along the handle to the head, +x the way it strikes. Gloves and knuckles: the middle of his fist at the origin, +y the way the knuckles look, +x his thumb; for the left hand the same, mirrored in z.
    Parts: the bat has a face: 'eyes' (open, looking at you) and 'ouch' (squeezed shut), only one of them shows. The glove has 'spring' (1 long, along +y, drawn out by its scale). */
@@ -58,7 +58,7 @@ def('bhammer','#3a2417',(K,near)=>{
 const G0=.045,G1=.150,gloveR=v=>{/* width (x) and depth (z) of the mitt at height v */if(v<G0)return[smo([[-.115,.056],[-.080,.054],[-.050,.066],[0,.088],[G0,.097]],v),smo([[-.115,.050],[-.080,.048],[-.050,.058],[0,.072],[G0,.082]],v)];const q=Math.min(1,(v-G0)/(G1-G0)),k=Math.pow(1-Math.pow(q,2.3),1/2.3);return[.097*k,.082*k];};
 def('glove','#c1251b',(K,near,part)=>{
   const R=P('enamel','#d42a1e',0,.2),RD=P('leather','#9c1a14',.4,.3),W=P('leather','#f3ead6',.5,.2),G=P('gold','#f0b93f',.8);
-  if(part==='spring'){/* a flat coil, 1 long */const n=near?200:60,T=near?11:8,p=[];for(let i=0;i<=n;i++){const u=i/n,a=u*T*2*PI,r=.052;p.push([C(a)*r,u,S(a)*r]);}K.tube(p,.0085,near?7:4,P('steel','#c7cfd8',.8,.2),{raw:1,n,ink:1});return;}
+  if(part==='spring'){/* a flat coil, 1 long */const n=near?290:60,T=near?18:8,p=[];for(let i=0;i<=n;i++){const u=i/n,a=u*T*2*PI,r=.052;p.push([C(a)*r,u,S(a)*r]);}K.tube(p,.0085,near?5:4,P('steel','#c7cfd8',.8,.2),{raw:1,n,ink:1});return;}
   const sg=near?30:10,rows=near?20:7,rg=[];for(let i=0;i<=rows;i++){const u=i/rows,v=u<.45?-.075+(G0+.075)*u/.45:G0+(G1-G0)*S((u-.45)/.55*1.54),[w,d]=gloveR(v),q=[];for(let k=0;k<sg;k++){const a=-k/sg*2*PI,c=C(a),s=S(a);/* knuckle side fuller, a crease where the fingers fold into the palm (-z) */const pl=s<0?1-.20*Math.exp(-Math.pow((v-.030)/.017,2))-.10*ss(.05,-.03,v):1+.06*Math.exp(-Math.pow((v-.06)/.05,2));q.push([c*w,v,s*d*pl+.006]);}rg.push(q);}
   K.loft(rg,R,{cr:70,dome:.5,capCr:80,cap:1});
   /* the thumb, along the side, sewn on */const th=[[.066,-.052,-.018],[.094,-.022,-.030],[.103,.018,-.034],[.092,.058,-.034],[.076,.074,-.034]];K.tube(th,u=>{const r=smo([[0,.024],[.3,.034],[.65,.035],[.9,.027],[1,.012]],u);return[r,r*.95];},near?16:7,R,{n:near?18:6,cr:75,dome:.6,capCr:80});
