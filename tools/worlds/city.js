@@ -1,0 +1,5 @@
+/* The Corner Store city in the test browser, after go.js and GOTO("store"):   VC(d0,eye,target,fov,w,h) = VW with the skyline drawn · SHC([[d0,eye,target,name,fov],…],cols) = a sheet of them */
+(()=>{const cull=()=>{camera.updateMatrixWorld(true);};
+const h0=hzItems;window.VC=(d0,e,t,f=60,w=960,h=560)=>{try{skyTick();}catch(x){}const r=composer.render,b=()=>{skyCull();if(window.NCBV)NCBV();};composer.render=function(...a){b();return r.apply(this,a);};try{return VW(d0,e,t,f,w,h);}finally{composer.render=r;}};
+window.SHC=async(L,cols=2,w=960,h=560)=>{const cv=document.createElement('canvas');cv.width=w*cols;cv.height=h*Math.ceil(L.length/cols);const x=cv.getContext('2d');for(let i=0;i<L.length;i++){const[d,e,t,n,f]=L[i],im=new Image();im.src=VC(d,e,t,f||60,w,h);await im.decode();const X=(i%cols)*w,Y=Math.floor(i/cols)*h;x.drawImage(im,X,Y);x.font='bold 20px sans-serif';x.fillStyle='#000';x.fillText(n||'',X+11,Y+25);x.fillStyle='#fff';x.fillText(n||'',X+10,Y+24);}return cv.toDataURL('image/jpeg',.86);};
+return'VC SHC';})()
