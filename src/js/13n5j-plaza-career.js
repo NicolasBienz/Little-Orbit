@@ -68,7 +68,7 @@ function band(){const b=.268;FI.bt=b*16;const g=.30*Math.max(0,1-camera.position
 ACH.push({id:'bolfiesta',name:'La Gran Sartén',desc:'Light the biggest pan in the galaxy',icon:'🍳'});ACH_BY.bolfiesta=ACH[ACH.length-1];
 {const l0=bolLife;bolLife=function(dt,t){l0(dt,t);fiesta(dt,t);show();};const v0=bolLeave;bolLeave=function(){v0();if(FI){FI=null;}PPL.L=PPL.L.filter(N=>!N.brc);};}
 /* ================= what can be used on the plaza ================= */
-BRC.idle=()=>{const M=[];if(BOL.warm||!fp||fp.inRocket||dlg||BOL.job&&BOL.job.id||BRC.panel||BRC.cardOn)return M;const s=BRC.S(),J=BOL.spots.plaza&&BOL.spots.plaza.find(q=>q.k==='jobs');if(J&&fp.p.dot(bolFrame('plaza').o)>.94)M.push({p:J.p,m:up(J.p,2.75),r:2.4,far:26,t:'Job centre',a:'See the jobs',ic:IC.job,edge:!s.seen&&!BRC.goal,use:()=>BRC.pick(BRC.goal&&BRC.goal.at||BRC.busy(),1)});
+BRC.idle=()=>{const M=[];if(BOL.warm||!fp||fp.inRocket||dlg||BOL.job&&BOL.job.id||BRC.panel||BRC.cardOn)return M;const s=BRC.S(),J=BOL.spots.plaza&&BOL.spots.plaza.find(q=>q.k==='jobs');if(J&&fp.p.dot(bolFrame('plaza').o)>.94)M.push({p:J.p,m:up(J.p,2.75),r:4,far:26,t:'Job centre',a:'See the jobs',ic:IC.job,edge:!s.seen&&!BRC.goal,use:()=>BRC.pick(BRC.goal&&BRC.goal.at||BRC.busy(),1)});
   if(BRC.goal){const N=MGR.find(m=>m.mgr===BRC.goal.at);if(N)M.push({p:N.p,h:1.9,r:2.7,far:400,edge:1,t:N.name,a:'Talk',ic:BRC.PIC[N.mgr],c:'#8fe08a',use:()=>{const a=BRC.goal.at;BRC.goal=null;if(bolM(a).st>=2&&BRC.of(a).length)BRC.pick(a);else bolTalk(a);}});}
   if(P0&&BRC.rank()>=10&&!FI&&s.fd!==BRC.day().d&&fp.p.angleTo(P0.d)*R<16){const q=ring(0,6.6);M.push({p:q,m:up(q,1.6),r:3,far:40,t:'La Gran Sartén',a:'Light the fire',ic:IC.pan,c:'#ff9a5c',use:()=>BRC.fiesta()});}return M;};
 BRC.pan=()=>P0;
