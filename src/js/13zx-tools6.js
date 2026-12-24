@@ -18,7 +18,7 @@ const HOLD={};   /* tool → {box: the group the model goes in, id, vm: whose gl
 const slot=(t,box,vm)=>{HOLD[t]={box,id:null,vm};};
 const vmModel=(t,id)=>{const m=tkModel(t,id,0);m.children[0].material=fpMat();m.children[0].castShadow=false;return m;};
 const fill=t=>{const H=HOLD[t];if(!H)return;const id=tkLook(t);if(H.id===id){/* the gloves arrive later than the tool: their colour between the fingers */if(H.vm&&!H.dyed)dye(t,H);return;}
-  if(H.m)H.box.remove(H.m);H.m=vmModel(t,id);H.box.add(H.m);H.id=id;H.dyed=0;dye(t,H);
+  if(H.m)H.box.remove(H.m);H.m=vmModel(t,id);H.box.add(H.m);H.id=id;H.dyed=0;dye(t,H);/* the axe and the pickaxe bend like rubber in a swing (12c) */if(H.vm)H.vm.userData.bend=toolBend(H.m,H.vm.userData.bend);
   if(t==='axe'||t==='pickaxe'){const o=t==='axe'?AXE.tp:PICK.tp;if(o){o.clear();o.add(tkModel(t,id,1));}}};
 /* the gloves' model still has its own plain stick in it (12m), painted the handle's colour. Between the fingers that's right; past the hands it covered the real handle: left out there */
 const bare=(m,g)=>{if(m.userData.tkBare||!m.fragmentShader.includes('void main(){'))return;m.userData.tkBare=1;const R=m.uniforms.uR.value,p0=m.uniforms.uP0.value,d=m.uniforms.uD.value,e=UH.s1/UH.R,P=g.attributes.position,ix=g.index,v=new V3(),L=[];
@@ -52,13 +52,13 @@ window.tkTick=dt=>{TGL.U.uGT.value=(TGL.U.uGT.value+dt)%3600;for(const t in HOLD
 let force=null;   /* {tool: look} while something asks for a look that isn't yours */
 const SC={axe:LH_SC,pickaxe:LH_SC,hammer:1.5,hoe:1.25,spear:1.1};
 {const l0=lhMake;lhMake=function(k){const g=new THREE.Group();
-  if(SC[k]){const id=force&&force[k]||tkLook(k);g.add(tkModel(k,id,1));g.scale.setScalar(SC[k]);g.userData.tkT=k;g.userData.tkL=id;return g;}
+  if(SC[k]){const id=force&&force[k]||tkLook(k);const m=tkModel(k,id,1);g.add(m);g.scale.setScalar(SC[k]);if(k==='axe'||k==='pickaxe')g.userData.bend=toolBend(m);g.userData.tkT=k;g.userData.tkL=id;return g;}
   if(k==='hoverboard'){const id=force&&force[k]||tkLook(k),b=tkBoard({},id).userData.board;b.position.set(.06,-.02,0);b.rotation.set(1.45,0,Math.PI/2);b.scale.setScalar(.8);/* switched off while you carry it */b.traverse(o=>{if(o.material&&o.material.transparent)o.visible=false;});g.add(b);g.userData.tkT=k;g.userData.tkL=id;return g;}
   if(TK_GOODS.includes(k)){g.add(tkModel('gear',k,1));g.scale.setScalar(1.6);return g;}
   return l0(k);};}
 /* an avatar already holding one changes with your choice (yours), or shows its owner's (T.toolLook: the profile page) */
 {const h0=littleHeld;littleHeld=function(T,dt,st){h0(T,dt,st);const o=T.held&&T.held.o,t=o&&o.userData.tkT;if(!t)return;const L=st.toolLook||T.toolLook,w=T===TOON.av||!L?tkLook(t):tkValid(t,L[t])?L[t]:TGL.T[t][0].id;if(o.userData.tkL===w)return;
-  force={[t]:w};let n;try{n=lhMake(t);}finally{force=null;}o.clear();for(const c of[...n.children])o.add(c);o.userData.tkL=w;};}
+  force={[t]:w};let n;try{n=lhMake(t);}finally{force=null;}o.clear();for(const c of[...n.children])o.add(c);o.userData.tkL=w;o.userData.bend=n.userData.bend;};}
 /* a suit in the crafting panel stands on its dummy, upright (the panel leans what it's given by -.7) */
 {const i0=ivpModel;let on=0;const l1=lhMake;lhMake=function(k){if(on&&ARMORS[k]){const g=new THREE.Group(),m=armorModel(k);if(!m)return null;m.rotation.z=.7;g.add(m);return g;}return l1(k);};ivpModel=function(id){on=1;try{i0(id);}finally{on=0;}};}
 {const v0=vitModel;vitModel=function(k){return tkVit(k)||v0(k);};}

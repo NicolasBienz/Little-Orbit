@@ -22,16 +22,16 @@ function pickWait(){if(!PICK.raw)return;if(!AXE.tpl){setTimeout(pickWait,200);re
   PICK.tpl=sc;pickReady();}
 function pickReady(){
   const g=toolVM.pickaxe;g.clear();g.scale.setScalar(1);g.rotation.set(0,0,0);const a=axeClone(false,PICK.tpl);a.scale.setScalar(.6);g.add(a);PICK.vm=g;
-  a.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.depthWrite=true;}});
+  a.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.depthWrite=true;}});g.userData.bend=toolBend(a);
   PICK.tp=axeClone(false,PICK.tpl);PICK.tp.scale.setScalar(1.05);PICK.tp.visible=false;
   toolInk(PICK.tp);}
 
 /* ---------- poses (see 12c): over the right shoulder, then diagonally down to the left, point first ---------- */
 const PICK_VM={idle:vk([.14,-.2,-.4],[.55,.75,-.38],[-.75,.5,-.3]),   // held across the body: handle from the bottom middle up to the top right
-  up:sk(60,62,[.17,-.10,-.36],PK_DIR),hit:sk(-2,2,[.05,-.13,-.34],PK_DIR),thru:sk(-36,-30,[-.04,-.18,-.34],PK_DIR),back:sk(20,26,[.10,-.15,-.34],PK_DIR),
-  s:{idle:.66,up:1,hit:1.15,back:.95,thru:1},off:new V3(.035,-.025,0)};   // the same sizes as the axe (12c)
+  up:sk(56,64,[.21,-.13,-.37],PK_DIR),cock:sk(78,66,[.25,-.10,-.36],PK_DIR),hit:sk(-5,12,[.02,-.15,-.37],PK_DIR),thru:sk(-70,4,[-.25,-.19,-.35],PK_DIR),back:sk(24,40,[.11,-.18,-.37],PK_DIR),
+  s:{idle:.66,up:1.05,cock:1.15,hit:1.4,back:1,thru:1.25},off:new V3(.035,-.025,0),head:.36};   // the same sizes as the axe (12c)
 const PICK_TP={idle:vk([-.31,.6,.1],[0,.82,.57],[0,-.57,.82]),
-  up:sk(70,66,[-.46,1.0,.0],PK_DIR,1),hit:sk(0,-14,[-.1,.68,.42],PK_DIR,1),thru:sk(-36,-40,[.08,.55,.36],PK_DIR,1),back:sk(24,16,[-.24,.76,.34],PK_DIR,1)};
+  up:sk(62,66,[-.46,1.0,.0],PK_DIR,1),cock:sk(100,72,[-.48,1.08,-.08],PK_DIR,1),hit:sk(0,-14,[-.1,.68,.42],PK_DIR,1),thru:sk(-60,-40,[.16,.55,.34],PK_DIR,1),back:sk(24,16,[-.24,.76,.34],PK_DIR,1)};
 
 function pickVM(dt,held){const g=PICK.vm;if(PICK.mine)pickTick(dt);pickFxTick(dt);if(!g)return;
   g.visible=held==='pickaxe';if(!g.visible)return;
@@ -52,7 +52,7 @@ function rockHit(o){const feet=playerFeet(),up=feet.clone().normalize(),rm=rockM
   const n=hit.face?hit.face.normal.clone().transformDirection(hit.object.matrixWorld):flat.clone().normalize().negate();
   const d=hit.point.clone().sub(feet);d.addScaledVector(up,-d.dot(up));
   return{p:hit.point.clone(),n,dist:d.length(),tu,flat,ctr,box};}
-function pickTick(dt){if(toolSwingTick(PICK.mine,dt))PICK.mine=null;}
+function pickTick(dt){const C=PICK.mine;if(toolSwingTick(C,dt)){PICK.mine=null;toolNext(C);}}
 function pickImpact(C){const{H,x,key,o}=C;
   /* a sharp crack of stone on stone */
   sfx('mine');noise(.05,4200,1,.3,'highpass');tone(1900,1300,.07,'square',.05);tone(140,80,.18,'sine',.25);AXE.shake=.035;

@@ -52,4 +52,4 @@ var CSR={q:'',can:false};
   for(const t of['keydown','keyup','keypress'])q.addEventListener(t,e=>{if(t==='keydown'&&e.code==='Escape'){if(q.value){q.value='';CSR.q='';craftGridRender();}else q.blur();}if(t==='keydown'&&e.code==='Enter'){const L=craftList();if(L.length)craftShow(L[0].id);}e.stopPropagation();});
   $('craftCan').onclick=e=>{CSR.can=!CSR.can;e.currentTarget.setAttribute('aria-pressed',CSR.can);craftGridRender();};}
 {const c0=craftList;craftList=function(){let L=c0();if(CSR.can)L=L.filter(c=>!craftLocked(c)&&have(c.need));if(CSR.q){const w=CSR.q.split(/\s+/);L=L.filter(c=>{const s=(c.name+' '+c.note+' '+Object.keys(c.need).map(nameOf).join(' ')).toLowerCase();return w.every(x=>s.includes(x));}).sort((a,b)=>b.name.toLowerCase().includes(CSR.q)-a.name.toLowerCase().includes(CSR.q));}return L;};
-  const r0=craftGridRender;craftGridRender=function(){r0();if(!craftList().length)$('invCraft').innerHTML='<p class="cNone">Nothing found</p>';};}
+  const r0=craftGridRender;craftGridRender=function(){r0();if(!craftList().length)setHTML($('invCraft'),'<p class="cNone">Nothing found</p>');};}
