@@ -72,15 +72,22 @@ const anRot=(b,x,y=0,z=0)=>b.quaternion.setFromEuler(_anE.set(x,y,z)),anPos=(b,x
 /* the hose bone halfway along the neck: half of the head's turn and way (arch = how much it bows) */
 function anNeck(A,arch=0){const h=A.b.Head,n=A.b.NeckM;_anQ.identity();n.quaternion.copy(h.quaternion).slerp(_anQ,.5);n.position.set((n.p0.x+(h.position.x-h.p0.x)*.5),n.p0.y+(h.position.y-h.p0.y)*.5+arch,n.p0.z+(h.position.z-h.p0.z)*.5+arch*.6);}
 const anTo=(A,k,v,dt,s=4)=>A[k]=(A[k]||0)+(v-(A[k]||0))*(1-Math.exp(-dt*s));
-/* a step or two about its spot: A.x/z/h where it is, A.w 0..1 how much it's walking, A.ph the step */
-function anWalk(A,dt,sp,stride,free){const X=A.to;let mv=0;
+/* a step or two about its spot: A.x/z/h where it is, A.w 0..1 how much it's walking, A.ph the steps: L = metres for a whole round of its legs; turning (`wd` m from the middle) takes steps too */
+function anWalk(A,dt,sp,L,free,wd=.1){const X=A.to,x0=A.x,z0=A.z,h0=A.h;let mv=0;
   if(X){const dx=X[0]-A.x,dz=X[1]-A.z,d=Math.hypot(dx,dz);if(free&&d>.03){let e=Math.atan2(dx,dz)-A.h;e=Math.atan2(Math.sin(e),Math.cos(e));A.h+=Math.sign(e)*Math.min(Math.abs(e),dt*2.6);if(Math.abs(e)<.7)mv=1;}else if(d>.012)mv=Math.sign(dx*Math.sin(A.h)+dz*Math.cos(A.h))||1;
     if(!free)A.h+=(X[2]-A.h)*(1-Math.exp(-dt*1.6));
-    if(d<=(free?.03:.012))A.to=null;else if(mv){const s=Math.min(d,sp*dt);if(free){A.x+=Math.sin(A.h)*s;A.z+=Math.cos(A.h)*s;const r=Math.hypot(A.x,A.z);if(r>A.roam){A.x*=A.roam/r;A.z*=A.roam/r;A.to=null;}}else{A.x+=dx/d*s;A.z+=dz/d*s;}A.ph+=mv*s/stride;}}
+    if(d<=(free?.03:.012))A.to=null;else if(mv){const s=Math.min(d,sp*dt);if(free){A.x+=Math.sin(A.h)*s;A.z+=Math.cos(A.h)*s;const r=Math.hypot(A.x,A.z);if(r>A.roam){A.x*=A.roam/r;A.z*=A.roam/r;A.to=null;}}else{A.x+=dx/d*s;A.z+=dz/d*s;}}}
+  A.L=L;A.dp=(Math.hypot(A.x-x0,A.z-z0)+Math.abs(A.h-h0)*wd)/L;A.ph+=(mv<0?-1:1)*A.dp;
   anTo(A,'w',mv?1:0,dt,9);}
-/* where a foot is in its step: [forward, up], both -.5...5 / 0..1 */
-function anFoot(ph){ph-=Math.floor(ph);return ph<.6?[.5-ph/.6,0]:[-.5+anS(.6,1,ph),Math.sin((ph-.6)/.4*Math.PI)];}
-function anLeg(A,n,ph,stride,lift,ex=0,ey=0){const[f,u]=anFoot(ph),b=A.b[n],k=A.b[n+'k'],w=A.w,z=f*stride*w+ex,y=u*lift*w+ey;anPos(b,0,y,z);anRot(b,u*w*.7+(ey>.02?.5:0));anPos(k,0,y*.55,z*.4+y*.55);}
+/* a foot: it stands where it was put down (F.x/z/h, on the ground the animal stands on) until its turn comes (`ph` past .6 of the round) or it's left too far behind, then swings to where it will be needed; an animal that stops
+   brings its feet under it one by one. b the foot's bone, s its size, lift how high (in its own size); → how high it is, 0..1 */
+function anFoot(A,b,ph,s,lift,ex=0,ey=0){const c=Math.cos(A.h),n=Math.sin(A.h),X=b.rest[0]*s,Z=b.rest[2]*s,hx=A.x+c*X+n*Z,hz=A.z-n*X+c*Z,L=A.L||1,dp=A.dp||0;let F=b.ft;if(!F||Math.hypot(F.x-hx,F.z-hz)>L)F=b.ft={x:hx,z:hz,h:A.h,u:-1,vx:0,vz:0,px:hx,pz:hz,i:0};
+  /* F.v: how far its place under the body goes in one round */if(dp>1e-5){const k=Math.min(1,dp*12),q=Math.max(L,Math.hypot(hx-F.px,hz-F.pz)/dp)/L;F.vx+=((hx-F.px)/dp/q-F.vx)*k;F.vz+=((hz-F.pz)/dp/q-F.vz)*k;F.i=0;}else F.i++;F.px=hx;F.pz=hz;
+  const go=F.i<4,off=Math.hypot(F.x-hx,F.z-hz),f=ph-Math.floor(ph);A.up=A.up||0;
+  if(F.u<0&&(go?(f>=.6&&off>.1*L)||off>.38*L:A.up<=0&&(off>.02*s||Math.abs(F.h-A.h)>.12))){F.u=0;F.tx=null;F.fx=F.x;F.fz=F.z;F.fh=F.h;A.up++;}
+  let up=0;if(F.u>=0){F.u=Math.min(1,F.u+Math.max(dp/.4,go?0:.045));const e=anS(0,1,F.u),k=go?(1-F.u)*.4+.3:0;if(F.u<.75||F.tx==null){F.tx=hx+F.vx*k;F.tz=hz+F.vz*k;}F.x=F.fx+(F.tx-F.fx)*e;F.z=F.fz+(F.tz-F.fz)*e;F.h=F.fh+(A.h-F.fh)*e;up=Math.sin(F.u*Math.PI);if(F.u>=1){F.u=-1;up=0;A.up--;}}
+  const dx=F.x-A.x,dz=F.z-A.z;anPos(b,(c*dx-n*dz)/s-b.rest[0],up*lift+ey,(n*dx+c*dz)/s-b.rest[2]+ex);anRot(b,up*.7+(ey>.02?.5:0),F.h-A.h);return up;}
+function anLeg(A,n,ph,s,lift,ex=0,ey=0){const b=A.b[n],k=A.b[n+'k'];anFoot(A,b,ph,s,lift,ex,ey);const x=b.position.x-b.p0.x,y=b.position.y-b.p0.y,z=b.position.z-b.p0.z;anPos(k,x*.4,y*.55,z*.4+y*.55);}
 function anLids(A,dt,shut=0){A.bl-=dt;if(A.bl<-.16){A.bl=1.6+Math.random()*4.5;if(Math.random()<.2)A.bl=.12;}const c=Math.max(shut,A.bl<0?Math.sin(-A.bl/.16*Math.PI):0);for(const n of['LidL','LidR'])A.b[n].scale.set(c>.03?1:0,Math.max(.001,c),c>.03?1:0);}
 function anIdle(A,dt,list){A.tm-=dt;A.mt+=dt;if(A.tm>0)return;let s=0;for(const m of list)s+=m[1];let r=Math.random()*s;for(const m of list)if((r-=m[1])<=0){A.mode=m[0];A.tm=m[2]+Math.random()*(m[3]||m[2]);A.mt=0;break;}
   if(A.mode==='step'){const a=Math.random()*Math.PI*2,d=A.roam*Math.sqrt(Math.random());A.to=[Math.sin(a)*d,Math.cos(a)*d,(Math.random()-.5)*.6];}A.ly=(Math.random()-.5)*1.5;}
@@ -88,13 +95,13 @@ function anIdle(A,dt,list){A.tm-=dt;A.mt+=dt;if(A.tm>0)return;let s=0;for(const 
 function anVoice(A,name,rate=1,g=.5,reach=16){if(!fp||A.far>reach)return false;const n=performance.now()/1000;if(n<AN.next)return false;const k=hearK(A.g.getWorldPosition(new V3()),reach);if(k<.01)return false;AN.next=n+5+Math.random()*9;busIn('npc',()=>sample(name,{rate:rate*(.94+Math.random()*.12),g:g*k}));return true;}
 function anSay(A,dt,f){A.vo-=dt;if(A.vo<0){A.vo=18+Math.random()*50;if(f()&&A.b.Jaw)A.talk=1.5;}if(A.talk>0)A.talk-=dt;}
 /* a cartoon puff of cloud, gone in a moment */
-function anPuff(A,y,r){const M=anMats(),L=[],G=AN.pg||(AN.pg=new THREE.IcosahedronGeometry(1,2));for(let i=0;i<9;i++){const a=i*2.4,m=new THREE.Mesh(G,M.puff),k=new THREE.Mesh(G,TOOL_INK);k.scale.setScalar(1.07);k.userData.ink=1;m.add(k);m.raycast=k.raycast=()=>{};m.userData.noShadow=k.userData.noShadow=1;A.g.add(m);L.push([m,Math.sin(a),Math.cos(a),(i%3-1)*.6,.7+.5*((i*37)%10)/10]);}
+function anPuff(A,y,r){const M=anMats(),L=[],G=AN.pg||(AN.pg=new THREE.IcosahedronGeometry(1,2));for(let i=0;i<9;i++){const a=i*2.4,m=new THREE.Mesh(G,M.puff),k=new THREE.Mesh(G,TOOL_INK);k.scale.setScalar(1.07);m.scale.setScalar(.001);k.userData.ink=1;m.add(k);m.raycast=k.raycast=()=>{};m.userData.noShadow=k.userData.noShadow=1;A.g.add(m);L.push([m,Math.sin(a),Math.cos(a),(i%3-1)*.6,.7+.5*((i*37)%10)/10]);}
   A.puff={t:0,L,y,r};}
 function anPuffTick(A,dt){const F=A.puff;if(!F)return;F.t+=dt;const u=F.t/.75;if(u>=1){for(const[m]of F.L)m.removeFromParent();A.puff=null;return;}const e=1-(1-u)**3;for(const[m,x,z,y,s]of F.L){m.position.set(x*F.r*(.35+.9*e),F.y*(1+y*.7*e)+.25*e,z*F.r*(.35+.9*e));m.scale.setScalar(Math.max(.001,F.r*.55*s*Math.min(1,u*7)*(1-u**2.2)));}}
 /* cow and bull: a = the model's own numbers */
 function anCattle(A,p,dt,o){const b=A.b,T=A.T+=dt,gr=o.calf?anS(0,1,p):1,s=o.calf?.46+.54*gr:1;A.s=s;
   anIdle(A,dt,o.calf?[['chew',3,3,4],['graze',3,5,6],['look',2,2,3],['step',2.4,3],['toss',2,1.5,.6],['paw',1.2,1.8,.6]]:[['chew',4,3,5],['graze',4,6,7],['look',2.4,2,3],['step',2,3],['toss',.5,1.5,.5]]);
-  if(A.joy>0&&A.mode==='graze')A.tm=0;anWalk(A,dt,.16,.30);
+  if(A.joy>0&&A.mode==='graze')A.tm=0;anWalk(A,dt,.16,.46*s,false,.38*s);
   const gz=anTo(A,'gz',A.mode==='graze'&&A.joy<=0?1:0,dt,2.3),lk=anTo(A,'lk',A.mode==='look'?A.ly:0,dt,3),tl=anTo(A,'tl',A.talk>.25?1:0,dt,9),q=A.mode==='toss'&&A.mt<1.5?A.mt/1.5:0,ts=q?Math.sin(q*Math.PI)**.7:0;
   const j=A.joy>0?A.joy:0,hop=j?Math.abs(Math.sin(j*Math.PI*1.9))*Math.min(1,j*1.5):0,br=Math.sin(T*1.7),st=Math.sin(A.ph*Math.PI*4)*A.w;
   A.r.position.set(A.x,hop*.20*s,A.z);A.r.rotation.y=A.h;A.r.scale.setScalar(s*(j?1+.03*Math.sin(j*20):1));
@@ -111,7 +118,7 @@ function anCattle(A,p,dt,o){const b=A.b,T=A.T+=dt,gr=o.calf?anS(0,1,p):1,s=o.cal
   if(b.Bell)anRot(b.Bell,-gz*.7+.12*Math.sin(T*3+1)*(.3+A.w+gz*.5),0,.16*Math.sin(T*3.3)*(.25+A.w+ts*3+j));if(b.Collar)anRot(b.Collar,0,0,ts*.1);
   if(b.Horn){const h=o.calf?anS(.22,.95,p):1;b.Horn.scale.set(Math.max(.001,h),Math.max(.001,h),Math.max(.001,h));}
   const paw=A.mode==='paw'&&A.mt<1.8?A.mt/1.8:0,pw=paw?Math.max(0,Math.sin(paw*Math.PI*5)):0;
-  for(const[n,h]of[['LegFL',0],['LegBR',.05],['LegFR',.5],['LegBL',.55]]){const z=n[3]==='F';anLeg(A,n,A.ph+h,.30,.085,n==='LegFR'&&paw?.10-.20*(paw*2.5%1):hop*(z?.10:-.12),n==='LegFR'&&paw?pw*.10:0);}
+  for(const[n,h]of[['LegFL',0],['LegBR',.05],['LegFR',.5],['LegBL',.55]]){const z=n[3]==='F';anLeg(A,n,A.ph+h,s,.085,n==='LegFR'&&paw?.10-.20*(paw*2.5%1):hop*(z?.10:-.12),n==='LegFR'&&paw?pw*.10:0);}
   anLids(A,dt,Math.max(gz*.45,tl*.7,j>0?.0:0));}
 const AN_DO={
   cow(A,p,dt){anCattle(A,p,dt,{dn:.60});const b=A.b,T=A.T,f=anS(.72,1,p),sh=A.joy>0?A.joy:0,C=b.Prop_churn;A.mk=A.mk==null?f:A.mk+(f-A.mk)*(1-Math.exp(-dt*6));
@@ -120,13 +127,13 @@ const AN_DO={
   bull(A,p,dt){anCattle(A,p,dt,{dn:.56,calf:1});anSay(A,dt,()=>p<.4?anVoice(A,'an-moo',1.55,.3,13):anVoice(A,'an-bull',1.25-.27*p,.45,17));},
   turkey(A,p,dt){const T=A.T+=dt,ck=p<AN_HATCH;if(A.ck!==ck){if(A.ck!=null&&!ck){anPuff(A,.35,.34);A.pop2=0;}A.ck=ck;if(ck&&!A.C){A.C=anBody('chick',A.rec);A.r.add(A.C.g);}A.B.g.visible=!ck;if(A.C)A.C.g.visible=ck;}
     const j=A.joy>0?A.joy:0,hop=j?Math.abs(Math.sin(j*Math.PI*2.4))*Math.min(1,j*1.5):0;
-    if(ck){const b=A.C.b,u=p/AN_HATCH,s=(1.0+.65*u)*(A.pop!=null&&A.pop<1?anSp(A.pop=Math.min(1,A.pop+dt*1.6)):1);anIdle(A,dt,[['step',4,1.6,1.4],['peck',3,1.6,1.4],['look',2,1,1.2],['flap',1.4,1]]);anWalk(A,dt,.34,.085,true);
-      const pk=anTo(A,'pk',A.mode==='peck'?.5+.5*Math.sin(T*13):0,dt,16),fl=A.mode==='flap'||j?1:0;A.r.position.set(A.x,(hop*.16+Math.abs(Math.sin(A.ph*Math.PI*2))*.018*A.w)*s,A.z);A.r.rotation.y=A.h;A.C.g.scale.setScalar(s);
-      anRot(b.Chick_Body,pk*.55,0,Math.sin(A.ph*Math.PI*2)*.14*A.w);b.Chick_Body.scale.set(1,1+.03*Math.sin(T*4)+.10*hop,1);anRot(b.Chick_Head,pk*.6-hop*.2,A.mode==='look'?A.ly*.6:0,.10*Math.sin(T*1.3));
-      for(const[n,d]of[['Chick_WingL',1],['Chick_WingR',-1]])anRot(b[n],0,0,d*(fl?.7+.6*Math.sin(T*34):.05));for(const[n,h]of[['Chick_LegL',0],['Chick_LegR',.5]]){const[f,q]=anFoot(A.ph+h);anPos(b[n],0,q*.03*A.w,f*.08*A.w);}
+    if(ck){const b=A.C.b,u=p/AN_HATCH,s=(1.0+.65*u)*(A.pop!=null&&A.pop<1?anSp(A.pop=Math.min(1,A.pop+dt*1.6)):1);anIdle(A,dt,[['step',4,1.6,1.4],['peck',3,1.6,1.4],['look',2,1,1.2],['flap',1.4,1]]);anWalk(A,dt,.34,.12*s,true,.05*s);
+      const pk=anTo(A,'pk',A.mode==='peck'?.5+.5*Math.sin(T*13):0,dt,16),fl=A.mode==='flap'||j?1:0;A.r.position.set(A.x,hop*.16*s,A.z);A.r.rotation.y=A.h;A.C.g.scale.setScalar(s);
+      anPos(b.Chick_Body,0,Math.abs(Math.sin(A.ph*Math.PI*2))*.018*A.w,0);anRot(b.Chick_Body,pk*.55,0,Math.sin(A.ph*Math.PI*2)*.14*A.w);b.Chick_Body.scale.set(1,1+.03*Math.sin(T*4)+.10*hop,1);anRot(b.Chick_Head,pk*.6-hop*.2,A.mode==='look'?A.ly*.6:0,.10*Math.sin(T*1.3));
+      for(const[n,d]of[['Chick_WingL',1],['Chick_WingR',-1]])anRot(b[n],0,0,d*(fl?.7+.6*Math.sin(T*34):.05));for(const[n,h]of[['Chick_LegL',0],['Chick_LegR',.5]])anFoot(A,b[n],A.ph+h,s,.03);
       anSay(A,dt,()=>anVoice(A,'an-peep',1,.28,9));return;}
     const b=A.b,gr=anS(AN_HATCH,1,p),s=(.62+.23*gr)*(A.pop2!=null&&A.pop2<1?anSp(A.pop2=Math.min(1,A.pop2+dt*1.6)):1);A.pop=null;
-    anIdle(A,dt,[['step',3,2.5,2],['strut',3+3*gr,5,4],['peck',2.4,2.2,2],['look',1.6,1.4,1.5]]);anWalk(A,dt,A.mode==='strut'?.10:.20,.17,true);
+    anIdle(A,dt,[['step',3,2.5,2],['strut',3+3*gr,5,4],['peck',2.4,2.2,2],['look',1.6,1.4,1.5]]);anWalk(A,dt,A.mode==='strut'?.10:.20,.27*s,true,.12*s);
     const fan=anTo(A,'fan',A.mode==='strut'||p>=1||j?1:.16,dt,3.4)*(.45+.55*gr),pk=anTo(A,'pk',A.mode==='peck'&&A.mt>.3?.62+.38*Math.sin(T*8):0,dt,12),tk=anTo(A,'tk',A.talk>.5?1:0,dt,9),pf=A.mode==='strut'?1:0,pu=anTo(A,'pu',pf,dt,3),st=Math.sin(A.ph*Math.PI*4)*A.w;
     A.r.position.set(A.x,hop*.16,A.z);A.r.rotation.y=A.h;A.B.g.scale.setScalar(s);
     anPos(b.Body,0,.010*Math.sin(T*2.2)+.014*st-pk*.04,0);anRot(b.Body,pk*.42-pu*.16,0,Math.sin(A.ph*Math.PI*2)*.09*A.w);b.Body.scale.set(1+.05*pu+.01*Math.sin(T*2.2),1+.03*pu+.05*hop,1+.04*pu);
@@ -135,7 +142,7 @@ const AN_DO={
     anRot(b.Jaw,tk*(.35+.3*Math.sin(T*36)));anRot(b.Snood,.10*Math.sin(T*3)+tk*.2*Math.sin(T*30),0,.22*Math.sin(T*2.6)+st*.25+tk*.4*Math.sin(T*33));anRot(b.Wattle,.12*Math.sin(T*2.9+1)-pk*.6,0,.18*Math.sin(T*3.1)+tk*.5*Math.sin(T*31));
     for(const[n,d]of[['WingL',1],['WingR',-1]])anRot(b[n],pu*.32,0,d*(.04+.12*pu+(j?.8+.6*Math.sin(T*30):0)));
     for(let i=0;i<11;i++){const f=b['Fan'+i],a=(i-5)/5*1.42;/* a as built; folded they lie together, back and down */f.quaternion.setFromEuler(_anE.set(-(1-fan)*1.25,0,0)).multiply(_anQ.setFromAxisAngle(AN_Z,(a)*(1-fan)*.86+.025*Math.sin(T*(pf?17:3)+i*.9)*fan));f.scale.setScalar(.62+.38*fan);}
-    for(const[n,h]of[['LegL',0],['LegR',.5]])anLeg(A,n,A.ph+h,.17,.075,-hop*.05);
+    for(const[n,h]of[['LegL',0],['LegR',.5]])anLeg(A,n,A.ph+h,s,.075,-hop*.05);
     anLids(A,dt,pu*.35);anSay(A,dt,()=>anVoice(A,'an-gobble',1.35-.35*gr,.42,16));},
   beehive(A,p,dt){const T=A.T+=dt,b=A.b,j=A.joy>0?A.joy:0,f=anS(.25,1,p),w=p>=1?1:0;A.hn=A.hn==null?f:A.hn+(f-A.hn)*(1-Math.exp(-dt*5));A.jr=A.jr==null?anS(.86,.9,p):Math.min(1,Math.max(0,A.jr+(p>.88?dt*2:-dt*4)));
     b.Hive.scale.set(1+.006*Math.sin(T*7)*(1+w)-(j?.03*Math.sin(j*18):0),1+.008*Math.sin(T*7+2)*(1+w)+(j?.05*Math.sin(j*18):0),1+.006*Math.sin(T*7)*(1+w));
