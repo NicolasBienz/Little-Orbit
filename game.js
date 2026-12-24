@@ -1897,7 +1897,7 @@ function commit(){if(!storeCheck())return;if(GLB){const id=here();GLB.rev[id]=(G
 /* ---------- theme ---------- */
 const SKY=new THREE.Color(0x9fd3ff),SPACE=new THREE.Color(0x05040c),DSKY=new THREE.Color(0x3a2a5e);/* DSKY: the city planet's smoggy violet sky */
 const WALL_DEF={earth:'log',cyber:'chrome',noir:'nbrick',desert:'chrome'},FLOOR_DEF={earth:'oak',cyber:'grate',noir:'ncobble',desert:'grate'};
-const avail=x=>x&&!x.city&&!x.craftOnly&&(!x.mcOn||!!MCF_BR&&here()==='mecharis')&&(CREATIVE||mcfAvail(x)||(x.mcr?!!mcfOpen&&mcfOpen(x.mcr):x.from?been(x.from)||!!(profile.kept&&profile.kept[x.id])||x.th==='cyber'&&(theme==='cyber'||theme==='desert'):x.lic?bolLic(x.lic):x.skill?skillHas(x.skill)||!!x.lic2&&bolLic(x.lic2):(x.th==='earth'||theme==='cyber'||theme==='desert')));/* the desert city sells both farm and neon things */
+const avail=x=>x&&!x.city&&!x.craftOnly&&(!x.mcOn||!!MCF_BR&&!x.no&&here()==='mecharis')&&(CREATIVE||mcfAvail(x)||(x.mcr?!!mcfOpen&&mcfOpen(x.mcr):x.from?been(x.from)||!!(profile.kept&&profile.kept[x.id])||x.th==='cyber'&&(theme==='cyber'||theme==='desert'):x.lic?bolLic(x.lic):x.skill?skillHas(x.skill)||!!x.lic2&&bolLic(x.lic2):(x.th==='earth'||theme==='cyber'||theme==='desert')));/* the desert city sells both farm and neon things */
 function setTheme(th){
   if(th===theme)return;theme=th;const DS=th==='desert',E=th!=='cyber'&&!DS,NO=th==='noir';
   /* the desert city: sunny sand and blue water like the farm planets, but a hot orange-pink sky glow, neon that blooms,
@@ -2928,7 +2928,7 @@ addEventListener('keydown',e=>{
   if(k==='KeyI'&&!e.ctrlKey){/* over the Esc menu or the Tab menu too: they close and it opens (the user's wish) */let m=false;if(!$('menuWrap').hidden){closeMenu();m=true;}if(!$('pins').hidden){pinTab('map');$('pins').hidden=true;m=true;}m||$('inv').hidden?openInv():closeInv();return;}
   if(k==='KeyJ'&&!e.ctrlKey){openDiary();return;}
   if(k==='Tab'){e.preventDefault();togglePins();return;}
-  if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(`You're visiting ${worldName(here())} · you can only build at home`);if(fp)exitFP();else enterFP();return;}
+  if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(state.visit==='mecharis'?'Take your plot on the works first':`You're visiting ${worldName(here())} · you can only build at home`);if(fp)exitFP();else enterFP();return;}
   if(k==='KeyF'&&!e.ctrlKey&&!intro){toggleFriends();return;}
   if(k==='Escape'&&fillEdit){closeFillPanel();return;}
   if(flight){if(k==='KeyP')togglePerson();return;}
@@ -5059,7 +5059,7 @@ function selfHide(h){if(!h&&!SELF_HID)return;SELF_HID=h;avatar.traverse(o=>{if(h
   try{sun.shadow.camera.layers.enable(SELF_L);}catch(e){}}
 function selfNoHead(h){const T=TOON.av;if(!T||!T.U||!T.U.uNoHd)return;T.U.uNoHd.value=h?1:0;if(T.head)T.head.visible=!h;}
 const skTreeUp=()=>{const k=$('skills');return!!k&&!k.hidden;};
-function avatarUpdate(dt){autoDoors();boardTick(dt);if(fp&&(fp.dive||fp.hs))return;if(fp&&fp.emote!=null){fp.emote+=dt;if(fp.emote>2.45)fp.emote=null;}const own=!!fp&&!fp.tp&&!!fp.sit&&!!(fp.sit.bath||fp.sit.wc)&&fp.emote==null&&!camBlendAv(),/* in the bath or on the toilet you see your own body, all but the head */on=!!fp&&!fp.inRocket&&!flight&&(own||!!fp.tp||fp.emote!=null||camBlendAv()||ZEN.k>0&&skTreeUp()/* paused in first person he isn't drawn at all (the user's rule); the skill tree's portrait needs him */);selfNoHead(own);avatar.visible=on;selfHide(on&&!own&&!fp.tp&&fp.emote==null&&!camBlendAv());if(!on)return;let up=fp.up||fp.p;/* riding a wall: upright with the wall, facing along it (eased in and out, 11b) */
+function avatarUpdate(dt){autoDoors();boardTick(dt);if(fp&&(fp.dive||fp.hs))return;if(fp&&fp.emote!=null){fp.emote+=dt;if(fp.emote>2.45)fp.emote=null;}const own=!!fp&&!fp.tp&&!!fp.sit&&!!(fp.sit.bath||fp.sit.wc)&&fp.emote==null&&!camBlendAv(),/* in the bath or on the toilet you see your own body, all but the head */on=!!fp&&!fp.inRocket&&!flight&&(own||!!fp.tp||fp.emote!=null||camBlendAv()||ZEN.k>0&&skTreeUp()/* paused in first person he isn't drawn at all (the user's rule); the skill tree's portrait needs him */);selfNoHead(own);avatar.visible=on;selfHide(on&&!own&&!fp.tp&&fp.emote==null&&!camBlendAv());if(!on){/* not drawn, but where he stands counts: who is near what (machines, pads...) */if(fp&&!fp.inRocket&&!flight)avatar.position.copy(fp.p).multiplyScalar(R+fp.y);return;}let up=fp.up||fp.p;/* riding a wall: upright with the wall, facing along it (eased in and out, 11b) */
   if(WRA.k>0&&WRA.up)up=up.clone().lerp(WRA.up,Math.min(1,WRA.k)).normalize();const fw=(fp.sit?fp.sit.f:fp.f).clone();if(!fp.sit&&Math.abs(WRA.yaw)>1e-4)fw.applyAxisAngle(up,WRA.yaw);fw.addScaledVector(up,-fw.dot(up)).normalize();const rt=new V3().crossVectors(up,fw);
   avatar.position.copy(fp.p).multiplyScalar(R+fp.y);avatar.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));
   if(fp.board){avatar.rotateZ(BOARD.bank*.7);avatar.rotateX(.12);}   /* surfing it: leaning forward and into the turns */
@@ -5097,7 +5097,7 @@ document.addEventListener('mousemove',e=>{if(fp&&!$('inv').hidden)return;if(docu
 document.addEventListener('pointerlockchange',()=>{if(fp&&document.pointerLockElement!==canvas)setTimeout(()=>{if(fp&&!document.pointerLockElement&&!LOTCAM.on&&!mousePanel()&&!fp.hs&&!scope&&!flight&&!ALS&&!CIN.on/* a film: Escape skips it */)openMenu();},60);});
 /* panels that need the mouse: letting go of the pointer for one of these doesn't bring up the Esc menu */
 const MOUSE_PANELS=['inv','bprints','swissKit','diary','pins','craft','rocket','rinv','menuWrap','friends','skills','facPanel','mshop','buyLot','profView','sleepBox','psPick','bigScr','scanScr','worlds','custom','rkCust'],mousePanel=()=>MOUSE_PANELS.some(id=>{const e=$(id);return!!e&&!e.hidden&&getComputedStyle(e).display!=='none'&&(id==='inv'/* open from the key press on, though it stays invisible until the hands have pulled it up (12z4) */||getComputedStyle(e).visibility!=='hidden');});
-$('bWalk').onclick=()=>enterFP();$('bEdit').onclick=()=>{if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(`You're visiting ${worldName(here())} · you can only build at home`);exitFP();};
+$('bWalk').onclick=()=>enterFP();$('bEdit').onclick=()=>{if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(state.visit==='mecharis'?'Take your plot on the works first':`You're visiting ${worldName(here())} · you can only build at home`);exitFP();};
 
 /* ---------- wall riding: running along the outside of a building ----------
    Jump beside a wall holding forward and he catches it and runs along it at full speed, holding his height, as long as his breath lasts
@@ -33668,7 +33668,7 @@ var MCM={msmelt:{k:'smelt',r:1,p:400,u:1,n:'Smelter'},mpress:{k:'press',r:2,p:70
  mgate:{k:'gate',r:1,p:150,n:'Intake',on:1},mship:{k:'ship',r:1,p:300,n:'Dispatch',on:1},mspring:{k:'spr',r:1,p:350,g:6,n:'Mainspring motor'},msteam:{k:'steam',r:2,p:1600,g:20,n:'Steam engine'},mfly:{k:'fly',r:6,p:4000,n:'Flywheel'},mcoil:{k:'coil',r:9,p:38000,g:100,n:'Heartbeat coil'},mboard:{k:'board',r:2,p:200,n:'Switchboard'}};
 var MCM_K={};for(const id in MCM)MCM_K[MCM[id].k]=id;
 var mcfOc=()=>CREATIVE||DEV_BUILD||mcfRank()>=6,mcfWind=()=>240+60*PWU('wind'),MCF_COAL=15;
-for(const id in MCM){const m=MCM[id];ITEMS.push({id,name:m.n,cat:'home',th:'earth',price:m.p,mcr:m.r,mcOn:m.on,fac:m.k,quarter:1,make:LATER});ITEM_BY[id]=ITEMS[ITEMS.length-1];if(m.u)PWR_USE[id]=m.u;FAC_ASK[m.k]=m.k==='board'?1.9:2.3;}
+for(const id in MCM){const m=MCM[id];ITEMS.push({id,name:m.n,cat:'home',th:'earth',price:m.p,mcr:m.r,mcOn:m.on,fac:m.k,quarter:1,make:LATER});ITEM_BY[id]=ITEMS[ITEMS.length-1];if(m.u)PWR_USE[id]=m.u;FAC_ASK[m.k]=m.k==='board'?2.2:2.8;}
 /* the build menu */BROOMS.factory.unshift(['mcmake','Mecharis',['msmelt','mpress','massem','mrefine','mbench','mgate','mship']]);{const r=BROOMS.factory.find(q=>q[0]==='fpower');r[2]=['mspring','msteam','mfly','mcoil','mboard',...r[2]];}
 /* two thumps, a pause: 0..1 */
 function mcfBeat(t){const q=t/2.6%1;return q<.5?Math.max(0,Math.sin(q/.16*Math.PI))*(q<.16?1:q<.34?0:0)+(q>.2&&q<.36?.7*Math.sin((q-.2)/.16*Math.PI):0):0;}
@@ -33741,7 +33741,7 @@ var mcfDir=D=>D.d||(D.d=mecP(D.g,D.x,D.z)),MCF_VENT=[[-5,-4],[5,-5],[-5,5],[6,5]
 /* ---- what may be built on Mecharis from which rank; everything for a house is as at home ---- */
 var MCF_BR={fbelt:1,fmerge:2,fsplit2:2,fsplit3:2,fstore:1,fsell:1,floader:1,fwalk:1,flift:2,fbelt2:3,fmeter:3,fbuffer:2,fsmart:4,fbelt3:7,ffab:3,fcomb:5};
 function mcfAvail(x){const r=MCF_BR&&MCF_BR[x.id]&&here()==='mecharis'&&MCF_BR[x.id];return r&&mcfRank()>=r&&!x.hide;}
-function mcfBuild(){if(state.visit!=='mecharis')return false;if(mcfS().own.length||CREATIVE)return true;return false;}
+function mcfBuild(){if(state.visit!=='mecharis')return false;if(!mcfS().own.length&&!CREATIVE)return false;/* the machines first */if(fp&&BELT&&MCW.tab!==state){MCW.tab=state;BELT.cat='factory';BELT.room=null;BELT.view='cat';setTimeout(renderTray,0);}return true;}
 var mcfOwn=()=>CREATIVE?[0,1,2,3,4,5,6,7,8]:mcfS().own,mcfPlotOf=(i,j)=>i<0||j<0||i>=MCFW.N||j>=MCFW.N?-1:Math.floor(j/MCFW.P)*3+Math.floor(i/MCFW.P);
 var mcfMineR=(x0,y0,x1,y1)=>{const o=mcfOwn(),e=.02;for(const i of[x0+e,x1-e,(x0+x1)/2])for(const j of[y0+e,y1-e,(y0+y1)/2])if(!o.includes(mcfPlotOf(i,j)))return false;return true;};
 {const l0=lotFits;lotFits=function(F,rec,k,o){const r=l0(F,rec,k,o);if(!r.ok||rec.lot!==MCFW.L||!mcfOn())return r;const f=r.f;return mcfMineR(f.x0,f.y0,f.x1,f.y1)?r:{...r,ok:false,why:'this plot isn’t yours yet'};};
@@ -33810,6 +33810,8 @@ function mcfCarryTick(dt){const C=MCFW.carry;if(!C)return;if(!fp||!mcfOn()){mcfD
 {const o0=facOpen;facOpen=function(N){if(MCFW.carry&&N.kind==='gate'){if(!N.rec.gid)N.rec.gid=Date.now().toString(36)+Math.floor(Math.random()*999);const B=mcfTop(N);if(B&&mcfJoin('g:'+N.rec.gid,B)){save();}return;}return o0(N);};
  const t0=facTip;facTip=N=>MCFW.carry&&N.kind==='gate'?`<b>Intake</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Belt ends here</span></div>`:t0(N);}
 MCFX.gateTxt=N=>{const L=mcfS().ln.filter(l=>l.to==='g:'+N.rec.gid);if(!L.length)return'<p class="mcS">No belt yet · right click an extractor and walk here</p>';return`<div class="mcR wrap">${L.map(l=>mcfGoodB(MCFD[l.n].g,mcfN(mcfFlow(l)),l.full?'no':'')).join('')}<small>a minute</small></div><p class="mcS">${L.some(l=>l.full)?'Full · nothing takes it away':'Running'}</p>`;};
+/* every Intake gets its name (gid) at once, in the undo list too: taking a step back mustn't cut its belts off */
+function mcfName(){for(const N of FAC.nodes.values()){if(N.kind!=='gate'||N.rec.gid)continue;const g=N.rec.gid=Date.now().toString(36)+Math.floor(Math.random()*9999).toString(36);for(const L of[undoStack,redoStack])for(let i=0;i<L.length;i++){if(!L[i].includes('"mgate"'))continue;const o=JSON.parse(L[i]),r=o.items&&o.items[N.k];if(r&&r.type==='mgate'&&!r.gid){r.gid=g;L[i]=JSON.stringify(o);}}save();}}
 /* ================= running them ================= */
 var mcfLnCap=()=>240+120*PWU('mover');
 /* how much a minute goes along line l: its own extractor and those that run into it */
@@ -33865,11 +33867,15 @@ MEC_LD.push(function*(){for(const id of['mextr','mextoil','mvent'])try{ITEM_BY[i
 MEC_IN.push(()=>{if(!MCFW.g){MCFW.g=new THREE.Group();mecG().add(MCFW.g);}MCFW.st=null;mcfSpots();mcfLumps();MCFX.come&&MCFX.come();});
 MEC_OUT.push(()=>{mcfDrop();MCFX.go&&MCFX.go();if(MCFW.g){for(const k of[...MCFW.V.keys()])mcfWipe(k);for(const m of[MCFW.ex,MCFW.vt]){for(const o of m.values())MCFW.g.remove(o);m.clear();}MCFW.sh.clear();if(MCFW.post)MCFW.post.forEach(m=>m.count=0);}for(const s of MCFW.sp)s.off&&s.off();MCFW.sp=[];});
 MEC_TK.push((dt,t)=>{if(!MCFW.g||!profile)return;const S=mcfS();if(MCFW.st!==state){MCFW.st=state;MCFW.look=0;MCFW.sg.st='';for(const id in S.ex)if(MCFD[id])mcfExShow(id);for(const i in S.vt||{})mcfVtShow(i);}
-  if((MCFW.look-=dt)<=0){MCFW.look=.5;const s=S.own.join()+LF.has(MCFW.L)+CREATIVE+mcfRank();if(s!==MCFW.sg.st){MCFW.sg.st=s;mcfSigns();}for(const l of S.ln){const B=mcfEnd(l),b=B?B.x.toFixed(1)+B.y.toFixed(1)+B.z.toFixed(1):'';if(l._b!==b||B&&!MCFW.V.has('l'+l.id))mcfLnShow(l);}mcfShipLines();if(MCFW.pd)mcfPosts();}
+  if((MCFW.look-=dt)<=0){MCFW.look=.5;mcfName();const s=S.own.join()+LF.has(MCFW.L)+CREATIVE+mcfRank();if(s!==MCFW.sg.st){MCFW.sg.st=s;mcfSigns();}for(const l of S.ln){const B=mcfEnd(l),b=B?B.x.toFixed(1)+B.y.toFixed(1)+B.z.toFixed(1):'';if(l._b!==b||B&&!MCFW.V.has('l'+l.id))mcfLnShow(l);}mcfShipLines();if(MCFW.pd)mcfPosts();}
   mcfMachTick(dt);mcfLines(dt);mcfDrawer(dt);mcfCarryTick(dt);for(const s of MCFW.sh.values()){for(const x of s.q)x[1]+=MCF_LV*1.6*dt;const Q=MCFW.V.get('s'+s.N.k);while(s.q.length&&Q&&s.q[0][1]>Q.L)s.q.shift();}
   for(const m of[MCFW.ex,MCFW.vt])for(const o of m.values()){const f=o.userData.anim;if(f&&o.position.distanceToSquared(camera.position)<120*120)f(t);if(o.userData.pop!=null){const p=o.userData.pop+=dt*1.8;const k=p<1?1+.35*Math.sin(p*9)*(1-p)*(p<.1?p*10:1)-(1-p)*(1-p)*.6:1;o.scale.set(2-k>1.4?1.4:2-k,k,2-k>1.4?1.4:2-k);if(p>=1){o.scale.setScalar(1);delete o.userData.pop;}}}});
 /* at home the new machines run without the rest */
 {const f0=facFrame;facFrame=function(dt){f0(dt);if(!mcfOn()&&state&&profile)try{mcfMachTick(dt);}catch(e){}};}
+/* every tool that asks lotFits says it in its own words; here it's always the same */
+{const t0=toast;toast=function(s,...a){return t0(typeof s==='string'&&s.includes('this plot isn’t yours yet')?'Not your plot yet · buy it at its sign':s,...a);};}
+/* build mode opened far from the works: you look at your own plot at once, it's the only place to build */
+{const e0=exitFP;exitFP=function(title){const go=title!==true&&fp&&mcfOn()&&!flight&&mcfOwn().length;e0(title);if(!go||fp)return;let b=null,bd=9;for(const n of mcfOwn()){const d=mcfPlotD(n,.5,.8),q=d.distanceTo(cam.f);if(q<bd){bd=q;b=d;}}if(!b||bd*R<18)return;const z=mecFrame('works').z;cam.f.copy(b);cam.t.copy(z).negate().addScaledVector(b,z.dot(b)).normalize();cam.dist=24;};}
 /* ---------- the factory of Mecharis 4: what the player sees of it (13r6) ----------
    The Production page of the planet's panel (rates, what is short, how well it all runs), the award for a line without a hitch, the workshop's five upgrades, the punched cards, the first steps, and what the works did while you were away.
    MCO.scan() once a second: {M machines that make something, eff 0..1 how busy they are, short {good: missing a minute}, over {good: too much}, pw}.   mcfFirst(): the first job is done → the first plot is his.   S.aw {t when, o seconds the game was open since, r {st, c, sh, m} rates a minute}: the away report. ---------- */
@@ -33888,7 +33894,7 @@ MCO.tick=dt=>{if((MCO.t+=dt)<1)return;const d=MCO.t;MCO.t=0;const s=MCO.scan(),S
   const c=mcfPerMin('c','',300);if(c>(S.best.c||0)*1.1+20&&MCFX.B.length>6){S.best.c=Math.round(c);}
   /* how it goes on without you */if((MCO.aw+=d)>20){MCO.aw=0;MCO.mark();}};
 /* what's sold counts for the career too */
-MCO.sold=0;{const e0=facEv;facEv=(w,N,t,n)=>{e0(w,N,t,n);if(w==='sold'&&mcfOn()&&(MCO.sold+=n)>=50){PW.pts('mecharis',MCO.sold/25);MCO.sold=0;}};}
+MCO.sold=0;{const e0=facEv;facEv=(w,N,t,n)=>{e0(w,N,t,n);if(w==='sold'&&mcfOn()&&(MCO.sold+=n)>=50){PW.pts('mecharis',MCO.sold/18);MCO.sold=0;}};}
 /* a good made for the first time */
 MCFX.first=t=>{const g=MCF_GOODS[t],T=g?.tier||0;if(!T)return;const p=[0,10,20,45,90,180,350][T]||10;PW.pts('mecharis',p);PW.card({t:'Made for the first time',n:FAC_GOODS[t].n,ic:ICON[t],gets:['+'+p+' points']});};
 /* ================= the Production page ================= */
@@ -33923,20 +33929,21 @@ var _moA=new THREE.Vector3();
 /* ================= the first steps ================= */
 function mcfFirst(){if(!mcfS().own.length)mcfBuy(MCF_FIRST);}
 {const nodes=k=>[...FAC.nodes.values()].filter(N=>N.kind===k),S=()=>mcfS(),on=()=>mcfS().own.length>0||PW.n('mecharis','firstjob')>0||!MCO.jobs,ever=(k,f)=>()=>{const q=S().best;if(q['g_'+k])return true;if(f()){q['g_'+k]=1;return true;}return false;},joined=()=>nodes('smelt').some(N=>N.fed);
-MCO.goals=[{id:'plot',t:'Take your plot on the works',s:'The sign with YOUR PLOT',on,done:()=>S().own.length>0},
+MCO.goals=[{id:'plot',t:'Take your plot on the works',s:'The sign with YOUR PLOT',on,done:()=>S().own.length>0||CREATIVE},
  {id:'ex',t:'Build an extractor on iron',s:'On a deposit in the iron field',on,done:()=>Object.keys(S().ex).some(k=>k.startsWith('iron')),pts:15},
  {id:'gate',t:'Put an Intake on your plot',s:'Build menu · Mecharis',on,done:ever('gate',()=>nodes('gate').length>0)},
  {id:'line',t:'Bring the iron in',s:'Take the belt’s end at the extractor, walk to the Intake',on,done:ever('line',()=>S().ln.some(l=>l.to[0]==='g')),pts:20},
  {id:'pow',t:'Put up a Mainspring motor and wind it',s:'It gives the machines electricity',on,done:ever('pow',()=>nodes('spr').some(N=>N.rec.wu>Date.now()))},
- {id:'smelt',t:'Belt the iron into a Smelter',s:'From the Intake’s rollers to any side of it',on,done:ever('smelt',joined)},
+ {id:'smelt',t:'Belt the iron into a Smelter',s:'Belt in hand: click the Intake, then the Smelter',on,done:ever('smelt',joined)},
  {id:'bar',t:'Make 10 iron bars',on,n:()=>[Math.min(10,(S().tot.ibar||0)+(MCFX.ev.ibar||0)),10],done:()=>(S().tot.ibar||0)+(MCFX.ev.ibar||0)>=10,pts:25},
- {id:'sell',t:'Belt the bars into a Sell box',on,done:()=>PW.n('mecharis','sold')>0||MCFX.sold>0,pts:20},
+ {id:'sell',t:'Belt the bars into a Sell box',s:'Click the Smelter, then the Sell box',on,done:()=>PW.n('mecharis','sold')>0||MCFX.sold>0,pts:20},
  {id:'bolt',t:'Turn bars into bolts',s:'With a Press between Smelter and Sell box',on:()=>on()&&mcfRank()>=2,done:()=>!!S().made.bolts,pts:30},
  {id:'prod',t:'Look at your rates',s:'Tab or the board · Production',on:()=>on()&&mcfRank()>=2,done:ever('prod',()=>MCO.saw)},
  {id:'copper',t:'Bring in copper',on:()=>on()&&mcfRank()>=2,done:()=>S().ln.some(l=>l.f&&MCFD[l.n].g==='copper'),pts:40},
  {id:'plot2',t:'Buy a second plot',on:()=>on()&&mcfRank()>=3,done:()=>S().own.length>1,pts:40},
  {id:'coal',t:'Run a Steam engine on coal',on:()=>on()&&mcfRank()>=3,done:ever('coal',()=>nodes('steam').some(N=>N.R.burn>0)),pts:60},
- {id:'perfect',t:'A perfect line',s:'5 machines, 5 minutes at 100 %',on:()=>on()&&mcfRank()>=3,done:()=>(S().best.aw||0)>0,pts:80}];
+ {id:'perfect',t:'A perfect line',s:'5 machines, 5 minutes at 100 %',on:()=>on()&&mcfRank()>=3,done:()=>(S().best.aw||0)>0,pts:80},
+ {id:'rank',t:()=>`Rank ${Math.min(10,mcfRank()+1)}`,s:()=>{const r=mcfRank()+1,L=[...Object.keys(MCM).filter(k=>MCM[k].r===r&&!ITEM_BY[k].no&&!ITEM_BY[k].hide).map(k=>MCM[k].n),...Object.keys(MCF_GOODS).filter(k=>MCF_GOODS[k].r===r&&FAC_GOODS[k]).map(k=>FAC_GOODS[k].n)];return'Opens: '+L.slice(0,5).join(', ');},on,done:()=>mcfRank()>=10}];
 PW.goal('mecharis',MCO.goals);
 /* an arrow to where the next step is */
 MCO.next=()=>{const g=PW.S('mecharis').k?.g||{};for(const q of MCO.goals){if(g[q.id])continue;if(!q.on())continue;return q.id;}return null;};
@@ -33959,7 +33966,7 @@ MCFX.come=()=>{MCFX.B=[mcfNew()];MCFX.ev={};MCO.fine=0;MCO.wait=2;MCO.laid=0;};
 MCFX.go=()=>{try{MCO.mark();}catch(e){console.error(e);}for(const m of MCO.cards)if(m){MCFW.g.remove(m.g);m.s.off();}MCO.cards=[];};
 MEC_TK.push((dt,t)=>{if(!MCFW.g||!profile)return;if(MCO.wait>0&&fp&&!fp.inRocket&&!flight){MCO.wait-=dt;if(MCO.wait<=0)MCO.back();}if(!(MCO.wait>0))MCO.tick(dt);if(!MCO.laid&&MEC.spots){MCO.laid=1;MCO.lay();}for(const m of MCO.cards)if(m&&m.g.visible){const f=m.g.userData.f;f.position.y=m.g.userData.y+.05*Math.sin(t*2);f.rotation.y=t*.9;}const o=PW.opened&&PW.opened();if(o)MCO.saw=1;});
 /* a Dispatch needs somebody who takes its parcels (the robots' file, 13r9) */
-if(typeof mcrWant!=='function')ITEM_BY.mship.hide=1;
+if(typeof mcrWant!=='function')ITEM_BY.mship.no=1;
 /* ---------- the robots of Mecharis: their bodies (13r7) ----------
    Every kind is one instanced mesh (near: with ink; far: plainer, without). A robot is one row of numbers in MCR.tex: 12 stiff parts (place + stretch, turn), 4 hoses (4 points of a curve each), 12 colours, what's shown.
    A corner knows its part (aQ = part + group/100) and its paint slot (aM.w: 0 its own colour, 1.. = N.cols[slot-1]).
