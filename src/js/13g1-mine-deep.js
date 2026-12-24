@@ -12,9 +12,8 @@
 var MN={on:false,lv:0,g:[],job:null,ready:[0,1,0,0,0],glow:[],test:-1,T:0,st:null};
 const MN_WAT=34.6,MN_LAV=46,MN_CORE=9.5,MN_SKY=20.5,MN_SR=2.3,MN_NAME=['','Level 1','Level 2','Level 3','The Heart'],MN_NEED=[0,0,3,6,10],MN_FL=[0,20,32,43.6,60.5];
 const MN_U={uMnH:{value:0},uMnB:{value:0}};
-/* the planet kit, or (until it's there) just enough of it */
-var MNPW={o:null,S(){if(!MNPW.o)MNPW.o=STORE.get('neon-orbit-mn-dev')||{};return MNPW.o;},save(){STORE.set('neon-orbit-mn-dev',MNPW.o);},pts(){},count(w,k,n=1){const c=MNPW.S().c=MNPW.S().c||{};c[k]=(c[k]||0)+n;},n(w,k){return(MNPW.S().c||{})[k]||0;},up(w,k){return((MNPW.S().up||{})[k])||0;},found(w,id){const f=MNPW.S().f=MNPW.S().f||{};if(f[id])return false;f[id]=1;toast('Found: '+(MN_FINDS.find(q=>q.id===id)||{n:id}).n,true);return true;},float(){},goal(){},mark(){},card(){}};
-const mnK=()=>typeof PW!=='undefined'?PW:MNPW,mnS=()=>mnK().S('mining'),mnUp=k=>mnK().up('mining',k)||0;
+/* the planet kit's things for this world. MN.tu = {pick:5, …} stands in for the workshop's levels in a test */
+const mnK=()=>PW,mnS=()=>PW.S('mining'),mnUp=k=>MN.tu&&MN.tu[k]!=null?MN.tu[k]:PW.up('mining',k)||0;
 /* ================= shapes ================= */
 const mnBear=(M,s,ph,R1,out)=>{/* direction s metres from the shaft (on a ball of radius R1) */const c=M.shaft.c,t=mnTan(M),a=s/R1,p=ph*Math.PI/180,x=Math.cos(p),y=Math.sin(p),sa=Math.sin(a),ca=Math.cos(a);return(out||new THREE.Vector3()).set(c[0]*ca+(t[0][0]*x+t[1][0]*y)*sa,c[1]*ca+(t[0][1]*x+t[1][1]*y)*sa,c[2]*ca+(t[0][2]*x+t[1][2]*y)*sa).normalize();};
 function mnTan(M){if(M.shaft._t)return M.shaft._t;const c=new THREE.Vector3(...M.shaft.c),t=new THREE.Vector3(...M.pit.c);t.addScaledVector(c,-t.dot(c)).normalize();const b=new THREE.Vector3().crossVectors(c,t);Object.defineProperty(M.shaft,'_t',{value:[t.toArray(),b.toArray()],enumerable:false});return M.shaft._t;}
@@ -189,7 +188,7 @@ function*mnHeart(M,g,xs,rnd,lamp){const c=new THREE.Vector3(...M.shaft.c),d=new 
   for(let i=0;i<14;i++){const y=1-2*(i+.5)/14,q=Math.sqrt(1-y*y),t=i*2.39996;lamp(d.set(q*Math.cos(t),y,q*Math.sin(t)).clone().multiplyScalar(MN_CORE+3.2),i%2?0xffa8d8:0xffd9a0,9,13);}}
 function mineOnWay2(X,p,m){for(const w of X.ways||[])for(const q of w.P){const l=p.dot(q.d);if(Math.abs(l-(MINE_R-q.f))<3&&Math.sqrt(Math.max(0,p.lengthSq()-l*l))<m+.6)return true;}return false;}
 /* ================= coming and going ================= */
-function mnOpen(i){return i<=1||(MN.test>=0?MN.test:MN.drill||0)>=MN_NEED[i];}
+function mnOpen(i){return i<=1||(MN.test>=0?MN.test:CREATIVE?10:MN.drill||0)>=MN_NEED[i];}
 function mnDrop(o){if(!o)return;o.traverse(q=>{if(q.geometry&&!q.geometry.userData.shared)q.geometry.dispose();if(q.isInstancedMesh)q.dispose();});if(o.parent)o.parent.remove(o);}
 function mnReset(){for(const g of MN.g)mnDrop(g);MN.g=[];MN.glow=[];MN.job=null;MN.ready=[0,1,0,0,0];MN.on=!!(MW.on&&state.mine.shaft);MN.st=MN.on?state:null;MN.lv=0;MN.shown=-1;if(!MN.on)return;MN.drillT=0;MN.L=mnLv(state.mine);MN.ax=new THREE.Vector3(...state.mine.shaft.c);for(const f of MN_ENTER)f();}
 /* what the other files want done on arrival, every frame, on leaving */
@@ -208,7 +207,7 @@ function mnTick(dt){if(!MN.on)return;if(MW.it)return;MN.T+=dt;const now=MN.T;if(
 const _mnm=new THREE.Vector3(),_mnq=new THREE.Quaternion(),_mng=new THREE.Vector3(),_mnp=new THREE.Vector3(),_mnv=new THREE.Vector3();
 function mnMove(v){const L=v.length();if(L<1e-6)return false;const M=state.mine,r=R+fp.y,n=Math.max(1,Math.ceil(L/.22));let any=false;for(let i=0;i<n;i++){_mnv.copy(fp.p).applyQuaternion(_mnq.setFromAxisAngle(_mnm.crossVectors(fp.p,v).normalize(),L/n/r)).normalize();
     for(let k=0;k<4;k++){let w=0;for(const h of[.5,1,1.5]){_mnp.copy(_mnv).multiplyScalar(r+h);const f=.31-mineFree(M,_mnp.x,_mnp.y,_mnp.z);if(f>w){w=f;mnGrad(M,_mnp,_mng);}}if(w<=0)break;_mng.addScaledVector(_mnv,-_mng.dot(_mnv));const l=_mng.length();if(l<.05)break;_mnv.addScaledVector(_mng,Math.min(w,.3)/l/r).normalize();}
-    const pn=fpBlocked(_mnv,fp.y);if(pn>.02&&pn>=fpBlocked(fp.p,fp.y)-1e-5)break;if(!fp.swim&&groundH(_mnv)-fp.y>.55)break;if(_mnv.dot(fp.p)<1-1e-12)any=true;_mnq.setFromUnitVectors(fp.p,_mnv);fp.f.applyQuaternion(_mnq);fp.p.copy(_mnv);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();}return any;}
+    const pn=fpBlocked(_mnv,fp.y);if(pn>.02&&pn>=fpBlocked(fp.p,fp.y)-1e-5){/* along what stands there */let ok=false;for(const a of[.45,-.45,.9,-.9,1.3,-1.3]){_mnp.copy(v).applyAxisAngle(fp.p,a).multiplyScalar(Math.cos(a));_mng.copy(fp.p).applyQuaternion(_mnq.setFromAxisAngle(_mnm.crossVectors(fp.p,_mnp).normalize(),_mnp.length()/n/r)).normalize();if(fpBlocked(_mng,fp.y)<=.02){_mnp.copy(_mng).multiplyScalar(r+1);if(mineFree(M,_mnp.x,_mnp.y,_mnp.z)<.29)continue;_mnv.copy(_mng);ok=true;break;}}if(!ok)break;}if(!fp.swim&&groundH(_mnv)-fp.y>.55)break;if(_mnv.dot(fp.p)<1-1e-12)any=true;_mnq.setFromUnitVectors(fp.p,_mnv);fp.f.applyQuaternion(_mnq);fp.p.copy(_mnv);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();}return any;}
 {const n0=fpNudge;fpNudge=function(v){if(MW.inT&&MN.on)return mnMove(v);return n0(v);};const s0=fpStep;fpStep=function(dt,fw,st){if(!(MW.inT&&MN.on)||fp.wr||NEED.trip||fp.sit||fp.board||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden||(!fw&&!st))return s0(dt,fw,st);if(MN.held&&MN.held())return;
   const run=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK(),sp=(fp.swim?1.7*swimV()*(skillHas('e1')?1.5:1)*Math.max(.3,Math.cos(fp.pitch)):run?(NEED.run=true,6*(skillHas('e2')?1.25:1)):3)*buffMul('speed')*dt;mnMove(_mnm.crossVectors(fp.f,fp.p).normalize().multiplyScalar(st).addScaledVector(fp.f,fw).normalize().multiplyScalar(sp).clone());};}
 /* the floor as you feel it: rock, or the lava's crust, or something laid over it (MN_FLOOR: f(direction, rock's height, your height) → height) */

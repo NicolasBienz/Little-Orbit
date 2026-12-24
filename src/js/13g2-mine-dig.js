@@ -87,7 +87,7 @@ function mnStrike(l,o){const v=l.v,O=v.o,up=l.p.clone().normalize(),p=l.p.clone(
   AXE.shake=clean?.05:.03;pickSparks(p,l.n,up,clean?26:9);axeChips(p,l.n,up,clean?9:6,[MN_ROCKC[v.lv],O.col,O.col]);if(o.pick)pickDust(p,l.n,2,.35);
   if(l.hp<=0)mnBurst(l,clean,o);else mnLumpPut(l);if(o.pick)mnGlint(v,l);}
 const MN_ROCKC=[0x8a6a50,0x7d5a44,0x4c4f78,0x3a3238,0x7a4fa0];
-function mnFloat(p,t){try{mnK().float(p,t);}catch(e){}if(typeof PW==='undefined')mnHudSay(t);}
+function mnFloat(p,t){PW.float(p,t);}
 function mnBurst(l,clean,o={}){const v=l.v,O=v.o,up=l.p.clone().normalize(),st=MND.streak,n=v.lode?16+Math.floor(Math.random()*7):1+(Math.random()<(l.r>.26?.7:.12)?1:0)+(clean?1:0)+(st>=3?1:0)+(st>=8?1:0)+(o.more||0);l.hp=0;l.sh=0;mnLumpPut(l);
   mnSnd('impact-heavy-soft',{rate:v.lode?.6:1.15+.2*Math.random(),g:.8});mnSnd('ck-crack',{rate:.8+.2*Math.random(),g:.4});if(O.gem)mnSnd('lum-gliss',{rate:1.3,g:.16,dur:.7});axeChips(l.p,l.n,up,v.lode?30:12,[MN_ROCKC[v.lv],MN_ROCKC[v.lv],O.col]);pickDust(l.p,l.n,v.lode?9:3,l.r*1.6);if(v.lode)AXE.shake=.12;
   for(let i=0;i<n;i++)mnToss(v.ore,l.p.clone().addScaledVector(l.n,l.r*.7),l.n.clone().multiplyScalar(1.6+1.6*Math.random()).addScaledVector(up,1.5+1.8*Math.random()).add(_dgb.randomDirection().multiplyScalar(1.1)));
