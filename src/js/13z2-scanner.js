@@ -3,7 +3,7 @@
    (leaveState says what it reads). It opens the scanner, #scanScr: what's on its screen is the real planet you'd land on (makeNewHome, handed over to createNewHome on launch), with everything
    that grows on it. While you move the sliders a hologram shows the size and roughly the share of water; let go and the scanner looks for one like it, then draws it in line by line.
    Your present planet hangs beside it, to scale. The last few found stay in the strip at the bottom. It borrows the worlds screen's renderer (HP, 14): the two are never open together. */
-function homeLeft(){return!!(profile.homeBoom||(profile.visited&&profile.visited.nhome)||here()==='nhome');}
+function homeLeft(){return!!(CREATIVE||profile.homeBoom||(profile.visited&&profile.visited.nhome)||here()==='nhome');}
 function leaveState(){const lv=profile.level||0;if(lv<1)return{ok:false,t:'LEAVE PROVISIONAL PLANET',s:'Repair the rocket first'};if(profile.newHome)return{ok:true,t:'FLY TO '+profile.newHome.name.toUpperCase(),s:'Your new home is waiting'};return{ok:true,t:'LEAVE PROVISIONAL PLANET',s:'Find your new home'};}
 function leaveGo(){const L=leaveState();if(!L.ok){toast('Repair the rocket first: it can\'t fly anywhere yet');return;}if(profile.newHome){$('bigScr').hidden=true;try{lockPointer();}catch(e){}launchTo('nhome');return;}openScanner();}
 /* the skill each world goes with (its playstyle badge): the market planet is for everybody; your own planets have none */

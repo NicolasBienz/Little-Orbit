@@ -53,7 +53,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(tool==='pin'){const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');return;}const dir=pickSphere();if(!dir)return;addPin(dir);return;}
   if(tool==='path'){pathDown(e);return;}
   if(tool==='select'){const dir=pickSphere();if(!dir)return;selArea=null;drag={type:'select',B:selBasis(dir),b:dir};return;}
-  if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='money'?`You need ${clipTxt()} for this`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
+  if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='lock'?`Not unlocked yet: ${clipLocked(clip).slice(0,3).join(', ')}`:hover.plan.bad==='money'?`You need ${clipTxt()} for this`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
   /* the level above the top storey is only for roofs */if(lvl>=maxLv()&&(['wall','floor','door','window','skybridge','connect'].includes(tool)||(tool==='item'&&!ITEM_BY[itemType]?.roof&&!ITEM_BY[itemType]?.chim)))return toast('Only a roof goes up here · go down a level to build');
   const P=pickLot();
   if(tool==='wall'){if(!P)return toast('Walls go on a lot · lay one with the Lot tool');drag={type:'wall',lot:P.lot,si:cl(Math.round(P.gi),0,P.F.w),sj:cl(Math.round(P.gj),0,P.F.h)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
@@ -262,7 +262,7 @@ $('bPick').onclick=()=>{const c=CUZ.on;CUZ.on=false;if(tool==='pick'&&!c){selDef
 $('bDel').onclick=()=>{setTool(tool==='delete'?'look':'delete');canvas.focus();};
 $('tray').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)doAct(b.dataset.act);});
 /* every pick in the build menu (belt, core boxes, storage) goes through here */
-function doAct(act){const[k,v,n]=act.split(':');
+function doAct(act){if(act==='tool:prints'){setTool('look');bprOpen();return;}const[k,v,n]=act.split(':');
   if(k==='sell'){const x=ITEM_BY[v]||DOOR_BY[v]||WIN_BY[v];if(!x||!stored(v))return;begin();changed();state.storage[v]--;lookGone(v,n?lookList(v,state.storage[v]+1)[+n-1]:null);if(!state.storage[v])delete state.storage[v];const half=Math.floor(x.price/2);state.credits+=half;commit();renderTray();toast(`Sold ${x.name} · +₵${fmt(half)}`,true);return;}
   /* clicking the selected card again deselects it */
   if((k==='item'&&tool==='item'&&itemType===v)||(k==='door'&&tool==='door'&&doorType===v)||(k==='win'&&tool==='window'&&windowType===v)||(k==='tool'&&tool===v&&v!=='look'&&!(v==='wall'&&isFence({style:wallStyle})))){setTool('look');canvas.focus();return;}
@@ -284,7 +284,7 @@ $('wlist').addEventListener('click',e=>{const th=e.target.closest('[data-th]');i
   else if(w==='play'){const st=slotState(k);if(!st)return toast('That save could not be read');flush();enterWorld(st,k);save();toast(`Playing ${st.name}`,true);$('worlds').hidden=true;}
   else if(w==='copy'){const st=JSON.parse(JSON.stringify(state));st.name=(state.name||'World')+' copy';st.savedAt=Date.now();localSet(a=>{a.worlds[k]=st;});push(k,st);renderWorlds();toast('Copy saved',true);}
   else if(w==='over'){if(!armed2(b,'Replace it?'))return;const st=JSON.parse(JSON.stringify(state));st.name=slotMeta(k)?.name||st.name;st.savedAt=Date.now();localSet(a=>{a.worlds[k]=st;});push(k,st);renderWorlds();toast('Overwritten with this world',true);}
-  else if(w==='del'){if(!armed2(b,'Delete forever?'))return;localSet(a=>{delete a.worlds[k];});delete cloudMeta['w'+k];if(cloudReady)writeChain=writeChain.then(()=>cloud.doc(docPath(k)).delete()).catch(()=>{});renderWorlds();toast('World deleted');}
+  else if(w==='del'){if(!armed2(b,'Delete forever?'))return;localSet(a=>{delete a.worlds[k];});delete cloudMeta['w'+k];if(cloudReady){const at=docPath(k);writeChain=writeChain.then(()=>cloud.doc(at).delete()).catch(()=>{});}renderWorlds();toast('World deleted');}
 });
 $('wlist').addEventListener('change',e=>{const i=e.target.closest('.wn');if(!i||i.tagName!=='INPUT')return;const k=+i.dataset.k,name=i.value.trim().slice(0,28)||`World ${k+1}`;
   if(k===active){state.name=name;commit();flush();}else{const st=slotState(k);if(st){st.name=name;st.savedAt=Date.now();localSet(a=>{a.worlds[k]=st;});push(k,st);}}renderWorlds();});

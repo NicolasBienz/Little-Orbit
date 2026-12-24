@@ -46,7 +46,7 @@ var SKILL_TREES=[ /* every skill costs 1 point (the user's rule) */
     {id:'c2',name:'Good eater',cost:1,items:[],icon:'eater',desc:'All food fills you 25% more',got:'Food fills you more'},
     {id:'c4',name:'Spring pad',cost:1,items:['cspring'],desc:'Step on it and it boings you high into the air'}]}];
 var SKILL_BY={};for(const T of SKILL_TREES)T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});
-function skillHas(id){if(typeof profile!=='undefined'&&profile&&profile.skV!==2)skillFix();if(DEV_SKILLS&&SKILL_BY[id])return true;if(SKILL_BY[id]&&psWhole(SKILL_BY[id].tree.id))return true;return !!(typeof profile!=='undefined'&&profile&&profile.skills&&profile.skills[id]);}
+function skillHas(id){if(typeof profile!=='undefined'&&profile&&profile.skV!==2)skillFix();if(crFree()&&SKILL_BY[id])return true;if(SKILL_BY[id]&&psWhole(SKILL_BY[id].tree.id))return true;return !!(typeof profile!=='undefined'&&profile&&profile.skills&&profile.skills[id]);}
 /* levels: each one takes more XP than the one before, and by more each time (the user's rule): 156 for the first, 500 for the fifth, 1200 for the
    tenth, 3400 for the twentieth. XP from before the curve got steeper is carried over at the same level and the same way into it (xpFix) */
 function xpNeed(L){return 100+50*L+6*L*L;}
@@ -436,7 +436,7 @@ var TELE_E=1000,TELE_K=5;
 function teleStore(){let n=0;for(const k in state.items)if(state.items[k].type==='gtele'&&!state.items[k].bp)n++;const P=powerList(),A=profile.tele||(profile.tele={}),w=here(),E=A[w]||(A[w]={v:0,t:Date.now(),r:0}),now=Date.now(),cap=n*TELE_E;
   E.v=Math.min(cap,Math.max(0,E.v+E.r*Math.max(0,now-E.t)/1000));E.t=now;E.r=Math.max(0,P.have-P.need)*TELE_K;return{E,v:Math.floor(E.v),r:E.r,cap,wait:E.r>0?Math.ceil((TELE_E-E.v)/E.r):0};}
 const teleT=s=>s>=90?Math.ceil(s/60)+' min':s+' s';
-function teleSpend(){const S=teleStore();if(S.v<TELE_E){toast(S.r?`Teleporting takes 1,000 energy · ${fmt(S.v)} so far, ready in ${teleT(S.wait)}`:'Teleporting takes 1,000 energy · this planet needs more electricity',false);return false;}S.E.v-=TELE_E;saveProfile();return true;}
+function teleSpend(){if(CREATIVE)return true;const S=teleStore();if(S.v<TELE_E){toast(S.r?`Teleporting takes 1,000 energy · ${fmt(S.v)} so far, ready in ${teleT(S.wait)}`:'Teleporting takes 1,000 energy · this planet needs more electricity',false);return false;}S.E.v-=TELE_E;saveProfile();return true;}
 setInterval(()=>{try{if(profile&&state&&fp&&Object.values(state.items).some(r=>r.type==='gtele'))teleStore();}catch(e){}},5000);
 {const t0=frTip;frTip=function(){if(frFree()){aimCenter();const x=labCropAt();if(x&&x.rec.type==='gtele'){const S=teleStore();return`<b>${esc(x.def.name)}</b><small class="${S.v>=TELE_E?'pwOn':'pwOff'}">${BOLT_SVG}${fmt(S.v)} of ${fmt(TELE_E)} energy${S.v>=TELE_E?'':S.r?' · ready in '+teleT(S.wait):' · needs electricity'}</small><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Teleport</span></div>`;}}return t0();};}
 /* spring pads: step on one and it boings you up. By type: from what height to what height over its foot, how wide, how hard */
@@ -450,7 +450,7 @@ setInterval(()=>{try{springTick();}catch(e){}},50);
    open the tree adds them all up into skilltotals/day, which everyone reads. Free (grandfathered) skills don't count. ---- */
 var SKSPEND={tot:null,day:'',mine:'',busy:false};
 function skSpendMine(){const o={};for(const T of SKILL_TREES)o[T.id]=T.nodes.reduce((a,n)=>a+(skillHas(n.id)&&!profile.skillFree?.[n.id]?n.cost:0),0);return o;}
-async function skSpendSync(){if(SKSPEND.busy||!cloud||!uid)return;SKSPEND.busy=true;
+async function skSpendSync(){if(CREATIVE||SKSPEND.busy||!cloud||!uid)return;SKSPEND.busy=true;
   try{const mine=skSpendMine(),js=JSON.stringify(mine);
     if(js!==SKSPEND.mine){await cloud.doc('skillspend/'+uid).set({p:mine,t:Date.now(),...bergMine()/* what you've drilled of the iceberg stays in there (13c2) */});SKSPEND.mine=js;}
     const today=new Date().toISOString().slice(0,10),snap=await cloud.doc('skilltotals/day').get();let D=snap.exists?snap.data():null;

@@ -21,21 +21,23 @@ let R=10;const WALL_H=3;
    STORE.set(key,v)    saves v; false if it couldn't be saved (the player is told, once; not with quiet=true, for things that can be made again)
    In the player's account too, on claude.ai: see 04b
    STORE.text / STORE.put   the same with plain text · STORE.del(key) · STORE.keys() */
+var CREATIVE=false;/* playing creative mode: 04c */
 const STORE=(()=>{let L=null;try{L=window.localStorage;}catch(e){}
   const B=window.orbitSaves||{get:k=>L?L.getItem(k):null,set:(k,t)=>{if(!L)throw new Error('no storage');L.setItem(k,t);},del:k=>{if(L)L.removeItem(k);},keys:()=>L?Object.keys(L):[]};
-  let told=false;const S={
-    text(k){try{const t=B.get(k);return t==null?null:t;}catch(e){return null;}},
-    get(k,def=null){const t=S.text(k);if(!t)return def;try{const v=JSON.parse(t);return v==null?def:v;}catch(e){console.warn('unreadable save',k,e);try{B.set(k+'-broken',t);}catch(e2){}return def;}},
-    put(k,t,quiet){if(S.lock)return true;/* 04b: the page is about to start again on another save */try{B.set(k,t);return true;}catch(e){console.warn('not saved',k,e);if(!told&&!quiet){told=true;setTimeout(()=>{try{toast('⚠️ Saving failed: there’s no room left for saves in this browser. Free some space so you don’t lose progress',false,9000);}catch(e2){}},0);}return false;}},
+  let told=false;/* creative mode (04c) is another game: its saves stand beside yours under keys of their own. Shared by both: settings, looks, what you copied, blueprints, the iceberg */
+  const SAME=/-settings$|-esc$|-look$|-lotsnap$|-seldef$|-clip$|-bprints?(-|$)|-berg-|-lost$/,K=k=>CREATIVE&&!SAME.test(k)?'neon-orbit-c~'+k.replace('neon-orbit-',''):k;const S={
+    text(k){try{const t=B.get(K(k));return t==null?null:t;}catch(e){return null;}},
+    get(k,def=null){const t=S.text(k);if(!t)return def;try{const v=JSON.parse(t);return v==null?def:v;}catch(e){console.warn('unreadable save',k,e);try{B.set(K(k)+'-broken',t);}catch(e2){}return def;}},
+    put(k,t,quiet){if(S.lock)return true;/* 04b: the page is about to start again on another save */try{B.set(K(k),t);return true;}catch(e){console.warn('not saved',k,e);if(!told&&!quiet){told=true;setTimeout(()=>{try{toast('⚠️ Saving failed: there’s no room left for saves in this browser. Free some space so you don’t lose progress',false,9000);}catch(e2){}},0);}return false;}},
     set(k,v,quiet){return S.put(k,JSON.stringify(v),quiet);},
-    del(k){try{B.del(k);}catch(e){}},keys(){try{return B.keys().filter(k=>k.startsWith('neon-orbit'));}catch(e){return[];}}};return S;})();
-/* ---------- test build or release ----------
-   python3 build.py makes the test build, with endless credits, every skill and every finished story world open. python3 build.py --release turns this
-   one switch off (in dist/): your account then gets back the credits it really had when they were first switched on (kept in profile.devReal, profReal) */
-const DEV_BUILD=true;
-const DEV_CREDITS=DEV_BUILD,DEV_CR=1e9,DEV_SKILLS=DEV_BUILD,DEV_WORLDS=DEV_BUILD;
-function profReal(p){if(!DEV_CREDITS&&p&&p.devReal!=null){p.credits=p.devReal;delete p.devReal;}return p;}
-function devTopUp(){if(!DEV_CREDITS||typeof profile==='undefined')return;const c=walletGet();if(profile.devReal==null)profile.devReal=c;if(c<DEV_CR/10)walletSet(DEV_CR);}
+    del(k){try{B.del(K(k));}catch(e){}},keys(){try{return B.keys().filter(k=>k.startsWith('neon-orbit'));}catch(e){return[];}}};return S;})();
+/* ---------- testing ----------
+   Nothing is given away in the game itself: endless credits, every skill and every world belong to creative mode (04c). DEV_BUILD gives them to the normal
+   game too; only tools/test_build.py turns it on, in its own copy. Accounts from when the game did that get back the credits they really had (profile.devReal, profReal) */
+const DEV_BUILD=false;
+const DEV_CR=1e9,crFree=()=>CREATIVE||DEV_BUILD;
+function profReal(p){if(!DEV_BUILD&&p&&p.devReal!=null){p.credits=p.devReal;delete p.devReal;}return p;}
+function devTopUp(){if(!crFree()||typeof profile==='undefined')return;const c=walletGet();if(profile.devReal==null&&!CREATIVE)profile.devReal=c;if(c<DEV_CR/10)walletSet(DEV_CR);}
 /* planet sizes: the first three are the farm planet, 50 m and up is the neon city */
 const OLD_LEVELS=[{d:20,p:0,th:'earth'},{d:30,p:3000,th:'earth'},{d:40,p:8000,th:'earth'},{d:50,p:20000,th:'cyber'},{d:100,p:45000,th:'cyber'},{d:200,p:90000,th:'cyber'}];
 const $=id=>document.getElementById(id);
@@ -1771,11 +1773,12 @@ function localSet(fn){try{const a=localAll();fn(a);STORE.set(LKEY,a);}catch(e){}
 const boot=localAll();let active=boot.active||0;
 let state=fixUp(boot.worlds[active])||Object.assign(starter(),{name:`World ${active+1}`});
 let cloud=null,uid=null,cloudReady=false,cloudMeta={},cloudT=null,writeChain=Promise.resolve();
-const docPath=k=>`data/users/${uid}/w${k}`;
+/* a document of the game being played (creative mode's have c- in front). Ask for the path when a save is queued, not when it's sent: the mode may have changed by then */
+const udoc=id=>`data/users/${uid}/${CREATIVE?'c-':''}${id}`,docPath=k=>udoc('w'+k);let CLOUD_DOCS=null;
 const payload=st=>({name:st.name||'World',size:st.size||20,theme:st.theme||'earth',credits:st.credits||0,savedAt:st.savedAt||Date.now(),data:JSON.stringify(st)});
-function push(k,st){if(!cloudReady||STORE.lock||!st||st.visit)return;const doc=payload(st);writeChain=writeChain.then(()=>cloud.doc(docPath(k)).set(doc)).catch(()=>{$('wnote').textContent='Could not reach your Claude account just now · saved in this browser';});}
+function push(k,st){if(!cloudReady||STORE.lock||!st||st.visit)return;const doc=payload(st),at=docPath(k);writeChain=writeChain.then(()=>cloud.doc(at).set(doc)).catch(()=>{$('wnote').textContent='Could not reach your Claude account just now · saved in this browser';});}
 /* your new home is kept in your Claude account too, not only in this browser */
-let nhT=null;function pushNewHome(st){if(!cloudReady||STORE.lock||!st)return;const doc=payload(st);writeChain=writeChain.then(()=>cloud.doc(`data/users/${uid}/nhome`).set(doc)).catch(()=>{});}
+let nhT=null;function pushNewHome(st){if(!cloudReady||STORE.lock||!st)return;const doc=payload(st),at=udoc('nhome');writeChain=writeChain.then(()=>cloud.doc(at).set(doc)).catch(()=>{});}
 function save(){if(state.visit){if(state.visit==='nhome'){state.savedAt=Date.now();delete state.remade;}try{STORE.set(WORLDS[here()].key,state);}catch(e){}
     if(state.visit==='nhome'&&cloudReady){clearTimeout(nhT);const st=state;nhT=setTimeout(()=>{if(state===st)pushNewHome(st);},2500);}return;}state.savedAt=Date.now();localSet(a=>{a.active=active;a.worlds[active]=persisted();});
   if(cloudReady){clearTimeout(cloudT);const k=active;cloudT=setTimeout(()=>{if(k===active)push(k,persisted());},2500);}}
@@ -1787,11 +1790,15 @@ function slotMeta(k){const l=localAll().worlds[k],c=cloudMeta['w'+k];const m=c&&
 function enterWorld(st,k){if(st&&st.visit==='nhome'&&!st.plants)genPlants(st);/* New Home grows wild plants (once) */active=k;state=bindWallet(st);alienP=null;alienBack=null;undoStack.length=0;pending=null;drag=null;clearGhost();if(lvl)setLvl(0,true);applyLevel();rebuild();commit();renderTray();renderWorlds();setTimeout(()=>heroCheck(),900);}
 (async()=>{try{if(!window.claude?.use)return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
   if(!db||!user){SAVEG.off=true;$('wnote').textContent='Saved in this browser only';return;}uid=await user.id();cloud=db;
-  cloud.collection(`data/users/${uid}`).onSnapshot(snap=>{
-    cloudMeta={};let cp=null;for(const d of snap.docs){if(/^w\d$/.test(d.id)){const v=d.data();/* a slot holding a planet you were only visiting (an old bug copied it there) is not a save of that slot: ignore it, the browser's copy replaces it */let bad=false;try{bad=!!JSON.parse(v.data).visit;}catch(e){}if(!bad)cloudMeta[d.id]=v;}else if(d.id==='nhome')cloudMeta[d.id]=d.data();else if(d.id==='profile')cp=d.data();}
-    saveSeen(snap.docs);if(STORE.lock)return;const first=!cloudReady&&!(snap.metadata&&snap.metadata.fromCache);if(first&&saveMeet())return;
+  cloud.collection(`data/users/${uid}`).onSnapshot(snap=>{CLOUD_DOCS=snap.docs;const cached=!!(snap.metadata&&snap.metadata.fromCache);bprCloud(snap.docs,cached);cloudSeen(snap.docs,cached);},()=>{SAVEG.off=true;$('wnote').textContent='Saved in this browser only';});
+}catch(e){$('wnote').textContent='Saved in this browser only';}})();
+/* what's in the account now, for the game being played: normal or creative */
+const cloudMine=docs=>docs.filter(d=>d.id.startsWith('c-')===CREATIVE).map(d=>CREATIVE?{id:d.id.slice(2),data:()=>d.data()}:d);
+function cloudRead(docs){let cp=null;cloudMeta={};for(const d of docs){if(/^w\d$/.test(d.id)){const v=d.data();/* a slot holding a planet you were only visiting (an old bug copied it there) is not a save of that slot: ignore it, the browser's copy replaces it */let bad=false;try{bad=!!JSON.parse(v.data).visit;}catch(e){}if(!bad)cloudMeta[d.id]=v;}else if(d.id==='nhome')cloudMeta[d.id]=d.data();else if(d.id==='profile')cp=d.data();}saveSeen(docs);return cp;}
+function cloudSeen(all,cached){
+    const cp=cloudRead(cloudMine(all));if(STORE.lock)return;const first=!cloudReady&&!cached;if(first&&saveMeet())return;
     if(cp&&(cloudReady||first)&&cpBeats(cp)){try{profile=profReal(JSON.parse(cp.p));try{STORE.put(PKEY,cp.p);}catch(e){}renderLevel();}catch(e){}}
-    if(!cloudReady&&!(snap.metadata&&snap.metadata.fromCache)){cloudReady=true;
+    if(!cloudReady&&!cached){cloudReady=true;
       /* reconcile: a newer copy in the account replaces the open world; slots only in this browser get uploaded */
       const c=cloudMeta['w'+active];if(c&&!state.visit&&c.savedAt>(state.savedAt||0)){try{const st=fixUp(JSON.parse(c.data));if(st){enterWorld(st,active);toast('Loaded your latest save',true);}}catch(e){}}
       const L=localAll();for(let k=0;k<SLOTS;k++){const l=fixUp(L.worlds[k]),cm=cloudMeta['w'+k];if(l&&!l.visit&&(!cm||l.savedAt>cm.savedAt))push(k,k===active&&!state.visit?state:l);}/* never the planet you're visiting */
@@ -1802,9 +1809,7 @@ function enterWorld(st,k){if(st&&st.visit==='nhome'&&!st.plants)genPlants(st);/*
         else if(cn&&state.visit==='nhome'&&(cn.savedAt||0)>(state.savedAt||0)){const st=newHomeState();if(st){st.visit='nhome';enterWorld(st,active);}}
         else if(cn&&!state.visit&&!flight)refreshMini();}
       $('wnote').textContent='Saved automatically to your Claude account · only you can see your worlds';}
-    renderWorlds();
-  },()=>{SAVEG.off=true;$('wnote').textContent='Saved in this browser only';});
-}catch(e){$('wnote').textContent='Saved in this browser only';}})();
+    renderWorlds();}
 setTimeout(()=>{if(!cloudReady&&$('wnote').textContent.startsWith('Connecting'))$('wnote').textContent='Saved in this browser only (your account is not reachable right now)';renderWorlds();},10000);
 const ago=t=>{if(!t)return'';const s=(Date.now()-t)/1000;return s<60?'just now':s<3600?`${Math.round(s/60)} min ago`:s<86400?`${Math.round(s/3600)} h ago`:`${Math.round(s/86400)} d ago`;};
 let creating=null,cSize=20,cTheme='earth';
@@ -1834,7 +1839,7 @@ const changed=()=>{if(pending){undoStack.push(pending);if(undoStack.length>80)un
 function undo(){if(moving){setTool('look');return toast('Move cancelled');}const s=undoStack.pop();if(!s)return toast('Nothing to undo');if(!matSwap(state,JSON.parse(s))){undoStack.push(s);return;}redoStack.push(snapState());{const o=JSON.parse(s);const c=o.credits;state=bindWallet(o);if(c!=null)walletSet(c);}applyLevel();rebuild();commit();renderTray();}
 function redo(){if(moving){setTool('look');}const s=redoStack.pop();if(!s)return toast('Nothing to redo');if(!matSwap(state,JSON.parse(s))){redoStack.push(s);return;}undoStack.push(snapState());{const o=JSON.parse(s);const c=o.credits;state=bindWallet(o);if(c!=null)walletSet(c);}applyLevel();rebuild();commit();renderTray();}
 
-function commit(){if(!storeCheck())return;if(GLB){const id=here();GLB.rev[id]=(GLB.rev[id]||0)+1;}try{xpBuildCheck();}catch(e){}bindWallet(state);devTopUp();save();$('credits').textContent=DEV_CREDITS?'₵ ∞':'₵ '+fmt(state.credits);hoverKey='~';$('bUndo').disabled=!undoStack.length;$('bRedo').disabled=!redoStack.length;renderWorlds();
+function commit(){if(!storeCheck())return;if(GLB){const id=here();GLB.rev[id]=(GLB.rev[id]||0)+1;}try{xpBuildCheck();}catch(e){}bindWallet(state);devTopUp();save();$('credits').textContent=crFree()?'₵ ∞':'₵ '+fmt(state.credits);hoverKey='~';$('bUndo').disabled=!undoStack.length;$('bRedo').disabled=!redoStack.length;renderWorlds();
   if(state._moved){delete state._moved;setTimeout(()=>toast('Buildings now go on lots · everything you owned is in Storage',true),600);}}
 
 /* ---------- theme ---------- */
@@ -1870,18 +1875,18 @@ const maxDist=()=>R*4.2+20;
      running game over to it. `profile.rs` = when a save was last brought back: a game with a later one always beats one with an earlier one, whatever the dates say (`cpBeats`),
      so a second window still running the old game can't win. `STORE.lock` stops all saving meanwhile */
 var SAVEG={WAIT:12000,t0:performance.now(),known:false,baks:{},cp:null,busy:false,late:false};
-const saveFresh=()=>!profile.introDone;
-const bakDoc=(ts,id)=>`data/users/${uid}/bak-${ts}-${id}`,BAK_RE=/^bak-(\d+)-(w\d|nhome|profile)$/;
+const saveFresh=()=>!profile.introDone||!!profile.crNew;
+const bakDoc=(ts,id)=>udoc(`bak-${ts}-${id}`),BAK_RE=/^bak-(\d+)-(w\d|nhome|profile)$/;
 /* the account's documents as they are now → SAVEG.cp (profile), cloudMeta (planets, by 04), SAVEG.baks {time: {id: doc}} */
 function saveSeen(docs){const B={};for(const d of docs){const m=BAK_RE.exec(d.id);if(m)(B[m[1]]||(B[m[1]]={}))[m[2]]=d.data();else if(d.id==='profile')SAVEG.cp=d.data();}SAVEG.baks=B;}
 const cpProfile=()=>{try{return SAVEG.cp?JSON.parse(SAVEG.cp.p):null;}catch(e){return null;}};
 /* is the game in the account this one? (games from before ids: the one that was already here) */
 function sameGame(){const p=cpProfile();return !p||p.gid===profile.gid||(!p.gid&&!!SAVEG.old);}
-function bakPut(ids,x={}){const ts=Date.now();let n=0;for(const id of ids){const c=id==='profile'?SAVEG.cp:cloudMeta[id];if(!c)continue;n++;const doc={...c,...x};writeChain=writeChain.then(()=>cloud.doc(bakDoc(ts,id)).set(doc)).catch(()=>{});}return n?ts:0;}
+function bakPut(ids,x={}){const ts=Date.now();let n=0;for(const id of ids){const c=id==='profile'?SAVEG.cp:cloudMeta[id];if(!c)continue;n++;const doc={...c,...x},at=bakDoc(ts,id);writeChain=writeChain.then(()=>cloud.doc(at).set(doc)).catch(()=>{});}return n?ts:0;}
 const bakAll=x=>bakPut(['profile',...Object.keys(cloudMeta)],x);
 /* the account's New Home before another planet takes its place */
 function bakHome(){if(cloud&&cloudMeta.nhome)bakPut(['nhome']);}
-function bakPrune(){const D=Object.keys(SAVEG.baks).filter(t=>Object.values(SAVEG.baks[t]).some(x=>x.daily)).sort((a,b)=>b-a);for(const t of D.slice(3))for(const id in SAVEG.baks[t])writeChain=writeChain.then(()=>cloud.doc(bakDoc(t,id)).delete()).catch(()=>{});}
+function bakPrune(){const D=Object.keys(SAVEG.baks).filter(t=>Object.values(SAVEG.baks[t]).some(x=>x.daily)).sort((a,b)=>b-a);for(const t of D.slice(3))for(const id in SAVEG.baks[t]){const at=bakDoc(t,id);writeChain=writeChain.then(()=>cloud.doc(at).delete()).catch(()=>{});}}
 function bakDaily(){const p=cpProfile();if(!p||!p.introDone)return;const last=Math.max(0,...Object.keys(SAVEG.baks).map(Number));if(Date.now()-last>20*3600e3)bakAll({daily:1});bakPrune();}
 /* called by 04 when the account answers for the first time, before anything is compared or uploaded → true: the page is about to start again with the account's save */
 function saveMeet(){SAVEG.known=true;const p=cpProfile(),some=(p&&p.introDone)||cloudMeta.nhome;
@@ -1893,18 +1898,22 @@ function cpBeats(cp){let r=0;try{r=JSON.parse(cp.p).rs||0;}catch(e){return false
     if(cloudReady){STORE.lock=true;saveNote('A save was brought back in another window. Refresh this page to go on with it.');return false;}return true;}return cp.savedAt>(profile.savedAt||0);}
 /* a save into the account, as the newest there is */
 async function accountWrite(p,docs,t){for(const id in docs){const s=JSON.parse(docs[id].data);s.savedAt=t;const d={...docs[id],data:JSON.stringify(s),savedAt:t};delete d.daily;await cloud.doc(`data/users/${uid}/${id}`).set(d);cloudMeta[id]=d;}
-  const d={p:JSON.stringify(p),savedAt:t};await cloud.doc(`data/users/${uid}/profile`).set(d);SAVEG.cp=d;}
+  const d={p:JSON.stringify(p),savedAt:t};await cloud.doc(udoc('profile')).set(d);SAVEG.cp=d;}
 /* the running game becomes this one: its profile and planets, and the title screen again above your planet */
-function gameSwap(p,docs){try{const old=profile,I=intro;STORE.lock=false;
+function gameSwap(p,docs){try{const old=profile;STORE.lock=false;
     if(!p.gid)p.gid=old.gid;profile=profReal(p);profile.level=Math.min(profile.level||0,MAXLEVEL);profile.res=profile.res||{};for(const[k]of INV)profile.res[k]=profile.res[k]||0;
-    if(!Array.isArray(profile.hot)||profile.hot.length!==6)profile.hot=[null,null,null,null,null,null];profile.hotSel=profile.hotSel||0;profile.hotV=1;if(profile.newHome&&!profile.homeBoom)profile.homeBoom=1;
+    hotReady();if(profile.newHome&&!profile.homeBoom)profile.homeBoom=1;
     const W={};let nh=null;for(const id in docs){let s=null;try{s=JSON.parse(docs[id].data);}catch(e){}if(!s)continue;if(id==='nhome')nh=s;else if(/^w\d$/.test(id)&&!s.visit)W[+id.slice(1)]=s;}
     STORE.set(PKEY,profile);if(nh)STORE.set(HKEY,nh);const ks=Object.keys(W).map(Number);if(ks.length){const k=W[0]?0:ks.sort((x,y)=>W[y].savedAt-W[x].savedAt)[0];STORE.set(LKEY,{active:k,worlds:W});}
+    return gameShow(null,!!nh);}
+  catch(e){console.error('changing to a save',e);return false;}}
+function hotReady(){if(!Array.isArray(profile.hot)||profile.hot.length!==6)profile.hot=[null,null,null,null,null,null];profile.hotSel=profile.hotSel||0;profile.hotV=1;}
+/* the title screen above the planet of the profile that's in use now; make() = a planet for a game that has none yet */
+function gameShow(make,nh){const I=intro;
     if(I){scene.remove(I.g,I.ast,I.fx);for(const q of I.parts)q.m.material.dispose();intro=null;document.body.classList.remove('intro','title');}if(fp)exitFP();
-    if(profile.newHome)registerNewHome();const L=localAll(),st=fixUp(L.worlds[L.active||0]);let k=L.active||0;
+    registerNewHome();const L=localAll(),k=L.active||0,st=slotState(k)||(make?make():null);
     if(profile.homeBoom&&profile.newHome&&nh){homeEnter(k);}else{enterWorld(st||state,k);homeSlot=k;}
     hotSig='';bagSync();hotSync();renderHot();renderInv();refreshMini();$('worlds').hidden=true;$('menuWrap').hidden=true;startTitle();$('title').hidden=false;return true;}
-  catch(e){console.error('changing to a save',e);return false;}}
 function saveNote(t){let el=$('saveNote');if(!el){el=document.createElement('div');el.id='saveNote';el.setAttribute('role','status');document.body.appendChild(el);}el.textContent=t||'';el.hidden=!t;}
 /* Play, with nothing saved in this browser: wait for the account's answer first */
 function playHold(go){if(!saveFresh()||SAVEG.known||!window.claude?.use||SAVEG.off)return false;if(SAVEG.busy)return true;SAVEG.busy=true;const t0=performance.now();saveNote('Looking for your saved game…');
@@ -1914,7 +1923,7 @@ const bakList=()=>Object.keys(SAVEG.baks).sort((a,b)=>b-a).map(t=>{const g=SAVEG
 function bakHtml(){const L=bakList();return L.length?`<h3 class="bakH">Older saves</h3>`+L.map(b=>`<div class="wrow"><div class="wi"><span class="wn">${esc(b.name)}</span><span class="wm">${b.size?b.size+' m · ':''}${b.p?`rocket level ${b.p.level||0} · `:'only the planet · '}saved ${ago(b.at)}</span></div><div class="wb"><button data-bak="${b.t}">Bring back</button></div></div>`).join(''):'';}
 async function bakRestore(t,play){const b=bakList().find(x=>x.t===String(t));if(!b||!cloudReady)return toast('Your account can’t be reached right now');if(flight||(fp&&fp.inRocket))return toast('Not while you’re in the rocket');
   saveNote('Bringing it back…');const no=()=>{STORE.lock=false;saveNote('');toast('That didn’t work just now. Your planet is still safe');};let p,docs;
-  try{flush();saveProfile();await writeChain;await cloud.doc(`data/users/${uid}/profile`).set({p:JSON.stringify(profile),savedAt:profile.savedAt});SAVEG.cp={p:JSON.stringify(profile),savedAt:profile.savedAt};bakAll();await writeChain;
+  try{flush();saveProfile();await writeChain;await cloud.doc(udoc('profile')).set({p:JSON.stringify(profile),savedAt:profile.savedAt});SAVEG.cp={p:JSON.stringify(profile),savedAt:profile.savedAt};bakAll();await writeChain;
     STORE.lock=true;clearTimeout(profT);const now=Date.now();docs={};
     if(b.p){p=b.p;for(const id in b.g)if(id!=='profile')docs[id]=b.g[id];}
     else{/* only the planet is left of it: it joins the game you're in now */p=JSON.parse(JSON.stringify(profile));const s=JSON.parse(b.n.data),dir=new V3(-.55,-.35,-.76).normalize(),size=s.size;
@@ -1931,6 +1940,30 @@ function lostCard(){const b=!profile.newHome&&!STORE.lock&&bakList().find(x=>x.n
   const[y,n]=el.querySelectorAll('button');n.onclick=()=>{STORE.put('neon-orbit-lost',String(b.at));el.hidden=true;};
   y.onclick=()=>{el.hidden=true;if(b.live){const ts=bakPut(['nhome']);SAVEG.baks[ts]={nhome:b.n};bakRestore(ts,true);}else bakRestore(b.t,true);};}
 $('wlist').addEventListener('click',e=>{const b=e.target.closest('[data-bak]');if(b&&armed2(b,'Sure? Click again'))bakRestore(b.dataset.bak,true);});
+/* ---------- creative mode ----------
+   The title screen's second button. Everything is free and unlocked there: credits, materials, skills, licences, every world, the finished rocket, teleporters. It's a game of its own beside
+   the normal one: its saves have their own keys (STORE, 00: 'neon-orbit-c~...') and their own documents in the account (udoc, 04: 'c-w0', 'c-profile'...), so nothing goes from one to the other.
+   Only settings, looks, copied things and blueprints are shared (SAME in 00).
+   CREATIVE (00) = playing it now. Ask `have(need)`/`needPay(need)` (12) for materials, `matHave/matPay` (05b), `skillHas`, `been`, `bolLic`, `storyOpen`; code that takes something in another way must ask CREATIVE itself.
+   The game always starts on the normal one; `modeGo(true|false)` is what the two buttons do. */
+/* a first creative game: a bigger green planet with the finished rocket parked on it */
+function creativeNew(){return{level:MAXLEVEL,res:{wood:0,stone:0,food:0},introDone:1,crNew:1,keptV:1,giftV:1,credits:DEV_CR,savedAt:0,gid:Date.now().toString(36)+Math.random().toString(36).slice(2,8)};}
+function creativeHome(){const st=makeNewHome({size:80,name:'Creative Planet',water:20}),d=drySpot(st,waterSpot(st,null)).normalize();
+  st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};return st;}
+/* over to the other game. What's open now is saved as it is first (its dates stay as they are, so a newer copy from another device still wins) */
+function modeSwitch(on){if(on===CREATIVE)return true;
+  clearTimeout(walletT);clearTimeout(profT);clearTimeout(cloudT);clearTimeout(nhT);
+  try{STORE.set(PKEY,profile);}catch(e){}profileSend();if(state.visit==='nhome')pushNewHome(state);else push(active,persisted());
+  CREATIVE=on;cloudReady=false;SAVEG.cp=null;SAVEG.baks={};SAVEG.known=false;SAVEG.t0=performance.now();document.body.classList.toggle('creative',on);
+  const cp=CLOUD_DOCS?cloudRead(cloudMine(CLOUD_DOCS)):(cloudMeta={},null);let p=null;try{p=STORE.get(PKEY);if(p&&!p.res)p=null;}catch(e){}
+  if(cp)try{const q=JSON.parse(cp.p);if(q&&q.res&&(!p||(q.rs||0)>(p.rs||0)||(q.rs||0)===(p.rs||0)&&cp.savedAt>(p.savedAt||0)))p=q;}catch(e){}
+  profile=profReal(p||(on?creativeNew():{level:0,res:{wood:0,stone:0,food:0},introDone:0,savedAt:0}));if(!profile.gid)profile.gid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  if(on){profile.level=MAXLEVEL;profile.credits=DEV_CR;}profile.res=profile.res||{};for(const[k]of INV)profile.res[k]=profile.res[k]||0;hotReady();
+  try{DPHOTO.saved=STORE.get(DPKEY,{})||{};DPHOTO.fresh={};}catch(e){}
+  gameShow(on?creativeHome:()=>Object.assign(starter(),{name:'World 1'}),!!cloudMeta.nhome||!!STORE.text(HKEY));renderLevel();
+  if(CLOUD_DOCS)cloudSeen(CLOUD_DOCS,false);return true;}
+function modeGo(on){if(STORE.lock||SAVEG.busy||flight||!intro||!intro.menu)return;if(on!==CREATIVE)try{modeSwitch(on);}catch(e){console.error('changing mode',e);toast('That didn’t work just now. Your saves are safe');return;}
+  playFromTitle();if(profile.crNew){delete profile.crNew;saveProfile();}}
 /* ---------- camera ---------- */
 const cam={f:new V3(0,1,.25).normalize(),t:new V3(0,0,-1),dist:24,pitch:.58};
 cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();
@@ -2495,7 +2528,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   if(sel.kind==='items'&&(def.stretch||def.bedsz)&&!rec.bp)sofaSelect(sel.key);else sofaDeselect();if(sel.kind==='windows')winSelect(sel.key);else winDeselect();
   const pal=CUZ.on&&sel.kind!=='lots'&&def.colors,cur=pal?col(rec,pal):0;$('popC').hidden=!pal;
   $('popC').innerHTML=pal?pal.map(c=>`<button data-c="${c}" style="background:${hex(c)}" class="${c===cur?'on':''}" aria-label="Colour ${hex(c)}"></button>`).join(''):'';
-  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ${LOT_STONE} stone a square</p><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
+  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ${LOT_STONE} stone a square</p><button data-p="bprint">Copy blueprint</button><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
   else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
   else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it from inside: walk up to it and right click it, then Repairs on its screen. It can't be sold or stored. Drag it to move it.</p>`;}
   else if(rec.type==='rkpark'){$('popB').innerHTML=rkparkPop(sel,rec);rkparkPopWire(sel,rec);}
@@ -2631,6 +2664,7 @@ $('pop').addEventListener('click',e=>{
   if(popSel.kind==='water'){if(b.dataset.p==='drain'){const w=popSel.w;closePop();drainWater(w);}return;}
   if(popSel.kind==='sel'){if(b.dataset.p==='copy'&&selArea){const c=makeClip(selArea);if(!c.lots.length&&!c.items.length){toast('Nothing in that area to copy');}else{clip=c;try{STORE.set(CKEY,clip);}catch(err){}toast('Copied · choose Paste in any world',true);renderTray();}}
     selArea=null;foot.visible=false;selBoxShow(null);closePop();return;}const sel=popSel,I=popInfo(sel);if(!I)return closePop();const{rec,def}=I;
+  if(b.dataset.p==='bprint'){closePop();bprCopy(sel.key);return;}
   if(b.dataset.df){(sel.kind==='items'?finPopClick:doorPopClick)(sel,b);return;}
   if(b.dataset.bd)return;/* a bed's size (bedWire, 12q62): the menu stays open */
   if(b.dataset.rs||b.dataset.rm||b.dataset.rf)return;/* a roof's shape, tiles, turning (roofWire, 12w2): it stays open too */
@@ -2657,8 +2691,8 @@ $('pop').addEventListener('click',e=>{
    What was paid stands on the thing itself (wall.pw, lot.ps = stone), and comes back when it's taken away; things from before cost nothing back in
    materials (an old lot still gives its ₵). Undo and redo hand the difference back or take it again (matSwap). */
 var LOG_WOOD=10,LOT_STONE=10;
-const lotStone=(w,h)=>w*h*LOT_STONE,matHave=k=>profile.res[k]||0;
-function matAdd(k,n){if(!n)return;profile.res[k]=Math.max(0,matHave(k)+n);saveProfile();try{renderInv();renderHot();}catch(e){}}
+const lotStone=(w,h)=>w*h*LOT_STONE,matHave=k=>CREATIVE?1e9:profile.res[k]||0;
+function matAdd(k,n){if(!n||CREATIVE)return;profile.res[k]=Math.max(0,matHave(k)+n);saveProfile();try{renderInv();renderHot();}catch(e){}}
 /* pays, or says what's missing */
 function matPay(k,n,what){if(matHave(k)<n){toast(`${what} need${/s$/.test(what)?'':'s'} ${n} ${k} · you have ${matHave(k)}`);return false;}matAdd(k,-n);return true;}
 const wallWood=L=>L.filter(w=>w.style==='log').length*LOG_WOOD,wallsTxt=n=>`${n} Log cabin wall${n===1?'':'s'}`;
@@ -2728,7 +2762,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(tool==='pin'){const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');return;}const dir=pickSphere();if(!dir)return;addPin(dir);return;}
   if(tool==='path'){pathDown(e);return;}
   if(tool==='select'){const dir=pickSphere();if(!dir)return;selArea=null;drag={type:'select',B:selBasis(dir),b:dir};return;}
-  if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='money'?`You need ${clipTxt()} for this`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
+  if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='lock'?`Not unlocked yet: ${clipLocked(clip).slice(0,3).join(', ')}`:hover.plan.bad==='money'?`You need ${clipTxt()} for this`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
   /* the level above the top storey is only for roofs */if(lvl>=maxLv()&&(['wall','floor','door','window','skybridge','connect'].includes(tool)||(tool==='item'&&!ITEM_BY[itemType]?.roof&&!ITEM_BY[itemType]?.chim)))return toast('Only a roof goes up here · go down a level to build');
   const P=pickLot();
   if(tool==='wall'){if(!P)return toast('Walls go on a lot · lay one with the Lot tool');drag={type:'wall',lot:P.lot,si:cl(Math.round(P.gi),0,P.F.w),sj:cl(Math.round(P.gj),0,P.F.h)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
@@ -2937,7 +2971,7 @@ $('bPick').onclick=()=>{const c=CUZ.on;CUZ.on=false;if(tool==='pick'&&!c){selDef
 $('bDel').onclick=()=>{setTool(tool==='delete'?'look':'delete');canvas.focus();};
 $('tray').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)doAct(b.dataset.act);});
 /* every pick in the build menu (belt, core boxes, storage) goes through here */
-function doAct(act){const[k,v,n]=act.split(':');
+function doAct(act){if(act==='tool:prints'){setTool('look');bprOpen();return;}const[k,v,n]=act.split(':');
   if(k==='sell'){const x=ITEM_BY[v]||DOOR_BY[v]||WIN_BY[v];if(!x||!stored(v))return;begin();changed();state.storage[v]--;lookGone(v,n?lookList(v,state.storage[v]+1)[+n-1]:null);if(!state.storage[v])delete state.storage[v];const half=Math.floor(x.price/2);state.credits+=half;commit();renderTray();toast(`Sold ${x.name} · +₵${fmt(half)}`,true);return;}
   /* clicking the selected card again deselects it */
   if((k==='item'&&tool==='item'&&itemType===v)||(k==='door'&&tool==='door'&&doorType===v)||(k==='win'&&tool==='window'&&windowType===v)||(k==='tool'&&tool===v&&v!=='look'&&!(v==='wall'&&isFence({style:wallStyle})))){setTool('look');canvas.focus();return;}
@@ -2959,7 +2993,7 @@ $('wlist').addEventListener('click',e=>{const th=e.target.closest('[data-th]');i
   else if(w==='play'){const st=slotState(k);if(!st)return toast('That save could not be read');flush();enterWorld(st,k);save();toast(`Playing ${st.name}`,true);$('worlds').hidden=true;}
   else if(w==='copy'){const st=JSON.parse(JSON.stringify(state));st.name=(state.name||'World')+' copy';st.savedAt=Date.now();localSet(a=>{a.worlds[k]=st;});push(k,st);renderWorlds();toast('Copy saved',true);}
   else if(w==='over'){if(!armed2(b,'Replace it?'))return;const st=JSON.parse(JSON.stringify(state));st.name=slotMeta(k)?.name||st.name;st.savedAt=Date.now();localSet(a=>{a.worlds[k]=st;});push(k,st);renderWorlds();toast('Overwritten with this world',true);}
-  else if(w==='del'){if(!armed2(b,'Delete forever?'))return;localSet(a=>{delete a.worlds[k];});delete cloudMeta['w'+k];if(cloudReady)writeChain=writeChain.then(()=>cloud.doc(docPath(k)).delete()).catch(()=>{});renderWorlds();toast('World deleted');}
+  else if(w==='del'){if(!armed2(b,'Delete forever?'))return;localSet(a=>{delete a.worlds[k];});delete cloudMeta['w'+k];if(cloudReady){const at=docPath(k);writeChain=writeChain.then(()=>cloud.doc(at).delete()).catch(()=>{});}renderWorlds();toast('World deleted');}
 });
 $('wlist').addEventListener('change',e=>{const i=e.target.closest('.wn');if(!i||i.tagName!=='INPUT')return;const k=+i.dataset.k,name=i.value.trim().slice(0,28)||`World ${k+1}`;
   if(k===active){state.name=name;commit();flush();}else{const st=slotState(k);if(st){st.name=name;st.savedAt=Date.now();localSet(a=>{a.worlds[k]=st;});push(k,st);}}renderWorlds();});
@@ -3052,7 +3086,8 @@ const maxPlanet=(L=profile.level)=>L<1?20:L===1?60:L===2?100:L===3?150:200+50*(L
 const upCost=n=>n<=1?{wood:10,stone:0,food:0}:{wood:4+3*(n-1),stone:2+2*(n-1),food:3+3*(n-1)};
 let profT=null;
 function saveProfile(){profile.savedAt=Date.now();/* a stack holds at most 1 trillion */for(const k in profile.res)if(profile.res[k]>1e12)profile.res[k]=1e12;try{STORE.set(PKEY,profile);}catch(e){}renderLevel();
-  clearTimeout(profT);profT=setTimeout(()=>{if(cloudReady&&!STORE.lock)writeChain=writeChain.then(()=>cloud.doc(`data/users/${uid}/profile`).set({p:JSON.stringify(profile),savedAt:profile.savedAt})).catch(()=>{});},2000);}
+  clearTimeout(profT);profT=setTimeout(profileSend,2000);}
+function profileSend(){if(!cloudReady||STORE.lock)return;const at=udoc('profile'),d={p:JSON.stringify(profile),savedAt:profile.savedAt};writeChain=writeChain.then(()=>cloud.doc(at).set(d)).catch(()=>{});}
 /* birdseed used to be the rocket's fuel; it's gone from the game, also from old bags and storage */
 try{delete profile.res.birdseed;delete profile.res.fuel;delete profile.engSeed;delete profile.giftSeed1M;if(profile.rinv){delete profile.rinv.birdseed;delete profile.rinv.fuel;}for(const k of['hot','inv'])if(Array.isArray(profile[k]))profile[k]=profile[k].map(x=>x==='birdseed'?null:x);}catch(e){}
 /* level 2: the parked rocket swaps to the repaired model (once you're out of it, so the cabin view isn't disturbed) */
@@ -4617,7 +4652,9 @@ try{if(!STORE.text(KEY+'-esc')){STORE.put(KEY+'-esc','1');const escHint=()=>{if(
 /* ---------- rocket storage: what survived the crash ---------- */
 const RITEMS={appleseed:['🌱','Apple tree seeds','From Earth. Plant one to grow an apple tree (needs 1 seed and 1 stick).'],
   fabricator:['🖨️','Fabricator (broken)','It could make anything, if it worked. Sparks a little when you shake it.'],computer:['💻','Computer','The ship\'s computer. It needs a power supply to start.']};
-const rinv=()=>{if(!profile.rinv){profile.rinv=(!state.visit&&state.rinv)||{appleseed:5,fabricator:1,computer:1};delete profile.rinv.birdseed;delete profile.rinv.fuel;}return profile.rinv;};
+/* nothing is given at the start any more: what older games got (five apple seeds, a computer, a broken fabricator) goes, once */
+function giftsOut(){if(profile.giftV)return;profile.giftV=1;const S=profile.rinv;if(!S)return;for(const k of['computer','fabricator'])for(const I of[S,profile.res])if(I&&I[k]>0)I[k]--;if(S.appleseed>0)S.appleseed=Math.max(0,S.appleseed-5);}
+const rinv=()=>{giftsOut();if(!profile.rinv){profile.rinv=(!state.visit&&state.rinv)||{};delete profile.rinv.birdseed;delete profile.rinv.fuel;}return profile.rinv;};
 function openRinv(){if(!state)return;$('rinv').hidden=false;renderRinv();if(fp)try{document.exitPointerLock();}catch(e){}}
 /* ---------- storage: carry stacks with the mouse. Left-click takes the whole stack; right-click takes one more each click;
    click the other side to put down (right-click puts down one). Closing puts anything still carried back where it came from ---------- */
@@ -4696,8 +4733,8 @@ function selBoxShow(S){if(!S){selBox.visible=false;return;}selBox.visible=true;c
   selBox.children.forEach((m,i)=>{m.geometry.dispose();m.geometry=new THREE.BufferGeometry();m.geometry.setAttribute('position',new THREE.Float32BufferAttribute(i?O:F,3));});}
 /* what a thing out in the open keeps when it's copied: its look, its size, how high it stands on a table, a sofa's length, a bed's size */
 var CLIP_F=['fin','hw','sz','lk','pk','y','len','bw','bl'];
-function makeClip(SA){const c=SA.c,[e1,e2]=basisAt(c),loc=d=>{const q=d.clone().multiplyScalar(R/d.dot(c)).addScaledVector(c,-R);return[q.dot(e1),q.dot(e2)];},ang=v=>Math.atan2(v.dot(e2),v.dot(e1));
-  const S=selContents(SA),out={lots:[],items:[],cost:0};
+function makeClip(SA,only){const c=SA.c,[e1,e2]=basisAt(c),loc=d=>{const q=d.clone().multiplyScalar(R/d.dot(c)).addScaledVector(c,-R);return[q.dot(e1),q.dot(e2)];},ang=v=>Math.atan2(v.dot(e2),v.dot(e1));
+  const S=only||selContents(SA),out={lots:[],items:[],cost:0};
   for(const id of S.lots){const L=state.lots[id],src={walls:[],floors:[],items:[]};
     for(const[k,w]of Object.entries(state.walls))if(w.lot===id){src.walls.push({...w,door:state.doors[k]||null,win:state.windows?.[k]?{...state.windows[k]}:null});out.cost+=state.windows?.[k]?WIN_BY[state.windows[k].type]?.price||0:0;out.cost+=priceOf('walls',w)+(state.doors[k]?DOOR_BY[state.doors[k].type]?.price||0:0);}
     for(const f of Object.values(state.floors))if(f.lot===id){src.floors.push({...f});out.cost+=priceOf('floors',f);}
@@ -4710,23 +4747,71 @@ function clipPlan(P,th){const[e1,e2]=basisAt(P),cs=Math.cos(th),sn=Math.sin(th);
   const dirA=(d,a)=>{const v=e1.clone().multiplyScalar(Math.cos(a+th)).addScaledVector(e2,Math.sin(a+th));v.addScaledVector(d,-v.dot(d)).normalize();return v;};
   const lots=clip.lots.map(L=>{const c=toDir(L.xy);return{rec:{c:c.toArray(),ex:dirA(c,L.a).toArray(),w:L.w,h:L.h,...(L.hs?{hs:{...L.hs}}:{}),...(L.wt?{wt:{...L.wt}}:{})},src:L.src};});
   /* a parking lot: only where the planet has none yet */const one=t=>ITEM_BY[t]?.onePerPlanet&&Object.values(state.items).some(x=>x.type===t),items=clip.items.filter(it=>!one(it.type)).map(it=>{const p=toDir(it.xy);const n={type:it.type,color:it.color,p,f:dirA(p,it.a)};for(const k of CLIP_F)if(it[k]!=null)n[k]=it[k];return n;});
-  const N=clipNeed();let bad=matHave('stone')<N.stone||matHave('wood')<N.wood||state.credits<N.cr?'money':'';
+  const N=clipNeed();let bad=clipLocked(clip).length?'lock':matHave('stone')<N.stone||matHave('wood')<N.wood||state.credits<N.cr?'money':'';
   if(!bad)for(const L of lots)if(!lotValid(L.rec)){bad='room';break;}
   if(!bad)for(const it of items){const def=ITEM_BY[it.type];if(!def||it.y/* on a table that comes along */)continue;const r=radOf(it.type);if(it.type==='rkpark'?rkpFits(it.p,it.f,it):def.bridge?!bridgeOk(it.p,r):!freeOk(it.p,r)){bad='room';break;}}
   return{lots,items,bad};}
+const globalClip=()=>clip;
+/* the names of what's in a clip that you can't build yet yourself */
+function clipLocked(c){const no=new Set(),t=x=>{if(x&&!CREATIVE&&(x.from?!been(x.from)&&!(profile.kept&&profile.kept[x.id]):x.lic?!bolLic(x.lic):x.skill?!skillHas(x.skill)&&!(x.lic2&&bolLic(x.lic2)):false))no.add(x.name);};
+  for(const L of c.lots){for(const w of L.src.walls){t(WALL_BY[w.style]);if(w.door)t(DOOR_BY[w.door.type]);if(w.win)t(WIN_BY[w.win.type]);}for(const f of L.src.floors)t(FLOOR_BY[f.style]);for(const it of L.src.items)t(ITEM_BY[it.type]);}for(const it of c.items)t(ITEM_BY[it.type]);return[...no];}
 /* what a paste costs: its lots in stone, its log walls in wood */
-const clipNeed=()=>({stone:clip.lots.reduce((a,L)=>a+lotStone(L.w,L.h),0),wood:clip.lots.reduce((a,L)=>a+wallWood(L.src.walls),0),cr:clip.lots.reduce((a,L)=>a+L.src.floors.reduce((q,f)=>q+(f.ceil?0:FLOOR_BY[f.style]?.price||0),0),0)}),clipTxt=()=>{const N=clipNeed();return[N.stone&&`${N.stone} stone`,N.wood&&`${N.wood} wood`,N.cr&&`₵${fmt(N.cr)}`].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1')||'free';};
+const clipNeed=(clip=globalClip())=>({stone:clip.lots.reduce((a,L)=>a+lotStone(L.w,L.h),0),wood:clip.lots.reduce((a,L)=>a+wallWood(L.src.walls),0),cr:clip.lots.reduce((a,L)=>a+L.src.floors.reduce((q,f)=>q+(f.ceil?0:FLOOR_BY[f.style]?.price||0),0)/* and all that has a price, as if you'd placed it */+L.src.walls.reduce((q,w)=>q+(w.style==='log'?0:priceOf('walls',w))+(w.door?DOOR_BY[w.door.type]?.price||0:0)+(w.win?WIN_BY[w.win.type]?.price||0:0),0)+L.src.items.reduce((q,it)=>q+priceOf('items',it),0),0)+clip.items.reduce((a,it)=>a+priceOf('items',it),0)}),clipTxt=c=>{if(CREATIVE)return'free';const N=clipNeed(c);return[N.stone&&`${N.stone} stone`,N.wood&&`${N.wood} wood`,N.cr&&`₵${fmt(N.cr)}`].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1')||'free';};
 function applyPaste(plan){begin();changed();{const N=clipNeed();matAdd('stone',-N.stone);matAdd('wood',-N.wood);state.credits-=N.cr;}const BP=(kind,n)=>{n.bp=bpNew(kind,n);return n;};const now=Date.now(),nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   for(const L of plan.lots){const id='L'+nid();state.lots[id]={...L.rec,ps:lotStone(L.rec.w,L.rec.h)};
     for(const w of L.src.walls){const n={...w,lot:id};delete n.door;delete n.win;delete n.bp;delete n.pw;if(n.style==='log')n.pw=1;const k=wk(id,n.i,n.j,n.d,n.l);state.walls[k]=BP('walls',n);if(w.win){state.windows=state.windows||{};state.windows[k]={...w.win};}if(w.door){const dd={...w.door};delete dd.bp;state.doors[k]=BP('doors',dd);}}
     for(const f of L.src.floors){const n={...f,lot:id};delete n.bp;floorMark(n);state.floors[fk(id,f.i,f.j,f.l)]=BP('floors',n);}
-    for(const it of L.src.items){const n={...it,lot:id};delete n.bp;if(ITEM_BY[n.type]?.grow)n.t0=now;state.items[itemKeyFor(n)]=BP('items',n);}}
+    for(const it of L.src.items){const n={...it,lot:id};delete n.bp;delete n.fid;if(SEED_T[n.type]){/* new plants, not the same seeds again */delete n.dna;dnaOf(n);}if(ITEM_BY[n.type]?.grow)n.t0=now;state.items[itemKeyFor(n)]=BP('items',n);}}
   for(const it of plan.items){if(!ITEM_BY[it.type])continue;const n={type:it.type,p:it.p.toArray(),f:it.f.toArray()};for(const k of['color',...CLIP_F])if(it[k]!=null)n[k]=it[k];if(ITEM_BY[it.type].grow)n.t0=now;state.items['f'+nid()]=BP('items',n);}
   rebuild();commit();renderTray();toast('Pasted',true);}
 function openSelPop(){const S=selContents(selArea);styPopHide();popSel={kind:'sel'};$('popT').textContent='Selection';$('popC').hidden=true;
   $('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${S.lots.length} lot${S.lots.length===1?'':'s'} and ${S.items.length} outdoor thing${S.items.length===1?'':'s'}</p><button data-p="copy">Copy</button><button data-p="clearsel">Clear selection</button>`;
   const p=$('pop');p.hidden=false;p.style.left='12px';p.style.top='74px';}
 
+/* ---------- blueprints: whole lots you keep ----------
+   A lot's menu → Copy blueprint saves the lot with everything on it; Build → Structure → Blueprints shows them (photo, name, cost) to place on any planet, rename or delete. At most BPR_MAX.
+   They belong to the player, not to a planet or a game: normal and creative mode see the same ones (SAME, 00). Placing is a paste (tool 'paste', clipPlan/applyPaste in 10), so it costs what
+   building it would (clipNeed), and what you haven't unlocked keeps it from being placed (clipLocked).
+   Saved: 'neon-orbit-bprints' = the list [{id,name,w,h,n things,at made,ed changed,up in the account}], 'neon-orbit-bprint-<id>' = {clip,pic}. In the account a document each, bp-<id> {m: list entry, d: the rest}
+   (bprCloud merges both ways; one that was in the account and isn't any more was deleted on another device). */
+const BPR_MAX=50,BPR_KEY='neon-orbit-bprints';var BPR={list:null,cl:{},ren:null,seen:false};
+const bprList=()=>BPR.list||(BPR.list=(L=>Array.isArray(L)?L.filter(b=>b&&b.id):[])(STORE.get(BPR_KEY,[]))),bprKeep=()=>STORE.set(BPR_KEY,bprList()),bprPath=id=>`data/users/${uid}/bp-${id}`;
+function bprData(id){const D=STORE.get('neon-orbit-bprint-'+id);if(D&&D.clip)return D;try{const c=BPR.cl[id];return c?JSON.parse(c.d):null;}catch(e){return null;}}
+function bprSend(b){if(!BPR.seen||!cloud||!uid)return;const D=bprData(b.id);if(!D)return;const at=bprPath(b.id),{up,...m}=b,doc={m:JSON.stringify(m),d:JSON.stringify(D)};
+  writeChain=writeChain.then(()=>cloud.doc(at).set(doc)).then(()=>{b.up=1;bprKeep();}).catch(()=>{});}
+function bprCloud(docs,cached){const C={};for(const d of docs)if(d.id.startsWith('bp-'))try{const v=d.data();C[d.id.slice(3)]={m:JSON.parse(v.m),d:v.d};}catch(e){}
+  BPR.cl=C;if(cached)return;const first=!BPR.seen;BPR.seen=true;let L=bprList(),ch=false;
+  for(const id in C){const m=C[id].m,b=L.find(x=>x.id===id);if(b){if(!b.up){b.up=1;ch=true;}if((m.ed||0)>(b.ed||0)){Object.assign(b,m);ch=true;}else if(first&&(b.ed||0)>(m.ed||0))bprSend(b);}
+    else{L.push({...m,id,up:1});ch=true;try{STORE.put('neon-orbit-bprint-'+id,C[id].d,true);}catch(e){}}}
+  const gone=L.filter(b=>b.up&&!C[b.id]);if(gone.length){ch=true;for(const b of gone)STORE.del('neon-orbit-bprint-'+b.id);BPR.list=L=L.filter(b=>!gone.includes(b));}
+  if(first)for(const b of L)if(!b.up)bprSend(b);if(ch){L.sort((a,b)=>b.at-a.at);bprKeep();bprRender();}}
+/* a photo of a lot as it stands: only its own things, on nothing, in daylight */
+function bprPhoto(id){const F=LF.get(id),L=state.lots[id];if(!F)return'';const roots=[objs.lots.get(id)];for(const k of['walls','floors','items'])for(const key in state[k])if(state[k][key].lot===id)roots.push(objs[k].get(key));
+  const c=lp(F,F.w/2,F.h/2,.6),up=c.clone().normalize(),dir=lp(F,F.w/2+.62,F.h/2+1,0).sub(lp(F,F.w/2,F.h/2,0)).normalize().addScaledVector(up,.95).normalize();
+  const vis=[],G=roots.filter(Boolean),hi=G.reduce((m,o)=>{const b=new THREE.Box3().setFromObject(o),q=new V3();for(let i=0;i<8;i++){q.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z);const h=q.dot(up)-R;if(h>m&&h<30)m=h;}return m;},.5);
+  for(const o of G)o.traverse(x=>x.layers.enable(DIARY_L));for(const o of G){vis.push([o,o.visible]);o.visible=true;}
+  try{const cv=diaryShoot({c:c.addScaledVector(up,Math.max(0,hi/2-.8)),dir,up,rb:Math.hypot(L.w,L.h)*F.s*.5+hi*.3});const k=document.createElement('canvas');k.width=k.height=224;k.getContext('2d').drawImage(cv,0,0,224,224);return k.toDataURL('image/webp',.8);}
+  catch(e){console.warn('blueprint photo',e);return'';}finally{for(const[o,v]of vis)o.visible=v;for(const o of G)o.traverse(x=>x.layers.disable(DIARY_L));}}
+function bprCopy(id){const L=state.lots[id];if(!L)return;const B=bprList();if(B.length>=BPR_MAX){toast(`${BPR_MAX} blueprints is the most · delete one first`);bprOpen();return;}
+  const c=makeClip({c:new V3(...L.c)},{lots:[id],items:[]}),S=c.lots[0].src;for(const it of S.items){delete it.fid;delete it.bp;}
+  let n=1;while(B.some(b=>b.name==='Lot '+n))n++;const now=Date.now(),b={id:now.toString(36)+Math.random().toString(36).slice(2,6),name:'Lot '+n,w:L.w,h:L.h,n:S.walls.length+S.floors.length+S.items.length,at:now,ed:now};
+  B.unshift(b);if(!(STORE.set('neon-orbit-bprint-'+b.id,{clip:c,pic:bprPhoto(id)})&&bprKeep())){STORE.del('neon-orbit-bprint-'+b.id);BPR.list=B.filter(x=>x!==b);bprKeep();return;}
+  bprSend(b);sfx('pick');toast(`${b.name} saved · ${B.length} of ${BPR_MAX} in Structure › Blueprints`,true);}
+function bprDel(id){const b=bprList().find(x=>x.id===id);if(!b)return;BPR.list=bprList().filter(x=>x!==b);STORE.del('neon-orbit-bprint-'+id);bprKeep();if(cloud&&uid){const at=bprPath(id);writeChain=writeChain.then(()=>cloud.doc(at).delete()).catch(()=>{});}bprRender();}
+function bprPlace(id){const D=bprData(id);if(!D)return toast('This blueprint can’t be read just now');if(fp)return;const no=clipLocked(D.clip);if(no.length)return toast(`Not unlocked yet: ${no.slice(0,3).join(', ')}${no.length>3?` and ${no.length-3} more`:''}`);
+  clip=D.clip;pasteRot=0;hoverKey='~';bprClose();if(lvl)setLvl(0,true);setTool('paste');renderTray();toast(`Click open ground to place it · R turns it · ${clipTxt()}`,true);}
+function bprEl(){let el=$('bprints');if(el)return el;el=document.createElement('section');el.id='bprints';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Blueprints');document.body.appendChild(el);
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(e.target===el||b&&b.dataset.x){bprClose();return;}if(!b)return;const id=b.closest('[data-id]').dataset.id;
+    if(b.dataset.go)bprPlace(id);else if(b.dataset.del){if(armed2(b,'Delete?'))bprDel(id);}});
+  el.addEventListener('change',e=>{const i=e.target.closest('input');if(!i)return;const b=bprList().find(x=>x.id===i.closest('[data-id]').dataset.id),v=i.value.trim().slice(0,28);if(!b)return;if(!v){i.value=b.name;return;}b.name=v;b.ed=Date.now();bprKeep();bprSend(b);});
+  for(const t of['keydown','keyup'])el.addEventListener(t,e=>{if(e.code==='Escape'){if(t==='keydown'){e.preventDefault();bprClose();}}else if(e.target.tagName==='INPUT'&&e.code==='Enter'&&t==='keydown')e.target.blur();e.stopPropagation();});return el;}
+function bprRender(){const el=$('bprints');if(!el||el.hidden)return;const L=bprList();
+  el.innerHTML=`<div class="bprBox"><header><h2>Blueprints</h2><span>${L.length} / ${BPR_MAX}</span><button data-x="1" aria-label="Close">✕</button></header>${L.length?`<div class="bprG">${L.map(b=>{const D=bprData(b.id);
+    return`<article data-id="${esc(b.id)}"><div class="bprP">${D&&/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(D.pic||'')?`<img src="${D.pic}" alt="">`:''}</div><input value="${esc(b.name)}" maxlength="28" aria-label="Name" spellcheck="false"><small>${+b.w||0} × ${+b.h||0} · ${+b.n||0} pieces</small><small class="c">${D?esc(clipTxt(D.clip)):''}</small><div class="r"><button class="pri" data-go="1">Place</button><button data-del="1">Delete</button></div></article>`;}).join('')}</div>`
+    :'<p>Click a lot, then Copy blueprint.</p>'}</div>`;}
+function bprOpen(){closePop();const el=bprEl();el.hidden=false;bprRender();const f=el.querySelector('.pri,button');if(f)f.focus();}
+function bprClose(){const el=$('bprints');if(el)el.hidden=true;canvas.focus();}
+addEventListener('keydown',e=>{const el=$('bprints');if(el&&!el.hidden&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();bprClose();}},true);
 /* ---------- walking: first person on the planet ---------- */
 let fp=null,fpPrev=null,fpDrag=null;const openDoors=new Set(),doorSide=new Map(),doorAuto=new Set();
 const BR={shorebridge:[5,0],bridge:[4,.42],longbridge:[6.5,.42],logbridge:[4,.42],longlogbridge:[6.5,.42],stonebridge:[4.5,.55],neonbridge:[6,.42]};/* and a short way down to the ground at both ends (a shore bridge: only at the shore) */const BR_END=.35;
@@ -4948,7 +5033,7 @@ document.addEventListener('pointerlockchange',()=>{mFresh=true;mAvg=0;mOdd=0;});
 document.addEventListener('mousemove',e=>{if(fp&&!$('inv').hidden)return;if(document.pointerLockElement!==canvas)return;const D=lookDelta(e);if(!D)return;e={movementX:D[0],movementY:D[1]};if(flight){domeLook(e.movementX,e.movementY);return;}if(fp&&fp.inRocket&&document.pointerLockElement===canvas){rocketLook(e.movementX,e.movementY);return;}if(scope&&document.pointerLockElement===canvas){scopeLook(e.movementX,e.movementY);return;}if(fp&&document.pointerLockElement===canvas)fpLook(e.movementX,e.movementY);});
 document.addEventListener('pointerlockchange',()=>{if(fp&&document.pointerLockElement!==canvas)setTimeout(()=>{if(fp&&!document.pointerLockElement&&!LOTCAM.on&&!mousePanel()&&!fp.hs&&!scope&&!flight&&!ALS&&!CIN.on/* a film: Escape skips it */)openMenu();},60);});
 /* panels that need the mouse: letting go of the pointer for one of these doesn't bring up the Esc menu */
-const MOUSE_PANELS=['inv','swissKit','diary','pins','craft','rocket','rinv','menuWrap','friends','skills','facPanel','mshop','buyLot','profView','sleepBox','psPick','bigScr','scanScr','worlds','custom','rkCust'],mousePanel=()=>MOUSE_PANELS.some(id=>{const e=$(id);return!!e&&!e.hidden&&getComputedStyle(e).display!=='none'&&(id==='inv'/* open from the key press on, though it stays invisible until the hands have pulled it up (12z4) */||getComputedStyle(e).visibility!=='hidden');});
+const MOUSE_PANELS=['inv','bprints','swissKit','diary','pins','craft','rocket','rinv','menuWrap','friends','skills','facPanel','mshop','buyLot','profView','sleepBox','psPick','bigScr','scanScr','worlds','custom','rkCust'],mousePanel=()=>MOUSE_PANELS.some(id=>{const e=$(id);return!!e&&!e.hidden&&getComputedStyle(e).display!=='none'&&(id==='inv'/* open from the key press on, though it stays invisible until the hands have pulled it up (12z4) */||getComputedStyle(e).visibility!=='hidden');});
 $('bWalk').onclick=()=>enterFP();$('bEdit').onclick=()=>{if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store')return toast(`You're visiting ${worldName(here())} · you can only build at home`);exitFP();};
 
 /* ---------- wall riding: running along the outside of a building ----------
@@ -5104,7 +5189,7 @@ function hotSelect(i){profile.hotSel=i;hotSig='';renderHot();saveProfile();const
 function hotUse(k){const i=profile.hot.indexOf(k);if(i>=0&&i!==profile.hotSel)hotSelect(i);}
 $('hotbar').addEventListener('click',e=>{const b=e.target.closest('.hs');if(!b)return;if(!$('inv').hidden)slotClick('H',+b.dataset.i);else hotSelect(+b.dataset.i);});
 $('hotbar').addEventListener('contextmenu',e=>{e.preventDefault();const b=e.target.closest('.hs');if(!b)return;profile.hot[+b.dataset.i]=null;profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0);hotSig='';renderHot();saveProfile();});
-const have=n=>Object.entries(n).every(([k,v])=>(profile.res[k]||0)>=v);
+const have=n=>CREATIVE||Object.entries(n).every(([k,v])=>(profile.res[k]||0)>=v);
 /* the bag: 8 rows of 6 slots under the hotbar. Everything you own that isn't on the hotbar sits in a slot; click (or drag) to move things between slots */
 function bagSync(){const r=profile.res,h=profile.hot;let o=profile.bag;if(!Array.isArray(o)||o.length!==48)o=profile.bag=Array(48).fill(null);
   for(let i=0;i<48;i++){const k=o[i];if(k&&(!((r[k]||0)>0)||h.includes(k)))o[i]=null;}
@@ -5190,8 +5275,10 @@ function custTab(t){if(t==='rocket'){if($('custom').hidden)return;custClose(true
 document.addEventListener('click',e=>{const b=e.target.closest('.cuTabs button');if(b&&!b.classList.contains('on'))custTab(b.dataset.tab);});
 $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel').onclick=()=>custClose(false);
 $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;custMark();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
+/* what something costs in materials goes out of the bag; in creative mode nothing does */
+function needPay(need){if(!CREATIVE)for(const k in need)profile.res[k]-=need[k];}
 function craftDo(c){if(!c||craftLocked(c)||!have(c.need))return;if(c.one&&(profile.res[c.id]||0)>0){toast('You already have a '+c.name.toLowerCase());return;}if(c.id==='drill')profile.drillMade=1;
-  for(const[k,v]of Object.entries(c.need))profile.res[k]-=v;saveProfile();
+  needPay(c.need);saveProfile();
   const done=()=>{if(c.store){state.storage[c.id]=(state.storage[c.id]||0)+1;save();renderInv();try{renderTray();}catch(e){}toast(`${c.name} crafted · it's in Storage in the build menu (B)`,true);return;}profile.res[c.id]=(profile.res[c.id]||0)+(c.n||1);saveProfile();renderInv();toast(`${c.name} crafted`,true);};
   if(c.id==='rope'||c.store||c.quick||c.id==='hoverboard')done();else playCraft(c.id,done);}
 /* the crafting animation (12c) */
@@ -5836,8 +5923,8 @@ const BROOMS={
   mining:[],factory:[],magic:[]};
 const BEMPTY={mining:'Nothing to build for mining yet.',factory:'Nothing to build for factories yet.',magic:'Nothing magical to build yet.',cartoon:'Fly to Inkwell to unlock the cartoon builds.'};
 const STYLE_TOOLS=new Set(['lot','wall','floor','roof','skybridge','level']);
-const BCORE=[['lot','Lot'],['wall','Walls'],['fence','Fences'],['floor','Floor'],['roof','Roof'],['level','Raise & lower'],['skybridge','Sky bridge'],['connect','Connector'],['path','Paths'],['drain','Remove water'],['select','Copy area']];
-const BGLYPH={skybridge:'⌒',connect:'⧉',drain:'≋',select:'◌',paste:'⎘'};
+const BCORE=[['lot','Lot'],['wall','Walls'],['fence','Fences'],['floor','Floor'],['roof','Roof'],['level','Raise & lower'],['skybridge','Sky bridge'],['connect','Connector'],['path','Paths'],['drain','Remove water'],['select','Copy area'],['prints','Blueprints']];
+const BGLYPH={skybridge:'⌒',connect:'⧉',drain:'≋',select:'◌',prints:'▦',paste:'⎘'};
 
 /* ---- what is on the belt right now ---- */
 function beltRooms(cat){const used=new Set(),rooms=[];
@@ -9680,18 +9767,23 @@ function diaryPlanetPic(id){const w=STORY_WORLDS.find(x=>x.id===id),[a,b]=w?w.c:
    (STORE, DPKEY), so the book opens with them */
 const DPKEY='neon-orbit-diary-photos';var DPHOTO={rt:null,out:null,q:null,saved:(()=>{try{return STORE.get(DPKEY,{})||{};}catch(e){return{};}})(),fresh:{}};
 function diaryKeep(id,url){DPHOTO.saved[id]=url;try{STORE.set(DPKEY,DPHOTO.saved,true);}catch(e){}}
-function diarySkyShot(g,st){const P=DPHOTO;if(!P.rt){P.rt=new THREE.WebGLRenderTarget(512,512,{samples:4,type:THREE.HalfFloatType});P.out=new THREE.WebGLRenderTarget(256,256,{depthBuffer:false});
+function diarySkyShot(g,st){
+  const own=g.parent!==scene,vis=g.visible;if(own){g.position.set(0,-5200,0);g.quaternion.identity();scene.add(g);}g.visible=true;g.updateMatrixWorld(true);g.traverse(x=>x.layers.enable(DIARY_L));
+  const q=g.quaternion,dir=(g.userData.face||MINI_UP).clone().applyQuaternion(q).normalize();
+  try{return diaryShoot({c:g.position.clone(),dir,rb:g.userData.R*1.05+(st.sky?34:st.maze?16:Math.min(5,g.userData.R*.35)),q,uL:g.userData.U&&g.userData.U.uLight});}
+  finally{g.traverse(x=>x.layers.disable(DIARY_L));g.visible=vis;if(own)scene.remove(g);}}
+/* what's on layer DIARY_L of the scene, from outside, on nothing: middle c, seen from the direction dir, half as wide as rb → a 256 px canvas */
+function diaryShoot({c,dir,rb,up,q,uL:UL}){const P=DPHOTO;if(!P.rt){P.rt=new THREE.WebGLRenderTarget(512,512,{samples:4,type:THREE.HalfFloatType});P.out=new THREE.WebGLRenderTarget(256,256,{depthBuffer:false});
     P.q=new FullScreenQuadLite(new THREE.ShaderMaterial({uniforms:{tD:{value:P.rt.texture}},depthTest:false,vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader:'uniform sampler2D tD;varying vec2 vUv;void main(){vec4 c=texture2D(tD,vUv);vec3 k=c.rgb/max(c.a,.02);k=k*(1.+k*.12)/(1.+k*.42);gl_FragColor=vec4(pow(clamp(k*1.12,0.,1.),vec3(1./2.2)),c.a);}'}));}
-  const own=g.parent!==scene,vis=g.visible;if(own){g.position.set(0,-5200,0);g.quaternion.identity();scene.add(g);}g.visible=true;g.updateMatrixWorld(true);g.traverse(x=>x.layers.enable(DIARY_L));
-  const c=g.position.clone(),q=g.quaternion,dir=(g.userData.face||MINI_UP).clone().applyQuaternion(q).normalize(),rb=g.userData.R*1.05+(st.sky?34:st.maze?16:Math.min(5,g.userData.R*.35)),oc=new THREE.OrthographicCamera(-rb,rb,rb,-rb,.1,rb*8);
-  oc.position.copy(c).addScaledVector(dir,rb*3);oc.up.copy(Math.abs(dir.y)>.95?new V3(1,0,0):new V3(0,1,0));oc.lookAt(c);oc.layers.set(DIARY_L);oc.updateMatrixWorld();
+  const oc=new THREE.OrthographicCamera(-rb,rb,rb,-rb,.1,rb*8);
+  oc.position.copy(c).addScaledVector(dir,rb*3);oc.up.copy(up||(Math.abs(dir.y)>.95?new V3(1,0,0):new V3(0,1,0)));oc.lookAt(c);oc.layers.set(DIARY_L);oc.updateMatrixWorld();
   /* its own daylight, from over your shoulder, whatever the hour up there */
-  const L=dir.clone().addScaledVector(new V3(0,1,0).transformDirection(oc.matrixWorld),.55).addScaledVector(new V3(-1,0,0).transformDirection(oc.matrixWorld),.45).normalize(),sv={p:sun.position.clone(),t:sun.target.position.clone(),i:sun.intensity,c:sun.color.clone(),bg:scene.background,cc:renderer.getClearColor(new THREE.Color()),ca:renderer.getClearAlpha(),rt:renderer.getRenderTarget(),nu:renderer.shadowMap.needsUpdate},U=g.userData.U,uL=U&&U.uLight?U.uLight.value.clone():null;
-  scene.traverse(x=>{if(x.isLight)x.layers.enable(DIARY_L);});sun.target.position.copy(c);sun.position.copy(c).addScaledVector(L,60);sun.intensity=2.6;sun.color.set(0xfff4e0);sun.updateMatrixWorld();sun.target.updateMatrixWorld();if(uL)U.uLight.value.copy(L).applyQuaternion(q.clone().invert());
+  const L=dir.clone().addScaledVector(new V3(0,1,0).transformDirection(oc.matrixWorld),.55).addScaledVector(new V3(-1,0,0).transformDirection(oc.matrixWorld),.45).normalize(),sv={p:sun.position.clone(),t:sun.target.position.clone(),i:sun.intensity,c:sun.color.clone(),bg:scene.background,cc:renderer.getClearColor(new THREE.Color()),ca:renderer.getClearAlpha(),rt:renderer.getRenderTarget(),nu:renderer.shadowMap.needsUpdate},uL=UL?UL.value.clone():null;
+  scene.traverse(x=>{if(x.isLight)x.layers.enable(DIARY_L);});sun.target.position.copy(c);sun.position.copy(c).addScaledVector(L,60);sun.intensity=2.6;sun.color.set(0xfff4e0);sun.updateMatrixWorld();sun.target.updateMatrixWorld();if(uL)UL.value.copy(L).applyQuaternion(q.clone().invert());
   let cv=null;try{renderer.shadowMap.needsUpdate=false;scene.background=null;renderer.setClearColor(0,0);renderer.setRenderTarget(P.rt);renderer.clear();renderer.render(scene,oc);renderer.setRenderTarget(P.out);renderer.clear();P.q.render(renderer);
     const b=new Uint8Array(256*256*4);renderer.readRenderTargetPixels(P.out,0,0,256,256,b);const im=new ImageData(256,256);for(let y=0;y<256;y++)im.data.set(b.subarray((255-y)*1024,(256-y)*1024),y*1024);cv=diaryCanvas(x=>x.putImageData(im,0,0));}
-  finally{renderer.setRenderTarget(sv.rt);renderer.setClearColor(sv.cc,sv.ca);scene.background=sv.bg;sun.position.copy(sv.p);sun.target.position.copy(sv.t);sun.intensity=sv.i;sun.color.copy(sv.c);sun.updateMatrixWorld();sun.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=sv.nu;if(uL)U.uLight.value.copy(uL);g.traverse(x=>x.layers.disable(DIARY_L));g.visible=vis;if(own)scene.remove(g);}
+  finally{renderer.setRenderTarget(sv.rt);renderer.setClearColor(sv.cc,sv.ca);scene.background=sv.bg;sun.position.copy(sv.p);sun.target.position.copy(sv.t);sun.intensity=sv.i;sun.color.copy(sv.c);sun.updateMatrixWorld();sun.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=sv.nu;if(uL)UL.value.copy(uL);}
   return cv;}
 const DIARY_L=8;
 /* → a canvas, a promise of one, or null */
@@ -10112,7 +10204,7 @@ function labSeedCard(s){const on=LAB.a===s.k||LAB.b===s.k,used=(LAB.a===s.k?1:0)
 function labSlot(w,k,on){const s=k&&seedOf(k);return`<button class="lbSl${s?'':' none'}" data-slot="${w}" aria-label="${s?'Take this seed out':'Empty'}">${s?`<span class="lbI">${ICON[k]}</span><b>${SEED_T[s.type][0]}</b>${dnaHTML(s.dna,on)}`:`<em>${w==='a'?'First seed':'Second seed'}</em><small>Pick one from your seeds</small>`}</button>`;}
 function labRender(){const el=$('labPan');if(!el||el.hidden)return;for(const w of['a','b'])if(LAB[w]&&!((profile.res[LAB[w]]||0)>0))LAB[w]=null;if(LAB.a&&LAB.a===LAB.b&&(profile.res[LAB.a]||0)<2)LAB.b=null;
   const L=seedList(),r=LAB.res,sc=el.querySelector('.lbL')?.scrollTop||0,A=r?r.a:LAB.a,B=r?r.b:LAB.b,ok=LAB.a&&LAB.b&&!r;
-  el.innerHTML=`<div class="lbBox" role="dialog" aria-label="The Lab"><header><h2>The Lab</h2><span class="lbM">₵ ${DEV_CREDITS?'∞':fmt(state.credits)}</span><button class="lbX" data-x="1" aria-label="Close">✕</button></header>
+  el.innerHTML=`<div class="lbBox" role="dialog" aria-label="The Lab"><header><h2>The Lab</h2><span class="lbM">₵ ${crFree()?'∞':fmt(state.credits)}</span><button class="lbX" data-x="1" aria-label="Close">✕</button></header>
    <div class="lbB"><section class="lbL" aria-label="Your seeds"><h3>Your seeds</h3>${L.length?L.map(labSeedCard).join(''):'<p>No seeds yet. Aim at a crop that\'s still growing and right click: you get its seed, with its DNA.</p>'}</section>
    <section class="lbR"><div class="lbTwo">${labSlot('a',A,r&&r.ia)}<i class="lbPlus">+</i>${labSlot('b',B,r&&r.ib)}</div>
     ${r?`<div class="lbNew"><span class="lbI">${ICON[r.k]}</span><div><b>New ${SEED_T[seedOf(r.k).type][0].toLowerCase()} seed</b><small>worth ₵${seedOf(r.k).worth}</small></div>${dnaHTML(seedOf(r.k).dna)}</div><button class="pri" data-again="1">Combine more</button>`
@@ -10917,12 +11009,12 @@ HSC.cook_use=function(H,t,dt,st,once,T){const K=KCK;if(!K)return{end:()=>hsStop(
   if(H.sk||K.t>=K.end)return{dv,end:()=>kcEnd(H,true)};return{dv};};
 function kcStool(K){const g=new THREE.Group(),h=K.F.sh;supMesh(g,'ckst'+h,q=>{q.b(.32,.024,.20,KC_WL,0,h-.012,0,0,0,0,.010);for(const x of[-1,1])for(const z of[-1,1])q.b(.028,h-.02,.028,KC_WK,x*.130,(h-.02)/2,z*.07,z*-.10,0,x*.10,.008);q.b(.26,.016,.016,KC_WD,0,.055,.07);q.b(.26,.016,.016,KC_WD,0,.055,-.07);});K.G.add(g);return g;}
 /* the one moment it costs and gives */
-function kcPay(H){const K=KCK,c=H.rc;if(!c||!Object.keys(c.need).every(r=>(profile.res[r]||0)>=c.need[r])){toast('Something is missing',false);return false;}K.paid=1;for(const r in c.need)profile.res[r]-=c.need[r];profile.res[c.id]=(profile.res[c.id]||0)+1;saveProfile();try{renderInv();}catch(e){}return true;}
+function kcPay(H){const K=KCK,c=H.rc;if(!c||!have(c.need)){toast('Something is missing',false);return false;}K.paid=1;needPay(c.need);profile.res[c.id]=(profile.res[c.id]||0)+1;saveProfile();try{renderInv();}catch(e){}return true;}
 /* over: back to playing, beside the station */
 function kcEnd(H,ok){const K=KCK,c=H.rc;kcOver();if(!fp||fp.hs!==H)return;const U=H.U;fp.f.copy(hsD(H.o,0,0,-1)).addScaledVector(fp.p,-hsD(H.o,0,0,-1).dot(fp.p)).normalize();if(H.cancel&&!(K&&K.paid)){NEED.back=null;const d=avatar.position.clone().normalize();if(fpBlocked(d,avatar.position.length()-R)<=.02){fp.p.copy(d);fp.y=Math.max(H.y0,avatar.position.length()-R);}else{fp.p.copy(H.p0);fp.y=H.y0;}fp.sit=null;NEED.use=null;}hsLeave(H);if(ok&&K.paid)toast(c.name+' is ready',true);}
 function kcOver(){const K=KCK;KCK=null;kcUnhide();const e=$('ckSkip');if(e)e.hidden=true;if(K)K.kill();}
 /* the start: the station he's at, or null why not */
-function kcCook(id){const c=RECIPES.find(r=>r.id===id);if(!c||!fp||fp.hs||KCK)return false;if(LOTCAM.on)lotCamLeave(false);const why=kcWhy(id);if(why){toast(why,false);return false;}if(craftLocked(c)||!Object.keys(c.need).every(r=>(profile.res[r]||0)>=c.need[r]))return false;
+function kcCook(id){const c=RECIPES.find(r=>r.id===id);if(!c||!fp||fp.hs||KCK)return false;if(LOTCAM.on)lotCamLeave(false);const why=kcWhy(id);if(why){toast(why,false);return false;}if(craftLocked(c)||!have(c.need))return false;
   const s=KC_OF[id],N=kcNear(s),act=DISH_ACT[id];if(!N||!act||!TOON.tpl)return false;if(!foodGet(id.slice(2))|!foodGet('bits')|!foodGet('bits2')){/* its models come first */if(!KCG.wt){KCG.wt=1;let n=0;const go=()=>{if(++n>200||(foodGet(id.slice(2))&&foodGet('bits')&&foodGet('bits2'))){KCG.wt=0;if(n<200)kcCook(id);return;}setTimeout(go,60);};go();}return true;}
   if(!$('inv').hidden)closeInv();const y0=fp.y,p0=fp.p.clone(),fr=act.fr||(s==='oven'?'hob':s==='micro'?'micro':'counter'),F=KC_FR[fr],o=N.o;fp.sit=null;fp.brd=0;const H=hsStart('cook','use',o,N.key);H.rc=c;CAMB=null;H.p0=p0;H.y0=y0;KCK=new Cook(id,fr,o,N.rec);KCK.body.x=act.x||0;KCK.body0={x:act.x||0};act(KCK);
   const fl=N.rec.y?-N.rec.y:0,Sp=hsL(o,F.x+(act.x||0)*KZ,fl,F.z+F.sz*KZ),d=Sp.clone().normalize(),free=fpBlocked(d,Sp.length()-R)<=.02;H.Sp=Sp;H.walk=Math.min(1.1,Math.max(.25,H.S0.distanceTo(Sp)/2.4));NEED.back=free?{p:d,y:Sp.length()-R}:{p:p0,y:y0};NEED.use=null;fp.sit=null;
@@ -14929,7 +15021,7 @@ function craftBtn(c){const lk=craftLocked(c),ok=!lk&&have(c.need);return`<button
 function craftGridRender(){setHTML($('invCraft'),craftSections(craftList()));
   if(IVP.k)craftFill(RECIPES.find(x=>x.id===IVP.k));}
 /* what a thing costs: each material with its icon, how many it takes and how many you have (red when short); credits as ₵ */
-function craftCostHTML(c){return Object.entries(c.need).map(([k,v])=>{const h=profile.res[k]||0,ok=h>=v,coin=k==='credits'||k==='coins';
+function craftCostHTML(c){if(CREATIVE)return'';return Object.entries(c.need).map(([k,v])=>{const h=profile.res[k]||0,ok=h>=v,coin=k==='credits'||k==='coins';
   return `<span class="cc${ok?'':' short'}"><i>${coin?'₵':ICON[k]||'•'}</i><b>${coin?fmt(v):v}</b> ${coin?'credits':v===1?RES1[k]||nameOf(k).toLowerCase():nameOf(k).toLowerCase()}<small>${fmt(h)}</small>${!ok&&FOOD_SRC[k]?`<em>${FOOD_SRC[k]}</em>`:''}</span>`;}).join('');}
 function craftFill(c){if(!c)return;$('ivRHead').textContent=c.name;const st=craftStat(c),tx=$('invItemTxt');tx.innerHTML=st.map(s=>`<b>${s}</b>`).join('');tx.hidden=!st.length;const lk=craftLocked(c),got=!lk&&c.one&&(profile.res[c.id]||0)>0,ok=!lk&&!got&&have(c.need),b=$('invItemCraft');b.disabled=!ok;b.classList.toggle('lock',lk);b.textContent=lk?craftSkillTxt(c):c.sec==='food'?'Cook':'Craft';b.title=ok||lk?'':got?'You already have one':'You need more materials';$('invItemCost').innerHTML=craftCostHTML(c);$('invItem').classList.toggle('tall',Object.keys(c.need).length>4);}
 /* show a recipe (id) in place of the map, or the map again (null) */
@@ -15056,7 +15148,7 @@ var SKILL_TREES=[ /* every skill costs 1 point (the user's rule) */
     {id:'c2',name:'Good eater',cost:1,items:[],icon:'eater',desc:'All food fills you 25% more',got:'Food fills you more'},
     {id:'c4',name:'Spring pad',cost:1,items:['cspring'],desc:'Step on it and it boings you high into the air'}]}];
 var SKILL_BY={};for(const T of SKILL_TREES)T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});
-function skillHas(id){if(typeof profile!=='undefined'&&profile&&profile.skV!==2)skillFix();if(DEV_SKILLS&&SKILL_BY[id])return true;if(SKILL_BY[id]&&psWhole(SKILL_BY[id].tree.id))return true;return !!(typeof profile!=='undefined'&&profile&&profile.skills&&profile.skills[id]);}
+function skillHas(id){if(typeof profile!=='undefined'&&profile&&profile.skV!==2)skillFix();if(crFree()&&SKILL_BY[id])return true;if(SKILL_BY[id]&&psWhole(SKILL_BY[id].tree.id))return true;return !!(typeof profile!=='undefined'&&profile&&profile.skills&&profile.skills[id]);}
 /* levels: each one takes more XP than the one before, and by more each time (the user's rule): 156 for the first, 500 for the fifth, 1200 for the
    tenth, 3400 for the twentieth. XP from before the curve got steeper is carried over at the same level and the same way into it (xpFix) */
 function xpNeed(L){return 100+50*L+6*L*L;}
@@ -15446,7 +15538,7 @@ var TELE_E=1000,TELE_K=5;
 function teleStore(){let n=0;for(const k in state.items)if(state.items[k].type==='gtele'&&!state.items[k].bp)n++;const P=powerList(),A=profile.tele||(profile.tele={}),w=here(),E=A[w]||(A[w]={v:0,t:Date.now(),r:0}),now=Date.now(),cap=n*TELE_E;
   E.v=Math.min(cap,Math.max(0,E.v+E.r*Math.max(0,now-E.t)/1000));E.t=now;E.r=Math.max(0,P.have-P.need)*TELE_K;return{E,v:Math.floor(E.v),r:E.r,cap,wait:E.r>0?Math.ceil((TELE_E-E.v)/E.r):0};}
 const teleT=s=>s>=90?Math.ceil(s/60)+' min':s+' s';
-function teleSpend(){const S=teleStore();if(S.v<TELE_E){toast(S.r?`Teleporting takes 1,000 energy · ${fmt(S.v)} so far, ready in ${teleT(S.wait)}`:'Teleporting takes 1,000 energy · this planet needs more electricity',false);return false;}S.E.v-=TELE_E;saveProfile();return true;}
+function teleSpend(){if(CREATIVE)return true;const S=teleStore();if(S.v<TELE_E){toast(S.r?`Teleporting takes 1,000 energy · ${fmt(S.v)} so far, ready in ${teleT(S.wait)}`:'Teleporting takes 1,000 energy · this planet needs more electricity',false);return false;}S.E.v-=TELE_E;saveProfile();return true;}
 setInterval(()=>{try{if(profile&&state&&fp&&Object.values(state.items).some(r=>r.type==='gtele'))teleStore();}catch(e){}},5000);
 {const t0=frTip;frTip=function(){if(frFree()){aimCenter();const x=labCropAt();if(x&&x.rec.type==='gtele'){const S=teleStore();return`<b>${esc(x.def.name)}</b><small class="${S.v>=TELE_E?'pwOn':'pwOff'}">${BOLT_SVG}${fmt(S.v)} of ${fmt(TELE_E)} energy${S.v>=TELE_E?'':S.r?' · ready in '+teleT(S.wait):' · needs electricity'}</small><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Teleport</span></div>`;}}return t0();};}
 /* spring pads: step on one and it boings you up. By type: from what height to what height over its foot, how wide, how hard */
@@ -15460,7 +15552,7 @@ setInterval(()=>{try{springTick();}catch(e){}},50);
    open the tree adds them all up into skilltotals/day, which everyone reads. Free (grandfathered) skills don't count. ---- */
 var SKSPEND={tot:null,day:'',mine:'',busy:false};
 function skSpendMine(){const o={};for(const T of SKILL_TREES)o[T.id]=T.nodes.reduce((a,n)=>a+(skillHas(n.id)&&!profile.skillFree?.[n.id]?n.cost:0),0);return o;}
-async function skSpendSync(){if(SKSPEND.busy||!cloud||!uid)return;SKSPEND.busy=true;
+async function skSpendSync(){if(CREATIVE||SKSPEND.busy||!cloud||!uid)return;SKSPEND.busy=true;
   try{const mine=skSpendMine(),js=JSON.stringify(mine);
     if(js!==SKSPEND.mine){await cloud.doc('skillspend/'+uid).set({p:mine,t:Date.now(),...bergMine()/* what you've drilled of the iceberg stays in there (13c2) */});SKSPEND.mine=js;}
     const today=new Date().toISOString().slice(0,10),snap=await cloud.doc('skilltotals/day').get();let D=snap.exists?snap.data():null;
@@ -15970,7 +16062,7 @@ function facStep(dt){
     if(N.kind==='drill'||N.kind==='loader'){R.emit-=dt;if(R.emit>0||!N.outB.length)continue;
       if(N.kind==='drill'){if(give('stone'))R.emit=N.rec.type==='mexcav'?2:4;}
       else if(R.q.length||N.fed){if(R.q.length&&give(R.q[0])){R.q.shift();R.blink=.25;}}
-      else{const res=N.rec.res||'stone';if((profile.res[res]||0)>=1){const l=give(res);if(l){profile.res[res]--;FAC.dirtyProf=1;R.blink=.25;R.emit=.85/l.v;}}else R.emit=1;}}}
+      else{const res=N.rec.res||'stone';if(CREATIVE||(profile.res[res]||0)>=1){const l=give(res);if(l){if(!CREATIVE)profile.res[res]--;FAC.dirtyProf=1;R.blink=.25;R.emit=.85/l.v;}}else R.emit=1;}}}
   for(const l of FAC.lanes)for(const x of l.items)if(x.o&&(x.o.t+=dt)>=x.o.T)x.o=null;for(let i=FAC.eat.length-1;i>=0;i--)if((FAC.eat[i].a+=dt)>=FAC.eat[i].T)FAC.eat.splice(i,1);
   for(let i=FAC.fall.length-1;i>=0;i--){const f=FAC.fall[i];f.a+=dt;if(f.a<f.T)continue;FAC.fall.splice(i,1);if(f.N){facTake(f.N,f.t,true,0);facThunk(f);}else if(f.l){if(f.l.items.every(q=>Math.abs(q.d-f.at)>.02)){const o=objs.items.get(f.from),x=facPut(f.l,f.t,f.at);if(o)facHop(x,f.l,_fo.set(f.e[0]+f.d[0]*f.v*f.T,f.e[1]-3.5*f.T*f.T,f.e[2]+f.d[1]*f.v*f.T).applyMatrix4(o.matrixWorld),.22,.05);}else facBack(f.t,1);facThunk(f);}else facBack(f.t,1);}}
 var FTH=0;function facThunk(f){const o=objs.items.get(f.N?f.N.k:f.l.N.k);if(!o||FAC.clock-FTH<.09)return;const k=hearK(o.getWorldPosition(new V3()),9);if(k>.03){FTH=FAC.clock;try{sample('impact-light-soft',{g:.30*k,rate:.9+.4*Math.random()});}catch(e){}}}
@@ -17131,8 +17223,8 @@ function storeSignNear(){if(!storeHere()||!fp)return false;let best=null,bd=3.2;
   $('buyTxt').innerHTML=`A <b>${L.w} × ${L.h}</b> lot (${L.w*L.h} tiles) for <b>₵${fmt(L.price)}</b>.<br>You can own one lot on this planet, and build your store on it.`;
   $('buyLot').hidden=false;$('buyYes').onclick=()=>{$('buyLot').hidden=true;storeBuy(it.sale,k);try{lockPointer();}catch(e){}};$('buyNo').onclick=()=>{$('buyLot').hidden=true;try{lockPointer();}catch(e){}};$('buyYes').focus();return true;}
 function storeBuy(lid,signKey){const L=state.lots[lid];if(!L||L.owner||storeMine())return;
-  if(!DEV_CREDITS&&state.credits<L.price)return toast(`Not enough credits · this lot costs ₵${fmt(L.price)}`);
-  storeBypass=true;try{begin();changed();if(!DEV_CREDITS)state.credits-=L.price;L.owner='you';delete L.sale;delete state.items[signKey];removeObj('items',signKey);profile.storeLot=lid;saveProfile();try{xpGain(20);}catch(e){}rebuild();commit();}finally{storeBypass=false;storeLen=undoStack.length;}
+  if(!crFree()&&state.credits<L.price)return toast(`Not enough credits · this lot costs ₵${fmt(L.price)}`);
+  storeBypass=true;try{begin();changed();if(!crFree())state.credits-=L.price;L.owner='you';delete L.sale;delete state.items[signKey];removeObj('items',signKey);profile.storeLot=lid;saveProfile();try{xpGain(20);}catch(e){}rebuild();commit();}finally{storeBypass=false;storeLen=undoStack.length;}
   try{[523,659,784,1046].forEach((f,i)=>tone(f,f,.14,'square',.05,i*.09));}catch(e){}toast(`The ${L.w} × ${L.h} lot is yours! Press B to build your store on it`,true);}
 /* do you own a lot there (for the rocket screen's card), without loading the planet */
 function storeLotOwned(){if(storeHere())return!!storeMine();return!!profile.storeLot;}
@@ -17288,7 +17380,7 @@ function bergSave(){STORE.set(BG_KEY,BERG.S,true);}
 /* my part, for my shared document (12zs writes it too when it writes the skills) */
 function bergMine(){const S=bergLoad();return S.mine.s>0?{b:{r:S.mine.r,s:Math.round(S.mine.s),t:Date.now(),on:BERG.dr?1:0}}:{};}
 var BGC={busy:false,last:0,err:0};
-async function bergPush(force){if(!cloud||!uid||BGC.busy||(!force&&Date.now()-BGC.last<10000))return;BGC.busy=true;BGC.last=Date.now();
+async function bergPush(force){if(CREATIVE||!cloud||!uid||BGC.busy||(!force&&Date.now()-BGC.last<10000))return;BGC.busy=true;BGC.last=Date.now();
   try{await cloud.doc('skillspend/'+uid).set({p:skSpendMine(),t:Date.now(),...bergMine()});BERG.S.mine.c=1;BGC.err=0;}catch(e){if(!BGC.err++)console.warn('iceberg',e);}BGC.busy=false;}
 const bgNum=(v,m)=>Math.max(0,Math.min(m,Number(v)||0));
 /* listen while you're in the city: everybody's seconds, and when it last turned */
@@ -18964,7 +19056,7 @@ function psBadge(id){return`<img src="${imgUri('ps_'+id)}" alt="" draggable="fal
 /* the same as an image, for the rocket's screen (a canvas) */
 var PS_IMG={};
 function psImg(id){if(PS_IMG[id])return PS_IMG[id];const im=new Image();im.onload=()=>{PSC.dirty=true;};im.src=imgUri('ps_'+id);return PS_IMG[id]=im;}
-function psNeed(){return !!(typeof profile!=='undefined'&&profile)&&psStyles().length<1;}
+function psNeed(){return !CREATIVE&&!!(typeof profile!=='undefined'&&profile)&&psStyles().length<1;}
 /* ---- the pointing glove (the user's 'point' glove, a right hand: the finger along -x, thumb up, palm toward +z) and its rubber-hose arm ---- */
 var PSG={geo:null,tip:null,cuff:null};
 loadModel('glove_point','glove_point.json',sc=>{const g=invhGeo(sc);if(!g)return;PSG.geo=g;const A=g.attributes.position;let mn=1e9,mx=-1e9,ti=0;
@@ -19100,7 +19192,7 @@ function psConfirm(){const P=PSC;if(!P.sel.length||!P.on||P.c)return;psSet(P.sel
 /* after the landing (or the first crash): a reminder of what you got */
 function psAfterToast(){if(!PSC.tip)return;PSC.tip=0;setTimeout(()=>{try{toast(`${psWhat()}${psStyles().length===1&&!psAll()?' is yours':''} · press K for the skill tree`,true);}catch(e){}},7000);}
 {const f0=playFromTitle;playFromTitle=function(){if(playHold(playFromTitle))return;{const l=$('lostCard');if(l)l.hidden=true;}if(intro&&intro.menu&&!PSC.on&&psNeed()&&intro.rk&&intro.rk.getObjectByName('Hull')){
-    $('title').hidden=true;document.body.classList.remove('title');try{tiCredClose();}catch(e){}psCockStart(f0);return;}return f0.apply(this,arguments);};$('tiPlay').onclick=playFromTitle;}
+    $('title').hidden=true;document.body.classList.remove('title');try{tiCredClose();}catch(e){}psCockStart(f0);return;}return f0.apply(this,arguments);};$('tiPlay').onclick=()=>modeGo(false);$('tiCre').onclick=()=>modeGo(true);}
 {const f0=introUpdate;introUpdate=function(dt){if(intro&&intro.cock&&PSC.on)return psCockUpdate(intro,dt);return f0(dt);};}
 {const f0=endIntro;endIntro=function(){if(PSC.on)psCockAbort();const r=f0.apply(this,arguments);psAfterToast();return r;};$('introSkip').onclick=()=>endIntro();}
 {const f0=finishLanding;finishLanding=function(){const r=f0.apply(this,arguments);psAfterToast();return r;};}
@@ -19367,7 +19459,7 @@ function profLook(){const C=TOON.cfg,o={};for(const k of['pupil','hair','dj','to
 function profPublic(){const c=profCard(),ach={};for(const a of ACH)if(achGot(a.id))ach[a.id]=+profile.ach[a.id]||1;
   return{v:1,lv:xpLevel(profile.xp||0).L,rkl:profile.level||0,styles:psStyles(),look:profLook(),rk:rkLook(),kind:rkFixedKind(),bg:profBgId(c.bg),tool:profTool(),pin:c.pin&&achGot(c.pin)?c.pin:null,ach};}
 function profMine(){return{...profPublic(),id:uid||'me',me:1};}
-async function profPush(){if(!cloud||!uid||!cloudReady||PROF.busy||PROF.fails>4)return;let d;try{d=profPublic();}catch(e){return;}const js=JSON.stringify(d);if(js===PROF.last)return;
+async function profPush(){if(CREATIVE||!cloud||!uid||!cloudReady||PROF.busy||PROF.fails>4)return;let d;try{d=profPublic();}catch(e){return;}const js=JSON.stringify(d);if(js===PROF.last)return;
   PROF.busy=true;try{await cloud.doc('profiles/'+uid).set({...d,t:Date.now()});PROF.last=js;PROF.fails=0;}catch(e){PROF.fails++;}PROF.busy=false;}
 function profPushSoon(){clearTimeout(PROF.pushT);PROF.pushT=setTimeout(profPush,1500);}
 setInterval(()=>{try{profPush();}catch(e){}},20000);
@@ -21790,12 +21882,12 @@ function seaInTent(){const T=SEAC.tent;if(!T||T.out||T.t<.4||T.st!==state)return
    if(D.c&&n>0)h+=`<span class="n">You have ${n}</span>`;if(!D.c&&n>0)h+=`<button data-u class="u" title="Everything it's made of comes back">Take apart</button>`;el.innerHTML=h;el.hidden=!h;$('invItemCost').hidden=!D.c&&n>0;};
  const w0=craftShow;craftShow=function(id){w0(id);if(!id)$('invItemCost').hidden=false;if(SEAC.on&&id){SEAC.sel=id;SEAC.scT=0;const i=RECIPES.filter(r=>r.at==='sea').findIndex(r=>r.id===id);seaPress('B'+(2+i%6));SEAC.wh=(SEAC.wh||0)+.9;}};}
 /* taking something apart: like a building that's removed, what went into it comes back */
-function seaApart(k){const D=OGD[k];if(!D||D.c||!((profile.res[k]||0)>0))return;if(ogWorn(k)){delete ogSet()[D.sl];OG.ver++;}if(k==='dvtent'&&SEAC.tent)seaTentPack();profile.res[k]-=1;for(const m in D.need)profile.res[m]=(profile.res[m]||0)+D.need[m];const i=profile.hot.indexOf(k);if(i>=0&&!(profile.res[k]>0))profile.hot[i]=null;saveProfile();hotSig='';renderInv();try{sample('mechanical-ratchet-heavy',{g:.5,rate:1.3});sample('impact-medium-soft',{at:.3,g:.4,rate:1.2});}catch(e){}SEAC.nv+=2.2;toast(`${D.n} taken apart · its material is back in your bag`,true);}
+function seaApart(k){const D=OGD[k];if(!D||D.c||!((profile.res[k]||0)>0))return;if(ogWorn(k)){delete ogSet()[D.sl];OG.ver++;}if(k==='dvtent'&&SEAC.tent)seaTentPack();profile.res[k]-=1;if(!CREATIVE)for(const m in D.need)profile.res[m]=(profile.res[m]||0)+D.need[m];const i=profile.hot.indexOf(k);if(i>=0&&!(profile.res[k]>0))profile.hot[i]=null;saveProfile();hotSig='';renderInv();try{sample('mechanical-ratchet-heavy',{g:.5,rate:1.3});sample('impact-medium-soft',{at:.3,g:.4,rate:1.2});}catch(e){}SEAC.nv+=2.2;toast(`${D.n} taken apart · its material is back in your bag`,true);}
 function seaOpen(){if(SEAC.on||!fp||!SEAC.g||!$('inv').hidden)return;SEAC.on=true;SEAC.sec=null;CSR.q='';CSR.can=false;$('craftQ').value='';$('craftCan').setAttribute('aria-pressed','false');SEAC.tp0=SEAC.k>.01?SEAC.tp0:[fp.tp,fp.front];fp.tp=true;fp.front=false;fp.vy=0;fp.kick=null;document.body.classList.add('seacraft');seaHeads('Water gear');IVP.k=null;profile.dvSeen=1;
   openCraft();const s=SEAC.sel&&craftList().some(c=>c.id===SEAC.sel)?SEAC.sel:null;if(s)craftShow(s);seaPress('B0');SEAC.nv+=2.6;SEAC.av+=5;SEAC.rings=1.1;SEAC.scT=0;try{sample('mechanical-switch-heavy',{g:.6,rate:1.25});sample('props-shop-bell',{at:.12,g:.28,rate:1.9,dur:.6});}catch(e){}}
 function seaHeads(s){const h=document.querySelector('#inv .ivL .ivHead');if(!h)return;if(SEAC.h0==null)SEAC.h0=h.textContent;h.textContent=s||SEAC.h0;}
 {const c0=closeInv;closeInv=function(){const was=SEAC.on;if(was){seaShowEnd();SEAC.on=false;document.body.classList.remove('seacraft','seashow');seaHeads(null);seaPress('B0');try{sample('mechanical-latch-light',{g:.4,rate:1.1});}catch(e){}}c0();};
- /* made here: the show */const d0=craftDo;craftDo=function(c){if(!c||c.at!=='sea')return d0(c);if(!SEAC.on||SEAC.sh||!have(c.need)||c.one&&(profile.res[c.id]||0)>0)return;for(const[k,v]of Object.entries(c.need))profile.res[k]-=v;profile.res[c.id]=(profile.res[c.id]||0)+(c.n||1);saveProfile();xpGain(OGD[c.id].c?6:25);seaShow(c.id);};}
+ /* made here: the show */const d0=craftDo;craftDo=function(c){if(!c||c.at!=='sea')return d0(c);if(!SEAC.on||SEAC.sh||!have(c.need)||c.one&&(profile.res[c.id]||0)>0)return;needPay(c.need);profile.res[c.id]=(profile.res[c.id]||0)+(c.n||1);saveProfile();xpGain(OGD[c.id].c?6:25);seaShow(c.id);};}
 /* ---- the show ---- his arm shoots out and slams the button; the remote shakes, its aerial calls down to the sea; the sand swells and bursts; the thing spins in a star of light, then it's on him */
 const SEA_T={hit:.30,ring:.42,bulge:.95,burst:1.42,go:2.75,end:3.20};
 function seaShow(id){const D=OGD[id];SEAC.sh={id,t:0,st:0,o:null,D};document.body.classList.add('seashow');ogGet(D.m[0]);seaMakeModel();}
@@ -22754,6 +22846,76 @@ function bolRides(dt,t){const cp=camera.position;for(const R of RIDES){R.t-=dt;i
    NAV: a grid of where you can walk in every place, routes between places along the roads. A visitor's day is a list of errands (bolDay); every errand is a little script (a generator)
    that asks for what it needs: go somewhere, wait, queue, sit, ride. */
 var PPL={L:[],n:0,max:112,tex:null,im:null,ink:null,data:null,W:9},NAV={},CHIVA=null;
+/* ================= where you can walk ================= */
+const NC=.42;
+function*navBuild(id){const S=BOL_AT[id],r=S.r+2,h=Math.ceil(r/NC),n=2*h+1,ok=new Uint8Array(n*n),y=new Float32Array(n*n),B=10,d=new THREE.Vector3(),p=new THREE.Vector3();
+  for(let bj=0;bj<n;bj+=B){for(let bi=0;bi<n;bi+=B){const x0=(bi+B/2-h)*NC,z0=(bj+B/2-h)*NC;if(Math.hypot(x0,z0)>r+3)continue;bolP(id,x0,z0,p).multiplyScalar(BOL_R+1);const L=atlNear(p,B*NC*.75+1.2,BOL.ST);
+      for(let j=bj;j<Math.min(n,bj+B);j++)for(let i=bi;i<Math.min(n,bi+B);i++){const x=(i-h)*NC,z=(j-h)*NC;if(x*x+z*z>r*r)continue;bolP(id,x,z,d);const g=bolField().at(d),fy=L.length?Math.max(g,bkFloor(d,g+.30,L,.24)):g;let q=9;if(L.length){for(const e of[.55,1.15])q=Math.min(q,atlDist(p.copy(d).multiplyScalar(BOL_R+fy+e),L,1));}const k=j*n+i;ok[k]=q>.55?2:q>.235?1:0;y[k]=fy;}}yield;}
+  NAV[id]={id,n,h,ok,y,r};}
+const navK=(G,x,z)=>{const i=Math.round(x/NC)+G.h,j=Math.round(z/NC)+G.h;return i<0||j<0||i>=G.n||j>=G.n?-1:j*G.n+i;};
+function navFree(G,x,z){const k=navK(G,x,z);if(k>=0&&G.ok[k])return k;const i0=Math.round(x/NC)+G.h,j0=Math.round(z/NC)+G.h;let b=-1,bd=1e9;for(let r=1;r<9&&b<0;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){if(Math.max(Math.abs(i),Math.abs(j))!==r)continue;const X=i0+i,J=j0+j;if(X<0||J<0||X>=G.n||J>=G.n||!G.ok[J*G.n+X])continue;const d=i*i+j*j;if(d<bd){bd=d;b=J*G.n+X;}}return b;}
+/* a clear straight line between two cells */
+function navSee(G,a,b){const n=G.n,x0=a%n,z0=(a-x0)/n,x1=b%n,z1=(b-x1)/n,s=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(z1-z0))*1.6);for(let i=1;i<s;i++){const x=x0+(x1-x0)*i/s,z=z0+(z1-z0)*i/s;if(!G.ok[Math.round(z)*n+Math.round(x)])return false;}return true;}
+var _nvD=null,_nvQ=null;
+/* the way from one spot of a place to another: corner points [x, z], or null */
+function navWay(G,x0,z0,x1,z1){const n=G.n,A=navFree(G,x0,z0),B=navFree(G,x1,z1);if(A<0||B<0)return null;if(navSee(G,A,B))return[[x1,z1]];if(!_nvD||_nvD.length<n*n){_nvD=new Uint16Array(40000);_nvQ=[];}const D=_nvD.length<n*n?(_nvD=new Uint16Array(n*n)):_nvD;D.fill(65535,0,n*n);/* from the goal outwards, cheapest first (buckets of cost) */const Q=[];for(let i=0;i<12;i++)Q.push([]);D[B]=0;Q[0].push(B);let c=0,left=1,ok=G.ok;while(left>0){const q=Q[c%12];while(q.length){const k=q.pop();left--;if(D[k]!==c)continue;if(k===A){left=0;break;}const x=k%n;for(let e=0;e<8;e++){const dx=e<2?(e?1:-1):e<4?0:e&1?1:-1,dz=e<2?0:e<4?(e===2?1:-1):e<6?1:-1;if(x+dx<0||x+dx>=n)continue;const j=k+dx+dz*n;if(j<0||j>=n*n||!ok[j])continue;if(dx&&dz&&(!ok[k+dx]||!ok[k+dz*n]))continue;const w=c+(dx&&dz?3:2)+(ok[j]<2?2:0);if(w<D[j]){D[j]=w;Q[w%12].push(j);left++;}}}c++;if(c>60000)break;}
+  if(D[A]===65535)return null;const P=[A];let k=A;for(let s=0;s<900&&k!==B;s++){let b=-1,bd=D[k];const x=k%n;for(let dz=-1;dz<2;dz++)for(let dx=-1;dx<2;dx++){if(!dx&&!dz||x+dx<0||x+dx>=n)continue;const j=k+dx+dz*n;if(j<0||j>=n*n||D[j]>=bd)continue;if(dx&&dz&&(!ok[k+dx]||!ok[k+dz*n]))continue;bd=D[j];b=j;}if(b<0)break;k=b;P.push(k);}
+  /* pull the string tight */const O=[];let a=0;while(a<P.length-1){let b=Math.min(P.length-1,a+34);while(b>a+1&&!navSee(G,P[a],P[b]))b--;O.push(P[b]);a=b;}const R=O.map(q=>[(q%n-G.h)*NC,((q-q%n)/n-G.h)*NC]);if(navK(G,x1,z1)===B)R[R.length-1]=[x1,z1];return R;}
+/* the door of a place towards somewhere: the zoo and the park only have their gate */
+function navPort(id,to){const S=BOL_AT[id];if(id==='zoo'||id==='park')return[0,S.r-1.2];const[x,z]=bolXZ(id,to),l=Math.hypot(x,z)||1;return[x/l*(S.r-.8),z/l*(S.r-.8)];}
+function navGate(id,to){const[x,z]=navPort(id,to);return bolP(id,x,z);}
+const _nA=new THREE.Vector3(),_nB=new THREE.Vector3();
+/* a whole trip: points [direction, place or null (on the road)] */
+function navTrip(from,p0,to,x1,z1,lat=0){const W=[],leg=(id,a,b)=>{const G=NAV[id],w=G&&navWay(G,a[0],a[1],b[0],b[1])||[b];for(const q of w)W.push([bolP(id,q[0],q[1]),id]);},road=(A,B)=>{const T=A.angleTo(B),n=Math.max(2,Math.round(T*BOL_R/3)),ax=new THREE.Vector3().crossVectors(A,B).normalize();for(let i=1;i<n;i++){const d=A.clone().applyAxisAngle(ax,T*i/n);W.push([d.addScaledVector(ax,lat/BOL_R*Math.sin(Math.min(1,i/3,(n-i)/3)*1.571)).normalize(),null]);}W.push([B.clone(),null]);};
+  if(from===to){leg(to,bolXZ(to,p0),[x1,z1]);return W;}const F=from||null,c1=bolFrame(to).o;let P=p0.clone();
+  const go=(a,b)=>{/* from place a to the edge of place b */const A=a?navGate(a,bolFrame(b).o):P,B=navGate(b,A);if(a)leg(a,bolXZ(a,P),bolXZ(a,A));road(A,B);P=B.clone();return b;};
+  let via=false;if(F!=='plaza'&&to!=='plaza'){const A=F?navGate(F,c1):P,B=navGate(to,A);for(const id of BOL_ID){if(id===F||id===to)continue;const[d]=bolSeg(bolFrame(id).o,A,B);if(d<BOL_AT[id].r+1.5){via=true;break;}}}
+  if(via){go(F,'plaza');const A=P.clone(),e=navGate('plaza',c1);leg('plaza',bolXZ('plaza',A),bolXZ('plaza',e));const B=navGate(to,e);road(e,B);P=B;}else go(F,to);leg(to,bolXZ(to,P),[x1,z1]);return W;}
+/* ================= the clock ================= the plaza's own day: 0 sunrise, about .5 sunset */
+var BDAY={a:0,b:-1,c:0,n:0};
+/* [how far the day is (0 sunrise, .5 sunset), which day]: worked out from when the sun really rises and sets here */
+function bolClock(){const t=orbNow()+(BOL.off||0),wh=orbHere();if(BDAY.h!==wh){BDAY.h=wh;BDAY.b=-1;}/* asked on the way here, the sun is still the last planet's */if(!(t>=BDAY.a&&t<BDAY.b)){const L=dayLen(),u=new THREE.Vector3(0,1,0),f=x=>orbSun(x).normalize().dot(u),st=L/160,cut=(x0,dir,up)=>{let p=f(x0);for(let i=1;i<=420;i++){const x=x0+dir*i*st,s=f(x),e=dir>0?(up?p<0&&s>=0:p>=0&&s<0):(up?p>=0&&s<0:p<0&&s>=0);if(e){let lo=dir>0?x-st:x,hi=lo+st;for(let k=0;k<12;k++){const m=(lo+hi)/2;(f(m)<0)===up?lo=m:hi=m;}return hi;}p=s;}return x0+dir*L*.5;};
+    const a=cut(t,-1,true),b=cut(t,1,true),o=BDAY.a;BDAY.n=BDAY.b<0?Math.round(a/L):Math.abs(a-o)<2?BDAY.n:a>o?BDAY.n+Math.max(1,Math.round((a-o)/L)):BDAY.n-Math.max(1,Math.round((o-a)/L));BDAY.a=a;BDAY.b=b;BDAY.c=cut(a+st*.5,1,false);}
+  const{a,b,c}=BDAY,q=t<c?.5*(t-a)/(c-a):.5+.5*(t-c)/(b-c);return[Math.max(0,Math.min(.99999,q)),BDAY.n];}
+/* ================= what a person does ================= */
+const pR=(a,b)=>a+(b-a)*Math.random(),pick=L=>L[Math.floor(Math.random()*L.length)];
+/* a free spot of a kind, near ones and lucky ones first */
+function spotFree(at,k,f){const L=BOL.spots[at]?.filter(s=>s.k===k&&!s.who&&(!f||f(s)));return L&&L.length?pick(L):null;}
+function pplStep(N,dt,t){if(N.gone){return;}
+  for(let guard=0;guard<4&&!N.cmd;guard++){const r=N.g.next();if(r.done){N.g=null;N.on=false;N.gone=1;return;}const c=N.cmd=r.value;if(c.go){const s=c.go,[x,z]=s.xz||(s.xz=bolXZ(s.at,_nA.copy(s.p).normalize()));N.way=navTrip(N.at,_nB.copy(N.p).normalize(),s.at,x,z,N.lat);N.wi=0;N.t0=t;}else if(c.sit){N.back=N.p.clone();N.bat=N.at;c.k=0;}else if(c.hop){c.k=0;c.p0=N.p.clone();}if(c.item!=null)N.item=c.item;}
+  const c=N.cmd;if(!c)return;
+  if(c.go){/* walk to the next point, turning as you go */let m=N.sp*(c.run||1)*dt;N.pose='stand';const lim=N.sp*(c.run||1);N.v+=(lim-N.v)*Math.min(1,dt*5);m=Math.min(m,N.v*dt+.001);const l0=N.p.length();_nA.copy(N.p).divideScalar(l0);let guard=0;while(m>1e-5&&N.wi<N.way.length&&guard++<40){const[d,at]=N.way[N.wi],a=_nA.angleTo(d)*BOL_R;if(a<=m){_nA.copy(d);m-=a;N.wi++;N.at=at||(N.wi>=N.way.length?c.go.at:null);}else{_nB.copy(d).addScaledVector(_nA,-d.dot(_nA)).normalize();_nA.addScaledVector(_nB,m/BOL_R).normalize();N.at=at||N.at0||null;m=0;const e=Math.min(1,dt*9);N.f.lerp(_nB,e);}}
+    N.f.addScaledVector(_nA,-N.f.dot(_nA)).normalize();N.ph+=N.v*dt*6.1/N.sc;const y=bolFloorAt(N,_nA);N.y=N.y==null?y:N.y+(y-N.y)*Math.min(1,dt*9);N.p.copy(_nA).multiplyScalar(BOL_R+N.y);if(N.wi>=N.way.length||t-N.t0>240){N.at=c.go.at;N.cmd=null;N.way=null;if(c.go.f)N.ft=c.go.f;}return;}
+  N.v=0;if(c.f)N.ft=c.f;if(N.ft&&!N.seat)N.f.lerp(N.ft,Math.min(1,dt*6)).normalize();
+  if(c.sit){const s=c.sit,k=c.k=Math.min(1,c.k+dt*2.4);if(c.wait>0){c.wait-=dt;N.p.copy(N.back).lerp(s.p,k*k*(3-2*k));N.f.lerp(s.f,Math.min(1,dt*8)).normalize();N.pose=k>.4?c.pose||'sit':'stand';if(c.each)c.each(dt,t);}else{c.k2=Math.min(1,(c.k2||0)+dt*2.6);N.p.copy(s.p).lerp(N.back,c.k2);N.pose='stand';if(c.k2>=1){N.at=N.bat;N.cmd=null;}}return;}
+  if(c.hop){c.k=Math.min(1,c.k+dt/(c.T||.75));const k=c.k,to=c.hop.isObject3D?(c.hop.updateWorldMatrix(true,false),_nB.setFromMatrixPosition(c.hop.matrixWorld)):_nB.copy(c.hop);N.p.copy(c.p0).lerp(to,k);_nA.copy(N.p).normalize();N.p.addScaledVector(_nA,Math.sin(k*Math.PI)*(c.h||.9));N.pose=k<.9?'cheer0':'stand';_nA.copy(to).sub(c.p0);if(_nA.lengthSq()>.01){const u=_pX.copy(N.p).normalize();N.f.lerp(_nA.addScaledVector(u,-_nA.dot(u)).normalize(),Math.min(1,dt*9)).normalize();}if(k>=1){N.y=N.p.length()-BOL_R;N.cmd=null;if(c.hop.isObject3D)N.seat=c.hop;}return;}
+  if(c.pose)N.pose=c.pose;if(c.each)c.each(dt,t);if(c.until){if(c.until(dt,t))N.cmd=null;}else{c.wait-=dt;if(c.wait<=0)N.cmd=null;}}
+function bolFloorAt(N,d){const G=N.at&&NAV[N.at];if(G){const[x,z]=bolXZ(N.at,d),k=navK(G,x,z);if(k>=0&&(G.ok[k]||G.y[k]>0))return G.y[k];}return bolField().at(d);}
+/* ================= the flying chiva ================= the painted country bus of the Ecuadorian hills, with rockets */
+function chivaMake(){const m=bolProp(K=>{const RD=cP(0xd8302a),BL=cP(0x2f5fb8),YE=cP(0xf6c23a),CR=cP(0xfff4dc),WD=cW(0x9a6236),L=7.4,pat=(x,y,w,h,z)=>{const n=Math.round(w/.34);for(let i=0;i<n;i++){K.push();K.mv(x-w/2+(i+.5)*w/n,y+h/2,z);K.rz(Math.PI/4);const c=[YE,BL,CR,RD][i%4];K.box(h*.52,h*.52,.02,c,{y:-h*.26,bot:1});K.box(h*.26,h*.26,.03,[RD,YE,BL,CR][i%4],{y:-h*.13,bot:1});K.pop();}};
+    K.box(L,.28,2.2,WD,{y:.42,b:.04,bot:1});/* the body: open benches between painted posts */for(const s of[-1,1]){K.box(L-1.5,.62,.07,RD,{x:-.7,y:.66,z:s*1.10,b:.02,bot:1});K.box(L-1.5,.08,.12,YE,{x:-.7,y:1.26,z:s*1.10,b:.02,bot:1});pat(-.7,.74,L-1.7,.46,s*1.15);for(let i=0;i<7;i++)K.box(.10,1.35,.10,[BL,YE,RD][i%3],{x:-3.55+i*.95,y:1.3,z:s*1.08,b:.01});K.box(L-1.2,.34,.08,BL,{x:-.7,y:2.62,z:s*1.12,b:.02,bot:1});pat(-.7,2.65,L-1.4,.28,s*1.17);for(let i=0;i<24;i++)K.ball(-3.7+i*.262,2.98,s*1.15,.05,.05,.05,cN([0xffe08a,0xff8a6a,0x8ae0ff][i%3]),{seg:5});}
+    for(let i=0;i<6;i++){K.box(.42,.08,1.95,cS(0x8a2430),{x:-3.1+i*.95,y:1.02,b:.03,bot:1});K.box(.07,.5,1.95,YE,{x:-3.34+i*.95,y:1.05,b:.02,bot:1});}K.box(.08,2.0,2.1,RD,{x:-3.62,y:.7,b:.02});pat(0,0,0,0,0);
+    /* the roof, its rack: cases, plantains, a rooster, a wheel */K.box(L-.9,.12,2.5,CR,{x:-.75,y:2.94,b:.04,bot:1});for(const s of[-1,1]){K.tube([[-3.9,3.30,s*1.12],[2.3,3.30,s*1.12]],.03,5,cB());for(let i=0;i<6;i++)K.tube([[-3.9+i*1.24,3.05,s*1.12],[-3.9+i*1.24,3.30,s*1.12]],.025,4,cB());}[[-3.2,.5,.4,.7,0x8a4a26],[-2.5,.7,.5,.4,0x2f6a6a],[-1.6,.55,.65,.6,0xc89a4a],[-.4,.8,.42,.5,0x7a2a3a],[.7,.6,.55,.62,0x3a5a8a]].forEach(([x,w,h,d,c],i)=>{const z=(i&1?1:-1)*.42;K.box(w,h,d,cS(c),{x,y:3.06,z,b:.03,bot:1});for(const e of[-.3,.3])K.box(.05,h+.01,d+.01,cB(),{x:x+e*w,y:3.06,z,bot:1});});for(let i=0;i<14;i++)K.tube([[-1.0+K.pm(.2),3.12+i*.02,.5+K.pm(.15)],[-.8+K.pm(.2),3.2+i*.02,.5],[-.6+K.pm(.2),3.14+i*.02,.5+K.pm(.15)]],[.03,.055,.03],5,cS(i%3?0x7ab03a:0xe8c83a));K.push();K.mv(1.6,3.2,.5);K.lathe([[.30,-.10],[.38,0],[.30,.10],[.18,.06],[.18,-.06]],16,cS(0x222222),{cap:0});K.pop();
+    /* the nose: bonnet, grille, eyes for headlamps, a smile for a bumper */K.box(1.05,1.55,2.1,RD,{x:3.0,y:.66,b:.12});K.box(.9,.75,2.0,bm(BM.dglass,0x9fc8d8),{x:3.12,y:2.05,b:.06});K.box(1.1,.10,2.2,CR,{x:3.05,y:2.82,b:.03,bot:1});K.box(1.1,.95,1.5,YE,{x:3.95,y:.66,b:.20});for(const s of[-1,1]){K.push();K.mv(4.42,1.42,s*.62);K.rz(-Math.PI/2);K.lathe([[.24,-.16],[.27,0],[.24,.06]],16,cB(0xd8dce0),{cap:0});K.pop();K.ball(4.46,1.42,s*.62,.10,.22,.22,cS(0xfffdf6),{seg:12});K.ball(4.54,1.40,s*.58,.05,.10,.09,cS(0x140c08),{seg:9});K.ball(4.38,.72,s*.95,.30,.28,.20,BL,{seg:10});}for(let i=0;i<7;i++)K.box(.04,.50,.06,cB(0xd8dce0),{x:4.52,y:.78,z:-.36+i*.12});{const P=[];for(let i=0;i<=10;i++){const a=-1+i/5;P.push([4.60-.10*a*a,.62+.16*a*a,a*.95]);}K.tube(P,.075,7,cB(0xd8dce0));}
+    K.at(1.0,2.55,1.24,0,()=>{K.box(2.6,.42,.05,BL,{b:.02,bot:1});});K.push();K.mv(-.8,2.60,1.20);K.text('LA VOLADORA',.28,cN(0xffe08a),{r:.018,asp:.6});K.pop();K.push();K.ry(Math.PI);K.mv(.8,2.60,1.20);K.text('LA VOLADORA',.28,cN(0xffe08a),{r:.018,asp:.6});K.pop();
+    /* rockets behind, pads that hold it up, a ladder, steps at the door */for(const s of[-1,1]){K.push();K.mv(-3.75,1.05,s*.72);K.rz(Math.PI/2);K.lathe([[.46,.95],[.30,.72],[.34,.55],[.36,.10],[.24,-.25],[.05,-.35]],18,cM(0xc8ccd2),{cap:0});K.lathe([[.37,.42],[.38,.5],[.37,.58]],18,RD,{cap:0});K.lathe([[.40,.90],[.02,.80]],14,bm(BM.flame,0xff8a2a),{cap:0});K.pop();for(const x of[-2.4,2.4]){K.push();K.mv(x,.42,s*.8);K.lathe([[.44,-.24],[.40,-.10],[.24,.0]],16,cM(0x8a8f96),{cap:0});K.lathe([[.38,-.20],[.01,-.18]],14,cN(0x6ae0ff),{cap:0});K.pop();}}for(let i=0;i<6;i++)K.tube([[-3.95,1.0+i*.38,-.25],[-3.95,1.0+i*.38,.25]],.022,4,cB());K.box(.8,.08,.34,WD,{x:.72,y:.18,z:1.26,b:.02,bot:1});});m.userData.far=400;return m;}
+function chivaTick(c,t){const C=CHIVA,ph=[[.978,.012,.080,.100,0],[.712,.732,.905,.925,1]];let k=0,st='away',leg=c>.5&&c<.95?1:0,dir=1;const [a,b,d,e]=ph[leg],q=leg===0&&c>.5?c-1:c,A=leg===0?a-1:a;if(q>=A&&q<b){k=(q-A)/(b-A);st='in';dir=-1;}else if(q>=b&&q<=d){k=1;st='open';}else if(q>d&&q<e){k=1-(q-d)/(e-d);st='out';}C.leg=leg;C.st=st;const g=C.g;g.visible=st!=='away'&&!BOL.warm;if(!g.visible)return;const z=Math.pow(1-k,1.8),F=C.F;g.position.copy(C.base).addScaledVector(F.x,dir*z*130).addScaledVector(F.o,z*85+(st==='open'?.05*_S(t*1.7):.05));g.quaternion.copy(C.q);const pit=st==='in'?-.30*Math.min(1,z*4):st==='out'?.38*Math.min(1,z*5):.008*_S(t*2.1);g.quaternion.multiply(_btQ.setFromAxisAngle(_btZ,pit));g.quaternion.multiply(_btQ.setFromAxisAngle(_btX,.02*_S(t*1.3)));}
+/* ================= every frame ================= */
+function*bolPeople(){for(const id of BOL_ID)yield*navBuild(id);pplInit();yield;const g=chivaMake();bolG().add(g);const F=bolLocal('plaza',-4.6,-12.6,0);CHIVA={g,F,st:'away',leg:0,base:bolSt(0,2.05).addScaledVector(F.o,.10)};g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.x,F.o,F.z));CHIVA.q=g.quaternion.clone();CHIVA.door=bolSt(.72,2.6);CHIVA.door.addScaledVector(CHIVA.door.clone().normalize(),.62);CHIVA.out=F.z.clone();g.visible=false;bolStaff();yield;}
+function bolSpawn(day){/* yesterday's visitors make room */PPL.L=PPL.L.filter(N=>N.staff);for(const at in BOL.spots)for(const s of BOL.spots[at])if(s.who&&!s.who.staff&&!s.who.me)s.who=null;for(const R of RIDES){R.who=R.who.map(w=>w&&w.me?w:null);if(R.Q)R.Q.L=[];}for(const k in LINES)LINES[k].L=[];VIS=[];BOL.day={};BOL.visDay=day;for(let i=0;i<50;i++){const N=pplLook(pplNew({}));const P=['food','store','hotel','zoo','park'];P.sort(()=>Math.random()-.5);P.unshift(...P.splice(P.indexOf(['food','store','hotel','zoo','park'][i%5]),1));if(Math.random()<.4)P.splice(2,0,'plaza');Object.assign(N,{off:i,day,plan:P,sp:N.kid?pR(1.5,1.9):pR(1.35,1.75),lat:pR(-1.1,1.1),on:false,at:'plaza'});N.g=bolDay(N);VIS.push(N);}}
+function pplAll(dt,t){for(const N of PPL.L)if(N.g)try{pplStep(N,dt,t);}catch(e){if(!window._ppErr){window._ppErr=1;console.error('person',N.i,e);}N.g=null;N.on=!!N.staff;}
+  /* nobody walks through anybody */const W=PPL.L.filter(N=>N.on&&N.cmd&&N.cmd.go);for(let i=0;i<W.length;i++)for(let j=i+1;j<W.length;j++){const a=W[i],b=W[j],d=_nA.copy(a.p).sub(b.p),l=d.lengthSq();if(l>.24||l<1e-6)continue;const s=Math.sqrt(l),m=(.49-s)*.5*Math.min(1,dt*8);pplPush(a,d,m/s);pplPush(b,d,-m/s);}}
+function pplPush(N,d,k){const p=_nB.copy(N.p).addScaledVector(d,k),l=N.p.length();p.normalize();const G=N.at&&NAV[N.at];if(G){const[x,z]=bolXZ(N.at,p),c=navK(G,x,z);if(c>=0&&!G.ok[c])return;}N.p.copy(p).multiplyScalar(l);}
+function bolPeopleTick(dt,t){if(!PPL.im)return;const[c,day]=bolClock();
+  if(BOL.visDay!==day&&c<.93&&!BOL.warm){bolSpawn(day);if(c>.03){/* they've been here since this morning: play their day so far, fast, before you see them */BOL.warm={t:0,T:c*dayLen(),n:0};}}
+  if(BOL.warm){const w=BOL.warm,t0=new Event('x').timeStamp;while(new Event('x').timeStamp-t0<13&&w.t<w.T){w.t+=.4;w.n++;BOL.off=w.t-w.T;chivaTick(bolClock()[0],t+w.t);if(w.n%2===0)bolRides(.8,w.t);pplAll(.4,t-w.T+w.t);}if(w.t>=w.T){BOL.warm=null;BOL.off=0;for(const N of PPL.L){if(N.t0)N.t0=t;N.open=0;}}PPL.im.visible=PPL.ink.visible=false;if(BOL.warm)return;}
+  chivaTick(c,t);pplAll(dt,t);
+  /* the managers look at you when you come near */const me=fp&&!fp.inRocket?_pX.copy(fp.p).multiplyScalar(R+fp.y).clone():null;for(const N of MGR){const d=me?me.distanceTo(N.p):99;N.near=d;const u=N.p.clone().normalize();if(d<6.5){const v=me.clone().sub(N.p);v.addScaledVector(u,-v.dot(u)).normalize();if(d<3.4)N.f.lerp(v,Math.min(1,dt*4)).normalize();const s=new THREE.Vector3().crossVectors(N.f,v).dot(u);N.lk=Math.max(-1,Math.min(1,Math.asin(Math.max(-1,Math.min(1,s)))));if(!N.hi||t-N.hi>60){N.hi=t;N.pose='wave';N.hold=t+2.4;}}else{N.lk*=.95;if(d<30)N.f.lerp(N.f0,Math.min(1,dt*2)).normalize();}if(N.hold>t)N.pose='wave';if(dlg&&dlg.id==='bol_'+N.mgr){N.pose='talk';N.open=twBusy()&&_S(t*17)>0?t+.06:0;}}
+  pplDraw(dt,t);for(let i=COINS.length-1;i>=0;i--){const q=COINS[i];q.t+=dt;q.s.position.addScaledVector(q.u,dt*.5);q.s.material.opacity=Math.min(1,2.4-q.t*1.6);if(q.t>1.5){q.s.removeFromParent();q.s.material.dispose();COINS.splice(i,1);}}}
+function bolLeave(){if(BOL.ride)bolOff(true);if(dlg&&/^bol_/.test(dlg.id))closeDlg();}
+/* ---------- the bodies of Bolon's people (13n5a) ----------
+   The one mesh everybody shares (pplGeo), the shader that bends it (PPL_VX, pplMats), the poses (pplPose: hands, feet, trunk and head for every N.pose), what goes to the card (pplDraw, pplInit)
+   and how somebody looks (pplLook). Who they are and where they walk: 13n5; what they do all day and who works here: 13n5b. */
 /* ================= the body ================= */
 /* parts: 0 trunk, 1 head, 2/3 legs, 4/5 shoes, 6/7 arms, 8/9 gloves, 10 what the right hand holds; a part's fraction (x100) is which hat, hair or thing it is: 1-19 hats, 30-39 hair, 40 skirt,
    41 apron, 42 moustache, 43 glasses, 44 tails of a coat, 45 eyelids, 46 open mouth; slots (aM.w): 1 skin, 2 shirt, 3 trousers, 4 hair, 5 hat, 6 shoes, 7 thing */
@@ -22859,51 +23021,8 @@ function pplInit(){const W=PPL.W,M=PPL.max;PPL.data=new Float32Array(W*M*8);PPL.
 /* ================= looks ================= */
 const PP_SKIN=[0xf4c9a0,0xe0a878,0xc88a5a,0x9a6238,0x6e4326,0xf0b98a,0xb87848],PP_HAIR=[0x1e1410,0x3a2416,0x6a3e1e,0x8a5a2a,0x2a1c18,0xb8b0a8,0xc8542a],PP_CLO=[0xc8402c,0x2f7f86,0xf0b63a,0x3a6fc0,0xf4ead6,0x7a3a9a,0x4a8a4a,0xe8608a,0x2a3a5a,0xe07a3a,0x8ac0d8,0xb8d060],PP_TRO=[0x3a3a4a,0x2a4a7a,0x7a5a3a,0x4a4a3a,0xd8c8a0,0x5a2a3a,0x2a5a4a];
 function pplLook(N,r=Math.random){const p=L=>L[Math.floor(r()*L.length)],w=r()<.5;N.cols=[p(PP_SKIN),p(PP_CLO),p(PP_TRO),p(PP_HAIR),p(PP_CLO),p([0x3a2418,0x1c1c1c,0xc8302a,0x6a4a2a,0xf4f0e4]),0xe8dcc0];N.fem=w;N.hair=w?p([32,33,33,34,36])-30:p([31,31,34,35])-30;const h=r();N.hat=w?(h<.18?5:h<.36?4:h<.42?2:0):h<.24?2:h<.40?1:h<.50?3:h<.56?6:0;if([1,2,3,5,6].includes(N.hat)&&(N.hair===2||N.hair===4))N.hair=w?3:1;N.fl=(w&&r()<.62?1:0)|(!w&&r()<.28?4:0)|(r()<.16?8:0);N.str=r()<.3?30+r()*30:0;if(N.fl&1)N.cols[2]=p(PP_CLO);N.sc=.94+.16*r();if(r()<.12){N.sc=.70+.08*r();N.kid=1;N.fl&=~4;N.hat=p([0,1,4,6]);}return N;}
-/* ================= where you can walk ================= */
-const NC=.42;
-function*navBuild(id){const S=BOL_AT[id],r=S.r+2,h=Math.ceil(r/NC),n=2*h+1,ok=new Uint8Array(n*n),y=new Float32Array(n*n),B=10,d=new THREE.Vector3(),p=new THREE.Vector3();
-  for(let bj=0;bj<n;bj+=B){for(let bi=0;bi<n;bi+=B){const x0=(bi+B/2-h)*NC,z0=(bj+B/2-h)*NC;if(Math.hypot(x0,z0)>r+3)continue;bolP(id,x0,z0,p).multiplyScalar(BOL_R+1);const L=atlNear(p,B*NC*.75+1.2,BOL.ST);
-      for(let j=bj;j<Math.min(n,bj+B);j++)for(let i=bi;i<Math.min(n,bi+B);i++){const x=(i-h)*NC,z=(j-h)*NC;if(x*x+z*z>r*r)continue;bolP(id,x,z,d);const g=bolField().at(d),fy=L.length?Math.max(g,bkFloor(d,g+.30,L,.24)):g;let q=9;if(L.length){for(const e of[.55,1.15])q=Math.min(q,atlDist(p.copy(d).multiplyScalar(BOL_R+fy+e),L,1));}const k=j*n+i;ok[k]=q>.55?2:q>.235?1:0;y[k]=fy;}}yield;}
-  NAV[id]={id,n,h,ok,y,r};}
-const navK=(G,x,z)=>{const i=Math.round(x/NC)+G.h,j=Math.round(z/NC)+G.h;return i<0||j<0||i>=G.n||j>=G.n?-1:j*G.n+i;};
-function navFree(G,x,z){const k=navK(G,x,z);if(k>=0&&G.ok[k])return k;const i0=Math.round(x/NC)+G.h,j0=Math.round(z/NC)+G.h;let b=-1,bd=1e9;for(let r=1;r<9&&b<0;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){if(Math.max(Math.abs(i),Math.abs(j))!==r)continue;const X=i0+i,J=j0+j;if(X<0||J<0||X>=G.n||J>=G.n||!G.ok[J*G.n+X])continue;const d=i*i+j*j;if(d<bd){bd=d;b=J*G.n+X;}}return b;}
-/* a clear straight line between two cells */
-function navSee(G,a,b){const n=G.n,x0=a%n,z0=(a-x0)/n,x1=b%n,z1=(b-x1)/n,s=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(z1-z0))*1.6);for(let i=1;i<s;i++){const x=x0+(x1-x0)*i/s,z=z0+(z1-z0)*i/s;if(!G.ok[Math.round(z)*n+Math.round(x)])return false;}return true;}
-var _nvD=null,_nvQ=null;
-/* the way from one spot of a place to another: corner points [x, z], or null */
-function navWay(G,x0,z0,x1,z1){const n=G.n,A=navFree(G,x0,z0),B=navFree(G,x1,z1);if(A<0||B<0)return null;if(navSee(G,A,B))return[[x1,z1]];if(!_nvD||_nvD.length<n*n){_nvD=new Uint16Array(40000);_nvQ=[];}const D=_nvD.length<n*n?(_nvD=new Uint16Array(n*n)):_nvD;D.fill(65535,0,n*n);/* from the goal outwards, cheapest first (buckets of cost) */const Q=[];for(let i=0;i<12;i++)Q.push([]);D[B]=0;Q[0].push(B);let c=0,left=1,ok=G.ok;while(left>0){const q=Q[c%12];while(q.length){const k=q.pop();left--;if(D[k]!==c)continue;if(k===A){left=0;break;}const x=k%n;for(let e=0;e<8;e++){const dx=e<2?(e?1:-1):e<4?0:e&1?1:-1,dz=e<2?0:e<4?(e===2?1:-1):e<6?1:-1;if(x+dx<0||x+dx>=n)continue;const j=k+dx+dz*n;if(j<0||j>=n*n||!ok[j])continue;if(dx&&dz&&(!ok[k+dx]||!ok[k+dz*n]))continue;const w=c+(dx&&dz?3:2)+(ok[j]<2?2:0);if(w<D[j]){D[j]=w;Q[w%12].push(j);left++;}}}c++;if(c>60000)break;}
-  if(D[A]===65535)return null;const P=[A];let k=A;for(let s=0;s<900&&k!==B;s++){let b=-1,bd=D[k];const x=k%n;for(let dz=-1;dz<2;dz++)for(let dx=-1;dx<2;dx++){if(!dx&&!dz||x+dx<0||x+dx>=n)continue;const j=k+dx+dz*n;if(j<0||j>=n*n||D[j]>=bd)continue;if(dx&&dz&&(!ok[k+dx]||!ok[k+dz*n]))continue;bd=D[j];b=j;}if(b<0)break;k=b;P.push(k);}
-  /* pull the string tight */const O=[];let a=0;while(a<P.length-1){let b=Math.min(P.length-1,a+34);while(b>a+1&&!navSee(G,P[a],P[b]))b--;O.push(P[b]);a=b;}const R=O.map(q=>[(q%n-G.h)*NC,((q-q%n)/n-G.h)*NC]);if(navK(G,x1,z1)===B)R[R.length-1]=[x1,z1];return R;}
-/* the door of a place towards somewhere: the zoo and the park only have their gate */
-function navPort(id,to){const S=BOL_AT[id];if(id==='zoo'||id==='park')return[0,S.r-1.2];const[x,z]=bolXZ(id,to),l=Math.hypot(x,z)||1;return[x/l*(S.r-.8),z/l*(S.r-.8)];}
-function navGate(id,to){const[x,z]=navPort(id,to);return bolP(id,x,z);}
-const _nA=new THREE.Vector3(),_nB=new THREE.Vector3();
-/* a whole trip: points [direction, place or null (on the road)] */
-function navTrip(from,p0,to,x1,z1,lat=0){const W=[],leg=(id,a,b)=>{const G=NAV[id],w=G&&navWay(G,a[0],a[1],b[0],b[1])||[b];for(const q of w)W.push([bolP(id,q[0],q[1]),id]);},road=(A,B)=>{const T=A.angleTo(B),n=Math.max(2,Math.round(T*BOL_R/3)),ax=new THREE.Vector3().crossVectors(A,B).normalize();for(let i=1;i<n;i++){const d=A.clone().applyAxisAngle(ax,T*i/n);W.push([d.addScaledVector(ax,lat/BOL_R*Math.sin(Math.min(1,i/3,(n-i)/3)*1.571)).normalize(),null]);}W.push([B.clone(),null]);};
-  if(from===to){leg(to,bolXZ(to,p0),[x1,z1]);return W;}const F=from||null,c1=bolFrame(to).o;let P=p0.clone();
-  const go=(a,b)=>{/* from place a to the edge of place b */const A=a?navGate(a,bolFrame(b).o):P,B=navGate(b,A);if(a)leg(a,bolXZ(a,P),bolXZ(a,A));road(A,B);P=B.clone();return b;};
-  let via=false;if(F!=='plaza'&&to!=='plaza'){const A=F?navGate(F,c1):P,B=navGate(to,A);for(const id of BOL_ID){if(id===F||id===to)continue;const[d]=bolSeg(bolFrame(id).o,A,B);if(d<BOL_AT[id].r+1.5){via=true;break;}}}
-  if(via){go(F,'plaza');const A=P.clone(),e=navGate('plaza',c1);leg('plaza',bolXZ('plaza',A),bolXZ('plaza',e));const B=navGate(to,e);road(e,B);P=B;}else go(F,to);leg(to,bolXZ(to,P),[x1,z1]);return W;}
-/* ================= the clock ================= the plaza's own day: 0 sunrise, about .5 sunset */
-var BDAY={a:0,b:-1,c:0,n:0};
-/* [how far the day is (0 sunrise, .5 sunset), which day]: worked out from when the sun really rises and sets here */
-function bolClock(){const t=orbNow()+(BOL.off||0),wh=orbHere();if(BDAY.h!==wh){BDAY.h=wh;BDAY.b=-1;}/* asked on the way here, the sun is still the last planet's */if(!(t>=BDAY.a&&t<BDAY.b)){const L=dayLen(),u=new THREE.Vector3(0,1,0),f=x=>orbSun(x).normalize().dot(u),st=L/160,cut=(x0,dir,up)=>{let p=f(x0);for(let i=1;i<=420;i++){const x=x0+dir*i*st,s=f(x),e=dir>0?(up?p<0&&s>=0:p>=0&&s<0):(up?p>=0&&s<0:p<0&&s>=0);if(e){let lo=dir>0?x-st:x,hi=lo+st;for(let k=0;k<12;k++){const m=(lo+hi)/2;(f(m)<0)===up?lo=m:hi=m;}return hi;}p=s;}return x0+dir*L*.5;};
-    const a=cut(t,-1,true),b=cut(t,1,true),o=BDAY.a;BDAY.n=BDAY.b<0?Math.round(a/L):Math.abs(a-o)<2?BDAY.n:a>o?BDAY.n+Math.max(1,Math.round((a-o)/L)):BDAY.n-Math.max(1,Math.round((o-a)/L));BDAY.a=a;BDAY.b=b;BDAY.c=cut(a+st*.5,1,false);}
-  const{a,b,c}=BDAY,q=t<c?.5*(t-a)/(c-a):.5+.5*(t-c)/(b-c);return[Math.max(0,Math.min(.99999,q)),BDAY.n];}
-/* ================= what a person does ================= */
-const pR=(a,b)=>a+(b-a)*Math.random(),pick=L=>L[Math.floor(Math.random()*L.length)];
-/* a free spot of a kind, near ones and lucky ones first */
-function spotFree(at,k,f){const L=BOL.spots[at]?.filter(s=>s.k===k&&!s.who&&(!f||f(s)));return L&&L.length?pick(L):null;}
-function pplStep(N,dt,t){if(N.gone){return;}
-  for(let guard=0;guard<4&&!N.cmd;guard++){const r=N.g.next();if(r.done){N.g=null;N.on=false;N.gone=1;return;}const c=N.cmd=r.value;if(c.go){const s=c.go,[x,z]=s.xz||(s.xz=bolXZ(s.at,_nA.copy(s.p).normalize()));N.way=navTrip(N.at,_nB.copy(N.p).normalize(),s.at,x,z,N.lat);N.wi=0;N.t0=t;}else if(c.sit){N.back=N.p.clone();N.bat=N.at;c.k=0;}else if(c.hop){c.k=0;c.p0=N.p.clone();}if(c.item!=null)N.item=c.item;}
-  const c=N.cmd;if(!c)return;
-  if(c.go){/* walk to the next point, turning as you go */let m=N.sp*(c.run||1)*dt;N.pose='stand';const lim=N.sp*(c.run||1);N.v+=(lim-N.v)*Math.min(1,dt*5);m=Math.min(m,N.v*dt+.001);const l0=N.p.length();_nA.copy(N.p).divideScalar(l0);let guard=0;while(m>1e-5&&N.wi<N.way.length&&guard++<40){const[d,at]=N.way[N.wi],a=_nA.angleTo(d)*BOL_R;if(a<=m){_nA.copy(d);m-=a;N.wi++;N.at=at||(N.wi>=N.way.length?c.go.at:null);}else{_nB.copy(d).addScaledVector(_nA,-d.dot(_nA)).normalize();_nA.addScaledVector(_nB,m/BOL_R).normalize();N.at=at||N.at0||null;m=0;const e=Math.min(1,dt*9);N.f.lerp(_nB,e);}}
-    N.f.addScaledVector(_nA,-N.f.dot(_nA)).normalize();N.ph+=N.v*dt*6.1/N.sc;const y=bolFloorAt(N,_nA);N.y=N.y==null?y:N.y+(y-N.y)*Math.min(1,dt*9);N.p.copy(_nA).multiplyScalar(BOL_R+N.y);if(N.wi>=N.way.length||t-N.t0>240){N.at=c.go.at;N.cmd=null;N.way=null;if(c.go.f)N.ft=c.go.f;}return;}
-  N.v=0;if(c.f)N.ft=c.f;if(N.ft&&!N.seat)N.f.lerp(N.ft,Math.min(1,dt*6)).normalize();
-  if(c.sit){const s=c.sit,k=c.k=Math.min(1,c.k+dt*2.4);if(c.wait>0){c.wait-=dt;N.p.copy(N.back).lerp(s.p,k*k*(3-2*k));N.f.lerp(s.f,Math.min(1,dt*8)).normalize();N.pose=k>.4?c.pose||'sit':'stand';if(c.each)c.each(dt,t);}else{c.k2=Math.min(1,(c.k2||0)+dt*2.6);N.p.copy(s.p).lerp(N.back,c.k2);N.pose='stand';if(c.k2>=1){N.at=N.bat;N.cmd=null;}}return;}
-  if(c.hop){c.k=Math.min(1,c.k+dt/(c.T||.75));const k=c.k,to=c.hop.isObject3D?(c.hop.updateWorldMatrix(true,false),_nB.setFromMatrixPosition(c.hop.matrixWorld)):_nB.copy(c.hop);N.p.copy(c.p0).lerp(to,k);_nA.copy(N.p).normalize();N.p.addScaledVector(_nA,Math.sin(k*Math.PI)*(c.h||.9));N.pose=k<.9?'cheer0':'stand';_nA.copy(to).sub(c.p0);if(_nA.lengthSq()>.01){const u=_pX.copy(N.p).normalize();N.f.lerp(_nA.addScaledVector(u,-_nA.dot(u)).normalize(),Math.min(1,dt*9)).normalize();}if(k>=1){N.y=N.p.length()-BOL_R;N.cmd=null;if(c.hop.isObject3D)N.seat=c.hop;}return;}
-  if(c.pose)N.pose=c.pose;if(c.each)c.each(dt,t);if(c.until){if(c.until(dt,t))N.cmd=null;}else{c.wait-=dt;if(c.wait<=0)N.cmd=null;}}
-function bolFloorAt(N,d){const G=N.at&&NAV[N.at];if(G){const[x,z]=bolXZ(N.at,d),k=navK(G,x,z);if(k>=0&&(G.ok[k]||G.y[k]>0))return G.y[k];}return bolField().at(d);}
+/* ---------- what Bolon's people do (13n5b) ----------
+   Errands as little scripts (generators: gLine a queue, gSpot, gSit, gStall, gRide), a visitor's day (DAYS, bolDay), money (bolPay, bolCoin), and those who work here (bolStaff, MGR_DEF the managers). */
 /* a line of people: waits its turn, is served, pays */
 var LINES={};
 function lineOf(at,k,q){const id=at+k+(q??'');if(!LINES[id]){const sp=BOL.spots[at].filter(s=>s.k===k&&(q==null||s.q===q)).sort((a,b)=>a.n-b.n);LINES[id]={sp,L:[]};}return LINES[id];}
@@ -22962,34 +23081,12 @@ function bolStaff(){const mk=(at,s,o)=>{const N=pplLook(pplNew({}));Object.assig
   for(const at of['zoo','park'])for(const s of S(at,'till'))mk(at,s,{look:at==='zoo'?{hat:12,str:0,fl:0}:{hat:3,str:45,fl:0},cols:at==='zoo'?[null,0xc8b078,0x8a7a4a]:[null,0xe8508a,0x2a2a32,null,0xf6c23a],poses:['pay','talk','stand']});mk('zoo',null,{g:staffKeeper,xz:[2,17],look:{hat:12,str:0,fl:0},cols:[null,0xc8b078,0x8a7a4a]});
   for(const at of['plaza','store','zoo','park'])for(const s of S(at,'vendor'))mk(at,s,{look:{str:45,fl:2,hat:at==='park'?3:2},cols:[null,at==='plaza'?0xf7a8bf:pick([0xe8508a,0x3a6fc0,0xf0a030,0x2f9a92]),0x2a2a32,null,0xf6c23a],poses:['serve','talk','wave','wipe']});mk('park',null,{g:N=>staffSweep(N,'park',22),xz:[-3,3],look:{hat:1,str:0,fl:0},cols:[null,0x2f9a92,0x2a5a56,null,0x2f9a92]});mk('plaza',null,{g:N=>staffSweep(N,'plaza',14),xz:[4,-6],look:{hat:2,str:0,fl:4},cols:[null,0xf4ead6,0x3a5a8a]});
   for(const id in MGR_DEF){const D=MGR_DEF[id],[x,z,a]=D.at,F=bolFrame(id),d=bolP(id,x,z),G=NAV[id],k=navFree(G,x,z),y=G.y[k],f=F.z.clone().multiplyScalar(Math.cos(a)).addScaledVector(F.x,Math.sin(a));f.addScaledVector(d,-f.dot(d)).normalize();const s={k:'mgr',p:d.clone().multiplyScalar(BOL_R+y),f,at:id},N=pplNew({mgr:id,staff:1,on:true,at:id,sp:1.2,lat:0,...D.look,name:D.n});N.p.copy(s.p);N.f.copy(f);N.f0=f.clone();N.spot=s;N.y=y;N.g=staffStand(N,s,{poses:D.poses});MGR.push(N);}}
-/* ================= the flying chiva ================= the painted country bus of the Ecuadorian hills, with rockets */
-function chivaMake(){const m=bolProp(K=>{const RD=cP(0xd8302a),BL=cP(0x2f5fb8),YE=cP(0xf6c23a),CR=cP(0xfff4dc),WD=cW(0x9a6236),L=7.4,pat=(x,y,w,h,z)=>{const n=Math.round(w/.34);for(let i=0;i<n;i++){K.push();K.mv(x-w/2+(i+.5)*w/n,y+h/2,z);K.rz(Math.PI/4);const c=[YE,BL,CR,RD][i%4];K.box(h*.52,h*.52,.02,c,{y:-h*.26,bot:1});K.box(h*.26,h*.26,.03,[RD,YE,BL,CR][i%4],{y:-h*.13,bot:1});K.pop();}};
-    K.box(L,.28,2.2,WD,{y:.42,b:.04,bot:1});/* the body: open benches between painted posts */for(const s of[-1,1]){K.box(L-1.5,.62,.07,RD,{x:-.7,y:.66,z:s*1.10,b:.02,bot:1});K.box(L-1.5,.08,.12,YE,{x:-.7,y:1.26,z:s*1.10,b:.02,bot:1});pat(-.7,.74,L-1.7,.46,s*1.15);for(let i=0;i<7;i++)K.box(.10,1.35,.10,[BL,YE,RD][i%3],{x:-3.55+i*.95,y:1.3,z:s*1.08,b:.01});K.box(L-1.2,.34,.08,BL,{x:-.7,y:2.62,z:s*1.12,b:.02,bot:1});pat(-.7,2.65,L-1.4,.28,s*1.17);for(let i=0;i<24;i++)K.ball(-3.7+i*.262,2.98,s*1.15,.05,.05,.05,cN([0xffe08a,0xff8a6a,0x8ae0ff][i%3]),{seg:5});}
-    for(let i=0;i<6;i++){K.box(.42,.08,1.95,cS(0x8a2430),{x:-3.1+i*.95,y:1.02,b:.03,bot:1});K.box(.07,.5,1.95,YE,{x:-3.34+i*.95,y:1.05,b:.02,bot:1});}K.box(.08,2.0,2.1,RD,{x:-3.62,y:.7,b:.02});pat(0,0,0,0,0);
-    /* the roof, its rack: cases, plantains, a rooster, a wheel */K.box(L-.9,.12,2.5,CR,{x:-.75,y:2.94,b:.04,bot:1});for(const s of[-1,1]){K.tube([[-3.9,3.30,s*1.12],[2.3,3.30,s*1.12]],.03,5,cB());for(let i=0;i<6;i++)K.tube([[-3.9+i*1.24,3.05,s*1.12],[-3.9+i*1.24,3.30,s*1.12]],.025,4,cB());}[[-3.2,.5,.4,.7,0x8a4a26],[-2.5,.7,.5,.4,0x2f6a6a],[-1.6,.55,.65,.6,0xc89a4a],[-.4,.8,.42,.5,0x7a2a3a],[.7,.6,.55,.62,0x3a5a8a]].forEach(([x,w,h,d,c],i)=>{const z=(i&1?1:-1)*.42;K.box(w,h,d,cS(c),{x,y:3.06,z,b:.03,bot:1});for(const e of[-.3,.3])K.box(.05,h+.01,d+.01,cB(),{x:x+e*w,y:3.06,z,bot:1});});for(let i=0;i<14;i++)K.tube([[-1.0+K.pm(.2),3.12+i*.02,.5+K.pm(.15)],[-.8+K.pm(.2),3.2+i*.02,.5],[-.6+K.pm(.2),3.14+i*.02,.5+K.pm(.15)]],[.03,.055,.03],5,cS(i%3?0x7ab03a:0xe8c83a));K.push();K.mv(1.6,3.2,.5);K.lathe([[.30,-.10],[.38,0],[.30,.10],[.18,.06],[.18,-.06]],16,cS(0x222222),{cap:0});K.pop();
-    /* the nose: bonnet, grille, eyes for headlamps, a smile for a bumper */K.box(1.05,1.55,2.1,RD,{x:3.0,y:.66,b:.12});K.box(.9,.75,2.0,bm(BM.dglass,0x9fc8d8),{x:3.12,y:2.05,b:.06});K.box(1.1,.10,2.2,CR,{x:3.05,y:2.82,b:.03,bot:1});K.box(1.1,.95,1.5,YE,{x:3.95,y:.66,b:.20});for(const s of[-1,1]){K.push();K.mv(4.42,1.42,s*.62);K.rz(-Math.PI/2);K.lathe([[.24,-.16],[.27,0],[.24,.06]],16,cB(0xd8dce0),{cap:0});K.pop();K.ball(4.46,1.42,s*.62,.10,.22,.22,cS(0xfffdf6),{seg:12});K.ball(4.54,1.40,s*.58,.05,.10,.09,cS(0x140c08),{seg:9});K.ball(4.38,.72,s*.95,.30,.28,.20,BL,{seg:10});}for(let i=0;i<7;i++)K.box(.04,.50,.06,cB(0xd8dce0),{x:4.52,y:.78,z:-.36+i*.12});{const P=[];for(let i=0;i<=10;i++){const a=-1+i/5;P.push([4.60-.10*a*a,.62+.16*a*a,a*.95]);}K.tube(P,.075,7,cB(0xd8dce0));}
-    K.at(1.0,2.55,1.24,0,()=>{K.box(2.6,.42,.05,BL,{b:.02,bot:1});});K.push();K.mv(-.8,2.60,1.20);K.text('LA VOLADORA',.28,cN(0xffe08a),{r:.018,asp:.6});K.pop();K.push();K.ry(Math.PI);K.mv(.8,2.60,1.20);K.text('LA VOLADORA',.28,cN(0xffe08a),{r:.018,asp:.6});K.pop();
-    /* rockets behind, pads that hold it up, a ladder, steps at the door */for(const s of[-1,1]){K.push();K.mv(-3.75,1.05,s*.72);K.rz(Math.PI/2);K.lathe([[.46,.95],[.30,.72],[.34,.55],[.36,.10],[.24,-.25],[.05,-.35]],18,cM(0xc8ccd2),{cap:0});K.lathe([[.37,.42],[.38,.5],[.37,.58]],18,RD,{cap:0});K.lathe([[.40,.90],[.02,.80]],14,bm(BM.flame,0xff8a2a),{cap:0});K.pop();for(const x of[-2.4,2.4]){K.push();K.mv(x,.42,s*.8);K.lathe([[.44,-.24],[.40,-.10],[.24,.0]],16,cM(0x8a8f96),{cap:0});K.lathe([[.38,-.20],[.01,-.18]],14,cN(0x6ae0ff),{cap:0});K.pop();}}for(let i=0;i<6;i++)K.tube([[-3.95,1.0+i*.38,-.25],[-3.95,1.0+i*.38,.25]],.022,4,cB());K.box(.8,.08,.34,WD,{x:.72,y:.18,z:1.26,b:.02,bot:1});});m.userData.far=400;return m;}
-function chivaTick(c,t){const C=CHIVA,ph=[[.978,.012,.080,.100,0],[.712,.732,.905,.925,1]];let k=0,st='away',leg=c>.5&&c<.95?1:0,dir=1;const [a,b,d,e]=ph[leg],q=leg===0&&c>.5?c-1:c,A=leg===0?a-1:a;if(q>=A&&q<b){k=(q-A)/(b-A);st='in';dir=-1;}else if(q>=b&&q<=d){k=1;st='open';}else if(q>d&&q<e){k=1-(q-d)/(e-d);st='out';}C.leg=leg;C.st=st;const g=C.g;g.visible=st!=='away'&&!BOL.warm;if(!g.visible)return;const z=Math.pow(1-k,1.8),F=C.F;g.position.copy(C.base).addScaledVector(F.x,dir*z*130).addScaledVector(F.o,z*85+(st==='open'?.05*_S(t*1.7):.05));g.quaternion.copy(C.q);const pit=st==='in'?-.30*Math.min(1,z*4):st==='out'?.38*Math.min(1,z*5):.008*_S(t*2.1);g.quaternion.multiply(_btQ.setFromAxisAngle(_btZ,pit));g.quaternion.multiply(_btQ.setFromAxisAngle(_btX,.02*_S(t*1.3)));}
-/* ================= every frame ================= */
-function*bolPeople(){for(const id of BOL_ID)yield*navBuild(id);pplInit();yield;const g=chivaMake();bolG().add(g);const F=bolLocal('plaza',-4.6,-12.6,0);CHIVA={g,F,st:'away',leg:0,base:bolSt(0,2.05).addScaledVector(F.o,.10)};g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.x,F.o,F.z));CHIVA.q=g.quaternion.clone();CHIVA.door=bolSt(.72,2.6);CHIVA.door.addScaledVector(CHIVA.door.clone().normalize(),.62);CHIVA.out=F.z.clone();g.visible=false;bolStaff();yield;}
-function bolSpawn(day){/* yesterday's visitors make room */PPL.L=PPL.L.filter(N=>N.staff);for(const at in BOL.spots)for(const s of BOL.spots[at])if(s.who&&!s.who.staff&&!s.who.me)s.who=null;for(const R of RIDES){R.who=R.who.map(w=>w&&w.me?w:null);if(R.Q)R.Q.L=[];}for(const k in LINES)LINES[k].L=[];VIS=[];BOL.day={};BOL.visDay=day;for(let i=0;i<50;i++){const N=pplLook(pplNew({}));const P=['food','store','hotel','zoo','park'];P.sort(()=>Math.random()-.5);P.unshift(...P.splice(P.indexOf(['food','store','hotel','zoo','park'][i%5]),1));if(Math.random()<.4)P.splice(2,0,'plaza');Object.assign(N,{off:i,day,plan:P,sp:N.kid?pR(1.5,1.9):pR(1.35,1.75),lat:pR(-1.1,1.1),on:false,at:'plaza'});N.g=bolDay(N);VIS.push(N);}}
-function pplAll(dt,t){for(const N of PPL.L)if(N.g)try{pplStep(N,dt,t);}catch(e){if(!window._ppErr){window._ppErr=1;console.error('person',N.i,e);}N.g=null;N.on=!!N.staff;}
-  /* nobody walks through anybody */const W=PPL.L.filter(N=>N.on&&N.cmd&&N.cmd.go);for(let i=0;i<W.length;i++)for(let j=i+1;j<W.length;j++){const a=W[i],b=W[j],d=_nA.copy(a.p).sub(b.p),l=d.lengthSq();if(l>.24||l<1e-6)continue;const s=Math.sqrt(l),m=(.49-s)*.5*Math.min(1,dt*8);pplPush(a,d,m/s);pplPush(b,d,-m/s);}}
-function pplPush(N,d,k){const p=_nB.copy(N.p).addScaledVector(d,k),l=N.p.length();p.normalize();const G=N.at&&NAV[N.at];if(G){const[x,z]=bolXZ(N.at,p),c=navK(G,x,z);if(c>=0&&!G.ok[c])return;}N.p.copy(p).multiplyScalar(l);}
-function bolPeopleTick(dt,t){if(!PPL.im)return;const[c,day]=bolClock();
-  if(BOL.visDay!==day&&c<.93&&!BOL.warm){bolSpawn(day);if(c>.03){/* they've been here since this morning: play their day so far, fast, before you see them */BOL.warm={t:0,T:c*dayLen(),n:0};}}
-  if(BOL.warm){const w=BOL.warm,t0=new Event('x').timeStamp;while(new Event('x').timeStamp-t0<13&&w.t<w.T){w.t+=.4;w.n++;BOL.off=w.t-w.T;chivaTick(bolClock()[0],t+w.t);if(w.n%2===0)bolRides(.8,w.t);pplAll(.4,t-w.T+w.t);}if(w.t>=w.T){BOL.warm=null;BOL.off=0;for(const N of PPL.L){if(N.t0)N.t0=t;N.open=0;}}PPL.im.visible=PPL.ink.visible=false;if(BOL.warm)return;}
-  chivaTick(c,t);pplAll(dt,t);
-  /* the managers look at you when you come near */const me=fp&&!fp.inRocket?_pX.copy(fp.p).multiplyScalar(R+fp.y).clone():null;for(const N of MGR){const d=me?me.distanceTo(N.p):99;N.near=d;const u=N.p.clone().normalize();if(d<6.5){const v=me.clone().sub(N.p);v.addScaledVector(u,-v.dot(u)).normalize();if(d<3.4)N.f.lerp(v,Math.min(1,dt*4)).normalize();const s=new THREE.Vector3().crossVectors(N.f,v).dot(u);N.lk=Math.max(-1,Math.min(1,Math.asin(Math.max(-1,Math.min(1,s)))));if(!N.hi||t-N.hi>60){N.hi=t;N.pose='wave';N.hold=t+2.4;}}else{N.lk*=.95;if(d<30)N.f.lerp(N.f0,Math.min(1,dt*2)).normalize();}if(N.hold>t)N.pose='wave';if(dlg&&dlg.id==='bol_'+N.mgr){N.pose='talk';N.open=twBusy()&&_S(t*17)>0?t+.06:0;}}
-  pplDraw(dt,t);for(let i=COINS.length-1;i>=0;i--){const q=COINS[i];q.t+=dt;q.s.position.addScaledVector(q.u,dt*.5);q.s.material.opacity=Math.min(1,2.4-q.t*1.6);if(q.t>1.5){q.s.removeFromParent();q.s.material.dispose();COINS.splice(i,1);}}}
-function bolLeave(){if(BOL.ride)bolOff(true);if(dlg&&/^bol_/.test(dlg.id))closeDlg();}
 /* ---------- what you do on Bolon (13n6) ----------
    E near something: talk to a manager or a visitor, sit down, get on a ride, take the hotel's lift, order food, buy from a stall (bolReach / bolUse).
    Every manager gives you a trial shift (BJOBS: carry something from here to there, three times). Do it and you hold the licence: that business's buildings and things turn up in
    your build menu, in the Management tab, for your own planets (x.lic, profile.bolM[id].st: 0 not met, 1 on trial, 2 licensed). Afterwards you can take shifts for money. */
 function bolM(id){const M=profile.bolM=profile.bolM||{};return M[id]||(M[id]={st:0,n:0,done:0});}
-const bolLic=id=>/^mg\d$/.test(id)?magLic(+id[2]):!!(profile.bolM&&profile.bolM[id]&&profile.bolM[id].st>=2);
+const bolLic=id=>CREATIVE||(/^mg\d$/.test(id)?magLic(+id[2]):!!(profile.bolM&&profile.bolM[id]&&profile.bolM[id].st>=2));
 /* ================= getting on, sitting down ================= BOL.ride: {o: a seat that moves} or {s: a chair} */
 const _rP=new THREE.Vector3(),_rQ=new THREE.Quaternion(),_rS=new THREE.Vector3(),_rF=new THREE.Vector3(),_rU=new THREE.Vector3(),_rM=new THREE.Matrix4();
 function bolBoard(R){const i=freeSeat(R,0);if(i<0||R.st!=='load'||R.k>.07){toast(R.st==='load'&&i<0?'It\'s full · wait for the next round':'Wait for it to stop, then hop on');return;}R.who[i]={me:1};R.t=Math.min(R.t,R.id==='wheel'?3:4.5);BOL.ride={R,i,o:R.seats[i],n:R.n,yaw:0,t:0};fp.sit={key:'bol',f:fp.f.clone(),hy:fp.y,x:0,zo:0,bol:1};fp.vy=0;fp.pitch=0;fp.swim=false;try{sample('mechanical-latch-heavy',{g:.4,rate:1.1});}catch(e){}toast(`${R.n} · hold on tight!`,true);const D=profile.bolR=profile.bolR||{};D[R.id]=1;if(Object.keys(D).length>=RIDES.length)achieve('bolrides');bolPay({p:_rP.copy(fp.p).multiplyScalar(R+fp.y),on:false},'park',0);}
@@ -24521,7 +24618,7 @@ function brewRender(){const el=brewEl(),n=magPro().lit.reduce((a,b)=>a+b,0),can=
    <div class="ef g"><i>${buffSvg(P.g)}</i><div><b>${g.n}</b>${g.d}</div></div><div class="ef b"><i>${buffSvg(P.b)}</i><div><b>${b.n}</b>${b.d}</div></div>
    <ul>${Object.entries(P.need).map(([i,q])=>{const h=profile.res[i]||0;return`<li class="${h>=q?'':'no'}"><i>${ICON[i]}</i><span><b>${MING[i][0]}</b><small>${MING[i][3]}</small></span><em>${h} / ${q}</em></li>`;}).join('')}</ul>
    <p class="z">“${P.z}”</p><button class="go" ${ok?'':'disabled'}>${ok?'Throw it all in':'Something is missing'}</button>`;r.querySelector('.go').onclick=()=>brewDo(k);}
-function brewDo(k){const P=MPOT[k];for(const i in P.need)if((profile.res[i]||0)<P.need[i])return;for(const i in P.need)profile.res[i]-=P.need[i];profile.res[k]=(profile.res[k]||0)+1;saveProfile();xpGain(18);const n=profile.mag.br=(profile.mag.br||0)+1;if(n===1)setTimeout(()=>magNewItems(5),2600);try{hotSig='';renderHot();}catch(e){}const pot=$('brew').querySelector('.pot');if(pot){pot.classList.remove('pop');void pot.offsetWidth;pot.classList.add('pop');}magSnd('brew');toast(`${P.n} · it's in your bag`,true);const s=MAG.spots.villa&&MAG.spots.villa.find(q=>q.k==='brew');if(s&&MAG.on){const p=s.p.clone().addScaledVector(s.f,1.3).addScaledVector(s.p.clone().normalize(),1.5);magBurst(p,{n:30,c:[new THREE.Color(P.c).getHex(),0xffffff],s:.16,v:2.4,up:2,life:1.1,r:.4});magBurst(p,{n:10,k:1,c:new THREE.Color(P.c).getHex(),s:.6,v:.8,up:1.2,life:1.6,r:.3});}const Z=MAG.ac.zarza;if(Z){Z.act='cast';clearTimeout(brewDo.t);brewDo.t=setTimeout(()=>{Z.act='laugh';setTimeout(()=>{Z.act='stir';},2200);Z.P.croak=1;},900);}if(typeof magStat==='function')magStat('brew',k);setTimeout(brewRender,60);}
+function brewDo(k){const P=MPOT[k];if(!have(P.need))return;needPay(P.need);profile.res[k]=(profile.res[k]||0)+1;saveProfile();xpGain(18);const n=profile.mag.br=(profile.mag.br||0)+1;if(n===1)setTimeout(()=>magNewItems(5),2600);try{hotSig='';renderHot();}catch(e){}const pot=$('brew').querySelector('.pot');if(pot){pot.classList.remove('pop');void pot.offsetWidth;pot.classList.add('pop');}magSnd('brew');toast(`${P.n} · it's in your bag`,true);const s=MAG.spots.villa&&MAG.spots.villa.find(q=>q.k==='brew');if(s&&MAG.on){const p=s.p.clone().addScaledVector(s.f,1.3).addScaledVector(s.p.clone().normalize(),1.5);magBurst(p,{n:30,c:[new THREE.Color(P.c).getHex(),0xffffff],s:.16,v:2.4,up:2,life:1.1,r:.4});magBurst(p,{n:10,k:1,c:new THREE.Color(P.c).getHex(),s:.6,v:.8,up:1.2,life:1.6,r:.3});}const Z=MAG.ac.zarza;if(Z){Z.act='cast';clearTimeout(brewDo.t);brewDo.t=setTimeout(()=>{Z.act='laugh';setTimeout(()=>{Z.act='stir';},2200);Z.P.croak=1;},900);}if(typeof magStat==='function')magStat('brew',k);setTimeout(brewRender,60);}
 /* ---------- what goes on on Lumbra from frame to frame (13oc) ---------- */
 var CIN={on:false};
 function magLife(dt,t){const cp=camera.position;for(const o of MAG.prop){const v=o.position.distanceTo(cp)<(o.userData.far||60);if(o.visible!==v)o.visible=v;}for(const f of MAG.anim)f(t,dt);magWildTick(dt);magPlatTick(t,dt);magTowTick(t,dt);magActTick(dt,t);magFoeTick(dt,t);drgTick(dt,t);magStory(dt,t);}
@@ -26009,7 +26106,7 @@ function scrCovers(){if($('bigScr').hidden&&!(SCN.el&&!SCN.el.hidden)){SCR.wh=''
    (leaveState says what it reads). It opens the scanner, #scanScr: what's on its screen is the real planet you'd land on (makeNewHome, handed over to createNewHome on launch), with everything
    that grows on it. While you move the sliders a hologram shows the size and roughly the share of water; let go and the scanner looks for one like it, then draws it in line by line.
    Your present planet hangs beside it, to scale. The last few found stay in the strip at the bottom. It borrows the worlds screen's renderer (HP, 14): the two are never open together. */
-function homeLeft(){return!!(profile.homeBoom||(profile.visited&&profile.visited.nhome)||here()==='nhome');}
+function homeLeft(){return!!(CREATIVE||profile.homeBoom||(profile.visited&&profile.visited.nhome)||here()==='nhome');}
 function leaveState(){const lv=profile.level||0;if(lv<1)return{ok:false,t:'LEAVE PROVISIONAL PLANET',s:'Repair the rocket first'};if(profile.newHome)return{ok:true,t:'FLY TO '+profile.newHome.name.toUpperCase(),s:'Your new home is waiting'};return{ok:true,t:'LEAVE PROVISIONAL PLANET',s:'Find your new home'};}
 function leaveGo(){const L=leaveState();if(!L.ok){toast('Repair the rocket first: it can\'t fly anywhere yet');return;}if(profile.newHome){$('bigScr').hidden=true;try{lockPointer();}catch(e){}launchTo('nhome');return;}openScanner();}
 /* the skill each world goes with (its playstyle badge): the market planet is for everybody; your own planets have none */
@@ -36845,7 +36942,7 @@ var VISIT_ITEMS={
   store:['xled','xledarch','xscreen','xwscreen','xhwy','xhwyramp','xshop'],
   bolon:['bgresto','bgtable','bgmenu','bghotel','bgtrolley','bglounge','bgpalm','bgshop','bgrack','bgdummy','bgticket','mgfount','mgpicnic']};
 var VISIT_THEME={noir:'noir',cyber:'store'};
-function been(w){if(profile&&!profile.keptV)visitKeep();return!!(profile&&(profile.visited&&profile.visited[w]||w==='noir'&&profile.noir||profile.loc===w||(profile.trips||[]).includes(w)));}
+function been(w){if(CREATIVE)return true;if(profile&&!profile.keptV)visitKeep();return!!(profile&&(profile.visited&&profile.visited[w]||w==='noir'&&profile.noir||profile.loc===w||(profile.trips||[]).includes(w)));}
 const visitAll=()=>[...WALLS,...FLOORS,...DOORS,...WINDOWS,...FENCES,...ITEMS.filter(x=>x.cat!=='city')];
 for(const w in VISIT_ITEMS)for(const id of VISIT_ITEMS[w]){const x=ITEM_BY[id];if(!x){console.error('visit builds: no '+id);continue;}x.from=w;delete x.skill;delete x.lic;delete x.lic2;}
 for(const x of visitAll())if(!x.from&&VISIT_THEME[x.th])x.from=VISIT_THEME[x.th];
@@ -36926,7 +37023,7 @@ function newHomeState(){let st=null;try{st=fixUp(STORE.get(HKEY));}catch(e){}
 function makeNewHome(o){const size=Math.round(o.size),R0=size/2,keepR=R;
   const s={v:2,size,theme:'earth',name:o.name,credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[],rivers:[],target:o.water/100},lush:3,lushV:1};
   R=R0;try{genWater(s);genNature(s);genPlants(s);}finally{R=keepR;}return s;}
-function registerNewHome(){const H=profile.newHome;if(!H)return;WORLDS.nhome={name:H.name,pos:new V3(...H.pos),req:1,key:HKEY,load:newHomeState,dur:12};}
+function registerNewHome(){const H=profile.newHome;if(!H){delete WORLDS.nhome;return;}WORLDS.nhome={name:H.name,pos:new V3(...H.pos),req:1,key:HKEY,load:newHomeState,dur:12};}
 registerNewHome();
 function createNewHome(o){const size=Math.round(o.size),s=o.state||makeNewHome(o);s.savedAt=Date.now();
   
@@ -36935,7 +37032,7 @@ function createNewHome(o){const size=Math.round(o.size),s=o.state||makeNewHome(o
   bakHome();try{STORE.set(HKEY,s);}catch(e){}pushNewHome(s);profile.newHome={name:o.name,size,water:o.water,pos:pos.toArray()};saveProfile();registerNewHome();
   if(!state.visit)save();return s;}
 const here=()=>state.visit?(state.visit===1?'pip':state.visit):'home';
-const worldName=id=>id==='home'?'Provisional Home':WORLDS[id].name;
+const worldName=id=>id==='home'?CREATIVE?'Creative Planet':'Provisional Home':WORLDS[id].name;
 const posOf=id=>orbRel(id);/* where a world is now, seen from the one you're on (13d: they all orbit the sun) */
 const loadWorld=id=>id==='home'?slotState(homeSlot)||null:WORLDS[id].load();
 let homeSlot=active;const minis=new Map();
@@ -37161,7 +37258,7 @@ function exitScope(){scope=null;camera.layers.set(0);clouds.visible=(state.theme
 function scopeLook(dx,dy){if(!scope)return;const k=.0006*scope.fov/9;scope.yaw=Math.max(-.09,Math.min(.09,scope.yaw-dx*k));scope.pitch=Math.max(-.09,Math.min(.09,scope.pitch-dy*k));}
 function scopeCam(){clouds.visible=false;const tgt=miniAim(),e=scope.eye,dir=tgt.clone().sub(e).normalize(),up0=e.clone().normalize(),rt=new V3().crossVectors(dir,up0).normalize(),up=new V3().crossVectors(rt,dir);
   dir.applyAxisAngle(up,scope.yaw).applyAxisAngle(rt,scope.pitch);camera.position.copy(e);camera.up.copy(up);camera.lookAt(e.clone().add(dir));camera.fov=scope.fov;camera.updateProjectionMatrix();}
-function scopeCaption(){if(!scope)return;const id=minis.has('pip')?'pip':'home',P=npcPose(12);$('scopeCap').textContent=`🔭 ${id==='home'?'Provisional Home':FRIEND.planet} · live`+(id==='pip'?` · ${FRIEND.name} is ${P.act||'out and about'}`:'');}
+function scopeCaption(){if(!scope)return;const id=minis.has('pip')?'pip':'home',P=npcPose(12);$('scopeCap').textContent=`🔭 ${id==='home'?CREATIVE?'Creative Planet':'Provisional Home':FRIEND.planet} · live`+(id==='pip'?` · ${FRIEND.name} is ${P.act||'out and about'}`:'');}
 /* ---- the rocket on the water: haul it ashore with a rope ---- */
 function towRocket(k){const rec=state.items[k];if(!rec)return;if(!profile.towRope&&!(profile.res.rope>0))return toast('Your rocket is bobbing in the water · craft a rope (3 leaves) to haul it ashore');
   /* the first rope you haul it in with stays in your pocket for good (not in the bag): every later haul uses it */
@@ -37297,7 +37394,7 @@ const storyPicked=()=>Array.isArray(profile.story)?profile.story:[];
 const storyGot=()=>[...new Set([...storyPicked(),...storyFree()])];
 /* one per rocket level, and one from World scout (12zs) */
 const storyLeft=()=>Math.max(0,(profile.level||0)+(skillHas('e5')?1:0)-storyPicked().filter(id=>STORY_WORLDS.find(w=>w.id===id)?.live).length);
-const storyOpen=id=>storyGot().includes(id)||DEV_WORLDS&&!!STORY_WORLDS.find(w=>w.id===id)?.live;
+const storyOpen=id=>storyGot().includes(id)||crFree()&&!!STORY_WORLDS.find(w=>w.id===id)?.live;
 const dotCSS=(c1,c2)=>`background:radial-gradient(circle at 35% 30%,${c1},${c2})`;
 /* what a card says about its world: the user writes these later (id: text); the Diary keeps its own (STORY_WORLDS blurb) */
 const WORLD_DESC={};

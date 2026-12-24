@@ -2,8 +2,8 @@
    What was paid stands on the thing itself (wall.pw, lot.ps = stone), and comes back when it's taken away; things from before cost nothing back in
    materials (an old lot still gives its ₵). Undo and redo hand the difference back or take it again (matSwap). */
 var LOG_WOOD=10,LOT_STONE=10;
-const lotStone=(w,h)=>w*h*LOT_STONE,matHave=k=>profile.res[k]||0;
-function matAdd(k,n){if(!n)return;profile.res[k]=Math.max(0,matHave(k)+n);saveProfile();try{renderInv();renderHot();}catch(e){}}
+const lotStone=(w,h)=>w*h*LOT_STONE,matHave=k=>CREATIVE?1e9:profile.res[k]||0;
+function matAdd(k,n){if(!n||CREATIVE)return;profile.res[k]=Math.max(0,matHave(k)+n);saveProfile();try{renderInv();renderHot();}catch(e){}}
 /* pays, or says what's missing */
 function matPay(k,n,what){if(matHave(k)<n){toast(`${what} need${/s$/.test(what)?'':'s'} ${n} ${k} · you have ${matHave(k)}`);return false;}matAdd(k,-n);return true;}
 const wallWood=L=>L.filter(w=>w.style==='log').length*LOG_WOOD,wallsTxt=n=>`${n} Log cabin wall${n===1?'':'s'}`;
