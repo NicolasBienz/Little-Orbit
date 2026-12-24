@@ -27,7 +27,7 @@ LXEV.push((ev,...a)=>{const c=luxCls();if(ev==='draw'){LXF.d=a[2][0];}
  if(ev==='cast'){const id=a[0],g=a[2],q=g?g[0]==='Perfect'?3:g[0]==='Great'?2:1:0;/* the same one over and over teaches nothing */const L=LXF.last||(LXF.last=[]),n=L.filter(x=>x===id).length;L.push(id);if(L.length>3)L.shift();if(c&&n<2){luxClassXp((LXCL[c].fav.includes(id)?2:1)*(q?1:.35)*(1-.4*n));}luxRing((q?2+q*1.7:.6)*(n<2?1:.3));}
  if(ev==='combo'){luxRing(12);luxClassXp(a[1]?8:3);}if(ev==='kill'){luxRing(9);luxClassXp(3);}if(ev==='learn')luxClassXp(4);});
 function luxRing(n){if(!luxCls()||LXF.on)return;const f=LXF.k>=100;LXF.k=Math.min(100,LXF.k+n*lxMod('ring',1));if(!f&&LXF.k>=100){LXC.sig='';magSnd('spark');luxNote(`${LXCL[luxCls()].pn}: G`,true);}}
-{const s0=magStat;magStat=function(k,v){s0(k,v);if(k==='kill')luxOn('kill',v);};}
+{const s0=xpKill;xpKill=function(n){s0(n);if(luxHas()&&luxHeld())luxOn('kill',n);};}/* on every planet, with the wand in hand */
 /* ================= the powers ================= */
 KB_ACTIONS.splice(KB_ACTIONS.findIndex(a=>a[0]==='inv'),0,['luxp','walk','Class power',['KeyG']]);KB_SAME.grid='luxp';
 addEventListener('keydown',e=>{if(e.code!=='KeyG'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target&&e.target.closest&&e.target.closest('input,textarea'))return;if(fp&&luxHas()&&luxCls()&&!mousePanel()&&!dlg&&!fp.inRocket&&!CIN.on&&!VIT.down)luxPower();});

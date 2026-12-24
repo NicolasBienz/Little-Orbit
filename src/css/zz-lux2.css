@@ -8,3 +8,4 @@
 #luxH.nw:after{content:'New spell  R';position:absolute;right:0;bottom:calc(100% + 16px);white-space:nowrap;padding:5px 12px;border:3px solid #14112b;border-radius:14px;background:#ffd24a;color:#2a1a38;font:700 15px Fredoka,sans-serif}
 #luxBk .tp{display:flex;gap:10px;align-items:center;margin:0 0 10px}#luxBk .xp{flex:1;height:16px;border:3px solid #14112b;border-radius:10px;background:#3a2a70;overflow:hidden}#luxBk .xp i{display:block;height:100%;background:#ffd76a}#luxBk .tp button{min-height:36px;padding:4px 14px;border:3px solid #14112b;border-radius:12px;background:var(--c,#ffd24a);color:#1a1030;font:700 15px Fredoka,sans-serif;cursor:pointer;width:auto;height:auto;aspect-ratio:auto}
 #luxBk .gr .of{outline:4px solid #ffd24a;animation:lxof .8s infinite alternate}@keyframes lxof{to{transform:scale(1.07)}}@media(prefers-reduced-motion:reduce){#luxBk .gr .of{animation:none}}
+@media(max-width:1000px){#luxH{zoom:.72}#luxN{zoom:.85}}

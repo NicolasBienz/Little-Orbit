@@ -152,5 +152,5 @@ addEventListener('keydown',e=>{if(e.repeat||e.target&&e.target.closest&&e.target
 /* ================= how you get it ================= with the Lamplighter's Spark (13og magGive); whoever has the Spark already finds it in the bag */
 function luxGive(quiet){const r=profile.res;for(const k of['spark','glow','shove','fetch'])luxLearn(k,true);if(!((r.luxwand||0)>0)){r.luxwand=1;luxEquip();saveProfile();}LXC.wax=luxMax();}
 /* saves from before the wand: whoever has the Spark finds it in the bag */
-function luxOld(){const P=profile.mag;if(P&&P.spark&&!luxHas()&&!CREATIVE){luxGive(true);toast('Your Spark has a candle wand now: tap to cast, hold and draw to cast something else',true,7000);}}
+function luxOld(){if(CREATIVE&&!luxHas()){profile.res.luxwand=1;saveProfile();return;}const P=profile.mag;if(P&&P.spark&&!luxHas()&&!CREATIVE){luxGive(true);toast('Your Spark has a candle wand now: tap to cast, hold and draw to cast something else',true,7000);}}
 {const g0=magGive;magGive=function(){g0();luxGive();setTimeout(()=>toast('Your candle wand: tap to cast, hold and draw to cast something else',true,6000),6600);};}
