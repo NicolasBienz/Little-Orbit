@@ -253,4 +253,4 @@ var BHUM={t:0,g:0,r:1};function beltHum(dt){BHUM.t-=dt;if(BHUM.t<=0){BHUM.t=.2;l
 /* from far off the ink lines round belts are thinner than a pixel: not drawn there */
 var FIKT=0;function facInkFar(dt){if((FIKT-=dt)>0)return;FIKT=.3;for(const N of FAC.nodes.values()){if(N.mach)continue;const o=objs.items.get(N.k);if(!o)continue;_fw.setFromMatrixPosition(o.matrixWorld);const L=N.lanes[0]||N.wl,far=_fw.distanceTo(camera.position)>FINK_D+(L?L.L:0);if(o.userData.inkFar===far&&o.userData.inkOf===o.children[0])continue;o.userData.inkFar=far;o.userData.inkOf=o.children[0];for(const m of o.children)if(m.userData.ink)m.visible=!far;}}
 const FINK_D=34;
-/* called every frame by 13-loop */let facErr=0;function facFrame(dt){try{facTick(dt);facInkFar(dt);}catch(e){if(!facErr){facErr=1;console.error(e);}}}
+/* called every frame by 13-loop */let facErr=0;function facFrame(dt){try{facTick(dt);facInkFar(dt);facJam(dt);}catch(e){if(!facErr){facErr=1;console.error(e);}}}
