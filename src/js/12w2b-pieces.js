@@ -11,10 +11,10 @@ var FENCE_H=1.15;
  const add=d=>{ITEMS.push(d);ITEM_BY[d.id]=d;return d.id;},BX=(w,h,d)=>new THREE.BoxGeometry(w,h,d),CY=(a,b,h,n=20)=>new THREE.CylinderGeometry(a,b,h,n),H=WALL_H;
  /* brick-sized texture on boxes of any size */const brk=(w,h,d)=>{const g=BX(w,h,d),p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;for(let i=0;i<p.count;i++){const X=Math.abs(n.getX(i))>.5?p.getZ(i):p.getX(i),Y=Math.abs(n.getY(i))>.5?p.getZ(i):p.getY(i);u.setXY(i,X*1.6,Y*1.6);}return g;};
  /* ---- pillars ---- */
- const P=[add({id:'pilwood',edge:1,name:'Slim wood pillar',cat:'home',th:'earth',price:40,make(){const g=new THREE.Group();PLT(g,BX(.17,H,.17),M.oak,0,H/2,0);PLT(g,BX(.26,.14,.26),M.oakD,0,.07,0);PLT(g,BX(.24,.10,.24),M.oakD,0,H-.05,0);for(let k=0;k<4;k++){const a=k*Math.PI/2,q=PLT(g,BX(.06,.42,.07),M.oakD,Math.sin(a)*.18,H-.24,Math.cos(a)*.18);q.rotation.order='YXZ';q.rotation.set(.62,a,0);}return g;}}),
-  add({id:'pilstone',edge:1,name:'Slim stone pillar',cat:'home',th:'earth',price:60,make(){const g=new THREE.Group(),n=7,h=(H-.36)/n;PLT(g,BX(.36,.18,.36),M.stoneC,0,.09,0);for(let k=0;k<n;k++){const q=PLT(g,CY(.128-.002*k,.132-.002*k,h-.012,14),M.stone,(k%2?.004:-.004),.18+h*(k+.5),0);q.rotation.y=k*1.3;PLT(g,CY(.115,.115,.02,14),M.stoneC,0,.18+h*k,0);}PLT(g,CY(.17,.125,.10,14),M.stoneC,0,H-.13,0);PLT(g,BX(.36,.08,.36),M.stoneC,0,H-.04,0);return g;}}),
-  add({id:'pilconc',edge:1,name:'Smooth concrete pillar',cat:'home',th:'earth',price:55,make(){const g=new THREE.Group();PLT(g,CY(.125,.125,H,32),M.conc,0,H/2,0);PLT(g,CY(.135,.135,.012,32),M.dark,0,.02,0);return g;}}),
-  add({id:'pilmetal',edge:1,name:'Slim metal pillar',cat:'home',th:'earth',price:70,make(){const g=new THREE.Group();PLT(g,CY(.075,.075,H,24),M.steel,0,H/2,0);for(const y of[.03,H-.03])PLT(g,CY(.16,.16,.06,24),M.dark,0,y,0);for(const y of[.075,H-.075])PLT(g,CY(.09,.11,.05,24),M.steel,0,y,0);for(let k=0;k<4;k++){const a=k*Math.PI/2+.785;PLT(g,CY(.018,.018,.03,6),M.steel,Math.cos(a)*.125,.07,Math.sin(a)*.125);}return g;}})];
+ const P=[add({id:'pilwood',edge:1,name:'Slim wood pillar',cat:'home',th:'earth',price:40}),
+  add({id:'pilstone',edge:1,name:'Slim stone pillar',cat:'home',th:'earth',price:60}),
+  add({id:'pilconc',edge:1,name:'Smooth concrete pillar',cat:'home',th:'earth',price:55}),
+  add({id:'pilmetal',edge:1,name:'Slim metal pillar',cat:'home',th:'earth',price:70})];
  BROOMS.house.splice(BROOMS.house.findIndex(r=>r[0]==='doors'),0,['pillars','Pillars',P]);
  /* a pillar (edge:1) stands on the grid's lines: where two cross, or half way along the side of a small square, never in the middle of one (the user's rule).
     It takes only its own thickness, may stand in the line of a wall or right on the lot's edge, and starts from the lowest tile it touches */

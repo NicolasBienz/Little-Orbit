@@ -29,35 +29,13 @@ const _lh={q:new THREE.Quaternion(),qa:new THREE.Quaternion(),qb:new THREE.Quate
 function littleHandR(T,out,q){const S=LITTLE.S,o=laNow(T,0);out.fromArray(LH_GLOVE).sub(LWA.W).applyQuaternion(o.Q).add(o.W).multiplyScalar(S);out.y-=.5*S;if(q)q.copy(o.Q);return out;}
 /* the models, one set per avatar (built when first held) */
 function lhInk(g){g.updateMatrixWorld(true);toolInk(g);return g;}
-function lhMake(k){const g=new THREE.Group(),M=c=>toonMat(c),add=(geo,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
-  const wood=M('#8a5a32'),stoneM=M('#9b958c'),cord=M('#c9a35e');
-  const haft=(a,b,r=.022)=>add(new THREE.CylinderGeometry(r*.9,r,b-a,10),wood,0,(a+b)/2,0);
-  /* carried under the arm, on its edge */if(k==='hoverboard'){const b=boardMake({}).userData.board;b.position.set(.06,-.02,0);b.rotation.set(1.45,0,Math.PI/2);b.scale.setScalar(.8);g.add(b);return g;}
-  if(k==='drill'){/* a jackhammer: how he holds it and rides it is 12s7 */const d=drillModel();g.add(d);g.userData.d=d;return g;}
-  if(k==='axe'||k==='pickaxe'){const tpl=k==='axe'?AXE.tpl:(typeof PICK!=='undefined'?PICK.tpl:null);if(!tpl)return null;const c=axeClone(false,tpl);c.scale.setScalar(LH_SC);g.add(c);toolInk(c);g.userData.bend=toolBend(c);return g;}
-  if(k==='hammer'){haft(-.1,.34);add(new THREE.BoxGeometry(.2,.1,.1),stoneM,.02,.34,0);add(new THREE.TorusGeometry(.026,.009,6,12),cord,0,.28,0).rotation.x=Math.PI/2;}
-  else if(k==='hoe'){haft(-.12,.62);const b=add(new THREE.BoxGeometry(.03,.16,.12),M('#a19c93'),.07,.55,0);b.rotation.z=-.25;add(new THREE.BoxGeometry(.08,.03,.03),M('#a19c93'),.03,.62,0);}
-  else if(k==='spear'){haft(-.35,.62,.018);const t=add(new THREE.ConeGeometry(.04,.17,7),stoneM,0,.7,0);t.scale.z=.45;add(new THREE.TorusGeometry(.022,.008,6,12),cord,0,.6,0).rotation.x=Math.PI/2;}
-  else if(k==='sticks'){for(let i=0;i<3;i++){const s=add(new THREE.CylinderGeometry(.011,.014,.34,7),wood,(i-1)*.022,0,(i%2)*.012);s.rotation.z=(i-1)*.22;s.rotation.x=.12*(i-1);}}
-  else if(k==='pebbles'){[[0,0,0,.045],[.05,-.01,.02,.035],[-.04,-.015,.03,.032]].forEach(([x,y,z,r],i)=>add(rockGeo(r,i+3),rockMat,x,y,z));}
-  else if(k==='leaves'){for(let i=0;i<3;i++){const l=leafMesh();l.scale.setScalar(.3);l.rotation.set(-.3,i*1.1,(i-1)*.5);l.position.y=.1;g.add(l);}}
-  else if(k==='rope'){for(let i=0;i<3;i++){const t=add(new THREE.TorusGeometry(.065-i*.006,.013,7,18),cord,0,i*.022-.02,0);t.rotation.x=Math.PI/2;}}
-  else if(k==='appleseed'){const b=add(new THREE.SphereGeometry(.06,14,10),M('#b48a52'));b.scale.set(1,1.15,1);add(new THREE.CylinderGeometry(.02,.03,.03,10),M('#8f6a3a'),0,.075,0);
-    const sp=add(new THREE.CylinderGeometry(.005,.005,.06,5),M('#4c9a3c'),0,.115,0);const lf=add(new THREE.SphereGeometry(.018,8,6),M('#5fbf48'),.018,.14,0);lf.scale.set(1.4,.4,.8);}
-  else if(k==='wood'){const lg=add(new THREE.CylinderGeometry(.06,.065,.3,12),[M('#7a4c28'),M('#e3b57a'),M('#e3b57a')]);lg.rotation.z=Math.PI/2;}
-  else if(k==='stone'){add(new THREE.BoxGeometry(.18,.09,.1),M('#a5a19a'));}
-  else if(k==='food'){add(new THREE.SphereGeometry(.07,16,12),M('#e0382c'));add(new THREE.CylinderGeometry(.006,.008,.05,6),wood,0,.08,0);const lf=add(new THREE.SphereGeometry(.022,8,6),M('#4caa3a'),.025,.09,0);lf.scale.set(1.5,.35,.8);}
-  else if(k==='computer'){add(new THREE.BoxGeometry(.22,.016,.15),M('#bfc6cf'));const sc=add(new THREE.BoxGeometry(.22,.15,.012),M('#bfc6cf'),0,.075,-.075);sc.rotation.x=-.25;
-    const f=add(new THREE.PlaneGeometry(.19,.12),new THREE.MeshBasicMaterial({color:0x5ad1ff}),0,.075,-.067);f.rotation.x=-.25;}
-  else if(k==='fabricator'){add(new THREE.BoxGeometry(.15,.12,.12),M('#7b8590'));const gr=add(new THREE.CylinderGeometry(.045,.045,.02,12),M('#f08a24'),0,.01,.07);gr.rotation.x=Math.PI/2;
-    for(let i=0;i<8;i++){const t=add(new THREE.BoxGeometry(.018,.018,.02),M('#f08a24'),Math.cos(i*Math.PI/4)*.052,.01+Math.sin(i*Math.PI/4)*.052,.07);t.rotation.z=i*Math.PI/4;}}
-  else return null;
-  lhInk(g);g.scale.setScalar({hammer:1.5,hoe:1.25,spear:1.1}[k]||1.6);return g;}
+/* the thing k as he holds it, or null. The drill here; the rest are added by whoever makes them (12s5, 12v3, 12v4, 12v5, 13zx-nature, 13zx-tools6) */
+function lhMake(k){if(k!=='drill')return null;/* a jackhammer: how he holds it and rides it is 12s7 */const g=new THREE.Group(),d=drillModel();g.add(d);g.userData.d=d;return g;}
 /* what your own avatar holds and swings */
 function lhLocal(){if(typeof fp==='undefined'||!fp||fp.dive||fp.inRocket||(typeof flight!=='undefined'&&flight)||(typeof WGUN!=='undefined'&&(wgShown())))return null;return heldItemTP();}
 function lhLocalSwing(){for(const[k,C]of[['axe',typeof AXE!=='undefined'?AXE.chop:null],['pickaxe',typeof PICK!=='undefined'?PICK.mine:null]])if(C&&C.tp)return{kind:k,t:C.t,face:C.face||0,stuck:C.stuck};return null;}
 function littleHeld(T,dt,st){const own=T===TOON.av,U=T.U;
-  let k=st.held!==undefined?st.held:own?lhLocal():null;const off=(st.swim||st.sit||st.lie||st.trip!=null||(st.zen||0)>.25||st.roll!=null||T.swim>.4);if(off)k=null;
+  let k=st.held!==undefined?st.held:own?lhLocal():null;/* swimming he puts his tool away, but a strike takes it out */const s_=st.swim||T.swim>.4?(st.swing!==undefined?st.swing:own?lhLocalSwing():null):null,swimSw=!!(s_&&LH_TOOL[k]&&s_.kind===k&&s_.t!=null&&s_.t<CH.dur);const off=(st.swim&&!swimSw||st.sit||st.lie||st.trip!=null||(st.zen||0)>.25||st.roll!=null||T.swim>.4&&!swimSw);if(off)k=null;
   if(petLittle(T,dt))k=null;
   if(typeof invaLittle==='function'&&invaLittle(T,dt,st))k=null;   /* digging in the inventory sack: nothing in his hand */
   if(typeof littleGun==='function'&&littleGun(T,st))k=null;   /* the water shot: his hand is a finger gun (12y) */
@@ -95,14 +73,14 @@ const _ls={P:{p:new V3(),q:new THREE.Quaternion()},P2:{p:new V3(),q:new THREE.Qu
 function lhSwing(T,o,K,sw){const U=T.U,S=LITTLE.S,M=T.mov,t=sw.t,C=T.swC||(T.swC={k:0,arm:[laNew(),laNew()]}),x0=LITTLE_X0;C.k=0;
   /* rest: the hanging hand and the tool in it, as cylinder keys round the middle of him */
   littleHandR(T,_lh.p,_lh.qb);const ix=_lh.p.x/S-x0,iz=_lh.p.z/S+.05,f0=Math.atan2(-ix,iz)/D2R;K.idle.p.set(f0,Math.hypot(ix,iz),_lh.p.y/S+.5);K.idle.q.copy(_lh.qb).multiply(LH_REST);
-  const P=axePose(K,t,_ls.P,sw.stuck),ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);},w=Math.min(ss(0,.10,t),1-ss(CH.dur-.17,CH.dur,t)),wl=Math.min(ss(.02,.15,t),1-ss(CH.dur-.25,CH.dur-.05,t));
+  const P=axePose(K,t,_ls.P,sw.stuck),ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);},w=Math.min(sw.from?1:ss(0,.10,t),1-ss(CH.dur-.17,CH.dur,t)),wl=Math.min(sw.from?1:ss(.02,.15,t),1-ss(CH.dur-.25,CH.dur-.05,t));
   /* the body: part of the turn is all of him, the rest his chest against his hips; leaning away, then into it */
   const yaw=P.tw*.42,cr=P.cr*1.25,my=M.scale.y;U.uTw.value=U.uTw.value*(1-w)+P.tw*.62;M.rotation.y+=yaw;M.rotation.x+=P.ln*.8;M.rotation.z+=-P.tw*.15;
   M.scale.y*=1-.11*cr;M.scale.x*=1+.055*cr;M.scale.z*=1+.055*cr;M.position.y+=.5*S*(M.scale.y-my);M.position.x+=(P.tw*.05+P.shv*.004)*S;
   U.uYaw.value-=yaw*.8;T.head.rotation.y-=yaw*.8;/* he keeps his eyes on it */
   /* from the way he faces to his own turned body */const bq=_lh.qa.setFromAxisAngle(_ls.y,-yaw);
   const cyl=(p,out)=>{const a=p.x*D2R;return out.set(-Math.sin(a)*p.y,p.z-.5,Math.cos(a)*p.y).applyQuaternion(bq).add(_ls.h.set(x0,0,-.05)).multiplyScalar(S);};
-  const sc=o.userData.s0*LH_SC;
+  const sc=o.userData.s0*(K.sc||LH_SC);
   const pos=cyl(P.p,_lh.p),q=_lh.q.copy(bq).multiply(P.q);
   const at=(y,out)=>{bentPt(y,P.bend,out).multiplyScalar(sc);out.x*=P.sx;out.y*=P.sy;return out.applyQuaternion(q).add(pos);};
   if(sw.stuck&&P.A==='hit'&&P.B==='hit'){/* the head stays where it bit, the handle shakes about it */const h=new V3(0,.36*sc,0).applyQuaternion(q).add(pos);q.multiply(new THREE.Quaternion().setFromAxisAngle(_lh.z,P.wob*.8));pos.add(h.sub(at(.36,new V3())));}
@@ -111,7 +89,7 @@ function lhSwing(T,o,K,sw){const U=T.U,S=LITTLE.S,M=T.mov,t=sw.t,C=T.swC||(T.swC
   o.position.copy(pos);o.quaternion.copy(q);o.scale.set(o.userData.s0*P.sx,o.userData.s0*P.sy,o.userData.s0);o.userData.sw=1;if(o.userData.bend)o.userData.bend.value=P.bend;
   /* the arms: each worked out from where its fist is on the handle. Closed, his gloves are the user's fist (as on the drill), his own open ones hidden (uGun 2) */
   const H=new V3(0,1,0).applyQuaternion(q),B=(a,b)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,b,new V3().crossVectors(a,b))),F=lhFists(T),shut=!!F&&w>.5&&wl>.6;
-  for(let i=0;i<2;i++){const s=i?1:-1,a=C.arm[i],r=laNow(T,i),G=LWA.G.clone(),k=i?wl:w,m=at(i?LH_L:0,new V3());if(i)G.x*=-1;
+  for(let i=0;i<2;i++){const s=i?1:-1,a=C.arm[i],r=laNow(T,i),G=LWA.G.clone(),k=i?wl:w,m=at(i?K.L||LH_L:(K.R||0)*w,new V3());if(i)G.x*=-1;
     /* knuckles away from the shoulder, thumb towards the head of the tool */const g=m.clone().multiplyScalar(1/S);g.y+=.5;const f=g.clone().sub(r.S);f.y+=.10;f.addScaledVector(H,-f.dot(H)).normalize();const pl=i?new V3().crossVectors(f,H):new V3().crossVectors(H,f),qq=B(pl,f).multiply(B(new V3(-s,0,0),new V3(0,-1,0)).invert());
     a.Q.slerpQuaternions(r.Q,qq,k);let W;
     if(shut){const Fi=F[i];Fi.position.copy(m);Fi.quaternion.copy(B(H,f));W=LH_CUFF.clone();if(i)W.z*=-1;W.applyQuaternion(Fi.quaternion).multiplyScalar(1/S).add(g);}
@@ -119,6 +97,6 @@ function lhSwing(T,o,K,sw){const U=T.U,S=LITTLE.S,M=T.mov,t=sw.t,C=T.swC||(T.swC
     a.S.copy(r.S);const e=r.E;laReach(a,i,W,new V3(s*.8,-.7,-.35),null,a.Q);if(k<1)a.E.lerpVectors(e,a.E,k);}
   if(F)for(const x of F)x.visible=shut;U.uGun.value=shut?2:0;C.k=1;
   /* the smear behind the head */
-  const sp=smearSpan(t,sw.stuck);if(sp){if(!T.smear){T.smear=smearMake(true);M.add(T.smear);}if(T.smear.parent!==M)M.add(T.smear);const pts=[],bb=bq.clone();
-    for(let i=0;i<=12;i++){const Q=axePose(K,sp[0]+(sp[1]-sp[0])*i/12,_ls.P2,false),pp=cyl(Q.p,new V3()),v=bentPt(.36,Q.bend,new V3()).multiplyScalar(sc);v.x*=Q.sx;v.y*=Q.sy;pts.push(v.applyQuaternion(bb.clone().multiply(Q.q)).add(pp));}
-    M.updateMatrix();T.root.updateWorldMatrix(true,false);const eye=camera.position.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(T.root.matrixWorld,M.matrix).invert());smearSet(T.smear,pts,eye,.08*S,.011*S);}}
+  const sp=smearSpan(t,sw.stuck,K);if(sp){if(!T.smear){T.smear=smearMake(true);M.add(T.smear);}if(T.smear.parent!==M)M.add(T.smear);const pts=[],bb=bq.clone();
+    for(let i=0;i<=12;i++){const Q=axePose(K,sp[0]+(sp[1]-sp[0])*i/12,_ls.P2,false),pp=cyl(Q.p,new V3()),v=bentPt(K.hd||.36,Q.bend,new V3()).multiplyScalar(sc);v.x*=Q.sx;v.y*=Q.sy;pts.push(v.applyQuaternion(bb.clone().multiply(Q.q)).add(pp));}
+    M.updateMatrix();T.root.updateWorldMatrix(true,false);const eye=camera.position.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(T.root.matrixWorld,M.matrix).invert());smearSet(T.smear,pts,eye,.08*S*(K.sw||1),.011*S);}}

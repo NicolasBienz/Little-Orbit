@@ -63,14 +63,14 @@ for(const n of['m_fab','m_comb','m_loader','m_sell','m_store'])loadModel(n,n+'.j
 for(const x of FAC_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}
 /* the skill tree: two more Factory nodes after the wind turbine */
 {const T=SKILL_TREES.find(t=>t.id==='factory'),add=(n)=>{T.nodes.push(n);n.tree=T;n.prev=T.nodes[T.nodes.length-2].id;SKILL_BY[n.id]=n;};
-  add({id:'f6',name:'Conveyor belts',cost:2,items:['fbelt','fturnl','fturnr','fsplit2','fsplit3','frampu','frampd','floader','fsell','fstore'],desc:'Belts, turns, splitters and ramps, a Loader, a Sell box and a Storage box'});
-  add({id:'f7',name:'Fabricator',cost:3,items:['ffab','fcomb'],desc:'The Fabricator turns one material into another: planks, bricks, bolts, glass, metal, plastic. The Combiner takes two belts and makes two materials into chips, toys, chairs, light bulbs, motors and robots'});}
+  add({id:'f6',name:'Conveyor belts',cost:1,items:['fbelt','fturnl','fturnr','fsplit2','fsplit3','frampu','frampd','floader','fsell','fstore'],desc:'Belts, turns, splitters and ramps, a Loader, a Sell box and a Storage box'});
+  add({id:'f7',name:'Fabricator',cost:1,items:['ffab','fcomb'],desc:'The Fabricator turns one material into another: planks, bricks, bolts, glass, metal, plastic. The Combiner takes two belts and makes two materials into chips, toys, chairs, light bulbs, motors and robots'});}
 BROOMS.factory.push(['flogi','Belts & machines',['fbelt','fturnl','fturnr','fsplit2','fsplit3','frampu','frampd','floader','fsell','fstore','ffab','fcomb']]);
 /* the recipe's icon floating over a fabricator */
 function facIcon(g,rec,R){const id=facRec(ITEM_BY[rec.type].fac,rec).id;R.icon=id;let s=g.userData.iconS;if(!s){s=new THREE.Sprite(new THREE.SpriteMaterial({depthWrite:false}));s.scale.set(.45,.45,1);s.position.set(0,ITEM_BY[rec.type].fac==='comb'?2.35:2.95,0);g.add(s);g.userData.iconS=s;}
   const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle='rgba(255,250,235,.92)';x.beginPath();x.arc(48,48,44,0,7);x.fill();x.lineWidth=5;x.strokeStyle='#202024';x.stroke();
   s.material.map?.dispose();const t=s.material.map=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;s.material.needsUpdate=true;
-  const im=new Image();im.onload=()=>{x.drawImage(im,18,18,60,60);t.needsUpdate=true;};im.src='data:image/svg+xml,'+encodeURIComponent(ICON[id].replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"'));}
+  const im=new Image();im.onload=()=>{x.drawImage(im,18,18,60,60);t.needsUpdate=true;};im.src=/<img/.test(ICON[id])?/src="([^"]+)"/.exec(ICON[id])[1]:'data:image/svg+xml,'+encodeURIComponent(ICON[id].replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"'));}
 /* ---- drawing what rides the belts: one instanced mesh per kind of thing ---- */
 function facGoodGeo(sh){switch(sh){
   case'log':{const g=new THREE.CylinderGeometry(.06,.06,.22,10);g.rotateX(Math.PI/2);return g;}

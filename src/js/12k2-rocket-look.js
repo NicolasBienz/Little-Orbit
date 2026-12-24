@@ -11,7 +11,7 @@ var RK_WINGS=[['classic','Classic'],['swept','Swept'],['delta','Delta'],['round'
   RK_STK_MAX=5,RK_STK=['⭐','⚡','❤️','😀','🔥','👽','🌈','🍀','💀','🚀','🌙','🎯','🍕','👑','🐱','💎','☮️','🦄'],
   RK_SW_BODY=['#f8eedb','#ffffff','#2b2f3a','#7fc8ff','#ffd84a','#9be37a','#ff9ad8','#c9a0ff'],RK_SW_PAINT=['#e8401f','#1f6fe8','#19c37a','#ffb400','#8a3dff','#ff3fb8','#111111','#f2f2f2'];
 function rkLook(){const L=profile&&profile.rkLook||{};return{model:L.model||null,body:L.body||null,paint:L.paint||null,fin:L.fin||'matte',wings:L.wings||'classic',win:L.win||'classic',ant:L.ant||'classic',st:L.st||[]};}
-function rkLookSig(){try{return JSON.stringify(profile.rkLook||{})+'|'+rkFixedKind();}catch(e){return'';}}
+function rkLookSig(){try{return JSON.stringify(profile.rkLook||{})+'|'+rkFixedKind()+'|'+Math.max(3,profile.level||0);}catch(e){return'';}}
 const rkHex=c=>'#'+c.clone().convertLinearToSRGB().getHexString();
 function rkColors(L){return{body:L.body?new THREE.Color(L.body):RK_DEFU.body.value.clone(),paint:L.paint?new THREE.Color(L.paint):RK_DEFU.paint.value.clone()};}
 /* your rocket */
@@ -56,7 +56,7 @@ function rkProfile(mdl){const h=mdl.getObjectByName('Hull');if(!h)return y=>.43;
   const ks=Object.keys(B).map(Number).sort((a,b)=>a-b),f=y=>{const b=y*20,i0=Math.floor(b),t=b-i0;const r0=B[i0]??B[ks.reduce((p,k)=>Math.abs(k-i0)<Math.abs(p-i0)?k:p,ks[0])],r1=B[i0+1]??r0;return r0+(r1-r0)*t;};
   h.geometry.computeBoundingBox();f.top=h.geometry.boundingBox.max.y;f.bot=h.geometry.boundingBox.min.y;h.userData.prof=f;return f;}
 var RK_STK_TX={};
-function rkStickerTex(k){if(RK_STK_TX[k])return RK_STK_TX[k];const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';x.font='84px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
+function rkStickerTex(k){if(RK_STK_TX[k])return RK_STK_TX[k];const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';x.font='84px "Orbit Icons","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
   /* die-cut: a white outline all round, then the picture */x.filter='brightness(0) invert(1)';for(let a=0;a<16;a++)x.fillText(k,64+Math.cos(a/16*6.283)*6,68+Math.sin(a/16*6.283)*6);x.filter='none';x.fillText(k,64,68);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return RK_STK_TX[k]=t;}
 function rkApplyLook(g,kind,L){const mdl=g.children.find(c=>!c.userData.rkDecor);if(!mdl)return;for(const c of[...g.children])if(c.userData.rkDecor)g.remove(c);
@@ -88,6 +88,8 @@ function rkApplyLook(g,kind,L){const mdl=g.children.find(c=>!c.userData.rkDecor)
       const gl=add(new THREE.CircleGeometry(.085,24),toon(new THREE.Color(.55,.8,.95)),false);gl.position.copy(c);gl.lookAt(c.clone().add(n));
       const rim=add(new THREE.TorusGeometry(.09,.016,6,24),METAL);rim.position.copy(c);rim.lookAt(c.clone().add(n));}
     if(L.win==='visor'){const pts=[];for(let k=0;k<=24;k++){const t=Math.PI*(.08+.84*k/24),y=Y0+Math.sin(t)*.27,a=Math.cos(t)*.29/prof(y);pts.push(surf(a,y,.03));}add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),40,.04,8,false),PAINT);}}
+  /* what the alien helper built on at levels 4 to 10 (13q2) */
+  try{rkKit(D,prof,top,L.kl??(profile.level||0),{PAINT,METAL});}catch(e){console.warn('kit',e);}
   /* antenna */
   if(ant){const T=top-.01,rod=(x,z,h,lean)=>{const m=add(new THREE.CylinderGeometry(.012,.016,h,6),METAL,false);m.position.set(x+Math.sin(lean)*h/2,T+Math.cos(lean)*h/2,z);m.rotation.z=-lean;return m;};
     if(L.ant==='twin'){for(const s of[-1,1]){rod(0,0,.32,s*.35);const b=add(new THREE.SphereGeometry(.035,10,8),PAINT);b.position.set(Math.sin(s*.35)*.32,T+Math.cos(.35)*.32,0);}}

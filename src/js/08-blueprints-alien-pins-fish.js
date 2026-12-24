@@ -5,9 +5,6 @@ const BPCOST={pine:{sticks:2,leaves:4},boulder:{stone:5,pebbles:3},wheat:{leaves
   bridge:{wood:6,rope:2},longbridge:{wood:10,rope:3},stonebridge:{stone:12},
   log:{wood:2},plank:{wood:2},stone:{stone:2},tudor:{wood:2,stone:1},oak:{wood:1},cobble:{stone:1},dirt:{pebbles:1},terra:{stone:1},
   plankdoor:{wood:2,rope:1},barndoor:{wood:3,rope:1},dutchdoor:{wood:3,rope:1},cottagedoor:{wood:3,pebbles:1}};
-function costOf(kind,rec){const id=kind==='walls'||kind==='floors'?rec.style:rec.type;if(BPCOST[id])return{...BPCOST[id]};
-  const pr=kind==='walls'?WALL_BY[id]?.price:kind==='floors'?FLOOR_BY[id]?.price:kind==='doors'?DOOR_BY[id]?.price:ITEM_BY[id]?.price;
-  return{stone:Math.max(1,Math.ceil((pr||100)/150)),wood:Math.max(1,Math.ceil((pr||100)/300))};}
 const RESN={appleseed:'apple seeds',wood:'wood',stone:'stone',food:'food',sticks:'sticks',pebbles:'small rocks',leaves:'leaves',rope:'rope'},RES1={appleseed:'apple seed',sticks:'stick',pebbles:'small rock',leaves:'leaf'};
 const needTxt=n=>Object.entries(n).filter(([,v])=>v>0).map(([k,v])=>`${v} ${v===1?(RES1[k]||RESN[k]||k):(RESN[k]||k)}`).join(', ');
 /* blueprints are gone: everything placed in building mode is built straight away */
@@ -34,12 +31,9 @@ function deposit(B){const{kind,key,rec}=B,left=bpLeft(rec.bp),R_=profile.res,got
   else toast(`Added ${needTxt(got)} · still needs ${needTxt(rest)}`,true);
   saveProfile();bpRedraw(kind,key,rec);commit();renderInv();}
 let bpTipT=0;
-/* how far the rocket is from you, and whether you can see it from here (first thing the centre ray hits, up to 40 m) */
-function rocketDist(it){return new V3(...it.p).normalize().multiplyScalar(R+.6).distanceTo(fp.p.clone().multiplyScalar(R+fp.y+.9));}
 function farRocket(){const h=ray.intersectObjects([groups.items,groups.walls,planet],true).find(h=>h.object.visible!==false);if(!h||h.distance>40)return null;let a=h.object;while(a&&!a.userData.kind)a=a.parent;
   if(!a||a.userData.kind!=='items')return null;const it=state.items[a.userData.key];return it?.type==='wreck'?{k:a.userData.key,it,dist:h.distance}:null;}
 const LMB_ICON='<svg viewBox="0 0 16 22" aria-label="Left mouse button"><rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="#dbeeff" stroke-width="1.5"/><path d="M8 1.2A6.8 6.8 0 0 0 1.2 8V9H8Z" fill="#8fd0ff"/><line x1="8" y1="1" x2="8" y2="9" stroke="#dbeeff" stroke-width="1.2"/><line x1="1" y1="9" x2="15" y2="9" stroke="#dbeeff" stroke-width="1.2"/></svg>';
-const RMB_ICON='<svg viewBox="0 0 16 22" aria-label="Right mouse button"><rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="#dbeeff" stroke-width="1.5"/><path d="M8 1.2A6.8 6.8 0 0 1 14.8 8V9H8Z" fill="#8fd0ff"/><line x1="8" y1="1" x2="8" y2="9" stroke="#dbeeff" stroke-width="1.2"/><line x1="1" y1="9" x2="15" y2="9" stroke="#dbeeff" stroke-width="1.2"/></svg>';
 function updateBpTip(dt){bpTipT-=dt;if(bpTipT>0)return;bpTipT=.15;const el=$('bpTip');if(!fp){el.classList.remove('on');return;}
   /* only things within reach are worth testing: a short ray skips everything else by its bounding sphere */const f0=ray.far;ray.far=6.5;try{updateBpTip0(el);}finally{ray.far=f0;}}
 function updateBpTip0(el){
@@ -271,7 +265,7 @@ $('pinsList').addEventListener('click',e=>{const b=e.target.closest('[data-a]'),
   if(a==='icon'||a==='col'){rebuildPins();commit();renderPins();$('pinHud').innerHTML='';$('mmPins').innerHTML='';}});
 $('pinsList').addEventListener('input',e=>{if(e.target.dataset.a!=='name')return;const row=e.target.closest('.pinRow'),q=allPins().find(x=>x.id===row.dataset.id);if(q){q.name=e.target.value.trim()||'Pin';commit();$('pinHud').innerHTML='';}});
 function makePin(pn){const g=new THREE.Group(),red=std(new THREE.Color(pinCol(pn)).getHex(),.4,0),wh=std(0xffffff,.5,0);
-  if(pn.icon){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='46px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(pn.icon,32,36);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.setScalar(.6);sp.position.y=1.75;g.add(sp);}
+  if(pn.icon){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='46px "Orbit Icons",serif';x.textAlign='center';x.textBaseline='middle';x.fillText(pn.icon,32,36);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.setScalar(.6);sp.position.y=1.75;g.add(sp);}
   const head=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),red);head.position.y=1.15;g.add(head);
   const dot=new THREE.Mesh(new THREE.SphereGeometry(.08,10,8),wh);dot.position.set(0,1.18,.16);g.add(dot);
   const tip=new THREE.Mesh(new THREE.ConeGeometry(.16,.9,12),red);tip.rotation.x=Math.PI;tip.position.y=.6;g.add(tip);
@@ -403,27 +397,18 @@ function fishUpdate(dt,t){if(!state)return;const sig=R+'|'+JSON.stringify(state.
     const fw=F.f.clone().applyAxisAngle(ax,-F.pitch),up=F.p.clone().applyAxisAngle(ax,-F.pitch).applyAxisAngle(fw,F.roll),rt=new V3().crossVectors(up,fw).normalize(),u2=new V3().crossVectors(fw,rt);
     m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,u2,fw));
     const U=m.userData.U;if(U){U.uPh.value=F.ph;U.uAmp.value=F.amp;U.uFlap.value=F.flap;U.uFold.value=F.fold;U.uRow.value=F.row;const zS=.08,tw=ss01(.12,-.36,zS);U.uSway.value=F.amp*(.12+tw*tw)*Math.sin(F.ph-zS*9);}}}
-function fishAt(maxD){const h=ray.intersectObject(fishG,true)[0];if(!h||h.distance>maxD)return null;let a=h.object;while(a&&a.userData.i==null)a=a.parent;return a?fishes[a.userData.i]:null;}
+function fishAt(maxD){for(const h of ray.intersectObject(fishG,true)){if(h.distance>maxD)return null;let a=h.object;while(a&&a.userData.i==null)a=a.parent;const F=a&&fishes[a.userData.i];if(F&&!F.gone)return F;/* a caught one is hidden, but a ray still finds it */}return null;}
 function spearFish(F){const r=profile.res;if(!(r.spear>0))return toast('A winged alien fish! Craft a spear (2 sticks, a small rock, a rope) to catch it');
   hotUse('spear');spearThrust=.35;F.gone=Date.now()+(300+Math.random()*300)*1000;F.m.visible=false;r.food=(r.food||0)+2;r.ffish=(r.ffish||0)+1;saveProfile();renderInv();toast('Caught a winged alien fish · +2 food · +1 fish',true);}
 /* the spear in your hand while walking */
 /* what's in your hand is drawn on top with its own fixed camera, so a wide field of view doesn't stretch it */
 const vmScene=new THREE.Scene(),vmCam=new THREE.PerspectiveCamera(62,1,.01,10);vmScene.add(new THREE.AmbientLight(0xffffff,1.15));{const l=new THREE.DirectionalLight(0xffffff,1.9);l.position.set(.6,1,.8);vmScene.add(l);}vmScene.add(vmCam);
-const spearVM=new THREE.Group();{const st=new THREE.Mesh(new THREE.CylinderGeometry(.016,.02,1.1,8),mat(0x8a5a32));st.rotation.x=Math.PI/2;st.position.z=.1;spearVM.add(st);
-  const hd=new THREE.Mesh(rockGeo(.06,4),rockMat);hd.scale.set(.8,.45,2.4);hd.position.z=-.58;spearVM.add(hd);
-  const rp=new THREE.Mesh(new THREE.TorusGeometry(.026,.01,5,10),mat(0xb89a5a));rp.position.z=-.45;spearVM.add(rp);}
-spearVM.position.set(.3,-.26,-.5);spearVM.rotation.set(.18,.1,0);spearVM.visible=false;vmCam.add(spearVM);scene.add(camera);let spearThrust=0;
-/* the other tools in your hand: a short handle with a stone head */
-const toolVM={};for(const kind of['axe','pickaxe','hammer','hoe']){const g=new THREE.Group(),st=new THREE.Mesh(new THREE.CylinderGeometry(.018,.022,.5,8),mat(0x8a5a32));g.add(st);const hd=new THREE.Group();hd.position.y=.22;g.add(hd);
-  if(kind==='axe'){const b=new THREE.Mesh(rockGeo(.07,1),rockMat);b.scale.set(1.6,1,.5);b.position.x=.07;hd.add(b);}
-  else if(kind==='hammer'){hd.add(new THREE.Mesh(new THREE.BoxGeometry(.17,.08,.08),rockMat));}
-  else if(kind==='hoe'){const b=new THREE.Mesh(new THREE.BoxGeometry(.15,.025,.1),mat(0x9a948a));b.position.set(.06,0,.04);hd.add(b);}
-  else{for(const sx of[-1,1]){const c=new THREE.Mesh(new THREE.ConeGeometry(.03,.16,6),mat(0x9a948a));c.rotation.z=-sx*Math.PI/2;c.position.x=sx*.09;hd.add(c);}hd.add(new THREE.Mesh(rockGeo(.04,2),rockMat));}
-  const rp=new THREE.Mesh(new THREE.TorusGeometry(.028,.01,5,10),mat(0xb89a5a));rp.rotation.x=Math.PI/2;rp.position.y=.18;g.add(rp);
+const spearVM=new THREE.Group();spearVM.position.set(.3,-.26,-.5);spearVM.rotation.set(.18,.1,0);spearVM.visible=false;vmCam.add(spearVM);scene.add(camera);let spearThrust=0;
+/* the other tools in your hand (13zx-tools6 puts them in) */
+const toolVM={};for(const kind of['axe','pickaxe','hammer','hoe']){const g=new THREE.Group();
   g.scale.setScalar(.6);g.position.set(.3,-.27,-.6);g.rotation.set(.35,.2,-.35);g.visible=false;vmCam.add(g);toolVM[kind]=g;}
-function spearUpdate(dt){if(fp&&(frame.ht=(frame.ht||0)+dt)>.25){frame.ht=0;renderHot();}const held=fp&&!fp.tp&&!fp.inRocket&&!fp.dive&&!fp.hs&&!fp.roll&&!flight&&!scope&&!camBlendOn()&&!wgShown()&&!VIT.use?heldItem():null;try{useVMTick(dt,held);}catch(e){if(!window._uvErr){window._uvErr=1;console.error(e);}}tillStep();spearThrust=Math.max(0,spearThrust-dt);const k=spearThrust>0?Math.sin((1-spearThrust/.35)*Math.PI):0,bob=Math.sin(performance.now()/400)*.008;
-  axeFxTick(dt);axeVM(dt,held);pickVM(dt,held);drillTick(dt,held);if(typeof fpHandsAttach==='function'&&FPH.tpl&&FPH.done.size<2)fpHandsAttach();if(typeof fpArmsTick==='function')fpArmsTick(held);for(const[kind,g]of Object.entries(toolVM)){if(kind==='axe'&&AXE.vm)continue;if(kind==='pickaxe'&&PICK.vm)continue;g.visible=held===kind;if(g.visible){g.rotation.x=.35-k*1.3;g.position.y=-.27+bob;}}
-  const on=held==='spear';spearVM.visible=on;if(!on)return;spearVM.position.z=-.5-k*.4;spearVM.position.y=-.26+bob;}
+function spearUpdate(dt){if(fp&&(frame.ht=(frame.ht||0)+dt)>.25){frame.ht=0;renderHot();}const held=fp&&!fp.tp&&!fp.inRocket&&!fp.dive&&!fp.hs&&!fp.roll&&!flight&&!scope&&!camBlendOn()&&!wgShown()&&!VIT.use?heldItem():null;try{useVMTick(dt,held);}catch(e){if(!window._uvErr){window._uvErr=1;console.error(e);}}tillStep();spearThrust=Math.max(0,spearThrust-dt);
+  axeFxTick(dt);axeVM(dt,held);pickVM(dt,held);drillTick(dt,held);swtVM(dt,held);if(typeof fpHandsAttach==='function'&&FPH.tpl&&FPH.done.size<5)fpHandsAttach();if(typeof fpArmsTick==='function')fpArmsTick(held);}
 /* a leaf (the bunch you hold, 12s2) */
 function leafMesh(){const sh=new THREE.Shape();sh.moveTo(0,0);sh.bezierCurveTo(.2,.08,.26,.32,0,.62);sh.bezierCurveTo(-.26,.32,-.2,.08,0,0);
   const g=new THREE.Group(),m=new THREE.Mesh(new THREE.ShapeGeometry(sh,12),new THREE.MeshStandardMaterial({color:0x3f9a3a,side:THREE.DoubleSide,roughness:.6}));m.position.y=-.31;g.add(m);

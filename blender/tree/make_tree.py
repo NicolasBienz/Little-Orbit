@@ -1,6 +1,6 @@
 """The cartoon trees (item 'pine'), made from scratch. Run with Blender's Python from the repo root:
     /tmp/bl/bin/python blender/tree/make_tree.py -- /tmp/ctree [0 1 2 3 4] [--quick]
-Writes /tmp/ctree/ctree.glb (then node tools/pack_textured.mjs /tmp/ctree/ctree.glb models/ctree.glb) and images/ctree_<n>.webp straight into the repo (--quick: into /tmp/ctree).
+Writes /tmp/ctree/ctree.glb (then node tools/pack_bare.mjs /tmp/ctree/ctree.glb models/ctree.glb 13) and images/ctree_<n>.webp straight into the repo (--quick: into /tmp/ctree).
 shapes.py = the drawings, sdf.py = soft shapes and meshing, extras.py = what lives on the tree, paint.py = the bark.
 Meshes: w<tree>_<detail> trunk, limbs, roots and what lives on them · s<tree> the stump. Twigs, leaves, blossom and heaps are grown by the game (12p2-trees.js) from the numbers
 in the scene's extras: clumps (the puffs: middle, half sizes), ends (for each puff the end of the limb that carries it: place, direction, thickness, and 1 if a longer bough has to
@@ -125,7 +125,7 @@ def bake(P,F,T,Fd,L,Tr):
         g=~h&(n>0);g[TOP:]=False;im[g]=(s[g]/n[g][:,None]);h|=g
     im[:TOP][~h[:TOP]]=paint.SHADE;im[TOP:]=paint.strip();return im,have.mean()
 def saveimg(im,path):
-    np.save(os.path.join(OUT,os.path.basename(path)[:-5]+'.npy'),(np.clip(im,0,1)*255+.5).astype(np.uint8));h,w=im.shape[:2];b=bpy.data.images.new('t',w,h,alpha=False);px=np.ones((h,w,4),np.float32);px[...,:3]=im[::-1];b.pixels.foreach_set(px.ravel());b.file_format='WEBP';b.save(filepath=path,quality=80);bpy.data.images.remove(b)
+    np.save(os.path.join(OUT,os.path.basename(path)[:-5]+'.npy'),(np.clip(im,0,1)*255+.5).astype(np.uint8));h,w=im.shape[:2];b=bpy.data.images.new('t',w,h,alpha=False);px=np.ones((h,w,4),np.float32);px[...,:3]=im[::-1];b.pixels.foreach_set(px.ravel());b.file_format='WEBP';b.save(filepath=path,quality=72);bpy.data.images.remove(b)
 def glb(path,meshes,extras):
     """a plain .glb: name -> (points, normals, places in the picture, triangles)"""
     B=b'';V_=[];Ac=[];Me=[];No=[]

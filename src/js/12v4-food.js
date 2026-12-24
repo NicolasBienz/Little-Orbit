@@ -1,5 +1,5 @@
 /* ---------- cooking: 22 plates and what goes in them ----------
-   Everything here is an ordinary bag item (profile.res, INV, ICON). PLATES: each dish's need (its real ingredients), the Management skill that teaches it (k1..k5), what
+   Everything here is an ordinary bag item (profile.res, INV, ICON). PLATES: each dish's need (its real ingredients), the Food level that teaches it (fd1..fd3), what
    eating it does (eat: needs filled, heal, and buff: a BUFFS id of its own). FOOD_ING: the ingredients; FOOD_SRC: where each one comes from, shown when you're short of it.
    What a harvest gives the kitchen is FOOD_FROM (type → [ingredient, how many]; foodYield, called by hand and automatic harvests): the last 15 plates can be made from the
    farm alone (and a fish from the spear, 08), the user's wish. Butter, cheese, chocolate and flour are made in the crafting panel; the rest is sold in shops (13p).
@@ -9,29 +9,29 @@
    Also here, for the crafting panel (12z5): its sections (CRAFT_SECS, craftSec) and the numbers under a thing (craftStat). A new craftable thing: put its section in
    CRAFT_SEC and, if it has a number worth showing, a line in CRAFT_STAT (the user's rule: stats only, no descriptions) */
 var PLATES={
-  f_burrito:{n:'Burrito',skill:'k1',need:{fflour:1,fbeef:1,frice:1,fbeans:1,favocado:1,fcorn:1,ftomato:1},eat:{food:55},buff:'fdash',worth:90},
-  f_bolon:{n:'Bolón mixto',skill:'k2',need:{fplantain:2,fcheese:1,fpork:1,fegg:1,fonion:1,ftomato:1,fcoffee:1},eat:{food:60},heal:25,buff:'fmight',worth:100},
-  f_ramen:{n:'Ramen',skill:'k3',need:{fflour:2,fegg:1,fpork:1,fnaruto:1,fnori:1,fspring:1,fsoy:1},eat:{food:65,cozy:20},buff:'fwarm',worth:120},
-  f_pizza:{n:'Pizza',skill:'k3',need:{fflour:2,ftomato:2,fcheese:2,fpepp:1,fbasil:1},eat:{food:55,cozy:10},buff:'flucky',worth:120},
-  f_lasagna:{n:'Lasagna',skill:'k4',need:{fflour:2,ftomato:2,fcheese:2,fbeef:1,fonion:1,fbasil:1},eat:{food:80},buff:'fhearty',worth:140},
-  f_sushi:{n:'Sushi',skill:'k4',need:{frice:2,fnori:1,ffish:1,fprawn:1,favocado:1,fegg:1,fsoy:1},eat:{food:45},buff:'flight',worth:150},
-  f_ceviche:{n:'Ceviche',skill:'k5',need:{fprawn:2,flime:2,fonion:1,ftomato:1,fcilan:1,fplantain:1,fcorn:1},eat:{food:45,rest:15},buff:'fcool',worth:150},
+  f_burrito:{n:'Burrito',skill:'fd1',need:{fflour:1,fbeef:1,frice:1,fbeans:1,favocado:1,fcorn:1,ftomato:1},eat:{food:55},buff:'fdash',worth:90},
+  f_bolon:{n:'Bolón mixto',skill:'fd1',need:{fplantain:2,fcheese:1,fpork:1,fegg:1,fonion:1,ftomato:1,fcoffee:1},eat:{food:60},heal:25,buff:'fmight',worth:100},
+  f_ramen:{n:'Ramen',skill:'fd2',need:{fflour:2,fegg:1,fpork:1,fnaruto:1,fnori:1,fspring:1,fsoy:1},eat:{food:65,cozy:20},buff:'fwarm',worth:120},
+  f_pizza:{n:'Pizza',skill:'fd2',need:{fflour:2,ftomato:2,fcheese:2,fpepp:1,fbasil:1},eat:{food:55,cozy:10},buff:'flucky',worth:120},
+  f_lasagna:{n:'Lasagna',skill:'fd3',need:{fflour:2,ftomato:2,fcheese:2,fbeef:1,fonion:1,fbasil:1},eat:{food:80},buff:'fhearty',worth:140},
+  f_sushi:{n:'Sushi',skill:'fd3',need:{frice:2,fnori:1,ffish:1,fprawn:1,favocado:1,fegg:1,fsoy:1},eat:{food:45},buff:'flight',worth:150},
+  f_ceviche:{n:'Ceviche',skill:'fd3',need:{fprawn:2,flime:2,fonion:1,ftomato:1,fcilan:1,fplantain:1,fcorn:1},eat:{food:45,rest:15},buff:'fcool',worth:150},
   /* these can all be grown */
-  f_popcorn:{n:'Popcorn',skill:'k1',need:{fcorn:2,fbutter:1},eat:{food:25,cozy:15},buff:'fpop',worth:40},
-  f_omelette:{n:'Omelette',skill:'k1',need:{fegg:3,fmilk:1,fcheese:1,fpepper:1,fonion:1},eat:{food:45},buff:'fsunny',worth:70},
-  f_salad:{n:'Garden salad',skill:'k1',need:{flettuce:2,ftomato:1,fcarrot:1,fonion:1,fpepper:1,foil:1,fcheese:1},eat:{food:35,rest:10},heal:20,buff:'ffresh',worth:75},
-  f_pancakes:{n:'Pancakes',skill:'k2',need:{fflour:1,fegg:1,fmilk:1,fbutter:1,fhoney:1,fstraw:1},eat:{food:45,rest:15},buff:'fstack',worth:80},
-  f_burger:{n:'Cheeseburger',skill:'k2',need:{fflour:1,fbeef:1,fcheese:1,ftomato:1,flettuce:1,fonion:1},eat:{food:60},buff:'fbig',worth:95},
-  f_fishchips:{n:'Fish & chips',skill:'k2',need:{ffish:1,fpotato:2,fflour:1,fegg:1,foil:1},eat:{food:60},buff:'fsalty',worth:95},
-  f_spaghetti:{n:'Spaghetti & meatballs',skill:'k3',need:{fflour:2,fegg:1,fbeef:1,ftomato:2,fcheese:1},eat:{food:70},buff:'flong',worth:120},
-  f_fondue:{n:'Cheese fondue',skill:'k3',need:{fcheese:3,fflour:1,fpotato:1,fapple:1},eat:{food:55,cozy:25},buff:'fgooey',worth:125},
-  f_psoup:{n:'Pumpkin soup',skill:'k3',need:{fpumpkin:1,fonion:1,fmilk:1,fbutter:1},eat:{food:50,cozy:15},buff:'fspook',worth:95},
-  f_kebab:{n:'Kebabs',skill:'k4',need:{fbeef:2,fpepper:1,fonion:1,ftomato:1,foil:1},eat:{food:60},buff:'ffire',worth:130},
-  f_applepie:{n:'Apple pie',skill:'k4',need:{fapple:3,fflour:2,fbutter:1,fhoney:1},eat:{food:45,cozy:25},buff:'fhomey',worth:120},
-  f_carrotcake:{n:'Carrot cake',skill:'k4',need:{fcarrot:2,fflour:1,fegg:1,fcheese:1,fhoney:1},eat:{food:45,rest:20},buff:'fkeen',worth:120},
-  f_churros:{n:'Churros with chocolate',skill:'k5',need:{fflour:2,fegg:1,foil:1,fchoc:1,fhoney:1},eat:{food:40,cozy:20},buff:'fcrunch',worth:130},
-  f_bsplit:{n:'Banana split',skill:'k5',need:{fbanana:1,fmilk:2,fchoc:1,fstraw:1},eat:{food:40,cozy:20},buff:'fsugar',worth:130},
-  f_roast:{n:'Whole roasted turkey',skill:'k5',need:{fturkey:1,fpotato:2,fcarrot:2,fonion:1,fbutter:1},eat:{food:100,cozy:20},heal:50,buff:'ffeast',worth:220}};
+  f_popcorn:{n:'Popcorn',skill:'fd1',need:{fcorn:2,fbutter:1},eat:{food:25,cozy:15},buff:'fpop',worth:40},
+  f_omelette:{n:'Omelette',skill:'fd1',need:{fegg:3,fmilk:1,fcheese:1,fpepper:1,fonion:1},eat:{food:45},buff:'fsunny',worth:70},
+  f_salad:{n:'Garden salad',skill:'fd1',need:{flettuce:2,ftomato:1,fcarrot:1,fonion:1,fpepper:1,foil:1,fcheese:1},eat:{food:35,rest:10},heal:20,buff:'ffresh',worth:75},
+  f_pancakes:{n:'Pancakes',skill:'fd1',need:{fflour:1,fegg:1,fmilk:1,fbutter:1,fhoney:1,fstraw:1},eat:{food:45,rest:15},buff:'fstack',worth:80},
+  f_burger:{n:'Cheeseburger',skill:'fd1',need:{fflour:1,fbeef:1,fcheese:1,ftomato:1,flettuce:1,fonion:1},eat:{food:60},buff:'fbig',worth:95},
+  f_fishchips:{n:'Fish & chips',skill:'fd1',need:{ffish:1,fpotato:2,fflour:1,fegg:1,foil:1},eat:{food:60},buff:'fsalty',worth:95},
+  f_spaghetti:{n:'Spaghetti & meatballs',skill:'fd2',need:{fflour:2,fegg:1,fbeef:1,ftomato:2,fcheese:1},eat:{food:70},buff:'flong',worth:120},
+  f_fondue:{n:'Cheese fondue',skill:'fd2',need:{fcheese:3,fflour:1,fpotato:1,fapple:1},eat:{food:55,cozy:25},buff:'fgooey',worth:125},
+  f_psoup:{n:'Pumpkin soup',skill:'fd2',need:{fpumpkin:1,fonion:1,fmilk:1,fbutter:1},eat:{food:50,cozy:15},buff:'fspook',worth:95},
+  f_kebab:{n:'Kebabs',skill:'fd2',need:{fbeef:2,fpepper:1,fonion:1,ftomato:1,foil:1},eat:{food:60},buff:'ffire',worth:130},
+  f_applepie:{n:'Apple pie',skill:'fd2',need:{fapple:3,fflour:2,fbutter:1,fhoney:1},eat:{food:45,cozy:25},buff:'fhomey',worth:120},
+  f_carrotcake:{n:'Carrot cake',skill:'fd3',need:{fcarrot:2,fflour:1,fegg:1,fcheese:1,fhoney:1},eat:{food:45,rest:20},buff:'fkeen',worth:120},
+  f_churros:{n:'Churros with chocolate',skill:'fd3',need:{fflour:2,fegg:1,foil:1,fchoc:1,fhoney:1},eat:{food:40,cozy:20},buff:'fcrunch',worth:130},
+  f_bsplit:{n:'Banana split',skill:'fd3',need:{fbanana:1,fmilk:2,fchoc:1,fstraw:1},eat:{food:40,cozy:20},buff:'fsugar',worth:130},
+  f_roast:{n:'Whole roasted turkey',skill:'fd3',need:{fturkey:1,fpotato:2,fcarrot:2,fonion:1,fbutter:1},eat:{food:100,cozy:20},heal:50,buff:'ffeast',worth:220}};
 /* name, worth */
 var FOOD_ING={fwheat:['Wheat',3],fcorn:['Corn',4],fegg:['Eggs',5],ffish:['Fish',8],fflour:['Flour',6],ftomato:['Tomatoes',4],fonion:['Red onions',4],fspring:['Spring onions',4],fbasil:['Basil',4],fcilan:['Cilantro',4],flime:['Limes',4],favocado:['Avocados',6],
   fplantain:['Green plantains',4],fcheese:['Cheese',7],fpork:['Pork',9],fbeef:['Beef',9],fpepp:['Pepperoni',8],fprawn:['Prawns',9],fnori:['Nori',5],fnaruto:['Naruto',7],fsoy:['Soy sauce',5],frice:['Rice',4],fbeans:['Beans',4],fcoffee:['Coffee',6],
@@ -121,6 +121,7 @@ const statT=s=>s>=60?+(s/60).toFixed(1)+' min':s+'s',statN=v=>+v.toFixed(1),stat
 function buffStat(id){const B=BUFFS[id];if(!B)return[];const L=[];if(B.hp)L.push('+'+B.hp+' health');if(B.speed)L.push(statP(B.speed)+' speed');if(B.dmg)L.push(statP(B.dmg)+' damage');if(B.take)L.push(statP(B.take)+' damage taken');if(B.jump)L.push(statP(B.jump)+' jump');if(B.loot)L.push('×'+B.loot+' loot');if(B.notice)L.push(statP(B.notice)+' enemy sight');return L.length?[L.join(', ')+' · '+statT(B.t)]:L;}
 var CRAFT_STAT={axe:()=>[statN(MELEE_DMG/CH.dur)+'dps'],pickaxe:()=>[statN(MELEE_DMG/CH.dur)+'dps'],hoverboard:()=>[BOARD.SPEED+'m/s'],drill:()=>['a vein in '+DRILL_T+'s'],
   bandage:()=>['+'+BANDAGE_HP+' health',USE.bandage.dur+'s to put on'],potion:()=>['+'+POTION_HP+' health'],vigor:()=>buffStat('vigor'),adrenaline:()=>buffStat('adrenaline')};
+for(const k in VPOT)CRAFT_STAT[k]=()=>buffStat(VPOT[k].buff);
 function craftStat(c){const f=CRAFT_STAT[c.id];if(f)return f();if(ARMORS[c.id])return['+'+ARMORS[c.id].hp+' health'];const P=PLATES[c.id];
   if(P)return[...Object.entries(P.eat).map(([k,v])=>'+'+v+' '+{food:'food',cozy:'comfort',rest:'energy'}[k]),...(P.heal?['+'+P.heal+' health']:[]),...buffStat(P.buff)];return[];}
 

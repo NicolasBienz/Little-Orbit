@@ -92,7 +92,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   Without an end or payout (the iceberg): `drillHoldStart({p: ground point (world), tint: chip colour, tick(dt), end()})` → true if it started (needs the drill in hand), `drillHoldEnd()` hops off, `DRILL.hold` true while running; it also ends by itself
   (walking off, jump, swim, sit, down, flight, a panel, drill put away: `drillCant`). Another player's avatar: `st.held='drill'`, `st.swing=drillSwing()` {kind,t,dur (null = no end yet),face}.
   12s7 is Little carrying and riding it (both arms `T.drC`, legs through `uWl/uLg/uLq` like 12s3).
-  `mineExtras(st)` (called by `miningState`, once per save via `st.drillV`) adds the crate and veins ('mvein', `rec.min` iron/copper/gold/crystal, `MINERALS`, regrows like a crop; geometry shared/merged in `veinMake`). Headless tests: the mining world can run
+  `makeMiningWorld` (13g) adds the crate and veins ('mvein', `rec.min` iron/copper/gold/crystal, `MINERALS`, regrows like a crop; shapes in 13zx-nature). Headless tests: the mining world can run
   SwiftShader out of memory; test the drill on the home world (put a crate and veins in `state.items` and `addObj` them)
 - 12g sea caves · 12h story · 12i achievements · 12j main menu galaxy · 12k rocket window · 12l flight paths
 - 12m first-person hands · 12o stretchy sofa + sitting · 12p wild plants · 12q paintings
@@ -147,25 +147,25 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   his right glove where the shader does (same arm maths); models from `lhMake` (grip at the origin, +y handle, +x edge), children of `T.mov`;
   swings drive `uAbR`/`uPiR` from keys `LH_AXE`/`LH_PICK` through `axePose`
 - 12t Diary (J): planets show a real photo (`diaryPlanetPhoto`: `buildMini` of the world through `diaryShot`, the current one retaken on open; debris for the blown-up home) and a page the player writes (`.dNote` → `profile.diaryNotes`); rockets show only when they were unlocked
-- Paths, shore bridge, lamps (02, before `archBridge`): `pathMake` dirt/rock/brick (2 m pieces, `over:1` so things stand on them and they take no
+- Paths, shore bridge, lamps (how they behave; their shapes are now in 13zx-bridges, 13zx-lamps*): `pathMake` dirt/rock/brick (2 m pieces, `over:1` so things stand on them and they take no
   room (`lotFits`, `freeOk`), walkable via `STAND`), 'shorebridge' (`shoreBridge`, flat walkable jetty: `BR.shorebridge` [5,0], deck at .18), modern lamps
   `mlampf`/`mlampt`/`mlampa` (`lampMake`, scaled from the floor) and ceiling lights `clight`/`cspot` (`ceilMake`: hang from `WALL_H`, only the fitting scales;
   `ceil:1`, `over:1`). Size sliders for any type in `SIZE_OPT` (05: min/max, h = height at size 1 or w = width; lamps capped at real-lamp sizes, the user's rule);
   `LIT_LAMP` heights follow the size. Little's mouths: `TOON.cfg.mouth` → `uMouth` (index in `LITTLE_MOUTHS`; 0 = the model's grin), drawn in LITTLE_SKIN over
   the skin patch that also closes his mouth when meditating
 - Cartoon wood furniture: `blender/table` (wood_tex.py paints the grain), `blender/chair`, `blender/bed` (both use
-  `blender/woodkit.py`), loaded by `woodModel(name, g, {mesh: colour|material})` in 02 (shared grain texture, tint, ink shell).
+  `blender/woodkit.py`), only the sources are left: the models in the game are drawn by 13zx-tables, -seats, -beds.
   The Log cabin wall ('log' style) is built from cartoon logs (`blender/logs_cartoon`, `LOGC` in 12b, with an ink shell);
-  log floors, stairs and bridges (the Log wall is gone; old ones became Log cabin) keep the realistic logs (`LOGM`). Chairs can be sat on (`sofaSeatAt`, `CHAIR_SIT_Y`). Selected things' popup/buttons close when the camera moves (`popCamCheck`)
+  log floors (the Log wall is gone; old ones became Log cabin) keep the realistic logs (`LOGM`). Chairs can be sat on (`sofaSeatAt`, `CHAIR_SIT_Y`). Selected things' popup/buttons close when the camera moves (`popCamCheck`)
 - 12u hoverboard (ride with E, `BOARD`; Space jumps once `boardJump`/`BOARD.jy`; quiet hover hum `boardHum`/`boardHumTick`; hzItems never hides the ridden board;
-  crafted, not bought: `craftOnly`, recipe needs chips 3 + iron 4 and skill 'hb' (tree 'hover' with `between:['g1','c1']`, node `prevAny`: open from Magic or Cartoon)) · 12v farm auto-sell, stack sizes (`stackTxt`, `stackCls`, 1T max)
+  crafted, not bought: `craftOnly`, recipe needs chips 3 + iron 4 and skill 'hb' (tree 'hover' with `between:['gp','e1']`, node `prevAny`: open from Magic or Exploration)) · 12v farm auto-sell, stack sizes (`stackTxt`, `stackCls`, 1T max)
 - 12v2 crops (its header explains the data): plants from `blender/crops/make_crops.py` (kit `plantkit.py`, numpy; `sh blender/crops/build.sh [name,...]` → `models/crop_*.glb`: 4 stages × 2 variants × 3 details, `f…` = the harvested part),
   set out over a bed by `cropGeo` (shared per kind/stage/detail: one draw a bed, plus ink within `CROP_INK` m). `CROP_DEF` places, heights, limpness; `cropStage` = what shows at which growth; wind, feet, stage spring, ripe bob and shadow in `CROP_GLSL`.
   A bed's own numbers travel in its mesh's scale (y/x growth, z/x spring), so never scale that mesh. `cropHarvest(key,mine)` before `t0` is reset: plants fly out (`CROP_FX`), `cropBits`, sounds. Apple trees stay standing; `rec.yt` = planted, not picked yet.
 - 12v3 crop DNA (the user's rules): the six plants have `rec.dna` = 8 digits 0..8 (F D C- C+ B- B+ A- A+ S+), best first; a harvest pays their sum (`cropPays`, not `value`). E on a growing one gives its seed `sd_<crop>_<dna>` in
   `profile.res` (`seedReg` makes it known to INV/ICON...), click with a seed in hand plants it (`seedSpot/seedPlant`). Crops in storage keep theirs (`state.stDna`). The Lab ('dnalab', `models/m_lab`, blender/machines/make_lab.py; `labOpen/labMix/labCopy`):
   4 random values from each of two seeds (both used up), a copy costs ₵100. Seeds are in the bag, not the world, so picking and planting empties the undo list (`dnaNoUndo`)
-- 12v4 cooking (its header explains the data): `PLATES` (7 dishes: ingredients, Management skill k1..k5, needs filled, buff), `FOOD_ING`/`FOOD_SRC` ingredients and where they come from, `foodYield` (wheat, corn, eggs with a harvest), eating
+- 12v4 cooking (its header explains the data): `PLATES` (7 dishes: ingredients, Food skill fd1..fd3, needs filled, buff), `FOOD_ING`/`FOOD_SRC` ingredients and where they come from, `foodYield` (wheat, corn, eggs with a harvest), eating
   (`plateAt`), held with both hands (`PTP` third person, `plateVM` first). Models `models/food/*.glb` (`blender/food/make_plates.py`, `make_ingredients.py`, then `tools/pack_plain.mjs`) are kind 'food' in the loader, fetched when first wanted (`foodGet`). Shops that sell ingredients: 13p.
   The crafting panel's sections (`CRAFT_SEC`: recipe id → tools/armour/crafting/healing/food) and the numbers under a thing (`CRAFT_STAT`: id → list of short texts from the game's own values). The user's rule: stats only, no descriptions. Recipes a skill still has to teach are shown greyed (`craftLocked`)
 - 12v5 food going off, the fridge, electricity (its header explains the data). The user's rules: food lasts 24 real hours, in a fridge with electricity it doesn't age, a fridge has 12 slots. `freshSync` keeps the clocks (`profile.fresh`) by comparing them with the real counts, so code that gives or
@@ -218,7 +218,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   (faster, ×1.5 damage), Cannonball (one ball, always; the user's rule). Skills with no build items: `items:[]`, `icon` (a key of `SK_ICON_SVG`, drawn by
   `skIconUri`), `got` (what the unlock toast and tooltip say).
   Professions (the user's rules; `PLAYSTYLES`, `PS_BY` in the code; Killer → War Zone, Builder → Neon City, Automator → Factory, Wizard → Magic, Miner → Resource gathering (`mining`), Explorer → Exploration (`atlantis`),
-  Manager → Management (`manage`), Roleplayer → Roleplaying (`cartoon`)): `profile.styles` with one id gives that whole branch while you have it (`psWhole`, inside `skillHas`: never read `profile.skills` directly), a mix of two gives `PS_FREE` (5) free
+  Manager → Food (`food`; Management comes with it: `mix`, and shares its free points: `pool`), Roleplayer → Roleplaying (`cartoon`)): `profile.styles` with one id gives that whole branch while you have it (`psWhole`, inside `skillHas`: never read `profile.skills` directly), a mix of two gives `PS_FREE` (5) free
   points each, only for that branch; Completionist gives `PS_ALL` (8) for any, at most `PS_ALLMAX` (2) in each. Changed at any time in Customize (`psSet`: what free points bought goes, your own points come back). `profile.psUsed[skill]` = free points it took.
   The user calls a branch a "skill". Skills that came with the profession wear a gold outline (`skGoldB`)
 - 12zt factory (Factory nodes f6 belts, f7 Fabricator): pieces `fbelt`/`fturnl`/`fturnr`/`fsplit2`/`fsplit3`/`floader`/`fsell`/`fstore`/`ffab`
@@ -271,7 +271,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   radius by height). `rkLookRefit` rebuilds the parked rocket after saving (deferred while inside). Old saves: `homeBoomCheck` (14)
   explodes Provisional Home once you've been to your new home, cutscene or not.
 - Rocket models: `rocket_level_0` junk, `_1` patched, `_2` intact, `_3` 'big' (level 3+, `blender/rocket_level_3/make_level3.py` stretches level 2's
-  tube by .85 between the decks). `rkFixedKind`, `rkTwo(mdl)`, `RK_UP_Y`/`RK_UP_Y0`/`RK_UP_CEIL`/`RK_LAD` in 02; `rkWindow` cuts a second
+  tube by .85 between the decks). `rkFixedKind`, `rkTwo(mdl)`, `RK_UP_Y` in 02; `rkWindow` cuts a second
   porthole when the hull is taller than 2. Rocket loaders bake node matrices first (packed glbs keep a quantization scale on the node).
   Inside (07): `cabUpperDeck` builds the passenger deck, Space → `rkClimb` (eye from `rkEyeNow`, view from `rkClimbLook`), `CAB.deck` 0/1;
   the screen and engine only answer on the lower deck. Light `cabUp`.
@@ -414,7 +414,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   test browser with `--single-process` (the maze plus the boss runs it out of memory otherwise)
 - 13l boss fights: `bossFight()` says who you're fighting; `bossBar` (health bar `#bossBar`: name, segments, trail, your hearts) and the song (`BMUS`, `sounds/music-boss.mp3` + `-end`, `BMUS_LOOP`,
   rendered by `tools/music/boss_rock.py`). War Zone fight state `SP.fight` (`spFightTick`). The song is only decoded on the Maze and the War Zone
-- Skill tree branches round the circle (`SK_ANG`, the user's order): Resource gathering (id mining), Factory, Management (id manage), Neon City (id city), Roleplaying (id
+- Skill tree branches round the circle (`SK_ANG`, the user's order): Resource gathering (id mining), Factory, Food (id food), Neon City (id city), Roleplaying (id
   cartoon), Magic, Exploration (id atlantis), War Zone (id warzone); the hoverboard branch sits between Magic and Exploration (`T.between`). Their build menu tabs keep the short names (`skTab`). Exploration's skills e1..e5 (swim, run, jump, flight
   time, one more world to unlock) are read with `skillHas` in 11, 06 and 14. Management (12zs2-management.js, `blender/machines/make_manage.py`): park things and
   businesses that earn (`machine:1`). The note at the bottom explains the points-spent counts under each branch
@@ -523,6 +523,47 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 13zx-nature: rocks, pebbles, sticks, veins, wild plants, flower beds, rock piles: shape from the place (`NAT.seed`), rock from the world (`rockOf`), three details by distance (`NAT.thing`). New: a row in `BOULD`, `FLOWER`+`FCOL`+`WILDV`, `ROCKS`, `BEDS`, `PILES`. A leaf needs its underside, or the ink shell covers it.
 - 13zx-tools*: tools and hoverboards in looks (`TGL.T[tool]` = {id,name,from}, first = stone; `tkModel(tool,id)`, `tkLook(tool)`, `profile.toolLook`, sent to friends as `tl`): grip at the origin, +y to the head, +x the edge. Chosen in the inventory's item panel. -tools7 (kit), 8, 9 the suits of armour
   (`armorSuit(id)`, moved by Little's own shader; rules stay in 12s4).
+- 13zx-0machkit: `zxStyled(id,o)` = styled() whose builds also get a machine kit Z (`zxMachKit`); used by 13zx-mining, -power, -factory, -bolon. 13zx-glow: `MGK` kit for magic things, `MGK.sty(id,{…})` = styled() with plain colours in one draw; used by 13zx-magic, -toons, -lumbra…6.
+- 13zx-neon: neon furniture and its kit `NX`. 13zx-city: city pieces; every highway style shares the road line `hwyY`, which walking and riding read. 13zx-shops: goods for shelves, xshop, market counters, street fronts, `parkDress`. -city and -shops wrap functions: rebuild, never load them twice.
+- 13zx-bath (header = manual), -bath1..4: bathroom styles; `sc` = a style's places for water, steam and him (`userData.bath.at`, read by `hsAt` in 12q61). 13zx-ink, -ink1..3: Inkwell's things and hatched finishes. 13zx-kitchen: cupboards and fridges (fridge style `face` is still drawn by 12v5's make).
+- 13m5a-atlantis-skins (header: the file format) + 13m6c: the sea creatures come from `models/far/sea_<name>.bin`, made by `python3 blender/atlantis/make_sea.py [names] --view <folder>`; rebuild after changing one. The old shapes in JS stand in until a file has arrived. `seaSleep` frees their pictures when you leave, `seaWake` brings them back in flight.
+- `make:LATER` (02) = a row whose drawing comes from `styled()` in a later file. `NX.lod(ids,{cell,far})` at the end of 13zx-shops gives neon/city things their light far version: a new one goes in one of its lists (thin things a small cell).
+- Roofs: `roofWings` makes several roofs over an L, T or U house (one undo step); `rec.cut`/`rec.trim` = where a roof ends against another or a storey; `roofHug`/`fpCross` = walking on them. Pillars take their height from the tile they stand on (`hAt`), `chimStart` = how tall a new chimney starts.
+  `glbLite`'s key (13z) must hold everything that changes a thing's look. tools/items/serve.py `/do` = real mouse and keys.
+- Belts: shapes and drawing 12zt1, running and who meets whom 12zt1b, laying and changing 12zt1c (`BT`), cargo looks 12zt1d (a new good = a row in `FCG`). `fwalk` (walkway) = a run without cargo (`N.walk`). A belt's record changes only through `facRemake`, which keeps cargo and money right. Tests: tools/belts/README.md.
+- 13zx-toolswing: strikes of hammer, hoe, spear (`SWT.K[tool]` .vm/.tp = a track of [time, key, easing] and its keys); anything that sets `spearThrust` starts one; `SWT.wait` = what shows only at the blow.
+- `fenceAt()` (05) = the fence under the mouse as a closed face (rays slip between bars): use it in building tools. `makeClip` (10) copies only named fields of lots and free things: a new field must be added there, in `clipPlan`, and for free things in `applyPaste`.
+- The stretchy sofa's first style ('own', "Classic") is the user's own model, exactly as it was (`sofa_stretch`, `sofaMake`, `sofaBuild`, `sofaSeats`): never change or remove it (the user's rule).
+- Smooth flights and landings: the number of lights never changes and the sun always casts shadows, or every lit shader is made again (`ALIEN_PL`, 08). `gpuAsk(o)` (13pa) queues what comes into view all at once. `ITMV` (04) goes up when a thing is added or removed. A short ray (`far` < 60) asks `groups.items` only for near things, once a frame (`AIMCUT`, `aimR`, 13pa).
+  `landY(d,st)` (04) = land height for a parked rocket. Atlantis' fish keep off floor and walls in 13m5a-atlantis-keep (sizes from the models). `SEA.v`: the sea's light counts only while the world itself is drawn; the hands get theirs in `vmRenderPass`.
+- 12w8b2 (header explains): what a thing keeps in the storage (`state.stLk`; always `stash(type,n,rec)` with the record) and what stands on a table (`topsOn/topsCarry/topsDrop`); `tableAimOut` (04) aims at an outdoor table. Fields copied for outdoor things: `CLIP_F` (10).
+- Wall things on diagonal walls: `rec.rot` .5/2.5 (d 3) and 1.5/3.5 (d 2): ask `wallTurn(rec)`, never `Math.round(rec.rot)`. `popPlace(x,y)` (05) places a thing's menu.
+- 12w8s, end of file: a `littleHeld` wrapper puts Little's shoes on the real steps of a spiral stair (`wstG`, `wstFoot`; legs through `uWl/uLg/uLq` like 12s3, state in `T.stp`). `rod` (12w7b) takes `w` > 1 to pack its segments towards the end, for curls.
+- Pipes run under the floor (the user's rule): seen only in build mode with pipes in hand or a pipe selected (`plumbShow`, 13zx-plumb; `WTR.show`). Everything in `WATER_USE` gets a connector beside it (`plumbSpot` finds the place on the model), and the nearest pipe that touches the thing is drawn to it.
+  Right click with pipes in hand takes a piece out, a click on a laid pipe opens its menu.
+- Food that expires disappears with a small "Food expired" message (the user's rule; `spoilSay`, 12v5). Nothing makes 'fspoiled' any more.
+- Raised view, two farthest walls (`farWalls`, 04): along an axis where the camera stands within the building's own length the way it looks decides (`farLook`), and nothing stands between the camera and you (`farClear`). `wallCutStep` compares with how a wall was built (`userData.cutLow`).
+- Far copies: make things with `miniItem(rec)` (14), never `makeItem` under `STY.thin`: it also melts big shapes (`miniLow`, `MINI_TRIS`, `MINI_CELL`). A material that takes its colours from a small palette picture must be named bxpal* or nx_*, or its colours smear.
+- Belts: `sh tools/belts/all.sh` after any change to 12zt*, `sh tools/belts/reload.sh` after changes to saving. The hint line under the build tabs is hidden (the user's wish): what a click does goes in the thing's own panel (`btSay`, 12zt1c). A Fabricator or Combiner with no `rec.recipe` starts on what it's brought (`facJam`).
+- Skills (the user's rules): every skill costs 1 point. Magic = Potions level 1, 2, Teleporter pads, Potions level 3 (`gp gp2 g5 gp3`; the potions of 2 and 3 are `VPOT`, 12q7: a new one = a row there, a bottle in 13zx-tools5, a picture with tools/nature/icons.py).
+  Food level 1..3 (`fd1..fd3`) teach the dishes. Management (k2..k5: Store, Restaurant, Hotel, Zoo) is a path between Food and Neon City. `skillFix` (12zs, once a save, `profile.skV`) carries old saves over; the old keys k1, g1, g3 stay in `profile.skills` and cost nothing.
+- Teleporting takes 1,000 energy (the user's rule): the planet's spare electricity fills `profile.tele[world]` (`teleStore/teleSpend`, 12zs), one trip stored a pad.
+- Pausing never moves the view, and in first person his body isn't drawn then (the user's rule; the skill tree's portrait still needs it: `skTreeUp`).
+- Mirrors: `MIR_Q` (12w7) = how many, how far, how often and how sharp by graphics quality; Ultra draws up to 3 every frame at up to 2048 px.
+- 12c swing: right to left, cartoony (the user's rule), the blow lands at .43 s (`CH`). `toolBend/bentPt` = the rubber handle: a new axe or pickaxe model goes through `toolBend` in both `fill` and `lhMake` (13zx-tools6). `smearMake/Set/Span` the smear, `SWH/toolNext` holding chains strokes. 12s2 `lhSwing/lhFists`.
+- 12z4 timings are `INVH_Q` (replaces tR0.. above); the left hand comes from the left edge, the right one stays. Nothing may be created while the inventory opens: `invWarmTick` (`INVW_STEPS`) prepares it in quiet moments.
+- 12s6/12k the dive through the window: `dvWin/dvThru/dvMid` its middle, `SQZ` the squeeze, `dvPlug` fills the hole. 13q (stage) and 13q2 (scenes): the alien's upgrade films, `upgradeRocket` → `upWatch` → `upFilm(from)`, one scene a level `UPS[1..10]`; from level 4 each adds a part to the rocket (`rkKit/rkMelt`).
+- The rocket's screen: nothing is built in `openBigScreen`; it's a queue of small steps (13z `scrPlan/scrWork/scrWarm`, `glbSig`, `glbKeep`), the world isn't drawn behind it (`scrCovers`).
+- 12q9b oxygen (header): 45 s a breath (`OX_LUNG`, the user's rule) plus `oxTankCap()`; `oxUnder`, `oxPause`, `OX.free` = air where he is; bubbles `oxBub`; other avatars `st.ox`.
+- 13m8 water gear: `OGD` the things, `OGV` the numbers, `ogSet/ogWorn/ogAct/ogWear`, saved in `profile.dive`; armour and gear never together. 13m8b looks (`OG_TP` body, `OG_FP` first person). 13m8c the remote (`SEAC`), `RECIPES` with `at:'sea'`, finds `SEA_GET`, air columns `SEA_WELLS` (check: tools/headless/dvwells.js), the tent.
+  Models blender/dive, icons `python3 tools/headless/dvicons.py PORT [key ...] --put`. `ogGet(name,cb)` calls back at once when the file is there: never pass a callback that asks for it again.
+- `BX.light(id,{near,ink,far,twigs})` (13zx-bath): lighter near shapes and far versions; `BX.far(root,max)` = one-mesh far copy of a model from a file. 12w7 holds only names, prices, helpers and mirrors.
+- 13zx-flag: the flag (American, Ecuadorian), its cloth moved in the vertex shader. Every flags/*.png is a picture centred on the American one (build.py → images/fs_*.webp; needs Pillow). The user uploads them on GitHub, perhaps on `main`: fetch, look at each picture before it goes in (nothing sexual), build, update the artifact.
+- 12w8s/12w8t spiral stairs: `wstPlan(H,en)` is the one set of numbers for the model, the steps (`wstTops`), what you bump into (`wstPen`) and the walk.
+- 13l2 the boss is the beat (the user's rule: every beat you hear in the boss song is a slap of his hand): `BEAT.t` = seconds of the song you hear, `DRUMMERS[id]` who drums, `drmPose` his hands; `BEAT.test=seconds` holds the clock in a test. The song is 4 bars of slaps, 4 with guitar, then a loop (`BSCORE.loop`, which
+  replaces `BMUS_LOOP`). The table 13k9 is written by tools/music/boss_rock.py: never by hand, commit it with the mp3s, check with tools/music/check_score.py.
+- Emojis in texts are drawn by our own font "Orbit Icons": tools/icons/make_font.py (a row in G per picture), then build; a new emoji needs a row there. Item pictures: tools/nature/icons.py.
+- 13pa: work for the graphics card and the next planet is prepared ahead, a bit a frame (header explains it); no second rebuild on Play.
 - 13zx-sparta: soldiers (`SPX.K`), champion (`spb*`), plaza and ruins; its helpers (`zxKit/zxGeo/zxMesh/zxInked/zxLod`, `zxJobs` = shapes made during the flight) serve 13zx-maze too: walls as real blocks near you (`MZXK`, `mzxLay`, `mzxTick`; the plain boxes stay for far, shadows and camera), landmarks `MZX_LM`,
   what monsters do when left alone (`MZXM`), the Red Monster's moods (`MZXB`). A test browser empties `miniContent`: the real one is `window.__mc`.
 - 12w7b mirrors (`mir(id,name,price,{...},K=>...)`): on walls and standing; they reflect through `mirrorTick` (12w7). Shapes shared with the styles kit in `SHP`.

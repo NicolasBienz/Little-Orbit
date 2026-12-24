@@ -1,9 +1,9 @@
 /* ---------- boss fights: the health bar up top and the fight song ----------
    Both read one thing, bossFight(): who you're fighting right now (the Red Monster in the Maze, the Spartan Champion in the War Zone), or null.
-   Song: sounds/music-boss.mp3 (tools/music/boss_rock.py: 4 bars of intro, then a 36-bar loop between the BMUS_LOOP times) and
-   music-boss-end.mp3, its last chord, for when you win. It starts the moment the fight does, goes through the music volume (musGain), sounds
+   Song: sounds/music-boss.mp3 (tools/music/boss_rock.py: 8 bars of intro, the first 4 only the boss's slaps, then a 36-bar loop) and music-boss-end.mp3,
+   its last chord, for when you win. When it starts and where it is: the beat clock in 13l2. It goes through the music volume (musGain), sounds
    muffled while the Esc menu is open, fades if you get away. Decoded only on those two worlds (it's big), and let go again when you leave ---------- */
-const BMUS_LOOP=[8.33546,65.17757],BMUS_VOL=.62;
+const BMUS_VOL=.62;
 var BMUS={src:null,g:null,lp:null,id:null,end:null},BBAR={el:null,id:null,hp:-1,max:0,out:0};
 function bossFight(){try{if(!state||!fp||flight)return null;
   if(state.maze&&BOSS.live&&!BOSS.gone){const left=BOSS.eyes.filter(e=>!e.shut).length;if(BOSS.dead)return{id:'maze',won:1};if(BOSS.mode==='fight'||bossInRoom()&&!BOSS.koT)return{id:'maze',name:'The Red Monster',sub:`${left} of ${BOSS.eyes.length} eyes open`,hp:left,max:BOSS.eyes.length,seg:1};return null;}
@@ -26,11 +26,11 @@ function bossBar(F){const B=BBAR;if(!B.el){const e=document.createElement('div')
   if(B.sub!==F.sub)q('.bbSub').textContent=B.sub=F.sub||'';}
 /* ---- the song ---- */
 function bmusStop(secs){const M=BMUS;if(!M.src)return;const A=actx,t=A.currentTime,s=M.src,g=M.g;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+secs);try{s.stop(t+secs+.05);}catch(e){}M.src=M.g=M.lp=M.id=null;}
-function bmusTick(){const F=bossFight(),A=actx,near=!!(state&&(state.maze||state.sparta));
+function bmusTick(){const F=bossFight(),A=actx,near=!!(state&&(state.maze||state.sparta));if(!F&&BEAT.on)beatEnd();
   if(!near){if(BMUS.src)bmusStop(1.2);if(SMP.buf['music-boss']&&!BMUS.end){for(const n of['music-boss','music-boss-end']){delete SMP.buf[n];delete SMP.wait[n];}}return;}
-  if(!A||A.state!=='running')return;const buf=smpLoad('music-boss'),fin=smpLoad('music-boss-end');
-  if(F&&F.won){if(BMUS.src){bmusStop(.07);if(fin){const s=A.createBufferSource(),g=A.createGain();s.buffer=fin;g.gain.value=BMUS_VOL*1.05;s.connect(g).connect(musGain);s.start(A.currentTime+.02);BMUS.end=s;s.onended=()=>{BMUS.end=null;};}}return;}
+  if(!A||A.state!=='running')return;const buf=smpLoad('music-boss');smpLoad('music-boss-end');
+  if(F&&F.won)return;   /* the last chord: beatWon, 13l2 */
   if(!F){if(BMUS.src)bmusStop(1.8);return;}
-  if(!BMUS.src&&buf){const s=A.createBufferSource(),g=A.createGain(),lp=A.createBiquadFilter();s.buffer=buf;s.loop=true;s.loopStart=BMUS_LOOP[0];s.loopEnd=Math.min(BMUS_LOOP[1],buf.duration-.005);lp.type='lowpass';lp.frequency.value=20000;lp.Q.value=.5;g.gain.value=BMUS_VOL;s.connect(lp).connect(g).connect(musGain);s.start(A.currentTime+.02);Object.assign(BMUS,{src:s,g,lp,id:F.id});}
+  if(!BMUS.src&&buf&&BEAT.on&&BEAT.id===F.id&&!BEAT.end){const s=A.createBufferSource(),g=A.createGain(),lp=A.createBiquadFilter();s.buffer=buf;lp.type='lowpass';lp.frequency.value=20000;lp.Q.value=.5;s.connect(lp).connect(g).connect(musGain);beatJoin(A,s,g,buf,BMUS_VOL);Object.assign(BMUS,{src:s,g,lp,id:F.id});}
   if(BMUS.lp){const m=!$('menuWrap').hidden;if(m!==BMUS.muf){BMUS.muf=m;BMUS.lp.frequency.setTargetAtTime(m?620:20000,A.currentTime,m?.09:.16);BMUS.g.gain.setTargetAtTime(m?BMUS_VOL*.6:BMUS_VOL,A.currentTime,.12);}}else BMUS.muf=false;}
 setInterval(()=>{try{bossBar(bossFight());}catch(e){if(!window._bbErr){window._bbErr=1;console.error(e);}}try{bmusTick();}catch(e){if(!window._bmErr){window._bmErr=1;console.error(e);}}},100);

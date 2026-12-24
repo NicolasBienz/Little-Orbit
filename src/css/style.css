@@ -89,7 +89,7 @@ body.intro #intro{display:block}
 #scopeV,#flyV{position:fixed;inset:0;z-index:7;pointer-events:none}#scopeV .ring{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent 0 33vmin,rgba(0,0,0,.6) 34vmin,#000 36vmin)}
 #scopeV .cap,#flyV .cap{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);color:#fff;font:600 15px system-ui;text-shadow:0 1px 3px #000;text-align:center;white-space:nowrap}
 #flyV.dome .port{display:none}#flyV .port{position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,transparent 0 38vmin,#c9d2da 38.4vmin,#8d99a4 41vmin,#1b1f26 42vmin)}
-#dlg{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);width:min(640px,calc(100% - 30px));z-index:15;background:#f1ede3;color:#111;border:4px solid #111;border-radius:14px;padding:14px 18px 10px;box-shadow:6px 6px 0 #111;font-family:Georgia,'Times New Roman',serif}#dlg[hidden]{display:none}
+#dlg{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);width:min(640px,calc(100% - 30px));z-index:15;background:#f1ede3;color:#111;border:4px solid #111;border-radius:14px;padding:14px 18px 10px;box-shadow:6px 6px 0 #111;font-family:"Orbit Icons",Georgia,'Times New Roman',serif}#dlg[hidden]{display:none}
 #dlgName{font:800 15px system-ui;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}#dlgText{font-size:20px;line-height:1.35}#dlgHint{font:600 12px system-ui;color:#555;text-align:right;margin-top:6px}
 #fade{position:fixed;inset:0;background:radial-gradient(circle,#2a2038,#0b0914 75%);opacity:0;pointer-events:none;z-index:20;transition:opacity .35s}
 body.flying #hotbar,body.flying #fpbar,body.flying #cross,body.flying #pinHud,body.flying #minimap,body.scoping #hotbar,body.scoping #fpbar,body.scoping #cross,body.scoping #pinHud{display:none!important}
@@ -354,7 +354,7 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 #alienWarnB::after{content:"";position:absolute;left:18px;bottom:-12px;border:12px solid transparent;border-top-color:#fff;border-bottom:0;border-left-width:4px}
 
 /* ---------- the rocket screen, brought up big (rocket level 2) ---------- */
-#bigScr{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(2,6,12,.55);backdrop-filter:blur(3px)}
+#bigScr{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(2,6,12,.72)}/* no blur: it was worked out again every frame */
 #bigScr[hidden]{display:none}
 #bigScr .mon{width:min(980px,94vw);max-height:90vh;overflow:auto;border-radius:22px;border:10px solid #2a2f38;box-shadow:0 0 0 2px #444b57,0 30px 80px rgba(0,0,0,.6),inset 0 0 60px rgba(64,224,160,.08);
   background:linear-gradient(#0e1a2a,#081019);color:#eaf6ff;padding:18px 22px 22px;animation:bigIn .35s cubic-bezier(.2,1.3,.4,1);background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 4px),linear-gradient(#0e1a2a,#081019)}

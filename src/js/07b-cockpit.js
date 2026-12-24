@@ -8,7 +8,7 @@
    flies to a recent world, right click opens the worlds menu (renderCock, screenClick). No hotbar and no items in here.
    P looks from outside, where nothing changed: your face in the porthole (CAB.me). 13j's first-Play scene uses the same room */
 var riScene=new THREE.Scene();
-const RI_K=.195,RI_WIN=new V3(0,2.08,1.5),RI_O=new V3(0,.56-RI_K*2.08,.422-RI_K*1.5),RI_UPY=2.9,RI_RR=1.95;
+const RI_K=.195,RI_WIN=new V3(0,2.08,1.5),RI_O=new V3(0,.56-RI_K*2.08,.422-RI_K*1.5),RI_UPY=2.9;
 /* metres in the room → the rocket model's own units */
 const riM=v=>new V3(v.x*RI_K+RI_O.x,v.y*RI_K+RI_O.y,v.z*RI_K+RI_O.z);
 const RI_SEAT=new V3(0,1.27,-.05),RI_SEAT2=new V3(0,1.27,.13),RI_SCR=new V3(0,1.0655,.9132),RI_TILT=13*Math.PI/180;
@@ -77,7 +77,7 @@ function riPass(){if(!RI.on||!RI.mdl||(rkInside&&rkInside.out)||!RI.low)return;c
   camera.near=.004;camera.updateProjectionMatrix();renderer.autoClear=false;renderer.toneMapping=THREE.NoToneMapping;renderer.setRenderTarget(null);renderer.clearDepth();
   try{renderer.render(riScene,camera);}finally{camera.near=n;camera.updateProjectionMatrix();renderer.autoClear=ac;renderer.toneMapping=tm;}}
 /* ---- every frame: the light, the dials, the fan, the dice, blinking lights, sparks and steam on the crashed ship ---- */
-const _riC=new THREE.Color(),_riQ=new THREE.Quaternion();
+const _riC=new THREE.Color();
 function cabinUpdate(m){const now=performance.now(),dt=Math.min(.05,(now-RI.last)/1000);RI.last=now;RI.t+=dt;const t=RI.t,P=RI.P;riPlace(m);
   {const out=!!(rkInside&&rkInside.out);if(CAB.me){CAB.me.root.visible=out;if(out){const s=m.getObjectByName('SeatG');if(s)s.visible=false;}if(out)toonAnim(CAB.me,dt,{speed:0,air:false,vy:0,swim:false});}document.body.classList.toggle('rkout',out);if(out)return;}
   /* the window's light: the sky's colour, and the sun when it stands in front of the porthole */
@@ -265,4 +265,4 @@ function launchTo(dest){if(!worldRow(dest).ok)return false;if(landHeld())return 
   if(rkInside&&!rkInside.out&&RI.on&&RI.seat!=='pilot'){RI.dest=dest;renderCock();try{tone(880,880,.07,'triangle',.05);tone(1320,1320,.12,'triangle',.05,.08);}catch(e){}toast(`${worldName(dest)} it is · sit in the pilot's chair to launch`,true);return true;}
   RI.dest=null;
   saveProfile();engLabel();renderInv();rkDest=dest;prepareDest(dest);playEngine(()=>startFlight(dest));renderCock();return true;}
-setInterval(()=>{if(rkInside&&!flight&&!rkInside.out)renderCock();},500);
+setInterval(()=>{if(rkInside&&!flight&&!rkInside.out&&$('bigScr').hidden)renderCock();},500);

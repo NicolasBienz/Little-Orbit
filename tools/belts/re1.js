@@ -1,0 +1,8 @@
+/* the first half of t22 (reload.sh): a big running factory, stopped at any odd moment and never saved by hand. What there is of everything is written down in the browser's session */
+(()=>{CLR_();delete profile.facCargo;for(const k in ATOM_)profile.res[k]=0;Object.assign(profile.res,{wood:4000,stone:4000,iron:4000,food:4000});SOLD_.n={};SOLD_.cr=0;
+const S=n=>(n+.5)/3,put=(t,x,y,r=0,o)=>PUT(t,S(x),S(y),r,o),run=(t,m,...p)=>{const[x,y]=p[0];return put(t,x,y,0,{path:{m,P:p.map(q=>[q[0]-x,q[1]-y,q[2]||0])}});};
+for(let c=0;c<3;c++){const x=2+c*9;/* wood > planks, stone and iron > bolts, into the combiner's two sides... */put('floader',x,1,0,{res:['wood','stone','iron'][c]});run('fbelt2','r',[x,2],[x,4]);put('ffab',x,6,0,{recipe:['planks','bricks','metal'][c]});run('fbelt','r',[x,8],[x,11]);put('fsplit2',x,12,0,{wy:'a'});run('fbelt','r',[x+1,12],[x+4,12],[x+4,15]);put('fbuffer',x+4,17);run('fbelt','r',[x,13],[x,16]);put('flift',x,17,0,{rh:1.4});run('fbelt3','r',[x,18,1.4],[x,22,1.4]);put('fsell',x,23);}
+put('floader',5,5,0,{res:'food'});run('fbelt','c',[5,6],[6,8],[5,9]);put('fsmart',5,10,0,{fl:['wood','food','rest']});
+DONE();profile.credits=1e6;STEP(2);RAN_(900);const T=LED_(1),c={};for(const N of FAC.nodes.values()){const n=N.lanes.reduce((a,l)=>a+l.items.length,0)+N.R.q.length+Object.values(N.R.inv).reduce((a,b)=>a+b,0)+(N.R.busy>0?1:0);if(n)c[N.kind]=(c[N.kind]||0)+n;}
+if(!profile.styles||!profile.styles.length)profile.styles=[PLAYSTYLES[0].id];
+const w=FAC.world;sessionStorage.setItem('re1',JSON.stringify({T:T.T,P:T.P,c,w,snap:RSNAP_(),air:FAC.fall.length,cr:profile.credits,sold:SOLD_.n}));return JSON.stringify({c,air:FAC.fall.length,eat:FAC.eat.length,w,T:T.T});})()
