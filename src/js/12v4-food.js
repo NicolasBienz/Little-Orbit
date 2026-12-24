@@ -166,7 +166,7 @@ var PTP={y:.40,up:.15,z:.275,hx:.125,hy:.065,hz:.155,in:.15,dx:.15,dy:.12,s:.125
 /* ---- first person: the plate low in the view, a fist at each side of the rim ---- */
 var PVM={g:null,set:{},k:null,e:0};
 function plateVMSet(){if(PVM.g)return true;if(!DRILL.fist||typeof drawnMat!=='function')return false;const g=PVM.g=new THREE.Group();PVM.R=uvFist();PVM.L=uvFist();PVM.L.scale.z=-1;g.add(PVM.R,PVM.L);PVM.arm=[0,1].map(()=>{const a=new THREE.Mesh(new THREE.BufferGeometry(),ARM_M);a.add(new THREE.Mesh(a.geometry,INK_ARM));g.add(a);return a;});
-  PVM.P=new THREE.Group();g.add(PVM.P);g.traverse(o=>{o.frustumCulled=false;o.userData.fpHand=true;});g.visible=false;vmCam.add(g);return true;}
+  PVM.P=new THREE.Group();PVM.P.userData.vmThing=1;/* (12z4) */g.add(PVM.P);g.traverse(o=>{o.frustumCulled=false;o.userData.fpHand=true;});g.visible=false;vmCam.add(g);return true;}
 const _pvB=(x,y)=>{x.normalize();y.addScaledVector(x,-y.dot(x)).normalize();return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,new V3().crossVectors(x,y)));};
 function plateVM(dt,held){const X=VIT.use,eat=X&&PLATES[X.k]?X:null,ok=!!fp&&!fp.tp&&!fp.inRocket&&!flight&&!scope&&!fp.dive&&!fp.hs&&!VIT.down&&!fp.swim,k=eat?eat.k:held&&PLATES[held]?held:null;if(!PVM.g&&!k||!plateVMSet())return;
   PVM.e+=((ok&&k?1:0)-PVM.e)*Math.min(1,dt*(k?11:14));if(k)PVM.k=k;const g=PVM.g;g.visible=ok&&PVM.e>.02&&!!PVM.k;if(!g.visible)return;ARM_M.uniforms.uCol.value.set(fpArmCol());

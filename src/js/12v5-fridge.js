@@ -41,8 +41,8 @@ function freshSync(){const F=profile.fresh&&profile.fresh.b&&profile.fresh.s?pro
 {const f0=saveProfile;saveProfile=function(){try{freshSync();}catch(e){console.warn(e);}return f0();};}
 
 /* ---- the bar and the hours under food in the bag and the hotbar ---- */
-function freshMark(el,k){const ms=k?freshLeft(k):null;if(ms==null||el.querySelector('.frB'))return;el.insertAdjacentHTML('beforeend',freshBar(ms,k));el.title+=' · '+leftTxt(ms);}
-{const f0=renderBag;renderBag=function(){f0();const V=bagView();for(const el of $('invBag').querySelectorAll('.bs')){const k=V[+el.dataset.i];if(k==='fspoiled')el.title+=' · right click throws it away';else freshMark(el,k);}};
+function freshMark(el,k){const ms=k?freshLeft(k):null;if(ms==null)return;const h=freshBar(ms,k);if(el._fr===h)return;/* the slot may be the same one as last time (setHTML, 12): only its bar moves on */const o=el.querySelector('.frB');if(o)o.remove();el._fr=h;if(el._ti==null)el._ti=el.title;el.insertAdjacentHTML('beforeend',h);el.title=el._ti+' · '+leftTxt(ms);}
+{const f0=renderBag;renderBag=function(){f0();const V=bagView();for(const el of $('invBag').querySelectorAll('.bs')){const k=V[+el.dataset.i];if(k==='fspoiled'&&!el.title.includes('throws it away'))el.title+=' · right click throws it away';else freshMark(el,k);}};
  const h0=renderHot;renderHot=function(){h0();for(const el of $('hotbar').children)freshMark(el,profile.hot[+el.dataset.i]);};}
 
 /* ---- spoiled food ---- */
