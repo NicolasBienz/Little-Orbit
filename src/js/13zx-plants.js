@@ -1,6 +1,6 @@
 /* ---------- plants you can buy: the kit (house plants 13zx-plants2..., garden plants 13zx-plants5...) ----------
    A plant is a styled thing (12w8b): its pot, support or stand is drawn with the styles' kit; what grows is one shape of its own in three details (NAT.thing), drawn with class Flora (13zx-nature): one draw, one more for the ink near by.
-     PLN.add(room, id, name, price, {styles:[{id,name, pot:{r,h,sh}, grow:(F,r,L)=>{}, y: where it grows from, build(K,L,rec): more to it, ...}], fins, w: 'in'|'ever'|'deci', wall, ceil, ...})
+     PLN.add(room, id, name, price, {styles:[{id,name, pot:{r,h,sh}, grow:(F,r,L)=>{}, y: where it grows from, build(K,L,rec): more to it, ...}], fins, w: 'in'|'ever'|'deci'|'gold' (turns but keeps its leaves), wall, ceil, ...})
    grow draws the plant from (0,0,0) up; F.q 0 near, 1 across the room, 2 far (few big leaves then). Colours only here, never in a build.
    Rows everybody knows: p the pot's shape (PLN.POTS), a what it's of, l the leaves (PLN.LV), c the blossom (PLN.BL).
    The material (PLN.mats): veins like the wild plants, light that shines through a leaf from behind, a gloss on waxy ones; w: 'in' hardly moves, 'ever' stands in the wind and stays green, 'deci' has a year: every leaf falls by itself (Flora.fall),
@@ -19,14 +19,14 @@ const GL=`attribute vec4 aL;uniform float uCT,uWk;uniform vec3 uCF;uniform vec4 
 bool plGone(){float k=aL.z,id=aL.w*.01,ph=fract(sin(dot(floor(modelMatrix[3].xyz*7.),vec3(12.99,78.23,37.72)))*43758.55);if(k>1.5&&k<2.5)return ph>uSn.x-.002;if(k>3.5&&k<4.5)return id>uSn.y-.002;return id>0.&&id<=uSn.z*1.02;}
 `,GONE='if(plGone())gl_Position=vec4(0.,0.,-2.,1.);';
 const LEAF=`{float k=max(max(diffuseColor.r,diffuseColor.b),.001);float gr=smoothstep(.0,.16,(diffuseColor.g-max(diffuseColor.r*.94,diffuseColor.b))/max(diffuseColor.g,.001))*step(.5,vL.w);float g=clamp(uSn.w*1.35-fract(vL.w*.37)*.35,0.,1.)*gr;float l=dot(diffuseColor.rgb,vec3(.27,.66,.07));vec3 h=fract(vL.w*.173)<.45?vec3(1.75,.95,.16):fract(vL.w*.173)<.8?vec3(1.85,.62,.13):vec3(1.55,.32,.14);diffuseColor.rgb=mix(diffuseColor.rgb,l*h*1.15,g);}`;
-PLN.mats=w=>{const D=PLN.M||(PLN.M={});if(D[w])return D[w];const C=cropInit(),gm=C.grad,SN=PLN.sn||(PLN.sn={in:new THREE.Vector4(1,1,0,0),ever:new THREE.Vector4(1,1,0,0),deci:new THREE.Vector4(1,1,0,0)});
+PLN.mats=w=>{const D=PLN.M||(PLN.M={});if(D[w])return D[w];const C=cropInit(),gm=C.grad,SN=PLN.sn||(PLN.sn={in:new THREE.Vector4(1,1,0,0),ever:new THREE.Vector4(1,1,0,0),deci:new THREE.Vector4(1,1,0,0),gold:new THREE.Vector4(1,1,0,0)});
   PLN.uW=PLN.uW||{value:new THREE.Vector4(0,0,0,0)};const U={uCT:C.uT,uWk:w==='in'?{value:.10}:WU.uWd,uCF:{value:PLN.sp},uWob:PLN.uW,uSn:{value:SN[w]}};
   const toon=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:gm});toon.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
     sh.vertexShader=sh.vertexShader.replace('void main() {','varying vec4 vL;\n'+GL+'void main() {').replace('#include <begin_vertex>','vL=vec4(aL.xy*.01,aL.z>3.5&&aL.z<4.5?2.:aL.z,aL.w);vec3 transformed=plP(position,color.a);').replace('#include <project_vertex>','#include <project_vertex>\n'+GONE);
-    sh.fragmentShader='varying vec4 vL;uniform vec4 uSn;\n'+sh.fragmentShader.replace('#include <color_fragment>',NAT.FL_COL.replace('k=vL.z','k=vL.z>4.5?1.:vL.z')+(w==='deci'?LEAF:''))
+    sh.fragmentShader='varying vec4 vL;uniform vec4 uSn;\n'+sh.fragmentShader.replace('#include <color_fragment>',NAT.FL_COL.replace('k=vL.z','k=vL.z>4.5?1.:vL.z')+(w==='deci'||w==='gold'?LEAF:''))
       /* light from behind comes through a leaf or petal */.replace('#include <lights_toon_pars_fragment>',THREE.ShaderChunk.lights_toon_pars_fragment.replace('vec3 irradiance = getGradientIrradiance( geometryNormal, directLight.direction ) * directLight.color;','float plB=vL.z>.5?max(0.,-dot(geometryNormal,directLight.direction)):0.;vec3 irradiance=(getGradientIrradiance(geometryNormal,directLight.direction)+plB*vec3(.34,.40,.10)*(vL.z<2.5&&vL.z>1.5?vec3(1.2,.8,3.):vec3(1.)))*directLight.color;'))
       /* waxy ones: a patch of sky on them */.replace('#include <opaque_fragment>','if(vL.z>4.5){vec3 gn=normalize(vNormal);float s=smoothstep(.955,.985,dot(gn,normalize(vec3(-.28,.62,.73))))*(1.-smoothstep(.55,.9,abs(vL.x)));outgoingLight+=s*.30*(dot(outgoingLight,vec3(.33))+.08);}\n#include <opaque_fragment>');};
-  toon.customProgramCacheKey=()=>'plant3'+(w==='deci'?'d':'');if(w==='in')toon.defines={...toon.defines,NOSNOW:''};
+  toon.customProgramCacheKey=()=>'plant3'+(w==='deci'||w==='gold'?'d':'');if(w==='in')toon.defines={...toon.defines,NOSNOW:''};
   const ink=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:U,vertexShader:`attribute vec4 color;varying vec3 vC;\n${GL}void main(){vec4 mv=modelViewMatrix*vec4(plP(position,color.a),1.);float w=clamp(-mv.z*.0011,.0012,.008);mv.xyz+=normalize(normalMatrix*normal)*w;mv.z-=w*.5;vC=color.rgb;gl_Position=projectionMatrix*mv;${GONE}}`,fragmentShader:'varying vec3 vC;void main(){gl_FragColor=vec4(vC*.10+vec3(.006,.005,.004),1.);}'});
   const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});depth.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=sh.vertexShader.replace('void main() {','attribute vec4 color;\n'+GL+'void main() {').replace('#include <begin_vertex>','vec3 transformed=plP(position,color.a);').replace('#include <project_vertex>','#include <project_vertex>\n'+GONE);};depth.customProgramCacheKey=()=>'plantD1';
   return D[w]={toon,ink,depth};};
@@ -108,7 +108,7 @@ PLN.add=(room,id,name,price,o)=>{const it={id,name,cat:'home',th:'earth',price};
     styles:o.styles.map(s=>{const st={...s};delete st.pot;delete st.grow;delete st.anim;
       st.build=(K,L,rec)=>{if(s.pot){const P=pot(K,K.F,s.pot.sh||L.p||'clay',s.pot.r,s.pot.h,s.pot.m?K.fin(s.pot.m):K.a,{...s.pot,G:0});}if(s.build)s.build(K,L,rec);};return st;}),
     after(g,rec,L,G){const s=o.styles.find(q=>q.id===L.s)||o.styles[0],w=s.w||w0,M=PLN.mats(w),lk=['l','c','t','v','n','k'].filter(q=>L[q]!=null).map(q=>q+L[q]).join('.'),y=typeof s.y==='function'?s.y(L):s.y??(s.pot?soilY(s.pot,L):0);
-      if(s.grow){const key=[id,s.id,lk,s.gk?s.gk(L,rec):''].join('|');NAT.hang(G,g,rec,[{far:s.far||o.far||[2.8,9],inkD:s.inkD||5,geo:q=>geo(key,q,(F,r)=>s.grow(F,r,L,rec),s.limp??o.limp??14,{hang:s.hang||o.hang,fall:w==='deci',seed:s.seed}),mat:M.toon,ink:M.ink,depth:M.depth}]);
+      if(s.grow){const key=[id,s.id,lk,s.gk?s.gk(L,rec):''].join('|');NAT.hang(G,g,rec,[{far:s.far||o.far||[2.8,9],inkD:s.inkD||5,geo:q=>geo(key,q,(F,r)=>s.grow(F,r,L,rec),s.limp??o.limp??14,{hang:s.hang||o.hang,fall:w==='deci'||w==='gold',seed:s.seed}),mat:M.toon,ink:M.ink,depth:M.depth}]);
         const t=g.children[g.children.length-1];t.position.y=y;t.traverse(m=>{if(m.isMesh)m.userData.soft=1;});}
       const an=s.anim||o.anim;if(an&&!STY.thin){const a0=G.userData.anim,f=an(G.userData.parts,rec,L,G);G.userData.anim=q=>{if(a0)a0(q);if(f)f(q);};}
       if(s.solid||o.solid)G.userData.solid=true;if(s.after)s.after(g,rec,L,G);}});return it;};
@@ -120,6 +120,6 @@ PLN.menu=()=>{const B=BROOMS.house,i=B.findIndex(r=>r[0]==='garden');for(const[k
 PLN.tick=dt=>{const C=CRP;if(!C||!C.feet)return;dt=Math.min(.04,Math.max(0,dt));const S=PLN.sp,W=PLN.sv,t=_pl;if(fp&&!fp.inRocket)t.copy(fp.p).multiplyScalar(R+groundH(fp.p)+(fp.y||0));else t.set(1e4,0,0);
   if(S.distanceToSquared(t)>9){S.copy(t);W.set(0,0,0);}else{for(let i=0;i<2;i++){W.addScaledVector(_pm.copy(t).sub(S),dt*.5*150);W.multiplyScalar(Math.exp(-dt*.5*9));S.addScaledVector(W,dt*.5);}}
   if(PLN.uW&&PLN.uW.value.w>0)PLN.uW.value.w=Math.max(0,PLN.uW.value.w-dt*.8);
-  if(PLN.sn){const s=typeof season==='function'&&ssnHere()?SSN.S||season():null;for(const k of['ever','deci']){const v=PLN.sn[k];if(!s)v.set(1,1,0,0);else v.set(s.flowers,s.blossom,k==='deci'?1-Math.min(1,s.leaf):0,k==='deci'?s.gold:0);}}};
+  if(PLN.sn){const s=typeof season==='function'&&ssnHere()?SSN.S||season():null;for(const k of['ever','deci','gold']){const v=PLN.sn[k];if(!s)v.set(1,1,0,0);else v.set(s.flowers,s.blossom,k==='deci'?1-Math.min(1,s.leaf):0,k!=='ever'?s.gold:0);}}};
 const _pl=new THREE.Vector3(),_pm=new THREE.Vector3();
 }
