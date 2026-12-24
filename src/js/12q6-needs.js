@@ -18,8 +18,9 @@ function needAdd(k,v){const n=needs();n[k]=Math.max(0,Math.min(100,n[k]+v));}
 function needNotice(){return(buffOn('adrenaline')?1:1+.8*Math.max(0,1-needs().wash/50))*buffMul('notice');}
 /* for the social interactions to come: how well people take to you, 1 (clean) down to .4 (filthy) */
 function needSocial(){return .4+.6*Math.min(1,needs().wash/50);}
-function needHurt(big){needAdd('cozy',big?-12:-6);needAdd('wash',big?-9:-5);needPop(['cozy','wash']);}
-function needKill(big){needAdd('cozy',big?-12:-3);needAdd('wash',big?-15:-4);needPop(['cozy','wash']);}
+/* d = the hearts it took: a scratch costs little (a camp full of soldiers emptied both bars in one fight) */
+function needHurt(big,d=20){const k=big?1:Math.min(1,d/20);needAdd('cozy',big?-12:-6*k);needAdd('wash',big?-9:-5*k);needPop(['cozy','wash']);}
+function needKill(big,k=1){needAdd('cozy',(big?-12:-3)*k);needAdd('wash',(big?-15:-4)*k);needPop(['cozy','wash']);}
 /* ---- stamina ---- */
 const staMax=()=>(buffOn('adrenaline')?100:35+65*needs().rest/100)*(compWith('marmot')?1.2:1);/* the marmot at your side: 20% more (12q5b) */
 /* everything that costs stamina goes through here; it lasts three times as long as it first did (the user's rule) */

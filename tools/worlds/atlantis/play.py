@@ -1,5 +1,6 @@
 # play.py PORT out.jpg steps... : one decision of somebody playing. Real keys and clicks, every call costs 250 ms of game time first (reaction).
 #   w:2 / a:1 / shift+w:3 / space:2 / c:1  hold keys for so many seconds      look:40,-10  turn right, up/down in degrees      use  right click      hit  left click
+#   to:shell  to:weed  to:mark  to:[u,v,h]|{stop:2}  swims there if he can see it (hand.js)    doit  right click on what's in reach    air  up to breathe    js:CODE
 #   key:KeyJ  a tap      css:SELECTOR  click on the page with the free mouse      pickn:2  the second answer of a dialog      wait:3
 # First `play.py PORT out.jpg start` once a page (after GOTO). Prints the time played, air, depth, money, points and new messages; the picture is what the player sees.
 import sys,json,urllib.request
@@ -12,7 +13,7 @@ ev=lambda c:post('/eval',c).decode()
 run=lambda s:['js','PLAYT+=%f;NODRAW(%d,.04);0'%(s,max(1,round(s/.04)))]
 K={'w':'KeyW','a':'KeyA','s':'KeyS','d':'KeyD','space':'Space','c':'KeyC','shift':'ShiftLeft'}
 if sys.argv[3]=='start':
-    for f in('tools/headless/vclock.js','tools/headless/plock.js'):print(ev(open(f).read()))
+    for f in('tools/headless/vclock.js','tools/headless/plock.js','tools/worlds/atlantis/hand.js','tools/worlds/atlantis/hut.js'):print(ev(open(f).read()))
     print(ev('window.PLAYT=0;window.TLN=TL.length;window.__r0=renderer.render;1'));sys.argv[3:]=['wait:.5']
 ev('if(!window.__rr){window.__rr=renderer.render;renderer.render=(s,c)=>{s.updateMatrixWorld();if(c&&!c.parent)c.updateMatrixWorld();};}1')
 do([run(.25)])
@@ -26,6 +27,10 @@ for a in sys.argv[3:]:
     elif k=='hit':do([['down','left'],run(.08),['up','left'],run(.2)])
     elif k=='key':do([['key',v],run(.2)])
     elif k=='wait':do([run(float(v))])
+    elif k=='js':print(ev(v))
+    elif k=='to':q=v.split('|');print(ev('hGO(%s,%s)'%(q[0] if q[0][0]=='[' else json.dumps(q[0]),q[1] if len(q)>1 else '{}')))
+    elif k=='air':print(ev('hAIR()'))
+    elif k=='doit':print(ev('hDO()'))
     elif k=='pickn':print(ev("(()=>{const b=[...document.querySelectorAll('#dlg button')].filter(b=>b.offsetWidth);return b.map(x=>x.textContent.trim()).join(' | ')})()"));post('/hand',json.dumps([['press','#dlg button:nth-of-type(%s)'%v]]))
     elif k=='css':
         r=post('/hand',json.dumps([['press',v]])).decode()

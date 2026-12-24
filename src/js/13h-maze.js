@@ -14,7 +14,7 @@
    (you're knocked back), and leap at you with a mid-air bite down a straight corridor. Meditating makes them lose interest
    (playerIgnored). Hits go to the part you aim at (13h1: legs, tail, head); without a head they roll over and sink, and another turns up later. Only
    monsters within MZ_VIEW metres are in the scene and animated. */
-var MZ_N=28,MZ_H=8,MZ_T=.9,MZ_MS=2.6,MZ_VIEW=58,MZ_SAFE=17,MZ_N_MON=88,MZ_N_WALL=28;
+var MZ_N=28,MZ_H=8,MZ_T=.9,MZ_MS=2.6,MZ_VIEW=58,MZ_SAFE=17,MZ_N_MON=132,MZ_N_WALL=40;
 var MZ={on:false,st:null,g:new THREE.Group(),wg:new THREE.Group(),chunks:[],open:null,cellsN:0,mons:[],respawn:[],inSafe:null,hitT:0,chest:false,lastBuild:null};scene.add(MZ.g,MZ.wg);
 const MZ_FACES=[[[1,0,0],[0,0,-1],[0,1,0]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[1,0,0],[0,0,-1]],[[0,-1,0],[1,0,0],[0,0,1]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[-1,0,0],[0,1,0]]].map(a=>a.map(v=>new THREE.Vector3(...v)));
 function mzGridDir(f,a,b,out){const F=MZ_FACES[f],u=Math.tan(a*Math.PI/4),v=Math.tan(b*Math.PI/4);return(out||new THREE.Vector3()).copy(F[0]).addScaledVector(F[1],u).addScaledVector(F[2],v).normalize();}
@@ -57,9 +57,9 @@ function mzCarve(st){const G=mzGrid(),rnd=mzRand(st.mazeSeed),open=new Set(),see
     for(const c of boss)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(boss.has(n))continue;const d=mzCellDir(n),t=d.clone().addScaledVector(bossC,-d.dot(bossC)).normalize().dot(f);
       if(!a||t>a.t)a={c,n,t};if(!b||t<b.t)b={c,n,t};}
     for(const D of[a,b])if(D){open.add(mzEdge(D.c,D.n));doors.push(D);}}
-  return{open,safe,boss,doors};}
+  const C={open,safe,boss,doors};if(typeof MZRM==='object')MZRcarve(st,C);/* its rooms (13h9b) */return C;}
 /* cells the purple monsters never go into: the landing clearing and the Red Monster's hall */
-const mzNoGo=c=>MZ.safe.has(c)||(MZ.boss&&MZ.boss.has(c));
+const mzNoGo=c=>MZ.safe.has(c)||(MZ.boss&&MZ.boss.has(c))||(MZ.noGo&&!MZRD.on&&MZ.noGo.has(c));
 var _mzV=new THREE.Vector3();
 var MAZE_POS=new THREE.Vector3(310,60,180),MZKEY='neon-orbit-maze-v1',MAZE_CUR=null;
 function mazeState(){if(!MAZE_CUR||MAZE_CUR.used)MAZE_CUR=mazeNew();return MAZE_CUR;}
@@ -86,7 +86,7 @@ function mzBuild(st){mzClear();const G=mzGrid(),{open,safe,boss,doors}=mzCarve(s
   const byChunk=new Map(),pil=new Map(),geo=new THREE.BoxGeometry(1,1,1),mat=mzMat();
   const chunkOf=c=>{const f=Math.floor(c/(N*N)),r=c%(N*N),i=Math.floor(r/N),j=r%N;return f*16+Math.floor(i/7)*4+Math.floor(j/7);};
   const m4=new THREE.Matrix4(),xa=new THREE.Vector3(),za=new THREE.Vector3(),pos=new THREE.Vector3(),pk=P=>P.x.toFixed(4)+','+P.y.toFixed(4)+','+P.z.toFixed(4);
-  for(let c=0;c<G.C;c++)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(n<c||open.has(mzEdge(c,n)))continue;const[A,B]=G.cor[c*4+s],H=mzWallH(c,n);
+  for(let c=0;c<G.C;c++)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(n<c||open.has(mzEdge(c,n))||MZRMcrk(st,mzEdge(c,n)))continue;const[A,B]=G.cor[c*4+s],H=mzWallH(c,n);
     const up=A.clone().add(B).normalize();xa.copy(B).sub(A);const len=xa.length()*Rr;xa.addScaledVector(up,-xa.dot(up)).normalize();za.crossVectors(xa,up);
     pos.copy(up).multiplyScalar(Rr+H/2-.15);m4.makeBasis(xa,up,za).scale(new THREE.Vector3(len+.05,H,MZ_T)).setPosition(pos);
     const k=chunkOf(c);if(!byChunk.has(k))byChunk.set(k,[]);byChunk.get(k).push(m4.clone());
@@ -152,8 +152,8 @@ function mazeTick(dt){const on=!!(state&&state.maze);
   const meSafe=me?MZ.safe.has(meCell):true;if(me&&!MZRD.on&&MZ.inSafe!==null&&meSafe!==MZ.inSafe)toast(meSafe?'🛡️ The clearing · nothing follows you in here':'🌀 Into the maze · stay out of reach of the purple things');if(me)MZ.inSafe=meSafe;
   while(MZ.respawn.length&&MZ.respawn[0]<now&&MZ_TPL){MZ.respawn.shift();mzSpawnOne(Math.random()<.25);}
   mzTrack(dt);mzBits(dt);const ign=typeof playerIgnored==='function'&&playerIgnored();
-  let mk=3;/* bodies made in one frame */for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i],w=mzWorld(E),near=w.distanceTo(cam)<(MZRD.on?38:MZ_VIEW);E.near=fp?w.distanceTo(fp.p.clone().multiplyScalar(R)):99;
-    if(near&&!E.mdl&&MZ_TPL&&mk-->0){E.mdl=mzModel();mzPlay(E,'Idle');}mzAim(E,near&&!!E.mdl&&!E.dead);
+  let mk=1;/* bodies made in one frame */for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i],w=mzWorld(E),near=w.distanceTo(cam)<(MZRD.on?38:MZ_VIEW);E.near=fp?w.distanceTo(fp.p.clone().multiplyScalar(R)):99;
+    if(near&&!E.mdl&&MZ_TPL&&mk-->0){MZ.made=1;E.mdl=mzModel();mzPlay(E,'Idle');}mzAim(E,near&&!!E.mdl&&!E.dead);
     if(E.mdl&&near!==(E.mdl.root.parent===MZ.g)){if(near)MZ.g.add(E.mdl.root);else MZ.g.remove(E.mdl.root);}
     if(E.dead){E.fall+=dt;if(E.mdl)mzPose(E,dt);if(E.fall>2.6){if(E.mdl)MZ.g.remove(E.mdl.root);MZ.mons.splice(i,1);}continue;}if(E.role&&MZRN.role(E,dt,near))continue;/* the Depths' own (13h7) */
     const dme=me?w.distanceTo(me.clone().multiplyScalar(R)):1e9,hunt=me&&!ign&&!meSafe;
