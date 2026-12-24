@@ -95,12 +95,12 @@ function*ctGrowJob(v,q){const T=CT_T[v],R=ctRnd(v*31+q*7+5),Lf=ctBag(),Ik=ctBag(
       const L=len*(.80+.42*R())*(lay<1?.95:1),h=[p[0]-d[0]*L*.42,p[1]-d[1]*L*.42,p[2]-d[2]*L*.42];
       const ao=(lay<1?.34:.46+.54*THREE.MathUtils.smoothstep(u[1],-.70,.55))*(.55+.45*THREE.MathUtils.smoothstep(dp,.92,1.40)),patch=.5+.5*_nz3(p[0]*2.3+v,p[1]*2.1,p[2]*2.3),D=[Math.min(1,.23+.77*(.62*R()+.38*patch)),R(),ao,0];
       add(h,d,f,L,pn,D);if(lay===1&&(q<2||i%2===0))inkOne(h,d,f,L,pn,D);
-      if(q===0&&lay===1&&R()<.22)ctFlower(Fl,[p[0]+pn[0]*.05,p[1]+pn[1]*.05,p[2]+pn[2]*.05],N([pn[0]+(R()-.5)*.7,pn[1]+(R()-.5)*.7+.15,pn[2]+(R()-.5)*.7]),.052+.018*R(),pn,[R(),R(),Math.min(1,ao+.15),1],R);}}
+      if(q===0&&lay===1&&R()<.40)ctFlower(Fl,[p[0]+pn[0]*.05,p[1]+pn[1]*.05,p[2]+pn[2]*.05],N([pn[0]+(R()-.5)*.7,pn[1]+(R()-.5)*.7+.15,pn[2]+(R()-.5)*.7]),.062+.026*R(),pn,[R(),R(),Math.min(1,ao+.15),1],R);}}
     /* the shade inside */ctCore(Co,c,q,ci,v);}yield;
   /* leaves on the twigs themselves: the last to go in autumn, the first to come in spring */
   const S=ctStems(v).tips,st=[1,2,4][q];for(let i=0;i<S.length;i+=7*st){if(q===0&&R()<.25)continue;const p=[S[i],S[i+1],S[i+2]],c=Cl[S[i+6]];if(q&&Math.hypot((p[0]-c[0])/c[3],(p[1]-c[1])/c[4],(p[2]-c[2])/c[5])>1.06)continue;const pn=N([(p[0]-c[0])/c[3],(p[1]-c[1])/c[4]+.25,(p[2]-c[2])/c[5]]),d=N([S[i+3]+(R()-.5)*1.1,S[i+4]+(R()-.5)*.9-.25,S[i+5]+(R()-.5)*1.1]);
     let f=[(R()-.5)*.9,1,(R()-.5)*.9];const k=f[0]*d[0]+f[1]*d[1]+f[2]*d[2];f=N([f[0]-d[0]*k,f[1]-d[1]*k,f[2]-d[2]*k]);const L=len*(.62+.30*R()),D=[.02+.18*R(),R(),.80,0];add(p,d,f,L,pn,D);inkOne(p,d,f,L,pn,D);
-    if(q===0&&R()<.45)ctFlower(Fl,[p[0]+d[0]*.03,p[1]+d[1]*.03,p[2]+d[2]*.03],N([d[0]+pn[0],d[1]+pn[1],d[2]+pn[2]]),.050+.018*R(),pn,[R()*.8,R(),.85,1],R);}
+    if(q===0&&R()<.8)ctFlower(Fl,[p[0]+d[0]*.03,p[1]+d[1]*.03,p[2]+d[2]*.03],N([d[0]+pn[0],d[1]+pn[1],d[2]+pn[2]]),.058+.024*R(),pn,[R()*.8,R(),.85,1],R);}
   const b=Lf.c;for(const k of['p','n','o','d','t'])for(const x of Co[k])Lf[k].push(x);for(const i of Co.i)Lf.i.push(i+b);yield;
   const G={leaf:ctGeo(Lf)};yield;G.ink=ctGeo(Ik);yield;if(q===0)G.bloom=ctGeo(Fl);return G;}
 /* what lies round the foot: leaves in little heaps against the roots and scattered between them (a spring tree: its petals, flat on the grass). kind .75; aO.y = how high up a heap */
@@ -165,13 +165,13 @@ attribute vec3 aO;attribute vec4 aD;varying vec4 vLc;varying vec3 vLu;
 vec3 ctAt=vec3(0.);float ctLoose=1.;
 vec3 ctLeaf(vec3 off,vec3 n,out vec4 col,out float knd){ctAt=aO;float k=aD.w,row=floor(CTA.w),fr=fract(CTA.w),ph=fract(uPh+CTA.x),bt=step(.2,fr);vec4 Y=ctYr(ph,12.);float s=1.,bl=Y.z*bt;knd=0.;col=vec4(1.);
  if(k<.1){/* a leaf: there while the year wants more than its number, turning a little before or after the others; on a blossoming tree it's a petal first */
-  float pet=clamp((bl*1.25-aD.y)*8.,0.,1.),on=clamp((Y.x*1.06-aD.x)*18.,0.,1.),sz=Y.y;on=max(on,pet*step(aD.x,.80));sz=max(sz,pet*.74);s=on*sz;
+  float pet=clamp((bl*1.25-aD.y)*8.,0.,1.),on=clamp((Y.x*1.06-aD.x)*18.,0.,1.),sz=Y.y;on=max(on,pet*step(aD.x,.80));sz=max(sz,pet*.68);s=on*sz;
   vec3 c=ctYr(fract(ph+(aD.y-.5)*mix(.035,.085,smoothstep(.5,.6,ph))),row).rgb;c*=.86+.28*aD.y;c=mix(c,c*vec3(1.12,1.06,.72),step(.86,fract(aD.y*7.3)));
   vec3 pk=fr<.45?vec3(1.,.95,.93):fr<.75?vec3(1.,.50,.66):vec3(.97,.27,.50);pk=mix(pk,vec3(1.),.22*fract(aD.y*5.7));c=mix(c,pk,pet);knd=pet;col=vec4(c,aD.z);
   float t=uCT;off+=n*(sin(t*3.3+aO.x*3.1+aO.z*2.7+aD.y*6.)*.16+sin(t*7.9+aD.y*40.)*.06)*uWn*length(off);
   if(CTS.w>0.){float st=t-CTS.z;if(st>=0.&&st<4.)off+=n*sin(st*34.+aD.y*50.)*exp(-st*2.)*CTS.w*.35*length(off);}}
  else if(k<.4){float on=smoothstep(.50,.98,Y.x)*(.80+.20*Y.y);on=max(on,smoothstep(.55,1.,bl));s=on;vec3 c=ctYr(ph,row).rgb;vec3 pk=fr<.45?vec3(.86,.74,.80):fr<.75?vec3(.88,.34,.52):vec3(.74,.16,.36);float pq=smoothstep(.3,.8,bl);col=vec4(mix(c*vec3(.55,.62,.60),pk,pq),mix(aD.z,.62,pq));knd=2.;}
- else if(k>.7&&k<.8){/* lying on the ground */float sp=bt*smoothstep(.10,.17,ph)*(1.-smoothstep(.22,.31,ph)),a=max(Y.w,sp);s=clamp((a*1.05-aD.x)*9.,0.,1.)*mix(1.,.5,step(.01,sp));ctLoose=0.;ctAt.y=aO.y*min(1.,Y.w*1.15)+.006;ctAt.y-=dot(aO.xz,aO.xz)*uCv*.5;off.y+=length(off)*.12*sin(aD.y*50.);
+ else if(k>.7&&k<.8){/* lying on the ground */float sp=bt*smoothstep(.10,.17,ph)*(1.-smoothstep(.22,.31,ph)),a=max(Y.w,sp);s=clamp((a*1.05-aD.x)*9.,0.,1.)*mix(1.,.5,step(.01,sp))*(1.-smoothstep(.12,.5,uSn));/* under the snow in winter */ctLoose=0.;ctAt.y=aO.y*min(1.,Y.w*1.15)+.006;ctAt.y-=dot(aO.xz,aO.xz)*uCv*.5;off.y+=length(off)*.12*sin(aD.y*50.);
   vec3 c=ctYr(.60+.13*fract(aD.y*7.7),row).rgb*(.80+.30*aD.y),pk=fr<.45?vec3(1.,.95,.93):fr<.75?vec3(1.,.55,.70):vec3(.97,.32,.54);col=vec4(mix(c,pk,step(.01,sp)),aD.z);knd=sp>.01?1.:0.;}
  else{/* flowers: the blossoming trees only (the others keep a few white ones) */float on=clamp((bl*1.15-aD.x)*9.,0.,1.);s=on;knd=3.;col=vec4(k<.75?vec3(1.,.72,.10):fr<.45?vec3(1.,.98,.96):fr<.75?vec3(1.,.78,.86):vec3(1.,.55,.72),aD.z);}
  float go=CTA.z-1.;if(go>0.){float w=fract(aD.y*13.7)*.6;s*=1.-smoothstep(w,w+.4,go);}return off*s;}
@@ -186,7 +186,7 @@ function ctMat(kind,C,v=0){const key=kind==='wood'||kind==='cut'?kind+v:kind,M=C
   if(dep)m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:leaf?THREE.DoubleSide:THREE.FrontSide});
   else if(ink)m=new THREE.MeshBasicMaterial({color:0x1a0f0c,side:kind==='inkw'?THREE.BackSide:THREE.DoubleSide});
   else m=new THREE.MeshToonMaterial({gradientMap:leaf?CTU.gradL:toonGrad,side:leaf?THREE.DoubleSide:THREE.FrontSide});
-  m.userData.ct=1;m.userData.line=ink?1:0;m.name='tree '+kind;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uPh:U.uPh,uCT:CTU.uCT,uWn:U.uWn,uSn:U.uSn,uCv:U.uCv,uYr:CTU.uYr,uA:m.userData.uA||{value:new THREE.Vector4(0,.5,1,0)},uS:m.userData.uS||{value:new THREE.Vector4(0,0,0,0)},uN:m.userData.uN||{value:new THREE.Vector4(0,0,0,0)}});
+  m.userData.ct=1;m.userData.line=ink?1:0;m.name='tree '+kind;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uPh:U.uPh,uCT:CTU.uCT,uWn:U.uWn,uSn:U.uSn,uCv:U.uCv,uDr:U.uDr,uYr:CTU.uYr,uA:m.userData.uA||{value:new THREE.Vector4(0,.5,1,0)},uS:m.userData.uS||{value:new THREE.Vector4(0,0,0,0)},uN:m.userData.uN||{value:new THREE.Vector4(0,0,0,0)}});
     const put=(k,a,b)=>{if(!s[k].includes(a))console.warn('tree shader: '+kind+' '+a);s[k]=s[k].replace(a,b);};
     if(leaf){put('vertexShader','#include <common>','#include <common>\n'+CT_V+CT_LV);
       put('vertexShader','#include <begin_vertex>',`vec4 lc;float lk;vec3 lo=ctLeaf(position,normal,lc,lk);vec3 transformed=ctLoose>.5?ctSway(ctAt,1.)+lo:ctAt+lo;vLc=lc;vLu=vec3(uv,lk);vFd=min(CTA.z,1.);`);
@@ -201,16 +201,17 @@ function ctMat(kind,C,v=0){const key=kind==='wood'||kind==='cut'?kind+v:kind,M=C
       if(inkW)put('vertexShader','#include <project_vertex>',`#include <project_vertex>
  {/* the line keeps some width on the screen from further off */vec3 nv=normalize(normalMatrix*(CTIM normal));float D=-mvPosition.z;mvPosition.xyz+=nv*clamp((D-6.)*.0016,0.,.035)*mix(1.,.45,tw);gl_Position=projectionMatrix*mvPosition;}`);
       if(inkW)s.vertexShader='#ifdef USE_INSTANCING\n#define CTIM mat3(instanceMatrix)*\n#else\n#define CTIM\n#endif\n'+s.vertexShader;
-      if(!dep){put('fragmentShader','#include <common>','#include <common>\nuniform float uSn;varying vec3 vOp,vOn;varying float vTw;'+CT_F+CT_CUTF+CT_N);
+      if(!dep){put('fragmentShader','#include <common>','#include <common>\nuniform float uSn,uDr;varying vec3 vOp,vOn;varying float vTw;'+CT_F+CT_CUTF+CT_N);
         if(inkW)put('fragmentShader','#include <map_fragment>','ctFade(vTw>.5?1.4:0.);ctCut();');
         else put('fragmentShader','#include <map_fragment>',`ctFade(vTw>.5?1.4:0.);ctCut();
 #include <map_fragment>
+ if(uDr>.01){/* dry places: the moss is straw */vec3 c=diffuseColor.rgb;diffuseColor.rgb=mix(c,dot(c,vec3(.35,.6,.05))*vec3(1.75,1.12,.48),uDr*smoothstep(1.02,1.25,c.g/max(c.r,.001)));}
  if(uSn>.01){/* snow on top, with a blue edge where it ends */float q=normalize(vOn).y+(ctN(vOp*vec3(9.,5.,9.))-.5)*.42,e=mix(.98,.30,uSn)-vTw*.32*uSn+step(.625,vMapUv.x)*step(vMapUv.x,.75)*step(.875,vMapUv.y)*9.,s=smoothstep(e,e+.05,q),r=smoothstep(e-.09,e-.02,q)*(1.-s);diffuseColor.rgb=mix(diffuseColor.rgb*(1.-r*.45),mix(vec3(.62,.74,.92),vec3(.93,.96,1.),smoothstep(e,e+.22,q)),s);}`);}}
   };
   if(kind==='wood')m.map=ctBark(v);m.customProgramCacheKey=()=>'ct:'+kind;return M[key]=m;}
 /* the bark's picture */
 function ctBark(v){const B=CTU.bark||(CTU.bark=[]);if(B[v])return B[v];const t=B[v]=new THREE.Texture();t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;if(CTU.onBark)CTU.onBark(v);};im.src=imgUri('ctree_'+v);return t;}
-function ctClim(o={}){return{u:{uPh:{value:o.ph??.35},uWn:{value:o.wind??1},uSn:{value:o.snow??0},uCv:{value:o.cv??.025}},m:null};}
+function ctClim(o={}){return{u:{uPh:{value:o.ph??.35},uWn:{value:o.wind??1},uSn:{value:o.snow??0},uCv:{value:o.cv??.025},uDr:{value:0}},m:null};}
 /* one tree's shapes at one detail, made when first wanted (ctGJob: a few ms at a time, for 12p3) */
 function ctG(v,q){const J=ctGJob(v,q);while(!J.next().done);return CTG[v][q];}
 function*ctGJob(v,q){const A=CTG[v]||(CTG[v]=[]);if(A[q])return;const J=ctGrowJob(v,q);let r;while(!(r=J.next()).done){yield;if(A[q])return;}const g=r.value;ctStems(v);yield;const tw=ctTwigs(v,q);yield;g.wood=ctWood(MODEL.ctree.getObjectByName('w'+v+'_'+q).geometry,tw);if(q<2)g.heap=ctHeap(v,q);if(!A[q])A[q]=g;}

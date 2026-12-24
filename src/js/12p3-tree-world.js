@@ -9,7 +9,7 @@
    The tree from before is 'gtree' (Garden tree): from the building menu, everything works on it the same. */
 var CTW={L:new Map(),B:[],S:[],C:null,st:null,look:{},px:0,next:null,grow:new Set(),t:9,tg:9,at:new THREE.Vector3(1e9,0,0),wet:1,pk:1,fade:0,job:null,h:new THREE.Group(),num:null,last:new THREE.Vector3(),spd:0,bump:null,far:new Map(),fx:null};
 /* a fixed time of year (0 spring, .25 summer, .5 autumn, .75 winter) and leaf colours for the worlds without seasons */
-var CT_LOOK={home:{},nhome:{},pip:{ph:.285},sparta:{ph:.592,rows:[2,0,5,6]},mining:{ph:.690,rows:[6,3,4,1]},other:{ph:.33}},CT_CUT=.36,
+var CT_LOOK={home:{},nhome:{},pip:{ph:.285},sparta:{ph:.592,dry:1,rows:[2,0,5,6]},mining:{ph:.690,dry:.8,rows:[6,3,4,1]},other:{ph:.33}},CT_CUT=.36,
   CT_D={low:[6,13],medium:[10,21],high:[13,26],ultra:[18,34]};
 const ctWid=st=>st&&st.visit?(st.visit===1?'pip':st.visit):'home';
 var ctWhen=id=>{const L=CT_LOOK[id]||CT_LOOK.other;return{ph:L.ph??.30,wind:1,snow:0};};
@@ -100,7 +100,7 @@ function ctTick(dt){if(!CT_T||!state)return;CTU.uCT.value+=dt;if(CTW.st!==state)
   if(CTW.fade){CTW.fade=0;CTW.pk=1;for(const e of CTW.L.values())if(e.k<1){e.k=Math.min(1,e.k+dt/.38);if(e.k<1)CTW.fade=1;else e.old=-1;}}
   if(CTW.pk){CTW.pk=0;ctPack();}ctBumpTick(dt);ctFxTick(dt);}
 /* the air's numbers for this world and every far copy that has been drawn */
-function ctClimTick(){const set=(C,id)=>{const w=ctWhen(id),u=C.u;u.uPh.value=w.ph;u.uWn.value=w.wind;u.uSn.value=w.snow;};set(CTW.C,ctWid(state));CTW.C.u.uCv.value=1/R;for(const[id,C]of CTW.far)set(C,id);}
+function ctClimTick(){const set=(C,id)=>{const w=ctWhen(id),u=C.u;u.uPh.value=w.ph;u.uWn.value=w.wind;u.uSn.value=w.snow;u.uDr.value=CT_LOOK[id]?.dry||0;};set(CTW.C,ctWid(state));CTW.C.u.uCv.value=1/R;for(const[id,C]of CTW.far)set(C,id);}
 {const l0=lightTick;lightTick=function(dt){try{ctTick(dt);}catch(e){if(!window._ctErr){window._ctErr=1;console.error(e);}}return l0(dt);};}
 /* ---- touching them ---- */
 /* the trunk as it really stands, leaning and bent: metres you're inside it (a body .2 wide) */
