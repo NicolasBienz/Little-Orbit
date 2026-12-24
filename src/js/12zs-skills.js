@@ -225,23 +225,6 @@ function skLayout(){const L={nodes:[],links:[],sockets:[]};
   for(const T of SKILL_TREES){if(!T.between)continue;const ends=T.between.map(id=>L.nodes.find(P=>P.N.id===id)).filter(Boolean);if(ends.length<2)continue;
     const mx=(ends[0].x+ends[1].x)/2,my=(ends[0].y+ends[1].y)/2,r=Math.hypot(mx,my);let prev=null;const n=T.nodes.length;T.nodes.forEach((N,i)=>{/* several of them run on outward */const q=r+120+i*124,w=Math.atan2(my,mx)+(n>1?.05+.02*i:0),P={N,T,x:Math.cos(w)*q,y:Math.sin(w)*q,big:n>1?(i===n-1?2:0):1,i:1+i,last:i===n-1};L.nodes.push(P);if(prev)L.links.push({a:prev,b:P,T});else for(const E of ends)L.links.push({a:E,b:P,T});prev=P;});if(n>1)L.sockets.push({T,a:Math.atan2(my,mx)+.09,mid:1});}
   return L;}
-/* the painting in the middle: a little planet with its cabin and rocket, in a green glow among the stars */
-var SK_ART=null;
-function skArt(){if(SK_ART)return SK_ART;const S=512,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
-  let g=x.createRadialGradient(S*.5,S*.42,10,S*.5,S*.5,S*.6);g.addColorStop(0,'#d8ffb0');g.addColorStop(.25,'#5fbf5a');g.addColorStop(.6,'#14361f');g.addColorStop(1,'#03080a');x.fillStyle=g;x.fillRect(0,0,S,S);
-  for(let i=0;i<160;i++){x.fillStyle=`rgba(230,255,220,${.2+rnd()*.6})`;const r=rnd()*1.8+.4;x.beginPath();x.arc(rnd()*S,rnd()*S,r,0,7);x.fill();}
-  /* light rays */x.save();x.translate(S*.5,S*.3);for(let i=0;i<9;i++){x.rotate(.7);x.fillStyle='rgba(220,255,190,.05)';x.beginPath();x.moveTo(0,0);x.lineTo(S,-40);x.lineTo(S,40);x.fill();}x.restore();
-  /* the planet */const cx=S*.5,cy=S*.66,R=S*.27;g=x.createRadialGradient(cx-R*.35,cy-R*.4,R*.1,cx,cy,R);g.addColorStop(0,'#9fe07a');g.addColorStop(.6,'#3f8f3c');g.addColorStop(1,'#123a1c');x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,7);x.fill();
-  x.fillStyle='#2f7fbf';for(const[a,b,w,h]of[[-.45,.2,.28,.12],[.35,.45,.22,.1],[.1,-.1,.14,.07]]){x.beginPath();x.ellipse(cx+a*R,cy+b*R,w*R,h*R,.3,0,7);x.fill();}
-  x.strokeStyle='#0b1a10';x.lineWidth=5;x.beginPath();x.arc(cx,cy,R,0,7);x.stroke();
-  /* the cabin on top, and the rocket beside it */x.save();x.translate(cx-R*.18,cy-R*.98);x.fillStyle='#8a5a32';x.fillRect(-34,-30,68,34);x.fillStyle='#5a3418';x.beginPath();x.moveTo(-44,-28);x.lineTo(0,-62);x.lineTo(44,-28);x.fill();
-  x.fillStyle='#ffd88a';x.fillRect(-22,-20,14,12);x.fillStyle='#3a2210';x.fillRect(6,-22,14,26);x.strokeStyle='#160c04';x.lineWidth=4;x.strokeRect(-34,-30,68,34);x.restore();
-  x.save();x.translate(cx+R*.42,cy-R*.86);x.rotate(.35);x.fillStyle='#f2ead8';x.beginPath();x.moveTo(0,-70);x.quadraticCurveTo(22,-40,18,10);x.lineTo(-18,10);x.quadraticCurveTo(-22,-40,0,-70);x.fill();
-  x.fillStyle='#d8323a';x.beginPath();x.moveTo(0,-70);x.quadraticCurveTo(12,-58,15,-44);x.lineTo(-15,-44);x.quadraticCurveTo(-12,-58,0,-70);x.fill();x.beginPath();x.moveTo(-18,0);x.lineTo(-30,22);x.lineTo(-14,12);x.fill();x.beginPath();x.moveTo(18,0);x.lineTo(30,22);x.lineTo(14,12);x.fill();
-  x.fillStyle='#7fd6ff';x.beginPath();x.arc(0,-26,8,0,7);x.fill();x.strokeStyle='#160c04';x.lineWidth=3;x.stroke();x.fillStyle='#ffb43a';x.beginPath();x.moveTo(-9,12);x.lineTo(0,34+rnd()*6);x.lineTo(9,12);x.fill();x.restore();
-  /* an orbit ring round it */x.strokeStyle='rgba(255,236,170,.55)';x.lineWidth=3;x.beginPath();x.ellipse(cx,cy,R*1.45,R*.32,-.18,Math.PI*1.04,Math.PI*1.96);x.stroke();
-  g=x.createRadialGradient(cx,cy,R*.95,cx,cy,R*1.25);g.addColorStop(0,'rgba(190,255,150,.35)');g.addColorStop(1,'rgba(190,255,150,0)');x.fillStyle=g;x.beginPath();x.arc(cx,cy,R*1.25,0,7);x.fill();
-  SK_ART=c.toDataURL('image/jpeg',.9);return SK_ART;}
 function skEl(){let el=$('skills');if(el)return el;el=document.createElement('section');el.id='skills';el.hidden=true;el.setAttribute('aria-label','Skill tree');
   el.innerHTML='<svg id="skSvg" xmlns="http://www.w3.org/2000/svg"></svg><header class="skTop"><h2>Skill tree</h2><div id="skLvl"></div><button id="skFit" title="Show the whole tree">Fit</button><button id="skX">Close</button></header>'
     +'<div id="skTip" hidden></div><p class="skNote">The number under the Professions indicate how many points have been spent by players in each profession. Lower numbers mean lower supply, which could indicate high demand in the market</p>';
@@ -351,7 +334,7 @@ function machMetal(){if(MACH.metal)return MACH.metal;let env=null;try{const pm=n
     env=pm.fromScene(es,.02).texture;pm.dispose();}catch(e){}
   return MACH.metal=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.6,roughness:.38,envMap:env,envMapIntensity:1.1});}
 function machineModel(name,g,opt={}){const P={};useModel(name,sc=>{const M=machMats();
-  sc.traverse(o=>{if(!o.isMesh)return;const piv=o.userData.pivot,w=new THREE.Group();g.add(w);
+  sc.traverse(o=>{if(!o.isMesh)return;const piv=o.userData.pivot,w=new THREE.Group();w.name=o.name;g.add(w);
     const glow=o.name==='Glow'||o.name==='Core'||/^Arr\d/.test(o.name),mt=/^Arr\d/.test(o.name)?new THREE.MeshBasicMaterial({color:0x1e1f22,toneMapped:false}):glow?M.glow.clone():opt.metal?machMetal():M.toon,m=new THREE.Mesh(o.geometry,mt);m.castShadow=!glow;m.receiveShadow=true;w.add(m);
     if(!glow){let ig=MACH.ig[o.geometry.uuid];if(!ig){ig=new THREE.BufferGeometry();ig.setAttribute('position',o.geometry.attributes.position);if(o.geometry.index)ig.setIndex(o.geometry.index);smoothSeamNormals(ig);MACH.ig[o.geometry.uuid]=ig;}
       const k=new THREE.Mesh(ig,M.ink);k.userData.ink=1;k.castShadow=false;k.raycast=()=>{};w.add(k);}
@@ -391,7 +374,7 @@ const SKILL_ITEMS=[
   {id:'fwind',name:'Wind turbine',cat:'home',th:'earth',price:1500,skill:'f5',machine:1,grow:30,value:25,make(){const g=new THREE.Group();const P=machineModel('m_wind',g);
     g.userData.anim=t=>{machSpin(P.Rotor,-t*1.6);machSpin(P.Cups,t*5);machGlow(P.Glow,Math.sin(t*2.2)>.6?1.4:.75);};return g;}},
   /* mining */
-  {id:'mrocks',name:'Rock pile',cat:'home',th:'earth',price:30,skill:'m1',make(){const g=new THREE.Group();[[0,.25,0,.35],[.32,.16,.1,.24],[-.3,.15,.12,.22],[.1,.12,-.3,.2],[-.12,.5,.02,.2]].forEach(([x,y,z,s],i)=>sp(g,skm(i%2?0x8f8a84:0x76726d,{roughness:.95}),x,y,z,s,s*.8,s));return g;}},
+  {id:'mrocks',name:'Rock pile',cat:'home',th:'earth',price:30,skill:'m1'},
   {id:'mlantern',name:'Mine lantern post',cat:'home',th:'earth',price:60,skill:'m1',make(){const g=new THREE.Group();bx(g,.12,1.7,.12,skm(SK_WD),0,.85,0);bx(g,.5,.08,.08,skm(SK_WD),.2,1.62,0);
     const L=new THREE.Group();L.position.set(.4,1.45,0);g.add(L);bx(L,.04,.12,.04,skm(SK_IR),0,.1,0);cy(L,.09,.16,skGlow(0xffc060,1.5),0,-.03,0);cy(L,.1,.03,skm(SK_IR),0,.06,0);cy(L,.1,.03,skm(SK_IR),0,-.12,0);
     g.userData.anim=t=>{L.rotation.z=.08*Math.sin(t*1.3);};return g;}},
@@ -413,37 +396,15 @@ const SKILL_ITEMS=[
     bx(bucket,.35,.25,.4,D,.1,-.05,0);for(let i=0;i<4;i++)skCone(bucket,.03,.1,skm(SK_MT,{metalness:.5}),.25,-.17,-.15+i*.1).rotation.z=Math.PI/2;
     g.userData.anim=t=>{const k=Math.sin(t*.9);arm.rotation.z=.45+.25*k;fore.rotation.z=-.3-.35*Math.sin(t*.9+.8);bucket.rotation.z=.2+.5*Math.sin(t*.9+1.6);top.rotation.y=.25*Math.sin(t*.3);};return g;}},
   /* magic */
-  {id:'gcrystal',name:'Crystal cluster',cat:'home',th:'earth',price:80,skill:'g1',make(){const g=new THREE.Group();const C=[0x8a6cf0,0x58b8f0,0xc07af0];
-    const cs=[[0,.45,0,.16,.9,0],[.22,.3,.1,.1,.55,.4],[-.2,.28,.12,.1,.5,-.45],[.08,.25,-.22,.09,.45,.3],[-.12,.22,-.18,.08,.4,-.3]].map(([x,y,z,r,h,t],i)=>{const c=skCone(g,r,h,skm(C[i%3],{emissive:C[i%3],emissiveIntensity:.6,roughness:.15,transparent:true,opacity:.85}),x,y,z);c.rotation.z=t;return c;});
-    sp(g,skm(0x6a6560,{roughness:1}),0,.03,0,.35,.08,.3);g.userData.anim=t=>cs.forEach((c,i)=>c.material.emissiveIntensity=.5+.35*Math.sin(t*1.5+i));return g;}},
-  {id:'gcandles',name:'Candles',cat:'home',th:'earth',price:50,skill:'g1',make(){const g=new THREE.Group();const fl=[];
-    [[0,.5],[.16,.32],[-.15,.38]].forEach(([x,h],i)=>{cy(g,.05,h,skm(0xf4ead2,{roughness:.6}),x,h/2,(i-1)*.08);cy(g,.006,.05,skm(SK_IR),x,h+.02,(i-1)*.08);fl.push(sp(g,skGlow(0xffb040,2),x,h+.08,(i-1)*.08,.025,.05,.025));});
-    g.userData.anim=t=>fl.forEach((f,i)=>{const s=1+.2*Math.sin(t*12+i*2)+.1*Math.sin(t*23+i);f.scale.set(.025,.05*s,.025);});return g;}},
-  {id:'gcauldron',name:'Cauldron',cat:'home',th:'earth',price:150,skill:'g2',make(){const g=new THREE.Group();const pot=sp(g,skm(SK_IR,{roughness:.5,metalness:.4}),0,.5,0,.45,.38,.45);
-    skTorus(g,.42,.05,skm(SK_IR),0,.78,0);const brew=cy(g,.4,.02,skGlow(0x5aff6a,.9),0,.76,0);for(let i=0;i<3;i++){const a=i/3*Math.PI*2;bx(g,.06,.3,.06,skm(SK_IR),Math.cos(a)*.3,.12,Math.sin(a)*.3);}
-    for(let i=0;i<4;i++){const a=i/4*Math.PI*2+.4;const l=bx(g,.06,.06,.4,skm(SK_WD),Math.cos(a)*.18,.04,Math.sin(a)*.18);l.rotation.y=-a;}const fire=sp(g,skGlow(0xff7020,2),0,.12,0,.12,.14,.12);
-    const bub=[];for(let i=0;i<5;i++)bub.push(sp(g,skGlow(0x8aff8a,1),0,.8,0,.05));
-    g.userData.anim=t=>{fire.scale.set(.12,.14+.04*Math.sin(t*14),.12);bub.forEach((b,i)=>{const k=(t*.7+i/5)%1,a=i*2.4;b.position.set(Math.cos(a)*.22*(1-k*.3),.78+k*.18,Math.sin(a)*.22);b.scale.setScalar(.03+.05*Math.sin(Math.PI*k));});};return g;}},
-  {id:'grunes',name:'Rune circle',cat:'home',th:'earth',price:250,skill:'g3',make(){const g=new THREE.Group();const R_=new THREE.Group();g.add(R_);const m=skGlow(0xa77bf0,1.4);
-    skTorus(R_,1,.03,m,0,.03,0);skTorus(R_,.75,.02,m,0,.03,0);for(let i=0;i<10;i++){const a=i/10*Math.PI*2,r=bx(R_,.12,.02,.04+.08*(i%3),m,Math.cos(a)*.875,.03,Math.sin(a)*.875);r.rotation.y=-a+(i%2?.6:0);}
-    skTorus(R_,.45,.02,m,0,.03,0);for(let i=0;i<6;i++){const a=i/6*Math.PI*2;sp(R_,m,Math.cos(a)*.6,.04,Math.sin(a)*.6,.05,.015,.05);}
-    g.userData.anim=t=>{R_.rotation.y=t*.25;m.emissiveIntensity=1.1+.5*Math.sin(t*1.8);};return g;}},
-  {id:'gorb',name:'Floating orb lamp',cat:'home',th:'earth',price:300,skill:'g4',make(){const g=new THREE.Group();cy(g,.25,.12,skm(0x6a6560,{roughness:.9}),0,.06,0);cy(g,.07,.8,skm(0x6a6560),0,.5,0);
-    for(let i=0;i<3;i++){const a=i/3*Math.PI*2,c=skCone(g,.04,.3,skm(0x6a6560),Math.cos(a)*.12,1,Math.sin(a)*.12);c.rotation.set(Math.sin(a)*.4,0,-Math.cos(a)*.4);}
-    const orb=sp(g,skGlow(0x9ad8ff,2),0,1.35,0,.17);const halo=sp(g,skm(0x9ad8ff,{transparent:true,opacity:.18,emissive:0x9ad8ff,emissiveIntensity:1}),0,1.35,0,.26);
-    g.userData.anim=t=>{const y=1.35+.07*Math.sin(t*1.6);orb.position.y=halo.position.y=y;halo.scale.setScalar(.26+.03*Math.sin(t*3));};return g;}},
-  {id:'gtele',name:'Teleporter pad',cat:'home',th:'earth',price:600,skill:'g5',make(){const g=new THREE.Group();cy(g,.7,.15,skm(0x8a857e,{roughness:.9}),0,.075,0);cy(g,.55,.02,skm(0x3a2a5a),0,.16,0);
-    const ring=skTorus(g,.55,.035,skGlow(0xa77bf0,1.6),0,.17,0);const sw=new THREE.Group();g.add(sw);for(let i=0;i<3;i++){const a=i/3*Math.PI*2;const s=skTorus(sw,.3,.02,skGlow(0xd8b8ff,1.2),Math.cos(a)*.18,.17,Math.sin(a)*.18);s.scale.set(1,1,.4);s.rotation.z=a;}
-    const sparks=[];for(let i=0;i<6;i++)sparks.push(sp(g,skGlow(0xe0c8ff,2),0,.2,0,.02));
-    g.userData.anim=t=>{sw.rotation.y=t*1.5;ring.material.emissiveIntensity=1.3+.5*Math.sin(t*3);sparks.forEach((s,i)=>{const k=(t*.5+i/6)%1,a=i*1.05+t;s.position.set(Math.cos(a)*.45,.2+k*1.2,Math.sin(a)*.45);s.scale.setScalar(.025*(1-k));});};return g;}},
+  {id:'gcrystal',name:'Crystal cluster',cat:'home',th:'earth',price:80,skill:'g1'},
+  {id:'gcandles',name:'Candles',cat:'home',th:'earth',price:50,skill:'g1'},
+  {id:'gcauldron',name:'Cauldron',cat:'home',th:'earth',price:150,skill:'g2'},
+  {id:'grunes',name:'Rune circle',cat:'home',th:'earth',price:250,skill:'g3'},
+  {id:'gorb',name:'Floating orb lamp',cat:'home',th:'earth',price:300,skill:'g4'},
+  {id:'gtele',name:'Teleporter pad',cat:'home',th:'earth',price:600,skill:'g5'},
   /* cartoon */
-  {id:'cbomb',name:'Cartoon bomb',cat:'home',th:'earth',price:80,skill:'c3',make(){const g=new THREE.Group();sp(g,skm(0x141416,{roughness:.35}),0,.32,0,.32);sp(g,skm(0xffffff,{roughness:.2}),-.12,.46,.18,.06,.04,.03);
-    cy(g,.09,.08,skm(0x4a4a50,{metalness:.4}),0,.66,0);const fu=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(0,.7,0),new V3(.05,.82,0),new V3(.15,.86,.04),new V3(.2,.8,.06)]),12,.012,6),skm(0xd8c08a));g.add(fu);
-    const sk=new THREE.Group();sk.position.set(.21,.79,.06);g.add(sk);for(let i=0;i<4;i++){const s=bx(sk,.12,.015,.015,skGlow(0xffd040,2),0,0,0);s.rotation.z=i*Math.PI/4;}
-    g.userData.anim=t=>{const s=.6+.5*Math.abs(Math.sin(t*17))+.2*Math.sin(t*41);sk.scale.setScalar(s);sk.rotation.z=t*5;};return g;}},
-  {id:'cspring',name:'Spring pad',cat:'home',th:'earth',price:500,skill:'c4',make(rec){const g=new THREE.Group();cy(g,.45,.08,skm(0x3a3a42,{metalness:.4}),0,.04,0);const coil=new THREE.Group();g.add(coil);
-    for(let i=0;i<5;i++)skTorus(coil,.3,.035,skm(0xc8ccd4,{metalness:.7,roughness:.3}),0,.12+i*.07,0);const top=cy(g,.42,.08,skm(0xd8402c,{roughness:.5}),0,.5,0);sp(g,skm(0xffffff),0,.545,0,.18,.01,.18);
-    g.userData.spring=1;g.userData.anim=t=>{const b=g.userData.boing||0,k=b>0?Math.sin((1-b)*Math.PI*3)*b:0;coil.scale.y=1-.45*k;top.position.y=.5-.32*k;if(b>0)g.userData.boing=Math.max(0,b-.03);};return g;}}];
+  {id:'cbomb',name:'Cartoon bomb',cat:'home',th:'earth',price:80,skill:'c3'},
+  {id:'cspring',name:'Spring pad',cat:'home',th:'earth',price:500,skill:'c4'}];
 for(const x of SKILL_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}
 /* the Inkwell builds now come from the Cartoon branch */
 BROOMS.factory=[['fdecor','Workshop',['fbench']],['fpower','Power',['hmill','fcoalgen','fwind']]];
