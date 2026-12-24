@@ -64,7 +64,7 @@ addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#facPan
 /* what the tip over a machine says */
 {const t0=facTip;facTip=N=>{const m=MCM[N.rec.type];if(!m)return t0(N);const k=t=>`<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${t}</span></div>`,R=N.R;
   if(m.k==='spr'){const s=(N.rec.wu||0)-Date.now();return`<b>${m.n}</b> · ${s>0?`${Math.floor(s/6e4)}:${String(Math.floor(s/1e3)%60).padStart(2,'0')} left`:'run down'}`+k('Wind it up');}
-  if(FAC_KINDS[m.k]){const rc=facRec(m.k,N.rec);return`<b>${m.n}</b> · ${esc(rc.name)}<small style="color:${MCF_STC[R.st]||'#fff'}">${mcfStTxt(N)} · ${Math.round((R.use||0)*100)} % busy</small>`+k('Open');}
+  if(FAC_KINDS[m.k]){const rc=facRec(m.k,N.rec);return`<b>${m.n}</b> · ${esc(rc.name)}<small style="display:block;font-size:14px;margin-top:3px;color:${MCF_STC[R.st]||'#fff'}">${mcfStTxt(N)} · ${Math.round((R.use||0)*100)} % busy</small>`+k('Open');}
   if(m.k==='steam')return`<b>${m.n}</b> · ${R.burn>0?'gives '+m.g:'waiting for coal'}`+k('Open');if(m.k==='ship')return`<b>${m.n}</b> · to ${mcfTo(N.rec)==='clock'?'the Great Clockwork':'orders'}`+k('Open');return`<b>${m.n}</b>`+k(m.k==='board'?'Use the switch':'Open');};}
 /* ---- every frame: a few times a second is enough ---- */
 function mcfMachTick(dt){MCFX.pt=(MCFX.pt||0)+dt;if(MCFX.pt<.25)return;const d=MCFX.pt;MCFX.pt=0;mcfPower(d);mcfLook(d);MCFX.pr=(MCFX.pr||0)+d;if(FAC.open&&MCFX.pn===FAC.open&&MCFX.pr>1&&MCM[FAC.open.rec.type]&&!$('facPanel').hidden&&!$('facPanel').matches(':active')){MCFX.pr=0;const el=$('facPanel'),y=el.scrollTop;mcfPanel(FAC.open,el);el.scrollTop=y;}}
