@@ -60,7 +60,7 @@ function anMats(){if(AN.m)return AN.m;const d=new Uint8Array([104,104,104,255,18
   return AN.m={toon:new THREE.MeshToonMaterial({vertexColors:true,gradientMap:gr}),ink,beeInk,smallInk,puff:new THREE.MeshToonMaterial({color:0xfffaf0,gradientMap:gr})};}
 /* the mesh with its skeleton: {g, m, k, b: name → bone (its rest place in .p0)} */
 const _anR=new THREE.Ray(),_anI=new THREE.Matrix4(),_anP=new V3();
-function anBody(kind){const K=anKind(kind),M=anMats(),m=new THREE.SkinnedMesh(K.full,M.toon),k=new THREE.SkinnedMesh(K.ink,kind==='chick'?M.smallInk:M.ink),b={},B=K.bones.map(d=>{const o=new THREE.Bone();o.name=d.n;b[d.n]=o;return o;}),g=new THREE.Group();
+function anBody(kind,rec){const K=(rec&&AN.breed&&AN.breed(kind,rec))||anKind(kind),/* breeds: 13zx-farm */M=anMats(),m=new THREE.SkinnedMesh(K.full,M.toon),k=new THREE.SkinnedMesh(K.ink,kind==='chick'?M.smallInk:M.ink),b={},B=K.bones.map(d=>{const o=new THREE.Bone();o.name=d.n;b[d.n]=o;return o;}),g=new THREE.Group();
   K.bones.forEach((d,i)=>{const u=d.up<0?[0,0,0]:K.bones[d.up].p;B[i].position.set(d.p[0]-u[0],d.p[1]-u[1],d.p[2]-u[2]);B[i].p0=B[i].position.clone();B[i].rest=d.p;(d.up<0?g:B[d.up]).add(B[i]);});
   const sk=new THREE.Skeleton(B,K.inv);m.bind(sk,new THREE.Matrix4());k.bind(sk,new THREE.Matrix4());for(const q of[m,k]){q.boundingBox=K.box;q.boundingSphere=K.sph;g.add(q);}
   k.userData.ink=1;k.castShadow=false;k.raycast=()=>{};m.castShadow=m.receiveShadow=true;
@@ -118,7 +118,7 @@ const AN_DO={
     b.Prop_milk.scale.setScalar(Math.max(.001,A.mk*(p>=1?1+.05*Math.sin(T*5):1)));C.position.y=C.p0.y+(sh?Math.abs(Math.sin(sh*9))*.10*Math.min(1,sh):0);anRot(C,0,0,p>=1?.03*Math.sin(T*9):0);C.scale.set(1,1+(p>=1?.03*Math.sin(T*9):0),1);
     anSay(A,dt,()=>anVoice(A,Math.random()<.65?'an-moo':'an-moo2',1,.42,17));},
   bull(A,p,dt){anCattle(A,p,dt,{dn:.56,calf:1});anSay(A,dt,()=>p<.4?anVoice(A,'an-moo',1.55,.3,13):anVoice(A,'an-bull',1.25-.27*p,.45,17));},
-  turkey(A,p,dt){const T=A.T+=dt,ck=p<AN_HATCH;if(A.ck!==ck){if(A.ck!=null&&!ck){anPuff(A,.35,.34);A.pop2=0;}A.ck=ck;if(ck&&!A.C){A.C=anBody('chick');A.r.add(A.C.g);}A.B.g.visible=!ck;if(A.C)A.C.g.visible=ck;}
+  turkey(A,p,dt){const T=A.T+=dt,ck=p<AN_HATCH;if(A.ck!==ck){if(A.ck!=null&&!ck){anPuff(A,.35,.34);A.pop2=0;}A.ck=ck;if(ck&&!A.C){A.C=anBody('chick',A.rec);A.r.add(A.C.g);}A.B.g.visible=!ck;if(A.C)A.C.g.visible=ck;}
     const j=A.joy>0?A.joy:0,hop=j?Math.abs(Math.sin(j*Math.PI*2.4))*Math.min(1,j*1.5):0;
     if(ck){const b=A.C.b,u=p/AN_HATCH,s=(1.0+.65*u)*(A.pop!=null&&A.pop<1?anSp(A.pop=Math.min(1,A.pop+dt*1.6)):1);anIdle(A,dt,[['step',4,1.6,1.4],['peck',3,1.6,1.4],['look',2,1,1.2],['flap',1.4,1]]);anWalk(A,dt,.34,.085,true);
       const pk=anTo(A,'pk',A.mode==='peck'?.5+.5*Math.sin(T*13):0,dt,16),fl=A.mode==='flap'||j?1:0;A.r.position.set(A.x,(hop*.16+Math.abs(Math.sin(A.ph*Math.PI*2))*.018*A.w)*s,A.z);A.r.rotation.y=A.h;A.C.g.scale.setScalar(s);
@@ -166,10 +166,10 @@ const _anW1=new V3();
 /* the thing itself */
 const AN_TOP={cow:1.98,bull:1.95,turkey:1.32,beehive:1.45};
 function anMake(kind,rec){const g=new THREE.Group(),D=AN_DEF[kind];let run=null;g.userData.anim=()=>{if(run)run();};/* there from the start: at boot the model comes later, and only things with an anim are ever called */
-  useModel(AN_SPEC[kind==='beehive'?'hive':kind].model,()=>{const B=anBody(kind==='beehive'?'hive':kind),r=new THREE.Group(),h=n=>rec?cropHash((rec.t0||0)%1e5+n*7.7,n):.5;g.add(r);r.add(B.g);
+  useModel(AN_SPEC[kind==='beehive'?'hive':kind].model,()=>{const B=anBody(kind==='beehive'?'hive':kind,rec),r=new THREE.Group(),h=n=>rec?cropHash((rec.t0||0)%1e5+n*7.7,n):.5;g.add(r);r.add(B.g);
     /* what stands beside the cow doesn't walk with it */
     if(B.b.Prop_churn)g.add(B.b.Prop_churn);
-    const A={g,r,B,b:B.b,T:h(1)*50,bs:h(2)*400,x:0,z:0,h:0,ph:0,w:0,mode:'chew',tm:h(3)*4,mt:0,bl:h(4)*3,er:h(5)*3,es:1,et:0,vo:4+h(6)*30,talk:0,ly:0,joy:0,far:0,roam:AN_ROAM[kind]||0,bh:[]};g.userData.an=A;let last=0,n=0,star=null;
+    const A={g,r,B,rec,b:B.b,T:h(1)*50,bs:h(2)*400,x:0,z:0,h:0,ph:0,w:0,mode:'chew',tm:h(3)*4,mt:0,bl:h(4)*3,er:h(5)*3,es:1,et:0,vo:4+h(6)*30,talk:0,ly:0,joy:0,far:0,roam:AN_ROAM[kind]||0,bh:[]};g.userData.an=A;let last=0,n=0,star=null;
     const pose=dt=>{const p=growP(rec,D.grow);if(A.p!=null&&A.p>.9&&p<.2){A.joy=1.7;if(kind==='bull')anPuff(A,.75,.80);if(kind==='turkey'){anPuff(A,.45,.45);A.pop=0;}A.vo=.5;AN.next=Math.min(AN.next,performance.now()/1000+.3);}A.p=p;if(A.joy>0)A.joy-=dt;
       AN_DO[kind](A,p,dt);const rd=!!(rec&&rec.t0)&&p>=1;if(rd&&!star){const C=cropInit();star=new THREE.Mesh(C.star,C.starM);star.raycast=()=>{};star.userData.noShadow=1;star.userData.ink=1;g.add(star);}
       if(star){star.visible=rd;if(rd){const T=A.T,y=T*3,s=1.15+.06*Math.sin(T*6);star.position.set(A.x,AN_TOP[kind]+.07*Math.sin(y),A.z);star.rotation.y=T*1.7;star.scale.set(s,2.3-s,s);}}};
