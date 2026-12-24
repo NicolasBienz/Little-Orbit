@@ -222,3 +222,19 @@ To make these again after the sounds change: see *Sound effects folder* in CLAUD
 | [`music-boss.mp3`](12-lumbra/music-boss.mp3) 🎙 | Music: the fight with the Snuffer. |
 | [`music-truth.mp3`](12-lumbra/music-truth.mp3) 🎙 | Music: the truth, and the four chains. |
 | [`music-dawn.mp3`](12-lumbra/music-dawn.mp3) 🎙 | Music: the first morning in a hundred years, and Farolito. |
+
+
+## 13 · Weather
+
+Rain and thunder are real recordings (all CC0; who made them: [`../tools/weather/rec`](../tools/weather/rec)). In the game they are much softer than here.
+
+| File | When it plays |
+|---|---|
+| [`rain.mp3`](13-weather/rain.mp3) 🎙 | Rain (soft; a drizzle is quieter still). |
+| [`downpour.mp3`](13-weather/downpour.mp3) 🎙 | A storm: this lies over the rain. |
+| [`thunder-close-1.mp3`](13-weather/thunder-close-1.mp3) 🎙 | Thunder close by. |
+| [`thunder-close-2.mp3`](13-weather/thunder-close-2.mp3) 🎙 | Thunder close by, many strokes. |
+| [`thunder-far-1.mp3`](13-weather/thunder-far-1.mp3) 🎙 | Thunder far off. |
+| [`thunder-far-2.mp3`](13-weather/thunder-far-2.mp3) 🎙 | Thunder far off, deeper. |
+| [`wind.mp3`](13-weather/wind.mp3) 🎙 | Wind. |
+| [`steps-in-snow.mp3`](13-weather/steps-in-snow.mp3) 🎙 | Walking in snow. |
