@@ -8,7 +8,7 @@ const GUNM=P('steel','#565e6e',.35),DARK=P('steel','#3a3f4b',.3),BLUE=P('steel',
   WOOD=(c='#a2582a',t=1)=>P('wood',c,.45,t/9),LEA=P('leather','#7a4526',.3);
 const rounds=(n,r,l,at,o={})=>(G,K)=>{for(let i=0;i<n;i++){const a=at(i);K.at(a[0],a[1],a[2],()=>G.cart(r,l,{seg:8,ink:0,...o}),a[3]||0,a[4]||0,0);}};
 
-GB.add('fiddler',{n:'The Fiddler',hands:{fore:[0,-.018,.302,'post',.021,'fore'],mag:[0,-.128,.132,'under',.030,'mag'],magL:[.050,-.050,.132,'hook',.018,'mag'],bolt:[0,.137,.115,'hook',.012,'bolt'],key:[.054,-.050,.132,'hook',.010,'mag']},draw(K){
+GB.add('fiddler',{n:'The Fiddler',hands:{fore:[0,-.018,.302,'post',.021,'fore'],mag:[0,-.128,.132,'under',.030,'mag'],magL:[.050,-.050,.132,'hook',.018,'mag'],bolt:[0,.137,.115,'hook',.012,'bolt'],key:[.054,-.050,.132,'hook',.010,'key']},model(K){
   K.part('body',[0,0,0],(G,K)=>{
     /* upper: a long steel box with a round back, milled flats */
     G.side([[-.115,.066,.004],[.205,.066,.003],[.205,.122,.006],[-.095,.122,.016],[-.115,.108,.01]],.046,BLUE,{holes:[slot(.045,.112,.1,.022)]});
@@ -42,12 +42,13 @@ GB.add('fiddler',{n:'The Fiddler',hands:{fore:[0,-.018,.302,'post',.021,'fore'],
   /* the drum: two pans, a rim of rivets, spiral ribs, the winding key */
   K.part('mag',[0,.030,.132],(G,K)=>{const y=-.050,z=.132,R=.084;K.at(0,y,z,()=>{K.at(0,0,0,()=>K.lathe([[R*.93,-.031],[R,-.027],[R,-.004],[R*.975,-.0025],[R*.975,.0025],[R,.004],[R,.027],[R*.93,.031]],36,GUNM,{cr:34,dome:.02}),0,0,PI/2);
       for(const s of[1,-1]){K.at(s*.0305,0,0,()=>{K.lathe([[R*.80,0],[R*.77,.0032],[R*.70,.0045],[R*.67,.002]],32,BLUE,{ink:0,dome:0});K.lathe([[R*.42,0],[R*.40,.006],[R*.30,.0085]],24,BLUE,{dome:.05});for(let i=0;i<8;i++)K.at(0,0,0,()=>K.at(R*.545,.0015,0,()=>G.box(0,0,0,R*.20,.004,.0055,BLUE,{ink:0,tp:.8})),0,i*PI/4,0);for(let i=0;i<12;i++){const a=(i+.5)*PI/6;K.at(Math.cos(a)*R*.87,.0005,Math.sin(a)*R*.87,()=>K.rivet(.0036,SHINE));}},0,0,-s*PI/2);}
-      /* key */K.at(.039,0,0,()=>{K.lathe([[.008,0],[.008,.006],[.006,.010]],12,BRASS,{});K.at(0,.013,0,()=>K.cut([[-.024,-.004],[-.028,.004],[-.018,.0085],[-.006,.003],[.006,.003],[.018,.0085],[.028,.004],[.024,-.004],[.008,-.005],[-.008,-.005]],.006,BRASS,{bev:.0014}),0,.5,0);},0,0,-PI/2);});
+});
     /* throat that goes up into the gun */G.side([[.105,.020],[.159,.020],[.155,.050,.003],[.109,.050,.003]],.034,GUNM);});
+  K.part('key',[.039,-.050,.132],(G,K)=>K.at(0,-.050,.132,()=>{K.at(.039,0,0,()=>{K.lathe([[.008,0],[.008,.006],[.006,.010]],12,BRASS,{});K.at(0,.013,0,()=>K.cut([[-.024,-.004],[-.028,.004],[-.018,.0085],[-.006,.003],[.006,.003],[.018,.0085],[.028,.004],[.024,-.004],[.008,-.005],[-.008,-.005]],.006,BRASS,{bev:.0014}),0,.5,0);},0,0,-PI/2);}),{on:'mag',rot:[1,0,0]});
   K.part('rounds',[0,.030,.132],rounds(2,.0062,.030,i=>[i?-.007:.006,.054-i*.004,.118]),{});
   K.pt('muzzle',[0,.094,.556]);K.pt('eject',[-.024,.100,.078],[-1,.5,-.1]);K.pt('grip',[0,-.012,-.010]);K.pt('fore',[0,-.018,.302]);K.pt('stock',[0,-.012,-.384]);K.pt('sight',[0,.150,-.084]);K.pt('front',[0,.1315,.5385]);K.pt('mag',[0,-.050,.132],[0,-1,0],'mag');K.pt('bolt',[0,.139,.115],[0,1,0],'bolt');K.pt('key',[.052,-.050,.132],[1,0,0],'mag');}});
 
-GB.add('plumber',{n:'The Plumber',hands:{fore:[0,.085,.235,'under',.018],mag:[.190,.085,.122,'top',.018,'mag'],bolt:[-.050,.112,.010,'hook',.010,'bolt',0,'R']},draw(K){const PIPE=P('steel','#8b929c',.55),GALV=P('steel','#aab2b8',.4),RED=P('enamel','#c8302a',.35),TAPE=P('cloth','#2f2b30'),OL=P('enamel','#4e7a5a',.55);
+GB.add('plumber',{n:'The Plumber',hands:{fore:[0,.085,.235,'under',.018],mag:[.190,.085,.122,'top',.018,'mag'],bolt:[-.050,.112,.010,'hook',.010,'bolt',0,'R']},model(K){const PIPE=P('steel','#8b929c',.55),GALV=P('steel','#aab2b8',.4),RED=P('enamel','#c8302a',.35),TAPE=P('cloth','#2f2b30'),OL=P('enamel','#4e7a5a',.55);
   const hex=(G,z0,z1,r,m,o={})=>G.bar(z0,z1,r,m,{seg:6,b:.0025,...o});
   K.part('body',[0,0,0],(G,K)=>{const y=.085;
     /* the pipe, its sleeves and nuts */G.bar(-.150,.200,.0265,PIPE,{y,seg:24});hex(G,.170,.205,.0345,GALV,{y});G.bar(.150,.170,.0305,GALV,{y});hex(G,-.170,-.140,.0335,GALV,{y});G.turn([[.012,-.186],[.022,-.182],[.027,-.170]],PIPE,{y});
@@ -73,7 +74,7 @@ GB.add('plumber',{n:'The Plumber',hands:{fore:[0,.085,.235,'under',.018],mag:[.1
   K.part('rounds',[.060,.085,.122],(G,K)=>{for(let i=0;i<2;i++)K.at(.056-i*.010,.085+(i?-.004:.004),.108,()=>G.cart(.0060,.030,{ink:0}));},{});
   K.pt('muzzle',[0,.085,.423]);K.pt('eject',[-.028,.089,.062],[-1,.35,0]);K.pt('grip',[0,-.010,-.008]);K.pt('fore',[0,.062,.250]);K.pt('stock',[0,.026,-.370]);K.pt('sight',[0,.127,-.120]);K.pt('front',[0,.122,.404]);K.pt('mag',[.170,.085,.122],[1,0,0],'mag');K.pt('bolt',[-.046,.110,.010],[-1,.35,0],'bolt');}});
 
-GB.add('folder',{n:'The Folding Chute',hands:{fore:[0,-.020,.120,'post',.022,'mag'],mag:[0,-.090,.120,'post',.022,'mag'],bolt:[.046,.099,.075,'hook',.010,'bolt'],butt:[0,.020,-.336,'post',.016,'butt']},draw(K){const GR=P('enamel','#5d6672',.6),BAK=P('paint','#5a2f22',0),STR=P('leather','#8a5630',.3);
+GB.add('folder',{n:'The Folding Chute',hands:{fore:[0,-.020,.120,'post',.022,'mag'],mag:[0,-.090,.120,'post',.022,'mag'],bolt:[.046,.099,.075,'hook',.010,'bolt'],butt:[0,.020,-.336,'post',.016,'butt']},model(K){const GR=P('enamel','#5d6672',.6),BAK=P('paint','#5a2f22',0),STR=P('leather','#8a5630',.3);
   K.part('body',[0,0,0],(G,K)=>{const y=.088;
     G.turn([[.019,-.128],[.0245,-.122],[.0255,-.112],[.0255,.150],[.0235,.156]],GUNM,{y,seg:24});for(let i=0;i<6;i++)K.at(0,y,0,()=>K.at(.0252,0,.035,()=>G.box(0,0,0,.004,.0052,.20,GUNM,{ink:0})),0,0,PI*.2+i*.42);
     G.box(-.0215,y+.006,.058,.010,.020,.060,INK,{ink:0,ch:.003});G.box(.0252,y+.006,-.005,.003,.0065,.175,INK,{ink:0,ch:.001});/* notch to rest the handle */G.box(.0252,y+.014,-.083,.003,.016,.009,INK,{ink:0,ch:.001});
@@ -96,7 +97,7 @@ GB.add('folder',{n:'The Folding Chute',hands:{fore:[0,-.020,.120,'post',.022,'ma
   K.part('rounds',[0,.016,.120],rounds(2,.0060,.030,i=>[i?-.0055:.0055,.050-i*.004,.105]),{});
   K.pt('muzzle',[0,.088,.404]);K.pt('eject',[-.026,.094,.058],[-1,.5,0]);K.pt('grip',[0,-.012,-.010]);K.pt('fore',[0,-.010,.128]);K.pt('stock',[0,.020,-.345],[0,0,-1],'butt');K.pt('sight',[0,.125,-.095]);K.pt('front',[0,.121,.386]);K.pt('mag',[0,-.10,.120],[0,-1,0],'mag');K.pt('bolt',[.050,.100,.075],[1,.25,0],'bolt');}});
 
-GB.add('burp',{n:'The Trench Burper',hands:{fore:[0,-.012,.127,'post',.022,'mag'],mag:[0,-.075,.137,'post',.021,'mag'],bolt:[-.052,.100,.005,'hook',.011,'bolt',0,'R']},draw(K){const W=WOOD('#b06a30',1),W2=WOOD('#8a4c20',4),ST=P('steel','#687080',.55);
+GB.add('burp',{n:'The Trench Burper',hands:{fore:[0,-.012,.127,'post',.022,'mag'],mag:[0,-.075,.137,'post',.021,'mag'],bolt:[-.052,.100,.005,'hook',.011,'bolt',0,'R']},model(K){const W=WOOD('#b06a30',1),W2=WOOD('#8a4c20',4),ST=P('steel','#687080',.55);
   K.part('body',[0,0,0],(G,K)=>{const y=.092;
     /* jacket with holes, its nose cut slanting; the barrel shines inside */G.jacket(.0275,.158,.410,8,6,ST,{y,th:.0035,hs:.82,k:.62,edge:.014});G.bar(.10,.405,.0125,SHINE,{y,seg:14});
     G.turn([[.0268,.405],[.0275,.409],[.0275,.414],[.0235,.446],[.019,.449]],ST,{y,seg:20,bore:.0100,dep:.06});G.box(0,y+.021,.428,.030,.012,.007,INK,{ink:0,ch:.001,rx:-.12});
@@ -119,7 +120,7 @@ GB.add('burp',{n:'The Trench Burper',hands:{fore:[0,-.012,.127,'post',.022,'mag'
   K.part('rounds',[0,.030,.122],rounds(2,.0063,.032,i=>[i?-.0058:.0058,.050-i*.004,.107]),{});
   K.pt('muzzle',[0,.092,.449]);K.pt('eject',[-.030,.100,.055],[-1,.6,0]);K.pt('grip',[0,-.014,-.022]);K.pt('fore',[0,-.020,.135]);K.pt('stock',[0,-.024,-.367]);K.pt('sight',[0,.138,-.036]);K.pt('front',[0,.131,.388]);K.pt('mag',[0,-.09,.142],[0,-1,.3],'mag');K.pt('bolt',[-.054,.100,.005],[-1,.15,0],'bolt');}});
 
-GB.add('wasp',{n:'The Wasp',hands:{fore:[0,.048,.084,'under',.012],mag:[0,-.105,-.012,'post',.018,'mag'],bolt:[.028,.095,.082,'hook',.009,'bolt'],stock:[0,.119,.030,'top',.010,'stock']},draw(K){const YEL=P('enamel','#f0b32a',.4),W=WOOD('#7a3d20',5);
+GB.add('wasp',{n:'The Wasp',hands:{fore:[0,.048,.084,'under',.012],mag:[0,-.105,-.012,'post',.018,'mag'],bolt:[.028,.095,.082,'hook',.009,'bolt'],stock:[0,.119,.030,'top',.010,'stock']},model(K){const YEL=P('enamel','#f0b32a',.4),W=WOOD('#7a3d20',5);
   K.part('body',[0,0,0],(G,K)=>{const y=.078;
     G.side([[-.092,.054,.006],[.112,.054,.004],[.112,.100,.007],[.100,.106,.004],[-.080,.106,.010],[-.092,.094,.006]],.038,DARK,{holes:[slot(.026,.062,.088,.019)]});G.box(0,.088,.044,.026,.023,.044,INK,{ink:0});
     /* yellow and black stripes behind, like its tail */for(let i=0;i<3;i++)G.side([[-.082+i*.020,.058],[-.072+i*.020,.058],[-.066+i*.020,.080],[-.072+i*.020,.102],[-.082+i*.020,.102],[-.076+i*.020,.080]],.0402,YEL,{bev:.001,ink:0});
@@ -138,7 +139,7 @@ GB.add('wasp',{n:'The Wasp',hands:{fore:[0,.048,.084,'under',.012],mag:[0,-.105,
   K.part('rounds',[0,-.060,-.010],rounds(2,.0050,.024,i=>[i?-.0042:.0042,.0545-i*.004,-.014]),{});
   K.pt('muzzle',[0,.078,.187]);K.pt('eject',[0,.110,.044],[-.4,1,0]);K.pt('grip',[0,0,-.008]);K.pt('fore',[0,.036,.084]);K.pt('stock',[0,.09,-.095]);K.pt('sight',[0,.115,-.072]);K.pt('front',[0,.1155,.0995]);K.pt('mag',[0,-.120,-.012],[0,-1,0],'mag');K.pt('bolt',[.030,.095,.082],[1,0,0],'bolt');}});
 
-GB.add('comet',{n:'The Comet',hands:{fore:[0,-.022,.092,'post',.022],mag:[0,.128,-.130,'top',.022,'mag'],bolt:[.030,.092,.140,'hook',.010,'bolt']},draw(K){const CR=P('enamel','#f1ece0',.15),TEAL=P('enamel','#1f8f94',.2),OR=P('enamel','#ef6b34',.2),GLO=P('glow','#6ff3ff');
+GB.add('comet',{n:'The Comet',hands:{fore:[0,-.022,.092,'post',.022],mag:[0,.128,-.130,'top',.022,'mag'],bolt:[.030,.092,.140,'hook',.010,'bolt']},model(K){const CR=P('enamel','#f1ece0',.15),TEAL=P('enamel','#1f8f94',.2),OR=P('enamel','#ef6b34',.2),GLO=P('glow','#6ff3ff');
   K.part('body',[0,0,0],(G,K)=>{
     /* one smooth shell: a hole for the thumb, a hole for the fingers */
     const thumb=[[-.092,-.020,.012],[-.040,-.044,.012],[-.030,.030,.014],[-.085,.036,.012]],fin=[[.020,.034,.012],[.036,-.030,.014],[.078,-.034,.012],[.086,.026,.014]];
@@ -158,7 +159,7 @@ GB.add('comet',{n:'The Comet',hands:{fore:[0,-.022,.092,'post',.022],mag:[0,.128
   for(let i=0;i<14;i++)K.part('r'+i,[0,.118,-.080],(G,K)=>K.at(-.015,.1225,-.208+i*.0118,()=>G.cart(.0052,.031,{neck:1,ink:0,seg:8,tip:P('steel','#6fe0e6',.7)}),0,PI/2,0),{on:'mag',show:n=>n>i*3.57});
   K.pt('muzzle',[0,.074,.318]);K.pt('eject',[0,-.050,-.130],[0,-1,0]);K.pt('grip',[0,-.014,-.012]);K.pt('fore',[0,-.018,.098]);K.pt('stock',[0,.030,-.280]);K.pt('sight',[0,.158,-.030]);K.pt('front',[0,.158,.078]);K.pt('mag',[0,.128,-.130],[0,1,0],'mag');K.pt('bolt',[.032,.092,.140],[1,0,0],'bolt');}});
 
-GB.add('clicker',{n:'The Clicker',hands:{fore:[0,.002,.217,'post',.017,'fore'],mag:[0,-.075,.122,'post',.018,'mag'],bolt:[.032,.124,.236,'hook',.009,'cock'],stock:[0,.045,-.262,'post',.018,'stock']},draw(K){const BK=P('steel','#4a5160',.3),POL=P('rubber','#2d3038'),TAN=P('rubber','#a58d68'),RED=P('glow','#ff4a3a');
+GB.add('clicker',{n:'The Clicker',hands:{fore:[0,.002,.217,'post',.017,'fore'],mag:[0,-.075,.122,'post',.018,'mag'],bolt:[.032,.124,.236,'hook',.009,'cock'],stock:[0,.045,-.262,'post',.018,'stock']},model(K){const BK=P('steel','#4a5160',.3),POL=P('rubber','#2d3038'),TAN=P('rubber','#a58d68'),RED=P('glow','#ff4a3a');
   K.part('body',[0,0,0],(G,K)=>{const y=.088;
     G.side([[-.110,.058,.004],[.150,.058,.004],[.150,.098,.010],[.140,.110,.008],[-.100,.110,.010],[-.110,.100,.006]],.038,BK,{holes:[slot(.030,.076,.090,.020)]});G.box(0,.090,.053,.026,.024,.052,INK,{ink:0});for(const[a,b]of[[-.095,-.01],[.090,.142]])G.side([[a,.072,.003],[b,.072,.003],[b,.080,.003],[a,.080,.003]],.0405,BK,{bev:.001,ink:0});
     /* cocking tube over the barrel, its slot bent up at the back */G.bar(.140,.262,.0125,BK,{y:.112,seg:16});G.box(.0125,.112,.200,.003,.0055,.098,INK,{ink:0,ch:.001});G.box(.0118,.119,.158,.004,.016,.0095,INK,{ink:0,ch:.001});

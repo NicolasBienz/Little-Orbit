@@ -5,7 +5,7 @@
      body(keys,mat,o)    a stock: keys [z, y, half width, half height, x] · post(keys,mat,o) the same standing up: [y, z, half width, half depth, x] (grips)
      jacket(...)         a tube with real holes round a barrel · rail, ribs, scr (screw), pin, coil, cart (a round), tag (raised letters), stitch
    GB.build(def) draws a gun part by part: make(K) calls K.part(name,[pivot],draw) (drawn where it sits in the gun) and K.pt(name,[x,y,z],[direction]). */
-var GB={L:{}};
+var GB=window.GB||{L:{}};
 {
 /* a paint, looked up when it's used: this file runs before the tools' kit */
 const P=(m,c,w=0,t=0,e=0)=>({get m(){return TM[m];},c,w,t,e}),PI=Math.PI,S=Math.sin,C=Math.cos;
@@ -81,13 +81,26 @@ GB.kit=K0=>{const far=K0.near===false,K=far?thin(K0):K0,G={K};let H=null;
 
 /* what a part does when a track gives it one number, unless it says otherwise */
 const MV={trigger:{rot:[1,0,0]},bolt:{mv:[0,0,-1]},cock:{mv:[0,0,-1]},rounds:{on:'mag',show:n=>n>0}},UP=[0,1,0],FW=[0,0,1];
-/* D.draw(D) → the kit's make(K). hands: name → [x,y,z, how he holds it, r, part]. 'post' round something upright from its side, 'under' palm up, 'hook' fingers round a knob to pull it back, 'top' from above */
+/* D.model(K) → the kit's make(K). hands: name → [x,y,z, how he holds it, r, part]. 'post' round something upright from its side, 'under' palm up, 'hook' fingers round a knob to pull it back, 'top' from above */
 const HOW={post:l=>[UP,l?[-.55,0,.83]:FW],under:l=>[FW,l?[-1,0,0]:[1,0,0]],hook:l=>[UP,l?[-1,0,0]:[1,0,0]],top:l=>[l?[0,0,-1]:[0,0,-1],l?[-1,0,0]:[1,0,0]],slap:l=>[[0,0,1],l?[-1,0,0]:[1,0,0]]};
-GB.add=(id,D)=>{GB.L[id]=D;D.make=K=>{const at={};D.draw({part:(n0,p,f,q={})=>{const n=n0==='trig'?'trigger':n0;if(q.glass){if(!K.near)K.part(q.on,null,()=>f(GB.kit(K),thin(K)));return;}if(!K.near&&(n==='rounds'||/^[rsc]\d/.test(n)))return;K.part(n,{at:p,...MV[n],...q},()=>f(GB.kit(K),K.near?K:thin(K)));},
+GB.add=(id,D)=>{GB.L[id]=D;D.make=K=>{const at={};D.model({part:(n0,p,f,q={})=>{const n=n0==='trig'?'trigger':n0;if(q.glass){if(!K.near)K.part(q.on,null,()=>f(GB.kit(K),thin(K)));return;}if(!K.near&&(n==='rounds'||/^[rsc]\d/.test(n)))return;K.part(n,{at:p,...MV[n],...q},()=>f(GB.kit(K),K.near?K:thin(K)));},
       pt:(n,p,d,on)=>{at[n]=p;if(on)K.part(on,null,()=>K.at(n,...p,d));else K.at(n,...p,d);}});
     const hs=D.hands||{};for(const n in{grip:1,...hs}){const h=hs[n]||[...at.grip,'post',.021],l=n!=='grip'&&h[7]!=='R',[u,f]=h[6]||HOW[h[3]](l),go=()=>K.hand(n,h.slice(0,3),n==='grip'?[0,.96,-.27]:u,f,{r:h[4]});if(h[5])K.part(h[5],null,go);else go();}};
   /* see-through magazines: a mesh of their own on the bone of the magazine (only near) */
-  D.glassy=[];D.draw({part:(n,p,f,q={})=>{if(q.glass)D.glassy.push([p,f,q.on]);},pt(){}});GUN.add(id,D);};
+  D.glassy=[];D.model({part:(n,p,f,q={})=>{if(q.glass)D.glassy.push([p,f,q.on]);},pt(){}});GUN.add(id,D);};
 let GL=null;const glassM=()=>GL||(GL=new THREE.MeshStandardMaterial({color:0xcfeeff,transparent:true,opacity:.26,roughness:.12,metalness:.1,depthWrite:false,side:THREE.DoubleSide}));const GG={};
-{const m0=window.gunModel;window.gunModel=function(id,near=true,sk=true,ink=.0024){const g=m0(id,near,sk,ink),D=GUN.L[id];if(near&&sk&&D&&D.glassy&&D.glassy.length)D.glassy.forEach(([p,f,on],i)=>{const k=id+i,b=g.userData.P[on];if(!GG[k]||GG[k].f!==f){const T=tkKit(5);T.at(-b.q.at[0],-b.q.at[1],-b.q.at[2],()=>f(GB.kit(T),T));GG[k]={f,g:T.done().g};}const m=new THREE.Mesh(GG[k].g,glassM());m.frustumCulled=false;m.renderOrder=3;m.raycast=()=>{};b.b.add(m);});return g;};}
+{const m0=GB.m0||(GB.m0=window.gunModel);window.gunModel=function(id,near=true,sk=true,ink=.0024){const g=m0(id,near,sk,ink),D=GUN.L[id];if(near&&sk&&D&&D.glassy&&D.glassy.length)D.glassy.forEach(([p,f,on],i)=>{const k=id+i,b=g.userData.P[on];if(!GG[k]||GG[k].f!==f){const T=tkKit(5);T.at(-b.q.at[0],-b.q.at[1],-b.q.at[2],()=>f(GB.kit(T),T));GG[k]={f,g:T.done().g};}const m=new THREE.Mesh(GG[k].g,glassM());m.frustumCulled=false;m.renderOrder=3;m.raycast=()=>{};b.b.add(m);});return g;};}
+/* ---- scripts in short. T(seconds,{gun:'0 O|.3 S|.6 0,.02,0,5,0,0 out',L:'0 fore grip|.4 mag two',mag:'0 0|.5 .1,0,0'},'.3 magout|.8 slap') : steps parted by |, each "when where [hand] [easing]"; O S M R U H are ways to hold the gun up, body = twist,lean,crouch,step,head up,head left.
+   T.on(track,from,seconds,{…},'…') = the same as track up to a moment, then something else */
+const POS=GB.POS={O:[0,0,0,0,0,0],/* his left side shown */S:[-.045,.095,.03,14,-20,-28],/* muzzle up, the magazine's hole towards him */M:[-.05,.10,.02,26,-8,-34],/* his right side */R:[.005,.095,.03,12,20,30],/* held up straight */U:[-.03,.11,-.01,40,-6,-10],/* low */D:[.0,-.05,0,-14,8,6]};
+const val=w=>POS[w]?POS[w].slice():w.includes(',')?w.split(',').map(Number):isNaN(+w)?w:+w;
+const row=(s,hand)=>s.split('|').map(q=>{const w=q.trim().split(/\s+/),r=[+w[0],val(w[1])];if(hand)r.push(w[2]);const e=w[hand?3:2];if(e)r.push(e);return r;}),evs=s=>s?s.split('|').map(q=>{const w=q.trim().split(/\s+/);return[+w[0],w[1]];}):[];
+const bod=s=>s.split('|').map(q=>{const w=q.trim().split(/\s+/),v=(w[1]||'').split(',').map(Number);return[+w[0],{twist:v[0]||0,lean:v[1]||0,crouch:v[2]||0,step:v[3]||0,head:[v[4]||0,v[5]||0]}];});
+const rows=k=>{const o={};for(const n in k)o[n]=n==='body'?bod(k[n]):row(k[n],n==='L'||n==='R');return o;};
+const T=GB.T=(d,k,e)=>({d,k:rows(k),ev:evs(e)});
+T.on=(A,t0,d,k,e)=>{const B=rows(k),o={};for(const n of new Set([...Object.keys(A.k),...Object.keys(B)])){const a=(A.k[n]||[]).filter(r=>r[0]<t0);o[n]=B[n]?a.concat(B[n]):a.length?a:A.k[n];}return{d,k:o,ev:(A.ev||[]).filter(r=>r[0]<t0).concat(evs(e))};};
+/* one shot: what slides how far, d = how long; the rest of the moving things in more */
+GB.shot=(d,mv,more={},e='.012 case')=>{const k={trigger:'0 14|'+d+' 14'};for(const n in mv)k[n]=`0 0|${(d*.28).toFixed(3)} ${mv[n]}|${(d*.86).toFixed(3)} 0 in`;return T(d,{...k,...more},e);};
+GB.lastShot=(d,mv,e='.012 case|.05 boltback')=>{const k={trigger:'0 14|'+d+' 14|'+(d+.06)+' 0'};for(const n in mv)k[n]=`0 0|${(d*.3).toFixed(3)} ${mv[n]}|${d} ${mv[n]}`;return T(d+.06,k,e);};
+GB.num=(id,o)=>{const D=GB.L[id];Object.assign(D,o);GUN.add(id,D);};
 }
