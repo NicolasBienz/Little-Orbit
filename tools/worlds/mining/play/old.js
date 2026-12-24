@@ -1,0 +1,7 @@
+(()=>{const out=[];for(const mode of ['far','near']){const k0=R;R=MINE_R;const st=makeMiningWorld();R=k0;const M=st.mine;out.push('new '+st.mineV+' camp '+!!M.camp+' shaft '+!!M.shaft);
+ /* back to what a save looked like before */const t=JSON.parse(JSON.stringify(st));const q=JSON.parse(JSON.stringify(st));const k1=R;R=MINE_R;mnUpgrade(q);R=k1;const c0=q.mine.camp.c;delete t.mine.camp;delete t.mine.shaft;delete t.mine.flats;delete t.mine.cart;delete t.mine.plugs;t.mineV=2;
+ if(c0){const c=new V3(...c0),u=basisAt(c)[0];for(const d of(mode==='near'?[0,3,6]:[60])){const p=c.clone().addScaledVector(u,d/70).normalize();t.items['x'+d]={type:'chair',p:p.toArray(),f:basisAt(p)[1].toArray(),t0:1,y:0};}}
+ const n0=Object.keys(t.items).length;STORE.set(MKEY,t);let s2;try{s2=miningState();}catch(e){out.push('ERR '+e.stack.slice(0,300));continue;}
+ const ch=Object.values(s2.items).filter(i=>i.type==='chair').length;out.push(mode+' -> v'+s2.mineV+' camp '+!!s2.mine.camp+' moved '+(c0?(new V3(...s2.mine.camp.c).angleTo(new V3(...c0))*70).toFixed(1):'')+' shaft '+!!s2.mine.shaft+' chairs out '+ch+' stored '+(s2.storage.chair||0)+' items '+n0+'>'+Object.keys(s2.items).length+' flats '+s2.mine.flats.length);
+ STORE.set(MKEY,s2);const s3=miningState();out.push('again same '+(s3.mine.camp.c.join()===s2.mine.camp.c.join())+' flats '+s3.mine.flats.length+' chairs '+Object.values(s3.items).filter(i=>i.type==='chair').length);}
+return out.join('\n');})()

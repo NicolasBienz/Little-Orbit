@@ -1,0 +1,2 @@
+(()=>{window.GN=(x,z,stop=1.2)=>{for(let k=0;k<4;k++){const a=mcXZ(fp.p),W=navWay(MC.nav,a[0],a[1],x,z)||[[x,z]];let ok=1;for(let i=0;i<W.length;i++){const r=GP(W[i][0],W[i][1],i===W.length-1?stop:.45);if(r[0]!=='o'){ok=0;TAP('KeyS',.4);break;}}if(ok)return'ok';}return'STUCK '+mcXZ(fp.p).map(a=>a.toFixed(1));};
+window.GS=(k,stop=1.3)=>{const s=mcSpot(k),r=GN(s.x,s.z,.5);LOOKAT(mcSp(k,1.2));window.SNAP(3);return k+' '+r;};window.GMM=(id)=>{const N=MCW.by[id],r=GN(N.x,N.z,1.7);LOOKAT(mcV(N.x,N.z,(N.y||0)+1));window.SNAP(2);return r;};return 1;})()
