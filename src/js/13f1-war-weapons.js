@@ -55,7 +55,7 @@ const WZW=window.WZW={
    /* side caps with a chain each */for(const s of[1,-1]){K.push();K.mv(s*.074,.045,.16);K.rz(-s*Math.PI/2);K.lathe([[.038,-.01],[.040,.012],[.050,.014],[.050,.036],[.036,.044],[.014,.046],[.014,.060],[.001,.062]],18,R2,{cap:0});K.pop();K.links([s*.10,.085,.16],[s*.075,.115,.07],.014,I);}
    /* handle on top, a leather strap under it */K.tube([[0,.125,.08],[0,.170,.10],[0,.178,.18],[0,.170,.25],[0,.125,.27]],[.012,.013,.014,.013,.012],9,B);GRIP(K,-.02,-.04,0x6a3a22);K.tube([[.04,-.03,.26],[.10,-.12,.20],[.11,-.18,.05],[.06,-.10,-.10]],.010,5,bm(BM.leather,0x5a3018));}}};
 for(const k in WZW)WZW[k].id=k;
-const geo=(id,p)=>zxSmooth(zxGeo('wz|'+id+(p?'|'+p:''),K=>WZW[id].d(K,p)));
+const geo=(id,p)=>{const g=zxGeo('wz|'+id+(p?'|'+p:''),K=>WZW[id].d(K,p));return g&&zxSmooth(g);};/* the balloon has no main part, only 'b' */
 /* a material of its own for what you hold: the hands' scene has other lamps than the world */
 let vmM=null;const vmMat=()=>{if(!vmM){const m=bkMat();vmM=m.clone();vmM.onBeforeCompile=m.onBeforeCompile;vmM.customProgramCacheKey=m.customProgramCacheKey;vmM.userData.U=m.userData.U;}return vmM;};
 let vmI=null;const vmInk=()=>{if(!vmI){const m=zxInk();vmI=m.clone();vmI.onBeforeCompile=sh=>{m.onBeforeCompile(sh);sh.uniforms.uInk={value:.0062};};vmI.customProgramCacheKey=m.customProgramCacheKey;}return vmI;};

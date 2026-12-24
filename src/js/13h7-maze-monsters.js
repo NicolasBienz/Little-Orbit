@@ -83,6 +83,7 @@ MZRN.role=(E,dt,near)=>{const F=MZRD.F;if(!F||!fp)return true;if(E.mdl&&!E.scd){
   if(E.L){if(E.mdl)E.L.w.setFromMatrixPosition(E.lan.matrixWorld);const on=near&&!!E.mdl;if(on!==!!E.lampOn){E.lampOn=on;const i=ENEMIES.indexOf(E.lampEn);if(on&&i<0)ENEMIES.push(E.lampEn);else if(!on&&i>=0)ENEMIES.splice(i,1);}}
   if(E.mode==='fall'){E.ft+=dt;const k=Math.max(0,Math.min(1,E.ft/.55));E.hop=7.5*(1-k*k);if(E.mdl&&near){E.mdl.root.visible=E.ft>0;mzPose(E,dt);}if(k>=1){E.hop=0;E.mode='chase';E.b.vy=-4;E.atkT=now+.5;cry(E,'impact-medium-soft',{g:.4});}return true;}
   if(E.role==='boss')return boss(E,dt,near,me,dme,ign,now);
+  /* no legs left: it gives up */if(E.role!=='mimic'&&mzLegsLeft(E)<=1&&(E.lame=(E.lame||0)+dt)>1.4){mzDie(E);return true;}
   if(E.role==='mimic')return mimic(E,dt,near,me,dme,ign,now);
   if(E.role==='thief')return thief(E,dt,near,me,dme,ign,now);
   if(E.scare>0){E.scare-=dt;E.mode='wander';if(near)go(E,dt,flee(E,me),4.2);return true;}

@@ -1,6 +1,6 @@
 /* ---------- Atlantis, the explorer's planet (13m9a): what everything of it stands on ----------
    All names start with ATX / atx. The files: 13m9a this · 13m9b the camp and Commodore Blubb · 13m9c chart, journal, pictures · 13m9d, 13m9e the city's 17 machines · 13m9f treasure and Pico the dolphin ·
-   13m9h the gate and the star whale · 13m9i career, contracts, shop, quests (PW.def).
+   13m9h the gate and the star whale · 13m9g the pilot fish (help when stuck) · 13m9i career, contracts, shop, quests (PW.def).
    Saved in PW.S('atlantis') = atxS(): m {machine id: when it was solved}, seed, map (squares he has been in), seen {place id: 1}, note {animal: bits}, pic {animal: stars}, rel [relics], gate ... Nothing of it is in the world's own save.
    A machine (atxM(id, {...})): n name of its quarter, q [u, v, r] the part of the city that lights up when it runs, at [u, v, yaw, w, d, y] where it stands (its own metres: x, y up, z in front), hint what the Commodore says,
      st(K, m) what stands still (drawn into the city's own meshes, solid with K.cb / K.cc), mk(m) makes what moves, tk(m, dt, t) every frame while you're within 60 m, sp: what can be used [{p point, r reach, t name, s what the click does, f()}].
@@ -34,7 +34,7 @@ var ATX_K={value:1},ATX_Q={value:Array.from({length:17},()=>new THREE.Vector4(0,
 function atxSolve(m,quiet){const S=atxS();if(S.m[m.id])return;S.m[m.id]=Date.now();m.dawn=ATX.t;const n=atxN(),L=ATX.L.length;atxSave();m.can1=0;
   const p=m.c;atxSnd('cinematic-slam-massive',{g:.35,rate:.8});atxSnd('bass-rumble-short',{g:.7,rate:.6});atxSnd('lum-gurgle',{g:.7,rate:.7});[0,4,7,12,16,19].forEach((k,i)=>atxNote('hrp',55+k,{at:.25+i*.13,v:.9}));[12,16,19,24].forEach((k,i)=>atxNote('glk',60+k,{at:1+i*.16,v:.6}));atxNote('cho',60,{at:.5,d:3.5,v:.7});atxNote('cho',67,{at:.5,d:3.5,v:.7});setTimeout(()=>atxSnd('atl-whale-song',{g:.3,rate:.8}),1800);
   VIT.shake=Math.max(VIT.shake||0,.5);for(let i=0;i<5;i++)atlBubble(m.wp((i-2)*.8,.4,(i%2)*.8),9,.8);
-  const pay=600+150*n;state.credits=(state.credits||0)+pay;try{commit();}catch(e){}
+  const pay=250+170*n;state.credits=(state.credits||0)+pay;try{commit();}catch(e){}
   setTimeout(()=>{atxP('card',{t:m.n,n:n===L?'The whole city sings':`${n} of ${L} machines run`,gets:['₵'+fmt(pay),...(m.gets||[])]});atxP('pts','atlantis',90+n*6,p);atxP('count','atlantis','machine');xpGain(120);},1500);
   atxLight(m,1);if(m.done)m.done();for(const f of ATX.start)f(m);ACH_BY.atxall&&n===L&&achieve('atxall');}
 /* what a solved one has round it: brighter lamps, an air spring, fish */

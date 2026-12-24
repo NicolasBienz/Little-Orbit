@@ -298,8 +298,8 @@ function styPack(def,L){const S=def.sty,st=S.by[L.s]||S.styles[0],o={};if(st!==S
 function styTo(def,L,s){const S=def.sty,A=styRows(def,S.by[L.s]),N={s};for(const[q,,l,d]of styRows(def,S.by[s])){const r=A.find(x=>x[0]===q);N[q]=r&&L[q]!==r[3]&&l.includes(L[q])?L[q]:d;}return N;}
 /* tells shapes apart (finishes don't change them) */
 function styKey(rec,L){const d=ITEM_BY[rec.type],S=d&&d.sty;if(!S)return'';const st=L?S.by[L.s]:styOf(rec),f=st.key||S.key,O=styRows(d,st).filter(r=>r[4]&&!r[5]/* [key, label, {..}, usual, 1]: a choice that leaves the shape alone (what a fountain plays) */);if(!f&&!O.length)return st.id;L=L||styLook(d,rec);return st.id+O.map(r=>'.'+L[r[0]]).join('')+(f?'|'+f(rec,L):'');}
-/* styles from another planet: once you've been there */
-const styOpen=st=>!st.from||been(st.from);
+/* styles from another planet: once you've been there; car:[place on Bolon, level] = once you've got that far in your career there (13n5g) */
+const styCar=st=>!st.car||CREATIVE||typeof BRC!=='undefined'&&!!BRC&&BRC.lv(st.car[0])>=st.car[1],styOpen=st=>(!st.from||been(st.from))&&styCar(st),styWhy=st=>st.car&&!styCar(st)?`Bolon ${st.car[0]} level ${st.car[1]}`:`land on ${worldName(st.from)} first`;
 /* the look you chose last, for the next one you put down */
 function styLast(def){const h=lookTake(def.id);if(h&&h.o)return styLook(def,{type:def.id,...h.o});const k=profile&&profile.looks&&profile.looks[def.id],L=styLook(def,k?{type:def.id,lk:k}:null);return styOpen(def.sty.by[L.s])?L:styLook(def,null);}
 function styKeep(def,L){if(STY.take&&STY.take.t===def.id&&!popSel)STY.take.o=null;const k=styPack(def,L),o={...(profile.looks||{})};if(k)o[def.id]=k;else delete o[def.id];profile.looks=o;clearTimeout(STY.sv);STY.sv=setTimeout(()=>{try{saveProfile();}catch(e){}},700);}
@@ -344,13 +344,13 @@ function styTick(){if(!STY.want.length)return;const t=performance.now(),later=[]
   STY.want.push(...later);}
 /* the rows of choices: styles as pictures, then what each part is made of */
 function styHTML(def,L){const S=def.sty,st=S.by[L.s],av=id=>{const f=DFIN[id];return FINPIC[id]||hex(f.ramp?f.ramp[1]:f.c);};
-  return(S.styles.length>1?`<div class="dfr"><b>Style</b><span data-nm="s">${esc(st.name)}</span></div><div class="sts">${S.styles.map(q=>{const ok=styOpen(q),n=ok?q.name:`${q.name} · land on ${worldName(q.from)} first`;return`<button data-df="s:${q.id}" title="${esc(n)}" aria-label="${esc(n)}" class="${q===st?'on':''}${ok?'':' lock'}"><i data-pic="${def.id}|${q.id}"></i></button>`;}).join('')}</div>`:'')
+  return(S.styles.length>1?`<div class="dfr"><b>Style</b><span data-nm="s">${esc(st.name)}</span></div><div class="sts">${S.styles.map(q=>{const ok=styOpen(q),n=ok?q.name:`${q.name} · ${styWhy(q)}`;return`<button data-df="s:${q.id}" title="${esc(n)}" aria-label="${esc(n)}" class="${q===st?'on':''}${ok?'':' lock'}"><i data-pic="${def.id}|${q.id}"></i></button>`;}).join('')}</div>`:'')
    +styRows(def,st).filter(r=>r[2].length>1).map(([k,n,l,,o])=>o?`<div class="dfr"><b>${esc(n)}</b></div><div class="dop">${l.map(id=>`<button data-df="${k}:${id}" class="${L[k]===id?'on':''}">${esc(o[id])}</button>`).join('')}</div>`:`<div class="dfr"><b>${esc(n)}</b><span data-nm="${k}">${esc(DFIN[L[k]].name)}</span></div><div class="dsw${l.length>30?' many':''}">${l.map(id=>`<button data-df="${k}:${id}" data-fin="${id}" title="${esc(DFIN[id].name)}" aria-label="${esc(DFIN[id].name)}" class="${L[k]===id?'on':''}" style="background:${av(id)}"></button>`).join('')}</div>`).join('');}
 /* the same rows after a choice: only the marks change, unless it's another style */
 function styShow(el,def,L,key){if(el._k!==key+'|'+L.s){const y=el.scrollTop;el._k=key+'|'+L.s;(el.querySelector('.styB')||el).innerHTML=styHTML(def,L);el.scrollTop=y;styFill(el);return;}
   for(const b of el.querySelectorAll('[data-df]')){const[k,v]=b.dataset.df.split(':');b.classList.toggle('on',L[k]===v);}for(const q of el.querySelectorAll('[data-nm]')){const k=q.dataset.nm;q.textContent=k==='s'?def.sty.by[L.s].name:DFIN[L[k]].name;}}
 /* what a button does to a look; null: nothing changes */
-function styPick(def,L,b){const[k,v]=b.dataset.df.split(':');if(L[k]===v)return null;if(k!=='s')return{...L,[k]:v};const st=def.sty.by[v];if(!styOpen(st)){toast(`Land on ${worldName(st.from)} first`);return null;}return styTo(def,L,v);}
+function styPick(def,L,b){const[k,v]=b.dataset.df.split(':');if(L[k]===v)return null;if(k!=='s')return{...L,[k]:v};const st=def.sty.by[v];if(!styOpen(st)){toast(styWhy(st).replace(/^l/,'L'));return null;}return styTo(def,L,v);}
 const styMore=d=>!!(d&&d.sty&&(d.sty.styles.length>1||styRows(d,d.sty.styles[0]).some(r=>r[2].length>1)));
 /* ---- the panel while one is in your hand ---- */
 function styPan(){let el=$('styPan');const d=CUZ.on&&tool==='item'&&!fp&&!moving?ITEM_BY[itemType]:null;if(!styMore(d)){if(el&&el.classList.contains('on')){el.classList.remove('on');el._k='';}return;}
