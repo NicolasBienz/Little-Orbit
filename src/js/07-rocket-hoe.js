@@ -8,7 +8,8 @@ const maxPlanet=(L=profile.level)=>L<1?20:L===1?60:L===2?100:L===3?150:200+50*(L
 const upCost=n=>n<=1?{wood:10,stone:0,food:0}:{wood:4+3*(n-1),stone:2+2*(n-1),food:3+3*(n-1)};
 let profT=null;
 function saveProfile(){profile.savedAt=Date.now();/* a stack holds at most 1 trillion */for(const k in profile.res)if(profile.res[k]>1e12)profile.res[k]=1e12;try{STORE.set(PKEY,profile);}catch(e){}renderLevel();
-  clearTimeout(profT);profT=setTimeout(()=>{if(cloudReady&&!STORE.lock)writeChain=writeChain.then(()=>cloud.doc(`data/users/${uid}/profile`).set({p:JSON.stringify(profile),savedAt:profile.savedAt})).catch(()=>{});},2000);}
+  clearTimeout(profT);profT=setTimeout(profileSend,2000);}
+function profileSend(){if(!cloudReady||STORE.lock)return;const at=udoc('profile'),d={p:JSON.stringify(profile),savedAt:profile.savedAt};writeChain=writeChain.then(()=>cloud.doc(at).set(d)).catch(()=>{});}
 /* birdseed used to be the rocket's fuel; it's gone from the game, also from old bags and storage */
 try{delete profile.res.birdseed;delete profile.res.fuel;delete profile.engSeed;delete profile.giftSeed1M;if(profile.rinv){delete profile.rinv.birdseed;delete profile.rinv.fuel;}for(const k of['hot','inv'])if(Array.isArray(profile[k]))profile[k]=profile[k].map(x=>x==='birdseed'?null:x);}catch(e){}
 /* level 2: the parked rocket swaps to the repaired model (once you're out of it, so the cabin view isn't disturbed) */
@@ -242,7 +243,7 @@ function hoeDig(){aimCenter();const h=ray.intersectObject(planet,false)[0];if(!h
   const r=Math.random();if(r<.16){profile.res.appleseed=(profile.res.appleseed||0)+1;saveProfile();renderInv();toast('Found apple tree seeds! 🌱',true);sfx('pick');}
   while(tilled.length>40){const t=tilled.shift();scene.remove(t.m);t.m.geometry.dispose();t.m.material.dispose();}}
 /* a tilled cell with nothing planted in it for a minute goes back to grass (fading out); a planted one stays tilled */
-function planted(ci){for(const it of Object.values(state.items)){if(it.lot||!it.p||!ITEM_BY[it.type]?.plant||it.type==='pine')continue;if(pentGrid().cells[ci].c.dot(new V3(...it.p).normalize())<Math.cos(1.2/R))continue;if(pentAt(new V3(...it.p).normalize())===ci)return true;}return false;}
+function planted(ci){for(const it of Object.values(state.items)){if(it.lot||!it.p||!ITEM_BY[it.type]?.plant||it.type==='pine'||it.type==='gtree')continue;if(pentGrid().cells[ci].c.dot(new V3(...it.p).normalize())<Math.cos(1.2/R))continue;if(pentAt(new V3(...it.p).normalize())===ci)return true;}return false;}
 let tillCheck=0;
 function tillStep(){const now=Date.now();if(now-tillCheck>500){tillCheck=now;for(const t of tilled){if(t.fade)continue;if(now-t.t>TILL_LIFE){if(planted(t.ci))t.t=now;else t.fade=now;}}}
   for(let i=tilled.length-1;i>=0;i--){const t=tilled[i];if(!t.fade)continue;const k=(now-t.fade)/1500;if(k>=1){scene.remove(t.m);t.m.geometry.dispose();t.m.material.dispose();tilled.splice(i,1);}else t.m.material.opacity=1-k;}}
@@ -250,11 +251,13 @@ function tillStep(){const now=Date.now();if(now-tillCheck>500){tillCheck=now;for
 function renderRocket(){const L=profile.level,r=profile.res;if(L>=MAXLEVEL){$('rkBody').innerHTML=`<button class="go" disabled>Level ${L}</button>`;return;}
   const C=Object.entries(upCost(L+1)).filter(([,v])=>v),can=C.every(([k,v])=>(r[k]||0)>=v);
   $('rkBody').innerHTML=`<button class="go" data-r="up" ${can?'':'disabled'}>Upgrade to level ${L+1}</button><div class="rkCost">${C.map(([k,v])=>{const h=r[k]||0;return`<span class="${h>=v?'':'no'}" title="${esc(RESN[k]||k)}"><i>${ICON[k]||''}</i><b>${stackTxt(h)} / ${v}</b><small>${esc(RESN[k]||k)}</small></span>`;}).join('')}</div>`;}
-function upgradeRocket(){const L=profile.level,c=upCost(L+1),r=profile.res;if(L>=MAXLEVEL||c.wood>r.wood||c.stone>r.stone||c.food>r.food)return toast('Not enough resources yet');
-  r.wood-=c.wood;r.stone-=c.stone;r.food-=c.food;profile.level=L+1;if(L===0&&!profile.alienAnswer)profile.alienAsk=1;saveProfile();if(L+1===2||L+1===3)rkRefit();
-  if(L===0){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){const p=new V3(...w[1].p),s=nearestShore(p,1.6);if(s){w[1].p=s.toArray();const f=p.clone().sub(s);f.addScaledVector(s,-f.dot(s));if(f.lengthSq()>1e-8)w[1].f=f.normalize().toArray();/* already ashore: it keeps facing the way it did */delete w[1].float;w[1].land=1;removeObj('items',w[0]);addObj('items',w[0],w[1]);save();}}
-    toast('Rocket pushed ashore · level 1',true);}
-  else toast(`Rocket level ${L+1} · new planets up to ${maxPlanet()} m · choose a story world to unlock on the rocket screen`+(L+1===3?' · two decks now, room for a passenger · fly to the wreck of your old home to rescue the alien':'')+(L+1===4?' · neon city unlocked':''),true);renderRocket();}
+function upgradeRocket(){if(CIN.on||UP.on||flight)return;const L=profile.level,c=upCost(L+1),r=profile.res;if(L>=MAXLEVEL||c.wood>r.wood||c.stone>r.stone||c.food>r.food)return toast('Not enough resources yet');
+  r.wood-=c.wood;r.stone-=c.stone;r.food-=c.food;profile.level=L+1;if(L===0&&!profile.alienAnswer)profile.alienAsk=1;saveProfile();let msg;
+  if(L===0){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){const p=new V3(...w[1].p),s=nearestShore(p,1.6);if(s){if(rkInside&&typeof upWatch==='function'){const q=rkInside;exitRocketQuiet();fp.p.copy(q.p);fp.y=q.y;fp.tp=q.tp0;UP.was=q;}
+      w[1].p=s.toArray();const f=p.clone().sub(s);f.addScaledVector(s,-f.dot(s));if(f.lengthSq()>1e-8)w[1].f=f.normalize().toArray();/* already ashore: it keeps facing the way it did */delete w[1].float;w[1].land=1;removeObj('items',w[0]);addObj('items',w[0],w[1]);save();}}
+    msg=['Rocket pushed ashore · level 1',true];}
+  else msg=[`Rocket level ${L+1} · new planets up to ${maxPlanet()} m · choose a story world to unlock on the rocket screen`+(L+1===3?' · two decks now, room for a passenger · fly to the wreck of your old home to rescue the alien':'')+(L+1===4?' · neon city unlocked':''),true];
+  renderRocket();/* paid for and saved: now the alien helper shows how it's done (13q) */upWatch(L,msg);}
 $('rkX').onclick=()=>{$('rocket').hidden=true;canvas.focus();riLock();};
 /* a panel opened inside the rocket is closed: the mouse looks round the cabin again */
 function riLock(){if(fp&&fp.inRocket&&!flight&&!mousePanel())try{lockPointer();}catch(e){}}

@@ -3,12 +3,12 @@
    Food (the user's rules): it lasts FOOD_LASTS (24 real hours, also while the game is closed) from when you got it; in a fridge that has electricity it doesn't age.
    · Clocks: profile.fresh {b: bag, s: rocket storage} → {item: [[how many, goes off at (ms)], ...]}, soonest first. Nothing that gives or takes food has to know about them: freshSync
      compares the batches with the real counts (profile.res, rinv()); more than there was = a new batch from now, less = the oldest went first, down here and up there = it moved, with its clock.
-     Dry goods (FOOD_DRY) keep. What goes off becomes 'fspoiled': throw it away (right click in the bag) or put it on a growing crop (compostUse).
+     Dry goods (FOOD_DRY) keep. What goes off disappears, with a small "Food expired" message (the user's rule; spoilSay). 'fspoiled' is only what older saves still hold: throw it away (right click in the bag) or put it on a growing crop (compostUse).
    · Fridge ('fridge', E → frOpen): the food is NOT in the item but in profile.fridges[rec.fid] {w: world, at, on, s: 12 slots of {k, b: [[how many, ms left], ...]}}. So undo, moving, selling or
      clearing a lot can't copy or lose it: frTick gives back to the bag whatever is in a fridge that isn't there any more. Without power (on: 0) its clocks run on from where they stood.
    · Electricity, for any item: PWR_GIVE what makes it, PWR_USE what needs it (units), for the whole planet; first placed, first served. powerAt(rec) → {on, have, need}.
    Models m_fridge, m_mill: blender/fridge/make_fridge.py. The panel's look: z-fridge.css */
-var FOOD_LASTS=864e5,SEED_LASTS=7*864e5,FOOD_DRY=new Set(['fflour','frice','fbeans','fcoffee','fnori','fsoy','fwheat']);
+var FOOD_LASTS=864e5,SEED_LASTS=7*864e5,FOOD_DRY=new Set(['fflour','frice','fbeans','fcoffee','fnori','fsoy','fwheat','fhoney','foil','fchoc','fcocoa']);
 var foodOld=k=>k==='food'||foodIs(k)&&!FOOD_DRY.has(k)||isSeed(k),lastsMs=k=>isSeed(k)?SEED_LASTS:FOOD_LASTS,foodAll=k=>k==='food'||foodIs(k),FR_KS=null;
 for(const n of['m_fridge','m_mill'])loadModel(n,n+'.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(!o.isMesh)return;o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();const p=o.userData.pivot;if(p)o.geometry.translate(-p[0],-p[1],-p[2]);});});
 
@@ -23,11 +23,11 @@ const freshBar=(ms,k)=>{const q=Math.max(0,Math.min(1,ms/lastsMs(k)));return`<em
 /* how long the oldest of k in the bag has left, or null if it keeps */
 function freshLeft(k){const L=profile.fresh&&profile.fresh.b&&profile.fresh.b[k];return foodOld(k)&&L&&L.length?Math.max(0,L[0][1]-Date.now()):null;}
 
-var SPOIL={n:0,ks:new Set(),t:0,last:-1e12};
-function spoilNote(k,n){SPOIL.n+=n;SPOIL.ks.add(k);}
-/* one message for everything that went off, at most every ten minutes */
-function spoilSay(){if(!SPOIL.n||Date.now()-SPOIL.last<6e5||intro||flight||!$('title').hidden)return;SPOIL.sd=[...SPOIL.ks].every(isSeed)?2:0;const L=[...new Set([...SPOIL.ks].map(k=>k==='food'?'food':isSeed(k)?seedShort(k).toLowerCase():nameOf(k).toLowerCase()))],s=L.length>3?L.slice(0,2).join(', ')+` and ${L.length-2} more`:L.join(L.length>2?', ':' and ');
-  SPOIL.last=Date.now();SPOIL.n=0;SPOIL.ks.clear();const sd=L.length&&SPOIL.sd===2;SPOIL.sd=0;toast(sd?`Some of your seeds went off: ${s} · sacks keep them`:`Some of your food went off: ${s} · a fridge keeps it fresh`);}
+var SPOIL={ks:new Map(),last:-1e12};
+function spoilNote(k,n){SPOIL.ks.set(k,(SPOIL.ks.get(k)||0)+n);}
+/* one small message for everything that expired, not in the middle of a flight or the title */
+function spoilSay(){if(!SPOIL.ks.size||Date.now()-SPOIL.last<2e4||intro||flight||!$('title').hidden)return;const K=[...SPOIL.ks],sd=K.every(q=>isSeed(q[0])),N=new Map();for(const[k,n]of K){const m=k==='food'?'Food':isSeed(k)?seedShort(k):nameOf(k);N.set(m,(N.get(m)||0)+n);}
+  const L=[...N].map(([m,n])=>`${m} ×${fmt(n)}`);SPOIL.last=Date.now();SPOIL.ks.clear();toast(`${sd?'Seeds':'Food'} expired · ${L.length>3?L.slice(0,2).join(', ')+` and ${L.length-2} more`:L.join(', ')}`);}
 function freshSync(){const F=profile.fresh&&profile.fresh.b&&profile.fresh.s?profile.fresh:profile.fresh={b:{},s:{}},now=Date.now(),res=profile.res,box=profile.rinv||null;let went=0;
   const sd=new Set();for(const I of[res,box,F.b,F.s])if(I)for(const k in I)if(k.charCodeAt(0)===115&&isSeed(k))sd.add(k);if(held&&isSeed(held.k))sd.add(held.k);
   for(const k of[...(FR_KS||(FR_KS=['food',...Object.keys(PLATES),...Object.keys(FOOD_ING)].filter(foodOld))),...sd]){const end=now+lastsMs(k);
@@ -35,14 +35,14 @@ function freshSync(){const F=profile.fresh&&profile.fresh.b&&profile.fresh.s?pro
     const B=F.b[k]||(F.b[k]=[]),S=F.s[k]||(F.s[k]=[]);for(const L of[B,S])for(const b of L)if(b[1]>end)b[1]=end;   /* the computer's clock was put back */
     let db=nb-btSum(B),ds=ns-btSum(S);if(db<0&&ds>0){const m=Math.min(-db,ds);btPut(S,btTake(B,m));db+=m;ds-=m;}else if(ds<0&&db>0){const m=Math.min(-ds,db);btPut(B,btTake(S,m));ds+=m;db-=m;}
     for(const[L,d]of[[B,db],[S,ds]]){if(d>0)btPut(L,[[d,end]]);else if(d<0)btTake(L,-d);}
-    if(!hb)for(const[L,I]of[[B,res],[S,box]])while(L.length&&L[0][1]<=now){const n=L.shift()[0];I[k]=Math.max(0,(I[k]||0)-n);I.fspoiled=(I.fspoiled||0)+n;spoilNote(k,n);went=1;}
+    if(!hb)for(const[L,I]of[[B,res],[S,box]])while(L.length&&L[0][1]<=now){const n=L.shift()[0];I[k]=Math.max(0,(I[k]||0)-n);spoilNote(k,n);went=1;}
     if(!B.length)delete F.b[k];if(!S.length)delete F.s[k];}
   return went;}
 {const f0=saveProfile;saveProfile=function(){try{freshSync();}catch(e){console.warn(e);}return f0();};}
 
 /* ---- the bar and the hours under food in the bag and the hotbar ---- */
-function freshMark(el,k){const ms=k?freshLeft(k):null;if(ms==null||el.querySelector('.frB'))return;el.insertAdjacentHTML('beforeend',freshBar(ms,k));el.title+=' · '+leftTxt(ms);}
-{const f0=renderBag;renderBag=function(){f0();const V=bagView();for(const el of $('invBag').querySelectorAll('.bs')){const k=V[+el.dataset.i];if(k==='fspoiled')el.title+=' · right click throws it away';else freshMark(el,k);}};
+function freshMark(el,k){const ms=k?freshLeft(k):null;if(ms==null)return;const h=freshBar(ms,k);if(el._fr===h)return;/* the slot may be the same one as last time (setHTML, 12): only its bar moves on */const o=el.querySelector('.frB');if(o)o.remove();el._fr=h;if(el._ti==null)el._ti=el.title;el.insertAdjacentHTML('beforeend',h);el.title=el._ti+' · '+leftTxt(ms);}
+{const f0=renderBag;renderBag=function(){f0();const V=bagView();for(const el of $('invBag').querySelectorAll('.bs')){const k=V[+el.dataset.i];if(k==='fspoiled'&&!el.title.includes('throws it away'))el.title+=' · right click throws it away';else freshMark(el,k);}};
  const h0=renderHot;renderHot=function(){h0();for(const el of $('hotbar').children)freshMark(el,profile.hot[+el.dataset.i]);};}
 
 /* ---- spoiled food ---- */
@@ -89,9 +89,8 @@ var FR_BOX={fridge:{n:'Fridge',ok:k=>foodAll(k),pw:1,full:'The fridge is full ·
 const frBox=F=>FR_BOX[F&&F.t]||FR_BOX.fridge,seedShort=k=>{const s=seedOf(k);return s?SEED_T[s.type][0]+' seed':'Seed';};
 const frOf=fid=>fid&&profile.fridges&&profile.fridges[fid]||null;
 function frMake(rec){if(!rec.fid||!frOf(rec.fid)){if(!rec.fid){rec.fid='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);save();}(profile.fridges||(profile.fridges={}))[rec.fid]={w:here(),t:rec.type,at:Date.now(),on:!FR_BOX[rec.type].pw||powerAt(rec).on?1:0,s:Array(FR_N).fill(null)};saveProfile();}return frOf(rec.fid);}
-/* a fridge's clocks up to now; what went off stays in it as spoiled food (in the bag if no slot is free) */
-function frAge(F,now){const el=Math.max(0,now-F.at);F.at=now;if(F.on||!el)return 0;let went=0;for(let i=0;i<FR_N;i++){const q=F.s[i];if(!q||!foodOld(q.k))continue;for(const b of q.b)b[1]-=el;let n=0;while(q.b.length&&q.b[0][1]<=0)n+=q.b.shift()[0];if(!n)continue;went=1;spoilNote(q.k,n);if(!q.b.length)F.s[i]=null;
-    const S=F.s.find(x=>x&&x.k==='fspoiled');if(S)S.b[0][0]+=n;else{const j=F.s.indexOf(null);if(j>=0)F.s[j]={k:'fspoiled',b:[[n,FOOD_LASTS]]};else profile.res.fspoiled=(profile.res.fspoiled||0)+n;}}return went;}
+/* a fridge's clocks up to now; what went off is gone */
+function frAge(F,now){const el=Math.max(0,now-F.at);F.at=now;if(F.on||!el)return 0;let went=0;for(let i=0;i<FR_N;i++){const q=F.s[i];if(!q||!foodOld(q.k))continue;for(const b of q.b)b[1]-=el;let n=0;while(q.b.length&&q.b[0][1]<=0)n+=q.b.shift()[0];if(!n)continue;went=1;spoilNote(q.k,n);if(!q.b.length)F.s[i]=null;}return went;}
 /* n of slot i into the bag, oldest first, their clocks with them */
 function frOut(F,i,n){const q=F.s[i];if(!q)return 0;const now=Date.now(),out=btTake(q.b,Math.min(n,btSum(q.b))),m=btSum(out);if(!q.b.length)F.s[i]=null;if(!m)return 0;freshSync();
   if(foodOld(q.k))btPut(profile.fresh.b[q.k]||(profile.fresh.b[q.k]=[]),out.map(b=>[b[0],now+b[1]]));profile.res[q.k]=(profile.res[q.k]||0)+m;if(isSeed(q.k))seedReg(q.k);return m;}

@@ -14,7 +14,7 @@ var PROF_BG_URL={},PROF_BG_THUMB={};
 function profBgId(b){return PROF_BGS.some(q=>q[0]===b)?b:'home';}
 function profBgUrl(b){b=profBgId(b);return PROF_BG_URL[b]||(PROF_BG_URL[b]=portPaint(b,960,400).toDataURL('image/jpeg',.88));}
 function profBgThumb(b){b=profBgId(b);return PROF_BG_THUMB[b]||(PROF_BG_THUMB[b]=portPaint(b,144,64).toDataURL('image/jpeg',.85));}
-function profToolIcon(k){return ICON[k]||'🧰';}
+function profToolIcon(k,look){return look?tkIcon(k,look):ICON[k]||'🧰';}
 function profCard(){return profile.card||(profile.card={bg:'home',tool:null,pin:null});}
 function profOwns(k){return (profile.res[k]||0)>0;}
 /* the tool you've chosen to hold, while you still own it */
@@ -24,7 +24,7 @@ function profLook(){const C=TOON.cfg,o={};for(const k of['pupil','hair','dj','to
 function profPublic(){const c=profCard(),ach={};for(const a of ACH)if(achGot(a.id))ach[a.id]=+profile.ach[a.id]||1;
   return{v:1,lv:xpLevel(profile.xp||0).L,rkl:profile.level||0,styles:psStyles(),look:profLook(),rk:rkLook(),kind:rkFixedKind(),bg:profBgId(c.bg),tool:profTool(),pin:c.pin&&achGot(c.pin)?c.pin:null,ach};}
 function profMine(){return{...profPublic(),id:uid||'me',me:1};}
-async function profPush(){if(!cloud||!uid||!cloudReady||PROF.busy||PROF.fails>4)return;let d;try{d=profPublic();}catch(e){return;}const js=JSON.stringify(d);if(js===PROF.last)return;
+async function profPush(){if(CREATIVE||!cloud||!uid||!cloudReady||PROF.busy||PROF.fails>4)return;let d;try{d=profPublic();}catch(e){return;}const js=JSON.stringify(d);if(js===PROF.last)return;
   PROF.busy=true;try{await cloud.doc('profiles/'+uid).set({...d,t:Date.now()});PROF.last=js;PROF.fails=0;}catch(e){PROF.fails++;}PROF.busy=false;}
 function profPushSoon(){clearTimeout(PROF.pushT);PROF.pushT=setTimeout(profPush,1500);}
 setInterval(()=>{try{profPush();}catch(e){}},20000);
@@ -58,11 +58,11 @@ function pfrSetup(){if(PFR.r)return true;const cv=document.createElement('canvas
   const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
   PFR.shadow=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false});return true;}
 function pfrBlob(x,z,r){const m=new THREE.Mesh(new THREE.CircleGeometry(r,24),PFR.shadow);m.rotation.x=-Math.PI/2;m.position.set(x,.005,z);m.scale.y=.55;return m;}
-function pfrSet(P){if(!pfrSetup())return;const key=JSON.stringify([P.look,P.rk,P.kind,!!TOON.tpl]);PFR.tool=P.tool||null;if(key===PFR.key)return;PFR.key=key;
+function pfrSet(P){if(!pfrSetup())return;const key=JSON.stringify([P.look,P.rk,P.kind,P.rkl,!!TOON.tpl]);PFR.tool=P.tool||null;if(key===PFR.key)return;PFR.key=key;
   for(const c of[...PFR.g.children])PFR.g.remove(c);PFR.toon=null;PFR.rk=null;PFR.rkFit=false;
   if(TOON.tpl){const C0=TOON.cfg;TOON.cfg={...C0,...P.look};try{PFR.toon=newToon();}catch(e){PFR.toon=null;}TOON.cfg=C0;
     if(PFR.toon){PFR.toon.root.position.set(-.75,0,.25);PFR.g.add(PFR.toon.root,pfrBlob(-.75,.25,.42));}}
-  try{const rk=myRocket(P.rk,P.kind);const w=new THREE.Group();w.add(rk);w.position.set(.95,0,-.35);PFR.g.add(w,pfrBlob(.95,-.35,.72));PFR.rk=w;}catch(e){console.warn('profile rocket',e);}}
+  try{const rk=myRocket({...P.rk,kl:P.rkl||0},P.kind);const w=new THREE.Group();w.add(rk);w.position.set(.95,0,-.35);PFR.g.add(w,pfrBlob(.95,-.35,.72));PFR.rk=w;}catch(e){console.warn('profile rocket',e);}}
 /* the rocket model loads in its own time: once it has, stand it on the floor at about twice his height */
 function pfrFitRocket(){if(PFR.rkFit||!PFR.rk)return;const b=new THREE.Box3().setFromObject(PFR.rk.children[0]);if(b.isEmpty())return;const h=b.max.y-b.min.y;if(!(h>.2))return;
   const k=2.15/h,R0=PFR.rk.children[0];R0.scale.multiplyScalar(k);R0.position.y-=b.min.y*k;PFR.rkFit=true;}
@@ -92,7 +92,7 @@ function profRender(el,P){el.classList.add('pf');const mine=!!P.me,c=profCard(),
       <div class="pfCard" style="background-image:url(${profBgUrl(P.bg)})"><div class="pf3dHost"></div>
         <div class="pfInfo"><div class="pfHead"><span class="pfLv" title="Level ${P.lv}">${lvR}</span><div><b class="pfName"></b><small>Level ${P.lv}${P.rkl?` · 🚀 rocket level ${P.rkl}`:''}</small></div></div>
           <div class="pfStyles">${profStyleChips(P)}</div>
-          ${tool?`<div class="pfHold">${profToolIcon(tool)} Holding: ${PROF_TOOL_NAME[tool]}</div>`:''}
+          ${tool?`<div class="pfHold">${profToolIcon(tool,P.tl)} Holding: ${PROF_TOOL_NAME[tool]}</div>`:''}
           ${pin?`<div class="pfPin"><i>${pin.icon}</i><div><small>Pinned achievement</small><b>${esc(pin.name)}</b>${pin.desc?`<span>${esc(pin.desc)}</span>`:''}</div></div>`:mine?'<div class="pfPin empty">📌 Pin an achievement in the Achievements tab to show it here</div>':''}</div></div>
       ${mine?`<div class="pfEdit"><div class="pfRow"><span>Background</span><div class="pfBgs">${PROF_BGS.map(([id,nm])=>`<button data-pbg="${id}" aria-pressed="${profBgId(c.bg)===id}" title="${nm}"><img src="${profBgThumb(id)}" alt=""><small>${nm}</small></button>`).join('')}</div></div>
         <div class="pfRow"><span>Holding</span><div class="pfTools"><button data-ptool="" aria-pressed="${!profTool()}">Nothing</button>${PROF_TOOLS.filter(profOwns).map(k=>`<button data-ptool="${k}" aria-pressed="${profTool()===k}">${profToolIcon(k)} ${PROF_TOOL_NAME[k]}</button>`).join('')}${PROF_TOOLS.some(profOwns)?'':'<span class="pfNone">Craft or find a tool to hold one here</span>'}</div></div>

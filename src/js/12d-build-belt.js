@@ -8,15 +8,15 @@
 var BELT=null;
 const BCATS=[['structure','Structure'],['house','House'],['mining','Mining'],['factory','Factory'],['magic','Magic'],['cartoon','Cartoon']];
 const BROOMS={
-  house:[['bedroom','Bedroom',['bed','nightstand','pod']],['kitchen','Kitchen',['table','chair','stove','cupboard','fridge','hmill','barrel','vend']],['bathroom','Bathroom',['bathtub','shower','toilet','sink']],
+  house:[['bedroom','Bedroom',['bed','nightstand','pod']],['kitchen','Kitchen',['kcounter','kcounter1','stove','microwave','table','chair','cupboard','fridge','hmill','barrel','vend']],['bathroom','Bathroom',['bathtub','shower','toilet','sink']],
     ['living','Living room',['sofa2','sofa']],['doors','Doors','DOORS'],['windows','Windows','WINDOWS'],
     ['stairs','Stairs & bridges','STAIRS'],['lights','Lights & signs',['mlampf','mlampt','mlampa','clight','cspot','lantern','lamp','sign']],['garden','Garden',['flowers','well','campfire','plant','palm']],['farm','Farm','FARM']],
   cartoon:[['inkoffice','Inkwell office',['ndesk','nchair','nfiling','ncoat']],['inkstreet','Inkwell street',['nlamp','nhydrant','nbench','nplant','ntree','nstairs']]],
   mining:[],factory:[],magic:[]};
 const BEMPTY={mining:'Nothing to build for mining yet.',factory:'Nothing to build for factories yet.',magic:'Nothing magical to build yet.',cartoon:'Fly to Inkwell to unlock the cartoon builds.'};
 const STYLE_TOOLS=new Set(['lot','wall','floor','roof','skybridge','level']);
-const BCORE=[['lot','Lot'],['wall','Walls'],['fence','Fences'],['floor','Floor'],['roof','Roof'],['level','Raise & lower'],['skybridge','Sky bridge'],['connect','Connector'],['path','Paths'],['drain','Remove water'],['select','Copy area']];
-const BGLYPH={skybridge:'⌒',connect:'⧉',drain:'≋',select:'◌',paste:'⎘'};
+const BCORE=[['lot','Lot'],['wall','Walls'],['fence','Fences'],['floor','Floor'],['roof','Roof'],['level','Raise & lower'],['skybridge','Sky bridge'],['connect','Connector'],['path','Paths'],['drain','Remove water'],['select','Copy area'],['prints','Blueprints']];
+const BGLYPH={skybridge:'⌒',connect:'⧉',drain:'≋',select:'◌',prints:'▦',paste:'⎘'};
 
 /* ---- what is on the belt right now ---- */
 function beltRooms(cat){const used=new Set(),rooms=[];
@@ -32,27 +32,27 @@ function beltRooms(cat){const used=new Set(),rooms=[];
     const more=ITEMS.filter(x=>!used.has(x.id)&&x.cat!=='wild'&&x.cat!=='wreck'&&!x.craftOnly&&!x.roof&&!x.hide&&x.th!=='noir'&&avail(x)&&!(x.cat==='stairs')&&!(x.cat==='farm'||x.plant)).map(x=>({kind:'item',x}));
     if(more.length)rooms.push({id:'more',name:'Decorations',list:more});}
   return rooms;}
-const growTxt=x=>x.grow?`₵${x.value} every ${x.grow<60?x.grow+'s':Math.round(x.grow/60*10)/10+' min'}`:'';
+const growTxt=x=>x.grow?`${x.res?x.value+' '+x.res:'₵'+x.value} every ${x.grow<60?x.grow+'s':Math.round(x.grow/60*10)/10+' min'}`:'';
 function entryOf(e){const x=e.x,act=(e.kind==='item'?'item:':e.kind==='door'?'door:':'win:')+x.id,n=stored(x.id);
   const on=e.kind==='item'?tool==='item'&&itemType===x.id:e.kind==='door'?tool==='door'&&doorType===x.id:tool==='window'&&windowType===x.id;
-  return{key:act,act,name:x.name,price:'₵'+fmt(x.price||0),sub:[n?`${n} in storage`:'',growTxt(x)].filter(Boolean).join(' · '),model:()=>x.make(),on};}
+  return{key:act,act,name:x.name,price:CREATIVE?'Free':'₵'+fmt(x.price||0),sub:[n?`${n} in storage`:'',growTxt(x),x.sty&&x.sty.styles.length>1?`${x.sty.styles.length} styles`:''].filter(Boolean).join(' · '),model:()=>x.make(x.sty?styNew(x):undefined),look:x.sty?JSON.stringify(styNew(x).lk||0):'',on};}
 const iconUrl=s=>{const m=/url\(([^)]+)\)/.exec(s||'');return m?m[1].replace(/^["']|["']$/g,''):null;};
 /* the fences' own submenu: open while a fence or a gate is in hand */
 function beltFence(){return(tool==='wall'&&isFence({style:wallStyle}))||(tool==='door'&&!!DOOR_BY[doorType]?.gate);}
 function fenceModel(id){const g=new THREE.Group();for(const[M,G]of fenceGeo(id,2,null))g.add(new THREE.Mesh(G,M));return g;}
 function beltList(){const B=BELT;
   if(B.view==='tool'&&(STYLE_TOOLS.has(tool)||beltFence())){B.path=({lot:'Lots',wall:'Walls',floor:'Floors',roof:'Roofs',level:'Raise & lower',skybridge:'Sky bridges'})[tool];
-    if(tool==='lot'){const L=LOT_SIZES.filter(n=>n<=maxSide()).map(n=>({key:'lot:'+n,act:'lot:'+n,name:`${n} × ${n} lot`,price:lotStone(n,n)+' stone',sub:`you have ${matHave('stone')}`,icon:lotIcon[n],on:lotSize===n}));
+    if(tool==='lot'){const L=LOT_SIZES.filter(n=>n<=maxSide()).map(n=>({key:'lot:'+n,act:'lot:'+n,name:`${n} × ${n} lot`,price:CREATIVE?'Free':lotStone(n,n)+' stone',sub:CREATIVE?'':`you have ${matHave('stone')}`,icon:lotIcon[n],on:lotSize===n}));
       return L;}
     if(beltFence()){B.path='Structure › Fences and gates';return[...FENCES.filter(avail).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:'Free',model:()=>fenceModel(s.id),on:tool==='wall'&&wallStyle===s.id})),...DOORS.filter(x=>x.gate&&avail(x)).map(x=>entryOf({kind:'door',x}))];}
-    if(tool==='wall')return WALLS.filter(s=>avail(s)&&!s.fence).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:s.id==='log'?LOG_WOOD+' wood each':'Free',sub:s.id==='log'?`you have ${matHave('wood')}`:'',icon:iconUrl(s.icon),css:s.icon,on:wallStyle===s.id}));
+    if(tool==='wall')return WALLS.filter(s=>avail(s)&&!s.fence).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:s.id==='log'&&!CREATIVE?LOG_WOOD+' wood each':'Free',sub:s.id==='log'&&!CREATIVE?`you have ${matHave('wood')}`:'',icon:iconUrl(s.icon),css:s.icon,on:wallStyle===s.id}));
     if(tool==='floor')return floorCards(B);
     if(tool==='level')return LV_OPTS.map(o=>({key:'lv:'+o[0],act:'lv:'+o[0],name:o[1],price:'Free',model:()=>lvModel(o),on:LVT===o[0]}));
     if(tool==='roof')return ROOFS.map(s=>({key:'rf:'+s.id+ROOF.mat,act:'rf:'+s.id,name:s.name,price:'Free',model:()=>roofModel({shape:s.id,rw:s.ring===2?3:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined}),on:ROOF.shape===s.id}));
     if(tool==='skybridge')return theme==='earth'?[{key:'skyst:plank',act:'skyst:plank',name:'Plank sky bridge',price:'Style',icon:FLOOR_BY_ID.plank?.icon||FLOORS[0].icon,on:skyStyle!=='log'},{key:'skyst:log',act:'skyst:log',name:'Log sky bridge',price:'Style',icon:iconUrl(WALL_BY.log?.icon),on:skyStyle==='log'}]:[];}
   B.view='cat';
   if(B.cat==='storage'){B.path='Storage';const out=[];
-    for(const[kind,arr]of[['item',ITEMS],['door',DOORS],['win',WINDOWS]])for(const x of arr)if(stored(x.id)>0){const e=entryOf({kind,x});e.key='st:'+e.key;e.price=`×${stored(x.id)}`;e.sub='';e.sell=x.id;e.sellP=Math.floor(x.price/2);out.push(e);}
+    for(const[kind,arr]of[['item',ITEMS],['door',DOORS],['win',WINDOWS]])for(const x of arr)if(stored(x.id)>0)for(const c of kind==='item'?lookCards(x.id):[{o:null,n:stored(x.id)}]){const e=entryOf({kind,x}),i=c.o?lookList(x.id).findIndex(o=>lookEq(o,c.o))+1:0;e.key='st:'+e.key+(c.o?JSON.stringify(c.o):'');e.price=`×${c.n}`;if(kind==='item'&&x.sty&&x.sty.styles.length>1)e.price+=' · '+styOf({type:x.id,...c.o}).name;e.sub='';e.sell=x.id+(i?':'+i:'');e.sellP=Math.floor(x.price/2);e.look='';/* the look it had (12w8b2) */if(kind==='item'){e.model=()=>x.make({type:x.id,...c.o});e.take={t:x.id,o:c.o||{},use:c.o};e.on=e.on&&!!STY.take&&lookEq(STY.take.use,c.o);}out.push(e);}
     return out;}
   if(B.cat==='structure'){B.path='Structure';
     const wi=iconUrl(WALL_BY[BELT.lastW||'log']?.icon)||iconUrl(WALLS.find(avail)?.icon),fi=(FLOOR_BY_ID?.[floorStyle]||FLOORS.find(avail))?.icon;
@@ -60,7 +60,7 @@ function beltList(){const B=BELT;
     return[...BCORE,...(clip?[['paste','Paste']]:[])].map(([id,n])=>({key:'tool:'+id,act:'tool:'+id,toolId:id,name:n,price:STYLE_TOOLS.has(id)||id==='fence'?'Styles ›':'',icon:icon[id],css:css[id],glyph:BGLYPH[id],on:tool===id,...(id==='fence'?{model:()=>fenceModel(BELT.lastF||'fpicket'),on:beltFence()}:id==='wall'?{on:tool==='wall'&&!isFence({style:wallStyle})}:id==='level'?{model:()=>lvModel(LV_OPTS[1])}:id==='roof'?{model:()=>roofModel({shape:ROOF.shape,rw:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined})}:{})}));}
   const rooms=beltRooms(B.cat),name=BCATS.find(c=>c[0]===B.cat)[1];
   const R0=B.room&&rooms.find(r=>r.id===B.room);if(B.room&&!R0)B.room=null;
-  if(!B.room){B.path=name;return rooms.map(r=>{const f=r.list[0].x;return{key:'room:'+r.id,act:'room:'+r.id,name:r.name,price:`${r.list.length} ${r.list.length===1?'style':'styles'}`,model:()=>f.make(),room:true,on:false};});}
+  if(!B.room){B.path=name;return rooms.map(r=>{const f=r.list[0].x;return{key:'room:'+r.id,act:'room:'+r.id,name:r.name,price:`${r.list.length} ${r.list.length===1?'thing':'things'}`,model:()=>f.make(f.sty?styNew(f):undefined),room:true,on:false};});}
   /* doors come in kinds: pick one, then the door */
   if(R0.id==='doors'){const S=DOOR_SETS.map(([id,n])=>[id,n,R0.list.filter(e=>e.x.set===id)]).filter(q=>q[2].length),c=S.find(q=>q[0]===B.sub);if(!c){B.sub=null;B.path=name+' › Doors';return S.map(([id,n,l])=>({key:'dset:'+id,act:'dset:'+id,name:n,price:`${l.length} ${l.length===1?'style':'styles'}`,model:()=>l[0].x.make(),sub:'',dset:id,on:false}));}
     B.path=name+' › Doors › '+c[1];return c[2].map(entryOf);}
@@ -70,7 +70,7 @@ function beltList(){const B=BELT;
 function beltInit(){const cv=$('beltCv');let r;
   try{r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});}catch(e){console.warn('belt',e);return null;}
   r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;r.setClearColor(0x000000,0);
-  const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xe4dcff,0x241a38,1.35));
+  const sc=new THREE.Scene();sc.environment=studioEnv(r);sc.add(new THREE.HemisphereLight(0xe4dcff,0x241a38,.95));
   const key=new THREE.DirectionalLight(0xffffff,2.3);key.position.set(2,4,5);sc.add(key);const rim=new THREE.DirectionalLight(0x9fdcff,1);rim.position.set(-3,2.5,-4);sc.add(rim);
   const cam=new THREE.PerspectiveCamera(26,4,.1,60);
   /* belt: dark rubber slats on a machine body, with glowing trim along the front like the rest of the HUD */
@@ -92,7 +92,7 @@ const BELT_S=1.8,RING={off:0x8f6bff,hover:0xffd66b,on:0x7ff6ff};
 function slotX(i){return -BELT.G.halfW+BELT_S*.75+i*BELT_S;}
 function offRange(){const n=BELT.slots.length,span=n?(n-1)*BELT_S:0,view=2*BELT.G.halfW-1.5*BELT_S;return[0,Math.max(0,span-view)];}
 function beltModel(e){let m;
-  if(e.model){try{m=e.model();}catch(err){m=null;}}
+  if(e.model){try{m=e.model();}catch(err){m=null;e.bad=1;}}
   if(!m){/* a display panel for textures (wall, floor, ceiling and lot styles) */m=new THREE.Group();
     const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
     const hx=(e.css||'').match(/#[0-9a-f]{6}/gi)||[];x.fillStyle=hx[hx.length-1]||'#555';x.fillRect(0,0,128,128);if(hx[0]){x.fillStyle=hx[0];x.fillRect(0,23,128,8);x.fillRect(0,100,128,8);}
@@ -102,7 +102,7 @@ function beltModel(e){let m;
     const p=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.06),[fr,fr,fr,fr,face,fr]);p.position.y=.62;p.rotation.x=-.12;m.add(p);
     const leg=new THREE.Mesh(new THREE.BoxGeometry(.08,.2,.08),fr);leg.position.y=.1;m.add(leg);m.userData.panel=1;}
   /* fit it on the pedestal: about 1.05 tall and 1.25 across */
-  const b=new THREE.Box3().setFromObject(m),sz=b.getSize(new V3());const s=Math.min(.98/Math.max(sz.y,.01),1.02/Math.max(sz.x,sz.z,.01),m.userData.panel?1:3);
+  const b=shownBox(m),sz=b.getSize(new V3());const s=Math.min(.98/Math.max(sz.y,.01),1.02/Math.max(sz.x,sz.z,.01),m.userData.panel?1:3);
   const wrap=new THREE.Group(),inner=new THREE.Group();inner.add(m);m.position.sub(new V3((b.min.x+b.max.x)/2,b.min.y,(b.min.z+b.max.z)/2));inner.scale.setScalar(s);wrap.add(inner);wrap.userData.inner=inner;
   m.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});return wrap;}
 function makeSlot(e,i){const G=BELT.G,g=new THREE.Group();g.position.set(slotX(i)-BELT.off,0,0);
@@ -127,11 +127,12 @@ function beltRender(){if(!BELT)return;const B=BELT;
   $('beltPath').textContent=B.path||'';$('beltBack').hidden=!(B.room||B.view==='tool');
   const em=!list.length?(B.cat==='storage'?'Storage is empty. Click a placed thing and choose Put in storage, or pick it up with the Delete tool.':B.view==='tool'?'No styles to choose here.':BEMPTY[B.cat]||'Nothing here yet.'):'';
   $('beltEmpty').hidden=!em;$('beltEmpty').textContent=em;
+  /* what couldn't be drawn yet while the page was loading: once more */if(!B.again&&B.slots.some(s=>s.e.bad)&&!fp){B.again=1;B.key='';}
   if(key!==B.key){B.key=key;
     /* the old run tumbles off the back of the belt, the new one rolls in from the right */
     for(const s of B.slots){s.leave=0;s.lab.style.opacity=0;B.leaving.push(s);}
     B.slots=list.map((e,i)=>makeSlot(e,i));const G=B.G;B.enter={t:0,from:-(2*G.halfW+BELT_S)};B.off=B.enter.from;B.vel=0;try{sfx('pick');}catch(e){}}
-  else B.slots.forEach((s,i)=>{s.e.on=list[i].on;});
+  else B.slots.forEach((s,i)=>{const n=list[i];s.e.on=n.on;/* another look chosen (12w8b): its model changes where it stands */if(n.look!==s.e.look){s.e.look=n.look;s.e.model=n.model;const m=beltModel(n);m.position.copy(s.model.position);s.model.userData.inner.rotation.y&&(m.userData.inner.rotation.y=s.model.userData.inner.rotation.y);s.g.remove(s.model);s.g.add(m);s.model=m;}});
   B.slots.forEach(s=>{s.lab.classList.toggle('on',!!s.e.on);});}
 function beltResize(){const G=BELT.G,cv=G.cv,w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return false;
   if(w!==G.w||h!==G.h){G.w=w;G.h=h;G.r.setSize(w,h,false);G.cam.aspect=w/h;
@@ -161,7 +162,7 @@ function beltHit(ev){const G=BELT.G,rc=G.cv.getBoundingClientRect();G.ptr.set((e
 function beltPick(s){const e=s.e;
   if(e.room){BELT.room=e.act.split(':')[1];BELT.sub=null;beltRender();return;}if(e.dset){BELT.sub=e.dset;beltRender();return;}if(e.fset){BELT.fs=e.fset;beltRender();return;}
   if(e.toolId){const was=tool===e.toolId;BELT.cat='structure';doAct(e.act);BELT.view=(!was&&STYLE_TOOLS.has(e.toolId))||(e.toolId==='fence'&&beltFence())?'tool':'cat';renderTray();return;}
-  doAct(e.act);renderTray();}
+  /* another look of the same thing from the storage: that one instead */if(e.take&&!e.on&&tool==='item'&&itemType===e.take.t)setTool('look');STY.take=e.take||null;doAct(e.act);renderTray();}
 function beltSetup(){BELT={cat:'structure',room:null,view:'cat',slots:[],leaving:[],off:0,vel:0,key:'',G:null,hover:null,drag:null,enter:null,path:''};
   BELT.G=beltInit();
   $('bcats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;BELT.cat=b.dataset.cat;BELT.room=null;BELT.view='cat';

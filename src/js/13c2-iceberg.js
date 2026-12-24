@@ -37,7 +37,7 @@ function bergSave(){STORE.set(BG_KEY,BERG.S,true);}
 /* my part, for my shared document (12zs writes it too when it writes the skills) */
 function bergMine(){const S=bergLoad();return S.mine.s>0?{b:{r:S.mine.r,s:Math.round(S.mine.s),t:Date.now(),on:BERG.dr?1:0}}:{};}
 var BGC={busy:false,last:0,err:0};
-async function bergPush(force){if(!cloud||!uid||BGC.busy||(!force&&Date.now()-BGC.last<10000))return;BGC.busy=true;BGC.last=Date.now();
+async function bergPush(force){if(CREATIVE||!cloud||!uid||BGC.busy||(!force&&Date.now()-BGC.last<10000))return;BGC.busy=true;BGC.last=Date.now();
   try{await cloud.doc('skillspend/'+uid).set({p:skSpendMine(),t:Date.now(),...bergMine()});BERG.S.mine.c=1;BGC.err=0;}catch(e){if(!BGC.err++)console.warn('iceberg',e);}BGC.busy=false;}
 const bgNum=(v,m)=>Math.max(0,Math.min(m,Number(v)||0));
 /* listen while you're in the city: everybody's seconds, and when it last turned */

@@ -34,7 +34,7 @@ function splDrops(){const g=new THREE.InstancedBufferGeometry(),n=SPL_N;g.setAtt
       #include <colorspace_fragment>
     }`}));m.frustumCulled=false;m.raycast=()=>{};m.userData.noShadow=1;scene.add(m);return{m,U,P:g.attributes.iP,V:g.attributes.iV};}
 const splSize=h=>Math.min(4.6,.38+.64*Math.sqrt(Math.max(0,h)));
-function waterSplash(d,h){const s=splSize(h),n=d.clone().normalize(),[a,b]=basisAt(n),B=new V3().crossVectors(n,a).normalize(),S=SPL.sets[SPL.i%3]||(SPL.sets[SPL.i%3]=splSet()),D=SPL.D||(SPL.D=splDrops()),C=splCol(),rs=R+SPL_SURF;SPL.i++;
+function waterSplash(d,h,sf){const s=splSize(h),n=d.clone().normalize(),[a,b]=basisAt(n),B=new V3().crossVectors(n,a).normalize(),S=SPL.sets[SPL.i%3]||(SPL.sets[SPL.i%3]=splSet()),D=SPL.D||(SPL.D=splDrops()),C=splCol(),rs=R+(sf??SPL_SURF);SPL.i++;
   const U=S.U,L=.38+.62*(typeof LIT!=='undefined'&&LIT.dayK!=null?LIT.dayK:1);U.uN.value.copy(n);U.uA.value.copy(a);U.uB.value.copy(B);U.uR.value=rs;U.uS.value=s;U.uK.value=0;U.uE.value=Math.random()*60;for(const X of[U,D.U]){X.uL.value=L;['uC','uD','uW'].forEach((k,i)=>X[k].value.set(C[i]));}D.U.uSf.value=rs;S.T=.62+.62*Math.sqrt(s);S.g.visible=true;
   const N=Math.min(110,Math.round(10+22*s)),ps=new V3(),v=new V3(),t=D.U.uT.value;for(let k=0;k<N;k++){const i=SPL.di=(SPL.di+1)%SPL_N,w=Math.random()*6.283,out=(.5+Math.random()*1.5)*Math.sqrt(s)*1.05,up=(2.0+Math.random()*2.5)*Math.sqrt(s)*(k%7?1:1.25),r=.28*s;
     ps.copy(n).multiplyScalar(rs).addScaledVector(a,Math.cos(w)*r).addScaledVector(B,Math.sin(w)*r);v.copy(n).multiplyScalar(up).addScaledVector(a,Math.cos(w)*out).addScaledVector(B,Math.sin(w)*out);D.P.setXYZW(i,ps.x,ps.y,ps.z,(.028+.05*Math.random()*Math.random()*2)*(.7+.35*s));D.V.setXYZW(i,v.x,v.y,v.z,t+Math.random()*.10);}
@@ -46,4 +46,4 @@ function splashTick(dt){const D=SPL.D;if(D)D.U.uT.value+=dt;for(const S of SPL.s
   if(!fp||fp.y==null||flight||fp.inRocket||fp.dive||fp.sit||fp.board){SPL.top=SPL.was=null;return;}
   const y=fp.y,was=SPL.was;SPL.was=y;if(SPL.top==null||fp.swim||was==null){SPL.top=y;return;}
   /* standing somewhere: the fall is counted from here */if(fp.gnd!=null&&Math.abs(fp.vy)<.01)SPL.top=y;SPL.top=Math.max(SPL.top,y);
-  if(was>SPL_SURF&&y<=SPL_SURF&&fp.vy<-1.2&&!(MW.on&&MW.inT)&&!lvDry(fp.p)&&waterDist(fp.p)<.1&&SPL_SURF-groundH(fp.p)>.25){waterSplash(fp.p,SPL.top-SPL_SURF);SPL.top=y;}}
+  const pt=poolTop(fp.p),SF=pt??SPL_SURF;if(was>SF&&y<=SF&&fp.vy<-1.2&&!(MW.on&&MW.inT)&&(pt!=null||!lvDry(fp.p)&&waterDist(fp.p)<.1)&&SF-groundH(fp.p)>.1){waterSplash(fp.p,SPL.top-SF,SF);SPL.top=y;}}

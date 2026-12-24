@@ -16,9 +16,9 @@
   transform:translateY(0) rotate(0);transition:transform .16s cubic-bezier(.3,1.8,.5,1),box-shadow .16s,filter .16s;
   animation:tbIn .55s cubic-bezier(.3,1.6,.5,1) both}
 .tiNav button:nth-child(1){animation-delay:.05s}.tiNav button:nth-child(2){animation-delay:.12s}.tiNav button:nth-child(3){animation-delay:.19s}
-.tiNav button:nth-child(4){animation-delay:.26s}.tiNav button:nth-child(5){animation-delay:.33s}
+.tiNav button:nth-child(4){animation-delay:.26s}.tiNav button:nth-child(5){animation-delay:.33s}.tiNav button:nth-child(6){animation-delay:.4s}
 @keyframes tbIn{from{opacity:0;transform:translateX(-40px) scale(.9)}to{opacity:1;transform:none}}
-#tiSet{--ac:#19f0ff}#tiChar{--ac:#ff6fcf}#tiCred{--ac:#ffd24a}#tiQuit{--ac:#ff7a6b}
+#tiCre{--ac:#7ee06a}#tiSet{--ac:#19f0ff}#tiChar{--ac:#ff6fcf}#tiCred{--ac:#ffd24a}#tiQuit{--ac:#ff7a6b}
 /* shine streak */
 .tiNav .tbShine{position:absolute;left:66px;right:30%;top:5px;height:7px;border-radius:9px;background:rgba(255,255,255,.18);pointer-events:none}
 /* the round porthole badge holding the icon */

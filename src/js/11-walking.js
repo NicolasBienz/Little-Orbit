@@ -1,14 +1,14 @@
 /* ---------- walking: first person on the planet ---------- */
 let fp=null,fpPrev=null,fpDrag=null;const openDoors=new Set(),doorSide=new Map(),doorAuto=new Set();
-const BR={shorebridge:[5,0],bridge:[4,.42],longbridge:[6.5,.42],logbridge:[4,.42],longlogbridge:[6.5,.42],stonebridge:[4.5,.55],neonbridge:[6,.42]};
+const BR={shorebridge:[5,0],bridge:[4,.42],longbridge:[6.5,.42],logbridge:[4,.42],longlogbridge:[6.5,.42],stonebridge:[4.5,.55],neonbridge:[6,.42]};/* and a short way down to the ground at both ends (a shore bridge: only at the shore) */const BR_END=.35;
 /* the bridges on the planet, looked up again at most ten times a second (and whenever the planet changes): groundH asks
    for them thousands of times while a world is built, and going through every item each time (500 of them in the city)
    made arriving at the Corner Store take half a second longer */
-var _brC={st:null,t:-1e9,list:[]};
-function bridgeItems(){const now=performance.now();if(_brC.st!==state||now-_brC.t>100){_brC.st=state;_brC.t=now;_brC.list=state?Object.values(state.items).filter(it=>BR[it.type]&&!it.lot&&!it.bp):[];}return _brC.list;}
+var _brS=new WeakMap(),_brC=null;/* one list a world: while the sky's copies are made the game goes back and forth between worlds */
+function bridgeItems(){const now=performance.now();if(state){if(!_brC||_brC.st!==state){_brC=_brS.get(state);if(!_brC)_brS.set(state,_brC={st:state,v:-1,t:-1e9,list:[]});}}else return[];if(now-_brC.t>100&&_brC.v!==ITMV||now-_brC.t>2000){_brC.v=ITMV;_brC.t=now;_brC.list=state?Object.values(state.items).filter(it=>BR[it.type]&&!it.lot&&!it.bp):[];}return _brC.list;}
 function bridgeAt(d){for(const it of bridgeItems()){const B=BR[it.type];const p=new V3(...it.p);if(p.distanceTo(d)*R>B[0])continue;
-  const f=new V3(...it.f);f.addScaledVector(p,-f.dot(p)).normalize();const x=new V3().crossVectors(p,f),v=d.clone().sub(p).multiplyScalar(R),z=v.dot(f);
-  if(Math.abs(z)<B[0]/2&&Math.abs(v.dot(x))<.6)return .14+B[1]*Math.cos(Math.PI*z/B[0])+.04;}return null;}
+  const f=new V3(...it.f);f.addScaledVector(p,-f.dot(p)).normalize();const x=new V3().crossVectors(p,f),v=d.clone().sub(p).multiplyScalar(R),/* metres along the ground, as the bridges are drawn (13zx-bridges) */z=R*Math.asin(Math.max(-1,Math.min(1,v.dot(f)/R))),a=Math.abs(z)-B[0]/2;
+  if(a<BR_END&&Math.abs(v.dot(x))<.6){if(a<0)return .14+B[1]*Math.cos(Math.PI*z/B[0])+.04;if(B[1]||z<0)return .18*(1-a/BR_END);}}return null;}
 /* same as wDepth in the planet shader: as deep as the lake or river is big (WPR, left by waterDist: ask it for the same spot just before),
    with sea-floor relief on bigger planets */
 const _sin=Math.sin,seaN=(x,y,z)=>.55*_sin(.071*x+1.3+.6*_sin(.05*z))*_sin(.083*y+.4+.5*_sin(.06*x))+.3*_sin(.13*z+2.1+.9*_sin(.09*x))*_sin(.15*x-.7+.4*_sin(.11*y))+.15*_sin(.29*y+1)*_sin(.31*z+.3),
@@ -27,41 +27,33 @@ function groundH(d){const b=bridgeAt(d);if(b!=null)return b;
   return g;}
 /* things you can climb onto: their top height above the ground (scaled by how grown they are) */
 const STAND={boulder:.82,pdirt:.03,prock:.08,pbrick:.06};   /* low enough to walk over */
-function itemTop(it){const k=STAND[it.type];if(k==null)return Infinity;return groundH(new V3(...it.p).normalize())+k*(it.type==='boulder'?.2+.8*growP(it,120):1);}
+function itemTop(it){const k=STAND[it.type];if(k==null)return Infinity;if(it.type==='boulder'&&NAT.top)return groundH(new V3(...it.p).normalize())+NAT.top(it);return groundH(new V3(...it.p).normalize())+k*(it.type==='boulder'?.2+.8*growP(it,120):1);}
 /* the height your feet can stand on here: the ground, or the top of a boulder you're on */
-/* walkable boxes of each kind of stairs, in the item's own frame: [x0,x1,z0,z1,top] (they climb from +z to -z) */
-const STAIR_BOX=(()=>{const B={},st=[];for(let k=0;k<10;k++)st.push([-.55,.55,.9-.18*(k+1),.9-.18*k,(k+1)*.3]);B.stairs=B.neonstairs=B.nstairs=B.logstairs=st;
-  const L=[];for(let k=0;k<4;k++)L.push([-.9,-.05,.9-(k+1)*.2375,.9-k*.2375,(k+1)*.3]);L.push([-.9,-.05,-.9,-.05,1.5]);for(let k=0;k<5;k++)L.push([-.05+k*.19,-.05+(k+1)*.19,-.9,-.05,1.8+k*.3]);
-  L.push([.9,1.06,-.9,-.05,3,2.9]);B.lstairs=L;
-  const S=[];for(let k=0;k<4;k++)S.push([-.9,-.02,.9-(k+1)*.325,.9-k*.325,(k+1)*.3]);S.push([-.9,.9,-.9,-.4,1.5]);for(let k=0;k<5;k++)S.push([.02,.9,-.4+k*.26,-.4+(k+1)*.26,1.8+k*.3]);
-  S.push([.02,.9,.9,1.06,3,2.9]);B.switchstairs=S;
-  const D=[];for(let k=1;k<=10;k++)D.push([-.4,.4,-1.05,-.35,k*.3]);D.push([-.5,.5,-1.25,-.9,3]);B.ladder=D;return B;})();
-function stairHeights(type,x,z,out,base){const m=.06;
-  if(type==='spiral'){for(let k=0;k<12;k++){const a=k*.5,u=x*Math.cos(a)-z*Math.sin(a),v=x*Math.sin(a)+z*Math.cos(a);if(Math.abs(u-.45)<.4+m&&Math.abs(v)<.16+m)out.push(base+(k+1)*.25);}return;}
-  for(const[x0,x1,z0,z1,top]of STAIR_BOX[type]||[])if(x>x0-m&&x<x1+m&&z>z0-m&&z<z1+m)out.push(base+top);}
+/* walkable boxes of a stair that stands, in its own frame: [x0,x1,z0,z1,top] (they climb from +z to -z). 13zx-stairs works them out, for as high as it has to climb */
+var stairBox=it=>[];
+function stairHeights(type,x,z,out,base,it){const m=.06;
+  for(const[x0,x1,z0,z1,top]of stairBox(it||{type}))if(x>x0-m&&x<x1+m&&z>z0-m&&z<z1+m)out.push(base+top);}
 /* stairs as solid things: how far you'd be inside a step that's too tall to step onto (0 = free). Body radius ~.22 m */
 function stairPen(F,id,gi,gj,y){let pen=0;const rb=.22;
   for(const it of Object.values(state.items)){if(it.lot!==id||it.bp||it.type==='ladder'||!ITEM_BY[it.type]?.stairs)continue;if(Math.abs(gi-it.i-.5)>.8||Math.abs(gj-it.j-.5)>.8)continue;
     const dx=(gi-it.i-.5)*T,dz=(gj-it.j-.5)*T,th=(it.rot||0)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th),x=dx*c-dz*sn,z=dx*sn+dz*c,base=lotY(it);
     const test=(dist,top,bot)=>{if(dist>=rb)return;if(base+top>y+.65&&base+bot<y+1.5)pen=Math.max(pen,rb-dist);};
-    if(it.type==='spiral'){for(let k=0;k<12;k++){const a=k*.5,u=x*Math.cos(a)-z*Math.sin(a),v=x*Math.sin(a)+z*Math.cos(a);test(Math.hypot(Math.max(0,Math.abs(u-.45)-.4),Math.max(0,Math.abs(v)-.16)),(k+1)*.25,(k+1)*.25-.3);}
-      test(Math.hypot(x,z)-.07,3.2,0);continue;}
-    for(const[x0,x1,z0,z1,top,bot=0]of STAIR_BOX[it.type]||[]){const ox=Math.max(x0-x,0,x-x1),oz=Math.max(z0-z,0,z-z1),inside=ox===0&&oz===0;
+    if(it.type==='spiral'){pen=Math.max(pen,wstPen(it,x,z,y-base));continue;}/* 12w8s */
+    for(const[x0,x1,z0,z1,top,bot=0]of stairBox(it)){const ox=Math.max(x0-x,0,x-x1),oz=Math.max(z0-z,0,z-z1),inside=ox===0&&oz===0;
       test(inside?-Math.min(x-x0,x1-x,z-z0,z1-z):Math.hypot(ox,oz),top,bot);}}
   return pen;}
 /* everything you could stand on over this spot of a lot: steps, upper floors and the tops of ceilings (heights like groundH) */
 function lotSurfaces(d){const out=[];
   for(const[id,F]of LF){if(!insideLot(F,d,.3))continue;
-    for(const it of Object.values(state.items)){if(it.lot!==id||it.bp||!ITEM_BY[it.type]?.stairs)continue;const base=lotY(it),g0=lotPlaneAt(F,d,base+1.5);if(!g0||Math.abs(g0.gi-it.i-.5)>.9||Math.abs(g0.gj-it.j-.5)>.9)continue;
+    for(const it of Object.values(state.items)){if(it.lot!==id||it.bp||!ITEM_BY[it.type]?.stairs)continue;if(it.type==='spiral'){wstTops(it,d,out);continue;}const base=lotY(it),g0=lotPlaneAt(F,d,base+1.5);if(!g0||Math.abs(g0.gi-it.i-.5)>.9||Math.abs(g0.gj-it.j-.5)>.9)continue;
       /* a step counts if, at that step's own height, you're over it */
-      for(const top of stairTops(it.type)){const Y=base+top,g=lotPlaneAt(F,d,Y);if(!g)continue;const dx=(g.gi-it.i-.5)*T,dz=(g.gj-it.j-.5)*T,th=(it.rot||0)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th),tmp=[];
-        stairHeights(it.type,dx*c-dz*sn,dx*sn+dz*c,tmp,base);if(tmp.some(v=>Math.abs(v-Y)<1e-6))out.push({h:g.h,stair:true});}}
+      for(const top of new Set(stairBox(it).map(b=>b[4]))){const Y=base+top,g=lotPlaneAt(F,d,Y);if(!g)continue;const dx=(g.gi-it.i-.5)*T,dz=(g.gj-it.j-.5)*T,th=(it.rot||0)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th),tmp=[];
+        stairHeights(it.type,dx*c-dz*sn,dx*sn+dz*c,tmp,base,it);if(tmp.some(v=>Math.abs(v-Y)<1e-6))out.push({h:g.h,stair:true});}}
     roofTops(F,id,d,out);if(F.hs)lvStepTops(F,id,d,out);
     for(let l=0;l<=maxLv();l++){
       {const g=lotPlaneAt(F,d,l*WALL_H+.04);if(l>0&&g){const f=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)];if(f&&!f.bp&&!overStairs(f))out.push({h:g.h,stair:false});}}
       {const g=lotPlaneAt(F,d,(l+1)*WALL_H);if(g){const c=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)+'|c'];if(c&&!c.bp&&!overStairs(c))out.push({h:g.h,stair:false});}}}}
   return out;}
-const STAIR_TOPS={};function stairTops(type){if(STAIR_TOPS[type])return STAIR_TOPS[type];const t=new Set();if(type==='spiral')for(let k=0;k<12;k++)t.add((k+1)*.25);else for(const b of STAIR_BOX[type]||[])t.add(b[4]);return STAIR_TOPS[type]=[...t];}
 /* which storey a height is on */
 const storeyOf=y=>Math.max(0,Math.floor((y+.6)/WALL_H));
 function fpGround(d,y=Infinity,tol=.42){let h=groundH(d);for(const it of Object.values(state.items)){if(it.lot||it.bp||STAND[it.type]==null)continue;if(new V3(...it.p).distanceTo(d)*R<radOf(it.type)*.5)h=Math.max(h,itemTop(it));}
@@ -77,23 +69,23 @@ function fpCross(p0,p1,y){if(fillCross(p0,p1,y))return true;for(const[id,F]of LF
 /* furniture blocks by its real outline: from above, the shape round everything solid in its model between your ankles and your head (16 half planes,
    so slanted and round things aren't boxes). Not counted: ink shells, glows, glass-thin or invisible helpers. Measured once per kind and shape
    (length of a stretched sofa, size...; again once its model has loaded), and nothing but what you see: your body adds .2 m */
-const HULL_NO=new Set(['pdirt','prock','pbrick','xhwy','xhwyramp','rkpark','cpark','ssafe','gtele','grunes','cspring','xledarch','flowers','wplant','stick','pebble','ctower','clight','cspot','fwpipe']),   /* walked on or through */
-  HULL_R={wreck:.6,pine:.26,apple:.24,ntree:.16,palm:.28,wheat:.45,sunflower:.45,carrot:.4,corn:.45,pumpkin:.5,cboard:.33};   /* only the trunk, the thick of the crop, the post: metres round the middle */
+const HULL_NO=new Set(['pdirt','prock','pbrick','xhwy','xhwyramp','rkpark','cpark','ssafe','gtele','grunes','cspring','xledarch','flowers','wplant','stick','pebble','ctower','clight','cspot','fwpipe','fwline']),   /* walked on or through */
+  HULL_R={wreck:.6,pine:.26,apple:.24,banana:.2,cocoa:.22,cow:.52,bull:.58,turkey:.38,beehive:.42,ntree:.16,palm:.28,wheat:.45,sunflower:.45,carrot:.4,corn:.45,pumpkin:.5,potato:.45,strawberry:.45,tomato:.45,pepper:.45,lettuce:.45,onion:.4,cboard:.33};   /* only the trunk, the thick of the crop, the post: metres round the middle */
 const HULL_D=[...Array(16)].map((_,i)=>[Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)]);var HULLS=new Map();
-function itemHull(o,it){let n=0;o.traverse(m=>{if(m.isMesh)n++;});const U=o.userData,sig=[it.type,it.len||0,it.off||0,it.sz||1,it.pk||0,it.bw||0,it.bl||0,it.lot?1:0,n].join('|');if(U.hull&&U.hullSig===sig)return U.hull;U.hullSig=sig;let H=HULLS.get(sig);
+function itemHull(o,it){let n=0;o.traverse(m=>{if(m.isMesh)n++;});const U=o.userData,sig=[it.type,it.len||0,it.off||0,it.sz||1,it.pk||0,it.bw||0,it.bl||0,it.lot?1:0,n,styKey(it),U.hk||''].join('|');if(U.hull&&U.hullSig===sig)return U.hull;U.hullSig=sig;let H=HULLS.get(sig);
   if(!H){o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert(),s=new Float64Array(16).fill(-1e9),M=new THREE.Matrix4(),I=new THREE.Matrix4(),v=new V3();let any=false;
     const solid=m=>{const x=Array.isArray(m)?m[0]:m;return x&&x.visible!==false&&x.colorWrite!==false&&x.blending!==THREE.AdditiveBlending&&!(x.transparent&&x.opacity<.35)&&!(x.side===THREE.BackSide)&&!(x.isShaderMaterial&&x.uniforms&&x.uniforms.uW);};
     /* triangle by triangle, cut off at ankle and head height: a tall flat side counts even when all its corners are above or below that */
     const add=(x,z)=>{any=true;for(let d=0;d<16;d++){const q=x*HULL_D[d][0]+z*HULL_D[d][1];if(q>s[d])s[d]=q;}},LO=.12,HI=1.6,A=new V3(),B=new V3(),C=new V3(),
       edge=(p,q)=>{if(p.y>q.y)[p,q]=[q,p];if(q.y<LO||p.y>HI)return;for(const h of[Math.max(LO,p.y),Math.min(HI,q.y)]){const t=q.y-p.y<1e-6?0:(h-p.y)/(q.y-p.y);add(p.x+(q.x-p.x)*t,p.z+(q.z-p.z)*t);}};
-    const go=(m,vis)=>{vis=vis&&m.visible;if(m.isMesh&&vis&&m.geometry&&!m.userData.ink&&solid(m.material)){const P=m.geometry.attributes.position,X=m.geometry.index,T3=(X?X.count:P.count)/3,N=m.isInstancedMesh?m.count:1,st=Math.max(1,Math.floor(T3*N/40000));
+    const go=(m,vis)=>{vis=vis&&m.visible;if(m.isMesh&&vis&&m.geometry&&!m.userData.ink&&!m.userData.fine&&solid(m.material)){const P=m.geometry.attributes.position,X=m.geometry.index,T3=(X?X.count:P.count)/3,N=m.isInstancedMesh?m.count:1,st=Math.max(1,Math.floor(T3*N/40000));
           for(let k=0;k<N;k++){M.multiplyMatrices(inv,m.matrixWorld);if(m.isInstancedMesh){m.getMatrixAt(k,I);M.multiply(I);}for(let i=0;i<T3;i+=st){const g=j=>X?X.getX(i*3+j):i*3+j;A.fromBufferAttribute(P,g(0)).applyMatrix4(M);B.fromBufferAttribute(P,g(1)).applyMatrix4(M);C.fromBufferAttribute(P,g(2)).applyMatrix4(M);edge(A,B);edge(B,C);edge(C,A);}}}
       for(const c of m.children)go(c,vis);};const vis0=o.visible;o.visible=true;go(o,true);o.visible=vis0;
     let r=0;for(const x of s)r=Math.max(r,x);H=any?{s,r}:null;if(HULLS.size>600)HULLS.clear();HULLS.set(sig,H);}
   return U.hull=H;}
 const _hlq=new V3(),_hlm=new THREE.Matrix4();
-function itemPen(key,p){const o=objs.items.get(key),it=state.items[key];if(!o||!it||HULL_NO.has(it.type))return 0;if(o.parent)o.updateMatrixWorld(true);
-  _hlq.copy(p).applyMatrix4(_hlm.copy(o.matrixWorld).invert());const hr=HULL_R[it.type];if(hr){const d=Math.hypot(_hlq.x,_hlq.z)-hr;return d<.2?.205-d:0;}const H=itemHull(o,it);if(!H||H.r<.1)return 0;if(Math.hypot(_hlq.x,_hlq.z)>H.r*1.1+.3)return 0;let d=-1e9;for(let i=0;i<16;i++)d=Math.max(d,_hlq.x*HULL_D[i][0]+_hlq.z*HULL_D[i][1]-H.s[i]);return d<.2?.205-d:0;}
+function itemPen(key,p){const o=objs.items.get(key),it=state.items[key];if(!o||!it||HULL_NO.has(it.type)&&!o.userData.solid)return 0;/* solid: a flower bed in a planter, of brick... (13zx) */if(o.parent)o.updateMatrixWorld(true);
+  _hlq.copy(p).applyMatrix4(_hlm.copy(o.matrixWorld).invert());const po=o.userData.posts;/* only these posts are in the way [x, z, radius] (a flag high up on its poles) */if(po){let m=0;for(const[x,z,r]of po){const d=Math.hypot(_hlq.x-x,_hlq.z-z)-r;if(d<.2)m=Math.max(m,.205-d);}return m;}const hr=HULL_R[it.type];if(hr){const d=Math.hypot(_hlq.x,_hlq.z)-hr;return d<.2?.205-d:0;}const H=itemHull(o,it);if(!H||H.r<.1)return 0;if(Math.hypot(_hlq.x,_hlq.z)>H.r*1.1+.3)return 0;let d=-1e9;for(let i=0;i<16;i++)d=Math.max(d,_hlq.x*HULL_D[i][0]+_hlq.z*HULL_D[i][1]-H.s[i]);return d<.2?.205-d:0;}
 function fpBlocked(d,y=-1e9){
   if(bridgeAt(d)!=null)return 0;let pen=0;
   {const cp=cavePen(d,y);if(cp>0)return cp;}
@@ -101,7 +93,7 @@ function fpBlocked(d,y=-1e9){
   {const sp=skyPen(d,y);if(sp>0)return sp;if(onSkyDeck(d,y))return 0;const fp2=fillPen(d,y);if(fp2>0)return fp2;}
   for(const[ik,it]of Object.entries(state.items)){if(it.lot||it.bp||BR[it.type]||it.type==='stick'||it.type==='pebble'||it.type==='wplant'||it.type==='hoverboard')continue;if(it.y!=null&&MW.on&&Math.abs(it.y-y)>3)continue;/* above or below you, in the mine */
     /* things in the open block by their real outline too (12 m round them is as far as it's worth looking) */
-    if(ik===fp?.sit?.key||y>=itemTop(it)-.3)continue;if(Math.abs(it.p[0]*d.x+it.p[1]*d.y+it.p[2]*d.z)<.2)continue;const dx=it.p[0]-d.x,dy=it.p[1]-d.y,dz=it.p[2]-d.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz)*R;if(dd>4.5+(it.len||0)+Math.abs(it.off||0))continue;
+    /* how high it is comes last: that asks for the ground under it */if(Math.abs(it.p[0]*d.x+it.p[1]*d.y+it.p[2]*d.z)<.2)continue;const dx=it.p[0]-d.x,dy=it.p[1]-d.y,dz=it.p[2]-d.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz)*R;if(dd>4.5+(it.len||0)+Math.abs(it.off||0)||ik===fp?.sit?.key||y>=itemTop(it)-.3)continue;
     const ip=itemPen(ik,d.clone().multiplyScalar(R+(y>-1e8?y:groundH(d))+.3));if(ip>pen)pen=ip;}
   if(pen>0)return pen;
   for(const[id,F]of LF){if(d.dot(F.c)<=.2)continue;const L=y<-1e8?lotLocal(F,d):lotAt(F,d,y);if(!L||Math.abs(L.X)>F.w*T/2+1||Math.abs(L.Z)>F.h*T/2+1)continue;const gi=L.X/T+F.w/2,gj=L.Z/T+F.h/2;
@@ -111,7 +103,7 @@ function fpBlocked(d,y=-1e9){
     for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp||!hit((w.l||0)*WALL_H,wallTop(w)))continue;const[ax,off]=wallLocal(w,gi,gj),t=Math.max(0,Math.min(1,ax));
       const dist=Math.hypot((ax-t)*wallLen(w),off)*T;if(dist>.32)continue;if(doorGap(k,ax,T*wallLen(w),.02))continue;return .33-dist;}
     {const sp=stairPen(F,id,gi,gj,ry);if(sp>0)return sp;}if(F.hs){const q=lvPen(F,gi,gj,ry);if(q>0)return q;}
-    for(const[ik,it]of Object.entries(state.items)){if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs||!hit((it.l||0)*WALL_H,(it.l||0)*WALL_H+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2+(it.len||0)*1.2+Math.abs(it.off||0)*1.2)continue;}const ip=itemPen(ik,lp(F,gi,gj,(it.l||0)*WALL_H+.3));if(ip>0)return ip;}}
+    for(const[ik,it]of Object.entries(state.items)){if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs||!hit((it.l||0)*WALL_H,(it.l||0)*WALL_H+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2+(it.len||0)*1.2+Math.abs(it.off||0)*1.2)continue;if(it.hy>0&&hangBox(it).y0+it.hy>1.62)continue;/* hung over your head */}const ip=itemPen(ik,lp(F,gi,gj,(it.l||0)*WALL_H+.3));if(ip>0)return ip;}}
   return 0;}
 /* slide along the planet by a tangent vector (metres), unless that pushes you deeper into something */
 function fpNudge(v){const L=v.length();if(L<1e-6)return;const ax=new V3().crossVectors(fp.p,v).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,L/R),np=fp.p.clone().applyQuaternion(q).normalize();
@@ -123,7 +115,7 @@ function fpLook(mx,my){if(fp.hs)return;const k=.0025*SET.sens/100;fp.f.applyAxis
 function sitLookYaw(){const f=fp.sit.f,l=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return Math.atan2(new V3().crossVectors(f,l).dot(fp.p),f.dot(l));}
 /* how much faster than a gentle breaststroke you swim: Shift kicks harder (it takes stamina); in Atlantis everyone is quicker, it's a big place */
 function swimV(){return(ATL.on?1.75:1)*((keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,1.75):1);}
-function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((NEED.use?.t??9)<.6&&(fp.sit.bed||fp.sit.bath)))sofaStand();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED:fp.swim?1.7*swimV()*(skillHas('e1')?1.5:1)*Math.max(.3,Math.cos(fp.pitch)):(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,6*(skillHas('e2')?1.25:1)):3)*(fp.board?1:buffMul('speed'))*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
+function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((NEED.use?.t??9)<.6&&(fp.sit.bed||fp.sit.bath)))sofaStand();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED*(skillHas('x4')?1.3:1):fp.swim?1.7*swimV()*(skillHas('e1')?1.5:1)*Math.max(.3,Math.cos(fp.pitch)):(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,6*(skillHas('e2')?1.25:1)):3)*(fp.board?1:buffMul('speed'))*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
   const mv=new V3().addScaledVector(fp.f,fw).addScaledVector(right,st).normalize().multiplyScalar(sp);
   const tryMove=m=>{if(m.lengthSq()<1e-10)return false;const q=new THREE.Quaternion().setFromAxisAngle(new V3().crossVectors(fp.p,m).normalize(),m.length()/R),np=fp.p.clone().applyQuaternion(q).normalize();
     if(fpCross(fp.p,np,fp.y))return false;
@@ -139,13 +131,14 @@ function fpSlide(mv,right,tryMove){const L=mv.length();if(L<1e-6)return false;co
   if(Math.abs(pr-pl)<.004)return false;const sg=pr<pl?-1:1;
   for(let a=10;a<=80;a+=10){const r=a*Math.PI/180,v=mv.clone().applyAxisAngle(fp.p,sg*r).multiplyScalar(Math.cos(r));if(tryMove(v))return true;}return false;}
 function findSpot(d){if(!fpBlocked(d)&&waterDist(d)>.3)return d;return nearestShore(d,.5)||d;}
-function enterFP(spawn,lookAt){if(fp)return;closePop();deselectLot();setTool('look');$('worlds').hidden=$('rocket').hidden=true;if(lvl)setLvl(0,true);
-  fpPrev={showAll,cutaway};showAll=true;cutaway=false;rebuild();overlay.visible=false;
+function enterFP(spawn,lookAt){if(fp)return;CUZ.on=false;closePop();deselectLot();setTool('look');$('worlds').hidden=$('rocket').hidden=true;if(lvl)setLvl(0,true);
+  fpPrev=BLT.prev||{showAll,cutaway};BLT.prev=null;showAll=true;cutaway=false;if(BLT.st!==state||!BLT.walk)rebuild();overlay.visible=false;
   const p=(spawn||findSpot(cam.f.clone())).clone().normalize();let f=lookAt?lookAt.clone().sub(p):cam.t.clone();f.addScaledVector(p,-f.dot(p));if(f.lengthSq()<1e-8)f=basisAt(p)[0];f.normalize();
   fp={p,f,pitch:-Math.min(.6,Math.acos(R/(R+1.6))*.85),h:groundH(p),jy:0,vy:0,swim:false,tp:SET.view==='third'||SET.view==='front',front:SET.view==='front'};lastP.copy(p);/* tiny planets: the horizon sits well below eye level */document.body.classList.add('fp');camera.fov=SET.fov;camera.updateProjectionMatrix();
   lockPointer();}
-function exitFP(){if(!fp)return;landFinish();lotCamLeave(false);if(fp.inRocket)exitRocket();if(BOARD.ride)boardOff();cam.f.copy(fp.p);cam.t.copy(fp.f);cam.dist=Math.min(cam.dist,24);fp=null;document.body.classList.remove('fp','swim');try{document.exitPointerLock();}catch(e){}
-  camera.fov=50;camera.updateProjectionMatrix();showAll=fpPrev.showAll;cutaway=fpPrev.cutaway;rebuild();overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;setTimeout(()=>{if(!fp&&!flight)alienWarn();},350);}
+function exitFP(title){if(!fp)return;/* title: to the main menu; the world stays as you saw it walking (BLT, 04) */landFinish();lotCamLeave(false);
+  /* in the middle of the window or of a home scene: that ends first, or its hidden bars stay hidden */if(fp.dive){const D=fp.dive;fp.dive=null;try{dvEnd(D);if(D.out&&D.then)D.then();}catch(e){}}if(fp.hs)hsStop();if(fp.inRocket)exitRocket();if(BOARD.ride)boardOff();cam.f.copy(fp.p);cam.t.copy(fp.f);cam.dist=Math.min(cam.dist,24);fp=null;document.body.classList.remove('fp','swim');try{document.exitPointerLock();}catch(e){}
+  camera.fov=50;camera.updateProjectionMatrix();if(title===true&&showAll&&!cutaway&&!state.alien?.q?.length)BLT.prev=fpPrev;else{showAll=fpPrev.showAll;cutaway=fpPrev.cutaway;rebuild();}overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;setTimeout(()=>{if(!fp&&!flight)alienWarn();},350);}
 /* the door you're pointing at while walking, on any floor: hitting its frame or the wall it sits in counts too */
 function doorObj(key){let d=null;objs.walls.get(key)?.traverse(x=>{if(!d&&x.userData.kind==='doors')d=x;});return d;}
 function fpDoorAt(maxD=5){const gT=Math.min(groundT()+.3,maxD);for(const h of ray.intersectObjects([groups.walls,groups.items],true)){if(h.distance>gT)break;let a=h.object,vis=true;for(let x=a;x;x=x.parent)if(!x.visible)vis=false;if(!vis)continue;
@@ -189,7 +182,8 @@ const SELF_L=7;var SELF_HID=false;
 function selfHide(h){if(!h&&!SELF_HID)return;SELF_HID=h;avatar.traverse(o=>{if(h){o.layers.disable(0);o.layers.enable(SELF_L);}else{o.layers.enable(0);o.layers.disable(SELF_L);}});
   try{sun.shadow.camera.layers.enable(SELF_L);}catch(e){}}
 function selfNoHead(h){const T=TOON.av;if(!T||!T.U||!T.U.uNoHd)return;T.U.uNoHd.value=h?1:0;if(T.head)T.head.visible=!h;}
-function avatarUpdate(dt){autoDoors();boardTick(dt);if(fp&&(fp.dive||fp.hs))return;if(fp&&fp.emote!=null){fp.emote+=dt;if(fp.emote>2.45)fp.emote=null;}const own=!!fp&&!fp.tp&&!!fp.sit&&!!(fp.sit.bath||fp.sit.wc)&&fp.emote==null&&!camBlendAv(),/* in the bath or on the toilet you see your own body, all but the head */on=!!fp&&!fp.inRocket&&!flight&&(own||!!fp.tp||fp.emote!=null||camBlendAv()||ZEN.k>0);selfNoHead(own);avatar.visible=on;selfHide(on&&!own&&!fp.tp&&fp.emote==null&&!camBlendAv());if(!on)return;let up=fp.up||fp.p;/* riding a wall: upright with the wall, facing along it (eased in and out, 11b) */
+const skTreeUp=()=>{const k=$('skills');return!!k&&!k.hidden;};
+function avatarUpdate(dt){autoDoors();boardTick(dt);if(fp&&(fp.dive||fp.hs))return;if(fp&&fp.emote!=null){fp.emote+=dt;if(fp.emote>2.45)fp.emote=null;}const own=!!fp&&!fp.tp&&!!fp.sit&&!!(fp.sit.bath||fp.sit.wc)&&fp.emote==null&&!camBlendAv(),/* in the bath or on the toilet you see your own body, all but the head */on=!!fp&&!fp.inRocket&&!flight&&(own||!!fp.tp||fp.emote!=null||camBlendAv()||ZEN.k>0&&skTreeUp()/* paused in first person he isn't drawn at all (the user's rule); the skill tree's portrait needs him */);selfNoHead(own);avatar.visible=on;selfHide(on&&!own&&!fp.tp&&fp.emote==null&&!camBlendAv());if(!on)return;let up=fp.up||fp.p;/* riding a wall: upright with the wall, facing along it (eased in and out, 11b) */
   if(WRA.k>0&&WRA.up)up=up.clone().lerp(WRA.up,Math.min(1,WRA.k)).normalize();const fw=(fp.sit?fp.sit.f:fp.f).clone();if(!fp.sit&&Math.abs(WRA.yaw)>1e-4)fw.applyAxisAngle(up,WRA.yaw);fw.addScaledVector(up,-fw.dot(up)).normalize();const rt=new V3().crossVectors(up,fw);
   avatar.position.copy(fp.p).multiplyScalar(R+fp.y);avatar.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));
   if(fp.board){avatar.rotateZ(BOARD.bank*.7);avatar.rotateX(.12);}   /* surfing it: leaning forward and into the turns */
@@ -224,8 +218,8 @@ function lookDelta(e){const dx=e.movementX||0,dy=e.movementY||0,m=Math.hypot(dx,
   mOdd=0;mAvg=mAvg*.75+m*.25;return[dx,dy];}
 document.addEventListener('pointerlockchange',()=>{mFresh=true;mAvg=0;mOdd=0;});
 document.addEventListener('mousemove',e=>{if(fp&&!$('inv').hidden)return;if(document.pointerLockElement!==canvas)return;const D=lookDelta(e);if(!D)return;e={movementX:D[0],movementY:D[1]};if(flight){domeLook(e.movementX,e.movementY);return;}if(fp&&fp.inRocket&&document.pointerLockElement===canvas){rocketLook(e.movementX,e.movementY);return;}if(scope&&document.pointerLockElement===canvas){scopeLook(e.movementX,e.movementY);return;}if(fp&&document.pointerLockElement===canvas)fpLook(e.movementX,e.movementY);});
-document.addEventListener('pointerlockchange',()=>{if(fp&&document.pointerLockElement!==canvas)setTimeout(()=>{if(fp&&!document.pointerLockElement&&!LOTCAM.on&&!mousePanel()&&!fp.hs&&!scope&&!flight&&!ALS)openMenu();},60);});
+document.addEventListener('pointerlockchange',()=>{if(fp&&document.pointerLockElement!==canvas)setTimeout(()=>{if(fp&&!document.pointerLockElement&&!LOTCAM.on&&!mousePanel()&&!fp.hs&&!scope&&!flight&&!ALS&&!CIN.on/* a film: Escape skips it */)openMenu();},60);});
 /* panels that need the mouse: letting go of the pointer for one of these doesn't bring up the Esc menu */
-const MOUSE_PANELS=['inv','swissKit','diary','pins','craft','rocket','rinv','menuWrap','friends','skills','facPanel','mshop','buyLot','profView','sleepBox','psPick','bigScr','scanScr','worlds','custom','rkCust'],mousePanel=()=>MOUSE_PANELS.some(id=>{const e=$(id);return!!e&&!e.hidden&&getComputedStyle(e).display!=='none'&&(id==='inv'/* open from the key press on, though it stays invisible until the hands have pulled it up (12z4) */||getComputedStyle(e).visibility!=='hidden');});
+const MOUSE_PANELS=['inv','bprints','swissKit','diary','pins','craft','rocket','rinv','menuWrap','friends','skills','facPanel','mshop','buyLot','profView','sleepBox','psPick','bigScr','scanScr','worlds','custom','rkCust'],mousePanel=()=>MOUSE_PANELS.some(id=>{const e=$(id);return!!e&&!e.hidden&&getComputedStyle(e).display!=='none'&&(id==='inv'/* open from the key press on, though it stays invisible until the hands have pulled it up (12z4) */||getComputedStyle(e).visibility!=='hidden');});
 $('bWalk').onclick=()=>enterFP();$('bEdit').onclick=()=>{if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store')return toast(`You're visiting ${worldName(here())} · you can only build at home`);exitFP();};
 

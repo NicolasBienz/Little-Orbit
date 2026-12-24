@@ -1,0 +1,4 @@
+/* Backspace, right click, Esc; a splitter put on a belt; undo and redo */
+TEST_(is=>{TAKE_('fbelt');CK_(4,14);CK_(9,14);CK_(9,18);is('three points',BT.Q.length,3);KEY_('Backspace');is('Backspace takes one back',BT.Q.length,2);RC_(12,14);is('so does right click',[BT.Q.length,BT.on],[1,true]);KEY_('Escape');is('Esc stops this belt, keeps the tool',[BT.on,tool,itemType,COUNT_()],[false,'item','fbelt',{}]);
+CLR_();TAKE_('fbelt');CK_(4,8);CK_(16,8);CK_(16,8);TAKE_('fsplit3');MV(10,8);is('a splitter goes on the belt',[!!hover.bad,!!hover.cut],[false,true]);CK_(10,8);is('the belt is cut in two',[COUNT_(),LINKS_()],[{fsplit3:1,fbelt:2},['line>s3','s3>line']]);
+undo();STEP(1);is('undo: one belt',[COUNT_(),LINKS_()],[{fbelt:1},[]]);redo();STEP(1);is('redo',[COUNT_(),LINKS_()],[{fsplit3:1,fbelt:2},['line>s3','s3>line']]);})

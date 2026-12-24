@@ -37,6 +37,8 @@ function camBlendApply(dt){if(!CAMB)return;CAMB.t+=dt;const k=Math.min(1,CAMB.t/
   if(k>=1)CAMB=null;}
 var SIZE_OPT={statue:{min:.1,max:2.22,h:1.58},mlampf:{min:.6,max:1.15,h:1.65},mlampt:{min:.6,max:1.6,h:.49},mlampa:{min:.75,max:1.1,h:2},
   clight:{min:.6,max:1.6,w:.4},cspot:{min:.6,max:1.8,w:.4}};
+/* how strongly the ground pulls, how high you jump, and the fastest fall (0: no limit): the Red Monster's hall is light (13i2) */
+var FPG={g:1,j:1,fall:0};
 function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCam();return;}if(fp&&fp.inRocket&&rkInside){rocketCam(dt);return;}if(fp&&fp.dive){diveUpdate(Math.min(dt,.05));return;}if(fp&&fp.hs){/* at home: bed, bath, toilet, washstand (12q61) */hsUpdate(dt);if(!fp)return;}else HS.film=0;
   let focus,cf=cam.f,ct=cam.t;
   if(intro){focus=introUpdate(dt);if(!intro)return;cf=focus.clone().normalize();ct=basisAt(cf)[0];}
@@ -44,9 +46,9 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
   else if(fp){cf=fp.p;ct=fp.f;focus=fp.p.clone().multiplyScalar(R+(ATL.on&&fp.y<-2?fp.y:0));
     /* your feet sit at fp.y. On land: gravity and jumping. In deep water you float with your head above the surface;
        hold C to dive, Space to swim up, and Space at the surface leaps you out, high enough to get up a bank */
-    const gh=groundH(fp.p),surf=(MW.on&&MW.inT)||waterDist(fp.p)>.8||lvDry(fp.p)?-1e4:-.35/* the ground also goes below the water's level in dry places: the mining planet, lowered parts of a lot */,EYE=1.6,floatY=surf+.22-EYE,tt=performance.now()/1000;
+    const gh=groundH(fp.p),surf=(MW.on&&MW.inT)?-1e4:poolTop(fp.p)??(waterDist(fp.p)>.8||lvDry(fp.p)?-1e4:-.35)/* the ground also goes below the water's level in dry places: the mining planet, lowered parts of a lot */,EYE=1.6,floatY=surf+.22-EYE,tt=performance.now()/1000;
     if(fp.y==null)fp.y=surf-gh>1.3?floatY:gh;
-    const deep=!fp.board&&surf-gh>1.3&&fp.y<surf-1.0;
+    const deep=!fp.board&&!fp.lead&&surf-gh>1.3&&fp.y<surf-1.0;
     if(deep!==fp.swim){if(!deep)sfx('splashOut');/* going in: 12z6 */fp.swim=deep;document.body.classList.toggle('swim',deep);if(deep&&!fp.saidSwim){fp.saidSwim=1;toast('Swimming · look where you want to go · Ctrl dives, Space swims up · Space at the surface jumps out');}}
     if(fp.board)boardHover(dt,gh,surf);   /* on the hoverboard (12u): no gravity, no swimming, just floating */
     else if(deep){fp.roll=null;/* you swim where you look: forward while looking down takes you down. Ctrl dives, Space swims up.
@@ -66,14 +68,16 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
       const inLot=[...LF.values()].some(F=>insideLot(F,fp.p,-.05));
       /* the ride itself: 11b */
       const rode=wrTick(dt,{ok:airborne&&!wet,fwd:keys.has('KeyW')||keys.has('ArrowUp'),back:keys.has('KeyS')||keys.has('ArrowDown'),run:needRunOK(),inLot,nearSky,fl});
-      if(!rode)fp.vy-=(wet?7:14)*dt;
+      if(!rode){fp.vy-=(wet?7:14*FPG.g)*dt;if(FPG.fall&&fp.vy<-FPG.fall)fp.vy=-FPG.fall;}
+      /* walking down a roof you stay on it */if(!rode&&!wet&&roofHug(fl)){fp.vy=0;fpRise(fl-fp.y);fp.y=fl;}
       if(fp.kick){fpNudge(fp.kick.clone().multiplyScalar(dt));fp.kick.multiplyScalar(Math.pow(.08,dt));if(fp.kick.length()<.2)fp.kick=null;}
       if(fp.flipT!=null){fp.flipT+=dt/.5;if(fp.flipT>=1)fp.flipT=null;}
       if(fp.roll){fp.roll.t+=dt;const k=fp.roll.t/ROLL_T;if(k>=1||fp.swim)fp.roll=null;else fpNudge(fp.roll.dir.clone().multiplyScalar(ROLL_V*(1-.55*k)*dt));}
       if(fp.vy>0){const head=fp.y+1.72;for(const sf of[...lotSurfaces(fp.p),...fillSurfaces(fp.p,fp.y).map(h=>({h}))]){if(sf.stair)continue;const under=sf.h-.06;if(under>fp.y+.6&&under<head+fp.vy*dt+.02){fp.y=Math.min(fp.y,under-1.73);fp.vy=0;break;}}}
-      {let dy=fp.vy*dt;if(fp.y+dy<=fl){dy=fl-fp.y;fp.vy=Math.max(0,fp.vy);}if(rode)wrRise(dy);else fpRise(dy);if(fp.y<fl)fp.y=fl;}fp.gnd=fl;}
+      {let dy=fp.vy*dt;if(fp.y+dy<=fl){dy=fl-fp.y;/* up a step: your eyes follow in a moment, not at once */if(dy>.1&&dy<.45)fp.ez=Math.max(-.45,(fp.ez||0)-dy);fp.vy=Math.max(0,fp.vy);}if(rode)wrRise(dy);else fpRise(dy);if(fp.y<fl)fp.y=fl;}fp.gnd=fl;}
     wrView(dt);
     fp.h=fp.y;fp.jy=fp.y<=(deep?gh:fp.gnd??gh)+.01||(!fp.swim&&fp.vy<=0&&fp.gnd!=null&&pathStep(fp.y-fp.gnd))?0:1;
+    if(fp.ez){fp.ez*=Math.exp(-dt*13);if(fp.ez>-.004||fp.swim||fp.sit||fp.board)fp.ez=0;}
     const eyeH=fp.y+EYE,under=eyeH<surf-.03&&surf-gh>.05;document.body.classList.toggle('under',under);
     /* "up": away from the planet's centre normally, but straight up from the lot while you stand on a flat lot, so the floor feels level */
     let upT=fp.p;/* on or jumping above a sky bridge: keep the planet's up, so the view doesn't swing toward a house */
@@ -83,11 +87,8 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     if(!scope){const ft=fpFovNow();if(Math.abs(camera.fov-ft)>.01){camera.fov+=(ft-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}}
     if(!fp.up)fp.up=fp.p.clone();fp.up.lerp(upT,Math.min(1,dt*5)).normalize();const U=fp.up;
     const fh=fp.f.clone().addScaledVector(U,-fp.f.dot(U)).normalize();
-    /* meditating (Esc menu) in first person: the eye rides up and down with his head as he floats and sits cross-legged, so the
-       view stays at his eye level and never ends up inside his body */
-    let zEye=0;if(typeof ZEN!=='undefined'&&TOON.av&&TOON.av.head&&!fp.tp){const T=TOON.av,hw=T.head.getWorldPosition(new V3()),base=fp.p.clone().multiplyScalar(R+fp.y),hu=hw.sub(base).dot(U);
-      if(!(ZEN.k>0)||(T.hRest==null&&ZEN.e<.12))T.hRest=hu;else if(T.hRest!=null)zEye=(hu-T.hRest)*Math.min(1,ZEN.e*4);}
-    const eye=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,EYE-(fp.sit?.55:0)+zEye),look=fh.clone().multiplyScalar(Math.cos(fp.pitch)).addScaledVector(U,Math.sin(fp.pitch));let UT=U;
+    /* the pause menu never moves your view (the user's rule) */
+    const eye=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,EYE-(fp.sit?.55:0)+(fp.ez||0)),look=fh.clone().multiplyScalar(Math.cos(fp.pitch)).addScaledVector(U,Math.sin(fp.pitch));let UT=U;
     /* tripping: seen through his own eyes, the ground comes up; asleep, his eyes are down on the pillow */
     if(!fp.tp&&NEED.trip){const q=tripPose(NEED.trip.t);eye.addScaledVector(U,-1.32*q.down).addScaledVector(fh,.55*q.down);look.applyAxisAngle(new V3().crossVectors(fh,U).normalize(),-.75*Math.min(1,q.a)-fp.pitch*q.down);UT=U.clone().applyAxisAngle(look,.22*q.down);}
     else if(fp.sit&&fp.sit.bed){if(fp.tp)eye.addScaledVector(U,-.4);else eye.addScaledVector(U,-.62).addScaledVector(fp.sit.f,-.5);}
@@ -168,22 +169,9 @@ const ringMat=new THREE.MeshBasicMaterial({color:0x19f0ff,transparent:true,opaci
 const foot=new THREE.Mesh(new THREE.RingGeometry(.9,1,48).rotateX(-Math.PI/2),ringMat);foot.visible=false;scene.add(foot);
 /* what follows the mouse while you place something: the real thing itself, exactly as it will stand (the user's rule: no blue
    hologram). Where it can't go it gets a red glaze over it */
-function placeModel(def,extra,sz,bad){return ghostReal(moving?def.make({...moving.rec,...extra,p:undefined,f:undefined,rot:undefined,y:undefined,lot:extra.lot}):def.make(extra.len||extra.el?{sz,...extra}:{sz}),bad);}
+function placeModel(def,extra,sz,bad){return ghostReal(moving?def.make({...moving.rec,...extra,p:undefined,f:undefined,rot:undefined,y:extra.y,lot:extra.lot}):def.make(def.sty?{...styNew(def),sz,...extra}:{sz,...lookHand(def.id),...extra}),bad);}
 function ghostReal(o,bad){if(!bad)return o;const add=[];o.traverse(m=>{if(m.isMesh&&!m.userData.ink&&m.visible&&m.geometry)add.push(m);});
   for(const m of add){const r=m.isInstancedMesh?m.clone(false):new THREE.Mesh(m.geometry,ghostGlaze);r.material=ghostGlaze;if(!m.isInstancedMesh){r.renderOrder=m.renderOrder+1;}r.position.set(0,0,0);r.quaternion.identity();r.scale.set(1,1,1);r.updateMatrix();r.userData={noShadow:1};m.add(r);}return o;}
-/* does a (long) sofa fit on a lot at rec (i, j, rot in quarter turns, len, off)? Every point along it must be on the lot,
-   on a square that's free (apart from itself), with no wall between them. box: the squares it covers, for the highlight */
-function sofaLotFits(F,rec,selfKey){const th=(rec.rot||0)*Math.PI/2,ax=[Math.cos(th),-Math.sin(th)],az=[Math.sin(th),Math.cos(th)],SC=SOFA.SC;
-  const c=[(rec.i+.5)*T+ax[0]*(rec.off||0)*SC-az[0]*SUB/2,(rec.j+.5)*T+ax[1]*(rec.off||0)*SC-az[1]*SUB/2],L2=(rec.len||2)*SC/2-.05,D2=.42*SC-.08,l=rec.l||0;
-  let ok=true,i0=1e9,j0=1e9,i1=-1e9,j1=-1e9;const P=[];
-  for(const s of[-D2,0,D2]){const row=[];for(let t=-L2;t<=L2+1e-6;t+=Math.min(.25,L2)){row.push([(c[0]+ax[0]*t+az[0]*s)/T,(c[1]+ax[1]*t+az[1]*s)/T]);}P.push(row);}
-  const cross=(a,b,c2,d)=>{const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);return o(a,b,c2)*o(a,b,d)<0&&o(c2,d,a)*o(c2,d,b)<0;};
-  const walls=Object.values(state.walls).filter(w=>w.lot===rec.lot&&(w.l||0)===l).map(edgeEnds);
-  for(let a=0;a<P.length;a++)for(let b=0;b<P[a].length;b++){const q=P[a][b];
-    if(q[0]<0||q[1]<0||q[0]>=F.w||q[1]>=F.h){ok=false;continue;}const ti=Math.floor(q[0]),tj=Math.floor(q[1]);i0=Math.min(i0,ti);j0=Math.min(j0,tj);i1=Math.max(i1,ti);j1=Math.max(j1,tj);
-    const k=fk(rec.lot,ti,tj,l);if(state.items[k]&&k!==selfKey)ok=false;
-    for(const n of[b+1<P[a].length?P[a][b+1]:null,a+1<P.length?P[a+1][b]:null])if(n)for(const[w0,w1]of walls)if(cross(q,n,w0,w1))ok=false;}
-  if(i0>i1){i0=i1=rec.i;j0=j1=rec.j;}return{ok,box:[Math.max(0,i0),Math.max(0,j0),Math.min(F.w-1,i1),Math.min(F.h-1,j1)]};}
 const clearGhost=()=>{for(const c of ghost.children)if(c.userData.disp)c.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});ghost.clear();};
 const ghostify=(o,bad)=>{o.traverse(m=>{if(m.userData.ink)m.visible=false;else if(m.isMesh)m.material=bad?ghostBad:ghostOk;});return o;};
 const hideAll=()=>{if(hoverKey){hoverKey='';clearGhost();}hl.visible=marker.visible=foot.visible=false;};
@@ -209,10 +197,13 @@ function aim(p){const r=canvas.getBoundingClientRect();ndc.set((p.x-r.left)/r.wi
 function pickSphere(){const o=ray.ray.origin,d=ray.ray.direction,b=o.dot(d),c=o.dot(o)-R*R,disc=b*b-c;if(disc<0)return null;const t=-b-Math.sqrt(disc);return t<0?null:o.clone().addScaledVector(d,t).normalize();}
 /* distance along the mouse ray to the ground, so lots on the far side of the planet are never picked through it */
 /* how far the ray goes before the ground: measured to a sphere a bit inside the planet, as deep as the most sunken lot, so sunk lot floors can still be clicked */
-function groundT(){let sk=0;for(const F of LF.values())sk=Math.max(sk,F.s||0);const rr=R-sk-.1,o=ray.ray.origin,d=ray.ray.direction,b=o.dot(d),c=o.dot(o)-rr*rr,disc=b*b-c;if(disc<0)return Infinity;const t=-b-Math.sqrt(disc);return t>0?t:Infinity;}
+function groundT(){let sk=0;for(const F of LF.values())sk=Math.max(sk,(F.s||0)+(F.pit||0));const rr=R-sk-.1,o=ray.ray.origin,d=ray.ray.direction,b=o.dot(d),c=o.dot(o)-rr*rr,disc=b*b-c;if(disc<0)return Infinity;const t=-b-Math.sqrt(disc);return t>0?t:Infinity;}
 function pickLot(){const h=ray.intersectObjects(picks.children.filter(m=>m.userData.l===lvl),false)[0];if(!h||!h.uv||h.distance>groundT()+1.5)return null;const lot=h.object.userData.lot;return{lot,F:LF.get(lot),gi:h.uv.x,gj:h.uv.y};}
 function pickObj(list,maxD=Infinity){const gT=Math.min(groundT()+.3,maxD);for(const h of ray.intersectObjects(list,true)){if(h.distance>gT)break;let a=h.object;while(a&&!a.userData.kind)a=a.parent;if(a&&a.userData.l===lvl)return a;}return null;}
-function ripeAt(maxD){const o=pickObj([groups.items],maxD);if(!o)return null;const rec=state.items[o.userData.key],def=rec&&ITEM_BY[rec.type];
+/* the fence the mouse is over, taken as one closed face: the ray slips between its bars and would mean the ground behind. ev(t) = that spot on it */
+function fenceAt(){let b=null;const gT=groundT()+.3,D=ray.ray.direction,O=ray.ray.origin,n=new V3(),q=new V3();for(const[k,w]of Object.entries(state.walls)){if((w.l||0)!==lvl||!isFence(w))continue;const o=objs.walls.get(k),F=LF.get(w.lot);if(!o||!F)continue;const y=(w.l||0)*WALL_H+lvWallBase(w),A=wallP(w,0),B=wallP(w,1),a=lp(F,A[0],A[1],y),e=lp(F,B[0],B[1],y).sub(a),u=F.c,L=e.lengthSq();n.crossVectors(e,u);const dn=D.dot(n);if(Math.abs(dn)<1e-6)continue;
+    const d=q.copy(a).sub(O).dot(n)/dn;if(d<=0||d>gT||(b&&d>=b.distance))continue;q.copy(D).multiplyScalar(d).add(O).sub(a);const t=q.dot(e)/L,h=q.dot(u);if(t<0||t>1||h<0||h>FENCE_H)continue;b={distance:d,o,p:q.clone().add(a)};}return b;}
+function ripeAt(maxD){const o=pickObj([groups.items],maxD);if(!o)return null;const rec=state.items[o.userData.key],def=rec&&ITEM_BY[rec.type];if(def&&def.cat==='farm'&&farmTheirs(o.userData.key))return null;
   return def&&!rec.bp&&def.grow&&growP(rec,def.grow)>=1?{rec,def,key:o.userData.key}:null;}
 const isNatural=o=>{const r=o?.userData.kind==='items'&&state.items[o.userData.key];return!!r&&((ITEM_BY[r.type]?.cat==='wild'&&!r.placed)||r.type==='wreck');};
 /* trees, bushes and rocks that grew here can be cleared with the Destroy tool (the user's wish): they're just gone, nothing goes to storage */
@@ -235,7 +226,7 @@ function updateHover(){if(drag?.type==='pipe')return;
     else if(skyFrom){const D=doorInfo(skyFrom);if(D){const m=new THREE.Mesh(new THREE.TorusGeometry(.55,.06,8,24),ghostOk);m.position.copy(D.p).addScaledVector(D.dir,.05);m.quaternion.setFromUnitVectors(new V3(0,0,1),D.dir);m.userData.disp=1;ghost.add(m);}}
     return;}
   if(tool==='delete'){
-    hl.visible=marker.visible=foot.visible=false;let o=pickObj([groups.items,groups.walls,groups.floors]);if(isNatural(o)&&!canClear(o))o=null;
+    hl.visible=marker.visible=foot.visible=false;let o=pickObj([groups.items,groups.walls,groups.floors]);if(!o||o.userData.kind==='floors')o=fenceAt()?.o||o;if(isNatural(o)&&!canClear(o))o=null;
     /* one press only deletes one kind of thing: taking a door out must not take the wall that comes back behind it a moment later */
     if(o&&drag?.type==='del'){/* this runs every frame: a click must not go on through to what stands behind, so the mouse has to move on before the next one goes */if(drag.at&&Math.hypot(pointer.x-drag.at.x,pointer.y-drag.at.y)<9)return;drag.at={x:pointer.x,y:pointer.y};
       const kd=isNatural(o)?'wild':o.userData.kind,D=drag.kind||(drag.kind=kd);if(kd===D)del(o.userData.kind,o.userData.key);else if(D==='walls'&&(kd==='doors'||kd==='windows'))del('walls',o.userData.key);return;}
@@ -258,8 +249,8 @@ function updateHover(){if(drag?.type==='pipe')return;
   if(tool==='paste'){hl.visible=marker.visible=foot.visible=false;const dir=lvl?null:pickSphere();if(!clip||!dir){hideAll();hover=null;return;}
     const k='P'+dir.toArray().map(x=>x.toFixed(3))+pasteRot;if(k===hoverKey)return;hoverKey=k;const plan=clipPlan(dir,pasteRot);hover={plan};
     clearGhost();const gm=plan.bad?ghostBad:ghostOk;for(const L of plan.lots){const g=slab(prepLot(L.rec),.06,gm,gm);g.userData.disp=1;ghost.add(g);}
-    for(const it of plan.items){const def=ITEM_BY[it.type];if(!def)continue;const o=ghostReal(def.make(),!!plan.bad);freeFrame(o,it.p,it.f,.02);ghost.add(o);}
-    setHint(`Paste · ${clipTxt()}`+(plan.bad==='money'?' · you don\'t have that much':plan.bad?' · no room here':'')+' · R turns it');return;}
+    for(const it of plan.items){const def=ITEM_BY[it.type];if(!def)continue;const o=ghostReal(def.make(it),!!plan.bad);freeFrame(o,it.p,it.f,.02);ghost.add(o);}
+    setHint(`Paste · ${clipTxt()}`+(plan.bad==='lock'?' · not unlocked yet: '+clipLocked(clip).slice(0,3).join(', '):plan.bad==='money'?' · you don\'t have that much':plan.bad?' · no room here':'')+' · R turns it');return;}
   const P=pickLot();foot.visible=false;
   if(tool==='wall'){
     hl.visible=false;const w=WALL_BY[wallStyle];
@@ -267,7 +258,7 @@ function updateHover(){if(drag?.type==='pipe')return;
       const k='w'+drag.ci+','+drag.cj+wallStyle;if(k===hoverKey)return;hoverKey=k;clearGhost();
       const path=wallPath(drag);let n=0,bad=0;
       for(const s of path){const ok=!wallRec(s)&&supported(s);if(ok)n++;else if(!wallRec(s))bad++;const gw=makeWall({...s,style:wallStyle},ok?null:ghostBad);gw.userData.disp=1;ghost.add(gw);}
-      placeMarker(P.F,...(drag.end||[drag.ci,drag.cj]));setHint(`${n} wall${n===1?'':'s'}`+(wallStyle==='log'&&n?` · ${n*LOG_WOOD} wood (you have ${matHave('wood')})`:'')+(bad?` · ${bad} need support below`:''));
+      placeMarker(P.F,...(drag.end||[drag.ci,drag.cj]));setHint(`${n} wall${n===1?'':'s'}`+(wallStyle==='log'&&n&&!CREATIVE?` · ${n*LOG_WOOD} wood (you have ${matHave('wood')})`:'')+(bad?` · ${bad} need support below`:''));
     }else{if(!P){hideAll();return;}const ci=cl(Math.round(P.gi),0,P.F.w),cj=cl(Math.round(P.gj),0,P.F.h),k='c'+P.lot+ci+','+cj;if(k!==hoverKey){hoverKey=k;clearGhost();placeMarker(P.F,ci,cj);}}
     return;
   }
@@ -284,7 +275,7 @@ function updateHover(){if(drag?.type==='pipe')return;
   }
   if(tool==='door'||tool==='window'){
     /* pointing straight at a wall picks that wall; otherwise the grid edge nearest the mouse */
-    const isW=tool==='window',ty=isW?windowType:doorType,wo=pickObj([groups.walls]),wr=wo&&state.walls[wo.userData.key];
+    const isW=tool==='window',ty=isW?windowType:doorType,wo=pickObj([groups.walls])||(isW?null:fenceAt()?.o),wr=wo&&state.walls[wo.userData.key];
     if(!P&&!wr){hideAll();hover=null;return;}
     const e=wr?{lot:wr.lot,i:wr.i,j:wr.j,d:wr.d,l:wr.l||0}:nearestEdge(P),key=wk(e.lot,e.i,e.j,e.d,e.l);if(!isW){doorHover(P,wo,wr,wr||state.walls[key]||e,key);return;}const k='w'+key+ty;if(k===hoverKey)return;hoverKey=k;hl.visible=false;
     const fn=isFence(state.walls[key]),bad=!state.walls[key]||fn||state.windows?.[key]?.type===ty||(doorsOn(key)||[]).some(q=>!q.own);hover={key,bad};
@@ -293,55 +284,53 @@ function updateHover(){if(drag?.type==='pipe')return;
     dg.traverse(m=>{if(!m.isMesh)return;const f=x=>{const c=x.clone();c.onBeforeCompile=x.onBeforeCompile;c.customProgramCacheKey=x.customProgramCacheKey;c.polygonOffset=true;c.polygonOffsetFactor=-60;c.polygonOffsetUnits=-400;return c;};m.material=Array.isArray(m.material)?m.material.map(f):f(m.material);});ghost.add(dg);return;
   }
   if(tool==='item'){
-    const def=ITEM_BY[itemType],poor=!moving&&stored(itemType)<=0&&state.credits<(def?.price||0);
-    if(P){const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?.rec.sz||1;
-      /* a painting hangs on the wall of the tile nearest the mouse, slid along it a small square at a time */
-      if(def.wall){const sp=paintSpot(P.lot,P.F,P.gi,P.gj,lvl),k=`w${P.lot},${sp.rec.gx},${sp.rec.gy},${sp.side},${sp.bad}`;if(k===hoverKey)return;hoverKey=k;
-        const nb=storeBlocks(P.lot),bad=sp.bad||poor||nb;hover={rec:sp.rec,bad,wall:sp.side,why:nb?'notyours':sp.why||(poor?'poor':'')};
-        clearGhost();const o=ghostReal(def.make(),bad),po=sp.side<0?[0,0]:paintWallOff(sp.rec,sp.side);frameOnLot(o,P.F,sp.rec.gx+po[0],sp.rec.gy+po[1],lotY(sp.rec)+.01,sp.side<0?r4:sp.side);ghost.add(o);setHLRect(P.F,sp.hl,bad);return;}
+    const def=ITEM_BY[itemType];if(def?.line&&!moving){btHover(P);return;}const poor=!moving&&stored(itemType)<=0&&state.credits<(def?.price||0);
+    /* the look it will have (12w8b) */const lkq=def?.sty?(moving?(moving.rec.lk?{lk:moving.rec.lk}:{}):styNew(def)):{},lkK=(lkq.lk?JSON.stringify(lkq.lk):'')+(lookTake(itemType)?JSON.stringify(STY.take):'');
+    /* its shape is still being made: the ghost waits (12w8b2) */if(def?.sty){const q=moving?moving.rec:{...styNew(def),sz:lookSz(itemType),...(P?{lot:P.lot}:{})};if(!styReady(q,0)){STY.hand=styPKey(def,styLook(def,q),q);hover=null;return;}}
+    /* what hangs on a wall (12w-lot-grid) */if(def?.wall&&hangHover(def,P,lkq,lkK,poor))return;
+    if(P){const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?moving.rec.sz||1:lookSz(itemType);
       /* everything else keeps to the small squares: as many as its real size covers, centred on the mouse */
-      const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...(ext?{len:ext.len,off:ext.off}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(moving&&bedKeep(moving.rec))};
+      const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...lkq,...(ext?{len:ext.len,off:ext.off}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(moving&&bedKeep(moving.rec)),...(def.fac==='lift'?{rh:BT.rh,td:BT.td}:{}),...(def.fac&&moving?beltKeep(moving.rec):{})};
       /* a small statue over a table goes on top of it, in its middle */
-      let top=0,tk=STATUES.has(itemType)&&sz<=ON_TOP_MAX?lotTableAt(P.lot,lvl,P.gi,P.gj):null;if(tk&&state.items[tk+'|t'])tk=null;if(tk)top=TOP_H[state.items[tk].type];
-      const t=tk&&state.items[tk],c=t?itemC(t):snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:tileOf(P.F,c);
+      let top=0,tk=onTopOk(itemType,sz)?tableAim(P.lot,P.F,lvl)||lotTableAt(P.lot,lvl,P.gi,P.gj):null;if(tk&&state.items[tk+'|t'])tk=null;if(tk)top=styTopOf(state.items[tk]);
+      const t=tk&&state.items[tk],SN=def.fac&&!t?facSnap(full,P):null,rr=SN?SN.r:rq,c=t?itemC(t):SN?SN.c:snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:tileOf(P.F,c);
       const rec={lot:P.lot,i,j,l:lvl,...(def.stairs||(t&&t.gx==null)?{}:{gx:c[0],gy:c[1]}),...(ext?{len:ext.len,off:ext.off}:{})};Object.assign(full,rec);
-      /* a belt placed onto the end of one that's up high goes up there too */
-      if(def.fac){const el=facElevFor(full);if(el){full.el=rec.el=1;}}
-      const k=`i${P.lot},${c[0]},${c[1]},${itemType},${rq},${top},${full.el||0}`;if(k===hoverKey)return;hoverKey=k;
-      const fit=top?{ok:true,why:'',f:footRect(full)}:lotFits(P.F,full,moving?.key);
+      /* belts, splitters, lifts: joined to what's there, as high as it is (12zt1c) */
+      if(def.fac){if(SN){full.rot=rr;delete full.el;delete full.eh;delete full.dn;if(SN.eh)full.eh=SN.eh;if(SN.rh)full.rh=SN.rh;if(SN.dn)full.dn=1;if(SN.wy&&!full.wy)full.wy=SN.wy;}else if(moving&&!def.line){delete full.eh;delete full.el;}Object.assign(rec,beltKeep(full),{rot:rr});}
+      const k=`i${P.lot},${c[0]},${c[1]},${itemType},${rr},${top},${SN?JSON.stringify(SN):''},${full.rh||''},${full.td||''},${lkK}`;if(k===hoverKey)return;hoverKey=k;
+      const fit=top?{ok:true,why:'',f:footRect(full)}:lotFits(P.F,full,moving?.key,{cut:SN?.cut?.k});
       let bad=!fit.ok||poor||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;if(storeBlocks(P.lot)){bad=true;why='notyours';}if(def.freeOnly){bad=true;why='freeonly';}/* the desert city: only your own lot */
       /* a statue that's been made big also needs room up to the ceiling */
       if(STATUES.has(itemType)&&!top&&sz>1&&!freeOkSz(moving?.key||'~',full,sz)){bad=true;why=why||freeWhy;}
-      hover={rec,bad,top,why};
-      clearGhost();const o=placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(full.el?{el:1}:{}),...(def.roof&&moving?roofLook(moving.rec):{})},sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rq);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
-    hl.visible=false;const dir=lvl?null:pickSphere();if(!dir){hideAll();hover=null;return;}
-    const sz=moving?.rec.sz||1,tk=STATUES.has(itemType)&&sz<=ON_TOP_MAX?tableUnder(dir):null,top=tk?TOP_H[state.items[tk].type]:0;
-    const f=fFor(dir),pkr=itemType==='rkpark'?(moving?.rec||{pk:RKP.pk}):null,r=pkr?rkparkRad(pkr):Math.max(moving?.rec.type==='bed'?radRec(moving.rec):radOf(itemType)*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),one=def.onePerPlanet&&Object.entries(state.items).some(([k,x])=>x.type===itemType&&k!==moving?.key),pkw=pkr?rkpFits(dir,f,pkr,moving?.key):'',bad=one||poor||!!def.stairs||!!def.pipe||!!def.sbelt||storeHere()||(!top&&(pkr?!!pkw:def.bridge?!bridgeOk(dir,r):!freeOk(dir,r,moving?.key)));hover={dir,f,bad,free:1,top,why:one?'onepark':pkw==='water'?'water':pkw?pkw:''};
-    const k='f'+dir.toArray().map(x=>x.toFixed(3))+itemType+rot+top+bad+(pkr?'p'+rkpPk(pkr):'');if(k!==hoverKey){hoverKey=k;clearGhost();const o=placeModel(def,pkr?{pk:rkpPk(pkr)}:{},sz,bad);freeFrame(o,dir,f,.01+top);ghost.add(o);}
+      hover={rec,bad,top,why,cut:SN?.cut,say:fit.say};
+      clearGhost();const o=def.fac?ghostReal(def.make({...(moving?.rec||{}),...full}),bad):placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(top?{y:top}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(def.sty?.place?def.sty.place(rec,full):{})},def.chim&&!moving&&sz===1?chimStart(full):sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rr);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
+    hl.visible=false;let dir=lvl?null:pickSphere();const sz=moving?moving.rec.sz||1:lookSz(itemType),tT=!lvl&&onTopOk(itemType,sz)?tableAimOut():null;if(tT)dir=tT.dir;if(!dir){hideAll();hover=null;return;}
+    const tk=tT?tT.key:null,top=tk?styTopOf(state.items[tk]):0;
+    const f=fFor(dir),pkr=itemType==='rkpark'?(moving?.rec||{pk:RKP.pk}):null,r=pkr?rkparkRad(pkr):Math.max(moving?.rec.type==='bed'?radRec(moving.rec):styRad({type:itemType,...lkq})*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),one=def.onePerPlanet&&Object.entries(state.items).some(([k,x])=>x.type===itemType&&k!==moving?.key),pkw=pkr?rkpFits(dir,f,pkr,moving?.key):'',bad=one||poor||!!def.stairs||!!def.sbelt||!!def.fac||storeHere()||(!def.pipe&&!top&&(pkr?!!pkw:def.bridge?!bridgeOk(dir,r):!freeOk(dir,r,moving?.key)));hover={dir,f,bad,free:1,top,why:one?'onepark':pkw==='water'?'water':pkw?pkw:''};
+    const k='f'+dir.toArray().map(x=>x.toFixed(3))+itemType+rot+top+bad+lkK+(pkr?'p'+rkpPk(pkr):'');if(k!==hoverKey){hoverKey=k;clearGhost();const o=placeModel(def,pkr?{pk:rkpPk(pkr)}:top?{y:top}:{},sz,bad);freeFrame(o,dir,f,.01+top);ghost.add(o);}
     freeFrame(foot,dir,f,.03);foot.scale.setScalar(r);ringMat.color.set(bad?0xff3355:0x19f0ff);foot.visible=true;
   }
 }
-const stash=t=>{state.storage[t]=(state.storage[t]||0)+1;};
+/* rec: the thing itself, so that it comes out looking as it did (12w8b2) */var stash=(t,n=1,rec)=>{state.storage[t]=(state.storage[t]||0)+n;if(rec)lookStash(rec);};
 const stored=t=>state.storage[t]||0;
-const priceOf=(kind,rec)=>kind==='walls'?(WALL_BY[rec.style]?.price||0):kind==='floors'?(rec.pd||0/* what was paid for it (12w9) */):(ITEM_BY[rec.type]?.price||0);
+const priceOf=(kind,rec)=>kind==='walls'?(WALL_BY[rec.style]?.price||0):kind==='floors'?(rec.pd||0/* what was paid for it (12w9) */):(ITEM_BY[rec.type]?.price||0)*beltUnits(rec);
 function del(kind,key){
-  clearGhost();hoverKey='';
+  clearGhost();hoverKey='';const tops=kind==='items'&&state.items[key]?topsOn(key,state.items[key]):[];
   if(kind==='windows'){const d=state.windows?.[key];if(!d)return;changed();stash(d.type);delete state.windows[key];wallRedraw(key);commit();renderTray();return;}
   if(kind==='doors'){const d=state.doors[key];if(!d)return;changed();if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[key];wallRedraw(key);commit();renderTray();return;}
   const rec=state[kind][key];if(!rec)return;changed();
-  if(rec.bp)bpRefund(rec.bp);else if(kind==='items'&&isWild(rec)){try{sample(rec.type==='boulder'||rec.type==='pebble'?'impact-light-soft':'foley-fabric-slide',{rate:rec.type==='boulder'?.6:1.1,g:.6,dur:.5});}catch(e){}}else if(kind==='items'&&(ITEM_BY[rec.type]?.roof||ITEM_BY[rec.type]?.nostash)){}else if(kind==='items'){cropStash(rec);stash(rec.type);state.credits+=sofaExtra(rec);}else if(kind==='walls')wallBack(rec);else state.credits+=priceOf(kind,rec);
+  if(rec.bp)bpRefund(rec.bp);else if(kind==='items'&&isWild(rec)){try{sample(rec.type==='boulder'||rec.type==='pebble'?'impact-light-soft':'foley-fabric-slide',{rate:rec.type==='boulder'?.6:1.1,g:.6,dur:.5});}catch(e){}}else if(kind==='items'&&(ITEM_BY[rec.type]?.roof||ITEM_BY[rec.type]?.nostash)){}else if(kind==='items'){cropStash(rec);stash(rec.type,beltUnits(rec),rec);state.credits+=sofaExtra(rec);}else if(kind==='walls')wallBack(rec);else state.credits+=priceOf(kind,rec);
   if(kind==='items'&&SOFA.sel===key)sofaDeselect();
   if(kind==='walls')for(const q of doorsOn(key)||[]){if(!state.doors[q.k])continue;if(q.d.bp)bpRefund(q.d.bp);else stash(q.d.type);delete state.doors[q.k];}/* also a door that stood half in it */
   if(kind==='walls'&&state.windows?.[key]){stash(state.windows[key].type);delete state.windows[key];}
   delete state[kind][key];if(kind==='items')removeObj(kind,key);else rebuild();
   /* a table taken away drops what stood on it into your storage */
-  if(kind==='items'&&TOP_H[rec.type])for(const[k,it]of Object.entries(state.items)){if(!it.y)continue;const on=rec.lot?k===key+'|t':!it.lot&&new V3(...it.p).distanceTo(new V3(...rec.p))*R<radOf(rec.type)*.8;
-    if(on){stash(it.type);delete state.items[k];removeObj('items',k);toast(`The ${ITEM_BY[it.type].name.toLowerCase()} on it went to your storage`,true);}}
+  topsDrop(tops);
   commit();if(kind!=='floors')renderTray();
 }
 /* removing a lot: its furniture and doors go to Storage, walls, floors and the lot itself are refunded */
 function removeLot(id){const L=state.lots[id];if(!L)return;begin();changed();
-  for(const[k,it]of Object.entries(state.items))if(it.lot===id){if(it.bp)bpRefund(it.bp);else{cropStash(it);stash(it.type);}delete state.items[k];}
+  for(const[k,it]of Object.entries(state.items))if(it.lot===id){if(it.bp)bpRefund(it.bp);else{cropStash(it);stash(it.type,beltUnits(it),it);}delete state.items[k];}
   for(const[k,w]of Object.entries(state.walls))if(w.lot===id){wallBack(w);const d=state.doors[k];if(d){if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[k];}if(state.windows?.[k]){stash(state.windows[k].type);delete state.windows[k];}delete state.walls[k];}
   for(const[k,f]of Object.entries(state.floors))if(f.lot===id){if(f.bp)bpRefund(f.bp);else state.credits+=priceOf('floors',f);delete state.floors[k];}
   lotBack(L,L.w*L.h);delete state.lots[id];if(selLot===id)deselectLot();rebuild();commit();renderTray();toast('Lot removed · its things are in Storage',true);}
@@ -353,7 +342,7 @@ function growLot(id,col){const L=state.lots[id],F=LF.get(id);if(!L||!F)return;
   if(!lotValid(rec,id))return toast('Not enough room to grow this lot');if(matHave('stone')<cost)return toast(`That needs ${cost} stone · you have ${matHave('stone')}`);
   begin();changed();lotChange(L,rec);state.lots[id]=rec;rebuild();commit();toast(`Lot is now ${w} × ${h}`,true);}
 /* ---------- Sims-style wall editing: with Select on, drag a wall to slide the whole straight wall, or drag one of its ends to make it longer or shorter ---------- */
-function pickWall(){const gT=groundT()+.3;for(const h of ray.intersectObjects([groups.walls],true)){if(h.distance>gT)break;let a=h.object;while(a&&a.userData.kind!=='walls')a=a.parent;if(a&&(a.userData.l||0)===lvl)return a;}return null;}
+function pickWall(){const gT=groundT()+.3;for(const h of ray.intersectObjects([groups.walls],true)){if(h.distance>gT)break;let a=h.object;while(a&&a.userData.kind!=='walls')a=a.parent;if(a&&(a.userData.l||0)===lvl)return a;}return fenceAt()?.o||null;}
 function wallCursor(){const wo=pickWall();if(!wo)return'';const r=wallRun(wo.userData.key),g=r&&gridAt(r.lot);if(!g)return'';const par=runPar(r,g);return par-r.a<.4||r.b-par<.4?'ew-resize':'move';}
 function wallRun(key){const w=state.walls[key];if(!w)return null;const d=w.d||0,line=d===0?w.j:d===1?w.i:d===2?w.j-w.i:w.j+w.i,par=d===1?w.j:w.i,l=w.l||0;
   const r={lot:w.lot,d,l,line,a:par,b:par+1},has=q=>!!state.walls[segKey(runSeg(r,line,q))];while(has(r.a-1))r.a--;while(has(r.b))r.b++;return r;}
@@ -536,30 +525,43 @@ function resizePreview(){const d=drag,F0=prepLot(state.lots[d.lot]),hit=ray.ray.
   const R2=resized(d.lot,d.side,k),why=k?resizeOk(d.lot,d.side,k,R2):'';clearGhost();
   if(R2.rec.w>=1&&R2.rec.h>=1){const g=slab(prepLot(R2.rec),.06,why?ghostBad:ghostOk,why?ghostBad:ghostOk);g.userData.disp=1;ghost.add(g);}
   const cost=lotStone(R2.rec.w,R2.rec.h)-lotStone(state.lots[d.lot].w,state.lots[d.lot].h);
-  setHint(`Lot ${Math.max(R2.rec.w,0)} × ${Math.max(R2.rec.h,0)}`+(cost>0?` · ${cost} stone (you have ${matHave('stone')})`:'')+(why==='busy'?' · that strip is not empty':why==='room'?' · no room there':why==='money'?' · not enough stone':why==='size'?` · 1 to ${maxSide()} tiles`:''));}
+  setHint(`Lot ${Math.max(R2.rec.w,0)} × ${Math.max(R2.rec.h,0)}`+(cost>0&&!CREATIVE?` · ${cost} stone (you have ${matHave('stone')})`:'')+(why==='busy'?' · that strip is not empty':why==='room'?' · no room there':why==='money'?' · not enough stone':why==='size'?` · 1 to ${maxSide()} tiles`:''));}
 
 /* ---------- object menu (Look mode) ---------- */
 let popSel=null;
 function popInfo(sel){if(sel.kind==='lots'){const L=state.lots[sel.key];return L&&{rec:L,def:{name:`Lot ${L.w} × ${L.h}`}};}
   const rec=sel.kind==='items'?state.items[sel.key]:sel.kind==='windows'?state.windows?.[sel.key]:state.doors[sel.key];return rec&&{rec,def:sel.kind==='items'?ITEM_BY[rec.type]:sel.kind==='windows'?WIN_BY[rec.type]:DOOR_BY[rec.type]};}
 function startMove(key){const rec=state.items[key];if(!rec)return;if(rec.bp?.alien)return toast('The alien helper is building this one · move it when he is done');const snap=JSON.stringify(state);setTool('look');
-  delete state.items[key];removeObj('items',key);itemType=rec.type;tool='item';const def=ITEM_BY[rec.type];tab=def.cat==='farm'||def.cat==='home'||def.cat==='neon'?def.cat:def.stairs||def.bridge?'stairs':tab;
-  setTool('item');moving={key,rec,snap};
+  const tops=topsOn(key,rec);delete state.items[key];removeObj('items',key);for(const k of tops)if(objs.items.get(k))objs.items.get(k).visible=false;itemType=rec.type;tool='item';const def=ITEM_BY[rec.type];tab=def.cat==='farm'||def.cat==='home'||def.cat==='neon'?def.cat:def.stairs||def.bridge?'stairs':tab;
+  setTool('item');moving={key,rec,snap,tops};
   /* keep the way it's turned: on a lot rot is in quarter turns (rot here is in eighths), out in the open it's the way it faces */
   if(rec.lot)rot=Math.round((rec.rot||0)*2)%8;else if(rec.f){const d=new V3(...rec.p).normalize(),f0=cam.t.clone().negate();f0.addScaledVector(d,-f0.dot(d)).normalize();
     const a=Math.atan2(new V3().crossVectors(f0,new V3(...rec.f)).dot(d),f0.dot(new V3(...rec.f)));rot=((Math.round(a/(Math.PI/4))%8)+8)%8;}
   setHint();toast(`Moving ${def.name} · let go or click where it should go · right click turns it · Esc cancels`,true);}
-function cancelMove(){const m=moving;moving=null;if(!m)return;state.items[m.key]=m.rec;addObj('items',m.key,m.rec);}
+function cancelMove(){const m=moving;moving=null;if(!m)return;state.items[m.key]=m.rec;addObj('items',m.key,m.rec);for(const k of m.tops||[])if(objs.items.get(k))objs.items.get(k).visible=true;}
+/* its size slider, for types in SIZE_OPT */
+function sizeRow(rec){const SO=SIZE_OPT[rec.type];return(SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&STATUES.has(rec.type)?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:'')+hangRow(rec);}
+/* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
+     3 times as tall as you; lamps only between sizes a real lamp could be (the user's rule: no giant lamps) */
+function sizeWire(sel,rec){hangWire(sel);if(SIZE_OPT[rec.type]&&$('stSz')){const SO=SIZE_OPT[rec.type],sl=$('stSz'),tx=()=>{$('stSzT').textContent=SO.h?`· ${(SO.h*rec.sz).toFixed(2)} m tall`:`· ${Math.round(SO.w*rec.sz*100)} cm across`;};rec.sz=rec.sz||1;tx();
+    let on=0;sl.oninput=()=>{rec=state.items[sel.key]||rec;if(!on){on=1;begin();}let v=+sl.value;
+      /* growing into something else stops at the biggest size that still fits */
+      if(!rec.y&&v>rec.sz&&!freeOkSz(sel.key,rec,v)){let lo=rec.sz,hi=v;for(let k=0;k<12;k++){const m=(lo+hi)/2;if(freeOkSz(sel.key,rec,m))lo=m;else hi=m;}v=Math.floor(lo*100)/100;sl.value=v;if(!rec.fullT||Date.now()-rec.fullT>1500){toast(`No room to make it any bigger · ${freeWhy||'something'} is in the way`);}}
+      rec.sz=v;tx();if(ITEM_BY[rec.type].wall&&rec.lot){hangSet(rec,hangFit(rec,rec.hy||0));$('hgS')?._sync(true);}removeObj('items',sel.key);addObj('items',sel.key,rec);if(!rec.y)styOnTop(sel.key,rec);};
+    sl.onchange=()=>{on=0;changed();if(ITEM_BY[rec.type].wall)hangKeyNow(sel);commit();};}}
+/* Customize (the palette in the top bar; the user's rule): choosing or clicking a thing only selects it. How it looks (styles, colours, pictures, a roof's shape...) opens only while CUZ.on: in the menu of a
+   thing you click (openPop) and beside the one in your hand (styPan, 12w8b). It lasts through the build menu's things, doors and windows; another tool or going back to the world ends it (setTool, 06) */
+var CUZ={on:false};
 function openPop(o,x,y){/* the desert city's own buildings and signs aren't yours to move or sell */{const r=o.userData.kind==='items'&&state.items[o.userData.key];if(r&&ITEM_BY[r.type]?.city)return;}
-  if(o.userData.kind==='pins'){const pn=pinList().find(q=>q.id===o.userData.key);if(!pn)return;popSel={kind:'pins',key:pn.id};$('popT').textContent='Map pin';$('popC').hidden=true;
+  if(o.userData.kind==='pins'){const pn=pinList().find(q=>q.id===o.userData.key);if(!pn)return;styPopHide();popSel={kind:'pins',key:pn.id};$('popT').textContent='Map pin';$('popC').hidden=true;
     $('popB').innerHTML=`<input id="pinName" maxlength="24" value="${esc(pn.name)}" aria-label="Pin name" style="width:100%;margin:0 0 6px;padding:7px 9px;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:inherit"><button data-p="rmpin" class="warnb">Remove pin</button>`;
     const pp=$('pop');pp.hidden=false;pp.style.left=Math.min(x+14,innerWidth-pp.offsetWidth-8)+'px';pp.style.top=Math.min(y+14,innerHeight-pp.offsetHeight-8)+'px';
     $('pinName').oninput=e=>{pn.name=e.target.value.trim()||'Pin';commit();};return;}
   const sel={kind:o.userData.kind,key:o.userData.key},I=popInfo(sel);if(!I)return;popSel=sel;const{rec,def}=I;$('popT').textContent=def.name;
   if(sel.kind==='items'&&(def.stretch||def.bedsz)&&!rec.bp)sofaSelect(sel.key);else sofaDeselect();if(sel.kind==='windows')winSelect(sel.key);else winDeselect();
-  const pal=sel.kind!=='lots'&&def.colors,cur=pal?col(rec,pal):0;$('popC').hidden=!pal;
+  const pal=CUZ.on&&sel.kind!=='lots'&&def.colors,cur=pal?col(rec,pal):0;$('popC').hidden=!pal;
   $('popC').innerHTML=pal?pal.map(c=>`<button data-c="${c}" style="background:${hex(c)}" class="${c===cur?'on':''}" aria-label="Colour ${hex(c)}"></button>`).join(''):'';
-  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ${LOT_STONE} stone a square</p><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
+  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller${CREATIVE?'':` · ${LOT_STONE} stone a square`}</p><button data-p="bprint">Copy blueprint</button><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
   else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
   else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it from inside: walk up to it and right click it, then Repairs on its screen. It can't be sold or stored. Drag it to move it.</p>`;}
   else if(rec.type==='rkpark'){$('popB').innerHTML=rkparkPop(sel,rec);rkparkPopWire(sel,rec);}
@@ -567,22 +569,17 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   else if(rec.type==='roof'){$('popB').innerHTML=roofPop(rec);roofWire(sel,rec);}
   else if(sel.kind==='doors'&&DOOR_BY[rec.type])$('popB').innerHTML=doorPop(rec,def);
   else if(sel.kind==='items'&&COMFORT[rec.type]){$('popB').innerHTML=bedPop(rec);bedWire(sel,def);}
-  else if(sel.kind==='items'&&def.fpop)$('popB').innerHTML=finPop(rec,def);
-  else{const SO=SIZE_OPT[rec.type];$('popB').innerHTML=`${SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&STATUES.has(rec.type)?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:''}${def.skins?skinPop(rec,def):''}`;}
-  /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
-     3 times as tall as you; lamps only between sizes a real lamp could be (the user's rule: no giant lamps) */
-  if(SIZE_OPT[rec.type]&&$('stSz')){const SO=SIZE_OPT[rec.type],sl=$('stSz'),tx=()=>{$('stSzT').textContent=SO.h?`· ${(SO.h*rec.sz).toFixed(2)} m tall`:`· ${Math.round(SO.w*rec.sz*100)} cm across`;};rec.sz=rec.sz||1;tx();
-    sl.oninput=()=>{let v=+sl.value;
-      /* growing into something else stops at the biggest size that still fits */
-      if(!rec.y&&v>rec.sz&&!freeOkSz(sel.key,rec,v)){let lo=rec.sz,hi=v;for(let k=0;k<12;k++){const m=(lo+hi)/2;if(freeOkSz(sel.key,rec,m))lo=m;else hi=m;}v=Math.floor(lo*100)/100;sl.value=v;if(!rec.fullT||Date.now()-rec.fullT>1500){toast(`No room to make it any bigger · ${freeWhy||'something'} is in the way`);}}
-      rec.sz=v;tx();removeObj('items',sel.key);addObj('items',sel.key,rec);};
-    sl.onchange=()=>{changed();commit();};}
+  else if(sel.kind==='items'&&def.fac&&facCfg(rec)){$('popB').innerHTML=facCfg(rec);facPopWire(sel);}
+  else if(sel.kind==='items'&&def.fpop)$('popB').innerHTML=sizeRow(rec)+finPop(rec,def);
+  else $('popB').innerHTML=sizeRow(rec)+(def.skins?skinPop(rec,def):'');
+  sizeWire(sel,rec);
   /* Sims style: storage and sell are little icons floating over the thing (objIconsTick keeps them there); the menu itself
      only opens when there's something else in it (colours, a size slider, a note) */
-  const plain=sel.kind!=='lots'&&!rec.bp&&rec.type!=='wreck'&&rec.type!=='roof'&&rec.type!=='steps';objIcons(plain?sel:null,def,rec);
-  if(plain&&$('popC').hidden&&!$('popB').innerHTML.trim()){$('pop').hidden=true;return;}
-  const p=$('pop');p.hidden=false;if(sel.kind==='lots'||(sel.kind==='items'&&(def.stretch||def.bedsz||def.roof))){x=-2;y=98;}/* lot and sofa menus sit in the corner so they never hide the arrows *//* lot menu sits in the corner so it never hides the arrows */
-  p.style.left=Math.max(8,Math.min(x+14,innerWidth-p.offsetWidth-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';
+  const plain=sel.kind!=='lots'&&!rec.bp&&rec.type!=='wreck'&&rec.type!=='roof'&&rec.type!=='steps',looks=CUZ.on&&styPopOpen(sel,rec,def);if(!CUZ.on)styPopHide();objIcons(plain&&!CUZ.on?sel:null,def,rec);
+  const p=$('pop');p.classList.toggle('plain',!CUZ.on);p.hidden=false;
+  if(plain&&!looks&&$('popC').hidden&&![...$('popB').children].some(q=>q.offsetHeight)){p.hidden=true;if(CUZ.on){closePop();toast(`Nothing to customize on the ${def.name.toLowerCase()}`);}return;}
+  if(sel.kind==='lots'||(sel.kind==='items'&&(def.stretch||def.bedsz||def.roof))){x=-2;y=98;}/* lot and sofa menus sit in the corner so they never hide the arrows *//* lot menu sits in the corner so it never hides the arrows */
+  popPlace(x,y);
 }
 /* room to grow a free-standing statue to size v */
 /* is there room for the statue at size v? It can't grow through anything: on a lot, not through a wall, not up through
@@ -601,6 +598,9 @@ function freeOkSz(key,rec,v){freeWhy='';if(rec.y)return true;/* on a table: its 
   {const fr=lotFits(F,{...rec,sz:v},key,{edge:false});if(!fr.ok){freeWhy=fr.why;return false;}}
   /* and what's just outside the lot */
   const d=lp(F,C0[0],C0[1],0).normalize(),b=freeBlocker(d,r,key);if(b){freeWhy=b;return false;}return true;}
+/* a thing's menu opens beside where you clicked and beside its floating storage and sell buttons, never under them */
+function popPlace(x,y){const p=$('pop'),w=p.offsetWidth,q=OI.el&&!OI.el.hidden&&OI.el.style.display!=='none'?OI.el.getBoundingClientRect():null;let l=x+14;if(q&&q.width){l=Math.max(l,q.right+10);if(l+w>innerWidth-8&&Math.min(x-14,q.left-10)-w>=8)l=Math.min(x-14,q.left-10)-w;}
+  p.style.left=Math.max(8,Math.min(l,innerWidth-w-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';}
 function freeBlocker(d,r,skip){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip)continue;if(d.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return 'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase();}return '';}   /* the loose thing in the way, if any */
 /* ---------- floating object icons (Sims style): put in storage, sell ---------- */
 /* turning, tilting, zooming or panning the view closes a selected thing's buttons and popup */
@@ -653,7 +653,7 @@ function waterShow(w){waterHi.traverse(m=>m.geometry&&m.geometry.dispose());wate
     if(P.every(Boolean)){tube(P,true);continue;}const s=P.indexOf(null);for(let k=1;k<=P.length;k++){const p=P[(s+k)%P.length];if(p)seg.push(p);else{tube(seg,false);seg=[];}}tube(seg,false);}}
 function openWaterPop(d,x,y){const w=waterAt(d);if(!w)return false;if(state.visit||storeHere())return false;closePop();popSel={kind:'water',key:waterKey(w),w};waterShow(w);
   $('popT').textContent=w.river!=null?'River':w.big?'Big lake':'Small lake';$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 6px;font-size:13px;color:var(--mut)">Fill it in with earth and grass. Bridges and things you built stay.</p><button data-p="drain" class="warnb">Remove it · ₵${fmt(waterPrice(w))}</button>`;
-  const p=$('pop');p.hidden=false;p.style.left=Math.max(8,Math.min(x+14,innerWidth-p.offsetWidth-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';return true;}
+  const p=$('pop');p.hidden=false;popPlace(x,y);return true;}
 function drainWater(w){const cost=waterPrice(w),W=state.water,what=w.river!=null?'River':'Lake';if(state.credits<cost)return toast(`Not enough credits · filling it in costs ₵${fmt(cost)}`);begin();changed();state.credits-=cost;
   if(w.river!=null)W.rivers.splice(w.river,1);else W.lakes=W.lakes.filter((L,i)=>!w.lakes.includes(i));
   /* a rocket that was floating there now stands on the ground */for(const it of Object.values(state.items))if(it.type==='wreck'&&!it.land&&it.p&&waterDist(new V3(...it.p).normalize())>0){it.land=1;delete it.float;}
@@ -663,11 +663,11 @@ function objIcons(sel,def,rec){if(!OI.el){OI.el=document.createElement('div');OI
     OI.el.addEventListener('pointerdown',e=>e.stopPropagation());
     OI.el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!popSel)return;const t=document.createElement('button');t.dataset.p=b.dataset.p;t.hidden=true;$('popB').appendChild(t);t.click();t.remove();});}
   OI.sel=sel;OI.o=null;if(!sel){OI.el.hidden=true;return;}
-  const half=Math.floor(def.price/2)+(sel.kind==='items'?sofaExtra(rec):0);
-  OI.el.innerHTML=`<button data-p="store" title="Put in storage" aria-label="Put in storage">📦</button><button data-p="sell" class="sell" title="Sell for ₵${fmt(half)}" aria-label="Sell for ${fmt(half)} credits">₵<small>${fmt(half)}</small></button>`;
+  const half=Math.floor(def.price*(sel.kind==='items'?beltUnits(rec):1)/2)+(sel.kind==='items'?sofaExtra(rec):0);
+  OI.el.innerHTML=`<button data-p="store" title="Put in storage" aria-label="Put in storage">📦</button>${CREATIVE?'<button data-p="sell" class="sell" title="Remove" aria-label="Remove">✕</button>':`<button data-p="sell" class="sell" title="Sell for ₵${fmt(half)}" aria-label="Sell for ${fmt(half)} credits">₵<small>${fmt(half)}</small></button>`}`;
   OI.el.hidden=false;objIconsTick();}
-const _oiB=new THREE.Box3(),_oiV=new V3();
-function objIconsTick(){if(!OI.sel||!OI.el||OI.el.hidden)return;const o=OI.sel.kind==='items'?objs.items.get(OI.sel.key):objs.walls.get(OI.sel.key);if(!o||fp){OI.el.style.display='none';return;}
+const _oiV=new V3();
+function objIconsTick(){hangTick();if(!OI.sel||!OI.el||OI.el.hidden)return;const o=OI.sel.kind==='items'?objs.items.get(OI.sel.key):objs.walls.get(OI.sel.key);if(!o||fp){OI.el.style.display='none';return;}
   /* its top, measured in its own upright frame (cached), plus a little */
   if(OI.o!==o){OI.o=o;o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert(),b=new THREE.Box3(),m4=new THREE.Matrix4();
     o.traverse(m=>{if(m.isMesh&&m.visible&&m.geometry){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();b.union(m.geometry.boundingBox.clone().applyMatrix4(m4.multiplyMatrices(inv,m.matrixWorld)));}});
@@ -677,27 +677,31 @@ function objIconsTick(){if(!OI.sel||!OI.el||OI.el.hidden)return;const o=OI.sel.k
 /* turning a selected thing (right click on it): 45° at a time; on a lot its rot is in quarter turns, out in the open
    it's the way it faces. Stairs turn 90° (their steps line up with the floor squares); paintings stay flat on their wall */
 function rotateItem(key){const rec=state.items[key],def=rec&&ITEM_BY[rec.type];if(!def||rec.bp)return false;
-  if(def.wall){toast('Paintings hang flat on their wall');return false;}
+  if(def.wall){toast(`${def.name} hangs flat on its wall`);return false;}
   if(rec.lot){const step=def.stairs||def.quarter?1:.5,r=(((rec.rot||0)+step)%4+4)%4,F=LF.get(rec.lot);
     /* on a lot it keeps to the small squares: turned, it may cover others (a long thing turns about its middle), and they must be free */
     let n={...rec,rot:r};if(F&&!def.stairs&&!rec.y){const f=footRect(rec),q=fitNear(F,rec,key,(f.x0+f.x1)/2,(f.y0+f.y1)/2,r),fit=q.fit;n=q.m;
-      if(!fit.ok){toast(fit.why==='edge'?'No room to turn it here · it would go off the lot':`No room to turn it here · ${fit.why} is in the way`);return false;}}
+      if(!fit.ok){toast(fit.say?fit.say:fit.why==='edge'?'No room to turn it here · it would go off the lot':`No room to turn it here · ${fit.why} is in the way`);return false;}}
     const nk=itemKeyFor(n);begin();changed();
     if(nk!==key){delete state.items[key];removeObj('items',key);
       /* what stands on it goes with it */
       const tk=key+'|t',t=state.items[tk];if(t){delete state.items[tk];removeObj('items',tk);const m={...t,i:n.i,j:n.j};if(n.gx!=null){m.gx=n.gx;m.gy=n.gy;}state.items[nk+'|t']=m;addObj('items',nk+'|t',m);}}
     else removeObj('items',key);
+    /* what stands on it turns too */{const q=nk+'|t',t=state.items[q];if(t){removeObj('items',q);state.items[q]={...t,rot:(((t.rot||0)+step)%4+4)%4};addObj('items',q,state.items[q]);}}
     state.items[nk]=n;addObj('items',nk,n);commit();sfx('pick');if(SOFA.sel===key)sofaSelect(nk);return nk;}
-  begin();{const up=new V3(...rec.p).normalize(),f=rec.f?new V3(...rec.f):basisAt(up)[0];f.applyAxisAngle(up,-Math.PI/4);f.addScaledVector(up,-f.dot(up)).normalize();rec.f=f.toArray();}
-  changed();removeObj('items',key);addObj('items',key,rec);commit();sfx('pick');return key;}
-function closePop(cam){sofaDeselect();if(!cam)winDeselect();waterShow(null);objIcons(null);if(!popSel)return;$('pop').hidden=true;popSel=null;}
+  const tops=topsOn(key,rec),was={...rec};begin();{const up=new V3(...rec.p).normalize(),f=rec.f?new V3(...rec.f):basisAt(up)[0];f.applyAxisAngle(up,-Math.PI/4);f.addScaledVector(up,-f.dot(up)).normalize();rec.f=f.toArray();}
+  changed();removeObj('items',key);addObj('items',key,rec);topsCarry(tops,was,key,rec);commit();sfx('pick');return key;}
+function closePop(cam){styPopHide();sofaDeselect();if(!cam)winDeselect();waterShow(null);objIcons(null);if(!popSel)return;$('pop').hidden=true;popSel=null;}
 $('pop').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!popSel)return;
   if(popSel.kind==='water'){if(b.dataset.p==='drain'){const w=popSel.w;closePop();drainWater(w);}return;}
   if(popSel.kind==='sel'){if(b.dataset.p==='copy'&&selArea){const c=makeClip(selArea);if(!c.lots.length&&!c.items.length){toast('Nothing in that area to copy');}else{clip=c;try{STORE.set(CKEY,clip);}catch(err){}toast('Copied · choose Paste in any world',true);renderTray();}}
     selArea=null;foot.visible=false;selBoxShow(null);closePop();return;}const sel=popSel,I=popInfo(sel);if(!I)return closePop();const{rec,def}=I;
+  if(b.dataset.p==='bprint'){closePop();bprCopy(sel.key);return;}
   if(b.dataset.skin!=null){skinPopClick(sel,b);return;}
   if(b.dataset.df){(sel.kind==='items'?finPopClick:doorPopClick)(sel,b);return;}
+  if(b.dataset.bd)return;/* a bed's size (bedWire, 12q62): the menu stays open */
+  if(b.dataset.rs||b.dataset.rm||b.dataset.rf)return;/* a roof's shape, tiles, turning (roofWire, 12w2): it stays open too */
   if(b.dataset.c){begin();changed();rec.color=+b.dataset.c;if(sel.kind==='items'){removeObj('items',sel.key);addObj('items',sel.key,rec);}else{removeObj('walls',sel.key);addObj('walls',sel.key,state.walls[sel.key]);}
     commit();$('popC').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return;}
   const p=b.dataset.p;
@@ -712,8 +716,8 @@ $('pop').addEventListener('click',e=>{
   if(p==='alien'){hireAlien(sel.kind,sel.key);return;}
   if(p==='cancelbp'){begin();del(sel.kind,sel.key);toast('Blueprint removed · materials you added are back in your inventory',true);return;}
   if(p==='store'){begin();del(sel.kind,sel.key);toast(`${def.name} put in storage`,true);}
-  else if(p==='sell'){const half=Math.floor(def.price/2)+(sel.kind==='items'?sofaExtra(state.items[sel.key]):0);begin();changed();if(SOFA.sel===sel.key)sofaDeselect();
-    if(sel.kind==='items'){delete state.items[sel.key];removeObj('items',sel.key);}else{if(sel.kind==='windows')delete state.windows[sel.key];else delete state.doors[sel.key];wallRedraw(sel.key);}
+  else if(p==='sell'){const half=Math.floor(def.price*(sel.kind==='items'?beltUnits(state.items[sel.key]):1)/2)+(sel.kind==='items'?sofaExtra(state.items[sel.key]):0),was=sel.kind==='items'&&state.items[sel.key],tops=was?topsOn(sel.key,was):[];begin();changed();if(SOFA.sel===sel.key)sofaDeselect();
+    if(sel.kind==='items'){delete state.items[sel.key];removeObj('items',sel.key);if(facHubs[def.fac])facHeal(was);topsDrop(tops);}else{if(sel.kind==='windows')delete state.windows[sel.key];else delete state.doors[sel.key];wallRedraw(sel.key);}
     state.credits+=half;commit();toast(`Sold ${def.name} · +₵${fmt(half)}`,true);}
 });
 

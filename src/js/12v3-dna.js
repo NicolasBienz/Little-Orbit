@@ -5,7 +5,7 @@
    to the bag by seedReg. Click with a seed in hand plants it (seedSpot, seedPlant). Taken away in build mode a crop goes to storage with its DNA (state.stDna).
    The Lab ('dnalab', E: labOpen): two seeds become one with 4 random values of each (it's the first one's kind; both are used up), or copy a seed for ₵100. */
 const DNA_G=['F','D','C-','C+','B-','B+','A-','A+','S+'],DNA_ODDS=[14,18,19,17,13,9,6,3,1],LAB_COPY=100;
-var SEED_T={wheat:['Wheat','#e8b93c'],sunflower:['Sunflower','#f59a1c'],carrot:['Carrot','#f0702a'],corn:['Corn','#7cc04a'],pumpkin:['Pumpkin','#d9582b'],apple:['Apple tree','#d8323a']};
+var SEED_T={wheat:['Wheat','#e8b93c'],sunflower:['Sunflower','#f59a1c'],carrot:['Carrot','#f0702a'],corn:['Corn','#7cc04a'],pumpkin:['Pumpkin','#d9582b'],potato:['Potato','#b98a4e'],strawberry:['Strawberry','#f0405a'],tomato:['Tomato','#e8452c'],pepper:['Pepper','#c9202a'],lettuce:['Lettuce','#a4d65e'],onion:['Onion','#a8386e'],apple:['Apple tree','#d8323a'],banana:['Banana tree','#ffd83a'],cocoa:['Cocoa tree','#8a4a26']};
 const dnaSort=s=>[...s].sort((a,b)=>b-a).join(''),dnaSum=s=>{let n=0;for(const c of s)n+=+c;return n;},dnaOk=s=>typeof s==='string'&&/^[0-8]{8}$/.test(s);
 function dnaRoll(){let s='';for(let i=0;i<8;i++){let r=Math.random()*100,k=0;while(k<8&&(r-=DNA_ODDS[k])>=0)k++;s+=k;}return dnaSort(s);}
 function dnaOf(rec){if(!dnaOk(rec.dna))rec.dna=dnaRoll();return rec.dna;}
@@ -31,7 +31,7 @@ function cropUnstash(rec,had){const L=state.stDna&&state.stDna[rec.type];if(!L||
 /* ---- on foot ---- */
 const dnaMine=()=>!state.visit||state.visit==='nhome';
 function labCropAt(){const o=pickObj([groups.items],4.5),rec=o&&state.items[o.userData.key];return rec&&!rec.bp?{rec,key:o.userData.key,def:ITEM_BY[rec.type]}:null;}
-function seedPick(x){const k=seedKey(x.rec.type,dnaOf(x.rec));if(!dnaMine())return toast('This crop isn\'t yours to pick');if(!seedRoom(k))return toast('Your bag is full · make room for the seed');
+function seedPick(x){const k=seedKey(x.rec.type,dnaOf(x.rec));if(!dnaMine()||farmTheirs(x.key))return toast('This crop isn\'t yours to pick');if(!seedRoom(k))return toast('Your bag is full · make room for the seed');
   dnaNoUndo();try{if(typeof cropHarvest==='function'&&growP(x.rec,x.def.grow)>.4)cropHarvest(x.key,false);}catch(e){}delete state.items[x.key];removeObj('items',x.key);seedAdd(k,1);commit();saveProfile();renderInv();hotSig='';renderHot();
   sample('foley-fabric-slide',{rate:1.6,g:.45,dur:.35});sample('pop-large-out',{at:.12,rate:1.3,g:.4});toast(`${SEED_T[x.rec.type][0]} seed · worth ₵${dnaSum(x.rec.dna)}`,true);}
 /* where the seed in your hand would go: {ok, why, rec, put(o)} */
@@ -41,7 +41,7 @@ function seedSpot(type){const f0=ray.far;ray.far=5.5;try{if(!dnaMine())return{ok
   const h=ray.intersectObject(planet,false)[0];if(!h)return null;const d=h.point.clone().normalize(),f=fFor(d),ok=freeOk(d,radOf(type));
   return{ok,why:waterDist(d)<radOf(type)*.6?'Too wet to plant here':'Too close to something else',rec:{type,p:d.toArray(),f:f.toArray()},put:o=>freeFrame(o,d,f,.06)};}finally{ray.far=f0;}}
 function seedPlant(k){const s=seedOf(k);if(!s||!s.n)return;const S=seedSpot(s.type);if(!S)return toast('Aim at the ground in front of you to plant it');if(!S.ok)return toast(S.why);
-  const rec={...S.rec,t0:Date.now(),dna:s.dna};if(s.type==='apple')rec.yt=1;const key=rec.lot?itemKeyFor(rec):'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  const rec={...S.rec,t0:Date.now(),dna:s.dna};if(cropTree(s.type))rec.yt=1;const key=rec.lot?itemKeyFor(rec):'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
   dnaNoUndo();state.items[key]=rec;addObj('items',key,rec);seedAdd(k,-1);commit();saveProfile();renderInv();hotSig='';renderHot();spearThrust=.35;sample('impact-light-soft',{rate:1.1,g:.45});sample('foley-fabric-slide',{at:.05,rate:1.3,g:.35,dur:.3});}
 {const f0=fpInteract;fpInteract=function(how){if(fp&&!dlg&&!fp.hs&&!fp.inRocket&&!fp.dive&&!fp.sit&&!fp.board&&!NEED.trip&&!VIT.down&&!(PET&&PET.carry)&&(how==='key'||how==='click')){const hk=heldItem();if(how==='key'||isSeed(hk)){aimCenter();const x=labCropAt();
     if(x&&how==='key'&&x.rec.type==='dnalab'){labOpen();return;}
@@ -55,7 +55,7 @@ function seedRingShow(S,type){if(!S||!S.put){if(seedRing)seedRing.visible=false;
 const dnaSecs=s=>s>=5400?Math.round(s/360)/10+' h':s>=90?Math.ceil(s/60)+' min':Math.max(1,Math.ceil(s))+' s';
 function dnaTipHTML(){if(fp.hs||fp.inRocket||fp.dive||fp.sit||dlg)return'';aimCenter();const x=labCropAt(),hk=heldItem(),s=isSeed(hk)&&seedOf(hk);let ring=null,out='';
   if(x&&x.rec.type==='dnalab')out=`<b>The Lab</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Work with your seeds</span></div>`;
-  else if(x&&SEED_T[x.rec.type]){const p=growP(x.rec,x.def.grow),d=dnaOf(x.rec);out=`<b>${esc(x.def.name)}</b> · ${p>=1?'ready':`${Math.floor(p*100)}% grown · ${dnaSecs((1-p)*x.def.grow)} left`}${dnaHTML(d)}<small>${x.rec.inv?`Inventory · ${x.rec.type==='sunflower'?'seeds':'food'} in your bag when it's grown`:`Autosell · ₵${dnaSum(d)} when it's grown`}</small>${dnaMine()?`<div class="keys"><span><kbd>${kbName(kbBind('crop'))}</kbd>${x.rec.inv?'Set to autosell':'Set to inventory'}</span>${p<1?'<span><kbd class="rc" aria-label="Right click"></kbd>Pick it now for its seed</span>':''}</div>`:''}`;}
+  else if(x&&SEED_T[x.rec.type]){const p=growP(x.rec,x.def.grow),d=dnaOf(x.rec);out=`<b>${esc(x.def.name)}</b> · ${p>=1?'ready':`${Math.floor(p*100)}% grown · ${dnaSecs((1-p)*x.def.grow)} left`}${dnaHTML(d)}<small>${x.rec.inv?`Inventory · ${x.rec.type==='sunflower'?'seeds and oil':'food'} in your bag when it's grown`:`Autosell · ₵${dnaSum(d)} when it's grown`}</small>${dnaMine()?`<div class="keys"><span><kbd>${kbName(kbBind('crop'))}</kbd>${x.rec.inv?'Set to autosell':'Set to inventory'}</span>${p<1?'<span><kbd class="rc" aria-label="Right click"></kbd>Pick it now for its seed</span>':''}</div>`:''}`;}
   else if(s){ring=seedSpot(s.type);out=`<b>${SEED_T[s.type][0]} seed</b>${dnaHTML(s.dna)}${ring?ring.ok?`<div class="keys"><span>${LMB_ICON}Plant it here</span></div>`:`<small>${ring.why}</small>`:'<small>Aim at the ground to plant it</small>'}`;}
   seedRingShow(ring,s&&s.type);return out;}
 {const f0=updateBpTip0;updateBpTip0=function(el){const h=dnaTipHTML();if(h){if(dnaTip!==h||!el.querySelector('.dna,kbd')){el.innerHTML=h;dnaTip=h;}el.classList.add('on','dnaT');return;}dnaTip='';el.classList.remove('dnaT');return f0(el);};}
@@ -70,7 +70,7 @@ function labSeedCard(s){const on=LAB.a===s.k||LAB.b===s.k,used=(LAB.a===s.k?1:0)
 function labSlot(w,k,on){const s=k&&seedOf(k);return`<button class="lbSl${s?'':' none'}" data-slot="${w}" aria-label="${s?'Take this seed out':'Empty'}">${s?`<span class="lbI">${ICON[k]}</span><b>${SEED_T[s.type][0]}</b>${dnaHTML(s.dna,on)}`:`<em>${w==='a'?'First seed':'Second seed'}</em><small>Pick one from your seeds</small>`}</button>`;}
 function labRender(){const el=$('labPan');if(!el||el.hidden)return;for(const w of['a','b'])if(LAB[w]&&!((profile.res[LAB[w]]||0)>0))LAB[w]=null;if(LAB.a&&LAB.a===LAB.b&&(profile.res[LAB.a]||0)<2)LAB.b=null;
   const L=seedList(),r=LAB.res,sc=el.querySelector('.lbL')?.scrollTop||0,A=r?r.a:LAB.a,B=r?r.b:LAB.b,ok=LAB.a&&LAB.b&&!r;
-  el.innerHTML=`<div class="lbBox" role="dialog" aria-label="The Lab"><header><h2>The Lab</h2><span class="lbM">₵ ${DEV_CREDITS?'∞':fmt(state.credits)}</span><button class="lbX" data-x="1" aria-label="Close">✕</button></header>
+  el.innerHTML=`<div class="lbBox" role="dialog" aria-label="The Lab"><header><h2>The Lab</h2><span class="lbM">₵ ${crFree()?'∞':fmt(state.credits)}</span><button class="lbX" data-x="1" aria-label="Close">✕</button></header>
    <div class="lbB"><section class="lbL" aria-label="Your seeds"><h3>Your seeds</h3>${L.length?L.map(labSeedCard).join(''):'<p>No seeds yet. Aim at a crop that\'s still growing and right click: you get its seed, with its DNA.</p>'}</section>
    <section class="lbR"><div class="lbTwo">${labSlot('a',A,r&&r.ia)}<i class="lbPlus">+</i>${labSlot('b',B,r&&r.ib)}</div>
     ${r?`<div class="lbNew"><span class="lbI">${ICON[r.k]}</span><div><b>New ${SEED_T[seedOf(r.k).type][0].toLowerCase()} seed</b><small>worth ₵${seedOf(r.k).worth}</small></div>${dnaHTML(seedOf(r.k).dna)}</div><button class="pri" data-again="1">Combine more</button>`

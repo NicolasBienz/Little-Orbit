@@ -23,7 +23,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(e.button===0&&tool==='pick'){const r=ripeAt();if(r&&!clickable()){toast('Gather and harvest in the world · press B or Go back to world');return;}}
   if(e.button===0&&tool==='pick'&&selWall&&!e.altKey){const side=pickWallArrow();if(side){const r=wallRun(selWall.key),g=r&&gridAt(r.lot);
       if(r&&g){drag={type:'wallrun',r,mode:side==='move'?(r.d>1?'move':'box'):side,g0:g,sx:e.clientX,sy:e.clientY,moved:false,door:null,sel:true};wallSelG.visible=false;canvas.style.cursor=side==='move'?'move':'ew-resize';return;}}}
-  if(e.button===0&&tool==='pick'&&!e.altKey){const wo=pickWall();if(wo&&!pickPin()){const key=wo.userData.key,r=wallRun(key),g=r&&gridAt(r.lot);
+  if(e.button===0&&tool==='pick'&&!e.altKey){const wo=/* a thing in front of the wall is what you meant */clickable()?.userData.kind==='items'?null:pickWall();if(wo&&!pickPin()){const key=wo.userData.key,r=wallRun(key),g=r&&gridAt(r.lot);
       if(r&&g){const par=runPar(r,g),mode=par-r.a<.4?'start':r.b-par<.4?'end':'move';drag={type:'wallrun',r,mode,g0:g,sx:e.clientX,sy:e.clientY,moved:false,door:(o=>o?.userData.kind==='doors'||o?.userData.kind==='windows'?o:null)(clickable())};canvas.style.cursor=mode==='move'?'move':'ew-resize';return;}}}
   if(e.button===0&&(tool==='look'||tool==='pick')&&!e.altKey){drag={type:'pan',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,obj:tool==='pick'?clickable():(o=>o?.userData.kind==='lots'?o:null)(clickable())};canvas.style.cursor='grabbing';return;}
   if(e.button===2&&tool==='lot'){const dir=pickSphere();if(dir){drag={type:'lotturn',dir,rot0:lotRot,sx:e.clientX,sy:e.clientY};return;}}
@@ -49,11 +49,11 @@ canvas.addEventListener('pointerdown',e=>{
   hoverKey='~';updateHover();
   if(tool==='lot'){if(!hover?.rec)return;const{rec,bad}=hover,cost=lotStone(rec.w,rec.h);
     if(bad)return toast(matHave('stone')<cost?`This lot needs ${cost} stone · you have ${matHave('stone')}`:'Lots need open, dry ground · keep clear of water, other lots and things you built (trees and rocks are cleared away)');
-    begin();changed();matAdd('stone',-cost);rec.ps=cost;const cleared=clearNature(rec);state.lots['L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]=rec;rebuild();commit();toast(`Lot laid · ${cost} stone`+(cleared?` · cleared ${cleared} natural thing${cleared>1?'s':''}`:''),true);doneTool();return;}
+    begin();changed();matAdd('stone',-cost);rec.ps=cost;const cleared=clearNature(rec);state.lots['L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]=rec;rebuild();commit();toast('Lot laid'+(CREATIVE?'':` · ${cost} stone`)+(cleared?` · cleared ${cleared} natural thing${cleared>1?'s':''}`:''),true);doneTool();return;}
   if(tool==='pin'){const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');return;}const dir=pickSphere();if(!dir)return;addPin(dir);return;}
   if(tool==='path'){pathDown(e);return;}
   if(tool==='select'){const dir=pickSphere();if(!dir)return;selArea=null;drag={type:'select',B:selBasis(dir),b:dir};return;}
-  if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='money'?`You need ${clipTxt()} for this`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
+  if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='lock'?`Not unlocked yet: ${clipLocked(clip).slice(0,3).join(', ')}`:hover.plan.bad==='money'?`You need ${clipTxt()} for this`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
   /* the level above the top storey is only for roofs */if(lvl>=maxLv()&&(['wall','floor','door','window','skybridge','connect'].includes(tool)||(tool==='item'&&!ITEM_BY[itemType]?.roof&&!ITEM_BY[itemType]?.chim)))return toast('Only a roof goes up here · go down a level to build');
   const P=pickLot();
   if(tool==='wall'){if(!P)return toast('Walls go on a lot · lay one with the Lot tool');drag={type:'wall',lot:P.lot,si:cl(Math.round(P.gi),0,P.F.w),sj:cl(Math.round(P.gj),0,P.F.h)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
@@ -67,24 +67,26 @@ canvas.addEventListener('pointerdown',e=>{
     state.windows[key]={type:windowType};if(fs)state.storage[windowType]--;else{state.credits-=wp;if(wp)toast(`${wd.name} fitted · ₵${fmt(wp)}`,true);}
     wallRedraw(key);commit();renderTray();keepPlacing();}
   else if(tool==='door')doorPlace();
-  else if(tool==='item'){if(!hover)return;if(pipeDown())return;const it=ITEM_BY[itemType],fs=stored(itemType)>0;
+  else if(tool==='item'){/* Customize on, one in your hand, and you click one that stands where this can't go: that one's look */
+    if(CUZ.on&&!moving&&!ITEM_BY[itemType].fac&&(!hover||hover.bad)){const o=clickable(),r=o&&o.userData.kind==='items'&&state.items[o.userData.key];if(r&&!r.bp&&styMore(ITEM_BY[r.type])){setTool('pick');openPop(o,e.clientX,e.clientY);return;}}
+    if(btDown(P))return;if(!hover)return;if(pipeDown())return;const it=ITEM_BY[itemType],fs=stored(itemType)>0;
     let key,rec;
     if(hover.why==='notyours'||(hover.free&&storeHere()))return toast(storeMine()?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and right click');
-    if(hover.free&&it.wall)return toast('Paintings hang on a wall inside a house · point at a floor tile next to a wall');
-    if(hover.wall!=null){if(hover.bad)return toast(hover.why==='nowall'?'No wall there · point at a floor tile next to a wall':hover.why==='taken'?'There is already a painting on that wall':'Not enough credits');}
-    if(hover.free){if(it.stairs)return toast('Stairs go on a lot');if(it.pipe||it.sbelt)return toast(`${it.name}s go on a lot`);if(hover.bad&&hover.why==='onepark')return toast('There is already a rocket parking lot on this planet · only one per planet');if(hover.bad&&itemType==='rkpark'&&hover.why)return toast(hover.why==='water'?'The parking lot can\'t go over water':`No room there · ${hover.why} is in the way`);if(hover.bad)return toast(it.bridge?'Bridges go across a lake or river · put the middle over the water':waterDist(hover.dir)<radOf(itemType)*.6?'That spot is in the water':'Too close to something else');
+    if(hover.free&&it.wall)return toast(it.name+' hangs on a wall · point at a wall');
+    if(hover.wall!=null){if(hover.bad)return toast(HANG_SAY[hover.why]||'Not enough credits');}
+    if(hover.free){if(it.stairs)return toast('Stairs go on a lot');if(it.pipe||it.sbelt)return toast(`${it.name}s go on a lot`);if(it.fac)return toast(`${it.name} · it goes on a lot`);if(hover.bad&&hover.why==='onepark')return toast('There is already a rocket parking lot on this planet · only one per planet');if(hover.bad&&itemType==='rkpark'&&hover.why)return toast(hover.why==='water'?'The parking lot can\'t go over water':`No room there · ${hover.why} is in the way`);if(hover.bad)return toast(it.bridge?'Bridges go across a lake or river · put the middle over the water':waterDist(hover.dir)<radOf(itemType)*.6?'That spot is in the water':'Too close to something else');
       key='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);rec={type:itemType,p:hover.dir.toArray(),f:hover.f.toArray()};if(hover.top)rec.y=hover.top;if(itemType==='rkpark'&&!moving)rec.pk=RKP.pk;}
     else{if(it.bridge)return toast('Bridges go across a lake or river, not on a lot');
-      rec={...hover.rec,l:lvl,type:itemType,rot:hover.wall!=null?hover.wall:it.stairs?Math.round(rot/2)%4:(rot/2)%4};if(hover.top)rec.y=hover.top;key=itemKeyFor(rec);
-      if(hover.bad&&(moving||fs||state.credits>=(it.price||0))&&!(it.stairs&&lvl>=maxLv()-1))return toast(hover.why==='freeonly'?'The rocket parking lot goes on open ground, not on a lot':hover.why==='edge'?'It has to fit on the lot':hover.why&&hover.why!=='poor'&&hover.wall==null?`No room there · ${hover.why} is in the way`:it.stretch?'The sofa doesn\'t fit there · a wall or something else is in the way':'It can\'t go there');
+      rec={...hover.rec,l:lvl,type:itemType,rot:hover.wall!=null?hover.wall:it.fac&&hover.rec.rot!=null?hover.rec.rot:it.stairs?Math.round(rot/2)%4:(rot/2)%4};if(hover.top)rec.y=hover.top;if(it.chim&&!moving){const q=chimStart(rec);if(q>1)rec.sz=q;}key=itemKeyFor(rec);
+      if(hover.bad&&(moving||fs||state.credits>=(it.price||0))&&!(it.stairs&&lvl>=maxLv()-1))return toast(hover.say?hover.say:hover.why==='freeonly'?'The rocket parking lot goes on open ground, not on a lot':hover.why==='edge'?'It has to fit on the lot':hover.why&&hover.why!=='poor'&&hover.wall==null?`No room there · ${hover.why} is in the way`:it.stretch?'The sofa doesn\'t fit there · a wall or something else is in the way':'It can\'t go there');
       if(state.items[key])return toast(hover.top?'Something is already on that table':'That spot is taken');
       if(it.stairs&&lvl>=maxLv()-1)return toast('No storey above this one');}
     if(rec.lot&&ITEM_BY[rec.type]?.stretch)rec._snap=1;
-    if(moving){const keep={...moving.rec};for(const f of['p','f','lot','i','j','l','rot','y','gx','gy'])delete keep[f];rec={...keep,...rec,t0:keep.t0??rec.t0};if(rec.t0==null)delete rec.t0;if(rec._snap){delete rec._snap;sofaSnapRec(rec);}
-      pending=moving.snap;changed();moving=null;if(rec.type==='rkpark')rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);state.items[key]=rec;addObj('items',key,rec);commit();toast(`${it.name} moved`,true);setTool('pick');return;}
-    if(rec._snap){delete rec._snap;sofaSnapRec(rec);}if(it.grow)rec.t0=Date.now();if(it.id==='apple')rec.yt=1;if(it.cat==='wild')rec.placed=1;
+    if(moving){const keep={...moving.rec};for(const f of['p','f','lot','i','j','l','rot','y','gx','gy','hy'])delete keep[f];rec={...keep,...rec,t0:keep.t0??rec.t0};if(rec.t0==null)delete rec.t0;if(rec._snap){delete rec._snap;sofaSnapRec(rec);}
+      const mv=moving;pending=moving.snap;changed();moving=null;if(rec.type==='rkpark')rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);if(rec.y)styMakeRoom(rec.lot?key.replace(/\|t$/,''):tableUnder(new V3(...rec.p)));topsCarry(mv.tops||[],mv.rec,key,rec);commit();toast(`${it.name} moved`,true);setTool('pick');return;}
+    if(rec._snap){delete rec._snap;sofaSnapRec(rec);}if(it.grow)rec.t0=Date.now();if(cropTree(it.id))rec.yt=1;if(it.cat==='wild')rec.placed=1;if(it.sty){const lk=styNew(it).lk;if(lk)rec.lk=lk;}
     const ip=it.price||0;if(!fs&&state.credits<ip)return toast(`Not enough credits · ${it.name} costs ₵${fmt(ip)}`);
-    begin();changed();if(rec.type==='rkpark'&&!rec.lot){const n=rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);if(n)setTimeout(()=>toast(`Cleared ${n} natural thing${n>1?'s':''} under the parking lot`,true),600);}if(SEED_T[itemType]){delete rec.dna;if(fs)cropUnstash(rec,state.storage[itemType]);dnaOf(rec);}if(fs)state.storage[itemType]--;else{state.credits-=ip;if(ip)toast(`${it.name} · ₵${fmt(ip)}`,true);}state.items[key]=rec;addObj('items',key,rec);commit();if(fs)renderTray();keepPlacing();}
+    begin();changed();if(rec.type==='rkpark'&&!rec.lot){const n=rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);if(n)setTimeout(()=>toast(`Cleared ${n} natural thing${n>1?'s':''} under the parking lot`,true),600);}if(SEED_T[itemType]){delete rec.dna;if(fs)cropUnstash(rec,state.storage[itemType]);dnaOf(rec);}if(fs){state.storage[itemType]--;lookOut(rec);}else{state.credits-=ip;if(ip)toast(`${it.name} · ₵${fmt(ip)}`,true);}state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);if(rec.y)styMakeRoom(rec.lot?key.replace(/\|t$/,''):tableUnder(new V3(...rec.p)));commit();if(fs)renderTray();keepPlacing();}
 });
 /* after placing something from the catalog it stays in your hand, so you can put down another straight away; Ctrl or
    clicking it in the catalog again puts it away */
@@ -123,9 +125,10 @@ canvas.addEventListener('pointerup',e=>{
   /* a right click that didn't drag turns an item or stairs you're placing by 90°; on the thing you have selected it turns
      that 45° (and it stays selected); anywhere else it puts the tool back */
   if(drag?.type==='cam'&&drag.btn===2&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5&&tool!=='look'){drag=null;
-    if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){const nk=rotateItem(k);const o2=objs.items.get(nk||k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){rot=(rot+(ITEM_BY[itemType]?.stairs?2:1))%8;hoverKey='~';updateHover();return;}   /* 45° a turn (stairs 90°) */setTool('look');return;}
+    if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){const nk=rotateItem(k);const o2=objs.items.get(nk||k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){if(btBack()||pipeOut())return;rot=(rot+(ITEM_BY[itemType]?.stairs||ITEM_BY[itemType]?.quarter?2:1))%8;hoverKey='~';updateHover();return;}   /* 45° a turn (stairs 90°) */setTool('look');return;}
   if(drag?.type==='wallrun'){const d=drag;drag=null;canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved){applyWallRun(d);const s=d.plan&&!d.plan.bad&&d.plan.segs[0];if(s&&state.walls[segKey(s)])selectWall(segKey(s));else if(selWall)showWallSel();}
     else if(d.door&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){deselectLot();deselectWall();if(!sameSel(d.door))openPop(d.door,e.clientX,e.clientY);}
+    else if(CUZ.on&&!d.sel){deselectLot();closePop();toast('Nothing to customize on a wall');}
     else if(!d.sel&&selWall&&runSegs(d.r).some(s=>segKey(s)===selWall.key))deselectWall();/* a second click on the wall lets it go */
     else{selectWall(segKey(runSegs(d.r)[0]));if(d.sel)showWallSel();}return;}
   if(drag?.type==='fillpaint'){drag=null;commit();hoverKey='~';return;}
@@ -139,11 +142,11 @@ canvas.addEventListener('pointerup',e=>{
 
   if(drag?.type==='pan'){const d=drag;drag=null;canvas.style.cursor='';if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){
     if(tool==='pick'){aim({x:e.clientX,y:e.clientY});const fh=ray.intersectObject(fillG,true)[0];if(fh&&fh.distance<groundT()+2){const id=fh.object.userData.key;closePop();return openFillPanel(state.fills[id],id);}}
-  if(tool!=='pick'){if(d.obj?.userData.kind==='lots'){setTool('pick');selectLot(d.obj.userData.key);toast('Lot selected · drag the arrows to resize, the yellow handle to move',true);}else deselectLot();return;}deselectWall();if(sameSel(d.obj)){deselectLot();return;}if(!d.obj&&!lvl){const w=pickSphere(),o=w&&waterDist(w)<0&&!ray.intersectObjects([groups.lots,groups.floors],true).some(h=>h.distance<groundT())&&openWaterPop(w,e.clientX,e.clientY);if(o){deselectLot();return;}}if(d.obj?.userData.kind==='lots')selectLot(d.obj.userData.key);else deselectLot();if(d.obj){const wr=state.items[d.obj.userData.key];if(wr?.type==='wreck'){if(!wr.land)toast('Your rocket is stuck in the water · build a boat and push it ashore first');else openPop(d.obj,e.clientX,e.clientY);}else openPop(d.obj,e.clientX,e.clientY);}}return;}
+  if(tool!=='pick'){if(d.obj?.userData.kind==='lots'){setTool('pick');selectLot(d.obj.userData.key);toast('Lot selected · drag the arrows to resize, the yellow handle to move',true);}else deselectLot();return;}deselectWall();if(sameSel(d.obj)){deselectLot();return;}if(CUZ.on&&(!d.obj||d.obj.userData.kind==='lots')){deselectLot();closePop();return;}if(!d.obj&&!lvl){const w=pickSphere(),o=w&&waterDist(w)<0&&!ray.intersectObjects([groups.lots,groups.floors],true).some(h=>h.distance<groundT())&&openWaterPop(w,e.clientX,e.clientY);if(o){deselectLot();return;}}if(d.obj?.userData.kind==='lots')selectLot(d.obj.userData.key);else deselectLot();if(d.obj){const wr=state.items[d.obj.userData.key];if(wr?.type==='wreck'){if(!wr.land)toast('Your rocket is stuck in the water · build a boat and push it ashore first');else openPop(d.obj,e.clientX,e.clientY);}else openPop(d.obj,e.clientX,e.clientY);}}return;}
   if(drag?.type==='del'){drag=null;pending=null;hoverKey='~';updateHover();return;}
   if(drag?.type==='cam'){drag=null;pending=null;return;}finishDrag();});
 canvas.addEventListener('pointerleave',()=>{if(!drag){pointer=null;clearGhost();hoverKey='';hl.visible=marker.visible=foot.visible=selBox.visible=false;}});
-canvas.addEventListener('wheel',e=>{e.preventDefault();if(tool==='path'&&!fp&&e.shiftKey){pathSize((e.deltaY||e.deltaX)>0?-.2:.2);return;}if(fp&&LOTCAM.on){LOTCAM.dist=Math.max(4,Math.min(18,LOTCAM.dist*Math.pow(1.0012,e.deltaY)));return;}if(scope){scope.fov=Math.max(1.2,Math.min(25,scope.fov*Math.pow(1.0015,e.deltaY)));return;}if(fp&&!intro){hotSelect(((profile.hotSel||0)+(e.deltaY>0?1:-1)+6)%6);return;}if(fp||intro)return;if(tool==='item'&&itemType==='rkpark'){rkpWheel(e.deltaY);return;}cam.dist=Math.max(6,Math.min(maxDist(),cam.dist*Math.pow(1.0015,e.deltaY)));},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();if(btWheel(e))return;if(e.shiftKey&&!fp&&tool==='item'&&ITEM_BY[itemType]?.wall){hangStep((e.deltaY||e.deltaX)>0?-1:1);return;}if(tool==='path'&&!fp&&e.shiftKey){pathSize((e.deltaY||e.deltaX)>0?-.2:.2);return;}if(fp&&LOTCAM.on){LOTCAM.dist=Math.max(4,Math.min(18,LOTCAM.dist*Math.pow(1.0012,e.deltaY)));return;}if(scope){scope.fov=Math.max(1.2,Math.min(25,scope.fov*Math.pow(1.0015,e.deltaY)));return;}if(fp&&!intro){hotSelect(((profile.hotSel||0)+(e.deltaY>0?1:-1)+6)%6);return;}if(fp||intro)return;if(tool==='item'&&itemType==='rkpark'){rkpWheel(e.deltaY);return;}cam.dist=Math.max(6,Math.min(maxDist(),cam.dist*Math.pow(1.0015,e.deltaY)));},{passive:false});
 canvas.addEventListener('dblclick',e=>{if(fp||intro)return;aim({x:e.clientX,y:e.clientY});const d=pickSphere();if(d)flyTo=d;});
 addEventListener('keydown',e=>{
   /* Esc closes whatever inventory or storage is open first, before it would open the Esc menu */
@@ -153,7 +156,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'&&!$('rocket').hidden){$('rkX').click();return;}
   if(e.code==='Escape'&&!$('menuWrap').hidden){closeMenu();return;}
   if((e.code==='Tab'||e.code==='Escape')&&!$('pins').hidden){e.preventDefault();togglePins();return;}
-  {const t=e.target.closest&&e.target.closest('input,textarea');if(t&&!(e.code==='KeyI'&&/^(range|checkbox|radio)$/.test(t.type)))return;}
+  {const t=e.target.closest&&e.target.closest('input,textarea');/* a slider or a tick box you've just used keeps only its own keys (arrows, space...): the rest go on working */if(t&&!(/^(range|checkbox|radio)$/.test(t.type)&&!/^(Arrow|Home|End|Page|Space|Tab|Enter)/.test(e.code)))return;}
   const k=e.code;keys.add(k);
   if(intro&&intro.menu||!$('title').hidden||!$('tiCredits').hidden){if(k==='Escape'){if(!$('tiCredits').hidden)tiCredClose();else if(!$('menuWrap').hidden)closeMenu();else if(!$('custom').hidden)custClose(false);}return;}
   if(intro){if(k==='Escape')endIntro();return;}
@@ -175,11 +178,12 @@ addEventListener('keydown',e=>{
       noise(.25,500,.8,.18,'lowpass');tone(140,90,.18,'sine',.12);}
     return;}
   if(fp&&e.ctrlKey&&['KeyS','KeyD','KeyF','KeyP','KeyA','KeyE','KeyG','KeyH','KeyJ','KeyK','KeyL','KeyO','KeyU','KeyB'].includes(k))e.preventDefault();
-  if(fp){if(k==='Escape'){openMenu();return;}{const hk=/^Digit([1-6])$/.exec(k);if(hk)hotSelect(+hk[1]-1);}if(k==='KeyT'){enterScope();return;}if(k==='KeyY'&&fp.emote==null){fp.emote=0;tone(260,180,.22,'sawtooth',.18);tone(200,330,.32,'sawtooth',.2,.26);tone(260,180,.22,'sawtooth',.18,.75);tone(200,330,.32,'sawtooth',.2,1.01);}if(k==='Use')fpInteract('key');if(k==='KeyE'){if(!e.repeat&&!e.ctrlKey&&!fp.hs&&!fp.dive&&!VIT.down&&!dlg)openCraft();return;}if(k==='KeyP')togglePerson();if(k==='KeyM'){mapBig=!mapBig;$('minimap').classList.toggle('big',mapBig);}if(k==='Space'){e.preventDefault();if(NEED.trip||(fp.sit&&fp.sit.bed))return;const gh=groundH(fp.p),floatY=-.35+.22-1.6;if(fp.swim){if(fp.y>floatY-.25){fp.vy=7.2;sfx('jump');}}else if(fp.wr){/* off the wall (each further jump before landing is a little weaker) */wrEnd('jump');sfx('jump');}
-    else if(fp.y<=Math.max(gh,fp.gnd??gh)+.02){fp.vy=(fp.y<-.65?5.6:5)*(skillHas('e3')?1.14:1)*buffMul('jump');fp.dj=0;sfx('jump');}
-    else if(!fp.dj){/* double jump, with a somersault */fp.dj=1;fp.vy=(Math.max(fp.vy,0)*.3+4.8)*(skillHas('e3')?1.14:1)*buffMul('jump');fp.flipT=0;sfx('jump');}}return;}
+  if(fp){if(k==='Escape'){openMenu();return;}{const hk=/^Digit([1-6])$/.exec(k);if(hk)hotSelect(+hk[1]-1);}if(k==='KeyT'){enterScope();return;}if(k==='KeyY'&&fp.emote==null){fp.emote=0;tone(260,180,.22,'sawtooth',.18);tone(200,330,.32,'sawtooth',.2,.26);tone(260,180,.22,'sawtooth',.18,.75);tone(200,330,.32,'sawtooth',.2,1.01);}if(k==='Use')fpInteract('key');if(k==='KeyE'){if(!e.repeat&&!e.ctrlKey&&!fp.hs&&!fp.dive&&!VIT.down&&!dlg)openCraft();return;}if(k==='KeyP')togglePerson();if(k==='KeyM'){mapBig=!mapBig;$('minimap').classList.toggle('big',mapBig);}if(k==='Space'){e.preventDefault();if(NEED.trip||(fp.sit&&fp.sit.bed))return;const gh=groundH(fp.p),floatY=(poolTop(fp.p)??-.35)+.22-1.6;if(fp.swim){if(fp.y>floatY-.25){fp.vy=7.2;sfx('jump');}}else if(fp.wr){/* off the wall (each further jump before landing is a little weaker) */wrEnd('jump');sfx('jump');}
+    else if(fp.y<=Math.max(gh,fp.gnd??gh)+.02){fp.vy=FPG.j*(fp.y<-.65?5.6:5)*(skillHas('e3')?1.14:1)*buffMul('jump');fp.dj=0;sfx('jump');}
+    else if(!fp.dj){/* double jump, with a somersault */fp.dj=1;fp.vy=FPG.j*(Math.max(fp.vy,0)*.3+4.8)*(skillHas('e3')?1.14:1)*buffMul('jump');fp.flipT=0;sfx('jump');}}return;}
   if((e.ctrlKey||e.metaKey)&&(k==='KeyY'||(k==='KeyZ'&&e.shiftKey))){e.preventDefault();redo();return;}
-  if((e.ctrlKey||e.metaKey)&&k==='KeyZ'){e.preventDefault();undo();return;}
+  if((e.ctrlKey||e.metaKey)&&k==='KeyZ'){e.preventDefault();if(tool==='item'&&!fp&&BT.on)btBack();/* a belt being laid: its last piece */else undo();return;}
+  if(btKey(k,e)||hangKey(k,e)){e.preventDefault();return;}
   if(k==='KeyR'&&!e.ctrlKey){if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='paste')pasteRot+=Math.PI/12;else rot=(rot+(hover?.free?1:2))%8;hoverKey='~';}
   if(k==='KeyC'&&!e.ctrlKey)toggleCut();
   if(k==='KeyV'&&!e.ctrlKey)toggleAll();
@@ -211,7 +215,7 @@ $('lvlUp').onclick=()=>setLvl(lvl+1);$('lvlDn').onclick=()=>setLvl(lvl-1);
 function hintFor(){
   if(tool==='connect')return fillPick?'Now click the side of the other building that faces it':'Click the side of a building, then the side of the building across from it';
   if(tool==='skybridge')return skyFrom?'Now click the door on the other building · click the first door again to cancel':`Click a door, then the door it should connect to · ₵${SKY_PRICE} a metre · works between floors and over long distances`;
-  if(tool==='pin')return'Click the ground to mark it on your map · click a pin to remove it';if(tool==='pick')return'Select: click a thing for its storage and sell buttons · drag it to move it · middle-click marks it on the map · drag a wall to slide it, drag its end to stretch it · click a lot to resize it';if(tool==='look')return'Drag to move around · turn on Select (top bar) to change things · pick a card to build';if(moving&&tool==='item')return`Moving ${ITEM_BY[moving.rec.type]?.name} · click where it should go · right click turns it · Esc cancels`;
+  if(tool==='pin')return'Click the ground to mark it on your map · click a pin to remove it';if(tool==='pick'&&CUZ.on)return'Customize: click a thing to change its style, colours or pictures';if(tool==='pick')return'Select: click a thing for its storage and sell buttons · drag it to move it · middle-click marks it on the map · drag a wall to slide it, drag its end to stretch it · click a lot to resize it';if(tool==='look')return'Drag to move around · turn on Select (top bar) to change things · pick a card to build';if(moving&&tool==='item')return`Moving ${ITEM_BY[moving.rec.type]?.name} · click where it should go · right click turns it · Esc cancels`;
   if(tool==='lot')return`Click open ground to lay a ${lotSize} × ${lotSize} lot · right-drag or R turns it 5° · ${lotStone(lotSize,lotSize)} stone`;
   if(tool==='wall'&&WALL_BY[wallStyle]?.fence)return'Drag along a lot\'s grid lines to build a fence · gates are under House, Doors';if(tool==='wall')return`Drag along a lot's grid lines to build walls`+(lvl?' · needs a wall or floor below':'');
   if(tool==='floor')return`Click or drag a rectangle on a lot to lay floor · click or drag over a connector's tiles to change them`;
@@ -223,20 +227,27 @@ function hintFor(){
   if(tool==='paste')return clip?`Click to paste · R turns it · ${clipTxt()}`:'Copy something with Select first';
   if(tool==='door')return'Click a wall to fit the door';
   if(tool==='window')return'Click a wall to fit the window · it replaces a door there';
+  if(ITEM_BY[itemType].line)return'Click on a lot, where it starts';
+  if(ITEM_BY[itemType].fac)return'Goes on a lot'+(facHubs[ITEM_BY[itemType].fac]?', onto a belt or at its end':ITEM_BY[itemType].fac==='lift'?', at the end of a belt':'')+' · right click turns it · Esc stops';
   return ITEM_BY[itemType].bridge?'Put the middle over a lake or river · right click or R turns it':ITEM_BY[itemType].stairs?'Stairs go on a lot and climb to the level above · right click turns 90°':'Place anywhere outside, or on a lot tile · right click turns 90° · Esc stops';
 }
 function setHint(s){$('hint').textContent=s||hintFor();}
 /* hold (ms): a message that has to be read stays that long; others wait behind it */
-let toastT;const TQ={till:0,q:[],on:0};function toast(s,good,hold){const now=performance.now();if(now<TQ.till&&!hold){if(TQ.q.length<5)TQ.q.push([s,good]);if(!TQ.on)TQ.on=setTimeout(tqNext,TQ.till-now);return;}if(hold)TQ.till=now+hold;const t=$('toast');t.textContent=s;t.classList.toggle('good',!!good);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),hold||2200);}
+let toastT;const TQ={till:0,q:[],on:0};function toast(s,good,hold){if(CREATIVE)s=crTxt(s);const now=performance.now();if(now<TQ.till&&!hold){if(TQ.q.length<5)TQ.q.push([s,good]);if(!TQ.on)TQ.on=setTimeout(tqNext,TQ.till-now);return;}if(hold)TQ.till=now+hold;const t=$('toast');t.textContent=s;t.classList.toggle('good',!!good);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),hold||2200);}
 function tqNext(){TQ.on=0;TQ.till=0;const m=TQ.q.shift();if(!m)return;toast(...m);if(TQ.q.length)TQ.on=setTimeout(tqNext,2000);}
-const toolList=()=>[['lot','Lot','▣'],['wall','Wall','▮'],['floor','Floor','▦'],['roof','Roof','⌂'],['skybridge','Sky bridge','⌒'],['connect','Connector','⧉'],['select','Copy area','⬚'],...(clip?[['paste','Paste','⎘']]:[])];
-const TABS=[['build','Build'],['farm','Farm'],['home','Home'],['doors','Doors & windows'],['stairs','Stairs'],['neon','Neon'],['storage','Storage']];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function card(act,on,ic,name,price,extra=''){return`<button class="card${on?' on':''}" data-act="${act}"><span class="ic" style="${ic.style||''}">${ic.txt||''}</span><span class="n">${esc(name)}</span>${extra}${price?`<span class="p">${typeof price==='string'?esc(price):'₵'+fmt(price)}</span>`:''}</button>`;}
-const iconOf=x=>x.icon?{style:`background-image:url(${x.icon})`}:{txt:'◆'};
 const lotIcon={};for(const n of LOT_SIZES)lotIcon[n]=cv(96,96,(c,w,h)=>{c.drawImage(stoneTex.image,0,0,w,h);c.strokeStyle='rgba(255,244,192,.8)';c.lineWidth=1.5;for(let k=0;k<=n;k++){const p=8+k*(w-16)/n;c.beginPath();c.moveTo(p,8);c.lineTo(p,h-8);c.moveTo(8,p);c.lineTo(w-8,p);c.stroke();}}).toDataURL();
 function renderTray(){if(typeof beltRender==='function')beltRender();setHint();}
-function setTool(t){if(t==='look'&&selDefault)t='pick';closePop();if(t!=='pick')deselectWall();skyFrom=null;fillPick=null;if(moving)cancelMove();if(t!=='pick')deselectLot();tool=t;$('bPick').classList.toggle('on',t==='pick');$('bDel').classList.toggle('on',t==='delete');$('bDel').setAttribute('aria-pressed',t==='delete');$('bPin').classList.toggle('on',t==='pin');$('bPin').setAttribute('aria-pressed',t==='pin');$('bPick').setAttribute('aria-pressed',t==='pick');clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=selBox.visible=false;canvas.style.cursor='';overlay.visible=!(t==='look'||t==='pick')||lvl>0;renderTray();}
+/* the Customize button: on what's selected or in your hand at once, else on the next thing you click */
+function cuzMark(){$('bCust').classList.toggle('on',CUZ.on);$('bCust').setAttribute('aria-pressed',CUZ.on);const p=tool==='pick'&&!CUZ.on;$('bPick').classList.toggle('on',p);$('bPick').setAttribute('aria-pressed',p);}
+function cuzSet(on){const hand=!moving&&(tool==='item'||tool==='door'||tool==='window'),s=popSel&&{...popSel},r=$('pop').getBoundingClientRect(),x=s&&!$('pop').hidden?r.left-14:innerWidth/2,y=s&&!$('pop').hidden?r.top+24:innerHeight/3;CUZ.on=on;
+  if(hand){cuzMark();renderTray();if(on&&tool==='item'&&!styMore(ITEM_BY[itemType]))toast(`Nothing to customize on the ${ITEM_BY[itemType].name.toLowerCase()} · click something else`);return;}
+  setTool(on?'pick':'look');const o=on&&s&&(s.kind==='items'?objs.items.get(s.key):s.kind==='doors'||s.kind==='windows'?cuzWallObj(s):null);if(o)openPop(o,x,y);else if(on)toast('Customize · click a thing to change how it looks',true);}
+/* a door or window hangs in its wall's group */
+function cuzWallObj(s){let d=null;objs.walls.get(s.key)?.traverse(q=>{if(!d&&q.userData.kind===s.kind)d=q;});return d;}
+$('bCust').onclick=()=>{cuzSet(!CUZ.on);canvas.focus();};
+function setTool(t){if(HANG)HANG.id='';if(CUZ.on){if(t==='look')t='pick';else if(!['pick','item','door','window'].includes(t))CUZ.on=false;}if(t==='look'&&selDefault)t='pick';closePop();if(t!=='pick')deselectWall();skyFrom=null;fillPick=null;if(moving)cancelMove();if(t!=='pick')deselectLot();tool=t;cuzMark();$('bDel').classList.toggle('on',t==='delete');$('bDel').setAttribute('aria-pressed',t==='delete');$('bPin').classList.toggle('on',t==='pin');$('bPin').setAttribute('aria-pressed',t==='pin');clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=selBox.visible=false;canvas.style.cursor='';overlay.visible=!(t==='look'||t==='pick')||lvl>0;renderTray();}
 /* three views: walls down (low cutaway walls), walls up, and every level at once */
 function setView(v){viewMode=v;const wasCut=cutaway,wasAll=showAll;cutaway=v!=='all';showAll=false;
   const NAME={down:'Walls down',up:'Two far sides up',all:'Walls up'},NEXT={down:'up',up:'all',all:'down'};document.querySelectorAll('#views [data-v]').forEach(x=>x.hidden=x.dataset.v!==v);
@@ -247,18 +258,18 @@ $('views').onclick=()=>{cycleView();canvas.focus();};
 function toggleAll(){setView(viewMode==='all'?'down':'all');}
 function toggleCut(){cycleView();}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;setTool(tool==='item'||tool==='door'||tool==='window'?'look':tool);});
-$('bPick').onclick=()=>{if(tool==='pick'){selDefault=false;saveSelDef();setTool('look');}else{selDefault=true;saveSelDef();setTool('pick');}canvas.focus();};
+$('bPick').onclick=()=>{const c=CUZ.on;CUZ.on=false;if(tool==='pick'&&!c){selDefault=false;saveSelDef();setTool('look');}else{selDefault=true;saveSelDef();setTool('pick');}canvas.focus();};
 $('bDel').onclick=()=>{setTool(tool==='delete'?'look':'delete');canvas.focus();};
 $('tray').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)doAct(b.dataset.act);});
 /* every pick in the build menu (belt, core boxes, storage) goes through here */
-function doAct(act){const[k,v]=act.split(':');
-  if(k==='sell'){const x=ITEM_BY[v]||DOOR_BY[v]||WIN_BY[v];if(!x||!stored(v))return;begin();changed();state.storage[v]--;if(!state.storage[v])delete state.storage[v];const half=Math.floor(x.price/2);state.credits+=half;commit();renderTray();toast(`Sold ${x.name} · +₵${fmt(half)}`,true);return;}
+function doAct(act){if(act==='tool:prints'){setTool('look');bprOpen();return;}const[k,v,n]=act.split(':');
+  if(k==='sell'){const x=ITEM_BY[v]||DOOR_BY[v]||WIN_BY[v];if(!x||!stored(v))return;begin();changed();state.storage[v]--;lookGone(v,n?lookList(v,state.storage[v]+1)[+n-1]:null);if(!state.storage[v])delete state.storage[v];const half=Math.floor(x.price/2);state.credits+=half;commit();renderTray();toast(`Sold ${x.name} · +₵${fmt(half)}`,true);return;}
   /* clicking the selected card again deselects it */
   if((k==='item'&&tool==='item'&&itemType===v)||(k==='door'&&tool==='door'&&doorType===v)||(k==='win'&&tool==='window'&&windowType===v)||(k==='tool'&&tool===v&&v!=='look'&&!(v==='wall'&&isFence({style:wallStyle})))){setTool('look');canvas.focus();return;}
   if(k==='tool'&&v==='fence'){if(tool==='wall'&&isFence({style:wallStyle})){setTool('look');canvas.focus();return;}wallStyle=BELT.lastF||'fpicket';setTool('wall');renderTray();}else if(k==='tool'&&v==='wall'&&isFence({style:wallStyle})){wallStyle=BELT.lastW||'log';if(tool!=='wall')setTool('wall');renderTray();}
   else if(k==='tool')setTool(v);else if(k==='lv'){LVT=v;hoverKey='~';renderTray();}else if(k==='rf'){ROOF.shape=v;hoverKey='~';renderTray();}else if(k==='rfm'){ROOF.mat=v;ROOF.color=null;hoverKey='~';BELT.key='';renderTray();}else if(k==='snap'){lotSnapNext();renderTray();}else if(k==='lot'){lotSize=+v;hoverKey='~';renderTray();}else if(k==='wall'){wallStyle=v;BELT[isFence({style:v})?'lastF':'lastW']=v;renderTray();}else if(k==='skyst'){skyStyle=v;renderTray();}else if(k==='floor'){floorStyle=v;renderTray();}
-  else if(k==='item'){itemType=v;rot=0;setTool('item');}else if(k==='door'){doorType=v;setTool('door');}else if(k==='win'){windowType=v;setTool('window');}canvas.focus();}
-$('bPin').onclick=()=>setTool(tool==='pin'?'look':'pin');$('bUndo').onclick=undo;$('bRedo').onclick=redo;
+  else if(k==='item'){itemType=v;rot=0;setTool('item');if(CUZ.on&&!styMore(ITEM_BY[v]))toast(`Nothing to customize on the ${ITEM_BY[v].name.toLowerCase()}`);}else if(k==='door'){doorType=v;setTool('door');}else if(k==='win'){windowType=v;setTool('window');}canvas.focus();}
+$('bPin').onclick=()=>setTool(tool==='pin'?'look':'pin');$('bUndo').onclick=()=>undo();$('bRedo').onclick=()=>redo();
 
 function arm(b,label,fn){let tm;return()=>{if(!b.classList.contains('warn')){if(label()===false)return;b.classList.add('warn');tm=setTimeout(()=>{b.classList.remove('warn');commit();},3000);return;}
   clearTimeout(tm);b.classList.remove('warn');fn();};}
@@ -273,7 +284,7 @@ $('wlist').addEventListener('click',e=>{const th=e.target.closest('[data-th]');i
   else if(w==='play'){const st=slotState(k);if(!st)return toast('That save could not be read');flush();enterWorld(st,k);save();toast(`Playing ${st.name}`,true);$('worlds').hidden=true;}
   else if(w==='copy'){const st=JSON.parse(JSON.stringify(state));st.name=(state.name||'World')+' copy';st.savedAt=Date.now();localSet(a=>{a.worlds[k]=st;});push(k,st);renderWorlds();toast('Copy saved',true);}
   else if(w==='over'){if(!armed2(b,'Replace it?'))return;const st=JSON.parse(JSON.stringify(state));st.name=slotMeta(k)?.name||st.name;st.savedAt=Date.now();localSet(a=>{a.worlds[k]=st;});push(k,st);renderWorlds();toast('Overwritten with this world',true);}
-  else if(w==='del'){if(!armed2(b,'Delete forever?'))return;localSet(a=>{delete a.worlds[k];});delete cloudMeta['w'+k];if(cloudReady)writeChain=writeChain.then(()=>cloud.doc(docPath(k)).delete()).catch(()=>{});renderWorlds();toast('World deleted');}
+  else if(w==='del'){if(!armed2(b,'Delete forever?'))return;localSet(a=>{delete a.worlds[k];});delete cloudMeta['w'+k];if(cloudReady){const at=docPath(k);writeChain=writeChain.then(()=>cloud.doc(at).delete()).catch(()=>{});}renderWorlds();toast('World deleted');}
 });
 $('wlist').addEventListener('change',e=>{const i=e.target.closest('.wn');if(!i||i.tagName!=='INPUT')return;const k=+i.dataset.k,name=i.value.trim().slice(0,28)||`World ${k+1}`;
   if(k===active){state.name=name;commit();flush();}else{const st=slotState(k);if(st){st.name=name;st.savedAt=Date.now();localSet(a=>{a.worlds[k]=st;});push(k,st);}}renderWorlds();});

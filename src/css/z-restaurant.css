@@ -1,0 +1,31 @@
+/* ---------- the player's restaurant (13n5f3): marks over the jobs, and its screen ---------- */
+#rstMk{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+#rstMk .mk{position:absolute;left:0;top:0;width:54px;height:60px;transform-origin:50% 100%}
+#rstMk .mk i{position:absolute;left:0;top:0;width:54px;height:54px;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:#ffd84a;border:3px solid #14112b;box-sizing:border-box}
+#rstMk .mk b{position:absolute;left:8px;top:8px;width:38px;height:38px;display:block}#rstMk .mk b svg,#rstMk .mk b img{width:100%;height:100%;object-fit:contain;display:block}
+#rstMk .k-cook i{background:#ff9a5c}#rstMk .k-serve i,#rstMk .k-pick i{background:#8fe08a}#rstMk .k-clear i{background:#e6cfa4}#rstMk .k-wash i{background:#8fd4f2}#rstMk .k-greet i,#rstMk .k-calm i{background:#ffb0d0}
+#rstMk .late i{background:#ff6a5a}#rstMk .to i{background:#fff}#rstMk .run i{background:conic-gradient(from 45deg,#6fd37a var(--p),#fff7e4 0)}
+#rstMk em{position:absolute;font:700 22px/1 Fredoka,system-ui,sans-serif;font-style:normal;color:#ffe27a;-webkit-text-stroke:5px #14112b;paint-order:stroke fill;transform:translate(-50%,0);animation:rsUp 1.25s ease-out both}
+@keyframes rsUp{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}20%{opacity:1;transform:translate(-50%,-6px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-64px)}}
+#rstPan{position:fixed;inset:0;z-index:60;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:16px;box-sizing:border-box;background:rgba(5,4,14,.45);font-family:Fredoka,system-ui,sans-serif;color:#fff}#rstPan[hidden]{display:none}
+#rstPan .rsBox{width:min(980px,100%);max-height:min(680px,100%);display:flex;flex-direction:column;gap:14px;box-sizing:border-box;padding:18px;border-radius:26px;border:3.5px solid #14112b;background:linear-gradient(180deg,#c4483c,#7c2436);box-shadow:0 7px 0 #14112b,0 20px 44px rgba(0,0,0,.45)}
+#rstPan header{display:flex;align-items:center;gap:14px}#rstPan h2{margin:0;font:600 28px/1 Fredoka,system-ui,sans-serif;color:#fff;letter-spacing:0;text-transform:none}
+#rstPan h3{margin:0 0 8px;font:600 18px/1.2 Fredoka,system-ui,sans-serif;color:#fff;letter-spacing:0;text-transform:none}#rstPan section>h3:not(:first-child){margin-top:14px}
+#rstPan button{font:600 17px/1.1 Fredoka,system-ui,sans-serif;color:#14112b;background:#fff;border:3px solid #14112b;border-radius:14px;box-shadow:0 4px 0 #14112b;cursor:pointer;letter-spacing:0;text-transform:none;text-shadow:none;clip-path:none;margin:0;padding:0}
+#rstPan button:hover:not(:disabled){filter:brightness(1.06)}#rstPan button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #14112b}#rstPan button:focus-visible{outline:3px solid #19f0ff;outline-offset:2px}#rstPan button:disabled{opacity:.4;cursor:default}
+#rstPan .rsX{width:44px;height:44px;font-size:18px}#rstPan .rsO{margin-left:auto;display:flex;align-items:center;gap:10px;height:44px;padding:0 18px;font-size:19px;background:#d9d3df}#rstPan .rsO i{width:14px;height:14px;border-radius:50%;border:2.5px solid #14112b;background:#ff6a5a}#rstPan .rsO.on{background:#a5ec9a}#rstPan .rsO.on i{background:#2fbf4a}
+#rstPan .rsS{display:inline-flex;gap:2px}#rstPan .rsS i{width:26px;height:26px;color:#5c1b2a}#rstPan .rsS i.on{color:#ffd84a}#rstPan .rsS i.half{color:#e0a050}#rstPan .rsS svg{width:100%;height:100%;display:block}
+#rstPan .rsN{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:17px}#rstPan .rsN span{padding:5px 12px;border-radius:12px;border:2.5px solid #14112b;background:#ffd84a;color:#14112b;font-weight:600}
+#rstPan .rsT{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}#rstPan .rsE{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#rstPan .rsT>div,#rstPan .rsE>div{padding:9px 6px 8px;text-align:center;border-radius:14px;border:3px solid #14112b;background:#fff7e4;color:#14112b;min-width:0}#rstPan .rsT b,#rstPan .rsE b{display:block;font-size:21px;line-height:1.1;font-weight:600;white-space:nowrap}#rstPan .rsT small,#rstPan .rsE small{font-size:14px;font-weight:500;color:#5b4a50}
+#rstPan .rsT .net{background:#ffd84a}#rstPan .rsT .bad b{color:#c22b2b}
+#rstPan .rsG{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;min-height:0;flex:1}#rstPan .rsG>section{display:flex;flex-direction:column;min-height:0;min-width:0}
+#rstPan .rsM{overflow:auto;display:grid;align-content:start;gap:8px;padding:10px;border:3px solid #14112b;border-radius:18px;background:rgba(40,6,20,.4);min-height:120px}
+#rstPan .rsD,#rstPan .rsH>div{display:flex;align-items:center;gap:10px;padding:6px 10px 7px 7px;border-radius:14px;border:2.5px solid #14112b;background:#fff7e4;color:#14112b}
+#rstPan .rsD>span:nth-child(2),#rstPan .rsH>div>span:nth-child(2){flex:1;min-width:0}#rstPan .rsD b,#rstPan .rsH b{font-size:17px;font-weight:600}#rstPan .rsD small,#rstPan .rsH small{display:block;font-size:14px;font-weight:500;color:#5b4a50}
+#rstPan .rsI{flex:none;width:50px;height:50px;background:#a5ec9a!important;box-shadow:none!important}#rstPan .rsI img,#rstPan .rsI svg{width:42px;height:42px;object-fit:contain;display:block;margin:auto}
+#rstPan .off{background:#cfc3c0}#rstPan .off .rsI{background:#b0a6a8!important}#rstPan .off .rsI>*{opacity:.45}#rstPan .out small{color:#b3261e}#rstPan .out .rsI{background:#f3c9a8!important}
+#rstPan .rsP{flex:none;display:flex;align-items:center;gap:7px}#rstPan .rsP button{width:36px;height:36px;font-size:22px;box-shadow:0 3px 0 #14112b}#rstPan .rsP b{min-width:50px;text-align:center}#rstPan .rsH .rsP b{min-width:22px}#rstPan .rsP .hi{color:#b3261e}#rstPan .rsP .lo{color:#1c7a34}
+#rstPan .rsH{display:grid;gap:8px}#rstPan .rsH>div{background:#e6d9d2}#rstPan .rsH>div.on{background:#fff7e4}#rstPan .rsH i{flex:none;width:40px;height:40px}#rstPan .rsH i svg{width:100%;height:100%}
+@media (max-width:760px){#rstPan .rsBox{overflow:auto}#rstPan header{flex-wrap:wrap}#rstPan .rsT{grid-template-columns:repeat(4,minmax(0,1fr))}#rstPan .rsG{grid-template-columns:1fr;flex:none}#rstPan .rsM{max-height:320px}}
+@media (prefers-reduced-motion:reduce){#rstMk em{animation-duration:.01s}}

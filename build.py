@@ -2,10 +2,10 @@
 """Build the game from src/.
 
   python3 build.py             the test build, here in the repo: index.html + game.js (endless credits, everything unlocked)
-  python3 build.py --release   the game for players, in dist/: the same with the test switches off, and every file it needs, ready to upload or wrap in an app
+  python3 build.py --release   the game for players, in dist/: the same with every file it needs, ready to upload or wrap in an app
 
   python3 build.py --artifact  what goes on claude.ai, in dist-artifact/: the test build with models, pictures and sounds in packs (packs/*.json), as .glb files
-                               aren't served there. With --release as well: the same, test switches off
+                               aren't served there. With --release as well: the same
 
   src/page.html      page markup, with @css / @loader markers     -> index.html
   src/css/*.css      styles (joined in name order)                -> index.html
@@ -15,19 +15,144 @@
   models/far/*.bin   whole worlds as seen from far away, packed (13ok, tools/far)
   models/deco/*      single statues (12o2), fetched in the background
   images/*.webp      pictures (playstyle badges ps_*, skill pictures pk_*; imgUri in 12zs)
+  flags/*.png        pictures the player can put on the flag (13zx-flag, flags/README.md) -> images/fs_*.webp
   sounds/*.mp3       sound effects and music (see sounds/README.md)
   fonts/             *.css is used as it is; any other *.woff2 (variable weight) becomes an @font-face named after the file
   vendor/three/      three.js r160
 """
-import base64, glob, json, os, shutil, sys
+import base64, glob, gzip, hashlib, json, os, re, shutil, sys
 here = os.path.dirname(os.path.abspath(__file__))
 p = lambda *a: os.path.join(here, *a)
 read = lambda f: open(f, encoding='utf-8').read()
 rel = lambda f: os.path.relpath(f, here).replace(os.sep, '/')
 stem = lambda f: os.path.splitext(os.path.basename(f))[0]
 release, artifact = '--release' in sys.argv[1:], '--artifact' in sys.argv[1:]
-PACK = 2.5 * 1048576   # bytes of files in a pack, before base64
+PACK = 2.5 * 1048576   # bytes of files in a pack, before base85
 
+def cut_out(im, holes):
+    """a picture with no see-through part, on one plain colour: that colour goes, from the edges inwards. holes (flags/holes.json: {"name": [[x, y], ...]}) = points in closed-in bits of background (between legs), which go too"""
+    if im.getchannel('A').getextrema()[0] < 250:
+        return im
+    W, H = im.size
+    px, bg = im.load(), im.getpixel((0, 0))[:3]
+    near = lambda c: max(abs(c[i] - bg[i]) for i in range(3))
+    if any(near(px[x, y]) > 10 for x, y in ((W - 1, 0), (0, H - 1), (W - 1, H - 1))):
+        return im
+    todo = [(x, y) for x in range(W) for y in (0, H - 1)] + [(x, y) for y in range(H) for x in (0, W - 1)] + [tuple(q) for q in holes]
+    out = set()
+    while todo:
+        x, y = todo.pop()
+        if (x, y) in out or not (0 <= x < W and 0 <= y < H) or near(px[x, y]) > 24:
+            continue
+        out.add((x, y))
+        todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    full = max(max(b, 255 - b) for b in bg)
+    rim = {(x + i, y + j) for x, y in out for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2) if 0 <= x + i < W and 0 <= y + j < H} - out
+    soft = {q: near(px[q]) / full for q in rim}   # the smooth edge: how much of the drawing is in the pixel, and the background taken out of its colour
+    for (x, y), a in soft.items():
+        if a < .97 and any((x + i, y + j) in out for i in (-1, 0, 1) for j in (-1, 0, 1)):
+            c = px[x, y]
+            px[x, y] = (*(max(0, min(255, round((c[i] - bg[i] * (1 - a)) / max(a, .02)))) for i in range(3)), round(255 * a))
+    for q in out:
+        px[q] = (*bg, 0)
+    return im
+
+
+def flag_pictures():
+    """flags/*.png -> images/fs_<name>.webp: empty edges cut off, at most 900 px. Only the new or changed ones; those whose png is gone are removed"""
+    want = {}
+    for f in sorted(glob.glob(p('flags', '*.[pP][nN][gG]'))):
+        want['fs_' + (re.sub(r'[^a-z0-9]+', '-', stem(f).lower()).strip('-') or 'picture')] = f
+    seen = p('flags', 'built.json')
+    old = json.loads(read(seen)) if os.path.exists(seen) else {}
+    holes = json.loads(read(p('flags', 'holes.json'))) if os.path.exists(p('flags', 'holes.json')) else {}
+    now = {n: hashlib.sha256(open(f, 'rb').read() + (json.dumps(holes[n[3:]]).encode() if n[3:] in holes else b'')).hexdigest()[:16] for n, f in want.items()}
+    for n in set(old) - set(now):
+        if os.path.exists(p('images', n + '.webp')):
+            os.remove(p('images', n + '.webp'))
+    for n, f in list(want.items()):
+        if old.get(n) == now[n] and os.path.exists(p('images', n + '.webp')):
+            continue
+        try:
+            from PIL import Image
+            im = Image.open(f).convert('RGBA')
+            im = cut_out(im, holes.get(n[3:], []))
+            box = im.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
+            im = im.crop(box) if box else im
+            im.thumbnail((900, 900), Image.LANCZOS)
+            im.save(p('images', n + '.webp'), quality=86, method=6)
+        except Exception as e:
+            print(f'build: flag picture {rel(f)} left out: {e}')
+            now.pop(n)
+    if now != old:
+        with open(seen, 'w') as f:
+            json.dump(now, f, indent=1, sort_keys=True)
+
+
+WORDS = {'return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'instanceof', 'else', 'do', 'yield', 'await'}
+
+
+def slim(s):
+    """the code without its comments, for the copies that go online: a line stays on its line, so an error's line number still fits. tools/check_slim.mjs compares the two, piece by piece"""
+    out, i, n, last, deep = [], 0, len(s), '', []   # last: the last thing that wasn't space, to tell a pattern /x/ from a division; deep: open braces, None where a `${ began
+    token = re.compile(r'[A-Za-z_$\u00a1-\uffff][\w$\u00a1-\uffff]*|\d[\w.]*|\s+|.', re.S)
+    pattern = re.compile(r'/(?:[^/\\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/[a-z]*')
+    text = {q: re.compile(q + r'(?:[^\\%s]|\\.)*' % q + q, re.S) for q in '\'"'}
+
+    def template(i):   # from just after ` or } to just after the next ` or ${
+        j = i
+        while s[j] != '`' and s[j:j + 2] != '${':
+            j += 2 if s[j] == '\\' else 1
+        return (j + 1, False) if s[j] == '`' else (j + 2, True)
+    while i < n:
+        c = s[i]
+        if c == '/' and s[i + 1] == '/':
+            i = s.find('\n', i)
+            if i < 0:
+                break
+            while out and out[-1].isspace() and '\n' not in out[-1]:
+                out.pop()
+            continue
+        if c == '/' and s[i + 1] == '*':
+            j = s.index('*/', i) + 2
+            lines = s.count('\n', i, j)
+            out.append('\n' * lines if lines else ' ' if (out and (out[-1][-1:].isalnum() or out[-1][-1:] in '_$+-/')) else '')
+            i = j
+            continue
+        if c in text:
+            m = text[c].match(s, i)
+            i, last = m.end(), 'x'
+            out.append(m.group())
+            continue
+        if c == '`' or (c == '}' and deep and deep[-1] is None):
+            if c == '}':
+                deep.pop()
+            j, more = template(i + 1)
+            if more:
+                deep.append(None)
+            out.append(s[i:j])
+            i, last = j, '(' if more else 'x'
+            continue
+        if c == '/' and (not last or last in WORDS or not (last[-1].isalnum() or last[-1] in '_$)]}')):
+            m = pattern.match(s, i)
+            if m:
+                out.append(m.group())
+                i, last = m.end(), 'x'
+                continue
+        m = token.match(s, i)
+        t = m.group()
+        i = m.end()
+        if t == '{':
+            deep.append('{')
+        elif t == '}' and deep:
+            deep.pop()
+        out.append(t)
+        if not t.isspace():
+            last = t
+    return ''.join(out)
+
+
+flag_pictures()
 models = [p('models', n + '.glb') for n in read(p('models/ORDER')).split()]
 files = {}
 for kind, fs in (('model', models), ('img', glob.glob(p('images', '*.webp'))), ('far', glob.glob(p('models', 'far', '*.bin'))), ('food', glob.glob(p('models', 'food', '*.glb'))), ('deco', glob.glob(p('models', 'deco', '*'))), ('snd', glob.glob(p('sounds', '*.mp3')))):
@@ -40,11 +165,16 @@ if artifact:
     last = None
     for k, (f, b) in files.items():
         kind = 'late' if k.startswith(('snd/music-boss', 'snd/music-berg')) else 'floor' if k.startswith('img/fl_') and k != 'img/fl_icons' else k.split('/')[0]   # LATER in loader.js: fetched on its own
-        if last and (kind != last or size + b > (PACK / 3 if kind == 'floor' else PACK)):
+        raw = open(p(f), 'rb').read()
+        z = f.endswith('.glb')   # models get a quarter smaller; loader.js unzips them
+        if z:
+            raw = gzip.compress(raw, 9, mtime=0)
+        zb = len(raw)
+        if last and (kind != last or size + zb > (PACK / 3 if kind == 'floor' else PACK)):
             n, size = n + 1, 0
-        last, size, name = kind, size + b, f'packs/{n}.json'
-        packs.setdefault(name, {})[k] = base64.b64encode(open(p(f), 'rb').read()).decode()
-        files[k] = [name, b, 1]
+        last, size, name = kind, size + zb, f'packs/{n}.json'
+        packs.setdefault(name, {})[k] = base64.b85encode(raw).decode()
+        files[k] = [name, b, 2 if z else 1]
 
 fontcss = ''.join(read(f) for f in sorted(glob.glob(p('fonts', '*.css'))))
 fonts = sorted(glob.glob(p('fonts', '*.woff2')))
@@ -53,6 +183,8 @@ for f in fonts:
         fontcss += '@font-face{font-family:"%s";src:url(%s) format("woff2");font-weight:300 700;font-display:block}\n' % (stem(f), rel(f))
 css = fontcss + ''.join(read(f) for f in sorted(glob.glob(p('src/css/*.css'))))
 js = ''.join(read(f) for f in sorted(glob.glob(p('src/js/*.js'))))
+if release or artifact:
+    js = slim(js)
 loader = read(p('src/loader.js'))
 
 
@@ -64,8 +196,6 @@ def put(s, old, new):
 
 loader = put(loader, '/*@list*/{}/*list@*/', json.dumps(files, separators=(',', ':')))
 page = put(put(read(p('src/page.html')), '<!--@css-->', '<style>\n' + css + '</style>'), '<!--@loader-->', loader)
-if release:
-    js = put(js, 'const DEV_BUILD=true;', 'const DEV_BUILD=false;')
 out = p('dist-artifact') if artifact else p('dist') if release else here
 if out != here:
     shutil.rmtree(out, ignore_errors=True)

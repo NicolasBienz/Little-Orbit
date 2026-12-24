@@ -13,7 +13,7 @@ function psBadge(id){return`<img src="${imgUri('ps_'+id)}" alt="" draggable="fal
 /* the same as an image, for the rocket's screen (a canvas) */
 var PS_IMG={};
 function psImg(id){if(PS_IMG[id])return PS_IMG[id];const im=new Image();im.onload=()=>{PSC.dirty=true;};im.src=imgUri('ps_'+id);return PS_IMG[id]=im;}
-function psNeed(){return !!(typeof profile!=='undefined'&&profile)&&psStyles().length<1;}
+function psNeed(){return !CREATIVE&&!!(typeof profile!=='undefined'&&profile)&&psStyles().length<1;}
 /* ---- the pointing glove (the user's 'point' glove, a right hand: the finger along -x, thumb up, palm toward +z) and its rubber-hose arm ---- */
 var PSG={geo:null,tip:null,cuff:null};
 loadModel('glove_point','glove_point.json',sc=>{const g=invhGeo(sc);if(!g)return;PSG.geo=g;const A=g.attributes.position;let mn=1e9,mx=-1e9,ti=0;
@@ -149,7 +149,7 @@ function psConfirm(){const P=PSC;if(!P.sel.length||!P.on||P.c)return;psSet(P.sel
 /* after the landing (or the first crash): a reminder of what you got */
 function psAfterToast(){if(!PSC.tip)return;PSC.tip=0;setTimeout(()=>{try{toast(`${psWhat()}${psStyles().length===1&&!psAll()?' is yours':''} · press K for the skill tree`,true);}catch(e){}},7000);}
 {const f0=playFromTitle;playFromTitle=function(){if(playHold(playFromTitle))return;{const l=$('lostCard');if(l)l.hidden=true;}if(intro&&intro.menu&&!PSC.on&&psNeed()&&intro.rk&&intro.rk.getObjectByName('Hull')){
-    $('title').hidden=true;document.body.classList.remove('title');try{tiCredClose();}catch(e){}psCockStart(f0);return;}return f0.apply(this,arguments);};$('tiPlay').onclick=playFromTitle;}
+    $('title').hidden=true;document.body.classList.remove('title');try{tiCredClose();}catch(e){}psCockStart(f0);return;}return f0.apply(this,arguments);};$('tiPlay').onclick=()=>modeGo(false);$('tiCre').onclick=()=>modeGo(true);}
 {const f0=introUpdate;introUpdate=function(dt){if(intro&&intro.cock&&PSC.on)return psCockUpdate(intro,dt);return f0(dt);};}
 {const f0=endIntro;endIntro=function(){if(PSC.on)psCockAbort();const r=f0.apply(this,arguments);psAfterToast();return r;};$('introSkip').onclick=()=>endIntro();}
 {const f0=finishLanding;finishLanding=function(){const r=f0.apply(this,arguments);psAfterToast();return r;};}

@@ -160,7 +160,7 @@ function paintFill(o){const f=state.fills[o.userData.key],tk=o.userData.tile;if(
 function rebuildFills(){fillG.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});fillG.clear();fillShapes.clear();if(!state)return;state.fills=state.fills||{};
   for(const[id,f]of Object.entries(state.fills)){const S=fillShape(f);if(!S)continue;fillShapes.set(id,S);
     /* an older ground-floor connector may sit on top of crops or rocks: clear them once (placed things go to storage) */
-    if(f.levels.includes(0)&&!f.clr){f.clr=1;let moved=0;for(const[k,it]of Object.entries(state.items)){if(it.lot||it.type==='wreck'||!it.p)continue;const uv=fillUV(S,new V3(...it.p).normalize());if(!uv||uv[0]<-.05||uv[0]>1.05||uv[1]<-.05||uv[1]>1.05)continue;if(!isWild(it)){stash(it.type);moved++;}delete state.items[k];removeObj('items',k);}
+    if(f.levels.includes(0)&&!f.clr){f.clr=1;let moved=0;for(const[k,it]of Object.entries(state.items)){if(it.lot||it.type==='wreck'||!it.p)continue;const uv=fillUV(S,new V3(...it.p).normalize());if(!uv||uv[0]<-.05||uv[0]>1.05||uv[1]<-.05||uv[1]>1.05)continue;if(!isWild(it)){stash(it.type,1,it);moved++;}delete state.items[k];removeObj('items',k);}
       if(moved)setTimeout(()=>toast(`${moved} thing${moved>1?'s':''} under your connector went to storage`,true),800);save();}const g=fillMesh(S,f);g.traverse(o=>{o.userData.kind='fills';o.userData.key=id;});fillG.add(g);}uploadLots();}
 /* walking: floors on each level and the roof are surfaces; the two side walls block */
 function fillSurfaces(d){const out=[];for(const S of fillShapes.values()){
@@ -204,7 +204,7 @@ $('fillPanel').addEventListener('click',e=>{const E=fillEdit;if(!E)return;const 
   if(b.id==='fillDel'){begin();changed();state.credits+=Math.floor(fillCost(state.fills[E.id])/2)+fillPaid(state.fills[E.id]);delete state.fills[E.id];closeFillPanel();rebuild();commit();return toast('Connector removed',true);}
   if(b.id==='fillOk'){const cost=fillDue(E);if(state.credits<cost)return toast(`Not enough credits · ₵${fmt(cost)}`);
     begin();changed();state.credits-=cost;fillFloorMark(E);state.fills=state.fills||{};state.fills[E.id||'C'+Date.now().toString(36)]=f;const was=E.id;{const S=fillShape(f);if(S)for(const[k,it]of Object.entries(state.items)){if(it.lot||!isWild(it))continue;const uv=fillUV(S,new V3(...it.p).normalize());if(uv&&uv[0]>-.05&&uv[0]<1.05&&uv[1]>-.05&&uv[1]<1.05){delete state.items[k];removeObj('items',k);}}
-    let moved=0;if(S&&f.levels.includes(0))for(const[k,it]of Object.entries(state.items)){if(it.lot||isWild(it)||it.type==='wreck')continue;const uv=fillUV(S,new V3(...it.p).normalize());if(uv&&uv[0]>-.05&&uv[0]<1.05&&uv[1]>-.05&&uv[1]<1.05){cropStash(it);stash(it.type);delete state.items[k];removeObj('items',k);moved++;}}
+    let moved=0;if(S&&f.levels.includes(0))for(const[k,it]of Object.entries(state.items)){if(it.lot||isWild(it)||it.type==='wreck')continue;const uv=fillUV(S,new V3(...it.p).normalize());if(uv&&uv[0]>-.05&&uv[0]<1.05&&uv[1]>-.05&&uv[1]<1.05){cropStash(it);stash(it.type,1,it);delete state.items[k];removeObj('items',k);moved++;}}
     if(moved)toast(`${moved} thing${moved>1?'s':''} under the connector went to your storage`,true);}closeFillPanel();rebuild();commit();doneTool();toast(was?(cost<0?`Connector updated · +₵${fmt(-cost)}`:'Connector updated'):`Connector built · ₵${fmt(cost)}`,true);}});
 function lotUnder(){for(const h of ray.intersectObjects(groups.lots.children,true)){let a=h.object;while(a&&!a.userData.kind)a=a.parent;if(a?.userData.kind==='lots')return{lot:a.userData.key,d:h.point.clone().normalize()};}return null;}
 let hexSig='';
@@ -270,12 +270,12 @@ function unstuck(){if(!fp){toast('Unstuck works while you are walking around');r
 $('menuX').onclick=()=>{closeMenu();riLock();};$('unstuck').onclick=unstuck;$('menuWrap').addEventListener('pointerdown',e=>{if(e.target===$('menuWrap'))closeMenu();});
 /* sound effects, made on the fly (no files) */
 /* everything goes through masterGain (SET.vol): sound effects by sfxGain (SET.sfx), music (menu waltz, jukebox, boss fight) by musGain (SET.music), people and
-   creatures by npcGain (SET.npc), enemies by foeGain (SET.foe), the rocket's engine by rckGain (SET.rck). tone, noise, ctone and sample play on whichever is
+   creatures by npcGain (SET.npc), enemies by foeGain (SET.foe), the rocket's engine by rckGain (SET.rck), rain, thunder and wind by wxGain (SET.wx). tone, noise, ctone and sample play on whichever is
    AUB (busIn('npc',fn) sets it while fn runs), else as sound effects */
-let actx=null,sfxGain=null,musGain=null,masterGain=null,npcGain=null,foeGain=null,rckGain=null,AUB=null;
-function busIn(b,fn){const k=AUB;audio();AUB=b==='npc'?npcGain:b==='foe'?foeGain:b==='rck'?rckGain:null;try{return fn();}finally{AUB=k;}}
-function setVols(){if(!actx)return;const v=k=>Math.max(0,Math.min(100,SET[k]))/100;masterGain.gain.value=v('vol');sfxGain.gain.value=v('sfx');musGain.gain.value=v('music');npcGain.gain.value=v('npc');foeGain.gain.value=v('foe');rckGain.gain.value=v('rck');}
-function audio(){if(actx)return actx;try{actx=new (window.AudioContext||window.webkitAudioContext)();masterGain=actx.createGain();masterGain.connect(actx.destination);sfxGain=actx.createGain();sfxGain.connect(masterGain);musGain=actx.createGain();musGain.connect(masterGain);npcGain=actx.createGain();npcGain.connect(masterGain);foeGain=actx.createGain();foeGain.connect(masterGain);rckGain=actx.createGain();rckGain.connect(masterGain);setVols();}catch(e){}return actx;}
+let actx=null,sfxGain=null,musGain=null,masterGain=null,npcGain=null,foeGain=null,rckGain=null,wxGain=null,AUB=null;
+function busIn(b,fn){const k=AUB;audio();AUB=b==='npc'?npcGain:b==='foe'?foeGain:b==='rck'?rckGain:b==='wx'?wxGain:null;try{return fn();}finally{AUB=k;}}
+function setVols(){if(!actx)return;const v=k=>Math.max(0,Math.min(100,SET[k]))/100;masterGain.gain.value=v('vol');sfxGain.gain.value=v('sfx');musGain.gain.value=v('music');npcGain.gain.value=v('npc');foeGain.gain.value=v('foe');rckGain.gain.value=v('rck');wxGain.gain.value=v('wx');}
+function audio(){if(actx)return actx;try{actx=new (window.AudioContext||window.webkitAudioContext)();masterGain=actx.createGain();masterGain.connect(actx.destination);sfxGain=actx.createGain();sfxGain.connect(masterGain);musGain=actx.createGain();musGain.connect(masterGain);npcGain=actx.createGain();npcGain.connect(masterGain);foeGain=actx.createGain();foeGain.connect(masterGain);rckGain=actx.createGain();rckGain.connect(masterGain);wxGain=actx.createGain();wxGain.connect(masterGain);setVols();}catch(e){}return actx;}
 addEventListener('pointerdown',()=>{audio();if(actx?.state==='suspended')actx.resume();},{capture:true});
 function tone(f0,f1,dur,type='sine',g=.25,at=0){const A=audio();if(!A||!SET.vol)return;const t=A.currentTime+at,o=A.createOscillator(),v=A.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
   v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.01);v.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(v).connect(AUB||sfxGain);o.start(t);o.stop(t+dur+.02);}
@@ -303,12 +303,14 @@ try{if(!STORE.text(KEY+'-esc')){STORE.put(KEY+'-esc','1');const escHint=()=>{if(
 /* ---------- rocket storage: what survived the crash ---------- */
 const RITEMS={appleseed:['🌱','Apple tree seeds','From Earth. Plant one to grow an apple tree (needs 1 seed and 1 stick).'],
   fabricator:['🖨️','Fabricator (broken)','It could make anything, if it worked. Sparks a little when you shake it.'],computer:['💻','Computer','The ship\'s computer. It needs a power supply to start.']};
-const rinv=()=>{if(!profile.rinv){profile.rinv=(!state.visit&&state.rinv)||{appleseed:5,fabricator:1,computer:1};delete profile.rinv.birdseed;delete profile.rinv.fuel;}return profile.rinv;};
+/* nothing is given at the start any more: what older games got (five apple seeds, a computer, a broken fabricator) goes, once */
+function giftsOut(){if(profile.giftV)return;profile.giftV=1;const S=profile.rinv;if(!S)return;for(const k of['computer','fabricator'])for(const I of[S,profile.res])if(I&&I[k]>0)I[k]--;if(S.appleseed>0)S.appleseed=Math.max(0,S.appleseed-5);}
+const rinv=()=>{giftsOut();if(!profile.rinv){profile.rinv=(!state.visit&&state.rinv)||{};delete profile.rinv.birdseed;delete profile.rinv.fuel;}return profile.rinv;};
 function openRinv(){if(!state)return;$('rinv').hidden=false;renderRinv();if(fp)try{document.exitPointerLock();}catch(e){}}
 /* ---------- storage: carry stacks with the mouse. Left-click takes the whole stack; right-click takes one more each click;
    click the other side to put down (right-click puts down one). Closing puts anything still carried back where it came from ---------- */
 const ST_KEYS=()=>[...new Set([...Object.keys(RITEMS),...INV.map(x=>x[0])])];
-const stName=k=>RITEMS[k]?.[1]||INV.find(x=>x[0]===k)?.[1]||k,stIcon=k=>RITEMS[k]?.[0]||ICON[k]||'•';
+const stName=k=>RITEMS[k]?.[1]||INV.find(x=>x[0]===k)?.[1]||k,stIcon=k=>ICON[k]||RITEMS[k]?.[0]||'•';
 let held=null;const invOf=w=>w==='S'?rinv():profile.res;
 function renderHeld(){const el=$('heldStack');if(!held){el.hidden=true;return;}el.innerHTML=`${stIcon(held.k)}<b>${held.n}</b>`;el.hidden=false;}
 addEventListener('pointermove',e=>{if(held){const el=$('heldStack');el.style.left=e.clientX+'px';el.style.top=e.clientY+'px';}});
@@ -325,12 +327,12 @@ $('rinvX').onclick=()=>{dropHeldBack();$('rinv').hidden=true;canvas.focus();riLo
 for(const id of['rinvList','rinvBag']){const g=$(id);
   g.addEventListener('click',e=>{const sl=e.target.closest('.slot');stClick(g.dataset.w,sl?.dataset.k||null,false);});
   g.addEventListener('contextmenu',e=>{e.preventDefault();const sl=e.target.closest('.slot');stClick(g.dataset.w,sl?.dataset.k||null,true);});}
-const FOOD={wheat:1,carrot:1,corn:2,pumpkin:3,apple:2,chicken:1};
+const FOOD={wheat:1,carrot:1,corn:2,pumpkin:3,potato:2,strawberry:1,tomato:2,pepper:2,lettuce:1,onion:1,apple:2,banana:3,cocoa:2,cow:2,bull:4,turkey:3,beehive:1,chicken:1};
 function harvest(x){const d=x.def,R_=profile.res,now=Date.now(),t=x.rec.type;
-  if(t==='stick'||t==='pebble'){sfx('pick');R_[t==='stick'?'sticks':'pebbles']++;x.rec.t0=now;saveProfile();save();renderInv();toast(t==='stick'?'+1 stick':'+1 small rock',true);return;}
-  if(t==='pine'){if(R_.axe&&AXE.tpl&&fp&&toolSwing('axe',x))return;if(R_.axe){hotUse('axe');spearThrust=.35;sfx('chop');R_.wood+=d.value;R_.leaves++;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} wood`,true);return;}
-    if(now-(x.rec.lt||0)<15000)return toast('No leaves left within reach · they grow back soon · an axe would fell the tree');
-    sfx('leaf');R_.leaves+=2;x.rec.lt=now;saveProfile();save();renderInv();toast('+2 leaves · you need an axe to chop trees',true);return;}
+  if(t==='stick'||t==='pebble'){sfx('pick');const n2=skillHas('m1')?2:1;R_[t==='stick'?'sticks':'pebbles']+=n2;x.rec.t0=now;saveProfile();save();renderInv();toast(t==='stick'?`+${n2} stick${n2>1?'s':''}`:`+${n2} small rock${n2>1?'s':''}`,true);return;}
+  if(t==='pine'){/* the axe only when it's already in his hand; anything else picks leaves (the user's rule: right click on a tree never swaps what you hold) */const ax=R_.axe>0&&heldItem()==='axe';if(ax&&AXE.tpl&&fp&&toolSwing('axe',x))return;if(ax){hotUse('axe');spearThrust=.35;sfx('chop');R_.wood+=d.value;R_.leaves++;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} wood`,true);return;}
+    if(now-(x.rec.lt||0)<15000)return toast('No leaves left within reach · they grow back soon'+(R_.axe>0?'':' · an axe would fell the tree'));
+    sfx('leaf');const nl=skillHas('m1')?4:2;R_.leaves+=nl;x.rec.lt=now;saveProfile();save();renderInv();toast(`+${nl} leaves`+(R_.axe>0?'':' · you need an axe to chop trees'),true);return;}
   if(t==='mvein'){if(!R_.drill)return toast('Mineral vein · you need a drill to get the ore out (you can craft one: I)');drillStart(x);return;}
   if(t==='boulder'){if(!R_.pickaxe)return toast('You need a pickaxe to break boulders · try picking up small rocks');if(PICK.tpl&&fp&&toolSwing('pickaxe',x))return;hotUse('pickaxe');spearThrust=.35;sfx('mine');R_.stone+=d.value;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} stone`,true);return;}
   if(d.res){R_[d.res]+=d.value;saveProfile();x.rec.t0=now;save();toast(`+${d.value} ${d.res}`,true);return;}
@@ -380,34 +382,40 @@ function selBoxShow(S){if(!S){selBox.visible=false;return;}selBox.visible=true;c
   quad(O,S.x0-W/2,S.y0-W/2,S.x1+W/2,S.y0+W/2,nx,1);quad(O,S.x0-W/2,S.y1-W/2,S.x1+W/2,S.y1+W/2,nx,1);
   quad(O,S.x0-W/2,S.y0+W/2,S.x0+W/2,S.y1-W/2,1,ny);quad(O,S.x1-W/2,S.y0+W/2,S.x1+W/2,S.y1-W/2,1,ny);
   selBox.children.forEach((m,i)=>{m.geometry.dispose();m.geometry=new THREE.BufferGeometry();m.geometry.setAttribute('position',new THREE.Float32BufferAttribute(i?O:F,3));});}
-function makeClip(SA){const c=SA.c,[e1,e2]=basisAt(c),loc=d=>{const q=d.clone().multiplyScalar(R/d.dot(c)).addScaledVector(c,-R);return[q.dot(e1),q.dot(e2)];},ang=v=>Math.atan2(v.dot(e2),v.dot(e1));
-  const S=selContents(SA),out={lots:[],items:[],cost:0};
+/* what a thing out in the open keeps when it's copied: its look, its size, how high it stands on a table, a sofa's length, a bed's size */
+var CLIP_F=['fin','hw','sz','lk','pk','y','len','bw','bl'];
+function makeClip(SA,only){const c=SA.c,[e1,e2]=basisAt(c),loc=d=>{const q=d.clone().multiplyScalar(R/d.dot(c)).addScaledVector(c,-R);return[q.dot(e1),q.dot(e2)];},ang=v=>Math.atan2(v.dot(e2),v.dot(e1));
+  const S=only||selContents(SA),out={lots:[],items:[],cost:0};
   for(const id of S.lots){const L=state.lots[id],src={walls:[],floors:[],items:[]};
     for(const[k,w]of Object.entries(state.walls))if(w.lot===id){src.walls.push({...w,door:state.doors[k]||null,win:state.windows?.[k]?{...state.windows[k]}:null});out.cost+=state.windows?.[k]?WIN_BY[state.windows[k].type]?.price||0:0;out.cost+=priceOf('walls',w)+(state.doors[k]?DOOR_BY[state.doors[k].type]?.price||0:0);}
     for(const f of Object.values(state.floors))if(f.lot===id){src.floors.push({...f});out.cost+=priceOf('floors',f);}
     for(const it of Object.values(state.items))if(it.lot===id){src.items.push({...it});out.cost+=priceOf('items',it);}
-    out.cost+=lotPrice(L.w,L.h);out.lots.push({xy:loc(new V3(...L.c)),a:ang(new V3(...L.ex)),w:L.w,h:L.h,src});}
-  for(const k of S.items){const it=state.items[k];out.items.push({type:it.type,color:it.color,xy:loc(new V3(...it.p)),a:ang(new V3(...it.f))});out.cost+=priceOf('items',it);}
+    out.cost+=lotPrice(L.w,L.h);out.lots.push({xy:loc(new V3(...L.c)),a:ang(new V3(...L.ex)),w:L.w,h:L.h,...(L.hs?{hs:{...L.hs}}:{}),...(L.wt?{wt:{...L.wt}}:{}),src});}
+  for(const k of S.items){const it=state.items[k];const own={};for(const f of CLIP_F)if(it[f]!=null)own[f]=it[f];out.items.push({type:it.type,color:it.color,...own,xy:loc(new V3(...it.p)),a:ang(new V3(...it.f))});out.cost+=priceOf('items',it);}
   return out;}
 function clipPlan(P,th){const[e1,e2]=basisAt(P),cs=Math.cos(th),sn=Math.sin(th);
   const toDir=([x,z])=>P.clone().multiplyScalar(R).addScaledVector(e1,x*cs-z*sn).addScaledVector(e2,x*sn+z*cs).normalize();
   const dirA=(d,a)=>{const v=e1.clone().multiplyScalar(Math.cos(a+th)).addScaledVector(e2,Math.sin(a+th));v.addScaledVector(d,-v.dot(d)).normalize();return v;};
-  const lots=clip.lots.map(L=>{const c=toDir(L.xy);return{rec:{c:c.toArray(),ex:dirA(c,L.a).toArray(),w:L.w,h:L.h},src:L.src};});
-  const items=clip.items.map(it=>{const p=toDir(it.xy);return{type:it.type,color:it.color,p,f:dirA(p,it.a)};});
-  const N=clipNeed();let bad=matHave('stone')<N.stone||matHave('wood')<N.wood||state.credits<N.cr?'money':'';
+  const lots=clip.lots.map(L=>{const c=toDir(L.xy);return{rec:{c:c.toArray(),ex:dirA(c,L.a).toArray(),w:L.w,h:L.h,...(L.hs?{hs:{...L.hs}}:{}),...(L.wt?{wt:{...L.wt}}:{})},src:L.src};});
+  /* a parking lot: only where the planet has none yet */const one=t=>ITEM_BY[t]?.onePerPlanet&&Object.values(state.items).some(x=>x.type===t),items=clip.items.filter(it=>!one(it.type)).map(it=>{const p=toDir(it.xy);const n={type:it.type,color:it.color,p,f:dirA(p,it.a)};for(const k of CLIP_F)if(it[k]!=null)n[k]=it[k];return n;});
+  const N=clipNeed();let bad=clipLocked(clip).length?'lock':matHave('stone')<N.stone||matHave('wood')<N.wood||state.credits<N.cr?'money':'';
   if(!bad)for(const L of lots)if(!lotValid(L.rec)){bad='room';break;}
-  if(!bad)for(const it of items){const def=ITEM_BY[it.type];if(!def)continue;const r=radOf(it.type);if(def.bridge?!bridgeOk(it.p,r):!freeOk(it.p,r)){bad='room';break;}}
+  if(!bad)for(const it of items){const def=ITEM_BY[it.type];if(!def||it.y/* on a table that comes along */)continue;const r=radOf(it.type);if(it.type==='rkpark'?rkpFits(it.p,it.f,it):def.bridge?!bridgeOk(it.p,r):!freeOk(it.p,r)){bad='room';break;}}
   return{lots,items,bad};}
+const globalClip=()=>clip;
+/* the names of what's in a clip that you can't build yet yourself */
+function clipLocked(c){const no=new Set(),t=x=>{if(x&&!CREATIVE&&(x.from?!been(x.from)&&!(profile.kept&&profile.kept[x.id]):x.lic?!bolLic(x.lic):x.skill?!skillHas(x.skill)&&!(x.lic2&&bolLic(x.lic2)):false))no.add(x.name);};
+  for(const L of c.lots){for(const w of L.src.walls){t(WALL_BY[w.style]);if(w.door)t(DOOR_BY[w.door.type]);if(w.win)t(WIN_BY[w.win.type]);}for(const f of L.src.floors)t(FLOOR_BY[f.style]);for(const it of L.src.items)t(ITEM_BY[it.type]);}for(const it of c.items)t(ITEM_BY[it.type]);return[...no];}
 /* what a paste costs: its lots in stone, its log walls in wood */
-const clipNeed=()=>({stone:clip.lots.reduce((a,L)=>a+lotStone(L.w,L.h),0),wood:clip.lots.reduce((a,L)=>a+wallWood(L.src.walls),0),cr:clip.lots.reduce((a,L)=>a+L.src.floors.reduce((q,f)=>q+(f.ceil?0:FLOOR_BY[f.style]?.price||0),0),0)}),clipTxt=()=>{const N=clipNeed();return[N.stone&&`${N.stone} stone`,N.wood&&`${N.wood} wood`,N.cr&&`₵${fmt(N.cr)}`].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1')||'free';};
+const clipNeed=(clip=globalClip())=>({stone:clip.lots.reduce((a,L)=>a+lotStone(L.w,L.h),0),wood:clip.lots.reduce((a,L)=>a+wallWood(L.src.walls),0),cr:clip.lots.reduce((a,L)=>a+L.src.floors.reduce((q,f)=>q+(f.ceil?0:FLOOR_BY[f.style]?.price||0),0)/* and all that has a price, as if you'd placed it */+L.src.walls.reduce((q,w)=>q+(w.style==='log'?0:priceOf('walls',w))+(w.door?DOOR_BY[w.door.type]?.price||0:0)+(w.win?WIN_BY[w.win.type]?.price||0:0),0)+L.src.items.reduce((q,it)=>q+priceOf('items',it),0),0)+clip.items.reduce((a,it)=>a+priceOf('items',it),0)}),clipTxt=c=>{if(CREATIVE)return'free';const N=clipNeed(c);return[N.stone&&`${N.stone} stone`,N.wood&&`${N.wood} wood`,N.cr&&`₵${fmt(N.cr)}`].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1')||'free';};
 function applyPaste(plan){begin();changed();{const N=clipNeed();matAdd('stone',-N.stone);matAdd('wood',-N.wood);state.credits-=N.cr;}const BP=(kind,n)=>{n.bp=bpNew(kind,n);return n;};const now=Date.now(),nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   for(const L of plan.lots){const id='L'+nid();state.lots[id]={...L.rec,ps:lotStone(L.rec.w,L.rec.h)};
     for(const w of L.src.walls){const n={...w,lot:id};delete n.door;delete n.win;delete n.bp;delete n.pw;if(n.style==='log')n.pw=1;const k=wk(id,n.i,n.j,n.d,n.l);state.walls[k]=BP('walls',n);if(w.win){state.windows=state.windows||{};state.windows[k]={...w.win};}if(w.door){const dd={...w.door};delete dd.bp;state.doors[k]=BP('doors',dd);}}
     for(const f of L.src.floors){const n={...f,lot:id};delete n.bp;floorMark(n);state.floors[fk(id,f.i,f.j,f.l)]=BP('floors',n);}
-    for(const it of L.src.items){const n={...it,lot:id};delete n.bp;if(ITEM_BY[n.type]?.grow)n.t0=now;state.items[itemKeyFor(n)]=BP('items',n);}}
-  for(const it of plan.items){if(!ITEM_BY[it.type])continue;const n={type:it.type,p:it.p.toArray(),f:it.f.toArray()};if(it.color!=null)n.color=it.color;if(ITEM_BY[it.type].grow)n.t0=now;state.items['f'+nid()]=BP('items',n);}
+    for(const it of L.src.items){const n={...it,lot:id};delete n.bp;delete n.fid;if(SEED_T[n.type]){/* new plants, not the same seeds again */delete n.dna;dnaOf(n);}if(ITEM_BY[n.type]?.grow)n.t0=now;state.items[itemKeyFor(n)]=BP('items',n);}}
+  for(const it of plan.items){if(!ITEM_BY[it.type])continue;const n={type:it.type,p:it.p.toArray(),f:it.f.toArray()};for(const k of['color',...CLIP_F])if(it[k]!=null)n[k]=it[k];if(ITEM_BY[it.type].grow)n.t0=now;state.items['f'+nid()]=BP('items',n);}
   rebuild();commit();renderTray();toast('Pasted',true);}
-function openSelPop(){const S=selContents(selArea);popSel={kind:'sel'};$('popT').textContent='Selection';$('popC').hidden=true;
+function openSelPop(){const S=selContents(selArea);styPopHide();popSel={kind:'sel'};$('popT').textContent='Selection';$('popC').hidden=true;
   $('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${S.lots.length} lot${S.lots.length===1?'':'s'} and ${S.items.length} outdoor thing${S.items.length===1?'':'s'}</p><button data-p="copy">Copy</button><button data-p="clearsel">Clear selection</button>`;
   const p=$('pop');p.hidden=false;p.style.left='12px';p.style.top='74px';}
 

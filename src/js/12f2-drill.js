@@ -50,24 +50,8 @@ function drillVMPose(g,dt,K){const D=g.userData,t=performance.now()/1000,mv=fp&&
     uvArm(i,H,new V3(s*.36,-.44,.36),false,D.arm);}}
 var H2=Math.PI/2;
 /* ---- mineral veins: a rocky outcrop with chunks of its mineral, smaller while it grows back ---- */
-/* shared: the four rock shapes and one material per mineral; each vein's chunks are merged into one mesh (and the flecks into
-   another), so a vein is 6 meshes, not 30 (there are ~80 on the planet) */
-var VEIN_ROCK=null,VEIN_M={};
-function veinMats(min){if(VEIN_M[min])return VEIN_M[min];const D=MINERALS[min];
-  return VEIN_M[min]={ore:min==='crystal'?new THREE.MeshToonMaterial({color:new THREE.Color(D.col),emissive:new THREE.Color(D.col).multiplyScalar(.45),gradientMap:toonGrad}):toonMat(D.col),fleck:toonMat(D.fleck)};}
-function veinMake(rec){const g=new THREE.Group(),min=MINERALS[rec?.min]?rec.min:'iron',VM=veinMats(min);let s=(rec?.p?Math.abs(rec.p[0]*9973+rec.p[1]*7919)|0:7)+3;const r=()=>(s=(s*16807)%2147483647)/2147483647;
-  if(!VEIN_ROCK)VEIN_ROCK={geo:[[.5,1],[.32,2],[.3,3],[.25,4]].map(([sc,sd])=>rockGeo(sc,sd)),m:[toonMat('#7d7468'),toonMat('#655d53')]};
-  [[0,.3,0],[.35,.18,.15],[-.3,.16,-.2],[.05,.12,.38]].forEach(([x,y,z],i)=>{const o=new THREE.Mesh(VEIN_ROCK.geo[i],VEIN_ROCK.m[(r()*2)|0]);o.position.set(x,y,z);o.rotation.set(r()*3,r()*3,r()*3);g.add(o);});
-  const parts=[],flecks=[],m4=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new V3(0,1,0);
-  for(let i=0;i<12;i++){const a=i*2.4+r()*.4,el=-.05+(i/11)*1.35+r()*.1,rr=.5+r()*.06,p=new V3(Math.cos(a)*Math.cos(el)*rr,.22+Math.sin(el)*rr*.85,Math.sin(a)*Math.cos(el)*rr);
-    let geo,sc;if(min==='crystal'){geo=new THREE.OctahedronGeometry(.09+r()*.06,0);sc=new V3(.6,2.2,.6);}else if(min==='gold'){geo=new THREE.DodecahedronGeometry(.06+r()*.04,0);sc=new V3(1,1,1);}else{geo=new THREE.DodecahedronGeometry(.075+r()*.045,0);sc=new V3(1.3,.75,1.1);}
-    q.setFromUnitVectors(Y,p.clone().sub(new V3(0,.22,0)).normalize());parts.push(geo.applyMatrix4(m4.compose(p,q,sc)));
-    if(min!=='crystal'&&i%2===0){const f=new THREE.TetrahedronGeometry(.04,0);flecks.push(f.applyMatrix4(m4.compose(p.clone().multiplyScalar(1.1),q,new V3(1,1,1))));}}
-  const ore=new THREE.Group();g.add(ore);const og=mergeGeometries(parts);og.computeVertexNormals();{const m=new THREE.Mesh(og,VM.ore);m.userData.own=1;ore.add(m);}parts.forEach(x=>x.dispose());
-  if(flecks.length){const fg=mergeGeometries(flecks);fg.computeVertexNormals();{const m=new THREE.Mesh(fg,VM.fleck);m.userData.own=1;ore.add(m);}flecks.forEach(x=>x.dispose());}
-  inkOut(g);grower(g,rec,ITEM_BY.mvein.grow,1.15,p=>{ore.scale.setScalar(.15+.85*p);});return g;}
 var DRILL_ITEMS=[
-  {id:'mvein',name:'Mineral vein',cat:'wild',th:'earth',price:0,plant:1,grow:240,value:2,crop:'minerals',make:veinMake},
+  {id:'mvein',name:'Mineral vein',cat:'wild',th:'earth',price:0,plant:1,grow:240,value:2,crop:'minerals'},
   {id:'mdrillbox',name:'Drill crate',cat:'wild',th:'earth',price:0,make(rec){const g=new THREE.Group(),W=toonMat('#a8743e'),WD=toonMat('#7a5028'),MT=toonMat('#9aa2ac');
     bx(g,.9,.5,.55,W,0,.25,0);for(const y of[.08,.42])bx(g,.92,.07,.57,WD,0,y,0);for(const x of[-.44,.44])for(const z of[-.27,.27])bx(g,.06,.52,.06,MT,x,.26,z);
     const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#1c1c20';x.font='900 52px Fredoka,system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('DRILL',146,58);x.lineWidth=5;x.strokeStyle='#1c1c20';x.lineJoin=x.lineCap='round';x.fillStyle='#ffcf1c';x.beginPath();x.moveTo(18,46);x.lineTo(62,46);x.moveTo(40,72);x.lineTo(40,90);x.stroke();x.beginPath();x.moveTo(26,30);x.lineTo(54,30);x.lineTo(50,72);x.lineTo(30,72);x.closePath();x.fill();x.stroke();x.fillStyle='#1c1c20';x.beginPath();x.moveTo(32,86);x.lineTo(48,86);x.lineTo(40,98);x.fill();x.font='600 22px Fredoka,system-ui';x.fillText('⚠ MINING CO.',146,104);
@@ -75,19 +59,6 @@ var DRILL_ITEMS=[
     const lid=new THREE.Group();lid.position.set(0,.5,-.28);g.add(lid);bx(lid,.92,.05,.57,W,0,.025,.28);const open=drillBoxTaken();lid.rotation.x=open?-1.9:0;
     inkOut(g);return g;}}];
 for(const x of DRILL_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{mvein:.75,mdrillbox:.55});
-/* ---- the mining world: veins on the hillsides and along the tunnel walls, the crate by the landing (old saves get them once) ---- */
-function mineExtras(st){if(!st||!st.mine||st.drillV===1)return false;const M=st.mine,R0=(st.size||140)/2,mins=['iron','iron','copper','copper','gold','crystal'];let n=0;
-  const put=(type,d,extra)=>{const f=new THREE.Vector3().randomDirection();f.addScaledVector(d,-f.dot(d)).normalize();st.items['dv'+(n++)]=Object.assign({type,p:d.toArray(),f:f.toArray(),t0:Date.now()-1e7},extra);};
-  const near=(d,r)=>Object.values(st.items).some(it=>it.p&&new THREE.Vector3(...it.p).distanceTo(d)*R0<r);
-  /* on the hills: anywhere from the foot to most of the way up */
-  let made=0;for(let k=0;k<4000&&made<34;k++){const d=new THREE.Vector3().randomDirection(),h=mineH(d,M,R0);if(h<.8||mineTun(d,M,R0)||near(d,2.2))continue;
-    put('mvein',d,{y:h-.15,min:mins[made%mins.length],placed:0});made++;}
-  /* in the tunnels: against the walls, every few metres */
-  for(const T of M.tunnels){for(let i=4;i<T.pts.length-4;i+=7){const a=new THREE.Vector3(...T.pts[i]).normalize(),b=new THREE.Vector3(...T.pts[i+1]).normalize(),fw=b.clone().sub(a).normalize(),side=new THREE.Vector3().crossVectors(a,fw).normalize();
-      const d=a.clone().addScaledVector(side,(((i/7)|0)%2?1:-1)*(T.rad[i]*.62)/R0).normalize();if(near(d,1.6))continue;put('mvein',d,{y:0,min:mins[(i+made)%mins.length],placed:0});made++;}}
-  /* the crate, a few metres from where you land */
-  const L=new THREE.Vector3(...st.landing),[e1]=basisAt(L);put('mdrillbox',L.clone().addScaledVector(e1,4.5/R0).normalize(),{y:0,placed:0});
-  st.drillV=1;return true;}
 /* ---- E at the crate: the drill is yours ---- */
 function drillBoxNear(){if(!fp||!state)return null;const me=fp.p.clone().multiplyScalar(R+fp.h);let best=null,bd=2;
   for(const[k,rec]of Object.entries(state.items))if(rec.type==='mdrillbox'){const o=objs.items.get(k);if(!o)continue;const d=o.getWorldPosition(new V3()).distanceTo(me);if(d<bd){bd=d;best=k;}}return best;}

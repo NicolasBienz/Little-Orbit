@@ -5,7 +5,7 @@
    - lamps that are on spread a soft warm light round their room the same way (g), and out through its openings
    - rooms are numbered; a lamp's direct light stays in its own room but for what its doors and windows let through (rows 248..255 of the picture)
    Lamps (LAMP_AUTO) switch themselves on where it's dark and off where it isn't (Settings, `SET.lamp`); E on one switches it by hand until the light there next changes. */
-var ROOM={list:[],cache:new Map(),t:0,dirty:1,ver:0,cur:null,tgt:null,ease:0,sig:'',lampT:0,lamps:new Map(),conn:new Map(),doorSig:''},LAMP_AUTO=new Set(['mlampf','mlampt','mlampa','clight','cspot','lamp','lantern','nlamp']),ROOM_LOSS=.013,ROOM_LOSS_B=.022,ROOM_LAMP=.030;
+var ROOM={list:[],cache:new Map(),t:0,dirty:1,ver:0,cur:null,tgt:null,ease:0,sig:'',lampT:0,lamps:new Map(),conn:new Map(),doorSig:''},LAMP_AUTO=new Set(['mlampf','mlampt','mlampa','clight','cspot','lamp','lantern','nlamp','mirled','mirvan']),ROOM_LOSS=.013,ROOM_LOSS_B=.022,ROOM_LAMP=.030;for(const d of ITEMS)if(styLamp(d))LAMP_AUTO.add(d.id);
 {const c0=commit;commit=function(...a){const r=c0.apply(this,a);ROOM.dirty=1;ROOM.ver++;return r;};const r0=rebuild;rebuild=function(...a){const r=r0.apply(this,a);ROOM.dirty=1;ROOM.ver++;try{lampLook();}catch(e){}return r;};}
 /* the eye gets used to it: a room with a window looks much brighter than its share of the daylight */
 const roomDay=v=>v<=0?0:Math.min(1,1.22*Math.pow(v,.42));
@@ -50,11 +50,9 @@ function*roomWork(q,key,ver){const c=ROOM.cache.get(q.id),G=roomGrid(q.id,q.F,c,
 /* where a point is: its lot's grid and square, if one of the lots worked out covers it */
 function roomAt(w){for(const G of ROOM.cache.values()){if(!G||!G.cov)continue;const F=G.F,q=_rmA.copy(w).addScaledVector(F.c,-(R-(F.s||0))),Y=q.dot(F.c),a=Math.floor(q.dot(F.ex)*1.5+G.W/2),b=Math.floor(q.dot(F.ez)*1.5+G.H/2),l=Math.max(0,Math.floor(Y/WALL_H));if(a<0||b<0||a>=G.W||b>=G.H||Y<-3||l>=G.nl)continue;const n=l*G.L+b*G.W+a;return{G,n,v:G.v[n],id:G.rid[n],gid:G.rid[n]?G.id0+G.rid[n]:0};}return null;}
 var _rmA=new V3();
-/* daylight where you stand (0..1), for things drawn apart from the world (your own hands) */
-function roomHere(){if(!fp||fp.y==null||!RM.b[0])return 1;const c=roomAt(_rmB.copy(fp.p).multiplyScalar(R+fp.y+1.2));return c&&c.id?RM.b[2]+(1-RM.b[2])*roomDay(c.v):1;}
 var _rmB=new V3();
-/* what you hold in first person has lights of its own: they go down with the room's */
-let handK=1;function roomHands(dt){let k=1;if(fp&&!fp.inRocket&&RM.b[0]){const c=roomAt(_rmB.copy(fp.p).multiplyScalar(R+(fp.y||0)+1.2));if(c&&c.id)k=Math.max(.14,Math.min(1,RM.b[2]+(1-RM.b[2])*roomDay(c.v)+.75*(1-Math.exp(-c.G.b[c.n]*1.3))));}if(Math.abs(k-handK)<.004)return;handK+=(k-handK)*Math.min(1,dt*3);for(const l of vmScene.children)if(l.isLight){l.userData.i0??=l.intensity;l.intensity=l.userData.i0*handK;}}
+/* what you hold in first person has lights of its own: they go down with the room's, but never far (nothing of his is ever too dark, the user's rule) */
+let handK=1;function roomHands(dt){let k=1;if(fp&&!fp.inRocket&&RM.b[0]){const c=roomAt(_rmB.copy(fp.p).multiplyScalar(R+(fp.y||0)+1.2));if(c&&c.id)k=Math.max(.55,Math.min(1,RM.b[2]+(1-RM.b[2])*roomDay(c.v)+.75*(1-Math.exp(-c.G.b[c.n]*1.3))));}if(Math.abs(k-handK)<.004)return;handK+=(k-handK)*Math.min(1,dt*3);for(const l of vmScene.children)if(l.isLight){l.userData.i0??=l.intensity;l.intensity=l.userData.i0*handK;}}
 /* ---- the lots near you, worked out one at a time and laid into the picture ---- */
 function roomTick(dt){if(!renderer.capabilities.isWebGL2)return;roomHands(dt);const now=performance.now()/1000,off=!state||!!flight||!!scope||!!(intro&&!fp)||!LF.size||camera.position.length()>R*3+40;if(off){if(RM.b[0]){RM.b[0]=0;ROOM.sig='';ROOM.dirty=1;}lampTick(now);return;}
   RM.b[2]=fp?(.11+.12*(1-LIT.dayK)):.6;RM.b[1]=fp&&(LOTCAM.on||!renderer.shadowMap.enabled)?1:0;RM.b[3]=1.15;
@@ -82,15 +80,15 @@ function roomConn(lay){const M=new Map(),ad=(a,b,g)=>{if(a===b||g<.02)return;con
 function roomPool(pool){if(!RM.b[0])return;const sig=pool.map(l=>l.userData.gid??0).join()+'/'+ROOM.sig;if(sig===ROOM.pool)return;ROOM.pool=sig;pool.forEach((l,i)=>{const g=l.userData.gid||0,y=(255-i)*RM.S*4;if(i>7)return;for(let r=0;r<256;r++){const v=r===g?1:(ROOM.conn.get(r<g?r*1000+g:g*1000+r)||0)*.55;RM.px[y+r*4]=v*255;}});RM.tex.needsUpdate=true;}
 /* ---- lamps ---- */
 const lampOffM=new Map();function lampOff(m){let o=lampOffM.get(m);if(o)return o;const c=(m.isMeshBasicMaterial?m.color:m.emissive).clone(),x=Math.max(c.r,c.g,c.b,.001);c.multiplyScalar(1/x).lerp(new THREE.Color(1,1,1),.6).multiplyScalar(.72);o=new THREE.MeshStandardMaterial({color:c,roughness:.45,side:m.side});lampOffM.set(m,o);return o;}
-/* its bulbs: whatever glows */
-function lampParts(o){if(o.userData.bulbs)return o.userData.bulbs;const L=[];o.traverse(q=>{const m=q.material;if(!q.isMesh||Array.isArray(m)||!m)return;if((m.isMeshBasicMaterial&&(m===LAMP_GLOW||m===LAMP_IN||(m.toneMapped===false&&m.side!==THREE.BackSide)))||(m.emissive&&m.emissiveIntensity>.3&&(m.emissive.r+m.emissive.g+m.emissive.b)>.05))L.push([q,m]);});return o.userData.bulbs=L;}
+/* its bulbs: whatever glows (not the light shapes of 12w8b2: they follow the full one) */
+function lampParts(o){if(o.userData.bulbs)return o.userData.bulbs;const L=[];o.traverse(q=>{const m=q.material;if(!q.isMesh||Array.isArray(m)||!m||q.userData.sty)return;if((m.isMeshBasicMaterial&&(m===LAMP_GLOW||m===LAMP_IN||(m.toneMapped===false&&m.side!==THREE.BackSide)))||(m.emissive&&m.emissiveIntensity>.3&&(m.emissive.r+m.emissive.g+m.emissive.b)>.05))L.push([q,m]);});return o.userData.bulbs=L;}
 function lampShow(o,on){if(o.userData.lit===on)return;o.userData.lit=on;for(const[q,m]of lampParts(o))q.material=on?m:lampOff(m);}
 /* after a redraw: the new models as their lamps were */
 function lampLook(){for(const[k,q]of ROOM.lamps){const o=objs.items.get(k);if(o&&q.on===false)lampShow(o,false);}}
 /* is it dark there? the daylight in the room × the day outside at that spot on the planet */
 function lampDark(w){const d=_rmB.copy(w).normalize().dot(sunDir),day=THREE.MathUtils.smoothstep(d,-.1,.18),c=roomAt(w);return{v:(c?roomDay(c.v):1)*day,c};}
 function lampTick(now){if(now-ROOM.lampT<.25)return;ROOM.lampT=now;if(!state||!state.items||flight)return;const seen=new Set(),auto=SET.lamp!==false;let ch=false;
-  for(const[k,it]of Object.entries(state.items)){if(!LIT_LAMP[it.type]||it.bp)continue;const o=objs.items.get(k);if(!o)continue;seen.add(k);let q=ROOM.lamps.get(k);const L=LIT_LAMP[it.type],fresh=!q;if(!q){q={k:0,on:null,L,wait:0};ROOM.lamps.set(k,q);}
+  for(const[k,it]of Object.entries(state.items)){const L=styLampOf(it);if(!L||it.bp)continue;const o=objs.items.get(k);if(!o)continue;seen.add(k);let q=ROOM.lamps.get(k);const fresh=!q;q&&(q.L=L);if(!q){q={k:0,on:null,L,wait:0};ROOM.lamps.set(k,q);}
     if(q.o!==o||!q.w||q.sz!==(it.sz||1)){q.o=o;q.sz=it.sz||1;q.lot=it.lot;const w=o.getWorldPosition(new V3()),hh=ITEM_BY[it.type]?.ceil?WALL_H-(WALL_H-L[3])*q.sz:L[3]*q.sz;w.addScaledVector(it.lot&&LF.get(it.lot)?LF.get(it.lot).c:w.clone().normalize(),hh);if(L[5])w.add(new V3(L[5],0,0).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion())));q.w=w;}
     const D=lampDark(q.w),lim=q.on?.52:.40,want=!LAMP_AUTO.has(it.type)||!auto||D.v<lim;q.v=D.v;q.gid=D.c?D.c.gid:0;
     if(q.auto!==undefined&&q.auto!==want)it.sw=undefined,delete it.sw;/* the light there has changed: back to looking after itself */q.auto=want;const on=it.sw!=null?!!it.sw:want;

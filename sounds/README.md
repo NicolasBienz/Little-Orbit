@@ -19,3 +19,10 @@ Made by `tools/lumbra/sounds.py`:
 - the rest from ESC-50 clips whose originals on freesound.org are CC0: 3-170383, 1-35687, 3-149189, 3-146972, 3-103401, 3-117504, 4-183882, 3-203377, 3-166326, 2-122763, 1-87565, 5-186924, 4-182368, 5-187201-B.
 
 `foley-plastic-slide`, `foley-paper-slide` and `props-page-turn` are from the SFX Kit too.
+
+## The farm animals (an-*)
+Made by `tools/farm/sounds.py` from ESC-50 clips whose originals on freesound.org are CC0 (its header lists clip, title and author): 3-163727-A, 5-202795-A, 1-202111-A (cows and bulls), 4-232495-A (a hen, made into a gobble and a peep), 5-195518-A (a bluebottle, for the bees).
+
+## Cooking (ck-*)
+Made by `tools/kitchen/sounds.py` (its header lists every source, all CC0): ESC-50 clips, the SFX Kit, and VSCO 2 brass for `ck-tada`.
+- `wx-*`, the weather (`tools/weather/sounds.py`): rain and thunder are real recordings, all CC0 (who made them: `tools/weather/rec/README.md`); steps in snow out of paper and cloth from the kit above; wind from shaped noise.

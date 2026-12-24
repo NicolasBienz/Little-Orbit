@@ -1,6 +1,6 @@
 """Factory pieces: the Fabricator, conveyor belt pieces (straight, turn left/right, 2- and 3-way splitters), the
 Loader, the Sell box and the Storage box. Same cartoon kit as make_machines.py (mkit.py).
-/tmp/bl/bin/python make_factory.py -- fab|belt_s|belt_l|belt_r|split2|split3|loader|sell|store out.glb [preview.png]
+/tmp/bl/bin/python make_factory.py -- fab|comb|belt_s|belt_l|belt_r|split2|split3|loader|sell|store out.glb [preview.png]
 Belts are one small square (2/3 m); the game draws the moving rubber belt itself, its top at BELT_Y (.3) and .44 wide,
 flowing from the back edge (Blender +Y) to the front (Blender -Y); 'left' leaves towards Blender +X (glTF +X).
 The Storage box is 3x3 small squares with an intake in the middle of every side."""
@@ -191,6 +191,62 @@ elif WHICH=='fab':
     # cable tray up the back pillars
     for x in(-.5,.5):box(.06,.04,.9,(x,.57,1.45),DK,bev=.005)
     finish({'Press':((0,0,0),(0,0,1)),'Gear':(fc,(1,0,0)),'Gear2':(g2,(1,0,0))});tgt=(0,0,.9);dist=4.6
+elif WHICH=='comb':
+    # the Combiner: a belt in on the left, one on the right; two rams press what they bring together in a glowing chamber; out at the front
+    DK,GM,GR,LG,OR,TL,HZ=0x2c2e33,0x4b4f57,0x7f858e,0xaab0b8,0xd9772b,0x2f9a96,0xb8953a
+    for x in(-.62,.62):
+        box(.12,1.86,.03,(x,0,.015),DK);box(.03,1.86,.09,(x,0,.075),DK);box(.12,1.86,.03,(x,0,.135),DK)
+        for y in(-.86,.86):box(.2,.12,.02,(x,y,.01),GM,bev=.005)
+    for y in(-.6,.62):box(1.3,.1,.06,(0,y,.12),DK)
+    box(1.42,1.5,.04,(0,.12,.17),GM,bev=.012)
+    for i in range(8):box(.08,.02,.035,(-.6+i*.17,-.635,.205),HZ if i%2 else DK,bev=0)
+    # the body: a drum on a square foot
+    cyl(.60,.46,(0,.08,.42),DK,n=48,bev=.03);cyl(.64,.06,(0,.08,.24),GM,n=48,bev=.02);cyl(.64,.07,(0,.08,.68),GM,n=48,bev=.02)
+    for i in range(18):
+        a=TAU*i/18;sph(.013,(math.cos(a)*.642,.08+math.sin(a)*.642,.68),LG,seg=6,ring=4)
+    # two intakes at belt height, left teal, right orange: a stub of belt running in under a round hood with a rubber curtain
+    for s,c in((1,TL),(-1,OR)):
+        box(.50,.46,.035,(s*.735,0,.265),0x1d1d20,bev=.004)
+        for t in(-1,1):box(.50,.035,.09,(s*.735,t*.25,.29),GM,bev=.008);box(.50,.05,.012,(s*.735,t*.25,.338),GR,bev=.003);box(.05,.05,.24,(s*.93,t*.25,.13),DK,bev=.006)
+        for x in(.968,.80):cyl(.03,.48,(s*x,0,.27),LG,rot=(math.pi/2,0,0),n=12)
+        box(.34,.60,.10,(s*.62,0,.74),c,bev=.03)
+        for t in(-1,1):box(.34,.06,.46,(s*.62,t*.30,.48),c,bev=.02)
+        for t in range(6):box(.012,.075,.26,(s*.76,-.205+t*.082,.52),0x26262a,bev=.003)
+        for k in range(3):box(.05,.02,.10,(s*(.52+k*.09),-.334,.62),DK,rot=(0,.5*s,0),bev=0)
+        # a tank of it on top, seen through its window, with a pipe into the chamber
+        cyl(.20,.46,(s*.60,.30,1.04),GR,n=32,bev=.03);cyl(.215,.05,(s*.60,.30,.84),DK,n=32);cyl(.215,.05,(s*.60,.30,1.24),DK,n=32);sph(.20,(s*.60,.30,1.265),c,sc=(1,1,.55),seg=28,ring=10,half=True)
+        box(.10,.04,.28,(s*.60,.115,1.04),DK,bev=.015);box(.066,.03,.24,(s*.60,.105,1.04),0x46e0d4 if s>0 else 0xffa347,'Glow',bev=.01)
+        for k in range(3):box(.05,.02,.010,(s*.60,.088,.97+k*.07),DK,bev=0)
+        tube([(s*.60,.30,1.36),(s*.60,.30,1.62),(s*.42,.20,1.72),(s*.20,.10,1.70)],.045,c);cyl(.07,.04,(s*.60,.30,1.40),DK,n=16)
+        # the ram: housing outside, a shiny rod and its head going in and out
+        cyl(.135,.26,(s*.60,-.12,1.02),GM,rot=(0,math.pi/2,0),n=28,bev=.02);cyl(.15,.04,(s*.50,-.12,1.02),c,rot=(0,math.pi/2,0),n=28);cyl(.10,.06,(s*.745,-.12,1.02),DK,rot=(0,math.pi/2,0),n=20)
+        box(.16,.20,.20,(s*.60,-.12,.82),DK,bev=.02)
+        G='RamL' if s>0 else 'RamR'
+        cyl(.05,.36,(s*.40,-.12,1.02),LG,G,rot=(0,math.pi/2,0),n=20);cyl(.12,.07,(s*.235,-.12,1.02),c,G,rot=(0,math.pi/2,0),n=28,bev=.015);cyl(.095,.03,(s*.19,-.12,1.02),LG,G,rot=(0,math.pi/2,0),n=24)
+    # the chamber: an anvil where the two meet, the glowing heart, four posts and a domed lid
+    cyl(.17,.14,(0,-.12,.78),GR,n=32,bev=.02);cyl(.12,.03,(0,-.12,.865),LG,n=28)
+    sph(.075,(0,-.12,1.02),0xfff0a0,'Core',seg=20,ring=14)
+    for x in(-.30,.30):
+        for y in(-.36,.30):cyl(.035,.72,(x,y,1.06),LG,n=14);torus(.036,.010,(x,y,1.28),DK,n=14,m=6)
+    box(.74,.80,.07,(0,-.03,1.44),GM,bev=.03);cyl(.30,.10,(0,-.03,1.52),DK,n=40,bev=.02);sph(.28,(0,-.03,1.56),GR,sc=(1,1,.75),seg=36,ring=12,half=True);torus(.285,.022,(0,-.03,1.57),HZ,n=40,m=8)
+    # a big gear on the lid's front, a beacon on top
+    gc=(0,-.45,1.44)
+    cyl(.135,.05,gc,HZ,'Gear',rot=(math.pi/2,0,0),n=28);cyl(.05,.07,gc,DK,'Gear',rot=(math.pi/2,0,0),n=16)
+    for i in range(10):a=TAU*i/10;box(.045,.05,.05,(gc[0]+math.cos(a)*.15,gc[1],gc[2]+math.sin(a)*.15),HZ,'Gear',rot=(0,-a,0),bev=.006)
+    cyl(.06,.05,(0,-.03,1.785),DK,n=20);sph(.05,(0,-.03,1.81),0xffe08a,'Glow',half=True,sc=(1,1,1.3))
+    # the way out: a round-topped portal and a stub of belt to the edge (y = -1)
+    pw=.27;box(.60,.16,.52,(0,-.52,.45),GM,bev=.03);box(.54,.03,.32,(0,-.605,.42),0x121214,bev=0)
+    torus(pw,.035,(0,-.615,.53),GR,rot=(math.pi/2,0,0),n=28,m=8,arc=math.pi);cyl(pw-.02,.02,(0,-.602,.53),0x121214,rot=(math.pi/2,0,0),n=24)
+    for t in(-1,1):box(.07,.06,.30,(t*pw,-.615,.38),GR,bev=.015)
+    for i in range(6):box(.075,.012,.20,(-.205+i*.082,-.60,.44),0x26262a,bev=.003)
+    box(.46,.42,.035,(0,-.79,.265),0x1d1d20,bev=.004)
+    for t in(-1,1):box(.035,.42,.09,(t*.25,-.79,.29),GM,bev=.008);box(.05,.42,.012,(t*.25,-.79,.338),GR,bev=.003);box(.05,.05,.24,(t*.25,-.93,.13),DK,bev=.006)
+    for y in(-.62,-.968):cyl(.03,.48,(0,y,.27),LG,rot=(0,math.pi/2,0),n=12)
+    # behind: a radiator and a cable loop
+    box(.60,.10,.34,(0,.70,.42),GM,bev=.02)
+    for i in range(7):box(.03,.05,.28,(-.24+i*.08,.76,.42),DK,bev=.006)
+    tube([(-.2,.66,.60),(-.26,.78,.95),(-.10,.55,1.35),(0,.30,1.48)],.025,0x1a1a1d)
+    finish({'RamL':((0,0,0),(1,0,0)),'RamR':((0,0,0),(-1,0,0)),'Gear':(gc,(0,1,0)),'Core':((0,-.12,1.02),(0,0,1))});tgt=(0,0,.75);dist=4.2
 elif WHICH=='loader':
     box(.56,.56,.08,(0,0,.04),IR,bev=.015)
     box(.46,.42,.42,(0,.04,.31),GREEN,bev=.03);box(.48,.44,.04,(0,.04,.53),IR,bev=.01)

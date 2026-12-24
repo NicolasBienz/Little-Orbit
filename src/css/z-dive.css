@@ -1,0 +1,79 @@
+/* ---- oxygen (12q9b): the bar over the stamina bar, the dark edges when it runs out ---- */
+#oxB{position:fixed;left:50%;bottom:calc(28px + var(--sl,54px) + 60px);transform:translate(-50%,6px);z-index:8;display:flex;align-items:center;opacity:0;pointer-events:none;font-family:Fredoka,system-ui,sans-serif;transition:opacity .25s,transform .25s}
+#oxB.on{opacity:1;transform:translate(-50%,0)}
+#oxB>svg{width:42px;height:42px;position:relative;z-index:1;margin:-3px -14px 0 0;filter:drop-shadow(0 2px 0 #14112b)}
+#oxB .b{--c:100%;position:relative;width:184px;height:21px;border-radius:12px;border:2.5px solid #14112b;background:rgba(20,17,43,.78);box-shadow:0 2px 0 #14112b;overflow:hidden;transition:width .4s cubic-bezier(.3,1.4,.5,1)}
+#oxB .b i{position:absolute;inset:0 auto 0 0;width:100%;transition:width .12s linear}
+#oxB .b i.l{background:#46c8f0}#oxB .b i.t{left:var(--c);background:#ffc53a}
+#oxB .b i:after{content:'';position:absolute;left:0;right:4px;top:2.5px;height:3.5px;border-radius:3px;background:rgba(255,255,255,.5)}
+#oxB .b u{display:none;position:absolute;left:calc(var(--c) - 1.5px);top:0;bottom:0;width:3px;background:#14112b}
+#oxB .b span{position:absolute;inset:0;padding-left:20px;font-size:15px;font-weight:600;line-height:17px;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 2px #14112b,0 1.5px 0 #14112b,1.5px 0 0 #14112b,-1.5px 0 0 #14112b,0 -1.5px 0 #14112b}
+#oxB .b .tk{display:none;position:absolute;right:7px;top:-.5px;width:12px;height:18px}
+#oxB.two .b u,#oxB.two .b .tk{display:block}
+#oxB.fill>svg{animation:oxFill .5s ease-in-out infinite}@keyframes oxFill{50%{transform:scale(1.13)}}
+#oxB.pop>svg{animation:oxPop .5s cubic-bezier(.3,1.7,.5,1)}@keyframes oxPop{35%{transform:scale(1.35) rotate(-8deg)}}
+#oxB.low .b i.l{background:#ff7a3c}#oxB.low>svg{animation:oxLow .6s ease-in-out infinite}#oxB.low .b{animation:oxLowB .6s ease-in-out infinite}#oxB.low .b span{font-size:17px}
+@keyframes oxLow{40%{transform:scale(1.28) rotate(-7deg)}}@keyframes oxLowB{40%{border-color:#ff4b5c;transform:scale(1.03)}}
+#oxB.out .b{border-color:#ff4b5c;animation:oxOut .22s linear infinite}#oxB.out>svg{filter:grayscale(1) drop-shadow(0 2px 0 #14112b);animation:oxOut .22s linear infinite}@keyframes oxOut{25%{transform:translate(-2px,1px)}75%{transform:translate(2px,-1px)}}
+body:not(.fp) #oxB,body.inrocket #oxB,body.invopen #oxB,body.flying #oxB,body.scoping #oxB,body.title #oxB,body.intro #oxB,body.diving #oxB,body.wetout #oxB,body.alscene #oxB{opacity:0}
+#oxV{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 48%,transparent 26%,rgba(6,16,58,.62) 68%,rgba(3,6,30,.96) 108%)}
+body:not(.fp) #oxV,body.invopen #oxV{opacity:0!important}
+@media (max-width:760px),(max-height:460px){#oxB{transform:translate(-50%,6px) scale(.86)}#oxB.on{transform:translate(-50%,0) scale(.86)}}
+@media (prefers-reduced-motion:reduce){#oxB *,#oxB{animation:none!important}}
+/* ---- pictures of the gear and of what the sea gives (images/ic_dv*, ic_sea*), wherever an item is shown ---- */
+.ogI{width:1.62em;height:1.62em;display:inline-block;vertical-align:-.45em;object-fit:contain;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+#hotbar .hs>.ogI,#invBag .bs>.ogI{width:80%;height:80%;vertical-align:top}.cIcon .ogI{width:86%;height:86%;vertical-align:middle}#invItemCost .cc .ogI{width:22px;height:22px;vertical-align:-6px}
+/* ---- the sea remote's panel (13m8c): the crafting menu, pulled apart so that it and Little stand in the middle ---- */
+body.seacraft #inv{left:20px;right:20px;justify-content:space-between}
+body.seacraft .ivSide{width:min(360px,28vw);height:min(620px,78vh);transition:transform .34s cubic-bezier(.4,0,.2,1),opacity .34s}
+body.seacraft #craftTabs,body:not(.seacraft) #seaTabs{display:none!important}
+#seaTabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:0 0 8px}
+#seaTabs button{height:34px;min-width:0;padding:0;display:grid;place-items:center;border-radius:9px;border:2px solid #14112b;background:#1d3f63;color:var(--c);font:600 13px Fredoka,system-ui;cursor:pointer;box-shadow:0 2px 0 #14112b}
+#seaTabs button svg{width:22px;height:22px}#seaTabs button:hover{background:#285783}#seaTabs button.on{background:var(--c);color:#fff;transform:translateY(2px);box-shadow:none}#seaTabs button.on:first-child{color:#14112b}#seaTabs button:focus-visible,#seaOwn button:focus-visible,#ivGear button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+body.seacraft #inv .ivL{background:rgba(9,30,54,.94)}body.seacraft .ivR>.ivHead{background:rgba(9,30,54,.94)}body.seacraft #invItem .ivInfo{background:rgba(9,30,54,.94);padding-bottom:10px}
+body.seacraft .cSec>div{grid-template-columns:repeat(auto-fill,minmax(54px,1fr))}
+body.seacraft #invCraft .cIcon{border-color:rgba(160,220,255,.20);background:rgba(120,200,255,.07)}
+body.seacraft #invCraft .cIcon.on{border-color:#ffd23f;background:rgba(255,210,63,.18)}
+/* yours: a tick in its corner; on you: its corner is yellow */
+body.seacraft #invCraft .cIcon.got{opacity:1}body.seacraft #invCraft .cIcon.got::after{content:'';position:absolute;right:-3px;top:-3px;width:17px;height:17px;border-radius:50%;border:2px solid #14112b;box-shadow:none;background:#7bd85f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.500 8.500 7 12l5.500-7.500' fill='none' stroke='%2314112b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/11px no-repeat}
+body.seacraft #invCraft .cIcon.worn{border-color:#ffd23f}body.seacraft #invCraft .cIcon.worn::after{background-color:#ffd23f}
+/* under the Craft button: on and off, colours, taken apart */
+#seaOwn{margin:0 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}#seaOwn[hidden]{display:none}
+#seaOwn .w{flex:1 1 100%;min-height:36px;border-radius:9px;border:2.5px solid #14112b;background:#ffd23f;color:#14112b;font:600 16px Fredoka,system-ui;cursor:pointer;box-shadow:0 2px 0 #14112b}#seaOwn .w.on{background:#cfe6f5}#seaOwn .w:hover{filter:brightness(1.07)}#seaOwn .w:active{transform:translateY(2px);box-shadow:none}
+#seaOwn .sw{display:flex;gap:6px;flex:1 1 auto}#seaOwn .sw button{width:28px;height:28px;padding:0;border-radius:50%;border:2.5px solid #14112b;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%);cursor:pointer;box-shadow:0 0 0 1.5px rgba(255,255,255,.25)}#seaOwn .sw button.on{box-shadow:0 0 0 2.5px #fff}#seaOwn .sw button:hover{transform:scale(1.12)}
+#seaOwn .u{margin-left:auto;padding:4px 10px;border-radius:8px;border:1.5px solid rgba(255,255,255,.28);background:none;color:#bfd8ea;font:600 12.500px system-ui;cursor:pointer}#seaOwn .u:hover{color:#fff;border-color:#fff}#seaOwn .n{color:#cfe6f5;font:600 14px Fredoka,system-ui}
+/* while a thing is being made the panel steps aside */
+body.seashow #inv .ivL{transform:translateX(calc(-100% - 40px));opacity:0}body.seashow #inv .ivR{transform:translateX(calc(100% + 40px));opacity:0}body.seashow #inv,body.seashow .ivSide{pointer-events:none!important}
+body.seacraft :is(#oxB,#hotbar,#fpbar,#cross,#needs,#quests,#stam,#bossBar,#hpB,#buffs,#xpBar,#bpTip,#lotB,#aBub){display:none!important}
+@media(max-width:900px){body.seacraft #inv{left:6px;right:6px;top:auto!important;bottom:8px;transform:none!important;gap:6px}body.seacraft .ivSide{display:flex;flex-direction:column;width:calc(50vw - 9px);height:54vh}}
+@media (prefers-reduced-motion:reduce){body.seacraft .ivSide{transition:none}}
+/* ---- what he's wearing, over his portrait in the inventory ---- */
+#ivGear{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin:4px 0 2px}#ivGear[hidden]{display:none}
+#ivGear button{position:relative;aspect-ratio:1;min-width:0;padding:0;display:grid;place-items:center;border-radius:7px;border:1.500px dashed rgba(255,255,255,.22);background:rgba(120,200,255,.07);cursor:pointer;overflow:hidden}
+#ivGear button.on{border:2px solid #ffd23f;background:rgba(255,210,63,.16)}#ivGear button:hover{border-color:#fff}#ivGear button svg{width:76%;height:76%;fill:none;stroke:rgba(255,255,255,.34);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#ivGear button .ogI{width:92%;height:92%}
+#ivGear button i{position:absolute;inset:auto 0 0 0;background:rgba(10,14,30,.8);color:#fff;font:700 10px/12px system-ui;text-align:center}#ivGear.arm button.on{filter:grayscale(1);opacity:.55}
+/* ---- the sea camera: its flash, and the picture you took ---- */
+#ogFl{position:fixed;inset:0;z-index:7;background:#fff;opacity:0;pointer-events:none}#ogFl.on{animation:ogFl .5s ease-out}@keyframes ogFl{0%{opacity:.95}100%{opacity:0}}
+#ogPh{position:fixed;right:26px;bottom:120px;z-index:9;width:236px;padding:11px 11px 10px;box-sizing:border-box;background:#fffaf0;border:3px solid #14112b;border-radius:6px;box-shadow:0 5px 0 rgba(20,17,43,.55);color:#14112b;font-family:Fredoka,system-ui,sans-serif;transform:translate(120%,30px) rotate(14deg);opacity:0;pointer-events:none;transition:transform .5s cubic-bezier(.3,1.35,.5,1),opacity .3s}
+#ogPh.on{transform:rotate(-3.500deg);opacity:1}#ogPh canvas{display:block;width:100%;height:auto;border:2.5px solid #14112b;border-radius:3px;background:#0b4f86;box-sizing:border-box}#ogPh.on canvas{animation:ogDev 1.5s ease-out}@keyframes ogDev{0%{filter:brightness(2.6) saturate(.1) contrast(.5)}100%{filter:none}}
+#ogPh b{display:block;margin-top:7px;font-size:19px;font-weight:600;line-height:1.1}#ogPh span{display:block;font-size:15px;color:#6b5b45}#ogPh.new span{color:#1f8a3b;font-weight:600}
+#ogPh.new::after{content:'';position:absolute;right:-17px;top:-17px;width:44px;height:44px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cpath d='m22 3 5 9 10-3-3 10 9 5-9 5 3 10-10-3-5 9-5-9-10 3 3-10-9-5 9-5-3-10 10 3z' transform='translate(0 -2)' fill='%23ffd23f' stroke='%2314112b' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+body.seacraft #ogPh,body.invopen #ogPh{opacity:0}
+/* ---- first person: what you look through ---- */
+#ogRim{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .25s;overflow:hidden}#ogRim.on{opacity:1}#ogRim svg{position:absolute;inset:0;width:100%;height:100%}
+#ogRim.bubble::before{content:'';position:absolute;inset:-6% -4%;border-radius:50%;box-shadow:inset 0 0 90px 26px rgba(190,240,255,.17),inset 0 0 0 5px rgba(255,255,255,.10)}
+#ogRim.bubble i{position:absolute;left:7%;top:11%;width:17%;height:26%;border-radius:50%;border:solid rgba(255,255,255,.55);border-width:9px 0 0 9px;border-right-color:transparent;border-bottom-color:transparent;filter:blur(1px);transform:rotate(12deg)}
+#ogRim b{position:absolute;right:15%;top:15%;width:30px;height:13px;border-radius:50%;background:rgba(255,255,255,.42);transform:rotate(28deg)}#ogRim.mask b{right:24%;top:17%}
+body.invopen #ogRim,body.seacraft #ogRim{opacity:0}
+/* with a mask or a helmet you see further in every world's water */
+body.dvsee.under:not(.atl) #c{filter:saturate(.95) brightness(.95) sepia(.08) hue-rotate(150deg)}body.dvsee.fp.under:not(.atl)::after{background:radial-gradient(ellipse at 50% 20%,rgba(60,170,200,.10),rgba(5,40,70,.24))}
+/* ---- marks on the map in the corner ---- */
+#ogMap{position:absolute;inset:0;overflow:hidden;border-radius:8px}#ogMap i{position:absolute;width:15px;height:15px;margin:-7.500px 0 0 -7.500px;background:center/contain no-repeat}
+#ogMap i.chest{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M2 9c0-3 2-5 4-5h8c2 0 4 2 4 5v8H2z' fill='%23ffb92e' stroke='%2314112b' stroke-width='2.500' stroke-linejoin='round'/%3E%3Cpath d='M2 10h16M10 8.500v4' stroke='%2314112b' stroke-width='2.500'/%3E%3C/svg%3E")}
+#ogMap i.pearl{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='6.500' fill='%23fff6ee' stroke='%2314112b' stroke-width='2.500'/%3E%3Ccircle cx='8' cy='8' r='1.800' fill='%23ff9fb8'/%3E%3C/svg%3E")}
+#ogMap i.air{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='8.500' cy='11.500' r='6' fill='%2374e6ff' stroke='%2314112b' stroke-width='2.500'/%3E%3Ccircle cx='15.500' cy='4.500' r='3' fill='%2374e6ff' stroke='%2314112b' stroke-width='2'/%3E%3C/svg%3E")}
+#ogMap i.rem{width:19px;height:19px;margin:-9.500px 0 0 -9.500px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 7V1.500' stroke='%2314112b' stroke-width='2.500' stroke-linecap='round'/%3E%3Crect x='4.500' y='6' width='11' height='12.500' rx='3' fill='%23ff6a4a' stroke='%2314112b' stroke-width='2.500'/%3E%3Cpath d='M7.500 9.500h5' stroke='%2374e6ff' stroke-width='3'/%3E%3Cpath d='M8 14.500h0M12 14.500h0' stroke='%23fff6d8' stroke-width='2.800' stroke-linecap='round'/%3E%3C/svg%3E")}
+#ogMap i.tent{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M2 17C2 7 6 3 10 3s8 4 8 14z' fill='%23ff8a2e' stroke='%2314112b' stroke-width='2.500' stroke-linejoin='round'/%3E%3Cpath d='M7.500 17c0-5 1-7 2.500-7s2.500 2 2.500 7z' fill='%23ffe08a' stroke='%2314112b' stroke-width='2'/%3E%3C/svg%3E")}
+body.seacraft .pinTag{visibility:hidden!important}
+
+#invItemCost[hidden]{display:none!important}

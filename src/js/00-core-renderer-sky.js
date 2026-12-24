@@ -10,6 +10,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 {
+/* floating pictures (sprites) are never aimed at: a raycaster without a camera crashed on them (the icon over a Fabricator) */
+THREE.Sprite.prototype.raycast=()=>{};
 const V3=THREE.Vector3;
 let R=10;const WALL_H=3;
 /* ---------- the save store: the only place that reads or writes saved data ----------
@@ -19,21 +21,23 @@ let R=10;const WALL_H=3;
    STORE.set(key,v)    saves v; false if it couldn't be saved (the player is told, once; not with quiet=true, for things that can be made again)
    In the player's account too, on claude.ai: see 04b
    STORE.text / STORE.put   the same with plain text · STORE.del(key) · STORE.keys() */
+var CREATIVE=false;/* playing creative mode: 04c */
 const STORE=(()=>{let L=null;try{L=window.localStorage;}catch(e){}
   const B=window.orbitSaves||{get:k=>L?L.getItem(k):null,set:(k,t)=>{if(!L)throw new Error('no storage');L.setItem(k,t);},del:k=>{if(L)L.removeItem(k);},keys:()=>L?Object.keys(L):[]};
-  let told=false;const S={
-    text(k){try{const t=B.get(k);return t==null?null:t;}catch(e){return null;}},
-    get(k,def=null){const t=S.text(k);if(!t)return def;try{const v=JSON.parse(t);return v==null?def:v;}catch(e){console.warn('unreadable save',k,e);try{B.set(k+'-broken',t);}catch(e2){}return def;}},
-    put(k,t,quiet){if(S.lock)return true;/* 04b: the page is about to start again on another save */try{B.set(k,t);return true;}catch(e){console.warn('not saved',k,e);if(!told&&!quiet){told=true;setTimeout(()=>{try{toast('⚠️ Saving failed: there’s no room left for saves in this browser. Free some space so you don’t lose progress',false,9000);}catch(e2){}},0);}return false;}},
+  let told=false;/* creative mode (04c) is another game: its saves stand beside yours under keys of their own. Shared by both: settings, looks, what you copied, blueprints, the iceberg */
+  const SAME=/-settings$|-esc$|-look$|-lotsnap$|-seldef$|-clip$|-bprints?(-|$)|-berg-|-lost$/,K=k=>CREATIVE&&!SAME.test(k)?'neon-orbit-c~'+k.replace('neon-orbit-',''):k;const S={
+    text(k){try{const t=B.get(K(k));return t==null?null:t;}catch(e){return null;}},
+    get(k,def=null){const t=S.text(k);if(!t)return def;try{const v=JSON.parse(t);return v==null?def:v;}catch(e){console.warn('unreadable save',k,e);try{B.set(K(k)+'-broken',t);}catch(e2){}return def;}},
+    put(k,t,quiet){if(S.lock)return true;/* 04b: the page is about to start again on another save */try{B.set(K(k),t);return true;}catch(e){console.warn('not saved',k,e);if(!told&&!quiet){told=true;setTimeout(()=>{try{toast('⚠️ Saving failed: there’s no room left for saves in this browser. Free some space so you don’t lose progress',false,9000);}catch(e2){}},0);}return false;}},
     set(k,v,quiet){return S.put(k,JSON.stringify(v),quiet);},
-    del(k){try{B.del(k);}catch(e){}},keys(){try{return B.keys().filter(k=>k.startsWith('neon-orbit'));}catch(e){return[];}}};return S;})();
-/* ---------- test build or release ----------
-   python3 build.py makes the test build, with endless credits, every skill and every finished story world open. python3 build.py --release turns this
-   one switch off (in dist/): your account then gets back the credits it really had when they were first switched on (kept in profile.devReal, profReal) */
-const DEV_BUILD=true;
-const DEV_CREDITS=DEV_BUILD,DEV_CR=1e9,DEV_SKILLS=DEV_BUILD,DEV_WORLDS=DEV_BUILD;
-function profReal(p){if(!DEV_CREDITS&&p&&p.devReal!=null){p.credits=p.devReal;delete p.devReal;}return p;}
-function devTopUp(){if(!DEV_CREDITS||typeof profile==='undefined')return;const c=walletGet();if(profile.devReal==null)profile.devReal=c;if(c<DEV_CR/10)walletSet(DEV_CR);}
+    del(k){try{B.del(K(k));}catch(e){}},keys(){try{return B.keys().filter(k=>k.startsWith('neon-orbit'));}catch(e){return[];}}};return S;})();
+/* ---------- testing ----------
+   Nothing is given away in the game itself: endless credits, every skill and every world belong to creative mode (04c). DEV_BUILD gives them to the normal
+   game too; only tools/test_build.py turns it on, in its own copy. Accounts from when the game did that get back the credits they really had (profile.devReal, profReal) */
+const DEV_BUILD=false;
+const DEV_CR=1e9,crFree=()=>CREATIVE||DEV_BUILD;
+function profReal(p){if(!DEV_BUILD&&p&&p.devReal!=null){p.credits=p.devReal;delete p.devReal;}return p;}
+function devTopUp(){if(!crFree()||typeof profile==='undefined')return;const c=walletGet();if(profile.devReal==null&&!CREATIVE)profile.devReal=c;if(c<DEV_CR/10)walletSet(DEV_CR);}
 /* planet sizes: the first three are the farm planet, 50 m and up is the neon city */
 const OLD_LEVELS=[{d:20,p:0,th:'earth'},{d:30,p:3000,th:'earth'},{d:40,p:8000,th:'earth'},{d:50,p:20000,th:'cyber'},{d:100,p:45000,th:'cyber'},{d:200,p:90000,th:'cyber'}];
 const $=id=>document.getElementById(id);

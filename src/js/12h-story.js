@@ -11,7 +11,7 @@
 /* ===== 1. the alien's request ===== */
 var ALS=null;   // the running alien scene
 const ALS_LINES=['🌍💥','👽➡️🚀'];
-function alsCheck(){if(ALS||!profile.alienAsk||profile.alienAnswer)return;
+function alsCheck(){if(ALS||CIN.on||!profile.alienAsk||profile.alienAnswer)return;
   try{if(!fp||fp.inRocket||fp.dive||fp.hs||flight||dlg||intro||here()!=='home'||!$('rocket').hidden||!$('bigScr').hidden||!$('inv').hidden)return;}catch(e){return;}
   if(!alienP)return;ALS={t:0,phase:'walk',shown:-1};}
 function alsUpdate(dt){alsCheck();document.body.classList.toggle('alscene',!!ALS);if(!ALS)return false;ALS.t+=dt;const S=ALS;
@@ -161,8 +161,7 @@ function rescueFlyHome(F){let m=null;try{m=minis.get('nhome');if(!m){refreshMini
   if(!m||F.from==='nhome'){F.phase='back';F.bt=0;F.rescued=1;$('fade').style.opacity=1;return;}
   miniWhole(m);const dst=m.st,bay=rkparkBay(dst),landD=bay?bay.d:drySpot(dst,landNear('nhome',dst)||waterSpot(dst,null));
   flight={t:0,dur:FLIGHT_SEC,dest:'nhome',from:F.from,mini:m.g,eye:camera.position.clone(),up0:camera.up.clone(),landD,landF:bay?bay.f:null,bay,dst,boomWanted:false,rescued:1};
-  const rk=new THREE.Group(),rm=myRocket();rk.add(rm);const fl=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85}));fl.rotation.x=Math.PI;fl.position.y=-.45;rk.add(fl);
-  const fl2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0}));fl2.rotation.x=Math.PI;fl2.position.y=-.3;rk.add(fl2);rk.userData.fl=[fl,fl2];rk.visible=false;scene.add(rk);flight.rk=rk;
+  if(F.rk)scene.remove(F.rk);flightRocket(flight);
   $('flyCap').textContent='Taking him home to New Home…';try{rengSet(1,1.2);}catch(e){}}
 function rescueClean(F,quiet){const X=F&&F.R;if(!X)return;for(const o of[X.rock,X.grass])scene.remove(o);const al=DEB.alien.o;al.visible=false;al.scale.setScalar(2.2);if(DEB.g)DEB.g.attach(al);DEB.freeze=0;F.R=null;
   if(!quiet)toast('🎉 You rescued the alien! He\'s moved in on New Home, ready to help you build again',true);}

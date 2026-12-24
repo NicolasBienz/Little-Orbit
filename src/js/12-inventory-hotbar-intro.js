@@ -10,7 +10,7 @@ for(const[k]of INV)profile.res[k]=profile.res[k]||0;
 const ICON={sticks:'🥢',pebbles:'🪨',leaves:'🍃',rope:'🧶',axe:'🪓',pickaxe:'⛏️',hammer:'🔨',spear:'🔱',hoverboard:'🛹',appleseed:'🌱',hoe:'🪏',fabricator:'⚙️',computer:'💻',wood:'🪵',stone:'🧱',food:'🍎'};
 const HOT_ORDER=['axe','pickaxe','spear','hoverboard','hoe','hammer','rope','food','appleseed','wood','stone','sticks','pebbles','leaves','computer','fabricator'];
 if(!Array.isArray(profile.hot)||profile.hot.length!==6)profile.hot=[null,null,null,null,null,null];profile.hotSel=profile.hotSel||0;
-const heldItem=()=>{if(PET&&PET.carry)return null;/* your arms are full (12q5) */const k=profile.hot[profile.hotSel||0];return k&&(profile.res[k]||0)>0?k:null;};
+const heldItem=()=>{if(PET&&PET.carry||RSL&&RSL.carry)return null;/* a plate of his restaurant (13n5f3) *//* your arms are full (12q5) */const k=profile.hot[profile.hotSel||0];return k&&(profile.res[k]||0)>0?k:null;};
 /* tools you get go straight into an empty slot. Anything else stays in the bag (the user's rule): it only comes here when the bag has no room
    left, or when you put it here yourself. Used-up things leave their slot */
 var HOT_TOOLS=new Set(['axe','pickaxe','drill','spear','hoverboard','hoe','hammer']);
@@ -21,14 +21,16 @@ function hotSync(){let ch=false;const h=profile.hot;for(let i=0;i<6;i++)if(h[i]&
   /* remember which tools you've already been given here, so emptying a slot by hand keeps it empty */
   profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0&&(h.includes(k)||(profile.hotSeen||[]).includes(k)));return ch;}
 let hotSig='';
+/* only when it says something new: building the same slots again on every opening cost a layout and all their pictures */
+function setHTML(el,h){if(el._h===h)return false;el._h=h;el.innerHTML=h;return true;}
 function renderHot(){hotSync();const r=profile.res,sig=JSON.stringify([profile.hot,profile.hotSel,profile.hot.map(k=>k&&r[k])]);if(sig===hotSig)return;hotSig=sig;
-  $('hotbar').innerHTML=profile.hot.map((k,i)=>`<div class="hs${i===(profile.hotSel||0)?' on':''}${k?stackCls(r[k]):''}${invHold&&invHold.w==='H'&&invHold.i===i?' lift':''}" data-i="${i}" ${k?'draggable="true"':''} title="${k?INV.find(x=>x[0]===k)[1]+(r[k]>=1e3?' · '+fmt(r[k]):''):'Empty'}"><i>${i+1}</i>${k?ICON[k]||'•':''}${k&&r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}</div>`).join('');}
+  setHTML($('hotbar'),profile.hot.map((k,i)=>`<div class="hs${i===(profile.hotSel||0)?' on':''}${k?stackCls(r[k]):''}${invHold&&invHold.w==='H'&&invHold.i===i?' lift':''}" data-i="${i}" ${k?'draggable="true"':''} title="${k?INV.find(x=>x[0]===k)[1]+(r[k]>=1e3?' · '+fmt(r[k]):''):'Empty'}"><i>${i+1}</i>${k?ICON[k]||'•':''}${k&&r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}</div>`).join(''));}
 function hotSelect(i){profile.hotSel=i;hotSig='';renderHot();saveProfile();const k=profile.hot[i],el=$('hotbarName');el.textContent=k?INV.find(x=>x[0]===k)[1]+(k==='food'||foodPlate(k)?' · click to eat':''):'Empty hand';el.style.opacity=1;clearTimeout(hotSelect.t);hotSelect.t=setTimeout(()=>el.style.opacity=0,1200);}
 /* using a tool you own picks its slot, so you see it in your hand */
 function hotUse(k){const i=profile.hot.indexOf(k);if(i>=0&&i!==profile.hotSel)hotSelect(i);}
 $('hotbar').addEventListener('click',e=>{const b=e.target.closest('.hs');if(!b)return;if(!$('inv').hidden)slotClick('H',+b.dataset.i);else hotSelect(+b.dataset.i);});
 $('hotbar').addEventListener('contextmenu',e=>{e.preventDefault();const b=e.target.closest('.hs');if(!b)return;profile.hot[+b.dataset.i]=null;profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0);hotSig='';renderHot();saveProfile();});
-const have=n=>Object.entries(n).every(([k,v])=>(profile.res[k]||0)>=v);
+const have=n=>CREATIVE||Object.entries(n).every(([k,v])=>(profile.res[k]||0)>=v);
 /* the bag: 8 rows of 6 slots under the hotbar. Everything you own that isn't on the hotbar sits in a slot; click (or drag) to move things between slots */
 function bagSync(){const r=profile.res,h=profile.hot;let o=profile.bag;if(!Array.isArray(o)||o.length!==48)o=profile.bag=Array(48).fill(null);
   for(let i=0;i<48;i++){const k=o[i];if(k&&(!((r[k]||0)>0)||h.includes(k)))o[i]=null;}
@@ -44,7 +46,7 @@ const itemWorth=k=>ITEM_WORTH[k]??ITEM_BY[k]?.value??1;
 function bagView(){const o=profile.bag,m=profile.bagSort||'mine';if(m==='mine')return o;const r=profile.res,ks=o.map((k,i)=>[k,i]).filter(x=>x[0]);
   ks.sort((a,b)=>(m==='count'?(r[b[0]]||0)-(r[a[0]]||0):itemWorth(b[0])-itemWorth(a[0]))||a[1]-b[1]);const v=ks.map(x=>x[0]);while(v.length<o.length)v.push(null);return v;}
 function renderBag(){bagSync();const r=profile.res,V=bagView(),m=profile.bagSort||'mine';
-  $('invBag').innerHTML=`<div class="bagSort" role="group" aria-label="Sort the bag">${BAG_SORTS.map(([id,nm])=>`<button data-sort="${id}" class="${id===m?'on':''}" aria-pressed="${id===m}">${nm}</button>`).join('')}</div>`+V.map((k,i)=>`<div class="bs${k?stackCls(r[k]):''}${invHold&&invHold.w==='G'&&invHold.i===i?' lift':''}" data-w="G" data-i="${i}" ${k?`draggable="true" title="${esc(nameOf(k))}${r[k]>=1e3?' · '+fmt(r[k]):''}"`:''}>${k?`${ICON[k]||'•'}${r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}`:''}</div>`).join('');}
+  setHTML($('invBag'),`<div class="bagSort" role="group" aria-label="Sort the bag">${BAG_SORTS.map(([id,nm])=>`<button data-sort="${id}" class="${id===m?'on':''}" aria-pressed="${id===m}">${nm}</button>`).join('')}</div>`+V.map((k,i)=>`<div class="bs${k?stackCls(r[k]):''}${invHold&&invHold.w==='G'&&invHold.i===i?' lift':''}" data-w="G" data-i="${i}" ${k?`draggable="true" title="${esc(nameOf(k))}${r[k]>=1e3?' · '+fmt(r[k]):''}"`:''}>${k?`${ICON[k]||'•'}${r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}`:''}</div>`).join(''));}
 /* a bag slot as you see it (sorted or not) maps back onto your own arrangement */
 const slotGet=(w,i)=>w==='H'?profile.hot[i]:bagView()[i],slotSet=(w,i,k)=>{if(w==='H'){profile.hot[i]=k;return;}
   if(!profile.bagSort||profile.bagSort==='mine'){profile.bag[i]=k;return;}
@@ -72,7 +74,8 @@ let INVZ=1;function invMapSize(){const a=Math.min(R*1.05,30),b=Math.max(a,R*1.08
 $('invMap').addEventListener('wheel',e=>{if(IVP.k)return;e.preventDefault();e.stopPropagation();const a=Math.min(R*1.05,30);INVZ=Math.max(a/Math.max(a,R*1.08),Math.min(6,INVZ*Math.pow(1.0016,-e.deltaY*(e.deltaMode===1?32:1))));},{passive:false});
 function renderInvMap(){}
 var INVRT={rt:null,q:null,s:null,c:null,n:0,at:0,key:'',cc:new THREE.Color()};
-function invMapFrame(){if($('inv').hidden||!document.body.classList.contains('invopen'))return;if(IVP.k){ivpFrame();return;}{/* the planet's name above its map (the user's wish) */mapNameSet($('invWorld'));}const el=$('invMap'),r=el.getBoundingClientRect(),bw=2,w=r.width-2*bw,h=r.height-2*bw;if(w<20||r.bottom>innerHeight+5)return;
+/* its picture brought up to date, w x h on the page */
+function invMapPic(w,h){
   const P=fp?fp.p.clone():cam.f.clone().normalize(),fw=fp?mapUp().clone():basisAt(P)[0],sz=invMapSize();mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R+60;/* the side you see, not through to the far one */mapCam.updateProjectionMatrix();
   mapCam.position.copy(P).multiplyScalar(R+40);mapCam.up.copy(fw);mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
   /* into its own small picture, every 4th frame or when you zoom, then pasted into its box (as renderMap does). Never the world straight onto the
@@ -87,11 +90,15 @@ function invMapFrame(){if($('inv').hidden||!document.body.classList.contains('in
     clouds.visible=atmo.visible=pinG.visible=sunGlow.visible=sunBall.visible=false;scene.background=null;/* only the planet itself: no square of sky round it */
     for(const m of(typeof minis!=='undefined'?minis.values():[])){if(m.g.visible){m.g.visible=false;hid.push(m.g);}}
     renderer.setRenderTarget(M.rt);renderer.setClearColor(0x000000,0);renderer.autoClear=true;
-    try{renderer.render(scene,mapCam);}finally{renderer.setRenderTarget(prev);renderer.setClearColor(M.cc,ca);renderer.autoClear=ac;scene.background=bg;sunGlow.visible=sg;sunBall.visible=sb;clouds.visible=cv;atmo.visible=av;pinG.visible=pv;hid.forEach(g=>g.visible=true);}}
+    try{renderer.render(scene,mapCam);}finally{renderer.setRenderTarget(prev);renderer.setClearColor(M.cc,ca);renderer.autoClear=ac;scene.background=bg;sunGlow.visible=sg;sunBall.visible=sb;clouds.visible=cv;atmo.visible=av;pinG.visible=pv;hid.forEach(g=>g.visible=true);}}}
+/* the first look at a whole side of a world sends all that stands there to the graphics card: done beforehand (12z4, invWarmTick) */
+function invMapWarm(){const el=$('inv');if(!el.hidden)return;el.hidden=false;const r=$('invMap').getBoundingClientRect();el.hidden=true;if(r.width<20)return;invMapPic(r.width-4,r.height-4);}
+function invMapFrame(){if($('inv').hidden||!document.body.classList.contains('invopen'))return;if(IVP.k){ivpFrame();return;}{/* the planet's name above its map (the user's wish) */mapNameSet($('invWorld'));}const el=$('invMap'),r=el.getBoundingClientRect(),bw=2,w=r.width-2*bw,h=r.height-2*bw;if(w<20||r.bottom>innerHeight+5)return;
+  const ac=renderer.autoClear;invMapPic(w,h);const M=INVRT,P=fp?fp.p:cam.f.clone().normalize();
   const x=r.left+bw,y=innerHeight-(r.top+bw)-h;renderer.autoClear=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(M.s,M.c);
   renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);renderer.autoClear=ac;
   const c=$('invMapPins'),W=c.width,H=c.height,ctx=c.getContext('2d');ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(W/2,H/2);if(fp)ctx.rotate(mapUp.a||0);ctx.fillStyle='#fff';ctx.strokeStyle='#0b1220';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(10,10);ctx.lineTo(0,5);ctx.lineTo(-10,10);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
-  for(const q of pinList()){const d=new V3(...q.p).normalize();if(d.dot(P)<.2)continue;const v=d.clone().multiplyScalar(R).project(mapCam);if(Math.abs(v.x)>1||Math.abs(v.y)>1)continue;ctx.font='22px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(q.icon||'📍',(v.x+1)/2*W,(1-v.y)/2*H);}}
+  for(const q of pinList()){const d=new V3(...q.p).normalize();if(d.dot(P)<.2)continue;const v=d.clone().multiplyScalar(R).project(mapCam);if(Math.abs(v.x)>1||Math.abs(v.y)>1)continue;ctx.font='22px "Orbit Icons",system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(q.icon||'📍',(v.x+1)/2*W,(1-v.y)/2*H);}}
 /* customizing: the character stands right there and every change shows on it at once; Confirm keeps it, Cancel puts it back */
 let custSnap=null;
 function custOpen(){custSnap={...TOON.cfg};$('cuCtl').innerHTML=$('charSet').innerHTML.replace(/<p class="mnote">[\s\S]*?<\/p>/,'');$('cuPrev').appendChild($('charCv'));$('custom').hidden=false;custMark();}
@@ -109,40 +116,18 @@ function custTab(t){if(t==='rocket'){if($('custom').hidden)return;custClose(true
 document.addEventListener('click',e=>{const b=e.target.closest('.cuTabs button');if(b&&!b.classList.contains('on'))custTab(b.dataset.tab);});
 $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel').onclick=()=>custClose(false);
 $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;custMark();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
+/* what something costs in materials goes out of the bag; in creative mode nothing does */
+function needPay(need){if(!CREATIVE)for(const k in need)profile.res[k]-=need[k];}
 function craftDo(c){if(!c||craftLocked(c)||!have(c.need))return;if(c.one&&(profile.res[c.id]||0)>0){toast('You already have a '+c.name.toLowerCase());return;}if(c.id==='drill')profile.drillMade=1;
-  for(const[k,v]of Object.entries(c.need))profile.res[k]-=v;saveProfile();
+  needPay(c.need);saveProfile();
   const done=()=>{if(c.store){state.storage[c.id]=(state.storage[c.id]||0)+1;save();renderInv();try{renderTray();}catch(e){}toast(`${c.name} crafted · it's in Storage in the build menu (B)`,true);return;}profile.res[c.id]=(profile.res[c.id]||0)+(c.n||1);saveProfile();renderInv();toast(`${c.name} crafted`,true);};
   if(c.id==='rope'||c.store||c.quick||c.id==='hoverboard')done();else playCraft(c.id,done);}
-/* the crafting animation: stick and rock come together, then rope winds round the joint */
+/* the crafting animation (12c) */
 let craftR=null;
 function playCraft(kind,done){
   $('craft').hidden=false;$('craftT').textContent='';
   if(!craftR){try{craftR=new THREE.WebGLRenderer({canvas:$('craftCv'),antialias:true,alpha:true});craftR.setPixelRatio(Math.min(devicePixelRatio,2));craftR.setSize(360,270,false);}catch(e){$('craft').hidden=true;return done();}}
-  if(kind==='axe'&&AXE.tpl)return craftAxe(done);
-  if(kind==='pickaxe'&&PICK.tpl)return craftAxe(done,'pickaxe');
-  const sc=new THREE.Scene();sc.add(new THREE.AmbientLight(0xffffff,1.3));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(2,3,4);sc.add(dl);
-  const cm=new THREE.PerspectiveCamera(35,360/270,.1,50);cm.position.set(0,.2,4.2);cm.lookAt(0,.2,0);
-  const tool=new THREE.Group();sc.add(tool);
-  const stick=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,1.8,10),mat(0x8a5a32));tool.add(stick);
-  const rockM=rockMat,head=new THREE.Group();tool.add(head);
-  if(kind==='axe'){const b=new THREE.Mesh(rockGeo(.28,1),rockM);b.scale.set(1.5,1,.5);b.position.x=.22;head.add(b);}
-  else if(kind==='hammer'){const b=new THREE.Mesh(new THREE.BoxGeometry(.62,.3,.3),rockM);head.add(b);}
-  else if(kind==='hoe'){const b=new THREE.Mesh(new THREE.BoxGeometry(.5,.08,.34),mat(0x9a948a));b.position.set(.22,0,.12);head.add(b);}
-  else if(kind==='spear'){const b=new THREE.Mesh(rockGeo(.14,3),rockM);b.scale.set(.85,2.6,.45);b.position.y=.3;head.add(b);stick.scale.y=1.25;stick.position.y=-.2;}
-  else{for(const sx of[-1,1]){const c=new THREE.Mesh(new THREE.ConeGeometry(.12,.62,6),mat(0x9a948a));c.rotation.z=-sx*Math.PI/2;c.position.x=sx*.33;head.add(c);}const m=new THREE.Mesh(rockGeo(.15,2),rockM);head.add(m);}
-  const turns=6,curve=new THREE.CatmullRomCurve3(Array.from({length:turns*16+1},(_,i)=>{const a=i/16*Math.PI*2,y=.62+(i/(turns*16))*.36-.18;return new V3(Math.cos(a)*.13,y,Math.sin(a)*.13);}));
-  const rope=new THREE.Mesh(new THREE.TubeGeometry(curve,turns*40,.028,6),mat(0xb89a5a));tool.add(rope);const total=rope.geometry.index.count;rope.geometry.setDrawRange(0,0);
-  let t=0,last=performance.now();
-  const step=()=>{const now=performance.now();t+=(now-last)/1000;last=now;
-    const k1=Math.min(1,t/.9),e=1-Math.pow(1-k1,3);stick.position.set(-2.2*(1-e),kind==='spear'?-.2:0,0);head.position.set(2.4*(1-e),.8,0);head.rotation.y=(1-e)*2;
-    const k2=Math.max(0,Math.min(1,(t-1)/1.8));rope.geometry.setDrawRange(0,Math.floor(total*k2/6)*6);
-    tool.rotation.y=Math.sin(t*1.2)*.5;tool.rotation.z=.25;
-    if(t>1&&t<2.8)$('craftT').textContent='Wrapping the rope…';
-    if(t>=2.8){const k3=Math.min(1,(t-2.8)/.35);tool.scale.setScalar(1+.15*Math.sin(k3*Math.PI));$('craftT').textContent=({axe:'Axe',pickaxe:'Pickaxe',hammer:'Hammer',spear:'Spear',hoe:'Hoe'})[kind]+' crafted!';}
-    craftR.render(sc,cm);
-    if(t<4)requestAnimationFrame(step);else{$('craft').hidden=true;sc.traverse(o=>{if(o.isMesh){o.geometry.dispose();}});done();}};
-  requestAnimationFrame(step);
-}
+  if(ARMORS[kind])craftSuit(done,kind);else craftAxe(done,kind);}
 /* loose sticks and small rocks next to the trees and boulders; picked ones turn up again after a while */
 function genLoose(st){if(noNature(st)){st.loose=1;return;}const R0=(st.size||20)/2,keepR=R;R=R0;let n=0;
   try{for(const it of Object.values(st.items).filter(x=>x.type==='pine'||x.type==='boulder')){const base=new V3(...it.p),cnt=1+(Math.random()<.5?1:0);
@@ -176,7 +161,8 @@ function introPuffs(I,dt){for(const p of I.parts){p.age+=dt;if(p.grav)p.vel.addS
 const bez=(a,b,c,t)=>a.clone().multiplyScalar((1-t)*(1-t)).addScaledVector(b,2*t*(1-t)).addScaledVector(c,t*t);
 function introUpdate(dt){
   const I=intro;I.t+=dt;const t=I.t,P=I.P,end=I.end,Y=new V3(0,1,0);let rp,look,camPos,cap;
-  if(I.land){/* Play: the menu rocket flies down and lands where you left it */const L=I.land,W=L.W,lt=(L.t+=dt),hid=(()=>{const o=objs.items.get(W.k);if(o){W.o=o;o.visible=false;}})(),base=W.P.clone().multiplyScalar(R),qEnd=poseAt(W.P,W.f),above=W.P.clone().multiplyScalar(R+7),side=basisAt(W.P)[0];
+  const hold=I.land&&titleHold(I.land);if(hold){I.land.hold=(I.land.hold||0)+dt;I.land.p0.copy(I.g.position);I.land.q0.copy(I.g.quaternion);}/* not all is ready yet: it flies on for a moment (13pa) */
+  if(I.land&&!hold){/* Play: the menu rocket flies down and lands where you left it */const L=I.land,W=L.W,lt=(L.t+=dt),hid=(()=>{const o=objs.items.get(W.k);if(o){W.o=o;o.visible=false;}})(),base=W.P.clone().multiplyScalar(R),qEnd=poseAt(W.P,W.f),above=W.P.clone().multiplyScalar(R+7),side=basisAt(W.P)[0];
     /* the way down: round the planet if the landing spot is on its far side, never through it (12l) */
     if(!L.path){const o0=keepOut(new V3(),R);L.path=safePath(L.p0,above,[o0],null,o0);L.T=Math.max(2.4,Math.min(6,L.path.getLength()/38));}const T1=L.T;
     if(lt<T1){const e=sst(0,T1,lt),k2=Math.min(1,e+.004);rp=L.path.getPointAt(e);const tan=L.path.getPointAt(k2).sub(rp);
@@ -201,7 +187,7 @@ function introUpdate(dt){
       if(kt>3.6){/* high above the planet: it becomes the menu's cruising rocket */try{rengStop(2.5);}catch(e){}I.takeoff=null;I.menu=true;I.t=0;I.S0=rp.clone();I.C=rp.clone().addScaledVector(K.vel,R*3);
         document.body.classList.remove('rkTrans');$('title').hidden=false;document.body.classList.add('title');setTimeout(()=>$('tiPlay').focus(),50);}}
     cap='';const climb=Math.min(1,Math.max(0,kt-.9)/2.7);camPos=base.clone().addScaledVector(side,9-3*climb).addScaledVector(W.P,3+rp.distanceTo(base)*.55);look=rp.clone();}
-  else if(I.menu){if(!I.first){const w=wreckInfo();if(w)w.o.visible=false;}/* title menu: the rocket cruising through deep space, seen from the planet side so only stars are behind it */
+  else if(I.menu||hold){if(!I.first){const w=wreckInfo();if(w)w.o.visible=false;}/* title menu: the rocket cruising through deep space, seen from the planet side so only stars are behind it */
     const dv=I.C.clone().sub(I.S0).normalize(),rad=I.S0.clone().normalize(),side=new V3().crossVectors(rad,dv).normalize();
     rp=I.S0.clone().addScaledVector(rad,Math.sin(t*.9)*.12);I.g.quaternion.setFromUnitVectors(Y,dv);I.g.rotateY(t*.35);
     if(Math.random()<.8)puff(rp.clone().addScaledVector(dv,-1.5),Math.random()<.5?0xffb060:0xff7a2a,.18+Math.random()*.1,dv.clone().multiplyScalar(-6-Math.random()*3),.7);
@@ -237,14 +223,14 @@ function endIntro(o={}){if(!intro)return;const I=intro;openingFree(I);scene.remo
   if(!o.quiet)openingHint();}
 $('introSkip').onclick=()=>endIntro();
 /* ---------- title menu: Play, Settings, Character customization, Credits ---------- */
-function startTitle(){startIntro();if(intro){intro.menu=true;intro.ast.visible=false;if(!intro.first){const W=wreckInfo();if(W&&W.ok){intro.flame.userData.keep=1;swapMyRocket(intro.rk);}}}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
+function startTitle(){if(BLT.st!==state||!BLT.walk){if(!BLT.prev)titleWalk();rebuild();}/* made ready for walking now, not when you land (BLT, 04) */startIntro();if(intro){intro.menu=true;intro.ast.visible=false;if(!intro.first){const W=wreckInfo();if(W&&W.ok){intro.flame.userData.keep=1;swapMyRocket(intro.rk);}}}document.body.classList.add('title');$('title').hidden=false;setTimeout(()=>$('tiPlay').focus(),50);}
 function playFromTitle(){$('title').hidden=true;document.body.classList.remove('title');tiCredClose();
   if(!intro){if(!fp)enterFP();return;}
   if(intro.first){intro.menu=false;intro.t=0;intro.ast.visible=true;return;}/* first landing: the asteroid hits and the crash plays on */
   const I=intro;let W=wreckInfo();
   if(W&&(W.rec.float||waterDist(W.P)<.6)){/* only the very first landing ends in the water */const d=drySpot(state,W.P);W.rec.p=d.toArray();W.rec.land=1;delete W.rec.float;W.rec.f=basisAt(d)[0].toArray();save();rebuild();W=wreckInfo();}
   if(W&&W.ok&&rkparkMine(state)){removeObj('items',W.k);addObj('items',W.k,state.items[W.k]);save();W=wreckInfo();}   /* the rocket parking lot (12q3) */
-  if(W&&W.ok){I.menu=false;document.body.classList.add('rkTrans');I.land={t:0,W,p0:I.g.position.clone(),q0:I.g.quaternion.clone()};I.rk.position.y=W.ly;I.flame.visible=true;W.o.visible=false;return;}
+  if(W&&W.ok){I.menu=false;cam.f.copy(W.P);/* the grass grows where you'll land */document.body.classList.add('rkTrans');I.land={t:0,W,p0:I.g.position.clone(),q0:I.g.quaternion.clone()};I.rk.position.y=W.ly;I.flame.visible=true;W.o.visible=false;return;}
   scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro');enterFP();}
 /* Esc menu → Main menu: you dash into the rocket, it takes off and becomes the menu's rocket */
 function goMainMenu(){landFinish();closeMenu();const W=wreckInfo();if(fp&&fp.inRocket)exitRocket();
@@ -253,7 +239,7 @@ function goMainMenu(){landFinish();closeMenu();const W=wreckInfo();if(fp&&fp.inR
       const spot=win.clone().addScaledVector(N,2.4).normalize();fp.p.copy(spot);fp.y=null;fp.vy=0;const to=W.P.clone().sub(spot);to.addScaledVector(spot,-to.dot(spot));fp.f.copy(to.normalize());
       enterRocket({fast:true,then:()=>takeoff(W)});return;}}
   takeoff(W);}
-function takeoff(W){if(fp)exitFP();const cp=camera.position.clone();startIntro();const I=intro;if(!I)return startTitle();
+function takeoff(W){if(fp)exitFP(true);const cp=camera.position.clone();startIntro();const I=intro;if(!I)return startTitle();
   I.flame.userData.keep=1;swapMyRocket(I.rk);I.rk.position.y=W.ly;I.ast.visible=false;W.o.visible=false;
   I.g.position.copy(W.P.clone().multiplyScalar(R));const q0=poseAt(W.P,W.f);I.g.quaternion.copy(q0);I.cp=cp;
   I.takeoff={t:0,W,q0,dir:basisAt(W.P)[1].clone()};document.body.classList.add('rkTrans');$('introCap').textContent='';}

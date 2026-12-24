@@ -1,6 +1,6 @@
 /* ---------- meditating: while the Esc menu is open, the player floats up and sits cross-legged in the air like a monk ----------
    He rises over about a second and a half, bobs gently, breathes, and a soft glow ring pulses on the ground under him. The
-   view stays where it was (ZEN_CAM off; it used to swing out to look at him from the front, or the clearest side),
+   view stays where it was, and in first person he isn't drawn (ZEN_CAM off; it used to swing out to look at him from the front, or the clearest side),
    swaying slowly round him, and on a wide screen it frames him on the left with
    the menu moved to the right. Closing the menu brings him down and the view back.
    For enemies (none yet): playerIgnored() is true once he has meditated for ZEN_IGNORE_DELAY seconds without a break,
@@ -19,7 +19,7 @@ function zenRing(){if(ZEN.ring)return ZEN.ring;const c=document.createElement('c
 function zenTick(dt){const on=zenWanted();ZEN.t=on?ZEN.t+dt:0;document.body.classList.toggle('zenOn',on);
   ZEN.k+=((on?1:0)-ZEN.k)*Math.min(1,dt*(on?1.3:3.5));if(!on&&ZEN.k<.002)ZEN.k=0;ZEN.e=ZEN.k*ZEN.k*(3-2*ZEN.k);if(fp){const lb=fp.swim?Math.max(.5,-.25-fp.y):.5;ZEN.lb=ZEN.lb==null||!ZEN.k?lb:ZEN.lb+(lb-ZEN.lb)*Math.min(1,dt*3);}ZEN.a+=dt*ZEN.e;if(!ZEN.k){ZEN.a=0;ZEN.base=null;}
   if(!fp&&ZEN.off){camera.clearViewOffset();ZEN.off=false;}
-  const r=ZEN.k>0?zenRing():ZEN.ring;if(r){r.visible=ZEN.k>0&&!!fp;if(r.visible){const up=avatar.position.clone().normalize();r.position.copy(up).multiplyScalar(R+(fp.swim?Math.max(fp.y,-.33):fp.y)+.04);   /* on the water's surface when he's in it */r.quaternion.copy(avatar.quaternion);
+  const r=ZEN.k>0?zenRing():ZEN.ring;if(r){r.visible=ZEN.k>0&&!!fp&&(!!fp.tp||skTreeUp());if(r.visible){const up=avatar.position.clone().normalize();r.position.copy(up).multiplyScalar(R+(fp.swim?Math.max(fp.y,-.33):fp.y)+.04);   /* on the water's surface when he's in it */r.quaternion.copy(avatar.quaternion);
     const p=performance.now()/1000;r.scale.setScalar(.85+.08*Math.sin(p*1.4)+.15*ZEN.e);r.material.opacity=ZEN.e*(.75+.25*Math.sin(p*1.4+1));}}}
 /* the state handed to the character's animation: still, out of the water, and meditating */
 function zenSt(st){if(!(ZEN.k>0))return st;return Object.assign(st,{zen:ZEN.e,speed:0,air:false,swim:false,under:false,wall:0,flip:null,roll:null,headPitch:0});}

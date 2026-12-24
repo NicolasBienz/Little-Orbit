@@ -7,7 +7,7 @@
    The city itself: 13m2 (the builder), 13m3 (its quarters); plants and corals 13m4; fish 13m5; whales, squids and the enemies 13m6.
    Under water: the light falls off with depth and is broken up by the waves (SEA_GLSL, in every lit material: 00), the fog is drawn after everything else (farBlur, uUw) */
 var ATL_R=160,ATL_TH=1.25,ATL_RB=120,ATL_KEY='neon-orbit-atlantis-v1',ATL_SEED=4217,ATL_POS=new THREE.Vector3(420,-60,260);
-var ATL={on:false,st:null,g:new THREE.Group(),dep:0,under:false,job:null,glow:[],vents:[],chest:[],orr:null,heart:null,beacon:null,t:0,chunks:[],done:false};scene.add(ATL.g);
+var ATL={on:false,st:null,g:new THREE.Group(),dep:0,under:false,job:null,glow:[],vents:[],chest:[],orr:null,heart:null,beacon:null,t:0,chunks:[],done:false};ATL.g.visible=false;scene.add(ATL.g);
 /* ---- directions and places ---- */
 const ATL_C0=new THREE.Vector3(0,Math.cos(ATL_TH),Math.sin(ATL_TH)),ATL_EU=new THREE.Vector3(1,0,0),ATL_EV=new THREE.Vector3(0,-Math.sin(ATL_TH),Math.cos(ATL_TH));
 function atlDir(u,v,out){const r=Math.hypot(u,v),a=r/ATL_RB,k=r>1e-6?Math.sin(a)/r:1/ATL_RB;return(out||new THREE.Vector3()).copy(ATL_C0).multiplyScalar(Math.cos(a)).addScaledVector(ATL_EU,u*k).addScaledVector(ATL_EV,v*k);}
@@ -48,6 +48,7 @@ function atlRaw(x,y,z){const N=ATL_N||(ATL_N=mineNoise(ATL_SEED)),px=x*ATL_RB,py
   /* the island and its shore: a beach, then the slope down to whatever lies there */
   {const ri=19.5+2.1*Math.sin(2*ph+1)+1.5*Math.sin(3*ph+2.3)+.8*Math.sin(5*ph+.6)-2.2*Math.exp(-((ph/.35)**2)),d=s-ri;if(d<92){const L=aMix(70,34,aSS(.7,1.3,ap))+8*N(px*.03,py*.03,5),t=Math.max(0,Math.min(1,(d-4)/(L-4))),sl=.35+.13*Math.max(0,d)+(D-.35-.13*Math.max(0,d))*Math.pow(t*t*(3-2*t),1.15),h=d<0?.35-2.15*(1-Math.exp(d/6.5))*(1+.35*fb(.12,61))-.55*aSS(9,3,s):0;
       if(d<0)D=h;else D=d<L?sl:D;}}
+  /* a level spot in the middle, where your rocket stands */if(s<5.2)D=aMix(-2.25,D,aSS(2.4,5.2,s));
   /* the grand stair: an even slope from the beach to the gate */
   {const w=x*ATL_RB*(1/Math.max(.2,Math.sin(th)))*Math.sin(th),k=aSS(11.5,8.2,Math.abs(w))*(z>0?1:0);if(k>0&&s>22&&s<101)D=aMix(D,aMix(1.1,40,(s-23)/(97.5-23))+.85*aSS(7.3,6.2,Math.abs(w))*aSS(24,26,s)*aSS(99,97,s),k*aSS(22,25,s)*aSS(101,97.5,s));}
   /* the ground under each building, level */
@@ -98,15 +99,18 @@ function atlLook(){const F=farBlur.uniforms;if(!ATL.on||flight){F.uUw.value.w=0;
   const U=O.material.uniforms;U.uT.value=t%1000;U.uSky.value.copy(scene.background).multiplyScalar(.95);U.uDeep.value.copy(F.uUwC.value).multiplyScalar(.9);U.uL.value.copy(sunDir);U.uDay.value=day;
   const W=S.material.uniforms;W.uT.value=t%10000;W.uUp.value.copy(_atU);W.uPx.value=renderer.getPixelRatio()*Math.max(.7,innerHeight/900);W.uC.value.setRGB(.30*a[0]*k+.02,.62*a[1]*k+.05,.62*a[2]*k+.07);}
 /* ================= every frame ================= */
+/* the light under water goes by how far a thing is from the planet's middle, so it's only on (SEA.l[0], the radius of the surface) while the world itself is drawn. What has a scene of its own
+   (your hands, the cockpit, the pictures in the menus) lies round 0,0,0: with the sea on that counted as 159 m deep, and the tool in your hand was black */
+SEA.v=0;scene.onBeforeRender=()=>{SEA.l[0]=SEA.v;};scene.onAfterRender=()=>{SEA.l[0]=0;};
 function atlTick(dt){const on=!!(state&&state.water&&state.water.sea);
   if(on!==ATL.on||(on&&ATL.st!==state)){ATL.on=on;ATL.st=on?state:null;atlEnter(on);}
-  if(!on){SEA.l[0]=0;if(ATL_SEA.g&&ATL_SEA.un)atlSeaTick(0);if(typeof flight!=='undefined'&&flight&&flight.dest==='atlantis')atlWork(7);return;}
-  const t=performance.now()/1000;ATL.t=t;SEA.l[0]=ATL_R-.35;SEA.l[1]=t%2000;SEA.l[2]=1;if(ATL_MAT)ATL_MAT.userData.U.uAT.value=t%5000;atlCull();if(ATL.done){atlAliveTick(dt,t);atlFloraTick(t);gntTick(dt,t);fshTick(dt,t);atlFindTick(dt,t);}else atlSeaTick(t);}
+  if(!on){SEA.v=0;if(ATL_SEA.g&&ATL_SEA.un)atlSeaTick(0);if(typeof flight!=='undefined'&&flight&&flight.dest==='atlantis')atlWork(7);return;}
+  const t=performance.now()/1000;ATL.t=t;SEA.v=ATL_R-.35;SEA.l[1]=t%2000;SEA.l[2]=1;if(ATL_MAT)ATL_MAT.userData.U.uAT.value=t%5000;atlCull();if(ATL.done){atlAliveTick(dt,t);atlFloraTick(t);gntTick(dt,t);fshTick(dt,t);atlFindTick(dt,t);}else atlSeaTick(t);}
 /* draw only what you could see: near enough through the water, and not round the curve of the ball */
 function atlCull(){const c=camera.position,un=ATL.under,q=SET.gfx,far=un?(q==='low'?62:98):42,near=q==='low'?16:q==='medium'?30:q==='high'?40:52;water.visible=!un;for(const o of ATL.chunks){const d=c.distanceTo(o.c)-o.r,v=d<far,h=v&&(!o.lo||d<near);o.hi.visible=h;if(o.lo)o.lo.visible=v&&!h;o.sh.visible=d<60;}}
-function atlEnter(on){ATL.g.visible=on;atlUpload(on?state:null,planetMat.uniforms,true);if(on)atlWork();else{const F=farBlur.uniforms;F.uUw.value.w=0;water.visible=true;}}
+function atlEnter(on){ATL.g.visible=on;atlUpload(on?state:null,planetMat.uniforms,true);if(on){if(!LND.on)atlWork();/* else the landing finishes it (13p) */}else{const F=farBlur.uniforms;F.uUw.value.w=0;water.visible=true;}}
 /* the heavy part (the floor, then the city, quarter by quarter), a few milliseconds a frame while you fly there; ms left out: all of it, now */
-function atlWork(ms){const J=ATL.job||(ATL.job=(function*(){yield*atlField(288).fill();atlField(288).texture();mineN3();yield;if(typeof atlCityBuild==='function')yield*atlCityBuild();if(typeof atlFloraBuild==='function')yield*atlFloraBuild();yield*fshBuild();if(typeof gntBuild==='function')yield*gntBuild();})());if(ATL.done)return;const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){ATL.done=true;/* and the shaders, while you're still in the air */try{ATL.g.visible=true;if(renderer.compileAsync&&ms!=null)renderer.compileAsync(ATL.g,camera,scene).catch(()=>{});if(ms!=null)ATL.g.visible=false;}catch(e){}break;}}
+function atlWork(ms){const J=ATL.job||(ATL.job=(function*(){yield*atlField(288).fill();atlField(288).texture();mineN3();yield;if(typeof atlCityBuild==='function')yield*atlCityBuild();if(typeof atlFloraBuild==='function')yield*atlFloraBuild();yield*fshBuild();if(typeof gntBuild==='function')yield*gntBuild();})());if(ATL.done)return;const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){ATL.done=true;/* and off to the graphics card with it, while you're still in the air (13pa) */if(ms!=null)gpuAsk(ATL.g);break;}}
 /* ================= moving about in it ================= */
 /* the solid things near you (13m2 atlNear), looked up again when you've moved a few metres */
 const _atQ=new THREE.Vector3();var ATL_NR={p:new THREE.Vector3(1e9,0,0),L:[]};

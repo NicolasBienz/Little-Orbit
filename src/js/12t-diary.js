@@ -74,18 +74,23 @@ function diaryPlanetPic(id){const w=STORY_WORLDS.find(x=>x.id===id),[a,b]=w?w.c:
    (STORE, DPKEY), so the book opens with them */
 const DPKEY='neon-orbit-diary-photos';var DPHOTO={rt:null,out:null,q:null,saved:(()=>{try{return STORE.get(DPKEY,{})||{};}catch(e){return{};}})(),fresh:{}};
 function diaryKeep(id,url){DPHOTO.saved[id]=url;try{STORE.set(DPKEY,DPHOTO.saved,true);}catch(e){}}
-function diarySkyShot(g,st){const P=DPHOTO;if(!P.rt){P.rt=new THREE.WebGLRenderTarget(512,512,{samples:4,type:THREE.HalfFloatType});P.out=new THREE.WebGLRenderTarget(256,256,{depthBuffer:false});
+function diarySkyShot(g,st){
+  const own=g.parent!==scene,vis=g.visible;if(own){g.position.set(0,-5200,0);g.quaternion.identity();scene.add(g);}g.visible=true;g.updateMatrixWorld(true);g.traverse(x=>x.layers.enable(DIARY_L));
+  const q=g.quaternion,dir=(g.userData.face||MINI_UP).clone().applyQuaternion(q).normalize();
+  try{return diaryShoot({c:g.position.clone(),dir,rb:g.userData.R*1.05+(st.sky?34:st.maze?16:Math.min(5,g.userData.R*.35)),q,uL:g.userData.U&&g.userData.U.uLight});}
+  finally{g.traverse(x=>x.layers.disable(DIARY_L));g.visible=vis;if(own)scene.remove(g);}}
+/* what's on layer DIARY_L of the scene, from outside, on nothing: middle c, seen from the direction dir, half as wide as rb → a 256 px canvas */
+function diaryShoot({c,dir,rb,up,q,uL:UL}){const P=DPHOTO;if(!P.rt){P.rt=new THREE.WebGLRenderTarget(512,512,{samples:4,type:THREE.HalfFloatType});P.out=new THREE.WebGLRenderTarget(256,256,{depthBuffer:false});
     P.q=new FullScreenQuadLite(new THREE.ShaderMaterial({uniforms:{tD:{value:P.rt.texture}},depthTest:false,vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader:'uniform sampler2D tD;varying vec2 vUv;void main(){vec4 c=texture2D(tD,vUv);vec3 k=c.rgb/max(c.a,.02);k=k*(1.+k*.12)/(1.+k*.42);gl_FragColor=vec4(pow(clamp(k*1.12,0.,1.),vec3(1./2.2)),c.a);}'}));}
-  const own=g.parent!==scene,vis=g.visible;if(own){g.position.set(0,-5200,0);g.quaternion.identity();scene.add(g);}g.visible=true;g.updateMatrixWorld(true);g.traverse(x=>x.layers.enable(DIARY_L));
-  const c=g.position.clone(),q=g.quaternion,dir=(g.userData.face||MINI_UP).clone().applyQuaternion(q).normalize(),rb=g.userData.R*1.05+(st.sky?34:st.maze?16:Math.min(5,g.userData.R*.35)),oc=new THREE.OrthographicCamera(-rb,rb,rb,-rb,.1,rb*8);
-  oc.position.copy(c).addScaledVector(dir,rb*3);oc.up.copy(Math.abs(dir.y)>.95?new V3(1,0,0):new V3(0,1,0));oc.lookAt(c);oc.layers.set(DIARY_L);oc.updateMatrixWorld();
+  const oc=new THREE.OrthographicCamera(-rb,rb,rb,-rb,.1,rb*8);
+  oc.position.copy(c).addScaledVector(dir,rb*3);oc.up.copy(up||(Math.abs(dir.y)>.95?new V3(1,0,0):new V3(0,1,0)));oc.lookAt(c);oc.layers.set(DIARY_L);oc.updateMatrixWorld();
   /* its own daylight, from over your shoulder, whatever the hour up there */
-  const L=dir.clone().addScaledVector(new V3(0,1,0).transformDirection(oc.matrixWorld),.55).addScaledVector(new V3(-1,0,0).transformDirection(oc.matrixWorld),.45).normalize(),sv={p:sun.position.clone(),t:sun.target.position.clone(),i:sun.intensity,c:sun.color.clone(),bg:scene.background,cc:renderer.getClearColor(new THREE.Color()),ca:renderer.getClearAlpha(),rt:renderer.getRenderTarget(),nu:renderer.shadowMap.needsUpdate},U=g.userData.U,uL=U&&U.uLight?U.uLight.value.clone():null;
-  scene.traverse(x=>{if(x.isLight)x.layers.enable(DIARY_L);});sun.target.position.copy(c);sun.position.copy(c).addScaledVector(L,60);sun.intensity=2.6;sun.color.set(0xfff4e0);sun.updateMatrixWorld();sun.target.updateMatrixWorld();if(uL)U.uLight.value.copy(L).applyQuaternion(q.clone().invert());
+  const L=dir.clone().addScaledVector(new V3(0,1,0).transformDirection(oc.matrixWorld),.55).addScaledVector(new V3(-1,0,0).transformDirection(oc.matrixWorld),.45).normalize(),sv={p:sun.position.clone(),t:sun.target.position.clone(),i:sun.intensity,c:sun.color.clone(),bg:scene.background,cc:renderer.getClearColor(new THREE.Color()),ca:renderer.getClearAlpha(),rt:renderer.getRenderTarget(),nu:renderer.shadowMap.needsUpdate},uL=UL?UL.value.clone():null;
+  scene.traverse(x=>{if(x.isLight)x.layers.enable(DIARY_L);});sun.target.position.copy(c);sun.position.copy(c).addScaledVector(L,60);sun.intensity=2.6;sun.color.set(0xfff4e0);sun.updateMatrixWorld();sun.target.updateMatrixWorld();if(uL)UL.value.copy(L).applyQuaternion(q.clone().invert());
   let cv=null;try{renderer.shadowMap.needsUpdate=false;scene.background=null;renderer.setClearColor(0,0);renderer.setRenderTarget(P.rt);renderer.clear();renderer.render(scene,oc);renderer.setRenderTarget(P.out);renderer.clear();P.q.render(renderer);
     const b=new Uint8Array(256*256*4);renderer.readRenderTargetPixels(P.out,0,0,256,256,b);const im=new ImageData(256,256);for(let y=0;y<256;y++)im.data.set(b.subarray((255-y)*1024,(256-y)*1024),y*1024);cv=diaryCanvas(x=>x.putImageData(im,0,0));}
-  finally{renderer.setRenderTarget(sv.rt);renderer.setClearColor(sv.cc,sv.ca);scene.background=sv.bg;sun.position.copy(sv.p);sun.target.position.copy(sv.t);sun.intensity=sv.i;sun.color.copy(sv.c);sun.updateMatrixWorld();sun.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=sv.nu;if(uL)U.uLight.value.copy(uL);g.traverse(x=>x.layers.disable(DIARY_L));g.visible=vis;if(own)scene.remove(g);}
+  finally{renderer.setRenderTarget(sv.rt);renderer.setClearColor(sv.cc,sv.ca);scene.background=sv.bg;sun.position.copy(sv.p);sun.target.position.copy(sv.t);sun.intensity=sv.i;sun.color.copy(sv.c);sun.updateMatrixWorld();sun.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=sv.nu;if(uL)UL.value.copy(uL);}
   return cv;}
 const DIARY_L=8;
 /* → a canvas, a promise of one, or null */
@@ -106,10 +111,10 @@ function diaryPic(s,e){const photo=s==='p'&&!!diaryData().p[e.id],k=s+':'+e.id+(
   try{if(s==='p'){if(photo)make=()=>diaryPlanetPhoto(e.id);const dk='p:'+e.id;if(!DY.pics[dk])DY.pics[dk]=diaryPicOf(diaryPlanetPic(e.id));if(make){const kept=DPHOTO.saved[e.id];if(kept)DY.pics[k]={url:kept,dark:kept,t:0};else diaryQueue(k,make);return Object.assign({k},DY.pics[k]||DY.pics[dk]);}return Object.assign({k:dk},DY.pics[dk]);}
     else if(s==='c'){if(e.mk)make=()=>diaryShot(e.mk(),{yaw:.45});else if(e.model&&MODEL[e.model])make=()=>diaryShot(MODEL[e.model],{yaw:e.id==='fish'?1.1:.45});
       else if(e.draw==='slim'||e.draw==='newsie'){const im=flatTex(e.draw).image;cv=diaryCanvas(x=>{const k2=236/im.height;x.drawImage(im,128-im.width*k2/2,10,im.width*k2,im.height*k2);});}
-      else if(e.draw==='pip')cv=diaryCanvas(x=>{x.font='170px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(FRIEND.emoji,128,140);});}
+      else if(e.draw==='pip')cv=diaryCanvas(x=>{x.font='170px "Orbit Icons",serif';x.textAlign='center';x.textBaseline='middle';x.fillText(FRIEND.emoji,128,140);});}
     else if(s==='r'){const m=MODEL['rocket_'+e.id];if(m)make=()=>diaryShot(m,{yaw:.6,pitch:.12});}
-    else{const src={axe:AXE.tpl,pickaxe:PICK.tpl,hammer:toolVM.hammer,hoe:toolVM.hoe,spear:typeof spearVM!=='undefined'?spearVM:null}[e.id];
-      if(src)make=()=>diaryShot(src,{yaw:.9,roll:-.75,pitch:.05});
+    else{const src=tkDiary(e.id);
+      if(src)make=()=>diaryShot(src,src.userData.dv||{yaw:.9,roll:-.75,pitch:.05});
       else cv=diaryCanvas(x=>{/* a coil of rope */x.strokeStyle='#a07a3e';x.lineWidth=14;for(let i=0;i<4;i++){x.beginPath();x.ellipse(128,150-i*16,84-i*6,40-i*3,0,0,7);x.stroke();}x.strokeStyle='#5a3f1c';x.lineWidth=3;for(let i=0;i<4;i++){x.beginPath();x.ellipse(128,150-i*16,84-i*6,40-i*3,0,0,7);x.stroke();}});}
   }catch(err){console.warn('diary picture',k,err);}
   if(make){diaryQueue(k,make);return{k,url:DIARY_BLANK,dark:DIARY_BLANK,pending:1};}

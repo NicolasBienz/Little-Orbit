@@ -1,0 +1,6 @@
+/* something of everything, to look at: a slope, curves, a merger, a splitter, a lift, side joins, three speeds, a wall */
+(()=>{CLR_();state.walls={};const S=n=>(n+.5)/3,put=(t,x,y,r=0,o)=>PUT(t,S(x),S(y),r,o),run=(t,m,...p)=>{const[x,y]=p[0];return put(t,x,y,0,{path:{m,P:p.map(q=>[q[0]-x,q[1]-y,q[2]||0])}});};Object.assign(profile.res,{wood:900,stone:900,iron:900,food:900,chips:200,toys:200,robots:200,planks:200});
+put('floader',4,3,0,{res:'wood'});run('fbelt','r',[4,4],[4,8],[8,8,.7],[13,8,.7]);put('fsplit3',14,8,1,{eh:.7});run('fbelt','r',[15,8,.7],[20,8],[20,12]);put('fsell',20,13);
+put('floader',4,12,0,{res:'toys'});run('fbelt2','c',[4,13],[7,17],[12,16]);put('fmerge',13,16,1);put('floader',13,12,0,{res:'planks'});run('fbelt','r',[13,13],[13,15]);put('floader',13,20,2,{res:'robots'});run('fbelt','r',[13,19],[13,17]);run('fbelt3','r',[14,16],[18,16],[18,20]);put('flift',18,21,0,{rh:1.4});run('fbelt','r',[18,22,1.4],[18,26,1.4],[24,26,1.4]);put('fstore',25,26);
+put('floader',24,4,0,{res:'chips'});run('fbelt','r',[24,5],[24,16]);put('floader',28,9,0,{res:'iron'});run('fbelt','r',[27,9],[25,9]);put('fmeter',24,17);run('fbelt','r',[24,18],[24,21]);put('fstore',24,22);
+const k=wk('tst',7,4,0,0);state.walls[k]={lot:'tst',i:7,j:4,d:0,l:0,style:'oak'};const e=DONE();RAN_(700);STEP(2,.05);return e;})()

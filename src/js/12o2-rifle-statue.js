@@ -22,7 +22,7 @@ function hlrMake(rec){const G=new THREE.Group(),g=new THREE.Group();G.add(g);g.s
 var HLR_NO=new THREE.MeshBasicMaterial({visible:false});
 {const it={id:'hlrifle',name:'Rifle statue',cat:'home',th:'earth',price:600,skins:[['','Original'],['stone','Statue']],make:hlrMake};ITEMS.push(it);ITEM_BY.hlrifle=it;RAD.hlrifle=.6;SIZE_OPT.hlrifle={min:.1,max:2.22,h:1.575};
  /* the full-size one of the comparison: a save that has it shows this one */ITEM_BY.hlriflehd={...it,id:'hlriflehd',hide:1};RAD.hlriflehd=.6;SIZE_OPT.hlriflehd=SIZE_OPT.hlrifle;STATUES.add('hlriflehd');}
-/* the two looks in its menu (openPop, 05) */
-function skinPop(rec,def){return`<div class="dfr"><b>Texture</b></div><div class="dfb">${def.skins.map(([k,n])=>`<button data-skin="${k}" class="${(rec.skin||'')===k?'on':''}" aria-pressed="${(rec.skin||'')===k}">${n}</button>`).join('')}</div>`;}
+/* the two looks in its menu while customizing (openPop, 05; hidden otherwise like every look: #pop.plain) */
+function skinPop(rec,def){return`<div class="dfr"><b>Texture</b></div><div class="dfb skr">${def.skins.map(([k,n])=>`<button data-skin="${k}" class="${(rec.skin||'')===k?'on':''}" aria-pressed="${(rec.skin||'')===k}">${n}</button>`).join('')}</div>`;}
 function skinPopClick(sel,b){const rec=state.items[sel.key];if(!rec||(rec.skin||'')===b.dataset.skin)return;begin();changed();if(b.dataset.skin)rec.skin=b.dataset.skin;else delete rec.skin;removeObj('items',sel.key);addObj('items',sel.key,rec);commit();
   for(const x of $('popB').querySelectorAll('[data-skin]')){const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);}}
