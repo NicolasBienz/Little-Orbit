@@ -199,7 +199,7 @@ GUN.boom=(p,{r=3.5,dmg=16,own=true,self=15,word=1,skip=null}={})=>{const up=_u.c
   GUN.heard(p);};
 
 /* ================= playing ================= */
-const can=()=>fp&&!fp.inRocket&&!fp.dive&&!fp.sit&&!fp.hs&&!fp.board&&!fp.swim&&!fp.wr&&!fp.roll&&!flight&&!scope&&!dlg&&!NEED.trip&&!VIT.down&&!VIT.use&&$('inv').hidden!==false&&!(ZEN&&ZEN.k>0);
+const can=()=>fp&&!fp.inRocket&&!CIN.on&&!fp.dive&&!fp.sit&&!fp.hs&&!fp.board&&!fp.swim&&!fp.wr&&!fp.roll&&!flight&&!scope&&!dlg&&!NEED.trip&&!VIT.down&&!VIT.use&&$('inv').hidden!==false&&!(ZEN&&ZEN.k>0);
 GUN.can=can;
 const store=()=>profile.guns||(profile.guns={}),myId=()=>{const k=fp&&!fp.inRocket&&!flight?heldItemTP():null;return k&&GUN.L[k]?k:null;};
 const B={down:false,q:0,cool:0,burst:0,rk:0,seq:0,aim:false,pat:0};GUN.B=B;
@@ -238,6 +238,7 @@ const tick=dt=>{const id=myId();dt=Math.min(dt,.05);shoulder(dt,!!id&&fp&&fp.tp&
   if(G.id!==id){const quick=!G.D||!fp||!can();if(G.D&&!quick&&G.kind!=='away'){start(G,'away');note();}if(quick||!G.kind||G.t>=(G.tr.d||.18)){G.id=id;G.D=id?GUN.L[id]:null;B.down=false;B.q=0;B.cool=0;B.burst=0;GUN.scoped=false;if(id){const s=store()[id];G.n=s?Math.min(s.n,G.D.mag):0;G.kind=null;G.tr=null;G.pv={};G.pv0={};G.mix=0;G.rs=9;G.lev=0;G.aim=0;start(G,'draw',{mix:.001});gsnd(G,'draw' in(G.D.snd||{})?'draw':'cloth');note();}else{G.kind=null;G.tr=null;}}}
   else if(G.D&&G.kind==='away'){/* he changed his mind: out with it again */start(G,'draw');note();}
   if(!G.D){fpTick(dt,null);if(GUN.hudTick)GUN.hudTick();return;}
+  if(B.ae>0&&(B.ae-=dt)<=0){if(G.n<=0&&!G.kind&&can()&&GUN.ammo(G.D.ammo)>0)GUN.reload();}
   const D=G.D,ok=can(),mv=fp&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(c=>keys.has(c));B.aim=ok&&B.rdown&&!busy()&&!(NEED.run&&!B.rdown);if(!ok){B.down=false;B.rdown=false;}
   /* the view: up with the shot, and most of the way back */if(B.kt>0){const k=Math.min(1,dt/B.kt);fp.pitch=cl(fp.pitch+B.ku*k,-1.3,1.3);fp.f.applyAxisAngle(_u.copy(fp.p).normalize(),B.ks*k);B.ku*=1-k;B.ks*=1-k;B.kt-=dt;}else if(B.kb||B.kbs){const e=1-Math.exp(-dt*5/(D.kick&&D.kick.settle||.45));if(fp){fp.pitch=cl(fp.pitch-B.kb*e,-1.3,1.3);fp.f.applyAxisAngle(_u.copy(fp.p).normalize(),-B.kbs*e);}B.kb*=1-e;B.kbs*=1-e;if(Math.abs(B.kb)<1e-5)B.kb=B.kbs=0;}
   B.heat=Math.max(0,(B.heat||0)-dt*1.6);
@@ -246,7 +247,7 @@ const tick=dt=>{const id=myId();dt=Math.min(dt,.05);shoulder(dt,!!id&&fp&&fp.tp&
   adv(G,dt,{run:NEED.run&&!GUN.scoped&&mv&&!B.down&&!B.aim&&G.rs>.35?1:0,walk:mv&&fp&&!(fp.vy)?1:0,aim:B.aim,busy:busy(),trig:B.down&&!D.auto?false:B.down});
   /* a click early in a reload is forgotten, or the gun goes off by itself at its end */if(B.q===1&&(G.kind==='reload'||G.kind==='empty')&&(B.qt-=dt)<0)B.q=0;
   B.cool-=dt;if(G.tr){G.t+=dt;events(G);const d=G.tr&&G.tr.d||.2;if(G.tr&&G.t>=d&&G.kind!=='away'){const k=G.kind;
-     if(k==='rs'||k==='ro'){if(G.n<D.mag&&GUN.ammo(D.ammo)>0&&!(B.q&&G.n>0)){start(G,'ro',{mix:G.kind==='rs'&&G.tr===D.reload?.first?.16:.04});note();}else{start(G,'re',{mix:.05});note();}}else{if(k==='dry'&&B.re){B.re=0;stop(G);GUN.reload();}else{if(k==='fanin')B.fan=1;stop(G,k==='fire'||k==='last'||k==='fanin'?.05:.1);}}}}
+     if(k==='rs'||k==='ro'){if(G.n<D.mag&&GUN.ammo(D.ammo)>0&&!(B.q&&G.n>0)){start(G,'ro',{mix:G.kind==='rs'&&G.tr===D.reload?.first?.16:.04});note();}else{start(G,'re',{mix:.05});note();}}else{if(G.n<=0&&!GUN.endless&&(k==='fire'||k==='last'||k==='fan'))B.ae=.22;/* empty: he loads by himself in a moment */if(k==='dry'&&B.re){B.re=0;stop(G);GUN.reload();}else{if(k==='fanin')B.fan=1;stop(G,k==='fire'||k==='last'||k==='fanin'?.05:.1);}}}}
   /* held on: he fans the hammer with his other hand (D.fan {rate,spread}, tracks fanin and fanTr) */if(D.fan){B.held=B.down&&ok&&!B.aim?(B.held||0)+dt:0;if(!B.held||G.n<=0)B.fan=0;else if(!B.fan&&B.held>.3&&!busy()&&G.kind!=='fanin'&&G.kind!=='dry')start(G,'fanin',{mix:.05});}
   /* shooting */const early=G.kind==='rs'||G.kind==='ro'||G.kind==='re';if(ok&&B.q===1&&(G.kind==='reload'||G.kind==='empty')&&G.tr.cut&&G.t>=G.tr.cut)stop(G,.05);
   const free=!busy()||early&&G.n>0;if(ok&&free&&B.cool<=0&&(B.q===1||B.down&&(D.auto===1||B.fan)||B.burst>0)){if(early&&G.kind!=='ro'||!early||G.t>.0){if(B.q===1&&D.auto>1&&B.burst<=0)B.burst=D.auto;B.q=0;if(B.burst>0)B.burst--;G.pose=null;fire();if(D.auto===1&&!B.down)B.q=0;}}
@@ -273,7 +274,7 @@ addEventListener('mouseup',e=>{if(e.button===0)GUN.release();if(e.button===2)B.r
 /* the right button: uses what's in front of you; nothing there = he aims while it's down */
 {const u0=useClick;useClick=function(){if(myId()&&can()&&!$('bpTip').classList.contains('on')){B.rdown=true;return;}return u0();};}
 KB_ACTIONS.splice(KB_ACTIONS.findIndex(a=>a[0]==='craft'),0,['reload','walk','Reload · hold: look at it',['KeyR']]);KB_SAME.rot='reload';try{kbRebuild();}catch(e){}
-addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat&&myId()&&!dlg&&!e.ctrlKey&&!e.metaKey&&document.activeElement?.tagName!=='INPUT')B.rk=.001;});addEventListener('keyup',e=>{if(e.code==='KeyR'){if(B.rk>0)GUN.reload();B.rk=0;}});
+addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat&&myId()&&!(luxHas()&&profile.loc==='magic')/* the spell book there */&&!mousePanel()&&!dlg&&!e.ctrlKey&&!e.metaKey&&document.activeElement?.tagName!=='INPUT')B.rk=.001;});addEventListener('keyup',e=>{if(e.code==='KeyR'){if(B.rk>0)GUN.reload();B.rk=0;}});
 /* aiming narrows the view; heavy ones and aiming slow him */
 {const f0=fpFovNow;fpFovNow=function(){const v=f0();const A=G.D&&G.D.aim,S=A&&A.scope;return G.D&&G.aim>.01?mixN(v,S&&G.aim>.8?S.fov[Math.min(B.zoom||0,S.fov.length-1)]:(A&&A.fov)||40,ss(0,1,G.aim)):v;};
  /* the wheel changes how near; Shift holds his breath */addEventListener('wheel',e=>{if(!GUN.scoped)return;const n=G.D.aim.scope.fov.length;B.zoom=cl((B.zoom||0)+(e.deltaY<0?1:-1),0,n-1);gsnd(G,'click',.4,1.4);e.stopImmediatePropagation();e.preventDefault();},{capture:true,passive:false});const b0=buffMul;buffMul=function(k){const v=b0(k);return k==='speed'&&G.D&&G.id===myId()?v*(1-(G.D.slow||0))*(1-.35*G.aim):v;};}
