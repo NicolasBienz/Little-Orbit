@@ -4,7 +4,7 @@
    Files: 13s5 cast · 13s5b faces · 13s6 the case engine · 13s6b the magnifying glass · 13s6c the board, naming somebody · 13s7 talk · 13s7b the story · 13s8 reporter · 13s9 musician, roles, home */
 /* INR.hook: f(id) → true = this conversation belongs to a story · INR.extra: f(id) → [[text, fn], …] more things to say (the roles add theirs) */
 var INR={tick:[],hook:[],extra:[],enter:[],left_:[]};
-{const PLN={office:'your office',bar:'the Inkblot',paper:'the Daily Smudge',theatre:'the Grand Etching',docks:'the docks',police:'the station house',pawn:'Uncle Tick’s',hotel:'the Hotel Parenthesis',diner:'Dot’s Diner',tailor:'Hemm & Sons',station:'the railway station',manor:'Plume Hill',church:'Saint Serif’s',alley1:'the alley',alley2:'the back alley',square:'the square',edge:'the empty page'};
+{const PLN={office:'your office',bar:'the Inkblot',paper:'the Daily Blot',theatre:'the Grand Etching',docks:'the docks',police:'the station house',pawn:'Uncle Tick’s',hotel:'the Hotel Parenthesis',diner:'Dot’s Diner',tailor:'Hemm & Sons',station:'the railway station',manor:'Plume Hill',church:'Saint Serif’s',alley1:'the alley',alley2:'the back alley',square:'the square',edge:'the empty page'};
 INR.PLACES=Object.keys(PLN);INR.pl=id=>(typeof INK_AT!=='undefined'&&INK_AT[id]?.n)||PLN[id]||id;INR.nm=id=>id==='you'?INR.me():id==='artist'?'The Draughtsman':(INR_CAST[id]?.n||id);
 INR.me=()=>INR.S().nm||'Stranger';INR.hr=h=>['midnight','one','two','three','four','five','six','seven','eight','nine','ten','eleven'][h%12];
 INR.on=()=>here()==='noir'&&!!fp&&(typeof INK_AT==='undefined'||!!INK_AT.square);/* and the town is laid out */
