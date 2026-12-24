@@ -82,7 +82,7 @@ function finish(u,O){const S=u.s,use=u.use=ncbUseOf(u),U=NCB_USE[use];let noise=
 ncbUseOf=u=>{const S=u.s;if(S&&S.use&&NCB_USE[S.use])return S.use;const ok=k=>{const U=NCB_USE[k];return U.core.every(([g,n])=>cnt(u,g)>=n)&&(!U.min||u.n>=U.min);};for(const k of NCB_GUESS)if(ok(k)&&!(k==='hotel'&&u.beds<4))return k;return cnt(u,'bed')||cnt(u,'loo')||cnt(u,'wash')?'home':null;};
 /* ---- the same unit as before: a saved point that lies in it ---- */
 function match(O){const D=ncbS(),used=new Set();for(const[id,s]of Object.entries(D.u)){if(s.lot!==O.lot)continue;const r=O.at(s.l,s.x,s.y);let u=r&&O.units.find(u=>u.ids.has(r.id)&&!u.s);if(!u&&s.fk)u=O.units.find(u=>u.front&&u.front.k===s.fk&&!u.s);if(u){u.s=s;u.uid=id;used.add(id);}else s.lost=1;}
-  for(const u of O.units){if(!u.s){const id='u'+D.nid++;u.uid=id;u.s=D.u[id]={lot:O.lot};}const r=u.rooms.find(r=>r===u.front?.r)||u.rooms[0];const s=u.s;s.x=+r.x.toFixed(2);s.y=+r.y.toFixed(2);s.l=r.l;s.fk=u.front?u.front.k:null;delete s.lost;}}
+  for(const u of O.units){if(!u.s){const id='u'+D.nid++;u.uid=id;u.s=D.u[id]={lot:O.lot};if(state.lots[O.lot].ncb==='a'&&!D.me&&u.x<3){D.me=1;u.s.me=1;/* your own flat, until you let it */}}const r=u.rooms.find(r=>r===u.front?.r)||u.rooms[0];const s=u.s;s.x=+r.x.toFixed(2);s.y=+r.y.toFixed(2);s.l=r.l;s.fk=u.front?u.front.k:null;delete s.lost;}}
 NCB.map=new Map();NCB.rv=0;
 ncbRead=read;}
 var ncbRead,ncbUseOf;
