@@ -153,7 +153,7 @@ function inkRoomStuff(C){const L=C.il||[],V=()=>new THREE.Vector3(),U={uRl:{valu
 function inkGlass(){return bkGlass();}
 /* ---- being there ---- */
 function inkG(){if(!IKW.g){IKW.g=new THREE.Group();IKW.g.name='inkwell';IKW.g.visible=false;scene.add(IKW.g);}return IKW.g;}
-function inkEnter(on){inkG().visible=on;planet.material=on?inkGround():planetMat;if(on){inkUpload(planetMat.uniforms,true);if(!LND.on)inkWork();}else IKW.near.n=-1;farBlur.uniforms.uNoir.value=on?2:theme==='noir'?1:0;if(typeof inkGo2==='function')inkGo2(on);}
+function inkEnter(on){inkG().visible=on;planet.material=on?inkGround():planetMat;if(on){inkUpload(planetMat.uniforms,true);if(!LND.on)inkWork();}else{IKW.near.n=-1;cloudMat.color.setHex(0xffffff);}farBlur.uniforms.uNoir.value=on?2:theme==='noir'?1:0;if(typeof inkGo2==='function')inkGo2(on);}
 /* everything heavy, a few milliseconds a frame on the way there (ms left out: all of it now) */
 function inkWork(ms){if(IKW.done)return;const J=IKW.job||(IKW.job=(function*(){inkLots();yield;yield*inkField().fill();inkField().texture();yield;yield*inkField2().fill();inkField2().texture();mineN3();yield;bkAtlas();yield;if(typeof inkBuild==='function')yield*inkBuild();if(typeof inkPeople==='function')yield*inkPeople();})());
   const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){IKW.done=true;if(ms!=null)gpuAsk(inkG());break;}}
@@ -165,7 +165,10 @@ function inkTick(dt){const on=!!(state&&state.inkV);if(on!==IKW.on||on&&IKW.st!=
   if(!on){if(typeof flight!=='undefined'&&flight&&flight.dest==='noir')inkWork(6);return;}
   const t=performance.now()/1000,U=IKW.U;IKW.t=t;IKW.night=inkNight();U.uNi.value=IKW.night;U.uInkT.value=t%1000;{const V=bkMat().userData.U;V.uBT.value=t%5000;V.uNt.value=IKW.night;}
   /* the lamps whose light lies on the wet street */if(t-(IKW.lt||0)>.25){IKW.lt=t;const c=camera.position,L=IKW.lamps.filter(l=>l.w).map(l=>[l,l.w.distanceToSquared(c)]).sort((a,b)=>a[1]-b[1]).slice(0,14);L.forEach(([l],i)=>U.uIl.value[i].set(l.w.x,l.w.y,l.w.z,1));U.uIn.value=L.length;}
-  inkCull();if(IKW.done){for(const f of IKW.anim)f(dt,t);if(typeof inkLife==='function')inkLife(dt,t);}}
+  inkCull();{const k=IKW.night;cloudMat.color.setRGB(.86-.74*k,.86-.74*k,.86-.74*k);}if(IKW.done){inkPeopleTick(dt,t);for(const f of IKW.anim)f(dt,t);if(typeof inkLife==='function')inkLife(dt,t);}}
+/* the lamps by you as real lights (13e): the street's, and those of the room you're in */
+function inkLamps(cp,list){for(const l of IKW.lamps){if(!l.w)continue;const d=l.w.distanceTo(cp);if(d>26||IKW.night<.05)continue;const o=l._L||(l._L={w:l.w,d:0,L:[0xffffff,3.2,9,0],k:'ink'+(IKW.lk=(IKW.lk||0)+1)});o.d=d;o.L[1]=3.2*IKW.night;list.push(o);}
+  for(const C of IKW.CH)if(C.il&&cp.distanceTo(C.c)<C.r+4)for(const q of C.il){const d=q.p.distanceTo(cp);if(d>13)continue;const o=q._L||(q._L={w:q.p,d:0,L:[0xffffff,2.6,7,0],k:'ink'+(IKW.lk=(IKW.lk||0)+1)});o.d=d;list.push(o);}}
 function inkChunk(o){return{a:bkBuf(),i:bkBuf(),g:bkBuf(),l:bkBuf(),lamps:[],...o};}
 /* f(K,C) draws one structure at a frame, once in full and once plain (K.lo). K.spot(key,x,y,z,yaw) notes a place people use: C.sp[key] {p,f} */
 function*inkMake(id,F,o,f){const C=inkChunk({id,sp:{},F,...o}),r0=INK_R+(o.y??0);for(const lo of[0,1]){if(lo&&o.nolo)continue;const K=bkExt(atlBuild(0,0,0,0,o.seed||7,{frame:F,r0,buf:lo?C.l:C.a,lo:!!lo,st:IKW.ST,nosolid:!!lo}),C);
@@ -175,7 +178,7 @@ function*inkMake(id,F,o,f){const C=inkChunk({id,sp:{},F,...o}),r0=INK_R+(o.y??0)
 function*inkFlush(C){const g=inkG(),mk=(b,m,sh)=>{const G=b.geo();if(!G)return null;const o=new THREE.Mesh(G,m);o.raycast=()=>{};o.matrixAutoUpdate=false;o.receiveShadow=!sh;o.castShadow=!!sh;o.userData.lsw=LIT.sw;g.add(o);return o;};
   C.ma=mk(C.a,inkStuff());yield;C.mi=mk(C.i,C.il?inkRoomStuff(C):inkStuff());yield;C.mg=mk(C.g,inkGlass());if(C.mg){C.mg.renderOrder=2;C.mg.castShadow=false;}C.ml=mk(C.l,inkStuff());if(C.ml){C.ms=new THREE.Mesh(C.ml.geometry,inkStuff());C.ms.raycast=()=>{};C.ms.matrixAutoUpdate=false;C.ms.castShadow=true;C.ms.userData.lsw=LIT.sw;C.ms.layers.set(2);sun.shadow.camera.layers.enable(2);g.add(C.ms);}
   const bs=(C.ma||C.ml||C.mi)?.geometry.boundingSphere;if(bs){C.c=bs.center.clone();C.r=bs.radius;}else{C.c=new THREE.Vector3();C.r=0;}C.tri=[C.a.k/3,C.i.k/3,C.g.k/3,C.l.k/3].map(Math.round);C.a=C.i=C.g=C.l=null;IKW.CH.push(C);yield;}
-function inkCull(){const c=camera.position,cl=c.length(),q=SET.gfx,k=q==='low'?.62:q==='medium'?1:1.35,ha=Math.acos(Math.min(1,INK_R/Math.max(INK_R+.01,cl))),hi=cl>INK_R+45;
+function inkCull(){const c=camera.position,cl=c.length(),q=SET.gfx,k=q==='low'?.62:q==='medium'?1:1.35,ha=Math.acos(Math.min(1,INK_R/Math.max(INK_R+.01,cl))),hi=cl>INK_R+45;for(const f of fishG.children)f.visible=f.position.distanceToSquared(c)<1600;
   for(const C of IKW.CH){const d=c.distanceTo(C.c)-C.r,ang=c.angleTo(C.c),top=C.top||20,vis=ang<ha+Math.acos(INK_R/(INK_R+top))+C.r/INK_R+.05,near=vis&&d<(C.nr||26)*k&&!hi;if(C.ma)C.ma.visible=near||vis&&!C.ml;if(C.ml)C.ml.visible=vis&&!near;if(C.mi)C.mi.visible=vis&&d<(C.ni||10)*k;if(C.mg)C.mg.visible=near;if(C.ms)C.ms.visible=vis&&d<60&&IKW.night<.95;C.near=near;}}
 /* ---- walking about in it ---- */
 function inkHere(p){const N=IKW.near;if(N.p.distanceToSquared(p)>9||N.n!==IKW.ST.length){N.p.copy(p);N.n=IKW.ST.length;N.L=atlNear(p,14,IKW.ST);}return N.L;}
