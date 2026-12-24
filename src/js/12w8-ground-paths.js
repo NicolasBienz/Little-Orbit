@@ -9,7 +9,7 @@
    where an edge stops. Far copies get a small map of their own (pathMini). The tool: PB (what's chosen), pathDown/pathMove/pathUp, pathTick; panel #pathPan */
 const PATH_TL=32,PATH_REACH=1.32;
 const PATH_F=[(u,v)=>[1,-v,-u],(u,v)=>[-1,-v,u],(u,v)=>[u,1,v],(u,v)=>[u,-1,-v],(u,v)=>[u,-v,1],(u,v)=>[-u,-v,-1]];
-function pathOk(){return!!state&&!state.mine&&!state.atlV&&!state.bolV&&!state.magV&&!state.sparta&&!state.maze&&!state.sky&&theme!=='desert';}
+function pathOk(){return!!state&&!state.mine&&!state.atlV&&!state.bolV&&!state.magV&&!state.mecV&&!state.sparta&&!state.maze&&!state.sky&&theme!=='desert';}
 
 /* ---- the points of a stroke as text: each direction in 32 bits (octahedron), base64 ---- */
 function pathPack(P){const u=new Uint8Array(P.length*4);P.forEach((v,i)=>{const s=Math.abs(v.x)+Math.abs(v.y)+Math.abs(v.z);let a=v.x/s,b=v.y/s;if(v.z<0){const c=(1-Math.abs(b))*(a<0?-1:1);b=(1-Math.abs(a))*(b<0?-1:1);a=c;}

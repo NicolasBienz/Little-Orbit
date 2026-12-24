@@ -1,0 +1,26 @@
+/* the deep mine (13g2): the pack, how deep you are, the drill's heat */
+#mnHud{position:fixed;right:18px;bottom:18px;z-index:6;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font:600 16px Fredoka,sans-serif;color:#fff}
+#mnHud[hidden]{display:none}
+#mnHud .row{display:flex;align-items:center;gap:10px}
+#mnHud .dep b{font-size:20px;text-shadow:0 2px 0 #14112b,0 0 6px #14112b}
+#mnHud .bag{display:flex;align-items:center;gap:8px;background:#241f3dd9;border:2.5px solid #14112b;border-radius:14px;padding:5px 12px 5px 7px;box-shadow:0 3px 0 #14112b}
+#mnHud .bag svg{width:34px;height:34px}
+#mnHud .bag b{min-width:58px;text-align:right;font-variant-numeric:tabular-nums}
+#mnHud .bar{width:92px;height:13px;border-radius:7px;background:#0f0c20;border:2px solid #14112b;overflow:hidden}
+#mnHud .bar i{display:block;height:100%;background:#ffb43c;transition:width .2s}
+#mnHud .bar.full i{background:#ff5a4a}
+#mnHud .got{display:flex;align-items:center;gap:6px;opacity:0;transform:translateX(12px);transition:opacity .2s,transform .2s;text-shadow:0 2px 0 #14112b,0 0 6px #14112b}
+#mnHud .got.on{opacity:1;transform:none}
+#mnHud .got svg{width:26px;height:26px}
+#mnHud .got em{font-style:normal;font-size:20px}
+#mnHud .say{position:fixed;left:50%;top:64%;transform:translateX(-50%);font-size:24px;opacity:0;text-shadow:0 2px 0 #14112b,0 0 8px #14112b;white-space:nowrap}
+#mnHud .say.on{animation:mnSay 1.7s ease-out}
+@keyframes mnSay{0%{opacity:0;transform:translate(-50%,14px) scale(.8)}12%{opacity:1;transform:translate(-50%,0) scale(1.08)}20%{transform:translate(-50%,0) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
+#mnHud .heat{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);width:230px;height:18px;border-radius:10px;border:2.5px solid #14112b;background:#0f0c20;overflow:hidden;box-shadow:0 3px 0 #14112b}
+#mnHud .heat[hidden]{display:none}
+#mnHud .heat i{display:block;height:100%;background:#6fd3ff}
+#mnHud .heat u{position:absolute;top:0;bottom:0;left:66%;right:0;background:repeating-linear-gradient(115deg,#ffffff38 0 6px,#ffffff10 6px 12px);border-left:2.5px solid #fff}
+#mnHud .heat.hot i{background:#ff9a2e}
+#mnHud .heat.jam i{background:#8d8796}
+#mnHud.nope .bag{animation:mnNope .4s}
+@keyframes mnNope{25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}

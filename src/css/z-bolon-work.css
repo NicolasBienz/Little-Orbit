@@ -1,0 +1,11 @@
+/* working at Bolon's zoo and park (13n6f) */
+#bzHud{position:fixed;left:0;right:0;top:112px;bottom:0;z-index:4;pointer-events:none;font:600 17px/1.2 Fredoka,system-ui,sans-serif;color:#14112b;text-align:center}
+#bzHud[hidden]{display:none}
+#bzHud .bzT{display:inline-flex;gap:8px;align-items:center;background:#fff7e4;border:2.500px solid #14112b;border-radius:14px;box-shadow:0 4px 0 #14112b;padding:6px 16px;margin-top:12px;font-size:19px}
+#bzHud .bzT svg{width:34px;height:34px}
+#bzHud .bzB{position:relative;width:280px;height:20px;margin:0 auto;background:#5a2436;border:3px solid #14112b;border-radius:12px;box-shadow:0 4px 0 #14112b}
+#bzHud .bzB em{position:absolute;top:0;bottom:0;background:#8fe08a;border-radius:8px}#bzHud .bzB s{position:absolute;top:-7px;bottom:-7px;width:7px;margin-left:-4px;background:#ffd84a;border:2.500px solid #14112b;border-radius:5px}
+#bzHud .bzK{position:absolute;left:0;right:0;bottom:108px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#bzHud .bzK span{display:inline-flex;align-items:center;gap:7px;background:#fff7e4;border:2.500px solid #14112b;border-radius:12px;padding:4px 12px 4px 8px;box-shadow:0 4px 0 #14112b}
+#bzHud .bzK svg{height:22px;width:auto}#bzHud .bzK kbd:not(.rc){background:#fff;border:2px solid #14112b;border-radius:6px;padding:0 7px;font:inherit}
+.bzBk{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:11px;border:2.500px solid #14112b;background:#fff7e4;color:#14112b;opacity:.72}.bzBk.on{opacity:1;background:#ffd84a}.bzBk svg{width:28px!important;height:28px!important}
