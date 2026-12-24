@@ -81,13 +81,13 @@ vec3 ssnWater(vec3 e,vec3 p,float d,float wd,float dp,float fw,float fr,out floa
   rep(waterMat,F,',1.-uEarth));}',',1.-uEarth));gl_FragColor.a=max(gl_FragColor.a,ia);}');
   /* the standing grass: height, snow on it (most tufts are under it), fewer flowers, the wind */
   const g0=grMat;grMat=function(){const m=g0(),V='vertexShader';rep(m,V,'attribute vec4 aB,iP,iQ;',SSN_U+SNT_GLSL+'uniform float uWd;varying float vSn;attribute vec4 aB,iP,iQ;');
-    rep(m,V,'sn=sin(iQ.x);','sn=sin(iQ.x);h*=uWx.w;vSn=0.;if(uSe.w>.002){vSn=smoothstep(-.03,.06,uSe.w*1.12-snT(n*uR,n,uSf.xyz));h*=mix(1.,smoothstep(0.,.08,.36-iQ.w),vSn);}if(aB.w>.5&&(iQ.z-.972)*35.7>uWx.z-.003)h=0.;');
+    rep(m,V,'sn=sin(iQ.x);','sn=sin(iQ.x);h*=uWx.w;vSn=0.;if(uSe.w>.002){vSn=smoothstep(-.03,.06,uSe.w*1.12-snT(n*uR,n,uSf.xyz));h*=mix(1.,smoothstep(0.,.05,.13-iQ.w)*1.25,vSn);}if(aB.w>.5&&(iQ.z-.972)*35.7>uWx.z-.003)h=0.;');
     rep(m,V,'vec2 w=vec2(g,g*.6)*h*.42*t2;','g=clamp(g*uWd+.55*(uWd-1.),-2.,2.);vec2 w=vec2(g,g*.6)*h*.42*t2;');
     rep(m,F,'varying vec3 vTi,vRt;varying vec4 vB;','varying vec3 vTi,vRt;varying vec4 vB;varying float vSn;');rep(m,F,'*planetShadow(vRt,n)','*planetShadow(vRt,n)*uWx.x');
-    rep(m,F,' if(vB.w>.5&&vB.w<1.5){',' c*=1.-.24*uSf.w;if(vSn>.01&&vB.w<.5){float s=smoothstep(.40,.78,t+.18*fract(vB.z*.61+vTi.y*5.))*vSn;c=mix(c,mix(vec3(.33,.42,.64),vec3(.96,.955,.94),d),s*.94);}\n if(vB.w>.5&&vB.w<1.5){');return m;};}
+    rep(m,F,' if(vB.w>.5&&vB.w<1.5){',' c*=1.-.24*uSf.w;if(vSn>.01&&vB.w<.5){float s=smoothstep(.62,.30,t)*vSn;c=mix(c,mix(vec3(.33,.42,.64),vec3(.96,.955,.94),d),s*.94);}\n if(vB.w>.5&&vB.w<1.5){');return m;};}
 /* ================= wild plants: greens turn with the grass, blossoms come and go one plant after another ================= */
 SSN.se=WU.uSe;
-const SSN_LEAF=`uniform vec4 uSe;vec3 ssnLeaf(vec3 c){float k=smoothstep(.02,.20,(c.g-max(c.r*.94,c.b))/max(c.g,.001));if(k<=0.||uSe.x+uSe.y+uSe.z<.003)return c;float l=dot(c,vec3(.27,.66,.07));vec3 g=mix(c,l*vec3(.92,1.34,.24),uSe.y*.45);g=mix(g,l*vec3(1.66,.92,.17),uSe.x*.78);g=mix(g,l*vec3(1.16,.82,.42),uSe.z*.80);return mix(c,g,k);}
+const SSN_LEAF=`uniform vec4 uSe;uniform float uBl;vec3 ssnLeaf(vec3 c){/* blue and purple flower heads go brown and dry */if(uBl<.99)c=mix(c,dot(c,vec3(.4,.5,.3))*vec3(1.25,.92,.55),(1.-uBl)*smoothstep(1.08,1.3,c.b/max(c.g,.001)));float k=smoothstep(.02,.20,(c.g-max(c.r*.94,c.b))/max(c.g,.001));if(k<=0.||uSe.x+uSe.y+uSe.z<.003)return c;float l=dot(c,vec3(.27,.66,.07));vec3 g=mix(c,l*vec3(.92,1.34,.24),uSe.y*.45);g=mix(g,l*vec3(1.66,.92,.17),uSe.x*.78);g=mix(g,l*vec3(1.16,.82,.42),uSe.z*.80);return mix(c,g,k);}
 `;
 /* m: a plant's material; hide: GLSL that's true for the corners that belong to blossoms ('' none) */
 function ssnPlant(m,hide,leaf=true){if(m.userData.ssn)return;m.userData.ssn=1;const own=m.isShaderMaterial,GONE=`if((${hide||'false'})&&fract(sin(dot(floor(modelMatrix[3].xyz*7.),vec3(12.99,78.23,37.72)))*43758.55)>uBl-.002)gl_Position=vec4(0.,0.,-2.,1.);`;

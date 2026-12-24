@@ -202,8 +202,8 @@ function ctMat(kind,C,v=0){const key=kind==='wood'||kind==='cut'?kind+v:kind,M=C
  {/* the line keeps some width on the screen from further off */vec3 nv=normalize(normalMatrix*(CTIM normal));float D=-mvPosition.z;mvPosition.xyz+=nv*clamp((D-6.)*.0016,0.,.035)*mix(1.,.45,tw);gl_Position=projectionMatrix*mvPosition;}`);
       if(inkW)s.vertexShader='#ifdef USE_INSTANCING\n#define CTIM mat3(instanceMatrix)*\n#else\n#define CTIM\n#endif\n'+s.vertexShader;
       if(!dep){put('fragmentShader','#include <common>','#include <common>\nuniform float uSn;varying vec3 vOp,vOn;varying float vTw;'+CT_F+CT_CUTF+CT_N);
-        if(inkW)put('fragmentShader','#include <map_fragment>','ctFade(0.);ctCut();');
-        else put('fragmentShader','#include <map_fragment>',`ctFade(0.);ctCut();
+        if(inkW)put('fragmentShader','#include <map_fragment>','ctFade(vTw>.5?1.4:0.);ctCut();');
+        else put('fragmentShader','#include <map_fragment>',`ctFade(vTw>.5?1.4:0.);ctCut();
 #include <map_fragment>
  if(uSn>.01){/* snow on top, with a blue edge where it ends */float q=normalize(vOn).y+(ctN(vOp*vec3(9.,5.,9.))-.5)*.42,e=mix(.98,.30,uSn)-vTw*.32*uSn+step(.625,vMapUv.x)*step(vMapUv.x,.75)*step(.875,vMapUv.y)*9.,s=smoothstep(e,e+.05,q),r=smoothstep(e-.09,e-.02,q)*(1.-s);diffuseColor.rgb=mix(diffuseColor.rgb*(1.-r*.45),mix(vec3(.62,.74,.92),vec3(.93,.96,1.),smoothstep(e,e+.22,q)),s);}`);}}
   };
