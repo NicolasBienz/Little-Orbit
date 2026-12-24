@@ -51,6 +51,7 @@ INR.coax=(id,then)=>{const p=INR.P(id),c=INR_CAST[id],day=INR.day();if(p.shut===
 INR.willing=(id,hard=0)=>{const p=INR.P(id);return INR.S().rk0||p.t+(p.f>40?20:0)>=hard;};
 const vars=(C,x,extra={})=>({x:x&&INR.nm(x),v:INR.nm(C.v),ob:C.ob,h:INR.hr(C.h),w:x&&C.al[x]?.w?INR.nm(C.al[x].w):'',pl:x&&C.al[x]?.pl?INR.pl(C.al[x].pl):'',...extra});INR.vars=vars;
 /* a right click on somebody */
+/* whoever you talk to stays with you until you're done */INR.tick.push(()=>{if(dlg&&String(dlg.id).startsWith('bol_i_')&&typeof inkHold==='function')try{inkHold(INR.tid(String(dlg.id).slice(6)),1.2);}catch(e){}});
 INR.talk=id=>{id=INR.fid(id);const c=INR_CAST[id];if(!c)return false;if(INR.hook)for(const f of INR.hook)if(f(id))return true;menu(id,null);return true;};
 function menu(id,line){const S=INR.S(),p=INR.P(id),C=INR.role()==='detective'?S.cs?.C:null,K=C?new Set(S.cs.K):null,A=[],back=()=>menu(id,'…');
  if(C){const o=vars(C,id);

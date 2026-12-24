@@ -243,7 +243,7 @@ function takeoff(W){if(fp)exitFP(true);const cp=camera.position.clone();startInt
   I.flame.userData.keep=1;swapMyRocket(I.rk);I.rk.position.y=W.ly;I.ast.visible=false;W.o.visible=false;
   I.g.position.copy(W.P.clone().multiplyScalar(R));const q0=poseAt(W.P,W.f);I.g.quaternion.copy(q0);I.cp=cp;
   I.takeoff={t:0,W,q0,dir:basisAt(W.P)[1].clone()};document.body.classList.add('rkTrans');$('introCap').textContent='';}
-$('mainMenu').onclick=goMainMenu;
+$('mainMenu').onclick=()=>goMainMenu();
 function tiCredOpen(){const r=$('tiCredits').querySelector('.tiRoll');r.style.animation='none';void r.offsetWidth;r.style.animation='';$('tiCredits').hidden=false;}
 function tiCredClose(){$('tiCredits').hidden=true;if(!$('title').hidden)$('tiPlay').focus();}
 $('tiPlay').onclick=playFromTitle;$('tiSet').onclick=()=>{$('title').hidden=true;openMenu('set');$('menuX').textContent='Back';$('unstuck').hidden=true;$('mainMenu').hidden=true;};$('tiChar').onclick=()=>{$('title').hidden=true;CUST.menu=1;custTabs();document.querySelectorAll('.cuTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab==='char'));custOpen();showChar();};$('tiCred').onclick=tiCredOpen;

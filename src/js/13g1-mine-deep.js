@@ -9,7 +9,9 @@
      Heart    r 9.5-20.5 m from the planet's middle   diamond, starstone: a ball you walk all the way round inside a geode
    mnSegs(M,x,y,z) = the passages near a point (a table of 8 m cells), mnMore = shaft and Heart; both are read by mineCave (13g), so walking, bumping, the mesh and the camera agree.
    Meshes: L1 with the landing; the others a slice a frame (mnWork) once the Great Drill has opened them (mnOpen), and only the level you're on is in the scene (mnShow). MN.lv = where you are (0 up top … 4 the Heart). */
-var MN={on:false,lv:0,g:[],job:null,ready:[0,1,0,0,0],glow:[],test:-1,T:0,st:null};
+var MN={on_:false,lv:0,g:[],job:null,ready:[0,1,0,0,0],glow:[],test:-1,T:0,st:null};
+/* on: the world you're on right now is the one built here (the moment another world is loaded it's false, before any tick has cleared up) */
+Object.defineProperty(MN,'on',{get:()=>!!MN.on_&&MN.st===state});
 const MN_WAT=34.6,MN_LAV=46,MN_CORE=9.5,MN_SKY=20.5,MN_SR=2.3,MN_NAME=['','Level 1','Level 2','Level 3','The Heart'],MN_NEED=[0,0,3,6,10],MN_FL=[0,20,32,43.6,60.5];
 const MN_U={uMnH:{value:0},uMnB:{value:0}};
 /* the planet kit's things for this world. MN.tu = {pick:5, …} stands in for the workshop's levels in a test */
@@ -44,11 +46,11 @@ const mnPlug=(id,lv,d,f,r,q)=>({id,lv,d,f,r,q,p:d.clone().multiplyScalar(MINE_R-
 function mnSegs(M,x,y,z){const L=MN_LV.get(M)||mnLv(M);return L.T.get((Math.floor(x/8)+32)*4096+(Math.floor(y/8)+32)*64+Math.floor(z/8)+32)||MN_NONE;}
 const mnSm=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25;};
 function mnMore(M,x,y,z,rp,D,N){const c=M.shaft.c,al=x*c[0]+y*c[1]+z*c[2];if(al>19){const q=Math.sqrt(Math.max(0,rp*rp-al*al));if(q<MN_SR+4)D=mnSm(D,q-MN_SR+.12*N(x*.8,y*.8,z*.8),.5);}
-  if(rp<25){const n=N(x*.16,y*.16,z*.16),h=Math.max(rp-MN_SKY-1.5*n-.35*N(x*.55,y*.55,z*.55),MN_CORE+.22*N(x*.5+9,y*.5,z*.5)-rp);D=mnSm(D,h,.6);}return D;}
+  if(rp<25){const n=N(x*.16,y*.16,z*.16),h=Math.max(rp-MN_SKY-1.5*n-.35*N(x*.55,y*.55,z*.55),MN_CORE+.22*N(x*.5+9,y*.5,z*.5)-(al>0?.62*mSS(3.9,2.9,Math.sqrt(Math.max(0,rp*rp-al*al))):0)-rp);D=mnSm(D,h,.6);}return D;}
 /* which level a height belongs to */
 const mnLvOf=y=>y>-1.2?0:y>-26.2?1:y>-38.3?2:y>-48.4?3:4;
 /* the water's height where you are, under the ground (-1e4: none) */
-function mnSurf(p,y){return state.mine.shaft&&y!=null&&mnLvOf(y+1)===2?-MN_WAT:-1e4;}
+function mnSurf(p,y){return MN.on&&y!=null&&mnLvOf(y+1)===2&&!(MN.ax&&p.dot(MN.ax)>.998*p.length())?-MN_WAT:-1e4;}
 /* march from p along unit d till rock: true if it hit (out = the place) */
 function mnHit(M,p,d,max,out){let t=.05;for(let i=0;i<120&&t<max;i++){const x=p.x+d.x*t,y=p.y+d.y*t,z=p.z+d.z*t,f=mineFree(M,x,y,z);if(f<.03){out.set(x,y,z);return true;}t+=Math.max(.06,f*.7);}return false;}
 const mnGrad=(M,p,o,h=.35)=>o.set(mineFree(M,p.x+h,p.y,p.z)-mineFree(M,p.x-h,p.y,p.z),mineFree(M,p.x,p.y+h,p.z)-mineFree(M,p.x,p.y-h,p.z),mineFree(M,p.x,p.y,p.z+h)-mineFree(M,p.x,p.y,p.z-h)).normalize();
@@ -161,7 +163,7 @@ function mnInst(g,geo,mat,L,o={}){if(!L.length)return null;const m=new THREE.Ins
 const _mnC=new THREE.Color();
 /* ================= building a level ================= */
 function*mnBuild(st,lv){const M=st.mine,X=mnLv(M)[lv],g=new THREE.Group();g.name='mn'+lv;const geos=yield*mineMesh(st,{segs:X.segs,mark:mk=>mnMark(mk,M,lv),glow:lv===4?null:mnGlowAt(X)}),m=mineCaveMat();for(const G of geos){const o=new THREE.Mesh(G,m);o.userData.lsw=-1;g.add(o);}yield;
-  if(X.wet.length)yield*mnPools(M,X,g);yield*mnDress(st,lv,X,g);g.updateMatrixWorld(true);return g;}
+  if(X.wet.length)yield*mnPools(M,X,g);yield*mnDress(st,lv,X,g);g.updateMatrixWorld(true);mnThin(g,lv);return g;}
 function*mnDress(st,lv,X,g){const M=st.mine,rnd=mineNoise(M.seed+100+lv).rnd,V=(...a)=>new THREE.Vector3(...a),hit=V(),nn=V(),up=V(),xs=[],mu=[],out={P:[],D:[],I:[]},glow=MN.glow[lv]=[],lamp=(w,c,i,r)=>glow.push({w:w.clone(),k:'mn'+lv+'_'+glow.length,L:[c,i,r,.4]});
   const wall=(H,e,down)=>{/* a random spot on a hall's roof (up), wall or floor */const t=rnd()*6.283,[a,b]=basisAt(H.d),d=a.multiplyScalar(Math.cos(t)).addScaledVector(b,Math.sin(t)).multiplyScalar(Math.sqrt(1-e*e)).addScaledVector(H.d,e);return mnHit(M,H.c.clone().addScaledVector(H.d,down||0),d,40,hit)?(mnGrad(M,hit,nn),true):false;};
   if(lv===4)yield*mnHeart(M,g,xs,rnd,lamp);
@@ -190,19 +192,23 @@ function mineOnWay2(X,p,m){for(const w of X.ways||[])for(const q of w.P){const l
 /* ================= coming and going ================= */
 function mnOpen(i){return i<=1||(MN.test>=0?MN.test:CREATIVE?10:MN.drill||0)>=MN_NEED[i];}
 function mnDrop(o){if(!o)return;o.traverse(q=>{if(q.geometry&&!q.geometry.userData.shared)q.geometry.dispose();if(q.isInstancedMesh)q.dispose();});if(o.parent)o.parent.remove(o);}
-function mnReset(){for(const g of MN.g)mnDrop(g);MN.g=[];MN.glow=[];MN.job=null;MN.ready=[0,1,0,0,0];MN.on=!!(MW.on&&state.mine&&state.mine.shaft);MN.st=MN.on?state:null;MN.lv=0;MN.shown=-1;if(!MN.on)return;MN.drillT=0;MN.L=mnLv(state.mine);MN.ax=new THREE.Vector3(...state.mine.shaft.c);for(const f of MN_ENTER)f();}
+function mnReset(){MN.nr=[];MN.nrG=null;for(const g of MN.g)mnDrop(g);MN.g=[];MN.glow=[];MN.job=null;MN.ready=[0,1,0,0,0];MN.on_=!!(MW.on&&state&&state.mine&&state.mine&&state.mine.shaft);MN.st=MN.on_?state:null;MN.lv=0;MN.shown=-1;if(!MN.on)return;MN.drillT=0;MN.L=mnLv(state.mine);MN.ax=new THREE.Vector3(...state.mine.shaft.c);for(const f of MN_ENTER)f();}
 /* what the other files want done on arrival, every frame, on leaving */
 var MN_ENTER=[],MN_TICK=[],MN_LEAVE=[];
-function mnOff(){for(const f of MN_LEAVE)try{f();}catch(e){console.error(e);}mnReset();planet.visible=true;}
+function mnOff(){for(const f of MN_LEAVE)try{f();}catch(e){console.error(e);}mnReset();planet.visible=water.visible=true;}
 /* build on: the levels that are open, ms milliseconds of it */
 function mnWork(ms){const t=performance.now();do{if(!MN.job){const i=[2,3,4].find(k=>!MN.ready[k]&&mnOpen(k));if(!i)return true;MN.job={i,it:mnBuild(state,i)};}const r=MN.job.it.next();if(r.done){MN.g[MN.job.i]=r.value;MN.ready[MN.job.i]=1;for(const f of MN_BUILT)f(MN.job.i,r.value);MN.job=null;MN.shown=-1;}}while(performance.now()-t<ms);return false;}
 var MN_BUILT=[];
-function mnShow(y){const k=(y>-31.5?1:0)|(y<-21?2:0)&(y>-43?2:0)|(y<-36?4:0)&(y>-50.5?4:0)|(y<-42?8:0);if(k===MN.shown)return;MN.shown=k;if(MW.g1)MW.g1.visible=!!(k&1);for(const i of[2,3,4]){const g=MN.g[i];if(!g)continue;const on=!!(k&(1<<(i-1)));if(on&&!g.parent)MW.g.add(g);else if(!on&&g.parent)MW.g.remove(g);}
-  const deep=y<-31.5;planet.visible=!deep;water.visible=!deep;MN.gl=null;MW.glow=(MN.glow1=MN.glow1&&MN.glowS===MN.st?MN.glow1:(MN.glowS=MN.st,MW.glow)).slice();if(!(k&1))MW.glow.length=0;for(const i of[2,3,4])if(k&(1<<(i-1))&&MN.glow[i])MW.glow.push(...MN.glow[i]);}
+function mnShow(y){const k=(y>-29.5?1:0)|(y<-21?2:0)&(y>-43?2:0)|(y<-36?4:0)&(y>-50.5?4:0)|(y<-42?8:0);if(k===MN.shown)return;MN.shown=k;if(MW.g1)MW.g1.visible=!!(k&1);for(const i of[2,3,4]){const g=MN.g[i];if(!g)continue;const on=!!(k&(1<<(i-1)));if(on&&!g.parent)MW.g.add(g);else if(!on&&g.parent)MW.g.remove(g);}
+  const deep=y<-29.5;planet.visible=!deep;water.visible=!deep;MN.gl=null;MW.glow=(MN.glow1=MN.glow1&&MN.glowS===MN.st?MN.glow1:(MN.glowS=MN.st,MW.glow)).slice();if(!(k&1))MW.glow.length=0;for(const i of[2,3,4])if(k&(1<<(i-1))&&MN.glow[i])MW.glow.push(...MN.glow[i]);}
+/* instanced things: only the near ones are sent to be drawn (ink nearer still). MN.nr: {m, M matrices, C colours, n, ink} */
+MN.nr=[];const _mnN=new THREE.Vector3(1e9,0,0);
+function mnThin(root,lv){root.traverse(m=>{if(!m.isInstancedMesh||m.count<16||m.userData.mnN)return;m.userData.mnN=1;MN.nr.push({m,g:root,lv,n:m.count,M:m.instanceMatrix.array.slice(0,m.count*16),C:m.instanceColor?m.instanceColor.array.slice(0,m.count*3):null,ink:m.material.side===THREE.BackSide});m.frustumCulled=false;});_mnN.x=1e9;}
+function mnNear(){const c=camera.position;if(_mnN.distanceToSquared(c)<1.4)return;_mnN.copy(c);const lo=GFX.q==='low';for(const q of MN.nr){if(!q.g.parent||!q.g.visible)continue;const r=q.ink?(lo?9:15):q.lv===4?60:lo?26:36,r2=r*r,A=q.m.instanceMatrix.array,B=q.m.instanceColor&&q.m.instanceColor.array,M=q.M;let n=0;for(let i=0;i<q.n;i++){const k=i*16,x=M[k+12]-c.x,y=M[k+13]-c.y,z=M[k+14]-c.z;if(x*x+y*y+z*z>r2)continue;const w=n*16;for(let j=0;j<16;j++)A[w+j]=M[k+j];if(B){B[n*3]=q.C[i*3];B[n*3+1]=q.C[i*3+1];B[n*3+2]=q.C[i*3+2];}n++;}q.m.count=n;q.m.visible=n>0;q.m.instanceMatrix.needsUpdate=true;if(B)q.m.instanceColor.needsUpdate=true;}}
 /* called from mineTick, on this planet only */
 function mnTick(dt){if(!MN.on)return;if(MW.it)return;MN.T+=dt;const now=MN.T;if(now>MN.drillT){MN.drillT=now+1;MN.drill=+(mnS().drill)||0;}
   MN_U.uMnB.value=.5+.5*Math.sin(now*1.35)*Math.max(0,Math.sin(now*.675));if(fp&&fp.y!=null&&!flight){const l=MW.inT||fp.y<-3?mnLvOf(fp.y+.5):0;MN.lv=l;mnShow(camera.position.length()-MINE_R);}else mnShow(0);
-  mnWork(MN.hurry||(LND.on?1:2));for(const f of MN_TICK)f(dt);}
+  if(MW.g1&&MN.nrG!==MW.g1){MN.nrG=MW.g1;MN.nr=MN.nr.filter(q=>q.g!==MN.nrO);MN.nrO=MW.g1;mnThin(MW.g1,1);}{const c=camera.position,far=y=>MW.inT&&y<-11&&!state.mine.mouths.some(q=>Math.hypot(q.c[0]*MINE_R-c.x,q.c[1]*MINE_R-c.y,q.c[2]*MINE_R-c.z)<16);clouds.visible=!far(c.length()-MINE_R);}mnNear();mnWork(MN.hurry||(LND.on?1:2));for(const f of MN_TICK)f(dt);}
 /* ================= walking down there ================= the planet is smaller the deeper you are: a step is a bigger angle. mnMove slides you along the rock by itself */
 const _mnm=new THREE.Vector3(),_mnq=new THREE.Quaternion(),_mng=new THREE.Vector3(),_mnp=new THREE.Vector3(),_mnv=new THREE.Vector3();
 function mnMove(v){const L=v.length();if(L<1e-6)return false;const M=state.mine,r=R+fp.y,n=Math.max(1,Math.ceil(L/.22));let any=false;for(let i=0;i<n;i++){_mnv.copy(fp.p).applyQuaternion(_mnq.setFromAxisAngle(_mnm.crossVectors(fp.p,v).normalize(),L/n/r)).normalize();

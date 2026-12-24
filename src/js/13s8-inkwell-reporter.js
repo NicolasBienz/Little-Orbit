@@ -21,7 +21,7 @@ var INRN={ST:[
 const LONG=9*60e3,left=()=>Math.max(0,st().dl-Date.now()),clock=ms=>Math.floor(ms/6e4)+':'+String(Math.floor(ms/1e3)%60).padStart(2,'0');
 INR.fee2=()=>PW.fair('noir',5).cr;
 const offers=()=>{const d=INR.day(),s=S();if(!s.sf||s.sf.day!==d){const r=INRC.rnd(d*131+7),ids=Object.keys(INR_CAST).filter(i=>!['slim','newsie','column'].includes(i)),L=[],n=INRN.ST.length;let a=Math.floor(r()*n);for(let i=0;i<3;i++){const x=ids.splice(Math.floor(r()*ids.length),1)[0],w=ids.splice(Math.floor(r()*ids.length),1)[0];L.push({k:INRN.ST[(a+i*5)%n].k,x,w});}s.sf={day:d,L};INR.save();}return s.sf.L;};
-const take=o=>{const s=S();s.st={...o,q:{},n:6,dl:Date.now()+LONG};if(s.sf)s.sf.L=s.sf.L.filter(q=>q!==o);INR.save();INR.say('column',`${INR.nm(o.x)} is at ${INR.pl(INR_CAST[o.x].at)}. ${INR.nm(o.w)} saw it. A picture, two voices, and be quick: we print in nine minutes.`,[['Hold the front page',()=>toast('Your camera: N',true,5000)]]);};INR.takeStory=take;
+const take=o=>{const s=S();s.st={...o,q:{},n:6,dl:Date.now()+LONG+(PW.up('noir','office')>1?12e4:0)};if(s.sf)s.sf.L=s.sf.L.filter(q=>q!==o);INR.save();INR.say('column',`${INR.nm(o.x)} is at ${INR.pl(INR_CAST[o.x].at)}. ${INR.nm(o.w)} saw it. A picture, two voices, and be quick: we print in nine minutes.`,[['Hold the front page',()=>toast('Your camera: N',true,5000)]]);};INR.takeStory=take;
 INR.roles.reporter.first=()=>{const s=S();if(s.st)return;INR.say('slim','!smile A reporter! Then you want Mrs Column, at the Daily Blot. Don’t say “umbrella” to her, she’ll cut it to “brella”.',[['The Daily Blot',()=>{}]]);};
 /* asking */
 const ASK={true:'“What happened?”',kind:'“I’m sure there’s a good reason.”',loud:'“The whole town’s talking! Deny it!”'};
