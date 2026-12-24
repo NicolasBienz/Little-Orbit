@@ -459,6 +459,9 @@ body.quit #c{visibility:hidden}
 /* floating object icons (storage, sell) over a selected thing */
 #objIcons{position:fixed;z-index:30;display:flex;gap:8px;transform:translate(-50%,-100%);pointer-events:auto}
 #objIcons[hidden]{display:none!important}
+/* the height of the thing for a wall in your hand (hangTick, 12w-lot-grid) */
+#hangTag{position:fixed;z-index:29;transform:translate(0,-50%);pointer-events:none;padding:3px 9px;border-radius:10px;border:2px solid rgba(255,255,255,.8);background:rgba(20,28,44,.88);color:#ffe9a0;font-weight:700;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#hangTag.usual{color:#fff}#hangTag[hidden]{display:none}
 #objIcons button{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(20,28,44,.88);color:#fff;font-size:20px;line-height:1;
   display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35);padding:0}
 #objIcons button:hover{transform:scale(1.12);border-color:#7ff6ff}
