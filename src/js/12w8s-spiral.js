@@ -126,7 +126,7 @@ const kit0=WSK.kit;WSK.kit=(S,p,lo)=>{const K=kit0(S,p,lo),{h,d,N,a0,a1,H}=p;
   /* a thing standing at r, a (its x axis out, its -z the way you climb) */K.at=(g,ge,m,r,a,y,o={})=>K.put(g,ge,m,r*Math.cos(a),y,-r*Math.sin(a),{ry:a,...o});
   /* ornament on the outside of a drum r round, at angle 0 (turn it into place with ry): points or shapes drawn flat, x along the climb, y up, z out. wrap: a scroll both ways from a point, [[length, how it bends]...] */
   K.cyP=(q,r)=>P(r+(q.z||0),q.x/r,q.y);K.rodC=(L,r,rn,rz,o={})=>DK.rod(L.map(q=>K.cyP(q,r)),rn,rz,{ref:V(1,0,0),s:5,n:14,...o});
-  K.wrap=([x,y],a,E,r,rn,rz,n=14)=>E.map(([L,k],i)=>K.rodC(DK.curl(x,y,a+i*PI,L,k,undefined,24),r,u=>rn*(1-.38*u),u=>rz*(1-.25*u),{n}));
+  K.wrap=([x,y],a,E,r,rn,rz,n=14)=>E.map(([L,k],i)=>K.rodC(DK.curl(x,y,a+i*PI,L,k,undefined,24),r,u=>rn*(1-.38*u),u=>rz*(1-.25*u),{n,w:1.6}));
   K.wrapG=(g,r,x,y,rz=0,k=1)=>{const A=g.attributes.position,N=g.attributes.normal,c=Math.cos(rz),s2=Math.sin(rz);for(let i=0;i<A.count;i++){const u=A.getX(i)*k,w=A.getY(i)*k,q=P(r+A.getZ(i)*k,(x+u*c-w*s2)/r,y+u*s2+w*c),nx=N.getX(i)*c-N.getY(i)*s2,ny=N.getX(i)*s2+N.getY(i)*c,b=(x+u*c-w*s2)/r,nz=N.getZ(i);A.setXYZ(i,q.x,q.y,q.z);N.setXYZ(i,nz*Math.cos(b)-nx*Math.sin(b),ny,-nz*Math.sin(b)-nx*Math.cos(b));}return g;};
   /* one shape used for every step, turned into place; its grain starts somewhere else each time */
   K.flat=(A,th,o={})=>slab(A[0],th,{e:A[1],lo,...o});K.on=(g,ge,m,a,y=0,o={})=>{const q=K.put(g,ge,m,0,y,0,{ry:a,...o});q.userData.uo=[K.rnd(),K.rnd()];return q;};
@@ -335,3 +335,28 @@ function wstWalk(dt,fw,st){const W=WSW,lot=LOTCAM.on;if(!fw&&!st){W.dir=0;W.k=0;
   fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();if(lot)W.f=fp.f.clone();W.out=lot&&(N.z===3&&N.t>=A.C.len-.02||N.z===1&&N.t<=.02)?s:W.out;return true;}
 {const f0=fpStep;fpStep=function(dt,fw,st){let r=false;try{r=!!fp&&wstWalk(dt,fw,st);}catch(e){if(!window._wsEr2){window._wsEr2=1;console.error('spiral',e);}}if(!r)f0(dt,fw,st);};
  const l0=fpLook;fpLook=function(x,y){if(x||y)WSW.look=performance.now();l0(x,y);};}
+
+/* ---- Little's feet ---- while he's led up or down, each shoe is set on a step and stays there till the leg behind lets go (legs: the wall ride's curves, uWl, uLg, uLq, 12s3).
+   All of it comes from how far along he is: g counts steps (whole at the middle of one: 0 the floor, 1 the first step, 2..N+1 the treads), so nothing slides and nothing has to be remembered but a turn back */
+function wstG(s,o){const{p}=s,c=WST_RW*p.d;return o.z===1?1.5-(wstWay(s).A.len-o.t)/c:o.z===2?(o.t-p.a0)/p.d+1.5:p.N+1.5+o.t/c;}
+/* a place at g on the way, e to the right of its middle: [x, y, height, which way it goes there] */
+function wstFoot(s,g,e){const{p}=s,c=WST_RW*p.d,w=wstWay(s),o=g<1.5?{z:1,t:w.A.len-(1.5-g)*c}:g<p.N+1.5?{z:2,t:p.a0+(g-1.5)*p.d}:{z:3,t:(g-p.N-1.5)*c},M=wstMid(s,o);
+  return[M.x+M.D[1]*e,M.y-M.D[0]*e,o.z===1?(o.t>.01?p.h:0):o.z===3?p.H:wstY(p,Math.min(p.a1-1e-6,o.t)),M.D];}
+{const h0=littleHeld,cl=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);},ON=.62,OFF=.66,up=new V3(0,1,0);
+littleHeld=function(T,dt,st){const r=h0(T,dt,st),U=T.U,S=LITTLE.S;if(T!==TOON.av)return r;const A=T.stp||(T.stp={k:0,dir:0,m:1,o:[new V3(),new V3()],P:[null,null],s:null});
+  const free=!!fp&&!st.dv&&!T.wl&&!T.drLeg&&!T.stLeg&&!T.dvOn&&!(st.zen>0)&&!st.sit,q=free&&WSR.on&&WSW.dir&&st.speed>.05?wstAt(fp.p,fp.y):null;
+  A.k=free?Math.max(0,Math.min(1,A.k+(q?dt:-dt)/.13)):0;if(A.k<=0){if(A.on){A.on=0;A.s=null;if(!T.wl&&!T.drLeg&&!T.stLeg&&!T.dvOn)U.uWl.value=0;}return r;}
+  const k=A.k,fresh=!A.on;A.on=1;if(q){const o=wstSpot(q),g=wstG(q.s,o),c=WST_RW*q.s.p.d,ru=T.run>.5&&c<.34?2:1;if(fresh||A.s!==q.s.it){A.P=[null,null];A.dir=0;}A.s=q.s.it;A.Q=q.s;A.g=g;A.e=o.e;A.new=A.dir!==WSW.dir||A.m!==ru;A.dir=WSW.dir;A.m=ru;}else A.new=false;
+  const s=A.Q,{dir,m,g}=A,sink=.16*s.p.h*m*k;T.mov.position.y-=sink;T.mov.updateMatrix();T.root.updateWorldMatrix(true,false);
+  const Mi=T.root.matrixWorld.clone().multiply(T.mov.matrix).invert(),toM=v=>{v.applyMatrix4(Mi);v.y+=.5*S;return v.multiplyScalar(1/S);},dirM=v=>v.transformDirection(Mi);
+  for(let i=0;i<2;i++){const sd=i?1:-1,w=(((dir*g/m-i+ON)%2)+2)%2,u=w-ON,n=g-dir*m*u,sw=u>OFF,z=sw?(u-OFF)/(2-ON-OFF):0,E=A.e-sd*dir*s.w*.0965*S*.8;
+    const a=wstFoot(s,n,E),b=sw?wstFoot(s,n+2*m*dir,E):a,e=cl(0,1,z),c=sw?wstFoot(s,n+2*m*dir*e,E):a;
+    /* going up the foot rises first, going down it goes out first */const y=a[2]+(b[2]-a[2])*(b[2]>a[2]?cl(0,.62,z):cl(.38,1,z))+(sw?.075*Math.sin(Math.PI*z):0),P=new V3(c[0],c[1],y);
+    if(A.new&&A.P[i])A.o[i].add(A.P[i]).sub(P);else if(!A.P[i])A.o[i].set(0,0,0);A.o[i].multiplyScalar(Math.exp(-dt*13));if(A.o[i].length()>.7)A.o[i].setLength(.7);A.P[i]=P.clone();P.add(A.o[i]);
+    /* heel: up behind him as he leaves, toes first going down */const th=dir>0?(sw?.55*(1-cl(.1,.75,z)):.55*cl(.30,OFF,u)):(sw?.50*(1-cl(.1,.4,z))+.42*cl(.45,.9,z):.42*(1-cl(-ON,-ON+.25,u))+.50*cl(.38,OFF,u));
+    const H=LW.hip[i],D=wstVec(s,c[3][0]*dir,c[3][1]*dir),N=dirM(s.F.c.clone()),Tb=dirM(D.addScaledVector(wstVec(s,c[3][1],-c[3][0]).multiplyScalar(-sd*dir*s.w),.14));Tb.addScaledVector(N,-Tb.dot(N)).normalize();
+    const X=new V3().crossVectors(N,Tb);N.applyAxisAngle(X,th);Tb.applyAxisAngle(X,th);const F=toM(wstOut(s,P.x,P.y,P.z+.004,new V3())).addScaledVector(N,.105).addScaledVector(Tb,-LW.BALL),HA=F.clone().sub(H),l0=HA.length();if(l0>.46){HA.multiplyScalar(.46/l0);F.copy(H).add(HA);}
+    const l=Math.min(.46,l0),dv=HA.clone().multiplyScalar(1/Math.max(l,1e-4)),kn=new V3(sd*.14,.10,1);kn.addScaledVector(dv,-kn.dot(dv)).normalize();const bend=.92*Math.sqrt(Math.max(0,.205*.205-l*l))+.02,l3=Math.max(l/3,.05);
+    U.uLg.value[i*3].copy(F);U.uLg.value[i*3+1].copy(H).addScaledVector(HA,.36).addScaledVector(kn,bend*1.2);U.uLg.value[i*3+2].copy(F).addScaledVector(N,l3).addScaledVector(kn,bend*.55);const Q=lwTurn(LW.toe[i],N,Tb);U.uLq.value[i].set(Q.x,Q.y,Q.z,Q.w);
+    /* his arms swing with it */if(!i&&q)T.ph=Math.PI*(w-.5);}
+  U.uWl.value=k;U.uUb.value.set(0,0,0);U.uHr.value=0;return r;};}
