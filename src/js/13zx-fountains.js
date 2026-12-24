@@ -11,7 +11,7 @@
     boil(x,y,z,r,h) a spring welling up · mist(x,y,z,r,h,n,{bow}) · spray(x,y,z,r,n,s) splashes · imp(b,x,z,{ring,s,j,d}) a place where water lands · aim jets: {aim:1} follow FNT's target
    ---------- */
 var FNT={U:null,M:null,G9:9.8,on:new Map(),geo:new Map(),
-  /* the shows: rec.fs or the look's `show` */SHOW:{steady:'Steady',wave:'Wave',pop:'Leaping',rand:'Playful',rise:'Grand rise',sway:'Swaying',medley:'All in turn',music:'With the music'},
+  /* the shows: rec.fs or the look's `show` */SHOW:{steady:'Steady',wave:'Wave',pop:'Leaping',rand:'Playful',rise:'Grand rise',sway:'Swaying',medley:'All in turn',music:'With the music',step:'When stepped on'},
   LAMP:{off:[0,0,0],warm:[1,.62,.26],white:[.85,.95,1.05],blue:[.10,.42,1.3],pink:[1.25,.18,.75],green:[.15,1.1,.45],rain:null,slow:null}};
 {const C=THREE,PI=Math.PI,TAU=PI*2,G9=FNT.G9,rnd=(s)=>()=>(s=(s*16807)%2147483647)/2147483647;
 const U=FNT.U={uT:{value:40},uS:{value:1},uOn:{value:new C.Vector2(1,-99)},uSh:{value:0},uNj:{value:1},uIce:{value:0},uBnd:{value:0},uW:{value:new V3()},uSu:{value:new C.Color()},uSk:{value:new C.Color()},uGr:{value:new C.Color()},uBk:{value:new C.Color()},uLd:{value:new V3(.4,.8,.3)},uLm:{value:new C.Vector4()},uLc:{value:new C.Color()},uTi:{value:new C.Color(.2,.55,.6)},uFl:{value:new C.Color(.6,.55,.5)},uCam:{value:new V3()},
@@ -34,7 +34,7 @@ float sh1(float m,float j,float t){float q=j/uNj;
  /* with the music: the note being played says which jet leaps, the beat lifts them all */
  float b=(t*uS-uMu.x)/uMu.y;if(uMu.z<.5||b<0.)return .10+.05*sin(t*2.+j);float i=mod(floor(b),16.),k=fract(b),n=uNo[int(i)];float nj=fract((n+5.)/17.)*uNj,d=abs(j-nj);d=min(d,uNj-d);float bt=1.-fract(b*.25);
  return .14+.30*bt*bt+(n>-50.?.62*exp(-d*d*.45)*smoothstep(0.,.06,k)*(1.-.75*k):0.);}
-float shw(float j,float t){float m=uSh;if(m>7.5)m=0.;else if(m>5.5&&m<6.5){m=mod(floor(t/13.),6.);float k=fract(t/13.);return sh1(m,j,t)*smoothstep(0.,.03,k)*(1.-smoothstep(.95,.98,k));}else if(m>6.5)m=6.;return sh1(m,j,t);}
+float shw(float j,float t){float m=uSh;if(m>7.5)return 0.;else if(m>5.5&&m<6.5){m=mod(floor(t/13.),6.);float k=fract(t/13.);return sh1(m,j,t)*smoothstep(0.,.03,k)*(1.-smoothstep(.95,.98,k));}else if(m>6.5)m=6.;return sh1(m,j,t);}
 /* the throw of jet j (<0: not in the show; 900..: answers steps; 950..: aimed) */
 float amp(float j,vec3 P,float te){float a=onA(te);if(j<-.5)return a;if(j>949.)return a*uAim.y;if(j>899.){float b=0.;for(int i=0;i<4;i++){float k=te-uStp[i].z,d=distance(P.xz,uStp[i].xy);b=max(b,exp(-d*d*2.6)*smoothstep(0.,.05,k-d*.25)*(1.-smoothstep(.5,.9,k-d*.25)));}return a*max(b,shw(j-900.,te));}return a*shw(j,te);}
 vec3 thr(vec3 P,vec3 V,float j,float te,out float a){a=amp(j,P,te);if(j>949.)return vec3(uAim.x,V.y,uAim.z)*sqrt(a);vec3 v=V*vec3(sqrt(a));float m=uSh>5.5&&uSh<6.5?mod(floor(te/13.),6.):uSh;if(j>-.5&&j<900.&&(abs(m-5.)<.5||(uSh>6.5&&uMu.z>.5))){vec2 d=length(P.xz)>.05?normalize(P.xz):vec2(0.,1.);float s=sin(te*(uSh>6.5?3.14159/uMu.y*.25*uS:1.5)+j/uNj*(mod(uNj,2.)<.5?0.:3.14))*.21*v.y;v.xz+=vec2(-d.y,d.x)*s;}return v;}
@@ -142,7 +142,7 @@ function fntW(seed=11){const R=rnd(seed),F={p:[],V:[],E:[],G:[],A:[],B:[],I:[]},
   lamp(b,x,z,j=0){if(lamps.length<8)lamps.push([x,j,z,b+1]);},
   vel(y,h,dx,dz,yl=0){const vy=Math.sqrt(2*G9*Math.max(h,.001)),T=fall(y,vy,yl);return[dx/T,vy,dz/T];},
   jet(x,y,z,h,dx=0,dz=0,o={}){let v=W.vel(y,h,dx,dz),L=land([x,y,z],v);if(L.b>=0||o.yl!=null)v=W.vel(y,h,dx,dz,o.yl??L.y);return W.arch(x,y,z,...v,o);},
-  arch(x,y,z,vx,vy,vz,o={}){const P=[x,y,z],v=[vx,vy,vz],L=land(P,v),r=o.r||.02,j=o.j??-1,br=o.clear?0:o.br??.6,up=vy/G9,flat=Math.hypot(vx,vz)*L.T,tall=flat<.5*vy*vy/G9*.9+.02&&!o.clear,T=tall?Math.min(L.T,up*1.08+.02):L.T*1.02,sd=o.sd||(r>.02?8:6),n=Math.max(8,Math.min(o.clear?30:22,Math.round(T*26)));if(j>=0&&j<900)nj=Math.max(nj,j+1);
+  arch(x,y,z,vx,vy,vz,o={}){const P=[x,y,z],v=[vx,vy,vz],L=land(P,v),r=o.r||.02,j=o.j??-1,br=o.clear?0:o.br??.6,up=vy/G9,flat=Math.hypot(vx,vz)*L.T,tall=flat<.5*vy*vy/G9*.9+.02&&!o.clear,T=tall?Math.min(L.T,up*1.08+.02):L.T*1.02,sd=o.sd||(r>.02?8:6),n=Math.max(8,Math.min(o.clear?30:22,Math.round(T*26)));if(j>=0&&j<950)nj=Math.max(nj,j%900+1);
    const o0=F.p.length/3;for(let k=0;k<=n;k++)for(let i=0;i<=sd;i++)vtx(P,v,[T*k/n,i/sd*TAU,r,o.clear?1:0],[j,L.y,br/Math.max(.35,T),i/sd]);grid(o0,sd,n);
    const N=o.n??(o.clear?0:Math.round(16+75*Math.min(1.5,L.T)*Math.min(1.5,r/.02)));if(N)drops(P,v,j,L.y,N,o.ds||Math.max(.022,r*2.1),o.sp??(.05+.07*br),0,L.T*1.05);if(N>24)drops(P,v,j,L.y,Math.round(N*.4),r*1.2+.014,(o.sp??(.05+.07*br))*2.1,3,L.T*1.1);
    const s=Math.min(1,r*22);if(L.b>=0){if(!o.noimp)W.imp(L.b,L.x,L.z,{s:o.is??s,j,d:L.T});}if(!o.nospl)W.spray(L.x,L.y,L.z,r*3+(tall?h_(v)*.05:0),o.ns??Math.round(5+s*9),Math.max(.010,r*.75),{j,d:L.T,v:.9+vy*.12,L:L.y});grow(L.x,y+vy*vy/2/G9*1.05,L.z);return L;},
@@ -170,13 +170,14 @@ FNT.W=fntW;
 /* ================= hung on a thing ================= */
 const m4=new C.Matrix4(),v3=new V3(),v4=new V3(),PI1=1/PI;
 /* the numbers of the fountain that's about to be drawn */
-function set(o,cam,m){const S=o.userData.S,w=o.matrixWorld,s=w.getMaxScaleOnAxis(),O=S.O;m4.copy(w).invert();U.uCam.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(m4);U.uLd.value.copy(FNT.env.sun).transformDirection(m4);U.uW.value.copy(FNT.env.wind).transformDirection(m4).multiplyScalar(FNT.env.wk*(S.cov?.15:1));
- const T=U.uS.value=Math.sqrt(s);U.uOn.value.set(S.on?1:0,S.t0/T);U.uSh.value=S.show;U.uNj.value=O.nj;U.uIce.value=S.ice?1:0;U.uBnd.value=S.bend*s;U.uTi.value.copy(S.tint);U.uFl.value.copy(S.floor);const k=S.cov?.5:1;U.uSu.value.copy(FNT.env.su).multiplyScalar(k*k);U.uSk.value.copy(FNT.env.sk).multiplyScalar(k);U.uGr.value.copy(FNT.env.gr).multiplyScalar(k);U.uBk.value.copy(FNT.env.bk).multiplyScalar(k);
- const l=S.lamp,n=FNT.env.night;U.uLm.value.set(l==='off'?0:l==='rain'?2:l==='slow'?3:1,(.02+.98*Math.max(n,S.cov?.5:0))*(S.on?1:.35),O.lay,1.1/Math.max(.5,O.top));if(FNT.LAMP[l])U.uLc.value.setRGB(...FNT.LAMP[l]);
+function set(o,cam,m){const S=o.userData.S,env=S.shot?FNT.day:FNT.env,w=o.matrixWorld,s=w.getMaxScaleOnAxis(),O=S.O;m4.copy(w).invert();U.uCam.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(m4);U.uLd.value.copy(env.sun).transformDirection(m4);U.uW.value.copy(env.wind).transformDirection(m4).multiplyScalar(env.wk*(S.cov?.15:1));
+ const T=U.uS.value=Math.sqrt(s);U.uOn.value.set(S.on?1:0,S.t0/T);U.uSh.value=S.show;U.uNj.value=O.nj;U.uIce.value=S.ice?1:0;U.uBnd.value=S.bend*s;U.uTi.value.copy(S.tint);U.uFl.value.copy(S.floor);const k=S.cov?.5:1;U.uSu.value.copy(env.su).multiplyScalar(k*k);U.uSk.value.copy(env.sk).multiplyScalar(k);U.uGr.value.copy(env.gr).multiplyScalar(k);U.uBk.value.copy(env.bk).multiplyScalar(k);
+ const l=S.lamp,n=env.night;U.uLm.value.set(l==='off'?0:l==='rain'?2:l==='slow'?3:1,(.02+.98*Math.max(n,S.cov?.5:0))*(S.on?1:.35),O.lay,1.1/Math.max(.5,O.top));if(FNT.LAMP[l])U.uLc.value.setRGB(...FNT.LAMP[l]);
  if(m===FNT.M.pool){U.uIn.value=O.imp.length;O.imp.forEach((q,i)=>{U.uIa.value[i].set(q[0],q[1],q[2],q[3]);U.uIb.value[i].set(q[4],q[5],q[6],0);});for(let i=0;i<8;i++){const q=O.lamps[i];q?U.uLp.value[i].set(...q):U.uLp.value[i].w=0;}U.uCo.value.copy(S.coin);}
  for(let i=0;i<4;i++)U.uStp.value[i].copy(S.stp[i]).setZ(S.stp[i].z/T);U.uAim.value.copy(S.aim);if(m===FNT.M.drop){v3.setFromMatrixPosition(w);const d=v3.distanceTo(v4.setFromMatrixPosition(cam.matrixWorld))/Math.max(.6,O.top*s);o.geometry.instanceCount=S.few?Math.min(O.n,40):Math.max(6,Math.round(O.n*Math.min(1,Math.pow(Math.max(.02,1.25-d/26),1.4)*1.05)));}
  m.uniformsNeedUpdate=true;}
 FNT.env={sun:new V3(.4,.8,.3),wind:new V3(1,0,0),wk:.5,su:new C.Color(3,2.8,2.5),sk:new C.Color(.55,.62,.7),gr:new C.Color(.12,.2,.08),bk:new C.Color(.35,.6,.9),night:0};
+FNT.day={...FNT.env,wk:.2,su:new C.Color(.95,.90,.82),sk:new C.Color(.42,.47,.55),bk:new C.Color(.45,.68,.95)};/* for the pictures on the buttons */
 /* light, wind and clock of this moment, once a frame */
 FNT.tick=t=>{U.uT.value=(t+(FNT.skip||0))%3600;const E=FNT.env;E.sun.copy(sunDir).normalize();E.su.copy(sun.color).multiplyScalar(sun.intensity*PI1);const h=LIT.hemi;if(h){E.sk.copy(h.color).multiplyScalar(h.intensity*PI1).add(tc.copy(amb.color).multiplyScalar(amb.intensity*PI1));E.gr.copy(h.groundColor).multiplyScalar(h.intensity*PI1*.8);}if(scene.background&&scene.background.isColor)E.bk.copy(scene.background);E.night=1-LIT.dayK;
  if(typeof WX!=='undefined'&&WX.wd){E.wind.copy(WX.wd);E.wk=.35+.5*(WX.wind||1);}
