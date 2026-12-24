@@ -2,7 +2,7 @@
    BL.S(wind up, through, end, [t wound up, t through, t end, t held, t back], hits, more) one stroke · BL.crack(p,m) the ground breaks open · BL.poke streaks along a thrust · BL.burn(E) sets somebody alight for 3 s */
 {
 const P=tkP,k=WPN.k,BL=WPN.BL,ss=BL.ss,V=()=>new THREE.Vector3(),G='#d9a336';
-BL.S=(w,m,e,[a,b,c,d,z],hit,o={})=>({tp:[[0,'carry'],[a,w,'out'],[b,m,'in'],[c,e,'out'],[d,e,'lin'],[z,'carry','io']],hit:Array.isArray(hit)?hit:[{t0:a+.015,t1:(b+c)/2,...hit}],...o});
+BL.S=(w,m,e,[a,b,c,d,z],hit,o={})=>({tp:[[0,'carry'],[a,w,'out'],[b,m,'in'],[c,e,'out'],[d,e,'lin'],...(o.via?[o.via]:[]),[z,'carry','io']],hit:Array.isArray(hit)?hit:[{t0:a+.015,t1:(b+c)/2,...hit}],...o});
 /* a crack in the ground: a dark jagged star lying flat, closing up again after some seconds */
 const CR=[];let CM=null;
 BL.crack=(p,m=1.4)=>{if(!p)return;let c=CR.find(c=>!c.m.visible);if(!c){if(CR.length>=5)c=CR.reduce((a,b)=>a.t>b.t?a:b);else{CM=CM||new THREE.MeshBasicMaterial({color:0x17110f,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});const pos=[],n=7;for(let i=0;i<n;i++){let a=i/n*6.283+Math.sin(i*4.1)*.25,r=0,x=0,y=0,w=.075;const L=.75+.3*Math.sin(i*2.7);for(let j=0;j<4;j++){const r2=L*(j+1)/4,a2=a+(j%2?-1:1)*(.10+.06*Math.sin(i+j)),X=Math.cos(a2)*r2,Y=Math.sin(a2)*r2,w2=.075*(1-(j+1)/4),nx=-Math.sin(a),ny=Math.cos(a);pos.push(x-nx*w,y-ny*w,0,X-nx*w2,Y-ny*w2,0,X+nx*w2,Y+ny*w2,0,x-nx*w,y-ny*w,0,X+nx*w2,Y+ny*w2,0,x+nx*w,y+ny*w,0);x=X;y=Y;w=w2;}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));c={m:new THREE.Mesh(g,CM),t:0,s:1};c.m.raycast=()=>{};c.m.visible=false;CR.push(c);}}

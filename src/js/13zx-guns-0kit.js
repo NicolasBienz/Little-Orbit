@@ -12,7 +12,7 @@
    THE HANDS  gunHand(left) → {g, set(vector), …}: a glove whose fingers really bend. Its own frame: thumb side +x, fingers +y, palm +z (the left one mirrored). HANDS[name] a row of numbers (HN names → places), handGrip(r) closes round something r thick. */
 var GK={geo:new Map(),mat:null,ink:null,parts:[]};
 /* every gun: GUN.L[id]. GUN.add only keeps it; the engine (13zx-guns-1) does the rest through GUN.onAdd */
-var GUN=window.GUN={L:{},add(id,D){const nw=!GUN.L[id];D.id=id;GUN.L[id]=D;GK.geo.delete(id);GK.geo.delete(id+'~');if(GUN.onAdd)GUN.onAdd(id,D,nw);return D;}};
+var GUN=window.GUN={sh:0,near:0,L:{},add(id,D){const nw=!GUN.L[id];D.id=id;GUN.L[id]=D;GK.geo.delete(id);GK.geo.delete(id+'~');if(GUN.onAdd)GUN.onAdd(id,D,nw);return D;}};
 {
 const V=()=>new THREE.Vector3(),PI=Math.PI,S=Math.sin,C=Math.cos,cl=(x,a,b)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 function gunKit(seed,near){const L={},O=[],pts={},hs={};let cur=null,cn='body';const K={near};const open=(n,o)=>{let p=L[n];if(!p){p=L[n]={n,o:o||{},k:tkKit(seed+O.length*13)};O.push(p);}else if(o)Object.assign(p.o,o);return p;};
@@ -38,7 +38,7 @@ function gunKit(seed,near){const L={},O=[],pts={},hs={};let cur=null,cn='body';c
   K.pinX=(y,z,w,r,m)=>{K.x(-w/2,y,z,()=>K.lathe([[r*.8,-.0008],[r,.0004],[r,w-.0004],[r*.8,w+.0008]],n(12,6),m,{ink:0}));return K;};
   K.springZ=(x,y,z0,z1,R,r,t,m)=>{const k=near?t*9:0;if(!k)return K;const p=[];for(let i=0;i<=k;i++){const a=i/9*2*PI;p.push([x+C(a)*R,y+S(a)*R,z0+(z1-z0)*i/k]);}K.tube(p,r,5,m,{raw:1,n:k,ink:0});return K;};
   /* a cartridge: brass from z=0 forward, the bullet in front. len whole length, r of the case; rim, neck (bottle shape), tip 'round'|'flat'|'point' */
-  K.cart=(x,y,z,len,r,o={})=>{const b=tkP('gold',o.brass||'#d9a035',.6),u=tkP('steel',o.lead||'#b9683a',.7),c=len*(o.case??.68),nk=o.neck?r*o.neck:r*.96,N=n(14,6),b1=len-c;K.z(x,y,z,()=>{K.lathe(near?[[r*.7,0],[r*(o.rim||1.02),.0004],[r*(o.rim||1.02),r*.22],[r*.82,r*.30],[r*.82,r*.45],[r,r*.6],[r,o.neck?c*.72:c-.0008],...(o.neck?[[nk,c*.84]]:[]),[nk,c]]:[[r,0],[r,c]],N,b,{ink:o.ink??1});
+  K.cart=(x,y,z,len,r,o={})=>{const b=tkP('gold',o.brass||'#d9a035',.6),u=tkP('steel',o.lead||'#b9683a',.7),c=len*(o.case??.68),nk=o.neck?r*o.neck:r*.96,N=n(o.n||14,6),b1=len-c;K.z(x,y,z,()=>{K.lathe(near?[[r*.7,0],[r*(o.rim||1.02),.0004],[r*(o.rim||1.02),r*.22],[r*.82,r*.30],[r*.82,r*.45],[r,r*.6],[r,o.neck?c*.72:c-.0008],...(o.neck?[[nk,c*.84]]:[]),[nk,c]]:[[r,0],[r,c]],N,b,{ink:o.ink??1});
     if(near)K.at(0,-.0001,0,()=>K.lathe([[r*.34,-.0003],[r*.34,.0006]],8,tkP('gold','#a8601c',.4),{ink:0}));const q=nk*.95,T=o.tip||'round';if(!o.spent)K.lathe(T==='point'?[[q,c-.002],[q,c+b1*.25],[q*.72,c+b1*.62],[q*.30,c+b1*.92],[q*.06,c+b1]]:T==='flat'?[[q,c-.002],[q,c+b1*.4],[q*.72,c+b1*.95],[q*.6,c+b1]]:[[q,c-.002],[q,c+b1*.35],[q*.86,c+b1*.65],[q*.52,c+b1*.92],[q*.1,c+b1]],N,u,{ink:o.ink??1});});return K;};
   /* a trigger guard: a bent strap from the front of the frame to the grip. p: [z,y] points, w wide, t thick */
   K.strapYZ=(p,w,t,m,o={})=>{K.tube(p.map(([z,y])=>[o.x||0,y,z]),()=>[w/2,t/2],n(10,4),m,{ref:[1,0,0],sq:3,n:near?p.length*5:p.length*2,...o});return K;};
