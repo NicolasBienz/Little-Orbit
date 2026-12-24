@@ -127,7 +127,7 @@ let craftR=null;
 function playCraft(kind,done){
   $('craft').hidden=false;$('craftT').textContent='';
   if(!craftR){try{craftR=new THREE.WebGLRenderer({canvas:$('craftCv'),antialias:true,alpha:true});craftR.setPixelRatio(Math.min(devicePixelRatio,2));craftR.setSize(360,270,false);}catch(e){$('craft').hidden=true;return done();}}
-  craftAxe(done,kind);}
+  if(ARMORS[kind])craftSuit(done,kind);else craftAxe(done,kind);}
 /* loose sticks and small rocks next to the trees and boulders; picked ones turn up again after a while */
 function genLoose(st){if(noNature(st)){st.loose=1;return;}const R0=(st.size||20)/2,keepR=R;R=R0;let n=0;
   try{for(const it of Object.values(st.items).filter(x=>x.type==='pine'||x.type==='boulder')){const base=new V3(...it.p),cnt=1+(Math.random()<.5?1:0);
