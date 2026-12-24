@@ -57,7 +57,7 @@ function spartaTick(dt){const on=!!(state&&state.sparta);try{planetMat.uniforms.
     if(E.dead){E.fall+=dt*2.2;if(near)spPose(E,dt,0);if(E.fall>2.2){SP.g.remove(E.m);SP.list.splice(i,1);}continue;}
     if(!near&&!(E.mode==='chase'))continue;
     let speed=0;const dme=me?E.p.angleTo(me)*R:1e9;
-    if(me&&meOut&&!ign&&dme<(E.boss?28:18)*needNotice()){E.mode='chase';const t=me.clone().addScaledVector(E.p,-me.dot(E.p));if(t.lengthSq()>1e-8){E.h.lerp(t.normalize(),Math.min(1,dt*6)).normalize();}speed=dme>1.1?(E.boss?2.8:3.4):0;
+    if(me&&meOut&&!ign&&dme<(E.boss?28:18)*needNotice()){E.mode='chase';const t=me.clone().addScaledVector(E.p,-me.dot(E.p));if(t.lengthSq()>1e-8){E.h.lerp(t.normalize(),Math.min(1,dt*6)).normalize();}speed=dme>1.1&&!spHold(E)/* he drums first: 13l2 */?(E.boss?2.8:3.4):0;
       if(dme<(E.boss?2.2:1.2)&&now-SP.hitT>.8){SP.hitT=now;spBonk(E,me);}}
     else{E.mode='wander';E.turnT-=dt;if(E.turnT<=0){E.turnT=2+Math.random()*4;E.wait=Math.random()<.35;const r=new THREE.Vector3().randomDirection();r.addScaledVector(E.p,-r.dot(E.p));E.want=r.normalize();}
       if(E.want)E.h.lerp(E.want,Math.min(1,dt*1.5)).normalize();speed=E.wait?0:1.3;}

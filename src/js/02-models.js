@@ -523,8 +523,13 @@ function studioEnv(r){const s=new THREE.Scene(),B=(c,k,x,y,z,w,h)=>{const m=new 
 try{const tr=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});tr.setSize(128,128);tr.toneMapping=THREE.ACESFilmicToneMapping;
   const s=new THREE.Scene(),al=new THREE.AmbientLight(0xd8d0ff,1.0);s.add(al);const dl=new THREE.DirectionalLight(0xffffff,2.4);dl.position.set(3,5,4);s.add(dl);
   const cm=new THREE.PerspectiveCamera(32,1,.05,80);
-  iconPic=make=>{if(!s.environment)s.environment=studioEnv(tr);const g=make();s.add(g);const b=new THREE.Box3().setFromObject(g),s3=b.getSize(new V3()),sz=Math.max(s3.length(),s3.y*1.33),c=b.getCenter(new V3());/* s3.y: tall things fit in too */
-    cm.position.copy(c).add(new V3(1,.75,1.5).normalize().multiplyScalar(sz*1.35));cm.lookAt(c);tr.render(s,cm);s.remove(g);return tr.domElement.toDataURL();};
+  iconPic=make=>{if(!s.environment)s.environment=studioEnv(tr);const g=make();s.add(g);g.updateMatrixWorld(true);
+    /* the camera goes where all of it just fits, in the middle: worked out from the thing's own points as you see them from there */
+    const b=new THREE.Box3().setFromObject(g),c=b.isEmpty()?new V3():b.getCenter(new V3()),Z=new V3(1,.75,1.5).normalize(),X=new V3(0,1,0).cross(Z).normalize(),Y=Z.clone().cross(X),t=Math.tan(16*Math.PI/180)*.93,p=new V3(),q=[-1e9,-1e9,-1e9,-1e9];
+    const add=()=>{p.sub(c);const x=p.dot(X),y=p.dot(Y),z=p.dot(Z)*t;q[0]=Math.max(q[0],x+z);q[1]=Math.max(q[1],-x+z);q[2]=Math.max(q[2],y+z);q[3]=Math.max(q[3],-y+z);},hid=m=>!m||m.visible===false||m.transparent&&m.opacity===0;
+    g.traverseVisible(o=>{const P=o.geometry&&o.geometry.attributes.position;if(!P||!P.count||hid(Array.isArray(o.material)?o.material[0]:o.material))return;if(o.isInstancedMesh||o.isSprite){const e=new THREE.Box3().setFromObject(o);if(!e.isEmpty())for(let i=0;i<8;i++){p.set(i&1?e.max.x:e.min.x,i&2?e.max.y:e.min.y,i&4?e.max.z:e.min.z);add();}return;}
+      const n=Math.max(1,Math.floor(P.count/6000));for(let i=0;i<P.count;i+=n){(o.isSkinnedMesh?o.getVertexPosition(i,p):p.fromBufferAttribute(P,i)).applyMatrix4(o.matrixWorld);add();}});
+    const d=q[0]<-1e8?1:Math.max(q[0]+q[1],q[2]+q[3],.02)/(2*t),x0=q[0]<-1e8?0:(q[0]-q[1])/2,y0=q[0]<-1e8?0:(q[2]-q[3])/2;cm.near=Math.min(.05,d*.05);cm.far=Math.max(80,d*3);cm.updateProjectionMatrix();cm.position.copy(c).addScaledVector(Z,d).addScaledVector(X,x0).addScaledVector(Y,y0);cm.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z));tr.render(s,cm);s.remove(g);return tr.domElement.toDataURL();};
   /* its picture is made when something first asks for it.icon; iconFor(it) again: its model has changed */
   iconFor=it=>{let u=null;Object.defineProperty(it,'icon',{configurable:true,get(){if(u==null){u='';try{u=iconPic(()=>it.make());}catch(e){console.warn('icon',it.id,e);}}return u;},set(v){u=v;}});};
   for(const it of[...ITEMS,...DOORS,...WINDOWS])iconFor(it);}catch(e){}
