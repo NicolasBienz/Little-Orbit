@@ -49,7 +49,7 @@ function ncbReach(){if(!NCB.on||!fp||flight||fp.inRocket||fp.sit||fp.hs||dlg||CI
  const u0=updateBpTip0;updateBpTip0=function(el){const u=NCB.on?ncbReach():null;if(u){el.innerHTML=`<b>${u.t()}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${u.s()}</span></div>`;el.classList.add('on');return;}return u0(el);};}
 /* ---- every frame ---- */
 NCB.ticks=[];
-function ncbEnter(on){if(on){if(!state.ncbV)ncbPlace(state);if(!ncbG().parent)scene.add(ncbG());ncbG().visible=true;for(const id of NCB.parts.keys())if(!NCB.parts.get(id).m&&!NCB.q.includes(id))NCB.q.push(id);ncbBoxes();NCB.dirty=1;}else ncbG().visible=false;for(const f of NCB.enters||[])f(on);}
+function ncbEnter(on){if(on){if(!state.ncbV)ncbPlace(state);ncbFree();if(!ncbG().parent)scene.add(ncbG());ncbG().visible=true;for(const id of NCB.parts.keys())if(!NCB.parts.get(id).m&&!NCB.q.includes(id))NCB.q.push(id);ncbBoxes();NCB.dirty=1;}else ncbG().visible=false;for(const f of NCB.enters||[])f(on);}
 NCB.enters=[];
 function ncbTick(dt){const on=ncbHere();if(on!==NCB.on||on&&NCB.st!==state){const fresh=!NCB.on&&on;NCB.on=on;NCB.st=on?state:null;ncbEnter(on,fresh);}
   if(!on){if(typeof flight!=='undefined'&&flight&&flight.dest==='store'&&NCB.parts.size)ncbWork(4);return;}
