@@ -335,33 +335,24 @@ uniform vec3 uRkBody,uRkPaint;`)
     const P=pal||{};return{U,Body:mk(skinM,'b',P.body),Eyes:mk(eyeM,'b'),Fins:mk(finM,'b',P.wing),Wing:mk(wingM,'w',P.wing)};};}
 /* noir models: flat grey toon shading in three tones, and a thick black ink outline round every part */
 const NOIR_GRAD=(()=>{const d=new Uint8Array([70,70,70,255,170,170,170,255,255,255,255,255]);const t=new THREE.DataTexture(d,3,1,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t;})();
-const NG=v=>new THREE.MeshToonMaterial({color:new THREE.Color(v,v,v),gradientMap:NOIR_GRAD}),NK=NG(.05),NW=NG(.93),NL=NG(.72),NM=NG(.45),ND=NG(.2);
+const NG=v=>new THREE.MeshToonMaterial({color:new THREE.Color(v,v,v),gradientMap:NOIR_GRAD}),NK=NG(.05),NW=NG(.93),NM=NG(.45);
 const NGLOW=new THREE.MeshBasicMaterial({color:0xfffdf2});
 const INKM=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{w:{value:.022}},vertexShader:`uniform float w;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);mv.xyz+=n*w*min(1.,-mv.z*.35+.4);gl_Position=projectionMatrix*mv;}`,fragmentShader:`void main(){gl_FragColor=vec4(.02,.02,.02,1.);}`});
 function inkOut(g){const add=[];g.traverse(m=>{if(m.isMesh&&!m.userData.ink&&m.material!==NGLOW)add.push(m);});for(const m of add){const s=new THREE.Mesh(m.geometry,INKM);s.userData.ink=1;s.raycast=()=>{};m.add(s);}return g;}
-const ncyl=(g,m,r1,r2,h,x=0,y=0,z=0,seg=14)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m);o.position.set(x,y,z);g.add(o);return o;};
 /* a thing drawn in a later file (12w8b's styled() puts its make there) */
 const LATER=()=>new THREE.Group();
 const ITEMS=[
  {id:'nstairs',name:'Ink staircase',cat:'stairs',th:'noir',price:300,stairs:true},
- {id:'ndesk',name:'Detective desk',cat:'home',th:'noir',price:180,make(){const g=new THREE.Group();bx(g,1.5,.08,.75,ND,0,.78,0);bx(g,.45,.74,.7,NM,-.5,.37,0);bx(g,.06,.74,.06,NK,.68,.37,.3);bx(g,.06,.74,.06,NK,.68,.37,-.3);
-   for(const y of[.2,.45,.66])bx(g,.38,.015,.02,NK,-.5,y,.36);bx(g,.36,.12,.3,NK,.15,.88,.02);bx(g,.3,.1,.03,NW,.15,1,-.1).rotation.x=-.3;for(let k=0;k<3;k++)bx(g,.3,.012,.08,NL,.15,.95,.12-k*.05);
-   bx(g,.3,.01,.4,NW,-.45,.83,0).rotation.y=.2;ncyl(g,NK,.06,.08,.03,.55,.835,-.15);ncyl(g,NK,.012,.012,.35,.55,1,-.15);const sh=ncyl(g,NW,.05,.14,.14,.5,1.15,-.15);sh.rotation.z=.4;return inkOut(g);}},
- {id:'nchair',name:'Club armchair',cat:'home',th:'noir',price:120,make(){const g=new THREE.Group();bx(g,.9,.36,.85,NM,0,.3,0);bx(g,.9,.7,.22,NM,0,.75,-.32);for(const x of[-.4,.4])bx(g,.16,.5,.85,ND,x,.55,0);bx(g,.62,.12,.6,NL,0,.53,.05);for(const x of[-.38,.38])for(const z of[-.36,.36])bx(g,.06,.12,.06,NK,x,.06,z);return inkOut(g);}},
- {id:'nfiling',name:'Filing cabinet',cat:'home',th:'noir',price:90,make(){const g=new THREE.Group();bx(g,.55,1.3,.6,NL,0,.65,0);for(let k=0;k<4;k++){const y=.18+k*.31;bx(g,.47,.26,.02,NW,0,y,.31);bx(g,.14,.03,.04,NK,0,y+.06,.33);bx(g,.1,.06,.01,NK,0,y-.04,.325);}bx(g,.3,.06,.35,NW,.05,1.33,0);return inkOut(g);}},
- {id:'ncoat',name:'Coat rack',cat:'home',th:'noir',price:70,make(){const g=new THREE.Group();ncyl(g,NK,.03,.03,1.75,0,.9,0);ncyl(g,ND,.25,.28,.05,0,.025,0);for(let k=0;k<4;k++){const a=k*Math.PI/2,h=bx(g,.2,.03,.03,NK,Math.cos(a)*.1,1.7,Math.sin(a)*.1);h.rotation.y=-a;h.rotation.z=.4;}
-   const hat=new THREE.Group();hat.position.set(.15,1.78,0);hat.rotation.z=-.25;g.add(hat);ncyl(hat,ND,.2,.2,.02,0,0,0,18);ncyl(hat,ND,.11,.13,.13,0,.07,0,16);ncyl(hat,NK,.135,.135,.03,0,.03,0,16);
-   const coat=new THREE.Mesh(new THREE.CylinderGeometry(.12,.3,1.05,12,1,true),NL);coat.material=NL.clone();coat.material.side=THREE.DoubleSide;coat.position.set(-.14,1.1,0);g.add(coat);return inkOut(g);}},
- {id:'nlamp',name:'Street lamp',cat:'home',th:'noir',price:110,make(){const g=new THREE.Group();ncyl(g,NK,.06,.1,3.1,0,1.55,0,10);ncyl(g,NK,.16,.18,.25,0,.12,0,10);const t=new THREE.Group();t.position.y=3.15;g.add(t);
-   bx(t,.36,.05,.36,NK,0,-.2,0);for(const[x,z]of[[-.16,-.16],[.16,-.16],[-.16,.16],[.16,.16]])bx(t,.03,.42,.03,NK,x,0,z);bx(t,.3,.38,.3,NGLOW,0,0,0);const cap=new THREE.Mesh(new THREE.ConeGeometry(.3,.22,4),NK);cap.rotation.y=Math.PI/4;cap.position.y=.32;t.add(cap);return inkOut(g);}},
- {id:'nhydrant',name:'Fire hydrant',cat:'home',th:'noir',price:60,make(){const g=new THREE.Group();ncyl(g,NL,.16,.18,.6,0,.3,0);sp(g,NL,0,.62,0,.17,.12,.17);ncyl(g,NK,.04,.05,.08,0,.74,0,8);ncyl(g,ND,.22,.22,.06,0,.03,0);
-   for(const s_ of[-1,1]){const n=ncyl(g,NM,.07,.07,.12,s_*.2,.42,0,10);n.rotation.z=Math.PI/2;}const f=ncyl(g,NM,.09,.09,.12,0,.38,.2,10);f.rotation.x=Math.PI/2;return inkOut(g);}},
- {id:'nbench',name:'Park bench',cat:'home',th:'noir',price:80,make(){const g=new THREE.Group();for(let k=0;k<3;k++)bx(g,1.6,.04,.12,NL,0,.46,-.15+k*.14);for(let k=0;k<2;k++){const b=bx(g,1.6,.12,.04,NL,0,.66+k*.17,-.27);b.rotation.x=-.15;}
-   for(const x of[-.7,.7]){bx(g,.05,.46,.05,NK,x,.23,.12);bx(g,.05,.86,.05,NK,x,.43,-.25);bx(g,.05,.05,.45,NK,x,.44,-.05);}return inkOut(g);}},
- {id:'nplant',name:'Potted fern',cat:'home',th:'noir',price:50,make(){const g=new THREE.Group();ncyl(g,NM,.2,.15,.35,0,.175,0,12);ncyl(g,NK,.21,.21,.04,0,.35,0,12);
-   for(let k=0;k<9;k++){const a=k/9*Math.PI*2,l=bx(g,.06,.6,.015,k%2?NW:NL,Math.cos(a)*.12,.62,Math.sin(a)*.12);l.rotation.set(Math.sin(a)*.6,0,-Math.cos(a)*.6);}return inkOut(g);}},
- {id:'ntree',name:'Ink tree',cat:'home',th:'noir',price:40,make(){const g=new THREE.Group();ncyl(g,ND,.1,.18,2.2,0,1.1,0,9);
-   const br=(x,y,z,rx,rz,l,r)=>{const b=ncyl(g,ND,r*.6,r,l,x,y,z,7);b.rotation.set(rx,0,rz);b.translateY(l/2);return b;};br(0,1.6,0,.2,.7,1,.07);br(0,1.9,0,-.5,-.6,.9,.06);br(0,2.1,0,.6,.1,.8,.05);br(0,1.3,0,-.3,-1,.7,.05);br(0,2.2,0,0,.3,.7,.04);return inkOut(g);}},
+ /* Inkwell's furniture is drawn in 13zx-ink1..3, the kitchen cupboard in 13zx-kitchen, the bathroom in 13zx-bath1..4 */
+ {id:'ndesk',name:'Detective desk',cat:'home',th:'noir',price:180},
+ {id:'nchair',name:'Club armchair',cat:'home',th:'noir',price:120},
+ {id:'nfiling',name:'Filing cabinet',cat:'home',th:'noir',price:90},
+ {id:'ncoat',name:'Coat rack',cat:'home',th:'noir',price:70},
+ {id:'nlamp',name:'Street lamp',cat:'home',th:'noir',price:110},
+ {id:'nhydrant',name:'Fire hydrant',cat:'home',th:'noir',price:60},
+ {id:'nbench',name:'Park bench',cat:'home',th:'noir',price:80},
+ {id:'nplant',name:'Potted fern',cat:'home',th:'noir',price:50},
+ {id:'ntree',name:'Ink tree',cat:'home',th:'noir',price:40},
  /* farm */
  {id:'wheat',name:'Wheat field',cat:'farm',th:'earth',price:40,grow:400,value:30,crop:'wheat',make:rec=>cropMake('wheat',rec)},
  {id:'sunflower',name:'Sunflowers',cat:'farm',th:'earth',price:50,grow:900,value:75,crop:'sunflowers',make:rec=>cropMake('sunflower',rec)},
@@ -391,9 +382,7 @@ const ITEMS=[
  {id:'toilet',name:'Porcelain toilet',cat:'home',th:'earth',price:140},
  {id:'sink',name:'Washstand',cat:'home',th:'earth',price:120,colors:WOODS},
  {id:'stove',name:'Wood stove',cat:'home',th:'earth',price:220},
- {id:'cupboard',name:'Kitchen cupboard',cat:'home',th:'earth',price:160,colors:WOODS,make(rec){const g=new THREE.Group(),w=tint(rec,WOODS);bx(g,1.1,1.65,.5,w,0,.825,0);bx(g,1.16,.06,.56,WOOD_D,0,1.68,0);
-   bx(g,.02,1.5,.02,WOOD_D,0,.85,.26);bx(g,1.02,.02,.02,WOOD_D,0,.9,.26);for(const x of[-.08,.08])sp(g,IRON,x,1.15,.27,.03);for(const x of[-.08,.08])sp(g,IRON,x,.6,.27,.03);
-   for(const x of[-.3,0,.3])cy(g,.11,.02,mat(0xe8e0cf),x,1.73,0).rotation.x=Math.PI/2.4;return g;}},
+ {id:'cupboard',name:'Kitchen cupboard',cat:'home',th:'earth',price:160,colors:WOODS},
  {id:'nightstand',name:'Nightstand',cat:'home',th:'earth',price:70,colors:WOODS}, {id:'campfire',name:'Campfire',cat:'home',th:'earth',price:120},
  {id:'telescope',name:'Telescope',cat:'home',th:'earth',price:150},
  {id:'lantern',name:'Lantern post',cat:'home',th:'earth',price:110,colors:LIGHT},
