@@ -5,6 +5,6 @@ const run=s=>{for(let i=0;i<s*10;i++){for(const q of k){const N=FAC.nodes.get(q)
 run(3);say('one motor');run(12);say('after 12 s more');run(31);say('after half a minute out');
 FP('mcoil',8.5,8.5);FP('mcoil',11.5,8.5);FP('mfly',14.5,8.5);FAC.dirty=true;facFrame(.05);p.trip=0;run(20);say('two coils and a flywheel');
 const N=FAC.nodes.get(k[0]);o.push('rate x1 '+facRate(N).toFixed(2));const n0=p.need;N.rec.oc=2;run(2);o.push('rate x2 '+facRate(N).toFixed(2)+' electricity '+n0.toFixed(0)+' -> '+p.need.toFixed(0));
-const c=state.credits,s=MCW.sp.filter(q=>q);const v=MCF_VENT.length;S.vt[0]=1;mcfVtShow(0,1);run(2);say('with a vent turbine (of '+v+')');
+const c=state.credits,s=MCFW.sp.filter(q=>q);const v=MCF_VENT.length;S.vt[0]=1;mcfVtShow(0,1);run(2);say('with a vent turbine (of '+v+')');
 o.push('cards on the field '+MCO.cards.filter(Boolean).length+' of '+MCF_CARDS.length+', the rest wait for a place');const i=MCO.cards.findIndex(Boolean);if(i>=0){MCO.card(i);o.push('card '+MCF_CARDS[i][0]+' found: '+!!S.cards[MCF_CARDS[i][0]]);}
 o.push(TL.slice(-6).join(' | '));return o.join('\n');})()
