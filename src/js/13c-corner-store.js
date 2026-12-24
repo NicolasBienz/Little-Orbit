@@ -733,7 +733,7 @@ function hzItems(){if(FLY.on)return;/* in flight: flyHere (13pa) */if(R<60){if(H
   HZ_ITEMS_ON=true;const cp=camera.position,rc=cp.length(),cu=cp.clone().divideScalar(rc||1),hc=hzAngle(rc),tmp=new V3(),ug=MW.on&&(MW.inT||rc<R-1.5);/* down in the mine there's no horizon: by distance */
   for(const m of[objs.items,objs.walls,objs.floors,objs.lots]){if(!showAll&&m!==objs.items)continue;/* storeys are being shown/hidden by the lot view: leave those alone */
    for(const[k,o]of m){let U=o.userData;if(U.ncbFar)continue;/* its house is drawn as one shape (13c8b) */if(m===objs.items&&!showAll&&state.items[k]&&state.items[k].lot)continue;
-    if(m===objs.items&&typeof BOARD!=='undefined'&&BOARD.ride&&BOARD.ride.key===k){U.hzD=null;if(U.hzOff){U.hzOff=0;o.visible=true;}continue;}   /* it moves with you: its cached place would be wrong */
+    if(m===objs.items&&typeof BOARD!=='undefined'&&(BOARD.ride&&BOARD.ride.key===k||CAR&&CAR.on&&CAR.on.key===k)){U.hzD=null;if(U.hzOff){U.hzOff=0;o.visible=true;}continue;}   /* it moves with you: its cached place would be wrong */
     if(U.hzD==null){const b=new THREE.Box3().setFromObject(o);if(b.isEmpty()){U.hzD=false;continue;}const c=b.getCenter(new V3());U.hzD=c.clone().normalize();U.hzR=b.getSize(tmp).length()/2;U.hzH=Math.max(1,c.length()+U.hzR-R);
       const rec=m===objs.items&&state.items[k];U.hzFar=(rec&&HZ_FAR[rec.type])||0;}
     if(!U.hzD)continue;const ang=Math.acos(Math.max(-1,Math.min(1,cu.dot(U.hzD))))-U.hzR/R;let show=ang<hc+hzAngle(R+U.hzH)+.02;
