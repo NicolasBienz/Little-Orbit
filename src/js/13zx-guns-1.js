@@ -89,7 +89,7 @@ const putHand=(X,H,k)=>{X.set(H.v);const s=X.left?-1:1;X.g.scale.setScalar(k);X.
 const offset=(g,fpv,out)=>{const k=g.tr&&g.tr.k;six(k&&k.gun,g.t,_six);const mk=g.mix>0?ss(0,1,g.mix):0;for(let i=0;i<6;i++)out[i]=mixN(_six[i],g.off0[i],mk);(g.offN||(g.offN=new Float32Array(6))).set(out);const q=1-g.aim*.78,a=g.amp*q,s=Math.sin(g.ph),c=Math.cos(g.ph*2),r=g.run;
   out[2]-=g.b;out[3]+=g.u;out[1]+=.0016*Math.sin(g.T*1.7)*q;out[3]+=.35*Math.sin(g.T*1.7+.6)*q;out[4]+=.25*Math.sin(g.T*.9)*q;
   if(fpv){out[0]+=a*(.009+.012*r)*s;out[1]+=-a*(.005+.007*r)*Math.abs(s);out[5]+=a*(1.6+3*r)*s;out[3]+=a*(.8+2*r)*c;out[4]+=g.sx*q;out[3]+=g.sy*q;out[0]+=g.sx*.0016*q;out[1]+=g.sy*.0012*q;}
-  else{out[1]+=a*.010*c;out[3]+=a*2.5*c;}return out;};
+  else{/* a track's own `tp:[left,up,ahead]`: that much further from his body in third person while it lasts */const w=g.tr&&g.tr.tp;if(w){const e=ss(0,.35,g.t)*(1-ss(g.tr.d-.5,g.tr.d-.05,g.t));out[0]+=w[0]*e;out[1]+=w[1]*e;out[2]+=w[2]*e;}out[1]+=a*.010*c;out[3]+=a*2.5*c;}return out;};
 
 /* ================= first person ================= */
 const VM=GUN.VM={g:null,H:null,arm:null,it:{},id:null},RYPI=Q().setFromAxisAngle(YY,PI),aimQ={};
