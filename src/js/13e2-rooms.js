@@ -80,8 +80,8 @@ function roomConn(lay){const M=new Map(),ad=(a,b,g)=>{if(a===b||g<.02)return;con
 function roomPool(pool){if(!RM.b[0])return;const sig=pool.map(l=>l.userData.gid??0).join()+'/'+ROOM.sig;if(sig===ROOM.pool)return;ROOM.pool=sig;pool.forEach((l,i)=>{const g=l.userData.gid||0,y=(255-i)*RM.S*4;if(i>7)return;for(let r=0;r<256;r++){const v=r===g?1:(ROOM.conn.get(r<g?r*1000+g:g*1000+r)||0)*.55;RM.px[y+r*4]=v*255;}});RM.tex.needsUpdate=true;}
 /* ---- lamps ---- */
 const lampOffM=new Map();function lampOff(m){let o=lampOffM.get(m);if(o)return o;const c=(m.isMeshBasicMaterial?m.color:m.emissive).clone(),x=Math.max(c.r,c.g,c.b,.001);c.multiplyScalar(1/x).lerp(new THREE.Color(1,1,1),.6).multiplyScalar(.72);o=new THREE.MeshStandardMaterial({color:c,roughness:.45,side:m.side});lampOffM.set(m,o);return o;}
-/* its bulbs: whatever glows */
-function lampParts(o){if(o.userData.bulbs)return o.userData.bulbs;const L=[];o.traverse(q=>{const m=q.material;if(!q.isMesh||Array.isArray(m)||!m)return;if((m.isMeshBasicMaterial&&(m===LAMP_GLOW||m===LAMP_IN||(m.toneMapped===false&&m.side!==THREE.BackSide)))||(m.emissive&&m.emissiveIntensity>.3&&(m.emissive.r+m.emissive.g+m.emissive.b)>.05))L.push([q,m]);});return o.userData.bulbs=L;}
+/* its bulbs: whatever glows (not the light shapes of 12w8b2: they follow the full one) */
+function lampParts(o){if(o.userData.bulbs)return o.userData.bulbs;const L=[];o.traverse(q=>{const m=q.material;if(!q.isMesh||Array.isArray(m)||!m||q.userData.sty)return;if((m.isMeshBasicMaterial&&(m===LAMP_GLOW||m===LAMP_IN||(m.toneMapped===false&&m.side!==THREE.BackSide)))||(m.emissive&&m.emissiveIntensity>.3&&(m.emissive.r+m.emissive.g+m.emissive.b)>.05))L.push([q,m]);});return o.userData.bulbs=L;}
 function lampShow(o,on){if(o.userData.lit===on)return;o.userData.lit=on;for(const[q,m]of lampParts(o))q.material=on?m:lampOff(m);}
 /* after a redraw: the new models as their lamps were */
 function lampLook(){for(const[k,q]of ROOM.lamps){const o=objs.items.get(k);if(o&&q.on===false)lampShow(o,false);}}
