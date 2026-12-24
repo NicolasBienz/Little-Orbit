@@ -1,0 +1,7 @@
+/* after playcase.js:  PLAYN(tone, inTime)  a reporter's whole story through the real conversations, the camera and the desk, and the day after */
+window.PLAYN=(tone='true',o={})=>{const S=INR.S(),log=[];S.role='reporter';S.st=null;S.sf=null;const cr=state.credits;INR.talk('column');if(!ANS(/What have you got/)||!ANS(/₵/))return'no story';const s=S.st;BYE();if(!s)return'not taken';
+ if(!o.noW){INR.talk(s.w);if(!ANS(/saw it happen/))log.push('witness silent');BYE();}
+ INR.talk(s.x);if(!ANS(/word for the Smudge/))log.push('no word');if(!ANS({true:/What happened/,kind:/good reason/,loud:/Deny/}[tone]))log.push('no ask');BYE();
+ const w=INR.who(s.x),u=w.p.clone().normalize();TPME(INR.off(u,.1,2.6),{at:w.p.clone().addScaledVector(u,1.2)});NODRAW(6,.05);INR.cam(true);NODRAW(4,.05);if(o.stop)return JSON.stringify(INR.shot());const q=INR.snap();if(o.stop2)return JSON.stringify(q);INR.cam(false);if(!s.pic)log.push('no picture '+JSON.stringify(q));if(o.late)s.dl=0,NODRAW(2,.05);
+ INR.talk('column');if(!ANS(/front page/))log.push('no desk');const P=document.querySelector('#inrPaper');P.querySelector(`[data-h=${o.h||tone}]`).click();if(o.desk)return'desk';P.querySelector('[data-p]').click();BYE();const p=S.p[s.x];if(!p.read)log.push('nothing to read');else p.read.day=INR.day();const t=p.t;INR.talk(s.x);const said=SAYS()?.line;ANS(/Glad|news/);BYE();return JSON.stringify({k:s.k,tone,h:o.h||tone,log,q,pay:state.credits-cr,said,trust:p.t-t});};
+'PLAYN'

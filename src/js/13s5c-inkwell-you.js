@@ -31,10 +31,14 @@ INR.on3=(d,y=0)=>d.clone().multiplyScalar(R+groundH(d)+y);INR.at=id=>{const A=ty
 INR.off=(d,x,z)=>{const[a,b]=basisAt(d),l=Math.hypot(x,z)||1e-6;return d.clone().multiplyScalar(Math.cos(l/R)).addScaledVector(a.clone().multiplyScalar(x/l).addScaledVector(b,z/l),Math.sin(l/R)).normalize();};
 /* ================= the stand-ins: paper people in their places ================= */
 const ST={g:null,L:{}};
-function figTex(id){const c=INRF.figure(id),s=document.createElement('canvas');s.width=256;s.height=512;s.getContext('2d').drawImage(c,0,0,256,512);const t=new THREE.CanvasTexture(s);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}
+function figTex(id,mood){const c=INRF.figure(id,mood),s=document.createElement('canvas');s.width=256;s.height=512;s.getContext('2d').drawImage(c,0,0,256,512);const t=new THREE.CanvasTexture(s);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}
 function stand(){if(ST.g)return;ST.g=new THREE.Group();scene.add(ST.g);const by={};for(const id in INR_CAST){if(id==='slim')continue;const at=INR_CAST[id].at,n=by[at]=(by[at]||0)+1,d=INR.off(INR.dir(at),(n-1.5)*1.1,.9+.3*(n%2)),h=id==='newsie'?1.45:1.95,g=new THREE.Group(),pl=new THREE.Mesh(new THREE.PlaneGeometry(h/2,h),new THREE.MeshBasicMaterial({map:figTex(id),alphaTest:.5,side:THREE.DoubleSide}));pl.position.y=h/2;g.add(pl);g.userData={d,id};ST.g.add(g);ST.L[id]=g;}}
-function unstand(){if(!ST.g)return;scene.remove(ST.g);ST.g.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map.dispose();o.material.dispose();}});ST.g=null;ST.L={};}
+function unstand(){if(!ST.g)return;scene.remove(ST.g);ST.g.traverse(o=>{if(o.isMesh){o.geometry.dispose();const T=o.parent.userData.T;if(T)for(const k in T)T[k].dispose();else o.material.map.dispose();o.material.dispose();}});ST.g=null;ST.L={};}
 function standTick(){const me=INR.eye();for(const g of Object.values(ST.L)){const u=g.userData.d;g.position.copy(u).multiplyScalar(R+groundH(u));const f=me.clone().sub(g.position);f.addScaledVector(u,-f.dot(u));if(f.lengthSq()<1e-5)continue;f.normalize();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(u,f),u,f));}}
+/* a face for a while, there in the street too: INR.face(id, mood, secs) · INR.faceOf(id) */
+const MD={};INR.face=(id,m,secs=14)=>{MD[id]={m,t:secs};try{inkFace?.(id,m,secs);}catch(e){}paper(id,m);};INR.faceOf=id=>MD[id]?.m||'calm';
+function paper(id,m){const q=ST.L[id]?.children[0]?.material;if(!q)return;const T=ST.L[id].userData.T=ST.L[id].userData.T||{calm:q.map};q.map=T[m]=T[m]||figTex(id,m);}
+INR.tick.push(dt=>{for(const id in MD)if((MD[id].t-=dt)<0){delete MD[id];paper(id,'calm');}});
 INR.eye=()=>fp?fp.p.clone().multiplyScalar(R+(fp.y||0)+1.2):camera.position.clone();
 INR.who=id=>{if(typeof INK_WHO!=='undefined'&&INK_WHO[id]){const w=INK_WHO[id];if(w.on&&!w.on())return null;return{p:w.p().clone(),f:w.f?.()};}if(id==='slim'&&typeof flats!=='undefined'&&flats?.slim)return{p:flats.slim.position.clone()};const g=ST.L[id];return g?{p:g.position.clone()}:null;};
 /* ================= things you can right click ================= INR.spot({id, p: () => world point, n: name, use(), on(), r}) → handle.off() */
@@ -45,7 +49,7 @@ INR.aim=(max=3.2)=>{if(!INR.on()||fp.inRocket||fp.sit)return null;const e=fp.p.c
 INR.use=o=>{if(o.who){if(o.who==='slim'&&!profile.noirIntro)return false;return INR.talk(o.who);}o.use();return true;};
 {const a0=flatAt;flatAt=d=>{const o=INR.now;if(o&&!(o.who==='slim'&&!profile.noirIntro))return'inr';return a0(d);};const t0=flatTalk;flatTalk=function(){if(dlg)return t0();const o=INR.now=INR.aim();if(o&&INR.use(o)!==false)return;return t0();};}
 /* what you'd use, at the bottom of the screen */
-function tip(){let e=$('inrTip');if(!e){e=document.createElement('div');e.id='inrTip';e.hidden=true;document.body.appendChild(e);}const o=INR.now,t=o&&!dlg&&!mousePanel()&&!(o.who==='slim'&&!profile.noirIntro)?`${o.n}|${o.a||'Look'}`:'';if(tip.t!==t){tip.t=t;e.hidden=!t;if(t)e.innerHTML=`<b>${o.n}</b><span><kbd class="rc" aria-label="Right click"></kbd> ${o.a||'Look'}</span>`;}}
+function tip(){let e=$('inrTip');if(!e){e=document.createElement('div');e.id='inrTip';e.hidden=true;document.body.appendChild(e);}const o=INR.now,t=o&&!dlg&&!mousePanel()&&!INR.cam?.on&&!(o.who==='slim'&&!profile.noirIntro)?`${o.n}|${o.a||'Look'}`:'';if(tip.t!==t){tip.t=t;e.hidden=!t;if(t)e.innerHTML=`<b>${o.n}</b><span><kbd class="rc" aria-label="Right click"></kbd> ${o.a||'Look'}</span>`;}}
 /* ================= every frame, only on Inkwell ================= */
 {let was=false,n=0;const s0=noirStep;noirStep=function(dt){s0(dt);if(!INR.on()){if(was)INR.leave();return;}if(!was){was=true;if(typeof INK_WHO==='undefined'){stand();if(flats?.newsie)flats.newsie.visible=false;}for(const f of INR.enter)f();}if(ST.g)standTick();if((n+=dt)>.1){n=0;INR.now=INR.aim();tip();}for(const f of INR.tick)f(dt);};
  const l0=noirLeave;noirLeave=function(){INR.leave();return l0();};INR.leave=()=>{if(!was)return;was=false;unstand();INR.now=null;tip();for(const f of INR.left_)f();};}
