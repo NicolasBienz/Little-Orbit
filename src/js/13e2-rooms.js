@@ -50,11 +50,9 @@ function*roomWork(q,key,ver){const c=ROOM.cache.get(q.id),G=roomGrid(q.id,q.F,c,
 /* where a point is: its lot's grid and square, if one of the lots worked out covers it */
 function roomAt(w){for(const G of ROOM.cache.values()){if(!G||!G.cov)continue;const F=G.F,q=_rmA.copy(w).addScaledVector(F.c,-(R-(F.s||0))),Y=q.dot(F.c),a=Math.floor(q.dot(F.ex)*1.5+G.W/2),b=Math.floor(q.dot(F.ez)*1.5+G.H/2),l=Math.max(0,Math.floor(Y/WALL_H));if(a<0||b<0||a>=G.W||b>=G.H||Y<-3||l>=G.nl)continue;const n=l*G.L+b*G.W+a;return{G,n,v:G.v[n],id:G.rid[n],gid:G.rid[n]?G.id0+G.rid[n]:0};}return null;}
 var _rmA=new V3();
-/* daylight where you stand (0..1), for things drawn apart from the world (your own hands) */
-function roomHere(){if(!fp||fp.y==null||!RM.b[0])return 1;const c=roomAt(_rmB.copy(fp.p).multiplyScalar(R+fp.y+1.2));return c&&c.id?RM.b[2]+(1-RM.b[2])*roomDay(c.v):1;}
 var _rmB=new V3();
-/* what you hold in first person has lights of its own: they go down with the room's */
-let handK=1;function roomHands(dt){let k=1;if(fp&&!fp.inRocket&&RM.b[0]){const c=roomAt(_rmB.copy(fp.p).multiplyScalar(R+(fp.y||0)+1.2));if(c&&c.id)k=Math.max(.14,Math.min(1,RM.b[2]+(1-RM.b[2])*roomDay(c.v)+.75*(1-Math.exp(-c.G.b[c.n]*1.3))));}if(Math.abs(k-handK)<.004)return;handK+=(k-handK)*Math.min(1,dt*3);for(const l of vmScene.children)if(l.isLight){l.userData.i0??=l.intensity;l.intensity=l.userData.i0*handK;}}
+/* what you hold in first person has lights of its own: they go down with the room's, but never far (nothing of his is ever too dark, the user's rule) */
+let handK=1;function roomHands(dt){let k=1;if(fp&&!fp.inRocket&&RM.b[0]){const c=roomAt(_rmB.copy(fp.p).multiplyScalar(R+(fp.y||0)+1.2));if(c&&c.id)k=Math.max(.55,Math.min(1,RM.b[2]+(1-RM.b[2])*roomDay(c.v)+.75*(1-Math.exp(-c.G.b[c.n]*1.3))));}if(Math.abs(k-handK)<.004)return;handK+=(k-handK)*Math.min(1,dt*3);for(const l of vmScene.children)if(l.isLight){l.userData.i0??=l.intensity;l.intensity=l.userData.i0*handK;}}
 /* ---- the lots near you, worked out one at a time and laid into the picture ---- */
 function roomTick(dt){if(!renderer.capabilities.isWebGL2)return;roomHands(dt);const now=performance.now()/1000,off=!state||!!flight||!!scope||!!(intro&&!fp)||!LF.size||camera.position.length()>R*3+40;if(off){if(RM.b[0]){RM.b[0]=0;ROOM.sig='';ROOM.dirty=1;}lampTick(now);return;}
   RM.b[2]=fp?(.11+.12*(1-LIT.dayK)):.6;RM.b[1]=fp&&(LOTCAM.on||!renderer.shadowMap.enabled)?1:0;RM.b[3]=1.15;

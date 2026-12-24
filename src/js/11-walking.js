@@ -29,16 +29,10 @@ function groundH(d){const b=bridgeAt(d);if(b!=null)return b;
 const STAND={boulder:.82,pdirt:.03,prock:.08,pbrick:.06};   /* low enough to walk over */
 function itemTop(it){const k=STAND[it.type];if(k==null)return Infinity;if(it.type==='boulder'&&NAT.top)return groundH(new V3(...it.p).normalize())+NAT.top(it);return groundH(new V3(...it.p).normalize())+k*(it.type==='boulder'?.2+.8*growP(it,120):1);}
 /* the height your feet can stand on here: the ground, or the top of a boulder you're on */
-/* walkable boxes of each kind of stairs, in the item's own frame: [x0,x1,z0,z1,top] (they climb from +z to -z) */
-const STAIR_BOX=(()=>{const B={},st=[];for(let k=0;k<10;k++)st.push([-.55,.55,.9-.18*(k+1),.9-.18*k,(k+1)*.3]);B.stairs=B.neonstairs=B.nstairs=B.logstairs=st;
-  const L=[];for(let k=0;k<4;k++)L.push([-.9,-.05,.9-(k+1)*.2375,.9-k*.2375,(k+1)*.3]);L.push([-.9,-.05,-.9,-.05,1.5]);for(let k=0;k<5;k++)L.push([-.05+k*.19,-.05+(k+1)*.19,-.9,-.05,1.8+k*.3]);
-  L.push([.9,1.06,-.9,-.05,3,2.9]);B.lstairs=L;
-  const S=[];for(let k=0;k<4;k++)S.push([-.9,-.02,.9-(k+1)*.325,.9-k*.325,(k+1)*.3]);S.push([-.9,.9,-.9,-.4,1.5]);for(let k=0;k<5;k++)S.push([.02,.9,-.4+k*.26,-.4+(k+1)*.26,1.8+k*.3]);
-  S.push([.02,.9,.9,1.06,3,2.9]);B.switchstairs=S;
-  const D=[];for(let k=1;k<=10;k++)D.push([-.4,.4,-1.05,-.35,k*.3]);D.push([-.5,.5,-1.25,-.9,3]);B.ladder=D;return B;})();
-/* the boxes of a thing that stands: 13zx-stairs works them out for as high as it has to climb */var stairBox=it=>STAIR_BOX[it.type]||[];
+/* walkable boxes of a stair that stands, in its own frame: [x0,x1,z0,z1,top] (they climb from +z to -z). 13zx-stairs works them out, for as high as it has to climb */
+var stairBox=it=>[];
 function stairHeights(type,x,z,out,base,it){const m=.06;
-  for(const[x0,x1,z0,z1,top]of it?stairBox(it):STAIR_BOX[type]||[])if(x>x0-m&&x<x1+m&&z>z0-m&&z<z1+m)out.push(base+top);}
+  for(const[x0,x1,z0,z1,top]of stairBox(it||{type}))if(x>x0-m&&x<x1+m&&z>z0-m&&z<z1+m)out.push(base+top);}
 /* stairs as solid things: how far you'd be inside a step that's too tall to step onto (0 = free). Body radius ~.22 m */
 function stairPen(F,id,gi,gj,y){let pen=0;const rb=.22;
   for(const it of Object.values(state.items)){if(it.lot!==id||it.bp||it.type==='ladder'||!ITEM_BY[it.type]?.stairs)continue;if(Math.abs(gi-it.i-.5)>.8||Math.abs(gj-it.j-.5)>.8)continue;
@@ -90,7 +84,7 @@ function itemHull(o,it){let n=0;o.traverse(m=>{if(m.isMesh)n++;});const U=o.user
     let r=0;for(const x of s)r=Math.max(r,x);H=any?{s,r}:null;if(HULLS.size>600)HULLS.clear();HULLS.set(sig,H);}
   return U.hull=H;}
 const _hlq=new V3(),_hlm=new THREE.Matrix4();
-function itemPen(key,p){const o=objs.items.get(key),it=state.items[key];if(!o||!it||HULL_NO.has(it.type))return 0;if(o.parent)o.updateMatrixWorld(true);
+function itemPen(key,p){const o=objs.items.get(key),it=state.items[key];if(!o||!it||HULL_NO.has(it.type)&&!o.userData.solid)return 0;/* solid: a flower bed in a planter, of brick... (13zx) */if(o.parent)o.updateMatrixWorld(true);
   _hlq.copy(p).applyMatrix4(_hlm.copy(o.matrixWorld).invert());const hr=HULL_R[it.type];if(hr){const d=Math.hypot(_hlq.x,_hlq.z)-hr;return d<.2?.205-d:0;}const H=itemHull(o,it);if(!H||H.r<.1)return 0;if(Math.hypot(_hlq.x,_hlq.z)>H.r*1.1+.3)return 0;let d=-1e9;for(let i=0;i<16;i++)d=Math.max(d,_hlq.x*HULL_D[i][0]+_hlq.z*HULL_D[i][1]-H.s[i]);return d<.2?.205-d:0;}
 function fpBlocked(d,y=-1e9){
   if(bridgeAt(d)!=null)return 0;let pen=0;
@@ -138,12 +132,12 @@ function fpSlide(mv,right,tryMove){const L=mv.length();if(L<1e-6)return false;co
   for(let a=10;a<=80;a+=10){const r=a*Math.PI/180,v=mv.clone().applyAxisAngle(fp.p,sg*r).multiplyScalar(Math.cos(r));if(tryMove(v))return true;}return false;}
 function findSpot(d){if(!fpBlocked(d)&&waterDist(d)>.3)return d;return nearestShore(d,.5)||d;}
 function enterFP(spawn,lookAt){if(fp)return;closePop();deselectLot();setTool('look');$('worlds').hidden=$('rocket').hidden=true;if(lvl)setLvl(0,true);
-  fpPrev={showAll,cutaway};showAll=true;cutaway=false;rebuild();overlay.visible=false;
+  fpPrev=BLT.prev||{showAll,cutaway};BLT.prev=null;showAll=true;cutaway=false;if(BLT.st!==state||!BLT.walk)rebuild();overlay.visible=false;
   const p=(spawn||findSpot(cam.f.clone())).clone().normalize();let f=lookAt?lookAt.clone().sub(p):cam.t.clone();f.addScaledVector(p,-f.dot(p));if(f.lengthSq()<1e-8)f=basisAt(p)[0];f.normalize();
   fp={p,f,pitch:-Math.min(.6,Math.acos(R/(R+1.6))*.85),h:groundH(p),jy:0,vy:0,swim:false,tp:SET.view==='third'||SET.view==='front',front:SET.view==='front'};lastP.copy(p);/* tiny planets: the horizon sits well below eye level */document.body.classList.add('fp');camera.fov=SET.fov;camera.updateProjectionMatrix();
   lockPointer();}
-function exitFP(){if(!fp)return;landFinish();lotCamLeave(false);if(fp.inRocket)exitRocket();if(BOARD.ride)boardOff();cam.f.copy(fp.p);cam.t.copy(fp.f);cam.dist=Math.min(cam.dist,24);fp=null;document.body.classList.remove('fp','swim');try{document.exitPointerLock();}catch(e){}
-  camera.fov=50;camera.updateProjectionMatrix();showAll=fpPrev.showAll;cutaway=fpPrev.cutaway;rebuild();overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;setTimeout(()=>{if(!fp&&!flight)alienWarn();},350);}
+function exitFP(title){if(!fp)return;/* title: to the main menu; the world stays as you saw it walking (BLT, 04) */landFinish();lotCamLeave(false);if(fp.inRocket)exitRocket();if(BOARD.ride)boardOff();cam.f.copy(fp.p);cam.t.copy(fp.f);cam.dist=Math.min(cam.dist,24);fp=null;document.body.classList.remove('fp','swim');try{document.exitPointerLock();}catch(e){}
+  camera.fov=50;camera.updateProjectionMatrix();if(title===true&&showAll&&!cutaway&&!state.alien?.q?.length)BLT.prev=fpPrev;else{showAll=fpPrev.showAll;cutaway=fpPrev.cutaway;rebuild();}overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;setTimeout(()=>{if(!fp&&!flight)alienWarn();},350);}
 /* the door you're pointing at while walking, on any floor: hitting its frame or the wall it sits in counts too */
 function doorObj(key){let d=null;objs.walls.get(key)?.traverse(x=>{if(!d&&x.userData.kind==='doors')d=x;});return d;}
 function fpDoorAt(maxD=5){const gT=Math.min(groundT()+.3,maxD);for(const h of ray.intersectObjects([groups.walls,groups.items],true)){if(h.distance>gT)break;let a=h.object,vis=true;for(let x=a;x;x=x.parent)if(!x.visible)vis=false;if(!vis)continue;

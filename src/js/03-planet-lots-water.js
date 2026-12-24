@@ -277,7 +277,19 @@ const planet=new THREE.Mesh(new THREE.BufferGeometry(),planetMat);scene.add(plan
    sphere exactly instead of testing its ~200 000 triangles one by one (that cost milliseconds per aim test) */
 planet.raycast=function(rc,out){const o=rc.ray.origin,d=rc.ray.direction,b=o.dot(d),c=o.lengthSq()-R*R,disc=b*b-c;if(disc<0)return;const s=Math.sqrt(disc);let t=-b-s;if(t<rc.near)t=-b+s;if(t<rc.near||t>rc.far)return;
   const p=o.clone().addScaledVector(d,t);out.push({distance:t,point:p,object:this,face:{normal:p.clone().normalize()},faceIndex:null});};
-const PGEO=new Map();function planetGeo(r){const det=Math.max(56,Math.min(100,Math.round(r*1.6))),k=r+'|'+det;if(!PGEO.has(k))PGEO.set(k,new THREE.IcosahedronGeometry(r,det));return PGEO.get(k);}
+/* the ball every planet's ground and water is drawn on: an icosahedron cut det+1 times along each edge, the same triangles as three's IcosahedronGeometry, but each corner is kept
+   once instead of six times (the shaders work the land out at every corner: that's most of what a planet costs) and only where it is, nothing else. The corners are worked out
+   once per fineness (a hundredth of the time) and scaled for each size, so a planet you haven't seen yet no longer holds the game up for a third of a second */
+const PGEO=new Map(),PUNIT=new Map();
+function planetUnit(det){if(PUNIT.has(det))return PUNIT.get(det);const n=det+1,t=(1+Math.sqrt(5))/2,L=Math.hypot(1,t),A=[-1,t,0,1,t,0,-1,-t,0,1,-t,0,0,-1,t,0,1,t,0,-1,-t,0,1,-t,t,0,-1,t,0,1,-t,0,-1,-t,0,1].map(x=>x/L),
+    F=[0,11,5,0,5,1,0,1,7,0,7,10,0,10,11,1,5,9,5,11,4,11,10,2,10,7,6,7,1,8,3,9,4,3,4,2,3,2,6,3,6,8,3,8,9,4,9,5,2,4,11,6,2,10,8,6,7,9,8,1],m=(n+1)*(n+2)/2,p=new Float32Array(60*m),I=new Uint32Array(60*n*n);let o=0,q=0;
+  for(let f=0;f<20;f++){const a=F[f*3]*3,b=F[f*3+1]*3,c=F[f*3+2]*3,base=o/3;for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const w=n-i-j;/* each corner's three shares in whole numbers: the same corner of two faces comes out exactly the same, no hairline cracks */
+        let x=A[a]*w+A[b]*j+A[c]*i,y=A[a+1]*w+A[b+1]*j+A[c+1]*i,z=A[a+2]*w+A[b+2]*j+A[c+2]*i;const l=1/Math.sqrt(x*x+y*y+z*z);p[o++]=x*l;p[o++]=y*l;p[o++]=z*l;}
+    let r0=base;for(let i=0;i<n;i++){const w=n-i+1,r1=r0+w;for(let k=0;k<n-i;k++){I[q++]=r0+k+1;I[q++]=r1+k;I[q++]=r0+k;if(k<n-i-1){I[q++]=r0+k+1;I[q++]=r1+k+1;I[q++]=r1+k;}}r0=r1;}}
+  const u={p,i:new THREE.BufferAttribute(I,1)};PUNIT.set(det,u);return u;}
+function planetGeo(r,det=Math.max(56,Math.min(100,Math.round(r*1.6)))){const k=r+'|'+det;let g=PGEO.get(k);if(!g){const U=planetUnit(det),p=new Float32Array(U.p.length);for(let i=0;i<p.length;i++)p[i]=U.p[i]*r;g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setIndex(U.i);g.boundingSphere=new THREE.Sphere(new V3(),r);PGEO.set(k,g);}return g;}
+/* the same, triangle by triangle */
+function planetSoup(r){const g=planetGeo(r),p=g.attributes.position.array,I=g.index.array,o=new Float32Array(I.length*3);for(let i=0,k=0;i<I.length;i++){const a=I[i]*3;o[k++]=p[a];o[k++]=p[a+1];o[k++]=p[a+2];}return o;}
 function buildPlanet(){planet.geometry=planetGeo(R);water.geometry=planet.geometry;water.scale.setScalar(1-.35/R);}
 const atmoMat=new THREE.ShaderMaterial({uniforms:{uFade:{value:1},uA:{value:new THREE.Color()},uB:{value:new THREE.Color()}},side:THREE.BackSide,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,
  vertexShader:`varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -338,9 +350,8 @@ function updateSky(t){
 
 
 /* ---------- lots: a building plot placed anywhere, turned any way, with its own square grid ----------
-   A lot is partly flattened (FLAT of the way from the planet's curve to a flat plane), and big lots on small
-   planets flatten less so the plinth under their edges stays below MAXLIFT. */
-const T=2,FLAT=.65,MAXLIFT=.6,LOT_TILE=25,LOT_SIZES=[2,3,4,5,6,8,10,12];
+   */
+const T=2,LOT_TILE=25,LOT_SIZES=[2,3,4,5,6,8,10,12];
 const maxSide=()=>Math.min(12,Math.floor(R*.9/T));
 function prepLot(rec){const c=new V3(...rec.c).normalize(),ex=new V3(...rec.ex);ex.addScaledVector(c,-ex.dot(c)).normalize();const ez=new V3().crossVectors(ex,c);
   /* sink the flat lot only until the middle of its nearest edges sits just above the ground, so grass never rises over
@@ -487,7 +498,7 @@ const SHORE_G={key:'',geo:null};
 function shoreMesh(){const W=state.water,big=R<200&&W&&!W.sea&&!state.bolV&&!state.magV&&W.lakes.length+W.rivers.length>0,key=big?R+JSON.stringify([W.lakes,W.rivers]):'';
   if(key===SHORE_G.key){if(key)planet.geometry=SHORE_G.geo;return;}
   const old=SHORE_G.geo;SHORE_G.key=key;SHORE_G.geo=null;if(!key){planet.geometry=planetGeo(R);if(old)old.dispose();return;}
-  let p=planetGeo(R).attributes.position.array,out,lo=-1.2,hi=.3;const v=new V3();let lx=9e9,ly=0,lz=0,ld=0;
+  let p=planetSoup(R),out,lo=-1.2,hi=.3;const v=new V3();let lx=9e9,ly=0,lz=0,ld=0;
   /* near the shore? A spot far from it answers for those round it */
   const near=(x,y,z)=>{const g=Math.sqrt((x-lx)*(x-lx)+(y-ly)*(y-ly)+(z-lz)*(z-lz))*1.7;if(ld-g>hi||ld+g<lo)return false;v.set(x,y,z).normalize();ld=waterDist(v);lx=x;ly=y;lz=z;return ld<hi&&ld>lo;};
   const M=[0,0,0,0,0,0,0,0,0],mid=(o,a,b,k)=>{for(let c=0;c<3;c++)M[k*3+c]=(p[o+a*3+c]+p[o+b*3+c])*.5;return near(M[k*3],M[k*3+1],M[k*3+2]);};

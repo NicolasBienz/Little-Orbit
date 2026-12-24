@@ -175,7 +175,7 @@ DK.CYL=CYL_;DK.LAT=LAT;DK.V=V;DK.geo=geo;}
 
 /* ---- building a type once: everything a leaf or the frame is made of, merged per material ---- */
 function doorBake(root,gs=1){root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),by=new Map(),M=new THREE.Matrix4();root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry.clone();if(!g.index){const n=g.attributes.position.count,I=[];for(let i=0;i<n;i++)I.push(i);g.setIndex(I);}M.multiplyMatrices(inv,o.matrixWorld);g.applyMatrix4(M);if(M.determinant()<0){const X=g.index.array;for(let i=0;i<X.length;i+=3){const t=X[i];X[i]=X[i+1];X[i+1]=t;}}
-    for(const n of Object.keys(g.attributes))if(!['position','normal','uv'].includes(n))g.deleteAttribute(n);
+    for(const n of Object.keys(g.attributes))if(!['position','normal','uv'].includes(n)&&!(n==='color'&&o.material.vertexColors))g.deleteAttribute(n);
     /* wood grain from where each point really is, in metres (0.6 x 1.8 m a picture), offset per piece of wood */
     const gr=o.userData.gr,wood=o.material.map&&o.material.name.startsWith('fin_');if(o.material.userData.iso&&gr!=='u'&&gr!=='w'&&!g.userData.uvok)triUV(g,gr==='h'?0:gr==='z'?2:1,...(wood?o.userData.off:[0,0]));else if(!g.attributes.uv||(gr!=='u'&&!g.userData.uvok)){const P=g.attributes.position,N=g.attributes.normal,n=P.count,U=new Float32Array(n*2),G=gr==='h'?0:gr==='z'?2:1,[ou,ov]=wood?o.userData.off:[0,0];
       for(let i=0;i<n;i++){const p=[P.getX(i),P.getY(i),P.getZ(i)],a=Math.abs(N.getX(i)),b=Math.abs(N.getY(i)),c=Math.abs(N.getZ(i)),ax=a>b?(a>c?0:2):(b>c?1:2);let u,v;if(gr==='w'){U[i*2]=.5+(ax===0?p[2]:p[0])/2;U[i*2+1]=ax===1?.5+p[2]:p[1]/3;continue;}if(ax===G){u=p[(ax+1)%3];v=p[(ax+2)%3]*.3;}else{u=p[3-ax-G]+(ax===0?.11:N.getZ(i)<0?.23:0);v=p[G];}U[i*2]=u/.6*gs+ou;U[i*2+1]=v/1.8*gs+ov;}g.setAttribute('uv',new THREE.BufferAttribute(U,2));}
@@ -235,7 +235,7 @@ var DCUTM=new Map();function doorCutM(m){if(m.side===THREE.DoubleSide)return m;l
 /* ---- placing one: the mouse picks the wall and where along it: the middle of a piece or the joint between two ---- */
 var DOOR_LAST={};/* the finishes last chosen for each kind, used for the next one */
 function doorHover(P,wo,wr,e,key){const def=DOOR_BY[doorType],w=state.walls[key],F=LF.get(e.lot);if(!def||!F){hideAll();hover=null;return;}let gi=P&&P.gi,gj=P&&P.gj;
-  if(wo){const p=ray.intersectObject(wo,true)[0]?.point;if(p){gi=p.dot(F.ex)/T+F.w/2;gj=p.dot(F.ez)/T+F.h/2;}}
+  if(wo){const f=isFence(wr)&&fenceAt(),p=f&&f.o===wo?f.p:ray.intersectObject(wo,true)[0]?.point;if(p){gi=p.dot(F.ex)/T+F.w/2;gj=p.dot(F.ez)/T+F.h/2;}}
   const S=w?doorSpot(w,key,def,wallLocal(w,gi,gj)[0]):null,k='d'+(S?S.key+'|'+S.x:key)+doorType+(S?S.why:'')+JSON.stringify(DOOR_LAST[doorType]||0);if(k===hoverKey)return;hoverKey=k;hl.visible=false;const why=S?S.why:def.gate?'Gates go in a fence':'Doors go in a wall';hover={key:S?S.key:key,x:S?S.x:0,bad:!!why,why};
   clearGhost();const r=S?S.w:e,dg=ghostReal(makeDoor({...r,style:r.style},doorType,WALL_H,null,{...DOOR_LAST[doorType],x:S?S.x:0,turn:S&&!def.open&&doorOut(r)<0?1:0}),!!why);
   /* the leaf sits inside the thicker wall: draw the preview on top, or the wall hides it */

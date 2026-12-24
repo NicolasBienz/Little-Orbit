@@ -16,7 +16,7 @@ let skyStyle='plank';
 const LOG_PICK=new THREE.MeshBasicMaterial({visible:false});
 /* chinking: the mortar packed between a real cabin's logs; a thin strip of it inside every log wall so you can never see through */
 const CHINK=new THREE.MeshStandardMaterial({color:0x8a8174,roughness:1,metalness:0});
-const WALL_BY_ID=Object.fromEntries(WALLS.map(w=>[w.id,w])),FLOOR_BY_ID=Object.fromEntries(FLOORS.map(f=>[f.id,f]));
+const FLOOR_BY_ID=Object.fromEntries(FLOORS.map(f=>[f.id,f]));
 const LOG_ITEMS=new Set(['logstairs','logbridge','longlogbridge']);
 /* a batch of log pieces, merged into one mesh per material when done */
 /* the cartoon logs of the Log cabin wall (blender/logs_cartoon): the same pieces, smoother and chunkier, hand-painted
@@ -109,21 +109,6 @@ function logWallRects(rec,F,rects,g,holes){const set=rec.style==='log'?LOGC:LOGM
 function logFloorTile(F,i,j,Y,g){if(!LOGM.ready)return false;const B=logBatch(),n=5,up=F.c;
   for(let k=0;k<n;k++){const a=i+(k+.5)/n,s=lhash(i*97+j*13+k),Yk=Y+(s%3)*.003;halfPiece(B,lp(F,a,j+.002,Yk),lp(F,a,j+.998,Yk),up,T/n*.995,.12,s);}
   logFinish(B,g);return true;}
-/* ---- stairs: two stringer logs and split-log treads (same 10 steps and hitboxes as the plank stairs) ---- */
-function logStairs(g){if(!LOGM.ready){steps(g,WOOD);return;}const B=logBatch(),up=new V3(0,1,0),run=1.8,n=10;
-  for(let k=0;k<n;k++){const z=.9-run/n*(k+.5),top=(k+1)*.3;halfPiece(B,new V3(-.58,top,z),new V3(.58,top,z),up,.21,.13,k*11+3);}
-  for(const x of[-.5,.5]){const a=new V3(x,-.05,1.0),b=new V3(x,2.82,-.95);logPiece(B,a,b,new V3(0,1,0),.17,x>0?5:9);}
-  /* a post at the top to hold it */for(const x of[-.5,.5])logPiece(B,new V3(x,0,-.86),new V3(x,3.0,-.86),new V3(0,0,1),.16,x>0?2:4);
-  logFinish(B,g);}
-/* ---- bridges: the same arch as the plank bridges, built from split-log deck boards, log stringers, posts and rails ---- */
-function logBridge(g,len){if(!LOGM.ready){archBridge(g,len,WOOD,WOOD_D,false);return;}const B=logBatch(),H=.42,W=1.3,y=z=>.14+H*Math.cos(Math.PI*z/len),up=new V3(0,1,0);
-  const n=Math.round(len/.24);for(let k=0;k<n;k++){const z=-len/2+(k+.5)*len/n;halfPiece(B,new V3(-W/2,y(z)+.04+(k%3)*.003,z),new V3(W/2,y(z)+.04+(k%3)*.003,z),up,len/n*.99,.1,k*5+1);}
-  const seg=8;for(const x of[-.42,.42]){for(let k=0;k<seg;k++){const z0=-len/2+k*len/seg,z1=z0+len/seg;logPiece(B,new V3(x,y(z0)-.12,z0-.02),new V3(x,y(z1)-.12,z1+.02),up,.16,k+(x>0?20:0));}}
-  for(const x of[-W/2+.06,W/2-.06]){const posts=[];for(let z=-len/2+.15;z<=len/2-.1;z+=len/Math.round(len))posts.push(z);
-    for(const z of posts)logPiece(B,new V3(x,y(z)-.02,z),new V3(x,y(z)+.72,z),new V3(0,0,1),.1,Math.round(z*10));
-    for(let k=0;k<posts.length-1;k++){const z0=posts[k],z1=posts[k+1];logPiece(B,new V3(x,y(z0)+.64,z0-.04),new V3(x,y(z1)+.64,z1+.04),up,.09,k+40);}}
-  for(const z of[-len/2+.12,len/2-.12])for(const x of[-W/2+.1,W/2-.1])logPiece(B,new V3(x,y(z)-1.4,z),new V3(x,y(z)-.05,z),new V3(0,0,1),.17,Math.round(x*10+z));
-  logFinish(B,g);}
 /* ---- connectors: log courses along the two open sides (down into the ground, like the plain walls), split-log floor tiles ---- */
 function logFillWalls(S,g,TY,set){const B=logBatch(set||LOGM),d=LOG_D,base=S.levels[0]*WALL_H;if(!B.set.ready)return false;
   for(const u of[0,1]){/* the side as straight runs: a new log starts where it turns, and every 1.6 m to follow the planet */

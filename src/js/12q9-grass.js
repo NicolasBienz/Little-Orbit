@@ -7,7 +7,8 @@
    GR_Q: how far and how thick for each graphics quality */
 var GR_C=8,GR_Q={low:{r:11,s:.42,b:4},medium:{r:16,s:.34,b:5},high:{r:21,s:.30,b:6},ultra:{r:27,s:.27,b:7}};
 var GRS={m:null,q:'',R:0,st:null,slots:new Map(),cache:new Map(),t:0,ver:0,sig:'',want:[],feet:new THREE.Vector3(),n:0};
-function grOn(){return!!state&&!state.mine&&!state.atlV&&!state.bolV&&!state.magV&&!state.sparta&&!state.maze&&!state.sky&&theme==='earth'&&!flight&&!(fp&&fp.inRocket&&rkInside&&!rkInside.out)&&$('title').hidden!==false;}
+const grHas=()=>!!state&&!state.mine&&!state.atlV&&!state.bolV&&!state.magV&&!state.sparta&&!state.maze&&!state.sky&&theme==='earth';
+function grOn(){return grHas()&&!flight&&!(fp&&fp.inRocket&&rkInside&&!rkInside.out)&&$('title').hidden!==false;}
 const GR_F=[(u,v)=>[1,v,-u],(u,v)=>[-1,v,u],(u,v)=>[u,1,-v],(u,v)=>[u,-1,v],(u,v)=>[u,v,1],(u,v)=>[-u,v,-1]];
 function grHash(a,b,c){let h=Math.imul(a,374761393)^Math.imul(b,668265263)^Math.imul(c,2147483647);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296;}
 /* a tuft: a few curved, tapering blades leaning out, and (for one in thirty) a flower, folded away in the others */
@@ -37,12 +38,12 @@ void main(){vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.)*planet
  if(uLmN>0)c+=c/lk*lampL(vW,n)*.55;/* alpha .98 marks grass for the corner shading (aoMat, 00), which leaves it out */gl_FragColor=vec4(c,.98);}`,blending:THREE.NoBlending});}
 /* one chunk's tufts: [dir xyz, height over the plain, turn, size, lot, hue] each */
 function grChunk(key,f,ci,cj,N){const D=new Float32Array(GR_C*GR_C*8),v=new THREE.Vector3(),mid=new THREE.Vector3(...GR_F[f]((ci+.5)*GR_C/N*2-1,(cj+.5)*GR_C/N*2-1)).normalize(),rad=GR_C*2*R/N*1.6+1,near=[],lots=[],W=state.water;
-  for(const[k,it]of Object.entries(state.items)){if(it.lot||it.type==='stick'||it.type==='pebble'||it.type==='wplant')continue;const p=new THREE.Vector3(...it.p),dd=p.distanceTo(mid)*R;const path=/^p(dirt|rock|brick)$/.test(it.type),grow=!!ITEM_BY[it.type]?.grow,r=path?1.2:BR[it.type]?2.2:grow?(cropTree(it.type)?.35:1.05):it.type==='wreck'?.7:it.type==='rkpark'?12:Math.min(.6,radOf(it.type)*.5);if(dd<rad+r)near.push([p,r,path||BR[it.type]?new THREE.Vector3(...it.f):null,path?[.62,1.08]:BR[it.type]?[.8,BR[it.type][0]/2+.3]:null]);}
+  for(const[k,it]of Object.entries(state.items)){if(it.lot||it.type==='stick'||it.type==='pebble'||it.type==='wplant')continue;const p=new THREE.Vector3(...it.p),dd=p.distanceTo(mid)*R;const path=/^p(dirt|rock|brick)$/.test(it.type),grow=!!ITEM_BY[it.type]?.grow,r=path?1.2:BR[it.type]?2.2:grow?(cropTree(it.type)?.35:1.05):it.type==='wreck'?.7:it.type==='rkpark'?rkparkRad(it)*1.15+.5:Math.min(.6,radOf(it.type)*.5);if(dd<rad+r)near.push([p,r,path||BR[it.type]?new THREE.Vector3(...it.f):null,path?[.62,1.08]:BR[it.type]?[.8,BR[it.type][0]/2+.3]:null,it.type==='rkpark'?[it,new THREE.Vector3(...it.f)]:null]);}
   for(const F of LF.values())if(F.c.angleTo(mid)*R<rad+Math.hypot(F.w,F.h)*T/2+1)lots.push(F);let any=false;
   for(let b=0;b<GR_C;b++)for(let a=0;a<GR_C;a++){const o=(b*GR_C+a)*8,i=ci*GR_C+a,j=cj*GR_C+b,h1=grHash(i,j,f*7+1),h2=grHash(i,j,f*7+2),h3=grHash(i,j,f*7+3),h4=grHash(i,j,f*7+4);v.set(...GR_F[f]((i+.5+(h1-.5)*.95)/N*2-1,(j+.5+(h2-.5)*.95)/N*2-1)).normalize();
     const wd=W&&(W.lakes.length||W.rivers.length)?waterDist(v):99;if(wd<.55||(wd<1.5&&h3>(wd-.4)/1.1))continue;let ok=true;
     for(const F of lots){const L=lotLocal(F,v);if(L&&Math.abs(L.X)<F.w*T/2+.14&&Math.abs(L.Z)<F.h*T/2+.14){ok=false;break;}}if(!ok)continue;
-    for(const[p,r,dir,bx]of near){const x=p.distanceTo(v)*R;if(x>r+1.2)continue;if(bx){const q=v.clone().sub(p).multiplyScalar(R),z=dir.clone().addScaledVector(p,-dir.dot(p)).normalize(),s=new THREE.Vector3().crossVectors(p,z);if(Math.abs(q.dot(s))<bx[0]&&Math.abs(q.dot(z))<bx[1]){ok=false;break;}}else if(x<r){ok=false;break;}}if(!ok)continue;
+    for(const[p,r,dir,bx,pk]of near){const x=p.distanceTo(v)*R;if(x>r+1.2)continue;if(pk){if(rkpOnDeck(p,pk[1],pk[0],v,.2)){ok=false;break;}continue;}if(bx){const q=v.clone().sub(p).multiplyScalar(R),z=dir.clone().addScaledVector(p,-dir.dot(p)).normalize(),s=new THREE.Vector3().crossVectors(p,z);if(Math.abs(q.dot(s))<bx[0]&&Math.abs(q.dot(z))<bx[1]){ok=false;break;}}else if(x<r){ok=false;break;}}if(!ok)continue;
     /* thick and thin patches */const lush=.5+.5*Math.sin(v.x*R*.55+Math.sin(v.z*R*.4)*1.7)*Math.sin(v.z*R*.5+Math.sin(v.y*R*.45)*1.6);if(h4>.55+.6*lush)continue;
     D[o]=v.x;D[o+1]=v.y;D[o+2]=v.z;D[o+3]=lots.length?Math.min(0,groundH(v))-.012:-.012;D[o+4]=h1*6.2832;D[o+5]=(.13+.13*h3)*(.75+.5*lush)*(wd<2.5?.7:1);D[o+6]=h4<.0?0:grHash(i,j,f*7+5);D[o+7]=h2;any=true;}
   if(!any)return null;const n=[];for(let o=0;o<D.length;o+=8)if(D[o+5]>0)for(let k=0;k<8;k++)n.push(D[o+k]);const E=new Float32Array(n);E.mid=mid;return E;}
@@ -58,11 +59,12 @@ function grPack(ce){const Q=GRS.mat.uniforms.uFar.value,n=[0,0,0],cs=GR_C*2*R/GR
 /* something on the ground was built, moved or taken away: look again at every chunk near you */
 function grDirty(){GRS.cache.clear();GRS.p=null;}
 {const c0=commit;commit=function(){const r=c0.apply(this,arguments);grDirty();return r;};}
-function grassTick(dt){const on=grOn();if(!on||(!fp&&camera.position.length()>R+45)){for(const m of GRS.ms||[])m.visible=false;return;}if(!GRS.m||GRS.q!==GFX.q||GRS.R!==R||GRS.st!==state)grBuild();const Q=GR_Q[GRS.q]||GR_Q.medium;for(const m of GRS.ms)m.visible=true;
+/* ready: behind the title it's worked out for where you'll land (titleJob, 13pa), not shown */
+function grassTick(dt,ready){const on=grOn()||ready;if(!on||(!ready&&!fp&&camera.position.length()>R+45)){for(const m of GRS.ms||[])m.visible=false;return;}if(!GRS.m||GRS.q!==GFX.q||GRS.R!==R||GRS.st!==state)grBuild();const Q=GR_Q[GRS.q]||GR_Q.medium;for(const m of GRS.ms)m.visible=!ready;
   const eye=fp?camera.position.clone():camera.position.clone(),c=(fp?fp.p:cam.f).clone().normalize(),ce=c.clone().multiplyScalar(R),E=GRS.mat.uniforms;/* from high up (building) it's thinned from the spot you look at */E.uEye.value.copy(fp?eye:ce);GRS.feet.copy(fp&&(fp.y||0)<.6?c.clone().multiplyScalar(R+(fp.y||0)):new THREE.Vector3());E.uFar.value=Q.r;
   /* which chunks are in reach (looked at again after every metre) */
   if(!GRS.p||GRS.p.distanceTo(ce)>1){GRS.p=ce.clone();const N=GRS.N,nc=N/GR_C,L=[],v=new THREE.Vector3(),lim=Q.r+GR_C*2*R/N*.8,cl=Math.cos(Math.min(3.1,lim/R));for(let f=0;f<6;f++){const w=GR_F[f](0,0);if(w[0]*c.x+w[1]*c.y+w[2]*c.z<Math.cos(Math.min(3.14,lim/R+.96)))continue;for(let i=0;i<nc;i++)for(let j=0;j<nc;j++){const q=GR_F[f]((i+.5)/nc*2-1,(j+.5)/nc*2-1);v.set(q[0],q[1],q[2]).normalize();const d=v.dot(c);if(d>cl)L.push([d,f*1e6+i*1e3+j,f,i,j]);}}
     L.sort((a,b)=>b[0]-a[0]);L.length=Math.min(L.length,GRS.nSlot);const S=new Map();GRS.want=[];for(const x of L){const D=GRS.cache.get(x[1]);if(D===undefined)GRS.want.push(x);S.set(x[1],D===undefined?GRS.slots.get(x[1]):D);}GRS.slots=S;GRS.dirty=1;}
   /* fill in, nearest first, two milliseconds a frame */
   const t0=performance.now();let k=0;while(GRS.want.length&&(k++<2||performance.now()-t0<2)){const[,key,f,i,j]=GRS.want.shift(),D=grChunk(key,f,i,j,GRS.N);GRS.cache.set(key,D);if(GRS.cache.size>2500)GRS.cache.delete(GRS.cache.keys().next().value);GRS.slots.set(key,D);GRS.dirty=1;}
-  GRS.t+=dt;if(GRS.dirty&&(!GRS.want.length||GRS.t>.12)){GRS.t=0;GRS.dirty=0;grPack(ce);}}
+  GRS.t+=dt;if(GRS.dirty&&(!GRS.want.length||GRS.t>.12&&!ready)){GRS.t=0;GRS.dirty=0;grPack(ce);}}

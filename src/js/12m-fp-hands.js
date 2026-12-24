@@ -18,7 +18,8 @@ const DRAWN_F=`#define STICK_END 6.7
 uniform vec3 uCol,uInk,uHaft;uniform float uEdge;varying vec3 vN,vV,vP;${STICK_GLSL}
 void main(){if(uR>0.&&stickR(vP)<uR*1.12&&dot(vP-uP0,uD)>uR*STICK_END)discard;vec3 n=normalize(vN);float f=dot(n,normalize(vV));
   float e=uEdge>0.?1.-smoothstep(uEdge-.06,uEdge+.02,abs(f)):0.;vec3 c=mix(uCol,uInk,e);
-  if(uR>0.){float r=stickR(vP),k=uR*1.12,w=fwidth(r);c=r<k?uHaft:mix(uInk,c,smoothstep(k+uR*.06,k+uR*.06+w,r));}
+  if(uR>0.){float r=stickR(vP),k=uR*1.12,w=fwidth(r);/* the handle: lit from the same side as the tool, with a little bark */vec3 q=(vP-uP0)/uR;float a=dot(q,uD);q-=uD*a;float g=.5+.5*sin(q.x*4.3+q.z*3.7+1.6*sin(a*.9)+.7*sin(a*2.3));
+    vec3 h=uHaft*(.62+.62*max(0.,dot(n,vec3(.424,.707,.566))))*(.80+.30*g);c=r<k?h:mix(uInk,c,smoothstep(k+uR*.06,k+uR*.06+w,r));}
   gl_FragColor=vec4(c,1.);}`;
 function drawnMat(col,edge,stick,haft){return new THREE.ShaderMaterial({uniforms:{uCol:{value:new THREE.Color(col)},uInk:{value:new THREE.Color('#15100d')},uEdge:{value:edge||0},
   uHaft:{value:new THREE.Color(haft||'#1d1612')},uP0:{value:stick?stick.p0:new V3()},uD:{value:stick?stick.d:new V3(0,1,0)},uR:{value:stick?stick.R:0}},
@@ -55,7 +56,7 @@ function fpHand(local,haft){const g=new THREE.Group();
   g.traverse(o=>{o.frustumCulled=false;if(o.material===glove)o.userData.maskH=mk;});return g;}
 function fpHandsAttach(){if(!FPH.tpl)return;
   const I=uhToolIdle();
-  for(const[vm,K,haft]of[[typeof AXE!=='undefined'&&AXE.vm,typeof AXE_VM!=='undefined'&&AXE_VM,'#4f321e'],[typeof PICK!=='undefined'&&PICK.vm,typeof PICK_VM!=='undefined'&&PICK_VM,'#1d1612']]){
+  for(const[vm,K,haft]of[[typeof AXE!=='undefined'&&AXE.vm,typeof AXE_VM!=='undefined'&&AXE_VM,'#4f321e'],[typeof PICK!=='undefined'&&PICK.vm,typeof PICK_VM!=='undefined'&&PICK_VM,'#4a3628'],...swtVMs()]){
     if(!vm||!K||FPH.done.has(vm))continue;const tool=vm.children[0];if(!tool)continue;
     K.idle.p.copy(I.p);K.idle.q.copy(I.q);if(K.off)K.idle.p.add(K.off);
     /* hands in the tool's own frame: undo the tool's resting pose (and its .6 scale), then apply the camera placement */
@@ -68,7 +69,7 @@ const INK_ARM=INK_PEN.clone();INK_ARM.uniforms.uW.value=.0034;
 const _ud=new V3(),_ud2=new V3(),_uc=new THREE.Matrix4();
 const FPA={r:.0155,arms:[],w:[new V3(),new V3()]};
 function fpArmsTick(held){
-  const vm=held==='axe'&&typeof AXE!=='undefined'?AXE.vm:held==='pickaxe'&&typeof PICK!=='undefined'?PICK.vm:null;
+  const vm=held==='axe'&&typeof AXE!=='undefined'?AXE.vm:held==='pickaxe'&&typeof PICK!=='undefined'?PICK.vm:swtHand(held);
   const h=vm&&vm.visible&&vm.children[0]&&vm.children[0].children.find(c=>c.userData.fpHand);
   if(!FPA.arms.length)for(let i=0;i<2;i++){const a=new THREE.Mesh(invhHose(),ARM_M),k=new THREE.Mesh(a.geometry,INK_ARM);a.add(k);a.frustumCulled=k.frustumCulled=false;a.visible=false;vmCam.add(a);FPA.arms.push(a);}
   if(h&&typeof fpArmCol==='function')ARM_M.uniforms.uCol.value.set(fpArmCol());
@@ -86,7 +87,9 @@ function fpArmsTick(held){
    gloves always close round the handle. `mask` (optional): [tool material, glove material] for the outline's mask */
 function vmParts(){const tool=[],hand=[];for(const g of vmCam.children){if(!g.visible)continue;if(typeof FPA!=='undefined'&&FPA.arms.includes(g)){g.traverse(o=>{if(o.isMesh)hand.push(o);});continue;}
     g.traverse(o=>{if(!o.isMesh||!o.visible)return;let h=false;for(let a=o;a;a=a.parent)if(a.userData.fpHand){h=true;break;}(h?hand:tool).push(o);});}return{tool,hand};}
-function vmRenderPass(mask){const{tool,hand}=vmParts(),swap=[],hid=[];
+/* under water they get a little of the sea's light (SEA, 00): as if a few metres down, however deep you are, so that you always see what you hold */
+function vmRenderPass(mask){const w=!mask&&typeof ATL!=='undefined'&&ATL.on&&ATL.under&&fp&&fp.y<0;SEA.l[0]=w?.8+Math.min(4,-fp.y*.3):0;try{vmDraw(mask);}finally{SEA.l[0]=0;}}
+function vmDraw(mask){const{tool,hand}=vmParts(),swap=[],hid=[];
   if(mask){for(const o of tool){if(o.userData.ink){hid.push(o);continue;}swap.push([o,o.material]);o.material=o.userData.maskM||(o.parent&&o.parent.userData.smear?TO.mS:mask[0]);}
     for(const o of hand){if(o.material&&o.material.side===THREE.BackSide){hid.push(o);continue;}swap.push([o,o.material]);o.material=o.userData.maskH||mask[1];}hid.forEach(o=>o.visible=false);}
   hand.forEach(o=>{if(o.visible){o.userData._v=1;o.visible=false;}});renderer.render(vmScene,vmCam);
