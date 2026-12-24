@@ -29,30 +29,8 @@ const _lh={q:new THREE.Quaternion(),qa:new THREE.Quaternion(),qb:new THREE.Quate
 function littleHandR(T,out,q){const S=LITTLE.S,o=laNow(T,0);out.fromArray(LH_GLOVE).sub(LWA.W).applyQuaternion(o.Q).add(o.W).multiplyScalar(S);out.y-=.5*S;if(q)q.copy(o.Q);return out;}
 /* the models, one set per avatar (built when first held) */
 function lhInk(g){g.updateMatrixWorld(true);toolInk(g);return g;}
-function lhMake(k){const g=new THREE.Group(),M=c=>toonMat(c),add=(geo,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
-  const wood=M('#8a5a32'),stoneM=M('#9b958c'),cord=M('#c9a35e');
-  const haft=(a,b,r=.022)=>add(new THREE.CylinderGeometry(r*.9,r,b-a,10),wood,0,(a+b)/2,0);
-  /* carried under the arm, on its edge */if(k==='hoverboard'){const b=boardMake({}).userData.board;b.position.set(.06,-.02,0);b.rotation.set(1.45,0,Math.PI/2);b.scale.setScalar(.8);g.add(b);return g;}
-  if(k==='drill'){/* a jackhammer: how he holds it and rides it is 12s7 */const d=drillModel();g.add(d);g.userData.d=d;return g;}
-  if(k==='axe'||k==='pickaxe'){const tpl=k==='axe'?AXE.tpl:(typeof PICK!=='undefined'?PICK.tpl:null);if(!tpl)return null;const c=axeClone(false,tpl);c.scale.setScalar(LH_SC);g.add(c);toolInk(c);g.userData.bend=toolBend(c);return g;}
-  if(k==='hammer'){haft(-.1,.34);add(new THREE.BoxGeometry(.2,.1,.1),stoneM,.02,.34,0);add(new THREE.TorusGeometry(.026,.009,6,12),cord,0,.28,0).rotation.x=Math.PI/2;}
-  else if(k==='hoe'){haft(-.12,.62);const b=add(new THREE.BoxGeometry(.03,.16,.12),M('#a19c93'),.07,.55,0);b.rotation.z=-.25;add(new THREE.BoxGeometry(.08,.03,.03),M('#a19c93'),.03,.62,0);}
-  else if(k==='spear'){haft(-.35,.62,.018);const t=add(new THREE.ConeGeometry(.04,.17,7),stoneM,0,.7,0);t.scale.z=.45;add(new THREE.TorusGeometry(.022,.008,6,12),cord,0,.6,0).rotation.x=Math.PI/2;}
-  else if(k==='sticks'){for(let i=0;i<3;i++){const s=add(new THREE.CylinderGeometry(.011,.014,.34,7),wood,(i-1)*.022,0,(i%2)*.012);s.rotation.z=(i-1)*.22;s.rotation.x=.12*(i-1);}}
-  else if(k==='pebbles'){[[0,0,0,.045],[.05,-.01,.02,.035],[-.04,-.015,.03,.032]].forEach(([x,y,z,r],i)=>add(rockGeo(r,i+3),rockMat,x,y,z));}
-  else if(k==='leaves'){for(let i=0;i<3;i++){const l=leafMesh();l.scale.setScalar(.3);l.rotation.set(-.3,i*1.1,(i-1)*.5);l.position.y=.1;g.add(l);}}
-  else if(k==='rope'){for(let i=0;i<3;i++){const t=add(new THREE.TorusGeometry(.065-i*.006,.013,7,18),cord,0,i*.022-.02,0);t.rotation.x=Math.PI/2;}}
-  else if(k==='appleseed'){const b=add(new THREE.SphereGeometry(.06,14,10),M('#b48a52'));b.scale.set(1,1.15,1);add(new THREE.CylinderGeometry(.02,.03,.03,10),M('#8f6a3a'),0,.075,0);
-    const sp=add(new THREE.CylinderGeometry(.005,.005,.06,5),M('#4c9a3c'),0,.115,0);const lf=add(new THREE.SphereGeometry(.018,8,6),M('#5fbf48'),.018,.14,0);lf.scale.set(1.4,.4,.8);}
-  else if(k==='wood'){const lg=add(new THREE.CylinderGeometry(.06,.065,.3,12),[M('#7a4c28'),M('#e3b57a'),M('#e3b57a')]);lg.rotation.z=Math.PI/2;}
-  else if(k==='stone'){add(new THREE.BoxGeometry(.18,.09,.1),M('#a5a19a'));}
-  else if(k==='food'){add(new THREE.SphereGeometry(.07,16,12),M('#e0382c'));add(new THREE.CylinderGeometry(.006,.008,.05,6),wood,0,.08,0);const lf=add(new THREE.SphereGeometry(.022,8,6),M('#4caa3a'),.025,.09,0);lf.scale.set(1.5,.35,.8);}
-  else if(k==='computer'){add(new THREE.BoxGeometry(.22,.016,.15),M('#bfc6cf'));const sc=add(new THREE.BoxGeometry(.22,.15,.012),M('#bfc6cf'),0,.075,-.075);sc.rotation.x=-.25;
-    const f=add(new THREE.PlaneGeometry(.19,.12),new THREE.MeshBasicMaterial({color:0x5ad1ff}),0,.075,-.067);f.rotation.x=-.25;}
-  else if(k==='fabricator'){add(new THREE.BoxGeometry(.15,.12,.12),M('#7b8590'));const gr=add(new THREE.CylinderGeometry(.045,.045,.02,12),M('#f08a24'),0,.01,.07);gr.rotation.x=Math.PI/2;
-    for(let i=0;i<8;i++){const t=add(new THREE.BoxGeometry(.018,.018,.02),M('#f08a24'),Math.cos(i*Math.PI/4)*.052,.01+Math.sin(i*Math.PI/4)*.052,.07);t.rotation.z=i*Math.PI/4;}}
-  else return null;
-  lhInk(g);g.scale.setScalar({hammer:1.5,hoe:1.25,spear:1.1}[k]||1.6);return g;}
+/* the thing k as he holds it, or null. The drill here; the rest are added by whoever makes them (12s5, 12v3, 12v4, 12v5, 13zx-nature, 13zx-tools6) */
+function lhMake(k){if(k!=='drill')return null;/* a jackhammer: how he holds it and rides it is 12s7 */const g=new THREE.Group(),d=drillModel();g.add(d);g.userData.d=d;return g;}
 /* what your own avatar holds and swings */
 function lhLocal(){if(typeof fp==='undefined'||!fp||fp.dive||fp.inRocket||(typeof flight!=='undefined'&&flight)||(typeof WGUN!=='undefined'&&(wgShown())))return null;return heldItemTP();}
 function lhLocalSwing(){for(const[k,C]of[['axe',typeof AXE!=='undefined'?AXE.chop:null],['pickaxe',typeof PICK!=='undefined'?PICK.mine:null]])if(C&&C.tp)return{kind:k,t:C.t,face:C.face||0,stuck:C.stuck};return null;}
