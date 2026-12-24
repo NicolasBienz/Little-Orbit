@@ -15,5 +15,5 @@ exitFP();
 is('a belt can\'t cross it on the level',fit('fbelt','r',[3,6],[9,6]).ok,false);is('a belt passes under a high one',fit('fbelt','r',[10,16],[14,16]).ok,true);is('a belt at your head is refused',fit('fbelt','r',[3,14,1],[9,14,1]).ok,false);is('a belt over your head is fine',fit('fbelt','r',[3,14,2.1],[9,14,2.1]).ok,true);
 is('no belt runs into it',FAC.lanes.filter(l=>l.to&&l.to.N&&l.to.N.walk).length,0);
 is('its price',beltUnits(N[0].rec)*ITEM_BY.fwalk.price,195);
-TAKE_('fwalk');btReset();CK_(16,4);CK_(16,9);const n0=Object.keys(state.items).length;KEY_('Enter');is('laid by hand like a belt',Object.keys(state.items).length-n0,1);setTool('look');
+AIM_();TAKE_('fwalk');btReset();CK_(16,4);CK_(16,9);const n0=Object.keys(state.items).length;KEY_('Enter');is('laid by hand like a belt',Object.keys(state.items).length-n0,1);setTool('look');
 out.push(ok+' right, '+no+' wrong');return out.join('\n')})()
