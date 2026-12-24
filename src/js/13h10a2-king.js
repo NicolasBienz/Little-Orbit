@@ -4,12 +4,10 @@
    three pounds in a row and follows a swipe with a pound. Seat: his throne in 13h9c (l_king). */
 {
 const V3=THREE.Vector3,PI=Math.PI,{PT,COL,E,cl,ss,mix,rnd}=MBS,P0=MBS.pose,MP=MBS.MP,S2=[1,-1],SD=['L','R'];
-const RIG={sh:[.98,3.12,.02],el:[1.86,2.24,-.06],wr:[2.60,1.26,.08],kk:[2.86,.92,.12],hp:[.44,1.55,0],kn:[.56,.88,.16],an:[.60,.22,-.08],toe:[.62,.1,.5],hin:[.06,-.08,-.99]};
+const RIG={hip:[0,1.6,0],spine:[0,1.85,0],chest:[0,2.35,-.02],sh:[.98,3.12,.02],el:[1.86,2.24,-.06],wr:[2.60,1.26,.08],kk:[2.86,.92,.12],hp:[.44,1.55,0],kn:[.56,.88,.16],an:[.60,.22,-.08],toe:[.62,.1,.5],hin:[.06,-.08,-.99]};
 const m3=(p,s)=>[p[0]*s,p[1],p[2]];
 function* body(C,X){const b=(n,u,p)=>C.bone(n,u,p),pr=[],both=f=>{f(1,'L');f(-1,'R');},cap=(n,a,bb,r,q,k)=>pr.push({n,a,b:bb,r,q,k}),ell=(n,c,r,k,e)=>pr.push({n,c,r,k,e});
- b('Hip',null,[0,1.6,0]);b('Spine','Hip',[0,1.85,0]);b('Chest','Spine',[0,2.35,-.02]);b('Neck','Chest',[0,3.22,.28]);b('Head','Neck',[0,3.48,.58]);b('Jaw','Head',[0,3.50,.66]);b('Crown','Head',[0,3.98,.55]);
- both((s,q)=>{b('Eye'+q,'Head',[s*.215,3.735,1.235]);b('Sh'+q,'Chest',[s*.45,3.1,0]);b('Up'+q,'Sh'+q,m3(RIG.sh,s));b('Lo'+q,'Up'+q,m3(RIG.el,s));b('Hd'+q,'Lo'+q,m3(RIG.wr,s));b('Fa'+q,'Hd'+q,m3(RIG.kk,s));b('Fb'+q,'Fa'+q,[s*3.03,.70,.14]);b('Tm'+q,'Hd'+q,[s*2.62,1.10,.30]);b('Th'+q,'Hip',m3(RIG.hp,s));b('Sn'+q,'Th'+q,m3(RIG.kn,s));b('Ft'+q,'Sn'+q,m3(RIG.an,s));});
- for(let i=0;i<7;i++)b('T'+i,i?'T'+(i-1):'Hip',D.tail.at0(i,7));
+ MBS.bones(C,D);b('Crown','Head',[0,3.98,.55]);
  /* ---- trunk ---- */
  ell('Hip',[0,1.62,-.02],[.60,.40,.46],.1);ell('Spine',[0,2.08,.12],[.70,.52,.56],.16);ell('Chest',[0,2.76,.02],[.98,.66,.70],.18);ell('Chest',[0,3.14,-.30],[.86,.42,.50],.16);ell('Chest',[0,2.62,-.46],[.42,.60,.26],.12);
  both((s,q)=>{ell('Chest',[s*.42,2.86,.52],[.46,.31,.25],.055,[-.15,s*.35,s*.10]);cap('Chest',[s*.22,3.44,.02],[s*.86,3.28,-.04],.27,.25,.12);cap('Spine',[s*.80,2.72,-.20],[s*.42,1.92,-.12],.30,.20,.10);
@@ -21,26 +19,8 @@ function* body(C,X){const b=(n,u,p)=>C.bone(n,u,p),pr=[],both=f=>{f(1,'L');f(-1,
   /* lumps, as its relatives have on the head and the shoulders */for(const[x,y,z,r]of[[.98,3.42,-.10,.14],[1.22,3.32,.14,.10],[.62,3.50,-.26,.15],[.34,3.44,-.52,.12],[.78,3.10,-.62,.13],[1.72,2.62,-.22,.09]])ell(x>1.1?'Up'+q:'Chest',[s*x,y,z],[r,r*.8,r],.07);});
  cap('Neck',[0,3.16,.16],[0,3.44,.60],.42,.36,.12);
  yield*X.sculpt(pr,{h:.064,soft:.09});const fB=C.f;
- /* ---- the head: a long smooth dome over a mouth full of teeth ---- */
- const H=[],hc=(n,a,bb,r,q,k)=>H.push({n,a,b:bb,r,q,k}),he=(n,c,r,k,e,cut)=>H.push({n,c,r,k,e,cut});
- hc('Neck',[0,3.22,.25],[0,3.46,.62],.36,.33,.10);he('Head',[0,3.76,.80],[.42,.33,.62],.10,[.12,0,0]);he('Head',[0,3.90,.46],[.33,.27,.50],.10,[.35,0,0]);he('Head',[0,3.66,1.22],[.36,.19,.27],.08);
- both(s=>{hc('Head',[s*.07,3.86,1.36],[s*.36,3.83,1.14],.085,.10,.05);he('Head',[s*.34,3.60,.95],[.13,.17,.24],.07);hc('Head',[s*.13,4.06,.75],[s*.15,4.08,.25],.07,.05,.07);he('Head',[s*.10,3.68,1.46],[.05,.04,.05],.03);});
- he('Head',[0,3.50,1.18],[.30,.115,.40],.03,[-.06,0,0],1);both(s=>he('Head',[s*.215,3.735,1.36],[.085,.062,.10],.035,[0,s*.4,s*-.25],1));
- both(s=>hc('Jaw',[s*.31,3.44,.72],[s*.20,3.32,1.28],.135,.115,.07));he('Jaw',[0,3.31,1.30],[.25,.12,.17],.07);he('Jaw',[0,3.30,1.0],[.24,.09,.36],.06);he('Jaw',[0,3.22,1.36],[.10,.08,.09],.05);
- yield*X.sculpt(H,{h:.040,soft:.05,color:(p,n,c)=>{const[x,y,z]=p,in_=y>3.36&&y<3.61&&Math.abs(x)<.31&&z>.75&&z<1.50&&(n[1]>.35&&y<3.47||n[1]<-.35&&y>3.50||z<1.0&&n[2]>.3);return in_?{c:CRK.col(COL.gum).map(v=>v*(.35+.65*ss(.8,1.4,z))),s:[PT.wet,1,0,1]}:null;}});
- /* teeth: long ones and short ones, outside the lips like its cousin's */for(let i=-4;i<=4;i++){const u=i/4,x=u*.29,z=1.44-.30*u*u,l=[.24,.16,.21,.14][Math.abs(i)%4];X.horn('Head',[x,3.575,z],[u*.18,-1,.10],l,.036,COL.horn,{b:[0,0,-1],k:.25});}
- for(let i=-4;i<4;i++){const u=(i+.5)/4,x=u*.26,z=1.42-.28*u*u,l=[.15,.21,.13,.18][Math.abs(i*3)%4];X.horn('Jaw',[x,3.38,z],[u*.20,1,.14],l,.033,COL.horn,{b:[0,0,-1],k:.2});}
- both(s=>X.horn('Jaw',[s*.235,3.37,1.26],[s*.45,1,.30],.40,.062,COL.horn,{b:[-s,0,-.4],k:.35,seg:8}));
- X.set(PT.wet);C.tube('Jaw',[[0,3.40,.85],[0,3.43,1.12],[0,3.41,1.34]],[[.14,.045],[.13,.05],[.07,.03]],COL.gum,{seg:8,sm:2});
- /* eyes: little coals under the brow */both((s,q)=>{X.set(PT.glow);C.ball('Eye'+q,[s*.215,3.735,1.300],[.062,.050,.045],COL.amber,{seg:12,e:[0,s*.4,0]});X.set(PT.wet);C.ball('Eye'+q,[s*.222,3.735,1.338],[.018,.040,.016],0x120608,{seg:8,e:[0,s*.4,0]});});
- yield;/* ---- hands ---- */
- const f=(s,q)=>{const G=[],gc=(n,a,bb,r,w,k)=>G.push({n,a:m3(a,s),b:m3(bb,s),r,q:w,k});gc('Lo'+q,[2.44,1.47,.06],[2.60,1.26,.08],.185,.185,.08);G.push({n:'Hd'+q,c:[s*2.72,1.10,.10],r:[.20,.27,.29],k:.09,e:[0,0,s*.65]});const d=[.617,-.780,.10];
-  for(let i=0;i<3;i++){const z=.12+(i-1)*.20,a=[2.80,1.0,z],p=[2.86,.92,z],c=[3.03,.70,z*1.02+.0],e=[3.15,.52,z*1.04];gc('Hd'+q,a,p,.13,.128,.05);gc('Fa'+q,p,c,.122,.112,.035);gc('Fb'+q,c,e,.110,.092,.03);G.push({n:'Fa'+q,c:m3([2.905,.94,z],s),r:[.10,.10,.095],k:.03});}
-  gc('Tm'+q,[2.62,1.12,.28],[2.62,.92,.46],.115,.10,.05);gc('Tm'+q,[2.62,.92,.46],[2.70,.78,.52],.10,.085,.03);return G;};
- for(const[s,q]of[[1,'L'],[-1,'R']]){yield*X.sculpt(f(s,q),{h:.043,soft:.05});for(let i=0;i<3;i++){const z=.12+(i-1)*.208;X.horn('Fb'+q,m3([3.17,.50,z],s),[s*.5,-.85,0],.22,.062,COL.claw,{b:[-s,-.3,0],k:.5});}X.horn('Tm'+q,m3([2.71,.77,.53],s),[s*.35,-.9,.2],.17,.052,COL.claw,{b:[-s,-.3,0],k:.4});
-  /* rims at the wrist and gold above them */const w=[.617*s,-.78,.10];X.rim('Lo'+q,m3([2.46,1.445,.06],s),w,[.215,.215],.052);X.rim('Lo'+q,m3([2.36,1.57,.05],s),w,[.255,.255],.040,0xe0a838,PT.gold);X.rim('Lo'+q,m3([2.30,1.65,.045],s),w,[.27,.27],.030,0xe0a838,PT.gold);
-  for(let i=0;i<4;i++)X.horn('Lo'+q,m3([2.02+i*.13,2.20-i*.17,-.26+.03*i],s),[s*.45,.25,-1],.30-.05*i,.062-.008*i,COL.rim,{b:[0,1,0],k:.35,pt:PT.rim});
-  for(let i=0;i<3;i++)X.horn('Ft'+q,[s*(.635+(i-1)*.185),.09,.57],[s*(i-1)*.2,-.05,1],.15,.055,COL.claw,{b:[0,-1,0],k:.4});yield;}
+ yield*MBS.skull(C,X,{});for(const[s,q]of[[1,'L'],[-1,'R']]){yield*MBS.hand(C,X,s,q,RIG.wr,1);const w=[.617*s,-.78,.10];X.rim('Lo'+q,m3([2.46,1.445,.06],s),w,[.215,.215],.052);X.rim('Lo'+q,m3([2.36,1.57,.05],s),w,[.255,.255],.040,0xe0a838,PT.gold);X.rim('Lo'+q,m3([2.30,1.65,.045],s),w,[.27,.27],.030,0xe0a838,PT.gold);
+  for(let i=0;i<4;i++)X.horn('Lo'+q,m3([2.02+i*.13,2.20-i*.17,-.26+.03*i],s),[s*.45,.25,-1],.30-.05*i,.062-.008*i,COL.rim,{b:[0,1,0],k:.35,pt:PT.rim});MBS.claws(X,'Ft'+q,s,[.635,.09,.57]);yield;}
  C.f=fB;/* spines down his back, thorns on the shoulders */for(let i=0;i<8;i++){const t=i/7,q=C.on([0,mix(3.55,1.75,t),mix(-.62,-.60,t)]);X.horn(i<5?'Chest':i<7?'Spine':'Hip',CRK.add(q.p,q.n,-.04),q.n,.36*Math.sin(.5+t*2.2),.085,COL.rim,{b:[0,1,0],k:.5,pt:PT.rim});if(i%2)yield;}
  const T=[];both(s=>{for(let i=0;i<9;i++)T.push([s*(.45+.09*i),3.45-.03*i*(i%2),-.35+.11*(i%4)]);});X.thorns('Chest',T.filter(p=>Math.abs(p[0])<.95),.11,.026);yield;both((s,q)=>X.thorns('Up'+q,[[s*1.2,3.4,-.1],[s*1.35,3.25,.1],[s*1.45,3.1,-.2],[s*1.6,2.9,-.1],[s*1.3,3.3,.25]],.13,.030));yield;
  tail(C,X,D.tail,7,1);
@@ -89,7 +69,7 @@ const D=MBS.D.king={name:'King Knuckles',hp:140,seed:31,rig:RIG,kn:.50,rad:1.25,
   B.act('enter',{T:9,hard:1,keys:[[.35,nd,E.o],[.7,wk,E.s],[1.25,wk],[1.6,st,E.s],[1.8,st]],ev:[[.3,()=>cry(B,'atl-breath-1',.8,.8)],[.7,()=>{cry(B,'atl-roar',.9,.8);MBS.jolt(B.mid(),.4,24);}],[1.82,()=>{MBS.snd('whoosh-medium-hard',B.mid(),{g:.9,rate:.5});B.from.set(fly);const to=B.c.clone().addScaledVector(B.f0,-4.6/R).normalize();B.P[1]-=.95;B.y=.95;B.leap(to,.95,3.2,()=>{B.sit=0;boom(B,.8);B.act('land',{T:.75,rk:40,keys:[[.06,DOWN,E.o],[.45,DOWN],[.75,ST]],end(){M.beat(B);}});});}]]});B.st='enter';},
  base:B=>{if(B.st==='wait')return SEAT;const s=B.clk;ST[8]=.03*Math.sin(s*.9);ST[5]=.02*Math.sin(s*.9+1);return ST;},
  walk(B,d){return d>3.3?(B.ph?3.1:2.5):d<1.7?-1.4:0;},
- think(B,d,a){const L=[];if(d<4.3)L.push(['swipe',3.2],['pound',2.2],['leap',.5]);else if(d<7.5)L.push(['pound',1.1],['charge',2],['leap',1.6],['slab',.5]);else L.push(['charge',2.2],['leap',2],['slab',2]);if(B.got>B.seen||0){}if(B.got>(B.brag||0)&&Math.random()<.45&&d>3){B.brag=B.got;M.beat(B);return;}B.brag=B.got;let s=0;for(const x of L){if(x[0]===B.last)x[1]*=.25;s+=x[1];}let r=Math.random()*s;for(const x of L)if((r-=x[1])<=0){x[0]==='pound'?M.pound(B,B.ph?3:1):x[0]==='swipe'?M.swipe(B,B.ph?3:2):M[x[0]](B);return;}},
+ think(B,d,a){const L=[];if(d<4.3)L.push(['swipe',3.2],['pound',2.2],['leap',.5]);else if(d<7.5)L.push(['pound',1.1],['charge',2],['leap',1.6],['slab',.5]);else L.push(['charge',2.2],['leap',2],['slab',2]);if(B.got>B.seen||0){}if(B.got>(B.brag||0)&&Math.random()<.3&&d>3){B.brag=B.got;M.beat(B);return;}B.brag=B.got;let s=0;for(const x of L){if(x[0]===B.last)x[1]*=.25;s+=x[1];}let r=Math.random()*s;for(const x of L)if((r-=x[1])<=0){x[0]==='pound'?M.pound(B,B.ph?3:1):x[0]==='swipe'?M.swipe(B,B.ph?3:2):M[x[0]](B);return;}},
  taunt:B=>M.beat(B),rage(B){B.mv=null;B.jp=null;B.y=0;if(B.held)B.held.parent.remove(B.held);B.held=null;MBS.snd('atl-roar',B.mid(),{g:1,rate:.45,far:70});M.beat(B,()=>M.pound(B,3));B.A.hard=1;},
  flinch(B,dir){if(B.held)B.held.parent.remove(B.held);B.held=null;B.mv=null;const f=p({h:[0,-.05,-.55],hr:[-.15,0,0],s:[-.25,.3,0],n:[-.3,-.3,.2],j:.8,L:[1.7,1.9,.4],R:[-1.6,1.4,.9],c:[.3,.3],k:0,y:.8});B.act('flinch',{T:.85,rk:30,keys:[[.12,f,E.o],[.35,f],[.85,ST]],step:[[0,.25,-3]],open:[0,.7]});cry(B,'atl-snarl',.7);},
  stun(B,T){if(B.held)B.held.parent.remove(B.held);B.held=null;B.mv=null;const K=[[.18,p({h:[0,.0,-.6],hr:[-.25,0,0],s:[-.35,0,0],n:[-.4,0,0],j:.9,L:[1.8,2.6,.2],R:[-1.8,2.6,.2],c:[.2,.2],k:0,y:1}),E.o]];let t=.18,s=1;while(t<T-.5){t+=.55;K.push([t,DIZ(s),E.s]);s=-s;}K.push([T,ST]);B.act('stun',{T,rk:20,keys:K,ev:[[.05,()=>cry(B,'an-gobble',.5,.8)]],tick(q,dt){MBS.stars(B,'Head',[0,4.35,.7],dt);},end(){B.idle(.2);}});B.st='stun';},

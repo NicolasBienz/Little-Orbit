@@ -38,6 +38,7 @@ function* glbMeltJob(root,K=6){root.updateMatrixWorld(true);const inv=root.matri
 const glbKey=rec=>rec.type+'|'+(rec.color??'')+'|'+(rec.type==='roof'?JSON.stringify([rec.shape,rec.mat,rec.ht,rec.cv,rec.ov,rec.rw,rec.rd,rec.cut,rec.trim]):JSON.stringify([rec.lk,rec.skin,rec.sz,rec.pk,rec.len,rec.path,rec.rh,rec.td,rec.wy,rec.type==='wplant'?rec.v:0]));
 function glbLite(rec,K){const it=glbLiteJob(rec,K);for(;;){const r=it.next();if(r.done)return r.value;}}
 function* glbLiteJob(rec,K,ctx=f=>f()){const k=glbKey(rec);let L=GLB.lite.get(k);if(L)return L;
+  /* a thing in styles nobody has made yet is left to its own queue (12w8b2), at most 90 frames; whoever runs this in one go doesn't wait */if(ITEM_BY[rec.type]?.sty){let f=-1,n=0;for(const f0=STW.n;STW.n-f0<90&&n<2e4;n++){if(f!==STW.n){f=STW.n;n=0;if(styReady(rec,1))break;}yield;}}
   if(rec.type==='cpark')L=glbPark();else try{const o=ctx(()=>{STY.thin=1;try{return ITEM_BY[rec.type].make(rec);}finally{STY.thin=0;}});yield;L=yield* glbMeltJob(o,K);}catch(e){L={pos:[],col:[],size:0,h:0};}GLB.lite.set(k,L);return L;}
 /* the rocket car park: the real one takes a quarter of a second to make; from here it's a dark deck with lit lines and a few rockets */
 function glbPark(){const pos=[],col=[],bx=(x,y,z,w,h,d,c)=>{const g=new THREE.BoxGeometry(w,h,d).toNonIndexed().attributes.position;for(let i=0;i<g.count;i++){pos.push(g.getX(i)+x,g.getY(i)+y,g.getZ(i)+z);col.push(...c);}};bx(0,0,0,PARK_W,.5,PARK_D,[.05,.05,.09]);

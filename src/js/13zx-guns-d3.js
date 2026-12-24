@@ -10,18 +10,18 @@ const PRT={trigger:{rot:[1,0,0]},lmgpan:{mag:{rot:UP},bolt:{mv:BK},bipod:{rot:[1
  rkdrum:{cyl:{rot:FW},ladder:{rot:[1,0,0]}},rkonce:{inner:{mv:FW},sight:{rot:[1,0,0]},cap:{mv:FW},rocket:{mv:FW}},rkshark:{jaw:{rot:[1,0,0]},eyes:{rot:UP},rocket:{mv:FW}}};
 for(const id in GBG.def){const D=GBG.def[id];for(const k in D.parts)if(k!=='body')D.parts[k].o={...(k==='trigger'?PRT.trigger:PRT[id]&&PRT[id][k]),...D.parts[k].o};}
 const back=t=>[t,'fore','grip','out'],GR=[[0,'grip','trigger']];
-const pull=[[0,0],[.03,16,'out'],[.10,16],[.17,0]];
+const pull=[[0,0],[.03,16,'out'],[.10,16],[.17,0]],shot=[[0,6],[.03,16,'out'],[.07,16],[.10,6]];/* one shot of many: the finger stays on it */
 const hand=(on,p,u,f,r,o)=>({on,a:[p,u,f,{r,...o}]});
 const under=(p,r)=>hand(0,p,FW,RT,r),post=(p,r=.021)=>hand(0,p,[0,1,.08],FW,r),GRP=(y=-.030,z=-.004,r=.0205)=>hand(0,[0,y,z],[0,1,.22],[0,-.12,1],r);
 /* the kick of one shot: how far back, how much up, how it rings out */
-const kick=(d,z,up,roll,o={})=>[[0,O],[.035,[o.x||0,o.y||0,-z,up,o.left||0,roll],'out'],[d*.45,[0,0,z*.18,-up*.18,0,-roll*.3]],[d,O]];
+const kick=(d,z,up,roll,o={})=>[[0,O],[Math.min(.035,d*.3),[o.x||0,o.y||0,-z,up,o.left||0,roll],'out'],[d*.45,[0,0,z*.18,-up*.18,0,-roll*.3]],[d,O]];
 
 if(!HANDS.point)HANDS.point=HANDS.fist.map((x,i)=>i<4?[6,6,5,2][i]:x);
 /* 1 the dinner plate: the pan is a plate and he treats it like one */
 M.lmgpan={hold:{fp:[.14,-.185,.35],tp:'hip',aim:[0,-.176,.26]},
  hands:{grip:GRP(),fore:under([0,.036,.30],.036),mag:hand('mag',[0,.199,.118],BK,RT,.012),rim:hand('mag',[.100,.150,.118],FW,[-.6,.8,0],.02),plate:hand('mag',[.02,.205,.118],BK,RT,.01),bolt:hand('bolt',[.062,.101,.115],UP,[.25,0,-1],.012)},
- fire:T(.13,{gun:kick(.13,.020,1.0,.7),trigger:pull,bolt:[[0,0],[.03,.05,'out'],[.09,0]],R:GR},[[0,'shot'],[.035,'case']]),
- last:T(.22,{gun:[[0,O],[.035,[0,0,-.02,1,0,.7],'out'],[.12,[0,0,.006,-1.2,0,-1]],[.22,O]],trigger:pull,bolt:[[0,0],[.03,.05,'out'],[.22,.05]],R:GR},[[0,'shot'],[.035,'case'],[.10,'clack']]),
+ fire:T(.13,{gun:kick(.13,.020,1.0,.7),trigger:shot,bolt:[[0,0],[.03,.05,'out'],[.09,0]],R:GR},[[0,'shot'],[.035,'case']]),
+ last:T(.22,{gun:[[0,O],[.035,[0,0,-.02,1,0,.7],'out'],[.12,[0,0,.006,-1.2,0,-1]],[.22,O]],trigger:shot,bolt:[[0,0],[.03,.05,'out'],[.22,.05]],R:GR},[[0,'shot'],[.035,'case'],[.10,'clack']]),
  reload:T(4.0,{gun:[[0,O],[.35,[-.02,.012,-.02,6,-10,-16],'io'],[.80,[-.02,.018,-.02,8,-12,-20]],[.98,[-.02,-.002,-.02,3,-12,-14],'out'],[1.8,[-.02,.0,-.02,5,-10,-14]],[2.42,[-.02,.002,-.02,5,-10,-15]],[2.55,[-.02,-.018,-.02,1,-9,-10],'out'],[2.75,[-.02,0,-.02,4,-9,-13]],[3.18,[-.01,-.026,-.01,-3,-6,-5],'out'],[3.45,[0,.004,0,2,-2,-3]],[4.0,O]],
    L:[[0,'fore','grip'],[.38,'mag','open'],[.50,'mag','grip'],[1.18,'mag','grip'],[1.30,'pouch','grip'],[1.62,'pouch','grip'],[1.80,'mag','grip'],[2.86,'mag','grip'],[3.02,[.02,.30,.10],'flat','out'],[3.16,'plate','flat','in'],[3.24,'plate','flat'],[3.38,[.05,.25,.14],'open','out'],back(3.72)],R:GR,
    mag:[[0,O],[.50,O],[.72,[0,0,0,0,26,0],'io'],[.80,[0,.002,0,0,26,0]],[1.0,[.03,.13,-.02,-10,26,16],'out'],[1.30,[.34,-.10,-.24,-30,60,60],'in'],[1.31,'off'],[1.61,'off'],[1.62,[.34,-.10,-.24,-30,90,60]],[2.05,[.05,.15,.0,-6,70,12],'out'],[2.42,[0,.012,0,0,30,0],'io'],[2.52,[0,0,0,0,30,0],'in'],[2.60,[0,0,0,0,30,0]],[2.84,[0,0,0,0,0,0],'io'],[3.16,O],[3.20,[0,-.003,0,1,0,0]],[3.30,O]]},[[.72,'unlock'],[1.0,'magout'],[2.52,'magin'],[2.84,'click'],[3.17,'slap']]),
@@ -35,8 +35,8 @@ M.lmgpan={hold:{fp:[.14,-.185,.35],tp:'hip',aim:[0,-.176,.26]},
 /* 2 the lunchbox: lid up, box out, box in, belt laid in, lid down with the fist */
 M.lmgbelt={hold:{fp:[.14,-.190,.36],tp:'hip',aim:[0,-.182,.25]},
  hands:{grip:GRP(),fore:under([0,.026,.385],.030),mag:hand('mag',[.081,-.086,.165],FW,RT,.02),side:hand('mag',[.122,-.02,.165],FW,[0,1,0],.012),lid:hand('lid',[0,.176,.235],BK,RT,.012),top:hand('lid',[0,.195,.12],BK,RT,.02),belt:hand('mag',[.070,.125,.165],BK,RT,.01),bolt:hand('bolt',[-.062,.088,.213],UP,[-.2,0,1],.012)},
- fire:T(.10,{gun:kick(.10,.016,.8,-.6),trigger:pull,bolt:[[0,0],[.028,.055,'out'],[.075,0]],lid:[[0,0],[.03,1.4,'out'],[.08,0]],carry:[[0,0],[.03,7],[.08,-3],[.10,0]],R:GR},[[0,'shot'],[.03,'case'],[.032,'link']]),
- last:T(.24,{gun:kick(.24,.016,.8,-.6),trigger:pull,bolt:[[0,0],[.028,.055,'out'],[.10,0]],carry:[[0,0],[.03,9],[.1,-5],[.2,0]],R:GR},[[0,'shot'],[.03,'case'],[.10,'clack']]),
+ fire:T(.10,{gun:kick(.10,.016,.8,-.6),trigger:shot,bolt:[[0,0],[.028,.055,'out'],[.075,0]],lid:[[0,0],[.03,1.4,'out'],[.08,0]],carry:[[0,0],[.03,7],[.08,-3],[.10,0]],R:GR},[[0,'shot'],[.03,'case'],[.032,'link']]),
+ last:T(.24,{gun:kick(.24,.016,.8,-.6),trigger:shot,bolt:[[0,0],[.028,.055,'out'],[.10,0]],carry:[[0,0],[.03,9],[.1,-5],[.2,0]],R:GR},[[0,'shot'],[.03,'case'],[.10,'clack']]),
  reload:T(5.0,{gun:[[0,O],[.35,[-.015,.0,-.02,3,-8,14]],[.72,[-.015,.01,-.02,5,-8,16],'out'],[1.2,[-.015,.005,-.02,4,-10,20]],[1.45,[-.015,.018,-.02,6,-10,17],'out'],[2.45,[-.015,.004,-.02,4,-9,20]],[2.62,[-.015,.020,-.02,7,-9,18],'out'],[3.4,[-.015,.006,-.02,3,-9,18]],[3.82,[-.012,.008,-.02,4,-8,14]],[3.94,[-.012,-.030,-.02,-4,-6,6],'out'],[4.2,[-.005,.004,0,2,-3,4]],[5.0,O]],
    L:[[0,'fore','grip'],[.40,'lid','grip'],[.76,'lid','grip'],[.92,[.10,.16,.20],'open','out'],[1.18,'mag','grip'],[1.44,'mag','grip'],[1.72,'pouch','grip'],[2.08,'pouch','grip'],[2.60,'mag','grip'],[2.72,'mag','grip'],[2.95,'belt','pinch'],[3.36,[.0,.150,.17],'pinch'],[3.46,[.01,.165,.17],'flat'],[3.62,[.03,.23,.16],'fist','out'],[3.76,[.0,.34,.13],'fist','out'],[3.93,'top','fist','in'],[4.04,'top','fist'],back(4.5)],R:GR,
    lid:[[0,0],[.44,0],[.76,76,'out'],[.86,70],[3.66,70],[3.80,58,'in'],[3.93,0,'in'],[3.98,5,'out'],[4.05,0]],
@@ -52,8 +52,8 @@ M.lmgbelt={hold:{fp:[.14,-.190,.36],tp:'hip',aim:[0,-.182,.25]},
 /* 3 the banana split */
 M.lmgtop={hold:{fp:[.14,-.185,.35],tp:'hip',aim:[-.046,-.170,.26]},
  hands:{grip:GRP(),fore:hand(0,[-.040,.150,.318],BK,RT,.014),mag:hand('mag',[0,.225,.150],[0,1,.25],[-.15,-.25,1],.030),tip:hand('mag',[0,.345,.215],BK,RT,.02),bolt:hand('bolt',[-.058,.110,.075],UP,[.1,0,1],.012)},
- fire:T(.14,{gun:kick(.14,.024,1.3,.5),trigger:pull,bolt:[[0,0],[.03,.05,'out'],[.10,0]],mag:[[0,0],[.035,2.4,'out'],[.08,-1.2],[.13,0]],R:GR},[[0,'shot'],[.04,'case']]),
- last:T(.26,{gun:kick(.26,.024,1.3,.5),trigger:pull,bolt:[[0,0],[.03,.05,'out'],[.26,.05]],mag:[[0,0],[.035,3,'out'],[.1,-2],[.2,0]],R:GR},[[0,'shot'],[.04,'case'],[.08,'clack']]),
+ fire:T(.14,{gun:kick(.14,.024,1.3,.5),trigger:shot,bolt:[[0,0],[.03,.05,'out'],[.10,0]],mag:[[0,0],[.035,2.4,'out'],[.08,-1.2],[.13,0]],R:GR},[[0,'shot'],[.04,'case']]),
+ last:T(.26,{gun:kick(.26,.024,1.3,.5),trigger:shot,bolt:[[0,0],[.03,.05,'out'],[.26,.05]],mag:[[0,0],[.035,3,'out'],[.1,-2],[.2,0]],R:GR},[[0,'shot'],[.04,'case'],[.08,'clack']]),
  reload:T(2.9,{gun:[[0,O],[.28,[0,-.03,-.01,-4,-6,-10]],[.55,[0,-.024,-.01,0,-8,-14],'out'],[1.1,[0,-.03,-.01,-3,-6,-10]],[1.62,[0,-.03,-.01,-4,-6,-10]],[1.74,[0,-.052,-.01,-8,-5,-7],'out'],[1.95,[0,-.028,-.01,-3,-4,-8]],[2.9,O]],
    L:[[0,'fore','grip'],[.30,'mag','grip'],[.62,'mag','grip'],[.86,'pouch','grip'],[1.10,'pouch','grip'],[1.70,'mag','grip'],[1.92,'mag','grip'],[2.06,'tip','flat','in'],[2.12,'tip','flat'],back(2.55)],R:GR,
    mag:[[0,O],[.32,O],[.46,[0,.004,.004,24,0,0],'io'],[.62,[.02,.10,.05,34,0,-8],'out'],[.86,[.30,-.30,-.20,60,0,-40],'in'],[.87,'off'],[1.09,'off'],[1.10,[.30,-.30,-.20,60,0,-40]],[1.42,[.01,.05,.03,26,0,-4],'out'],[1.56,[0,.004,.004,24,0,0]],[1.70,O,'in'],[2.06,O],[2.09,[0,-.003,0,-2,0,0]],[2.18,O]]},[[.46,'magout'],[1.70,'magin'],[2.07,'slap']]),
@@ -68,7 +68,7 @@ M.lmgtop={hold:{fp:[.14,-.185,.35],tp:'hip',aim:[-.046,-.170,.26]},
 M.lmgsaw={hold:{fp:[.14,-.185,.35],tp:'hip',aim:[0,-.178,.25]},
  hands:{grip:GRP(),fore:under([0,.040,.36],.030),mag:hand('mag',[.112,.020,.150],FW,[0,-1,0],.045),lid:hand('lid',[0,.172,.01],FW,RT,.012),top:hand('lid',[0,.19,.05],BK,RT,.02),belt:hand('mag',[.072,.11,.150],BK,RT,.01),bolt:hand('bolt',[-.064,.090,.190],UP,[-.1,0,1],.012)},
  fire:T(.07,{gun:kick(.07,.013,.6,.8),trigger:[[0,16],[.07,16]],bolt:[[0,0],[.022,.05,'out'],[.055,0]],lid:[[0,0],[.02,-1.2],[.05,0]],R:GR},[[0,'shot'],[.022,'case'],[.024,'link']]),
- last:T(.24,{gun:kick(.24,.016,.8,.8),trigger:pull,bolt:[[0,0],[.022,.05,'out'],[.24,.05]],R:GR},[[0,'shot'],[.022,'case'],[.08,'clack'],[.09,'spindown']]),
+ last:T(.24,{gun:kick(.24,.016,.8,.8),trigger:shot,bolt:[[0,0],[.022,.05,'out'],[.24,.05]],R:GR},[[0,'shot'],[.022,'case'],[.08,'clack'],[.09,'spindown']]),
  reload:T(3.9,{gun:[[0,O],[.28,[-.01,0,-.02,4,-8,14]],[.52,[-.01,.012,-.02,7,-8,15],'out'],[.94,[-.01,.014,-.02,5,-9,20],'out'],[1.7,[-.01,.002,-.02,4,-9,19]],[1.86,[-.01,-.012,-.02,2,-9,12],'out'],[2.4,[-.01,.004,-.02,4,-9,18]],[2.86,[-.01,-.026,-.02,-3,-6,6],'out'],[3.1,[-.005,.004,0,2,-3,4]],[3.9,O]],
    L:[[0,'fore','grip'],[.32,'lid','pinch'],[.54,'lid','pinch'],[.76,'mag','open'],[.84,'mag','grip'],[1.16,'pouch','grip'],[1.42,'pouch','grip'],[1.84,'mag','grip'],[1.96,'mag','grip'],[2.12,'belt','pinch'],[2.42,[0,.148,.155],'pinch'],[2.58,[.03,.27,.06],'flat','out'],[2.84,'top','flat','in'],[2.92,'top','flat'],back(3.4)],R:GR,
    lid:[[0,0],[.36,0],[.56,-72,'out'],[.64,-66],[2.60,-66],[2.84,0,'in'],[2.88,-4,'out'],[2.94,0]],saw:[[0,0],[1.9,0],[2.42,120,'io']],
@@ -194,6 +194,8 @@ const carry=(m,tr)=>{const L=tr.k.L;if(!L)return;for(let i=0;i<L.length;i++){if(
 const front={rkpoint:1,rkfour:1,rksteer:1,rkshark:1};
 const low={lmgpan:[-.02,-.03,.05],lmgbelt:[-.03,-.075,.07],lmgsaw:[-.03,-.06,.07],lmgwater:[-.02,-.045,.05],lmgtop:[-.01,-.03,.04],lmgsix:[0,-.02,.04]};
 for(const id in M){const m=M[id];for(const n of['reload','empty']){const tr=m[n];if(!tr||tr.done)continue;tr.done=1;carry(m,tr);const w=low[id];if(front[id])tr.k.gun=tr.k.gun.map(e=>e[1]!==O&&e[1][4]<-15?[e[0],[id==='rkpoint'?-.07:0,e[1][1],e[1][2]+(id==='rkpoint'?.30:.20),e[1][3]*.5,78+(e[1][4]+30)*.5,e[1][5]*.5],...e.slice(2)]:e);if(w)tr.k.gun=tr.k.gun.map(e=>e[1]===O?e:[e[0],e[1].map((v,i)=>v+(w[i]||0)),...e.slice(2)]);}}
+/* a big tube is looked at from further off */
+for(const id in M)if(GBG.rockets[id]&&M[id].look){const g=M[id].look.k.gun;M[id].look.k.gun=g.map(e=>e[1]===O?e:[e[0],[e[1][0],e[1][1]-.02,e[1][2]+(id==='rkfour'?.20:.13),...e[1].slice(3)],...e.slice(2)]);}
 /* taking away is taking out, backwards and a third quicker; a bazooka with nothing in reloads as always */
 for(const id in M){const m=M[id],D=GBG.def[id];if(!m.empty)m.empty=m.reload;if(!m.last)m.last=m.fire;if(m.draw&&!m.away){const f=.66,d=m.draw.d*f,k={};for(const n in m.draw.k)k[n]=m.draw.k[n].map(e=>[+(d-e[0]*f).toFixed(3),...e.slice(1).filter(q=>!['in','out','io','lin'].includes(q))]).reverse();m.away=T(d,k,[]);}if(D)D.hands=m.hands;GK.geo.delete(id);GK.geo.delete(id+'~');}
 }

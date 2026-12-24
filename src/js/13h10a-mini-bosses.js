@@ -71,6 +71,35 @@ const kit=C=>{const X={C,sculpt:(p,o)=>sculpt(C,p,o)};
   /* a band round a limb: like the dark rims of its tail */
   X.rim=(w,p,d,R,t=.05,c=COL.rim,pt=PT.rim)=>{d=new V3(...d).normalize();const u=new V3().crossVectors(d,Math.abs(d.y)>.8?new V3(1,0,0):new V3(0,1,0)).normalize(),v=new V3().crossVectors(d,u),n=18,P=[];for(let i=0;i<=n;i++){const a=i/n*2*PI;P.push(new V3(...p).addScaledVector(u,Math.cos(a)*(R[0]||R)).addScaledVector(v,Math.sin(a)*(R[1]||R)).toArray());}X.set(pt);C.tube(w,P,t,c,{seg:6,cap:0,up:d.toArray()});};
   return X;};
+/* ---- what the family shares: skull, hands, claws, all drawn once at the king's measures and carried to another place and size ---- */
+const HB=[0,3.46,.60],HW=[2.60,1.26,.08];
+MBS.hm=o=>{const at=o.at||HB,S=o.s||[1,1,1];return p=>[at[0]+(p[0]-HB[0])*S[0],at[1]+(p[1]-HB[1])*S[1],at[2]+(p[2]-HB[2])*S[2]];};
+MBS.headBones=(C,o)=>{const M=MBS.hm(o);C.bone('Neck','Chest',M(o.neck||[0,3.22,.28]));C.bone('Head','Neck',M([0,3.48,.58]));C.bone('Jaw','Head',M([0,3.50,.66]));for(const[s,q]of[[1,'L'],[-1,'R']])C.bone('Eye'+q,'Head',M([s*.215,3.735,1.235]));};
+/* the skull: a long smooth dome over a mouth full of teeth. o {at, s [x,y,z] sizes, tl teeth's length, tusk 0..1, dome [prims] more on top, brow, neck false = none} */
+MBS.skull=function*(C,X,o={}){const M=MBS.hm(o),S=o.s||[1,1,1],m=Math.cbrt(S[0]*S[1]*S[2]),H=[],hc=(n,a,bb,r,q,k)=>H.push({n,a:M(a),b:M(bb),r:r*m,q:q*m,k:k*m}),he=(n,c,r,k,e,cut)=>H.push({n,c:M(c),r:r.map((v,i)=>v*S[i]),k:k*m,e,cut}),both=f=>{f(1,'L');f(-1,'R');},tl=(o.tl||1)*m;
+ if(o.neck!==false)hc('Neck',o.neck?[0,o.neck[1],o.neck[2]]:[0,3.22,.25],[0,3.46,.62],.36*(o.nk||1),.33*(o.nk||1),.10);he('Head',[0,3.76,.80],[.42,.33,.62],.10,[.12,0,0]);he('Head',[0,3.90,.46],[.33,.27,.50],.10,[.35,0,0]);he('Head',[0,3.66,1.22],[.36,.19,.27],.08);for(const d of o.dome||[])he('Head',...d);
+ both(s=>{hc('Head',[s*.07,3.86-.04*(o.brow||0),1.36],[s*.36,3.83+.05*(o.brow||0),1.14],.085,.10,.05);he('Head',[s*.34,3.60,.95],[.13,.17,.24],.07);hc('Head',[s*.13,4.06,.75],[s*.15,4.08,.25],.07,.05,.07);he('Head',[s*.10,3.68,1.46],[.05,.04,.05],.03);});
+ he('Head',[0,3.50,1.18],[.30,.115,.40],.03,[-.06,0,0],1);both(s=>he('Head',[s*.215,3.735,1.36],[.085,.062,.10],.035,[0,s*.4,s*-.25],1));
+ both(s=>hc('Jaw',[s*.31,3.44,.72],[s*.20,3.32,1.28],.135,.115,.07));he('Jaw',[0,3.31,1.30],[.25,.12,.17],.07);he('Jaw',[0,3.30,1.0],[.24,.09,.36],.06);he('Jaw',[0,3.22,1.36],[.10,.08,.09],.05);for(const d of o.jaw||[])he('Jaw',...d);
+ const at=o.at||HB,inv=p=>[(p[0]-at[0])/S[0],(p[1]-at[1])/S[1]+HB[1],(p[2]-at[2])/S[2]+HB[2]];
+ yield*X.sculpt(H,{h:.040*m,soft:.05*m,color:(p,n)=>{const[x,y,z]=inv(p),in_=y>3.36&&y<3.61&&Math.abs(x)<.31&&z>.75&&z<1.50&&(n[1]>.35&&y<3.47||n[1]<-.35&&y>3.50||z<1.0&&n[2]>.3);return in_?{c:CRK.col(COL.gum).map(v=>v*(.35+.65*ss(.8,1.4,z))),s:[PT.wet,1,0,1]}:null;}});
+ /* teeth: long ones and short ones, outside the lips like its cousin's */for(let i=-4;i<=4;i++){const u=i/4,l=[.24,.16,.21,.14][Math.abs(i)%4]*tl;X.horn('Head',M([u*.29,3.575,1.44-.30*u*u]),[u*.18,-1,.10],l,.036*m,COL.horn,{b:[0,0,-1],k:.25});}
+ for(let i=-4;i<4;i++){const u=(i+.5)/4,l=[.15,.21,.13,.18][Math.abs(i*3)%4]*tl;X.horn('Jaw',M([u*.26,3.38,1.42-.28*u*u]),[u*.20,1,.14],l,.033*m,COL.horn,{b:[0,0,-1],k:.2});}
+ if(o.tusk!==0)both(s=>X.horn('Jaw',M([s*.235,3.37,1.26]),[s*.45,1,.30],.40*m*(o.tusk||1),.062*m,COL.horn,{b:[-s,0,-.4],k:.35,seg:8}));
+ X.set(PT.wet);C.tube('Jaw',[[0,3.40,.85],[0,3.43,1.12],[0,3.41,1.34]].map(M),[[.14,.045],[.13,.05],[.07,.03]].map(r=>r.map(v=>v*m)),COL.gum,{seg:8,sm:2});
+ /* eyes: little coals under the brow */both((s,q)=>{const e=(o.eye||1)*m;X.set(PT.glow);C.ball('Eye'+q,M([s*.215,3.735,1.300]),[.062*e,.050*e,.045*e],COL.amber,{seg:12,e:[0,s*.4,0]});X.set(PT.wet);C.ball('Eye'+q,M([s*.222,3.735,1.338]),[.018*e,.040*e,.016*e],0x120608,{seg:8,e:[0,s*.4,0]});});yield;};
+MBS.hw=(wr,k,s)=>p=>[s*(wr[0]+(p[0]-HW[0])*k),wr[1]+(p[1]-HW[1])*k,wr[2]+(p[2]-HW[2])*k];
+MBS.handBones=(C,s,q,wr,k)=>{const M=MBS.hw(wr,k,s);C.bone('Hd'+q,'Lo'+q,M(HW));C.bone('Fa'+q,'Hd'+q,M([2.86,.92,.12]));C.bone('Fb'+q,'Fa'+q,M([3.03,.70,.14]));C.bone('Tm'+q,'Hd'+q,M([2.62,1.10,.30]));};
+/* a hand of three fingers and a thumb; the arm must come along (.617,-.787). fl fingers' length, cw claws */
+MBS.hand=function*(C,X,s,q,wr,k=1,{fl=1,cw=1,th=1}={}){const M=MBS.hw(wr,k,s),G=[],F=(p)=>{const t=Math.max(0,(p[0]-2.86)/.29);return[p[0]+.29*t*(fl-1),p[1]-.40*t*(fl-1),p[2]];},gc=(n,a,b,r,w,kk)=>G.push({n,a:M(F(a)),b:M(F(b)),r:r*k*th,q:w*k*th,k:kk*k});gc('Lo'+q,[2.44,1.47,.06],[2.60,1.26,.08],.185,.185,.08);G.push({n:'Hd'+q,c:M([2.72,1.10,.10]),r:[.20*k*th,.27*k,.29*k],k:.09*k,e:[0,0,s*.65]});
+ for(let i=0;i<3;i++){const z=.12+(i-1)*.20,p=[2.86,.92,z],c=[3.03,.70,z*1.02];gc('Hd'+q,[2.80,1.0,z],p,.13,.128,.05);gc('Fa'+q,p,c,.122,.112,.035);gc('Fb'+q,c,[3.15,.52,z*1.04],.110,.092,.03);G.push({n:'Fa'+q,c:M([2.905,.94,z]),r:[.10*k*th,.10*k*th,.095*k*th],k:.03*k});}
+ gc('Tm'+q,[2.62,1.12,.28],[2.62,.92,.46],.115,.10,.05);gc('Tm'+q,[2.62,.92,.46],[2.70,.78,.52],.10,.085,.03);yield*X.sculpt(G,{h:.043*Math.sqrt(k*th),soft:.05*k});
+ for(let i=0;i<3;i++)X.horn('Fb'+q,M(F([3.17,.50,.12+(i-1)*.208])),[s*.5,-.85,0],.22*k*cw,.062*k*th,COL.claw,{b:[-s,-.3,0],k:.5});X.horn('Tm'+q,M([2.71,.77,.53]),[s*.35,-.9,.2],.17*k*cw,.052*k*th,COL.claw,{b:[-s,-.3,0],k:.4});yield;};
+MBS.claws=(X,n,s,p,k=1)=>{for(let i=0;i<3;i++)X.horn(n,[s*(p[0]+(i-1)*.185*k),p[1],p[2]],[s*(i-1)*.2,-.05,1],.15*k,.055*k,COL.claw,{b:[0,-1,0],k:.4});};
+/* bones of a whole one from its rig (R), with r.hip r.spine r.chest */
+MBS.bones=(C,D,o={})=>{const r=D.rig,m=(p,s)=>[p[0]*s,p[1],p[2]];C.bone('Hip',null,r.hip);C.bone('Spine','Hip',r.spine);C.bone('Chest','Spine',r.chest);MBS.headBones(C,o);for(const[s,q]of[[1,'L'],[-1,'R']]){C.bone('Sh'+q,'Chest',m([r.sh[0]*.45,r.sh[1],r.sh[2]],s));C.bone('Up'+q,'Sh'+q,m(r.sh,s));C.bone('Lo'+q,'Up'+q,m(r.el,s));MBS.handBones(C,s,q,r.wr,r.hk||1);C.bone('Th'+q,'Hip',m(r.hp,s));C.bone('Sn'+q,'Th'+q,m(r.kn,s));C.bone('Ft'+q,'Sn'+q,m(r.an,s));}if(D.tail)for(let i=0;i<7;i++)C.bone('T'+i,i?'T'+(i-1):'Hip',D.tail.at0(i,7));};
+/* cloth: a skirt of flaps round the hips, or any sheet: rings of points */
+MBS.sheet=(C,w,R,color,{pt=PT.cloth,shade=.5}={})=>{const X=C.X,c=CRK.col(color);C.set(pt,1,0,1);const id=[],n=R[0].length;for(let i=0;i<R.length;i++)id.push(R[i].map((p,j)=>{const a=R[Math.min(R.length-1,i+1)][j],b=R[Math.max(0,i-1)][j],u=R[i][Math.min(n-1,j+1)],v=R[i][Math.max(0,j-1)],N=CRK.nrm(CRK.cross(CRK.sub(u,v),CRK.sub(a,b)));return C.v(p,N,c.map(q=>q*(1-shade*.5+shade*.5*Math.sin(j*1.9))),typeof w==='function'?w(p,i/(R.length-1),j/(n-1)):[[w,1]]);}));for(let i=0;i<R.length-1;i++)for(let j=0;j<n-1;j++)X.push(id[i][j],id[i][j+1],id[i+1][j+1],id[i][j],id[i+1][j+1],id[i+1][j]);};
 MBS.kind=function(id){const D=MBS.D[id];if(!D)return null;let K=MBS.K[id];if(!K){K=MBS.K[id]={id,ok:0};K.go=(function*(){const C=CRK.make({seed:D.seed||11}),X=kit(C);yield*D.body(C,X);yield;K.B=C.B;K.ix=C.ix;K.n=C.B.length;K.g=C.done();K.g.userData.ink=null;K.ok=1;K.go=null;})();}return K;};
 MBS.work=(id,ms)=>{const K=MBS.kind(id);if(!K||K.ok)return true;const t=performance.now();do{K.go.next();}while(!K.ok&&performance.now()-t<ms);return!!K.ok;};
 MBS.jobs=L=>{L.push(()=>mineN3());for(const id in MBS.D)for(let i=0;i<160;i++)L.push(()=>MBS.work(id,5));};
@@ -111,9 +140,11 @@ MBS.fx=dt=>{tossTick(dt);const G=state&&state.maze?scene:null;if(!PUF){PUF=new T
 const TS=[];MBS.rockGeo=()=>MBS.rg||(MBS.rg=(()=>{const g=new THREE.IcosahedronGeometry(1,1),P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),k=.86+.22*Math.sin(x*4.1+y*2.7)*Math.cos(z*3.7-y);P.setXYZ(i,x*k,y*k*.85,z*k);}g.computeVertexNormals();return g;})());
 MBS.rock=(g,r)=>{const m=new THREE.Mesh(MBS.rockGeo(),WM.material);m.scale.setScalar(r);m.castShadow=true;m.raycast=()=>{};g.add(m);return m;};
 MBS.toss=o=>{TS.push({t:0,ax:new V3().randomDirection(),...o});};
-const tossTick=dt=>{for(let i=TS.length-1;i>=0;i--){const o=TS[i],p=o.m.position,u=_a.copy(p).normalize();o.t+=dt;o.v.addScaledVector(u,-(o.g||13)*dt);p.addScaledVector(o.v,dt);o.m.rotateOnWorldAxis(o.ax,dt*6);const y=p.length()-R;let end=y<o.r*.5||o.t>5||y<8&&mazePen(p.clone().normalize(),o.r*.5)>0;if(fp&&!VIT.down&&!o.hit){const h=cl(p.dot(fp.p)-R-(fp.y||0),.2,1.6);if(_b.copy(fp.p).multiplyScalar(R+(fp.y||0)+h).distanceTo(p)<o.r+.4){o.hit=1;if(hurt(dm(o.dmg)))MZRN.shove(o.v.clone().normalize(),1.8);end=true;}}
-  if(end){for(let k=0;k<12;k++)MZRN.bit('rock',p,.10+.16*Math.random(),null,3);MBS.puff(p,6,.5,2);snd('impact-deep-hard',p,{g:.8,rate:.8});jolt(p,.4,10);o.m.parent&&o.m.parent.remove(o.m);TS.splice(i,1);}}};
+const tossTick=dt=>{for(let i=TS.length-1;i>=0;i--){const o=TS[i],p=o.m.position,u=_a.copy(p).normalize();o.t+=dt;o.v.addScaledVector(u,-(o.g||13)*dt);p.addScaledVector(o.v,dt);o.m.rotateOnWorldAxis(o.ax,dt*6);const y=p.length()-R;let end=y<o.r*.5||o.t>5||y<8&&mazePen(p.clone().normalize(),o.r*.5)>0;if(fp&&!VIT.down&&!o.hit){const h=cl(p.dot(fp.p)-R-(fp.y||0),.2,1.6);if(_b.copy(fp.p).multiplyScalar(R+(fp.y||0)+h).distanceTo(p)<o.r+.4){o.hit=1;if(hurt(dm(o.dmg)))MZRN.shove(o.v.clone().normalize(),o.sh??1.8,o.up);end=true;}}
+  if(end&&o.end){o.end(p,o);TS.splice(i,1);}else if(end){for(let k=0;k<12;k++)MZRN.bit('rock',p,.10+.16*Math.random(),null,3);MBS.puff(p,6,.5,2);snd('impact-deep-hard',p,{g:.8,rate:.8});jolt(p,.4,10);o.m.parent&&o.m.parent.remove(o.m);TS.splice(i,1);}}};
 const dm=n=>MZRD.on&&MZRN.dmg?MZRN.dmg(n):n;MBS.dm=dm;
+/* nobody walks through them: you slide off, gently */
+MBS.apart=(p,m)=>{if(!fp||VIT.down||(fp.y||0)>2.2)return;const d=fp.p.angleTo(p)*R;if(d>=m)return;const v=_a.copy(fp.p).sub(p);v.addScaledVector(p,-v.dot(p));if(v.lengthSq()<1e-10)v.set(p.y,p.z,p.x).cross(p);v.normalize();const q=_b.copy(fp.p).addScaledVector(v,Math.min(m-d,.09)/R).normalize();if(mazePen(q,.38)<=Math.max(0,mazePen(fp.p,.38)))fp.p.copy(q);};
 /* ================= one of them ================= */
 class Boss{
  constructor(id,o){const D=this.D=MBS.D[id];this.id=id;this.o=o;this.name=D.name;this.c=o.c.clone().normalize();this.r=o.r||11;this.lv=o.lv||1;this.dead=false;this.max=this.hp=Math.round((D.hp||130)*(1+.28*(this.lv-1)));this.pow=1+.10*(this.lv-1);this.f0=o.f.clone();this.p=this.c.clone();this.h=o.f.clone();this.v=new V3();this.kb=new V3();this.y=0;this.vy=0;this.st='wait';this.ph=0;this.t=0;this.clk=rnd(9);this.cd=1;this.got=0;this.poise=0;this.imm=0;this.sp={};this.root=new THREE.Group();this.root.matrixAutoUpdate=false;o.g.add(this.root);this.P=MBS.pose(null,{});this.from=this.P.slice();this.mw=new M4();this.iw=new M4();this.last='';this.fd=0;this.bar=0;if(MBS.K[id]&&MBS.K[id].ok)this.build();D.wait&&D.wait(this);MBS.live.push(this);}
@@ -180,6 +211,7 @@ class Boss{
   if(this.kb.lengthSq()>.02){this.go(this.kb,dt);this.kb.multiplyScalar(Math.exp(-5*dt));}
   this.v.lerp(this.mv||V||_c.set(0,0,0),1-Math.exp(-(this.mv?14:6)*dt));
   const P=this.P,k=1-Math.exp(-dt*(this.A?this.A.rk||26:9));for(let i=0;i<NP;i++)P[i]+=(tg[i]-P[i])*k;
+  if(!this.y&&this.st!=='die'&&this.st!=='wait')MBS.apart(this.p,(this.D.rad||1.1)*.95);
   this.place();this.pose(dt);this.mt.userData.U.uHit.value=this.fl*this.fl;this.mt.userData.U.uHot.value=damp(this.mt.userData.U.uHot.value,this.ph&&this.hp>0?1:0,2,dt);this.mt.userData.U.uFd.value=this.fd;this.ink.visible=this.fd<=0&&this.dist()<45;this.mt.userData.U.uTm.value=this.clk%60;D.tick&&D.tick(this,dt);}
  /* feet: each stands where it stands until it's left behind */
  limb(F,dt,home,fast){const G=this.gy(),L=this.lm=(this.lm||{b:[0,0]});if(!F.w){F.w=home.clone();F.yaw=0;F.hd=this.h.clone();}const far=F.w.distanceTo(home),sp=this.v.length()+(this.rv||0),thr=(this.D.thr||.42)+.06*sp;
@@ -203,12 +235,12 @@ class Boss{
    const cu=P[19+i];B.ax('Fa'+s,J.hin,cu*1.45);B.ax('Fb'+s,J.hin,cu*1.75);B.ax('Tm'+s,J.hin,cu*.9);});
   if(this.T)this.tail(dt);D.pose&&D.pose(this,dt);const O=this.sk.boneMatrices,W=B.W;for(let i=0;i<W.length;i++)O.set(W[i].elements,i*16);this.sk.boneTexture.needsUpdate=true;}
  /* the tail: a chain in the world, each joint after its place on the curve, the end the laziest */
- tail(dt){const D=this.D.tail,n=D.n,T=this.T,B=this.B,k0=this.P[33],t=this.clk;for(let i=0;i<=n;i++){const u=i/n,a=D.at(u,k0,t,this),g=B.at('Hip',a).applyMatrix4(this.mw);if(i===0||!this.T0){T[i].copy(g);continue;}const v=this.Tv[i],w=mix(20,8.5,u)*(this.ts||1);v.addScaledVector(_a.copy(g).sub(T[i]),w*w*dt).multiplyScalar(Math.exp(-1.15*w*dt));T[i].addScaledVector(v,dt);const l=T[i].length();if(l<R+.12)T[i].multiplyScalar((R+.12)/l);}this.T0=1;
+ tail(dt){const D=this.D.tail,n=D.n,T=this.T,B=this.B,k0=this.P[33],t=this.clk;for(let i=0;i<=n;i++){const u=i/n,a=D.at(u,k0,t,this),g=B.at('Hip',a).applyMatrix4(this.mw);if(this.hold&&i)g.copy(T[0]).sub(_b.copy(this.h).multiplyScalar(u*this.D.tail.L)).addScaledVector(_x.crossVectors(this.p,this.h),Math.sin(u*4)*.5).setLength(R+.3);if(i===0||!this.T0){T[i].copy(g);continue;}const v=this.Tv[i],w=mix(20,8.5,u)*(this.ts||1);v.addScaledVector(_a.copy(g).sub(T[i]),w*w*dt).multiplyScalar(Math.exp(-1.15*w*dt));T[i].addScaledVector(v,dt);const l=T[i].length();if(l<R+.12)T[i].multiplyScalar((R+.12)/l);}this.T0=1;
   const Q=T.map(p=>p.clone().applyMatrix4(this.iw)),pole=new V3(0,0,1);for(let i=0;i<n;i++)B.aim('T'+i,_x.set(...D.at0(i+1,n)).clone(),new V3(1,0,0),Q[i],Q[i+1],_z.set(1,0,0).clone());}
  remove(){this.aimOn(false);this.bar=0;const i=MBS.live.indexOf(this);if(i>=0)MBS.live.splice(i,1);if(this.root.parent)this.root.parent.remove(this.root);if(this.sk)this.sk.dispose();this.D.gone&&this.D.gone(this);}}
-MBS.Boss=Boss;
+MBS.Boss=Boss;MBS.Bod=Bod;MBS.elbow=elbow;MBS.toRig=(B,sk)=>{const O=sk.boneMatrices,W=B.W;for(let i=0;i<W.length;i++)O.set(W[i].elements,i*16);sk.boneTexture.needsUpdate=true;};
 MBS.make=(id,o)=>new Boss(MBS.D[id]?id:'king',o);
-Object.defineProperty(MBS,'kinds',{configurable:true,get:()=>Object.keys(MBS.D).map(id=>({id,name:MBS.D[id].name}))});
+Object.defineProperty(MBS,'kinds',{configurable:true,get:()=>Object.keys(MBS.D).filter(id=>!MBS.D[id].hid).map(id=>({id,name:MBS.D[id].name}))});
 /* his health on top, as for the great bosses (13l) */
 if(!MBS.bar0){MBS.bar0=bossBar;bossBar=F=>{if(!F){const B=MBS.live.find(b=>b.on&&b.bar&&fp&&b.dist()<40);if(B)F=B.hp<=0?{id:'mbs'+B.id,won:1}:{id:'mbs'+B.id,name:B.name,sub:'',hp:Math.max(0,B.hp),max:B.max};}return MBS.bar0(F);};}
 /* dust, waves and stones run with the maze's own clock */

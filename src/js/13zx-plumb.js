@@ -4,7 +4,7 @@
    plumbSpot(o, rec) finds the place once per look, from the model: beside it, near its back, where a short straight piece meets it → {x, z foot, y valve, e which side, d how far to the thing}.
    plumbIndex (from tapIndex): of the pipes that touch a thing only the nearest is drawn on to its connector; the rules of who gets water don't change.
    o.userData.plb = {g the connector, u what's under the floor, sig, ring}. Not part of the item's own make: its squares, outline and picture stay what they were. */
-var PLB={C:new Map(),ring:null,rm:[null,null]};
+var PLB={q:[],C:new Map(),ring:null,rm:[null,null]};
 {const RC=new THREE.Raycaster(),H=SUB/2;
 globalThis.plumbSpot=function(o,rec){const k=rec.type+'|'+styKey(rec);let S=PLB.C.get(k);if(S)return S;const b=footBox({...rec,sz:1}),f=footRect({...rec,sz:1},[0,0],0),cx=(b.x0+b.x1)/2,hw=f.w*SUB/2;o.updateMatrixWorld(true);
   const W=o.matrixWorld,sc=new V3().setFromMatrixScale(W).x||1,see=h=>{for(let m=h.object;m&&m!==o;m=m.parent)if(!m.visible||m.userData.plb)return false;const q=h.object.material;return!(h.object.userData.ink||q&&(q.visible===false||q.side===THREE.BackSide));}/* glass only if there's nothing better */,glass=h=>h.object.material?.transparent?.25:0;let best=null;
@@ -17,7 +17,9 @@ const conn=(K,S)=>{const C=0xb9c2c8,B=PIPE_B,{x,y,z,e,d}=S,r=.021;K.c(.058,.014,
   if(d>.03){K.c(r*.86,d,C,x-e*d/2,y,z,0,0,Math.PI/2);if(d>.10)K.c(.029,.022,B,x-e*.045,y,z,0,0,Math.PI/2,.029,6);}K.c(.040,.014,B,x-e*Math.max(0,d-.006),y,z,0,0,Math.PI/2);if(d>.05)K.c(.029,.022,B,x-e*(d-.022),y,z,0,0,Math.PI/2,.029,6);};
 const dumb=g=>{g.traverse(m=>{m.raycast=()=>{};if(m.isMesh)m.userData.fine=1;m.userData.plb=1;});return g;};
 const add=globalThis.plumbOn=(o,rec)=>{const S=plumbSpot(o,rec),g=new THREE.Group();supMesh(g,`plb${rec.type}|${styKey(rec)}`,K=>conn(K,S),{metal:true,ink:.006});dumb(g);o.add(g);o.userData.plb={g,S,u:null,sig:''};};
-{const a0=addObj;addObj=function(kind,key,rec){a0(kind,key,rec);if(kind!=='items'||!WATER_USE[rec.type]||rec.bp)return;try{const o=objs.items.get(key);if(o)add(o,rec);}catch(e){console.warn(e);}};}
+{const a0=addObj;addObj=function(kind,key,rec){a0(kind,key,rec);if(kind!=='items'||!WATER_USE[rec.type]||rec.bp)return;try{const o=objs.items.get(key);if(o)PLB.q.push([o,rec]);}catch(e){console.warn(e);}};
+  /* arriving: finding the place wants the thing's finished shape, so it waits until that's made (12w8b2), one a frame */
+  const l0=landTick;landTick=function(dt){l0(dt);const q=PLB.q;if(!q.length||flight)return;for(let n=q.length;n--;){const[o,rec]=q.shift();if(!o.parent)continue;if(!styReady({...rec,sz:1},1)&&(o.userData.plbW=(o.userData.plbW||0)+1)<600){q.push([o,rec]);continue;}try{add(o,rec);}catch(e){console.warn(e);}WTR.t=0;return;}};}
 /* a place of the thing in lot tiles, and back */
 const toLot=(rec,x,z)=>{const c=itemC(rec),t=(rec.rot||0)*Math.PI/2,cs=Math.cos(t),sn=Math.sin(t);return[c[0]+(x*cs+z*sn)/T,c[1]+(z*cs-x*sn)/T];},toOwn=(rec,u,v)=>{const c=itemC(rec),t=(rec.rot||0)*Math.PI/2,cs=Math.cos(t),sn=Math.sin(t),a=(u-c[0])*T,b=(v-c[1])*T;return[a*cs-b*sn,a*sn+b*cs];};
 globalThis.plumbIndex=function(P,dev){const L=new Map();
