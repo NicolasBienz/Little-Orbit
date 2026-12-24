@@ -92,4 +92,5 @@ styled('ndesk',{top:.82,ink:.008,near:16,
     const Q=[];for(let k=0;k<=16;k++){const t=PI*k/16;Q.push([Math.cos(t)*.066,Math.sin(t)*.066]);}K.put(F,K.plate(Q,.022,[],.003),K.M,0,.085,-.303,{gr:'v'});K.box(F,.68,.050,.034,b,0,.060,-.295,{gr:'h',b:.003});
     K.top(F,[w,.75],.030,b,0,.785,0,{edge:'sq',r:.004});K.top(F,[w-.04,.71],.036,a,0,.82,0,{edge:'bev',r:.006});things(K,L,.82);}}
   ]});
+for(const id of['ndesk'])BX.light(id);
 }
