@@ -93,5 +93,6 @@ function ncbScan(lot){let O=null;try{O=ncbRead(lot);}catch(e){console.error('ncb
 {let sig=null,wait=0,q=[];const c0=commit;commit=function(...a){const r=c0(...a);NCB.dirty=1;return r;};const u0=undo;undo=function(...a){const r=u0(...a);NCB.dirty=1;return r;};const r0=redo;redo=function(...a){const r=r0(...a);NCB.dirty=1;return r;};
  NCB.enters.push(on=>{if(on){NCB.map.clear();NCB.dirty=1;q=[];}});
  NCB.lots=()=>Object.keys(state.lots).filter(k=>state.lots[k].owner==='you'&&(state.lots[k].ncb||state.lots[k].com||(state.ncb?.old||[]).includes(k))||state.lots[k].owner==='client');
- NCB.ticks.push(dt=>{if(NCB.dirty){NCB.dirty=0;wait=.45;}if(wait>0){wait-=dt;if(wait<=0){q=NCB.lots();for(const k of[...NCB.map.keys()])if(!q.includes(k))NCB.map.delete(k);NCB.scanned=0;}}else if(q.length){const id=q.shift();ncbScan(id);if(!q.length){NCB.rv++;NCB.scanned=1;for(const f of NCB.reads)f();}}});}
+ const done=()=>{NCB.rv++;NCB.scanned=1;for(const f of NCB.reads)f();};
+ NCB.ticks.push(dt=>{if(NCB.dirty){NCB.dirty=0;wait=.45;}if(wait>0){wait-=dt;if(wait<=0){q=NCB.lots();for(const k of[...NCB.map.keys()])if(!q.includes(k))NCB.map.delete(k);NCB.scanned=0;if(!q.length)done();/* nothing built yet: read as well, or nobody would come, the foreman neither */}}else if(q.length){ncbScan(q.shift());if(!q.length)done();}});}
 NCB.reads=[];
