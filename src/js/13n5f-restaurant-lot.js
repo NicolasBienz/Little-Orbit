@@ -2,9 +2,9 @@
    The restaurant engine (13n5c) works for any place V. This file makes V out of what stands on one of the player's lots; 13n5f2 brings the guests, 13n5f3 is the player as the owner and the screen.
    SWITCHED OFF: RST_LOT=false, nothing of it runs or shows. rstDev(lotId?) in a test turns it on for this visit.
    rstLot(id) → V now, or V.miss = what's missing (words). rslMake(id) is the same as a generator, a little at a time.
-   V as in tools/bolon/PLAN.md, and: V.F the lot, V.G its grid, V.miss [words], V.land where the chiva comes down, V.dish(id) a dish's row with the player's price, seats {p f t tp key}, cook {p f st key}.
+   V as in tools/bolon/PLAN.md, and: V.F the lot, V.gr its grid, V.miss [words], V.land where the chiva comes down, V.see the way in. In seats, cook, till, hatch, sink: key = the thing it belongs to.
    The grid G: cells of RG m on the lot's own plane, x and z in metres from its middle, RSL_M m of open ground round it. ok 0 blocked, 1 tight, 2 roomy; y the floor over R. navWay (13n5) finds the ways in it.
-   Doors count as open; whoever comes near one opens it (rslDoors). Only the ground floor. It's worked out again half a second after something on the planet changed (commit), and a chair that is still there keeps its seat object. */
+   Doors count as open; whoever comes near one opens it (rslDoors). Only the ground floor. It's worked out again half a second after something on the planet changed (commit): the same places as before → only the grid is new; others → rslSwap (13n5f2) starts it afresh with everybody who is there. */
 var RST_LOT=false,RSL={on:false,V:null,dirty:0,job:null,carry:null,L:[],doors:new Map(),mute:0};
 {
 const RG=.25,RSL_M=9,KN=NC/RG,_a=new THREE.Vector3(),_b=new THREE.Vector3(),_m=new THREE.Matrix4();
@@ -40,13 +40,12 @@ function*grid(id){const F=LF.get(id);if(!F)return null;const h=Math.ceil((Math.m
   const rc=G.rc=new Uint8Array(n*n),Q=[];for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){const x=Math.abs((i-h)*RG),z=Math.abs((j-h)*RG),k=j*n+i;if((x>hw+1||z>hh+1)&&ok[k]&&!rc[k]){rc[k]=1;Q.push(k);}}while(Q.length){const k=Q.pop();for(const e of[1,-1,n,-n])if(ok[k+e]&&!rc[k+e]){rc[k+e]=1;Q.push(k+e);}}return G;}
 /* ================= what stands there ================= */
 const tableTop=(r,d)=>d&&!d.wall&&!KC_ST.counter.ty.includes(r.type)&&!/^(kcounter1|stove|microwave|nightstand|barrel)$/.test(r.type)?styTopOf(r):0;
-const TILL=['mgdiner','cshop'];
 const _ray=new THREE.Raycaster();
 /* where a plate goes for somebody sitting at p looking along f: the first bit of a table in front, and a little further in */
 function plateSpot(p,f,F,hits){const u=_a.copy(p).normalize().clone(),o=new THREE.Vector3();_ray.far=.9;let s0=null,y0=0,key=null;for(let s=.18;s<=.86;s+=.04){o.copy(p).addScaledVector(f,s).addScaledVector(u,.75);_ray.set(o,u.clone().negate());let H=null;try{H=_ray.intersectObjects(hits,true).find(h=>h.object.visible&&!h.object.userData.ink&&!h.object.userData.fine);}catch(e){}const y=H?H.point.clone().sub(p).dot(u):-9;if(H&&y>.12&&y<.62){if(s0==null){s0=s;y0=y;let a=H.object;while(a&&!a.userData.key)a=a.parent;key=a&&a.userData.key;}if(s>=s0+.15)return{p:o.copy(p).addScaledVector(f,s0+.17).addScaledVector(u,y+.004),key};}else if(s0!=null)return s-s0>.1?{p:o.copy(p).addScaledVector(f,(s0+s)/2).addScaledVector(u,y0+.004),key}:null;}return s0!=null?{p:o.copy(p).addScaledVector(f,s0+.15).addScaledVector(u,y0+.004),key}:null;}
 function*survey(G,V){const F=G.F,id=G.id,miss=[],W=[],ST=[],SK=[],FR=[],TI=[],TB=[],CH=[];
   for(const[k,r]of Object.entries(state.items)){if(r.lot!==id||r.l||r.bp)continue;const o=objs.items.get(k),D=ITEM_BY[r.type];if(!o||!D)continue;const q={k,r,o,D,b:null};o.updateWorldMatrix(true,true);if(r.y){if(r.type==='microwave'&&powerAt(r).on)ST.push({...q,st:'micro'});continue;}
-    if(r.type==='kcounter')W.push(q);else if(r.type==='kcounter1')W.push({...q,small:1});if(r.type==='stove')ST.push({...q,st:'oven'});if(r.type==='microwave'&&powerAt(r).on)ST.push({...q,st:'micro'});if(r.type==='sink')SK.push(q);if(r.type==='fridge')FR.push(q);if(TILL.includes(r.type))TI.push(q);if(tableTop(r,D)>.5)TB.push(q);if(stySeat(r)||r.type==='chair'||r.type==='sofa2')CH.push(q);}
+    if(r.type==='kcounter')W.push(q);else if(r.type==='kcounter1')W.push({...q,small:1});if(r.type==='stove')ST.push({...q,st:'oven'});if(r.type==='microwave'&&powerAt(r).on)ST.push({...q,st:'micro'});if(r.type==='sink')SK.push(q);if(r.type==='fridge')FR.push(q);if(RSL_TILL.includes(r.type))TI.push(q);if(tableTop(r,D)>.5)TB.push(q);if(stySeat(r)||r.type==='chair'||r.type==='sofa2')CH.push(q);}
   yield;
   /* a place to stand at a thing: side 0 front, 1 back, 2 right, 3 left of it, dx along it. → a spot, or null */
   const taken=[],stand=(q,side=0,dx=0,r=.45,free=1)=>{const b=footBox(q.r),z=side===0?b.z1+.36:side===1?b.z0-.36:0,x=side===2?b.x1+.36:side===3?b.x0-.36:dx,p=q.o.localToWorld(new THREE.Vector3(x,0,z)),c=q.o.localToWorld(new THREE.Vector3(side<2?dx:0,0,0)),[X,Z]=xz(F,p),e=near(G,X,Z,r,free?(u,v)=>taken.some(t=>Math.hypot(t[0]-u,t[1]-v)<.5):null);return e?spot(e[0],e[1],c):null;};
@@ -82,15 +81,15 @@ function*survey(G,V){const F=G.F,id=G.id,miss=[],W=[],ST=[],SK=[],FR=[],TI=[],TB
   /* where the chiva comes down: level, open ground by the lot, near the way in */
   let land=null;if(V.see){const e=V.see[0],hw=F.w*T/2,hh=F.h*T/2;let bs=1e9;for(let a=0;a<48;a++){const t=a/48*6.2832,ux=Math.cos(t),uz=Math.sin(t),s=Math.min(hw/Math.max(1e-6,Math.abs(ux)),hh/Math.max(1e-6,Math.abs(uz)));for(const o of[4.2,5.4,6.6]){const x=ux*(s+o),z=uz*(s+o),nx=Math.abs(ux)*hh>Math.abs(uz)*hw?-Math.sign(ux):0,nz=nx?0:-Math.sign(uz);let bad=0,lo=1e9,hi=-1e9;for(let u=-4;u<=4&&!bad;u+=.5)for(let v=-1.4;v<=3.4;v+=.4){const k=cell(G,x+nz*u+nx*v,z-nx*u+nz*v);if(k<0||!G.ok[k]){bad=1;break;}lo=Math.min(lo,G.y[k]);hi=Math.max(hi,G.y[k]);}if(bad||hi-lo>1.1)continue;const d=Math.hypot(x-dq[0],z-dq[1])+(hi-lo)*6;if(d<bs){bs=d;land={x,z,nx,nz};}}}yield;
     if(land){const f=pt(F,land.x+land.nx,land.z+land.nz).sub(pt(F,land.x,land.z)),s=spot(land.x,land.z,null,f);Object.assign(land,s);land.wait=[];for(let i=0;i<8;i++){const q=near(G,land.x+land.nx*(2.9+(i%2)*.7)+land.nz*(-2.4+i*.7),land.z+land.nz*(2.9+(i%2)*.7)-land.nx*(-2.4+i*.7),1);if(q)land.wait.push(spot(q[0],q[1],land.p));}land.off=near(G,land.x+land.nx*2.1+land.nz*.7,land.z+land.nz*2.1-land.nx*.7,1.2)||[land.x,land.z];land.off=spot(land.off[0],land.off[1],null,f);}}
-  Object.assign(V,{G,F,seats,till,queue:Q,hatch,cook,sink,rest,door,owner,land,miss,fr:FR.map(q=>q.k)});return V;}
-/* the whole place; V: the one from before, to go on with */
-rslMake=function*(id,V){const G=yield*grid(id);if(!G)return null;V=V||{id:'lot:'+here()+':'+id,lot:id,R,root:null,seats:[]};yield*survey(G,V);
-  V.R=R;V.floor=d=>{const[x,z]=xz(V.F,d);return floorAt(V.G,x,z);};V.free=d=>{const[x,z]=xz(V.F,d),k=cell(V.G,x,z);return k>=0&&V.G.ok[k]>0;};
-  V.way=(N,s)=>{const a=xz(V.F,N.p),b=xz(V.F,s.p),w=way(V.G,a,b)||[b];return w.map(q=>[pt(V.F,q[0],q[1]).normalize(),id]);};return V;};
+  Object.assign(V,{gr:G,F,seats,till,queue:Q,hatch,cook,sink,rest,door,owner,land,miss,fr:FR.map(q=>q.k)});return V;}
+/* the whole place */
+rslMake=function*(id){const G=yield*grid(id);if(!G)return null;const V={id:'lot:'+here()+':'+id,lot:id,R,root:null,seats:[]};yield*survey(G,V);
+  V.R=R;V.floor=d=>{const[x,z]=xz(V.F,d);return floorAt(V.gr,x,z);};V.free=d=>{const[x,z]=xz(V.F,d),k=cell(V.gr,x,z);return k>=0&&V.gr.ok[k]>0;};
+  V.way=(N,s)=>{const a=xz(V.F,N.p),b=xz(V.F,s.p),w=way(V.gr,a,b)||[b];return w.map(q=>[pt(V.F,q[0],q[1]).normalize(),id]);};return V;};
 rstLot=id=>{const g=rslMake(id);let r=g.next();while(!r.done)r=g.next();return r.value;};
-RSL.near=(V,p,r,bad)=>{const[x,z]=xz(V.F,p),e=near(V.G,x,z,r,bad);return e?pt(V.F,e[0],e[1]).normalize():null;};
+RSL.near=(V,p,r,bad)=>{const[x,z]=xz(V.F,p),e=near(V.gr,x,z,r,bad);return e?pt(V.F,e[0],e[1]).normalize():null;};
 /* a picture of the grid, for tests */
-rslMap=V=>{const G=V.G,h=G.h,O=[];const M=new Map(),put=(s,c)=>{if(s&&s.p){const[x,z]=xz(V.F,s.p);M.set(cell(G,x,z),c);}};V.queue.forEach((q,i)=>put(q,i));V.seats.forEach(s=>put(s,'S'));V.cook.forEach(s=>put(s,'C'));put(V.till,'T');put(V.hatch,'H');put(V.sink,'W');put(V.door,'D');put(V.owner,'O');put(V.land,'L');for(let j=0;j<G.n;j++){let l='';for(let i=0;i<G.n;i++){const k=j*G.n+i;l+=M.has(k)?M.get(k):G.ok[k]===0?'#':!G.rc[k]?'x':G.ok[k]===1?',':'.';}O.push(l);}return O.join('\n');};
+rslMap=V=>{const G=V.gr,h=G.h,O=[];const M=new Map(),put=(s,c)=>{if(s&&s.p){const[x,z]=xz(V.F,s.p);M.set(cell(G,x,z),c);}};V.queue.forEach((q,i)=>put(q,i));V.seats.forEach(s=>put(s,'S'));V.cook.forEach(s=>put(s,'C'));put(V.till,'T');put(V.hatch,'H');put(V.sink,'W');put(V.door,'D');put(V.owner,'O');put(V.land,'L');for(let j=0;j<G.n;j++){let l='';for(let i=0;i<G.n;i++){const k=j*G.n+i;l+=M.has(k)?M.get(k):G.ok[k]===0?'#':!G.rc[k]?'x':G.ok[k]===1?',':'.';}O.push(l);}return O.join('\n');};
 /* ================= doors open for whoever comes ================= */
 rslDoors=(V,L,dt)=>{RSL.dT=(RSL.dT||0)-dt;if(RSL.dT>0)return;RSL.dT=.12;const me=fp&&!fp.inRocket?fp.p.clone().multiplyScalar(R+fp.y):null;
   for(const k of Object.keys(state.doors)){const w=state.walls[k];if(!w||w.lot!==V.lot||w.l||state.doors[k].bp)continue;const D=doorInfo(k);if(!D||!D.def||D.def.open)continue;let n=null,nd=9;for(const N of L){if(!N.on||!N.cmd||!N.cmd.go)continue;const d=N.p.distanceTo(D.p);if(d<nd){nd=d;n=N;}}const o=doorObj(k);if(!o)continue;const far=!me||me.distanceTo(D.p)>9;
