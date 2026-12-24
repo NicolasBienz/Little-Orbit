@@ -50,7 +50,7 @@ const frond=(F,p,y,t0,L,c,o={})=>{const N=o.N||9,P=[p.clone()],q=p.clone(),dr=o.
     for(const s of[-1,1]){const D=T.clone().multiplyScalar(Math.cos(va)).addScaledVector(S,s*Math.sin(va)).addScaledVector(U,o.vee??.18).normalize();F.leaf(b,D,U,l,(o.lw||.03)*(F.q?1.8:1),c[0],c[1],{ce:c[2],prof:o.prof||PROF.long,seg:F.q?2:3,lite:1,bend:o.lb??.5,fold:.35,kind:o.kd||1});}}
   return P[N];};
 /* a ribbed body (cacti, pumpkins): rows [radius, height], ribs, how deep; spines on the ribs */
-const ribbed=(F,p,A,rows,ribs,dp,c0,c1,o={})=>{const q=F.q,sg=q===2?Math.min(ribs,8):ribs*(q?2:4),[X,Z]=roundOf(A),b0=F.n,n=rows.length;c0=FC(c0);c1=FC(c1);const f=a=>q===2?0:Math.pow(.5+.5*Math.cos(a*ribs),.8);
+const ribbed=(F,p,A,rows,ribs,dp,c0,c1,o={})=>{const q=F.q,sg=q===2?Math.min(ribs,8):ribs*(q?2:o.sg||4),[X,Z]=roundOf(A),b0=F.n,n=rows.length;c0=FC(c0);c1=FC(c1);const f=a=>q===2?0:Math.pow(.5+.5*Math.cos(a*ribs),.8);
   for(let j=0;j<n;j++){const[R,h]=rows[j],a0=rows[Math.max(0,j-1)],a1=rows[Math.min(n-1,j+1)],tr=a1[0]-a0[0],th=a1[1]-a0[1],l=Math.hypot(tr,th)||1;for(let i=0;i<sg;i++){const a=i/sg*6.28318,k=1-dp*(1-f(a)),e=.02,d1=(1-dp*(1-f(a+e))-k)/e,ca=Math.cos(a),sa=Math.sin(a),r=R*k;let nx=ca*k+sa*d1,nz=sa*k-ca*d1;const m=Math.hypot(nx,nz);nx/=m;nz/=m;const u=th/l,w=-tr/l,cc=mix(c0,c1,(q===2?.6:f(a))*.75+.25*j/n);
       F.v(p.x+(X.x*ca+Z.x*sa)*r+A.x*h,p.y+(X.y*ca+Z.y*sa)*r+A.y*h,p.z+(X.z*ca+Z.z*sa)*r+A.z*h,(X.x*nx+Z.x*nz)*u+A.x*w,(X.y*nx+Z.y*nz)*u+A.y*w,(X.z*nx+Z.z*nz)*u+A.z*w,cc,1);}}
   for(let j=0;j<n-1;j++)for(let i=0;i<sg;i++){const a=b0+j*sg+i,b=b0+j*sg+(i+1)%sg;F.I.push(a,b,a+sg,b,b+sg,a+sg);}

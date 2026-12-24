@@ -3,7 +3,7 @@
    what you've reached together: PIP.S() = PW.S('pip') {up:{pond,orchard,mill,green,stall,dance: 0..3}, ...}.
    Places: PIP_AT {id:[c, a]}: c degrees down from the yard, a round it (0 = +z, 90 = +x); every place looks towards the yard. pipP(id,x,z) a direction in a place's own metres, pipXZ back.
    Buildings are FLAT (their floor is a plane on the little ball, with a foot of stone under it), noted as boxes in PIP.ST; pipDist/pipFloor read them. PIP_B[id](K,stage) draws one.
-   13t1 Pip (the puppet, the day, walking) · 13t2 talk, hearts, presents · 13t3 the jobs · 13t4 plans, orders, market, fair · 13t5 scenes, living there, festival. */
+   13t1 Pip (the puppet, the day, walking) · 13t2 the job frame and four jobs · 13t3 talk, hearts, presents, career · 13t4 more jobs · 13t5 the plans, orders · 13t6 scenes, living there, seed lessons, festival, Pip visiting you. */
 var PIP={on:false,ch:{},ST:[],done:false,job:null,g:null,t:0,near:{p:new THREE.Vector3(1e9,0,0),L:[],n:-1},props:[],nt:0};
 const PIP_R=12,PIP_AT={yard:[0,0],barn:[64,92],green:[66,38],orchard:[66,-18],lake:[78,-84],pond:[63,-142],mill:[62,150],stall:[113,60],dance:[116,112],turnip:[113,4],hives:[108,-46],hill:[122,176],pad:[132,52]};
 const pipDir=(c,a,o=new THREE.Vector3())=>{c*=Math.PI/180;a*=Math.PI/180;return o.set(Math.sin(c)*Math.sin(a),Math.cos(c),Math.sin(c)*Math.cos(a));};
