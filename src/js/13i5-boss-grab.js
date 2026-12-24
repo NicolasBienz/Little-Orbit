@@ -46,7 +46,7 @@ function bossGrab(e){const B=BOSS;if(B.grab||B.dead||!fp||fp.inRocket||flight||V
   const f0=grL(fp.p.clone().multiplyScalar(R).add(fp.f)).sub(grL(fp.p.clone().multiplyScalar(R))),u0=grUp(p0);f0.addScaledVector(u0,-f0.dot(u0)).normalize();
   /* the side the camera films from: the one with more air */
   let side=1,sb=-1e9;for(const s of[1,-1]){let v=0;const C=new THREE.Vector3(s*8.5,18,14.5);for(const c of B.hands){if(c===h)continue;const d=grSeg(c.P,C,new THREE.Vector3(0,17,6))-BH_SIZE[c.z]*.45;if(d<1)v-=1-Math.max(-2,d);}if(to.x*s<0)v+=.5;if(v>sb){sb=v;side=s;}}
-  B.grab={t:0,h,e,from,p0,u0,q0:grQ(u0,f0),H0,to,side,snd:{},p:p0.clone(),q:new THREE.Quaternion(),sy:1,cam:null,look:null,up:null,pitch:fp.pitch,mir:h.mir?1:0,r:Math.random()};B.inv=9;B.safeT=B.t+GR.end+1.5;B.roar=null;document.body.classList.add('grabbed');return true;}
+  B.grab={t:0,h,e,from,p0,u0,q0:grQ(u0,f0),H0,to,side,snd:{},p:p0.clone(),q:new THREE.Quaternion(),sy:1,cam:null,look:null,up:null,pitch:fp.pitch,mir:h.mir?1:0,r:Math.random()};B.held=1;B.inv=9;B.safeT=B.t+GR.end+1.5;B.roar=null;document.body.classList.add('grabbed');return true;}
 function grSeg(p,a,b){const d=_rgA.copy(b).sub(a),k=Math.max(0,Math.min(1,_rgB.copy(p).sub(a).dot(d)/d.lengthSq()));return _rgB.copy(a).addScaledVector(d,k).distanceTo(p);}
 /* ---- where he is at t ---- */
 function grBody(G,t){const s=dvS,P=G.p,Q=G.q,Up=_rgS.set(0,1,0),qH=G.qH||(G.qH=grQ(new THREE.Vector3(0,1,.10),new THREE.Vector3(0,0,-1))),W=G.W||(G.W=G.H0.clone().add(new THREE.Vector3(-G.side*1.5,4.6,3.4))),T=G.T||(G.T=G.to.P),up1=grUp(T);G.sy=1;
@@ -88,7 +88,7 @@ function grTick(dt){const B=BOSS,G=B.grab,M=GRM,h=G.h,s=dvS;const t=G.t+=dt;B.in
   grLines(G,t,dt);grCam(G,t,dt);camSky(d.clone().multiplyScalar(R),d);if(t>=GR.end)grEnd(false);}
 /* its place is its own again */
 function grGive(G){const h=G.h;if(!h.held)return;h.held=0;const g=GRM.H[G.mir],a=G.fl||{yaw:0},F=bhF(g.position);h.L.x=F.x;h.L.z=F.z;h.L.y=F.y;h.L.top=F.y+bhShapes()[h.own].top*h.S;h.yaw=a.yaw;h.ti=0;h.ro=0;h.pose=h.own;h.Sc=h.S;h.k=1;h.ret=null;bhHome(h,1.6);GRM.g.visible=false;}
-function grEnd(cut){const B=BOSS,G=B.grab;if(!G)return;grGive(G);GRM.g.visible=false;GRM.L.visible=false;B.grab=null;B.inv=1.5;B.safeT=B.t+1.5;document.body.classList.remove('grabbed');if(!fp)return;fp.up=null;fp.dj=0;fp.sj=null;fp.camL=null;
+function grEnd(cut){const B=BOSS,G=B.grab;if(!G)return;grGive(G);GRM.g.visible=false;GRM.L.visible=false;B.grab=null;B.held=0;B.inv=1.5;B.safeT=B.t+1.5;document.body.classList.remove('grabbed');if(!fp)return;fp.up=null;fp.dj=0;fp.sj=null;fp.camL=null;
   if(!cut){fp.y=groundH(fp.p);fp.gnd=fp.y;fp.jy=0;fp.pitch=.25;}B.grOut={t:0,p:camera.position.clone(),q:camera.quaternion.clone()};}
 function grMouth(o){const B=BOSS;return o.set(0,-.045,.075).applyMatrix4(B.hm.matrixWorld).applyMatrix4(_rgM.copy(B.g.matrixWorld).invert());}
 /* ---- lines and stars ---- */
