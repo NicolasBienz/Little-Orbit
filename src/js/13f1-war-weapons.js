@@ -134,7 +134,7 @@ const arcV=(A,c,out)=>{const u=_u.copy(A.from).normalize(),d=fp.tp&&fp.front?fp.
 const take=n=>{if(CREATIVE)return true;n*=WZ.bc||1;if(WZG.tank<n*.999){return false;}WZG.tank-=n;return true;};
 {const f0=wgFire;wgFire=function(){if(!wzOn()){f0();WZG.k=1;WZG.recV+=.09;snd('pop-large-out',.20,rnd(1.9,1.7));return;}WGUN.q=false;const id=WZG.sel,W=WZW[id];if(!W.charge&&!(CREATIVE)&&WZG.tank<W.cost){dry();return;}if(id==='hose'&&WZG.heat<.55){WGUN.cool=.02;return;}if(W.charge){if(WZG.ch<0){if(!CREATIVE&&WZG.tank<W.cost){dry();return;}WZG.ch=0;snd('mechanical-ratchet-heavy',.4,1.2,0,.5);}return;}
    take(W.cost);WGUN.cool=W.cool;WGUN.s=9;WZG.s=0;fire[id](wzAim(id==='hydrant'?16:45,id==='can'?.05:id==='bubble'?.08:.10));};}
-const dry=()=>{WGUN.cool=.45;WGUN.hold=false;snd('lum-tick',.5,.8);snd('props-drip',.6,1.3,.05);if(WZG.hud){WZG.hud.classList.remove('dry');void WZG.hud.offsetWidth;WZG.hud.classList.add('dry');}};
+const dry=()=>{if(!WZG.said){WZG.said=1;toast('Tank empty · fill it at the fountain, a lake or with canteens');}WGUN.cool=.45;WGUN.hold=false;snd('lum-tick',.5,.8);snd('props-drip',.6,1.3,.05);if(WZG.hud){WZG.hud.classList.remove('dry');void WZG.hud.offsetWidth;WZG.hud.classList.add('dry');}};
 /* ================= flying ================= */
 function flyTick(dt){const L=WZP.L;for(let i=L.length-1;i>=0;i--){const o=L[i];o.t+=dt;o.q.copy(o.p);const l=o.p.length();_u.copy(o.p).divideScalar(l);o.v.addScaledVector(_u,-o.g*dt);if(o.k==='soap')o.v.multiplyScalar(Math.exp(-dt*.9));o.p.addScaledVector(o.v,dt);let end=o.t>o.T;
    if(o.by){if(!end&&o.tick)end=o.tick(o,dt);}/* thrown by an enemy (13f2): its own rules */
