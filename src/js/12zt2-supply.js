@@ -86,7 +86,7 @@ function tapLine(rec,key){if(!WATER_USE[rec.type]||!tapMine())return'';if(WTR.we
 function tapTip(T){return T&&T.it?tapLine(T.it,T.key):'';}
 {const u0=needUse;needUse=function(){if(HS.ask||(fp&&fp.hs))return u0();const T=needThing();if(!T||!WATER_USE[T.it.type])return u0();if(!tapReady(T.it,T.key))return true;const r=u0();if(r)tapUsed(T.it,T.key);return r;};}
 /* its little line in the build menu's popup too */
-{const f0=openPop;openPop=function(o,x,y){const r=f0(o,x,y);try{const k=o.userData.key,rec=o.userData.kind==='items'&&state.items[k];if(rec&&!rec.bp&&(WATER_USE[rec.type]||rec.type==='fgauge')&&!$('pop').hidden){tapIndex();const h=rec.type==='fgauge'?gaugeLine(k):tapLine(rec,k);if(h&&!$('popB').querySelector('.wtP'))$('popB').insertAdjacentHTML('afterbegin',`<p class="wtP">${h}</p>`);}}catch(e){console.warn(e);}return r;};}
+{const f0=openPop;openPop=function(o,x,y){const r=f0(o,x,y);try{const k=o.userData.key,rec=o.userData.kind==='items'&&state.items[k];if(rec&&!rec.bp&&(WATER_USE[rec.type]||rec.type==='fgauge')&&popSel){tapIndex();const h=rec.type==='fgauge'?gaugeLine(k):tapLine(rec,k);if(h&&!$('popB').querySelector('.wtP')){$('popB').insertAdjacentHTML('afterbegin',`<p class="wtP">${h}</p>`);if($('pop').hidden){$('pop').hidden=false;popPlace(x,y);}}}}catch(e){console.warn(e);}return r;};}
 function gaugeLine(k){const n=WTR.load.get(k)||0;return`<small class="${n?'pwOn wtOn':'pwOff'}">${DROP_SVG}${n?`Water for ${n} thing${n>1?'s':''}`:'Not joined to anything yet'}</small>`;}
 /* ---- the pipe: copper, with a brass collar where pieces meet. In lot directions, whatever way the piece is turned ---- */
 const PIPE_Y=.075,PIPE_R=.046,PIPE_C=0xd9824e,PIPE_B=0xe9bb52,PIPE_DARK=0xa85c34;

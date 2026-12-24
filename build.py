@@ -28,6 +28,35 @@ stem = lambda f: os.path.splitext(os.path.basename(f))[0]
 release, artifact = '--release' in sys.argv[1:], '--artifact' in sys.argv[1:]
 PACK = 2.5 * 1048576   # bytes of files in a pack, before base64
 
+def cut_out(im, holes):
+    """a picture with no see-through part, on one plain colour: that colour goes, from the edges inwards. holes (flags/holes.json: {"name": [[x, y], ...]}) = points in closed-in bits of background (between legs), which go too"""
+    if im.getchannel('A').getextrema()[0] < 250:
+        return im
+    W, H = im.size
+    px, bg = im.load(), im.getpixel((0, 0))[:3]
+    near = lambda c: max(abs(c[i] - bg[i]) for i in range(3))
+    if any(near(px[x, y]) > 10 for x, y in ((W - 1, 0), (0, H - 1), (W - 1, H - 1))):
+        return im
+    todo = [(x, y) for x in range(W) for y in (0, H - 1)] + [(x, y) for y in range(H) for x in (0, W - 1)] + [tuple(q) for q in holes]
+    out = set()
+    while todo:
+        x, y = todo.pop()
+        if (x, y) in out or not (0 <= x < W and 0 <= y < H) or near(px[x, y]) > 24:
+            continue
+        out.add((x, y))
+        todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    full = max(max(b, 255 - b) for b in bg)
+    rim = {(x + i, y + j) for x, y in out for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2) if 0 <= x + i < W and 0 <= y + j < H} - out
+    soft = {q: near(px[q]) / full for q in rim}   # the smooth edge: how much of the drawing is in the pixel, and the background taken out of its colour
+    for (x, y), a in soft.items():
+        if a < .97 and any((x + i, y + j) in out for i in (-1, 0, 1) for j in (-1, 0, 1)):
+            c = px[x, y]
+            px[x, y] = (*(max(0, min(255, round((c[i] - bg[i] * (1 - a)) / max(a, .02)))) for i in range(3)), round(255 * a))
+    for q in out:
+        px[q] = (*bg, 0)
+    return im
+
+
 def flag_pictures():
     """flags/*.png -> images/fs_<name>.webp: empty edges cut off, at most 900 px. Only the new or changed ones; those whose png is gone are removed"""
     want = {}
@@ -35,7 +64,8 @@ def flag_pictures():
         want['fs_' + (re.sub(r'[^a-z0-9]+', '-', stem(f).lower()).strip('-') or 'picture')] = f
     seen = p('flags', 'built.json')
     old = json.loads(read(seen)) if os.path.exists(seen) else {}
-    now = {n: hashlib.sha256(open(f, 'rb').read()).hexdigest()[:16] for n, f in want.items()}
+    holes = json.loads(read(p('flags', 'holes.json'))) if os.path.exists(p('flags', 'holes.json')) else {}
+    now = {n: hashlib.sha256(open(f, 'rb').read() + (json.dumps(holes[n[3:]]).encode() if n[3:] in holes else b'')).hexdigest()[:16] for n, f in want.items()}
     for n in set(old) - set(now):
         if os.path.exists(p('images', n + '.webp')):
             os.remove(p('images', n + '.webp'))
@@ -45,6 +75,7 @@ def flag_pictures():
         try:
             from PIL import Image
             im = Image.open(f).convert('RGBA')
+            im = cut_out(im, holes.get(n[3:], []))
             box = im.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
             im = im.crop(box) if box else im
             im.thumbnail((900, 900), Image.LANCZOS)

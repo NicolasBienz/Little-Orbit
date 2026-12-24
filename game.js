@@ -2490,6 +2490,9 @@ function sizeWire(sel,rec){if(SIZE_OPT[rec.type]&&$('stSz')){const SO=SIZE_OPT[r
       if(!rec.y&&v>rec.sz&&!freeOkSz(sel.key,rec,v)){let lo=rec.sz,hi=v;for(let k=0;k<12;k++){const m=(lo+hi)/2;if(freeOkSz(sel.key,rec,m))lo=m;else hi=m;}v=Math.floor(lo*100)/100;sl.value=v;if(!rec.fullT||Date.now()-rec.fullT>1500){toast(`No room to make it any bigger · ${freeWhy||'something'} is in the way`);}}
       rec.sz=v;tx();removeObj('items',sel.key);addObj('items',sel.key,rec);if(!rec.y)styOnTop(sel.key,rec);};
     sl.onchange=()=>{on=0;changed();commit();};}}
+/* Customize (the palette in the top bar; the user's rule): choosing or clicking a thing only selects it. How it looks (styles, colours, pictures, a roof's shape...) opens only while CUZ.on: in the menu of a
+   thing you click (openPop) and beside the one in your hand (styPan, 12w8b). It lasts through the build menu's things, doors and windows; another tool or going back to the world ends it (setTool, 06) */
+var CUZ={on:false};
 function openPop(o,x,y){/* the desert city's own buildings and signs aren't yours to move or sell */{const r=o.userData.kind==='items'&&state.items[o.userData.key];if(r&&ITEM_BY[r.type]?.city)return;}
   if(o.userData.kind==='pins'){const pn=pinList().find(q=>q.id===o.userData.key);if(!pn)return;styPopHide();popSel={kind:'pins',key:pn.id};$('popT').textContent='Map pin';$('popC').hidden=true;
     $('popB').innerHTML=`<input id="pinName" maxlength="24" value="${esc(pn.name)}" aria-label="Pin name" style="width:100%;margin:0 0 6px;padding:7px 9px;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:inherit"><button data-p="rmpin" class="warnb">Remove pin</button>`;
@@ -2497,7 +2500,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
     $('pinName').oninput=e=>{pn.name=e.target.value.trim()||'Pin';commit();};return;}
   const sel={kind:o.userData.kind,key:o.userData.key},I=popInfo(sel);if(!I)return;popSel=sel;const{rec,def}=I;$('popT').textContent=def.name;
   if(sel.kind==='items'&&(def.stretch||def.bedsz)&&!rec.bp)sofaSelect(sel.key);else sofaDeselect();if(sel.kind==='windows')winSelect(sel.key);else winDeselect();
-  const pal=sel.kind!=='lots'&&def.colors,cur=pal?col(rec,pal):0;$('popC').hidden=!pal;
+  const pal=CUZ.on&&sel.kind!=='lots'&&def.colors,cur=pal?col(rec,pal):0;$('popC').hidden=!pal;
   $('popC').innerHTML=pal?pal.map(c=>`<button data-c="${c}" style="background:${hex(c)}" class="${c===cur?'on':''}" aria-label="Colour ${hex(c)}"></button>`).join(''):'';
   if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ${LOT_STONE} stone a square</p><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
   else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
@@ -2513,9 +2516,10 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   sizeWire(sel,rec);
   /* Sims style: storage and sell are little icons floating over the thing (objIconsTick keeps them there); the menu itself
      only opens when there's something else in it (colours, a size slider, a note) */
-  const plain=sel.kind!=='lots'&&!rec.bp&&rec.type!=='wreck'&&rec.type!=='roof'&&rec.type!=='steps',looks=styPopOpen(sel,rec,def);objIcons(plain?sel:null,def,rec);
-  if(plain&&!looks&&$('popC').hidden&&!$('popB').innerHTML.trim()){$('pop').hidden=true;return;}
-  const p=$('pop');p.hidden=false;if(sel.kind==='lots'||(sel.kind==='items'&&(def.stretch||def.bedsz||def.roof))){x=-2;y=98;}/* lot and sofa menus sit in the corner so they never hide the arrows *//* lot menu sits in the corner so it never hides the arrows */
+  const plain=sel.kind!=='lots'&&!rec.bp&&rec.type!=='wreck'&&rec.type!=='roof'&&rec.type!=='steps',looks=CUZ.on&&styPopOpen(sel,rec,def);if(!CUZ.on)styPopHide();objIcons(plain&&!CUZ.on?sel:null,def,rec);
+  const p=$('pop');p.classList.toggle('plain',!CUZ.on);p.hidden=false;
+  if(plain&&!looks&&$('popC').hidden&&![...$('popB').children].some(q=>q.offsetHeight)){p.hidden=true;if(CUZ.on){closePop();toast(`Nothing to customize on the ${def.name.toLowerCase()}`);}return;}
+  if(sel.kind==='lots'||(sel.kind==='items'&&(def.stretch||def.bedsz||def.roof))){x=-2;y=98;}/* lot and sofa menus sit in the corner so they never hide the arrows *//* lot menu sits in the corner so it never hides the arrows */
   popPlace(x,y);
 }
 /* room to grow a free-standing statue to size v */
@@ -2745,7 +2749,9 @@ canvas.addEventListener('pointerdown',e=>{
     state.windows[key]={type:windowType};if(fs)state.storage[windowType]--;else{state.credits-=wp;if(wp)toast(`${wd.name} fitted · ₵${fmt(wp)}`,true);}
     wallRedraw(key);commit();renderTray();keepPlacing();}
   else if(tool==='door')doorPlace();
-  else if(tool==='item'){if(btDown(P))return;if(!hover)return;if(pipeDown())return;const it=ITEM_BY[itemType],fs=stored(itemType)>0;
+  else if(tool==='item'){/* Customize on, one in your hand, and you click one that stands where this can't go: that one's look */
+    if(CUZ.on&&!moving&&!ITEM_BY[itemType].fac&&(!hover||hover.bad)){const o=clickable(),r=o&&o.userData.kind==='items'&&state.items[o.userData.key];if(r&&!r.bp&&styMore(ITEM_BY[r.type])){setTool('pick');openPop(o,e.clientX,e.clientY);return;}}
+    if(btDown(P))return;if(!hover)return;if(pipeDown())return;const it=ITEM_BY[itemType],fs=stored(itemType)>0;
     let key,rec;
     if(hover.why==='notyours'||(hover.free&&storeHere()))return toast(storeMine()?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and right click');
     if(hover.free&&it.wall)return toast(it.name+' hangs on a wall inside a house · point at a floor tile next to a wall');
@@ -2804,6 +2810,7 @@ canvas.addEventListener('pointerup',e=>{
     if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){const nk=rotateItem(k);const o2=objs.items.get(nk||k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){if(btBack()||pipeOut())return;rot=(rot+(ITEM_BY[itemType]?.stairs||ITEM_BY[itemType]?.quarter?2:1))%8;hoverKey='~';updateHover();return;}   /* 45° a turn (stairs 90°) */setTool('look');return;}
   if(drag?.type==='wallrun'){const d=drag;drag=null;canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved){applyWallRun(d);const s=d.plan&&!d.plan.bad&&d.plan.segs[0];if(s&&state.walls[segKey(s)])selectWall(segKey(s));else if(selWall)showWallSel();}
     else if(d.door&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){deselectLot();deselectWall();if(!sameSel(d.door))openPop(d.door,e.clientX,e.clientY);}
+    else if(CUZ.on&&!d.sel){deselectLot();closePop();toast('Nothing to customize on a wall');}
     else if(!d.sel&&selWall&&runSegs(d.r).some(s=>segKey(s)===selWall.key))deselectWall();/* a second click on the wall lets it go */
     else{selectWall(segKey(runSegs(d.r)[0]));if(d.sel)showWallSel();}return;}
   if(drag?.type==='fillpaint'){drag=null;commit();hoverKey='~';return;}
@@ -2817,7 +2824,7 @@ canvas.addEventListener('pointerup',e=>{
 
   if(drag?.type==='pan'){const d=drag;drag=null;canvas.style.cursor='';if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){
     if(tool==='pick'){aim({x:e.clientX,y:e.clientY});const fh=ray.intersectObject(fillG,true)[0];if(fh&&fh.distance<groundT()+2){const id=fh.object.userData.key;closePop();return openFillPanel(state.fills[id],id);}}
-  if(tool!=='pick'){if(d.obj?.userData.kind==='lots'){setTool('pick');selectLot(d.obj.userData.key);toast('Lot selected · drag the arrows to resize, the yellow handle to move',true);}else deselectLot();return;}deselectWall();if(sameSel(d.obj)){deselectLot();return;}if(!d.obj&&!lvl){const w=pickSphere(),o=w&&waterDist(w)<0&&!ray.intersectObjects([groups.lots,groups.floors],true).some(h=>h.distance<groundT())&&openWaterPop(w,e.clientX,e.clientY);if(o){deselectLot();return;}}if(d.obj?.userData.kind==='lots')selectLot(d.obj.userData.key);else deselectLot();if(d.obj){const wr=state.items[d.obj.userData.key];if(wr?.type==='wreck'){if(!wr.land)toast('Your rocket is stuck in the water · build a boat and push it ashore first');else openPop(d.obj,e.clientX,e.clientY);}else openPop(d.obj,e.clientX,e.clientY);}}return;}
+  if(tool!=='pick'){if(d.obj?.userData.kind==='lots'){setTool('pick');selectLot(d.obj.userData.key);toast('Lot selected · drag the arrows to resize, the yellow handle to move',true);}else deselectLot();return;}deselectWall();if(sameSel(d.obj)){deselectLot();return;}if(CUZ.on&&(!d.obj||d.obj.userData.kind==='lots')){deselectLot();closePop();return;}if(!d.obj&&!lvl){const w=pickSphere(),o=w&&waterDist(w)<0&&!ray.intersectObjects([groups.lots,groups.floors],true).some(h=>h.distance<groundT())&&openWaterPop(w,e.clientX,e.clientY);if(o){deselectLot();return;}}if(d.obj?.userData.kind==='lots')selectLot(d.obj.userData.key);else deselectLot();if(d.obj){const wr=state.items[d.obj.userData.key];if(wr?.type==='wreck'){if(!wr.land)toast('Your rocket is stuck in the water · build a boat and push it ashore first');else openPop(d.obj,e.clientX,e.clientY);}else openPop(d.obj,e.clientX,e.clientY);}}return;}
   if(drag?.type==='del'){drag=null;pending=null;hoverKey='~';updateHover();return;}
   if(drag?.type==='cam'){drag=null;pending=null;return;}finishDrag();});
 canvas.addEventListener('pointerleave',()=>{if(!drag){pointer=null;clearGhost();hoverKey='';hl.visible=marker.visible=foot.visible=selBox.visible=false;}});
@@ -2890,7 +2897,7 @@ $('lvlUp').onclick=()=>setLvl(lvl+1);$('lvlDn').onclick=()=>setLvl(lvl-1);
 function hintFor(){
   if(tool==='connect')return fillPick?'Now click the side of the other building that faces it':'Click the side of a building, then the side of the building across from it';
   if(tool==='skybridge')return skyFrom?'Now click the door on the other building · click the first door again to cancel':`Click a door, then the door it should connect to · ₵${SKY_PRICE} a metre · works between floors and over long distances`;
-  if(tool==='pin')return'Click the ground to mark it on your map · click a pin to remove it';if(tool==='pick')return'Select: click a thing for its storage and sell buttons · drag it to move it · middle-click marks it on the map · drag a wall to slide it, drag its end to stretch it · click a lot to resize it';if(tool==='look')return'Drag to move around · turn on Select (top bar) to change things · pick a card to build';if(moving&&tool==='item')return`Moving ${ITEM_BY[moving.rec.type]?.name} · click where it should go · right click turns it · Esc cancels`;
+  if(tool==='pin')return'Click the ground to mark it on your map · click a pin to remove it';if(tool==='pick'&&CUZ.on)return'Customize: click a thing to change its style, colours or pictures';if(tool==='pick')return'Select: click a thing for its storage and sell buttons · drag it to move it · middle-click marks it on the map · drag a wall to slide it, drag its end to stretch it · click a lot to resize it';if(tool==='look')return'Drag to move around · turn on Select (top bar) to change things · pick a card to build';if(moving&&tool==='item')return`Moving ${ITEM_BY[moving.rec.type]?.name} · click where it should go · right click turns it · Esc cancels`;
   if(tool==='lot')return`Click open ground to lay a ${lotSize} × ${lotSize} lot · right-drag or R turns it 5° · ${lotStone(lotSize,lotSize)} stone`;
   if(tool==='wall'&&WALL_BY[wallStyle]?.fence)return'Drag along a lot\'s grid lines to build a fence · gates are under House, Doors';if(tool==='wall')return`Drag along a lot's grid lines to build walls`+(lvl?' · needs a wall or floor below':'');
   if(tool==='floor')return`Click or drag a rectangle on a lot to lay floor · click or drag over a connector's tiles to change them`;
@@ -2914,7 +2921,15 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function card(act,on,ic,name,price,extra=''){return`<button class="card${on?' on':''}" data-act="${act}"><span class="ic" style="${ic.style||''}">${ic.txt||''}</span><span class="n">${esc(name)}</span>${extra}${price?`<span class="p">${typeof price==='string'?esc(price):'₵'+fmt(price)}</span>`:''}</button>`;}
 const lotIcon={};for(const n of LOT_SIZES)lotIcon[n]=cv(96,96,(c,w,h)=>{c.drawImage(stoneTex.image,0,0,w,h);c.strokeStyle='rgba(255,244,192,.8)';c.lineWidth=1.5;for(let k=0;k<=n;k++){const p=8+k*(w-16)/n;c.beginPath();c.moveTo(p,8);c.lineTo(p,h-8);c.moveTo(8,p);c.lineTo(w-8,p);c.stroke();}}).toDataURL();
 function renderTray(){if(typeof beltRender==='function')beltRender();setHint();}
-function setTool(t){if(t==='look'&&selDefault)t='pick';closePop();if(t!=='pick')deselectWall();skyFrom=null;fillPick=null;if(moving)cancelMove();if(t!=='pick')deselectLot();tool=t;$('bPick').classList.toggle('on',t==='pick');$('bDel').classList.toggle('on',t==='delete');$('bDel').setAttribute('aria-pressed',t==='delete');$('bPin').classList.toggle('on',t==='pin');$('bPin').setAttribute('aria-pressed',t==='pin');$('bPick').setAttribute('aria-pressed',t==='pick');clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=selBox.visible=false;canvas.style.cursor='';overlay.visible=!(t==='look'||t==='pick')||lvl>0;renderTray();}
+/* the Customize button: on what's selected or in your hand at once, else on the next thing you click */
+function cuzMark(){$('bCust').classList.toggle('on',CUZ.on);$('bCust').setAttribute('aria-pressed',CUZ.on);const p=tool==='pick'&&!CUZ.on;$('bPick').classList.toggle('on',p);$('bPick').setAttribute('aria-pressed',p);}
+function cuzSet(on){const hand=!moving&&(tool==='item'||tool==='door'||tool==='window'),s=popSel&&{...popSel},r=$('pop').getBoundingClientRect(),x=s&&!$('pop').hidden?r.left-14:innerWidth/2,y=s&&!$('pop').hidden?r.top+24:innerHeight/3;CUZ.on=on;
+  if(hand){cuzMark();renderTray();if(on&&tool==='item'&&!styMore(ITEM_BY[itemType]))toast(`Nothing to customize on the ${ITEM_BY[itemType].name.toLowerCase()} · click something else`);return;}
+  setTool(on?'pick':'look');const o=on&&s&&(s.kind==='items'?objs.items.get(s.key):s.kind==='doors'||s.kind==='windows'?cuzWallObj(s):null);if(o)openPop(o,x,y);else if(on)toast('Customize · click a thing to change how it looks',true);}
+/* a door or window hangs in its wall's group */
+function cuzWallObj(s){let d=null;objs.walls.get(s.key)?.traverse(q=>{if(!d&&q.userData.kind===s.kind)d=q;});return d;}
+$('bCust').onclick=()=>{cuzSet(!CUZ.on);canvas.focus();};
+function setTool(t){if(CUZ.on){if(t==='look')t='pick';else if(!['pick','item','door','window'].includes(t))CUZ.on=false;}if(t==='look'&&selDefault)t='pick';closePop();if(t!=='pick')deselectWall();skyFrom=null;fillPick=null;if(moving)cancelMove();if(t!=='pick')deselectLot();tool=t;cuzMark();$('bDel').classList.toggle('on',t==='delete');$('bDel').setAttribute('aria-pressed',t==='delete');$('bPin').classList.toggle('on',t==='pin');$('bPin').setAttribute('aria-pressed',t==='pin');clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=selBox.visible=false;canvas.style.cursor='';overlay.visible=!(t==='look'||t==='pick')||lvl>0;renderTray();}
 /* three views: walls down (low cutaway walls), walls up, and every level at once */
 function setView(v){viewMode=v;const wasCut=cutaway,wasAll=showAll;cutaway=v!=='all';showAll=false;
   const NAME={down:'Walls down',up:'Two far sides up',all:'Walls up'},NEXT={down:'up',up:'all',all:'down'};document.querySelectorAll('#views [data-v]').forEach(x=>x.hidden=x.dataset.v!==v);
@@ -2925,7 +2940,7 @@ $('views').onclick=()=>{cycleView();canvas.focus();};
 function toggleAll(){setView(viewMode==='all'?'down':'all');}
 function toggleCut(){cycleView();}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;setTool(tool==='item'||tool==='door'||tool==='window'?'look':tool);});
-$('bPick').onclick=()=>{if(tool==='pick'){selDefault=false;saveSelDef();setTool('look');}else{selDefault=true;saveSelDef();setTool('pick');}canvas.focus();};
+$('bPick').onclick=()=>{const c=CUZ.on;CUZ.on=false;if(tool==='pick'&&!c){selDefault=false;saveSelDef();setTool('look');}else{selDefault=true;saveSelDef();setTool('pick');}canvas.focus();};
 $('bDel').onclick=()=>{setTool(tool==='delete'?'look':'delete');canvas.focus();};
 $('tray').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)doAct(b.dataset.act);});
 /* every pick in the build menu (belt, core boxes, storage) goes through here */
@@ -2935,7 +2950,7 @@ function doAct(act){const[k,v,n]=act.split(':');
   if((k==='item'&&tool==='item'&&itemType===v)||(k==='door'&&tool==='door'&&doorType===v)||(k==='win'&&tool==='window'&&windowType===v)||(k==='tool'&&tool===v&&v!=='look'&&!(v==='wall'&&isFence({style:wallStyle})))){setTool('look');canvas.focus();return;}
   if(k==='tool'&&v==='fence'){if(tool==='wall'&&isFence({style:wallStyle})){setTool('look');canvas.focus();return;}wallStyle=BELT.lastF||'fpicket';setTool('wall');renderTray();}else if(k==='tool'&&v==='wall'&&isFence({style:wallStyle})){wallStyle=BELT.lastW||'log';if(tool!=='wall')setTool('wall');renderTray();}
   else if(k==='tool')setTool(v);else if(k==='lv'){LVT=v;hoverKey='~';renderTray();}else if(k==='rf'){ROOF.shape=v;hoverKey='~';renderTray();}else if(k==='rfm'){ROOF.mat=v;ROOF.color=null;hoverKey='~';BELT.key='';renderTray();}else if(k==='snap'){lotSnapNext();renderTray();}else if(k==='lot'){lotSize=+v;hoverKey='~';renderTray();}else if(k==='wall'){wallStyle=v;BELT[isFence({style:v})?'lastF':'lastW']=v;renderTray();}else if(k==='skyst'){skyStyle=v;renderTray();}else if(k==='floor'){floorStyle=v;renderTray();}
-  else if(k==='item'){itemType=v;rot=0;setTool('item');}else if(k==='door'){doorType=v;setTool('door');}else if(k==='win'){windowType=v;setTool('window');}canvas.focus();}
+  else if(k==='item'){itemType=v;rot=0;setTool('item');if(CUZ.on&&!styMore(ITEM_BY[v]))toast(`Nothing to customize on the ${ITEM_BY[v].name.toLowerCase()}`);}else if(k==='door'){doorType=v;setTool('door');}else if(k==='win'){windowType=v;setTool('window');}canvas.focus();}
 $('bPin').onclick=()=>setTool(tool==='pin'?'look':'pin');$('bUndo').onclick=()=>undo();$('bRedo').onclick=()=>redo();
 
 function arm(b,label,fn){let tm;return()=>{if(!b.classList.contains('warn')){if(label()===false)return;b.classList.add('warn');tm=setTimeout(()=>{b.classList.remove('warn');commit();},3000);return;}
@@ -4858,7 +4873,7 @@ function fpSlide(mv,right,tryMove){const L=mv.length();if(L<1e-6)return false;co
   if(Math.abs(pr-pl)<.004)return false;const sg=pr<pl?-1:1;
   for(let a=10;a<=80;a+=10){const r=a*Math.PI/180,v=mv.clone().applyAxisAngle(fp.p,sg*r).multiplyScalar(Math.cos(r));if(tryMove(v))return true;}return false;}
 function findSpot(d){if(!fpBlocked(d)&&waterDist(d)>.3)return d;return nearestShore(d,.5)||d;}
-function enterFP(spawn,lookAt){if(fp)return;closePop();deselectLot();setTool('look');$('worlds').hidden=$('rocket').hidden=true;if(lvl)setLvl(0,true);
+function enterFP(spawn,lookAt){if(fp)return;CUZ.on=false;closePop();deselectLot();setTool('look');$('worlds').hidden=$('rocket').hidden=true;if(lvl)setLvl(0,true);
   fpPrev=BLT.prev||{showAll,cutaway};BLT.prev=null;showAll=true;cutaway=false;if(BLT.st!==state||!BLT.walk)rebuild();overlay.visible=false;
   const p=(spawn||findSpot(cam.f.clone())).clone().normalize();let f=lookAt?lookAt.clone().sub(p):cam.t.clone();f.addScaledVector(p,-f.dot(p));if(f.lengthSq()<1e-8)f=basisAt(p)[0];f.normalize();
   fp={p,f,pitch:-Math.min(.6,Math.acos(R/(R+1.6))*.85),h:groundH(p),jy:0,vy:0,swim:false,tp:SET.view==='third'||SET.view==='front',front:SET.view==='front'};lastP.copy(p);/* tiny planets: the horizon sits well below eye level */document.body.classList.add('fp');camera.fov=SET.fov;camera.updateProjectionMatrix();
@@ -11557,7 +11572,7 @@ function roofHover(P){if(!P){if(drag?.type!=='roof')hideAll();return;}const i=cl
   setHint(`${q[2]-q[0]+1} × ${q[3]-q[1]+1} tiles · click to build · or drag to choose the size`);}
 function roofBuild(rec0){const L=[rec0,...(hover&&hover.rec===rec0&&hover.more||[])];begin();changed();for(const rec of L){const F=LF.get(rec.lot),f=footRect(rec);while(state.items[itemKeyFor(rec)])rec.uid=(rec.uid||'')+'b';const key=itemKeyFor(rec);
   /* the old flat ceiling tiles under it go */for(const[k,t]of Object.entries(state.floors))if(t.ceil&&t.lot===rec.lot&&(t.l||0)===rec.l-1&&t.i>=f.x0-.1&&t.i<f.x1&&t.j>=f.y0-.1&&t.j<f.y1)delete state.floors[k];
-  state.items[key]=rec;}rebuild();commit();toast('Roof built · click it to change its shape, height, curve and tiles',true);}
+  state.items[key]=rec;}rebuild();commit();toast('Roof built · Customize (top bar) changes its shape, height, curve and tiles',true);}
 /* picking the Roof tool takes you up above the highest walls, if you're still down among them */
 {const s0=setTool;setTool=function(t){const r=s0.apply(this,arguments);if(t==='roof'&&state){let m=-1;for(const w of Object.values(state.walls))m=Math.max(m,w.l||0);if(m>=lvl)setLvl(m+1);}return r;};}
 /* ---- its panel ---- */
@@ -13122,7 +13137,7 @@ function styShow(el,def,L,key){if(el._k!==key+'|'+L.s){const y=el.scrollTop;el._
 function styPick(def,L,b){const[k,v]=b.dataset.df.split(':');if(L[k]===v)return null;if(k!=='s')return{...L,[k]:v};const st=def.sty.by[v];if(!styOpen(st)){toast(`Land on ${worldName(st.from)} first`);return null;}return styTo(def,L,v);}
 const styMore=d=>!!(d&&d.sty&&(d.sty.styles.length>1||styRows(d,d.sty.styles[0]).some(r=>r[2].length>1)));
 /* ---- the panel while one is in your hand ---- */
-function styPan(){let el=$('styPan');const d=tool==='item'&&!fp&&!moving?ITEM_BY[itemType]:null;if(!styMore(d)){if(el&&el.classList.contains('on')){el.classList.remove('on');el._k='';}return;}
+function styPan(){let el=$('styPan');const d=CUZ.on&&tool==='item'&&!fp&&!moving?ITEM_BY[itemType]:null;if(!styMore(d)){if(el&&el.classList.contains('on')){el.classList.remove('on');el._k='';}return;}
   if(!el){el=document.createElement('section');el.id='styPan';el.setAttribute('aria-label','Style');el.innerHTML='<header><b></b></header><div class="styB"></div>';$('dock').parentNode.appendChild(el);el.addEventListener('pointerdown',e=>e.stopPropagation());
     el.addEventListener('click',e=>{const b=e.target.closest('[data-df]'),d=ITEM_BY[itemType];if(!b||!d||!d.sty)return;const L=styPick(d,styLast(d),b);if(L){styKeep(d,L);styShow(el,d,L,d.id);hoverKey='~';updateHover();if(typeof beltRender==='function')beltRender();}canvas.focus();});}
   el.querySelector('header b').textContent=d.name;styShow(el,d,styLast(d),d.id);el.classList.add('on');}
@@ -16154,7 +16169,7 @@ function tapLine(rec,key){if(!WATER_USE[rec.type]||!tapMine())return'';if(WTR.we
 function tapTip(T){return T&&T.it?tapLine(T.it,T.key):'';}
 {const u0=needUse;needUse=function(){if(HS.ask||(fp&&fp.hs))return u0();const T=needThing();if(!T||!WATER_USE[T.it.type])return u0();if(!tapReady(T.it,T.key))return true;const r=u0();if(r)tapUsed(T.it,T.key);return r;};}
 /* its little line in the build menu's popup too */
-{const f0=openPop;openPop=function(o,x,y){const r=f0(o,x,y);try{const k=o.userData.key,rec=o.userData.kind==='items'&&state.items[k];if(rec&&!rec.bp&&(WATER_USE[rec.type]||rec.type==='fgauge')&&!$('pop').hidden){tapIndex();const h=rec.type==='fgauge'?gaugeLine(k):tapLine(rec,k);if(h&&!$('popB').querySelector('.wtP'))$('popB').insertAdjacentHTML('afterbegin',`<p class="wtP">${h}</p>`);}}catch(e){console.warn(e);}return r;};}
+{const f0=openPop;openPop=function(o,x,y){const r=f0(o,x,y);try{const k=o.userData.key,rec=o.userData.kind==='items'&&state.items[k];if(rec&&!rec.bp&&(WATER_USE[rec.type]||rec.type==='fgauge')&&popSel){tapIndex();const h=rec.type==='fgauge'?gaugeLine(k):tapLine(rec,k);if(h&&!$('popB').querySelector('.wtP')){$('popB').insertAdjacentHTML('afterbegin',`<p class="wtP">${h}</p>`);if($('pop').hidden){$('pop').hidden=false;popPlace(x,y);}}}}catch(e){console.warn(e);}return r;};}
 function gaugeLine(k){const n=WTR.load.get(k)||0;return`<small class="${n?'pwOn wtOn':'pwOff'}">${DROP_SVG}${n?`Water for ${n} thing${n>1?'s':''}`:'Not joined to anything yet'}</small>`;}
 /* ---- the pipe: copper, with a brass collar where pieces meet. In lot directions, whatever way the piece is turned ---- */
 const PIPE_Y=.075,PIPE_R=.046,PIPE_C=0xd9824e,PIPE_B=0xe9bb52,PIPE_DARK=0xa85c34;
