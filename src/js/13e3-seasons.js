@@ -12,7 +12,7 @@ var SSN={dev:{},S:null,on:null,t:9,ft:9,late:0,bl:{value:1},se:null,sig:'',far:{
 const SSN_DEF=[['spring','Spring',.13],['summer','Summer',.38],['autumn','Autumn',.64],['winter','Winter',.88]];
 /* through the year: [when it begins, [[time since then, value]...]], joined smoothly */
 const SSN_Y={gold:[.44,[[0,0],[.20,1],[.34,.75],[.42,0],[1,0]]],fresh:[.98,[[0,0],[.08,1],[.15,1],[.27,0],[1,0]]],dull:[.70,[[0,0],[.12,1],[.30,1],[.37,0],[1,0]]],
-  snow:[.765,[[0,0],[.085,1],[.19,1],[.268,0],[1,0]]],ice:[.80,[[0,0],[.08,1],[.16,1],[.22,0],[1,0]]],litter:[.575,[[0,0],[.13,1],[.22,1],[.30,.5],[.44,0],[1,0]]],petals:[.10,[[0,0],[.06,1],[.10,.8],[.15,0],[1,0]]],
+  snow:[.765,[[0,0],[.085,1],[.19,1],[.268,0],[1,0]]],ice:[.80,[[0,0],[.08,1],[.16,1],[.22,0],[1,0]]],melt:[.955,[[0,0],[.022,1],[.062,1],[.115,0],[1,0]]],litter:[.575,[[0,0],[.13,1],[.22,1],[.30,.5],[.44,0],[1,0]]],petals:[.10,[[0,0],[.06,1],[.10,.8],[.15,0],[1,0]]],
   flowers:[.015,[[0,0],[.075,1],[.50,1],[.61,0],[1,0]]],grass:[0,[[0,.74],[.14,1.08],[.25,1],[.48,1],[.64,.88],[.80,.62],[.95,.60],[1,.74]]]};
 const ssnHome=id=>id==='home'||id==='nhome';
 /* the world you're on, if it has a year */
@@ -23,7 +23,7 @@ function ssnAx(id){const o=orbAll()[id];if(!o)return new V3(0,1,0);return o.ssnA
 function season(id=ssnHere()||'nhome',t=orbNow()){if(!ssnHome(id))return null;const ph=ssnPh(id,t),i=Math.floor(ph*4)%4,k=ph*4-Math.floor(ph*4),o=orbAll()[id],D=SSN_DEF[i],N=SSN_DEF[(i+1)%4],S={id,ph,i,k,key:D[0],name:D[1],nextKey:N[0],next:N[1],left:o?(1-k)*o.T/4:0,
     leaf:ctCurve(CT_YEAR.count,ph)*ctCurve(CT_YEAR.size,ph),blossom:ctCurve(CT_YEAR.bloom,ph)};for(const n in SSN_Y)S[n]=ctCurve(SSN_Y[n][1],ph-SSN_Y[n][0]+1);S.autumn=S.gold;return S;}
 window.seasonDev=function(w){const L=['home','nhome'];if(w==null||w===''){SSN.dev={};SSN.t=SSN.ft=9;return'the real season';}const p=typeof w==='number'?w:(SSN_DEF.find(d=>d[0]===String(w).toLowerCase())||[])[2];if(p==null)return'spring, summer, autumn, winter or 0..1';
-  for(const id of L){SSN.dev[id]=0;SSN.dev[id]=p-ssnPh(id);}SSN.t=SSN.ft=9;return season(ssnHere()||'nhome').name;};
+  for(const id of L){SSN.dev[id]=0;SSN.dev[id]=p-ssnPh(id);}SSN.t=SSN.ft=9;if(typeof WX!=='undefined'){WX.n=null;WX.t=null;}return season(ssnHere()||'nhome').name;};
 /* ---- the climate of the trees on your own planets ---- */
 {const w0=ctWhen;ctWhen=id=>{if(!ssnHome(id))return w0(id);const S=season(id);return{ph:S.ph,wind:typeof WX!=='undefined'&&id===SSN.on?WX.wind:1,snow:S.snow};};}
 /* ================= the ground, the grass, the water ================= */
@@ -74,7 +74,7 @@ vec3 ssnWater(vec3 e,vec3 p,float d,float wd,float dp,float fw,float fr,out floa
   rep(planetMat,F,'  return g;}\n /* Atlantis: the sea floor','  return ssnGrass(g,m1,m2);}\n /* Atlantis: the sea floor');
   rep(planetMat,F,' void main(){vec3 n=normalize(vP);float dk=0.;',SSN_GROUND+' void main(){vec3 n=normalize(vP);float dk=0.;');
   rep(planetMat,F,'d=max(dot(tn,normalize(uLight)),0.)*psh;','d=max(dot(tn,normalize(uLight)),0.)*psh*uWx.x;');
-  rep(planetMat,F,'  gl_FragColor=vec4(gc,wd<.45&&uSea<.5?.98:1.);}','  if(uSe.w+uSf.w+uSg.x+uSg.y>.004)gc=ssnGround(gc,vP,vW,n,d,wd,fw,pth.a);\n  gl_FragColor=vec4(gc,wd<.45&&uSea<.5?.98:1.);}');
+  rep(planetMat,F,'  gl_FragColor=vec4(gc,wd<.45&&uSea<.5?.98:1.);}','  if(uSe.w+uSf.w+uSg.x+uSg.y>.004)gc=ssnGround(gc,vP,vW,n,d,wd,fw,pth.a);\n  gc*=1.+.6*uWx.y;\n  gl_FragColor=vec4(gc,wd<.45&&uSea<.5?.98:1.);}');
   rep(waterMat,F,' void main(){vec3 n=normalize(vP);float wd=waterD(n);',SSN_U+SSN_WATER+' void main(){vec3 n=normalize(vP);float wd=waterD(n);');
   rep(waterMat,F,'d=max(dot(n,normalize(uLight)),0.),sh=','d=max(dot(n,normalize(uLight)),0.)*uWx.x,sh=');
   rep(waterMat,F,'  vec3 c=mix(vec3(.02,.06,.09),','  float ia=0.;if(uSg.z+uSg.w>.004&&uCof<.5)e=ssnWater(e,vP,d,wd,dp,fw,fr,ia);\n  vec3 c=mix(vec3(.02,.06,.09),');
@@ -99,7 +99,7 @@ for(const m of[PLANT_LEAF_M,BUSH_LEAF_M])ssnPlant(m,'');for(const m of[BUSH_BLOO
 function snwOff(o){if(o)o.traverse(m=>{if(!m.material)return;for(const x of Array.isArray(m.material)?m.material:[m.material])if(/^Mesh(Toon|Standard|Physical|Lambert|Phong)/.test(x.type)&&!(x.defines&&x.defines.NOSNOW!=null)){x.defines={...x.defines,NOSNOW:''};x.needsUpdate=true;}});return o;}
 {const n0=newToon;newToon=function(){const T=n0.apply(this,arguments);if(T&&T.root)snwOff(T.root);return T;};}
 const ssnLive=()=>[avatar,typeof alien!=='undefined'?alien:null,typeof MONKEY!=='undefined'&&MONKEY?MONKEY.g:null,typeof MARMOT!=='undefined'&&MARMOT?MARMOT.g:null].filter(o=>o&&o.isObject3D);
-for(const k in BOARD_M)if(BOARD_M[k].defines||BOARD_M[k].isMaterial)BOARD_M[k].defines={...BOARD_M[k].defines,NOSNOW:''};
+for(const m of[cloudMat,...Object.values(BOARD_M)])if(m&&m.isMaterial)m.defines={...m.defines,NOSNOW:''};
 /* once everything has been read in: the files after this one */
 function ssnLate(){if(typeof CRK!=='undefined'&&CRK.mat){const m0=CRK.mat;CRK.mat=function(){const m=m0.apply(this,arguments);m.defines={...m.defines,NOSNOW:''};return m;};}
   if(typeof NAT!=='undefined'&&NAT.floraMats)try{const M=NAT.floraMats(),P='aL.z>1.5&&aL.z<2.5';ssnPlant(M.toon,P);ssnPlant(M.ink,P);}catch(e){console.warn('plants',e);}}
@@ -142,10 +142,10 @@ function ssnFar(){for(const m of minis.values())if(ssnHome(m.id))ssnMini(m.g.use
 /* ================= every frame ================= */
 function seasonTick(dt){if(!SSN.late){SSN.late=1;ssnLate();}SSN.t+=dt;SSN.ft+=dt;const id=ssnHere();if(SSN.on!==id){SSN.on=id;SSN.t=9;CVR.sig='-';}
   if(SSN.ft>1){SSN.ft=0;try{ssnFar();}catch(e){if(!SSN.err++)console.warn('far seasons',e);}ssnBadge();}
-  const W=typeof WX!=='undefined'?WX:null;
+  const W=typeof WX!=='undefined'?WX:null;if(W){if(id)wxTick(dt,id);else wxOff();}
   if(!id){if(SSN.S){SSN.S=null;ssnMini(WU,'-');WU.uWd.value=1;SSN.bl.value=1;SNW.a.fill(0);}return;}
   if(SSN.t>.15||!SSN.S){SSN.t=0;const S=SSN.S=season(id),a=ssnAx(id);WU.uSe.value.set(S.gold,S.fresh,S.dull,S.snow);WU.uSf.value.set(a.x,a.y,a.z,W?W.wet:0);WU.uSg.value.set(S.litter,S.petals,S.ice,WU.uSg.value.w);WU.uWx.value.z=S.flowers;WU.uWx.value.w=S.grass;SSN.bl.value=S.flowers;for(const o of ssnLive())snwOff(o);}
-  if(W){WU.uSf.value.w=W.wet;WU.uSg.value.w=W.rain;WU.uWx.value.x=W.sun;WU.uWx.value.y=W.flash;WU.uWd.value=W.wind;}
+  if(W){WU.uSf.value.w=W.wet;WU.uSg.value.w=W.rain;WU.uWx.value.x=W.sun;WU.uWx.value.y=W.fk||0;WU.uWd.value=W.gust||1;}
   const A=SNW.a;A[0]=SSN.S.snow;A[1]=W?W.wet:0;A[2]=R;const ax=ssnAx(id);A[4]=ax.x;A[5]=ax.y;A[6]=ax.z;cvTick();}
 {const g0=grassTick;grassTick=function(dt){try{seasonTick(dt);}catch(e){if(!window._ssErr){window._ssErr=1;console.error(e);}}return g0(dt);};}
 /* the cockpit is a scene of its own round the same middle: no snow in there */

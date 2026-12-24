@@ -14,7 +14,7 @@ const CVR_GLSL=`uniform vec4 uCvL[24];uniform highp sampler2D uCvT[1];
 vec2 cvAt(vec3 P){for(int i=0;i<6;i++){vec4 a=uCvL[i*4];if(a.w<1.)break;vec4 b=uCvL[i*4+1],c=uCvL[i*4+2],d=uCvL[i*4+3];vec3 q=P-a.xyz*a.w;vec2 g=vec2(dot(q,b.xyz),dot(q,c.xyz))*1.5+vec2(b.w,c.w)*.5;float Y=dot(q,a.xyz);if(g.x<0.||g.y<0.||g.x>=b.w||g.y>=c.w||Y<-6.)continue;
  float h=texelFetch(uCvT[0],ivec2(d.xy+floor(g)),0).r*255.;return vec2(h<.5?-9.:h/${CV_K}.-${CV_O}.-Y,1.);}return vec2(-9.,0.);}
 `;
-/* how much snow a place needs in the air of the year before it's white (0..1): first and longest at the poles, in soft patches (p metres, n up, ax the planet's axis). Mirrored by snT in 13e3 */
+/* how much snow a place needs in the air of the year before it's white (0..1): first and longest at the poles, in soft patches (p metres, n up, ax the planet's axis). Mirrored by snTJ in 13e3 */
 const SNT_GLSL=`float snT(vec3 p,vec3 n,vec3 ax){float a=sin(p.x*.83+1.9*sin(p.z*.47+1.))*sin(p.y*.71+1.6*sin(p.x*.53+2.)),b=sin(p.z*1.9+1.3*sin(p.y*1.3))*sin(p.x*2.1+1.2*sin(p.z*1.7+.7));return .05+.45*(.5+.34*a+.16*b)+.40*(1.-abs(dot(n,ax)));}
 `;
 {const C=THREE.ShaderChunk,rep=(k,a,b)=>{if(!C[k].includes(a)){console.warn('snow: no place in',k);return;}C[k]=C[k].replace(a,b);};
