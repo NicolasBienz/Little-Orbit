@@ -98,13 +98,13 @@ var mcfPer=(r,n=r.n)=>Math.round(n*60/r.time*100)/100;
 /* what the Great Clockwork wants, phase by phase */
 var MCF_PHASES=[{ibar:60},{plate:80,bolts:120},{wire:200,gear:60},{steel:150,spring:120,glass:100},{cable:150,lantern:60,plastic:150},{frame:80,circuit:100,clock:60},{dynamo:120,piston:120,prism:100},{engine:40,heart:30},{thinker:40,eye:40,heart:60},{mainsp:20,dream:20,sun:10}].map(need=>({need}));
 /* ================= the market: a Sell box pays the full worth while there's demand =================
-   Each good has a bucket of credits, MCF_CAP a minute flows in, it holds ten minutes' worth; empty = a quarter of the worth. On Mecharis for everything, elsewhere for the goods that only come from here */
-var MCF_CAP=[6,30,30,36,45,80,130],mcfCap=t=>MCF_CAP[MCF_GOODS[t]?.tier??3]*(1+.25*PWU('market')),PWU=k=>{try{return PW.up('mecharis',k)||0;}catch(e){return 0;}};
-function mcfDemand(t,S=mcfS()){const B=S.bk,now=Date.now(),c=mcfCap(t),b=B[t]||(B[t]=[c*10,now]);b[0]=Math.min(c*10,b[0]+Math.max(0,now-b[1])/6e4*c);b[1]=now;return b;}
+   Each good has a bucket of credits, MCF_CAP a minute flows in, it holds ten minutes' worth (mcfHold, two pieces at least); empty = a small share of the worth, the finer the good the smaller (MCF_LOW, mcfLow): that keeps a works at about ₵1,000 a minute at the top. On Mecharis for everything, elsewhere for the goods that only come from here */
+var MCF_CAP=[6,30,30,36,45,80,130],MCF_LOW=[.25,.25,.18,.14,.08,.04,.02],mcfLow=t=>Math.max(1,Math.round((FAC_GOODS[t]?.w||1)*MCF_LOW[MCF_GOODS[t]?.tier??0])),mcfHold=t=>Math.max(mcfCap(t)*10,2*(FAC_GOODS[t]?.w||1)),mcfCap=t=>MCF_CAP[MCF_GOODS[t]?.tier??3]*(1+.25*PWU('market')),PWU=k=>{try{return PW.up('mecharis',k)||0;}catch(e){return 0;}};
+function mcfDemand(t,S=mcfS()){const B=S.bk,now=Date.now(),c=mcfCap(t),H=mcfHold(t),b=B[t]||(B[t]=[H,now]);b[0]=Math.min(H,b[0]+Math.max(0,now-b[1])/6e4*c);b[1]=now;return b;}
 var mcfMine=t=>{const g=MCF_GOODS[t];return!!g&&!['iron','copper','glass','bolts','plastic'].includes(t);};
-{const p0=facPrice;facPrice=(t,N)=>{const w=p0(t,N);if(CREATIVE||!(mcfOn()||mcfMine(t)))return w;const b=mcfDemand(t);if(b[0]>=w){b[0]-=w;return w;}return Math.max(1,Math.round(w/4));};}
+{const p0=facPrice;facPrice=(t,N)=>{const w=p0(t,N);if(CREATIVE||!(mcfOn()||mcfMine(t)))return w;const b=mcfDemand(t);if(b[0]>=w){b[0]-=w;return w;}/* the market has had enough: say so, once in a while */const lo=mcfLow(t),t1=Date.now();if(mcfOn()&&lo<w&&!(t1-(MCFX.lowT||0)<6e4)&&!(t1-((MCFX.low||(MCFX.low={}))[t]||0)<9e5)){MCFX.low[t]=MCFX.lowT=t1;toast(`Too many ${FAC_GOODS[t].n.toLowerCase()} on the market · now ₵${lo} instead of ₵${w}`);}return lo;};}
 /* n of t sold in one go (while you were away): how much it brings */
-function mcfBulk(t,n,mins){const S=mcfS(),w=FAC_GOODS[t]?.w||1,b=mcfDemand(t,S),full=Math.min(n,Math.floor((b[0]+mcfCap(t)*mins)/w));b[0]=Math.max(0,Math.min(mcfCap(t)*10,b[0]+mcfCap(t)*mins-full*w));return Math.round(full*w+(n-full)*Math.max(1,w/4));}
+function mcfBulk(t,n,mins){const S=mcfS(),w=FAC_GOODS[t]?.w||1,b=mcfDemand(t,S),full=Math.min(n,Math.floor((b[0]+mcfCap(t)*mins)/w));b[0]=Math.max(0,Math.min(mcfHold(t),b[0]+mcfCap(t)*mins-full*w));return Math.round(full*w+(n-full)*mcfLow(t));}
 /* ================= counting =================
    MCFX.B: 30 drawers of 10 s, each {m made, u used, s sold (n), c credits, st into the bag, l out of the bag}. Rates are over the last minute, or the last five */
 var MCF_DR=10,mcfNew=()=>({m:{},u:{},s:{},st:{},l:{},sh:{},c:0,T:0});

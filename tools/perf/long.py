@@ -9,7 +9,7 @@ def names(i):
     while i in N:
         o.append(N[i]['callFrame']['functionName'] or '(anon)');i=up.get(i)
     return o[::-1]
-m0=next(a for a,s in T if 'pmark' in names(s));off=m0-m
+m0=next(a for a,s in T if any('pmark' in z for z in names(s)));off=m0-m
 for a,b,l in S:
     tree={}
     x=[(q,s) for q,s in T if a+off<=q<=b+off]

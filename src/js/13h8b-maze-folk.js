@@ -4,7 +4,7 @@
 {
 const V3=THREE.Vector3,PI=Math.PI,_a=new V3(),_b=new V3(),shape=MZRN.shape,mesh=MZRN.mesh,S=()=>MZRN.S(),run=()=>MZRD.run,at=(...a)=>MZRN.at_(...a),pick=L=>L[Math.floor(Math.random()*L.length)];
 const WHO=MZRN.WHO=[['Bo','I only came in to ask for directions.'],['Ines','I drew a map. It turned out to be of my hand.'],['Rolf','I followed the left wall. It followed me back.'],['Gudrun','I have been here since lunch. Which year is it?'],['Teo','The chest bit me. I apologised to it.'],['Marguerite','I am not lost. I am thorough.'],['Kasimir','I counted the corridors. They changed on purpose.'],['Lotte','They ring bells, you know. Very rude.'],['Professor Pim','Fascinating place. Please get me out.'],['Wanda','I can hear somebody snore, far away. Big one.'],['Otto','I traded my left shoe for a lamp. No oil.'],['Salome','I was the rescue team.']];
-const LK=i=>[5,4,3,1,3,4,5,4,2,1,3,4][i];
+const LK=i=>[5,4,3,1,3,4,5,4,2,1,3,4][i];MZRN.man=(i,k=1)=>MZC(LK(i),k);/* one of them, for a room above ground (13h9d) */
 /* ================= walking about: from cell to cell, never through anything ================= */
 const step=(P,to,v,dt)=>{_b.copy(to).addScaledVector(P.p,-to.dot(P.p));const l=_b.length()*R;if(l<.05){P.spd=0;return l;}_b.normalize();P.f.lerp(_b,Math.min(1,dt*6)).addScaledVector(P.p,-P.f.dot(P.p)).normalize();
   for(const a of[0,.7,-.7,1.35,-1.35]){const q=_a.copy(_b).applyAxisAngle(P.p,a).multiplyScalar(Math.min(l,v*dt)/R).add(P.p).normalize();const pen=mazePen(q,.3);if(pen<=0||pen<mazePen(P.p,.3)){P.p.copy(q);P.spd=v;return l;}}P.spd=0;return l;};
