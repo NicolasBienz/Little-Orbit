@@ -301,8 +301,8 @@ function styKey(rec,L){const d=ITEM_BY[rec.type],S=d&&d.sty;if(!S)return'';const
 /* styles from another planet: once you've been there */
 const styOpen=st=>!st.from||been(st.from);
 /* the look you chose last, for the next one you put down */
-function styLast(def){const k=profile&&profile.looks&&profile.looks[def.id],L=styLook(def,k?{type:def.id,lk:k}:null);return styOpen(def.sty.by[L.s])?L:styLook(def,null);}
-function styKeep(def,L){const k=styPack(def,L),o={...(profile.looks||{})};if(k)o[def.id]=k;else delete o[def.id];profile.looks=o;clearTimeout(STY.sv);STY.sv=setTimeout(()=>{try{saveProfile();}catch(e){}},700);}
+function styLast(def){const h=lookTake(def.id);if(h&&h.o)return styLook(def,{type:def.id,...h.o});const k=profile&&profile.looks&&profile.looks[def.id],L=styLook(def,k?{type:def.id,lk:k}:null);return styOpen(def.sty.by[L.s])?L:styLook(def,null);}
+function styKeep(def,L){if(STY.take&&STY.take.t===def.id&&!popSel)STY.take.o=null;const k=styPack(def,L),o={...(profile.looks||{})};if(k)o[def.id]=k;else delete o[def.id];profile.looks=o;clearTimeout(STY.sv);STY.sv=setTimeout(()=>{try{saveProfile();}catch(e){}},700);}
 /* a new one's record, as far as its look goes */
 function styNew(def){if(!def.sty)return{};const lk=styPack(def,styLast(def));return lk?{type:def.id,lk}:{type:def.id};}
 /* how high its flat top is, metres (0: nothing can stand on it); its radius on open ground; its lamp (as LIT_LAMP); its seats */
@@ -366,5 +366,5 @@ function styPopClick(sel,b){const rec=state.items[sel.key],def=rec&&ITEM_BY[rec.
 /* something was put on the thing at key: what its look had standing there makes room (its def: clear:{t:'none'}) */
 function styMakeRoom(key){const rec=state.items[key],d=rec&&ITEM_BY[rec.type],c=d&&d.sty&&d.sty.clear;if(!c)return;const L=styLook(d,rec),rows=styRows(d,d.sty.by[L.s]);let n=0;for(const[k,v]of Object.entries(c))if(rows.some(r=>r[0]===k)&&L[k]!==v){L[k]=v;n=1;}if(!n)return;removeObj('items',key);const lk=styPack(d,L);if(lk)rec.lk=lk;else delete rec.lk;addObj('items',key,rec);}
 /* a table that's higher or lower now lifts what stands on it; without a flat top it goes to your storage */
-function styOnTop(key,rec){const top=styTopOf(rec);for(const[k,it]of Object.entries(state.items)){if(!it.y||k===key)continue;const on=rec.lot?k===key+'|t':!it.lot&&!rec.lot&&new V3(...it.p).distanceTo(new V3(...rec.p))*R<radOf(rec.type)*.8;if(!on)continue;removeObj('items',k);if(top){it.y=top;addObj('items',k,it);}else{stash(it.type);delete state.items[k];toast(`The ${ITEM_BY[it.type].name.toLowerCase()} on it went to your storage`,true);}}}
+function styOnTop(key,rec){const top=styTopOf(rec);for(const[k,it]of Object.entries(state.items)){if(!it.y||k===key)continue;const on=rec.lot?k===key+'|t':!it.lot&&!rec.lot&&new V3(...it.p).distanceTo(new V3(...rec.p))*R<radOf(rec.type)*.8;if(!on)continue;removeObj('items',k);if(top){it.y=top;addObj('items',k,it);}else{stash(it.type,1,it);delete state.items[k];toast(`The ${ITEM_BY[it.type].name.toLowerCase()} on it went to your storage`,true);}}}
 {const f0=finPopClick;finPopClick=function(sel,b){const r=state.items[sel.key];return r&&ITEM_BY[r.type]?.sty?styPopClick(sel,b):f0(sel,b);};}
