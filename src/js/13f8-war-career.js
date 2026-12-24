@@ -37,7 +37,7 @@ WZ.on('hurt',()=>{T.cl=0;});WZ.on('arrow',()=>{if(PW.count('sparta','arrow')>=20
 WZ.on('combo',n=>{const S=PW.S('sparta');if(n>(S.bc||0))S.bc=n;PW.count('sparta','cb'+n);if(n===3)PW.found('sparta','m2');if(n===10)PW.found('sparta','m3');if(n===20)PW.found('sparta','m4');});
 WZ.on('squad',Q=>{if(!wzS().own.can&&!CREATIVE&&!WZ.pk.some(o=>o.k==='can')){const E=Q.m[Q.m.length-1];wzDropAt('can',E.p);setTimeout(()=>toast('They left something behind',true),400);}});
 WZ.on('taken',(P,M)=>{PW.found('sparta',M.K.t==='Hold it'?'w_def':'w_'+P.id);if(M.bonus)PW.found('sparta','quiet');});
-wzKind('can',K=>{K.push();K.sc(1.5);K.rx(-.2);WZW.can.d(K);K.pop();},2);WZGET.can=()=>{if(!wzS().own.can)wzGive('can',1);};
+wzKind('can',K=>{K.push();K.sc(1.5);K.rx(-.2);WZW.can.d(K);K.pop();},2);WZGET.can=()=>{if(!CREATIVE&&!wzS().own.can)wzGive('can',1);};
 /* on the way in: who comes along; what's marked */
 window.wzPlacesNew=P=>{PW.mark('sparta',wzMarks);WF.from=null;WF.bring=1;if(typeof wzCampNew==='function')wzCampNew(P);};window.wzPlacesOff=()=>{if(typeof wzCampOff==='function')wzCampOff();};
 {const f0=wzFrontTick;wzFrontTick=function(dt,me,C){f0(dt,me,C);if(WF.bring&&me&&C.out){WF.bring=0;wzBring();}if(typeof wzCampTick==='function')wzCampTick(dt,me,C);};}

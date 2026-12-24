@@ -133,7 +133,7 @@ function bkFloor(d,y,L,tol=.46){let best=-1e9;for(const S of L){const F=S.F,c=d.
     for(const q of S.c){const top=q[4]+o;if(top>y+tol||top<=best)continue;if((X-q[0])**2+(Z-q[1])**2<(q[2]+.05)**2)best=top;}
     for(const q of S.q){const ex=X-q[0],ez=Z-q[1],u=ex*q[4]+ez*q[5],v=ez*q[4]-ex*q[5];if(Math.abs(u)>q[2]+.1||Math.abs(v)>q[3]+.1)continue;const t=Math.max(0,Math.min(1,.5-v/(2*q[3]))),h=q[6]+(q[7]-q[6])*t+o;if(h<=y+Math.max(tol,.7)&&h>best)best=h;}}
   return best;}
-{const g0=groundH;groundH=function(d){if(!BOL.on)return g0(d);const n=d.lengthSq()>.999&&d.lengthSq()<1.001?d:_bq.clone().copy(d).normalize();return g0(n)+bolField().at(n);};}
+{const g0=groundH;groundH=function(d){if(!BOL.on||!state.bolV)return g0(d);const n=d.lengthSq()>.999&&d.lengthSq()<1.001?d:_bq.clone().copy(d).normalize();return g0(n)+bolField().at(n);};}
 {const g0=fpGround;fpGround=function(d,y=Infinity,tol=.42){const h=g0(d,y,tol);if(!BOL.on||y>1e8)return h;const f=bkFloor(d,y,bolHere(_bd.copy(d).multiplyScalar(R+Math.max(-20,Math.min(60,y)))),tol+.05);return Math.max(h,f);};}
 /* walls: your body from the knees up; a step you could climb doesn't count */
 function bkPen(d,y,L){const l=d.length();let pen=0;for(const h of[.62,1.0,1.35]){_atQ.copy(d).multiplyScalar((R+y+h)/l);const q=.24-atlDist(_atQ,L,.6);if(q>pen)pen=q;}return pen;}

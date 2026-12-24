@@ -108,7 +108,7 @@ const meet=(a,b,rad,no)=>{let bd=1e9;T_.E=null;for(const E of ENEMIES){if(no&&no
 /* one enemy hit: the tick at the crosshair goes by what it answers */
 const strike=window.wzStrike=(E,o)=>{let r=null;try{r=E.hit(o);}catch(e){console.warn(e);}const kind=r&&r.block?'block':r&&r.ko?'ko':r&&r.crit?'crit':'hit';wzMark(kind);return r;};
 /* a burst: rings of drops, a crown of water, a splat on the ground; everyone within r gets some, less further out */
-window.wzBurst=(p,n,{r=0,dmg=0,k='water',big=1,kb=0,skip=null,foe=1,hitF=null}={})=>{const N=Math.round(7+big*9);for(let i=0;i<N;i++){_a.set(pm(1),pm(1),pm(1)).normalize().multiplyScalar(rnd(1.2,3.2)*(.7+big*.5)).addScaledVector(n,rnd(1.5,4)*(.6+.4*big));shot({p,v:_a,k:'bit',g:11,r:rnd(.02,.055)*(.8+.35*big),T:rnd(.35,.8)});}
+window.wzBurst=(p,n,{r=0,dmg=0,k='water',big=1,kb=0,skip=null,foe=1,hitF=null}={})=>{const cn=_zcl(p.distanceTo(camera.position)/5,.3,1),N=Math.round((7+big*9)*(.5+.5*cn));for(let i=0;i<N;i++){_a.set(pm(1),pm(1),pm(1)).normalize().multiplyScalar(rnd(1.2,3.2)*(.7+big*.5)).addScaledVector(n,rnd(1.5,4)*(.6+.4*big));shot({p,v:_a,k:'bit',g:11,r:rnd(.02,.055)*(.8+.35*big)*cn,T:rnd(.35,.8)});}
   WZP.crown=WZP.crown||[];WZP.crown.push({p:p.clone(),n:n.clone(),t:0,T:.34+.10*big,s:(.28+.42*big+r*.22)*_zcl(p.distanceTo(camera.position)/7,.12,1)/* never over the whole view */});if(WZP.crown.length>22)WZP.crown.shift();splat(p,n,.30+.34*big+r*.16);
   if(r&&dmg)for(const E of ENEMIES.slice()){if(E===skip)continue;const c=_c.copy(E.pos()),d=Math.max(0,c.distanceTo(p)-(E.r||.5)*.6);if(d>r)continue;const f=1-.6*d/r;strike(E,{dmg:dmg*f,p:c.clone(),dir:c.clone().sub(p).normalize(),k,spot:null,kb:kb*f,burst:1});}
   if(hitF)hitF();};

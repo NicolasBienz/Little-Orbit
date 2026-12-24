@@ -283,7 +283,7 @@ function styled(id,o){const d=ITEM_BY[id];if(!d){console.error('styled: there is
   d.make=r=>styModel(d,r);delete d.colors;delete d.fpop;if(o.sz){const[a,b,q]=o.sz;SIZE_OPT[id]={min:a,max:b,...q};}if(o.rad)RAD[id]=o.rad;delete FOOT_C[id];
   if(styLamp(d)&&LAMP_AUTO)LAMP_AUTO.add(id);/* those of earlier files: 13e2 */iconFor(d);return d;}
 /* the rows of a style: [key, label, finishes, the usual one] */
-function styRows(def,st){return st.rows||(st.rows=(st.fins||def.sty.fins||[]).filter(r=>!(st.no||[]).includes(r[0])).map(([k,n,F,dd])=>{if(F&&typeof F==='object'&&!Array.isArray(F)){const l=Object.keys(F);return[k,n,l,st.d&&st.d[k]||dd||l[0],F];}const l=finList(F);let u=st.d&&st.d[k]||dd||l[0];if(!DFIN[u]){console.error(`${def.id} ${st.id}: no finish ${u}`);u=l[0];}return[k,n,l.includes(u)?l:[u,...l],u];}));}
+function styRows(def,st){return st.rows||(st.rows=(st.fins||def.sty.fins||[]).filter(r=>!(st.no||[]).includes(r[0])).map(([k,n,F,dd,same])=>{if(F&&typeof F==='object'&&!Array.isArray(F)){const l=Object.keys(F);return[k,n,l,st.d&&st.d[k]||dd||l[0],F,same];}const l=finList(F);let u=st.d&&st.d[k]||dd||l[0];if(!DFIN[u]){console.error(`${def.id} ${st.id}: no finish ${u}`);u=l[0];}return[k,n,l.includes(u)?l:[u,...l],u];}));}
 /* a style's value: given as it is, or worked out from the look */const styV=(v,rec,d)=>typeof v==='function'?v(styLook(d,rec),rec):v;
 const styOld=(S,rec)=>rec?rec.lk||(S.old&&S.old(rec))||null:null;
 /* the style of a record */
@@ -297,7 +297,7 @@ function styPack(def,L){const S=def.sty,st=S.by[L.s]||S.styles[0],o={};if(st!==S
 /* the same thing in another style: finishes you chose yourself stay, the others are the new style's own */
 function styTo(def,L,s){const S=def.sty,A=styRows(def,S.by[L.s]),N={s};for(const[q,,l,d]of styRows(def,S.by[s])){const r=A.find(x=>x[0]===q);N[q]=r&&L[q]!==r[3]&&l.includes(L[q])?L[q]:d;}return N;}
 /* tells shapes apart (finishes don't change them) */
-function styKey(rec,L){const d=ITEM_BY[rec.type],S=d&&d.sty;if(!S)return'';const st=L?S.by[L.s]:styOf(rec),f=st.key||S.key,O=styRows(d,st).filter(r=>r[4]);if(!f&&!O.length)return st.id;L=L||styLook(d,rec);return st.id+O.map(r=>'.'+L[r[0]]).join('')+(f?'|'+f(rec,L):'');}
+function styKey(rec,L){const d=ITEM_BY[rec.type],S=d&&d.sty;if(!S)return'';const st=L?S.by[L.s]:styOf(rec),f=st.key||S.key,O=styRows(d,st).filter(r=>r[4]&&!r[5]/* [key, label, {..}, usual, 1]: a choice that leaves the shape alone (what a fountain plays) */);if(!f&&!O.length)return st.id;L=L||styLook(d,rec);return st.id+O.map(r=>'.'+L[r[0]]).join('')+(f?'|'+f(rec,L):'');}
 /* styles from another planet: once you've been there */
 const styOpen=st=>!st.from||been(st.from);
 /* the look you chose last, for the next one you put down */
