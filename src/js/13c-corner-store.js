@@ -737,7 +737,7 @@ function hzItems(){if(FLY.on)return;/* in flight: flyHere (13pa) */if(R<60){if(H
     if(U.hzD==null){const b=new THREE.Box3().setFromObject(o);if(b.isEmpty()){U.hzD=false;continue;}const c=b.getCenter(new V3());U.hzD=c.clone().normalize();U.hzR=b.getSize(tmp).length()/2;U.hzH=Math.max(1,c.length()+U.hzR-R);
       const rec=m===objs.items&&state.items[k];U.hzFar=(rec&&HZ_FAR[rec.type])||0;}
     if(!U.hzD)continue;const ang=Math.acos(Math.max(-1,Math.min(1,cu.dot(U.hzD))))-U.hzR/R;let show=ang<hc+hzAngle(R+U.hzH)+.02;
-    if(m===objs.items&&MW.on){const ry=state.items[k]&&state.items[k].y;if(ug)show=o.position.distanceTo(cp)<60;else if(ry<-4)show=o.position.distanceTo(cp)<42;}
+    if(m===objs.items&&MW.on){const ry=state.items[k]&&state.items[k].y;if(ug)show=mnSee(o,cp);else if(ry<-4)show=o.position.distanceTo(cp)<42;}
     if(show&&U.hzFar)show=U.hzD.clone().multiplyScalar(R).distanceTo(cp)<U.hzFar;
     if(!show&&o.visible){o.visible=false;U.hzOff=1;}else if(show&&U.hzOff){U.hzOff=0;o.visible=true;}}}}
 var HZ_ITEMS_ON=false;
