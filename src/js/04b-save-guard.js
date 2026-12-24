@@ -9,18 +9,18 @@
      running game over to it. `profile.rs` = when a save was last brought back: a game with a later one always beats one with an earlier one, whatever the dates say (`cpBeats`),
      so a second window still running the old game can't win. `STORE.lock` stops all saving meanwhile */
 var SAVEG={WAIT:12000,t0:performance.now(),known:false,baks:{},cp:null,busy:false,late:false};
-const saveFresh=()=>!profile.introDone;
-const bakDoc=(ts,id)=>`data/users/${uid}/bak-${ts}-${id}`,BAK_RE=/^bak-(\d+)-(w\d|nhome|profile)$/;
+const saveFresh=()=>!profile.introDone||!!profile.crNew;
+const bakDoc=(ts,id)=>udoc(`bak-${ts}-${id}`),BAK_RE=/^bak-(\d+)-(w\d|nhome|profile)$/;
 /* the account's documents as they are now → SAVEG.cp (profile), cloudMeta (planets, by 04), SAVEG.baks {time: {id: doc}} */
 function saveSeen(docs){const B={};for(const d of docs){const m=BAK_RE.exec(d.id);if(m)(B[m[1]]||(B[m[1]]={}))[m[2]]=d.data();else if(d.id==='profile')SAVEG.cp=d.data();}SAVEG.baks=B;}
 const cpProfile=()=>{try{return SAVEG.cp?JSON.parse(SAVEG.cp.p):null;}catch(e){return null;}};
 /* is the game in the account this one? (games from before ids: the one that was already here) */
 function sameGame(){const p=cpProfile();return !p||p.gid===profile.gid||(!p.gid&&!!SAVEG.old);}
-function bakPut(ids,x={}){const ts=Date.now();let n=0;for(const id of ids){const c=id==='profile'?SAVEG.cp:cloudMeta[id];if(!c)continue;n++;const doc={...c,...x};writeChain=writeChain.then(()=>cloud.doc(bakDoc(ts,id)).set(doc)).catch(()=>{});}return n?ts:0;}
+function bakPut(ids,x={}){const ts=Date.now();let n=0;for(const id of ids){const c=id==='profile'?SAVEG.cp:cloudMeta[id];if(!c)continue;n++;const doc={...c,...x},at=bakDoc(ts,id);writeChain=writeChain.then(()=>cloud.doc(at).set(doc)).catch(()=>{});}return n?ts:0;}
 const bakAll=x=>bakPut(['profile',...Object.keys(cloudMeta)],x);
 /* the account's New Home before another planet takes its place */
 function bakHome(){if(cloud&&cloudMeta.nhome)bakPut(['nhome']);}
-function bakPrune(){const D=Object.keys(SAVEG.baks).filter(t=>Object.values(SAVEG.baks[t]).some(x=>x.daily)).sort((a,b)=>b-a);for(const t of D.slice(3))for(const id in SAVEG.baks[t])writeChain=writeChain.then(()=>cloud.doc(bakDoc(t,id)).delete()).catch(()=>{});}
+function bakPrune(){const D=Object.keys(SAVEG.baks).filter(t=>Object.values(SAVEG.baks[t]).some(x=>x.daily)).sort((a,b)=>b-a);for(const t of D.slice(3))for(const id in SAVEG.baks[t]){const at=bakDoc(t,id);writeChain=writeChain.then(()=>cloud.doc(at).delete()).catch(()=>{});}}
 function bakDaily(){const p=cpProfile();if(!p||!p.introDone)return;const last=Math.max(0,...Object.keys(SAVEG.baks).map(Number));if(Date.now()-last>20*3600e3)bakAll({daily:1});bakPrune();}
 /* called by 04 when the account answers for the first time, before anything is compared or uploaded → true: the page is about to start again with the account's save */
 function saveMeet(){SAVEG.known=true;const p=cpProfile(),some=(p&&p.introDone)||cloudMeta.nhome;
@@ -32,18 +32,22 @@ function cpBeats(cp){let r=0;try{r=JSON.parse(cp.p).rs||0;}catch(e){return false
     if(cloudReady){STORE.lock=true;saveNote('A save was brought back in another window. Refresh this page to go on with it.');return false;}return true;}return cp.savedAt>(profile.savedAt||0);}
 /* a save into the account, as the newest there is */
 async function accountWrite(p,docs,t){for(const id in docs){const s=JSON.parse(docs[id].data);s.savedAt=t;const d={...docs[id],data:JSON.stringify(s),savedAt:t};delete d.daily;await cloud.doc(`data/users/${uid}/${id}`).set(d);cloudMeta[id]=d;}
-  const d={p:JSON.stringify(p),savedAt:t};await cloud.doc(`data/users/${uid}/profile`).set(d);SAVEG.cp=d;}
+  const d={p:JSON.stringify(p),savedAt:t};await cloud.doc(udoc('profile')).set(d);SAVEG.cp=d;}
 /* the running game becomes this one: its profile and planets, and the title screen again above your planet */
-function gameSwap(p,docs){try{const old=profile,I=intro;STORE.lock=false;
+function gameSwap(p,docs){try{const old=profile;STORE.lock=false;
     if(!p.gid)p.gid=old.gid;profile=profReal(p);profile.level=Math.min(profile.level||0,MAXLEVEL);profile.res=profile.res||{};for(const[k]of INV)profile.res[k]=profile.res[k]||0;
-    if(!Array.isArray(profile.hot)||profile.hot.length!==6)profile.hot=[null,null,null,null,null,null];profile.hotSel=profile.hotSel||0;profile.hotV=1;if(profile.newHome&&!profile.homeBoom)profile.homeBoom=1;
+    hotReady();if(profile.newHome&&!profile.homeBoom)profile.homeBoom=1;
     const W={};let nh=null;for(const id in docs){let s=null;try{s=JSON.parse(docs[id].data);}catch(e){}if(!s)continue;if(id==='nhome')nh=s;else if(/^w\d$/.test(id)&&!s.visit)W[+id.slice(1)]=s;}
     STORE.set(PKEY,profile);if(nh)STORE.set(HKEY,nh);const ks=Object.keys(W).map(Number);if(ks.length){const k=W[0]?0:ks.sort((x,y)=>W[y].savedAt-W[x].savedAt)[0];STORE.set(LKEY,{active:k,worlds:W});}
+    return gameShow(null,!!nh);}
+  catch(e){console.error('changing to a save',e);return false;}}
+function hotReady(){if(!Array.isArray(profile.hot)||profile.hot.length!==6)profile.hot=[null,null,null,null,null,null];profile.hotSel=profile.hotSel||0;profile.hotV=1;}
+/* the title screen above the planet of the profile that's in use now; make() = a planet for a game that has none yet */
+function gameShow(make,nh){const I=intro;
     if(I){scene.remove(I.g,I.ast,I.fx);for(const q of I.parts)q.m.material.dispose();intro=null;document.body.classList.remove('intro','title');}if(fp)exitFP();
-    if(profile.newHome)registerNewHome();const L=localAll(),st=fixUp(L.worlds[L.active||0]);let k=L.active||0;
+    registerNewHome();const L=localAll(),k=L.active||0,st=slotState(k)||(make?make():null);
     if(profile.homeBoom&&profile.newHome&&nh){homeEnter(k);}else{enterWorld(st||state,k);homeSlot=k;}
     hotSig='';bagSync();hotSync();renderHot();renderInv();refreshMini();$('worlds').hidden=true;$('menuWrap').hidden=true;startTitle();$('title').hidden=false;return true;}
-  catch(e){console.error('changing to a save',e);return false;}}
 function saveNote(t){let el=$('saveNote');if(!el){el=document.createElement('div');el.id='saveNote';el.setAttribute('role','status');document.body.appendChild(el);}el.textContent=t||'';el.hidden=!t;}
 /* Play, with nothing saved in this browser: wait for the account's answer first */
 function playHold(go){if(!saveFresh()||SAVEG.known||!window.claude?.use||SAVEG.off)return false;if(SAVEG.busy)return true;SAVEG.busy=true;const t0=performance.now();saveNote('Looking for your saved game…');
@@ -53,7 +57,7 @@ const bakList=()=>Object.keys(SAVEG.baks).sort((a,b)=>b-a).map(t=>{const g=SAVEG
 function bakHtml(){const L=bakList();return L.length?`<h3 class="bakH">Older saves</h3>`+L.map(b=>`<div class="wrow"><div class="wi"><span class="wn">${esc(b.name)}</span><span class="wm">${b.size?b.size+' m · ':''}${b.p?`rocket level ${b.p.level||0} · `:'only the planet · '}saved ${ago(b.at)}</span></div><div class="wb"><button data-bak="${b.t}">Bring back</button></div></div>`).join(''):'';}
 async function bakRestore(t,play){const b=bakList().find(x=>x.t===String(t));if(!b||!cloudReady)return toast('Your account can’t be reached right now');if(flight||(fp&&fp.inRocket))return toast('Not while you’re in the rocket');
   saveNote('Bringing it back…');const no=()=>{STORE.lock=false;saveNote('');toast('That didn’t work just now. Your planet is still safe');};let p,docs;
-  try{flush();saveProfile();await writeChain;await cloud.doc(`data/users/${uid}/profile`).set({p:JSON.stringify(profile),savedAt:profile.savedAt});SAVEG.cp={p:JSON.stringify(profile),savedAt:profile.savedAt};bakAll();await writeChain;
+  try{flush();saveProfile();await writeChain;await cloud.doc(udoc('profile')).set({p:JSON.stringify(profile),savedAt:profile.savedAt});SAVEG.cp={p:JSON.stringify(profile),savedAt:profile.savedAt};bakAll();await writeChain;
     STORE.lock=true;clearTimeout(profT);const now=Date.now();docs={};
     if(b.p){p=b.p;for(const id in b.g)if(id!=='profile')docs[id]=b.g[id];}
     else{/* only the planet is left of it: it joins the game you're in now */p=JSON.parse(JSON.stringify(profile));const s=JSON.parse(b.n.data),dir=new V3(-.55,-.35,-.76).normalize(),size=s.size;

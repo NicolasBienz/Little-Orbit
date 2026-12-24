@@ -31,7 +31,7 @@ function cropUnstash(rec,had){const L=state.stDna&&state.stDna[rec.type];if(!L||
 /* ---- on foot ---- */
 const dnaMine=()=>!state.visit||state.visit==='nhome';
 function labCropAt(){const o=pickObj([groups.items],4.5),rec=o&&state.items[o.userData.key];return rec&&!rec.bp?{rec,key:o.userData.key,def:ITEM_BY[rec.type]}:null;}
-function seedPick(x){const k=seedKey(x.rec.type,dnaOf(x.rec));if(!dnaMine())return toast('This crop isn\'t yours to pick');if(!seedRoom(k))return toast('Your bag is full · make room for the seed');
+function seedPick(x){const k=seedKey(x.rec.type,dnaOf(x.rec));if(!dnaMine()||farmTheirs(x.key))return toast('This crop isn\'t yours to pick');if(!seedRoom(k))return toast('Your bag is full · make room for the seed');
   dnaNoUndo();try{if(typeof cropHarvest==='function'&&growP(x.rec,x.def.grow)>.4)cropHarvest(x.key,false);}catch(e){}delete state.items[x.key];removeObj('items',x.key);seedAdd(k,1);commit();saveProfile();renderInv();hotSig='';renderHot();
   sample('foley-fabric-slide',{rate:1.6,g:.45,dur:.35});sample('pop-large-out',{at:.12,rate:1.3,g:.4});toast(`${SEED_T[x.rec.type][0]} seed · worth ₵${dnaSum(x.rec.dna)}`,true);}
 /* where the seed in your hand would go: {ok, why, rec, put(o)} */
@@ -70,7 +70,7 @@ function labSeedCard(s){const on=LAB.a===s.k||LAB.b===s.k,used=(LAB.a===s.k?1:0)
 function labSlot(w,k,on){const s=k&&seedOf(k);return`<button class="lbSl${s?'':' none'}" data-slot="${w}" aria-label="${s?'Take this seed out':'Empty'}">${s?`<span class="lbI">${ICON[k]}</span><b>${SEED_T[s.type][0]}</b>${dnaHTML(s.dna,on)}`:`<em>${w==='a'?'First seed':'Second seed'}</em><small>Pick one from your seeds</small>`}</button>`;}
 function labRender(){const el=$('labPan');if(!el||el.hidden)return;for(const w of['a','b'])if(LAB[w]&&!((profile.res[LAB[w]]||0)>0))LAB[w]=null;if(LAB.a&&LAB.a===LAB.b&&(profile.res[LAB.a]||0)<2)LAB.b=null;
   const L=seedList(),r=LAB.res,sc=el.querySelector('.lbL')?.scrollTop||0,A=r?r.a:LAB.a,B=r?r.b:LAB.b,ok=LAB.a&&LAB.b&&!r;
-  el.innerHTML=`<div class="lbBox" role="dialog" aria-label="The Lab"><header><h2>The Lab</h2><span class="lbM">₵ ${DEV_CREDITS?'∞':fmt(state.credits)}</span><button class="lbX" data-x="1" aria-label="Close">✕</button></header>
+  el.innerHTML=`<div class="lbBox" role="dialog" aria-label="The Lab"><header><h2>The Lab</h2><span class="lbM">₵ ${crFree()?'∞':fmt(state.credits)}</span><button class="lbX" data-x="1" aria-label="Close">✕</button></header>
    <div class="lbB"><section class="lbL" aria-label="Your seeds"><h3>Your seeds</h3>${L.length?L.map(labSeedCard).join(''):'<p>No seeds yet. Aim at a crop that\'s still growing and right click: you get its seed, with its DNA.</p>'}</section>
    <section class="lbR"><div class="lbTwo">${labSlot('a',A,r&&r.ia)}<i class="lbPlus">+</i>${labSlot('b',B,r&&r.ib)}</div>
     ${r?`<div class="lbNew"><span class="lbI">${ICON[r.k]}</span><div><b>New ${SEED_T[seedOf(r.k).type][0].toLowerCase()} seed</b><small>worth ₵${seedOf(r.k).worth}</small></div>${dnaHTML(seedOf(r.k).dna)}</div><button class="pri" data-again="1">Combine more</button>`

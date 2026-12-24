@@ -125,7 +125,7 @@ Object.assign(FTX,{PN,FB,WO,ss,rgb,col,mix,css,wrap,pix,TX});
 const m0=finMat;finMat=function(id){const f=DFIN[id];if(!f||!f.own)return m0(id);let m=DFM.get(id);if(m)return m;
   if(f.k==='n'){m=glow(f.c,f.i||2.2);m.userData.noInk=1;}
   else{const o={color:f.tx?0xffffff:f.c,roughness:f.r??(f.k==='f'?.95:f.k==='c'?.12:f.k==='e'?.22:f.k==='m'?.3:.8),metalness:f.m??(f.k==='m'?.9:0)};
-    if(f.tx){const S=f.tx[0],w=f.px||(S<=.45?256:512),X=cv(w,w,x=>{x.fillStyle=css(f.c);x.fillRect(0,0,w,w);}),N=f.n===0?null:cv(w,w,x=>{x.fillStyle='rgb(128,128,255)';x.fillRect(0,0,w,w);}),st=(t)=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;f.tx[1]==='rings'?t.repeat.set(1,1):t.repeat.set(.6/S,1.8/S);t.anisotropy=8;return t;},a=o.map=st(tex(X)),b=N?o.normalMap=st(new THREE.CanvasTexture(N)):null;
+    if(f.tx){const S=f.tx[0],w=(f.px||(S<=.45?256:512))>>(typeof SET!=='undefined'&&SET.gfx==='low'?1:0),X=cv(w,w,x=>{x.fillStyle=css(f.c);x.fillRect(0,0,w,w);}),N=f.n===0?null:cv(w,w,x=>{x.fillStyle='rgb(128,128,255)';x.fillRect(0,0,w,w);}),st=(t)=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;f.tx[1]==='rings'?t.repeat.set(1,1):t.repeat.set(.6/S,1.8/S);t.anisotropy=8;return t;},a=o.map=st(tex(X)),b=N?o.normalMap=st(new THREE.CanvasTexture(N)):null;
       FINQ.push({id,go:(function*(){const H=yield*paint(f,ctx(X),w);a.needsUpdate=true;if(b&&H){yield*nrm(H,w,(f.n||2.4)*9,ctx(N));b.needsUpdate=true;}})()});if(f.tx[1]==='cane'){o.alphaTest=.45;o.side=THREE.DoubleSide;}}
     if(f.sheen){m=new THREE.MeshPhysicalMaterial(o);m.sheen=1;m.sheenRoughness=.42;m.sheenColor=new THREE.Color(f.sheen);}else m=new THREE.MeshStandardMaterial(o);}
   m.name='fin_'+id;m.userData.iso=1;DFM.set(id,m);return m;};
@@ -307,7 +307,7 @@ function styKeep(def,L){if(STY.take&&STY.take.t===def.id&&!popSel)STY.take.o=nul
 function styNew(def){if(!def.sty)return{};const lk=styPack(def,styLast(def));return lk?{type:def.id,lk}:{type:def.id};}
 /* how high its flat top is, metres (0: nothing can stand on it); its radius on open ground; its lamp (as LIT_LAMP); its seats */
 function styTopOf(rec){const d=ITEM_BY[rec.type];if(!d||!d.sty)return TOP_H[rec.type]||0;const st=styOf(rec),t=styV(st.top??d.sty.top,rec,d);return t!=null?t*(rec.sz||1):TOP_H[rec.type]||0;}
-function styRad(rec){const d=ITEM_BY[rec.type];return d&&d.sty&&styOf(rec).rad||radOf(rec.type);}
+function styRad(rec){const d=ITEM_BY[rec.type];if(d&&d.radBy)return d.radBy(rec);return d&&d.sty&&styOf(rec).rad||radOf(rec.type);}
 /* does it switch itself on in the dark? (auto:0 = always on: fires, things that glow) */
 function styLamp(d){const S=d.sty;return!!(S&&S.auto!==0&&(S.lamp||S.styles.some(s=>s.lamp)));}
 function styLampOf(rec){const d=ITEM_BY[rec.type];if(d&&d.sty){const l=styV(styOf(rec).lamp??d.sty.lamp,rec,d);if(l!==undefined)return l||undefined;}return LIT_LAMP[rec.type];}
@@ -318,17 +318,20 @@ function styHour(o){const u=o.userData,t=performance.now();if(u.hrT==null||t-u.h
 
 /* ================= building it ================= */
 /* the shapes of a style, once: {m: [[shape, material or slot]...], f: small parts, parts: [{name, p, on, m}]} */
-function styProto(def,L,rec){const S=def.sty,st=S.by[L.s],k=def.id+'|'+styKey(rec&&rec.type?rec:{...rec,type:def.id},L);let p=STY.geo.get(k);if(p)return p;const K=stKit(def,st,L);
-  /* rows without wood keep their pattern's shape on every side */for(const[q,,l,,o]of styRows(def,st))if(!o)K[q]=stSlot(q,!l.some(id=>DFIN[id].ramp));K.L=K.Fr=K.a;if(L.h)K.M=K.h;(st.build||S.build)(K,L,rec||{});
-  const gs=st.grain||S.grain||1.4;p={m:doorBake(K.F,gs),f:K.fine.children.length?doorBake(K.fine,gs):[],parts:K.parts.map(q=>({name:q.name,p:q.p,on:q.on,m:doorBake(q.g,gs)}))};{/* bridges: the finished shape bent onto the planet */const bd=st.bend||S.bend;if(bd)for(const[ge]of[...p.m,...p.f])bd(ge,rec||{});}STY.geo.set(k,p);if(STY.geo.size>700)STY.geo.delete(STY.geo.keys().next().value);return p;}
+const styPKey=(def,L,rec)=>def.id+'|'+styKey(rec&&rec.type?rec:{...rec,type:def.id},L);
+function styProto(def,L,rec){const k=styPKey(def,L,rec);return STY.geo.get(k)||styNow(k,def,L,rec);}
+/* making it, in steps (12w8b2 runs them a few milliseconds a frame, or all at once: styNow) */
+function*styMake(k,def,L,rec){const S=def.sty,st=S.by[L.s],gs=st.grain||S.grain||1.4,K=yield*styTry(()=>{const K=stKit(def,st,L);
+  /* rows without wood keep their pattern's shape on every side */for(const[q,,l,,o]of styRows(def,st))if(!o)K[q]=stSlot(q,!l.some(id=>DFIN[id].ramp));K.L=K.Fr=K.a;if(L.h)K.M=K.h;(st.build||S.build)(K,L,rec||{});return K;});
+  const p={k,tg:st.tight,m:yield*styBake(K.F,gs),f:K.fine.children.length?yield*styBake(K.fine,gs):[],parts:[]};for(const q of K.parts)p.parts.push({name:q.name,p:q.p,on:q.on,m:yield*styBake(q.g,gs)});{/* bridges: the finished shape bent onto the planet */const bd=st.bend||S.bend;if(bd)for(const[ge]of[...p.m,...p.f])bd(ge,rec||{});}if(st.warm&&!STY.shot)yield*st.warm(p);STY.geo.set(k,p);if(STY.geo.size>700)STY.geo.delete(STY.geo.keys().next().value);return p;}
 /* its outline: the same shape with its normals smoothed over every edge, pushed out a little */
 function stInk(ge){if(ge.userData.inkG)return ge.userData.inkG;const g=new THREE.BufferGeometry();g.setAttribute('position',ge.attributes.position);g.setIndex(ge.index);smoothSeamNormals(g);g.boundingSphere=ge.boundingSphere;g.boundingBox=ge.boundingBox;Object.defineProperty(ge.userData,'inkG',{value:g,enumerable:false});return g;}
-function styModel(def,rec){rec=rec||{};const S=def.sty,L=styLook(def,rec),st=S.by[L.s],p=styProto(def,L,rec),G=new THREE.Group(),g=new THREE.Group(),s=S.own||st.own?1:rec.sz||1,thin=STY.thin,w=thin?0:st.ink??S.ink??0;G.add(g);if(s!==1)g.scale.setScalar(s);if(!STY.shot)p.live=1;
-  const fill=(to,l,fine)=>{for(const[ge,m0]of l){const m=m0.userData.slot?finMat(L[m0.userData.slot]):m0,o=new THREE.Mesh(ge,m);o.castShadow=!m.transparent&&!fine;o.receiveShadow=true;to.add(o);if(fine){o.userData.fine=1;o.userData.noShadow=1;o.raycast=()=>{};}
-      else if(w&&!m.transparent&&!m.userData.noInk){const k=new THREE.Mesh(stInk(ge),supInk(w));k.userData.ink=1;k.raycast=()=>{};k.castShadow=false;to.add(k);}}};
-  fill(g,p.m);const P=G.userData.parts={};for(const q of p.parts){const a=new THREE.Group();a.position.set(...q.p);a.name=q.name;(q.on&&P[q.on]||g).add(a);fill(a,q.m);P[q.name]=a;}
-  if(p.f.length&&!thin){const D=new THREE.LOD(),a=new THREE.Group();fill(a,p.f,1);D.addLevel(a,0);D.addLevel(new THREE.Object3D(),(st.near||S.near||14)*s);g.add(D);}
-  const af=st.after||S.after,an=st.anim||S.anim;if(af)af(g,rec,L,G);if(an&&!thin){const f=an(P,rec,L,G);if(f){G.userData.anim=f;try{f(0);}catch(e){}}}return G;}
+function styModel(def,rec){rec=rec||{};const S=def.sty,L=styLook(def,rec),st=S.by[L.s];if(STY.async&&!STY.geo.has(styPKey(def,L,rec)))return styWait(def,L,rec);const p=styProto(def,L,rec),near=[],G=new THREE.Group(),g=new THREE.Group(),s=S.own||st.own?1:rec.sz||1,thin=STY.thin,w=thin?0:st.ink??S.ink??0;G.add(g);if(s!==1)g.scale.setScalar(s);if(!STY.shot)p.live=1;
+  const fill=(to,l,fine,q)=>{for(const[ge,m0]of l){const m=m0.userData.slot?finMat(L[m0.userData.slot]):m0,o=new THREE.Mesh(ge,m);o.castShadow=!m.transparent&&!fine;o.receiveShadow=true;to.add(o);if(!fine)near.push({o,m,q:q||null,k:null,p:m0.userData.slot});if(fine){o.userData.fine=1;o.userData.noShadow=1;o.raycast=()=>{};}
+      else if(w&&!m.transparent&&!m.userData.noInk){const k=new THREE.Mesh(stInk(ge),supInk(w));k.userData.ink=1;k.raycast=()=>{};k.castShadow=false;to.add(k);near[near.length-1].k=k;}}};
+  fill(g,p.m);const P=G.userData.parts={};for(const q of p.parts){const a=new THREE.Group();a.position.set(...q.p);a.name=q.name;(q.on&&P[q.on]||g).add(a);fill(a,q.m,0,q);P[q.name]=a;}
+  let D=null;if(p.f.length&&!thin){D=new THREE.LOD();const a=new THREE.Group();fill(a,p.f,1);D.addLevel(a,0);D.addLevel(new THREE.Object3D(),(st.near||S.near||14)*s);g.add(D);}
+  const af=st.after||S.after,an=st.anim||S.anim;if(af)af(g,rec,L,G);if(an&&!thin){const f=an(P,rec,L,G);if(f){G.userData.anim=f;try{f(0);}catch(e){}}}if(!thin)styRec.set(G,{G,g,p,near,P,D,s,L,def,st});return G;}
 
 /* ================= choosing ================= */
 /* pictures for the buttons, made one at a time while a panel is open (styTick): small ones of finishes, and of each style as it is on its own */
@@ -337,7 +340,7 @@ const finReady=id=>{const f=DFIN[id];return!f||!f.ramp||!!(DGR[f.g]&&DGR[f.g].d)
 function styFill(el){for(const q of el.querySelectorAll('[data-fin]')){const id=q.dataset.fin;if(!FINPIC[id])STY.want.push({q,id});}for(const q of el.querySelectorAll('[data-pic]')){const k=q.dataset.pic;if(STY.pics.has(k))q.style.backgroundImage=`url(${STY.pics.get(k)})`;else STY.want.push({q,k});}}
 function styTick(){if(!STY.want.length)return;const t=performance.now(),later=[];while(STY.want.length&&performance.now()-t<7){const w=STY.want.shift();if(!w.q.isConnected)continue;
     if(w.id){const u=finPic(w.id);w.q.style.background=u;if(!FINPIC[w.id]&&(w.n=(w.n||0)+1)<200)later.push(w);}
-    else{/* wood has to be loaded first */const[id,s]=w.k.split('|'),d=ITEM_BY[id],R=styRows(d,d.sty.by[s]).filter(r=>!r[4]);for(const r of R)finMat(r[3]);if(R.some(r=>!finReady(r[3]))&&(w.n=(w.n||0)+1)<90){later.push(w);continue;}const u=styPic(w.k);if(u)w.q.style.backgroundImage=`url(${u})`;break;}}
+    else{/* wood has to be loaded first */const[id,s]=w.k.split('|'),d=ITEM_BY[id],R=styRows(d,d.sty.by[s]).filter(r=>!r[4]);for(const r of R)finMat(r[3]);if(R.some(r=>!finReady(r[3]))&&(w.n=(w.n||0)+1)<90){later.push(w);continue;}/* its shape first, a little at a time */if(!STY.pics.has(w.k)&&STY.all){const r={type:id,lk:{s}},L=styLook(d,r);STY.shot=1;const k=styPKey(d,L,r),ok=STY.geo.has(k);if(!ok&&!w.b)styWant(d,L,r,2);STY.shot=0;if(!ok&&!w.b){later.push(w);if(STY.by.size>1)break;continue;}/* its finishes are painted by finRun, a little a frame */if(FINQ.length&&(w.m=(w.m||0)+1)<400){later.push(w);break;}}if(STY.all&&!STY.pics.has(w.k)&&w.r!==true){if(!w.r){STY.shot=1;try{w.r=iconWarm(()=>d.make({type:id,lk:{s}}));}catch(e){w.r=true;}STY.shot=0;later.push(w);break;}if(!w.r()&&(w.o=(w.o||0)+1)<300){later.push(w);break;}w.r=true;}const u=styPic(w.k);if(u)w.q.style.backgroundImage=`url(${u})`;break;}}
   STY.want.push(...later);}
 /* the rows of choices: styles as pictures, then what each part is made of */
 function styHTML(def,L){const S=def.sty,st=S.by[L.s],av=id=>{const f=DFIN[id];return FINPIC[id]||hex(f.ramp?f.ramp[1]:f.c);};
@@ -361,7 +364,8 @@ function styPopOpen(sel,rec,def){styPopHide();if(sel.kind!=='items'||rec.bp||!st
 /* what's in the way of the thing as n where rec stands now ('' = nothing) */
 function styRoom(key,rec,n){if(rec.y||ITEM_BY[n.type].wall||styKey(n)===styKey(rec))return'';if(rec.lot){const F=LF.get(rec.lot);if(!F)return'';const f=lotFits(F,n,key,{edge:false});return f.ok?'':f.why||'something';}
   const r=styRad(n)*(n.sz||1);if(r<=styRad(rec)*(rec.sz||1))return'';const d=new V3(...rec.p);return freeOk(d,r,key)?'':freeBlocker(d,r,key)||'something';}
-function styPopClick(sel,b){const rec=state.items[sel.key],def=rec&&ITEM_BY[rec.type];if(!def||!def.sty)return;const L=styPick(def,styLook(def,rec),b);if(!L)return;const lk=styPack(def,L),n={...rec};delete n.color;delete n.lk;if(lk)n.lk=lk;const why=styRoom(sel.key,rec,n);if(why){toast(`No room for that one there · ${why} is in the way`);return;}
+function styPopClick(sel,b){const rec=state.items[sel.key],def=rec&&ITEM_BY[rec.type];if(!def||!def.sty)return;const L=styPick(def,styLook(def,rec),b);if(!L)return;const lk=styPack(def,L),n={...rec};delete n.color;delete n.lk;if(lk)n.lk=lk;
+  /* still being made: the old look stays until it's there */if(!styReady(n,0)){STY.pick=b;for(const q of b.parentNode.children)q.classList.toggle('on',q===b);const j=STY.by.get(styPKey(def,L,n));if(j)j.then=()=>{if(STY.pick===b&&state.items[sel.key]===rec)styPopClick(sel,b);};return;}STY.pick=null;const why=styRoom(sel.key,rec,n);if(why){toast(`No room for that one there · ${why} is in the way`);return;}
   begin();changed();delete rec.color;if(lk)rec.lk=lk;else delete rec.lk;styKeep(def,L);styOnTop(sel.key,rec);removeObj('items',sel.key);addObj('items',sel.key,rec);commit();styShow($('popS'),def,L,sel.key);if(def.sty.changed)def.sty.changed(sel.key,rec,L);}
 /* something was put on the thing at key: what its look had standing there makes room (its def: clear:{t:'none'}) */
 function styMakeRoom(key){const rec=state.items[key],d=rec&&ITEM_BY[rec.type],c=d&&d.sty&&d.sty.clear;if(!c)return;const L=styLook(d,rec),rows=styRows(d,d.sty.by[L.s]);let n=0;for(const[k,v]of Object.entries(c))if(rows.some(r=>r[0]===k)&&L[k]!==v){L[k]=v;n=1;}if(!n)return;removeObj('items',key);const lk=styPack(d,L);if(lk)rec.lk=lk;else delete rec.lk;addObj('items',key,rec);}

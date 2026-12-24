@@ -2,10 +2,10 @@
 """Build the game from src/.
 
   python3 build.py             the test build, here in the repo: index.html + game.js (endless credits, everything unlocked)
-  python3 build.py --release   the game for players, in dist/: the same with the test switches off, and every file it needs, ready to upload or wrap in an app
+  python3 build.py --release   the game for players, in dist/: the same with every file it needs, ready to upload or wrap in an app
 
   python3 build.py --artifact  what goes on claude.ai, in dist-artifact/: the test build with models, pictures and sounds in packs (packs/*.json), as .glb files
-                               aren't served there. With --release as well: the same, test switches off
+                               aren't served there. With --release as well: the same
 
   src/page.html      page markup, with @css / @loader markers     -> index.html
   src/css/*.css      styles (joined in name order)                -> index.html
@@ -130,8 +130,6 @@ def put(s, old, new):
 
 loader = put(loader, '/*@list*/{}/*list@*/', json.dumps(files, separators=(',', ':')))
 page = put(put(read(p('src/page.html')), '<!--@css-->', '<style>\n' + css + '</style>'), '<!--@loader-->', loader)
-if release:
-    js = put(js, 'const DEV_BUILD=true;', 'const DEV_BUILD=false;')
 out = p('dist-artifact') if artifact else p('dist') if release else here
 if out != here:
     shutil.rmtree(out, ignore_errors=True)

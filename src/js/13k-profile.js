@@ -24,7 +24,7 @@ function profLook(){const C=TOON.cfg,o={};for(const k of['pupil','hair','dj','to
 function profPublic(){const c=profCard(),ach={};for(const a of ACH)if(achGot(a.id))ach[a.id]=+profile.ach[a.id]||1;
   return{v:1,lv:xpLevel(profile.xp||0).L,rkl:profile.level||0,styles:psStyles(),look:profLook(),rk:rkLook(),kind:rkFixedKind(),bg:profBgId(c.bg),tool:profTool(),pin:c.pin&&achGot(c.pin)?c.pin:null,ach};}
 function profMine(){return{...profPublic(),id:uid||'me',me:1};}
-async function profPush(){if(!cloud||!uid||!cloudReady||PROF.busy||PROF.fails>4)return;let d;try{d=profPublic();}catch(e){return;}const js=JSON.stringify(d);if(js===PROF.last)return;
+async function profPush(){if(CREATIVE||!cloud||!uid||!cloudReady||PROF.busy||PROF.fails>4)return;let d;try{d=profPublic();}catch(e){return;}const js=JSON.stringify(d);if(js===PROF.last)return;
   PROF.busy=true;try{await cloud.doc('profiles/'+uid).set({...d,t:Date.now()});PROF.last=js;PROF.fails=0;}catch(e){PROF.fails++;}PROF.busy=false;}
 function profPushSoon(){clearTimeout(PROF.pushT);PROF.pushT=setTimeout(profPush,1500);}
 setInterval(()=>{try{profPush();}catch(e){}},20000);

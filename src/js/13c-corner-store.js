@@ -635,8 +635,8 @@ function storeSignNear(){if(!storeHere()||!fp)return false;let best=null,bd=3.2;
   $('buyTxt').innerHTML=`A <b>${L.w} × ${L.h}</b> lot (${L.w*L.h} tiles) for <b>₵${fmt(L.price)}</b>.<br>You can own one lot on this planet, and build your store on it.`;
   $('buyLot').hidden=false;$('buyYes').onclick=()=>{$('buyLot').hidden=true;storeBuy(it.sale,k);try{lockPointer();}catch(e){}};$('buyNo').onclick=()=>{$('buyLot').hidden=true;try{lockPointer();}catch(e){}};$('buyYes').focus();return true;}
 function storeBuy(lid,signKey){const L=state.lots[lid];if(!L||L.owner||storeMine())return;
-  if(!DEV_CREDITS&&state.credits<L.price)return toast(`Not enough credits · this lot costs ₵${fmt(L.price)}`);
-  storeBypass=true;try{begin();changed();if(!DEV_CREDITS)state.credits-=L.price;L.owner='you';delete L.sale;delete state.items[signKey];removeObj('items',signKey);profile.storeLot=lid;saveProfile();try{xpGain(20);}catch(e){}rebuild();commit();}finally{storeBypass=false;storeLen=undoStack.length;}
+  if(!crFree()&&state.credits<L.price)return toast(`Not enough credits · this lot costs ₵${fmt(L.price)}`);
+  storeBypass=true;try{begin();changed();if(!crFree())state.credits-=L.price;L.owner='you';delete L.sale;delete state.items[signKey];removeObj('items',signKey);profile.storeLot=lid;saveProfile();try{xpGain(20);}catch(e){}rebuild();commit();}finally{storeBypass=false;storeLen=undoStack.length;}
   try{[523,659,784,1046].forEach((f,i)=>tone(f,f,.14,'square',.05,i*.09));}catch(e){}toast(`The ${L.w} × ${L.h} lot is yours! Press B to build your store on it`,true);}
 /* do you own a lot there (for the rocket screen's card), without loading the planet */
 function storeLotOwned(){if(storeHere())return!!storeMine();return!!profile.storeLot;}

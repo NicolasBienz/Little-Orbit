@@ -373,9 +373,9 @@ const ITEMS=[
  {id:'scarecrow',name:'Scarecrow',cat:'farm',th:'earth',price:90,colors:SHIRT},
  {id:'hay',name:'Hay bale',cat:'farm',th:'earth',price:40},
  /* home */
- {id:'bed',name:'Wooden bed',cat:'home',th:'earth',price:300,colors:FABRIC},
- {id:'chair',name:'Farm chair',cat:'home',th:'earth',price:60,colors:WOODS},
- {id:'table',name:'Farm table',cat:'home',th:'earth',price:140,colors:WOODS},
+ {id:'bed',name:'Bed',cat:'home',th:'earth',price:300,colors:FABRIC},
+ {id:'chair',name:'Chair',cat:'home',th:'earth',price:60,colors:WOODS},
+ {id:'table',name:'Table',cat:'home',th:'earth',price:140,colors:WOODS},
  {id:'bench',name:'Bench',cat:'home',th:'earth',price:80,colors:WOODS},
  {id:'barrel',name:'Barrel',cat:'home',th:'earth',price:50,colors:WOODS},
  {id:'bathtub',name:'Clawfoot bathtub',cat:'home',th:'earth',price:260},
@@ -487,7 +487,7 @@ const WINDOWS=[
 const WIN_BY=Object.fromEntries(WINDOWS.map(i=>[i.id,i]));
 
 /* catalogue icons: render each model once in a tiny scene */
-let iconFor=()=>{},iconPic=()=>'';
+let iconFor=()=>{},iconPic=()=>'',iconWarm=()=>()=>true;
 /* the room a thing takes up as you see it: without what's hidden or see-through round it (steam, foam, water that isn't running) */
 function shownBox(g){g.updateMatrixWorld(true);const B=new THREE.Box3(),b=new THREE.Box3();g.traverseVisible(o=>{const m=o.material;if(!o.isMesh||!o.geometry||!m||m.visible===false||(m.transparent&&(m.opacity<.05||m.blending===THREE.AdditiveBlending)))return;
     if(o.isInstancedMesh||o.isSkinnedMesh){b.setFromObject(o);}else{const q=o.geometry;if(!q.attributes.position)return;if(!q.boundingBox)q.computeBoundingBox();b.copy(q.boundingBox).applyMatrix4(o.matrixWorld);}if(!b.isEmpty())B.union(b);});return B.isEmpty()?B.setFromObject(g):B;}
@@ -504,6 +504,8 @@ try{const tr=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingB
     g.traverseVisible(o=>{const P=o.geometry&&o.geometry.attributes.position;if(!P||!P.count||hid(Array.isArray(o.material)?o.material[0]:o.material))return;if(o.isInstancedMesh||o.isSprite){const e=new THREE.Box3().setFromObject(o);if(!e.isEmpty())for(let i=0;i<8;i++){p.set(i&1?e.max.x:e.min.x,i&2?e.max.y:e.min.y,i&4?e.max.z:e.min.z);add();}return;}
       const n=Math.max(1,Math.floor(P.count/6000));for(let i=0;i<P.count;i+=n){(o.isSkinnedMesh?o.getVertexPosition(i,p):p.fromBufferAttribute(P,i)).applyMatrix4(o.matrixWorld);add();}});
     const d=q[0]<-1e8?1:Math.max(q[0]+q[1],q[2]+q[3],.02)/(2*t),x0=q[0]<-1e8?0:(q[0]-q[1])/2,y0=q[0]<-1e8?0:(q[2]-q[3])/2;cm.near=Math.min(.05,d*.05);cm.far=Math.max(80,d*3);cm.updateProjectionMatrix();cm.position.copy(c).addScaledVector(Z,d).addScaledVector(X,x0).addScaledVector(Y,y0);cm.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z));tr.render(s,cm);s.remove(g);return tr.domElement.toDataURL();};
+  /* its shaders beforehand, in the background: gives a question to ask until it says true, then iconPic is quick */
+  iconWarm=make=>{if(!s.environment){s.environment=studioEnv(tr);return null;}const g=make();s.add(g);g.updateMatrixWorld(true);const M=tr.compile(s,cm);s.remove(g);return()=>{for(const m of M){const p=tr.properties.get(m).currentProgram;if(p&&!p.isReady())return false;}return true;};};
   /* its picture is made when something first asks for it.icon; iconFor(it) again: its model has changed */
   iconFor=it=>{let u=null;Object.defineProperty(it,'icon',{configurable:true,get(){if(u==null){u='';try{u=iconPic(()=>it.make());}catch(e){console.warn('icon',it.id,e);}}return u;},set(v){u=v;}});};
   for(const it of[...ITEMS,...DOORS,...WINDOWS])iconFor(it);}catch(e){}

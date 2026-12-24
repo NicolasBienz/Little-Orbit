@@ -10,7 +10,7 @@ var VISIT_ITEMS={
   store:['xled','xledarch','xscreen','xwscreen','xhwy','xhwyramp','xshop'],
   bolon:['bgresto','bgtable','bgmenu','bghotel','bgtrolley','bglounge','bgpalm','bgshop','bgrack','bgdummy','bgticket','mgfount','mgpicnic']};
 var VISIT_THEME={noir:'noir',cyber:'store'};
-function been(w){if(profile&&!profile.keptV)visitKeep();return!!(profile&&(profile.visited&&profile.visited[w]||w==='noir'&&profile.noir||profile.loc===w||(profile.trips||[]).includes(w)));}
+function been(w){if(CREATIVE)return true;if(profile&&!profile.keptV)visitKeep();return!!(profile&&(profile.visited&&profile.visited[w]||w==='noir'&&profile.noir||profile.loc===w||(profile.trips||[]).includes(w)));}
 const visitAll=()=>[...WALLS,...FLOORS,...DOORS,...WINDOWS,...FENCES,...ITEMS.filter(x=>x.cat!=='city')];
 for(const w in VISIT_ITEMS)for(const id of VISIT_ITEMS[w]){const x=ITEM_BY[id];if(!x){console.error('visit builds: no '+id);continue;}x.from=w;delete x.skill;delete x.lic;delete x.lic2;}
 for(const x of visitAll())if(!x.from&&VISIT_THEME[x.th])x.from=VISIT_THEME[x.th];

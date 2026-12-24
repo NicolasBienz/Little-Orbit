@@ -15,8 +15,8 @@ const BROOMS={
   mining:[],factory:[],magic:[]};
 const BEMPTY={mining:'Nothing to build for mining yet.',factory:'Nothing to build for factories yet.',magic:'Nothing magical to build yet.',cartoon:'Fly to Inkwell to unlock the cartoon builds.'};
 const STYLE_TOOLS=new Set(['lot','wall','floor','roof','skybridge','level']);
-const BCORE=[['lot','Lot'],['wall','Walls'],['fence','Fences'],['floor','Floor'],['roof','Roof'],['level','Raise & lower'],['skybridge','Sky bridge'],['connect','Connector'],['path','Paths'],['drain','Remove water'],['select','Copy area']];
-const BGLYPH={skybridge:'⌒',connect:'⧉',drain:'≋',select:'◌',paste:'⎘'};
+const BCORE=[['lot','Lot'],['wall','Walls'],['fence','Fences'],['floor','Floor'],['roof','Roof'],['level','Raise & lower'],['skybridge','Sky bridge'],['connect','Connector'],['path','Paths'],['drain','Remove water'],['select','Copy area'],['prints','Blueprints']];
+const BGLYPH={skybridge:'⌒',connect:'⧉',drain:'≋',select:'◌',prints:'▦',paste:'⎘'};
 
 /* ---- what is on the belt right now ---- */
 function beltRooms(cat){const used=new Set(),rooms=[];

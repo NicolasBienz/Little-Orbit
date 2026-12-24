@@ -7,7 +7,7 @@
    Tests: tools/belts/README.md. */
 const BELT_T={fbelt:{v:.85,c:0xd98a2e,n:'Conveyor belt'},fbelt2:{v:1.7,c:0x3f8fd0,n:'Fast belt'},fbelt3:{v:3.2,c:0xd8453a,n:'Express belt'}};
 const BSQ=2/3,BELT_UP=.35;/* a step of height, m */
-const beltUnits=rec=>{const d=ITEM_BY[rec.type];return d&&d.fac==='line'&&rec.path?Math.max(1,Math.round(beltShape(rec).L/BSQ)):1;};
+var beltUnits=rec=>{const d=ITEM_BY[rec.type];return d&&d.fac==='line'&&rec.path?Math.max(1,Math.round(beltShape(rec).L/BSQ)):1;};
 /* ================= the path ================= */
 function beltDef(rec){if(rec.path)return rec.path;const k=ITEM_BY[rec.type]?.fac;return k==='l'?{m:'r',P:[[0,0,0]],a:[0,1],b:[1,0]}:k==='r'?{m:'r',P:[[0,0,0]],a:[0,1],b:[-1,0]}:k==='u'?{m:'s',P:rec.dn?[[0,.5,FAC_E],[0,-.5,0]]:[[0,-.5,0],[0,.5,FAC_E]],free:1}:k==='d'?{m:'s',P:[[0,-.5,FAC_E],[0,.5,0]],free:1}:{m:'r',P:[[0,0,0]],a:[0,1]};}
 /* straight with corners: the shortest way with the fewest turns along the squares, from A (setting off da, if given) to B (arriving db, if given). Returns the corners and the way it goes at both ends */
