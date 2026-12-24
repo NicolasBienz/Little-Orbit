@@ -2322,7 +2322,7 @@ function updateHover(){if(drag?.type==='pipe')return;
       const fit=top?{ok:true,why:'',f:footRect(full)}:lotFits(P.F,full,moving?.key,{cut:SN?.cut?.k});
       let bad=!fit.ok||poor||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;if(storeBlocks(P.lot)){bad=true;why='notyours';}if(def.freeOnly){bad=true;why='freeonly';}/* the desert city: only your own lot */
       /* a statue that's been made big also needs room up to the ceiling */
-      if(itemType==='statue'&&!top&&sz>1&&!freeOkSz(moving?.key||'~',full,sz)){bad=true;why=why||freeWhy;}
+      if(STATUES.has(itemType)&&!top&&sz>1&&!freeOkSz(moving?.key||'~',full,sz)){bad=true;why=why||freeWhy;}
       hover={rec,bad,top,why,cut:SN?.cut,say:fit.say};
       clearGhost();const o=def.fac?ghostReal(def.make({...(moving?.rec||{}),...full}),bad):placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(top?{y:top}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(def.sty?.place?def.sty.place(rec,full):{})},def.chim&&!moving&&sz===1?chimStart(full):sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rr);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
     hl.visible=false;let dir=lvl?null:pickSphere();const sz=moving?moving.rec.sz||1:lookSz(itemType),tT=!lvl&&onTopOk(itemType,sz)?tableAimOut():null;if(tT)dir=tT.dir;if(!dir){hideAll();hover=null;return;}
@@ -2561,7 +2561,7 @@ function startMove(key){const rec=state.items[key];if(!rec)return;if(rec.bp?.ali
   setHint();toast(`Moving ${def.name} · let go or click where it should go · right click turns it · Esc cancels`,true);}
 function cancelMove(){const m=moving;moving=null;if(!m)return;state.items[m.key]=m.rec;addObj('items',m.key,m.rec);for(const k of m.tops||[])if(objs.items.get(k))objs.items.get(k).visible=true;}
 /* its size slider, for types in SIZE_OPT */
-function sizeRow(rec){const SO=SIZE_OPT[rec.type];return(SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&rec.type==='statue'?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:'')+hangRow(rec);}
+function sizeRow(rec){const SO=SIZE_OPT[rec.type];return(SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&STATUES.has(rec.type)?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:'')+hangRow(rec);}
 /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
      3 times as tall as you; lamps only between sizes a real lamp could be (the user's rule: no giant lamps) */
 function sizeWire(sel,rec){hangWire(sel);if(SIZE_OPT[rec.type]&&$('stSz')){const SO=SIZE_OPT[rec.type],sl=$('stSz'),tx=()=>{$('stSzT').textContent=SO.h?`· ${(SO.h*rec.sz).toFixed(2)} m tall`:`· ${Math.round(SO.w*rec.sz*100)} cm across`;};rec.sz=rec.sz||1;tx();
@@ -2592,7 +2592,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   else if(sel.kind==='items'&&COMFORT[rec.type]){$('popB').innerHTML=bedPop(rec);bedWire(sel,def);}
   else if(sel.kind==='items'&&def.fac&&facCfg(rec)){$('popB').innerHTML=facCfg(rec);facPopWire(sel);}
   else if(sel.kind==='items'&&def.fpop)$('popB').innerHTML=sizeRow(rec)+finPop(rec,def);
-  else $('popB').innerHTML=sizeRow(rec);
+  else $('popB').innerHTML=sizeRow(rec)+(def.skins?skinPop(rec,def):'');
   sizeWire(sel,rec);
   /* Sims style: storage and sell are little icons floating over the thing (objIconsTick keeps them there); the menu itself
      only opens when there's something else in it (colours, a size slider, a note) */
@@ -2719,6 +2719,7 @@ $('pop').addEventListener('click',e=>{
   if(popSel.kind==='sel'){if(b.dataset.p==='copy'&&selArea){const c=makeClip(selArea);if(!c.lots.length&&!c.items.length){toast('Nothing in that area to copy');}else{clip=c;try{STORE.set(CKEY,clip);}catch(err){}toast('Copied · choose Paste in any world',true);renderTray();}}
     selArea=null;foot.visible=false;selBoxShow(null);closePop();return;}const sel=popSel,I=popInfo(sel);if(!I)return closePop();const{rec,def}=I;
   if(b.dataset.p==='bprint'){closePop();bprCopy(sel.key);return;}
+  if(b.dataset.skin!=null){skinPopClick(sel,b);return;}
   if(b.dataset.df){(sel.kind==='items'?finPopClick:doorPopClick)(sel,b);return;}
   if(b.dataset.bd)return;/* a bed's size (bedWire, 12q62): the menu stays open */
   if(b.dataset.rs||b.dataset.rm||b.dataset.rf)return;/* a roof's shape, tiles, turning (roofWire, 12w2): it stays open too */
@@ -7488,6 +7489,34 @@ function sofaSit(s){const P=s.o.localToWorld(new V3(s.x,s.y||0,s.zo+.13)),f=new 
   const d=P.clone().normalize();fp.p.copy(d);fp.y=P.length()-R;fp.vy=0;fp.jy=0;f.addScaledVector(d,-f.dot(d)).normalize();fp.f.copy(f);fp.pitch=0;
   fp.sit={key:s.key,x:s.x,zo:s.zo,a:s.a||0,f:f.clone(),hy:s.y?fp.y:null,st:{...(s.st||{sh:.45,fr:.26}),fl:P.length()-s.o.localToWorld(new V3(s.x,0,s.zo+.13)).length()}};/* st: his legs (13zx-a-forms) */toast('Sitting · right click or walk to get up');}
 function sofaStand(){if(fp.hs)return;if(fp.sit&&(fp.sit.bed||fp.sit.bath||fp.sit.wc)){needGetUp();return;}const S=fp.sit;fp.sit=null;const o=S&&objs.items.get(S.key);if(!o)return;const P=o.localToWorld(new V3(S.x+Math.sin(S.a||0)*(S.st?.up||.69),0,S.zo+.13+Math.cos(S.a||0)*(S.st?.up||.69))/* up: which way he gets up, a bench at a table: backwards */);fp.p.copy(P.normalize());fp.y=null;}
+/* ---------- the user's own rifle statue (blender/hlrifle), House → Decorations ----------
+   'hlrifle': 45k triangles, cut down from the user's 5 million (they compared the two in the game and chose this one). Two looks, picked in its menu: rec.skin none = the user's own
+   texture, 'stone' = carved marble. Files in models/deco, fetched in the background: hlrifle_lite (shape + colour, normals as seen from the object, roughness/metal), hlrifle_stone. */
+var HLR={M:{},job:{},lite:null,wait:[]},STATUES=new Set(['statue','hlrifle']);
+function hlrParse(k){return ASSET.load('deco/'+k).then(b=>new Promise((ok,no)=>{ASSET.free('deco/'+k);const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(b,'',gl=>{let m=null;gl.scene.updateMatrixWorld(true);gl.scene.traverse(o=>{if(o.isMesh&&!m)m=o;});ok(m);},no);}));}
+function hlrOnce(k,f){return HLR.job[k]||(HLR.job[k]=f().catch(e=>{delete HLR.job[k];console.warn('rifle statue',k,e);throw e;}));}
+var HLR_TEX=t=>{t.anisotropy=8;return t;};
+function hlrLite(){return hlrOnce('lite',async()=>{const m=await hlrParse('hlrifle_lite'),g=floatGeo(m.geometry);g.applyMatrix4(m.matrixWorld);g.computeVertexNormals();smoothSeamNormals(g);g.computeBoundingBox();g.computeBoundingSphere();
+  /* its normal picture holds directions as seen from the object, not from the surface: nothing to work out, no seams */const M=m.material;if(M.normalMap){M.normalMapType=THREE.ObjectSpaceNormalMap;M.normalScale.set(1,1);}for(const t of[M.map,M.normalMap,M.roughnessMap])if(t)HLR_TEX(t);M.needsUpdate=true;HLR.M.lite=M;HLR.lite=g;HLR.wait.splice(0).forEach(f=>f());});}
+/* the marble: the same shape pictures, its own colour (veins, dirt in the folds, wear on the edges are painted in) and one dry roughness */
+function hlrStone(){if(HLR.M.stone)return HLR.M.stone;const from=HLR.M.lite;
+  const M=HLR.M.stone=new THREE.MeshStandardMaterial({color:0xefebe3,roughness:.72,metalness:0,normalMap:from.normalMap,normalMapType:from.normalMapType});M.normalScale.copy(from.normalScale);
+  hlrOnce('stone',async()=>{const b=await ASSET.load('deco/hlrifle_stone');ASSET.free('deco/hlrifle_stone');const t=new THREE.Texture(await createImageBitmap(new Blob([b],{type:'image/webp'}),{colorSpaceConversion:'none'}));t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;HLR_TEX(t);t.needsUpdate=true;return t;})
+    .then(t=>{M.map=t;M.color.set(0xffffff);M.needsUpdate=true;}).catch(()=>{});return M;}
+function hlrMake(rec){const G=new THREE.Group(),g=new THREE.Group();G.add(g);g.scale.setScalar(rec?.sz||1);const stone=rec?.skin==='stone';
+  bx(g,.84,.22,.98,STATUE_BASE_M,0,.11,0);bx(g,.74,.06,.88,STATUE_M,0,.25,0);
+  const P=new THREE.Group();P.scale.setScalar(1.3);P.position.y=.275;g.add(P);
+  /* its room, until the model is here (menus measure things when they make them) */const box=new THREE.Mesh(BOX,HLR_NO);box.scale.set(.45,1,.57);box.position.y=.5;P.add(box);
+  const put=()=>{P.remove(box);const m=new THREE.Mesh(HLR.lite,stone?hlrStone():HLR.M.lite);m.castShadow=m.receiveShadow=true;P.add(m);};
+  if(HLR.lite)put();else{HLR.wait.push(put);hlrLite().catch(()=>{});}
+  return G;}
+var HLR_NO=new THREE.MeshBasicMaterial({visible:false});
+{const it={id:'hlrifle',name:'Rifle statue',cat:'home',th:'earth',price:600,skins:[['','Original'],['stone','Statue']],make:hlrMake};ITEMS.push(it);ITEM_BY.hlrifle=it;RAD.hlrifle=.6;SIZE_OPT.hlrifle={min:.1,max:2.22,h:1.575};
+ /* the full-size one of the comparison: a save that has it shows this one */ITEM_BY.hlriflehd={...it,id:'hlriflehd',hide:1};RAD.hlriflehd=.6;SIZE_OPT.hlriflehd=SIZE_OPT.hlrifle;STATUES.add('hlriflehd');}
+/* the two looks in its menu while customizing (openPop, 05; hidden otherwise like every look: #pop.plain) */
+function skinPop(rec,def){return`<div class="dfr"><b>Texture</b></div><div class="dfb skr">${def.skins.map(([k,n])=>`<button data-skin="${k}" class="${(rec.skin||'')===k?'on':''}" aria-pressed="${(rec.skin||'')===k}">${n}</button>`).join('')}</div>`;}
+function skinPopClick(sel,b){const rec=state.items[sel.key];if(!rec||(rec.skin||'')===b.dataset.skin)return;begin();changed();if(b.dataset.skin)rec.skin=b.dataset.skin;else delete rec.skin;removeObj('items',sel.key);addObj('items',sel.key,rec);commit();
+  for(const x of $('popB').querySelectorAll('[data-skin]')){const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);}}
 /* ---------- wild plants: ferns, broad-leaved plants, grass tufts, wildflowers and flowering bushes ----------
    They grow in little patches all over New Home (genPlants, run once per planet: new ones get them when they're made,
    one you already have gets them the next time you arrive). They're natural like trees and rocks: laying a lot clears
@@ -11294,7 +11323,7 @@ PWR_USE.microwave=1;
 TOP_H.kcounter=TOP_H.kcounter1=KC_H;
 RAD.kcounter=.75;RAD.kcounter1=.48;RAD.stove=.75;RAD.microwave=.42;
 /* what may stand on a table or a worktop */
-function onTopOk(type,sz){return type==='microwave'||type==='mlampt'||type==='statue'&&sz<=ON_TOP_MAX;}
+function onTopOk(type,sz){return type==='microwave'||type==='mlampt'||STATUES.has(type)&&sz<=ON_TOP_MAX;}
 
 
 /* ================= shapes the kit lacks ================= */
@@ -28525,7 +28554,7 @@ function* glbMeltJob(root,K=6){root.updateMatrixWorld(true);const inv=root.matri
       if(q[0]===q[1]||q[1]===q[2]||q[0]===q[2])continue;const s=[...q].sort((a,b)=>a-b),key=s[0]*1e8+s[1]*1e4+s[2];if(tri.has(key))continue;tri.add(key);out.push(q);}}
   const pos=[],col=[];for(const q of out)for(const i of q){const a=A[i],w=1/a[6];pos.push(a[0]*w,a[1]*w,a[2]*w);col.push(a[3]*w,a[4]*w,a[5]*w);}
   return{pos,col,size,h:box.max.y};}
-const glbKey=rec=>rec.type+'|'+(rec.color??'')+'|'+(rec.type==='roof'?JSON.stringify([rec.shape,rec.mat,rec.ht,rec.cv,rec.ov,rec.rw,rec.rd,rec.cut,rec.trim]):JSON.stringify([rec.lk,rec.sz,rec.pk,rec.len,rec.path,rec.rh,rec.td,rec.wy,rec.type==='wplant'?rec.v:0]));
+const glbKey=rec=>rec.type+'|'+(rec.color??'')+'|'+(rec.type==='roof'?JSON.stringify([rec.shape,rec.mat,rec.ht,rec.cv,rec.ov,rec.rw,rec.rd,rec.cut,rec.trim]):JSON.stringify([rec.lk,rec.skin,rec.sz,rec.pk,rec.len,rec.path,rec.rh,rec.td,rec.wy,rec.type==='wplant'?rec.v:0]));
 function glbLite(rec,K){const it=glbLiteJob(rec,K);for(;;){const r=it.next();if(r.done)return r.value;}}
 function* glbLiteJob(rec,K,ctx=f=>f()){const k=glbKey(rec);let L=GLB.lite.get(k);if(L)return L;
   if(rec.type==='cpark')L=glbPark();else try{const o=ctx(()=>{STY.thin=1;try{return ITEM_BY[rec.type].make(rec);}finally{STY.thin=0;}});yield;L=yield* glbMeltJob(o,K);}catch(e){L={pos:[],col:[],size:0,h:0};}GLB.lite.set(k,L);return L;}

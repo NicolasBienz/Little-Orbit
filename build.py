@@ -13,6 +13,7 @@
   src/js/*.js        game code, joined in name order into one module (they share one scope) -> game.js
   models/*.glb       3D models (those listed in models/ORDER)
   models/far/*.bin   whole worlds as seen from far away, packed (13ok, tools/far)
+  models/deco/*      single statues (12o2), fetched in the background
   images/*.webp      pictures (playstyle badges ps_*, skill pictures pk_*; imgUri in 12zs)
   flags/*.png        pictures the player can put on the flag (13zx-flag, flags/README.md) -> images/fs_*.webp
   sounds/*.mp3       sound effects and music (see sounds/README.md)
@@ -26,7 +27,7 @@ read = lambda f: open(f, encoding='utf-8').read()
 rel = lambda f: os.path.relpath(f, here).replace(os.sep, '/')
 stem = lambda f: os.path.splitext(os.path.basename(f))[0]
 release, artifact = '--release' in sys.argv[1:], '--artifact' in sys.argv[1:]
-PACK = 2.5 * 1048576   # bytes of files in a pack, before base64
+PACK = 2.5 * 1048576   # bytes of files in a pack, before base85
 
 def cut_out(im, holes):
     """a picture with no see-through part, on one plain colour: that colour goes, from the edges inwards. holes (flags/holes.json: {"name": [[x, y], ...]}) = points in closed-in bits of background (between legs), which go too"""
@@ -154,7 +155,7 @@ def slim(s):
 flag_pictures()
 models = [p('models', n + '.glb') for n in read(p('models/ORDER')).split()]
 files = {}
-for kind, fs in (('model', models), ('img', glob.glob(p('images', '*.webp'))), ('far', glob.glob(p('models', 'far', '*.bin'))), ('food', glob.glob(p('models', 'food', '*.glb'))), ('snd', glob.glob(p('sounds', '*.mp3')))):
+for kind, fs in (('model', models), ('img', glob.glob(p('images', '*.webp'))), ('far', glob.glob(p('models', 'far', '*.bin'))), ('food', glob.glob(p('models', 'food', '*.glb'))), ('deco', glob.glob(p('models', 'deco', '*'))), ('snd', glob.glob(p('sounds', '*.mp3')))):
     for f in fs if kind == 'model' else sorted(fs):
         files[f'{kind}/{stem(f)}'] = [rel(f), os.path.getsize(f)]
 
@@ -172,7 +173,7 @@ if artifact:
         if last and (kind != last or size + zb > (PACK / 3 if kind == 'floor' else PACK)):
             n, size = n + 1, 0
         last, size, name = kind, size + zb, f'packs/{n}.json'
-        packs.setdefault(name, {})[k] = base64.b64encode(raw).decode()
+        packs.setdefault(name, {})[k] = base64.b85encode(raw).decode()
         files[k] = [name, b, 2 if z else 1]
 
 fontcss = ''.join(read(f) for f in sorted(glob.glob(p('fonts', '*.css'))))
