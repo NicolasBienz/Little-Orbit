@@ -88,7 +88,7 @@ function guest(i){const C=RSL.ch,N=person({guest:1,trip:C?C.n:0,off:0,sl:i});if(
 function*visit(N,i){let V=RSL.V;const C=RSL.ch;if(C){yield{until:()=>C.st==='open'};yield{wait:.4+i*.75};N.p.copy(C.door);N.y=N.p.length()-R;N.f.copy(C.F.z);N.on=true;const a=V.land.off,d=RSL.near(V,_v.copy(a.p).addScaledVector(C.F.x,((i%3)-1)*.7),.9)||a.p.clone().normalize();yield{hop:d.clone().multiplyScalar(R+V.floor(d)),h:.5,T:.6};N.off=1;}
   else{const e=V.see[0],d=RSL.near(V,lp(V.F,e[0]/T+V.F.w/2+(i-.5),e[1]/T+V.F.h/2,0),2);N.p.copy(d).multiplyScalar(R+V.floor(d));N.on=true;N.off=1;}
   rslSave().day.guests++;/* again if the place was rebuilt under him (rslSwap) */do{N.redo=0;yield{wait:.05};N.V=V=RSL.V;yield*rstVisit(V,N);V=RSL.V;}while(N.redo);N.mood=N.mood||0;N.over=1;
-  if(C){const w=V.land?V.land.wait:[],s=w.length?w[N.i%w.length]:V.land?V.land.off:V.door;yield{go:s};yield{until:()=>C.st==='open'&&C.n>N.trip,pose:'stand',f:s.f};yield{wait:.3+Math.random()*3};if(RSL.V.land)yield{go:RSL.V.land.off};yield{hop:C.door.clone(),h:.6,T:.6};}
+  if(C){/* a waiting place of his own, and in one by one: walkers push each other off a place they share, for ever */const w=V.land?V.land.wait:[],o=new Set(RSL.L.filter(q=>q!==N).map(q=>q.ws)),s=N.ws=w.find(q=>!o.has(q))||null;if(s)yield{go:s};yield{until:()=>C.st==='open'&&C.n>N.trip&&C.t<37&&(!C.bd||C.bd===N||C.bd.gone||!RSL.L.includes(C.bd))&&!!(C.bd=N),pose:'stand',f:s?s.f:N.f};N.ws=null;if(RSL.V.land)yield{go:RSL.V.land.off};C.bd=null;yield{hop:C.door.clone(),h:.6,T:.6};}
   else{const e=V.see[0];yield{go:{p:lp(V.F,e[0]/T+V.F.w/2,e[1]/T+V.F.h/2,0),f:N.f.clone(),at:V.lot}};}}
 /* staff: he unlocks them one by one and says what they do */
 rslCost=(n=rslSave().unl||0)=>500*Math.pow(2,n);
