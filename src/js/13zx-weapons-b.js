@@ -20,7 +20,7 @@ const patch=(K,pts,on,dep,m,o={})=>{const c=o.c||pts.reduce((a,p)=>[a[0]+p[0]/pt
 
 /* ---- mace: eight flanges on a gilded core, a wire-bound leather grip ---- */
 def('mace','#4a2618',(K,near)=>{
-  const T=P('steel','#8d96a3',.7,.3),D=P('steel','#4b525d',.2,.6),G=P('gold','#e2a93a',.6,.2),L=P('leather','#5b2a1a',.4,.3),sg=near?20:8;
+  const T=P('steel','#8d96a3',.7,.3),D=P('steel','#4b525d',.2,.6),G=P('gold','#e2a93a',.6,.2),L=P('leather','#5b2a1a',.4,.3),sg=near?20:7;
   K.haft([[-.185,.0165,.0165],[-.10,.0190,.0190],[0,.0185,.0185],[.09,.0170,.0170],[.30,.0165,.0165]],D,{seg:near?16:7,n:near?16:4});
   if(near){K.strap(-.125,.075,.022,.0022,L,{st:12});K.wind(-.120,.072,.0017,G,{turns:9,st:12});}else K.H&&K.lathe([[.0205,-.125],[.0205,.075]],7,L);
   /* guard ring, shaft collars */for(const[y,r]of[[.088,.030],[-.140,.026]])K.at(0,y,0,()=>K.lathe([[.017,-.012],[r,-.007],[r+.002,0],[r,.007],[.017,.012]],sg,G,{dome:0}));
@@ -29,7 +29,7 @@ def('mace','#4a2618',(K,near)=>{
   /* the thong on the pommel */if(near)K.tube([[.018,-.150,.012],[.045,-.185,.030],[.040,-.245,.036],[.012,-.262,.030],[-.004,-.225,.026],[.004,-.165,.020]],[.0040],6,L,{n:22,ink:0});
   /* the head */K.at(0,.395,0,()=>{K.lathe([[.018,-.105],[.034,-.096],[.030,-.080],[.036,-.050],[.043,0],[.036,.050],[.028,.076],[.034,.086],[.022,.098]],sg,D,{dome:.05});
     const f=near?[[.022,-.086],[.048,-.080],[.062,-.050],[.076,-.030],[.098,-.006],[.103,.006],[.098,.018],[.078,.034],[.064,.054],[.046,.076],[.022,.080]]:[[.022,-.086],[.060,-.050],[.103,.006],[.060,.056],[.022,.080]];
-    K.round(near?8:6,()=>{K.cut(f,.0145,T,{bev:.0052,bs:.006,holes:near?[[[.044,-.026],[.058,-.010],[.064,.006],[.056,.022],[.044,.036],[.040,.006]]]:[],vw:p=>ss(.070,.100,p[0])*.7+.3});
+    K.round(near?8:5,()=>{K.cut(f,.0145,T,{bev:.0052,bs:.006,holes:near?[[[.044,-.026],[.058,-.010],[.064,.006],[.056,.022],[.044,.036],[.040,.006]]]:[],vw:p=>ss(.070,.100,p[0])*.7+.3});
       if(near)K.at(.0905,.006,0,()=>K.box(.010,.020,.0185,G,{ch:.003,ink:0}));});
     if(near)K.round(8,()=>K.at(.0440,.002,0,()=>K.ball(.0085,G,{seg:8,lat:5,ink:0})),PI/8);
     for(const y of[-.090,.082])K.at(0,y,0,()=>K.ring(.0335,.0055,G,{n:near?22:8,seg:near?7:4,ink:0}));
@@ -87,13 +87,13 @@ def('knuckles','#d8a23a',(K,near)=>{
 const BR=[[-.150,.0300],[-.138,.0345],[-.124,.0330],[-.108,.0215],[-.06,.0185],[.04,.0190],[.13,.0235],[.24,.0370],[.36,.0565],[.48,.0690],[.56,.0715],[.61,.0660],[.640,.0480],[.652,.0200]];
 def('cbat','#c0322a',(K,near,part)=>{
   const bt=y=>smo(BR,y),INKC=P('paint','#17120f'),W=P('wood','#e3b069',.35,.2);
-  /* flat shape in (across, up) wrapped on the barrel at height y on the -x side */const wrap=(pts,y,a,dep,m,o={})=>patch(K,pts,(u,w,q)=>{const Y=y+w,r=bt(Y)+q,A=a+u/bt(y);return[C(A)*r,Y,S(A)*r];},dep,m,o);
+  /* flat shape in (across, up) wrapped on the barrel at height y on the -x side */const wrap=(pts,y,a,dep,m,o={})=>patch(K,pts,(u,w,q)=>{const Y=y+w,r=bt(Y)+q,A=a+u/bt(y);return[C(A)*r,Y,S(A)*r];},dep,m,near?o:{st:.032,...o});
   const oval=(rx,ry,n=near?18:10,cx=0,cy=0)=>[...Array(n)].map((_,k)=>{const a=k/n*2*PI;return[cx+C(a)*rx,cy+S(a)*ry];});
-  if(part==='eyes'){for(const s of[1,-1]){wrap(oval(.0215,.036,20,s*.0235,0),.500,PI,.0070,INKC,{out:.0005});wrap(oval(.0180,.0325,20,s*.0235,0),.500,PI,.0070,P('paint','#fffaf0'),{out:.0022});
-      /* pie-cut pupils looking up at whoever is about to swing */const p=[];for(let k=0;k<=12;k++){const a=.62+k/12*(2*PI-.75);p.push([s*.0200+C(a)*.0100,-.006+S(a)*.0170]);}p.push([s*.0200,-.006]);wrap(p,.500,PI,.0040,INKC,{out:.0075,c:[s*.0200,-.006]});}
-    for(const s of[1,-1])wrap([[s*.004,.047],[s*.040,.040],[s*.041,.046],[s*.006,.056]],.500,PI,.0050,INKC,{out:.001});wrap([...oval(.0085,.0120,12,0,-.060)],.500,PI,.0050,INKC,{out:.0005});return;}
+  if(part==='eyes'){for(const s of[1,-1]){wrap(oval(.0215,.036,near?20:8,s*.0235,0),.500,PI,.0070,INKC,{out:.0005});wrap(oval(.0180,.0325,near?20:8,s*.0235,0),.500,PI,.0070,P('paint','#fffaf0'),{out:.0022});
+      /* pie-cut pupils looking up at whoever is about to swing */const p=[];const np=near?12:5;for(let k=0;k<=np;k++){const a=.62+k/np*(2*PI-.75);p.push([s*.0200+C(a)*.0100,-.006+S(a)*.0170]);}p.push([s*.0200,-.006]);wrap(p,.500,PI,.0040,INKC,{out:.0075,c:[s*.0200,-.006]});}
+    for(const s of[1,-1])wrap([[s*.004,.047],[s*.040,.040],[s*.041,.046],[s*.006,.056]],.500,PI,.0050,INKC,{out:.001});wrap([...oval(.0085,.0120,near?12:6,0,-.060)],.500,PI,.0050,INKC,{out:.0005});return;}
   if(part==='ouch'){for(const s of[1,-1]){wrap([[s*.044,.024],[s*.050,.014],[s*.020,.002],[s*.050,-.012],[s*.044,-.022],[s*.004,.002]],.500,PI,.0060,INKC,{out:.001,c:[s*.012,.002]});}
-    /* gritted teeth */wrap(oval(.030,.0165,18,0,-.060),.500,PI,.0050,INKC,{out:.0005});wrap(oval(.0265,.0130,18,0,-.060),.500,PI,.0050,P('paint','#fffaf0'),{out:.0020});for(let i=-2;i<=2;i++)wrap([[i*.0095-.0009,-.071+Math.abs(i)*.0025],[i*.0095+.0009,-.071+Math.abs(i)*.0025],[i*.0095+.0009,-.049-Math.abs(i)*.0025],[i*.0095-.0009,-.049-Math.abs(i)*.0025]],.500,PI,.0040,INKC,{out:.0060});wrap([[-.0262,-.0608],[.0262,-.0608],[.0262,-.0590],[-.0262,-.0590]],.500,PI,.0040,INKC,{out:.0060});return;}
+    /* gritted teeth */wrap(oval(.030,.0165,near?18:8,0,-.060),.500,PI,.0050,INKC,{out:.0005});wrap(oval(.0265,.0130,near?18:8,0,-.060),.500,PI,.0050,P('paint','#fffaf0'),{out:.0020});if(near)for(let i=-2;i<=2;i++)wrap([[i*.0095-.0009,-.071+Math.abs(i)*.0025],[i*.0095+.0009,-.071+Math.abs(i)*.0025],[i*.0095+.0009,-.049-Math.abs(i)*.0025],[i*.0095-.0009,-.049-Math.abs(i)*.0025]],.500,PI,.0040,INKC,{out:.0060});wrap([[-.0262,-.0608],[.0262,-.0608],[.0262,-.0590],[-.0262,-.0590]],.500,PI,.0040,INKC,{out:.0060});return;}
   const pf=[],n=near?34:9;for(let i=0;i<=n;i++){const u=i/n,y=-.150+.802*(near?1-Math.pow(1-u,1.25):1-Math.pow(1-u,1.4));pf.push([bt(y),y]);}K.lathe(pf,near?26:9,W,{cr:60,dome:.3,capM:P('endwood','#edc27e')});K.H=BR.map(([y,r])=>[y,r,r]);
   /* red tape on the grip, stripes, a burnt star, the grain's knots */if(near){K.strap(-.100,.118,.021,.0024,P('cloth','#c8342b',0,.3),{st:14});K.wind(.112,.122,.0026,P('rope','#f2e4c4'),{st:12});}else K.lathe([[.0235,-.10],[.0250,.12]],8,P('cloth','#c8342b'),{ink:0,cap:0});
   const band=(y,h,c)=>K.lathe([[bt(y-h)-.001,y-h],[bt(y-h)+.0016,y-h+.001],[bt(y+h)+.0016,y+h-.001],[bt(y+h)-.001,y+h]],near?26:9,P('paint',c),{ink:0,cap:0,cr:60});band(.270,.0105,'#c8342b');band(.298,.0050,'#1f3f7a');band(.590,.0085,'#c8342b');

@@ -6,7 +6,7 @@
 {
 const k=WPN.k,S=Math.sin,C=Math.cos,PI=Math.PI,cl=(x,a,b)=>x<a?a:x>b?b:x,e3=u=>{u=cl(u,0,1);return u*u*(3-2*u);};
 /* a model of ours for the engine: near with its moving parts, far without; the left one of a pair is the mirror image */
-const model=(id,flex)=>(near,own,side)=>{const g=new THREE.Group(),b=new THREE.Group(),P=g.userData.P={};if(side)b.scale.z=-1;g.add(b);for(const p of WPB.d[id].parts){if(!near&&p!=='body')continue;const q=WPN.mesh(wpbGeo(id,near,p),{own});if(p==='ouch'||p==='spring')q.visible=false;if(p!=='body')q.children[0].castShadow=false;b.add(q);P[p]=q;}if(flex)g.userData.bend=toolBend(b);return g;};
+const model=(id,flex)=>(near,own,side)=>{const g=new THREE.Group(),b=new THREE.Group(),P=g.userData.P={};if(side)b.scale.z=-1;g.add(b);for(const p of WPB.d[id].parts){if(!near&&p!=='body')continue;const q=WPN.mesh(wpbGeo(id,near,p),{own});if(p==='ouch'||p==='spring')q.visible=false;if(p==='spring')q.scale.y=.01;if(p!=='body')q.children[0].castShadow=false;b.add(q);P[p]=q;}if(flex)g.userData.bend=toolBend(b);return g;};
 const partsOf=g=>g&&(g.userData.near||g).userData.P;
 /* swings in first person: the weapon stays at the edge of what he sees while it's drawn back (R) and when it's through (L) */
 const vR=(o={})=>({x:.27,y:-.24,z:-.46,f:46,e:40,...o}),vL=(o={})=>({x:-.24,y:-.25,z:-.46,f:-50,e:26,...o});
