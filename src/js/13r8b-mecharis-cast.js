@@ -44,7 +44,7 @@ const MCCAST={
   fav:{need:{gear:1},ask:'The big ones all have a wheel to look after. I want one, too. A real gear! Just one!',ok:'It’s MINE! I’ll call it Gear! Come on, Gear!',pay:{cr:200}},
   ph:['I asked the ground why it doesn’t move. It didn’t say. It’s shy.','The big wheel said tick. I said tock. We’re friends now.','I put a paper boat on the river and it came BACK. From the other SIDE!','I can jump exactly when the hammers do. Look! …Now! …NOW!','The ground wheels! Eleven rounds! I threw up a bolt!','Do you know clouds are made here? Bottom left of the dock.','Uncle Crane let me sit in his bucket.','There’s nobody in the old factory. I looked. But the chair was warm.','I blew a ring, too! It was small. But it was a RING.','I sleep on the floor now. It tells me stories. Boom. Boom. That’s how they start.','It winked at me. ME! With an eye as big as the SQUARE!']}};
 /* cast poses that aren't in 13r7c are only another word for one that is */
-const MCPOS={note2:'note',count:'type',stir:'turn'};
+const MCRPOS={note2:'note',count:'type',stir:'turn'};
 function mcrCast(){for(const id in MCCAST){const C=MCCAST[id],N=mcrNew(C.kind,{role:id,job:C.at||C.spot[0],cast:1,cid:id,name:C.n,sc:C.sc||1,sp:C.kind==='boss'?1.25:1.1,flags:C.flags??({boss:1,elder:16}[C.kind]||0)});if(C.cols)N.cols=C.cols.slice();N.life=mcrCastLife;N.at=N.job;N.p.copy(mecP(N.job,0,14).multiplyScalar(MEC_R));mcrFolk[id]=N;}}
 function mcrHome(N){const C=MCCAST[N.cid];if(N.place)return N.place;if(C.spot){const s=(MEC.spots[C.spot[0]]||[]).find(s=>s.k===C.spot[1]);if(s){s.who=N;return N.place={k:'any',at:C.spot[0],p:s.p.clone(),f:s.f.clone(),xz:mecXZ(C.spot[0],s.p.clone().normalize())};}return mcrAny('town',8,14);}
  const F=mecLocal(C.at,C.x,C.z,C.yaw||0);return N.place={k:'any',at:C.at,xz:[C.x,C.z],p:F.o.clone().multiplyScalar(MEC_R+mecH(F.o)+(C.y||0)),f:F.z.clone()};}
@@ -53,7 +53,7 @@ function*mcrCastLife(N){const C=MCCAST[N.cid];if(N.cid==='rivett'&&!(mcrS().st>=
  yield{go:mcrHome(N)};N.f.copy(N.place.f);let z=0;for(;;){const ngt=mcrHour()==='night'&&N.cid!=='rivett'&&N.cid!=='tick'&&N.cid!=='grumbold';if(N.cid==='sprocket'&&!mcrWound())yield{wait:4,pose:'frozen',f:N.place.f};
   else if(ngt)yield{wait:5,pose:'sleep',f:N.place.f,each:dt=>{if((z-=dt)<0){z=mcrRnd(3,6);mcrBub(N,'zzz',2.4);}}};
   else if(N.cid==='tick')yield{wait:mcrRnd(6,12),pose:mecPhase()>=7?'conduct':mecPhase()>=2?mcrPick(['conduct','frozen','frozen']):'frozen',f:N.place.f};
-  else{let p=mcrPick(C.pose);yield{wait:mcrRnd(5,13),pose:MCPOS[p]||p,f:N.place.f};}}}
+  else{let p=mcrPick(C.pose);yield{wait:mcrRnd(5,13),pose:MCRPOS[p]||p,f:N.place.f};}}}
 const mcrWound=()=>{const w=mcrS().wind||0,d=Date.now()-w;return d>=0&&d<18e5;};
 /* ================= talking ================= */
 function mcrFace(N,secs=30){N.re={p:N.pose==='sleep'?'startled':'talk',t:mcrT0()+secs,look:mcrMe().addScaledVector(fp.p,1.15)};N.talk=mcrT0()+Math.min(secs,4);}
