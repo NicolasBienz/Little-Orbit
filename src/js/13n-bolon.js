@@ -113,10 +113,10 @@ function bolTick(dt){const on=!!(state&&state.bolV);if(on!==BOL.on||on&&BOL.st!=
   const t=performance.now()/1000;BOL.t=t;if(BK_MAT){const U=BK_MAT.userData.U;U.uBT.value=t%5000;U.uNt.value=bolNight();}bolCull();if(BOL.done&&typeof bolLife==='function')bolLife(dt,t);}
 /* 0 by day, 1 at night, where the camera is */
 function bolNight(){const c=_bq.copy(camera.position).normalize(),s=c.dot(sunDir);return 1-mSS(-.06,.22,s);}
-function bolG(){if(!BOL.g){BOL.g=new THREE.Group();BOL.g.name='bolon';scene.add(BOL.g);}return BOL.g;}
-function bolEnter(on){bolG().visible=on;planet.material=on?bolGround():planetMat;planetMat.uniforms.uCof.value=on?1:0;if(on){bolUpload(planetMat.uniforms,true);bolWork();}else{BOL.near.n=-1;if(typeof bolLeave==='function')bolLeave();}}
+function bolG(){if(!BOL.g){BOL.g=new THREE.Group();BOL.g.name='bolon';BOL.g.visible=false;/* until you're there */scene.add(BOL.g);}return BOL.g;}
+function bolEnter(on){bolG().visible=on;planet.material=on?bolGround():planetMat;planetMat.uniforms.uCof.value=on?1:0;if(on){bolUpload(planetMat.uniforms,true);if(!LND.on)bolWork();/* else the landing finishes it (13p) */}else{BOL.near.n=-1;if(typeof bolLeave==='function')bolLeave();}}
 /* everything heavy, a few milliseconds a frame while you fly there (ms left out: all of it now) */
-function bolWork(ms){if(BOL.done)return;const J=BOL.job||(BOL.job=(function*(){yield*bolField().fill();bolField().texture();mineN3();yield;bkAtlas();yield;if(typeof bolBuild==='function')yield*bolBuild();if(typeof bolPeople==='function')yield*bolPeople();})());const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){BOL.done=true;try{BOL.g.visible=true;if(renderer.compileAsync&&ms!=null)renderer.compileAsync(BOL.g,camera,scene).catch(()=>{});if(ms!=null)BOL.g.visible=false;}catch(e){}break;}}
+function bolWork(ms){if(BOL.done)return;const J=BOL.job||(BOL.job=(function*(){yield*bolField().fill();bolField().texture();mineN3();yield;bkAtlas();yield;if(typeof bolBuild==='function')yield*bolBuild();if(typeof bolPeople==='function')yield*bolPeople();})());const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){BOL.done=true;if(ms!=null)gpuAsk(bolG());break;}}
 /* a place: its meshes, and how near you must be to see each of them */
 function bolChunk(o){return{a:bkBuf(),i:bkBuf(),g:bkBuf(),l:bkBuf(),lamps:[],...o};}
 function*bolFlush(C){const g=bolG(),mk=(b,m,sh)=>{const G=b.geo();if(!G)return null;const o=new THREE.Mesh(G,m);o.raycast=()=>{};o.matrixAutoUpdate=false;o.receiveShadow=!sh;o.castShadow=!!sh;o.userData.lsw=LIT.sw;if(sh){o.layers.set(2);sun.shadow.camera.layers.enable(2);}g.add(o);return o;};
