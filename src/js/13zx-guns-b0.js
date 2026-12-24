@@ -78,6 +78,6 @@ GB.kit=K=>{const G={K};let H=null;
 GB.build=(def,o={})=>{const R={parts:{},pts:{}},D={part:(name,p,f,q={})=>{const K=tkKit(name.length*31+def.id.length*7+5),G=GB.kit(K);K.at(-p[0],-p[1],-p[2],()=>f(G,K));const g=K.done();R.parts[name]={p,g:g.g,k:g.k,...q};},pt:(name,p,d=[0,0,1],on='body')=>{R.pts[name]={p,d,on};}};def.make(D);return R;};
 GB.add=(id,def)=>{def.id=id;GB.L[id]=def;};
 /* a stand-in to look at: a group with one group a part */
-GB.show=(id,ink=1.2)=>{const R=GB.build(GB.L[id]),g=new THREE.Group();g.userData.G=R;g.userData.P={};for(const n in R.parts){const q=R.parts[n],h=new THREE.Group();h.position.set(...q.p);const m=new THREE.Mesh(q.g,q.glass?GB.glass():tkMat());m.castShadow=true;h.add(m);if(!q.glass){const k=new THREE.Mesh(q.k,tkInkW(ink));k.userData.ink=1;h.add(k);}h.userData.rest=q.p;g.add(h);g.userData.P[n]=h;}return g;};
+GB.show=(id,ink=1.2,left=99)=>{const R=GB.build(GB.L[id]),g=new THREE.Group();g.userData.G=R;g.userData.P={};for(const n in R.parts){const q=R.parts[n];if(q.show&&!q.show(left))continue;const h=new THREE.Group();h.position.set(...q.p);const m=new THREE.Mesh(q.g,q.glass?GB.glass():tkMat());m.castShadow=true;h.add(m);if(!q.glass){const k=new THREE.Mesh(q.k,tkInkW(ink));k.userData.ink=1;h.add(k);}h.userData.rest=q.p;g.add(h);g.userData.P[n]=h;}return g;};
 let GL=null;GB.glass=()=>GL||(GL=new THREE.MeshStandardMaterial({color:0xbfe6ff,transparent:true,opacity:.28,roughness:.12,metalness:.1,depthWrite:false,side:THREE.DoubleSide}));
 }
