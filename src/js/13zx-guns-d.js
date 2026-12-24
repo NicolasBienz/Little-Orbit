@@ -53,7 +53,7 @@ GBG.make=D=>K=>{lean(K);const G=kit(K);for(const k in D.parts){const p=D.parts[k
  for(const k in D.pts){const q=D.pts[k];K.at(k,q[0],q[1],q[2],q.length>3?q.slice(3):undefined);}for(const k in D.hands||{}){const h=D.hands[k];if(h.on)K.part(h.on,null,()=>K.hand(k,...h.a));else K.hand(k,...h.a);}};
 /* the belt: rounds in their links along a curve (metres, in the gun's frame), the first where they go in, each lying along the bore. One instanced mesh. set(n left, how far the next one has come 0..1, sway) */
 GBG.belt=(D,max)=>{const B=D.belt,n=max||B.n;if(!B.geo){const K=tkKit(5);K.near=true;lean(K);kit(K).link(B.r,B.l,B.cloth);B.geo=K.done().g;}const m=new THREE.InstancedMesh(B.geo,tkMat(0),n),cv=new THREE.CatmullRomCurve3(B.path.map(p=>new V3(...p)).reverse()),len=cv.getLength(),_m=new THREE.Matrix4(),_p=new V3(),_t=new V3(),_q=new THREE.Quaternion(),_z=new V3(0,0,1),_o=new V3(1,1,1);m.frustumCulled=false;m.name='Belt';
- m.userData.set=(left,f=0,sway=0)=>{let k=0;for(let i=0;i<n&&i<left;i++){const s=(i+1-f)*B.gap-B.gap*.5;if(s<0)continue;if(s>len)break;const u=s/len;cv.getPointAt(u,_p);cv.getTangentAt(u,_t);if(sway){const w=S(u*PI)*sway;_p.x+=w;_p.y+=Math.abs(w)*.3;}_q.setFromAxisAngle(_z,Math.atan2(_t.y,_t.x)+PI);m.setMatrixAt(k++,_m.compose(_p,_q,_o));}m.count=k;m.instanceMatrix.needsUpdate=true;};
+ m.userData.set=(left,f=0,sway=0,on=1)=>{let k=0;for(let i=0;i<n&&i<left;i++){const s=(i+1-f)*B.gap-B.gap*.5;if(s<(1-on)*len)continue;if(s>len||on<=0)break;const u=s/len;cv.getPointAt(u,_p);cv.getTangentAt(u,_t);if(sway){const w=S(u*PI)*sway;_p.x+=w;_p.y+=Math.abs(w)*.3;}_q.setFromAxisAngle(_z,Math.atan2(_t.y,_t.x)+PI);m.setMatrixAt(k++,_m.compose(_p,_q,_o));}m.count=k;m.instanceMatrix.needsUpdate=true;};
  m.userData.len=len;m.userData.set(99);return m;};
 GBG.beltPic=D=>GBG.belt(D);
 
@@ -227,9 +227,11 @@ GBG.add('lmgsix',{n:'Merry-go-round',
    G.lat(0,0,0,[[.050,-.004],[.058,.002],[.058,.022],[.050,.028]],30,M.dark);G.lat(0,0,0,[[.012,.02],[.012,.50]],10,M.bright,{ink:0});
    for(let i=0;i<6;i++){const a=i/6*PI*2;G.bore(C(a)*.0385,S(a)*.0385,0,[[.0150,.016],[.0150,.050],[.0125,.055],[.0120,.500],[.0148,.504],[.0148,.530]],14,M.blue,.0085,.07);}
    for(const[z,r]of[[.170,.0545],[.335,.0545],[.478,.0560]]){G.lat(0,0,0,[[r-.003,z-.010],[r,z-.007],[r,z+.007],[r-.003,z+.010]],30,z>.4?M.brass:M.worn);for(let i=0;i<6;i++){const a=(i+.5)/6*PI*2;K.along([C(a)*(r-.0005),S(a)*(r-.0005),z],[C(a),S(a),0],()=>G.scw(.0042,M.dark));K.along([C(a)*.021,S(a)*.021,z+.0098],[0,0,1],()=>K.lathe([[.0068,0],[.0068,.0012]],10,M.hole,{ink:0}));}}}},
-  pack:{at:[0,0,0],d(K,G){/* its own frame: the middle of the pack, +z towards his back, +y up */
+ },
+ /* what he carries on his back: a model of its own */
+ pack:{at:[0,0,0],d(K,G){/* its own frame: the middle of the pack, +z towards his back, +y up */
    K.at(0,0,0,()=>{K.lathe([[.128,-.082],[.140,-.074],[.140,.074],[.128,.082]],36,M.grey,{dome:.05});for(const y of[-.050,.050])K.lathe([[.140,y-.010],[.1445,y-.007],[.1445,y+.007],[.140,y+.010]],36,M.brass,{cap:0});/* a striped tent roof painted on the lid */K.at(0,-.0875,0,()=>{for(let i=0;i<12;i++){const a=i/12*PI*2,q=[[0,0]];for(let k=0;k<=3;k++){const b=a+k/3*PI/6;q.push([C(b)*.118,S(b)*.118]);}K.at(0,0,0,()=>K.cut(q,.005,i%2?M.cream:M.red,{ink:0,bev:0}),PI/2,0,0);}K.lathe([[.020,.002],[.020,-.010],[.012,-.016]],16,M.brass);});},PI/2,0,0);
-   for(const s of[-1,1])K.tube([[s*.070,.120,.072],[s*.086,.150,.110],[s*.090,.100,.170],[s*.086,-.040,.150],[s*.070,-.110,.080]],[.017,.0045],8,M.lea,{n:26,ref:[1,0,0]});G.box(0,.142,0,.070,.030,.060,M.dark);G.box(.05,.13,.0,.03,.02,.05,M.dark);K.tube([[-.10,.110,-.02],[-.118,.176,-.02],[-.118,.235,-.02]],.0040,8,M.bright,{n:8});K.at(-.118,.240,-.02,()=>K.ball(.0095,M.red,{seg:10,lat:7}));}}},
+   for(const s of[-1,1])K.tube([[s*.070,.120,.072],[s*.086,.150,.110],[s*.090,.100,.170],[s*.086,-.040,.150],[s*.070,-.110,.080]],[.017,.0045],8,M.lea,{n:26,ref:[1,0,0]});G.box(0,.142,0,.070,.030,.060,M.dark);G.box(.05,.13,.0,.03,.02,.05,M.dark);K.tube([[-.10,.110,-.02],[-.118,.176,-.02],[-.118,.235,-.02]],.0040,8,M.bright,{n:8});K.at(-.118,.240,-.02,()=>K.ball(.0095,M.red,{seg:10,lat:7}));}},
  belt:{r:.0098,l:.066,gap:.0215,n:30,chute:1,path:[[.092,.066,.070],[.130,.066,.070],[.180,.030,.030],[.200,-.030,-.040]]},
  pts:{muzzle:[0,.060,.735,0,0,1],eject:[-.082,.020,.166,-1,-.5,0],grip:[0,-.010,0],fore:[0,.170,.110],sight:[0,.20,.1],stock:[0,.05,-.07],mag:[.095,.066,.070],bolt:[-.080,.066,.030],pack:[0,.15,0]}});
 }
