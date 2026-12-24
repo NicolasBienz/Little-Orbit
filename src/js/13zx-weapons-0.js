@@ -204,7 +204,8 @@ WPN.start=(kind,o={})=>{const id=heldItem(),W=WPN.W[id];if(!W)return false;const
 WPN.end=()=>{const A=WPN.A;WPN.A=null;WPN.idleT=0;if(A&&A.W.over)A.W.over(A);};
 /* a click */
 WPN.press=()=>{const id=heldItem(),W=WPN.W[id];if(!W)return false;if(!can())return!!(fp&&(fp.swim||fp.wr));const A=WPN.A;WPN.hold=0;if(W.press&&W.press(A))return true;if(A&&A.id===id&&A.kind!=='charge'){WPN.next=.42;return true;}if(A&&A.kind==='charge')return true;go(W);return true;};
-const go=W=>{WPN.next=0;const up=airH();if(up>.28&&W.air&&!(WPN.airN>=(W.airs||2))){WPN.airN=(WPN.airN||0)+1;return WPN.start('air');}if(NEED.run&&W.dash&&(!WPN.A||WPN.A.kind!=='dash')){WPN.idx=0;return WPN.start('dash');}
+/* NEED.run is only up inside a frame, a click comes between two */const running=()=>NEED.run||!!fp&&!fp.board&&(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(c=>keys.has(c))&&needRunOK();
+const go=W=>{WPN.next=0;const up=airH();if(up>.28&&W.air&&!(WPN.airN>=(W.airs||2))){WPN.airN=(WPN.airN||0)+1;return WPN.start('air');}if(running()&&W.dash&&(!WPN.A||WPN.A.kind!=='dash')){WPN.idx=0;return WPN.start('dash');}
   if(WPN.idleT>.7&&!WPN.A)WPN.idx=0;const i=WPN.idx%W.combo.length;if(!WPN.start('c'+i))return false;WPN.idx=i+1;return true;};
 {const t0=toolClick;toolClick=function(){const id=fp&&!fp.inRocket&&!flight?heldItem():null;return id&&WPN.W[id]&&WPN.press()||t0();};}
 /* a step along the ground, never through anything */
