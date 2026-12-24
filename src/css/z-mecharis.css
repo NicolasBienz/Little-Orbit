@@ -1,0 +1,11 @@
+/* the Great Clockwork's page on Mecharis' panel (13r9) */
+#pwPan .mcrDots{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}#pwPan .mcrDots i{width:34px;height:34px;border-radius:50%;border:3px solid #14112b;display:grid;place-items:center;font:700 16px/1 Fredoka,system-ui,sans-serif;font-style:normal;background:#d8cfc4;color:#6c5a72}#pwPan .mcrDots i.on{background:var(--acc);color:#14112b}#pwPan .mcrDots i.nx{background:#fff;color:#14112b;box-shadow:0 0 0 3px var(--acc)}
+#pwPan .mcrC li p{min-height:0}#pwPan .mcrBar{position:relative;height:24px;border:3px solid #14112b;border-radius:12px;background:#efe4d0;overflow:hidden}#pwPan .mcrBar u{position:absolute;inset:0 auto 0 0;background:var(--acc);text-decoration:none}#pwPan .mcrBar em{position:relative;display:block;text-align:center;font:700 15px/18px Fredoka,system-ui,sans-serif;font-style:normal;color:#14112b}
+#pwPan .mcrGo{font:700 20px/1.3 Fredoka,system-ui,sans-serif;text-align:center;margin:14px 0 4px}
+#pwPan .mcrC>button{margin-top:14px}
+#pwPan .msh header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#pwPan .msh+.msh{margin-top:22px}
+#pwPan .mshS{display:flex;gap:3px}#pwPan .mshS i{width:18px;height:18px;opacity:.28}#pwPan .mshS i.on{opacity:1}#pwPan .mshS svg{width:100%;height:100%}
+#pwPan .mshA{font-size:15px;font-weight:600;margin:2px 0 8px;opacity:.9}
+#pwPan .mshB{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:15px;font-weight:600}
+#pwPan .mshB .pwI{width:18px;height:18px}

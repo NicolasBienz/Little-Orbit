@@ -1,0 +1,4 @@
+/* PLAYJ(song, {miss: share of notes left out, off: seconds late, solo: play the solo, easy})  plays a number on a clock of its own and says what it's worth;  JSHOW(song, beat) stops there for a picture */
+window.PLAYJ=(id,o={})=>{INR.S().role='musician';INRJ.start(id,{easy:!!o.easy,test:0,lead:'pno'});const r=INRJ.R,at=r.at,S=r.S,ev=[];let k=0;for(const n of r.N)if(!n.auto){if((k++*7919%100)/100<(o.miss||0))continue;ev.push([at+n.t*r.sp+(o.off||0),n.l]);}
+ if(S.solo&&o.solo)for(let b=S.solo[0]*4,i=0;b<S.solo[1]*4;b+=1,i++){ev.push([at+b*r.sp,[0,2,1,3,2][i%5]]);if(i%2)ev.push([at+(b+.64)*r.sp,[1,3,0,2][i%4]]);}ev.sort((a,b)=>a[0]-b[0]);const end=o.stop!=null?at+o.stop*r.sp:at+(S.len+2)*r.sp;let i=0;for(let t=0;t<end&&INRJ.R;t+=1/60){INRJ.R.test=t;while(i<ev.length&&ev[i][0]<=t){INRJ.hit(ev[i][1]);i++;}INRJ.step(t);}return JSON.stringify({id,o,...(INRJ.R?{crowd:INRJ.R.crowd}:INRJ.res)});};
+'PLAYJ'

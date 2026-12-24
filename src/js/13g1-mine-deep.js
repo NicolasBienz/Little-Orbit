@@ -192,7 +192,7 @@ function mineOnWay2(X,p,m){for(const w of X.ways||[])for(const q of w.P){const l
 /* ================= coming and going ================= */
 function mnOpen(i){return i<=1||(MN.test>=0?MN.test:CREATIVE?10:MN.drill||0)>=MN_NEED[i];}
 function mnDrop(o){if(!o)return;o.traverse(q=>{if(q.geometry&&!q.geometry.userData.shared)q.geometry.dispose();if(q.isInstancedMesh)q.dispose();});if(o.parent)o.parent.remove(o);}
-function mnReset(){MN.nr=[];MN.nrG=null;for(const g of MN.g)mnDrop(g);MN.g=[];MN.glow=[];MN.job=null;MN.ready=[0,1,0,0,0];MN.on_=!!(MW.on&&state&&state.mine&&state.mine.shaft);MN.st=MN.on_?state:null;MN.lv=0;MN.shown=-1;if(!MN.on)return;MN.drillT=0;MN.L=mnLv(state.mine);MN.ax=new THREE.Vector3(...state.mine.shaft.c);for(const f of MN_ENTER)f();}
+function mnReset(){MN.nr=[];MN.nrG=null;for(const g of MN.g)mnDrop(g);MN.g=[];MN.glow=[];MN.job=null;MN.ready=[0,1,0,0,0];MN.on_=!!(MW.on&&state&&state.mine&&state.mine&&state.mine.shaft);MN.st=MN.on_?state:null;MN.lv=0;MN.shown=-1;if(!MN.on)return;MN.drillT=0;MN.L=mnLv(state.mine);MN.ax=new THREE.Vector3(...state.mine.shaft.c);for(const f of MN_ENTER)f();}
 /* what the other files want done on arrival, every frame, on leaving */
 var MN_ENTER=[],MN_TICK=[],MN_LEAVE=[];
 function mnOff(){for(const f of MN_LEAVE)try{f();}catch(e){console.error(e);}mnReset();planet.visible=water.visible=true;}
