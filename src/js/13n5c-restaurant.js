@@ -1,6 +1,6 @@
 /* ---------- a restaurant that runs (13n5c) ----------
    Works for any place: on Bolon Doña Meche runs it (13n5d), on a planet of your own you do (13n5f). It knows nothing of either: all it gets is V, where everything stands:
-   V={id, at (13n5's place name, if it has one), R, root, seats:[{p,f,t,tp}], till:{p,f}, queue:[{p,f}], hatch:{p,f,put:[points],back:{p,f}}, cook:[{p,f,st, pass:{p,f,put}?}], sink:{p,f}, stack:{p,f,put}?,
+   V={id, at (13n5's place name, if it has one), R, root, seats:[{p,f,t,tp}], till:{p,f}, queue:[{p,f}], hatch:{p,f,put:[points],back:{p,f}}, cook:[{p,f,st, pass:{p,f,put}?}], sink:{p,f}, drop:{p,f}? (where tubs are put down, else at the sink), stack:{p,f,put}?,
       rest:[{p,f}], door:{p,f}, owner:{p,f}, board:point?, menu:[ids], plates:24, open:()=>bool, way, floor, free}.  A cook place with a pass of its own (a grill outside) hands its dishes out there, not at the hatch.
    rstNew(V) once · rstTick(V,dt,t) every frame · rstDay(V) a new day (everything cleared, the numbers at 0) · rstEnd(V) taken down.
    Guests: function*rstVisit(V,N), a whole visit as a script for pplStep: the line, the board, ordering and paying, a table, waiting, eating, the tip, home. Returns how happy he was (0..1), or -1 if he left without eating.
@@ -29,7 +29,7 @@ const rsH=(V,id,p,f)=>{const h=RSD().put(id,p,f,V.root);V.hs.add(h);h.id0=id;h.p
 /* sets something down: from where it is to there, in a little arc */
 function rsMove(V,h,p,f,T=.45){if(!h)return;h.mv={a:h.p0.clone(),b:p.clone(),f:f||h.f0,t:0,T};V.mv.add(h);}
 function rstNew(V){V.row={};V.hs=new Set();V.mv=new Set();V.jobs=[];V.G=[];V.Q=[];V.staff=[];V.t=0;V.plates0=V.plates||24;V.menu=V.menu&&V.menu.length?V.menu:RSD().menu.map(m=>m.id);V.T={};
-  for(const l of[V.queue,V.rest,V.cook,[V.till,V.door,V.owner,V.sink,V.hatch,V.hatch.back,V.stack]])for(const s of l)if(s&&!s.at)s.at=V.at||V.id;
+  for(const l of[V.queue,V.rest,V.cook,[V.till,V.door,V.owner,V.sink,V.drop,V.hatch,V.hatch.back,V.stack]])for(const s of l)if(s&&!s.at)s.at=V.at||V.id;
   for(const s of V.seats){const t=V.T[s.t]||(V.T[s.t]={t:s.t,s:[]});t.s.push(s);if(!s.at)s.at=V.at||V.id;s.T=t;s.dirt=0;}
   /* from where you serve a seat: beside the chair, away from the neighbours */for(const s of V.seats){let b=null,bd=-1,be=1;for(const e of[1,-1]){const q=rsAt(s.p,s.f,e*.62,.05);let d=9;for(const o of V.seats)if(o!==s)d=Math.min(d,o.p.distanceTo(q));if(d>bd){bd=d;b=q;be=e;}}s.sv=rsSpot(V,b,s.tp.clone().sub(b).normalize());/* and where the owner has a word with him: a step further back, out of the waiter's way */const o=rsAt(s.p,s.f,be*.72,-.55);s.so=rsSpot(V,o,rsToward(o,s.p));}
   V.slots=V.hatch.put.map((p,i)=>({p,i,h:V.hatch,d:null}));for(const c of V.cook)if(c.pass){c.pass.at=c.at;c.slots=c.pass.put.map((p,i)=>({p,i,h:c.pass,d:null}));}
@@ -71,7 +71,7 @@ function rstDone(V,who,j){if(!j||j.off||j.who!==who)return null;const G=j.for,s=
   else if(s==='serve1'){rsGive(V,who,j,G,1);}
   else if(s==='clear0'){/* one plate after the other; the player all at once */const T=j.T,L=T.s.filter(q=>q.dirt&&!q.who);const take=q=>{q.dirt=0;who.tub=(who.tub||0)+(q.pl?1:0);for(const h of['pl','dr','th'])if(q[h]){rsFree(V,q[h]);q[h]=null;}if(q.tip){V.st.tips+=q.tip;rsOn(V,'tip',{who,c:q.tip,s:q});q.tip=0;}};
     const near=(who.me?L:L.sort((a,b)=>a.sv.p.distanceTo(j.p)-b.sv.p.distanceTo(j.p)).slice(0,1));near.forEach(take);who.hold='tub';if(!who.TH)who.TH=rsH(V,'tub',who.p||j.p,j.f);who.TH.k=Math.min(1,who.tub/8);rsOn(V,'clear',j);const m=who.me?null:T.s.filter(q=>q.dirt&&!q.who).sort((a,b)=>a.sv.p.distanceTo(j.p)-b.sv.p.distanceTo(j.p))[0];
-    if(m&&who.tub<8){j.p=m.sv.p;j.f=m.sv.f;return j;}T.job=null;if(T.s.some(q=>q.dirt&&!q.who))rsClear(V,T);j.step=1;j.secs=RST_T.clear1;j.p=V.sink.p;j.f=V.sink.f;j.pose='put';return j;}
+    if(m&&who.tub<8){j.p=m.sv.p;j.f=m.sv.f;return j;}T.job=null;if(T.s.some(q=>q.dirt&&!q.who))rsClear(V,T);j.step=1;j.secs=RST_T.clear1;{const w=V.drop||V.sink;j.p=w.p;j.f=w.f;}j.pose='put';return j;}
   else if(s==='clear1'){rsSink(V,who);rsHands(V,who);rsOn(V,'sink',j);}
   else if(s==='wash0'){j.step=1;V.st.dirty-=j.n;if(V.stack){j.secs=RST_T.wash1;j.p=V.stack.p;j.f=V.stack.f;j.pose='put';who.hold='plates';who.TH=rsH(V,'stack',who.p||j.p,j.f);who.TH.k=Math.min(1,j.n/12);return j;}V.st.plates+=j.n;}
   else if(s==='wash1'){V.st.plates+=j.n;rsHands(V,who);rsOn(V,'plates',j);}
@@ -133,6 +133,7 @@ function rsSeat(V,N,any){let b=null,bv=1e9;const M=N.G&&N.G.L&&N.G.L.length>1?N.
 function rstTick(V,dt,t){if(V.dead)return;V.t+=dt;V.st.t+=dt;
   for(const h of V.mv){const m=h.mv;if(!m){V.mv.delete(h);continue;}m.t+=dt;const k=Math.min(1,m.t/m.T),e=k*k*(3-2*k);h.p0.copy(m.a).lerp(m.b,e);h.p0.addScaledVector(_rsA.copy(h.p0).normalize(),.07*Math.sin(k*Math.PI));h.f0.copy(m.f);h.at(h.p0,h.f0);if(k>=1){h.mv=null;V.mv.delete(h);}}
   /* taken away in the middle of it: his order, his place in line, his chair */for(const G of V.G.slice()){const N=G.N;if(N.gone||N.rg!==G||!N.g||V.has&&!V.has(N)){if(N.rg===G||!N.rg||N.gone)rsLeave(V,G,0);else V.G.splice(V.G.indexOf(G),1);}}
+  /* two who want the same place push each other off it for ever: near enough counts */for(const L of[V.staff,V.G])for(const o of L){const N=o.N||o,c=N.cmd&&N.cmd.go;if(!c||!N.way||N.p.distanceTo(c.p)>.55+Math.abs(N.p.length()-c.p.length())){N.nr0=0;continue;}N.nr0=(N.nr0||0)+dt;if(N.nr0>.9){N.nr0=0;N.at=c.at;N.cmd=null;N.way=null;if(c.f)N.ft=c.f;}}
   V.tk=(V.tk||0)-dt;if(V.tk<=0){V.tk=.5;for(const j of V.jobs.slice()){if(j.till&&V.t>j.till&&!j.who)rsOver(V,j);else if(j.k==='greet'&&!j.who&&V.t-j.t0>25)rsOver(V,j);else if(j.k==='calm'&&(j.for.served||j.for.gone))rsOver(V,j);else if(j.who&&j.who.me&&V.t-(j.t1||j.tt)>90)rstDrop(V,j);}
     for(const k in V.T){const T=V.T[k];if(!T.job||T.job.off)if(T.s.some(q=>q.dirt&&!q.who)&&!T.s.some(q=>q.dirt&&q.who===undefined))rsClear(V,T);}
     if(V.st.dirty>0&&!V.jobs.some(j=>j.k==='wash'&&(!j.who||j.step===0))){const n=Math.min(6,V.st.dirty);if(n>=3||V.st.plates<V.plates0*.6||!V.G.length)rsJob(V,'wash',{n,p:V.sink.p,f:V.sink.f,secs:RST_T.wash*n,pose:'wash'});}
