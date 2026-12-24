@@ -306,7 +306,7 @@ const tick=dt=>{WPN.t+=dt;KK.t+=dt;WPN.idleT+=dt;WPN.next=Math.max(0,WPN.next-dt
 
 /* ================= in the bag, on the bench ================= */
 WPN.add=(id,W)=>{const nw=!WPN.W[id];W.id=id;WPN.W[id]=W;if(!nw)return W;WPN.ids=Object.keys(WPN.W);ICON[id]=`<img class="icf" src="${ASSET.uri('ic_'+id)}" alt="" draggable="false">`;if(!INV.find(x=>x[0]===id))INV.push([id,W.n]);HOT_ORDER.push(id);HOT_TOOLS.add(id);profile.res[id]=profile.res[id]||0;RESN[id]=W.n.toLowerCase();ITEM_WORTH[id]=W.worth||200;
-  if(W.need)RECIPES.push({id,name:W.n,need:W.need,one:W.many?0:1,quick:1,sec:'weapons',from:W.from,make:W.many});CRAFT_STAT[id]=()=>{const w=WPN.W[id],n=x=>+x.toFixed(1);return w.stats?w.stats():[n(w.dmg)+' damage',n(w.rate)+' a second',n(w.reach)+' m reach'];};return W;};
+  if(W.need)RECIPES.push({id,name:W.n,need:W.need,one:W.many?0:1,quick:1,sec:'weapons',from:W.from,n:W.many});CRAFT_STAT[id]=()=>{const w=WPN.W[id],n=x=>+x.toFixed(1);return w.stats?w.stats():[n(w.dmg)+' damage',n(w.rate)+' a second',n(w.reach)+' m reach'];};return W;};
 CRAFT_SECS.splice(1,0,['weapons','Weapons','#ff8f6b','<path d="M23.500 4.500 12 16M23.500 4.500l-1 5L11.500 20 8 16.500 18.500 5.500Z"/><path d="m6.500 13.500 8 8M8.500 19.500 4.500 23.500" fill="none"/>']);
 {const l0=craftLocked;craftLocked=function(c){return c.sec==='weapons'&&c.from&&!been(c.from)||l0(c);};const t0=craftSkillTxt;craftSkillTxt=function(c){return c.sec==='weapons'&&c.from?'Land on '+(c.from==='sparta'?'the War Zone':'The Maze')+' first':t0(c);};}
 /* the ready-made tab bar gets its button too (12v4 draws it before this file) */
