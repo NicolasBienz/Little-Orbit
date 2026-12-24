@@ -1,0 +1,11 @@
+#carHud{position:fixed;right:22px;bottom:96px;width:128px;height:128px;z-index:6;display:none;pointer-events:none;font-family:Fredoka,sans-serif}
+body.incar #carHud.on{display:block}
+#carHud>svg{width:100%;height:100%}
+#carHud .nd{transform-origin:60px 60px}
+#carHud .kn{position:absolute;left:0;right:0;bottom:29px;text-align:center;font-size:19px;color:#141a2b;font-weight:700}
+#carHud .gr{position:absolute;right:-7px;bottom:-5px;width:36px;height:36px;border-radius:50%;background:#f26a12;border:3px solid #141a2b;color:#fff6e0;font:700 19px/31px Fredoka,sans-serif;text-align:center;box-sizing:border-box}
+#carHud .lt{position:absolute;left:-4px;bottom:0;width:28px;height:28px}
+#carHud .ky{display:none;position:absolute;right:0;bottom:calc(100% + 12px);gap:12px;white-space:nowrap;background:#fff6e0;border:3px solid #141a2b;border-radius:12px;padding:6px 12px;color:#141a2b;font-size:15px;font-weight:600}
+#carHud .ky span{display:inline-flex;align-items:center;gap:5px}
+#carHud.tip .ky{display:flex}
+body.incar #cross{display:none}
