@@ -40,3 +40,7 @@ kbd.lc{width:26px;min-width:26px!important;height:36px!important;border-radius:1
 body:has(#brcTm:not([hidden])) #brcAsk{bottom:205px}
 #brcDark{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at 50% 50%,rgba(8,6,24,.45) 0 14%,rgba(8,6,24,.93) 46%)}#brcDark.on{opacity:1}
 #brcPan .pc{display:flex;gap:6px;flex-wrap:wrap}#brcPan .pc i{width:38px;height:38px;border-radius:12px;border:3px solid #14112b;background:#6a2436;color:#ffd9c4;font-style:normal;font-weight:600;font-size:18px;display:grid;place-items:center;box-sizing:border-box}#brcPan .pc .on{background:#ffd84a;color:#14112b}
+#brcPan .hr{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+#brcPan .hr div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:8px 6px;border-radius:12px;background:#ffffff14;font-size:14px}
+#brcPan .hr img{width:60px;height:60px;object-fit:contain;filter:grayscale(1) opacity(.55)}#brcPan .hr .on img{filter:none}
+#brcPan .hr small{font-size:14px;opacity:.8}#brcPan .hr .on small{color:#8fe08a;opacity:1}
