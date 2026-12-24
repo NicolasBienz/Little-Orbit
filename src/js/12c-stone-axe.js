@@ -17,7 +17,7 @@ function axeClone(ownRope,tpl=AXE.tpl){const c=tpl.clone(true);if(ownRope){const
 function axeReady(){
   /* first person: swap the old stand-in in the tool slot for the real axe */
   const g=toolVM.axe;g.clear();g.scale.setScalar(1);const a=axeClone();a.scale.setScalar(.6);g.add(a);AXE.vm=g;
-  a.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.depthWrite=true;}});
+  a.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.depthWrite=true;}});g.userData.bend=toolBend(a);
   /* third person: carried in the right hand of your character */
   AXE.tp=axeClone();AXE.tp.scale.setScalar(1.05);AXE.tp.visible=false;
   toolInk(AXE.tp);   /* third person: a shell outline. First person gets a real silhouette outline (toolOutlinePass) */
@@ -34,9 +34,15 @@ const TOOL_INK_W=.006;   // in the tool model's own units (the axe is about .62 
 function toolInk(root){const ms=[];root.traverse(o=>{if(o.isMesh&&!o.userData.ink&&!o.userData.fpHand&&!/^(Rope|Twig)/.test(o.name))ms.push(o);});root.updateMatrixWorld(true);   // the thin rope and twig stay un-inked
   const rs=new V3().setFromMatrixScale(root.matrixWorld).x;
   for(const m of ms){const ps=new V3().setFromMatrixScale(m.matrixWorld).x/rs,mt=TOOL_INK.clone();mt.uniforms.uW.value=TOOL_INK_W/ps;
-    const g=new THREE.BufferGeometry();g.setAttribute('position',m.geometry.attributes.position);if(m.geometry.index)g.setIndex(m.geometry.index);smoothSeamNormals(g);
-    const k=new THREE.Mesh(g,mt);k.userData.ink=1;k.frustumCulled=false;k.castShadow=false;m.add(k);}}
-const TO={rt:null,mA:new THREE.MeshBasicMaterial({color:0xff0000}),mH:new THREE.MeshBasicMaterial({color:0x00ff00}),sz:new THREE.Vector2(),cc:new THREE.Color(),
+    const g=new THREE.BufferGeometry();g.setAttribute('position',m.geometry.attributes.position);if(m.geometry.index)g.setIndex(m.geometry.index);smoothSeamNormals(g);inkThin(g,TOOL_INK_W/ps);
+    const k=new THREE.Mesh(g,mt);k.userData.ink=1;k.userData.inkW=TOOL_INK_W/ps;k.frustumCulled=false;k.castShadow=false;m.add(k);}}
+/* thinner ink where the part itself is thin (`iw` 0..1 per point): at full width the pickaxe's tip was a blob of it. How thick a part is: measured in slices along its length, or
+   (whole: handle and head in one skin, 13zx-tools) across the head, from .05 out */
+function inkThin(g,w,whole){const P=g.attributes.position,b=new THREE.Box3().setFromBufferAttribute(P),s=b.getSize(new V3()),a=whole?0:s.x>s.y?(s.x>s.z?0:2):s.y>s.z?1:2,N=28,L=s.getComponent(a)||1,lo=b.min.getComponent(a),v=new V3(),B=[...Array(N+1)].map(()=>new THREE.Box3()),W=new Float32Array(P.count);
+  const at=i=>Math.max(0,Math.min(N,(v.fromBufferAttribute(P,i).getComponent(a)-lo)/L*N));for(let i=0;i<P.count;i++){const q=at(i),k=Math.floor(q);B[k].expandByPoint(v);if(k<N)B[k+1].expandByPoint(v);}
+  const R=B.map(q=>{if(q.isEmpty())return 1;q.getSize(v);return Math.max(.3,Math.min(1,(v.x+v.y+v.z-v.getComponent(a))/(9*w)));});
+  for(let i=0;i<P.count;i++){const q=at(i),k=Math.min(N-1,Math.floor(q)),r=R[k]+(R[k+1]-R[k])*(q-k);W[i]=whole&&Math.abs(v.x)<.05?1:r;}g.setAttribute('iw',new THREE.BufferAttribute(W,1));}
+const TO={rt:null,mA:new THREE.MeshBasicMaterial({color:0xff0000}),mH:new THREE.MeshBasicMaterial({color:0x00ff00}),mS:new THREE.MeshBasicMaterial({color:0xff0000,side:THREE.DoubleSide}),sz:new THREE.Vector2(),cc:new THREE.Color(),
   cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),scene:new THREE.Scene(),mat:new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
   uniforms:{tM:{value:null},px:{value:new THREE.Vector2()},r:{value:3}},
   vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
@@ -59,12 +65,15 @@ const _ax={m:new THREE.Matrix4(),x:new V3(),y:new V3(),z:new V3()};
 function axeQ(H,E,out=new THREE.Quaternion()){const y=_ax.y.copy(H).normalize(),x=_ax.x.copy(E).addScaledVector(y,-E.dot(y)).normalize(),z=_ax.z.crossVectors(x,y);
   return out.setFromRotationMatrix(_ax.m.makeBasis(x,y,z));}
 const vk=(p,H,E)=>({p:new V3(...p),q:axeQ(new V3(...H),new V3(...E))});
-/* ---------- the swing (axe and pickaxe): from the right, where you hold it, across to the left ----------
+/* ---------- the swing (axe and pickaxe): an old cartoon's, from the right across to the left ----------
    A stroke is given by where the tool's head is as you see it: f = degrees round from straight ahead (+ = right), e = degrees
    up. Between two such keys the head really travels round that arc (not a straight blend), and the edge always faces the way it's
-   moving, so the hands turn with it and the arms follow. Wind-up on the right, the stroke, and then it depends on what is there at
-   the END of the stroke (toolImpact): a tree or rock stops the tool dead ('stuck': it bites, then is pulled free to the right),
-   otherwise it carries on through to the left and comes back to rest */
+   moving, so the hands turn with it and the arms follow. In order:
+     wind   from rest to `up`, the head trailing on the bending handle
+     beat   on to `cock`, as far right and behind as it goes, crouched and shivering
+     swing  all the way across in a few frames, stretched, a smear behind the head; CONTACT is the end of it (toolImpact)
+     then   a tree or rock stops it dead ('stuck': squashed, the head fast in the wood while the handle wobbles, then a tug frees it),
+            or it carries on through to `thru`, far on the left, hangs there, and springs back to rest with a bounce */
 const _sf=new V3(),_se=new V3(),_sh=new V3();
 function strokeQ(f,e,dir,out,tp){f*=Math.PI/180;e*=Math.PI/180;const cf=Math.cos(f),sf=Math.sin(f),ce=Math.cos(e),se=Math.sin(e),m=tp?-1:1;   // tp: the character's own space, x and z the other way round
   _sh.set(m*sf*ce,se,-m*cf*ce);_sf.set(m*cf*ce,0,m*sf*ce);_se.set(-m*sf*se,ce,m*cf*se);return axeQ(_sh,_sf.multiplyScalar(dir[0]).addScaledVector(_se,dir[1]),out);}
@@ -72,41 +81,98 @@ const sk=(f,e,p,dir,tp)=>({p:new V3(...p),q:strokeQ(f,e,dir,new THREE.Quaternion
 const AX_DIR=[-1,-.12],PK_DIR=[-1,-.95];
 /* first person (camera space: +x right, +y up, -z forward) */
 const AXE_VM={idle:vk([.14,-.2,-.4],[.55,.75,-.38],[-.75,.5,-.3]),   // held across the body (replaced by the hands' grip, 12m)
-  up:sk(74,36,[.17,-.15,-.36],AX_DIR),hit:sk(-3,21,[.05,-.155,-.33],AX_DIR),thru:sk(-58,8,[-.08,-.19,-.34],AX_DIR),back:sk(24,34,[.10,-.165,-.33],AX_DIR),
-  /* sizes (cartoon): smaller while you just hold it, so it doesn't fill the screen; it pops up as you wind up and shrinks
+  up:sk(60,54,[.20,-.17,-.37],AX_DIR),cock:sk(86,50,[.26,-.15,-.36],AX_DIR),hit:sk(-4,27,[.02,-.19,-.37],AX_DIR),thru:sk(-84,46,[-.27,-.16,-.35],AX_DIR),back:sk(26,42,[.12,-.19,-.37],AX_DIR),
+  /* sizes (cartoon): smaller while you just hold it, so it doesn't fill the screen; it grows as you wind up and shrinks
      back as it settles. off: shifts the resting pose a little down and right */
-  s:{idle:.66,up:1,hit:1.15,back:.95,thru:1},off:new V3(.035,-.025,0)};
+  s:{idle:.66,up:1.05,cock:1.15,hit:1.4,back:1,thru:1.25},off:new V3(.035,-.025,0),head:.36};
 /* third person, the classic character (character space: +x = the character's left, +y up, +z forward; right hand = -x) */
 const AXE_TP={idle:vk([-.31,.6,.1],[0,.82,.57],[0,-.57,.82]),
-  up:sk(105,32,[-.5,.82,-.02],AX_DIR,1),hit:sk(0,6,[-.1,.8,.42],AX_DIR,1),thru:sk(-62,4,[.16,.76,.36],AX_DIR,1),back:sk(30,30,[-.26,.8,.34],AX_DIR,1)};
-/* timing (seconds): wind up, the stroke, then either bite & hold, pull free, settle, or follow through, settle */
-const CH={up:.28,swing:.15,hold:.12,yank:.17,settle:.3,thru:.2};CH.dur=CH.up+CH.swing+CH.hold+CH.yank+CH.settle;
+  up:sk(95,38,[-.5,.82,-.02],AX_DIR,1),cock:sk(130,34,[-.52,.9,-.12],AX_DIR,1),hit:sk(0,6,[-.1,.8,.42],AX_DIR,1),thru:sk(-95,10,[.24,.78,.3],AX_DIR,1),back:sk(30,30,[-.26,.8,.34],AX_DIR,1)};
+/* timing (seconds). up = wind-up and beat together; contact is at up+swing whatever comes after, and the whole takes dur */
+const CH={up:.34,swing:.09,hold:.15,yank:.15,settle:.29,thru:.1,wind:.21};CH.dur=CH.up+CH.swing+CH.hold+CH.yank+CH.settle;
 const ease=k=>k*k*(3-2*k),easeIn=k=>k*k*k,easeOut=k=>1-Math.pow(1-k,3);
 const backOut=x=>1+2.7*Math.pow(x-1,3)+1.7*Math.pow(x-1,2);   // overshoots a little past 1, then settles: a cartoon pop
-const SW_TW={idle:0,up:-.55,hit:.3,thru:.62,back:.12},SW_LN={idle:0,up:-.05,hit:.16,thru:.08,back:.05};   /* body twist (+ = to his left) and lean at each key */
-/* where the tool is at time t of a swing, for a set of keys; out.A, out.B, out.k name the keys it is between */
-function axePose(K,t,out,stuck){const T1=CH.up,T2=T1+CH.swing,S=K.s;let A='idle',B='idle',k=0,sz=null;out.jit=0;
+/* a rubbery settle 0..1: off slowly, past the mark, back, and still by the end (fr = how many wobbles) */
+const springK=(v,fr=9)=>{v=Math.pow(Math.max(0,Math.min(1,v)),1.25);return v>=1?1:1-Math.exp(-6.2*v)*Math.cos(fr*v);};
+const SW_TW={idle:0,up:-.62,cock:-1,hit:.34,thru:1.05,back:.1},SW_LN={idle:0,up:-.06,cock:-.12,hit:.18,thru:.06,back:.04};   /* body twist (+ = to his left) and lean at each key */
+/* where the tool is at time t of a swing, for a set of keys; out.A, out.B, out.k name the keys it is between. The cartoon part: out.sx
+   (longer the way it's moving), out.sy (along the handle), out.bend (the handle bending: 1 = the head trailing as far as it goes, -1 = whipped
+   ahead), out.wob (stuck: radians the handle swings about the head), out.cr (crouched, 0..1, below 0 = stretched up), out.shv (shiver) */
+function axePose(K,t,out,stuck){const T0=CH.wind,T1=CH.up,T2=T1+CH.swing,S=K.s;let A='idle',B='idle',k=0,sz=null;out.jit=0;out.sx=out.sy=1;out.bend=out.wob=out.cr=out.shv=0;
   if(t==null||t>=CH.dur){out.p.copy(K.idle.p);out.q.copy(K.idle.q);out.tw=out.ln=0;out.s=S?S.idle:1;out.A=out.B='idle';out.k=0;return out;}
-  if(t<T1){const u=t/T1;A='idle';B='up';k=ease(u);sz=backOut(Math.min(1,u/.7));}
-  else if(t<T2){A='up';B='hit';k=Math.pow((t-T1)/CH.swing,1.7);}                                      // speeding up all the way to the end of the stroke
-  else if(stuck){const T3=T2+CH.hold,T4=T3+CH.yank;
-    if(t<T3){A=B='hit';k=1;out.jit=Math.exp(-(t-T2)*28)*Math.sin((t-T2)*95);}
-    else if(t<T4){A='hit';B='back';k=easeOut((t-T3)/CH.yank);}else{A='back';B='idle';k=ease((t-T4)/(CH.dur-T4));}}
-  else{const T3=T2+CH.thru;if(!K.thru){A='hit';B='idle';k=ease((t-T2)/(CH.dur-T2));}
-    else if(t<T3){A='hit';B='thru';k=easeOut((t-T2)/CH.thru);}else{A='thru';B='idle';k=ease((t-T3)/(CH.dur-T3));}}
-  const a=K[A],b=K[B];out.p.lerpVectors(a.p,b.p,k);
-  if(a.f!=null&&b.f!=null)strokeQ(a.f+(b.f-a.f)*k,a.e+(b.e-a.e)*k,a.dir,out.q,a.tp);else out.q.slerpQuaternions(a.q,b.q,k);
-  const m=(o)=>(o[A]||0)+((o[B]||0)-(o[A]||0))*k;out.tw=m(SW_TW);out.ln=m(SW_LN);out.s=S?(S[A]??S.hit)+((S[B]??S.hit)-(S[A]??S.hit))*(sz!=null?sz:k):1;out.A=A;out.B=B;out.k=k;return out;}
+  if(t<T0){const u=t/T0;B='up';k=ease(Math.pow(u,.85));sz=backOut(Math.min(1,u/.8));out.bend=-.75*Math.sin(Math.PI*Math.pow(u,.8));out.cr=k*.8;out.sy=1-.07*k;}
+  else if(t<T1){const u=(t-T0)/(T1-T0);A='up';B='cock';k=easeOut(u);out.shv=Math.sin(t*150)*u;out.bend=.22*u+.1*out.shv;out.cr=.8+.2*u;out.sy=.93-.03*u;out.sx=1+.04*u;}
+  else if(t<T2){const u=(t-T1)/CH.swing,q=Math.sin(Math.PI*Math.min(1,.12+u*.8));A='cock';B='hit';k=Math.pow(u,1.45);   // speeding up all the way to contact
+    out.sx=1+.5*q;out.sy=.9+.32*Math.min(1,u*1.6);out.bend=.22+.78*Math.min(1,u*2);out.cr=1-1.5*u;}
+  else if(stuck){const d=t-T2,T3=T2+CH.hold,T4=T3+CH.yank;out.cr=.9*Math.exp(-d*9)*Math.cos(d*26);
+    if(t<T3){A=B='hit';k=1;const e=Math.exp(-d*11);out.jit=e*Math.sin(d*95);out.wob=.3*e*Math.sin(d*72+.5);out.bend=-1.05*e*Math.cos(d*72);out.sy=1-.26*Math.exp(-d*16)*Math.cos(d*58);out.sx=1+.2*Math.exp(-d*18);}
+    else if(t<T4){const u=(t-T3)/CH.yank;A='hit';B='back';k=u<.3?-.045*Math.sin(u/.3*Math.PI):backOut((u-.3)/.7);out.bend=-.45*Math.sin(Math.PI*u);out.sy=1+.1*Math.sin(Math.PI*u);}
+    else{const u=(t-T4)/(CH.dur-T4);A='back';k=springK(u,7);out.bend=.3*Math.exp(-5*u)*Math.sin(u*14);sz=ease(u);}}
+  else{const T3=T2+CH.thru,d=t-T2;out.sx=1+.26*Math.exp(-d*22);out.sy=1+.2*Math.exp(-d*14);
+    if(t<T3){const u=d/CH.thru;A='hit';B='thru';k=1-Math.pow(1-u,2);out.bend=1-1.75*ease(u);out.cr=-.5+.9*u;}
+    else{const u=(t-T3)/(CH.dur-T3);A='thru';k=springK(Math.max(0,(u-.08)/.92),8.6);out.bend=-.75*Math.exp(-6.5*u)*Math.cos(u*24);out.cr=.4*Math.exp(-6*u)*Math.cos(u*13);sz=ease(u);}}
+  /* the stroke is one round sweep, lowest at contact: its height eases into and out of that point */
+  const a=K[A],b=K[B],ke=A==='cock'?1-Math.pow(1-k,2):A==='hit'&&B==='thru'?k*k:k;out.p.lerpVectors(a.p,b.p,k);if(a.f!=null){if(K.cyl)out.p.z=a.p.z+(b.p.z-a.p.z)*ke;else out.p.y=a.p.y+(b.p.y-a.p.y)*ke;}
+  if(a.f!=null&&b.f!=null)strokeQ(a.f+(b.f-a.f)*k,a.e+(b.e-a.e)*ke,a.dir,out.q,a.tp);else out.q.slerpQuaternions(a.q,b.q,k);
+  const m=(o)=>(o[A]||0)+((o[B]||0)-(o[A]||0))*k;out.tw=m(SW_TW)+out.shv*.02;out.ln=m(SW_LN);out.s=S?(S[A]??S.hit)+((S[B]??S.hit)-(S[A]??S.hit))*(sz!=null?sz:k):1;out.A=A;out.B=B;out.k=k;return out;}
 const _pv={p:new V3(),q:new THREE.Quaternion()},_pt={p:new V3(),q:new THREE.Quaternion()};
 
+/* ---------- the handle bends like rubber hose ----------
+   In the tool's own space (grip at the origin, +y handle, +x the way it's swung), from BEND_Y0 (above the hands) up: the head trails or whips
+   ahead by U.uB.value × BEND_X at BEND_Y1, and leans over with the curve. toolBend(root) gives every part of a tool (and its ink) its own copy of
+   its material that does this, all reading the one number it returns */
+const BEND_Y0=.175,BEND_Y1=.36,BEND_X=.12;
+const BEND_GLSL=`uniform float uB;uniform mat4 uBM,uBI;vec3 toolBent(vec3 p){vec3 q=(uBM*vec4(p,1.)).xyz;float h=max(0.,q.y-${BEND_Y0.toFixed(3)}),L=${(BEND_Y1-BEND_Y0).toFixed(3)},m=uB*${BEND_X.toFixed(3)},c=min(h,L*1.15)/L,sl=2.*m*c/L,x=q.x;
+  q.x-=m*(h<L*1.15?c*c:c*c+(h/L-c)*2.*c);q.y+=x*sl*.8-abs(sl)*h*.12;return (uBI*vec4(q,1.)).xyz;}
+`;
+function toolBend(root,B={value:0}){const inv=new THREE.Matrix4();root.updateWorldMatrix(true,true);inv.copy(root.matrixWorld).invert();const ms=[];root.traverse(o=>{if(o.isMesh&&!o.userData.fpHand)ms.push(o);});
+  for(const o of ms){const M=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld),U={uB:B,uBM:{value:M},uBI:{value:M.clone().invert()}};
+    if(o.userData.ink){const w=o.userData.inkW||o.material.uniforms.uW.value;if(!o.geometry.attributes.iw)inkThin(o.geometry,w,true);o.material=TOOL_INK_B.clone();Object.assign(o.material.uniforms,U);o.material.uniforms.uW.value=w;continue;}
+    const put=m0=>{const m=m0.clone(),f=m0.onBeforeCompile,key=m0.customProgramCacheKey();/* what the material already does to its shader stays (13zx-tools) */m.onBeforeCompile=(sh,r)=>{f.call(m,sh,r);Object.assign(sh.uniforms,U);sh.vertexShader=BEND_GLSL+sh.vertexShader.replace('#include <project_vertex>','transformed=toolBent(transformed);\n#include <project_vertex>');};m.customProgramCacheKey=()=>'toolbend'+key;return m;};
+    o.material=put(o.material);o.userData.maskM=put(TO.mA);}
+  return B;}
+const TOOL_INK_B=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.0055},uB:{value:0},uBM:{value:null},uBI:{value:null}},
+  vertexShader:BEND_GLSL+`attribute float iw;uniform float uW;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(toolBent(position+normalize(normal)*uW*iw),1.);}`,fragmentShader:`void main(){gl_FragColor=vec4(.02,.015,.012,1.);}`});
+/* a point on the handle's line at height y (tool space), bent */
+function bentPt(y,b,out){const h=Math.max(0,y-BEND_Y0)/(BEND_Y1-BEND_Y0);return out.set(-b*BEND_X*h*h,y-Math.abs(b)*BEND_X*h*h*.24,0);}
+
+/* ---------- the smear: where the head has just been, drawn as one cream swoosh with two loose strokes beside it ----------
+   Flat ribbons that always face you, thickest at the head and running out to nothing. smearSet(g, points (head first), eye, half width); in
+   third person each has its own ink ribbon behind it, in first person the tool's outline (toolOutlinePass) goes round it */
+const SMEAR_N=16,SMEAR_R=[[0,1,0],[1.32,.13,.10],[-1.30,.10,.22]];   /* each stroke: how far to the side, how wide, where it starts (0 = at the head, 1 = the tail's end) */
+var SMEAR_M=null;
+function smearMake(ink){if(!SMEAR_M)SMEAR_M={c:new THREE.MeshBasicMaterial({color:0xfff3d6,side:THREE.DoubleSide,transparent:true,opacity:.9,depthWrite:false,toneMapped:false,fog:false}),k:new THREE.MeshBasicMaterial({color:0x15100d,side:THREE.DoubleSide,depthWrite:false,transparent:true,toneMapped:false,fog:false})};
+  const g=new THREE.Group(),mk=(m,o)=>{const G=new THREE.BufferGeometry(),n=SMEAR_R.length*(SMEAR_N+1)*2,ix=[];G.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));
+      for(let r=0;r<SMEAR_R.length;r++)for(let i=0;i<SMEAR_N;i++){const a=(r*(SMEAR_N+1)+i)*2;ix.push(a,a+1,a+2,a+1,a+3,a+2);}G.setIndex(ix);const M=new THREE.Mesh(G,m);M.frustumCulled=false;M.castShadow=false;M.renderOrder=o;M.raycast=()=>{};g.add(M);return M;};
+  if(ink)g.userData.k=mk(SMEAR_M.k,8);g.userData.c=mk(SMEAR_M.c,9);g.userData.smear=1;g.visible=false;return g;}
+const _sm=[...Array(6)].map(()=>new V3());
+function smearSet(g,pts,eye,W,inkW=0,back=.05){if(!pts||pts.length<3){g.visible=false;return;}g.visible=true;const[p,tg,sd,ey,q,ls]=_sm,n=pts.length-1;let ln=0;for(let i=0;i<n;i++)ln+=pts[i].distanceTo(pts[i+1]);W*=Math.min(1,ln/(W*4));/* thin while it's short */
+  for(const nm of['k','c']){const M=g.userData[nm];if(!M)continue;const P=M.geometry.attributes.position,ex=nm==='k'?inkW:0;let j=0;
+    for(const[off,wd,st]of SMEAR_R)for(let i=0;i<=SMEAR_N;i++){const u=i/SMEAR_N,x=(st+(1-st)*u)*n,a=Math.min(n-1,Math.floor(x));p.lerpVectors(pts[a],pts[a+1],x-a);tg.subVectors(pts[Math.min(n,a+1)],pts[a]);if(a>0)tg.add(q.subVectors(pts[a],pts[a-1]));
+        ey.subVectors(eye,p).normalize();sd.crossVectors(ey,tg).normalize();if(i&&sd.dot(ls)<0)sd.negate();ls.copy(sd);const taper=Math.pow(1-u,.8)*Math.sqrt(Math.min(1,u*(st?5:7)+(st?0:.12))),fan=1-.45*(st+(1-st)*u);
+        const c=off*W*fan,w=wd*W*taper+(ex?ex*(taper>0?1:0)*(1-u*.6):0);p.addScaledVector(ey,-back-(ex?.004:0));
+        P.setXYZ(j++,p.x+sd.x*(c+w),p.y+sd.y*(c+w),p.z+sd.z*(c+w));P.setXYZ(j++,p.x+sd.x*(c-w),p.y+sd.y*(c-w),p.z+sd.z*(c-w));}
+    P.needsUpdate=true;}}
+/* the stretch of time (in the swing) the smear covers now, or null: its tail catches the head up once the stroke is over */
+function smearSpan(t,stuck){const T1=CH.up,T2=T1+CH.swing,end=stuck?T2:T2+CH.thru*.75,a=Math.max(T1+.03,t-.062),b=Math.min(t,end);return b-a>(t>end?.024:.006)?[b,a]:null;}
+
 /* called every frame from spearUpdate with what you're holding in first person */
-function axeVM(dt,held){AXE.shake*=Math.pow(.0005,dt);const g=AXE.vm;if(!g)return;
+function axeVM(dt,held){AXE.shake*=Math.pow(.0005,dt);swKick.t+=dt;if(VMSM.g)VMSM.g.visible=false;const g=AXE.vm;if(!g)return;
   if(AXE.chop)axeTick(dt);
   g.visible=held==='axe';if(!g.visible)return;
   toolVMPose(g,AXE.chop,AXE_VM);}
-/* the held tool in first person, resting or somewhere along its swing */
-function toolVMPose(g,C,K){const t=C&&!C.tp?C.t:null,P=axePose(K,t,_pv,C&&C.stuck),bob=t==null?Math.sin(performance.now()/400)*.008:0;
-  g.position.copy(P.p);g.position.y+=bob;g.position.x+=P.jit*.006;g.quaternion.copy(P.q);g.scale.setScalar(P.s);}
+/* the held tool in first person, resting or somewhere along its swing: size, stretch, bend, and the head held still while it's stuck fast */
+const _hv=[...Array(4)].map(()=>new V3()),_wq=new THREE.Quaternion(),_zx=new V3(0,0,1),_ps={p:new V3(),q:new THREE.Quaternion()};
+function toolHeadAt(P,y,out){return bentPt(y,P.bend,out).multiplyScalar(.6*P.s).multiply(_hv[3].set(P.sx,P.sy,1)).applyQuaternion(P.q).add(P.p);}
+/* in a narrow window the wide ends of the stroke come in, so you still see the tool there */
+function vmFit(P,K){P.p.x=K.idle.p.x+(P.p.x-K.idle.p.x)*Math.min(1,vmCam.aspect/1.6);return P;}
+function toolVMPose(g,C,K){const t=C&&!C.tp?C.t:null,stuck=C&&C.stuck,P=vmFit(axePose(K,t,_pv,stuck),K),bob=t==null?Math.sin(performance.now()/400)*.008:0;
+  if(P.wob||(stuck&&P.A==='hit'&&P.B==='hit')){/* the head stays where it bit; the handle and the hands swing about it */const at=_hv[0].set(0,.36*.6*K.s.hit,0).applyQuaternion(P.q).add(P.p);P.q.multiply(_wq.setFromAxisAngle(_zx,P.wob));P.p.add(at.sub(toolHeadAt(P,.36,_hv[1])));}
+  g.position.copy(P.p);g.position.y+=bob+P.shv*.0035;g.position.x+=P.shv*.004;g.quaternion.copy(P.q);g.scale.set(P.s*P.sx,P.s*P.sy,P.s);
+  if(g.userData.bend)g.userData.bend.value=P.bend;
+  if(!VMSM.g){VMSM.g=smearMake(false);vmCam.add(VMSM.g);}VMSM.on=true;const sp=t==null?null:smearSpan(t,stuck);if(!sp){VMSM.g.visible=false;return;}
+  const pts=[];for(let i=0;i<=12;i++)pts.push(toolHeadAt(vmFit(axePose(K,sp[0]+(sp[1]-sp[0])*i/12,_ps,false),K),.36,new V3()));smearSet(VMSM.g,pts,_hv[2].set(0,0,0),.075);}
+var VMSM={g:null,on:false};
 
 
 /* third person: hook from toonAnim before the limbs are placed (body twist/lean while swinging) */
@@ -144,7 +210,7 @@ function trunkHit(o){const tb=o.getWorldPosition(new V3()),tu=tb.clone().normali
   const rr=.1,p=axis.clone().addScaledVector(flat.clone().normalize(),-rr);return{p,n:flat.clone().normalize().negate(),dist:flat.length()-rr,tu,tb,flat,chest};}
 /* start a swing with the axe or the pickaxe, whatever you're looking at. `want`: you pressed E on this one (so it can tell you to
    step closer if the stroke ends short of it) */
-function toolSwing(kind,want){const ax=kind==='axe';if(ax?AXE.chop:PICK.mine)return true;if(!needSwing())return true;const tp=!!fp.tp,x=toolTarget(kind);
+function toolSwing(kind,want){const ax=kind==='axe',on=ax?AXE.chop:PICK.mine;if(on){if(on.t>CH.up+CH.swing)on.next=true;/* clicked again while it settles: straight into the next */return true;}if(!needSwing())return true;const tp=!!fp.tp,x=toolTarget(kind);
   hotUse(kind);const C={kind,t:0,tp,face:0,hit:false,stuck:false,want:want||null};
   if(x){/* something to hit in front of you: turn to it (third person) and take the small step that lands the head on it */
     const H=x.H;if(tp){const up=fp.p.clone().normalize(),fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),to=H.flat.clone().addScaledVector(up,-H.flat.dot(up)).normalize();
@@ -172,16 +238,24 @@ function meleeHit(kind){const feet=playerFeet(),up=feet.clone().normalize(),ches
   if(n){AXE.shake=.03;try{noise(.09,520,1,.35,'lowpass');tone(190,80,.12,'square',.07);sample('impact-deep-hard',{g:.35,rate:1.6});}catch(e){}}return n;}
 /* the end of the stroke: whatever is there now takes the hit */
 function toolImpact(C){C.hit=true;if(!fp)return;
-  if(typeof bossMelee==='function'&&bossMelee(true)){AXE.shake=.04;return;}
-  if(meleeHit(C.kind))return;
-  const x=toolTarget(C.kind);if(x){C.stuck=true;Object.assign(C,{x,key:x.T.k,o:x.T.o,H:x.H});(C.kind==='axe'?axeImpact:pickImpact)(C);return;}
-  toolWhoosh();if(C.want)toast(C.kind==='axe'?'Step closer to the tree to chop it':'Step closer to the boulder to mine it');}
+  if(typeof bossMelee==='function'&&bossMelee(true)){AXE.shake=.04;swKickGo(1);return;}
+  if(meleeHit(C.kind)){swKickGo(.8);return;}
+  const x=toolTarget(C.kind);if(x){C.stuck=true;swKickGo(1);Object.assign(C,{x,key:x.T.k,o:x.T.o,H:x.H});(C.kind==='axe'?axeImpact:pickImpact)(C);return;}
+  swKickGo(-.45);if(C.want)toast(C.kind==='axe'?'Step closer to the tree to chop it':'Step closer to the boulder to mine it');}
+/* the view is thrown by it: a hit jolts it to the left and back with a wobble, a miss (k below 0) only sways after the tool */
+var swKick={t:9,k:0};function swKickGo(k){swKick.t=0;swKick.k=k;}
+{const v0=vitKick;vitKick=function(cam){v0(cam);const t=swKick.t,k=swKick.k;if(t>.5||!fp||SET.shake===false)return;const a=(fp.tp?.35:1)*Math.abs(k);
+  if(k>0){const e=Math.exp(-t*11)*a;cam.rotateZ(.034*e*Math.sin(t*38+.5));cam.rotateY(.022*e*Math.cos(t*34));cam.rotateX(-.012*e*Math.cos(t*46));}
+  else{const e=Math.sin(Math.PI*Math.min(1,t/.42))*a;cam.rotateZ(.03*e);cam.rotateY(.016*e);}};}
 /* one frame of a swing; returns true once it's over */
-function toolSwingTick(C,dt){C.t+=dt;if(C.to&&fp&&C.t<=CH.up+CH.swing+.02){const k=ease(Math.min(1,C.t/(CH.up+CH.swing)));fp.p.copy(C.from).lerp(C.to,k).normalize();}
+function toolSwingTick(C,dt){const t0=C.t;C.t+=dt;if(t0<CH.up&&C.t>=CH.up)toolWhoosh();if(C.to&&fp&&C.t<=CH.up+CH.swing+.02){const k=ease(Math.min(1,C.t/(CH.up+CH.swing)));fp.p.copy(C.from).lerp(C.to,k).normalize();}
   if(!C.hit&&C.t>=CH.up+CH.swing)toolImpact(C);return C.t>=CH.dur;}
 /* a left click with the axe or pickaxe in hand always swings it */
 function toolClick(){if(!fp||fp.inRocket||fp.dive||fp.sit||flight)return false;const h=heldItem();if(h==='hoverboard')return boardRide();if(h==='axe'&&AXE.tpl||h==='pickaxe'&&PICK.tpl)return toolSwing(h);return false;}
-function axeTick(dt){if(toolSwingTick(AXE.chop,dt))AXE.chop=null;}
+/* over: the next one follows at once if you clicked meanwhile or are still holding the button down */
+var SWH={on:false};addEventListener('pointerdown',e=>{if(e.button===0&&e.target===canvas)SWH.on=true;},true);for(const n of['pointerup','pointercancel','blur'])addEventListener(n,e=>{if(n!=='pointerup'||e.button===0)SWH.on=false;},true);
+function toolNext(C){if((C.next||SWH.on)&&fp&&!fp.inRocket&&!fp.dive&&!fp.sit&&!flight&&!dlg&&!mousePanel()&&heldItem()===C.kind)toolSwing(C.kind);}
+function axeTick(dt){const C=AXE.chop;if(toolSwingTick(C,dt)){AXE.chop=null;toolNext(C);}}
 function axeImpact(C){const{H,x,key,o}=C;
   sfx('chop');noise(.06,2600,1,.25,'highpass');AXE.shake=.03;
   axeChips(H.p,H.n,H.tu,20,[0xe9cf9e,0xd8b47c,0xf3e2bd,0x5b4330]);

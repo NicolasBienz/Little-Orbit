@@ -34,7 +34,7 @@ body.fp #top,body.fp #dock,body.fp #pop,body.fp #worlds,body.intro #top,body.int
 #mapName{position:absolute;left:50%;bottom:calc(100% + 7px);transform:translateX(-50%);width:max-content;max-width:176px;text-align:center;font:600 16px/1.05 Fredoka,system-ui,sans-serif;color:#fff;text-shadow:0 2px 0 #0b1220,0 0 5px #0b1220,0 0 5px #0b1220;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#minimap.big #mapName{max-width:100%;font-size:26px}
 body.fp #minimap{display:block}
 #hotbar{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:8;display:none;gap:6px;padding:6px;border-radius:12px;background:rgba(8,10,20,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(4px)}
-body.fp #hotbar,body.invopen #hotbar{display:flex}#hotbar{transition:bottom .45s cubic-bezier(.2,.85,.25,1)}body.invopen #hotbar{bottom:calc(30px + var(--bagH) + 6px)}#hotbar{transition:bottom .5s cubic-bezier(.2,.85,.25,1)}
+body.fp #hotbar,body.invopen #hotbar{display:flex}/* moved by transform, not bottom: the graphics card slides it, the page isn't laid out again every frame */#hotbar{transition:transform .5s cubic-bezier(.2,.85,.25,1)}body.invopen #hotbar{transform:translate(-50%,calc(-8px - var(--bagH)))}
 #hotbar .hs{position:relative;width:54px;height:54px;border-radius:9px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);display:grid;place-items:center;font-size:26px;line-height:1;user-select:none;cursor:pointer}
 #hotbar .hs.on{border-color:var(--cy);background:rgba(0,229,255,.14);box-shadow:0 0 10px rgba(0,229,255,.35)}
 #hotbar .hs i{position:absolute;left:5px;top:3px;font:600 10px/1 system-ui;font-style:normal;color:rgba(255,255,255,.55)}
