@@ -586,7 +586,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   const plain=sel.kind!=='lots'&&!rec.bp&&rec.type!=='wreck'&&rec.type!=='roof'&&rec.type!=='steps',looks=styPopOpen(sel,rec,def);objIcons(plain?sel:null,def,rec);
   if(plain&&!looks&&$('popC').hidden&&!$('popB').innerHTML.trim()){$('pop').hidden=true;return;}
   const p=$('pop');p.hidden=false;if(sel.kind==='lots'||(sel.kind==='items'&&(def.stretch||def.bedsz||def.roof))){x=-2;y=98;}/* lot and sofa menus sit in the corner so they never hide the arrows *//* lot menu sits in the corner so it never hides the arrows */
-  p.style.left=Math.max(8,Math.min(x+14,innerWidth-p.offsetWidth-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';
+  popPlace(x,y);
 }
 /* room to grow a free-standing statue to size v */
 /* is there room for the statue at size v? It can't grow through anything: on a lot, not through a wall, not up through
@@ -605,6 +605,9 @@ function freeOkSz(key,rec,v){freeWhy='';if(rec.y)return true;/* on a table: its 
   {const fr=lotFits(F,{...rec,sz:v},key,{edge:false});if(!fr.ok){freeWhy=fr.why;return false;}}
   /* and what's just outside the lot */
   const d=lp(F,C0[0],C0[1],0).normalize(),b=freeBlocker(d,r,key);if(b){freeWhy=b;return false;}return true;}
+/* a thing's menu opens beside where you clicked and beside its floating storage and sell buttons, never under them */
+function popPlace(x,y){const p=$('pop'),w=p.offsetWidth,q=OI.el&&!OI.el.hidden&&OI.el.style.display!=='none'?OI.el.getBoundingClientRect():null;let l=x+14;if(q&&q.width){l=Math.max(l,q.right+10);if(l+w>innerWidth-8&&Math.min(x-14,q.left-10)-w>=8)l=Math.min(x-14,q.left-10)-w;}
+  p.style.left=Math.max(8,Math.min(l,innerWidth-w-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';}
 function freeBlocker(d,r,skip){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip)continue;if(d.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return 'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase();}return '';}   /* the loose thing in the way, if any */
 /* ---------- floating object icons (Sims style): put in storage, sell ---------- */
 /* turning, tilting, zooming or panning the view closes a selected thing's buttons and popup */
@@ -657,7 +660,7 @@ function waterShow(w){waterHi.traverse(m=>m.geometry&&m.geometry.dispose());wate
     if(P.every(Boolean)){tube(P,true);continue;}const s=P.indexOf(null);for(let k=1;k<=P.length;k++){const p=P[(s+k)%P.length];if(p)seg.push(p);else{tube(seg,false);seg=[];}}tube(seg,false);}}
 function openWaterPop(d,x,y){const w=waterAt(d);if(!w)return false;if(state.visit||storeHere())return false;closePop();popSel={kind:'water',key:waterKey(w),w};waterShow(w);
   $('popT').textContent=w.river!=null?'River':w.big?'Big lake':'Small lake';$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 6px;font-size:13px;color:var(--mut)">Fill it in with earth and grass. Bridges and things you built stay.</p><button data-p="drain" class="warnb">Remove it · ₵${fmt(waterPrice(w))}</button>`;
-  const p=$('pop');p.hidden=false;p.style.left=Math.max(8,Math.min(x+14,innerWidth-p.offsetWidth-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';return true;}
+  const p=$('pop');p.hidden=false;popPlace(x,y);return true;}
 function drainWater(w){const cost=waterPrice(w),W=state.water,what=w.river!=null?'River':'Lake';if(state.credits<cost)return toast(`Not enough credits · filling it in costs ₵${fmt(cost)}`);begin();changed();state.credits-=cost;
   if(w.river!=null)W.rivers.splice(w.river,1);else W.lakes=W.lakes.filter((L,i)=>!w.lakes.includes(i));
   /* a rocket that was floating there now stands on the ground */for(const it of Object.values(state.items))if(it.type==='wreck'&&!it.land&&it.p&&waterDist(new V3(...it.p).normalize())>0){it.land=1;delete it.float;}
