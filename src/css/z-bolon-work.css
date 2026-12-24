@@ -1,0 +1,14 @@
+/* working at Bolon's zoo and park (13n6f) */
+#bzHud{position:fixed;left:0;right:0;top:78px;bottom:0;z-index:12;pointer-events:none;font-family:Fredoka,system-ui,sans-serif;color:#2a1608;text-align:center}
+#bzHud[hidden]{display:none}
+#bzHud .bzT{display:inline-block;background:#fff4d8;border:3px solid #2a1608;border-radius:14px;box-shadow:4px 4px 0 #2a1608;padding:7px 18px 9px;max-width:min(520px,80vw)}
+#bzHud .bzT b{display:block;font-size:19px;color:#a8421a;line-height:1.2}#bzHud .bzT span{font-size:16px}
+#bzHud .bzT i{display:flex;gap:6px;justify-content:center;margin-top:5px}#bzHud .bzT u{width:11px;height:11px;border-radius:50%;border:2px solid #2a1608;background:#fff}#bzHud .bzT u.d{background:#6ab04a}#bzHud .bzT u.n{background:#ffc62e}
+#bzHud .bzB{position:relative;width:260px;height:18px;margin:12px auto 0;background:#fff4d8;border:3px solid #2a1608;border-radius:11px;box-shadow:3px 3px 0 #2a1608}
+#bzHud .bzB em{position:absolute;top:0;bottom:0;background:#8fce5a;border-radius:7px}#bzHud .bzB s{position:absolute;top:-6px;bottom:-6px;width:6px;margin-left:-3px;background:#e8502a;border:2px solid #2a1608;border-radius:4px}
+#bzHud .bzK{position:absolute;left:0;right:0;bottom:108px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#bzHud .bzK span{display:inline-flex;align-items:center;gap:7px;background:#fff4d8;border:2.500px solid #2a1608;border-radius:12px;padding:4px 12px 4px 8px;font-size:16px;box-shadow:3px 3px 0 #2a1608}
+#bzHud .bzK svg{height:22px;width:auto}#bzHud .bzK kbd:not(.rc){background:#fff;border:2px solid #2a1608;border-radius:6px;padding:0 7px;font:inherit;font-weight:700}
+#bzCard{position:fixed;right:22px;top:34%;z-index:13;width:250px;background:#fff4d8;color:#2a1608;border:3px solid #2a1608;border-radius:16px;box-shadow:5px 5px 0 #2a1608;padding:12px 18px 14px;font-family:Fredoka,system-ui,sans-serif;pointer-events:none;transform:translateX(320px) rotate(6deg);transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
+#bzCard.on{transform:none}#bzCard h3{margin:0;font-size:21px;color:#a8421a;text-align:center}#bzCard .st{display:flex;justify-content:center;gap:6px;margin:6px 0 4px}#bzCard .st svg{width:42px;height:42px}
+#bzCard p{display:flex;justify-content:space-between;margin:4px 0 0;font-size:16px}#bzCard .pay{border-top:2px dashed #c8a868;padding-top:6px;margin-top:8px;font-size:18px}
