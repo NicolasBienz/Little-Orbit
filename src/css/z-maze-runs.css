@@ -1,0 +1,21 @@
+/* the Depths under the Maze (13h4...) */
+#mzrFade{position:fixed;inset:0;z-index:60;background:#0c0a18;opacity:0;pointer-events:none;transition:opacity .4s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;font-family:Fredoka,sans-serif}
+#mzrFade.on{opacity:1}
+#mzrFade b{font-size:56px;font-weight:700;line-height:1;text-shadow:0 5px 0 #14112b}
+#mzrFade i{width:120px;height:4px;border-radius:2px;background:#ffd24a}
+#mzrFade span{font-size:22px;font-weight:500;color:#d8d0f0}
+#mzrHud{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;font-family:Fredoka,sans-serif;color:#fff}
+#mzrHud[hidden]{display:none}
+#mzrHud .top{display:flex;align-items:center;gap:8px}
+#mzrHud .dp{min-width:44px;height:44px;padding:0 8px;box-sizing:border-box;display:grid;place-items:center;font-size:22px;font-weight:700;background:#6a3fb0;border:3px solid #14112b;border-radius:14px;box-shadow:0 4px 0 #14112b}
+#mzrHud .bag,#mzrHud .key{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px 0 7px;background:#2a2447f0;border:3px solid #14112b;border-radius:13px;box-shadow:0 4px 0 #14112b;font-size:16px;font-weight:600;max-width:46vw;overflow:hidden}
+#mzrHud .key{padding:0 6px}
+#mzrHud svg{width:26px;height:26px;display:block}
+#mzrHud i{font-style:normal;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#mzrHud i svg{width:20px;height:20px}
+#mzrHud u{text-decoration:none;color:#ffd24a;font-weight:700}
+#mzrHud .rel{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:44vw}
+#mzrHud .rel span{position:relative;width:28px;height:28px}
+#mzrHud .rel svg{width:28px;height:28px}
+#mzrHud .rel small{position:absolute;right:-4px;bottom:-5px;font-size:14px;font-weight:700;line-height:1;color:#fff;-webkit-text-stroke:3px #14112b;paint-order:stroke}
+.mzrPop{position:fixed;z-index:7;pointer-events:none;transform:translate(-50%,-50%);font:700 20px Fredoka,sans-serif;-webkit-text-stroke:5px #14112b;paint-order:stroke;white-space:nowrap}
