@@ -11,7 +11,7 @@ INR.on=()=>here()==='noir'&&!!fp&&(typeof INK_AT==='undefined'||!!INK_AT.square)
 let own=null;INR.S=()=>{let S;if(typeof PW!=='undefined')S=PW.S('noir');else{own=own||STORE.get('neon-orbit-inr-dev',{})||{};S=own;}if(!S.p){S.p={};S.name={street:0,police:0,press:0,under:0};S.files={};S.done=0;S.rep=[];}return S;};
 INR.save=()=>{if(typeof PW!=='undefined')PW.save();else STORE.set('neon-orbit-inr-dev',INR.S());};
 INR.role=()=>INR.S().role||null;INR.rank=()=>typeof PW!=='undefined'?PW.rank('noir'):1+Math.min(9,Math.floor(INR.S().done/3));
-INR.day=()=>Math.floor(orbNow()/(ORB_DAY.noir||540));INR.tip=()=>20+15*INR.rank();
+INR.day=()=>bolClock()[1];/* a new one with every sunrise */INR.tip=()=>20+15*INR.rank();
 INR.P=id=>{const S=INR.S();return S.p[id]||(S.p[id]={t:0,f:0});};
 INR.trust=(id,d)=>{if(!d||!INR_CAST[id])return;const p=INR.P(id);d=Math.round(d);p.t=Math.max(-100,Math.min(100,p.t+d));INR.float(id,(d>0?'+':'−')+Math.abs(d)+' trust');INR.save();};
 INR.float=(id,s)=>{const w=INR.who(id);if(w&&typeof PW!=='undefined'&&PW.float)PW.float(w.p.clone().addScaledVector(w.p.clone().normalize(),1.9),s);};
