@@ -24,3 +24,6 @@ t18 walking on them, being carried, what blocks you · t19 the walkway · t20 no
 - `sounds.py` makes sounds/belt-run.mp3.
 
 `sh tools/belts/reload.sh` (t22, about two minutes): a big running factory, the page really loaded again, Play pressed; every material and every credit accounted for. t23: the browser dies at any moment, what's in the store adds up.
+t24: you among the belts, with the keys (across, over, up slopes, on the hoverboard, on a chair, up to a lift). t25: what a first-timer runs into.
+`sh tools/belts/do.sh out.jpg '[["click",x,y],...]'`: play it with the real mouse; says what the screen says and takes a picture (the build menu's own loop is run on by tray.js).
+You can't ride the lift: its shaft is .54 m wide and the way out at the top .4 m high, under the head. Wider would move the pieces in every save.
