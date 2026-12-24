@@ -185,6 +185,10 @@ css = fontcss + ''.join(read(f) for f in sorted(glob.glob(p('src/css/*.css'))))
 js = ''.join(read(f) for f in sorted(glob.glob(p('src/js/*.js'))))
 if release or artifact:
     js = slim(js)
+if artifact:   # the code is a third as big in a pack; ASSET.code (loader.js) runs it
+    raw = js.encode()
+    packs['packs/code.json'] = {'code/game': base64.b85encode(gzip.compress(raw, 9, mtime=0)).decode()}
+    files['code/game'] = ['packs/code.json', len(raw), 2]
 loader = read(p('src/loader.js'))
 
 
@@ -205,7 +209,7 @@ if out != here:
         t = os.path.join(out, rel(f))
         os.makedirs(os.path.dirname(t), exist_ok=True)
         shutil.copyfile(f, t)
-for name, s in (('index.html', page), ('game.js', js), *((k, json.dumps(v, separators=(',', ':'))) for k, v in packs.items())):
+for name, s in (('index.html', page.replace('<link rel="modulepreload" href="./game.js">\n', '') if artifact else page), *(() if artifact else (('game.js', js),)), *((k, json.dumps(v, separators=(',', ':'))) for k, v in packs.items())):
     os.makedirs(os.path.dirname(os.path.join(out, name)), exist_ok=True)
     with open(os.path.join(out, name), 'w', encoding='utf-8') as f:
         f.write(s)
