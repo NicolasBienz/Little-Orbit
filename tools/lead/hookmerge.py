@@ -15,16 +15,16 @@ def three(o,b,t,*opt):
 esc=lambda x:x.replace('\\','\\\\').replace('\n','\\n');une=lambda x:re.sub(r'\\(.)',lambda m:'\n' if m[1]=='n' else m[1],x)
 def fine(o,b,t):
     J=lambda s:''.join(esc(x)+'\n' for x in tok(s))
-    n,r=three(J(o),J(b),J(t),'--diff3','--marker-size=9')
+    n,r=three(J(o),J(b),J(t),'--diff3','--marker-size=37')
     out=[];both=[];hard=0;L=r.split('\n');L.pop();i=0;K=lambda q:''.join(une(x) for x in q)
     while i<len(L):
-        if L[i].startswith('<<<<<<<<<'):
+        if L[i].startswith('<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<'):
             A=[];B=[];T=[];i+=1
-            while not L[i].startswith('|||||||||'):A.append(L[i]);i+=1
+            while not L[i].startswith('|||||||||||||||||||||||||||||||||||||'):A.append(L[i]);i+=1
             i+=1
-            while L[i]!='=========':B.append(L[i]);i+=1
+            while L[i]!='=====================================':B.append(L[i]);i+=1
             i+=1
-            while not L[i].startswith('>>>>>>>>>'):T.append(L[i]);i+=1
+            while not L[i].startswith('>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>'):T.append(L[i]);i+=1
             i+=1;a,b2,c=K(A),K(B),K(T);before=K(out[-14:])
             if b2=='' or a.startswith(b2) and c.startswith(b2):
                 # both added here: keep both; what they share at the start or end once
@@ -34,28 +34,39 @@ def fine(o,b,t):
             continue
         out.append(L[i]);i+=1
     return K(out),both,hard
+def whole(f,ours,base,theirs):
+    say=[];n,r=three(ours,base,theirs,'--diff3','--marker-size=37');L=r.split('\n');out=[];i=0;bad=0
+    while i<len(L):
+        if L[i].startswith('<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<'):
+            A=[];B=[];T=[];i+=1
+            while not L[i].startswith('|||||||||||||||||||||||||||||||||||||'):A.append(L[i]);i+=1
+            i+=1
+            while L[i]!='=====================================':B.append(L[i]);i+=1
+            i+=1
+            while not L[i].startswith('>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>'):T.append(L[i]);i+=1
+            i+=1;m,both,hard=fine('\n'.join(A),'\n'.join(B),'\n'.join(T))
+            if m is None:
+                bad+=1;say.append(f'{f}: STILL A CONFLICT  ...'+' | '.join(x[-160:] if k==0 else x[:500] for k,x in enumerate(both[0])));out+=['<<<<<<< ours',*A,'||||||| base',*B,'=======',*T,'>>>>>>> theirs']
+            else:
+                out+=m.split('\n')
+                for q in both:say.append(f'{f}: both added after …{q[0][-70:]!r}\n     ours:   {q[1][:260]}\n     theirs: {q[2][:260]}')
+            continue
+        out.append(L[i]);i+=1
+    return out,bad,say
+BASES=G('merge-base','--all','HEAD','MERGE_HEAD').stdout.decode().split()
 left=0
 for f in files:
     if f in('game.js','index.html'):
         G('checkout','--ours','--',f);G('add',f);continue
-    S=[G('show',f':{k}:{f}').stdout.decode('utf-8') for k in(2,1,3)]
-    n,r=three(S[0],S[1],S[2],'--diff3','--marker-size=9');L=r.split('\n');out=[];i=0;bad=0
-    while i<len(L):
-        if L[i].startswith('<<<<<<<<<'):
-            A=[];B=[];T=[];i+=1
-            while not L[i].startswith('|||||||||'):A.append(L[i]);i+=1
-            i+=1
-            while L[i]!='=========':B.append(L[i]);i+=1
-            i+=1
-            while not L[i].startswith('>>>>>>>>>'):T.append(L[i]);i+=1
-            i+=1;m,both,hard=fine('\n'.join(A),'\n'.join(B),'\n'.join(T))
-            if m is None:
-                bad+=1;print(f'{f}: STILL A CONFLICT  ...'+' | '.join(x[-160:] if k==0 else x[:500] for k,x in enumerate(both[0])));out+=['<<<<<<< ours',*A,'||||||| base',*B,'=======',*T,'>>>>>>> theirs']
-            else:
-                out+=m.split('\n')
-                for q in both:print(f'{f}: both added after …{q[0][-70:]!r}\n     ours:   {q[1][:260]}\n     theirs: {q[2][:260]}')
-            continue
-        out.append(L[i]);i+=1
+    ours,theirs=[G('show',f':{k}:{f}').stdout.decode('utf-8') for k in(2,3)];best=None
+    for B in BASES:# several common ancestors: git's own base then has conflict marks in it, so each real one is tried and the cleanest result kept
+        q=G('show',f'{B}:{f}')
+        if q.returncode:continue
+        r=whole(f,ours,q.stdout.decode('utf-8'),theirs)
+        if best is None or(r[1],len(r[2]))<(best[1],len(best[2])):best=r
+    if best is None:print(f'{f}: new on both sides, look yourself');left+=1;continue
+    out,bad,say=best
+    for q in say:print(q)
     open(f,'w',encoding='utf-8',newline='').write('\n'.join(out))
     if bad:left+=bad
     else:G('add',f);print(f'{f}: merged')

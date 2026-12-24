@@ -239,10 +239,10 @@ function twFinish(){if(!TW.timer)return;clearTimeout(TW.timer);TW.timer=0;if(TW.
 function twStop(){if(TW.timer)clearTimeout(TW.timer);TW.timer=0;TW.done=null;}
 const DLG_PITCH={slim:300,newsie:620,pip:560,You:420};
 function showDlg(){$('dlgName').textContent=dlg.name;typeLine($('dlgText'),dlg.lines[dlg.i],null,DLG_PITCH[dlg.id]||480);$('dlgHint').textContent=dlg.i<dlg.lines.length-1||dlg.intro?'Click or right click to continue':'Click or right click to close';}
-function advanceDlg(){if(!dlg)return;if(twBusy()){twFinish();return;}dlg.i++;if(dlg.i<dlg.lines.length){showDlg();try{tone(330,300,.08,'triangle',.05);}catch(e){}return;}
+function advanceDlg(){if(!dlg||dlg.spun&&dlg.intro/* he's still turning: a click now lost the whole welcome */)return;if(twBusy()){twFinish();return;}dlg.i++;if(dlg.i<dlg.lines.length){showDlg();try{tone(330,300,.08,'triangle',.05);}catch(e){}return;}
   if(dlg.intro&&dlg.id==='slim'&&!dlg.spun){/* the reveal: a quick quarter turn with a paper "fwip", and he's a line */dlg.spun=1;const g=flats.slim;g.userData.spin=0;$('dlg').hidden=true;
     try{noise(.18,4200,1.5,.25,'bandpass');tone(900,1600,.12,'sine',.06,.05);}catch(e){}
-    setTimeout(()=>{profile.noirIntro=1;saveProfile();dlg.lines=[SLIM_AFTER];dlg.i=0;dlg.intro=false;$('dlg').hidden=false;showDlg();},1100);return;}
+    setTimeout(()=>{profile.noirIntro=1;saveProfile();if(!dlg)return;dlg.lines=[SLIM_AFTER];dlg.i=0;dlg.intro=false;$('dlg').hidden=false;showDlg();},1100);return;}
   closeDlg();if(profile.noirIntro&&!advanceDlg.free){advanceDlg.free=1;toast('Inkwell is yours to explore',true);}}
 function closeDlg(){twStop();dlg=null;const el=$('dlg');if(el)el.hidden=true;}
 /* friends' planets seen in the sky only catch up every 2 minutes; through the telescope they're live.
