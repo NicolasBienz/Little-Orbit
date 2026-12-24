@@ -658,9 +658,9 @@ for(const x of XITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{xled:.2
 SKILL_TREES.push({id:'city',name:'Neon City',col:'#ff3fb8',nodes:[
   {id:'x1',name:'Master builder',cost:1,items:[],icon:'brick',desc:'Building gives you twice the XP',got:'Building gives twice the XP'},
   {id:'x2',name:'Vending machine',cost:1,items:['xvend'],desc:'A humming drinks machine: sells ₵3 of cola every 30 s'},
-  {id:'x3',name:'Advertising',cost:2,items:[],icon:'advert',desc:'Everything that earns by itself, except crops and animals, earns 20% more',got:'Your machines and businesses earn more'},
-  {id:'x4',name:'Fast lane',cost:2,items:[],icon:'fast',desc:'Your hoverboard goes 30% faster',got:'Your hoverboard goes faster'},
-  {id:'x5',name:'VIP card',cost:3,items:[],icon:'vip',desc:'The shops in the city charge you 25% less',got:'The city\'s shops are cheaper for you'}]});
+  {id:'x3',name:'Advertising',cost:1,items:[],icon:'advert',desc:'Everything that earns by itself, except crops and animals, earns 20% more',got:'Your machines and businesses earn more'},
+  {id:'x4',name:'Fast lane',cost:1,items:[],icon:'fast',desc:'Your hoverboard goes 30% faster',got:'Your hoverboard goes faster'},
+  {id:'x5',name:'VIP card',cost:1,items:[],icon:'vip',desc:'The shops in the city charge you 25% less',got:'The city\'s shops are cheaper for you'}]});
 {const T=SKILL_TREES[SKILL_TREES.length-1];T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});}
 BCATS.push(['city','Neon City']);BROOMS.city=[['xlights','Lights & screens',['xled','xledarch','xscreen','xwscreen']],['xstreet','Street',['xvend','xhwy','xhwyramp','xshop']]];BEMPTY.city='Unlock Neon City builds in the skill tree: press K';
 setTimeout(()=>{for(const x of XITEMS)try{iconFor(x);}catch(e){}},0);

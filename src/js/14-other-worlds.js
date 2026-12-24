@@ -84,13 +84,24 @@ function miniAim(){const m=minis.get('pip')||minis.get('home')||[...minis.values
 const MINI_CULL=-.45,MINI_UP=new V3(0,1,0);
 function miniFacing(o,face=MINI_UP){try{const c=new THREE.Box3().setFromObject(o).getCenter(new V3());return c.lengthSq()<1e-6||c.normalize().dot(face)>MINI_CULL;}catch(e){return true;}}
 /* the things standing on a far-off world (walls, floors, items, people), made a few at a time: run inside miniCtx */
-function* miniContent(st,face,cull,out){const Rf=(st.size||20)/2,keep=o=>{if(!cull||miniFacing(o,face)){out.g.add(o);return true;}return false;};let n=0;
-  for(const rec of Object.values(st.walls||{})){keep(makeWall(rec));if(++n%12===0)yield;}
-  for(const rec of Object.values(st.floors||{})){keep(makeFloor(rec));if(++n%12===0)yield;}
+/* a thing for a far-off copy: its thin version (12w8b), and every shape over MINI_TRIS triangles with its corners melted together on a grid of 1/MINI_CELL of its size (5 to 12 cm).
+   Corners only melt with others of the same colour (pal: the spot in the small picture a shape takes its colours from, 13zx-bath and -neon) that face about the same way. One light shape per shape, kept as long as that is */
+var MINI_TRIS=250,MINI_CELL=18,MINI_LOW=new WeakMap();
+function miniLow(ge,pal){let g=MINI_LOW.get(ge);if(g)return g;g=ge;const P=ge.attributes.position,N=ge.attributes.normal,C=ge.attributes.color,T=pal&&ge.attributes.uv,I=ge.index,n=P?P.count:0,m=I?I.count:n;
+  if(m>MINI_TRIS*3&&!ge.groups.length&&!Object.keys(ge.morphAttributes).length&&!Object.values(ge.attributes).some(a=>a.isInstancedBufferAttribute)){if(!ge.boundingBox)ge.computeBoundingBox();const b=ge.boundingBox,sz=b.getSize(new V3()),c=Math.max(Math.min(.12,Math.max(.05,Math.max(sz.x,sz.y,sz.z)/MINI_CELL)),Math.max(sz.x,sz.y,sz.z)/500),at=new Map(),to=new Uint32Array(n),src=[],ps=[],cn=[];
+    for(let i=0;i<n;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);let f=0;if(N){f=1+Math.round(N.getX(i)*1.4)+1+3*(Math.round(N.getY(i)*1.4)+1)+9*(Math.round(N.getZ(i)*1.4)+1);}
+      const k=Math.floor((x-b.min.x)/c)+512*(Math.floor((y-b.min.y)/c)+512*(Math.floor((z-b.min.z)/c)+512*(f+32*(C?Math.round(C.getX(i)*7)+8*Math.round(C.getY(i)*7)+64*Math.round(C.getZ(i)*7):0)+4096*(T?(Math.floor(T.getX(i)*32)&31)+32*(Math.floor(T.getY(i)*32)&31):0))));let j=at.get(k);if(j===undefined){j=src.length;at.set(k,j);src.push(i);ps.push(0,0,0);cn.push(0);}to[i]=j;ps[j*3]+=x;ps[j*3+1]+=y;ps[j*3+2]+=z;cn[j]++;}
+    const J=[],seen=new Set(),q=src.length;for(let i=0;i<m;i+=3){const a=to[I?I.getX(i):i],d=to[I?I.getX(i+1):i+1],e=to[I?I.getX(i+2):i+2];if(a===d||d===e||a===e)continue;const lo=Math.min(a,d,e),hi=Math.max(a,d,e),k=lo+q*(a+d+e-lo-hi+q*hi);if(seen.has(k))continue;seen.add(k);J.push(a,d,e);}
+    if(J.length&&J.length<m*.8){g=new THREE.BufferGeometry();for(const[k,A]of Object.entries(ge.attributes)){const s=A.itemSize,d=new Float32Array(q*s);for(let j=0;j<q;j++)for(let r=0;r<s;r++)d[j*s+r]=k==='position'?ps[j*3+r]/cn[j]:A.getComponent(src[j],r);g.setAttribute(k,new THREE.BufferAttribute(d,s));}g.setIndex(J);g.computeBoundingSphere();g.computeBoundingBox();}}
+  MINI_LOW.set(ge,g);return g;}
+function miniItem(rec){let o;STY.thin=1;try{o=makeItem(rec);}finally{STY.thin=0;}o.traverse(m=>{if(m.isMesh&&m.geometry&&!Array.isArray(m.material))m.geometry=miniLow(m.geometry,/^(bxpal|nx_)/.test(m.material.name));});return o;}
+function* miniContent(st,face,cull,out,every=12){const Rf=(st.size||20)/2,keep=o=>{if(!cull||miniFacing(o,face)){out.g.add(o);return true;}return false;};let n=0;
+  for(const rec of Object.values(st.walls||{})){keep(makeWall(rec));if(++n%every===0)yield;}
+  for(const rec of Object.values(st.floors||{})){keep(makeFloor(rec));if(++n%every===0)yield;}
   /* your rocket is never in a far-off copy: you're in it, and seeing it parked there before you land gives the game away */
   for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;
     if(cull&&rec.p&&!rec.lot){const d=new V3(...rec.p);if(d.lengthSq()>0&&d.normalize().dot(face)<MINI_CULL)continue;}   // never made at all
-    try{STY.thin=1;let o;try{o=makeItem(rec);}finally{STY.thin=0;}if(keep(o)&&o.userData.anim)out.anims.push(o);}catch(e){}if(++n%12===0)yield;}
+    try{const o=miniItem(rec);if(keep(o)&&o.userData.anim)out.anims.push(o);}catch(e){}if(++n%Math.min(every,2)===0)yield;}
   if(st.npcs)for(const[id,nn]of Object.entries(st.npcs)){const d=new V3(...nn.p);if(cull&&d.clone().normalize().dot(face)<MINI_CULL)continue;const f=flatNpc(id);f.position.copy(d).multiplyScalar(Rf+.02);const fw=new V3(...nn.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));out.g.add(f);}}
 /* run fn as if the far-off world st were the one you're on (its size, its state, its lots) */
 function miniCtx(st,lf,fn){const sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};try{R=(st.size||20)/2;state=st;cutaway=false;showAll=true;LF.clear();for(const[k,v]of lf)LF.set(k,v);return fn();}
@@ -98,10 +109,11 @@ function miniCtx(st,lf,fn){const sv={R,state,cut:cutaway,show:showAll,LFe:[...LF
 /* the lots on a far-off copy: their paved tops and stone edges, a few meshes for all of them. Lots with something built on them lie flat, as they
    really do, and the planet's ground is pressed down under them (built: at most the 24 its shader has room for); the others follow the
    planet's curve just above its ground. Without them the pressed-down ground was a hole you could see through from another planet */
-function miniLots(st,built){const th=st.theme||'earth',top=[],side=[],Rm=R+.07;for(const[id,F]of LF){const s=slab(F,.015,FSIDE[th]||FSIDE.earth,FOUND[th]||FOUND.earth),flat=built.has(id);
+function miniLots(st,built){const it=miniLotsJob(st,built,f=>f());for(;;){const r=it.next();if(r.done)return r.value;}}
+function* miniLotsJob(st,built,ctx){const th=st.theme||'earth',top=[],side=[],Rm=(st.size||20)/2+.07,R1=Rm-.07;for(const[id,F]of ctx(()=>[...LF])){const s=ctx(()=>slab(F,.015,FSIDE[th]||FSIDE.earth,FOUND[th]||FOUND.earth)),flat=built.has(id);
     s.children.forEach((o,i)=>{const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry,q=new THREE.BufferGeometry(),P=g.attributes.position;for(const k of['position','normal','uv'])if(g.attributes[k])q.setAttribute(k,g.attributes[k]);
-      if(!flat)for(let j=0;j<P.count;j++){const x=P.getX(j),y=P.getY(j),z=P.getZ(j),r=Math.hypot(x,y,z);if(r<Rm&&(i===0||r>R-.05))P.setXYZ(j,x*Rm/r,y*Rm/r,z*Rm/r);}
-      if(!q.attributes.normal)q.computeVertexNormals();if(!q.attributes.uv)q.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.count*2),2));(i===0?top:side).push(q);});}
+      if(!flat)for(let j=0;j<P.count;j++){const x=P.getX(j),y=P.getY(j),z=P.getZ(j),r=Math.hypot(x,y,z);if(r<Rm&&(i===0||r>R1-.05))P.setXYZ(j,x*Rm/r,y*Rm/r,z*Rm/r);}
+      if(!q.attributes.normal)q.computeVertexNormals();if(!q.attributes.uv)q.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.count*2),2));(i===0?top:side).push(q);});yield;}
   const g=new THREE.Group();for(const[L,m]of[[top,FOUND[th]||FOUND.earth],[side,FSIDE[th]||FSIDE.earth]])if(L.length){const G=mergeGeometries(L);if(G)g.add(new THREE.Mesh(G,m));}return g;}
 /* the ground and the water of a world's copy, on a ball of shape geo (inside miniCtx or buildMini: LF and R are that world's) */
 function miniGround(g,st,Rf,built,geo){
@@ -115,7 +127,7 @@ function buildMini(st,cull=true,face=MINI_UP,lazy=false){const g=new THREE.Group
   try{R=Rf;state=st;cutaway=false;showAll=true;LF.clear();for(const[id,rec]of Object.entries(st.lots||{}))LF.set(id,prepLot(rec));
     const built=new Set();for(const G of[st.floors,st.walls])for(const r of Object.values(G||{}))if(r.lot&&LF.has(r.lot)&&built.size<24)built.add(r.lot);
     miniGround(g,st,Rf,built,planetGeo(Rf));
-    if(LF.size)try{g.add(miniLots(st,built));}catch(e){console.warn('lots',e);}
+    g.userData.built=built;if(LF.size&&lazy!=='job')try{g.add(miniLots(st,built));}catch(e){console.warn('lots',e);}
     if(st.sky)try{g.add(skyGroup(st.sky,Rf,false,true,st.items));}catch(e){console.warn('sky',e);}/* the city planet's skyline, plain from afar (all round: it's cheap, and the planet turns) */
     if(st.maze)try{g.add(mzMini(st,Rf));}catch(e){console.warn('maze walls',e);}   /* the maze's walls, all round */
     if(farOf(st))g.add(farMini(st));/* Lumbra's and Bolon's towers and houses (13ok) */
@@ -357,27 +369,41 @@ function arrive(){const F=flight;domeEnd(F);flight=null;flightHold(false);tripAd
 /* ---------- the rocket screen brought up big: worlds to fly to, and (while you have no home of your own) the planet scanner.
    "Filtering planets" really makes one: the water share and size you pick, then the normal launch flies you there. ---------- */
 $('bigCust')&&($('bigCust').onclick=()=>rkcOpen());
-function openBigScreen(){try{document.exitPointerLock();}catch(e){}HP.stale=true;for(const id of['home','store','pip',here()])GLB.stale.add(id);$('bigScr').hidden=false;bigFriends=false;$('friendsSec').hidden=true;$('worldsSec').hidden=false;$('bigFr').textContent='👥 Friends';renderBigScreen();}
+function openBigScreen(){try{document.exitPointerLock();}catch(e){}$('bigScr').hidden=false;bigFriends=false;$('friendsSec').hidden=true;$('worldsSec').hidden=false;$('bigFr').textContent='👥 Friends';renderBigScreen();}
 /* ---- the globe on your planet's card: a full little copy of the world (like the ones in the sky, but whole), turning slowly.
    Its own small renderer; built when the screen opens, and stopped while the screen is closed ---- */
 const HP={r:null,cv:null,sc:null,cam:null,piv:null,g:null,id:null,stale:true,raf:0,last:0,sun:new V3(.55,.5,.67).normalize()};
 function homeStateFor(id){if(id==='nhome')return state.visit==='nhome'?state:(WORLDS.nhome?WORLDS.nhome.load():null);return!state.visit?state:slotState(homeSlot);}
 function hpSetup(){if(!HP.cv){HP.cv=document.createElement('canvas');HP.cv.className='hpcv';
-    try{HP.r=new THREE.WebGLRenderer({canvas:HP.cv,antialias:true,alpha:true});HP.r.setPixelRatio(Math.min(devicePixelRatio,1.5));HP.r.setClearColor(0,0);HP.r.toneMapping=renderer.toneMapping;HP.r.toneMappingExposure=renderer.toneMappingExposure;}catch(e){HP.r=null;}
+    try{HP.r=new THREE.WebGLRenderer({canvas:HP.cv,antialias:true,alpha:true});HP.r.setPixelRatio(Math.min(devicePixelRatio,1.5));HP.r.setClearColor(0,0);HP.r.toneMapping=renderer.toneMapping;HP.r.toneMappingExposure=renderer.toneMappingExposure;HP.r.debug.checkShaderErrors=false;}catch(e){HP.r=null;}
     HP.sc=new THREE.Scene();HP.sc.add(new THREE.HemisphereLight(0xeaf2ff,0x3a3020,1.25));const dl=new THREE.DirectionalLight(0xfff2dc,2.6);dl.position.copy(HP.sun).multiplyScalar(10);HP.sc.add(dl);
     HP.cam=new THREE.PerspectiveCamera(28,1,.1,8000);HP.piv=new THREE.Group();HP.piv.rotation.x=.38;HP.sc.add(HP.piv);}}
 function homePreview(id){const host=$('homePrev');if(!host)return;
   hpSetup();
   if(!HP.r){host.innerHTML='<i style="'+dotCSS(...WORLD_DOT[id])+';width:120px;height:120px"></i>';return;}
   host.appendChild(HP.cv);
-  if(HP.stale||HP.id!==id||!HP.g){if(HP.g)HP.piv.remove(HP.g);HP.g=null;const st=homeStateFor(id);if(st){try{HP.g=buildMini(st,false);HP.piv.add(HP.g);}catch(e){console.warn('globe',e);}}HP.id=id;HP.stale=false;}
-  const w=Math.max(80,host.clientWidth),h=Math.max(80,host.clientHeight);HP.r.setSize(w,h,false);HP.cam.aspect=w/h;HP.cam.updateProjectionMatrix();
-  if(HP.g&&HP.g.userData.br==null){let br=HP.g.userData.R;HP.g.traverse(o=>{if(o.isMesh&&o.geometry){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();o.updateWorldMatrix(true,false);const c=o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);br=Math.max(br,c.length()+o.geometry.boundingSphere.radius*o.getWorldScale(new V3()).x*.6);}});HP.g.userData.br=Math.min(br,HP.g.userData.R*1.8);}
-  const Rf=HP.g?HP.g.userData.br:10,fit=Rf*1.12/Math.tan(HP.cam.fov*Math.PI/360)/Math.min(1,HP.cam.aspect);HP.cam.position.set(0,0,fit);HP.cam.lookAt(0,0,0);
-  if(!HP.raf){HP.last=performance.now();HP.raf=requestAnimationFrame(homeSpin);}}
+  const w=Math.max(80,host.clientWidth),h=Math.max(80,host.clientHeight);if(HP.wh!==w+'x'+h||HP.cv.width!==Math.floor(w*HP.r.getPixelRatio())){HP.wh=w+'x'+h;HP.r.setSize(w,h,false);}HP.cam.aspect=w/h;HP.cam.updateProjectionMatrix();
+  hpFit();if(!HP.raf){HP.last=performance.now();HP.raf=requestAnimationFrame(homeSpin);}}
+/* how far off the camera is for the whole of it to fit */
+function hpFit(){  if(HP.g&&HP.g.userData.br==null){let br=HP.g.userData.R;HP.g.traverse(o=>{if(o.isMesh&&o.geometry){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();o.updateWorldMatrix(true,false);const c=o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);br=Math.max(br,c.length()+o.geometry.boundingSphere.radius*o.getWorldScale(new V3()).x*.6);}});HP.g.userData.br=Math.min(br,HP.g.userData.R*1.8);}
+  const Rf=HP.g?HP.g.userData.br:10,fit=Rf*1.12/Math.tan(HP.cam.fov*Math.PI/360)/Math.min(1,HP.cam.aspect);HP.cam.position.set(0,0,fit);HP.cam.lookAt(0,0,0);}
+/* the globe of your planet in small steps (scrWork, 13z), the one before it stays until this one is ready. On a big planet the wild plants, sticks and
+   small stones are a few pixels at most: they're left out, or simple shapes all in one mesh */
+function* hpJob(id){const sig=glbSig(id),st=homeStateFor(id);HP.id=id;HP.sig=sig;if(!st){HP.g=HP.g||new THREE.Group();HP.g.userData.R=HP.g.userData.R||10;return;}yield;const Rf=(st.size||20)/2,small=Rf>=30,items={},wee=[];
+  for(const[k,r]of Object.entries(st.items||{})){if(small&&!r.lot&&r.p&&(r.type==='wplant'||r.type==='pebble'||r.type==='stick'))wee.push(r);else items[k]=r;}
+  const s2={...st,items},g=buildMini(s2,false,MINI_UP,'job'),lf=g.userData.lf,ctx=f=>miniCtx(s2,lf,f);delete g.userData.lazy;yield;if(lf.length)try{g.add(yield* miniLotsJob(st,g.userData.built,ctx));}catch(e){console.warn('lots',e);}
+  const out={g:g.userData.cont,anims:[]},it=miniContent(s2,MINI_UP,false,out,2);while(!ctx(()=>it.next()).done)yield;g.userData.anims=out.anims;
+  if(wee.length&&Rf<=60){const pos=[],col=[],ds=new THREE.Object3D(),v=new V3();let n=0;for(const r of wee){const L=yield* glbLiteJob(r,6,ctx);freeFrame(ds,new V3(...r.p),new V3(...r.f),r.y||0);ds.position.setLength(Rf+(r.y||0));ds.updateMatrix();for(let i=0;i<L.pos.length;i+=3){v.set(L.pos[i],L.pos[i+1],L.pos[i+2]).applyMatrix4(ds.matrix);pos.push(v.x,v.y,v.z);col.push(L.col[i],L.col[i+1],L.col[i+2]);}if(++n%20===0)yield;}
+    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('color',new THREE.Float32BufferAttribute(col,3));G.computeVertexNormals();g.add(new THREE.Mesh(G,GLB.mat||(GLB.mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}))));yield;}
+  /* how much room it takes */let br=Rf,n=0;const L=[];g.traverse(o=>{if(o.isMesh&&o.geometry)L.push(o);});for(const o of L){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();o.updateWorldMatrix(true,false);const c=o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);br=Math.max(br,c.length()+o.geometry.boundingSphere.radius*o.getWorldScale(new V3()).x*.6);if(++n%60===0)yield;}g.userData.br=Math.min(br,Rf*1.8);
+  yield* scrReady(g,HP.cam,HP.sc);
+  /* onto the graphics card a bit at a time */const T=new THREE.Group(),keep=[...HP.piv.children],C=out.g.children.slice(),put=()=>{const f=HP.g;HP.g=g;hpFit();HP.g=f;for(const o of keep)o.visible=false;g.visible=true;glbTiny(HP.sc,HP.cam);for(const o of keep)o.visible=true;g.visible=false;hpFit();};
+  g.rotation.y=HP.g?HP.g.rotation.y:0;HP.piv.add(g);for(const o of C)o.visible=false;put();yield;for(let i=0;i<C.length;i+=24){for(let k=0;k<C.length;k++)C[k].visible=k>=i&&k<i+24;put();yield;}for(const o of C)o.visible=true;g.visible=true;
+  if(HP.g&&HP.g!==g)HP.piv.remove(HP.g);HP.g=g;hpFit();}
+
 const _hq=new THREE.Quaternion();
 function homeSpin(now){if($('bigScr').hidden||!HP.cv||!HP.cv.isConnected){HP.raf=0;return;}const dt=Math.min(.05,(now-HP.last)/1000);HP.last=now;
-  try{glbFrame(now/1000,dt);}catch(e){if(!GLB.err){GLB.err=1;console.warn('globes',e);}}
+  try{scrWork(4);glbFrame(now/1000,dt);}catch(e){if(!GLB.err){GLB.err=1;console.warn('globes',e);}}
   if(HP.g){HP.g.rotation.y+=dt*.32;const U=HP.g.userData.U;if(U){HP.g.updateMatrixWorld(true);HP.g.getWorldQuaternion(_hq).invert();U.uLight.value.copy(HP.sun).applyQuaternion(_hq);U.uTime.value=now/1000;}
     for(const o of HP.g.userData.anims||[])try{o.userData.anim(dt);}catch(e){}}
   HP.r.render(HP.sc,HP.cam);HP.raf=requestAnimationFrame(homeSpin);}
@@ -433,7 +459,7 @@ function renderWorldCards(){const left=storyLeft(),cards=[];
     else if(left){st=`<div><button data-pick="${W.id}">Unlock</button></div>`;cls='';}
     else{st=`<div class="st">🔒 ${(profile.level||0)<1?'Repair the rocket to unlock a world':'Upgrade your rocket to unlock another world'}</div>`;cls='lock';}
     cards.push(worldCard(W.id,{name:W.name,c:W.c,blurb:WORLD_DESC[W.id],status:st,cls}));}
-  $('bigWorlds').innerHTML=cards.join('');homePreview(mine);
+  $('bigWorlds').innerHTML=cards.join('');glbKeep($('bigWorlds'));homePreview(mine);
   if(renaming){const inp=$('renIn');if(inp){inp.focus();inp.select();inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')renameHome(inp.value);if(e.key==='Escape'){renaming=false;renderWorldCards();}};}}}
 /* rename your planet, any time after you found it */
 function renameHome(v){const n=String(v||'').trim().slice(0,24);renaming=false;if(!n||!profile.newHome){renderWorldCards();return;}
@@ -442,7 +468,7 @@ function renameHome(v){const n=String(v||'').trim().slice(0,24);renaming=false;i
   toast(`Your planet is now called ${n}`,true);renderBigScreen();try{renderCock();}catch(e){}}
 /* the Friends button swaps the worlds for your friends' planets */
 let bigFriends=false;
-function renderFriendCards(){$('bigFriends').innerHTML=['pip'].map(id=>{const f=flyStatus(id);return worldCard(id,{name:worldName(id),c:WORLD_DOT[id],blurb:WORLD_DESC[id],status:f.html,cls:f.ok?'ok':''});}).join('');}
+function renderFriendCards(){$('bigFriends').innerHTML=['pip'].map(id=>{const f=flyStatus(id);return worldCard(id,{name:worldName(id),c:WORLD_DOT[id],blurb:WORLD_DESC[id],status:f.html,cls:f.ok?'ok':''});}).join('');glbKeep($('bigFriends'));}
 function setBigView(fr){bigFriends=fr;$('friendsSec').hidden=!fr;$('worldsSec').hidden=fr;const b=$('bigFr');b.textContent=fr?'🌍 Worlds':'👥 Friends';b.setAttribute('aria-pressed',fr);if(fr)renderFriendCards();else renderBigScreen();}
 $('bigFr').onclick=()=>setBigView(!bigFriends);
 $('bigFriends').addEventListener('click',e=>{const b=e.target.closest('[data-pinw]');if(b){pinWorld(b.dataset.pinw);return;}const w=e.target.closest('.sw.ok');if(!w)return;$('bigScr').hidden=true;try{lockPointer();}catch(err){}launchTo(w.dataset.w);});

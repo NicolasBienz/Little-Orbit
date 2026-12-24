@@ -8,4 +8,6 @@ window.LED_=(parts)=>{const T=[0,0,0,0],P={},add=(t,n,w)=>{const a=ATOM_[t];if(!
   for(const f of FAC.fall)add(f.t,1,'air');for(const t in SOLD_.n)add(t,SOLD_.n[t],'sold');return parts?{T,P}:T;};
 window.SAME_=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<1e-6);
 window.RAN_=n=>{const r0=renderer.render;renderer.render=()=>{};try{for(let i=0;i<n;i++)facTick(.05);}finally{renderer.render=r0;}};
+/* what lies where: {thing: [kind, places on its lanes, what's inside, waiting, ready, at work]} */
+window.RSNAP_=()=>Object.fromEntries([...FAC.nodes.values()].map(N=>[N.k,[N.kind,N.lanes.map(l=>l.items.map(x=>x.t+x.d.toFixed(1)).join()).join('/'),JSON.stringify(Object.entries(N.R.inv).filter(e=>e[1]).sort()),N.R.q.join(),N.R.out||0,N.R.doing||'']]));
 'ledger'
