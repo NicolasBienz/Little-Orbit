@@ -14,11 +14,12 @@
   models/*.glb       3D models (those listed in models/ORDER)
   models/far/*.bin   whole worlds as seen from far away, packed (13ok, tools/far)
   images/*.webp      pictures (playstyle badges ps_*, skill pictures pk_*; imgUri in 12zs)
+  flags/*.png        pictures the player can put on the flag (13zx-flag, flags/README.md) -> images/fs_*.webp
   sounds/*.mp3       sound effects and music (see sounds/README.md)
   fonts/             *.css is used as it is; any other *.woff2 (variable weight) becomes an @font-face named after the file
   vendor/three/      three.js r160
 """
-import base64, glob, gzip, json, os, shutil, sys
+import base64, glob, gzip, hashlib, json, os, re, shutil, sys
 here = os.path.dirname(os.path.abspath(__file__))
 p = lambda *a: os.path.join(here, *a)
 read = lambda f: open(f, encoding='utf-8').read()
@@ -27,6 +28,36 @@ stem = lambda f: os.path.splitext(os.path.basename(f))[0]
 release, artifact = '--release' in sys.argv[1:], '--artifact' in sys.argv[1:]
 PACK = 2.5 * 1048576   # bytes of files in a pack, before base64
 
+def flag_pictures():
+    """flags/*.png -> images/fs_<name>.webp: empty edges cut off, at most 900 px. Only the new or changed ones; those whose png is gone are removed"""
+    want = {}
+    for f in sorted(glob.glob(p('flags', '*.[pP][nN][gG]'))):
+        want['fs_' + (re.sub(r'[^a-z0-9]+', '-', stem(f).lower()).strip('-') or 'picture')] = f
+    seen = p('flags', 'built.json')
+    old = json.loads(read(seen)) if os.path.exists(seen) else {}
+    now = {n: hashlib.sha256(open(f, 'rb').read()).hexdigest()[:16] for n, f in want.items()}
+    for n in set(old) - set(now):
+        if os.path.exists(p('images', n + '.webp')):
+            os.remove(p('images', n + '.webp'))
+    for n, f in list(want.items()):
+        if old.get(n) == now[n] and os.path.exists(p('images', n + '.webp')):
+            continue
+        try:
+            from PIL import Image
+            im = Image.open(f).convert('RGBA')
+            box = im.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
+            im = im.crop(box) if box else im
+            im.thumbnail((900, 900), Image.LANCZOS)
+            im.save(p('images', n + '.webp'), quality=86, method=6)
+        except Exception as e:
+            print(f'build: flag picture {rel(f)} left out: {e}')
+            now.pop(n)
+    if now != old:
+        with open(seen, 'w') as f:
+            json.dump(now, f, indent=1, sort_keys=True)
+
+
+flag_pictures()
 models = [p('models', n + '.glb') for n in read(p('models/ORDER')).split()]
 files = {}
 for kind, fs in (('model', models), ('img', glob.glob(p('images', '*.webp'))), ('far', glob.glob(p('models', 'far', '*.bin'))), ('food', glob.glob(p('models', 'food', '*.glb'))), ('snd', glob.glob(p('sounds', '*.mp3')))):

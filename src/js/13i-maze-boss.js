@@ -192,11 +192,11 @@ function bossHands(dt){const B=BOSS,t=B.t;
     let x=ix,z=iz,k=1,cy=itop-top(1),yaw=s.yaw+.14*Math.sin(t*.21*h.w+p),tilt=.05*Math.sin(t*.5+p),roll=.05*Math.sin(t*.43+p*2);
     if(B.dead&&h.drop){/* he's beaten: the hands drop, bounce and tumble, then shrink away */const D=h.drop;D.vy-=14*dt;D.y=Math.max(D.floor,D.y+D.vy*dt);if(D.y===D.floor&&D.vy<0)D.vy*=-.25;D.r+=dt*D.spin;
       x=D.x;z=D.z;cy=D.y;yaw=D.yaw+D.r;tilt=D.r*.6;k=Math.max(.001,1-bossSm(4,6.5,B.dead));}
-    else if(A){A.t+=dt;const e=(a,b)=>bossSm(a,b,A.t);
-      if(A.ph==='grow'){const f=e(0,.75);k=1+.75*f;x+=(A.tx-x)*f*.3;z+=(A.tz-z)*f*.3;cy=itop-top(k)+2.5*f;tilt=-.3*f;if(A.t>=.75){A.ph='aim';A.t=0;A.x0=x;A.c0=cy;A.z0=z;}}
+    else if(A){A.t+=beatAtk(A,dt);/* on the song's beat (13l2) */const e=(a,b)=>bossSm(a,b,A.t);
+      if(A.ph==='grow'){const f=e(0,.75);k=1+.75*f;x+=(A.tx-x)*f*.3;z+=(A.tz-z)*f*.3;cy=itop-top(k)+2.5*f;tilt=-.3*f;if(A.t>=.75){A.ph='aim';A.t-=.75;A.x0=x;A.c0=cy;A.z0=z;}}
       else if(A.ph==='aim'){const f=e(0,.5);k=1.75;if(A.cy==null){/* over his head if the straight way passes near him */const dx=A.tx-A.x0,dz=A.tz-A.z0,L2=dx*dx+dz*dz||1,u=Math.max(0,Math.min(1,-(A.x0*dx+A.z0*dz)/L2)),near=Math.hypot(A.x0+dx*u,A.z0+dz*u);
           A.cy=near<12?BOSS_HC+16:Math.max(A.c0,A.ty+6.5)+4;}
-        const a=1-f,cy2=a*a*A.c0+2*a*f*A.cy+f*f*(A.ty+6.5);x=A.x0+(A.tx-A.x0)*f;z=A.z0+(A.tz-A.z0)*f;cy=cy2;tilt=-.3;if(A.t>=.55){A.ph='slam';A.t=0;bossSnd('rush');}}
+        const a=1-f,cy2=a*a*A.c0+2*a*f*A.cy+f*f*(A.ty+6.5);x=A.x0+(A.tx-A.x0)*f;z=A.z0+(A.tz-A.z0)*f;cy=cy2;tilt=-.3;if(A.t>=.55){A.ph='slam';A.t-=.55;bossSnd('rush');}}
       else if(A.ph==='slam'){const f=Math.min(1,A.t/.16);k=1.75;x=A.tx;z=A.tz;cy=A.ty+6.5+(bot(k)-6.5)*f*f;tilt=-.3+.3*f;if(f>=1){A.ph='rest';A.t=0;bossImpact(h);}}
       else if(A.ph==='rest'){k=1.75;x=A.tx;z=A.tz;cy=A.ty+bot(k);tilt=0;if(A.t>=.7){A.ph='back';A.t=0;A.x0=x;A.c0=cy;A.z0=z;}}
       else if(A.ph==='back'){const f=e(0,1.5);k=1.75-.75*f;x=A.x0+(ix-A.x0)*f;z=A.z0+(iz-A.z0)*f;cy=A.c0+((itop-top(k))-A.c0)*f+Math.sin(f*Math.PI)*3;if(A.t>=1.5)h.atk=null;}}
@@ -237,9 +237,9 @@ function bossStartAttack(me){const B=BOSS;if(B.hands.filter(h=>h.atk).length>=(B
   /* a spot within 5 m of you, on the hall's floor and clear of the clouds and the walls */
   let tx=me.x,tz=me.z;for(let k=0;k<12;k++){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*5;tx=me.x+Math.cos(a)*r;tz=me.z+Math.sin(a)*r;const rr=Math.hypot(tx,tz);if(rr>BOSS_CLOUD_R+1.5&&rr<BOSS_ROOM-5)break;}
   const rr=Math.hypot(tx,tz);if(rr<BOSS_CLOUD_R+1.5){tx*=(BOSS_CLOUD_R+1.5)/rr;tz*=(BOSS_CLOUD_R+1.5)/rr;}if(rr>BOSS_ROOM-5){tx*=(BOSS_ROOM-5)/rr;tz*=(BOSS_ROOM-5)/rr;}
-  const ty=me.y>.5?me.y:0;h.atk={ph:'grow',t:0,tx,tz,ty};
+  [tx,tz]=beatClear(tx,tz);const ty=me.y>.5?me.y:0;h.atk={ph:'grow',t:0,tx,tz,ty};beatAim(h.atk);
   const rad=Math.max(h.t.ext[0],h.t.ext[2])*h.s*1.75*.85+.6;h.atk.rad=rad;bossRing(tx,ty,tz,rad,h);bossSnd('wind');}
-function bossImpact(h){const B=BOSS,A=h.atk,me=bossMe();bossSnd('slam');B.shake=Math.max(B.shake,.5);bossWave(A.tx,A.ty,A.tz,A.rad);
+function bossImpact(h){const B=BOSS,A=h.atk,me=bossMe();if(!A.heard)bossSnd('slam');B.shake=Math.max(B.shake,.5);bossWave(A.tx,A.ty,A.tz,A.rad);
   if(me&&!B.dead&&B.inv<=0&&Math.hypot(me.x-A.tx,me.z-A.tz)<A.rad&&Math.abs(me.y-A.ty)<2.4){B.inv=1.4;B.shake=1;
     const away=new THREE.Vector3(me.x-A.tx,0,me.z-A.tz);if(away.lengthSq()<1e-4)away.set(1,0,0);away.normalize();bossFling(away,9,5);
     try{tone(180,70,.3,'sawtooth',.1);}catch(e){}

@@ -205,7 +205,7 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
     vNormal=normalize(mix(vNormal,normalMatrix*mix(N,gN+2.*cross(q.xyz,cross(q.xyz,gN)+q.w*gN),gw),am));
 #endif
    }}
-  if(uGun>.5&&pRG>.5)p=vec3(-.1,.5,-.1);   /* his glove is a finger gun: littleGun (12y) draws that one instead */
+  if(uGun>.5&&pRG>.5||uGun>1.5&&pLG>.5)p=vec3(-.1,.5,-.1);   /* his glove is a finger gun: littleGun (12y) draws that one instead */
   transformed=p;}`;
 /* his skin: the texture comes in hundreds of small pieces with jagged, darker edges on black, and the pieces were painted
    in slightly different greys, so seams showed as blocky, pixelly patches all over his body. Every dark, uncoloured texel
