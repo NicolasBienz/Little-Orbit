@@ -92,7 +92,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   Without an end or payout (the iceberg): `drillHoldStart({p: ground point (world), tint: chip colour, tick(dt), end()})` → true if it started (needs the drill in hand), `drillHoldEnd()` hops off, `DRILL.hold` true while running; it also ends by itself
   (walking off, jump, swim, sit, down, flight, a panel, drill put away: `drillCant`). Another player's avatar: `st.held='drill'`, `st.swing=drillSwing()` {kind,t,dur (null = no end yet),face}.
   12s7 is Little carrying and riding it (both arms `T.drC`, legs through `uWl/uLg/uLq` like 12s3).
-  `mineExtras(st)` (called by `miningState`, once per save via `st.drillV`) adds the crate and veins ('mvein', `rec.min` iron/copper/gold/crystal, `MINERALS`, regrows like a crop; geometry shared/merged in `veinMake`). Headless tests: the mining world can run
+  `makeMiningWorld` (13g) adds the crate and veins ('mvein', `rec.min` iron/copper/gold/crystal, `MINERALS`, regrows like a crop; shapes in 13zx-nature). Headless tests: the mining world can run
   SwiftShader out of memory; test the drill on the home world (put a crate and veins in `state.items` and `addObj` them)
 - 12g sea caves · 12h story · 12i achievements · 12j main menu galaxy · 12k rocket window · 12l flight paths
 - 12m first-person hands · 12o stretchy sofa + sitting · 12p wild plants · 12q paintings
@@ -147,16 +147,16 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   his right glove where the shader does (same arm maths); models from `lhMake` (grip at the origin, +y handle, +x edge), children of `T.mov`;
   swings drive `uAbR`/`uPiR` from keys `LH_AXE`/`LH_PICK` through `axePose`
 - 12t Diary (J): planets show a real photo (`diaryPlanetPhoto`: `buildMini` of the world through `diaryShot`, the current one retaken on open; debris for the blown-up home) and a page the player writes (`.dNote` → `profile.diaryNotes`); rockets show only when they were unlocked
-- Paths, shore bridge, lamps (02, before `archBridge`): `pathMake` dirt/rock/brick (2 m pieces, `over:1` so things stand on them and they take no
+- Paths, shore bridge, lamps (how they behave; their shapes are now in 13zx-bridges, 13zx-lamps*): `pathMake` dirt/rock/brick (2 m pieces, `over:1` so things stand on them and they take no
   room (`lotFits`, `freeOk`), walkable via `STAND`), 'shorebridge' (`shoreBridge`, flat walkable jetty: `BR.shorebridge` [5,0], deck at .18), modern lamps
   `mlampf`/`mlampt`/`mlampa` (`lampMake`, scaled from the floor) and ceiling lights `clight`/`cspot` (`ceilMake`: hang from `WALL_H`, only the fitting scales;
   `ceil:1`, `over:1`). Size sliders for any type in `SIZE_OPT` (05: min/max, h = height at size 1 or w = width; lamps capped at real-lamp sizes, the user's rule);
   `LIT_LAMP` heights follow the size. Little's mouths: `TOON.cfg.mouth` → `uMouth` (index in `LITTLE_MOUTHS`; 0 = the model's grin), drawn in LITTLE_SKIN over
   the skin patch that also closes his mouth when meditating
 - Cartoon wood furniture: `blender/table` (wood_tex.py paints the grain), `blender/chair`, `blender/bed` (both use
-  `blender/woodkit.py`), loaded by `woodModel(name, g, {mesh: colour|material})` in 02 (shared grain texture, tint, ink shell).
+  `blender/woodkit.py`), only the sources are left: the models in the game are drawn by 13zx-tables, -seats, -beds.
   The Log cabin wall ('log' style) is built from cartoon logs (`blender/logs_cartoon`, `LOGC` in 12b, with an ink shell);
-  log floors, stairs and bridges (the Log wall is gone; old ones became Log cabin) keep the realistic logs (`LOGM`). Chairs can be sat on (`sofaSeatAt`, `CHAIR_SIT_Y`). Selected things' popup/buttons close when the camera moves (`popCamCheck`)
+  log floors (the Log wall is gone; old ones became Log cabin) keep the realistic logs (`LOGM`). Chairs can be sat on (`sofaSeatAt`, `CHAIR_SIT_Y`). Selected things' popup/buttons close when the camera moves (`popCamCheck`)
 - 12u hoverboard (ride with E, `BOARD`; Space jumps once `boardJump`/`BOARD.jy`; quiet hover hum `boardHum`/`boardHumTick`; hzItems never hides the ridden board;
   crafted, not bought: `craftOnly`, recipe needs chips 3 + iron 4 and skill 'hb' (tree 'hover' with `between:['g1','c1']`, node `prevAny`: open from Magic or Cartoon)) · 12v farm auto-sell, stack sizes (`stackTxt`, `stackCls`, 1T max)
 - 12v2 crops (its header explains the data): plants from `blender/crops/make_crops.py` (kit `plantkit.py`, numpy; `sh blender/crops/build.sh [name,...]` → `models/crop_*.glb`: 4 stages × 2 variants × 3 details, `f…` = the harvested part),

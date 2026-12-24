@@ -38,11 +38,11 @@ window.tkCraft=t=>TOOLS.includes(t)?TGL['tpl_'+t]||(TGL['tpl_'+t]=tpl(t)):null;
 /* the tool lands: it takes the look you wear (the stone one simply stays) */
 window.tkCraftLand=(a,t)=>{const id=tkLook(t);if(id===TGL.T[t][0].id)return;const g=a.children[0];for(const c of g.children)c.visible=false;g.add(tkModel(t,id,.7));};
 
-/* ---- everything set up: the stand-ins in 08 and the glb axe and pickaxe (12c, 12f) make place ---- */
-const setup=(A,t)=>{const g=toolVM[t];A.tpl=tkCraft(t);if(A.tk)return;A.tk=1;g.clear();g.scale.setScalar(1);g.rotation.set(0,0,0);const a=new THREE.Group();a.scale.setScalar(.6);g.add(a);A.vm=g;A.tp=new THREE.Group();A.tp.scale.setScalar(1.05);A.tp.visible=false;slot(t,a,g);fill(t);};
-axeReady=()=>setup(AXE,'axe');pickReady=()=>setup(PICK,'pickaxe');axeReady();pickReady();
-for(const[t,y]of[['hammer',-.13],['hoe',-.35]]){const g=toolVM[t],b=new THREE.Group();g.clear();b.position.y=y;g.add(b);slot(t,b);fill(t);}
-{const b=new THREE.Group();spearVM.clear();b.rotation.x=-Math.PI/2;b.position.z=.13;spearVM.add(b);slot('spear',b);fill('spear');}
+/* ---- everything set up: filled in the empty slots of 08 ---- */
+const setup=(A,t)=>{const g=toolVM[t];A.tpl=tkCraft(t);g.scale.setScalar(1);g.rotation.set(0,0,0);const a=new THREE.Group();a.scale.setScalar(.6);g.add(a);A.vm=g;A.tp=new THREE.Group();A.tp.scale.setScalar(1.05);A.tp.visible=false;slot(t,a,g);fill(t);};
+setup(AXE,'axe');setup(PICK,'pickaxe');
+for(const[t,y]of[['hammer',-.13],['hoe',-.35]]){const g=toolVM[t],b=new THREE.Group();b.position.y=y;g.add(b);slot(t,b);fill(t);}
+{const b=new THREE.Group();b.rotation.x=-Math.PI/2;b.position.z=.13;spearVM.add(b);slot('spear',b);fill('spear');}
 /* the ink round it (toolOutlinePass, 12c) for the three that had none */
 window.tkVMShown=()=>toolVM.hammer.visible?toolVM.hammer:toolVM.hoe.visible?toolVM.hoe:spearVM.visible?spearVM:null;
 window.tkTick=dt=>{TGL.U.uGT.value=(TGL.U.uGT.value+dt)%3600;for(const t in HOLD)fill(t);if(TGL.q&&TGL.q.length&&!document.hidden)tkPump();};
