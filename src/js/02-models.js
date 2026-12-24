@@ -516,7 +516,7 @@ const WINDOWS=[
 const WIN_BY=Object.fromEntries(WINDOWS.map(i=>[i.id,i]));
 
 /* catalogue icons: render each model once in a tiny scene */
-let iconFor=()=>{},iconPic=()=>'';
+let iconFor=()=>{},iconPic=()=>'',iconWarm=()=>()=>true;
 /* a soft studio round a thing drawn on its own (icons, the build menu): metal and glazes have something to reflect */
 function studioEnv(r){const s=new THREE.Scene(),B=(c,k,x,y,z,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m);};
   s.background=new THREE.Color(0x77737f);B(0xffffff,7,0,5,1.5,5,2.6);B(0xffe6c4,4.5,4.2,1.6,2.6,1.4,4);B(0xcfe0ff,3.4,-4.2,1.8,2,1.4,4);B(0x4a4148,1,0,-3,0,14,14);B(0x24212c,1,0,1,6,5,1.2);const p=new THREE.PMREMGenerator(r),t=p.fromScene(s,.03).texture;p.dispose();return t;}
@@ -530,6 +530,8 @@ try{const tr=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingB
     g.traverseVisible(o=>{const P=o.geometry&&o.geometry.attributes.position;if(!P||!P.count||hid(Array.isArray(o.material)?o.material[0]:o.material))return;if(o.isInstancedMesh||o.isSprite){const e=new THREE.Box3().setFromObject(o);if(!e.isEmpty())for(let i=0;i<8;i++){p.set(i&1?e.max.x:e.min.x,i&2?e.max.y:e.min.y,i&4?e.max.z:e.min.z);add();}return;}
       const n=Math.max(1,Math.floor(P.count/6000));for(let i=0;i<P.count;i+=n){(o.isSkinnedMesh?o.getVertexPosition(i,p):p.fromBufferAttribute(P,i)).applyMatrix4(o.matrixWorld);add();}});
     const d=q[0]<-1e8?1:Math.max(q[0]+q[1],q[2]+q[3],.02)/(2*t),x0=q[0]<-1e8?0:(q[0]-q[1])/2,y0=q[0]<-1e8?0:(q[2]-q[3])/2;cm.near=Math.min(.05,d*.05);cm.far=Math.max(80,d*3);cm.updateProjectionMatrix();cm.position.copy(c).addScaledVector(Z,d).addScaledVector(X,x0).addScaledVector(Y,y0);cm.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z));tr.render(s,cm);s.remove(g);return tr.domElement.toDataURL();};
+  /* its shaders beforehand, in the background: gives a question to ask until it says true, then iconPic is quick */
+  iconWarm=make=>{if(!s.environment){s.environment=studioEnv(tr);return null;}const g=make();s.add(g);g.updateMatrixWorld(true);const M=tr.compile(s,cm);s.remove(g);return()=>{for(const m of M){const p=tr.properties.get(m).currentProgram;if(p&&!p.isReady())return false;}return true;};};
   /* its picture is made when something first asks for it.icon; iconFor(it) again: its model has changed */
   iconFor=it=>{let u=null;Object.defineProperty(it,'icon',{configurable:true,get(){if(u==null){u='';try{u=iconPic(()=>it.make());}catch(e){console.warn('icon',it.id,e);}}return u;},set(v){u=v;}});};
   for(const it of[...ITEMS,...DOORS,...WINDOWS])iconFor(it);}catch(e){}

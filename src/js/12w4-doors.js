@@ -185,7 +185,7 @@ function doorPiece(o,inv,by,gs=1){for(const f of BAKE_PRE)f(o);{const M=_bkM;con
     /* a finer pattern on this one piece (us) */if(o.userData.us&&gr!=='u'){const U=g.attributes.uv,k=o.userData.us;for(let i=0;i<U.count;i++)U.setXY(i,U.getX(i)*k,U.getY(i)*k);}
     (by.get(o.material)||by.set(o.material,[]).get(o.material)).push(g);}}
 /* sv: where each piece starts (its first vertex), for the light shapes */
-function doorMerge(m,l){const g=l.length>1?mergeGeometries(l):l[0],sv=new Uint32Array(l.length);let n=0;l.forEach((q,i)=>{sv[i]=n;n+=q.attributes.position.count;});g.computeBoundingSphere();g.computeBoundingBox();Object.defineProperty(g.userData,'sv',{value:sv,enumerable:false,configurable:true});return[g,m];}
+function doorMerge(m,l,g0){const g=g0||(l.length>1?mergeGeometries(l):l[0]),sv=new Uint32Array(l.length);let n=0;l.forEach((q,i)=>{sv[i]=n;n+=q.attributes.position.count;});g.computeBoundingSphere();g.computeBoundingBox();Object.defineProperty(g.userData,'sv',{value:sv,enumerable:false,configurable:true});return[g,m];}
 function doorBake(root,gs=1){root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),by=new Map(),L=[];root.traverse(o=>{if(o.isMesh)L.push(o);});for(const o of L)doorPiece(o,inv,by,gs);return[...by].map(([m,l])=>doorMerge(m,l));}
 /* the finishes a door is really in */
 function doorSel(def,rec={}){const fins=doorFins(def);let fin=fins.includes(rec.fin)?rec.fin:null;if(!fin&&rec.color!=null&&!rec.fin){/* doors from before finishes existed had a plain colour: the nearest one */const c=new THREE.Color(rec.color);let b=9;for(const id of fins){const f=DFIN[id],q=new THREE.Color(f.ramp?f.ramp[1]:f.c),d=Math.hypot(c.r-q.r,c.g-q.g,c.b-q.b);if(d<b){b=d;fin=id;}}}
