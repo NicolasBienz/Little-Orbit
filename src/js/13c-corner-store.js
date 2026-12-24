@@ -617,12 +617,12 @@ var storeBypass=false,storeLen=0;
 function storeCheck(){if(!storeHere()||storeBypass){storeLen=undoStack.length;return true;}
   if(undoStack.length<=storeLen){storeLen=undoStack.length;return true;}storeLen=undoStack.length;
   let prev;try{prev=JSON.parse(undoStack[undoStack.length-1]);}catch(e){return true;}
-  const mine=storeMine(),lotOfKey=k=>k.split('|')[0],okRec=(r,k,kind)=>{if(!r)return true;if(kind==='lots')return false;
-    if(kind==='items'){if(!r.lot){const d=ITEM_BY[r.type];return r.type==='wreck'||(d&&d.cat==='wild'&&!d.city);}return r.lot===mine;}
-    return (r.lot||lotOfKey(k))===mine;};
+  const mine=storeMine(),lotOfKey=k=>k.split('|')[0],lotSame=(a,b)=>!!a&&!!b&&a.owner==='you'&&b.owner==='you'&&a.w===b.w&&a.h===b.h&&JSON.stringify(a.c)===JSON.stringify(b.c)/* its tiles raised, a room named */,okRec=(r,k,kind)=>{if(!r)return true;if(kind==='lots')return false;
+    if(kind==='items'){if(!r.lot){const d=ITEM_BY[r.type];return r.type==='wreck'||(d&&d.cat==='wild'&&!d.city);}return storeOwn(r.lot);}
+    return storeOwn(r.lot||lotOfKey(k));};
   let bad=false;for(const kind of['lots','walls','floors','items','doors','windows']){const A=prev[kind]||{},B=state[kind]||{};
     for(const k of new Set([...Object.keys(A),...Object.keys(B)])){const a=A[k],b=B[k];if(JSON.stringify(a)===JSON.stringify(b))continue;
-      if(kind==='doors'||kind==='windows'){if(lotOfKey(k)!==mine)bad=true;}else if(!okRec(a,k,kind)||!okRec(b,k,kind))bad=true;if(bad)break;}if(bad)break;}
+      if(kind==='lots'&&lotSame(a,b))continue;if(kind==='doors'||kind==='windows'){if(!storeOwn(lotOfKey(k)))bad=true;}else if(!okRec(a,k,kind)||!okRec(b,k,kind))bad=true;if(bad)break;}if(bad)break;}
   if(!bad)return true;
   const visit=state.visit;Object.assign(state,prev,{visit});undoStack.pop();storeLen=undoStack.length;rebuild();
   toast(mine?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and right click');return false;}
@@ -630,11 +630,11 @@ function storeCheck(){if(!storeHere()||storeBypass){storeLen=undoStack.length;re
 function storeSignNear(){if(!storeHere()||!fp)return false;let best=null,bd=3.2;
   for(const[k,it]of Object.entries(state.items)){if(it.type!=='csale')continue;const d=new V3(...it.p).distanceTo(fp.p)*R;if(d<bd){bd=d;best=[k,it];}}
   if(!best)return false;const[k,it]=best,L=state.lots[it.sale];if(!L){return false;}
-  const mine=storeMine();if(mine){toast(`You already own a lot here · one each (yours is the ${state.lots[mine].w} × ${state.lots[mine].h})`);return true;}
+  const mine=Object.keys(state.lots).find(k=>state.lots[k].owner==='you'&&!state.lots[k].ncb&&!state.lots[k].com);/* the district's plots and commissions don't count (13c3) */if(mine&&!ncbKey()/* the city key, 13c9 */){toast(`You already own a lot here · one each (yours is the ${state.lots[mine].w} × ${state.lots[mine].h})`);return true;}
   try{document.exitPointerLock();}catch(e){}
   $('buyTxt').innerHTML=`A <b>${L.w} × ${L.h}</b> lot (${L.w*L.h} tiles) for <b>₵${fmt(L.price)}</b>.<br>You can own one lot on this planet, and build your store on it.`;
   $('buyLot').hidden=false;$('buyYes').onclick=()=>{$('buyLot').hidden=true;storeBuy(it.sale,k);try{lockPointer();}catch(e){}};$('buyNo').onclick=()=>{$('buyLot').hidden=true;try{lockPointer();}catch(e){}};$('buyYes').focus();return true;}
-function storeBuy(lid,signKey){const L=state.lots[lid];if(!L||L.owner||storeMine())return;
+function storeBuy(lid,signKey){const L=state.lots[lid];if(!L||L.owner||!ncbKey()&&Object.values(state.lots).some(q=>q.owner==='you'&&!q.ncb&&!q.com))return;
   if(!crFree()&&state.credits<L.price)return toast(`Not enough credits · this lot costs ₵${fmt(L.price)}`);
   storeBypass=true;try{begin();changed();if(!crFree())state.credits-=L.price;L.owner='you';delete L.sale;delete state.items[signKey];removeObj('items',signKey);profile.storeLot=lid;saveProfile();try{xpGain(20);}catch(e){}rebuild();commit();}finally{storeBypass=false;storeLen=undoStack.length;}
   try{[523,659,784,1046].forEach((f,i)=>tone(f,f,.14,'square',.05,i*.09));}catch(e){}toast(`The ${L.w} × ${L.h} lot is yours! Press B to build your store on it`,true);}
@@ -732,12 +732,12 @@ var HZ_FAR={stick:60,pebble:60,wplant:60,flowers:60,csale:160,cshop:140,pine:260
 function hzItems(){if(FLY.on)return;/* in flight: flyHere (13pa) */if(R<60){if(HZ_ITEMS_ON){HZ_ITEMS_ON=false;for(const m of[objs.items,objs.walls,objs.floors,objs.lots])for(const o of m.values())if(o.userData.hzOff){o.userData.hzOff=0;o.visible=true;}}return;}
   HZ_ITEMS_ON=true;const cp=camera.position,rc=cp.length(),cu=cp.clone().divideScalar(rc||1),hc=hzAngle(rc),tmp=new V3(),ug=MW.on&&(MW.inT||rc<R-1.5);/* down in the mine there's no horizon: by distance */
   for(const m of[objs.items,objs.walls,objs.floors,objs.lots]){if(!showAll&&m!==objs.items)continue;/* storeys are being shown/hidden by the lot view: leave those alone */
-   for(const[k,o]of m){let U=o.userData;if(m===objs.items&&!showAll&&state.items[k]&&state.items[k].lot)continue;
+   for(const[k,o]of m){let U=o.userData;if(U.ncbFar)continue;/* its house is drawn as one shape (13c8b) */if(m===objs.items&&!showAll&&state.items[k]&&state.items[k].lot)continue;
     if(m===objs.items&&typeof BOARD!=='undefined'&&BOARD.ride&&BOARD.ride.key===k){U.hzD=null;if(U.hzOff){U.hzOff=0;o.visible=true;}continue;}   /* it moves with you: its cached place would be wrong */
     if(U.hzD==null){const b=new THREE.Box3().setFromObject(o);if(b.isEmpty()){U.hzD=false;continue;}const c=b.getCenter(new V3());U.hzD=c.clone().normalize();U.hzR=b.getSize(tmp).length()/2;U.hzH=Math.max(1,c.length()+U.hzR-R);
       const rec=m===objs.items&&state.items[k];U.hzFar=(rec&&HZ_FAR[rec.type])||0;}
     if(!U.hzD)continue;const ang=Math.acos(Math.max(-1,Math.min(1,cu.dot(U.hzD))))-U.hzR/R;let show=ang<hc+hzAngle(R+U.hzH)+.02;
-    if(m===objs.items&&MW.on){const ry=state.items[k]&&state.items[k].y;if(ug)show=o.position.distanceTo(cp)<60;else if(ry<-4)show=o.position.distanceTo(cp)<42;}
+    if(m===objs.items&&MW.on){const ry=state.items[k]&&state.items[k].y;if(ug)show=mnSee(o,cp);else if(ry<-4)show=o.position.distanceTo(cp)<42;}
     if(show&&U.hzFar)show=U.hzD.clone().multiplyScalar(R).distanceTo(cp)<U.hzFar;
     if(!show&&o.visible){o.visible=false;U.hzOff=1;}else if(show&&U.hzOff){U.hzOff=0;o.visible=true;}}}}
 var HZ_ITEMS_ON=false;

@@ -21,7 +21,7 @@ function oxAll(){return OX_LUNG+OX.cap;}
 function oxAdd(s){/* more air from a bottle: first into his lungs, then the tank; what's over is his too, till it's used */const a=Math.min(s,OX_LUNG-OX.l);OX.l+=a;OX.t+=s-a;OX.hud=0;}
 function oxFull(){OX.cap=oxTankCap();OX.l=OX_LUNG;OX.t=OX.cap;OX.dry=0;OX.held=0;OX.free=0;OX.hud=0;}
 /* the water's height over the ground's zero, here (the same sum as in updateCamera) */
-function oxSurf(p){return(MW.on&&MW.inT)?-1e4:poolTop(p)??(waterDist(p)>.8||lvDry(p)?-1e4:-.35);}
+function oxSurf(p){return(MW.on&&MW.inT)?mnSurf(p,fp.y):poolTop(p)??(waterDist(p)>.8||lvDry(p)?-1e4:-.35);}
 function oxUnder(){if(!fp||fp.inRocket||fp.board||fp.y==null)return false;if(fp.swim)return!!fp.under;return(fp.lead||(ATL.on&&ATL.ride))&&fp.y<-1?oxSurf(fp.p)-(fp.y+1.6)>.08:false;}
 /* times that don't count: menus and panels, scenes, being knocked out */
 function oxPause(){return needBusy()||!!fp.dive||!!fp.hs||!!VIT.down||!!ZEN.k||mousePanel();}

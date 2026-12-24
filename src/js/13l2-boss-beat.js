@@ -74,7 +74,7 @@ function drmCrack(){if(DRM_CR)return DRM_CR;const c=document.createElement('canv
 /* how far from you slap i comes down */
 function drmDist(h,i){let m=60;if(!BOSS.g)return 99;for(const q of BOSS.hands||[])if(q.a&&q.a.k==='beat'&&q.a.i===i){bossWorld(q.a.x,1,q.a.z,_dA);m=Math.min(m,_dA.distanceTo(camera.position));}return m;}
 DRUMMERS.maze={reach:75,dist:drmDist,
-  begin(){BHS.plan=0;BHS.last=[];BEAT.said=0;},
+  begin(){BHST.plan=0;BHST.last=[];BEAT.said=0;},
   hit(i,late){for(const h of BOSS.hands){const a=h.a;if(!a||a.k!=='beat'||a.i!==i||a.done)continue;a.done=1;a.now=1;/* every slap is seen on the floor for a frame, however slow the frames */bhImpact(h,a,late);}}};
 /* he starts with a roar; another carries the guitar in */
 {const bt0=bossTick;bossTick=function(dt){try{beatTick(dt);}catch(e){if(!window._btErr){window._btErr=1;console.error(e);}}bt0(dt);
