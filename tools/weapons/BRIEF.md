@@ -10,9 +10,9 @@ Read first: CLAUDE.md (project notes, very long: grep it), tools/worlds/RULES.md
 
 | session | files | weapons |
 |---|---|---|
-| **W1 blades** (branch claude/weapons-blades) | `13zx-weapons.js` = the engine `WPN`, `13zx-weapons-a*.js` | longswords: knight's sword, claymore, flamberge, estoc · katanas: classic, nodachi, red oni blade, long and short pair · dual daggers · scythe · poleaxe |
-| **W2 heavy** (branch claude/weapons-heavy) | `13zx-weapons-b*.js` | mace · heavy battle hammer · boxing gloves · brass knuckles · cartoon bat · pencil |
-| **W3 chains and throws** (branch claude/weapons-chains) | `13zx-weapons-c*.js` | nunchucks · mangual · whip · taser · kunais · ninja stars |
+| **W1 blades** (branch claude/weapons-blades, session_019CYbhSZtYaF9jtGHkaGwHS) | `13zx-weapons.js` = the engine `WPN`, `13zx-weapons-a*.js` | longswords: knight's sword, claymore, flamberge, estoc · katanas: classic, nodachi, red oni blade, long and short pair · dual daggers · scythe · poleaxe |
+| **W2 heavy** (branch claude/world-inkwell-cases, session_019CYbhTx5ouazfuw3f1CDdY) | `13zx-weapons-b*.js` | mace · heavy battle hammer · boxing gloves · brass knuckles · cartoon bat · pencil |
+| **W3 chains and throws** (branch claude/world-mining-deep, session_019CYbhU4RZZAykjutK29utZ) | `13zx-weapons-c*.js` | nunchucks · mangual · whip · taser · kunais · ninja stars |
 
 W1 pushes the engine with two finished weapons (knight's sword: two hands on one handle; dual daggers: one in each hand) within its first 40 minutes and tells W2 and W3 and the lead. W2 and W3 draw their models first (that takes a while anyway) and write their attacks in the format below; as soon as the engine is there they merge it
 (`git fetch origin claude/weapons-blades && git merge FETCH_HEAD`) and bring them to life. What the engine lacks for a weapon (chain, whip, thrown things, electric arcs) its session adds in its own file through the engine's hooks; changes to the engine itself: small ones do yourself and tell W1, big ones ask W1.

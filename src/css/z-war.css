@@ -23,7 +23,7 @@ body:not(.fp) #wzHud,body.invopen #wzHud,body.flying #wzHud,body.inrocket #wzHud
 .wzW.crit{color:#ffd23f;font-size:29px}
 .wzW.ko{color:#7fd8ff;font-size:29px}
 .wzW.bad{color:#ff7a5a}
-#wzCb{position:fixed;right:26px;top:42%;z-index:6;text-align:right;pointer-events:none;opacity:0;transform:translateX(30px);transition:opacity .25s,transform .25s;color:#fff}
+#wzCb{position:fixed;right:252px;top:42%;z-index:6;text-align:right;pointer-events:none;opacity:0;transform:translateX(30px);transition:opacity .25s,transform .25s;color:#fff}
 #wzCb.on{opacity:1;transform:none}
 #wzCb b{display:block;font:700 54px/1 Fredoka,system-ui;-webkit-text-stroke:8px #120c18;paint-order:stroke fill;color:#ffd23f;transform-origin:100% 50%;animation:wzCb .28s cubic-bezier(.2,1.7,.4,1)}
 #wzCb span{display:block;font:700 22px/1.2 Fredoka,system-ui;-webkit-text-stroke:5px #120c18;paint-order:stroke fill;min-height:26px;color:#7fd8ff}

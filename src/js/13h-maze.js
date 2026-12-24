@@ -57,9 +57,9 @@ function mzCarve(st){const G=mzGrid(),rnd=mzRand(st.mazeSeed),open=new Set(),see
     for(const c of boss)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(boss.has(n))continue;const d=mzCellDir(n),t=d.clone().addScaledVector(bossC,-d.dot(bossC)).normalize().dot(f);
       if(!a||t>a.t)a={c,n,t};if(!b||t<b.t)b={c,n,t};}
     for(const D of[a,b])if(D){open.add(mzEdge(D.c,D.n));doors.push(D);}}
-  return{open,safe,boss,doors};}
+  const C={open,safe,boss,doors};if(typeof MZRM==='object')MZRcarve(st,C);/* its rooms (13h9b) */return C;}
 /* cells the purple monsters never go into: the landing clearing and the Red Monster's hall */
-const mzNoGo=c=>MZ.safe.has(c)||(MZ.boss&&MZ.boss.has(c));
+const mzNoGo=c=>MZ.safe.has(c)||(MZ.boss&&MZ.boss.has(c))||(MZ.noGo&&!MZRD.on&&MZ.noGo.has(c));
 var _mzV=new THREE.Vector3();
 var MAZE_POS=new THREE.Vector3(310,60,180),MZKEY='neon-orbit-maze-v1',MAZE_CUR=null;
 function mazeState(){if(!MAZE_CUR||MAZE_CUR.used)MAZE_CUR=mazeNew();return MAZE_CUR;}
