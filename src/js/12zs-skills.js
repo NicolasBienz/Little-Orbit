@@ -6,47 +6,47 @@
    the one before it in its branch. House things are always free. profile.xp, profile.skills {id:1} (saved with the
    profile). Items with a .skill only show in the build menu once it's unlocked (avail in 04).
    Skills only unlock abilities and things that do something; walls, stairs, buildings and decorations come with a visit to their planet (the user's rule: 13zz) */
-var SKILL_TREES=[
+var SKILL_TREES=[ /* every skill costs 1 point (the user's rule) */
   /* between Magic and Exploration: open from the first skill of either path */
-  {id:'hover',name:'Hoverboard',col:'#7fe0ff',between:['g1','e1'],nodes:[{id:'hb',name:'Hoverboard',cost:2,items:[],prevAny:['g1','e1'],desc:'Lets you craft a hoverboard in your inventory (I): 3 chips and 4 iron. Hold it and click to glide at twice your running speed'}]},
-  /* Supply: a mix of Factory and Management, drawn between them (the user's rule). `mix`: having either of these branches whole gives this one whole too (psWhole). Its things: 12zt2 */
-  {id:'supply',name:'Supply',col:'#d9b45a',between:['f4','k1'],mix:['factory','manage'],nodes:[
-    {id:'f1',name:'Crates & sacks',cost:1,items:['fcrate','fpallet'],prevAny:['f4','k1'],desc:'Ingredients in a crate and seeds in sacks never go bad'},
+  {id:'hover',name:'Hoverboard',col:'#7fe0ff',between:['gp','e1'],nodes:[{id:'hb',name:'Hoverboard',cost:1,items:[],prevAny:['gp','e1'],desc:'Lets you craft a hoverboard in your inventory (I): 3 chips and 4 iron. Hold it and click to glide at twice your running speed'}]},
+  /* Supply: a mix of Factory and Food, drawn between them (the user's rule). `mix`: having either of these branches whole gives this one whole too (psWhole). Its things: 12zt2 */
+  {id:'supply',name:'Supply',col:'#d9b45a',between:['f4','fd1'],mix:['factory','food'],nodes:[
+    {id:'f1',name:'Crates & sacks',cost:1,items:['fcrate','fpallet'],prevAny:['f4','fd1'],desc:'Ingredients in a crate and seeds in sacks never go bad'},
     {id:'f2',name:'Pipes & gauges',cost:1,items:['fwpipe','fgauge'],desc:'Running water: no 24 h wait at the washstand, toilet, bathtub and shower'},
-    {id:'fs',name:'Small conveyor belts',cost:2,items:['sbelt','sbturnl','sbturnr'],desc:'Carry plates of food to the table, or into a fridge'}]},
+    {id:'fs',name:'Small conveyor belts',cost:1,items:['sbelt','sbturnl','sbturnr'],desc:'Carry plates of food to the table, or into a fridge'}]},
   /* War Zone: the water shot gets better (12y reads these with skillHas) */
   {id:'warzone',name:'War Zone',col:'#d8463a',nodes:[
     {id:'w1',name:'Quick trigger',cost:1,items:[],icon:'trigger',desc:'Your water shot fires half again as fast',got:'Your water shot fires faster'},
     {id:'w2',name:'Lock-on',cost:1,items:[],icon:'lock',desc:'Shots home in on enemies twice as far from the crosshair',got:'Your shots home in on enemies from further off'},
-    {id:'w3',name:'Big splash',cost:2,items:[],icon:'splash',desc:'Bigger drops that also soak every enemy within 2 m of where they burst',got:'Your drops are bigger and splash nearby enemies'},
-    {id:'w4',name:'Pressure nozzle',cost:2,items:[],icon:'gauge',desc:'Shots fly faster and hit 50% harder',got:'Your shots fly faster and hit harder'},
-    {id:'w5',name:'Cannonball',cost:3,items:[],icon:'triple',desc:'Every shot is one great big drop that hits twice as hard',got:'Your drops are huge and hit twice as hard'}]},
+    {id:'w3',name:'Big splash',cost:1,items:[],icon:'splash',desc:'Bigger drops that also soak every enemy within 2 m of where they burst',got:'Your drops are bigger and splash nearby enemies'},
+    {id:'w4',name:'Pressure nozzle',cost:1,items:[],icon:'gauge',desc:'Shots fly faster and hit 50% harder',got:'Your shots fly faster and hit harder'},
+    {id:'w5',name:'Cannonball',cost:1,items:[],icon:'triple',desc:'Every shot is one great big drop that hits twice as hard',got:'Your drops are huge and hit twice as hard'}]},
   /* Exploration (Atlantis's branch): you get about faster. Read with skillHas where you swim, run (11), jump (06), fly and unlock worlds (14) */
   {id:'atlantis',name:'Exploration',col:'#3ec8d8',nodes:[
     {id:'e1',name:'Strong swimmer',cost:1,items:[],icon:'pk_swim',desc:'Under water: you swim half again as fast',got:'You swim faster'},
     {id:'e2',name:'Trail runner',cost:1,items:[],icon:'pk_run',desc:'Through land: you run 25% faster (hold Shift)',got:'You run faster'},
-    {id:'e3',name:'High jumper',cost:2,items:[],icon:'pk_jump',desc:'You jump 30% higher, double jumps too',got:'You jump higher'},
-    {id:'e4',name:'Warp cruise',cost:2,items:[],icon:'pk_warp',desc:'Across space: your rocket gets there in half the time',got:'Your rocket flies twice as fast'},
-    {id:'e5',name:'World scout',cost:3,items:[],icon:'pk_scout',desc:'One extra world to unlock on the rocket\'s screen',got:'Pick one more world on the rocket\'s screen'}]},
+    {id:'e3',name:'High jumper',cost:1,items:[],icon:'pk_jump',desc:'You jump 30% higher, double jumps too',got:'You jump higher'},
+    {id:'e4',name:'Warp cruise',cost:1,items:[],icon:'pk_warp',desc:'Across space: your rocket gets there in half the time',got:'Your rocket flies twice as fast'},
+    {id:'e5',name:'World scout',cost:1,items:[],icon:'pk_scout',desc:'One extra world to unlock on the rocket\'s screen',got:'Pick one more world on the rocket\'s screen'}]},
   {id:'factory',name:'Factory',col:'#e0873a',nodes:[
-    {id:'f4',name:'Coal generator',cost:2,items:['fcoalgen'],desc:'Puffs smoke and sells power: ₵12 every 30 s'},
-    {id:'f5',name:'Wind turbine',cost:3,items:['fwind'],desc:'Spins in the wind and sells power: ₵25 every 30 s'}]},
+    {id:'f4',name:'Coal generator',cost:1,items:['fcoalgen'],desc:'Puffs smoke and sells power: ₵12 every 30 s'},
+    {id:'f5',name:'Wind turbine',cost:1,items:['fwind'],desc:'Spins in the wind and sells power: ₵25 every 30 s'}]},
   {id:'mining',name:'Resource gathering',col:'#9aa3ad',nodes:[
     {id:'m1',name:'Forager',cost:1,items:[],icon:'forage',desc:'By hand you pick up twice the sticks, small rocks and leaves',got:'You gather twice as much by hand'},
     {id:'m2',name:'Strong arms',cost:1,items:[],icon:'arms',desc:'Swinging the axe or pickaxe takes half the stamina',got:'Swinging tires you half as much'},
-    {id:'m4',name:'Drill rig',cost:2,items:['mdrill'],desc:'Drills by itself: 1 stone and ₵4 every 20 s'},
-    {id:'m5',name:'Excavator',cost:3,items:['mexcav'],desc:'Digs by itself: 3 stone and ₵10 every 20 s'}]},
+    {id:'m4',name:'Drill rig',cost:1,items:['mdrill'],desc:'Drills by itself: 1 stone and ₵4 every 20 s'},
+    {id:'m5',name:'Excavator',cost:1,items:['mexcav'],desc:'Digs by itself: 3 stone and ₵10 every 20 s'}]},
   {id:'magic',name:'Magic',col:'#a77bf0',nodes:[
-    {id:'g1',name:'Lasting magic',cost:1,items:[],icon:'lasting',desc:'Every good buff lasts 50% longer',got:'Your buffs last longer'},
-    {id:'gp',name:'Potions',cost:2,items:[],icon:'potion',desc:'Brew healing potions (60 health at once) and extra health potions (50 more health for 3 minutes)',got:'You can brew potions now: craft them in your inventory (I)'},
-    {id:'g3',name:'Rune ward',cost:2,items:[],icon:'ward',desc:'You take 15% less damage',got:'Hits hurt you less'},
-    {id:'g5',name:'Teleporter pads',cost:3,items:['gtele'],desc:'Stand on one and right click: you appear at another on the planet'}]},
+    {id:'gp',name:'Potions level 1',cost:1,items:[],icon:'potion',desc:'Brew healing potions (60 health at once) and extra health potions (50 more health for 3 minutes)',got:'You can brew potions now: craft them in your inventory (I)'},
+    {id:'gp2',name:'Potions level 2',cost:1,items:[],icon:'potion2',desc:'Brew swift potions (25% faster for 2 minutes) and moon potions (jump 30% higher for 2 minutes)',got:'You can brew swift potions and moon potions now (I)'},
+    {id:'g5',name:'Teleporter pads',cost:1,items:['gtele'],desc:'Stand on one and right click: you appear at another on the planet. Each use takes 1,000 energy, made by spare electricity'},
+    {id:'gp3',name:'Potions level 3',cost:1,items:[],icon:'potion3',desc:'Brew might potions (hit twice as hard), stone potions (half the damage) and lucky potions (twice the loot)',got:'You can brew might, stone and lucky potions now (I)'}]},
   {id:'cartoon',name:'Roleplaying',col:'#f2f2f2',nodes:[
     {id:'c1',name:'Easygoing',cost:1,items:[],icon:'easy',desc:'Your comfort bar goes down half as fast',got:'You stay comfortable for longer'},
     {id:'c2',name:'Good eater',cost:1,items:[],icon:'eater',desc:'All food fills you 25% more',got:'Food fills you more'},
-    {id:'c4',name:'Spring pad',cost:3,items:['cspring'],desc:'Step on it and it boings you high into the air'}]}];
+    {id:'c4',name:'Spring pad',cost:1,items:['cspring'],desc:'Step on it and it boings you high into the air'}]}];
 var SKILL_BY={};for(const T of SKILL_TREES)T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});
-function skillHas(id){if(DEV_SKILLS&&SKILL_BY[id])return true;if(SKILL_BY[id]&&psWhole(SKILL_BY[id].tree.id))return true;return !!(typeof profile!=='undefined'&&profile&&profile.skills&&profile.skills[id]);}
+function skillHas(id){if(typeof profile!=='undefined'&&profile&&profile.skV!==2)skillFix();if(DEV_SKILLS&&SKILL_BY[id])return true;if(SKILL_BY[id]&&psWhole(SKILL_BY[id].tree.id))return true;return !!(typeof profile!=='undefined'&&profile&&profile.skills&&profile.skills[id]);}
 /* levels: each one takes more XP than the one before, and by more each time (the user's rule): 156 for the first, 500 for the fifth, 1200 for the
    tenth, 3400 for the twentieth. XP from before the curve got steeper is carried over at the same level and the same way into it (xpFix) */
 function xpNeed(L){return 100+50*L+6*L*L;}
@@ -67,7 +67,7 @@ var PLAYSTYLES=[
   {id:'wizard',name:'Wizard',desc:'You enjoy complex Skill trees, classes and abilities',tree:'magic'},
   {id:'miner',name:'Miner',desc:'Get your pickaxe and get rich by finding the rarest materials',tree:'mining'},
   {id:'explorer',name:'Explorer',desc:'Through land, Under Water, Across space, you seek to see it all.',tree:'atlantis'},
-  {id:'manager',name:'Manager',desc:'Service others, build restaurants, hotels, zoos, parks, stores and more!',tree:'manage'},
+  {id:'manager',name:'Manager',desc:'Service others, build restaurants, hotels, zoos, parks, stores and more!',tree:'food'},
   {id:'roleplayer',name:'Roleplayer',desc:'Immerse yourself in your character',tree:'cartoon'},
   {id:'completionist',name:'Completionist',desc:'Collect all items, creatures and achievements.',all:1}];
 var PS_BY={};for(const P of PLAYSTYLES)PS_BY[P.id]=P;
@@ -85,13 +85,15 @@ function psWhat(){const s=psStyles(),t=s.length===1&&PS_BY[s[0]].tree;return t?`
 function psTreeName(tid){if(!tid)return'All';const T=SKILL_TREES.find(t=>t.id===tid);return T?T.name:tid;}
 function psTreeCol(tid){const T=SKILL_TREES.find(t=>t.id===tid);return T?T.col:'#ffd24a';}
 /* free points used so far: in one branch, or in all */
-function psUsedIn(tid){const U=(profile&&profile.psUsed)||{};let n=0;for(const k in U)if(SKILL_BY[k]&&(!tid||SKILL_BY[k].tree.id===tid))n+=U[k]||0;return n;}
-function psOwn(tid){return !psWhole(tid)&&psStyles().some(id=>PS_BY[id].tree===tid);}
+/* (a branch with `pool` shares the free points of that one: Management with Food) */
+function psPool(tid){const T=SKILL_TREES.find(t=>t.id===tid);return T&&T.pool||tid;}
+function psUsedIn(tid){const U=(profile&&profile.psUsed)||{};let n=0;for(const k in U)if(SKILL_BY[k]&&(!tid||psPool(SKILL_BY[k].tree.id)===psPool(tid)))n+=U[k]||0;return n;}
+function psOwn(tid){return !psWhole(tid)&&psStyles().some(id=>PS_BY[id].tree===psPool(tid));}
 function psOwnLeft(tid){return psOwn(tid)?Math.max(0,PS_FREE-psUsedIn(tid)):0;}
 /* the completionist's points: used in one branch, left in all, left for one branch */
 function psAll(){return psStyles().some(id=>PS_BY[id].all);}
 function psPoolUsed(tid){return Math.max(0,psUsedIn(tid)-(psOwn(tid)?PS_FREE:0));}
-function psPoolLeft(){if(!psAll())return 0;let n=PS_ALL;for(const T of SKILL_TREES)n-=psPoolUsed(T.id);return Math.max(0,n);}
+function psPoolLeft(){if(!psAll())return 0;let n=PS_ALL;for(const T of SKILL_TREES)if(!T.pool)n-=psPoolUsed(T.id);return Math.max(0,n);}
 function psPoolFor(tid){return psAll()?Math.max(0,Math.min(PS_ALLMAX-psPoolUsed(tid),psPoolLeft())):0;}
 /* free points you could spend in a branch now, and in all */
 function psFreeLeft(tid){return psOwnLeft(tid)+psPoolFor(tid);}
@@ -109,7 +111,13 @@ var XPB={st:null,n:0};
 function xpBuildCheck(){if(!state||state.visit&&state.visit!=='nhome'&&state.visit!=='store')return;const n=Object.keys(state.items||{}).length+Object.keys(state.walls||{}).length+Object.keys(state.floors||{}).length+Object.keys(state.lots||{}).length;
   if(XPB.st!==state){XPB.st=state;XPB.n=n;return;}if(n>XPB.n)xpGain(Math.min(30,2*(n-XPB.n))*(skillHas('x1')?2:1));XPB.n=Math.max(XPB.n,n);}
 /* the old saves: Inkwell's cartoon builds were unlocked by visiting it; keep them unlocked, free */
-function skillMigrate(){if(!profile)return;profile.skills=profile.skills||{};}
+function skillMigrate(){if(!profile)return;profile.skills=profile.skills||{};if(profile.skV!==2)skillFix();}
+/* once a save, when the tree changed: every skill became 1 point; Home cooking (k1) and what the businesses (k2..k5) taught became Food level 1..3 (fd1..fd3), Rune ward (g3) Potions level 2, Lasting magic (g1) went.
+   Whatever could be cooked or built before still can; the points that are left over come back by themselves (skillPoints asks today's cost) */
+function skillFix(){if(!SKILL_BY.fd1||!SKILL_BY.x1||!SKILL_BY.f7)return;/* the whole tree is there */profile.skV=2;const S=profile.skills=profile.skills||{},U=profile.psUsed=profile.psUsed||{},F=profile.skillFree=profile.skillFree||{};
+  const to=[];for(const[old,nw]of[['k1','fd1'],['k3','fd2'],['k4','fd3'],['g3','gp2']])if(S[old]&&!S[nw]){S[nw]=1;if(F[old])F[nw]=1;else if(U[old])U[nw]=1;else to.push(nw);}
+  for(const k in U)if(!SKILL_BY[k]||!S[k])delete U[k];else U[k]=Math.min(U[k],SKILL_BY[k].cost);
+  for(const k of to)if(S[k]&&skillPoints()<0){if(psFreeLeft(SKILL_BY[k].tree.id)>0)U[k]=1;else F[k]=1;}}
 function skOpenN(N){return N.prevAny?N.prevAny.some(skillHas):!N.prev||skillHas(N.prev);}
 function skillBuy(id){skillMigrate();const N=SKILL_BY[id];if(!N||skillHas(id))return;if(N.prev&&!skillHas(N.prev))return toast(`Unlock ${SKILL_BY[N.prev].name} first`);if(N.prevAny&&!skOpenN(N))return toast(`Unlock ${N.prevAny.map(i=>SKILL_BY[i].name).join(' or ')} first`);
   const free=Math.min(N.cost,psFreeLeft(N.tree.id)),need=N.cost-free;
@@ -121,16 +129,18 @@ function skillBuy(id){skillMigrate();const N=SKILL_BY[id];if(!N||skillHas(id))re
 var SK_ICON_SVG={
   forage:'<path d="M-2 18 C-18 10 -18 -8 -4 -18 C8 -8 10 8 -2 18Z" fill="#6fcf5a"/><path d="M-3 18 V-8" fill="none"/><circle cx="12" cy="11" r="8" fill="#b9bec8"/>',
   arms:'<path d="M-14 19 L4 -9" fill="none" stroke-width="8"/><path d="M-14 19 L4 -9" fill="none" stroke="#c08648" stroke-width="3.500"/><path d="M-6 -15 Q6 -22 17 -8 L10 -1 Q5 -9 -6 -15Z" fill="#dfe6ee"/>',
-  lasting:'<path d="M-12 -19 H12 M-12 19 H12" fill="none"/><path d="M-10 -19 C-10 -6 -3 -4 -3 0 C-3 4 -10 6 -10 19 H10 C10 6 3 4 3 0 C3 -4 10 -6 10 -19Z" fill="#eaf6ff"/><path d="M-6 17 Q0 7 6 17Z" fill="#a77bf0" stroke-width="2"/>',
-  ward:'<path d="M0 -20 L16 -13 C16 4 10 14 0 20 C-10 14 -16 4 -16 -13Z" fill="#a77bf0"/><path d="M0 -9 V10 M0 -9 L7 -2 M0 1 L7 -5" fill="none" stroke="#fff" stroke-width="3"/>',
   easy:'<path d="M-13 -13 Q-13 -18 -7 -18 H7 Q13 -18 13 -13 V4 H-13Z" fill="#ff8a7a"/><path d="M-20 -3 Q-13 -8 -11 2 H11 Q13 -8 20 -3 V13 H-20Z" fill="#e8584a"/><path d="M-14 13 V19 M14 13 V19" fill="none"/>',
   eater:'<path d="M-18 1 H18 C18 12 11 17 0 17 C-11 17 -18 12 -18 1Z" fill="#fff"/><path d="M-14 1 Q-10 -10 0 -9 Q10 -10 14 1Z" fill="#ffb84a"/><path d="M-5 -14 Q-9 -17 -5 -21 M5 -14 Q1 -17 5 -21" fill="none"/>',
-  cook:'<path d="M-11 4 C-21 2 -20 -13 -10 -11 C-7 -21 7 -21 10 -11 C20 -13 21 2 11 4 V17 H-11Z" fill="#fff"/><path d="M-11 10 H11" fill="none"/>',
+  cook1:'<path d="M-11 4 C-21 2 -20 -13 -10 -11 C-7 -21 7 -21 10 -11 C20 -13 21 2 11 4 V17 H-11Z" fill="#fff"/><path d="M-11 10 H11" fill="none"/><circle cx="0.0" cy="-4" r="2.600" fill="#ffb84a" stroke-width="2"/>',
+  cook2:'<path d="M-11 4 C-21 2 -20 -13 -10 -11 C-7 -21 7 -21 10 -11 C20 -13 21 2 11 4 V17 H-11Z" fill="#fff"/><path d="M-11 10 H11" fill="none"/><circle cx="-3.5" cy="-4" r="2.600" fill="#ffb84a" stroke-width="2"/><circle cx="3.5" cy="-4" r="2.600" fill="#ffb84a" stroke-width="2"/>',
+  cook3:'<path d="M-11 4 C-21 2 -20 -13 -10 -11 C-7 -21 7 -21 10 -11 C20 -13 21 2 11 4 V17 H-11Z" fill="#fff"/><path d="M-11 10 H11" fill="none"/><circle cx="-7.0" cy="-4" r="2.600" fill="#ffb84a" stroke-width="2"/><circle cx="0.0" cy="-4" r="2.600" fill="#ffb84a" stroke-width="2"/><circle cx="7.0" cy="-4" r="2.600" fill="#ffb84a" stroke-width="2"/>',
   brick:'<rect x="-18" y="1" width="17" height="13" rx="2" fill="#e8743a"/><rect x="1" y="1" width="17" height="13" rx="2" fill="#e8743a"/><rect x="-9" y="-14" width="18" height="13" rx="2" fill="#ffd24a"/>',
   advert:'<rect x="-19" y="-16" width="38" height="25" rx="3" fill="#ff3fb8"/><path d="M-8 9 V19 M8 9 V19" fill="none"/><path d="M-9 1 L-2 -6 L3 -1 L10 -9 M4 -9 H10 V-3" fill="none" stroke="#fff" stroke-width="3"/>',
   fast:'<path d="M-19 5 Q0 11 19 5" fill="none" stroke-width="9"/><path d="M-19 5 Q0 11 19 5" fill="none" stroke="#2ec4b6" stroke-width="4"/><path d="M-9 -15 L-1 -8 L-9 -1 M3 -15 L11 -8 L3 -1" fill="none"/>',
   vip:'<rect x="-19" y="-13" width="38" height="26" rx="4" fill="#ffd24a"/><path d="M0 -8 L2.500 -2.500 L8 -2 L4 2 L5 8 L0 5 L-5 8 L-4 2 L-8 -2 L-2.500 -2.500Z" fill="#fff" stroke-width="2"/>',
   potion:'<path d="M-4 -20 V-8 A14 14 0 1 0 4 -8 V-20 Z" fill="#eaf6ff"/><path d="M-13.300 3 Q-7 -1 0 3 T13.300 3 A13 13 0 1 1 -13.300 3Z" fill="#ff4a5e" stroke="none"/><path d="M-4 -20 V-8 A14 14 0 1 0 4 -8 V-20 Z" fill="none"/><rect x="-6" y="-24" width="12" height="7" rx="2" fill="#c08648"/><path d="M0 15 C-6 11 -8 8 -8 5.500 A4 4 0 0 1 0 4 A4 4 0 0 1 8 5.500 C8 8 6 11 0 15Z" fill="#fff"/>',
+  potion2:'<path d="M-4 -20 V-8 A14 14 0 1 0 4 -8 V-20 Z" fill="#eaf6ff"/><path d="M-13.300 3 Q-7 -1 0 3 T13.300 3 A13 13 0 1 1 -13.300 3Z" fill="#35c8f0" stroke="none"/><path d="M-4 -20 V-8 A14 14 0 1 0 4 -8 V-20 Z" fill="none"/><rect x="-6" y="-24" width="12" height="7" rx="2" fill="#c08648"/><path d="M-7 11 L0 4 L7 11 M-7 4 L0 -3 L7 4" fill="none" stroke="#fff" stroke-width="3"/>',
+  potion3:'<path d="M-4 -20 V-8 A14 14 0 1 0 4 -8 V-20 Z" fill="#eaf6ff"/><path d="M-13.300 3 Q-7 -1 0 3 T13.300 3 A13 13 0 1 1 -13.300 3Z" fill="#ffc02e" stroke="none"/><path d="M-4 -20 V-8 A14 14 0 1 0 4 -8 V-20 Z" fill="none"/><rect x="-6" y="-24" width="12" height="7" rx="2" fill="#c08648"/><path d="M0 -3 L2.6 2.8 L8.6 3.4 L4 7.400 L5.400 13.400 L0 10.200 L-5.400 13.400 L-4 7.400 L-8.600 3.400 L-2.600 2.800Z" fill="#fff" stroke="none"/>',
   trigger:'<path d="M-2 -15 C5 -6 9 0 9 5 A9 9 0 0 1 -9 5 C-9 0 -5 -6 -2 -15Z" fill="#4fb8ff"/><path d="M-20 -4 H-13 M-21 3 H-12 M-19 10 H-13" fill="none"/>',
   lock:'<circle r="13" fill="#fff"/><path d="M0 -21 V-8 M0 8 V21 M-21 0 H-8 M8 0 H21" fill="none"/><path d="M0 -6 C3 -2 5 0 5 3 A5 5 0 0 1 -5 3 C-5 0 -3 -2 0 -6Z" fill="#4fb8ff"/>',
   splash:'<path d="M-17 12 Q-15 0 -9 -2 Q-8 -14 -3 -6 Q0 -19 3 -6 Q8 -14 9 -2 Q15 0 17 12 Z" fill="#4fb8ff"/><circle cx="-14" cy="-12" r="2.6" fill="#4fb8ff"/><circle cx="14" cy="-13" r="2.2" fill="#4fb8ff"/><circle cx="0" cy="-19" r="2" fill="#4fb8ff"/>',
@@ -151,7 +161,7 @@ function skIconUri(k){if(SK_ICON_URI[k])return SK_ICON_URI[k];if(/^pk_/.test(k))
 var PORT_L=6,PORT={bg:{},tex:{},t:0,raf:0,lit:false};
 function skMainBranch(){let best=null,bs=0;for(const T of SKILL_TREES){const s=T.nodes.reduce((a,n)=>a+(skillHas(n.id)&&!profile.skillFree?.[n.id]?n.cost:0),0);if(s>bs){bs=s;best=T.id;}}return best;}
 /* the planet behind you: home's green world until you specialise, then the branch's own world */
-function portBg(id){id=id||'home';if(id==='supply')id='factory';if(PORT.bg[id])return PORT.bg[id];return PORT.bg[id]=portPaint(id,384,384,2);}
+function portBg(id){id=id||'home';if(id==='supply')id='factory';if(id==='food')id='manage';if(PORT.bg[id])return PORT.bg[id];return PORT.bg[id]=portPaint(id,384,384,2);}
 /* the painting of a branch's planet, any size (the profile card's backgrounds use it wide, 13k): the planet's top arc with its
    things on the rim, under a sky of the branch's colours */
 function portPaint(id,PW,PH,q=1){const S=Math.min(PW,PH),c=document.createElement('canvas');c.width=PW*q;c.height=PH*q;const x=c.getContext('2d');x.scale(q,q);let sd=11+id.length*7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
@@ -213,13 +223,13 @@ function portLoop(){const el=$('skills');if(!el||el.hidden){PORT.raf=0;return;}P
    gold paths, the cheap decorations close in, the machines that earn far out, the biggest at the end. Faint paths and dots
    between the branches are only decoration. Drag to pan, wheel to zoom, hover for details, click to unlock ---- */
 var SKV={x:0,y:0,s:1,fit:true,drag:null,hov:null};
-/* round the circle clockwise from the top: Resource gathering, Factory, Management, Neon City, Roleplaying, Magic, Exploration, War Zone
-   (the user's order), with the hoverboard between Magic and Exploration */
-const SK_ANG={},SK_RC=150;['mining','factory','manage','city','cartoon','magic','atlantis','warzone'].forEach((k,i)=>SK_ANG[k]=-90+i*360/8);
+/* round the circle clockwise from the top: Resource gathering, Factory, Food, Neon City, Roleplaying, Magic, Exploration, War Zone
+   (the user's order), with the hoverboard between Magic and Exploration, Supply between Factory and Food, Management between Food and Neon City */
+const SK_ANG={},SK_RC=150;['mining','factory','food','city','cartoon','magic','atlantis','warzone'].forEach((k,i)=>SK_ANG[k]=-90+i*360/8);
 function skLayout(){const L={nodes:[],links:[],sockets:[]};
   for(const T of SKILL_TREES){if(T.between)continue;const a0=(SK_ANG[T.id]??0)*Math.PI/180,dir=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
     const sock=dir(a0,SK_RC+4);L.sockets.push({T,x:sock[0],y:sock[1],a:a0});let prev={x:sock[0],y:sock[1],sock:true};const n=T.nodes.length;
-    T.nodes.forEach((N,i)=>{const r=SK_RC+92+i*86,a=a0+.13*Math.sin(i*1.25+a0*2),[x,y]=dir(a,r),big=N.cost>=3||i===n-1?2:N.cost>=2?1:0;
+    T.nodes.forEach((N,i)=>{const r=SK_RC+92+i*86,a=a0+.13*Math.sin(i*1.25+a0*2),[x,y]=dir(a,r),big=i===n-1?2:1;
       const P={N,T,x,y,big,i,last:i===n-1};L.nodes.push(P);L.links.push({a:prev,b:P,T});prev=P;});}
   /* a skill between two branches: out past the first skills of both, linked to each */
   for(const T of SKILL_TREES){if(!T.between)continue;const ends=T.between.map(id=>L.nodes.find(P=>P.N.id===id)).filter(Boolean);if(ends.length<2)continue;
@@ -418,8 +428,17 @@ for(const k of Object.keys(BEMPTY))BEMPTY[k]=`Unlock ${k} builds in the skill tr
 function teleNear(){if(!fp||!state)return null;const me=fp.p.clone().multiplyScalar(R+fp.y);let best=null,bd=1.3;
   for(const[k,rec]of Object.entries(state.items))if(rec.type==='gtele'&&!rec.bp){const o=objs.items.get(k);if(!o)continue;const d=o.getWorldPosition(new V3()).distanceTo(me);if(d<bd){bd=d;best=k;}}return best;}
 function teleGo(k){const pads=Object.entries(state.items).filter(([,r])=>r.type==='gtele'&&!r.bp).map(([kk])=>kk);if(pads.length<2){toast('Build a second teleporter pad to teleport to');return true;}
-  const to=pads[(pads.indexOf(k)+1)%pads.length],o=objs.items.get(to);if(!o)return true;const w=o.getWorldPosition(new V3()),up=w.clone().normalize();
+  const to=pads[(pads.indexOf(k)+1)%pads.length],o=objs.items.get(to);if(!o||!teleSpend())return true;const w=o.getWorldPosition(new V3()),up=w.clone().normalize();
   try{sample('appear-materialise',{g:.9});}catch(e){}fp.p.copy(up);fp.y=w.length()-R+.2;fp.vy=0;lastP.copy(fp.p);toast('Whoosh! Teleported',true);return true;}
+/* a teleport takes TELE_E energy (the user's rule): the planet's spare electricity (12v5: what the generators give, less what is used) fills a store for the pads, TELE_K energy a second for each
+   unit, also while you're away; it holds one trip a pad. profile.tele[world] {v energy, t when, r a second since then}: in the profile, so undo can't give energy back */
+var TELE_E=1000,TELE_K=5;
+function teleStore(){let n=0;for(const k in state.items)if(state.items[k].type==='gtele'&&!state.items[k].bp)n++;const P=powerList(),A=profile.tele||(profile.tele={}),w=here(),E=A[w]||(A[w]={v:0,t:Date.now(),r:0}),now=Date.now(),cap=n*TELE_E;
+  E.v=Math.min(cap,Math.max(0,E.v+E.r*Math.max(0,now-E.t)/1000));E.t=now;E.r=Math.max(0,P.have-P.need)*TELE_K;return{E,v:Math.floor(E.v),r:E.r,cap,wait:E.r>0?Math.ceil((TELE_E-E.v)/E.r):0};}
+const teleT=s=>s>=90?Math.ceil(s/60)+' min':s+' s';
+function teleSpend(){const S=teleStore();if(S.v<TELE_E){toast(S.r?`Teleporting takes 1,000 energy · ${fmt(S.v)} so far, ready in ${teleT(S.wait)}`:'Teleporting takes 1,000 energy · this planet needs more electricity',false);return false;}S.E.v-=TELE_E;saveProfile();return true;}
+setInterval(()=>{try{if(profile&&state&&fp&&Object.values(state.items).some(r=>r.type==='gtele'))teleStore();}catch(e){}},5000);
+{const t0=frTip;frTip=function(){if(frFree()){aimCenter();const x=labCropAt();if(x&&x.rec.type==='gtele'){const S=teleStore();return`<b>${esc(x.def.name)}</b><small class="${S.v>=TELE_E?'pwOn':'pwOff'}">${BOLT_SVG}${fmt(S.v)} of ${fmt(TELE_E)} energy${S.v>=TELE_E?'':S.r?' · ready in '+teleT(S.wait):' · needs electricity'}</small><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Teleport</span></div>`;}}return t0();};}
 /* spring pads: step on one and it boings you up. By type: from what height to what height over its foot, how wide, how hard */
 var SPRINGS={cspring:[-.1,.75,.5,12.5]};
 function springTick(){if(!fp||!state||fp.inRocket||fp.swim||fp.board||fp.sit)return;const me=fp.p.clone().multiplyScalar(R+fp.y);

@@ -233,6 +233,7 @@ const was=(o)=>zxOld(zxMake('fwpipe'),o);
 /* a kit that changes what pipeShape draws before it's kept: f(geometry, colour, args) → geometry, colour or null */
 const via=(K,f)=>{const q=Object.create(K);q.add=(g,c,...a)=>{const r=f(g,c,a);if(r)K.add(r[0],r[1],...a);return q;};return q;};
 /* which way a round piece lies: its shortest or longest side */const box=g=>{g.computeBoundingBox();const b=g.boundingBox;return[b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z];};
+pipeCols=lk=>{const L=styLook(ITEM_BY.fwpipe,{type:'fwpipe',lk}),c=COL[L.p]||COL.cop;return L.s==='bamboo'?[0xcdb45a,0xb8935a]:L.s==='glass'?[0x3aa4e0,c[2]]:[c[1],c[2]];};
 pipeLook=(m,up,lk)=>{const L=styLook(ITEM_BY.fwpipe,{type:'fwpipe',lk}),s=L.s,c=COL[L.p]||COL.cop;if(s==='round'&&L.p==='cop')return null;const g=new THREE.Group(),nm=`px${s}${L.p||''}${m},${up?1:0}`,rc=(q,b)=>q===PIPE_C?c[1]:q===PIPE_B?c[2]:q===PIPE_DARK?(s==='bamboo'?0x7a5426:b||0x3a3d43):q;
   if(s==='round')supMesh(g,nm,K=>pipeShape(via(K,(ge,q)=>[ge,rc(q)]),m,up?1:0),{metal:L.p!=='whi',ink:.008});
   else if(s==='flange')supMesh(g,nm,K=>pipeShape(via(K,(ge,q,a)=>{if(q!==PIPE_B||ge.type!=='CylinderGeometry')return[ge,rc(q)];/* a collar: wider, with bolts through it */const d=box(ge),ax=d.indexOf(Math.min(...d)),k=[1,1,1].map((_,i)=>i===ax?1.05:1.42);if(Math.max(...d)>.2||Math.max(...d)<.08)return[ge,rc(q)];ge=ge.clone().scale(...k);const R=Math.max(...d)/2*1.16;for(let i=0;i<6;i++){const t=(i+.5)/6*TAU,p=[0,0,0];p[(ax+1)%3]=Math.cos(t)*R;p[(ax+2)%3]=Math.sin(t)*R;const b=new THREE.CylinderGeometry(.0105,.0105,d[ax]*1.05+.020,6);if(ax===0)b.rotateZ(PI/2);else if(ax===2)b.rotateX(PI/2);b.translate(...p);K.add(b,0xb9c0c6,...a);}return[ge,rc(q)];}),m,up?1:0,.052),{metal:true,ink:.008});
@@ -241,7 +242,7 @@ pipeLook=(m,up,lk)=>{const L=styLook(ITEM_BY.fwpipe,{type:'fwpipe',lk}),s=L.s,c=
   else if(s==='bamboo')supMesh(g,nm,K=>pipeShape(via(K,(ge,q,a)=>{if(q===PIPE_C&&ge.type==='CylinderGeometry'){const d=box(ge),ax=d.indexOf(Math.max(...d)),l=d[ax];if(l>.14){const n=l>1?9:1;for(let i=0;i<n;i++){const r=new THREE.CylinderGeometry(.053,.053,.014,18);if(ax===0)r.rotateZ(PI/2);else if(ax===2)r.rotateX(PI/2);const p=[0,0,0];p[ax]=((i+.5)/n-.5)*l;r.translate(...p);K.add(r,0xa88a3e,...a);}}}if(q===PIPE_B&&ge.type==='CylinderGeometry'){/* rope wound round it */const d=box(ge),ax=d.indexOf(Math.min(...d)),R=Math.max(...d)/2;if(R<.09&&d[ax]<.06){for(let i=-1;i<2;i++){const r=new THREE.TorusGeometry(R-.004,.0095,6,20);if(ax===0)r.rotateY(PI/2);else if(ax===1)r.rotateX(PI/2);const p=[0,0,0];p[ax]=i*.016;r.translate(...p);K.add(r,i?0xc9a874:0xb8935a,...a);}return null;}}return[ge,q===PIPE_C?0xcdb45a:q===PIPE_B?0xb8935a:q===PIPE_DARK?0x7a5426:q];}),m,up?1:0),{ink:.008});
   return g;};
 let WM=null;const wat=()=>WM||(WM=new THREE.MeshStandardMaterial({color:0x3aa4e0,roughness:.2,emissive:0x1a6aa8,emissiveIntensity:.35}));
-zxStyled('fwpipe',{ink:0,styles:[
+zxStyled('fwpipe',{ink:0,far:0/* the plain far version is kept per look, a pipe's shape also depends on what it joins */,styles:[
  {id:'round',name:'Round pipe',fins:[['p','Colour',NM('cop ste bra blk whi red grn blu'),'cop']],...was()},
  {id:'flange',name:'Bolted iron',fins:[['p','Colour',NM('blk ste cop red grn blu whi'),'blk']],...was()},
  {id:'glass',name:'Glass',fins:[['p','Collars',NM('bra ste cop blk red whi'),'bra']],...was()},

@@ -4,7 +4,7 @@ from PIL import Image
 K=dict(sticks=(.1,.15),pebbles=(.5,.3),leaves=(.0,.0),rope=(.62,-.5),wood=(.35,.75),stone=(.4,.4),iron=(.5,.4),copper=(.5,.4),gold=(.5,.4),crystal=(.35,.4),appleseed=(.25,.2),food=(.25,.3),fabricator=(.3,.45),computer=(.35,.5),
   planks=(.45,.5),bricks=(.4,.5),bolts=(.7,.3),glass=(.12,.35),metal=(.4,.5),plastic=(.4,.4),chips=(.8,.6),toys=(.25,.7),chairs=(.3,.55),lamps=(.1,.3),motors=(.35,.6),robots=(.15,.35),drill=(.15,.35),potion=(.25,.2),vigor=(.25,.2),bandage=(.45,.4),adrenaline=(.2,.4,-.75),starmetal=(.2,.2),
   arstone=(.1,.4),arcartoon=(.1,.4),arknight=(.1,.4),arrobot=(.1,.4),fspoiled=(.15,.2),seedbag=(.15,.12),mcampana=(.15,.2),mseta=(.3,.3),mestre=(.1,.25),mgrulla=(.35,.6),mcristal=(.2,.3),mhollin=(.1,.2),mpolvo=(.3,.15),mtinta=(.1,.25),mtornillo=(.35,.4,-.6),mpiedra=(.1,.25),mcera=(.2,.2),sunflower=(.1,.2),
-  **{p:(.3,.15) for p in 'ppluma plucie prana ppulgar pgigante prayo pburbuja phielo pnada pespejo pdragon parco'.split()})
+  **{p:(.3,.15) for p in 'ppluma plucie prana pswift pmoon pmight pstone pluck ppulgar pgigante prayo pburbuja phielo pnada pespejo pdragon parco'.split()})
 ONLY=sys.argv[3].split(',') if len(sys.argv)>3 else list(K)
 out=[]
 for k in ONLY:

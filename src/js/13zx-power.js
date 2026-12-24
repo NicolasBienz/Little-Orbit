@@ -149,7 +149,7 @@ const gaugeRun=(P,rec,L,G)=>{let a=[-2.1,-2.1,-2.1],l=0,w=0,had=0,kick=0;const p
   const T0=k?-1.45+2.9*(1-Math.exp(-k*.34)):-2.12,J=k?.030*Math.sin(t*9+ph)+.022*Math.sin(t*23+ph)+.5*kick*Math.sin(t*14):.006*Math.sin(t*2),q=Math.min(1,dt*3);a[0]+=(T0-a[0])*q;a[1]+=((k?-.3+.55*Math.sin(t*.9+ph):-2.12)-a[1])*q;a[2]+=((k?.35+.35*Math.sin(t*1.4+ph*2):-2.12)-a[2])*q;for(let i=0;i<3;i++)if(P['N'+i])P['N'+i].rotation.z=-(a[i]+J*(i?1.6:1));w+=dt*kick*4;if(P.Wheel)P.Wheel.rotation.z=w;if(P.Lev)P.Lev.rotation.z=k?-.55+.03*Math.sin(t*2):.55;
   const on=!!k;if(P.On)P.On.visible=on;if(P.Off)P.Off.visible=!on&&(t*1.2)%1<.55;};};
 /* the main on the floor: out to both sides at the pipes' height, as they come */
-const mains=(Z,z=0,x=.50)=>{const y=.075;Z.cy(.046,x*2,Z.co,0,y,0,{d:'x',n:18});for(const e of[-1,1]){Z.cy(.060,.045,Z.br,e*(x-.05),y,0,{d:'x',n:18});Z.cy(.060,.045,Z.br,e*.17,y,0,{d:'x',n:18});}Z.sp(.085,Z.br,0,y,0);};
+const mains=(Z,z=0,x=.50)=>{const y=.075;Z.cy(.050,.14,Z.co,0,.07,.03,{n:18});Z.la([[0,0],[.095,0],[.095,.012],[.062,.026],[.050,.026]],Z.br,0,0,.03,{n:22});Z.part('Under',0,0,0,()=>{Z.cy(.046,x*2,Z.co,0,y,0,{d:'x',n:18});for(const e of[-1,1]){Z.cy(.060,.045,Z.br,e*(x-.05),y,0,{d:'x',n:18});Z.cy(.060,.045,Z.br,e*.17,y,0,{d:'x',n:18});}Z.sp(.085,Z.br,0,y,0);}).userData.under=1;};
 const lampP=(Z,x,y,z,r=.028)=>{Z.la([[r*.8,0],[r*1.45,0],[r*1.45,.010],[r*1.05,.022]],Z.br,x,y,z,{d:'z',n:18});for(const[n,c]of[['On',0x7dff6a],['Off',0xff4a30]])Z.part(n,x,y,z+.010,()=>Z.sp(r,Z.e(c),0,0,0,[1,1,.8],{n:12}));Z.sp(r*.92,Z.g(0x4a4a48),x,y,z+.006,[1,1,.8],{n:12});};
 const wheelP=(Z,x,y,z,r,c=0xd8403a)=>{Z.cy(r*.17,.09,Z.br,x,y,z-.045,{d:'z'});Z.part('Wheel',x,y,z,()=>Z.hand(r,Z.g(c),0,0,0,{n:5}));};
 zxStyled('fgauge',{ink:INK,styles:[
