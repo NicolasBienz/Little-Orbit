@@ -3,7 +3,7 @@
    corner is bent onto the sphere, normals too). Everything goes into a few big meshes, one per ATL_CELL metres of city, all with one material (atlMat): what a corner is made of
    is a number (AM), and its stone, cracks, weed, silt and barnacles are worked out in the shader from where it is, so no two blocks look alike.
    K.cb / K.cc note solid boxes and drums as they're drawn: atlSolid(p) tells how deep a point is in any of them (swimming, the camera, the big animals). */
-var AM={lime:0,basalt:1,marble:2,bronze:3,tile:4,paint:5,gold:6,glow:7,wood:8,mosaic:9,coral:10,iron:11,dark:12,ember:13,leaf:14},ATL_CELL=30,ATL_CH=new Map(),ATL_CHL=new Map(),ATL_CUR=ATL_CH,ATL_ST=[];/* two copies of the city: the full one, and a plainer one (o.lo) for what's further off and for the shadows */
+var AM={lime:0,basalt:1,marble:2,bronze:3,tile:4,paint:5,gold:6,glow:7,wood:8,mosaic:9,coral:10,iron:11,dark:12,ember:13,leaf:14,straw:15,cloth:16},ATL_CELL=30,ATL_CH=new Map(),ATL_CHL=new Map(),ATL_CUR=ATL_CH,ATL_ST=[];/* two copies of the city: the full one, and a plainer one (o.lo) for what's further off and for the shadows */
 function atlRng(s){let a=(s*2654435761)>>>0||1;return()=>{a^=a<<13;a>>>=0;a^=a>>>17;a^=a<<5;a>>>=0;return a/4294967296;};}
 /* a mesh growing: positions, normals, [what, shade, tone, wear], triangles */
 function atlBuf(){let cap=4096,ic=8192;const B={P:new Float32Array(cap*3),N:new Int8Array(cap*4),C:new Uint8Array(cap*4),I:new Uint32Array(ic),n:0,k:0};
@@ -129,12 +129,14 @@ const ATL_GLSL=`uniform highp sampler3D uN3;uniform float uAT;uniform vec4 uBeat
   else if(id<5.5){/* painted plaster, flaking off the stone */vec3 p=h<.34?vec3(.58,.13,.09):h<.67?vec3(.10,.27,.50):vec3(.72,.48,.12);float w=smoothstep(.44,.56,A3(q,.7,8.).r*.6+md*.5+.04);b=mix(p*(.7+.5*f1),vec3(.74,.67,.54)*(.75+.4*f1),w);aHs=.4;}
   else if(id<6.5){b=vec3(.95,.66,.22)*(.75+.35*f1);aMe=1.;aRo=.30+.3*md;aHs=.25;weed=.18;silt=.35;}
   else if(id<7.5){/* the city's crystals still glow */float p=.62+.20*sin(uAT*.9+h*6.283+dot(q,vec3(.2)));{float dh=length(q-uBeat.xyz)-uBeat.w;p*=1.+1.5*exp(-dh*dh*.02)*exp(-uBeat.w*.006);}vec3 g=mix(vec3(.08,.95,.85),vec3(.25,.50,1.),h*h);float r=pow(1.-abs(dot(N,normalize(cameraPosition-q))),2.);b=g*.35;aEm=g*(.55+1.5*r+.5*smoothstep(.5,.8,A3(q+vec3(0.,uAT*.05,0.),1.3,1.).r))*p*1.5;aRo=.12;aHs=.12;weed=0.;silt=0.;}
-  else if(id<8.5){/* old ship's timber, along whichever way the grain runs */b=mix(vec3(.24,.16,.10),vec3(.36,.27,.18),h)*(.55+.8*A3(q*vec3(1.,1.,1.),2.2,3.).r);b*=1.-.5*smoothstep(.10,.02,c2.g)*nm;weed=1.15;}
+  else if(id<8.5){/* old ship's timber, along whichever way the grain runs */b=mix(vec3(.24,.16,.10),vec3(.36,.27,.18),h)*(.55+.8*A3(q*vec3(1.,1.,1.),2.2,3.).r);b*=1.-.5*smoothstep(.10,.02,c2.g)*nm;weed=mix(1.15,.10,dryL);}
   else if(id<9.5){/* mosaic floors: little stones laid in waves */vec3 EV=vec3(0.,-.94898,.31532),C0=vec3(0.,.31532,.94898);vec3 n=U;float a=acos(clamp(dot(n,C0),-1.,1.)),x=n.x,y=dot(n,EV),s=length(vec2(x,y)),k=s>1e-6?a*120./s:0.;vec2 g=vec2(x,y)*k;vec2 t=floor(g/.075);float hh=fract(sin(dot(t,vec2(12.9898,78.233)))*43758.5453);vec2 e=abs(fract(g/.075)-.5);
     vec2 w=g/.9;float ro=floor(w.y*1.6);vec2 sc=vec2(fract(w.x+.5*mod(ro,2.))-.5,fract(w.y*1.6));float d=length(sc*vec2(1.,.62)-vec2(0.,.0));float bnd=floor(d*7.);vec3 p=bnd<1.?vec3(.86,.80,.66):bnd<2.?vec3(.10,.30,.48):bnd<3.?vec3(.16,.52,.56):bnd<4.?vec3(.88,.84,.74):vec3(.62,.20,.14);if(fract(ro*.25)<.2)p=mix(p,vec3(.85,.60,.18),.7);b=p*(.70+.45*hh);b=mix(b,vec3(.34,.31,.26),smoothstep(.40,.47,max(e.x,e.y))*nr*.8);aRo=.6;b=mix(b,vec3(.55,.50,.42)*(.6+.6*f1),smoothstep(.55,.66,A3(q,.8,8.).r)*.8);weed=.5;}
   else if(id<10.5){vec3 p=h<.2?vec3(.86,.30,.34):h<.4?vec3(.92,.52,.20):h<.6?vec3(.62,.32,.70):h<.8?vec3(.90,.74,.34):vec3(.30,.62,.50);b=p*(.60+.7*f1);weed=.1;silt=.25;aHs=1.2;}
   else if(id<11.5){b=mix(vec3(.16,.14,.13),vec3(.45,.22,.10),smoothstep(.35,.65,md*.6+f1*.4))*(.7+.5*h);aRo=.85;aMe=.3;}
   else if(id<12.5){b=vec3(.03,.045,.055);weed=.3;silt=.2;}
+  else if(id>15.5){/* cloth and paint: eight plain colours by tone */float k=floor(h*7.99);b=k<1.?vec3(.72,.12,.08):k<2.?vec3(.90,.86,.74):k<3.?vec3(.92,.62,.12):k<4.?vec3(.08,.50,.48):k<5.?vec3(.10,.17,.36):k<6.?vec3(.06,.055,.06):k<7.?vec3(.92,.42,.42):vec3(.45,.24,.12);b*=.80+.32*f1;weed=0.;silt=0.;aHs=0.;}
+  else if(id>14.5){/* palm straw */b=mix(vec3(.42,.28,.10),vec3(.86,.66,.30),h)*(.62+.7*A3(q*vec3(1.,1.,1.),3.1,2.).r);weed=0.;silt=0.;aHs=0.;}
   else if(id>13.5){b=mix(vec3(.16,.36,.10),vec3(.38,.50,.14),h)*(.75+.4*f1);weed=0.;silt=0.;aHs=0.;}
   else{float p=.8+.2*sin(uAT*2.3+h*20.);b=vec3(.3,.12,.03);aEm=vec3(1.,.42,.10)*(.6+.9*smoothstep(.45,.75,A3(q-U*uAT*.12,1.1,2.).r))*p*1.6;weed=0.;silt=0.;}
   /* cracks, streaks running down it, weed on what faces up, silt lying on it, barnacles, a crust of coral */

@@ -1,8 +1,8 @@
 /* ---------- Atlantis, the explorer's planet (13m9a): what everything of it stands on ----------
-   All names start with ATX / atx. The files: 13m9a this · 13m9b the camp and Doña Pulpa · 13m9c chart, journal, pictures · 13m9d, 13m9e the city's 17 machines · 13m9f treasure, friends, currents · 13m9g deeper: pressure, upgrades, the
+   All names start with ATX / atx. The files: 13m9a this · 13m9b the camp and Commodore Blubb · 13m9c chart, journal, pictures · 13m9d, 13m9e the city's 17 machines · 13m9f treasure, friends, currents · 13m9g deeper: pressure, upgrades, the
    submarine · 13m9h the gate and the star whale · 13m9i career, contracts, shop, quests (PW.def).
    Saved in PW.S('atlantis') = atxS(): m {machine id: when it was solved}, seed, map (squares he has been in), seen {place id: 1}, note {animal: bits}, pic {animal: stars}, rel [relics], gate ... Nothing of it is in the world's own save.
-   A machine (atxM(id, {...})): n name of its quarter, q [u, v, r] the part of the city that lights up when it runs, at [u, v, yaw, w, d, y] where it stands (its own metres: x, y up, z in front), hint what Pulpa says,
+   A machine (atxM(id, {...})): n name of its quarter, q [u, v, r] the part of the city that lights up when it runs, at [u, v, yaw, w, d, y] where it stands (its own metres: x, y up, z in front), hint what the Commodore says,
      st(K, m) what stands still (drawn into the city's own meshes, solid with K.cb / K.cc), mk(m) makes what moves, tk(m, dt, t) every frame while you're within 60 m, sp: what can be used [{p point, r reach, t name, s what the click does, f()}].
      m.o(geo, x, y, z, yaw) puts a moving thing there; m.wp(x, y, z) a place of it in the world; atxSolve(m) when it's done.
    Lit quarters: uQl in atlMat (13m2) = middle and radius; the light runs out from the machine (atxLitTick). Each also gets a pillar of light, an air spring, fish of its own, and its note in the city's song. */
