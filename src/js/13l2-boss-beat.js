@@ -179,8 +179,8 @@ const SPB_L={1:.25,2:.55,3:1},SPB_S={1:.15,2:.45,3:.8};
   /* standing and walking: the spear's butt on the ground on his right hand's slaps; standing still, his left foot stamps too */
   const s=spArm(1,SPB_S),th=1.02+s*.75,f=speed>0?0:spArm(-1,SPB_S);let L0=lx-f*1.05,A1=-th,S1=th-sx,F=sx+nod*.07,H=.72+py-nod*.02;
   /* the lunge */
-  if(w>0){const l=spArm(-1,SPB_L),r=spArm(1,SPB_L),lo=l<r?1.05:1.39,m=Math.min(l,r),ph=lo-.62*Math.min(1,m*1.6),mix=(a,c)=>a+(c-a)*w;
-    H=mix(H,.42+.05*m);F=mix(F,ph);L0=mix(L0,-1);b.rotation.x=F;U.legs[1].rotation.x=mix(rx,1)-F;U.arms[0].rotation.x=mix(ax,-2.7*l-F);U.arms[1].rotation.x=mix(A1,-2.7*r-F);U.spear.rotation.set(S1*(1-w),0,w*1.5);}
+  if(w>0){const l=spArm(-1,SPB_L),r=spArm(1,SPB_L),lo=l<r?1.05:1.32,m=Math.min(l,r),ph=lo-.62*Math.min(1,m*1.6),mix=(a,c)=>a+(c-a)*w;
+    H=mix(H,.42+.05*m);F=mix(F,ph);L0=mix(L0,-1);b.rotation.x=F;U.legs[1].rotation.x=mix(rx,1)-F;U.arms[0].rotation.x=mix(ax,-2.7*l-F);U.arms[1].rotation.x=mix(A1,-2.7*r-F);U.spear.rotation.set(S1*(1-w),0,w*1.57);}
   else{b.rotation.x=F;U.legs[1].rotation.x=rx-(F-sx);U.arms[1].rotation.x=A1-F;U.spear.rotation.set(th,0,0);}
   U.legs[0].rotation.x=L0-(w>0?F:F-sx);b.position.y=H-.72*Math.cos(F);b.position.z=-.72*Math.sin(F)+.72*Math.sin(sx)*(1-w);};}
 function spbDist(){const E=SP.boss;return E?_dA.copy(E.p).multiplyScalar(R+1).distanceTo(camera.position):99;}
