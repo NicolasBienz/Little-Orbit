@@ -33,6 +33,7 @@ var INK_ST={
   back:{n:'Smudge Alley',w:1.3,pw:0,lane:1,p:[[29,3.5],[31,15],[26,27],[17,32],[5,34]]},
   old:{n:'Old Street',w:1.9,pw:1.1,p:[[1,84],[8,90],[19,90],[26,84],[28,72],[23,60]]}};
 var INK_RAIL=[[0,-75],[-30,-69],[-56,-51],[-73,-24],[-75,6],[-68,36],[-46,62],[-14,74],[20,74],[50,62],[74,42],[86,16],[84,-14],[74,-42],[42,-69]];/* the elevated railway, all round the town */
+var INK_CHY={x:61,z:-70,r:13,h:1.6};
 var INK_WATER=[[110,2,30],[99,-33,15],[95,39,14]],INK_HILL={x:7,z:-104,r:29,h:7.5};
 function inkCurve(p,loop,st=1.3){const c=new THREE.CatmullRomCurve3(p.map(q=>new THREE.Vector3(q[0],0,q[1])),!!loop,'centripetal'),n=Math.ceil(c.getLength()/st);return c.getSpacedPoints(n).map(v=>inkP(v.x,v.z));}
 const INK_SEG=new Map(),_ink=q=>Math.floor(q*INK_R/8)+20,_inkK=(x,y,z)=>x*1600+y*40+z;
@@ -52,7 +53,7 @@ const INK_PAD=[{x:0,z:0,r:15.5},{x:74,z:3,r:8},{x:76,z:14,r:8},{x:-69,z:4,r:9},{
 const inkWet=(x,y,z)=>{let m=99;for(const c of INK_WC)m=Math.min(m,_inC(x,y,z,c));return m;};
 /* ---- heights ---- flat in town and on the page (what the player builds stands on the bare ball), a hill in the north, rolling ink hills beyond */
 let INK_NZ=null;function inkHt(x,y,z){const N=INK_NZ||(INK_NZ=mineNoise(1933)),a=Math.acos(Math.max(-1,Math.min(1,y)))*INK_R;let h=0;const hl=_inC(x,y,z,INK_HILL,0);if(hl<INK_HILL.r)h=INK_HILL.h*mSS(INK_HILL.r,11,hl);
-  if(a>78){const pg=_inC(x,y,z,INK_PG),wt=inkWet(x,y,z);h=Math.max(h,mSS(78,98,a)*mSS(2,16,pg)*mSS(1.5,14,wt)*(2.6+3.4*N(x*3.3,y*3.3,z*3.3)+1.1*N(x*9,y*9,z*9)));}return Math.max(0,h);}
+  if(a>78){const pg=_inC(x,y,z,INK_PG),wt=inkWet(x,y,z);h=Math.max(h,mSS(78,98,a)*mSS(2,16,pg)*mSS(1.5,14,wt)*(2.6+3.4*N(x*3.3,y*3.3,z*3.3)+1.1*N(x*9,y*9,z*9)));}/* the church stands level on its own rise */const ch=_inC(x,y,z,INK_CHY,0);if(ch<21)h+=(INK_CHY.h-h)*mSS(21,13.5,ch);return Math.max(0,h);}
 function inkRaw(x,y,z){const q=inkRoad(x,y,z);let pe=q.pe;for(const c of INK_PAD)pe=Math.min(pe,_inC(x,y,z,c));for(const H of IKW.lotNear?IKW.lotNear(x,y,z):[])pe=Math.min(pe,H);const e=q.e;return[inkHt(x,y,z),Math.max(-6,Math.min(6,e)),Math.max(-6,Math.min(6,pe)),inkGlow(x,y,z)];}
 function inkRaw2(x,y,z){const q=inkRoad(x,y,z);return[Math.max(-6,Math.min(6,q.t)),Math.max(-6,Math.min(6,q.r)),0,0];}
 /* lamplight on the ground: a hard-edged pool with a soft glow round it (0..1.3), from IKW.lamps {p direction, r, k} */
@@ -82,6 +83,8 @@ function inkMove(st){const R0=(st.size||26)/2,V=a=>new THREE.Vector3(...a).norma
   if(st.landing){const d=V(st.landing);st.landing=A((home&&home.d.angleTo(d)*R0<home.r+1.5?N:W(d)).p(d));}
   const keep=[];for(const l of lakes){const m=l===home?N:M,q=m.p(l.d);if(l!==home&&(q.angleTo(C)*INK_R>36||home&&q.angleTo(N.p(home.d))*INK_R<l.r+home.r+2||q.angleTo(inkP(22,99))*INK_R<l.r+7))continue;keep.push([q.x,q.y,q.z,l.r]);}
   st.water={v:6,lakes:[...INK_WATER.map(([x,z,r])=>[...inkP(x,z).toArray(),r]),...keep.sort((a,b)=>(a[3]===(home&&home.r)?-1:0)).slice(0,6)],rivers:[]};
+  /* the old landing spot was often in the shallows: the nearest dry one with room */if(st.landing){const d=V(st.landing),F=inkFr(d,EX),th=[...Object.values(st.items),...Object.values(st.npcs||{})].filter(i=>i.p&&!i.lot).map(i=>V(i.p)),dry=q=>waterDist(q,st.water)>2.2&&th.every(i=>i.angleTo(q)*INK_R>1.7)&&Object.values(st.lots).every(L=>V(L.c).angleTo(q)*INK_R>Math.hypot(L.w,L.h)+1.2);
+    for(let i=0;i<900;i++){const a=i*2.4,r=.32*Math.sqrt(i),q=d.clone().addScaledVector(F.x,Math.cos(a)*r/INK_R).addScaledVector(F.z,Math.sin(a)*r/INK_R).normalize();if(dry(q)){st.landing=A(q);break;}}}
   {const n=st.npcs=st.npcs||{},p=inkP(5,8.5);n.newsie={p:A(p),f:A(inkP(0,20).sub(p).normalize())};}
   st.size=INK_R*2;st.noirV=2;st.inkV=1;st.nature=1;st.loose=1;return st;}
 /* called by noirState (14) */
