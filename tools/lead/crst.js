@@ -1,0 +1,1 @@
+(()=>{const r=renderer.render;renderer.render=()=>{};let o='',n=0;const t0=new Event('x').timeStamp;try{while(!(fp&&!intro)&&n<2500&&new Event('x').timeStamp-t0<40000){STEP(1,.05);n++;}o=n+' frames: intro '+!!intro+' fp '+!!fp+' in rocket '+!!(fp&&fp.inRocket)+' here '+here()+' '+state.name+' cockpit '+!!(intro&&intro.cock);}catch(e){o=e.stack;}renderer.render=r;return o;})()
