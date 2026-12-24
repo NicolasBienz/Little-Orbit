@@ -83,4 +83,5 @@ styled('nbench',{seat:S2,ink:.010,near:14,rad:.8,
     both(s=>{const x=s*.54,N=12,O=[];for(let i=0;i<N*3;i++){const t=i/(N*3)*2*PI,k=i%3?1:.965;O.push([Math.cos(t)*.165*k,Math.sin(t)*.165*k]);}K.body(F,O,[[-.02,.425],[-.002,.425],[.018,.33],[.026,.215],[.018,.10],[-.002,.0],[-.02,0]],a,x,0,0,{cs:.95});K.put(F,DK.CYL(.155,.02,24),a,x,.408,0);for(const[y,r]of[[.375,.176],[.29,.188],[.14,.188],[.050,.176]])K.body(F,ell(r,r,28),[[-.006,y+.014],[.002,y+.014],[.003,y],[.002,y-.014],[-.006,y-.014]],b,x,0,0,{round:1});
       K.box(F,.055,.70,.045,a,s*.62,.62,-.245,{rx:-.14,b:.004});});K.box(F,1.62,.045,.215,a,0,.4575,.115,{gr:'h',b:.006,ry:.012});K.box(F,1.56,.045,.200,a,.02,.4575,-.105,{gr:'h',b:.006,ry:-.010});K.box(F,1.58,.150,.032,a,0,.80,-.250,{gr:'h',rx:-.14,rz:.012,b:.005});for(const x of[-.62,.62])for(const y of[.76,.84])K.bolt(F,b,x,y,-.226-(y-.8)*.14,{r:.009});for(const x of[-.54,.54])for(const z of[.115,-.105])K.put(K.fine,dome(.008),b,x,.480,z,{rx:-PI/2});}}
   ]});
+for(const id of['nlamp','nhydrant'])BX.light(id);BX.light('nbench',{far:42});
 }
