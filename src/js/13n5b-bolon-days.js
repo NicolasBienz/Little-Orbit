@@ -8,7 +8,7 @@ function*gLine(N,at,k,q,secs,cost,item){const Q=lineOf(at,k,q);if(!Q.sp.length)r
 function*gSpot(N,s,secs,pose,o={}){if(!s)return;s.who=N;yield{go:s};yield{wait:secs,pose,f:s.f,...o};s.who=null;}
 function*gSit(N,s,secs,pose='sit',o={}){if(!s)return;s.who=N;yield{go:s};yield{sit:s,wait:secs,pose,...o};s.who=null;}
 /* ---- the errands ---- */
-/* food: 13n5d (the restaurant) */
+/* the restaurant: 13n5d. What visitors do at the other places: 13n5b3 */
 function*gRide(N,R){const s=BOL.spots.park.find(q=>q.k==='ride'&&(q.r===R||q.ride===R.id));if(!s)return;const Q=R.Q=R.Q||{L:[]};if(Q.L.length>9)return;Q.L.push(N);N.item=N.item===3?3:0;const G=NAV.park,[x0,z0]=s.xz||(s.xz=bolXZ('park',s.p.clone().normalize())),[fx,fz]=(()=>{const q=bolXZ('park',s.p.clone().addScaledVector(s.f,.5).normalize());return[(q[0]-x0)*2,(q[1]-z0)*2];})();
   const place=i=>{let x=x0-fx*(.4+i*.72)+fz*.18*Math.sin(i*1.3),z=z0-fz*(.4+i*.72)-fx*.18*Math.sin(i*1.3);const k=navFree(G,x,z);if(k>=0&&navK(G,x,z)!==k){x=(k%G.n-G.h)*NC;z=(Math.floor(k/G.n)-G.h)*NC;}return{at:'park',p:bolP('park',x,z).multiplyScalar(BOL_R),xz:[x,z],f:s.f};};
   let cur=-1,w=0,seat=-1;for(;;){const i=Q.L.indexOf(N);if(i!==cur){cur=i;yield{go:place(i)};continue;}if(i<4&&R.st==='load'&&R.t>1&&R.k<.06){seat=freeSeat(R,N.i);if(seat>=0)break;}w+=.35;if(w>60||bolDusk(.67)){Q.L=Q.L.filter(q=>q!==N);return;}yield{wait:.35,pose:i%2?'stand':'hips',f:s.f};}
