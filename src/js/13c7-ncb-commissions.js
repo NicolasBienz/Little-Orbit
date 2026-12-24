@@ -26,11 +26,11 @@ const NCB_RQ={
  max:{t:a=>`Under ₵${fmt(a)}`,f:(O,l,a)=>{const v=ncbLotValue(l);return[v>0&&v<=a?1:0,1,'₵'+fmt(v)];}}};
 /* one a row: r..to ranks, m minutes it takes, sz the lot, sh = the walls stand already (a shell of that style), rq(rank, rnd) */
 const NCB_COM=[
- {id:'nest',r:1,to:4,who:'Dot Buttons',t:'A first flat',m:5,sz:[4,4],sh:'tudor',bud:900,say:'Four walls and an echo. Make it a home?',rq:()=>[['use','home'],['com',30]]},
+ {id:'nest',r:1,to:4,who:'Dot Buttons',t:'A first flat',m:5,sz:[4,4],sh:'tudor',bud:1700,say:'Four walls and an echo. Make it a home?',rq:()=>[['use','home'],['com',30]]},
  {id:'shopfit',r:1,to:5,who:'Gus Gasket',t:'A corner shop',m:5,sz:[4,4],sh:'tudor',bud:900,say:'I have three hundred teapots and nowhere to put one.',rq:k=>[['use','shop'],['lit',50]].concat(k>2?[['bea',35]]:[])},
  {id:'noodle',r:1,to:6,who:'Yuki Noodle',t:'A noodle bar',m:6,sz:[4,5],sh:'tudor',bud:1300,say:'The soup is ready. The room is not.',rq:k=>[['use','noodle'],['seat',4+k]]},
- {id:'tiny',r:2,to:7,who:'Pim Dimple',t:'The smallest house',m:8,sz:[4,4],bud:1600,say:'I own one spoon. It should not be far to the spoon.',rq:()=>[['use','home'],['small',7],['win',2],['max',2200]]},
- {id:'gall',r:2,to:8,who:'Coco Quill',t:'A gallery',m:8,sz:[5,6],bud:3000,say:'My paintings lean on each other. They are not even friends.',rq:k=>[['use','gallery'],['art',4+k],['lit',60]]},
+ {id:'tiny',r:2,to:7,who:'Pim Dimple',t:'The smallest house',m:8,sz:[4,4],bud:2200,say:'I own one spoon. It should not be far to the spoon.',rq:()=>[['use','home'],['small',7],['win',2],['max',2200]]},
+ {id:'gall',r:2,to:8,who:'Coco Quill',t:'A gallery',m:8,sz:[5,6],bud:4600,say:'My paintings lean on each other. They are not even friends.',rq:k=>[['use','gallery'],['art',4+k],['lit',60]]},
  {id:'garden',r:3,to:10,who:'Pearl Moss',t:'A garden on the roof',m:12,sz:[5,5],bud:5200,say:'Down here my beans get neon burn.',rq:k=>[['use','home'],['terr',6+k],['plant',5+k]]},
  {id:'arcade',r:3,to:9,who:'Ozzy Pixel',t:'An arcade',m:10,sz:[6,7],bud:6000,say:'It must glow so hard that the moon complains.',rq:(k,r)=>[['use','arcade'],['front',r()<.5?'chrome':'magenta'],['tile',16+k*2]]},
  {id:'bar',r:3,to:10,who:'Lola Static',t:'A bar with a view',m:12,sz:[5,6],bud:6500,say:'Upstairs, please. My guests fall down by themselves.',rq:k=>[['use','bar'],['lv',2],['seat',6+k]]},

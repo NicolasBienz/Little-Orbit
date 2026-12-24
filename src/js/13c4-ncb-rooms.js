@@ -88,7 +88,7 @@ NCB.map=new Map();NCB.rv=0;
 ncbRead=read;}
 var ncbRead,ncbUseOf;
 /* what's known of a lot now */
-const ncbInfo=lot=>NCB.map.get(lot)||null,ncbUnits=()=>{const o=[];for(const O of NCB.map.values())for(const u of O.units)o.push(u);return o;};
+const ncbInfo=lot=>NCB.map.get(lot)||null,/* yours only: a client's house, being built or handed over, brings no tenants, rent or grants (all=1: those too) */ncbUnits=all=>{const o=[];for(const[k,O]of NCB.map){const L=state.lots[k];if(!all&&(!L||L.com||L.owner==='client'))continue;for(const u of O.units)o.push(u);}return o;};
 function ncbScan(lot){let O=null;try{O=ncbRead(lot);}catch(e){console.error('ncbRead',e);}if(O)NCB.map.set(lot,O);else NCB.map.delete(lot);return O;}
 /* read again a moment after something changed, a lot a frame */
 {let sig=null,wait=0,q=[];const c0=commit;commit=function(...a){const r=c0(...a);NCB.dirty=1;return r;};const u0=undo;undo=function(...a){const r=u0(...a);NCB.dirty=1;return r;};const r0=redo;redo=function(...a){const r=r0(...a);NCB.dirty=1;return r;};
