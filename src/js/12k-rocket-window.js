@@ -44,6 +44,7 @@ vec3 sqzOn(vec3 w){vec3 u=(uSqHi*vec4(w,1.)).xyz;float L=max(length(u),1e-3);vec
 `,SQZ_HEAD='transformed=(inverse(modelMatrix)*vec4(sqzOn((modelMatrix*vec4(transformed,1.)).xyz),1.)).xyz;';
 function sqzPatch(T){if(!T)return;const wn=new Set();if(T.head)T.head.traverse(o=>wn.add(o));T.root.traverse(o=>{if(!o.isMesh||!o.material)return;const hat=wn.has(o),m0=o.material;if(m0.userData.sqz)return;
   const ob=m0.onBeforeCompile,ck=m0.customProgramCacheKey,m=m0.clone();m.userData.sqz=1;if(m0.defines)m.defines={...m0.defines};/* clone() leaves these out */
+  if(m0.isShaderMaterial)Object.assign(m.uniforms,m0.uniforms);/* a copy's numbers would stand still: the ink of a tool that bends (12c) */
   m.onBeforeCompile=(sh,r)=>{if(ob&&ob!==THREE.Material.prototype.onBeforeCompile)ob.call(m0,sh,r);Object.assign(sh.uniforms,SQZ);
     const little=sh.vertexShader.includes('attribute float aPart');
     sh.vertexShader='uniform float uSqOn,uSqR,uSqH,uSqG,uSqX;uniform vec3 uSqW,uSqN,uSqS,uSqU,uSqA;uniform mat4 uSqHm,uSqHi;\n'+sh.vertexShader.replace('void main() {',SQZ_HEADF+'void main() {').replace('#include <project_vertex>',hat?'if(uSqOn>0.)'+SQZ_HEAD+'\n#include <project_vertex>':(little?'float sqArm=max(step(2.5,aPart)*step(aPart,6.5),step(abs(aPart),.5)*smoothstep(-.10,-.15,-abs(position.x+.0255)+.0)*smoothstep(.62,.56,position.y)*smoothstep(.2,.26,position.y));\n':'')+(little?'if(uSqOn>0.&&aPart>6.5&&aPart<7.5)'+SQZ_HEAD+'else ':'')+SQZ_GLSL.replace('SQZ_ARM',little?'sqArm':'0.')+'#include <project_vertex>');};
@@ -51,8 +52,3 @@ function sqzPatch(T){if(!T)return;const wn=new Set();if(T.head)T.head.traverse(o
 /* where his head is now, for what sits on it; after toonAnim, once he's in place */
 function sqzHead(T){const h=T&&T.head;if(!h)return;h.updateWorldMatrix(true,false);const r=.203*LITTLE.S/h.scale.x;SQZ.uSqHm.value.copy(h.matrixWorld).multiply(new THREE.Matrix4().makeTranslation(0,.27,0)).multiply(new THREE.Matrix4().makeScale(r,r,r));SQZ.uSqHi.value.copy(SQZ.uSqHm.value).invert();}
 function sqzSet(on,W,N,U){SQZ.uSqOn.value=on;if(W)SQZ.uSqW.value.copy(W);if(N)SQZ.uSqN.value.copy(N);if(U){SQZ.uSqU.value.copy(U).addScaledVector(N,-U.dot(N)).normalize();SQZ.uSqS.value.crossVectors(SQZ.uSqU.value,N).normalize();}}
-/* a hand reaching for a point in the world: the glove goes there, the arm hose bends to follow */
-function reachHand(T,i,pt,k=1){const sx=i?-1:1;T.root.updateMatrixWorld(true);const inv=T.root.matrixWorld.clone().invert();
-  const sho=new V3(sx*.2,.33,0).applyMatrix4(T.body.matrixWorld).applyMatrix4(inv),to=pt.clone().applyMatrix4(inv),hand=T.gl[i].position.clone().lerp(to,k);
-  const L=sho.distanceTo(hand),mx=.62;if(L>mx)hand.copy(sho).addScaledVector(hand.clone().sub(sho).normalize(),mx);
-  const elbow=sho.clone().lerp(hand,.5).add(new V3(sx*.08,-.06,0));bendHose(T.arms[i],sho,hand,elbow);T.gl[i].position.copy(hand);}

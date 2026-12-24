@@ -131,7 +131,7 @@ function styLod(){const e=camera.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14]
   for(const r of STYL){const G=r.G;if(!G.parent){STYL.delete(r);continue;}
    /* standing still: worked out only when it was moved */const P=G.position,Q=G.quaternion,S=G.scale,w=r.pos;if(!w||w[0]!==P.x||w[1]!==P.y||w[2]!==P.z||w[3]!==Q.x||w[4]!==Q.y||w[5]!==Q.z||w[6]!==Q.w||w[7]!==S.x||w[8]!==S.y){r.pos=[P.x,P.y,P.z,Q.x,Q.y,Q.z,Q.w,S.x,S.y];G.matrixWorldAutoUpdate=true;G.updateMatrixWorld(true);r.c=(r.p.lo?_sfV.copy(r.p.lo.o):_sfV.set(0,.5,0)).multiplyScalar(r.s).applyMatrix4(G.matrixWorld).clone();}
    const lo=r.p.lo,d=Math.hypot(r.c.x-cx,r.c.y-cy,r.c.z-cz),R=(lo?lo.r:1)*r.s*Math.max(1,S.x);
-   if(r.an){let up=false;if(G.visible&&d<sl){if(d<R+3)up=true;else{_sfS.center.copy(r.c);_sfS.radius=R*1.4+.3;up=_sfF.intersectsSphere(_sfS);}}r.up=up;G.matrixWorldAutoUpdate=up;}else G.matrixWorldAutoUpdate=false;
+   if(r.an){let up=false;if(G.visible&&d<(r.slp||sl)){if(d<R+3)up=true;else{_sfS.center.copy(r.c);_sfS.radius=R*1.4+.3;up=_sfF.intersectsSphere(_sfS);}}r.up=up;G.matrixWorldAutoUpdate=up;}else G.matrixWorldAutoUpdate=false;
    if(!lo)continue;if(!r.far){r.pos=null;styFar(r);continue;}if(!G.visible)continue;
    const m=Math.max(.3,d-R*.8)/px/r.s,v0=r.lv,a=lo.c/m,b=lo.c2/m;/* pixels a cell covers */let v=b<k2*(v0===2?1.06:1)?2:a<k1*(v0>=1?1.06:1)?1:0;if(STY.lv!=null)v=STY.lv;if(v!==v0)styLv(r,v);
    /* lamps switched on and off, new paint */if(r.lv)for(const f of r.lv===1?r.far.a:r.far.b)if(f.n&&f.m.material!==f.n.o.material)f.m.material=f.n.o.material;}}

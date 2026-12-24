@@ -350,9 +350,8 @@ function updateSky(t){
 
 
 /* ---------- lots: a building plot placed anywhere, turned any way, with its own square grid ----------
-   A lot is partly flattened (FLAT of the way from the planet's curve to a flat plane), and big lots on small
-   planets flatten less so the plinth under their edges stays below MAXLIFT. */
-const T=2,FLAT=.65,MAXLIFT=.6,LOT_TILE=25,LOT_SIZES=[2,3,4,5,6,8,10,12];
+   */
+const T=2,LOT_TILE=25,LOT_SIZES=[2,3,4,5,6,8,10,12];
 const maxSide=()=>Math.min(12,Math.floor(R*.9/T));
 function prepLot(rec){const c=new V3(...rec.c).normalize(),ex=new V3(...rec.ex);ex.addScaledVector(c,-ex.dot(c)).normalize();const ez=new V3().crossVectors(ex,c);
   /* sink the flat lot only until the middle of its nearest edges sits just above the ground, so grass never rises over

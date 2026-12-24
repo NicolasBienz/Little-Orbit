@@ -111,7 +111,7 @@ function flyEnd(){if(!FLY.on)return;FLY.on=false;FLY.f=null;scene.matrixAutoUpda
    (refreshMini used to make them all in one go, a second and a half after the start). If you're quicker than that, the rocket flies on among the stars for a moment before it turns (titleHold, 12) */
 var TRD={it:null,st:null,av:null,ready:false,max:3.5};
 function*titleJob(){const wait=function*(s){for(const t=clock.elapsedTime+s;clock.elapsedTime<t;)yield 1;};
-  while(window.modelsPending||FINQ.length)yield 1;yield*wait(.1);
+  while(window.modelsPending)yield 1;yield*wait(.1);
   if(TOON.tpl&&!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);yield;}if(TOON.av){sqzPatch(TOON.av);/* he climbs out of the window: another shader (12k) */yield;}TRD.av=TOON.av;
   /* what casts a shadow is found by the sweep of 13e, twice a second */yield*wait(.6);
   gpuAsk([planet,water,avatar]);const W=wreckInfo();if(W){cam.f.copy(W.P);gpuAsk(W.o);}yield;
@@ -135,5 +135,18 @@ function readyTick(){const t0=performance.now(),used=()=>performance.now()-t0;if
   if(PREP.id&&!flight&&rkInside&&ENG.cine){const m=minis.get(PREP.id);if(m&&used()<5)worldWork(PREP.id,m.st,3);}
   if(intro)titleTick();else if(!flight&&!LND.on&&!(fp&&fp.dive)&&clock.elapsedTime>1){/* you were quicker, or there was no title: the rest of the sky, now that you stand there */if(!TRD.it&&!MINI_ST)TRD.it=refreshMiniJob();
     if(TRD.it){let r;try{r=TRD.it.next();}catch(e){r={done:true};}if(r.done)TRD.it=null;}}
-  if(gpuLeft()&&!LND.on)gpuTick(Math.max(1.5,6-used()));}
+  if(gpuLeft()&&!LND.on&&!landingNow())gpuTick(Math.max(1.5,6-used()));}
 {const l0=landTick;landTick=function(dt){l0(dt);readyTick();};}
+/* ================= what you look at =================
+   Six times a second the game looks along your aim (updateBpTip, 08) and three.js goes through every piece of every thing on the planet for it: a tenth of a second on a well-built one. For a short
+   ray only the things that stand near enough are asked. AIMR: how far a thing may reach from where it stands, generously */
+var AIMCUT=true;
+function aimR(rec){if(!rec)return 60;let r=0;try{r=radRec(rec);}catch(e){}const B=BR[rec.type];return Math.max(18,(r||0)*3+8,B?B[0]*2.5+8:0,(rec.len||0)*2+8);}
+/* and the things are asked once: the six or seven questions of one look all use the same ray (AIMM) */
+var AIMM={o:new V3(),d:new V3(),far:-1,t:-1,v:-1,h:null};
+{const i0=ray.intersectObjects;ray.intersectObjects=function(L,rec,out){if(!AIMCUT||!rec||!(this.far<60)||!Array.isArray(L)||!L.includes(groups.items))return i0.call(this,L,rec,out);
+    const M=AIMM,o=this.ray.origin,d=this.ray.direction,t=clock.elapsedTime;
+    if(!M.h||M.t!==t||M.v!==ITMV||M.far!==this.far||!M.o.equals(o)||!M.d.equals(d)){const Q=[];for(const c of groups.items.children){const u=c.userData;if(c.position.lengthSq()<R*R*.25||u.key==null||c.position.distanceTo(o)<this.far+aimR(state.items[u.key]))Q.push(c);}
+      M.h=i0.call(this,Q,true);M.o.copy(o);M.d.copy(d);M.far=this.far;M.t=t;M.v=ITMV;}
+    const K=L.filter(g=>g!==groups.items),H=out||[];H.push(...M.h);if(K.length)H.push(...i0.call(this,K,true));if(K.length||out)H.sort((a,b)=>a.distance-b.distance);return H;};
+ const j0=ray.intersectObject;ray.intersectObject=function(o,rec,out){return o===groups.items?this.intersectObjects([o],rec!==false,out):j0.call(this,o,rec,out);};}

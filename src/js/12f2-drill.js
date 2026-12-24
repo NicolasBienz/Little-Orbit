@@ -59,19 +59,6 @@ var DRILL_ITEMS=[
     const lid=new THREE.Group();lid.position.set(0,.5,-.28);g.add(lid);bx(lid,.92,.05,.57,W,0,.025,.28);const open=drillBoxTaken();lid.rotation.x=open?-1.9:0;
     inkOut(g);return g;}}];
 for(const x of DRILL_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{mvein:.75,mdrillbox:.55});
-/* ---- the mining world: veins on the hillsides and along the tunnel walls, the crate by the landing (old saves get them once) ---- */
-function mineExtras(st){if(!st||!st.mine||st.drillV===1)return false;const M=st.mine,R0=(st.size||140)/2,mins=['iron','iron','copper','copper','gold','crystal'];let n=0;
-  const put=(type,d,extra)=>{const f=new THREE.Vector3().randomDirection();f.addScaledVector(d,-f.dot(d)).normalize();st.items['dv'+(n++)]=Object.assign({type,p:d.toArray(),f:f.toArray(),t0:Date.now()-1e7},extra);};
-  const near=(d,r)=>Object.values(st.items).some(it=>it.p&&new THREE.Vector3(...it.p).distanceTo(d)*R0<r);
-  /* on the hills: anywhere from the foot to most of the way up */
-  let made=0;for(let k=0;k<4000&&made<34;k++){const d=new THREE.Vector3().randomDirection(),h=mineH(d,M,R0);if(h<.8||mineTun(d,M,R0)||near(d,2.2))continue;
-    put('mvein',d,{y:h-.15,min:mins[made%mins.length],placed:0});made++;}
-  /* in the tunnels: against the walls, every few metres */
-  for(const T of M.tunnels){for(let i=4;i<T.pts.length-4;i+=7){const a=new THREE.Vector3(...T.pts[i]).normalize(),b=new THREE.Vector3(...T.pts[i+1]).normalize(),fw=b.clone().sub(a).normalize(),side=new THREE.Vector3().crossVectors(a,fw).normalize();
-      const d=a.clone().addScaledVector(side,(((i/7)|0)%2?1:-1)*(T.rad[i]*.62)/R0).normalize();if(near(d,1.6))continue;put('mvein',d,{y:0,min:mins[(i+made)%mins.length],placed:0});made++;}}
-  /* the crate, a few metres from where you land */
-  const L=new THREE.Vector3(...st.landing),[e1]=basisAt(L);put('mdrillbox',L.clone().addScaledVector(e1,4.5/R0).normalize(),{y:0,placed:0});
-  st.drillV=1;return true;}
 /* ---- E at the crate: the drill is yours ---- */
 function drillBoxNear(){if(!fp||!state)return null;const me=fp.p.clone().multiplyScalar(R+fp.h);let best=null,bd=2;
   for(const[k,rec]of Object.entries(state.items))if(rec.type==='mdrillbox'){const o=objs.items.get(k);if(!o)continue;const d=o.getWorldPosition(new V3()).distanceTo(me);if(d<bd){bd=d;best=k;}}return best;}

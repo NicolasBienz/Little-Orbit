@@ -56,7 +56,7 @@ function fpHand(local,haft){const g=new THREE.Group();
   g.traverse(o=>{o.frustumCulled=false;if(o.material===glove)o.userData.maskH=mk;});return g;}
 function fpHandsAttach(){if(!FPH.tpl)return;
   const I=uhToolIdle();
-  for(const[vm,K,haft]of[[typeof AXE!=='undefined'&&AXE.vm,typeof AXE_VM!=='undefined'&&AXE_VM,'#4f321e'],[typeof PICK!=='undefined'&&PICK.vm,typeof PICK_VM!=='undefined'&&PICK_VM,'#4a3628']]){
+  for(const[vm,K,haft]of[[typeof AXE!=='undefined'&&AXE.vm,typeof AXE_VM!=='undefined'&&AXE_VM,'#4f321e'],[typeof PICK!=='undefined'&&PICK.vm,typeof PICK_VM!=='undefined'&&PICK_VM,'#4a3628'],...swtVMs()]){
     if(!vm||!K||FPH.done.has(vm))continue;const tool=vm.children[0];if(!tool)continue;
     K.idle.p.copy(I.p);K.idle.q.copy(I.q);if(K.off)K.idle.p.add(K.off);
     /* hands in the tool's own frame: undo the tool's resting pose (and its .6 scale), then apply the camera placement */
@@ -69,7 +69,7 @@ const INK_ARM=INK_PEN.clone();INK_ARM.uniforms.uW.value=.0034;
 const _ud=new V3(),_ud2=new V3(),_uc=new THREE.Matrix4();
 const FPA={r:.0155,arms:[],w:[new V3(),new V3()]};
 function fpArmsTick(held){
-  const vm=held==='axe'&&typeof AXE!=='undefined'?AXE.vm:held==='pickaxe'&&typeof PICK!=='undefined'?PICK.vm:null;
+  const vm=held==='axe'&&typeof AXE!=='undefined'?AXE.vm:held==='pickaxe'&&typeof PICK!=='undefined'?PICK.vm:swtHand(held);
   const h=vm&&vm.visible&&vm.children[0]&&vm.children[0].children.find(c=>c.userData.fpHand);
   if(!FPA.arms.length)for(let i=0;i<2;i++){const a=new THREE.Mesh(invhHose(),ARM_M),k=new THREE.Mesh(a.geometry,INK_ARM);a.add(k);a.frustumCulled=k.frustumCulled=false;a.visible=false;vmCam.add(a);FPA.arms.push(a);}
   if(h&&typeof fpArmCol==='function')ARM_M.uniforms.uCol.value.set(fpArmCol());

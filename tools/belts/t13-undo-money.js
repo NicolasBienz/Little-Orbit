@@ -1,0 +1,4 @@
+/* undo gives back what a thing cost, and leaves what was sold meanwhile alone; the panel's changes cost and give back the right sum */
+(()=>{const out=[];FBUILD_();profile.credits=1e6;FAC.idx=0;RAN_(300);const N0=()=>state.credits;
+begin();changed();const r={type:'ftable'};let c0=N0();SOLD_.cr=0;state.credits-=50;const mark=N0();RAN_(600);out.push('sold '+SOLD_.cr);undo();out.push('after undo +'+(N0()-c0)+' (should be '+SOLD_.cr+')');const s1=SOLD_.cr;redo();out.push('after redo '+(N0()-c0)+' (should be '+(SOLD_.cr-50)+')');
+const k=Object.keys(state.items).find(k=>state.items[k].lot==='tst'&&state.items[k].path),u=beltUnits(state.items[k]);c0=N0();const k2=facCfgDo(k,state.items[k],'t:fbelt3');out.push(u+' squares to express: '+(N0()-c0)+' (should be '+(-u*(80-ITEM_BY[k?.includes?'fbelt2':'fbelt'].price))+' if it was fast)');undo();out.push('undone: '+(N0()-c0));return out.join('\n')})()

@@ -239,7 +239,7 @@ var DCUTM=new Map();function doorCutM(m){if(m.side===THREE.DoubleSide)return m;l
 /* ---- placing one: the mouse picks the wall and where along it: the middle of a piece or the joint between two ---- */
 var DOOR_LAST={};/* the finishes last chosen for each kind, used for the next one */
 function doorHover(P,wo,wr,e,key){const def=DOOR_BY[doorType],w=state.walls[key],F=LF.get(e.lot);if(!def||!F){hideAll();hover=null;return;}let gi=P&&P.gi,gj=P&&P.gj;
-  if(wo){const p=ray.intersectObject(wo,true)[0]?.point;if(p){gi=p.dot(F.ex)/T+F.w/2;gj=p.dot(F.ez)/T+F.h/2;}}
+  if(wo){const f=isFence(wr)&&fenceAt(),p=f&&f.o===wo?f.p:ray.intersectObject(wo,true)[0]?.point;if(p){gi=p.dot(F.ex)/T+F.w/2;gj=p.dot(F.ez)/T+F.h/2;}}
   const S=w?doorSpot(w,key,def,wallLocal(w,gi,gj)[0]):null,k='d'+(S?S.key+'|'+S.x:key)+doorType+(S?S.why:'')+JSON.stringify(DOOR_LAST[doorType]||0);if(k===hoverKey)return;hoverKey=k;hl.visible=false;const why=S?S.why:def.gate?'Gates go in a fence':'Doors go in a wall';hover={key:S?S.key:key,x:S?S.x:0,bad:!!why,why};
   clearGhost();const r=S?S.w:e,dg=ghostReal(makeDoor({...r,style:r.style},doorType,WALL_H,null,{...DOOR_LAST[doorType],x:S?S.x:0,turn:S&&!def.open&&doorOut(r)<0?1:0}),!!why);
   /* the leaf sits inside the thicker wall: draw the preview on top, or the wall hides it */
