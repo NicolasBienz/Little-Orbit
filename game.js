@@ -3962,7 +3962,7 @@ const spearVM=new THREE.Group();spearVM.position.set(.3,-.26,-.5);spearVM.rotati
 const toolVM={};for(const kind of['axe','pickaxe','hammer','hoe']){const g=new THREE.Group();
   g.scale.setScalar(.6);g.position.set(.3,-.27,-.6);g.rotation.set(.35,.2,-.35);g.visible=false;vmCam.add(g);toolVM[kind]=g;}
 function spearUpdate(dt){if(fp&&(frame.ht=(frame.ht||0)+dt)>.25){frame.ht=0;renderHot();}const held=fp&&!fp.tp&&!fp.inRocket&&!fp.dive&&!fp.hs&&!fp.roll&&!flight&&!scope&&!camBlendOn()&&!wgShown()&&!VIT.use?heldItem():null;try{useVMTick(dt,held);}catch(e){if(!window._uvErr){window._uvErr=1;console.error(e);}}tillStep();spearThrust=Math.max(0,spearThrust-dt);const k=spearThrust>0?Math.sin((1-spearThrust/.35)*Math.PI):0,bob=Math.sin(performance.now()/400)*.008;
-  axeFxTick(dt);axeVM(dt,held);pickVM(dt,held);drillTick(dt,held);if(typeof fpHandsAttach==='function'&&FPH.tpl&&FPH.done.size<2)fpHandsAttach();if(typeof fpArmsTick==='function')fpArmsTick(held);for(const[kind,g]of Object.entries(toolVM)){if(kind==='axe'&&AXE.vm)continue;if(kind==='pickaxe'&&PICK.vm)continue;g.visible=held===kind;if(g.visible){g.rotation.x=.35-k*1.3;g.position.y=-.27+bob;}}
+  axeFxTick(dt);axeVM(dt,held);pickVM(dt,held);drillTick(dt,held);const swt=swtVM(dt,held);if(typeof fpHandsAttach==='function'&&FPH.tpl&&FPH.done.size<5)fpHandsAttach();if(typeof fpArmsTick==='function')fpArmsTick(held);if(swt)return;/* what follows is the old stiff motion */for(const[kind,g]of Object.entries(toolVM)){if(kind==='axe'&&AXE.vm)continue;if(kind==='pickaxe'&&PICK.vm)continue;g.visible=held===kind;if(g.visible){g.rotation.x=.35-k*1.3;g.position.y=-.27+bob;}}
   const on=held==='spear';spearVM.visible=on;if(!on)return;spearVM.position.z=-.5-k*.4;spearVM.position.y=-.26+bob;}
 /* a leaf (the bunch you hold, 12s2) */
 function leafMesh(){const sh=new THREE.Shape();sh.moveTo(0,0);sh.bezierCurveTo(.2,.08,.26,.32,0,.62);sh.bezierCurveTo(-.26,.32,-.2,.08,0,0);
@@ -5520,7 +5520,7 @@ const SW_TW={idle:0,up:-.62,cock:-1,hit:.34,thru:1.05,back:.1},SW_LN={idle:0,up:
 /* where the tool is at time t of a swing, for a set of keys; out.A, out.B, out.k name the keys it is between. The cartoon part: out.sx
    (longer the way it's moving), out.sy (along the handle), out.bend (the handle bending: 1 = the head trailing as far as it goes, -1 = whipped
    ahead), out.wob (stuck: radians the handle swings about the head), out.cr (crouched, 0..1, below 0 = stretched up), out.shv (shiver) */
-function axePose(K,t,out,stuck){const T0=CH.wind,T1=CH.up,T2=T1+CH.swing,S=K.s;let A='idle',B='idle',k=0,sz=null;out.jit=0;out.sx=out.sy=1;out.bend=out.wob=out.cr=out.shv=0;
+function axePose(K,t,out,stuck){if(K.fn)return K.fn(K,t,out);/* the hammer, hoe and spear: 13zx-toolswing */const T0=CH.wind,T1=CH.up,T2=T1+CH.swing,S=K.s;let A='idle',B='idle',k=0,sz=null;out.jit=0;out.sx=out.sy=1;out.bend=out.wob=out.cr=out.shv=0;
   if(t==null||t>=CH.dur){out.p.copy(K.idle.p);out.q.copy(K.idle.q);out.tw=out.ln=0;out.s=S?S.idle:1;out.A=out.B='idle';out.k=0;return out;}
   if(t<T0){const u=t/T0;B='up';k=ease(Math.pow(u,.85));sz=backOut(Math.min(1,u/.8));out.bend=-.75*Math.sin(Math.PI*Math.pow(u,.8));out.cr=k*.8;out.sy=1-.07*k;}
   else if(t<T1){const u=(t-T0)/(T1-T0);A='up';B='cock';k=easeOut(u);out.shv=Math.sin(t*150)*u;out.bend=.22*u+.1*out.shv;out.cr=.8+.2*u;out.sy=.93-.03*u;out.sx=1+.04*u;}
@@ -5556,7 +5556,7 @@ function toolBend(root,B={value:0}){const inv=new THREE.Matrix4();root.updateWor
 const TOOL_INK_B=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.0055},uB:{value:0},uBM:{value:null},uBI:{value:null}},
   vertexShader:BEND_GLSL+`attribute float iw;uniform float uW;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(toolBent(position+normalize(normal)*uW*iw),1.);}`,fragmentShader:`void main(){gl_FragColor=vec4(.02,.015,.012,1.);}`});
 /* a point on the handle's line at height y (tool space), bent */
-function bentPt(y,b,out){const h=Math.max(0,y-BEND_Y0)/(BEND_Y1-BEND_Y0);return out.set(-b*BEND_X*h*h,y-Math.abs(b)*BEND_X*h*h*.24,0);}
+function bentPt(y,b,out){const h=Math.max(0,y-BEND_Y0)/(BEND_Y1-BEND_Y0),c=Math.min(h,1.15);return out.set(-b*BEND_X*(c*c+2*c*(h-c)),y-Math.abs(b)*BEND_X*h*c*.24,0);}
 
 /* ---------- the smear: where the head has just been, drawn as one cream swoosh with two loose strokes beside it ----------
    Flat ribbons that always face you, thickest at the head and running out to nothing. smearSet(g, points (head first), eye, half width); in
@@ -5576,7 +5576,7 @@ function smearSet(g,pts,eye,W,inkW=0,back=.05){if(!pts||pts.length<3){g.visible=
         P.setXYZ(j++,p.x+sd.x*(c+w),p.y+sd.y*(c+w),p.z+sd.z*(c+w));P.setXYZ(j++,p.x+sd.x*(c-w),p.y+sd.y*(c-w),p.z+sd.z*(c-w));}
     P.needsUpdate=true;}}
 /* the stretch of time (in the swing) the smear covers now, or null: its tail catches the head up once the stroke is over */
-function smearSpan(t,stuck){const T1=CH.up,T2=T1+CH.swing,end=stuck?T2:T2+CH.thru*.75,a=Math.max(T1+.03,t-.062),b=Math.min(t,end);return b-a>(t>end?.024:.006)?[b,a]:null;}
+function smearSpan(t,stuck,K){const T1=K&&K.s0||CH.up,T2=K&&K.s1||T1+CH.swing,end=K&&K.s2||(stuck?T2:T2+CH.thru*.75),a=Math.max(T1+.03,t-.062),b=Math.min(t,end);return b-a>(t>end?.024:.006)?[b,a]:null;}
 
 /* called every frame from spearUpdate with what you're holding in first person */
 function axeVM(dt,held){AXE.shake*=Math.pow(.0005,dt);swKick.t+=dt;if(VMSM.g)VMSM.g.visible=false;const g=AXE.vm;if(!g)return;
@@ -5592,8 +5592,8 @@ function toolVMPose(g,C,K){const t=C&&!C.tp?C.t:null,stuck=C&&C.stuck,P=vmFit(ax
   if(P.wob||(stuck&&P.A==='hit'&&P.B==='hit')){/* the head stays where it bit; the handle and the hands swing about it */const at=_hv[0].set(0,.36*.6*K.s.hit,0).applyQuaternion(P.q).add(P.p);P.q.multiply(_wq.setFromAxisAngle(_zx,P.wob));P.p.add(at.sub(toolHeadAt(P,.36,_hv[1])));}
   g.position.copy(P.p);g.position.y+=bob+P.shv*.0035;g.position.x+=P.shv*.004;g.quaternion.copy(P.q);g.scale.set(P.s*P.sx,P.s*P.sy,P.s);
   if(g.userData.bend)g.userData.bend.value=P.bend;
-  if(!VMSM.g){VMSM.g=smearMake(false);vmCam.add(VMSM.g);}VMSM.on=true;const sp=t==null?null:smearSpan(t,stuck);if(!sp){VMSM.g.visible=false;return;}
-  const pts=[];for(let i=0;i<=12;i++)pts.push(toolHeadAt(vmFit(axePose(K,sp[0]+(sp[1]-sp[0])*i/12,_ps,false),K),.36,new V3()));smearSet(VMSM.g,pts,_hv[2].set(0,0,0),.075);}
+  if(!VMSM.g){VMSM.g=smearMake(false);vmCam.add(VMSM.g);}VMSM.on=true;const sp=t==null?null:smearSpan(t,stuck,K);if(!sp){VMSM.g.visible=false;return;}
+  const pts=[];for(let i=0;i<=12;i++)pts.push(toolHeadAt(vmFit(axePose(K,sp[0]+(sp[1]-sp[0])*i/12,_ps,false),K),K.hd||.36,new V3()));smearSet(VMSM.g,pts,_hv[2].set(0,0,0),.075*(K.sw||1));}
 var VMSM={g:null,on:false};
 
 
@@ -6635,6 +6635,7 @@ vec3 sqzOn(vec3 w){vec3 u=(uSqHi*vec4(w,1.)).xyz;float L=max(length(u),1e-3);vec
 `,SQZ_HEAD='transformed=(inverse(modelMatrix)*vec4(sqzOn((modelMatrix*vec4(transformed,1.)).xyz),1.)).xyz;';
 function sqzPatch(T){if(!T)return;const wn=new Set();if(T.head)T.head.traverse(o=>wn.add(o));T.root.traverse(o=>{if(!o.isMesh||!o.material)return;const hat=wn.has(o),m0=o.material;if(m0.userData.sqz)return;
   const ob=m0.onBeforeCompile,ck=m0.customProgramCacheKey,m=m0.clone();m.userData.sqz=1;if(m0.defines)m.defines={...m0.defines};/* clone() leaves these out */
+  if(m0.isShaderMaterial)Object.assign(m.uniforms,m0.uniforms);/* a copy's numbers would stand still: the ink of a tool that bends (12c) */
   m.onBeforeCompile=(sh,r)=>{if(ob&&ob!==THREE.Material.prototype.onBeforeCompile)ob.call(m0,sh,r);Object.assign(sh.uniforms,SQZ);
     const little=sh.vertexShader.includes('attribute float aPart');
     sh.vertexShader='uniform float uSqOn,uSqR,uSqH,uSqG,uSqX;uniform vec3 uSqW,uSqN,uSqS,uSqU,uSqA;uniform mat4 uSqHm,uSqHi;\n'+sh.vertexShader.replace('void main() {',SQZ_HEADF+'void main() {').replace('#include <project_vertex>',hat?'if(uSqOn>0.)'+SQZ_HEAD+'\n#include <project_vertex>':(little?'float sqArm=max(step(2.5,aPart)*step(aPart,6.5),step(abs(aPart),.5)*smoothstep(-.10,-.15,-abs(position.x+.0255)+.0)*smoothstep(.62,.56,position.y)*smoothstep(.2,.26,position.y));\n':'')+(little?'if(uSqOn>0.&&aPart>6.5&&aPart<7.5)'+SQZ_HEAD+'else ':'')+SQZ_GLSL.replace('SQZ_ARM',little?'sqArm':'0.')+'#include <project_vertex>');};
@@ -7068,7 +7069,7 @@ function fpHand(local,haft){const g=new THREE.Group();
   g.traverse(o=>{o.frustumCulled=false;if(o.material===glove)o.userData.maskH=mk;});return g;}
 function fpHandsAttach(){if(!FPH.tpl)return;
   const I=uhToolIdle();
-  for(const[vm,K,haft]of[[typeof AXE!=='undefined'&&AXE.vm,typeof AXE_VM!=='undefined'&&AXE_VM,'#4f321e'],[typeof PICK!=='undefined'&&PICK.vm,typeof PICK_VM!=='undefined'&&PICK_VM,'#4a3628']]){
+  for(const[vm,K,haft]of[[typeof AXE!=='undefined'&&AXE.vm,typeof AXE_VM!=='undefined'&&AXE_VM,'#4f321e'],[typeof PICK!=='undefined'&&PICK.vm,typeof PICK_VM!=='undefined'&&PICK_VM,'#4a3628'],...swtVMs()]){
     if(!vm||!K||FPH.done.has(vm))continue;const tool=vm.children[0];if(!tool)continue;
     K.idle.p.copy(I.p);K.idle.q.copy(I.q);if(K.off)K.idle.p.add(K.off);
     /* hands in the tool's own frame: undo the tool's resting pose (and its .6 scale), then apply the camera placement */
@@ -7081,7 +7082,7 @@ const INK_ARM=INK_PEN.clone();INK_ARM.uniforms.uW.value=.0034;
 const _ud=new V3(),_ud2=new V3(),_uc=new THREE.Matrix4();
 const FPA={r:.0155,arms:[],w:[new V3(),new V3()]};
 function fpArmsTick(held){
-  const vm=held==='axe'&&typeof AXE!=='undefined'?AXE.vm:held==='pickaxe'&&typeof PICK!=='undefined'?PICK.vm:null;
+  const vm=held==='axe'&&typeof AXE!=='undefined'?AXE.vm:held==='pickaxe'&&typeof PICK!=='undefined'?PICK.vm:swtHand(held);
   const h=vm&&vm.visible&&vm.children[0]&&vm.children[0].children.find(c=>c.userData.fpHand);
   if(!FPA.arms.length)for(let i=0;i<2;i++){const a=new THREE.Mesh(invhHose(),ARM_M),k=new THREE.Mesh(a.geometry,INK_ARM);a.add(k);a.frustumCulled=k.frustumCulled=false;a.visible=false;vmCam.add(a);FPA.arms.push(a);}
   if(h&&typeof fpArmCol==='function')ARM_M.uniforms.uCol.value.set(fpArmCol());
@@ -8969,14 +8970,14 @@ const _ls={P:{p:new V3(),q:new THREE.Quaternion()},P2:{p:new V3(),q:new THREE.Qu
 function lhSwing(T,o,K,sw){const U=T.U,S=LITTLE.S,M=T.mov,t=sw.t,C=T.swC||(T.swC={k:0,arm:[laNew(),laNew()]}),x0=LITTLE_X0;C.k=0;
   /* rest: the hanging hand and the tool in it, as cylinder keys round the middle of him */
   littleHandR(T,_lh.p,_lh.qb);const ix=_lh.p.x/S-x0,iz=_lh.p.z/S+.05,f0=Math.atan2(-ix,iz)/D2R;K.idle.p.set(f0,Math.hypot(ix,iz),_lh.p.y/S+.5);K.idle.q.copy(_lh.qb).multiply(LH_REST);
-  const P=axePose(K,t,_ls.P,sw.stuck),ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);},w=Math.min(ss(0,.10,t),1-ss(CH.dur-.17,CH.dur,t)),wl=Math.min(ss(.02,.15,t),1-ss(CH.dur-.25,CH.dur-.05,t));
+  const P=axePose(K,t,_ls.P,sw.stuck),ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);},w=Math.min(sw.from?1:ss(0,.10,t),1-ss(CH.dur-.17,CH.dur,t)),wl=Math.min(sw.from?1:ss(.02,.15,t),1-ss(CH.dur-.25,CH.dur-.05,t));
   /* the body: part of the turn is all of him, the rest his chest against his hips; leaning away, then into it */
   const yaw=P.tw*.42,cr=P.cr*1.25,my=M.scale.y;U.uTw.value=U.uTw.value*(1-w)+P.tw*.62;M.rotation.y+=yaw;M.rotation.x+=P.ln*.8;M.rotation.z+=-P.tw*.15;
   M.scale.y*=1-.11*cr;M.scale.x*=1+.055*cr;M.scale.z*=1+.055*cr;M.position.y+=.5*S*(M.scale.y-my);M.position.x+=(P.tw*.05+P.shv*.004)*S;
   U.uYaw.value-=yaw*.8;T.head.rotation.y-=yaw*.8;/* he keeps his eyes on it */
   /* from the way he faces to his own turned body */const bq=_lh.qa.setFromAxisAngle(_ls.y,-yaw);
   const cyl=(p,out)=>{const a=p.x*D2R;return out.set(-Math.sin(a)*p.y,p.z-.5,Math.cos(a)*p.y).applyQuaternion(bq).add(_ls.h.set(x0,0,-.05)).multiplyScalar(S);};
-  const sc=o.userData.s0*LH_SC;
+  const sc=o.userData.s0*(K.sc||LH_SC);
   const pos=cyl(P.p,_lh.p),q=_lh.q.copy(bq).multiply(P.q);
   const at=(y,out)=>{bentPt(y,P.bend,out).multiplyScalar(sc);out.x*=P.sx;out.y*=P.sy;return out.applyQuaternion(q).add(pos);};
   if(sw.stuck&&P.A==='hit'&&P.B==='hit'){/* the head stays where it bit, the handle shakes about it */const h=new V3(0,.36*sc,0).applyQuaternion(q).add(pos);q.multiply(new THREE.Quaternion().setFromAxisAngle(_lh.z,P.wob*.8));pos.add(h.sub(at(.36,new V3())));}
@@ -8985,7 +8986,7 @@ function lhSwing(T,o,K,sw){const U=T.U,S=LITTLE.S,M=T.mov,t=sw.t,C=T.swC||(T.swC
   o.position.copy(pos);o.quaternion.copy(q);o.scale.set(o.userData.s0*P.sx,o.userData.s0*P.sy,o.userData.s0);o.userData.sw=1;if(o.userData.bend)o.userData.bend.value=P.bend;
   /* the arms: each worked out from where its fist is on the handle. Closed, his gloves are the user's fist (as on the drill), his own open ones hidden (uGun 2) */
   const H=new V3(0,1,0).applyQuaternion(q),B=(a,b)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,b,new V3().crossVectors(a,b))),F=lhFists(T),shut=!!F&&w>.5&&wl>.6;
-  for(let i=0;i<2;i++){const s=i?1:-1,a=C.arm[i],r=laNow(T,i),G=LWA.G.clone(),k=i?wl:w,m=at(i?LH_L:0,new V3());if(i)G.x*=-1;
+  for(let i=0;i<2;i++){const s=i?1:-1,a=C.arm[i],r=laNow(T,i),G=LWA.G.clone(),k=i?wl:w,m=at(i?K.L||LH_L:(K.R||0)*w,new V3());if(i)G.x*=-1;
     /* knuckles away from the shoulder, thumb towards the head of the tool */const g=m.clone().multiplyScalar(1/S);g.y+=.5;const f=g.clone().sub(r.S);f.y+=.10;f.addScaledVector(H,-f.dot(H)).normalize();const pl=i?new V3().crossVectors(f,H):new V3().crossVectors(H,f),qq=B(pl,f).multiply(B(new V3(-s,0,0),new V3(0,-1,0)).invert());
     a.Q.slerpQuaternions(r.Q,qq,k);let W;
     if(shut){const Fi=F[i];Fi.position.copy(m);Fi.quaternion.copy(B(H,f));W=LH_CUFF.clone();if(i)W.z*=-1;W.applyQuaternion(Fi.quaternion).multiplyScalar(1/S).add(g);}
@@ -8993,9 +8994,9 @@ function lhSwing(T,o,K,sw){const U=T.U,S=LITTLE.S,M=T.mov,t=sw.t,C=T.swC||(T.swC
     a.S.copy(r.S);const e=r.E;laReach(a,i,W,new V3(s*.8,-.7,-.35),null,a.Q);if(k<1)a.E.lerpVectors(e,a.E,k);}
   if(F)for(const x of F)x.visible=shut;U.uGun.value=shut?2:0;C.k=1;
   /* the smear behind the head */
-  const sp=smearSpan(t,sw.stuck);if(sp){if(!T.smear){T.smear=smearMake(true);M.add(T.smear);}if(T.smear.parent!==M)M.add(T.smear);const pts=[],bb=bq.clone();
-    for(let i=0;i<=12;i++){const Q=axePose(K,sp[0]+(sp[1]-sp[0])*i/12,_ls.P2,false),pp=cyl(Q.p,new V3()),v=bentPt(.36,Q.bend,new V3()).multiplyScalar(sc);v.x*=Q.sx;v.y*=Q.sy;pts.push(v.applyQuaternion(bb.clone().multiply(Q.q)).add(pp));}
-    M.updateMatrix();T.root.updateWorldMatrix(true,false);const eye=camera.position.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(T.root.matrixWorld,M.matrix).invert());smearSet(T.smear,pts,eye,.08*S,.011*S);}}
+  const sp=smearSpan(t,sw.stuck,K);if(sp){if(!T.smear){T.smear=smearMake(true);M.add(T.smear);}if(T.smear.parent!==M)M.add(T.smear);const pts=[],bb=bq.clone();
+    for(let i=0;i<=12;i++){const Q=axePose(K,sp[0]+(sp[1]-sp[0])*i/12,_ls.P2,false),pp=cyl(Q.p,new V3()),v=bentPt(K.hd||.36,Q.bend,new V3()).multiplyScalar(sc);v.x*=Q.sx;v.y*=Q.sy;pts.push(v.applyQuaternion(bb.clone().multiply(Q.q)).add(pp));}
+    M.updateMatrix();T.root.updateWorldMatrix(true,false);const eye=camera.position.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(T.root.matrixWorld,M.matrix).invert());smearSet(T.smear,pts,eye,.08*S*(K.sw||1),.011*S);}}
 /* ---------- Little riding a wall (the ride itself: 11b) ----------
    Made for him from scratch, and worked out afresh every frame from where he and the wall really are, so nothing in it can jump:
    - body: his feet are on the wall and his body leans out from it, more in an inside corner, less swinging round an outside one. It dips as a
@@ -34675,8 +34676,8 @@ window.tkCraftLand=(a,t)=>{const id=tkLook(t);if(id===TGL.T[t][0].id)return;cons
 /* ---- everything set up: filled in the empty slots of 08 ---- */
 const setup=(A,t)=>{const g=toolVM[t];A.tpl=tkCraft(t);g.scale.setScalar(1);g.rotation.set(0,0,0);const a=new THREE.Group();a.scale.setScalar(.6);g.add(a);A.vm=g;A.tp=new THREE.Group();A.tp.scale.setScalar(1.05);A.tp.visible=false;slot(t,a,g);fill(t);};
 setup(AXE,'axe');setup(PICK,'pickaxe');
-for(const[t,y]of[['hammer',-.13],['hoe',-.35]]){const g=toolVM[t],b=new THREE.Group();b.position.y=y;g.add(b);slot(t,b);fill(t);}
-{const b=new THREE.Group();b.rotation.x=-Math.PI/2;b.position.z=.13;spearVM.add(b);slot('spear',b);fill('spear');}
+/* the hammer, hoe and spear are held like the axe, with the same hands (13zx-toolswing) */
+for(const t of['hammer','hoe','spear']){const g=t==='spear'?spearVM:toolVM[t],b=new THREE.Group();g.clear();g.scale.setScalar(1);b.scale.setScalar(.6);g.add(b);slot(t,b,g);fill(t);}
 /* the ink round it (toolOutlinePass, 12c) for the three that had none */
 window.tkVMShown=()=>toolVM.hammer.visible?toolVM.hammer:toolVM.hoe.visible?toolVM.hoe:spearVM.visible?spearVM:null;
 window.tkTick=dt=>{TGL.U.uGT.value=(TGL.U.uGT.value+dt)%3600;for(const t in HOLD)fill(t);if(TGL.q&&TGL.q.length&&!document.hidden)tkPump();};
@@ -34686,7 +34687,7 @@ window.tkTick=dt=>{TGL.U.uGT.value=(TGL.U.uGT.value+dt)%3600;for(const t in HOLD
 let force=null;   /* {tool: look} while something asks for a look that isn't yours */
 const SC={axe:LH_SC,pickaxe:LH_SC,hammer:1.5,hoe:1.25,spear:1.1};
 {const l0=lhMake;lhMake=function(k){const g=new THREE.Group();
-  if(SC[k]){const id=force&&force[k]||tkLook(k);const m=tkModel(k,id,1);g.add(m);g.scale.setScalar(SC[k]);if(k==='axe'||k==='pickaxe')g.userData.bend=toolBend(m);g.userData.tkT=k;g.userData.tkL=id;return g;}
+  if(SC[k]){const id=force&&force[k]||tkLook(k);const m=tkModel(k,id,1);g.add(m);g.scale.setScalar(SC[k]);g.userData.bend=toolBend(m);g.userData.tkT=k;g.userData.tkL=id;return g;}
   if(k==='hoverboard'){const id=force&&force[k]||tkLook(k),b=tkBoard({},id).userData.board;b.position.set(.06,-.02,0);b.rotation.set(1.45,0,Math.PI/2);b.scale.setScalar(.8);/* switched off while you carry it */b.traverse(o=>{if(o.material&&o.material.transparent)o.visible=false;});g.add(b);g.userData.tkT=k;g.userData.tkL=id;return g;}
   if(TK_GOODS.includes(k)){g.add(tkModel('gear',k,1));g.scale.setScalar(1.6);return g;}
   return l0(k);};}
@@ -34911,6 +34912,94 @@ SU.arrobot=B=>{const W=P('enamel','#dfe6ec',.12),WG=P('enamel','#b4bfca',.12),G=
     for(let k=0;k<9;k++){const a=-.40+k*.27;K.along([0,C(a)*.2285,-S(a)*.2285],[0,C(a),-S(a)],()=>{K.box(.044-.0014*k,.022,.052,k%2?G:W,{ch:.005});if(k%2)K.at(0,.012,0,()=>K.box(.022,.003,.010,CY,{ink:0,ch:.001}));});}
     /* power cells at the nape */K.along(B.hp(.2275,PI,2.12),B.hp(1,PI,2.12),()=>{K.box(.090,.014,.044,G,{ch:.005});for(const x of[-.026,0,.026])K.at(x,.009,0,()=>K.box(.014,.005,.030,x?CY:OR,{ink:0,ch:.0015}));});
     K.at(-.236,.050,-.040,()=>{K.lathe([[.014,-.010],[.014,.010],[.009,.016]],12,ME);const p=[];for(let i=0;i<=40;i++)p.push([S(i/40*5*2*PI)*.0085,.014+.040*i/40,C(i/40*5*2*PI)*.0085]);K.tube(p,.0030,5,ME,{raw:1,n:40,ink:0});K.tube([[0,.010,0],[-.004,.090,-.010],[-.002,.150,-.026]],u=>.0048-.0018*u,7,GD,{n:8});K.at(-.002,.160,-.029,()=>K.ball(.0165,OR,{seg:14,lat:9}));},-.10,0,.14);});};
+}
+/* ---------- the hammer, the hoe and the spear: their strikes (the axe and pickaxe are 12c) ----------
+   The same cartoon as the axe's: a wind-up that crouches and shivers, a stroke of a few frames that stretches and leaves a smear, a rubbery end. Each goes the way the real tool goes: the hammer up behind the right shoulder and down in front of you,
+   the hoe up, down into the ground and PULLED back towards you, the spear drawn back level and thrust straight ahead.
+   What they do hasn't changed, nor when: tilling, catching a fish and hitting the boss happen on the click (07, 08, 13i). Those set `spearThrust`, and swtVM (every frame, from spearUpdate) starts a strike when it sees that go up.
+   Only what you see and hear of it waits for the blow (SWT.wait): the dug ground, its sound and clods, the speared fish.
+   SWT.C = the strike going on {kind,t,tp,face,from}; another player's avatar gets the same through st.held + st.swing {kind,t,face} (12s2). A strike is a track of keys, [time, key, how it gets there], read by swtPose, which 12c's axePose hands
+   over to (K.fn); sk(f,e,...) keys as there. In first person `roll` turns the tool in the fists: they hold it as the axe is held (edge to the left), while its face must look down */
+const SWT={C:null,last:0,wait:[],kick:{t:9,k:0,y:0},K:{}};
+{
+const DN=[0,-1],LF=[-1,0],HALF=-Math.PI/2,ein=u=>Math.pow(u,2.2),out3=u=>1-Math.pow(1-u,3),spring=u=>springK(u,8);
+const env=(t,a,b)=>t<a||t>b?0:Math.sin(Math.PI*(t-a)/(b-a)),ring=(t,a,d,w)=>t<a?0:Math.exp(-(t-a)*d)*Math.cos((t-a)*w);
+/* the pose at time t: between two keys of the track the head goes round its arc (strokeQ), never straight across */
+function swtPose(K,t,out){out.jit=0;out.sx=out.sy=1;out.bend=out.wob=out.cr=out.shv=out.roll=0;out.A=out.B='idle';out.k=0;const S=K.s;
+  if(t==null||t>=CH.dur){out.p.copy(K.idle.p);out.q.copy(K.idle.q);out.tw=out.ln=0;out.s=S?S.idle:1;return out;}
+  const T=K.tr;let i=1;while(i<T.length-1&&t>=T[i][0])i++;const[t1,B,ez]=T[i],[t0,A]=T[i-1],k=ez(Math.max(0,Math.min(1,(t-t0)/(t1-t0)))),fr=i===1&&K.from,a=fr||K[A],b=K[B];
+  out.p.lerpVectors(a.p,b.p,k);if(a.f!=null&&b.f!=null)strokeQ(a.f+(b.f-a.f)*k,a.e+(b.e-a.e)*k,[a.dir[0]+(b.dir[0]-a.dir[0])*k,a.dir[1]+(b.dir[1]-a.dir[1])*k],out.q,a.tp);else out.q.slerpQuaternions(a.q,b.q,k);
+  const g=(M,d)=>{const x=fr&&M===K.tw?fr.tw:fr&&M===K.ln?fr.ln:fr&&M===K.r?fr.roll:M[A]??d,y=M[B]??d;return x+(y-x)*k;};
+  out.tw=g(K.tw,0);out.ln=g(K.ln,0);out.roll=K.r?g(K.r,0):0;out.s=S?(fr?fr.s:S[A]??1.2)+((S[B]??1.2)-(fr?fr.s:S[A]??1.2))*k:1;out.A=A;out.B=B;out.k=k;K.fx(t,out);out.tw+=out.shv*.02;return out;}
+const base=(o,tr,m)=>Object.assign(o,{fn:swtPose},tr,m);
+
+/* ---- the hammer ---- */
+{const M={s0:.33,s1:.41,s2:.41,hd:.35,tr:[[0,'idle'],[.20,'up',ease],[.33,'cock',easeOut],[.41,'hit',ein],[.455,'hit',ease],[.56,'up1',easeOut],[.66,'hit2',u=>u*u],[1.02,'idle',ease]],
+    fx(t,o){o.shv=t>.2&&t<.33?Math.sin(t*150)*(t-.2)/.13:0;o.cr=t<.33?.9*ease(Math.min(1,t/.22)):t<.41?.9-1.5*(t-.33)/.08:-.6*Math.max(0,1-(t-.41)/.04)+1.0*env(t,.42,.58)+.5*env(t,.64,.80);
+      o.bend=t<.33?-.7*env(t,0,.21)+.25*Math.max(0,(t-.2)/.13)+.1*o.shv:t<.41?.25+.8*Math.min(1,(t-.33)/.03):-1.0*ring(t,.41,13,58)-.35*env(t,.46,.66)-.3*ring(t,.66,14,50);
+      o.sy=t<.33?1-.09*ease(Math.min(1,t/.2)):t<.41?1+.36*env(t,.32,.45):1-.24*ring(t,.41,15,40)-.10*ring(t,.66,16,40);o.sx=1+(t<.41?.35*env(t,.33,.45):.25*Math.exp(-(t-.41)*16));}},
+  W={tw:{up:-.30,cock:-.55,hit:.20,up1:.06,hit2:.12},ln:{up:-.14,cock:-.30,hit:.50,up1:.16,hit2:.34}};
+ SWT.K.hammer={vm:base({idle:vk([.14,-.2,-.4],[.55,.75,-.38],[-.75,.5,-.3]),up:sk(-4,78,[.17,-.15,-.37],DN),cock:sk(-9,116,[.20,-.09,-.36],DN),hit:sk(-20,3,[.12,-.22,-.38],DN),up1:sk(-14,40,[.14,-.19,-.37],DN),hit2:sk(-19,8,[.125,-.225,-.375],DN),
+    r:{up:HALF,cock:HALF,hit:HALF,up1:HALF,hit2:HALF},s:{idle:.66,up:1.05,cock:1.15,hit:1.42,up1:1.15,hit2:1.15},off:new V3(.035,-.025,0)},M,W),
+  tp:base({cyl:1,sc:1,L:-.085,R:.035,idle:vk([0,0,0],[0,.82,.57],[0,-.57,.82]),up:sk(-6,84,[52,.40,.72],DN,1),cock:sk(-14,140,[64,.40,.90],DN,1),hit:sk(-4,7,[4,.47,.52],DN,1),up1:sk(-6,24,[14,.42,.48],DN,1),hit2:sk(-4,-8,[6,.45,.45],DN,1)},M,W)};}
+
+/* ---- the hoe: chop, bite, pull, flick ---- */
+{const M={s0:.32,s1:.40,s2:.40,hd:.57,tr:[[0,'idle'],[.19,'up',ease],[.32,'cock',easeOut],[.40,'hit',ein],[.49,'hit',ease],[.72,'pull',ease],[.80,'lift',easeOut],[1.02,'idle',ease]],
+    fx(t,o){o.shv=t>.19&&t<.32?Math.sin(t*150)*(t-.19)/.13:0;const bite=t>.4?Math.exp(-(t-.4)*20)*Math.sin((t-.4)*85):0;
+      o.cr=t<.32?.85*ease(Math.min(1,t/.2)):t<.4?.85-1.3*(t-.32)/.08:.75*ring(t,.42,10,20)*Math.min(1,(t-.4)/.04)+.55*env(t,.47,.8)-.35*env(t,.74,.95);
+      /* small numbers: the same bend is far more at the end of a handle this long */o.bend=.42*(t<.32?-.7*env(t,0,.2)+.2*Math.max(0,(t-.19)/.13)+.1*o.shv:t<.4?.2+.8*Math.min(1,(t-.32)/.03):-1.1*bite-1.0*env(t,.46,.76)+.8*env(t,.74,.92));
+      o.sy=t<.32?1-.08*ease(Math.min(1,t/.2)):1+.22*env(t,.31,.42)-.14*Math.exp(-Math.max(0,t-.4)*14)*(t>.4?1:0)+.07*env(t,.48,.74);o.sx=1+.2*env(t,.32,.45);o.jit=bite;}},
+  W={tw:{up:-.24,cock:-.42,hit:.12,pull:-.20,lift:-.12},ln:{up:-.12,cock:-.26,hit:.42,pull:.04,lift:-.10}};
+ SWT.K.hoe={vm:base({idle:vk([.14,-.2,-.4],[.55,.75,-.38],[-.75,.5,-.3]),up:sk(-4,72,[.16,-.17,-.38],DN),cock:sk(-9,106,[.19,-.10,-.37],DN),hit:sk(-24,15,[.15,-.23,-.40],DN),pull:sk(-24,4,[.20,-.23,-.20],DN),lift:sk(-10,40,[.15,-.20,-.33],DN),
+    r:{up:HALF,cock:HALF,hit:HALF,pull:HALF,lift:HALF*.7},s:{idle:.62,up:.95,cock:1,hit:1.2,pull:1.15,lift:.9},off:new V3(.035,-.045,0)},M,W),
+  tp:base({cyl:1,sc:1,L:-.13,R:.06,idle:vk([0,0,0],[0,.82,.57],[0,-.57,.82]),up:sk(-6,72,[34,.40,.66],DN,1),cock:sk(-10,122,[42,.38,.84],DN,1),hit:sk(-3,-12,[4,.46,.60],DN,1),pull:sk(-6,-46,[26,.27,.66],DN,1),lift:sk(0,-6,[22,.34,.48],DN,1)},M,W)};}
+
+/* ---- the spear ---- */
+{const M={s0:.31,s1:.38,s2:.38,sw:.34,hd:.72,tr:[[0,'idle'],[.17,'up',ease],[.31,'cock',easeOut],[.38,'hit',ein],[.50,'hit',ease],[.68,'back',easeOut],[1.02,'idle',ease]],
+    fx(t,o){o.shv=t>.17&&t<.31?Math.sin(t*150)*(t-.17)/.14:0;o.cr=t<.31?.9*ease(Math.min(1,t/.2)):t<.38?.9-1.4*(t-.31)/.07:-.5*Math.exp(-(t-.38)*12);
+      /* the shaft hums after the thrust */o.bend=.30*(t<.38?-.5*env(t,0,.17)+.15*o.shv:Math.exp(-(t-.38)*7)*Math.sin((t-.38)*62));
+      o.sy=t<.31?1-.10*ease(Math.min(1,t/.2)):t<.38?.90+.55*(t-.31)/.07:1+.45*Math.exp(-(t-.38)*13)*Math.cos((t-.38)*24);o.sx=1-.18*env(t,.30,.44);}},
+  W={tw:{up:-.45,cock:-.95,hit:.62,back:.1},ln:{up:.04,cock:-.10,hit:.34,back:.08}};
+ SWT.K.spear={vm:base({idle:vk([.14,-.2,-.4],[.55,.75,-.38],[-.75,.5,-.3]),up:sk(-10,16,[.21,-.19,-.34],LF),cock:sk(-13,9,[.27,-.19,-.20],LF),hit:sk(-9,11,[.07,-.15,-.62],LF),back:sk(-4,24,[.16,-.20,-.36],LF),
+    s:{idle:.62,up:.9,cock:1,hit:1.5,back:.85},off:new V3(.035,-.06,0)},M,W),
+  tp:base({cyl:1,sc:1,L:.20,R:-.05,idle:vk([0,0,0],[0,.82,.57],[0,-.57,.82]),up:sk(-6,14,[62,.34,.52],LF,1),cock:sk(-8,5,[112,.40,.56],LF,1),hit:sk(-2,17,[16,.52,.54],LF,1),back:sk(-4,16,[46,.36,.48],LF,1)},M,W)};}
+
+/* ---- starting one, and the blow ---- */
+const cur=(C,K)=>{const P=swtPose(K,C.t,{p:new V3(),q:new THREE.Quaternion()});return{p:P.p,q:P.q,tw:P.tw,ln:P.ln,s:P.s,roll:P.roll};};
+const start=kind=>{const C=SWT.C,k=SWT.K[kind];/* clicked again: before the blow it's the same strike, after it the next one starts from where the tool is */if(C&&C.kind===kind){if(!C.hit)return;}
+  const N={kind,t:0,tp:!!fp.tp,face:0,hit:false,whoosh:false,from:null};if(C&&C.kind===kind){N.t=.03;N.from={vm:cur(C,Object.assign(k.vm,{from:C.from&&C.from.vm})),tp:cur(C,Object.assign(k.tp,{from:C.from&&C.from.tp}))};}
+  const at=SWT.wait.length&&SWT.wait[SWT.wait.length-1].p;if(at){const up=fp.p.clone().normalize(),fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),to=at.clone().sub(playerFeet());to.addScaledVector(up,-to.dot(up));if(to.length()>.15){to.normalize();N.face=Math.atan2(new V3().crossVectors(fw,to).dot(up),fw.dot(to));}}
+  SWT.C=N;};
+const land=()=>{for(const w of SWT.wait.splice(0))w.go();};
+/* the hammer comes down on the ground in front of him: a dull thud and a little dust (nothing else happens: it's only a swing) */
+const thump=C=>{const up=fp.p.clone().normalize();if(fp.swim||fp.y!=null&&fp.y-groundH(up)>.25)return;const f=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),p=up.clone().multiplyScalar(R).addScaledVector(f,.85).normalize();if(waterDist(p)<0)return;p.multiplyScalar(R+groundH(p));
+  noise(.14,420,1,.28,'lowpass');tone(120,60,.16,'sine',.14);pickDust(p,p.clone().normalize(),4,.4);};
+const tick=dt=>{const C=SWT.C;SWT.kick.t+=dt;if(!C){if(SWT.wait.length)land();return;}const K=SWT.K[C.kind].vm;if(!fp||heldItemTP()!==C.kind||fp.inRocket||fp.dive||fp.sit){land();SWT.C=null;return;}
+  C.t+=dt;if(!C.whoosh&&C.t>=K.s0){C.whoosh=true;toolWhoosh();}if(!C.hit&&C.t>=K.s1){C.hit=true;const w=SWT.wait.length;land();SWT.kick.t=0;SWT.kick.k=C.kind==='spear'?.5:w?1:.6;SWT.kick.y=C.kind==='spear'?1:0;if(C.kind==='hammer')thump(C);}if(C.t>=CH.dur)SWT.C=null;};
+/* the view goes with it: a nod down for the hammer and the hoe, a push for the spear */
+{const v0=vitKick;vitKick=function(cam){v0(cam);const q=SWT.kick;if(q.t>.5||!fp||SET.shake===false)return;const e=Math.exp(-q.t*10)*q.k*(fp.tp?.4:1);if(q.y)cam.rotateX(.010*e*Math.sin(q.t*44));else{cam.rotateX(-.026*e*Math.cos(q.t*30));cam.rotateZ(.008*e*Math.sin(q.t*40));}};}
+
+/* ---- first person: called by spearUpdate (08) with what you hold there; the hands are the axe's (12m) ---- */
+const _y=new V3(0,1,0),_r=new THREE.Quaternion(),VM=k=>k==='spear'?spearVM:toolVM[k];
+window.swtVMs=()=>['hammer','hoe','spear'].map(k=>[VM(k),SWT.K[k].vm,'#4f321e']);
+window.swtHand=k=>SWT.K[k]?VM(k):null;
+window.swtVM=(dt,held)=>{if(spearThrust>SWT.last){const h=fp&&heldItemTP();if(SWT.K[h])start(h);}SWT.last=spearThrust;tick(dt);
+  for(const k in SWT.K){const g=VM(k);g.visible=held===k;if(!g.visible)continue;const C=SWT.C&&SWT.C.kind===k&&!SWT.C.tp?SWT.C:null,K=SWT.K[k].vm;K.from=C&&C.from?C.from.vm:null;toolVMPose(g,C,K);
+    const r=_pv.roll||0,c=Math.cos(r)**2,m=g.children[0].children.find(o=>!o.userData.fpHand);g.quaternion.multiply(_r.setFromAxisAngle(_y,-r));if(m)m.rotation.y=r;const s=_pv.s;g.scale.x=s*(1+(_pv.sx-1)*c);g.scale.z=s*(1+(_pv.sx-1)*(1-c));}
+  return true;};
+
+/* ---- third person: 12s2 asks for the swing and plays it with these keys ---- */
+{const l0=lhLocalSwing;lhLocalSwing=function(){const C=SWT.C;return C&&C.tp?{kind:C.kind,t:C.t,face:C.face,from:C.from&&C.from.tp}:l0();};
+ const s0=lhSwing;lhSwing=function(T,o,K,sw){const k=SWT.K[sw.kind];if(k){K=k.tp;K.from=sw.from||null;}return s0(T,o,K,sw);};}
+
+/* ---- what waits for the blow ---- */
+const hush=f=>{/* its sounds too */const s=sfx,L=[];sfx=(...a)=>{L.push(a);};try{f();}finally{sfx=s;}return L;};
+{const a0=toolAirSwing;toolAirSwing=function(){const h=fp&&heldItem();if(!SWT.K[h])return a0();if(fp.inRocket||fp.dive||fp.sit)return;if(spearThrust<=0)spearThrust=.35;};
+ const h0=hoeDig;hoeDig=function(){const n=tilled[tilled.length-1],L=hush(h0),t=tilled[tilled.length-1];if(!t||t===n){for(const a of L)sfx(...a);return;}const p=t.d.clone().normalize();p.multiplyScalar(R+groundH(p));t.m.visible=false;
+   SWT.wait.push({p,go(){t.m.visible=true;for(const a of L)sfx(...a);const up=p.clone().normalize(),me=fp?playerFeet().sub(p):new V3(1,0,0);me.addScaledVector(up,-me.dot(up)).normalize();
+     axeChips(p.clone().addScaledVector(up,.05),me.multiplyScalar(.7).addScaledVector(up,.5),up,16,[0x5a3b22,0x6e4a2a,0x46301c,0x7a9a45]);sample('impact-medium-soft',{rate:.8,g:.4});}});};
+ const f0=spearFish;spearFish=function(F){const was=F.gone,m=F.m.clone();const L=hush(()=>f0(F));if(!F.gone||F.gone===was){for(const a of L)sfx(...a);return;}
+   m.userData={};m.traverse(o=>{if(o!==m)o.userData={ink:o.userData.ink};});m.visible=true;scene.add(m);SWT.wait.push({p:m.position.clone(),go(){scene.remove(m);for(const a of L)sfx(...a);wgSplash(m.position,m.position.clone().normalize());}});};}
 }
 /* ---------- cartoon things: the bomb and the spring pad, in styles (12w8b), with the lights of 13zx-magic (MGK) ----------
    Everything here has an ink outline. A spring pad's `boing` (1 when you land on it, counted down here) presses the parts named in SQ; how high it throws you is SPRINGS (12zs), its top stays about .54 up. */
