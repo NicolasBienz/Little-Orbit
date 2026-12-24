@@ -481,7 +481,14 @@ Object.assign(RAD,{cpark:.2,ctower:.2,cboard:.6,csale:.3,cactus:.01});
 var CSKY={g:null,for:null,grid:new Map(),cell:14};
 function skyUnpack(t){return{p:new V3(t[0],t[1],t[2]).normalize(),a:t[3],w:t[4],d:t[5],h:t[6],v:t[7],seed:t[8],scr:t[9]?towerScreens(t[6],t[4],t[5],t[8],false):[],blade:t[10]};}
 /* the merged skyline of a world's towers (on its own planet's frame); cull: leave out what faces away (far-off copies) */
-function skyGroup(sky,Rr,cull,lite,items){const bins=new Map(),mw=new THREE.Matrix4();
+/* the towers take a third of a second: on the way there they're made a few at a time (skyWork, from worldWork in 13pa) and skyGroup takes what is ready */
+var SKYP={key:'',it:null,out:null,more:null/* one a frame after the towers (13zx-shops) */};
+const skyKey=(sky,Rr,items)=>{let n=0;for(const k in items||{})if(items[k].type==='ctower')n++;return[Rr,n,(sky||[]).length,JSON.stringify((sky||[])[0]),JSON.stringify((sky||[]).at(-1))].join('|');};
+function skyWork(st,ms){if(!st||!st.sky||CSKY.for===st)return true;const Rr=(st.size||20)/2,k=skyKey(st.sky,Rr,st.items);if(SKYP.key!==k){SKYP.key=k;SKYP.out=null;SKYP.it=skyTowers(st.sky,Rr,false,false,st.items);}
+  const t=performance.now();while(SKYP.it){const r=SKYP.it.next();if(r.done){SKYP.out=r.value;SKYP.it=null;}if(performance.now()-t>=ms)return false;}
+  if(SKYP.more&&SKYP.more.length){SKYP.more.shift()();return false;}return true;}
+function skyGroup(sky,Rr,cull,lite,items){if(!cull&&!lite&&SKYP.key===skyKey(sky,Rr,items)){const o=SKYP.out;SKYP.key='';SKYP.out=null;SKYP.it=null;if(o)return o;}const it=skyTowers(sky,Rr,cull,lite,items);for(;;){const r=it.next();if(r.done)return r.value;}}
+function*skyTowers(sky,Rr,cull,lite,items){const bins=new Map(),mw=new THREE.Matrix4();
   const specs=(sky||[]).map(skyUnpack);
   /* the plaza towers ('ctower' things) are drawn the same way */
   for(const it of Object.values(items||{}))if(it.type==='ctower'){const p=new V3(...it.p).normalize(),f=new V3(...it.f),e0=basisAt(p)[0];
@@ -490,7 +497,7 @@ function skyGroup(sky,Rr,cull,lite,items){const bins=new Map(),mw=new THREE.Matr
      skyCull (every frame) hides patches below your horizon and swaps far ones for the plain version. Far-off copies: one batch per material */
   const cells=new Map();
   const addTo=(ck,lod,g)=>g.traverse(m=>{if(!m.isMesh)return;const k=ck+'|'+lod+'|'+m.geometry.uuid+'|'+m.material.uuid;let b=bins.get(k);if(!b){b={geo:m.geometry,mat:m.material,a:[],ck,lod};bins.set(k,b);}for(const v of m.matrixWorld.elements)b.a.push(v);});
-  for(const o of specs){if(cull&&o.p.y<MINI_CULL-.05)continue;if(lite){o.lite=1;o.scr=[];}
+  let nt=0;for(const o of specs){if(++nt%4===0)yield;if(cull&&o.p.y<MINI_CULL-.05)continue;if(lite){o.lite=1;o.scr=[];}
     const e=basisAt(o.p)[0].applyAxisAngle(o.p,o.a),ez=new V3().crossVectors(e,o.p).normalize(),place=g=>{g.matrix.makeBasis(e,o.p,ez).setPosition(o.p.clone().multiplyScalar(Rr-.05));g.matrixAutoUpdate=false;g.updateMatrixWorld(true);};
     const g=new THREE.Group();towerBuild(g,o);place(g);
     if(lite){addTo(0,0,g);continue;}
@@ -733,7 +740,7 @@ function hzItems(){if(FLY.on)return;/* in flight: flyHere (13pa) */if(R<60){if(H
   HZ_ITEMS_ON=true;const cp=camera.position,rc=cp.length(),cu=cp.clone().divideScalar(rc||1),hc=hzAngle(rc),tmp=new V3(),ug=MW.on&&(MW.inT||rc<R-1.5);/* down in the mine there's no horizon: by distance */
   for(const m of[objs.items,objs.walls,objs.floors,objs.lots]){if(!showAll&&m!==objs.items)continue;/* storeys are being shown/hidden by the lot view: leave those alone */
    for(const[k,o]of m){let U=o.userData;if(U.ncbFar)continue;/* its house is drawn as one shape (13c8b) */if(m===objs.items&&!showAll&&state.items[k]&&state.items[k].lot)continue;
-    if(m===objs.items&&typeof BOARD!=='undefined'&&BOARD.ride&&BOARD.ride.key===k){U.hzD=null;if(U.hzOff){U.hzOff=0;o.visible=true;}continue;}   /* it moves with you: its cached place would be wrong */
+    if(m===objs.items&&typeof BOARD!=='undefined'&&(BOARD.ride&&BOARD.ride.key===k||CAR&&CAR.on&&CAR.on.key===k)){U.hzD=null;if(U.hzOff){U.hzOff=0;o.visible=true;}continue;}   /* it moves with you: its cached place would be wrong */
     if(U.hzD==null){const b=new THREE.Box3().setFromObject(o);if(b.isEmpty()){U.hzD=false;continue;}const c=b.getCenter(new V3());U.hzD=c.clone().normalize();U.hzR=b.getSize(tmp).length()/2;U.hzH=Math.max(1,c.length()+U.hzR-R);
       const rec=m===objs.items&&state.items[k];U.hzFar=(rec&&HZ_FAR[rec.type])||0;}
     if(!U.hzD)continue;const ang=Math.acos(Math.max(-1,Math.min(1,cu.dot(U.hzD))))-U.hzR/R;let show=ang<hc+hzAngle(R+U.hzH)+.02;

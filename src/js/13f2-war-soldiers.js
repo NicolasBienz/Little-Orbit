@@ -56,7 +56,7 @@ window.wzHit=function(E,o){if(E.dead)return null;let m=1,crit=false;const Q=E.sq
   if(!o.burst&&o.k!=='bubble'&&covers(E,dir,spot)){E.gd-=(o.dmg||1)*(o.k==='can'?1.5:o.k==='hydrant'?1.6:1);E.P&&(E.P.push=1);E.kv.addScaledVector(dir,(o.kb||.3)*1.1);snd(o.p||E.api.pos(),'ck-clink',.35,.62+Math.random()*.08,30);if(E.gd>0){if(Math.random()<.12)say(E,'block',.6);if(Q&&Q.mode!=='fight')alert(Q,E);return{block:1};}
     E.gd=E.gd0;E.open=2.2;go(E,'stag',1.1);wzWord(o.p,'CLANG!','crit');snd(o.p,'mechanical-lock-heavy',.7,1.5);}
   if(o.burst&&E.sh&&!E.noSh&&E.up&&!(E.open>0)&&dir.dot(E.h)<-.3)m*=.6;
-  if(spot==='plume'){m*=3;crit=true;}else if(spot==='head')m*=1.5;
+  if(spot==='plume'){m*=3;crit=true;}else if(spot==='head'){if(o.k==='gun'){m*=2;crit=true;}else m*=1.5;}
   /* from behind, at the shield's strap */if(E.sh&&!E.noSh&&!o.burst&&o.k!=='bubble'&&dir.dot(E.h)>.35&&spot!=='knee'&&(E.strp=(E.strp||0)+1)>1){E.noSh=1;if(E.P)wzDrop2(E,'shield');say(E,'strap');crit=true;wzWord(o.p,'Snip!','crit');}
   if(E.wet>=1)m*=1.25;
   const dmg=(o.dmg||1)*m;E.hp-=dmg;E.flash=1;E.wet=Math.min(1.2,(E.wet||0)+(o.dmg||1)*(.20+(o.k==='hydrant'?.10:0)));E.dry=0;
@@ -74,7 +74,7 @@ window.wzHit=function(E,o){if(E.dead)return null;let m=1,crit=false;const Q=E.sq
 /* ================= beaten ================= he flies, or falls; coins, a canteen; the counter */
 const down=(E,o,crit)=>{E.dead=true;E.fall=0;E.wind=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);const kb=o.kb||.3,P=E.P,air=(E.alt||0)>.4;if(P){P.die=0;P.dk=Math.floor(Math.random()*3);P.stag=0;P.pf=0;}
   if(kb>.45||air||o.k==='hydrant'){E.fly=1;E.fallV=Math.min(8,2.6+kb*2.4);E.alt=Math.max(.06,E.alt||0);E.spin=(Math.random()<.5?-1:1)*rnd(3,7);E.kv.addScaledVector(o.dir||E.h,1.5+kb*2);}
-  needKill(false);const w=_b.copy(E.p).multiplyScalar(R+(E.alt||0)+1.5).clone();snd(w,pick(['bol-laugh1','bol-laugh2','atl-snarl']),0,1);snd(w,'pop-large-out',.5,.8);snd(w,'ck-clink',.45,.5+.1*Math.random(),40,.35);
+  needKill(false,.35);const w=_b.copy(E.p).multiplyScalar(R+(E.alt||0)+1.5).clone();snd(w,pick(['bol-laugh1','bol-laugh2','atl-snarl']),0,1);snd(w,'pop-large-out',.5,.8);snd(w,'ck-clink',.45,.5+.1*Math.random(),40,.35);
   const lv=E.lv||1,mul=wzComboMul()*buffMul('loot'),cr=Math.round(({cap:22,fat:16,vet:12,swd:11,bear:12,drm:9}[E.role]||8)*(1+.2*(lv-1))*mul*(crit?1.25:1));wzPay(cr,w);wzCombo(cr);xpGain(Math.round(4+1.2*lv));
   /* what he leaves */if(WZG.tank<wzMax()*.98&&wzHave().length>1&&Math.random()<(WZG.tank<40?.7:.34))drop('canteen',E.p);if(hpNow()<hpMax()*.75&&Math.random()<.16)drop('bread',E.p);
   if(P&&P.lo<2&&!E.noSh&&E.sh&&Math.random()<.5)wzDrop2(E,'shield');if(crit&&o.spot)wzDrop2(E,'helm');

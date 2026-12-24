@@ -19,3 +19,6 @@ A run is kept at each hatch, so closing the game costs one floor at most.
 **The surface stays** as it is (chests, monoliths, boss, Heart), and counts for contracts and the mural.
 
 **The mural's story**: the Red Monster could not sleep. Eight eyes, and one always open. The masons built him walls so thick and corridors so crooked that every noise loses its way. The purple ones came for his warmth and stayed as his nightwatch. He isn't locked in. He's tucked in.
+
+**Tests**: `tools/worlds/maze/bot.js` (`RUN({d:1,to:3,secs:500})` plays floors like a player, `x:{pick:2}` = relics to start with), `tools/worlds/maze/solve.js` (`SOLVE(1500)`: can every floor be finished?).
+**Growth** (worked out from the points): about 5 1/2 hours of pure play with every contract to rank 10, so 6 to 8 in practice; then stars, depth 25 and the record.

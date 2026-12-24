@@ -28,9 +28,10 @@ function lwMir(v,right){const q=v.clone();if(!right)q.x=2*LITTLE_X0-q.x;return q
 var LWP={g:null,p:[]};
 function lwPuff(p,n,t,s){if(!LWP.g){LWP.g=new THREE.Group();scene.add(LWP.g);}
   for(let i=0;i<2;i++){let o=LWP.p.find(q=>q.a>=1);if(!o){if(LWP.p.length>=14)return;const m=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),new THREE.MeshBasicMaterial({color:0xf4efe4,transparent:true,depthWrite:false}));m.frustumCulled=false;LWP.g.add(m);o={m,v:new V3()};LWP.p.push(o);}
-    o.a=0;o.s=s*(.7+.6*Math.random());o.m.position.copy(p).addScaledVector(n,.04);o.v.copy(n).multiplyScalar(.5+.5*Math.random()).addScaledVector(t,-.5-.7*Math.random()).add(new V3().randomDirection().multiplyScalar(.25));o.m.visible=true;}}
+    o.a=0;o.s=s*(.7+.6*Math.random());o.m.position.copy(p).addScaledVector(n,.04);o.v.copy(n).multiplyScalar(.5+.5*Math.random()).addScaledVector(t,-.5-.7*Math.random()).add(new V3().randomDirection().multiplyScalar(.25));o.m.scale.setScalar(o.s*.35);o.m.visible=true;}}
+/* every frame from 13-loop: in first person his body isn't worked out, and the puffs used to stay in the air as white domes */
 function lwPuffs(dt){for(const o of LWP.p){if(o.a>=1)continue;o.a+=dt/.42;if(o.a>=1){o.m.visible=false;continue;}o.v.multiplyScalar(Math.pow(.05,dt));o.m.position.addScaledVector(o.v,dt);o.m.scale.setScalar(o.s*(.35+.65*Math.sqrt(o.a)));o.m.material.opacity=.8*(1-o.a)*(1-o.a);}}
-function littleWall(T,dt,st){const own=T===TOON.av,U=T.U,S=LITTLE.S,w=st.wr||null;if(own)lwPuffs(dt);
+function littleWall(T,dt,st){const own=T===TOON.av,U=T.U,S=LITTLE.S,w=st.wr||null;
   const go=!!w&&(st.flip==null||st.flip>.72)&&!st.swim&&!(st.zen>0);let A=T.wl;
   if(!A){if(!go)return null;A=T.wl={k:0,b:0,x:0,y:0,rho:0,pt:0,yw:0,ph:0,cl:0,tn:0,t:0,on:false,side:1,f:[{},{}],h:{},gl:{t:3,k:0},lk:0};}
   if(!go&&A.k<.004&&Math.abs(A.rho)<.004&&Math.abs(A.x)<.004){if(U.uWl.value){U.uWl.value=0;U.uHr.value=0;U.uUb.value.set(0,0,0);U.uElb.value.set(0,0);U.uWrs.value.set(0,0);T.wlX=0;}T.wl=null;return null;}

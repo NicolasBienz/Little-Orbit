@@ -1,0 +1,11 @@
+# The Armory in the War Zone (session_019CYbhTjF9AjH8GcBTRbMge, branch claude/items-sparta-maze)
+
+The user's words are in BRIEF.md beside this file.
+
+YOUR PART, as soon as what's in your hand is pushed (save the camp comforts and balance you're at, then leave the rest of your old list): THE ARMORY, files 13f10*.js, about 60 KB:
+1. A building in your camp worth looking at: racks and glass cases along the walls with the real models by class (the kit's far version, near one when you stand in front), a workbench, crates of ammunition, a dealer with a character of his own (own lines, tests the sights, polishes, never a real person or brand). Look at a gun and right-click: it lifts off the wall and turns before you, name and numbers only (damage, shots a second, magazine, reload time, reach), price, Buy, "Try it".
+2. The shooting range beside it: lanes of 10, 25, 60 and 150 m along the planet's curve; pop-up targets (your soldiers as tin and plywood cut-outs), running ones, plates that ring, bottles, a clay thrower for shotguns, a wreck for rockets. Every gun may be tried there free of charge with endless rounds and goes back to the rack when you leave. A timed run with points and stars, best score kept; a shooting contract in your career.
+3. What opens at which rank of your career, prices from about ₵600 to ₵60,000, ammunition by the box; ammunition as loot from soldiers, carts and chests. The water weapons stay as they are and keep their worth (they need no ammunition): the Quartermaster keeps those.
+4. How the war takes bullets: soldiers (head double, shields stop light rounds and shotgun pellets but break after a while, rifle rounds go through at half), beasts, catapults, siege towers, the Champion (balanced so he doesn't fall in 20 seconds), rockets knocking whole squads about, cover that splinters. Cartoon only: they topple, spin, see stars.
+5. For the player's own house: a weapon cabinet (opens the same list; in Creative everything is free there), a rack that shows the guns you own, a set of targets and bottles.
+Until the engine is there (G1 will push it with two guns first), build the place and the range with stand-ins in the brief's format (`GUN.L`: id → {n, cls, price, rank, dmg, rate, mag, reach, make}). Report pieces as they get ready.

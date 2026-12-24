@@ -46,7 +46,8 @@ function cn(g,m,x,y,z,r,h){const o=new THREE.Mesh(CONE,m);o.scale.set(r,h,r);o.p
 function ring(g,r,t,m,y){const o=new THREE.Mesh(new THREE.TorusGeometry(r,t,8,32),m);o.rotation.x=Math.PI/2;o.position.y=y;g.add(o);return o;}
 /* growth: rec.t0 is when it was planted; no rec (icons, previews) means fully grown */
 const growP=(rec,s)=>rec&&rec.t0?Math.min(1,Math.max(0,(Date.now()-rec.t0)/1000/s)):1;
-const IND_GEO=new THREE.OctahedronGeometry(.17),IND_MAT=new THREE.MeshBasicMaterial({color:new THREE.Color(1,.85,.2).multiplyScalar(1.6)});
+/* the little gold diamond over what is ready: each face its own shade, or it looked like a flat cream square */
+const IND_GEO=(()=>{const g=new THREE.OctahedronGeometry(.15).scale(.85,1.25,.85),n=g.attributes.position.count,c=[];g.computeVertexNormals();for(let i=0;i<n;i+=3){const N=g.attributes.normal,k=N.getY(i)>0?(N.getX(i)>0?1.5:1.05):(N.getX(i)>0?.72:.42),w=k>1.3?.55:.12;for(let j=0;j<3;j++)c.push(k,k*.68,k*w);}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));return g;})(),IND_MAT=new THREE.MeshBasicMaterial({vertexColors:true});
 function roof(g,w,d,y,m){const a=bx(g,w,.08,d*.62,m,0,y,d*.25);a.rotation.x=.6;const b=bx(g,w,.08,d*.62,m,0,y,-d*.25);b.rotation.x=-.6;}
 /* a bridge arching along z (its length), with rails and legs that reach down into the banks */
 /* ---- paths, a shore bridge, modern lamps and ceiling lights ---- */
@@ -92,8 +93,9 @@ const tint=(rec,pal,fn=mat)=>fn(col(rec,pal));
 /* ---------- stone: a granite-like texture (grain, speckles, hairline cracks, a little moss) on faceted pentagon rocks ---------- */
 const ROCK=(()=>{const N=512,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d'),img=x.createImageData(N,N),d=img.data;
   const rnd=(i,j,s)=>{const h=Math.sin(i*127.1+j*311.7+s*74.7)*43758.5453;return h-Math.floor(h);};
-  const vn=(u,v,f,s)=>{u*=f;v*=f;const i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,w=k=>((i+k)%f+f)%f,q=k=>((j+k)%f+f)%f,sa=a*a*(3-2*a),sb=b*b*(3-2*b);
-    return(rnd(w(0),q(0),s)*(1-sa)+rnd(w(1),q(0),s)*sa)*(1-sb)+(rnd(w(0),q(1),s)*(1-sa)+rnd(w(1),q(1),s)*sa)*sb;};
+  const LT={},lat=(f,s)=>{const T=new Float64Array(f*f);for(let j=0;j<f;j++)for(let i=0;i<f;i++)T[j*f+i]=rnd(i,j,s);return T;};/* its random numbers, once a grid point */
+  const vn=(u,v,f,s)=>{const T=LT[f*100+s]||(LT[f*100+s]=lat(f,s));u*=f;v*=f;const i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,w=k=>((i+k)%f+f)%f,q=k=>((j+k)%f+f)%f,sa=a*a*(3-2*a),sb=b*b*(3-2*b);
+    const i0=w(0),i1=w(1),j0=q(0)*f,j1=q(1)*f;return(T[j0+i0]*(1-sa)+T[j0+i1]*sa)*(1-sb)+(T[j1+i0]*(1-sa)+T[j1+i1]*sa)*sb;};
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const u=i/N,v=j/N;
     const n=vn(u,v,4,1)*.45+vn(u,v,9,2)*.27+vn(u,v,23,3)*.17+vn(u,v,61,4)*.11,g=rnd(i,j,9),moss=Math.min(.55,Math.max(0,vn(u,v,6,7)-.7)*1.9);
     let L=118+n*95;if(g>.93)L-=55*(g-.93)/.07;else if(g<.05)L+=48*(1-g/.05);const vein=Math.abs(vn(u,v,5,11)-.5);if(vein<.012)L-=40*(1-vein/.012);

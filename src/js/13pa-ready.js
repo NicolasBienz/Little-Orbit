@@ -63,8 +63,8 @@ function*prepJob(id){if(id==='home'&&profile.homeBoom)return;if(!minis.has(id)||
   for(const q of minis.values()){if(!q.g.userData.lazy)yield*flyList(q.g,q.g.userData.cont.children,q.g.userData.R);yield*flyBalls(q.g,q.g.userData.R);}yield*flyBalls(null,R);
   PREP.here=null;const all=[];for(const k of['lots','walls','floors','items'])all.push(...objs[k].values());const H={};yield*flyList({userData:H,matrixWorld:new THREE.Matrix4()},all,R);PREP.here=H.fl;PREP.st=state;}
 /* a world's own heavy part, a few milliseconds of it: while you're on your way there, and at the landing (13p). True: all done */
-function worldWork(id,st,ms){/* its shores first (03): any world with lakes */if(st&&ms!==undefined&&!shoreWork(st,ms))return false;if(id==='atlantis'){atlWork(ms);return ATL.done;}if(id==='bolon'){bolWork(ms);return BOL.done;}if(id==='magic'){magWork(ms);return MAG.done;}if(id==='mecharis'){mecWork(ms);return MEC.done;}if(id==='noir'){inkWork(ms);return IKW.done;}
-  if(id==='mining'&&st&&st.mine){const M=st.mine;if(!M.st)Object.defineProperty(M,'st',{value:st,enumerable:false,configurable:true});return!!mineWork(st,ms);}return true;}
+function worldWork(id,st,ms){/* its shores first (03): any world with lakes */if(st&&ms!==undefined&&!shoreWork(st,ms))return false;/* put away since you were last there (13pb) */if(!stowBack(id)&&ms!==undefined)return false;if(id==='atlantis'){atlWork(ms);return ATL.done;}if(id==='bolon'){bolWork(ms);return BOL.done;}if(id==='magic'){magWork(ms);return MAG.done;}if(id==='mecharis'){mecWork(ms);return MEC.done;}if(id==='noir'){inkWork(ms);return IKW.done;}
+  if(id==='mining'&&st&&st.mine){const M=st.mine;if(!M.st)Object.defineProperty(M,'st',{value:st,enumerable:false,configurable:true});return!!mineWork(st,ms);}if(ms!==undefined){if(id==='store')return skyWork(st,ms);if(id==='maze'||id==='sparta')return bossWork(id==='maze');}return true;}
 /* ================= in flight ================= */
 var FLY={f:null,px:1.7,k:900,on:false,frz:null,an:null};
 /* what stands on a world, as numbers: where the middle of each thing is, how big, and how far round the ball it can be seen */
@@ -111,18 +111,27 @@ function flyEnd(){if(!FLY.on)return;FLY.on=false;FLY.f=null;scene.matrixAutoUpda
    The title's camera looks out at the stars: your planet, what stands on it and you yourself have never been drawn when you press Play, and then all of it came into view at once, in the middle of the
    landing. So it's made ready while the title is up (titleJob): you, everything on the planet, the grass round your landing spot, what's in your hands; after that the other worlds' copies for its sky
    (refreshMini used to make them all in one go, a second and a half after the start). If you're quicker than that, the rocket flies on among the stars for a moment before it turns (titleHold, 12) */
-var TRD={it:null,st:null,av:null,ready:false,max:3.5};
+var TRD={it:null,st:null,av:null,ready:false,max:3.5,q:[]/* what doesn't stand on your planet yet at the start */,qs:null};
+/* the next of them; false when there's none. homeFill: all the rest at once (you were quicker) */
+function homeOne(all){if(TRD.qs!==state)TRD.q.length=0;const e=TRD.q.shift();if(!e)return false;const[kind,key]=e,rec=state[kind]&&state[kind][key];if(!rec||objs[kind].has(key)||kind==='items'&&!ITEM_BY[rec.type]||rec.lot&&!LF.has(rec.lot))return true;
+  if(kind==='items'&&!all&&!styReady(rec,1)&&(e[2]=(e[2]||0)+1)<400){TRD.q.push(e);return true;}
+  try{addObj(kind,key,rec);}catch(err){console.warn("home",key,err);}return true;}
+function homeDone(){TRD.qs=null;TRD.q.length=0;landBuilt();rebuildPicks();FAC.dirty=true;}
+function homeFill(){if(!TRD.q.length)return;while(TRD.q.length&&homeOne(true));if(TRD.qs)homeDone();}
+{const e0=endIntro;endIntro=function(){homeFill();return e0.apply(this,arguments);};}
 function*titleJob(){const wait=function*(s){for(const t=clock.elapsedTime+s;clock.elapsedTime<t;)yield 1;};
   while(window.modelsPending)yield 1;yield*wait(.1);
   if(TOON.tpl&&!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);yield;}if(TOON.av){sqzPatch(TOON.av);/* he climbs out of the window: another shader (12k) */yield;}TRD.av=TOON.av;
   /* what casts a shadow is found by the sweep of 13e, twice a second */yield*wait(.6);
+  /* what stands on it: things in styles wait for their shape, which 12w8b2 makes meanwhile */for(let n=0;TRD.q.length;){if(++n>TRD.q.length){n=0;yield 1;}homeOne();yield;}if(TRD.qs===state)homeDone();
+  while(!shoreWork(state,3.5))yield 1;/* its shores, cut fine (03) */SHORE_G.wait=false;
   gpuAsk([planet,water,avatar]);const W=wreckInfo();if(W){cam.f.copy(W.P);gpuAsk(W.o);}yield;
   let n=0;for(const k of['lots','floors','walls','items'])for(const o of[...objs[k].values()]){gpuAsk(o);if(++n%40===0)yield;}gpuAsk(scene.children.filter(o=>!minis.size||![...minis.values()].some(m=>m.g===o||m.imp===o)),true);yield;
   if(grHas()){for(let i=0;i<600;i++){grassTick(0,true);if(!GRS.want.length&&!GRS.dirty)break;yield;}gpuAsk(GRS.ms);}yield;
   gpuAsk(vmCam,false,true);while(gpuLeft())yield 1;TRD.ready=true;
   /* the sky */if(MINI_ST!==state)for(const _ of refreshMiniJob())yield 2;}
 /* the landing waits for it a moment, no longer than TRD.max */
-const titleHold=L=>!TRD.ready&&!!TRD.it&&!L.t&&(L.hold||0)<TRD.max;
+const titleHold=L=>{const h=!TRD.ready&&!!TRD.it&&!L.t&&(L.hold||0)<TRD.max;if(!h)homeFill();return h;};
 function titleTick(){if(!TRD.it&&(TRD.st!==state||TRD.av!==TOON.av)){TRD.st=state;TRD.ready=false;TRD.it=titleJob();}if(!TRD.it)return;
   /* from the moment you've turned towards the planet until you stand on it the other worlds wait */if(TRD.ready&&!intro.menu)return;
   const t0=performance.now();let r;do{try{r=TRD.it.next();}catch(e){console.warn('title',e);r={done:true};}if(r.done){TRD.it=null;TRD.ready=true;break;}}while(!r.value&&performance.now()-t0<4);}
@@ -136,10 +145,11 @@ function readyTick(){const t0=performance.now(),used=()=>performance.now()-t0;if
   /* the world you're on your way to: a little of it each frame from the launch on (in flight its own tick does it) */
   if(flight&&flight.dst&&!flight.debris&&used()<4)shoreWork(flight.dst,3);
   if(PREP.id&&!flight&&rkInside&&ENG.cine){const m=minis.get(PREP.id);if(m&&used()<5)worldWork(PREP.id,m.st,3);}
-  if(intro)titleTick();else if(!flight&&!LND.on&&!(fp&&fp.dive)&&clock.elapsedTime>1){/* you were quicker, or there was no title: the rest of the sky, now that you stand there */if(!TRD.it&&!MINI_ST)TRD.it=refreshMiniJob();
+  if(!intro&&SHORE_G.wait)SHORE_G.wait=false;if(!intro&&SHORE_G.key==='?'&&!LND.on&&!flight&&used()<4)shoreWork(state,4);
+  if(!intro&&TRD.q.length)homeFill();if(intro)titleTick();else if(!flight&&!LND.on&&!(fp&&fp.dive)&&clock.elapsedTime>1){/* you were quicker, or there was no title: the rest of the sky, now that you stand there */if(!TRD.it&&!MINI_ST)TRD.it=refreshMiniJob();
     /* it takes turns with the things that go on them (orbTick, 13d) */TRD.odd=!TRD.odd;if(TRD.it&&(TRD.odd||!ORB.rb)){let r;try{r=TRD.it.next();}catch(e){r={done:true};}if(r.done)TRD.it=null;}}
   if(gpuLeft()&&!LND.on&&!landingNow())gpuTick(Math.max(1.5,6-used()));}
-{const l0=landTick;landTick=function(dt){l0(dt);readyTick();};}
+{const l0=landTick;landTick=function(dt){l0(dt);readyTick();stowTick(dt);};}
 /* ================= what you look at =================
    Six times a second the game looks along your aim (updateBpTip, 08) and three.js goes through every piece of every thing on the planet for it: a tenth of a second on a well-built one. For a short
    ray only the things that stand near enough are asked. AIMR: how far a thing may reach from where it stands, generously */

@@ -156,7 +156,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   `blender/woodkit.py`), only the sources are left: the models in the game are drawn by 13zx-tables, -seats, -beds.
   The Log cabin wall ('log' style) is built from cartoon logs (`blender/logs_cartoon`, `LOGC` in 12b, with an ink shell);
   log floors (the Log wall is gone; old ones became Log cabin) keep the realistic logs (`LOGM`). Chairs can be sat on (`sofaSeatAt`, `CHAIR_SIT_Y`). Selected things' popup/buttons close when the camera moves (`popCamCheck`)
-- 12o2 the user's rifle statue 'hlrifle' (its header explains it; `models/deco`, loader kind 'deco'), looks in `def.skins` → `rec.skin` (`skinPop`, shown while customizing, works for any item). `STATUES` = types that behave like the Statue (stand on tables, need room to grow)
+- 12o2 the user's rifle statue 'hlrifle' (its header explains it; `models/deco`, loader kind 'deco'), looks in `def.skins` → `rec.skin` (`skinPop`, shown while customizing, works for any item). `STATUES` = types that behave like the Statue (stand on tables, need room to grow). Display stone with/without (the user's wish): `lk.p:'none'` on the Statue (`STN` = each style's stone height, 13zx-ornaments2; a new style on a stone needs a row there), `skin` ending in 'bare' on the rifle
 - 12u hoverboard (ride with E, `BOARD`; Space jumps once `boardJump`/`BOARD.jy`; quiet hover hum `boardHum`/`boardHumTick`; hzItems never hides the ridden board;
   crafted, not bought: `craftOnly`, recipe needs chips 3 + iron 4 and skill 'hb' (tree 'hover' with `between:['gp','e1']`, node `prevAny`: open from Magic or Exploration)) · 12v farm auto-sell, stack sizes (`stackTxt`, `stackCls`, 1T max)
 - 12v2 crops (its header explains the data): plants from `blender/crops/make_crops.py` (kit `plantkit.py`, numpy; `sh blender/crops/build.sh [name,...]` → `models/crop_*.glb`: 4 stages × 2 variants × 3 details, `f…` = the harvested part),
@@ -579,6 +579,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   13e4 weather: `WX`, `WX_P` (chances), pieces of 70 s, `weatherDev('storm')`, `wxOff`; drawn on layer `WX_L` 11. Sounds tools/weather/sounds.py.
 - Shores (03): `shoreJob(W,R)` makes the shape, `shoreWork(st,ms)` a little a frame in flight and while landing, `shoreMesh()` at once anywhere else; `SHORE_G.key==='?'` = still the plain ball.
 - 13pa: `STL` = things that stand still aren't worked out every frame, only looked at twice a second (`STL.on=false` switches it off); `gqGone` = a disposed shape is sent to the graphics card again.
+- 13pb: the shapes of a big planet you have left (Mecharis, Bolon, Lumbra, Atlantis, Inkwell) are taken off the graphics card and zipped, and come back during the next flight there. A shape whose numbers are read while you're away needs `geometry.userData.keep=1`.
 - Far copies: `buildMiniJob`/`miniField` build one in parts, `snapJob` takes its sky picture in parts; its radius must cover the tallest thing on the world, and water on it writes alpha for that picture.
 - Tests: with `GLW.draw=false` or a stubbed `renderer.render`, pictures come out empty and matrices aren't updated: draw again before judging looks. After a merge look for names used but never defined (eslint `no-undef` on an .mjs copy of game.js; names set as `globalThis.x=` are fine).
 - Things on a wall (header in 12w-lot-grid): `rec.hy` = metres above or below the usual height, part of the item's key (`hangTag`, always through `itemKeyFor`); `hangWhy(rec,self)` says why one can't hang there, `hangLim`, `hangFit`, `hangSnap`; a new wall thing (`wall:1`) gets it all by itself, its size is measured from the model.
@@ -616,6 +617,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 13z2 leaving Provisional Home: until you've been to New Home (`homeLeft`) `worldRow` lets you fly nowhere else and the rocket's screens show one big button (`leaveState/leaveGo`), which opens the planet scanner `#scanScr` (`SCN`).
   It shows the real planet (`makeNewHome` → `createNewHome({state})`), revealed line by line over a hologram. `WORLD_SKILL` = the badge of the skill on a world's card (the store has the community one, your own planets none).
   Cards carry stats only: the user writes the descriptions (`WORLD_DESC`, 14).
+- Melee weapons (the user's wish: many, each with its own attacks, speeds and animations): engine `WPN` in 13zx-weapons-0 (header = manual), the weapons in -a* blades, -b* heavy and cartoon, -c* chains and throws; how to look at and test one: tools/weapons/README.md. Firearms `GUN` (13zx-guns*): tools/guns/BRIEF.md.
+  The user's words and rules for the Red Monster's second round (13i*) are in tools/weapons/BOSS.md, for the Maze's mini bosses, chests with teeth and rooms (13h9*, 13h10*) in tools/weapons/MAZE.md: no red circles on the floor, 20 damage a blow.
+- A planet that gets something new where an old save has something built: never delete it, move it (`cmpMakeRoom`, 13g6: lots with everything on them, connectors, things in the open; test tools/worlds/mining/oldsaves.js).
 
 ## Music
 
