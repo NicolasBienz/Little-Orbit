@@ -15,7 +15,11 @@ var GK={geo:new Map(),mat:null,ink:null,parts:[]};
 var GUN=window.GUN={sh:0,near:0,L:{},add(id,D){const nw=!GUN.L[id];D.id=id;GUN.L[id]=D;GK.geo.delete(id);GK.geo.delete(id+'~');if(GUN.onAdd)GUN.onAdd(id,D,nw);return D;}};
 {
 const V=()=>new THREE.Vector3(),PI=Math.PI,S=Math.sin,C=Math.cos,cl=(x,a,b)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
-function gunKit(seed,near){const L={},O=[],pts={},hs={};let cur=null,cn='body';const K={near};const open=(n,o)=>{let p=L[n];if(!p){p=L[n]={n,o:o||{},k:tkKit(seed+O.length*13)};O.push(p);}else if(o)Object.assign(p.o,o);return p;};
+/* drawing in slices: D.make runs again and again; what is drawn already is passed over, and once the time is up so is the rest. The random numbers of each shape are kept, so it comes out the same as in one go */
+const PACED=['raw','loft','tube','lathe','ball','ring','box','cut','geo','sheet','rock','gem','wind','strap','rivet','screw'];
+const pace=(k,P)=>{const R={i:0,l:[]},r0=k.rnd;P.R.push(R);k.rnd=(a=0,b=1)=>{if(P.more)return(a+b)/2;const n=R.i++;if(n>=R.l.length)R.l.push(r0());return a+(b-a)*R.l[n];};
+  for(const m of PACED){const f=k[m];k[m]=(...a)=>{if(P.in)return f(...a);const n=P.i++;if(n<P.done){R.i+=P.used[n];return k;}if(P.more||performance.now()>P.until){P.more=1;return k;}const i0=R.i;P.in=1;try{f(...a);}finally{P.in=0;}P.used[n]=R.i-i0;P.done=n+1;return k;};}return k;};
+function gunKit(seed,near,P){const L={},O=[],pts={},hs={};let cur=null,cn='body';const K={near};const open=(n,o)=>{let p=L[n];if(!p){p=L[n]={n,o:o||{},k:P?pace(tkKit(seed+O.length*13),P):tkKit(seed+O.length*13)};O.push(p);}else if(o)Object.assign(p.o,o);return p;};
   cur=open('body').k;for(const m of Object.keys(cur))if(typeof cur[m]==='function')K[m]=(...a)=>{const r=cur[m](...a);return r===cur?K:r;};
   const at0=(...a)=>cur.at(...a);
   K.part=(n,o,f)=>{const c0=cur,n0=cn;cur=open(n,o).k;cn=n;try{f&&f();}finally{cur=c0;cn=n0;}return K;};
@@ -43,11 +47,15 @@ function gunKit(seed,near){const L={},O=[],pts={},hs={};let cur=null,cn='body';c
   /* a trigger guard: a bent strap from the front of the frame to the grip. p: [z,y] points, w wide, t thick */
   K.strapYZ=(p,w,t,m,o={})=>{K.tube(p.map(([z,y])=>[o.x||0,y,z]),()=>[w/2,t/2],n(10,4),m,{ref:[1,0,0],sq:3,n:near?p.length*5:p.length*2,...o});return K;};
   K.trig=(y,z,h,m,o={})=>{K.part(o.name||'trigger',{at:[0,y,z],rot:[1,0,0],...o.part},()=>K.strapYZ([[z+.001,y+.004],[z+.006,y-h*.28],[z+.004,y-h*.62],[z+.010,y-h]],o.w||.0095,.0052,m,{n:near?14:4}));return K;};
+  K.home=()=>{cur=L.body.k;cn='body';};
   K.finish=()=>{const out=O.map(p=>({n:p.n,o:p.o,G:p.k.done()}));return{parts:out,pts,hs};};
   return K;}
 /* ---- everything into one shape, each part with its own bone ---- */
 const ATT=[['position',3,Float32Array],['normal',3,Float32Array],['aTc',4,Uint8Array,true],['aTm',4,Uint8Array],['aTu',2,Float32Array],['aTw',1,Float32Array]];
-function gunGeo(id,near){const key=id+(near?'':'~'),G0=GK.geo.get(key);if(G0)return G0;const D=GUN.L[id]||GK.extra[id],K=gunKit(id.length*131+id.charCodeAt(0)+id.charCodeAt(id.length-1)*7,near);D.make(K);const R=K.finish();let B=0;const parts=[],by={};
+/* gunGeoSlice(id,near,ms): works on a shape for ms milliseconds → true when it's there. gunGeo(id,near) = at once (finishes what slices began) */
+const JOBS=new Map();function gunGeoSlice(id,near,ms){const key=id+(near?'':'~');if(GK.geo.has(key))return true;let J=JOBS.get(key);const D=GUN.L[id]||GK.extra[id];if(!J||J.D!==D||J.mk!==D.make){const P={i:0,done:0,used:[],R:[],until:0};J={D,mk:D.make,P,K:gunKit(id.length*131+id.charCodeAt(0)+id.charCodeAt(id.length-1)*7,near,P)};JOBS.set(key,J);}
+  const P=J.P;P.until=performance.now()+ms;P.i=0;P.more=0;for(const R of P.R)R.i=0;J.K.home();J.D.make(J.K);if(P.more)return false;J.ok=1;if(ms<1e6){/* putting it together is a slice of its own */if(!J.wait){J.wait=1;return false;}}gunGeo(id,near);return true;}
+function gunGeo(id,near){const key=id+(near?'':'~'),G0=GK.geo.get(key);if(G0)return G0;let J=JOBS.get(key);const D=GUN.L[id]||GK.extra[id];if(!J||J.mk!==D.make){J={K:gunKit(id.length*131+id.charCodeAt(0)+id.charCodeAt(id.length-1)*7,near)};D.make(J.K);}else if(!J.ok){gunGeoSlice(id,near,1e9);return GK.geo.get(key);}JOBS.delete(key);const R=J.K.finish();let B=0;const parts=[],by={};
   for(const p of R.parts){const q={n:p.n,o:p.o,i:B++,at:p.o.at||[0,0,0],on:p.n==='body'?null:p.o.on||'body',mv:p.o.mv,rot:p.o.rot};parts.push(q);by[p.n]=q;if(p.o.flex)q.tip=B++;}
   const join=(list,att)=>{let nv=0,ni=0;for(const[g]of list){nv+=g.attributes.position.count;ni+=g.index.count;}const g=new THREE.BufferGeometry(),ix=nv>65535?new Uint32Array(ni):new Uint16Array(ni),si=new Uint8Array(nv*4),sw=new Uint8Array(nv*4),A=att.map(([n,k,T])=>new T(nv*k));let v=0,i=0;
     for(const[s,q]of list){const c=s.attributes.position.count,P=s.attributes.position.array;att.forEach(([n],a)=>A[a].set(s.attributes[n].array,v*att[a][1]));for(let j=0;j<s.index.count;j++)ix[i++]=s.index.array[j]+v;for(let j=0;j<c;j++){let w=0;if(q.tip)w=Math.round(255*ss(q.o.flex[0],q.o.flex[1],P[j*3+2]));si[(v+j)*4]=q.i;si[(v+j)*4+1]=q.tip||0;sw[(v+j)*4]=255-w;sw[(v+j)*4+1]=w;}v+=c;}
@@ -68,9 +76,12 @@ transformed+=normalize(objectNormal+vec3(1e-6))*uW*step(1e-4,length((modelMatrix
 gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);}`;
 GK.mats=()=>{if(GK.mat)return GK;const b=tkMat(0),m=GK.mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0});m.envMapIntensity=.35;m.userData.envSet=1;m.userData.tk=1;m.onBeforeCompile=b.onBeforeCompile;m.customProgramCacheKey=()=>b.customProgramCacheKey()+'g';
   GK.inks={};GK.inkOf=w=>GK.inks[w]||(GK.inks[w]=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:w}},vertexShader:INKV,fragmentShader:'void main(){gl_FragColor=vec4(.075,.055,.045,1.);}'}));return GK;};
+/* the same shape as it lies there: without what only shows while loading (a clip, a new shell); shares all numbers but the list of triangles */
+const gunLie=G=>{if(G.lie)return G.lie;const mag=GUN.L[G.id]?GUN.L[G.id].mag:99,hid=new Set();for(const q of G.parts)if(q.o.show&&!q.o.show(mag,{n:mag,mag,t:0,rest:1,D:GUN.L[G.id]||{mag}})){hid.add(q.i);if(q.tip)hid.add(q.tip);}if(!hid.size)return G.lie=G;
+  const cut=g=>{const o=new THREE.BufferGeometry(),ix=g.index.array,si=g.attributes.skinIndex.array,r=[];for(const n in g.attributes)o.setAttribute(n,g.attributes[n]);for(let i=0;i<ix.length;i+=3)if(!hid.has(si[ix[i]*4]))r.push(ix[i],ix[i+1],ix[i+2]);o.setIndex(new THREE.BufferAttribute(ix.length&&ix instanceof Uint32Array?new Uint32Array(r):new Uint16Array(r),1));o.boundingSphere=g.boundingSphere;o.boundingBox=g.boundingBox;return o;};return G.lie={g:cut(G.g),k:cut(G.k)};};
 /* a gun to look at or to hold. skinned: its parts can move (userData.set). ink = how thick its line is, metres of the gun */
 function gunModel(id,near=true,skinned=true,ink=.0024){const G=gunGeo(id,near),M=GK.mats(),g=new THREE.Group(),u=g.userData;u.G=G;u.id=id;
-  if(!skinned){const m=new THREE.Mesh(G.g,tkMat(0));m.castShadow=true;g.add(m);if(ink){const k=new THREE.Mesh(G.k,M.inkOf(ink));k.userData.ink=1;g.add(k);}return g;}
+  if(!skinned){const L=gunLie(G);const m=new THREE.Mesh(L.g,tkMat(0));m.castShadow=true;g.add(m);if(ink){const k=new THREE.Mesh(L.k,M.inkOf(ink));k.userData.ink=1;g.add(k);}return g;}
   const m=new THREE.SkinnedMesh(G.g,M.mat),bones=[];m.castShadow=true;const P=u.P={};
   for(const q of G.parts){const b=new THREE.Bone();b.name=q.n;bones[q.i]=b;P[q.n]={b,q,at:new THREE.Vector3(...q.at),v:0,off:false};if(q.tip){const t=new THREE.Bone();t.position.set(0,0,0);b.add(t);bones[q.tip]=t;P[q.n].tip=t;}}
   for(const q of G.parts){const p=P[q.n],o=q.on&&P[q.on];(o?o.b:m).add(p.b);p.rest=p.at.clone();if(o)p.rest.sub(o.at);p.b.position.copy(p.rest);}
@@ -88,7 +99,7 @@ function partM(g,n,out){const P=g.userData.P;out.identity();for(let p=P[n];p;p=p
 function gunPoint(g,name,out){const pt=g.userData.G.pts[name];if(!pt)return null;const a=g.userData.P[pt.p];out.set(pt.v[0]-a.at.x,pt.v[1]-a.at.y,pt.v[2]-a.at.z);return out.applyMatrix4(partM(g,pt.p,_pm));}
 /* everything that shows only with so many rounds left */
 GUN.showAll=(g,n=g.userData.G.id&&GUN.L[g.userData.G.id]?GUN.L[g.userData.G.id].mag:99)=>{for(const q of g.userData.G.parts)if(q.o.show)gunPart(g,q.n,q.o.show(n,{n,mag:n,t:0,rest:1})?0:'off');};
-Object.assign(window,{gunKit,gunGeo,gunModel,gunPart,partM,gunPoint});GK.extra={};
+Object.assign(window,{gunKit,gunGeo,gunGeoSlice,gunModel,gunPart,partM,gunPoint});GK.extra={};
 
 /* ================= the hands ================= one glove, worked out once as a smooth skin round palm, three fingers, thumb and a rolled cuff; its fingers bend about their joints (each corner knows its joint and how far past it) */
 const FX=[.0325,0,-.0325],FL=[.030,.026,.021],FR=.0162,KY=.034,KZ=-.002,TB=[.034,-.026,.008],TD=[.70,.66,.27],TL=[.036,.030],TR=.0178,CUFF=-.070;
