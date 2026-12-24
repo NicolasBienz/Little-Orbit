@@ -10,7 +10,7 @@ var ORB={T0:1200,list:null,key:'',rb:null,hold:0};
 var ORB_REB=.35,ORB_DAY={home:480,pip:420,nhome:480,noir:540,bolon:540,mining:600,mecharis:600,atlantis:600,magic:720,sparta:600,store:720,maze:600};
 /* inner to outer: each world has its own ring, far enough from its neighbours' that two worlds are never close (gap ORB_GAP between their
    surfaces even when lined up), all in one flat plane. ORB_R: rough world radii; SUN_R: the sun's. Worlds that don't exist (yet) keep their ring */
-var ORB_ORDER=['home','pip','nhome','noir','bolon','mining','mecharis','atlantis','magic','sparta','store','maze'],ORB_R={home:10,pip:12,nhome:40,noir:25,bolon:80,mining:70,mecharis:140,atlantis:160,magic:110,sparta:250,store:150,maze:100},ORB_R0=300,ORB_GAP=100,SUN_R=20;
+var ORB_ORDER=['home','pip','nhome','noir','bolon','mining','mecharis','atlantis','magic','sparta','store','maze'],ORB_R={home:10,pip:12,nhome:40,noir:64,bolon:80,mining:70,mecharis:140,atlantis:160,magic:110,sparta:250,store:150,maze:100},ORB_R0=300,ORB_GAP=100,SUN_R=20;
 /* during a flight everything holds still (ORB.hold), so nothing drifts into the rocket's way */
 function orbNow(){return ORB.hold||Date.now()/1000+((typeof profile!=='undefined'&&profile&&profile.skyT)||0);}
 function orbBase(id){if(id==='home')return new V3(0,0,0);const W=WORLDS[id];return W&&W.pos?W.pos:null;}
