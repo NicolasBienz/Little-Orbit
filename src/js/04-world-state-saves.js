@@ -129,7 +129,7 @@ const lotY=(rec)=>(rec.l||0)*WALL_H+(rec.l||rec.gx==null&&rec.i==null?0:rec.type
    it's right for a world you haven't reached yet too. Your rocket stands on it (makeItem), a flight ends on it and the flying camera stays over it (14) */
 const _lyN=new V3();
 function landY(d,st=state){if(!st)return 0;const n=_lyN.copy(d).normalize(),of=(F,raw)=>F.full?F.at(n):raw(n.x,n.y,n.z)[0];
-  if(st.atlV)return Math.max(-.35,-atlField().at(n));if(st.bolV)return of(bolField(),bolRaw);if(st.magV)return of(magField(),magRaw);
+  if(st.atlV)return Math.max(-.35,-atlField().at(n));if(st.bolV)return of(bolField(),bolRaw);if(st.magV)return of(magField(),magRaw);if(st.mecV)return of(mecField(),mecRaw);
   if(st.mine){const M=st.mine;if(!M.st)Object.defineProperty(M,'st',{value:st,enumerable:false,configurable:true});return mineH(n,M);}return 0;}
 function makeItem(rec){const g=ITEM_BY[rec.type].make(rec);
   if(rec.lot){const c=itemC(rec);if(ITEM_BY[rec.type].wall){const o=paintWallOff(rec);c[0]+=o[0];c[1]+=o[1];}frameOnLot(g,LF.get(rec.lot),c[0],c[1],lotY(rec)+(rec.y||0)+(rec.hy||0),rec.rot||0);}else freeFrame(g,new V3(...rec.p),new V3(...rec.f),(rec.y||0)+(rec.type==='wreck'&&rec.land?landY(new V3(...rec.p)):0));return g;}
