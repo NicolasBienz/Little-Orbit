@@ -17,8 +17,8 @@ function MZRfar(s,d,a=.64){return s.mzrF==null||MZ_FACES[s.mzrF][0].angleTo(d)>a
 var MZR_TH=[
  {n:'Mossy Ruins',br:1.0,fog:0x16241a,fk:.030,am:0x9fc4a0,tint:[.98,1.06,.88],lamp:[0xffa050,6,12],wall:0xb4b8a4,w:['w00','w00','w10','w25','w40'],p:['p0','p1'],f:['f0','f1','f4','f5'],o:[['r0a',.34],['r0b',.20]],lk:'torch',ink:'#1b2417',fl:['#5d6351','#6b705c','#4e5644'],gr:'#3b4a2a',ce:'#4b5246'},
  {n:'Flooded Halls',br:0.9,fog:0x0d2630,fk:.034,am:0x86c4d4,tint:[.74,1.0,1.06],lamp:[0x6fe0e8,6,12],wall:0x92b2b4,w:['w00','w40','w51','w02'],p:['p0','p2'],f:['f1','f2'],o:[['r1a',.20],['r1b',.36]],lk:'r1l',ink:'#0e2329',fl:['#47666a','#557478','#3c585d'],gr:'#23484a',ce:'#3c5558',water:.17},
- {n:'Bones & Vines',br:0.8,fog:0x24160f,fk:.032,am:0xd8b48c,tint:[1.14,.98,.82],lamp:[0xff8a3c,6,12],wall:0xc0a88c,w:['w36','w00','w25','w02'],p:['p0','p3'],f:['f2','f5','f0'],o:[['r2a',.24],['r2b',.30]],lk:'r2l',ink:'#241710',fl:['#6b5844','#7a6650','#5a4938'],gr:'#4a3826',ce:'#54443a'},
- {n:'Clockwork',br:0.85,fog:0x20180e,fk:.026,am:0xe0c08c,tint:[1.10,.96,.76],lamp:[0xffc45c,6.5,12],wall:0xbca680,w:['w00','w73','w02'],p:['p2'],f:['r3f','f1'],o:[['r3a',.34],['r3b',.22]],lk:'r3l',ink:'#20170c',fl:['#6e5a3c','#806a46','#5c4a32'],gr:'#3c2f1e',ce:'#5a4a34'},
+ {n:'Bones & Vines',br:1.0,fog:0x24160f,fk:.032,am:0xd8b48c,tint:[1.14,.98,.82],lamp:[0xff8a3c,6,12],wall:0xc0a88c,w:['w36','w00','w25','w02'],p:['p0','p3'],f:['f2','f5','f0'],o:[['r2a',.24],['r2b',.30]],lk:'r2l',ink:'#241710',fl:['#6b5844','#7a6650','#5a4938'],gr:'#4a3826',ce:'#54443a'},
+ {n:'Clockwork',br:1.0,fog:0x20180e,fk:.026,am:0xe0c08c,tint:[1.10,.96,.76],lamp:[0xffc45c,6.5,12],wall:0xbca680,w:['w00','w73','w02'],p:['p2'],f:['r3f','f1'],o:[['r3a',.34],['r3b',.22]],lk:'r3l',ink:'#20170c',fl:['#6e5a3c','#806a46','#5c4a32'],gr:'#3c2f1e',ce:'#5a4a34'},
  {n:'Crystal Deep',br:0.75,fog:0x170f2e,fk:.030,am:0xa898f0,tint:[.86,.82,1.18],lamp:[0xa880ff,6.5,12],wall:0x9c94c4,w:['w00','w40','w25'],p:['p1','p3'],f:['f1','f2'],o:[['r4a',.36],['r4b',.26]],lk:'r4l',ink:'#140e26',fl:['#4a4568','#585278','#3e395a'],gr:'#2a2448',ce:'#3c3656'}];
 {
 const N=28,V3=THREE.Vector3,RM=THREE.MathUtils;
@@ -110,8 +110,8 @@ function lay(F){const G=mzGrid(),T=MZR_TH[F.look],rnd=mzRand((F.seed^0x9e3779b9)
       if(!near(cc,F.room.has(cc)?8:10.5)&&!F.used.has(cc)){lampAt.set(cc,1);put(T.lk,x,W.o,z,0,1,[1,1,1]);F.lamps.push({w:W.o.clone().multiplyScalar(R+2.9).addScaledVector(z,1.05),d:0,L:[T.lamp[0],T.lamp[1],T.lamp[2],0],k:'mzr'+c+'_'+s+sd});continue;}
       let q=0;for(const[id,p]of T.o)if(r<(q+=p)){put(id,x,W.o,z,0,1,[1,1,1]);break;}}}
   for(const P of F.pil.values()){const up=P.clone().normalize(),x=new V3(0,1,0).cross(up).normalize(),f=MZ_FACES[F.f][1];x.copy(f).addScaledVector(up,-f.dot(up)).normalize();const z=new V3().crossVectors(x,up),a=Math.floor(rnd()*4)*Math.PI/2;x.applyAxisAngle(up,a);z.applyAxisAngle(up,a);put(pick(T.p),x,up,z);}
-  for(const Q of F.rooms)for(const D of Q.doors)if(D.k==='arch'||D.k==='grate'){const W=MZRN.side(D.c,mzSideTo(D.c,D.n));put(D.k==='grate'?'a0':Q.t==='start'?'a1':'a0',W.x.clone(),W.o,new V3().crossVectors(W.x,W.o),0,(W.len-1.2)/4.4);}
-  for(const c of F.cells){const r=rnd(),W=MZRN.fr(c),q=Math.floor(rnd()*4)*Math.PI/2;if(r>.9&&T.water==null)continue;const x=W.x.clone().applyAxisAngle(W.o,q);put(pick(T.f),x,W.o,new V3().crossVectors(x,W.o));}
+  for(const Q of F.rooms)for(const D of Q.doors)if(D.k!=='crack'){const W=MZRN.side(D.c,mzSideTo(D.c,D.n));put(Q.t==='start'?'a1':'a0',W.x.clone(),W.o,new V3().crossVectors(W.x,W.o),0,(W.len-1.2)/4.4);}
+  for(const c of F.cells){const r=rnd(),W=MZRN.fr(c),q=Math.floor(rnd()*4)*Math.PI/2;if(r>.9&&T.water==null)continue;const x=W.x.clone().applyAxisAngle(W.o,q);put(pick(F.used.has(c)||F.room.has(c)?T.f.filter(k=>k[0]!=='r'):T.f),x,W.o,new V3().crossVectors(x,W.o));}
   const p=new V3();for(const o of L)p.add(o.p);p.multiplyScalar(1/L.length);let r=0;for(const o of L)r=Math.max(r,p.distanceTo(o.p));return[{p,r,L}];}
 /* ================= down and up again ================= */
 /* what the surface has in hand is put away, and comes back untouched */
