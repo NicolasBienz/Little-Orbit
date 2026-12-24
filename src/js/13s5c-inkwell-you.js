@@ -36,11 +36,14 @@ function stand(){if(ST.g)return;ST.g=new THREE.Group();scene.add(ST.g);const by=
 function unstand(){if(!ST.g)return;scene.remove(ST.g);ST.g.traverse(o=>{if(o.isMesh){o.geometry.dispose();const T=o.parent.userData.T;if(T)for(const k in T)T[k].dispose();else o.material.map.dispose();o.material.dispose();}});ST.g=null;ST.L={};}
 function standTick(){const me=INR.eye();for(const g of Object.values(ST.L)){const u=g.userData.d;g.position.copy(u).multiplyScalar(R+groundH(u));const f=me.clone().sub(g.position);f.addScaledVector(u,-f.dot(u));if(f.lengthSq()<1e-5)continue;f.normalize();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(u,f),u,f));}}
 /* a face for a while, there in the street too: INR.face(id, mood, secs) · INR.faceOf(id) */
-const MD={};INR.face=(id,m,secs=14)=>{MD[id]={m,t:secs};try{inkFace?.(id,m,secs);}catch(e){}paper(id,m);};INR.faceOf=id=>MD[id]?.m||'calm';
+const MD={};INR.face=(id,m,secs=14)=>{MD[id]={m,t:secs};try{inkMood(INR.tid(id),{smile:'smile',laugh:'laugh',shock:'o',angry:'frown',sad:'frown',worry:'frown',proud:'smile'}[m]||m);}catch(e){}paper(id,m);};INR.faceOf=id=>MD[id]?.m||'calm';
 function paper(id,m){const q=ST.L[id]?.children[0]?.material;if(!q)return;const T=ST.L[id].userData.T=ST.L[id].userData.T||{calm:q.map};q.map=T[m]=T[m]||figTex(id,m);}
 INR.tick.push(dt=>{for(const id in MD)if((MD[id].t-=dt)<0){delete MD[id];paper(id,'calm');}});
+/* the town's people under the town's ids */
+const TID={grubb:'inspector',column:'editor',hemm:'tailor',tick:'pawn',plume:'madame',quill:'butler',bilge:'captain',key:'clerk',dot:'cook',punch:'conductor',toll:'padre',blot:'boss',reel:'actor'},FID={};for(const k in TID)FID[TID[k]]=k;INR.tid=id=>TID[id]||id;INR.fid=t=>FID[t]||t;
+if(typeof INK_WHO!=='undefined')for(const id in INR_CAST){const w=INK_WHO[INR.tid(id)];if(w){w.n=INR_CAST[id].n;w.mine=id;}}
 INR.eye=()=>fp?fp.p.clone().multiplyScalar(R+(fp.y||0)+1.2):camera.position.clone();
-INR.who=id=>{if(typeof INK_WHO!=='undefined'&&INK_WHO[id]){const w=INK_WHO[id];if(w.on&&!w.on())return null;return{p:w.p().clone(),f:w.f?.()};}if(id==='slim'&&typeof flats!=='undefined'&&flats?.slim)return{p:flats.slim.position.clone()};const g=ST.L[id];return g?{p:g.position.clone()}:null;};
+INR.who=id=>{if(typeof INK_WHO!=='undefined'&&INK_WHO[INR.tid(id)]){const w=INK_WHO[INR.tid(id)];if(w.on&&!w.on())return null;return{p:w.p().clone(),f:w.f?.()};}if(id==='slim'&&typeof flats!=='undefined'&&flats?.slim)return{p:flats.slim.position.clone()};const g=ST.L[id];return g?{p:g.position.clone()}:null;};
 /* ================= things you can right click ================= INR.spot({id, p: () => world point, n: name, use(), on(), r}) → handle.off() */
 INR.sp=[];INR.spot=o=>{INR.sp.push(o);o.off=()=>{const i=INR.sp.indexOf(o);if(i>=0)INR.sp.splice(i,1);};return o;};
 /* the nearest thing or person you're looking at */

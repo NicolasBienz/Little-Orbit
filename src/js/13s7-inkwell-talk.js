@@ -37,7 +37,7 @@ const ln=(k,id,o)=>INR.fill(pk(T[k][INR_CAST[id].tone]||T[k].gruff),o);INR.ln=ln
 /* the speech box with a face in it: INR.say(id, lines, [[text, fn, icon?], …]) · it's the game's own (openDlg), so clicks and number keys work as everywhere */
 const V={id:null,cv:null,mood:'calm',t:0,bl:0};
 INR.say=(id,lines,ans,o={})=>{lines=[].concat(lines);V.raw=lines;V.id=id;const L=lines.map(s=>s.replace(/^!\w+ /,''));openDlg('bol_i_'+id,INR.nm(id),L);DLG_PITCH['bol_i_'+id]=INR_CAST[id]?.pitch||({gruff:210,sly:300,grand:380,nervous:520,cool:340,sweet:560,kid:640}[INR_CAST[id]?.tone]||420);dlg.ans=ans||null;const D=$('dlg');D.classList.add('low','ink');
- if(!V.cv){V.cv=document.createElement('canvas');V.cv.id='dlgFace';V.cv.width=V.cv.height=256;D.insertBefore(V.cv,D.firstChild);}V.cv.hidden=!INRF.D[id];bolAnsShow();mood();showSide(id,o);V.at=0;face();try{INK_HOLD?.(id,9);}catch(e){}};
+ if(!V.cv){V.cv=document.createElement('canvas');V.cv.id='dlgFace';V.cv.width=V.cv.height=256;D.insertBefore(V.cv,D.firstChild);}V.cv.hidden=!INRF.D[id];bolAnsShow();mood();showSide(id,o);V.at=0;face();try{inkHold(INR.tid(id),9);}catch(e){}};
 function mood(){const m=/^!(\w+) /.exec(V.raw?.[dlg?.i]||'');V.mood=m?m[1]:INR.P(V.id).t<-30?'angry':'calm';V.t=0;}
 function showSide(id,o){let e=$('dlgSide');if(!e){e=document.createElement('div');e.id='dlgSide';$('dlgName').after(e);}const p=INR.P(id);e.hidden=!!o.plain||!INR_CAST[id]||id==='you';if(!e.hidden)e.innerHTML=`<span class="tb" title="Trust"><i style="left:${50+Math.min(0,p.t)/2}%;width:${Math.abs(p.t)/2}%"></i></span><small>${INR_CAST[id].job}</small>`;}
 function face(){if(!dlg||!/^bol_i_/.test(dlg.id)){V.id=null;return;}const n=performance.now();if(n-(V.at||0)>70){V.at=n;V.bl=V.bl>0?V.bl-1:Math.random()<.02?2:0;const x=V.cv.getContext('2d');x.clearRect(0,0,256,256);INRF.draw(x,V.id,V.mood,{s:256,blink:V.bl>0,talk:twBusy()?.25+.75*Math.abs(Math.sin(n/71)*Math.sin(n/43)):0,look:Math.sin(n/1900)*.6});}}
@@ -51,7 +51,7 @@ INR.coax=(id,then)=>{const p=INR.P(id),c=INR_CAST[id],day=INR.day();if(p.shut===
 INR.willing=(id,hard=0)=>{const p=INR.P(id);return INR.S().rk0||p.t+(p.f>40?20:0)>=hard;};
 const vars=(C,x,extra={})=>({x:x&&INR.nm(x),v:INR.nm(C.v),ob:C.ob,h:INR.hr(C.h),w:x&&C.al[x]?.w?INR.nm(C.al[x].w):'',pl:x&&C.al[x]?.pl?INR.pl(C.al[x].pl):'',...extra});INR.vars=vars;
 /* a right click on somebody */
-INR.talk=id=>{const c=INR_CAST[id];if(!c)return false;if(INR.hook)for(const f of INR.hook)if(f(id))return true;menu(id,null);return true;};
+INR.talk=id=>{id=INR.fid(id);const c=INR_CAST[id];if(!c)return false;if(INR.hook)for(const f of INR.hook)if(f(id))return true;menu(id,null);return true;};
 function menu(id,line){const S=INR.S(),p=INR.P(id),C=INR.role()==='detective'?S.cs?.C:null,K=C?new Set(S.cs.K):null,A=[],back=()=>menu(id,'…');
  if(C){const o=vars(C,id);
   if(C.v===id){if(!K.has('v')){INR.say(id,INR.fill(pk(T.gone),o),[['Who’d want it?',()=>{INR.learn('v');INR.say(id,`!worry Who’d want it? ${C.sus.slice(0,-1).map(INR.nm).join(', ')} or ${INR.nm(C.sus[C.sus.length-1])}. They were all round here yesterday. Have a look round, I haven’t touched a thing.`,[['I’ll find it',()=>{}]]);}]]);return;}
