@@ -1,0 +1,11 @@
+/* pictures of the guns for the bag and the menus: GICON(id) → webp data URL, 160×160 on nothing, the real model lying across the square, muzzle up (icons.py runs it) */
+window.GICON=(id,o={})=>{const N=640,sc=new THREE.Scene(),g=gunModel(id,true,true,o.ink||.0042);GUN.showAll(g);sc.add(g);
+  sc.add(new THREE.HemisphereLight('#ffffff','#c8c0d8',3.6));for(const[c,k,x,y,z]of[['#fff6e2',3.6,2.6,1.6,2.0],['#a8c4ff',2.2,1.4,2.5,-2]]){const d=new THREE.DirectionalLight(c,k);d.position.set(x,y,z);sc.add(d);}
+  const b=new THREE.Box3().copy(g.userData.G.g.boundingBox),c=b.getCenter(new THREE.Vector3()),cam=new THREE.OrthographicCamera(-1,1,1,-1,.01,20);
+  /* from his left, a little from above and in front; turned so it lies corner to corner */cam.position.copy(c).add(new THREE.Vector3(3,.75,.95));cam.up.set(0,1,0);cam.lookAt(c);cam.rotateZ((o.roll??38)*Math.PI/180);cam.updateMatrixWorld();sc.updateMatrixWorld(true);
+  const shot=()=>{cam.updateProjectionMatrix();const rt=GICON.rt||(GICON.rt=new THREE.WebGLRenderTarget(N,N,{samples:4})),r=renderer,t0=r.getRenderTarget(),a0=r.getClearAlpha(),c0=r.getClearColor(new THREE.Color());r.setRenderTarget(rt);r.setClearColor(0,0);r.clear();(window.__rr||r.render).call(r,sc,cam);const px=new Uint8Array(N*N*4);r.readRenderTargetPixels(rt,0,0,N,N,px);r.setRenderTarget(t0);r.setClearColor(c0,a0);return px;};
+  const box=px=>{let a=N,b=0,c=N,d=0;for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(px[(y*N+x)*4+3]>8){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y);}return[a,b,c,d];};
+  let px=shot();const[x0,x1,y0,y1]=box(px),u=v=>v/N*2-1,cx=(u(x0)+u(x1))/2,cy=(u(y0)+u(y1))/2,h=Math.max(u(x1)-u(x0),u(y1)-u(y0))/2*1.05;cam.left=cx-h;cam.right=cx+h;cam.bottom=cy-h;cam.top=cy+h;px=shot();
+  const cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d'),im=x.createImageData(N,N),G=v=>{v/=255;return 255*Math.min(1,v<=.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055);};
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const s=((N-1-j)*N+i)*4,d=(j*N+i)*4,a=px[s+3]/255||1;for(let k=0;k<3;k++)im.data[d+k]=G(Math.min(255,px[s+k]/a));im.data[d+3]=px[s+3];}x.putImageData(im,0,0);
+  const o2=document.createElement('canvas');o2.width=o2.height=160;const q=o2.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(cv,0,0,160,160);return o2.toDataURL('image/webp',o.q||.8);};'GICON'
