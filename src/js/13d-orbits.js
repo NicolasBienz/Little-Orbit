@@ -50,7 +50,7 @@ var _om=new THREE.Matrix4();
 function orbUp2(){return new V3(1,0,0).applyQuaternion(orbView());}
 function impPose(m){const g=m.g,c=g.position,dir=c.clone().negate().normalize();const u=orbUp();_om.lookAt(c.clone().add(dir),c,Math.abs(dir.dot(u))>.97?orbUp2():u);m.imp.position.copy(c);m.imp.quaternion.setFromRotationMatrix(_om);}
 /* rebuild a far-off copy whose lived-in side has turned away, a few things at a time (about 3 ms a frame) */
-function orbTick(){if(ORB.rb){const B=ORB.rb;if(!minis.get(B.m.id)||B.m.g!==B.g){ORB.rb=null;return;}const t0=performance.now();
+function orbTick(){if(ORB.rb&&TRD.it&&!intro&&!flight&&!LND.on&&!TRD.odd)return;if(ORB.rb){const B=ORB.rb;if(!minis.get(B.m.id)||B.m.g!==B.g){ORB.rb=null;return;}const t0=performance.now();
     while(performance.now()-t0<3){const r=miniCtx(B.m.st,B.g.userData.lf||[],()=>B.it.next());if(r.done){const g=B.g,old=g.userData.cont;
       if(old){g.remove(old);old.traverse(o=>{if(o.isMesh&&o.geometry)try{o.geometry.dispose();}catch(e){}});}g.add(B.out.g);g.userData.cont=B.out.g;g.userData.anims=B.out.anims;g.userData.face=B.face;
       B.m.ok=B.m.ask=0;if(B.m.layered)B.out.g.traverse(x=>x.layers.enable(SCOPE_L));if(g.userData.lazy){g.userData.lazy=0;B.m.snapT=1e9;}ORB.rb=null;break;}}return;}

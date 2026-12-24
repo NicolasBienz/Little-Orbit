@@ -13,18 +13,20 @@
    · The landing (13p) does the rest under its air check.
    · Behind the title everything Play is going to show is made ready the same way (titleJob, below). */
 var GQ={m:[],w:[],t:[],g:[],sm:new WeakMap(),sp:new WeakSet(),st:new WeakSet(),sg:new WeakSet(),dm:{},rate:9e5,sc:null,cam:null,rt:null,mat:null,lay:null};
+/* thrown away by its owner (three.js frees the card's copy): when it's wanted again it has to be sent again */
+const gqGone=e=>{const t=e.target;t.removeEventListener('dispose',gqGone);GQ.sg.delete(t);GQ.st.delete(t);GQ.sm.delete(t);};
 const gpuMats=o=>Array.isArray(o.material)?o.material:o.material?[o.material]:[];
 /* a stand-in for a thing: the same in all but what's given */
 const gpuAs=(o,p)=>Object.create(o,p);
-function gpuAsk(o,shown,vm=false){if(!o)return;const put=(q,m,k)=>{let S=GQ.sm.get(m);if(!S)GQ.sm.set(m,S=new Set());if(vm)k+=64;if(S.has(k))return;S.add(k);GQ.m.push([q,m,vm]);},sh=renderer.shadowMap.enabled&&!vm,
-    add=q=>{const g=q.geometry;if(!g||!(q.isMesh||q.isLine||q.isPoints))return;if(q.isInstancedMesh||!GQ.sg.has(g)){GQ.sg.add(g);GQ.g.push(q);}
+function gpuAsk(o,shown,vm=false){if(!o)return;const put=(q,m,k)=>{let S=GQ.sm.get(m);if(!S){GQ.sm.set(m,S=new Set());m.addEventListener('dispose',gqGone);}if(vm)k+=64;if(S.has(k))return;S.add(k);GQ.m.push([q,m,vm]);},sh=renderer.shadowMap.enabled&&!vm,
+    add=q=>{const g=q.geometry;if(!g||!(q.isMesh||q.isLine||q.isPoints))return;if(q.isInstancedMesh||!GQ.sg.has(g)){if(!GQ.sg.has(g)){GQ.sg.add(g);g.addEventListener('dispose',gqGone);}GQ.g.push(q);}
       const k=(q.isInstancedMesh?q.instanceColor?3:1:0)+(q.isSkinnedMesh?4:0)+(g.morphAttributes&&g.morphAttributes.position?8:0)+(q.isLine?16:q.isPoints?32:0);for(const m of gpuMats(q)){put(q,m,k);
         if(sh&&q.castShadow&&m.visible&&!q.customDepthMaterial){const s=m.shadowSide!=null?m.shadowSide:m.side===THREE.DoubleSide?THREE.DoubleSide:m.side===THREE.BackSide?THREE.FrontSide:THREE.BackSide,D=GQ.dm[s]||(GQ.dm[s]=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:s}));put(q,D,k);}}
       if(sh&&q.customDepthMaterial)put(q,q.customDepthMaterial,k);};
   for(const r of Array.isArray(o)?o:[o])if(shown)r.traverseVisible(add);else r.traverse(add);}
 function gpuLeft(){return GQ.m.length+GQ.w.length+GQ.t.length+GQ.g.length;}
 /* the pictures a material uses: its own and those among its shader's numbers */
-function gpuPics(m,U){const add=t=>{if(!t||!t.isTexture||t.isRenderTargetTexture||t.isVideoTexture||!t.version||!t.image||t.image.complete===false||GQ.st.has(t))return;GQ.st.add(t);GQ.t.push(t);};
+function gpuPics(m,U){const add=t=>{if(!t||!t.isTexture||t.isRenderTargetTexture||t.isVideoTexture||!t.version||!t.image||t.image.complete===false||GQ.st.has(t))return;GQ.st.add(t);t.addEventListener('dispose',gqGone);GQ.t.push(t);};
   for(const k in m){const v=m[k];if(v&&v.isTexture)add(v);}if(U)for(const k in U){const v=U[k]&&U[k].value;if(v&&v.isTexture)add(v);else if(Array.isArray(v))for(const x of v)add(x);}}
 function gpuTick(ms){if(!gpuLeft())return;const t0=performance.now(),left=()=>ms-(performance.now()-t0),rt=renderer.getRenderTarget();
   /* shaders the browser has finished: the first look at one asks for all its numbers */
@@ -49,7 +51,7 @@ function*miniRest(st,face,out){const back=o=>{if(miniFacing(o,face))return false
   for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;if(rec.p&&!rec.lot){const d=new V3(...rec.p);if(!(d.lengthSq()>0)||d.normalize().dot(face)>MINI_CULL+.05)continue;}
     try{const o=miniItem(rec);if(back(o)&&o.userData.anim)out.anims.push(o);}catch(e){}if(++n%2===0)yield;}
   if(st.npcs)for(const[id,nn]of Object.entries(st.npcs)){const d=new V3(...nn.p).normalize();if(d.dot(face)>=MINI_CULL)continue;const f=flatNpc(id);f.position.copy(d).multiplyScalar(R+.02);const fw=new V3(...nn.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));out.g.add(f);yield;}}
-function*prepJob(id){if(id==='home'&&profile.homeBoom)return;if(!minis.has(id))for(const _ of refreshMiniJob())yield;const m=minis.get(id);if(!m)return;const g=m.g,U=g.userData,st=m.st;
+function*prepJob(id){if(id==='home'&&profile.homeBoom)return;if(!minis.has(id)||!MINI_ST)for(const _ of refreshMiniJob())yield;const m=minis.get(id);if(!m)return;const g=m.g,U=g.userData,st=m.st;
   /* its far side, or all of it if nobody has got round to it yet (orbTick, 13d, leaves it alone meanwhile) */
   if(U.culled){const lazy=!!U.lazy||ORB.rb&&ORB.rb.m===m;if(ORB.rb&&ORB.rb.m===m)ORB.rb=null;U.culled=false;const out={g:new THREE.Group(),anims:[]},it=lazy?miniContent(st,U.face,false,out):miniRest(st,U.face,out),lf=U.lf||[];
     for(let d=false;!d;){d=miniCtx(st,lf,()=>it.next()).done;yield;}
@@ -61,7 +63,7 @@ function*prepJob(id){if(id==='home'&&profile.homeBoom)return;if(!minis.has(id))f
   for(const q of minis.values()){if(!q.g.userData.lazy)yield*flyList(q.g,q.g.userData.cont.children,q.g.userData.R);yield*flyBalls(q.g,q.g.userData.R);}yield*flyBalls(null,R);
   PREP.here=null;const all=[];for(const k of['lots','walls','floors','items'])all.push(...objs[k].values());const H={};yield*flyList({userData:H,matrixWorld:new THREE.Matrix4()},all,R);PREP.here=H.fl;PREP.st=state;}
 /* a world's own heavy part, a few milliseconds of it: while you're on your way there, and at the landing (13p). True: all done */
-function worldWork(id,st,ms){if(id==='atlantis'){atlWork(ms);return ATL.done;}if(id==='bolon'){bolWork(ms);return BOL.done;}if(id==='magic'){magWork(ms);return MAG.done;}
+function worldWork(id,st,ms){/* its shores first (03): any world with lakes */if(st&&ms!==undefined&&!shoreWork(st,ms))return false;if(id==='atlantis'){atlWork(ms);return ATL.done;}if(id==='bolon'){bolWork(ms);return BOL.done;}if(id==='magic'){magWork(ms);return MAG.done;}
   if(id==='mining'&&st&&st.mine){const M=st.mine;if(!M.st)Object.defineProperty(M,'st',{value:st,enumerable:false,configurable:true});return!!mineWork(st,ms);}return true;}
 /* ================= in flight ================= */
 var FLY={f:null,px:1.7,k:900,on:false,frz:null,an:null};
@@ -132,9 +134,10 @@ function miniReady(m){if(m.ok)return true;if(m.g.userData.lazy||ORB.rb&&ORB.rb.m
 function readyTick(){const t0=performance.now(),used=()=>performance.now()-t0;if(FLY.on&&!flight)flyEnd();
   if(PREP.it){do{let d=true;try{d=PREP.it.next().done;}catch(e){console.warn('launch',e);}if(d){PREP.it=null;break;}}while(used()<4);}
   /* the world you're on your way to: a little of it each frame from the launch on (in flight its own tick does it) */
+  if(flight&&flight.dst&&!flight.debris&&used()<4)shoreWork(flight.dst,3);
   if(PREP.id&&!flight&&rkInside&&ENG.cine){const m=minis.get(PREP.id);if(m&&used()<5)worldWork(PREP.id,m.st,3);}
   if(intro)titleTick();else if(!flight&&!LND.on&&!(fp&&fp.dive)&&clock.elapsedTime>1){/* you were quicker, or there was no title: the rest of the sky, now that you stand there */if(!TRD.it&&!MINI_ST)TRD.it=refreshMiniJob();
-    if(TRD.it){let r;try{r=TRD.it.next();}catch(e){r={done:true};}if(r.done)TRD.it=null;}}
+    /* it takes turns with the things that go on them (orbTick, 13d) */TRD.odd=!TRD.odd;if(TRD.it&&(TRD.odd||!ORB.rb)){let r;try{r=TRD.it.next();}catch(e){r={done:true};}if(r.done)TRD.it=null;}}
   if(gpuLeft()&&!LND.on&&!landingNow())gpuTick(Math.max(1.5,6-used()));}
 {const l0=landTick;landTick=function(dt){l0(dt);readyTick();};}
 /* ================= what you look at =================
@@ -150,3 +153,22 @@ var AIMM={o:new V3(),d:new V3(),far:-1,t:-1,v:-1,h:null};
       M.h=i0.call(this,Q,true);M.o.copy(o);M.d.copy(d);M.far=this.far;M.t=t;M.v=ITMV;}
     const K=L.filter(g=>g!==groups.items),H=out||[];H.push(...M.h);if(K.length)H.push(...i0.call(this,K,true));if(K.length||out)H.sort((a,b)=>a.distance-b.distance);return H;};
  const j0=ray.intersectObject;ray.intersectObject=function(o,rec,out){return o===groups.items?this.intersectObjects([o],rec!==false,out):j0.call(this,o,rec,out);};}
+
+/* ================= things that stand still =================
+   three.js works out anew, every frame, where every piece of every thing stands: on a well-built planet a fifth of the frame. While you walk (or look on from the title), a thing none of whose pieces has moved for a second and a
+   half is left out, and looked at again twice a second (stlHash: did anything in it move? then it counts as moving again). Whatever is within STL.near m of you is never left out, so what you touch answers at once */
+var STL={on:true,near:9,i:0,any:false};
+function stlHash(o){let h=0,n=1;o.traverse(q=>{const e=q.matrixWorld.elements;n=n%97+1;h+=(e[0]+e[1]*2.1+e[2]*3.3+e[4]*4.7+e[5]*5.9+e[6]*7.1+e[8]*8.3+e[9]*9.7+e[10]*11.3+e[12]*13.1+e[13]*17.9+e[14]*19.3)*n;});return h;}
+const STLG=()=>[groups.items,groups.walls,groups.floors];
+function stlThaw(){if(!STL.any)return;STL.any=false;for(const G of STLG()){G.matrixAutoUpdate=true;for(const o of G.children)if(o.userData.stl){o.userData.stl=0;o.matrixWorldAutoUpdate=true;}}if(!FLY.on)scene.matrixAutoUpdate=true;}
+function stillTick(){if(!STL.on||(intro?!(intro.menu||intro.land):!fp)||flight||FLY.on||LND.on||LOTCAM.on||window.modelsPending)return stlThaw();
+  const GG=STLG();if(!STL.any){STL.any=true;/* the scene and its groups never move themselves; as long as they 'might', everything in them is redone */scene.matrixAutoUpdate=false;for(const G of GG)G.matrixAutoUpdate=false;}
+  const total=GG[0].children.length+GG[1].children.length+GG[2].children.length,n=Math.ceil(total/30),p=camera.position;if(!total)return;
+  for(let j=0;j<n;j++){let i=STL.i=(STL.i+1)%total,G=GG[0];if(i>=G.children.length){i-=G.children.length;G=GG[1];if(i>=G.children.length){i-=G.children.length;G=GG[2];}}
+    const o=G.children[i];if(!o)continue;const U=o.userData;if(stlNear(o,p)){if(U.stl){U.stl=0;o.matrixWorldAutoUpdate=true;}U.stN=0;continue;}
+    if(U.stl)o.updateMatrixWorld(true);const h=stlHash(o);if(h!==U.stH){U.stH=h;U.stN=0;if(U.stl){U.stl=0;o.matrixWorldAutoUpdate=true;}continue;}
+    U.stN=(U.stN||0)+1;if(U.stN>=3&&!U.stl){U.stl=1;o.matrixWorldAutoUpdate=false;}}}
+/* near you? A wall or floor may have its place in one of its pieces */
+function stlNear(o,p){const I=state.items[o.userData.key];if(I&&I.type==='wreck')return true;/* your rocket: films move it */let e=o.matrixWorld.elements;if(e[12]*e[12]+e[13]*e[13]+e[14]*e[14]<1){const c=o.children[0];if(!c)return true;e=c.matrixWorld.elements;if(e[12]*e[12]+e[13]*e[13]+e[14]*e[14]<1)return true;}
+  const x=e[12]-p.x,y=e[13]-p.y,z=e[14]-p.z,r=STL.near+(o.userData.hzR||0);return x*x+y*y+z*z<r*r;}
+{const l0=lightTick;lightTick=function(dt){try{stillTick();}catch(e){if(!STL.err){STL.err=1;STL.on=false;stlThaw();console.error(e);}}return l0(dt);};}

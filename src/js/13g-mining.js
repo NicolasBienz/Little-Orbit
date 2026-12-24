@@ -57,11 +57,13 @@ function mineTex(F){if(F.tex)return F.tex;mineFull(F);const im=F.faces.map(A=>{c
    gap between the nearest and second nearest cell middles (0 on the crack between two cells), b a number per cell, a the distance to the nearest stone (.5 is
    its edge): about a quarter of the cells hold one, cut by a few flat faces */
 var MINE_N3=null;
-function mineN3(){if(MINE_N3)return MINE_N3;const n=64,C=8,D=new Uint8Array(n*n*n*4),rnd=mineNoise(77).rnd,fx=new Float32Array(C*C*C*4),G=new Float32Array(32*32*32*3);for(let i=0;i<fx.length;i++)fx[i]=rnd();
+/* a slice at a time (mineN3Job), or all of it now */
+function mineN3(){if(!MINE_N3)for(const _ of mineN3Job());return MINE_N3;}
+function* mineN3Job(){if(MINE_N3)return MINE_N3;const n=64,C=8,D=new Uint8Array(n*n*n*4),rnd=mineNoise(77).rnd,fx=new Float32Array(C*C*C*4),G=new Float32Array(32*32*32*3);for(let i=0;i<fx.length;i++)fx[i]=rnd();
   for(let i=0;i<32768;i++){const a=rnd()*6.28319,z=rnd()*2-1,r=Math.sqrt(1-z*z);G[i*3]=r*Math.cos(a);G[i*3+1]=r*Math.sin(a);G[i*3+2]=z;}
   /* the stones */const St=[];for(let q=0;q<C*C*C;q++){if(rnd()>.27){St.push(null);continue;}const pl=[];for(let i=0;i<6;i++){const a=rnd()*6.28319,z=rnd()*2-1,r=Math.sqrt(1-z*z);pl.push([r*Math.cos(a),r*Math.sin(a),z,.55+.35*rnd()]);}St.push({r:.13+.27*rnd(),pl});}
   const F=t=>t*t*t*(t*(t*6-15)+10),per=(x,y,z,c)=>{const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),u=x-X,v=y-Y,w=z-Z,fu=F(u),fv=F(v),fw=F(w);let s=0;for(let k=0;k<8;k++){const a=k&1,b=k>>1&1,e=k>>2&1,g=((((X+a)%c)+((Y+b)%c)*32+((Z+e)%c)*1024))*3;s+=(a?fu:1-fu)*(b?fv:1-fv)*(e?fw:1-fw)*(G[g]*(u-a)+G[g+1]*(v-b)+G[g+2]*(w-e));}return s;};
-  let o=0;for(let k=0;k<n;k++)for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=(i+.5)/n*C,y=(j+.5)/n*C,z=(k+.5)/n*C,N=per(x,y,z,8)*.62+per(x*2,y*2,z*2,16)*.28+per(x*4,y*4,z*4,32)*.14;
+  let o=0;for(let k=0;k<n;k++,yield)for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=(i+.5)/n*C,y=(j+.5)/n*C,z=(k+.5)/n*C,N=per(x,y,z,8)*.62+per(x*2,y*2,z*2,16)*.28+per(x*4,y*4,z*4,32)*.14;
     let a=9,b=9,id=0,sd=.5;const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z);for(let e=-1;e<=1;e++)for(let f=-1;f<=1;f++)for(let g=-1;g<=1;g++){const q=((X+g+C)%C+((Y+f+C)%C)*C+((Z+e+C)%C)*C*C)*4,dx=X+g+.12+.76*fx[q]-x,dy=Y+f+.12+.76*fx[q+1]-y,dz=Z+e+.12+.76*fx[q+2]-z,d=dx*dx+dy*dy+dz*dz;if(d<a){b=a;a=d;id=fx[q+3];}else if(d<b)b=d;const S=St[q>>2];if(S&&d<1.2){let e=Math.sqrt(d)-S.r;for(const l of S.pl)e=Math.max(e,-(dx*l[0]+dy*l[1]+dz*l[2])-S.r*l[3]);if(e<sd)sd=e;}}
     a=Math.sqrt(a);b=Math.sqrt(b);D[o++]=Math.max(0,Math.min(255,(.5+N*.95)*255));D[o++]=Math.min(255,(b-a)*255);D[o++]=id*255;D[o++]=Math.max(0,Math.min(255,(.5+sd)*255));}
   const t=new THREE.Data3DTexture(D,n,n,n);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return MINE_N3=t;}
