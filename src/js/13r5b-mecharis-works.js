@@ -9,7 +9,7 @@ var mcfDir=D=>D.d||(D.d=mecP(D.g,D.x,D.z)),MCF_VENT=[[-5,-4],[5,-5],[-5,5],[6,5]
 /* ---- what may be built on Mecharis from which rank; everything for a house is as at home ---- */
 var MCF_BR={fbelt:1,fmerge:2,fsplit2:2,fsplit3:2,fstore:1,fsell:1,floader:1,fwalk:1,flift:2,fbelt2:3,fmeter:3,fbuffer:2,fsmart:4,fbelt3:7,ffab:3,fcomb:5};
 function mcfAvail(x){const r=MCF_BR&&MCF_BR[x.id]&&here()==='mecharis'&&MCF_BR[x.id];return r&&mcfRank()>=r&&!x.hide;}
-function mcfBuild(){if(state.visit!=='mecharis')return false;if(!mcfS().own.length&&!CREATIVE)return false;/* the machines first */if(fp&&BELT&&MCW.tab!==state){MCW.tab=state;BELT.cat='factory';BELT.room=null;BELT.view='cat';setTimeout(renderTray,0);}return true;}
+function mcfBuild(){if(state.visit!=='mecharis')return false;if(!mcfS().own.length&&!CREATIVE)return false;/* the machines first */if(fp&&BELT&&MCFW.tab!==state){MCFW.tab=state;BELT.cat='factory';BELT.room=null;BELT.view='cat';setTimeout(renderTray,0);}return true;}
 var mcfOwn=()=>CREATIVE?[0,1,2,3,4,5,6,7,8]:mcfS().own,mcfPlotOf=(i,j)=>i<0||j<0||i>=MCFW.N||j>=MCFW.N?-1:Math.floor(j/MCFW.P)*3+Math.floor(i/MCFW.P);
 var mcfMineR=(x0,y0,x1,y1)=>{const o=mcfOwn(),e=.02;for(const i of[x0+e,x1-e,(x0+x1)/2])for(const j of[y0+e,y1-e,(y0+y1)/2])if(!o.includes(mcfPlotOf(i,j)))return false;return true;};
 {const l0=lotFits;lotFits=function(F,rec,k,o){const r=l0(F,rec,k,o);if(!r.ok||rec.lot!==MCFW.L||!mcfOn())return r;const f=r.f;return mcfMineR(f.x0,f.y0,f.x1,f.y1)?r:{...r,ok:false,why:'this plot isn’t yours yet'};};
