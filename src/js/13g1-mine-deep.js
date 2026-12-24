@@ -116,7 +116,9 @@ function mnRock(f){const put=(a,b)=>{if(!f.includes(a)){console.error('mnRock: n
       vec3 b4=mix(vec3(.24,.15,.27),vec3(.42,.29,.34),f1)*(.8+.3*c2.b);float hb=.72+.28*uMnB;
       mnEm+=(a4*(.30+.55*hb*max(dot(-n,tn),0.))+vec3(.55,.35,.9)*fr*.10)*(1.-core)*z4;
       mnEm+=(b4*vec3(.10,.07,.10)+mix(vec3(.80,.30,.48),vec3(.85,.56,.26),smoothstep(.4,.6,big))*(smoothstep(.13,.0,c1.g)*.62+smoothstep(.55,.8,P3(q-n*uTime*.05,.3,2.).r)*.25)*hb)*core*z4;
-      col=mix(col,mix(a4,b4,core),z4);}}}
+      col=mix(col,mix(a4,b4,core),z4);}
+     /* close by: small cracks with a lit lip, grain */
+     float nk=smoothstep(.016,.004,fm)*z2*(1.-.7*z4);if(nk>.01){vec4 d1=P3(wq,2.9,6.),d2=P3(wq+vec3(.026,.034,.018),2.9,6.);float g1=smoothstep(.015,.075,d1.g);col*=1.+nk*(.55*(g1-smoothstep(.015,.075,d2.g))+.22*(P3(q,5.1,2.).r-.5)+.16*(d1.b-.5));col*=1.-nk*.62*(1.-g1);}}}
    lk=.42*(1.-.70*dk)`);
   put('gl_FragColor=vec4(gc,wd<.45&&uSea<.5?.98:1.);','gl_FragColor=vec4(gc+mnEm,1.);');return f;}
 /* ================= water and lava ================= the surface, only where there's room for it */
