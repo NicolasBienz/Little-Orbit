@@ -258,7 +258,7 @@ function updateHover(){if(drag?.type==='pipe')return;
       const k='w'+drag.ci+','+drag.cj+wallStyle;if(k===hoverKey)return;hoverKey=k;clearGhost();
       const path=wallPath(drag);let n=0,bad=0;
       for(const s of path){const ok=!wallRec(s)&&supported(s);if(ok)n++;else if(!wallRec(s))bad++;const gw=makeWall({...s,style:wallStyle},ok?null:ghostBad);gw.userData.disp=1;ghost.add(gw);}
-      placeMarker(P.F,...(drag.end||[drag.ci,drag.cj]));setHint(`${n} wall${n===1?'':'s'}`+(wallStyle==='log'&&n?` · ${n*LOG_WOOD} wood (you have ${matHave('wood')})`:'')+(bad?` · ${bad} need support below`:''));
+      placeMarker(P.F,...(drag.end||[drag.ci,drag.cj]));setHint(`${n} wall${n===1?'':'s'}`+(wallStyle==='log'&&n&&!CREATIVE?` · ${n*LOG_WOOD} wood (you have ${matHave('wood')})`:'')+(bad?` · ${bad} need support below`:''));
     }else{if(!P){hideAll();return;}const ci=cl(Math.round(P.gi),0,P.F.w),cj=cl(Math.round(P.gj),0,P.F.h),k='c'+P.lot+ci+','+cj;if(k!==hoverKey){hoverKey=k;clearGhost();placeMarker(P.F,ci,cj);}}
     return;
   }
@@ -525,7 +525,7 @@ function resizePreview(){const d=drag,F0=prepLot(state.lots[d.lot]),hit=ray.ray.
   const R2=resized(d.lot,d.side,k),why=k?resizeOk(d.lot,d.side,k,R2):'';clearGhost();
   if(R2.rec.w>=1&&R2.rec.h>=1){const g=slab(prepLot(R2.rec),.06,why?ghostBad:ghostOk,why?ghostBad:ghostOk);g.userData.disp=1;ghost.add(g);}
   const cost=lotStone(R2.rec.w,R2.rec.h)-lotStone(state.lots[d.lot].w,state.lots[d.lot].h);
-  setHint(`Lot ${Math.max(R2.rec.w,0)} × ${Math.max(R2.rec.h,0)}`+(cost>0?` · ${cost} stone (you have ${matHave('stone')})`:'')+(why==='busy'?' · that strip is not empty':why==='room'?' · no room there':why==='money'?' · not enough stone':why==='size'?` · 1 to ${maxSide()} tiles`:''));}
+  setHint(`Lot ${Math.max(R2.rec.w,0)} × ${Math.max(R2.rec.h,0)}`+(cost>0&&!CREATIVE?` · ${cost} stone (you have ${matHave('stone')})`:'')+(why==='busy'?' · that strip is not empty':why==='room'?' · no room there':why==='money'?' · not enough stone':why==='size'?` · 1 to ${maxSide()} tiles`:''));}
 
 /* ---------- object menu (Look mode) ---------- */
 let popSel=null;
@@ -561,7 +561,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   if(sel.kind==='items'&&(def.stretch||def.bedsz)&&!rec.bp)sofaSelect(sel.key);else sofaDeselect();if(sel.kind==='windows')winSelect(sel.key);else winDeselect();
   const pal=CUZ.on&&sel.kind!=='lots'&&def.colors,cur=pal?col(rec,pal):0;$('popC').hidden=!pal;
   $('popC').innerHTML=pal?pal.map(c=>`<button data-c="${c}" style="background:${hex(c)}" class="${c===cur?'on':''}" aria-label="Colour ${hex(c)}"></button>`).join(''):'';
-  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller · ${LOT_STONE} stone a square</p><button data-p="bprint">Copy blueprint</button><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
+  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller${CREATIVE?'':` · ${LOT_STONE} stone a square`}</p><button data-p="bprint">Copy blueprint</button><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
   else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
   else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it from inside: walk up to it and right click it, then Repairs on its screen. It can't be sold or stored. Drag it to move it.</p>`;}
   else if(rec.type==='rkpark'){$('popB').innerHTML=rkparkPop(sel,rec);rkparkPopWire(sel,rec);}
@@ -664,7 +664,7 @@ function objIcons(sel,def,rec){if(!OI.el){OI.el=document.createElement('div');OI
     OI.el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!popSel)return;const t=document.createElement('button');t.dataset.p=b.dataset.p;t.hidden=true;$('popB').appendChild(t);t.click();t.remove();});}
   OI.sel=sel;OI.o=null;if(!sel){OI.el.hidden=true;return;}
   const half=Math.floor(def.price*(sel.kind==='items'?beltUnits(rec):1)/2)+(sel.kind==='items'?sofaExtra(rec):0);
-  OI.el.innerHTML=`<button data-p="store" title="Put in storage" aria-label="Put in storage">📦</button><button data-p="sell" class="sell" title="Sell for ₵${fmt(half)}" aria-label="Sell for ${fmt(half)} credits">₵<small>${fmt(half)}</small></button>`;
+  OI.el.innerHTML=`<button data-p="store" title="Put in storage" aria-label="Put in storage">📦</button>${CREATIVE?'<button data-p="sell" class="sell" title="Remove" aria-label="Remove">✕</button>':`<button data-p="sell" class="sell" title="Sell for ₵${fmt(half)}" aria-label="Sell for ${fmt(half)} credits">₵<small>${fmt(half)}</small></button>`}`;
   OI.el.hidden=false;objIconsTick();}
 const _oiV=new V3();
 function objIconsTick(){hangTick();if(!OI.sel||!OI.el||OI.el.hidden)return;const o=OI.sel.kind==='items'?objs.items.get(OI.sel.key):objs.walls.get(OI.sel.key);if(!o||fp){OI.el.style.display='none';return;}

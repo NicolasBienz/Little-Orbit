@@ -35,17 +35,17 @@ function beltRooms(cat){const used=new Set(),rooms=[];
 const growTxt=x=>x.grow?`${x.res?x.value+' '+x.res:'₵'+x.value} every ${x.grow<60?x.grow+'s':Math.round(x.grow/60*10)/10+' min'}`:'';
 function entryOf(e){const x=e.x,act=(e.kind==='item'?'item:':e.kind==='door'?'door:':'win:')+x.id,n=stored(x.id);
   const on=e.kind==='item'?tool==='item'&&itemType===x.id:e.kind==='door'?tool==='door'&&doorType===x.id:tool==='window'&&windowType===x.id;
-  return{key:act,act,name:x.name,price:'₵'+fmt(x.price||0),sub:[n?`${n} in storage`:'',growTxt(x),x.sty&&x.sty.styles.length>1?`${x.sty.styles.length} styles`:''].filter(Boolean).join(' · '),model:()=>x.make(x.sty?styNew(x):undefined),look:x.sty?JSON.stringify(styNew(x).lk||0):'',on};}
+  return{key:act,act,name:x.name,price:CREATIVE?'Free':'₵'+fmt(x.price||0),sub:[n?`${n} in storage`:'',growTxt(x),x.sty&&x.sty.styles.length>1?`${x.sty.styles.length} styles`:''].filter(Boolean).join(' · '),model:()=>x.make(x.sty?styNew(x):undefined),look:x.sty?JSON.stringify(styNew(x).lk||0):'',on};}
 const iconUrl=s=>{const m=/url\(([^)]+)\)/.exec(s||'');return m?m[1].replace(/^["']|["']$/g,''):null;};
 /* the fences' own submenu: open while a fence or a gate is in hand */
 function beltFence(){return(tool==='wall'&&isFence({style:wallStyle}))||(tool==='door'&&!!DOOR_BY[doorType]?.gate);}
 function fenceModel(id){const g=new THREE.Group();for(const[M,G]of fenceGeo(id,2,null))g.add(new THREE.Mesh(G,M));return g;}
 function beltList(){const B=BELT;
   if(B.view==='tool'&&(STYLE_TOOLS.has(tool)||beltFence())){B.path=({lot:'Lots',wall:'Walls',floor:'Floors',roof:'Roofs',level:'Raise & lower',skybridge:'Sky bridges'})[tool];
-    if(tool==='lot'){const L=LOT_SIZES.filter(n=>n<=maxSide()).map(n=>({key:'lot:'+n,act:'lot:'+n,name:`${n} × ${n} lot`,price:lotStone(n,n)+' stone',sub:`you have ${matHave('stone')}`,icon:lotIcon[n],on:lotSize===n}));
+    if(tool==='lot'){const L=LOT_SIZES.filter(n=>n<=maxSide()).map(n=>({key:'lot:'+n,act:'lot:'+n,name:`${n} × ${n} lot`,price:CREATIVE?'Free':lotStone(n,n)+' stone',sub:CREATIVE?'':`you have ${matHave('stone')}`,icon:lotIcon[n],on:lotSize===n}));
       return L;}
     if(beltFence()){B.path='Structure › Fences and gates';return[...FENCES.filter(avail).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:'Free',model:()=>fenceModel(s.id),on:tool==='wall'&&wallStyle===s.id})),...DOORS.filter(x=>x.gate&&avail(x)).map(x=>entryOf({kind:'door',x}))];}
-    if(tool==='wall')return WALLS.filter(s=>avail(s)&&!s.fence).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:s.id==='log'?LOG_WOOD+' wood each':'Free',sub:s.id==='log'?`you have ${matHave('wood')}`:'',icon:iconUrl(s.icon),css:s.icon,on:wallStyle===s.id}));
+    if(tool==='wall')return WALLS.filter(s=>avail(s)&&!s.fence).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:s.id==='log'&&!CREATIVE?LOG_WOOD+' wood each':'Free',sub:s.id==='log'&&!CREATIVE?`you have ${matHave('wood')}`:'',icon:iconUrl(s.icon),css:s.icon,on:wallStyle===s.id}));
     if(tool==='floor')return floorCards(B);
     if(tool==='level')return LV_OPTS.map(o=>({key:'lv:'+o[0],act:'lv:'+o[0],name:o[1],price:'Free',model:()=>lvModel(o),on:LVT===o[0]}));
     if(tool==='roof')return ROOFS.map(s=>({key:'rf:'+s.id+ROOF.mat,act:'rf:'+s.id,name:s.name,price:'Free',model:()=>roofModel({shape:s.id,rw:s.ring===2?3:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined}),on:ROOF.shape===s.id}));

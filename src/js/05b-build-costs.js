@@ -11,7 +11,7 @@ const wallWood=L=>L.filter(w=>w.style==='log').length*LOG_WOOD,wallsTxt=n=>`${n}
 function wallsPay(L){const c=wallWood(L);if(c&&!matPay('wood',c,wallsTxt(c/LOG_WOOD)))return false;for(const w of L)if(w.style==='log')w.pw=1;else delete w.pw;return true;}
 function wallBack(w){if(w.bp)bpRefund(w.bp);else if(w.style==='log'){if(w.pw)matAdd('wood',LOG_WOOD);}else state.credits+=priceOf('walls',w);}
 /* a lot of n squares goes: its stone, and the ₵ for squares bought the old way */
-function lotBack(L,n){const s=Math.min(L.ps||0,n*LOT_STONE);if(s)matAdd('stone',s);const old=n-s/LOT_STONE;if(old>0)state.credits+=old*LOT_TILE;L.ps=(L.ps||0)-s;return s?`+${s} stone`:old>0?`+₵${fmt(old*LOT_TILE)}`:'';}
+function lotBack(L,n){const s=Math.min(L.ps||0,n*LOT_STONE);if(s)matAdd('stone',s);const old=n-s/LOT_STONE;if(old>0)state.credits+=old*LOT_TILE;L.ps=(L.ps||0)-s;return CREATIVE?'':s?`+${s} stone`:old>0?`+₵${fmt(old*LOT_TILE)}`:'';}
 /* a lot changes from L to rec: true if that's paid (or given back) */
 function lotChange(L,rec){const n=rec.w*rec.h-L.w*L.h;if(n>0){if(!matPay('stone',n*LOT_STONE,'That'))return false;rec.ps=(L.ps||0)+n*LOT_STONE;return true;}rec.ps=L.ps||0;if(n<0)lotBack(rec,-n);return true;}
 const matIn=st=>({wood:Object.values(st.walls||{}).filter(w=>w.pw).length*LOG_WOOD,stone:Object.values(st.lots||{}).reduce((a,L)=>a+(L.ps||0),0)});

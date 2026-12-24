@@ -9,6 +9,8 @@ function creativeNew(){return{level:MAXLEVEL,res:{wood:0,stone:0,food:0},introDo
 function creativeHome(){const st=makeNewHome({size:80,name:'Creative Planet',water:20}),d=drySpot(st,waterSpot(st,null)).normalize();
   st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};return st;}
 /* over to the other game. What's open now is saved as it is first (its dates stay as they are, so a newer copy from another device still wins) */
+/* messages say nothing about prices where everything is free */
+function crTxt(s){return typeof s!=='string'?s:s.replace(/^Sold (.+?)( · \+₵\S+)?$/,'$1 removed').replace(/^Paid ₵\S+ · (.)/,(m,c)=>c.toUpperCase()).replace(/ (·|for) \+?₵[\w.,]+( back)?/g,'');}
 function modeSwitch(on){if(on===CREATIVE)return true;
   clearTimeout(walletT);clearTimeout(profT);clearTimeout(cloudT);clearTimeout(nhT);
   try{STORE.set(PKEY,profile);}catch(e){}profileSend();if(state.visit==='nhome')pushNewHome(state);else push(active,persisted());
