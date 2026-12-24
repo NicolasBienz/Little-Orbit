@@ -29,14 +29,22 @@ function dvMid(h){const k=dvS(.60,.76,h);return[-.034+(-.046+.034)*k,-.050+(-.07
 /* going through: how deep his head is (d, body heights out of the window) decides which part of him is in the ring; way -1: coming out */
 function dvThru(D,q,d,on=1,way=1){const h=Math.max(.05,Math.min(1,.8+d*way)),m=dvMid(h),S=LITTLE.S;dvPut(q,.8,D.W.clone().addScaledVector(D.N,d*S).addScaledVector(new V3(1,0,0).applyQuaternion(q),-m[0]*S*on).addScaledVector(new V3(0,0,1).applyQuaternion(q),-m[1]*S*on));}
 function dvInit(D,T){D.init=1;sqzPatch(T);cabinDeep(D.mdl,true);D.s=D.mdl.localToWorld(new V3(0,1,0)).sub(D.mdl.localToWorld(new V3())).length();SQZ.uSqR.value=GLASS_R*.84*D.s;SQZ.uSqH.value=.42*D.s;D.side=new V3().crossVectors(D.U,D.N).normalize();D.rz=D.mdl.rotation.z;}
+/* where the window is now: a rocket in the water bobs and rolls all the time (and rocks with every heave), so it's asked every frame, or he slides off the middle of the hole */
+function dvWin(D){const m=D.mdl;m.updateWorldMatrix(true,false);const o=m.localToWorld(new V3());m.localToWorld(D.W.copy(GLASS_C));D.N.set(0,0,1).applyQuaternion(m.getWorldQuaternion(new THREE.Quaternion())).normalize();m.localToWorld(D.U.set(0,1,0)).sub(o).normalize();if(D.side)D.side.crossVectors(D.U,D.N).normalize();}
+/* a cushion of his own skin just behind the ring while he's stuck: whatever pose he's in, the hole is never open beside him. Bent round the hull like the ring */
+function dvPlug(D,k){let g=D.plug;if(k<.02){if(g)g.visible=false;return;}
+  if(!g){const N=28,M=9,r0=GLASS_R*.84*1.03,P=[],I=[];for(let j=0;j<=M;j++)for(let i=0;i<N;i++){const r=r0*j/M,a=i/N*6.2832,x=r*Math.cos(a),y=r*Math.sin(a),q=j/M;P.push(x,y,Math.sqrt(.1764-x*x)-.42-.034+.030*(1-q*q));if(j<M){const b=j*N+i,c=j*N+(i+1)%N;I.push(b,b+N,c,c,b+N,c+N);}}
+    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setIndex(I);G.computeVertexNormals();
+    g=D.plug=new THREE.Mesh(G,dvPlug.m||(dvPlug.m=new THREE.MeshStandardMaterial({roughness:.6,envMapIntensity:.3})));g.name='dvPlug';g.position.set(0,GLASS_C.y,.42);D.mdl.add(g);heroWear(g);}
+  g.material.color.set(TOON.cfg.lskin||'#1c1a1c');g.visible=true;g.scale.set(k,k,1);}
 /* the rocket rocks a little with every heave */
 function dvRock(D,a){D.rk=(D.rk||0)+(a-(D.rk||0))*.4;D.mdl.rotation.z=D.rz+D.rk;}
 function dvGround(p){const d=p.clone().normalize();return d.multiplyScalar(R+Math.max(groundH(d),-.35));}
 function dvPuff(p,n_=6){try{for(let i=0;i<n_;i++){const n=p.clone().normalize(),[a,b]=basisAt(n),w=i/n_*6.283,o=a.clone().multiplyScalar(Math.cos(w)).addScaledVector(b,Math.sin(w));lwPuff(p.clone().addScaledVector(o,.12),n,o,.13);}}catch(e){}}
 function dvCam(D,dt,cp,look,k=3.5){D.cp=D.cp?D.cp.lerp(cp,Math.min(1,dt*k)):cp.clone();D.lk=D.lk?D.lk.lerp(look,Math.min(1,dt*k*1.4)):look.clone();camera.position.copy(D.cp);camera.up.copy(D.wet?D.up:D.U)/* afloat the rocket lies on its side */;camera.lookAt(D.lk);}
-function dvEnd(D){sqzSet(0);SQZ.uSqG.value=SQZ.uSqX.value=SQZ.uSqF.value=0;SQZ.uSqA.value.set(0,0,0);cabinDeep(D.mdl,false);hingeTo(D.mdl,0);D.mdl.rotation.z=D.rz;document.body.classList.remove('diving','wetout');const T=TOON.av;if(T&&T.U){T.dvOn=0;T.U.uWl.value=0;T.U.uUb.value.set(0,0,0);}}
+function dvEnd(D){sqzSet(0);SQZ.uSqG.value=SQZ.uSqX.value=SQZ.uSqF.value=0;SQZ.uSqA.value.set(0,0,0);if(D.plug){D.plug.removeFromParent();D.plug.geometry.dispose();D.plug=null;}cabinDeep(D.mdl,false);hingeTo(D.mdl,0);D.mdl.rotation.z=D.rz;document.body.classList.remove('diving','wetout');const T=TOON.av;if(T&&T.U){T.dvOn=0;T.U.uWl.value=0;T.U.uUb.value.set(0,0,0);}}
 /* ---- in ---- */
-function diveUpdate(dt){const D=fp.dive;if(D.out)return climbOutUpdate(dt);dt*=D.fast?1.8:1;const t=(D.t+=dt),T=TOON.av||hsAv(),S=LITTLE.S,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;
+function diveUpdate(dt){const D=fp.dive;dvWin(D);if(D.out)return climbOutUpdate(dt);dt*=D.fast?1.8:1;const t=(D.t+=dt),T=TOON.av||hsAv(),S=LITTLE.S,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;
   if(!D.init){dvInit(D,T);
     /* where he stands to open it (a little to the knob's side, clear of the swinging pane), and how far back he goes for his run */
     const at=(n,s,free)=>{const p=D.W.clone().addScaledVector(D.N,n).addScaledVector(D.side,s),d=p.clone().normalize();if(waterDist(d)<.2)return null;const g=dvGround(p);try{if(free&&fpBlocked(d,g.length()-R)>.05)return null;}catch(e){}return g;};
@@ -71,7 +79,7 @@ function diveUpdate(dt){const D=fp.dive;if(D.out)return climbOutUpdate(dt);dt*=D
     dv.ab=0;dv.pi=2.4;dv.el=.4;dv.pit=0;dv.ub=[0,0,0];sq=1;dvThru(D,dvX(qD,D.rl||0,new V3(0,1,0)),d,dvS(F-.02,F+.05,t));}
   else{/* he's gone: a puff, and the rocket wobbles after him */const u=t-I;sq=1;avatar.visible=false;rock=.055*Math.exp(-u*7)*Math.cos(u*24+.6);once('gone',()=>{PSND.thunk(.03);dvPuff(D.W.clone().addScaledVector(D.N,.16),6);});
     if(t>J){fp.dive=null;dvEnd(D);if(D.then)D.then();else enterRocketNow();return;}}
-  sqzSet(sq,D.W,D.N,D.U);SQZ.uSqG.value=bulge*sq;SQZ.uSqX.value=0;SQZ.uSqF.value=fill;SQZ.uSqB.value.set(over,1,puffy);SQZ.uSqA.value.set(...wave);dvRock(D,rock);if(dv)st.dv=dv;toonAnim(T,dt,st);if(T&&(D.arm!==T.armK||D.av!==T)){D.arm=T.armK;D.av=T;sqzPatch(T);}/* armour is put on by the first toonAnim; a new look makes a new figure */sqzHead(T);
+  sqzSet(sq,D.W,D.N,D.U);SQZ.uSqG.value=bulge*sq;SQZ.uSqX.value=0;SQZ.uSqF.value=fill;SQZ.uSqB.value.set(over,1,puffy);SQZ.uSqA.value.set(...wave);dvRock(D,rock);dvPlug(D,fill);if(dv)st.dv=dv;toonAnim(T,dt,st);if(T&&(D.arm!==T.armK||D.av!==T)){D.arm=T.armK;D.av=T;sqzPatch(T);}/* armour is put on by the first toonAnim; a new look makes a new figure */sqzHead(T);
   const near=dvS(E-.1,G,t);dvCam(D,dt,D.W.clone().addScaledVector(D.N,2.75-1.05*near).addScaledVector(D.side,2.4-.75*near).addScaledVector(D.U,.65-.15*near),D.W.clone().addScaledVector(D.N,.95-.55*near).addScaledVector(D.U,-.30+.22*near));}
 /* ---- out ---- */
 function climbOutUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av||hsAv(),S=LITTLE.S,once=(k,f)=>{if(!D.snd[k]){D.snd[k]=1;try{f();}catch(e){}}};avatar.visible=true;if(!D.init){dvInit(D,T);hingeTo(D.mdl,0);}
@@ -96,7 +104,7 @@ function climbOutUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av||hsAv(),S=LITT
   else if(t<H){/* lands: folds right down, springs back, arms out for balance */const u=t-G,b=Math.exp(-u*7)*Math.cos(u*17),lo=Math.exp(-u*8);sq=0;dvPut(qS,0,D.S);dv={sy:1-.36*b,ub:[.35*lo,0,.12*Math.sin(u*14)*lo],ab:1.15*lo+.05,pi:.55*lo,el:.25+.5*lo,kick:0,flut:0,spread:.05*lo,pit:.3*lo};once('land',()=>{OUTSND.boing(0);dvPuff(D.S,8);});}
   else if(t<I){/* turns back to the rocket (its window swings shut), so the camera can slip in behind his head */const k=(t-H)/.55,e=dvE(k);sq=0;once('shut',()=>{hingeTo(D.mdl,0);PSND.latch(.25);});dvPut(dvX(qS,Math.PI*e,new V3(0,1,0)),0,D.S);st.speed=1.1*Math.sin(Math.PI*k);dv=null;}
   else{fp.dive=null;dvEnd(D);fp.f.copy(fwd).negate();lockPointer();if(fp.tpAfter!=null){fp.tp=fp.tpAfter;fp.tpAfter=null;}camBlendFrom(camera.position,camera.quaternion,1.1,D.S.clone().addScaledVector(D.up,1.1).addScaledVector(fp.f,6),true);return;}
-  sqzSet(sq,D.W,D.N,D.U);SQZ.uSqG.value=bulge*sq;SQZ.uSqX.value=ax;SQZ.uSqF.value=fill;SQZ.uSqB.value.set(over,0,puffy);SQZ.uSqA.value.set(...wave);dvRock(D,rock);if(dv)st.dv=dv;toonAnim(T,dt,st);if(T&&(D.arm!==T.armK||D.av!==T)){D.arm=T.armK;D.av=T;sqzPatch(T);}/* armour is put on by the first toonAnim; a new look makes a new figure */sqzHead(T);
+  sqzSet(sq,D.W,D.N,D.U);SQZ.uSqG.value=bulge*sq;SQZ.uSqX.value=ax;SQZ.uSqF.value=fill;SQZ.uSqB.value.set(over,0,puffy);SQZ.uSqA.value.set(...wave);dvRock(D,rock);dvPlug(D,fill);if(dv)st.dv=dv;toonAnim(T,dt,st);if(T&&(D.arm!==T.armK||D.av!==T)){D.arm=T.armK;D.av=T;sqzPatch(T);}/* armour is put on by the first toonAnim; a new look makes a new figure */sqzHead(T);
   const fe=dvS(F,F+.7,t);let cp=D.W.clone().addScaledVector(D.N,2.0+1.9*fe).addScaledVector(D.side,1.6+1.25*fe).addScaledVector(D.U,.35+.45*fe),look=D.W.clone().addScaledVector(D.N,.5).addScaledVector(D.U,-.05).lerp(D.S.clone().addScaledVector(D.up,.9),fe);
   if(D.wet){const sd=new V3().crossVectors(D.up,fwd);cp.copy(D.W).addScaledVector(fwd,2.0+1.5*fe).addScaledVector(sd,1.9+.9*fe).addScaledVector(D.up,.9+.4*fe);}
   if(D.wet&&t>G){const e=dvS(G+.5,G+2.2,t);cp.lerp(D.S.clone().addScaledVector(D.up,2.1).addScaledVector(fwd,-3.2),e);look.lerp(D.S.clone().addScaledVector(D.up,.35).addScaledVector(fwd,1),e);}
