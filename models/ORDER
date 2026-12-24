@@ -27,16 +27,9 @@ m_wind
 m_gen
 m_fab
 m_comb
-m_belt_s
-m_belt_l
-m_belt_r
-m_split2
-m_split3
 m_loader
 m_sell
 m_store
-m_ramp_u
-m_ramp_d
 jukebox
 roadrunner
 fist

@@ -8,7 +8,7 @@
 var BELT=null;
 const BCATS=[['structure','Structure'],['house','House'],['mining','Mining'],['factory','Factory'],['magic','Magic'],['cartoon','Cartoon']];
 const BROOMS={
-  house:[['bedroom','Bedroom',['bed','nightstand','pod']],['kitchen','Kitchen',['table','chair','stove','cupboard','fridge','hmill','barrel','vend']],['bathroom','Bathroom',['bathtub','shower','toilet','sink']],
+  house:[['bedroom','Bedroom',['bed','nightstand','pod']],['kitchen','Kitchen',['kcounter','kcounter1','stove','microwave','table','chair','cupboard','fridge','hmill','barrel','vend']],['bathroom','Bathroom',['bathtub','shower','toilet','sink']],
     ['living','Living room',['sofa2','sofa']],['doors','Doors','DOORS'],['windows','Windows','WINDOWS'],
     ['stairs','Stairs & bridges','STAIRS'],['lights','Lights & signs',['mlampf','mlampt','mlampa','clight','cspot','lantern','lamp','sign']],['garden','Garden',['flowers','well','campfire','plant','palm']],['farm','Farm','FARM']],
   cartoon:[['inkoffice','Inkwell office',['ndesk','nchair','nfiling','ncoat']],['inkstreet','Inkwell street',['nlamp','nhydrant','nbench','nplant','ntree','nstairs']]],
@@ -35,7 +35,7 @@ function beltRooms(cat){const used=new Set(),rooms=[];
 const growTxt=x=>x.grow?`${x.res?x.value+' '+x.res:'₵'+x.value} every ${x.grow<60?x.grow+'s':Math.round(x.grow/60*10)/10+' min'}`:'';
 function entryOf(e){const x=e.x,act=(e.kind==='item'?'item:':e.kind==='door'?'door:':'win:')+x.id,n=stored(x.id);
   const on=e.kind==='item'?tool==='item'&&itemType===x.id:e.kind==='door'?tool==='door'&&doorType===x.id:tool==='window'&&windowType===x.id;
-  return{key:act,act,name:x.name,price:'₵'+fmt(x.price||0),sub:[n?`${n} in storage`:'',growTxt(x)].filter(Boolean).join(' · '),model:()=>x.make(),on};}
+  return{key:act,act,name:x.name,price:'₵'+fmt(x.price||0),sub:[n?`${n} in storage`:'',growTxt(x),x.sty&&x.sty.styles.length>1?`${x.sty.styles.length} styles`:''].filter(Boolean).join(' · '),model:()=>x.make(x.sty?styNew(x):undefined),look:x.sty?JSON.stringify(styNew(x).lk||0):'',on};}
 const iconUrl=s=>{const m=/url\(([^)]+)\)/.exec(s||'');return m?m[1].replace(/^["']|["']$/g,''):null;};
 /* the fences' own submenu: open while a fence or a gate is in hand */
 function beltFence(){return(tool==='wall'&&isFence({style:wallStyle}))||(tool==='door'&&!!DOOR_BY[doorType]?.gate);}
@@ -70,7 +70,7 @@ function beltList(){const B=BELT;
 function beltInit(){const cv=$('beltCv');let r;
   try{r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});}catch(e){console.warn('belt',e);return null;}
   r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;r.setClearColor(0x000000,0);
-  const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xe4dcff,0x241a38,1.35));
+  const sc=new THREE.Scene();sc.environment=studioEnv(r);sc.add(new THREE.HemisphereLight(0xe4dcff,0x241a38,.95));
   const key=new THREE.DirectionalLight(0xffffff,2.3);key.position.set(2,4,5);sc.add(key);const rim=new THREE.DirectionalLight(0x9fdcff,1);rim.position.set(-3,2.5,-4);sc.add(rim);
   const cam=new THREE.PerspectiveCamera(26,4,.1,60);
   /* belt: dark rubber slats on a machine body, with glowing trim along the front like the rest of the HUD */
@@ -131,7 +131,7 @@ function beltRender(){if(!BELT)return;const B=BELT;
     /* the old run tumbles off the back of the belt, the new one rolls in from the right */
     for(const s of B.slots){s.leave=0;s.lab.style.opacity=0;B.leaving.push(s);}
     B.slots=list.map((e,i)=>makeSlot(e,i));const G=B.G;B.enter={t:0,from:-(2*G.halfW+BELT_S)};B.off=B.enter.from;B.vel=0;try{sfx('pick');}catch(e){}}
-  else B.slots.forEach((s,i)=>{s.e.on=list[i].on;});
+  else B.slots.forEach((s,i)=>{const n=list[i];s.e.on=n.on;/* another look chosen (12w8b): its model changes where it stands */if(n.look!==s.e.look){s.e.look=n.look;s.e.model=n.model;const m=beltModel(n);m.position.copy(s.model.position);s.model.userData.inner.rotation.y&&(m.userData.inner.rotation.y=s.model.userData.inner.rotation.y);s.g.remove(s.model);s.g.add(m);s.model=m;}});
   B.slots.forEach(s=>{s.lab.classList.toggle('on',!!s.e.on);});}
 function beltResize(){const G=BELT.G,cv=G.cv,w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return false;
   if(w!==G.w||h!==G.h){G.w=w;G.h=h;G.r.setSize(w,h,false);G.cam.aspect=w/h;

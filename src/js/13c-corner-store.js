@@ -793,8 +793,8 @@ function mshopBuy(kind,k,n){const p=(kind==='r'?mshopResPrice(k):mshopItemPrice(
 
 /* street things (signs, billboards, shops, your lot's walls and floors) below your horizon aren't drawn either; sticks, pebbles
    and plants only within 60 m. Only on planets big enough for it to matter. Whatever this hides it shows again itself */
-var HZ_FAR={stick:60,pebble:60,wplant:60,flowers:60,csale:160,cshop:140,pine:260,boulder:260};/* how far each kind of thing is drawn at all (metres) */
-function hzItems(){if(R<60){if(HZ_ITEMS_ON){HZ_ITEMS_ON=false;for(const m of[objs.items,objs.walls,objs.floors,objs.lots])for(const o of m.values())if(o.userData.hzOff){o.userData.hzOff=0;o.visible=true;}}return;}
+var HZ_FAR={stick:60,pebble:60,wplant:60,flowers:60,csale:160,cshop:140,pine:260,gtree:260,boulder:260};/* how far each kind of thing is drawn at all (metres) */
+function hzItems(){if(FLY.on)return;/* in flight: flyHere (13pa) */if(R<60){if(HZ_ITEMS_ON){HZ_ITEMS_ON=false;for(const m of[objs.items,objs.walls,objs.floors,objs.lots])for(const o of m.values())if(o.userData.hzOff){o.userData.hzOff=0;o.visible=true;}}return;}
   HZ_ITEMS_ON=true;const cp=camera.position,rc=cp.length(),cu=cp.clone().divideScalar(rc||1),hc=hzAngle(rc),tmp=new V3(),ug=MW.on&&(MW.inT||rc<R-1.5);/* down in the mine there's no horizon: by distance */
   for(const m of[objs.items,objs.walls,objs.floors,objs.lots]){if(!showAll&&m!==objs.items)continue;/* storeys are being shown/hidden by the lot view: leave those alone */
    for(const[k,o]of m){let U=o.userData;if(m===objs.items&&!showAll&&state.items[k]&&state.items[k].lot)continue;

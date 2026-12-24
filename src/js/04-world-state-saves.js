@@ -1,5 +1,8 @@
 /* ---------- world state ---------- */
 let cutaway=true,showAll=false,viewMode='down',lvl=0,theme='',curR=0;
+/* how the world that's standing was made. BLT.walk: whole walls, every storey, as you see it walking. Behind the title it's made that way from the start (titleWalk, 13-loop), so nothing has
+   to be made a second time when you land after Play; BLT.prev = the builder's view for when you stop walking */
+var BLT={st:null,walk:false,prev:null};function titleWalk(){BLT.prev={showAll,cutaway};showAll=true;cutaway=false;}
 const maxLv=()=>5;/* storeys on every planet (the user's rule); the level buttons go one higher, for the roof */
 const groups={lots:new THREE.Group(),walls:new THREE.Group(),floors:new THREE.Group(),items:new THREE.Group()};Object.values(groups).forEach(g=>scene.add(g));
 const objs={lots:new Map(),walls:new Map(),floors:new Map(),items:new Map()};const anims=new Set(),LF=new Map();
@@ -117,8 +120,14 @@ function makeFloor(rec){if(overStairs(rec)){const g=new THREE.Group();g.userData
   if(rec.style==='logf'&&LOGM.ready){const g=new THREE.Group();logFloorTile(LF.get(rec.lot),rec.i,rec.j,.04+(rec.l||0)*WALL_H,g);return g;}
   const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],.04+(rec.l||0)*WALL_H,false),FMATS[rec.style]||FMATS.oak);o.userData.own=1;return o;}
 const lotY=(rec)=>(rec.l||0)*WALL_H+(rec.l||rec.gx==null&&rec.i==null?0:rec.type&&ITEM_BY[rec.type]?.edge?edgeBase(rec):lvAt(rec.lot,rec.i,rec.j))+(state.floors[fk(rec.lot,rec.i,rec.j,rec.l)]?.04:rec.l?0:.015);
+/* how high the land lies at a direction, metres over the bare ball, on the worlds with real ground (Atlantis' island, Lumbra, Bolon, Mining). It asks the world's own numbers, so
+   it's right for a world you haven't reached yet too. Your rocket stands on it (makeItem), a flight ends on it and the flying camera stays over it (14) */
+const _lyN=new V3();
+function landY(d,st=state){if(!st)return 0;const n=_lyN.copy(d).normalize(),of=(F,raw)=>F.full?F.at(n):raw(n.x,n.y,n.z)[0];
+  if(st.atlV)return Math.max(-.35,-atlField().at(n));if(st.bolV)return of(bolField(),bolRaw);if(st.magV)return of(magField(),magRaw);
+  if(st.mine){const M=st.mine;if(!M.st)Object.defineProperty(M,'st',{value:st,enumerable:false,configurable:true});return mineH(n,M);}return 0;}
 function makeItem(rec){const g=ITEM_BY[rec.type].make(rec);
-  if(rec.lot){const c=itemC(rec);if(ITEM_BY[rec.type].wall){const o=paintWallOff(rec);c[0]+=o[0];c[1]+=o[1];}frameOnLot(g,LF.get(rec.lot),c[0],c[1],lotY(rec)+(rec.y||0),rec.rot||0);}else freeFrame(g,new V3(...rec.p),new V3(...rec.f),rec.y||0);return g;}
+  if(rec.lot){const c=itemC(rec);if(ITEM_BY[rec.type].wall){const o=paintWallOff(rec);c[0]+=o[0];c[1]+=o[1];}frameOnLot(g,LF.get(rec.lot),c[0],c[1],lotY(rec)+(rec.y||0),rec.rot||0);}else freeFrame(g,new V3(...rec.p),new V3(...rec.f),(rec.y||0)+(rec.type==='wreck'&&rec.land?landY(new V3(...rec.p)):0));return g;}
 const stoneTex=tex(cv(256,256,draw.stone)),grateTex=tex(cv(256,256,draw.grate));for(const t of[stoneTex,grateTex])t.wrapS=t.wrapT=THREE.RepeatWrapping;
 const bermTex=tex(cv(256,256,(x,w,h)=>{x.fillStyle='#4e7a2e';x.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const g=Math.random();x.fillStyle=g<.5?`rgba(${70+Math.random()*40},${120+Math.random()*50},${40+Math.random()*20},.8)`:g<.85?`rgba(40,${80+Math.random()*30},25,.7)`:`rgba(${110+Math.random()*40},${85+Math.random()*25},${50+Math.random()*20},.6)`;x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,2+Math.random()*4);}}));bermTex.wrapS=bermTex.wrapT=THREE.RepeatWrapping;
 const BERM_M=new THREE.MeshStandardMaterial({map:bermTex,roughness:1,side:THREE.DoubleSide});
@@ -161,18 +170,18 @@ function rebuild(kinds=['lots','walls','floors','items']){DMV=(DMV||0)+1;finishB
   LF.clear();for(const[id,r]of Object.entries(state.lots))LF.set(id,prepLot(r));uploadWater();shoreMesh();uploadLots();
   for(const k of kinds){for(const key of[...objs[k].keys()])removeObj(k,key);
     for(const[key,rec]of Object.entries(state[k])){if(k==='items'&&!ITEM_BY[rec.type])continue;if(rec.lot&&!LF.has(rec.lot))continue;addObj(k,key,rec);}}
-  rebuildPicks();if(selLot)showArrows();rebuildSky();rebuildFills();hexRefresh();}
+  rebuildPicks();if(selLot)showArrows();rebuildSky();rebuildFills();hexRefresh();if(kinds.includes('walls')&&kinds.includes('floors')){BLT.st=state;BLT.walk=showAll&&!cutaway;}else if(!showAll||cutaway)BLT.walk=false;}
 const wallRec=w=>state.walls[wk(w.lot,w.i,w.j,w.d,w.l)];
 /* an upper-level wall needs a wall right below it, or a floor tile below on either side of it */
 function supported(w){if(!w.l)return true;const b=w.l-1;if(state.walls[wk(w.lot,w.i,w.j,w.d,b)])return true;
   return(w.d===2?[[w.i,w.j]]:w.d===3?[[w.i,w.j-1]]:w.d?[[w.i,w.j],[w.i-1,w.j]]:[[w.i,w.j],[w.i,w.j-1]]).some(([i,j])=>state.floors[fk(w.lot,i,j,b)]);}
 /* free items keep clear of each other and of lots */
 /* a statue's footprint grows and shrinks with its size; something standing on a table takes no ground of its own */
-const radRec=it=>it.type==='bed'&&(it.bw||it.bl)?Math.hypot(.58+bedDim(it).dx,.92+bedDim(it).dz)*.92:it.type==='rkpark'?rkparkRad(it):radOf(it.type)*(it.sz||1);
+const radRec=it=>it.type==='bed'&&(it.bw||it.bl)?Math.hypot(.58+bedDim(it).dx,.92+bedDim(it).dz)*.92:it.type==='rkpark'?rkparkRad(it):styRad(it)*(it.sz||1);
 /* furniture with a flat top a small statue can stand on, and how high that top is */
 const TOP_H={table:.79,nightstand:.61,ndesk:.82,desk:.79};
 const ON_TOP_MAX=.4;   // statues this size or smaller fit on a table
-function tableUnder(dir){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||!TOP_H[it.type])continue;if(dir.distanceTo(new V3(...it.p))*R<radOf(it.type)*.75)return k;}return null;}
+function tableUnder(dir){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||!styTopOf(it))continue;if(dir.distanceTo(new V3(...it.p))*R<radOf(it.type)*.75)return k;}return null;}
 function freeOk(dir,r,skip){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip||ITEM_BY[it.type]?.over)continue;if(dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;}
   for(const F of LF.values())if(insideLot(F,dir,r*.8))return false;return waterDist(dir)>r*.6;}
 /* bridges: the middle must be over a lake or river, clear of lots and other things */

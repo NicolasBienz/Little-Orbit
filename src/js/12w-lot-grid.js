@@ -11,14 +11,14 @@ function itemC(rec){return rec.gx!=null?[rec.gx,rec.gy]:[rec.i+.5,rec.j+.5];}
 /* its outline from above, in its own frame (meters, x along it, z across), at size 1 (things that grow scale it) */
 function footBox(rec){const def=ITEM_BY[rec.type],s=rec.sz||1;if(!def)return{x0:-.3,x1:.3,z0:-.3,z1:.3};
   if(def.stretch){const L=(rec.len||2)*SOFA.SC/2,c=(rec.off||0)*SOFA.SC,D=.42*SOFA.SC;return{x0:c-L,x1:c+L,z0:-SUB/2-D,z1:-SUB/2+D};}
-  let b=FOOT_C[rec.type];
+  const ck=def.sty?rec.type+'|'+styKey(rec):rec.type;let b=FOOT_C[ck];
   /* measured from its parts, leaving out flat light pools on the ground, hidden pick pads and what's high overhead
      (a street lamp's arm): those don't stand on the floor */
-  if(!b){try{const o=def.make({});o.updateMatrixWorld(true);const B=new THREE.Box3(),P=new THREE.Box3();
-      o.traverse(m=>{if(!m.isMesh||!m.visible||m.material?.visible===false)return;P.setFromObject(m);if(P.isEmpty()||P.max.y-P.min.y<.01||P.min.y>2.2)return;B.union(P);});
-      if(!B.isEmpty()&&B.max.x-B.min.x>.05&&B.max.z-B.min.z>.02){b={x0:B.min.x,x1:B.max.x,z0:B.min.z,z1:B.max.z};FOOT_C[rec.type]=b;}}catch(e){}
+  if(!b){try{const o=def.make(def.sty?{...rec,sz:1}:{});o.updateMatrixWorld(true);const B=new THREE.Box3(),P=new THREE.Box3();
+      o.traverse(m=>{if(!m.isMesh||!m.visible||m.userData.fine||m.userData.ink&&def.sty||m.material?.visible===false)return;P.setFromObject(m);if(P.isEmpty()||P.max.y-P.min.y<.01||P.min.y>2.2)return;B.union(P);});
+      if(!B.isEmpty()&&B.max.x-B.min.x>.05&&B.max.z-B.min.z>.02){b={x0:B.min.x,x1:B.max.x,z0:B.min.z,z1:B.max.z};FOOT_C[ck]=b;}}catch(e){}
     if(!b){const r=radOf(rec.type);b={x0:-r,x1:r,z0:-r,z1:r};}}
-  if(rec.type==='bed'&&(rec.bw||rec.bl)){const D=bedDim(rec);return{x0:b.x0-D.dx,x1:b.x1+D.dx,z0:b.z0,z1:b.z1+D.dz};}
+  if(rec.type==='bed'&&!def.sty&&(rec.bw||rec.bl)){const D=bedDim(rec);return{x0:b.x0-D.dx,x1:b.x1+D.dx,z0:b.z0,z1:b.z1+D.dz};}
   return s===1?b:{x0:b.x0*s,x1:b.x1*s,z0:b.z0*s,z1:b.z1*s};}
 /* the small squares it covers: {x0,y0,x1,y1} in tile units, w × h squares, (dx, dy) from where it stands to their middle.
    c: where it stands (default: where it is), r: how it's turned in quarter turns */
@@ -59,7 +59,9 @@ function itemKeyFor(rec){const def=ITEM_BY[rec.type]||{},k=fk(rec.lot,rec.i,rec.
   if(def.wall)return k+'|w'+Math.round(rec.rot||0);
   return rec.y?k+'|t':k;}
 /* the table (or desk...) whose squares the point is on */
-function lotTableAt(lot,l,gi,gj){for(const[k,it]of Object.entries(state.items)){if(it.lot!==lot||(it.l||0)!==l||it.y||!TOP_H[it.type])continue;
+/* the table whose top the mouse points at (its top, not the floor behind it) */
+function tableAim(lot,F,l){let b=null,bd=1e9;for(const[k,it]of Object.entries(state.items)){if(it.lot!==lot||(it.l||0)!==l||it.y||it.bp)continue;const h=styTopOf(it);if(!h)continue;const q=rayLot(F,lotY(it)+h);if(!q)continue;const f=footRect(it);if(q[0]<f.x0*3-.05||q[0]>f.x1*3+.05||q[1]<f.y0*3-.05||q[1]>f.y1*3+.05)continue;const d=-(lotY(it)+h);if(d<bd){bd=d;b=k;}}return b;}
+function lotTableAt(lot,l,gi,gj){for(const[k,it]of Object.entries(state.items)){if(it.lot!==lot||(it.l||0)!==l||it.y||!styTopOf(it))continue;
   const f=footRect(it);if(gi>f.x0&&gi<f.x1&&gj>f.y0&&gj<f.y1)return k;}return null;}
 /* the walls of tile (i, j), side r (the way a painting there faces): r 0 hangs on the line y = j, 1 on x = i, 2 on y = j+1, 3 on x = i+1 */
 const sideWall=(lot,i,j,l,r)=>r===0?wk(lot,i,j,0,l):r===1?wk(lot,i,j,1,l):r===2?wk(lot,i,j+1,0,l):wk(lot,i+1,j,1,l);
@@ -67,10 +69,10 @@ const wallOk=k=>!!state.walls[k]&&!isFence(state.walls[k])&&!state.walls[k].bp&&
 /* a painting with the mouse at (gi, gj): on the wall of that tile nearest the mouse, slid along it to the small square
    under the mouse. It needs wall behind all of it (no door or window) and no other painting there.
    → {rec, side, bad, why, hl (the squares in front of it)} */
-function paintSpot(lot,F,gi,gj,l){const i=cl(Math.floor(gi),0,F.w-1),j=cl(Math.floor(gj),0,F.h-1),u=gi-i,v=gj-j;
+function paintSpot(lot,F,gi,gj,l,what){const i=cl(Math.floor(gi),0,F.w-1),j=cl(Math.floor(gj),0,F.h-1),u=gi-i,v=gj-j;
   const order=[[0,v],[1,u],[2,1-v],[3,1-u]].sort((a,b)=>a[1]-b[1]).map(a=>a[0]),side=order.find(r=>wallOk(sideWall(lot,i,j,l,r)));
   const mid={lot,i,j,l,gx:i+.5,gy:j+.5};if(side==null)return{rec:mid,side:-1,bad:true,why:'nowall',hl:{x0:i,y0:j,x1:i+1,y1:j+1,w:3,h:3}};
-  const b=footBox({type:'painting'}),n=Math.max(1,Math.ceil((b.x1-b.x0)/SUB-.15)),th=side*Math.PI/2,ax=[Math.cos(th),-Math.sin(th)],horiz=Math.abs(ax[0])>.5,sg=horiz?ax[0]:ax[1],cx=(b.x0+b.x1)/2/T;
+  const b=footBox(what||{type:'painting'}),n=Math.max(1,Math.ceil((b.x1-b.x0)/SUB-.15)),th=side*Math.PI/2,ax=[Math.cos(th),-Math.sin(th)],horiz=Math.abs(ax[0])>.5,sg=horiz?ax[0]:ax[1],cx=(b.x0+b.x1)/2/T;
   /* along the wall: its squares centred on the mouse, on the grid, kept on the lot */
   const s=horiz?gi:gj,len=horiz?F.w:F.h,e0=cl(Math.round((s-n/6)*3),0,len*3-n)/3,mA=e0+n/6,oA=Math.round((mA-sg*cx)*1e6)/1e6;
   const rec={lot,l,gx:horiz?oA:i+.5,gy:horiz?j+.5:oA};[rec.i,rec.j]=tileOf(F,[rec.gx,rec.gy]);

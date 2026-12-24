@@ -48,9 +48,9 @@ function bedCloth(color,X=0,Z=0){const L=BEDC.L+Z,nx=Math.round(36*(.74+X)/.74/2
   g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setIndex(I);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}));m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.userData.own=1;
   /* f: how much is folded back from the head end (metres of cloth), b 0..1: somebody is in it, br: breathing, sd/lift: the side being lifted */
   m.userData.set=(f,b,t,lift=0,sd=1,px=0)=>{const ss=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k);},br=1+.030*Math.sin(t*1.5)*b;
-    /* his shape under it: chest, belly, thighs, shoes */const Hz=z=>{const X=ss(-.02,.20,z),Y=ss(.30,.48,z);return b*(.305*ss(-.50,-.26,z)*(1-X)*br+.240*X*(1-Y)+.415*Y*(1-ss(.62,.81,z)));},Wz=z=>.25+.12*ss(.28,.48,z);
+    /* his shape under it: chest, belly, thighs, shoes */const Hz=z=>{const X=ss(-.02,.20,z),Y=ss(.30,.48,z);return b*(.305*ss(-.50,-.26,z)*(1-X)*br+.246*X*(1-Y)+.428*Y*(1-ss(.62,.81,z)));},Wz=z=>.25+.15*ss(.22,.44,z);
     const r=.030;for(let j=0;j<=nz;j++){const s=j/nz*L;let z,up=0,ov=0;if(s>=f){z=BEDC.z0+s;}else{const d=f-s,h=Math.PI*r;if(d<h){z=BEDC.z0+f-r*Math.sin(d/r);up=r*(1-Math.cos(d/r));ov=d/h;}else{z=BEDC.z0+f+(d-h);up=2*r;ov=1;}}
-      const H=Hz(z),W=Wz(z);for(let i=0;i<=nx;i++){const u=i/nx*2-1,a=Math.abs(u)*(.74+X),sg=Math.sign(u);let x,y;if(a<.43+X){x=a;y=0;}else if(a<.54+X){const q=(a-X-.43)/.07;x=X+.43+.07*Math.sin(q);y=-.07*(1-Math.cos(q));}else{x=X+.50+.055*((a-X-.54)/.2);y=-.07-(a-X-.54);}
+      const H=Hz(z),W=Wz(z);for(let i=0;i<=nx;i++){const u=i/nx*2-1,a=Math.abs(u)*(.74+X),sg=Math.sign(u)||1;let x,y;if(a<.43+X){x=a;y=0;}else if(a<.54+X){const q=(a-X-.43)/.07;x=X+.43+.07*Math.sin(q);y=-.07*(1-Math.cos(q));}else{x=X+.50+.055*((a-X-.54)/.2);y=-.07-(a-X-.54);}
         const tn=(x-sg*px)/W,bump=1/(1+Math.pow(Math.abs(tn),3.2)),hang=ss(.43+X,.60+X,a),fold=.010*hang*Math.sin(z*17+sg*1.3)+.004*Math.sin(z*9+x*7)*(1-hang)*(1+b*2);
         y+=H*bump*(1-hang*.75)+fold*.6+.006*Math.sin(x*11+z*6)*b;x+=fold*.7+hang*up*.6;y+=up*(1-hang*.4)+.004;if(lift&&sg===sd)y+=lift*ss(.05+X,.5+X,a)*(.25*(1-ss(.0,.6,z-BEDC.z0)));const q=(j*(nx+1)+i)*3;P[q]=sg*x;P[q+1]=BEDC.y+y;P[q+2]=z;}}
     g.attributes.position.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();};m.userData.set(0,0,0);return m;}
@@ -216,7 +216,7 @@ function hsNight(H,dt){const AV=hsAv(),A=.7,t=(H.t+=dt),Z=H.dur,Q=H.sleep.sec;if
   if(t>=end){hsFade(0);if(c)c.classList.remove('on');hsWoke(H);}}
 function hsWoke(H){const s=H.done,D=dayLen(),h=s/D*24;/* the crops grew and the machines ran meanwhile */for(const it of Object.values(state.items))if(it.t0)it.t0-=s*1000;const n=needs();needAdd('rest',h/7*100);needAdd('cozy',h*bedComfort(state.items[H.key]));n.food=Math.max(12,n.food-h*2.2);n.wash=Math.max(8,n.wash-h*.9);needPop(['rest','cozy']);profile.skyT=(profile.skyT||0)%(D*400000);saveProfile();try{save();}catch(e){}
   H.ph='out';H.t=0;H.snd={};H.walk=.2;{const q=localHour(H.at);toast(`${q<4.5||q>=21.5?'🌙 Up in the night':q<11.5?'☀️ Good morning':q<17.5?'☀️ Good afternoon':'🌆 Good evening'} · ${hhmm(q)}`,true);}}
-for(const ev of['keydown','pointerdown'])addEventListener(ev,e=>{const H=fp&&fp.hs;if(H&&H.ph==='night'&&H.t>1.2&&!e.repeat){H.wake=1;e.preventDefault();e.stopImmediatePropagation();}else if(H&&ev==='keydown'&&!/^(Escape|F\d+)$/.test(e.code)&&!e.metaKey&&!e.ctrlKey){keys.clear();e.stopImmediatePropagation();}},true);
+for(const ev of['keydown','pointerdown'])addEventListener(ev,e=>{const H=fp&&fp.hs;if(H&&H.ph==='night'&&H.t>1.2&&!e.repeat){H.wake=1;e.preventDefault();e.stopImmediatePropagation();}else if(H&&H.k!=='cook'&&ev==='keydown'&&!/^(Escape|F\d+)$/.test(e.code)&&!e.metaKey&&!e.ctrlKey){keys.clear();e.stopImmediatePropagation();}},true);
 /* ================= E at one of them ================= */
 const NEED_USE2={bed:'Go to bed',pod:'Go to bed',bathtub:'Have a bath',toilet:'Use the toilet',sink:'Wash hands and face',shower:'Have a shower'};
 Object.assign(NEED_USE,NEED_USE2);
