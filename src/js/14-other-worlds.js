@@ -214,8 +214,8 @@ function noirStep(dt){if(!flats)return;const me=fp?fp.p.clone().multiplyScalar(R
     else if(profile.noirIntro&&g.userData.id==='slim')T_.rotation.y=Math.PI/2;
     if(g.userData.id==='slim'){g.userData.sm=(g.userData.sm||0)+dt;if(g.userData.sm>.5){g.userData.sm=0;smokePuff(g);}}}
   stepSmoke(dt);
-  if(!profile.noirIntro&&fp&&flats.slim&&!dlg){const s=flats.slim.position,dd=fp.p.angleTo(flats.slim.userData.d)*R;
-    if(dd>16){const ax=new V3().crossVectors(fp.p,flats.slim.userData.d).normalize();fp.p.applyAxisAngle(ax,(dd-16)/R).normalize();if(!noirStep.t||Date.now()-noirStep.t>4000){noirStep.t=Date.now();bubble('slim','Hey! Over here first, pal.');}}}}
+  if(!profile.noirIntro&&fp&&flats.slim&&!dlg){const s=flats.slim.position,dd=fp.p.angleTo(flats.slim.userData.d)*R,far=state.inkV?45:16;/* the big town: you land further off */
+    if(dd>far){const ax=new V3().crossVectors(fp.p,flats.slim.userData.d).normalize();fp.p.applyAxisAngle(ax,(dd-far)/R).normalize();if(!noirStep.t||Date.now()-noirStep.t>4000){noirStep.t=Date.now();bubble('slim','Hey! Over here first, pal.');}}}}
 const smoke=[];const SMOKE_M=new THREE.MeshBasicMaterial({color:0xf4f1ea,transparent:true,opacity:.8,depthWrite:false});
 function smokePuff(g){const T_=g.userData.turn,h=g.userData.h,p=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),SMOKE_M.clone());const loc=new V3((340-256)/512*h/2*1.0,(1024-330)/1024*h,0.02);
   p.position.copy(T_.localToWorld(loc));p.userData={up:g.userData.d.clone(),t:0};scene.add(p);smoke.push(p);}

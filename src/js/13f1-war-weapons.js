@@ -18,7 +18,7 @@ const wzMax=()=>100+25*((wzS().up&&wzS().up.tank)||0);
 const wzHave=()=>WZ_ORD.filter(id=>wzLv(id)>0);
 /* is a weapon (not the finger) what he shoots with now? Never on Lumbra (his finger is magic there), never under water */
 function wzOn(){return WZG.sel!=='finger'&&wzLv(WZG.sel)>0&&!!fp&&!fp.swim&&!magSpark()&&!(typeof ATL!=='undefined'&&ATL.on&&ATL.under);}
-const wzMul=()=>(1+.25*(wzLv(WZG.sel)-1))*(wgSk('w4')?1.25:1)*(wgSk('w5')?1.25:1)*buffMul('dmg');
+const wzMul=()=>(1+.25*(wzLv(WZG.sel)-1))*(wgSk('w4')?1.25:1)*(wgSk('w5')?1.25:1)*buffMul('dmg')*(WZ.bm||1);
 {
 const jab1=t=>t<.28?Math.sin(t/.28*1.5708):Math.pow(Math.cos((t-.28)/.72*1.5708),1.4)||0,S=Math.sin,TAU=Math.PI*2,V=()=>new THREE.Vector3(),_a=V(),_b=V(),_c=V(),_d=V(),_u=V(),_x=V(),_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=V(),_Y=new THREE.Vector3(0,1,0),_Z=new THREE.Vector3(0,0,1),rnd=(a=1,b=0)=>b+Math.random()*(a-b),pm=a=>(Math.random()*2-1)*a;
 const snd=window.wzSnd=(n,g=1,rate=1,at=0,dur=0,off=0)=>{try{sample(n,{g,rate,at,dur,off});}catch(e){}};
@@ -55,7 +55,7 @@ const WZW=window.WZW={
    /* side caps with a chain each */for(const s of[1,-1]){K.push();K.mv(s*.074,.045,.16);K.rz(-s*Math.PI/2);K.lathe([[.038,-.01],[.040,.012],[.050,.014],[.050,.036],[.036,.044],[.014,.046],[.014,.060],[.001,.062]],18,R2,{cap:0});K.pop();K.links([s*.10,.085,.16],[s*.075,.115,.07],.014,I);}
    /* handle on top, a leather strap under it */K.tube([[0,.125,.08],[0,.170,.10],[0,.178,.18],[0,.170,.25],[0,.125,.27]],[.012,.013,.014,.013,.012],9,B);GRIP(K,-.02,-.04,0x6a3a22);K.tube([[.04,-.03,.26],[.10,-.12,.20],[.11,-.18,.05],[.06,-.10,-.10]],.010,5,bm(BM.leather,0x5a3018));}}};
 for(const k in WZW)WZW[k].id=k;
-const geo=(id,p)=>zxSmooth(zxGeo('wz|'+id+(p?'|'+p:''),K=>WZW[id].d(K,p)));
+const geo=(id,p)=>{const g=zxGeo('wz|'+id+(p?'|'+p:''),K=>WZW[id].d(K,p));return g&&zxSmooth(g);};/* the balloon has no main part, only 'b' */
 /* a material of its own for what you hold: the hands' scene has other lamps than the world */
 let vmM=null;const vmMat=()=>{if(!vmM){const m=bkMat();vmM=m.clone();vmM.onBeforeCompile=m.onBeforeCompile;vmM.customProgramCacheKey=m.customProgramCacheKey;vmM.userData.U=m.userData.U;}return vmM;};
 let vmI=null;const vmInk=()=>{if(!vmI){const m=zxInk();vmI=m.clone();vmI.onBeforeCompile=sh=>{m.onBeforeCompile(sh);sh.uniforms.uInk={value:.0062};};vmI.customProgramCacheKey=m.customProgramCacheKey;}return vmI;};
@@ -131,10 +131,10 @@ const fpPush=window.fpPush=(dir,m)=>{if(!fp||fp.sit)return;_a.copy(dir).addScale
 const kick=a=>{WZG.recV+=a*11;};
 const launch=()=>{const A=wzAim(60),c=WZG.ch,m=wzMul();WZG.ch=-1;WZG.s=0;WZG.k=1;WGUN.cool=WZW.bucket.cool;take(WZW.bucket.cost);arcV(A,c,_d);shot({p:A.from,v:_d,k:'big',r:.24,dmg:6*m,R:wzLv('bucket')>1?4:3.4,g:13,T:6,w:'bucket',kb:2.3,trail:1});kick(.07);snd('move-spring',.55,.9);snd('whoosh-medium-hard',.5,.85,.02);snd('impact-heavy-soft',.5,1.1);};
 const arcV=(A,c,out)=>{const u=_u.copy(A.from).normalize(),d=fp.tp&&fp.front?fp.f:WGUN.rc.ray.direction;out.copy(d).addScaledVector(u,.42).normalize().multiplyScalar(8+13*c);return out;};
-const take=n=>{if(CREATIVE)return true;if(WZG.tank<n*.999){return false;}WZG.tank-=n;return true;};
+const take=n=>{if(CREATIVE)return true;n*=WZ.bc||1;if(WZG.tank<n*.999){return false;}WZG.tank-=n;return true;};
 {const f0=wgFire;wgFire=function(){if(!wzOn()){f0();WZG.k=1;WZG.recV+=.09;snd('pop-large-out',.20,rnd(1.9,1.7));return;}WGUN.q=false;const id=WZG.sel,W=WZW[id];if(!W.charge&&!(CREATIVE)&&WZG.tank<W.cost){dry();return;}if(id==='hose'&&WZG.heat<.55){WGUN.cool=.02;return;}if(W.charge){if(WZG.ch<0){if(!CREATIVE&&WZG.tank<W.cost){dry();return;}WZG.ch=0;snd('mechanical-ratchet-heavy',.4,1.2,0,.5);}return;}
    take(W.cost);WGUN.cool=W.cool;WGUN.s=9;WZG.s=0;fire[id](wzAim(id==='hydrant'?16:45,id==='can'?.05:id==='bubble'?.08:.10));};}
-const dry=()=>{WGUN.cool=.45;WGUN.hold=false;snd('lum-tick',.5,.8);snd('props-drip',.6,1.3,.05);if(WZG.hud){WZG.hud.classList.remove('dry');void WZG.hud.offsetWidth;WZG.hud.classList.add('dry');}};
+const dry=()=>{if(!WZG.said){WZG.said=1;toast('Tank empty · fill it at the fountain, a lake or with canteens');}WGUN.cool=.45;WGUN.hold=false;snd('lum-tick',.5,.8);snd('props-drip',.6,1.3,.05);if(WZG.hud){WZG.hud.classList.remove('dry');void WZG.hud.offsetWidth;WZG.hud.classList.add('dry');}};
 /* ================= flying ================= */
 function flyTick(dt){const L=WZP.L;for(let i=L.length-1;i>=0;i--){const o=L[i];o.t+=dt;o.q.copy(o.p);const l=o.p.length();_u.copy(o.p).divideScalar(l);o.v.addScaledVector(_u,-o.g*dt);if(o.k==='soap')o.v.multiplyScalar(Math.exp(-dt*.9));o.p.addScaledVector(o.v,dt);let end=o.t>o.T;
    if(o.by){if(!end&&o.tick)end=o.tick(o,dt);}/* thrown by an enemy (13f2): its own rules */

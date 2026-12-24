@@ -19,7 +19,7 @@ function mine(f){const C=RSL.C,k={};for(const n of F_){k[n]=PPL[n];PPL[n]=C[n];}
 RSL.mine=mine;
 /* ================= what's saved ================= */
 const today=()=>{const d=new Date();return d.getFullYear()*372+d.getMonth()*31+d.getDate();};
-rslSave=(w=here())=>{const A=profile.rst=profile.rst||{},S=A[w]=A[w]||{};S.price=S.price||{};S.off=S.off||{};S.staff=S.staff||{};S.hist=S.hist||[];S.tot=S.tot||{served:0,takings:0};if(!S.day||S.day.d!==today())S.day={d:today(),guests:0,served:0,lost:0,takings:0,tips:0};return S;};
+rslSave=(w=here())=>{const A=profile.rst=profile.rst||{},S=A[w]=A[w]||{};S.price=S.price||{};S.off=S.off||{};S.staff=S.staff||{};S.hist=S.hist||[];S.tot=S.tot||{served:0,takings:0};if(!S.day||S.day.d!==today()){if(S.day&&S.day.guests)S.yest=S.day;S.day={d:today(),guests:0,served:0,lost:0,takings:0,tips:0};}return S;};
 const store=()=>{RSL.sv=2;};/* written within 2 s */
 rslStars=(S=rslSave())=>{const h=S.hist;return h.length?h.reduce((a,b)=>a+b,0)/h.length:3;};
 rslHist=s=>{const h=rslSave().hist;h.push(Math.max(0,Math.min(5,s)));while(h.length>20)h.shift();store();};
@@ -75,20 +75,20 @@ RSL.pay=pay;
 function chiva(){const V=RSL.V,L=V.land;if(!L){if(RSL.ch)RSL.ch.g.visible=false;return null;}let C=RSL.ch;if(!C){C=RSL.ch={g:chivaMake(),st:'away',t:0,w:4,n:0};RSL.root.add(C.g);C.g.visible=false;}
   const u=L.p.clone().normalize(),z=L.f.clone(),x=new THREE.Vector3().crossVectors(u,z).normalize();z.crossVectors(x,u);C.F={o:u,x,z};C.base=L.p.clone().addScaledVector(u,.10);C.q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,u,z));C.door=C.base.clone().addScaledVector(x,.72).addScaledVector(z,.75).addScaledVector(u,.55);return C;}
 const T_IN=6,T_OUT=5;
-function room(){const V=RSL.V,s=V.seats.filter(s=>!s.off&&!s.who).length,on=RSL.L.filter(N=>N.guest&&!N.over).length;return Math.max(0,Math.min(6,s+Math.min(3,V.queue.length)-on));}
+function room(){const V=RSL.V,s=V.seats.filter(s=>!s.off&&!s.who).length,on=RSL.L.filter(N=>N.guest&&!N.over).length;return Math.max(0,Math.min(RSL.busK()>1.5?8:6,s+Math.min(3,V.queue.length)-on));}
 /* how many want to come: stars and prices */
-rslWish=(S,M)=>{if(!M.length)return 0;let q=0;for(const id of M)q+=rslPrice(id,S)/rslWorth(id);q/=M.length;return(S.k&&S.k.fr?1.2:1)*Math.max(1,(1.5+rslStars(S)*.9)*Math.max(.25,Math.min(1.3,1.9-.9*q)));};const wish=()=>RSL.V.bare?0:rslWish(rslSave(),RSL.V.menu);
+rslWish=(S,M)=>{if(!M.length)return 0;let q=0;for(const id of M)q+=rslPrice(id,S)/rslWorth(id);q/=M.length;return(S.k&&S.k.fr?1.2:1)*Math.max(1,(1.5+rslStars(S)*.9)*Math.max(.25,Math.min(1.3,1.9-.9*q)));};const wish=()=>RSL.V.bare?0:rslWish(rslSave(),RSL.V.menu)*RSL.busK();
 function chivaGo(dt,t){const S=rslSave(),V=RSL.V,C=RSL.ch;const W=RSL.L.filter(N=>N.over&&N.on);if(!C){/* on foot */RSL.foot=(RSL.foot??3)-dt;if(RSL.foot<=0&&V.open()&&!V.bare&&V.see){RSL.foot=22+Math.random()*16;const n=Math.min(room(),2);for(let i=0;i<n;i++)guest(i);}return;}
-  C.t+=dt;const out=RSL.L.filter(N=>N.guest&&N.trip===C.n&&!N.off);if(C.st==='away'){if(C.t>C.w&&(W.length||V.open()&&room()>0&&!V.bare)){C.st='in';C.t=0;C.n++;const n=V.open()?Math.min(room(),Math.max(1,Math.round(wish()*(.7+.6*Math.random())))):0;for(let i=0;i<n;i++)guest(i);}}
-  else if(C.st==='in'){if(C.t>=T_IN){C.st='open';C.t=0;try{if(C.d<30)sample('props-shop-bell',{g:.25});}catch(e){}}}else if(C.st==='open'){if((C.t>4&&!out.length&&!W.length)||C.t>40){C.st='out';C.t=0;}}else if(C.t>=T_OUT){C.st='away';C.t=0;C.w=24+Math.random()*16+(5-rslStars())*5;}
+  C.t+=dt;const out=RSL.L.filter(N=>N.guest&&N.trip===C.n&&!N.off);if(C.st==='away'){if(C.t>C.w&&(W.length||V.open()&&room()>0&&!V.bare)){C.st='in';C.t=0;C.n++;const E=V.open()?RSL.bus():null;let n=E&&!E.plus?E.n:V.open()?Math.min(room(),Math.max(1,Math.round(wish()*(.7+.6*Math.random())))):0;const Gr=[];for(let i=0;i<n;i++)Gr.push(guest(i,E&&!E.plus?E.o(i):null));if(E&&E.plus)guest(n,E.o(n));if(E&&E.grp){const B={L:Gr};for(const N of Gr)N.grp=B;}}}
+  else if(C.st==='in'){if(C.t>=T_IN){C.st='open';C.t=0;try{if(C.d<30)sample('props-shop-bell',{g:.25});}catch(e){}}}else if(C.st==='open'){if((C.t>4&&!out.length&&!W.length)||C.t>40){C.st='out';C.t=0;}}else if(C.t>=T_OUT){C.st='away';C.t=0;C.w=RSL.busW(24+Math.random()*16+(5-rslStars())*5);}
   const k=C.st==='in'?C.t/T_IN:C.st==='out'?1-C.t/T_OUT:C.st==='open'?1:0,g=C.g;g.visible=C.st!=='away';if(!g.visible)return;C.d=C.base.distanceTo(camera.position);const z=Math.pow(1-k,1.8),dir=C.st==='in'?-1:1,F=C.F;g.position.copy(C.base).addScaledVector(F.x,dir*z*90).addScaledVector(F.o,z*60+(C.st==='open'?.04*Math.sin(t*1.7):0));g.quaternion.copy(C.q).multiply(_q.setFromAxisAngle(_Z,C.st==='in'?-.28*Math.min(1,z*4):C.st==='out'?.34*Math.min(1,z*5):.008*Math.sin(t*2.1))).multiply(_q.setFromAxisAngle(_X,.02*Math.sin(t*1.3)));}
 /* ================= the people ================= */
 function person(o){return mine(()=>{const N=pplLook(pplNew({}));Object.assign(N,{V:RSL.V,at:RSL.V.lot,sp:1.45+.25*Math.random(),lat:0,on:false,y:null,...o});return N;});}
-function guest(i){const C=RSL.ch,N=person({guest:1,trip:C?C.n:0,off:0,sl:i});if(N.kid)N.sp=1.7;N.g=visit(N,i);return N;}
+function guest(i,o){const C=RSL.ch,N=person({guest:1,trip:C?C.n:0,off:0,sl:i});if(N.kid)N.sp=1.7;RSL.dressGuest(N,o||{});N.g=visit(N,i);return N;}
 function*visit(N,i){let V=RSL.V;const C=RSL.ch;if(C){yield{until:()=>C.st==='open'};yield{wait:.4+i*.75};N.p.copy(C.door);N.y=N.p.length()-R;N.f.copy(C.F.z);N.on=true;const a=V.land.off,d=RSL.near(V,_v.copy(a.p).addScaledVector(C.F.x,((i%3)-1)*.7),.9)||a.p.clone().normalize();yield{hop:d.clone().multiplyScalar(R+V.floor(d)),h:.5,T:.6};N.off=1;}
   else{const e=V.see[0],d=RSL.near(V,lp(V.F,e[0]/T+V.F.w/2+(i-.5),e[1]/T+V.F.h/2,0),2);N.p.copy(d).multiplyScalar(R+V.floor(d));N.on=true;N.off=1;}
-  rslSave().day.guests++;/* again if the place was rebuilt under him (rslSwap) */do{N.redo=0;yield{wait:.05};N.V=V=RSL.V;yield*rstVisit(V,N);V=RSL.V;}while(N.redo);N.mood=N.mood||0;N.over=1;
-  if(C){const w=V.land?V.land.wait:[],s=w.length?w[N.i%w.length]:V.land?V.land.off:V.door;yield{go:s};yield{until:()=>C.st==='open'&&C.n>N.trip,pose:'stand',f:s.f};yield{wait:.3+Math.random()*3};if(RSL.V.land)yield{go:RSL.V.land.off};yield{hop:C.door.clone(),h:.6,T:.6};}
+  rslSave().day.guests++;/* those who came together go in together */if(N.grp){const e=RSL.t+25;yield{until:()=>RSL.t>e||N.grp.L.every(m=>m.gone||m.off)};}/* again if the place was rebuilt under him (rslSwap) */do{N.redo=0;yield{wait:.05};N.V=V=RSL.V;yield*rstVisit(V,N);V=RSL.V;}while(N.redo);N.mood=N.mood||0;N.over=1;
+  if(C){/* a waiting place of his own, and in one by one: walkers push each other off a place they share, for ever */const w=V.land?V.land.wait:[],o=new Set(RSL.L.filter(q=>q!==N).map(q=>q.ws)),s=N.ws=w.find(q=>!o.has(q))||null;if(s)yield{go:s};yield{until:()=>C.st==='open'&&C.n>N.trip&&C.t<37&&(!C.bd||C.bd===N||C.bd.gone||!RSL.L.includes(C.bd))&&!!(C.bd=N),pose:'stand',f:s?s.f:N.f};N.ws=null;if(RSL.V.land)yield{go:RSL.V.land.off};C.bd=null;yield{hop:C.door.clone(),h:.6,T:.6};}
   else{const e=V.see[0];yield{go:{p:lp(V.F,e[0]/T+V.F.w/2,e[1]/T+V.F.h/2,0),f:N.f.clone(),at:V.lot}};}}
 /* staff: he unlocks them one by one and says what they do */
 rslCost=(n=rslSave().unl||0)=>500*Math.pow(2,n);
@@ -108,10 +108,10 @@ function keep(V){const S=rslSave(),fids=[];for(const k of V.fr||[]){const r=stat
 RSL.keep=keep;
 /* what the engine tells: money, larder, numbers, sounds */
 function on(k,d){const V=RSL.V,S=rslSave(),D=S.day,snd=(n,p,g,r=1)=>{const h=hearK(p,10);if(h>.05)try{sample(n,{g:g*h,rate:r*(.94+Math.random()*.12)});}catch(e){}};
-  if(k==='pay'){pay(d.N,d.cost,'order');const G=d.G||d;let q=0;for(const id of G.want)q+=PLATES[id]?rslPrice(id)/rslWorth(id):1;q/=G.want.length;/* dear or cheap */G.hap-=Math.max(-.1,Math.min(.45,(q-1.05)*.4));}
-  else if(k==='lost'){D.lost++;if(d.ordered&&d.cost)pay(null,-d.cost,'refund');rslHist(0);}
+  if(k==='pay'){pay(d.N,d.cost,'order');const G=d.G||d;let q=0;for(const id of G.want)q+=PLATES[id]?rslPrice(id)/rslWorth(id):1;q/=G.want.length;/* dear or cheap */G.hap-=G.hp=Math.max(-.1,Math.min(.45,(q-1.05)*.4));}
+  else if(k==='lost'){D.lost++;if(d.ordered&&d.cost)pay(null,-d.cost,'refund');RSL.lost(V,d,S);}
   else if(k==='tip')pay({p:d.s.tp},d.c,'tip');
-  else if(k==='bye'){D.served++;S.tot.served++;rslHist(Math.max(0,Math.min(1,d.hap))*5.4);}
+  else if(k==='bye'){D.served++;S.tot.served++;RSL.bye(V,d,S);}
   else if(k==='cook'){const id=d.d.id;if(d.took);else if(d.rd){if(takePlate(S,id,V,d.rd)){d.took=1;d.back=1;d.pose='take';RSL.bt.push(d);}else RSL.redo.push(d);}else{const n=CREATIVE?1:Math.min(RSL_BATCH,poss(id,larder(S)));if(n>0&&take(S,id,n)){RSL.raw=null;d.took=1;d.back=n;RSL.bt.push(d);}else RSL.redo.push(d);}}
   else if(k==='serve'){if(d.G.seat)snd('foley-glass-slide',d.G.seat.tp,.35);if(d.who.me&&d.G.o)for(const q of d.G.o.d)q.h&&q.h.vis(true);}
   else if(k==='ready'){if(d.back>1)putAway(S,d.d.id,d.back-1);d.back=0;if(d.d.h)d.d.h.vis(true);snd('ck-ding',V.hatch.p,.25);}else if(k==='clear')snd('ck-clink',d.p,.3,.9);else if(k==='sink')snd('ck-clink',d.p,.35,.75);}
@@ -122,11 +122,11 @@ function away(V,again){for(const G of V.G.slice()){const wait=!G.served;if(wait&
 function leftOver(all){RSL.bt=RSL.bt.filter(j=>{if(!j.back)return false;if(!j.off&&!all&&(j.who||j.step))return true;/* (or put down before it was done) */putAway(rslSave(RSL.w),j.d.id,j.back-(j.step?1:0));j.back=0;if(!j.step)j.took=0;return false;});}
 function rslSwap(W){const V=RSL.V;if(!RSL.ready){ready(W);return;}
   if(W.miss.length){V.miss=W.miss;RSL.broke=1;if(rslSave().open){rslOpenSet(false);toast(`Diner closed: it needs ${W.miss[0]}`);}mine(()=>away(V,0));for(const k of['gr','F','way','floor','free'])if(W[k])V[k]=W[k];RSL.reset&&RSL.reset();return;}
-  if(!RSL.broke&&sig(W)===sig(V)){for(const k of['gr','F','way','floor','free','see','see0','land','fr','door','room'])V[k]=W[k];V.miss=[];for(const c of V.cook){const q=W.cook.find(q=>q.key===c.key&&q.st===c.st);if(q)c.o=q.o;}keep(V);chiva();return;}
+  if(!RSL.broke&&sig(W)===sig(V)){for(const k of['gr','F','way','floor','free','see','see0','land','fr','door','room'])V[k]=W[k];V.miss=[];V.placed=0;for(const c of V.cook){const q=W.cook.find(q=>q.key===c.key&&q.st===c.st);if(q)c.o=q.o;}keep(V);chiva();return;}
   RSL.broke=0;RSL.reset&&RSL.reset();const S=V.staff.slice();mine(()=>{away(V,1);for(const N of S)rstFire(V,N);rstEnd(V);});RSL.ready=0;ready(W);mine(()=>{for(const N of PPL.L)N.V=W;S.forEach(N=>{const r=N.r0;N.p.copy(RSL.near(W,N.p,3)||W.till.p.clone().normalize()).multiplyScalar(1);N.p.multiplyScalar(R+W.floor(N.p));rstHire(W,N,r);});});rslStaff();}
 function go(){const V=RSL.V;if(RSL.ready)return;const first=!RSL.C.lv;RSL.ready=1;mine(()=>{if(first)pplInit(RSL.root);rstNew(V);});card(V);chiva();if(first)rslStaff();if(typeof RSP!=='undefined'&&RSP.warm)RSL.wm=RSP.warm([...rslMenuAll(),'tip','tray','tub']);}
-rslStop=()=>{const V=RSL.V;if(RSL.ready)try{mine(()=>rstEnd(V));leftOver(1);}catch(e){console.error(e);}RSL.act=null;RSL.carry=null;for(const k of RSL.doors.keys())if(state===RSL.st&&openDoors.has(k)){const o=doorObj(k);RSL.mute=1;try{if(o)toggleDoor(o);}finally{RSL.mute=0;}}RSL.doors.clear();
-  if(RSL.root){RSL.root.removeFromParent();RSL.root.traverse(o=>{if(!o.isMesh)return;if(RSL.C.lv&&RSL.C.lv.some(l=>l.a===o||l.k===o)){o.geometry.dispose();o.dispose&&o.dispose();}});if(RSL.ch){RSL.ch.g.geometry&&RSL.ch.g.geometry.dispose();}}if(RSL.C&&RSL.C.tex)RSL.C.tex.dispose();RSL.root=RSL.ch=RSL.V=RSL.C=RSL.job=RSL.st=RSL.wm=null;RSL.L=[];RSL.ready=0;RSL.on=false;if(RSL.sv)saveProfile();RSL.sv=0;if(RSL.shut)RSL.shut();};
+rslStop=()=>{RSL.boardOff();const V=RSL.V;if(RSL.ready)try{mine(()=>rstEnd(V));leftOver(1);}catch(e){console.error(e);}RSL.act=null;RSL.carry=null;for(const k of RSL.doors.keys())if(state===RSL.st&&openDoors.has(k)){const o=doorObj(k);RSL.mute=1;try{if(o)toggleDoor(o);}finally{RSL.mute=0;}}RSL.doors.clear();
+  if(RSL.root){RSL.root.removeFromParent();if(typeof RSP!=='undefined'&&RSP.leave)RSP.leave(RSL.root);RSL.root.traverse(o=>{if(!o.isMesh)return;if(RSL.C.lv&&RSL.C.lv.some(l=>l.a===o||l.k===o)){o.geometry.dispose();o.dispose&&o.dispose();}});if(RSL.ch){RSL.ch.g.geometry&&RSL.ch.g.geometry.dispose();}}if(RSL.C&&RSL.C.tex)RSL.C.tex.dispose();RSL.root=RSL.ch=RSL.V=RSL.C=RSL.job=RSL.st=RSL.wm=null;RSL.L=[];RSL.ready=0;RSL.on=false;if(RSL.sv)saveProfile();RSL.sv=0;if(RSL.shut)RSL.shut();};
 /* ================= every frame ================= */
 let tw=0;
 rslTick=dt=>{if(RSL.on&&(state!==RSL.st||flight)){rslStop();return;}if(!RSL.on){/* a diner of his here? */if(!RST_LOT||(tw-=dt)>0)return;tw=1;if(flight||intro||LND.on)return;const id=rmLot();if(id)rslStart(id);return;}
@@ -141,7 +141,7 @@ rslTick=dt=>{if(RSL.on&&(state!==RSL.st||flight)){rslStop();return;}if(!RSL.on){
   rslDoors(V,RSL.L,dt);
   /* what's wanted and not cooked yet; nothing left to cook: the line goes home; a plate waits till its guest has a chair */if((RSL.ct=(RSL.ct||0)-dt)<=0){RSL.ct=.5;const due=[];for(const G of V.G)if(G.want&&!G.ordered)due.push(...G.want);for(const j of V.jobs)if(j.k==='cook'&&!j.took)due.push(j.d.id);RSL.due=due;RSL.raw=null;leftOver();assign(V);card(V);if(V.bare){RSL.out=(RSL.out||0)+.5;if(RSL.out>3)mine(()=>{for(const G of V.G.slice())if(!G.ordered)rsLeave(V,G,1);});if(RSL.out===3.5&&rslSave().open)toast('Diner: nothing left to serve');}else RSL.out=0;}
   if(RSL.redo.length)mine(()=>{for(const j of RSL.redo.splice(0))if(!j.off&&j.who){rstDrop(V,j);j.rd=null;}assign(V);});
-  RSL.own&&RSL.own(dt,t);};
+  RSL.stars(dt);RSL.own&&RSL.own(dt,t);};
 /* rain or snow: nobody sits down out in it while a chair under a roof is free */
 {const s0=rsSeat;rsSeat=function(V,N,any){if(V===RSL.V&&(WX.rain>.15||WX.snow>.15)){const L=V.seats.filter(s=>!s.who&&(any||!s.dirt)&&cvOver(s.p)>.5);if(L.length)return s0({...V,seats:L},N,any);}return s0(V,N,any);};}
 {const b0=bolTick;bolTick=function(dt){b0(dt);if(RSL.on||RST_LOT)rslTick(dt);};}

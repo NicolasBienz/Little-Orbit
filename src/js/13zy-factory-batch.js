@@ -1,0 +1,24 @@
+/* ---------- the factory drawn together (13zy) ----------
+   Machines and belts of a kind share their shapes and materials, so what looks the same is drawn in one go: while the scene is being drawn (scene.onBeforeRender ... onAfterRender) every solid mesh of everything in FAC.nodes (and FBT.also) hands its place to one InstancedMesh a shape + material,
+   moving parts too, and steps aside itself (layers 0). Nothing else has to know: animations, light shapes far off, aiming, hiding work on the real meshes as before. Left alone: see-through things, instanced ones, skinned ones, meshes with a hook of their own, and what there are fewer than FBT.min of.
+   A pair is only used once its shader is ready (compileAsync), till then the real ones are drawn. FBT.on=false switches it off. */
+var FBT={on:true,min:3,map:new Map(),out:[],also:[],g:null,depth:0,n:0,fr:0,ps:new THREE.Frustum(),pm:new THREE.Matrix4(),sp:new THREE.Sphere()};
+function fbtOk(m){if(m.userData.fbt!==undefined)return m.userData.fbt;const a=m.material;return m.userData.fbt=!!(m.isMesh&&!m.isInstancedMesh&&!m.isSkinnedMesh&&!m.morphTargetInfluences&&a&&!Array.isArray(a)&&!Object.prototype.hasOwnProperty.call(m,'onBeforeRender')&&!Object.prototype.hasOwnProperty.call(m,'onAfterRender'));}
+function fbtNew(m){const im=new THREE.InstancedMesh(m.geometry,m.material,16);im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.count=0;im.frustumCulled=false;im.matrixAutoUpdate=false;im.visible=false;im.raycast=()=>{};im.name='factory';im.userData.own=1;FBT.g.add(im);return{im,L:[],ok:0,seen:0};}
+function fbtGrow(P,n){const a=P.im,im=new THREE.InstancedMesh(a.geometry,a.material,Math.ceil(n*1.5)+8);im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.count=0;im.frustumCulled=false;im.matrixAutoUpdate=false;im.raycast=()=>{};im.name='factory';im.userData.own=1;FBT.g.remove(a);a.dispose();FBT.g.add(im);P.im=im;}
+/* its shader, made ahead for the picture the world is drawn into */
+function fbtWarm(P){P.ok=1;try{const rt=renderer.getRenderTarget(),im=P.im,v=im.visible;im.visible=true;im.count=1;renderer.setRenderTarget(composer.renderTarget1);const p=renderer.compileAsync(im,camera,scene);renderer.setRenderTarget(rt);im.visible=v;im.count=0;p.then(()=>{P.ok=2;}).catch(()=>{P.ok=2;});}catch(e){P.ok=2;}}
+function fbtWalk(o){if(!o.visible)return;if(o.isMesh&&fbtOk(o)&&!o.material.transparent&&o.material.visible&&o.layers.mask){const g=o.geometry,a=o.material;let M=FBT.map.get(g);if(!M)FBT.map.set(g,M=new Map());let P=M.get(a);if(!P)M.set(a,P=fbtNew(o));if(P.seen!==FBT.fr){P.seen=FBT.fr;P.L.length=0;FBT.use.push(P);}P.L.push(o);}
+  const c=o.children;for(let i=0;i<c.length;i++)fbtWalk(c[i]);}
+FBT.use=[];
+function fbtIn(cam){FBT.fr++;FBT.use.length=0;FBT.out.length=0;if(!FBT.g){FBT.g=new THREE.Group();FBT.g.name='factory batch';FBT.g.matrixAutoUpdate=false;scene.add(FBT.g);}
+  for(const N of FAC.nodes.values()){const o=objs.items.get(N.k);if(o&&o.parent&&o.parent.visible)fbtWalk(o);}for(const f of FBT.also)f(fbtWalk);
+  FBT.pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);FBT.ps.setFromProjectionMatrix(FBT.pm);const S=FBT.sp,F=FBT.ps;FBT.n=0;
+  for(const P of FBT.use){const L=P.L,n=L.length;if(n<FBT.min){P.im.visible=false;continue;}if(!P.ok)fbtWarm(P);if(P.ok<2){P.im.visible=false;continue;}if(P.im.instanceMatrix.count<n)fbtGrow(P,n);const im=P.im,A=im.instanceMatrix.array,g=im.geometry;if(!g.boundingSphere)g.computeBoundingSphere();let k=0,ch=0;
+    for(let i=0;i<n;i++){const o=L[i],E=o.matrixWorld.elements;/* far out of the picture: not drawn, but its shadow may still fall into it */S.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);S.radius+=4;FBT.out.push(o,o.layers.mask);if(o.frustumCulled&&!F.intersectsSphere(S))continue;const b=k*16;for(let j=0;j<16;j++)if(A[b+j]!==E[j]){A[b+j]=E[j];ch=1;}k++;}
+    im.count=k;im.visible=k>0;im.layers.mask=L[0].layers.mask;im.castShadow=L[0].castShadow;im.receiveShadow=L[0].receiveShadow;im.renderOrder=L[0].renderOrder;if(ch){const u=im.instanceMatrix;u.clearUpdateRanges();u.addUpdateRange(0,k*16);u.needsUpdate=true;}FBT.n++;}
+  /* now they step aside */for(let i=0;i<FBT.out.length;i+=2)FBT.out[i].layers.mask=0;
+  /* pairs nobody has any more */if(FBT.fr%240===0)for(const[g,M]of FBT.map){for(const[a,P]of M)if(FBT.fr-P.seen>600){FBT.g.remove(P.im);P.im.dispose();M.delete(a);}if(!M.size)FBT.map.delete(g);}}
+function fbtOff(){for(let i=0;i<FBT.out.length;i+=2)FBT.out[i].layers.mask=FBT.out[i+1];FBT.out.length=0;for(const P of FBT.use)P.im.visible=false;}
+{const b0=scene.onBeforeRender,a0=scene.onAfterRender;scene.onBeforeRender=function(r,s,c,...z){b0.call(this,r,s,c,...z);if(FBT.on&&!FBT.depth++&&FAC.nodes.size)try{fbtIn(c);}catch(e){fbtOff();FBT.on=false;console.error('factory batch',e);}};
+ scene.onAfterRender=function(...z){if(FBT.depth>0&&!--FBT.depth)fbtOff();a0.apply(this,z);};}
