@@ -72,6 +72,21 @@ class H(BaseHTTPRequestHandler):
             elif self.path=='/size':
                 w,h=[int(x) for x in body.split(',')];PG.set_viewport_size({'width':w,'height':h});r='ok'
             elif self.path=='/hand':r=hand(json.loads(body))
+            elif self.path=='/do':   # real mouse and keys: [["move",x,y,steps],["down","right"],["up"],["click",x,y],["wheel",dy],["key","r"],["hold","KeyW"],["let","KeyW"],["js","..."]] → what the js steps answered, a line each
+                r=[]
+                for q in json.loads(body):
+                    c,a=q[0],q[1:];M,K=PG.mouse,PG.keyboard
+                    if c=='move':M.move(a[0],a[1],steps=a[2] if len(a)>2 else 1)
+                    elif c=='down':M.down(button=a[0] if a else 'left')
+                    elif c=='up':M.up(button=a[0] if a else 'left')
+                    elif c=='click':M.move(a[0],a[1]);PG.evaluate('__t.evalT("STEP(1)")');M.click(a[0],a[1],button=a[2] if len(a)>2 else 'left')
+                    elif c=='wheel':M.wheel(0,a[0])
+                    elif c=='key':K.press(a[0])
+                    elif c=='hold':K.down(a[0])
+                    elif c=='let':K.up(a[0])
+                    elif c=='js':r.append(str(PG.evaluate('__t.evalT('+json.dumps(a[0])+')')));continue
+                    PG.evaluate('__t.evalT("STEP(1)")')
+                r='\n'.join(r) or 'ok'
             elif self.path=='/page':r=str(PG.evaluate(body))
             else:r=str(PG.evaluate("__t.evalT("+json.dumps(body)+")"))
         except Exception as e:r='EXC '+str(e)[:900]
