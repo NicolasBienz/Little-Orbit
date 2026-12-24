@@ -121,3 +121,4 @@ function pipTurnip(dt){const n=Math.min(PIP_TN,PIP.S().turn||0),J=PIPJ.on&&PIPJ.
 /* a dark sky for a while (PIP.dark 0..1), fading back by itself */
 {const l0=lightTick;let k=0;const c=new THREE.Color(),w=new THREE.Color();lightTick=function(dt){l0(dt);k+=((PIP.on&&PIP.dark||0)-k)*Math.min(1,dt*2);PIP.dark=Math.max(0,(PIP.dark||0)-dt*.5);if(k<.01||!PIP.on)return;const f=PIP.flash||0;sun.intensity*=1-.72*k;LIT.hemi.intensity*=1-.25*k+1.5*f;amb.intensity*=1+.8*f;if(scene.background&&scene.background.isColor)scene.background.lerp(c.setRGB(.10,.12,.17),k*.75).lerp(w.setRGB(.75,.82,1),f*.5);};}
 {const z0=zenSt;zenSt=function(o){o=z0(o);if(PIPJ.on&&PIPJ.on.sit)o.sit=true;return o;};}
+pipCareer();
