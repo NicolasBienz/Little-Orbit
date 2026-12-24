@@ -400,7 +400,7 @@ function clipPlan(P,th){const[e1,e2]=basisAt(P),cs=Math.cos(th),sn=Math.sin(th);
   /* a parking lot: only where the planet has none yet */const one=t=>ITEM_BY[t]?.onePerPlanet&&Object.values(state.items).some(x=>x.type===t),items=clip.items.filter(it=>!one(it.type)).map(it=>{const p=toDir(it.xy);const n={type:it.type,color:it.color,p,f:dirA(p,it.a)};for(const k of CLIP_F)if(it[k]!=null)n[k]=it[k];return n;});
   const N=clipNeed();let bad=clipLocked(clip).length?'lock':matHave('stone')<N.stone||matHave('wood')<N.wood||state.credits<N.cr?'money':'';
   if(!bad)for(const L of lots)if(!lotValid(L.rec)){bad='room';break;}
-  if(!bad)for(const it of items){const def=ITEM_BY[it.type];if(!def||it.y/* on a table that comes along */)continue;const r=radOf(it.type);if(it.type==='rkpark'?rkpFits(it.p,it.f,it):def.bridge?!bridgeOk(it.p,r):!freeOk(it.p,r)){bad='room';break;}}
+  if(!bad)for(const it of items){const def=ITEM_BY[it.type];if(!def||it.y/* on a table that comes along */)continue;const r=radOf(it.type);if(it.type==='rkpark'?rkpFits(it.p,it.f,it):def.wet?!PLN.wetOk(it.p):def.bridge?!bridgeOk(it.p,r):!freeOk(it.p,r)){bad='room';break;}}
   return{lots,items,bad};}
 const globalClip=()=>clip;
 /* the names of what's in a clip that you can't build yet yourself */

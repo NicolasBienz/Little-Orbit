@@ -12,7 +12,7 @@
    - BHD = marks on the floor, cracks and waves: one draw, bent to the planet. BHB = stones, dust and motes. FPG (05) = gravity and jump, eased as you walk in and out. ---------- */
 var BH_SIZE=[1.6,2.4,3.4,4.8,6.6,9],BH_N=[17,20,18,12,6,3],BH_WAYS=4,BH_G=.46,BH_J=1.25,BH_FALL=8.5,BH_FULL=7,BH_SHADOW=12,BH_POSES=['open','spread','grab','fist','point'];
 var BH_ATK=[{lead:1.5,dr:.11,dmg:10,H:0},{lead:1.55,dr:.13,dmg:20,H:4.2},{lead:1.6,dr:.16,dmg:24,H:5},{lead:1.75,dr:.13,dmg:30,H:6.5},{lead:2,dr:.20,dmg:26,H:6.5},{lead:2.5,dr:.28,dmg:36,H:9}],BH_BD=[8,12,16,22,26,30],BH_BL=[.95,1.1,1.25,1.4,1.6,1.8];
-var BHS={plan:0,last:[],pack:[],mode:'',g:null,D:null,bits:null,low:0,stood:null,stoodT:9,rounds:0};
+var BHST={plan:0,last:[],pack:[],mode:'',g:null,D:null,bits:null,low:0,stood:null,stoodT:9,rounds:0};
 const _bhA=new THREE.Vector3(),_bhB=new THREE.Vector3(),_bhC=new THREE.Vector3(),_bhQ=new THREE.Quaternion(),_bhR=new THREE.Quaternion(),_bhE=new THREE.Euler(),_bhM=new THREE.Matrix4(),_bhS=new THREE.Vector3(),_bhK=new THREE.Color();
 /* floor coordinates to his group's frame */
 function bhP(x,y,z,out){const a=x/R,b=z/R;return(out||new THREE.Vector3()).set(a*(R+y),Math.sqrt(Math.max(0,1-a*a-b*b))*(R+y)-R,b*(R+y));}
@@ -50,11 +50,11 @@ function bhMeshes(){const K=bhShapes(),g=BOSS.g,n=BOSS.hands.length,skin=new THR
       const b=new THREE.InstancedMesh(ge,skin,cap),k=new THREE.InstancedMesh(ge,ink,cap);b.instanceMatrix.setUsage(THREE.DynamicDrawUsage);k.instanceMatrix=b.instanceMatrix;b.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3);
       b.frustumCulled=k.frustumCulled=false;k.userData.ink=1;b.userData.noShadow=k.userData.noShadow=b.userData.recvShadow=1;b.raycast=k.raycast=()=>{};b.renderOrder=0;g.add(b,k);M[pose+mir+lod]={b,k,aH,n:0};}
     const s=new THREE.InstancedMesh(K[pose].lo,shM,BH_SHADOW);s.frustumCulled=false;s.layers.set(2);s.castShadow=true;s.userData.lsw=-1;s.raycast=()=>{};g.add(s);M['s'+pose]={b:s,n:0};}
-  BHS.M=M;}
+  BHST.M=M;}
 
 /* ================= where they float ================= */
 function bhLayout(){const B=BOSS,K=bhShapes();let best=null;for(let k=0;k<30;k++){const L=bhTry(mzRand(((B.st.mazeSeed>>>0)+k*7919)>>>0||1),K);if(!best||L.bad<best.bad)best=L;if(!best.bad)break;}
-  B.hands=best.H;B.bad=best.bad;BHS.ways=best.ways;}
+  B.hands=best.H;B.bad=best.bad;BHST.ways=best.ways;}
 /* height you reach with one jump, and how far you get in it when it goes up by dy: walking speed, not running */
 const BH_VJ=5*BH_J,BH_GR=14*BH_G,BH_UP=BH_VJ*BH_VJ/2/BH_GR,BH_WALK=3.6;
 function bhReach(dy){if(dy>BH_UP-.35)return -1;return BH_WALK*(BH_VJ/BH_GR+Math.sqrt(2*(BH_UP-Math.max(dy,-6))/BH_GR)-.2);}
@@ -63,14 +63,14 @@ function bhCan(a,b){const dy=b.home.y-a.home.y+a.ay+b.ay;if(dy>BH_UP-.35)return 
 /* nothing of him in the way between two places */
 function bhFree(a,b){for(let k=1;k<6;k++){const f=k/6,x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f,y=Math.max(a.y+(b.y-a.y)*f,Math.min(a.y,b.y))+.4;if(y<BOSS_HC-3&&Math.hypot(x,z)<BOSS_CLOUD_R+1.4)return false;const p=bhP(x,y,z,_bhA);if(bossHeadIn(p.x,p.z,.6,p.y,p.y+1.7))return false;}return true;}
 /* where a hand has to float so that every eye is in reach from one of them: the same in every maze, so worked out once */
-function bhPlatforms(){if(BHS.plat)return BHS.plat;const B=BOSS;
+function bhPlatforms(){if(BHST.plat)return BHST.plat;const B=BOSS;
   const EL=B.eyes.map(e=>{const L=bossHeadLocal(e);return{i:e.i,p:L.p,n:L.n,r:e.r*BOSS_S};}),RS=1.35;
   const place=(G,force)=>{const c=new THREE.Vector3(),n=new THREE.Vector3();let y0=1e9;for(const e of G){c.add(e.p);n.add(e.n);y0=Math.min(y0,e.p.y-1.2);}c.divideScalar(G.length);n.y=0;if(n.lengthSq()<1e-4)n.set(0,0,1);n.normalize();let b=null;
     for(const up of[0,.5,1,1.5])for(const turn of[0,.35,.7,1]){const y=y0+up,dir=n.clone().lerp(new THREE.Vector3(0,0,1),turn);if(dir.lengthSq()<1e-4)continue;dir.normalize();let d=1.5;for(;d<13;d+=.2)if(!bossHeadIn(c.x+dir.x*d,c.z+dir.z*d,2.35,y-2.2,y+2.1))break;
       const x=c.x+dir.x*d,z=c.z+dir.z*d;let worst=0;for(const e of G){const dx=e.p.x-x,dz=e.p.z-z,hd=Math.hypot(dx,dz),k=Math.min(RS,hd)/(hd||1);worst=Math.max(worst,Math.hypot(e.p.x-x-dx*k,e.p.y-(y+1.15),e.p.z-z-dz*k)-e.r);}
       if(!b||worst<b.worst-.05)b={x,z,y,eyes:G.map(e=>e.i),G,worst};}return b&&(force||b.worst<=BOSS_REACH_PLAN)?b:null;};
   let M=EL.map(e=>place([e],true));for(;;){let q=null;for(let a=0;a<M.length;a++)for(let b=a+1;b<M.length;b++){const p=place([...M[a].G,...M[b].G]);if(!p)continue;const d=Math.hypot(M[a].x-M[b].x,M[a].z-M[b].z,(M[a].y-M[b].y)*2);if(!q||d<q.d)q={a,b,p,d};}if(!q)break;M=M.filter((_,i)=>i!==q.a&&i!==q.b);M.push(q.p);}
-  return BHS.plat=M;}
+  return BHST.plat=M;}
 function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0;i<n;i++)pool.push(z);});for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
   const take=ok=>{const i=pool.findIndex(ok);return i<0?-1:pool.splice(i,1)[0];},rr=(a,b)=>a+(b-a)*rnd(),RM=BOSS_ROOM-3.5,g0=rnd()*6.283;let bad=0;
   const mk=(z,x,zz,y,o={})=>{const own=o.pose||(z>3?['open','spread','grab','open','fist']:BH_POSES)[Math.floor(rnd()*5)],k=K[own],h={i:H.length,z,own,pose:own,mir:H.length%2,S:bhHalf(z)/k.half,home:{x,z:zz,y,yaw:rnd()*6.283},ax:o.ax??rr(.35,.9),ay:o.ay??rr(.12,.32),w:rr(.16,.34),ph:rnd()*6.283,p2:rnd()*6.283,sp:(rnd()<.5?-1:1)*rr(.02,.07),
@@ -105,9 +105,9 @@ function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0
 function bhReachAll(H,gone,plus,all){const n=H.length,seen=new Uint8Array(n),st=[];for(const h of H)if(h.low&&h.i!==plus&&!(gone&&gone[h.i])){seen[h.i]=1;st.push(h.i);}while(st.length)for(const j of H[st.pop()].nb)if(!seen[j]&&j!==plus&&!(gone&&gone[j])){seen[j]=1;st.push(j);}
   for(const e of BOSS.eyes){if(!all&&e.shut)continue;let ok=false;for(const h of H)if(seen[h.i]&&h.eyes&&h.eyes.includes(e.i)){ok=true;break;}if(!ok)return false;}return true;}
 /* which hands must stay: the one you're on (or just left), those you could go to from it, and all close to you up there */
-function bhGuard(me){const H=BOSS.hands,G=BHS.guard=new Uint8Array(H.length);if(!me)return G;const s=BOSS.standOn||(BHS.stoodT<4&&me.y>1?BHS.stood:null);if(s){G[s.i]=1;for(const j of s.nb)G[j]=1;}if(me.y>1.3)for(const h of H)if(!h.a&&!h.ret&&Math.abs(h.top-me.y)<3&&bhGap(h.L,me)<4.5+bhHalf(h.z))G[h.i]=1;return G;}
+function bhGuard(me){const H=BOSS.hands,G=BHST.guard=new Uint8Array(H.length);if(!me)return G;const s=BOSS.standOn||(BHST.stoodT<4&&me.y>1?BHST.stood:null);if(s){G[s.i]=1;for(const j of s.nb)G[j]=1;}if(me.y>1.3)for(const h of H)if(!h.a&&!h.ret&&Math.abs(h.top-me.y)<3&&bhGap(h.L,me)<4.5+bhHalf(h.z))G[h.i]=1;return G;}
 const bhGone=()=>{const H=BOSS.hands,g=new Uint8Array(H.length);for(const h of H)if(h.a||h.ret)g[h.i]=1;return g;};
-function bhSafe(h,gone){return!h.a&&!h.ret&&!BHS.guard[h.i]&&(!h.home||bhReachAll(BOSS.hands,gone,h.i));}
+function bhSafe(h,gone){return!h.a&&!h.ret&&!BHST.guard[h.i]&&(!h.home||bhReachAll(BOSS.hands,gone,h.i));}
 
 /* ================= every slap has its own hand ================= */
 /* where a hand of size z comes down: anywhere on the floor on that side of him (-1, 1, or 0), not on you, not under another hand, not where another one is about to land; near its own place if it can */
@@ -116,9 +116,9 @@ function bhSpot(h,side,Tb,me){const hf=bhHalf(h.z),r0=BOSS_CLOUD_R+1.2+hf,r1=BOS
     for(const o of BOSS.hands){if(o===h)continue;if(o.a){if(Math.hypot(o.a.x-x,o.a.z-z)<hf+bhHalf(o.z)+.4)v+=Math.abs(o.a.Tb-Tb)<1.3?25:6;}else if(o.home.y<8&&Math.hypot(o.home.x-x,o.home.z-z)<hf*.8+bhHalf(o.z)*.8+o.ax)v+=9;}
     if(v<bv){bv=v;b=[x,z];}}return b||[Math.sin(h.home.yaw)*(r0+3),Math.cos(h.home.yaw)*(r0+3)];}
 const BH_KZ={1:[0,1],2:[1,2,0],3:[3,2,4,5]};
-function bhPick(k,gone){const H=BOSS.hands,L=BHS.last,ok=(h,strict)=>!h.a&&!h.ret&&!L.includes(h.i)&&(strict<2?bhSafe(h,gone):!BHS.guard[h.i]);for(const st of[0,1,2]){let C=H.filter(h=>(st>0||BH_KZ[k].includes(h.z)));while(C.length){const h=C.splice(Math.floor(Math.random()*C.length),1)[0];if(ok(h,st)){if(st>1)BHS.loose=(BHS.loose||0)+1;return h;}}}
+function bhPick(k,gone){const H=BOSS.hands,L=BHST.last,ok=(h,strict)=>!h.a&&!h.ret&&!L.includes(h.i)&&(strict<2?bhSafe(h,gone):!BHST.guard[h.i]);for(const st of[0,1,2]){let C=H.filter(h=>(st>0||BH_KZ[k].includes(h.z)));while(C.length){const h=C.splice(Math.floor(Math.random()*C.length),1)[0];if(ok(h,st)){if(st>1)BHST.loose=(BHST.loose||0)+1;return h;}}}
   return null;}
-function bhPlan(me){const S=BHS,t=BEAT.t;if(S.plan<BEAT.i||S.plan>BEAT.i+60)S.plan=BEAT.i;let gone=null;
+function bhPlan(me){const S=BHST,t=BEAT.t;if(S.plan<BEAT.i||S.plan>BEAT.i+60)S.plan=BEAT.i;let gone=null;
   while(beatT(S.plan)-t<1.85){const i=S.plan++,k=beatK(i),s=beatH(i);if(beatT(i)>1e8)break;gone=gone||bhGone();for(const side of s?[s]:[-1,1]){const h=bhPick(k,gone);if(!h){S.none=(S.none||0)+1;continue;}S.last.push(h.i);if(S.last.length>7)S.last.shift();gone[h.i]=1;const Tb=beatT(i),[x,z]=bhSpot(h,side,Tb,me);bhStart(h,{k:'beat',i,Tb,lead:Math.min(BH_BL[h.z],Tb-t),x,z,ty:0,s:k,dr:.15+.012*h.z,H:2.2+h.z*1.05,yaw:Math.random()*6.283,hold:.09+.03*k});}}}
 /* give a hand something to do; it sets off when its time comes (lead seconds before Tb) */
 function bhStart(h,a){h.a=a;a.on=0;h.act=null;}
@@ -127,7 +127,7 @@ const bhSnap=h=>({...h.L,yaw:h.yaw||0,ti:h.ti||0,ro:h.ro||0,b:h.aH[0],w:h.aH[3]}
 
 /* ================= attacks ================= */
 /* two or three hands together, from all of them in turn: one from the left, one from the right, one where you're heading */
-function bhRound(me){const B=BOSS,S=BHS,shut=B.eyes.filter(e=>e.shut).length,up=me.y>1.5;if(B.hands.some(h=>h.a&&h.a.k!=='beat'))return false;bhGuard(me);const gone=bhGone();
+function bhRound(me){const B=BOSS,S=BHST,shut=B.eyes.filter(e=>e.shut).length,up=me.y>1.5;if(B.hands.some(h=>h.a&&h.a.k!=='beat'))return false;bhGuard(me);const gone=bhGone();
   const n=up?(shut>3&&Math.random()<.5?2:1):Math.random()<.2+shut*.11?3:2,L=[];
   if(!S.pack.length){S.pack=B.hands.map(h=>h.i);for(let i=S.pack.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[S.pack[i],S.pack[j]]=[S.pack[j],S.pack[i]];}}
   const big=()=>L.reduce((a,h)=>a+(h.z>3?1:0),0);
@@ -150,7 +150,7 @@ function bhImpact(h,a,late){const B=BOSS,me=bhMe(),hf=bhHalf(h.z),k=a.k,ign=type
     if(me&&!ign&&me.y<1.7&&Math.hypot(me.x-a.x,me.z-a.z)<hf*.92+.2)bhHurt(a,a.x,a.z,BH_BD[h.z],8,3.6);if(B.mode==='fight'&&me){const f=Math.max(0,1-Math.hypot(me.x-a.x,me.z-a.z)/34);B.shake=Math.max(B.shake,Math.min(.45,q*.55+(s===3?.1:0))*f);}return;}
   const A=BH_ATK[k];if(!a.heard)bossSnd('slam');if(a.up){/* up there: a flick */if(me&&Math.hypot(me.x-a.x,me.z-a.z)*(1+me.y/R)<a.rad&&Math.abs(me.y-a.ty)<1.8)bhHurt(a,a.fx,a.fz,8,3.6,3);try{sample('whoosh-medium-hard',{g:.5,rate:1.5});}catch(e){}return;}
   B.shake=Math.max(B.shake,.25+q*.7);if(k){bhCrack(a.x,a.z,k===1?a.len*.8:hf*1.4,a.yaw);bhDust(a.x,a.z,hf*.8,6+k*3,.5+.3*k,late);bhHop(a.x,a.z,hf+5+k,.6+.14*k);}else bhDust(a.x,a.z,.5,3,.4,late);
-  if(k===5){BHS.slam={x:a.x,z:a.z,t:late,hit:0};bhWave(a.x,a.z,hf*.8,19,1.65,1,late);}else if(k)bhWave(a.x,a.z,hf*.8,hf*2.1,.42,0,late);
+  if(k===5){BHST.slam={x:a.x,z:a.z,t:late,hit:0};bhWave(a.x,a.z,hf*.8,19,1.65,1,late);}else if(k)bhWave(a.x,a.z,hf*.8,hf*2.1,.42,0,late);
   if(!me)return;let hit=false;if(k<2){const[u,v]=bhLine(a,me);hit=Math.abs(u)<a.len+.25&&Math.abs(v)<a.rad+.2&&me.y<(k?1.9:1.7);}else hit=Math.hypot(me.x-a.x,me.z-a.z)<a.rad+.15&&me.y<2.4;
   if(hit)bhHurt(a,a.x,a.z,A.dmg,k===4?3.5:k===0?6:9,k===4?8:4.4);}
 
@@ -162,7 +162,7 @@ const bhLerpA=(a,b,k)=>{let d=(b-a)%6.28318;if(d>Math.PI)d-=6.28318;if(d<-Math.P
 function bhVia(ax,az,bx,bz,f,o){const dx=bx-ax,dz=bz-az,l=dx*dx+dz*dz||1,u=Math.max(0,Math.min(1,-(ax*dx+az*dz)/l)),m=Math.hypot(ax+dx*u,az+dz*u);if(m>14.5||l<4){o.x=ax+dx*f;o.z=az+dz*f;return;}
   const r0=Math.hypot(ax,az),r1=Math.hypot(bx,bz),g=bhLerpA(Math.atan2(ax,az),Math.atan2(bx,bz),f),r=Math.max(r0+(r1-r0)*f,Math.min(15.5,Math.max(r0,r1)+0)*Math.sin(Math.PI*f)+(r0+(r1-r0)*f)*(1-Math.sin(Math.PI*f)));o.x=Math.sin(g)*r;o.z=Math.cos(g)*r;}
 const _bhw={},_bho={};
-function bossHands(dt){const B=BOSS,S=BHS,t=B.t,K=bhShapes(),sm=bossSm,bt=BEAT.t,me=bhMe();if(BHS.g!==B.g)bhBuild();BHD.L.length=0;
+function bossHands(dt){const B=BOSS,S=BHST,t=B.t,K=bhShapes(),sm=bossSm,bt=BEAT.t,me=bhMe();if(BHST.g!==B.g)bhBuild();BHD.L.length=0;
   if(me){const v=S.vel||(S.vel={x:0,z:0,px:me.x,pz:me.z});if(dt>0){const k=Math.min(1,dt*6);let vx=(me.x-v.px)/dt,vz=(me.z-v.pz)/dt;const l=Math.hypot(vx,vz);if(l>8){vx*=8/l;vz*=8/l;}v.x+=(vx-v.x)*k;v.z+=(vz-v.z)*k;}v.px=me.x;v.pz=me.z;}
   if(B.standOn){S.stood=B.standOn;S.stoodT=0;}else S.stoodT+=dt;
   const on=BEAT.on&&BEAT.id==='maze';if(BEAT.end!==S.end){S.end=BEAT.end;for(const h of B.hands)if(h.a)bhHome(h,.9);S.plan=0;S.last=[];}
@@ -202,8 +202,8 @@ function bossHands(dt){const B=BOSS,S=BHS,t=B.t,K=bhShapes(),sm=bossSm,bt=BEAT.t
   bhBits(dt);}
 const pM2=(a,b,k)=>a+(b-a)*k;
 /* what the moods (13zx-maze) may still move goes in between; then they're drawn */
-function bossHandsDraw(){const B=BOSS,M=BHS.M;if(!M||BHS.g!==B.g)return;const H=B.hands,cp=_bhB.copy(camera.position).applyMatrix4(_bhM.copy(B.g.matrixWorld).invert()),dead=B.dead?1:0;for(const k in M)M[k].n=0;
-  for(const h of H){h.cd=h.P.distanceTo(cp);h.see=h.cd/BH_SIZE[h.z];}/* what's behind you isn't drawn */const f=camera.getWorldDirection(_bhC).transformDirection(_bhM),by=H.filter(h=>BHS.all||_bhA.copy(h.P).sub(cp).dot(f)>-BH_SIZE[h.z]).sort((a,b)=>a.see-b.see),sh=H.slice().sort((a,b)=>(a.cd-BH_SIZE[a.z]*2-(a.a&&a.a.set?14:0))-(b.cd-BH_SIZE[b.z]*2-(b.a&&b.a.set?14:0)));
+function bossHandsDraw(){const B=BOSS,M=BHST.M;if(!M||BHST.g!==B.g)return;const H=B.hands,cp=_bhB.copy(camera.position).applyMatrix4(_bhM.copy(B.g.matrixWorld).invert()),dead=B.dead?1:0;for(const k in M)M[k].n=0;
+  for(const h of H){h.cd=h.P.distanceTo(cp);h.see=h.cd/BH_SIZE[h.z];}/* what's behind you isn't drawn */const f=camera.getWorldDirection(_bhC).transformDirection(_bhM),by=H.filter(h=>BHST.all||_bhA.copy(h.P).sub(cp).dot(f)>-BH_SIZE[h.z]).sort((a,b)=>a.see-b.see),sh=H.slice().sort((a,b)=>(a.cd-BH_SIZE[a.z]*2-(a.a&&a.a.set?14:0))-(b.cd-BH_SIZE[b.z]*2-(b.a&&b.a.set?14:0)));
   by.forEach((h,r)=>{const m=M[h.pose+h.mir+(r<BH_FULL&&h.see<9?0:1)],s=h.Sc*(h.k<.01?.01:1),q=1+(1-h.sq)*.45;_bhM.compose(h.P,h.Q,_bhS.set(s*q,s*h.sq,s*q));m.b.setMatrixAt(m.n,_bhM);m.aH.array.set(h.aH,m.n*4);const c=1+h.hot*.9;m.b.instanceColor.setXYZ(m.n,c,1+h.hot*1.4,1+h.hot*.8);m.n++;});
   for(let i=0;i<BH_SHADOW&&i<sh.length;i++){const h=sh[i],m=M['s'+h.pose];_bhM.compose(h.P,h.Q,_bhS.set(h.Sc,h.Sc*h.sq,h.Sc*(h.mir?-1:1)));m.b.setMatrixAt(m.n++,_bhM);}
   for(const k in M){const m=M[k];m.b.count=m.n;m.b.visible=m.n>0;if(m.k){m.k.count=m.n;m.k.visible=m.n>0;m.aH.needsUpdate=true;m.b.instanceColor.needsUpdate=true;}if(m.n)m.b.instanceMatrix.needsUpdate=true;}
@@ -234,8 +234,8 @@ function bhDecalMake(){const g=new THREE.PlaneGeometry(2,2,14,14).rotateX(-Math.
       else if(k<2.5){float r=length(vP);if(r>1.)discard;float w=(1.-r)*vS.x,h=mix(.55,1.5,step(1.,al));float a=smoothstep(h,h*.6,w)*smoothstep(0.,.08,w);o=vec4(al>=1.?mix(vec3(1.,.16,.03),vec3(1.,.75,.35),smoothstep(.5,.1,abs(w-.5))):vec3(1.,.9,.74),a*p);}
       else{o=texture2D(uC,vP*.5+.5);o.a*=al;}
       if(o.a<.01)discard;gl_FragColor=o;}`});
-  const im=new THREE.InstancedMesh(g,m,n);im.frustumCulled=false;im.renderOrder=3;im.userData.noShadow=1;im.raycast=()=>{};const id=new THREE.Matrix4();for(let i=0;i<n;i++)im.setMatrixAt(i,id);im.count=0;BOSS.g.add(im);BHS.D={im,a,b,c};}
-function bhDecals(){const D=BHS.D,L=BHD.L;let n=0;const put=(x,z,sx,sz,yaw,k,al,p,y)=>{if(n>=BHD.max)return;D.a.setXYZW(n,x,z,sx,sz);D.b.setXYZW(n,yaw,k,al,p);D.c.setXY(n,y,0);n++;};
+  const im=new THREE.InstancedMesh(g,m,n);im.frustumCulled=false;im.renderOrder=3;im.userData.noShadow=1;im.raycast=()=>{};const id=new THREE.Matrix4();for(let i=0;i<n;i++)im.setMatrixAt(i,id);im.count=0;BOSS.g.add(im);BHST.D={im,a,b,c};}
+function bhDecals(){const D=BHST.D,L=BHD.L;let n=0;const put=(x,z,sx,sz,yaw,k,al,p,y)=>{if(n>=BHD.max)return;D.a.setXYZW(n,x,z,sx,sz);D.b.setXYZW(n,yaw,k,al,p);D.c.setXY(n,y,0);n++;};
   for(const c of BHD.cr){const g=Math.min(1,c.t/.06),f=1-bossSm(5,8,c.t);if(f>0)put(c.x,c.z,c.r*(.55+.45*g),c.r*(.55+.45*g),c.yaw,3,f,0,.05);}
   for(const q of L)put(q[0],q[1],q[2],q[3],q[4],q[5],q[6],q[7],q[8]||.09);
   for(const w of BHD.wv){const u=w.t/w.d,e=w.big?u:1-(1-u)*(1-u),r=w.r0+(w.r1-w.r0)*e;put(w.x,w.z,r,r,0,2,w.big?1:.5,w.big?1-bossSm(.85,1,u):.8*(1-u),w.big?.24:.13);}
@@ -248,16 +248,16 @@ function bhBitsMake(){const g=BOSS.g,CM=bossCloudMats(),r=Math.random,N=120,ND=9
   const mg=new THREE.BufferGeometry(),NM=420,mp=new Float32Array(NM*3),ms=new Float32Array(NM);for(let i=0;i<NM;i++){const a=r()*6.283,q=Math.sqrt(r())*(BOSS_ROOM-4);mp[i*3]=Math.sin(a)*q;mp[i*3+1]=r();mp[i*3+2]=Math.cos(a)*q;ms[i]=r();}mg.setAttribute('position',new THREE.BufferAttribute(mp,3));mg.setAttribute('aS',new THREE.BufferAttribute(ms,1));
   const mm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uK:{value:0},uR:{value:R},uH:{value:600}},vertexShader:`attribute float aS;uniform float uT,uK,uR,uH;varying float vA;void main(){float h=fract(position.y+uT*(.006+.018*aS)),t=uT*(.2+.3*aS)+aS*40.;vec2 q=position.xz+vec2(sin(t),cos(t*.8))*.8;vec3 u=vec3(q.x/uR,0.,q.y/uR);u.y=sqrt(1.-dot(u,u));vec3 p=u*(uR+h*27.);p.y-=uR;vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=clamp((.05+.09*aS)*uH/-m.z,1.,14.);vA=uK*smoothstep(0.,.08,h)*smoothstep(1.,.8,h)*(.45+.4*sin(t*3.));}`,
     fragmentShader:`varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.1,d)*vA;if(a<.01)discard;gl_FragColor=vec4(vec3(1.,.22,.12)*a,a);}`});const mo=new THREE.Points(mg,mm);mo.frustumCulled=false;mo.raycast=()=>{};mo.renderOrder=5;g.add(mo);
-  BHS.bits={P,b:im(sg,sm,N),k:im(sg,sk,N,1),U:Array.from({length:ND},()=>({t:9,life:1,x:0,z:0,y:0,dx:0,dz:0,dy:0,k:0})),n:0,db:im(CM.geos[0],bossFxMats().dust,ND),dk:im(CM.geos[0],CM.ink,ND,1),mo,wis:0};}
-function bhDust(x,z,r,n,k,late,y=.25,dy=0){const Q=BHS.bits;if(!Q)return;for(let c=0;c<n;c++){const a=c/n*6.283+x*3,p=Q.U[Q.n=(Q.n+1)%Q.U.length],v=3+k*2.2;p.t=late||0;p.life=(.45+.16*k)*(1+dy);p.k=k;p.x=x+Math.cos(a)*r;p.z=z+Math.sin(a)*r;p.y=y;p.dy=dy||.7;p.dx=Math.cos(a)*v*(dy?.15:1);p.dz=Math.sin(a)*v*(dy?.15:1);}}
-function bhHop(x,z,rad,f){const Q=BHS.bits;if(!Q)return;for(const p of Q.P){if(p.fl)continue;const d=Math.hypot(p.x-x,p.z-z);if(d<rad){const q=(1-d/rad*.8)*f;p.v=Math.max(p.v,(2.6+(p.ax%1)*2.6)*q);p.y=Math.max(p.y,.01);p.w=(p.ax-3)*1.6*q;}}}
-function bhBits(dt){const Q=BHS.bits,B=BOSS,lo=BHS.low;if(!Q)return;Q.mo.material.uniforms.uT.value=B.t;Q.mo.material.uniforms.uK.value=.25+.75*lo;Q.mo.visible=!(B.dead>3);
+  BHST.bits={P,b:im(sg,sm,N),k:im(sg,sk,N,1),U:Array.from({length:ND},()=>({t:9,life:1,x:0,z:0,y:0,dx:0,dz:0,dy:0,k:0})),n:0,db:im(CM.geos[0],bossFxMats().dust,ND),dk:im(CM.geos[0],CM.ink,ND,1),mo,wis:0};}
+function bhDust(x,z,r,n,k,late,y=.25,dy=0){const Q=BHST.bits;if(!Q)return;for(let c=0;c<n;c++){const a=c/n*6.283+x*3,p=Q.U[Q.n=(Q.n+1)%Q.U.length],v=3+k*2.2;p.t=late||0;p.life=(.45+.16*k)*(1+dy);p.k=k;p.x=x+Math.cos(a)*r;p.z=z+Math.sin(a)*r;p.y=y;p.dy=dy||.7;p.dx=Math.cos(a)*v*(dy?.15:1);p.dz=Math.sin(a)*v*(dy?.15:1);}}
+function bhHop(x,z,rad,f){const Q=BHST.bits;if(!Q)return;for(const p of Q.P){if(p.fl)continue;const d=Math.hypot(p.x-x,p.z-z);if(d<rad){const q=(1-d/rad*.8)*f;p.v=Math.max(p.v,(2.6+(p.ax%1)*2.6)*q);p.y=Math.max(p.y,.01);p.w=(p.ax-3)*1.6*q;}}}
+function bhBits(dt){const Q=BHST.bits,B=BOSS,lo=BHST.low;if(!Q)return;Q.mo.material.uniforms.uT.value=B.t;Q.mo.material.uniforms.uK.value=.25+.75*lo;Q.mo.visible=!(B.dead>3);
   for(const c of BHD.cr)c.t+=dt;while(BHD.cr.length&&BHD.cr[0].t>8)BHD.cr.shift();for(const w of BHD.wv)w.t+=dt;BHD.wv=BHD.wv.filter(w=>w.t<w.d);
   Q.P.forEach((p,i)=>{let y=p.y,s=p.s;if(p.fl){p.h+=p.up*dt*(B.dead?-6:1);if(p.h>18)p.h-=18;if(p.h<0)p.h=0;y=p.h;s*=bossSm(0,1,p.h)*(1-bossSm(16,18,p.h));p.a+=dt*.4*(p.ax-3);}else if(p.y>0||p.v>0){p.v-=(lo>.5?6:15)*dt;p.y+=p.v*dt;p.a+=p.w*dt;if(p.y<=0){p.y=0;p.v=p.v<-1.6?-p.v*.32:0;}y=p.y;}
     bhP(p.x,y+p.s*.5,p.z,_bhA);_bhM.compose(_bhA,_bhQ.setFromEuler(_bhE.set(p.ax+p.a,p.a*.7,0)),_bhS.set(Math.max(.0001,s),Math.max(.0001,s*.8),Math.max(.0001,s*1.1)));Q.b.setMatrixAt(i,_bhM);Q.k.setMatrixAt(i,_bhM);});
   /* wisps let go of his clouds and drift up */if(!B.dead&&(Q.wis-=dt)<=0){Q.wis=.45;const a=Math.random()*6.283;bhDust(Math.sin(a)*(BOSS_CLOUD_R+1.6),Math.cos(a)*(BOSS_CLOUD_R+1.6),.1,1,.9,0,1+Math.random()*8,3.4);}
   let n=0;for(const p of Q.U){p.t+=dt;const k=p.t/p.life;if(k>=1)continue;p.x+=p.dx*dt*(1-k);p.z+=p.dz*dt*(1-k);p.y+=p.dy*dt*(p.dy>1?.35:1);const s=(.3+.75*k)*(1-k*k)*p.k;bhP(p.x,p.y,p.z,_bhA);_bhM.compose(_bhA,_bhQ.setFromAxisAngle(_bY,n*1.7+p.life*9),_bhS.setScalar(Math.max(.0001,s)));Q.db.setMatrixAt(n,_bhM);Q.dk.setMatrixAt(n,_bhM);n++;}
   Q.db.count=Q.dk.count=n;Q.db.visible=Q.dk.visible=n>0;for(const o of[Q.b,Q.k,Q.db,Q.dk])o.instanceMatrix.needsUpdate=true;}
-function bhBuild(){BHS.g=BOSS.g;BHS.plan=0;BHS.last=[];BHS.pack=[];BHS.slam=null;BHS.stood=null;BHS.end=BEAT.end;BHD.L=[];BHD.cr=[];BHD.wv=[];bhMeshes();bhDecalMake();bhBitsMake();}
+function bhBuild(){BHST.g=BOSS.g;BHST.plan=0;BHST.last=[];BHST.pack=[];BHST.slam=null;BHST.stood=null;BHST.end=BEAT.end;BHD.L=[];BHD.cr=[];BHD.wv=[];bhMeshes();bhDecalMake();bhBitsMake();}
 /* his hall holds you lightly: on as you walk in, off as you leave it or he's beaten */
-function bhGravity(dt){const B=BOSS,on=B.live&&B.g&&!B.gone&&!B.dead&&!B.koT&&bossInRoom();BHS.low+=((on?1:0)-BHS.low)*Math.min(1,dt*(on?3:B.dead?1.5:4));if(BHS.low<.002&&!on)BHS.low=0;const k=BHS.low;FPG.g=1+(BH_G-1)*k;FPG.j=1+(BH_J-1)*k;FPG.fall=k>.5?BH_FALL:0;}
+function bhGravity(dt){const B=BOSS,on=B.live&&B.g&&!B.gone&&!B.dead&&!B.koT&&bossInRoom();BHST.low+=((on?1:0)-BHST.low)*Math.min(1,dt*(on?3:B.dead?1.5:4));if(BHST.low<.002&&!on)BHST.low=0;const k=BHST.low;FPG.g=1+(BH_G-1)*k;FPG.j=1+(BH_J-1)*k;FPG.fall=k>.5?BH_FALL:0;}
