@@ -107,5 +107,5 @@ T.on=(A,t0,d,k,e)=>{const B=rows(k),o={};for(const n of new Set([...Object.keys(
 /* one shot: what slides how far, d = how long; the rest of the moving things in more */
 GB.shot=(d,mv,more={},e='.012 case')=>{const k={trigger:'0 14|'+d+' 14'};for(const n in mv)k[n]=`0 0|${(d*.28).toFixed(3)} ${mv[n]}|${(d*.86).toFixed(3)} 0 in`;return T(d,{...k,...more},e);};
 GB.lastShot=(d,mv,e='.012 case|.05 boltback')=>{const k={trigger:'0 14|'+d+' 14|'+(d+.06)+' 0'};for(const n in mv)k[n]=`0 0|${(d*.3).toFixed(3)} ${mv[n]}|${d} ${mv[n]}`;return T(d+.06,k,e);};
-GB.num=(id,o)=>{const D=GB.L[id],K=o.kick;if(K&&K.pattern){K.pat=[...Array(o.mag)].map((_,i)=>K.pattern[i%K.pattern.length]);delete K.pattern;}Object.assign(D,o);GUN.add(id,D);};
+GB.num=(id,o)=>{const D=GB.L[id],K=o.kick;if(K&&K.pattern){K.pat=[...Array(o.mag)].map((_,i)=>K.pattern[i%K.pattern.length]);delete K.pattern;}Object.assign(D,o);/* in these lists slow = how much of his speed is left; the engine wants how much is lost */if(o.slow!=null)D.slow=+(1-o.slow).toFixed(3);GUN.add(id,D);};
 }

@@ -25,7 +25,7 @@ GC.T.west={n:'Frontier rifle',cls:'marksman',need:{iron:16,wood:9,gold:1},price:
 /* ===== 2. the clip that sings: eight in one steel clip, thrown out by the last shot ===== */
 {const c=[0,.080,.128],b=.066,top=[.020,.020,-.01,14,8,22];
 /* up and away over his shoulder, spinning */const fly=t=>[[t,O],[t+.05,[0,.075,-.01,20,0,0],'out'],[t+.30,[-.09,.23,-.10,260,60,90],'out'],[t+.62,[-.24,.02,-.22,620,120,200],'in'],[t+.63,'off']];
-/* the new one: pushed down with the thumb */const inn=t=>[[t,from(c,[.06,-.26,.06],-50,0,0)],[t+.28,from(c,[.004,.165,.120],10)],[t+.36,from(c,[0,.140,.128],0)],[t+.48,from(c,[0,.098,.128]),'in'],[t+.60,O,'in']];
+/* the new one: pushed down with the thumb */const inn=t=>[[t,from(c,[.06,-.26,.06],-50,0,0)],[t+.28,from(c,[.004,.128,.120],10)],[t+.36,from(c,[0,.118,.128],0)],[t+.48,from(c,[0,.098,.128]),'in'],[t+.60,O,'in']];
 const LH=t=>[[t-.14,'fore','open'],[t-.02,'pouch','open'],[t+.06,'clip','pinch'],[t+.38,'clip','pinch'],[t+.46,'clip','thumb'],[t+.62,'clip','thumb']];
 GC.T.ping={n:'Singing clip',cls:'marksman',need:{iron:20,wood:10},price:7800,rank:3,dmg:3.2,rate:2.9,auto:0,mag:8,ammo:'rifle',load:'clip',reach:[42,85],spread:{hip:2.8,aim:.4,move:1.1},kick:{up:4,side:.9,back:.042,settle:.26,pattern:[[.5,1],[.3,1],[-.8,1],[.2,1]]},aim:{fov:.64},slow:.07,
  hold:hold([.115,-.142,.330,1,4,0]),open:{bolt:b,clip:'off',rnds:0},
