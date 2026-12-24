@@ -8,7 +8,15 @@ const GUNM=P('steel','#565e6e',.35),DARK=P('steel','#3a3f4b',.3),BLUE=P('steel',
   WOOD=(c='#a2582a',t=1)=>P('wood',c,.45,t/9),LEA=P('leather','#7a4526',.3);
 const rounds=(n,r,l,at,o={})=>(G,K)=>{for(let i=0;i<n;i++){const a=at(i);K.at(a[0],a[1],a[2],()=>G.cart(r,l,{seg:8,ink:0,...o}),a[3]||0,a[4]||0,0);}};
 
-GB.add('fiddler',{n:'The Fiddler',hands:{fore:[0,-.018,.302,'post',.021,'fore'],mag:[0,-.128,.132,'under',.030,'mag'],magL:[.050,-.050,.132,'hook',.018,'mag'],bolt:[0,.137,.115,'hook',.012,'bolt'],key:[.054,-.050,.132,'hook',.010,'key']},model(K){
+GB.add('fiddler',{n:'The Fiddler',hands:{fore:[0,-.018,.302,'post',.021,'fore'],mag:[0,-.128,.132,'under',.030,'mag'],magL:[.050,-.050,.132,'hook',.018,'mag'],bolt:[0,.137,.115,'hook',.012,'bolt'],key:[.054,-.050,.132,'hook',.010,'key'],lid:[-.035,.205,-.06,'top',.014,'vl']},model(K){
+  /* the violin case it's carried in: only there while it's drawn. vc = the half behind, vl = the lid, hinged below */
+  if(K.near!==false)for(const[n,s,on]of[['vc',1],['vl',-1,'vc']])K.part(n,[0,-.158,.05],(G,K)=>{
+    const o=(k,g=0)=>GB.fil([[-.44,-.09,.05],[-.36,-.155,.10],[-.20,-.155,.09],[-.05,-.115,.10],[.06,-.150,.08],[.24,-.150,.09],[.36,-.075,.05],[.68,-.045,.03],[.68,.165,.03],[.40,.170,.05],[.24,.200,.09],[.06,.200,.08],[-.05,.165,.10],[-.20,.205,.09],[-.36,.205,.10],[-.44,.140,.05]].map(([z,y,r])=>[.05+(z-.05)*k,.025+(y-.025)*(1-(1-k)*2.2),r]),2);
+    const CA=P('leather','#2b2320',.25),VE=P('cloth','#a3232c'),GO=P('gold','#dfa53c',.7);
+    const w=s>0?.060:.098;G.side(o(1),.010,CA,{x:s*(w+.006),bev:.004});G.side(o(1),w,CA,{x:s*(w/2+.002),holes:[o(.955)],bev:.002});G.side(o(.955),.004,VE,{x:s*(w-.001),bev:0,ink:0});
+    if(s>0){for(const z of[-.10,.02])G.box(.034,.196-.012*Math.abs(z+.04)*8,z,.014,.022,.014,GO);G.tube([[.034,.186,-.10],[.034,.228,-.09],[.034,.234,-.04],[.034,.228,.01],[.034,.186,.02]],.008,CA);}
+    else{for(const z of[-.28,.15])G.box(-.030,.206,z,.022,.012,.034,GO);G.side(o(.80),.003,GO,{x:-.110,holes:[o(.785)],bev:0,ink:0});}
+  },{...(on?{on}:{}),show:(k,g)=>!!(g.tr&&g.tr.k.vc)});
   K.part('body',[0,0,0],(G,K)=>{
     /* upper: a long steel box with a round back, milled flats */
     G.side([[-.115,.066,.004],[.205,.066,.003],[.205,.122,.006],[-.095,.122,.016],[-.115,.108,.01]],.046,BLUE,{holes:[slot(.045,.112,.1,.022)]});
