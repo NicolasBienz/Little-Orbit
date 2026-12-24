@@ -8,7 +8,7 @@
    ASSET.uri(n)     picture n as a data: address, for <img> and CSS ('' if there's no such picture); works from any file, however early (imgUri in 12zs is the same)
    ASSET.rest()     quietly fetches the others in the background (not the ones in LATER: big and only wanted in one place) */
 window.ASSET=(()=>{
-  const LIST=/*@list*/{}/*list@*/,BOOT=['model','img'],LATER=/^deco\/.*_full$|^snd\/music-(boss|berg)|^img\/fl_(?!icons)/,AT_ONCE=8;
+  const LIST=/*@list*/{}/*list@*/,BOOT=['model','img'],LATER=/^snd\/music-(boss|berg)|^img\/fl_(?!icons)/,AT_ONCE=8;
   const got={},jobs={},uris={},queue=[];let busy=0,sum=0,done=0;
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)),boot=()=>document.getElementById('boot');
   /* on claude.ai (build.py --artifact) models, pictures and sounds come in packs: json files of {'kind/name': base64}, because .glb files aren't served there */
