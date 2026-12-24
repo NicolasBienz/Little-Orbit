@@ -9,6 +9,8 @@ var _mcA=new THREE.Vector3(),_mcB=new THREE.Vector3(),_mcC=new THREE.Vector3();
 function mcFrame(M){const o=new THREE.Vector3(...M.camp.c),z=new THREE.Vector3(...M.camp.z),x=new THREE.Vector3().crossVectors(o,z).normalize();return{o,x,z};}
 /* out: where to put it, or the mine record of a world you're not on */
 function mcP(x,z,out){let F=MC.F;if(out&&out.pit){F=mcFrame(out);out=null;}const r=Math.hypot(x,z),v=out||new THREE.Vector3();if(r<1e-6)return v.copy(F.o);const a=r/MINE_R,s=Math.sin(a)/r;return v.copy(F.o).multiplyScalar(Math.cos(a)).addScaledVector(F.x,x*s).addScaledVector(F.z,z*s);}
+/* the ground's height at x, z (0 but for the pit's rim) */
+const mcH=(x,z)=>mineH(mcP(x,z,_mcC),MC.M);
 function mcV(x,z,y=0,out){return mcP(x,z,out).multiplyScalar(MINE_R+y);}
 function mcXZ(d,out){const F=MC.F,l=d.length(),c=d.dot(F.o)/l,a=d.dot(F.x)/l,b=d.dot(F.z)/l,s=Math.sqrt(a*a+b*b),k=s>1e-7?Math.atan2(s,c)*MINE_R/s:MINE_R;out=out||[0,0];out[0]=a*k;out[1]=b*k;return out;}
 /* ---- finding the place ---- once a world */
@@ -73,12 +75,12 @@ function mcRay(o,dir,len){const L=mcHere(o);return L.length?bkRay(o,dir,len,L):I
 {const p0=potLamps;potLamps=function(cp,list){p0(cp,list);if(!MC.on||MW.inT)return;for(const C of MC.CH)for(const p of C.lamps){const k=p.in?Math.max(.85,MC.nt):MC.nt;if(k<.03)continue;const d=p.distanceTo(cp);if(d>(p.in?14:36))continue;const o=p._L||(p._L={w:p,d:0,L:[p.col||0xffc98a,3,10,p.fire?1:0],k:'mc'+(MC.lk=(MC.lk||0)+1)});o.d=p.in?d*.8:d;o.L[1]=(p.pw||(p.in?4:3.2))*k;list.push(o);}};}
 /* ---- every frame ---- */
 function mcEnter(on){mcG().visible=on;if(!on){MC.near.n=-1;for(const f of MC.late)f(false);return;}
-  const key=state.mine.camp.c.join();if(MC.key!==key){/* another world's camp stood somewhere else */if(MC.key)mcClear();MC.key=key;}MC.F=mcFrame(state.mine);if(!LND.on)mcWork();for(const f of MC.late)f(true);}
+  const key=state.mine.camp.c.join();if(MC.key!==key){/* another world's camp stood somewhere else */if(MC.key)mcClear();MC.key=key;}MC.M=state.mine;MC.F=mcFrame(MC.M);if(!LND.on)mcWork();for(const f of MC.late)f(true);}
 function mcClear(){if(MC.g){MC.g.traverse(o=>{if(o.geometry&&o!==MC_PF&&!MC.keep.includes(o))o.geometry.dispose();});MC.g.clear();if(MC_PF)MC.g.add(MC_PF);for(const o of MC.keep)MC.g.add(o);}MC.CH=[];MC.ST=[];MC.sp={};MC.anim=[];MC.props=[];MC.puffs=[];MC.done=false;MC.job=null;MC.near.n=-1;for(const f of MC.wipe||[])f();}
 var MC_BUILD=[];/* what the later files add: generators, in order */
 function mcWork(ms){if(MC.done)return true;const J=MC.job||(MC.job=(function*(){mineN3();yield;bkAtlas();yield;for(const f of MC_BUILD)yield*f();})());const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){MC.done=true;mcG().updateMatrixWorld(true);if(ms!=null)gpuAsk(mcG());break;}return MC.done;}
 /* during the flight there, and at the landing (13p) */
-function mcAhead(st,ms){const M=st&&st.mine;if(!M||!M.camp)return true;const key=M.camp.c.join();if(MC.key!==key){if(MC.key)mcClear();MC.key=key;}MC.F=mcFrame(M);return mcWork(ms);}
+function mcAhead(st,ms){const M=st&&st.mine;if(!M||!M.camp)return true;const key=M.camp.c.join();if(MC.key!==key){if(MC.key)mcClear();MC.key=key;}MC.M=M;MC.F=mcFrame(M);return mcWork(ms);}
 {const w0=worldWork;worldWork=function(id,st,ms){const a=w0(id,st,ms);return id==='mining'?a&&mcAhead(st,ms):a;};}
 function mcTick(dt){const on=!!(state&&state.mine&&state.mine.camp);if(on!==MC.on||on&&MC.st!==state){MC.on=on;MC.st=on?state:null;mcEnter(on);}
   if(!on){if(typeof flight!=='undefined'&&flight&&flight.dest==='mining'&&flight.dst&&flight.dst.mine&&MINE_JOB&&MINE_JOB.geos)mcAhead(flight.dst,5);return;}
