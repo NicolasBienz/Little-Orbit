@@ -30,7 +30,7 @@ const kit=GBG.kit=K=>{const G={M};
  G.stock=(k,m,o={})=>{const n=o.n||20,sg=o.seg||18,sq=o.sq||2.7,R=[],z0=k[0][0],z1=k[k.length-1][0],smo=TGL.kit.smo,ln=j=>k.map(q=>[q[0],q[j]]);const L=[1,2,3].map(ln);for(let i=0;i<=n;i++){const z=z0+(z1-z0)*i/n,y=smo(L[0],z),w=smo(L[1],z),h=smo(L[2],z),r=[];for(let q=0;q<sg;q++){const a=q/sg*PI*2,c=C(a),s=S(a),l=Math.pow(Math.pow(Math.abs(c),sq)+Math.pow(Math.abs(s),sq),-1/sq);r.push([c*w*l,y+s*h*l,z]);}R.push(r);}K.loft(R,m,{cr:30,dome:.1,...o});};
  /* pistol grip: leans back towards its foot; panels with diamonds, a screw and a disc */
  G.grip=(o={})=>{const t=o.t||.045,b=o.b||-.088,w=o.w||.0175,d=o.d||.0255,le=o.le??.30,m=o.m||M.wood,n=12,sg=16,R=[];for(let i=0;i<=n;i++){const u=i/n,y=b+(t-b)*u,q=1+.10*S(u*PI*2+.6)+(u<.1?.10*(1-u/.1):0),r=[];for(let k=0;k<sg;k++){const a=k/sg*PI*2,c=C(a),s=S(a),l=Math.pow(Math.pow(Math.abs(c),2.5)+Math.pow(Math.abs(s),2.5),-1/2.5);r.push([c*w*l*(1+.05*S(u*PI)),y,(y-0)*le+s*d*l*q]);}R.push(r);}K.loft(R,m,{uv:p=>[p[1],p[0]+p[2]],dome:.10});
-   if(o.dia!==0)for(const sd of[-1,1])for(let i=0;i<5;i++)for(let j=0;j<3;j++){const y=-.058+i*.017,z=y*le+(j-1)*.0135+(i%2?.0034:-.0034);K.along([sd*(w*1.02),y,z],[sd,0,0],()=>bx(.0088,.0022,.0088,o.dm||m),PI/4);}
+   if(o.dia!==0)for(const sd of[-1,1])for(let i=0;i<5;i++)for(let j=0;j<3;j++){const y=-.058+i*.017,z=y*le+(j-1)*.0135+(i%2?.0034:-.0034);const dz=Math.min(.95,Math.abs(z-y*le)/d),u=(y-b)/(t-b),x=w*(1+.05*S(u*PI))*Math.pow(1-Math.pow(dz,2.5),1/2.5);/* on the curve of the grip, half a millimetre proud */K.along([sd*(x-.0006),y,z],[sd,0,(z>y*le?1:-1)*dz*dz*.75],()=>bx(.0078,.0022,.0078,o.dm||m),PI/4);}
    for(const sd of[-1,1])G.scr(sd,w*1.02,.030,.030*le,.0050,o.sm||M.brass);if(o.cap)K.at(0,b,b*le,()=>K.box(w*2.2,.008,d*2.2,o.cap,{ch:.003}));};
  G.guard=(z0=.018,z1=.088,y=.044,d=.040,m=M.blue)=>K.tube([[0,y,z0],[0,y-d*.75,z0+.012],[0,y-d,(z0+z1)/2],[0,y-d*.75,z1-.008],[0,y,z1]],[.0062,.0030],8,m,{n:18});
  G.trig=(m=M.bright)=>K.tube([[0,0,0],[0,-.012,.004],[0,-.024,.001],[0,-.031,-.005]],[.0050,.0034],8,m,{n:8});
@@ -80,7 +80,7 @@ GBG.add('lmgpan',{n:'Dinner Plate',
   trigger:{at:[0,.045,.054],d:(K,G)=>G.trig()},
   mag:{at:[0,.128,.118],d(K,G){/* its own axis is up */
    K.lathe([[.014,-.004],[.112,-.002],[.116,.002],[.116,.006],[.108,.008]],44,M.dark);
-   for(let i=0;i<26;i++){const a=i/26*PI*2;K.at(C(a)*.1145,.0200,S(a)*.1145,()=>{G.shell(.0102,.058,{seg:7,lo:1});K.at(0,-.0004,0,()=>dot7(K,G),PI,0,0);},0,-a,PI/2);}
+   for(let i=0;i<26;i++){const a=i/26*PI*2;K.along([C(a)*.1125,.0200,S(a)*.1125],[-C(a),0,-S(a)],()=>{G.shell(.0102,.058,{seg:7,lo:1});K.at(0,-.0004,0,()=>dot7(K,G),PI,0,0);});}/* tips to the middle, bases out */
    K.lathe([[.050,.010],[.080,.012],[.081,.030],[.050,.032]],30,M.hole,{ink:0});
    {const n=26,R=[];for(const[r,y,w]of[[.108,.0320,0],[.1165,.0335,0],[.1165,.0375,.2],[.102,.0415,1],[.050,.0470,1],[.034,.0485,0],[.030,.0560,0],[.004,.0580,0]]){const q=[];for(let k=0;k<n*2;k++){const a=-k/(n*2)*PI*2,h=(k%4<2?.0034:0)*w;q.push([C(a)*r,y+h,S(a)*r]);}R.push(q);}K.loft(R,M.blue,{cr:26,dome:0,cap:0});}
    K.at(0,.055,0,()=>K.lathe([[.0125,0],[.0125,.006],[.009,.010]],14,M.bright,{dome:.2}));/* a leather strap to lift it by */K.tube([[-.058,.050,0],[-.045,.068,0],[0,.082,0],[.045,.068,0],[.058,.050,0]],[.0095,.0026],8,M.lea,{n:18,ref:[0,0,1]});for(const s of[-1,1])K.at(s*.058,.0495,0,()=>G.scw(.0060,M.brass));
