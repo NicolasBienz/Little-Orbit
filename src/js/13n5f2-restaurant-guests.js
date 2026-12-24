@@ -53,7 +53,7 @@ function person(o){return mine(()=>{const N=pplLook(pplNew({}));Object.assign(N,
 function guest(i){const C=RSL.ch,N=person({guest:1,trip:C?C.n:0,off:0,sl:i});if(N.kid)N.sp=1.7;N.g=visit(N,i);return N;}
 function*visit(N,i){let V=RSL.V;const C=RSL.ch;if(C){yield{until:()=>C.st==='open'};yield{wait:.4+i*.75};N.p.copy(C.door);N.y=N.p.length()-R;N.f.copy(C.F.z);N.on=true;const a=V.land.off,d=RSL.near(V,_v.copy(a.p).addScaledVector(C.F.x,((i%3)-1)*.7),.9)||a.p.clone().normalize();yield{hop:d.clone().multiplyScalar(R+V.floor(d)),h:.5,T:.6};N.off=1;}
   else{const e=V.see[0],d=RSL.near(V,lp(V.F,e[0]/T+V.F.w/2+(i-.5),e[1]/T+V.F.h/2,0),2);N.p.copy(d).multiplyScalar(R+V.floor(d));N.on=true;N.off=1;}
-  rslSave().day.guests++;/* again if the place was rebuilt under him (rslSwap) */do{N.re=0;yield{wait:.05};N.V=V=RSL.V;yield*rstVisit(V,N);V=RSL.V;}while(N.re);N.mood=N.mood||0;N.over=1;
+  rslSave().day.guests++;/* again if the place was rebuilt under him (rslSwap) */do{N.redo=0;yield{wait:.05};N.V=V=RSL.V;yield*rstVisit(V,N);V=RSL.V;}while(N.redo);N.mood=N.mood||0;N.over=1;
   if(C){const w=V.land?V.land.wait:[],s=w.length?w[N.i%w.length]:V.land?V.land.off:V.door;yield{go:s};yield{until:()=>C.st==='open'&&C.n>N.trip,pose:'stand',f:s.f};yield{wait:.3+Math.random()*3};if(RSL.V.land)yield{go:RSL.V.land.off};yield{hop:C.door.clone(),h:.6,T:.6};}
   else{const e=V.see[0];yield{go:{p:lp(V.F,e[0]/T+V.F.w/2,e[1]/T+V.F.h/2,0),f:N.f.clone(),at:V.lot}};}}
 /* staff: as many of each as he has hired */
@@ -76,14 +76,14 @@ function on(k,d){const V=RSL.V,S=rslSave(),D=S.day,snd=(n,p,g,r=1)=>{const h=hea
   else if(k==='ready'){if(d.d.h)d.d.h.vis(true);snd('ck-ding',V.hatch.p,.25);}else if(k==='clear')snd('ck-clink',d.p,.3,.9);else if(k==='sink')snd('ck-clink',d.p,.35,.75);}
 /* things were moved: the same places → only the ways are new; else everybody starts again there (what was paid and not served is paid back) */
 const sig=V=>[...V.seats,V.till,...V.queue,V.hatch,...V.cook,V.sink,...V.rest].map(s=>s?[s.p.x,s.p.y,s.p.z,s.st||''].map(v=>v.toFixed?v.toFixed(2):v).join():'-').join('|');
-function away(V,again){for(const G of V.G.slice()){const wait=!G.served;if(wait&&G.ordered&&G.cost)pay(null,-G.cost,'refund');G.N.re=again&&wait?1:0;rsLeave(V,G,0);}}
+function away(V,again){for(const G of V.G.slice()){const wait=!G.served;if(wait&&G.ordered&&G.cost)pay(null,-G.cost,'refund');G.N.redo=again&&wait?1:0;rsLeave(V,G,0);}}
 function rslSwap(W){const V=RSL.V;if(!RSL.ready){ready(W);return;}
   if(W.miss.length){V.miss=W.miss;RSL.broke=1;if(rslSave().open){rslOpenSet(false);toast(`Restaurant closed: it needs ${W.miss[0]}`);}mine(()=>away(V,0));for(const k of['gr','F','way','floor','free'])if(W[k])V[k]=W[k];RSL.reset&&RSL.reset();return;}
   if(!RSL.broke&&sig(W)===sig(V)){for(const k of['gr','F','way','floor','free','see','see0','land','fr','door'])V[k]=W[k];V.miss=[];chiva();return;}
   RSL.broke=0;RSL.reset&&RSL.reset();const S=V.staff.slice();mine(()=>{away(V,1);for(const N of S)rstFire(V,N);rstEnd(V);});RSL.ready=0;ready(W);mine(()=>{for(const N of PPL.L)N.V=W;S.forEach(N=>{const r=N.r0;N.p.copy(RSL.near(W,N.p,3)||W.till.p.clone().normalize()).multiplyScalar(1);N.p.multiplyScalar(R+W.floor(N.p));rstHire(W,N,r);});});rslStaff();}
-function go(){const V=RSL.V;if(RSL.ready)return;const first=!RSL.C.lv;RSL.ready=1;mine(()=>{if(first)pplInit(RSL.root);rstNew(V);});card(V);chiva();if(first)rslStaff();}
+function go(){const V=RSL.V;if(RSL.ready)return;const first=!RSL.C.lv;RSL.ready=1;mine(()=>{if(first)pplInit(RSL.root);rstNew(V);});card(V);chiva();if(first)rslStaff();if(typeof RSP!=='undefined'&&RSP.warm)RSL.wm=RSP.warm([...rslMenuAll(),'tip','tray','tub']);}
 rslStop=()=>{const V=RSL.V;if(RSL.ready)try{mine(()=>rstEnd(V));}catch(e){console.error(e);}RSL.act=null;RSL.carry=null;for(const k of RSL.doors.keys())if(state===RSL.st&&openDoors.has(k)){const o=doorObj(k);RSL.mute=1;try{if(o)toggleDoor(o);}finally{RSL.mute=0;}}RSL.doors.clear();
-  if(RSL.root){RSL.root.removeFromParent();RSL.root.traverse(o=>{if(!o.isMesh)return;if(RSL.C.lv&&RSL.C.lv.some(l=>l.a===o||l.k===o)){o.geometry.dispose();o.dispose&&o.dispose();}});if(RSL.ch){RSL.ch.g.geometry&&RSL.ch.g.geometry.dispose();}}if(RSL.C&&RSL.C.tex)RSL.C.tex.dispose();RSL.root=RSL.ch=RSL.V=RSL.C=RSL.job=RSL.st=null;RSL.L=[];RSL.ready=0;RSL.on=false;if(RSL.sv)saveProfile();RSL.sv=0;if(RSL.shut)RSL.shut();};
+  if(RSL.root){RSL.root.removeFromParent();RSL.root.traverse(o=>{if(!o.isMesh)return;if(RSL.C.lv&&RSL.C.lv.some(l=>l.a===o||l.k===o)){o.geometry.dispose();o.dispose&&o.dispose();}});if(RSL.ch){RSL.ch.g.geometry&&RSL.ch.g.geometry.dispose();}}if(RSL.C&&RSL.C.tex)RSL.C.tex.dispose();RSL.root=RSL.ch=RSL.V=RSL.C=RSL.job=RSL.st=RSL.wm=null;RSL.L=[];RSL.ready=0;RSL.on=false;if(RSL.sv)saveProfile();RSL.sv=0;if(RSL.shut)RSL.shut();};
 /* ================= every frame ================= */
 let tw=0;
 rslTick=dt=>{if(RSL.on&&(state!==RSL.st||flight)){rslStop();return;}if(!RSL.on){/* a restaurant of his here? */if(!RST_LOT||(tw-=dt)>0)return;tw=1;const S=profile.rst&&profile.rst[here()];if(S&&S.lot&&state.lots[S.lot]&&!flight&&!intro&&!LND.on)rslStart(S.lot);else if(fp&&!fp.inRocket&&!flight&&!intro&&!LND.on&&(here()==='home'||here()==='nhome'))for(const[id,F]of LF)if(insideLot(F,fp.p,.2)&&Object.values(state.items).some(r=>r.lot===id&&!r.bp&&RSL_TILL.includes(r.type))){rslStart(id);break;}return;}
@@ -91,14 +91,16 @@ rslTick=dt=>{if(RSL.on&&(state!==RSL.st||flight)){rslStop();return;}if(!RSL.on){
   if(RSL.job){const t0=performance.now();let r;do r=RSL.job.next();while(!r.done&&performance.now()-t0<3);if(r.done){const V=r.value;RSL.job=null;if(!V){rslStop();return;}if(RSL.jobN){RSL.jobN=0;ready(V);}else rslSwap(V);RSL.paint&&RSL.paint();}}
   else if(RSL.dirty>0){RSL.dirty-=dt;if(RSL.dirty<=0){if(!state.lots[RSL.V?.lot]){delete profile.rst[here()].lot;rslStop();return;}RSL.job=rslMake(RSL.V.lot);}}
   if(RSL.sv){RSL.sv-=dt;if(RSL.sv<=0){RSL.sv=0;saveProfile();}}
-  const V=RSL.V;if(!V||!RSL.ready)return;chivaGo(dt,t);
+  const V=RSL.V;if(!V||!RSL.ready)return;/* the plates' shapes, a bit a frame */if(RSL.wm){const t0=performance.now();let r;do r=RSL.wm.next();while(!r.done&&performance.now()-t0<2);if(r.done)RSL.wm=null;}chivaGo(dt,t);
   mine(()=>{for(const j of V.jobs)if(j.k==='serve'&&!j.step)if(!j.for.seat&&!j.who)j.who={idle:1};else if(j.for.seat&&j.who&&j.who.idle)j.who=null;rstTick(V,dt,t);for(const N of PPL.L)if(N.g)try{pplStep(N,dt,t);}catch(e){if(!RSL.err){RSL.err=1;console.error('restaurant',e);}N.g=null;N.gone=1;N.on=false;}
-    /* nobody walks through anybody, or through you */const W=PPL.L.filter(N=>N.on&&N.cmd&&N.cmd.go),me=fp&&!fp.inRocket?_v.copy(fp.p).multiplyScalar(R+fp.y).clone():null;for(let i=0;i<W.length;i++){for(let j=i+1;j<W.length;j++){const d=W[i].p.clone().sub(W[j].p),s=d.length();if(s>.48||s<1e-3)continue;const m=(.49-s)*.5*Math.min(1,dt*8);pplPush(W[i],d,m/s);pplPush(W[j],d,-m/s);}if(me){const d=W[i].p.clone().sub(me),s=d.length();if(s<.6&&s>.01)pplPush(W[i],d,(.62-s)/s*Math.min(1,dt*7));}}
+    /* nobody walks through anybody, or through you */const W=PPL.L.filter(N=>N.on&&N.cmd&&N.cmd.go),me=fp&&!fp.inRocket?_v.copy(fp.p).multiplyScalar(R+fp.y).clone():null;for(let i=0;i<W.length;i++){for(let j=i+1;j<W.length;j++){const d=W[i].p.clone().sub(W[j].p),s=d.length();if(s>.48||s<1e-3)continue;const m=(.49-s)*.5*Math.min(1,dt*8);pplPush(W[i],d,m/s);pplPush(W[j],d,-m/s);}if(me&&W[i].cmd.go.p.distanceTo(me)>1.1){/* (not if you stand where he has to be) */const d=W[i].p.clone().sub(me),s=d.length();if(s<.6&&s>.01)pplPush(W[i],d,(.62-s)/s*Math.min(1,dt*7));}}
     if(PPL.L.some(N=>N.gone))PPL.L=PPL.L.filter(N=>!N.gone);pplDraw(dt,t);});RSL.L=V.L=RSL.C.L;
   rslDoors(V,RSL.L,dt);
   /* what's wanted and not cooked yet; nothing left to cook: the line goes home; a plate waits till its guest has a chair */if((RSL.ct=(RSL.ct||0)-dt)<=0){RSL.ct=.5;const due=[];for(const G of V.G)if(G.want&&!G.ordered)due.push(...G.want);for(const j of V.jobs)if(j.k==='cook'&&!j.took)due.push(j.d.id);RSL.due=due;card(V);if(V.bare){RSL.out=(RSL.out||0)+.5;if(RSL.out>3)mine(()=>{for(const G of V.G.slice())if(!G.ordered)rsLeave(V,G,1);});if(RSL.out===3.5&&rslSave().open)toast('Restaurant: out of ingredients');}else RSL.out=0;}
   if(RSL.bad.length)mine(()=>{for(const G of RSL.bad.splice(0))if(!G.gone)rsLeave(V,G,1);});
   RSL.own&&RSL.own(dt,t);};
+/* rain or snow: nobody sits down out in it while a chair under a roof is free */
+{const s0=rsSeat;rsSeat=function(V,N,any){if(V===RSL.V&&(WX.rain>.15||WX.snow>.15)){const L=V.seats.filter(s=>!s.who&&(any||!s.dirt)&&cvOver(s.p)>.5);if(L.length)return s0({...V,seats:L},N,any);}return s0(V,N,any);};}
 {const b0=bolTick;bolTick=function(dt){b0(dt);if(RSL.on||RST_LOT)rslTick(dt);};}
 /* a test: the restaurant on this lot (else the biggest one here), for this visit */
 rstDev=lot=>{if(RSL.on)rslStop();const id=lot||Object.keys(state.lots).sort((a,b)=>state.lots[b].w*state.lots[b].h-state.lots[a].w*state.lots[a].h)[0];if(!id)return'no lot here';rslStart(id);return id;};
