@@ -15,9 +15,13 @@ const ctWid=st=>st&&st.visit?(st.visit===1?'pip':st.visit):'home';
 var ctWhen=id=>{const L=CT_LOOK[id]||CT_LOOK.other;return{ph:L.ph??.30,wind:1,snow:0};};
 scene.add(CTW.h);CTW.C=ctClim({});
 /* ---- the model file: its own shading is kept (loadModel would work it out again, with seams) ---- */
+/* the file has no normals (they'd be half of it): worked out here, evened out across the seams of the bark picture, but not over a real edge (the cut of a stump) */
+function ctNormals(g){if(g.attributes.normal)return;g.computeVertexNormals();const P=g.attributes.position,N=g.attributes.normal.array,M=new Map(),n=P.count,O=new Float32Array(N);
+  for(let i=0;i<n;i++){const k=Math.round(P.getX(i)*2e3)+','+Math.round(P.getY(i)*2e3)+','+Math.round(P.getZ(i)*2e3),L=M.get(k);if(L)L.push(i);else M.set(k,[i]);}
+  for(const L of M.values())if(L.length>1)for(const i of L){let x=0,y=0,z=0;for(const j of L)if(O[i*3]*O[j*3]+O[i*3+1]*O[j*3+1]+O[i*3+2]*O[j*3+2]>.35){x+=O[j*3];y+=O[j*3+1];z+=O[j*3+2];}const l=1/(Math.hypot(x,y,z)||1);N[i*3]=x*l;N[i*3+1]=y*l;N[i*3+2]=z*l;}}
 {const fb=ASSET.bytes('model/ctree');if(!fb)console.warn('missing model','ctree');else{ASSET.free('model/ctree');window.modelsPending=(window.modelsPending||0)+1;const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);
   ld.parse(fb,'',gl=>{const sc=gl.scene;sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);}});CT_T=sc.userData.trees;ctInit();
-    CTU.onBark=()=>{CTU.nb=(CTU.nb||0)+1;if(CTU.nb===CTN)ctIcon();};for(let v=0;v<CTN;v++)ctBark(v);MODEL.ctree=sc;window.modelsPending--;(modelWait.ctree||[]).splice(0).forEach(f=>f(sc));CTW.wet=1;},e=>console.warn('ctree',e));}}
+    CTU.onBark=()=>{CTU.nb=(CTU.nb||0)+1;if(CTU.nb===CTN)ctIcon();};for(let v=0;v<CTN;v++)ctBark(v);sc.traverse(o=>{if(o.isMesh)ctNormals(o.geometry);});MODEL.ctree=sc;window.modelsPending--;(modelWait.ctree||[]).splice(0).forEach(f=>f(sc));CTW.wet=1;},e=>console.warn('ctree',e));}}
 function ctIcon(){setTimeout(()=>{try{iconFor(ITEM_BY.pine);renderTray();}catch(e){}},0);}
 /* ---- which tree is it: model v, leaf colours row, blossom fr (0 none .30 white .55 pink .90 deep pink), ha a number of its own 0..1, off early or late in the year, sc size ---- */
 function ctSpec(rec,look){let v,row,b,ha,off=0,sc=1;const T=rec&&rec.tv;

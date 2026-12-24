@@ -94,12 +94,11 @@ function ssnPlant(m,hide,leaf=true){if(m.userData.ssn)return;m.userData.ssn=1;co
   if(own){m.uniforms.uBl=SSN.bl;m.vertexShader='uniform float uBl;\n'+m.vertexShader.replace(/\}\s*$/,GONE+'}');return;}
   const b0=m.onBeforeCompile,k0=m.customProgramCacheKey();m.onBeforeCompile=function(sh,r){b0.call(this,sh,r);sh.uniforms.uBl=SSN.bl;sh.uniforms.uSe=SSN.se;if(hide)sh.vertexShader='uniform float uBl;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+GONE);
     if(leaf)sh.fragmentShader=SSN_LEAF+sh.fragmentShader.replace('#include <alphamap_fragment>','diffuseColor.rgb=ssnLeaf(diffuseColor.rgb);\n#include <alphamap_fragment>');};m.customProgramCacheKey=()=>k0+(hide||'')+':ssn';}
-for(const m of[PLANT_LEAF_M,BUSH_LEAF_M])ssnPlant(m,'');for(const m of[BUSH_BLOOM_M,PLANT_BLOOM_M])ssnPlant(m,'true');
 /* ================= what stays free of snow: whatever is alive or in somebody's hands ================= */
 function snwOff(o){if(o)o.traverse(m=>{if(!m.material)return;for(const x of Array.isArray(m.material)?m.material:[m.material])if(/^Mesh(Toon|Standard|Physical|Lambert|Phong)/.test(x.type)&&!(x.defines&&x.defines.NOSNOW!=null)){x.defines={...x.defines,NOSNOW:''};x.needsUpdate=true;}});return o;}
 {const n0=newToon;newToon=function(){const T=n0.apply(this,arguments);if(T&&T.root)snwOff(T.root);return T;};}
 const ssnLive=()=>[avatar,typeof alien!=='undefined'?alien:null,typeof MONKEY!=='undefined'&&MONKEY?MONKEY.g:null,typeof MARMOT!=='undefined'&&MARMOT?MARMOT.g:null].filter(o=>o&&o.isObject3D);
-for(const m of[cloudMat,...Object.values(BOARD_M)])if(m&&m.isMaterial)m.defines={...m.defines,NOSNOW:''};
+for(const m of[cloudMat])m.defines={...m.defines,NOSNOW:''};
 /* once everything has been read in: the files after this one */
 function ssnLate(){if(typeof CRK!=='undefined'&&CRK.mat){const m0=CRK.mat;CRK.mat=function(){const m=m0.apply(this,arguments);m.defines={...m.defines,NOSNOW:''};return m;};}
   if(typeof NAT!=='undefined'&&NAT.floraMats)try{const M=NAT.floraMats(),P='aL.z>1.5&&aL.z<2.5';ssnPlant(M.toon,P);ssnPlant(M.ink,P);}catch(e){console.warn('plants',e);}}

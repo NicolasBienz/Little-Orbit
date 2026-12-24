@@ -1,4 +1,4 @@
-// Pack a Blender-prepped glb whose normals the game works out itself (loadModel does): no normals in the file, coarser numbers, meshopt. node pack_bare.mjs in.glb out.glb [bits]
+// Pack a Blender-prepped glb whose normals the game works out itself (loadModel does, ctNormals in 12p3 for the trees): no normals in the file, coarser numbers, meshopt. node pack_bare.mjs in.glb out.glb [bits]
 import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS,EXTMeshoptCompression} from '@gltf-transform/extensions';
 import {quantize,prune,dedup,weld,reorder} from '@gltf-transform/functions';import {MeshoptEncoder,MeshoptDecoder} from 'meshoptimizer';
 await MeshoptEncoder.ready;await MeshoptDecoder.ready;const b=+(process.argv[4]||12);
