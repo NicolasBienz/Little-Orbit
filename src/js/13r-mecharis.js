@@ -11,12 +11,14 @@ var MEC={on:false,st:null,g:null,job:null,done:false,CH:[],ST:[],spots:{},anim:[
 const MEC_AT={works:{c:0,a:0,r:70},clock:{c:48,a:0,r:34},dock:{c:45,a:43,r:24},town:{c:52,a:-51,r:44},
   iron:{c:51,a:78,r:14},copper:{c:62,a:108,r:14},coal:{c:49,a:140,r:14},sand:{c:64,a:172,r:14},oil:{c:51,a:206,r:14},quartz:{c:65,a:240,r:14},
   vents:{c:92,a:132,r:18},junk:{c:97,a:275,r:26},old:{c:112,a:30,r:34}},MEC_ID=Object.keys(MEC_AT),MEC_DEP=['iron','copper','coal','sand','oil','quartz'];
+/* yards: round pads kept free for the big machines you see from everywhere: c, a, r, what stands there (13r1b) */
+const MEC_YD=[[33.9,64,8,'gears'],[33.9,93,8,'beam'],[33.9,124,8,'stacks'],[33.9,156,8,'pist'],[33.9,189,8,'gears'],[33.9,223,8,'beam'],[33.9,260,8,'stacks'],[34.5,283,8,'boiler'],[33.8,22,7,'pist'],[62,-22,8,'stacks'],[63,24,8,'gears'],[60,60,8,'boiler'],[74,-46,9,'gears'],[70,-69,8,'beam'],[75,68,9,'stacks'],[89,115,8,'pist'],[70,148,8,'gears'],[74,192,8,'boiler'],[69,222,8,'stacks'],[88,258,7,'pist'],[106,152,9,'beam'],[118,186,9,'stacks'],[116,250,9,'gears'],[124,290,9,'boiler'],[104,335,9,'pist'],[126,350,10,'gears'],[130,62,9,'stacks'],[124,128,9,'gears'],[140,96,9,'beam'],[150,200,11,'gears'],[160,30,10,'stacks'],[146,262,9,'pist'],[168,300,10,'boiler']];
 /* the two lids on the horizon behind the Great Clockwork, and the grin below them */
 const MEC_EYE=[{c:84,a:-8.4,r:17},{c:84,a:8.4,r:17}];
 /* roads: who, who, half width */
 const MEC_RD=[['dock','clock',2.6],['clock','works',3.2],['dock','works',2.6],['clock','town',2.6],['town','works',2.6],['works','iron',1.7],['works','copper',1.7],['works','coal',1.7],['works','sand',1.7],['works','oil',1.7],['works','quartz',1.7],['coal','vents',1.6],['town','junk',1.6],['quartz','junk',1.6],['dock','old',1.8]];
 /* canyons: [c,a] points, half width, depth */
-const MEC_CAN=[{P:[[66.5,-19],[68.5,-13],[70,-6],[70.4,0],[70,6],[68.5,13],[66.5,19]],w:4.4,dp:6.5,grin:1},
+const MEC_CAN=[{P:[[71.6,-17.5],[69.4,-12],[67.4,-6],[66.8,0],[67.4,6],[69.4,12],[71.6,17.5]],w:4.4,dp:6.5,grin:1},
   {P:[[86,52],[92,66],[98,82],[107,96],[118,106]],w:7.5,dp:13},{P:[[84,160],[93,172],[100,188],[104,206],[101,224],[106,240]],w:8.5,dp:15},{P:[[132,300],[140,330],[146,10],[143,50]],w:9,dp:14}];
 function mecDir(c,a){const t=c*Math.PI/180,p=a*Math.PI/180;return new THREE.Vector3(Math.sin(t)*Math.sin(p),Math.cos(t),Math.sin(t)*Math.cos(p));}
 function mecFrameAt(o){const z=o.y>.9999?new THREE.Vector3(0,0,1):new THREE.Vector3(0,1,0).addScaledVector(o,-o.y).normalize();return{o,x:new THREE.Vector3().crossVectors(o,z).normalize(),z};}
@@ -39,20 +41,21 @@ function mecSeg(d,A,B){/* metres from the great circle A-B, and how far along (0
 function mecCans(){return MEC_CN||(MEC_CN=MEC_CAN.map(C=>{const P=C.P.map(q=>mecDir(q[0],q[1])),c=P.reduce((a,b)=>a.add(b),new THREE.Vector3()).normalize();return{...C,P,o:c,cr:Math.cos(Math.max(...P.map(p=>p.angleTo(c)))+(C.w+14)/MEC_R)};}));}
 /* how far from the middle line of canyon C, and how far along (0..1) */
 function mecCanD(C,d){let b=1e9,u=0;const n=C.P.length-1;for(let i=0;i<n;i++){const[s,t]=mecSeg(d,C.P[i],C.P[i+1]);if(s<b){b=s;u=(i+t)/n;}}return[b,u];}
+var MEC_YL=null;function mecYards(){return MEC_YL||(MEC_YL=MEC_YD.map(([c,a,r,t])=>{const o=mecDir(c,a);return{o,F:mecFrameAt(o),r,t,kind:41,n:0,h:0};}));}
 function mecWheels(){if(MEC_G)return MEC_G;const L=[],rnd=mecRng(MEC_SEED),V=()=>new THREE.Vector3(rnd()*2-1,rnd()*2-1,rnd()*2-1).normalize(),rad=n=>Math.asin(Math.min(1,n*MEC_PT/6.28319/MEC_R))*MEC_R;
   /* is there room for a wheel r wide at o? */
   const ok=(o,r,skip)=>{for(const id of MEC_ID)if(o.angleTo(mecFrame(id).o)*MEC_R<MEC_AT[id].r+r+3)return false;for(const E of MEC_EYE)if(o.angleTo(mecDir(E.c,E.a))*MEC_R<E.r+r+3)return false;
     for(const[p,q,w]of MEC_RD)if(mecSeg(o,mecFrame(p).o,mecFrame(q).o)[0]<r+w+2.2)return false;for(const C of mecCans())if(mecCanD(C,o)[0]<r+C.w+4)return false;
-    for(const g of L)if(g!==skip&&o.angleTo(g.o)*MEC_R<g.r+r+2.6)return false;return true;};
-  const add=(o,n,from)=>{const F=mecFrameAt(o),k=rnd(),r=rad(n),g={i:L.length,o,F,n,r,h:0,kind:Math.floor(rnd()*5),a0:0,w:0,ph:3+Math.floor(rnd()*7),dir:from?-from.dir:rnd()<.5?1:-1,ch:from?from.ch:L.length,from:from?from.i:-1};
+    for(const Y of mecYards())if(Y.o.angleTo(o)*MEC_R<Y.r+r+2.4)return false;if(o.y<.35&&o.y>-.25&&mecBeltD(o)<r+3.4)return false;for(const g of L)if(g!==skip&&o.angleTo(g.o)*MEC_R<g.r+r+2.6)return false;return true;};
+  const add=(o,n,from)=>{const F=mecFrameAt(o),k=rnd(),r=rad(n),g={i:L.length,o,F,n,r,h:0,kind:Math.floor(rnd()*5),a0:0,w:0,ph:0,dir:from?-from.dir:rnd()<.5?1:-1,ch:from?from.ch:L.length,from:from?from.i:-1};
     if(from){/* its teeth fall into the other's gaps */const[x,z]=mecIn(from.F,o),[x2,z2]=mecIn(F,from.o),A=Math.atan2(x,z),B=Math.atan2(x2,z2),p1=6.28319/from.n,p2=6.28319/n,f=((A-from.a0)/p1%1+1)%1;g.a0=B+p2*(f-.5);g.h=from.h;g.ph=from.ph;}else g.h=[.45,.7,.9,.45,1.6,.6][Math.floor(k*6)];L.push(g);return g;};
   for(const n0 of[38,34,30,26,22,18])for(let t=0,m=0;t<260&&m<(n0>28?3:5);t++){const o=V(),r=rad(n0);if(!ok(o,r))continue;let g=add(o,n0);m++;
       for(let c=0;c<5;c++){/* a chain of smaller ones */const n=8+Math.floor(rnd()*18),q=rad(n);for(let e=0;e<14;e++){const from=rnd()<.6?g:L[L.length-1],a=rnd()*6.283,s=mecOff(from.F,Math.sin(a)*(from.r+q),Math.cos(a)*(from.r+q));if(ok(s,q,from)){add(s,n,from);break;}}}}
   for(let t=0;t<900&&L.length<150;t++){const o=V(),n=8+Math.floor(rnd()*7);if(ok(o,rad(n)))add(o,n);}
-  return MEC_G=L;}
+  /* when a chain wakes: a few at once, those round the works at 4, further off later, some only at the very end */for(const g of L){const c=L[g.ch],a=Math.acos(c.o.y)*57.3,k=(c.i*.618)%1;g.ph=a<62?(k<.3?1:4):a<100?(k<.25?4:k<.7?6:8):(k<.2?5:k<.85?8:10);}return MEC_G=L;}
 function mecRng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 /* everything round, places first: {o, F, r, kind}. kinds 0-4 wheels, 20.. places in the order of MEC_ID, 40 the lids */
-function mecDiscs(){return MEC_DL||(MEC_DL=[...MEC_ID.map((id,i)=>({o:mecFrame(id).o,F:mecFrame(id),r:MEC_AT[id].r,kind:20+i,n:0,h:0,id})),...MEC_EYE.map((E,i)=>{const o=mecDir(E.c,E.a);return{o,F:mecFrameAt(o),r:E.r,kind:40,n:0,h:0,eye:i};}),...mecWheels()]);}
+function mecDiscs(){return MEC_DL||(MEC_DL=[...MEC_ID.map((id,i)=>({o:mecFrame(id).o,F:mecFrame(id),r:MEC_AT[id].r,kind:20+i,n:0,h:0,id})),...MEC_EYE.map((E,i)=>{const o=mecDir(E.c,E.a);return{o,F:mecFrameAt(o),r:E.r,kind:40,n:0,h:0,eye:i};}),...mecYards(),...mecWheels()]);}
 /* ================= the shape of the land ================= */
 function mecRaw(x,y,z){const N=MEC_N||(MEC_N=mineNoise(MEC_SEED)),d=_mcD.set(x,y,z),px=x*MEC_R,py=y*MEC_R,pz=z*MEC_R,D=mecDiscs();let pv=0,fl=0,gh=0,gk=0,pit=0;
   const far=mSS(.72,.35,y);/* near the works it's calm, further off the plates heave */
@@ -63,7 +66,7 @@ function mecRaw(x,y,z){const N=MEC_N||(MEC_N=mineNoise(MEC_SEED)),d=_mcD.set(x,y
   for(const id of MEC_ID){const S=MEC_AT[id];if(d.dot(mecFrame(id).o)>(S.cp||(S.cp=Math.cos((S.r+1)/MEC_R))))pv=Math.max(pv,mSS(S.r+.4,S.r-.4,d.angleTo(mecFrame(id).o)*MEC_R));}
   /* oil in the hollows */const o=N(px*.028+40,py*.028,pz*.028),ol=mSS(.30,.42,o)*(1-fl)*mSS(.9,.6,y);h=h*(1-fl)+(-.0)*fl;if(ol>0){h=h*(1-ol)+(-2.0)*ol;pit=ol*.5;}
   h=h*(1-gk)+gh*gk;
-  for(const C of mecCans()){if(d.dot(C.o)<C.cr)continue;const[s,u]=mecCanD(C,d),e=C.grin?Math.sqrt(Math.max(0,1-(2*u-1)**2)):mSS(0,.10,u)*mSS(1,.90,u),w=C.w*(C.grin?.25+.75*e:.55+.45*e);if(s<w+3){const k=mSS(w+1.6,w-1.6,s)*(C.grin?Math.min(1,e*2):e);if(k>0){h=h*(1-k)+(-C.dp*e)*k;pit=Math.max(pit,.5+.5*k);pv*=1-k;}}}
+  for(const C of mecCans()){if(d.dot(C.o)<C.cr)continue;const[s,u]=mecCanD(C,d),e=C.grin?Math.sqrt(Math.max(0,1-(2*u-1)**2)):mSS(0,.10,u)*mSS(1,.90,u),w=C.w*(C.grin?.25+.75*e:.55+.45*e);if(s<w+4.4){if(e>.05)pit=Math.max(pit,.55*mSS(w+4.4,w+2.2,s));const k=mSS(w+1.6,w-1.6,s)*(C.grin?Math.min(1,e*2):e);if(k>0){h=h*(1-k)+(-C.dp*e)*k;pit=Math.max(pit,.5+.5*k);pv*=1-k;}}}
   return[h,pv,pit,.5+.5*N(px*.035+31,py*.035,pz*.035)+far*.15];}
 var MEC_FL={},MEC_IX=null;
 function mecField(n=352){return MEC_FL[n]||(MEC_FL[n]=cubeField4(n,mecRaw));}
@@ -124,8 +127,9 @@ function mecGround(){if(MEC_GM)return MEC_GM;const src=planetMat.fragmentShader,
    /* the jewel in the middle, in a gold setting, and three blued screws */
    {float gs=ln(abs(r-hub*.80),hub*.16,fw);p=mix(p,brass*1.25,gs);float jw=smoothstep(fw,-fw,r-hub*.64);vec3 rb=mix(vec3(.30,.006,.030),vec3(.85,.05,.12),pow(max(0.,1.-length(u-vec2(-.25,.3)*hub)/hub),1.5));p=mix(p,rb,jw);p=mix(p,vec3(.02),smoothstep(fw,-fw,r-hub*.16));gl=mix(gl,1.6,jw);an0*=1.-max(jw,gs);em+=rb*jw*(.10+.55*al);
     float sa=(fract(th/sg*3.)-.5)*sg/3.;vec2 sc=vec2(sin(sa),cos(sa))*r-vec2(0.,hub*1.42);float d0=length(sc),sr=hub*.26;float k=smoothstep(fw,-fw,d0-sr);p=mix(p,mix(blue,vec3(.16,.28,.62),.5+.5*sc.y/sr),k);p=mix(p,vec3(.01,.015,.04),k*ln(abs(sc.x+sc.y*.4),sr*.13,fw));}
-   p*=1.-.55*j*nf;float k=smoothstep(-.9,-1.0+.8,in0);p=mix(p,p*vec3(.62,.42,.30),clamp(ru*.8,0.,.7)*(1.-al*.8));c=mix(c,p,k);gl=mix(gl,1.*gl/.5,k);me=mix(me,.9,k);}
+   p*=1.-.55*j*nf;float k=smoothstep(.5,.9,in0);p=mix(p,p*vec3(.62,.42,.30),clamp(ru*.8,0.,.7)*(1.-al*.8));c*=1.-.45*smoothstep(-1.2,-.4,in0);c=mix(c,p,k);gl=mix(gl,1.*gl/.5,k);me=mix(me,.9,k);}
   else if(kd==40&&in0>-1.2)c*=.7;
+  else if(kd==41&&in0>-.6){/* a yard: a pad of concrete in an iron hoop */vec2 a=cel(vec2(th/6.28318*floor(6.28318*(floor(r/1.7)+.5))*1.7,r),vec2(1.7));vec3 p=mix(vec3(.17,.165,.155),vec3(.25,.24,.22),a.y)*(.8+.3*md);p*=1.-.5*ln(a.x,.02,fw)*nf;p=mix(p,vec3(.03,.026,.024),smoothstep(.55,.72,P3(q,.30,3.).r)*.7);float h=smoothstep(fw,-fw,abs(in0-.35)-.35);p=mix(p,steel*.8,h);float rv=(fract(th/6.28318*floor(A.w*9.))-.5)*r*6.28318/floor(A.w*9.);p=mix(p,p*1.7,h*ln(length(vec2(rv,in0-.35)),.09,fw)*nm);float k=smoothstep(-fw,fw,in0);c=mix(c,p,k);gl=mix(gl,.2,k);an0*=1.-k;me=mix(me,.3,k);}
   else if(kd>=20&&in0>-2.2){/* ---- a place ---- */int bi=kd-20;float e=in0;vec3 p=c;float k=smoothstep(-.15,.15,e),pg=.25,an1=.3;
    if(bi==0){/* the works: clean pale plates, two metres, a thin line every one, a yellow edge */vec2 a=cel(u,vec2(8.,8.)),b=cel(u,vec2(2.,2.));p=mix(vec3(.335,.350,.355),vec3(.405,.415,.41),a.y)*(.95+.10*b.y)*(.94+.12*md);p*=1.-.42*ln(b.x,.012,fw)*nf;p*=1.-.45*ln(a.x,.030,fw)*nf;{vec2 f=abs(mod(u,2.)-1.);float d0=length(f-.86);p=mix(p,p*1.5,ln(d0,.035,fw)*nm);}
     {vec2 f=mod(u+vec2(.0),vec2(.5));vec2 w=mod(u,vec2(.25))-.125;float dm=abs(w.x)+abs(w.y);p*=1.+.10*ln(dm,.05,fw)*nr*step(.5,a.y);}
@@ -149,7 +153,7 @@ function mecGround(){if(MEC_GM)return MEC_GM;const src=planetMat.fragmentShader,
   /* roads: chequer plate between two rails of brass */
   {float inn=(kd>=20&&kd!=40)?smoothstep(-.5,.3,in0):0.;float k=smoothstep(.30,.55,T.g)*(1.-inn);if(k>.01){vec2 v=g/.36;vec2 i2=floor(v),f=fract(v)-.5;if(mod(i2.x+i2.y,2.)>.5)f=f.yx;float d0=length(vec2(f.x*.42,max(0.,abs(f.y)-.16)))-.055;vec3 p=mix(vec3(.23,.235,.235),vec3(.31,.305,.29),pl.y)*(.82+.32*md);p=mix(p,p*1.55,smoothstep(fw*2.8,-fw*2.8,d0)*nr);vec2 a=cel(g,vec2(3.2,3.2));p*=1.-.5*ln(a.x,.025,fw)*nf;p=mix(brass*.85,p,smoothstep(.72,.86,T.g));c=mix(c,p,k);gl=mix(gl,.35,k);an0=mix(an0,.3,k);}}
   /* canyon walls: beams and pipes let into the rock; oil in the hollows */
-  if(T.b>.02){float w=smoothstep(.06,.30,slope);vec3 a0=mix(vec3(.12,.075,.05),vec3(.27,.165,.10),fract(T.r*.42+.2*md));a0*=.65+.5*c2.b;a0*=1.-.5*smoothstep(.06,.0,abs(fract(T.r*.42)-.5)-.44)*nm;if(T.b>.5){c=mix(c,a0,max(w,.0)*smoothstep(.5,.6,T.b));c*=1.-.55*smoothstep(-2.,-12.,T.r);gl*=1.-w*.8;}
+  if(T.b>.02){float w=smoothstep(.06,.30,slope);vec3 a0=mix(vec3(.12,.075,.05),vec3(.27,.165,.10),fract(T.r*.42+.2*md));a0*=.65+.5*c2.b;a0*=1.-.5*smoothstep(.06,.0,abs(fract(T.r*.42)-.5)-.44)*nm;if(T.b>.5){c=mix(c,a0,max(w,.0)*smoothstep(.5,.6,T.b));c*=1.-.72*smoothstep(-2.,-9.,T.r);gl*=1.-w*.8;}
    else{float o0=smoothstep(-1.45,-1.62,T.r)*step(.06,T.b);vec3 oc=vec3(.012,.010,.013);c=mix(c,c*.35,smoothstep(-.9,-1.6,T.r));c=mix(c,oc,o0);gl=mix(gl,2.4,o0);an0*=1.-o0;/* rainbows on it */float fr=1.-max(dot(V,n),0.);float s=P3(q+vec3(uMe.x*.02),.22,3.).r*3.+fr*2.;em+=o0*(.5+.5*cos(6.28318*(s+vec3(0.,.33,.67))))*.028*smoothstep(.35,.65,md);tn=normalize(mix(tn,n,o0));}}
   /* small bumps */{float k=nm*.05*(1.-.5*smoothstep(.3,.6,T.g));tn=normalize(tn-(t1*(P3(q+t1*.06,1.9,3.).r-P3(q-t1*.06,1.9,3.).r)+t2*(P3(q+t2*.06,1.9,3.).r-P3(q-t2*.06,1.9,3.).r))*k*6.);}
   /* light */
@@ -158,6 +162,7 @@ function mecGround(){if(MEC_GM)return MEC_GM;const src=planetMat.fragmentShader,
   /* metal: the sky in it, and the bright fan that turns as you walk (brushed along dirv) */
   {vec3 Hv=normalize(L+V);vec3 bt=normalize(tn+(vec3(P3(q,1.3,1.).r,P3(q,1.3,8.).r,P3(q,1.3,15.).r)-.5)*.22*nm);float hn=max(dot(bt,Hv),0.),th0=dot(normalize(dirv-bt*dot(dirv,bt)+1e-5),Hv);float aS=pow(max(0.,1.-th0*th0),40.)*pow(hn,6.)*an0,iS=pow(hn,70.);float fr=pow(1.-max(dot(bt,V),0.),4.);vec3 rf=reflect(-V,bt);float up=clamp(dot(rf,n),0.,1.);vec3 sk=mix(uHzC,uHzC*vec3(.62,.78,1.05),up)*hm;
    vec3 tint=mix(vec3(1.),cs*2.4,me);c+=(tint*(vec3(1.,.94,.82)*(aS*.85+iS*.9)*d+sk*(.10+.30*fr))+0.)*gl*.8;}
+  c*=.80;c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.18);if(uMe.w>0.){/* the wave when it wakes a little more */float s=acos(clamp(n.y,-1.,1.))*uR-uMe.w;em+=vec3(1.,.62,.22)*(exp(-s*s*.02)*.8+exp(-max(0.,-s)*.05)*step(s,0.)*.25)*(.4+.6*smoothstep(.05,.0,abs(pl.x-.03)));}
   c+=em;gl_FragColor=vec4(c,1.);}`});
   mecNums(MEC_GM.uniforms);return MEC_GM;}
 function mecNums(U){const I=mecIdx();if(!I.done)for(const _ of I.fill());U.uMi={value:I.tex};U.uMd={value:I.dt};U.uMe=U.uMe||{value:new THREE.Vector4()};}
