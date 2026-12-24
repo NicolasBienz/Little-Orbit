@@ -26,10 +26,10 @@ function cmpMap(){const el=$('minimap'),w=el.clientWidth,h=el.clientHeight;if(w<
 {const n=k=>PW.n('mining',k),lv2=()=>n('ore_silver')+n('ore_gold')+n('ore_amethyst');
 PW.goal('mining',[{id:'ore2',t:'Dig on Level 2',s:()=>PW.up('mining','pick')<1&&PW.up('mining','drill')<1&&!CREATIVE?"Silver needs a better pickaxe: Olga's workshop":'Silver, gold or amethyst',done:()=>lv2()>0,pts:40},
  {id:'gem1',t:'Cut a gem',s:'The gem wheel in the assay office',on:()=>PW.rank('mining')>=3,done:()=>n('cuts')>0,pts:40},
- {id:'claim',t:'Buy a claim',s:'The stakes with the flags',on:()=>PW.rank('mining')>=3,done:()=>n('claims')>0,pts:60},
+ {id:'claim',t:'Buy a claim',s:'The roped-off rocks outside the camp',on:()=>PW.rank('mining')>=3,done:()=>n('claims')>0,pts:60},
  {id:'find3',t:'Find 3 things for the museum',s:'They glitter in quiet corners',n:()=>[Math.min(3,n('finds')),3],done:()=>n('finds')>=3,pts:60},
  {id:'lv3',t:'Drill down to Level 3',s:'Six repairs',n:()=>[Math.min(6,mcS().drill|0),6],done:()=>(mcS().drill|0)>=6,pts:150},
- {id:'boom',t:'Blast a motherlode',s:"Dynamite: Olga's workshop",on:()=>PW.rank('mining')>=4,done:()=>n('blasts')>0,pts:80},
+ {id:'boom',t:'Use dynamite',s:'On a rockfall or one giant lump of ore',done:()=>n('blasts')>0,pts:80},
  {id:'heart',t:'Drill down to the Heart',s:'Ten repairs',n:()=>[Math.min(10,mcS().drill|0),10],done:()=>(mcS().drill|0)>=10,pts:400},
  {id:'star1',t:'Dig up a starstone',s:'In the Heart',done:()=>n('ore_starstone')>0,pts:400}]);
 Object.assign(MC_GOAL,{ore2:['lift','pickaxe'],gem1:['gem','mccut'],claim:null,find3:null,lv3:['drill','mcdrill'],boom:['lift','mcdyn'],heart:['drill','mcdrill'],star1:['lift','star']});PW.IC.mccut=MC_IC.cut('#5fe0f0');}
