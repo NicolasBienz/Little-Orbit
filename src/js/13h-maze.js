@@ -38,6 +38,7 @@ function mzRand(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=
 function mzCarve(st){const G=mzGrid(),rnd=mzRand(st.mazeSeed),open=new Set(),seen=new Uint8Array(G.C);
   /* the Red Monster's hall (13i): its cells stay out of the walk (the maze goes round it), then it's opened up with two doors */
   const bossC=st.mzBoss?new THREE.Vector3(...st.mzBoss):null,boss=new Set();
+  /* a maze from before his hall grew: no small hall may touch it */if(bossC&&st.mzHalls)st.mzHalls=st.mzHalls.filter(h=>new THREE.Vector3(...h).angleTo(bossC)*100>BOSS_ROOM+13);
   if(bossC)for(let c=0;c<G.C;c++)if(mzCellDir(c,_mzV).angleTo(bossC)*100<BOSS_ROOM){boss.add(c);seen[c]=1;}
   let s0=Math.floor(rnd()*G.C);while(seen[s0])s0=(s0+1)%G.C;
   const stack=[s0];seen[s0]=1;
