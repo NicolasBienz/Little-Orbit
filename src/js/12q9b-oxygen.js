@@ -30,7 +30,7 @@ const _oxV=new V3();
 function oxMouth(out=new V3()){const T=TOON.av;if(fp.tp&&T&&T.head&&T.little)return out.set(-.032,.157,.30).applyMatrix4(T.head.matrixWorld);return out.copy(camera.position).addScaledVector(camera.getWorldDirection(_oxV),.42).addScaledVector(fp.p,-.17);}
 /* ---- every frame ---- */
 function oxTick(dt){const O=OX;if(!profile||!state)return;if(!fp){if(O.l<OX_LUNG||O.t<O.cap||O.on)oxFull();O.un=false;if(O.on||O.puff||O.choke){O.puff=O.blue=O.choke=0;O.face=null;oxHud(dt);}return;}
-  const cap=oxTankCap();if(cap!==O.cap){if(cap<O.cap||O.t>cap)O.t=Math.min(O.t,cap);O.cap=cap;O.hud=0;}/* a tank put on under water is empty: they fill in the air */
+  const cap=oxTankCap();if(!O.init){O.init=1;oxFull();}if(cap!==O.cap){if(cap<O.cap||O.t>cap)O.t=Math.min(O.t,cap);O.cap=cap;O.hud=0;}/* a tank put on under water is empty: they fill in the air */
   const un=oxUnder(),lost=O.l<OX_LUNG||O.t<O.cap;if(!un&&!lost&&!O.on&&!O.gasp&&O.puff<.004&&O.blue<.004&&O.choke<.004){O.un=false;O.face=null;return;}
   const stop=oxPause();if(O.free>0&&!stop)O.free=Math.max(0,O.free-dt);const air=!un||O.free>0||oxBreathe();
   if(air){if(lost){let r=oxAll()/OX_FILL*dt;const a=Math.min(r,OX_LUNG-O.l);O.l+=a;r-=a;if(O.t<O.cap)O.t=Math.min(O.cap,O.t+r);}
