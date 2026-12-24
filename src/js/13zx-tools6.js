@@ -41,8 +41,8 @@ window.tkCraftLand=(a,t)=>{const id=tkLook(t);if(id===TGL.T[t][0].id)return;cons
 /* ---- everything set up: filled in the empty slots of 08 ---- */
 const setup=(A,t)=>{const g=toolVM[t];A.tpl=tkCraft(t);g.scale.setScalar(1);g.rotation.set(0,0,0);const a=new THREE.Group();a.scale.setScalar(.6);g.add(a);A.vm=g;A.tp=new THREE.Group();A.tp.scale.setScalar(1.05);A.tp.visible=false;slot(t,a,g);fill(t);};
 setup(AXE,'axe');setup(PICK,'pickaxe');
-for(const[t,y]of[['hammer',-.13],['hoe',-.35]]){const g=toolVM[t],b=new THREE.Group();b.position.y=y;g.add(b);slot(t,b);fill(t);}
-{const b=new THREE.Group();b.rotation.x=-Math.PI/2;b.position.z=.13;spearVM.add(b);slot('spear',b);fill('spear');}
+/* the hammer, hoe and spear are held like the axe, with the same hands (13zx-toolswing) */
+for(const t of['hammer','hoe','spear']){const g=t==='spear'?spearVM:toolVM[t],b=new THREE.Group();g.clear();g.scale.setScalar(1);b.scale.setScalar(.6);g.add(b);slot(t,b,g);fill(t);}
 /* the ink round it (toolOutlinePass, 12c) for the three that had none */
 window.tkVMShown=()=>toolVM.hammer.visible?toolVM.hammer:toolVM.hoe.visible?toolVM.hoe:spearVM.visible?spearVM:null;
 window.tkTick=dt=>{TGL.U.uGT.value=(TGL.U.uGT.value+dt)%3600;for(const t in HOLD)fill(t);if(TGL.q&&TGL.q.length&&!document.hidden)tkPump();};
@@ -52,7 +52,7 @@ window.tkTick=dt=>{TGL.U.uGT.value=(TGL.U.uGT.value+dt)%3600;for(const t in HOLD
 let force=null;   /* {tool: look} while something asks for a look that isn't yours */
 const SC={axe:LH_SC,pickaxe:LH_SC,hammer:1.5,hoe:1.25,spear:1.1};
 {const l0=lhMake;lhMake=function(k){const g=new THREE.Group();
-  if(SC[k]){const id=force&&force[k]||tkLook(k);const m=tkModel(k,id,1);g.add(m);g.scale.setScalar(SC[k]);if(k==='axe'||k==='pickaxe')g.userData.bend=toolBend(m);g.userData.tkT=k;g.userData.tkL=id;return g;}
+  if(SC[k]){const id=force&&force[k]||tkLook(k);const m=tkModel(k,id,1);g.add(m);g.scale.setScalar(SC[k]);g.userData.bend=toolBend(m);g.userData.tkT=k;g.userData.tkL=id;return g;}
   if(k==='hoverboard'){const id=force&&force[k]||tkLook(k),b=tkBoard({},id).userData.board;b.position.set(.06,-.02,0);b.rotation.set(1.45,0,Math.PI/2);b.scale.setScalar(.8);/* switched off while you carry it */b.traverse(o=>{if(o.material&&o.material.transparent)o.visible=false;});g.add(b);g.userData.tkT=k;g.userData.tkL=id;return g;}
   if(TK_GOODS.includes(k)){g.add(tkModel('gear',k,1));g.scale.setScalar(1.6);return g;}
   return l0(k);};}

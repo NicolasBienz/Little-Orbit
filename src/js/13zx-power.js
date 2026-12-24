@@ -63,7 +63,7 @@ zxStyled('fcoalgen',{ink:INK,styles:[
 /* a sail or blade turning about z: draw it pointing up, n of them */
 const round=(Z,n,f,a0=0)=>{for(let i=0;i<n;i++)Z.at(0,0,0,0,()=>f(i),0,a0+i/n*TAU);};
 const door=(Z,K,w,h,m)=>{Z.pl(S.arc(w,h,0),.03,m,0,0,0,{b:.005});for(let i=1;i<4;i++)Z.b(.006,h-.10,.004,Z.dk,-w/2+i*w/4,h/2-.04,.016,{b:0});for(const y of[.22,.62])Z.b(w*.72,.028,.010,Z.ir,-.04,h*y,.018,{b:.002});Z.sp(.016,Z.br,w*.34,h*.45,.028);};
-zxStyled('fwind',{ink:INK,styles:[
+zxStyled('fwind',{ink:INK,move:['Head','Rotor'],styles:[
  {id:'modern',name:'Three blades',ink:0,fins:[['p','Paint',{red:'Red tips',blu:'Blue tips',grn:'Green tips',yel:'Yellow tips',blk:'Black tips',mint:'Mint',pink:'Pink'},'red']],...zxOld(old,{fix:(m,rec,L)=>zxColour(m,PAL,L.p,'m_wind')})},
  {id:'dutch',name:'Dutch mill',fins:[['c','Base','MAS,STO','brred'],['b','Tower','WF,PF,MAS','dwal'],['a','Trim','PF,WF','white'],['d','Sails','LIN,STR,GIN','lnat'],['h','Door','PF,ENA','forest']],build(K,L,rec,Z){const n=8,oct=(r,y)=>[...Array(n)].map((_,i)=>{const a=(i+.5)/n*TAU;return[Math.cos(a)*r,y,Math.sin(a)*r];}),wall=(r0,y0,r1,y1,m)=>Z.cy(r0,y1-y0,m,0,(y0+y1)/2,0,{r2:r1,n:8,ry:PI/8});
    Z.cy(.80,.06,K.fin('stlim'),0,.03,0,{n:8,ry:PI/8});wall(.72,.06,.68,1.12,K.c);
@@ -107,7 +107,7 @@ zxStyled('fwind',{ink:INK,styles:[
 /* ================= the little mill: wind, water, or your own arms ================= */
 {const old=zxMake('hmill'),M=(a,b,c)=>[[0xe0493b,a],[0xf5bd3b,b],[0x4fb0a6,c]],PAL={red:null,blu:M(0x3f7fc8,0xf4efe2,0xeab52e),grn:M(0x4f9a55,0xf0c84a,0xd9472a),pur:M(0x8a5cc0,0xf5bd3b,0x3f9a94),org:M(0xe8822a,0x3f9a94,0x3f73b8)};
 const bulbs=(Z,x,y,z,m)=>{/* a lamp that shows it works */Z.cy(.030,.045,Z.br,x,y,z);Z.la([[.016,0],[.022,.02],[.044,.06],[.040,.10],[.018,.125],[0,.128]],dMat('g_clear'),x,y+.02,z,{n:16});};
-zxStyled('hmill',{ink:INK,styles:[
+zxStyled('hmill',{ink:INK,move:['Rotor','Wheel'],styles:[
  {id:'wind',name:'Little windmill',ink:0,fins:[['p','Paint',{red:'Red',blu:'Blue',grn:'Green',pur:'Purple',org:'Orange'},'red']],...zxOld(old,{fix:(m,rec,L)=>zxColour(m,PAL,L.p,'m_mill')})},
  {id:'water',name:'Water wheel',fins:[['a','Wood','WF,PF','oak'],['b','Wheel','WF,PF','walnut'],['h','Iron','MET,MEX,ENA','iron'],['c','Basin','STO,MAS,GRA','stlim']],build(K,L,rec,Z){/* the water comes round by itself: up a pipe, along a trough, over the wheel, into the basin */const y=1.06,R=.66;
    {const O=S.rr(1.66,.92,.12,6),I=S.rr(1.46,.72,.08,6);Z.pl(O.map(p=>p),.26,K.c,0,.13,.02,{rx:-PI/2,b:.012,holes:[I]});K.top(Z.G,[1.48,.74],.04,K.c,0,.05,.02);Z.put(new THREE.PlaneGeometry(1.46,.72),Z.g(0x3f9fd0),0,.185,.02,{rx:-PI/2});for(let i=0;i<16;i++){const u=i/16*4,s=Math.floor(u),f=u-s,p=[[-.78+1.56*f,-.41],[.78,-.41+.82*f],[.78-1.56*f,.41],[-.78,.41-.82*f]][s];Z.b(.15+.02*(i%3),.050,.12,K.c,p[0],.275,p[1]+.02,{ry:s%2?PI/2:0,b:.010});}}

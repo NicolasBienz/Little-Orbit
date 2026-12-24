@@ -54,7 +54,7 @@ function lotFits(F,rec,selfKey,o={}){const l=rec.l||0,f=footRect(rec),e=1e-4,st=
 /* the key a lot thing is kept under */
 function itemKeyFor(rec){const def=ITEM_BY[rec.type]||{},k=fk(rec.lot,rec.i,rec.j,rec.l);
   if(rec.gx!=null&&!def.stairs){
-    if(def.wall){const th=(rec.rot||0)*Math.PI/2,a=(rec.gx-rec.i-.5)*Math.cos(th)-(rec.gy-rec.j-.5)*Math.sin(th);return k+'|w'+Math.round(rec.rot||0)+'@'+Math.round(a*6);}
+    if(def.wall){const th=(rec.rot||0)*Math.PI/2,a=(rec.gx-rec.i-.5)*Math.cos(th)-(rec.gy-rec.j-.5)*Math.sin(th);return k+'|w'+wallTurn(rec)+'@'+Math.round(a*6);}
     const s=k+'|s'+Math.round((rec.gx-rec.i)*6)+','+Math.round((rec.gy-rec.j)*6);return rec.y?s+'|t':rec.el?s+'|e':def.pipe?s+'|p':s;}
   if(def.wall)return k+'|w'+Math.round(rec.rot||0);
   return rec.y?k+'|t':k;}
@@ -66,11 +66,29 @@ function lotTableAt(lot,l,gi,gj){for(const[k,it]of Object.entries(state.items)){
 /* the walls of tile (i, j), side r (the way a painting there faces): r 0 hangs on the line y = j, 1 on x = i, 2 on y = j+1, 3 on x = i+1 */
 const sideWall=(lot,i,j,l,r)=>r===0?wk(lot,i,j,0,l):r===1?wk(lot,i,j,1,l):r===2?wk(lot,i,j+1,0,l):wk(lot,i+1,j,1,l);
 const wallOk=k=>!!state.walls[k]&&!isFence(state.walls[k])&&!state.walls[k].bp&&!doorsOn(k)&&!winHoles(state.walls[k]).length;
+/* which way a wall thing faces: 0..3 on straight walls (`sideWall`), .5 and 2.5 on the two faces of a diagonal d 3, 1.5 and 3.5 on those of a d 2.
+   On a diagonal too it stands half a tile in front of its wall (gx, gy), as everywhere */
+const wallTurn=rec=>Math.round((rec.rot||0)*2)/2%4;
+/* how it lies on its diagonal: d, its line (the wall piece it starts from has i 0), m the middle and h half its width along it (1 = one piece of wall) */
+function diagLie(rec,sz){const r=wallTurn(rec),d=r===.5||r===2.5?3:2,th=r*Math.PI/2,D=WALL_DIR[d],c=itemC(rec),x=c[0]-Math.sin(th)*.5,y=c[1]-Math.cos(th)*.5,b=footBox(sz?{...rec,sz}:rec),sg=Math.sign(Math.cos(th)*D[0]);
+  return{r,d,line:Math.round((y-D[1]*x)*1e3)/1e3,m:x+sg*(b.x0+b.x1)/2/T/Math.SQRT2,h:(b.x1-b.x0)/2/T/Math.SQRT2};}
+const diagKey=(lot,l,L,i)=>wk(lot,i,Math.round(L.line+WALL_DIR[L.d][1]*i),L.d,l||0);
+const diagWall=(rec,r)=>{const L=diagLie({...rec,rot:r});return diagKey(rec.lot,rec.l,L,Math.floor(L.m+1e-6));};
+/* why it can't hang there: '' it can */
+function diagWhy(rec,self,sz){const L=diagLie(rec,sz);for(let i=Math.floor(L.m-L.h+.02);i<Math.ceil(L.m+L.h-.02);i++)if(!wallOk(diagKey(rec.lot,rec.l,L,i)))return'nowall';
+  for(const[k,it]of Object.entries(state.items)){if(k===self||it.lot!==rec.lot||(it.l||0)!==(rec.l||0)||!ITEM_BY[it.type]?.wall||wallTurn(it)!==L.r)continue;const o=diagLie(it);if(Math.abs(o.line-L.line)<.02&&Math.abs(o.m-L.m)<o.h+L.h-.015)return'taken';}return'';}
+/* on the diagonal wall in tile (i, j), on the side the mouse is on; pushed along if it would stick out past the wall's end */
+function diagSpot(lot,F,i,j,u,v,l,what){let best=null;for(const d of[2,3]){const e=d===2?(v-u)/Math.SQRT2:(u+v-1)/Math.SQRT2;if(wallOk(wk(lot,i,d===2?j:j+1,d,l))&&(!best||Math.abs(e)<best.dist))best={d,e,dist:Math.abs(e)};}
+  if(!best)return null;const{d,e,dist}=best,side=d===2?(e>0?3.5:1.5):e>0?.5:2.5,th=side*Math.PI/2,D=WALL_DIR[d],line=d===2?j-i:j+1+i,rec={type:'painting',...what,lot,l,rot:side};
+  const at=m=>{rec.gx=m+Math.sin(th)*.5;rec.gy=line+D[1]*m+Math.cos(th)*.5;return diagLie(rec);},L=at(0),off=L.m;let a=i,b=i+1;while(b-a<9&&wallOk(diagKey(lot,l,L,a-1)))a--;while(b-a<9&&wallOk(diagKey(lot,l,L,b)))b++;
+  let m=Math.round((i+(d===2?(u+v)/2:(u+1-v)/2))*6)/6;if(b-a>2*L.h)m=cl(m,a+L.h,b-L.h);at(m-off);const why=diagWhy(rec,moving?.key),q=x=>Math.round(x*1e6)/1e6,o={lot,l,gx:q(rec.gx),gy:q(rec.gy)};[o.i,o.j]=tileOf(F,[o.gx,o.gy]);
+  return{rec:o,side,bad:!!why,why,dist,hl:{x0:i,y0:j,x1:i+1,y1:j+1,w:3,h:3}};}
 /* a painting with the mouse at (gi, gj): on the wall of that tile nearest the mouse, slid along it to the small square
    under the mouse. It needs wall behind all of it (no door or window) and no other painting there.
    → {rec, side, bad, why, hl (the squares in front of it)} */
 function paintSpot(lot,F,gi,gj,l,what){const i=cl(Math.floor(gi),0,F.w-1),j=cl(Math.floor(gj),0,F.h-1),u=gi-i,v=gj-j;
   const order=[[0,v],[1,u],[2,1-v],[3,1-u]].sort((a,b)=>a[1]-b[1]).map(a=>a[0]),side=order.find(r=>wallOk(sideWall(lot,i,j,l,r)));
+  {const D=diagSpot(lot,F,i,j,u,v,l,what);if(D&&(side==null||D.dist<[v,u,1-v,1-u][side]))return D;}
   const mid={lot,i,j,l,gx:i+.5,gy:j+.5};if(side==null)return{rec:mid,side:-1,bad:true,why:'nowall',hl:{x0:i,y0:j,x1:i+1,y1:j+1,w:3,h:3}};
   const b=footBox(what||{type:'painting'}),n=Math.max(1,Math.ceil((b.x1-b.x0)/SUB-.15)),th=side*Math.PI/2,ax=[Math.cos(th),-Math.sin(th)],horiz=Math.abs(ax[0])>.5,sg=horiz?ax[0]:ax[1],cx=(b.x0+b.x1)/2/T;
   /* along the wall: its squares centred on the mouse, on the grid, kept on the lot */
@@ -80,13 +98,13 @@ function paintSpot(lot,F,gi,gj,l,what){const i=cl(Math.floor(gi),0,F.w-1),j=cl(M
   const line=side===0?j:side===1?i:side===2?j+1:i+1,a0=Math.floor(e0+1e-6),a1=Math.ceil(e0+n/3-1e-6);let bad=false,why='';
   for(let a=a0;a<a1;a++)if(!wallOk(horiz?wk(lot,a,line,0,l):wk(lot,line,a,1,l))){bad=true;why='nowall';break;}
   const hl=horiz?{x0:e0,x1:e0+n/3,y0:side===0?j:j+2/3,y1:side===0?j+1/3:j+1,w:n,h:1}:{x0:side===1?i:i+2/3,x1:side===1?i+1/3:i+1,y0:e0,y1:e0+n/3,w:1,h:n};
-  if(!bad)for(const[k,it]of Object.entries(state.items)){if(it.lot!==lot||(it.l||0)!==l||!ITEM_BY[it.type]?.wall||Math.round(it.rot||0)!==side||k===moving?.key)continue;
+  if(!bad)for(const[k,it]of Object.entries(state.items)){if(it.lot!==lot||(it.l||0)!==l||!ITEM_BY[it.type]?.wall||wallTurn(it)!==side||k===moving?.key)continue;
     const c=itemC(it),pc=horiz?c[1]:c[0];if(Math.abs(pc-(horiz?rec.gy:rec.gx))>.01)continue;const ob=footBox(it),oc=(horiz?c[0]:c[1])+sg*(ob.x0+ob.x1)/2/T,oh=(ob.x1-ob.x0)/T/2;
     if(Math.abs(oc-mA)<n/6+oh-.02){bad=true;why='taken';break;}}
   return{rec,side,bad,why,hl};}
 /* a painting on a log wall hangs out in front of the round logs (they bulge past the wall's line), not inside them:
    how far to move it into the room, in tile units */
-function paintWallOff(rec,side){const c=itemC(rec),r=Math.round(side??rec.rot??0),w=state.walls[sideWall(rec.lot,Math.floor(c[0]+1e-6),Math.floor(c[1]+1e-6),rec.l,r)];
+function paintWallOff(rec,side){const c=itemC(rec),r=wallTurn({rot:side??rec.rot}),w=state.walls[r%1?diagWall(rec,r):sideWall(rec.lot,Math.floor(c[0]+1e-6),Math.floor(c[1]+1e-6),rec.l,r)];
   const logs=w&&w.style==='log'&&typeof LOGC!=='undefined'&&LOGC.ready;if(!logs)return[0,0];
   const o=.13/T,th=r*Math.PI/2;return[Math.sin(th)*o,Math.cos(th)*o];}
 /* the blue (or red) squares under the thing you're placing */
