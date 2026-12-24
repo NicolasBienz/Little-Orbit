@@ -3,7 +3,8 @@
    A run is one thing in state.items (types BELT_T, one per speed): rec.path = {m: 'r' round corners | 's' straight | 'c' curved, P: [[x, y, h] ...] the clicked points in small squares from where it stands (gx, gy) and metres up,
    a / b: the way it must set off / arrive ([x, y], when it joins something)}, rec.bid makes its key its own. No path = one square, straight. The old turns and ramps are drawn as little runs too (beltDef).
    beltShape(rec) → {p: points in metres in the thing's own frame [x, height, z], L, bad: why it can't be, ends} ; beltRunModel draws it (rails, rubber, bolts, rollers, legs; frames where it goes through a wall).
-   The running of the things on it is 12zt; laying and changing one: BT, further down. */
+   The running of the things on it, and who meets whom, is 12zt1b; laying and changing one is 12zt1c (BT); what the things look like is 12zt1d (FCG). Drawn shapes are kept and shared (BLTC). The walkway (fwalk) is a run without cargo: walkDraw.
+   Tests: tools/belts/README.md. */
 const BELT_T={fbelt:{v:.85,c:0xd98a2e,n:'Conveyor belt'},fbelt2:{v:1.7,c:0x3f8fd0,n:'Fast belt'},fbelt3:{v:3.2,c:0xd8453a,n:'Express belt'}};
 const BSQ=2/3,BELT_UP=.35;/* a step of height, m */
 const beltUnits=rec=>{const d=ITEM_BY[rec.type];return d&&d.fac==='line'&&rec.path?Math.max(1,Math.round(beltShape(rec).L/BSQ)):1;};
