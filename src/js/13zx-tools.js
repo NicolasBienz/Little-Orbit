@@ -22,7 +22,7 @@ function tkKit(seed=7){
     const T=[],adj=wp.map(()=>[]),ab=new V3(),ac=new V3();
     for(const f0 of F){const f=flip?[...f0].reverse():f0;for(let k=1;k<f.length-1;k++){const a=f[0],b=f[k],c=f[k+1];if(W[a]===W[b]||W[b]===W[c]||W[a]===W[c])continue;ab.subVectors(V[b],V[a]);ac.subVectors(V[c],V[a]);const n=new V3().crossVectors(ab,ac),A=n.length();if(A<1e-12)continue;n.divideScalar(A);const t={v:[a,b,c],n,A};T.push(t);adj[W[a]].push(t);adj[W[b]].push(t);adj[W[c]].push(t);}}
     const cr=Math.cos((o.cr??38)*Math.PI/180),c0=new THREE.Color(mat.c).convertLinearToSRGB(),C=[c0.r*255,c0.g*255,c0.b*255],seen=new Map(),sm=new V3();
-    for(const t of T)for(const a of t.v){sm.set(0,0,0);for(const q of adj[W[a]])if(q.n.dot(t.n)>cr)sm.addScaledVector(q.n,q.A);sm.normalize();const k=a+'|'+Math.round(sm.x*90)+'|'+Math.round(sm.y*90)+'|'+Math.round(sm.z*90);let j=seen.get(k);
+    /* ink:'only' = a piece of the ink shell and nothing else */if(o.ink!=='only')for(const t of T)for(const a of t.v){sm.set(0,0,0);for(const q of adj[W[a]])if(q.n.dot(t.n)>cr)sm.addScaledVector(q.n,q.A);sm.normalize();const k=a+'|'+Math.round(sm.x*90)+'|'+Math.round(sm.y*90)+'|'+Math.round(sm.z*90);let j=seen.get(k);
       if(j===undefined){j=pos.length/3;seen.set(k,j);const v=V[a];pos.push(v.x,v.y,v.z);nor.push(sm.x,sm.y,sm.z);let cc=C;if(o.vc){const q=o.vc(P[a],a);if(q!=null){const z=new THREE.Color(q).convertLinearToSRGB();cc=[z.r*255,z.g*255,z.b*255];}}
         const sh=o.sh?o.sh(P[a],a):1;col.push(cc[0],cc[1],cc[2],Math.max(0,Math.min(1,sh))*255);mt.push(mat.m,(mat.t||0)*255,(mat.e||0)*255,0);const u=o.uv?o.uv(P[a],a):[P[a][1],P[a][0]+P[a][2]];uvs.push(u[0],u[1]);wr.push(o.vw?o.vw(P[a],a):mat.w||0);}
       idx.push(j);}

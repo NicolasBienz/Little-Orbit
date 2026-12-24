@@ -56,6 +56,7 @@ GBG.rockets.rkpoint={d:roTurnip,r:.066,len:.37};
 
 /* ================= 3. the quartet: four horns that play one after another ================= */
 const roNote=(K,G)=>{G.lat(0,0,0,[[.0005,.105],[.010,.098],[.0225,.066],[.0255,.036],[.0255,-.040],[.021,-.048]],18,M.red,{cap:0});G.lat(0,0,0,[[.0262,.022],[.0268,.028],[.0268,.036],[.0262,.042]],18,M.cream,{cap:0,ink:0});G.lat(0,0,0,[[.021,-.047],[.0150,-.052],[.018,-.066]],14,M.brass);G.lat(0,0,0,[[.0135,-.0665],[.0135,-.067]],10,M.hole,{ink:0});fins(K,4,[[-.040,.022],[-.066,.044],[-.080,.044],[-.074,.018]],.0040,M.dark,.785);disc(K,[0,.0225,.066],[0,.8,.6],.0070,.0010,M.brass);};
+/* folded fins: in the tube it's a size smaller */const roIn=(K,G)=>K.at(0,0,0,()=>roNote(K,G),0,0,0,.78);
 GBG.add('rkfour',{n:'Quartet',
  parts:{body:{at:[0,0,0],d(K,G){const Y=.118,lac=P('enamel','#2a2f4a',.16,.3);
    G.stock([[-.250,Y,.074,.074],[-.240,Y,.080,.080],[.215,Y,.080,.080],[.225,Y,.074,.074]],lac,{sq:9,seg:32,n:5,dome:.02});for(const z of[-.215,.0,.190])G.stock([[z-.012,Y,.0800,.0800],[z-.009,Y,.0835,.0835],[z+.009,Y,.0835,.0835],[z+.012,Y,.0800,.0800]],M.brass,{sq:9,seg:32,n:4,cap:0});
@@ -67,7 +68,7 @@ GBG.add('rkfour',{n:'Quartet',
    /* a music stand with the sight's cross on the sheet */K.tube([[.080,Y+.040,.110],[.098,Y+.070,.110],[.098,Y+.092,.110]],.0040,6,M.brass,{n:8});G.box(.098,Y+.122,.110,.052,.060,.004,M.brass,{ch:.001,rx:0});G.box(.098,Y+.122,.1070,.046,.054,.001,M.cream,{ink:0});for(const y of[-.012,-.004,.004,.012])G.box(.098,Y+.122+y,.1062,.040,.0010,.0008,M.black,{ink:0});K.along([.098,Y+.122,.1056],[0,0,-1],()=>K.at(0,0,0,()=>K.ring(.0095,.0014,M.red,{n:16,seg:5,ink:0})));}},
   trigger:{at:[0,.046,.052],d:(K,G)=>G.trig(M.brass)},
   v0:{at:[0,.206,-.150],d(K,G){valve(K,G);}},v1:{at:[0,.206,-.105],d(K,G){valve(K,G);}},v2:{at:[0,.206,-.060],d(K,G){valve(K,G);}},
-  r0:{at:[-.0365,.1545,.300],d:roNote,ink:0},r1:{at:[.0365,.1545,.300],d:roNote,ink:0},r2:{at:[.0365,.0815,.300],d:roNote,ink:0},r3:{at:[-.0365,.0815,.300],d:roNote,ink:0}},
+  r0:{at:[-.0365,.1545,.300],d:roIn,ink:0},r1:{at:[.0365,.1545,.300],d:roIn,ink:0},r2:{at:[.0365,.0815,.300],d:roIn,ink:0},r3:{at:[-.0365,.0815,.300],d:roIn,ink:0}},
  pts:{muzzle:[0,.118,.387,0,0,1],rear:[0,.118,-.30,0,0,-1],eject:[0,.118,-.3,0,0,-1],grip:[0,0,0],fore:[0,-.010,.190],sight:[.098,.240,-.08],stock:[0,.022,-.18],mag:[0,.118,.40],bolt:[0,.222,-.105]}});
 function valve(K,G){K.lathe([[.0125,-.006],[.0125,.010],[.0090,.012]],14,M.brass);K.lathe([[.0050,.010],[.0050,.024],[.0110,.027],[.0110,.031],[.0085,.034]],12,M.bright);K.lathe([[.0075,.0335],[.0075,.0350]],10,M.cream,{ink:0});}
 GBG.rockets.rkfour={d:roNote,r:.026,len:.18};
@@ -112,6 +113,9 @@ GBG.add('rkdrum',{n:'Popcorn',
    K.along([.0290,.098,-.012],[1,0,0],()=>{K.lathe([[.0150,-.001],[.0150,.001]],18,M.cream,{ink:0});for(const[x,z,r]of[[0,.002,.0062],[.006,-.002,.0050],[-.006,-.002,.0050],[0,-.006,.0050]])K.at(x,.0014,z,()=>G.dot(r,.0016,M.yel,8));});}},
   trigger:{at:[0,.046,.054],d:(K,G)=>G.trig()},
   ladder:{at:[0,.156,-.010],d(K,G){for(const s of[-1,1])K.tube([[s*.013,0,0],[s*.013,.062,0]],.0030,6,M.bright,{ink:0});for(let i=0;i<5;i++)G.bxAt?0:K.at(0,.012+i*.012,0,()=>G.bx(.026,.0020,.0030,i===2?M.red:M.bright));K.lathe([[.0055,-.016],[.0055,.016]],8,M.dark,{ink:0});}},
+  /* the cups in their chambers, seen from behind, and the one in his fingers */
+  ...Object.fromEntries([0,1,2,3,4,5].map(i=>{const a=i/6*PI*2+PI/2;return['c'+i,{at:[C(a)*.036,.095+S(a)*.036,.050],near:1,o:{on:'cyl',show:n=>i<n},d(K,G){G.lat(0,0,0,[[.0125,-.0026],[.0162,-.0024],[.0162,.0010],[.0145,.0012]],14,M.brass,{ink:0});G.lat(0,0,0,[[.0045,-.0034],[.0045,-.0022]],8,M.copper,{ink:0});}}];})),
+  cup:{at:[.085,.101,.020],near:1,o:{show:()=>false},d(K,G){K.at(0,0,0,()=>roCorn(K,G),0,0,0,.64);}},
   cyl:{at:[0,.095,.052],d(K,G){/* six chambers, striped like the paper bag; turns round z. They're open in front: the rounds are parts of their own (GBG.cylRounds) */
    const n=48,R=[],cr=new THREE.Color('#f4e6c4'),rd='#c8372c';for(const[r,z]of[[.056,0],[.0625,.004],[.0625,.118],[.056,.122]]){const q=[];for(let k=0;k<n;k++){const a=k/n*PI*2,f=r-.0055*Math.pow(Math.max(0,C(a*6)),3)*(z>.01?1:.4);q.push([C(a)*f,S(a)*f,z]);}R.push(q);}K.loft(R,P('enamel','#f4e6c4',.12,.4),{dome:0,cr:34,vc:p=>{const a=Math.atan2(p[1],p[0])/PI*6;return((Math.round(a)%2)+2)%2?rd:null;}});
    for(let i=0;i<6;i++){const a=i/6*PI*2+PI/2;K.at(C(a)*.036,S(a)*.036,0,()=>{G.lat(0,0,0,[[.0175,.1215],[.0190,.1240],[.0168,.1245],[.0160,.09]],14,M.brass,{cap:0,ink:0});G.lat(0,0,0,[[.0160,.0900],[.0160,.0905]],10,M.hole,{ink:0});G.lat(0,0,0,[[.0150,-.0012],[.0150,-.0004]],12,M.hole,{ink:0});});}G.lat(0,0,0,[[.012,.120],[.012,.130],[.008,.134]],14,M.bright);G.lat(0,0,0,[[.010,-.012],[.010,.002]],12,M.bright);}}},

@@ -13,6 +13,8 @@ The engine and its manual: the header of `src/js/13zx-weapons-0.js`. Finished ex
     sh tools/items/r.sh eval 'GOTO("maze",{fresh:1})'; sh tools/items/r.sh eval 'WFIGHT("ksword",{secs:15,heavy:1,jump:1})'
     War Zone: GOTO("sparta",{fresh:1}), load tools/worlds/sparta/war.js, then WGO();WSQ(["hop","lite","cap","swd","fat"],4);WFIGHT(...)
 
+Without a rebuild (a few seconds): `sh tools/weapons/hot.sh src/js/13zx-weapons-c1.js`, then the pictures again.
+
 Icon: a row in `tools/nature/icons.py` (rx, ry, turn), load `tools/nature/held.js`, `python3 tools/nature/icons.py /tmp/ic.jpg icons ksword`, then rebuild.
 
 What we learned: `d` on the key where the blow lands (or the blade slaps with its flat); keep the fists `out` at least .25 and off the head above `up` .8; more than .5 out is a stretched arm; a stroke reads when it winds up past 110 degrees and goes through past 100 on the other side.
