@@ -37,7 +37,7 @@ const LMB_ICON='<svg viewBox="0 0 16 22" aria-label="Left mouse button"><rect x=
 function updateBpTip(dt){bpTipT-=dt;if(bpTipT>0)return;bpTipT=.15;const el=$('bpTip');if(!fp){el.classList.remove('on');return;}
   /* only things within reach are worth testing: a short ray skips everything else by its bounding sphere */const f0=ray.far;ray.far=6.5;try{updateBpTip0(el);}finally{ray.far=f0;}}
 function updateBpTip0(el){
-  {const fx=typeof facNear==='function'&&facNear();if(fx){el.innerHTML=facTip(fx);el.classList.add('on');return;}}
+  {const fx=typeof facNear==='function'&&facNear();if(fx&&FAC.open){el.classList.remove('on');return;}if(fx){el.innerHTML=facTip(fx);el.classList.add('on');return;}}
   {const nt=!fp.hs&&needThing();if(nt){el.innerHTML=`<b>${ITEM_BY[nt.it.type].name}</b>${tapTip(nt)}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${NEED_USE[nt.it.type]}</span></div>`;el.classList.add('on');return;}const lt=!fp.hs&&lampThing();if(lt){el.innerHTML=`<b>${ITEM_BY[lt.it.type].name}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${ROOM.lamps.get(lt.key).on?'Switch off':'Switch on'}</span></div>`;el.classList.add('on');return;}}
   aimCenter();const B=bpAt(5);if(!B){
     /* the monkey: aim at him and his name shows */
@@ -304,7 +304,7 @@ function mapUp(){const me=$('mmArrow'),U=fp.p;let up=fp.f,a=0;if(LOTCAM.on){cons
 function mapNameSet(t){let n='';try{n=worldName(here());}catch(e){n=state.name||'';}if(t.textContent!==n)t.textContent=t.title=n;}
 function renderMap(){if(!fp||CIN.on||LND.on)return;const el=$('minimap'),r=el.getBoundingClientRect(),bw=4,w=r.width-2*bw,h=r.height-2*bw;if(w<10)return;
   mapNameSet($('mapName'));
-  const sz=mapBig?Math.min(R*1.08,80):Math.min(R*1.08,18);mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
+  const sz=mapBig?invMapSize.own&&invMapSize.own()||Math.min(R*1.08,80):Math.min(R*1.08,18);mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
   mapCam.position.copy(fp.p).multiplyScalar(R+(ATL.on&&ATL.under?Math.min(-2,(fp.y||0)+26):40));mapCam.up.copy(mapUp());mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
   /* the map is drawn into its own small picture every 4th frame (it was a second full render of the world every frame) and pasted
      onto the screen in between; it looks 40 m down and a little past the ground, not through the planet to the far side */

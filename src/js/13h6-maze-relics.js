@@ -41,7 +41,7 @@ r('snack','Packed lunch',0,3,n=>`+${20*n} health at every hatch`,'<path d="M5 14
 /* --- getting about --- */
 r('boots','Seven-league boots',0,4,n=>`+${10*n}% speed`,boot+'<path d="M3.500 11h4M3.500 15h4" stroke="#fff"/>');
 r('spring','Spring shoes',0,2,n=>`+${30*n}% jump`,'<path d="M8 23l12-3-12-3 12-3-12-3" fill="none" stroke-width="2.600" stroke="#fff"/><path d="M7 9.500h14L18 5h-8Z" fill="#5ad88a"/>');
-r('soft','Felt slippers',0,3,n=>`Heard from ${Math.round(100-100*Math.pow(.7,n))}% less far`,'<path d="M5 20c0-8 3-10 7-10 1 5 10 3 11 10Z" fill="#b06aff"/><circle cx="14" cy="12" r="2.500"/>');
+r('soft','Felt slippers',0,3,n=>`Heard ${Math.round(100-100*Math.pow(.7,n))}% less far`,'<path d="M5 20c0-8 3-10 7-10 1 5 10 3 11 10Z" fill="#b06aff"/><circle cx="14" cy="12" r="2.500"/>');
 r('lamp','Bright lantern',0,2,n=>`Small ones flee within ${3+n*1.5} m`,'<path d="M10 9h8l1.500 12h-11Z" fill="#ffe08a"/><path d="M9 9l5-5 5 5Z" fill="#c98a4a"/><path d="M7.500 21h13v2.500h-13Z" fill="#c98a4a"/>');
 r('eye','Third eye',0,1,()=>'Warns you who\'s coming, and from where',eye);
 /* --- finding things --- */
@@ -100,6 +100,7 @@ MZRN.lootK=()=>1+.3*has('purse')+(MZRN.upv?.06*MZRN.upv('greed'):0);
    if(has('ghost')&&Math.random()>Math.pow(.85,has('ghost'))){VIT.inv=.4;hpPop('miss',true);return false;}
    if(has('block')&&MZRD.t-blk>24/(1+.5*(has('block')-1))){blk=MZRD.t;VIT.inv=.6;hpPop('blocked',true);try{sample('impact-light-soft',{g:.8,rate:1.7});}catch(e){}return false;}
    dmg*=(E?MZRN.dmg(1)*(E.dmg||1):1)*(r.curse===MZRD.F.d?r.hard||1:1)*Math.pow(.88,has('hide'));if(has('trap')&&!E)dmg*=Math.pow(.6,has('trap'));if(has('life')&&dmg*buffMul('take')>=hpNow()){delete r.rel.life;profile.hp=Math.round(hpMax()*.5);VIT.inv=2;usePuff('#ffd24a');toast('Spare life',true);try{sample('lum-gliss',{g:.8});}catch(e){}MZRN.hud(1);return false;}
+   /* a guardian and everybody round him never hit all at once: a longer breather after each hit */{const H=MZRN.hall&&MZRN.hall();if(H&&H.st===1&&MZRD.F.guard)o={...o,inv:Math.max(o.inv||0,1.25)};}
    const res=u0(dmg,o);r.hits=(r.hits||0)+1;r.hitAll=(r.hitAll||0)+1;r.streak=0;if(E&&!E.dead&&has('thorn')){const u=mzWorld(E).sub(_a.copy(fp.p).multiplyScalar(R)).normalize();MZRN.harm(E,4*has('thorn')*(1+.06*MZRD.F.d),u.clone());}return res;};}
 /* the streak a skipping stone leaves, and the ring of a pop or a flood: a few shapes used again and again */
 const LN=[],RG=[];MZRN.streak=(a,b)=>{let o=LN.find(q=>q.t<=0);if(!o){if(LN.length>9)return;const m=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1,6),new THREE.MeshBasicMaterial({color:0x8ae4ff,transparent:true,depthWrite:false}));m.raycast=()=>{};m.userData.noShadow=1;m.userData.ink=1;scene.add(m);LN.push(o={m,t:0});}o.t=.25;o.m.visible=true;o.m.position.copy(a).lerp(b,.5);o.m.scale.set(1,a.distanceTo(b),1);o.m.quaternion.setFromUnitVectors(_a.set(0,1,0),_b.copy(b).sub(a).normalize());};

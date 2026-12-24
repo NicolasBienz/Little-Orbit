@@ -15,7 +15,11 @@ var GK={geo:new Map(),mat:null,ink:null,parts:[]};
 var GUN=window.GUN={sh:0,near:0,L:{},add(id,D){const nw=!GUN.L[id];D.id=id;GUN.L[id]=D;GK.geo.delete(id);GK.geo.delete(id+'~');if(GUN.onAdd)GUN.onAdd(id,D,nw);return D;}};
 {
 const V=()=>new THREE.Vector3(),PI=Math.PI,S=Math.sin,C=Math.cos,cl=(x,a,b)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
-function gunKit(seed,near){const L={},O=[],pts={},hs={};let cur=null,cn='body';const K={near};const open=(n,o)=>{let p=L[n];if(!p){p=L[n]={n,o:o||{},k:tkKit(seed+O.length*13)};O.push(p);}else if(o)Object.assign(p.o,o);return p;};
+/* drawing in slices: D.make runs again and again; what is drawn already is passed over, and once the time is up so is the rest. The random numbers of each shape are kept, so it comes out the same as in one go */
+const PACED=['raw','loft','tube','lathe','ball','ring','box','cut','geo','sheet','rock','gem','wind','strap','rivet','screw'];
+const pace=(k,P)=>{const R={i:0,l:[]},r0=k.rnd;P.R.push(R);k.rnd=(a=0,b=1)=>{if(P.more)return(a+b)/2;const n=R.i++;if(n>=R.l.length)R.l.push(r0());return a+(b-a)*R.l[n];};
+  for(const m of PACED){const f=k[m];k[m]=(...a)=>{if(P.in)return f(...a);const n=P.i++;if(n<P.done){R.i+=P.used[n];return k;}if(P.more||performance.now()>P.until){P.more=1;return k;}const i0=R.i;P.in=1;try{f(...a);}finally{P.in=0;}P.used[n]=R.i-i0;P.done=n+1;return k;};}return k;};
+function gunKit(seed,near,P){const L={},O=[],pts={},hs={};let cur=null,cn='body';const K={near};const open=(n,o)=>{let p=L[n];if(!p){p=L[n]={n,o:o||{},k:P?pace(tkKit(seed+O.length*13),P):tkKit(seed+O.length*13)};O.push(p);}else if(o)Object.assign(p.o,o);return p;};
   cur=open('body').k;for(const m of Object.keys(cur))if(typeof cur[m]==='function')K[m]=(...a)=>{const r=cur[m](...a);return r===cur?K:r;};
   const at0=(...a)=>cur.at(...a);
   K.part=(n,o,f)=>{const c0=cur,n0=cn;cur=open(n,o).k;cn=n;try{f&&f();}finally{cur=c0;cn=n0;}return K;};
@@ -43,11 +47,15 @@ function gunKit(seed,near){const L={},O=[],pts={},hs={};let cur=null,cn='body';c
   /* a trigger guard: a bent strap from the front of the frame to the grip. p: [z,y] points, w wide, t thick */
   K.strapYZ=(p,w,t,m,o={})=>{K.tube(p.map(([z,y])=>[o.x||0,y,z]),()=>[w/2,t/2],n(10,4),m,{ref:[1,0,0],sq:3,n:near?p.length*5:p.length*2,...o});return K;};
   K.trig=(y,z,h,m,o={})=>{K.part(o.name||'trigger',{at:[0,y,z],rot:[1,0,0],...o.part},()=>K.strapYZ([[z+.001,y+.004],[z+.006,y-h*.28],[z+.004,y-h*.62],[z+.010,y-h]],o.w||.0095,.0052,m,{n:near?14:4}));return K;};
+  K.home=()=>{cur=L.body.k;cn='body';};
   K.finish=()=>{const out=O.map(p=>({n:p.n,o:p.o,G:p.k.done()}));return{parts:out,pts,hs};};
   return K;}
 /* ---- everything into one shape, each part with its own bone ---- */
 const ATT=[['position',3,Float32Array],['normal',3,Float32Array],['aTc',4,Uint8Array,true],['aTm',4,Uint8Array],['aTu',2,Float32Array],['aTw',1,Float32Array]];
-function gunGeo(id,near){const key=id+(near?'':'~'),G0=GK.geo.get(key);if(G0)return G0;const D=GUN.L[id]||GK.extra[id],K=gunKit(id.length*131+id.charCodeAt(0)+id.charCodeAt(id.length-1)*7,near);D.make(K);const R=K.finish();let B=0;const parts=[],by={};
+/* gunGeoSlice(id,near,ms): works on a shape for ms milliseconds → true when it's there. gunGeo(id,near) = at once (finishes what slices began) */
+const JOBS=new Map();function gunGeoSlice(id,near,ms){const key=id+(near?'':'~');if(GK.geo.has(key))return true;let J=JOBS.get(key);const D=GUN.L[id]||GK.extra[id];if(!J||J.D!==D||J.mk!==D.make){const P={i:0,done:0,used:[],R:[],until:0};J={D,mk:D.make,P,K:gunKit(id.length*131+id.charCodeAt(0)+id.charCodeAt(id.length-1)*7,near,P)};JOBS.set(key,J);}
+  const P=J.P;P.until=performance.now()+ms;P.i=0;P.more=0;for(const R of P.R)R.i=0;J.K.home();J.D.make(J.K);if(P.more)return false;J.ok=1;if(ms<1e6){/* putting it together is a slice of its own */if(!J.wait){J.wait=1;return false;}}gunGeo(id,near);return true;}
+function gunGeo(id,near){const key=id+(near?'':'~'),G0=GK.geo.get(key);if(G0)return G0;let J=JOBS.get(key);const D=GUN.L[id]||GK.extra[id];if(!J||J.mk!==D.make){J={K:gunKit(id.length*131+id.charCodeAt(0)+id.charCodeAt(id.length-1)*7,near)};D.make(J.K);}else if(!J.ok){gunGeoSlice(id,near,1e9);return GK.geo.get(key);}JOBS.delete(key);const R=J.K.finish();let B=0;const parts=[],by={};
   for(const p of R.parts){const q={n:p.n,o:p.o,i:B++,at:p.o.at||[0,0,0],on:p.n==='body'?null:p.o.on||'body',mv:p.o.mv,rot:p.o.rot};parts.push(q);by[p.n]=q;if(p.o.flex)q.tip=B++;}
   const join=(list,att)=>{let nv=0,ni=0;for(const[g]of list){nv+=g.attributes.position.count;ni+=g.index.count;}const g=new THREE.BufferGeometry(),ix=nv>65535?new Uint32Array(ni):new Uint16Array(ni),si=new Uint8Array(nv*4),sw=new Uint8Array(nv*4),A=att.map(([n,k,T])=>new T(nv*k));let v=0,i=0;
     for(const[s,q]of list){const c=s.attributes.position.count,P=s.attributes.position.array;att.forEach(([n],a)=>A[a].set(s.attributes[n].array,v*att[a][1]));for(let j=0;j<s.index.count;j++)ix[i++]=s.index.array[j]+v;for(let j=0;j<c;j++){let w=0;if(q.tip)w=Math.round(255*ss(q.o.flex[0],q.o.flex[1],P[j*3+2]));si[(v+j)*4]=q.i;si[(v+j)*4+1]=q.tip||0;sw[(v+j)*4]=255-w;sw[(v+j)*4+1]=w;}v+=c;}
@@ -68,9 +76,12 @@ transformed+=normalize(objectNormal+vec3(1e-6))*uW*step(1e-4,length((modelMatrix
 gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);}`;
 GK.mats=()=>{if(GK.mat)return GK;const b=tkMat(0),m=GK.mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0});m.envMapIntensity=.35;m.userData.envSet=1;m.userData.tk=1;m.onBeforeCompile=b.onBeforeCompile;m.customProgramCacheKey=()=>b.customProgramCacheKey()+'g';
   GK.inks={};GK.inkOf=w=>GK.inks[w]||(GK.inks[w]=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:w}},vertexShader:INKV,fragmentShader:'void main(){gl_FragColor=vec4(.075,.055,.045,1.);}'}));return GK;};
+/* the same shape as it lies there: without what only shows while loading (a clip, a new shell); shares all numbers but the list of triangles */
+const gunLie=G=>{if(G.lie)return G.lie;const mag=GUN.L[G.id]?GUN.L[G.id].mag:99,hid=new Set();for(const q of G.parts)if(q.o.show&&!q.o.show(mag,{n:mag,mag,t:0,rest:1,D:GUN.L[G.id]||{mag}})){hid.add(q.i);if(q.tip)hid.add(q.tip);}if(!hid.size)return G.lie=G;
+  const cut=g=>{const o=new THREE.BufferGeometry(),ix=g.index.array,si=g.attributes.skinIndex.array,r=[];for(const n in g.attributes)o.setAttribute(n,g.attributes[n]);for(let i=0;i<ix.length;i+=3)if(!hid.has(si[ix[i]*4]))r.push(ix[i],ix[i+1],ix[i+2]);o.setIndex(new THREE.BufferAttribute(ix.length&&ix instanceof Uint32Array?new Uint32Array(r):new Uint16Array(r),1));o.boundingSphere=g.boundingSphere;o.boundingBox=g.boundingBox;return o;};return G.lie={g:cut(G.g),k:cut(G.k)};};
 /* a gun to look at or to hold. skinned: its parts can move (userData.set). ink = how thick its line is, metres of the gun */
 function gunModel(id,near=true,skinned=true,ink=.0024){const G=gunGeo(id,near),M=GK.mats(),g=new THREE.Group(),u=g.userData;u.G=G;u.id=id;
-  if(!skinned){const m=new THREE.Mesh(G.g,tkMat(0));m.castShadow=true;g.add(m);if(ink){const k=new THREE.Mesh(G.k,M.inkOf(ink));k.userData.ink=1;g.add(k);}return g;}
+  if(!skinned){const L=gunLie(G);const m=new THREE.Mesh(L.g,tkMat(0));m.castShadow=true;g.add(m);if(ink){const k=new THREE.Mesh(L.k,M.inkOf(ink));k.userData.ink=1;g.add(k);}return g;}
   const m=new THREE.SkinnedMesh(G.g,M.mat),bones=[];m.castShadow=true;const P=u.P={};
   for(const q of G.parts){const b=new THREE.Bone();b.name=q.n;bones[q.i]=b;P[q.n]={b,q,at:new THREE.Vector3(...q.at),v:0,off:false};if(q.tip){const t=new THREE.Bone();t.position.set(0,0,0);b.add(t);bones[q.tip]=t;P[q.n].tip=t;}}
   for(const q of G.parts){const p=P[q.n],o=q.on&&P[q.on];(o?o.b:m).add(p.b);p.rest=p.at.clone();if(o)p.rest.sub(o.at);p.b.position.copy(p.rest);}
@@ -88,7 +99,7 @@ function partM(g,n,out){const P=g.userData.P;out.identity();for(let p=P[n];p;p=p
 function gunPoint(g,name,out){const pt=g.userData.G.pts[name];if(!pt)return null;const a=g.userData.P[pt.p];out.set(pt.v[0]-a.at.x,pt.v[1]-a.at.y,pt.v[2]-a.at.z);return out.applyMatrix4(partM(g,pt.p,_pm));}
 /* everything that shows only with so many rounds left */
 GUN.showAll=(g,n=g.userData.G.id&&GUN.L[g.userData.G.id]?GUN.L[g.userData.G.id].mag:99)=>{for(const q of g.userData.G.parts)if(q.o.show)gunPart(g,q.n,q.o.show(n,{n,mag:n,t:0,rest:1})?0:'off');};
-Object.assign(window,{gunKit,gunGeo,gunModel,gunPart,partM,gunPoint});GK.extra={};
+Object.assign(window,{gunKit,gunGeo,gunGeoSlice,gunModel,gunPart,partM,gunPoint});GK.extra={};
 
 /* ================= the hands ================= one glove, worked out once as a smooth skin round palm, three fingers, thumb and a rolled cuff; its fingers bend about their joints (each corner knows its joint and how far past it) */
 const FX=[.0325,0,-.0325],FL=[.030,.026,.021],FR=.0162,KY=.034,KZ=-.002,TB=[.034,-.026,.008],TD=[.70,.66,.27],TL=[.036,.030],TR=.0178,CUFF=-.070;
@@ -101,15 +112,16 @@ const dFing=(p,f)=>cap(p,[FX[f],KY-.012,KZ],[FX[f]*(1+.0),KY+FT-.004,KZ],FR,FR*1
 const dPalm=p=>{/* a soft pillow, fuller at the back */const x=Math.abs(p[0])-.0290,y=Math.abs(p[1]+.010)-.0290,z=Math.abs(p[2]+.0035)-.0070,q=Math.hypot(Math.max(x,0),Math.max(y,0),Math.max(z,0))+Math.min(Math.max(x,y,z),0);return q-.0205;};
 const dCuff=p=>{const h=Math.hypot(p[0]*.94,p[2]+.002)-.0300,y=p[1]-CUFF;return Math.hypot(Math.max(Math.abs(h)-.0035,0),Math.max(Math.abs(y)-.0045,0))-.0105;},dWrist=p=>cap(p,[0,-.030,-.002],[0,CUFF,-.002],.0285,.0290);
 const dHand=p=>{let d=smin(dPalm(p),dWrist(p),.016);let f=1e9;for(let i=0;i<3;i++)f=smin(f,dFing(p,i),.0035);d=smin(d,f,.010);d=smin(d,dThumb(p),.013);return smin(d,dCuff(p),.0045);};
-let HG=null;
-function handGeo(st){/* surface nets */const lo=[-.066,-.0890,-.054],hi=[.108,.1345,.056],n=[0,1,2].map(i=>Math.ceil((hi[i]-lo[i])/st)+1),D=new Float32Array(n[0]*n[1]*n[2]),id=(i,j,k)=>i+n[0]*(j+n[1]*k),p=[0,0,0];
-  for(let k=0;k<n[2];k++)for(let j=0;j<n[1];j++)for(let i=0;i<n[0];i++){p[0]=lo[0]+i*st;p[1]=lo[1]+j*st;p[2]=lo[2]+k*st;D[id(i,j,k)]=dHand(p);}
-  const vi=new Int32Array(D.length).fill(-1),P=[],I=[];for(let k=0;k<n[2]-1;k++)for(let j=0;j<n[1]-1;j++)for(let i=0;i<n[0]-1;i++){let c=0,X=0,Y=0,Z=0;const q=(a,b,ca,cb)=>{const da=D[id(i+ca[0],j+ca[1],k+ca[2])],db=D[id(i+cb[0],j+cb[1],k+cb[2])];if(da<0!==db<0){const t=da/(da-db);X+=ca[0]+(cb[0]-ca[0])*t;Y+=ca[1]+(cb[1]-ca[1])*t;Z+=ca[2]+(cb[2]-ca[2])*t;c++;}};
+let HG=null,HGJ=null;/* 100 ms of work: handWarm(ms) does it in slices beforehand → true when it's there */
+const handWarm=ms=>{if(HG)return true;const J=HGJ||(HGJ=handGeo(.0046)),t=performance.now()+ms;for(;;){const q=J.next();if(q.done){HG=q.value;HGJ=null;return true;}if(performance.now()>t)return false;}};
+function* handGeo(st){/* surface nets */const lo=[-.066,-.0890,-.054],hi=[.108,.1345,.056],n=[0,1,2].map(i=>Math.ceil((hi[i]-lo[i])/st)+1),D=new Float32Array(n[0]*n[1]*n[2]),id=(i,j,k)=>i+n[0]*(j+n[1]*k),p=[0,0,0];
+  for(let k=0;k<n[2];k++,yield)for(let j=0;j<n[1];j++)for(let i=0;i<n[0];i++){p[0]=lo[0]+i*st;p[1]=lo[1]+j*st;p[2]=lo[2]+k*st;D[id(i,j,k)]=dHand(p);}
+  const vi=new Int32Array(D.length).fill(-1),P=[],I=[];for(let k=0;k<n[2]-1;k++,yield)for(let j=0;j<n[1]-1;j++)for(let i=0;i<n[0]-1;i++){let c=0,X=0,Y=0,Z=0;const q=(a,b,ca,cb)=>{const da=D[id(i+ca[0],j+ca[1],k+ca[2])],db=D[id(i+cb[0],j+cb[1],k+cb[2])];if(da<0!==db<0){const t=da/(da-db);X+=ca[0]+(cb[0]-ca[0])*t;Y+=ca[1]+(cb[1]-ca[1])*t;Z+=ca[2]+(cb[2]-ca[2])*t;c++;}};
       for(let a=0;a<2;a++)for(let b=0;b<2;b++){q(0,0,[0,a,b],[1,a,b]);q(0,0,[a,0,b],[a,1,b]);q(0,0,[a,b,0],[a,b,1]);}if(c){vi[id(i,j,k)]=P.length/3;P.push(lo[0]+(i+X/c)*st,lo[1]+(j+Y/c)*st,lo[2]+(k+Z/c)*st);}}
   const qd=(a,b,c,d,f)=>{if(a<0||b<0||c<0||d<0)return;f?I.push(a,b,c,a,c,d):I.push(a,c,b,a,d,c);};
   for(let k=1;k<n[2]-1;k++)for(let j=1;j<n[1]-1;j++)for(let i=1;i<n[0]-1;i++){const d=D[id(i,j,k)]<0;if(d!==D[id(i+1,j,k)]<0)qd(vi[id(i,j-1,k-1)],vi[id(i,j,k-1)],vi[id(i,j,k)],vi[id(i,j-1,k)],d);if(d!==D[id(i,j+1,k)]<0)qd(vi[id(i-1,j,k-1)],vi[id(i-1,j,k)],vi[id(i,j,k)],vi[id(i,j,k-1)],d);if(d!==D[id(i,j,k+1)]<0)qd(vi[id(i-1,j-1,k)],vi[id(i,j-1,k)],vi[id(i,j,k)],vi[id(i-1,j,k)],d);}
   const N=P.length/3,pos=new Float32Array(P),nor=new Float32Array(P.length),jn=new Uint8Array(N),e=.0008,g=[0,0,0];
-  for(let v=0;v<N;v++){for(let it=0;it<3;it++){for(let d=0;d<3;d++)p[d]=pos[v*3+d];const d0=dHand(p);for(let d=0;d<3;d++){p[d]+=e;const a=dHand(p);p[d]-=2*e;const b=dHand(p);p[d]+=e;g[d]=(a-b)/(2*e);}const l=g[0]*g[0]+g[1]*g[1]+g[2]*g[2]||1;if(it<2)for(let d=0;d<3;d++)pos[v*3+d]-=g[d]*d0/l;}
+  for(let v=0;v<N;v++){if(v%60===59)yield;for(let it=0;it<3;it++){for(let d=0;d<3;d++)p[d]=pos[v*3+d];const d0=dHand(p);for(let d=0;d<3;d++){p[d]+=e;const a=dHand(p);p[d]-=2*e;const b=dHand(p);p[d]+=e;g[d]=(a-b)/(2*e);}const l=g[0]*g[0]+g[1]*g[1]+g[2]*g[2]||1;if(it<2)for(let d=0;d<3;d++)pos[v*3+d]-=g[d]*d0/l;}
     const l=Math.hypot(...g)||1;for(let d=0;d<3;d++)nor[v*3+d]=g[d]/l;
     /* which joint, how far past it */const x=pos[v*3],y=pos[v*3+1],z=pos[v*3+2];p[0]=x;p[1]=y;p[2]=z;let f=x>FX[0]/2?0:x>FX[2]/2?1:2;const df=dFing(p,f),dt=dThumb(p);let J=0,W=0;
     if(dt<df&&dt<.010&&!(y>KY+.004)){const t=(x-TB[0])*td[0]+(y-TB[1])*td[1]+(z-TB[2])*td[2],m=1-ss(.002,.012,dt);if(t>TL[0]-.012){J=10;W=ss(TL[0]-.012,TL[0]+.012,t);}else{J=9;W=ss(-.014,.012,t)*m;}}
@@ -143,10 +155,10 @@ const HMV=`varying vec3 vN,vV;void main(){vN=normalize(normalMatrix*normal);vec4
 let HFP=null,HTP=null;
 const handMats=fp_=>{if(fp_)return HFP||(HFP={m:new THREE.ShaderMaterial({uniforms:{uCol:{value:new THREE.Color('#fffdf3').convertLinearToSRGB()}},vertexShader:HMV,fragmentShader:HMF,side:THREE.DoubleSide}),d:new THREE.MeshBasicMaterial({color:0x15100d,toneMapped:false})});
   return HTP||(HTP={m:new THREE.MeshStandardMaterial({color:0xf4f0ea,roughness:.6,metalness:0,envMapIntensity:.3,side:THREE.DoubleSide}),d:new THREE.MeshBasicMaterial({color:0x15100d})});};
-function gunHand(left,fp_){if(!HG)HG=handGeo(.0046);const g=new THREE.Group(),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(HG.N*3),3).setUsage(THREE.DynamicDrawUsage));geo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(HG.N*3),3).setUsage(THREE.DynamicDrawUsage));let ix=HG.ix;if(left){ix=ix.slice();for(let i=0;i<ix.length;i+=3){const a=ix[i];ix[i]=ix[i+1];ix[i+1]=a;}}geo.setIndex(new THREE.BufferAttribute(ix,1));geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.02,0),.16);
+function gunHand(left,fp_){if(!HG)handWarm(1e9);const g=new THREE.Group(),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(HG.N*3),3).setUsage(THREE.DynamicDrawUsage));geo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(HG.N*3),3).setUsage(THREE.DynamicDrawUsage));let ix=HG.ix;if(left){ix=ix.slice();for(let i=0;i<ix.length;i+=3){const a=ix[i];ix[i]=ix[i+1];ix[i+1]=a;}}geo.setIndex(new THREE.BufferAttribute(ix,1));geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.02,0),.16);
   const M=handMats(fp_),m=new THREE.Mesh(geo,M.m),k=new THREE.Mesh(geo,GK.mats().inkOf(.0026)),d=new THREE.Mesh(darts(),M.d);if(left)d.scale.x=-1;k.userData.ink=1;m.castShadow=!fp_;for(const o of[m,k,d]){o.frustumCulled=false;o.raycast=()=>{};}g.add(m,k,d);const H={g,geo,G:HG,left,v:new Float32Array(HK),ok:false,cur:new Float32Array(HK)};H.set=v=>handPose(H,v);H.set(HANDS.open);return H;}
 /* put a hand so that what it holds is at p (thumb side u, fingers f), in the space its group lives in */
 const _X=V(),_Y=V(),_Z=V(),_M=new THREE.Matrix4();
 function handAt(H,p,u,f,v){const s=H.left?-1:1;_Y.copy(f).normalize();_X.copy(u).addScaledVector(_Y,-u.dot(_Y)).normalize().multiplyScalar(s);_Z.crossVectors(_X,_Y);H.g.quaternion.setFromRotationMatrix(_M.makeBasis(_X,_Y,_Z));H.g.position.set(-s*v[16],-v[17],-v[18]).applyQuaternion(H.g.quaternion).add(p);}
-Object.assign(window,{HANDS,HN,handGrip,gunHand,handAt,HAND_CUFF:CUFF});
+Object.assign(window,{handWarm,HANDS,HN,handGrip,gunHand,handAt,HAND_CUFF:CUFF});
 }
