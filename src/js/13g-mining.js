@@ -114,7 +114,7 @@ function mineJob(st){const F=mineField(st);if(MINE_JOB&&MINE_JOB.F===F)return MI
 function mineWork(st,ms){const J=mineJob(st),t=performance.now();while(!J.geos&&(ms==null||performance.now()-t<ms))if(J.it.next().done)break;return J.geos;}
 /* ---- making the world ---- */
 function makeMiningWorld(){const R0=MINE_R,keepR=R,V=(...a)=>new THREE.Vector3(...a);
-  const s={v:2,size:R0*2,theme:'earth',mineV:2,drillV:1,name:'Mining facilities',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[],rivers:[],target:.04},nature:1,loose:1,plantsV:99,mine:{seed:1+Math.floor(Math.random()*1e9)}};
+  const s={v:2,size:R0*2,theme:'earth',mineV:2,name:'Mining facilities',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[],rivers:[],target:.04},nature:1,loose:1,plantsV:99,mine:{seed:1+Math.floor(Math.random()*1e9)}};
   R=R0;try{genWater(s);const M=s.mine;Object.defineProperty(M,'st',{value:s,enumerable:false,configurable:true});
     /* where the pit goes, and which way the caves run from it: everywhere they come up must be dry */
     const at=(Q,e1,e2,x,y,z)=>{const p=Q.clone().multiplyScalar(R0),a=Math.hypot(x,y)/R0,t=e1.clone().multiplyScalar(x).addScaledVector(e2,y);if(t.lengthSq()>1e-9)t.normalize();return Q.clone().multiplyScalar(Math.cos(a)).addScaledVector(t,Math.sin(a)).normalize().multiplyScalar(R0-z);};
