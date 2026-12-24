@@ -82,7 +82,7 @@ function mcrFavour(id){const S=mcrS(),C=MCCAST[id],F=C.fav,N=mcrFolk[id];if(S.fa
 /* ================= the first ten minutes ================= */
 const mcrRoadLines=['Keep up! Walking is free, which is why we do so much of it.','That big thing? The Great Clockwork. Forty metres, two bells, not one tick.','Nobody knows what it’s for. I’ve filed it under “tall”.','We work, the whistle blows, we dance, we charge. Three hundred years. Somebody must be pleased.','To the right, Cogtown. Oil, beds, a shop. You’ll want the last two.','Your predecessor was a doorstop. Very reliable. No ambition.','Here we are. The works.'];
 function*mcrWelcome(N){const S=()=>mcrS(),me=()=>fp&&!fp.inRocket&&!flight&&!LND.on&&fp.y<3;
- if(!(S().st>=1)){yield{go:mcrSpotAt('dock',1.2,8.2,Math.PI)};yield{until:()=>me()&&fp.p.angleTo(N.q)*MEC_R<13&&!CIN.on&&!dlg,pose:'note'};
+ if(!(S().st>=1)){yield{go:mcrSpotAt('dock',1.2,8.2,Math.PI)};let w0=0;/* the first look round (mecFirst) comes before him */yield{until:dt=>me()&&fp.p.angleTo(N.q)*MEC_R<13&&!CIN.on&&!dlg&&(state.mecF||MEC.noFirst||(w0+=dt||0)>15),pose:'note'};
   mcrBub(N,'!',1.8);mcrVoice(N,3);yield{wait:1.1,pose:'startled'};
   const e=()=>{const d=_mlB.copy(N.p).normalize().sub(fp.p);const q=fp.p.clone().addScaledVector(d.normalize(),1.75/MEC_R).normalize();return{k:'any',at:'dock',xz:mecXZ('dock',q),p:q.clone().multiplyScalar(MEC_R+mecH(q)),f:null};};
   for(let i=0;i<4&&me()&&N.p.distanceTo(mcrMe())>2.4;i++)yield{go:e(),run:1.6};

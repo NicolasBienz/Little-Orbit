@@ -24,3 +24,8 @@
 .lxst{display:inline-flex;gap:1px}.lxst svg{width:21px;height:21px}.lxst path{fill:#cfc4b0;stroke:#14112b;stroke-width:2}.lxst .on path{fill:#ffcf3a}
 body.luxblind #luxH svg{visibility:hidden}body.luxow::after{content:'';position:fixed;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 90px 30px rgba(120,60,220,.75)}
 @media(max-width:760px){.lxsc{grid-template-columns:1fr}}
+/* the lost spell, wild magic (13os) */
+.lxls{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:center}.lxls>svg{width:300px;max-width:100%}.lxls text{font:700 19px Fredoka,sans-serif}.lxls text.b{font-size:42px;fill:#fff}.lxls text.s{font-size:19px;fill:#d8c8ff}
+.lxls ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}.lxls li{display:flex;align-items:center;gap:8px;min-height:40px;padding:3px 8px;border:3px solid #14112b;border-radius:12px;background:#b7a8d8;color:#14112b}.lxls li.ok{background:#fff1c4}.lxls li i{flex:none;width:28px;height:28px;border-radius:50%;background:#2a1d52;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:15px;overflow:hidden}.lxls li.ok i{background:#ffcf3a;color:#14112b}.lxls li b{flex:1;font-size:15px;line-height:1.15}.lxls li em{font-style:normal;font-size:14px;white-space:nowrap}.lxls li>svg{width:22px;height:22px}.lxls li.big{grid-column:1/-1}
+body.luxwild::before{content:'';position:fixed;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 80px 14px rgba(255,130,220,.38);animation:luxw 2.4s ease-in-out infinite alternate}@keyframes luxw{to{box-shadow:inset 0 0 80px 14px rgba(110,200,255,.42)}}
+@media(max-width:760px){.lxls{grid-template-columns:1fr}.lxls ul{grid-template-columns:1fr}}
