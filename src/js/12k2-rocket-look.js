@@ -56,7 +56,7 @@ function rkProfile(mdl){const h=mdl.getObjectByName('Hull');if(!h)return y=>.43;
   const ks=Object.keys(B).map(Number).sort((a,b)=>a-b),f=y=>{const b=y*20,i0=Math.floor(b),t=b-i0;const r0=B[i0]??B[ks.reduce((p,k)=>Math.abs(k-i0)<Math.abs(p-i0)?k:p,ks[0])],r1=B[i0+1]??r0;return r0+(r1-r0)*t;};
   h.geometry.computeBoundingBox();f.top=h.geometry.boundingBox.max.y;f.bot=h.geometry.boundingBox.min.y;h.userData.prof=f;return f;}
 var RK_STK_TX={};
-function rkStickerTex(k){if(RK_STK_TX[k])return RK_STK_TX[k];const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';x.font='84px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
+function rkStickerTex(k){if(RK_STK_TX[k])return RK_STK_TX[k];const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';x.font='84px "Orbit Icons","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
   /* die-cut: a white outline all round, then the picture */x.filter='brightness(0) invert(1)';for(let a=0;a<16;a++)x.fillText(k,64+Math.cos(a/16*6.283)*6,68+Math.sin(a/16*6.283)*6);x.filter='none';x.fillText(k,64,68);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return RK_STK_TX[k]=t;}
 function rkApplyLook(g,kind,L){const mdl=g.children.find(c=>!c.userData.rkDecor);if(!mdl)return;for(const c of[...g.children])if(c.userData.rkDecor)g.remove(c);
