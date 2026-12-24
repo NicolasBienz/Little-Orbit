@@ -9,11 +9,12 @@
    mesh is made from (mineMesh: surface nets over blocks round the caves), so what you see is what you touch, and the mesh is closed:
    there is nothing to fall through. Where a cave or the pit comes out, that mesh also carries the ground of a round patch (st.mine.mouths);
    the planet leaves the patch out (inMouth in 03) and the mesh reaches a metre under its edge.
-   MW.inT: you're underground. The world is made once and saved (MKEY); mineV 2 replaced the first version (round hills with tubes) */
+   MW.inT: you're underground. The world is made once and saved (MKEY); mineV 2 replaced the first version (round hills with tubes);
+   mineV 3 (13g1) added the shaft, the main road and the three levels under it: M.shaft, M.flats [{c, r0, r1, h}] = ground made level */
 var MINING_POS=new THREE.Vector3(-260,-40,120),MKEY='neon-orbit-mining-v1',MINE_R=70;
 var MW={on:false,inT:false,g:new THREE.Group(),st:null,deep:0,glow:[],spike:[]};scene.add(MW.g);
 function miningState(){let st=null;try{st=fixUp(STORE.get(MKEY));}catch(e){}
-  if(!st||!st.mine||st.mineV!==2){const old=st;st=makeMiningWorld();if(old&&old.items){/* the first version of this world: what you built or stored there waits in this one's storage */st.storage=Object.assign({},old.storage);for(const it of Object.values(old.items))if(it.lot&&ITEM_BY[it.type])st.storage[it.type]=(st.storage[it.type]||0)+1;st.credits=old.credits||0;}try{STORE.set(MKEY,st);}catch(e){}}return st;}
+  if(!st||!st.mine||!(st.mineV>=2)){const old=st;st=makeMiningWorld();if(old&&old.items){/* the first version of this world: what you built or stored there waits in this one's storage */st.storage=Object.assign({},old.storage);for(const it of Object.values(old.items))if(it.lot&&ITEM_BY[it.type])st.storage[it.type]=(st.storage[it.type]||0)+1;st.credits=old.credits||0;}try{STORE.set(MKEY,st);}catch(e){}}if(st.mineV<3)try{mnUpgrade(st);STORE.set(MKEY,st);}catch(e){console.error(e);}return st;}
 /* ---- noise ---- */
 function mineNoise(seed){const p=new Uint8Array(512);let s=seed>>>0||1;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};const a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}for(let i=0;i<512;i++)p[i]=a[i&255];
   const G=[1,1,0,-1,1,0,1,-1,0,-1,-1,0,1,0,1,-1,0,1,1,0,-1,-1,0,-1,0,1,1,0,-1,1,0,1,-1,0,-1,-1],g=(h,x,y,z)=>{h=(h%12)*3;return G[h]*x+G[h+1]*y+G[h+2]*z;};
@@ -35,6 +36,7 @@ function mineRaw(M,x,y,z,wat){const N=M.noise||(Object.defineProperty(M,'noise',
   const at=c=>Math.acos(Math.max(-1,Math.min(1,x*c[0]+y*c[1]+z*c[2])))*R0;
   if(M.land){const d=at(M.land);if(d<17)h*=mSS(7,17,d);}
   for(const E of M.exits||[]){const d=at(E.c);if(d<14)h=h*mSS(5,14,d)+E.h*(1-mSS(5,14,d));}
+  for(const F of M.flats||[]){const d=at(F.c);if(d<F.r1)h=F.h+(h-F.h)*mSS(F.r0,F.r1,d);}
   /* the open pit: one road that winds down its walls to the floor, 4.2 m lower each time round; it lands just past the way into the caves
      (on the +x side) and has climbed clear over it when it comes round again */
   const Q=M.pit;if(Q){const d=at(Q.c);if(d<Q.r+9){const u=x*Q.e1[0]+y*Q.e1[1]+z*Q.e1[2],v=x*Q.e2[0]+y*Q.e2[1]+z*Q.e2[2],th0=Math.atan2(v,u)/6.28319+.5+Q.ph,th=th0-Math.floor(th0),dd=d+1.1*N(px*.16,py*.16,pz*.16)*mSS(6,11,d),s=Q.s,t=Math.max(0,Math.min(1,(Q.r-dd)/(Q.r-6.2))),deep=t*Q.d,kk=deep/s+th,fl=Math.floor(kk),
@@ -45,7 +47,7 @@ function mineRaw(M,x,y,z,wat){const N=M.noise||(Object.defineProperty(M,'noise',
 const MCF=[(u,v)=>[1,-v,-u],(u,v)=>[-1,-v,u],(u,v)=>[u,1,v],(u,v)=>[u,-1,-v],(u,v)=>[u,-v,1],(u,v)=>[-u,-v,-1]];
 var MINE_FLD=new WeakMap(),MINE_ALL=new Map(),MINE_N=224;
 /* heights are worked out where they're asked for, and kept (NaN: not yet); mineFill does the rest. Worlds with the same seed and water share them */
-function mineField(st,n=MINE_N){const M=st.mine;let F=MINE_FLD.get(M);if(!F)MINE_FLD.set(M,F={});if(F[n])return F[n];const W=st.water||{lakes:[],rivers:[]},id=[M.seed,W.lakes.length,W.rivers.length,(M.pit||{c:[]}).c.join(),n].join('|');let G=M.pit&&MINE_ALL.get(id);
+function mineField(st,n=MINE_N){const M=st.mine;let F=MINE_FLD.get(M);if(!F)MINE_FLD.set(M,F={});if(F[n])return F[n];const W=st.water||{lakes:[],rivers:[]},id=[M.seed,W.lakes.length,W.rivers.length,(M.pit||{c:[]}).c.join(),n,JSON.stringify(M.flats||0)].join('|');let G=M.pit&&MINE_ALL.get(id);
   if(!G){G={n,faces:MCF.map(()=>new Float32Array(n*n).fill(NaN)),tex:null,full:false,M,W:W.lakes.length+W.rivers.length?W:null};if(M.pit){MINE_ALL.set(id,G);if(MINE_ALL.size>4)MINE_ALL.delete(MINE_ALL.keys().next().value);}}return F[n]=G;}
 const _mv=new THREE.Vector3();
 function mineTexel(F,f,i,j){const A=F.faces[f],k=j*F.n+i;let h=A[k];if(h===h)return h;_mv.set(...MCF[f]((i+.5)/F.n*2-1,(j+.5)/F.n*2-1)).normalize();let wat=null;if(F.W){const r=R;R=MINE_R;wat=waterDist(_mv,F.W);R=r;}return A[k]=mineRaw(F.M,_mv.x,_mv.y,_mv.z,wat);}
@@ -75,19 +77,20 @@ function mineH(d,M,Rr){M=M||(state&&state.mine);if(!M)return 0;const F=(MINE_FLD
   return(a*(1-fu)+b*fu)*(1-fv)+(c*(1-fu)+e*fu)*fv;}
 /* ---- the caves ---- distance to their wall at a point (metres from the planet's middle), negative inside */
 function mineCave(M,x,y,z,far=1.5){let D=1e9;const N=M.noise||mineRaw(M,1,0,0)*0||M.noise,K=.9;let nz=null,fz=0;const rp=Math.sqrt(x*x+y*y+z*z);
-  for(const S of M.segs){const a=S.a,ex=S.b[0]-a[0],ey=S.b[1]-a[1],ez=S.b[2]-a[2],l2=ex*ex+ey*ey+ez*ez,qx=x-a[0],qy=y-a[1],qz=z-a[2];let t=l2>1e-6?(qx*ex+qy*ey+qz*ez)/l2:0;t=t<0?0:t>1?1:t;const dx=qx-ex*t,dy=qy-ey*t,dz=qz-ez*t,r=S.ra+(S.rb-S.ra)*t;let d=Math.sqrt(dx*dx+dy*dy+dz*dz)-r;if(d>far+1.2)continue;
+  for(const S of M.shaft?mnSegs(M,x,y,z):M.segs){const a=S.a,ex=S.b[0]-a[0],ey=S.b[1]-a[1],ez=S.b[2]-a[2],l2=ex*ex+ey*ey+ez*ez,qx=x-a[0],qy=y-a[1],qz=z-a[2];let t=l2>1e-6?(qx*ex+qy*ey+qz*ez)/l2:0;t=t<0?0:t>1?1:t;const dx=qx-ex*t,dy=qy-ey*t,dz=qz-ez*t,r=S.ra+(S.rb-S.ra)*t;let d;const vv=S.v;if(vv){/* a flattened hall */const h=(dx*x+dy*y+dz*z)/rp,h2=h/vv;d=(Math.sqrt(Math.max(0,dx*dx+dy*dy+dz*dz-h*h)+h2*h2)-r)*(Math.abs(h2)>r*.6?vv:1);}else d=Math.sqrt(dx*dx+dy*dy+dz*dz)-r;if(d>far+1.2)continue;
     if(nz==null){nz=.62*N(x*.33,y*.33,z*.33)+.30*N(x*.9+5,y*.9,z*.9);fz=.12*N(x*.6,y*.6,z*.6);}
-    d+=nz*Math.min(1.5,.45+r*.12);const cx=a[0]+ex*t,cy=a[1]+ey*t,cz=a[2]+ez*t,fl=Math.sqrt(cx*cx+cy*cy+cz*cz)-r*.55+fz-rp;   /* below the floor: rock again */
+    d+=nz*Math.min(1.5,.45+r*.12);const cx=a[0]+ex*t,cy=a[1]+ey*t,cz=a[2]+ez*t,fl=Math.sqrt(cx*cx+cy*cy+cz*cz)-r*.55*(vv||1)+fz-rp;   /* below the floor: rock again */
     {const h=Math.max(.45-Math.abs(d-fl),0)/.45;d=Math.max(d,fl)+h*h*.45*.25;}
     if(D>1e8)D=d;else{const h=Math.max(K-Math.abs(D-d),0)/K;D=Math.min(D,d)-h*h*K*.25;}}
-  return D;}
+  return M.shaft?mnMore(M,x,y,z,rp,D,N):D;}
 /* free space at a point (metres from the planet's middle): how far from rock, roughly; negative in it */
 function mineFree(M,x,y,z){const r=Math.sqrt(x*x+y*y+z*z),t=r-(MINE_R+mineH({x:x/r,y:y/r,z:z/r},M));return t>.6?t:Math.max(t,-mineCave(M,x,y,z));}
 /* ---- the mesh: surface nets over blocks of cells round the caves, the pit and the mouths ---- */
-function*mineMesh(st){const M=st.mine;const VS=.55,B=8,blocks=new Map(),R0=MINE_R,key=(i,j,k)=>(i+512)*1048576+(j+512)*1024+(k+512),bk=x=>Math.floor(x/(VS*B));
+function*mineMesh(st,o){const M=st.mine,Sg=o?o.segs:M.shaft?mnLv(M)[1].segs:M.segs;const VS=.55,B=8,blocks=new Map(),R0=MINE_R,key=(i,j,k)=>(i+512)*1048576+(j+512)*1024+(k+512),bk=x=>Math.floor(x/(VS*B));
   const mark=(x,y,z,r)=>{const a=[x,y,z].map(v=>bk(v-r)),b=[x,y,z].map(v=>bk(v+r));for(let i=a[0];i<=b[0];i++)for(let j=a[1];j<=b[1];j++)for(let k=a[2];k<=b[2];k++)blocks.set(key(i,j,k),[i,j,k]);};
-  for(const S of M.segs){const L=Math.hypot(S.b[0]-S.a[0],S.b[1]-S.a[1],S.b[2]-S.a[2]),n=Math.max(1,Math.ceil(L/2));for(let i=0;i<=n;i++){const t=i/n;mark(...[0,1,2].map(q=>S.a[q]+(S.b[q]-S.a[q])*t),S.ra+(S.rb-S.ra)*t+1.6);}}
-  const mo=M.mouths.map(m=>({v:new THREE.Vector3(...m.c),a:m.r/R0}));const v=new THREE.Vector3();
+  if(o)o.mark(mark);else if(M.shaft)mnMark(mark,M,1);
+  for(const S of Sg){const L=Math.hypot(S.b[0]-S.a[0],S.b[1]-S.a[1],S.b[2]-S.a[2]),n=Math.max(1,Math.ceil(L/2));for(let i=0;i<=n;i++){const t=i/n;mark(...[0,1,2].map(q=>S.a[q]+(S.b[q]-S.a[q])*t),S.ra+(S.rb-S.ra)*t+1.6);}}
+  const mo=(o?[]:M.mouths).map(m=>({v:new THREE.Vector3(...m.c),a:m.r/R0}));const v=new THREE.Vector3();
   for(const m of mo){const[e1,e2]=basisAt(m.v),rr=m.a*R0+1.6;for(let x=-rr;x<=rr;x+=1.6)for(let y=-rr;y<=rr;y+=1.6){if(x*x+y*y>rr*rr*1.1)continue;v.copy(m.v).addScaledVector(e1,x/R0).addScaledVector(e2,y/R0).normalize();const h=mineH(v,M);v.multiplyScalar(R0+h);mark(v.x,v.y,v.z,1.7);}}
   /* values at the grid's corners, block by block (neighbouring blocks share their faces through one table) */
   const val=new Map(),gk=(i,j,k)=>(i+4096)*67108864+(j+4096)*8192+(k+4096),at=(i,j,k)=>{const q=gk(i,j,k);let d=val.get(q);if(d===undefined){d=mineFree(M,i*VS,j*VS,k*VS);val.set(q,d);}return d;};
@@ -102,7 +105,7 @@ function*mineMesh(st){const M=st.mine;const VS=.55,B=8,blocks=new Map(),R0=MINE_
   /* normals from the field itself (smooth); how deep and shut in each corner is, for the light; and whether it's plain ground */
   const nv=pos.length/3,nor=new Float32Array(nv*3),dk=new Float32Array(nv),gnd=new Uint8Array(nv),h=.3;
   for(let i=0;i<nv;i++){if(i%400===399)yield;const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2],f=mineFree(M,x,y,z),nx=mineFree(M,x+h,y,z)-mineFree(M,x-h,y,z),ny=mineFree(M,x,y+h,z)-mineFree(M,x,y-h,z),nz=mineFree(M,x,y,z+h)-mineFree(M,x,y,z-h),l=Math.hypot(nx,ny,nz)||1;nor[i*3]=nx/l;nor[i*3+1]=ny/l;nor[i*3+2]=nz/l;
-    const r=Math.hypot(x,y,z);v.set(x/r,y/r,z/r);const H=mineH(v,M),t=r-(R0+H);dk[i]=mSS(.3,5.5,-t);let near=9;for(const q of mo)near=Math.min(near,(v.angleTo(q.v)-q.a)*R0);const gr=t>-.22;gnd[i]=gr&&near>1.1?1:0;
+    const r=Math.hypot(x,y,z);v.set(x/r,y/r,z/r);const H=mineH(v,M),t=r-(R0+H);dk[i]=mSS(.3,5.5,-t);if(o&&o.glow)dk[i]=1+o.glow(x,y,z);let near=9;for(const q of mo)near=Math.min(near,(v.angleTo(q.v)-q.a)*R0);const gr=t>-.22;gnd[i]=gr&&near>1.1?1:0;
     /* past the rim of its patch the ground tucks in just under the planet's own */if(near>-.25&&gr){const s=.07;pos[i*3]-=x/r*s;pos[i*3+1]-=y/r*s;pos[i*3+2]-=z/r*s;}}
   /* in pieces of about 9 m, so only what's in view is drawn and rays skip the rest */
   const ch=new Map();for(const q of quads){if(gnd[q[0]]&&gnd[q[1]]&&gnd[q[2]]&&gnd[q[3]])continue;const a=q[0]*3,k=[0,1,2].map(o=>Math.floor(pos[a+o]/9)).join();(ch.get(k)||ch.set(k,[]).get(k)).push(q);}
@@ -163,24 +166,24 @@ function mineThings(s,P){const M=s.mine,R0=MINE_R,V=(...a)=>new THREE.Vector3(..
 /* are you in the caves right under this spot (a lake up there is no water down here)? */
 function mineUnder(M,n,H){if(!fp||fp.y==null||fp.y>H-2.2)return false;const r=MINE_R+fp.y+.9;return mineCave(M,n.x*r,n.y*r,n.z*r)<.6;}
 /* ---- walking on it ---- the ground under where you are: in a cave its floor, else the land. Far from you it's always the land */
-{const gH0=groundH;groundH=function(d){if(!MW.on)return gH0(d);const M=state.mine,n=d.lengthSq()>.99&&d.lengthSq()<1.01?d:d.clone().normalize(),H=mineH(n,M),g=gH0(n);if(waterDist(n)<.8&&!mineUnder(M,n,H))return g+H;
-    if(!fp||fp.y==null||n.angleTo(fp.p)*R>14)return H;const y=Math.max(fp.y,-40)+.95;if(y>H+1.2&&!M.mouths.some(q=>n.x*q.c[0]+n.y*q.c[1]+n.z*q.c[2]>Math.cos((q.r+1)/R)))return H;
-    const f=mineFloorAt(M,n,y);if(f!=null)return f;/* the chest would be in rock: a step up, if there's room above it */for(let k=1;k<=4;k++){const q=mineFloorAt(M,n,y+k*.35);if(q!=null)return q;}return Math.max(H,fp.y);};}
+{const gH0=groundH;groundH=function(d){if(!MW.on||!state.mine)return gH0(d);/* the flag is a frame late when you go from one world to the next */const M=state.mine,n=d.lengthSq()>.99&&d.lengthSq()<1.01?d:d.clone().normalize(),H=mineH(n,M),g=gH0(n);if(waterDist(n)<.8&&!mineUnder(M,n,H))return g+H;
+    if(!fp||fp.y==null||n.angleTo(fp.p)*R>14)return H;const y=Math.max(fp.y,-61)+.95;if(y>H+1.2&&!M.mouths.some(q=>n.x*q.c[0]+n.y*q.c[1]+n.z*q.c[2]>Math.cos((q.r+1)/R)))return H;
+    const f=mineFloorAt(M,n,y);if(f!=null)return MN.on?mnFloor(n,f,y):f;/* the chest would be in rock: a step up, if there's room above it */for(let k=1;k<=4;k++){const q=mineFloorAt(M,n,y+k*.35);if(q!=null)return q;}return Math.max(H,fp.y);};}
 /* bumping into rock: knees, chest and head each need .3 m */
-function minePen(d,y){if(!MW.on||y<-1e8)return 0;const M=state.mine;let pen=0;for(const h of[.5,1.0,1.5]){const r=R+y+h,f=mineFree(M,d.x*r,d.y*r,d.z*r);pen=Math.max(pen,.3-f);}
-  for(const q of MW.spike){if(Math.abs(q.y-y)>2||y>q.y+q.h)continue;pen=Math.max(pen,q.r+.28-Math.acos(Math.min(1,q.d.dot(d)))*R);}return pen>.02?pen:0;}
+function minePen(d,y){if(!MW.on||!state.mine||y<-1e8)return 0;const M=state.mine;let pen=0;for(const h of[.5,1.0,1.5]){const r=R+y+h,f=mineFree(M,d.x*r,d.y*r,d.z*r);pen=Math.max(pen,.3-f);}
+  for(const q of MW.spike){if(Math.abs(q.y-y)>2||y>q.y+q.h)continue;pen=Math.max(pen,q.r+.28-Math.acos(Math.min(1,q.d.dot(d)))*R);}{const q=mnPen(d,y);if(q>pen)pen=q;}return pen>.02?pen:0;}
 {const fb0=fpBlocked;fpBlocked=function(d,y){const p=minePen(d,y);if(p>0)return p;return fb0(d,y);};}
-function mineTick(dt){const on=!!(state&&state.mine);try{planetMat.uniforms.uMine.value=on?1:0;}catch(e){}
+function mineTick(dt){const on=!!(state&&state.mine);if(!on&&MN.on_)mnOff();try{planetMat.uniforms.uMine.value=on?1:0;}catch(e){}
   if(on!==MW.on||MW.st!==state){MW.on=on;MW.st=state;if(on)Object.defineProperty(state.mine,'st',{value:state,enumerable:false,configurable:true});if(on&&LND.on){MW.it=mineBuildJ();MW.glow=[];MW.spike=[];}else mineBuild();}
   if(!on){MW.inT=false;MW.deep=0;if(typeof flight!=='undefined'&&flight&&flight.dest==='mining'&&flight.dst&&flight.dst.mine){const M=flight.dst.mine;if(!M.st)Object.defineProperty(M,'st',{value:flight.dst,enumerable:false,configurable:true});mineWork(flight.dst,5);}return;}
   let dp=0;if(fp&&fp.y!=null){const H=mineH(fp.p,state.mine),was=MW.inT;MW.inT=fp.y+1<H-.6&&(waterDist(fp.p)>.8||mineUnder(state.mine,fp.p,H));dp=MW.inT?mSS(.6,5,H-fp.y-1):0;if(MW.inT&&!was&&!MW.said){MW.said=1;toast('⛏️ The old mine · it goes a long way down');}
     /* no jumping through the roof */if(fp.vy>0){const r=R+fp.y+1.72+fp.vy*dt;if(mineFree(state.mine,fp.p.x*r,fp.p.y*r,fp.p.z*r)<.05)fp.vy=0;}}
-  MW.deep+=(dp-MW.deep)*Math.min(1,dt*3);}
+  MW.deep+=(dp-MW.deep)*Math.min(1,dt*3);mnTick(dt);}
 /* the caves' mesh, and the heights and patches into the planet's shader */
 /* all at once, or (a landing, 13p) a piece at a time */
 function mineBuild(){MW.it=null;for(const _ of mineBuildJ());}
-function*mineBuildJ(){for(const c of MW.g.children.slice()){c.traverse(o=>{if(o.geometry&&!o.userData.shared)o.geometry.dispose();});}MW.g.clear();const U=planetMat.uniforms;if(!MW.on){U.uHN.value=0;U.uTN.value=0;MW.glow=[];MW.spike=[];return;}
-  mineUpload(state,U,R);yield;const m=mineCaveMat(),geos=mineWork(state);for(const g0 of geos){const g=g0.clone();const o=new THREE.Mesh(g,m);o.castShadow=true;o.receiveShadow=false;MW.g.add(o);yield;}yield*mineShade(state);yield*mineDecor(state);MW.g.updateMatrixWorld(true);}
+function*mineBuildJ(){for(const c of MW.g.children.slice()){c.traverse(o=>{if(o.geometry&&!o.userData.shared)o.geometry.dispose();});}MW.g.clear();MW.g.add(MW.g1=new THREE.Group());mnReset();const U=planetMat.uniforms;if(!MW.on){U.uHN.value=0;U.uTN.value=0;MW.glow=[];MW.spike=[];return;}
+  mineUpload(state,U,R);yield;const m=mineCaveMat(),geos=mineWork(state);for(const g0 of geos){const g=g0.clone();const o=new THREE.Mesh(g,m);o.castShadow=true;o.receiveShadow=false;MW.g1.add(o);yield;}yield*mineShade(state);yield*mineDecor(state);MW.g.updateMatrixWorld(true);}
 function mineUpload(st,U,Rr){const M=st&&st.mine;if(!M){U.uHN.value=0;U.uTN.value=0;return;}const main=U===planetMat.uniforms;if(!M.st)Object.defineProperty(M,'st',{value:st,enumerable:false,configurable:true});
   U.uN3.value=mineN3();U.uHt.value=mineTex(mineField(st,main?MINE_N:80));U.uRh.value=Rr;U.uHN.value=1;let n=0;if(main)for(const q of M.mouths.slice(0,4))U.uMo.value[n++].set(q.c[0],q.c[1],q.c[2],Math.cos(q.r/MINE_R));U.uTN.value=n;}
 /* the land's shadow: a coarse copy of it that only the sun's camera sees (mountains and the pit's walls throw shadows on the ground and on
@@ -189,7 +192,7 @@ function*mineShade(st){const M=st.mine,N=72,Pn=4,q=N/Pn,m=new THREE.MeshBasicMat
     for(let j=0;j<=q;j++)for(let i=0;i<=q;i++){v.set(...f((a*q+i)/N*2-1,(b*q+j)/N*2-1)).normalize();const h=mineH(v,M);P.push(...v.clone().multiplyScalar(MINE_R+h-.25).toArray());}
     for(let j=0;j<q;j++)for(let i=0;i<q;i++){const o=j*(q+1)+i;I.push(o,o+1,o+q+1,o+1,o+q+2,o+q+1);}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));/* facing out */const A=new THREE.Vector3(...P.slice(0,3)),B=new THREE.Vector3(...P.slice(3,6)).sub(A),C=new THREE.Vector3(...P.slice((q+1)*3,(q+1)*3+3)).sub(A);if(B.cross(C).dot(A)<0)for(let k=0;k<I.length;k+=3){const t=I[k];I[k]=I[k+1];I[k+1]=t;}
-    g.setIndex(I);g.computeBoundingSphere();const o=new THREE.Mesh(g,m);o.layers.set(2);o.castShadow=true;o.userData.lsw=-1;o.raycast=()=>{};MW.g.add(o);yield;}
+    g.setIndex(I);g.computeBoundingSphere();const o=new THREE.Mesh(g,m);o.layers.set(2);o.castShadow=true;o.userData.lsw=-1;o.raycast=()=>{};MW.g1.add(o);yield;}
   sun.shadow.camera.layers.enable(2);}
 /* one stalactite: a bent, lumpy cone with a rounded tip, grown out of the rock at p along d */
 function mineSpike(out,p,d,r,h,rnd,rock){const[a,b]=basisAt(d),W=10,H=13,base=out.P.length/3,bx=(rnd()-.5)*.35*h,by=(rnd()-.5)*.35*h,ph=rnd()*6.28,lob=2+Math.floor(rnd()*3);
@@ -204,19 +207,19 @@ function*mineDecor(st){const M=st.mine,rnd=mineNoise(M.seed+7).rnd,V=(...a)=>new
       const top=ceil(c,y0);if(top==null)continue;const room=top-fl,big=Math.min(1,room/7),m=1+Math.floor(rnd()*(hall?5:3));
       for(let k=0;k<m;k++){const d=k?sp(c,rnd()*6.28,.35+rnd()*1.1*big,e1,e2):c,y=k?ceil(d,fl+room*.5):top;if(y==null)continue;const h=(k?.35+.55*rnd():1)*(.7+rnd()*1.1)*(hall?2.1:.75)*big;if(y-fl<h+2.1&&onWay(d,fl,1.6))continue;mineSpike(out,d.clone().multiplyScalar(R0+y),d.clone().negate(),h*(.13+.07*rnd()),h,rnd,depth(d,y));
         /* what drips from it has grown a stump below */if(hall&&rnd()<.42){const f2=mineFloorAt(M,d,fl+room*.5);if(f2!=null&&!onWay(d,f2,2.1)){const hh=h*(.35+.4*rnd()),rr=hh*(.20+.10*rnd());mineSpike(out,d.clone().multiplyScalar(R0+f2),d,rr,hh,rnd,depth(d,f2));if(hh>.55)MW.spike.push({d,y:f2,h:hh,r:rr*1.2});}}}}
-    if(out.P.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(out.P,3));g.setAttribute('aDk',new THREE.Float32BufferAttribute(out.D,1));g.setIndex(out.I);g.computeVertexNormals();g.computeBoundingSphere();const o=new THREE.Mesh(g,mat);o.raycast=()=>{};MW.g.add(o);}
+    if(out.P.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(out.P,3));g.setAttribute('aDk',new THREE.Float32BufferAttribute(out.D,1));g.setIndex(out.I);g.computeVertexNormals();g.computeBoundingSphere();const o=new THREE.Mesh(g,mat);o.raycast=()=>{};MW.g1.add(o);}
     /* mushrooms: clumps by the walls; each clump lights the rock round it */
     for(let i=0,m=Math.round(hall?S.ra*.75:len*.16+.35);i<m;i++){yield;const p=a.clone().lerp(b,rnd()),r=S.ra+(S.rb-S.ra)*(hall?0:.5);up.copy(p).normalize();const[e1,e2]=basisAt(up),c=sp(up,rnd()*6.28,r*(hall?.55+.35*rnd():.62+.2*rnd()),e1,e2),fl=mineFloorAt(M,c,p.length()-R0);if(fl==null||fl>mineH(c,M)-3)continue;const kind=rnd()<.5?0:1,k=3+Math.floor(rnd()*5);
       for(let w=0;w<k;w++){const d=sp(c,rnd()*6.28,w?.18+rnd()*.75:0,e1,e2),f2=mineFloorAt(M,d,fl+.6);if(f2==null)continue;const s=w?.35+rnd()*.75:1.25+rnd()*.5,ax=basisAt(d)[0].clone().applyAxisAngle(d,rnd()*6.28),bz=V().crossVectors(ax,d),lean=d.clone().addScaledVector(ax,(rnd()-.5)*.35).normalize();mu.push({k:kind,m:new THREE.Matrix4().makeBasis(ax.multiplyScalar(s),lean.multiplyScalar(s*(.85+.4*rnd())),bz.multiplyScalar(s)).setPosition(d.clone().multiplyScalar(R0+f2-.02))});}
       MW.glow.push({w:c.clone().multiplyScalar(R0+fl+.55),k:'mu'+MW.glow.length,L:[kind?0xb060ff:0x30e8c8,2.6,5.5,.5]});}
     /* timber frames holding the roof up along the passages near the ways in */
     if(!hall&&len>4&&Math.min(S.ra,S.rb)>2.3)for(const t of[.25,.75]){const p=a.clone().lerp(b,t),u=p.clone().normalize(),y0=p.length()-R0,H=mineH(u,M);if(y0>H-3.4||y0<-14)continue;const fl=mineFloorAt(M,u,y0);if(fl==null)continue;const tg=b.clone().sub(a);tg.addScaledVector(u,-tg.dot(u)).normalize();const sd=V().crossVectors(u,tg).normalize(),r=S.ra+(S.rb-S.ra)*t;fr.push({p:u.clone().multiplyScalar(R0+fl),u,sd,tg,w:r*.80,h:r*1.24});}}
-  yield;const inst=(g,m,L)=>{if(!L.length)return null;const o=new THREE.InstancedMesh(g,m,L.length);L.forEach((x,i)=>o.setMatrixAt(i,x));o.frustumCulled=false;MW.g.add(o);o.raycast=()=>{};return o;},ink=new THREE.MeshBasicMaterial({color:0x1b1420,side:THREE.BackSide});
+  yield;const inst=(g,m,L)=>{if(!L.length)return null;const o=new THREE.InstancedMesh(g,m,L.length);L.forEach((x,i)=>o.setMatrixAt(i,x));o.frustumCulled=false;MW.g1.add(o);o.raycast=()=>{};return o;},ink=new THREE.MeshBasicMaterial({color:0x1b1420,side:THREE.BackSide});
   const C=[0x1fc7a8,0x9a4df0].map(x=>new THREE.Color(x)),col=(o,L,w)=>{if(o){L.forEach((q,i)=>o.setColorAt(i,C[q.k].clone().lerp(new THREE.Color(1,1,1),w)));o.instanceColor.needsUpdate=true;}};
   NAT.shrooms().forEach((S,k)=>{const L=mu.filter(q=>q.k===k),m=L.map(q=>q.m);col(inst(S.geo,new THREE.MeshBasicMaterial({vertexColors:true}),m),L,.10);inst(S.ink,ink,m);});
   const box=new THREE.BoxGeometry(1,1,1),wood=toonMat('#8a5a32'),bx=[];for(const f of fr){const B2=(c,sx,sy,sz)=>bx.push(new THREE.Matrix4().makeBasis(f.sd.clone().multiplyScalar(sx),f.u.clone().multiplyScalar(sy),f.tg.clone().multiplyScalar(sz)).setPosition(c));for(const s of[-1,1])B2(f.p.clone().addScaledVector(f.sd,s*f.w).addScaledVector(f.u,f.h/2),.22,f.h,.22);B2(f.p.clone().addScaledVector(f.u,f.h),f.w*2.35,.26,.26);}
   inst(box,wood,bx);inst(box,ink,bx.map(q=>{const p=V(),r=new THREE.Quaternion(),s=V();q.decompose(p,r,s);return new THREE.Matrix4().compose(p,r,s.addScalar(.045));}));}
 /* the caves' rock: the planet's own ground shader (so the two match where they meet), with its shape taken from the mesh */
 var CAVE_ROCK=null;
-function mineCaveMat(){if(CAVE_ROCK)return CAVE_ROCK;return CAVE_ROCK=new THREE.ShaderMaterial({uniforms:WU,side:THREE.FrontSide,defines:{MINE_CAVE:''},
-  vertexShader:'attribute float aDk;uniform float uR;varying vec3 vP,vW,vNo;varying float vDk;void main(){vW=position;vP=normalize(position)*uR;vNo=normal;vDk=aDk;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:planetMat.fragmentShader});}
+function mineCaveMat(){if(CAVE_ROCK)return CAVE_ROCK;return CAVE_ROCK=new THREE.ShaderMaterial({uniforms:Object.assign({},WU,MN_U),side:THREE.FrontSide,defines:{MINE_CAVE:''},
+  vertexShader:'attribute float aDk;uniform float uR;varying vec3 vP,vW,vNo;varying float vDk;void main(){vW=position;vP=normalize(position)*uR;vNo=normal;vDk=aDk;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:mnRock(planetMat.fragmentShader)});}

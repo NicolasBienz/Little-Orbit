@@ -46,7 +46,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
   else if(fp){cf=fp.p;ct=fp.f;focus=fp.p.clone().multiplyScalar(R+(ATL.on&&fp.y<-2?fp.y:0));
     /* your feet sit at fp.y. On land: gravity and jumping. In deep water you float with your head above the surface;
        hold C to dive, Space to swim up, and Space at the surface leaps you out, high enough to get up a bank */
-    const gh=groundH(fp.p),surf=(MW.on&&MW.inT)?-1e4:poolTop(fp.p)??(waterDist(fp.p)>.8||lvDry(fp.p)?-1e4:-.35)/* the ground also goes below the water's level in dry places: the mining planet, lowered parts of a lot */,EYE=1.6,floatY=surf+.22-EYE,tt=performance.now()/1000;
+    const gh=groundH(fp.p),surf=(MW.on&&MW.inT)?mnSurf(fp.p,fp.y):poolTop(fp.p)??(waterDist(fp.p)>.8||lvDry(fp.p)?-1e4:-.35)/* the ground also goes below the water's level in dry places: the mining planet, lowered parts of a lot */,EYE=1.6,floatY=surf+.22-EYE,tt=performance.now()/1000;
     if(fp.y==null)fp.y=surf-gh>1.3?floatY:gh;
     const deep=!fp.board&&!fp.lead&&surf-gh>1.3&&fp.y<surf-1.0;
     if(deep!==fp.swim){if(!deep)sfx('splashOut');/* going in: 12z6 */fp.swim=deep;document.body.classList.toggle('swim',deep);if(deep&&!fp.saidSwim){fp.saidSwim=1;toast('Swimming · look where you want to go · Ctrl dives, Space swims up · Space at the surface jumps out');}}
@@ -106,7 +106,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
         const _n=new V3(),stop=(h,d0)=>{let k=1;if(h.face){_n.copy(h.face.normal).transformDirection(h.object.matrixWorld);k=Math.max(.22,Math.abs(_n.dot(dir)));}return d0-.3/k;};
         let near=Infinity;tpRay.set(eye,dir);tpRay.far=len;const h1=tpRay.intersectObjects(tg,true).find(okH);if(h1)near=stop(h1,h1.distance);
         tpRay.set(cp,dir.clone().negate());tpRay.far=len;for(const h of tpRay.intersectObjects(tg,true))if(okH(h))near=Math.min(near,stop(h,len-h.distance));
-        if(ATL.on)near=Math.min(near,atlRay(eye,dir,len));if(BOL.on)near=Math.min(near,bolRay(eye,dir,len));if(MAG.on)near=Math.min(near,magRay(eye,dir,len));if(BERG.f)near=Math.min(near,bergRay(eye,dir,len));
+        if(ATL.on)near=Math.min(near,atlRay(eye,dir,len));if(BOL.on)near=Math.min(near,bolRay(eye,dir,len));if(MAG.on)near=Math.min(near,magRay(eye,dir,len));if(MEC.on)near=Math.min(near,mecRay(eye,dir,len));if(IKW.on)near=Math.min(near,inkRay(eye,dir,len));if(MC.on)near=Math.min(near,mcRay(eye,dir,len));if(PIP.on)near=Math.min(near,pipRay(eye,dir,len));if(BERG.f)near=Math.min(near,bergRay(eye,dir,len));
         /* in at once, back out gently */const nl=Math.max(.12,Math.min(len,near));fp.camL=fp.camL==null||fp.camL>nl?nl:Math.min(nl,fp.camL+Math.max(.2,nl-fp.camL)*Math.min(1,dt*6));if(fp.camL<len)cp.copy(eye).addScaledVector(dir,fp.camL);}
       camera.position.copy(cp);camera.up.copy(U);camera.lookAt(fp.front&&!fp.inRocket?eye.clone().addScaledVector(U,-.15):eye.clone().addScaledVector(look,1.5));}
     else if(fp.roll){const k=Math.min(1,fp.roll.t/ROLL_T),e=k<.5?2*k*k:1-2*(1-k)*(1-k),a=-e*Math.PI*2,rt=new V3().crossVectors(fh,U).normalize();

@@ -8,7 +8,8 @@ var VISIT_ITEMS={
   mining:['mrocks','mlantern','mcart','mentrance','fbench'],
   magic:['gcrystal','gcandles','gcauldron','grunes','gorb','lufaro','lubells','luhongo','lupaper','lubooks','lufly','lubrass','luclock','lucrys','luflota','luarm','luhat','lutriple','lutea','lulamp'],
   store:['xled','xledarch','xscreen','xwscreen','xhwy','xhwyramp','xshop'],
-  bolon:['bgresto','bgtable','bgmenu','bghotel','bgtrolley','bglounge','bgpalm','bgshop','bgrack','bgdummy','bgticket','mgfount','mgpicnic']};
+  bolon:['bgresto','bgtable','bgmenu','bghotel','bgtrolley','bglounge','bgpalm','bgshop','bgrack','bgdummy','bgticket','mgfount','mgpicnic'],
+  mecharis:['mdlamp','mdclock','mdgear','mdbench','mdplug','mdboil']};
 var VISIT_THEME={noir:'noir',cyber:'store'};
 function been(w){if(CREATIVE)return true;if(profile&&!profile.keptV)visitKeep();return!!(profile&&(profile.visited&&profile.visited[w]||w==='noir'&&profile.noir||profile.loc===w||(profile.trips||[]).includes(w)));}
 const visitAll=()=>[...WALLS,...FLOORS,...DOORS,...WINDOWS,...FENCES,...ITEMS.filter(x=>x.cat!=='city')];

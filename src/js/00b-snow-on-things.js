@@ -4,7 +4,7 @@
    SNW.a: [snow 0..1, wet 0..1, the planet's radius, -] [the planet's axis, -] [the planet's middle, -] [- - - -]; all 0 on worlds without seasons, and then it costs nothing.
    SNW.l, SNW.tex: what's under cover. For each of the (at most 6) lots nearest you: up + distance of its floor from the planet's middle, x axis + width, z axis + depth (in thirds of a
    tile), its place in the picture. The picture holds for every third of a tile how high the topmost roof or floor over it is (filled by 13e3, cvTick); also read by the rain (13e4).
-   Never on: skinned figures (vSk), materials with the define NOSNOW (snwOff, 13e3), anything in a room, and whatever isn't on the planet itself (previews, your own hands, the cockpit). */
+   Never on: skinned figures (vSnS), materials with the define NOSNOW (snwOff, 13e3), anything in a room, and whatever isn't on the planet itself (previews, your own hands, the cockpit). */
 var SNW={a:new Float32Array(16),l:new Float32Array(96),S:192,px:null,tex:null};
 SNW.px=new Uint8Array(SNW.S*SNW.S);SNW.tex=new THREE.DataTexture(SNW.px,SNW.S,SNW.S,THREE.RedFormat,THREE.UnsignedByteType);SNW.tex.minFilter=SNW.tex.magFilter=THREE.NearestFilter;SNW.tex.unpackAlignment=1;SNW.tex.needsUpdate=true;
 /* the picture's numbers: 0 nothing overhead, else sixths of a metre above 4 m below the lot */
@@ -19,9 +19,9 @@ const SNT_GLSL=`float snT(vec3 p,vec3 n,vec3 ax){float a=sin(p.x*.83+1.9*sin(p.z
 `;
 {const C=THREE.ShaderChunk,rep=(k,a,b)=>{if(!C[k].includes(a)){console.warn('snow: no place in',k);return;}C[k]=C[k].replace(a,b);};
   for(const k of['lambert','phong','standard','physical','toon'])Object.assign(THREE.ShaderLib[k].uniforms,{uSnw:{value:SNW.a},uCvL:{value:SNW.l},uCvT:{value:[SNW.tex]}});
-  C.shadowmap_pars_vertex+='\nvarying float vSk;\n';C.shadowmap_vertex+='\nvSk=0.;\n#ifdef USE_SKINNING\nvSk=1.;\n#endif\n';
+  C.shadowmap_pars_vertex+='\nvarying float vSnS;\n';C.shadowmap_vertex+='\nvSnS=0.;\n#ifdef USE_SKINNING\nvSnS=1.;\n#endif\n';
   C.lights_pars_begin+=`
-uniform vec4 uSnw[4];varying float vSk;
+uniform vec4 uSnw[4];varying float vSnS;
 ${CVR_GLSL}${SNT_GLSL}float snH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float snN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(snH(i),snH(i+vec3(1,0,0)),f.x),mix(snH(i+vec3(0,1,0)),snH(i+vec3(1,1,0)),f.x),f.y),mix(mix(snH(i+vec3(0,0,1)),snH(i+vec3(1,0,1)),f.x),mix(snH(i+vec3(0,1,1)),snH(i+vec3(1,1,1)),f.x),f.y),f.z);}
 /* P a place, N which way it faces → x snow, y how far in from the snow's edge, z the dark line just outside it, w wet */
@@ -32,7 +32,7 @@ vec4 snwAt(vec3 P,vec3 N){vec3 Q=P-uSnw[2].xyz;float r=length(Q),R=uSnw[0].z;vec
 `;
   rep('lights_fragment_begin','float rmK=mix(uRmB.z,1.,rmW.x);',`float rmK=mix(uRmB.z,1.,rmW.x);
 #ifndef NOSNOW
-if(uSnw[0].x+uSnw[0].y>.004&&vSk<.5){vec4 sn=snwAt(cameraPosition-vViewPosition*mat3(viewMatrix),geometryNormal*mat3(viewMatrix))*(1.-rmW.z);
+if(uSnw[0].x+uSnw[0].y>.004&&vSnS<.5){vec4 sn=snwAt(cameraPosition-vViewPosition*mat3(viewMatrix),geometryNormal*mat3(viewMatrix))*(1.-rmW.z);
  material.diffuseColor*=1.-.30*sn.w*(1.-sn.x);
  #ifdef STANDARD
  material.roughness=mix(mix(material.roughness,min(material.roughness,.22),sn.w*.85),.80,sn.x);material.specularColor=mix(material.specularColor,vec3(.03),sn.x);
