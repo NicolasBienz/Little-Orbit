@@ -22,7 +22,7 @@ function beltRoute(A,da,B,db){const D=[[1,0],[0,1],[-1,0],[0,-1]],u=L=>[...new S
   const out=[];for(const q of L)if(!out.length||Math.hypot(q[0]-out[out.length-1][0],q[1]-out[out.length-1][1])>1e-3)out.push([q[0],q[1]]);
   return{p:out,d0:L.length>1||ia<0?L[0][2]:da,d1:D[best%4]};}
 const beltNrm=(x,y)=>{const l=Math.hypot(x,y)||1;return[x/l,y/l];};
-function beltShapeOf(Q,base=0){const P=Q.P,n=P.length,m=Q.m||'r';let poly=[],bad='',way=[];/* way: the points of poly that carry a height */
+function beltShapeOf(Q,base=0){const P=Q.P,n=P.length,m=Q.m||'r';let poly=[],bad='',more=0,way=[];/* way: the points of poly that carry a height */
   if(n===1){const a=Q.a||Q.b||[0,1],b=Q.b||a;poly=[[P[0][0]-a[0]*.5,P[0][1]-a[1]*.5],...(a[0]===b[0]&&a[1]===b[1]?[]:[[P[0][0],P[0][1]]]),[P[0][0]+b[0]*.5,P[0][1]+b[1]*.5]];way=[[0,P[0][2]],[1,P[0][2]]];}
   else if(m==='c'){/* a smooth curve through the points */const q=P.map(p=>[p[0],p[1]]),t0=Q.a||beltNrm(q[1][0]-q[0][0],q[1][1]-q[0][1]),t1=Q.b||beltNrm(q[n-1][0]-q[n-2][0],q[n-1][1]-q[n-2][1]);q[0]=[q[0][0]-t0[0]*.5,q[0][1]-t0[1]*.5];q[n-1]=[q[n-1][0]+t1[0]*.5,q[n-1][1]+t1[1]*.5];
     const T=q.map((p,i)=>i===0?t0:i===n-1?t1:beltNrm(q[i+1][0]-q[i-1][0],q[i+1][1]-q[i-1][1]));
@@ -40,12 +40,13 @@ function beltShapeOf(Q,base=0){const P=Q.P,n=P.length,m=Q.m||'r';let poly=[],bad
     push(x,y);if(W[i]!=null)H.push([pts.length-1,W[i]]);});
   /* even steps, close together where it bends */const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));const Lf=cum[cum.length-1],hs=H.map(([i,h])=>[cum[i],h]);
   const N=Math.max(4,Math.round(Lf/.09)),out=[];let j=0;const E=(t,w=.2)=>t<=0?0:t>=1?1:t<w?t*t/(2*w*(1-w)):t>1-w?1-(1-t)*(1-t)/(2*w*(1-w)):(t-w/2)/(1-w);
-  for(let i=0;i<=N;i++){const s=Lf*i/N;while(j<cum.length-2&&cum[j+1]<s)j++;const k=(s-cum[j])/Math.max(1e-9,cum[j+1]-cum[j]);let h=hs[0][1];for(let q=0;q+1<hs.length;q++)if(s>=hs[q][0]){const a=hs[q][0],b=hs[q+1][0],dh=hs[q+1][1]-hs[q][1],e=Math.min(.30,(b-a)*.12);if(!Q.free&&Math.abs(dh)*1.25>(b-a-2*e)*1.02)bad=bad||'steep';h=hs[q][1]+dh*E((s-a-e)/Math.max(.01,b-a-2*e));}
+  for(let i=0;i<=N;i++){const s=Lf*i/N;while(j<cum.length-2&&cum[j+1]<s)j++;const k=(s-cum[j])/Math.max(1e-9,cum[j+1]-cum[j]);let h=hs[0][1];for(let q=0;q+1<hs.length;q++)if(s>=hs[q][0]){const a=hs[q][0],b=hs[q+1][0],dh=hs[q+1][1]-hs[q][1],e=Math.min(.30,(b-a)*.12);if(!Q.free&&Math.abs(dh)*1.25>(b-a-2*e)*1.02){bad=bad||'steep';const D=Math.abs(dh)*1.25/1.02;more=Math.max(more,Math.ceil((Math.min(D/.76,D+.6)-(b-a))/BSQ-.01));}h=hs[q][1]+dh*E((s-a-e)/Math.max(.01,b-a-2*e));}
     out.push([pts[j][0]+(pts[j+1][0]-pts[j][0])*k,FAC_Y+base+h,pts[j][1]+(pts[j+1][1]-pts[j][1])*k]);}
   /* too tight a bend in a curve, or running into itself */if(m==='c'&&!bad)for(let i=4;i+4<out.length;i++){const a=beltNrm(out[i][0]-out[i-4][0],out[i][2]-out[i-4][2]),b=beltNrm(out[i+4][0]-out[i][0],out[i+4][2]-out[i][2]),t=Math.acos(Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1])));if(t>.09*4/.29){bad='tight';break;}}
   if(!bad&&Lf>1.6)L1:for(let i=0;i<out.length;i+=2)for(let k=i+14;k<out.length;k+=2)if(Math.abs(out[i][0]-out[k][0])<.5&&Math.abs(out[i][2]-out[k][2])<.5&&Math.abs(out[i][1]-out[k][1])<.42&&Math.hypot(out[i][0]-out[k][0],out[i][2]-out[k][2])<.5){/* a ring may meet itself end to end */if(i<8&&k>out.length-9)continue;bad='itself';break L1;}
-  const lane=laneOf(out);return{p:out,L:lane.L,lane,bad};}
-const BELT_WHY={turn:'It can\'t turn round there',sharp:'That corner is too sharp',tight:'That bend is too tight',steep:'Too steep · make it longer, or use a lift',itself:'It runs into itself'};
+  const lane=laneOf(out);return{p:out,L:lane.L,lane,bad,more};}
+const BELT_WHY={turn:'It can\'t turn round there · go a square further first',sharp:'That corner is too sharp · put a square in between',tight:'That bend is too tight · go further out, or press R for another kind of bend',steep:'Too steep · make it longer, or use a lift',itself:'It runs into itself · lead it round, or over'};
+const beltWhy=S=>S.bad==='steep'&&S.more>0?`Too steep · ${S.more} square${S.more===1?'':'s'} longer would do, or use a lift`:BELT_WHY[S.bad]||'It doesn\'t fit there';
 var BSH=new WeakMap();const beltBase=rec=>rec.eh??(rec.el?FAC_E:0);
 function beltShape(rec){const k=rec.type+JSON.stringify(rec.path||0)+beltBase(rec)+(rec.dn?'d':''),c=BSH.get(rec);if(c&&c.k===k)return c.S;const S=beltShapeOf(beltDef(rec),beltBase(rec));BSH.set(rec,{k,S});return S;}
 /* a line of points you can look things up along: laneAt(l, metres) fills BLA with place and way */
@@ -79,6 +80,7 @@ function beltFrame(l,s,flat){const a=laneAt(l,s,{}),h=Math.hypot(a.tx,a.tz)||1,x
 var BELT_M={};
 function beltRubber(type){const k=BELT_T[type]?type:'fbelt';if(BELT_M[k])return BELT_M[k];const c=document.createElement('canvas');c.width=256;c.height=512;const x=c.getContext('2d'),col='#'+new THREE.Color(BELT_T[k].c).getHexString();
   x.fillStyle='#313238';x.fillRect(0,0,256,512);let sd=5;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;for(let i=0;i<900;i++){x.fillStyle=rnd()<.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.10)';x.fillRect(rnd()*256,rnd()*512,2+rnd()*3,8+rnd()*26);}
+  /* the weave: short threads, over and under */for(let y=0;y<512;y+=8)for(let i=0;i<256;i+=8){const o=((i+y)>>3)&1;x.fillStyle=o?'rgba(255,255,255,.075)':'rgba(0,0,0,.16)';if(o)x.fillRect(i+1,y+2,7,4);else x.fillRect(i+2,y+1,4,7);}
   /* ribs across */for(let y=0;y<512;y+=64){x.fillStyle='#1b1c20';x.fillRect(0,y+26,256,14);x.fillStyle='#4d4f58';x.fillRect(0,y+22,256,5);x.fillStyle='#24252a';x.fillRect(0,y+19,256,3);}
   /* arrows */for(const y of[0,256]){x.fillStyle=col;x.beginPath();x.moveTo(62,y+196);x.lineTo(128,y+130);x.lineTo(194,y+196);x.lineTo(194,y+226);x.lineTo(128,y+160);x.lineTo(62,y+226);x.closePath();x.fill();x.strokeStyle='rgba(0,0,0,.55)';x.lineWidth=5;x.stroke();x.fillStyle='rgba(255,255,255,.16)';x.beginPath();x.moveTo(62,y+196);x.lineTo(128,y+130);x.lineTo(194,y+196);x.lineTo(194,y+202);x.lineTo(128,y+137);x.lineTo(62,y+202);x.fill();
     /* a little worn */for(let i=0;i<40;i++){x.fillStyle='rgba(49,50,56,.55)';x.fillRect(66+rnd()*124,y+140+rnd()*80,3+rnd()*5,2+rnd()*3);}}
@@ -87,6 +89,11 @@ function beltRubber(type){const k=BELT_T[type]?type:'fbelt';if(BELT_M[k])return 
 const BELT_REP=.9;/* metres one picture covers */
 function beltStrip(l,w=.23,dy=0,s0=0,s1=l.L){const P=[],U=[],N=[],I=[],K=beltKeys(l,s0,s1);K.forEach((s,i)=>{const F=beltFrame(l,s);for(const e of[-1,1]){P.push(F.o[0]+F.x[0]*w*e+F.y[0]*dy,F.o[1]+F.y[1]*dy,F.o[2]+F.x[2]*w*e+F.y[2]*dy);N.push(...F.y);U.push(e<0?1:0,s/BELT_REP);}if(i){const b=i*2-2;I.push(b,b+2,b+1,b+1,b+2,b+3);}});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);return g;}
+/* at an end that leads nowhere the rubber goes round its drum: d 1 at the far end, -1 at the start */
+function beltWrap(l,d,w=.23){const F=beltFrame(l,d>0?l.L-.05:.05),r=.046,P=[],U=[],N=[],I=[],s0=(d>0?l.L-.05:.05)/BELT_REP;for(let i=0;i<=8;i++){const a=i/8*Math.PI*.98,z=Math.sin(a)*r*d,y=Math.cos(a)*r-r;for(const e of[-1,1]){for(let k=0;k<3;k++){P.push(F.o[k]+F.x[k]*w*e+F.y[k]*y+F.z[k]*z);N.push(F.y[k]*Math.cos(a)+F.z[k]*Math.sin(a)*d);}U.push(e<0?1:0,s0+d*a*r/BELT_REP);}if(i){const b=i*2-2;if(d>0)I.push(b,b+2,b+1,b+1,b+2,b+3);else I.push(b,b+1,b+2,b+1,b+3,b+2);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);return g;}
+/* ... and has a stop: a striped plate between the rails, so nothing falls off. z: how far from the end */
+function beltStop(G,l,c){const F=beltFrame(l,l.L-.022);G.box(F,.500,.058,.020,BC.g,0,.052,0);for(let i=0;i<7;i++)G.box(F,.056,.034,.006,i%2?BC.k:BC.h,-.204+i*.068,.054,-.012,0);for(const s of[-1,1]){G.box(F,.070,.090,.050,c,s*.270,.046,-.004);G.cyl(F,.012,.014,0xff5a4a,s*.270,.098,-.004,'y',9,0);}}
 /* where along it a new ring of points is needed: only where the way changes */
 function beltKeys(l,s0=0,s1=l.L){const K=[s0];let q=laneAt(l,s0,{});for(let i=1;i<l.p.length-1;i++){const s=l.c[i];if(s<=s0+.01||s>=s1-.01)continue;const a=laneAt(l,s,{});if(a.tx*q.tx+a.ty*q.ty+a.tz*q.tz<.9985){const b=l.c[i-1];if(b>K[K.length-1]+.05)K.push(b);K.push(s);q=a;}}K.push(s1);return K;}
 /* rails, swept along: [x0, y0, x1, y1, colour] seen from the end, right side; y from the rubber */
@@ -120,5 +127,5 @@ function beltLip(G,l,c){const F=beltFrame(l,l.L,1),B={o:F.o,x:F.x,y:[0,1,0],z:F.
 var BLTC=new Map();/* shapes already drawn, by what they look like: undo, moving and pasting take them from here */
 function beltRunModel(g,rec,ctx){const key=rec.type+JSON.stringify(beltDef(rec))+'|'+beltBase(rec)+(rec.dn?'d':'')+(rec.el&&!rec.path?'e':'')+'|'+(ctx?ctx.sig:'-');let c=BLTC.get(key);if(!c){const q=new THREE.Group();beltRunDraw(q,rec,ctx);c=q.children.slice();for(const m of c)m.userData.own=0;if(BLTC.size>700){const[k0,c0]=BLTC.entries().next().value;for(const m of c0)m.geometry.dispose();BLTC.delete(k0);}}else BLTC.delete(key);BLTC.set(key,c);
   for(const m of c){const n=new THREE.Mesh(m.geometry,m.material);n.castShadow=m.castShadow;n.receiveShadow=m.receiveShadow;if(m.userData.ink){n.userData.ink=1;n.raycast=m.raycast;}g.add(n);}}
-function beltRunDraw(g,rec,ctx){const S=beltShape(rec),l=S.lane;if(!l||!(l.L>.05))return;const T=BELT_T[rec.type]||BELT_T.fbelt,G=new BeltGeo();beltRails(G,l,T.c);beltTrim(G,l,T.c);if(!(rec.el&&!rec.path))beltLegs(G,l,ctx?.under||(()=>0));for(const[s,a]of ctx?.walls||[])beltHatch(G,beltFrame(l,s,1),a);if(ctx?.lip)beltLip(G,l,T.c);
-  G.into(g);const m=new THREE.Mesh(beltStrip(l),beltRubber(rec.type));m.receiveShadow=true;m.userData.own=1;g.add(m);}
+function beltRunDraw(g,rec,ctx){const S=beltShape(rec),l=S.lane;if(!l||!(l.L>.05))return;const T=BELT_T[rec.type]||BELT_T.fbelt,G=new BeltGeo();beltRails(G,l,T.c);beltTrim(G,l,T.c);if(!(rec.el&&!rec.path))beltLegs(G,l,ctx?.under||(()=>0));for(const[s,a]of ctx?.walls||[])beltHatch(G,beltFrame(l,s,1),a);if(ctx?.lip)beltLip(G,l,T.c);const fa=ctx?.free?.[0],fb=ctx?.free?.[1];if(fb)beltStop(G,l,T.c);
+  G.into(g);const m=new THREE.Mesh(fa||fb?mergeGeometries([beltStrip(l,.23,0,fa?.05:0,fb?l.L-.05:l.L),...(fa?[beltWrap(l,-1)]:[]),...(fb?[beltWrap(l,1)]:[])]):beltStrip(l),beltRubber(rec.type));m.receiveShadow=true;m.userData.own=1;g.add(m);}
