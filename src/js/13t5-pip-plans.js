@@ -20,8 +20,10 @@ PIP_JOB.raise={n:'Building together',r:1,T:70,w:0,rest:.02,on:()=>!!PIP.S().wk,a
  act(J){if(J.turn||J.sw>.3)return;J.sw=1;const ok=J.v>=.58&&J.v<=.82,p=pipAt(J.lock.d,.35).addScaledVector(J.F,.05);this.blow(J,p,ok);J.sc+=ok?1:.35;J.n++;pipSign(ok?'star':'tick',pipAt(J.lock.d,2.3),.6,.3);J.turn=1;J.wt=.55;},tipOf:J=>J.turn?null:['','','Hit in the green'],
  end(J){if(J.n<12)return;const S=PIP.S(),id=J.pid,l=pipUp(id)+1;S.up=S.up||{};S.up[id]=l;S.wk=null;PW.save();saveProfile();pipRaise(id,l);}};
 /* the new stage stands there, out of a cloud of dust */
-function pipRaise(id,l){const o=pipF(id).o,P=PIP_PLANS[id];if(id==='pond'&&l===1){pipPondIn(state);rebuild();commit();}pipSite(id);PIP.fm=(PIP.fm||0)+1;for(let i=0;i<10;i++){const a=i*.628;pBits(pipAt(pipP(id,2.2*Math.cos(a),2.2*Math.sin(a)),.3),7,['#e8dcc0','#d8c8a4','#fff6e0'],{puff:1,r:.6,up:1.3,out:1.2,s:.10,T:1.1,spread:.5});}
+function pipRaise(id,l){const o=pipF(id).o,P=PIP_PLANS[id];if(id==='pond'&&l===1){pipPondIn(state);rebuild();commit();}pipSite(id);grDirty();for(let i=0;i<10;i++){const a=i*.628;pBits(pipAt(pipP(id,2.2*Math.cos(a),2.2*Math.sin(a)),.3),7,['#e8dcc0','#d8c8a4','#fff6e0'],{puff:1,r:.6,up:1.3,out:1.2,s:.10,T:1.1,spread:.5});}
  pSnd('impact-heavy-soft',.55,.8);pSnd('celebration-popper',.45);pSnd('bol-cheer',.3,1,{dur:2});PIPY.busy={act:'dance',T:7};const q=P.lv[l-1];PW.pts('pip',Math.round(q.cr/7.5*.3));PW.count('pip','built');pipHeart(15);PW.card({t:'Pip\'s farm',n:P.n,sub:PIP_STG[l-1],ic:PIP_PIC[id],acc:'#6fbb45',gets:[pipEff(P,l)],big:l===3?1:0});if(l===3)PW.found('pip','b_'+id);}
+/* no grass through the floors (12q9 asks) */
+const PIP_FLR=[['barn',2.5,2.95],['green',1.5,1.95],['stall',1.85,1.3],['mill',1.5,1.5],['dance',2.8,0]];GRS.no=v=>{if(!state.pipV)return false;for(const[id,a,b]of PIP_FLR){if(id!=='barn'&&!pipUp(id)||v.angleTo(pipF(id).o)*PIP_R>4.2)continue;const[x,z]=pipXZ(id,v);if(b?Math.abs(x)<a&&Math.abs(z)<b:Math.hypot(x,z)<a)return true;}return false;};
 /* the pond's water belongs to the world's own lakes */
 function pipPondIn(st){const d=pipDir(63,-142),L=st.water&&st.water.lakes;if(L&&!L.some(q=>pipAng(d,pipV(q[0],q[1],q[2]))<1))L.push([...d.toArray(),2.0]);}
 {const f0=friendState;friendState=function(){const st=f0();if(st&&st.pipV&&pipUp('pond')>0)pipPondIn(st);return st;};}
