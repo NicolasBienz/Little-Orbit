@@ -153,7 +153,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'&&!$('rocket').hidden){$('rkX').click();return;}
   if(e.code==='Escape'&&!$('menuWrap').hidden){closeMenu();return;}
   if((e.code==='Tab'||e.code==='Escape')&&!$('pins').hidden){e.preventDefault();togglePins();return;}
-  {const t=e.target.closest&&e.target.closest('input,textarea');if(t&&!(e.code==='KeyI'&&/^(range|checkbox|radio)$/.test(t.type)))return;}
+  {const t=e.target.closest&&e.target.closest('input,textarea');/* a slider or a tick box you've just used keeps only its own keys (arrows, space...): the rest go on working */if(t&&!(/^(range|checkbox|radio)$/.test(t.type)&&!/^(Arrow|Home|End|Page|Space|Tab|Enter)/.test(e.code)))return;}
   const k=e.code;keys.add(k);
   if(intro&&intro.menu||!$('title').hidden||!$('tiCredits').hidden){if(k==='Escape'){if(!$('tiCredits').hidden)tiCredClose();else if(!$('menuWrap').hidden)closeMenu();else if(!$('custom').hidden)custClose(false);}return;}
   if(intro){if(k==='Escape')endIntro();return;}

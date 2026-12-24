@@ -21,3 +21,9 @@ While you try out a shape you don't need to build: paste your code in a file, ru
 SwiftShader (no graphics card) runs out of memory after a lot of pictures: `r.sh reload 1280,720` starts the browser afresh.
 
 `RULES.md`: how the item sessions work. `save.sh "message"` commits and pushes your branch, `sync.sh` brings in the lead's newest work.
+
+## Playing by hand
+
+`r.sh hand '[["key","b"],["press","[data-cat=house]"],["belt",16],["drag",400,300,600,380],["step",5]]'` sends real mouse and key events with frames between them
+(`hand()` in serve.py lists them all). `press` clicks a page element and says if something covers it; `step` runs the game, `belt` only the build menu (quick).
+Panel at 1024x600, 1280x720 and 1920x1080: `panel-sizes.jpg`.
