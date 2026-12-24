@@ -4,3 +4,6 @@
 #invItemTxt b.kcS{display:inline-flex;align-items:center;gap:4px;padding:1px 8px 1px 4px;background:#5fae9b;color:#14112b}#invItemTxt b.kcS.no{background:#ffd84a}#invItemTxt b.kcS .kcI{width:18px;height:18px;color:#fff}
 #ckSkip{position:fixed;right:18px;bottom:18px;z-index:30;padding:6px 12px 8px;border-radius:12px;border:2px solid #14112b;background:#fff3dc;color:#14112b;font:600 14px Fredoka,system-ui;box-shadow:0 3px 0 #14112b;overflow:hidden;pointer-events:none}#ckSkip[hidden]{display:none}
 #ckSkip kbd{border:2px solid #14112b;border-radius:6px;padding:0 7px;font:inherit;background:#fff}#ckSkip i{position:absolute;left:0;right:0;bottom:0;height:4px;background:#5fae9b;transform:scaleX(0);transform-origin:0 0}
+/* how many plates (12v8c) */
+#kcN{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 8px}#kcN[hidden]{display:none}#kcN b{min-width:78px;text-align:center;font:600 17px/1.1 Fredoka,system-ui,sans-serif;color:#fff}
+#kcN button{width:36px;height:34px;padding:0;margin:0;font:600 21px/1 Fredoka,system-ui,sans-serif;color:#14112b;background:#fff;border:3px solid #14112b;border-radius:12px;box-shadow:0 3px 0 #14112b;cursor:pointer}#kcN button:disabled{opacity:.4;cursor:default}#kcN button:focus-visible{outline:3px solid #19f0ff;outline-offset:2px}
