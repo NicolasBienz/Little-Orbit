@@ -8,7 +8,7 @@
    VME(fov)                what he sees now (first or third person) as a picture
    For playing like a player also load tools/headless/vclock.js, plock.js and pt.js (in that order, once a page): RUNQ(secs), GO(dir), TAP('Use'), CLICK(), LOOKAT(point), TOASTS(), RES() */
 (()=>{const D=d=>(d.isVector3?d.clone():new V3(...d)).normalize();
-window.GOTO=(id,o={})=>{try{if(fp)exitFP();}catch(e){}try{endIntro();$('title').hidden=true;closeMenu();}catch(e){}
+window.GOTO=(id,o={})=>{try{if(CIN.on)cinSkip();}catch(e){}/* a film of the last world would go on here */try{if(fp)exitFP();}catch(e){}try{endIntro();$('title').hidden=true;closeMenu();}catch(e){}
   let st;if(id==='home'){st=slotState(homeSlot)||state;landWorld?.(st,homeSlot);}else{const W=WORLDS[id];if(!W)return'no such world: '+id+' ('+Object.keys(WORLDS).join(' ')+')';if(o.fresh&&W.key)try{localStorage.removeItem(W.key);}catch(e){}st=id==='sparta'&&typeof spartaNew==='function'?spartaNew():W.load();if(!st)return'no state for '+id;st.visit=id;
     const d=D(st.landing||[0,1,0]);for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];if(id!=='sparta'&&id!=='maze')st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};enterWorld(st,active);}
   profile.loc=id==='home'?null:id;const d=D(state.landing||[0,1,0]),dry=id==='sparta'||id==='maze'?d:drySpot(state,d)||d,sp=dry.clone().applyAxisAngle(basisAt(dry)[0],2.4/R).normalize();enterFP(sp,WP(dry,0,9,0));fp.tp=false;document.body.classList.remove('flying');
