@@ -6,7 +6,7 @@ const atxHaveCam=()=>CREATIVE||(profile.res.dvcamera||0)>0,atxGear=(k,r,x=1.5)=>
 const atxPick=(rnd,L)=>L[Math.floor(rnd()*L.length)],atxFairP=min=>PW.fair('atlantis',min);
 const ATX_SHY=['turtle','manta','octo','seahorse','moray','lion','puffer','parrot','idol','grouper','barra','jelly'],ATX_BIG=['whale','mola','dolphin','angler','lantern','manta'];
 PW.def('atlantis',{job:'Explorer',acc:'#2fc4c0',star:4000,
- ranks:[{n:'Paddler'},{n:'Snorkeller',gets:['Sea camera','Picture contracts']},{n:'Frogman',gets:['Mask','Head lamp','Timed dives'],pay:{cr:400}},{n:'Pearl Diver',gets:['Oxygen tank','Pearl contracts'],pay:{cr:900}},{n:'Pathfinder',gets:['Treasure finder','Lift vest'],pay:{cr:1800}},{n:'Wreck Hunter',gets:['Diving suit'],pay:{cr:3500}},{n:'Navigator',gets:['Twin tanks'],pay:{cr:6000}},{n:'Deep Diver',gets:['Sea scooter'],pay:{cr:10000}},{n:'Abyss Walker',gets:['Rebreather'],pay:{cr:16000}},{n:'Legend of the Deep',pay:{cr:30000}}],
+ ranks:[{n:'Paddler'},{n:'Snorkeller',gets:['Sea camera','Picture contracts']},{n:'Frogman',gets:['Mask','Head lamp','Lift bags'],pay:{cr:400}},{n:'Pearl Diver',gets:['Oxygen tank','Pearl contracts'],pay:{cr:900}},{n:'Pathfinder',gets:['Treasure finder','Lift vest'],pay:{cr:1800}},{n:'Wreck Hunter',gets:['Diving suit'],pay:{cr:3500}},{n:'Navigator',gets:['Twin tanks'],pay:{cr:6000}},{n:'Deep Diver',gets:['Sea scooter'],pay:{cr:10000}},{n:'Abyss Walker',gets:['Rebreather'],pay:{cr:16000}},{n:'Legend of the Deep',pay:{cr:30000}}],
  board:{who:'Commodore Blubb',slots:4,take:3,tpl:[
   {id:'weed',to:6,w:1.2,make:(q,r)=>{const n=8+4*r+Math.floor(q()*4);return{t:'Seaweed for his pillow',ic:'seaweed',need:{seaweed:n},pay:atxFairP(2.5)};}},
   {id:'shell',to:7,make:(q,r)=>({t:'Shells for the bathtub',ic:'seashell',need:{seashell:5+2*r},pay:atxFairP(3)})},
@@ -26,15 +26,20 @@ PW.def('atlantis',{job:'Explorer',acc:'#2fc4c0',star:4000,
  tabs:[{id:'chart',n:'Chart',html:()=>atxChartHTML()},{id:'book',n:'Journal',html:()=>atxBookHTML()}],
  stats:[{t:'Charted, %',v:atxChartPc},{t:'Notes',v:atxNoteN},{t:'Machines',v:()=>atxN()},{t:'Deepest dive, m',v:S=>S.dmax||0}]});
 /* ---- what to do first, and next ---- */
+const atxRelN=()=>ATX_REL.filter(r=>PW.has('atlantis',r[0])).length;
 const atxW=k=>[Math.min(ATX_JR[k],profile.res[k]||0),ATX_JR[k]];
 PW.goal('atlantis',[
  {id:'hello',t:'Talk to the Commodore',s:'In the hut by the jetty',done:()=>atxS().met,pts:10},
  {id:'stuff',t:'4 seaweed and 3 shells',s:'On the beach and in the shallows. Then back to the hut',n:()=>[atxW('seaweed')[0]+atxW('seashell')[0],7],done:()=>atxS().jr,pts:20},
  {id:'see',t:'Write 2 notes',s:'Look at a fish and stay with it',n:()=>[Math.min(2,atxNoteN()),2],done:()=>atxNoteN()>=2,pts:20},
  {id:'mach',t:'Start a machine of Atlantis',s:'Ask the Commodore for a riddle',done:()=>atxN()>0,pts:30},
+ {id:'pico',t:'Who squeaks near the harbour?',s:'In front of the great stairs',done:()=>atxS().pico,pts:20},
+ {id:'bott',t:'Find a bottle on the beach',s:'Walk along the water',done:()=>atxS().tmap||PW.n('atlantis','dig')>0,pts:15},
+ {id:'dig',t:'Dig at the red cross',s:'It\'s on your chart',done:()=>PW.n('atlantis','dig')>0,pts:30},
  {id:'cam',t:'Get a sea camera',s:'Rank 2, in his shop',done:()=>atxHaveCam(),pts:20},
  {id:'c10',t:'Chart a tenth of the sea',s:'Swim where the paper is bare',n:()=>[Math.min(10,atxChartPc()),10],done:()=>atxChartPc()>=10,pts:40},
  {id:'m5',t:'Five machines',s:'Each one lights its quarter',n:()=>[Math.min(5,atxN()),5],done:()=>atxN()>=5,cr:1500,pts:60},
+ {id:'rel6',t:'Six relics on the shelf',n:()=>[Math.min(6,atxRelN()),6],done:()=>atxRelN()>=6,cr:1200,pts:60},
  {id:'c50',t:'Chart half the sea',n:()=>[Math.min(50,atxChartPc()),50],done:()=>atxChartPc()>=50,pts:120},
  {id:'m17',t:'Make the whole city sing',n:()=>[atxN(),17],done:()=>atxN()>=17,cr:20000,pts:400}]);
 PW.mark('atlantis',()=>{if(!ATL.on||!ATX.made||!fp)return[];const S=atxS(),L=[],P=ATXC.P,back=!S.jr&&S.met&&have(ATX_JR);if(P&&(!S.met||back))L.push({at:atxCP(ATXB.x,ATXB.z,2.35),ic:back?'book':'star',edge:1,t:'Commodore Blubb'});const m=S.tip&&ATX.M[S.tip];if(m&&!m.isLit)L.push({at:m.wp(0,3.2,0),ic:axSvg('trident','#ffd23f'),edge:1,t:m.n});return L;});
