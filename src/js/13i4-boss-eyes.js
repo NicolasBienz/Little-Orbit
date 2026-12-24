@@ -130,6 +130,7 @@ function beMake(){if(!BE_TX)BE_TX={iris:beIris(),veins:beVeins()};if(!BE_G)BE_G=
 const _beQ=new THREE.Quaternion(),_beV=new THREE.Vector3(),_beW=new THREE.Vector3(),_beM=new THREE.Matrix4(),_beZ=new THREE.Vector3(0,1,0);
 function beAnger(){const B=BOSS;return B.anger!=null?B.anger:Math.min(1,B.eyes.filter(e=>e.shut).length/7);}
 bossEyes=function(dt){const B=BOSS;if(!B.eyes.length||!B.eyes[0].F)return;const me=fp&&!fp.inRocket?_beV.copy(fp.p).multiplyScalar(R+fp.y+1.45):null,an=beAnger(),t=B.t,held=!!(typeof heldItem==='function'&&heldItem()),strike=B.hands.some(h=>h.a&&h.a.k!=='beat'),night=1-Math.max(0,Math.min(1,sunDir.dot(B.C)*3+.4));
+  if(!isFinite(B.piv.position.y+(me?me.x:0)))return;
   for(const e of B.eyes){const V=e.V,U=e.U;e.F.updateWorldMatrix(true,false);_beM.copy(e.F.matrixWorld).invert();let near=99;
     /* where he looks, in the eye's own frame: at you, within 52°, with small jumps */
     const L=_beW;if(me&&!B.dead){L.copy(me).applyMatrix4(_beM);near=L.length()*e.r*B.hm.scale.x;L.normalize();}else L.set(.35*Math.sin(t*.5+e.i),.25*Math.sin(t*.37+e.i*2),1).normalize();
