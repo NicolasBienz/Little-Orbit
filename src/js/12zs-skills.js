@@ -351,7 +351,7 @@ function machMetal(){if(MACH.metal)return MACH.metal;let env=null;try{const pm=n
     env=pm.fromScene(es,.02).texture;pm.dispose();}catch(e){}
   return MACH.metal=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.6,roughness:.38,envMap:env,envMapIntensity:1.1});}
 function machineModel(name,g,opt={}){const P={};useModel(name,sc=>{const M=machMats();
-  sc.traverse(o=>{if(!o.isMesh)return;const piv=o.userData.pivot,w=new THREE.Group();g.add(w);
+  sc.traverse(o=>{if(!o.isMesh)return;const piv=o.userData.pivot,w=new THREE.Group();w.name=o.name;g.add(w);
     const glow=o.name==='Glow'||o.name==='Core'||/^Arr\d/.test(o.name),mt=/^Arr\d/.test(o.name)?new THREE.MeshBasicMaterial({color:0x1e1f22,toneMapped:false}):glow?M.glow.clone():opt.metal?machMetal():M.toon,m=new THREE.Mesh(o.geometry,mt);m.castShadow=!glow;m.receiveShadow=true;w.add(m);
     if(!glow){let ig=MACH.ig[o.geometry.uuid];if(!ig){ig=new THREE.BufferGeometry();ig.setAttribute('position',o.geometry.attributes.position);if(o.geometry.index)ig.setIndex(o.geometry.index);smoothSeamNormals(ig);MACH.ig[o.geometry.uuid]=ig;}
       const k=new THREE.Mesh(ig,M.ink);k.userData.ink=1;k.castShadow=false;k.raycast=()=>{};w.add(k);}
