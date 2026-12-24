@@ -224,7 +224,7 @@ function wstAnim(g,t){const U=g.userData.wst,rec=U.rec;if(U.top)U.top.visible=sh
   if((U.t-=1)>0&&!(U.lod&&!U.near))return;U.t=12+Math.floor(Math.random()*8);if(rec&&wstSig(rec,U.S)!==U.sig)wstFill(g);else wstLod(g);}
 /* where the ways on and off are, while it's in your hand: an arrow in at the first step, one out over the floor above */
 function wstArrows(g){const U=g.userData.wst,p=U.p,put=(a,y,out)=>{const o=new THREE.Group();bx(o,.52,.05,.17,arrowMat,-.07,0,0);const c=new THREE.Mesh(CONE,arrowMat);c.scale.set(.21,.36,.21);c.rotation.z=-Math.PI/2;c.position.x=.36;c.scale.z=.05;o.add(c);
-    const x=Math.cos(a)*1.32*U.w,z=-Math.sin(a)*1.32;o.position.set(x,y,z);o.rotation.y=Math.atan2(-z*out,x*out);o.traverse(m=>{if(m.isMesh){m.renderOrder=9;m.userData.noShadow=1;m.castShadow=false;}});g.add(o);};
+    const x=Math.cos(a)*1.32*U.w,z=-Math.sin(a)*1.32;o.position.set(x*(out>0?1.08:1),y,z*(out>0?1.08:1));if(out>0)o.scale.set(1.45,1,1.45);/* the way off is what you're choosing */o.rotation.y=Math.atan2(-z*out,x*out);o.traverse(m=>{if(m.isMesh){m.renderOrder=9;m.userData.noShadow=1;m.castShadow=false;}});g.add(o);};
   put(p.am,.10,-1);put(Math.PI/2,p.H+.10,1);}
 
 /* ---- where it turns and starts, when nobody has said ---- */
@@ -349,7 +349,7 @@ littleHeld=function(T,dt,st){const r=h0(T,dt,st),U=T.U,S=LITTLE.S;if(T!==TOON.av
   const k=A.k,fresh=!A.on;A.on=1;if(q){const o=wstSpot(q),g=wstG(q.s,o),c=WST_RW*q.s.p.d,ru=T.run>.5&&c<.34?2:1;if(fresh||A.s!==q.s.it){A.P=[null,null];A.dir=0;}A.s=q.s.it;A.Q=q.s;A.g=g;A.e=o.e;A.new=A.dir!==WSW.dir||A.m!==ru;A.dir=WSW.dir;A.m=ru;}else A.new=false;
   const s=A.Q,{dir,m,g}=A,sink=.16*s.p.h*m*k;T.mov.position.y-=sink;T.mov.updateMatrix();T.root.updateWorldMatrix(true,false);
   const Mi=T.root.matrixWorld.clone().multiply(T.mov.matrix).invert(),toM=v=>{v.applyMatrix4(Mi);v.y+=.5*S;return v.multiplyScalar(1/S);},dirM=v=>v.transformDirection(Mi);
-  for(let i=0;i<2;i++){const sd=i?1:-1,w=(((dir*g/m-i+ON)%2)+2)%2,u=w-ON,n=g-dir*m*u,sw=u>OFF,z=sw?(u-OFF)/(2-ON-OFF):0,E=A.e-sd*dir*s.w*.0965*S*.8;
+  for(let i=0;i<2;i++){const sd=i?1:-1,w=(((dir*g/m-i+ON)%2)+2)%2,u=w-ON,n=g-dir*m*u-(dir>0?.16:0)/* his toes just short of the next riser */,sw=u>OFF,z=sw?(u-OFF)/(2-ON-OFF):0,E=A.e-sd*dir*s.w*.0965*S*.8;
     const a=wstFoot(s,n,E),b=sw?wstFoot(s,n+2*m*dir,E):a,e=cl(0,1,z),c=sw?wstFoot(s,n+2*m*dir*e,E):a;
     /* going up the foot rises first, going down it goes out first */const y=a[2]+(b[2]-a[2])*(b[2]>a[2]?cl(0,.62,z):cl(.38,1,z))+(sw?.075*Math.sin(Math.PI*z):0),P=new V3(c[0],c[1],y);
     if(A.new&&A.P[i])A.o[i].add(A.P[i]).sub(P);else if(!A.P[i])A.o[i].set(0,0,0);A.o[i].multiplyScalar(Math.exp(-dt*13));if(A.o[i].length()>.7)A.o[i].setLength(.7);A.P[i]=P.clone();P.add(A.o[i]);
