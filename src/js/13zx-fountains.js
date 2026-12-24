@@ -11,11 +11,11 @@
     boil(x,y,z,r,h) a spring welling up · mist(x,y,z,r,h,n,{bow}) · spray(x,y,z,r,n,s) splashes · imp(b,x,z,{ring,s,j,d}) a place where water lands · aim jets: {aim:1} follow FNT's target
    ---------- */
 var FNT={U:null,M:null,G9:9.8,on:new Map(),geo:new Map(),
-  /* the shows: rec.fs or the look's `show` */SHOW:{steady:'Steady',wave:'Wave',pop:'Leaping',rand:'Playful',rise:'Grand rise',sway:'Swaying',medley:'All in turn',music:'With the music',step:'When stepped on'},
+  /* the shows: rec.fs or the look's `show` */SHOW:{steady:'Steady',wave:'Wave',pop:'Leaping',rand:'Playful',rise:'Grand rise',sway:'Swaying',medley:'All in turn',music:'With the music',step:'When stepped on',geyser:'Now and then'},
   LAMP:{off:[0,0,0],warm:[1,.62,.26],white:[.85,.95,1.05],blue:[.10,.42,1.3],pink:[1.25,.18,.75],green:[.15,1.1,.45],rain:null,slow:null}};
 {const C=THREE,PI=Math.PI,TAU=PI*2,G9=FNT.G9,rnd=(s)=>()=>(s=(s*16807)%2147483647)/2147483647;
 const U=FNT.U={uT:{value:40},uS:{value:1},uOn:{value:new C.Vector2(1,-99)},uSh:{value:0},uNj:{value:1},uIce:{value:0},uBnd:{value:0},uW:{value:new V3()},uSu:{value:new C.Color()},uSk:{value:new C.Color()},uGr:{value:new C.Color()},uBk:{value:new C.Color()},uLd:{value:new V3(.4,.8,.3)},uLm:{value:new C.Vector4()},uLc:{value:new C.Color()},uTi:{value:new C.Color(.2,.55,.6)},uFl:{value:new C.Color(.6,.55,.5)},uCam:{value:new V3()},
-  uIa:{value:Array.from({length:20},()=>new C.Vector4())},uIb:{value:Array.from({length:20},()=>new C.Vector4())},uIn:{value:0},uLp:{value:Array.from({length:8},()=>new C.Vector4())},uStp:{value:Array.from({length:4},()=>new C.Vector4(0,0,-99,0))},uMu:{value:new C.Vector4(0,1,0,0)},uNo:{value:new Float32Array(16)},uAim:{value:new V3()},uCau:{value:SEA.tex},uCo:{value:new C.Vector4(0,0,-99,0)}};
+  uIa:{value:Array.from({length:20},()=>new C.Vector4())},uIb:{value:Array.from({length:20},()=>new C.Vector4())},uIn:{value:0},uLp:{value:Array.from({length:8},()=>new C.Vector4())},uStp:{value:Array.from({length:4},()=>new C.Vector4(0,0,-99,0))},uMu:{value:new C.Vector4(0,1,0,0)},uNo:{value:new Float32Array(16)},uAim:{value:new V3()},uCau:{value:SEA.tex},uCo:{value:new C.Vector4(0,0,-99,0)},uLf:{value:new C.Vector2()}};
 const COM=`
 uniform float uT,uS,uSh,uNj,uIce,uBnd;uniform vec2 uOn;uniform vec3 uW,uSu,uSk,uGr,uBk,uLd,uLc,uTi,uFl,uCam,uAim;uniform vec4 uLm,uStp[4],uMu;uniform float uNo[16];
 float h1(float n){return fract(sin(n*12.9898)*43758.5453);}
@@ -34,7 +34,7 @@ float sh1(float m,float j,float t){float q=j/uNj;
  /* with the music: the note being played says which jet leaps, the beat lifts them all */
  float b=(t*uS-uMu.x)/uMu.y;if(uMu.z<.5||b<0.)return .10+.05*sin(t*2.+j);float i=mod(floor(b),16.),k=fract(b),n=uNo[int(i)];float nj=fract((n+5.)/17.)*uNj,d=abs(j-nj);d=min(d,uNj-d);float bt=1.-fract(b*.25);
  return .14+.30*bt*bt+(n>-50.?.62*exp(-d*d*.45)*smoothstep(0.,.06,k)*(1.-.75*k):0.);}
-float shw(float j,float t){float m=uSh;if(m>7.5)return 0.;else if(m>5.5&&m<6.5){m=mod(floor(t/13.),6.);float k=fract(t/13.);return sh1(m,j,t)*smoothstep(0.,.03,k)*(1.-smoothstep(.95,.98,k));}else if(m>6.5)m=6.;return sh1(m,j,t);}
+float shw(float j,float t){float m=uSh;if(m>8.5){/* a geyser: gurgles, a few tries, then all it has */float c=mod(t*uS,24.);return max(.05+.04*vn(vec2(t*3.,j)),max(.30*smoothstep(.0,.25,c-9.)*smoothstep(1.,.3,c-9.)+.42*smoothstep(0.,.25,c-11.6)*smoothstep(1.3,.4,c-11.6),smoothstep(13.6,14.5,c)*smoothstep(22.5,18.5,c)*(.82+.18*vn(vec2(t*2.6,j+4.)))));}if(m>7.5)return 0.;else if(m>5.5&&m<6.5){m=mod(floor(t/13.),6.);float k=fract(t/13.);return sh1(m,j,t)*smoothstep(0.,.03,k)*(1.-smoothstep(.95,.98,k));}else if(m>6.5)m=6.;return sh1(m,j,t);}
 /* the throw of jet j (<0: not in the show; 900..: answers steps; 950..: aimed) */
 float amp(float j,vec3 P,float te){float a=onA(te);if(j<-.5)return a;if(j>949.)return a*uAim.y;if(j>899.){float b=0.;for(int i=0;i<4;i++){float k=te-uStp[i].z,d=distance(P.xz,uStp[i].xy);b=max(b,exp(-d*d*2.6)*smoothstep(0.,.05,k-d*.25)*(1.-smoothstep(.5,.9,k-d*.25)));}return a*max(b,shw(j-900.,te));}return a*shw(j,te);}
 vec3 thr(vec3 P,vec3 V,float j,float te,out float a){a=amp(j,P,te);if(j>949.)return vec3(uAim.x,V.y,uAim.z)*sqrt(a);vec3 v=V*vec3(sqrt(a));float m=uSh>5.5&&uSh<6.5?mod(floor(te/13.),6.):uSh;if(j>-.5&&j<900.&&(abs(m-5.)<.5||(uSh>6.5&&uMu.z>.5))){vec2 d=length(P.xz)>.05?normalize(P.xz):vec2(0.,1.);float s=sin(te*(uSh>6.5?3.14159/uMu.y*.25*uS:1.5)+j/uNj*(mod(uNj,2.)<.5?0.:3.14))*.21*v.y;v.xz+=vec2(-d.y,d.x)*s;}return v;}
@@ -94,7 +94,7 @@ void main(){vec3 V=normalize(uCam-vP);float k=vD.y;vec3 lam=lampA(max(vJ>899.?vJ
 /* basins: what you see through the surface (floor, wall, coins, lamps, dancing light) is worked out where the bent look meets it */
 const BV=`uniform vec4 uIa[20],uIb[20];uniform int uIn;attribute vec4 aA,aB;attribute vec2 aO;varying vec3 vP;varying vec4 vA,vB;varying vec2 vO;flat varying vec4 vI[5];
 /* how hard each landing hits just now: once a corner, not once a pixel */void main(){float T=TT();for(int i=0;i<20;i++){float k=0.;if(i<uIn&&abs(uIb[i].x-aB.x)<.4)k=uIa[i].w*amp(uIb[i].y,vec3(uIa[i].x,0.,uIa[i].y),T-uIb[i].z);vI[i/4][i%4]=k;}vP=position;vA=aA;vB=aB;vO=aO;gl_Position=projectionMatrix*modelViewMatrix*vec4(bend(position),1.);}`;
-const BF=`uniform vec4 uIa[20],uIb[20],uLp[8],uCo;uniform int uIn;uniform sampler2D uCau;varying vec3 vP;varying vec4 vA,vB;varying vec2 vO;flat varying vec4 vI[5];
+const BF=`uniform vec2 uLf;uniform vec4 uIa[20],uIb[20],uLp[8],uCo;uniform int uIn;uniform sampler2D uCau;varying vec3 vP;varying vec4 vA,vB;varying vec2 vO;flat varying vec4 vI[5];
 /* a drain's swirl, the wind and the rings of everything that lands: (slope x, slope z, foam) */
 vec3 wav(vec2 p){float T=TT(),on=uIce>.5?0.:1.;vec3 s=vec3(0.);if(vB.w<.5){vec2 q=p*7.;s.x+=.05*(vn(q+T*vec2(.9,.3))-.5);s.y+=.05*(vn(q*1.1+31.-T*vec2(.4,.8))-.5);q=p*19.;s.x+=.05*(vn(q-T*vec2(1.3,-.6))-.5);s.y+=.05*(vn(q+57.+T*vec2(.8,1.5))-.5);}
  for(int i=0;i<20;i++){if(i>=uIn)break;float k=vI[i/4][i%4]*on;if(k<.01)continue;vec4 a=uIa[i];vec2 d=p-a.xy;float r=length(d),q=abs(r-a.z);if(q>1.6)continue;vec2 n=d/max(r,.001)*(a.z>0.&&r<a.z?-1.:1.);float sc=.55+.45*vB.z,kk=46./sc;
@@ -107,7 +107,11 @@ vec3 flr(vec2 p,float dep,out float gl){float k=vA.w;vec3 c=uFl;gl=0.;vec2 w=vec
  else if(k<2.5){vec2 q=p/.075,i=floor(q);float b=9.;float id=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=i+vec2(x,y);vec2 o=vec2(h2(g),h2(g+7.3));float d=length((g+.2+.6*o-q)*vec2(1.,.8+.4*o.x));if(d<b){b=d;id=h2(g+3.1);}}c*=mix(.80,(.55+.75*id)*(1.05-b*.9),fd);c=mix(c,c*vec3(.85,.95,1.05),step(.6,id)*fd);}
  else if(k<3.5){vec2 q=p/vec2(.42,.28);q.x+=.5*mod(floor(q.y),2.);vec2 f=abs(fract(q)-.5);c*=(.78+.35*h2(floor(q)))*(1.-.45*smoothstep(.46,.49,max(f.x,f.y))*fd);}
  else c*=.85+.2*vn(vec2(p.x*160.,p.y*3.))*fd;
- /* coins */float cn=vB.y;if(cn>.01){vec2 q=p/.085,i=floor(q);vec2 o=vec2(h2(i+1.7),h2(i+9.1));if(h2(i+4.4)<cn){vec2 d=(fract(q)-.28-.44*o)*.085;float r=length(d)/.0125;if(r<1.){float g=h2(i+2.2);vec3 m=g<.45?vec3(1.,.70,.25):g<.75?vec3(.85,.42,.22):vec3(.86,.88,.90);c=m*(.75+.35*smoothstep(.95,.80,r)*smoothstep(.62,.72,r)+.2*step(r,.5));gl=1.;}else if(r<1.6)c*=.62+.38*smoothstep(1.,1.6,r);}}
+ /* coins */float cn=fract(vB.y);if(cn>.01){vec2 q=p/.085,i=floor(q);vec2 o=vec2(h2(i+1.7),h2(i+9.1));if(h2(i+4.4)<cn){vec2 d=(fract(q)-.28-.44*o)*.085;float r=length(d)/.0125;if(r<1.){float g=h2(i+2.2);vec3 m=g<.45?vec3(1.,.70,.25):g<.75?vec3(.85,.42,.22):vec3(.86,.88,.90);c=m*(.75+.35*smoothstep(.95,.80,r)*smoothstep(.62,.72,r)+.2*step(r,.5));gl=1.;}else if(r<1.6)c*=.62+.38*smoothstep(1.,1.6,r);}}
+ /* fish: the whole part of coins says how many */float fN=floor(vB.y);if(fN>.5&&uIce<.5){float t=TT();for(int i=0;i<7;i++){float fi=float(i);if(fi>=fN)break;float h=h1(fi*7.3+1.),g=h1(fi*3.1+5.),sp=.16+.14*h,a=(g<.5?-1.:1.)*t*sp+fi*2.4,ra=vB.z*(.26+.40*fract(h*5.7+fi*.31)+.07*sin(t*.31+fi*2.));vec2 q=vec2(cos(a),sin(a))*ra,di=vec2(-sin(a),cos(a))*(g<.5?-1.:1.);
+  vec2 e=w*0.+p-q;float x=dot(e,di),y=dot(e,vec2(-di.y,di.x)),L=.13+.07*g;y+=.030*sin(t*(4.+3.*h)-x*16.+fi)*smoothstep(L*.6,-L*1.3,x);float u=x/L,bw=L*.27*sqrt(max(0.,1.-u*u))*(u<0.?1.+u*.45:1.),tl=u<-.80&&u>-1.55?L*.30*(-u-.72):0.,fn=abs(u-.25)<.22?L*.42*(1.-abs(u-.25)/.22*.6)*step(bw,abs(y)):0.;
+  vec2 e2=e-vec2(.05,.04);float sh2=length(vec2(dot(e2,di),dot(e2,vec2(-di.y,di.x))*2.6))/L;c*=1.-.35*smoothstep(1.,.5,sh2);
+  float ph=vn(vec2(u*2.2+fi*5.,y/L*3.));vec3 k1=h<.33?vec3(1.,.42,.08):h<.66?vec3(.95,.93,.88):vec3(1.,.72,.16),k2=h<.33?vec3(1.,.90,.80):h<.66?vec3(.95,.25,.08):vec3(.12,.11,.12);vec3 f=mix(k1,k2,smoothstep(.52,.60,ph));float ay=abs(y);if(ay<bw)c=f*(1.15-.5*ay/max(bw,.001));else if(ay<tl||ay<fn)c=mix(c,f,.62);if(length(vec2(u-.74,ay/L-.12))<.055)c=vec3(.03);}}
  return c;}
 void main(){vec3 V=normalize(uCam-vP);float T=TT(),ed=vA.x,dep=vA.y;vec2 p=vP.xz;vec3 s=wav(p);float px=fwidth(p.x)+fwidth(p.y),far=clamp(1.-(px-.02)/.08,.12,1.);s.xy*=far;vec3 N=normalize(vec3(-s.x,1.,-s.y));if(dot(N,V)<.02)N=normalize(N+V*.05);
  float nv=max(dot(N,V),.02),F=.045+.955*pow(1.-nv,4.6);
@@ -122,7 +126,9 @@ void main(){vec3 V=normalize(uCam-vP);float T=TT(),ed=vA.x,dep=vA.y;vec2 p=vP.xz
  float fo=clamp(s.z,0.,1.)*(vB.w>.5?.0:1.)+.55*smoothstep(.035,.0,ed+.02*(vn(p*26.+T*.6)-.5))*smoothstep(.45,.75,vn(p*17.+vec2(T*.35,-T*.2)));
  if(vB.w>1.5){/* a slow swirl to the drain */vec2 e=p-uCo.xy*0.;float a=atan(e.y,e.x),r=length(e);fo+=.30*smoothstep(.62,.85,vn(vec2(a*1.6+T*.55+1.4/(r+.15),r*9.+T*.3)))*smoothstep(vB.z,.1,r);}
  fo=clamp(fo,0.,1.)*mix(.55,1.,far);vec3 fc=uSk*1.6+uSu*(.25+.42*day)+lm*.45;
- gl_FragColor=vec4(mix(c*(1.-F)+rf*F,fc,fo*.86),.98);}`;
+ c=mix(c*(1.-F)+rf*F,fc,fo*.86);
+ /* autumn leaves (uLf.x) and spring blossom (uLf.y) drifting on it */float lv=max(uLf.x,uLf.y);if(lv>.02&&vB.z>.3){for(int i=0;i<9;i++){float fi=float(i),h=h1(fi*5.1+vB.x*3.+2.),g=h1(fi*8.7+vB.x+7.);if(h>lv)continue;float a=T*(.05+.05*g)*(g<.5?-1.:1.)+fi*2.4,ra=vB.z*(.35+.55*fract(g*7.3+fi*.27))+.03*sin(T*.5+fi);vec2 q=p-vec2(cos(a),sin(a))*ra;float b=a*2.+h*6.+.4*sin(T*.7+fi);q=mat2(cos(b),sin(b),-sin(b),cos(b))*q;bool le=uLf.x>uLf.y;q/=le?vec2(.085,.050):vec2(.030,.023);float k=le?abs(q.y)-(1.-q.x*q.x)*(.75+.25*abs(sin(q.x*9.))):length(q)-1.;if(abs(q.x)<1.05&&k<0.){vec3 m=le?(g<.4?vec3(.80,.28,.05):g<.7?vec3(.86,.55,.08):vec3(.55,.16,.06)):vec3(.98,.72,.80);if(le&&abs(q.y)<.09)m*=.6;c=m*(uSk*2.2+uSu*(.15+.8*day))+lm*.05;}}}
+ gl_FragColor=vec4(c,.98);}`;
 const bl={transparent:true,depthWrite:false,blending:C.CustomBlending,blendSrc:C.OneFactor,blendDst:C.OneMinusSrcAlphaFactor,blendSrcAlpha:C.ZeroFactor,blendDstAlpha:C.OneFactor,side:C.DoubleSide},mk=(n,v,f,o)=>{const m=new C.ShaderMaterial({uniforms:U,vertexShader:'precision highp float;'+COM+v,fragmentShader:'precision highp float;'+COM+f,...o});m.name=n;return m;};
 FNT.M={film:mk('fntfilm',FV,FF,bl),drop:mk('fntdrop',DV,DF,bl),pool:mk('fntpool',BV,BF,{side:C.FrontSide})};
 

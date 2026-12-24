@@ -9,3 +9,6 @@
 #bzHud .bzK span{display:inline-flex;align-items:center;gap:7px;background:#fff7e4;border:2.500px solid #14112b;border-radius:12px;padding:4px 12px 4px 8px;box-shadow:0 4px 0 #14112b}
 #bzHud .bzK svg{height:22px;width:auto}#bzHud .bzK kbd:not(.rc){background:#fff;border:2px solid #14112b;border-radius:6px;padding:0 7px;font:inherit}
 .bzBk{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:11px;border:2.500px solid #14112b;background:#fff7e4;color:#14112b;opacity:.72}.bzBk.on{opacity:1;background:#ffd84a}.bzBk svg{width:28px!important;height:28px!important}
+.bzPr{display:inline-block;width:170px;height:16px;border-radius:9px;border:2.500px solid #14112b;background:#e4d8c0;overflow:hidden}.bzPr s{display:block;height:100%;background:#6ac0ee}
+.bzSz{position:relative;overflow:visible;height:20px}.bzSz s{background:#ffc83a;border-radius:7px}.bzSz i{position:absolute;top:-6px;bottom:-6px;border-left:3px solid #14112b;padding-left:4px;font:700 15px/28px Fredoka,system-ui,sans-serif}
+body.bzstill #cross{display:none}

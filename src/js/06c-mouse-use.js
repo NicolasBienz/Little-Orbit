@@ -3,7 +3,8 @@
    one code, and it can be bound to a key as well (06b). The left button uses what's in your hand; with an empty slot it's the finger gun (12y).
    In the raised view on a lot the right button also turns the camera: it only counts as a click if the mouse hardly moved. */
 const RCL={at:null};
-const useSend=t=>window.dispatchEvent(new KeyboardEvent(t,{code:'Use',key:'Use',bubbles:true,cancelable:true}));
+/* from the page's body, like a real key: sent to window itself, Chrome runs listeners in the order they were added, and a panel that closes on 'Use' closed in the very click that opened it */
+const useSend=t=>(document.body||window).dispatchEvent(new KeyboardEvent(t,{code:'Use',key:'Use',bubbles:true,cancelable:true}));
 function useClick(){keys.delete('Use');useSend('keydown');useSend('keyup');}
 /* the left button, walking: a bare hand shoots, unless it's the boss's eye, or someone's talking to you */
 function leftUse(){if(dlg||heldItem()||!wgCanShoot())return fpInteract('click');if(typeof bossMelee==='function'&&bossMelee())return;wgHold();}

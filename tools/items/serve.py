@@ -74,6 +74,13 @@ class H(BaseHTTPRequestHandler):
             elif self.path=='/again':r=load(True)
             elif self.path=='/shot':r=PG.screenshot(type='jpeg',quality=84);ct='image/jpeg'
             elif self.path=='/errs':r='\n'.join(ERR[-12:]) or 'none'
+            elif self.path=='/prof':   # runs the JS and writes the browser's own profile of it to /tmp/prof.json (tools/perf/long.py reads it)
+                c=PG.context.new_cdp_session(PG);c.send('Profiler.enable');c.send('Profiler.setSamplingInterval',{'interval':1000});c.send('Profiler.start');r=str(PG.evaluate(body));json.dump(c.send('Profiler.stop')['profile'],open('/tmp/prof.json','w'));c.detach()
+            elif self.path=='/heap':   # rubbish collected first → MB of the JS heap, MB of arrays outside it (shapes, pictures' data), event listeners, page nodes
+                c=PG.context.new_cdp_session(PG)
+                for i in range(3):c.send('HeapProfiler.collectGarbage')
+                c.send('Performance.enable');h=c.send('Runtime.getHeapUsage');m={x['name']:x['value'] for x in c.send('Performance.getMetrics')['metrics']};c.detach()
+                r=json.dumps(dict(heap=round(h['usedSize']/1048576,1),arrays=round(h.get('backingStorageSize',0)/1048576,1),listeners=m.get('JSEventListeners'),nodes=m.get('Nodes')))
             elif self.path=='/size':
                 w,h=[int(x) for x in body.split(',')];PG.set_viewport_size({'width':w,'height':h});r='ok'
             elif self.path=='/hand':r=hand(json.loads(body))

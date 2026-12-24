@@ -93,8 +93,9 @@ const tint=(rec,pal,fn=mat)=>fn(col(rec,pal));
 /* ---------- stone: a granite-like texture (grain, speckles, hairline cracks, a little moss) on faceted pentagon rocks ---------- */
 const ROCK=(()=>{const N=512,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d'),img=x.createImageData(N,N),d=img.data;
   const rnd=(i,j,s)=>{const h=Math.sin(i*127.1+j*311.7+s*74.7)*43758.5453;return h-Math.floor(h);};
-  const vn=(u,v,f,s)=>{u*=f;v*=f;const i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,w=k=>((i+k)%f+f)%f,q=k=>((j+k)%f+f)%f,sa=a*a*(3-2*a),sb=b*b*(3-2*b);
-    return(rnd(w(0),q(0),s)*(1-sa)+rnd(w(1),q(0),s)*sa)*(1-sb)+(rnd(w(0),q(1),s)*(1-sa)+rnd(w(1),q(1),s)*sa)*sb;};
+  const LT={},lat=(f,s)=>{const T=new Float64Array(f*f);for(let j=0;j<f;j++)for(let i=0;i<f;i++)T[j*f+i]=rnd(i,j,s);return T;};/* its random numbers, once a grid point */
+  const vn=(u,v,f,s)=>{const T=LT[f*100+s]||(LT[f*100+s]=lat(f,s));u*=f;v*=f;const i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,w=k=>((i+k)%f+f)%f,q=k=>((j+k)%f+f)%f,sa=a*a*(3-2*a),sb=b*b*(3-2*b);
+    const i0=w(0),i1=w(1),j0=q(0)*f,j1=q(1)*f;return(T[j0+i0]*(1-sa)+T[j0+i1]*sa)*(1-sb)+(T[j1+i0]*(1-sa)+T[j1+i1]*sa)*sb;};
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const u=i/N,v=j/N;
     const n=vn(u,v,4,1)*.45+vn(u,v,9,2)*.27+vn(u,v,23,3)*.17+vn(u,v,61,4)*.11,g=rnd(i,j,9),moss=Math.min(.55,Math.max(0,vn(u,v,6,7)-.7)*1.9);
     let L=118+n*95;if(g>.93)L-=55*(g-.93)/.07;else if(g<.05)L+=48*(1-g/.05);const vein=Math.abs(vn(u,v,5,11)-.5);if(vein<.012)L-=40*(1-vein/.012);
