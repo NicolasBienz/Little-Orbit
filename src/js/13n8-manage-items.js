@@ -105,7 +105,7 @@ Object.assign(RAD,{bgresto:3.6,bggrill:1.0,bgtable:1.15,bgmenu:.45,bghotel:3.4,b
 Object.assign(LIT_LAMP,{bgresto:[0xffd49a,3,7,2.0],bghotel:[0xffd49a,3,8,2.4],bgshop:[0xffe2b0,3,7,2.0],bgcarou:[0xffd8a0,3.5,8,2.2],bgwheel:[0xffd0a0,3,9,2.6],bggrill:[0xff8a3a,2.5,4,1.1,1],bgticket:[0xffd49a,2,5,1.8]});
 /* the older Management things come with the licences too (lic2), besides their skills */
 for(const[k,l]of Object.entries({mgdiner:'food',mghotel:'hotel',mgstall:'store',mgzoo:'zoo',mgfount:'park',mgpicnic:'park'}))ITEM_BY[k].lic2=l;
-BROOMS.manage=[['mgfood','Restaurant',['bgresto','bggrill','mgdiner','bgtable','bgmenu']],['mghot','Hotel',['bghotel','mghotel','bgtrolley','bglounge','bgpalm']],['mgsto','Store',['bgshop','bgfruit','mgstall','bgrack','bgdummy']],['mgzo','Zoo',['bgllama','bgcapy','bgbirds','mgzoo']],['mgpark','Theme park',['bgcarou','bgwheel','bgballoon','bgticket','mgfount','mgpicnic']]];
+BROOMS.manage=[['mgfood','Restaurant',['bgresto','bggrill','mgdiner','bgtable','bgmenu','bgsarten']],['mghot','Hotel',['bghotel','mghotel','bgtrolley','bglounge','bgpalm']],['mgsto','Store',['bgshop','bgfruit','mgstall','bgrack','bgdummy']],['mgzo','Zoo',['bgllama','bgcapy','bgbirds','mgzoo']],['mgpark','Theme park',['bgcarou','bgwheel','bgballoon','bgticket','mgfount','mgpicnic']]];
 BEMPTY.manage='Fly to Bolon and work a shift for one of its managers to get a licence, or press K for the Management skills';
 /* the kit's clock and night away from Bolon */
 {const l0=lightTick;lightTick=function(...a){const r=l0(...a);if(BK_MAT&&!BOL.on&&!(typeof MAG!=='undefined'&&MAG&&MAG.on)){const U=BK_MAT.userData.U;U.uBT.value=performance.now()/1000%5000;U.uNt.value=Math.max(0,Math.min(1,1-LIT.dayK));}return r;};}

@@ -15,7 +15,7 @@ function footBox(rec){const def=ITEM_BY[rec.type],s=rec.sz||1;if(!def)return{x0:
   /* measured from its parts, leaving out flat light pools on the ground, hidden pick pads and what's high overhead
      (a street lamp's arm): those don't stand on the floor */
   if(!b){try{const o=def.make(def.sty?{...rec,sz:1}:{});o.updateMatrixWorld(true);const B=new THREE.Box3(),P=new THREE.Box3();
-      o.traverse(m=>{if(!m.isMesh||!m.visible||m.userData.fine||m.userData.ink&&def.sty||m.material?.visible===false)return;P.setFromObject(m);if(P.isEmpty()||P.max.y-P.min.y<.01||P.min.y>2.2)return;B.union(P);});
+      o.traverse(m=>{if(!m.isMesh||!m.visible||m.userData.fine||m.userData.soft||m.userData.ink&&def.sty||m.material?.visible===false)return;P.setFromObject(m);if(P.isEmpty()||P.max.y-P.min.y<.01||P.min.y>2.2)return;B.union(P);});
       if(!B.isEmpty()&&B.max.x-B.min.x>.05&&B.max.z-B.min.z>.02){b={x0:B.min.x,x1:B.max.x,z0:B.min.z,z1:B.max.z};FOOT_C[ck]=b;}}catch(e){}
     if(!b){const r=radOf(rec.type);b={x0:-r,x1:r,z0:-r,z1:r};}}
   if(rec.type==='bed'&&!def.sty&&(rec.bw||rec.bl)){const D=bedDim(rec);return{x0:b.x0-D.dx,x1:b.x1+D.dx,z0:b.z0,z1:b.z1+D.dz};}

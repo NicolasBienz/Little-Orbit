@@ -166,11 +166,11 @@ function mineThings(s,P){const M=s.mine,R0=MINE_R,V=(...a)=>new THREE.Vector3(..
 /* are you in the caves right under this spot (a lake up there is no water down here)? */
 function mineUnder(M,n,H){if(!fp||fp.y==null||fp.y>H-2.2)return false;const r=MINE_R+fp.y+.9;return mineCave(M,n.x*r,n.y*r,n.z*r)<.6;}
 /* ---- walking on it ---- the ground under where you are: in a cave its floor, else the land. Far from you it's always the land */
-{const gH0=groundH;groundH=function(d){if(!MW.on)return gH0(d);const M=state.mine,n=d.lengthSq()>.99&&d.lengthSq()<1.01?d:d.clone().normalize(),H=mineH(n,M),g=gH0(n);if(waterDist(n)<.8&&!mineUnder(M,n,H))return g+H;
+{const gH0=groundH;groundH=function(d){if(!MW.on||!state.mine)return gH0(d);/* the flag is a frame late when you go from one world to the next */const M=state.mine,n=d.lengthSq()>.99&&d.lengthSq()<1.01?d:d.clone().normalize(),H=mineH(n,M),g=gH0(n);if(waterDist(n)<.8&&!mineUnder(M,n,H))return g+H;
     if(!fp||fp.y==null||n.angleTo(fp.p)*R>14)return H;const y=Math.max(fp.y,-61)+.95;if(y>H+1.2&&!M.mouths.some(q=>n.x*q.c[0]+n.y*q.c[1]+n.z*q.c[2]>Math.cos((q.r+1)/R)))return H;
     const f=mineFloorAt(M,n,y);if(f!=null)return MN.on?mnFloor(n,f,y):f;/* the chest would be in rock: a step up, if there's room above it */for(let k=1;k<=4;k++){const q=mineFloorAt(M,n,y+k*.35);if(q!=null)return q;}return Math.max(H,fp.y);};}
 /* bumping into rock: knees, chest and head each need .3 m */
-function minePen(d,y){if(!MW.on||y<-1e8)return 0;const M=state.mine;let pen=0;for(const h of[.5,1.0,1.5]){const r=R+y+h,f=mineFree(M,d.x*r,d.y*r,d.z*r);pen=Math.max(pen,.3-f);}
+function minePen(d,y){if(!MW.on||!state.mine||y<-1e8)return 0;const M=state.mine;let pen=0;for(const h of[.5,1.0,1.5]){const r=R+y+h,f=mineFree(M,d.x*r,d.y*r,d.z*r);pen=Math.max(pen,.3-f);}
   for(const q of MW.spike){if(Math.abs(q.y-y)>2||y>q.y+q.h)continue;pen=Math.max(pen,q.r+.28-Math.acos(Math.min(1,q.d.dot(d)))*R);}{const q=mnPen(d,y);if(q>pen)pen=q;}return pen>.02?pen:0;}
 {const fb0=fpBlocked;fpBlocked=function(d,y){const p=minePen(d,y);if(p>0)return p;return fb0(d,y);};}
 function mineTick(dt){const on=!!(state&&state.mine);if(!on&&MN.on_)mnOff();try{planetMat.uniforms.uMine.value=on?1:0;}catch(e){}
