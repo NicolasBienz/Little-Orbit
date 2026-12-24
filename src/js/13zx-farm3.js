@@ -109,6 +109,6 @@ mast:{name:"Crow's nest",ks:['amazon','parrot','macaw'],draw(K){const D=bm(BM.wo
 };
 /* ---- in the menu ---- */
 const NI={bgllama:[LL,'Village meadow'],bgcapy:[CP,'Village pond'],bgbirds:[PC,'Palm perch']};
-for(const id in NI){const[Q,first]=NI[id],old=zxMake(id),IC=ITEM_BY[id];zxStyled(id,{ink:0,styles:[{id:'own',name:first,...zxOld(old)},...Object.entries(Q).map(([k,q])=>({id:k,name:q.name,from:q.from,...zxOld(rec=>{let g;MGL=q;try{g=old(rec);}finally{MGL=null;}g.remove(g.children[0]);mgAdd(g,id+'_'+k,q.draw);if(q.no)g.userData.no=A=>{for(let i=0;i<=8;i++)if(q.no(A.x+(A.tx-A.x)*i/8,A.z+(A.tz-A.z)*i/8)&&!(i<3&&q.no(A.x,A.z)))return true;return false;};
+for(const id in NI){const[Q,first]=NI[id],old=zxMake(id),IC=ITEM_BY[id];zxStyled(id,{ink:0,styles:[{id:'own',name:first,...zxOld(old)},...Object.entries(Q).map(([k,q])=>({id:k,name:q.name,from:q.from,...zxOld(rec=>{let g;MGL=q;try{g=old(rec);}finally{MGL=null;}g.remove(g.children[0]);mgAdd(g,id+'_'+k,q.draw);if(q.no)g.userData.at=q.no,g.userData.no=A=>{for(let i=0;i<=8;i++)if(q.no(A.x+(A.tx-A.x)*i/8,A.z+(A.tz-A.z)*i/8)&&!(i<3&&q.no(A.x,A.z)))return true;return false;};
     if(q.more){const f=q.more(g),a=g.userData.anim;g.userData.anim=t=>{a(t);f(t);};}return g;})}))]});}
 }
