@@ -17,7 +17,7 @@ function pipLay(st){if(!st||st.pipV)return st;try{const keep={};for(const[k,x]of
    const L=(c,a,r,o)=>[...pipDir(c,a).toArray(),r,...(o?[1]:[])],creek=[[88,-92],[97,-98],[106,-106],[114,-117],[123,-128],[132,-140]].map(([c,a])=>[...pipDir(c,a).toArray(),.62]);
    const S=st.pipS||(()=>{try{return PW.S('pip');}catch(e){return{};}})()||{},up=S.up||{};
    const water={v:6,lakes:[L(78,-84,3.3),L(82,-104,1.9),L(138,-146,2.1),L(150,-120,1.5)],rivers:[creek]};if((up.pond||0)>=1)water.lakes.push(L(63,-142,2.0));
-   st.water=water;st.landing=st.landing||null;st.paths=pipPaths();
+   st.water=water;st.landing=pipDir(33,64).toArray();st.paths=pipPaths();
    /* whoever else stands in the new water or in a building: moved to the yard's edge (only your rocket ever does) */
    const sites=[['barn',3.7],['green',2.8],['orchard',3.4],['pond',3],['mill',2.6],['stall',2.7],['dance',3.6],['turnip',2.4],['hives',2],['hill',2.6],['pad',2.6]],bad=d=>sites.some(([id,r])=>d.angleTo(pipF(id).o)*PIP_R<r)||waterDist(d,water)<.9;
    for(const[k,x]of Object.entries(keep))if(!x.lot&&x.p&&!/^f\d+$/.test(k)){const d=new THREE.Vector3(...x.p);if(bad(d)){const n=pipDir(41,x.type==='wreck'?-60:200+(k.length*37)%60);x.p=n.toArray();const f=new THREE.Vector3(...(x.f||[0,0,1]));f.addScaledVector(n,-f.dot(n)).normalize();x.f=f.toArray();x.land=1;}}
@@ -46,7 +46,7 @@ function pipDrop(id){const c=PIP.ch[id];if(!c)return;pipG().remove(c.g);c.g.trav
 /* a thing that moves, round its own origin */
 const PIP_PM={};function pipProp(key,f){let o;if(PIP_PM[key]){o=PIP_PM[key].clone();}else{o=PIP_PM[key]=bolProp(f);o=o.clone();}o.raycast=()=>{};return o;}
 /* what's behind the curve isn't drawn, what's far is drawn plain */
-function pipCull(){const c=camera.position,cl=c.length(),ha=Math.acos(Math.min(1,PIP_R/Math.max(PIP_R+.01,cl))),k=SET.gfx==='low'?.6:SET.gfx==='medium'?1:1.4;for(const id in PIP.ch){const C=PIP.ch[id],ang=c.angleTo(C.o),vis=ang<ha+Math.acos(PIP_R/(PIP_R+5.5))+C.r/PIP_R*.6,d=c.distanceTo(C.g.position.lengthSq()>1?C.g.position:C.c||C.g.position)-C.r,nr=vis&&d<C.near*k*.5;if(C.a)C.a.visible=nr||vis&&!C.l;if(C.l)C.l.visible=vis&&!nr;if(C.i)C.i.visible=nr;if(C.gl)C.gl.visible=vis;if(C.s)C.s.visible=vis;}}
+function pipCull(){const c=camera.position,cl=c.length(),ha=Math.acos(Math.min(1,PIP_R/Math.max(PIP_R+.01,cl))),k=SET.gfx==='low'?.6:SET.gfx==='medium'?1:1.4;for(const id in PIP.ch){const C=PIP.ch[id],ang=c.angleTo(C.o),vis=PIP.all||ang<ha+Math.acos(PIP_R/(PIP_R+5.5))+C.r/PIP_R*.6,d=c.distanceTo(C.g.position.lengthSq()>1?C.g.position:C.c||C.g.position)-C.r,nr=PIP.all||vis&&d<C.near*k*.5;if(C.a)C.a.visible=nr||vis&&!C.l;if(C.l)C.l.visible=vis&&!nr;if(C.i)C.i.visible=nr;if(C.gl)C.gl.visible=vis;if(C.s)C.s.visible=vis;}}
 /* ================= bumping into it ================= */
 const _pdA=new THREE.Vector3(),_pdB=new THREE.Vector3(),_pdC=new THREE.Vector3();
 /* a point in structure S's own metres */
