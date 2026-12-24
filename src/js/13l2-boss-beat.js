@@ -37,8 +37,9 @@ function beatJoin(A,s,g,buf,vol){let k=beatHit(buf)-BSCORE.on;if(Math.abs(k)>.08
   if(t0-k>=w){s.start(t0-k,0);g.gain.value=vol;}
   else{g.gain.setValueAtTime(0,w);g.gain.linearRampToValueAtTime(vol,w+.12);s.start(w,Math.max(0,beatFile(w-t0)+k));}
   BMUS.t0=t0;BEAT.src=1;}
-function beatEnd(){BEAT.on=0;BEAT.id=null;BEAT.end=0;BEAT.src=0;}
-function beatBegin(id){Object.assign(BEAT,{on:1,id,end:0,src:0,t:-BEAT_LEAD[id],off:99,i:0,j:0,lastA:-9,kA:0,p0:performance.now()/1000+BEAT_LEAD[id]});const D=DRUMMERS[id];if(D&&D.begin)D.begin();try{bmusTick();}catch(e){}}
+function beatEnd(){if(BMUS.src&&!BEAT.end)bmusStop(1.8);BEAT.on=0;BEAT.id=null;BEAT.end=0;BEAT.src=0;}
+function beatBegin(id){if(BMUS.src)bmusStop(.12);if(BMUS.end){try{BMUS.end.stop();}catch(e){}}   /* every fight has its own song, from the first slap */
+  Object.assign(BEAT,{on:1,id,end:0,src:0,t:-BEAT_LEAD[id],off:99,i:0,j:0,lastA:-9,kA:0,p0:performance.now()/1000+BEAT_LEAD[id]});const D=DRUMMERS[id];if(D&&D.begin)D.begin();try{bmusTick();}catch(e){}}
 /* he's beaten: the last chord's own slaps; it starts a moment later, so his hands can come down on it */
 function beatWon(){Object.assign(BEAT,{end:1,src:0,t:-.17,off:99,i:0,j:0,p0:performance.now()/1000+.17});if(BMUS.src)bmusStop(.07);const A=actx,f=A&&A.state==='running'?SMP.buf['music-boss-end']:null;
   if(f){const s=A.createBufferSource(),g=A.createGain();s.buffer=f;g.gain.value=BMUS_VOL*1.05;s.connect(g).connect(musGain);BMUS.t0=A.currentTime+.17;s.start(BMUS.t0);BMUS.end=s;s.onended=()=>{BMUS.end=null;};BEAT.src=2;}}
@@ -96,12 +97,14 @@ function drmBuild(){const B=BOSS,t=B.tpl.hands.find(h=>h.pose==='open')||B.tpl.h
 const drmH={1:1.7,2:4.2,3:8};
 function drmPose(h,A,N,k,both){const G=A+N,sm=bossSm,hold=Math.min(.075,Math.max(.052,.2*G)),dr=Math.min(.16,.38*G),H=Math.min(drmH[k]*(both&&k===3?1.12:1),A>50?9:1.1+7.6*G);let y,p,b,z=0;
   const top=Math.min(.62,.075*H);
-  if(A<hold){y=0;p=0;b=-.25*Math.sin(A/hold*Math.PI);}
+  if(A<hold){y=0;p=0;b=.22*Math.sin(A/hold*Math.PI);}
   else if(N<=dr){const f=1-N/dr;y=H*(1-f*f);p=top*(1-f*f*f);b=.35+.75*Math.sin(Math.min(1,f*1.05)*Math.PI*.96);b*=Math.min(1,N/.03);z=(1-f)*-.13*H;}
   else{const u=(A-hold)/Math.max(.001,G-dr-hold);
     /* a long wait: a springy hover first, then the wind-up in the last half second */
     if(A<50&&G>1.05){const hv=Math.min(2.4,H),a=sm(0,.4,A-hold),w=sm(0,1,1-(N-dr)/.5);y=hv*a+(H-hv)*w;p=-.16*Math.sin(Math.min(1,(A-hold)/.4)*Math.PI)+top*w;b=-.7*(1-a)+.35*w+.12*Math.sin(A*5);z=-.13*H*w;}
     else{const f=1-Math.pow(1-u,2.4);y=H*f;p=top*sm(.35,1,u)-.24*Math.sin(Math.min(1,u*2)*Math.PI)*Math.min(1,H/3);b=-.8*Math.sin(Math.min(1,u*1.6)*Math.PI)*Math.min(1,H/3)+.35*sm(.6,1,u);z=-.13*H*sm(.2,1,u);}}
+  /* drooping fingers never go into the floor */
+  const dn=1.65*Math.max(0,-b)+3.3*Math.max(0,-p);if(dn>y*.9+.02){const c=(y*.9+.02)/dn;if(b<0)b*=c;if(p<0)p*=c;}
   h.y=y;h.p=p;h.b=b;h.z=z;
   /* squash as it lands, springing back; a little stretched on the way down */
   h.sq=A<.3?1-.34*Math.exp(-A*13)*Math.cos(A*24):1;if(N<dr&&A>=hold)h.sq*=1+.13*(1-N/dr);}
