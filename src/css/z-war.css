@@ -41,3 +41,4 @@ body:not(.fp) #wzHud,body.invopen #wzHud,body.flying #wzHud,body.inrocket #wzHud
 #wzWh em{position:absolute;inset:31%;display:grid;place-items:center;text-align:center;font:600 19px/1.15 Fredoka,system-ui;font-style:normal;color:#fff}
 @keyframes wzWh{0%{transform:scale(.6)}}
 @media (prefers-reduced-motion:reduce){#wzCb b,#wzWh>div,#wzHud.dry{animation:none}}
+.wzW.say{font-size:18px;color:#fff6e0;-webkit-text-stroke-width:5px}

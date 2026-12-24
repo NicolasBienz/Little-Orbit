@@ -1,11 +1,11 @@
 /* ---------- Sparta (13f): a 500 m battle planet, made anew every time you fly there ----------
    spartaNew() builds the world: sun-baked ground (planet shader's uDry), a few lakes, olive-dark pines, boulders, broken
    column ruins, and one safe spot where you land: a round stone plaza ringed by columns with two braziers ('ssafe'). Enemies
-   (spartan soldiers, simple toon models with ink) roam everywhere else; exactly one boss waits in a ring of columns on the
+   (13f2, 13f3) hold the rest of the planet; exactly one boss waits in a ring of columns on the
    far side. Enemies aren't saved: they're spawned when you arrive (spartaTick) and cleared when you leave.
    Enemies: wander; chase you when you're near and outside the safe spot (not while you meditate: playerIgnored); never step
-   onto the plaza; knock you back when they reach you. The water shot (12y) hits them through ENEMIES: soldiers take 3 hits,
-   the boss 30; a beaten soldier topples and another turns up somewhere else a while later. Far-off ones are hidden and still */
+   onto the plaza; knock you back when they reach you. The water shot (12y) hits them through ENEMIES: the boss 30.
+   Soldiers have their own rules now: 13f2 (squads and roles), 13f3 (the big ones), 13f4 on (the front, the missions, the camp, the arena) */
 var SPARTA_POS=new THREE.Vector3(250,-70,-205),SPKEY='neon-orbit-sparta-v1',SP_SAFE_R=13,SP_N=140;
 var SP={cur:null,live:false,list:[],boss:null,inSafe:null,hitT:0,g:null,respawn:[]};
 function spartaState(){if(!SP.cur)SP.cur=spartaNew();return SP.cur;}
@@ -35,9 +35,9 @@ function spSpawnOne(boss,p){const m=spModel(boss);const h=new THREE.Vector3().ra
   E.api={pos:()=>E.p.clone().multiplyScalar(R+(boss?2:1.1)),r:boss?1.4:.6,hit:o=>spHit(E,o)};ENEMIES.push(E.api);SP.list.push(E);if(boss)SP.boss=E;return E;}
 function spRandomSpot(){const safe=spDir();for(let k=0;k<200;k++){const d=new THREE.Vector3().randomDirection();if(d.angleTo(safe)<(SP_SAFE_R+30)/R)continue;if(waterDist(d)<2)continue;return d;}return safe.clone().negate();}
 function spSpawn(){SP.g=new THREE.Group();scene.add(SP.g);SP.list=[];SP.boss=null;SP.respawn=[];
-  for(let i=0;i<SP_N;i++)spSpawnOne(false,spRandomSpot());
+  wzArmyNew();
   const b=new THREE.Vector3(...(state.spBoss||spDir().negate().toArray())).normalize();spSpawnOne(true,b);SP.live=true;SP.inSafe=null;}
-function spClear(){if(SP.g){scene.remove(SP.g);}SP.g=null;for(const E of SP.list){const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);}SP.list=[];SP.boss=null;SP.live=false;SP.fight=0;SP.wonT=0;}
+function spClear(){wzArmyOff();if(SP.g){scene.remove(SP.g);}SP.g=null;for(const E of SP.list){const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);}SP.list=[];SP.boss=null;SP.live=false;SP.fight=0;SP.wonT=0;}
 function spHit(E,o){if(E.dead)return;E.hp-=o.dmg||1;E.flash=1;if(o.dir){const t=o.dir.clone().addScaledVector(E.p,-o.dir.dot(E.p));if(t.lengthSq()>1e-6)spMove(E,t.normalize(),E.boss?.25:.7);}
   try{tone(E.boss?140:220,E.boss?90:150,.12,'square',.05);}catch(e){}
   if(E.hp<=0){needKill(E.boss);E.dead=true;E.fall=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);
@@ -45,15 +45,15 @@ function spHit(E,o){if(E.dead)return;E.hp-=o.dmg||1;E.flash=1;if(o.dir){const t=
     else SP.respawn.push(performance.now()/1000+40);}}
 /* move along the ground by a distance in metres, keeping off the plaza and out of deep water */
 function spMove(E,dir,dist){const ax=new THREE.Vector3().crossVectors(E.p,dir).normalize(),np=E.p.clone().applyAxisAngle(ax,dist/R).normalize();
-  if(np.angleTo(spDir())*R<SP_SAFE_R+1.5)return false;if(waterDist(np)<.3)return false;E.p.copy(np);E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();return true;}
+  if(np.angleTo(spDir())*R<SP_SAFE_R+1.5)return false;{const w=waterDist(np);if(w<.3&&w<=waterDist(E.p))return false;}/* out of the water again he may */E.p.copy(np);E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();return true;}
 function spartaTick(dt){const on=!!(state&&state.sparta);try{planetMat.uniforms.uDry.value=on?1:0;}catch(e){}
   if(on&&!SP.live)spSpawn();if(!on&&SP.live)spClear();if(!on)return;
   const now=performance.now()/1000,cam=camera.position,me=fp&&!fp.inRocket?fp.p.clone().normalize():null,safeC=spDir();
   /* the safe spot: tell the player when they step in or out */
-  if(me){const inS=me.angleTo(safeC)*R<SP_SAFE_R;if(SP.inSafe!==null&&inS!==SP.inSafe)toast(inS?'🛡️ Safe spot · enemies can\'t reach you here':'⚔️ You left the safe spot · watch out');SP.inSafe=inS;}
-  while(SP.respawn.length&&SP.respawn[0]<now){SP.respawn.shift();spSpawnOne(false,spRandomSpot());}
-  const ign=typeof playerIgnored==='function'&&playerIgnored(),meOut=me&&me.angleTo(safeC)*R>=SP_SAFE_R;spFightTick(dt,me,!!meOut,ign);
-  for(let i=SP.list.length-1;i>=0;i--){const E=SP.list[i],w=E.p.clone().multiplyScalar(R),dc=w.distanceTo(cam),near=dc<(E.boss?160:110);/* only nearby soldiers are in the scene */if(near!==(E.m.parent===SP.g)){if(near)SP.g.add(E.m);else SP.g.remove(E.m);}
+  if(me){const inS=me.angleTo(safeC)*R<SP_SAFE_R;if(SP.inSafe!==null&&inS!==SP.inSafe)wzGate(inS);SP.inSafe=inS;}
+  const ign=typeof playerIgnored==='function'&&playerIgnored(),meOut=me&&me.angleTo(safeC)*R>=SP_SAFE_R;spFightTick(dt,me,!!meOut,ign);wzArmyTick(dt,now,me,!!meOut,ign);
+  for(let i=SP.list.length-1;i>=0;i--){const E=SP.list[i],w=E.p.clone().multiplyScalar(R),dc=w.distanceTo(cam),near=dc<(E.far||(E.boss?160:110));/* only nearby soldiers are in the scene */if(near!==(E.m.parent===SP.g)){if(near)SP.g.add(E.m);else SP.g.remove(E.m);}
+    if(E.tick){/* soldiers and everything else of the army: 13f2 */if(E.tick(E,dt,near,dc))SP.list.splice(i,1);continue;}
     if(E.dead){E.fall+=dt*2.2;if(near)spPose(E,dt,0);if(E.fall>2.2){SP.g.remove(E.m);SP.list.splice(i,1);}continue;}
     if(!near&&!(E.mode==='chase'))continue;
     let speed=0;const dme=me?E.p.angleTo(me)*R:1e9;
