@@ -92,7 +92,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   Without an end or payout (the iceberg): `drillHoldStart({p: ground point (world), tint: chip colour, tick(dt), end()})` → true if it started (needs the drill in hand), `drillHoldEnd()` hops off, `DRILL.hold` true while running; it also ends by itself
   (walking off, jump, swim, sit, down, flight, a panel, drill put away: `drillCant`). Another player's avatar: `st.held='drill'`, `st.swing=drillSwing()` {kind,t,dur (null = no end yet),face}.
   12s7 is Little carrying and riding it (both arms `T.drC`, legs through `uWl/uLg/uLq` like 12s3).
-  `mineExtras(st)` (called by `miningState`, once per save via `st.drillV`) adds the crate and veins ('mvein', `rec.min` iron/copper/gold/crystal, `MINERALS`, regrows like a crop; geometry shared/merged in `veinMake`). Headless tests: the mining world can run
+  `makeMiningWorld` (13g) adds the crate and veins ('mvein', `rec.min` iron/copper/gold/crystal, `MINERALS`, regrows like a crop; shapes in 13zx-nature). Headless tests: the mining world can run
   SwiftShader out of memory; test the drill on the home world (put a crate and veins in `state.items` and `addObj` them)
 - 12g sea caves · 12h story · 12i achievements · 12j main menu galaxy · 12k rocket window · 12l flight paths
 - 12m first-person hands · 12o stretchy sofa + sitting · 12p wild plants · 12q paintings
@@ -147,16 +147,16 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   his right glove where the shader does (same arm maths); models from `lhMake` (grip at the origin, +y handle, +x edge), children of `T.mov`;
   swings drive `uAbR`/`uPiR` from keys `LH_AXE`/`LH_PICK` through `axePose`
 - 12t Diary (J): planets show a real photo (`diaryPlanetPhoto`: `buildMini` of the world through `diaryShot`, the current one retaken on open; debris for the blown-up home) and a page the player writes (`.dNote` → `profile.diaryNotes`); rockets show only when they were unlocked
-- Paths, shore bridge, lamps (02, before `archBridge`): `pathMake` dirt/rock/brick (2 m pieces, `over:1` so things stand on them and they take no
+- Paths, shore bridge, lamps (how they behave; their shapes are now in 13zx-bridges, 13zx-lamps*): `pathMake` dirt/rock/brick (2 m pieces, `over:1` so things stand on them and they take no
   room (`lotFits`, `freeOk`), walkable via `STAND`), 'shorebridge' (`shoreBridge`, flat walkable jetty: `BR.shorebridge` [5,0], deck at .18), modern lamps
   `mlampf`/`mlampt`/`mlampa` (`lampMake`, scaled from the floor) and ceiling lights `clight`/`cspot` (`ceilMake`: hang from `WALL_H`, only the fitting scales;
   `ceil:1`, `over:1`). Size sliders for any type in `SIZE_OPT` (05: min/max, h = height at size 1 or w = width; lamps capped at real-lamp sizes, the user's rule);
   `LIT_LAMP` heights follow the size. Little's mouths: `TOON.cfg.mouth` → `uMouth` (index in `LITTLE_MOUTHS`; 0 = the model's grin), drawn in LITTLE_SKIN over
   the skin patch that also closes his mouth when meditating
 - Cartoon wood furniture: `blender/table` (wood_tex.py paints the grain), `blender/chair`, `blender/bed` (both use
-  `blender/woodkit.py`), loaded by `woodModel(name, g, {mesh: colour|material})` in 02 (shared grain texture, tint, ink shell).
+  `blender/woodkit.py`), only the sources are left: the models in the game are drawn by 13zx-tables, -seats, -beds.
   The Log cabin wall ('log' style) is built from cartoon logs (`blender/logs_cartoon`, `LOGC` in 12b, with an ink shell);
-  log floors, stairs and bridges (the Log wall is gone; old ones became Log cabin) keep the realistic logs (`LOGM`). Chairs can be sat on (`sofaSeatAt`, `CHAIR_SIT_Y`). Selected things' popup/buttons close when the camera moves (`popCamCheck`)
+  log floors (the Log wall is gone; old ones became Log cabin) keep the realistic logs (`LOGM`). Chairs can be sat on (`sofaSeatAt`, `CHAIR_SIT_Y`). Selected things' popup/buttons close when the camera moves (`popCamCheck`)
 - 12u hoverboard (ride with E, `BOARD`; Space jumps once `boardJump`/`BOARD.jy`; quiet hover hum `boardHum`/`boardHumTick`; hzItems never hides the ridden board;
   crafted, not bought: `craftOnly`, recipe needs chips 3 + iron 4 and skill 'hb' (tree 'hover' with `between:['g1','c1']`, node `prevAny`: open from Magic or Cartoon)) · 12v farm auto-sell, stack sizes (`stackTxt`, `stackCls`, 1T max)
 - 12v2 crops (its header explains the data): plants from `blender/crops/make_crops.py` (kit `plantkit.py`, numpy; `sh blender/crops/build.sh [name,...]` → `models/crop_*.glb`: 4 stages × 2 variants × 3 details, `f…` = the harvested part),
@@ -523,6 +523,16 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 13zx-nature: rocks, pebbles, sticks, veins, wild plants, flower beds, rock piles: shape from the place (`NAT.seed`), rock from the world (`rockOf`), three details by distance (`NAT.thing`). New: a row in `BOULD`, `FLOWER`+`FCOL`+`WILDV`, `ROCKS`, `BEDS`, `PILES`. A leaf needs its underside, or the ink shell covers it.
 - 13zx-tools*: tools and hoverboards in looks (`TGL.T[tool]` = {id,name,from}, first = stone; `tkModel(tool,id)`, `tkLook(tool)`, `profile.toolLook`, sent to friends as `tl`): grip at the origin, +y to the head, +x the edge. Chosen in the inventory's item panel. -tools7 (kit), 8, 9 the suits of armour
   (`armorSuit(id)`, moved by Little's own shader; rules stay in 12s4).
+- 13zx-0machkit: `zxStyled(id,o)` = styled() whose builds also get a machine kit Z (`zxMachKit`); used by 13zx-mining, -power, -factory, -bolon. 13zx-glow: `MGK` kit for magic things, `MGK.sty(id,{…})` = styled() with plain colours in one draw; used by 13zx-magic, -toons, -lumbra…6.
+- 13zx-neon: neon furniture and its kit `NX`. 13zx-city: city pieces; every highway style shares the road line `hwyY`, which walking and riding read. 13zx-shops: goods for shelves, xshop, market counters, street fronts, `parkDress`. -city and -shops wrap functions: rebuild, never load them twice.
+- 13zx-bath (header = manual), -bath1..4: bathroom styles; `sc` = a style's places for water, steam and him (`userData.bath.at`, read by `hsAt` in 12q61). 13zx-ink, -ink1..3: Inkwell's things and hatched finishes. 13zx-kitchen: cupboards and fridges (fridge style `face` is still drawn by 12v5's make).
+- 13m5a-atlantis-skins (header: the file format) + 13m6c: the sea creatures come from `models/far/sea_<name>.bin`, made by `python3 blender/atlantis/make_sea.py [names] --view <folder>`; rebuild after changing one. The old shapes in JS stand in until a file has arrived. `seaSleep` frees their pictures when you leave, `seaWake` brings them back in flight.
+- 13zx-flag: the flag (American, Ecuadorian), its cloth moved in the vertex shader. Every flags/*.png is a picture centred on the American one (build.py → images/fs_*.webp; needs Pillow). The user uploads them on GitHub, perhaps on `main`: fetch, look at each picture before it goes in (nothing sexual), build, update the artifact.
+- 12w8s/12w8t spiral stairs: `wstPlan(H,en)` is the one set of numbers for the model, the steps (`wstTops`), what you bump into (`wstPen`) and the walk.
+- 13l2 the boss is the beat (the user's rule: every beat you hear in the boss song is a slap of his hand): `BEAT.t` = seconds of the song you hear, `DRUMMERS[id]` who drums, `drmPose` his hands; `BEAT.test=seconds` holds the clock in a test. The song is 4 bars of slaps, 4 with guitar, then a loop (`BSCORE.loop`, which
+  replaces `BMUS_LOOP`). The table 13k9 is written by tools/music/boss_rock.py: never by hand, commit it with the mp3s, check with tools/music/check_score.py.
+- Emojis in texts are drawn by our own font "Orbit Icons": tools/icons/make_font.py (a row in G per picture), then build; a new emoji needs a row there. Item pictures: tools/nature/icons.py.
+- 13pa: work for the graphics card and the next planet is prepared ahead, a bit a frame (header explains it); no second rebuild on Play.
 - 13zx-sparta: soldiers (`SPX.K`), champion (`spb*`), plaza and ruins; its helpers (`zxKit/zxGeo/zxMesh/zxInked/zxLod`, `zxJobs` = shapes made during the flight) serve 13zx-maze too: walls as real blocks near you (`MZXK`, `mzxLay`, `mzxTick`; the plain boxes stay for far, shadows and camera), landmarks `MZX_LM`,
   what monsters do when left alone (`MZXM`), the Red Monster's moods (`MZXB`). A test browser empties `miniContent`: the real one is `window.__mc`.
 - 12w7b mirrors (`mir(id,name,price,{...},K=>...)`): on walls and standing; they reflect through `mirrorTick` (12w7). Shapes shared with the styles kit in `SHP`.

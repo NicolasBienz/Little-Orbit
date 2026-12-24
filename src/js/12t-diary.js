@@ -106,7 +106,7 @@ function diaryPic(s,e){const photo=s==='p'&&!!diaryData().p[e.id],k=s+':'+e.id+(
   try{if(s==='p'){if(photo)make=()=>diaryPlanetPhoto(e.id);const dk='p:'+e.id;if(!DY.pics[dk])DY.pics[dk]=diaryPicOf(diaryPlanetPic(e.id));if(make){const kept=DPHOTO.saved[e.id];if(kept)DY.pics[k]={url:kept,dark:kept,t:0};else diaryQueue(k,make);return Object.assign({k},DY.pics[k]||DY.pics[dk]);}return Object.assign({k:dk},DY.pics[dk]);}
     else if(s==='c'){if(e.mk)make=()=>diaryShot(e.mk(),{yaw:.45});else if(e.model&&MODEL[e.model])make=()=>diaryShot(MODEL[e.model],{yaw:e.id==='fish'?1.1:.45});
       else if(e.draw==='slim'||e.draw==='newsie'){const im=flatTex(e.draw).image;cv=diaryCanvas(x=>{const k2=236/im.height;x.drawImage(im,128-im.width*k2/2,10,im.width*k2,im.height*k2);});}
-      else if(e.draw==='pip')cv=diaryCanvas(x=>{x.font='170px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(FRIEND.emoji,128,140);});}
+      else if(e.draw==='pip')cv=diaryCanvas(x=>{x.font='170px "Orbit Icons",serif';x.textAlign='center';x.textBaseline='middle';x.fillText(FRIEND.emoji,128,140);});}
     else if(s==='r'){const m=MODEL['rocket_'+e.id];if(m)make=()=>diaryShot(m,{yaw:.6,pitch:.12});}
     else{const src=tkDiary(e.id);
       if(src)make=()=>diaryShot(src,src.userData.dv||{yaw:.9,roll:-.75,pitch:.05});

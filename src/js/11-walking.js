@@ -29,16 +29,10 @@ function groundH(d){const b=bridgeAt(d);if(b!=null)return b;
 const STAND={boulder:.82,pdirt:.03,prock:.08,pbrick:.06};   /* low enough to walk over */
 function itemTop(it){const k=STAND[it.type];if(k==null)return Infinity;if(it.type==='boulder'&&NAT.top)return groundH(new V3(...it.p).normalize())+NAT.top(it);return groundH(new V3(...it.p).normalize())+k*(it.type==='boulder'?.2+.8*growP(it,120):1);}
 /* the height your feet can stand on here: the ground, or the top of a boulder you're on */
-/* walkable boxes of each kind of stairs, in the item's own frame: [x0,x1,z0,z1,top] (they climb from +z to -z) */
-const STAIR_BOX=(()=>{const B={},st=[];for(let k=0;k<10;k++)st.push([-.55,.55,.9-.18*(k+1),.9-.18*k,(k+1)*.3]);B.stairs=B.neonstairs=B.nstairs=B.logstairs=st;
-  const L=[];for(let k=0;k<4;k++)L.push([-.9,-.05,.9-(k+1)*.2375,.9-k*.2375,(k+1)*.3]);L.push([-.9,-.05,-.9,-.05,1.5]);for(let k=0;k<5;k++)L.push([-.05+k*.19,-.05+(k+1)*.19,-.9,-.05,1.8+k*.3]);
-  L.push([.9,1.06,-.9,-.05,3,2.9]);B.lstairs=L;
-  const S=[];for(let k=0;k<4;k++)S.push([-.9,-.02,.9-(k+1)*.325,.9-k*.325,(k+1)*.3]);S.push([-.9,.9,-.9,-.4,1.5]);for(let k=0;k<5;k++)S.push([.02,.9,-.4+k*.26,-.4+(k+1)*.26,1.8+k*.3]);
-  S.push([.02,.9,.9,1.06,3,2.9]);B.switchstairs=S;
-  const D=[];for(let k=1;k<=10;k++)D.push([-.4,.4,-1.05,-.35,k*.3]);D.push([-.5,.5,-1.25,-.9,3]);B.ladder=D;return B;})();
-/* the boxes of a thing that stands: 13zx-stairs works them out for as high as it has to climb */var stairBox=it=>STAIR_BOX[it.type]||[];
+/* walkable boxes of a stair that stands, in its own frame: [x0,x1,z0,z1,top] (they climb from +z to -z). 13zx-stairs works them out, for as high as it has to climb */
+var stairBox=it=>[];
 function stairHeights(type,x,z,out,base,it){const m=.06;
-  for(const[x0,x1,z0,z1,top]of it?stairBox(it):STAIR_BOX[type]||[])if(x>x0-m&&x<x1+m&&z>z0-m&&z<z1+m)out.push(base+top);}
+  for(const[x0,x1,z0,z1,top]of stairBox(it||{type}))if(x>x0-m&&x<x1+m&&z>z0-m&&z<z1+m)out.push(base+top);}
 /* stairs as solid things: how far you'd be inside a step that's too tall to step onto (0 = free). Body radius ~.22 m */
 function stairPen(F,id,gi,gj,y){let pen=0;const rb=.22;
   for(const it of Object.values(state.items)){if(it.lot!==id||it.bp||it.type==='ladder'||!ITEM_BY[it.type]?.stairs)continue;if(Math.abs(gi-it.i-.5)>.8||Math.abs(gj-it.j-.5)>.8)continue;
@@ -90,7 +84,7 @@ function itemHull(o,it){let n=0;o.traverse(m=>{if(m.isMesh)n++;});const U=o.user
     let r=0;for(const x of s)r=Math.max(r,x);H=any?{s,r}:null;if(HULLS.size>600)HULLS.clear();HULLS.set(sig,H);}
   return U.hull=H;}
 const _hlq=new V3(),_hlm=new THREE.Matrix4();
-function itemPen(key,p){const o=objs.items.get(key),it=state.items[key];if(!o||!it||HULL_NO.has(it.type))return 0;if(o.parent)o.updateMatrixWorld(true);
+function itemPen(key,p){const o=objs.items.get(key),it=state.items[key];if(!o||!it||HULL_NO.has(it.type)&&!o.userData.solid)return 0;/* solid: a flower bed in a planter, of brick... (13zx) */if(o.parent)o.updateMatrixWorld(true);
   _hlq.copy(p).applyMatrix4(_hlm.copy(o.matrixWorld).invert());const hr=HULL_R[it.type];if(hr){const d=Math.hypot(_hlq.x,_hlq.z)-hr;return d<.2?.205-d:0;}const H=itemHull(o,it);if(!H||H.r<.1)return 0;if(Math.hypot(_hlq.x,_hlq.z)>H.r*1.1+.3)return 0;let d=-1e9;for(let i=0;i<16;i++)d=Math.max(d,_hlq.x*HULL_D[i][0]+_hlq.z*HULL_D[i][1]-H.s[i]);return d<.2?.205-d:0;}
 function fpBlocked(d,y=-1e9){
   if(bridgeAt(d)!=null)return 0;let pen=0;

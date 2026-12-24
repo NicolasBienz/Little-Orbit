@@ -98,7 +98,7 @@ function invMapFrame(){if($('inv').hidden||!document.body.classList.contains('in
   const x=r.left+bw,y=innerHeight-(r.top+bw)-h;renderer.autoClear=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(M.s,M.c);
   renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);renderer.autoClear=ac;
   const c=$('invMapPins'),W=c.width,H=c.height,ctx=c.getContext('2d');ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(W/2,H/2);if(fp)ctx.rotate(mapUp.a||0);ctx.fillStyle='#fff';ctx.strokeStyle='#0b1220';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(10,10);ctx.lineTo(0,5);ctx.lineTo(-10,10);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
-  for(const q of pinList()){const d=new V3(...q.p).normalize();if(d.dot(P)<.2)continue;const v=d.clone().multiplyScalar(R).project(mapCam);if(Math.abs(v.x)>1||Math.abs(v.y)>1)continue;ctx.font='22px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(q.icon||'📍',(v.x+1)/2*W,(1-v.y)/2*H);}}
+  for(const q of pinList()){const d=new V3(...q.p).normalize();if(d.dot(P)<.2)continue;const v=d.clone().multiplyScalar(R).project(mapCam);if(Math.abs(v.x)>1||Math.abs(v.y)>1)continue;ctx.font='22px "Orbit Icons",system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(q.icon||'📍',(v.x+1)/2*W,(1-v.y)/2*H);}}
 /* customizing: the character stands right there and every change shows on it at once; Confirm keeps it, Cancel puts it back */
 let custSnap=null;
 function custOpen(){custSnap={...TOON.cfg};$('cuCtl').innerHTML=$('charSet').innerHTML.replace(/<p class="mnote">[\s\S]*?<\/p>/,'');$('cuPrev').appendChild($('charCv'));$('custom').hidden=false;custMark();}
@@ -120,35 +120,12 @@ function craftDo(c){if(!c||craftLocked(c)||!have(c.need))return;if(c.one&&(profi
   for(const[k,v]of Object.entries(c.need))profile.res[k]-=v;saveProfile();
   const done=()=>{if(c.store){state.storage[c.id]=(state.storage[c.id]||0)+1;save();renderInv();try{renderTray();}catch(e){}toast(`${c.name} crafted · it's in Storage in the build menu (B)`,true);return;}profile.res[c.id]=(profile.res[c.id]||0)+(c.n||1);saveProfile();renderInv();toast(`${c.name} crafted`,true);};
   if(c.id==='rope'||c.store||c.quick||c.id==='hoverboard')done();else playCraft(c.id,done);}
-/* the crafting animation: stick and rock come together, then rope winds round the joint */
+/* the crafting animation (12c) */
 let craftR=null;
 function playCraft(kind,done){
   $('craft').hidden=false;$('craftT').textContent='';
   if(!craftR){try{craftR=new THREE.WebGLRenderer({canvas:$('craftCv'),antialias:true,alpha:true});craftR.setPixelRatio(Math.min(devicePixelRatio,2));craftR.setSize(360,270,false);}catch(e){$('craft').hidden=true;return done();}}
-  if(tkCraft(kind))return craftAxe(done,kind);   /* every tool: 13zx-tools6. What's below is no longer used */
-  const sc=new THREE.Scene();sc.add(new THREE.AmbientLight(0xffffff,1.3));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(2,3,4);sc.add(dl);
-  const cm=new THREE.PerspectiveCamera(35,360/270,.1,50);cm.position.set(0,.2,4.2);cm.lookAt(0,.2,0);
-  const tool=new THREE.Group();sc.add(tool);
-  const stick=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,1.8,10),mat(0x8a5a32));tool.add(stick);
-  const rockM=rockMat,head=new THREE.Group();tool.add(head);
-  if(kind==='axe'){const b=new THREE.Mesh(rockGeo(.28,1),rockM);b.scale.set(1.5,1,.5);b.position.x=.22;head.add(b);}
-  else if(kind==='hammer'){const b=new THREE.Mesh(new THREE.BoxGeometry(.62,.3,.3),rockM);head.add(b);}
-  else if(kind==='hoe'){const b=new THREE.Mesh(new THREE.BoxGeometry(.5,.08,.34),mat(0x9a948a));b.position.set(.22,0,.12);head.add(b);}
-  else if(kind==='spear'){const b=new THREE.Mesh(rockGeo(.14,3),rockM);b.scale.set(.85,2.6,.45);b.position.y=.3;head.add(b);stick.scale.y=1.25;stick.position.y=-.2;}
-  else{for(const sx of[-1,1]){const c=new THREE.Mesh(new THREE.ConeGeometry(.12,.62,6),mat(0x9a948a));c.rotation.z=-sx*Math.PI/2;c.position.x=sx*.33;head.add(c);}const m=new THREE.Mesh(rockGeo(.15,2),rockM);head.add(m);}
-  const turns=6,curve=new THREE.CatmullRomCurve3(Array.from({length:turns*16+1},(_,i)=>{const a=i/16*Math.PI*2,y=.62+(i/(turns*16))*.36-.18;return new V3(Math.cos(a)*.13,y,Math.sin(a)*.13);}));
-  const rope=new THREE.Mesh(new THREE.TubeGeometry(curve,turns*40,.028,6),mat(0xb89a5a));tool.add(rope);const total=rope.geometry.index.count;rope.geometry.setDrawRange(0,0);
-  let t=0,last=performance.now();
-  const step=()=>{const now=performance.now();t+=(now-last)/1000;last=now;
-    const k1=Math.min(1,t/.9),e=1-Math.pow(1-k1,3);stick.position.set(-2.2*(1-e),kind==='spear'?-.2:0,0);head.position.set(2.4*(1-e),.8,0);head.rotation.y=(1-e)*2;
-    const k2=Math.max(0,Math.min(1,(t-1)/1.8));rope.geometry.setDrawRange(0,Math.floor(total*k2/6)*6);
-    tool.rotation.y=Math.sin(t*1.2)*.5;tool.rotation.z=.25;
-    if(t>1&&t<2.8)$('craftT').textContent='Wrapping the rope…';
-    if(t>=2.8){const k3=Math.min(1,(t-2.8)/.35);tool.scale.setScalar(1+.15*Math.sin(k3*Math.PI));$('craftT').textContent=({axe:'Axe',pickaxe:'Pickaxe',hammer:'Hammer',spear:'Spear',hoe:'Hoe'})[kind]+' crafted!';}
-    craftR.render(sc,cm);
-    if(t<4)requestAnimationFrame(step);else{$('craft').hidden=true;sc.traverse(o=>{if(o.isMesh){o.geometry.dispose();}});done();}};
-  requestAnimationFrame(step);
-}
+  craftAxe(done,kind);}
 /* loose sticks and small rocks next to the trees and boulders; picked ones turn up again after a while */
 function genLoose(st){if(noNature(st)){st.loose=1;return;}const R0=(st.size||20)/2,keepR=R;R=R0;let n=0;
   try{for(const it of Object.values(st.items).filter(x=>x.type==='pine'||x.type==='boulder')){const base=new V3(...it.p),cnt=1+(Math.random()<.5?1:0);

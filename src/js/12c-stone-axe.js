@@ -1,28 +1,9 @@
-/* ---------- the stone axe: modelled in Blender (blender/make_axe.py -> models/axe.glb) ----------
-   A branch haft split at the top, a knapped flint head pushed through the split, and twisted plant-fibre rope lashed
-   below, across (figure-eight) and above it. The rope is one continuous tube stored in wrapping order, so the crafting
-   animation reveals it along its length and it really wraps on.
+/* ---------- the axe: how it swings and what it does ----------
+   What it looks like is 13zx-tools (every look has the parts Handle, StoneHead and Rope, for the crafting animation).
    Pivot = the grip. Model axes (three.js): haft +Y, blade edge +X, flat of the blade facing ±Z. */
 const AXE={tpl:null,vm:null,tp:null,chop:null,shake:0,notches:new Map(),fx:[]};
-{const fb=ASSET.bytes('model/axe');
-  if(fb){ASSET.free('model/axe');
-    const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);
-    ld.parse(fb,'',gl=>{const sc=gl.scene;
-      sc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;const m=o.material;if(m)m.envMapIntensity=.6;}});
-      /* the rope gets its own pivot on the haft axis, so the crafting animation can loosen and cinch it */
-      const rope=sc.getObjectByName('Rope'),root=rope.parent,piv=new THREE.Group();piv.name='RopePivot';root.add(piv);piv.add(rope);
-      AXE.tpl=sc;axeReady();},err=>console.warn('axe',err));}}
 function axeClone(ownRope,tpl=AXE.tpl){const c=tpl.clone(true);if(ownRope){const r=c.getObjectByName('Rope');r.geometry=r.geometry.clone();}
   c.userData.stone=c.getObjectByName('StoneHead');c.userData.stone0=c.userData.stone.position.clone();c.userData.rope=c.getObjectByName('Rope');c.userData.piv=c.getObjectByName('RopePivot');return c;}
-function axeReady(){
-  /* first person: swap the old stand-in in the tool slot for the real axe */
-  const g=toolVM.axe;g.clear();g.scale.setScalar(1);const a=axeClone();a.scale.setScalar(.6);g.add(a);AXE.vm=g;
-  a.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.depthWrite=true;}});g.userData.bend=toolBend(a);
-  /* third person: carried in the right hand of your character */
-  AXE.tp=axeClone();AXE.tp.scale.setScalar(1.05);AXE.tp.visible=false;
-  toolInk(AXE.tp);   /* third person: a shell outline. First person gets a real silhouette outline (toolOutlinePass) */
-  if(typeof iconFor==='function')try{iconFor(ITEM_BY.axe);}catch(e){}}
-
 /* cartoon ink outline round a held tool.
    Third person (small on screen): a slightly fatter copy of each part with only its back faces drawn. Its normals are
    smoothed across the tool's hard edges first, so the shell stays closed (no gaps at the corners).
