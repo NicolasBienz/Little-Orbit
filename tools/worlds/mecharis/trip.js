@@ -1,0 +1,3 @@
+/* far too many machines on one motor: warning, blackout, back again (after go.js, fac.js) */
+(()=>{const o=[],p=MCFX.pw;FCL();const S=mcfS();S.own=[0,1,2,3,4,5,6,7,8];S.ln=[];S.vt={};p.st=0;p.trip=0;const n0=TL.length;for(let i=0;i<6;i++)FP('massem',1.5+i*3,3.5);const m=FP('mspring',2.5,8.5);state.items[m].wu=Date.now()+9e5;FAC.dirty=true;facFrame(.05);
+for(let s=0;s<60;s++){for(let i=0;i<10;i++){facFrame(.1);for(const a of MEC_TK)a(.1,0);}if(s%5===0)o.push(s+' s: '+p.have.toFixed(0)+'/'+p.need.toFixed(0)+' speed '+p.sat.toFixed(2)+' trip '+p.trip.toFixed(0));}return o.join('\n')+'\n'+TL.slice(n0).join(' | ');})()

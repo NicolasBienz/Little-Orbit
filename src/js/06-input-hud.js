@@ -78,7 +78,7 @@ canvas.addEventListener('pointerdown',e=>{
       key='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);rec={type:itemType,p:hover.dir.toArray(),f:hover.f.toArray()};if(hover.top)rec.y=hover.top;if(itemType==='rkpark'&&!moving)rec.pk=RKP.pk;}
     else{if(it.bridge)return toast('Bridges go across a lake or river, not on a lot');
       rec={...hover.rec,l:lvl,type:itemType,rot:hover.wall!=null?hover.wall:it.fac&&hover.rec.rot!=null?hover.rec.rot:it.stairs?Math.round(rot/2)%4:(rot/2)%4};if(hover.top)rec.y=hover.top;if(it.chim&&!moving){const q=chimStart(rec);if(q>1)rec.sz=q;}key=itemKeyFor(rec);
-      if(hover.bad&&(moving||fs||state.credits>=(it.price||0))&&!(it.stairs&&lvl>=maxLv()-1))return toast(hover.say?hover.say:hover.why==='freeonly'?'The rocket parking lot goes on open ground, not on a lot':hover.why==='edge'?'It has to fit on the lot':hover.why&&hover.why!=='poor'&&hover.wall==null?`No room there · ${hover.why} is in the way`:it.stretch?'The sofa doesn\'t fit there · a wall or something else is in the way':'It can\'t go there');
+      if(hover.bad&&(moving||fs||state.credits>=(it.price||0))&&!(it.stairs&&lvl>=maxLv()-1))return toast(hover.say?hover.say:hover.why==='wet'?'Water plants go in a lake, a river or a filled pool':hover.why==='freeonly'?'The rocket parking lot goes on open ground, not on a lot':hover.why==='edge'?'It has to fit on the lot':hover.why&&hover.why!=='poor'&&hover.wall==null?`No room there · ${hover.why} is in the way`:it.stretch?'The sofa doesn\'t fit there · a wall or something else is in the way':'It can\'t go there');
       if(state.items[key])return toast(hover.top?'Something is already on that table':'That spot is taken');
       if(it.stairs&&lvl>=maxLv()-1)return toast('No storey above this one');}
     if(rec.lot&&ITEM_BY[rec.type]?.stretch)rec._snap=1;
@@ -164,7 +164,7 @@ addEventListener('keydown',e=>{
   if(k==='KeyI'&&!e.ctrlKey){/* over the Esc menu or the Tab menu too: they close and it opens (the user's wish) */let m=false;if(!$('menuWrap').hidden){closeMenu();m=true;}if(!$('pins').hidden){pinTab('map');$('pins').hidden=true;m=true;}m||$('inv').hidden?openInv():closeInv();return;}
   if(k==='KeyJ'&&!e.ctrlKey){openDiary();return;}
   if(k==='Tab'){e.preventDefault();togglePins();return;}
-  if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(`You're visiting ${worldName(here())} · you can only build at home`);if(fp)exitFP();else enterFP();return;}
+  if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(state.visit==='mecharis'?'Take your plot on the works first':`You're visiting ${worldName(here())} · you can only build at home`);if(fp)exitFP();else enterFP();return;}
   if(k==='KeyF'&&!e.ctrlKey&&!intro){toggleFriends();return;}
   if(k==='Escape'&&fillEdit){closeFillPanel();return;}
   if(flight){if(k==='KeyP')togglePerson();return;}

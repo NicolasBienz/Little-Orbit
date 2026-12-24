@@ -173,7 +173,7 @@ function mineUnder(M,n,H){if(!fp||fp.y==null||fp.y>H-2.2)return false;const r=MI
 function minePen(d,y){if(!MW.on||!state.mine||y<-1e8)return 0;const M=state.mine;let pen=0;for(const h of[.5,1.0,1.5]){const r=R+y+h,f=mineFree(M,d.x*r,d.y*r,d.z*r);pen=Math.max(pen,.3-f);}
   for(const q of MW.spike){if(Math.abs(q.y-y)>2||y>q.y+q.h)continue;pen=Math.max(pen,q.r+.28-Math.acos(Math.min(1,q.d.dot(d)))*R);}{const q=mnPen(d,y);if(q>pen)pen=q;}return pen>.02?pen:0;}
 {const fb0=fpBlocked;fpBlocked=function(d,y){const p=minePen(d,y);if(p>0)return p;return fb0(d,y);};}
-function mineTick(dt){const on=!!(state&&state.mine);if(!on&&MN.on)mnOff();try{planetMat.uniforms.uMine.value=on?1:0;}catch(e){}
+function mineTick(dt){const on=!!(state&&state.mine);if(!on&&MN.on_)mnOff();try{planetMat.uniforms.uMine.value=on?1:0;}catch(e){}
   if(on!==MW.on||MW.st!==state){MW.on=on;MW.st=state;if(on)Object.defineProperty(state.mine,'st',{value:state,enumerable:false,configurable:true});if(on&&LND.on){MW.it=mineBuildJ();MW.glow=[];MW.spike=[];}else mineBuild();}
   if(!on){MW.inT=false;MW.deep=0;if(typeof flight!=='undefined'&&flight&&flight.dest==='mining'&&flight.dst&&flight.dst.mine){const M=flight.dst.mine;if(!M.st)Object.defineProperty(M,'st',{value:flight.dst,enumerable:false,configurable:true});mineWork(flight.dst,5);}return;}
   let dp=0;if(fp&&fp.y!=null){const H=mineH(fp.p,state.mine),was=MW.inT;MW.inT=fp.y+1<H-.6&&(waterDist(fp.p)>.8||mineUnder(state.mine,fp.p,H));dp=MW.inT?mSS(.6,5,H-fp.y-1):0;if(MW.inT&&!was&&!MW.said){MW.said=1;toast('⛏️ The old mine · it goes a long way down');}

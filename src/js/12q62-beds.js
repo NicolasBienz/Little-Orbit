@@ -6,7 +6,7 @@
    moved over to that pillow (`px`), with `ex` = how much nearer the bed's edge is there than in a single. */
 var COMFORT={bed:10,pod:20},SIT_COMFORT=10;
 var BED_DX=[0,0,.12,.45],BED_DZ=2/3,BED_COST={w:120,l:90};
-const bedComfort=rec=>COMFORT[rec&&rec.type]||0;
+const bedComfort=rec=>COMFORT[rec&&rec.type]||(rec?0:7);/* no record: your bunk in the mining camp (13g9c) */
 function bedDim(rec){const w=cl(Math.round(rec?.bw||1),1,3),l=cl(Math.round(rec?.bl||3),3,4),dx=BED_DX[w];return{w,l,dx,dz:(l-3)*BED_DZ,px:w>1?(.45+dx)/2:0};}
 const bedKeep=rec=>rec&&rec.type==='bed'&&(rec.bw||rec.bl)?{bw:rec.bw,bl:rec.bl}:null;
 const bedExtra=rec=>{const D=bedDim(rec);return(D.w-1)*BED_COST.w+(D.l-3)*BED_COST.l;};
