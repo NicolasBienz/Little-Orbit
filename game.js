@@ -2685,7 +2685,7 @@ function objIcons(sel,def,rec){if(!OI.el){OI.el=document.createElement('div');OI
     OI.el.addEventListener('pointerdown',e=>e.stopPropagation());
     OI.el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!popSel)return;const t=document.createElement('button');t.dataset.p=b.dataset.p;t.hidden=true;$('popB').appendChild(t);t.click();t.remove();});}
   OI.sel=sel;OI.o=null;if(!sel){OI.el.hidden=true;return;}
-  const half=Math.floor(def.price*(sel.kind==='items'?beltUnits(rec):1)/2)+(sel.kind==='items'?sofaExtra(rec):0);
+  const half=ncbGone(def.id,1)?0:Math.floor(def.price*(sel.kind==='items'?beltUnits(rec):1)/2)+(sel.kind==='items'?sofaExtra(rec):0);
   OI.el.innerHTML=`<button data-p="store" title="Put in storage" aria-label="Put in storage">📦</button>${CREATIVE?'<button data-p="sell" class="sell" title="Remove" aria-label="Remove">✕</button>':`<button data-p="sell" class="sell" title="Sell for ₵${fmt(half)}" aria-label="Sell for ${fmt(half)} credits">₵<small>${fmt(half)}</small></button>`}`;
   OI.el.hidden=false;objIconsTick();}
 const _oiV=new V3();
@@ -2740,7 +2740,7 @@ $('pop').addEventListener('click',e=>{
   if(p==='store'){begin();del(sel.kind,sel.key);toast(`${def.name} put in storage`,true);}
   else if(p==='sell'){const half=Math.floor(def.price*(sel.kind==='items'?beltUnits(state.items[sel.key]):1)/2)+(sel.kind==='items'?sofaExtra(state.items[sel.key]):0),was=sel.kind==='items'&&state.items[sel.key],tops=was?topsOn(sel.key,was):[];begin();changed();if(SOFA.sel===sel.key)sofaDeselect();
     if(sel.kind==='items'){delete state.items[sel.key];removeObj('items',sel.key);if(facHubs[def.fac])facHeal(was);topsDrop(tops);}else{if(sel.kind==='windows')delete state.windows[sel.key];else delete state.doors[sel.key];wallRedraw(sel.key);}
-    state.credits+=half;commit();toast(`Sold ${def.name} · +₵${fmt(half)}`,true);}
+    const got=ncbGone(def.id)?0:half;/* it came with the first plot of the city (13c3) */state.credits+=got;commit();toast(got||CREATIVE?`Sold ${def.name} · +₵${fmt(got)}`:`${def.name} is gone · it came with the house, ₵0`,true);}
 });
 
 /* ---------- building with what you gather (the user's rules): a Log cabin wall costs 10 wood a piece, a lot 10 stone a square ----------
@@ -3028,7 +3028,7 @@ $('bDel').onclick=()=>{setTool(tool==='delete'?'look':'delete');canvas.focus();}
 $('tray').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)doAct(b.dataset.act);});
 /* every pick in the build menu (belt, core boxes, storage) goes through here */
 function doAct(act){if(act==='tool:prints'){setTool('look');bprOpen();return;}const[k,v,n]=act.split(':');
-  if(k==='sell'){const x=ITEM_BY[v]||DOOR_BY[v]||WIN_BY[v];if(!x||!stored(v))return;begin();changed();state.storage[v]--;lookGone(v,n?lookList(v,state.storage[v]+1)[+n-1]:null);if(!state.storage[v])delete state.storage[v];const half=Math.floor(x.price/2);state.credits+=half;commit();renderTray();toast(`Sold ${x.name} · +₵${fmt(half)}`,true);return;}
+  if(k==='sell'){const x=ITEM_BY[v]||DOOR_BY[v]||WIN_BY[v];if(!x||!stored(v))return;begin();changed();state.storage[v]--;lookGone(v,n?lookList(v,state.storage[v]+1)[+n-1]:null);if(!state.storage[v])delete state.storage[v];const half=ncbGone(v)?0:Math.floor(x.price/2);/* what came with the city's first plot brings nothing (13c3) */state.credits+=half;commit();renderTray();toast(`Sold ${x.name} · +₵${fmt(half)}`,true);return;}
   /* clicking the selected card again deselects it */
   if((k==='item'&&tool==='item'&&itemType===v)||(k==='door'&&tool==='door'&&doorType===v)||(k==='win'&&tool==='window'&&windowType===v)||(k==='tool'&&tool===v&&v!=='look'&&!(v==='wall'&&isFence({style:wallStyle})))){setTool('look');canvas.focus();return;}
   if(k==='tool'&&v==='fence'){if(tool==='wall'&&isFence({style:wallStyle})){setTool('look');canvas.focus();return;}wallStyle=BELT.lastF||'fpicket';setTool('wall');renderTray();}else if(k==='tool'&&v==='wall'&&isFence({style:wallStyle})){wallStyle=BELT.lastW||'log';if(tool!=='wall')setTool('wall');renderTray();}
@@ -6024,7 +6024,7 @@ function beltList(){const B=BELT;
     if(tool==='skybridge')return theme==='earth'?[{key:'skyst:plank',act:'skyst:plank',name:'Plank sky bridge',price:'Style',icon:FLOOR_BY_ID.plank?.icon||FLOORS[0].icon,on:skyStyle!=='log'},{key:'skyst:log',act:'skyst:log',name:'Log sky bridge',price:'Style',icon:iconUrl(WALL_BY.log?.icon),on:skyStyle==='log'}]:[];}
   B.view='cat';
   if(B.cat==='storage'){B.path='Storage';const out=[];
-    for(const[kind,arr]of[['item',ITEMS],['door',DOORS],['win',WINDOWS]])for(const x of arr)if(stored(x.id)>0)for(const c of kind==='item'?lookCards(x.id):[{o:null,n:stored(x.id)}]){const e=entryOf({kind,x}),i=c.o?lookList(x.id).findIndex(o=>lookEq(o,c.o))+1:0;e.key='st:'+e.key+(c.o?JSON.stringify(c.o):'');e.price=`×${c.n}`;if(kind==='item'&&x.sty&&x.sty.styles.length>1)e.price+=' · '+styOf({type:x.id,...c.o}).name;e.sub='';e.sell=x.id+(i?':'+i:'');e.sellP=Math.floor(x.price/2);e.look='';/* the look it had (12w8b2) */if(kind==='item'){e.model=()=>x.make({type:x.id,...c.o});e.take={t:x.id,o:c.o||{},use:c.o};e.on=e.on&&!!STY.take&&lookEq(STY.take.use,c.o);}out.push(e);}
+    for(const[kind,arr]of[['item',ITEMS],['door',DOORS],['win',WINDOWS]])for(const x of arr)if(stored(x.id)>0)for(const c of kind==='item'?lookCards(x.id):[{o:null,n:stored(x.id)}]){const e=entryOf({kind,x}),i=c.o?lookList(x.id).findIndex(o=>lookEq(o,c.o))+1:0;e.key='st:'+e.key+(c.o?JSON.stringify(c.o):'');e.price=`×${c.n}`;if(kind==='item'&&x.sty&&x.sty.styles.length>1)e.price+=' · '+styOf({type:x.id,...c.o}).name;e.sub='';e.sell=x.id+(i?':'+i:'');e.sellP=ncbGone(x.id,1)?0:Math.floor(x.price/2);e.look='';/* the look it had (12w8b2) */if(kind==='item'){e.model=()=>x.make({type:x.id,...c.o});e.take={t:x.id,o:c.o||{},use:c.o};e.on=e.on&&!!STY.take&&lookEq(STY.take.use,c.o);}out.push(e);}
     return out;}
   if(B.cat==='structure'){B.path='Structure';
     const wi=iconUrl(WALL_BY[BELT.lastW||'log']?.icon)||iconUrl(WALLS.find(avail)?.icon),fi=(FLOOR_BY_ID?.[floorStyle]||FLOORS.find(avail))?.icon;
@@ -18624,7 +18624,7 @@ function ncbBuy(id){const p=ncbPlots().find(q=>q.id===id);if(!p||ncbOwned(id))re
   try{xpGain(15);}catch(e){}ncbSfx('stamp');NCB.dirty=1;ncbBoxes();try{ncbOnBuy(p,k);}catch(e){console.error(e);}return true;}
 var ncbOnBuy=()=>{},ncbSfx=()=>{};
 /* the first plot's house: your flat on the left (bed, shower, toilet, something to cook on), an empty flat with its bathroom done on the right, a hall between them. What's missing in the second one lies in the storage */
-function ncbFlat(lot){const w=6,h=5,W=(i,j,d,style='plank')=>{state.walls[wk(lot,i,j,d,0)]={lot,i,j,d,l:0,style};},I=(type,gx,gy,rot=0,x={})=>{const r={lot,i:Math.floor(gx),j:Math.floor(gy),l:0,gx,gy,type,rot,...x};state.items[itemKeyFor(r)]=r;};
+function ncbFlat(lot){const w=6,h=5,W=(i,j,d,style='plank')=>{state.walls[wk(lot,i,j,d,0)]={lot,i,j,d,l:0,style,fr:1};},I=(type,gx,gy,rot=0,x={})=>{const r={lot,i:Math.floor(gx),j:Math.floor(gy),l:0,gx,gy,type,rot,...x};state.items[itemKeyFor(r)]=r;};
   const out='tudor';for(let i=0;i<w;i++){W(i,0,0,out);W(i,h-1,0,out);}for(let j=0;j<h-1;j++){W(0,j,1,out);W(w,j,1,out);}/* the last row is the front step */
   for(let j=0;j<h-1;j++)W(3,j,1);
   /* the bathrooms at the back */for(const i of[0,1])W(i,2-1,0);W(2,0,1);for(const i of[4,5])W(i,1,0);W(4,0,1);
@@ -18635,7 +18635,14 @@ function ncbFlat(lot){const w=6,h=5,W=(i,j,d,style='plank')=>{state.walls[wk(lot
   I('toilet',.5,.42);I('shower',1.5,.5);I('sink',.42,1.55,1);I('bed',.65,3.1);I('stove',2.5,.5);I('clight',1.5,2.5);I('table',2.3,2.4,0);I('chair',2.3,3.1,2);
   I('toilet',5.5,.42);I('shower',4.5,.5);I('stove',3.5,.5);
   {const r={type:'roof',lot,l:1,gx:3,gy:2,rot:1,rw:4,rd:6,shape:'gable',mat:'scale',i:3,j:2},D=roofDims(r);r.ht=D.ht;r.cv=D.cv;r.ov=D.ov;state.items[itemKeyFor(r)]=r;}
-  const st=state.storage;for(const[k,n]of[['bed',1],['clight',1],['table',1],['chair',2],['nplant',1],['painting',1]])st[k]=(st[k]||0)+n;}
+  const st=state.storage;for(const[k,n]of[['bed',1],['clight',1],['table',1],['chair',2],['nplant',1],['painting',1]])st[k]=(st[k]||0)+n;state.ncb=state.ncb||{};state.ncb.fr={...NCB_FREE};}
+/* What came with the first plot is nobody's money (the owner's rule: nothing for free). state.ncb.fr = how many of each kind were given; it's in the world's state, so undo takes it back too. Whatever leaves you (sold, or left with a client)
+   first counts as your own; only when fewer are left than were given was it one of those, and then it brings nothing. ncbGone(type) → how many given ones have just gone; ncbGone(type,1) = would the next one sold be one of them? Walls that were given carry fr:1. */
+const NCB_FREE={bed:2,clight:2,table:2,chair:3,nplant:1,painting:1,toilet:2,shower:2,stove:2,sink:1,plankdoor:4,widewin:4};
+function ncbGone(t,ask){const f=state&&state.ncb&&state.ncb.fr;if(!f||!f[t]||here()!=='store')return 0;const mine=k=>{const L=state.lots[k.split('|')[0]];return!L||L.owner==='you'&&!L.com;};let n=stored(t);for(const[k,r]of Object.entries(state.items))if(r.type===t&&(!r.lot||mine(r.lot)))n++;for(const G of[state.doors,state.windows])for(const[k,r]of Object.entries(G||{}))if(r.type===t&&mine(k))n++;if(ask)return n-1<f[t]?1:0;const d=Math.max(0,f[t]-n);f[t]-=d;return d;}
+/* saves from before this rule */
+function ncbFree(){if(!ncbOwned('a'))return;state.ncb=state.ncb||{};if(state.ncb.fr)return;state.ncb.fr={...NCB_FREE};for(const t in NCB_FREE)ncbGone(t);for(const w of Object.values(state.walls))if(w.lot==='ncb_a'&&(w.style==='tudor'||w.style==='plank')&&!w.l)w.fr=1;}
+{const w0=wallBack;wallBack=function(w){if(w.fr&&!w.bp)return;return w0(w);};}
 /* ---- what you bump into: [x, z, half width, half depth, turn] in the district's metres ---- */
 function ncbBoxes(){const B=[];if(!ncbHere())return NCB.box=B;for(const p of ncbPlots())if(!ncbOwned(p.id))B.push([p.x,p.z,p.w+.05,p.h+.05,0]);B.push([NCB_HUT[0],NCB_HUT[1]-.3,1.75,1.35,0]);for(const f of NCB.boxers||[])f(B);NCB.box=B;return B;}
 NCB.boxers=[];
@@ -18705,7 +18712,7 @@ function ncbReach(){if(!NCB.on||!fp||flight||fp.inRocket||fp.sit||fp.hs||dlg||CI
  const u0=updateBpTip0;updateBpTip0=function(el){const u=NCB.on?ncbReach():null;if(u){el.innerHTML=`<b>${u.t()}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${u.s()}</span></div>`;el.classList.add('on');return;}return u0(el);};}
 /* ---- every frame ---- */
 NCB.ticks=[];
-function ncbEnter(on){if(on){if(!state.ncbV)ncbPlace(state);if(!ncbG().parent)scene.add(ncbG());ncbG().visible=true;for(const id of NCB.parts.keys())if(!NCB.parts.get(id).m&&!NCB.q.includes(id))NCB.q.push(id);ncbBoxes();NCB.dirty=1;}else ncbG().visible=false;for(const f of NCB.enters||[])f(on);}
+function ncbEnter(on){if(on){if(!state.ncbV)ncbPlace(state);ncbFree();if(!ncbG().parent)scene.add(ncbG());ncbG().visible=true;for(const id of NCB.parts.keys())if(!NCB.parts.get(id).m&&!NCB.q.includes(id))NCB.q.push(id);ncbBoxes();NCB.dirty=1;}else ncbG().visible=false;for(const f of NCB.enters||[])f(on);}
 NCB.enters=[];
 function ncbTick(dt){const on=ncbHere();if(on!==NCB.on||on&&NCB.st!==state){const fresh=!NCB.on&&on;NCB.on=on;NCB.st=on?state:null;ncbEnter(on,fresh);}
   if(!on){if(typeof flight!=='undefined'&&flight&&flight.dest==='store'&&NCB.parts.size)ncbWork(4);return;}
@@ -19220,7 +19227,7 @@ const COM_MAX=16,D=()=>ncbS(),pk=(r,L)=>L[Math.floor(r()*L.length)];
 const free=(w,h)=>{let b=null,bd=1e9;for(const[k,L]of Object.entries(state.lots)){if(L.owner||L.com||!(L.w>=w&&L.h>=h||L.w>=h&&L.h>=w))continue;const c=new V3(...L.c).normalize(),d=Math.acos(Math.min(1,c.dot(NCB_C)))*NCB_R+(L.w*L.h-w*h)*1.2;if(d<bd){bd=d;b=k;}}return b;};
 const quiet=f=>{storeBypass=true;try{f();rebuild();commit();}finally{storeBypass=false;dnaNoUndo();storeLen=0;}NCB.dirty=1;};NCB.quiet=quiet;
 /* bare walls, a floor, a door, two windows and a roof on a lot */
-ncbShell=(lot,style)=>{const L=state.lots[lot],w=Math.min(6,L.w),h=Math.min(5,L.h)-1,W=(i,j,d)=>{state.walls[wk(lot,i,j,d,0)]={lot,i,j,d,l:0,style};};for(let i=0;i<w;i++){W(i,0,0);W(i,h,0);}for(let j=0;j<h;j++){W(0,j,1);W(w,j,1);}for(let i=0;i<w;i++)for(let j=0;j<h;j++)state.floors[fk(lot,i,j,0)]={lot,i,j,l:0,style:'oak'};
+ncbShell=(lot,style)=>{const L=state.lots[lot],w=Math.min(6,L.w),h=Math.min(5,L.h)-1,W=(i,j,d)=>{state.walls[wk(lot,i,j,d,0)]={lot,i,j,d,l:0,style,fr:1};};for(let i=0;i<w;i++){W(i,0,0);W(i,h,0);}for(let j=0;j<h;j++){W(0,j,1);W(w,j,1);}for(let i=0;i<w;i++)for(let j=0;j<h;j++)state.floors[fk(lot,i,j,0)]={lot,i,j,l:0,style:'oak'};
   const m=Math.floor(w/2);state.doors[wk(lot,m,h,0,0)]={type:'plankdoor'};for(const[i,j,d]of[[m?m-1:1,h,0],[0,Math.floor(h/2),1]])state.windows[wk(lot,i,j,d,0)]={type:'widewin'};
   const r={type:'roof',lot,l:1,gx:w/2,gy:h/2,rot:w>=h?1:0,rw:w>=h?h:w,rd:w>=h?w:h,shape:'gable',mat:'scale',i:Math.floor(w/2),j:Math.floor(h/2)},q=roofDims(r);r.ht=q.ht;r.cv=q.cv;r.ov=q.ov;state.items[itemKeyFor(r)]=r;};
 const start=c=>{if(!storeHere())return;const k=free(c.sz[0],c.sz[1]);if(!k){c.lot='-';toast('No lot free for this one');return;}const q=NCB_CB[c.k];c.lot=k;c.adv=Math.round(q.bud*.6/50)*50;quiet(()=>{const L=state.lots[k];L.owner='you';L.com=c.id;for(const[ik,it]of Object.entries(state.items))if(it.type==='csale'&&it.sale===k){L.sg=it;delete state.items[ik];}if(c.sh)ncbShell(k,c.sh);c.v0=ncbLotValue(k);});ncbPay(c.adv);ncbSfx('stamp');setTimeout(()=>{NCB.photo&&NCB.photo(k,'b'+c.id);},900);toast(`${c.t}: ₵${fmt(c.adv)} for materials`,true,4500);};
@@ -19232,7 +19239,7 @@ const fail=c=>{if(!c.lot||!state.lots[c.lot]||!storeHere())return;back(c.lot,1);
 ncbReqs=c=>{const O=c.lot&&ncbInfo(c.lot);return c.rq.map(([k,a,b])=>{let q=[0,1];if(O)try{q=NCB_RQ[k].f(O,c.lot,a,b);}catch(e){}return{t:NCB_RQ[k].t(a,b),h:q[0],n:q[1],x:q[2],ok:q[0]>=q[1],w:k==='use'&&O&&q[0]<q[1]?ncbLack(O,a):''};});};
 const prog=c=>{if(!c.lot||c.lot==='-')return[0,c.rq.length+1];const L=ncbReqs(c);return[L.filter(q=>q.ok).length+(c.ho?1:0),L.length+1];};
 /* handing over: the client pays, moves in; the building stays */
-ncbHand=c=>{const L=ncbReqs(c);if(!L.every(q=>q.ok)||c.ho)return false;const v=Math.max(0,Math.min(NCB_CB[c.k].bud,ncbLotValue(c.lot)-(c.v0||0))-(c.adv||0));c.ho=1;c.pay.cr+=Math.round(v/10)*10;const O=ncbInfo(c.lot),q=O?O.units.reduce((m,u)=>Math.max(m,u.q),0):0;
+ncbHand=c=>{const L=ncbReqs(c);if(!L.every(q=>q.ok)||c.ho)return false;let gv=0;for(const t in state.ncb?.fr||{})gv+=ncbGone(t)*((ITEM_BY[t]||DOOR_BY[t]||WIN_BY[t])?.price||0);/* things you were given aren't paid for */const v=Math.max(0,Math.min(NCB_CB[c.k].bud,ncbLotValue(c.lot)-(c.v0||0)-gv)-(c.adv||0));c.ho=1;c.pay.cr+=Math.round(v/10)*10;const O=ncbInfo(c.lot),q=O?O.units.reduce((m,u)=>Math.max(m,u.q),0):0;
   /* the better, the more: up to half again */const k=1+Math.max(0,Math.min(.5,(q-45)/90)),fee=Math.round(c.fee*(k-1)/10)*10;c.pay.cr+=fee;c.st5=Math.max(1,Math.min(5,Math.round(q/18)));
   const S=D(),lot=c.lot;NCB.photo&&NCB.photo(lot,'a'+c.id,c.t);const LT=state.lots[lot];S.com=S.com||[];S.com.push({l:lot,k:c.k,n:c.who,sd:c.sd,q});quiet(()=>{LT.owner='client';delete LT.com;});
   while(S.com.length>COM_MAX){const o=S.com.shift();if(state.lots[o.l])back(o.l,0);}PW.found('store','c_'+c.k);PW.count('store','hand',1);ncbSave();NCB.fanfare&&NCB.fanfare(lot);return true;};
@@ -20221,7 +20228,7 @@ const WZW=window.WZW={
    /* side caps with a chain each */for(const s of[1,-1]){K.push();K.mv(s*.074,.045,.16);K.rz(-s*Math.PI/2);K.lathe([[.038,-.01],[.040,.012],[.050,.014],[.050,.036],[.036,.044],[.014,.046],[.014,.060],[.001,.062]],18,R2,{cap:0});K.pop();K.links([s*.10,.085,.16],[s*.075,.115,.07],.014,I);}
    /* handle on top, a leather strap under it */K.tube([[0,.125,.08],[0,.170,.10],[0,.178,.18],[0,.170,.25],[0,.125,.27]],[.012,.013,.014,.013,.012],9,B);GRIP(K,-.02,-.04,0x6a3a22);K.tube([[.04,-.03,.26],[.10,-.12,.20],[.11,-.18,.05],[.06,-.10,-.10]],.010,5,bm(BM.leather,0x5a3018));}}};
 for(const k in WZW)WZW[k].id=k;
-const geo=(id,p)=>zxSmooth(zxGeo('wz|'+id+(p?'|'+p:''),K=>WZW[id].d(K,p)));
+const geo=(id,p)=>{const g=zxGeo('wz|'+id+(p?'|'+p:''),K=>WZW[id].d(K,p));return g&&zxSmooth(g);};/* the balloon has no main part, only 'b' */
 /* a material of its own for what you hold: the hands' scene has other lamps than the world */
 let vmM=null;const vmMat=()=>{if(!vmM){const m=bkMat();vmM=m.clone();vmM.onBeforeCompile=m.onBeforeCompile;vmM.customProgramCacheKey=m.customProgramCacheKey;vmM.userData.U=m.userData.U;}return vmM;};
 let vmI=null;const vmInk=()=>{if(!vmI){const m=zxInk();vmI=m.clone();vmI.onBeforeCompile=sh=>{m.onBeforeCompile(sh);sh.uniforms.uInk={value:.0062};};vmI.customProgramCacheKey=m.customProgramCacheKey;}return vmI;};
@@ -35186,6 +35193,7 @@ PW.def(LXWD,{tabs:[{id:'school',n:'School',html(){const r=PW.rank(LXWD),S=lsS(),
    Rifts (LXRF): from rank 4, a tear opens in the wild every few minutes: beat what comes through, then sew it shut by drawing the three shapes it shows. Storms (LXWS): for 80 s spells cost a quarter, hit harder and set off others by themselves; stars fall to be caught.
    The lost spell: 12 pages (LXPGS: {id, n what for, d progress [have, need] or at() a place in the world}); each lights a rune of the dark ring over the Great Candle (luxRing). All twelve and the last rank: the great casting at the foot of the candle (LXGC), the film, the spell 'always'.
    Your tower (LXTT, PW workshop 'tower' lv 0..5) is one structure of the kit, built again when it grows; its bed, tub, sink... are the game's own things (state.items 'lxt_*'), so 12q6 and 12q61 work as at home */
+const _lxZ0=new THREE.Vector3();
 const lxBusy=()=>!MAG.on||!MAG.done||!fp||flight||fp.inRocket||CIN.on||BOS.on||VIT.down||magPro().st<2||magPro().st===4||LSN.on||LSN.ex||LXDU.on||LXGC.on||DRG.on;
 const nearSite=()=>['villa','flor','tinta','hora','astro'].map(k=>[k,magOffR(k,fp.p)]).sort((a,b)=>a[1]-b[1])[0][0];
 /* ================= rifts ================= */
@@ -35289,9 +35297,13 @@ LXMOD.push((k,v)=>k==='regen'&&PW.up(LXWD,'tower')>=5?v*1.3:v);
  PW.spot(LXWD,{id:'lost',at:gcAt,r:3.4,t:'The lost spell',a:'Begin',on:()=>on()&&gcOk(),use(){gcStart();}});
  PW.mark(LXWD,()=>{const L=[];if(!MAG.done||BOS.on)return L;if(LXRF.on)L.push({at:LXRF.on.p.clone().addScaledVector(LXRF.on.d,1.9),ic:'lx_shadow',edge:true,c:'#ff9ae8'});if(gcOk()&&!LXGC.on)L.push({at:gcAt().clone().addScaledVector(lxU(gcAt()),2),ic:'lxpage',edge:true});return L;});
  PW.goal(LXWD,[{id:'tower',t:'Restore the ruin',s:'Beside the village',on:()=>PW.rank(LXWD)>=2,done:()=>up()>0,pts:40},{id:'rift',t:'Close a rift',s:'They open in the wild',on:()=>PW.rank(LXWD)>=4,done:()=>lxN('rift')>0,pts:60,cr:1000},{id:'pages',t:'Find the 12 pages',s:'The dark ring in the sky',on:()=>PW.rank(LXWD)>=3,n:()=>[pgN(),12],done:()=>pgN()>=12,pts:100},{id:'always',t:'Cast the lost spell',s:'At the foot of the Great Candle, as an Archmage',on:()=>pgN()>=12,done:()=>!!PW.S(LXWD).always}]);
- const t0=luxTick;luxTick=function(dt){t0(dt);if(!fp||!MAG.on){if(LXRF.on)riftEnd(false);if(LXWS.on)stormTick(dt);if(was!=null)was=null;return;}if(MAG.done){pagesTick(dt);if(luxHas()){riftTick(dt);stormTick(dt);gcTick(dt);}const u=up();if(was==null){was=u;if(state.magV&&Object.keys(LXTT.I).some(k=>LXTT.I[k][0]<=u!==!!state.items['lxt_'+k]))ttItems(u);}else if(was!==u){was=u;for(const _ of luxTower());const p=ttP(0,0,2);for(let i=0;i<40;i++)magBurst(p,{n:4,k:1,c:0xf0e4ff,s:.9,v:4,up:1,life:1.4,r:4});magSnd('cheer');}}};}
+ const t0=luxTick;luxTick=function(dt){if(MAG.on&&BOS.on)LXC.rg=0;t0(dt);if(!fp||!MAG.on){if(LXRF.on)riftEnd(false);if(LXWS.on)stormTick(dt);if(was!=null)was=null;return;}if(MAG.done){pagesTick(dt);if(luxHas()){riftTick(dt);stormTick(dt);gcTick(dt);}const u=up();if(was==null){was=u;if(state.magV&&Object.keys(LXTT.I).some(k=>LXTT.I[k][0]<=u!==!!state.items['lxt_'+k]))ttItems(u);}else if(was!==u){was=u;for(const _ of luxTower());const p=ttP(0,0,2);for(let i=0;i<40;i++)magBurst(p,{n:4,k:1,c:0xf0e4ff,s:.9,v:4,up:1,life:1.4,r:4});magSnd('cheer');}}};}
 /* a wizard's taps never run dry */
 {const r0=tapReady,u0=tapUsed;tapReady=(rec,key)=>rec.lux?true:r0(rec,key);tapUsed=(rec,key)=>rec.lux?0:u0(rec,key);}
+/* the Snuffer and magic: Fetch or a lullaby on his hand while it lies on the floor makes him stumble, once every 12 s */
+{let t=0;const hand=()=>BOS.api[BOS.at&&BOS.at.h==='L'?2:1].pos();luxTarget({k:['fetch','lull'],get p(){return BOS.api?hand():_lxZ0;},r:1.6,on:()=>MAG.on&&BOS.on&&!CIN.on&&BOS.api&&BOS.at&&BOS.at.down&&OG.T>t,do(C){t=OG.T+12;const p=hand();magBurst(p,{n:30,c:[0xffe08a,0xffffff],s:.25,v:6,life:.7});bosHit({dmg:lxDmg(C,2),p},2);if(BOS.on&&!BOS.win)bosDaze(3.2);luxNote('He stumbles!',true);}});}
+/* up there the star is close: wax comes back faster */
+LXMOD.push((k,v)=>k==='regen'&&MAG.on&&BOS.on?v*2.2:v);
 /* ---------- where the ingredients are sold ----------
    The neon city's shops (13c) stock some, at galactic prices. La Crocante, the shop on Bolon, sells what grows on a fried plantain planet for much less: E at its
    shelves (or at a till) opens the same shop window, MSHOPS.bolon (kept beside the list, so the city's counters don't use it) */
