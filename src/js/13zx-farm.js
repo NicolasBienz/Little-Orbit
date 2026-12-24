@@ -6,7 +6,7 @@
 {
 const{add,sub,nrm,cross,dot,mix,mix3,ss,col}=CRK,sin=Math.sin,cos=Math.cos,PI=Math.PI,S2=[[1,'L'],[-1,'R']];
 const dk=(c,k=.25)=>mix3(col(c),[0,0,0],k),lt=(c,k=.25)=>mix3(col(c),[1,1,1],k),pairs=l=>{const o=[];for(let i=0;i<l.length;i+=2)if(l[i+1]>1e-4)o.push([l[i],l[i+1]]);return o;};
-const BRD={cow:{},bull:{},turkey:{}},BK={};
+const BRD={cow:{},bull:{},turkey:{},hive:{}},BK={};
 /* one skin of several prims, its colours cut out cleanly; soft = AN_SPEC's hoses (legs, neck) by prim name */
 const hide=(C,P,{h=.032,cuts=[],col:cf,soft=.045,disp,ao=.22,S=C.S0}={})=>{if(C.lo)h*=1.75;const f=CRK.sdf(P,disp),M=CRK.net(f,h),pt=M.P,nm=M.N;C.f=C.f||f;let T=[];for(let i=0;i<M.X.length;i+=3)T.push([M.X[i],M.X[i+1],M.X[i+2],0]);
   cuts.forEach((cut,k)=>{const V=[],E=new Map(),val=i=>{if(V[i]==null){const p=pt[i];f(p[0],p[1],p[2]);V[i]=cut(p,f.D)||1e-6;}return V[i];},mid=(a,b)=>{const q=a<b?a+'_'+b:b+'_'+a;let i=E.get(q);if(i==null){const t=val(a)/(val(a)-val(b));i=pt.length;pt.push(add(pt[a],sub(pt[b],pt[a]),t));nm.push(nrm(add(nm[a],sub(nm[b],nm[a]),t)));E.set(q,i);}return i;},N=[],bit=1<<k;
@@ -133,7 +133,7 @@ slate:{name:'Slate blue',ck:[0xc4cddd,0x8291ab],f(C){const S=0x7f90ab,D=0x4d5a75
 palm:{name:'Black and white',ck:[0xfff3c4,0x4a4450],f(C){const W=0xfffaf0,K=0x2a2631;gobbler(C,{body:[K,W],cuts:[p=>.02-p[2]+.02*sin(p[0]*30)+(p[1]-.45)*.35],col:(p,m)=>m?K:W,sc:[W,K],cv:[W,K],sh:W,wing:[[W,W,K],[W,W,K],[W,W,K]],fan:[[.30,K],[.46,W],[.54,K],[.78,W],[.90,K],[1,W]],hd:0x86c6ea,nk:[0x92cbee,0xe5332d],sn:0xe5332d,er:0xf2fafd,leg:0xf4a27e});}},
 ocel:{name:'Ocellated',ck:[0xe0b877,0x7a5230],f(C){const T=0x1f8f8a,G=0x3fae5e,Z=0xc8762e,K=0x1d3b46;gobbler(C,{body:[T,0x23787e],col:p=>mix3(mix3(col(T),col(G),ss(.35,.62,p[1])),col(0x1c5a68),ss(-.05,-.3,p[2])),sc:[0x3fb69a,0xd8923a],cv:[0x3a8fd0,0xe0a03c],sh:0x2f9d80,wing:[[Z,0xe09a44,0x7c3d1c],[0xb35f24,0xd9853a,0x6b3218],[0xf3ead9,0xfffaf0,0x6d6a78]],fan:[[.42,0x46617c],[.50,0x9fb4c2],[.72,0x3a5a78],[.94,0x274a72],[1,0xf0a63c]],nip:0,eye:[0x1f7fd0,0xffc14a],hd:0x5fb4f0,nk:[0x4ea6ee,0x3f8fe0],sn:0xf0672e,wt:0xffa23a,warts:[[.03,1.062,.315],[-.035,1.060,.290],[.0,1.068,.255],[.072,1.030,.270],[-.074,1.022,.262],[.048,1.045,.230]],er:0xf0564a,leg:0xd8405a,beard:0});}},
 };
-Object.assign(AN,{breed:(kind,rec)=>{const s=rec.lk&&rec.lk.s;return BRD[kind]&&BRD[kind][s]?make(kind,s):kind==='chick'&&BRD.turkey[s]&&CHICK?CHICK(s):null;},BRD,BK,FK:{hide,imp,blot,any,lock,flower,eyes,ear,horn,hornC,cattle,collar,bell,udder,dk,lt,pairs,smile}});
+Object.assign(AN,{breed:(kind,rec)=>{const s=rec.lk&&rec.lk.s;return BRD[kind]&&BRD[kind][s]?make(kind,s):kind==='chick'&&BRD.turkey[s]&&CHICK?CHICK(s):null;},BRD,BK,FK:{dome,bare,hide,imp,blot,any,lock,flower,eyes,ear,horn,hornC,cattle,collar,bell,udder,dk,lt,pairs,smile}});
 
 /* ================= in the menu ================= */
 for(const[k,first]of[['cow','Dairy cow'],['bull','Highland'],['turkey','Bronze']]){const it=ITEM_BY[k],mk=it.make;styled(k,{styles:[{id:'own',name:first,build(){}},...Object.entries(BRD[k]).map(([id,b])=>({id,name:b.name,from:b.from,build(){}}))]});it.make=mk;}
