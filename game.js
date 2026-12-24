@@ -1988,7 +1988,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
        hold C to dive, Space to swim up, and Space at the surface leaps you out, high enough to get up a bank */
     const gh=groundH(fp.p),surf=(MW.on&&MW.inT)?-1e4:poolTop(fp.p)??(waterDist(fp.p)>.8||lvDry(fp.p)?-1e4:-.35)/* the ground also goes below the water's level in dry places: the mining planet, lowered parts of a lot */,EYE=1.6,floatY=surf+.22-EYE,tt=performance.now()/1000;
     if(fp.y==null)fp.y=surf-gh>1.3?floatY:gh;
-    const deep=!fp.board&&surf-gh>1.3&&fp.y<surf-1.0;
+    const deep=!fp.board&&!fp.lead&&surf-gh>1.3&&fp.y<surf-1.0;
     if(deep!==fp.swim){if(!deep)sfx('splashOut');/* going in: 12z6 */fp.swim=deep;document.body.classList.toggle('swim',deep);if(deep&&!fp.saidSwim){fp.saidSwim=1;toast('Swimming · look where you want to go · Ctrl dives, Space swims up · Space at the surface jumps out');}}
     if(fp.board)boardHover(dt,gh,surf);   /* on the hoverboard (12u): no gravity, no swimming, just floating */
     else if(deep){fp.roll=null;/* you swim where you look: forward while looking down takes you down. Ctrl dives, Space swims up.
@@ -8379,6 +8379,123 @@ function grassTick(dt,ready){const on=grOn()||ready;if(!on||(!ready&&!fp&&camera
   /* fill in, nearest first, two milliseconds a frame */
   const t0=performance.now();let k=0;while(GRS.want.length&&(k++<2||performance.now()-t0<2)){const[,key,f,i,j]=GRS.want.shift(),D=grChunk(key,f,i,j,GRS.N);GRS.cache.set(key,D);if(GRS.cache.size>2500)GRS.cache.delete(GRS.cache.keys().next().value);GRS.slots.set(key,D);GRS.dirty=1;}
   GRS.t+=dt;if(GRS.dirty&&(!GRS.want.length||GRS.t>.12&&!ready)){GRS.t=0;GRS.dirty=0;grPack(ce);}}
+/* ---------- oxygen ----------
+   How long he can keep his head under water, wherever there's water to swim in: OX_LUNG (45) seconds on one breath (the user's rule), plus what's in the
+   tanks and helmets he wears (oxTankCap, 13m8). Tank air goes first, then he holds his breath. It only runs while his head is under (oxUnder) and nothing
+   has stopped the game (oxPause); in the air everything is full again in OX_FILL seconds. OX.free = seconds he can still breathe under water: in a column of
+   air bubbles, in the tent (13m8c), with a snorkel's end above the surface (13m8). At nothing left he loses OX_DMG health a second through hurt() (12q7).
+   Nothing is saved: you always start with your lungs full.
+   Here too: the bar over the stamina bar (oxHud), the last ten seconds (heartbeat, dark edges, bubbles, puffed cheeks and a blue face: uPuff, uBlue in 12s,
+   mouth 7), hands at his throat when there's none left, the gasp when he comes up; and the cartoon bubbles everything under water uses (oxBub).
+   Other players' avatars: st.ox {puff, blue, mouth, choke}. T.ogC[0 right, 1 left] = {S,E,W,Q,k}: an arm somebody else wants, over everything (laNow) */
+var OX_LUNG=45,OX_FILL=2.5,OX_LAST=10,OX_DMG=8;
+var OX={l:OX_LUNG,t:0,cap:0,free:0,un:false,held:0,dry:0,bub:0,br:0,gasp:0,puff:0,blue:0,choke:0,sec:0,hud:0,on:false,full:0,face:null};
+/* what gear adds (13m8 replaces these): seconds of air it holds; whether he can breathe where he is; how he breathes: 'lungs', 'tank' (bubbles), 'reb' (none) */
+const oxCl=(x,a,b)=>x<a?a:x>b?b:x;
+function oxTankCap(){return 0;}
+function oxBreathe(){return false;}
+function oxMode(){return OX.t>0?'tank':'lungs';}
+/* nothing left: true = something else saves him (the lift vest, 13m8) */
+function oxEmpty(){return false;}
+function oxLeft(){return OX.l+OX.t;}
+function oxAll(){return OX_LUNG+OX.cap;}
+function oxAdd(s){/* more air from a bottle: first into his lungs, then the tank; what's over is his too, till it's used */const a=Math.min(s,OX_LUNG-OX.l);OX.l+=a;OX.t+=s-a;OX.hud=0;}
+function oxFull(){OX.cap=oxTankCap();OX.l=OX_LUNG;OX.t=OX.cap;OX.dry=0;OX.held=0;OX.free=0;OX.hud=0;}
+/* the water's height over the ground's zero, here (the same sum as in updateCamera) */
+function oxSurf(p){return(MW.on&&MW.inT)?-1e4:poolTop(p)??(waterDist(p)>.8||lvDry(p)?-1e4:-.35);}
+function oxUnder(){if(!fp||fp.inRocket||fp.board||fp.y==null)return false;if(fp.swim)return!!fp.under;return(fp.lead||(ATL.on&&ATL.ride))&&fp.y<-1?oxSurf(fp.p)-(fp.y+1.6)>.08:false;}
+/* times that don't count: menus and panels, scenes, being knocked out */
+function oxPause(){return needBusy()||!!fp.dive||!!fp.hs||!!VIT.down||!!ZEN.k||mousePanel();}
+/* his mouth, in the world */
+const _oxV=new V3();
+function oxMouth(out=new V3()){const T=TOON.av;if(fp.tp&&T&&T.head&&T.little)return out.set(-.032,.157,.30).applyMatrix4(T.head.matrixWorld);return out.copy(camera.position).addScaledVector(camera.getWorldDirection(_oxV),.42).addScaledVector(fp.p,-.17);}
+/* ---- every frame ---- */
+function oxTick(dt){const O=OX;if(!profile||!state)return;if(!fp){if(O.l<OX_LUNG||O.t<O.cap||O.on)oxFull();O.un=false;if(O.on||O.puff||O.choke){O.puff=O.blue=O.choke=0;O.face=null;oxHud(dt);}return;}
+  const cap=oxTankCap();if(!O.init){O.init=1;oxFull();}if(cap!==O.cap){if(cap<O.cap||O.t>cap)O.t=Math.min(O.t,cap);O.cap=cap;O.hud=0;}/* a tank put on under water is empty: they fill in the air */
+  const un=oxUnder(),lost=O.l<OX_LUNG||O.t<O.cap;if(!un&&!lost&&!O.on&&!O.gasp&&O.puff<.004&&O.blue<.004&&O.choke<.004){O.un=false;O.face=null;return;}
+  const stop=oxPause();if(O.free>0&&!stop)O.free=Math.max(0,O.free-dt);const air=!un||O.free>0||oxBreathe();
+  if(air){if(lost){let r=oxAll()/OX_FILL*dt;const a=Math.min(r,OX_LUNG-O.l);O.l+=a;r-=a;if(O.t<O.cap)O.t=Math.min(O.cap,O.t+r);}
+    if(O.un){/* the first breath: the emptier his lungs, the bigger the gasp */const k=O.held/OX_LUNG;if(k>.2)oxGasp(Math.min(1,k*1.15),un);O.held=0;}O.dry=0;}
+  else if(!stop){let d=dt;const a=Math.min(d,O.t);O.t-=a;d-=a;const b=Math.min(d,O.l);O.l-=b;O.held=OX_LUNG-O.l;
+    if(O.l<=0){O.dry+=dt;if(O.dry>=1){O.dry-=1;if(!oxEmpty()&&!VIT.down){try{sample('lum-gulp',{g:.55,rate:1.15+.2*Math.random()});}catch(e){}oxBub(oxMouth(),{n:9,sp:.10,s:.035});hurt(OX_DMG,{inv:.3});if(!fp)return;}}}}
+  O.un=un&&!air;
+  if(!stop){O.gasp=Math.max(0,O.gasp-dt);if(O.un)oxBreath(dt);}
+  /* his face */const L=oxLeft(),last=O.un?oxCl((OX_LAST-L)/OX_LAST,0,1):0,md=O.un?oxMode():'',e=Math.min(1,dt*5),t=clock.elapsedTime;
+  O.puff+=((md==='lungs'?.42+.10*Math.sin(t*1.9)+.5*last+.07*last*Math.sin(t*31):0)-O.puff)*e;O.blue+=((O.un&&md==='lungs'?oxCl((16-L)/16,0,1):0)-O.blue)*Math.min(1,dt*(O.un?3:1.6));O.choke+=((O.un&&L<=0?1:0)-O.choke)*Math.min(1,dt*7);
+  O.face=O.puff>.004||O.blue>.004||O.choke>.004||O.gasp>0||md?{puff:Math.max(0,O.puff),blue:O.blue,choke:O.choke,mouth:O.gasp>0?5:O.choke>.5?5:md==='lungs'?7:null}:null;
+  oxHud(dt,last,air,stop);}
+{const h0=hpTick;hpTick=function(dt){h0(dt);oxTick(dt);};const w0=hpWake;hpWake=function(){w0();oxFull();};}
+/* ---- breath ---- with a mouthpiece: a hiss in, a cloud of bubbles out, every four seconds; holding it, one bubble slips out now and then, and in the last ten seconds more and more of them */
+function oxBreath(dt){const O=OX,md=oxMode(),L=oxLeft(),last=oxCl((OX_LAST-L)/OX_LAST,0,1);O.br-=dt;
+  if(md==='tank'){if(O.br<=0){O.br=3.3+Math.random()*.9;O.out=1.25;try{sample('lum-hiss',{g:.10,rate:.8});}catch(e){}}if(O.out!=null){const w=O.out;O.out-=dt;if(w>0&&O.out<=0){try{sample('atl-breath-'+(1+Math.floor(Math.random()*3)),{g:.17,rate:.9+.25*Math.random()});}catch(e){}O.puffs=.7;}}
+    if(O.puffs>0){O.puffs-=dt;O.bub-=dt;if(O.bub<=0){O.bub=.07;oxBub(oxVent(),{n:2,sp:.05,s:.034});}}}
+  else if(md==='lungs'){O.bub-=dt;if(O.bub<=0&&L>0){O.bub=last>0?.75-.5*last+Math.random()*.2:2.6+Math.random()*2;oxBub(oxMouth(),{n:last>0?2+Math.round(last*3):1,sp:.03+.04*last,s:.022+.012*last});if(last>0)try{sample('pop-large-bubble',{g:.10+.10*last,rate:1.5+.5*Math.random()});}catch(e){}}
+    /* his heart, once a second at first, twice at the end */
+    if(last>0&&L>0){O.beat=(O.beat||0)-dt;if(O.beat<=0){O.beat=1-.45*last;try{sample('impact-medium-soft',{g:.35+.45*last,rate:.55});sample('impact-medium-soft',{at:.2,g:.22+.3*last,rate:.48});}catch(e){}O.thump=1;}}else O.beat=0;}}
+/* where a tank's breath comes out (13m8 knows the mouthpiece better) */
+function oxVent(){return oxMouth();}
+/* up for air: a real gasp (the breath drawn in at the start of the dragon's sneeze, back at its own speed) */
+function oxGasp(k,well){OX.gasp=.35+.65*k;try{sample('drg-sneeze',{off:.4,dur:1.0,rate:1.9-.15*k,g:.5+1.1*k});if(well)sample('pop-large-bubble',{g:.5,rate:.8});}catch(e){}}
+/* ---- the bar ---- lungs on the left, the tank on the right (as long as what each can hold), what's left of both in seconds */
+function oxHudMake(){let el=$('oxB');if(el)return el;el=document.createElement('div');el.id='oxB';el.setAttribute('role','meter');el.setAttribute('aria-label','Oxygen');
+  el.innerHTML=`<svg viewBox="0 0 40 40" aria-hidden="true"><g stroke="#14112b" stroke-linecap="round"><circle cx="18" cy="21.500" r="14.800" fill="#46c8f0" stroke-width="3"/><path d="M8.400 24.500a10.200 10.200 0 0 0 14 6.300" stroke="#1f93cf" stroke-width="3.200" fill="none"/><path d="M8.800 18.200a10.200 10.200 0 0 1 7.400-6.300" stroke="#fff" stroke-width="3.600" fill="none"/><circle cx="21.600" cy="12.600" r="1.900" fill="#fff" stroke="none"/><circle cx="33" cy="7.600" r="5" fill="#a5ecff" stroke-width="2.600"/><circle cx="31.600" cy="6.300" r="1.200" fill="#fff" stroke="none"/></g></svg><div class="b"><i class="l"></i><i class="t"></i><u></u><span></span><svg class="tk" viewBox="0 0 12 18" aria-hidden="true"><path d="M4.200 1.600h3.600M6 1.600v2.600" stroke="#14112b" stroke-width="2" stroke-linecap="round" fill="none"/><rect x="2" y="4.200" width="8" height="12.600" rx="3.600" fill="#fff2c4" stroke="#14112b" stroke-width="1.700"/><path d="M4.500 8v5" stroke="#fff" stroke-width="1.600" stroke-linecap="round"/></svg></div>`;
+  document.body.appendChild(el);const v=document.createElement('div');v.id='oxV';v.setAttribute('aria-hidden','true');document.body.appendChild(v);return el;}
+function oxTime(s){s=Math.ceil(s-.02);return s>=60?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:s+' s';}
+function oxHud(dt,last=0,air=true,stop=false){const O=OX,L=oxLeft(),A=Math.max(oxAll(),L),full=L>=A-.05,show=!!fp&&(!full||O.un);O.full=full?O.full+dt:0;
+  if(!show&&!O.on)return;const el=oxHudMake();if(!show){if(O.full>.7){O.on=false;el.classList.remove('on','low','out','pop');$('oxV').style.opacity=0;}else el.classList.add('pop');}else if(!O.on){O.on=true;O.hud=0;el.classList.add('on');}
+  if(show)el.classList.remove('pop');O.hud-=dt;if(O.hud<=0||O.sec!==Math.ceil(L)){O.hud=.1;O.sec=Math.ceil(L);const b=el.querySelector('.b'),tk=A-OX_LUNG;b.style.width=Math.round(Math.min(360,184+tk*.62))+'px';b.style.setProperty('--c',100*OX_LUNG/A+'%');b.children[0].style.width=100*O.l/A+'%';b.children[1].style.width=100*O.t/A+'%';b.children[3].textContent=oxTime(L);
+    el.classList.toggle('two',tk>0);el.classList.toggle('low',O.un&&L<=OX_LAST&&L>0);el.classList.toggle('out',O.un&&L<=0);el.classList.toggle('fill',air&&!full);el.setAttribute('aria-valuenow',Math.ceil(L));el.setAttribute('aria-valuemax',A);el.setAttribute('aria-valuetext',oxTime(L));}
+  if(O.thump>0)O.thump=Math.max(0,O.thump-dt*2.2);const v=$('oxV'),q=O.un&&!stop?Math.min(1,last*.62+.30*(O.thump||0)*last+(L<=0?.38:0)):0;O.vq=(O.vq||0)+(q-(O.vq||0))*Math.min(1,dt*8);v.style.opacity=O.vq<.004?0:O.vq.toFixed(3);}
+/* ---- his face and hands ---- */
+{const n0=laNow;laNow=function(T,i){const o=n0(T,i),a=T.ogC&&T.ogC[i];if(a&&a.k>0){for(const n of['S','E','W'])o[n].lerp(a[n],a.k);o.Q.slerp(a.Q,a.k);}return o;};}
+/* put one of his hands at W (his own space, heights), k = how much of it */
+function ogHand(T,i,k,W,pole,palm,Q,dir){const C=T.ogC||(T.ogC=[null,null]),a=C[i]||(C[i]=Object.assign(laNew(),{k:0}));a.k=k;if(k<=0)return a;const s=i?1:-1,m=v=>v.clone().multiply(new V3(s,1,1));a.S.copy(lwMir(LWA.S,!i));laReach(a,i,W,m(pole),palm?m(palm):null,Q||null,dir?m(dir):null);return a;}
+function ogFree(T){if(T.ogC)for(const a of T.ogC)if(a)a.k=0;}
+{const h0=littleHeld;littleHeld=function(T,dt,st){h0(T,dt,st);const X=st.ox!==undefined?st.ox:T===TOON.av?OX.face:null,U=T.U;U.uPuff.value=X?X.puff:0;U.uBlue.value=X?X.blue:0;
+  const mo=X?X.mouth:null;if(mo!=null){if(T.oxM==null)T.oxM=U.uMouth.value;U.uMouth.value=mo;}else if(T.oxM!=null){U.uMouth.value=T.oxM;T.oxM=null;}
+  const c=X?X.choke:0;if(c>.01){/* none left: upright, thrashing, both hands at his throat */const t=T.t;T.oxCh=1;T.mov.rotation.x*=1-.72*c;T.mov.rotation.z+=.11*Math.sin(t*21)*c;U.uKick.value+=(.4+.35*Math.sin(t*14)-U.uKick.value)*c;U.uFlut.value+=(.55*Math.sin(t*16)-U.uFlut.value)*c;U.uYaw.value+=.24*Math.sin(t*18)*c;U.uPit.value+=(.5-U.uPit.value)*c;dvHead(T);
+    for(let i=0;i<2;i++){const s=i?1:-1;ogHand(T,i,c,new V3(LITTLE_X0+s*(.082+.006*Math.sin(t*27)),.578+.008*Math.sin(t*22+i),.075),new V3(1,-.55,.05),new V3(-.9,.1,-.35),null,new V3(-.35,.75,.25));}}
+  else if(T.oxCh){T.oxCh=0;ogFree(T);}};}
+/* ---------- bubbles ----------
+   Cartoon ones: an ink rim, a white crescent and a glint, drawn as discs that face you. All their motion is worked out on the graphics card from when and where
+   each was let go, so they cost nothing while they rise. oxBub(where, {n how many, sp how far apart, s size, up how fast, life, side how far they weave, v a push})
+   lets some go; they burst at the surface. A column that never ends (13m8c): oxbMat(true), iP.w = where in its life each one starts */
+var OXB={m:null,N:260,i:0,till:0,t:0,U:{uT:{value:0},uC:{value:new THREE.Color(.10,.40,.50)},uL:{value:1}}};
+const OXB_VS=`attribute vec4 iP,iU,iS;attribute vec3 iV;uniform float uT;varying vec2 vQ;varying float vA,vS;
+void main(){
+#ifdef LOOP
+ float a=fract(uT/iS.x+iP.w);
+#else
+ float a=(uT-iP.w)/iS.x;
+#endif
+ vQ=position.xy;vS=iS.w;vA=1.;if(a<0.||a>=1.||iU.w<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
+ float t=a*iS.x,pop=smoothstep(.955,1.,a);vec3 e=normalize(cross(iU.xyz,vec3(.31,.2,.93))),f=cross(iU.xyz,e);
+ vec3 c=iP.xyz+iU.xyz*(iS.y*(t-.22*(1.-exp(-t*4.))))+iV*(1.-exp(-t*3.2))/3.2;float w=iS.z*smoothstep(0.,.5,t);
+ c+=e*sin(t*3.1+iS.w*41.)*w+f*cos(t*2.6+iS.w*23.)*w;
+ float s=iU.w*(smoothstep(0.,.16,t)*(1.+.35*exp(-t*9.)*sin(t*30.)))*(1.+.30*a)*(1.+.75*pop),q=.13*sin(t*(9.-4.*iS.w)+iS.w*50.)*exp(-t*.25)+.04*sin(t*6.);
+ vec4 v=modelViewMatrix*vec4(c,1.);vec3 uv=normalMatrix*iU.xyz;vec2 g=normalize(uv.xy+vec2(1e-4,0.));vec2 p=position.xy*s;
+ /* squashed along the way it rises */float k=dot(p,g);p+=g*k*q;vec2 h=vec2(-g.y,g.x);p-=h*dot(p,h)*q;v.xy+=p;vA=1.-pop;gl_Position=projectionMatrix*v;}`;
+const OXB_FS=`uniform vec3 uC;uniform float uL;varying vec2 vQ;varying float vA,vS;
+void main(){float r=length(vQ);if(r>1.||vA<=.02)discard;float w=fwidth(r)*1.1,k=smoothstep(.34,.10,w);/* far off: no rim, no glints, just a pale dot */
+ float ink=smoothstep(.885-w,.885+w*.4,r)*k,rim=smoothstep(.30,.92,r),L=.28+.72*uL;
+ vec3 col=mix(uC*1.35+vec3(.02,.05,.06)*L,vec3(.62,.93,1.)*L,rim*.62+(1.-k)*.35);
+ float cr=smoothstep(.76+w,.76-w,r)*smoothstep(.70-w,.70+w,length(vQ-vec2(.17,-.17)))*smoothstep(-.05,.35,vQ.y-vQ.x);
+ float dt=smoothstep(.115+w,.115-w,length(vQ-vec2(.40,-.42)))+smoothstep(.06+w,.06-w,length(vQ-vec2(.54,-.17)));
+ float hi=clamp(cr+dt*.8,0.,1.)*k;col=mix(col,vec3(1.)*(.35+.65*uL),hi);col=mix(col,vec3(.012,.03,.07),ink*.86);
+ gl_FragColor=vec4(col,mix(mix(.50,.86,rim),1.,max(ink,hi))*vA);}`;
+function oxbMat(loop){return new THREE.ShaderMaterial({uniforms:OXB.U,vertexShader:OXB_VS,fragmentShader:OXB_FS,defines:loop?{LOOP:1}:{},transparent:true,depthWrite:true});}
+/* a mesh of n bubbles: attributes iP (from, w when), iU (up, w size), iS (life, speed, weave, chance), iV (a push at the start) */
+function oxbMesh(n,loop){const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1,0,0,1],3));g.setIndex([0,1,2,0,2,3]);for(const[k,c]of[['iP',4],['iU',4],['iS',4],['iV',3]]){const a=new THREE.InstancedBufferAttribute(new Float32Array(n*c),c);if(!loop)a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);}g.instanceCount=n;
+  const m=new THREE.Mesh(g,oxbMat(loop));m.frustumCulled=false;m.renderOrder=3;m.raycast=()=>{};m.userData.noShadow=1;return m;}
+function oxBub(p,o={}){if(!p)return;const O=OXB;if(!O.m){O.m=oxbMesh(O.N,false);scene.add(O.m);O.m.onBeforeRender=()=>{};}const A=O.m.geometry.attributes,n=o.n||1,sp=o.sp??.05,s=o.s||.03,up=p.clone().normalize(),h=p.length()-R,sf=o.top!=null?o.top:(state&&state.water?oxSurf(up):-1e4),sp0=o.up||.85;
+  for(let k=0;k<n;k++){const i=O.i=(O.i+1)%O.N,sc=s*(.55+.75*Math.random()),v=sp0*(.8+.5*Math.random())*(.75+4*Math.min(.12,sc)),dep=sf-h,life=dep>0?Math.min(o.life||5,Math.max(.12,dep/v)):Math.min(o.life||1.1,1.1);
+    A.iP.setXYZW(i,p.x+(Math.random()-.5)*2*sp,p.y+(Math.random()-.5)*2*sp,p.z+(Math.random()-.5)*2*sp,O.t+(o.at||0)*Math.random());A.iU.setXYZW(i,up.x,up.y,up.z,sc);A.iS.setXYZW(i,life,v,(o.side??.045)*(.5+Math.random()),Math.random());const V=o.v,j=o.j||0;A.iV.setXYZ(i,(V?V.x:0)+(Math.random()-.5)*j,(V?V.y:0)+(Math.random()-.5)*j,(V?V.z:0)+(Math.random()-.5)*j);
+    O.till=Math.max(O.till,O.t+(o.at||0)+life);}
+  for(const k in A)if(k[0]==='i')A[k].needsUpdate=true;O.m.visible=true;}
+/* their clock and the colour of the water round them */
+function oxbTick(dt){const O=OXB;if(!O.m&&!O.loop)return;O.t+=dt;if(O.t>3600&&O.t>O.till){O.t=0;O.till=0;if(O.m){O.m.geometry.attributes.iS.array.fill(.001);O.m.geometry.attributes.iS.needsUpdate=true;}}O.U.uT.value=O.t;if(O.m)O.m.visible=O.t<O.till;
+  if(ATL.on&&ATL.under)O.U.uC.value.copy(farBlur.uniforms.uUwC.value);else O.U.uC.value.setRGB(.10,.36,.47);O.U.uL.value=LIT.dayK;}
+{const h0=hpTick;hpTick=function(dt){h0(dt);oxbTick(dt);};}
 /* ---------- the alien helper's travelling tune: while he floats from place to place he bobs his head to the beat
    and whistles a little tune, with ♪ notes rising off him. You hear him louder the closer you are. When he stops,
    so does the music ---------- */
@@ -8574,7 +8691,7 @@ vec3 littleLeg(vec3 p,float sd,float t,float leg,float fm,float walk,vec3 rN){ve
   float lp=uPh+3.14159*(1.-sd)*.5,ls=sin(lp),lc=cos(lp),bow=sin(3.14159*t),low=t*t*(3.-2.*t),lift=max(0.,lc)*walk*leg,y,z;
   /* toes flap up as the foot comes down in front, and point down as it pushes off: the whole shoe turns about its ankle,
      and the bottom of the leg inside it turns with it (else it pokes out of the heel) */
-  float f=-.42*ls*walk*fm;y=p.y-.11;z=p.z+.03;p.y=.11+y*cos(f)-z*sin(f);p.z=-.03+y*sin(f)+z*cos(f);
+  float f=(-.42*ls*walk+uFt)*fm;y=p.y-.11;z=p.z+.03;p.y=.11+y*cos(f)-z*sin(f);p.z=-.03+y*sin(f)+z*cos(f);
   /* swinging through: the foot comes up and the leg bends into a soft arc, knee forward (his legs are short, about .15
      from crotch to shoe, so the bend stays gentle: a bigger one pinched the leg into a spike) */
   p.y+=lift*.095*low;p.z+=lift*.07*bow;
@@ -8642,6 +8759,12 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
 {vec3 o=transformed,p=o;vPt=aPart;vLo=o;
   float s=sin(uPh),s2=sin(uPh*2.),walk=uAmp*(1.-uSit);
   vec3 hc=vec3(-.046,.8,-.077);float hm=smoothstep(.219,.21,length(o-hc));/* armour (12s4): 5/6 on an arm, 7 on the head, 8 on the chest */bool aRm=aPart>4.5&&aPart<6.5,aHd=aPart>6.5&&aPart<7.5,aCh=aPart>7.5;if(aHd)hm=1.;else if(aPart>4.5)hm=0.;
+  /* holding his breath (12q9b): both cheeks swell up beside his mouth */
+  if(uPuff>0.&&hm>0.&&aPart<.5){vec3 n0=normalize(o-hc),kA=o-vec3(-.186,.735,.055),kB=o-vec3(.050,.735,.090);float wA=exp(-dot(kA,kA)*150.),wB=exp(-dot(kB,kB)*150.);p+=n0*(wA+wB)*.052*uPuff*hm;
+#ifndef FLAT_SHADED
+    vNormal=normalize(vNormal+normalMatrix*((kA*wA+kB*wB)*13.*uPuff));
+#endif
+  }
   /* the pieces (aPart): shoes and gloves move whole */
   float pRS=step(.5,aPart)*step(aPart,1.5),pLS=step(1.5,aPart)*step(aPart,2.5),pRG=step(2.5,aPart)*step(aPart,3.5),pLG=step(3.5,aPart)*step(aPart,4.5),shoe=pRS+pLS,bod=1.-shoe-pRG-pLG;
   float la=pRG+bod*smoothstep(-.155,-.18,o.x)*smoothstep(.62,.5,o.y)*smoothstep(.2,.26,o.y)*(1.-hm),xm=mix(.14,.05,smoothstep(.6,.64,o.y)),ra=pLG+bod*smoothstep(-.155,-.18,${(2*-.0255).toFixed(4)}-o.x)*smoothstep(.62,.5,o.y)*smoothstep(.2,.26,o.y)*(1.-hm);   /* the mirror of la (his left arm is the right one mirrored, littleArmSwap) */
@@ -8702,7 +8825,7 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
    is drawn as one even skin black instead, except on the front of his head (eyes, mouth), so his face, white gloves,
    teeth and red shoes keep their texture exactly; the game's lighting does the shading */
 const LITTLE_SKIN=`if(uNoHd>.5&&vLo.y>.578)discard;/* seen through his own eyes (sitting in the bath, on the toilet): no head in the way */
-{vec3 dn=normalize(vLo-vec3(-.046,.8,-.077));float face=smoothstep(.235,.215,length(vLo-vec3(-.046,.8,-.077)))*smoothstep(.0,.25,dn.z);
+{/* out of breath (12q9b): his face goes blue, from the top of his head down to his neck */vec3 skC=mix(uSkin,vec3(.10,.27,.66),uBlue*.86*smoothstep(.555,.66,vLo.y)*step(vPt,.5));vec3 dn=normalize(vLo-vec3(-.046,.8,-.077));float face=smoothstep(.235,.215,length(vLo-vec3(-.046,.8,-.077)))*smoothstep(.0,.25,dn.z);
   /* a painted highlight on his left shoe read as a white spot: red, like the rest of it */
   if(vLo.x>0.&&vLo.y>.085&&vLo.y<.15&&length(vLo.xz-vec2(.067,-.028))>.068){diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.364,0.,.002),smoothstep(.006,.03,min(diffuseColor.g,diffuseColor.b)));}
   /* his shoes in the colour chosen in Customize (uShoe; #a3000f = the red they're painted in, left as it is): the paint's light and dark stay */
@@ -8722,20 +8845,20 @@ const LITTLE_SKIN=`if(uNoHd>.5&&vLo.y>.578)discard;/* seen through his own eyes 
      texel with black around it is black, so the hollows' walls and the slivers between teeth don't show skin. A big grey
      patch with little black round it (the pie-cut in each eye) keeps the skin colour */
   float ins=face*smoothstep(.2035,.2005,length(vLo-vec3(-.046,.8,-.077)));
-  float feat=max(face*smoothstep(10.,11.,nb),ins*smoothstep(1.5,3.5,nb));diffuseColor.rgb=mix(mix(cc,uSkin,k*(1.-feat)),vec3(.004),feat*smoothstep(.3,.2,lm));
+  float feat=max(face*smoothstep(10.,11.,nb),ins*smoothstep(1.5,3.5,nb));diffuseColor.rgb=mix(mix(cc,skC,k*(1.-feat)),vec3(.004),feat*smoothstep(.3,.2,lm));
   /* white eyes with a black pie-cut pupil in each, if you pick them in Customize (uEye; black ones are the default on every skin, the user's rule) */
   float eD=uEye;if(eD>.001&&dn.z>.1&&vLo.y>.785){vec2 e=vLo.xy-vec2(-.046,.8);float sd=e.x<-.02?-1.:1.;e-=sd<0.?vec2(-.095,.052):vec2(.057,.054);
     vec2 er=sd<0.?vec2(.0445,.0545):vec2(.0465,.0525);float o=length(e/er),aw=max(fwidth(o),.02),w1=1.-smoothstep(1.-aw,1.+aw,o);vec2 pe=(e-vec2(-.006,-.008))/(er*vec2(.60,.66));float po=length(pe),pw=max(fwidth(po),.03);
     float an=atan(pe.y,pe.x),cut=smoothstep(.36,.30,abs(abs(an)<1.6?9.:an>0.?an-2.85:an+3.43))*smoothstep(.12,.2,po);float pup=(1.-smoothstep(1.-pw,1.+pw,po))*(1.-cut);
-    vec3 ec=mix(vec3(.93,.91,.86),vec3(.006),max(pup,smoothstep(.86,.92,o)*smoothstep(.10,.25,dot(uSkin,vec3(.2126,.7152,.0722)))));diffuseColor.rgb=mix(diffuseColor.rgb,ec,eD*w1);}
+    vec3 ec=mix(vec3(.93,.91,.86),vec3(.006),max(pup,smoothstep(.86,.92,o)*smoothstep(.10,.25,dot(skC,vec3(.2126,.7152,.0722)))));diffuseColor.rgb=mix(diffuseColor.rgb,ec,eD*w1);}
   /* meditating: his grin closes. The open mouth (teeth and all) is painted over with skin, and a calm closed mouth is
      drawn instead, a thin line with the corners turned up a touch, a shade lighter than dark skin (darker than light skin) */
   /* a mouth of his own (Customize, uMouth 1..5), or the calm closed mouth while meditating: the grin (teeth and all) is painted
      over with skin and the new mouth drawn on it. Lines and rims are a shade lighter than dark skin (darker than light skin) so
      they show on any skin; inside the mouth is dark red, the tongue pink, teeth white */
   float zz=smoothstep(.35,.75,uZen),zc=max(zz,step(.5,uMouth))*face;if(zc>0.){vec2 q=vLo.xy-${MOUTH_C};vec2 q4=q/${MOUTH_R};q4*=q4;q4*=q4;float inM=smoothstep(1.06,.96,pow(q4.x+q4.y,.25));
-    float sl=dot(uSkin,vec3(.2126,.7152,.0722));vec3 lc=sl<.25?mix(uSkin,vec3(.55,.53,.56),.55):uSkin*.25;
-    vec3 col=uSkin;float ax=abs(q.x);
+    float sl=dot(skC,vec3(.2126,.7152,.0722));vec3 lc=sl<.25?mix(skC,vec3(.55,.53,.56),.55):skC*.25;
+    vec3 col=skC;float ax=abs(q.x);
     /* a line: y(x) curve, half-length w, thickness t */
     #define LIT_LINE(yy,w,t) (smoothstep(t,t*.45,abs(q.y-(yy)))*smoothstep(w,w-.012,ax))
     float m=uMouth*(1.-zz);
@@ -8749,6 +8872,7 @@ const LITTLE_SKIN=`if(uNoHd>.5&&vLo.y>.578)discard;/* seen through his own eyes 
       col=mix(mix(col,c2,ins),lc,rim);}
     else if(m<4.5){/* smirk: one side up */float t=clamp((q.x+.07)/.14,0.,1.),ly=-.016+.04*t*t;col=mix(col,lc,LIT_LINE(ly,.075,.006));
       col=mix(col,lc,smoothstep(.006,.003,length(vec2(q.x-.078,q.y-.028))));}
+    else if(m>6.5){/* holding his breath: pressed shut, a tight wavy line with a crease at each end */float ly=-.004+.0055*sin(q.x*150.);col=mix(col,lc,max(LIT_LINE(ly,.040,.0075),smoothstep(.0065,.0025,abs(ax-.050+.010*pow(q.y/.02,2.)))*smoothstep(.024,.014,abs(q.y+.002))));}
     else if(m>5.5){/* fed up (his parents in the opening film, 13jb): corners down */float ly=.008-.040*pow(clamp(ax/.08,0.,1.),2.);col=mix(col,lc,LIT_LINE(ly,.084,.008));}
     else{/* oh! a small round open mouth */vec2 e=q-vec2(0.,-.02);float r=length(e*vec2(1.,.82));float ins=smoothstep(.032,.029,r),rim=smoothstep(.004,.0015,abs(r-.032));
       col=mix(mix(col,vec3(.22,.03,.05),ins),lc,rim);}
@@ -8777,15 +8901,15 @@ var HERO={value:0};const HERO_GLSL=`{float got=dot(totalDiffuse,vec3(.3333))/max
 /* the same for what he wears (its own copies: the materials are shared with the world) */
 function heroWear(g){const M=heroWear.m=heroWear.m||new Map();g.traverse(o=>{if(!o.isMesh||Array.isArray(o.material)||!o.material.lights&&!o.material.isMeshToonMaterial&&!o.material.isMeshStandardMaterial||o.material.isShaderMaterial||o.material.userData.hero)return;const a=o.material;let b=M.get(a);if(!b){b=a.clone();b.userData.hero=1;const f=a.onBeforeCompile,k=a.customProgramCacheKey();
   b.onBeforeCompile=(sh,r)=>{f&&f.call(a,sh,r);sh.uniforms.uHero=HERO;const T=sh.fragmentShader.includes('totalDiffuse')?'':'vec3 totalDiffuse=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;';sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',HERO_GLSL.replace('{float got','{'+T+'float got')+'#include <opaque_fragment>').replace('void main() {','uniform float uHero;\nvoid main() {');};b.customProgramCacheKey=()=>'hero|'+k;M.set(a,b);}o.material=b;});}
-const LITTLE_UNI='uniform float uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uAbX,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uMouth,uGun,uWl,uHr,uTw;uniform vec3 uLg[6],uUb;uniform vec4 uLq[2];uniform vec2 uElb,uWrs,uCurl;uniform vec3 uAg[8];uniform vec4 uAq[2];\nattribute float aPart,aSide;\nvarying vec3 vLo;varying float vPt;\n';
+const LITTLE_UNI='uniform float uPuff,uFt,uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uAbX,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uMouth,uGun,uWl,uHr,uTw;uniform vec3 uLg[6],uUb;uniform vec4 uLq[2];uniform vec2 uElb,uWrs,uCurl;uniform vec3 uAg[8];uniform vec4 uAq[2];\nattribute float aPart,aSide;\nvarying vec3 vLo;varying float vPt;\n';
 /* his shadow is cast by the same moving body */
 function littleDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.defines={FLAT_SHADED:''};m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);};m.customProgramCacheKey=()=>'littleD17';return m;}
 function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,T={little:1};
   const root=new THREE.Group(),mov=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(mov);mov.add(hips);hips.add(body);body.add(head);
-  const U={uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uAbX:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin')>0?LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin'):0},uEye:{value:(C?.leye||TOON.cfg.leye)==='white'?1:0},uGun:{value:0},uNoHd:{value:0},uGone:{value:0},uWl:{value:0},uHr:{value:0},uTw:{value:0},uLg:{value:[...Array(6)].map(()=>new V3())},uUb:{value:new V3()},uLq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uElb:{value:new THREE.Vector2()},uWrs:{value:new THREE.Vector2()},uCurl:{value:new THREE.Vector2()},uAg:{value:[...Array(8)].map(()=>new V3())},uAq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uShoe:{value:new THREE.Color(C?.lshoe||TOON.cfg.lshoe||'#a3000f')},uTx:{value:1/1024}};
+  const U={uPuff:{value:0},uFt:{value:0},uBlue:{value:0},uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uAbX:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin')>0?LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin'):0},uEye:{value:(C?.leye||TOON.cfg.leye)==='white'?1:0},uGun:{value:0},uNoHd:{value:0},uGone:{value:0},uWl:{value:0},uHr:{value:0},uTw:{value:0},uLg:{value:[...Array(6)].map(()=>new V3())},uUb:{value:new V3()},uLq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uElb:{value:new THREE.Vector2()},uWrs:{value:new THREE.Vector2()},uCurl:{value:new THREE.Vector2()},uAg:{value:[...Array(8)].map(()=>new V3())},uAq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uShoe:{value:new THREE.Color(C?.lshoe||TOON.cfg.lshoe||'#a3000f')},uTx:{value:1/1024}};
   L.traverse(o=>{if(!o.isMesh)return;const iw=o.material.map?.image?.width;if(iw)U.uTx.value=1/iw;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3});
     m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
-      sh.uniforms.uHero=HERO;sh.fragmentShader='uniform vec3 uSkin,uShoe;uniform float uTx,uZen,uMouth,uNoHd,uGone,uEye;\nvarying vec3 vLo;varying float vPt;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN).replace('#include <opaque_fragment>',HERO_GLSL+'#include <opaque_fragment>').replace('void main() {','uniform float uHero;\nvoid main() {');};
+      sh.uniforms.uHero=HERO;sh.fragmentShader='uniform vec3 uSkin,uShoe;uniform float uTx,uZen,uMouth,uNoHd,uGone,uEye,uBlue;\nvarying vec3 vLo;varying float vPt;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN).replace('#include <opaque_fragment>',HERO_GLSL+'#include <opaque_fragment>').replace('void main() {','uniform float uHero;\nvoid main() {');};
     m.customProgramCacheKey=()=>'little22';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
   /* a head the size of the classic one, where his is, for hats: his head is .2 across, its middle .81 up */
   const hk=.2*S/.29;head.scale.setScalar(hk);head.position.y=.81*S-.27*hk;
@@ -21023,6 +21147,618 @@ function atlFindTick(dt,t){if(!ATLA.ch)atlChests();const c0=camera.position;for(
 {const m0=renderMap;renderMap=function(){if(!(ATL.on&&ATL.under&&fp))return m0();/* its own picture, every tenth frame */ATL.mapN=(ATL.mapN||0)+1;const due=(MAPRT.n%4)===0;if(due&&ATL.mapN%3!==0&&MAPRT.rt){MAPRT.n--;}
   const hid=[];const hide=o=>{if(o&&o.visible){o.visible=false;hid.push(o);}};if((MAPRT.n%4)===0){hide(ATL_TOP);hide(ATL_SNOW);hide(ATLA.puff);hide(ATLA.bub);hide(ATLA.beam);hide(FSH.g);hide(GNT.g);hide(water);hide(ATLF.g);for(const c of ATL.chunks)if(c.hi.visible&&c.lo){hide(c.hi);c.lo.visible=true;c._m=1;}ATL.map=1;}
   try{m0();}finally{for(const o of hid)o.visible=true;for(const c of ATL.chunks)if(c._m){c._m=0;c.lo.visible=false;}ATL.map=0;}};}
+/* ---------- water gear ----------
+   Everything you make at the sea remote on Atlantis' island (13m8c) and wear or use in the water, on every world with water. This file: what there is (OGD),
+   what it does (OGV, the numbers the panel shows are these), wearing it, and its place in the bag. How it looks on him: 13m8b.
+   OGD[key] = {n name, sl slot (worn: one of each kind), m models (models/food/dive_*.glb, made by blender/dive), sec section of the panel, need, s stats, d one sentence for the Diary, t more words to find it by, col colours, use, tool}
+   profile.dive = {slot: key} what he wears, profile.dvCol = {key: colour}. Worn things aren't in the bag (bagSync), they're in the row over his portrait (13m8c).
+   Rules: a helmet takes off mask and snorkel, and the other way round (OG_OFF). Armour and water gear are never worn together: armour on = the gear is put away, not
+   lost (ogAct says no), and comes back when the armour comes off; putting gear on takes the armour off. Other players' avatars: st.dive {slots, col}.
+   New thing: a row in OGD (and its model), its picture images/ic_<key>.webp (tools/headless/dvicons.js), its effect below or in 13m8b */
+var OGV={fin1:1.25,fin2:1.55,swim:1.10,suit:1.20,suitTake:.65,brassTake:.75,air1:45,air2:105,air3:255,airBub:30,airBrass:60,quiet:.6,snork:1.5,sight:1.6,boots:.7,dive:2.2,vest:9.5,vestT:120,net:2,lamp:13,
+  scoot:8.5,harp:6,harpT:1.2,harpR:24,bottle:30,spray:60,find:60,max:11.5};
+var OG_COL={dvswim:[['Red and cream','#d8342c','#fff1d2','#f5c33b'],['Navy and white','#22407e','#ffffff','#e8453a'],['Black and yellow','#2b2733','#ffd23f','#ffffff'],['Green and cream','#2f8f6b','#fff1d2','#ff8a3d'],['Pink and plum','#ff8fb3','#7a2f6b','#fff1d2'],['Sky and orange','#58bfe8','#ff8a2e','#fff7e2']],
+  dvsuit:[['Orange','#2c3442','#ff8a2e','#ffd23f'],['Yellow','#2a3040','#ffd12e','#3bc4e8'],['Blue','#1f2b48','#3fa7f0','#ffd23f'],['Green','#22383a','#4fc98a','#ffe9a8'],['Red','#352a35','#ee4a3c','#ffe9a8'],['Violet','#2b2745','#a67cf0','#7af0d8']]};
+var OGD={
+  dvflippers:{n:'Flippers',sl:'feet',m:['flippers'],sec:'swim',need:{seaweed:6,seashell:2},w:120,s:()=>[`+${ogPc(OGV.fin1)} swim speed`],d:'Rubber fins for your feet: you swim a quarter faster',t:'fins feet faster'},
+  dvracers:{n:'Racing fins',sl:'feet',m:['racers'],sec:'swim',need:{seasponge:4,seaweed:8,iron:2},w:420,s:()=>[`+${ogPc(OGV.fin2)} swim speed`],d:'Long fins with a spring in them: you swim half as fast again, and then some',t:'fins feet faster long'},
+  dvboots:{n:'Lead boots',sl:'feet',m:['boots'],sec:'swim',need:{iron:6,stone:10,rope:2},w:380,s:()=>['walk on the sea floor',`−${ogPc(2-OGV.boots)} speed on land`],d:'Boots full of lead: you walk on the sea floor instead of swimming over it',t:'sink walk bottom feet heavy'},
+  dvswim:{n:'Swimming suit',sl:'body',m:['swim'],sec:'swim',need:{seaweed:8,seasponge:2},col:6,w:160,s:()=>[`+${ogPc(OGV.swim)} swim speed`,'6 colours'],d:'A swimming suit in six colours: you swim a little faster',t:'swimsuit bathing body'},
+  dvsuit:{n:'Diving suit',sl:'body',m:['suit'],sec:'swim',need:{seasponge:6,seaweed:10,rope:3,iron:2},col:6,w:640,s:()=>[`+${ogPc(OGV.suit)} swim speed`,`−${ogPc(2-OGV.suitTake)} damage under water`,'6 colours'],d:'A thick rubber suit: you swim faster and bites hurt less',t:'wetsuit body protection'},
+  dvweights:{n:'Weight belt',sl:'belt',m:['weights'],sec:'swim',need:{stone:6,iron:2,seaweed:4},w:210,s:()=>[`×${OGV.dive} diving speed`],d:'A belt of lead: you dive twice as fast',t:'lead sink down fast'},
+  dvscooter:{n:'Sea scooter',tool:'two',m:['scooter'],sec:'swim',need:{iron:6,copper:5,crystal:2,pearl:1},w:1900,s:()=>[`${OGV.scoot}m/s`,'no stamina'],d:'Hold on with both hands and it pulls you along, without tiring you',t:'propeller jet ride fast hold'},
+  dvsnorkel:{n:'Snorkel',sl:'mouth',m:['snorkel'],sec:'air',need:{seashell:2,seaweed:2},w:70,s:()=>[`air down to ${OGV.snork}m`],d:'Breathe while you swim just under the surface',t:'breathe surface tube'},
+  dvtank1:{n:'Oxygen tank',sl:'back',m:['tank1'],sec:'air',need:{seashell:5,seacoral:3,seasponge:2},w:260,s:()=>[`+${OGV.air1}s air`],d:'A tank of air on your back: 45 seconds more under water',t:'o2 bottle back breathe'},
+  dvtank2:{n:'Twin oxygen tanks',sl:'back',m:['tank2'],sec:'air',need:{iron:5,copper:3,seacoral:5},w:900,s:()=>[`+${OGV.air2}s air`],d:'Two big tanks of air: nearly two minutes more under water',t:'o2 bottles back breathe'},
+  dvrebreather:{n:'Rebreather',sl:'back',m:['rebreather'],sec:'air',need:{iron:6,copper:4,gold:2,pearl:1,seasponge:6},w:2600,s:()=>[`+${OGV.air3}s air`,'no bubbles',`−${ogPc(2-OGV.quiet)} enemy sight`],d:'Cleans the air you breathe out: more than four minutes more under water, without a bubble',t:'o2 back breathe silent'},
+  dvbubble:{n:'Glass helmet',sl:'head',m:['bubble'],sec:'air',need:{crystal:4,copper:2,seashell:4},w:1100,s:()=>[`+${OGV.airBub}s air`,`+${ogPc(OGV.sight)} sight`],d:'A bowl of glass over your head: some air and a clear view',t:'bubble head breathe see'},
+  dvbrass:{n:'Brass helmet',sl:'head',m:['brass'],sec:'air',need:{copper:8,iron:4,crystal:3,gold:1},w:1700,s:()=>[`+${OGV.airBrass}s air`,`+${ogPc(OGV.sight)} sight`,`−${ogPc(2-OGV.brassTake)} damage under water`],d:'The helmet of an old diver: air, a clear view and a thick skull',t:'diver old copper head breathe see'},
+  dvvest:{n:'Lift vest',sl:'chest',m:['vest'],sec:'air',need:{seasponge:4,seaweed:6,rope:2,iron:1},w:340,s:()=>[`up at ${OGV.vest}m/s`,'by itself at 0s',`again after ${OGV.vestT/60} min`],d:'Fills with air and shoots you up to the surface, by itself when your air runs out',t:'surface emergency life jacket inflate'},
+  dvbottle:{n:'Pocket air',use:{dur:1.25,at:.5},m:['bottle'],sec:'air',c:2,need:{seacoral:2,seashell:2,iron:1},w:60,s:()=>[`+${OGV.bottle}s air`],d:'A small bottle with 30 seconds of air, for when it gets tight',t:'o2 small bottle breathe'},
+  dvtent:{n:'Air tent',tool:'put',m:['tent'],sec:'air',need:{seasponge:5,seaweed:12,rope:4,iron:3},w:700,s:()=>['endless air inside'],d:'Put it up on the sea floor and breathe inside it for as long as you like',t:'dome camp breathe bubble place'},
+  dvmask:{n:'Diving mask',sl:'face',m:['mask'],sec:'see',need:{crystal:1,seaweed:3,seasponge:2},w:240,s:()=>[`+${ogPc(OGV.sight)} sight`],d:'You see a lot further under water',t:'goggles clear view'},
+  dvlamp:{n:'Head lamp',sl:'lamp',m:['lamp'],sec:'see',need:{iron:2,copper:1,crystal:1,seaweed:2},w:300,s:()=>[`light up to ${OGV.lamp}m`],d:'Lights up the deep and the night',t:'torch dark night'},
+  dvfinder:{n:'Treasure finder',tool:'one',m:['finder'],sec:'see',need:{copper:4,crystal:2,gold:1,pearl:1},w:1300,s:()=>[`chests, pearls and air within ${OGV.find}m`],d:'Shows the chests, pearls and air near you, on its screen and on your map',t:'sonar radar map'},
+  dvcamera:{n:'Sea camera',tool:'two',m:['camera'],sec:'see',need:{crystal:2,copper:2,iron:2,seashell:4},w:600,s:()=>['₵60 to ₵900 for each new kind of creature'],d:'Takes pictures of the creatures of the sea: every new kind is worth money',t:'photo picture waterproof'},
+  dvharpoon:{n:'Harpoon gun',tool:'two',m:['harpoon'],sec:'kit',need:{wood:4,iron:4,rope:3,seacoral:4},w:900,s:()=>[`${OGV.harp} damage`,`${OGV.harpR}m`,`a shot every ${OGV.harpT}s`],d:'Shoots a harpoon at what wants to eat you',t:'weapon spear shark hunt'},
+  dvspray:{n:'Shark spray',tool:'one',m:['spray'],sec:'kit',c:2,need:{seaweed:3,seacoral:3,seashell:1},w:70,s:()=>[`hunters leave you alone for ${OGV.spray}s`],d:"A cloud that hunters can't stand: they leave you alone for a minute",t:'repellent safe'},
+  dvnetbag:{n:'Net bag',sl:'belt',m:['netbag'],sec:'kit',need:{rope:3,seaweed:4,seashell:2},w:130,s:()=>[`×${OGV.net} sea finds`],d:'Twice as much of everything you pick up in the sea',t:'collect shells pearls'}};
+const ogPc=k=>Math.round(Math.abs(k-1)*100)+'%';
+/* what the sea gives: name, one of them, worth, where from */
+var OGS={seaweed:['Seaweed','seaweed',4,'kelp and sea grass'],seashell:['Seashells','seashell',9,'on the beach and the sea floor'],seacoral:['Coral','coral',12,'the reef'],seasponge:['Sea sponges','sea sponge',14,'the reef'],pearl:['Pearls','pearl',500,'giant clams']};
+const OG_SL={feet:'Feet',body:'Body',back:'Back',chest:'Chest',belt:'Belt',face:'Face',mouth:'Mouth',head:'Head',lamp:'Lamp'};
+const OG_OFF={head:['face','mouth'],face:['head'],mouth:['head']};
+var OG={un:false,sight:0,lead:0,spc:0,vt:0,vcd:0,sc:0,fw:0,hz:false,T:0,ver:0};
+/* ---- in the bag, on the hotbar, in the lists ---- */
+const ogPic=k=>`<img class="ogI" src="${imgUri('ic_'+k)}" alt="" draggable="false">`;
+{const add=(k,n,one,w)=>{ICON[k]=ogPic(k);INV.push([k,n]);HOT_ORDER.push(k);profile.res[k]=profile.res[k]||0;RESN[k]=n.toLowerCase();if(one)RES1[k]=one;ITEM_WORTH[k]=w;};
+ for(const k in OGS){const[n,o,w,f]=OGS[k];add(k,n,o,w);FOOD_SRC[k]=f;}
+ for(const k in OGD){const D=OGD[k];add(k,D.n,null,D.w);if(D.tool)HOT_TOOLS.add(k);if(D.use)USE[k]={dur:D.use.dur,at:D.use.at,n:D.n};
+  RECIPES.push({id:k,name:D.n+(D.c?` (${D.c})`:''),n:D.c||1,quick:1,one:D.c?0:1,at:'sea',sec:D.sec,need:D.need,note:D.d});CRAFT_STAT[k]=D.s;}}
+/* ---- wearing it ---- */
+function ogSet(){let W=profile.dive;if(!W||typeof W!=='object')W=profile.dive={};if(OG.W!==W){OG.W=W;/* an old or odd save: only what he owns, each in its own place */for(const s in W)if(!OGD[W[s]]||OGD[W[s]].sl!==s||!((profile.res[W[s]]||0)>0))delete W[s];}return W;}
+const ogWorn=k=>{const D=OGD[k];return!!(D&&D.sl&&ogSet()[D.sl]===k);};
+const ogAct=k=>!profile.armor&&ogWorn(k);
+function ogCol(k){const c=profile.dvCol&&profile.dvCol[k]|0;return OG_COL[k]?OG_COL[k][c]||OG_COL[k][0]:null;}
+function ogPaint(k,i){(profile.dvCol=profile.dvCol||{})[k]=i;OG.ver++;saveProfile();try{sample('writing-eraser',{g:.5,rate:1.4});}catch(e){}}
+function ogWear(k,on){const D=OGD[k];if(!D||!D.sl)return false;const W=ogSet();if(on==null)on=W[D.sl]!==k;if(on===(W[D.sl]===k)&&!profile.armor)return true;
+  if(on){if(!((profile.res[k]||0)>0))return false;if(profile.armor)armorWear(profile.armor);for(const s of OG_OFF[D.sl]||[])delete W[s];W[D.sl]=k;const i=profile.hot.indexOf(k);if(i>=0){profile.hot[i]=null;profile.hotSeen=HOT_ORDER.filter(q=>(profile.res[q]||0)>0);}OG.pop={k,t:0};}
+  else delete W[D.sl];
+  OG.ver++;saveProfile();ogSnd(D.sl,on);const st=D.s();toast(on?`${D.n} on · ${st[0]}`:`${D.n} off`,true);hotSig='';try{renderHot();if(!$('inv').hidden)renderBag();}catch(e){}if(typeof ogRow==='function')ogRow(1);return true;}
+function ogSnd(sl,on){const r=on?1:.85;try{if(sl==='feet'){sample('foley-plastic-slide',{g:.5,rate:1.2*r});sample('impact-medium-soft',{at:.22,g:.35,rate:1.5*r});}else if(sl==='back'||sl==='belt'){sample('foley-fabric-slide',{g:.5,rate:1.1*r});sample('mechanical-latch-heavy',{at:.2,g:.4,rate:1.3*r});}else if(sl==='head'){sample('pop-large-in',{g:.5,rate:.9*r});sample('mechanical-ratchet-heavy',{at:.16,g:.35,rate:1.4*r});}
+  else if(sl==='face'||sl==='mouth'){sample('foley-plastic-slide',{g:.45,rate:1.5*r});sample('pop-large-in',{at:.14,g:.35,rate:1.4*r});}else if(sl==='lamp')sample('mechanical-latch-light',{g:.5,rate:1.2*r});else{sample('foley-fabric-slide',{g:.6,rate:.95*r});sample('foley-fabric-slide',{at:.18,g:.45,rate:1.3*r});}}catch(e){}}
+/* armour goes over nothing: with it on, the gear is put away (ogAct); taking it off brings the gear back */
+{const w0=armorWear;armorWear=function(k){const had=profile.armor;w0(k);if(Object.keys(ogSet()).length){OG.ver++;if(!had&&profile.armor)setTimeout(()=>toast('Your water gear is put away while you wear armour'),900);if(typeof ogRow==='function')ogRow(1);}};}
+/* the bag doesn't show what he's wearing */
+{const b0=bagSync;bagSync=function(){const r=profile.res,W=ogSet(),kp=[];for(const s in W){kp.push([W[s],r[W[s]]]);r[W[s]]=(r[W[s]]||0)-1;}try{b0();}finally{for(const[k,v]of kp)r[k]=v;}};}
+{const u0=useItem;useItem=function(k){const D=OGD[k];if(D&&D.sl){if(!fp||VIT.down||flight)return false;return ogWear(k);}if(k==='dvbottle'&&OX.l>OX_LUNG-6&&OX.t>=OX.cap-1){toast('Your lungs are full already',true);return true;}return u0(k);};
+ const t0=useTick;useTick=function(dt){const X=VIT.use,was=X&&X.done;t0(dt);if(X&&!was&&X.done&&X.k==='dvbottle'){oxAdd(OGV.bottle);try{sample('lum-hiss',{g:.5,rate:1.1});}catch(e){}oxBub(oxMouth(),{n:16,sp:.12,s:.03,j:.8});toast(`+${OGV.bottle} seconds of air`,true);}};}
+$('invBag').addEventListener('contextmenu',e=>{const b=e.target.closest('.bs');if(!b)return;const k=slotGet('G',+b.dataset.i);if(OGD[k]&&OGD[k].sl&&useItem(k))renderBag();});
+/* ---- the left button with gear in hand: worn things are put on, tools do their work (13m8b, 13m8c) ---- */
+{const f0=fpInteract;fpInteract=function(how){if(how==='click'&&fp&&!dlg&&!fp.inRocket&&!fp.hs&&!fp.sit&&!VIT.down&&!VIT.use&&!NEED.trip){const D=OGD[heldItem()];if(D&&D.sl){ogWear(heldItem());return;}if(D&&D.tool){ogTool(heldItem());return;}}return f0(how);};}
+/* ================= what it does ================= */
+/* ---- air ---- */
+oxTankCap=function(){if(profile.armor)return 0;const W=ogSet();return({dvtank1:OGV.air1,dvtank2:OGV.air2,dvrebreather:OGV.air3}[W.back]||0)+({dvbubble:OGV.airBub,dvbrass:OGV.airBrass}[W.head]||0);};
+oxMode=function(){return OX.t>0?ogAct('dvrebreather')?'reb':'tank':'lungs';};
+/* the snorkel's end is out of the water */
+oxBreathe=function(){return ogAct('dvsnorkel')&&!!fp&&!ATL.ride&&oxSurf(fp.p)-(fp.y+1.6)<OGV.snork;};
+/* nothing left: the vest blows itself up */
+oxEmpty=function(){return ogVest(1);};
+/* ---- the lift vest ---- O, or by itself with no air left */
+function ogVest(auto){if(!fp||!ogAct('dvvest')||OG.vt>0||!OG.un)return OG.vt>0;if(OG.vcd>0){if(!auto)toast(`The vest is filling up again · ${Math.ceil(OG.vcd)}s`);return false;}
+  OG.vt=.01;OG.vcd=OGV.vestT;if(ATL.ride)atlLetGo();fp.vy=Math.max(fp.vy,2);try{sample('transform-fill',{g:.8,rate:1.1});sample('lum-hiss',{g:.6,rate:.9});sample('pop-large-out',{at:.25,g:.7,rate:.7});}catch(e){}oxBub(oxMouth(),{n:18,sp:.25,s:.045,j:1.4});if(auto)toast('The lift vest takes you up',true);return true;}
+function ogVestTick(dt){OG.vcd=Math.max(0,OG.vcd-dt);if(!(OG.vt>0))return;OG.vt+=dt;const up=OG.un||fp.swim&&fp.under;if(up&&OG.vt<30){fp.vy+=(OGV.vest-fp.vy)*Math.min(1,dt*7);OG.vb=(OG.vb||0)-dt;if(OG.vb<0){OG.vb=.045;oxBub(_ogA.copy(fp.p).multiplyScalar(R+fp.y+.5+Math.random()*.6),{n:2,sp:.28,s:.05,up:.5});}}
+  else if(OG.vt>.4){OG.vt=0;fp.vy=Math.max(fp.vy,4.6);/* he pops out of the water like a cork */try{sample('props-splash',{g:.8,rate:.9});sample('transform-empty',{at:.5,g:.5,rate:1.2});}catch(e){}}}
+const _ogA=new THREE.Vector3(),_ogB=new THREE.Vector3(),_ogC=new THREE.Vector3(),_ogD=new THREE.Vector3();
+KB_ACTIONS.splice(KB_ACTIONS.findIndex(a=>a[0]==='inv'),0,['vest','walk','Lift vest: up to the surface',['KeyO']]);
+addEventListener('keydown',e=>{if(e.code!=='KeyO'||e.repeat||!fp||dlg||mousePanel()||VIT.down||e.target&&e.target.closest&&e.target.closest('input,textarea'))return;if(ogAct('dvvest')){if(OG.un)ogVest(0);else toast('The lift vest works under water');}});
+/* ---- speed ---- fins and suits; the weight belt only when he goes down; the scooter pulls him along without costing stamina. OG.hz = asked for by fpStep (along), else by updateCamera (up and down) */
+function ogScooting(){return!!fp&&!!fp.swim&&heldItem()==='dvscooter'&&!ZEN.k&&!NEED.trip&&!VIT.use;}
+{const f0=fpStep;fpStep=function(dt,fw,st){OG.fw=fw;OG.hz=true;try{return f0(dt,fw,st);}finally{OG.hz=false;}};
+ const s0=swimV;swimV=function(){const e1=skillHas('e1')?1.5:1,fw=OG.hz?OG.fw>0:keys.has('KeyW')||keys.has('ArrowUp');
+  let v=s0();const W=ogSet(),ar=!!profile.armor;if(OG.sc>.01&&fw){/* never slower than he'd be by himself, fins and all */const own=ar?v:v*(W.feet==='dvflippers'?OGV.fin1:W.feet==='dvracers'?OGV.fin2:1)*(W.body==='dvswim'?OGV.swim:W.body==='dvsuit'?OGV.suit:1),q=Math.max(OGV.scoot/1.7/(OG.hz?e1/(e1>1?1.12:1):1),Math.min(own*1.05,OG.hz?OGV.max/(1.7*e1):9)),b=1.75/(OG.hz?e1:1);return b+(q-b)*OG.sc;}
+  if(ar)return v;v*=W.feet==='dvflippers'?OGV.fin1:W.feet==='dvracers'?OGV.fin2:1;v*=W.body==='dvswim'?OGV.swim:W.body==='dvsuit'?OGV.suit:1;
+  if(OG.hz)return Math.min(v,Math.max(5.2,OGV.max/(1.7*e1*buffMul('speed'))));
+  if(W.belt==='dvweights'&&(keys.has('ControlLeft')||keys.has('ControlRight')||fw&&fp&&fp.pitch<-.25))v*=OGV.dive;return v;};
+ const b0=buffMul;buffMul=function(k){let v=b0(k);if(k==='take'&&OG.un&&!profile.armor){const W=ogSet();if(W.body==='dvsuit')v*=OGV.suitTake;if(W.head==='dvbrass')v*=OGV.brassTake;}else if(k==='speed'&&fp&&fp.lead)v*=OG.un?.9:OGV.boots;return v;};
+ const n0=needNotice;needNotice=function(){return n0()*(OG.un&&ogAct('dvrebreather')?OGV.quiet:1);};}
+/* ---- lead boots ---- fp.lead: he isn't lifted off the ground (updateCamera), he walks on the sand and on the city's stones; holding Space kicks them off */
+function ogTop(d,y,h=.95,len=2.2){/* the first solid of the city under a point h over height y; null = none within len */if(!ATL.on||y>-1)return null;const l=d.length();const p=_ogA.copy(d).multiplyScalar((R+y+h)/l),L=atlHere(p);let t=0;for(let i=0;i<40&&t<len;i++){_ogB.copy(d).multiplyScalar((R+y+h-t)/l);const D=atlDist(_ogB,L,2);if(D<.018)return t<.02?null:y+h-t;t+=Math.max(.02,D);}return null;}
+{const g0=fpGround;fpGround=function(d,y=Infinity,tol=.42){const g=g0(d,y,tol);if(!fp||!fp.lead||!isFinite(y))return g;const t=ogTop(d,y);return t!=null&&t>g&&t<=y+Math.max(tol,.55)?t:g;};
+ const c0=cavePen;cavePen=function(d,y){if(!fp||!fp.lead||!ATL.on||y==null||y<-1e8)return c0(d,y);const l=d.length();let pen=0;for(const h of[.86,1.4]){_ogC.copy(d).multiplyScalar((R+y+h)/l);const q=.26-atlDist(_ogC,atlHere(_ogC),.6);if(q>pen)pen=q;}return pen;};}
+/* ---- hunters ---- the boots' walker is prey like a swimmer; with the spray on they turn away */
+BUFFS.repel={n:'Shark spray',good:1,t:OGV.spray,d:'The hunters of the sea leave you alone'};BUFF_ART.repel='<path d="M4 17c4-6 9-7 13-5l5-4-1.500 6 2 5-5.500-2.500c-4 3-9 3-13 .5Z"/><path d="M5 5l18 18" stroke-width="3"/>';
+{const g0=gntMe;gntMe=function(){if(buffOn('repel'))return null;if(!fp||!fp.lead||fp.swim)return g0();fp.swim=true;try{return g0();}finally{fp.swim=false;}};}
+/* ---- sight ---- a mask or a helmet: the water is clearer, you see further into it */
+{const a0=atlLook;atlLook=function(){a0();const F=farBlur.uniforms;if(OG.sight>.002&&ATL.on&&F.uUw.value.w>0)F.uUw.value.w/=1+(OGV.sight-1)*OG.sight;};}
+/* the free helmet and its breath are gone: air, bubbles and helmets come from the oxygen (12q9b) and from here */
+atlHelmet=function(T){if(T&&T.atlH)T.atlH.visible=false;};
+/* ---- light ---- where it's dark: night, deep water, caves. ATLA.dive (13m3a) was free too */
+{const p0=potLamps;potLamps=function(cp,list){p0(cp,list);if(!(OG.lamp>.04)||!fp)return;const o=OG.L||(OG.L={w:new THREE.Vector3(),d:0,L:[0xffefc4,6,OGV.lamp,0],k:'og-lamp'});o.w.copy(fp.p).multiplyScalar(R+fp.y+1.62).addScaledVector(fp.tp?fp.f:camera.getWorldDirection(_ogD),1.2);o.L[1]=6.2*OG.lamp;list.push(o);};}
+/* ---- every frame ---- after updateCamera and the oxygen */
+function ogTick(dt){OG.T+=dt;if(ATL.on){ATL.brT=9;if(ATLA.dive)ATLA.dive.k=0;}
+  if(!fp){OG.un=false;OG.sc=0;OG.lamp=0;OG.sight=0;return;}
+  OG.un=oxUnder();const W=ogSet(),any=!profile.armor;
+  const lead=any&&W.feet==='dvboots'&&!(OG.vt>0)&&!fp.board&&!ATL.ride&&!fp.inRocket;if(lead!==!!fp.lead){fp.lead=lead;if(lead&&fp.swim){fp.swim=false;fp.under=false;document.body.classList.remove('swim','under');}}
+  if(lead&&fp.y!=null){const wet=fp.y<oxSurf(fp.p)-.3;if(wet&&fp.vy<-6)fp.vy=-6;if(OG.un&&!OG.saidB){OG.saidB=1;toast('Walking on the sea floor · hold Space to kick the boots off',true,5000);}if(OG.un&&keys.has('Space')&&!mousePanel()){OG.spc+=dt;if(OG.spc>1.1){OG.spc=0;ogWear('dvboots',false);oxBub(_ogA.copy(fp.p).multiplyScalar(R+fp.y+.2),{n:14,sp:.25,s:.04,j:1});}}else OG.spc=0;
+    if(wet&&!oxPause()){OG.stp=(OG.stp||0)-dt;if(fp.vy===0&&['KeyW','KeyA','KeyS','KeyD'].some(k=>keys.has(k))){if(OG.stp<=0){OG.stp=keys.has('ShiftLeft')?.34:.52;try{sample('impact-deep-hard',{g:.10,rate:1.5+.2*Math.random()});}catch(e){}oxBub(_ogA.copy(fp.p).multiplyScalar(R+fp.y+.08),{n:2,sp:.18,s:.02});}}}}
+  ogVestTick(dt);
+  const pull=ogScooting()&&(keys.has('KeyW')||keys.has('ArrowUp'))&&!oxPause();OG.sc+=((pull?1:0)-OG.sc)*Math.min(1,dt*(pull?2.2:4));if(OG.sc<.01&&!pull)OG.sc=0;
+  const see=any&&OG.un&&(W.face==='dvmask'||W.head==='dvbubble'||W.head==='dvbrass');OG.sight+=((see?1:0)-OG.sight)*Math.min(1,dt*2.5);if(see!==OG.see){OG.see=see;document.body.classList.toggle('dvsee',!!see);}
+  const lamp=any&&W.lamp==='dvlamp';let dark=0;if(lamp)dark=Math.max(1-LIT.dayK*1.4,MW.on?MW.deep||0:0,ATL.on&&OG.un?Math.min(1,(-fp.y-30)/26):0,0);OG.lamp=(OG.lamp||0)+(Math.min(1,dark)-(OG.lamp||0))*Math.min(1,dt*2);
+  if(OG.pop){OG.pop.t+=dt;if(OG.pop.t>.9)OG.pop=null;}}
+{const h0=hpTick;hpTick=function(dt){h0(dt);if(profile&&state)ogTick(dt);};const e0=exitFP;exitFP=function(){if(fp)fp.lead=false;OG.vt=0;document.body.classList.remove('dvsee');OG.see=false;return e0.apply(this,arguments);};}
+/* ================= the models ================= read once from their files: matt, metal, glowing and glass parts (names <finish>_<ride>), each with creased normals
+   for the paint and a closed smooth skin for the ink. Moving parts carry their pivot and axis */
+var OGM={};
+function ogGet(n,then){let X=OGM[n];if(X&&X.st===2){if(then)then(X.P);return X.P;}const now=performance.now();if(!X)X=OGM[n]={st:0,w:[],at:0};if(then)X.w.push(then);if(X.st===1||now<X.at)return null;X.st=1;const F='food/dive_'+n,bad=e=>{X.st=0;X.at=performance.now()+15000;console.warn('dive_'+n,e&&e.message);};
+  ASSET.load(F).then(b=>{ASSET.free(F);const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(b,'',gl=>{try{X.P=ogRead(gl.scene);}catch(e){bad(e);return;}X.st=2;X.w.splice(0).forEach(q=>{try{q(X.P);}catch(e){console.error(e);}});},bad);}).catch(bad);return null;}
+function ogRead(sc){const P={};sc.updateMatrixWorld(true);const pal=sc.userData.pal||'',lin=new Float32Array(pal.length/2);for(let i=0;i<lin.length;i++)lin[i]=Math.pow(parseInt(pal.substr(i*2,2),16)/255,2.2);
+  sc.traverse(o=>{if(!o.isMesh)return;const X=ogCrease(o.geometry,lin,o.matrixWorld,o.userData.pivot);X.n=o.name;if(o.userData.pivot){X.pv=new THREE.Vector3(...o.userData.pivot);X.ax=new THREE.Vector3(...(o.userData.axis||[0,0,1]));}P[o.name]=X;});return P;}
+function ogCrease(geo,lin,M,pv,cos=.70){const p=geo.attributes.position,c=geo.attributes._c||geo.attributes._C,ix=geo.index.array,n=p.count,nt=ix.length/3,v=new THREE.Vector3(),pos=new Float32Array(n*3),wid=new Int32Array(n),key=new Map(),wp=[];let nw=0;
+  for(let i=0;i<n;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=(x+32768)+(y+32768)*65536+(z+32768)*4294967296;v.set(x,y,z).applyMatrix4(M);if(pv)v.set(v.x-pv[0],v.y-pv[1],v.z-pv[2]);v.toArray(pos,i*3);let w=key.get(k);if(w===undefined){w=nw++;key.set(k,w);wp.push(v.x,v.y,v.z);}wid[i]=w;}
+  /* faces: area-weighted normals, and who touches whom */const fn=new Float32Array(nt*3),un=new Float32Array(nt*3),cnt=new Int32Array(nw+1);for(let f=0;f<nt;f++){const a=ix[f*3]*3,b=ix[f*3+1]*3,d=ix[f*3+2]*3,ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2],wx=pos[d]-pos[a],wy=pos[d+1]-pos[a+1],wz=pos[d+2]-pos[a+2],nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx,l=Math.hypot(nx,ny,nz)||1;fn[f*3]=nx;fn[f*3+1]=ny;fn[f*3+2]=nz;un[f*3]=nx/l;un[f*3+1]=ny/l;un[f*3+2]=nz/l;for(let k=0;k<3;k++)cnt[wid[ix[f*3+k]]+1]++;}
+  for(let i=0;i<nw;i++)cnt[i+1]+=cnt[i];const at=cnt.slice(),adj=new Int32Array(nt*3);for(let f=0;f<nt;f++)for(let k=0;k<3;k++)adj[at[wid[ix[f*3+k]]]++]=f;
+  const oP=[],oN=[],oC=[],oI=new Uint32Array(nt*3),head=new Int32Array(n).fill(-1),nxt=[];let m=0;
+  for(let f=0;f<nt;f++){const fx=un[f*3],fy=un[f*3+1],fz=un[f*3+2];for(let k=0;k<3;k++){const i=ix[f*3+k],w=wid[i];let nx=0,ny=0,nz=0;for(let q=cnt[w];q<cnt[w+1];q++){const g=adj[q]*3;if(un[g]*fx+un[g+1]*fy+un[g+2]*fz>cos){nx+=fn[g];ny+=fn[g+1];nz+=fn[g+2];}}const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+      let j=head[i];while(j>=0&&oN[j*3]*nx+oN[j*3+1]*ny+oN[j*3+2]*nz<.9995)j=nxt[j];if(j<0){j=m++;nxt.push(head[i]);head[i]=j;oP.push(pos[i*3],pos[i*3+1],pos[i*3+2]);oN.push(nx,ny,nz);const q=c?c.getX(i)*3:0;oC.push(lin[q]||0,lin[q+1]||0,lin[q+2]||0);}oI[f*3+k]=j;}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(oP,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(oN,3));g.setAttribute('color',new THREE.Float32BufferAttribute(oC,3));g.setIndex(new THREE.BufferAttribute(m<65536?new Uint16Array(oI):oI,1));g.computeBoundingBox();g.computeBoundingSphere();
+  /* the ink's skin */const wn=new Float32Array(nw*3),iI=[];for(let f=0;f<nt;f++){const a=wid[ix[f*3]],b=wid[ix[f*3+1]],d=wid[ix[f*3+2]];if(a===b||b===d||a===d)continue;iI.push(a,b,d);for(const q of[a,b,d]){wn[q*3]+=un[f*3];wn[q*3+1]+=un[f*3+1];wn[q*3+2]+=un[f*3+2];}}
+  for(let i=0;i<nw;i++){const l=Math.hypot(wn[i*3],wn[i*3+1],wn[i*3+2])||1;wn[i*3]/=l;wn[i*3+1]/=l;wn[i*3+2]/=l;}const k=new THREE.BufferGeometry();k.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));k.setAttribute('normal',new THREE.BufferAttribute(wn,3));k.setIndex(iI);k.boundingSphere=g.boundingSphere;return{g,i:k};}
+/* ---- as things that stand or are held: one mesh per finish plus its ink ---- */
+var OG_M=null;
+function ogMats(){if(OG_M)return OG_M;const M=machMats(),me=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:M.toon.gradientMap});me.onBeforeCompile=sh=>{sh.fragmentShader=ogShiny(sh.fragmentShader);};me.customProgramCacheKey=()=>'ogshiny';return OG_M={m:M.toon,s:me,g:M.glow,v:M.toon,x:ogGlass(),ink:{}};}
+/* metal the cartoon way: as if a bright sky over a dark floor stood in it, with a white glint. The same by day, at night and under water: it's his light times this */
+const OG_SHINE=`{vec3 gV=normalize(vViewPosition),gN=normalize(normal),gR=reflect(-gV,gN);float gL=dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,vec3(.3333))/max(.03,dot(diffuseColor.rgb,vec3(.3333))),gH=gR.y*.5+.5,gE=mix(.40,1.32,smoothstep(.40,.55,gH));gE=mix(gE,.88,smoothstep(.70,.92,gH));gE+=.16*smoothstep(.30,.10,gH);
+  outgoingLight=diffuseColor.rgb*gL*gE+vec3(1.,.98,.92)*gL*(smoothstep(.93,.975,dot(gR,normalize(vec3(-.42,.70,.58))))*.75);}
+`;
+const ogShiny=s=>s.replace('#include <opaque_fragment>',OG_SHINE+'#include <opaque_fragment>');
+function ogInk(w){const M=ogMats().ink,k=w.toFixed(4);if(!M[k]){M[k]=TOOL_INK.clone();M[k].uniforms.uW.value=w;}return M[k];}
+function ogGlass(){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,vertexColors:true,uniforms:{uL:{value:1}},vertexShader:'varying vec3 vN,vV,vC;void main(){vC=color;vec4 v=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-v.xyz;gl_Position=projectionMatrix*v;}',fragmentShader:OG_GLASS_FS});}
+var OG_GLASS_FS='uniform float uL;varying vec3 vN,vV,vC;void main(){vec3 N=normalize(vN),V=normalize(vV);if(dot(N,V)<0.)N=-N;float f=pow(1.-max(dot(N,V),0.),2.4);vec3 r=reflect(-V,N);float hi=smoothstep(.90,.965,dot(r,normalize(vec3(-.45,.72,.55))))*.80+smoothstep(.965,.99,dot(r,normalize(vec3(.55,.30,.6))))*.35;vec3 c=mix(vC,vec3(.72,.95,1.),.55)*(.30+.70*uL);gl_FragColor=vec4(c*(f*.85+.10)+hi*uL,f*.55+.10+hi);}';
+/* names: which meshes (all when left out). Each part is a child by its name; o.userData.P[name] */
+function ogMake(P,ink=.008,names){const M=ogMats(),G=new THREE.Group(),D=G.userData.P={};for(const n in P){if(names?!names.includes(n):/_reg$/.test(n))continue;const X=P[n],f=/^([msgvx])_/.exec(n)?n[0]:X.f||'m',o=new THREE.Mesh(X.g,M[f]);o.name=n;o.castShadow=f!=='x'&&f!=='g';o.receiveShadow=f==='m'||f==='s';if(f==='x'){o.renderOrder=4;o.userData.noShadow=1;}if(X.pv)o.position.copy(X.pv);if(f!=='g'&&f!=='x'&&ink){const k=new THREE.Mesh(X.i,ogInk(ink));k.userData.ink=1;k.raycast=()=>{};o.add(k);}G.add(o);D[n]=o;}G.traverse(o=>{o.raycast=()=>{};});return G;}
+/* the held or shown model of a thing: null while its file is on its way (then: called when it has come) */
+function ogModel(k,then){const D=OGD[k],n=D&&D.m[0];if(!n)return null;const P=ogGet(n,then);if(!P)return null;return P;}
+/* ---------- water gear: how it looks on him, and the tools at work ----------
+   Worn things are modelled in Little's own rest pose (1 tall, facing +z) and go through the same vertex shader as his body (as the armour does, 12s4), so they bend, swing
+   and breathe with him; aPart/aSide say what a part rides on (OG_RIDE, from the letter in the mesh's name). ogDress(T,st) (after littleAnim) puts on what's worn, one group per
+   slot (T.og[slot] = {k, o meshes, X uniforms}). X: uPk/uPc pop when put on, uUp mask pushed up on his forehead (on land), uFx how the fins' blades bend against the kick,
+   uLd fins flat on the ground, uInf the vest blown up, uSc lamp over a helmet. T.U.uFt (12s): feet stretched out when he swims in fins.
+   The two suits are a second skin: his own mesh again, a touch bigger, the pattern and its cut worked out from the rest position (OG_SUIT). Hoses are curves between the
+   tank and the mouthpiece (or helmet), the mouthpiece hangs on his chest on land and is in his mouth under water.
+   Tools: OG_TP how they're held in third person (his own space, heights), OG_FP in first person; ogTool(k) = the left button. Harpoon, camera, finder and spray are here, the tent is in 13m8c */
+const OG_RIDE={R:[1,-1],L:[2,1],C:[8,0],V:[8,0],H:[7,0],A:[5,0],B:[6,0],P:[0,-1],Q:[0,1]};
+const OG_HC=new THREE.Vector3(-.046,.8,-.077),OG_MO=new THREE.Vector3(-.068,.722,.118);
+const OG_VU='uniform vec3 uPk,uPc;uniform float uUp,uLd,uInf,uSc;uniform vec2 uFx;\n';
+const OG_VS=`
+#ifdef TILT
+ {vec3 q=transformed-vec3(-.046,.8,-.077);float c=cos(uUp),s=sin(uUp);transformed=vec3(-.046,.8,-.077)+vec3(q.x,q.y*c+q.z*s,q.z*c-q.y*s)*(1.+.055*smoothstep(0.,.6,uUp));}
+#endif
+#ifdef GROW
+ transformed=vec3(-.046,.8,-.077)+(transformed-vec3(-.046,.8,-.077))*uSc;
+#endif
+#ifdef FIN
+ {bool rt=aSide<0.;vec2 d=rt?vec2(-.774,.633):vec2(.449,.893),A=rt?vec2(-.126,-.095):vec2(.067,-.028);float w=max(0.,dot(transformed.xz-A,d)-.10),fx=rt?uFx.x:uFx.y;transformed.y+=fx*w*w*2.7+.35*fx*w;transformed.xz-=d*abs(fx)*w*w*.8;}
+#endif
+#ifdef BAG
+ transformed+=normal*uInf*.018;/* full of air: thick all round */
+#endif
+#ifdef INFL
+ {float a=1.-pow(clamp(abs(position.y-.46)/.13,0.,1.),2.);vec2 c=vec2(-.030,-.045),q=transformed.xz-c;transformed.xz=c+q*(1.+(uInf*.26-.05)*a);transformed.y+=(transformed.y-.46)*uInf*.10;transformed.x+=sign(q.x)*uInf*.022*a;
+#ifndef BAG
+ transformed.xz+=normalize(q+vec2(0.,1e-4))*uInf*.017*a;/* what hangs on the bag */
+#endif
+ }
+#endif
+ transformed=uPc+(transformed-uPc)*uPk;
+`;
+const OG_VE=`
+#ifdef FIN
+ transformed.y=mix(transformed.y,max(transformed.y,position.y*.55+.001),uLd);
+#endif
+`;
+const OG_VN=`
+#ifdef TILT
+ {float c=cos(uUp),s=sin(uUp);objectNormal.yz=vec2(objectNormal.y*c+objectNormal.z*s,objectNormal.z*c-objectNormal.y*s);}
+#endif
+`;
+const OG_FH='if(uNoHd>.5&&vPt>6.5&&vPt<7.5)discard;\n';
+/* f: m matt, s metal, g glowing, x glass, v the vest's bag, i ink; D: which of the extra moves it takes */
+function ogWornMat(U,f,X,D={}){const ink=f==='i';if(f==='x'){const m=ogGlass();m.vertexShader='varying vec3 vN,vV,vC;\n'+LITTLE_UNI+OG_VU+LITTLE_LEG+'void main(){vC=color;vec3 objectNormal=normal,vNormal=normalMatrix*normal,transformed=position;\n'+OG_VS+LITTLE_GLSL+'vec4 v=modelViewMatrix*vec4(transformed,1.);vN=vNormal;vV=-v.xyz;gl_Position=projectionMatrix*v;}';m.fragmentShader='uniform float uNoHd;varying vec3 vLo;varying float vPt;\n'+OG_GLASS_FS.replace('void main(){','void main(){'+OG_FH);m.defines={...D};m.uniforms={...U,...X,uL:OG_UL};return m;}
+  const m=ink?new THREE.MeshBasicMaterial({color:0x14100e,side:THREE.BackSide}):f==='g'?new THREE.MeshBasicMaterial({vertexColors:true}):new THREE.MeshToonMaterial({vertexColors:true,gradientMap:toonGrad});
+  m.defines={...m.defines,...D};if(ink||f==='g')m.defines.FLAT_SHADED='';
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,X);sh.uniforms.uHero=HERO;sh.vertexShader=LITTLE_UNI+OG_VU+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+OG_VN).replace('#include <begin_vertex>','#include <begin_vertex>\n'+(ink?'transformed+=normal*.0046;\n':'')+OG_VS+LITTLE_GLSL+OG_VE);
+    sh.fragmentShader='uniform float uNoHd,uHero;varying vec3 vLo;varying float vPt;\n'+sh.fragmentShader.replace('void main() {','void main() {\n'+OG_FH);if(f==='s')sh.fragmentShader=ogShiny(sh.fragmentShader);if(!ink&&f!=='g')sh.fragmentShader=ogHero(sh.fragmentShader);};
+  m.customProgramCacheKey=()=>'og4'+f+Object.keys(D).join('');return m;}
+var OG_UL={value:1};
+/* he's never too dark, nor is what he wears */
+function ogHero(s){const T=s.includes('totalDiffuse')?'':'vec3 totalDiffuse=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;';return s.replace('#include <opaque_fragment>',HERO_GLSL.replace('{float got','{'+T+'float got')+'#include <opaque_fragment>');}
+/* geometry with aPart and aSide (and moved by M), kept on the part */
+function ogRideGeo(P,r,M,key='w'){if(P[key])return P[key];const f=(g)=>{const q=g.clone();if(M)q.applyMatrix4(M);const n=q.attributes.position.count;q.setAttribute('aPart',new THREE.BufferAttribute(new Float32Array(n).fill(r[0]),1));q.setAttribute('aSide',new THREE.BufferAttribute(new Float32Array(n).fill(r[1]),1));return q;};return P[key]={g:f(P.g),i:f(P.i)};}
+/* ---- the suits ---- */
+const OG_SUIT={dvswim:`{float ax=abs(X),front=step(T.y,p.z),neck=mix(.455,.485,front)+ax*ax*mix(16.,22.,front),arm=.076+max(0.,.52-p.y)*.62;d=min(p.y-.217,1.);
+    float body=neck-p.y,strap=min(ax-.040,.071-ax);d=min(d,max(body,strap));d=min(d,arm-ax+max(0.,(.50-p.y))*2.);
+    float b=(p.y-.352)/.0265;col=p.y<.345?uS1:(mod(floor(b),2.)<.5?uS2:uS1);hem=.0105;edge=p.y<.24?uS2:mix(uS3,uS2,step(.5,mod(floor(b),2.)));if(p.y<.24)edge=uS2;
+    float w=fwidth(b)*.8;if(p.y>=.345){float q=abs(fract(b)-.5);col=mix(col,vec3(.07,.055,.05),smoothstep(.5-.055-w,.5-.055+w,q)*.85);}
+    /* two stripes down the trunks */float sd=abs(ax-.098);if(p.y<.337&&p.y>.236)col=mix(col,uS2,smoothstep(.0075,.0055,sd));}`,
+ dvsuit:`{float ax=abs(X);d=min(p.y-.150,.607-p.y);if(tr>.0)d=min(d,(.965-tr)*.18);
+    float yo=p.y-(.468+.20*ax),leg=.026-abs(ax-(.150-max(0.,p.y-.17)*.12)),sl=tr>.0?.021-abs(so):-1.,k=max(yo,max(p.y<.30?leg:-1.,tr>.10?sl:-1.));
+    float w=fwidth(k)+1e-4;col=mix(uS1,uS2,smoothstep(-w,w,k));col=mix(col,uS3,smoothstep(.0085+w,.0085-w,abs(k+.0085)));
+    col=mix(col,uS1*.6,smoothstep(.0022+w,.0022-w,abs(k+.0195))*.8);
+    /* knees and elbows: ribbed */if(p.y>.222&&p.y<.262)col*=.86+.14*step(.35,fract(p.y*160.));if(tr>.42&&tr<.62)col*=.86+.14*step(.35,fract(tr*34.));
+    hem=.009;edge=uS3;}`};
+const OG_SUIT_F=k=>`{vec3 p=vLo,T=vec3(-.030,-.045,0.);float X=p.x+.0275,d=1.,hem=.01;vec3 col=uS1,edge=uS2;if(length(p-vec3(-.046,.8,-.077))<.198)discard;
+  float s=p.x<-.0255?1.:-1.;vec3 q=vec3(s*(p.x+.0255)-.0255,p.y,p.z),S0=vec3(-.135,.548,-.095),a0=vec3(-.087,-.153,-.048);float al=length(a0);a0/=al;float tr=dot(q-S0,a0)/al;vec3 of=q-S0-a0*al*tr;float ra=length(of),so=of.z;if(ra>.052||tr<-.12||q.x>-.128)tr=-1.;
+  ${OG_SUIT[k]}
+  ${k==='dvswim'?'if(tr>.10||abs(X)>.145)discard;':''}
+  if(d<0.)discard;float w=fwidth(d)+1e-5;col=mix(edge,col,smoothstep(hem-w,hem+w,d));col=mix(vec3(.07,.055,.05),col,max(smoothstep(.0026-w*.6,.0026+w*.6,d)*smoothstep(.0011+w,.0011-w,abs(d-hem))*0.+smoothstep(.0026-w*.6,.0026+w*.6,d),0.));col=mix(col,vec3(.07,.055,.05),smoothstep(.0013+w,.0013-w,abs(d-hem))*.7);
+  OUT}`;
+function ogSuitGeo(kind){const L=TOON.tplLittle;if(!L)return null;const C=ogSuitGeo.c||(ogSuitGeo.c={});if(C[kind])return C[kind];let G=null;L.traverse(o=>{if(!o.isMesh||G)return;const g=o.geometry,p=g.attributes.position,a=g.attributes.aPart,ix=g.index?g.index.array:null,n=ix?ix.length:p.count,I=[],lo=kind==='dvswim'?.205:.14,ok=i=>{const y=p.getY(i),q=a.getX(i);if(q>.5||q<-.5||y<lo||y>.625)return false;return kind!=='dvswim'||y>.2;};
+    for(let k=0;k<n;k+=3){const i=ix?ix[k]:k,j=ix?ix[k+1]:k+1,m=ix?ix[k+2]:k+2;if(ok(i)&&ok(j)&&ok(m))I.push(i,j,m);}G=new THREE.BufferGeometry();for(const s in g.attributes)if(s!=='uv')G.setAttribute(s,g.attributes[s]);G.setIndex(I);});return C[kind]=G;}
+const OG_PUSH=LITTLE_GLSL.replace('vec3 o=transformed,p=o;','vec3 gPu=transformed-position,o=position,p=transformed;').replace('off=o-(S0+a0*al*tt)','off=o+gPu-(S0+a0*al*tt)');
+function ogSuitMat(U,X,k,ink){const m=ink?new THREE.MeshBasicMaterial({side:THREE.BackSide,color:0x14100e}):new THREE.MeshToonMaterial({gradientMap:toonGrad});if(ink)m.defines={FLAT_SHADED:''};const F=OG_SUIT_F(k);
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,X);sh.uniforms.uHero=HERO;sh.vertexShader=LITTLE_UNI+OG_VU+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>',`#include <begin_vertex>\ntransformed+=normal*${ink?'.0122':'.0078'};transformed=uPc+(transformed-uPc)*uPk;\n`+OG_PUSH);
+    sh.fragmentShader='uniform float uNoHd,uHero;uniform vec3 uS1,uS2,uS3;varying vec3 vLo;varying float vPt;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+F.replace('OUT',ink?'':'diffuseColor.rgb=col;'));if(!ink)sh.fragmentShader=ogHero(sh.fragmentShader);};
+  m.customProgramCacheKey=()=>'ogs6'+k+(ink?'i':'');return m;}
+/* ---- putting it on ---- */
+const OG_PC={feet:[-.03,.05,0],body:[-.03,.38,-.05],back:[-.03,.46,-.17],chest:[-.03,.46,-.03],belt:[-.03,.33,-.04],face:[-.05,.8,.12],mouth:[-.12,.8,.05],head:[-.046,.8,-.077],lamp:[-.06,.95,.08]};
+function ogX(sl,col){const X={uPk:{value:new THREE.Vector3(1,1,1)},uPc:{value:new THREE.Vector3(...OG_PC[sl])},uUp:{value:0},uLd:{value:0},uInf:{value:0},uSc:{value:1},uFx:{value:new THREE.Vector2()}};if(col){X.uS1={value:new THREE.Color(col[1])};X.uS2={value:new THREE.Color(col[2])};X.uS3={value:new THREE.Color(col[3])};}return X;}
+function ogAdd(T,G,g,m,ink,no){const o=new THREE.Mesh(g,m);o.scale.setScalar(LITTLE.S);o.frustumCulled=false;o.position.y=-.5*LITTLE.S;o.raycast=()=>{};if(ink)o.userData.ink=1;else if(!no){o.castShadow=true;o.customDepthMaterial=littleDepth(T.U);}if(no){o.renderOrder=4;o.userData.noShadow=1;}const b=T.mov.children.find(c=>c.isMesh);if(b)o.layers.mask=b.layers.mask;T.mov.add(o);G.o.push(o);return o;}
+/* one slot's things: null while a file is on its way */
+function ogPiece(T,sl,k,col){const D=OGD[k],Ps=[];for(const n of D.m){const P=ogGet(n,()=>{T.ogS=null;});if(!P)return null;Ps.push(P);}
+  const c=OG_COL[k]&&(OG_COL[k][col|0]||OG_COL[k][0]),G={k,o:[],X:ogX(sl,c),D:{}},U=T.U;if(sl==='body'){const g=ogSuitGeo(k);if(!g)return null;ogAdd(T,G,g,ogSuitMat(U,G.X,k,1),1);ogAdd(T,G,g,ogSuitMat(U,G.X,k,0));}
+  const df=sl==='feet'&&k!=='dvboots'?{FIN:1}:sl==='face'||sl==='mouth'?{TILT:1}:sl==='lamp'?{GROW:1}:{};
+  for(const P of Ps)for(const n in P){const r=/_reg$/.test(n)?null:OG_RIDE[n[2]],f=n[0];if(!r){if(/_reg$/.test(n)){/* the mouthpiece: in his mouth, and hanging on his chest */const A=new THREE.Matrix4().makeRotationY(-.096).setPosition(OG_MO),B=new THREE.Matrix4().compose(new THREE.Vector3(-.085,.455,.092),new THREE.Quaternion().setFromEuler(new THREE.Euler(1.05,-.25,.12)),new THREE.Vector3(1,1,1));
+        for(const[w,M,rr]of[['in',A,[7,0]],['out',B,[8,0]]]){const g=ogRideGeo(P[n],rr,M,w);const a=ogAdd(T,G,g.i,ogWornMat(U,'i',G.X),1),b=ogAdd(T,G,g.g,ogWornMat(U,f,G.X));(G[w]=G[w]||[]).push(a,b);}}continue;}
+    const g=ogRideGeo(P[n],r),d=f==='v'?{...df,INFL:1,BAG:1}:n[2]==='V'?{...df,INFL:1}:df;if(f!=='g'&&f!=='x')ogAdd(T,G,g.i,ogWornMat(U,'i',G.X,d),1);ogAdd(T,G,g.g,ogWornMat(U,f==='v'?'m':f,G.X,d),0,f==='x'||f==='g');}
+  if(sl==='back')G.h=ogHoses(T,G,k);return G;}
+function ogDress(T,st){if(!T.little)return;const own=T===TOON.av||T===TOON.inv,D=st.dive!==undefined?st.dive:own&&!(st.armor!==undefined?st.armor:profile.armor)?{slots:ogSet(),col:profile.dvCol||{}}:null,W=D&&D.slots||{},S=T.og||(T.og={});
+  const sig=own&&st.dive===undefined?(D?'v'+OG.ver:'-'):D?JSON.stringify(D):'-';
+  if(sig!==T.ogS){T.ogS=sig;for(const sl in OG_SL){const k=W[sl]&&OGD[W[sl]]&&OGD[W[sl]].sl===sl?W[sl]:null,c=k&&D.col?D.col[k]|0:0,g=S[sl];if(g&&g.k===k&&(g.c|0)===c)continue;
+      if(k){const n=ogPiece(T,sl,k,c);if(!n)continue;/* its file is on the way: what was there stays till then */if(g)ogOff(g);n.c=c;n.t=g&&g.k===k?1:0;S[sl]=n;}else if(g){ogOff(g);delete S[sl];}}
+    T.ogHat=!!(S.face||S.head||S.lamp);if(T===TOON.inv&&T.head)T.head.visible=!T.ogHat&&!T.armK;}
+  if(T.ogHat&&T.head)T.head.visible=false;}
+function ogOff(G){for(const o of G.o){o.removeFromParent();if(o.customDepthMaterial)o.customDepthMaterial.dispose();o.material.dispose();}if(G.h)for(const h of G.h)h.m.removeFromParent();}
+/* after littleAnim, not in armorTick: 13zx-tools7's stops there when the armour is the same as before */
+{const a0=littleAnim;littleAnim=function(T,dt,st){const r=a0.apply(this,arguments);ogDress(T,st);ogWornTick(T,st);return r;};}
+/* ---- every frame: what moves ---- */
+const ogEl=(t)=>t>=1?1:1-Math.pow(2,-9*t)*Math.cos(t*13);/* springs to its size and wobbles */
+function ogWornTick(T,st){const S=T.og;if(!S)return;const own=T===TOON.av,dt=T.ogDt||.016,U=T.U,un=st.dive&&st.dive.un!==undefined?!!st.dive.un:own?OG.un:false,e=Math.min(1,dt*7);T.ogUn=(T.ogUn||0)+((un?1:0)-(T.ogUn||0))*e;const sw=T.swK||0;let any=0;
+  for(const sl in S){const G=S[sl],X=G.X;any=1;if(G.t<1){G.t=Math.min(1,G.t+dt/.75);const v=ogEl(G.t),q=1+.35*(1-G.t)*Math.sin(G.t*22);X.uPk.value.set(Math.max(.02,v*(2-q)),Math.max(.02,v*q),Math.max(.02,v*(2-q)));}
+    if(sl==='face'){/* over his eyes as soon as he swims, up on his forehead on land */const on=un||sw>.4;if(on!==G.on){if(own&&fp&&G.on!==undefined)try{sample('foley-plastic-slide',{g:.22,rate:on?1.7:1.4});}catch(e){}G.on=on;}X.uUp.value+=((on?0:1)-X.uUp.value)*Math.min(1,dt*9);}else if(sl==='mouth'){const reg=S.back&&un&&own&&fp&&!oxBreathe();X.uUp.value+=((un?reg?.62:0:.55)-X.uUp.value)*e;}
+    else if(sl==='lamp')X.uSc.value=S.head?S.head.k==='dvbrass'?1.32:1.30:S.face?1.03:1;
+    else if(sl==='chest'){const f=own?OG.vt>0?Math.min(1,OG.vt*3.2):OG.vcd>0?Math.max(0,1-(OGV.vestT-OG.vcd)*.35):0:st.dive&&st.dive.vest||0;X.uInf.value+=(f*(1+.12*Math.sin(T.t*17)*(1-f*.5))-X.uInf.value)*Math.min(1,dt*9);}
+    else if(sl==='feet'){const fin=G.k!=='dvboots';U.uFt.value+=((fin?1.12*sw:0)-U.uFt.value)*e;if(fin){/* the blade lags behind the foot */const F=T.ogF||(T.ogF={a:[0,0],x:[0,0]});for(let i=0;i<2;i++){const s=i?1:-1,a=U.uKick.value+s*U.uFlut.value,v=(a-F.a[i])/Math.max(dt,.004);F.a[i]=a;const w=Math.max(-1.1,Math.min(1.1,v*(G.k==='dvracers'?.26:.20)))*sw+.10*sw*Math.sin(T.t*3.1+i*2);F.x[i]+=(w-F.x[i])*Math.min(1,dt*11);}X.uFx.value.set(F.x[0],F.x[1]);X.uLd.value=(1-sw)*(1-Math.min(1,T.air*2));}}
+    if(G.in){const m=un&&!S.head;for(const o of G.in)o.visible=m;for(const o of G.out)o.visible=!m&&!S.head;}
+    if(G.h)ogHoseTick(T,G,un,S);}
+  if(!S.feet&&U.uFt.value>.001)U.uFt.value*=1-e;OG_UL.value=.25+.75*LIT.dayK;}
+{const n0=littleAnim;littleAnim=function(T,dt,st){T.ogDt=dt;return n0.apply(this,arguments);};}
+/* with fins on he flutters his legs under water, slow and wide, instead of kicking like a frog */
+function ogKick(T,st){const S=T.og;if(!S||!S.feet||S.feet.k==='dvboots')return;const k=(T.swK||0)*Math.min(1,(T.sw.br||0)+(T.sw.cr||0));if(k<.01)return;const U=T.U,ph=T.sw.ph*Math.PI*2*1.75,mv=.45+.55*Math.min(1,(st.speed||0)*1.4),w=k*.92;U.uKick.value+=(.05*Math.sin(ph*.5)-U.uKick.value)*w;U.uSpread.value*=1-w;U.uFlut.value+=(.40*mv*Math.sin(ph)-U.uFlut.value)*w;}
+/* ---- hoses ---- a corrugated tube along a curve of four points, worked out here every frame */
+var OG_HG=null;
+function ogHoseGeo(){if(OG_HG)return OG_HG;const n=40,m=9,P=[],I=[];for(let i=0;i<=n;i++)for(let j=0;j<m;j++)P.push(i/n,j/m*Math.PI*2,0);for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*m+j,b=i*m+(j+1)%m;I.push(a,b,a+m,b,b+m,a+m);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);/* its points are only numbers along the hose: the shape is worked out on the graphics card */g.boundingBox=new THREE.Box3(new THREE.Vector3(-.10,.40,-.10),new THREE.Vector3(.05,.60,.10));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.5,0),1);return OG_HG=g;}
+const OG_HV=`uniform vec3 uB[4];uniform vec2 uR;vec3 ogB(float t){float i=1.-t;return uB[0]*i*i*i+3.*uB[1]*i*i*t+3.*uB[2]*i*t*t+uB[3]*t*t*t;}\n`,OG_HB=`float hu=position.x,ha=position.y;vec3 hc=ogB(hu),ht=normalize(ogB(min(hu+.02,1.))-ogB(max(hu-.02,0.))),hn=normalize(cross(ht,vec3(.17,.97,.13))),hb=cross(ht,hn),hd=hn*cos(ha)+hb*sin(ha);float hr=uR.x*(1.+uR.y*sin(hu*150.));`;
+function ogHose(col,r,rib){const X={uB:{value:[0,1,2,3].map(()=>new THREE.Vector3())},uR:{value:new THREE.Vector2(r,rib)}},g=ogHoseGeo(),mk=ink=>{const m=ink?new THREE.MeshBasicMaterial({color:0x14100e,side:THREE.BackSide}):new THREE.MeshToonMaterial({color:new THREE.Color(col),gradientMap:toonGrad});
+    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,X);sh.uniforms.uHero=HERO;sh.vertexShader=OG_HV+sh.vertexShader.replace('void main() {','void main() {\n'+OG_HB).replace('#include <beginnormal_vertex>','vec3 objectNormal=hd;').replace('#include <begin_vertex>',`vec3 transformed=hc+hd*(hr+${ink?'.0062':'0.'});`);if(!ink)sh.fragmentShader='uniform float uHero;\n'+ogHero(sh.fragmentShader);};m.customProgramCacheKey=()=>'oghose2'+(ink?'i':'');return m;};
+  const o=new THREE.Mesh(g,mk(0)),k=new THREE.Mesh(g,mk(1));k.userData.ink=1;o.add(k);for(const q of[o,k]){q.frustumCulled=false;q.raycast=()=>{};}return{m:o,B:X.uB.value};}
+/* where each tank's hoses leave it: place, the way they go; and what they are */
+const OG_HO={dvtank1:[[[-.066,.578,-.198],[-.12,.05,.0],[-.040,.004,.030],[-.13,-.045,.02],'#ffcf3a',.0092,0]],dvtank2:[[[-.0935,.620,-.202],[-.10,.09,.06],[-.044,.004,.030],[-.13,-.04,.02],'#2b2f3a',.0100,.07]],
+  dvrebreather:[[[-.094,.590,-.206],[-.10,.10,.10],[-.051,.002,.024],[-.10,-.05,.03],'#2b2f3a',.0135,.13],[[.034,.590,-.206],[.10,.10,.10],[.051,.002,.024],[.10,-.05,.03],'#2b2f3a',.0135,.13]]};
+function ogHoses(T,G,k){return OG_HO[k].map(H=>{const h=ogHose(H[4],H[5]*LITTLE.S,H[6]);h.H=H;const b=T.mov.children.find(c=>c.isMesh),W=new THREE.Group();/* littleAnim stands every mesh in T.mov on the ground: not these */W.add(h.m);h.m=W;T.mov.add(W);if(b)W.traverse(o=>{o.layers.mask=b.layers.mask;});return h;});}
+/* a point of his chest or of his head, as it is now, in T.mov's space */
+function ogOnChest(T,p,dir){const U=T.U,w=U.uAmp.value*(1-U.uSit.value),s=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);},y=dir?dir:p.y,tw=U.uTw.value*s(.34,.54,y),lb=-.13*w*s(.38,.5,y),c=new THREE.Vector3(-.0255,0,-.05),b=new THREE.Vector3(0,.42,0);if(!dir){p.sub(c).applyAxisAngle(LA.Y,tw).add(c).sub(b).applyAxisAngle(LA.X,lb).add(b);if(U.uWl.value>0)littleUb(U,p);p.multiplyScalar(LITTLE.S);p.y-=.5*LITTLE.S;return p;}return p.applyAxisAngle(LA.Y,tw).applyAxisAngle(LA.X,lb).multiplyScalar(LITTLE.S);}
+function ogOnHead(T,p,dir){const h=T.head;if(dir)return p.applyQuaternion(h.quaternion).multiplyScalar(LITTLE.S);p.sub(OG_HC).multiplyScalar(LITTLE.S).applyQuaternion(h.quaternion).add(_ogA.set(0,.27*h.scale.y,0).applyQuaternion(h.quaternion)).add(h.position);p.y-=.5*LITTLE.S;return p;}
+function ogHoseTick(T,G,un,S){const v=(a)=>new THREE.Vector3(...a),reg=new THREE.Matrix4().makeRotationY(-.096).setPosition(OG_MO),rest=new THREE.Matrix4().compose(new THREE.Vector3(-.085,.455,.092),new THREE.Quaternion().setFromEuler(new THREE.Euler(1.05,-.25,.12)),new THREE.Vector3(1,1,1)),hel=S.head;G.h.forEach((h,j)=>{const H=h.H,B=h.B;ogOnChest(T,B[0].set(...H[0]));B[1].copy(B[0]).add(ogOnChest(T,v(H[1]),H[0][1]));
+    if(hel){/* into the back of the helmet */const s=G.h.length>1?(j?1:-1)*.03:0,br=hel.k==='dvbrass',q=br?ogOnHead(T,v([-.046+.03+s,.79,-.335])):ogOnChest(T,v([-.046+s,.600,-.283]));B[3].copy(q);B[2].copy(q).add((br?ogOnHead:ogOnChest)(T,v([s*1.5,.02,-.11]),.6));B[1].copy(B[0]).add(ogOnChest(T,v([H[1][0]*.45,.03,-.07]),.6));return;}
+    const M=un?reg:rest,f=un?ogOnHead:ogOnChest,p=v(H[2]).applyMatrix4(M),d=v(H[3]).transformDirection(M).multiplyScalar(v(H[3]).length());f(T,B[3].copy(p));B[2].copy(B[3]).add(f(T,d,.5));});}
+/* ================= tools in his hands ================= sizes and places in his heights (his own space: up is +y, ahead +z; lying flat in the water, ahead is +y).
+   s size, land / swim / flat poses [x,y,z, turns x,y,z], g grips (in the model, metres), pl which way each palm faces, f the fingers (model's directions), use: raised */
+const OG_TP={dvscooter:{s:.62,land:[-.0255,.40,.29,.35,0,0],up:[-.0255,.46,.33,-.10,0,0],flat:[-.0255,.80,.285,-1.5708,0,0],g:[[-.27,.02,-.15],[.27,.02,-.15]],pl:[[1,0,0],[-1,0,0]],f:[[0,-.1,1],[0,-.1,1]],pole:[.9,-.6,-.4]},
+ dvharpoon:{s:.66,land:[-.150,.405,.075,.10,.16,0],up:[-.150,.45,.10,-.05,.12,0],flat:[-.130,.66,.205,-1.45,.0,0],use:[-.115,.600,.130,0,.06,0],useF:[-.115,.80,.215,-1.5708,0,0],g:[[0,0,0],[0,.03,.36]],pl:[[1,0,0],[0,1,0]],f:[[0,-.25,1],[-1,0,.25]],pole:[.75,-.9,-.35]},
+ dvcamera:{s:.60,land:[-.0255,.455,.165,.12,0,0],up:[-.0255,.48,.19,0,0,0],flat:[-.0255,.74,.235,-1.40,0,0],use:[-.046,.765,.225,0,-.05,0],useF:[-.046,.985,.170,-1.5708,0,0],g:[[-.178,0,0],[.178,0,0]],pl:[[1,0,0],[-1,0,0]],f:[[0,0,1],[0,0,1]],pole:[.9,-.7,-.2]},
+ dvfinder:{s:.66,land:[-.185,.455,.150,-.10,.22,0],up:[-.17,.50,.17,-.1,.2,0],flat:[-.165,.72,.215,-1.20,.1,0],one:1,g:[[0,0,0]],pl:[[1,0,0]],f:[[0,-.15,1]],pole:[.9,-.7,-.3]},
+ dvspray:{s:.80,land:[-.205,.430,.120,.05,.1,0],up:[-.19,.47,.14,0,.1,0],flat:[-.18,.70,.20,-1.3,0,0],use:[-.110,.560,.260,0,0,0],useF:[-.11,.86,.24,-1.5708,0,0],one:1,g:[[0,0,0]],pl:[[1,0,0]],f:[[0,-.1,1]],pole:[.9,-.7,-.3]},
+ dvtent:{s:.105,land:[-.215,.385,.150,0,.3,0],up:[-.20,.43,.16,0,.3,0],flat:[-.19,.68,.21,-1.2,0,0],one:1,g:[[-.2,0,.0]],pl:[[0,1,0]],f:[[.3,0,1]],pole:[.9,-.8,-.3]}};
+/* a tool's parts that move: propeller, dish, flash, screen */
+function ogHeldModel(k){const D=OGD[k],n=D&&D.m[0],P=ogGet(n);if(!P)return null;const g=ogMake(P,{dvtent:.02,dvscooter:.0085}[k]||.0065);g.userData.k=k;if(g.userData.P.Screen&&k==='dvfinder')g.userData.P.Screen.material=ogFindMat();return g;}
+{const h0=littleHeld;littleHeld=function(T,dt,st){const own=T===TOON.av,k0=st.held!==undefined?st.held:own?lhLocal():null,tool=OG_TP[k0]?k0:null;h0(T,dt,tool?{...st,held:null}:st);ogKick(T,st);
+  const off=st.sit||st.lie||st.trip!=null||(st.zen||0)>.25||st.roll!=null||st.flip!=null||st.dv||T.useR||T.wl||st.inv||T.gun&&T.gun.visible||T.oxCh;ogHold(T,dt,st,off?null:tool,own);};}
+function ogHold(T,dt,st,k,own){const H=T.ogT||(k?T.ogT={k:null,e:0,set:{},u:0}:null);if(!H)return;if(H.k!==k){if(H.e>.05&&H.o){H.e-=dt*9;}else{if(H.o)H.o.visible=false;H.k=k;H.o=null;H.e=0;H.u=0;}}
+  if(H.k&&!H.o){if(!H.set[H.k]){const g=ogHeldModel(H.k);if(g){H.set[H.k]=g;g.matrixAutoUpdate=false;g.traverse(o=>{o.frustumCulled=false;});T.mov.add(g);const b=T.mov.children.find(c=>c.isMesh);if(b)g.traverse(o=>{o.layers.mask=b.layers.mask;});}}H.o=H.set[H.k]||null;}
+  if(!H.o){if(H.on){H.on=0;if(!T.oxCh)ogFree(T);}return;}if(H.k===k)H.e=Math.min(1,H.e+dt*5);const D=OG_TP[H.k],S=LITTLE.S,e=Math.max(0,Math.min(1,H.e)),X=st.tool!==undefined?st.tool:own?ogUse(H.k):null;H.on=1;H.o.visible=e>.02;
+  const fl=Math.min(1,Math.max(0,(T.sw?T.sw.pitch:0)/1.3))*(T.swK||0),up=T.swK||0,ps=a=>({p:new THREE.Vector3(a[0],a[1],a[2]),q:new THREE.Quaternion().setFromEuler(new THREE.Euler(a[3],a[4],a[5],'YXZ'))}),A=ps(D.land),mix=(b,w)=>{A.p.lerp(b.p,w);A.q.slerp(b.q,w);};mix(ps(D.up),up);mix(ps(D.flat),fl);
+  const us=X?X.k:0;H.u+=(us-H.u)*Math.min(1,dt*14);if(D.use&&H.u>.002){const a=ps(D.use),b=ps(D.useF),pi=(X&&X.pitch)||0;a.p.lerp(b.p,fl);a.q.slerp(b.q,fl);a.q.premultiply(new THREE.Quaternion().setFromAxisAngle(LA.X,-pi*.8*(1-fl)));mix(a,H.u);}
+  const w=T.U.uAmp.value;A.p.y+=.010*w*Math.cos(2*T.ph);A.p.x+=.008*w*Math.sin(T.ph);if(H.k==='dvscooter'){const g=own?OG.sc:X&&X.go||0;A.p.x+=.0022*g*Math.sin(T.t*61);A.p.z+=.0022*g*Math.sin(T.t*53);A.q.multiply(new THREE.Quaternion().setFromAxisAngle(LA.Z,.05*g*Math.sin(T.t*7)));}
+  if(X&&X.kick)A.p.addScaledVector(_ogB.set(0,0,-1).applyQuaternion(A.q),.07*X.kick);if(X&&X.sway){A.p.x+=.10*Math.sin(X.sway);A.q.premultiply(new THREE.Quaternion().setFromAxisAngle(fl>.5?LA.Z:LA.Y,(fl>.5?-1:1)*.7*Math.sin(X.sway)));}
+  const sc=D.s*S*(.25+.75*ogEl(e));H.o.matrix.compose(_ogA.copy(A.p).multiplyScalar(S).setY((A.p.y-.5)*S),A.q,_ogC.setScalar(sc));H.o.matrixWorldNeedsUpdate=true;ogToolTick(H.o,H.k,dt,X,own);
+  const m=Math.min(1,e*1.4);for(let i=0;i<2;i++){if(i&&D.one){if(T.ogC&&T.ogC[1])T.ogC[1].k=0;continue;}const s=i?1:-1,Q=(a,b)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,b,new THREE.Vector3().crossVectors(a,b))),pl=new THREE.Vector3(...D.pl[i]).applyQuaternion(A.q).normalize(),f=new THREE.Vector3(...D.f[i]).applyQuaternion(A.q);f.addScaledVector(pl,-f.dot(pl)).normalize();
+    const q=Q(pl,f).multiply(Q(new THREE.Vector3(-s,0,0),new THREE.Vector3(0,-1,0)).invert()),G=new THREE.Vector3(i?-LWA.G.x:LWA.G.x,LWA.G.y,LWA.G.z),W=new THREE.Vector3(...D.g[i]).multiplyScalar(D.s).applyQuaternion(A.q).add(A.p).addScaledVector(pl,-.030).sub(G.applyQuaternion(q));ogHand(T,i,m,W,new THREE.Vector3(...D.pole),null,q);}}
+/* ---- what a tool is doing (your own): k raised 0..1, kick 1..0, sway, pitch ---- */
+function ogUse(k){if(!fp)return null;const p=fp.pitch||0;if(k==='dvharpoon')return{k:OG.hp&&OG.hp.t<1.6?Math.min(1,(1.6-OG.hp.t)*3):OG.un?0:0,kick:OG.hp?Math.max(0,1-OG.hp.t*5):0,pitch:p};if(k==='dvcamera')return{k:OG.ph?OG.ph.t<.95?Math.min(1,OG.ph.t*7):Math.max(0,1-(OG.ph.t-.95)*4):0,pitch:p,fl:OG.ph?OG.ph.fl:0};if(k==='dvspray')return{k:OG.sp?OG.sp.t<1.15?Math.min(1,OG.sp.t*8):Math.max(0,1-(OG.sp.t-1.15)*5):0,sway:OG.sp?Math.sin(OG.sp.t*8)*1.2*Math.min(1,OG.sp.t*6):0,pitch:p};return null;}
+function ogToolTick(g,k,dt,X,own){const P=g.userData.P;if(!P)return;if(P.Prop){const v=g.userData.v=(g.userData.v||0)+(((own?OG.sc:X&&X.go||0)*38+1.2*(own&&OG.un?1:0))-(g.userData.v||0))*Math.min(1,dt*4);P.Prop.rotation.z+=v*dt;}
+  if(P.Dish){P.Dish.rotation.z+=dt*1.6;}if(P.Lamp&&k==='dvfinder')P.Lamp.visible=OG.fb>0;if(P.Flash){const f=X&&X.fl||0;P.Flash.scale.setScalar(1+.5*f);}if(P.Bolt)P.Bolt.visible=!(OG.hp&&OG.hp.o&&own);}
+/* ---- the left button ---- */
+function ogTool(k){if(k==='dvharpoon')ogShoot();else if(k==='dvcamera')ogPhoto();else if(k==='dvfinder')ogPing(1);else if(k==='dvspray')ogSpray();else if(k==='dvtent')ogTent();else if(k==='dvscooter'&&!fp.swim)toast('The sea scooter works in the water · hold W');}
+/* the ray from your eye, and where it meets something: solids of the city, the ground, an enemy */
+function ogRay(len){const o=camera.position.clone(),d=camera.getWorldDirection(new THREE.Vector3());if(fp.tp){const t0=Math.max(0,tpEye.clone().sub(o).dot(d)-.4);o.addScaledVector(d,t0);}let t=len;if(ATL.on){const a=atlRay(o,d,len);if(a<t)t=a;}for(let s=.4;s<t;s+=.4){_ogA.copy(o).addScaledVector(d,s);const l=_ogA.length();if(l<R+groundH(_ogB.copy(_ogA).divideScalar(l))){t=s;break;}}return{o,d,t,p:o.clone().addScaledVector(d,t)};}
+/* ---- harpoon ---- the bolt flies out on its line, bites, and is reeled back in */
+function ogMuzzle(out){const T=TOON.av,H=T&&T.ogT;if(fp.tp&&H&&H.o&&H.k==='dvharpoon'){T.root.updateWorldMatrix(true,false);T.mov.updateWorldMatrix(true,false);return out.set(0,.1175,.5).applyMatrix4(H.o.matrix).applyMatrix4(T.mov.matrixWorld);}const r=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion),u=new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion);return out.copy(camera.position).addScaledVector(camera.getWorldDirection(_ogD),.75).addScaledVector(r,.17).addScaledVector(u,-.13);}
+function ogShoot(){if(OG.hp)return;const P=ogGet('harpoon');if(!P||!P.Bolt)return;if(!OG.bolt){const g=OG.bolt=new THREE.Group(),b=ogMake(P,.0065,['Bolt']);g.add(b);b.position.z=-.75;const l=OG.line=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,1,5,1,true).rotateX(Math.PI/2).translate(0,0,.5),new THREE.MeshBasicMaterial({color:0xe8dcc0}));l.frustumCulled=false;l.raycast=()=>{};scene.add(g,l);}
+  const a=ogRay(OGV.harpR),m=ogMuzzle(new THREE.Vector3()),d=a.p.clone().sub(m).normalize();/* what he meant to hit: the hunter nearest the line of the shot; the bolt bends after it a little */let aim=null,ab=1e9;for(const E of ENEMIES){const c=E.pos&&E.pos();if(!c)continue;const v=_ogA.copy(c).sub(a.o),l=v.dot(a.d);if(l<.5||l>OGV.harpR+2)continue;const q=v.addScaledVector(a.d,-l).length()-(E.r||.4);if(q<.35+l*.09&&q+l*.05<ab){ab=q+l*.05;aim=E;}}OG.hp={t:0,o:1,ph:0,p:m.clone(),q:m.clone(),d,l:0,b:0,aim};OG.bolt.visible=OG.line.visible=true;try{sample('atl-dash',{g:.35,rate:1.7});sample('impact-medium-soft',{g:.6,rate:1.5});sample('whoosh-fast-soft',{g:.5,rate:1.2});}catch(e){}VIT.shake=Math.max(VIT.shake||0,.35);}
+function ogHarpTick(dt){const H=OG.hp;if(!H)return;H.t+=dt;if(!fp||fp.inRocket||flight){OG.hp=null;if(OG.bolt)OG.bolt.visible=OG.line.visible=false;return;}if(!H.o){if(H.t>=OGV.harpT)OG.hp=null;return;}
+  if(H.ph===0){const st=34*dt;if(H.aim){const c=H.aim.pos();if(c){_ogA.copy(c).sub(H.p);const l=_ogA.length();if(_ogA.dot(H.d)>0&&l>.1)H.d.lerp(_ogA.multiplyScalar(1/l),Math.min(1,dt*9)).normalize();else H.aim=null;}}H.q.copy(H.p);H.p.addScaledVector(H.d,st);H.l+=st;H.b-=dt;if(H.b<0&&OG.un){H.b=.018;oxBub(H.p,{n:1,sp:.03,s:.018,up:.4});}
+    /* what it meets on the way */let hit=null,hd=9;for(const E of ENEMIES){const c=E.pos();if(!c)continue;const t=Math.max(0,Math.min(1,_ogA.copy(c).sub(H.q).dot(_ogB.copy(H.p).sub(H.q))/Math.max(1e-6,_ogB.lengthSq())));_ogA.copy(H.q).addScaledVector(_ogB,t);const q=_ogA.distanceTo(c)-(E.r||.4);if(q<.22&&q<hd){hd=q;hit=E;}}
+    const l=H.p.length();if(hit){hit.hit({dmg:OGV.harp*buffMul('dmg'),p:H.p.clone(),dir:H.d.clone()});H.ph=1;H.w=.18;H.E=hit;H.c=hit.pos().clone();try{sample('impact-deep-hard',{g:.8,rate:1.35});sample('atl-bite',{g:.3,rate:1.6});}catch(e){}oxBub(H.p,{n:12,sp:.15,s:.03,j:1.4});}
+    else if(l<R+groundH(_ogA.copy(H.p).divideScalar(l))||ATL.on&&atlRay(H.q,H.d,st+.3)<st+.25){H.ph=1;H.w=.12;try{sample('mechanical-latch-heavy',{g:.4,rate:1.9});}catch(e){}oxBub(H.p,{n:6,sp:.08,s:.022,j:.8});}
+    else if(H.l>=OGV.harpR){H.ph=1;H.w=.02;}}
+  else if(H.ph===1){H.w-=dt;if(H.E){const c=H.E.pos();if(c){H.p.add(_ogA.copy(c).sub(H.c));H.c.copy(c);}}if(H.w<=0){H.ph=2;try{sample('mechanical-ratchet-heavy',{g:.28,rate:1.7,dur:.6});}catch(e){}}}
+  const m=ogMuzzle(_ogC);if(H.ph===2){const v=_ogA.copy(m).sub(H.p),l=v.length(),s=(20+H.t*16)*dt;if(l<s+.1){H.o=0;OG.bolt.visible=OG.line.visible=false;try{sample('mechanical-latch-light',{g:.5,rate:1.2});}catch(e){}if(H.t>=OGV.harpT)OG.hp=null;return;}H.p.addScaledVector(v,s/l);H.d.copy(v).multiplyScalar(-1/l);}
+  OG.bolt.position.copy(H.p);OG.bolt.quaternion.setFromUnitVectors(LA.Z,H.d);const b=_ogB.copy(H.p).addScaledVector(H.d,-.72),L=OG.line;L.position.copy(m);_ogA.copy(b).sub(m);const n=Math.max(.01,_ogA.length());L.quaternion.setFromUnitVectors(LA.Z,_ogA.multiplyScalar(1/n));L.scale.set(1,1,n);}
+/* ---- spray ---- */
+function ogSpray(){if(OG.sp)return;if(!((profile.res.dvspray||0)>0))return;OG.sp={t:0,d:0,b:0};try{sample('lum-hiss',{g:.7,rate:1.5});sample('lum-hiss',{at:.45,g:.7,rate:1.35});}catch(e){}}
+function ogSprayTick(dt){const S=OG.sp;if(!S)return;S.t+=dt;S.b-=dt;if(S.b<0&&S.t>.12&&S.t<1.15&&fp){S.b=.03;const d=camera.getWorldDirection(new THREE.Vector3()),r=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion),b=fp.p.clone().multiplyScalar(R+fp.y+1.15).addScaledVector(fp.f,.45);d.addScaledVector(r,Math.sin(S.t*8)*.8).normalize();ogCloud(b,d);}
+  if(!S.d&&S.t>1){S.d=1;profile.res.dvspray=Math.max(0,(profile.res.dvspray||0)-1);buffAdd('repel');saveProfile();hotSig='';renderHot();toast(`The hunters of the sea leave you alone for ${Math.round(profile.buffs&&profile.buffs.repel||OGV.spray)} seconds`,true);}if(S.t>1.4)OG.sp=null;}
+/* its yellow cloud: a few inked puffs of three or four balls, lighter on top; the remote throws up sand with them (col: colours to choose from, sz: size) */
+function ogPuffGeo(){const b=[[0,0,0,1],[.72,-.18,.12,.62],[-.66,-.10,-.20,.70],[.10,.52,-.30,.66],[-.08,-.16,.70,.60],[.16,.05,-.72,.58]],P=[],C=[];for(const q of b){const g=OG_BALL.attributes.position;for(let i=0;i<g.count;i++){const y=g.getY(i),l=y>.45?1.10:y>-.25?1:.80;P.push(q[0]+g.getX(i)*q[3],q[1]+y*q[3],q[2]+g.getZ(i)*q[3]);C.push(l,l*(y<-.25?.94:1),l*(y<-.25?.88:1));}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.scale(.78,.78,.78);return g;}
+function ogPuffInk(){const b=ogPuffGeo(),p=b.attributes.position,n=OG_BALL.attributes.position,c=n.count;for(let i=0;i<p.count;i++){const j=i%c;p.setXYZ(i,p.getX(i)+n.getX(j)*.075,p.getY(i)+n.getY(j)*.075,p.getZ(i)+n.getZ(j)*.075);}return b;}
+var OGC={g:null,p:[]};
+function ogCloud(p,d,col,sz=1){if(!OGC.g){OGC.geo=ogPuffGeo();OGC.ig=ogPuffInk();OGC.g=new THREE.Group();scene.add(OGC.g);}let o=OGC.p.find(q=>q.a>=1);if(!o){if(OGC.p.length>=46)return;const m=new THREE.Mesh(OGC.geo,new THREE.MeshBasicMaterial({color:0xffc936,vertexColors:true})),k=new THREE.Mesh(OGC.ig,OGC.ink||(OGC.ink=new THREE.MeshBasicMaterial({color:0x5a3410,side:THREE.BackSide})));k.raycast=m.raycast=()=>{};m.add(k);m.userData.noShadow=1;OGC.g.add(m);o={m,v:new THREE.Vector3()};OGC.p.push(o);}o.a=0;o.w=1.1+.7*Math.random();o.s=(.07+.09*Math.random())*sz;o.m.visible=true;o.m.scale.setScalar(.001);/* upright, and turned any way */o.m.quaternion.setFromUnitVectors(LA.Y,_ogC.copy(p).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(LA.Y,Math.random()*6.28));const cs=col||[0xffd34a,0xffb52e,0xffe58a];o.m.material.color.setHex(cs[Math.floor(Math.random()*cs.length)]);o.m.position.copy(p);o.v.copy(d).multiplyScalar(col?2.6+Math.random():3.4+1.4*Math.random()).add(_ogA.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(1.1));}
+var OG_BALL=new THREE.IcosahedronGeometry(1,3);
+function ogCloudTick(dt){for(const o of OGC.p){if(o.a>=1)continue;o.a+=dt/o.w;if(o.a>=1){o.m.visible=false;continue;}o.v.multiplyScalar(Math.pow(.04,dt));o.m.position.addScaledVector(o.v,dt);const k=Math.min(1,o.a*5);o.m.scale.setScalar(Math.max(.001,o.s*(k*(1+1.1*o.a))*(1-Math.pow(o.a,4))));}}
+/* ---- camera ---- */
+var OG_PH={sardine:['Sardines',60],clown:['Clownfish',120],btang:['Blue tang',90],ytang:['Yellow tang',90],angel:['Angelfish',100],butter:['Butterflyfish',100],idol:['Moorish idol',130],parrot:['Parrotfish',130],lion:['Lionfish',220],puffer:['Pufferfish',180],grouper:['Grouper',160],barra:['Barracuda',200],tuna:['Tuna',160],anthias:['Anthias',90],lantern:['Lanternfish',260],angler:['Anglerfish',480],seahorse:['Seahorse',280],moray:['Moray eel',300],manta:['Manta ray',340],turtle:['Sea turtle',260],jelly:['Jellyfish',180],octo:['Octopus',360],crab:['Crab',140],mola:['Sunfish',420],dolphin:['Dolphin',320],
+  whale:['Sperm whale',700],squid:['Giant squid',800],croc:['Crocodile shark',600],mega:['Megalodon',900],asquid:['Alien squid',900],sword:['Alien swordfish',650]};
+/* what's in the picture: the biggest thing near the middle, nothing solid before it */
+function ogSubject(){const o=camera.position,d=camera.getWorldDirection(new THREE.Vector3());let b=null,bs=0;const see=(k,p,L)=>{const v=_ogA.copy(p).sub(o),l=v.length();if(l>14+L*7||l<.2)return;const c=v.dot(d)/l;if(c<.90-Math.min(.35,L/l*.4))return;const s=L/l*(.4+c)*(profile.dvPh&&profile.dvPh[k]?.6:1);if(s>bs&&!(atlRay(o,v.clone().divideScalar(l),Math.max(.2,l-L*.6))<1e8)){bs=s;b={k,p:p.clone(),l};}};
+  if(ATL.on){for(const S of FSH.sc){if(!S.on||!OG_PH[S.kind])continue;for(let i=0;i<S.n;i++)see(S.kind,_ogB.set(S.P[i*3],S.P[i*3+1],S.P[i*3+2]),S.L[i]);}for(const G of GNT.list)if(G.mode!=='gone'&&OG_PH[G.kind])see(G.kind,_ogB.copy(G.p),G.L*.8);}return bs>.012?b:null;}
+function ogPhoto(){if(OG.ph)return;OG.ph={t:0,fl:0,s:0};try{sample('mechanical-latch-light',{g:.35,rate:1.3});}catch(e){}}
+function ogPhotoTick(dt){const P=OG.ph;if(!P)return;P.t+=dt;P.fl=Math.max(0,1-Math.abs(P.t-.34)*7);if(!P.s&&P.t>.32){P.s=1;try{sample('mechanical-switch-heavy',{g:.6,rate:1.6});sample('mechanical-latch-heavy',{at:.05,g:.45,rate:1.9});sample('shimmer-short-soft',{at:.08,g:.2,rate:1.9});}catch(e){}P.sub=fp?ogSubject():null;let f=$('ogFl');if(!f){f=document.createElement('div');f.id='ogFl';f.setAttribute('aria-hidden','true');document.body.appendChild(f);}f.classList.remove('on');void f.offsetWidth;f.classList.add('on');}
+  if(P.s===1&&P.t>.36){P.s=2;OG.snap=1;}if(P.t>1.25)OG.ph=null;}
+/* the picture itself: this frame, as it is on the screen (from invMapFrame: right after it was drawn, before the hands and the maps) */
+{const i0=invMapFrame;invMapFrame=function(){if(OG.snap){OG.snap=0;try{ogDevelop();}catch(e){console.error(e);}}return i0();};}
+function ogDevelop(){const P=OG.ph,s=P&&P.sub,K=s&&OG_PH[s.k];let el=$('ogPh');if(!el){el=document.createElement('div');el.id='ogPh';el.setAttribute('role','status');el.innerHTML='<canvas width="300" height="200"></canvas><b></b><span></span>';document.body.appendChild(el);}const c=el.firstChild,x=c.getContext('2d'),W=canvas.width,H=canvas.height,w=Math.min(W,H*1.5)*.62,h=w/1.5;let cx=W/2,cy=H/2;if(s){const v=s.p.clone().project(camera);if(v.z<1){cx=(v.x*.75+1)/2*W;cy=(1-v.y*.75)/2*H;}}cx=Math.max(w/2,Math.min(W-w/2,cx));cy=Math.max(h/2,Math.min(H-h/2,cy));x.drawImage(canvas,cx-w/2,cy-h/2,w,h,0,0,300,200);
+  const ph=profile.dvPh=profile.dvPh||{},fresh=s&&!ph[s.k];let pay=0;if(fresh){ph[s.k]=1;pay=Math.round(K[1]*buffMul('loot'));state.credits=(state.credits||0)+pay;xpGain(Math.round(10+pay/12));saveProfile();try{commit();}catch(e){}const n=Object.keys(OG_PH).filter(k=>ph[k]).length;if(n>=Object.keys(OG_PH).length)achieve('dvphoto');}
+  el.children[1].textContent=s?K[0]:'Just water';el.children[2].textContent=s?fresh?`New · ₵${fmt(pay)}`:'You have this one':'';el.className=fresh?'new':'';void el.offsetWidth;el.classList.add('on');clearTimeout(ogDevelop.t);ogDevelop.t=setTimeout(()=>el.classList.remove('on'),4200);if(fresh)try{sample('celebration-popper',{g:.35,rate:1.2});}catch(e){}}
+/* ---- treasure finder ---- what's near: chests you haven't opened, pearls, air */
+function ogFinds(){const L=[];if(!fp||!ATL.on||!ATL.done)return L;const me=_ogA.copy(fp.p).multiplyScalar(R+fp.y+.8).clone(),add=(t,p)=>{const d=p.distanceTo(me);if(d<OGV.find)L.push({t,p,d});};for(const c of ATL.chest)if(!atlChestOpen(c.id))add('chest',c.p);for(const c of ATLF.clams||[])if(!(atlFinds()['p'+atlClamId(c)]>Date.now()-ATL_AGAIN))add('pearl',c.p);if(typeof SEAC!=='undefined')for(const w of SEAC.wells||[])add('air',w.p);return L.sort((a,b)=>a.d-b.d);}
+var OGF={cv:null,tx:null,m:null,L:[],t:0,a:0};
+function ogFindMat(){if(OGF.m)return OGF.m;OGF.cv=document.createElement('canvas');OGF.cv.width=OGF.cv.height=192;OGF.tx=new THREE.CanvasTexture(OGF.cv);OGF.tx.colorSpace=THREE.SRGBColorSpace;/* the disc's own uv: from where a point is */OGF.m=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{t:{value:OGF.tx}},vertexShader:'varying vec2 vU;void main(){vU=vec2(.5-(position.x+.006)/.108,.5+(position.y-.114)/.108);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D t;varying vec2 vU;void main(){gl_FragColor=vec4(texture2D(t,vU).rgb,1.);\n#include <colorspace_fragment>\n}'});ogFindDraw();return OGF.m;}
+function ogFindDraw(){const c=OGF.cv;if(!c)return;const x=c.getContext('2d'),r=96;x.fillStyle='#0c3b2e';x.fillRect(0,0,192,192);x.save();x.translate(96,96);const g=x.createConicGradient(OGF.a-Math.PI/2,0,0);g.addColorStop(0,'rgba(120,255,190,0)');g.addColorStop(.72,'rgba(120,255,190,0)');g.addColorStop(1,'rgba(120,255,190,.55)');x.fillStyle=g;x.beginPath();x.arc(0,0,r,0,7);x.fill();x.strokeStyle='#3fae7c';x.lineWidth=3;for(const q of[30,60,88]){x.beginPath();x.arc(0,0,q,0,7);x.stroke();}x.beginPath();x.moveTo(-r,0);x.lineTo(r,0);x.moveTo(0,-r);x.lineTo(0,r);x.stroke();
+  if(fp){const rt=_ogB.crossVectors(fp.f,fp.p).normalize().clone(),me=fp.p.clone().multiplyScalar(R+fp.y+.8);for(const q of OGF.L){const v=q.p.clone().sub(me),a=v.dot(rt),b=v.dot(fp.f),l=Math.hypot(a,b)||1,k=Math.min(1,q.d/OGV.find)*86,px=a/l*k,py=-b/l*k,an=Math.atan2(px,-py),df=((OGF.a-an)%6.2832+12.5664)%6.2832,al=.35+.65*Math.exp(-df*.55);x.globalAlpha=al;x.lineWidth=5;x.strokeStyle='#08261d';x.fillStyle={chest:'#ffd23f',pearl:'#ff9ad0',air:'#7fe3ff'}[q.t];x.beginPath();if(q.t==='chest')x.rect(px-10,py-8,20,16);else x.arc(px,py,q.t==='air'?9:8,0,7);x.stroke();x.fill();if(q.t==='air'){x.fillStyle='#fff';x.beginPath();x.arc(px-3,py-3,2.500,0,7);x.fill();}}x.globalAlpha=1;}
+  x.fillStyle='#e9fff4';x.strokeStyle='#08261d';x.lineWidth=5;x.beginPath();x.moveTo(0,-13);x.lineTo(9,9);x.lineTo(0,4);x.lineTo(-9,9);x.closePath();x.stroke();x.fill();x.restore();OGF.tx.needsUpdate=true;}
+function ogPing(){OGF.a=0;OG.fb=.3;try{sample('atl-whale-click',{g:.5,rate:1.4});sample('props-drip',{g:.4,rate:1.4,at:.1});}catch(e){}const q=OGF.L.find(q=>q.t!=='air');toast(q?`${q.t==='chest'?'A chest':'A pearl'} · ${Math.round(q.d)} m away`:`No chest or pearl within ${OGV.find}m`,!!q);}
+function ogFindTick(dt){const on=!!fp&&heldItem()==='dvfinder'&&!fp.inRocket;if(!on){OGF.L=[];return;}OGF.t-=dt;OGF.a=(OGF.a+dt*3.1)%6.2832;OG.fb=Math.max(0,(OG.fb||0)-dt);if(OGF.t<0){OGF.t=.4;OGF.L=ogFinds();}OGF.dr=(OGF.dr||0)-dt;if(OGF.dr<0){OGF.dr=.06;ogFindDraw();}
+  const q=OGF.L.find(q=>q.t!=='air');OGF.b=(OGF.b||0)-dt;if(q&&OGF.b<0&&!oxPause()){OGF.b=.16+2.1*Math.pow(q.d/OGV.find,1.1);OG.fb=.09;try{sample('atl-whale-click',{g:.16,rate:1.9});}catch(e){}}}
+/* the same marks on the map in the corner; without the finder only the air, the remote and the tent (seaMarks, 13m8c) */
+{const m0=renderMap;renderMap=function(){m0();const L=seaMarks(OGF.L.slice());if(!L.length||!fp){if(OGF.box){OGF.box.remove();OGF.box=null;}return;}const el=$('minimap'),w=el.clientWidth,h=el.clientHeight;if(w<10)return;let b=OGF.box;if(!b||b.parentNode!==el){b=OGF.box=document.createElement('div');b.id='ogMap';el.appendChild(b);}while(b.childElementCount<L.length)b.appendChild(document.createElement('i'));L.forEach((q,i)=>{const e=b.children[i],v=_ogA.copy(q.p).normalize().multiplyScalar(R).project(mapCam),m=Math.max(Math.abs(v.x),Math.abs(v.y));e.className=q.t;e.style.display=m>.95?'none':'';e.style.left=(v.x+1)/2*w+'px';e.style.top=(1-v.y)/2*h+'px';});for(let i=L.length;i<b.childElementCount;i++)b.children[i].style.display='none';};}
+/* ================= first person ================= the tool in front of you, his fists on the grips, his arms from below */
+const OG_FP={dvscooter:{s:.62,p:[0,-.235,-.60],e:[.06,0,0],g:[[-.27,.02,-.15],[.27,.02,-.15]],h:[[0,2.2,0],[0,.94,0]]},dvharpoon:{s:.62,p:[.17,-.175,-.38],e:[.03,.05,0],g:[[0,-.03,0],[0,.015,.36]],h:[[.1,2.25,0],[-1.25,1.25,.0]]},
+  dvcamera:{s:.60,p:[.0,-.215,-.46],e:[-.05,0,0],use:[0,-.085,-.34],g:[[-.178,0,0],[.178,0,0]],h:[[0,2.2,0],[0,.94,0]]},dvfinder:{s:.78,p:[.185,-.195,-.43],e:[-.12,-.18,0],one:1,g:[[0,-.02,0]],h:[[0,2.3,0]]},dvspray:{s:.85,p:[.20,-.175,-.44],e:[0,.05,0],use:[.10,-.10,-.50],one:1,g:[[0,-.03,0]],h:[[0,2.3,0]]},dvtent:{s:.085,p:[.20,-.140,-.44],e:[.1,.5,0],one:1,g:[[0,-.55,0]],h:[[0,2.3,0]]}};
+var OGVM={g:null,it:{},k:null,e:0};
+function ogVMSetup(){if(OGVM.g)return true;if(!DRILL.fist||typeof drawnMat!=='function')return false;const V=OGVM,g=V.g=new THREE.Group();V.H=[uvFist(),uvFist()];V.H[1].scale.z=-1;V.arm=[0,1].map(()=>{const a=new THREE.Mesh(new THREE.BufferGeometry(),ARM_M),k=new THREE.Mesh(a.geometry,INK_ARM);a.add(k);g.add(a);return a;});g.add(...V.H);g.traverse(o=>{o.frustumCulled=false;o.userData.fpHand=true;});g.visible=false;vmCam.add(g);return true;}
+{const u0=useVMTick;useVMTick=function(dt,held){u0(dt,held);ogVMTick(dt,held);};}
+function ogVMTick(dt,held){const V=OGVM,want=OG_FP[held]?held:null;if(!V.g&&!want)return;if(!ogVMSetup())return;const ok=!!fp&&!fp.tp&&!fp.inRocket&&!flight&&!scope&&!fp.dive&&!fp.hs&&!VIT.down&&!VIT.use&&!fp.sit&&!ATL.ride;const k=ok?want:null;if(V.k!==k&&V.e<.03){V.k=k;}V.e+=((V.k===k&&k?1:0)-V.e)*Math.min(1,dt*11);if(V.e<.02&&!k)V.k=null;const K=V.k;V.g.visible=!!K&&V.e>.01;if(!V.g.visible)return;
+  if(!V.it[K]){const m=ogHeldModel(K);if(!m){V.g.visible=false;return;}m.traverse(o=>{o.frustumCulled=false;});const P=new THREE.Group();P.userData.vmThing=1;P.add(m);V.it[K]=P;V.g.add(P);P.userData.m=m;}for(const q in V.it)V.it[q].visible=q===K;ARM_M.uniforms.uCol.value.set(fpArmCol());
+  const D=OG_FP[K],P=V.it[K],X=ogUse(K)||{},t=OG.T,mv=fp&&(OG.fw||0)!==0?1:0,wk=.007*mv*Math.sin(t*(fp&&fp.swim?3.2:9)),bob=.0045*Math.sin(t*2.1),p=new THREE.Vector3(...D.p);if(D.use)p.lerp(_ogA.set(...D.use),X.k||0);p.y+=bob+wk-.40*(1-V.e);p.x+=.5*wk;const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(D.e[0],D.e[1]+Math.PI,D.e[2],'YXZ'));
+  if(K==='dvscooter'){const g=OG.sc;p.z+=.05*g;p.x+=.0022*g*Math.sin(t*63);p.y+=.0022*g*Math.sin(t*57)-.015*g;q.premultiply(new THREE.Quaternion().setFromAxisAngle(LA.X,-.05*g));}if(X.kick){p.z+=.075*X.kick;q.premultiply(new THREE.Quaternion().setFromAxisAngle(LA.X,.16*X.kick));}if(X.sway){p.x+=.09*Math.sin(X.sway)*(X.k||0);q.premultiply(new THREE.Quaternion().setFromAxisAngle(LA.Y,-.6*Math.sin(X.sway)*(X.k||0)));}
+  P.position.copy(p);P.quaternion.copy(q);P.scale.setScalar(D.s);ogToolTick(P.userData.m,K,dt,X,true);
+  /* seen from behind, his right hand is on the model's right, which is its -x side */
+  V.H.forEach((h,i)=>{const on=!(i&&D.one);h.visible=V.arm[i].visible=on;if(!on)return;const s=i?-1:1;h.position.set(...D.g[i]).multiplyScalar(D.s).applyQuaternion(q).add(p);const e=D.h[i];h.quaternion.copy(new THREE.Quaternion().setFromEuler(new THREE.Euler(D.e[0]+(X.kick?.16*X.kick:0),0,0))).multiply(_uvE(e[0],e[1],e[2]));h.updateMatrix();uvArm(i,h,new THREE.Vector3(s*(D.one?.36:.34),-.50,-.12),false,V.arm);});}
+/* the diving suit's sleeves on his arms */
+{const c0=fpArmCol;fpArmCol=function(){return ogAct('dvsuit')?ogCol('dvsuit')[1]:c0();};}
+/* the rim of a mask or a helmet round the view */
+const OG_RIM={mask:'<path fill-rule="evenodd" d="M-400-400H2000V1300H-400ZM290 95C420 40 640 52 800 60c160-8 380-20 510 35 95 42 120 170 108 330-14 190-95 330-260 372-150 38-240-25-292-98-26-36-66-36-92 0-52 73-142 136-292 98-165-42-246-182-260-372-12-160 13-288 108-330Z" fill="#16202c" fill-opacity=".8"/><path d="M290 95C420 40 640 52 800 60c160-8 380-20 510 35 95 42 120 170 108 330-14 190-95 330-260 372-150 38-240-25-292-98-26-36-66-36-92 0-52 73-142 136-292 98-165-42-246-182-260-372-12-160 13-288 108-330Z" fill="none" stroke="#ff8a2e" stroke-width="26"/><path d="M306 112C430 60 640 72 800 80c160-8 370-20 494 32" fill="none" stroke="#ffd9a8" stroke-width="7" opacity=".8"/>',
+  brass:'<path fill-rule="evenodd" d="M-400-400H2000V1300H-400ZM800 18a590 432 0 1 0 1 0Z" fill="#6b4413" fill-opacity=".86"/><path d="M800 18a590 432 0 1 0 1 0Z" fill="none" stroke="#e8ab3e" stroke-width="44"/><path d="M800 40a565 410 0 1 0 1 0Z" fill="none" stroke="#5b3910" stroke-width="9"/><path d="M330 205A590 432 0 0 1 640 38" fill="none" stroke="#fff0c0" stroke-width="12" stroke-linecap="round"/>'};
+function ogRim(){let el=$('ogRim');const W=ogSet(),on=!!fp&&!fp.tp&&!profile.armor&&!fp.inRocket&&!flight&&!scope&&!fp.dive&&!fp.hs&&!VIT.down&&!intro&&!CIN.on,k=!on?'':W.head==='dvbrass'?'brass':W.head==='dvbubble'?'bubble':W.face==='dvmask'&&OG.un?'mask':'';if(k===OG.rim)return;OG.rim=k;if(!el){if(!k)return;el=document.createElement('div');el.id='ogRim';el.setAttribute('aria-hidden','true');document.body.appendChild(el);}
+  if(k&&el.dataset.k!==k){el.dataset.k=k;el.innerHTML=k==='bubble'?'<i></i><b></b>':`<svg viewBox="0 0 1600 900" preserveAspectRatio="none"><g transform="${k==='mask'?'translate(800 452) scale(1.2 1.075) translate(-800 -468)':'translate(800 450) scale(1.22 1.16) translate(-800 -450)'}">${OG_RIM[k]}</g></svg><b></b>`;}el.className=k?'on '+k:'';}
+/* ---- every frame ---- */
+{const h0=hpTick;hpTick=function(dt){h0(dt);if(!profile||!state)return;if(OG.hp)ogHarpTick(dt);if(OG.sp)ogSprayTick(dt);if(OGC.p.length)ogCloudTick(dt);if(OG.ph)ogPhotoTick(dt);ogFindTick(dt);ogRim();
+  /* the scooter: a swirl of bubbles behind it, and its hum: the sea churning */if(OG.sc>.05&&fp){OG.sb=(OG.sb||0)-dt;if(OG.sb<0&&OG.un){OG.sb=.045;const b=_ogA.copy(fp.p).multiplyScalar(R+fp.y+.85).addScaledVector(camera.getWorldDirection(_ogB),-.1),a=OG.T*21,e=_ogC.crossVectors(fp.p,_ogB).normalize();b.addScaledVector(e,Math.cos(a)*.16).addScaledVector(fp.p,Math.sin(a)*.16);oxBub(b,{n:2,sp:.05,s:.026,up:.35,v:_ogD.copy(_ogB).multiplyScalar(-2.4)});}
+    OG.sh=(OG.sh||0)-dt;if(OG.sh<0){OG.sh=.9;try{sample('lum-gurgle',{g:.22*OG.sc,rate:1.9,dur:1.3,off:Math.random()});sample('bass-rumble-short',{g:.16*OG.sc,rate:2.4});}catch(e){}}}};}
+/* its picture turning in the panel, and small things in his hand */
+var OG_MAT_M={seaweed:'weed',seashell:'shell',seacoral:'coral',seasponge:'sponge',pearl:'oyster'};
+{const l0=lhMake;lhMake=function(k){const D=OGD[k];if(!D&&!OG_MAT_M[k])return l0(k);const again=()=>{if(IVP.k===k)ivpModel(k);};if(OG_MAT_M[k]){const P=ogGet('finds')||ogGet('finds',again);if(!P)return null;const g=ogMake(P,.0045,Object.keys(P).filter(n=>n===OG_MAT_M[k]||k==='pearl'&&n==='pearl'));if(k==='pearl'&&g.userData.P.pearl)g.userData.P.pearl.position.set(0,.075,.02);g.scale.setScalar(1.4);return g;}
+  /* `again` only while it's still being fetched: with it there, ogGet calls back at once, for ever */const P=ogGet(D.m[0])||ogGet(D.m[0],again);if(!P)return null;const w=D.sl&&!['dvscooter'].includes(k),nm=w?Object.keys(P).filter(n=>!/_reg$/.test(n)||D.sl==='back'):null,g=ogMake(P,w?.0042:{dvtent:.012}[k]||.0065,nm);if(w&&OG_HO[k])ogHoseStill(k,g);if(k==='dvfinder')g.userData.P.Screen.material=ogFindMat();const S=ogShow(k,g);if(w)g.scale.setScalar(1.4);else g.scale.setScalar(k==='dvtent'?.16:.7);const o=S||g,V=OG.pv&&OG_VIEW[k];if(V)o.rotation.set(OG.pv===2?V[0]:0,V[1],0);return o;};
+ /* standing up straight, not slanted like a tool, turned the way OG_VIEW says, before the sea instead of plain blue; the light there is never the one under water */
+ const i0=ivpModel,bg=()=>IVP.bg0||(IVP.bg0=IVP.sc.background);ivpModel=function(id){const D=OGD[id];if(!D){i0(id);if(IVP.sc)IVP.sc.background=bg();return;}const f0=foodIs;foodIs=()=>true;OG.pv=1;try{i0(id);}finally{foodIs=f0;OG.pv=0;}if(IVP.sc){bg();IVP.sc.background=ogSea();const V=OG_VIEW[id];/* the box round it counts the ink and his arms stretched out: how much closer it may come */if(V&&IVP.obj){IVP.hh/=V[3];IVP.hr/=V[3];IVP.obj.rotation.x=V[0];}}if(IVP.ok!==id){IVP.ok=id;IVP.tA=performance.now();}};
+ const f0=ivpFrame;ivpFrame=function(){if(typeof SEAC!=='undefined'&&SEAC.sh&&SEAC.sh.t>.3)return;/* the panel has slid away for the show */const V=OGD[IVP.k]&&OG_VIEW[IVP.k],l=SEA.l[0];if(V){const t=(performance.now()-IVP.tA)/1000;IVP.t0=performance.now()-1000/.7*(V[2]?V[2]*Math.sin(t*.8):t*.6);}/* a wide, low box: not so close */const e=$('invItemPic'),h0=IVP.hh;if(V&&e.clientWidth>e.clientHeight*1.5)IVP.hh*=V[3]*1.08;SEA.l[0]=0;try{f0();}finally{SEA.l[0]=l;IVP.hh=h0;}};}
+/* [tilt towards you, first turn, how far it swings to and fro (none: it goes all the way round)] */
+const OG_VIEW={dvflippers:[.95,3.35,.6,1.25],dvracers:[.95,3.35,.6,1.25],dvboots:[.22,-.6,0,1.6],dvswim:[0,-.35,0,2.3],dvsuit:[0,-.35,0,1.9],dvweights:[.42,-.4,0,1.4],dvscooter:[.16,-.9,0,1.7],dvsnorkel:[0,-1.0,0,1.15],dvtank1:[.04,2.7,0,1.35],dvtank2:[.04,2.7,0,1.35],dvrebreather:[.04,2.65,0,1.3],dvbubble:[.05,-.4,0,1.5],dvbrass:[.05,-.5,0,1.35],dvvest:[.04,-.4,0,1.35],dvbottle:[.05,-.6,0,.9],dvtent:[.16,-.5,0,1.7],dvmask:[.05,-.5,0,1.6],dvlamp:[.10,-.6,0,1.8],dvfinder:[.10,3.4,0,1],dvcamera:[.16,-.5,0,1.4],dvharpoon:[.10,-1.1,0,1.45],dvspray:[.05,-.5,0,.88],dvnetbag:[.05,-.5,0,1.7]};
+function ogSea(){if(ogSea.t)return ogSea.t;const c=document.createElement('canvas');c.width=128;c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#2d8fb0');g.addColorStop(.55,'#1d5f8f');g.addColorStop(1,'#163a68');x.fillStyle=g;x.fillRect(0,0,128,256);
+  /* shafts of light from above, a few bubbles */x.globalCompositeOperation='lighter';for(const[a,w,o]of[[20,16,.10],[58,26,.13],[98,12,.09]]){const q=x.createLinearGradient(0,0,0,210);q.addColorStop(0,`rgba(190,240,255,${o*1.6})`);q.addColorStop(1,'rgba(190,240,255,0)');x.fillStyle=q;x.beginPath();x.moveTo(a-w*.35,0);x.lineTo(a+w*.35,0);x.lineTo(a+w*1.1-14,256);x.lineTo(a-w*1.1-14,256);x.fill();}x.globalCompositeOperation='source-over';for(const[a,b,r]of[[16,196,4],[24,176,2.500],[110,150,3],[104,124,2],[112,60,3.500],[14,78,2.200],[118,230,4.500]]){x.beginPath();x.arc(a,b,r,0,7);x.strokeStyle='rgba(215,245,255,.42)';x.lineWidth=1.1;x.stroke();}
+  const t=ogSea.t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+/* a tank on its own: its mouthpiece hangs in front of it on its hose */
+function ogHoseStill(k,g){const p=new THREE.Vector3(-.0255,k==='dvrebreather'?.60:.52,.115),q=new THREE.Quaternion().setFromEuler(new THREE.Euler(.35,-.15,0)),M=new THREE.Matrix4().compose(p,q,new THREE.Vector3(1,1,1));for(const n in g.userData.P)if(/_reg$/.test(n)){g.userData.P[n].position.copy(p);g.userData.P[n].quaternion.copy(q);}for(const H of OG_HO[k]){const h=ogHose(H[4],H[5],H[6]),B=h.B;B[0].set(...H[0]);B[1].set(...H[1]).multiplyScalar(1.1).add(B[0]);B[3].set(...H[2]).applyMatrix4(M);B[2].set(...H[3]).multiplyScalar(1.1).transformDirection(M).multiplyScalar(Math.hypot(...H[3])*1.1).add(B[3]);g.add(h.m);}}
+/* a suit on its own: his shape without him */
+function ogShow(k,g){if(OGD[k].sl!=='body')return null;const s=ogSuitGeo(k);if(!s)return null;const U=(TOON.av||(ogShow.T=ogShow.T||newToon())).U;const c=ogCol(k),q={};for(const n in U||{})q[n]={value:U[n].value&&U[n].value.clone?U[n].value.clone():Array.isArray(U[n].value)?U[n].value.map(v=>v.clone?v.clone():v):0};if(!U)return null;const T={U:q,arm:[laNew(),laNew()],swK:0};for(let i=0;i<2;i++){const j=i*4,o=laAng(laNew(),i,.32,0,.05,0,0),A=q.uAg.value;A[j].copy(o.S);A[j+1].copy(o.S).lerp(o.E,.67);A[j+2].copy(o.W).lerp(o.E,.67);A[j+3].copy(o.W);q.uAq.value[i].set(o.Q.x,o.Q.y,o.Q.z,o.Q.w);}q.uTx.value=1/1024;q.uSkin.value=new THREE.Color('#28272b');q.uShoe.value=new THREE.Color('#a3000f');
+  const G=new THREE.Group(),X=ogX('body',c);for(const ink of[1,0]){const m=ogSuitMat(q,X,k,ink);if(!ink)m.side=THREE.DoubleSide;G.add(new THREE.Mesh(s,m));}for(const o of[...g.children]){const f=o.name[0],r=OG_RIDE[o.name[2]];if(!r)continue;const w=ogRideGeo(ogGet(OGD[k].m[0])[o.name],r);G.add(new THREE.Mesh(w.i,ogWornMat(q,'i',X)),new THREE.Mesh(w.g,ogWornMat(q,f,X)));}/* a stand-in box, for its size: the points are moved on the graphics card */const b=new THREE.Mesh(new THREE.BoxGeometry(k==='dvsuit'?.46:.26,k==='dvsuit'?.47:.42,.24),new THREE.MeshBasicMaterial({visible:false}));b.position.set(-.0255,.39,-.05);G.add(b);return G;}
+/* ---------- the sea remote, what the sea gives, air under water ----------
+   SEAC.AT = where the big remote stands on Atlantis' island [metres east, metres towards the city, which way it looks]; seaP(x,y,z) = a point beside it in its own metres (z out in front).
+   · Right click on it opens the crafting panel in its own mode (SEAC.on): only what's made here (RECIPES with at:'sea'), in the sections SEA_SECS, the camera out in front of it
+     (seaCam) with him beside it. A made thing pops out of the sand (seaShow, SEAC.sh.t runs its script SEA_T) and lands on him if its place is free. What you have: put on, take
+     off, other colours, or taken apart (all the material comes back).
+   · seaNear(): what's within reach: the remote, the tent, loose shells, plants (SEA_GET: what a kind gives and how much of it stays standing; it grows back after SEA_AGAIN s).
+     Pearls go in the bag while there's gear left that needs them, else they're sold at once as before.
+   · Air: SEAC.wells, basins with a column of big bubbles, set out so that you can go everywhere in the city from one to the next on one breath (tools/headless/dvwells.js measures it); and the
+     tent (ogTent). Inside one OX.free is kept up. All of it is made during the flight there (seaWork) and lives in ATL.g; nothing of it is saved
+   · The row of what he's wearing in the inventory: ogRow */
+var SEAC={on:false,AT:[-3.3,9.6,2.66],g:null,P:null,F:null,W:[],wells:[],k:0,sh:null,sec:null,sel:null,job:null,done:false,cut:[],sh3:[],gone:{},tent:null,fly:[],an:0,av:0,nod:0,nv:0,press:{},t:0,say:0};
+const SEA_AGAIN=240,SEA_KASE=['m_K','s_K','g_K','Screen','Lamp','Ant','Pad','Go','Knob','Wheel','B0','B1','B2','B3','B4','B5','B6','B7'],SEA_K0=new THREE.Vector3(0,1.125,-.115),SEA_AX=new THREE.Vector3(0,.2377,.9713),SEA_UP=new THREE.Vector3(0,.9713,-.2377);
+const SEA_SECS=[['swim','Swim','#5fd0f5','<path d="M4 18c3 0 3-2.500 6-2.500S13 18 16 18s3-2.500 6-2.500V21c-3 0-3 2.500-6 2.500S13 21 10 21s-3 2.500-6 2.500Z"/><path d="M5 13.500 13.500 8l4.500 5" fill="none" stroke-width="3.600"/><circle cx="20.500" cy="8" r="3.200"/>'],
+  ['air','Breathe','#ffd24a','<path d="M9 9.500C9 7 11 6 14 6s5 1 5 3.500V21a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3Z"/><path d="M11.500 3.500h5M14 3.500V6M9 13h10"/>'],
+  ['see','See','#8fe07a','<path d="M4 10.500C4 8 6 7 9 7h10c3 0 5 1 5 3.500 0 5-2 9-6 9-2 0-2.500-2.500-4-2.500s-2 2.500-4 2.500c-4 0-6-4-6-9Z"/><path d="M8 11.500c.5-1.200 1.500-1.700 3-1.700" stroke="#fff"/>'],
+  ['kit','Tools','#ff9d6b','<path d="M5 23 18.500 9.500"/><path d="M15 5.500 23.500 4 22 12.500 19 9.500Z"/>']];
+const _seA=new THREE.Vector3(),_seB=new THREE.Vector3(),_seC=new THREE.Vector3(),_seQ=new THREE.Quaternion(),_seM=new THREE.Matrix4(),seaSm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+/* a direction s metres from the pole at angle ph (0 = to the city, pi/2 = the reef) */
+const seaDir=(ph,s)=>{const a=s/ATL_R;return new THREE.Vector3(Math.sin(a)*Math.sin(ph),Math.cos(a),Math.sin(a)*Math.cos(ph));},seaXZ=(x,z)=>seaDir(Math.atan2(x,z),Math.hypot(x,z));
+/* a frame on the ground: up, right, front */
+function seaFrame(d,yaw=0,f0){const u=d.clone().normalize(),z=(f0?f0.clone():new THREE.Vector3(0,0,1));z.addScaledVector(u,-z.dot(u)).normalize().applyAxisAngle(u,yaw);return{o:u,x:new THREE.Vector3().crossVectors(u,z).normalize(),z};}
+const seaMat4=(F,h)=>new THREE.Matrix4().makeBasis(F.x,F.o,F.z).setPosition(_seA.copy(F.o).multiplyScalar(h));
+function seaP(x,y,z,out=new THREE.Vector3()){return out.set(x,y,z).applyMatrix4(SEAC.M);}
+/* ================= making it all, during the flight ================= */
+function seaWork(ms){if(SEAC.done)return true;ogGet('remote');ogGet('finds');const J=SEAC.job||(SEAC.job=seaBuild()),t=performance.now();do{let r;try{r=J.next();}catch(e){console.error('sea remote',e);SEAC.done=true;return true;}if(r.done){SEAC.done=true;return true;}if(r.value==='wait')return false;}while(ms==null||performance.now()-t<ms);return false;}
+{const w0=atlWork;atlWork=function(ms){w0(ms);if(ATL.done)seaWork(ms==null?40:Math.min(ms,5));else{ogGet('remote');ogGet('finds');}};}
+function*seaBuild(){const G=SEAC.W=new THREE.Group();ATL.g.add(G);
+  /* where it stands, and that it's solid */{const d=seaXZ(SEAC.AT[0],SEAC.AT[1]),D=atlDepth(d);SEAC.F=seaFrame(d,SEAC.AT[2]);SEAC.R0=ATL_R-D-.03;SEAC.M=seaMat4(SEAC.F,SEAC.R0);SEAC.p=d.clone().multiplyScalar(ATL_R-D);
+    const K=atlBuild(...atlUV(d),0,D,7001,{frame:SEAC.F,buf:atlBuf()});K.cc(.60,-.3,.62);K.cb(0,1.42,-.10,.60,.95,.30);K.cb(-.60,.30,.30,.22,.32,.16);}yield;
+  yield*seaWells(G);yield*seaShells(G);
+  while(!ogGet('remote'))yield'wait';const P=ogGet('remote'),g=SEAC.g=new THREE.Group(),M=ogMake(P,.0125),D=SEAC.P=M.userData.P,k=SEAC.K=new THREE.Group();yield;k.position.copy(SEA_K0);for(const n of SEA_KASE)if(D[n]){D[n].position.sub(SEA_K0);D[n].userData.p0=D[n].position.clone();k.add(D[n]);}M.add(k);g.add(M);g.matrixAutoUpdate=false;g.matrix.copy(SEAC.M);G.add(g);
+  D.Lamp.material=SEAC.lampM=new THREE.MeshBasicMaterial({color:0xff2a1a,toneMapped:false});seaScreen(D.Screen);yield;
+  /* rings of radio waves round the ball of its aerial; the star of light behind what it makes */
+  const pl=new THREE.PlaneGeometry(2,2),fx=(fs,o)=>{const m=new THREE.Mesh(pl,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uK:{value:0},uT:{value:0}},vertexShader:'varying vec2 vQ;void main(){vQ=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float uK,uT;varying vec2 vQ;'+fs}));m.visible=false;m.raycast=()=>{};m.userData.noShadow=1;m.renderOrder=o;m.frustumCulled=false;G.add(m);return m;};
+  SEAC.ring=fx('void main(){float r=length(vQ),a=0.,k=0.;for(int i=0;i<3;i++){float t=fract(uT-float(i)*.333),w=.035*(1.-t)+.012,d=abs(r-t),e=fwidth(r);k=max(k,smoothstep(w+.022+e,w+.022-e,d)*(1.-t*t));a=max(a,smoothstep(w+e,w-e,d)*(1.-t*t));}if(k*uK<.02||r>1.)discard;gl_FragColor=vec4(mix(vec3(.02,.03,.06),vec3(1.,.86,.25),a/max(k,.001)),k*uK);}',5);
+  SEAC.star=fx('void main(){float r=length(vQ),a=atan(vQ.y,vQ.x)+uT*.55,n=9.,q=abs(fract(a*n/6.2832)-.5)*2.,e=fwidth(r)*1.5,R0=.98-.16*step(.5,fract(a*n/12.566)),w=smoothstep(.36,.42,q+(r-.5)*.25);if(r>1.)discard;float al=(1.-smoothstep(R0*.55,R0,r))*w*.62+smoothstep(.62,.0,r)*.55;gl_FragColor=vec4(mix(vec3(1.,.80,.25),vec3(1.,.97,.78),smoothstep(.6,.1,r)),al*uK);}',2);yield;
+  if(flight&&renderer.compileAsync)try{ATL.g.visible=true;renderer.compileAsync(G,camera,scene).catch(()=>{});ATL.g.visible=ATL.on;}catch(e){}}
+/* ================= air wells ================= [s metres from the island, angle] or city [u, v]; each is moved to the nearest level, open bit of floor */
+const SEA_WELLS=[{u:-10.6,v:-116},{u:10.6,v:-94},{u:9.5,v:-71},{u:-41,v:-52},{u:-8.2,v:-40},{u:46,v:-41},{u:-29.5,v:-7},{u:29.5,v:9},{u:62,v:9},{u:12,v:52},{u:-15,v:62},{u:49,v:51},{u:-47,v:56},{u:-74,v:2},{u:78,v:-40},{u:-78,v:-46},{u:84,v:30},{u:-90,v:34},
+  {s:48,a:1.50},{s:84,a:1.62},{s:120,a:1.42},{s:50,a:3.10},{s:92,a:2.9},{s:58,a:-1.62},{s:106,a:-1.70},{s:116,a:-1.40},{s:148,a:-1.62}];
+function seaWellSpot(d0){const[e1,e2]=basisAt(d0),q=new THREE.Vector3(),n=new THREE.Vector3();for(let i=0;i<150;i++){const a=i*2.39996,r=.8*Math.sqrt(i);q.copy(d0).addScaledVector(e1,Math.cos(a)*r/ATL_R).addScaledVector(e2,Math.sin(a)*r/ATL_R).normalize();const D=atlDepth(q);if(D<5)continue;
+    let ok=true;for(let k=0;k<6&&ok;k++){const b=k*1.047;ok=Math.abs(atlDepth(n.copy(q).addScaledVector(e1,Math.cos(b)*1.5/ATL_R).addScaledVector(e2,Math.sin(b)*1.5/ATL_R).normalize())-D)<.42;}if(!ok)continue;
+    const L=atlNear(n.copy(q).multiplyScalar(ATL_R-D+1),7);for(const h of[.3,.9,1.8,3.2,5,7]){if(atlDist(n.copy(q).multiplyScalar(ATL_R-D+h),L,3)<(h<2?1.75:1.2)){ok=false;break;}}if(ok)return{d:q.clone(),D};}return null;}
+function seaWellGeo(){const K=atlFlatKit(4417),A=AM;K.tone(.55);K.lathe([[1.66,-.6],[1.66,.02],[1.56,.07],[1.10,.09]],30,A.mosaic,{cap:0});
+  for(let i=0;i<10;i++)K.at(Math.cos(i*.6283)*1.38,.05,Math.sin(i*.6283)*1.38,-i*.6283,()=>{K.rt(.4,.8);K.box(.13,.07,.46,A.gold,{b:.02});});
+  K.rt(.5,.7);K.lathe([[1.10,-.1],[1.10,.12],[1.00,.18],[.95,.34],[1.02,.43],[1.05,.52],[.98,.58],[.82,.58],[.76,.50],[.74,.24],[.02,.20]],30,A.marble,{cap:0});K.rt(.4,.6);K.lathe([[1.01,.225],[1.04,.25],[1.04,.29],[.99,.315]],30,A.bronze,{cap:0});
+  /* a lotus of bronze round the mouth, two rows */for(let j=0;j<2;j++)for(let i=0;i<8;i++)K.at(0,0,0,(i+j*.5)*.7854,()=>{K.rt(.3,.8);const s=j?.86:1;K.loft([[0,.40,.60*s],[0,.62,.80*s],[0,.88,.98*s],[0,1.12*(j?1.10:1),.98*s],[0,1.28*(j?1.12:1),.84*s]],[[.17*s,.035],[.25*s,.045],[.23*s,.04],[.13*s,.03],[.012,.012]],8,A.bronze,{up:[0,0,1]});});
+  /* the spring itself: a nozzle among crystals */K.rt(.4,.6);K.lathe([[.40,.18],[.42,.30],[.30,.40],[.21,.62],[.25,.70],[.20,.74],[.15,.70],[.13,.50]],16,A.gold,{cap:0});for(let i=0;i<9;i++){const a=i*.698+.2,r=.50+.05*(i%2);K.crystal(Math.cos(a)*r,.24,Math.sin(a)*r,.055+.02*(i%3),.34+.13*(i%3),-Math.cos(a)*.30,Math.sin(a)*.30);}
+  /* what grew there since */K.rt();for(let i=0;i<5;i++){const a=K.r(6.28);K.rock(Math.cos(a)*1.72,.02,Math.sin(a)*1.72,.14+K.r(.12),A.lime);}for(let i=0;i<6;i++){const a=K.r(6.28),r=1.02;K.rt(0,1);K.ball(Math.cos(a)*r,.50+K.pm(.05),Math.sin(a)*r,.07+K.r(.05),.06,.07+K.r(.05),A.coral,{seg:8});}return K.B.geo();}
+function seaColGeo(){const n=34,m=oxbMesh(n,true),A=m.geometry.attributes,q=atlRng(77);for(let i=0;i<n;i++){const b=i<4?2:i<13?1:0,a=q()*6.283,r=(b===2?.10:.30)*Math.sqrt(q()),sp=b===2?1.75:b?1.5:1.25+.4*q(),H=9.5;A.iP.setXYZW(i,Math.cos(a)*r,.72,Math.sin(a)*r,(i*.618+.1*q())%1);A.iU.setXYZW(i,0,1,0,b===2?.33+.08*q():b?.15+.08*q():.06+.06*q());A.iS.setXYZW(i,H/sp,sp,b===2?.16:.22+.30*q(),q());A.iV.setXYZ(i,0,0,0);}SEAC.colM=m.material;return m.geometry;}
+function*seaWells(G){const g=seaWellGeo();yield;const c=seaColGeo();yield;for(const w of SEA_WELLS){const S=seaWellSpot(w.u!=null?atlDir(w.u,w.v):seaDir(w.a,w.s));yield;if(!S)continue;const F=seaFrame(S.d,SEAC.wells.length*1.3),h=ATL_R-S.D,o=new THREE.Group(),b=new THREE.Mesh(g,atlMat()),k=new THREE.Mesh(c,SEAC.colM);o.matrixAutoUpdate=false;o.matrix.copy(seaMat4(F,h));b.castShadow=b.receiveShadow=true;b.userData.lsw=LIT.sw;k.renderOrder=3;k.userData.noShadow=1;k.frustumCulled=false;o.add(b,k);for(const m of[b,k])m.raycast=()=>{};o.visible=false;G.add(o);
+    /* solid: he swims over its rim, not through it */const K=atlBuild(...atlUV(S.d),0,S.D,7100+SEAC.wells.length,{frame:F,buf:atlBuf()});K.cc(1.02,-.3,.56);SEAC.wells.push({d:S.d,h,D:S.D,top:Math.min(9.5,S.D-.35),F,o,k,p:S.d.clone().multiplyScalar(h+.8),L:[0x9ff0ff,3.4,8,0]});}}
+/* is he in the bubbles? the well, or null */
+function seaInAir(){const h=R+fp.y;for(const w of SEAC.wells){const c=w.d.dot(fp.p);if(c<.99985)continue;const r=Math.acos(Math.min(1,c))*h,y=h+1.45-w.h;if(r<1.55&&y>.3&&y<w.top+1.6)return w;}return null;}
+/* ================= loose shells ================= on the beach, in the shallows and about the city */
+function*seaShells(G){while(!ogGet('finds'))yield'wait';const q=atlRng(2024),P=ogGet('finds'),L=SEAC.sh3,add=(d,D,s=1)=>{const kd=['shA','shB','shC'][q()<.5?0:q()<.62?1:2],F=seaFrame(d,q()*6.283),tilt=.10+.18*q();const m=seaMat4(F,ATL_R-D-.012);m.multiply(_seM.makeRotationX(tilt*(q()<.5?-1:1)));const z=s*(.85+.55*q());m.scale(_seB.set(z,z,z));L.push({k:kd,d,p:d.clone().multiplyScalar(ATL_R-D),m,id:'s'+L.length});};
+  /* the beach: a ring round the island, not in the palms and not on the steps */for(let i=0,n=0;i<200&&n<13;i++){const a=i*2.4,s=12.5+6.2*q(),d=seaDir(a,s),D=atlDepth(d);if(D>.12||D<-1.5)continue;if(Math.abs(d.x*ATL_R)<6.5&&d.z>0&&s>15)continue;if(SEAC.p&&d.distanceTo(SEAC.F.o)*ATL_R<2.4)continue;if(atlDist(_seA.copy(d).multiplyScalar(ATL_R-D+.3),atlNear(_seA,4),2)<.5)continue;if(L.some(o=>o.d.distanceTo(d)*ATL_R<2.6))continue;add(d,D,1.15);n++;}yield;
+  /* the shallows and the slopes round the island */for(let i=0;i<46;i++){const d=seaDir(q()*6.283,22+Math.pow(q(),1.5)*58),D=atlDepth(d);if(D<.9||Math.abs(d.x*ATL_R)<9&&d.z>0)continue;add(d,D,1.35);}yield;
+  /* the city */for(let i=0;i<54;i++){const d=atlDir((q()*2-1)*88,(q()*2-1)*74),D=atlDepth(d);if(atlDist(_seA.copy(d).multiplyScalar(ATL_R-D+.3),atlNear(_seA,4),2)<.4)continue;add(d,D,1.5);if((i&7)===7)yield;}
+  SEAC.shI={};for(const k of['shA','shB','shC']){const X=P[k],gi=X.i.clone(),p=gi.attributes.position,n=gi.attributes.normal;for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)+n.getX(i)*.006,p.getY(i)+n.getY(i)*.006,p.getZ(i)+n.getZ(i)*.006);const N=L.filter(o=>o.k===k).length||1,a=new THREE.InstancedMesh(X.g,ogMats().m,N),b=new THREE.InstancedMesh(gi,seaInk(),N);a.castShadow=a.receiveShadow=true;for(const m of[a,b]){m.count=0;m.frustumCulled=false;m.raycast=()=>{};G.add(m);}b.userData.ink=1;SEAC.shI[k]=[a,b];}SEAC.shAt=new THREE.Vector3(1e9,0,0);}
+var SEA_INK=null;function seaInk(){return SEA_INK||(SEA_INK=new THREE.MeshBasicMaterial({color:0x14100e,side:THREE.BackSide}));}
+function seaShellTick(){if(!SEAC.shI)return;const c=camera.position;if(SEAC.shAt.distanceTo(c)<5)return;SEAC.shAt.copy(c);const now=Date.now(),n={shA:0,shB:0,shC:0};for(const o of SEAC.sh3){if(o.p.distanceTo(c)>38||SEAC.gone[o.id]>now)continue;const[a,b]=SEAC.shI[o.k],i=n[o.k]++;a.setMatrixAt(i,o.m);b.setMatrixAt(i,o.m);}for(const k in n)for(const m of SEAC.shI[k]){m.count=n[k];m.instanceMatrix.needsUpdate=true;}}
+/* ================= what's within reach ================= */
+const SEA_GET={kelp:['seaweed',3,'Kelp','Cut some',.34],ribbon:['seaweed',2,'Ribbon weed','Cut some',.36],sgrass:['seaweed',1,'Sea grass','Pick some',.42],stag:['seacoral',2,'Staghorn coral','Break some off',.72],brain:['seacoral',1,'Brain coral','Break some off',.86],table:['seacoral',2,'Table coral','Break some off',.80],
+  fan:['seacoral',1,'Sea fan','Break some off',.70],lettuce:['seacoral',1,'Lettuce coral','Break some off',.74],tubes:['seasponge',1,'Tube sponge','Cut some',.62],barrel:['seasponge',2,'Barrel sponge','Cut some',.70],urchin:['seashell',1,'Sea urchin','Take the shell',.02]};
+function seaNear(){if(!fp||fp.inRocket||fp.dive||fp.hs||flight||VIT.down)return null;const me=_seA.copy(fp.p).multiplyScalar(R+fp.y+.75),T=SEAC.tent;if(T&&T.st===state&&!T.out&&_seB.copy(T.p).addScaledVector(T.d,.8).distanceTo(me)<2.3)return{k:'tent',t:'Air tent',s:'Pack it up'};
+  if(!ATL.on||!ATL.done||!SEAC.g||ATL.ride||GNT.held)return null;
+  if(SEAC.p&&_seB.copy(SEAC.p).addScaledVector(SEAC.F.z,.5).distanceTo(me)<2.7&&!SEAC.on)return{k:'remote',t:'The sea remote',s:'Make water gear'};
+  /* a little ahead of him, where he looks */const hx=_seC.copy(me).addScaledVector(fp.f,.55);let b=null,bd=1.75;const now=Date.now(),net=ogAct('dvnetbag')?OGV.net:1;
+  for(const o of SEAC.sh3){if(SEAC.gone[o.id]>now)continue;const d=o.p.distanceTo(hx)-.15;if(d<bd){bd=d;b={k:'shell',o,t:{shA:'Scallop shell',shB:'Whelk shell',shC:'Nautilus shell'}[o.k],s:'Pick it up',g:'seashell',n:net};}}
+  const F=ATLF;if(F.ready&&fp.y<.5){const x0=Math.floor(me.x/12),y0=Math.floor(me.y/12),z0=Math.floor(me.z/12);for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){const C=F.cells.get((x0+x)+'|'+(y0+y)+'|'+(z0+z));if(!C)continue;for(const c of C){const S=F.sp[c.s],Q=SEA_GET[S.id];if(!Q||c.cut)continue;/* the nearest point along it */const H=(S.H||(S.H=seaTall(S)))*c.sc,W=(S.W||.3)*c.sc,v=_seB.copy(hx).sub(c.p),t=Math.max(0,Math.min(H,v.dot(c.u))),d=v.addScaledVector(c.u,-t).length()-W*.75;if(d<bd-.02){bd=d;b={k:'plant',c,S,t:Q[2],s:Q[3],g:Q[0],n:Q[1]*net};}}}}
+  return b;}
+function seaTall(S){const g=S.im.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox;S.W=Math.min(1.2,(b.max.x-b.min.x+b.max.z-b.min.z)/4);return Math.max(.2,b.max.y);}
+const seaTip=q=>`<b>${q.t}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${q.s}${q.n?` · +${q.n} ${q.n===1?RES1[q.g]||RESN[q.g]:RESN[q.g]}`:''}</span></div>`;
+function seaUse(){const q=seaNear();if(!q)return false;if(q.k==='remote'){seaOpen();return true;}if(q.k==='tent'){seaTentPack();return true;}
+  const now=Date.now(),at=new THREE.Vector3();if(q.k==='shell'){SEAC.gone[q.o.id]=now+SEA_AGAIN*1000;SEAC.shAt.x=1e9;at.copy(q.o.p).addScaledVector(q.o.d,.08);}
+  else{const c=q.c;c.cut=now+SEA_AGAIN*1000;c.sc0=c.sc;c.sc*=SEA_GET[q.S.id][4];SEAC.cut.push(c);ATLF.at.set(1e9,0,0);at.copy(_seA).addScaledVector(fp.f,.7);}
+  seaTake(q.g,q.n,at,q.k==='shell'?q.o.k:null);return true;}
+/* into the bag: it flies to him, with its own sound */
+const SEA_SND={seaweed:[['foley-fabric-slide',.55,1.5],['whoosh-fast-soft',.25,1.5]],seashell:[['impact-light-soft',.5,1.9],['foley-plastic-slide',.25,1.7]],seacoral:[['mechanical-latch-light',.45,1.7],['impact-light-soft',.4,1.6]],seasponge:[['pop-large-bubble',.45,1.1],['foley-fabric-slide',.4,.9]],pearl:[['pop-large-bubble',.6,1.3],['shimmer-short-soft',.35,1.2]]};
+function seaTake(g,n,p,kind){profile.res[g]=(profile.res[g]||0)+n;saveProfile();hotSig='';try{renderHot();}catch(e){}for(const[i,[s,v,r]]of SEA_SND[g].entries())try{sample(s,{g:v,rate:r*(.94+.12*Math.random()),at:i*.05});}catch(e){}
+  if(OX.un||fp.swim&&fp.under)oxBub(p,{n:8,sp:.12,s:.028,j:.8});const P=ogGet('finds');if(P&&p){const o=ogMake(P,.0045,g==='seashell'&&kind?[kind]:[OG_MAT_M[g]].concat(g==='pearl'?['pearl']:[]));if(g==='pearl'&&o.userData.P.pearl)o.userData.P.pearl.position.set(0,.075,.02);o.position.copy(p);scene.add(o);SEAC.fly.push({o,t:0,p:p.clone(),s:g==='seaweed'?1.5:1.3});}
+  xpGain(g==='pearl'?20:1);toast(`+${n} ${n===1?RES1[g]||RESN[g]:RESN[g]}`,true);if(!profile.dvFound){profile.dvFound=1;setTimeout(()=>toast('The big remote on the island turns what the sea gives into water gear',true),2200);}}
+function seaFlyTick(dt){for(let i=SEAC.fly.length-1;i>=0;i--){const f=SEAC.fly[i];f.t+=dt/.62;if(f.t>=1||!fp){f.o.removeFromParent();SEAC.fly.splice(i,1);continue;}const t=f.t,e=t<.35?0:Math.pow((t-.35)/.65,2),u=fp.p,to=fp.tp?_seA.copy(u).multiplyScalar(R+fp.y+.85):_seA.copy(camera.position).addScaledVector(camera.getWorldDirection(_seB),.5).addScaledVector(u,-.42);f.o.position.copy(f.p).addScaledVector(u,.45*Math.sin(Math.min(1,t/.35)*1.57)).lerp(to,e);f.o.quaternion.setFromUnitVectors(LA.Y,u).multiply(_seQ.setFromAxisAngle(LA.Y,t*7));f.o.scale.setScalar(Math.max(.01,f.s*Math.min(1,t*6)*(1+.25*Math.sin(Math.min(1,t*3)*3.14))*(1-e*.8)));}}
+/* pearls: into the bag while something still needs one, else sold as before */
+function seaPearlNeed(){let n=0;for(const k in OGD)if(!OGD[k].c&&!((profile.res[k]||0)>0))n+=OGD[k].need.pearl||0;return n-(profile.res.pearl||0);}
+{const u0=atlUse;atlUse=function(){const q=atlReach();if(!q||q.k!=='pearl')return u0();const n=ogAct('dvnetbag')?OGV.net:1,need=Math.max(0,Math.min(n,seaPearlNeed()));if(need<=0&&n===1)return u0();atlFinds()['p'+atlClamId(q.c)]=Date.now();ATLF.at.set(1e9,0,0);if(need>0)seaTake('pearl',need,q.c.p.clone().addScaledVector(q.c.u,.3));
+  if(n>need){let c=0;for(let i=need;i<n;i++)c+=Math.round((350+Math.random()*350)*buffMul('loot'));lootGive({credits:c});if(need<=0)xpGain(20);setTimeout(()=>toast(`${n-need>1?n-need+' pearls':'A pearl'} · sold for ₵`+fmt(c),true),need>0?900:0);}saveProfile();return true;};}
+{const f0=fpInteract;fpInteract=function(how){if(how!=='click'&&fp&&!dlg&&!SEAC.on&&!(ATL.on&&atlReach())&&seaUse())return;return f0(how);};
+ const u0=updateBpTip0;updateBpTip0=function(el){const q=(ATL.on||SEAC.tent)&&!(ATL.on&&atlReach())?seaNear():null;if(q){el.innerHTML=seaTip(q);el.classList.add('on');return;}return u0(el);};}
+/* what was cut grows back while you're elsewhere (or after a good while anyway) */
+function seaGrow(){const now=Date.now();let ch=false;SEAC.cut=SEAC.cut.filter(c=>{if(c.cut>now||now-c.cut<6e5&&c.p.distanceTo(camera.position)<18)return true;c.sc=c.sc0;c.cut=0;ch=true;return false;});if(ch)ATLF.at.set(1e9,0,0);}
+/* ================= the tent ================= */
+function ogTent(){if(!fp||VIT.down||SEAC.pitch)return;const P=ogGet('tent');if(!P){toast('Unpacking the tent…');return;}const d=fp.p.clone().addScaledVector(fp.f,2.3/R).normalize(),sf=oxSurf(d);let h=groundH(d);const t=ATL.on?ogTop(d,fp.y+.6,.95,9):null;if(t!=null&&t>h)h=t;if(sf<-1e3||sf-h<2.1){toast(sf<-1e3?'The tent is for under water':'The water is too shallow for the tent');return;}
+  if(ATL.on){for(const y of[.5,1.1])if(atlDist(_seA.copy(d).multiplyScalar(R+h+y),atlNear(_seA,5),3)<1.05){toast('No room for the tent here');return;}}if(fp.y-h>9){toast('Go down closer to the floor');return;}
+  if(SEAC.tent)seaTentGone();const F=seaFrame(d,0,fp.p.clone().sub(d)),g=new THREE.Group(),m=ogMake(P,.012);g.add(m);g.matrixAutoUpdate=false;scene.add(g);SEAC.tent={g,m,F,d,h,p:d.clone().multiplyScalar(R+h),t:0,st:state,out:0};try{sample('transform-fill',{g:.8,rate:.9});sample('foley-fabric-slide',{g:.6,rate:.8});sample('impact-medium-soft',{at:.55,g:.6,rate:.8});}catch(e){}oxBub(SEAC.tent.p.clone().addScaledVector(d,.5),{n:26,sp:.7,s:.05,j:2.2});toast('The air tent is up · breathe inside it',true);}
+function seaTentGone(){const T=SEAC.tent;if(!T)return;T.g.removeFromParent();SEAC.tent=null;}
+function seaTentPack(){const T=SEAC.tent;if(!T||T.out)return;T.out=.001;try{sample('transform-empty',{g:.7,rate:1.1});sample('pop-large-in',{at:.35,g:.5,rate:1.1});}catch(e){}oxBub(T.p.clone().addScaledVector(T.d,.8),{n:20,sp:.6,s:.06,j:1.4});toast('Tent packed',true);}
+function seaTentTick(dt){const T=SEAC.tent;if(!T)return;if(T.st!==state||!fp){seaTentGone();return;}T.t+=dt;if(T.out){T.out+=dt*2.4;if(T.out>=1){seaTentGone();return;}}const k=Math.max(.02,ogEl(Math.min(1,T.t/1.1))*(1-T.out*T.out)),w=.5*Math.sin(T.t*1.3),b=1+.012*Math.sin(T.t*2.1);_seM.makeScale(k*(2-Math.min(1.4,k))*b,k*b,k*(2-Math.min(1.4,k))*b);T.g.matrix.copy(seaMat4(T.F,R+T.h)).multiply(_seM);T.g.matrixWorldNeedsUpdate=true;
+  T.bt=(T.bt||0)-dt;if(T.bt<0){T.bt=.5+Math.random()*.7;oxBub(_seA.copy(T.p).addScaledVector(T.F.x,.60).addScaledVector(T.F.z,-.60).addScaledVector(T.d,.75),{n:1+Math.floor(Math.random()*3),sp:.05,s:.03});}}
+function seaInTent(){const T=SEAC.tent;if(!T||T.out||T.t<.4||T.st!==state)return false;const v=_seA.copy(fp.p).multiplyScalar(R+fp.y).sub(T.p),y=v.dot(T.d),r=v.addScaledVector(T.d,-y).length();return y>-.6&&y<1.0&&r<1.35;}
+/* ================= the panel ================= the crafting menu (E) with other things in it */
+{const c0=craftList;craftList=function(){if(!SEAC.on)return c0().filter(c=>c.at!=='sea');let L=RECIPES.filter(c=>c.at==='sea');if(CSR.can)L=L.filter(c=>have(c.need)&&!(c.one&&(profile.res[c.id]||0)>0));if(CSR.q){const w=CSR.q.split(/\s+/);L=L.filter(c=>{const s=(c.name+' '+OGD[c.id].t+' '+Object.keys(c.need).map(nameOf).join(' ')).toLowerCase();return w.every(x=>s.includes(x));});}return L;};
+ const s0=craftSections;craftSections=function(L){if(!SEAC.on)return s0(L);const tabs=$('seaTabs');for(const b of tabs.children){const on=(b.dataset.s||null)===(CSR.q?null:SEAC.sec);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);}
+   return SEA_SECS.filter(s=>CSR.q||!SEAC.sec||SEAC.sec===s[0]).map(([id,n,col,art])=>{const l=L.filter(c=>c.sec===id);return l.length?`<section class="cSec" style="--c:${col}"><h4>${secSvg(art)}${n}</h4><div>${l.map(c=>craftBtn(c).replace('class="cIcon',`class="cIcon${(profile.res[c.id]||0)>0?' got':''}${ogWorn(c.id)?' worn':''}`)).join('')}</div></section>`:'';}).join('')||'<p class="cNone">Nothing found</p>';};
+ const d=document.createElement('div');d.id='seaTabs';d.setAttribute('role','group');d.setAttribute('aria-label','Sections');d.innerHTML=`<button data-s="" title="Everything" aria-label="Everything" style="--c:#fff">All</button>`+SEA_SECS.map(([id,n,col,art])=>`<button data-s="${id}" title="${n}" aria-label="${n}" style="--c:${col}">${secSvg(art)}</button>`).join('');$('craftTabs').after(d);
+ d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SEAC.sec=b.dataset.s||null;if(CSR.q){CSR.q='';$('craftQ').value='';}sfx('pick');seaPress('B'+(2+Math.max(0,SEA_SECS.findIndex(s=>s[0]===SEAC.sec))));craftGridRender();$('invCraft').parentNode.scrollTop=0;});
+ /* under the Craft button: what he can do with one he has */
+ const o=document.createElement('div');o.id='seaOwn';o.hidden=true;$('invItemCraft').after(o);
+ o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=IVP.k,D=OGD[k];if(!D)return;if(b.dataset.w!=null){ogWear(k);seaPress('Pad');}else if(b.dataset.c!=null){ogPaint(k,+b.dataset.c);seaPress('B'+(2+(+b.dataset.c)%6));if((profile.res[k]||0)>0&&!ogWorn(k)&&!profile.armor)ogWear(k,true);ivpModel(k);}else if(b.dataset.u!=null)seaApart(k);if(!$('inv').hidden){craftGridRender();}});
+ const f0=craftFill;craftFill=function(c){f0(c);const el=$('seaOwn'),D=c&&OGD[c.id];if(!SEAC.on||!D){el.hidden=true;return;}const n=profile.res[c.id]||0,b=$('invItemCraft'),on=ogWorn(c.id);if(!D.c&&n>0){b.textContent='Yours';b.classList.add('lock');}
+   let h='';if(D.sl&&n>0)h+=`<button data-w class="w${on?' on':''}">${on?'Take it off':'Put it on'}</button>`;if(OG_COL[c.id]){const cur=(profile.dvCol&&profile.dvCol[c.id])|0;h+=`<span class="sw" role="group" aria-label="Colour">${OG_COL[c.id].map((q,i)=>`<button data-c="${i}" class="${i===cur?'on':''}" title="${q[0]}" aria-label="${q[0]}" aria-pressed="${i===cur}" style="--a:${q[1]};--b:${q[2]}"></button>`).join('')}</span>`;}
+   if(D.c&&n>0)h+=`<span class="n">You have ${n}</span>`;if(!D.c&&n>0)h+=`<button data-u class="u" title="Everything it's made of comes back">Take apart</button>`;el.innerHTML=h;el.hidden=!h;$('invItemCost').hidden=!D.c&&n>0;};
+ const w0=craftShow;craftShow=function(id){w0(id);if(!id)$('invItemCost').hidden=false;if(SEAC.on&&id){SEAC.sel=id;SEAC.scT=0;const i=RECIPES.filter(r=>r.at==='sea').findIndex(r=>r.id===id);seaPress('B'+(2+i%6));SEAC.wh=(SEAC.wh||0)+.9;}};}
+/* taking something apart: like a building that's removed, what went into it comes back */
+function seaApart(k){const D=OGD[k];if(!D||D.c||!((profile.res[k]||0)>0))return;if(ogWorn(k)){delete ogSet()[D.sl];OG.ver++;}if(k==='dvtent'&&SEAC.tent)seaTentPack();profile.res[k]-=1;for(const m in D.need)profile.res[m]=(profile.res[m]||0)+D.need[m];const i=profile.hot.indexOf(k);if(i>=0&&!(profile.res[k]>0))profile.hot[i]=null;saveProfile();hotSig='';renderInv();try{sample('mechanical-ratchet-heavy',{g:.5,rate:1.3});sample('impact-medium-soft',{at:.3,g:.4,rate:1.2});}catch(e){}SEAC.nv+=2.2;toast(`${D.n} taken apart · its material is back in your bag`,true);}
+function seaOpen(){if(SEAC.on||!fp||!SEAC.g||!$('inv').hidden)return;SEAC.on=true;SEAC.sec=null;CSR.q='';CSR.can=false;$('craftQ').value='';$('craftCan').setAttribute('aria-pressed','false');SEAC.tp0=SEAC.k>.01?SEAC.tp0:[fp.tp,fp.front];fp.tp=true;fp.front=false;fp.vy=0;fp.kick=null;document.body.classList.add('seacraft');seaHeads('Water gear');IVP.k=null;profile.dvSeen=1;
+  openCraft();const s=SEAC.sel&&craftList().some(c=>c.id===SEAC.sel)?SEAC.sel:null;if(s)craftShow(s);seaPress('B0');SEAC.nv+=2.6;SEAC.av+=5;SEAC.rings=1.1;SEAC.scT=0;try{sample('mechanical-switch-heavy',{g:.6,rate:1.25});sample('props-shop-bell',{at:.12,g:.28,rate:1.9,dur:.6});}catch(e){}}
+function seaHeads(s){const h=document.querySelector('#inv .ivL .ivHead');if(!h)return;if(SEAC.h0==null)SEAC.h0=h.textContent;h.textContent=s||SEAC.h0;}
+{const c0=closeInv;closeInv=function(){const was=SEAC.on;if(was){seaShowEnd();SEAC.on=false;document.body.classList.remove('seacraft','seashow');seaHeads(null);seaPress('B0');try{sample('mechanical-latch-light',{g:.4,rate:1.1});}catch(e){}}c0();};
+ /* made here: the show */const d0=craftDo;craftDo=function(c){if(!c||c.at!=='sea')return d0(c);if(!SEAC.on||SEAC.sh||!have(c.need)||c.one&&(profile.res[c.id]||0)>0)return;for(const[k,v]of Object.entries(c.need))profile.res[k]-=v;profile.res[c.id]=(profile.res[c.id]||0)+(c.n||1);saveProfile();xpGain(OGD[c.id].c?6:25);seaShow(c.id);};}
+/* ---- the show ---- his arm shoots out and slams the button; the remote shakes, its aerial calls down to the sea; the sand swells and bursts; the thing spins in a star of light, then it's on him */
+const SEA_T={hit:.30,ring:.42,bulge:.95,burst:1.42,go:2.75,end:3.20};
+function seaShow(id){const D=OGD[id];SEAC.sh={id,t:0,st:0,o:null,D};document.body.classList.add('seashow');ogGet(D.m[0]);seaMakeModel();}
+function seaMakeModel(){const S=SEAC.sh;if(!S||S.o)return;let m=null;const k0=IVP.k;try{IVP.k=null;OG.pv=2;m=lhMake(S.id);}catch(e){console.error(e);}IVP.k=k0;OG.pv=0;if(!m)return;const G=new THREE.Group(),I=new THREE.Group();I.add(m);I.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(I),c=b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3());I.position.sub(c);G.add(I);S.sz=(S.D.c?.62:S.id==='dvtent'?1.3:.98)/Math.max(z.x,z.y,z.z,.01);G.visible=false;G.traverse(o=>{o.frustumCulled=false;});scene.add(G);S.o=G;}
+function seaShowEnd(){const S=SEAC.sh;if(!S)return;SEAC.sh=null;if(S.o)S.o.removeFromParent();if(SEAC.star)SEAC.star.visible=false;document.body.classList.remove('seashow');SEAC.hand=null;const D=S.D,k=S.id;
+  /* onto him, if nothing's in its place */if(D.sl&&!S.worn){const W=ogSet(),free=!W[D.sl]&&!(OG_OFF[D.sl]||[]).some(s=>W[s])&&!profile.armor;if(free)ogWear(k,true);else toast(`${D.n} · in your bag`,true);}else if(!D.sl)toast(`${D.n}${D.c?` (${D.c})`:''} · in your bag`,true);
+  if(Object.keys(OGD).every(q=>OGD[q].c||(profile.res[q]||0)>0))achieve('dvall');hotSig='';renderInv();}
+function seaShowTick(dt){const S=SEAC.sh;if(!S)return;const t0=S.t,t=S.t+=dt,T=SEA_T,at=x=>t0<x&&t>=x,smp=(n,o)=>{try{sample(n,o);}catch(e){}};if(!S.o)seaMakeModel();if(!S.o&&t>T.bulge){S.t=T.bulge;if((S.w=(S.w||0)+dt)>5){seaShowEnd();return;}}
+  if(t0===0)smp('whoosh-fast-soft',{at:.08,g:.45,rate:1.1});if(at(T.hit)){seaPress('Go');SEAC.nv+=5.5;SEAC.av+=9;smp('impact-heavy-soft',{g:.6,rate:1.3});smp('mechanical-switch-heavy',{g:.8,rate:1});smp('move-spring',{at:.05,g:.5,rate:1.2});}
+  if(at(T.ring)){SEAC.rings=1.2;smp('props-shop-bell',{g:.55,rate:1.55,dur:.9});smp('props-shop-bell',{at:.24,g:.55,rate:1.95,dur:1.1});for(let i=0;i<6;i++)setTimeout(()=>seaPress('B'+(2+i)),i*70);}
+  const g=seaP(-1.12,0,1.05,new THREE.Vector3()),u=SEAC.F.o;if(at(T.bulge)){smp('bass-rumble-short',{g:.5,rate:1.5});smp('lum-gurgle',{g:.6,rate:1.5,dur:.7});}
+  /* the sand swells */if(t>T.bulge&&t<T.burst){S.b=(S.b||0)-dt;if(S.b<0){S.b=.05;const a=Math.random()*6.28,r=.15+.4*Math.random();oxBub(_seB.copy(g).addScaledVector(SEAC.F.x,Math.cos(a)*r).addScaledVector(SEAC.F.z,Math.sin(a)*r),{n:1,s:.045,sp:.03,life:.6});ogCloud(_seB.addScaledVector(u,.02),_seC.copy(u).multiplyScalar(.16),SEA_SAND,.6);SEAC.nv+=.5*(Math.random()-.5);}}
+  if(at(T.burst)){smp('pop-large-out',{g:.9,rate:.85});smp('props-splash',{g:.6,rate:1.1});smp('shimmer-short-soft',{at:.1,g:.6,rate:1});smp('celebration-popper',{at:.12,g:.25,rate:1.1});oxBub(_seB.copy(g).addScaledVector(u,.25),{n:40,sp:.3,s:.07,j:3.2,up:1.2,life:1.1});for(let i=0;i<20;i++){const a=i*.698,q=.55+.35*Math.random();ogCloud(_seB.copy(g).addScaledVector(u,.10),_seC.copy(u).multiplyScalar(.55+.5*Math.random()).addScaledVector(SEAC.F.x,Math.cos(a)*q).addScaledVector(SEAC.F.z,Math.sin(a)*q),SEA_SAND,.95);}}
+  if(S.o){const e=Math.max(0,t-T.burst),on=t>=T.burst;S.o.visible=on;if(on){const up=ogEl(Math.min(1,e/1.15)),fly=seaSm(T.go,T.end,t),h=-.35+1.60*up,p=_seB.copy(g).addScaledVector(u,h);const to=_seC.copy(fp.p).multiplyScalar(R+fp.y+(OG_PC[S.D.sl]?OG_PC[S.D.sl][1]*LITTLE.S:.7));p.lerp(to,fly).addScaledVector(u,.55*Math.sin(fly*Math.PI));S.o.position.copy(p);
+      const q=S.o.quaternion.setFromRotationMatrix(_seM.makeBasis(SEAC.F.x,u,SEAC.F.z)),sp=e*2.1+5*Math.exp(-e*2.4)*(1-Math.exp(-e*6))-.5;q.multiply(_seQ.setFromAxisAngle(LA.Y,sp+fly*7));const sq=1+.30*Math.exp(-e*4.5)*Math.sin(e*19);S.o.scale.set(S.sz*(2-sq)*(1-.78*fly),S.sz*sq*(1-.78*fly),S.sz*(2-sq)*(1-.78*fly)).multiplyScalar(Math.max(.05,Math.min(1,e*7)));
+      const st=SEAC.star;st.visible=true;st.position.copy(p).addScaledVector(_seC.copy(camera.position).sub(p).normalize(),-.55);st.quaternion.copy(camera.quaternion);st.scale.setScalar(1.25*Math.min(1,e*3.5)*(1+.05*Math.sin(t*9))*(1-fly));st.material.uniforms.uK.value=Math.min(1,e*4)*(1-fly);st.material.uniforms.uT.value=t;S.sp=(S.sp||0)-dt;if(S.sp<0&&!fly){S.sp=.09;oxBub(_seC.copy(p).addScaledVector(SEAC.F.x,(Math.random()-.5)*.9),{n:1,s:.03,sp:.3,life:.8});}}}
+  if(at(T.go))smp('whoosh-medium-soft',{g:.5,rate:1.4});
+  /* his arm */const k=t<.12?-.0:seaSm(.12,T.hit,t)*(1-seaSm(.62,.95,t));SEAC.hand=k>0?{k,go:1}:null;if(t>=T.end)seaShowEnd();}
+const SEA_SAND=[0xf2dfa8,0xe3c582,0xfdf1cd];
+/* ---- its own parts: buttons go in and spring out, the case nods on its coil, the aerial whips ---- */
+function seaPress(n){SEAC.press[n]=1;if(/^B[2-7]$|Pad/.test(n)&&SEAC.on&&!SEAC.sh)try{sample('mechanical-latch-light',{g:.22,rate:1.6+.1*(+n[1]||0)});}catch(e){}}
+function seaCaseTick(dt){const D=SEAC.P,S=SEAC;S.nv+=(-S.nod*190-S.nv*5.2)*Math.min(.05,dt);S.nod=Math.max(-.22,Math.min(.22,S.nod+S.nv*Math.min(.05,dt)*.12));/* a little wind */const w=.018*Math.sin(S.t*1.1)+.011*Math.sin(S.t*2.7);S.av+=(-(S.an-w-S.nod*.9)*120-S.av*2.6)*Math.min(.05,dt);S.an=Math.max(-.6,Math.min(.6,S.an+S.av*Math.min(.05,dt)*.35));
+  S.K.rotation.x=S.nod*.5;S.K.rotation.z=S.nod*.18*Math.sin(S.t*21);D.Ant.rotation.set(S.an*.55,0,S.an);if(D.Coil){const q=1-S.nod*.55;D.Coil.scale.set(1+(1-q)*.4,q,1+(1-q)*.4);}
+  for(const n in S.press){const o=D[n],v=S.press[n];if(!o){delete S.press[n];continue;}const q=v>.55?(1-v)/.45:seaSm(0,.55,v);S.press[n]=v-dt*(n==='Go'?2.2:3.4);o.position.copy(o.userData.p0).addScaledVector(SEA_AX,-(n==='Go'?.075:n==='Pad'?.022:.034)*Math.max(0,q));if(S.press[n]<=0){o.position.copy(o.userData.p0);delete S.press[n];}}
+  if(D.Wheel){S.wv=(S.wv||0)+((S.wh||0)-(S.wv||0))*Math.min(1,dt*7);D.Wheel.rotation.x=S.wv;D.Knob.rotation.set(0,0,0);D.Knob.rotateOnAxis(SEA_AX,-S.wv*.8);}
+  /* the red lamp: once a second and a half, fast while it calls */const f=S.rings>0||S.sh?S.t*5.5:S.t*.72,b=Math.pow(Math.max(0,Math.sin(f*6.283)),.5)*(f%1<.5?1:0);S.lampM.color.setRGB(.42+2.6*b,.035+.42*b,.03+.22*b);S.lb=b;
+  const G=S.ring;if(S.rings>0){S.rings-=dt;G.visible=true;D.Ant.updateWorldMatrix(true,false);G.position.set(0,.98,0).applyMatrix4(D.Ant.matrixWorld);G.quaternion.copy(camera.quaternion);G.scale.setScalar(1.15);G.material.uniforms.uT.value=S.t*1.5;G.material.uniforms.uK.value=Math.min(1,S.rings*4);}else G.visible=false;}
+/* ---- its little screen ---- what you've picked; when nobody's there, one thing after another swims past */
+function seaScreen(o){const g=o.geometry,p=g.attributes.position,n=p.count,u=new Float32Array(n*2);let a=9,b=-9,c=9,d=-9;const v=i=>p.getY(i)*SEA_UP.y+p.getZ(i)*SEA_UP.z;for(let i=0;i<n;i++){a=Math.min(a,p.getX(i));b=Math.max(b,p.getX(i));c=Math.min(c,v(i));d=Math.max(d,v(i));}for(let i=0;i<n;i++){u[i*2]=(p.getX(i)-a)/(b-a);u[i*2+1]=(v(i)-c)/(d-c);}g.setAttribute('uv',new THREE.BufferAttribute(u,2));
+  const C=SEAC.cv=document.createElement('canvas');C.width=352;C.height=208;const T=SEAC.tx=new THREE.CanvasTexture(C);T.colorSpace=THREE.SRGBColorSpace;T.generateMipmaps=true;T.minFilter=THREE.LinearMipmapLinearFilter;T.anisotropy=4;
+  o.material=new THREE.ShaderMaterial({uniforms:{t:{value:T}},vertexShader:'varying vec2 vU;varying vec3 vN,vV;void main(){vU=uv;vec4 v=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-v.xyz;gl_Position=projectionMatrix*v;}',fragmentShader:`uniform sampler2D t;varying vec2 vU;varying vec3 vN,vV;void main(){vec3 c=texture2D(t,vU).rgb;float w=fwidth(vU.y)*52.;c*=1.-.16*step(.5,fract(vU.y*52.))*smoothstep(.6,.2,w);vec2 q=vU-.5;c*=1.-.9*dot(q,q);
+    /* the glass: a streak of light across the corner */float s=vU.x*.8+vU.y;c+=vec3(.55,.7,.75)*(smoothstep(1.28,1.30,s)*smoothstep(1.46,1.44,s)*.30+smoothstep(1.50,1.52,s)*smoothstep(1.56,1.54,s)*.22);gl_FragColor=vec4(c*1.15,1.);\n#include <colorspace_fragment>\n}`});seaDraw();}
+var SEA_IC={};function seaIc(k){let i=SEA_IC[k];if(!i){i=SEA_IC[k]=new Image();i.src=imgUri('ic_'+k);}return i.complete&&i.naturalWidth?i:null;}
+function seaDraw(){const C=SEAC.cv;if(!C)return;const x=C.getContext('2d'),W=C.width,H=C.height,t=SEAC.t,S=SEAC.sh,L=Object.keys(OGD);const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1fb6c9');g.addColorStop(1,'#0b4f86');x.fillStyle=g;x.fillRect(0,0,W,H);
+  /* waves and bubbles */for(let j=0;j<2;j++){x.fillStyle=j?'rgba(6,58,110,.55)':'rgba(120,235,240,.28)';x.beginPath();x.moveTo(0,H);for(let i=0;i<=W;i+=11)x.lineTo(i,(j?H*.80:H*.16)+7*Math.sin(i*.035+t*(j?1.6:-1.2)+j*2));x.lineTo(W,j?H:0);x.lineTo(0,j?H:0);x.closePath();x.fill();}x.lineWidth=3;x.strokeStyle='rgba(210,250,255,.75)';for(let i=0;i<9;i++){const y=H+14-((t*(26+i*5)+i*47)%(H+34)),q=5+(i*7)%9;x.beginPath();x.arc((i*61+23)%W+7*Math.sin(t*2+i),y,q,0,7);x.stroke();}
+  const pic=(k,cx,cy,s,r=0)=>{const i=seaIc(k);if(!i)return;x.save();x.translate(cx,cy);x.rotate(r);x.drawImage(i,-s/2,-s/2,s,s);x.restore();};
+  if(S&&S.t<SEA_T.burst){/* calling the sea: a bar of bubbles fills up */const k=Math.min(1,S.t/SEA_T.burst),n=7;for(let i=0;i<n;i++){const on=k*n>i;x.beginPath();x.arc(W/2+(i-(n-1)/2)*42,H/2+8*Math.sin(t*9+i),on?17:11,0,7);x.fillStyle=on?'#ffd23f':'rgba(8,40,78,.6)';x.fill();x.lineWidth=5;x.strokeStyle='#0a2440';x.stroke();}}
+  else{const k=S?S.id:SEAC.on&&IVP.k?IVP.k:L[Math.floor(t/2.6)%L.length],c=(SEAC.on||S)?0:((t/2.6)%1),a=SEAC.on||S?1:c<.16?c/.16:c>.86?(1-c)/.14:1,dx=SEAC.on||S?0:c<.16?(1-a)*W*.6:c>.86?-(1-a)*W*.6:0,p=SEAC.scT<.4?1+.25*Math.sin(SEAC.scT*20)*Math.exp(-SEAC.scT*8):1;
+    if(S){x.save();x.translate(W/2,H/2);x.rotate(t*.8);x.fillStyle='rgba(255,224,110,.75)';for(let i=0;i<10;i++){x.rotate(.6283);x.beginPath();x.moveTo(0,0);x.lineTo(-22,-190);x.lineTo(22,-190);x.closePath();x.fill();}x.restore();}
+    x.globalAlpha=Math.max(0,Math.min(1,a));pic(k,W/2+dx,H/2+5*Math.sin(t*2.2),158*p,.06*Math.sin(t*1.7));x.globalAlpha=1;
+    if(SEAC.on&&!S&&OGD[k]){const own=!OGD[k].c&&(profile.res[k]||0)>0,ok=own||have(OGD[k].need);x.beginPath();x.arc(W-42,H-42,25,0,7);x.fillStyle=ok?'#7bd85f':'#ff5a4e';x.fill();x.lineWidth=6;x.strokeStyle='#0a2440';x.stroke();x.lineCap=x.lineJoin='round';x.lineWidth=8;x.strokeStyle='#fff';x.beginPath();if(ok){x.moveTo(W-54,H-42);x.lineTo(W-45,H-32);x.lineTo(W-31,H-52);}else{x.moveTo(W-51,H-51);x.lineTo(W-33,H-33);x.moveTo(W-33,H-51);x.lineTo(W-51,H-33);}x.stroke();}}
+  SEAC.tx.needsUpdate=true;}
+/* ---- the camera ---- in front of it, him beside it; in the gap between the two sides of the panel. Closer for the show */
+function seaCam(cp,q){const W=Math.max(320,innerWidth),H=Math.max(240,innerHeight),c=SEAC.sc||0,low=innerWidth<=900,/* what the panels cover: the sides, or on a narrow screen the lower half */side=low?0:Math.min(360,.28*W)+34,gap=Math.max(.3*W,W-2*side*(1-c)),up=low?.54*(1-c):0,fov=38,ta=Math.tan(fov*Math.PI/360),dw=2.85*W/gap/(2*ta*W/H),dh=3.05/(2*ta*(1-up)),dist=Math.max(dw,dh)*(1-.10*c);
+  const x=.45-.40*c,y=1.42+.02*Math.sin(SEAC.t*.7);seaP(x-.55+.25*Math.sin(SEAC.t*.23),y+.75,dist,cp);const at=seaP(x,1.22,.35,_seB);_seM.lookAt(cp,at,SEAC.F.o);q.setFromRotationMatrix(_seM);if(up)q.multiply(_seQ.setFromAxisAngle(LA.X,-Math.atan(up*ta)));return fov;}
+{const u0=updateCamera,cp=new THREE.Vector3(),q=new THREE.Quaternion();updateCamera=function(dt){u0(dt);if(!(SEAC.k>.001)||!SEAC.M||!fp||flight||scope||fp.inRocket||fp.dive||!ATL.on)return;const f=seaCam(cp,q),k=seaSm(0,1,SEAC.k),r=R+groundH(_seA.copy(cp).normalize())+.4;if(cp.length()<r)cp.setLength(r);camera.position.lerp(cp,k);camera.quaternion.slerp(q,k);camera.fov+=(f-camera.fov)*k;camera.updateProjectionMatrix();camera.updateMatrixWorld();camSky(fp.p.clone().multiplyScalar(R+fp.y),fp.f);};}
+/* his hand on the button: from wherever he stands, the arm stretches */
+{const h0=littleHeld;littleHeld=function(T,dt,st){h0(T,dt,st);if(T!==TOON.av)return;const X=SEAC.hand;if(!X){if(T.seaH){T.seaH=0;ogFree(T);}return;}T.seaH=1;const S=LITTLE.S,w=_seA.copy(SEAC.P.Go.getWorldPosition(_seB)).addScaledVector(SEAC.F.z,.03);T.mov.updateWorldMatrix(true,false);T.mov.worldToLocal(w);w.y+=.5*S;w.multiplyScalar(1/S);const v=_seC.copy(w).sub(LWA.S).normalize();w.addScaledVector(v,-.075);ogHand(T,0,X.k,w.clone(),new THREE.Vector3(.5,-1,-.3),new THREE.Vector3(0,-1,0),null,new THREE.Vector3(-v.x,v.y,v.z));T.U.uYaw.value+=(-.5-T.U.uYaw.value)*X.k;dvHead(T);};}
+/* ================= every frame ================= */
+function seaTick(dt){const S=SEAC;S.t+=dt;if(S.fly.length)seaFlyTick(dt);seaTentTick(dt);
+  if(!ATL.on){if(S.on)closeInv();S.k=0;if(fp&&S.tent&&seaInTent())OX.free=.3;OXB.loop=false;return;}if(!S.done){seaWork(4);return;}if(!S.g||!fp)return;
+  const c=camera.position;let any=false,near=null,nd=1e9;for(const w of S.wells){const d=w.p.distanceTo(c);w.dd=d;w.o.visible=d<(ATL.under?78:0);if(w.o.visible){any=true;w.o.matrixWorldNeedsUpdate=true;if(d<nd){nd=d;near=w;}}}OXB.loop=any;
+  /* they bubble; and he breathes in them */if(near&&!oxPause()){S.wt=(S.wt||0)-dt;if(S.wt<0){S.wt=1.7;const k=hearK(near.p,20);if(k>.03)try{sample('lum-gurgle',{g:.30*k,rate:1.05+.2*Math.random(),off:Math.random()*1.1,dur:1.9});}catch(e){}}}
+  const w=OX.un||fp.swim||fp.lead?seaInAir():null;if(w||seaInTent()){if(OX.held>12&&!(OX.free>0)&&!oxPause())oxBub(oxMouth(),{n:7,sp:.2,s:.05});OX.free=.3;profile.dvAir=1;}
+  else if(OX.un&&!profile.dvAir&&oxLeft()<30&&S.say<1&&!oxPause()){S.say=1;toast('Swim into a column of bubbles to breathe',true,6000);}
+  seaShellTick();S.gt=(S.gt||0)-dt;if(S.gt<0){S.gt=1;if(S.cut.length)seaGrow();}
+  /* the remote */const d=S.p.distanceTo(c);if(S.g.visible=d<120){if(d<60)seaCaseTick(dt);S.dt2=(S.dt2||0)-dt;S.scT=(S.scT||0)+dt;if(d<26&&S.dt2<0){S.dt2=S.sh?.04:.09;seaDraw();}
+    /* 'over here!': till he has opened it once */if(!profile.dvSeen&&!S.on&&!oxPause()&&!ATL.under){const m=S.p.distanceTo(_seA.copy(fp.p).multiplyScalar(R+fp.y));S.hey=(S.hey??2.5)-dt;if(m<17&&S.hey<0){S.hey=6.5;S.nv+=4.2;S.av+=8;S.rings=1.1;try{sample('props-shop-bell',{g:.34*hearK(S.p,26),rate:1.7,dur:.8});sample('props-shop-bell',{at:.22,g:.34*hearK(S.p,26),rate:2.05,dur:.9});sample('move-spring',{g:.25*hearK(S.p,20),rate:1.4});}catch(e){}}}}
+  /* the panel */S.k+=((S.on?1.02:-.02)-S.k)*Math.min(1,dt*(S.on?5.2:7));S.k=Math.max(0,Math.min(1,S.k));S.sc=(S.sc||0)+((S.sh?1:0)-(S.sc||0))*Math.min(1,dt*5);if(S.k<.004&&!S.on&&S.tp0){fp.tp=S.tp0[0];fp.front=S.tp0[1];S.tp0=null;S.k=0;}
+  if(S.on){if(fp.inRocket||flight||VIT.down){closeInv();return;}/* he steps beside it, half turned to it */const to=seaP(1.36,0,.62,_seA).normalize(),e=Math.min(1,dt*6);fp.p.lerp(to,e).normalize();const f=_seB.copy(S.F.z).multiplyScalar(.86).addScaledVector(S.F.x,-.52);fp.f.lerp(f.addScaledVector(fp.p,-f.dot(fp.p)).normalize(),e).addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();fp.pitch+=(-.05-fp.pitch)*e;seaShowTick(dt);}}
+{const h0=hpTick;hpTick=function(dt){h0(dt);if(profile&&state)seaTick(dt);};}
+/* skipping the show: a click, Space or Enter */
+addEventListener('pointerdown',()=>{if(SEAC.sh&&SEAC.sh.t>.5)seaShowEnd();},true);
+addEventListener('keydown',e=>{if(SEAC.sh&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){e.preventDefault();e.stopImmediatePropagation();if(SEAC.sh.t>.4)seaShowEnd();}},true);
+/* their light: the screen, the wells, the tent's lantern */
+{const p0=potLamps;potLamps=function(cp,list){p0(cp,list);const T=SEAC.tent;if(T&&T.st===state)list.push({w:_seA.copy(T.p).addScaledVector(T.d,1.3).clone(),d:T.p.distanceTo(cp),L:[0xffd59a,4.2*Math.min(1,T.t),7,0],k:'og-tent'});if(!ATL.on||!SEAC.g)return;const d=SEAC.p.distanceTo(cp);if(d<30)list.push({w:seaP(0,1.5,.95),d,L:[0x8fe9ff,1.5+1.3*(SEAC.sc||0),5.5,0],k:'og-remote'});for(const[i,w]of SEAC.wells.entries())if(w.dd<44)list.push({w:w.p,d:w.dd,L:w.L,k:'og-well'+i});};}
+/* where the air is, on the map in the corner (13m8b draws the marks) */
+function seaMarks(L){if(!fp||!ATL.on||!SEAC.wells.length)return L;const have=new Set(L.map(q=>q.p)),me=_seA.copy(fp.p).multiplyScalar(R+fp.y);if(ATL.under)for(const w of SEAC.wells)if(!have.has(w.p)&&w.p.distanceTo(me)<95)L.push({t:'air',p:w.p,d:0});if(SEAC.p&&SEAC.p.distanceTo(me)<95)L.push({t:'rem',p:SEAC.p,d:0});if(SEAC.tent&&!SEAC.tent.out)L.push({t:'tent',p:SEAC.tent.p,d:0});return L;}
+/* ================= what he's wearing, in the inventory ================= one place for each kind; click a thing to take it off, or put down there what you've picked up in the bag */
+const OG_SG={feet:'<path d="M9 4h6l1.500 9 4 8.500c.5 1.500-1 2.500-2.500 2.500H7c-1.500 0-2.500-1-2-2.500L8.500 13Z"/><path d="M12 13v8"/>',body:'<path d="M9.500 4c0 3 1.500 4.500 4.500 4.500S18.500 7 18.500 4H21v7l-1.500 2 .5 6.500L15.500 24H12.500L8 19.500l.5-6.500L7 11V4Z"/>',back:'<path d="M9.500 9.500C9.500 7 11 6 14 6s4.500 1 4.500 3.500V21a3 3 0 0 1-3 3h-3a3 3 0 0 1-3-3Z"/><path d="M11.500 3.500h5M14 3.500V6M9.500 13h9"/>',chest:'<path d="M8 5h3l3 4 3-4h3l2 5v11.500c0 1.500-1 2.500-2.500 2.500H8.500C7 24 6 23 6 21.500V10Z"/><path d="M14 9v15"/>',belt:'<path d="M4 11h20v6H4Z"/><path d="M11.500 9.500h5v9h-5Z"/>',face:'<path d="M4 10.500C4 8 6 7 9 7h10c3 0 5 1 5 3.500 0 5-2 9-6 9-2 0-2.500-2.500-4-2.500s-2 2.500-4 2.500c-4 0-6-4-6-9Z"/>',mouth:'<path d="M19 4v13.500c0 3-2 4.500-5 4.500s-5-1.500-5-4" stroke-width="4"/>',head:'<circle cx="14" cy="13" r="8.500"/><path d="M6.500 21.500h15V25h-15Z"/>',lamp:'<path d="M4 9.500c6-3 14-3 20 0V14c-6-3-14-3-20 0Z"/><circle cx="14" cy="13.500" r="5"/>'};
+function ogRow(force){const inv=$('inv');if(inv.hidden||document.body.classList.contains('craftonly')){OG.rowS=null;return;}let el=$('ivGear');if(!el){el=document.createElement('div');el.id='ivGear';el.setAttribute('role','group');el.setAttribute('aria-label','Water gear he wears');const c=$('charHome');c.parentNode.insertBefore(el,c);
+    el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=invHold&&invHold.k;if(k){invHold=null;$('heldStack').hidden=true;if(OGD[k]&&OGD[k].sl)ogWear(k,true);else renderBag();return;}const w=ogSet()[b.dataset.s];if(w)ogWear(w,false);});}
+  const W=ogSet(),own=Object.keys(OGD).some(k=>OGD[k].sl&&(profile.res[k]||0)>0),sig=own?JSON.stringify(W)+(profile.armor||'')+(OG.vcd>0&&W.chest?Math.ceil(OG.vcd):''):'';if(sig===OG.rowS&&!force)return;OG.rowS=sig;el.hidden=!own;if(!own)return;el.classList.toggle('arm',!!profile.armor);
+  el.innerHTML=Object.keys(OG_SL).map(s=>{const k=W[s];return`<button data-s="${s}" class="${k?'on':''}" title="${k?`${OGD[k].n} · click to take it off`:OG_SL[s]}" aria-label="${OG_SL[s]}: ${k?OGD[k].n:'nothing'}">${k?ICON[k]:`<svg viewBox="0 0 28 28" aria-hidden="true">${OG_SG[s]}</svg>`}${k==='dvvest'&&OG.vcd>0?`<i>${Math.ceil(OG.vcd)}</i>`:''}</button>`;}).join('');}
+{const h0=hpTick;hpTick=function(dt){h0(dt);if(!$('inv').hidden)ogRow();else OG.rowS=null;};}
+/* ---- the Diary and the achievements ---- */
+{const t0=diaryTools;diaryTools=function(){return t0().map(e=>OGD[e.id]?{...e,hint:'Make it at the remote on Atlantis\' island.'}:e);};
+ const p0=diaryPic;diaryPic=function(s,e){if(s!=='t'||!OGD[e.id])return p0(s,e);const k='t:'+e.id;if(DY.pics[k])return Object.assign({k},DY.pics[k]);diaryQueue(k,()=>new Promise(r=>{const im=new Image();im.onload=()=>r(diaryCanvas(x=>x.drawImage(im,12,12,232,232)));im.onerror=()=>r(null);im.src=imgUri('ic_'+e.id);}));return{k,url:DIARY_BLANK,dark:DIARY_BLANK,pending:1};};}
+ACH.push({id:'dvall',name:'Fully equipped',desc:'Make every piece of water gear',icon:ogPic('dvbrass')},{id:'dvphoto',name:'Say plankton!',desc:'Photograph every kind of creature in Atlantis',icon:ogPic('dvcamera')});for(const a of ACH.slice(-2))ACH_BY[a.id]=a;
+/* ---- the pocket air in first person ---- in his fist like a potion, but the mouthpiece comes to his mouth: it isn't tipped back */
+{const s0=uvSetup;uvSetup=function(){const r=s0();if(r&&!UVM.it.dvbottle){const o=UVM.it.dvbottle=new THREE.Group(),fill=()=>{const P=ogGet('bottle');if(!P||o.children.length)return;const m=ogMake(P,.0030);m.position.y=.045;m.traverse(q=>{q.frustumCulled=false;q.userData.fpHand=true;});o.add(m);};o.userData.vmThing=1;o.visible=false;o.scale.setScalar(.95);UVM.R.add(o);if(ogGet('bottle',fill))fill();}return r;};
+ const t0=useVMTick;useVMTick=function(dt,held){t0(dt,held);const X=VIT.use;if(!X||X.k!=='dvbottle'||!UVM.g||!UVM.g.visible)return;const t=X.t,e=seaSm(0,.28,t)*(1-seaSm(X.dur-.26,X.dur,t)),b=.012*Math.sin(t*17)*seaSm(.3,.45,t)*(1-seaSm(X.dur-.4,X.dur-.2,t)),R0=UVM.R;R0.position.lerp(_seA.set(.045,-.150,-.245+b),e);R0.quaternion.slerp(_uvE(.30,2.50,.05),e);R0.updateMatrix();uvArm(0,R0,new THREE.Vector3(.36,-.46,-.12));};}
+/* no sack to dig in while he's at the remote */
+{const k0=invaOwnK;invaOwnK=function(){const k=k0();return SEAC.on||SEAC.k>.05?0:k;};}
 /* ---------- Bolon (13n): a planet that is a bolón mixto ----------
    A ball of mashed, fried plantain 160 m across with cheese and chicharrón in it. Round the plaza where you land: a restaurant, a hotel, a store, a zoo and a theme park, each with
    a manager, and fifty visitors a day who come on a flying chiva. One flat height map (bolRaw: how high the ground lies, how paved it is, how much cheese, how much green) is shared by
