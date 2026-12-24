@@ -179,3 +179,11 @@ function roofWings(lot,l,S){const s=ROOF_BY[ROOF.shape]||ROOFS[0],xs=S.map(c=>c[
     if(e&&!s.ring){const m=e.m,d=e.ax?(r.y0===m.y1||r.y1===m.y0?Math.abs(h-(r.y1-r.y0)):0):Math.abs(w-(r.x1-r.x0)),end=e.ax?(r.y0===m.y1?-1:1):(r.x0===m.x1?-1:1),lo=e.ax?r.x0===m.x0:r.y0===m.y0,hi=e.ax?r.x1===m.x1:r.y1===m.y1;/* rot 0: its x along the lot's; rot 1: its x runs against the lot's y */const sd=e.ax?(lo?1:0)+(hi?2:0):(lo?2:0)+(hi?1:0);if(d&&sd)rec.cut=[end,d*T,sd];}
     out.push({r,rec});}
   return out.map(o=>o.rec);}
+/* a side that stands against the rooms of the storey it is on ends flat at their wall: rec.trim, 1 = −x, 2 = +x, 4 = −z, 8 = +z in its own frame */
+function roofTrim(rec){delete rec.trim;const F=LF.get(rec.lot);if(!F||!rec.l)return rec;const U=new Set();for(const c of roomTris(rec.lot,rec.l)){const q=c.split(',');U.add(q[0]+','+q[1]);}if(!U.size)return rec;
+  const f=footRect(rec),e=.01,full=(n,m,at)=>{for(let k=Math.floor(n+e);k<m-e;k++)if(!U.has(at(k)))return false;return true;},whole=v=>Math.abs(v-Math.round(v))<e,r=Math.round(rec.rot||0)&3;
+  /* lot side → its own side: local x = u·cos−v·sin, z = u·sin+v·cos */const own=(u,v)=>{const c=[1,0,-1,0][r],n=[0,1,0,-1][r],x=u*c-v*n,z=u*n+v*c;return x<-.5?1:x>.5?2:z<-.5?4:8;};let t=0;
+  if(whole(f.x0)&&full(f.y0,f.y1,k=>(Math.round(f.x0)-1)+','+k))t|=own(-1,0);if(whole(f.x1)&&full(f.y0,f.y1,k=>Math.round(f.x1)+','+k))t|=own(1,0);if(whole(f.y0)&&full(f.x0,f.x1,k=>k+','+(Math.round(f.y0)-1)))t|=own(0,-1);if(whole(f.y1)&&full(f.x0,f.x1,k=>k+','+Math.round(f.y1)))t|=own(0,1);
+  if(t)rec.trim=t;return rec;}
+/* nothing to stand on where an edge is trimmed or cut off */
+{const a0=roofAt;roofAt=function(r,x,z){if(r.trim||r.cut){const X=(r.rw||2)*T/2,Z=(r.rd||3)*T/2,t=r.trim||0;if(t&1&&x<-X||t&2&&x>X||t&4&&z<-Z||t&8&&z>Z)return null;if(r.cut&&z*r.cut[0]>Z-r.cut[1]&&(r.cut[2]&1&&x<-X||r.cut[2]&2&&x>X))return null;}return a0(r,x,z);};}
