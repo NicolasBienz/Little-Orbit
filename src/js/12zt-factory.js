@@ -70,7 +70,7 @@ BROOMS.factory.push(['flogi','Belts & machines',['fbelt','fturnl','fturnr','fspl
 function facIcon(g,rec,R){const id=facRec(ITEM_BY[rec.type].fac,rec).id;R.icon=id;let s=g.userData.iconS;if(!s){s=new THREE.Sprite(new THREE.SpriteMaterial({depthWrite:false}));s.scale.set(.45,.45,1);s.position.set(0,ITEM_BY[rec.type].fac==='comb'?2.35:2.95,0);g.add(s);g.userData.iconS=s;}
   const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle='rgba(255,250,235,.92)';x.beginPath();x.arc(48,48,44,0,7);x.fill();x.lineWidth=5;x.strokeStyle='#202024';x.stroke();
   s.material.map?.dispose();const t=s.material.map=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;s.material.needsUpdate=true;
-  const im=new Image();im.onload=()=>{x.drawImage(im,18,18,60,60);t.needsUpdate=true;};im.src='data:image/svg+xml,'+encodeURIComponent(ICON[id].replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"'));}
+  const im=new Image();im.onload=()=>{x.drawImage(im,18,18,60,60);t.needsUpdate=true;};im.src=/<img/.test(ICON[id])?/src="([^"]+)"/.exec(ICON[id])[1]:'data:image/svg+xml,'+encodeURIComponent(ICON[id].replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"'));}
 /* ---- drawing what rides the belts: one instanced mesh per kind of thing ---- */
 function facGoodGeo(sh){switch(sh){
   case'log':{const g=new THREE.CylinderGeometry(.06,.06,.22,10);g.rotateX(Math.PI/2);return g;}
