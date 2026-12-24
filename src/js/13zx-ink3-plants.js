@@ -52,5 +52,5 @@ styled('ntree',{ink:.016,rad:.3,near:10,
   {id:'willow',name:'Weeping',d:{a:'ikbrk'},build(K,L){const F=K.F,a=K.a;/* arms that go up and hang down again in long strings */roots(K,F,a,.14);K.rod(F,[[0,-.03,0],[-.04,.6,.02],[.04,1.2,-.02],[0,1.75,0]],u=>.135-.055*u+.045*Math.exp(-u*11),a,{s:8,n:9});const N=8;for(let i=0;i<N;i++){const t=i/N*2*PI+.3*Math.sin(i*2.2),c=Math.cos(t),s=Math.sin(t),R=.62+.20*Math.sin(i*1.9),h=.62+.18*Math.sin(i*2.7),y0=1.45+.28*(i%2);const C=[[c*.03,y0,s*.03],[c*R*.35,y0+h*.75,s*R*.35],[c*R*.75,y0+h,s*R*.75],[c*R*1.12,y0+h*.70,s*R*1.12],[c*R*1.25,y0+h*.05,s*R*1.25]],V3=new THREE.CatmullRomCurve3(C.map(p=>V(...p)));K.rod(F,C,u=>.040*(1-.78*u),a,{s:5,n:9});
       for(let j=0;j<5;j++){const u=.42+j*.125,p=V3.getPointAt(u),q=(K.rnd()-.5)*.24,l=.55+.55*K.rnd();K.rod(F,[p.toArray(),[p.x+c*.05-s*q*.6,p.y-l*.35,p.z+s*.05+c*q*.6],[p.x+c*.04-s*q,p.y-l,p.z+s*.04+c*q]],k=>.0105*(1-.55*k),a,{s:3,n:4});}}}}
   ]});
-BX.light('nplant',{far:36});BX.light('ntree',{far:80});/* their black outline is half of them */
+BX.light('nplant',{far:36});/* the hollow tree is dark all over: nothing of it needs blackening */ITEM_BY.ntree.sty.styles.find(s=>s.id==='hollow').thick=1;BX.light('ntree',{far:16,twigs:.022});
 }
