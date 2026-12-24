@@ -271,7 +271,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   radius by height). `rkLookRefit` rebuilds the parked rocket after saving (deferred while inside). Old saves: `homeBoomCheck` (14)
   explodes Provisional Home once you've been to your new home, cutscene or not.
 - Rocket models: `rocket_level_0` junk, `_1` patched, `_2` intact, `_3` 'big' (level 3+, `blender/rocket_level_3/make_level3.py` stretches level 2's
-  tube by .85 between the decks). `rkFixedKind`, `rkTwo(mdl)`, `RK_UP_Y`/`RK_UP_Y0`/`RK_UP_CEIL`/`RK_LAD` in 02; `rkWindow` cuts a second
+  tube by .85 between the decks). `rkFixedKind`, `rkTwo(mdl)`, `RK_UP_Y` in 02; `rkWindow` cuts a second
   porthole when the hull is taller than 2. Rocket loaders bake node matrices first (packed glbs keep a quantization scale on the node).
   Inside (07): `cabUpperDeck` builds the passenger deck, Space → `rkClimb` (eye from `rkEyeNow`, view from `rkClimbLook`), `CAB.deck` 0/1;
   the screen and engine only answer on the lower deck. Light `cabUp`.

@@ -12,7 +12,7 @@ const PICK_TP={idle:vk([-.31,.6,.1],[0,.82,.57],[0,-.57,.82]),
 function pickVM(dt,held){const g=PICK.vm;if(PICK.mine)pickTick(dt);pickFxTick(dt);if(!g)return;
   g.visible=held==='pickaxe';if(!g.visible)return;
   toolVMPose(g,PICK.mine,PICK_VM);}
-const _pk1=new V3(),_pk2=new V3(),_pk3=new V3();
+const _pk1=new V3();
 
 /* ---------- mining a boulder: three blows split it ---------- */
 const PICK_HITS=3,PICK_REACH=1.7;

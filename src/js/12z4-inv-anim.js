@@ -167,8 +167,6 @@ function invWarmTick(dt){INVW.t+=dt;if(INVW.t<.2||window.modelsPending||!$('inv'
   /* the map: once for every world you come to */
   if(!intro&&fp&&(land||!LND.on)&&!landView()){const k=here()+'|'+R;if(INVW.map!==k){INVW.map=k;try{invMapWarm();}catch(e){console.warn('inventory map',e);}return;}
     const T=TOON.av;if(!LND.on&&T&&T.little&&INVW.av!==T){INVW.av=T;try{invWarmFists(T);}catch(e){console.warn('fists',e);}}}}
-/* third person: the sack and the digging arms (called from littleHeld, before the held item is chosen) */
-var INV_SACK_G=null;
 function invaSackModel(){const pts=[];for(let i=0;i<=14;i++){const t=i/14,y=t*.34,r=.02+.17*Math.sin(Math.min(1,t*1.15)*Math.PI*.62)*(t>.86?1-(t-.86)*2.4:1)+(t>.92?(t-.92)*1.4:0);pts.push(new THREE.Vector2(Math.max(.01,r),y));}
   const g=new THREE.Group(),body=new THREE.Mesh(new THREE.LatheGeometry(pts,18),toonMat('#b0874f'));g.add(body);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(.115,.022,8,20),toonMat('#8a6436'));rim.rotation.x=Math.PI/2;rim.position.y=.335;g.add(rim);
@@ -177,6 +175,7 @@ function invaSackModel(){const pts=[];for(let i=0;i<=14;i++){const t=i/14,y=t*.3
   inkOut(g);return g;}
 function invaOwnK(){const want=!$('inv').hidden&&!invaFirst();if(want!==INVA.want){INVA.want=want;INVA.wt=performance.now();INVA.k0=INVA.k;}
   const u=Math.min(1,(performance.now()-(INVA.wt||0))/250);INVA.k=want?INVA.k0+(1-INVA.k0)*u:INVA.k0*(1-u);return INVA.k;}
+/* third person: the sack and the digging arms (called from littleHeld, before the held item is chosen) */
 function invaLittle(T,dt,st){const own=T===TOON.av,k=st.inv!==undefined?st.inv:own?invaOwnK():0,U=T.U;
   if(!T.sack){if(!(k>0))return false;T.sack=invaSackModel();T.mov.add(T.sack);}
   const S=LITTLE.S,e=k*k*(3-2*k);T.sack.visible=k>.01;if(!T.sack.visible)return false;

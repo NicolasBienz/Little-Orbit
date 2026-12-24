@@ -38,8 +38,7 @@ const mat=c=>std(c,.85,0);
 const glow=(c,i=2.2)=>new THREE.MeshStandardMaterial({color:0,emissive:c,emissiveIntensity:i,roughness:.4});
 const addM=(c,v)=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(v),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
 const DARK=std(0x1a1c24),DARK2=std(0x2a2e3a,.35,.7),BLACK=std(0x07070a,.3,.2);
-const G_CY=glow(0x19f0ff),G_GR=glow(0x3dff8a);
-const WOOD=mat(0x8a5a32),WOOD_D=mat(0x5a3a22),SOIL_D=mat(0x3e2716),LEAF=mat(0x3f8f2f),LEAF_D=mat(0x2f6f22),IRON=std(0x333333,.5,.6),RED=mat(0xa83a2a),YEL=mat(0xf0c838);
+const WOOD=mat(0x8a5a32),WOOD_D=mat(0x5a3a22),LEAF=mat(0x3f8f2f),IRON=std(0x333333,.5,.6),RED=mat(0xa83a2a);
 function bx(g,w,h,d,m,x=0,y=0,z=0){const o=new THREE.Mesh(BOX,m);o.scale.set(w,h,d);o.position.set(x,y,z);g.add(o);return o;}
 function cy(g,r,h,m,x=0,y=0,z=0){const o=new THREE.Mesh(CYL,m);o.scale.set(r,h,r);o.position.set(x,y,z);g.add(o);return o;}
 function sp(g,m,x,y,z,sx,sy=sx,sz=sx){const o=new THREE.Mesh(SPH,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);g.add(o);return o;}
@@ -87,8 +86,7 @@ function steps(g,m,trim){const run=1.8,n=10;for(let k=0;k<n;k++){const z=.9-run/
 const WOODS=[0x8a5a32,0x5a3a22,0xc89a62,0x6b8f8a,0xa83a2a],PAINTS=[0xa83a2a,0x3d6b5a,0x4a6fa5,0xe8e0cc,0xd9b54a,0x6b3b8b],
   FABRIC=[0x9b3b3b,0x3b5f9b,0x3b8b4b,0xd9b54a,0x6b3b8b,0xe8e0cc],SHIRT=[0x4a6fa5,0x9b3b3b,0x3b8b4b,0xd9b54a,0x6b3b8b],
   LIGHT=[0xffb050,0xff6a3a,0x9fd3ff,0x7ee06a,0xff7ad0],NEON=[0xff2fb4,0x19f0ff,0xffd400,0x3dff8a,0x9a5cff,0xff6a3a],
-  NEONC=[0x19f0ff,0xff2fb4,0xffd400,0x3dff8a,0x9a5cff,0xff6a3a],NEONG=[0x3dff8a,0x19f0ff,0xff2fb4,0xffd400,0x9a5cff],
-  DUTCH=[0x3d6b5a,0x4a6fa5,0xa83a2a,0xe8e0cc,0xd9b54a],COTTAGE=[0x7a4a2a,0x5a3a22,0xc89a62,0x4a6fa5,0x3d6b5a];
+  NEONC=[0x19f0ff,0xff2fb4,0xffd400,0x3dff8a,0x9a5cff,0xff6a3a],NEONG=[0x3dff8a,0x19f0ff,0xff2fb4,0xffd400,0x9a5cff];
 const col=(rec,pal)=>rec&&rec.color!=null?rec.color:pal[0];
 const tint=(rec,pal,fn=mat)=>fn(col(rec,pal));
 /* ---------- stone: a granite-like texture (grain, speckles, hairline cracks, a little moss) on faceted pentagon rocks ---------- */
@@ -127,7 +125,7 @@ function rkFixedKind(){const top=rkTopKind();try{const m=profile.rkLook&&profile
 /* the hull's paint colours and what's cut away for custom parts, per material (userData.rk); these are the factory ones */
 var RK_DEFU={body:{value:new THREE.Color(.93,.86,.7)},paint:{value:new THREE.Color(.78,.09,.06)}},RK_TOON=null,RK_INKM=null;
 /* the level 3 rocket: two decks. The upper deck's porthole centre (model units, same as the lower one at .56) and its floor */
-var RK_UP_Y=1.5,RK_UP_Y0=1.1,RK_UP_CEIL=1.85,RK_LAD=new THREE.Vector3(-.07,0,-.25);/* ladder: cabin-local x,z */
+var RK_UP_Y=1.5;
 /* the window is a glass bubble (12k3): a pane of radius R bulging out by H along +z, with a hole [[x,y]…] in it if it's broken */
 var DOME_H=.17;
 function domeGeo(R,H=DOME_H,hole=null,n=64,m=12){const pos=[],uv=[],ix=[],cx=hole?.01*R/.2:0,cy=hole?-.025*R/.2:0;

@@ -311,7 +311,7 @@ function zxPlaza(K,Rr){const Y=r=>Math.sqrt(Rr*Rr-r*r)-Rr,TAU=Math.PI*2,lo=K.lo,
 var VWN=0;
 /* ================= what lies about on the plain ================= SPP kinds: d(K) draws it, r its room in metres, w how often, c solid circles [x,z,r,top]. Nothing is saved: the places come from the world's own things. Drawn in instances: full near you, plain further off, none past SPX_SEE */
 const SPX_SEE=95,SPX_NEAR=24;
-const zxW=c=>cW(c),ZXB=0x6a4426,ZXD=0x3e2716;
+const ZXB=0x6a4426,ZXD=0x3e2716;
 function zxWheel(K,r,{sp=8,id=cW(ZXB),br=0}={}){/* lies in the x-y plane, middle at the origin */const lo=K.lo;K.push();K.rx(Math.PI/2);const a1=br?Math.PI*2*(1-br):Math.PI*2;K.ring(r*.93,r*.085,id,{n:32,seg:lo?4:8,sq:1.1,a1});if(!lo)K.ring(r*1.0,r*.03,cM(0x5a5652),{n:32,seg:5,sq:2.6,a1});K.push();K.mv(0,-r*.17,0);K.lathe([[r*.10,0],[r*.17,r*.03],[r*.15,r*.17],[r*.17,r*.31],[r*.10,r*.34],[.001,r*.34]],lo?6:12,id,{cap:0});K.pop();for(let i=0;i<sp;i++){const a=(i+.5)/sp*Math.PI*2;if(a>a1)continue;K.tube([[Math.sin(a)*r*.12,0,Math.cos(a)*r*.12],[Math.sin(a)*r*.5,0,Math.cos(a)*r*.5],[Math.sin(a)*r*.9,0,Math.cos(a)*r*.9]],[r*.055,r*.042,r*.055],lo?3:6,id);}K.pop();}
 /* a spear planted in the earth at x,z leaning a towards b */
 function zxSpear(K,x,z,a,b,l=2.2,brk=0){K.push();K.mv(x,-.12,z);K.ry(b);K.rx(a);const W=cW(0x7a5230);K.tube([[0,0,0],[.006,l*.5,.01],[0,l*(brk||1),0]],[.017,.019,.016],K.lo?3:6,W);if(!brk){K.mv(0,l,0);K.lathe([[.024,-.10],[.020,0],[.050,.07],[.030,.19],[.001,.30]],K.lo?4:7,cM(0xaab0b6),{cap:0});if(!K.lo)K.ring(.024,.007,cB(0xc08a30),{n:8,seg:4,y:-.06});}else if(!K.lo)for(let i=0;i<4;i++)K.tube([[.008*Math.sin(i*1.6),l*brk-.02,.008*Math.cos(i*1.6)],[.02*Math.sin(i*1.6),l*brk+.09,.02*Math.cos(i*1.6)]],[.008,.001],3,cW(0xc09a68));K.pop();}

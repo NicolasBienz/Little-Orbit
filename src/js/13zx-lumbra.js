@@ -3,7 +3,7 @@
      curl(L,a0,A,p) the points of a shoot that winds up at its end · branch(K,g,y,a,points,r,m) a branch going out at angle a · toad(K,g,{...}) a toadstool · creature(K,g,kind,s) a paper lantern in an animal's shape · put(x,G) things of Lumbra's own kit in a finished model
    The houses: their first style is the village's own (13o3), the others are drawn here with the village's kit (13n1, 13o1). 13zx-lumbra2 has the library, the clocks and the observatory. */
 var LUK={old:{}};
-{const PI=Math.PI,TAU=PI*2,{rr,swp,ball,ell,curl:scurl,rod}=SHP,V=(x,y,z)=>new THREE.Vector3(x,y,z);for(const x of LU_ITEMS)if(!LUK.old[x.id])LUK.old[x.id]=x.make;
+{const PI=Math.PI,TAU=PI*2,{rr,swp,ball,ell,curl:scurl,rod}=SHP,V=(x,y,z)=>new THREE.Vector3(x,y,z);
 Object.assign(LUK,{
  /* points [out, up, 0] */curl:(L,a0=1.3,A=8,p=2.6,n=26)=>{const P=[];let y=0,x=0;for(let i=0;i<=n;i++){const t=i/n,th=a0-A*Math.pow(t,p);P.push([x,y,0]);y+=Math.sin(th)*L/n;x+=Math.cos(th)*L/n;}return P;},
  /* gives back the points where they are now */branch:(K,g,o,a,P,r,m,q={})=>{const c=Math.cos(a),s=Math.sin(a),Q=P.map(([x,y,z])=>[o[0]+x*c-(z||0)*s,o[1]+y,o[2]+x*s+(z||0)*c]);K.put(g,MGK.limb(Q,u=>r*(1-(q.t??.80)*u),{s:q.s||6,n:q.n||Q.length,lump:q.lump??.05,ph:a}),m,0,0,0,{gr:'r'});return Q;},

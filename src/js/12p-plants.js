@@ -3,7 +3,6 @@
    one you already have gets them the next time you arrive). They're natural like trees and rocks: laying a lot clears
    them, you walk straight through them, and they sway in the breeze. Each plant is two merged meshes (leaves with a
    veined leaf texture, and blossoms), shaped from its variant (rec.v) and a seed taken from where it stands */
-const PLANT_NAMES=['Fern','Leafy plant','Tall grass','Wildflowers','Flowering bush'];
 /* scatter plants over a planet in little patches, clear of water, lots and other things */
 function genPlants(st,have=0){if(noNature(st)){st.plants=1;return;}const R0=(st.size||20)/2,keepR=R;R=R0;let n=have;/* have: wild plants already there (a top-up) */
   try{const things=Object.values(st.items).filter(x=>!x.lot).map(x=>[new V3(...x.p),RAD[x.type]||.8]),lots=Object.values(st.lots||{}).map(prepLot);
