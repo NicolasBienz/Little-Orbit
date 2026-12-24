@@ -4,7 +4,7 @@ const P=(m,c,w=0,t=0,e=0)=>tkP(m,c,w,t,e),PI=Math.PI,S=Math.sin,C=Math.cos;
 /* ================= Long rider ================= a big top-break six-shooter: the barrel tips down on its hinge, all six cases hop out, six fingers of brass go in one by one, a flick of the wrist shuts it.
    The cylinder: chamber i is on top when it has turned -60·i; firing uses the last one filled */
 const CY=.082,CZ0=.030,CZ1=.078,CR=.0150,HG=[0,.049,.092];
-GUN.add('cowboy',{n:'Long rider',cls:'pistol',need:{iron:10,wood:3,copper:3},price:1200,rank:2,dmg:5.5,rate:2.6,auto:0,mag:6,ammo:'light',load:'one',reach:[24,55],spread:{hip:1.1,aim:.15,move:1.3},
+GUN.add('cowboy',{n:'Long rider',cls:'pistol',need:{iron:10,wood:3,copper:3},price:1200,rank:2,dmg:5.5,rate:2.6,auto:0,mag:6,ammo:'light',load:'one',reach:[24,55],spread:{hip:1.1,aim:.15,move:1.3},fan:{rate:5.4,spread:2.4},
  kick:{up:3.4,side:.7,back:.045,settle:.5,keep:.2,pat:[[1,.4],[1.05,-.6],[1.1,.8],[1.1,-.8]]},aim:{fov:40,d:.27},fl:1.25,case:{r:.0085,l:.030},push:.5,
  make(K){const n=K.n,B=P('steel','#6c7b90',.55,.2),B2=P('steel','#4d596a',.35,.5),N=P('steel','#d5dce4',.7,.3),W=P('wood','#9a5228',.55,.4),W2=P('wood','#74391a',.3,.4),G=P('gold','#d9a336',.6),DK=P('paint','#15110f');
   /* the plough handle: two walnut cheeks on a steel strap */
@@ -37,6 +37,9 @@ GUN.add('cowboy',{n:'Long rider',cls:'pistol',need:{iron:10,wood:3,copper:3},pri
  hold:{fp:{p:[.155,-.150,.42],r:[4,11,-3]}},
  tick(dt,g){const load=g.kind==='rs'||g.kind==='ro',w=-60*(load?g.n:Math.max(0,g.n-1)-(g.n?0:1));g.ca=g.ca??w;g.ca+=(w-g.ca)*(1-Math.exp(-dt*24));g.set('cyl',g.ca+(g.sp||0));if(g.sp){g.sp*=Math.exp(-dt*3.2);if(Math.abs(g.sp)<.5)g.sp=0;}},
  fire:{d:.36,cut:.2,k:{hammer:[[0,48],[.035,0,'in'],[.16,0],[.30,48,'io'],[.36,48]],gun:[[.05,[0,.010,-.012,9,0,-3],'out'],[.17,[0,0,0,-3,0,0]],[.36,[0,0,0,0,0,0]]],body:[[.05,{ln:-.10},'out'],[.30,{}]]}},
+ /* held on: the left palm slaps the hammer back, shot after shot */
+ fanin:{d:.14,k:{hammer:[[0,48],[.14,48]],gun:[[.14,[-.02,-.012,-.05,2,3,-4],'out']],L:[[.14,[.008,.158,-.012,0,.85,-.5,-1,0,0],'flat','out']],body:[[.14,{hp:.12,ln:.05,cr:.2}]]}},
+ fanTr:{d:.185,k:{hammer:[[0,48],[.022,0,'in'],[.075,0],[.135,48],[.185,48]],gun:[[.03,[-.02,-.004,-.062,8,3,-5],'out'],[.10,[-.02,-.016,-.050,0,3,-4]],[.135,[-.02,-.018,-.056,3,3,-4]],[.185,[-.02,-.012,-.05,2,3,-4]]],L:[[0,[.008,.158,-.012,0,.85,-.5,-1,0,0],'flat'],[.068,[.002,.126,-.024,0,.85,-.5,-1,0,0],'flat','in'],[.135,[0,.108,-.068,0,.85,-.5,-1,0,0],'flat','lin'],[.185,[.008,.158,-.012,0,.85,-.5,-1,0,0],'flat','out']],body:[[0,{hp:.12,ln:.05,cr:.2}],[.04,{hp:.10,ln:-.04,cr:.2},'out'],[.185,{hp:.12,ln:.05,cr:.2}]]}},
  last:{d:.45,k:{hammer:[[0,48],[.035,0,'in'],[.45,0]],gun:[[.05,[0,.010,-.012,9,0,-3],'out'],[.2,[0,0,0,-3,0,0]],[.45,[0,0,0,0,0,0]]]}},
  dry:{d:.34,k:{hammer:[[.12,48],[.20,0,'in'],[.34,0]],gun:[[.20,[0,0,0,0,0,0]],[.24,[0,-.002,0,-2,0,0]],[.34,[0,0,0,0,0,0]]]},ev:[[.20,'click']]},
  /* tips it open, all the brass hops up, …one by one…, and shut with a flick of the wrist */
