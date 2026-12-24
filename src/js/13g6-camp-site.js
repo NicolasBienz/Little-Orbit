@@ -72,7 +72,7 @@ function mcRay(o,dir,len){const L=mcHere(o);return L.length?bkRay(o,dir,len,L):I
 /* ---- every frame ---- */
 function mcEnter(on){mcG().visible=on;if(!on){MC.near.n=-1;for(const f of MC.late)f(false);return;}
   const key=state.mine.camp.c.join();if(MC.key!==key){/* another world's camp stood somewhere else */if(MC.key)mcClear();MC.key=key;}MC.F=mcFrame(state.mine);if(!LND.on)mcWork();for(const f of MC.late)f(true);}
-function mcClear(){if(MC.g){MC.g.traverse(o=>{if(o.geometry&&o!==MC_PF)o.geometry.dispose();});MC.g.clear();if(MC_PF)MC.g.add(MC_PF);}MC.CH=[];MC.ST=[];MC.sp={};MC.anim=[];MC.props=[];MC.puffs=[];MC.done=false;MC.job=null;MC.near.n=-1;for(const f of MC.wipe||[])f();}
+function mcClear(){if(MC.g){MC.g.traverse(o=>{if(o.geometry&&o!==MC_PF&&!MC.keep.includes(o))o.geometry.dispose();});MC.g.clear();if(MC_PF)MC.g.add(MC_PF);for(const o of MC.keep)MC.g.add(o);}MC.CH=[];MC.ST=[];MC.sp={};MC.anim=[];MC.props=[];MC.puffs=[];MC.done=false;MC.job=null;MC.near.n=-1;for(const f of MC.wipe||[])f();}
 var MC_BUILD=[];/* what the later files add: generators, in order */
 function mcWork(ms){if(MC.done)return true;const J=MC.job||(MC.job=(function*(){mineN3();yield;bkAtlas();yield;for(const f of MC_BUILD)yield*f();})());const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){MC.done=true;mcG().updateMatrixWorld(true);if(ms!=null)gpuAsk(mcG());break;}return MC.done;}
 /* during the flight there, and at the landing (13p) */
