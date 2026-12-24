@@ -499,6 +499,9 @@ const WIN_BY=Object.fromEntries(WINDOWS.map(i=>[i.id,i]));
 
 /* catalogue icons: render each model once in a tiny scene */
 let iconFor=()=>{},iconPic=()=>'';
+/* the room a thing takes up as you see it: without what's hidden or see-through round it (steam, foam, water that isn't running) */
+function shownBox(g){g.updateMatrixWorld(true);const B=new THREE.Box3(),b=new THREE.Box3();g.traverseVisible(o=>{const m=o.material;if(!o.isMesh||!o.geometry||!m||m.visible===false||(m.transparent&&(m.opacity<.05||m.blending===THREE.AdditiveBlending)))return;
+    if(o.isInstancedMesh||o.isSkinnedMesh){b.setFromObject(o);}else{const q=o.geometry;if(!q.attributes.position)return;if(!q.boundingBox)q.computeBoundingBox();b.copy(q.boundingBox).applyMatrix4(o.matrixWorld);}if(!b.isEmpty())B.union(b);});return B.isEmpty()?B.setFromObject(g):B;}
 /* a soft studio round a thing drawn on its own (icons, the build menu): metal and glazes have something to reflect */
 function studioEnv(r){const s=new THREE.Scene(),B=(c,k,x,y,z,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m);};
   s.background=new THREE.Color(0x77737f);B(0xffffff,7,0,5,1.5,5,2.6);B(0xffe6c4,4.5,4.2,1.6,2.6,1.4,4);B(0xcfe0ff,3.4,-4.2,1.8,2,1.4,4);B(0x4a4148,1,0,-3,0,14,14);B(0x24212c,1,0,1,6,5,1.2);const p=new THREE.PMREMGenerator(r),t=p.fromScene(s,.03).texture;p.dispose();return t;}
