@@ -215,7 +215,7 @@ function hsNight(H,dt){const AV=hsAv(),A=.7,t=(H.t+=dt),Z=H.dur,Q=H.sleep.sec;if
   if(t>=end){hsFade(0);if(c)c.classList.remove('on');hsWoke(H);}}
 function hsWoke(H){const s=H.done,D=dayLen(),h=s/D*24;/* the crops grew and the machines ran meanwhile */for(const it of Object.values(state.items))if(it.t0)it.t0-=s*1000;const n=needs();needAdd('rest',h/7*100);needAdd('cozy',h*bedComfort(state.items[H.key]));n.food=Math.max(12,n.food-h*2.2);n.wash=Math.max(8,n.wash-h*.9);needPop(['rest','cozy']);profile.skyT=(profile.skyT||0)%(D*400000);saveProfile();try{save();}catch(e){}
   H.ph='out';H.t=0;H.snd={};H.walk=.2;{const q=localHour(H.at);toast(`${q<4.5||q>=21.5?'🌙 Up in the night':q<11.5?'☀️ Good morning':q<17.5?'☀️ Good afternoon':'🌆 Good evening'} · ${hhmm(q)}`,true);}}
-for(const ev of['keydown','pointerdown'])addEventListener(ev,e=>{const H=fp&&fp.hs;if(H&&H.ph==='night'&&H.t>1.2&&!e.repeat){H.wake=1;e.preventDefault();e.stopImmediatePropagation();}else if(H&&H.k!=='cook'&&ev==='keydown'&&!/^(Escape|F\d+)$/.test(e.code)&&!e.metaKey&&!e.ctrlKey){keys.clear();e.stopImmediatePropagation();}},true);
+for(const ev of['keydown','pointerdown'])addEventListener(ev,e=>{const H=fp&&fp.hs;if(H&&H.ph==='night'&&H.t>1.2&&!e.repeat){H.wake=1;e.preventDefault();e.stopImmediatePropagation();}else if(H&&H.k!=='cook'&&H.k!=='mc'&&ev==='keydown'&&!/^(Escape|F\d+)$/.test(e.code)&&!e.metaKey&&!e.ctrlKey){keys.clear();e.stopImmediatePropagation();}},true);
 /* ================= E at one of them ================= */
 const NEED_USE2={bed:'Go to bed',pod:'Go to bed',bathtub:'Have a bath',toilet:'Use the toilet',sink:'Wash hands and face',shower:'Have a shower'};
 Object.assign(NEED_USE,NEED_USE2);

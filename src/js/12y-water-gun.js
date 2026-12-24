@@ -114,7 +114,7 @@ function wgFire(){WGUN.cool=wgCool();WGUN.s=0;WGUN.q=false;
   const O=WGUN.rc.ray.origin.clone(),D=WGUN.rc.ray.direction.clone();
   WGUN.rc.far=45;const h=WGUN.rc.intersectObjects([groups.walls,groups.items,groups.floors,planet],true).find(h=>h.object.visible&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.3));
   let tgt=h?h.point.clone():O.clone().addScaledVector(D,45),foe=null,best=WATER_AIM*(wgSk('w2')?2:1);
-  for(const E of ENEMIES){const p=E.pos(),v=p.clone().sub(O),a=v.angleTo(D);if(a<best&&v.length()<45){best=a;foe=E;tgt=p;}}
+  for(const E of ENEMIES){const p=(E.aim&&E.aim(O,D)||E.pos()).clone(),v=p.clone().sub(O),a=v.angleTo(D);if(a<best&&v.length()<45){best=a;foe=E;tgt=p;}}
   /* where it leaves from: the fingertip on screen (first person) or the character's right hand */
   let from;const up=fp.up||fp.p;
   if(!fp.tp&&WGUN.vm){/* worked out with the hand fully raised, in case it's still coming up */wgPose(1,WG_REST);vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();WGUN.vm.updateMatrixWorld(true);
@@ -151,14 +151,14 @@ function wgTick(dt){
     const v=O.vel.clone().normalize(),w=Math.sin(O.t*38)*.12,z=O.sz||.085;O.g.quaternion.setFromUnitVectors(new V3(0,0,1),v);O.g.scale.set(z*(1-w*.5),z*(1+w*.5),z*(1.25+w));
     if(!O.wet&&Math.random()<dt*30){const d=waterBlob(.018+Math.random()*.014,false);d.position.copy(p);WGUN.drops.push({g:d,vel:O.vel.clone().multiplyScalar(.15).addScaledVector(up,.4),t:0,life:.3});}
     let hit=null;
-    for(const E of ENEMIES){const q=E.pos();if(q.distanceTo(p)<(E.r||.5)+.09){hit={p:p.clone(),n:p.clone().sub(q).normalize(),foe:E};break;}}
+    for(const E of ENEMIES){if(E.test){/* its own shape (13f1) */const h=E.test(O.prev,p,.09);if(h){hit={p:h.p.clone(),n:h.n.clone(),foe:E,spot:h.spot};break;}continue;}const q=E.pos();if(q.distanceTo(p)<(E.r||.5)+.09){hit={p:p.clone(),n:p.clone().sub(q).normalize(),foe:E};break;}}
     if(!hit){const seg=p.clone().sub(O.prev),len=seg.length();if(len>1e-4){WGUN.rc.set(O.prev,seg.divideScalar(len));WGUN.rc.far=len+.09;
       const h=WGUN.rc.intersectObjects([groups.walls,groups.items,groups.floors],true).find(h=>h.object.visible);if(h){let n=h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld):up;if(n.dot(WGUN.rc.ray.direction)>0)n.negate();hit={p:h.point,n};}}}
     if(!hit&&O.wet){const sg=p.clone().sub(O.prev),l=sg.length(),q=l>1e-4?atlRay(O.prev,sg.divideScalar(l),l+.05):1e9;if(q<l+.05)hit={p:O.prev.clone().addScaledVector(sg,q),n:sg.clone().negate()};else if(p.length()<ATL_R-atlDepth(up)+.05)hit={p:p.clone(),n:up.clone()};}
     if(!hit&&MAG.on){/* the walls of Lumbra's houses and towers */const sg=p.clone().sub(O.prev),l=sg.length(),q=l>1e-4?magRay(O.prev,sg.divideScalar(l),l+.05):1e9;if(q<l+.05)hit={p:O.prev.clone().addScaledVector(sg,q),n:sg.clone().negate()};}
     if(!hit&&MZRD.on)hit=MZRorb(O,p);
     if(!hit&&!O.wet){const d=up,gh=Math.max(groundH(d),poolTop(d)??-.35);if(p.length()<R+gh+.05)hit={p:d.clone().multiplyScalar(R+gh),n:d.clone()};}
-    if(hit||O.t>3){if(hit){const dmg=WATER_DMG*(wgSk('w4')?1.5:1)*(wgSk('w5')?2:1)*buffMul('dmg')*(O.mz||1);wgSplash(hit.p,hit.n,!!hit.foe||wgSk('w3'));if(hit.foe&&hit.foe.hit)try{hit.foe.hit({dmg,orb:O,p:hit.p,dir:O.vel.clone().normalize()});}catch(e){console.warn(e);}
+    if(hit||O.t>3){if(hit){const dmg=WATER_DMG*(wgSk('w4')?1.5:1)*(wgSk('w5')?2:1)*buffMul('dmg')*(O.mz||1);wgSplash(hit.p,hit.n,!!hit.foe||wgSk('w3'));if(hit.foe&&hit.foe.hit)wzStrike(hit.foe,{dmg,orb:O,p:hit.p,dir:O.vel.clone().normalize(),k:'finger',spot:hit.spot,kb:.35});
         /* Big splash: everyone else within 2 m gets half */
         if(wgSk('w3'))for(const E of ENEMIES.slice()){if(E===hit.foe||!E.hit||hit.foe&&E.grp&&E.grp===hit.foe.grp)continue;/* not the other parts of the one it hit */const q=E.pos();if(q.distanceTo(hit.p)<2+(E.r||.5)*.5)try{E.hit({dmg:dmg*.5,p:hit.p,dir:q.clone().sub(hit.p).normalize()});}catch(e){}}}
       O.g.removeFromParent();WGUN.orbs.splice(i,1);}}

@@ -51,7 +51,8 @@ function read(lot){const F=LF.get(lot),L=state.lots[lot];if(!F||!L)return null;c
   const nb=r=>r.doors.filter(d=>d.to>=0).map(d=>d.to).concat(r.up||[],r.dn||[]),comps=(L,skip)=>{const on=new Set(L.map(r=>r.id)),O=[];for(const r of L){if(!on.has(r.id)||skip&&skip.has(r.id))continue;const C=[],Q=[r];on.delete(r.id);while(Q.length){const c=Q.pop();C.push(c);for(const e of nb(c))if(on.has(e)&&!(skip&&skip.has(e))){on.delete(e);Q.push(rooms[e]);}}O.push(C);}return O;};
   const halls=new Set(),core=C=>C.some(r=>has(r,'bed')||has(r,'cook')||r.I.length>=5&&!has(r,'wash')&&!has(r,'loo'));
   for(const C of comps(R)){const cand=C.filter(r=>!has(r,'bed')&&!has(r,'cook')&&!has(r,'loo')&&!has(r,'wash')&&(r.doors.length>1||r.st||r.dn)).sort((a,b)=>b.doors.length+b.st-a.doors.length-a.st);let H=new Set();
-    const cut=S=>comps(C,S).filter(c=>core(c)&&c.some(r=>r.doors.some(d=>d.to>=0&&S.has(d.to)||d.to<0)||(r.dn||[]).some(e=>S.has(e))||(r.up||[]).some(e=>S.has(e)))).length;
+    /* a bed on one side and the kitchen on the other, neither complete by itself: that's one villa, no corridor between homes */const cnts=(c,g)=>c.reduce((n,r)=>n+r.I.filter(e=>ncbIs(e[1].type,g)).length,0),full=c=>Object.values(NCB_USE).some(U=>U.core.every(([g,n])=>cnts(c,g)>=n)),villa=L=>{const half=L.filter(c=>!full(c));return half.some(c=>cnts(c,'bed')&&!cnts(c,'cook'))&&half.some(c=>cnts(c,'cook')&&!cnts(c,'bed'));};
+    const cut=S=>{const L=comps(C,S).filter(c=>core(c)&&c.some(r=>r.doors.some(d=>d.to>=0&&S.has(d.to)||d.to<0)||(r.dn||[]).some(e=>S.has(e))||(r.up||[]).some(e=>S.has(e))));return villa(L)?0:L.length;};
     /* take away the corridors one by one while that makes more homes */let n=1;for(const r of cand){const S=new Set(H);S.add(r.id);const m=cut(S);if(m>n){H=S;n=m;}}
     if(n===1&&cand.length>1){const S=new Set(cand.filter(r=>r.st||r.dn||r.doors.length>2).map(r=>r.id));if(S.size&&cut(S)>1)H=S;}/* the landing the stairs of a hall lead to, with a door to a flat, is a hall as well */for(let go=H.size>0;go;){go=false;for(const r of cand)if(!H.has(r.id)&&[...(r.dn||[]),...(r.up||[])].some(e=>H.has(e))&&r.doors.some(d=>d.to>=0)){H.add(r.id);go=true;}}for(const e of H)halls.add(e);}
   const O={lot,rooms:R,units:[],halls:R.filter(r=>halls.has(r.id)),terr:0,lv:nl,id,N,w,h,at,all:rooms,fl,wid,nd:Object.keys(state.doors).length};
@@ -87,11 +88,12 @@ NCB.map=new Map();NCB.rv=0;
 ncbRead=read;}
 var ncbRead,ncbUseOf;
 /* what's known of a lot now */
-const ncbInfo=lot=>NCB.map.get(lot)||null,ncbUnits=()=>{const o=[];for(const O of NCB.map.values())for(const u of O.units)o.push(u);return o;};
+const ncbInfo=lot=>NCB.map.get(lot)||null,/* yours only: a client's house, being built or handed over, brings no tenants, rent or grants (all=1: those too) */ncbUnits=all=>{const o=[];for(const[k,O]of NCB.map){const L=state.lots[k];if(!all&&(!L||L.com||L.owner==='client'))continue;for(const u of O.units)o.push(u);}return o;};
 function ncbScan(lot){let O=null;try{O=ncbRead(lot);}catch(e){console.error('ncbRead',e);}if(O)NCB.map.set(lot,O);else NCB.map.delete(lot);return O;}
 /* read again a moment after something changed, a lot a frame */
 {let sig=null,wait=0,q=[];const c0=commit;commit=function(...a){const r=c0(...a);NCB.dirty=1;return r;};const u0=undo;undo=function(...a){const r=u0(...a);NCB.dirty=1;return r;};const r0=redo;redo=function(...a){const r=r0(...a);NCB.dirty=1;return r;};
  NCB.enters.push(on=>{if(on){NCB.map.clear();NCB.dirty=1;q=[];}});
  NCB.lots=()=>Object.keys(state.lots).filter(k=>state.lots[k].owner==='you'&&(state.lots[k].ncb||state.lots[k].com||(state.ncb?.old||[]).includes(k))||state.lots[k].owner==='client');
- NCB.ticks.push(dt=>{if(NCB.dirty){NCB.dirty=0;wait=.45;}if(wait>0){wait-=dt;if(wait<=0){q=NCB.lots();for(const k of[...NCB.map.keys()])if(!q.includes(k))NCB.map.delete(k);NCB.scanned=0;}}else if(q.length){const id=q.shift();ncbScan(id);if(!q.length){NCB.rv++;NCB.scanned=1;for(const f of NCB.reads)f();}}});}
+ const done=()=>{NCB.rv++;NCB.scanned=1;for(const f of NCB.reads)f();};
+ NCB.ticks.push(dt=>{if(NCB.dirty){NCB.dirty=0;wait=.45;}if(wait>0){wait-=dt;if(wait<=0){q=NCB.lots();for(const k of[...NCB.map.keys()])if(!q.includes(k))NCB.map.delete(k);NCB.scanned=0;if(!q.length)done();/* nothing built yet: read as well, or nobody would come, the foreman neither */}}else if(q.length){ncbScan(q.shift());if(!q.length)done();}});}
 NCB.reads=[];
