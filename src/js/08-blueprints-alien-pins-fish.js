@@ -397,7 +397,7 @@ function fishUpdate(dt,t){if(!state)return;const sig=R+'|'+JSON.stringify(state.
     const fw=F.f.clone().applyAxisAngle(ax,-F.pitch),up=F.p.clone().applyAxisAngle(ax,-F.pitch).applyAxisAngle(fw,F.roll),rt=new V3().crossVectors(up,fw).normalize(),u2=new V3().crossVectors(fw,rt);
     m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,u2,fw));
     const U=m.userData.U;if(U){U.uPh.value=F.ph;U.uAmp.value=F.amp;U.uFlap.value=F.flap;U.uFold.value=F.fold;U.uRow.value=F.row;const zS=.08,tw=ss01(.12,-.36,zS);U.uSway.value=F.amp*(.12+tw*tw)*Math.sin(F.ph-zS*9);}}}
-function fishAt(maxD){const h=ray.intersectObject(fishG,true)[0];if(!h||h.distance>maxD)return null;let a=h.object;while(a&&a.userData.i==null)a=a.parent;return a?fishes[a.userData.i]:null;}
+function fishAt(maxD){for(const h of ray.intersectObject(fishG,true)){if(h.distance>maxD)return null;let a=h.object;while(a&&a.userData.i==null)a=a.parent;const F=a&&fishes[a.userData.i];if(F&&!F.gone)return F;/* a caught one is hidden, but a ray still finds it */}return null;}
 function spearFish(F){const r=profile.res;if(!(r.spear>0))return toast('A winged alien fish! Craft a spear (2 sticks, a small rock, a rope) to catch it');
   hotUse('spear');spearThrust=.35;F.gone=Date.now()+(300+Math.random()*300)*1000;F.m.visible=false;r.food=(r.food||0)+2;r.ffish=(r.ffish||0)+1;saveProfile();renderInv();toast('Caught a winged alien fish · +2 food · +1 fish',true);}
 /* the spear in your hand while walking */
@@ -407,9 +407,8 @@ const spearVM=new THREE.Group();spearVM.position.set(.3,-.26,-.5);spearVM.rotati
 /* the other tools in your hand (13zx-tools6 puts them in) */
 const toolVM={};for(const kind of['axe','pickaxe','hammer','hoe']){const g=new THREE.Group();
   g.scale.setScalar(.6);g.position.set(.3,-.27,-.6);g.rotation.set(.35,.2,-.35);g.visible=false;vmCam.add(g);toolVM[kind]=g;}
-function spearUpdate(dt){if(fp&&(frame.ht=(frame.ht||0)+dt)>.25){frame.ht=0;renderHot();}const held=fp&&!fp.tp&&!fp.inRocket&&!fp.dive&&!fp.hs&&!fp.roll&&!flight&&!scope&&!camBlendOn()&&!wgShown()&&!VIT.use?heldItem():null;try{useVMTick(dt,held);}catch(e){if(!window._uvErr){window._uvErr=1;console.error(e);}}tillStep();spearThrust=Math.max(0,spearThrust-dt);const k=spearThrust>0?Math.sin((1-spearThrust/.35)*Math.PI):0,bob=Math.sin(performance.now()/400)*.008;
-  axeFxTick(dt);axeVM(dt,held);pickVM(dt,held);drillTick(dt,held);const swt=swtVM(dt,held);if(typeof fpHandsAttach==='function'&&FPH.tpl&&FPH.done.size<5)fpHandsAttach();if(typeof fpArmsTick==='function')fpArmsTick(held);if(swt)return;/* what follows is the old stiff motion */for(const[kind,g]of Object.entries(toolVM)){if(kind==='axe'&&AXE.vm)continue;if(kind==='pickaxe'&&PICK.vm)continue;g.visible=held===kind;if(g.visible){g.rotation.x=.35-k*1.3;g.position.y=-.27+bob;}}
-  const on=held==='spear';spearVM.visible=on;if(!on)return;spearVM.position.z=-.5-k*.4;spearVM.position.y=-.26+bob;}
+function spearUpdate(dt){if(fp&&(frame.ht=(frame.ht||0)+dt)>.25){frame.ht=0;renderHot();}const held=fp&&!fp.tp&&!fp.inRocket&&!fp.dive&&!fp.hs&&!fp.roll&&!flight&&!scope&&!camBlendOn()&&!wgShown()&&!VIT.use?heldItem():null;try{useVMTick(dt,held);}catch(e){if(!window._uvErr){window._uvErr=1;console.error(e);}}tillStep();spearThrust=Math.max(0,spearThrust-dt);
+  axeFxTick(dt);axeVM(dt,held);pickVM(dt,held);drillTick(dt,held);swtVM(dt,held);if(typeof fpHandsAttach==='function'&&FPH.tpl&&FPH.done.size<5)fpHandsAttach();if(typeof fpArmsTick==='function')fpArmsTick(held);}
 /* a leaf (the bunch you hold, 12s2) */
 function leafMesh(){const sh=new THREE.Shape();sh.moveTo(0,0);sh.bezierCurveTo(.2,.08,.26,.32,0,.62);sh.bezierCurveTo(-.26,.32,-.2,.08,0,0);
   const g=new THREE.Group(),m=new THREE.Mesh(new THREE.ShapeGeometry(sh,12),new THREE.MeshStandardMaterial({color:0x3f9a3a,side:THREE.DoubleSide,roughness:.6}));m.position.y=-.31;g.add(m);
