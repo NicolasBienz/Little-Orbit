@@ -17,7 +17,7 @@ function pipLay(st){if(!st||st.pipV)return st;try{const keep={};for(const[k,x]of
    const L=(c,a,r,o)=>[...pipDir(c,a).toArray(),r,...(o?[1]:[])],creek=[[88,-92],[97,-98],[106,-106],[114,-117],[123,-128],[132,-140]].map(([c,a])=>[...pipDir(c,a).toArray(),.62]);
    const S=st.pipS||(()=>{try{return PW.S('pip');}catch(e){return{};}})()||{},up=S.up||{};
    const water={v:6,lakes:[L(78,-84,3.3),L(82,-104,1.9),L(138,-146,2.1),L(150,-120,1.5)],rivers:[creek]};if((up.pond||0)>=1)water.lakes.push(L(63,-142,2.0));
-   st.water=water;st.landing=pipDir(33,64).toArray();st.paths=pipPaths();
+   st.water=water;st.landing=pipDir(31,74).toArray();st.paths=pipPaths();
    /* whoever else stands in the new water or in a building: moved to the yard's edge (only your rocket ever does) */
    const sites=[['barn',3.7],['green',2.8],['orchard',3.4],['pond',3],['mill',2.6],['stall',2.7],['dance',3.6],['turnip',2.4],['hives',2],['hill',2.6],['pad',2.6]],bad=d=>sites.some(([id,r])=>d.angleTo(pipF(id).o)*PIP_R<r)||waterDist(d,water)<.9;
    for(const[k,x]of Object.entries(keep))if(!x.lot&&x.p&&!/^f\d+$/.test(k)){const d=new THREE.Vector3(...x.p);if(bad(d)){const n=pipDir(41,x.type==='wreck'?-60:200+(k.length*37)%60);x.p=n.toArray();const f=new THREE.Vector3(...(x.f||[0,0,1]));f.addScaledVector(n,-f.dot(n)).normalize();x.f=f.toArray();x.land=1;}}
@@ -25,7 +25,7 @@ function pipLay(st){if(!st||st.pipV)return st;try{const keep={};for(const[k,x]of
    const F=(k,type,id,x,z,yaw,o)=>{const q=pipFr(id,x,z,yaw);keep[k]={type,p:q.o.toArray(),f:q.z.toArray(),t0:Date.now(),...o};};
    F('pcow','cow','barn',3.9,.6,.5);F('phive0','beehive','hives',-.8,0,.3);F('phive1','beehive','hives',.9,-.3,-.3);F('phen','chicken','yard',4.6,-1.2,2);
    /* the wild grows everywhere else: nothing grows where these stand meanwhile */
-   const no={};let n=0;for(const[id,r]of sites)for(let i=-r;i<=r;i+=1.3)for(let j=-r;j<=r;j+=1.3)if(Math.hypot(i,j)<=r)no['pno'+n++]={type:'chicken',p:pipP(id,i,j).toArray(),f:[0,0,1]};
+   const no={};let n=0;for(const[x,z]of[[-.35,3.6],[-.2,4.8],[-.2,6],[1,4.2]])no['pno'+n++]={type:'chicken',p:pipP('lake',x,z).toArray(),f:[0,0,1]};for(let i=0;i<14;i++)no['pno'+n++]={type:'chicken',p:pipDir(47+(i>>1)*3,-46+(i&1)*7+i*.4).toArray(),f:[0,0,1]};for(const[id,r]of sites)for(let i=-r;i<=r;i+=1.3)for(let j=-r;j<=r;j+=1.3)if(Math.hypot(i,j)<=r)no['pno'+n++]={type:'chicken',p:pipP(id,i,j).toArray(),f:[0,0,1]};
    for(let a=0;a<360;a+=7)for(const c of[42,90])no['pno'+n++]={type:'chicken',p:pipDir(c,a).toArray(),f:[0,0,1]};
    st.items={...keep,...no};st.nature=0;st.loose=0;delete st.plants;genNature(st);for(const k in st.items)if(k.startsWith('pno'))delete st.items[k];st.plants=1;
    st.pipV=1;st.friend=st.friend||'pip';try{STORE.set(FKEY,st);}catch(e){}}catch(e){console.warn('pip lay',e);}return st;}
@@ -33,7 +33,7 @@ function pipLay(st){if(!st||st.pipV)return st;try{const keep={};for(const[k,x]of
 /* trodden earth from the yard to everywhere */
 function pipPaths(){const way=(L,w)=>{const P=[];for(let i=0;i+1<L.length;i++){const a=pipDir(...L[i]),b=pipDir(...L[i+1]),n=Math.max(2,Math.ceil(a.angleTo(b)*PIP_R/.35));for(let k=0;k<n+(i+2===L.length?1:0);k++){const v=a.clone().lerp(b,k/n).normalize();P.push(v);}}return{m:'dirt',w,s:0,f:.75,p:pathPack(P)};};
   const ring=[];for(let a=0;a<=360;a+=15)ring.push([42,a]);const r2=[];for(let a=-30;a<=200;a+=12)r2.push([90,a]);
-  return[way(ring,1.0),way(r2,.9),way([[42,92],[50,92]],1.1),way([[42,38],[54,38]],.9),way([[42,-18],[54,-18]],.9),way([[42,-84],[60,-84]],.9),way([[42,-142],[51,-142]],.9),way([[42,150],[51,150]],.9),way([[42,20],[66,16],[90,18],[102,5]],.9),way([[90,60],[101,60]],1.0),way([[90,112],[101,112]],1.0),way([[90,176],[112,176]],.8),way([[90,-20],[98,-40]],.8),way([[113,60],[132,52]],.9)];}
+  return[way(ring,1.0),way(r2,.9),way([[42,92],[50,92]],1.1),way([[42,38],[54,38]],.9),way([[42,-18],[54,-18]],.9),way([[42,-84],[60,-84]],.9),way([[42,-142],[51,-142]],.9),way([[42,150],[51,150]],.9),way([[42,20],[66,16],[90,18],[102,5]],.9),way([[90,60],[101,60]],1.0),way([[90,112],[101,112]],1.0),way([[90,176],[112,176]],.8),way([[90,-20],[98,-40]],.8),way([[113,60],[132,52]],.9),way([[113,-2],[113,10]],3.0),way([[47,-38],[53,-48]],1.6)];}
 /* ================= drawing ================= */
 function pipG(){if(!PIP.g){PIP.g=new THREE.Group();PIP.g.name='pip';PIP.g.visible=false;scene.add(PIP.g);}return PIP.g;}
 /* a structure: f(K) drawn once in full and once plain. fr a frame (pipFr); flat: its own plane, else bent to the ball */
