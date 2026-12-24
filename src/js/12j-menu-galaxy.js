@@ -30,4 +30,4 @@ function galStep(dt,camPos,look,up){if(!GAL.on)galBuild();GAL.t+=dt;
     const g=P.g;g.position.copy(_gp);P.ang+=dt*P.w;g.quaternion.setFromAxisAngle(P.spin,P.ang);
     const U=g.userData.U;if(U){g.updateMatrixWorld(true);g.getWorldQuaternion(_gq).invert();U.uLight.value.copy(sunDir).applyQuaternion(_gq).normalize();U.uTime.value=WU.uTime.value;}
     for(const o of g.userData.anims||[])try{o.userData.anim(clock.elapsedTime);}catch(e){}}}
-function galCheck(){if(GAL.on&&!(intro&&intro.menu))galOff();}
+function galCheck(){if(GAL.on&&!(intro&&(intro.menu||intro.land&&titleHold(intro.land))))galOff();}
