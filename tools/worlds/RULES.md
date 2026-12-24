@@ -51,7 +51,7 @@ one finished, tested piece after the other, saving after each. At the end play i
 
 ## The planet kit: `src/js/12zw-planet-kit.js` (its header is the manual)
 
-So that all planets feel like one game, these come from the kit, in your planet's colour. (The lead is writing it while you plan: `sync.sh` after about half an hour. The calls below won't change.)
+So that all planets feel like one game, these come from the kit, in your planet's colour. It's in the lead's branch now (`sync.sh`); its header lists everything, also what came later: `PW.fair(w,minutes)` (what work is worth at the player's rank), `PW.pick` (choose one of up to four cards), `PW.hud` (a strip at the top for something running, with a clock), `PW.give`, `PW.post`, result cards with rows and stars. To see it all on any planet: `r.sh file tools/worlds/kit.js`, then `r.sh eval 'PWDEMO()'`.
 
     PW.def('mining',{job:'Miner',acc:'#ff8a3c',ranks:[{n:'Trainee'},{n:'Digger',at:150,gets:['Steel pick','Level −1']},…],star:3000,board:{…},shop:{…},ups:[…],album:[…],tabs:[…]})
     PW.S(w)                your planet's saved object (yours to fill; the kit keeps its own things in it under k)      PW.save()   after a change worth keeping
