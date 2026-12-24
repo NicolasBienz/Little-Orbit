@@ -34,6 +34,7 @@ function mineRaw(M,x,y,z,wat){const N=M.noise||(Object.defineProperty(M,'noise',
   h=Math.max(h,-1.2);if(wat!=null)h*=mSS(.8,8,wat);
   const at=c=>Math.acos(Math.max(-1,Math.min(1,x*c[0]+y*c[1]+z*c[2])))*R0;
   if(M.land){const d=at(M.land);if(d<17)h*=mSS(7,17,d);}
+  /* the camp (13g6) stands on level ground */if(M.camp){const d=at(M.camp.c);if(d<33)h*=mSS(24,33,d);}
   for(const E of M.exits||[]){const d=at(E.c);if(d<14)h=h*mSS(5,14,d)+E.h*(1-mSS(5,14,d));}
   /* the open pit: one road that winds down its walls to the floor, 4.2 m lower each time round; it lands just past the way into the caves
      (on the +x side) and has climbed clear over it when it comes round again */
@@ -45,7 +46,7 @@ function mineRaw(M,x,y,z,wat){const N=M.noise||(Object.defineProperty(M,'noise',
 const MCF=[(u,v)=>[1,-v,-u],(u,v)=>[-1,-v,u],(u,v)=>[u,1,v],(u,v)=>[u,-1,-v],(u,v)=>[u,-v,1],(u,v)=>[-u,-v,-1]];
 var MINE_FLD=new WeakMap(),MINE_ALL=new Map(),MINE_N=224;
 /* heights are worked out where they're asked for, and kept (NaN: not yet); mineFill does the rest. Worlds with the same seed and water share them */
-function mineField(st,n=MINE_N){const M=st.mine;let F=MINE_FLD.get(M);if(!F)MINE_FLD.set(M,F={});if(F[n])return F[n];const W=st.water||{lakes:[],rivers:[]},id=[M.seed,W.lakes.length,W.rivers.length,(M.pit||{c:[]}).c.join(),n].join('|');let G=M.pit&&MINE_ALL.get(id);
+function mineField(st,n=MINE_N){const M=st.mine;let F=MINE_FLD.get(M);if(!F)MINE_FLD.set(M,F={});if(F[n])return F[n];const W=st.water||{lakes:[],rivers:[]},id=[M.seed,W.lakes.length,W.rivers.length,(M.pit||{c:[]}).c.join(),M.camp?M.camp.c.join():'',n].join('|');let G=M.pit&&MINE_ALL.get(id);
   if(!G){G={n,faces:MCF.map(()=>new Float32Array(n*n).fill(NaN)),tex:null,full:false,M,W:W.lakes.length+W.rivers.length?W:null};if(M.pit){MINE_ALL.set(id,G);if(MINE_ALL.size>4)MINE_ALL.delete(MINE_ALL.keys().next().value);}}return F[n]=G;}
 const _mv=new THREE.Vector3();
 function mineTexel(F,f,i,j){const A=F.faces[f],k=j*F.n+i;let h=A[k];if(h===h)return h;_mv.set(...MCF[f]((i+.5)/F.n*2-1,(j+.5)/F.n*2-1)).normalize();let wat=null;if(F.W){const r=R;R=MINE_R;wat=waterDist(_mv,F.W);R=r;}return A[k]=mineRaw(F.M,_mv.x,_mv.y,_mv.z,wat);}
