@@ -62,6 +62,15 @@ function bhReach(dy){if(dy>BH_UP-.35)return -1;return BH_WALK*(BH_VJ/BH_GR+Math.
 function bhCan(a,b){const dy=b.home.y-a.home.y+a.ay+b.ay;if(dy>BH_UP-.35)return false;const g=bhGap(a.home,b.home)-bhStand(a.z)-bhStand(b.z)+a.ax+b.ax;if(g>bhReach(dy))return false;return bhFree(a.home,b.home);}
 /* nothing of him in the way between two places */
 function bhFree(a,b){for(let k=1;k<6;k++){const f=k/6,x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f,y=Math.max(a.y+(b.y-a.y)*f,Math.min(a.y,b.y))+.4;if(y<BOSS_HC-3&&Math.hypot(x,z)<BOSS_CLOUD_R+1.4)return false;const p=bhP(x,y,z,_bhA);if(bossHeadIn(p.x,p.z,.6,p.y,p.y+1.7))return false;}return true;}
+/* where a hand has to float so that every eye is in reach from one of them: the same in every maze, so worked out once */
+function bhPlatforms(){if(BHS.plat)return BHS.plat;const B=BOSS;
+  const EL=B.eyes.map(e=>{const L=bossHeadLocal(e);return{i:e.i,p:L.p,n:L.n,r:e.r*BOSS_S};}),RS=1.35;
+  const place=(G,force)=>{const c=new THREE.Vector3(),n=new THREE.Vector3();let y0=1e9;for(const e of G){c.add(e.p);n.add(e.n);y0=Math.min(y0,e.p.y-1.2);}c.divideScalar(G.length);n.y=0;if(n.lengthSq()<1e-4)n.set(0,0,1);n.normalize();let b=null;
+    for(const up of[0,.5,1,1.5])for(const turn of[0,.35,.7,1]){const y=y0+up,dir=n.clone().lerp(new THREE.Vector3(0,0,1),turn);if(dir.lengthSq()<1e-4)continue;dir.normalize();let d=1.5;for(;d<13;d+=.2)if(!bossHeadIn(c.x+dir.x*d,c.z+dir.z*d,2.35,y-2.2,y+2.1))break;
+      const x=c.x+dir.x*d,z=c.z+dir.z*d;let worst=0;for(const e of G){const dx=e.p.x-x,dz=e.p.z-z,hd=Math.hypot(dx,dz),k=Math.min(RS,hd)/(hd||1);worst=Math.max(worst,Math.hypot(e.p.x-x-dx*k,e.p.y-(y+1.15),e.p.z-z-dz*k)-e.r);}
+      if(!b||worst<b.worst-.05)b={x,z,y,eyes:G.map(e=>e.i),G,worst};}return b&&(force||b.worst<=BOSS_REACH_PLAN)?b:null;};
+  let M=EL.map(e=>place([e],true));for(;;){let q=null;for(let a=0;a<M.length;a++)for(let b=a+1;b<M.length;b++){const p=place([...M[a].G,...M[b].G]);if(!p)continue;const d=Math.hypot(M[a].x-M[b].x,M[a].z-M[b].z,(M[a].y-M[b].y)*2);if(!q||d<q.d)q={a,b,p,d};}if(!q)break;M=M.filter((_,i)=>i!==q.a&&i!==q.b);M.push(q.p);}
+  return BHS.plat=M;}
 function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0;i<n;i++)pool.push(z);});for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
   const take=ok=>{const i=pool.findIndex(ok);return i<0?-1:pool.splice(i,1)[0];},rr=(a,b)=>a+(b-a)*rnd(),RM=BOSS_ROOM-3.5,g0=rnd()*6.283;let bad=0;
   const mk=(z,x,zz,y,o={})=>{const own=o.pose||(z>3?['open','spread','grab','open','fist']:BH_POSES)[Math.floor(rnd()*5)],k=K[own],h={i:H.length,z,own,pose:own,mir:H.length%2,S:bhHalf(z)/k.half,home:{x,z:zz,y,yaw:rnd()*6.283},ax:o.ax??rr(.35,.9),ay:o.ay??rr(.12,.32),w:rr(.16,.34),ph:rnd()*6.283,p2:rnd()*6.283,sp:(rnd()<.5?-1:1)*rr(.02,.07),
@@ -69,13 +78,7 @@ function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0
   /* does a hand of size z fit there: off the head, the clouds, the walls, the floor and the others */
   const fits=(z,x,zz,y,ax,skip)=>{const r=Math.hypot(x,zz),hf=bhHalf(z),th=hf*1.0;if(r+hf+ax>RM||y>BOSS_WALL-3)return false;if(y-th*.9<.15)return false;const p=bhP(x,y,zz,_bhA);if(p.y<BOSS_HC-1&&Math.hypot(p.x,p.z)<BOSS_CLOUD_R+2.6+hf*.8+ax)return false;if(bossHeadIn(p.x,p.z,hf*.85+ax,p.y-th*1.1,p.y+2))return false;
     for(const h of H){if(h===skip)continue;const d=bhGap(h.home,{x,z:zz,y}),dy=Math.abs(h.home.y-y),up=h.home.y>y?h.z:z,t2=BH_SIZE[up]*.55;if(d<hf+bhHalf(h.z)+(ax+h.ax)*.8+.15&&dy<t2+2.3)return false;}return true;};
-  /* the platforms at the eyes */
-  const EL=B.eyes.map(e=>{const L=bossHeadLocal(e);return{i:e.i,p:L.p,n:L.n,r:e.r*BOSS_S};}),RS=1.35;
-  const place=(G,force)=>{const c=new THREE.Vector3(),n=new THREE.Vector3();let y0=1e9;for(const e of G){c.add(e.p);n.add(e.n);y0=Math.min(y0,e.p.y-1.2);}c.divideScalar(G.length);n.y=0;if(n.lengthSq()<1e-4)n.set(0,0,1);n.normalize();let b=null;
-    for(const up of[0,.5,1,1.5])for(const turn of[0,.35,.7,1]){const y=y0+up,dir=n.clone().lerp(new THREE.Vector3(0,0,1),turn);if(dir.lengthSq()<1e-4)continue;dir.normalize();let d=1.5;for(;d<13;d+=.2)if(!bossHeadIn(c.x+dir.x*d,c.z+dir.z*d,2.35,y-2.2,y+2.1))break;
-      const x=c.x+dir.x*d,z=c.z+dir.z*d;let worst=0;for(const e of G){const dx=e.p.x-x,dz=e.p.z-z,hd=Math.hypot(dx,dz),k=Math.min(RS,hd)/(hd||1);worst=Math.max(worst,Math.hypot(e.p.x-x-dx*k,e.p.y-(y+1.15),e.p.z-z-dz*k)-e.r);}
-      if(!b||worst<b.worst-.05)b={x,z,y,eyes:G.map(e=>e.i),G,worst};}return b&&(force||b.worst<=BOSS_REACH_PLAN)?b:null;};
-  let M=EL.map(e=>place([e],true));for(;;){let q=null;for(let a=0;a<M.length;a++)for(let b=a+1;b<M.length;b++){const p=place([...M[a].G,...M[b].G]);if(!p)continue;const d=Math.hypot(M[a].x-M[b].x,M[a].z-M[b].z,(M[a].y-M[b].y)*2);if(!q||d<q.d)q={a,b,p,d};}if(!q)break;M=M.filter((_,i)=>i!==q.a&&i!==q.b);M.push(q.p);}
+  /* the platforms at the eyes */const M=bhPlatforms();
   const faces=M.map(m=>{const f=bhF(m);take(z=>z===3);return mk(3,f.x,f.z,f.y,{pose:rnd()<.5?'open':'spread',ax:.18,ay:.12,eyes:m.eyes});});
   /* a wandering walk from hand to hand: from a (null: the floor) to hand b */
   const walk=(from,b,way)=>{for(let t=0;t<60;t++){const made=[];let a=from,ok=true,ya=a?a.home.y:0,tries=0;

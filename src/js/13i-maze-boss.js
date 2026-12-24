@@ -107,8 +107,12 @@ function bossSetup(st){bossClear();if(!st||!st.mzBoss)return;if(!BOSS.tpl){BOSS.
   bossClouds(0);bossPose(0);bossHands(0);bossHandsDraw();}
 function bossHeadLocal(e){/* an eye's centre and facing in his frame (the head at rest) */const S=BOSS_S,T=BOSS.tpl;return{p:e.c.clone().sub(T.hc).multiplyScalar(S).add(new THREE.Vector3(0,BOSS_HC,0)),n:e.n.clone()};}
 /* is any of the head inside a disc (x,z, radius rad) between heights y0 and y1 (his frame, head at rest)? */
-function bossHeadIn(x,z,rad,y0,y1){const T=BOSS.tpl,F=T.hf,S=BOSS_S;for(let k=0;k<9;k++){const a=k*Math.PI/4,rr=k===8?0:rad,px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;
-    const mx=px/S+T.hc.x,mz=pz/S+T.hc.z,c=bossHFAt(F,mx,mz);if(c==null)continue;const top=(F.top[c]-T.hc.y)*S+BOSS_HC,bot=(F.bot[c]-T.hc.y)*S+BOSS_HC;if(top>y0&&bot<y1)return true;}return false;}
+const BHD_C=[0,1,2,3,4,5,6,7,8].map(k=>Math.cos(k*Math.PI/4)),BHD_S=[0,1,2,3,4,5,6,7,8].map(k=>Math.sin(k*Math.PI/4));
+function bossHeadIn(x,z,rad,y0,y1){const T=BOSS.tpl,F=T.hf,S=BOSS_S;
+  /* nowhere near his head: most of the questions asked while the hands are laid out */if(!F.box){let t=-1e9,b=1e9;for(let k=0;k<F.top.length;k++)if(F.top[k]>-1e8){t=Math.max(t,F.top[k]);b=Math.min(b,F.bot[k]);}F.box=[(F.x0-T.hc.x)*S,(F.x0+F.N*F.dx-T.hc.x)*S,(F.z0-T.hc.z)*S,(F.z0+F.N*F.dz-T.hc.z)*S,(b-T.hc.y)*S+BOSS_HC,(t-T.hc.y)*S+BOSS_HC];}
+  const q=F.box;if(x+rad<q[0]||x-rad>q[1]||z+rad<q[2]||z-rad>q[3]||y1<q[4]||y0>q[5])return false;
+  const N=F.N,cx=T.hc.x-F.x0,cz=T.hc.z-F.z0,lo=(y0-BOSS_HC)/S+T.hc.y,hi=(y1-BOSS_HC)/S+T.hc.y;
+  for(let k=8;k>=0;k--){const rr=k===8?0:rad,i=Math.floor(((x+BHD_C[k]*rr)/S+cx)/F.dx),j=Math.floor(((z+BHD_S[k]*rr)/S+cz)/F.dz);if(i<0||j<0||i>=N||j>=N)continue;const c=i*N+j,top=F.top[c];if(top>-1e8&&top>lo&&F.bot[c]<hi)return true;}return false;}
 /* his frame → world: a point whose x,z in his frame are given, y metres up the planet's radius (so things stand level
    on the curved floor, and x,z match what bossToLocal gives back) */
 function bossWorld(x,y,z,out){const B=BOSS,Ry=R+y,a=x/Ry,b=z/Ry,c=Math.sqrt(Math.max(0,1-a*a-b*b));out=out||new THREE.Vector3();return out.copy(B.X).multiplyScalar(a).addScaledVector(B.F,b).addScaledVector(B.C,c).multiplyScalar(Ry);}
@@ -221,7 +225,7 @@ function bossRoar(g=1){const A=audio();if(!A||!SET.vol)return;const t=A.currentT
     lfo.frequency.value=8+m*2;lg.gain.value=f0*.08;lfo.connect(lg).connect(o.frequency);const og=A.createGain();og.gain.value=m===.5?.9:m>1.4?.25:.5;o.connect(og).connect(ws);o.start(t);o.stop(t+dur+.05);lfo.start(t);lfo.stop(t+dur+.05);}
   noise(dur,600,.6,.12*g,'bandpass');sample('bass-rumble-short',{g:.7*g});}
 /* ---- the main tick (from mazeTick) ---- */
-function bossTick(dt){const B=BOSS;bhGravity(dt);if(!B.live){if(B.pend&&B.tpl)bossSetup(B.pend);return;}if(!B.g||B.gone)return;
+function bossTick(dt){const B=BOSS;bhGravity(dt);if(!B.live){if(B.pend&&B.tpl&&(B.pendN=(B.pendN||0)+1)>1){const st=B.pend;B.pend=null;bossSetup(st);}return;}if(!B.g||B.gone)return;
   const cd=camera.position.distanceTo(_bA.copy(B.C).multiplyScalar(R+10)),vis=cd<100;   /* he's hidden by his walls and the planet's curve from further off */
   if(!B.compiled&&B.t0==null)B.t0=performance.now();if(!B.compiled&&performance.now()-B.t0>4000){B.compiled=1;try{renderer.compile(B.g,camera,scene);}catch(e){}}   /* his shaders, a few seconds after you land (not all at once with the maze's) */if(vis!==(B.g.parent===scene)){if(vis)scene.add(B.g);else scene.remove(B.g);}
   const me=bossMe(),inRoom=bossInRoom();if(!vis&&!inRoom&&!B.fling)return;

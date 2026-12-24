@@ -18,7 +18,9 @@ var MZ_N=28,MZ_H=8,MZ_T=.9,MZ_MS=2.6,MZ_VIEW=58,MZ_SAFE=17,MZ_N_MON=88,MZ_N_WALL
 var MZ={on:false,st:null,g:new THREE.Group(),wg:new THREE.Group(),chunks:[],open:null,cellsN:0,mons:[],respawn:[],inSafe:null,hitT:0,chest:false,lastBuild:null};scene.add(MZ.g,MZ.wg);
 const MZ_FACES=[[[1,0,0],[0,0,-1],[0,1,0]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[1,0,0],[0,0,-1]],[[0,-1,0],[1,0,0],[0,0,1]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[-1,0,0],[0,1,0]]].map(a=>a.map(v=>new THREE.Vector3(...v)));
 function mzGridDir(f,a,b,out){const F=MZ_FACES[f],u=Math.tan(a*Math.PI/4),v=Math.tan(b*Math.PI/4);return(out||new THREE.Vector3()).copy(F[0]).addScaledVector(F[1],u).addScaledVector(F[2],v).normalize();}
-function mzCellDir(c,out){const N=MZ_N,f=Math.floor(c/(N*N)),r=c%(N*N),i=Math.floor(r/N),j=r%N;return mzGridDir(f,(i+.5)/N*2-1,(j+.5)/N*2-1,out);}
+/* the middle of every cell, worked out once: laying out a maze asks for them hundreds of thousands of times */
+var MZ_CD=null;function mzCellDir(c,out){const N=MZ_N;if(!MZ_CD){const n=6*N*N,q=new THREE.Vector3();MZ_CD=new Float64Array(n*3);for(let k=0;k<n;k++){const f=Math.floor(k/(N*N)),r=k%(N*N),i=Math.floor(r/N),j=r%N;mzGridDir(f,(i+.5)/N*2-1,(j+.5)/N*2-1,q);MZ_CD[k*3]=q.x;MZ_CD[k*3+1]=q.y;MZ_CD[k*3+2]=q.z;}}
+  return(out||new THREE.Vector3()).set(MZ_CD[c*3],MZ_CD[c*3+1],MZ_CD[c*3+2]);}
 function mzCellOf(d){const ax=Math.abs(d.x),ay=Math.abs(d.y),az=Math.abs(d.z);let f;if(ax>=ay&&ax>=az)f=d.x>0?0:1;else if(ay>=az)f=d.y>0?2:3;else f=d.z>0?4:5;
   const F=MZ_FACES[f],dn=d.dot(F[0]),u=d.dot(F[1])/dn,v=d.dot(F[2])/dn,N=MZ_N;
   const i=Math.min(N-1,Math.max(0,Math.floor((Math.atan(u)*4/Math.PI+1)/2*N))),j=Math.min(N-1,Math.max(0,Math.floor((Math.atan(v)*4/Math.PI+1)/2*N)));return f*N*N+i*N+j;}
@@ -94,7 +96,7 @@ function mzBuild(st){mzClear();const G=mzGrid(),{open,safe,boss,doors}=mzCarve(s
   for(const list of byChunk.values()){const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((m,i)=>im.setMatrixAt(i,m));im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();im.castShadow=im.receiveShadow=true;MZ.wg.add(im);MZ.chunks.push(im);}
   /* which corners really have a pillar, and how tall (an open side's corner often has none: in a room, none at all) */
   MZ.pilH=new Float32Array(G.C*8);for(let c=0;c<G.C;c++)for(let s=0;s<4;s++)G.cor[c*4+s].forEach((P,k)=>{const q=pil.get(pk(P));MZ.pilH[c*8+s*2+k]=q?q.h+.4:0;});
-  MZ.pillars=[...pil.values()].map(x=>x.P);MZ.lastBuild=st;if(typeof bossSetup==='function')bossSetup(st);}
+  MZ.pillars=[...pil.values()].map(x=>x.P);MZ.lastBuild=st;/* he comes a frame later (bossTick): all of it in one frame was a long one */bossClear();BOSS.pend=st;BOSS.pendN=0;}
 /* a wall's height: the Red Monster's hall has walls taller than he is, so nothing of him shows over them */
 const mzWallH=(c,n)=>MZ.boss&&(MZ.boss.has(c)||MZ.boss.has(n))?BOSS_WALL:MZ_H;
 /* collision: the closed sides of the cell you're in, and its corner pillars */
@@ -150,8 +152,8 @@ function mazeTick(dt){const on=!!(state&&state.maze);
   const meSafe=me?MZ.safe.has(meCell):true;if(me&&MZ.inSafe!==null&&meSafe!==MZ.inSafe)toast(meSafe?'🛡️ The clearing · nothing follows you in here':'🌀 Into the maze · stay out of reach of the purple things');if(me)MZ.inSafe=meSafe;
   while(MZ.respawn.length&&MZ.respawn[0]<now&&MZ_TPL){MZ.respawn.shift();mzSpawnOne(Math.random()<.25);}
   mzTrack(dt);mzBits(dt);const ign=typeof playerIgnored==='function'&&playerIgnored();
-  for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i],w=mzWorld(E),near=w.distanceTo(cam)<MZ_VIEW;E.near=fp?w.distanceTo(fp.p.clone().multiplyScalar(R)):99;
-    if(near&&!E.mdl&&MZ_TPL){E.mdl=mzModel();mzPlay(E,'Idle');}mzAim(E,near&&!!E.mdl&&!E.dead);
+  let mk=3;/* bodies made in one frame */for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i],w=mzWorld(E),near=w.distanceTo(cam)<MZ_VIEW;E.near=fp?w.distanceTo(fp.p.clone().multiplyScalar(R)):99;
+    if(near&&!E.mdl&&MZ_TPL&&mk-->0){E.mdl=mzModel();mzPlay(E,'Idle');}mzAim(E,near&&!!E.mdl&&!E.dead);
     if(E.mdl&&near!==(E.mdl.root.parent===MZ.g)){if(near)MZ.g.add(E.mdl.root);else MZ.g.remove(E.mdl.root);}
     if(E.dead){E.fall+=dt;if(E.mdl)mzPose(E,dt);if(E.fall>2.6){if(E.mdl)MZ.g.remove(E.mdl.root);MZ.mons.splice(i,1);}continue;}
     const dme=me?w.distanceTo(me.clone().multiplyScalar(R)):1e9,hunt=me&&!ign&&!meSafe;

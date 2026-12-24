@@ -19297,7 +19297,9 @@ var MZ_N=28,MZ_H=8,MZ_T=.9,MZ_MS=2.6,MZ_VIEW=58,MZ_SAFE=17,MZ_N_MON=88,MZ_N_WALL
 var MZ={on:false,st:null,g:new THREE.Group(),wg:new THREE.Group(),chunks:[],open:null,cellsN:0,mons:[],respawn:[],inSafe:null,hitT:0,chest:false,lastBuild:null};scene.add(MZ.g,MZ.wg);
 const MZ_FACES=[[[1,0,0],[0,0,-1],[0,1,0]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[1,0,0],[0,0,-1]],[[0,-1,0],[1,0,0],[0,0,1]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[-1,0,0],[0,1,0]]].map(a=>a.map(v=>new THREE.Vector3(...v)));
 function mzGridDir(f,a,b,out){const F=MZ_FACES[f],u=Math.tan(a*Math.PI/4),v=Math.tan(b*Math.PI/4);return(out||new THREE.Vector3()).copy(F[0]).addScaledVector(F[1],u).addScaledVector(F[2],v).normalize();}
-function mzCellDir(c,out){const N=MZ_N,f=Math.floor(c/(N*N)),r=c%(N*N),i=Math.floor(r/N),j=r%N;return mzGridDir(f,(i+.5)/N*2-1,(j+.5)/N*2-1,out);}
+/* the middle of every cell, worked out once: laying out a maze asks for them hundreds of thousands of times */
+var MZ_CD=null;function mzCellDir(c,out){const N=MZ_N;if(!MZ_CD){const n=6*N*N,q=new THREE.Vector3();MZ_CD=new Float64Array(n*3);for(let k=0;k<n;k++){const f=Math.floor(k/(N*N)),r=k%(N*N),i=Math.floor(r/N),j=r%N;mzGridDir(f,(i+.5)/N*2-1,(j+.5)/N*2-1,q);MZ_CD[k*3]=q.x;MZ_CD[k*3+1]=q.y;MZ_CD[k*3+2]=q.z;}}
+  return(out||new THREE.Vector3()).set(MZ_CD[c*3],MZ_CD[c*3+1],MZ_CD[c*3+2]);}
 function mzCellOf(d){const ax=Math.abs(d.x),ay=Math.abs(d.y),az=Math.abs(d.z);let f;if(ax>=ay&&ax>=az)f=d.x>0?0:1;else if(ay>=az)f=d.y>0?2:3;else f=d.z>0?4:5;
   const F=MZ_FACES[f],dn=d.dot(F[0]),u=d.dot(F[1])/dn,v=d.dot(F[2])/dn,N=MZ_N;
   const i=Math.min(N-1,Math.max(0,Math.floor((Math.atan(u)*4/Math.PI+1)/2*N))),j=Math.min(N-1,Math.max(0,Math.floor((Math.atan(v)*4/Math.PI+1)/2*N)));return f*N*N+i*N+j;}
@@ -19373,7 +19375,7 @@ function mzBuild(st){mzClear();const G=mzGrid(),{open,safe,boss,doors}=mzCarve(s
   for(const list of byChunk.values()){const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((m,i)=>im.setMatrixAt(i,m));im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();im.castShadow=im.receiveShadow=true;MZ.wg.add(im);MZ.chunks.push(im);}
   /* which corners really have a pillar, and how tall (an open side's corner often has none: in a room, none at all) */
   MZ.pilH=new Float32Array(G.C*8);for(let c=0;c<G.C;c++)for(let s=0;s<4;s++)G.cor[c*4+s].forEach((P,k)=>{const q=pil.get(pk(P));MZ.pilH[c*8+s*2+k]=q?q.h+.4:0;});
-  MZ.pillars=[...pil.values()].map(x=>x.P);MZ.lastBuild=st;if(typeof bossSetup==='function')bossSetup(st);}
+  MZ.pillars=[...pil.values()].map(x=>x.P);MZ.lastBuild=st;/* he comes a frame later (bossTick): all of it in one frame was a long one */bossClear();BOSS.pend=st;BOSS.pendN=0;}
 /* a wall's height: the Red Monster's hall has walls taller than he is, so nothing of him shows over them */
 const mzWallH=(c,n)=>MZ.boss&&(MZ.boss.has(c)||MZ.boss.has(n))?BOSS_WALL:MZ_H;
 /* collision: the closed sides of the cell you're in, and its corner pillars */
@@ -19429,8 +19431,8 @@ function mazeTick(dt){const on=!!(state&&state.maze);
   const meSafe=me?MZ.safe.has(meCell):true;if(me&&MZ.inSafe!==null&&meSafe!==MZ.inSafe)toast(meSafe?'🛡️ The clearing · nothing follows you in here':'🌀 Into the maze · stay out of reach of the purple things');if(me)MZ.inSafe=meSafe;
   while(MZ.respawn.length&&MZ.respawn[0]<now&&MZ_TPL){MZ.respawn.shift();mzSpawnOne(Math.random()<.25);}
   mzTrack(dt);mzBits(dt);const ign=typeof playerIgnored==='function'&&playerIgnored();
-  for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i],w=mzWorld(E),near=w.distanceTo(cam)<MZ_VIEW;E.near=fp?w.distanceTo(fp.p.clone().multiplyScalar(R)):99;
-    if(near&&!E.mdl&&MZ_TPL){E.mdl=mzModel();mzPlay(E,'Idle');}mzAim(E,near&&!!E.mdl&&!E.dead);
+  let mk=3;/* bodies made in one frame */for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i],w=mzWorld(E),near=w.distanceTo(cam)<MZ_VIEW;E.near=fp?w.distanceTo(fp.p.clone().multiplyScalar(R)):99;
+    if(near&&!E.mdl&&MZ_TPL&&mk-->0){E.mdl=mzModel();mzPlay(E,'Idle');}mzAim(E,near&&!!E.mdl&&!E.dead);
     if(E.mdl&&near!==(E.mdl.root.parent===MZ.g)){if(near)MZ.g.add(E.mdl.root);else MZ.g.remove(E.mdl.root);}
     if(E.dead){E.fall+=dt;if(E.mdl)mzPose(E,dt);if(E.fall>2.6){if(E.mdl)MZ.g.remove(E.mdl.root);MZ.mons.splice(i,1);}continue;}
     const dme=me?w.distanceTo(me.clone().multiplyScalar(R)):1e9,hunt=me&&!ign&&!meSafe;
@@ -19750,8 +19752,12 @@ function bossSetup(st){bossClear();if(!st||!st.mzBoss)return;if(!BOSS.tpl){BOSS.
   bossClouds(0);bossPose(0);bossHands(0);bossHandsDraw();}
 function bossHeadLocal(e){/* an eye's centre and facing in his frame (the head at rest) */const S=BOSS_S,T=BOSS.tpl;return{p:e.c.clone().sub(T.hc).multiplyScalar(S).add(new THREE.Vector3(0,BOSS_HC,0)),n:e.n.clone()};}
 /* is any of the head inside a disc (x,z, radius rad) between heights y0 and y1 (his frame, head at rest)? */
-function bossHeadIn(x,z,rad,y0,y1){const T=BOSS.tpl,F=T.hf,S=BOSS_S;for(let k=0;k<9;k++){const a=k*Math.PI/4,rr=k===8?0:rad,px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;
-    const mx=px/S+T.hc.x,mz=pz/S+T.hc.z,c=bossHFAt(F,mx,mz);if(c==null)continue;const top=(F.top[c]-T.hc.y)*S+BOSS_HC,bot=(F.bot[c]-T.hc.y)*S+BOSS_HC;if(top>y0&&bot<y1)return true;}return false;}
+const BHD_C=[0,1,2,3,4,5,6,7,8].map(k=>Math.cos(k*Math.PI/4)),BHD_S=[0,1,2,3,4,5,6,7,8].map(k=>Math.sin(k*Math.PI/4));
+function bossHeadIn(x,z,rad,y0,y1){const T=BOSS.tpl,F=T.hf,S=BOSS_S;
+  /* nowhere near his head: most of the questions asked while the hands are laid out */if(!F.box){let t=-1e9,b=1e9;for(let k=0;k<F.top.length;k++)if(F.top[k]>-1e8){t=Math.max(t,F.top[k]);b=Math.min(b,F.bot[k]);}F.box=[(F.x0-T.hc.x)*S,(F.x0+F.N*F.dx-T.hc.x)*S,(F.z0-T.hc.z)*S,(F.z0+F.N*F.dz-T.hc.z)*S,(b-T.hc.y)*S+BOSS_HC,(t-T.hc.y)*S+BOSS_HC];}
+  const q=F.box;if(x+rad<q[0]||x-rad>q[1]||z+rad<q[2]||z-rad>q[3]||y1<q[4]||y0>q[5])return false;
+  const N=F.N,cx=T.hc.x-F.x0,cz=T.hc.z-F.z0,lo=(y0-BOSS_HC)/S+T.hc.y,hi=(y1-BOSS_HC)/S+T.hc.y;
+  for(let k=8;k>=0;k--){const rr=k===8?0:rad,i=Math.floor(((x+BHD_C[k]*rr)/S+cx)/F.dx),j=Math.floor(((z+BHD_S[k]*rr)/S+cz)/F.dz);if(i<0||j<0||i>=N||j>=N)continue;const c=i*N+j,top=F.top[c];if(top>-1e8&&top>lo&&F.bot[c]<hi)return true;}return false;}
 /* his frame → world: a point whose x,z in his frame are given, y metres up the planet's radius (so things stand level
    on the curved floor, and x,z match what bossToLocal gives back) */
 function bossWorld(x,y,z,out){const B=BOSS,Ry=R+y,a=x/Ry,b=z/Ry,c=Math.sqrt(Math.max(0,1-a*a-b*b));out=out||new THREE.Vector3();return out.copy(B.X).multiplyScalar(a).addScaledVector(B.F,b).addScaledVector(B.C,c).multiplyScalar(Ry);}
@@ -19864,7 +19870,7 @@ function bossRoar(g=1){const A=audio();if(!A||!SET.vol)return;const t=A.currentT
     lfo.frequency.value=8+m*2;lg.gain.value=f0*.08;lfo.connect(lg).connect(o.frequency);const og=A.createGain();og.gain.value=m===.5?.9:m>1.4?.25:.5;o.connect(og).connect(ws);o.start(t);o.stop(t+dur+.05);lfo.start(t);lfo.stop(t+dur+.05);}
   noise(dur,600,.6,.12*g,'bandpass');sample('bass-rumble-short',{g:.7*g});}
 /* ---- the main tick (from mazeTick) ---- */
-function bossTick(dt){const B=BOSS;bhGravity(dt);if(!B.live){if(B.pend&&B.tpl)bossSetup(B.pend);return;}if(!B.g||B.gone)return;
+function bossTick(dt){const B=BOSS;bhGravity(dt);if(!B.live){if(B.pend&&B.tpl&&(B.pendN=(B.pendN||0)+1)>1){const st=B.pend;B.pend=null;bossSetup(st);}return;}if(!B.g||B.gone)return;
   const cd=camera.position.distanceTo(_bA.copy(B.C).multiplyScalar(R+10)),vis=cd<100;   /* he's hidden by his walls and the planet's curve from further off */
   if(!B.compiled&&B.t0==null)B.t0=performance.now();if(!B.compiled&&performance.now()-B.t0>4000){B.compiled=1;try{renderer.compile(B.g,camera,scene);}catch(e){}}   /* his shaders, a few seconds after you land (not all at once with the maze's) */if(vis!==(B.g.parent===scene)){if(vis)scene.add(B.g);else scene.remove(B.g);}
   const me=bossMe(),inRoom=bossInRoom();if(!vis&&!inRoom&&!B.fling)return;
@@ -19950,6 +19956,15 @@ function bhReach(dy){if(dy>BH_UP-.35)return -1;return BH_WALK*(BH_VJ/BH_GR+Math.
 function bhCan(a,b){const dy=b.home.y-a.home.y+a.ay+b.ay;if(dy>BH_UP-.35)return false;const g=bhGap(a.home,b.home)-bhStand(a.z)-bhStand(b.z)+a.ax+b.ax;if(g>bhReach(dy))return false;return bhFree(a.home,b.home);}
 /* nothing of him in the way between two places */
 function bhFree(a,b){for(let k=1;k<6;k++){const f=k/6,x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f,y=Math.max(a.y+(b.y-a.y)*f,Math.min(a.y,b.y))+.4;if(y<BOSS_HC-3&&Math.hypot(x,z)<BOSS_CLOUD_R+1.4)return false;const p=bhP(x,y,z,_bhA);if(bossHeadIn(p.x,p.z,.6,p.y,p.y+1.7))return false;}return true;}
+/* where a hand has to float so that every eye is in reach from one of them: the same in every maze, so worked out once */
+function bhPlatforms(){if(BHS.plat)return BHS.plat;const B=BOSS;
+  const EL=B.eyes.map(e=>{const L=bossHeadLocal(e);return{i:e.i,p:L.p,n:L.n,r:e.r*BOSS_S};}),RS=1.35;
+  const place=(G,force)=>{const c=new THREE.Vector3(),n=new THREE.Vector3();let y0=1e9;for(const e of G){c.add(e.p);n.add(e.n);y0=Math.min(y0,e.p.y-1.2);}c.divideScalar(G.length);n.y=0;if(n.lengthSq()<1e-4)n.set(0,0,1);n.normalize();let b=null;
+    for(const up of[0,.5,1,1.5])for(const turn of[0,.35,.7,1]){const y=y0+up,dir=n.clone().lerp(new THREE.Vector3(0,0,1),turn);if(dir.lengthSq()<1e-4)continue;dir.normalize();let d=1.5;for(;d<13;d+=.2)if(!bossHeadIn(c.x+dir.x*d,c.z+dir.z*d,2.35,y-2.2,y+2.1))break;
+      const x=c.x+dir.x*d,z=c.z+dir.z*d;let worst=0;for(const e of G){const dx=e.p.x-x,dz=e.p.z-z,hd=Math.hypot(dx,dz),k=Math.min(RS,hd)/(hd||1);worst=Math.max(worst,Math.hypot(e.p.x-x-dx*k,e.p.y-(y+1.15),e.p.z-z-dz*k)-e.r);}
+      if(!b||worst<b.worst-.05)b={x,z,y,eyes:G.map(e=>e.i),G,worst};}return b&&(force||b.worst<=BOSS_REACH_PLAN)?b:null;};
+  let M=EL.map(e=>place([e],true));for(;;){let q=null;for(let a=0;a<M.length;a++)for(let b=a+1;b<M.length;b++){const p=place([...M[a].G,...M[b].G]);if(!p)continue;const d=Math.hypot(M[a].x-M[b].x,M[a].z-M[b].z,(M[a].y-M[b].y)*2);if(!q||d<q.d)q={a,b,p,d};}if(!q)break;M=M.filter((_,i)=>i!==q.a&&i!==q.b);M.push(q.p);}
+  return BHS.plat=M;}
 function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0;i<n;i++)pool.push(z);});for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
   const take=ok=>{const i=pool.findIndex(ok);return i<0?-1:pool.splice(i,1)[0];},rr=(a,b)=>a+(b-a)*rnd(),RM=BOSS_ROOM-3.5,g0=rnd()*6.283;let bad=0;
   const mk=(z,x,zz,y,o={})=>{const own=o.pose||(z>3?['open','spread','grab','open','fist']:BH_POSES)[Math.floor(rnd()*5)],k=K[own],h={i:H.length,z,own,pose:own,mir:H.length%2,S:bhHalf(z)/k.half,home:{x,z:zz,y,yaw:rnd()*6.283},ax:o.ax??rr(.35,.9),ay:o.ay??rr(.12,.32),w:rr(.16,.34),ph:rnd()*6.283,p2:rnd()*6.283,sp:(rnd()<.5?-1:1)*rr(.02,.07),
@@ -19957,13 +19972,7 @@ function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0
   /* does a hand of size z fit there: off the head, the clouds, the walls, the floor and the others */
   const fits=(z,x,zz,y,ax,skip)=>{const r=Math.hypot(x,zz),hf=bhHalf(z),th=hf*1.0;if(r+hf+ax>RM||y>BOSS_WALL-3)return false;if(y-th*.9<.15)return false;const p=bhP(x,y,zz,_bhA);if(p.y<BOSS_HC-1&&Math.hypot(p.x,p.z)<BOSS_CLOUD_R+2.6+hf*.8+ax)return false;if(bossHeadIn(p.x,p.z,hf*.85+ax,p.y-th*1.1,p.y+2))return false;
     for(const h of H){if(h===skip)continue;const d=bhGap(h.home,{x,z:zz,y}),dy=Math.abs(h.home.y-y),up=h.home.y>y?h.z:z,t2=BH_SIZE[up]*.55;if(d<hf+bhHalf(h.z)+(ax+h.ax)*.8+.15&&dy<t2+2.3)return false;}return true;};
-  /* the platforms at the eyes */
-  const EL=B.eyes.map(e=>{const L=bossHeadLocal(e);return{i:e.i,p:L.p,n:L.n,r:e.r*BOSS_S};}),RS=1.35;
-  const place=(G,force)=>{const c=new THREE.Vector3(),n=new THREE.Vector3();let y0=1e9;for(const e of G){c.add(e.p);n.add(e.n);y0=Math.min(y0,e.p.y-1.2);}c.divideScalar(G.length);n.y=0;if(n.lengthSq()<1e-4)n.set(0,0,1);n.normalize();let b=null;
-    for(const up of[0,.5,1,1.5])for(const turn of[0,.35,.7,1]){const y=y0+up,dir=n.clone().lerp(new THREE.Vector3(0,0,1),turn);if(dir.lengthSq()<1e-4)continue;dir.normalize();let d=1.5;for(;d<13;d+=.2)if(!bossHeadIn(c.x+dir.x*d,c.z+dir.z*d,2.35,y-2.2,y+2.1))break;
-      const x=c.x+dir.x*d,z=c.z+dir.z*d;let worst=0;for(const e of G){const dx=e.p.x-x,dz=e.p.z-z,hd=Math.hypot(dx,dz),k=Math.min(RS,hd)/(hd||1);worst=Math.max(worst,Math.hypot(e.p.x-x-dx*k,e.p.y-(y+1.15),e.p.z-z-dz*k)-e.r);}
-      if(!b||worst<b.worst-.05)b={x,z,y,eyes:G.map(e=>e.i),G,worst};}return b&&(force||b.worst<=BOSS_REACH_PLAN)?b:null;};
-  let M=EL.map(e=>place([e],true));for(;;){let q=null;for(let a=0;a<M.length;a++)for(let b=a+1;b<M.length;b++){const p=place([...M[a].G,...M[b].G]);if(!p)continue;const d=Math.hypot(M[a].x-M[b].x,M[a].z-M[b].z,(M[a].y-M[b].y)*2);if(!q||d<q.d)q={a,b,p,d};}if(!q)break;M=M.filter((_,i)=>i!==q.a&&i!==q.b);M.push(q.p);}
+  /* the platforms at the eyes */const M=bhPlatforms();
   const faces=M.map(m=>{const f=bhF(m);take(z=>z===3);return mk(3,f.x,f.z,f.y,{pose:rnd()<.5?'open':'spread',ax:.18,ay:.12,eyes:m.eyes});});
   /* a wandering walk from hand to hand: from a (null: the floor) to hand b */
   const walk=(from,b,way)=>{for(let t=0;t<60;t++){const made=[];let a=from,ok=true,ya=a?a.home.y:0,tries=0;
@@ -24873,7 +24882,7 @@ function rsbDo(){const V=BOL.rst,j=BOL.job,me=RSB_ME;let q=j.q||V.mine;if(!q||q.
    RSP.menu: Bolon's card. RSP.own(id): the same row for one of the game's own dishes (PLATES, 12v4). RSP.put(id,p,f,root) → h, a served plate at p with the guest looking along f:
    h.k 0 just served .. 1 the dirty plate (what you see follows it a bite at a time), h.at(p,f,up), h.vis(bool), h.free(). p, f and up are in the world; it stays fixed to root and moves with it (a tray in someone's hands: at() once, or every frame).
    Other ids: glass cup tip bill menu pad tray tub stack suds.
-   RSP.pic(id): a picture. RSP.warm(): a generator that makes every shape beforehand. RSP.tick(dt) runs by itself (lightTick).
+   RSP.pic(id): a picture (images/ds_<id>.webp; after changing a dish run tools/restaurant/pics.py; without the file it's drawn on the spot). RSP.warm(): a generator that makes every shape beforehand. RSP.tick(dt) runs by itself (lightTick).
    How it works: a dish is ONE shape (outline and dirty plate included), drawn for all plates of its kind at once, in three levels of detail. Every corner knows what happens to it as k goes from
    0 to 1 (aE = what, from, to; aC its numbers), and the shader does it: 1 bitten away from the guest's side, 2 goes, 3 comes (dirt, coins, plates in a tub), 4 a drink or soup that sinks,
    5 what floats in it. aI = the colour inside and a surface pattern (PAT). New dish: a row in MENU and a recipe in DISH (metres, plate at the origin, guest at +z). */
@@ -25126,7 +25135,7 @@ RSP.tick=dt=>{CLK+=dt;if(!ALL.size&&!POOL.size)return;const cp=camera.position,n
 /* everything made beforehand, a shape at a time: run it during the flight. ids: only these (the game's own dishes are fetched too) */
 RSP.warm=function*(ids){for(const id of ids||[...Object.keys(DISH),...Object.keys(THING)]){if(!DISH[id]&&!THING[id]){wantOwn(id);continue;}for(const lo of[0,1,2]){make(id,lo);yield;}}const M=mats();/* the shaders too */const g=new THREE.Group();for(const[id]of[['mora'],['cafe']]){const S=make(id,0);for(const[q,m]of[[S.g,M.o],[S.t,M.g]])if(q){const G=q.clone();G.setAttribute('aK',new THREE.InstancedBufferAttribute(new Float32Array(4),4));const o=new THREE.InstancedMesh(G,m,1);o.castShadow=o.receiveShadow=true;o.customDepthMaterial=M.d;g.add(o);}}if(typeof gpuAsk==='function')gpuAsk(g);};
 /* a picture of a dish: drawn once, when first asked for */
-const PIC=new Map();RSP.pic=id=>{let u=PIC.get(id);if(u)return u;const own=!DISH[id]&&!THING[id];if(own){wantOwn(id);if(!OWNJ.has(id)){const a=typeof imgUri==='function'&&imgUri('ic_'+id);return a||'';}}u='';try{u=iconPic(()=>{const G=new THREE.Group(),S=shape(id,0),M=mats();for(const[g,m]of[[S.g,M.o],[S.t,M.g]])if(g)G.add(new THREE.Mesh(g,m));M.o.userData.k=M.o.userData.k||{value:new THREE.Vector4()};const k=THING[id]?id==='glass'||id==='cup'?0:1:0;for(const m of[M.o,M.g]){(m.userData.k||(m.userData.k={value:new THREE.Vector4()})).value.set(k,0,0,0);}return G;});}catch(e){console.warn('dish picture',id,e);}PIC.set(id,u);return u;};
+const PIC=new Map();RSP.pic=id=>{let u=PIC.get(id);if(u)return u;/* made beforehand (tools/restaurant/pics.py): drawing the first one here started a second renderer, a freeze of a second */const ds=DISH[id]&&typeof imgUri==='function'&&imgUri('ds_'+id);if(ds){PIC.set(id,ds);return ds;}const own=!DISH[id]&&!THING[id];if(own){wantOwn(id);if(!OWNJ.has(id)){const a=typeof imgUri==='function'&&imgUri('ic_'+id);return a||'';}}u='';try{u=iconPic(()=>{const G=new THREE.Group(),S=shape(id,0),M=mats();for(const[g,m]of[[S.g,M.o],[S.t,M.g]])if(g)G.add(new THREE.Mesh(g,m));M.o.userData.k=M.o.userData.k||{value:new THREE.Vector4()};const k=THING[id]?id==='glass'||id==='cup'?0:1:0;for(const m of[M.o,M.g]){(m.userData.k||(m.userData.k={value:new THREE.Vector4()})).value.set(k,0,0,0);}return G;});}catch(e){console.warn('dish picture',id,e);}PIC.set(id,u);return u;};
 RSP.made=()=>[...GEO].map(([id,L])=>id+' '+L.map(S=>S?Math.round((S.g?S.g.index.count:0)/3+(S.t?S.t.index.count:0)/3):'-').join('/')).join('\n');
 }
 /* ---------- a restaurant on the player's own lot (13n5f) ----------
@@ -33791,7 +33800,7 @@ function mzxLay(st){const G=mzGrid(),N=MZ_N,Rr=st.size/2,rnd=mzRand((st.mazeSeed
   /* by patch, so only the ones round you are looked at */const B=new Map();for(const o of L){const f=Math.floor(o.c/(N*N)),r=o.c%(N*N),k=f*49+Math.floor(Math.floor(r/N)/4)*7+Math.floor((r%N)/4);let b=B.get(k);if(!b)B.set(k,b={p:new THREE.Vector3(),L:[]});b.L.push(o);b.p.add(o.p);}const O=[];for(const b of B.values()){b.p.multiplyScalar(1/b.L.length);b.r=0;for(const o of b.L)b.r=Math.max(b.r,b.p.distanceTo(o.p));O.push(b);}return O;}
 function mzxOff(){if(!MZX.g)return;scene.remove(MZX.g);MZX.g.traverse(m=>{if(m.isInstancedMesh)m.dispose();});MZX.g=null;MZX.S=[];MZX.st=null;MZX.L=null;MZX.at=null;MZX.lamps=[];MZX.doors=[];MZX.u.value.w=0;}
 var _mxc=new THREE.Color();
-function mzxTick(dt){if(!MZ.on||!MZ.open){mzxOff();return;}if(MZX.st!==state||MZX.open!==MZ.open){mzxOff();MZX.st=state;MZX.open=MZ.open;MZX.L=mzxLay(state);MZX.g=new THREE.Group();scene.add(MZX.g);}
+function mzxTick(dt){if(!MZ.on||!MZ.open){mzxOff();return;}if(MZX.st!==state||MZX.open!==MZ.open){/* not in the frame that builds the maze, nor in his */if((MZX.w=(MZX.w||0)+1)<4)return;MZX.w=0;mzxOff();MZX.st=state;MZX.open=MZ.open;MZX.L=mzxLay(state);MZX.g=new THREE.Group();scene.add(MZX.g);}
   const c=camera.position,D0=GFX.q==='low'?18:MZX.D;if(MZX.at&&MZX.at.distanceTo(c)<1.2&&MZX.q===D0)return;(MZX.at=MZX.at||new THREE.Vector3()).copy(c);MZX.q=D0;const hi=Math.max(0,c.length()-R-3),up=c.clone().normalize(),A=MZXK.map(()=>[]),A2=MZXK.map(()=>[]);
   /* measured on the ground, the same way in the shader that thins the boxes */
   for(const b of MZX.L){const q=b.p.distanceTo(c);if(q-b.r>74+hi)continue;for(const o of b.L){const F=MZXK[o.k].far,D=F>0?F:D0+F,w=o.p.distanceTo(MZX.at);if(w>(F>0?D:D+0)||up.dot(o.d)<.3)continue;(w<(F>20&&MZXK[o.k].id!=='torch'?20:11.5)+hi?A:A2)[o.k].push(o);}}
