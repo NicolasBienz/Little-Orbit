@@ -9,7 +9,7 @@ var mcfDir=D=>D.d||(D.d=mecP(D.g,D.x,D.z)),MCF_VENT=[[-5,-4],[5,-5],[-5,5],[6,5]
 /* ---- what may be built on Mecharis from which rank; everything for a house is as at home ---- */
 var MCF_BR={fbelt:1,fmerge:2,fsplit2:2,fsplit3:2,fstore:1,fsell:1,floader:1,fwalk:1,flift:2,fbelt2:3,fmeter:3,fbuffer:2,fsmart:4,fbelt3:7,ffab:3,fcomb:5};
 function mcfAvail(x){const r=MCF_BR&&MCF_BR[x.id]&&here()==='mecharis'&&MCF_BR[x.id];return r&&mcfRank()>=r&&!x.hide;}
-function mcfBuild(){if(state.visit!=='mecharis')return false;if(mcfS().own.length||CREATIVE)return true;return false;}
+function mcfBuild(){if(state.visit!=='mecharis')return false;if(!mcfS().own.length&&!CREATIVE)return false;/* the machines first */if(fp&&BELT&&MCW.tab!==state){MCW.tab=state;BELT.cat='factory';BELT.room=null;BELT.view='cat';setTimeout(renderTray,0);}return true;}
 var mcfOwn=()=>CREATIVE?[0,1,2,3,4,5,6,7,8]:mcfS().own,mcfPlotOf=(i,j)=>i<0||j<0||i>=MCW.N||j>=MCW.N?-1:Math.floor(j/MCW.P)*3+Math.floor(i/MCW.P);
 var mcfMineR=(x0,y0,x1,y1)=>{const o=mcfOwn(),e=.02;for(const i of[x0+e,x1-e,(x0+x1)/2])for(const j of[y0+e,y1-e,(y0+y1)/2])if(!o.includes(mcfPlotOf(i,j)))return false;return true;};
 {const l0=lotFits;lotFits=function(F,rec,k,o){const r=l0(F,rec,k,o);if(!r.ok||rec.lot!==MCW.L||!mcfOn())return r;const f=r.f;return mcfMineR(f.x0,f.y0,f.x1,f.y1)?r:{...r,ok:false,why:'this plot isn’t yours yet'};};
@@ -78,6 +78,8 @@ function mcfCarryTick(dt){const C=MCW.carry;if(!C)return;if(!fp||!mcfOn()){mcfDr
 {const o0=facOpen;facOpen=function(N){if(MCW.carry&&N.kind==='gate'){if(!N.rec.gid)N.rec.gid=Date.now().toString(36)+Math.floor(Math.random()*999);const B=mcfTop(N);if(B&&mcfJoin('g:'+N.rec.gid,B)){save();}return;}return o0(N);};
  const t0=facTip;facTip=N=>MCW.carry&&N.kind==='gate'?`<b>Intake</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Belt ends here</span></div>`:t0(N);}
 MCFX.gateTxt=N=>{const L=mcfS().ln.filter(l=>l.to==='g:'+N.rec.gid);if(!L.length)return'<p class="mcS">No belt yet · right click an extractor and walk here</p>';return`<div class="mcR wrap">${L.map(l=>mcfGoodB(MCD[l.n].g,mcfN(mcfFlow(l)),l.full?'no':'')).join('')}<small>a minute</small></div><p class="mcS">${L.some(l=>l.full)?'Full · nothing takes it away':'Running'}</p>`;};
+/* every Intake gets its name (gid) at once, in the undo list too: taking a step back mustn't cut its belts off */
+function mcfName(){for(const N of FAC.nodes.values()){if(N.kind!=='gate'||N.rec.gid)continue;const g=N.rec.gid=Date.now().toString(36)+Math.floor(Math.random()*9999).toString(36);for(const L of[undoStack,redoStack])for(let i=0;i<L.length;i++){if(!L[i].includes('"mgate"'))continue;const o=JSON.parse(L[i]),r=o.items&&o.items[N.k];if(r&&r.type==='mgate'&&!r.gid){r.gid=g;L[i]=JSON.stringify(o);}}save();}}
 /* ================= running them ================= */
 var mcfLnCap=()=>240+120*PWU('mover');
 /* how much a minute goes along line l: its own extractor and those that run into it */
@@ -133,8 +135,12 @@ MEC_LD.push(function*(){for(const id of['mextr','mextoil','mvent'])try{ITEM_BY[i
 MEC_IN.push(()=>{if(!MCW.g){MCW.g=new THREE.Group();mecG().add(MCW.g);}MCW.st=null;mcfSpots();mcfLumps();MCFX.come&&MCFX.come();});
 MEC_OUT.push(()=>{mcfDrop();MCFX.go&&MCFX.go();if(MCW.g){for(const k of[...MCW.V.keys()])mcfWipe(k);for(const m of[MCW.ex,MCW.vt]){for(const o of m.values())MCW.g.remove(o);m.clear();}MCW.sh.clear();if(MCW.post)MCW.post.forEach(m=>m.count=0);}for(const s of MCW.sp)s.off&&s.off();MCW.sp=[];});
 MEC_TK.push((dt,t)=>{if(!MCW.g||!profile)return;const S=mcfS();if(MCW.st!==state){MCW.st=state;MCW.look=0;MCW.sg.st='';for(const id in S.ex)if(MCD[id])mcfExShow(id);for(const i in S.vt||{})mcfVtShow(i);}
-  if((MCW.look-=dt)<=0){MCW.look=.5;const s=S.own.join()+LF.has(MCW.L)+CREATIVE+mcfRank();if(s!==MCW.sg.st){MCW.sg.st=s;mcfSigns();}for(const l of S.ln){const B=mcfEnd(l),b=B?B.x.toFixed(1)+B.y.toFixed(1)+B.z.toFixed(1):'';if(l._b!==b||B&&!MCW.V.has('l'+l.id))mcfLnShow(l);}mcfShipLines();if(MCW.pd)mcfPosts();}
+  if((MCW.look-=dt)<=0){MCW.look=.5;mcfName();const s=S.own.join()+LF.has(MCW.L)+CREATIVE+mcfRank();if(s!==MCW.sg.st){MCW.sg.st=s;mcfSigns();}for(const l of S.ln){const B=mcfEnd(l),b=B?B.x.toFixed(1)+B.y.toFixed(1)+B.z.toFixed(1):'';if(l._b!==b||B&&!MCW.V.has('l'+l.id))mcfLnShow(l);}mcfShipLines();if(MCW.pd)mcfPosts();}
   mcfMachTick(dt);mcfLines(dt);mcfDrawer(dt);mcfCarryTick(dt);for(const s of MCW.sh.values()){for(const x of s.q)x[1]+=MCF_LV*1.6*dt;const Q=MCW.V.get('s'+s.N.k);while(s.q.length&&Q&&s.q[0][1]>Q.L)s.q.shift();}
   for(const m of[MCW.ex,MCW.vt])for(const o of m.values()){const f=o.userData.anim;if(f&&o.position.distanceToSquared(camera.position)<120*120)f(t);if(o.userData.pop!=null){const p=o.userData.pop+=dt*1.8;const k=p<1?1+.35*Math.sin(p*9)*(1-p)*(p<.1?p*10:1)-(1-p)*(1-p)*.6:1;o.scale.set(2-k>1.4?1.4:2-k,k,2-k>1.4?1.4:2-k);if(p>=1){o.scale.setScalar(1);delete o.userData.pop;}}}});
 /* at home the new machines run without the rest */
 {const f0=facFrame;facFrame=function(dt){f0(dt);if(!mcfOn()&&state&&profile)try{mcfMachTick(dt);}catch(e){}};}
+/* every tool that asks lotFits says it in its own words; here it's always the same */
+{const t0=toast;toast=function(s,...a){return t0(typeof s==='string'&&s.includes('this plot isn’t yours yet')?'Not your plot yet · buy it at its sign':s,...a);};}
+/* build mode opened far from the works: you look at your own plot at once, it's the only place to build */
+{const e0=exitFP;exitFP=function(title){const go=title!==true&&fp&&mcfOn()&&!flight&&mcfOwn().length;e0(title);if(!go||fp)return;let b=null,bd=9;for(const n of mcfOwn()){const d=mcfPlotD(n,.5,.8),q=d.distanceTo(cam.f);if(q<bd){bd=q;b=d;}}if(!b||bd*R<18)return;const z=mecFrame('works').z;cam.f.copy(b);cam.t.copy(z).negate().addScaledVector(b,z.dot(b)).normalize();cam.dist=24;};}

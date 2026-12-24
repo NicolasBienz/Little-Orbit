@@ -7,3 +7,6 @@ window.FT=(s,dt=.1)=>{for(let t=0;t<s;t+=dt){facFrame(dt);for(const a of MEC_TK)
 window.FS=()=>[...FAC.nodes.values()].filter(N=>N.mach).map(N=>N.rec.type+' '+(N.rec.recipe||'')+' st'+N.R.st+' use'+Math.round((N.R.use||0)*100)+' inv'+JSON.stringify(N.R.inv)+' out'+N.R.out+' outB'+N.outB.length+' fed'+N.fed).join('\n')+'\npower '+JSON.stringify(MCFX.pw);
 window.FL_=(n,k)=>{const D=MCD[n],S=mcfS();S.ex[n]=S.ex[n]||{t:1};mcfExShow(n);FAC.dirty=true;facFrame(.01);const r=state.items[k];r.gid=r.gid||'t'+Math.random().toString(36).slice(2,7);const l={id:'l'+n,n,to:'g:'+r.gid,P:[]};S.ln=S.ln.filter(q=>q.n!==n);S.ln.push(l);mcfLnShow(l);return l;};
 return'FP FB FT FS FL_ FCL';})()
+/* where lot tile (gx, gy) is on the page: PX(gx,gy) → "x,y" */
+window.PX=(i,j)=>{camera.updateMatrixWorld();const v=lp(FF(),i,j,.02).project(camera);return[Math.round((v.x+1)*innerWidth/2),Math.round((1-v.y)*innerHeight/2)];};
+'PX';
