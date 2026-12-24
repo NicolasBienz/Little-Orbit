@@ -1,0 +1,26 @@
+/* Any planet in the test browser, without the flight:   sh tools/items/r.sh file tools/worlds/go.js   then   r.sh eval 'GOTO("mining")'
+   GOTO(id,{fresh:1})      goes there (fresh: throws its saved world away first). ids: home nhome pip noir store mining sparta maze atlantis magic bolon, and every new one in WORLDS
+   WP(d0,x,z,y)            the place x, z metres from d0 (a direction or [x,y,z]) and y up, as a world point      HERE_()  where you stand: {x,z} metres from the landing, y
+   TPME(d,{y,at})          stands you at a direction (at: what you look at, a world point)
+   SUNUP(.62)              daylight where you are (-.6: night)
+   NODRAW(n,dt)            n frames without drawing (quick)
+   VW(d0,[x,z,y],[x,z,y],fov,w,h)   a picture from the first place to the second, both measured from d0 → jpeg:  sh tools/items/pic.sh 'VW(state.landing,[0,-12,4],[0,0,1],55)' /tmp/a.jpg
+   VME(fov)                what he sees now (first or third person) as a picture
+   For playing like a player also load tools/headless/vclock.js, plock.js and pt.js (in that order, once a page): RUNQ(secs), GO(dir), TAP('Use'), CLICK(), LOOKAT(point), TOASTS(), RES() */
+(()=>{const D=d=>(d.isVector3?d.clone():new V3(...d)).normalize();
+window.GOTO=(id,o={})=>{try{if(fp)exitFP();}catch(e){}try{endIntro();$('title').hidden=true;closeMenu();}catch(e){}
+  let st;if(id==='home'){st=slotState(homeSlot)||state;landWorld?.(st,homeSlot);}else{const W=WORLDS[id];if(!W)return'no such world: '+id+' ('+Object.keys(WORLDS).join(' ')+')';if(o.fresh&&W.key)try{localStorage.removeItem(W.key);}catch(e){}st=id==='sparta'&&typeof spartaNew==='function'?spartaNew():W.load();if(!st)return'no state for '+id;st.visit=id;
+    const d=D(st.landing||[0,1,0]);for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];if(id!=='sparta'&&id!=='maze')st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};enterWorld(st,active);}
+  profile.loc=id==='home'?null:id;const d=D(state.landing||[0,1,0]),dry=id==='sparta'||id==='maze'?d:drySpot(state,d)||d,sp=dry.clone().applyAxisAngle(basisAt(dry)[0],2.4/R).normalize();enterFP(sp,WP(dry,0,9,0));fp.tp=false;document.body.classList.remove('flying');
+  for(const[k,m]of[...minis])if(m.id===id){if(m.imp)scene.remove(m.imp);scene.remove(m.g);minis.delete(k);}
+  SUNUP(.62);const r=renderer.render;renderer.render=()=>{};try{for(let i=0;i<10;i++)STEP(1,.05);}finally{renderer.render=r;}return here()+' R '+R+' items '+Object.keys(state.items).length;};
+window.WP=(d0,x,z,y=0)=>{const d=D(d0),[a,b]=basisAt(d),l=Math.hypot(x,z);if(l<1e-6)return d.multiplyScalar(R+y);const t=a.clone().multiplyScalar(x/l).addScaledVector(b,z/l);return d.multiplyScalar(Math.cos(l/R)).addScaledVector(t,Math.sin(l/R)).multiplyScalar(R+y);};
+window.HERE_=()=>{const d=D(state.landing||[0,1,0]),[a,b]=basisAt(d),q=fp.p,n=d.angleTo(q)*R,t=q.clone().addScaledVector(d,-q.dot(d));if(t.lengthSq()<1e-12)return{x:0,z:0,y:fp.y};t.normalize();return{x:+(t.dot(a)*n).toFixed(1),z:+(t.dot(b)*n).toFixed(1),y:+(fp.y||0).toFixed(2)};};
+window.TPME=(d,o={})=>{fp.p.copy(D(d));fp.up&&fp.up.copy(fp.p);fp.y=o.y??null;fp.vy=0;fp.lp=null;if(o.at){const v=o.at.clone().sub(fp.p.clone().multiplyScalar(R+(fp.y||0)+1.6)),f=v.clone().addScaledVector(fp.p,-v.dot(fp.p));if(f.lengthSq()>1e-8)fp.f.copy(f.normalize());fp.pitch=Math.max(-1.3,Math.min(1.3,Math.asin(v.normalize().dot(fp.p))));}else fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();try{lastP.copy(fp.p);}catch(e){}return HERE_();};
+window.SUNUP=(want=.62,at)=>{const c=(at?D(at):fp?fp.p.clone():D(state.landing||[0,1,0])).normalize();ORB.hold=0;let b=9,bt=0;for(let k=0;k<240;k++){const t=k*dayLen()/240,q=Math.abs(orbSun(orbNow()+t).normalize().dot(c)-want);if(q<b){b=q;bt=t;}}profile.skyT=(profile.skyT||0)+bt;ORB.hold=orbNow();skyUpdate();return'sun '+sunDir.dot(c).toFixed(2);};
+window.NODRAW=(n,dt=.05)=>{const r=renderer.render;renderer.render=()=>{};try{for(let i=0;i<n;i++)STEP(1,dt);}finally{renderer.render=r;}return n+' frames';};
+const shoot=(w,h)=>{renderer.toneMappingExposure=window.GEXP||1.0;composer.render();const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(renderer.domElement,0,0,w,h);return cv.toDataURL('image/jpeg',.9);},size=(w,h)=>{renderer.setPixelRatio(1);renderer.setSize(w,h,false);composer.setPixelRatio(1);composer.setSize(w,h);};
+window.VW=(d0,e,t,f=50,w=960,h=560)=>{const P=q=>q.isVector3?q.clone():WP(d0,q[0],q[1],q[2]||0),E=P(e),A=P(t);camera.aspect=w/h;camera.fov=f;camera.position.copy(E);camera.up.copy(E).normalize();camera.lookAt(A);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);size(w,h);avatar.visible=!!window.VWME;for(const g of vmCam.children)g.visible=false;hzItems();
+  const cf=A.clone().sub(E).normalize();camSky(E.clone().lerp(A,Math.min(1,14/E.distanceTo(A))),cf);LIT.sw++;litSweep();lightTick(.03);lightTick(.03);try{atlLook();}catch(x){}scene.updateMatrixWorld(true);return shoot(w,h);};
+window.VME=(f,w=960,h=560)=>{size(w,h);camera.aspect=w/h;if(f)camera.fov=f;camera.updateProjectionMatrix();STEP(1,.01);const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(renderer.domElement,0,0,w,h);return cv.toDataURL('image/jpeg',.9);};
+return'GOTO WP HERE_ TPME SUNUP NODRAW VW VME';})()
