@@ -435,6 +435,9 @@ body.quit #c{visibility:hidden}
 /* floating object icons (storage, sell) over a selected thing */
 #objIcons{position:fixed;z-index:30;display:flex;gap:8px;transform:translate(-50%,-100%);pointer-events:auto}
 #objIcons[hidden]{display:none!important}
+/* the height of the thing for a wall in your hand (hangTick, 12w-lot-grid) */
+#hangTag{position:fixed;z-index:29;transform:translate(0,-50%);pointer-events:none;padding:3px 9px;border-radius:10px;border:2px solid rgba(255,255,255,.8);background:rgba(20,28,44,.88);color:#ffe9a0;font-weight:700;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#hangTag.usual{color:#fff}#hangTag[hidden]{display:none}
 #objIcons button{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(20,28,44,.88);color:#fff;font-size:20px;line-height:1;
   display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35);padding:0}
 #objIcons button:hover{transform:scale(1.12);border-color:#7ff6ff}
@@ -525,6 +528,7 @@ body.quit #c{visibility:hidden}
 #skHud:hover,#skHud:focus-visible{outline:none;transform:rotate(-4deg) scale(1.08)}
 #skHud[hidden]{display:none}#skHud em{font-style:normal;font-size:15px;-webkit-text-stroke:0;filter:none;background:#ffd24a;color:#14112b;border:2.5px solid #14112b;border-radius:12px;padding:1px 7px;margin-top:-2px;letter-spacing:0}
 /* the XP bar under the hotbar, exactly as wide (placed by xpBarSync) */
+/* creative mode: nothing to earn */body.creative :is(#xpBar,#xpPops,#skHud){display:none!important}
 #xpBar{position:fixed;z-index:8;height:9px;border-radius:6px;border:2px solid #14112b;background:rgba(9,9,22,.72);box-shadow:0 2px 0 #14112b;overflow:hidden;pointer-events:none}
 #xpBar[hidden]{display:none}#xpBar i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(180deg,#fff0a0,#ffd24a 55%,#f0a91c);transition:width .4s}
 .facPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;width:min(420px,92vw);max-height:86vh;overflow:auto;padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:#eef3fa;font:13px system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.4)}
