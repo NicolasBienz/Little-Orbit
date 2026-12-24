@@ -140,6 +140,6 @@ function scrPlan(){if(!GLB.sc)return glbInit();const mine=scrMine();if(!HP.g||HP
 function scrWork(ms){if(SCN.el&&!SCN.el.hidden)return;if(!HP.cv){hpSetup();return;}if(!HP.r)return;const t0=performance.now();
   try{while(performance.now()-t0<ms){if(!SCR.on){SCR.on=scrPlan();if(!SCR.on)return;}const d=SCR.on.next();if(d.done)SCR.on=null;else if(d.value==='wait')return;}}catch(e){console.warn('globes',e);SCR.on=null;}}
 /* from frame(): while you're in the rocket and nothing else is going on */
-function scrWarm(){if(rkInside&&!rkInside.out&&!flight&&$('bigScr').hidden&&(profile.level||0)>=1&&!(LND.on)&&!CIN.on)scrWork(2.5);}
+function scrWarm(){/* its own drawing context takes a moment to start: behind the title, not in the first second in the rocket */if(!HP.cv&&intro&&intro.menu&&!intro.land&&(profile.level||0)>=1){if((SCR.n0=(SCR.n0||0)+1)>200)hpSetup();return;}if(rkInside&&!rkInside.out&&!flight&&$('bigScr').hidden&&(profile.level||0)>=1&&!(LND.on)&&!CIN.on)scrWork(2.5);}
 /* the open screen covers the view: what's behind it keeps still, and isn't drawn again unless the window changes size */
 function scrCovers(){if($('bigScr').hidden&&!(SCN.el&&!SCN.el.hidden)){SCR.wh='';return false;}const k=innerWidth+'x'+innerHeight;if(SCR.wh!==k){SCR.wh=k;return false;}return true;}

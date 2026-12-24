@@ -21,4 +21,5 @@ function modeSwitch(on){if(on===CREATIVE)return true;
   gameShow(on?creativeHome:()=>Object.assign(starter(),{name:'World 1'}),!!cloudMeta.nhome||!!STORE.text(HKEY));renderLevel();
   if(CLOUD_DOCS)cloudSeen(CLOUD_DOCS,false);return true;}
 function modeGo(on){if(STORE.lock||SAVEG.busy||flight||!intro||!intro.menu)return;if(on!==CREATIVE)try{modeSwitch(on);}catch(e){console.error('changing mode',e);toast('That didn’t work just now. Your saves are safe');return;}
+  if(playHold(()=>modeGo(on)))return;/* the account may still hold an older one: wait for its answer first */
   playFromTitle();if(profile.crNew){delete profile.crNew;saveProfile();}}
