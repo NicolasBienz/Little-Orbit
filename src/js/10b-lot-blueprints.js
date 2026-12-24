@@ -20,12 +20,13 @@ function bprPhoto(id){const F=LF.get(id),L=state.lots[id];if(!F)return'';const r
   const c=lp(F,F.w/2,F.h/2,.6),up=c.clone().normalize(),dir=lp(F,F.w/2+.62,F.h/2+1,0).sub(lp(F,F.w/2,F.h/2,0)).normalize().addScaledVector(up,.95).normalize();
   const vis=[],G=roots.filter(Boolean),hi=G.reduce((m,o)=>{const b=new THREE.Box3().setFromObject(o),q=new V3();for(let i=0;i<8;i++){q.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z);const h=q.dot(up)-R;if(h>m&&h<30)m=h;}return m;},.5);
   for(const o of G)o.traverse(x=>x.layers.enable(DIARY_L));for(const o of G){vis.push([o,o.visible]);o.visible=true;}
-  try{const cv=diaryShoot({c:c.addScaledVector(up,Math.max(0,hi/2-.8)),dir,up,rb:Math.hypot(L.w,L.h)*F.s*.5+hi*.3});const k=document.createElement('canvas');k.width=k.height=224;k.getContext('2d').drawImage(cv,0,0,224,224);return k.toDataURL('image/webp',.8);}
+  try{const cv=diaryShoot({c:c.addScaledVector(up,Math.max(0,hi/2-.8)),dir,up,rb:lp(F,0,0,0).distanceTo(lp(F,F.w,F.h,0))*.47+hi*.2});const k=document.createElement('canvas');k.width=k.height=224;k.getContext('2d').drawImage(cv,0,0,224,224);return k.toDataURL('image/webp',.8);}
   catch(e){console.warn('blueprint photo',e);return'';}finally{for(const[o,v]of vis)o.visible=v;for(const o of G)o.traverse(x=>x.layers.disable(DIARY_L));}}
 function bprCopy(id){const L=state.lots[id];if(!L)return;const B=bprList();if(B.length>=BPR_MAX){toast(`${BPR_MAX} blueprints is the most · delete one first`);bprOpen();return;}
   const c=makeClip({c:new V3(...L.c)},{lots:[id],items:[]}),S=c.lots[0].src;for(const it of S.items){delete it.fid;delete it.bp;}
   let n=1;while(B.some(b=>b.name==='Lot '+n))n++;const now=Date.now(),b={id:now.toString(36)+Math.random().toString(36).slice(2,6),name:'Lot '+n,w:L.w,h:L.h,n:S.walls.length+S.floors.length+S.items.length,at:now,ed:now};
-  B.unshift(b);if(!(STORE.set('neon-orbit-bprint-'+b.id,{clip:c,pic:bprPhoto(id)})&&bprKeep())){STORE.del('neon-orbit-bprint-'+b.id);BPR.list=B.filter(x=>x!==b);bprKeep();return;}
+  B.unshift(b);const txt=JSON.stringify({clip:c,pic:bprPhoto(id)}),acc=!!(cloud&&uid&&BPR.seen);let ok=STORE.put('neon-orbit-bprint-'+b.id,txt,acc);if(!ok&&acc){/* no room in this browser: your account keeps it */BPR.cl[b.id]={m:b,d:txt};ok=true;}
+  if(!(ok&&bprKeep())){STORE.del('neon-orbit-bprint-'+b.id);BPR.list=B.filter(x=>x!==b);bprKeep();return;}
   bprSend(b);sfx('pick');toast(`${b.name} saved · ${B.length} of ${BPR_MAX} in Structure › Blueprints`,true);}
 function bprDel(id){const b=bprList().find(x=>x.id===id);if(!b)return;BPR.list=bprList().filter(x=>x!==b);STORE.del('neon-orbit-bprint-'+id);bprKeep();if(cloud&&uid){const at=bprPath(id);writeChain=writeChain.then(()=>cloud.doc(at).delete()).catch(()=>{});}bprRender();}
 function bprPlace(id){const D=bprData(id);if(!D)return toast('This blueprint can’t be read just now');if(fp)return;const no=clipLocked(D.clip);if(no.length)return toast(`Not unlocked yet: ${no.slice(0,3).join(', ')}${no.length>3?` and ${no.length-3} more`:''}`);
