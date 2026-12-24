@@ -12,6 +12,8 @@ function rsbOpen(){if(!BOL.spots.food)return;const V=BOL.rst=rstNew(rsbPlace()),
   mk('cashier',V.till,{hat:0,fl:2,str:0},[null,0x2f7f86,0x2a2a32]);mk('cook',ck[0],{hat:10,fl:2,str:0,hair:1},[null,wh,0x2a2a32]);mk('cook',ck[3],{hat:10,fl:2|4,str:0,hair:1},[null,wh,0x5a6a7a]);if(out)mk('cook',out,{hat:10,fl:2|4,str:0,hair:1},[null,wh,0x2a2a32],{out:1});
   for(let i=0;i<2;i++)mk('waiter',V.rest[i],{hat:0,fl:2,str:0},[null,0x2f7f86,0x1c1c24],{sp:1.9});mk('dish',V.sink,{hat:4,fl:2,str:45},[null,0xf4ead6,0x3a5a8a,null,0xc8302a]);
   const M=MGR.find(m=>m.mgr==='food');if(M){M.sp=1.75;rstHire(V,M,'owner');}rsbBoard(V);}
+/* the shapes of the dishes are made on the way here */
+{const s0=bolPeople;bolPeople=function*(){if(typeof RSP!=='undefined'&&RSP.warm)yield*RSP.warm();yield*s0();};}
 {const s0=bolStaff;bolStaff=function(){const r=s0();rsbOpen();return r;};}
 {const s0=bolSpawn;bolSpawn=function(day){if(BOL.rst)rstDay(BOL.rst);return s0(day);};}
 {const p0=pplAll;pplAll=function(dt,t){const V=BOL.rst;if(V&&BOL.spots.food)rstTick(V,dt,t);p0(dt,t);const M=MGR.find(m=>m.mgr==='food');if(V&&M){/* the manager's own habits (looking at you, waving, 13n5) only while she has nothing to do */M.f0=M.f;M.busy=!!(M.J||M.cmd&&M.cmd.go);if(M.busy){M.hi=t;M.sv=M.sv||{f:new THREE.Vector3()};M.sv.f.copy(M.f);M.sv.pose=M.pose;M.sv.hold=M.hold;}if(dlg&&dlg.id==='bol_food')M.hold2=t+.3;}if(V)rsbBoardTick(V,dt);};}
