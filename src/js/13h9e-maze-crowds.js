@@ -7,7 +7,7 @@ const V3=THREE.Vector3,PI=Math.PI,X=MZRM,shape=X.shape,tiles=X.tiles,ROCK=c=>bm(
 const at=(n,p,o)=>MZRN.at_(n,p,o),floor=(K,c)=>tiles(K,0,0,17,17,9,9,()=>ROCK(K.pick(c)),.03);
 const done=Q=>{Q.r.x.done=1;PW.count('maze','rdone');Q.save();};
 /* ================= one chest: real or not ================= */
-const chest=(Q,o)=>{const p=Q.at(o.x||0,o.z||0,o.y||0);if(Q.r.x.got)return null;if(o.mimic)return X.mimic(Q,{...o,p});const C=MZRN.chest(o.tier>0);MZRN.set(C.g,Q.W,o.x||0,o.z||0,o.y||0,o.a||0);Q.g.add(C.g);const s=Q.so(o.x||0,o.z||0,.6,(o.y||0)+.8),T={C,s,tick:dt=>C.tick(dt)};(Q.tk||(Q.tk=[])).push(T);
+const chest=(Q,o)=>{const p=Q.at(o.x||0,o.z||0,o.y||0);if(Q.r.x.got)return null;if(o.mimic)return X.mimic(Q,{...o,p});/* a real golden one now and then, or gold would always mean teeth */const gd=(Q.r.s>>3)%100<9&&Q.r.t!=='three'&&typeof MBS!=='undefined'&&MBS.goldChest;if(gd)o={...o,tier:2};const C=MZRN.chest(o.tier>0);if(gd)MBS.goldChest(C);MZRN.set(C.g,Q.W,o.x||0,o.z||0,o.y||0,o.a||0);Q.g.add(C.g);const s=Q.so(o.x||0,o.z||0,.6,(o.y||0)+.8),T={C,s,tick:dt=>C.tick(dt)};(Q.tk||(Q.tk=[])).push(T);
  T.h=Q.use({p,r:2.4,t:o.t||'Open',use(){if(C.open)return;C.open=true;T.h.off();snd('mechanical-latch-heavy',.6);MZRN.after(()=>{X.give(X.loot(o.tier),p.clone().setLength(p.length()+.8));if(o.then)o.then();},260);if(o.now)o.now();}});return T;};
 const fake=(Q,i=0)=>(Q.r.s*7+i*3)%4===0;
 /* ================= a chest with teeth: MBS.mimic (13h10b), asleep until somebody opens or hits it ================= */
