@@ -87,7 +87,7 @@ MEC_OUT.push(()=>{MSN.on=0;bolHush();});
 /* ================= the first look round ================= */
 function mecFirst(done){if(CIN.on||!fp)return false;const up=(id,x,z,h)=>mecP(id,x,z).multiplyScalar(R+h),S=[[up('dock',-24,46,17),up('dock',-6,30,13),up('works',0,0,3),up('works',0,0,3),52,46,4.6],[up('works',-60,40,26),up('works',30,50,20),up('clock',0,-20,4),up('clock',0,-20,4),58,52,5.2],[up('town',6,34,4),up('town',-6,20,6),up('town',0,0,4),up('town',0,-6,4),60,55,4.6]];
   cinPlay(S.map((q,i)=>({T:q[6],in:i?.35:.9,out:.35,do:i===1?()=>cinTitle('Mecharis',''):null,cam:cinCam(q[0],q[1],q[2],q[3],q[4],q[5])})),{done});return true;}
-MEC_TK.push((dt,t)=>{if(!state||state.mecF||MEC.noFirst||!fp||flight||fp.inRocket||fp.sit||LND.on||dlg||CIN.on||!MEC.done){MSN.fw=0;return;}MSN.fw=(MSN.fw||0)+dt;if(MSN.fw>1.2){state.mecF=1;mecFirst(()=>{try{commit();}catch(e){}});}});
+MEC_TK.push((dt,t)=>{if(!state||state.mecF||MEC.noFirst||!fp||fp.y==null||fp.vy||flight||fp.inRocket||fp.sit||LND.on||dlg||CIN.on||!MEC.done){MSN.fw=0;return;}MSN.fw=(MSN.fw||0)+dt;if(MSN.fw>1.2){state.mecF=1;mecFirst(()=>{try{commit();}catch(e){}});}});
 /* the kit lights two rooms at a time: near the old factory it is one of them, dark even at noon */
 MEC_TK.push(()=>{const n=mecOffR('old',camera.position)<70?1:0;if(n===MEC.oldR||!MRL[0])return;MEC.oldR=n;if(n)bkRoomLight(0,mecLocal('old',MOLD.x,MOLD.z,0),MOLD.W/2-.05,MOLD.D/2-.05,MOLD.h+3.2,MEC_R);else bkRoomLight(0,...MRL[0],MEC_R);});
 MEC_IN.push(()=>{MEC.oldR=0;});
