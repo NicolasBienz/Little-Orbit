@@ -34,7 +34,8 @@ atxM('stair',{n:'The Grand Stair',q:[0,-104,34],at:[0,-104,0,0,0,axStairY(-104)]
   b:Array.from({length:8},(_,i)=>[(i&1?1:-1)*3.7,-131+i*6.9]),
   st(K,m){m.B=m.B;const y0=axStairY(-104),k=(ATL_R-y0)/ATL_RB;for(const[u,v]of m.b){const z=(v+104)*k,y=y0-axStairY(v);K.at(u*k,y-.1,z,0,()=>{K.cc(.30,0,1.5);K.rt(.4,.7);K.lathe([[.52,0],[.52,.14],[.34,.24],[.24,.5],[.22,1.0],[.32,1.18],[.40,1.24]],16,AM.marble,{cap:0});K.lathe([[.10,1.2],[.42,1.26],[.60,1.42],[.63,1.52],[.56,1.52],[.50,1.44],[.02,1.38]],20,AM.bronze,{cap:0});});}},
   mk(m){const y0=axStairY(-104),k=m.r0/ATL_RB;m.L=m.b.map(([u,v])=>{const l=m.lamp(u*k,y0-axStairY(v)+1.32,(v+104)*k,1.5);l.p=m.wp(u*k,y0-axStairY(v)+1.7,(v+104)*k);return l;});m.i=0;m.T=0;},
-  tk(m,dt){if(m.isLit){if(!m.al){m.al=1;for(const l of m.L)l.set(1);}return;}const me=atxMe();if(m.i<8){const l=m.L[m.i];if(ATL.dep>-1.5&&me.distanceTo(l.p)<2.7){l.set(1);axOK(l.p,m.i);atlBubble(l.p,4,.4);m.i++;m.T=7.5;if(m.i===8){atxSolve(m);return;}}}
+  tk(m,dt,t){if(m.isLit){if(!m.al){m.al=1;for(const l of m.L){l.set(1);l.puls(1);}}return;}const me=atxMe();if(m.i<8){const l=m.L[m.i];if(ATL.dep>-1.5&&me.distanceTo(l.p)<2.7){l.set(1);axOK(l.p,m.i);atlBubble(l.p,4,.4);m.i++;m.T=7.5;if(m.i===8){atxSolve(m);return;}}}
+    /* the first bowl calls */if(!m.i){m.L[0].puls(1.15+.25*Math.sin(t*3));if((ATX.fr%22)===0)atlBubble(m.L[0].p,2,.25);}
     if(m.i>0&&!oxPause()){m.T-=dt;const n=m.L[m.i];for(let i=0;i<8;i++)m.L[i].puls(i<m.i?.45+.55*Math.min(1,m.T/6):1);if(n&&(ATX.fr%14)===0)atlBubble(n.p,1,.2);if(m.T<=0){for(const l of m.L){l.set(0);l.puls(1);}m.i=0;atxSnd('lum-hiss',{g:.4},m.L[0].p,60);toast('The light went out');}}}});
 
 /* ================= 2. the harbour gate: three rings, one ship ================= */

@@ -26,11 +26,11 @@ const NCB_RQ={
  max:{t:a=>`Under ₵${fmt(a)}`,f:(O,l,a)=>{const v=ncbLotValue(l);return[v>0&&v<=a?1:0,1,'₵'+fmt(v)];}}};
 /* one a row: r..to ranks, m minutes it takes, sz the lot, sh = the walls stand already (a shell of that style), rq(rank, rnd) */
 const NCB_COM=[
- {id:'nest',r:1,to:4,who:'Dot Buttons',t:'A first flat',m:5,sz:[4,4],sh:'tudor',bud:900,say:'Four walls and an echo. Make it a home?',rq:()=>[['use','home'],['com',30]]},
+ {id:'nest',r:1,to:4,who:'Dot Buttons',t:'A first flat',m:5,sz:[4,4],sh:'tudor',bud:1700,say:'Four walls and an echo. Make it a home?',rq:()=>[['use','home'],['com',30]]},
  {id:'shopfit',r:1,to:5,who:'Gus Gasket',t:'A corner shop',m:5,sz:[4,4],sh:'tudor',bud:900,say:'I have three hundred teapots and nowhere to put one.',rq:k=>[['use','shop'],['lit',50]].concat(k>2?[['bea',35]]:[])},
  {id:'noodle',r:1,to:6,who:'Yuki Noodle',t:'A noodle bar',m:6,sz:[4,5],sh:'tudor',bud:1300,say:'The soup is ready. The room is not.',rq:k=>[['use','noodle'],['seat',4+k]]},
- {id:'tiny',r:2,to:7,who:'Pim Dimple',t:'The smallest house',m:8,sz:[4,4],bud:1600,say:'I own one spoon. It should not be far to the spoon.',rq:()=>[['use','home'],['small',7],['win',2],['max',2200]]},
- {id:'gall',r:2,to:8,who:'Coco Quill',t:'A gallery',m:8,sz:[5,6],bud:3000,say:'My paintings lean on each other. They are not even friends.',rq:k=>[['use','gallery'],['art',4+k],['lit',60]]},
+ {id:'tiny',r:2,to:7,who:'Pim Dimple',t:'The smallest house',m:8,sz:[4,4],bud:2200,say:'I own one spoon. It should not be far to the spoon.',rq:()=>[['use','home'],['small',7],['win',2],['max',2200]]},
+ {id:'gall',r:2,to:8,who:'Coco Quill',t:'A gallery',m:8,sz:[5,6],bud:4600,say:'My paintings lean on each other. They are not even friends.',rq:k=>[['use','gallery'],['art',4+k],['lit',60]]},
  {id:'garden',r:3,to:10,who:'Pearl Moss',t:'A garden on the roof',m:12,sz:[5,5],bud:5200,say:'Down here my beans get neon burn.',rq:k=>[['use','home'],['terr',6+k],['plant',5+k]]},
  {id:'arcade',r:3,to:9,who:'Ozzy Pixel',t:'An arcade',m:10,sz:[6,7],bud:6000,say:'It must glow so hard that the moon complains.',rq:(k,r)=>[['use','arcade'],['front',r()<.5?'chrome':'magenta'],['tile',16+k*2]]},
  {id:'bar',r:3,to:10,who:'Lola Static',t:'A bar with a view',m:12,sz:[5,6],bud:6500,say:'Upstairs, please. My guests fall down by themselves.',rq:k=>[['use','bar'],['lv',2],['seat',6+k]]},
@@ -49,7 +49,7 @@ const COM_MAX=16,D=()=>ncbS(),pk=(r,L)=>L[Math.floor(r()*L.length)];
 const free=(w,h)=>{let b=null,bd=1e9;for(const[k,L]of Object.entries(state.lots)){if(L.owner||L.com||!(L.w>=w&&L.h>=h||L.w>=h&&L.h>=w))continue;const c=new V3(...L.c).normalize(),d=Math.acos(Math.min(1,c.dot(NCB_C)))*NCB_R+(L.w*L.h-w*h)*1.2;if(d<bd){bd=d;b=k;}}return b;};
 const quiet=f=>{storeBypass=true;try{f();rebuild();commit();}finally{storeBypass=false;dnaNoUndo();storeLen=0;}NCB.dirty=1;};NCB.quiet=quiet;
 /* bare walls, a floor, a door, two windows and a roof on a lot */
-ncbShell=(lot,style)=>{const L=state.lots[lot],w=Math.min(6,L.w),h=Math.min(5,L.h)-1,W=(i,j,d)=>{state.walls[wk(lot,i,j,d,0)]={lot,i,j,d,l:0,style};};for(let i=0;i<w;i++){W(i,0,0);W(i,h,0);}for(let j=0;j<h;j++){W(0,j,1);W(w,j,1);}for(let i=0;i<w;i++)for(let j=0;j<h;j++)state.floors[fk(lot,i,j,0)]={lot,i,j,l:0,style:'oak'};
+ncbShell=(lot,style)=>{const L=state.lots[lot],w=Math.min(6,L.w),h=Math.min(5,L.h)-1,W=(i,j,d)=>{state.walls[wk(lot,i,j,d,0)]={lot,i,j,d,l:0,style,fr:1};};for(let i=0;i<w;i++){W(i,0,0);W(i,h,0);}for(let j=0;j<h;j++){W(0,j,1);W(w,j,1);}for(let i=0;i<w;i++)for(let j=0;j<h;j++)state.floors[fk(lot,i,j,0)]={lot,i,j,l:0,style:'oak'};
   const m=Math.floor(w/2);state.doors[wk(lot,m,h,0,0)]={type:'plankdoor'};for(const[i,j,d]of[[m?m-1:1,h,0],[0,Math.floor(h/2),1]])state.windows[wk(lot,i,j,d,0)]={type:'widewin'};
   const r={type:'roof',lot,l:1,gx:w/2,gy:h/2,rot:w>=h?1:0,rw:w>=h?h:w,rd:w>=h?w:h,shape:'gable',mat:'scale',i:Math.floor(w/2),j:Math.floor(h/2)},q=roofDims(r);r.ht=q.ht;r.cv=q.cv;r.ov=q.ov;state.items[itemKeyFor(r)]=r;};
 const start=c=>{if(!storeHere())return;const k=free(c.sz[0],c.sz[1]);if(!k){c.lot='-';toast('No lot free for this one');return;}const q=NCB_CB[c.k];c.lot=k;c.adv=Math.round(q.bud*.6/50)*50;quiet(()=>{const L=state.lots[k];L.owner='you';L.com=c.id;for(const[ik,it]of Object.entries(state.items))if(it.type==='csale'&&it.sale===k){L.sg=it;delete state.items[ik];}if(c.sh)ncbShell(k,c.sh);c.v0=ncbLotValue(k);});ncbPay(c.adv);ncbSfx('stamp');setTimeout(()=>{NCB.photo&&NCB.photo(k,'b'+c.id);},900);toast(`${c.t}: ₵${fmt(c.adv)} for materials`,true,4500);};
@@ -61,7 +61,7 @@ const fail=c=>{if(!c.lot||!state.lots[c.lot]||!storeHere())return;back(c.lot,1);
 ncbReqs=c=>{const O=c.lot&&ncbInfo(c.lot);return c.rq.map(([k,a,b])=>{let q=[0,1];if(O)try{q=NCB_RQ[k].f(O,c.lot,a,b);}catch(e){}return{t:NCB_RQ[k].t(a,b),h:q[0],n:q[1],x:q[2],ok:q[0]>=q[1],w:k==='use'&&O&&q[0]<q[1]?ncbLack(O,a):''};});};
 const prog=c=>{if(!c.lot||c.lot==='-')return[0,c.rq.length+1];const L=ncbReqs(c);return[L.filter(q=>q.ok).length+(c.ho?1:0),L.length+1];};
 /* handing over: the client pays, moves in; the building stays */
-ncbHand=c=>{const L=ncbReqs(c);if(!L.every(q=>q.ok)||c.ho)return false;const v=Math.max(0,Math.min(NCB_CB[c.k].bud,ncbLotValue(c.lot)-(c.v0||0))-(c.adv||0));c.ho=1;c.pay.cr+=Math.round(v/10)*10;const O=ncbInfo(c.lot),q=O?O.units.reduce((m,u)=>Math.max(m,u.q),0):0;
+ncbHand=c=>{const L=ncbReqs(c);if(!L.every(q=>q.ok)||c.ho)return false;let gv=0;for(const t in state.ncb?.fr||{})gv+=ncbGone(t)*((ITEM_BY[t]||DOOR_BY[t]||WIN_BY[t])?.price||0);/* things you were given aren't paid for */const v=Math.max(0,Math.min(NCB_CB[c.k].bud,ncbLotValue(c.lot)-(c.v0||0)-gv)-(c.adv||0));c.ho=1;c.pay.cr+=Math.round(v/10)*10;const O=ncbInfo(c.lot),q=O?O.units.reduce((m,u)=>Math.max(m,u.q),0):0;
   /* the better, the more: up to half again */const k=1+Math.max(0,Math.min(.5,(q-45)/90)),fee=Math.round(c.fee*(k-1)/10)*10;c.pay.cr+=fee;c.st5=Math.max(1,Math.min(5,Math.round(q/18)));
   const S=D(),lot=c.lot;NCB.photo&&NCB.photo(lot,'a'+c.id,c.t);const LT=state.lots[lot];S.com=S.com||[];S.com.push({l:lot,k:c.k,n:c.who,sd:c.sd,q});quiet(()=>{LT.owner='client';delete LT.com;});
   while(S.com.length>COM_MAX){const o=S.com.shift();if(state.lots[o.l])back(o.l,0);}PW.found('store','c_'+c.k);PW.count('store','hand',1);ncbSave();NCB.fanfare&&NCB.fanfare(lot);return true;};

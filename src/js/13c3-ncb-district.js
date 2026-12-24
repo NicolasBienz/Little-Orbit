@@ -63,7 +63,7 @@ function ncbBuy(id){const p=ncbPlots().find(q=>q.id===id);if(!p||ncbOwned(id))re
   try{xpGain(15);}catch(e){}ncbSfx('stamp');NCB.dirty=1;ncbBoxes();try{ncbOnBuy(p,k);}catch(e){console.error(e);}return true;}
 var ncbOnBuy=()=>{},ncbSfx=()=>{};
 /* the first plot's house: your flat on the left (bed, shower, toilet, something to cook on), an empty flat with its bathroom done on the right, a hall between them. What's missing in the second one lies in the storage */
-function ncbFlat(lot){const w=6,h=5,W=(i,j,d,style='plank')=>{state.walls[wk(lot,i,j,d,0)]={lot,i,j,d,l:0,style};},I=(type,gx,gy,rot=0,x={})=>{const r={lot,i:Math.floor(gx),j:Math.floor(gy),l:0,gx,gy,type,rot,...x};state.items[itemKeyFor(r)]=r;};
+function ncbFlat(lot){const w=6,h=5,W=(i,j,d,style='plank')=>{state.walls[wk(lot,i,j,d,0)]={lot,i,j,d,l:0,style,fr:1};},I=(type,gx,gy,rot=0,x={})=>{const r={lot,i:Math.floor(gx),j:Math.floor(gy),l:0,gx,gy,type,rot,...x};state.items[itemKeyFor(r)]=r;};
   const out='tudor';for(let i=0;i<w;i++){W(i,0,0,out);W(i,h-1,0,out);}for(let j=0;j<h-1;j++){W(0,j,1,out);W(w,j,1,out);}/* the last row is the front step */
   for(let j=0;j<h-1;j++)W(3,j,1);
   /* the bathrooms at the back */for(const i of[0,1])W(i,2-1,0);W(2,0,1);for(const i of[4,5])W(i,1,0);W(4,0,1);
@@ -74,7 +74,14 @@ function ncbFlat(lot){const w=6,h=5,W=(i,j,d,style='plank')=>{state.walls[wk(lot
   I('toilet',.5,.42);I('shower',1.5,.5);I('sink',.42,1.55,1);I('bed',.65,3.1);I('stove',2.5,.5);I('clight',1.5,2.5);I('table',2.3,2.4,0);I('chair',2.3,3.1,2);
   I('toilet',5.5,.42);I('shower',4.5,.5);I('stove',3.5,.5);
   {const r={type:'roof',lot,l:1,gx:3,gy:2,rot:1,rw:4,rd:6,shape:'gable',mat:'scale',i:3,j:2},D=roofDims(r);r.ht=D.ht;r.cv=D.cv;r.ov=D.ov;state.items[itemKeyFor(r)]=r;}
-  const st=state.storage;for(const[k,n]of[['bed',1],['clight',1],['table',1],['chair',2],['nplant',1],['painting',1]])st[k]=(st[k]||0)+n;}
+  const st=state.storage;for(const[k,n]of[['bed',1],['clight',1],['table',1],['chair',2],['nplant',1],['painting',1]])st[k]=(st[k]||0)+n;state.ncb=state.ncb||{};state.ncb.fr={...NCB_FREE};}
+/* What came with the first plot is nobody's money (the owner's rule: nothing for free). state.ncb.fr = how many of each kind were given; it's in the world's state, so undo takes it back too. Whatever leaves you (sold, or left with a client)
+   first counts as your own; only when fewer are left than were given was it one of those, and then it brings nothing. ncbGone(type) → how many given ones have just gone; ncbGone(type,1) = would the next one sold be one of them? Walls that were given carry fr:1. */
+const NCB_FREE={bed:2,clight:2,table:2,chair:3,nplant:1,painting:1,toilet:2,shower:2,stove:2,sink:1,plankdoor:4,widewin:4};
+function ncbGone(t,ask){const f=state&&state.ncb&&state.ncb.fr;if(!f||!f[t]||here()!=='store')return 0;const mine=k=>{const L=state.lots[k.split('|')[0]];return!L||L.owner==='you'&&!L.com;};let n=stored(t);for(const[k,r]of Object.entries(state.items))if(r.type===t&&(!r.lot||mine(r.lot)))n++;for(const G of[state.doors,state.windows])for(const[k,r]of Object.entries(G||{}))if(r.type===t&&mine(k))n++;if(ask)return n-1<f[t]?1:0;const d=Math.max(0,f[t]-n);f[t]-=d;return d;}
+/* saves from before this rule */
+function ncbFree(){if(!ncbOwned('a'))return;state.ncb=state.ncb||{};if(state.ncb.fr)return;state.ncb.fr={...NCB_FREE};for(const t in NCB_FREE)ncbGone(t);for(const w of Object.values(state.walls))if(w.lot==='ncb_a'&&(w.style==='tudor'||w.style==='plank')&&!w.l)w.fr=1;}
+{const w0=wallBack;wallBack=function(w){if(w.fr&&!w.bp)return;return w0(w);};}
 /* ---- what you bump into: [x, z, half width, half depth, turn] in the district's metres ---- */
 function ncbBoxes(){const B=[];if(!ncbHere())return NCB.box=B;for(const p of ncbPlots())if(!ncbOwned(p.id))B.push([p.x,p.z,p.w+.05,p.h+.05,0]);B.push([NCB_HUT[0],NCB_HUT[1]-.3,1.75,1.35,0]);for(const f of NCB.boxers||[])f(B);NCB.box=B;return B;}
 NCB.boxers=[];

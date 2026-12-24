@@ -28,24 +28,26 @@ PW.def('atlantis',{job:'Explorer',acc:'#2fc4c0',star:4000,
 /* ---- what to do first, and next ---- */
 const atxRelN=()=>ATX_REL.filter(r=>PW.has('atlantis',r[0])).length;
 const atxW=k=>[Math.min(ATX_JR[k],profile.res[k]||0),ATX_JR[k]];
+/* the riddle he last gave, so nobody has to remember it */
+const atxTipS=q=>{const S=atxS(),m=S.tip&&ATX.M[S.tip];return m&&!m.isLit&&m.hint?m.hint[S.hn?1:0]:q;};
 PW.goal('atlantis',[
  {id:'hello',t:'Talk to the Commodore',s:'In the hut by the jetty',done:()=>atxS().met,pts:10},
  {id:'stuff',t:'4 seaweed and 3 shells',s:'On the beach and in the shallows. Then back to the hut',n:()=>[atxW('seaweed')[0]+atxW('seashell')[0],7],done:()=>atxS().jr,pts:20},
  {id:'see',t:'Write 2 notes',s:'Look at a fish and stay with it',n:()=>[Math.min(2,atxNoteN()),2],done:()=>atxNoteN()>=2,pts:20},
- {id:'mach',t:'Start a machine of Atlantis',s:'Ask the Commodore for a riddle',done:()=>atxN()>0,pts:30},
+ {id:'mach',t:'Start a machine of Atlantis',s:()=>atxTipS('Ask the Commodore for a riddle'),done:()=>atxN()>0,pts:30},
  {id:'pico',t:'Who squeaks near the harbour?',s:'In front of the great stairs',done:()=>atxS().pico,pts:20},
  {id:'bott',t:'Find a bottle on the beach',s:'Walk along the water',done:()=>atxS().tmap||PW.n('atlantis','dig')>0,pts:15},
  {id:'dig',t:'Dig at the red cross',s:'It\'s on your chart',done:()=>PW.n('atlantis','dig')>0,pts:30},
  {id:'cam',t:'Get a sea camera',s:'Rank 2, in his shop',done:()=>atxHaveCam(),pts:20},
  {id:'c10',t:'Chart a tenth of the sea',s:'Swim where the paper is bare',n:()=>[Math.min(10,atxChartPc()),10],done:()=>atxChartPc()>=10,pts:40},
- {id:'m5',t:'Five machines',s:'Each one lights its quarter',n:()=>[Math.min(5,atxN()),5],done:()=>atxN()>=5,cr:1500,pts:60},
+ {id:'m5',t:'Five machines',s:()=>atxTipS('Each one lights its quarter'),n:()=>[Math.min(5,atxN()),5],done:()=>atxN()>=5,cr:1500,pts:60},
  {id:'rel6',t:'Six relics on the shelf',n:()=>[Math.min(6,atxRelN()),6],done:()=>atxRelN()>=6,cr:1200,pts:60},
  {id:'c50',t:'Chart half the sea',n:()=>[Math.min(50,atxChartPc()),50],done:()=>atxChartPc()>=50,pts:120},
- {id:'m17',t:'Make the whole city sing',n:()=>[atxN(),17],done:()=>atxN()>=17,cr:20000,pts:400},
+ {id:'m17',t:'Make the whole city sing',s:()=>atxTipS(''),n:()=>[atxN(),17],done:()=>atxN()>=17,cr:20000,pts:400},
  {id:'gate',t:'Ring the bell at the Great Gate',done:()=>atxS().gate,pts:200},
  {id:'whale',t:'Hold on to the star whale',done:()=>atxS().rides,pts:200},
  {id:'c100',t:'Chart the whole sea',n:()=>[atxChartPc(),100],done:()=>atxChartPc()>=100,pts:500}]);
-PW.mark('atlantis',()=>{if(!ATL.on||!ATX.made||!fp)return[];const S=atxS(),L=[],P=ATXC.P,back=!S.jr&&S.met&&have(ATX_JR);if(P&&(!S.met||back))L.push({at:atxBP(2.35),ic:back?'book':'star',edge:1,t:'Commodore Blubb'});const m=S.tip&&ATX.M[S.tip];if(m&&!m.isLit)L.push({at:m.wp(0,3.2,0),ic:axSvg('trident','#ffd23f'),edge:1,t:m.n});return L;});
+PW.mark('atlantis',()=>{if(!ATL.on||!ATX.made||!fp)return[];const S=atxS(),L=[],P=ATXC.P,back=!S.jr&&S.met&&have(ATX_JR);if(P&&(!S.met||back))L.push({at:atxBP(2.35),ic:back?'book':'star',edge:1,t:'Commodore Blubb'});const m=S.tip&&ATX.M[S.tip];if(m&&!m.isLit)L.push({at:m.id==='stair'?_axC.copy(m.L[0].p).normalize().multiplyScalar(m.L[0].p.length()+1).clone():m.wp(0,3.2,0),ic:axSvg('trident','#ffd23f'),edge:1,t:m.n});return L;});
 /* ---- the Commodore talks ---- */
 const ATX_CHAT=['I have explored this whole sea. From here. With a telescope.','The duck? Fashion. Purely fashion.','Me, swim? Of course I can swim. I\'m simply very busy.','I named a trench after my mother. She was deep.','That whale waved at me once. I waved back. We don\'t talk about it.','I had a parrot. It asked for a transfer.','Under pressure? I had two helpings at breakfast. THAT is pressure.','Someone polishes the telescope every night. It\'s me.'];
 function atxRiddle(){const S=atxS(),me=atxMe(_axB).clone(),L=ATX.L.filter(m=>!m.isLit&&m.hint);if(!L.length)return atxSay(['All of them hum. I have been crying since lunch. Happily!'],null);let m=S.tip&&ATX.M[S.tip];if(!m||m.isLit){const n=atxN();/* the first ones are the easy ones near the stairs */m=n<5?L[0]:L.sort((a,b)=>a.c.distanceTo(me)-b.c.distanceTo(me))[0];S.hn=0;}else S.hn=1;S.tip=m.id;atxSave();

@@ -84,7 +84,9 @@ function inkStrayTick(dt,t){if(!INKA.L.length)return;const cp=camera.position,me
   INKA.pb.count=16;INKA.pw.count=w;INKA.pb.instanceMatrix.needsUpdate=INKA.pw.instanceMatrix.needsUpdate=true;}
 /* ================= hooked in ================= */
 {const l0=inkLife;inkLife=function(dt,t){l0(dt,t);inkStorm(dt);inkStrayTick(Math.min(dt,.1),t);inkHear(dt,t);/* a proper chair rests you */if(BOL.ride&&BOL.ride.s&&IKW.inside)needAdd('cozy',dt*.17);};
- inkGo2=function(on){if(!on){inkHush();if(BOL.ride&&(BOL.ride.ink||BOL.ride.s)){BOL.ride=null;if(fp)fp.sit=null;}}};
+ inkGo2=function(on){if(!on){starMat.visible=true;inkHush();if(BOL.ride&&(BOL.ride.ink||BOL.ride.s)){BOL.ride=null;if(fp)fp.sit=null;}}};
  const r0=inkReach;inkReach=function(){const q=r0();if(q&&q.k==='off')return q;if(!fp||!IKW.on||fp.inRocket||flight||dlg||!INKA.L.length)return q;let b=null,bd=1.7;const me=_ia.copy(fp.p).multiplyScalar(INK_R+(fp.y||0));for(const A of INKA.L)if(A.w){const d=A.w.distanceTo(me);if(d<bd){bd=d;b=A;}}return b?{k:'pet',A:b,t:b.k==='inkdog'?(b.like>IKW.t?'Smudge':'A stray dog'):'Cat',s:'Stroke'}:q;};
  const u0=inkUse;inkUse=function(){const q=inkReach();if(!q||q.k!=='pet')return u0();const A=q.A,t=IKW.t;if(A.pat>t)return true;A.pat=t+2;A.to=A.way=null;A.S.go=null;if(!(A.pd>t)){A.pd=t+60;needAdd('cozy',6);}if(A.k==='inkdog'){if(!(A.like>t))toast('Smudge follows you',true);A.like=t+300;bolShot('drg-bark',A.w,12,.30,2.1);}else bolShot('drg-snore-in',A.w,8,.16,2.6);return true;};}
 var inkGo2;
+/* the sky by day: bare paper with a white circle for a sun; the ink runs into it as night falls */
+{const c0=camSky,PAP=new THREE.Color().setRGB(.36,.355,.34);camSky=function(focus,cf){c0(focus,cf);if(!IKW.on)return;const k=Math.max(mSS(R*1.5,R*3.6,camera.position.length()),inkNight(focus));scene.background.copy(PAP).lerp(SPACE,k);if(INKH.fl>0&&!IKW.inside)scene.background.lerp(PAP,INKH.fl*INKH.fl*.6);starMat.opacity=mSS(.75,1,k)*(1-(IKW.rain||0)*.9);starMat.visible=starMat.opacity>.02;};}
