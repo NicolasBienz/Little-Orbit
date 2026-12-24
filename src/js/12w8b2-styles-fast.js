@@ -9,7 +9,7 @@
      What after() adds or paints with its own material (lamp shades, flames, cloths) stays as it is.
    · Things that stand still aren't worked out again every frame (matrixWorldAutoUpdate), moving parts sleep when they're out of sight or further than STY.sleep m. */
 var SLW={slw:1},SL={on:0,end:0,memo:null,i:0,hit:0,n:0,in:0,rc:0,rnd:null},styRec=new WeakMap(),STYL=new Set();
-Object.assign(STY,{jobs:[],by:new Map(),async:0,sleep:25,wait:new Map(),ms:4,px:1.3,px2:1.35,all:1});
+Object.assign(STY,{jobs:[],by:new Map(),async:0,sleep:25,wait:new Map(),ms:4,px:2,px2:1.7,all:1});
 /* ================= in slices ================= */
 {const cop=v=>v&&v.isBufferGeometry?new THREE.BufferGeometry().copy(v):Array.isArray(v)?v.map(cop):v&&typeof v.clone==='function'?v.clone():ArrayBuffer.isView(v)?v.slice():v;
  /* n makes something and changes nothing else: remembered while a drawing is made in slices */
