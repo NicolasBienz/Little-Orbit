@@ -16,7 +16,7 @@ const conn=(K,S)=>{const C=0xb9c2c8,B=PIPE_B,{x,y,z,e,d}=S,r=.021;K.c(.058,.014,
   /* the valve: a round body, its wheel looking to the front, a nut at each end */K.s(.036,B,x,y,z);K.c(.030,.022,B,x,y-.042,z,0,0,0,.030,6);K.c(.011,.060,C,x,y,z+.050,Math.PI/2);K.t(.032,.0085,0x3a86d8,x,y,z+.080,0,0,0,Math.PI*2,20);K.b(.060,.010,.009,0x3a86d8,x,y,z+.080);K.b(.010,.060,.009,0x3a86d8,x,y,z+.080);K.s(.012,0xf4efe2,x,y,z+.086);
   if(d>.03){K.c(r*.86,d,C,x-e*d/2,y,z,0,0,Math.PI/2);if(d>.10)K.c(.029,.022,B,x-e*.045,y,z,0,0,Math.PI/2,.029,6);}K.c(.040,.014,B,x-e*Math.max(0,d-.006),y,z,0,0,Math.PI/2);if(d>.05)K.c(.029,.022,B,x-e*(d-.022),y,z,0,0,Math.PI/2,.029,6);};
 const dumb=g=>{g.traverse(m=>{m.raycast=()=>{};if(m.isMesh)m.userData.fine=1;m.userData.plb=1;});return g;};
-const add=(o,rec)=>{const S=plumbSpot(o,rec),g=new THREE.Group();supMesh(g,`plb${rec.type}|${styKey(rec)}`,K=>conn(K,S),{metal:true,ink:.006});dumb(g);o.add(g);o.userData.plb={g,S,u:null,sig:''};};
+const add=globalThis.plumbOn=(o,rec)=>{const S=plumbSpot(o,rec),g=new THREE.Group();supMesh(g,`plb${rec.type}|${styKey(rec)}`,K=>conn(K,S),{metal:true,ink:.006});dumb(g);o.add(g);o.userData.plb={g,S,u:null,sig:''};};
 {const a0=addObj;addObj=function(kind,key,rec){a0(kind,key,rec);if(kind!=='items'||!WATER_USE[rec.type]||rec.bp)return;try{const o=objs.items.get(key);if(o)add(o,rec);}catch(e){console.warn(e);}};}
 /* a place of the thing in lot tiles, and back */
 const toLot=(rec,x,z)=>{const c=itemC(rec),t=(rec.rot||0)*Math.PI/2,cs=Math.cos(t),sn=Math.sin(t);return[c[0]+(x*cs+z*sn)/T,c[1]+(z*cs-x*sn)/T];},toOwn=(rec,u,v)=>{const c=itemC(rec),t=(rec.rot||0)*Math.PI/2,cs=Math.cos(t),sn=Math.sin(t),a=(u-c[0])*T,b=(v-c[1])*T;return[a*cs-b*sn,a*sn+b*cs];};
