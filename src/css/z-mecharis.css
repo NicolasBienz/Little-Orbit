@@ -9,3 +9,6 @@
 #pwPan .mshA{font-size:15px;font-weight:600;margin:2px 0 8px;opacity:.9}
 #pwPan .mshB{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:15px;font-weight:600}
 #pwPan .mshB .pwI{width:18px;height:18px}
+#pwPan .mdG{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0 16px}#pwPan .mdT{padding:10px 12px 12px;border-radius:16px;border:3px solid #14112b;background:#fff7e4;color:#14112b;display:flex;flex-direction:column;gap:6px}#pwPan .mdT.on{box-shadow:0 0 0 4px var(--acc)}#pwPan .mdT.no{opacity:.6}#pwPan .mdT b{font-size:19px}#pwPan .mdT em{font:600 15px/36px Fredoka,system-ui,sans-serif;text-align:center}
+#pwPan .mdR{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}#pwPan .mdR span{width:52px}#pwPan .mdR s{flex:1;height:12px;border:2.5px solid #14112b;border-radius:7px;background:#efe4d0;overflow:hidden;text-decoration:none}#pwPan .mdR u{display:block;height:100%;background:var(--acc)}
+.mderby #mcHud{bottom:14px;padding:7px 18px 8px;width:min(480px,80vw)}.mderby #mcHud b{font-size:20px}.mderby #mcHud p{margin:5px 0 0;font-size:16px}.mderby #mcHud .g{height:26px;margin-top:5px}.mderby #mcHud .p{height:12px;margin-top:5px}
