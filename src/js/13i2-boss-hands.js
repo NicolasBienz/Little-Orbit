@@ -63,7 +63,7 @@ function bhCan(a,b){const dy=b.home.y-a.home.y+a.ay+b.ay;if(dy>BH_UP-.35)return 
 /* nothing of him in the way between two places */
 function bhFree(a,b){for(let k=1;k<6;k++){const f=k/6,x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f,y=Math.max(a.y+(b.y-a.y)*f,Math.min(a.y,b.y))+.4;if(y<BOSS_HC-3&&Math.hypot(x,z)<BOSS_CLOUD_R+1.4)return false;const p=bhP(x,y,z,_bhA);if(bossHeadIn(p.x,p.z,.6,p.y,p.y+1.7))return false;}return true;}
 function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0;i<n;i++)pool.push(z);});for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
-  const take=ok=>{const i=pool.findIndex(ok);return i<0?-1:pool.splice(i,1)[0];},rr=(a,b)=>a+(b-a)*rnd(),RM=BOSS_ROOM-3.5;let bad=0;
+  const take=ok=>{const i=pool.findIndex(ok);return i<0?-1:pool.splice(i,1)[0];},rr=(a,b)=>a+(b-a)*rnd(),RM=BOSS_ROOM-3.5,g0=rnd()*6.283;let bad=0;
   const mk=(z,x,zz,y,o={})=>{const own=o.pose||(z>3?['open','spread','grab','open','fist']:BH_POSES)[Math.floor(rnd()*5)],k=K[own],h={i:H.length,z,own,pose:own,mir:H.length%2,S:bhHalf(z)/k.half,home:{x,z:zz,y,yaw:rnd()*6.283},ax:o.ax??rr(.35,.9),ay:o.ay??rr(.12,.32),w:rr(.16,.34),ph:rnd()*6.283,p2:rnd()*6.283,sp:(rnd()<.5?-1:1)*rr(.02,.07),
       way:o.way??-1,eyes:o.eyes||null,nb:[],a:null,ret:null,act:null,actT:rr(1,14),dip:0,dv:0,P:new THREE.Vector3(),Q:new THREE.Quaternion(),Pp:new THREE.Vector3(),Qp:new THREE.Quaternion(),L:{x,y:0,z:zz},top:y,k:1,sq:1,hot:0,aH:[0,0,0,0]};H.push(h);return h;};
   /* does a hand of size z fit there: off the head, the clouds, the walls, the floor and the others */
@@ -81,7 +81,7 @@ function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0
   const walk=(from,b,way)=>{for(let t=0;t<60;t++){const made=[];let a=from,ok=true,ya=a?a.home.y:0,tries=0;
       const N=Math.max(1,Math.ceil(Math.max(Math.abs(b.home.y-ya)/1.8,(a?bhGap(a.home,b.home):0)/(5.2+t*.05)))+Math.floor(rnd()*2)),last=N-1;let cur=a&&a.home;
       for(let k=0;k<(a?last:N-1)&&ok;k++){const left=(a?last:N-1)-k,z=take(q=>q>=1&&q<=(t<30?4:3)&&(k||q<4));if(z<0){ok=false;break;}const ax=rr(.3,.6),ay=rr(.1,.22),y=a&&!cur?0:cur?cur.y+(b.home.y-cur.y)/(left+1)+(left>1?rr(-.25,.25):0):rr(1.3,2.1);let c=null;const prv=made.length?made[made.length-1]:a,yy=cur?y:Math.max(y,bhHalf(z)*.9+.17);
-        for(let q=0;q<140&&!c;q++){tries++;let x,zz;if(!cur){const g=rr(0,6.283),r=rr(15,RM-5);x=Math.sin(g)*r;zz=Math.cos(g)*r;if(Math.hypot(x-b.home.x,zz-b.home.z)>left*4.6)continue;}
+        for(let q=0;q<140&&!c;q++){tries++;let x,zz;if(!cur){/* each way up starts on its own side of the hall */const g=way<BH_WAYS?g0+way*6.283/3+rr(-.9,.9):rr(0,6.283),r=rr(15,RM-5);x=Math.sin(g)*r;zz=Math.cos(g)*r;if(Math.hypot(x-b.home.x,zz-b.home.z)>left*4.6)continue;}
           else{const pz=made.length?made[made.length-1].z:a.z,d=(bhStand(pz)+bhStand(z)+rr(1.6,3.9))/(1+y/R),g=rr(0,6.283);x=cur.x+Math.sin(g)*d;zz=cur.z+Math.cos(g)*d;if(Math.hypot(x-b.home.x,zz-b.home.z)>left*4.9)continue;}
           if(!cur&&z>2)continue;if(!fits(z,x,zz,yy,ax))continue;const T={z,home:{x,z:zz,y:yy},ax,ay};if(prv&&!bhCan(prv,T))continue;if(left<=1&&!bhCan(T,b))continue;c={x,z:zz,y:yy};}
         if(!c){pool.push(z);ok=false;break;}const h=mk(z,c.x,c.z,c.y,{ax,ay,way,pose:z<2?['open','spread'][Math.floor(rnd()*2)]:null});made.push(h);cur=h.home;}
@@ -93,8 +93,9 @@ function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0
   for(let w=0;w<BH_WAYS;w++){const to=faces[w%Math.min(faces.length,3)],m=walk(null,to,w);if(m)ways.push([...m,to]);}
   if(ways.length<3)bad+=3-ways.length;
   /* the rest: anywhere, low and high, by the walls and over his head; big ones first, while there's room */
-  pool.sort((a,b)=>b-a);for(const z of pool.splice(0)){let c=null;for(let q=0;q<160&&!c;q++){/* most of the middle sizes within a jump of others: more ways, and more hands he can take away */if(q<110&&z>0&&z<4&&H.length){const p=H[Math.floor(rnd()*H.length)],g=rr(0,6.283),d=(bhStand(p.z)+bhStand(z)+rr(1.4,4))/(1+p.home.y/R),ax=rr(.4,.8),y=q%4?p.home.y+rr(-1.5,1.4):rr(1.3,2.2),T={z,home:{x:p.home.x+Math.sin(g)*d,z:p.home.z+Math.cos(g)*d,y},ax,ay:.18};if(y>1.2&&bhCan(p,T)&&fits(z,T.home.x,T.home.z,y,ax))c=mk(z,T.home.x,T.home.z,y,{ax,ay:.18});continue;}
-    const g=rr(0,6.283),r=Math.sqrt(rnd())*(RM-2),x=Math.sin(g)*r,zz=Math.cos(g)*r,y=Math.max(bhHalf(z)*1.0+.5,rr(.6,BOSS_WALL-4.5)*(q<90?Math.pow(rnd(),.25):1)),ax=rr(.5,z<2?1.5:1);if(fits(z,x,zz,y,ax))c=mk(z,x,zz,y,{ax,ay:rr(.2,.6)});}if(!c)bad+=.01;}
+  pool.sort((a,b)=>b-a);for(const z of pool.splice(0)){const near=z>0&&z<4&&rnd()<.4;let c=null,bs=null,bd=0,got=0;for(let q=0;q<160&&!c;q++){/* most of the middle sizes within a jump of others: more ways, and more hands he can take away */if(near&&q<110&&H.length){const p=H[Math.floor(rnd()*H.length)],g=rr(0,6.283),d=(bhStand(p.z)+bhStand(z)+rr(1.4,4))/(1+p.home.y/R),ax=rr(.4,.8),y=q%4?p.home.y+rr(-1.5,1.4):rr(1.3,2.2),T={z,home:{x:p.home.x+Math.sin(g)*d,z:p.home.z+Math.cos(g)*d,y},ax,ay:.18};if(y>1.2&&bhCan(p,T)&&fits(z,T.home.x,T.home.z,y,ax))c=mk(z,T.home.x,T.home.z,y,{ax,ay:.18});continue;}
+    const g=rr(0,6.283),r=Math.sqrt(rnd())*(RM-2),x=Math.sin(g)*r,zz=Math.cos(g)*r,y=Math.max(bhHalf(z)*1.0+.5,rr(.6,BOSS_WALL-4.5)*(q<90?Math.pow(rnd(),.25):1)),ax=rr(.5,z<2?1.5:1);if(fits(z,x,zz,y,ax)){/* of a dozen free places the one furthest from all the others */let d=99;for(const h of H)d=Math.min(d,Math.hypot(bhGap(h.home,{x,z:zz,y}),(h.home.y-y)*1.2)-bhHalf(h.z));if(d>bd){bd=d;bs=[x,zz,y,ax];}got++;}
+    if(got>=12||q===159&&bs)c=mk(z,...bs.slice(0,3),{ax:bs[3],ay:rr(.2,.6)});}if(!c)bad+=.01;}
   for(const a of H){a.nb=[];for(const b of H)if(a!==b&&a.z>0&&b.z>0&&bhCan(a,b))a.nb.push(b.i);a.low=a.z>0&&a.home.y+a.ay<=BH_UP-.4;}
   B.hands=H;if(!bhReachAll(H,null,-1,true))bad+=4;return{H,bad,ways:ways.map(w=>w.map(h=>h.i))};}
 /* from the floor, without the hands in `gone`: is there a way to a platform at every open eye? */
@@ -144,7 +145,7 @@ function bhHurt(a,x,z,dmg,v,vy){const B=BOSS,me=bhMe();if(!me||B.dead||B.koT||B.
 function bhImpact(h,a,late){const B=BOSS,me=bhMe(),hf=bhHalf(h.z),k=a.k,ign=typeof playerIgnored==='function'&&playerIgnored(),q=[.10,.17,.26,.42,.6,.95][h.z];
   if(k==='beat'){const s=a.s;bhCrack(a.x,a.z,hf*1.35,a.yaw);bhWave(a.x,a.z,hf*.8,hf*(1.5+.35*s),.28+.05*h.z,0,late);bhDust(a.x,a.z,hf*.8,3+h.z*2,.4+.28*h.z,late);bhHop(a.x,a.z,hf+3.5+h.z,(.35+.2*s)*(.6+.12*h.z));
     if(me&&!ign&&me.y<1.7&&Math.hypot(me.x-a.x,me.z-a.z)<hf*.92+.2)bhHurt(a,a.x,a.z,BH_BD[h.z],8,3.6);if(B.mode==='fight'&&me){const f=Math.max(0,1-Math.hypot(me.x-a.x,me.z-a.z)/34);B.shake=Math.max(B.shake,Math.min(.45,q*.55+(s===3?.1:0))*f);}return;}
-  const A=BH_ATK[k];if(!a.heard)bossSnd('slam');if(a.up){/* up there: a flick */if(me&&Math.hypot(me.x-a.x,me.z-a.z)*(1+me.y/R)<a.rad&&Math.abs(me.y-a.ty)<1.8)bhHurt(a,a.fx,a.fz,8,6.5,3.4);try{sample('whoosh-medium-hard',{g:.5,rate:1.5});}catch(e){}return;}
+  const A=BH_ATK[k];if(!a.heard)bossSnd('slam');if(a.up){/* up there: a flick */if(me&&Math.hypot(me.x-a.x,me.z-a.z)*(1+me.y/R)<a.rad&&Math.abs(me.y-a.ty)<1.8)bhHurt(a,a.fx,a.fz,8,3.6,3);try{sample('whoosh-medium-hard',{g:.5,rate:1.5});}catch(e){}return;}
   B.shake=Math.max(B.shake,.25+q*.7);if(k){bhCrack(a.x,a.z,k===1?a.len*.8:hf*1.4,a.yaw);bhDust(a.x,a.z,hf*.8,6+k*3,.5+.3*k,late);bhHop(a.x,a.z,hf+5+k,.6+.14*k);}else bhDust(a.x,a.z,.5,3,.4,late);
   if(k===5){BHS.slam={x:a.x,z:a.z,t:late,hit:0};bhWave(a.x,a.z,hf*.8,19,1.65,1,late);}else if(k)bhWave(a.x,a.z,hf*.8,hf*2.1,.42,0,late);
   if(!me)return;let hit=false;if(k<2){const[u,v]=bhLine(a,me);hit=Math.abs(u)<a.len+.25&&Math.abs(v)<a.rad+.2&&me.y<(k?1.9:1.7);}else hit=Math.hypot(me.x-a.x,me.z-a.z)<a.rad+.15&&me.y<2.4;
@@ -158,11 +159,12 @@ const bhLerpA=(a,b,k)=>{let d=(b-a)%6.28318;if(d>Math.PI)d-=6.28318;if(d<-Math.P
 function bhVia(ax,az,bx,bz,f,o){const dx=bx-ax,dz=bz-az,l=dx*dx+dz*dz||1,u=Math.max(0,Math.min(1,-(ax*dx+az*dz)/l)),m=Math.hypot(ax+dx*u,az+dz*u);if(m>14.5||l<4){o.x=ax+dx*f;o.z=az+dz*f;return;}
   const r0=Math.hypot(ax,az),r1=Math.hypot(bx,bz),g=bhLerpA(Math.atan2(ax,az),Math.atan2(bx,bz),f),r=Math.max(r0+(r1-r0)*f,Math.min(15.5,Math.max(r0,r1)+0)*Math.sin(Math.PI*f)+(r0+(r1-r0)*f)*(1-Math.sin(Math.PI*f)));o.x=Math.sin(g)*r;o.z=Math.cos(g)*r;}
 const _bhw={},_bho={};
-function bossHands(dt){const B=BOSS,S=BHS,t=B.t,K=bhShapes(),sm=bossSm,bt=BEAT.t,me=bhMe();if(BHS.g!==B.g)bhBuild();
+function bossHands(dt){const B=BOSS,S=BHS,t=B.t,K=bhShapes(),sm=bossSm,bt=BEAT.t,me=bhMe();if(BHS.g!==B.g)bhBuild();BHD.L.length=0;
   if(me){const v=S.vel||(S.vel={x:0,z:0,px:me.x,pz:me.z});if(dt>0){const k=Math.min(1,dt*6);let vx=(me.x-v.px)/dt,vz=(me.z-v.pz)/dt;const l=Math.hypot(vx,vz);if(l>8){vx*=8/l;vz*=8/l;}v.x+=(vx-v.x)*k;v.z+=(vz-v.z)*k;}v.px=me.x;v.pz=me.z;}
   if(B.standOn){S.stood=B.standOn;S.stoodT=0;}else S.stoodT+=dt;
   const on=BEAT.on&&BEAT.id==='maze';if(BEAT.end!==S.end){S.end=BEAT.end;for(const h of B.hands)if(h.a)bhHome(h,.9);S.plan=0;S.last=[];}
   bhGuard(me);if(on&&!B.koT)bhPlan(me);else for(const h of B.hands)if(h.a)bhHome(h);
+  /* the song began again: whoever waits for a time that won't come goes home */for(const h of B.hands)if(h.a&&h.a.Tb-bt>5)bhHome(h);
   if(S.slam){const w=S.slam;w.t+=dt;const r=3.6+(19-3.6)*Math.min(1,w.t/1.65);if(w.t>1.65)S.slam=null;else if(me&&!w.hit&&me.y<.75&&Math.abs(Math.hypot(me.x-w.x,me.z-w.z)-r)<.75&&B.inv<=0){w.hit=1;bhHurt(w,w.x,w.z,16,6,4);}}
   for(const h of B.hands){const o=bhWander(h,t,_bhw);let x=o.x,z=o.z,top=o.top,yaw=o.yaw,ti=o.ti,ro=o.ro,b=o.b,w=o.w,drm=0,dph=0,k=1,sq=1,pose=h.own,Kp,mid=null,hot=0;
     const near=S.guard[h.i];
@@ -233,8 +235,8 @@ function bhDecalMake(){const g=new THREE.PlaneGeometry(2,2,14,14).rotateX(-Math.
 function bhDecals(){const D=BHS.D,L=BHD.L;let n=0;const put=(x,z,sx,sz,yaw,k,al,p,y)=>{if(n>=BHD.max)return;D.a.setXYZW(n,x,z,sx,sz);D.b.setXYZW(n,yaw,k,al,p);D.c.setXY(n,y,0);n++;};
   for(const c of BHD.cr){const g=Math.min(1,c.t/.06),f=1-bossSm(5,8,c.t);if(f>0)put(c.x,c.z,c.r*(.55+.45*g),c.r*(.55+.45*g),c.yaw,3,f,0,.05);}
   for(const q of L)put(q[0],q[1],q[2],q[3],q[4],q[5],q[6],q[7],q[8]||.09);
-  for(const w of BHD.wv){const u=w.t/w.d,e=w.big?u:1-(1-u)*(1-u),r=w.r0+(w.r1-w.r0)*e;put(w.x,w.z,r,r,0,2,w.big?1:.5,w.big?1-bossSm(.85,1,u):.8*(1-u),.13);}
-  L.length=0;D.im.count=n;D.im.visible=n>0;D.a.needsUpdate=D.b.needsUpdate=D.c.needsUpdate=true;}
+  for(const w of BHD.wv){const u=w.t/w.d,e=w.big?u:1-(1-u)*(1-u),r=w.r0+(w.r1-w.r0)*e;put(w.x,w.z,r,r,0,2,w.big?1:.5,w.big?1-bossSm(.85,1,u):.8*(1-u),w.big?.24:.13);}
+  D.im.count=n;D.im.visible=n>0;D.a.needsUpdate=D.b.needsUpdate=D.c.needsUpdate=true;}
 
 /* ================= stones, dust, motes ================= */
 function bhBitsMake(){const g=BOSS.g,CM=bossCloudMats(),r=Math.random,N=120,ND=96,im=(ge,m,n,ink)=>{const o=new THREE.InstancedMesh(ge,m,n);o.frustumCulled=false;o.userData.noShadow=1;if(ink)o.userData.ink=1;o.raycast=()=>{};g.add(o);return o;};
