@@ -49,7 +49,7 @@ class GState{constructor(own){this.own=own;this.id=null;this.D=null;this.n=0;thi
  snd(n,g=1,rate=1,at=0){gsnd(this,n,g,rate,at);}}
 const G=GUN.S=new GState(true);
 const names=g=>g.D.tracks||g.D;
-const trackOf=(g,kind)=>{const D=names(g);if(kind==='rs'||kind==='ro'||kind==='re'){const R=D.reload;return R[{rs:'start',ro:'one',re:'end'}[kind]];}if(kind==='empty')return D.empty||D.reload;if(kind==='last')return D.last||D.fire;if(kind==='idle'){const I=D.idle;return Array.isArray(I)?I[g.ii%I.length]:I;}return D[kind]||DEF[kind];};
+const trackOf=(g,kind)=>{const D=names(g);if(kind==='rs'||kind==='ro'||kind==='re'){const R=D.reload;const q=R[{rs:'start',ro:'one',re:'end'}[kind]];return typeof q==='function'?q(g):q;/* a function: another track for every place that's filled */}if(kind==='empty')return D.empty||D.reload;if(kind==='last')return D.last||D.fire;if(kind==='idle'){const I=D.idle;return Array.isArray(I)?I[g.ii%I.length]:I;}return D[kind]||DEF[kind];};
 /* what every gun does if it has nothing of its own */
 const DEF={draw:{d:.42,k:{gun:[[0,[0,-.22,-.05,-50,10,-20]],[.30,[0,.012,0,4,0,0],'out'],[.42,Z6]]}},away:{d:.18,k:{gun:[[.18,[0,-.24,-.05,-45,8,-10],'in']]}},dry:{d:.16,k:{},ev:[[0,'snd:click']]},fire:{d:.12,k:{}},look:{d:2.6,k:{gun:[[.5,[.06,.03,-.02,14,58,-18]],[1.2,[.06,.03,-.02,18,64,-26]],[1.7,[-.02,.04,-.02,20,-46,30]],[2.2,[-.02,.04,-.02,22,-50,34]],[2.6,Z6]]}}};
 const start=(g,kind,o={})=>{const tr=trackOf(g,kind);if(!tr)return false;snap(g,o.mix??(kind==='fire'||kind==='last'?.03:.10));g.kind=kind;g.tr=tr;g.t=0;g.ei=0;return true;};
