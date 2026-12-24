@@ -7,16 +7,19 @@
    carWheelMan(dt)  the driver, worked out from CAR each frame: feet on the pedals, both gloves on the wheel at ten to two (one after the other lets go and takes hold again further round), the right hand to the gear stick and back for each change,
      leaning with the bends, looking where he steers, over his shoulder in reverse.
    Another player's avatar: st.car = P, its group placed by carSeat(group, the car's Group, P). */
-var CARF={hs:1.55,roof:1.37,eng:1,hip:[.33,.475,-.27],D:null};
+var CARF={hs:1.55,roof:1.39,eng:1,hip:[.33,.44,-.27],D:null};
 var carFig,carSeat,carMixV,carWheelMan,carHands,carKnob,carRim;
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ez=(a,b,r)=>a+(b-a)*Math.min(1,r),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const _a=V(),_b=V(),_c=V(),_d=V(),_e=V(),_f=V(),_g=V(),_h=V(),_q=Q(),_q1=Q(),_q2=Q(),_q3=Q(),_m=new THREE.Matrix4(),_m1=new THREE.Matrix4(),_E=new THREE.Euler();
 const HIPM=()=>_h.set(LITTLE_X0,.30,-.0615).multiplyScalar(LITTLE.S);
 /* ---- where his own frame stands in the car's ---- */
+/* under the roof there's only so much room: he's pressed together to fit (his head's top is .998 above his hip), more with a hat on and when he's thrown up. hatOf: [where a hat is squashed towards, how far at most before his head would show through it, what it then still needs] */
+const HK={cap:[.37,.77,.035],beanie:[.37,.62,.045],tophat:[.565,.10,.05],straw:[.49,.55,.045]},hatOf=T=>HK[(T.cfg||TOON.cfg).hat]||null,under=P=>P.free?0:1-ss(.52,.78,Math.abs(P.hip[0]));
+const fit=(T,P)=>{const w=under(P);let sy=P.sy||1;if(w>0){const h=hatOf(T),most=((P.roof||CARF.roof)-(h?h[2]:.012)-(P.press||0)*.6-P.hip[1])/.998;if(sy>most)sy+=(Math.max(.74,most)-sy)*w;}P.fy=sy;};
 const place=P=>{P.q=P.q||Q();P.o=P.o||V();P.q.setFromEuler(_E.set(P.lean||0,P.yaw||0,-(P.roll||0),'YXZ'));P.o.set(...P.hip).sub(HIPM().applyQuaternion(P.q));return P;};
 carSeat=(g,o,P)=>{g.quaternion.copy(o.quaternion).multiply(P.q);g.position.copy(P.o).applyQuaternion(o.quaternion).add(o.position);};
-carFig=(T,dt,P,st)=>{place(P);toonAnim(T,dt,{speed:0,air:false,vy:0,swim:false,held:null,swing:null,car:P,...st,dv:{kick:0,flut:0,spread:0,yaw:P.head?P.head[0]:0,pit:P.head?P.head[1]:0,ab:.02,pi:.12,el:.35,ub:P.ub||[0,0,0],sy:P.sy||1,an:.30}});};
+carFig=(T,dt,P,st)=>{fit(T,P);hatBack(T);/* 12s6 places the head by its size: it has to be the real one */place(P);toonAnim(T,dt,{speed:0,air:false,vy:0,swim:false,held:null,swing:null,car:P,...st,dv:{kick:0,flut:0,spread:0,yaw:P.head?P.head[0]:0,pit:P.head?P.head[1]:0,ab:.02,pi:.12,el:.35,ub:P.ub||[0,0,0],sy:P.fy||P.sy||1,an:.30}});};
 /* ---- after everything else had its say: legs, arms, gloves, hat ---- */
 {const h0=littleHeld;littleHeld=function(T,dt,st){h0(T,dt,st);const P=st.car;if(!P){if(T.carOn)off(T);return;}T.carOn=1;pose(T,P);};}
 const off=T=>{T.carOn=0;const U=T.U;if(!T.wl)U.uWl.value=0;U.uUb.value.set(0,0,0);U.uHr.value=0;if(T.swC)T.swC.k=0;if(U.uGun.value===2)U.uGun.value=0;if(T.carH)for(const h of T.carH)h.g.visible=false;if(T.carMo!=null){U.uMouth.value=T.carMo;T.carMo=null;}hatBack(T);};
@@ -39,10 +42,10 @@ const pose=(T,P)=>{const U=T.U,S=LITTLE.S,M=T.mov;M.updateMatrix();_m.compose(P.
  C.k=1;hat(T,P);};
 /* ---- the hat against the roof ---- told by how high its top would be */
 const hatH=new THREE.Box3(),hatTop=T=>{const k=T.head.children.length+'|'+(T.cfg?.hat||'')+(TOON.cfg.hat||'');if(T.carHk!==k){T.carHk=k;let y=0;T.head.updateMatrixWorld(true);_m.copy(T.head.matrixWorld).invert();T.head.traverse(o=>{if(!o.isMesh||!o.visible||!o.geometry)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();hatH.copy(o.geometry.boundingBox).applyMatrix4(_m1.multiplyMatrices(_m,o.matrixWorld));if(isFinite(hatH.max.y))y=Math.max(y,hatH.max.y);});T.carHt=y;}return T.carHt;};
-const hatBack=T=>{if(T.carHs){T.head.scale.y=T.carHs;T.carHs=0;}};
-const hat=(T,P)=>{hatBack(T);if(P.free)return;const h=T.head,s0=h.scale.y,top=hatTop(T);if(top<=0)return;/* the head's middle is .27 above its group's foot (12s) */
- _a.set(0,1,0).applyQuaternion(h.quaternion);_b.copy(h.position).addScaledVector(_a,.27*s0);_c.copy(_b).applyMatrix4(_m.compose(P.o,P.q,_d.set(1,1,1)).multiply(T.mov.matrix));const room=(P.roof||CARF.roof)-_c.y-(P.press||0),need=(top-.27)*s0;if(need<=room)return;
- const k=cl(room/need,.30,1);T.carHs=s0;h.scale.y=s0*k;h.position.addScaledVector(_a,.27*s0*(1-k));};
+const hatBack=T=>{if(T.carHs){T.head.scale.y=T.carHs;T.carHs=0;T.head.position.sub(T.carHp);}};
+const hat=(T,P)=>{hatBack(T);const w=under(P),K=hatOf(T);if(!K||w<=0)return;const h=T.head,s0=h.scale.y,top=hatTop(T);if(top<=0)return;
+ _a.set(0,1,0).applyQuaternion(h.quaternion);_b.copy(h.position).addScaledVector(_a,K[0]*s0);_c.copy(_b).applyMatrix4(_m.compose(P.o,P.q,_d.set(1,1,1)).multiply(T.mov.matrix));const room=(P.roof||CARF.roof)-_c.y-(P.press||0)*.5,need=(top-K[0])*s0;if(need<=room)return;
+ const k=1+(cl(room/need,K[1],1)-1)*w;T.carHs=s0;h.scale.y=s0*k;(T.carHp||(T.carHp=V())).copy(_a).multiplyScalar(K[0]*s0*(1-k));h.position.add(T.carHp);};
 /* ================= the driver ================= */
 const SW=CARM.sw,AX=V(...SW.ax).normalize(),LX=V(1,0,0),UPW=V(0,-AX.z,AX.y),WC=V(...SW.p),TURN=4.4;
 /* a spot on the wheel's rim, a from its top (+ towards his right), and which way the rim runs there (upwards for a hand at its side) */
@@ -66,6 +69,9 @@ carWheelMan=dt=>{const Q0=CAR.on,D=CARF.D||(CARF.D=newD()),P=D.P,C=Q0&&Q0.C;D.t+
  /* the right hand to the gear stick */
  if(gk>.001||D.gkOn){const H=P.hands[0];D.gkOn=gk>.001;carKnob(C,_a);_a.y-=.004;const k=ss(0,1,gk),arc=Math.sin(PI*k)*.07;H.p.lerp(_a,k);H.p.y+=arc;H.u.lerp(_b.set(.15,.30,.95),k).normalize();H.f.lerp(_b.set(.35,-.55,.75),k).normalize();H.v=k>.98?KNOB:mixV(GRIP,KNOB,k);H.pole.lerp(_b.set(-.5,-.7,-.5),k);}
  else if(rev>.001){/* backwards: his arm along the other seat's back, looking over his shoulder */const H=P.hands[0],k=ss(0,1,rev);_a.set(-.06,.98,-.52);H.p.lerp(_a,k);H.p.y+=Math.sin(PI*k)*.08;H.u.lerp(_b.set(0,.2,-1),k).normalize();H.f.lerp(_b.set(-.95,-.10,-.2),k).normalize();H.v=k>.98?HANDS.palm:mixV(GRIP,HANDS.palm,k);H.pole.lerp(_b.set(-.4,.2,-.8),k);D.h[0].a=HOME+w;}
+ /* the horn: his palm on the middle of the wheel · the radio: he turns its knob (CARF.horn, CARF.dial: 1 falling to 0) */
+ const hn=D.hk=ez(D.hk||0,CARF.horn?1:0,dt*22);if(CARF.dial>0)CARF.dial=Math.max(0,CARF.dial-dt/.75);if(rev<.3&&gk<.01){const H=P.hands[0];if(hn>.01){_a.copy(WC).addScaledVector(AX,.050-.022*hn);H.p.lerp(_a,hn);H.u.lerp(_b.copy(UPW),hn).normalize();H.f.lerp(_c.copy(AX).negate(),hn).normalize();H.v=hn>.98?HANDS.fist:mixV(GRIP,HANDS.fist,hn);}
+  else if(CARF.dial>0){const q=1-CARF.dial,k=ss(0,.3,q)*(1-ss(.72,1,q));_a.set(.02,.86,.33);H.p.lerp(_a,k);H.p.y+=.03*Math.sin(PI*k);H.u.lerp(_b.set(.5*Math.sin(q*14),1,-.1),k).normalize();H.f.lerp(_c.set(.1,.05,1),k).normalize();H.v=k>.98?HANDS.pinch:mixV(GRIP,HANDS.pinch,k);H.pole.lerp(_b.set(-.6,-.8,-.2),k);}}
  /* the pedals: right foot on the gas or over to the brake, the left beside the clutch, on it for a change */
  D.br=ez(D.br,CAR.brk>.25?1:0,dt*13);D.cl=ez(D.cl,D.gt<.30&&!(D.g==='n')?1:0,dt*16);D.gas=ez(D.gas,CAR.thr,dt*14);
  {const pd=CARM.pedal,R1=P.feet[0],L1=P.feet[1],press=(q,k)=>q[2]+k*.05;_a.set(...pd.gas);_a.z=press(pd.gas,D.gas);_b.set(...pd.brake);_b.z=press(pd.brake,D.br*CAR.brk);R1.b.lerpVectors(_a,_b,ss(0,1,D.br));R1.b.z-=.035*Math.sin(PI*D.br)+.02;R1.b.y-=.01;
