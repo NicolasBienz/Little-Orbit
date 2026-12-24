@@ -20,3 +20,7 @@ short: an order, a lesson, a rift · middle: next rank, next star, a page, a roo
 
 ## Order
 1 wand, drawing, first spells · 2 all spells + combinations · 3 star map · 4 classes + familiars · 5 career + orders · 6 school + duels · 7 rifts, storms, pages, finale · 8 tower + living there. Each played by a bot and looked at before the next.
+
+## Done, and how to check it
+All of 13om–13os is built. What was tried: the whole story in one go on a fresh save (tools/headless/stin.sh, then story.js, talk.js, climb.js, chain.js), all four towers, the Snuffer, the chains, the dawn; every lesson and exam; every order scene; a rift, a storm, the great casting and its film; saving and loading with an open order.
+In a test without drawing the Snuffer's body keeps its small size: call `MAG.ac.apagador.P.g.updateMatrixWorld(true)` every step, or his hands are read in the wrong place.
