@@ -36,7 +36,7 @@ function mcrOn(what,d={}){if(!MCLIFE.ready)return;const t=mcrT0(),L=MCR.L.filter
   else if(what==='poweron'){const was=MCLIFE.dark>t;MCLIFE.dark=0;if(was)for(const N of L)if(N.re)N.re={p:mcrPick(['cheer','cheer','clap']),t:t+mcrRnd(2,4)};}
   else if(what==='record'){for(const N of L)if(Math.random()<.7&&mcrHour()!=='night')N.re={p:mcrPick(['cheer','clap','dance','cheer']),t:t+mcrRnd(2.5,5)};mcrPipe(1);}
   else if(what==='phase'||what==='rank'){for(const N of L)if(mcrHour()!=='night')N.re={p:mcrPick(['cheer','clap','cheer','dance']),t:t+mcrRnd(5,9)};}
-  else if(what==='jam'){const N=near(d.at)[0];if(N)mcrBub(N,'?',2.5);}
+  else if(what==='jam'){let p=d.at;if(!p&&d.key)try{const q=FAC.nodes.get(d.key);p=q&&mcfTop(q,0);}catch(e){}const N=p&&near(p)[0];if(N&&N.p.distanceTo(p)<20){N.re={p:'think',t:t+3.5,look:p.clone()};mcrBub(N,'?',2.5);}}
   else if(what==='made'){if(Math.random()<.02){const N=mcrPick(L);N.re=N.re||{p:'clap',t:t+2};}}
   else if(what==='place'&&fp){const N=near(mcrMe())[0];if(N&&N.p.distanceTo(mcrMe())<14&&Math.random()<.5){N.re={p:mcrPick(['clap','think','cheer']),t:t+2,look:mcrMe().clone()};mcrBub(N,mcrPick(['gear','star','!']));}}}
 /* the steam whistle of the shifts: organ pipes and steam */

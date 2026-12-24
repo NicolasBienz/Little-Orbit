@@ -1,6 +1,6 @@
 /* ---------- the ones you know by name on Mecharis, and your first ten minutes there (13r8b) ----------
    MCCAST[id] = {n name, kind, at, x, z, yaw or spot (one of LAND's), pitch, pose (what he does all day), cols, flags, fav: a favour {need, ask, ok, pay} once, hi: first meeting, ph:[a line for each phase 0..10]}
-   mcrFolk[id] the robot; mcrTalk(id) opens the conversation (right click, a PW.spot each). S = PW.S('mecharis'): S.met[id], S.fav[id], S.wind (when Sprocket was last wound), S.st 0 just landed · 1 hired, Mr. Rivett shows the way · 2 at the works: the factory's first steps begin (mcfFirst, 13r5).
+   mcrFolk[id] the robot; mcrTalk(id) opens the conversation (right click, a PW.spot each). S = PW.S('mecharis'): S.met[id], S.fav[id], S.wind (when Sprocket was last wound), S.st 0 just landed · 1 hired, Mr. Rivett shows the way · 2 at the works: the factory's first steps begin (the count 'firstjob', 13r6).
    Ordinary robots: one spot for whoever is nearest, mcrChatter (13r8a). */
 const mcrS=()=>{const S=PW.S('mecharis');if(!S.met)S.met={};if(!S.fav)S.fav={};return S;};
 var mcrFolk={};
@@ -92,9 +92,9 @@ function*mcrWelcome(N){const S=()=>mcrS(),me=()=>fp&&!fp.inRocket&&!flight&&!LND
   const two=ok===2;let go=0;yield{wait:.5,pose:'think'};mcrSays('rivett',two?['Nobody just visits. The last visitor became a lamp post.','You have hands. Two of them! You’re hired. Oil Boy, first class. This way to the works.']:['It BUILDS! With those? They’re all soft at the ends!','Well. We’re one engineer short, and have been for three hundred years. You’re hired. Oil Boy, first class. This way.'],null,()=>{go=1;S().st=1;S().met.rivett=1;PW.save();PW.count('mecharis','met');PW.card({t:'Hired',n:'Oil Boy',ic:'medal',acc:PW.W.mecharis.acc,gets:['Automator']});});
   yield{until:()=>go||!dlg,pose:'talk'};S().st=1;yield{wait:1,pose:'point'};}
  /* leads the way, and waits for you */
- const to=mcrEdge('dock');let L=0,far=0;N.lead=to;yield{go:to,run:2.35};N.lead=null;yield{until:()=>me()&&N.p.distanceTo(mcrMe())<9&&!dlg,pose:'wave'};
+ const pd=typeof mcfPlotD==='function'?mcfPlotD(MCF_FIRST).clone().normalize():null,to=pd?{k:'any',at:'works',xz:mecXZ('works',pd.clone().addScaledVector(mecFrame('clock').o,9/MEC_R).normalize()),p:pd.clone().addScaledVector(mecFrame('clock').o,9/MEC_R).normalize().multiplyScalar(MEC_R),f:null}:mcrEdge('dock');let L=0,far=0;N.lead=to;yield{go:to,run:2.35};N.lead=null;yield{until:()=>me()&&N.p.distanceTo(mcrMe())<9&&!dlg,pose:'wave'};
  let go=0;mcrSays('rivett',['The works! Flat, wide and entirely empty. This bit here is yours.','Iron comes out of the ground over there. Make it into bars. Bars are what everything else is made of. When you have some, come and see me by the Great Clockwork.'],null,()=>{go=1;});yield{until:()=>go||!dlg,pose:'talk'};mcrWorks();yield{wait:2,pose:'salute'};}
-function mcrWorks(){const S=mcrS();if(S.st>=2)return;S.st=2;PW.save();try{if(typeof mcfFirst==='function')mcfFirst();}catch(e){console.error(e);}}
+function mcrWorks(){const S=mcrS();if(S.st>=2)return;S.st=2;PW.save();PW.count('mecharis','firstjob');}
 /* while he leads: waits when you fall behind, talks when you're beside him */
 MCRTK.push((dt,t)=>{const N=mcrFolk.rivett;if(!N||!N.lead||!fp||fp.inRocket)return;const d=N.p.distanceTo(mcrMe(_mlA));if(d>17){N.halt=t+.5;if(!N.re&&t>(N.wvT||0)){N.wvT=t+4.5;N.re={p:'wave',t:t+2.6,look:mcrMe()};mcrBub(N,'!',2);}}
  if(d<13&&t>(N.sayT||0)&&!dlg&&!CIN.on&&(N.sayI||0)<mcrRoadLines.length-1){N.sayT=t+6.2;cinSub('Mr. Rivett',mcrRoadLines[N.sayI||0],3.2);mcrVoice(N,5);N.sayI=(N.sayI||0)+1;N.talk=t+3;}});
