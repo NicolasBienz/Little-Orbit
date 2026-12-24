@@ -428,8 +428,7 @@ for(const k of Object.keys(BEMPTY))BEMPTY[k]=`Unlock ${k} builds in the skill tr
 function teleNear(){if(!fp||!state)return null;const me=fp.p.clone().multiplyScalar(R+fp.y);let best=null,bd=1.3;
   for(const[k,rec]of Object.entries(state.items))if(rec.type==='gtele'&&!rec.bp){const o=objs.items.get(k);if(!o)continue;const d=o.getWorldPosition(new V3()).distanceTo(me);if(d<bd){bd=d;best=k;}}return best;}
 function teleGo(k){const pads=Object.entries(state.items).filter(([,r])=>r.type==='gtele'&&!r.bp).map(([kk])=>kk);if(pads.length<2){toast('Build a second teleporter pad to teleport to');return true;}
-  if(!teleSpend())return true;
-  const to=pads[(pads.indexOf(k)+1)%pads.length],o=objs.items.get(to);if(!o)return true;const w=o.getWorldPosition(new V3()),up=w.clone().normalize();
+  const to=pads[(pads.indexOf(k)+1)%pads.length],o=objs.items.get(to);if(!o||!teleSpend())return true;const w=o.getWorldPosition(new V3()),up=w.clone().normalize();
   try{sample('appear-materialise',{g:.9});}catch(e){}fp.p.copy(up);fp.y=w.length()-R+.2;fp.vy=0;lastP.copy(fp.p);toast('Whoosh! Teleported',true);return true;}
 /* a teleport takes TELE_E energy (the user's rule): the planet's spare electricity (12v5: what the generators give, less what is used) fills a store for the pads, TELE_K energy a second for each
    unit, also while you're away; it holds one trip a pad. profile.tele[world] {v energy, t when, r a second since then}: in the profile, so undo can't give energy back */
