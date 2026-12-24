@@ -56,7 +56,7 @@ window.wzHit=function(E,o){if(E.dead)return null;let m=1,crit=false;const Q=E.sq
   if(!o.burst&&o.k!=='bubble'&&covers(E,dir,spot)){E.gd-=(o.dmg||1)*(o.k==='can'?1.5:o.k==='hydrant'?1.6:1);E.P&&(E.P.push=1);E.kv.addScaledVector(dir,(o.kb||.3)*1.1);snd(o.p||E.api.pos(),'ck-clink',.35,.62+Math.random()*.08,30);if(E.gd>0){if(Math.random()<.12)say(E,'block',.6);if(Q&&Q.mode!=='fight')alert(Q,E);return{block:1};}
     E.gd=E.gd0;E.open=2.2;go(E,'stag',1.1);wzWord(o.p,'CLANG!','crit');snd(o.p,'mechanical-lock-heavy',.7,1.5);}
   if(o.burst&&E.sh&&!E.noSh&&E.up&&!(E.open>0)&&dir.dot(E.h)<-.3)m*=.6;
-  if(spot==='plume'){m*=3;crit=true;}else if(spot==='head')m*=1.5;
+  if(spot==='plume'){m*=3;crit=true;}else if(spot==='head'){if(o.k==='gun'){m*=2;crit=true;}else m*=1.5;}
   /* from behind, at the shield's strap */if(E.sh&&!E.noSh&&!o.burst&&o.k!=='bubble'&&dir.dot(E.h)>.35&&spot!=='knee'&&(E.strp=(E.strp||0)+1)>1){E.noSh=1;if(E.P)wzDrop2(E,'shield');say(E,'strap');crit=true;wzWord(o.p,'Snip!','crit');}
   if(E.wet>=1)m*=1.25;
   const dmg=(o.dmg||1)*m;E.hp-=dmg;E.flash=1;E.wet=Math.min(1.2,(E.wet||0)+(o.dmg||1)*(.20+(o.k==='hydrant'?.10:0)));E.dry=0;
