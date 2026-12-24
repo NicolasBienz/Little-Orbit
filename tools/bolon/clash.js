@@ -3,7 +3,8 @@
      sh tools/items/r.sh eval 'CLASH("store")'            plaza food hotel store zoo park; a text, worst first
      CLASH(place,{min:.05,  metres deep before it counts
                   in:1,     also parts of one thing against each other (nested K.at groups)
-                  max:80, only:/rack/})
+                  max:80, only:/rack/,
+                  top:4})   forget what happens above 4 m (ironwork of roofs meets on purpose)
    It draws the place's buildings again without showing them (its generator with a bolMake that only writes down where every part goes, bent to the ball as built) and compares the parts as solid
    shapes. A "thing" is an outermost K.at group or a kit call (K.lamp...); parts drawn outside any group are only compared with things. Lists:
      WALL    a thing deep in a wall             FLOOR  a thing through a floor or ceiling (K.slab, K.rslab)
@@ -53,7 +54,7 @@ window.CLASH=(place,o={})=>{const min=o.min??.05,D=window.CLASHD=CLASHREC(place)
   const cells=(p,f)=>{for(let x=Math.floor(p.lo[0]/cell);x<=Math.floor(p.hi[0]/cell);x++)for(let y=Math.floor(p.lo[1]/cell);y<=Math.floor(p.hi[1]/cell);y++)for(let z=Math.floor(p.lo[2]/cell);z<=Math.floor(p.hi[2]/cell);z++)f(x+','+y+','+z);};
   P.forEach((p,i)=>{p.i=i;p.seen=-1;cells(p,k=>{let g=G.get(k);if(!g)G.set(k,g=[]);g.push(p);});});
   const lev=(a,b)=>{const n=Math.min(a.path.length,b.path.length);for(let i=0;i<n;i++)if(a.path[i].n!==b.path[i].n)return i;return a.path.length===b.path.length?-1:-2;};
-  for(const a of P)cells(a,k=>{for(const b of G.get(k)){if(b.i<=a.i||b.seen===a.i)continue;b.seen=a.i;const L=lev(a,b);if(L<0||L>0&&!o.in)continue;const wl=a.wall||b.wall,fl=a.floor||b.floor;if((a.wall||a.floor)&&(b.wall||b.floor)||a.root&&b.root)continue;const d=CLDEEP(a,b,min);if(!d)continue;const at=[0,1,2].map(k=>(Math.max(a.lo[k],b.lo[k])+Math.min(a.hi[k],b.hi[k]))/2);put(wl?'WALL':fl?'FLOOR':'CLASH',a.path[L].n+'_'+b.path[L].n,d,`${nm(a)}  ><  ${nm(b)}`,at);}});
+  for(const a of P)cells(a,k=>{for(const b of G.get(k)){if(b.i<=a.i||b.seen===a.i)continue;b.seen=a.i;const L=lev(a,b);if(L<0||L>0&&!o.in)continue;const wl=a.wall||b.wall,fl=a.floor||b.floor;if((a.wall||a.floor)&&(b.wall||b.floor)||a.root&&b.root)continue;const d=CLDEEP(a,b,min);if(!d)continue;const at=[0,1,2].map(k=>(Math.max(a.lo[k],b.lo[k])+Math.min(a.hi[k],b.hi[k]))/2);if(o.top&&at[1]>o.top)continue;put(wl?'WALL':fl?'FLOOR':'CLASH',a.path[L].n+'_'+b.path[L].n,d,`${nm(a)}  ><  ${nm(b)}`,at);}});
   for(const z of Z){const wall=z.path[0].n;cells(z,k=>{for(const b of G.get(k)||[]){if(b.zs===z||b.path[0].n===wall||b.wall||b.floor)continue;b.zs=z;const d=CLDEEP(z,b,.04);if(d)put(z.door?'DOOR':'WINDOW',z.path.map(g=>g.n)+'_'+f(z.c[0])+f(z.c[2])+'_'+b.path[0].n,b.hi[1]-z.lo[1],nm(b),z.c);}});}
   /* solids against what is drawn */const near=(q,L,m)=>L.some(s=>CLDEEP(s,q,m));for(const s of SOL)s.c=[0,1,2].map(k=>(s.lo[k]+s.hi[k])/2);
   for(const[n,e]of T){if(e.wall)continue;for(const p of e.P){if(p.prop||p.floor||p.name==='cloth'||p.name==='raw')continue;const y0=Math.max(p.lo[1],.35),w=Math.max(p.hi[0]-p.lo[0],p.hi[2]-p.lo[2]),t=Math.min(p.hi[1],1.7)-y0;if(p.lo[1]>1.4||t<.12||w<.3)continue;if(!near(p,SOL,.02))put('GHOST',n,w,nm(p),p.c);}}
