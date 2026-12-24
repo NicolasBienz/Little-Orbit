@@ -66,6 +66,7 @@ function mecRaw(x,y,z){const N=MEC_N||(MEC_N=mineNoise(MEC_SEED)),d=_mcD.set(x,y
   for(const id of MEC_ID){const S=MEC_AT[id];if(d.dot(mecFrame(id).o)>(S.cp||(S.cp=Math.cos((S.r+1)/MEC_R))))pv=Math.max(pv,mSS(S.r+.4,S.r-.4,d.angleTo(mecFrame(id).o)*MEC_R));}
   /* oil in the hollows */const o=N(px*.028+40,py*.028,pz*.028),ol=mSS(.30,.42,o)*(1-fl)*mSS(.9,.6,y);h=h*(1-fl)+(-.0)*fl;if(ol>0){h=h*(1-ol)+(-2.0)*ol;pit=ol*.5;}
   h=h*(1-gk)+gh*gk;
+  /* the works' building field (13r4): a true plane .6 m under the ball in its middle, 27 m to each side, then a gentle slope */if(d.y>.93){const q=(MEC_R-.6)/d.y,e=Math.hypot(Math.max(0,Math.abs(d.x*q)-27),Math.max(0,Math.abs(d.z*q)-27)),k=mSS(20,0,e);if(k>0)h=h*(1-k)+(q-MEC_R)*k;}
   for(const C of mecCans()){if(d.dot(C.o)<C.cr)continue;const[s,u]=mecCanD(C,d),e=C.grin?Math.sqrt(Math.max(0,1-(2*u-1)**2)):mSS(0,.10,u)*mSS(1,.90,u),w=C.w*(C.grin?.25+.75*e:.55+.45*e);if(s<w+4.4){if(e>.05)pit=Math.max(pit,.55*mSS(w+4.4,w+2.2,s));const k=mSS(w+1.6,w-1.6,s)*(C.grin?Math.min(1,e*2):e);if(k>0){h=h*(1-k)+(-C.dp*e)*k;pit=Math.max(pit,.5+.5*k);pv*=1-k;}}}
   return[h,pv,pit,.5+.5*N(px*.035+31,py*.035,pz*.035)+far*.15];}
 var MEC_FL={},MEC_IX=null;
