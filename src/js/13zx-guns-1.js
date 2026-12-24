@@ -204,6 +204,7 @@ GUN.boom=(p,{r=3.5,dmg=16,own=true,self=15,word=1,skip=null}={})=>{const up=_u.c
   GUN.heard(p);};
 
 /* ================= playing ================= */
+function ranNow(){return NEED.run||NEED.ran;}
 const can=()=>fp&&!fp.inRocket&&!CIN.on&&!fp.dive&&!fp.sit&&!fp.hs&&!fp.board&&!fp.swim&&!fp.wr&&!fp.roll&&!flight&&!scope&&!dlg&&!NEED.trip&&!VIT.down&&!VIT.use&&$('inv').hidden!==false&&!(ZEN&&ZEN.k>0);
 GUN.can=can;
 const store=()=>profile.guns||(profile.guns={}),myId=()=>{const k=fp&&!fp.inRocket&&!flight?heldItemTP():null;return k&&GUN.L[k]?k:null;};
@@ -214,7 +215,7 @@ const wpt=GUN.point=(g,name,out)=>{const m=g.m;if(!m||!gunPoint(m,name,out))retu
 const aimRay=(o,d)=>{ndc.set(0,0);RC.setFromCamera(ndc,camera);if(fp.tp)RC.ray.origin.copy(tpEye);o.copy(RC.ray.origin);d.copy(RC.ray.direction);if(fp.tp&&fp.front){_u.copy(fp.p).normalize();d.copy(fp.f).addScaledVector(_u,-fp.f.dot(_u)).normalize().multiplyScalar(Math.cos(fp.pitch)).addScaledVector(_u,Math.sin(fp.pitch));}};
 const EYE=V(),DIR=V(),MZ=V(),EJ=V(),XR=V();
 const busy=()=>G.kind&&!['idle','look','fire','last','dry','fan','fanin'].includes(G.kind);
-const spreadNow=()=>{const s=G.D.spread||{},mv=G.amp*(NEED.run?1.6:1)+(fp.vy?1:0);return mixN(s.hip??1.2,s.aim??.15,G.aim)+(s.move??1.2)*mv*(1-.7*G.aim)+(B.heat||0)*(s.heat??.6)+(B.fan&&G.D.fan?G.D.fan.spread:0);};
+const spreadNow=()=>{const s=G.D.spread||{},mv=G.amp*(ranNow()?1.6:1)+(fp.vy?1:0);return mixN(s.hip??1.2,s.aim??.15,G.aim)+(s.move??1.2)*mv*(1-.7*G.aim)+(B.heat||0)*(s.heat??.6)+(B.fan&&G.D.fan?G.D.fan.spread:0);};
 const fire=()=>{const D=G.D;if(G.n<=0&&!GUN.endless){if(G.kind==='dry')return;start(G,'dry');B.burst=0;B.down=false;B.re=GUN.ammo(D.ammo)>0;return;}
   const last=G.n===1,kd=B.fan&&names(G).fanTr?'fan':last&&names(G).last?'last':'fire';G.n--;start(G,kd);impulse(G);B.cool=1/(kd==='fan'?D.fan.rate:D.rate)+Math.max(-.02,Math.min(0,B.cool));/* what's left of the frame counts, or fast guns lose shots */B.pat=G.rs>.6?0:B.pat;store()[D.id]={n:G.n};aimRay(EYE,DIR);if(G.slung&&fp.tp||!wpt(G,'muzzle',MZ))MZ.copy(EYE).addScaledVector(DIR,.6);const sp=spreadNow();B.heat=Math.min(2,(B.heat||0)+.25);
   const o={D,g:G,from:MZ.clone(),eye:EYE.clone(),dir:DIR.clone(),spread:sp,own:true};GUN.shoot(o);GUN.flash(G,o);gsnd(G,'shot');B.seq++;GUN.net={k:kd,q:B.seq,n:G.n,a:G.aim>.5};
@@ -244,12 +245,12 @@ const tick=dt=>{const id=myId();dt=Math.min(dt,.05);shoulder(dt,!!id&&fp&&fp.tp&
   else if(G.D&&G.kind==='away'){/* he changed his mind: out with it again */start(G,'draw');note();}
   if(!G.D){fpTick(dt,null);if(GUN.hudTick)GUN.hudTick();return;}
   if(B.ae>0&&(B.ae-=dt)<=0){if(G.n<=0&&!G.kind&&can()&&GUN.ammo(G.D.ammo)>0)GUN.reload();}
-  const D=G.D,ok=can(),mv=fp&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(c=>keys.has(c));B.aim=ok&&B.rdown&&!busy()&&!(NEED.run&&!B.rdown);if(!ok){B.down=false;B.rdown=false;}
+  const D=G.D,ok=can(),mv=fp&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(c=>keys.has(c));B.aim=ok&&B.rdown&&!busy()&&!(ranNow()&&!B.rdown);if(!ok){B.down=false;B.rdown=false;}
   /* the view: up with the shot, and most of the way back */if(B.kt>0){const k=Math.min(1,dt/B.kt);fp.pitch=cl(fp.pitch+B.ku*k,-1.3,1.3);fp.f.applyAxisAngle(_u.copy(fp.p).normalize(),B.ks*k);B.ku*=1-k;B.ks*=1-k;B.kt-=dt;}else if(B.kb||B.kbs){const e=1-Math.exp(-dt*5/(D.kick&&D.kick.settle||.45));if(fp){fp.pitch=cl(fp.pitch-B.kb*e,-1.3,1.3);fp.f.applyAxisAngle(_u.copy(fp.p).normalize(),-B.kbs*e);}B.kb*=1-e;B.kbs*=1-e;if(Math.abs(B.kb)<1e-5)B.kb=B.kbs=0;}
   B.heat=Math.max(0,(B.heat||0)-dt*1.6);
   /* through a scope the picture drifts with his breath; Shift: he holds it for 4 seconds */if(GUN.scoped){camera.fov=fpFovNow();camera.updateProjectionMatrix();const h=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&(B.br??4)>0;B.br=cl((B.br??4)+(h?-dt:dt*.7),0,4);B.sway=(B.sway??1)+((h?.06:1)-(B.sway??1))*Math.min(1,dt*6);const w=B.sway*(D.aim.scope.sway??.32)*(1+G.amp)*D2,t=G.T;fp.pitch=cl(fp.pitch+Math.cos(t*1.35)*w*dt,-1.3,1.3);fp.f.applyAxisAngle(_u.copy(fp.p).normalize(),Math.cos(t*.83+1)*w*1.2*dt);}
   /* looking about: the gun comes a little after */if(fp){const F=B.f||(B.f=fp.f.clone()),up=_u.copy(fp.p).normalize(),ya=Math.atan2(_c.crossVectors(F,fp.f).dot(up),F.dot(fp.f))/D2,pi=(fp.pitch-(B.pp??fp.pitch))/D2;F.copy(fp.f);B.pp=fp.pitch;const e=Math.min(1,dt*10);G.sx+=(cl(-ya/Math.max(dt,.004)*.045,-6,6)-G.sx)*e;G.sy+=(cl(-pi/Math.max(dt,.004)*.04,-5,5)-G.sy)*e;}
-  adv(G,dt,{run:NEED.run&&!GUN.scoped&&mv&&!B.down&&!B.aim&&G.rs>.35?1:0,walk:mv&&fp&&!(fp.vy)?1:0,aim:B.aim,busy:busy(),trig:B.down&&!D.auto?false:B.down});
+  adv(G,dt,{run:ranNow()&&!GUN.scoped&&mv&&!B.down&&!B.aim&&G.rs>.35?1:0,walk:mv&&fp&&!(fp.vy)?1:0,aim:B.aim,busy:busy(),trig:B.down&&!D.auto?false:B.down});
   /* a click early in a reload is forgotten, or the gun goes off by itself at its end */if(B.q===1&&(G.kind==='reload'||G.kind==='empty')&&(B.qt-=dt)<0)B.q=0;
   B.cool-=dt;if(G.tr){G.t+=dt;events(G);const d=G.tr&&G.tr.d||.2;if(G.tr&&G.t>=d&&G.kind!=='away'){const k=G.kind;
      if(k==='rs'||k==='ro'){if(G.n<D.mag&&GUN.ammo(D.ammo)>0&&!(B.q&&G.n>0)){start(G,'ro',{mix:G.kind==='rs'&&G.tr===D.reload?.first?.16:.04});note();}else{start(G,'re',{mix:.05});note();}}else{if(G.n<=0&&!GUN.endless&&(k==='fire'||k==='last'||k==='fan'))B.ae=.22;/* empty: he loads by himself in a moment */if(k==='dry'&&B.re){B.re=0;stop(G);GUN.reload();}else{if(k==='fanin')B.fan=1;stop(G,k==='fire'||k==='last'||k==='fanin'?.05:.1);}}}}
