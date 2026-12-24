@@ -17,7 +17,7 @@ function rsbOpen(){if(!BOL.spots.food)return;const V=BOL.rst=rstNew(rsbPlace()),
 {const s0=bolStaff;bolStaff=function(){const r=s0();rsbOpen();return r;};}
 {const s0=bolSpawn;bolSpawn=function(day){if(BOL.rst)rstDay(BOL.rst);return s0(day);};}
 {const p0=pplAll;pplAll=function(dt,t){const V=BOL.rst;if(V&&BOL.spots.food)rstTick(V,dt,t);p0(dt,t);const M=MGR.find(m=>m.mgr==='food');if(V&&M){/* the manager's own habits (looking at you, waving, 13n5) only while she has nothing to do */M.f0=M.f;M.busy=!!(M.J||M.cmd&&M.cmd.go);if(M.busy){M.hi=t;M.sv=M.sv||{f:new THREE.Vector3()};M.sv.f.copy(M.f);M.sv.pose=M.pose;M.sv.hold=M.hold;}if(dlg&&dlg.id==='bol_food')M.hold2=t+.3;}if(V)rsbBoardTick(V,dt);};}
-{const d0=pplDraw;pplDraw=function(dt,t){const M=BOL.rst&&MGR.find(m=>m.mgr==='food');if(M&&M.busy&&M.sv&&!(dlg&&dlg.id==='bol_food')){M.f.copy(M.sv.f);M.pose=M.sv.pose;M.hold=M.sv.hold;}return d0(dt,t);};}
+{const d0=pplDraw;pplDraw=function(dt,t){const M=BOL.rst&&MGR.find(m=>m.mgr==='food');if(M&&M.busy&&M.sv&&!(dlg&&dlg.id==='bol_food')){M.f.copy(M.sv.f);M.pose=M.sv.pose;M.hold=M.sv.hold;}d0(dt,t);if(BOL.rst){BOL.rst.late=1;rstLate(BOL.rst);}};}
 {const l0=bolLeave;bolLeave=function(){l0();const V=BOL.rst;if(V&&V.me)rsbShiftEnd();};}
 /* a visitor has a meal here */
 function*dayFood(N){const V=BOL.rst;if(!V)return;if(V.Q.length>=V.queue.length){/* a long line: a look round first */const s=spotFree('food','seat',s=>s.t>=10);if(s)yield*gSit(N,s,pR(8,14),'sit');}yield*rstVisit(V,N);}

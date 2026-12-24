@@ -138,7 +138,9 @@ function rstTick(V,dt,t){if(V.dead)return;V.t+=dt;V.st.t+=dt;
     for(const k in V.T){const T=V.T[k];if(!T.job||T.job.off)if(T.s.some(q=>q.dirt&&!q.who)&&!T.s.some(q=>q.dirt&&q.who===undefined))rsClear(V,T);}
     if(V.st.dirty>0&&!V.jobs.some(j=>j.k==='wash'&&(!j.who||j.step===0))){const n=Math.min(6,V.st.dirty);if(n>=3||V.st.plates<V.plates0*.6||!V.G.length)rsJob(V,'wash',{n,p:V.sink.p,f:V.sink.f,secs:RST_T.wash*n,pose:'wash'});}
     if(V.sinkH)V.sinkH.k=Math.min(1,V.st.dirty/10);if(V.stackH)V.stackH.k=V.st.plates/V.plates0;}
-  for(const N of V.staff)rstHold(V,N);if(V.me)rstHold(V,V.me);rsBubs(V);}
+  if(!V.late)rstLate(V);/* the bubbles' pictures, one now and then before anybody needs them */if((V.pt=(V.pt||0)-dt)<0&&(V.pi||0)<V.menu.length){V.pt=.4;rsBubTx(V.menu[V.pi=V.pi||0]);V.pi++;}}
+/* what is carried goes where the hands are now. V.late = 1: the place calls this itself once the people have been posed (after pplDraw), so a tray never trails behind the hand */
+function rstLate(V){for(const N of V.staff)rstHold(V,N);if(V.me)rstHold(V,V.me);rsBubs(V);}
 /* what somebody carries goes where his hands are */
 function rstHold(V,N){if(!N.tray&&!N.TH)return;const h=V.hand?V.hand(N):rsHand(N),p=h[0],f=h[1];if(N.TH)rsPut(N.TH,p,f);if(N.tray){rsPut(N.tray,p,f);const L=N.carry||[];L.forEach((d,i)=>{if(d.h)rsPut(d.h,rsAt(p,f,L.length>1?(i?.13:-.06):0,0,.025),f);});}}
 /* in front of the chest, or where the people's own hands say (13n5a) */

@@ -24493,7 +24493,9 @@ function rstTick(V,dt,t){if(V.dead)return;V.t+=dt;V.st.t+=dt;
     for(const k in V.T){const T=V.T[k];if(!T.job||T.job.off)if(T.s.some(q=>q.dirt&&!q.who)&&!T.s.some(q=>q.dirt&&q.who===undefined))rsClear(V,T);}
     if(V.st.dirty>0&&!V.jobs.some(j=>j.k==='wash'&&(!j.who||j.step===0))){const n=Math.min(6,V.st.dirty);if(n>=3||V.st.plates<V.plates0*.6||!V.G.length)rsJob(V,'wash',{n,p:V.sink.p,f:V.sink.f,secs:RST_T.wash*n,pose:'wash'});}
     if(V.sinkH)V.sinkH.k=Math.min(1,V.st.dirty/10);if(V.stackH)V.stackH.k=V.st.plates/V.plates0;}
-  for(const N of V.staff)rstHold(V,N);if(V.me)rstHold(V,V.me);rsBubs(V);}
+  if(!V.late)rstLate(V);/* the bubbles' pictures, one now and then before anybody needs them */if((V.pt=(V.pt||0)-dt)<0&&(V.pi||0)<V.menu.length){V.pt=.4;rsBubTx(V.menu[V.pi=V.pi||0]);V.pi++;}}
+/* what is carried goes where the hands are now. V.late = 1: the place calls this itself once the people have been posed (after pplDraw), so a tray never trails behind the hand */
+function rstLate(V){for(const N of V.staff)rstHold(V,N);if(V.me)rstHold(V,V.me);rsBubs(V);}
 /* what somebody carries goes where his hands are */
 function rstHold(V,N){if(!N.tray&&!N.TH)return;const h=V.hand?V.hand(N):rsHand(N),p=h[0],f=h[1];if(N.TH)rsPut(N.TH,p,f);if(N.tray){rsPut(N.tray,p,f);const L=N.carry||[];L.forEach((d,i)=>{if(d.h)rsPut(d.h,rsAt(p,f,L.length>1?(i?.13:-.06):0,0,.025),f);});}}
 /* in front of the chest, or where the people's own hands say (13n5a) */
@@ -24525,7 +24527,7 @@ function rsbOpen(){if(!BOL.spots.food)return;const V=BOL.rst=rstNew(rsbPlace()),
 {const s0=bolStaff;bolStaff=function(){const r=s0();rsbOpen();return r;};}
 {const s0=bolSpawn;bolSpawn=function(day){if(BOL.rst)rstDay(BOL.rst);return s0(day);};}
 {const p0=pplAll;pplAll=function(dt,t){const V=BOL.rst;if(V&&BOL.spots.food)rstTick(V,dt,t);p0(dt,t);const M=MGR.find(m=>m.mgr==='food');if(V&&M){/* the manager's own habits (looking at you, waving, 13n5) only while she has nothing to do */M.f0=M.f;M.busy=!!(M.J||M.cmd&&M.cmd.go);if(M.busy){M.hi=t;M.sv=M.sv||{f:new THREE.Vector3()};M.sv.f.copy(M.f);M.sv.pose=M.pose;M.sv.hold=M.hold;}if(dlg&&dlg.id==='bol_food')M.hold2=t+.3;}if(V)rsbBoardTick(V,dt);};}
-{const d0=pplDraw;pplDraw=function(dt,t){const M=BOL.rst&&MGR.find(m=>m.mgr==='food');if(M&&M.busy&&M.sv&&!(dlg&&dlg.id==='bol_food')){M.f.copy(M.sv.f);M.pose=M.sv.pose;M.hold=M.sv.hold;}return d0(dt,t);};}
+{const d0=pplDraw;pplDraw=function(dt,t){const M=BOL.rst&&MGR.find(m=>m.mgr==='food');if(M&&M.busy&&M.sv&&!(dlg&&dlg.id==='bol_food')){M.f.copy(M.sv.f);M.pose=M.sv.pose;M.hold=M.sv.hold;}d0(dt,t);if(BOL.rst){BOL.rst.late=1;rstLate(BOL.rst);}};}
 {const l0=bolLeave;bolLeave=function(){l0();const V=BOL.rst;if(V&&V.me)rsbShiftEnd();};}
 /* a visitor has a meal here */
 function*dayFood(N){const V=BOL.rst;if(!V)return;if(V.Q.length>=V.queue.length){/* a long line: a look round first */const s=spotFree('food','seat',s=>s.t>=10);if(s)yield*gSit(N,s,pR(8,14),'sit');}yield*rstVisit(V,N);}
