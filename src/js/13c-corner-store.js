@@ -481,7 +481,14 @@ Object.assign(RAD,{cpark:.2,ctower:.2,cboard:.6,csale:.3,cactus:.01});
 var CSKY={g:null,for:null,grid:new Map(),cell:14};
 function skyUnpack(t){return{p:new V3(t[0],t[1],t[2]).normalize(),a:t[3],w:t[4],d:t[5],h:t[6],v:t[7],seed:t[8],scr:t[9]?towerScreens(t[6],t[4],t[5],t[8],false):[],blade:t[10]};}
 /* the merged skyline of a world's towers (on its own planet's frame); cull: leave out what faces away (far-off copies) */
-function skyGroup(sky,Rr,cull,lite,items){const bins=new Map(),mw=new THREE.Matrix4();
+/* the towers take a third of a second: on the way there they're made a few at a time (skyWork, from worldWork in 13pa) and skyGroup takes what is ready */
+var SKYP={key:'',it:null,out:null,more:null/* one a frame after the towers (13zx-shops) */};
+const skyKey=(sky,Rr,items)=>{let n=0;for(const k in items||{})if(items[k].type==='ctower')n++;return[Rr,n,(sky||[]).length,JSON.stringify((sky||[])[0]),JSON.stringify((sky||[]).at(-1))].join('|');};
+function skyWork(st,ms){if(!st||!st.sky||CSKY.for===st)return true;const Rr=(st.size||20)/2,k=skyKey(st.sky,Rr,st.items);if(SKYP.key!==k){SKYP.key=k;SKYP.out=null;SKYP.it=skyTowers(st.sky,Rr,false,false,st.items);}
+  const t=performance.now();while(SKYP.it){const r=SKYP.it.next();if(r.done){SKYP.out=r.value;SKYP.it=null;}if(performance.now()-t>=ms)return false;}
+  if(SKYP.more&&SKYP.more.length){SKYP.more.shift()();return false;}return true;}
+function skyGroup(sky,Rr,cull,lite,items){if(!cull&&!lite&&SKYP.key===skyKey(sky,Rr,items)){const o=SKYP.out;SKYP.key='';SKYP.out=null;SKYP.it=null;if(o)return o;}const it=skyTowers(sky,Rr,cull,lite,items);for(;;){const r=it.next();if(r.done)return r.value;}}
+function*skyTowers(sky,Rr,cull,lite,items){const bins=new Map(),mw=new THREE.Matrix4();
   const specs=(sky||[]).map(skyUnpack);
   /* the plaza towers ('ctower' things) are drawn the same way */
   for(const it of Object.values(items||{}))if(it.type==='ctower'){const p=new V3(...it.p).normalize(),f=new V3(...it.f),e0=basisAt(p)[0];
@@ -490,7 +497,7 @@ function skyGroup(sky,Rr,cull,lite,items){const bins=new Map(),mw=new THREE.Matr
      skyCull (every frame) hides patches below your horizon and swaps far ones for the plain version. Far-off copies: one batch per material */
   const cells=new Map();
   const addTo=(ck,lod,g)=>g.traverse(m=>{if(!m.isMesh)return;const k=ck+'|'+lod+'|'+m.geometry.uuid+'|'+m.material.uuid;let b=bins.get(k);if(!b){b={geo:m.geometry,mat:m.material,a:[],ck,lod};bins.set(k,b);}for(const v of m.matrixWorld.elements)b.a.push(v);});
-  for(const o of specs){if(cull&&o.p.y<MINI_CULL-.05)continue;if(lite){o.lite=1;o.scr=[];}
+  let nt=0;for(const o of specs){if(++nt%4===0)yield;if(cull&&o.p.y<MINI_CULL-.05)continue;if(lite){o.lite=1;o.scr=[];}
     const e=basisAt(o.p)[0].applyAxisAngle(o.p,o.a),ez=new V3().crossVectors(e,o.p).normalize(),place=g=>{g.matrix.makeBasis(e,o.p,ez).setPosition(o.p.clone().multiplyScalar(Rr-.05));g.matrixAutoUpdate=false;g.updateMatrixWorld(true);};
     const g=new THREE.Group();towerBuild(g,o);place(g);
     if(lite){addTo(0,0,g);continue;}
