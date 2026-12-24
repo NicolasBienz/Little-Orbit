@@ -7,7 +7,7 @@ var MCM={msmelt:{k:'smelt',r:1,p:400,u:1,n:'Smelter'},mpress:{k:'press',r:2,p:70
  mgate:{k:'gate',r:1,p:150,n:'Intake',on:1},mship:{k:'ship',r:1,p:300,n:'Dispatch',on:1},mspring:{k:'spr',r:1,p:350,g:6,n:'Mainspring motor'},msteam:{k:'steam',r:2,p:1600,g:20,n:'Steam engine'},mfly:{k:'fly',r:6,p:4000,n:'Flywheel'},mcoil:{k:'coil',r:9,p:38000,g:100,n:'Heartbeat coil'},mboard:{k:'board',r:2,p:200,n:'Switchboard'}};
 var MCM_K={};for(const id in MCM)MCM_K[MCM[id].k]=id;
 var mcfOc=()=>CREATIVE||DEV_BUILD||mcfRank()>=6,mcfWind=()=>240+60*PWU('wind'),MCF_COAL=15;
-for(const id in MCM){const m=MCM[id];ITEMS.push({id,name:m.n,cat:'home',th:'earth',price:m.p,mcr:m.r,mcOn:m.on,fac:m.k,quarter:1,make:LATER});ITEM_BY[id]=ITEMS[ITEMS.length-1];if(m.u)PWR_USE[id]=m.u;FAC_ASK[m.k]=m.k==='board'?1.9:2.3;}
+for(const id in MCM){const m=MCM[id];ITEMS.push({id,name:m.n,cat:'home',th:'earth',price:m.p,mcr:m.r,mcOn:m.on,fac:m.k,quarter:1,make:LATER});ITEM_BY[id]=ITEMS[ITEMS.length-1];if(m.u)PWR_USE[id]=m.u;FAC_ASK[m.k]=m.k==='board'?2.2:2.8;}
 /* the build menu */BROOMS.factory.unshift(['mcmake','Mecharis',['msmelt','mpress','massem','mrefine','mbench','mgate','mship']]);{const r=BROOMS.factory.find(q=>q[0]==='fpower');r[2]=['mspring','msteam','mfly','mcoil','mboard',...r[2]];}
 /* two thumps, a pause: 0..1 */
 function mcfBeat(t){const q=t/2.6%1;return q<.5?Math.max(0,Math.sin(q/.16*Math.PI))*(q<.16?1:q<.34?0:0)+(q>.2&&q<.36?.7*Math.sin((q-.2)/.16*Math.PI):0):0;}
@@ -69,3 +69,5 @@ addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#facPan
 /* ---- every frame: a few times a second is enough ---- */
 function mcfMachTick(dt){MCFX.pt=(MCFX.pt||0)+dt;if(MCFX.pt<.25)return;const d=MCFX.pt;MCFX.pt=0;mcfPower(d);mcfLook(d);MCFX.pr=(MCFX.pr||0)+d;if(FAC.open&&MCFX.pn===FAC.open&&MCFX.pr>1&&MCM[FAC.open.rec.type]&&!$('facPanel').hidden&&!$('facPanel').matches(':active')){MCFX.pr=0;const el=$('facPanel'),y=el.scrollTop;mcfPanel(FAC.open,el);el.scrollTop=y;}}
 /* a motor is wound without a menu */{const o0=facOpen;facOpen=function(N){if(N.kind==='spr')return mcfWindUp(N);return o0(N);};}
+/* the machines light up the works at night: fire, sparks, lamps (13e's lamp pool: the number of lights stays the same) */
+Object.assign(LIT_LAMP,{msmelt:[0xffa050,7,8,2.7,1],mcoil:[0x9fd8ff,9,11,3,1],msteam:[0xffa050,6,8,2.6,1],mgate:[0xffc27a,5,7.5,2.6],mship:[0xffd49a,6,9,2.4],mbench:[0xffd49a,3,5.5,1.6],mextr:[0xffc27a,5,8,2.4]});
