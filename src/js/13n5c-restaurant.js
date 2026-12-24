@@ -4,7 +4,7 @@
       rest:[{p,f}], door:{p,f}, owner:{p,f}, board:point?, menu:[ids], plates:24, open:()=>bool, way, floor, free}.  A cook place with a pass of its own (a grill outside) hands its dishes out there, not at the hatch.
    rstNew(V) once · rstTick(V,dt,t) every frame · rstDay(V) a new day (everything cleared, the numbers at 0) · rstEnd(V) taken down.
    Guests: function*rstVisit(V,N), a whole visit as a script for pplStep: the line, the board, ordering and paying, a table, waiting, eating, the tip, home. Returns how happy he was (0..1), or -1 if he left without eating.
-     What he feels is in G (V.G, N.G): G.st 'line' 'order' 'seek' 'wait' 'eat' 'done'; G.hap.
+     What he feels is in G (V.G, N.gst): G.st 'line' 'order' 'seek' 'wait' 'eat' 'done'; G.hap.
    Staff: rstHire(V,N,role), role owner | cashier | waiter | cook | dish; rstFire(V,N). They pick what to do from V.jobs (RST_ROLE: what each role does, most urgent first).
    V.jobs: {k, p,f (where to go now), secs, pose, step, for:G, t0, who}. The kinds, step by step (rstDone moves a job on; it's given back until the last step is over):
      greet  a guest in line · seat  shown to a table · calm  an angry one · order  at the till: takes the order, the guest pays
@@ -34,7 +34,7 @@ function rstNew(V){V.row={};V.hs=new Set();V.mv=new Set();V.jobs=[];V.G=[];V.Q=[
   /* from where you serve a seat: beside the chair, away from the neighbours */for(const s of V.seats){let b=null,bd=-1,be=1;for(const e of[1,-1]){const q=rsAt(s.p,s.f,e*.62,.05);let d=9;for(const o of V.seats)if(o!==s)d=Math.min(d,o.p.distanceTo(q));if(d>bd){bd=d;b=q;be=e;}}s.sv=rsSpot(V,b,s.tp.clone().sub(b).normalize());/* and where the owner has a word with him: a step further back, out of the waiter's way */const o=rsAt(s.p,s.f,be*.72,-.55);s.so=rsSpot(V,o,rsToward(o,s.p));}
   V.slots=V.hatch.put.map((p,i)=>({p,i,h:V.hatch,d:null}));for(const c of V.cook)if(c.pass){c.pass.at=c.at;c.slots=c.pass.put.map((p,i)=>({p,i,h:c.pass,d:null}));}
   rstDay(V);return V;}
-function rstDay(V){for(const h of V.hs)h.free();V.hs.clear();V.mv.clear();for(const G of V.G)if(G.N.G===G)G.N.G=null;for(const j of V.jobs)j.off=1;V.jobs=[];V.G=[];V.Q=[];for(const s of V.seats){s.dirt=0;s.pl=s.dr=s.th=null;s.tip=0;if(s.who&&!s.who.me)s.who=null;}for(const c of V.cook){c.who=null;if(c.slots)for(const q of c.slots)q.d=null;}for(const q of V.slots)q.d=null;V.sinkH=V.stackH=null;
+function rstDay(V){for(const h of V.hs)h.free();V.hs.clear();V.mv.clear();for(const G of V.G)if(G.N.gst===G)G.N.gst=null;for(const j of V.jobs)j.off=1;V.jobs=[];V.G=[];V.Q=[];for(const s of V.seats){s.dirt=0;s.pl=s.dr=s.th=null;s.tip=0;if(s.who&&!s.who.me)s.who=null;}for(const c of V.cook){c.who=null;if(c.slots)for(const q of c.slots)q.d=null;}for(const q of V.slots)q.d=null;V.sinkH=V.stackH=null;
   for(const N of V.staff){N.hold=null;N.tray=null;N.tub=0;N.J=null;N.TH=null;}V.st={guests:0,served:0,lost:0,takings:0,tips:0,refund:0,hap:[],stars:0,plates:V.plates0,dirty:0,t:0,mins:0};
   if(V.stack&&V.stack.put){V.stackH=rsH(V,'stack',V.stack.put,V.stack.f);V.stackH.k=1;}if(V.sinkPut){V.sinkH=rsH(V,'tub',V.sinkPut,V.sink.f);V.sinkH.k=0;}}
 function rstEnd(V){rstDay(V);for(const h of V.hs)h.free();V.hs.clear();V.staff=[];V.dead=1;}
@@ -105,10 +105,10 @@ function rsMeet(V,j){const N=j.for.N,s=j.for.seat;if(s&&(j.k!=='greet')){j.p=s.s
 function rsWant(V,N){const M=V.menu.map(id=>rsRow(V,id)),D=M.filter(m=>m.kind==='dish'),B=M.filter(m=>m.kind==='drink'),S=M.filter(m=>m.kind==='dessert'),w=[];w.push((Math.random()<.18&&S.length?pick(S):pick(D.length?D:M)).id);if(B.length&&Math.random()<.62)w.push(pick(B).id);return w;}
 function rsLeave(V,G,lost){const N=G.N;G.gone=1;G.st='done';const i=V.Q.indexOf(G);if(i>=0)V.Q.splice(i,1);if(G.o)G.o.off=1;for(const j of V.jobs.slice())if(j.for===G)rsVoid(V,j);if(G.o&&!G.served)for(const d of G.o.d){/* half of it was waiting at the hatch */if(d.q){d.q.d=null;d.q=null;}if(d.h&&d.st!=='served'){rsFree(V,d.h);d.h=null;if(d.row.kind!=='drink')V.st.dirty++;}}if(lost&&!G.lost){G.lost=1;V.st.lost++;if(G.paid){V.st.takings-=G.paid;V.st.refund+=G.paid;G.paid=0;}rsHap(V,0);rsOn(V,'lost',G);}
   if(G.seat){const s=G.seat;G.seat=null;if(s.who===N)s.who=null;if(s.pl||s.dr){s.dirt=1;for(const h of[s.pl,s.dr])if(h)h.k=1;}if(s.dirt)rsClear(V,s.T);}
-  if(G.bub)rsBub(V,G,null);if(N.G===G)N.G=null;const k=V.G.indexOf(G);if(k>=0)V.G.splice(k,1);}
+  if(G.bub)rsBub(V,G,null);if(N.gst===G)N.gst=null;const k=V.G.indexOf(G);if(k>=0)V.G.splice(k,1);}
 function rsHap(V,h){const L=V.st.hap;L.push(h);if(L.length>20)L.shift();V.st.stars=Math.max(0,Math.min(5,L.reduce((a,b)=>a+b,0)/L.length*5.4));}
 const RS_BAD=t=>t<18?['menu','sit','menu','chat']:t<45?['sit','chat','sit','menu']:t<75?['drum','call','sit']:['drum','call','drum'];
-function*rstVisit(V,N){if(V.dead||V.open&&!V.open()||V.Q.length>=V.queue.length)return-1;const G={N,st:'line',t0:V.t,hap:.72+pR(-.08,.08),pat:N.kid?95:pR(105,150),want:null,served:0,paid:0,cost:0};N.G=G;N.mood=.2;V.G.push(G);V.Q.push(G);V.st.guests++;N.item=0;
+function*rstVisit(V,N){if(V.dead||V.open&&!V.open()||V.Q.length>=V.queue.length)return-1;const G={N,st:'line',t0:V.t,hap:.72+pR(-.08,.08),pat:N.kid?95:pR(105,150),want:null,served:0,paid:0,cost:0};N.gst=G;N.mood=.2;V.G.push(G);V.Q.push(G);V.st.guests++;N.item=0;
   const gone=()=>G.gone||V.dead;
   /* the line */let cur=-1;for(;;){if(gone())return-1;const i=V.Q.indexOf(G),s=V.queue[Math.min(i,V.queue.length-1)];if(i!==cur){const far=cur<0;cur=i;yield{go:s};if(far){G.tl=V.t;if(V.Q.indexOf(G)>0)rsJob(V,'greet',{for:G,p:N.p.clone(),f:s.f,pose:'greet'});}continue;}if(i===0)break;const w=V.t-(G.tl||V.t);N.mood=w>50?-.5:w>28?-.1:.2;if(w>G.pat*.75){N.mood=-1;yield{wait:1.6,pose:'cross'};rsLeave(V,G,1);yield{go:V.door};N.mood=0;return-1;}yield{wait:.4,pose:w>30?'cross':(N.i+Math.floor(V.t/7))%3?'stand':'hips',f:s.f};}
   for(const j of V.jobs.slice())if(j.k==='greet'&&j.for===G&&!j.who)rsOver(V,j);const w1=V.t-(G.tl||V.t);G.hap-=Math.max(0,w1-20)/95;
@@ -131,7 +131,7 @@ function rsSeat(V,N,any){let b=null,bv=1e9;for(const s of V.seats){if(s.who||s.d
 /* ================= every frame ================= */
 function rstTick(V,dt,t){if(V.dead)return;V.t+=dt;V.st.t+=dt;
   for(const h of V.mv){const m=h.mv;if(!m){V.mv.delete(h);continue;}m.t+=dt;const k=Math.min(1,m.t/m.T),e=k*k*(3-2*k);h.p0.copy(m.a).lerp(m.b,e);h.p0.addScaledVector(_rsA.copy(h.p0).normalize(),.07*Math.sin(k*Math.PI));h.f0.copy(m.f);h.at(h.p0,h.f0);if(k>=1){h.mv=null;V.mv.delete(h);}}
-  /* taken away in the middle of it: his order, his place in line, his chair */for(const G of V.G.slice()){const N=G.N;if(N.gone||N.G!==G||!N.g||V.has&&!V.has(N)){if(N.G===G||!N.G||N.gone)rsLeave(V,G,0);else V.G.splice(V.G.indexOf(G),1);}}
+  /* taken away in the middle of it: his order, his place in line, his chair */for(const G of V.G.slice()){const N=G.N;if(N.gone||N.gst!==G||!N.g||V.has&&!V.has(N)){if(N.gst===G||!N.gst||N.gone)rsLeave(V,G,0);else V.G.splice(V.G.indexOf(G),1);}}
   V.tk=(V.tk||0)-dt;if(V.tk<=0){V.tk=.5;for(const j of V.jobs.slice()){if(j.till&&V.t>j.till&&!j.who)rsOver(V,j);else if(j.k==='greet'&&!j.who&&V.t-j.t0>25)rsOver(V,j);else if(j.k==='calm'&&(j.for.served||j.for.gone))rsOver(V,j);else if(j.who&&j.who.me&&V.t-(j.t1||j.tt)>90)rstDrop(V,j);}
     for(const k in V.T){const T=V.T[k];if(!T.job||T.job.off)if(T.s.some(q=>q.dirt&&!q.who)&&!T.s.some(q=>q.dirt&&q.who===undefined))rsClear(V,T);}
     if(V.st.dirty>0&&!V.jobs.some(j=>j.k==='wash'&&(!j.who||j.step===0))){const n=Math.min(6,V.st.dirty);if(n>=3||V.st.plates<V.plates0*.6||!V.G.length)rsJob(V,'wash',{n,p:V.sink.p,f:V.sink.f,secs:RST_T.wash*n,pose:'wash'});}

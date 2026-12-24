@@ -53,7 +53,7 @@ function person(o){return mine(()=>{const N=pplLook(pplNew({}));Object.assign(N,
 function guest(i){const C=RSL.ch,N=person({guest:1,trip:C?C.n:0,off:0,sl:i});if(N.kid)N.sp=1.7;N.g=visit(N,i);return N;}
 function*visit(N,i){let V=RSL.V;const C=RSL.ch;if(C){yield{until:()=>C.st==='open'};yield{wait:.4+i*.75};N.p.copy(C.door);N.y=N.p.length()-R;N.f.copy(C.F.z);N.on=true;const a=V.land.off,d=RSL.near(V,_v.copy(a.p).addScaledVector(C.F.x,((i%3)-1)*.7),.9)||a.p.clone().normalize();yield{hop:d.clone().multiplyScalar(R+V.floor(d)),h:.5,T:.6};N.off=1;}
   else{const e=V.see[0],d=RSL.near(V,lp(V.F,e[0]/T+V.F.w/2+(i-.5),e[1]/T+V.F.h/2,0),2);N.p.copy(d).multiplyScalar(R+V.floor(d));N.on=true;N.off=1;}
-  rslSave().day.guests++;/* again if the place was rebuilt under him (rslSwap) */do{N.re=0;yield{wait:.05};N.V=V=RSL.V;yield*rstVisit(V,N);V=RSL.V;}while(N.re);N.mood=N.mood||0;N.over=1;
+  rslSave().day.guests++;/* again if the place was rebuilt under him (rslSwap) */do{N.redo=0;yield{wait:.05};N.V=V=RSL.V;yield*rstVisit(V,N);V=RSL.V;}while(N.redo);N.mood=N.mood||0;N.over=1;
   if(C){const w=V.land?V.land.wait:[],s=w.length?w[N.i%w.length]:V.land?V.land.off:V.door;yield{go:s};yield{until:()=>C.st==='open'&&C.n>N.trip,pose:'stand',f:s.f};yield{wait:.3+Math.random()*3};if(RSL.V.land)yield{go:RSL.V.land.off};yield{hop:C.door.clone(),h:.6,T:.6};}
   else{const e=V.see[0];yield{go:{p:lp(V.F,e[0]/T+V.F.w/2,e[1]/T+V.F.h/2,0),f:N.f.clone(),at:V.lot}};}}
 /* staff: as many of each as he has hired */
@@ -76,7 +76,7 @@ function on(k,d){const V=RSL.V,S=rslSave(),D=S.day,snd=(n,p,g,r=1)=>{const h=hea
   else if(k==='ready'){if(d.d.h)d.d.h.vis(true);snd('ck-ding',V.hatch.p,.25);}else if(k==='clear')snd('ck-clink',d.p,.3,.9);else if(k==='sink')snd('ck-clink',d.p,.35,.75);}
 /* things were moved: the same places → only the ways are new; else everybody starts again there (what was paid and not served is paid back) */
 const sig=V=>[...V.seats,V.till,...V.queue,V.hatch,...V.cook,V.sink,...V.rest].map(s=>s?[s.p.x,s.p.y,s.p.z,s.st||''].map(v=>v.toFixed?v.toFixed(2):v).join():'-').join('|');
-function away(V,again){for(const G of V.G.slice()){const wait=!G.served;if(wait&&G.ordered&&G.cost)pay(null,-G.cost,'refund');G.N.re=again&&wait?1:0;rsLeave(V,G,0);}}
+function away(V,again){for(const G of V.G.slice()){const wait=!G.served;if(wait&&G.ordered&&G.cost)pay(null,-G.cost,'refund');G.N.redo=again&&wait?1:0;rsLeave(V,G,0);}}
 function rslSwap(W){const V=RSL.V;if(!RSL.ready){ready(W);return;}
   if(W.miss.length){V.miss=W.miss;RSL.broke=1;if(rslSave().open){rslOpenSet(false);toast(`Restaurant closed: it needs ${W.miss[0]}`);}mine(()=>away(V,0));for(const k of['gr','F','way','floor','free'])if(W[k])V[k]=W[k];RSL.reset&&RSL.reset();return;}
   if(!RSL.broke&&sig(W)===sig(V)){for(const k of['gr','F','way','floor','free','see','see0','land','fr','door'])V[k]=W[k];V.miss=[];chiva();return;}
