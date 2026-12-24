@@ -13,14 +13,14 @@ window.BGRAPH=(n=50)=>{const st=BOSS.st,s0=st.mazeSeed,H0=BOSS.hands,g=BHS.g;con
    out.push({bad:BOSS.bad,n:H.length,ways:w,all:bhReachAll(H,null,-1,true),low,z:z.join()});worst=Math.min(worst,w);}st.mazeSeed=s0;BOSS.hands=H0;return JSON.stringify({worst,bad:out.filter(o=>o.bad>=1||!o.all).length,ex:out.slice(0,4),lost:out.map(o=>o.n).sort()[0]});};
 /* every slap from t0 on for secs seconds, at dt a frame: is a different hand flat on the floor in the frame it sounds, is the climb still whole, are hands still there */
 window.BBEATS=(t0=0,secs=30,dt=1/30,god=1)=>{BHS.none=BHS.loose=0;BFIGHT(t0);const seen=new Map(),last=[];let slaps=0,flat=0,off=0,rep=0,open=0,fr=0,maxA=0,z=[0,0,0,0,0,0],hits=0;const r=renderer.render;renderer.render=()=>{};
-  for(let t=0;t<secs;t+=dt){const i0=BEAT.i;BEAT.test+=dt;if(god)VIT.inv=9;STEP(1,dt);fr++;const g=bhGone();maxA=Math.max(maxA,g.reduce((a,b)=>a+b,0));if(!bhReachAll(BOSS.hands,g,-1))open++;
+  for(let t=0;t<secs;t+=dt){const i0=BEAT.i;BEAT.test+=dt;if(god)profile.hp=100;ZEN.t=0;STEP(1,dt);fr++;const g=bhGone();maxA=Math.max(maxA,g.reduce((a,b)=>a+b,0));if(!bhReachAll(BOSS.hands,g,-1))open++;
     for(let i=i0;i<BEAT.i;i++){const n=beatH(i)?1:2,L=BOSS.hands.filter(h=>h.a&&h.a.k==='beat'&&h.a.i===i);slaps+=n;for(const h of L){z[h.z]++;const K=bhShapes()[h.pose],bot=h.L.y-K.bot*h.Sc;off=Math.max(off,Math.abs(bot));if(Math.abs(bot)<.5*h.Sc*K.half)flat++;if(last.includes(h.i))rep++;}for(const h of L)last.push(h.i);while(last.length>6)last.shift();}}
   renderer.render=r;return JSON.stringify({slaps,flat,off:+off.toFixed(2),rep,none:BHS.none,loose:BHS.loose,climbBroken:open+'/'+fr,mostAway:maxA,sizes:z.join(),mode:BOSS.mode,rounds:BHS.rounds});};
 /* a player that really jumps: from hand to hand to an open eye, hits it, again, until he's beaten or secs are over. god: his blows don't count. Says how each climb went */
 window.BBOT=(secs=60,o={})=>{const dt=o.dt||1/30,g0=BHS.guard,L=[],T=[];let n=0,jumps=0,dj=0,falls=0,hurts=0,air=0,cur=null,tgt=null,e0=BOSS.eyes.filter(e=>e.shut).length,t0=0,hp=profile.hp;const r=renderer.render;renderer.render=()=>{};const H=()=>BOSS.hands,K=(c,on)=>{if(on&&!keys.has(c))DOWN(c);if(!on&&keys.has(c))window.UP(c);};
   const eyes=()=>BOSS.eyes.filter(e=>!e.shut).map(e=>e.i),goal=h=>h.eyes&&h.eyes.some(i=>eyes().includes(i));
   const next=from=>{const pr=new Map(),q=[];if(from){pr.set(from.i,-1);q.push(from.i);}else{const me=bhMe();for(const h of H().filter(h=>h.low&&!h.a&&!h.ret).sort((a,b)=>bhGap(a.L,me)-bhGap(b.L,me))){pr.set(h.i,-1);q.push(h.i);}}while(q.length){const a=q.shift();if(goal(H()[a])){let c=a,p=pr.get(a);while(p>=0&&!(from&&p===from.i)){c=p;p=pr.get(p);}return H()[c];}for(const j of H()[a].nb)if(!pr.has(j)&&!H()[j].a&&!H()[j].ret){pr.set(j,a);q.push(j);}}return null;};
-  let last=-9,wait=0;for(let t=0;t<secs;t+=dt){n++;if(BEAT.test!=null&&BEAT.on)BEAT.test+=dt;if(o.god){VIT.inv=9;BOSS.inv=9;}if(profile.hp<hp-1){hurts++;}hp=profile.hp;if(BOSS.dead||BOSS.koT){L.push([t.toFixed(0),BOSS.dead?'BEATEN':'KO']);break;}ZEN.t=0;
+  let last=-9,wait=0;for(let t=0;t<secs;t+=dt){n++;if(BEAT.test!=null&&BEAT.on)BEAT.test+=dt;if(o.god)profile.hp=100;if(profile.hp<hp-1){hurts++;}hp=profile.hp;if(BOSS.dead||BOSS.koT){L.push([t.toFixed(0),BOSS.dead?'BEATEN':'KO']);break;}ZEN.t=0;
     const on=BOSS.standOn,sh=BOSS.eyes.filter(e=>e.shut).length;if(sh!==e0){L.push('eye '+sh+' after '+(t-t0).toFixed(1)+'s');t0=t;e0=sh;tgt=null;}
     const me=bhMe();if(!me)break;if(on)cur=on;else if(!fp.jy&&me.y<.3){if(cur){falls++;cur=null;}}
     if(!tgt||on===tgt||(!fp.jy&&(tgt.a||tgt.ret)))tgt=on&&goal(on)?on:next(on||null);let go=null;
@@ -32,4 +32,8 @@ window.BBOT=(secs=60,o={})=>{const dt=o.dt||1/30,g0=BHS.guard,L=[],T=[];let n=0,
     else K('KeyW',false);
     STEP(1,dt);if(o.film&&n%o.film===0){renderer.render=r;T.push(o.shot());renderer.render=()=>{};}}
   for(const c of['KeyW','ShiftLeft'])K(c,false);renderer.render=r;window.BT=T;return JSON.stringify({log:L,jumps,dj,falls,hurts,eyes:eyes().length,y:bhMe()&&bhMe().y.toFixed(1),hp:profile.hp,mode:BOSS.mode});};
+/* a forced round: BATK([sizes]) sends those hands at you now (they land one after the other on the main beats); says when */
+window.BATK=(zs,up)=>{const S=BHS,H=BOSS.hands;for(const h of H)if(h.a&&h.a.k!=='beat')h.a=null;BOSS.atkT=99;bhGuard(bhMe());const P=zs.map(z=>H.filter(h=>h.z===z&&!h.a&&!h.ret&&!h.eyes).sort((a,b)=>bhGap(a.L,bhMe())-bhGap(b.L,bhMe()))[1]).filter(Boolean);S.pack=[...P.map(h=>h.i),...H.map(h=>h.i).filter(i=>!P.some(h=>h.i===i))];const r=Math.random;let n=0;Math.random=()=>n++===0?(zs.length>2?0:.99):r();bhRound(bhMe());Math.random=r;return H.filter(h=>h.a&&h.a.k!=='beat').map(h=>[h.i,h.z,(h.a.Tb-BEAT.t).toFixed(2)].join('/')).join(' ');};
 return'ok';})()
+/* BMAP(): how many hands in each eighth of the hall, and in each quarter of its height */
+window.BMAP=()=>{const a=Array(8).fill(0),b=Array(4).fill(0);for(const h of BOSS.hands){a[Math.floor((Math.atan2(h.home.x,h.home.z)+Math.PI)/6.2832*8)&7]++;b[Math.min(3,Math.floor(h.home.y/8))]++;}return a.join()+' | '+b.join();};'ok'

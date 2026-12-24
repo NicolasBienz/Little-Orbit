@@ -14,7 +14,7 @@
      into the clouds and they blow away; gold, crystals and XP.
    - With none left you're knocked out and wake outside his front door with full
      hearts; the eyes you shut stay shut. */
-var BOSS_S=50,BOSS_ROOM=42,BOSS_WALL=34,BOSS_HC=16,BOSS_SLAM=30,BOSS_REACH=3.6,BOSS_REACH_PLAN=2.7,BOSS_CLOUD_R=6.6;
+var BOSS_S=50,BOSS_ROOM=42,BOSS_WALL=34,BOSS_HC=16,BOSS_REACH=3.6,BOSS_REACH_PLAN=2.7,BOSS_CLOUD_R=6.6;
 var BOSS={tpl:null,g:null,live:false,st:null,pend:null,mode:'sleep',t:0,hands:[],eyes:[],inv:0,fling:null,shake:0,fx:[],done:false};
 const _bA=new THREE.Vector3(),_bB=new THREE.Vector3(),_bC=new THREE.Vector3(),_bM=new THREE.Matrix4(),_bQ=new THREE.Quaternion(),_bY=new THREE.Vector3(0,1,0);
 const bossSm=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k);};
@@ -230,13 +230,14 @@ function bossTick(dt){const B=BOSS;bhGravity(dt);if(!B.live){if(B.pend&&B.tpl)bo
   if(!B.dead&&!B.koT){if(B.mode==='sleep'&&inRoom){B.mode='fight';B.atkT=2.5;B.roar={t:0,d:2.4,k:1};bossSnd('roar',1);B.shake=.8;toast(B.met?'👹 The Red Monster again! Shut his eyes: hit them up close':'👹 The Red Monster wakes! Climb his hands and hit his eyes up close',true);B.met=1;}
     else if(B.mode==='fight'&&!inRoom)B.mode='sleep';}
   if(B.roar){B.roar.t+=dt;if(B.roar.t>=B.roar.d)B.roar=null;}
-  if(B.mode==='fight'&&!B.dead&&me&&!B.koT){const ign=typeof playerIgnored==='function'&&playerIgnored();B.atkT-=dt;if(B.atkT<=0&&!ign&&BEAT.on){const m=bhMe();B.atkT=m&&bhRound(m)?4.2+Math.random()*1.6-B.eyes.filter(e=>e.shut).length*.16:.4;}
+  if(B.mode==='fight'&&!B.dead&&me&&!B.koT){const ign=typeof playerIgnored==='function'&&playerIgnored();B.atkT-=dt;if(B.atkT<=0&&!ign&&BEAT.on){const m=bhMe();B.atkT=m&&bhRound(m)?(m.y>1.5?5:0)+4.2+Math.random()*1.6-B.eyes.filter(e=>e.shut).length*.16:.4;}
     B.roarT-=dt;if(B.roarT<=0&&!B.roar){B.roar={t:0,d:2,k:1};bossSnd('roar',.85);B.roarT=9+Math.random()*7;}}
   if(B.dead){B.dead+=dt;if(B.dead>6.5&&!B.paid)bossPay();if(B.dead>7.6){B.gone=true;scene.remove(B.g);return;}}
   bossPose(dt);bossEyes(dt);bossHands(dt);bossHandsDraw();bossClouds(dt);bossFx(dt);
   /* a hand you stand on carries you as it drifts */
   B.standOn=me?bossHandUnder():null;
   if(B.standOn)bhCarry(B.standOn);
+  /* fallen in between his head and his clouds: they push you out */if(me&&!B.dead){const m=bhMe(),r=m?Math.hypot(m.x,m.z):99;if(m&&m.y<BOSS_HC-4.5&&r<BOSS_CLOUD_R+.3){const a=r>.1?m.x/r:0,b=r>.1?m.z/r:1;fpNudge(_bA.copy(B.X).multiplyScalar(a).addScaledVector(B.F,b).multiplyScalar(9*dt));}}
   /* thrown */
   if(B.fling&&fp){const F=B.fling;F.t+=dt;fpNudge(F.dir.clone().multiplyScalar(F.v*dt));F.v*=Math.pow(F.t<1?.75:.4,dt);if((F.t>.3&&fp.jy===0)||F.t>3.5)B.fling=null;}}
 /* the camera shakes with his slams and roars */
