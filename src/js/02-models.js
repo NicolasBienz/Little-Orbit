@@ -46,7 +46,8 @@ function cn(g,m,x,y,z,r,h){const o=new THREE.Mesh(CONE,m);o.scale.set(r,h,r);o.p
 function ring(g,r,t,m,y){const o=new THREE.Mesh(new THREE.TorusGeometry(r,t,8,32),m);o.rotation.x=Math.PI/2;o.position.y=y;g.add(o);return o;}
 /* growth: rec.t0 is when it was planted; no rec (icons, previews) means fully grown */
 const growP=(rec,s)=>rec&&rec.t0?Math.min(1,Math.max(0,(Date.now()-rec.t0)/1000/s)):1;
-const IND_GEO=new THREE.OctahedronGeometry(.17),IND_MAT=new THREE.MeshBasicMaterial({color:new THREE.Color(1,.85,.2).multiplyScalar(1.6)});
+/* the little gold diamond over what is ready: each face its own shade, or it looked like a flat cream square */
+const IND_GEO=(()=>{const g=new THREE.OctahedronGeometry(.15).scale(.85,1.25,.85),n=g.attributes.position.count,c=[];g.computeVertexNormals();for(let i=0;i<n;i+=3){const N=g.attributes.normal,k=N.getY(i)>0?(N.getX(i)>0?1.5:1.05):(N.getX(i)>0?.72:.42),w=k>1.3?.55:.12;for(let j=0;j<3;j++)c.push(k,k*.68,k*w);}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));return g;})(),IND_MAT=new THREE.MeshBasicMaterial({vertexColors:true});
 function roof(g,w,d,y,m){const a=bx(g,w,.08,d*.62,m,0,y,d*.25);a.rotation.x=.6;const b=bx(g,w,.08,d*.62,m,0,y,-d*.25);b.rotation.x=-.6;}
 /* a bridge arching along z (its length), with rails and legs that reach down into the banks */
 /* ---- paths, a shore bridge, modern lamps and ceiling lights ---- */
