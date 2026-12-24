@@ -97,7 +97,7 @@ const _fq2=new THREE.Quaternion(),_fx=new V3(1,0,0),_fm=new THREE.Matrix4(),_fq=
 const FAC_ASK={fab:2.1,comb:2.3,loader:1.4,buf:2.1,smart:1.2,merge:1.2};/* how near you have to be, m */
 function facNear(){if(!fp||fp.inRocket||!avatar)return null;let best=null,bd=1e9;const P=avatar.position;
   for(const N of FAC.nodes.values()){const r=FAC_ASK[N.kind];if(!r)continue;const o=objs.items.get(N.k);if(!o)continue;o.getWorldPosition(_fp);if(N.lanes.length)_fp.addScaledVector(fp.p,beltBase(N.rec));const d=_fp.distanceTo(P);if(d>=r)continue;
-    /* the one you look at comes first */const q=d-1.5*Math.max(0,_fp.sub(P).normalize().dot(fp.f));if(q<bd){bd=q;best=N;}}return best;}
+    /* the one you look at comes first */const lk=_fp.sub(P).normalize().dot(fp.f),q=d-1.5*Math.max(0,lk)-(lk>.9?2:0);if(q<bd){bd=q;best=N;}}return best;}
 function facTip(N){const k=(t)=>`<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${t}</span></div>`,n=ITEM_BY[N.rec.type].name;
   if(facMakes(N.kind))return`<b>${n}</b> · making ${facRec(N.kind,N.rec).name.toLowerCase()}`+k('Choose what it makes');
   if(N.kind==='loader')return`<b>${n}</b> · ${N.fed?'loading what comes in':'loading '+(FAC_GOODS[N.rec.res]||FAC_GOODS.stone).n.toLowerCase()}`+k('Choose what it loads');

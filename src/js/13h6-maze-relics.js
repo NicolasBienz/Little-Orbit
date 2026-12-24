@@ -41,7 +41,7 @@ r('snack','Packed lunch',0,3,n=>`+${20*n} health at every hatch`,'<path d="M5 14
 /* --- getting about --- */
 r('boots','Seven-league boots',0,4,n=>`+${10*n}% speed`,boot+'<path d="M3.500 11h4M3.500 15h4" stroke="#fff"/>');
 r('spring','Spring shoes',0,2,n=>`+${30*n}% jump`,'<path d="M8 23l12-3-12-3 12-3-12-3" fill="none" stroke-width="2.600" stroke="#fff"/><path d="M7 9.500h14L18 5h-8Z" fill="#5ad88a"/>');
-r('soft','Felt slippers',0,3,n=>`Heard from ${Math.round(100-100*Math.pow(.7,n))}% less far`,'<path d="M5 20c0-8 3-10 7-10 1 5 10 3 11 10Z" fill="#b06aff"/><circle cx="14" cy="12" r="2.500"/>');
+r('soft','Felt slippers',0,3,n=>`Heard ${Math.round(100-100*Math.pow(.7,n))}% less far`,'<path d="M5 20c0-8 3-10 7-10 1 5 10 3 11 10Z" fill="#b06aff"/><circle cx="14" cy="12" r="2.500"/>');
 r('lamp','Bright lantern',0,2,n=>`Small ones flee within ${3+n*1.5} m`,'<path d="M10 9h8l1.500 12h-11Z" fill="#ffe08a"/><path d="M9 9l5-5 5 5Z" fill="#c98a4a"/><path d="M7.500 21h13v2.500h-13Z" fill="#c98a4a"/>');
 r('eye','Third eye',0,1,()=>'Warns you who\'s coming, and from where',eye);
 /* --- finding things --- */
@@ -57,7 +57,7 @@ const BY=MZRN.RELBY=Object.fromEntries(REL.map(o=>[o.id,o])),QC=['#4a7ab0','#8a4
 MZRN.relName=id=>BY[id]?`${BY[id].n} · ${BY[id].d(has(id)||1)}`:id;MZRN.relIcon=id=>BY[id]?MZRN.svg(BY[id].i,QC[BY[id].q]):'';
 /* ---- choosing ---- */
 MZRN.draw=(n,run=MZRD.run)=>{const o=[],d=run?run.d:1;for(let t=0;t<200&&o.length<n;t++){const L=REL.filter(x=>!o.includes(x.id)&&((run&&run.rel[x.id])||0)<x.max);if(!L.length)break;const w=x=>[1,.42+.02*Math.min(15,d),.10+.015*Math.min(15,d)][x.q];let s=L.reduce((a,x)=>a+w(x),0)*Math.random();const x=L.find(x=>(s-=w(x))<=0)||L[0];o.push(x.id);}return o;};
-MZRN.addRel=(id,quiet)=>{const r=MZRD.run;if(!r||!BY[id])return;const m=hpMax();r.rel[id]=(r.rel[id]||0)+1;const g=hpMax()-m;profile.hp=Math.max(1,Math.min(hpMax(),hpNow()+Math.max(0,g)));if(!quiet){toast(`${BY[id].n} · ${BY[id].d(r.rel[id])}`,true,2600);try{sample('lum-gliss',{g:.5});}catch(e){}}MZRN.count('relics');if(MZRN.seenRel)MZRN.seenRel(id);if(id==='ring'){r.key=(r.key||0)+1;}VIT.sig='';MZRN.hud(1);};
+MZRN.addRel=(id,quiet)=>{const r=MZRD.run;if(!r||!BY[id])return;const m=hpMax();r.rel[id]=(r.rel[id]||0)+1;const g=hpMax()-m;profile.hp=Math.max(1,Math.min(hpMax(),hpNow()+Math.max(0,g)));if(!quiet){toast(`${BY[id].n} · ${BY[id].d(r.rel[id])}`,true,2600);try{sample('lum-gliss',{g:.5});}catch(e){}}MZRN.count('relics');if(MZRN.seenRel)MZRN.seenRel(id);if(id==='ring'&&!r.offer){r.key=(r.key||0)+1;}VIT.sig='';MZRN.hud(1);};
 MZRN.card=(id,n=1,o={})=>{const x=BY[id];return`<button data-f="${o.f||'rel:'+id}" ${o.dis?'disabled':''} class="${o.cls||''}" aria-label="${esc(x.n)}">${MZRN.relIcon(id)}<b>${x.n}</b><span>${x.d(n)}</span><em style="color:${['#9ac8ff','#d8a8ff','#ffc070'][x.q]}">${o.tag||QN[x.q]}</em></button>`;};
 MZRN.bagHTML=b=>{const L=Object.entries(b).filter(([,n])=>n>0);return`<div class="bagl">${L.map(([k,n])=>`<i>${k==='credits'?'<b style="color:#ffd24a">₵</b>':ICON[k]||''}${fmt(n)}${k==='credits'?'':' '+esc(nameOf(k).toLowerCase())}</i>`).join('')||'<i>Empty</i>'}</div>`;};
 /* the hatch: one of three, then home or deeper */

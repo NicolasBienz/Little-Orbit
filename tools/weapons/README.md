@@ -1,0 +1,18 @@
+# Melee weapons: making and testing one
+
+The engine and its manual: the header of `src/js/13zx-weapons-0.js`. Finished examples: `src/js/13zx-weapons-a1.js` (two hands on one handle; one in each hand).
+
+    sh tools/items/up.sh reload
+    for f in tools/worlds/go.js tools/weapons/strip.js tools/weapons/dummy.js; do sh tools/items/r.sh file $f; done
+    sh tools/items/pic.sh 'WMODEL("ksword")' /tmp/m.jpg        # the model, triangles and draws ({near:0} the far one, {side:1} the left of a pair)
+    sh tools/items/pic.sh 'WPOSE("ksword")' /tmp/p.jpg         # carried: standing, walking, running, five sides and first person
+    sh tools/weapons/look.sh ksword /tmp                       # /tmp/ksword-<stroke>.jpg: film strips, two sides and first person
+    sh tools/items/r.sh eval 'GOTO("home")'; sh tools/items/r.sh eval 'SPOT()'
+    sh tools/items/r.sh eval 'KINDS("ksword")'                 # what each stroke hits, when, how far he moves
+    sh tools/items/r.sh eval 'DPSALL()'                        # damage and blows a second of every weapon
+    sh tools/items/r.sh eval 'GOTO("maze",{fresh:1})'; sh tools/items/r.sh eval 'WFIGHT("ksword",{secs:15,heavy:1,jump:1})'
+    War Zone: GOTO("sparta",{fresh:1}), load tools/worlds/sparta/war.js, then WGO();WSQ(["hop","lite","cap","swd","fat"],4);WFIGHT(...)
+
+Icon: a row in `tools/nature/icons.py` (rx, ry, turn), load `tools/nature/held.js`, `python3 tools/nature/icons.py /tmp/ic.jpg icons ksword`, then rebuild.
+
+What we learned: `d` on the key where the blow lands (or the blade slaps with its flat); keep the fists `out` at least .25 and off the head above `up` .8; more than .5 out is a stretched arm; a stroke reads when it winds up past 110 degrees and goes through past 100 on the other side.

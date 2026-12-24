@@ -5,7 +5,7 @@
    Units are the tool's own (an axe is .62 long): grip at the origin, +y along the handle to the head, +x the way the edge faces.
    K.raw(P,F,mat,o) is what every shape ends in: points, faces, and a crease angle (o.cr): edges sharper than that stay hard. A paint is {m: pattern (TM), c: colour, w: worn/polished 0..1, t: which piece, e: extra}.
    Each model is ONE mesh and one ink shell, shared by every copy (tkModel), all with the same two materials. */
-var TM={paint:0,wood:1,bark:2,leather:3,stone:4,steel:5,bronze:6,crystal:7,glow:8,rope:9,cloth:10,gold:11,enamel:12,glass:13,bone:14,rubber:15,carbon:16,rust:17,carpet:18,endwood:19,screen:20,liquid:21,skin:22,gauze:23,coral:24,pcb:25,fur:26,mail:27};
+var TM={paint:0,wood:1,bark:2,leather:3,stone:4,steel:5,bronze:6,crystal:7,glow:8,rope:9,cloth:10,gold:11,enamel:12,glass:13,bone:14,rubber:15,carbon:16,rust:17,carpet:18,endwood:19,screen:20,liquid:21,skin:22,gauze:23,coral:24,pcb:25,fur:26,mail:27,checker:28,engrave:29};
 var TGL={U:{uGT:{value:0}},T:{},geo:new Map(),mat:null,ink:null};
 const tkP=(m,c,w=0,t=0,e=0)=>({m:TM[m],c,w,t,e});
 function tkKit(seed=7){
@@ -87,6 +87,8 @@ const TK_FS=`flat varying vec4 vTm;varying vec4 vTc;varying vec2 vTu;varying vec
 float th1(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float tn(vec3 p){vec3 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(mix(th1(i),th1(i+vec3(1,0,0)),f.x),mix(th1(i+vec3(0,1,0)),th1(i+vec3(1,1,0)),f.x),f.y),mix(mix(th1(i+vec3(0,0,1)),th1(i+vec3(1,0,1)),f.x),mix(th1(i+vec3(0,1,1)),th1(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float tf(vec3 p){return .55*tn(p)+.30*tn(p*2.1+3.)+.15*tn(p*4.3+7.);}
+/* engraving: scrolls in cells of 2.6 cm, a border of leaves between them */
+float tsc(vec2 u){vec2 q=u/.026,i=floor(q),f=fract(q)-.5;float h=th1(vec3(i,3.)),d=length(f),a=atan(f.y,f.x)*(h>.5?1.:-1.);float s=abs(fract(d*3.4+a*.15916+h)-.5);float l=smoothstep(.30,.42,s)*smoothstep(.49,.44,d);vec2 g=abs(f);l=max(l,smoothstep(.055,.03,abs(length(f-sign(f)*.5)-.13)));l=max(l,smoothstep(.05,.02,length(vec2(abs(fract((a+d*9.)*1.2732)-.5)*.5,d-.40)))*.8);return l;}
 float tHt(int m,vec2 u,vec3 w,float t){
  if(m==1)return .00050*tn(vec3(u.x*7.,u.y*230.,t*9.));
  if(m==2)return .0062*smoothstep(.22,.62,tf(vec3(u.x*13.,u.y*62.+2.*tn(vec3(u.x*9.,u.y*30.,1.)),t*9.)));
@@ -102,6 +104,8 @@ float tHt(int m,vec2 u,vec3 w,float t){
  if(m==24)return .0035*smoothstep(.35,.6,tn(w*130.));
  if(m==26)return .0034*tn(vec3(w.x*115.,w.y*26.,w.z*115.));
  if(m==27){vec2 q=u/.0125;float o=floor(q.y);q.x+=.5*mod(o,2.);return .0016*smoothstep(.16,.02,abs(length(fract(q)-.5)-.36));}
+ if(m==28){vec2 q=vec2(u.x+u.y*1.7,u.x-u.y*1.7)/.0062;return .0011*min(abs(fract(q.x)-.5),abs(fract(q.y)-.5))*2.;}
+ if(m==29)return -.0010*tsc(u);
  return 0.;}
 vec3 tkCol(vec3 N,vec3 V){int m=int(vTm.x+.5);vec2 u=vTu;vec3 w=vTp,c=pow(vTc.rgb,vec3(2.2));float t=vTm.y/255.,e=vTm.z/255.,k=clamp(vTw,0.,1.);tRo=.6;tEn=0.;tEm=vec3(0.);
  float fr=1.-clamp(abs(dot(N,V)),0.,1.),n=tf(w*38.+t*13.),fw=max(length(fwidth(w)),1e-6),fine=1.-smoothstep(.0012,.006,fw);
@@ -135,6 +139,8 @@ vec3 tkCol(vec3 N,vec3 V){int m=int(vTm.x+.5);vec2 u=vTu;vec3 w=vTp,c=pow(vTc.rg
  else if(m==25){vec2 q=u*90.;vec2 i=floor(q),f=fract(q);float h=th1(vec3(i,t*7.));float l=h>.5?step(abs(f.y-.5),.12):step(abs(f.x-.5),.12);float d=step(length(f-.5),.24)*step(.72,h);vec3 g=vec3(.80,.52,.16);c*=.9+.2*n;c=mix(c,c*2.2,l*fine*.8);c=mix(c,g,d*fine);tRo=.35;}
  else if(m==26){/* fur: strands lying down in clumps; e: how spotted */vec3 q=vec3(w.x*115.+2.5*tn(w*13.),w.y*26.,w.z*115.);float a=mix(.5,.62*tn(q)+.38*tn(q*2.3+7.),mix(.45,1.,fine)),l=fract(w.y*19.+1.7*tn(w*vec3(46.,5.,46.)));c*=.52+.86*a;c*=mix(.70,1.08,smoothstep(0.,.40,l));if(e>.01){float v=tn(w*31.+3.);c=mix(c,c*vec3(.30,.22,.17),smoothstep(.64,.69,v)*e);c=mix(c,c*vec3(1.9,1.6,1.3),smoothstep(.76,.80,v)*e);}c*=1.+.5*fr*fr;tRo=.95;}
  else if(m==27){vec2 q=u/.0125;float o=floor(q.y);q.x+=.5*mod(o,2.);float d=length(fract(q)-.5),g=mix(.45,smoothstep(.16,.05,abs(d-.36)),1.-smoothstep(.002,.008,fw));c*=mix(.20,1.25,g);tRo=.34;tEn=g*.85;}
+ else if(m==28){/* checkering, cut into wood, rubber or metal (e: how shiny) */vec2 q=vec2(u.x+u.y*1.7,u.x-u.y*1.7)/.0062;float g=min(abs(fract(q.x)-.5),abs(fract(q.y)-.5))*2.;c*=mix(.80,mix(.42,1.18,smoothstep(.0,.55,g)),1.-smoothstep(.0009,.0035,fw))*(.86+.28*n);tRo=mix(.72,.34,e);tEn=e*.7;}
+ else if(m==29){float l=tsc(u)*(1.-smoothstep(.0012,.005,fw));c*=.92+.16*n;c*=mix(1.,.34,l);c*=mix(1.,1.18,k);tRo=.26;tEn=1.-.7*l;}
  c*=mix(.42,1.,vTc.a);
  /* metal and anything shiny: a made-up sky above and ground below, seen in the surface (nothing to load, and the same in the hand, in the menu and outdoors) */
  if(tEn>.01){vec3 r=reflect(-V,N);float y=r.y+.22*r.x,b=.30+1.30*smoothstep(-.12,.62,y)-.55*smoothstep(.62,.80,y)+.75*smoothstep(.80,.96,y)+.26*smoothstep(-.35,-.85,y);b=mix(b,1.,.12);c=mix(c,c*b*1.12+vec3(.10)*max(0.,b-1.25),tEn);}

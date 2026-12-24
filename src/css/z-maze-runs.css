@@ -10,7 +10,7 @@
 #mzrHud .dp{min-width:44px;height:44px;padding:0 8px;box-sizing:border-box;display:grid;place-items:center;font-size:22px;font-weight:700;background:#6a3fb0;border:3px solid #14112b;border-radius:14px;box-shadow:0 4px 0 #14112b}
 #mzrHud .bag,#mzrHud .key{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px 0 7px;background:#2a2447f0;border:3px solid #14112b;border-radius:13px;box-shadow:0 4px 0 #14112b;font-size:16px;font-weight:600;max-width:46vw;overflow:hidden}
 #mzrHud .key{padding:0 6px}
-#mzrHud svg{width:26px;height:26px;display:block}
+#mzrHud svg{width:26px;height:26px;display:block}#mzrHud .key svg{transform:scale(1.3)}
 #mzrHud i{font-style:normal;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 #mzrHud i svg{width:20px;height:20px}
 #mzrHud u{text-decoration:none;color:#ffd24a;font-weight:700}
@@ -52,3 +52,11 @@
 #mzrBar[hidden]{display:none}
 #mzrBar i{display:block;height:16px;margin-top:4px;background:#14112b;border:3px solid #14112b;border-radius:10px;overflow:hidden}
 #mzrBar u{display:block;height:100%;background:#b06aff;border-radius:7px;transition:width .15s}
+#mzrPan .mu{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#mzrPan .mu div{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;min-height:104px;background:#3a3164;border:3px solid #14112b;border-radius:12px;overflow:hidden;font-size:15px;line-height:1.2;text-align:center}
+#mzrPan .mu svg{width:100%;aspect-ratio:1.75;display:block;background:#1c1736}
+#mzrPan .mu span{padding:0 8px 9px}
+#mzrPan .mu i{font:700 30px Fredoka,sans-serif;color:#6a5fa8}
+body:has(#mzrPan:not([hidden])) #pwCard{opacity:0!important}/* the guardian's bar up: relics and messages make room for it */
+body:has(#mzrBar:not([hidden])) #mzrHud .rel{margin-top:52px}
+body:has(#mzrBar:not([hidden])) #toast{top:150px}
