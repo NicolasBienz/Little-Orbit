@@ -7275,7 +7275,7 @@ const sofaExtra=rec=>rec&&rec.type==='bed'?bedExtra(rec):rec&&rec.type==='sofa2'
 function sofaSeats(rec){const L=rec.len||2,off=rec.off||0,S=L-.355,N=Math.max(1,Math.floor(S/(1.645/3)+1e-6)),sw=S/N;return{N,sw,x0:off-S/2-.0045,zo:rec.lot?-(SUB/2)/SOFA.SC:0};}
 function sofaSeatAt(){aimCenter();const me=fp.p.clone().multiplyScalar(R+fp.y);
   for(const h of ray.intersectObjects(groups.items.children,true)){let a=h.object;while(a&&!a.userData.key)a=a.parent;if(!a||!a.userData.key)continue;
-    const rec=state.items[a.userData.key],E=rec&&stySeat(rec);if(!rec||(!E&&(ITEM_BY[rec.type]?.sty||rec.type!=='sofa2'&&rec.type!=='chair')))return null;if(h.point.distanceTo(me)>3.2)return null;
+    const rec=state.items[a.userData.key],E=rec&&stySeat(rec);if(!rec||(!E&&rec.type!=='sofa2'/* the player's own sofa: its seats are below */&&(ITEM_BY[rec.type]?.sty||rec.type!=='chair')))return null;if(h.point.distanceTo(me)>3.2)return null;
     /* a style's own seats (12w8b): the nearest one */
     if(E){const s=rec.sz||1,p=a.worldToLocal(h.point.clone());let k=0,b=9;E.at.forEach((q,i)=>{const e=Math.hypot(q[0]*s-p.x,q[1]*s-p.z);if(e<b){b=e;k=i;}});const[x,z,t=0]=E.at[k];return{key:a.userData.key,k,x:x*s+Math.sin(t)*.02,y:Math.max(0,E.h*s-(E.soft?.47:.40)),zo:z*s+Math.cos(t)*.02-.13,a:t,o:a,st:{...E,sh:E.sh??E.h*s}};}
     /* a chair: one seat, in its middle. Its hard seat is higher than the sofa's squashy cushion, so you sit a little higher */
@@ -32850,6 +32850,8 @@ const legs=(W,f,dx=.09,z=.44)=>{const n=W>2.9?3:2;for(let i=0;i<n;i++)for(const 
 styled('sofa2',{own:1,near:12,key:rec=>((rec&&rec.len)||2).toFixed(2),clear:null,
   fins:[['a','Cover',UP,'lgry'],WD,TC,CC],
   styles:[
+  /* the player's own sofa (blender/sofa), the first one and what you get unless you choose another: 12o draws it and knows its seats, exactly as before there were styles. Never change it */
+  {id:'own',name:'Classic',fins:[],seat:null,build(){}},
   {id:'track',name:'Track arms',seat:at(.415,.02,.18,{fr:.44}),build(K,L,rec){const W=wide(rec),N=cnt(rec),F=K.F,a=K.a,A=.175;
     /* straight arms, loose cushions with piping, short square legs */
     K.box(F,W-.30,.16,.92,a,0,.205,-.02,{b:.02});two(s=>cush(K,F,A,.505,1.03,a,s*(W/2-A/2),.3775,.005,{r:.030,puff:.010,pipe:a,pr:.0052}));cush(K,F,W-2*A+.02,.62,.20,a,0,.440,-.435,{r:.05,puff:.010});
@@ -32937,7 +32939,7 @@ styled('sofa2',{own:1,near:12,key:rec=>((rec&&rec.len)||2).toFixed(2),clear:null
     K.box(F,W-.26,.150,.98,b,0,.160,.005,{b:.012});K.box(F,W-.26,.70,.07,b,0,.470,-.480,{rx:-.07,b:.010});K.box(F,W-.40,.060,.80,dMat('rub'),0,.040,0,{b:.006});for(const z of[-.42,.42])K.tube(F,[-W/2+.20,.066,z],[W/2-.20,.066,z],.0085,K.n);two(s=>K.tube(F,[s*(W/2-.20),.066,-.42],[s*(W/2-.20),.066,.42],.0085,K.n));K.box(F,W-.27,.0065,.006,K.n,0,.2400,.4955,{b:.001});
     row(W,N,.135,(x,w,k)=>{cush(K,F,w-.016,.165,.78,a,x,.330,.095,{r:.022,puff:.012,sag:.012});for(const z of[-.10,.12,.34])K.rod(F,[[x-w/2+.03,.4205,z],[x,.4240,z],[x+w/2-.03,.4205,z]],.0030,a,{n:6,s:5});cush(K,F,w-.016,.135,.42,a,x,.625,-.375,{face:'z',rx:-.10,r:.022,puff:.016});if(k){const X=x-w/2;K.box(F,.006,.090,.76,K.n,X,.360,.095,{b:.001});K.box(F,.006,.40,.010,K.n,X,.630,-.330,{rx:-.10,b:.001});}});heap(K,L,W/2-.14,.430,-.290);}},
   ]});
-{const d=ITEM_BY.sofa2,mk=d.make;d.make=rec=>{const G=mk(rec),g=G.children[0];G.scale.setScalar(SC);g.scale.setScalar(1/SC);g.position.set(rec&&rec.off||0,0,rec&&rec.lot?-(SUB/2)/SC:0);return G;};delete FOOT_C.sofa2;}
+{const d=ITEM_BY.sofa2,mk=d.make;d.make=rec=>{if(styLook(d,rec).s==='own')return sofaMake(rec);const G=mk(rec),g=G.children[0];G.scale.setScalar(SC);g.scale.setScalar(1/SC);g.position.set(rec&&rec.off||0,0,rec&&rec.lot?-(SUB/2)/SC:0);return G;};delete FOOT_C.sofa2;}
 }
 /* ---------- the War Zone in detail (13zx) ----------
    Everything that stands on Sparta, drawn with the kits (13m2, 13m2s, 13n1, 13o1) in one material; the rules (13f: who chases, hits, health, sizes of what can be hit) are as they were.

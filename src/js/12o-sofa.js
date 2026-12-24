@@ -93,7 +93,7 @@ const sofaExtra=rec=>rec&&rec.type==='bed'?bedExtra(rec):rec&&rec.type==='sofa2'
 function sofaSeats(rec){const L=rec.len||2,off=rec.off||0,S=L-.355,N=Math.max(1,Math.floor(S/(1.645/3)+1e-6)),sw=S/N;return{N,sw,x0:off-S/2-.0045,zo:rec.lot?-(SUB/2)/SOFA.SC:0};}
 function sofaSeatAt(){aimCenter();const me=fp.p.clone().multiplyScalar(R+fp.y);
   for(const h of ray.intersectObjects(groups.items.children,true)){let a=h.object;while(a&&!a.userData.key)a=a.parent;if(!a||!a.userData.key)continue;
-    const rec=state.items[a.userData.key],E=rec&&stySeat(rec);if(!rec||(!E&&(ITEM_BY[rec.type]?.sty||rec.type!=='sofa2'&&rec.type!=='chair')))return null;if(h.point.distanceTo(me)>3.2)return null;
+    const rec=state.items[a.userData.key],E=rec&&stySeat(rec);if(!rec||(!E&&rec.type!=='sofa2'/* the player's own sofa: its seats are below */&&(ITEM_BY[rec.type]?.sty||rec.type!=='chair')))return null;if(h.point.distanceTo(me)>3.2)return null;
     /* a style's own seats (12w8b): the nearest one */
     if(E){const s=rec.sz||1,p=a.worldToLocal(h.point.clone());let k=0,b=9;E.at.forEach((q,i)=>{const e=Math.hypot(q[0]*s-p.x,q[1]*s-p.z);if(e<b){b=e;k=i;}});const[x,z,t=0]=E.at[k];return{key:a.userData.key,k,x:x*s+Math.sin(t)*.02,y:Math.max(0,E.h*s-(E.soft?.47:.40)),zo:z*s+Math.cos(t)*.02-.13,a:t,o:a,st:{...E,sh:E.sh??E.h*s}};}
     /* a chair: one seat, in its middle. Its hard seat is higher than the sofa's squashy cushion, so you sit a little higher */
