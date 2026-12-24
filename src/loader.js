@@ -26,7 +26,7 @@ window.ASSET=(()=>{
   return{has:k=>!!LIST[k],names,load,bytes:k=>got[k]||null,free,uri(n){const k='img/'+n;if(uris[n]!==undefined)return uris[n];if(!got[k])return'';const u=new Uint8Array(got[k]);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
       free(k);return uris[n]='data:image/webp;base64,'+btoa(s);},
     async start(){const must=Object.keys(LIST).filter(k=>BOOT.includes(kind(k))&&!/^img\/(pt_|fl_(?!icons))/.test(k)/* the paths' pictures can come later (12w8), a floor's when it's first seen (01c) */);for(const k of must)sum+=LIST[k][1];const text=boot().textContent;
-      const font=Promise.race([document.fonts.load('600 16px Fredoka').catch(()=>{}),sleep(4000)]);
+      const font=Promise.race([Promise.all([document.fonts.load('600 16px Fredoka'),document.fonts.load('16px "Orbit Icons"','📍')]).catch(()=>{}),sleep(4000)]);
       await Promise.all(must.map(k=>load(k,1).then(()=>{done+=LIST[k][1];const b=boot();if(b)b.textContent=text+' '+Math.floor(done/sum*100)+'%';})));await font;},
     rest(){for(const k in LIST)if(!LATER.test(k)&&!got[k]&&!jobs[k])load(k,1).catch(e=>console.warn(e.message));},
     fail(e){console.error(e);ASSET.failed=e;const b=boot();if(b)b.textContent=e.inGame?'Something went wrong while starting Little Orbit. Reload the page to try again. ('+e.message+')':location.protocol==='file:'?'Little Orbit can’t start from a double-clicked file. Run “python3 -m http.server” in its folder and open localhost:8000':'Little Orbit couldn’t load. Check your connection and reload the page.';}};
