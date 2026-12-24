@@ -65,7 +65,9 @@ function bossCloudMats(){if(BOSS_CM)return BOSS_CM;const body=new THREE.MeshToon
   body.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>','{float l=dot(gl_FragColor.rgb,vec3(.3,.59,.11));gl_FragColor.rgb=mix(gl_FragColor.rgb*vec3(.8,.82,1.06),gl_FragColor.rgb,smoothstep(.5,.95,l));}\n#include <dithering_fragment>');};
   body.customProgramCacheKey=()=>'bosscloud';const ink=new THREE.MeshBasicMaterial({color:0x1a1424,side:THREE.BackSide});
   ink.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*.035;');};ink.customProgramCacheKey=()=>'bosscloudink';
-  BOSS_CM={body,ink,geos:[cloudGeo(4),cloudGeo(5),cloudGeo(6)]};return BOSS_CM;}
+  BOSS_CM={body,ink,geos:[4,5,6].map(bossCloudGeo)};return BOSS_CM;}
+/* his clouds' shapes and his hands', one a frame on the way there (worldWork, 13pa) */const BOSS_CG={},bossCloudGeo=i=>BOSS_CG[i]||(BOSS_CG[i]=cloudGeo(i));
+function bossWork(maze){for(const i of[4,5,6])if(!BOSS_CG[i]){bossCloudGeo(i);return false;}if(maze&&BOSS.tpl&&!BOSS.tpl.bh){bhShapes();return false;}if(maze&&MZ_TPL&&!BOSS.rig){BOSS.rig=1;mzRig();return false;}return true;}
 /* ---- building him in his hall ---- */
 function bossClear(){if(BOSS.g&&BOSS.g.parent)BOSS.g.parent.remove(BOSS.g);for(const f of BOSS.fx)if(f.o.parent)f.o.parent.remove(f.o);BOSS.fx=[];BOSS.g=null;BOSS.live=false;BOSS.st=null;BOSS.pend=null;BOSS.hands=[];BOSS.eyes=[];
   BOSS.fling=null;BOSS.mode='sleep';BOSS.done=false;}
@@ -226,7 +228,7 @@ function bossRoar(g=1){const A=audio();if(!A||!SET.vol)return;const t=A.currentT
     lfo.frequency.value=8+m*2;lg.gain.value=f0*.08;lfo.connect(lg).connect(o.frequency);const og=A.createGain();og.gain.value=m===.5?.9:m>1.4?.25:.5;o.connect(og).connect(ws);o.start(t);o.stop(t+dur+.05);lfo.start(t);lfo.stop(t+dur+.05);}
   noise(dur,600,.6,.12*g,'bandpass');sample('bass-rumble-short',{g:.7*g});}
 /* ---- the main tick (from mazeTick) ---- */
-function bossTick(dt){const B=BOSS;bossFeel(dt);if(!B.live){if(B.pend&&B.tpl&&(B.pendN=(B.pendN||0)+1)>1){const st=B.pend;B.pend=null;bossSetup(st);}return;}if(!B.g||B.gone)return;
+function bossTick(dt){const B=BOSS;bossFeel(dt);if(!B.live){/* not in a frame that makes one of the purple ones */const m=MZ.made;MZ.made=0;if(m&&(B.pendM=(B.pendM||0)+1)%40)return;if(B.pend&&B.tpl&&(B.pendN=(B.pendN||0)+1)>1){const st=B.pend;B.pend=null;bossSetup(st);}return;}if(!B.g||B.gone)return;
   const cd=camera.position.distanceTo(_bA.copy(B.C).multiplyScalar(R+10)),vis=cd<100;   /* he's hidden by his walls and the planet's curve from further off */
   if(!B.compiled&&B.t0==null)B.t0=performance.now();if(!B.compiled&&performance.now()-B.t0>4000){B.compiled=1;try{renderer.compile(B.g,camera,scene);}catch(e){}}   /* his shaders, a few seconds after you land (not all at once with the maze's) */if(vis!==(B.g.parent===scene)){if(vis)scene.add(B.g);else scene.remove(B.g);}
   const me=bossMe(),inRoom=bossInRoom();if(!vis&&!inRoom&&!B.fling)return;
