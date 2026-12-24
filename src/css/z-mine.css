@@ -24,3 +24,6 @@
 #mnHud .heat.jam i{background:#8d8796}
 #mnHud.nope .bag{animation:mnNope .4s}
 @keyframes mnNope{25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+#mnHud .bag.dyn{gap:4px;padding-right:10px}
+#mnHud .bag.dyn[hidden]{display:none}
+#mnHud .bag.dyn b{min-width:14px}
