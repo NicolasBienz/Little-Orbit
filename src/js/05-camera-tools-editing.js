@@ -37,7 +37,7 @@ function camBlendApply(dt){if(!CAMB)return;CAMB.t+=dt;const k=Math.min(1,CAMB.t/
   if(k>=1)CAMB=null;}
 var SIZE_OPT={statue:{min:.1,max:2.22,h:1.58},mlampf:{min:.6,max:1.15,h:1.65},mlampt:{min:.6,max:1.6,h:.49},mlampa:{min:.75,max:1.1,h:2},
   clight:{min:.6,max:1.6,w:.4},cspot:{min:.6,max:1.8,w:.4}};
-/* how strongly the ground pulls, how high you jump, and the fastest fall (0: no limit): the Red Monster's hall is light (13i2) */
+/* how strongly the ground pulls, how high you jump, and the fastest fall (0: no limit) */
 var FPG={g:1,j:1,fall:0};
 function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCam();return;}if(fp&&fp.inRocket&&rkInside){rocketCam(dt);return;}if(fp&&fp.dive){diveUpdate(Math.min(dt,.05));return;}if(fp&&fp.hs){/* at home: bed, bath, toilet, washstand (12q61) */hsUpdate(dt);if(!fp)return;}else HS.film=0;
   let focus,cf=cam.f,ct=cam.t;
