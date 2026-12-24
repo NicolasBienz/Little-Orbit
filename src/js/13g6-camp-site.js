@@ -1,13 +1,14 @@
 /* ---------- the mining camp: its site (13g6) ---------- Mining facilities above ground, files 13g6..13g9*. What it is: tools/worlds/mining/PLAN.md. Names start with MC/mc.
    The camp has metres of its own: middle 40 m from the pit's middle, z towards the pit, x to the left when you look at it. mcP(x,z) = a direction there, mcXZ(d) back, mcV(x,z,y) a point.
-   Where it stands is saved once a world: state.mine.camp={c,z} (mcSite: level ground, cleared, the landing pad moved into it, the lift's place in mine.shaft); mineRaw (13g) makes the ground level.
+   Where it stands is saved once a world: state.mine.camp={c,z} (mcSite: level ground, cleared, the landing pad moved into it, the lift at -12, 15); a piece of level ground is added to mine.flats.
    Everything is drawn with Bolon's kit (13n1) by mcMake(x,z,yaw,options,f(K,C)), in full and plain, a step at a time during the flight there (mcWork); solids, floors and the camera's way as on Bolon.
    K.spot(kind,x,y,z,yaw,extra) notes a place people use: MC.sp[kind] = [{p,f,x,z,y}]. Things that move: mcProp + mcPut, a line in MC.anim. */
 var MC={on:false,st:null,key:'',g:null,CH:[],ST:[],near:{p:new THREE.Vector3(1e9,0,0),n:-1,L:[]},sp:{},anim:[],props:[],puffs:[],done:false,job:null,F:null,nt:0,t:0,late:[],life:[]},MC_D=40,MC_R0=24.5;
 var _mcA=new THREE.Vector3(),_mcB=new THREE.Vector3(),_mcC=new THREE.Vector3();
 /* the camp's frame: o up, z towards the pit, x = y × z */
 function mcFrame(M){const o=new THREE.Vector3(...M.camp.c),z=new THREE.Vector3(...M.camp.z),x=new THREE.Vector3().crossVectors(o,z).normalize();return{o,x,z};}
-function mcP(x,z,out){const F=MC.F,r=Math.hypot(x,z),v=out||new THREE.Vector3();if(r<1e-6)return v.copy(F.o);const a=r/MINE_R,s=Math.sin(a)/r;return v.copy(F.o).multiplyScalar(Math.cos(a)).addScaledVector(F.x,x*s).addScaledVector(F.z,z*s);}
+/* out: where to put it, or the mine record of a world you're not on */
+function mcP(x,z,out){let F=MC.F;if(out&&out.pit){F=mcFrame(out);out=null;}const r=Math.hypot(x,z),v=out||new THREE.Vector3();if(r<1e-6)return v.copy(F.o);const a=r/MINE_R,s=Math.sin(a)/r;return v.copy(F.o).multiplyScalar(Math.cos(a)).addScaledVector(F.x,x*s).addScaledVector(F.z,z*s);}
 function mcV(x,z,y=0,out){return mcP(x,z,out).multiplyScalar(MINE_R+y);}
 function mcXZ(d,out){const F=MC.F,l=d.length(),c=d.dot(F.o)/l,a=d.dot(F.x)/l,b=d.dot(F.z)/l,s=Math.sqrt(a*a+b*b),k=s>1e-7?Math.atan2(s,c)*MINE_R/s:MINE_R;out=out||[0,0];out[0]=a*k;out[1]=b*k;return out;}
 /* ---- finding the place ---- once a world */
@@ -20,18 +21,19 @@ function mcSite(st){const M=st&&st.mine;if(!M||!M.pit||M.camp)return false;const
       for(const E of M.exits||[]){const d=c.angleTo(V(...E.c))*R;if(d<36)s+=(37-d)*60;}
       for(const[p,r]of mine){const d=c.angleTo(p)*R-r;if(d<27)s+=80+(27-d)*4;}
       if(W.lakes.length||W.rivers.length){const[u,v]=basisAt(c);for(let x=-26;x<=26;x+=4.3)for(let y=-26;y<=26;y+=4.3)if(x*x+y*y<27*27&&waterDist(c.clone().addScaledVector(u,x/R).addScaledVector(v,y/R).normalize(),W)<1.5)s+=9;}
+      if(typeof mnShaftOk==='function'){const zz=Q.clone().addScaledVector(c,-Q.dot(c)).normalize(),xx=V().crossVectors(c,zz),k=Math.hypot(12,15);if(!mnShaftOk(st,c.clone().multiplyScalar(Math.cos(k/R)).addScaledVector(xx,-12/k*Math.sin(k/R)).addScaledVector(zz,15/k*Math.sin(k/R)).normalize()))s+=400;}
       if(!best||s<best.s)best={s,c,a};if(s<.2)break;}
     const c=best.c,z=Q.clone().addScaledVector(c,-Q.dot(c)).normalize();
     /* what's still in the way: a pond is filled in, what somebody built waits in the storage */
     W.lakes=W.lakes.filter(l=>c.angleTo(V(l[0],l[1],l[2]))*R>27+l[3]);{const[u,v]=basisAt(c);W.rivers=W.rivers.filter(rv=>{const one={lakes:[],rivers:[rv]};for(let x=-25;x<=25;x+=2.5)for(let y=-25;y<=25;y+=2.5)if(x*x+y*y<625&&waterDist(c.clone().addScaledVector(u,x/R).addScaledVector(v,y/R).normalize(),one)<1)return false;return true;});}
     st.storage=st.storage||{};for(const[id,l]of Object.entries(st.lots||{}))if(c.angleTo(V(...l.c))*R<25+Math.max(l.w,l.h)*T*.5){for(const k of['walls','floors','items'])for(const[q,r]of Object.entries(st[k]||{}))if(r.lot===id){if(k==='items')st.storage[r.type]=(st.storage[r.type]||0)+1;delete st[k][q];}delete st.lots[id];}
     const oldH=new Map(),ring=[];for(const[k,it]of Object.entries(st.items)){if(it.lot||!it.p)continue;const p=V(...it.p).normalize(),d=c.angleTo(p)*R;if(d>35)continue;if(it.type==='mdrillbox'){it.box=1;continue;}if(d<(it.type==='mrocks'?MC_R0-1:MC_R0+1)&&it.type!=='wreck'){if(!wild(k,it))st.storage[it.type]=(st.storage[it.type]||0)+1;delete st.items[k];}else{const h=mineH(p,M);if(Math.abs((it.y||0)-h)<.8){oldH.set(k,(it.y||0)-h);ring.push([k,p]);}}}
-    M.camp={c:c.toArray().map(q=>+q.toFixed(6)),z:z.toArray().map(q=>+q.toFixed(6))};MINE_FLD.delete(M);if(MINE_JOB&&MINE_JOB.F.M===M)MINE_JOB=null;
+    M.camp={c:c.toArray().map(q=>+q.toFixed(6)),z:z.toArray().map(q=>+q.toFixed(6))};(M.flats=M.flats||[]).push({c:M.camp.c.slice(),r0:MC_R0,r1:33,h:0});MINE_FLD.delete(M);if(MINE_JOB&&MINE_JOB.F.M===M)MINE_JOB=null;
     for(const[k,p]of ring)st.items[k].y=+(mineH(p,M)+oldH.get(k)).toFixed(3);
-    const F0=MC.F;MC.F=mcFrame(M);const pad=mcP(0,12).toArray();M.land=pad.slice();st.landing=pad.slice();M.shaft=mcP(-12,15).toArray();
+    const F0=MC.F;MC.F=mcFrame(M);const pad=mcP(0,12).toArray();M.land=pad.slice();st.landing=pad.slice();
     for(const it of Object.values(st.items)){if(it.type==='wreck'){it.p=pad.slice();it.f=basisAt(V(...pad))[0].toArray();}if(it.box){delete it.box;const p=mcP(4.4,14.2);it.p=p.toArray();const f=mcP(0,12).sub(p);f.addScaledVector(p,-f.dot(p)).normalize();it.f=f.toArray();it.y=0;}}
     MC.F=F0;return true;}finally{R=keep;}}
-{const m0=miningState;miningState=function(){const st=m0();try{if(mcSite(st))STORE.set(MKEY,st);}catch(e){console.error('camp site',e);}return st;};}
+/* called by mnUpgrade (13g1), which then puts the shaft at mcP(-12,15) */
 /* nobody builds inside the camp */
 function mcTaken(d,r=0){return MC.on&&MC.F.o.angleTo(d)*MINE_R<MC_R0+r;}
 {const f0=freeOk;freeOk=function(dir,r,skip){return!mcTaken(dir,-.5)&&f0(dir,r,skip);};const l0=lotValid;lotValid=function(rec,skip){return!(MC.on&&mcTaken(_mcA.set(...rec.c).normalize(),Math.max(rec.w,rec.h)*T*.6))&&l0(rec,skip);};}
