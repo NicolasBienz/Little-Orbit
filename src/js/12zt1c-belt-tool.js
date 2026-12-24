@@ -73,7 +73,7 @@ function btOver(){const F=LF.get(BT.lot);if(!F)return false;const rec=btRec(btPa
 const btBuy=(type,n)=>{const fs=Math.min(n,stored(type)),c=(n-fs)*(ITEM_BY[type].price||0);return{fs,c};};
 function btHover(P){const def=ITEM_BY[itemType];if(BT.on&&(BT.w!==here()||!LF.get(BT.lot)||BT.l!==lvl))btReset();if(BT.on&&BT.type!==itemType){BT.type=itemType;hoverKey='~';}
   hl.visible=false;let F,lot;if(BT.on){lot=BT.lot;F=LF.get(lot);}else{if(!P){hideAll();clearGhost();hoverKey='~';hover=null;beltPan();return;}lot=P.lot;F=P.F;}
-  let over=false,t=null;if(BT.on){over=btOver();if(!over){t=btAim(lot,F,BT.rev?'out':'in');if(!t)return;if(BT.rev&&t.dir)t.dir=t.dir;}}
+  let over=false,t=null;if(BT.on){over=btOver();if(!over){t=btAim(lot,F,BT.rev?'out':'in');if(!t)return;/* still on the machine it starts at: that's the belt's own square */const e=BT.Q[0],w=BT.a;if(BT.Q.length===1&&w&&t.dir&&Math.hypot(e[0]-t.x,e[1]-t.y)<.3&&t.dir[0]*w[0]+t.dir[1]*w[1]<-.9){over=true;t=null;}}}
   else{t=btAim(lot,F,'start');if(!t)return;}
   const S0=BT.on?null:{...BT};if(!BT.on){const base=t.H!=null?0:btBase(F,lot,t.x,t.y);/* a first look: what one click would put down */Object.assign(BT,{lot,l:lvl,type:itemType,base:t.H!=null?btBase(F,lot,t.x,t.y):base,bid:BT.bid||btNew()});const h=t.H!=null?Math.round((t.H-FAC_Y-BT.base)*1e4)/1e4:BT.h;t.h=h;BT.rev=!!(t.dir&&t.ins);BT.Q=[[t.x,t.y,h]];BT.a=t.dir||null;BT.b=null;BT.d=FAC_D[Math.floor(rot/2)%4];}
   const D=btPath(BT.on&&!over?t:null),rec=btRec(D),nb=storeBlocks(lot),k=JSON.stringify(rec.path)+rec.gx+','+rec.gy+itemType+nb+over+BT.on+lot;

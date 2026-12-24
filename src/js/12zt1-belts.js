@@ -24,7 +24,7 @@ function beltRoute(A,da,B,db){const D=[[1,0],[0,1],[-1,0],[0,-1]],u=L=>[...new S
   return{p:out,d0:L.length>1||ia<0?L[0][2]:da,d1:D[best%4]};}
 const beltNrm=(x,y)=>{const l=Math.hypot(x,y)||1;return[x/l,y/l];};
 function beltShapeOf(Q,base=0){const P=Q.P,n=P.length,m=Q.m||'r';let poly=[],bad='',more=0,way=[];/* way: the points of poly that carry a height */
-  if(n===1){const a=Q.a||Q.b||[0,1],b=Q.b||a;poly=[[P[0][0]-a[0]*.5,P[0][1]-a[1]*.5],...(a[0]===b[0]&&a[1]===b[1]?[]:[[P[0][0],P[0][1]]]),[P[0][0]+b[0]*.5,P[0][1]+b[1]*.5]];way=[[0,P[0][2]],[1,P[0][2]]];}
+  if(n===1){const a=Q.a||Q.b||[0,1],b=Q.b||a;if(a[0]*b[0]+a[1]*b[1]<-.9)return{bad:'turn',p:[],L:0};/* straight back where it came from */poly=[[P[0][0]-a[0]*.5,P[0][1]-a[1]*.5],...(a[0]===b[0]&&a[1]===b[1]?[]:[[P[0][0],P[0][1]]]),[P[0][0]+b[0]*.5,P[0][1]+b[1]*.5]];way=[[0,P[0][2]],[1,P[0][2]]];}
   else if(m==='c'){/* a smooth curve through the points */const q=P.map(p=>[p[0],p[1]]),t0=Q.a||beltNrm(q[1][0]-q[0][0],q[1][1]-q[0][1]),t1=Q.b||beltNrm(q[n-1][0]-q[n-2][0],q[n-1][1]-q[n-2][1]);q[0]=[q[0][0]-t0[0]*.5,q[0][1]-t0[1]*.5];q[n-1]=[q[n-1][0]+t1[0]*.5,q[n-1][1]+t1[1]*.5];
     const T=q.map((p,i)=>i===0?t0:i===n-1?t1:beltNrm(q[i+1][0]-q[i-1][0],q[i+1][1]-q[i-1][1]));
     /* an end left free bows the way the other end asks for */if(n===2){const c=beltNrm(q[1][0]-q[0][0],q[1][1]-q[0][1]);if(Q.a&&!Q.b){const k=2*(c[0]*t0[0]+c[1]*t0[1]);T[1]=beltNrm(k*c[0]-t0[0],k*c[1]-t0[1]);if(k<0)T[1]=c;}else if(Q.b&&!Q.a){const k=2*(c[0]*t1[0]+c[1]*t1[1]);T[0]=beltNrm(k*c[0]-t1[0],k*c[1]-t1[1]);if(k<0)T[0]=c;}}

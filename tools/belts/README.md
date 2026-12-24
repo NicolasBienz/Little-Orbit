@@ -12,8 +12,8 @@ You are then in build mode over the test lot 'tst' (10x10 tiles, 30x30 small squ
 - `CLR_()` empties the lot. `PUT(type,gx,gy,rot,{...})` + `DONE()` (tools/items/lot.js) put things down without the mouse: a run is `PUT('fbelt',x,y,0,{path:{m:'r',P:[[0,0,0],[4,0,0]]}})`.
 - `GP(w,h)` (gp.js) a picture of the game: `sh tools/items/r.sh eval "GP()" > a.txt; sh tools/belts/b64.sh a.txt a.jpg`.
 
-t1 laying with clicks · t2, t3 heights, corners, Enter, Esc, Backspace, joins · t4 machines, drop from above, storage · t5 drawn backwards, side merge, lift · t6 two-way splitter, deleting · t7 moving · t8 pieces from old saves ·
-t10, t11 upper storeys · t12 a loop, a merger with priority, a counter, a smart splitter.
+The tests: `sh tools/belts/all.sh` runs every one (about two minutes) and prints "n right, n wrong" a line. By mouse, on the bare picture (a click on a menu is an error), in `TEST_` (hand.js): t1 laying · t2 styles, heights · t3 taking back, undo · t4 machines, backwards · t5 joins, a lift · t6 menus, deleting · t7 moving · t8 pieces from old saves ·
+t10 upper storeys · t12 a loop, a merger with priority, a counter, a smart splitter.
 
 Newer, each prints "n right, n wrong" (`sh tools/belts/init.sh` first loads everything above and the ledger, led.js, which counts every credit and material):
 t13 undo, redo and money (needs fuzz.js) · t14 hubs, filters, priority, counter · t15 fabricator and combiner chains, speeds, blocked lines, loops · t16 leaving, saving, two worlds · t17 walls, doors, raised ground, storeys, copy, blueprints, shifting a lot ·
