@@ -111,9 +111,11 @@ MBS.fx=dt=>{tossTick(dt);const G=state&&state.maze?scene:null;if(!PUF){PUF=new T
 const TS=[];MBS.rockGeo=()=>MBS.rg||(MBS.rg=(()=>{const g=new THREE.IcosahedronGeometry(1,1),P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),k=.86+.22*Math.sin(x*4.1+y*2.7)*Math.cos(z*3.7-y);P.setXYZ(i,x*k,y*k*.85,z*k);}g.computeVertexNormals();return g;})());
 MBS.rock=(g,r)=>{const m=new THREE.Mesh(MBS.rockGeo(),WM.material);m.scale.setScalar(r);m.castShadow=true;m.raycast=()=>{};g.add(m);return m;};
 MBS.toss=o=>{TS.push({t:0,ax:new V3().randomDirection(),...o});};
-const tossTick=dt=>{for(let i=TS.length-1;i>=0;i--){const o=TS[i],p=o.m.position,u=_a.copy(p).normalize();o.t+=dt;o.v.addScaledVector(u,-(o.g||13)*dt);p.addScaledVector(o.v,dt);o.m.rotateOnWorldAxis(o.ax,dt*6);const y=p.length()-R;let end=y<o.r*.5||o.t>5||y<8&&mazePen(p.clone().normalize(),o.r*.5)>0;if(fp&&!VIT.down&&!o.hit){const h=cl(p.dot(fp.p)-R-(fp.y||0),.2,1.6);if(_b.copy(fp.p).multiplyScalar(R+(fp.y||0)+h).distanceTo(p)<o.r+.4){o.hit=1;if(hurt(dm(o.dmg)))MZRN.shove(o.v.clone().normalize(),1.8);end=true;}}
-  if(end){for(let k=0;k<12;k++)MZRN.bit('rock',p,.10+.16*Math.random(),null,3);MBS.puff(p,6,.5,2);snd('impact-deep-hard',p,{g:.8,rate:.8});jolt(p,.4,10);o.m.parent&&o.m.parent.remove(o.m);TS.splice(i,1);}}};
+const tossTick=dt=>{for(let i=TS.length-1;i>=0;i--){const o=TS[i],p=o.m.position,u=_a.copy(p).normalize();o.t+=dt;o.v.addScaledVector(u,-(o.g||13)*dt);p.addScaledVector(o.v,dt);o.m.rotateOnWorldAxis(o.ax,dt*6);const y=p.length()-R;let end=y<o.r*.5||o.t>5||y<8&&mazePen(p.clone().normalize(),o.r*.5)>0;if(fp&&!VIT.down&&!o.hit){const h=cl(p.dot(fp.p)-R-(fp.y||0),.2,1.6);if(_b.copy(fp.p).multiplyScalar(R+(fp.y||0)+h).distanceTo(p)<o.r+.4){o.hit=1;if(hurt(dm(o.dmg)))MZRN.shove(o.v.clone().normalize(),o.sh??1.8,o.up);end=true;}}
+  if(end&&o.end){o.end(p,o);TS.splice(i,1);}else if(end){for(let k=0;k<12;k++)MZRN.bit('rock',p,.10+.16*Math.random(),null,3);MBS.puff(p,6,.5,2);snd('impact-deep-hard',p,{g:.8,rate:.8});jolt(p,.4,10);o.m.parent&&o.m.parent.remove(o.m);TS.splice(i,1);}}};
 const dm=n=>MZRD.on&&MZRN.dmg?MZRN.dmg(n):n;MBS.dm=dm;
+/* nobody walks through them: you slide off, gently */
+MBS.apart=(p,m)=>{if(!fp||VIT.down||(fp.y||0)>2.2)return;const d=fp.p.angleTo(p)*R;if(d>=m)return;const v=_a.copy(fp.p).sub(p);v.addScaledVector(p,-v.dot(p));if(v.lengthSq()<1e-10)v.set(p.y,p.z,p.x).cross(p);v.normalize();const q=_b.copy(fp.p).addScaledVector(v,Math.min(m-d,.09)/R).normalize();if(mazePen(q,.38)<=Math.max(0,mazePen(fp.p,.38)))fp.p.copy(q);};
 /* ================= one of them ================= */
 class Boss{
  constructor(id,o){const D=this.D=MBS.D[id];this.id=id;this.o=o;this.name=D.name;this.c=o.c.clone().normalize();this.r=o.r||11;this.lv=o.lv||1;this.dead=false;this.max=this.hp=Math.round((D.hp||130)*(1+.28*(this.lv-1)));this.pow=1+.10*(this.lv-1);this.f0=o.f.clone();this.p=this.c.clone();this.h=o.f.clone();this.v=new V3();this.kb=new V3();this.y=0;this.vy=0;this.st='wait';this.ph=0;this.t=0;this.clk=rnd(9);this.cd=1;this.got=0;this.poise=0;this.imm=0;this.sp={};this.root=new THREE.Group();this.root.matrixAutoUpdate=false;o.g.add(this.root);this.P=MBS.pose(null,{});this.from=this.P.slice();this.mw=new M4();this.iw=new M4();this.last='';this.fd=0;this.bar=0;if(MBS.K[id]&&MBS.K[id].ok)this.build();D.wait&&D.wait(this);MBS.live.push(this);}
@@ -180,6 +182,7 @@ class Boss{
   if(this.kb.lengthSq()>.02){this.go(this.kb,dt);this.kb.multiplyScalar(Math.exp(-5*dt));}
   this.v.lerp(this.mv||V||_c.set(0,0,0),1-Math.exp(-(this.mv?14:6)*dt));
   const P=this.P,k=1-Math.exp(-dt*(this.A?this.A.rk||26:9));for(let i=0;i<NP;i++)P[i]+=(tg[i]-P[i])*k;
+  if(!this.y&&this.st!=='die'&&this.st!=='wait')MBS.apart(this.p,(this.D.rad||1.1)*.95);
   this.place();this.pose(dt);this.mt.userData.U.uHit.value=this.fl*this.fl;this.mt.userData.U.uHot.value=damp(this.mt.userData.U.uHot.value,this.ph&&this.hp>0?1:0,2,dt);this.mt.userData.U.uFd.value=this.fd;this.ink.visible=this.fd<=0&&this.dist()<45;this.mt.userData.U.uTm.value=this.clk%60;D.tick&&D.tick(this,dt);}
  /* feet: each stands where it stands until it's left behind */
  limb(F,dt,home,fast){const G=this.gy(),L=this.lm=(this.lm||{b:[0,0]});if(!F.w){F.w=home.clone();F.yaw=0;F.hd=this.h.clone();}const far=F.w.distanceTo(home),sp=this.v.length()+(this.rv||0),thr=(this.D.thr||.42)+.06*sp;
@@ -203,12 +206,12 @@ class Boss{
    const cu=P[19+i];B.ax('Fa'+s,J.hin,cu*1.45);B.ax('Fb'+s,J.hin,cu*1.75);B.ax('Tm'+s,J.hin,cu*.9);});
   if(this.T)this.tail(dt);D.pose&&D.pose(this,dt);const O=this.sk.boneMatrices,W=B.W;for(let i=0;i<W.length;i++)O.set(W[i].elements,i*16);this.sk.boneTexture.needsUpdate=true;}
  /* the tail: a chain in the world, each joint after its place on the curve, the end the laziest */
- tail(dt){const D=this.D.tail,n=D.n,T=this.T,B=this.B,k0=this.P[33],t=this.clk;for(let i=0;i<=n;i++){const u=i/n,a=D.at(u,k0,t,this),g=B.at('Hip',a).applyMatrix4(this.mw);if(i===0||!this.T0){T[i].copy(g);continue;}const v=this.Tv[i],w=mix(20,8.5,u)*(this.ts||1);v.addScaledVector(_a.copy(g).sub(T[i]),w*w*dt).multiplyScalar(Math.exp(-1.15*w*dt));T[i].addScaledVector(v,dt);const l=T[i].length();if(l<R+.12)T[i].multiplyScalar((R+.12)/l);}this.T0=1;
+ tail(dt){const D=this.D.tail,n=D.n,T=this.T,B=this.B,k0=this.P[33],t=this.clk;for(let i=0;i<=n;i++){const u=i/n,a=D.at(u,k0,t,this),g=B.at('Hip',a).applyMatrix4(this.mw);if(this.hold&&i)g.copy(T[0]).sub(_b.copy(this.h).multiplyScalar(u*this.D.tail.L)).addScaledVector(_x.crossVectors(this.p,this.h),Math.sin(u*4)*.5).setLength(R+.3);if(i===0||!this.T0){T[i].copy(g);continue;}const v=this.Tv[i],w=mix(20,8.5,u)*(this.ts||1);v.addScaledVector(_a.copy(g).sub(T[i]),w*w*dt).multiplyScalar(Math.exp(-1.15*w*dt));T[i].addScaledVector(v,dt);const l=T[i].length();if(l<R+.12)T[i].multiplyScalar((R+.12)/l);}this.T0=1;
   const Q=T.map(p=>p.clone().applyMatrix4(this.iw)),pole=new V3(0,0,1);for(let i=0;i<n;i++)B.aim('T'+i,_x.set(...D.at0(i+1,n)).clone(),new V3(1,0,0),Q[i],Q[i+1],_z.set(1,0,0).clone());}
  remove(){this.aimOn(false);this.bar=0;const i=MBS.live.indexOf(this);if(i>=0)MBS.live.splice(i,1);if(this.root.parent)this.root.parent.remove(this.root);if(this.sk)this.sk.dispose();this.D.gone&&this.D.gone(this);}}
-MBS.Boss=Boss;
+MBS.Boss=Boss;MBS.Bod=Bod;MBS.elbow=elbow;MBS.toRig=(B,sk)=>{const O=sk.boneMatrices,W=B.W;for(let i=0;i<W.length;i++)O.set(W[i].elements,i*16);sk.boneTexture.needsUpdate=true;};
 MBS.make=(id,o)=>new Boss(MBS.D[id]?id:'king',o);
-Object.defineProperty(MBS,'kinds',{configurable:true,get:()=>Object.keys(MBS.D).map(id=>({id,name:MBS.D[id].name}))});
+Object.defineProperty(MBS,'kinds',{configurable:true,get:()=>Object.keys(MBS.D).filter(id=>!MBS.D[id].hid).map(id=>({id,name:MBS.D[id].name}))});
 /* his health on top, as for the great bosses (13l) */
 if(!MBS.bar0){MBS.bar0=bossBar;bossBar=F=>{if(!F){const B=MBS.live.find(b=>b.on&&b.bar&&fp&&b.dist()<40);if(B)F=B.hp<=0?{id:'mbs'+B.id,won:1}:{id:'mbs'+B.id,name:B.name,sub:'',hp:Math.max(0,B.hp),max:B.max};}return MBS.bar0(F);};}
 /* dust, waves and stones run with the maze's own clock */
