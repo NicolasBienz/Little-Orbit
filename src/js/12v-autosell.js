@@ -14,12 +14,14 @@ function stackCls(n){return n>=1e9?' tierB':n>=1e6?' tierM':n>=1e3?' tierK':'';}
 const earns=d=>!!(d&&d.grow&&d.value&&!d.res&&(d.cat==='farm'||d.machine));   /* farm things, and the skill tree's machines (12zs) */
 /* a farm you didn't build gives you nothing, by itself or by hand (the user's rule): Pip's, and the one that starting planets of older saves came with (starter's own things have keys f0, f1...; what you place has a long key) */
 function farmTheirs(key){return!!state.friend||here()==='pip'||(!state.visit&&/^f\d{1,2}$/.test(key));}
+/* your own little hotel and store earn 15% more for every level of your career there on Bolon (13n5g) */
+const CAR_OF={bghotel:'hotel',bgshop:'store'},carK=id=>CAR_OF[id]&&typeof BRC!=='undefined'&&BRC?1+.15*Math.min(5,BRC.lv(CAR_OF[id])):1;
 function autoHarvest(){if(!state||!state.items||(state.visit&&state.visit!=='nhome'))return;const now=Date.now(),R_=profile.res;let got=0,any=false,xpN=0;
   for(const[k,rec]of Object.entries(state.items)){const d=ITEM_BY[rec.type];if(!earns(d)||rec.bp||farmTheirs(k))continue;
     const per=d.grow*1000;let n;
     if(!rec.t0)n=1;else{n=Math.floor((now-rec.t0)/per);if(n<1)continue;}
     n=Math.min(n,1e7);
-    const crop=!!SEED_T[rec.type],bag=crop&&rec.inv,money=bag?0:Math.round(cropPays(rec,d)*(d.machine&&skillHas('x3')?1.2:1)*n);state.credits+=money;got+=money;let txt='';
+    const crop=!!SEED_T[rec.type],bag=crop&&rec.inv,money=bag?0:Math.round(cropPays(rec,d)*(d.machine&&skillHas('x3')?1.2:1)*carK(d.id)*n);state.credits+=money;got+=money;let txt='';
     if(bag)txt=cropBag(rec,n);else if(!crop){foodYield(rec.type,n);if(!d.machine)R_.food=Math.min(STACK_MAX,(R_.food||0)+(FOOD[rec.type]||1)*n);}if(d.yield&&!(typeof facFed==='function'&&facFed(k)))for(const[r,v]of Object.entries(d.yield))R_[r]=Math.min(STACK_MAX,(R_[r]||0)+v*n);xpN+=Math.min(n,3);
     if(typeof cropHarvest==='function')try{cropHarvest(k,false);}catch(e){console.warn('crop',e);}
     rec.t0=rec.t0?rec.t0+n*per:now;any=true;

@@ -1,0 +1,3 @@
+/* after start.js: SRUN(minutes,{staff}) = a run and the day's report · every event once · the regulars' stories · the panel's pages */
+(()=>{window.SRUN=(m,st)=>{if(st)START(st);RUN(m*60);const S=rslSave(),D=S.day,n=D.n||1;return JSON.stringify({stars:rslStars().toFixed(2),day:(D.s/n).toFixed(2),guests:D.guests,served:D.served,lost:D.lost,take:D.takings+D.tips,cost:Object.fromEntries(Object.entries(D.c||{}).map(([k,v])=>[k,+(v/n).toFixed(2)])),wishes:D.w,wi:D.wi,reg:S.reg,goal:Object.keys(S.goal||{}),sold:Object.keys(S.sold||{}).length});};
+const t=performance.now(),a=SRUN(10,{cook:2,waiter:2,cashier:1,dish:1});return a+' '+(performance.now()-t|0)+'ms';})()
