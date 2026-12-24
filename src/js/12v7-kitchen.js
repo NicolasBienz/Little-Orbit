@@ -17,10 +17,8 @@ PWR_USE.microwave=1;
 TOP_H.kcounter=TOP_H.kcounter1=KC_H;
 RAD.kcounter=.75;RAD.kcounter1=.48;RAD.stove=.75;RAD.microwave=.42;
 /* what may stand on a table or a worktop */
-function onTopOk(type,sz){return type==='microwave'||type==='statue'&&sz<=ON_TOP_MAX;}
+function onTopOk(type,sz){return type==='microwave'||type==='mlampt'||type==='statue'&&sz<=ON_TOP_MAX;}
 
-/* a worktop that's moved takes along what stands on it */
-function kcCarry(from,key,rec){if(rec.type!=='kcounter'&&rec.type!=='kcounter1'||from===key)return;const t=state.items[from+'|t'];if(!t||!rec.lot)return;delete state.items[from+'|t'];removeObj('items',from+'|t');const m={...t};for(const f of['lot','l','i','j','gx','gy'])if(rec[f]!=null)m[f]=rec[f];else delete m[f];m.rot=rec.rot||0;state.items[key+'|t']=m;addObj('items',key+'|t',m);}
 
 /* ================= shapes the kit lacks ================= */
 /* a rounded oblong; frame(): one with a rounded window in it, d thick, its back at z 0 */

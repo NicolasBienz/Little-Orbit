@@ -930,6 +930,9 @@ const WIN_BY=Object.fromEntries(WINDOWS.map(i=>[i.id,i]));
 
 /* catalogue icons: render each model once in a tiny scene */
 let iconFor=()=>{},iconPic=()=>'';
+/* the room a thing takes up as you see it: without what's hidden or see-through round it (steam, foam, water that isn't running) */
+function shownBox(g){g.updateMatrixWorld(true);const B=new THREE.Box3(),b=new THREE.Box3();g.traverseVisible(o=>{const m=o.material;if(!o.isMesh||!o.geometry||!m||m.visible===false||(m.transparent&&(m.opacity<.05||m.blending===THREE.AdditiveBlending)))return;
+    if(o.isInstancedMesh||o.isSkinnedMesh){b.setFromObject(o);}else{const q=o.geometry;if(!q.attributes.position)return;if(!q.boundingBox)q.computeBoundingBox();b.copy(q.boundingBox).applyMatrix4(o.matrixWorld);}if(!b.isEmpty())B.union(b);});return B.isEmpty()?B.setFromObject(g):B;}
 /* a soft studio round a thing drawn on its own (icons, the build menu): metal and glazes have something to reflect */
 function studioEnv(r){const s=new THREE.Scene(),B=(c,k,x,y,z,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m);};
   s.background=new THREE.Color(0x77737f);B(0xffffff,7,0,5,1.5,5,2.6);B(0xffe6c4,4.5,4.2,1.6,2.6,1.4,4);B(0xcfe0ff,3.4,-4.2,1.8,2,1.4,4);B(0x4a4148,1,0,-3,0,14,14);B(0x24212c,1,0,1,6,5,1.2);const p=new THREE.PMREMGenerator(r),t=p.fromScene(s,.03).texture;p.dispose();return t;}
@@ -1697,6 +1700,9 @@ const radRec=it=>it.type==='bed'&&(it.bw||it.bl)?Math.hypot(.58+bedDim(it).dx,.9
 /* furniture with a flat top a small statue can stand on, and how high that top is */
 const TOP_H={table:.79,nightstand:.61,ndesk:.82,desk:.79};
 const ON_TOP_MAX=.4;   // statues this size or smaller fit on a table
+/* the table out in the open you point at: where the ray meets its top, not the ground behind it (the nearest one) */
+function tableAimOut(){const S=new THREE.Sphere(new V3(),R),q=new V3();let b=null,bd=1e9;for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===moving?.key)continue;const h=styTopOf(it);if(!h)continue;S.radius=R+h;if(!ray.ray.intersectSphere(S,q))continue;
+  const d=q.distanceTo(ray.ray.origin),dir=q.clone().normalize();if(d<bd&&dir.distanceTo(new V3(...it.p).normalize())*R<radOf(it.type)*.75){bd=d;b={key:k,dir};}}return b;}
 function tableUnder(dir){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||!styTopOf(it))continue;if(dir.distanceTo(new V3(...it.p))*R<radOf(it.type)*.75)return k;}return null;}
 function freeOk(dir,r,skip){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip||ITEM_BY[it.type]?.over)continue;if(dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;}
   for(const F of LF.values())if(insideLot(F,dir,r*.8))return false;return waterDist(dir)>r*.6;}
@@ -2099,7 +2105,7 @@ const ringMat=new THREE.MeshBasicMaterial({color:0x19f0ff,transparent:true,opaci
 const foot=new THREE.Mesh(new THREE.RingGeometry(.9,1,48).rotateX(-Math.PI/2),ringMat);foot.visible=false;scene.add(foot);
 /* what follows the mouse while you place something: the real thing itself, exactly as it will stand (the user's rule: no blue
    hologram). Where it can't go it gets a red glaze over it */
-function placeModel(def,extra,sz,bad){return ghostReal(moving?def.make({...moving.rec,...extra,p:undefined,f:undefined,rot:undefined,y:extra.y,lot:extra.lot}):def.make(def.sty?{...styNew(def),sz,...extra}:extra.len||extra.el||extra.y?{sz,...extra}:{sz}),bad);}
+function placeModel(def,extra,sz,bad){return ghostReal(moving?def.make({...moving.rec,...extra,p:undefined,f:undefined,rot:undefined,y:extra.y,lot:extra.lot}):def.make(def.sty?{...styNew(def),sz,...extra}:{sz,...lookHand(def.id),...extra}),bad);}
 function ghostReal(o,bad){if(!bad)return o;const add=[];o.traverse(m=>{if(m.isMesh&&!m.userData.ink&&m.visible&&m.geometry)add.push(m);});
   for(const m of add){const r=m.isInstancedMesh?m.clone(false):new THREE.Mesh(m.geometry,ghostGlaze);r.material=ghostGlaze;if(!m.isInstancedMesh){r.renderOrder=m.renderOrder+1;}r.position.set(0,0,0);r.quaternion.identity();r.scale.set(1,1,1);r.updateMatrix();r.userData={noShadow:1};m.add(r);}return o;}
 const clearGhost=()=>{for(const c of ghost.children)if(c.userData.disp)c.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});ghost.clear();};
@@ -2215,8 +2221,8 @@ function updateHover(){if(drag?.type==='pipe')return;
   }
   if(tool==='item'){
     const def=ITEM_BY[itemType];if(def?.line&&!moving){btHover(P);return;}const poor=!moving&&stored(itemType)<=0&&state.credits<(def?.price||0);
-    /* the look it will have (12w8b) */const lkq=def?.sty?(moving?(moving.rec.lk?{lk:moving.rec.lk}:{}):styNew(def)):{},lkK=lkq.lk?JSON.stringify(lkq.lk):'';
-    if(P){const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?.rec.sz||1;
+    /* the look it will have (12w8b) */const lkq=def?.sty?(moving?(moving.rec.lk?{lk:moving.rec.lk}:{}):styNew(def)):{},lkK=(lkq.lk?JSON.stringify(lkq.lk):'')+(lookTake(itemType)?JSON.stringify(STY.take):'');
+    if(P){const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?moving.rec.sz||1:lookSz(itemType);
       /* a painting hangs on the wall of the tile nearest the mouse, slid along it a small square at a time */
       if(def.wall){const sp=paintSpot(P.lot,P.F,P.gi,P.gj,lvl,{type:itemType,sz,...lkq}),k=`w${itemType}${P.lot},${sp.rec.gx},${sp.rec.gy},${sp.side},${sp.bad},${lkK}`;if(k===hoverKey)return;hoverKey=k;
         const nb=storeBlocks(P.lot),bad=sp.bad||poor||nb;hover={rec:sp.rec,bad,wall:sp.side,why:nb?'notyours':sp.why||(poor?'poor':'')};
@@ -2235,35 +2241,34 @@ function updateHover(){if(drag?.type==='pipe')return;
       /* a statue that's been made big also needs room up to the ceiling */
       if(itemType==='statue'&&!top&&sz>1&&!freeOkSz(moving?.key||'~',full,sz)){bad=true;why=why||freeWhy;}
       hover={rec,bad,top,why,cut:SN?.cut,say:fit.say};
-      clearGhost();const o=def.fac?ghostReal(def.make({...(moving?.rec||{}),...full}),bad):placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(top?{y:top}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(def.sty?.place?def.sty.place(rec,full):{})},def.chim&&!moving?chimStart(full):sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rr);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
-    hl.visible=false;const dir=lvl?null:pickSphere();if(!dir){hideAll();hover=null;return;}
-    const sz=moving?.rec.sz||1,tk=onTopOk(itemType,sz)?tableUnder(dir):null,top=tk?styTopOf(state.items[tk]):0;
+      clearGhost();const o=def.fac?ghostReal(def.make({...(moving?.rec||{}),...full}),bad):placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(top?{y:top}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(def.sty?.place?def.sty.place(rec,full):{})},def.chim&&!moving&&sz===1?chimStart(full):sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rr);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
+    hl.visible=false;let dir=lvl?null:pickSphere();const sz=moving?moving.rec.sz||1:lookSz(itemType),tT=!lvl&&onTopOk(itemType,sz)?tableAimOut():null;if(tT)dir=tT.dir;if(!dir){hideAll();hover=null;return;}
+    const tk=tT?tT.key:null,top=tk?styTopOf(state.items[tk]):0;
     const f=fFor(dir),pkr=itemType==='rkpark'?(moving?.rec||{pk:RKP.pk}):null,r=pkr?rkparkRad(pkr):Math.max(moving?.rec.type==='bed'?radRec(moving.rec):styRad({type:itemType,...lkq})*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),one=def.onePerPlanet&&Object.entries(state.items).some(([k,x])=>x.type===itemType&&k!==moving?.key),pkw=pkr?rkpFits(dir,f,pkr,moving?.key):'',bad=one||poor||!!def.stairs||!!def.pipe||!!def.sbelt||!!def.fac||storeHere()||(!top&&(pkr?!!pkw:def.bridge?!bridgeOk(dir,r):!freeOk(dir,r,moving?.key)));hover={dir,f,bad,free:1,top,why:one?'onepark':pkw==='water'?'water':pkw?pkw:''};
     const k='f'+dir.toArray().map(x=>x.toFixed(3))+itemType+rot+top+bad+lkK+(pkr?'p'+rkpPk(pkr):'');if(k!==hoverKey){hoverKey=k;clearGhost();const o=placeModel(def,pkr?{pk:rkpPk(pkr)}:top?{y:top}:{},sz,bad);freeFrame(o,dir,f,.01+top);ghost.add(o);}
     freeFrame(foot,dir,f,.03);foot.scale.setScalar(r);ringMat.color.set(bad?0xff3355:0x19f0ff);foot.visible=true;
   }
 }
-const stash=(t,n=1)=>{state.storage[t]=(state.storage[t]||0)+n;};
+/* rec: the thing itself, so that it comes out looking as it did (12w8b2) */const stash=(t,n=1,rec)=>{state.storage[t]=(state.storage[t]||0)+n;if(rec)lookStash(rec);};
 const stored=t=>state.storage[t]||0;
 const priceOf=(kind,rec)=>kind==='walls'?(WALL_BY[rec.style]?.price||0):kind==='floors'?(rec.pd||0/* what was paid for it (12w9) */):(ITEM_BY[rec.type]?.price||0)*beltUnits(rec);
 function del(kind,key){
-  clearGhost();hoverKey='';
+  clearGhost();hoverKey='';const tops=kind==='items'&&state.items[key]?topsOn(key,state.items[key]):[];
   if(kind==='windows'){const d=state.windows?.[key];if(!d)return;changed();stash(d.type);delete state.windows[key];wallRedraw(key);commit();renderTray();return;}
   if(kind==='doors'){const d=state.doors[key];if(!d)return;changed();if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[key];wallRedraw(key);commit();renderTray();return;}
   const rec=state[kind][key];if(!rec)return;changed();
-  if(rec.bp)bpRefund(rec.bp);else if(kind==='items'&&isWild(rec)){try{sample(rec.type==='boulder'||rec.type==='pebble'?'impact-light-soft':'foley-fabric-slide',{rate:rec.type==='boulder'?.6:1.1,g:.6,dur:.5});}catch(e){}}else if(kind==='items'&&(ITEM_BY[rec.type]?.roof||ITEM_BY[rec.type]?.nostash)){}else if(kind==='items'){cropStash(rec);stash(rec.type,beltUnits(rec));state.credits+=sofaExtra(rec);}else if(kind==='walls')wallBack(rec);else state.credits+=priceOf(kind,rec);
+  if(rec.bp)bpRefund(rec.bp);else if(kind==='items'&&isWild(rec)){try{sample(rec.type==='boulder'||rec.type==='pebble'?'impact-light-soft':'foley-fabric-slide',{rate:rec.type==='boulder'?.6:1.1,g:.6,dur:.5});}catch(e){}}else if(kind==='items'&&(ITEM_BY[rec.type]?.roof||ITEM_BY[rec.type]?.nostash)){}else if(kind==='items'){cropStash(rec);stash(rec.type,beltUnits(rec),rec);state.credits+=sofaExtra(rec);}else if(kind==='walls')wallBack(rec);else state.credits+=priceOf(kind,rec);
   if(kind==='items'&&SOFA.sel===key)sofaDeselect();
   if(kind==='walls')for(const q of doorsOn(key)||[]){if(!state.doors[q.k])continue;if(q.d.bp)bpRefund(q.d.bp);else stash(q.d.type);delete state.doors[q.k];}/* also a door that stood half in it */
   if(kind==='walls'&&state.windows?.[key]){stash(state.windows[key].type);delete state.windows[key];}
   delete state[kind][key];if(kind==='items')removeObj(kind,key);else rebuild();
   /* a table taken away drops what stood on it into your storage */
-  if(kind==='items'&&styTopOf(rec))for(const[k,it]of Object.entries(state.items)){if(!it.y)continue;const on=rec.lot?k===key+'|t':!it.lot&&new V3(...it.p).distanceTo(new V3(...rec.p))*R<radOf(rec.type)*.8;
-    if(on){stash(it.type);delete state.items[k];removeObj('items',k);toast(`The ${ITEM_BY[it.type].name.toLowerCase()} on it went to your storage`,true);}}
+  topsDrop(tops);
   commit();if(kind!=='floors')renderTray();
 }
 /* removing a lot: its furniture and doors go to Storage, walls, floors and the lot itself are refunded */
 function removeLot(id){const L=state.lots[id];if(!L)return;begin();changed();
-  for(const[k,it]of Object.entries(state.items))if(it.lot===id){if(it.bp)bpRefund(it.bp);else{cropStash(it);stash(it.type,beltUnits(it));}delete state.items[k];}
+  for(const[k,it]of Object.entries(state.items))if(it.lot===id){if(it.bp)bpRefund(it.bp);else{cropStash(it);stash(it.type,beltUnits(it),it);}delete state.items[k];}
   for(const[k,w]of Object.entries(state.walls))if(w.lot===id){wallBack(w);const d=state.doors[k];if(d){if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[k];}if(state.windows?.[k]){stash(state.windows[k].type);delete state.windows[k];}delete state.walls[k];}
   for(const[k,f]of Object.entries(state.floors))if(f.lot===id){if(f.bp)bpRefund(f.bp);else state.credits+=priceOf('floors',f);delete state.floors[k];}
   lotBack(L,L.w*L.h);delete state.lots[id];if(selLot===id)deselectLot();rebuild();commit();renderTray();toast('Lot removed · its things are in Storage',true);}
@@ -2465,13 +2470,13 @@ let popSel=null;
 function popInfo(sel){if(sel.kind==='lots'){const L=state.lots[sel.key];return L&&{rec:L,def:{name:`Lot ${L.w} × ${L.h}`}};}
   const rec=sel.kind==='items'?state.items[sel.key]:sel.kind==='windows'?state.windows?.[sel.key]:state.doors[sel.key];return rec&&{rec,def:sel.kind==='items'?ITEM_BY[rec.type]:sel.kind==='windows'?WIN_BY[rec.type]:DOOR_BY[rec.type]};}
 function startMove(key){const rec=state.items[key];if(!rec)return;if(rec.bp?.alien)return toast('The alien helper is building this one · move it when he is done');const snap=JSON.stringify(state);setTool('look');
-  delete state.items[key];removeObj('items',key);itemType=rec.type;tool='item';const def=ITEM_BY[rec.type];tab=def.cat==='farm'||def.cat==='home'||def.cat==='neon'?def.cat:def.stairs||def.bridge?'stairs':tab;
-  setTool('item');moving={key,rec,snap};
+  const tops=topsOn(key,rec);delete state.items[key];removeObj('items',key);for(const k of tops)if(objs.items.get(k))objs.items.get(k).visible=false;itemType=rec.type;tool='item';const def=ITEM_BY[rec.type];tab=def.cat==='farm'||def.cat==='home'||def.cat==='neon'?def.cat:def.stairs||def.bridge?'stairs':tab;
+  setTool('item');moving={key,rec,snap,tops};
   /* keep the way it's turned: on a lot rot is in quarter turns (rot here is in eighths), out in the open it's the way it faces */
   if(rec.lot)rot=Math.round((rec.rot||0)*2)%8;else if(rec.f){const d=new V3(...rec.p).normalize(),f0=cam.t.clone().negate();f0.addScaledVector(d,-f0.dot(d)).normalize();
     const a=Math.atan2(new V3().crossVectors(f0,new V3(...rec.f)).dot(d),f0.dot(new V3(...rec.f)));rot=((Math.round(a/(Math.PI/4))%8)+8)%8;}
   setHint();toast(`Moving ${def.name} · let go or click where it should go · right click turns it · Esc cancels`,true);}
-function cancelMove(){const m=moving;moving=null;if(!m)return;state.items[m.key]=m.rec;addObj('items',m.key,m.rec);}
+function cancelMove(){const m=moving;moving=null;if(!m)return;state.items[m.key]=m.rec;addObj('items',m.key,m.rec);for(const k of m.tops||[])if(objs.items.get(k))objs.items.get(k).visible=true;}
 /* its size slider, for types in SIZE_OPT */
 function sizeRow(rec){const SO=SIZE_OPT[rec.type];return SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&rec.type==='statue'?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:'';}
 /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
@@ -2480,7 +2485,7 @@ function sizeWire(sel,rec){if(SIZE_OPT[rec.type]&&$('stSz')){const SO=SIZE_OPT[r
     let on=0;sl.oninput=()=>{rec=state.items[sel.key]||rec;if(!on){on=1;begin();}let v=+sl.value;
       /* growing into something else stops at the biggest size that still fits */
       if(!rec.y&&v>rec.sz&&!freeOkSz(sel.key,rec,v)){let lo=rec.sz,hi=v;for(let k=0;k<12;k++){const m=(lo+hi)/2;if(freeOkSz(sel.key,rec,m))lo=m;else hi=m;}v=Math.floor(lo*100)/100;sl.value=v;if(!rec.fullT||Date.now()-rec.fullT>1500){toast(`No room to make it any bigger · ${freeWhy||'something'} is in the way`);}}
-      rec.sz=v;tx();removeObj('items',sel.key);addObj('items',sel.key,rec);};
+      rec.sz=v;tx();removeObj('items',sel.key);addObj('items',sel.key,rec);if(!rec.y)styOnTop(sel.key,rec);};
     sl.onchange=()=>{on=0;changed();commit();};}}
 function openPop(o,x,y){/* the desert city's own buildings and signs aren't yours to move or sell */{const r=o.userData.kind==='items'&&state.items[o.userData.key];if(r&&ITEM_BY[r.type]?.city)return;}
   if(o.userData.kind==='pins'){const pn=pinList().find(q=>q.id===o.userData.key);if(!pn)return;styPopHide();popSel={kind:'pins',key:pn.id};$('popT').textContent='Map pin';$('popC').hidden=true;
@@ -2508,7 +2513,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   const plain=sel.kind!=='lots'&&!rec.bp&&rec.type!=='wreck'&&rec.type!=='roof'&&rec.type!=='steps',looks=styPopOpen(sel,rec,def);objIcons(plain?sel:null,def,rec);
   if(plain&&!looks&&$('popC').hidden&&!$('popB').innerHTML.trim()){$('pop').hidden=true;return;}
   const p=$('pop');p.hidden=false;if(sel.kind==='lots'||(sel.kind==='items'&&(def.stretch||def.bedsz||def.roof))){x=-2;y=98;}/* lot and sofa menus sit in the corner so they never hide the arrows *//* lot menu sits in the corner so it never hides the arrows */
-  p.style.left=Math.max(8,Math.min(x+14,innerWidth-p.offsetWidth-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';
+  popPlace(x,y);
 }
 /* room to grow a free-standing statue to size v */
 /* is there room for the statue at size v? It can't grow through anything: on a lot, not through a wall, not up through
@@ -2527,6 +2532,9 @@ function freeOkSz(key,rec,v){freeWhy='';if(rec.y)return true;/* on a table: its 
   {const fr=lotFits(F,{...rec,sz:v},key,{edge:false});if(!fr.ok){freeWhy=fr.why;return false;}}
   /* and what's just outside the lot */
   const d=lp(F,C0[0],C0[1],0).normalize(),b=freeBlocker(d,r,key);if(b){freeWhy=b;return false;}return true;}
+/* a thing's menu opens beside where you clicked and beside its floating storage and sell buttons, never under them */
+function popPlace(x,y){const p=$('pop'),w=p.offsetWidth,q=OI.el&&!OI.el.hidden&&OI.el.style.display!=='none'?OI.el.getBoundingClientRect():null;let l=x+14;if(q&&q.width){l=Math.max(l,q.right+10);if(l+w>innerWidth-8&&Math.min(x-14,q.left-10)-w>=8)l=Math.min(x-14,q.left-10)-w;}
+  p.style.left=Math.max(8,Math.min(l,innerWidth-w-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';}
 function freeBlocker(d,r,skip){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip)continue;if(d.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return 'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase();}return '';}   /* the loose thing in the way, if any */
 /* ---------- floating object icons (Sims style): put in storage, sell ---------- */
 /* turning, tilting, zooming or panning the view closes a selected thing's buttons and popup */
@@ -2579,7 +2587,7 @@ function waterShow(w){waterHi.traverse(m=>m.geometry&&m.geometry.dispose());wate
     if(P.every(Boolean)){tube(P,true);continue;}const s=P.indexOf(null);for(let k=1;k<=P.length;k++){const p=P[(s+k)%P.length];if(p)seg.push(p);else{tube(seg,false);seg=[];}}tube(seg,false);}}
 function openWaterPop(d,x,y){const w=waterAt(d);if(!w)return false;if(state.visit||storeHere())return false;closePop();popSel={kind:'water',key:waterKey(w),w};waterShow(w);
   $('popT').textContent=w.river!=null?'River':w.big?'Big lake':'Small lake';$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 6px;font-size:13px;color:var(--mut)">Fill it in with earth and grass. Bridges and things you built stay.</p><button data-p="drain" class="warnb">Remove it · ₵${fmt(waterPrice(w))}</button>`;
-  const p=$('pop');p.hidden=false;p.style.left=Math.max(8,Math.min(x+14,innerWidth-p.offsetWidth-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';return true;}
+  const p=$('pop');p.hidden=false;popPlace(x,y);return true;}
 function drainWater(w){const cost=waterPrice(w),W=state.water,what=w.river!=null?'River':'Lake';if(state.credits<cost)return toast(`Not enough credits · filling it in costs ₵${fmt(cost)}`);begin();changed();state.credits-=cost;
   if(w.river!=null)W.rivers.splice(w.river,1);else W.lakes=W.lakes.filter((L,i)=>!w.lakes.includes(i));
   /* a rocket that was floating there now stands on the ground */for(const it of Object.values(state.items))if(it.type==='wreck'&&!it.land&&it.p&&waterDist(new V3(...it.p).normalize())>0){it.land=1;delete it.float;}
@@ -2613,10 +2621,10 @@ function rotateItem(key){const rec=state.items[key],def=rec&&ITEM_BY[rec.type];i
       /* what stands on it goes with it */
       const tk=key+'|t',t=state.items[tk];if(t){delete state.items[tk];removeObj('items',tk);const m={...t,i:n.i,j:n.j};if(n.gx!=null){m.gx=n.gx;m.gy=n.gy;}state.items[nk+'|t']=m;addObj('items',nk+'|t',m);}}
     else removeObj('items',key);
-    /* a microwave on it turns too */{const q=nk+'|t',t=state.items[q];if(t&&t.type==='microwave'){removeObj('items',q);state.items[q]={...t,rot:(((t.rot||0)+step)%4+4)%4};addObj('items',q,state.items[q]);}}
+    /* what stands on it turns too */{const q=nk+'|t',t=state.items[q];if(t){removeObj('items',q);state.items[q]={...t,rot:(((t.rot||0)+step)%4+4)%4};addObj('items',q,state.items[q]);}}
     state.items[nk]=n;addObj('items',nk,n);commit();sfx('pick');if(SOFA.sel===key)sofaSelect(nk);return nk;}
-  begin();{const up=new V3(...rec.p).normalize(),f=rec.f?new V3(...rec.f):basisAt(up)[0];f.applyAxisAngle(up,-Math.PI/4);f.addScaledVector(up,-f.dot(up)).normalize();rec.f=f.toArray();}
-  changed();removeObj('items',key);addObj('items',key,rec);commit();sfx('pick');return key;}
+  const tops=topsOn(key,rec),was={...rec};begin();{const up=new V3(...rec.p).normalize(),f=rec.f?new V3(...rec.f):basisAt(up)[0];f.applyAxisAngle(up,-Math.PI/4);f.addScaledVector(up,-f.dot(up)).normalize();rec.f=f.toArray();}
+  changed();removeObj('items',key);addObj('items',key,rec);topsCarry(tops,was,key,rec);commit();sfx('pick');return key;}
 function closePop(cam){styPopHide();sofaDeselect();if(!cam)winDeselect();waterShow(null);objIcons(null);if(!popSel)return;$('pop').hidden=true;popSel=null;}
 $('pop').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!popSel)return;
@@ -2640,8 +2648,8 @@ $('pop').addEventListener('click',e=>{
   if(p==='alien'){hireAlien(sel.kind,sel.key);return;}
   if(p==='cancelbp'){begin();del(sel.kind,sel.key);toast('Blueprint removed · materials you added are back in your inventory',true);return;}
   if(p==='store'){begin();del(sel.kind,sel.key);toast(`${def.name} put in storage`,true);}
-  else if(p==='sell'){const half=Math.floor(def.price*(sel.kind==='items'?beltUnits(state.items[sel.key]):1)/2)+(sel.kind==='items'?sofaExtra(state.items[sel.key]):0),was=sel.kind==='items'&&state.items[sel.key];begin();changed();if(SOFA.sel===sel.key)sofaDeselect();
-    if(sel.kind==='items'){delete state.items[sel.key];removeObj('items',sel.key);if(facHubs[def.fac])facHeal(was);}else{if(sel.kind==='windows')delete state.windows[sel.key];else delete state.doors[sel.key];wallRedraw(sel.key);}
+  else if(p==='sell'){const half=Math.floor(def.price*(sel.kind==='items'?beltUnits(state.items[sel.key]):1)/2)+(sel.kind==='items'?sofaExtra(state.items[sel.key]):0),was=sel.kind==='items'&&state.items[sel.key],tops=was?topsOn(sel.key,was):[];begin();changed();if(SOFA.sel===sel.key)sofaDeselect();
+    if(sel.kind==='items'){delete state.items[sel.key];removeObj('items',sel.key);if(facHubs[def.fac])facHeal(was);topsDrop(tops);}else{if(sel.kind==='windows')delete state.windows[sel.key];else delete state.doors[sel.key];wallRedraw(sel.key);}
     state.credits+=half;commit();toast(`Sold ${def.name} · +₵${fmt(half)}`,true);}
 });
 
@@ -2748,10 +2756,10 @@ canvas.addEventListener('pointerdown',e=>{
       if(it.stairs&&lvl>=maxLv()-1)return toast('No storey above this one');}
     if(rec.lot&&ITEM_BY[rec.type]?.stretch)rec._snap=1;
     if(moving){const keep={...moving.rec};for(const f of['p','f','lot','i','j','l','rot','y','gx','gy'])delete keep[f];rec={...keep,...rec,t0:keep.t0??rec.t0};if(rec.t0==null)delete rec.t0;if(rec._snap){delete rec._snap;sofaSnapRec(rec);}
-      const from=moving.key;pending=moving.snap;changed();moving=null;if(rec.type==='rkpark')rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);if(rec.y)styMakeRoom(rec.lot?key.replace(/\|t$/,''):tableUnder(new V3(...rec.p)));kcCarry(from,key,rec);commit();toast(`${it.name} moved`,true);setTool('pick');return;}
+      const mv=moving;pending=moving.snap;changed();moving=null;if(rec.type==='rkpark')rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);if(rec.y)styMakeRoom(rec.lot?key.replace(/\|t$/,''):tableUnder(new V3(...rec.p)));topsCarry(mv.tops||[],mv.rec,key,rec);commit();toast(`${it.name} moved`,true);setTool('pick');return;}
     if(rec._snap){delete rec._snap;sofaSnapRec(rec);}if(it.grow)rec.t0=Date.now();if(cropTree(it.id))rec.yt=1;if(it.cat==='wild')rec.placed=1;if(it.sty){const lk=styNew(it).lk;if(lk)rec.lk=lk;}
     const ip=it.price||0;if(!fs&&state.credits<ip)return toast(`Not enough credits · ${it.name} costs ₵${fmt(ip)}`);
-    begin();changed();if(rec.type==='rkpark'&&!rec.lot){const n=rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);if(n)setTimeout(()=>toast(`Cleared ${n} natural thing${n>1?'s':''} under the parking lot`,true),600);}if(SEED_T[itemType]){delete rec.dna;if(fs)cropUnstash(rec,state.storage[itemType]);dnaOf(rec);}if(fs)state.storage[itemType]--;else{state.credits-=ip;if(ip)toast(`${it.name} · ₵${fmt(ip)}`,true);}state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);if(rec.y)styMakeRoom(rec.lot?key.replace(/\|t$/,''):tableUnder(new V3(...rec.p)));commit();if(fs)renderTray();keepPlacing();}
+    begin();changed();if(rec.type==='rkpark'&&!rec.lot){const n=rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);if(n)setTimeout(()=>toast(`Cleared ${n} natural thing${n>1?'s':''} under the parking lot`,true),600);}if(SEED_T[itemType]){delete rec.dna;if(fs)cropUnstash(rec,state.storage[itemType]);dnaOf(rec);}if(fs){state.storage[itemType]--;lookOut(rec);}else{state.credits-=ip;if(ip)toast(`${it.name} · ₵${fmt(ip)}`,true);}state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);if(rec.y)styMakeRoom(rec.lot?key.replace(/\|t$/,''):tableUnder(new V3(...rec.p)));commit();if(fs)renderTray();keepPlacing();}
 });
 /* after placing something from the catalog it stays in your hand, so you can put down another straight away; Ctrl or
    clicking it in the catalog again puts it away */
@@ -2820,7 +2828,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'&&!$('rocket').hidden){$('rkX').click();return;}
   if(e.code==='Escape'&&!$('menuWrap').hidden){closeMenu();return;}
   if((e.code==='Tab'||e.code==='Escape')&&!$('pins').hidden){e.preventDefault();togglePins();return;}
-  {const t=e.target.closest&&e.target.closest('input,textarea');if(t&&!(e.code==='KeyI'&&/^(range|checkbox|radio)$/.test(t.type)))return;}
+  {const t=e.target.closest&&e.target.closest('input,textarea');/* a slider or a tick box you've just used keeps only its own keys (arrows, space...): the rest go on working */if(t&&!(/^(range|checkbox|radio)$/.test(t.type)&&!/^(Arrow|Home|End|Page|Space|Tab|Enter)/.test(e.code)))return;}
   const k=e.code;keys.add(k);
   if(intro&&intro.menu||!$('title').hidden||!$('tiCredits').hidden){if(k==='Escape'){if(!$('tiCredits').hidden)tiCredClose();else if(!$('menuWrap').hidden)closeMenu();else if(!$('custom').hidden)custClose(false);}return;}
   if(intro){if(k==='Escape')endIntro();return;}
@@ -2918,8 +2926,8 @@ $('bPick').onclick=()=>{if(tool==='pick'){selDefault=false;saveSelDef();setTool(
 $('bDel').onclick=()=>{setTool(tool==='delete'?'look':'delete');canvas.focus();};
 $('tray').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)doAct(b.dataset.act);});
 /* every pick in the build menu (belt, core boxes, storage) goes through here */
-function doAct(act){const[k,v]=act.split(':');
-  if(k==='sell'){const x=ITEM_BY[v]||DOOR_BY[v]||WIN_BY[v];if(!x||!stored(v))return;begin();changed();state.storage[v]--;if(!state.storage[v])delete state.storage[v];const half=Math.floor(x.price/2);state.credits+=half;commit();renderTray();toast(`Sold ${x.name} · +₵${fmt(half)}`,true);return;}
+function doAct(act){const[k,v,n]=act.split(':');
+  if(k==='sell'){const x=ITEM_BY[v]||DOOR_BY[v]||WIN_BY[v];if(!x||!stored(v))return;begin();changed();state.storage[v]--;lookGone(v,n?lookList(v,state.storage[v]+1)[+n-1]:null);if(!state.storage[v])delete state.storage[v];const half=Math.floor(x.price/2);state.credits+=half;commit();renderTray();toast(`Sold ${x.name} · +₵${fmt(half)}`,true);return;}
   /* clicking the selected card again deselects it */
   if((k==='item'&&tool==='item'&&itemType===v)||(k==='door'&&tool==='door'&&doorType===v)||(k==='win'&&tool==='window'&&windowType===v)||(k==='tool'&&tool===v&&v!=='look'&&!(v==='wall'&&isFence({style:wallStyle})))){setTool('look');canvas.focus();return;}
   if(k==='tool'&&v==='fence'){if(tool==='wall'&&isFence({style:wallStyle})){setTool('look');canvas.focus();return;}wallStyle=BELT.lastF||'fpicket';setTool('wall');renderTray();}else if(k==='tool'&&v==='wall'&&isFence({style:wallStyle})){wallStyle=BELT.lastW||'log';if(tool!=='wall')setTool('wall');renderTray();}
@@ -4454,7 +4462,7 @@ function paintFill(o){const f=state.fills[o.userData.key],tk=o.userData.tile;if(
 function rebuildFills(){fillG.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});fillG.clear();fillShapes.clear();if(!state)return;state.fills=state.fills||{};
   for(const[id,f]of Object.entries(state.fills)){const S=fillShape(f);if(!S)continue;fillShapes.set(id,S);
     /* an older ground-floor connector may sit on top of crops or rocks: clear them once (placed things go to storage) */
-    if(f.levels.includes(0)&&!f.clr){f.clr=1;let moved=0;for(const[k,it]of Object.entries(state.items)){if(it.lot||it.type==='wreck'||!it.p)continue;const uv=fillUV(S,new V3(...it.p).normalize());if(!uv||uv[0]<-.05||uv[0]>1.05||uv[1]<-.05||uv[1]>1.05)continue;if(!isWild(it)){stash(it.type);moved++;}delete state.items[k];removeObj('items',k);}
+    if(f.levels.includes(0)&&!f.clr){f.clr=1;let moved=0;for(const[k,it]of Object.entries(state.items)){if(it.lot||it.type==='wreck'||!it.p)continue;const uv=fillUV(S,new V3(...it.p).normalize());if(!uv||uv[0]<-.05||uv[0]>1.05||uv[1]<-.05||uv[1]>1.05)continue;if(!isWild(it)){stash(it.type,1,it);moved++;}delete state.items[k];removeObj('items',k);}
       if(moved)setTimeout(()=>toast(`${moved} thing${moved>1?'s':''} under your connector went to storage`,true),800);save();}const g=fillMesh(S,f);g.traverse(o=>{o.userData.kind='fills';o.userData.key=id;});fillG.add(g);}uploadLots();}
 /* walking: floors on each level and the roof are surfaces; the two side walls block */
 function fillSurfaces(d){const out=[];for(const S of fillShapes.values()){
@@ -4498,7 +4506,7 @@ $('fillPanel').addEventListener('click',e=>{const E=fillEdit;if(!E)return;const 
   if(b.id==='fillDel'){begin();changed();state.credits+=Math.floor(fillCost(state.fills[E.id])/2)+fillPaid(state.fills[E.id]);delete state.fills[E.id];closeFillPanel();rebuild();commit();return toast('Connector removed',true);}
   if(b.id==='fillOk'){const cost=fillDue(E);if(state.credits<cost)return toast(`Not enough credits · ₵${fmt(cost)}`);
     begin();changed();state.credits-=cost;fillFloorMark(E);state.fills=state.fills||{};state.fills[E.id||'C'+Date.now().toString(36)]=f;const was=E.id;{const S=fillShape(f);if(S)for(const[k,it]of Object.entries(state.items)){if(it.lot||!isWild(it))continue;const uv=fillUV(S,new V3(...it.p).normalize());if(uv&&uv[0]>-.05&&uv[0]<1.05&&uv[1]>-.05&&uv[1]<1.05){delete state.items[k];removeObj('items',k);}}
-    let moved=0;if(S&&f.levels.includes(0))for(const[k,it]of Object.entries(state.items)){if(it.lot||isWild(it)||it.type==='wreck')continue;const uv=fillUV(S,new V3(...it.p).normalize());if(uv&&uv[0]>-.05&&uv[0]<1.05&&uv[1]>-.05&&uv[1]<1.05){cropStash(it);stash(it.type);delete state.items[k];removeObj('items',k);moved++;}}
+    let moved=0;if(S&&f.levels.includes(0))for(const[k,it]of Object.entries(state.items)){if(it.lot||isWild(it)||it.type==='wreck')continue;const uv=fillUV(S,new V3(...it.p).normalize());if(uv&&uv[0]>-.05&&uv[0]<1.05&&uv[1]>-.05&&uv[1]<1.05){cropStash(it);stash(it.type,1,it);delete state.items[k];removeObj('items',k);moved++;}}
     if(moved)toast(`${moved} thing${moved>1?'s':''} under the connector went to your storage`,true);}closeFillPanel();rebuild();commit();doneTool();toast(was?(cost<0?`Connector updated · +₵${fmt(-cost)}`:'Connector updated'):`Connector built · ₵${fmt(cost)}`,true);}});
 function lotUnder(){for(const h of ray.intersectObjects(groups.lots.children,true)){let a=h.object;while(a&&!a.userData.kind)a=a.parent;if(a?.userData.kind==='lots')return{lot:a.userData.key,d:h.point.clone().normalize()};}return null;}
 let hexSig='';
@@ -4674,6 +4682,8 @@ function selBoxShow(S){if(!S){selBox.visible=false;return;}selBox.visible=true;c
   quad(O,S.x0-W/2,S.y0-W/2,S.x1+W/2,S.y0+W/2,nx,1);quad(O,S.x0-W/2,S.y1-W/2,S.x1+W/2,S.y1+W/2,nx,1);
   quad(O,S.x0-W/2,S.y0+W/2,S.x0+W/2,S.y1-W/2,1,ny);quad(O,S.x1-W/2,S.y0+W/2,S.x1+W/2,S.y1-W/2,1,ny);
   selBox.children.forEach((m,i)=>{m.geometry.dispose();m.geometry=new THREE.BufferGeometry();m.geometry.setAttribute('position',new THREE.Float32BufferAttribute(i?O:F,3));});}
+/* what a thing out in the open keeps when it's copied: its look, its size, how high it stands on a table, a sofa's length, a bed's size */
+var CLIP_F=['fin','hw','sz','lk','pk','y','len','bw','bl'];
 function makeClip(SA){const c=SA.c,[e1,e2]=basisAt(c),loc=d=>{const q=d.clone().multiplyScalar(R/d.dot(c)).addScaledVector(c,-R);return[q.dot(e1),q.dot(e2)];},ang=v=>Math.atan2(v.dot(e2),v.dot(e1));
   const S=selContents(SA),out={lots:[],items:[],cost:0};
   for(const id of S.lots){const L=state.lots[id],src={walls:[],floors:[],items:[]};
@@ -4681,16 +4691,16 @@ function makeClip(SA){const c=SA.c,[e1,e2]=basisAt(c),loc=d=>{const q=d.clone().
     for(const f of Object.values(state.floors))if(f.lot===id){src.floors.push({...f});out.cost+=priceOf('floors',f);}
     for(const it of Object.values(state.items))if(it.lot===id){src.items.push({...it});out.cost+=priceOf('items',it);}
     out.cost+=lotPrice(L.w,L.h);out.lots.push({xy:loc(new V3(...L.c)),a:ang(new V3(...L.ex)),w:L.w,h:L.h,...(L.hs?{hs:{...L.hs}}:{}),...(L.wt?{wt:{...L.wt}}:{}),src});}
-  for(const k of S.items){const it=state.items[k];out.items.push({type:it.type,color:it.color,fin:it.fin,hw:it.hw,sz:it.sz,lk:it.lk,pk:it.pk,xy:loc(new V3(...it.p)),a:ang(new V3(...it.f))});out.cost+=priceOf('items',it);}
+  for(const k of S.items){const it=state.items[k];const own={};for(const f of CLIP_F)if(it[f]!=null)own[f]=it[f];out.items.push({type:it.type,color:it.color,...own,xy:loc(new V3(...it.p)),a:ang(new V3(...it.f))});out.cost+=priceOf('items',it);}
   return out;}
 function clipPlan(P,th){const[e1,e2]=basisAt(P),cs=Math.cos(th),sn=Math.sin(th);
   const toDir=([x,z])=>P.clone().multiplyScalar(R).addScaledVector(e1,x*cs-z*sn).addScaledVector(e2,x*sn+z*cs).normalize();
   const dirA=(d,a)=>{const v=e1.clone().multiplyScalar(Math.cos(a+th)).addScaledVector(e2,Math.sin(a+th));v.addScaledVector(d,-v.dot(d)).normalize();return v;};
   const lots=clip.lots.map(L=>{const c=toDir(L.xy);return{rec:{c:c.toArray(),ex:dirA(c,L.a).toArray(),w:L.w,h:L.h,...(L.hs?{hs:{...L.hs}}:{}),...(L.wt?{wt:{...L.wt}}:{})},src:L.src};});
-  /* a parking lot: only where the planet has none yet */const one=t=>ITEM_BY[t]?.onePerPlanet&&Object.values(state.items).some(x=>x.type===t),items=clip.items.filter(it=>!one(it.type)).map(it=>{const p=toDir(it.xy);const n={type:it.type,color:it.color,p,f:dirA(p,it.a)};for(const k of['fin','hw','sz','lk','pk'])if(it[k]!=null)n[k]=it[k];return n;});
+  /* a parking lot: only where the planet has none yet */const one=t=>ITEM_BY[t]?.onePerPlanet&&Object.values(state.items).some(x=>x.type===t),items=clip.items.filter(it=>!one(it.type)).map(it=>{const p=toDir(it.xy);const n={type:it.type,color:it.color,p,f:dirA(p,it.a)};for(const k of CLIP_F)if(it[k]!=null)n[k]=it[k];return n;});
   const N=clipNeed();let bad=matHave('stone')<N.stone||matHave('wood')<N.wood||state.credits<N.cr?'money':'';
   if(!bad)for(const L of lots)if(!lotValid(L.rec)){bad='room';break;}
-  if(!bad)for(const it of items){const def=ITEM_BY[it.type];if(!def)continue;const r=radOf(it.type);if(it.type==='rkpark'?rkpFits(it.p,it.f,it):def.bridge?!bridgeOk(it.p,r):!freeOk(it.p,r)){bad='room';break;}}
+  if(!bad)for(const it of items){const def=ITEM_BY[it.type];if(!def||it.y/* on a table that comes along */)continue;const r=radOf(it.type);if(it.type==='rkpark'?rkpFits(it.p,it.f,it):def.bridge?!bridgeOk(it.p,r):!freeOk(it.p,r)){bad='room';break;}}
   return{lots,items,bad};}
 /* what a paste costs: its lots in stone, its log walls in wood */
 const clipNeed=()=>({stone:clip.lots.reduce((a,L)=>a+lotStone(L.w,L.h),0),wood:clip.lots.reduce((a,L)=>a+wallWood(L.src.walls),0),cr:clip.lots.reduce((a,L)=>a+L.src.floors.reduce((q,f)=>q+(f.ceil?0:FLOOR_BY[f.style]?.price||0),0),0)}),clipTxt=()=>{const N=clipNeed();return[N.stone&&`${N.stone} stone`,N.wood&&`${N.wood} wood`,N.cr&&`₵${fmt(N.cr)}`].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1')||'free';};
@@ -4699,7 +4709,7 @@ function applyPaste(plan){begin();changed();{const N=clipNeed();matAdd('stone',-
     for(const w of L.src.walls){const n={...w,lot:id};delete n.door;delete n.win;delete n.bp;delete n.pw;if(n.style==='log')n.pw=1;const k=wk(id,n.i,n.j,n.d,n.l);state.walls[k]=BP('walls',n);if(w.win){state.windows=state.windows||{};state.windows[k]={...w.win};}if(w.door){const dd={...w.door};delete dd.bp;state.doors[k]=BP('doors',dd);}}
     for(const f of L.src.floors){const n={...f,lot:id};delete n.bp;floorMark(n);state.floors[fk(id,f.i,f.j,f.l)]=BP('floors',n);}
     for(const it of L.src.items){const n={...it,lot:id};delete n.bp;if(ITEM_BY[n.type]?.grow)n.t0=now;state.items[itemKeyFor(n)]=BP('items',n);}}
-  for(const it of plan.items){if(!ITEM_BY[it.type])continue;const n={type:it.type,p:it.p.toArray(),f:it.f.toArray()};for(const k of['color','fin','hw','sz','lk','pk'])if(it[k]!=null)n[k]=it[k];if(ITEM_BY[it.type].grow)n.t0=now;state.items['f'+nid()]=BP('items',n);}
+  for(const it of plan.items){if(!ITEM_BY[it.type])continue;const n={type:it.type,p:it.p.toArray(),f:it.f.toArray()};for(const k of['color',...CLIP_F])if(it[k]!=null)n[k]=it[k];if(ITEM_BY[it.type].grow)n.t0=now;state.items['f'+nid()]=BP('items',n);}
   rebuild();commit();renderTray();toast('Pasted',true);}
 function openSelPop(){const S=selContents(selArea);styPopHide();popSel={kind:'sel'};$('popT').textContent='Selection';$('popC').hidden=true;
   $('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${S.lots.length} lot${S.lots.length===1?'':'s'} and ${S.items.length} outdoor thing${S.items.length===1?'':'s'}</p><button data-p="copy">Copy</button><button data-p="clearsel">Clear selection</button>`;
@@ -5850,7 +5860,7 @@ function beltList(){const B=BELT;
     if(tool==='skybridge')return theme==='earth'?[{key:'skyst:plank',act:'skyst:plank',name:'Plank sky bridge',price:'Style',icon:FLOOR_BY_ID.plank?.icon||FLOORS[0].icon,on:skyStyle!=='log'},{key:'skyst:log',act:'skyst:log',name:'Log sky bridge',price:'Style',icon:iconUrl(WALL_BY.log?.icon),on:skyStyle==='log'}]:[];}
   B.view='cat';
   if(B.cat==='storage'){B.path='Storage';const out=[];
-    for(const[kind,arr]of[['item',ITEMS],['door',DOORS],['win',WINDOWS]])for(const x of arr)if(stored(x.id)>0){const e=entryOf({kind,x});e.key='st:'+e.key;e.price=`×${stored(x.id)}`;e.sub='';e.sell=x.id;e.sellP=Math.floor(x.price/2);out.push(e);}
+    for(const[kind,arr]of[['item',ITEMS],['door',DOORS],['win',WINDOWS]])for(const x of arr)if(stored(x.id)>0)for(const c of kind==='item'?lookCards(x.id):[{o:null,n:stored(x.id)}]){const e=entryOf({kind,x}),i=c.o?lookList(x.id).findIndex(o=>lookEq(o,c.o))+1:0;e.key='st:'+e.key+(c.o?JSON.stringify(c.o):'');e.price=`×${c.n}`;if(kind==='item'&&x.sty&&x.sty.styles.length>1)e.price+=' · '+styOf({type:x.id,...c.o}).name;e.sub='';e.sell=x.id+(i?':'+i:'');e.sellP=Math.floor(x.price/2);e.look='';/* the look it had (12w8b2) */if(kind==='item'){e.model=()=>x.make({type:x.id,...c.o});e.take={t:x.id,o:c.o||{},use:c.o};e.on=e.on&&!!STY.take&&lookEq(STY.take.use,c.o);}out.push(e);}
     return out;}
   if(B.cat==='structure'){B.path='Structure';
     const wi=iconUrl(WALL_BY[BELT.lastW||'log']?.icon)||iconUrl(WALLS.find(avail)?.icon),fi=(FLOOR_BY_ID?.[floorStyle]||FLOORS.find(avail))?.icon;
@@ -5858,7 +5868,7 @@ function beltList(){const B=BELT;
     return[...BCORE,...(clip?[['paste','Paste']]:[])].map(([id,n])=>({key:'tool:'+id,act:'tool:'+id,toolId:id,name:n,price:STYLE_TOOLS.has(id)||id==='fence'?'Styles ›':'',icon:icon[id],css:css[id],glyph:BGLYPH[id],on:tool===id,...(id==='fence'?{model:()=>fenceModel(BELT.lastF||'fpicket'),on:beltFence()}:id==='wall'?{on:tool==='wall'&&!isFence({style:wallStyle})}:id==='level'?{model:()=>lvModel(LV_OPTS[1])}:id==='roof'?{model:()=>roofModel({shape:ROOF.shape,rw:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined})}:{})}));}
   const rooms=beltRooms(B.cat),name=BCATS.find(c=>c[0]===B.cat)[1];
   const R0=B.room&&rooms.find(r=>r.id===B.room);if(B.room&&!R0)B.room=null;
-  if(!B.room){B.path=name;return rooms.map(r=>{const f=r.list[0].x;return{key:'room:'+r.id,act:'room:'+r.id,name:r.name,price:`${r.list.length} ${r.list.length===1?'style':'styles'}`,model:()=>f.make(),room:true,on:false};});}
+  if(!B.room){B.path=name;return rooms.map(r=>{const f=r.list[0].x;return{key:'room:'+r.id,act:'room:'+r.id,name:r.name,price:`${r.list.length} ${r.list.length===1?'thing':'things'}`,model:()=>f.make(f.sty?styNew(f):undefined),room:true,on:false};});}
   /* doors come in kinds: pick one, then the door */
   if(R0.id==='doors'){const S=DOOR_SETS.map(([id,n])=>[id,n,R0.list.filter(e=>e.x.set===id)]).filter(q=>q[2].length),c=S.find(q=>q[0]===B.sub);if(!c){B.sub=null;B.path=name+' › Doors';return S.map(([id,n,l])=>({key:'dset:'+id,act:'dset:'+id,name:n,price:`${l.length} ${l.length===1?'style':'styles'}`,model:()=>l[0].x.make(),sub:'',dset:id,on:false}));}
     B.path=name+' › Doors › '+c[1];return c[2].map(entryOf);}
@@ -5890,7 +5900,7 @@ const BELT_S=1.8,RING={off:0x8f6bff,hover:0xffd66b,on:0x7ff6ff};
 function slotX(i){return -BELT.G.halfW+BELT_S*.75+i*BELT_S;}
 function offRange(){const n=BELT.slots.length,span=n?(n-1)*BELT_S:0,view=2*BELT.G.halfW-1.5*BELT_S;return[0,Math.max(0,span-view)];}
 function beltModel(e){let m;
-  if(e.model){try{m=e.model();}catch(err){m=null;}}
+  if(e.model){try{m=e.model();}catch(err){m=null;e.bad=1;}}
   if(!m){/* a display panel for textures (wall, floor, ceiling and lot styles) */m=new THREE.Group();
     const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
     const hx=(e.css||'').match(/#[0-9a-f]{6}/gi)||[];x.fillStyle=hx[hx.length-1]||'#555';x.fillRect(0,0,128,128);if(hx[0]){x.fillStyle=hx[0];x.fillRect(0,23,128,8);x.fillRect(0,100,128,8);}
@@ -5900,7 +5910,7 @@ function beltModel(e){let m;
     const p=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.06),[fr,fr,fr,fr,face,fr]);p.position.y=.62;p.rotation.x=-.12;m.add(p);
     const leg=new THREE.Mesh(new THREE.BoxGeometry(.08,.2,.08),fr);leg.position.y=.1;m.add(leg);m.userData.panel=1;}
   /* fit it on the pedestal: about 1.05 tall and 1.25 across */
-  const b=new THREE.Box3().setFromObject(m),sz=b.getSize(new V3());const s=Math.min(.98/Math.max(sz.y,.01),1.02/Math.max(sz.x,sz.z,.01),m.userData.panel?1:3);
+  const b=shownBox(m),sz=b.getSize(new V3());const s=Math.min(.98/Math.max(sz.y,.01),1.02/Math.max(sz.x,sz.z,.01),m.userData.panel?1:3);
   const wrap=new THREE.Group(),inner=new THREE.Group();inner.add(m);m.position.sub(new V3((b.min.x+b.max.x)/2,b.min.y,(b.min.z+b.max.z)/2));inner.scale.setScalar(s);wrap.add(inner);wrap.userData.inner=inner;
   m.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});return wrap;}
 function makeSlot(e,i){const G=BELT.G,g=new THREE.Group();g.position.set(slotX(i)-BELT.off,0,0);
@@ -5925,6 +5935,7 @@ function beltRender(){if(!BELT)return;const B=BELT;
   $('beltPath').textContent=B.path||'';$('beltBack').hidden=!(B.room||B.view==='tool');
   const em=!list.length?(B.cat==='storage'?'Storage is empty. Click a placed thing and choose Put in storage, or pick it up with the Delete tool.':B.view==='tool'?'No styles to choose here.':BEMPTY[B.cat]||'Nothing here yet.'):'';
   $('beltEmpty').hidden=!em;$('beltEmpty').textContent=em;
+  /* what couldn't be drawn yet while the page was loading: once more */if(!B.again&&B.slots.some(s=>s.e.bad)&&!fp){B.again=1;B.key='';}
   if(key!==B.key){B.key=key;
     /* the old run tumbles off the back of the belt, the new one rolls in from the right */
     for(const s of B.slots){s.leave=0;s.lab.style.opacity=0;B.leaving.push(s);}
@@ -5959,7 +5970,7 @@ function beltHit(ev){const G=BELT.G,rc=G.cv.getBoundingClientRect();G.ptr.set((e
 function beltPick(s){const e=s.e;
   if(e.room){BELT.room=e.act.split(':')[1];BELT.sub=null;beltRender();return;}if(e.dset){BELT.sub=e.dset;beltRender();return;}if(e.fset){BELT.fs=e.fset;beltRender();return;}
   if(e.toolId){const was=tool===e.toolId;BELT.cat='structure';doAct(e.act);BELT.view=(!was&&STYLE_TOOLS.has(e.toolId))||(e.toolId==='fence'&&beltFence())?'tool':'cat';renderTray();return;}
-  doAct(e.act);renderTray();}
+  /* another look of the same thing from the storage: that one instead */if(e.take&&!e.on&&tool==='item'&&itemType===e.take.t)setTool('look');STY.take=e.take||null;doAct(e.act);renderTray();}
 function beltSetup(){BELT={cat:'structure',room:null,view:'cat',slots:[],leaving:[],off:0,vel:0,key:'',G:null,hover:null,drag:null,enter:null,path:''};
   BELT.G=beltInit();
   $('bcats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;BELT.cat=b.dataset.cat;BELT.room=null;BELT.view='cat';
@@ -10466,10 +10477,8 @@ PWR_USE.microwave=1;
 TOP_H.kcounter=TOP_H.kcounter1=KC_H;
 RAD.kcounter=.75;RAD.kcounter1=.48;RAD.stove=.75;RAD.microwave=.42;
 /* what may stand on a table or a worktop */
-function onTopOk(type,sz){return type==='microwave'||type==='statue'&&sz<=ON_TOP_MAX;}
+function onTopOk(type,sz){return type==='microwave'||type==='mlampt'||type==='statue'&&sz<=ON_TOP_MAX;}
 
-/* a worktop that's moved takes along what stands on it */
-function kcCarry(from,key,rec){if(rec.type!=='kcounter'&&rec.type!=='kcounter1'||from===key)return;const t=state.items[from+'|t'];if(!t||!rec.lot)return;delete state.items[from+'|t'];removeObj('items',from+'|t');const m={...t};for(const f of['lot','l','i','j','gx','gy'])if(rec[f]!=null)m[f]=rec[f];else delete m[f];m.rot=rec.rot||0;state.items[key+'|t']=m;addObj('items',key+'|t',m);}
 
 /* ================= shapes the kit lacks ================= */
 /* a rounded oblong; frame(): one with a rounded window in it, d thick, its back at z 0 */
@@ -11243,7 +11252,7 @@ function lotFits(F,rec,selfKey,o={}){const l=rec.l||0,f=footRect(rec),e=1e-4,st=
 /* the key a lot thing is kept under */
 function itemKeyFor(rec){const def=ITEM_BY[rec.type]||{},k=fk(rec.lot,rec.i,rec.j,rec.l);
   if(rec.gx!=null&&!def.stairs){
-    if(def.wall){const th=(rec.rot||0)*Math.PI/2,a=(rec.gx-rec.i-.5)*Math.cos(th)-(rec.gy-rec.j-.5)*Math.sin(th);return k+'|w'+Math.round(rec.rot||0)+'@'+Math.round(a*6);}
+    if(def.wall){const th=(rec.rot||0)*Math.PI/2,a=(rec.gx-rec.i-.5)*Math.cos(th)-(rec.gy-rec.j-.5)*Math.sin(th);return k+'|w'+wallTurn(rec)+'@'+Math.round(a*6);}
     const s=k+'|s'+Math.round((rec.gx-rec.i)*6)+','+Math.round((rec.gy-rec.j)*6);return rec.y?s+'|t':rec.el?s+'|e':def.pipe?s+'|p':s;}
   if(def.wall)return k+'|w'+Math.round(rec.rot||0);
   return rec.y?k+'|t':k;}
@@ -11255,11 +11264,29 @@ function lotTableAt(lot,l,gi,gj){for(const[k,it]of Object.entries(state.items)){
 /* the walls of tile (i, j), side r (the way a painting there faces): r 0 hangs on the line y = j, 1 on x = i, 2 on y = j+1, 3 on x = i+1 */
 const sideWall=(lot,i,j,l,r)=>r===0?wk(lot,i,j,0,l):r===1?wk(lot,i,j,1,l):r===2?wk(lot,i,j+1,0,l):wk(lot,i+1,j,1,l);
 const wallOk=k=>!!state.walls[k]&&!isFence(state.walls[k])&&!state.walls[k].bp&&!doorsOn(k)&&!winHoles(state.walls[k]).length;
+/* which way a wall thing faces: 0..3 on straight walls (`sideWall`), .5 and 2.5 on the two faces of a diagonal d 3, 1.5 and 3.5 on those of a d 2.
+   On a diagonal too it stands half a tile in front of its wall (gx, gy), as everywhere */
+const wallTurn=rec=>Math.round((rec.rot||0)*2)/2%4;
+/* how it lies on its diagonal: d, its line (the wall piece it starts from has i 0), m the middle and h half its width along it (1 = one piece of wall) */
+function diagLie(rec,sz){const r=wallTurn(rec),d=r===.5||r===2.5?3:2,th=r*Math.PI/2,D=WALL_DIR[d],c=itemC(rec),x=c[0]-Math.sin(th)*.5,y=c[1]-Math.cos(th)*.5,b=footBox(sz?{...rec,sz}:rec),sg=Math.sign(Math.cos(th)*D[0]);
+  return{r,d,line:Math.round((y-D[1]*x)*1e3)/1e3,m:x+sg*(b.x0+b.x1)/2/T/Math.SQRT2,h:(b.x1-b.x0)/2/T/Math.SQRT2};}
+const diagKey=(lot,l,L,i)=>wk(lot,i,Math.round(L.line+WALL_DIR[L.d][1]*i),L.d,l||0);
+const diagWall=(rec,r)=>{const L=diagLie({...rec,rot:r});return diagKey(rec.lot,rec.l,L,Math.floor(L.m+1e-6));};
+/* why it can't hang there: '' it can */
+function diagWhy(rec,self,sz){const L=diagLie(rec,sz);for(let i=Math.floor(L.m-L.h+.02);i<Math.ceil(L.m+L.h-.02);i++)if(!wallOk(diagKey(rec.lot,rec.l,L,i)))return'nowall';
+  for(const[k,it]of Object.entries(state.items)){if(k===self||it.lot!==rec.lot||(it.l||0)!==(rec.l||0)||!ITEM_BY[it.type]?.wall||wallTurn(it)!==L.r)continue;const o=diagLie(it);if(Math.abs(o.line-L.line)<.02&&Math.abs(o.m-L.m)<o.h+L.h-.015)return'taken';}return'';}
+/* on the diagonal wall in tile (i, j), on the side the mouse is on; pushed along if it would stick out past the wall's end */
+function diagSpot(lot,F,i,j,u,v,l,what){let best=null;for(const d of[2,3]){const e=d===2?(v-u)/Math.SQRT2:(u+v-1)/Math.SQRT2;if(wallOk(wk(lot,i,d===2?j:j+1,d,l))&&(!best||Math.abs(e)<best.dist))best={d,e,dist:Math.abs(e)};}
+  if(!best)return null;const{d,e,dist}=best,side=d===2?(e>0?3.5:1.5):e>0?.5:2.5,th=side*Math.PI/2,D=WALL_DIR[d],line=d===2?j-i:j+1+i,rec={type:'painting',...what,lot,l,rot:side};
+  const at=m=>{rec.gx=m+Math.sin(th)*.5;rec.gy=line+D[1]*m+Math.cos(th)*.5;return diagLie(rec);},L=at(0),off=L.m;let a=i,b=i+1;while(b-a<9&&wallOk(diagKey(lot,l,L,a-1)))a--;while(b-a<9&&wallOk(diagKey(lot,l,L,b)))b++;
+  let m=Math.round((i+(d===2?(u+v)/2:(u+1-v)/2))*6)/6;if(b-a>2*L.h)m=cl(m,a+L.h,b-L.h);at(m-off);const why=diagWhy(rec,moving?.key),q=x=>Math.round(x*1e6)/1e6,o={lot,l,gx:q(rec.gx),gy:q(rec.gy)};[o.i,o.j]=tileOf(F,[o.gx,o.gy]);
+  return{rec:o,side,bad:!!why,why,dist,hl:{x0:i,y0:j,x1:i+1,y1:j+1,w:3,h:3}};}
 /* a painting with the mouse at (gi, gj): on the wall of that tile nearest the mouse, slid along it to the small square
    under the mouse. It needs wall behind all of it (no door or window) and no other painting there.
    → {rec, side, bad, why, hl (the squares in front of it)} */
 function paintSpot(lot,F,gi,gj,l,what){const i=cl(Math.floor(gi),0,F.w-1),j=cl(Math.floor(gj),0,F.h-1),u=gi-i,v=gj-j;
   const order=[[0,v],[1,u],[2,1-v],[3,1-u]].sort((a,b)=>a[1]-b[1]).map(a=>a[0]),side=order.find(r=>wallOk(sideWall(lot,i,j,l,r)));
+  {const D=diagSpot(lot,F,i,j,u,v,l,what);if(D&&(side==null||D.dist<[v,u,1-v,1-u][side]))return D;}
   const mid={lot,i,j,l,gx:i+.5,gy:j+.5};if(side==null)return{rec:mid,side:-1,bad:true,why:'nowall',hl:{x0:i,y0:j,x1:i+1,y1:j+1,w:3,h:3}};
   const b=footBox(what||{type:'painting'}),n=Math.max(1,Math.ceil((b.x1-b.x0)/SUB-.15)),th=side*Math.PI/2,ax=[Math.cos(th),-Math.sin(th)],horiz=Math.abs(ax[0])>.5,sg=horiz?ax[0]:ax[1],cx=(b.x0+b.x1)/2/T;
   /* along the wall: its squares centred on the mouse, on the grid, kept on the lot */
@@ -11269,13 +11296,13 @@ function paintSpot(lot,F,gi,gj,l,what){const i=cl(Math.floor(gi),0,F.w-1),j=cl(M
   const line=side===0?j:side===1?i:side===2?j+1:i+1,a0=Math.floor(e0+1e-6),a1=Math.ceil(e0+n/3-1e-6);let bad=false,why='';
   for(let a=a0;a<a1;a++)if(!wallOk(horiz?wk(lot,a,line,0,l):wk(lot,line,a,1,l))){bad=true;why='nowall';break;}
   const hl=horiz?{x0:e0,x1:e0+n/3,y0:side===0?j:j+2/3,y1:side===0?j+1/3:j+1,w:n,h:1}:{x0:side===1?i:i+2/3,x1:side===1?i+1/3:i+1,y0:e0,y1:e0+n/3,w:1,h:n};
-  if(!bad)for(const[k,it]of Object.entries(state.items)){if(it.lot!==lot||(it.l||0)!==l||!ITEM_BY[it.type]?.wall||Math.round(it.rot||0)!==side||k===moving?.key)continue;
+  if(!bad)for(const[k,it]of Object.entries(state.items)){if(it.lot!==lot||(it.l||0)!==l||!ITEM_BY[it.type]?.wall||wallTurn(it)!==side||k===moving?.key)continue;
     const c=itemC(it),pc=horiz?c[1]:c[0];if(Math.abs(pc-(horiz?rec.gy:rec.gx))>.01)continue;const ob=footBox(it),oc=(horiz?c[0]:c[1])+sg*(ob.x0+ob.x1)/2/T,oh=(ob.x1-ob.x0)/T/2;
     if(Math.abs(oc-mA)<n/6+oh-.02){bad=true;why='taken';break;}}
   return{rec,side,bad,why,hl};}
 /* a painting on a log wall hangs out in front of the round logs (they bulge past the wall's line), not inside them:
    how far to move it into the room, in tile units */
-function paintWallOff(rec,side){const c=itemC(rec),r=Math.round(side??rec.rot??0),w=state.walls[sideWall(rec.lot,Math.floor(c[0]+1e-6),Math.floor(c[1]+1e-6),rec.l,r)];
+function paintWallOff(rec,side){const c=itemC(rec),r=wallTurn({rot:side??rec.rot}),w=state.walls[r%1?diagWall(rec,r):sideWall(rec.lot,Math.floor(c[0]+1e-6),Math.floor(c[1]+1e-6),rec.l,r)];
   const logs=w&&w.style==='log'&&typeof LOGC!=='undefined'&&LOGC.ready;if(!logs)return[0,0];
   const o=.13/T,th=r*Math.PI/2;return[Math.sin(th)*o,Math.cos(th)*o];}
 /* the blue (or red) squares under the thing you're placing */
@@ -11470,7 +11497,7 @@ function lvHover(P){if(lvl){hideAll();setHint('Only the ground level of a lot ca
   const i=cl(Math.floor(P.gi),0,F.w-1),j=cl(Math.floor(P.gj),0,F.h-1);if(drag?.type==='level'){if(P.lot!==drag.lot)return;drag.ci=i;drag.cj=j;}const q=drag?.type==='level'?rect(drag):[i,j,i,j],k='lv'+P.lot+q+LVT;if(k===hoverKey)return;hoverKey=k;clearGhost();setHL(F,...q,storeBlocks(P.lot));const h=lvH(F,i,j);setHint(`${lvOpt()[1]} · ${(q[2]-q[0]+1)*(q[3]-q[1]+1)} tile${q[0]===q[2]&&q[1]===q[3]?'':'s'}${h?` · now ${h>0?'+':''}${h.toFixed(2)} m`:''}`);}
 function lvApply(d){if(storeBlocks(d.lot))return toast('You can only build on your own lot');const L=state.lots[d.lot],[a,b,c,e]=rect(d),o=lvOpt()[2];let n=0,door=0,lim=0;begin();changed();const hs={...(L.hs||{})},hs0={...hs};for(let i=a;i<=c;i++)for(let j=b;j<=e;j++){if(lvNearDoor(d.lot,i,j)){door++;continue;}const k=i+','+j,h0=hs[k]||0;/* the height you pick is the tile's height, whatever it was before (the user's rule) */let h=o==null?0:o;const q=Math.max(LEVEL.MIN,Math.min(LEVEL.MAX,h));if(q!==h)lim++;h=q;if(h===h0)continue;if(h)hs[k]=h;else delete hs[k];n++;}
   if(Object.keys(hs).length)L.hs=hs;else delete L.hs;poolSync(L);/* steps that no longer lead anywhere go; so does what stood across the new edge */let gone=0;for(const[k,it]of Object.entries(state.items)){if(it.lot!==d.lot||it.l)continue;if(it.type==='steps'&&stepRise(it)<.1){delete state.items[k];gone++;}}
-  beltsLevel(d.lot,hs0);rebuild();const F=LF.get(d.lot);for(const[k,it]of Object.entries(state.items)){if(it.lot!==d.lot||it.l||it.y||it.type==='steps'||it.type==='roof'||ITEM_BY[it.type]?.stairs||ITEM_BY[it.type]?.wall)continue;const r=lotFits(F,it,k);if(!r.ok&&(r.why==='a step in the ground'||r.why==='the ground')){delete state.items[k];cropStash(it);stash(it.type,beltUnits(it));gone++;}}if(gone)rebuild();
+  beltsLevel(d.lot,hs0);rebuild();const F=LF.get(d.lot);for(const[k,it]of Object.entries(state.items)){if(it.lot!==d.lot||it.l||it.y||it.type==='steps'||it.type==='roof'||ITEM_BY[it.type]?.stairs||ITEM_BY[it.type]?.wall)continue;const r=lotFits(F,it,k);if(!r.ok&&(r.why==='a step in the ground'||r.why==='the ground')){delete state.items[k];cropStash(it);stash(it.type,beltUnits(it),it);gone++;}}if(gone)rebuild();
   commit();toast(n?`${n} tile${n>1?'s':''} ${o==null?'level again':o>0?'raised':'lowered'}`+(door?' · tiles beside a door stay level':'')+(gone?' · things across the new edge went to your storage':''):door?'Tiles beside a door stay level':lim?(o>0?'That\'s as high as it goes':'That\'s as deep as it goes'):'Nothing to change',!!n);}
 function lvDown(P){if(lvl)return toast('Go down to level 1 · only the ground can be raised or lowered');if(!P)return toast('Point at a lot');if(lvWet())return poolClick(P);if(lvStep()){updateHover();if(!hover?.rec||hover.bad)return toast(hover?.rec?'No room for steps there':'Steps go beside a raised or lowered part');begin();changed();const r=hover.rec;state.items[itemKeyFor(r)]=r;rebuild();commit();hoverKey='~';toast('Steps built',true);return;}
   drag={type:'level',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
@@ -12382,9 +12409,9 @@ mir('mirdress','Dressing table with three mirrors',560,{w:1.11,h:1.59,d:.52,fin:
 
 /* their own room in the build menu */{const i=BROOMS.house.findIndex(r=>r[0]==='living');BROOMS.house.splice(i+1,0,['mirrors','Mirrors',MIRRORS]);}
 /* room to grow on its wall: wall behind all of it, nothing else hanging there */
-{const f0=freeOkSz;freeOkSz=function(key,rec,v){const def=ITEM_BY[rec.type];if(!def?.mirror||!def.wall)return f0(key,rec,v);freeWhy='';const F=LF.get(rec.lot);if(!F)return true;const r=Math.round(rec.rot||0),l=rec.l||0,h=r%2===0,span=it=>{const b=footBox(it),th=r*PI/2,sg=h?Math.cos(th):-Math.sin(th),c=itemC(it),m=(h?c[0]:c[1])+sg*(b.x0+b.x1)/2/T,q=(b.x1-b.x0)/2/T;return[m-q,m+q];},[a,b]=span({...rec,sz:v}),j=Math.floor((h?rec.gy:rec.gx)+1e-6),line=r===0||r===1?j:j+1;
+{const f0=freeOkSz;freeOkSz=function(key,rec,v){const def=ITEM_BY[rec.type];if(!def?.mirror||!def.wall)return f0(key,rec,v);freeWhy='';const F=LF.get(rec.lot);if(!F)return true;if(wallTurn(rec)%1){const y=diagWhy(rec,key,v);if(y)freeWhy=y==='taken'?'what hangs next to it':'a door, a window or the end of the wall';return !y;}const r=wallTurn(rec),l=rec.l||0,h=r%2===0,span=it=>{const b=footBox(it),th=r*PI/2,sg=h?Math.cos(th):-Math.sin(th),c=itemC(it),m=(h?c[0]:c[1])+sg*(b.x0+b.x1)/2/T,q=(b.x1-b.x0)/2/T;return[m-q,m+q];},[a,b]=span({...rec,sz:v}),j=Math.floor((h?rec.gy:rec.gx)+1e-6),line=r===0||r===1?j:j+1;
     if(a<-.01||b>(h?F.w:F.h)+.01){freeWhy='the end of the wall';return false;}for(let k=Math.floor(a+.02);k<Math.ceil(b-.02);k++)if(!wallOk(h?wk(rec.lot,k,line,0,l):wk(rec.lot,line,k,1,l))){freeWhy='a door, a window or the end of the wall';return false;}
-    for(const[k,it]of Object.entries(state.items)){if(k===key||it.lot!==rec.lot||(it.l||0)!==l||!ITEM_BY[it.type]?.wall||Math.round(it.rot||0)!==r)continue;const c=itemC(it);if(Math.abs((h?c[1]:c[0])-(h?rec.gy:rec.gx))>.01)continue;const[p,q]=span(it);if(p<b-.02&&q>a+.02){freeWhy='the '+ITEM_BY[it.type].name.toLowerCase();return false;}}return true;};}
+    for(const[k,it]of Object.entries(state.items)){if(k===key||it.lot!==rec.lot||(it.l||0)!==l||!ITEM_BY[it.type]?.wall||wallTurn(it)!==r)continue;const c=itemC(it);if(Math.abs((h?c[1]:c[0])-(h?rec.gy:rec.gx))>.01)continue;const[p,q]=span(it);if(p<b-.02&&q>a+.02){freeWhy='the '+ITEM_BY[it.type].name.toLowerCase();return false;}}return true;};}
 /* shapes other things use too (the spiral stairs, 12w8s) */Object.assign(DK,{swp,rod,rope,curl,leafG,ballG:ball,domeG:dome});
 }
 /* ---------- painted paths (Build → Structure → Paths) ----------
@@ -12937,8 +12964,8 @@ function styKey(rec,L){const d=ITEM_BY[rec.type],S=d&&d.sty;if(!S)return'';const
 /* styles from another planet: once you've been there */
 const styOpen=st=>!st.from||been(st.from);
 /* the look you chose last, for the next one you put down */
-function styLast(def){const k=profile&&profile.looks&&profile.looks[def.id],L=styLook(def,k?{type:def.id,lk:k}:null);return styOpen(def.sty.by[L.s])?L:styLook(def,null);}
-function styKeep(def,L){const k=styPack(def,L),o={...(profile.looks||{})};if(k)o[def.id]=k;else delete o[def.id];profile.looks=o;clearTimeout(STY.sv);STY.sv=setTimeout(()=>{try{saveProfile();}catch(e){}},700);}
+function styLast(def){const h=lookTake(def.id);if(h&&h.o)return styLook(def,{type:def.id,...h.o});const k=profile&&profile.looks&&profile.looks[def.id],L=styLook(def,k?{type:def.id,lk:k}:null);return styOpen(def.sty.by[L.s])?L:styLook(def,null);}
+function styKeep(def,L){if(STY.take&&STY.take.t===def.id&&!popSel)STY.take.o=null;const k=styPack(def,L),o={...(profile.looks||{})};if(k)o[def.id]=k;else delete o[def.id];profile.looks=o;clearTimeout(STY.sv);STY.sv=setTimeout(()=>{try{saveProfile();}catch(e){}},700);}
 /* a new one's record, as far as its look goes */
 function styNew(def){if(!def.sty)return{};const lk=styPack(def,styLast(def));return lk?{type:def.id,lk}:{type:def.id};}
 /* how high its flat top is, metres (0: nothing can stand on it); its radius on open ground; its lamp (as LIT_LAMP); its seats */
@@ -13002,8 +13029,43 @@ function styPopClick(sel,b){const rec=state.items[sel.key],def=rec&&ITEM_BY[rec.
 /* something was put on the thing at key: what its look had standing there makes room (its def: clear:{t:'none'}) */
 function styMakeRoom(key){const rec=state.items[key],d=rec&&ITEM_BY[rec.type],c=d&&d.sty&&d.sty.clear;if(!c)return;const L=styLook(d,rec),rows=styRows(d,d.sty.by[L.s]);let n=0;for(const[k,v]of Object.entries(c))if(rows.some(r=>r[0]===k)&&L[k]!==v){L[k]=v;n=1;}if(!n)return;removeObj('items',key);const lk=styPack(d,L);if(lk)rec.lk=lk;else delete rec.lk;addObj('items',key,rec);}
 /* a table that's higher or lower now lifts what stands on it; without a flat top it goes to your storage */
-function styOnTop(key,rec){const top=styTopOf(rec);for(const[k,it]of Object.entries(state.items)){if(!it.y||k===key)continue;const on=rec.lot?k===key+'|t':!it.lot&&!rec.lot&&new V3(...it.p).distanceTo(new V3(...rec.p))*R<radOf(rec.type)*.8;if(!on)continue;removeObj('items',k);if(top){it.y=top;addObj('items',k,it);}else{stash(it.type);delete state.items[k];toast(`The ${ITEM_BY[it.type].name.toLowerCase()} on it went to your storage`,true);}}}
+function styOnTop(key,rec){const top=styTopOf(rec);for(const[k,it]of Object.entries(state.items)){if(!it.y||k===key)continue;const on=rec.lot?k===key+'|t':!it.lot&&!rec.lot&&new V3(...it.p).distanceTo(new V3(...rec.p))*R<radOf(rec.type)*.8;if(!on)continue;removeObj('items',k);if(top){it.y=top;addObj('items',k,it);}else{stash(it.type,1,it);delete state.items[k];toast(`The ${ITEM_BY[it.type].name.toLowerCase()} on it went to your storage`,true);}}}
 {const f0=finPopClick;finPopClick=function(sel,b){const r=state.items[sel.key];return r&&ITEM_BY[r.type]?.sty?styPopClick(sel,b):f0(sel,b);};}
+/* ---------- what a thing keeps when it isn't standing where it was (12w8b's looks) ----------
+   In the storage: state.storage only counts how many there are of each type; state.stLk[type] = [{lk, sz, color, fin, hw}, ...] is how those that didn't look the usual way looked,
+   the oldest first (never more than there are; the rest look the usual way). The Storage tab has a card for each look (`lookCards`); picking one sets STY.take = {t type, o its look (null: you chose
+   another in the panel), use which one leaves the storage}, and the next one you put down is that one (`lookOut`). Both are in `state`, so undo and redo bring them back.
+   On a table: what stands on a thing (key + '|t', or out in the open within its reach) goes with it when it's moved or turned (`topsCarry`) and to the storage when it's sold or put away (`topsDrop`) */
+const LOOK_F=['lk','sz','color','fin','hw'];
+function lookOf(rec){const o={};for(const f of LOOK_F)if(rec[f]!=null&&!(f==='sz'&&rec.sz===1))o[f]=rec[f];return Object.keys(o).length?o:null;}
+const lookEq=(a,b)=>LOOK_F.every(f=>JSON.stringify(a&&a[f]||null)===JSON.stringify(b&&b[f]||null));
+/* one goes in */
+function lookStash(rec){const o=lookOf(rec);if(!o||rec.dna)return;state.stLk={...(state.stLk||{}),[rec.type]:[...lookList(rec.type,stored(rec.type)-1),JSON.parse(JSON.stringify(o))]};}
+/* the looks there are of a type (n: how many there are of it) */
+function lookList(t,n=stored(t)){const L=state.stLk&&state.stLk[t]||[];return n>0?L.slice(-n):[];}
+/* [{o look or null, n}] : one card each */
+function lookCards(t){const L=lookList(t),n=stored(t)-L.length,out=n>0?[{o:null,n}]:[];for(const o of L){const c=out.find(q=>lookEq(q.o,o));if(c)c.n++;else out.push({o,n:1});}return out;}
+/* one like o left (state.storage has already counted it out) */
+function lookGone(t,o){const n=stored(t),L=lookList(t,n+1),i=o?L.findIndex(q=>lookEq(q,o)):-1;if(i>=0)L.splice(i,1);const K=n>0?L.slice(-n):[],S={...(state.stLk||{})};if(K.length)S[t]=K;else delete S[t];if(Object.keys(S).length)state.stLk=S;else delete state.stLk;}
+/* the one from the storage that's in your hand */
+const lookTake=t=>STY.take&&STY.take.t===t&&!moving&&stored(t)>0?STY.take:null;
+const lookSz=t=>lookTake(t)?.use?.sz||1;
+/* how the thing in your hand will look, for things without styles */
+function lookHand(t){const k=lookTake(t),o={};if(k&&k.use)for(const f of['color','fin','hw'])if(k.use[f]!=null)o[f]=k.use[f];return o;}
+/* it's put down (rec already has its style): the rest of its look, and it's out of the storage */
+function lookOut(rec){const t=rec.type,k=STY.take&&STY.take.t===t?STY.take:null,u=k&&k.use;if(u){if(u.sz)rec.sz=u.sz;if(k.o)for(const f of['color','fin','hw'])if(u[f]!=null&&!(f==='color'&&rec.lk))rec[f]=u[f];}
+  lookGone(t,k?u:lookList(t,stored(t)+1).find(o=>lookEq({lk:o.lk},{lk:rec.lk}))||null);
+  if(k){const C=lookCards(t),n=C.find(c=>lookEq(c.o,u))||C[0];STY.take=n?{t,o:n.o||{},use:n.o}:null;}}
+
+/* what stands on the thing at key */
+function topsOn(key,rec){if(rec.y||!styTopOf(rec))return[];return Object.keys(state.items).filter(k=>{const it=state.items[k];return it.y&&k!==key&&(rec.lot?k===key+'|t':!it.lot&&new V3(...it.p).distanceTo(new V3(...rec.p))*R<radOf(rec.type)*.8);});}
+function topsDrop(L){for(const k of L){const it=state.items[k];if(!it)continue;stash(it.type,1,it);delete state.items[k];removeObj('items',k);toast(`The ${ITEM_BY[it.type].name.toLowerCase()} on it went to your storage`,true);}}
+/* L (from topsOn, before) stands on what was old and is now rec at key: the same spot on it, turned as much as it was */
+function topsCarry(L,old,key,rec){for(const k of L){const it=state.items[k];if(!it)continue;delete state.items[k];removeObj('items',k);const m={...it};for(const f of['lot','l','i','j','gx','gy','p','f'])delete m[f];
+    const top=styTopOf(rec);if(top)m.y=top;if(rec.lot){for(const f of['lot','l','i','j','gx','gy'])if(rec[f]!=null)m[f]=rec[f];if(old.lot)m.rot=(((it.rot||0)+(rec.rot||0)-(old.rot||0))%4+4)%4;else m.rot=rec.rot||0;}
+    else{m.p=[...rec.p];m.f=[...(rec.f||basisAt(new V3(...rec.p).normalize())[0].toArray())];delete m.rot;
+      if(!old.lot&&it.f&&old.f){/* it faced this far from the way the table did */const u0=new V3(...old.p).normalize(),a=Math.atan2(new V3().crossVectors(new V3(...old.f),new V3(...it.f)).dot(u0),new V3(...old.f).dot(new V3(...it.f)));m.f=new V3(...m.f).applyAxisAngle(new V3(...rec.p).normalize(),a).toArray();}}
+    const nk=rec.lot?key+'|t':old.lot?'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5):k;state.items[nk]=m;addObj('items',nk,m);}}
 /* ---------- nightstands ----------
    The example of a thing in styles (12w8b): one build per style, each its own construction; a row of its own for the top or the door where the style has one; what stands on it is a choice too (row t). */
 {const PI=Math.PI,{V,rr,swp,rod,ball,dome,ell,curl}=SHP,both=f=>{f(1);f(-1);};

@@ -16,10 +16,10 @@ def boot(w=640,h=360,cap='low'):
     PG.add_init_script("localStorage.setItem('neon-orbit-save-v3-settings',JSON.stringify({gfx:'%s'}))"%cap)
     if RST[0]:
         d=open(RST[0]).read();PG.add_init_script('(()=>{try{const d=JSON.parse('+json.dumps(d)+');if(!sessionStorage.getItem("rst")){for(const k in d)localStorage.setItem(k,d[k]);sessionStorage.setItem("rst",1);}}catch(e){}})()')
-    # a stand-in for the pointer lock: the real one stops all mouse events in this browser
-    PG.add_init_script("(()=>{let el=null;const f=()=>document.dispatchEvent(new Event('pointerlockchange'));Object.defineProperty(document,'pointerLockElement',{get:()=>el,configurable:true});Element.prototype.requestPointerLock=function(){if(el!==this){el=this;f();}return Promise.resolve();};document.exitPointerLock=()=>{if(el){el=null;f();}};})()")
     # while it loads, draw only a few frames a second: loading is much faster
     PG.add_init_script("(()=>{window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),400);window.cancelAnimationFrame=clearTimeout;})()")
+    # a stand-in for pointer lock: the real one swallows every mouse event in a headless browser, also after it has ended
+    PG.add_init_script("(()=>{let L=null;const ev=()=>setTimeout(()=>document.dispatchEvent(new Event('pointerlockchange')),0);Object.defineProperty(Document.prototype,'pointerLockElement',{get:()=>L,configurable:true});Element.prototype.requestPointerLock=function(){L=this;ev();return Promise.resolve();};Document.prototype.exitPointerLock=function(){if(L){L=null;ev();}};})()")
     t=time.time();PG.goto('http://localhost:%d/index.html'%WEB,timeout=180000,wait_until='domcontentloaded')
     try:
         PG.wait_for_function('window.ASSET&&ASSET.failed||window.__t&&!window.modelsPending',timeout=170000)
@@ -27,6 +27,36 @@ def boot(w=640,h=360,cap='low'):
     except Exception as e:return 'NOT READY '+str(ERR[-4:])
     PG.evaluate("__t.evalT("+json.dumps("window.requestAnimationFrame=()=>0;window.__mc=miniContent;miniContent=function*(){};SET.vol=0;window.TL=[];{const t0=toast;toast=function(s,g){TL.push(s);t0(s,g);};}window.STEP=(n,dt=.05)=>{for(let i=0;i<n;i++){clock.getDelta=()=>dt;clock.elapsedTime+=dt;frame();}};0")+")")
     return 'ready %.0fs'%(time.time()-t)
+# /hand: a list of what a player's hands do, as real events, with frames in between:
+# ["move",x,y] ["click",x,y] ["right",x,y] ["down",x,y] ["up",x,y] ["drag",x,y,x2,y2] ["wheel",dy] ["key","Control+z"] ["keydown","w"] ["keyup","w"] ["press","css selector"] ["step",n] ["belt",n] ["type","text"]
+def hand(L):
+    M=PG.mouse;S=lambda n=2:PG.evaluate('__t.evalT("for(let i=0;i<%d;i++){STEP(1,.05);if(!fp){beltLast=performance.now()-50;beltLoop();}styTick();}")'%n);out=[]
+    def mv(x,y):M.move(x,y);S(2)
+    for q in L:
+        k,a=q[0],q[1:]
+        if k=='move':mv(*a)
+        elif k in('click','right'):mv(*a);b='right' if k=='right' else 'left';M.down(button=b);S(1);M.up(button=b);S(2)
+        elif k=='down':mv(*a);M.down();S(1)
+        elif k=='up':mv(*a);M.up();S(2)
+        elif k=='drag':
+            mv(a[0],a[1]);M.down();S(1)
+            for i in range(1,7):mv(a[0]+(a[2]-a[0])*i/6,a[1]+(a[3]-a[1])*i/6)
+            M.up();S(2)
+        elif k=='wheel':M.wheel(0,a[0]);S(2)
+        elif k=='key':PG.keyboard.press(a[0]);S(2)
+        elif k=='keydown':PG.keyboard.down(a[0]);S(1)
+        elif k=='keyup':PG.keyboard.up(a[0]);S(1)
+        elif k=='type':PG.keyboard.type(a[0])
+        elif k=='step':S(a[0])
+        elif k=='belt':PG.evaluate('__t.evalT("for(let i=0;i<%d;i++){beltLast=performance.now()-50;beltLoop();}")'%a[0])   # only the build menu moves on: quick
+        elif k=='press':
+            e=PG.query_selector(a[0]);
+            if not e:out.append('none: '+a[0]);continue
+            e.scroll_into_view_if_needed(timeout=3000);b=e.bounding_box();x,y=b['x']+b['width']/2,b['y']+b['height']/2
+            hit=PG.evaluate('([s,x,y])=>{const e=document.querySelector(s),h=document.elementFromPoint(x,y);return !h?"off the screen":e===h||e.contains(h)||h.contains(e)?"":"covered by "+(h.id||h.className||h.tagName)}',[a[0],x,y])
+            if hit:out.append(a[0]+' '+hit)
+            mv(x,y);M.down();M.up();S(2)
+    return '\n'.join(out) or 'ok'
 class H(BaseHTTPRequestHandler):
     def log_message(self,*a):pass
     def do_POST(self):
@@ -41,6 +71,7 @@ class H(BaseHTTPRequestHandler):
             elif self.path=='/errs':r='\n'.join(ERR[-12:]) or 'none'
             elif self.path=='/size':
                 w,h=[int(x) for x in body.split(',')];PG.set_viewport_size({'width':w,'height':h});r='ok'
+            elif self.path=='/hand':r=hand(json.loads(body))
             elif self.path=='/do':   # real mouse and keys: [["move",x,y,steps],["down","right"],["up"],["click",x,y],["wheel",dy],["key","r"],["hold","KeyW"],["let","KeyW"],["js","..."]] → what the js steps answered, a line each
                 r=[]
                 for q in json.loads(body):
