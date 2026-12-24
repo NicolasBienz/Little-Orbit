@@ -4,7 +4,7 @@ const P=(m,c,w=0,t=0,e=0)=>tkP(m,c,w,t,e),PI=Math.PI,S=Math.sin,C=Math.cos;
 /* ================= Long rider ================= a big top-break six-shooter: the barrel tips down on its hinge, all six cases hop out, six fingers of brass go in one by one, a flick of the wrist shuts it.
    The cylinder: chamber i is on top when it has turned -60·i; firing uses the last one filled */
 const CY=.082,CZ0=.030,CZ1=.078,CR=.0150,HG=[0,.049,.092];
-GUN.add('cowboy',{n:'Long rider',cls:'pistol',need:{iron:10,wood:3,copper:3},price:1200,rank:2,dmg:3.2,rate:2.6,auto:0,mag:6,ammo:'light',load:'one',reach:[24,55],spread:{hip:1.1,aim:.15,move:1.3},
+GUN.add('cowboy',{n:'Long rider',cls:'pistol',need:{iron:10,wood:3,copper:3},price:1200,rank:2,dmg:5.5,rate:2.6,auto:0,mag:6,ammo:'light',load:'one',reach:[24,55],spread:{hip:1.1,aim:.15,move:1.3},fan:{rate:5.4,spread:2.4},
  kick:{up:3.4,side:.7,back:.045,settle:.5,keep:.2,pat:[[1,.4],[1.05,-.6],[1.1,.8],[1.1,-.8]]},aim:{fov:40,d:.27},fl:1.25,case:{r:.0085,l:.030},push:.5,
  make(K){const n=K.n,B=P('steel','#6c7b90',.55,.2),B2=P('steel','#4d596a',.35,.5),N=P('steel','#d5dce4',.7,.3),W=P('wood','#9a5228',.55,.4),W2=P('wood','#74391a',.3,.4),G=P('gold','#d9a336',.6),DK=P('paint','#15110f');
   /* the plough handle: two walnut cheeks on a steel strap */
@@ -23,7 +23,7 @@ GUN.add('cowboy',{n:'Long rider',cls:'pistol',need:{iron:10,wood:3,copper:3},pri
    /* the latch he thumbs */K.slab(K.rnd2([[.006,.108,.002],[.006,.119,.003],[.017,.121,.003],[.022,.114,.002],[.020,.107,.002]]),.022,N,{bev:.002});if(K.near)for(const x of[-.0055,0,.0055])K.at(x,.1200,.011,()=>K.box(.0024,.0022,.010,B2,{ink:0,ch:.0005}));
    K.at('sight',0,.1245,.030);K.slab(K.rnd2([[.024,.116,.001],[.024,.1245,.001],[.034,.1225,.001],[.040,.116,.001]]),.0032,B2,{x:.0052,bev:.0006,ink:0});K.slab(K.rnd2([[.024,.116,.001],[.024,.1245,.001],[.034,.1225,.001],[.040,.116,.001]]),.0032,B2,{x:-.0052,bev:.0006,ink:0});});
   K.part('barrel',{at:[0,.0945,.108],on:'top',flex:[.13,.325]},()=>{K.tubeZ(0,.0945,.100,.325,.0148,.0072,B,{r1:.0135,n:n(8,6),a0:PI/8,cr:20,dp:.05});K.slab([[.106,.1085],[.106,.1135],[.318,.1115],[.320,.1065]],.0072,B,{bev:.0012});if(K.near)for(let i=0;i<16;i++)K.at(0,.1130,.112+i*.0118,()=>K.box(.0062,.0012,.0022,B2,{ink:0,ch:.0003}),.009);
-   /* the rod under it, two gold bands, the sight */K.z(0,.0755,.104,()=>K.lathe([[.0052,0],[.0060,.004],[.0060,.150],[.0042,.158],[.0020,.160]],n(14,6),B2));for(const z of[.128,.300])K.z(0,.0945,z,()=>K.lathe([[.0150,0],[.0166,.0012],[.0166,.0048],[.0150,.006]],n(8,6),G,{a0:PI/8,cr:20}));
+   /* the rod under it, two gold bands, the sight */K.z(0,.0755,.104,()=>K.lathe([[.0052,0],[.0060,.004],[.0060,.150],[.0042,.158],[.0020,.160]],n(14,6),B2));for(const z of[.128,.300])K.z(0,.0945,z,()=>K.lathe([[.0150,0],[.0166,.0012],[.0166,.0048],[.0150,.006]],n(8,6),G,{a0:PI/8,cr:20,cap:0}));
    K.slab(K.rnd2([[.288,.1100,.001],[.300,.1238,.004],[.310,.1245,.003],[.314,.1100,.001]]),.0036,G,{bev:.0008});K.at('front',0,.1238,.305);K.at('muzzle',0,.0945,.327);});
   K.at('eject',0,.115,.03);
   /* the cylinder: flutes and notches, six holes right through */
@@ -37,6 +37,9 @@ GUN.add('cowboy',{n:'Long rider',cls:'pistol',need:{iron:10,wood:3,copper:3},pri
  hold:{fp:{p:[.155,-.150,.42],r:[4,11,-3]}},
  tick(dt,g){const load=g.kind==='rs'||g.kind==='ro',w=-60*(load?g.n:Math.max(0,g.n-1)-(g.n?0:1));g.ca=g.ca??w;g.ca+=(w-g.ca)*(1-Math.exp(-dt*24));g.set('cyl',g.ca+(g.sp||0));if(g.sp){g.sp*=Math.exp(-dt*3.2);if(Math.abs(g.sp)<.5)g.sp=0;}},
  fire:{d:.36,cut:.2,k:{hammer:[[0,48],[.035,0,'in'],[.16,0],[.30,48,'io'],[.36,48]],gun:[[.05,[0,.010,-.012,9,0,-3],'out'],[.17,[0,0,0,-3,0,0]],[.36,[0,0,0,0,0,0]]],body:[[.05,{ln:-.10},'out'],[.30,{}]]}},
+ /* held on: the left palm slaps the hammer back, shot after shot */
+ fanin:{d:.14,k:{hammer:[[0,48],[.14,48]],gun:[[.14,[-.02,-.012,-.05,2,3,-4],'out']],L:[[.14,[.008,.158,-.012,0,.85,-.5,-1,0,0],'flat','out']],body:[[.14,{hp:.12,ln:.05,cr:.2}]]}},
+ fanTr:{d:.185,k:{hammer:[[0,48],[.022,0,'in'],[.075,0],[.135,48],[.185,48]],gun:[[.03,[-.02,-.004,-.062,8,3,-5],'out'],[.10,[-.02,-.016,-.050,0,3,-4]],[.135,[-.02,-.018,-.056,3,3,-4]],[.185,[-.02,-.012,-.05,2,3,-4]]],L:[[0,[.008,.158,-.012,0,.85,-.5,-1,0,0],'flat'],[.068,[.002,.126,-.024,0,.85,-.5,-1,0,0],'flat','in'],[.135,[0,.108,-.068,0,.85,-.5,-1,0,0],'flat','lin'],[.185,[.008,.158,-.012,0,.85,-.5,-1,0,0],'flat','out']],body:[[0,{hp:.12,ln:.05,cr:.2}],[.04,{hp:.10,ln:-.04,cr:.2},'out'],[.185,{hp:.12,ln:.05,cr:.2}]]}},
  last:{d:.45,k:{hammer:[[0,48],[.035,0,'in'],[.45,0]],gun:[[.05,[0,.010,-.012,9,0,-3],'out'],[.2,[0,0,0,-3,0,0]],[.45,[0,0,0,0,0,0]]]}},
  dry:{d:.34,k:{hammer:[[.12,48],[.20,0,'in'],[.34,0]],gun:[[.20,[0,0,0,0,0,0]],[.24,[0,-.002,0,-2,0,0]],[.34,[0,0,0,0,0,0]]]},ev:[[.20,'click']]},
  /* tips it open, all the brass hops up, …one by one…, and shut with a flick of the wrist */
@@ -53,7 +56,7 @@ GUN.add('cowboy',{n:'Long rider',cls:'pistol',need:{iron:10,wood:3,copper:3},pri
 
 /* ================= Big Forty-Five ================= a slab of a pistol: slide, tipping barrel, hammer, magazine up the grip */
 const UP=[0,1,.27];
-GUN.add('big45',{n:'Big forty-five',cls:'pistol',need:{iron:9,wood:2,copper:1},price:900,rank:1,dmg:2.1,rate:5,auto:0,mag:8,ammo:'light',load:'mag',reach:[20,45],spread:{hip:1.2,aim:.22,move:1.3},
+GUN.add('big45',{n:'Big forty-five',cls:'pistol',need:{iron:9,wood:2,copper:1},price:900,rank:1,dmg:2.7,rate:5,auto:0,mag:8,ammo:'light',load:'mag',reach:[20,45],spread:{hip:1.2,aim:.22,move:1.3},
  kick:{up:2.1,side:.5,back:.030,settle:.38,keep:.22},aim:{fov:40,d:.25},open:{slide:.044},case:{r:.0085,l:.023},push:.35,
  make(K){const n=K.n,B=P('steel','#76808f',.5,.2),B2=P('steel','#4a5361',.35,.5),N=P('steel','#d0d6dd',.7,.3),W=P('wood','#a35a36',.5,.3),W2=P('wood','#713a20',.3,.3),G=P('gold','#d9a336',.6),DK=P('paint','#15110f'),IV=P('enamel','#f2ead6',.1);
   /* frame: grip, guard bow, the dust cover under the slide */

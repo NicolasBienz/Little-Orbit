@@ -7,7 +7,7 @@
 const NCB_IS=(()=>{const S=(...a)=>new Set(a);return{
  bed:S('bed','pod'),wash:S('shower','bathtub'),loo:S('toilet'),sink:S('sink'),cook:S('stove','microwave','campfire'),work:S('kcounter','kcounter1'),fridge:S('fridge'),table:S('table','ntable','bgtable','desk','ndesk','nightstand'),
  seat:S('chair','nchair','sofa2','sofa','bench','nbench','bglounge'),shelf:S('cupboard','bgrack','rack','nfiling','lubooks','bgfruit','mgstall','xvend','vend','lupaper'),till:S('kcounter','kcounter1','mgdiner','table','desk','ndesk'),music:S('jukebox'),
- art:S('painting','statue','hlrifle','holo','gorb','gcrystal','luarm','luhongo'),screen:S('xscreen','xwscreen','vend','xvend','holo'),mirror:S('mirround','miroval','mirarch','mirbaroq','mirsun','mirhex','mirpeb','mirdeco','mirport','mirrope','mirratt','mirlog','mirwob','mirled','mirvan','mirshave','mircheval','mirlean','mirdress'),
+ art:S('painting',...PNT.ids,'statue','hlrifle','holo','gorb','gcrystal','luarm','luhongo'),screen:S('xscreen','xwscreen','vend','xvend','holo'),mirror:S('mirround','miroval','mirarch','mirbaroq','mirsun','mirhex','mirpeb','mirdeco','mirport','mirrope','mirratt','mirlog','mirwob','mirled','mirvan','mirshave','mircheval','mirlean','mirdress'),
  plant:S('nplant','flowers','plant','palm','bgpalm','lushroom','sunflower','apple','ntree'),bench:S('fbench','ffab','fcomb','mdrill'),store:S('barrel','fcrate','fpallet','cupboard','nfiling','rack'),loud:S('jukebox','fcoalgen','ffab','fcomb','mdrill','mexcav','fwind','lubrass'),fun:S('jukebox','telescope','painting','xwscreen','xscreen','holo','bgdummy')};})();
 const ncbIs=(t,g)=>NCB_IS[g].has(t)||g==='mirror'&&t.startsWith('mir');
 /* the uses. ppl: who fits in (tiles a head), rent: the price level, core: [group, how many, the word for it] */

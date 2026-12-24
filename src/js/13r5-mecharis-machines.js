@@ -8,7 +8,7 @@ var MCM={msmelt:{k:'smelt',r:1,p:400,u:1,n:'Smelter'},mpress:{k:'press',r:2,p:70
 var MCM_K={};for(const id in MCM)MCM_K[MCM[id].k]=id;
 var mcfOc=()=>CREATIVE||DEV_BUILD||mcfRank()>=6,mcfWind=()=>240+60*PWU('wind'),MCF_COAL=15;
 for(const id in MCM){const m=MCM[id];ITEMS.push({id,name:m.n,cat:'home',th:'earth',price:m.p,mcr:m.r,mcOn:m.on,fac:m.k,quarter:1,make:LATER});ITEM_BY[id]=ITEMS[ITEMS.length-1];if(m.u)PWR_USE[id]=m.u;FAC_ASK[m.k]=m.k==='board'?2.2:2.8;}
-/* the build menu */BROOMS.factory.unshift(['mcmake','Mecharis',['msmelt','mpress','massem','mrefine','mbench','mgate','mship']]);{const r=BROOMS.factory.find(q=>q[0]==='fpower');r[2]=['mspring','msteam','mfly','mcoil','mboard',...r[2]];}
+/* the build menu */BROOMS.factory.unshift(['mcmake','Works',['msmelt','mpress','massem','mrefine','mbench','mgate','mship']]);{const r=BROOMS.factory.find(q=>q[0]==='fpower');r[2]=['mspring','msteam','mfly','mcoil','mboard',...r[2]];}
 /* two thumps, a pause: 0..1 */
 function mcfBeat(t){const q=t/2.6%1;return q<.5?Math.max(0,Math.sin(q/.16*Math.PI))*(q<.16?1:q<.34?0:0)+(q>.2&&q<.36?.7*Math.sin((q-.2)/.16*Math.PI):0):0;}
 /* ================= electricity ================= */
@@ -36,7 +36,7 @@ for(const k of['spr','fly','coil','board'])FAC_HOOK[k]={open:mcfPanel};
 /* winding a motor by hand: right click, no menu */
 function mcfWindUp(N){const now=Date.now(),r=N.rec,F=mcfWind()*1e3,on=r.wu>now;r.wu=Math.min(now+F*2,Math.max(now,r.wu||0)+F);const o=objs.items.get(N.k);if(o){let G=o;o.traverse(q=>{if(q.userData.parts&&q.userData.parts.Key)G=q;});G.userData.wind=1;}for(let i=0;i<4;i++)sample('mechanical-ratchet-heavy',{g:.4,at:i*.17,rate:1+.06*i,dur:.16});FAC.dirtySave=1;toast(`Wound · ${Math.round((r.wu-now)/60e3)} min`,true);MCFX.did&&MCFX.did('wind');return on;}
 /* ================= what state is it in, how busy ================= four times a second */
-function mcfLook(dt){const p=MCFX.pw;for(const N of FAC.nodes.values()){const k=N.kind,R=N.R;if(!facMakes(k)){if(MCM[N.rec.type])R.st=k==='spr'?(N.rec.wu>Date.now()?1:4):k==='steam'?(R.burn>0?1:p.trip>0?4:2):k==='fly'||k==='coil'||k==='board'?(p.trip>0?4:1):k==='gate'?(R.blink>0?1:mcfHas(R)?3:2):R.blink>0?1:2;continue;}
+function mcfLook(dt){const p=MCFX.pw;for(const N of FAC.nodes.values()){const k=N.kind,R=N.R;/* a motor that has just run down says so */if(k==='spr'){const on=N.rec.wu>Date.now();if(R.on&&!on&&mcfOn())toast(`${MCM[N.rec.type].n} has run down`);R.on=on;}if(!facMakes(k)){if(MCM[N.rec.type])R.st=k==='spr'?(N.rec.wu>Date.now()?1:4):k==='steam'?(R.burn>0?1:p.trip>0?4:2):k==='fly'||k==='coil'||k==='board'?(p.trip>0?4:1):k==='gate'?(R.blink>0?1:mcfHas(R)?3:2):R.blink>0?1:2;continue;}
    const mc=!!MCM[N.rec.type],rc=facRec(k,N.rec),full=R.out+rc.n>FAC_OUT_MAX;R.st=mc&&p.sat<.02?4:R.busy>0?1:full?3:2;R.why=R.st===2?Object.keys(rc.need).filter(t=>(R.inv[t]||0)<rc.need[t]):null;
    /* the share of the last minute it was at work, at the speed it should have */const b=R.st===1?(mc?p.sat:1):0;R.us=(R.us??b);R.use=R.us=R.us+(b-R.us)*Math.min(1,dt/20);}}
 var mcfStTxt=(N)=>{const R=N.R;return R.st===1?'Working':R.st===3?'Full · nothing takes what it makes':R.st===4?MCFX.pw.trip>0?'Blackout':'No electricity':R.why&&R.why.length?'Waiting for '+R.why.map(t=>FAC_GOODS[t].n.toLowerCase()).join(' and '):'Waiting';};
@@ -64,7 +64,7 @@ addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#facPan
 /* what the tip over a machine says */
 {const t0=facTip;facTip=N=>{const m=MCM[N.rec.type];if(!m)return t0(N);const k=t=>`<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${t}</span></div>`,R=N.R;
   if(m.k==='spr'){const s=(N.rec.wu||0)-Date.now();return`<b>${m.n}</b> · ${s>0?`${Math.floor(s/6e4)}:${String(Math.floor(s/1e3)%60).padStart(2,'0')} left`:'run down'}`+k('Wind it up');}
-  if(FAC_KINDS[m.k]){const rc=facRec(m.k,N.rec);return`<b>${m.n}</b> · ${esc(rc.name)}<small style="color:${MCF_STC[R.st]||'#fff'}">${mcfStTxt(N)} · ${Math.round((R.use||0)*100)} % busy</small>`+k('Open');}
+  if(FAC_KINDS[m.k]){const rc=facRec(m.k,N.rec);return`<b>${m.n}</b> · ${esc(rc.name)}<small style="display:block;font-size:14px;margin-top:3px;color:${MCF_STC[R.st]||'#fff'}">${mcfStTxt(N)} · ${Math.round((R.use||0)*100)} % busy</small>`+k('Open');}
   if(m.k==='steam')return`<b>${m.n}</b> · ${R.burn>0?'gives '+m.g:'waiting for coal'}`+k('Open');if(m.k==='ship')return`<b>${m.n}</b> · to ${mcfTo(N.rec)==='clock'?'the Great Clockwork':'orders'}`+k('Open');return`<b>${m.n}</b>`+k(m.k==='board'?'Use the switch':'Open');};}
 /* ---- every frame: a few times a second is enough ---- */
 function mcfMachTick(dt){MCFX.pt=(MCFX.pt||0)+dt;if(MCFX.pt<.25)return;const d=MCFX.pt;MCFX.pt=0;mcfPower(d);mcfLook(d);MCFX.pr=(MCFX.pr||0)+d;if(FAC.open&&MCFX.pn===FAC.open&&MCFX.pr>1&&MCM[FAC.open.rec.type]&&!$('facPanel').hidden&&!$('facPanel').matches(':active')){MCFX.pr=0;const el=$('facPanel'),y=el.scrollTop;mcfPanel(FAC.open,el);el.scrollTop=y;}}

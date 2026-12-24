@@ -65,7 +65,9 @@ function bossCloudMats(){if(BOSS_CM)return BOSS_CM;const body=new THREE.MeshToon
   body.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>','{float l=dot(gl_FragColor.rgb,vec3(.3,.59,.11));gl_FragColor.rgb=mix(gl_FragColor.rgb*vec3(.8,.82,1.06),gl_FragColor.rgb,smoothstep(.5,.95,l));}\n#include <dithering_fragment>');};
   body.customProgramCacheKey=()=>'bosscloud';const ink=new THREE.MeshBasicMaterial({color:0x1a1424,side:THREE.BackSide});
   ink.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*.035;');};ink.customProgramCacheKey=()=>'bosscloudink';
-  BOSS_CM={body,ink,geos:[cloudGeo(4),cloudGeo(5),cloudGeo(6)]};return BOSS_CM;}
+  BOSS_CM={body,ink,geos:[4,5,6].map(bossCloudGeo)};return BOSS_CM;}
+/* his clouds' shapes and his hands', one a frame on the way there (worldWork, 13pa) */const BOSS_CG={},bossCloudGeo=i=>BOSS_CG[i]||(BOSS_CG[i]=cloudGeo(i));
+function bossWork(maze){for(const i of[4,5,6])if(!BOSS_CG[i]){bossCloudGeo(i);return false;}if(maze&&BOSS.tpl&&!BOSS.tpl.bh){bhShapes();return false;}if(maze&&MZ_TPL&&!BOSS.rig){BOSS.rig=1;mzRig();return false;}return true;}
 /* ---- building him in his hall ---- */
 function bossClear(){if(BOSS.g&&BOSS.g.parent)BOSS.g.parent.remove(BOSS.g);for(const f of BOSS.fx)if(f.o.parent)f.o.parent.remove(f.o);BOSS.fx=[];BOSS.g=null;BOSS.live=false;BOSS.st=null;BOSS.pend=null;BOSS.hands=[];BOSS.eyes=[];
   BOSS.fling=null;BOSS.mode='sleep';BOSS.done=false;}
@@ -73,7 +75,7 @@ function bossSetup(st){bossClear();if(!st||!st.mzBoss)return;if(!BOSS.tpl){BOSS.
   const C=new THREE.Vector3(...st.mzBoss).normalize();let F=null;const D=(MZ.doors||[])[0];
   if(D){F=mzCellDir(D.n);F.addScaledVector(C,-F.dot(C));}if(!F||F.lengthSq()<1e-8)F=basisAt(C)[0].clone();F.normalize();const X=new THREE.Vector3().crossVectors(C,F).normalize();
   const g=new THREE.Group();g.matrixAutoUpdate=false;g.matrix.makeBasis(X,C,F).setPosition(C.clone().multiplyScalar(R));g.matrixWorld.copy(g.matrix);
-  Object.assign(BOSS,{g,st,C,F,X,live:true,gone:false,paid:0,koT:0,koMove:0,compiled:0,t0:null,mode:'sleep',t:0,inv:0,fling:null,done:false,dead:0,roar:null,lunge:0,atkT:4,roarT:9,shake:0});
+  Object.assign(BOSS,{g,st,C,F,X,live:true,gone:false,paid:0,koT:0,koMove:0,compiled:0,t0:null,mode:'sleep',t:0,inv:0,fling:null,done:false,dead:0,anger:0,noSJ:0,roar:null,lunge:0,atkT:4,roarT:9,shake:0});
   const skin=new THREE.MeshToonMaterial({color:new THREE.Color('#c72a1d'),gradientMap:toonGrad}),ink=bossInk(false);
   /* the head, teeth, the two thin arcs and the drool, in model units under a pivot at the head's centre */
   const piv=new THREE.Group();piv.position.set(0,BOSS_HC,0);g.add(piv);const hm=new THREE.Group();hm.scale.setScalar(S);hm.position.copy(T.hc).multiplyScalar(-S);piv.add(hm);
@@ -181,7 +183,8 @@ function bossMelee(swung){const B=BOSS;if(!B.live||!B.g||B.dead||!fp||fp.inRocke
 function bossHitEye(e,w){const B=BOSS;e.shut=true;e.lids[0].material=e.lids[1].material=B.lidShut;bossPow(w);bossSnd('eye');B.shake=Math.max(B.shake,.7);
   const left=B.eyes.filter(x=>!x.shut).length;
   if(!left){bossDie();return;}
-  /* his head butts you away: across the hall; it's a slow fall, so there's time to grab another hand on the way */
+  /* one of his hands grabs you and throws you down (13i5); without it his head butts you away, across the hall */
+  if(typeof bossGrab==='function'&&fp&&bossGrab(e)){toast(`👁️ Got one! ${left} eye${left===1?'':'s'} to go`,true);return;}
   B.lunge=1;B.roar={t:0,d:1.1,k:.8};bossSnd('roar',.6);const me=bossMe();if(me){const away=new THREE.Vector3(me.x,0,me.z);if(away.lengthSq()<1e-4)away.set(0,0,1);away.normalize();bossFling(away,14,7.5);}
   toast(`👁️ Got one! ${left} eye${left===1?'':'s'} to go · he throws you off`,true);}
 function bossDie(){const B=BOSS;needKill(true);B.dead=.001;B.roar={t:0,d:3,k:1};bossSnd('roar',1);bossSnd('die');B.shake=1.2;
@@ -225,7 +228,7 @@ function bossRoar(g=1){const A=audio();if(!A||!SET.vol)return;const t=A.currentT
     lfo.frequency.value=8+m*2;lg.gain.value=f0*.08;lfo.connect(lg).connect(o.frequency);const og=A.createGain();og.gain.value=m===.5?.9:m>1.4?.25:.5;o.connect(og).connect(ws);o.start(t);o.stop(t+dur+.05);lfo.start(t);lfo.stop(t+dur+.05);}
   noise(dur,600,.6,.12*g,'bandpass');sample('bass-rumble-short',{g:.7*g});}
 /* ---- the main tick (from mazeTick) ---- */
-function bossTick(dt){const B=BOSS;bhGravity(dt);if(!B.live){if(B.pend&&B.tpl&&(B.pendN=(B.pendN||0)+1)>1){const st=B.pend;B.pend=null;bossSetup(st);}return;}if(!B.g||B.gone)return;
+function bossTick(dt){const B=BOSS;bossFeel(dt);if(!B.live){/* not in a frame that makes one of the purple ones */const m=MZ.made;MZ.made=0;if(m&&(B.pendM=(B.pendM||0)+1)%40)return;if(B.pend&&B.tpl&&(B.pendN=(B.pendN||0)+1)>1){const st=B.pend;B.pend=null;bossSetup(st);}return;}if(!B.g||B.gone)return;
   const cd=camera.position.distanceTo(_bA.copy(B.C).multiplyScalar(R+10)),vis=cd<100;   /* he's hidden by his walls and the planet's curve from further off */
   if(!B.compiled&&B.t0==null)B.t0=performance.now();if(!B.compiled&&performance.now()-B.t0>4000){B.compiled=1;try{renderer.compile(B.g,camera,scene);}catch(e){}}   /* his shaders, a few seconds after you land (not all at once with the maze's) */if(vis!==(B.g.parent===scene)){if(vis)scene.add(B.g);else scene.remove(B.g);}
   const me=bossMe(),inRoom=bossInRoom();if(!vis&&!inRoom&&!B.fling)return;
@@ -234,13 +237,13 @@ function bossTick(dt){const B=BOSS;bhGravity(dt);if(!B.live){if(B.pend&&B.tpl&&(
   if(!B.dead&&!B.koT){if(B.mode==='sleep'&&inRoom){B.mode='fight';B.atkT=2.5;B.roar={t:0,d:2.4,k:1};bossSnd('roar',1);B.shake=.8;toast(B.met?'👹 The Red Monster again! Shut his eyes: hit them up close':'👹 The Red Monster wakes! Climb his hands and hit his eyes up close',true);B.met=1;}
     else if(B.mode==='fight'&&!inRoom)B.mode='sleep';}
   if(B.roar){B.roar.t+=dt;if(B.roar.t>=B.roar.d)B.roar=null;}
-  if(B.mode==='fight'&&!B.dead&&me&&!B.koT){const ign=typeof playerIgnored==='function'&&playerIgnored();B.atkT-=dt;if(B.atkT<=0&&!ign&&BEAT.on){const m=bhMe();B.atkT=m&&bhRound(m)?(m.y>1.5?5:0)+4.2+Math.random()*1.6-B.eyes.filter(e=>e.shut).length*.16:.4;}
+  if(B.mode==='fight'&&!B.dead&&me&&!B.koT){const ign=typeof playerIgnored==='function'&&playerIgnored();B.atkT-=dt;if(B.atkT<=0&&!ign&&BEAT.on){const m=bhMe();B.atkT=m&&bhRound(m)?bhPause(m):.25;}
     B.roarT-=dt;if(B.roarT<=0&&!B.roar){B.roar={t:0,d:2,k:1};bossSnd('roar',.85);B.roarT=9+Math.random()*7;}}
   if(B.dead){B.dead+=dt;if(B.dead>6.5&&!B.paid)bossPay();if(B.dead>7.6){B.gone=true;scene.remove(B.g);return;}}
   bossPose(dt);bossEyes(dt);bossHands(dt);bossHandsDraw();bossClouds(dt);bossFx(dt);
-  /* a hand you stand on carries you as it drifts */
-  B.standOn=me?bossHandUnder():null;
-  if(B.standOn)bhCarry(B.standOn);
+  /* the hands are solid, and the one you stand on carries you (13i3) */
+  if(me)bhCatch(dt);B.standOn=me?bossHandUnder():null;
+  if(B.standOn)bhCarry(B.standOn);bhCaught();
   /* fallen in between his head and his clouds: they push you out */if(me&&!B.dead){const m=bhMe(),r=m?Math.hypot(m.x,m.z):99;if(m&&m.y<BOSS_HC-4.5&&r<BOSS_CLOUD_R+.3){const a=r>.1?m.x/r:0,b=r>.1?m.z/r:1;fpNudge(_bA.copy(B.X).multiplyScalar(a).addScaledVector(B.F,b).multiplyScalar(9*dt));}}
   /* thrown */
   if(B.fling&&fp){const F=B.fling;F.t+=dt;fpNudge(F.dir.clone().multiplyScalar(F.v*dt));F.v*=Math.pow(F.t<1?.75:.4,dt);if((F.t>.3&&fp.jy===0)||F.t>3.5)B.fling=null;}}
