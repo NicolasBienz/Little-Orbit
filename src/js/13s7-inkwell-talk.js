@@ -64,7 +64,7 @@ function menu(id,line){const S=INR.S(),p=INR.P(id),C=INR.role()==='detective'?S.
    if(s&&s.y===id&&K.has('z:'+x)&&!K.has('y:'+x))A.push([`“${q.x} says you two were busy last night.”`,()=>{INR.learn('y:'+x);INR.say(id,INR.fill(T.sec[s.k][1],q),[['That clears that up',back]]);}]);}
   if(id!==C.cul||C.sus.length>1)A.push(['Ask about somebody',()=>who(id)]);}
  for(const f of INR.extra)for(const a of f(id)||[])A.push(a);
- const L=T.chat[id]||['Evening.'],day=INR.day();if(p.day!==day&&line==null){p.day=day;p.n=(p.n||0)+1;if(p.t>-40)INR.trust(id,p.n<8?2:1);p.line=L[p.n===1?0:1+(day+id.length)%(L.length-1)];INR.save();}
+ const L=T.chat[id]||['Evening.'],day=INR.day();if(p.day!==day&&line==null){p.day=day;p.n=(p.n||0)+1;PW.count('noir','talked');if(p.t>-40)INR.trust(id,p.n<8?2:1);p.line=L[p.n===1?0:1+(day+id.length)%(L.length-1)];INR.save();}
  A.push(['So long',()=>{}]);if(A.length>9)A.splice(8,A.length-9);INR.say(id,line||(p.day===day&&p.line&&p.seen!==day?(p.seen=day,p.line):greet(id)),A);}
 INR.menu=menu;
 function greet(id){const t=INR.P(id).t;return t<-40?'!angry You again.':t<-10?'Make it quick.':t<25?'What can I do for you?':t<60?`!smile Evening, ${INR.me()}.`:`!smile ${INR.me()}! Sit, sit.`;}
