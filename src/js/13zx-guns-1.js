@@ -13,14 +13,14 @@
      k.spin    [[t,degrees],…] the gun turns round his finger (about the point 'ring', the guard) while the hand stays: R [[t,'grip','twirl']]
      k.R, k.L  [[t,place,HAND,ease],…]  place = a K.hand name (moves with its part; 'nx' = n0, n1 … the round being loaded, g.nr) | [x,y,z, thumb x,y,z, fingers x,y,z] in the gun's space | 'free' | 'pouch' (at his belt) | 'hold' (as usual). HAND = a name of HANDS, 'grip', 'trigger' or a row of numbers
      k.body  [[t,{tw,ln,cr,sd,hy,hp},ease],…] third person: twist (+ left), lean forward, crouch, to the side, head turned, head down (radians, crouch 0..1)
-     Every line starts at rest and ends where its last key says; bring things back to 0 yourself. Easing says how it gets THERE: in out io lin back spr step.
+     Every line starts at rest and ends where its last key says; bring things back to 0 yourself. Easing says how it gets THERE: in out io lin back spr step hit (in, harder) snap (out, harder).
      ev: 'magin' (the rounds are in now) 'one' (one more) 'case' (an empty one hops out) 'cases' (all of them) 'shot' 'puff' · 'snd:name' or 'snd:name:volume:rate' · fn(g)
-   load:'one' and other step by step ones: reload:{start,one,end} three tracks; `one` is repeated for each round (its 'one' event counts it), a click in between fires.
+   load:'one' and other step by step ones: reload:{start,one,end} three tracks (first = instead of start when it's empty; may load the first round itself); `one` is repeated for each round (its 'one' event counts it), a click in between fires.
    g, the state of a gun in somebody's hands: {id,D,n rounds in it,mag,kind (what goes on: fire reload …),t,own,fpv,m the model now,set(part,value),snd(name,…),aim 0..1,trig,rs seconds since the last shot}. Your own: GUN.S.
    GUN.press/release/reload/look · GUN.shoot(o) a shot, for anybody: {from,dir,D,own} · GUN.boom(p,{r,dmg,own}) an explosion · GUN.fx.puff/star/streak/case/hole/bits · GUN.hear.push(p=>…) told of every shot · GUN.ammo(kind) what's in the bag · GUN.free=1 endless rounds (shooting range) */
 {
 const PI=Math.PI,D2=PI/180,V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion(),cl=(x,a,b)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);},rr=(a,b)=>a+Math.random()*(b-a),mixN=(a,b,k)=>a+(b-a)*k,S0=()=>LITTLE.S,XX=new THREE.Vector3(1,0,0),YY=new THREE.Vector3(0,1,0),ZZ=new THREE.Vector3(0,0,1);
-const EZ={in:u=>u*u,out:u=>1-(1-u)*(1-u),io:u=>u*u*(3-2*u),lin:u=>u,back:u=>1+2.7*Math.pow(u-1,3)+1.7*Math.pow(u-1,2),spr:u=>1-Math.exp(-6*u)*Math.cos(u*13)*(1-u*u),step:u=>u<1?0:1};
+const EZ={in:u=>u*u,out:u=>1-(1-u)*(1-u),io:u=>u*u*(3-2*u),lin:u=>u,back:u=>1+2.7*Math.pow(u-1,3)+1.7*Math.pow(u-1,2),hit:u=>u*u*u,snap:u=>1-Math.pow(1-u,4),spr:u=>1-Math.exp(-6*u)*Math.cos(u*13)*(1-u*u),step:u=>u<1?0:1};
 /* how each class is held, unless a gun says otherwise. fp: right, up, ahead (metres before the camera); tp: left, up, ahead in his heights from the middle of him */
 const HOLD=GUN.HOLD={
  pistol:{fp:{p:[.150,-.115,.42],r:[4,11,-3],s:1},tp:{p:[-.25,.555,.37],r:[0,0,0],s:1.62},ready:{p:[-.19,.44,.25],r:[-18,14,0]},run:{fp:{p:[.17,-.17,.33],r:[34,16,8]},tp:{p:[-.22,.44,.16],r:[52,8,0]}},L:'free',tw:-.12,ln:.03,cr:.12},
@@ -50,7 +50,7 @@ class GState{constructor(own){this.own=own;this.id=null;this.D=null;this.n=0;thi
  snd(n,g=1,rate=1,at=0){gsnd(this,n,g,rate,at);}}
 const G=GUN.S=new GState(true);
 const names=g=>g.D.tracks||g.D;
-const trackOf=(g,kind)=>{const D=names(g);if(kind==='rs'||kind==='ro'||kind==='re'){const R=D.reload;return R[{rs:'start',ro:'one',re:'end'}[kind]];}if(kind==='fan')return D.fanTr;if(kind==='empty')return D.empty||D.reload;if(kind==='last')return D.last||D.fire;if(kind==='idle'){const I=D.idle;return Array.isArray(I)?I[g.ii%I.length]:I;}return D[kind]||DEF[kind];};
+const trackOf=(g,kind)=>{const D=names(g);if(kind==='rs'||kind==='ro'||kind==='re'){const R=D.reload;return kind==='rs'&&g.n<=0&&R.first||R[{rs:'start',ro:'one',re:'end'}[kind]];}if(kind==='fan')return D.fanTr;if(kind==='empty')return D.empty||D.reload;if(kind==='last')return D.last||D.fire;if(kind==='idle'){const I=D.idle;return Array.isArray(I)?I[g.ii%I.length]:I;}return D[kind]||DEF[kind];};
 /* what every gun does if it has nothing of its own */
 const DEF={draw:{d:.42,k:{gun:[[0,[0,-.22,-.05,-50,10,-20]],[.30,[0,.012,0,4,0,0],'out'],[.42,Z6]]}},away:{d:.18,k:{gun:[[.18,[0,-.24,-.05,-45,8,-10],'in']]}},dry:{d:.16,k:{},ev:[[0,'snd:click']]},fire:{d:.12,k:{}},look:{d:2.6,k:{gun:[[.5,[.06,.03,-.02,14,58,-18]],[1.2,[.06,.03,-.02,18,64,-26]],[1.7,[-.02,.04,-.02,20,-46,30]],[2.2,[-.02,.04,-.02,22,-50,34]],[2.6,Z6]]}}};
 const start=(g,kind,o={})=>{const tr=trackOf(g,kind);if(!tr)return false;snap(g,o.mix??(kind==='fire'||kind==='last'||kind==='fan'?.03:.10));g.kind=kind;g.tr=tr;g.t=0;g.ei=0;return true;};
@@ -63,7 +63,7 @@ const eul=(u,l,r,out)=>out.setFromEuler(_e.set(-u*D2,l*D2,r*D2,'YXZ'));
 const adv=(g,dt,st)=>{g.T+=dt;g.rs+=dt;if(g.mix>0)g.mix=Math.max(0,g.mix-dt/g.mixT);const n=Math.max(1,Math.ceil(dt/.006)),h=dt/n;for(let i=0;i<n;i++){g.bv+=(-g.b*620-g.bv*34)*h;g.b+=g.bv*h;g.uv+=(-g.u*430-g.uv*27)*h;g.u+=g.uv*h;g.swv+=(-g.sw*900-g.swv*17)*h;g.sw+=g.swv*h;}
   const k=Math.min(1,dt*12),want=st.run&&!st.busy?1:0;g.run+=(want-g.run)*Math.min(1,dt*9);g.amp+=((st.walk||0)-g.amp)*Math.min(1,dt*8);g.ph+=dt*(5.2+5.4*(st.run||0))*Math.min(1,.35+g.amp);g.aim+=cl((st.aim?1:0)-g.aim,-dt*7,dt*7);g.trig+=((g.rs<.09||st.trig?1:0)-g.trig)*Math.min(1,dt*30);const lv=st.low||/^(re|rs|ro|empty|reload)$/.test(g.kind||'')?.5:st.aim||g.rs<2.2||st.trig?1:0;g.lev+=cl(lv-g.lev,-dt*3.2,dt*9);};
 /* the parts of model m as they are now */
-const partsTick=(g,m)=>{const P=m.userData.P,k=g.tr&&g.tr.k,GG=m.userData.G,mk=g.mix>0?ss(0,1,g.mix):0;for(const q of GG.parts){if(q.n==='body')continue;let v=0;const L=k&&k[q.n];if(L){const row=q._r||(q._r=[0,0,0,0,0,0]);v=partV(L,g.t,row);}else if(g.pose&&g.pose[q.n]!==undefined)v=g.pose[q.n];if(q.o.show&&v!=='off'&&!q.o.show(g.n,g))v='off';
+const partsTick=(g,m)=>{const P=m.userData.P,k=g.tr&&g.tr.k,GG=m.userData.G,mk=g.mix>0?ss(0,1,g.mix):0;for(const q of GG.parts){if(q.n==='body')continue;let v=0;const L=k&&k[q.n];if(L){const row=q._r||(q._r=[0,0,0,0,0,0]);v=partV(L,g.t,row);}else if(g.pose&&g.pose[q.n]!==undefined)v=g.pose[q.n];else if(g.D.rest&&g.D.rest[q.n]!==undefined)v=g.D.rest[q.n];if(q.o.show&&v!=='off'&&!q.o.show(g.n,g))v='off';
    if(mk>0&&g.pv0){const a=g.pv0[q.n];if(a!==undefined&&a!=='off'&&v!=='off'){if(typeof a==='number'&&typeof v==='number')v=mixN(v,a,mk);else if(Array.isArray(a)||Array.isArray(v)){const A=Array.isArray(a)?a:Z6,B=Array.isArray(v)?v:Z6,o=q._r2||(q._r2=[0,0,0,0,0,0]);for(let i=0;i<6;i++)o[i]=mixN(B[i],A[i],mk);v=o;}}}
    g.pv[q.n]=v;gunPart(m,q.n,v);const p=P[q.n];if(p.tip){const w=g.sw;p.tip.scale.set(1+w*1.0,1+w*1.0,1);p.tip.position.y=0;p.tip.rotation.x=cl(g.uv*.0007,-.06,.06);}}
   /* round his finger: the gun turns about the guard, the hand stays */{const L=k&&k.spin,a=L?partV(L,g.t,_six):0;if(a){const c=GG.pts.ring?GG.pts.ring.v:[0,.018,.040];m.quaternion.setFromAxisAngle(XX,-a*D2);_p[12].set(...c);m.position.copy(_p[12]).sub(_p[13].copy(_p[12]).applyQuaternion(m.quaternion));}else{m.quaternion.identity();m.position.set(0,0,0);}const Z=k&&k.size;m.scale.setScalar(Z?Math.max(1e-4,partV(Z,g.t,_six)):1);}
@@ -133,9 +133,9 @@ function heldGun(T,dt,st,o,k){const own=T===TOON.av,D=GUN.L[k],h=hold(D),U=T.U,M
 /* somebody else's: st.gunfire = {k:kind,q:counter,n:rounds,a:aiming} */
 const remote=(g,k,dt,st)=>{const f=st.gunfire||{};if(g.id!==k){g.id=k;g.D=GUN.L[k];g.n=g.D.mag;g.q=f.q;start(g,'draw',{mix:.001});}if(f.n!=null)g.n=f.n;if(f.q!==g.q){g.q=f.q;if(f.k&&trackOf(g,f.k)){start(g,f.k);if(f.k==='fire'||f.k==='last'||f.k==='fan'){impulse(g);if(f.o)GUN.shoot({D:g.D,from:f.o.p,dir:f.o.d,own:false});}}}adv(g,dt,{run:st.run>.5&&!g.kind?1:0,walk:Math.min(1,(st.speed||0)/3),aim:!!f.a});if(g.tr){g.t+=dt;events(g);if(g.t>=(g.tr.d||.2))stop(g,.08);}};
 
-/* ================= sounds ================= the gun's own list first: snd:{shot:[[name,volume,rate,delay],…],click:…}; then these */
+/* ================= sounds ================= the gun's own list first: snd:{shot:[[name,volume,rate,delay,from,how long],…],click:…}; then these */
 const SND=GUN.SND={click:[['mechanical-switch-heavy',.35,1.9]],dry:[['mechanical-switch-heavy',.35,1.9]],magout:[['mechanical-latch-light',.6,1.0],['mechanical-slider-heavy',.35,1.7]],magin:[['mechanical-latch-heavy',.6,1.3]],bolt:[['mechanical-ratchet-heavy',.4,1.6]],slide:[['mechanical-slider-heavy',.55,1.8]],slam:[['mechanical-lock-heavy',.5,1.4]],round:[['mechanical-latch-light',.5,1.6]],open:[['mechanical-latch-light',.6,.9]],case:[['ck-clink',.16,1.7]],cloth:[['foley-fabric-slide',.4,1.2]],shot:[['impact-deep-hard',.9,1.5],['wx-thunder2',.10,2.6]],boom:[['cinematic-slam-massive',.8,1.0],['wx-thunder1',.35,1.6]]};
-const gsnd=GUN.snd=(g,n,vol=1,rate=1,at=0)=>{const L=g&&g.D&&g.D.snd&&g.D.snd[n]||SND[n]||[[n,1,1]],f=g&&!g.own&&g.at?Math.max(0,1-g.at.distanceTo(camera.position)/70):1;if(f<=0)return;for(const[s,v,r,d]of L)try{sample(s,{g:v*vol*f,rate:(r||1)*rate*rr(.97,1.03),at:(d||0)+at});}catch(e){}};
+const gsnd=GUN.snd=(g,n,vol=1,rate=1,at=0)=>{const L=g&&g.D&&g.D.snd&&g.D.snd[n]||SND[n]||[[n,1,1]],f=g&&!g.own&&g.at?Math.max(0,1-g.at.distanceTo(camera.position)/70):1;if(f<=0)return;for(const[s,v,r,d,from,dur]of L)try{sample(s,{g:v*vol*f,rate:(r||1)*rate*rr(.97,1.03),at:(d||0)+at,off:from||0,dur:dur||0});}catch(e){}};
 
 /* ================= what a shot does ================= */
 GUN.hear=[];GUN.heard=p=>{for(const f of GUN.hear)try{f(p);}catch(e){}};
@@ -162,7 +162,7 @@ GUN.shoot=o=>{const D=o.D,n=D.pellets||1,far=Math.max((D.reach?D.reach[1]:60)*2.
      HR.hits++;const kd=r&&r.block?'block':r&&r.ko?'ko':r&&r.crit?'crit':'hit';if(kd==='ko')HR.ko++;if(kd==='crit')HR.crit++;if(window.wzMark)wzMark(kd);FX.hit(p,T_.n,kd);if(left<=0||r&&r.block)last=p;if(r&&r.block)break;}
    if(last===end&&base.hit&&d1<far-.1){const c=colAt(i?base:wall);FX.hole(end,_n,(D.hole||.035)*(n>1?.7:1));FX.chips(end,_n,c,n>1?2:5);if(i===0&&o.own!==false)for(const f of GUN.onWall)try{f(wall.hit,end,o);}catch(e){}}
    if(n<=2||i%2===0)FX.streak(o.from,last,D);}
-  GUN.heard(o.from);return HR;};
+  if(!D.quiet)GUN.heard(o.from);return HR;};
 GUN.onWall=[];const colAt=w=>{const h=w.hit;if(!h||!h.object)return'#a89878';if(h.object===planet)return'#8a7550';const m=h.object.material,q=Array.isArray(m)?m[0]:m;try{return'#'+q.color.getHexString();}catch(e){return'#b0a090';}};
 
 /* ================= everything that flies, puffs and shines: six instanced draws for the whole screen ================= */
@@ -241,14 +241,14 @@ const tick=dt=>{const id=myId();dt=Math.min(dt,.05);shoulder(dt,!!id&&fp&&fp.tp&
   /* looking about: the gun comes a little after */if(fp){const F=B.f||(B.f=fp.f.clone()),up=_u.copy(fp.p).normalize(),ya=Math.atan2(_c.crossVectors(F,fp.f).dot(up),F.dot(fp.f))/D2,pi=(fp.pitch-(B.pp??fp.pitch))/D2;F.copy(fp.f);B.pp=fp.pitch;const e=Math.min(1,dt*10);G.sx+=(cl(-ya/Math.max(dt,.004)*.045,-6,6)-G.sx)*e;G.sy+=(cl(-pi/Math.max(dt,.004)*.04,-5,5)-G.sy)*e;}
   adv(G,dt,{run:NEED.run&&!GUN.scoped&&mv&&!B.down&&!B.aim&&G.rs>.35?1:0,walk:mv&&fp&&!(fp.vy)?1:0,aim:B.aim,busy:busy(),trig:B.down&&!D.auto?false:B.down});
   B.cool-=dt;if(G.tr){G.t+=dt;events(G);const d=G.tr&&G.tr.d||.2;if(G.tr&&G.t>=d&&G.kind!=='away'){const k=G.kind;
-     if(k==='rs'||k==='ro'){if(G.n<D.mag&&GUN.ammo(D.ammo)>0&&!(B.q&&G.n>0)){start(G,'ro',{mix:.04});note();}else{start(G,'re',{mix:.05});note();}}else{if(k==='dry'&&B.re){B.re=0;stop(G);GUN.reload();}else{if(k==='fanin')B.fan=1;stop(G,k==='fire'||k==='last'||k==='fanin'?.05:.1);}}}}
+     if(k==='rs'||k==='ro'){if(G.n<D.mag&&GUN.ammo(D.ammo)>0&&!(B.q&&G.n>0)){start(G,'ro',{mix:G.kind==='rs'&&G.tr===D.reload?.first?.16:.04});note();}else{start(G,'re',{mix:.05});note();}}else{if(k==='dry'&&B.re){B.re=0;stop(G);GUN.reload();}else{if(k==='fanin')B.fan=1;stop(G,k==='fire'||k==='last'||k==='fanin'?.05:.1);}}}}
   /* held on: he fans the hammer with his other hand (D.fan {rate,spread}, tracks fanin and fanTr) */if(D.fan){B.held=B.down&&ok&&!B.aim?(B.held||0)+dt:0;if(!B.held||G.n<=0)B.fan=0;else if(!B.fan&&B.held>.3&&!busy()&&G.kind!=='fanin'&&G.kind!=='dry')start(G,'fanin',{mix:.05});}
   /* shooting */const early=G.kind==='rs'||G.kind==='ro'||G.kind==='re';if(ok&&B.q===1&&(G.kind==='reload'||G.kind==='empty')&&G.tr.cut&&G.t>=G.tr.cut)stop(G,.05);
   const free=!busy()||early&&G.n>0;if(ok&&free&&B.cool<=0&&(B.q===1||B.down&&(D.auto===1||B.fan)||B.burst>0)){if(early&&G.kind!=='ro'||!early||G.t>.0){if(B.q===1&&D.auto>1&&B.burst<=0)B.burst=D.auto;B.q=0;if(B.burst>0)B.burst--;G.pose=null;fire();if(D.auto===1&&!B.down)B.q=0;}}
   if(G.n<=0&&D.auto===1&&B.down&&G.kind!=='dry'&&G.rs>.3&&B.cool<=0)B.q=1;
   /* nothing to do: he fidgets */if(!G.kind&&!mv&&!B.aim&&ok){G.idle-=dt;if(G.idle<=0){G.idle=rr(9,16);G.ii=(G.ii||0)+1;if(names(G).idle)start(G,'idle',{mix:.2});}}else if(G.kind!=='idle')G.idle=Math.max(G.idle,5);if(G.kind==='idle'&&(mv||B.aim))stop(G,.2);
   /* holding R: a look at it */if(B.rk>0){B.rk+=dt;if(B.rk>.28){B.rk=-1;GUN.look();}}
-  /* the last round out: what stays open stays open (D.open {slide:.03}) */G.pose=G.n<=0&&D.open?D.open:null;
+  /* the last round out: what stays open stays open (D.open {slide:.03}); D.rest = how parts stand otherwise */G.pose=G.n<=0&&D.open?D.open:null;
   const show=ok&&!fp.tp&&!ALS&&!(typeof invaOwnK==='function'&&invaOwnK()>0);if(show)fpTick(dt,G);else fpTick(dt,null);if(GUN.hudTick)GUN.hudTick();};
 GUN.tick=dt=>{tick(dt);if(G.D&&G.D.lamp&&GUN.lampAt)GUN.lampAt();};
 /* ================= on the screen: rounds, where it will hit, the round picture of a scope ================= */
@@ -276,7 +276,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat&&myId()&&!dlg&&!e.c
 /* ================= in the bag and the crafting menu ================= */
 GUN.onAdd=(id,D,nw)=>{delete D._h;if(aimQ[id])delete aimQ[id];if(!nw)return;ICON[id]=`<img class="icf" src="${ASSET.uri('ic_'+id)}" alt="" draggable="false">`;if(!INV.find(x=>x[0]===id))INV.push([id,D.n]);HOT_ORDER.push(id);HOT_TOOLS.add(id);profile.res[id]=profile.res[id]||0;RESN[id]=D.n.toLowerCase();ITEM_WORTH[id]=Math.round((D.price||600)*.3);
   if(D.need)RECIPES.push({id,name:D.n,need:D.need,one:1,quick:1,sec:'guns',gcls:D.cls,grank:D.rank||1});CRAFT_STAT[id]=()=>{const d=GUN.L[id],f=x=>+x.toFixed(1);return[f(d.dmg*(d.pellets||1))+' damage',f(d.rate)+' a second',d.mag+' rounds',f(reloadTime(d))+' s to reload',(d.reach?d.reach[0]:30)+' m reach'];};};
-const reloadTime=GUN.reloadTime=d=>{const T=d.tracks||d,r=T.reload;if(!r)return 0;return r.one?r.start.d+r.one.d*Math.ceil(d.mag/(d.per||1))+r.end.d:(T.empty||r).d;};
+const reloadTime=GUN.reloadTime=d=>{const T=d.tracks||d,r=T.reload;if(!r)return 0;return r.one?(r.first?r.first.d-r.one.d:r.start.d)+r.one.d*Math.ceil(d.mag/(d.per||1))+r.end.d:(T.empty||r).d;};
 for(const k in AMMO){const[key,n,many,need,pr]=AMMO[k];if(!INV.find(x=>x[0]===key))INV.push([key,n]);HOT_ORDER.push(key);profile.res[key]=profile.res[key]||0;RESN[key]=n.toLowerCase();ITEM_WORTH[key]=1;ICON[key]=ICON[key]||`<img class="icf" src="${ASSET.uri('ic_'+key)}" alt="" draggable="false">`;RECIPES.push({id:key,name:n,need,quick:1,sec:'guns',make:many,gcls:'ammo'});CRAFT_STAT[key]=()=>[many+' at a time'];}
 CRAFT_SECS.splice(1,0,['guns','Firearms','#8fb4ff','<path d="M3.500 9h19v4.500H14l-1.200 3h-3L8.500 23H4l1.600-7.500L3.500 13.500Z"/><path d="M14 13.500c0 2-.6 3-1.500 3" fill="none"/>']);
 {const d=$('craftTabs');if(d&&!d.querySelector('[data-s="guns"]')){const[id,n,col,art]=CRAFT_SECS[1],b=document.createElement('button');b.dataset.s=id;b.title=n;b.setAttribute('aria-label',n);b.style.setProperty('--c',col);b.innerHTML=secSvg(art);d.insertBefore(b,d.children[2]||null);}}

@@ -64,7 +64,7 @@ function*prepJob(id){if(id==='home'&&profile.homeBoom)return;if(!minis.has(id)||
   PREP.here=null;const all=[];for(const k of['lots','walls','floors','items'])all.push(...objs[k].values());const H={};yield*flyList({userData:H,matrixWorld:new THREE.Matrix4()},all,R);PREP.here=H.fl;PREP.st=state;}
 /* a world's own heavy part, a few milliseconds of it: while you're on your way there, and at the landing (13p). True: all done */
 function worldWork(id,st,ms){/* its shores first (03): any world with lakes */if(st&&ms!==undefined&&!shoreWork(st,ms))return false;/* put away since you were last there (13pb) */if(!stowBack(id)&&ms!==undefined)return false;if(id==='atlantis'){atlWork(ms);return ATL.done;}if(id==='bolon'){bolWork(ms);return BOL.done;}if(id==='magic'){magWork(ms);return MAG.done;}if(id==='mecharis'){mecWork(ms);return MEC.done;}if(id==='noir'){inkWork(ms);return IKW.done;}
-  if(id==='mining'&&st&&st.mine){const M=st.mine;if(!M.st)Object.defineProperty(M,'st',{value:st,enumerable:false,configurable:true});return!!mineWork(st,ms);}return true;}
+  if(id==='mining'&&st&&st.mine){const M=st.mine;if(!M.st)Object.defineProperty(M,'st',{value:st,enumerable:false,configurable:true});return!!mineWork(st,ms);}if(ms!==undefined){if(id==='store')return skyWork(st,ms);if(id==='maze'||id==='sparta')return bossWork(id==='maze');}return true;}
 /* ================= in flight ================= */
 var FLY={f:null,px:1.7,k:900,on:false,frz:null,an:null};
 /* what stands on a world, as numbers: where the middle of each thing is, how big, and how far round the ball it can be seen */

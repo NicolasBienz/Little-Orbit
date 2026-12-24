@@ -16,6 +16,7 @@
   models/deco/*      single statues (12o2), fetched in the background
   images/*.webp      pictures (playstyle badges ps_*, skill pictures pk_*; imgUri in 12zs)
   flags/*.png        pictures the player can put on the flag (13zx-flag, flags/README.md) -> images/fs_*.webp
+  paintings/*        the player's paintings (12q, paintings/README.md), always made square -> images/pn_*.webp
   sounds/*.mp3       sound effects and music (see sounds/README.md)
   fonts/             *.css is used as it is; any other *.woff2 (variable weight) becomes an @font-face named after the file
   vendor/three/      three.js r160
@@ -89,6 +90,44 @@ def flag_pictures():
             json.dump(now, f, indent=1, sort_keys=True)
 
 
+def painting_pictures():
+    """paintings/*.jpg|png|webp -> images/pn_<name>.webp. Every painting is square (the user's rule): the middle is cut out, or the part paintings/crop.json names ({"name": [x, y, side]}, in the picture's own pixels)"""
+    want = {}
+    for f in sorted(glob.glob(p('paintings', '*'))):
+        if f.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')):
+            want['pn_' + (re.sub(r'[^a-z0-9]+', '_', stem(f).lower()).strip('_') or 'picture')] = f
+    seen = p('paintings', 'built.json')
+    old = json.loads(read(seen)) if os.path.exists(seen) else {}
+    crop = json.loads(read(p('paintings', 'crop.json'))) if os.path.exists(p('paintings', 'crop.json')) else {}
+    part = lambda n: crop.get(stem(want[n])) or crop.get(n[3:])
+    now = {n: hashlib.sha256(open(f, 'rb').read() + json.dumps(part(n)).encode()).hexdigest()[:16] for n, f in want.items()}
+    for n in set(old) - set(now):
+        if os.path.exists(p('images', n + '.webp')):
+            os.remove(p('images', n + '.webp'))
+    for n, f in list(want.items()):
+        if old.get(n) == now[n] and os.path.exists(p('images', n + '.webp')):
+            continue
+        try:
+            from PIL import Image, ImageFilter, ImageOps
+            im = ImageOps.exif_transpose(Image.open(f)).convert('RGBA')
+            im = Image.alpha_composite(Image.new('RGBA', im.size, (244, 238, 224, 255)), im).convert('RGB')
+            w, h = im.size
+            x, y, side = part(n) or ((w - min(w, h)) // 2, (h - min(w, h)) // 2, min(w, h))
+            side = min(side, w - x, h - y)
+            im = im.crop((x, y, x + side, y + side))
+            size = 640 if side >= 640 else 512   # a small one is made bigger here: smoother than the graphics card does it
+            im = im.resize((size, size), Image.LANCZOS)
+            if side < 400:
+                im = im.filter(ImageFilter.UnsharpMask(1.6, 60, 2))
+            im.save(p('images', n + '.webp'), quality=84, method=6)
+        except Exception as e:
+            print(f'build: painting {rel(f)} left out: {e}')
+            now.pop(n)
+    if now != old:
+        with open(seen, 'w') as f:
+            json.dump(now, f, indent=1, sort_keys=True)
+
+
 WORDS = {'return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'instanceof', 'else', 'do', 'yield', 'await'}
 
 
@@ -153,6 +192,7 @@ def slim(s):
 
 
 flag_pictures()
+painting_pictures()
 models = [p('models', n + '.glb') for n in read(p('models/ORDER')).split()]
 files = {}
 for kind, fs in (('model', models), ('img', glob.glob(p('images', '*.webp'))), ('far', glob.glob(p('models', 'far', '*.bin'))), ('food', glob.glob(p('models', 'food', '*.glb'))), ('deco', glob.glob(p('models', 'deco', '*'))), ('snd', glob.glob(p('sounds', '*.mp3')))):
