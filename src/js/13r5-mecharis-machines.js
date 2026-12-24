@@ -26,7 +26,8 @@ function mcfReset(){const p=MCFX.pw;p.trip=0;p.ov=0;sample('mechanical-switch-he
 {const r0=facRate;facRate=N=>{const m=MCM[N.rec.type];return m&&m.u?(mcfOc()&&N.rec.oc||1)*MCFX.pw.sat:r0(N);};}
 /* ================= the ones that make nothing ================= */
 var mcfHas=R=>{let n=0;for(const k in R.inv)n+=R.inv[k];return n;};
-FAC_HOOK.gate={src:1,step(N,R,dt,give){R.emit-=dt;if(R.emit>0)return;R.emit=.03;const L=Object.keys(R.inv);for(let i=0;i<L.length;i++){const t=L[(R.gi=((R.gi||0)+1))%L.length];if(R.inv[t]>=1){if(give(t)){R.inv[t]--;if(!R.inv[t])delete R.inv[t];R.blink=1.2;}return;}}},open:mcfPanel};
+/* an Intake with several ores gives a belt only what the machines at its end can use; one that leads nowhere yet gets something only while there's one sort */
+FAC_HOOK.gate={src:1,step(N,R,dt,give){R.sw=(R.sw||0)+dt;if(R.sw>2){R.sw=0;facSweep(N.outB);}R.emit-=dt;if(R.emit>0)return;R.emit=.03;const L=Object.keys(R.inv);for(let i=0;i<L.length;i++){const t=L[(R.gi=((R.gi||0)+1))%L.length];if(R.inv[t]>=1){if(give(t,l=>facUses(l,t)===2||L.length<2&&facUses(l,t)!==0||facUses(l,t)===1&&!L.some(q=>facUses(l,q)===2))){R.inv[t]--;if(!R.inv[t])delete R.inv[t];R.blink=1.2;}return;}}},open:mcfPanel};
 FAC_HOOK.steam={take(N,t,does,f){const R=N.R;if(t!=='coal'||f&&(R.inv.coal||0)+(R.pend.coal||0)>=20)return false;if(does)R.inv.coal=(R.inv.coal||0)+1;return true;},step(N,R,dt){R.sp=1;if(R.burn>0)R.burn-=dt;if(!(R.burn>0)&&(R.inv.coal||0)>=1&&!(MCFX.pw.trip>0)){R.inv.coal--;R.burn=(R.burn||0)+60/MCF_COAL;facEv&&facEv('used',N,'coal',1);}},open:mcfPanel};
 /* Dispatch: takes only what somebody wants (rec.to 'clock' or 'ship'), hands it over in a parcel every second and a half */
 var mcfWants=w=>{try{return typeof mcrWant==='function'&&mcrWant(w)||{};}catch(e){return{};}},mcfTo=r=>r.to||'clock';
