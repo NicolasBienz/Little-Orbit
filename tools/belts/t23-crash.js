@@ -1,0 +1,8 @@
+/* the browser dies at any moment: what's in the store adds up at every one of them (bag + belts + sold), with loaders still loading and after they ran dry */
+(()=>{const out=[];let ok=0,no=0;const is=(n,a,w)=>{const g=typeof w==='function'?!!w(a):JSON.stringify(a)===JSON.stringify(w);g?ok++:no++;out.push((g?'ok   ':'WRONG ')+n+' '+JSON.stringify(a).slice(0,300)+(g||typeof w==='function'?'':' (should be '+JSON.stringify(w)+')'));};
+const S=n=>(n+.5)/3,run=(...p)=>{const[x,y]=p[0];PUT('fbelt',S(x),S(y),0,{path:{m:'r',P:p.map(q=>[q[0]-x,q[1]-y,q[2]||0])}});};
+CLR_();delete profile.facCargo;for(const k in ATOM_)profile.res[k]=0;profile.res.stone=40;PUT('floader',S(4),S(3),0,{res:'stone'});run([4,4],[4,9],[9,9]);PUT('fsell',S(10),S(9),0);run([14,4,1.4],[14,8,1.4]);PUT('fsell',S(14),S(9),0);DONE();profile.credits=1000;
+const W=itemWorth('stone');commit();facKeep();saveProfile();
+const sum=()=>{const p=STORE.get(PKEY);let n=p.res.stone||0;for(const c of Object.values((p.facCargo||{})[here()]||{}))n+=(c.i||[]).filter(x=>x[1]==='stone').length+(c.q||[]).length;return[n,p.credits];};
+const[n0,c0]=sum(),CR=Number.isFinite(c0);const seen=new Set();SOLD_.n={};const cs=[];for(let i=0;i<60;i++){RAN_(20);if(i%3===1)saveProfile();/* anything in the game may save the profile */const[n,c]=sum();seen.add(CR?n+(c-c0)/W:n);cs.push([n,c]);}
+is('credits are counted in the store',CR,true);is('all 40 in the end sold',SOLD_.n.stone,40);is('the store adds up at every moment',[...seen],[n0]);out.push('     '+JSON.stringify(cs.filter((c,i)=>!i||String(c)!==String(cs[i-1])).slice(0,30)));out.push(ok+' right, '+no+' wrong');return out.join('\n');})()

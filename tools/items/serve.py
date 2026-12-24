@@ -1,4 +1,4 @@
-"""A test browser that stays open: POST /eval (body = JS for __t.evalT) → result; /reload; /shot → jpeg. One thread (playwright sync)."""
+"""A test browser that stays open: POST /eval (body = JS for __t.evalT) → result; /reload (a new browser); /again (the same one, the page loaded again); /shot → jpeg. One thread (playwright sync)."""
 import json,os,sys,time
 from http.server import BaseHTTPRequestHandler,HTTPServer
 from playwright.sync_api import sync_playwright
@@ -20,7 +20,11 @@ def boot(w=640,h=360,cap='low'):
     PG.add_init_script("(()=>{let el=null;const f=()=>document.dispatchEvent(new Event('pointerlockchange'));Object.defineProperty(document,'pointerLockElement',{get:()=>el,configurable:true});Element.prototype.requestPointerLock=function(){if(el!==this){el=this;f();}return Promise.resolve();};document.exitPointerLock=()=>{if(el){el=null;f();}};})()")
     # while it loads, draw only a few frames a second: loading is much faster
     PG.add_init_script("(()=>{window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),400);window.cancelAnimationFrame=clearTimeout;})()")
-    t=time.time();PG.goto('http://localhost:%d/index.html'%WEB,timeout=180000,wait_until='domcontentloaded')
+    return load()
+def load(again=False):
+    ERR.clear();t=time.time()
+    if again:PG.reload(timeout=180000,wait_until='domcontentloaded')   # the page itself is loaded again: what it saved stays, and it gets to say goodbye (pagehide)
+    else:PG.goto('http://localhost:%d/index.html'%WEB,timeout=180000,wait_until='domcontentloaded')
     try:
         PG.wait_for_function('window.ASSET&&ASSET.failed||window.__t&&!window.modelsPending',timeout=170000)
         if PG.evaluate('!!ASSET.failed'):raise Exception('failed')
@@ -37,6 +41,7 @@ class H(BaseHTTPRequestHandler):
             elif self.path=='/dump':
                 d=PG.evaluate('JSON.stringify(Object.fromEntries(Object.entries(localStorage)))');open(body,'w').write(d);r='saved %d'%len(d)
             elif self.path.startswith('/reload'):RST[0]=None;r=boot(*[int(x) for x in body.split(',')[:2]]) if body else boot()
+            elif self.path=='/again':r=load(True)
             elif self.path=='/shot':r=PG.screenshot(type='jpeg',quality=84);ct='image/jpeg'
             elif self.path=='/errs':r='\n'.join(ERR[-12:]) or 'none'
             elif self.path=='/size':

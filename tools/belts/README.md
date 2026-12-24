@@ -22,3 +22,5 @@ t18 walking on them, being carried, what blocks you · t19 the walkway · t20 no
 - `big.js` (makes the lot 20 x 20: reload before the other tests): a factory of 180 runs and 40 machines, `TIMES_()` what it costs · `scene.js` something of everything · `goods.js` every good on a belt · `walk.js` walkways · `lay.js` `LAY_(0..3)` the panels.
 - `shots.sh out.jpg 'eye;target;fov|...'` pictures, `strip.sh out.jpg 'eye;target;fov' 6 .2` a film strip; the ones in `pics/` are a slope, a curve, a merger and a lift.
 - `sounds.py` makes sounds/belt-run.mp3.
+
+`sh tools/belts/reload.sh` (t22, about two minutes): a big running factory, the page really loaded again, Play pressed; every material and every credit accounted for. t23: the browser dies at any moment, what's in the store adds up.

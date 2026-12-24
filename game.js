@@ -15497,7 +15497,7 @@ function facMake(k,rec,kind){const f=footRect(rec),R0=FAC.rt.get(k),R=R0||{items
 /* carry over what was on it (after building, undo, or from the save) */
 function facCargoIn(N,C){for(const[i,t,d]of C.i||[]){const l=N.lanes[i];if(l&&d<=l.L+.01&&FAC_GOODS[t])l.items.push({t,d});else facBack(t,1);}
   for(const l of N.lanes){l.items.sort((a,b)=>b.d-a.d);/* two on one spot: the one behind makes room */for(let i=1;i<l.items.length;i++)l.items[i].d=Math.min(l.items[i].d,l.items[i-1].d-l.gap*.5);while(l.items.length&&l.items[l.items.length-1].d<0)facBack(l.items.pop().t,1);}
-  const R=N.R;R.inv={...(C.v||{})};R.q=[...(C.q||[])];R.out=C.o||0;R.made=C.m;if(C.b&&facMakes(N.kind)){R.doing=C.b[0];R.busy=C.b[1];}else{R.doing=null;R.busy=0;if(C.b)facBackAll({b:C.b});}
+  const R=N.R;R.inv={...(C.v||{})};R.q=[...(C.q||[])];/* it was falling into it when the game was saved */if(R.q.length&&(N.kind==='sell'||N.kind==='store'))for(const t of R.q.splice(0))facTake(N,t,true);R.out=C.o||0;R.made=C.m;if(C.b&&facMakes(N.kind)){R.doing=C.b[0];R.busy=C.b[1];}else{R.doing=null;R.busy=0;if(C.b)facBackAll({b:C.b});}
   /* what it has no use for any more (it makes something else now) goes back to your bag */if(facMakes(N.kind)){const need=facRec(N.kind,N.rec).need;for(const t in R.inv)if(!need[t]){facBack(t,R.inv[t]);delete R.inv[t];}}}
 /* the recipe a maker is busy with (its choice may have been changed since) */
 const facDoing=N=>N.R.doing?(N.kind==='comb'?COMB_BY:FAC_REC_BY)[N.R.doing]:null;
@@ -15588,7 +15588,7 @@ function facStep(dt){
 var FTH=0;function facThunk(f){const o=objs.items.get(f.N?f.N.k:f.l.N.k);if(!o||FAC.clock-FTH<.09)return;const k=hearK(o.getWorldPosition(new V3()),9);if(k>.03){FTH=FAC.clock;try{sample('impact-light-soft',{g:.30*k,rate:.9+.4*Math.random()});}catch(e){}}}
 FAC.clock=0;
 /* is anything there that wasn't when everything was last looked at, or gone? (nothing built: no need to work it all out again) */
-function facMoved(){let n=0;for(const k in state.items){const r=state.items[k],d=ITEM_BY[r.type];if(!d||!(d.fac||d.id==='mdrill'||d.id==='mexcav')||r.bp||!r.lot||r.y||!LF.get(r.lot))continue;const N=FAC.nodes.get(k);if(!N||N.rec!==r)return true;n++;}return n!==FAC.nodes.size;}
+function facMoved(){let n=0;for(const k in state.items){const r=state.items[k],d=ITEM_BY[r.type];if(!d||!(d.fac||d.id==='mdrill'||d.id==='mexcav')||r.bp||!r.lot||r.y||!LF.get(r.lot))continue;const N=FAC.nodes.get(k);if(!N||N.rec!==r)return true;/* its model came in later: it takes other squares, or is another height, than was thought */if(N.mach){const f=footRect(r),q=N.rect;if(Math.abs(f.x0*T-q[0])+Math.abs(f.y0*T-q[1])+Math.abs(f.x1*T-q[2])+Math.abs(f.y1*T-q[3])>.01||Math.abs(facTall(r)-N.top)>.01)return true;}n++;}return n!==FAC.nodes.size;}
 function facTick(dt){if(!state||!profile)return;FAC.clock+=dt;FAC.idx-=dt;if(!FAC.dirty&&FAC.idx<=0&&FAC.st===state&&FAC.world===here()&&FAC.calm>2&&!facMoved())FAC.idx=2;
   if(FAC.dirty||FAC.idx<=0||FAC.st!==state||FAC.world!==here()){FAC.calm=FAC.dirty?0:(FAC.calm||0)+1;FAC.dirty=false;FAC.idx=2;FAC.st=state;try{facIndex();}catch(e){console.warn('facIndex',e);}}
   if(!FAC.nodes.size){if(BHUM.g)beltHum(dt);return facDraw(0);}/* small steps, so fast belts never jump over each other */for(let t=dt;t>1e-5;t-=.05)facStep(Math.min(t,.05));
