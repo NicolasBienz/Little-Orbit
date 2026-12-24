@@ -310,5 +310,7 @@ WPN.add=(id,W)=>{const nw=!WPN.W[id];W.id=id;WPN.W[id]=W;if(!nw)return W;WPN.ids
 CRAFT_SECS.splice(1,0,['weapons','Weapons','#ff8f6b','<path d="M23.500 4.500 12 16M23.500 4.500l-1 5L11.500 20 8 16.500 18.500 5.500Z"/><path d="m6.500 13.500 8 8M8.500 19.500 4.500 23.500" fill="none"/>']);
 {const l0=craftLocked;craftLocked=function(c){return c.sec==='weapons'&&c.from&&!been(c.from)||l0(c);};const t0=craftSkillTxt;craftSkillTxt=function(c){return c.sec==='weapons'&&c.from?'Land on '+(c.from==='sparta'?'the War Zone':'The Maze')+' first':t0(c);};}
 /* the ready-made tab bar gets its button too (12v4 draws it before this file) */
+/* the section in the order you can get them: open ones first, then by what they're worth (a batch as a whole) */
+{const s0=craftSections,v=c=>{const W=WPN.W[c.id];return(c.from?c.from==='sparta'?1e5:2e5:0)+W.worth*(W.many||1);};craftSections=function(L){const l=L.filter(c=>c.sec==='weapons').sort((a,b)=>v(a)-v(b));return s0(L.filter(c=>c.sec!=='weapons').concat(l));};}
 {const d=$('craftTabs');if(d&&!d.querySelector('[data-s="weapons"]')){const[id,n,col,art]=CRAFT_SECS[1],b=document.createElement('button');b.dataset.s=id;b.title=n;b.setAttribute('aria-label',n);b.style.setProperty('--c',col);b.innerHTML=secSvg(art);d.insertBefore(b,d.children[2]||null);}}
 }
