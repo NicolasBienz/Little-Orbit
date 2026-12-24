@@ -496,7 +496,7 @@ function uploadWater(){const W=state.water||{lakes:[],rivers:[]},U=planetMat.uni
    edge are smooth lines. Only this world's own ground; the far copies keep the plain ball. Called when the water or the planet's size changed (rebuild, 04) */
 const SHORE_G={key:'',geo:null,pre:null,it:null,ik:''};
 /* what decides the shape: the planet's size, its water, and how round the joins are (waterFit) */
-function shoreKey(st,Rf){const W=st.water;return Rf<200&&W&&!W.sea&&!st.bolV&&!st.magV&&W.lakes.length+W.rivers.length>0?Rf+JSON.stringify([W.lakes,W.rivers,WATER_K.get(W)||1]):'';}
+function shoreKey(st,Rf){const W=st.water;return Rf<200&&W&&!W.sea&&!st.bolV&&!st.magV&&!st.inkV&&W.lakes.length+W.rivers.length>0?Rf+JSON.stringify([W.lakes,W.rivers,WATER_K.get(W)||1]):'';}
 function shoreMesh(){const key=shoreKey(state,R),old=SHORE_G.geo;if(key===SHORE_G.key){if(key)planet.geometry=old;return;}
   const pre=SHORE_G.pre,mine=key&&pre&&pre.key===key;SHORE_G.key=key;SHORE_G.geo=null;
   if(!key)planet.geometry=planetGeo(R);else if(mine){SHORE_G.geo=planet.geometry=pre.geo;SHORE_G.pre=null;}
