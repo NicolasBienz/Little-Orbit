@@ -14,8 +14,8 @@ var CARM={L:3.98,F:1.90,B:-2.08,W:1.52,H:1.47,WB:2.35,lock:.60,r:.315,tw:.185,
  wheel:[[.640,1.175],[-.640,1.175],[.660,-1.175],[-.660,-1.175]],
  hip:{l:[.33,.46,-.28],r:[-.33,.46,-.28],b:[0,.47,-.98]},eye:[.33,1.17,-.16],
  sw:{p:[.33,.87,.17],ax:[0,.55,-.835],r:.20},gear:{p:[0,.34,.10],top:[0,.66,-.02]},hand:{p:[0,.36,-.12]},pedal:{clutch:[.43,.36,.60],brake:[.33,.36,.60],gas:[.20,.34,.62]},
- door:{hinge:[.60,.80,.47],back:-.46,sill:.32,top:1.33,handle:[.70,.83,-.355],max:1.15},floor:.30,dial:[.33,.905,.448],wip:{l:[.125,1.0106,.5165],r:[-.205,1.0075,.515],ax:[0,.42,.907],a:1.62},
- lamp:{f:[[.520,.598,1.588],[-.520,.598,1.588]],r:[[.62,.62,-1.86],[-.62,.62,-1.86]]},pipe:[[.18,.24,-2.02],[-.18,.24,-2.02]]};
+ door:{hinge:[.60,.80,.47],back:-.46,sill:.32,top:1.33,handle:[.70,.83,-.355],max:1.15},floor:.30,dial:[.33,.905,.434],wip:{l:[.125,1.0106,.5165],r:[-.205,1.0075,.515],ax:[0,.42,.907],a:1.62},
+ lamp:{f:[[.520,.598,1.588],[-.520,.598,1.588]],r:[[0.685,0.597,-1.660],[-0.685,0.597,-1.660]]},pipe:[[.18,.24,-2.02],[-.18,.24,-2.02]]};
 {
 /* a stand-in of boxes until the real one is drawn: same axes, same parts, same C */
 const mt=(c,o)=>new THREE.MeshStandardMaterial({color:c,roughness:.5,...o});
@@ -71,11 +71,12 @@ function sheet(){if(CARG.tex)return CARG.tex;const c=document.createElement('can
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return CARG.tex=t;}
 /* the two materials of a car (its lamps shine by themselves, so each car has its own; the shader is the same one) */
 const lib=`varying vec4 vRM;varying float vGw;varying vec3 vOp,vAx,vAy;
-float carEd=.45,carEs=.45;
+float carEd=.45,carEs=.45,carSat=1.;
 `;
 function dress(m,U,glass){m.onBeforeCompile=sh=>{sh.uniforms.uGl=U;sh.vertexShader=('attribute vec4 aRM;varying vec4 vRM;varying float vGw;varying vec3 vOp,vAx,vAy;uniform float uGl['+GLOW.length+'];\n'+sh.vertexShader).replace('#include <begin_vertex>','#include <begin_vertex>\nvRM=aRM;vOp=position;vAx=normalMatrix*vec3(1.,0.,0.);vAy=normalMatrix*vec3(0.,1.,0.);vGw=uGl[int(aRM.z*255.+.5)];');
   const env=THREE.ShaderChunk.envmap_physical_pars_fragment.split('envMapIntensity');let e=env[0];for(let i=1;i<env.length;i++)e+=(/getIBLIrradiance[^}]*$/.test(e)?'carEd':'carEs')+env[i];
-  sh.fragmentShader=(lib+sh.fragmentShader).replace('#include <envmap_physical_pars_fragment>',e).replace('#include <roughnessmap_fragment>','float roughnessFactor=vRM.x;').replace('#include <metalnessmap_fragment>',`float metalnessFactor=vRM.y;carEs=metalnessFactor>.5?1.:roughnessFactor<.3?1.05:.45;carEd=metalnessFactor>.5?.9:.45;`)
+  e=e.replace(/return envMapColor\.rgb \* carEs;/,'return mix(vec3(dot(envMapColor.rgb,vec3(.25,.6,.15))),envMapColor.rgb,carSat)*carEs;');
+  sh.fragmentShader=(lib+sh.fragmentShader).replace('#include <envmap_physical_pars_fragment>',e).replace('#include <roughnessmap_fragment>','float roughnessFactor=vRM.x;').replace('#include <metalnessmap_fragment>',`float metalnessFactor=vRM.y;carEs=metalnessFactor>.5?1.:roughnessFactor<.3?1.05:.45;carEd=metalnessFactor>.5?.9:.45;carSat=metalnessFactor>.5?.45:1.;`)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 {float k=floor(vRM.w*255.+.5);if(k>.5){vec3 X=normalize(vAx);vec3 w=fwidth(vOp);float f=max(w.x,max(w.y,w.z));
  if(k<1.5){float a=vOp.x*503.;normal=normalize(normal+X*sin(a)*.35*(1.-smoothstep(.002,.006,f)));}
@@ -94,7 +95,7 @@ function inkOf(E,part,lod){if(E.ink!==undefined)return E.ink;/* the full shape h
  const g=new THREE.BufferGeometry();g.setAttribute('position',P);g.setIndex(I);smoothSeamNormals(g);g.boundingSphere=E.g.boundingSphere;return E.ink=g;}
 const INK=(()=>{let m;return()=>m||(m=(()=>{const t=TOOL_INK.clone();t.uniforms.uW.value=.0055;return t;})());})();
 /* one car: Groups for everything that moves, C to move it */
-function real(g,C,look){const U={value:new Float32Array(GLOW.length)},M=mats(U),L={m:{}},P=C.P;for(const o of[...g.children])if(!Object.values(P).includes(o))g.remove(o);for(const n in P)for(const o of[...P[n].children])if(!Object.values(P).includes(o))P[n].remove(o);
+function real(g,C,look){const U={value:new Float32Array(GLOW.length)},M=mats(U),L={m:{}},P=C.P;for(const n in P)if(P[n].isMesh){const q=new THREE.Group();q.position.copy(P[n].position);g.remove(P[n]);g.add(P[n]=q);}for(const o of[...g.children])if(!Object.values(P).includes(o))g.remove(o);for(const n in P)for(const o of[...P[n].children])if(!Object.values(P).includes(o))P[n].remove(o);
  const mesh=(to,part,lod)=>{const S=shapes(part,lod);if(S.o){const m=new THREE.Mesh(wear(S.o,0,L),M.o);m.name=part;if(lod<2)m.raycast=()=>{};to.add(m);const k=lod<2&&inkOf(S.o,part,lod);if(k){const q=new THREE.Mesh(k,INK());q.userData.ink=1;q.castShadow=false;q.raycast=()=>{};to.add(q);}}if(S.g){const m=new THREE.Mesh(wear(S.g,1,L),M.g);m.name=part+'_glass';m.renderOrder=2;m.raycast=()=>{};to.add(m);}};
  /* three details, by distance: full with the inside, the outside alone, one piece */const all=[[],[],[]],lev=(to,part,l)=>{const q=new THREE.Group();q.visible=false;mesh(q,part,l);to.add(q);all[l].push(q);return q;};
  const thin=typeof STY!=='undefined'&&STY.thin;if(!thin){for(const l of[0,1]){lev(g,'body',l);for(const n of['doorL','doorR','hood','lid'])lev(P[n],n,l);for(let i=0;i<4;i++){const q=lev(P['wh'+i],'wh',l);if(i&1)q.rotation.y=Math.PI;}}
@@ -113,5 +114,5 @@ window.carNew=function(look){const g=carStandIn(look),C=g.userData.car,s0=C.set;
 }
 var carModel=window.carNew;window.CAR_REAL=1;
 /* the item: Build → House → Cars. It stands on open ground or on a lot; right click gets in (13zy-car-cabin.js) */
-{const it={id:'beetle',name:'Escarabajo',cat:'home',th:'earth',price:12000,make(rec){return carModel(rec&&rec.lk||{});}};/* players get it once the real model stands in for the boxes: window.CAR_REAL, set by carModel's file */if(!DEV_BUILD&&!window.CAR_REAL)it.hide=1;ITEMS.push(it);ITEM_BY.beetle=it;RAD.beetle=1.9;
+{const it={id:'beetle',name:'Escarabajo',cat:'home',th:'earth',price:12000,make(rec){return carModel(rec&&rec.lk||{});}};/* players get it once the real model stands in for the boxes: window.CAR_REAL, set by carModel's file */if(!DEV_BUILD&&!window.CAR_REAL)it.hide=1;ITEMS.push(it);ITEM_BY.beetle=it;RAD.beetle=1.9;Object.defineProperty(it,'icon',{configurable:true,enumerable:true,get(){return imgUri('ic_beetle');},set(){}});
  if(!it.hide){const i=BROOMS.house.findIndex(r=>r[0]==='rockets');BROOMS.house.splice(i+1,0,['cars','Cars',['beetle']]);}}

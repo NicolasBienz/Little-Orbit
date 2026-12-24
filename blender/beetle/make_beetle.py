@@ -337,10 +337,10 @@ def make_seats():
 def make_dash():
     # a painted metal board under the windscreen, its padded top edge, the round instrument
     x = np.array([0, .15, .30, .45, .54]); zc = np.array([.505, .500, .487, .462, .440]); prof = [(-.055, 1.004), (.010, 1.000), (-.022, .985), (-.032, .965), (-.030, .90), (-.022, .80), (.0, .775), (.05, .765)]; P = np.array([[[a, y, c+dz] for dz, y in prof] for a, c in zip(x, zc)]); P[:, 0, 2] = zc+.12; N = gnorm(P); N = N*np.sign((-N[..., 2]).sum()); skin(BODY, 'paint', P[:, 2:], N[:, 2:]); skin(BODY, 'black', P[:, :3], N[:, :3])
-    S = CARM_SW; c = V(.33, .905, .452); lathe('body', 'chrome', [(.060, 0), (.066, .010), (.070, .012), (.074, .006), (.075, -.01)][::-1], c, (0, 0, -1), 28); B.add('body', 'dial', *disc(c+V(0, 0, -.004), V(0, 0, -1), .062, 28))
-CARM_SW = dict(p=V(.33, .87, .17), ax=V(0, .55, -.835), r=.20)
+    c = DIAL; lathe('body', 'chrome', [(.076, -.040), (.076, -.004), (.074, .003), (.069, .006), (.0645, .004), (.063, -.007)], c, (0, 0, -1), 32); B.add('body', 'dial', *disc(c+V(0, 0, .006), V(0, 0, -1), .064, 32))
+DIAL = V(.33, .905, .434)                                     # CARM.dial in 13zx-car.js
 def make_steer():
-    n = 'steer'; r = .20; tube(n, 'black', np.array([[r*np.cos(a), r*np.sin(a), 0] for a in np.linspace(0, TAU, 37)[:-1]]), .0105, 8, closed=True)
+    n = 'steer'; r = .20; tube(n, 'black', np.array([[r*np.cos(a), r*np.sin(a), 0] for a in np.linspace(0, TAU, 37)[:-1]]), .012, 8, closed=True)
     for s in (1, -1): tube(n, 'black', np.array([[.030*s, -.004, -.030], [.10*s, -.010, -.018], [.192*s, -.012, -.002]]), [.010, .0085, .008], 7, up=(0, 0, 1), sx=1.5, sy=.7, cap=False)
     lathe(n, 'black', [(.036, -.050), (.038, -.030), (.034, -.018), (.020, -.012), (0, -.010)], (0, 0, 0), (0, 0, 1), 20); a = np.linspace(np.pi*1.08, np.pi*1.92, 17); tube(n, 'chrome', np.stack([.128*np.cos(a), .128*np.sin(a), 0*a-.010], 1), .0045, 6)
     tube('steerAx', 'black', np.array([[0, 0, -.045], [0, 0, -.40]]), .016, 10)
@@ -360,8 +360,7 @@ def make_levers():
     o = V(.20, .34, .62); R = rot('x', .75); box('gas', 'rubber', .046, .118, .010, o, .004, R)
     for k in range(7): box('gas', 'rubber', .038, .005, .005, o+R@V(0, -.048+k*.016, -.006), .001, R)
 def make_needle():
-    c = DIAL+V(0, 0, -.0065); P = np.array([[-.0026, -.012, 0], [.0026, -.012, 0], [.0006, .047, 0], [-.0006, .047, 0]])+c; B.add('needle', 'red', P, np.repeat(V(0, 0, -1)[None], 4, 0), np.array([[0, 2, 1], [0, 3, 2]]), None, LOD[0]); lathe('needle', 'black', [(.0085, 0), (.0085, .003), (.006, .005), (0, .0055)], c+V(0, 0, .001), (0, 0, -1), 14)
-DIAL = V(.33, .905, .448)
+    c = DIAL+V(0, 0, .0015); P = np.array([[-.0026, -.012, 0], [.0026, -.012, 0], [.0006, .047, 0], [-.0006, .047, 0]])+c; B.add('needle', 'red', P, np.repeat(V(0, 0, -1)[None], 4, 0), np.array([[0, 2, 1], [0, 3, 2]]), None, LOD[0]); lathe('needle', 'black', [(.0085, 0), (.0085, .003), (.006, .005), (0, .0055)], c+V(0, 0, .001), (0, 0, -1), 14)
 def make_all():
     make_bonnet(); make_nose(); make_top(); make_tail(); make_door(); make_sides(); make_wing(WFr, 44, None); make_wing(WRe, 40, None)
     make_trim(); make_lamps(); make_bumper(1); make_bumper(0); make_boards(); make_rear(); make_plates(); make_wheel(); make_fit(); make_louvres(); make_under(); make_inside(); make_steer(); make_levers(); make_needle()
