@@ -8949,7 +8949,7 @@ function lhMake(k){if(k!=='drill')return null;/* a jackhammer: how he holds it a
 function lhLocal(){if(typeof fp==='undefined'||!fp||fp.dive||fp.inRocket||(typeof flight!=='undefined'&&flight)||(typeof WGUN!=='undefined'&&(wgShown())))return null;return heldItemTP();}
 function lhLocalSwing(){for(const[k,C]of[['axe',typeof AXE!=='undefined'?AXE.chop:null],['pickaxe',typeof PICK!=='undefined'?PICK.mine:null]])if(C&&C.tp)return{kind:k,t:C.t,face:C.face||0,stuck:C.stuck};return null;}
 function littleHeld(T,dt,st){const own=T===TOON.av,U=T.U;
-  let k=st.held!==undefined?st.held:own?lhLocal():null;const off=(st.swim||st.sit||st.lie||st.trip!=null||(st.zen||0)>.25||st.roll!=null||T.swim>.4);if(off)k=null;
+  let k=st.held!==undefined?st.held:own?lhLocal():null;/* swimming he puts his tool away, but a strike takes it out */const s_=st.swim||T.swim>.4?(st.swing!==undefined?st.swing:own?lhLocalSwing():null):null,swimSw=!!(s_&&LH_TOOL[k]&&s_.kind===k&&s_.t!=null&&s_.t<CH.dur);const off=(st.swim&&!swimSw||st.sit||st.lie||st.trip!=null||(st.zen||0)>.25||st.roll!=null||T.swim>.4&&!swimSw);if(off)k=null;
   if(petLittle(T,dt))k=null;
   if(typeof invaLittle==='function'&&invaLittle(T,dt,st))k=null;   /* digging in the inventory sack: nothing in his hand */
   if(typeof littleGun==='function'&&littleGun(T,st))k=null;   /* the water shot: his hand is a finger gun (12y) */
@@ -18523,7 +18523,7 @@ function bossKOMove(){const B=BOSS;B.koMove=0;const D=(MZ.doors||[])[0];if(fp&&D
 function bossMelee(swung){const B=BOSS;if(!B.live||!B.g||B.dead||!fp||fp.inRocket)return false;const chest=fp.p.clone().multiplyScalar(R+fp.y+1.15),look=new THREE.Vector3();camera.getWorldDirection(look);let best=null,bs=1e9;
   for(const e of B.eyes){if(e.shut)continue;const w=e.grp.getWorldPosition(new THREE.Vector3()),r=e.r*B.hm.scale.x,d=w.distanceTo(chest)-r;if(d>BOSS_REACH)continue;
     const a=look.angleTo(w.clone().sub(camera.position)),sc=a<.9?a:1+d;if(sc<bs){bs=sc;best={e,w};}}
-  if(!best)return false;if(!swung&&!needSwing())return true;if(!swung)try{toolAirSwing();}catch(e){}bossHitEye(best.e,best.w);return true;}
+  if(!best)return false;if(!swung&&swtMelee())return true;/* hammer, hoe, spear: at the blow (13zx-toolswing) */if(!swung&&!needSwing())return true;if(!swung)try{toolAirSwing();}catch(e){}bossHitEye(best.e,best.w);return true;}
 function bossHitEye(e,w){const B=BOSS;e.shut=true;e.lids[0].material=e.lids[1].material=B.lidShut;bossPow(w);bossSnd('eye');B.shake=Math.max(B.shake,.7);
   const left=B.eyes.filter(x=>!x.shut).length;
   if(!left){bossDie();return;}
@@ -35131,7 +35131,7 @@ SU.arrobot=B=>{const W=P('enamel','#dfe6ec',.12),WG=P('enamel','#b4bfca',.12),G=
 /* ---------- the hammer, the hoe and the spear: their strikes (the axe and pickaxe are 12c) ----------
    The same cartoon as the axe's: a wind-up that crouches and shivers, a stroke of a few frames that stretches and leaves a smear, a rubbery end. Each goes the way the real tool goes: the hammer up behind the right shoulder and down in front of you,
    the hoe up, down into the ground and PULLED back towards you, the spear drawn back level and thrust straight ahead.
-   What they do hasn't changed, nor when: tilling, catching a fish and hitting the boss happen on the click (07, 08, 13i). Those set `spearThrust`, and swtVM (every frame, from spearUpdate) starts a strike when it sees that go up.
+   What they do hasn't changed, nor when: tilling and catching a fish happen on the click (07, 08), the Red Monster's eye at the blow, like the axe's (swtMelee). Those set `spearThrust`, and swtVM (every frame, from spearUpdate) starts a strike when it sees that go up.
    Only what you see and hear of it waits for the blow (SWT.wait): the dug ground, its sound and clods, the speared fish.
    SWT.C = the strike going on {kind,t,tp,face,from}; another player's avatar gets the same through st.held + st.swing {kind,t,face} (12s2). A strike is a track of keys, [time, key, how it gets there], read by swtPose, which 12c's axePose hands
    over to (K.fn); sk(f,e,...) keys as there. In first person `roll` turns the tool in the fists: they hold it as the axe is held (edge to the left), while its face must look down */
@@ -35185,12 +35185,14 @@ const start=kind=>{const C=SWT.C,k=SWT.K[kind];/* clicked again: before the blow
   const N={kind,t:0,tp:!!fp.tp,face:0,hit:false,whoosh:false,from:null};if(C&&C.kind===kind){N.t=.03;N.from={vm:cur(C,Object.assign(k.vm,{from:C.from&&C.from.vm})),tp:cur(C,Object.assign(k.tp,{from:C.from&&C.from.tp}))};}
   const at=SWT.wait.length&&SWT.wait[SWT.wait.length-1].p;if(at){const up=fp.p.clone().normalize(),fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),to=at.clone().sub(playerFeet());to.addScaledVector(up,-to.dot(up));if(to.length()>.15){to.normalize();N.face=Math.atan2(new V3().crossVectors(fw,to).dot(up),fw.dot(to));}}
   SWT.C=N;};
+/* a click at one of the Red Monster's eyes (bossMelee, 13i): the strike starts now, the eye is hit at the blow, if one is in reach then. Nothing is hit when the strike is cut short or he's thrown off meanwhile */
+window.swtMelee=()=>{const h=heldItem();if(!SWT.K[h])return false;if(SWT.C&&SWT.C.kind===h&&!SWT.C.hit||fp.dive||fp.sit||!needSwing())return true;hotUse(h);start(h);SWT.C.boss={fl:BOSS.fling};spearThrust=SWT.last=.35;return true;};
 const land=()=>{for(const w of SWT.wait.splice(0))w.go();};
 /* the hammer comes down on the ground in front of him: a dull thud and a little dust (nothing else happens: it's only a swing) */
 const thump=C=>{const up=fp.p.clone().normalize();if(fp.swim||fp.y!=null&&fp.y-groundH(up)>.25)return;const f=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),p=up.clone().multiplyScalar(R).addScaledVector(f,.85).normalize();if(waterDist(p)<0)return;p.multiplyScalar(R+groundH(p));
   noise(.14,420,1,.28,'lowpass');tone(120,60,.16,'sine',.14);pickDust(p,p.clone().normalize(),4,.4);};
 const tick=dt=>{const C=SWT.C;SWT.kick.t+=dt;if(!C){if(SWT.wait.length)land();return;}const K=SWT.K[C.kind].vm;if(!fp||heldItemTP()!==C.kind||fp.inRocket||fp.dive||fp.sit){land();SWT.C=null;return;}
-  C.t+=dt;if(!C.whoosh&&C.t>=K.s0){C.whoosh=true;toolWhoosh();}if(!C.hit&&C.t>=K.s1){C.hit=true;const w=SWT.wait.length;land();SWT.kick.t=0;SWT.kick.k=C.kind==='spear'?.5:w?1:.6;SWT.kick.y=C.kind==='spear'?1:0;if(C.kind==='hammer')thump(C);}if(C.t>=CH.dur)SWT.C=null;};
+  C.t+=dt;if(C.boss&&(BOSS.fling!==C.boss.fl&&BOSS.fling||VIT.down||BOSS.koT>0))C.boss=null;if(!C.whoosh&&C.t>=K.s0){C.whoosh=true;toolWhoosh();}if(!C.hit&&C.t>=K.s1){C.hit=true;const w=SWT.wait.length;land();SWT.kick.t=0;SWT.kick.k=C.kind==='spear'?.5:w?1:.6;SWT.kick.y=C.kind==='spear'?1:0;if(C.boss&&bossMelee(true)){SWT.kick.k=1.2;AXE.shake=.04;}else if(C.kind==='hammer')thump(C);}if(C.t>=CH.dur)SWT.C=null;};
 /* the view goes with it: a nod down for the hammer and the hoe, a push for the spear */
 {const v0=vitKick;vitKick=function(cam){v0(cam);const q=SWT.kick;if(q.t>.5||!fp||SET.shake===false)return;const e=Math.exp(-q.t*10)*q.k*(fp.tp?.4:1);if(q.y)cam.rotateX(.010*e*Math.sin(q.t*44));else{cam.rotateX(-.026*e*Math.cos(q.t*30));cam.rotateZ(.008*e*Math.sin(q.t*40));}};}
 
@@ -35204,7 +35206,12 @@ window.swtVM=(dt,held)=>{if(spearThrust>SWT.last){const h=fp&&heldItemTP();if(SW
 
 /* ---- third person: 12s2 asks for the swing and plays it with these keys ---- */
 {const l0=lhLocalSwing;lhLocalSwing=function(){const C=SWT.C;return C&&C.tp?{kind:C.kind,t:C.t,face:C.face,from:C.from&&C.from.tp}:l0();};
- const s0=lhSwing;lhSwing=function(T,o,K,sw){const k=SWT.K[sw.kind];if(k){K=k.tp;K.from=sw.from||null;}return s0(T,o,K,sw);};}
+ const s0=lhSwing;lhSwing=function(T,o,K,sw){const k=SWT.K[sw.kind];if(k){K=k.tp;K.from=sw.from||null;}s0(T,o,K,sw);
+  /* swimming it isn't in his hand before and after: it pops out of his fist and back */if(T.swim>.4){const c=x=>Math.max(0,Math.min(1,x));o.scale.multiplyScalar(Math.max(.001,(sw.from?1:ease(c((sw.t-.05)/.08)))*(1-ease(c((sw.t-.79)/.08)))));}};}
+
+/* ---- striking while he swims: his tool comes out for it (12s2) and he rears up out of his stroke, or he'd strike straight down past himself; then he lies flat again ---- */
+{const w0=littleSwim,up=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};littleSwim=function(T,dt,st){w0(T,dt,st);if(!st.swim)return;const own=T===TOON.av,k=st.held!==undefined?st.held:own?lhLocal():null;if(!LH_TOOL[k])return;const s=st.swing!==undefined?st.swing:own?lhLocalSwing():null;
+  if(!s||s.kind!==k||s.t==null||s.t>=CH.dur)return;const f=1-.85*(s.from?1:up(0,.2,s.t))*(1-up(.74,CH.dur,s.t)),q=T.sw;q.pitch*=f;q.head*=f;q.roll*=f;};}
 
 /* ---- what waits for the blow ---- */
 const hush=f=>{/* its sounds too */const s=sfx,L=[];sfx=(...a)=>{L.push(a);};try{f();}finally{sfx=s;}return L;};
