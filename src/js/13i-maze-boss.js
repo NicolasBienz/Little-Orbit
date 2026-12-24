@@ -258,7 +258,7 @@ function bossKOMove(){const B=BOSS;B.koMove=0;const D=(MZ.doors||[])[0];if(fp&&D
 function bossMelee(swung){const B=BOSS;if(!B.live||!B.g||B.dead||!fp||fp.inRocket)return false;const chest=fp.p.clone().multiplyScalar(R+fp.y+1.15),look=new THREE.Vector3();camera.getWorldDirection(look);let best=null,bs=1e9;
   for(const e of B.eyes){if(e.shut)continue;const w=e.grp.getWorldPosition(new THREE.Vector3()),r=e.r*B.hm.scale.x,d=w.distanceTo(chest)-r;if(d>BOSS_REACH)continue;
     const a=look.angleTo(w.clone().sub(camera.position)),sc=a<.9?a:1+d;if(sc<bs){bs=sc;best={e,w};}}
-  if(!best)return false;if(!swung&&!needSwing())return true;if(!swung)try{toolAirSwing();}catch(e){}bossHitEye(best.e,best.w);return true;}
+  if(!best)return false;if(!swung&&swtMelee())return true;/* hammer, hoe, spear: at the blow (13zx-toolswing) */if(!swung&&!needSwing())return true;if(!swung)try{toolAirSwing();}catch(e){}bossHitEye(best.e,best.w);return true;}
 function bossHitEye(e,w){const B=BOSS;e.shut=true;e.lids[0].material=e.lids[1].material=B.lidShut;bossPow(w);bossSnd('eye');B.shake=Math.max(B.shake,.7);
   const left=B.eyes.filter(x=>!x.shut).length;
   if(!left){bossDie();return;}
