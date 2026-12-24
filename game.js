@@ -1602,19 +1602,25 @@ function farWalls(){const W=state.walls,ks=Object.keys(W),now=performance.now();
   for(const k of L){const w=W[k],e=wallP(w,1),a=w.lot+'|'+w.i+'|'+w.j,b=w.lot+'|'+e[0]+'|'+e[1];for(const x of[a,b])if(!pa.has(x))pa.set(x,x);pa.set(root(a),root(b));}
   const G=new Map();for(const k of L){const w=W[k],r=root(w.lot+'|'+w.i+'|'+w.j);(G.get(r)||G.set(r,[]).get(r)).push(k);}
   for(const g of G.values()){const F=LF.get(W[g[0]].lot);if(!F)continue;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;const M=g.map(k=>{const q=wallP(W[k],.5);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);return q;});
-    const v=camera.position.clone().sub(lp(F,(x0+x1)/2,(z0+z1)/2,lvl*WALL_H)),cx=v.dot(F.ex),cz=v.dot(F.ez),n=Math.hypot(cx,cz)||1,id=W[g[0]].lot+'|'+x0+'|'+z0,o=FARW.sg.get(id),side=(c,p)=>p&&Math.abs(c/n)<.07?p:c>0?1:-1,sx=side(cx,o&&o[0]),sz=side(cz,o&&o[1]);FARW.sg.set(id,[sx,sz]);
+    const v=camera.position.clone().sub(lp(F,(x0+x1)/2,(z0+z1)/2,lvl*WALL_H)),look=farLook(),cx=Math.abs(v.dot(F.ex))>(x1-x0)/2*T?v.dot(F.ex):-look.dot(F.ex),cz=Math.abs(v.dot(F.ez))>(z1-z0)/2*T?v.dot(F.ez):-look.dot(F.ez),n=Math.hypot(cx,cz)||1,id=W[g[0]].lot+'|'+x0+'|'+z0,o=FARW.sg.get(id),side=(c,p)=>p&&Math.abs(c/n)<.07?p:c>0?1:-1,sx=side(cx,o&&o[0]),sz=side(cz,o&&o[1]);FARW.sg.set(id,[sx,sz]);
     const col=new Map(),row=new Map(),put=(m,c,d)=>{if(!m.has(c)||m.get(c)<d)m.set(c,d);},at=i=>{const w=W[g[i]],d=w.d||0;return{d,c:d===1?null:w.i,r:d===0?null:d===3?w.j-1:w.j,fz:-sz*M[i][1],fx:-sx*M[i][0]};};
     g.forEach((k,i)=>{const a=at(i);if(a.c!==null)put(col,a.c,a.fz);if(a.r!==null)put(row,a.r,a.fx);});
     g.forEach((k,i)=>{const a=at(i);if((a.c===null||a.fz>=col.get(a.c)-.01)&&(a.r===null||a.fx>=row.get(a.r)-.01))up.add(k);});}
-  if(FARW.sg.size>400)FARW.sg.clear();return up;}
+  farClear(up,L);if(FARW.sg.size>400)FARW.sg.clear();return up;}
+/* which way the camera looks, flat along the ground: it decides on an axis along which the camera stands inside the building's own length (over a yard or a big house; its place against the middle
+   then says nothing about what's near, and the wall in front of you stayed up) */
+function farLook(){const e=camera.matrixWorld.elements,U=camera.position.clone().normalize(),d=new V3(-e[8],-e[9],-e[10]).addScaledVector(new V3(e[4],e[5],e[6]),.8);return d.addScaledVector(U,-d.dot(U)).normalize();}
+/* the raised view on lots: whatever else, no wall stands between the camera and you */
+function farClear(up,L){if(!fp||!LOTCAM.on)return;const U=fp.up||fp.p,A=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,.5),D=camera.position.clone().sub(A),h=D.dot(U),cr=new V3().crossVectors(D,U).normalize(),done=new Map();
+  for(const k of L){if(!up.has(k))continue;const w=state.walls[k],F=LF.get(w.lot);if(!F)continue;let q=done.get(w.lot);if(!q){const O=lp(F,0,0,lvl*WALL_H),pt=(v,o)=>{const e=v.clone().addScaledVector(cr,o).sub(O);return[e.dot(F.ex)/T,e.dot(F.ez)/T];};q=[-.45,0,.45].map(o=>[pt(A,o),pt(camera.position,o)]);done.set(w.lot,q);}
+    const a=wallP(w,0),b=wallP(w,1);for(const[p,c]of q){const dx=c[0]-p[0],dy=c[1]-p[1],ex=b[0]-a[0],ey=b[1]-a[1],m=dx*ey-dy*ex;if(Math.abs(m)<1e-9)continue;const t=((a[0]-p[0])*ey-(a[1]-p[1])*ex)/m,s=((a[0]-p[0])*dy-(a[1]-p[1])*dx)/m;if(t>0&&t<1&&s>=0&&s<=1&&t*h+.5<WALL_H){up.delete(k);break;}}}}
 function nearSide(rec){const k=wk(rec.lot,rec.i,rec.j,rec.d,rec.l);return !!state.walls[k]&&!farWalls().has(k);}
-const wallCutState=new Map();
 const wallCut=rec=>cutaway&&(rec.l||0)===lvl&&(viewMode==='down'||nearSide(rec));
 /* follow the camera: re-cut only the walls whose side changed */
-let wallCutT=0;function wallCutStep(dt){if((fp&&!LOTCAM.on)||viewMode!=='up'){wallCutState.clear();return;}if((wallCutT-=dt)>0)return;wallCutT=.15;
-  for(const[k,w]of Object.entries(state.walls)){if((w.l||0)!==lvl)continue;const c=nearSide(w);if(wallCutState.get(k)!==c){const had=wallCutState.has(k);wallCutState.set(k,c);if(had&&objs.walls.has(k)){removeObj('walls',k);addObj('walls',k,w);}}}}
+let wallCutT=0;function wallCutStep(dt){if((fp&&!LOTCAM.on)||viewMode!=='up')return;if((wallCutT-=dt)>0)return;wallCutT=.15;
+  for(const[k,w]of Object.entries(state.walls)){if((w.l||0)!==lvl)continue;const o=objs.walls.get(k);/* against how it was really built */if(o&&!!o.userData.cutLow!==!!wallCut(w)){removeObj('walls',k);addObj('walls',k,w);}}}
 function makeWall(rec,gm){
-  const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,h=wallCut(rec)?.7:WALL_H,M=WMATS[rec.style]||WMATS.log,g=new THREE.Group();
+  const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,h=wallCut(rec)?.7:WALL_H,M=WMATS[rec.style]||WMATS.log,g=new THREE.Group();g.userData.cutLow=h<1;
   const key=wk(rec.lot,rec.i,rec.j,rec.d,rec.l),door=gm?null:state.doors[key];
   const LOGW=!gm&&rec.style==='log'&&LOGC.ready,rects=[];/* the Log cabin wall: cartoon logs (12b) */
   const part=(t0,t1,y0,y1,th,m)=>{if(LOGW){if(m===M.body){rects.push([t0,t1,L+y0,L+y1]);return;}if(m===M.bot)return;if(m===M.top&&y0>=h-.08)return;}const o=new THREE.Mesh(wallGeo(F,rec,t0,t1,L+y0,L+y1,th,th/2+.01),m);o.userData.own=1;g.add(o);};
@@ -2798,7 +2804,7 @@ canvas.addEventListener('pointerup',e=>{
   /* a right click that didn't drag turns an item or stairs you're placing by 90°; on the thing you have selected it turns
      that 45° (and it stays selected); anywhere else it puts the tool back */
   if(drag?.type==='cam'&&drag.btn===2&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5&&tool!=='look'){drag=null;
-    if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){const nk=rotateItem(k);const o2=objs.items.get(nk||k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){if(btBack())return;rot=(rot+(ITEM_BY[itemType]?.stairs||ITEM_BY[itemType]?.quarter?2:1))%8;hoverKey='~';updateHover();return;}   /* 45° a turn (stairs 90°) */setTool('look');return;}
+    if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){const nk=rotateItem(k);const o2=objs.items.get(nk||k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){if(btBack()||pipeOut())return;rot=(rot+(ITEM_BY[itemType]?.stairs||ITEM_BY[itemType]?.quarter?2:1))%8;hoverKey='~';updateHover();return;}   /* 45° a turn (stairs 90°) */setTool('look');return;}
   if(drag?.type==='wallrun'){const d=drag;drag=null;canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved){applyWallRun(d);const s=d.plan&&!d.plan.bad&&d.plan.segs[0];if(s&&state.walls[segKey(s)])selectWall(segKey(s));else if(selWall)showWallSel();}
     else if(d.door&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){deselectLot();deselectWall();if(!sameSel(d.door))openPop(d.door,e.clientX,e.clientY);}
     else if(!d.sel&&selWall&&runSegs(d.r).some(s=>segKey(s)===selWall.key))deselectWall();/* a second click on the wall lets it go */
@@ -10126,7 +10132,7 @@ function plateVM(dt,held){const X=VIT.use,eat=X&&PLATES[X.k]?X:null,ok=!!fp&&!fp
    Food (the user's rules): it lasts FOOD_LASTS (24 real hours, also while the game is closed) from when you got it; in a fridge that has electricity it doesn't age.
    · Clocks: profile.fresh {b: bag, s: rocket storage} → {item: [[how many, goes off at (ms)], ...]}, soonest first. Nothing that gives or takes food has to know about them: freshSync
      compares the batches with the real counts (profile.res, rinv()); more than there was = a new batch from now, less = the oldest went first, down here and up there = it moved, with its clock.
-     Dry goods (FOOD_DRY) keep. What goes off becomes 'fspoiled': throw it away (right click in the bag) or put it on a growing crop (compostUse).
+     Dry goods (FOOD_DRY) keep. What goes off disappears, with a small "Food expired" message (the user's rule; spoilSay). 'fspoiled' is only what older saves still hold: throw it away (right click in the bag) or put it on a growing crop (compostUse).
    · Fridge ('fridge', E → frOpen): the food is NOT in the item but in profile.fridges[rec.fid] {w: world, at, on, s: 12 slots of {k, b: [[how many, ms left], ...]}}. So undo, moving, selling or
      clearing a lot can't copy or lose it: frTick gives back to the bag whatever is in a fridge that isn't there any more. Without power (on: 0) its clocks run on from where they stood.
    · Electricity, for any item: PWR_GIVE what makes it, PWR_USE what needs it (units), for the whole planet; first placed, first served. powerAt(rec) → {on, have, need}.
@@ -10146,11 +10152,11 @@ const freshBar=(ms,k)=>{const q=Math.max(0,Math.min(1,ms/lastsMs(k)));return`<em
 /* how long the oldest of k in the bag has left, or null if it keeps */
 function freshLeft(k){const L=profile.fresh&&profile.fresh.b&&profile.fresh.b[k];return foodOld(k)&&L&&L.length?Math.max(0,L[0][1]-Date.now()):null;}
 
-var SPOIL={n:0,ks:new Set(),t:0,last:-1e12};
-function spoilNote(k,n){SPOIL.n+=n;SPOIL.ks.add(k);}
-/* one message for everything that went off, at most every ten minutes */
-function spoilSay(){if(!SPOIL.n||Date.now()-SPOIL.last<6e5||intro||flight||!$('title').hidden)return;SPOIL.sd=[...SPOIL.ks].every(isSeed)?2:0;const L=[...new Set([...SPOIL.ks].map(k=>k==='food'?'food':isSeed(k)?seedShort(k).toLowerCase():nameOf(k).toLowerCase()))],s=L.length>3?L.slice(0,2).join(', ')+` and ${L.length-2} more`:L.join(L.length>2?', ':' and ');
-  SPOIL.last=Date.now();SPOIL.n=0;SPOIL.ks.clear();const sd=L.length&&SPOIL.sd===2;SPOIL.sd=0;toast(sd?`Some of your seeds went off: ${s} · sacks keep them`:`Some of your food went off: ${s} · a fridge keeps it fresh`);}
+var SPOIL={ks:new Map(),last:-1e12};
+function spoilNote(k,n){SPOIL.ks.set(k,(SPOIL.ks.get(k)||0)+n);}
+/* one small message for everything that expired, not in the middle of a flight or the title */
+function spoilSay(){if(!SPOIL.ks.size||Date.now()-SPOIL.last<2e4||intro||flight||!$('title').hidden)return;const K=[...SPOIL.ks],sd=K.every(q=>isSeed(q[0])),N=new Map();for(const[k,n]of K){const m=k==='food'?'Food':isSeed(k)?seedShort(k):nameOf(k);N.set(m,(N.get(m)||0)+n);}
+  const L=[...N].map(([m,n])=>`${m} ×${fmt(n)}`);SPOIL.last=Date.now();SPOIL.ks.clear();toast(`${sd?'Seeds':'Food'} expired · ${L.length>3?L.slice(0,2).join(', ')+` and ${L.length-2} more`:L.join(', ')}`);}
 function freshSync(){const F=profile.fresh&&profile.fresh.b&&profile.fresh.s?profile.fresh:profile.fresh={b:{},s:{}},now=Date.now(),res=profile.res,box=profile.rinv||null;let went=0;
   const sd=new Set();for(const I of[res,box,F.b,F.s])if(I)for(const k in I)if(k.charCodeAt(0)===115&&isSeed(k))sd.add(k);if(held&&isSeed(held.k))sd.add(held.k);
   for(const k of[...(FR_KS||(FR_KS=['food',...Object.keys(PLATES),...Object.keys(FOOD_ING)].filter(foodOld))),...sd]){const end=now+lastsMs(k);
@@ -10158,7 +10164,7 @@ function freshSync(){const F=profile.fresh&&profile.fresh.b&&profile.fresh.s?pro
     const B=F.b[k]||(F.b[k]=[]),S=F.s[k]||(F.s[k]=[]);for(const L of[B,S])for(const b of L)if(b[1]>end)b[1]=end;   /* the computer's clock was put back */
     let db=nb-btSum(B),ds=ns-btSum(S);if(db<0&&ds>0){const m=Math.min(-db,ds);btPut(S,btTake(B,m));db+=m;ds-=m;}else if(ds<0&&db>0){const m=Math.min(-ds,db);btPut(B,btTake(S,m));ds+=m;db-=m;}
     for(const[L,d]of[[B,db],[S,ds]]){if(d>0)btPut(L,[[d,end]]);else if(d<0)btTake(L,-d);}
-    if(!hb)for(const[L,I]of[[B,res],[S,box]])while(L.length&&L[0][1]<=now){const n=L.shift()[0];I[k]=Math.max(0,(I[k]||0)-n);I.fspoiled=(I.fspoiled||0)+n;spoilNote(k,n);went=1;}
+    if(!hb)for(const[L,I]of[[B,res],[S,box]])while(L.length&&L[0][1]<=now){const n=L.shift()[0];I[k]=Math.max(0,(I[k]||0)-n);spoilNote(k,n);went=1;}
     if(!B.length)delete F.b[k];if(!S.length)delete F.s[k];}
   return went;}
 {const f0=saveProfile;saveProfile=function(){try{freshSync();}catch(e){console.warn(e);}return f0();};}
@@ -10212,9 +10218,8 @@ var FR_BOX={fridge:{n:'Fridge',ok:k=>foodAll(k),pw:1,full:'The fridge is full ·
 const frBox=F=>FR_BOX[F&&F.t]||FR_BOX.fridge,seedShort=k=>{const s=seedOf(k);return s?SEED_T[s.type][0]+' seed':'Seed';};
 const frOf=fid=>fid&&profile.fridges&&profile.fridges[fid]||null;
 function frMake(rec){if(!rec.fid||!frOf(rec.fid)){if(!rec.fid){rec.fid='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);save();}(profile.fridges||(profile.fridges={}))[rec.fid]={w:here(),t:rec.type,at:Date.now(),on:!FR_BOX[rec.type].pw||powerAt(rec).on?1:0,s:Array(FR_N).fill(null)};saveProfile();}return frOf(rec.fid);}
-/* a fridge's clocks up to now; what went off stays in it as spoiled food (in the bag if no slot is free) */
-function frAge(F,now){const el=Math.max(0,now-F.at);F.at=now;if(F.on||!el)return 0;let went=0;for(let i=0;i<FR_N;i++){const q=F.s[i];if(!q||!foodOld(q.k))continue;for(const b of q.b)b[1]-=el;let n=0;while(q.b.length&&q.b[0][1]<=0)n+=q.b.shift()[0];if(!n)continue;went=1;spoilNote(q.k,n);if(!q.b.length)F.s[i]=null;
-    const S=F.s.find(x=>x&&x.k==='fspoiled');if(S)S.b[0][0]+=n;else{const j=F.s.indexOf(null);if(j>=0)F.s[j]={k:'fspoiled',b:[[n,FOOD_LASTS]]};else profile.res.fspoiled=(profile.res.fspoiled||0)+n;}}return went;}
+/* a fridge's clocks up to now; what went off is gone */
+function frAge(F,now){const el=Math.max(0,now-F.at);F.at=now;if(F.on||!el)return 0;let went=0;for(let i=0;i<FR_N;i++){const q=F.s[i];if(!q||!foodOld(q.k))continue;for(const b of q.b)b[1]-=el;let n=0;while(q.b.length&&q.b[0][1]<=0)n+=q.b.shift()[0];if(!n)continue;went=1;spoilNote(q.k,n);if(!q.b.length)F.s[i]=null;}return went;}
 /* n of slot i into the bag, oldest first, their clocks with them */
 function frOut(F,i,n){const q=F.s[i];if(!q)return 0;const now=Date.now(),out=btTake(q.b,Math.min(n,btSum(q.b))),m=btSum(out);if(!q.b.length)F.s[i]=null;if(!m)return 0;freshSync();
   if(foodOld(q.k))btPut(profile.fresh.b[q.k]||(profile.fresh.b[q.k]=[]),out.map(b=>[b[0],now+b[1]]));profile.res[q.k]=(profile.res[q.k]||0)+m;if(isSeed(q.k))seedReg(q.k);return m;}
@@ -15923,6 +15928,8 @@ function facCargoGeo(t){const G=FAC_GOODS[t]||FAC_GOODS.stone,L=FCG[t]?FCG[t](FC
      A pipe takes one small square of a lot (key '…|p'), lies under things and through walls, and joins by itself whatever is on the four squares round it: pipes, a gauge panel, a thing that wants water.
      It also joins the pipe on the same square one storey up or down (if either of them ends there), and brings water to a thing right above it: then a riser is drawn. tapIndex works it all out, twice a second:
      WTR.pipes (square → {key, m: which sides 1 +x, 2 +y, 4 -x, 8 -y, up}), WTR.wet (keys of things with water), WTR.load (gauge panel → how many things it feeds).
+   · Pipes run under the floor: they're only seen in build mode with pipes in hand or a pipe selected (the user's rule; plumbShow in 13zx-plumb). WTR.show; pipeShow takes a piece's model out of the scene. Things that want water have a
+     connector at their side (13zx-plumb): the nearest pipe that touches the thing is drawn on to it.
    · Small belts ('sbelt', 'sbturnl', 'sbturnr') carry only plates of food (12v4), at counter height. Right click with a plate in hand puts it on, right click on a plate takes it. At the end of the line they queue; a belt that
      leads into a fridge puts them in it while there's room. The plates are in profile.sbelts[world][item key] = [{k plate, e goes off at (ms), p 0..1 along the piece}], front first, so they're saved and undo can't copy them;
      when a piece is gone its plates go back to the bag (sbSec). Factory belts and machines know nothing of these, and the other way round. */
@@ -15990,7 +15997,7 @@ function tapIndex(){const P=new Map(),dev=new Map(),G=[],wet=new Set(),load=new 
     const round=(r,x,y)=>{const l=r.l||0;go(sqKey(r.lot,l,x,y));for(const[a,b]of PIPE_D){const k=sqKey(r.lot,l,x+a,y+b);go(k);touch(k);}};for(const[x,y]of L)round(r,x,y);
     while(Q.length){const p=Q.pop();touch(sqKey(p.lot,p.l,p.x,p.y));for(const[a,b]of PIPE_D){const k=sqKey(p.lot,p.l,p.x+a,p.y+b);go(k);touch(k);}if(p.up===1)go(sqKey(p.lot,p.l+1,p.x,p.y));if(p.dn)go(sqKey(p.lot,p.l-1,p.x,p.y));if(p.up===2)fed.add(p.over);}
     for(const d of fed)wet.add(d);for(const m of mains)load.set(m,fed.size);}
-  WTR.wet=wet;WTR.load=load;for(const p of P.values()){const o=objs.items.get(p.key);if(o&&o.userData.pipeSet)o.userData.pipeSet(p.m,p.up);}}
+  WTR.wet=wet;WTR.load=load;plumbIndex(P,dev);for(const p of P.values()){const o=objs.items.get(p.key);if(o&&o.userData.pipeSet)o.userData.pipeSet(p.m,p.up);}}
 /* on somebody else's planet the water simply runs */
 const tapMine=()=>dnaMine()||state.visit==='store';
 /* in-game hours until rec can be used again, 0 = ready */
@@ -16015,7 +16022,7 @@ function pipeShape(K,m,up,R0){const PIPE_R=R0||.046,H=1/3,y=PIPE_Y,n=(m&1)+(m>>1
   K.s(.076,PIPE_B,0,y,0);
   if(up){K.c(PIPE_R,WALL_H+.02,PIPE_C,0,y+WALL_H/2,0);K.c(PIPE_R+.014,.05,PIPE_B,0,y+.11,0);K.c(PIPE_R+.014,.05,PIPE_B,0,WALL_H/2,0);K.c(PIPE_R+.030,.020,PIPE_B,0,WALL_H-.05,0);}
   else if(n===1){/* the end of the line: a little red tap wheel */K.c(.016,.085,PIPE_B,0,y+.09,0);K.t(.050,.011,0xd8403a,0,y+.135,0,Math.PI/2,0,0,Math.PI*2,20);K.b(.095,.012,.014,0xd8403a,0,y+.135,0,0,0,0,.003);K.b(.014,.012,.095,0xd8403a,0,y+.135,0,0,0,0,.003);K.s(.016,0xffe6a8,0,y+.142,0);}}
-var pipeLook=null;/* 13zx-factory: pipes in styles */
+var pipeCols=()=>[PIPE_C,PIPE_B],pipeLook=null;/* 13zx-factory: pipes in styles */
 function pipeModel(m,up,lk){if(pipeLook){const q=pipeLook(m,up,lk);if(q)return q;}const g=new THREE.Group();supMesh(g,`pipe${m},${up?1:0}`,K=>pipeShape(K,m,up?1:0),{metal:true,ink:.008});return g;}
 /* is this model the one standing in the world (or inside the one that does: styles, 13zx-power) */function supMine(g){const o=objs.items.get(g.userData.key);return !!o&&(o===g||o.userData.zxo===g);}
 /* the pictures on the dials */
@@ -16026,8 +16033,9 @@ Object.assign(ITEM_BY.fgauge,{name:'Gauge panel',price:90,make(rec){const g=new 
   supMesh(g,'gaugeB',K=>{const E=0x4f8f94,Ed=0x35686d;for(const x of[-.44,.44]){K.b(.075,1.16,.075,CR_I,x,.60,-.02);K.b(.15,.035,.26,CR_I,x,.018,0);for(const z of[-.09,.09])K.s(.014,0xd8dce4,x,.038,z);}
     /* the enamel board, riveted */K.b(1.00,.60,.055,E,0,1.02,0,0,0,0,.022);K.b(.92,.52,.012,Ed,0,1.02,.026,0,0,0,.005);for(const x of[-.46,.46])for(const y of[.76,1.28])K.s(.015,0xf2d58a,x,y,.030);K.b(1.06,.040,.13,CR_I,0,1.335,.01);});
   supMesh(g,'gaugeP',K=>{/* the main: out of the ground, up to the valve, a pipe to each dial, and out along the floor both ways */const C=PIPE_C,B=PIPE_B,z=.055;K.c(.062,.56,C,0,.28,z);K.c(.090,.030,B,0,.015,z);K.c(.078,.045,B,0,.13,z);K.s(.095,B,0,.50,z);K.c(.050,.18,B,0,.50,z+.10,Math.PI/2);
-    K.tube([[0,.52,z],[0,.63,z],[0,.70,z],[0,.76,z]],.034,C,10);for(const s of[-1,1]){K.tube([[0,.50,z],[s*.14,.50,z],[s*.27,.51,z],[s*.325,.58,z],[s*.33,.70,z],[s*.33,.84,z]],.024,C,26);K.c(.032,.030,B,s*.33,.78,z);K.add(new THREE.CylinderGeometry(PIPE_R,PIPE_R,.50,18).rotateZ(Math.PI/2),C,s*.25,PIPE_Y,z*.0);K.add(new THREE.CylinderGeometry(PIPE_R+.014,PIPE_R+.014,.045,18).rotateZ(Math.PI/2),B,s*.22,PIPE_Y,0);}
+    K.tube([[0,.52,z],[0,.63,z],[0,.70,z],[0,.76,z]],.034,C,10);for(const s of[-1,1]){K.tube([[0,.50,z],[s*.14,.50,z],[s*.27,.51,z],[s*.325,.58,z],[s*.33,.70,z],[s*.33,.84,z]],.024,C,26);K.c(.032,.030,B,s*.33,.78,z);}
     /* the dials' rims */K.t(.185,.024,B,0,1.03,.052,0,0,0,Math.PI*2,40);for(const s of[-1,1])K.t(.098,.017,B,s*.33,.95,.050,0,0,0,Math.PI*2,30);K.c(.040,.030,B,.33,1.19,.045,Math.PI/2);K.b(.20,.050,.010,0xfff0d2,-.33,1.20,.036,0,0,0,.004);for(let i=0;i<4;i++)K.b(.022,.022,.006,[0xd8403a,0xe8a52c,0x5faa4a,0x4a8fc4][i],-.39+i*.040,1.20,.043,0,0,0,.002);},{metal:true});
+  /* along the floor to both sides: shown with the pipes */{const u=supMesh(g,'gaugeU',K=>{for(const s of[-1,1]){K.add(new THREE.CylinderGeometry(PIPE_R,PIPE_R,.50,18).rotateZ(Math.PI/2),PIPE_C,s*.25,PIPE_Y,0);K.add(new THREE.CylinderGeometry(PIPE_R+.014,PIPE_R+.014,.045,18).rotateZ(Math.PI/2),PIPE_B,s*.22,PIPE_Y,0);}},{metal:true});u.userData.under=1;}
   /* the valve wheel you'd love to turn */const wh=new THREE.Group();wh.position.set(0,.50,.255);g.add(wh);supMesh(wh,'gaugeW',K=>{K.t(.115,.018,0xd8403a,0,0,0,0,0,0,Math.PI*2,30);for(let i=0;i<3;i++)K.b(.022,.22,.020,0xd8403a,0,0,0,0,0,i*Math.PI/3,.006);K.s(.032,PIPE_B,0,0,.006);});
   const nd=[],fm=WTR.fm||(WTR.fm=new THREE.MeshBasicMaterial({map:dialTex()}));for(const[x,y,r]of[[0,1.03,.180],[-.33,.95,.094],[.33,.95,.094]]){const f=new THREE.Mesh(new THREE.CircleGeometry(r,40),fm);f.position.set(x,y,.047);g.add(f);const n=new THREE.Group();n.position.set(x,y,.060);n.scale.setScalar(r/.180);g.add(n);supMesh(n,'gaugeN',K=>{K.b(.017,.150,.008,0x14112b,0,.055,0,0,0,0,.003);K.c(.020,.014,0xd8403a,0,0,.004,Math.PI/2);},{ink:false});nd.push(n);}
   const lamp=new THREE.Mesh(new THREE.SphereGeometry(.030,18,12),new THREE.MeshBasicMaterial({color:0x3a4450,toneMapped:false}));lamp.position.set(.33,1.19,.060);g.add(lamp);
@@ -16035,21 +16043,23 @@ Object.assign(ITEM_BY.fgauge,{name:'Gauge panel',price:90,make(rec){const g=new 
     /* the needle climbs with every thing it feeds (into the yellow from nine on), and never sits quite still */const T0=k?-1.45+2.9*(1-Math.exp(-k*.34)):-2.12,J=k?.030*Math.sin(t*9+ph)+.022*Math.sin(t*23+ph)+.5*kick*Math.sin(t*14):.006*Math.sin(t*2);a[0]+=(T0-a[0])*Math.min(1,dt*3);a[1]+=((k?-.3+.55*Math.sin(t*.9+ph):-2.12)-a[1])*Math.min(1,dt*3);a[2]+=((k?.35+.35*Math.sin(t*1.4+ph*2):-2.12)-a[2])*Math.min(1,dt*3);
     nd.forEach((n,i)=>{n.rotation.z=-(a[i]+J*(i?1.6:1));});w+=dt*kick*4;wh.rotation.z=w;lamp.material.color.set(k?0x7dff6a:0xff5a3a).multiplyScalar(k?1.15+.15*Math.sin(t*3):.55+.45*((t*1.2)%1<.5));};g.userData.anim(0);return g;}});
 {const add=x=>{ITEMS.push(x);ITEM_BY[x.id]=x;};
- add({id:'fwpipe',name:'Water pipe',cat:'home',th:'earth',price:5,skill:'f2',pipe:1,over:1,quarter:1,make(rec){const g=new THREE.Group(),T=new THREE.Group();g.add(T);T.rotation.y=-((rec&&rec.rot)||0)*Math.PI/2;let sig='';const set=(m,up)=>{const s=m+','+(up?1:0);if(s===sig)return;sig=s;T.clear();T.add(pipeModel(m,up,rec&&rec.lk));};g.userData.pipeSet=set;const p=rec&&rec.lot&&rec.gx!=null?WTR.pipes.get(sqKey(rec.lot,rec.l||0,...sqOf(rec))):null;if(rec&&rec.lot)WTR.t=0;set(p?p.m:rec&&rec.lot?0:5,p?p.up:0);/* shaped as before when the lot is redrawn */return g;}});
+ add({id:'fwpipe',name:'Water pipe',cat:'home',th:'earth',price:5,skill:'f2',pipe:1,over:1,quarter:1,make(rec){const g=new THREE.Group(),T=new THREE.Group();g.add(T);T.rotation.y=-((rec&&rec.rot)||0)*Math.PI/2;let sig='';const set=(m,up)=>{const s=m+','+(up?1:0);if(s===sig)return;sig=s;T.clear();T.add(pipeModel(m,up,rec&&rec.lk));};g.userData.pipeSet=set;/* out of sight = out of the scene, so nothing aims at it either */g.userData.pipeShow=on=>{if(on!==!!T.parent){if(on)g.add(T);else g.remove(T);}};if(rec&&rec.lot&&!WTR.show)g.remove(T);const p=rec&&rec.lot&&rec.gx!=null?WTR.pipes.get(sqKey(rec.lot,rec.l||0,...sqOf(rec))):null;if(rec&&rec.lot)WTR.t=0;set(p?p.m:rec&&rec.lot?0:5,p?p.up:0);/* shaped as before when the lot is redrawn */return g;}});
  /* ---- the small belts ---- */
  for(const[id,name,price,kind]of[['sbelt','Small belt',15,'s'],['sbturnl','Small belt turn (left)',20,'l'],['sbturnr','Small belt turn (right)',20,'r']])add({id,name,cat:'home',th:'earth',price,skill:'fs',sbelt:kind,quarter:1,make(){const g=new THREE.Group();supMesh(g,'sb'+kind,K=>sbShape(K,kind));supMesh(g,'sbm'+kind,K=>sbMetal(K,kind),{metal:true,ink:.006});const m=new THREE.Mesh(sbSurface(kind),sbMat());m.receiveShadow=true;g.add(m);return g;}});}
 BCATS.push(['supply','Supply']);BROOMS.supply=[['spkeep','Storage',['fcrate','fpallet']],['spwater','Water',['fwpipe','fgauge']],['spbelt','Small belts',['sbelt','sbturnl','sbturnr']]];BEMPTY.supply='Unlock Supply builds in the skill tree: press K';
 setTimeout(()=>{for(const k of['fcrate','fpallet','fwpipe','fgauge','sbelt','sbturnl','sbturnr','shower'])try{iconFor(ITEM_BY[k]);}catch(e){}try{renderTray();}catch(e){}},0);
 
 /* ---- laying pipes: press and drag along the floor ---- */
-function pipeDown(){const def=ITEM_BY[itemType];if(!def?.pipe||moving||!hover||hover.free||!hover.rec||hover.why==='notyours')return false;const r=hover.rec,[x,y]=sqOf(r);tapIndex();drag={type:'pipe',lot:r.lot,l:lvl,L:[],S:new Set(),x,y};hl.visible=false;pipeAdd(x,y);pipeGhost();return true;}
+function pipeDown(){const def=ITEM_BY[itemType];if(!def?.pipe||moving||!hover||hover.free||!hover.rec||hover.why==='notyours')return false;const r=hover.rec,[x,y]=sqOf(r);tapIndex();drag={type:'pipe',lot:r.lot,l:lvl,L:[],S:new Set(),x,y,cx:pointer?.x,cy:pointer?.y};hl.visible=false;pipeAdd(x,y);pipeGhost();return true;}
 function pipeAdd(x,y){const D=drag,F=LF.get(D.lot);if(!F||x<0||y<0||x>=F.w*3||y>=F.h*3)return;const k=sqKey(D.lot,D.l,x,y);if(D.S.has(k))return;D.S.add(k);if(!WTR.pipes.has(k))D.L.push([x,y]);}
 /* the run goes from where you pressed to the pointer with one corner at most (never a staircase); it starts out the way you first dragged, and dragging back shortens it */
 function pipeMove(){const D=drag,P=pickLot();if(!P||P.lot!==D.lot)return;const x=Math.floor(P.gi*3),y=Math.floor(P.gj*3);if(x===D.ex&&y===D.ey)return;D.ex=x;D.ey=y;const a=x-D.x,b=y-D.y;if(!a&&!b)D.h=null;else if(D.h==null||!a||!b)D.h=Math.abs(a)>=Math.abs(b);
   D.L=[];D.S=new Set();pipeAdd(D.x,D.y);const go=(n,f)=>{for(let i=1;i<=Math.abs(n);i++)f(i*Math.sign(n));};if(D.h){go(a,i=>pipeAdd(D.x+i,D.y));go(b,i=>pipeAdd(x,D.y+i));}else{go(b,i=>pipeAdd(D.x,D.y+i));go(a,i=>pipeAdd(D.x+i,y));}pipeGhost();}
+/* right click with pipes in hand: that piece comes out (into the storage, like everything) */
+function pipeOut(){if(tool!=='item'||!ITEM_BY[itemType]?.pipe||moving)return false;const P=pickLot();if(!P)return true;tapIndex();const p=WTR.pipes.get(sqKey(P.lot,lvl,Math.floor(P.gi*3),Math.floor(P.gj*3)));if(p){begin();changed();del('items',p.key);commit();tapIndex();try{sample('mechanical-latch-light',{rate:.85,g:.3});}catch(e){}keepPlacing();}return true;}
 const pipeHave=()=>{const p=ITEM_BY.fwpipe.price;return stored('fwpipe')+(p?Math.floor(state.credits/p):1e9);};
 function pipeGhost(){const D=drag,F=LF.get(D.lot),have=pipeHave();clearGhost();D.L.forEach(([x,y],i)=>{const o=ghostReal(pipeModel(pipeMask(D.lot,D.l,x,y,D.S),0,styNew(ITEM_BY.fwpipe).lk),i>=have),rec={lot:D.lot,l:D.l,i:Math.floor(x/3),j:Math.floor(y/3),gx:(x+.5)/3,gy:(y+.5)/3};frameOnLot(o,F,rec.gx,rec.gy,lotY(rec)+.01,0);ghost.add(o);});}
-function pipeUp(D){clearGhost();hoverKey='~';const F=LF.get(D.lot),have=pipeHave(),L=D.L.slice(0,Math.max(0,have));if(!D.L.length){toast('There is already a pipe here');updateHover();return;}if(!L.length){toast(`Not enough credits · a pipe costs ₵${ITEM_BY.fwpipe.price}`);updateHover();return;}
+function pipeUp(D){clearGhost();hoverKey='~';const F=LF.get(D.lot),have=pipeHave(),L=D.L.slice(0,Math.max(0,have));if(!D.L.length){const p=WTR.pipes.get(sqKey(D.lot,D.l,D.x,D.y)),o=p&&objs.items.get(p.key);if(o){/* a click on a laid pipe: its menu */setTool('pick');openPop(o,D.cx||innerWidth/2,D.cy||innerHeight/2);return;}updateHover();return;}if(!L.length){toast(`Not enough credits · a pipe costs ₵${ITEM_BY.fwpipe.price}`);updateHover();return;}
   begin();changed();let paid=0;const q=v=>Math.round(v*1e6)/1e6;for(const[x,y]of L){const rec={lot:D.lot,l:D.l,type:'fwpipe',...styNew(ITEM_BY.fwpipe),rot:0,gx:q((x+.5)/3),gy:q((y+.5)/3)};[rec.i,rec.j]=tileOf(F,[rec.gx,rec.gy]);const key=itemKeyFor(rec);if(state.items[key])continue;if(stored('fwpipe')>0)state.storage.fwpipe--;else{state.credits-=ITEM_BY.fwpipe.price;paid+=ITEM_BY.fwpipe.price;}state.items[key]=rec;addObj('items',key,rec);}
   tapIndex();commit();try{sample('mechanical-latch-light',{rate:1.2,g:.3});if(L.length>2)sample('mechanical-ratchet-heavy',{at:.06,rate:1.6,g:.18,dur:.3});}catch(e){}toast(`${L.length} pipe${L.length>1?'s':''}${paid?` · ₵${fmt(paid)}`:''}${L.length<D.L.length?' · not enough credits for the rest':''}`,true);renderTray();keepPlacing();}
 
@@ -16089,11 +16099,11 @@ function sbTick(dt){if(!state||!profile)return;SBT.t-=dt;if(SBT.t<=0){SBT.t=.4;s
       if(!L.length)delete D[k];}}
   SBT.s-=dt;if(SBT.s<=0){SBT.s=1;sbSec();}sbDraw(D);}
 /* once a second: what went off, and belts that are gone */
-function sbSec(){const A=profile.sbelts;if(!A)return;const now=Date.now(),w=here(),calm=!flight&&!intro&&!moving&&!drag;let chg=0,back=0;for(const W in A){const D=A[W];for(const k in D){const L=D[k];for(let i=L.length-1;i>=0;i--)if(L[i].e<=now){spoilNote(L[i].k,1);L.splice(i,1);profile.res.fspoiled=(profile.res.fspoiled||0)+1;chg=1;}if(!L.length){delete D[k];continue;}
+function sbSec(){const A=profile.sbelts;if(!A)return;const now=Date.now(),w=here(),calm=!flight&&!intro&&!moving&&!drag;let chg=0,back=0;for(const W in A){const D=A[W];for(const k in D){const L=D[k];for(let i=L.length-1;i>=0;i--)if(L[i].e<=now){spoilNote(L[i].k,1);L.splice(i,1);chg=1;}if(!L.length){delete D[k];continue;}
       const id=W+k,here_=W===w&&SBT.nodes.has(k);if(here_)delete SBT.miss[id];else if((W===w?calm:W==='home'&&profile.homeBoom)&&(SBT.miss[id]=(SBT.miss[id]||0)+1)>2){for(const c of L){sbToBag(c);back++;}delete D[k];delete SBT.miss[id];chg=1;}}if(W!==w&&!Object.keys(D).length)delete A[W];}
   if(back)toast(`The plate${back>1?'s':''} from the belt ${back>1?'are':'is'} in your bag`,true);if(chg||SBT.dirty&&++SBT.dirty>5){SBT.dirty=0;saveProfile();if(chg){hotSig='';renderHot();if(!$('inv').hidden)renderBag();}}}
 /* every frame, walking or building (13-loop) */var supErr=0;
-function supTick(dt){try{WTR.t-=dt;if(WTR.t<=0&&state&&state.items){WTR.t=.5;tapIndex();}sbTick(dt);}catch(e){if(!supErr){supErr=1;console.error(e);}}}
+function supTick(dt){try{WTR.t-=dt;if(WTR.t<=0&&state&&state.items){WTR.t=.5;tapIndex();}plumbTick();sbTick(dt);}catch(e){if(!supErr){supErr=1;console.error(e);}}}
 /* the plates themselves, near you */
 function sbDraw(D){if(!SBT.g){SBT.g=new THREE.Group();scene.add(SBT.g);}for(const q of SBT.dr.values())q.on=0;const v=_sbV;
   if(D&&!flight)for(const k in D){const n=SBT.nodes.get(k),o=objs.items.get(k);if(!n||!o||!o.visible||o.position.distanceTo(camera.position)>45)continue;o.updateMatrixWorld();for(const c of D[k]){let q=SBT.dr.get(c);if(!q||!q.m){const t=performance.now();if(q&&t<q.t)continue;const m=plateMake(c.k);SBT.dr.set(c,q={m,t:t+500,on:0});if(!m)continue;m.scale.setScalar(SB_S);m.traverse(x=>{x.raycast=()=>{};x.castShadow=!x.userData.ink;});m.rotation.y=0;q.a=(c.p*7.3+n.x)%6.28;SBT.g.add(m);}
@@ -24806,7 +24816,7 @@ const pile=()=>({c:{p:[],n:[],c:[]},e:{p:[],n:[],c:[]}}),_m1=new THREE.Matrix4()
 /* the plain shapes of a finished thing g (its scaled group): [{name (a part that moves) or null, c, e}] or null when its model isn't there yet */
 const farMade=(d,rec,G,g,move)=>{const P=G.userData.parts||(G.userData.parts={});for(const k of move||[])if(!P[k]){const q=g.getObjectByName(k);if(q)P[k]=q;}const L=styLook(d,rec),key=d.id+'|'+styKey({...rec,type:d.id},L)+'|'+styRows(d,d.sty.by[L.s]).map(r=>L[r[0]]).join();let F=FG.get(key);if(F){FG.delete(key);FG.set(key,F);return F;}
   const mv=(move||[]).filter(k=>P[k]),A=[{name:null,o:pile()},...mv.map(name=>({name,o:pile()}))];G.updateMatrixWorld(true);let n=0;
-  const walk=(o,q,R)=>{const i=mv.findIndex(k=>P[k]===o);if(i>=0){q=A[i+1];R=_m1.copy(o.matrixWorld).invert().clone();}if(o.userData.fine||o.isLOD||o.isSprite||o.isInstancedMesh||o.userData.ink||o.userData.zxfar)return;if(o.isMesh&&!Array.isArray(o.material)&&(o.visible||o.userData.key==null)){n++;thinInto(q.o,o.geometry,new THREE.Matrix4().multiplyMatrices(R,o.matrixWorld),o.material);}for(const c of o.children)if(c.visible)walk(c,q,R);};
+  const walk=(o,q,R)=>{const i=mv.findIndex(k=>P[k]===o);if(i>=0){q=A[i+1];R=_m1.copy(o.matrixWorld).invert().clone();}if(o.userData.fine||o.userData.under/* pipes on the floor (12zt2) */||o.isLOD||o.isSprite||o.isInstancedMesh||o.userData.ink||o.userData.zxfar)return;if(o.isMesh&&!Array.isArray(o.material)&&(o.visible||o.userData.key==null)){n++;thinInto(q.o,o.geometry,new THREE.Matrix4().multiplyMatrices(R,o.matrixWorld),o.material);}for(const c of o.children)if(c.visible)walk(c,q,R);};
   walk(g,A[0],new THREE.Matrix4().copy(g.matrixWorld).invert());if(!n)return null;F=A.map(q=>({name:q.name,c:farGeo(q.o.c),e:farGeo(q.o.e)}));FG.set(key,F);if(FG.size>400){const k=FG.keys().next().value;for(const q of FG.get(k)){q.c&&q.c.dispose();q.e&&q.e.dispose();}FG.delete(k);}return F;};
 const farPut=(to,F,one)=>{for(const q of F){let t=to;if(q.name&&!one){t=new THREE.Group();t.matrixWorldAutoUpdate=t.matrixAutoUpdate=false;t.userData.of=q.name;to.add(t);}for(const k of['c','e'])if(q[k]){const m=new THREE.Mesh(q[k],farMat(k));m.raycast=()=>{};m.userData.zxfar=1;m.userData.ink=k==='e'?1:0;m.castShadow=k==='c';m.receiveShadow=k==='c';if(q.name&&!one)m.matrixWorldAutoUpdate=true;t.add(m);}}};
 let farFr=-1;const _fw=new THREE.Vector3(),_cw=new THREE.Vector3();
@@ -27434,6 +27444,7 @@ const was=(o)=>zxOld(zxMake('fwpipe'),o);
 /* a kit that changes what pipeShape draws before it's kept: f(geometry, colour, args) → geometry, colour or null */
 const via=(K,f)=>{const q=Object.create(K);q.add=(g,c,...a)=>{const r=f(g,c,a);if(r)K.add(r[0],r[1],...a);return q;};return q;};
 /* which way a round piece lies: its shortest or longest side */const box=g=>{g.computeBoundingBox();const b=g.boundingBox;return[b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z];};
+pipeCols=lk=>{const L=styLook(ITEM_BY.fwpipe,{type:'fwpipe',lk}),c=COL[L.p]||COL.cop;return L.s==='bamboo'?[0xcdb45a,0xb8935a]:L.s==='glass'?[0x3aa4e0,c[2]]:[c[1],c[2]];};
 pipeLook=(m,up,lk)=>{const L=styLook(ITEM_BY.fwpipe,{type:'fwpipe',lk}),s=L.s,c=COL[L.p]||COL.cop;if(s==='round'&&L.p==='cop')return null;const g=new THREE.Group(),nm=`px${s}${L.p||''}${m},${up?1:0}`,rc=(q,b)=>q===PIPE_C?c[1]:q===PIPE_B?c[2]:q===PIPE_DARK?(s==='bamboo'?0x7a5426:b||0x3a3d43):q;
   if(s==='round')supMesh(g,nm,K=>pipeShape(via(K,(ge,q)=>[ge,rc(q)]),m,up?1:0),{metal:L.p!=='whi',ink:.008});
   else if(s==='flange')supMesh(g,nm,K=>pipeShape(via(K,(ge,q,a)=>{if(q!==PIPE_B||ge.type!=='CylinderGeometry')return[ge,rc(q)];/* a collar: wider, with bolts through it */const d=box(ge),ax=d.indexOf(Math.min(...d)),k=[1,1,1].map((_,i)=>i===ax?1.05:1.42);if(Math.max(...d)>.2||Math.max(...d)<.08)return[ge,rc(q)];ge=ge.clone().scale(...k);const R=Math.max(...d)/2*1.16;for(let i=0;i<6;i++){const t=(i+.5)/6*TAU,p=[0,0,0];p[(ax+1)%3]=Math.cos(t)*R;p[(ax+2)%3]=Math.sin(t)*R;const b=new THREE.CylinderGeometry(.0105,.0105,d[ax]*1.05+.020,6);if(ax===0)b.rotateZ(PI/2);else if(ax===2)b.rotateX(PI/2);b.translate(...p);K.add(b,0xb9c0c6,...a);}return[ge,rc(q)];}),m,up?1:0,.052),{metal:true,ink:.008});
@@ -27442,7 +27453,7 @@ pipeLook=(m,up,lk)=>{const L=styLook(ITEM_BY.fwpipe,{type:'fwpipe',lk}),s=L.s,c=
   else if(s==='bamboo')supMesh(g,nm,K=>pipeShape(via(K,(ge,q,a)=>{if(q===PIPE_C&&ge.type==='CylinderGeometry'){const d=box(ge),ax=d.indexOf(Math.max(...d)),l=d[ax];if(l>.14){const n=l>1?9:1;for(let i=0;i<n;i++){const r=new THREE.CylinderGeometry(.053,.053,.014,18);if(ax===0)r.rotateZ(PI/2);else if(ax===2)r.rotateX(PI/2);const p=[0,0,0];p[ax]=((i+.5)/n-.5)*l;r.translate(...p);K.add(r,0xa88a3e,...a);}}}if(q===PIPE_B&&ge.type==='CylinderGeometry'){/* rope wound round it */const d=box(ge),ax=d.indexOf(Math.min(...d)),R=Math.max(...d)/2;if(R<.09&&d[ax]<.06){for(let i=-1;i<2;i++){const r=new THREE.TorusGeometry(R-.004,.0095,6,20);if(ax===0)r.rotateY(PI/2);else if(ax===1)r.rotateX(PI/2);const p=[0,0,0];p[ax]=i*.016;r.translate(...p);K.add(r,i?0xc9a874:0xb8935a,...a);}return null;}}return[ge,q===PIPE_C?0xcdb45a:q===PIPE_B?0xb8935a:q===PIPE_DARK?0x7a5426:q];}),m,up?1:0),{ink:.008});
   return g;};
 let WM=null;const wat=()=>WM||(WM=new THREE.MeshStandardMaterial({color:0x3aa4e0,roughness:.2,emissive:0x1a6aa8,emissiveIntensity:.35}));
-zxStyled('fwpipe',{ink:0,styles:[
+zxStyled('fwpipe',{ink:0,far:0/* the plain far version is kept per look, a pipe's shape also depends on what it joins */,styles:[
  {id:'round',name:'Round pipe',fins:[['p','Colour',NM('cop ste bra blk whi red grn blu'),'cop']],...was()},
  {id:'flange',name:'Bolted iron',fins:[['p','Colour',NM('blk ste cop red grn blu whi'),'blk']],...was()},
  {id:'glass',name:'Glass',fins:[['p','Collars',NM('bra ste cop blk red whi'),'bra']],...was()},
@@ -32065,6 +32076,46 @@ chim('chneon',NF,[
 }
 /* how big a new chimney starts: tall enough to stand a good bit out of the roof it goes through (its slider changes it as ever) */
 function chimStart(rec){if(!rec.lot)return 1;const c=itemC(rec),b=lotY(rec);let top=0;for(const it of Object.values(state.items)){if(it.type!=='roof'||it.lot!==rec.lot)continue;const q=itemC(it),u=(c[0]-q[0])*T,v=(c[1]-q[1])*T,a=(it.rot||0)*Math.PI/2,h=roofAt(it,u*Math.cos(a)-v*Math.sin(a),u*Math.sin(a)+v*Math.cos(a));if(h!=null)top=Math.max(top,lotY(it)+h-b+1.25);}return cl(Math.ceil(top/2.6*20)/20,1,3);}
+/* ---------- water connectors: what joins bathtubs, toilets, sinks and showers to the pipes under the floor ----------
+   Every thing in WATER_USE gets a connector beside it: a flange on the floor, a riser, an angle valve with a little wheel and a nut on the thing itself. It is there always; the pipes (12zt2) and what's drawn here
+   between a pipe and the connector are only seen in build mode with pipes in hand or a pipe selected (the user's rule: plumbShow).
+   plumbSpot(o, rec) finds the place once per look, from the model: beside it, near its back, where a short straight piece meets it → {x, z foot, y valve, e which side, d how far to the thing}.
+   plumbIndex (from tapIndex): of the pipes that touch a thing only the nearest is drawn on to its connector; the rules of who gets water don't change.
+   o.userData.plb = {g the connector, u what's under the floor, sig, ring}. Not part of the item's own make: its squares, outline and picture stay what they were. */
+var PLB={C:new Map(),ring:null,rm:[null,null]};
+{const RC=new THREE.Raycaster(),H=SUB/2;
+globalThis.plumbSpot=function(o,rec){const k=rec.type+'|'+styKey(rec);let S=PLB.C.get(k);if(S)return S;const b=footBox({...rec,sz:1}),f=footRect({...rec,sz:1},[0,0],0),cx=(b.x0+b.x1)/2,hw=f.w*SUB/2;o.updateMatrixWorld(true);
+  const W=o.matrixWorld,sc=new V3().setFromMatrixScale(W).x||1,see=h=>{for(let m=h.object;m&&m!==o;m=m.parent)if(!m.visible||m.userData.plb)return false;const q=h.object.material;return!(h.object.userData.ink||q&&(q.visible===false||q.side===THREE.BackSide));}/* glass only if there's nothing better */,glass=h=>h.object.material?.transparent?.25:0;let best=null;
+  for(const e of[1,-1]){const edge=e>0?b.x1:-b.x0,x=e*Math.max(edge+.02,Math.min(edge+.055,e*cx+hw-.03));for(const[i,dz]of[.13,.20,.30,.42].entries()){const z=b.z0+dz;if(z>b.z1-.04)break;for(const[j,y]of[.24,.32,.17,.42,.54,.66].entries()){
+    RC.set(new V3(x,y,z).applyMatrix4(W),new V3(-e,0,0).transformDirection(W));RC.near=0;RC.far=.6*sc;const h=RC.intersectObject(o,true).find(see);if(!h)continue;const d=h.distance/sc,c=d+i*.05+j*.045+(e<0?.03:0)+glass(h);if(!best||c<best.c)best={x,z,y,e,d,c};}}}
+  S=best||{x:b.x1+.04,z:b.z0+.15,y:.30,e:1,d:.12,c:9};PLB.C.set(k,S);return S;};
+/* the connector: K a SupKit, the thing is at -e x */
+const conn=(K,S)=>{const C=0xb9c2c8,B=PIPE_B,{x,y,z,e,d}=S,r=.021;K.c(.058,.014,B,x,.007,z);K.c(.036,.024,B,x,.024,z);K.c(r,y-.02,C,x,y/2,z);K.c(.031,.030,B,x,y*.48,z,0,0,0,.031,6);
+  /* the valve: a round body, its wheel looking to the front, a nut at each end */K.s(.036,B,x,y,z);K.c(.030,.022,B,x,y-.042,z,0,0,0,.030,6);K.c(.011,.060,C,x,y,z+.050,Math.PI/2);K.t(.032,.0085,0x3a86d8,x,y,z+.080,0,0,0,Math.PI*2,20);K.b(.060,.010,.009,0x3a86d8,x,y,z+.080);K.b(.010,.060,.009,0x3a86d8,x,y,z+.080);K.s(.012,0xf4efe2,x,y,z+.086);
+  if(d>.03){K.c(r*.86,d,C,x-e*d/2,y,z,0,0,Math.PI/2);if(d>.10)K.c(.029,.022,B,x-e*.045,y,z,0,0,Math.PI/2,.029,6);}K.c(.040,.014,B,x-e*Math.max(0,d-.006),y,z,0,0,Math.PI/2);if(d>.05)K.c(.029,.022,B,x-e*(d-.022),y,z,0,0,Math.PI/2,.029,6);};
+const dumb=g=>{g.traverse(m=>{m.raycast=()=>{};if(m.isMesh)m.userData.fine=1;m.userData.plb=1;});return g;};
+const add=(o,rec)=>{const S=plumbSpot(o,rec),g=new THREE.Group();supMesh(g,`plb${rec.type}|${styKey(rec)}`,K=>conn(K,S),{metal:true,ink:.006});dumb(g);o.add(g);o.userData.plb={g,S,u:null,sig:''};};
+{const a0=addObj;addObj=function(kind,key,rec){a0(kind,key,rec);if(kind!=='items'||!WATER_USE[rec.type]||rec.bp)return;try{const o=objs.items.get(key);if(o)add(o,rec);}catch(e){console.warn(e);}};}
+/* a place of the thing in lot tiles, and back */
+const toLot=(rec,x,z)=>{const c=itemC(rec),t=(rec.rot||0)*Math.PI/2,cs=Math.cos(t),sn=Math.sin(t);return[c[0]+(x*cs+z*sn)/T,c[1]+(z*cs-x*sn)/T];},toOwn=(rec,u,v)=>{const c=itemC(rec),t=(rec.rot||0)*Math.PI/2,cs=Math.cos(t),sn=Math.sin(t),a=(u-c[0])*T,b=(v-c[1])*T;return[a*cs-b*sn,a*sn+b*cs];};
+globalThis.plumbIndex=function(P,dev){const L=new Map();
+  for(const p of P.values()){const hit=(k,i)=>{const d=dev.get(k);if(d&&WATER_USE[state.items[d]?.type])(L.get(d)||L.set(d,[]).get(d)).push([p,i]);};hit(sqKey(p.lot,p.l,p.x,p.y),-1);PIPE_D.forEach(([a,b],i)=>{const k=sqKey(p.lot,p.l,p.x+a,p.y+b);if(!P.has(k))hit(k,i);});if(p.up===2&&p.over)(L.get(p.over)||L.set(p.over,[]).get(p.over)).push([p,-2]);}
+  PLB.L=new Map();for(const[k,Q]of L){const rec=state.items[k],o=objs.items.get(k),U=o&&o.userData.plb;if(!U)continue;const[u,v]=toLot(rec,U.S.x,U.S.z),far=q=>Math.abs((q[0].x+.5)/3-u)+Math.abs((q[0].y+.5)/3-v);let b=Q[0];for(const q of Q)if(far(q)<far(b)-1e-6)b=q;
+    for(const[p,i]of Q)if(i>=0&&(p!==b[0]||i!==b[1]))p.m&=~(0x11<<i);PLB.L.set(k,{p:b[0],i:b[1],u,v});}
+  if(WTR.show)plumbDraw();};
+/* from the pipe to the connector, under the thing */
+const ringM=on=>PLB.rm[on]||(PLB.rm[on]=new THREE.MeshBasicMaterial({color:on?0x37c8ff:0xffa23a,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));
+const link=(U,rec,q)=>{const g=new THREE.Group(),S=U.S,w=WTR.wet.has(q?.k)?1:0,ring=new THREE.Mesh(PLB.ring||(PLB.ring=new THREE.TorusGeometry(.105,.016,8,30).rotateX(Math.PI/2)),ringM(w));ring.position.set(S.x,.03,S.z);ring.renderOrder=9;g.add(ring);
+  if(q.p){const x0=(q.p.x+.5)/3,y0=(q.p.y+.5)/3,P=[[x0,y0]],D=q.i>=0?PIPE_D[q.i]:null;/* first the way the pipe points, then across */if(D){const s=1/6;P[0]=[x0+D[0]*s,y0+D[1]*s];P.push(D[0]?[(q.u-P[0][0])*D[0]>0?q.u:P[0][0]+D[0]*.03,y0]:[x0,(q.v-P[0][1])*D[1]>0?q.v:P[0][1]+D[1]*.03]);if(D[0])P.push([P[1][0],q.v]);else P.push([q.u,P[1][1]]);}else P.push([q.u,y0]);P.push([q.u,q.v]);
+    const cc=pipeCols(state.items[q.p.key]?.lk),A=P.map(p=>toOwn(rec,...p)),K=new SupKit();let n=0;for(let i=1;i<A.length;i++){const[a,b]=[A[i-1],A[i]],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);if(l<.004)continue;K.add(new THREE.CylinderGeometry(PIPE_R*.98,PIPE_R*.98,l,14).rotateX(Math.PI/2).rotateY(Math.atan2(dx,dz)),cc[0],(a[0]+b[0])/2,PIPE_Y,(a[1]+b[1])/2);K.s(PIPE_R+.012,cc[1],b[0],PIPE_Y,b[1]);n++;}
+    if(!n)K.s(PIPE_R+.012,cc[1],S.x,PIPE_Y,S.z);const m=new THREE.Mesh(K.geo(),machMetal());m.userData.own=1;g.add(m);}
+  return dumb(g);};
+const drop=U=>{if(!U.u)return;U.u.removeFromParent();U.u.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});U.u=null;U.sig='';};
+globalThis.plumbDraw=function(){for(const k in state.items){const rec=state.items[k];if(!WATER_USE[rec.type])continue;const U=objs.items.get(k)?.userData.plb;if(!U)continue;const q=PLB.L&&PLB.L.get(k)||{};q.k=k;const sig=[q.p?q.p.key:'',q.i,WTR.wet.has(k),q.p?JSON.stringify(state.items[q.p.key]?.lk||0):''].join();if(U.sig===sig&&U.u)continue;drop(U);U.sig=sig;U.u=link(U,rec,q);objs.items.get(k).add(U.u);}};
+/* build mode, and pipes in hand, being laid or moved, or a pipe selected */
+globalThis.plumbShow=()=>!fp&&!intro&&!flight&&(drag?.type==='pipe'||tool==='item'&&!!ITEM_BY[moving?moving.rec.type:itemType]?.pipe||popSel?.kind==='items'&&!!ITEM_BY[state.items[popSel.key]?.type]?.pipe);
+let n0=-1;globalThis.plumbTick=function(){const on=plumbShow();if(on===WTR.show&&n0===ITMV)return;const turn=on!==WTR.show;WTR.show=on;n0=ITMV;if(on)tapIndex();for(const k in state.items){const t=state.items[k].type,o=objs.items.get(k);if(!o)continue;if(t==='fwpipe')o.traverse(m=>{if(m.userData.pipeShow)m.userData.pipeShow(on);});else if(t==='fgauge')o.traverse(m=>{if(m.userData.under)m.visible=on;});else if(!on&&turn&&o.userData.plb)drop(o.userData.plb);}};}
+'plumb';
 /* ---------- power in styles (drawn with zxStyled, 13zx-0machkit): the coal generator, the wind turbine, the little mill, the gauge panel ----------
    The first style of each is the Blender model from before in other paints (zxOld, zxColour). What they give (PWR_GIVE in 12v5, machine/value in 12zs) stays there. The gauges of every style read WTR.load like the first one's (gaugeRun). */
 {const PI=Math.PI,TAU=PI*2,S=SHP,INK=0;
@@ -32216,7 +32267,7 @@ const gaugeRun=(P,rec,L,G)=>{let a=[-2.1,-2.1,-2.1],l=0,w=0,had=0,kick=0;const p
   const T0=k?-1.45+2.9*(1-Math.exp(-k*.34)):-2.12,J=k?.030*Math.sin(t*9+ph)+.022*Math.sin(t*23+ph)+.5*kick*Math.sin(t*14):.006*Math.sin(t*2),q=Math.min(1,dt*3);a[0]+=(T0-a[0])*q;a[1]+=((k?-.3+.55*Math.sin(t*.9+ph):-2.12)-a[1])*q;a[2]+=((k?.35+.35*Math.sin(t*1.4+ph*2):-2.12)-a[2])*q;for(let i=0;i<3;i++)if(P['N'+i])P['N'+i].rotation.z=-(a[i]+J*(i?1.6:1));w+=dt*kick*4;if(P.Wheel)P.Wheel.rotation.z=w;if(P.Lev)P.Lev.rotation.z=k?-.55+.03*Math.sin(t*2):.55;
   const on=!!k;if(P.On)P.On.visible=on;if(P.Off)P.Off.visible=!on&&(t*1.2)%1<.55;};};
 /* the main on the floor: out to both sides at the pipes' height, as they come */
-const mains=(Z,z=0,x=.50)=>{const y=.075;Z.cy(.046,x*2,Z.co,0,y,0,{d:'x',n:18});for(const e of[-1,1]){Z.cy(.060,.045,Z.br,e*(x-.05),y,0,{d:'x',n:18});Z.cy(.060,.045,Z.br,e*.17,y,0,{d:'x',n:18});}Z.sp(.085,Z.br,0,y,0);};
+const mains=(Z,z=0,x=.50)=>{const y=.075;Z.cy(.050,.14,Z.co,0,.07,.03,{n:18});Z.la([[0,0],[.095,0],[.095,.012],[.062,.026],[.050,.026]],Z.br,0,0,.03,{n:22});Z.part('Under',0,0,0,()=>{Z.cy(.046,x*2,Z.co,0,y,0,{d:'x',n:18});for(const e of[-1,1]){Z.cy(.060,.045,Z.br,e*(x-.05),y,0,{d:'x',n:18});Z.cy(.060,.045,Z.br,e*.17,y,0,{d:'x',n:18});}Z.sp(.085,Z.br,0,y,0);}).userData.under=1;};
 const lampP=(Z,x,y,z,r=.028)=>{Z.la([[r*.8,0],[r*1.45,0],[r*1.45,.010],[r*1.05,.022]],Z.br,x,y,z,{d:'z',n:18});for(const[n,c]of[['On',0x7dff6a],['Off',0xff4a30]])Z.part(n,x,y,z+.010,()=>Z.sp(r,Z.e(c),0,0,0,[1,1,.8],{n:12}));Z.sp(r*.92,Z.g(0x4a4a48),x,y,z+.006,[1,1,.8],{n:12});};
 const wheelP=(Z,x,y,z,r,c=0xd8403a)=>{Z.cy(r*.17,.09,Z.br,x,y,z-.045,{d:'z'});Z.part('Wheel',x,y,z,()=>Z.hand(r,Z.g(c),0,0,0,{n:5}));};
 zxStyled('fgauge',{ink:INK,styles:[
