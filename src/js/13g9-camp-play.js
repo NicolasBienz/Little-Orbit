@@ -64,8 +64,8 @@ PW.def('mining',{name:'Nugget Hollow',job:'Miner',acc:'#ffb23e',dark:'#4a2a1c',b
   {id:'crack',r:2,w:1,on:()=>(profile.res.geode||0)>1||PW.rank('mining')>=3,make(r,k){const n=2+Math.floor(r()*2);return{t:`Crack ${n} geodes`,ic:'geode',key:'geodes',n,pay:PW.fair('mining',2*n)};}},
   {id:'shine',r:3,w:1.2,make(r,k){const n=2+Math.floor(r()*2);return{t:`${n} perfect cuts`,ic:'cut_crystal',key:'percut',n,pay:PW.fair('mining',2*n)};}},
   {id:'dig',w:3,on:()=>mcDeep,make(r,k){const n=mcRound(20+k*5+r()*15);return{t:`Dig ${n} pieces of ore`,ic:'pickaxe',key:'ore',n,pay:PW.fair('mining',4)};}},
-  {id:'clean',w:2,on:()=>mcDeep,make(r,k){const n=8+k*2;return{t:`${n} clean strikes`,ic:'star',key:'clean',n,pay:PW.fair('mining',3)};}},
-  {id:'veins',w:2,on:()=>mcDeep,make(r,k){const n=3+Math.floor(k/2);return{t:`Work out ${n} veins`,ic:'mcdrill',key:'veins',n,pay:PW.fair('mining',4.5)};}},
+  {id:'clean',w:2,on:()=>mcDeep,make(r,k){const n=18+k*4;return{t:`Hit the sparkle ${n} times`,ic:'star',key:'clean',n,pay:PW.fair('mining',3)};}},
+  {id:'veins',w:2,on:()=>mcDeep,make(r,k){const n=4+Math.floor(k/2);return{t:`Dig out ${n} whole veins`,ic:'mcdrill',key:'veins',n,pay:PW.fair('mining',4.5)};}},
   {id:'blast',r:4,w:1.3,on:()=>PW.n('mining','blasts')>0,make(r,k){const n=2+Math.floor(r()*2);return{t:`${n} blasts`,ic:'mcdyn',key:'blasts',n,pay:PW.fair('mining',4)};}},
   {id:'finds',r:2,w:1,on:()=>PW.n('mining','finds')>0,make(r,k){return{t:'Bring up a find',ic:'mcbone',key:'finds',n:1,pay:PW.fair('mining',5)};}},
   {id:'carts',r:3,w:1,on:()=>mcDeep,make(r,k){const n=1+(k>5?1:0);return{t:n>1?`${n} full carts`:'A full cart',ic:'crate',key:'carts',n,pay:PW.fair('mining',4.5*n)};}}]},
@@ -137,10 +137,16 @@ function mcTale(N){const S=mcS();S.tl=((S.tl??-1)+1)%MC_TALE.length;N.tk=1;const
 MC.life.push(()=>{if(!dlg)for(const N of MCW.L)if(N.tk)N.tk=null;});
 /* ================= places to use ================= */
 const mcSp=(k,h=.9)=>{const s=mcSpot(k);return s?(s.u||(s.u=mcV(s.x+Math.sin(s.a)*.55,s.z+Math.cos(s.a)*.55,s.y+h))):null;},mcOK=()=>MC.on&&MC.done&&!MW.inT;
-const mcPlace=(id,k,h,t,a,use,r=1.7,on)=>PW.spot('mining',{id,at:()=>mcSp(k,h),r,t,a,use,on:()=>mcOK()&&(!on||on())});
+/* no wall between you and it: looked at over counters and desks, four times a second for each thing near you */
+function cmpSeen(p,o){if(!p||!fp)return false;const e=_cmpA.copy(fp.p).multiplyScalar(R+fp.y+1.5),l=e.distanceTo(p);if(l>5)return true;const t=performance.now();if(o.st>t-250&&o.st<=t)return o.sv;o.st=t;const q=_cmpB.copy(p),h=q.length()-R-fp.y;if(h<1.4)q.setLength(R+fp.y+1.4);q.sub(e);const n=q.length();return o.sv=n<.7||mcRay(e,q.divideScalar(n),n-.45)>=n-.45;}
+const _cmpA=new THREE.Vector3(),_cmpB=new THREE.Vector3(),cmpSeeO={};
+/* where the mark for a place indoors stands while you can't see in: at the way in (the first corner on the moles' own way from you that sees it) */
+const cmpWayO={};function cmpDoorTo(p,h=1.7){const o=cmpWayO,t=performance.now();if(!fp||!MC.nav)return p;const a=mcXZ(fp.p),b=mcXZ(_cmpA.copy(p).normalize());if(o.t>t-600&&o.t<=t&&o.k===b.join())return o.p||p;o.t=t;o.k=b.join();o.p=null;
+  const G=MC.nav,W=navWay(G,a[0],a[1],b[0],b[1]);if(!W||W.length<2)return p;const see=q=>{const e=mcV(q[0],q[1],mcFloorY(q[0],q[1])+1.6),d=p.clone().setLength(Math.max(p.length(),e.length())).sub(e),n=d.length();return n<.8||mcRay(e,d.divideScalar(n),n-.7)>=n-.7;};if(see(a))return p;const q=W.find(q=>Math.hypot(q[0]-b[0],q[1]-b[1])<6&&see(q));return o.p=q?mcV(q[0],q[1],mcFloorY(q[0],q[1])+h):p;}
+const mcPlace=(id,k,h,t,a,use,r=1.7,on)=>PW.spot('mining',{id,at:()=>mcSp(k,h),r,t,a,use,on:()=>mcOK()&&(!on||on())&&cmpSeen(mcSp(k,h),cmpSeeO[id]||(cmpSeeO[id]={}))});
 PW.spot('mining',{id:'mole',r:2.8,at:()=>{const N=mcNearMole();return N?mcV(N.x,N.z,(N.y||0)+(N.act==='lie'?.5:1.12*N.sc)):null;},t:()=>mcNearMole()?.n||'',a:'Talk',use:()=>mcTalk(mcNearMole()),on:()=>mcOK()&&!!mcNearMole()});
 /* the one you face, near enough to talk over a desk */
-function mcNearMole(){let b=null,bs=1e9;const me=mcXZ(fp.p),f=mcXZ(_mnmA.copy(fp.p).addScaledVector(fp.f,.05).normalize()),fx=(f[0]-me[0])/3.5,fz=(f[1]-me[1])/3.5;for(const N of MCW.L){if(N.gone||N.act==='dive'||N.act==='rise'||N.ld>2.8)continue;const x=N.x-me[0],z=N.z-me[1],l=Math.hypot(x,z)||1,q=l-1.6*(x*fx+z*fz)/l;if(q<bs){bs=q;b=N;}}return b;}
+function mcNearMole(){let b=null,bs=1e9;const me=mcXZ(fp.p),f=mcXZ(_mnmA.copy(fp.p).addScaledVector(fp.f,.05).normalize()),fx=(f[0]-me[0])/3.5,fz=(f[1]-me[1])/3.5;for(const N of MCW.L){if(N.gone||N.act==='dive'||N.act==='rise'||N.ld>2.8)continue;const x=N.x-me[0],z=N.z-me[1],l=Math.hypot(x,z)||1,q=l-1.6*(x*fx+z*fz)/l;if(q<bs&&cmpSeen(mcV(N.x,N.z,(N.y||0)+1.2),N.sn||(N.sn={}))){bs=q;b=N;}}return b;}
 const _mnmA=new THREE.Vector3();
 mcPlace('board','board',1.5,"Mortimer's board",'Contracts',()=>mcOpen('contracts'),2.2);mcPlace('shop','assay',1.0,'Assay office','Sell and buy',()=>mcOpen('shop'),1.8);mcPlace('work','bench',.9,'Workshop','Upgrades',()=>mcOpen('ups'));mcPlace('smelt','furnace',1.0,'Furnace','Smelt',()=>mcOpen('smelt'),2);
 mcPlace('drill','drill',1.0,'The Great Drill',()=>(mcS().drill|0)<10?'Repair':'Look',()=>mcOpen('drill'),2.2);
@@ -149,13 +155,14 @@ PW.goal('mining',[{id:'met',t:'Meet the foreman',s:'The mole in the black bowler
  {id:'take',t:'Take a contract',s:"Mortimer's board",done:()=>mcS().k.b.got.length>0||PW.n('mining','contracts')>0,pts:10},
  {id:'ore',t:'Dig up 6 copper',s:'Down the shaft or in the pit',n:()=>[Math.min(6,Math.max(profile.res.copper||0,PW.n('mining','ore_copper'))),6],done:()=>(profile.res.copper||0)>=6||PW.n('mining','ore_copper')>=6||PW.n('mining','contracts')>0,pts:15},
  {id:'job',t:'Hand in a contract',s:"Mortimer's board",done:()=>PW.n('mining','contracts')>0,pts:15},
- {id:'pour',t:'Make copper bars',s:'At the smelter: 3 copper and 1 coal a bar',done:()=>PW.n('mining','bars')>0,pts:20},
+ {id:'pour',t:'Make copper bars',s:()=>CREATIVE||profile.res.coal?'At the smelter: 3 copper and 1 coal a bar':'First some coal: black lumps in the mine',done:()=>PW.n('mining','bars')>0,pts:20},
  {id:'rep',t:'Repair the Great Drill',s:'The sign at the edge of the pit',done:()=>(mcS().drill|0)>=1,pts:30},
  {id:'up',t:'Upgrade a tool',s:"Olga's workshop",done:()=>PW.n('mining','ups')>0,pts:20},
  {id:'lv2',t:'Drill down to Level 2',s:'Three repairs',n:()=>[Math.min(3,mcS().drill|0),3],done:()=>(mcS().drill|0)>=3,pts:60}]);
+/* underground, what's on your back counts too */{const p0=PW.prog;PW.prog=(w,c)=>{if(w!=='mining'||!c.need||CREATIVE||!MW.inT)return p0(w,c);const P=mnPack();let h=0,n=0;for(const k in c.need){const q=c.need[k];n+=q;h+=Math.min(q,(c.in&&c.in[k]||0)+(profile.res[k]||0)+(P[k]||0));}return[h,n];};}
 const MC_GOAL={met:['desk','paper'],take:['board','paper'],ore:['lift','pickaxe'],job:['board','paper'],pour:['furnace','mcfire'],rep:['drill','mcdrill'],up:['bench','hammer']};
-PW.mark('mining',()=>{if(!mcOK())return null;const S=mcS(),L=[],g=S.k.g;let n=null;for(const k in MC_GOAL)if(!g[k]){n=k;break;}if(n&&!CREATIVE){const q=MC_GOAL[n],p=n==='met'&&MCW.by.foreman?MCW.by.foreman:null,a=p?mcV(p.x,p.z,(p.y||0)+1.35):mcSp(q[0],1.7);if(a)L.push({at:a,ic:q[1],edge:1});}
- else if(!CREATIVE){const B=S.k.b;if(B.got.some(c=>c.need&&PW.prog('mining',c)[0]>=PW.prog('mining',c)[1])){const a=mcSp('board',1.9);if(a)L.push({at:a,ic:'paper',c:'#a5ec9a',edge:1});}const q=MC_DSTG[(S.drill|0)+1];if(q&&mcCanPay(q)){const a=mcSp('drill',2);if(a)L.push({at:a,ic:'mcdrill',edge:1});}}
+PW.mark('mining',()=>{if(!mcOK()||MCG.on)return null;const S=mcS(),L=[],g=S.k.g;let n=null;for(const k in MC_GOAL)if(!g[k]){n=k;break;}if(n&&!CREATIVE){const q=MC_GOAL[n==='pour'&&!profile.res.coal?'ore':n],p=n==='met'&&MCW.by.foreman?MCW.by.foreman:null,a=p?mcV(p.x,p.z,(p.y||0)+1.35):mcSp(q[0],1.7);if(a&&!(q[0]==='lift'&&fp&&a.clone().normalize().angleTo(fp.p)*R<3.2))L.push({at:cmpDoorTo(a),ic:q[1],edge:1});}
+ if(!CREATIVE){const B=S.k.b;if(n!=='job'&&B.got.some(c=>c.need&&PW.prog('mining',c)[0]>=PW.prog('mining',c)[1])){const a=mcSp('board',1.9);if(a)L.push({at:a,ic:'paper',c:'#a5ec9a',edge:1});}const q=MC_DSTG[(S.drill|0)+1];if(q&&n!=='rep'&&mcCanPay(q)){const a=mcSp('drill',2);if(a)L.push({at:a,ic:'mcdrill',edge:1});}}
  for(const N of MCW.L){const q=MC_SAY[N.id]?.ask;if(!q||!S.met||N.gone||N.ld>16||N.ld<2.2||(q.r||1)>PW.rank('mining')||Date.now()-((S.fav||{})[N.id]||0)<15e5)continue;const k=Object.keys(q.need)[0];if((profile.res[k]||0)>=q.need[k])L.push({at:mcV(N.x,N.z,(N.y||0)+1.4),ic:'mcheart',c:'#ff9ab0',far:16});}return L;});
 /* the furnace that keeps going: also counts the time you were away, up to two hours */
 setInterval(()=>{if(!profile||!state||CREATIVE)return;const S=profile.pw&&profile.pw.mining,A=S&&S.auto,l=S?PW.up('mining','auto'):0;if(!A||!l||!(A.n>0)){if(A)A.t=Date.now();return;}const e=[0,40,25,15][l]*1e3;if(!A.t||Date.now()-A.t>72e5)A.t=Date.now()-Math.min(72e5,A.t?72e5:0);const n=Math.min(A.n,Math.floor((Date.now()-A.t)/e));if(n>0){A.n-=n;A.out=(A.out||0)+n;A.t+=n*e;PW.save();}},5000);
