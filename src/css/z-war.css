@@ -42,3 +42,10 @@ body:not(.fp) #wzHud,body.invopen #wzHud,body.flying #wzHud,body.inrocket #wzHud
 @keyframes wzWh{0%{transform:scale(.6)}}
 @media (prefers-reduced-motion:reduce){#wzCb b,#wzWh>div,#wzHud.dry{animation:none}}
 .wzW.say{font-size:18px;color:#fff6e0;-webkit-text-stroke-width:5px}
+/* the front, the weapons (13f8) */
+#pwPan .wzGn .wzI{width:64px;height:44px;flex:none;display:grid;place-items:center}
+#pwPan .wzGn .wzI svg{width:100%;height:100%}
+#pwPan .wzGn .lk2 .wzI{filter:grayscale(.8);opacity:.7}
+#pwPan .wzGn nav,#pwPan .wzFr nav{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+#pwPan .wzP{display:inline-flex;gap:5px;margin-left:10px;vertical-align:middle}
+#pwPan .wzP i.on{background:#ffd84a}

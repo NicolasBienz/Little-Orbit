@@ -20,6 +20,8 @@ function spartaNew(){const size=500,R0=size/2,keepR=R;
     /* the boss: far round the planet, in a ring of columns */
     let boss=null;for(let k=0;k<400&&!boss;k++){const d=new THREE.Vector3().randomDirection();if(d.angleTo(safe)>2.2&&waterDist(d,s.water)>20)boss=d;}boss=boss||safe.clone().negate();s.spBoss=boss.toArray();
     {const[e1,e2]=basisAt(boss);for(let i=0;i<10;i++){const a=i/10*Math.PI*2,d=boss.clone().addScaledVector(e1,Math.cos(a)*12/R0).addScaledVector(e2,Math.sin(a)*12/R0).normalize();put('scol',d,{placed:1,h:i%3===1?1.4:3.8+(i%2)*.6});}}
+    /* the places of the front: 13f4 */for(const q of wzPlan(s,R0,safe,boss))if(q[0].angleTo(boss)>.01)things.push(q);
+    {/* the way to the front leads out between two columns */const h=new THREE.Vector3(...s.wzr[0].d);h.addScaledVector(safe,-h.dot(safe)).normalize().applyAxisAngle(safe,Math.PI/4);s.items.s0.f=h.toArray();}
     /* ruins: little clusters of broken columns */
     for(let c=0;c<26;c++){const d0=new THREE.Vector3().randomDirection();if(d0.angleTo(safe)<(SP_SAFE_R+20)/R0||d0.angleTo(boss)<30/R0)continue;const[e1,e2]=basisAt(d0);const m=3+Math.floor(Math.random()*4);
       for(let i=0;i<m;i++){const d=d0.clone().addScaledVector(e1,(Math.random()-.5)*14/R0).addScaledVector(e2,(Math.random()-.5)*14/R0).normalize();if(ok(d,.8))put('scol',d,{placed:1,h:.8+Math.random()*3.4});}}

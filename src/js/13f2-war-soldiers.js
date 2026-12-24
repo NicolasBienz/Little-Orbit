@@ -75,7 +75,7 @@ window.wzHit=function(E,o){if(E.dead)return null;let m=1,crit=false;const Q=E.sq
 const down=(E,o,crit)=>{E.dead=true;E.fall=0;E.wind=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);const kb=o.kb||.3,P=E.P,air=(E.alt||0)>.4;if(P){P.die=0;P.dk=Math.floor(Math.random()*3);P.stag=0;P.pf=0;}
   if(kb>.45||air||o.k==='hydrant'){E.fly=1;E.fallV=Math.min(8,2.6+kb*2.4);E.alt=Math.max(.06,E.alt||0);E.spin=(Math.random()<.5?-1:1)*rnd(3,7);E.kv.addScaledVector(o.dir||E.h,1.5+kb*2);}
   needKill(false);const w=_b.copy(E.p).multiplyScalar(R+(E.alt||0)+1.5).clone();snd(w,pick(['bol-laugh1','bol-laugh2','atl-snarl']),0,1);snd(w,'pop-large-out',.5,.8);snd(w,'ck-clink',.45,.5+.1*Math.random(),40,.35);
-  const lv=E.lv||1,mul=wzComboMul()*buffMul('loot'),cr=Math.round(({cap:22,fat:16,vet:12,swd:11,bear:12,drm:9}[E.role]||8)*(1+.42*(lv-1))*mul*(crit?1.25:1));wzPay(cr,w);wzCombo(cr);xpGain(Math.round(4+1.2*lv));
+  const lv=E.lv||1,mul=wzComboMul()*buffMul('loot'),cr=Math.round(({cap:22,fat:16,vet:12,swd:11,bear:12,drm:9}[E.role]||8)*(1+.2*(lv-1))*mul*(crit?1.25:1));wzPay(cr,w);wzCombo(cr);xpGain(Math.round(4+1.2*lv));
   /* what he leaves */if(WZG.tank<wzMax()*.98&&wzHave().length>1&&Math.random()<(WZG.tank<40?.7:.34))drop('canteen',E.p);if(hpNow()<hpMax()*.75&&Math.random()<.16)drop('bread',E.p);
   if(P&&P.lo<2&&!E.noSh&&E.sh&&Math.random()<.5)wzDrop2(E,'shield');if(crit&&o.spot)wzDrop2(E,'helm');
   const Q=E.sq;if(Q){const L=Q.m.filter(e=>!e.dead);if(E.role==='cap'&&L.length&&Q.mode!=='flee')rout(Q,L);else if(L.length===1&&Q.n>3&&L[0].role!=='cap'&&Math.random()<.6)rout(Q,L);if(!L.length&&!Q.done){Q.done=1;WZ.emit('squad',Q);}}
@@ -97,11 +97,11 @@ const pkTick=(dt,me)=>{const mp=me?_c.copy(me).multiplyScalar(R+(fp.y||0)+.9).cl
 /* ================= the enemy's shots ================= */
 /* an arc from p that reaches q in T seconds */
 const lob=(p,q,T,g)=>{_u.copy(q).normalize();return V().copy(q).sub(p).divideScalar(T).addScaledVector(_u,g*T/2);};
-const strikeMe=window.wzStrikeMe=(E,dmg,dir,{kick=3,up=2.5,big=0}={})=>{if(!fp||WZ.C&&(WZ.C.ign||!WZ.C.out))return false;if(!hurt(dmg*wzDmgK(E&&E.lv||1),{big}))return false;if(dir){_a.copy(dir).addScaledVector(fp.p,-dir.dot(fp.p));if(_a.lengthSq()>1e-6){fp.kick=_a.normalize().multiplyScalar(kick*2.2).clone();}}fp.vy=Math.max(fp.vy||0,up);WZG.shake=Math.max(WZG.shake,.5);WZG.combo&&(WZG.comboT=Math.min(WZG.comboT,2));WZ.emit('hurt',E);if(E&&E.sq&&Math.random()<.3)say(E,'cheer');return true;};
+const strikeMe=window.wzStrikeMe=(E,dmg,dir,{kick=3,up=2.5,big=0}={})=>{if(!fp||WZ.C&&(WZ.C.ign||!WZ.C.out))return false;const SF=WZ.soft?WZ.soft():[1,1];if(!hurt(dmg*SF[0]*wzDmgK(E&&E.lv||1),{big}))return false;kick*=SF[1];up*=.5+.5*SF[1];if(dir){_a.copy(dir).addScaledVector(fp.p,-dir.dot(fp.p));if(_a.lengthSq()>1e-6){fp.kick=_a.normalize().multiplyScalar(kick*2.2).clone();}}fp.vy=Math.max(fp.vy||0,up);WZG.shake=Math.max(WZG.shake,.5);WZG.combo&&(WZG.comboT=Math.min(WZG.comboT,2));WZ.emit('hurt',E);if(E&&E.sq&&Math.random()<.3)say(E,'cheer');return true;};
 const mePt=(y=1)=>V().copy(fp.p).multiplyScalar(R+(fp.y||0)+y);
 /* k 'arrow' or 'stone': where you'll be, not quite right */
 window.wzThrow=(E,k,p,T=1.1,o={})=>{const q=mePt(k==='arrow'?1.0:.8),v=WZ.C.vel;q.addScaledVector(v,T*.75*rnd(1,.2));const sp=o.sp??(.55+.03*dist(E.p,fp.p));q.addScaledVector(_a.randomDirection(),sp*.6);const g=k==='arrow'?9:11,s=wzShot({p,v:lob(p,q,T,g),k:'own',g,r:k==='arrow'?.16:.14,T:T+1.6,by:1});s.E=E;s.kind=k;s.dmg=WZN[E.role]?WZN[E.role][1]:8;s.land=o.ring?q.clone():null;s.T0=T;
-  if(k==='arrow'){s.api={pos:()=>s.p.clone(),r:.30,hit(){s.shot=1;wzWord(s.p,'Plip!','');snd(s.p,'pop-large-in',.5,1.5);return{};}};ENEMIES.push(s.api);}
+  if(k==='arrow'){s.api={pos:()=>s.p.clone(),r:.30,hit(){s.shot=1;wzWord(s.p,'Plip!','');WZ.emit('arrow');snd(s.p,'pop-large-in',.5,1.5);return{};}};ENEMIES.push(s.api);}
   s.tick=(s,dt)=>{if(s.stuck){s.stuck-=dt;s.v.set(0,0,0);if(s.stuck<=0)return true;put(k,s.p.clone(),s.dir,_u.copy(s.p).normalize().clone());return false;}
     let end=!!s.shot;if(!end&&fp&&!WZ.C.ign&&WZ.C.out){const m=mePt(0),u=_u.copy(fp.p),h=_a.copy(s.p).sub(m),y=h.dot(u);h.addScaledVector(u,-y);if(y>-.1&&y<1.65&&h.length()<.42){strikeMe(E,s.dmg,_b.copy(s.v).normalize().clone(),{kick:1.6,up:1.4});snd(s.p,k==='arrow'?'pop-large-in':'impact-light-soft',.7,k==='arrow'?1.2:.9);end=true;}}
     const l=s.p.length();_u.copy(s.p).divideScalar(l);if(!end&&l<R+Math.max(0,groundH(_u))+.04){if(k==='arrow'){s.stuck=3;s.g=0;s.dir=_a.copy(s.v).normalize().clone();s.p.setLength(R+Math.max(0,groundH(_u))+.12);snd(s.p,'pop-large-in',.4,1.5,22);const i=ENEMIES.indexOf(s.api);if(i>=0)ENEMIES.splice(i,1);wzPutAt(k,s.p.clone(),s.dir,_u.clone());return false;}end=true;spxDust({p:_u.clone(),h:basisAt(_u)[0]},3,.5,.05);snd(s.p,'impact-light-soft',.4,.8,24);}
@@ -141,7 +141,7 @@ const BUSY=new Set(['stag','slip','sneeze','empty','bub','drop','rec','rec2','sl
 /* the warning before a blow */
 const start=(E,C)=>{const k=E.role;E.cool=rnd(3.6,2.2);E.wind=1;if(k==='bow'||k==='lite'){go(E,'wind',k==='bow'?1.05:.95);return;}go(E,'wind',Math.max(.5,(k==='fat'?.95:k==='swd'?.62:k==='cap'?.7:.66)-.015*E.lv));if(Math.random()<.4)say(E,'charge',.6);snd(E.api.pos(),k==='fat'?'an-bull':'whoosh-medium-soft',k==='fat'?.35:.4,k==='fat'?1.3:.8,26);};
 /* one soldier, one frame. true = take him off the list */
-const slotOf=(E,Q,me)=>{const g=SLOT[E.role]||1,F=Q.F;let k=0,n=0;for(const e of Q.m)if(!e.dead&&(SLOT[e.role]||1)===g){if(e===E)k=n;n++;}const c=k-(n-1)/2;if(g===1)return at(me,F,-c*.92,Q.D+Math.abs(c)*.12,_c);if(g===2){const s=(k%2?-1:1)*Q.side,a=s*(1.35+.25*Math.floor(k/2));return at(me,F,S(a)*6.2,Math.cos(a)*6.2,_c);}if(g===3)return at(me,F,-c*1.9,Q.D+3.4,_c);return at(me,F,-c*2.3,Math.max(Q.D+7,E.role==='bow'?17:13),_c);};
+const slotOf=(E,Q,me)=>{if(!Q.F)return _c.copy(E.p);const g=SLOT[E.role]||1,F=Q.F;let k=0,n=0;for(const e of Q.m)if(!e.dead&&(SLOT[e.role]||1)===g){if(e===E)k=n;n++;}const c=k-(n-1)/2;if(g===1)return at(me,F,-c*.92,Q.D+Math.abs(c)*.12,_c);if(g===2){const s=(k%2?-1:1)*Q.side,a=s*(1.35+.25*Math.floor(k/2));return at(me,F,S(a)*6.2,Math.cos(a)*6.2,_c);}if(g===3)return at(me,F,-c*1.9,Q.D+3.4,_c);return at(me,F,-c*2.3,Math.max(Q.D+7,E.role==='bow'?17:13),_c);};
 const walk=(E,to,v,dt,face)=>{const d=toward(E.p,to,_a);if(d<.12){E.sp*=.7;return d;}const s=Math.min(v,d*3.2);if(E.det>0){E.det-=dt;_a.applyAxisAngle(E.p,E.dtA);}_d.copy(_a);const p0=_e.copy(E.p).clone();if(!spMove(E,_d,s*dt)||dist(p0,E.p)<s*dt*.2){if(!(E.det>0)){E.det=.7;E.dtA=(E.sd2||1)*1.2;E.sd2=-(E.sd2||1);}}E.sp+=(s-E.sp)*Math.min(1,dt*10);if(face)turn(E,face,dt,7);else{E.h.lerp(_d,Math.min(1,dt*7));E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();}return d;};
 const turn=(E,to,dt,k=6)=>{toward(E.p,to,_a);if(_a.lengthSq()<.5)return;E.h.lerp(_a,Math.min(1,dt*k));E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();};
 const hitsMe=(E,reach,C)=>{if(E.hitMe||!C.can||dist(E.p,C.me)>reach)return false;/* you can jump over it */return Math.abs((fp.y||0)-(E.alt||0))<1.25;};
@@ -172,7 +172,7 @@ function soldier(E,dt,near,dc){const C=WZ.C,Q=E.sq,me=C.me;if(E.wet>0&&(E.dry=(E
 function land(E,C){E.kv.multiplyScalar(.2);if(hitsMe(E,1.7,C)){E.hitMe=1;strikeMe(E,WZN.swd[1],E.h.clone(),{kick:3});}E.open=1.2;go(E,'rec',.9);}
 /* ================= the whole army, a frame ================= */
 let lp=null;
-window.wzArmyTick=(dt,now,me,out,ign)=>{WZ.t+=dt;WZ.say-=dt;WZ.vol-=dt;WZ.fightT=(WZ.fightT||0)+dt;const C=WZ.C=WZ.C||{vel:V(),cam:V()};if(me){if(lp&&dt>0){_a.copy(me).sub(lp).multiplyScalar(R/dt);if(_a.lengthSq()<400)C.vel.lerp(_a,Math.min(1,dt*6));else C.vel.set(0,0,0);}lp=(lp||V()).copy(me);}else lp=null;
+window.wzArmyTick=(dt,now,me,out,ign)=>{WZ.t+=dt;wzBitsTick(dt);WZ.say-=dt;WZ.vol-=dt;WZ.fightT=(WZ.fightT||0)+dt;const C=WZ.C=WZ.C||{vel:V(),cam:V()};if(me){if(lp&&dt>0){_a.copy(me).sub(lp).multiplyScalar(R/dt);if(_a.lengthSq()<400)C.vel.lerp(_a,Math.min(1,dt*6));else C.vel.set(0,0,0);}lp=(lp||V()).copy(me);}else lp=null;
   C.me=me;C.out=out;C.ign=ign;C.can=!!me&&out&&!ign&&!fp.sit&&!VIT.down;C.cam.copy(camera.position).normalize();C.quiet=WZ.hush?WZ.hush():1;WZ.me=me;let a=0;for(const E of SP.list)if(ATK.has(E.st)&&!E.dead)a++;WZ.near=a;WZ.fight=0;
   for(let i=WZ.Q.length-1;i>=0;i--){const Q=WZ.Q[i];squad(Q,dt,C);if(Q.mode==='fight')WZ.fight++;if(Q.gone)WZ.Q.splice(i,1);}
   if(typeof wzFrontTick==='function')wzFrontTick(dt,me,C);debTick(dt);pkTick(dt,me);
@@ -182,7 +182,7 @@ window.wzArmyNew=()=>{WZ.Q.length=0;WZ.pk.length=0;DEB.length=0;if(typeof wzFron
 window.wzArmyOff=()=>{if(typeof wzFrontOff==='function')wzFrontOff();WZ.Q.length=0;WZ.pk.length=0;DEB.length=0;flush();};
 /* ================= how it all looks ================= (from spxPose, 13zx-sparta; T, sT, wT as there). Returns how fast his legs go */
 const hit1=t=>t<=0||t>=1?0:t<.28?S(t/.28*1.5708):Math.pow(1-(t-.28)/.72,2)*(3-2*(1-(t-.28)/.72));
-window.wzPose=function(E,P,dt,sp,T,sT,wT,m,o,G){const t=E.t,st=E.st,u=E.T<1e8?_zcl(t/E.T):0,h=m.b.h??1,sd=P.sd||1;P.push=Math.max(0,(P.push||0)-dt*4);if(P.push>0&&o.sh){T.lx-=.18*P.push;T.rz-=.10*P.push;T.bz-=.08*P.push;T.lid=.8*P.push;}
+window.wzPose=function(E,P,dt,sp,T,sT,wT,m,o,G){const t=E.t,st=E.st,u=E.T<1e8?_zcl(t/E.T):0,h=m.b.h??1,sd=P.sd||1;P.push=Math.max(0,(P.push||0)-dt*4);if(E.nap>.01){const n=E.nap,w=S(WZ.t*1.5);T.hx+=(.42+.10*w)*n;T.lx+=.10*n+.04*w*n;T.lid=Math.max(T.lid||0,1.05*n);T.mo=.22*(1+w)*n;T.rz+=.05*S(WZ.t*.8)*n;}if(P.push>0&&o.sh){T.lx-=.18*P.push;T.rz-=.10*P.push;T.bz-=.08*P.push;T.lid=.8*P.push;}
   /* the shield's gone: that hand is empty */if(E.noSh&&o.sh&&!P.ns){P.ns=1;wzNoShield(P);}
   if(E.role==='drm')wzDrumPose(E,P,T,sT,wT,m,st);
   switch(st){
