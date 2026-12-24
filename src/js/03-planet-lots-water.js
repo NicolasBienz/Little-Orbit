@@ -341,7 +341,7 @@ function updateSky(t){
   else{/* clouds stay solid, except in building mode when you zoom in close: then they fade so they don't block your view */
     const zf=(maxDist()-cam.dist)/(maxDist()-6),op=fp||intro?1:zf<=.25?1:zf>=.5?.15:1-(zf-.25)/.25*.85;
     for(const cm of[cloudMat,cloudInk]){const tr=op<1;cm.opacity=op;if(cm.transparent!==tr){cm.transparent=tr;cm.depthWrite=!tr;cm.needsUpdate=true;}}
-    const cnt=[0,0,0];cloudList.forEach((c,i)=>{const z=(.45+R*.035)*c.s,{p}=orbit(c,t,R+6.5+R*.25*c.alt);
+    const cr=Math.max(R,camera.position.length()),hzC=Math.acos(R/cr);const cnt=[0,0,0];cloudList.forEach((c,i)=>{const z=(.45+R*.035)*c.s,rc=R+6.5+R*.25*c.alt,{p}=orbit(c,t,rc);/* behind the horizon: not drawn (12,500 triangles each, twice) */if(p.dot(camera.position)/cr<Math.cos(Math.min(3.14,hzC+Math.acos(R/(rc+1.5*z))+2.2*z/R+.03)))return;
       const fd=Math.min(1,Math.max(0,(dummy.position.distanceTo(camera.position)-1.6*z)/(2*z)))*(MEC.on&&p.dot(mecFrame('clock').o)>.965?0:1)*(typeof BOSS!=='undefined'&&BOSS.live&&!BOSS.gone&&BOSS.C&&p.dot(BOSS.C)>Math.cos((BOSS_ROOM+16)/R)?0:1);   /* none drift through the Red Monster's hall (13i) */dummy.scale.set(1.45*z*fd,1.3*z*fd,1.2*z*fd);dummy.updateMatrix();
       const v=i%3,I=CLOUD_IM[v];if(cnt[v]<8){I.body.setMatrixAt(cnt[v],dummy.matrix);I.ink.setMatrixAt(cnt[v],dummy.matrix);cnt[v]++;}});
     CLOUD_IM.forEach((I,v)=>{I.body.count=I.ink.count=cnt[v];I.body.instanceMatrix.needsUpdate=I.ink.instanceMatrix.needsUpdate=true;});}
