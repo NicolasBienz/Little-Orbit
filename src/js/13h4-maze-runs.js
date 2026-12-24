@@ -42,7 +42,7 @@ function gen1(seed,d,f){const G=mzGrid(),rnd=mzRand((seed^(d*2654435761))>>>0);f
   const m=(n-1)/2,far=(r,q)=>(a,b)=>Math.hypot(a-(r.a+(r.w-1)/2),b-(r.b+(r.h-1)/2))>=q;
   const st=place('start',2,2,(a,b)=>Math.max(Math.abs(a-m),Math.abs(b-m))>n*.28);if(!st)return null;
   const hw=2,ht=place('hatch',hw,hw,far(st,n*.62));if(!ht)return null;
-  let hall=null;if(guard){hall=place('guard',Math.min(4,n-4),Math.min(4,n-4),far(st,n*.34))||place('guard',3,3);if(!hall)return null;}else if(d>=2&&rnd()<.72)hall=place('ambush',3,3,far(st,n*.3));
+  let hall=null;if(guard){hall=place('guard',Math.min(4,n-4),Math.min(4,n-4),far(st,n*.34))||place('guard',3,3);if(!hall)return null;}else if(d>=4&&(seed>>>5)%5<2){/* a mini boss lives here (13h9c) */F.mini=1;hall=place('ambush',4,4,far(st,n*.3))||place('ambush',3,3);}else if(d>=2&&rnd()<.72)hall=place('ambush',3,3,far(st,n*.3));
   const kinds=['riddle','shrine','store','riddle','shrine','store'];for(let i=kinds.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[kinds[i],kinds[j]]=[kinds[j],kinds[i]];}if(d===1)kinds[0]='riddle';const side=n<8?1:n<10?2:n<12?3:4;let ks=[...new Set(kinds)];for(let i=0;i<side;i++)place(ks[i%ks.length],2,rnd()<.4&&n>9?3:2);
   /* the corridors: a walk through every cell that's no room */
   const cor=[...F.cells].filter(c=>!room.has(c));if(!cor.length)return null;const seen=new Set(),nb=(c,s)=>{const q=G.nb[c*4+s];return F.cells.has(q)?q:-1;};{const c0=pick(cor),K=[c0];seen.add(c0);while(K.length){const c=K[K.length-1],o=[];for(let s=0;s<4;s++){const q=nb(c,s);if(q>=0&&!room.has(q)&&!seen.has(q))o.push(q);}if(!o.length){K.pop();continue;}
@@ -162,6 +162,7 @@ MZRN.tick=dt=>{fadeTick(dt);for(let i=AFT.length-1;i>=0;i--){const o=AFT[i];if((
 /* no sun down here: a little light from everywhere in the part's colour, haze, and the shadow map isn't drawn at all */
 {const l0=lightTick;lightTick=function(dt){l0(dt);if(!MZRD.on)return;const T=MZRD.look,F=farBlur.uniforms;scene.background.set(T.fog);sun.intensity=0;rim.intensity=0;renderer.shadowMap.needsUpdate=false;amb.color.set(T.am);amb.intensity=T.br*(MZRN.bright||1);LIT.hemi.color.set(T.am);LIT.hemi.groundColor.set(T.fog);LIT.hemi.intensity=T.br*(MZRN.bright||1);F.uHazeC.value.set(T.fog);F.uHazeK.value=T.fk;F.uHazeMax.value=.93;F.uShaftK.value=0;};
  const p0=potLamps;potLamps=function(cp,list){p0(cp,list);if(!MZRD.on)return;const M=MZRD.lamp;M.d=.5;list.push(M);for(const l of MZRD.lamps){if(l.off)continue;l.d=l.w.distanceTo(cp);if(l.d<30)list.push(l);}};
+ /* the big map holds the whole floor, with you in the middle, and no more */invMapSize.own=()=>{if(!MZRD.on||!MZRD.F||!fp)return 0;let m=1;for(const c of MZRD.F.cells)m=Math.min(m,mzCellDir(c,_a).dot(fp.p));return Math.min(R*1.05,Math.max(14,Math.sin(Math.min(1.5,Math.acos(m)))*R+5));};
  /* the map: no ceiling, a bit of light, its own dark */const f0=mzFogShow;mzFogShow=function(on){f0(on);if(!MZRD.on)return;MZRD.ceil.visible=!on;if(on){MZRD.hm=LIT.hemi.intensity;LIT.hemi.intensity=5;}else if(MZRD.hm!=null){LIT.hemi.intensity=MZRD.hm;MZRD.hm=null;}};
  const n0=mapNameSet;mapNameSet=function(t){if(!MZRD.on)return n0(t);const n=`Depth ${MZRD.F.d} · ${MZRD.look.n}`;if(t.textContent!==n)t.textContent=t.title=n;};}
 /* ---- on the screen: how deep, the bag, relics ---- */

@@ -66,13 +66,13 @@ function lessonTick(dt){const L=LSN.on;if(!L)return;if(!MAG.on||VIT.down||fp.inR
 LXEV.push((ev,a,C,g)=>{const L=LSN.on;if(L&&L.t>=0&&L.N.ev){if(ev==='draw')L.N.ev(L,ev,a,g);else L.N.ev(L,ev,a,C,g);}});
 /* ================= duels ================= */
 const LXRV=[/* id, name, body, scarf, rank, candles, seconds between, how fast it flies, tricks */
- {id:'sebito',n:'Sebito',b:'mecha3',c:'#3a9ad8',r:1,hp:9,gap:2.6,v:7,t:['ball'],w:['I practise in the mirror. The mirror usually wins.','Again! I mean… please, again?']},
- {id:'mechita',n:'Mechita',b:'mecha1',c:'#e4574a',r:2,hp:11,gap:2.3,v:8,t:['ball','two'],w:['Red scarf, red hot. Ready?','My scarf slipped. That\'s all.']},
- {id:'ceniza',n:'Ceniza',b:'mecha5',c:'#5ab04a',r:3,hp:11,gap:2.1,v:8,t:['ink','ball'],w:['I only know one trick. It is a very good trick.','Now I need a second trick.']},
+ {id:'sebito',n:'Sebito',b:'mecha3',c:'#3a9ad8',r:1,hp:10,gap:2.3,v:7,t:['ball'],w:['I practise in the mirror. The mirror usually wins.','Again! I mean… please, again?']},
+ {id:'mechita',n:'Mechita',b:'mecha1',c:'#e4574a',r:2,hp:14,gap:2.0,v:8.5,t:['ball','two'],w:['Red scarf, red hot. Ready?','My scarf slipped. That\'s all.']},
+ {id:'ceniza',n:'Ceniza',b:'mecha5',c:'#5ab04a',r:3,hp:15,gap:1.7,v:9,t:['ink','ball'],w:['I only know one trick. It is a very good trick.','Now I need a second trick.']},
  {id:'cirio',n:'Cirio the Tall',b:'mecha0',c:'#f0a030',r:4,hp:15,gap:2.0,v:9,t:['bolt','two'],k:1.35,w:['Mind your head. No, I mean mine.','From up here it looked different.']},
  {id:'chispita',n:'Chispita',b:'mecha2',c:'#ff7ac0',r:5,hp:17,gap:1.45,v:10,t:['ball','two','bolt'],k:.78,sp:1.7,w:['Small target! Hah!','You\'re not supposed to hit the small target!']},
  {id:'profe',n:'Professor Yesca',b:'mecha4',c:'#8a5ad0',r:7,hp:21,gap:1.7,v:10,t:['ink','fan','bolt'],sh:1,w:['Homework first. Then the duel. Oh, very well.','Full marks. Do not tell the others.']},
- {id:'lila',n:'Lila',b:'lila',c:'#ffd24a',r:8,hp:26,gap:1.45,v:11,t:['fan','bolt','two','ink'],sh:1,sp:1.5,w:['I\'m not going to go easy on you. I tried once. I fell off a roof.','Hee! Again tomorrow?']}];
+ {id:'lila',n:'Lila',b:'lila',c:'#ffd24a',r:8,hp:22,gap:1.45,v:11,t:['fan','bolt','two','ink'],sh:1,sp:1.5,w:['I\'m not going to go easy on you. I tried once. I fell off a roof.','Hee! Again tomorrow?']}];
 const LXDU={on:null};
 function duelStart(id){const V=LXRV.find(v=>v.id===id);if(!V||LXDU.on||LSN.on||!luxEquip())return false;const A=duelBody(V),d=yardP(0,-3.4);A.d.copy(d);A.y=null;A.f.copy(yardP(0,3.4).sub(d).normalize());A.goal=null;A.hidden=0;const D=LXDU.on={V,A,hp:V.hp,mine:5,t:0,cd:1.6,mv:0,ph:'bow',sh:0,sc:V.sh?6:1e9};LXC.wax=luxMax();const m=yardP(0,3.4);fp.p.copy(m);fp.y=fpGroundN(m);fp.vy=0;fp.f.copy(d).addScaledVector(m,-d.dot(m)).normalize();fp.pitch=0;
  D.api={pos:()=>D.pp||(D.pp=new THREE.Vector3()),r:.5*(V.k||1),hit(o){if(D.ph!=='go'){if(D.ph==='bow'&&!D.foul){D.foul=1;D.mine--;luxNote('Bow first!');}return;}duelHit(o.dmg||1,o.p||D.pp);}};D.api.pos();A.act='bow';magSay2(A,V.w[0]);yardChalk(null,V.n);return true;}

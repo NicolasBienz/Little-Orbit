@@ -67,7 +67,11 @@ const KN=X.lairs={king:{n:2,name:'Throne hall',lamps:[[-8.6,-5.5,5.9],[8.6,-5.5,
  nest:{n:1,name:'The nests',lamps:[[-5,-11,3],[5,-11,3],[0,9,3]],so:[[0,-9.4,3.2,1.7],[9.6,-9.2,1.7,1],[-9.8,-8.6,1.9,1],[10,9.2,1.6,1],[-9.6,9.4,1.8,1]]},
  cook:{n:1,name:'The kitchen',lamps:[[0,-6.6,1.5],[-9,8,3.4],[9,8,3.4]],so:[[0,-9.2,2.2,3.4],[-9.3,-8.4,1.5,1.4],[9.4,-8.6,1.3,1.6],[8.2,-9.6,1.1,1.6],[10.6,-7.8,1.1,1.6],[5.8,8.6,.35,5],[9.8,8.6,.35,5],[-5.8,8.6,.35,5],[-9.8,8.6,.35,5]]},
  bones:{n:1,name:'The bone hall',lamps:[[-4,-8,3],[4,-8,3],[0,8,3]],so:[[0,-11,1.6,3],[-9.6,-9.6,1.8,1],[9.8,-9.2,1.8,1],[10.4,9.6,1,.8],[-5.3,-11,.35,4],[5.3,-11,.35,4],[-5.6,-6.6,.35,4],[5.6,-6.6,.35,4],[-5.2,-2.4,.35,3],[5.2,-2.4,.35,3]]}};
-const lv=k=>1+((MZRN.S().lair||{})[k]||0),mbs=(k,o)=>typeof MBS!=='undefined'&&MBS.make?MBS.make(k,o):X.stand(k,o);X.lairLv=lv;
+const lv=k=>1+((MZRN.S().lair||{})[k]||0),mbs=(k,o)=>{if(typeof MBS==='undefined'||!MBS.make)return X.stand(k,o);const I=MBS.kinds.map(q=>q.id);return MBS.make(I.includes(k)?k:I[0],o);};
+/* one of them waits in a hall of the Depths (13h5's HALL; which floors: 13h4 F.mini) */
+X.deepBoss=(W,F)=>{const I=typeof MBS!=='undefined'&&MBS.make?MBS.kinds.map(q=>q.id):[];if(!I.length)return null;const g=new THREE.Group();MZRD.g.add(g);const B=MBS.make(I[(F.seed>>>8)%I.length],{c:W.o.clone(),r:F.hall.w>3?8.4:6.2,f:W.z.clone(),lv:1+Math.floor((F.d-1)/3),g});X.dB=B;MZRN.live().push({g,always:1,tick(dt){if(X.dB===B)B.tick(dt);}});return B;};
+{const o0=MZRN.roomsOff;MZRN.roomsOff=()=>{if(X.dB){try{X.dB.remove();}catch(e){}X.dB=null;}o0();};}
+X.lairLv=lv;
 const wake=(Q,k)=>{if(Q.B){try{Q.B.remove();}catch(e){}Q.B=null;}const g=new THREE.Group();Q.g.add(g);Q.B=mbs(k,{c:Q.W.o.clone(),r:11,f:Q.W.z.clone(),lv:lv(k),g});Q.st=0;Q.tm=0;};
 for(const k in KN){const D=KN[k];X.K[k]={w:5,h:5,n:D.n,d:[0,1,2],min:46,lair:1,floor:1,name:D.name,ic:PW.IC.medal,c:'#e4574a',sign:'sg_'+k,
  build(Q){Q.step(()=>{Q.put('l_'+k);});Q.step(()=>{for(const[x,z,r,h]of D.so)Q.so(x,z,r,h);for(const l of D.lamps)Q.lamp(...l);const x=Q.r.x;if(x.t&&x.o&&Date.now()-x.t<BACK){Q.st=4;return;}if(x.t&&!x.o){Q.st=3;chest(Q,k,1);return;}wake(Q,k);x.t=0;x.o=0;});},
@@ -81,7 +85,7 @@ for(const k in KN){const D=KN[k];X.K[k]={w:5,h:5,n:D.n,d:[0,1,2],min:46,lair:1,f
   else if(Q.st===4&&Date.now()-x.t>BACK&&!Q.in&&Q.near>40){x.t=0;x.o=0;if(Q.ch){const i=Q.tk.indexOf(Q.ch);if(i>=0)Q.tk.splice(i,1);Q.g.remove(Q.ch.C.g);Q.unso(Q.ch.S);Q.ch=null;}wake(Q,k);}
   Q.r.x.done=Q.st===4?1:0;},
  off(Q){if(Q.B){try{Q.B.remove();}catch(e){}Q.B=null;}}};}
-const chest=(Q,k,now)=>{Q.ch=Q.rise(2,{x:0,z:-3.4,now,name:KN[k].name,then(){Q.r.x.o=1;Q.st=4;Q.save();}});};
+const chest=(Q,k,now)=>{/* not where he fell */let[cx,cz]=[0,-3.4];if(!now&&Q.B&&Q.B.p){const l=X.loc(Q,Q.B.p),C=[[0,-3.4],[0,3.6],[4.6,0],[-4.6,0]],d=c=>Math.hypot(c[0]-l.x,c[1]-l.z);if(d(C[0])<5)[cx,cz]=C.sort((p,q)=>d(q)-d(p))[0];}Q.ch=Q.rise(2,{x:cx,z:cz,now,name:KN[k].name,then(){Q.r.x.o=1;Q.st=4;Q.save();}});};
 /* ================= a dummy until the creatures come ================= */
 X.stand=(k,o)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1.4,20,14),new THREE.MeshStandardMaterial({color:0x7a48b8,roughness:.6})),p=MZRN.at({o:o.c,x:new V3().crossVectors(o.c,o.f),z:o.f},0,-5).normalize(),B={dead:false,name:'?',hp:14*(1+.3*o.lv),start(){on=true;ENEMIES.push(E);},tick(dt){t+=dt;if(on&&!B.dead&&!VIT.down){const v=fp.p.clone().sub(p);v.addScaledVector(p,-v.dot(p));const d=v.length()*R;if(d>1.6){const q=p.clone().addScaledVector(v.normalize(),dt*3/R).normalize();if(!(mazePen(q,1.2)>0))p.copy(q);}else if(t>1.4){t=0;hurt(12);MZRN.shove(v,2.5);}}m.position.copy(p).multiplyScalar(R+1.4+.12*Math.sin(t*4));},remove(){const i=ENEMIES.indexOf(E);if(i>=0)ENEMIES.splice(i,1);if(m.parent)m.parent.remove(m);m.geometry.dispose();m.material.dispose();}},E={r:1.4,pos:()=>m.position.clone(),hit(h){B.hp-=h.dmg||1;if(B.hp<=0&&!B.dead){B.dead=true;m.scale.y=.2;const i=ENEMIES.indexOf(E);if(i>=0)ENEMIES.splice(i,1);}}};let on=false,t=0;m.castShadow=true;o.g.add(m);B.tick(0);return B;};
 }
