@@ -48,8 +48,8 @@ const mcCount=(k,min)=>mcRound(PW.fair('mining',min).cr*.55/mcW(k));
 /* ================= the career ================= */
 const mcStage=n=>({ok:S=>(S.drill|0)>=n,needs:S=>[[`Great Drill: ${MC_DSTG[n].n}`,(S.drill|0)>=n]]});
 PW.def('mining',{name:'Nugget Hollow',job:'Miner',acc:'#ffb23e',dark:'#4a2a1c',builds:1,star:7000,
- ranks:[{n:'Trainee',gets:['Copper bars']},{n:'Mucker',gets:['Iron bars','Gears'],pay:{cr:200}},{n:'Hewer',gets:['Gem wheel'],pay:{res:{geode:2}}},{n:'Blaster',gets:['Steel bars'],pay:{cr:900},...mcStage(1)},{n:'Smelter',gets:['Silver bars'],pay:{res:{geode:3}}},
-  {n:'Shift boss',gets:['Gold bars','Big orders'],pay:{cr:3000},...mcStage(3)},{n:'Gem master',gets:[],pay:{res:{geode:5}}},{n:'Surveyor',gets:['Self-running furnace'],pay:{cr:8000},...mcStage(5)},{n:'Overseer',gets:[],pay:{cr:12000}},{n:'Mine Baron',gets:['Top prices'],pay:{cr:30000,res:{geode:10}},...mcStage(7)}],
+ ranks:[{n:'Trainee',gets:['Copper bars']},{n:'Mucker',gets:['Iron bars','Gears'],pay:{cr:200}},{n:'Hewer',gets:['Gem wheel','First claim'],pay:{res:{geode:2}}},{n:'Blaster',gets:['Steel bars'],pay:{cr:900},...mcStage(1)},{n:'Smelter',gets:['Silver bars','Second claim'],pay:{res:{geode:3}}},
+  {n:'Shift boss',gets:['Gold bars','Big orders'],pay:{cr:3000},...mcStage(3)},{n:'Gem master',gets:['Third claim'],pay:{res:{geode:5}}},{n:'Surveyor',gets:['Self-running furnace'],pay:{cr:8000},...mcStage(5)},{n:'Overseer',gets:['Fourth claim'],pay:{cr:12000}},{n:'Mine Baron',gets:['Top prices'],pay:{cr:30000,res:{geode:10}},...mcStage(7)}],
  onRank(r){mcCheer();},
  board:{who:"Mortimer's board",slots:5,take:3,tpl:[
   {id:'first',to:1,w:3,make:(r)=>({t:'Copper for the kettle',ic:'copper',need:{copper:6},pay:{cr:320,pts:30}}),on:S=>!S.fst,start:(c,S)=>{S.fst=1;}},
@@ -76,11 +76,11 @@ PW.def('mining',{name:'Nugget Hollow',job:'Miner',acc:'#ffb23e',dark:'#4a2a1c',b
   {id:'cruc',n:'Crucible',ic:'mcfire',lv:[{t:'4 bars'},{t:'6 bars',cr:1200,need:{biron:4},r:2},{t:'9 bars',cr:8000,need:{bsteel:8,mgear:4},r:5},{t:'12 bars',cr:28000,need:{bsteel:14,mgear:8},r:7}]},
   {id:'auto',n:'Self-running furnace',ic:'mcfire',lv:[{t:'Not built'},{t:'A bar every 40 s',cr:20000,need:{bsteel:10,mgear:10},r:8},{t:'A bar every 25 s',cr:38000,need:{bgold:6,mgear:12},r:9},{t:'A bar every 15 s',cr:75000,need:{bgold:10,mgear:16,cut_emerald:4},r:10}]},
   {id:'wheel',n:'Gem wheel',ic:'cut_crystal',lv:[{t:'Normal'},{t:'Steadier',cr:2500,need:{bcopper:6,mgear:2},r:3},{t:'Very steady',cr:15000,need:{bsilver:6,mgear:6},r:6}]}],
- shop:{sell:[],buy:[{k:'coal',n:10,p:85},{k:'geode',n:1,p:420,r:3},{item:'mlantern',p:260},{item:'mrocks',p:180},{item:'mcart',p:900,r:2},{item:'mentrance',p:1800,r:4}]},
+ shop:{sell:[],buy:[{k:'coal',n:10,p:120},{k:'geode',n:1,p:420,r:3},{item:'mlantern',p:260},{item:'mrocks',p:180},{item:'mcart',p:900,r:2},{item:'mentrance',p:1800,r:4}]},
  stats:[{t:'Ore dug',key:'ore'},{t:'Bars',key:'bars'},{t:'Perfect pours',key:'perfect'},{t:'Gems cut',key:'cuts'},{t:'Geodes',key:'geodes'},{t:'Sold',key:'sold'}],
  tabs:[{id:'smelt',n:'Smelter',live:1,html:S=>mcSmeltTab(S),click:(f,a,S)=>mcSmeltPress(f,a,S)},{id:'drill',n:'Great Drill',html:S=>mcDrillTab(S),click:(f,a,S)=>{if(f==='mcrep')mcDrillPay();}}]});
 /* what Penny buys: all that you have or once had */
-function mcSellList(){const S=mcS(),seen=S.seen||(S.seen={}),L=[];for(const k in MC_GOOD){if((profile.res[k]||0)>0)seen[k]=1;if(seen[k])L.push({k,p:()=>Math.round(mcW(k)*(PW.rank('mining')>=10&&!CREATIVE?1.15:1)*10)/10});}L.sort((a,b)=>(profile.res[b.k]>0)-(profile.res[a.k]>0)||mcW(a.k)-mcW(b.k));return L;}
+function mcSellList(){const S=mcS(),seen=S.seen||(S.seen={}),L=[];for(const k in MC_GOOD){if((profile.res[k]||0)>0)seen[k]=1;if(seen[k])L.push({k,p:()=>Math.round(mcW(k)*(PW.rank('mining')>=10&&!CREATIVE?1.15:1)*(mcEv&&mcEv.id==='pay'?1.25:1)*10)/10});}L.sort((a,b)=>(profile.res[b.k]>0)-(profile.res[a.k]>0)||mcW(a.k)-mcW(b.k));return L;}
 function mcOpen(tab,o){PW.W.mining.shop.sell=mcSellList();PW.open('mining',tab,o);}
 {const o0=PW.open;PW.open=function(w,...a){if(w==='mining')PW.W.mining.shop.sell=mcSellList();return o0(w,...a);};}
 /* ---- paying at a bench of ours ---- */
