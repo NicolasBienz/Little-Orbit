@@ -1,5 +1,5 @@
 /* ---- oxygen (12q9b): the bar over the stamina bar, the dark edges when it runs out ---- */
-#oxB{position:fixed;left:50%;bottom:calc(28px + var(--sl,54px) + 40px);transform:translate(-50%,6px);z-index:8;display:flex;align-items:center;opacity:0;pointer-events:none;font-family:Fredoka,system-ui,sans-serif;transition:opacity .25s,transform .25s}
+#oxB{position:fixed;left:50%;bottom:calc(28px + var(--sl,54px) + 60px);transform:translate(-50%,6px);z-index:8;display:flex;align-items:center;opacity:0;pointer-events:none;font-family:Fredoka,system-ui,sans-serif;transition:opacity .25s,transform .25s}
 #oxB.on{opacity:1;transform:translate(-50%,0)}
 #oxB>svg{width:42px;height:42px;position:relative;z-index:1;margin:-3px -14px 0 0;filter:drop-shadow(0 2px 0 #14112b)}
 #oxB .b{--c:100%;position:relative;width:184px;height:21px;border-radius:12px;border:2.5px solid #14112b;background:rgba(20,17,43,.78);box-shadow:0 2px 0 #14112b;overflow:hidden;transition:width .4s cubic-bezier(.3,1.4,.5,1)}

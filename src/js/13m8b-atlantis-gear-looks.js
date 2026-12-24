@@ -1,6 +1,6 @@
 /* ---------- water gear: how it looks on him, and the tools at work ----------
    Worn things are modelled in Little's own rest pose (1 tall, facing +z) and go through the same vertex shader as his body (as the armour does, 12s4), so they bend, swing
-   and breathe with him; aPart/aSide say what a part rides on (OG_RIDE, from the letter in the mesh's name). ogDress(T,st) (from armorTick) puts on what's worn, one group per
+   and breathe with him; aPart/aSide say what a part rides on (OG_RIDE, from the letter in the mesh's name). ogDress(T,st) (after littleAnim) puts on what's worn, one group per
    slot (T.og[slot] = {k, o meshes, X uniforms}). X: uPk/uPc pop when put on, uUp mask pushed up on his forehead (on land), uFx how the fins' blades bend against the kick,
    uLd fins flat on the ground, uInf the vest blown up, uSc lamp over a helmet. T.U.uFt (12s): feet stretched out when he swims in fins.
    The two suits are a second skin: his own mesh again, a touch bigger, the pattern and its cut worked out from the rest position (OG_SUIT). Hoses are curves between the
@@ -91,7 +91,8 @@ function ogDress(T,st){if(!T.little)return;const own=T===TOON.av||T===TOON.inv,D
     T.ogHat=!!(S.face||S.head||S.lamp);if(T===TOON.inv&&T.head)T.head.visible=!T.ogHat&&!T.armK;}
   if(T.ogHat&&T.head)T.head.visible=false;}
 function ogOff(G){for(const o of G.o){o.removeFromParent();if(o.customDepthMaterial)o.customDepthMaterial.dispose();o.material.dispose();}if(G.h)for(const h of G.h)h.m.removeFromParent();}
-{const a0=armorTick;armorTick=function(T,st){a0(T,st);ogDress(T,st);ogWornTick(T,st);};}
+/* after littleAnim, not in armorTick: 13zx-tools7's stops there when the armour is the same as before */
+{const a0=littleAnim;littleAnim=function(T,dt,st){const r=a0.apply(this,arguments);ogDress(T,st);ogWornTick(T,st);return r;};}
 /* ---- every frame: what moves ---- */
 const ogEl=(t)=>t>=1?1:1-Math.pow(2,-9*t)*Math.cos(t*13);/* springs to its size and wobbles */
 function ogWornTick(T,st){const S=T.og;if(!S)return;const own=T===TOON.av,dt=T.ogDt||.016,U=T.U,un=st.dive&&st.dive.un!==undefined?!!st.dive.un:own?OG.un:false,e=Math.min(1,dt*7);T.ogUn=(T.ogUn||0)+((un?1:0)-(T.ogUn||0))*e;const sw=T.swK||0;let any=0;
@@ -103,7 +104,7 @@ function ogWornTick(T,st){const S=T.og;if(!S)return;const own=T===TOON.av,dt=T.o
     if(G.in){const m=un&&!S.head;for(const o of G.in)o.visible=m;for(const o of G.out)o.visible=!m&&!S.head;}
     if(G.h)ogHoseTick(T,G,un,S);}
   if(!S.feet&&U.uFt.value>.001)U.uFt.value*=1-e;OG_UL.value=.25+.75*LIT.dayK;}
-{const n0=littleAnim;littleAnim=function(T,dt,st){T.ogDt=dt;return n0(T,dt,st);};}
+{const n0=littleAnim;littleAnim=function(T,dt,st){T.ogDt=dt;return n0.apply(this,arguments);};}
 /* with fins on he flutters his legs under water, slow and wide, instead of kicking like a frog */
 function ogKick(T,st){const S=T.og;if(!S||!S.feet||S.feet.k==='dvboots')return;const k=(T.swK||0)*Math.min(1,(T.sw.br||0)+(T.sw.cr||0));if(k<.01)return;const U=T.U,ph=T.sw.ph*Math.PI*2*1.75,mv=.45+.55*Math.min(1,(st.speed||0)*1.4),w=k*.92;U.uKick.value+=(.05*Math.sin(ph*.5)-U.uKick.value)*w;U.uSpread.value*=1-w;U.uFlut.value+=(.40*mv*Math.sin(ph)-U.uFlut.value)*w;}
 /* ---- hoses ---- a corrugated tube along a curve of four points, worked out here every frame */
@@ -222,7 +223,7 @@ function ogVMTick(dt,held){const V=OGVM,want=OG_FP[held]?held:null;if(!V.g&&!wan
 const OG_RIM={mask:'<path fill-rule="evenodd" d="M-400-400H2000V1300H-400ZM290 95C420 40 640 52 800 60c160-8 380-20 510 35 95 42 120 170 108 330-14 190-95 330-260 372-150 38-240-25-292-98-26-36-66-36-92 0-52 73-142 136-292 98-165-42-246-182-260-372-12-160 13-288 108-330Z" fill="#16202c"/><path d="M290 95C420 40 640 52 800 60c160-8 380-20 510 35 95 42 120 170 108 330-14 190-95 330-260 372-150 38-240-25-292-98-26-36-66-36-92 0-52 73-142 136-292 98-165-42-246-182-260-372-12-160 13-288 108-330Z" fill="none" stroke="#ff8a2e" stroke-width="26"/><path d="M306 112C430 60 640 72 800 80c160-8 370-20 494 32" fill="none" stroke="#ffd9a8" stroke-width="7" opacity=".8"/>',
   brass:'<path fill-rule="evenodd" d="M-400-400H2000V1300H-400ZM800 18a590 432 0 1 0 1 0Z" fill="#8a5a1c"/><path d="M800 18a590 432 0 1 0 1 0Z" fill="none" stroke="#e8ab3e" stroke-width="44"/><path d="M800 40a565 410 0 1 0 1 0Z" fill="none" stroke="#5b3910" stroke-width="9"/><path d="M330 205A590 432 0 0 1 640 38" fill="none" stroke="#fff0c0" stroke-width="12" stroke-linecap="round"/>'};
 function ogRim(){let el=$('ogRim');const W=ogSet(),on=!!fp&&!fp.tp&&!profile.armor&&!fp.inRocket&&!flight&&!scope&&!fp.dive&&!fp.hs&&!VIT.down&&!intro&&!CIN.on,k=!on?'':W.head==='dvbrass'?'brass':W.head==='dvbubble'?'bubble':W.face==='dvmask'&&OG.un?'mask':'';if(k===OG.rim)return;OG.rim=k;if(!el){if(!k)return;el=document.createElement('div');el.id='ogRim';el.setAttribute('aria-hidden','true');document.body.appendChild(el);}
-  if(k&&el.dataset.k!==k){el.dataset.k=k;el.innerHTML=k==='bubble'?'<i></i><b></b>':`<svg viewBox="0 0 1600 900" preserveAspectRatio="none">${OG_RIM[k]}</svg><b></b>`;}el.className=k?'on '+k:'';}
+  if(k&&el.dataset.k!==k){el.dataset.k=k;el.innerHTML=k==='bubble'?'<i></i><b></b>':`<svg viewBox="0 0 1600 900" preserveAspectRatio="none"><g transform="${k==='mask'?'translate(800 452) scale(1.2 1.075) translate(-800 -468)':'translate(800 450) scale(1.22 1.16) translate(-800 -450)'}">${OG_RIM[k]}</g></svg><b></b>`;}el.className=k?'on '+k:'';}
 /* ---- every frame ---- */
 {const h0=hpTick;hpTick=function(dt){h0(dt);if(!profile||!state)return;if(OG.hp)ogHarpTick(dt);if(OG.sp)ogSprayTick(dt);if(OGC.p.length)ogCloudTick(dt);if(OG.ph)ogPhotoTick(dt);ogFindTick(dt);ogRim();
   /* the scooter: a swirl of bubbles behind it, and its hum: the sea churning */if(OG.sc>.05&&fp){OG.sb=(OG.sb||0)-dt;if(OG.sb<0&&OG.un){OG.sb=.045;const b=_ogA.copy(fp.p).multiplyScalar(R+fp.y+.85).addScaledVector(camera.getWorldDirection(_ogB),-.1),a=OG.T*21,e=_ogC.crossVectors(fp.p,_ogB).normalize();b.addScaledVector(e,Math.cos(a)*.16).addScaledVector(fp.p,Math.sin(a)*.16);oxBub(b,{n:2,sp:.05,s:.026,up:.35,v:_ogD.copy(_ogB).multiplyScalar(-2.4)});}
