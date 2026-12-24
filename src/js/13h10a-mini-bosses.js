@@ -256,6 +256,8 @@ MBS.stock=(D,B0,S)=>{const P=o=>MBS.pose(B0,{k:0,...o,...(S.grip&&o.c?{c:[1,o.c[
   B.act('die',{T:3.3,hard:1,rk:22,keys:[[.22,a,E.o],[.75,a],[1.2,kn,E.i],[1.85,kn],[2.2,fl,E.i],[3.3,fl]],ev:[[.02,()=>cry(B,'atl-roar',1,1.25)],[1.15,()=>{const p=B.wp(0,.1,.2);MBS.jolt(p,.5,18);MBS.puff(p,8,.5,2);MBS.snd('impact-deep-hard',p,{g:1,rate:.65});}],[1.6,()=>cry(B,'atl-breath-2',.8,1.2)],[2.18,()=>{D.fell&&D.fell(B);const p=B.wp(0,.1,1.6*q);MZRN.at_('cinematic-slam-massive',p,{g:.85,far:60});MBS.jolt(p,.9,22);MBS.puff(p,18,.7,4);}]],end(){B.dead=true;B.A={T:1e9,keys:[[0,fl]]};B.at=0;B.ei=0;B.from.set(fl);B.gone=.01;}});B.st='die';B.hold=1;};
  D.think=D.think||((B,d,a)=>{const br=B.got>(B.brag||0);B.brag=B.got;if(br&&Math.random()<.3&&d>3){D.taunt(B);return;}const L=D.moves.map(([n,w])=>[n,Math.max(0,w(d,B))*(n===B.last2?.25:1)]);let s=0;for(const x of L)s+=x[1];if(s<=0){B.cd=.3;return;}let r=Math.random()*s;for(const x of L)if((r-=x[1])<=0){B.last2=x[0];D.M[x[0]](B);return;}});
  D.rage=D.rage||(B=>{off(B);B.jp=null;B.y=0;MBS.snd('atl-roar',B.mid(),{g:1,rate:(D.pitch||.6)*.85,far:70});D.taunt(B);B.A.hard=1;});};
+/* where he waits: z metres back from the middle, less in the smaller halls of the Depths (B.r under 11) */
+MBS.back=(B,z)=>B.p.copy(B.c).addScaledVector(B.f0,-(B.r<11?Math.min(z,B.r*.5):z)/R).normalize();
 MBS.vanish=(B,dt)=>{if(B.gone){B.gone+=dt;if(B.gone>4)B.fd=cl((B.gone-4)/2.6);if(B.gone>4&&Math.random()<dt*18&&B.fd<1)mzGoo(B.wp(rnd(.8,-.8),.3,rnd(3)),1);if(B.fd>=1)B.root.visible=false;}};
 /* dust, waves and stones run with the maze's own clock */
 MBS.tick=dt=>{if(MBS.live.length||PL.length||WV.length||TS.length||PUF&&PUF.count+WM.count)MBS.fx(Math.min(dt,.05));};
