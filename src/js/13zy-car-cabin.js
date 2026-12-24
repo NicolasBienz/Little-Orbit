@@ -7,8 +7,8 @@
    carWheelMan(dt)  the driver, worked out from CAR each frame: feet on the pedals, both gloves on the wheel at ten to two (one after the other lets go and takes hold again further round), the right hand to the gear stick and back for each change,
      leaning with the bends, looking where he steers, over his shoulder in reverse.
    Another player's avatar: st.car = P, its group placed by carSeat(group, the car's Group, P). */
-var CARF={hs:1.55,roof:1.37,hip:[.33,.475,-.27],D:null};
-var carFig,carSeat,carWheelMan,carHands,carKnob,carRim;
+var CARF={hs:1.55,roof:1.37,eng:1,hip:[.33,.475,-.27],D:null};
+var carFig,carSeat,carMixV,carWheelMan,carHands,carKnob,carRim;
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ez=(a,b,r)=>a+(b-a)*Math.min(1,r),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const _a=V(),_b=V(),_c=V(),_d=V(),_e=V(),_f=V(),_g=V(),_h=V(),_q=Q(),_q1=Q(),_q2=Q(),_q3=Q(),_m=new THREE.Matrix4(),_m1=new THREE.Matrix4(),_E=new THREE.Euler();
@@ -31,10 +31,11 @@ const pose=(T,P)=>{const U=T.U,S=LITTLE.S,M=T.mov;M.updateMatrix();_m.compose(P.
  /* the arms: from his shoulders as they are now to the glove's cuff */
  const C=T.swC||(T.swC={k:0,arm:[laNew(),laNew()]});C.k=0;if(!T.carH){T.carH=[gunHand(false),gunHand(true)];}const R0=[laNow(T,0),laNow(T,1)];U.uGun.value=2;const hs=CARF.hs;
  for(let i=0;i<2;i++){const s=i?1:-1,a=C.arm[i],r=R0[i],H=T.carH[i],x=P.hands[i];if(H.g.parent!==M)M.add(H.g);H.g.visible=true;H.g.scale.setScalar(hs);let p,u,f,v;
-  if(x){v=x.v;p=_a.copy(x.p).applyMatrix4(Bi);u=dirM(_b.copy(x.u));f=dirM(_c.copy(x.f));}else{v=HANDS.open;f=_c.copy(r.W).sub(r.E).normalize();u=_b.set(-s*.25,0,1);p=_a.copy(r.W).multiplyScalar(S);p.y-=.5*S;p.addScaledVector(f,.11);}
+  const w=x?x.w??1:0;if(w<1){v=HANDS.open;f=_c.copy(r.W).sub(r.E).normalize();u=_b.set(-s*.25,0,1);p=_a.copy(r.W).multiplyScalar(S);p.y-=.5*S;p.addScaledVector(f,.11);}
+  if(w>0){const p1=_d.copy(x.p).applyMatrix4(Bi),u1=dirM(_e.copy(x.u)),f1=dirM(_f.copy(x.f));if(w<1){p.lerp(p1,w);u.lerp(u1,w).normalize();f.lerp(f1,w).normalize();v=mixV(v,x.v,w);}else{p=_a.copy(p1);u=_b.copy(u1);f=_c.copy(f1);v=x.v;}}
   H.set(v);const k=H.left?-1:1,Y=_d.copy(f).normalize(),X=_e.copy(u).addScaledVector(Y,-u.dot(Y)).normalize().multiplyScalar(k),Z=_f.crossVectors(X,Y);H.g.quaternion.setFromRotationMatrix(_m1.makeBasis(X,Y,Z));H.g.position.set(-k*v[16],-v[17],-v[18]).multiplyScalar(hs).applyQuaternion(H.g.quaternion).add(p);H.g.updateMatrix();
   const W=_g.set(0,HAND_CUFF+.004,-.002).applyMatrix4(H.g.matrix).multiplyScalar(1/S);W.y+=.5;a.S.copy(r.S);
-  _q1.setFromRotationMatrix(_m1.makeBasis(Z,Y,_a.crossVectors(Z,Y)));_q2.setFromRotationMatrix(_m1.makeBasis(_b.set(-s,0,0),_c.set(0,-1,0),_d.crossVectors(_b,_c))).invert();_q1.multiply(_q2);laReach(a,i,W,x&&x.pole?_a.copy(x.pole):_a.set(s*.75,-.85,-.10),null,_q1);}
+  _q1.setFromRotationMatrix(_m1.makeBasis(Z,Y,_a.crossVectors(Z,Y)));_q2.setFromRotationMatrix(_m1.makeBasis(_b.set(-s,0,0),_c.set(0,-1,0),_d.crossVectors(_b,_c))).invert();_q1.multiply(_q2);laReach(a,i,W,x&&x.pole&&w>.5?_a.copy(x.pole):_a.set(s*.75,-.85,-.10),null,_q1);}
  C.k=1;hat(T,P);};
 /* ---- the hat against the roof ---- told by how high its top would be */
 const hatH=new THREE.Box3(),hatTop=T=>{const k=T.head.children.length+'|'+(T.cfg?.hat||'')+(TOON.cfg.hat||'');if(T.carHk!==k){T.carHk=k;let y=0;T.head.updateMatrixWorld(true);_m.copy(T.head.matrixWorld).invert();T.head.traverse(o=>{if(!o.isMesh||!o.visible||!o.geometry)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();hatH.copy(o.geometry.boundingBox).applyMatrix4(_m1.multiplyMatrices(_m,o.matrixWorld));if(isFinite(hatH.max.y))y=Math.max(y,hatH.max.y);});T.carHt=y;}return T.carHt;};
@@ -49,7 +50,7 @@ carRim=(a,o,u,r=SW.r)=>{o.copy(WC).addScaledVector(UPW,r*Math.cos(a)).addScaledV
 /* the knob of the gear stick, wherever the stick stands */
 carKnob=(C,o)=>{const p=CARM.gear.p,t=CARM.gear.top;o.set(t[0]-p[0],t[1]-p[1],t[2]-p[2]);const g=C&&C.P&&C.P.gear;if(g)o.applyQuaternion(g.quaternion);return o.set(o.x+p[0],o.y+p[1],o.z+p[2]);};
 const newD=()=>({t:0,w:0,h:[{a:.92,hop:1,d:0},{a:-.92,hop:1,d:0}],g:'n',gt:9,gs:'n',lg:'n',P:{hip:[...CARF.hip],yaw:0,lean:0,roll:0,sy:1,ub:[0,0,0],head:[0,0],mouth:null,hands:[{p:V(),u:V(),f:V(),v:HANDS.open,pole:V()},{p:V(),u:V(),f:V(),v:HANDS.open,pole:V()}],feet:[{b:V(),n:V(),t:V(),z:0},{b:V(),n:V(),t:V(),z:0}]},ax:0,ay:0,yw:0,pt:0,br:0,cl:0,rv:0,y:0,vy:0,yo:null,gas:0});
-const GRIP=handGrip(.012),KNOB=handGrip(.026),HOME=.92,_v1=new Float32Array(20),mixV=(a,b,k)=>{for(let i=0;i<b.length;i++)_v1[i]=a[i]+(b[i]-a[i])*k;return _v1.slice(0,b.length);};
+const GRIP=handGrip(.012),KNOB=handGrip(.026),HOME=.92,_v1=new Float32Array(20),mixV=(a,b,k)=>{for(let i=0;i<b.length;i++)_v1[i]=a[i]+(b[i]-a[i])*k;return _v1.slice(0,b.length);};carMixV=mixV;
 const vOf={k:-1,v:GRIP},gripAt=k=>k<=.01?GRIP:k>=.99?HANDS.open:mixV(GRIP,HANDS.open,k);
 /* k (default 1): how far he is in this pose; getting in, his scene mixes it in */
 carWheelMan=dt=>{const Q0=CAR.on,D=CARF.D||(CARF.D=newD()),P=D.P,C=Q0&&Q0.C;D.t+=dt;const t=D.t,v=CAR.v,sp=Math.abs(v),top=typeof carTop==='function'?carTop():15;
@@ -74,7 +75,7 @@ carWheelMan=dt=>{const Q0=CAR.on,D=CARF.D||(CARF.D=newD()),P=D.P,C=Q0&&Q0.C;D.t+
  const la=cl(v*CAR.w,-12,12)/12,fa=cl((v-(D.v0??v))/Math.max(dt,1e-3),-14,10);D.v0=v;D.ax=ez(D.ax,la,dt*7);D.ay=ez(D.ay,fa/14,dt*8);
  if(CAR.hit.t<.05&&D.hn!==CAR.hit.n){D.hn=CAR.hit.n;D.vy+=CAR.hit.k*1.6;D.pv=(D.pv||0)+CAR.hit.k*7;}if(D.yo==null)D.yo=CAR.y;const cy=(CAR.vy||0);D.vy+=(-D.y*150-D.vy*11-cl((cy-(D.cy??cy))/Math.max(dt,1e-3),-60,60)*.22)*dt;D.cy=cy;D.y=cl(D.y+D.vy*dt,-.05,.09);if(!isFinite(D.y))D.y=D.vy=0;
  D.pv=(D.pv||0)+(-(D.p||0)*130-(D.pv||0)*10)*dt;D.p=cl((D.p||0)+D.pv*dt,-.4,.5);
- const run=CAR.dead?0:1,sh=run*(.0016+.0022*Math.pow(1-CAR.rpm,3)),jit=Math.sin(t*61)*sh,air=ss(.12,.4,CAR.air);
+ const run=CARF.eng,sh=run*(.0016+.0022*Math.pow(1-CAR.rpm,3)),jit=Math.sin(t*61)*sh,air=ss(.12,.4,CAR.air);
  P.hip[0]=CARF.hip[0]+D.ax*-.035;P.hip[1]=CARF.hip[1]+D.y+jit+.03*air;P.hip[2]=CARF.hip[2]-.02*D.ay;P.roll=D.ax*-.16;P.lean=-.04-.10*D.ay+.5*(D.p||0)*.6;P.yaw=rev*-.35;P.sy=1+D.y*1.6+.05*air;
  /* he looks where he steers, now and then in the mirror; backwards over his right shoulder */
  D.mt=(D.mt??5)-dt;if(D.mt<0)D.mt=5+Math.random()*6;const mir=sp>2&&D.mt<.75?Math.sin(PI*Math.min(1,D.mt/.75))**.5:0;
