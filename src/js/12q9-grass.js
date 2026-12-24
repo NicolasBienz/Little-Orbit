@@ -7,7 +7,7 @@
    GR_Q: how far and how thick for each graphics quality */
 var GR_C=8,GR_Q={low:{r:11,s:.42,b:4},medium:{r:16,s:.34,b:5},high:{r:21,s:.30,b:6},ultra:{r:27,s:.27,b:7}};
 var GRS={m:null,q:'',R:0,st:null,slots:new Map(),cache:new Map(),t:0,ver:0,sig:'',want:[],feet:new THREE.Vector3(),n:0};
-const grHas=()=>!!state&&!state.mine&&!state.atlV&&!state.bolV&&!state.magV&&!state.sparta&&!state.maze&&!state.sky&&theme==='earth';
+const grHas=()=>!!state&&!state.mine&&!state.atlV&&!state.bolV&&!state.magV&&!state.mecV&&!state.sparta&&!state.maze&&!state.sky&&theme==='earth';
 function grOn(){return grHas()&&!flight&&!(fp&&fp.inRocket&&rkInside&&!rkInside.out)&&$('title').hidden!==false;}
 const GR_F=[(u,v)=>[1,v,-u],(u,v)=>[-1,v,u],(u,v)=>[u,1,-v],(u,v)=>[u,-1,v],(u,v)=>[u,v,1],(u,v)=>[-u,v,-1]];
 function grHash(a,b,c){let h=Math.imul(a,374761393)^Math.imul(b,668265263)^Math.imul(c,2147483647);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296;}
