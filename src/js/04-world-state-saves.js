@@ -291,7 +291,7 @@ function cloudSeen(all,cached){
       if(profile.newHome){let l=null;try{l=STORE.get(HKEY);}catch(e){}const cn=cloudMeta.nhome;
         if(l&&!l.remade&&(!cn||(l.savedAt||0)>(cn.savedAt||0)))pushNewHome(state.visit==='nhome'?state:l);
         else if(cn&&state.visit==='nhome'&&(cn.savedAt||0)>(state.savedAt||0)){const st=newHomeState();if(st){st.visit='nhome';enterWorld(st,active);}}
-        else if(cn&&!state.visit&&!flight)refreshMini();}
+        else if(cn&&!state.visit&&!flight)MINI_ST=null;/* its copy in the sky is made again, a little a frame (readyTick, 13pa) */}
       $('wnote').textContent='Saved automatically to your Claude account · only you can see your worlds';}
     renderWorlds();}
 setTimeout(()=>{if(!cloudReady&&$('wnote').textContent.startsWith('Connecting'))$('wnote').textContent='Saved in this browser only (your account is not reachable right now)';renderWorlds();},10000);

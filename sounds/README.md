@@ -25,3 +25,4 @@ Made by `tools/farm/sounds.py` from ESC-50 clips whose originals on freesound.or
 
 ## Cooking (ck-*)
 Made by `tools/kitchen/sounds.py` (its header lists every source, all CC0): ESC-50 clips, the SFX Kit, and VSCO 2 brass for `ck-tada`.
+- `wx-*`, the weather (`tools/weather/sounds.py`): rain out of 1500 drips and splashes, thunder out of slams and impacts, steps in snow out of paper and cloth, all from the kit above; wind from shaped noise.
