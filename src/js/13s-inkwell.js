@@ -48,7 +48,7 @@ function inkRoad(x,y,z){const q=_inR;q.e=q.pe=9;q.S=null;q.t=q.r=9;const L=INK_S
     const e=D-S.w,sg=dx*(y*bz-z*by)+dy*(z*bx-x*bz)+dz*(x*by-y*bx)>0?1:-1;if(S.tram&&D<Math.abs(q.t))q.t=sg*D;if(e-0<q.e){q.e=e;q.S=S;q.s=S.L[i]+(S.L[i+1]-S.L[i])*t;q.l=sg*D;}if(e-S.pw<q.pe)q.pe=e-S.pw;}
   return q;}
 const _inC=(x,y,z,c,r)=>{const o=c.o||(c.o=inkP(c.x,c.z)),k=x*o.x+y*o.y+z*o.z;return(k>=1?0:Math.acos(k))*INK_R-(r??c.r);};
-const INK_PAD=[{x:0,z:0,r:15.5},{x:74,z:3,r:8},{x:76,z:14,r:8},{x:-69,z:4,r:9},{x:59,z:-62,r:8},{x:6,z:-92,r:8}],INK_WC=INK_WATER.map(([x,z,r])=>({x,z,r}));
+const INK_PAD=[{x:0,z:0,r:15.5},{x:74,z:3,r:8},{x:76,z:14,r:8},{x:-69,z:4,r:9},{x:59,z:-62,r:8},{x:62,z:-71,r:13},{x:6,z:-92,r:8}],INK_WC=INK_WATER.map(([x,z,r])=>({x,z,r}));
 const inkWet=(x,y,z)=>{let m=99;for(const c of INK_WC)m=Math.min(m,_inC(x,y,z,c));return m;};
 /* ---- heights ---- flat in town and on the page (what the player builds stands on the bare ball), a hill in the north, rolling ink hills beyond */
 let INK_NZ=null;function inkHt(x,y,z){const N=INK_NZ||(INK_NZ=mineNoise(1933)),a=Math.acos(Math.max(-1,Math.min(1,y)))*INK_R;let h=0;const hl=_inC(x,y,z,INK_HILL,0);if(hl<INK_HILL.r)h=INK_HILL.h*mSS(INK_HILL.r,11,hl);
