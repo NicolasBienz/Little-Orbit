@@ -115,8 +115,4 @@ for(const s of WALLS){
     WMATS[s.id]={body:s.glass?new THREE.MeshStandardMaterial({color:s.body,transparent:true,opacity:.2,roughness:.05,metalness:.9,depthWrite:false})
       :new THREE.MeshStandardMaterial({color:s.body,map:WALL_T,emissive:s.glow,emissiveMap:WALL_G,emissiveIntensity:1.3,roughness:.45,metalness:.6}),top:strip,bot:strip};}}
 const WALL_BY=Object.fromEntries(WALLS.map(x=>[x.id,x]));
-const signC=cv(256,104,(c,w,h)=>{c.fillStyle='#000';c.fillRect(0,0,w,h);c.strokeStyle='#19f0ff';c.lineWidth=4;c.strokeRect(6,6,w-12,h-12);c.font='bold 54px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ff2fb4';c.fillText('NOODLE',w/2,h/2+3);});
-const termC=cv(128,80,(c,w,h)=>{c.fillStyle='#020';c.fillRect(0,0,w,h);c.fillStyle='#3dff8a';for(let y=8;y<h-6;y+=8)c.fillRect(8,y,10+Math.random()*90,3);});
-const ledC=cv(64,128,(c,w,h)=>{c.fillStyle='#000';c.fillRect(0,0,w,h);const cols=['#3dff8a','#19f0ff','#ff2fb4','#3dff8a'];for(let y=4;y<h;y+=8)for(let x=4;x<w;x+=10)if(Math.random()<.55){c.fillStyle=cols[(Math.random()*4)|0];c.fillRect(x,y,4,3);}});
-const TEX={sign:tex(signC),term:tex(termC),led:tex(ledC)};
 

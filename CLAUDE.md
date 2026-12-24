@@ -271,7 +271,7 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
   radius by height). `rkLookRefit` rebuilds the parked rocket after saving (deferred while inside). Old saves: `homeBoomCheck` (14)
   explodes Provisional Home once you've been to your new home, cutscene or not.
 - Rocket models: `rocket_level_0` junk, `_1` patched, `_2` intact, `_3` 'big' (level 3+, `blender/rocket_level_3/make_level3.py` stretches level 2's
-  tube by .85 between the decks). `rkFixedKind`, `rkTwo(mdl)`, `RK_UP_Y`/`RK_UP_Y0`/`RK_UP_CEIL`/`RK_LAD` in 02; `rkWindow` cuts a second
+  tube by .85 between the decks). `rkFixedKind`, `rkTwo(mdl)`, `RK_UP_Y` in 02; `rkWindow` cuts a second
   porthole when the hull is taller than 2. Rocket loaders bake node matrices first (packed glbs keep a quantization scale on the node).
   Inside (07): `cabUpperDeck` builds the passenger deck, Space → `rkClimb` (eye from `rkEyeNow`, view from `rkClimbLook`), `CAB.deck` 0/1;
   the screen and engine only answer on the lower deck. Light `cabUp`.
@@ -527,6 +527,9 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - 13zx-neon: neon furniture and its kit `NX`. 13zx-city: city pieces; every highway style shares the road line `hwyY`, which walking and riding read. 13zx-shops: goods for shelves, xshop, market counters, street fronts, `parkDress`. -city and -shops wrap functions: rebuild, never load them twice.
 - 13zx-bath (header = manual), -bath1..4: bathroom styles; `sc` = a style's places for water, steam and him (`userData.bath.at`, read by `hsAt` in 12q61). 13zx-ink, -ink1..3: Inkwell's things and hatched finishes. 13zx-kitchen: cupboards and fridges (fridge style `face` is still drawn by 12v5's make).
 - 13m5a-atlantis-skins (header: the file format) + 13m6c: the sea creatures come from `models/far/sea_<name>.bin`, made by `python3 blender/atlantis/make_sea.py [names] --view <folder>`; rebuild after changing one. The old shapes in JS stand in until a file has arrived. `seaSleep` frees their pictures when you leave, `seaWake` brings them back in flight.
+- `make:LATER` (02) = a row whose drawing comes from `styled()` in a later file. `NX.lod(ids,{cell,far})` at the end of 13zx-shops gives neon/city things their light far version: a new one goes in one of its lists (thin things a small cell).
+- Roofs: `roofWings` makes several roofs over an L, T or U house (one undo step); `rec.cut`/`rec.trim` = where a roof ends against another or a storey; `roofHug`/`fpCross` = walking on them. Pillars take their height from the tile they stand on (`hAt`), `chimStart` = how tall a new chimney starts.
+  `glbLite`'s key (13z) must hold everything that changes a thing's look. tools/items/serve.py `/do` = real mouse and keys.
 - 13zx-flag: the flag (American, Ecuadorian), its cloth moved in the vertex shader. Every flags/*.png is a picture centred on the American one (build.py → images/fs_*.webp; needs Pillow). The user uploads them on GitHub, perhaps on `main`: fetch, look at each picture before it goes in (nothing sexual), build, update the artifact.
 - 12w8s/12w8t spiral stairs: `wstPlan(H,en)` is the one set of numbers for the model, the steps (`wstTops`), what you bump into (`wstPen`) and the walk.
 - 13l2 the boss is the beat (the user's rule: every beat you hear in the boss song is a slap of his hand): `BEAT.t` = seconds of the song you hear, `DRUMMERS[id]` who drums, `drmPose` his hands; `BEAT.test=seconds` holds the clock in a test. The song is 4 bars of slaps, 4 with guitar, then a loop (`BSCORE.loop`, which

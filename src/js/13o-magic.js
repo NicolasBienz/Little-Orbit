@@ -168,7 +168,5 @@ function*magFlush(C){const g=magG(),mk=(b,m,sh)=>{const G=b.geo();if(!G)return n
   const bs=(C.ma||C.ml||C.mi)?.geometry.boundingSphere;if(bs){C.c=bs.center.clone();C.r=bs.radius;}else{C.c=new THREE.Vector3();C.r=0;}C.tri=[C.a.k/3,C.i.k/3,C.g.k/3,C.l.k/3].map(Math.round);C.a=C.i=C.g=C.l=null;MAG.CH.push(C);yield;}
 function magCull(){const c=camera.position,cl=c.length(),q=SET.gfx,k=q==='low'?.62:q==='medium'?1:1.35,ha=Math.acos(Math.min(1,MAG_R/Math.max(MAG_R+.01,cl))),hi=cl>MAG_R+75;
   for(const C of MAG.CH){const d=c.distanceTo(C.c)-C.r,ang=c.angleTo(C.c),top=C.top||24,vis=ang<ha+Math.acos(MAG_R/(MAG_R+top))+C.r/MAG_R+.05,near=vis&&d<(C.nr||34)*k&&!hi;if(C.ma)C.ma.visible=near||vis&&!C.ml;if(C.ml)C.ml.visible=vis&&!near;if(C.mi)C.mi.visible=vis&&d<(C.ni||15)*k;if(C.mg)C.mg.visible=near;if(C.ms)C.ms.visible=vis&&d<80;C.near=near;}}
-/* a thing that moves: built flat round its own origin */
-function magPut(m,p,q,far=70){m.position.copy(p);if(q)m.quaternion.copy(q);m.userData.far=far;magG().add(m);MAG.prop.push(m);return m;}
 function magLamps(cp,list){for(const C of MAG.CH)for(const p of C.lamps){const k=p.in?1:MAG.night??1;if(k<.03)continue;const d=p.distanceTo(cp);if(d>(p.in?20:44))continue;const o=p._L||(p._L={w:p,d:0,L:[p.c||0xffb878,p.k||3.4,p.r||12,0],k:'mag'+(MAG.lk=(MAG.lk||0)+1)});o.d=d*(p.pr||1);o.L[1]=(p.k||3.4)*k*(p.off?0:1);if(o.L[1]>0)list.push(o);}
   for(const o of MAG.lamps){const d=o.w.distanceTo(cp);if(d>50||o.L[1]<=.02)continue;o.d=d*(o.pr||1);list.push(o);}}
