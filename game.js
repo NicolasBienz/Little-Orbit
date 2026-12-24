@@ -2322,7 +2322,7 @@ function updateHover(){if(drag?.type==='pipe')return;
       /* everything else keeps to the small squares: as many as its real size covers, centred on the mouse */
       const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...(ext?{len:ext.len,off:ext.off}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(moving&&bedKeep(moving.rec))};
       /* a small statue over a table goes on top of it, in its middle */
-      let top=0,tk=itemType==='statue'&&sz<=ON_TOP_MAX?lotTableAt(P.lot,lvl,P.gi,P.gj):null;if(tk&&state.items[tk+'|t'])tk=null;if(tk)top=TOP_H[state.items[tk].type];
+      let top=0,tk=STATUES.has(itemType)&&sz<=ON_TOP_MAX?lotTableAt(P.lot,lvl,P.gi,P.gj):null;if(tk&&state.items[tk+'|t'])tk=null;if(tk)top=TOP_H[state.items[tk].type];
       const t=tk&&state.items[tk],c=t?itemC(t):snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:tileOf(P.F,c);
       const rec={lot:P.lot,i,j,l:lvl,...(def.stairs||(t&&t.gx==null)?{}:{gx:c[0],gy:c[1]}),...(ext?{len:ext.len,off:ext.off}:{})};Object.assign(full,rec);
       /* a belt placed onto the end of one that's up high goes up there too */
@@ -2331,11 +2331,11 @@ function updateHover(){if(drag?.type==='pipe')return;
       const fit=top?{ok:true,why:'',f:footRect(full)}:lotFits(P.F,full,moving?.key);
       let bad=!fit.ok||poor||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;if(storeBlocks(P.lot)){bad=true;why='notyours';}if(def.freeOnly){bad=true;why='freeonly';}/* the desert city: only your own lot */
       /* a statue that's been made big also needs room up to the ceiling */
-      if(itemType==='statue'&&!top&&sz>1&&!freeOkSz(moving?.key||'~',full,sz)){bad=true;why=why||freeWhy;}
+      if(STATUES.has(itemType)&&!top&&sz>1&&!freeOkSz(moving?.key||'~',full,sz)){bad=true;why=why||freeWhy;}
       hover={rec,bad,top,why};
       clearGhost();const o=placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(full.el?{el:1}:{}),...(def.roof&&moving?roofLook(moving.rec):{})},sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rq);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
     hl.visible=false;const dir=lvl?null:pickSphere();if(!dir){hideAll();hover=null;return;}
-    const sz=moving?.rec.sz||1,tk=itemType==='statue'&&sz<=ON_TOP_MAX?tableUnder(dir):null,top=tk?TOP_H[state.items[tk].type]:0;
+    const sz=moving?.rec.sz||1,tk=STATUES.has(itemType)&&sz<=ON_TOP_MAX?tableUnder(dir):null,top=tk?TOP_H[state.items[tk].type]:0;
     const f=fFor(dir),pkr=itemType==='rkpark'?(moving?.rec||{pk:RKP.pk}):null,r=pkr?rkparkRad(pkr):Math.max(moving?.rec.type==='bed'?radRec(moving.rec):radOf(itemType)*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),one=def.onePerPlanet&&Object.entries(state.items).some(([k,x])=>x.type===itemType&&k!==moving?.key),pkw=pkr?rkpFits(dir,f,pkr,moving?.key):'',bad=one||poor||!!def.stairs||!!def.pipe||!!def.sbelt||storeHere()||(!top&&(pkr?!!pkw:def.bridge?!bridgeOk(dir,r):!freeOk(dir,r,moving?.key)));hover={dir,f,bad,free:1,top,why:one?'onepark':pkw==='water'?'water':pkw?pkw:''};
     const k='f'+dir.toArray().map(x=>x.toFixed(3))+itemType+rot+top+bad+(pkr?'p'+rkpPk(pkr):'');if(k!==hoverKey){hoverKey=k;clearGhost();const o=placeModel(def,pkr?{pk:rkpPk(pkr)}:{},sz,bad);freeFrame(o,dir,f,.01+top);ghost.add(o);}
     freeFrame(foot,dir,f,.03);foot.scale.setScalar(r);ringMat.color.set(bad?0xff3355:0x19f0ff);foot.visible=true;
@@ -2588,7 +2588,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   else if(sel.kind==='doors'&&DOOR_BY[rec.type])$('popB').innerHTML=doorPop(rec,def);
   else if(sel.kind==='items'&&COMFORT[rec.type]){$('popB').innerHTML=bedPop(rec);bedWire(sel,def);}
   else if(sel.kind==='items'&&def.fpop)$('popB').innerHTML=finPop(rec,def);
-  else{const SO=SIZE_OPT[rec.type];$('popB').innerHTML=`${SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&rec.type==='statue'?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:''}`;}
+  else{const SO=SIZE_OPT[rec.type];$('popB').innerHTML=`${SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&STATUES.has(rec.type)?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:''}${def.skins?skinPop(rec,def):''}`;}
   /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
      3 times as tall as you; lamps only between sizes a real lamp could be (the user's rule: no giant lamps) */
   if(SIZE_OPT[rec.type]&&$('stSz')){const SO=SIZE_OPT[rec.type],sl=$('stSz'),tx=()=>{$('stSzT').textContent=SO.h?`· ${(SO.h*rec.sz).toFixed(2)} m tall`:`· ${Math.round(SO.w*rec.sz*100)} cm across`;};rec.sz=rec.sz||1;tx();
@@ -2716,6 +2716,7 @@ $('pop').addEventListener('click',e=>{
   if(popSel.kind==='water'){if(b.dataset.p==='drain'){const w=popSel.w;closePop();drainWater(w);}return;}
   if(popSel.kind==='sel'){if(b.dataset.p==='copy'&&selArea){const c=makeClip(selArea);if(!c.lots.length&&!c.items.length){toast('Nothing in that area to copy');}else{clip=c;try{STORE.set(CKEY,clip);}catch(err){}toast('Copied · choose Paste in any world',true);renderTray();}}
     selArea=null;foot.visible=false;selBoxShow(null);closePop();return;}const sel=popSel,I=popInfo(sel);if(!I)return closePop();const{rec,def}=I;
+  if(b.dataset.skin!=null){skinPopClick(sel,b);return;}
   if(b.dataset.df){(sel.kind==='items'?finPopClick:doorPopClick)(sel,b);return;}
   if(b.dataset.c){begin();changed();rec.color=+b.dataset.c;if(sel.kind==='items'){removeObj('items',sel.key);addObj('items',sel.key,rec);}else{removeObj('walls',sel.key);addObj('walls',sel.key,state.walls[sel.key]);}
     commit();$('popC').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return;}
@@ -7425,6 +7426,44 @@ function sofaSit(s){const P=s.o.localToWorld(new V3(s.x,s.y||0,s.zo+.13)),f=new 
   const d=P.clone().normalize();fp.p.copy(d);fp.y=P.length()-R;fp.vy=0;fp.jy=0;f.addScaledVector(d,-f.dot(d)).normalize();fp.f.copy(f);fp.pitch=0;
   fp.sit={key:s.key,x:s.x,zo:s.zo,f:f.clone(),hy:s.y?fp.y:null};toast('Sitting · right click or walk to get up');}
 function sofaStand(){if(fp.hs)return;if(fp.sit&&(fp.sit.bed||fp.sit.bath||fp.sit.wc)){needGetUp();return;}const S=fp.sit;fp.sit=null;const o=S&&objs.items.get(S.key);if(!o)return;const P=o.localToWorld(new V3(S.x,0,S.zo+.42+.4));fp.p.copy(P.normalize());fp.y=null;}
+/* ---------- the user's own rifle statue (blender/hlrifle), House → Decorations ----------
+   Two things to build, to compare: 'hlrifle' (the light copy: 45k triangles) and 'hlriflehd' (the user's file at full size: 5 million triangles, 4096 pictures).
+   Each has two looks, picked in its menu: rec.skin none = the user's own texture, 'stone' = carved marble (one picture, it fits both).
+   Files in models/deco: hlrifle_lite (shape + colour, normals as seen from the object, roughness/metal), hlrifle_stone, hlrifle_full.
+   The full one is only fetched when one stands within HLR_NEAR m of you on the world you're on; until then, and in menus, on far copies and while placing, the light one stands in.
+   It never gets ray tests or shadows of its own (5 million triangles): the light shape does both. claude.ai's version has no room for the full file (64 MiB in all): there 'hlriflehd' is hidden. */
+var HLR={M:{},job:{},lite:null,full:null,wait:[]},HLR_NEAR=30,STATUES=new Set(['statue','hlrifle','hlriflehd']);
+function hlrParse(k){return ASSET.load('deco/'+k).then(b=>new Promise((ok,no)=>{ASSET.free('deco/'+k);const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(b,'',gl=>{let m=null;gl.scene.updateMatrixWorld(true);gl.scene.traverse(o=>{if(o.isMesh&&!m)m=o;});ok(m);},no);}));}
+function hlrOnce(k,f){return HLR.job[k]||(HLR.job[k]=f().catch(e=>{delete HLR.job[k];console.warn('rifle statue',k,e);throw e;}));}
+var HLR_TEX=t=>{t.anisotropy=8;return t;};
+function hlrLite(){return hlrOnce('lite',async()=>{const m=await hlrParse('hlrifle_lite'),g=floatGeo(m.geometry);g.applyMatrix4(m.matrixWorld);g.computeVertexNormals();smoothSeamNormals(g);g.computeBoundingBox();g.computeBoundingSphere();
+  /* its normal picture holds directions as seen from the object, not from the surface: nothing to work out, no seams */const M=m.material;if(M.normalMap){M.normalMapType=THREE.ObjectSpaceNormalMap;M.normalScale.set(1,1);}for(const t of[M.map,M.normalMap,M.roughnessMap])if(t)HLR_TEX(t);M.needsUpdate=true;HLR.M.lite=M;HLR.lite=g;HLR.wait.splice(0).forEach(f=>f());});}
+function hlrFull(){return hlrOnce('full',async()=>{const m=await hlrParse('hlrifle_full');m.geometry.applyMatrix4(m.matrixWorld);m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere();const M=m.material;for(const t of[M.map,M.normalMap,M.roughnessMap])if(t)HLR_TEX(t);HLR.M.full=M;HLR.full=m.geometry;});}
+/* the marble: the same shape pictures, its own colour (veins, dirt in the folds, wear on the edges are painted in) and one dry roughness */
+function hlrStone(full){const k=full?'fullS':'liteS';if(HLR.M[k])return HLR.M[k];const from=HLR.M[full?'full':'lite'];
+  const M=HLR.M[k]=new THREE.MeshStandardMaterial({color:0xefebe3,roughness:.72,metalness:0,normalMap:from.normalMap,normalMapType:from.normalMapType});M.normalScale.copy(from.normalScale);
+  hlrOnce('stone',async()=>{const b=await ASSET.load('deco/hlrifle_stone');ASSET.free('deco/hlrifle_stone');const t=new THREE.Texture(await createImageBitmap(new Blob([b],{type:'image/webp'}),{colorSpaceConversion:'none'}));t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;HLR_TEX(t);t.needsUpdate=true;return t;})
+    .then(t=>{M.map=t;M.color.set(0xffffff);M.needsUpdate=true;}).catch(()=>{});return M;}
+var HLR_HIT=null;
+function hlrMake(rec,hd){const G=new THREE.Group(),g=new THREE.Group();G.add(g);g.scale.setScalar(rec?.sz||1);const stone=rec?.skin==='stone';
+  bx(g,.84,.22,.98,STATUE_BASE_M,0,.11,0);bx(g,.74,.06,.88,STATUE_M,0,.25,0);
+  const P=new THREE.Group();P.scale.setScalar(1.3);P.position.y=.275;g.add(P);
+  /* its room, until the model is here (menus measure things when they make them) */const box=new THREE.Mesh(BOX,HLR_NO);box.scale.set(.45,1,.57);box.position.y=.5;P.add(box);
+  let low=null;const put=()=>{P.remove(box);low=new THREE.Mesh(HLR.lite,stone?hlrStone(false):HLR.M.lite);low.castShadow=low.receiveShadow=true;P.add(low);G.userData.lsw=0;};
+  if(HLR.lite)put();else{HLR.wait.push(put);hlrLite().catch(()=>{});}
+  if(hd&&ASSET.has('deco/hlrifle_full')){let on=0,at=0;G.userData.anim=t=>{if(on||!low||t<at)return;at=t+.5;/* only the real thing, on the world you're on */if(G.parent!==groups.items||G.getWorldPosition(_hlrP).distanceTo(camera.position)>HLR_NEAR)return;
+      if(!HLR.full){hlrFull().catch(()=>{at=t+30;});return;}on=1;
+      const m=new THREE.Mesh(HLR.full,stone?hlrStone(true):HLR.M.full);m.userData.noShadow=m.userData.recvShadow=1;m.receiveShadow=true;m.raycast=function(R,out){const H=HLR_HIT||(HLR_HIT=new THREE.Mesh(HLR.lite,HLR.M.lite)),n=out.length;H.matrixWorld.copy(this.matrixWorld);H.raycast(R,out);for(let i=n;i<out.length;i++)out[i].object=this;};P.add(m);
+      /* the light one stays for the sun's shadow only (layer 2, see 13e) */low.layers.set(2);low.receiveShadow=false;};}
+  return G;}
+var HLR_NO=new THREE.MeshBasicMaterial({visible:false}),_hlrP=new THREE.Vector3();
+for(const[id,name,hd]of[['hlrifle','Rifle statue (light)',0],['hlriflehd','Rifle statue (full size)',1]]){
+  const it={id,name,cat:'home',th:'earth',price:600,skins:[['','Original'],['stone','Statue']],make(rec){return hlrMake(rec,hd);}};if(hd&&!ASSET.has('deco/hlrifle_full'))it.hide=1;
+  ITEMS.push(it);ITEM_BY[id]=it;RAD[id]=.6;SIZE_OPT[id]={min:.1,max:2.22,h:1.575};}
+/* the two looks in its menu (openPop, 05) */
+function skinPop(rec,def){return`<div class="dfr"><b>Texture</b></div><div class="dfb">${def.skins.map(([k,n])=>`<button data-skin="${k}" class="${(rec.skin||'')===k?'on':''}" aria-pressed="${(rec.skin||'')===k}">${n}</button>`).join('')}</div>`;}
+function skinPopClick(sel,b){const rec=state.items[sel.key];if(!rec||(rec.skin||'')===b.dataset.skin)return;begin();changed();if(b.dataset.skin)rec.skin=b.dataset.skin;else delete rec.skin;removeObj('items',sel.key);addObj('items',sel.key,rec);commit();
+  for(const x of $('popB').querySelectorAll('[data-skin]')){const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);}}
 /* ---------- wild plants: ferns, broad-leaved plants, grass tufts, wildflowers and flowering bushes ----------
    They grow in little patches all over New Home (genPlants, run once per planet: new ones get them when they're made,
    one you already have gets them the next time you arrive). They're natural like trees and rocks: laying a lot clears
@@ -21291,7 +21330,7 @@ function glbMelt(root,K=6){root.updateMatrixWorld(true);const inv=root.matrixWor
       if(q[0]===q[1]||q[1]===q[2]||q[0]===q[2])continue;const s=[...q].sort((a,b)=>a-b),key=s[0]*1e8+s[1]*1e4+s[2];if(tri.has(key))continue;tri.add(key);out.push(q);}}
   const pos=[],col=[];for(const q of out)for(const i of q){const a=A[i],w=1/a[6];pos.push(a[0]*w,a[1]*w,a[2]*w);col.push(a[3]*w,a[4]*w,a[5]*w);}
   return{pos,col,size,h:box.max.y};}
-function glbLite(rec,K){const k=rec.type+'|'+(rec.color??'')+'|'+(rec.type==='roof'?JSON.stringify([rec.shape,rec.ht,rec.rw,rec.rd]):'');let L=GLB.lite.get(k);if(L)return L;try{const o=ITEM_BY[rec.type].make(rec);L=glbMelt(o,K);}catch(e){L={pos:[],col:[],size:0,h:0};}GLB.lite.set(k,L);return L;}
+function glbLite(rec,K){const k=rec.type+'|'+(rec.color??'')+(rec.skin||'')+'|'+(rec.type==='roof'?JSON.stringify([rec.shape,rec.ht,rec.rw,rec.rd]):'');let L=GLB.lite.get(k);if(L)return L;try{const o=ITEM_BY[rec.type].make(rec);L=glbMelt(o,K);}catch(e){L={pos:[],col:[],size:0,h:0};}GLB.lite.set(k,L);return L;}
 /* everything standing on the world, into one mesh; yields so a frame never gets long */
 function* glbBuild(G,st){const Rf=(st.size||20)/2,big=Math.max(1,Math.min(6,Rf/20)),pos=[],col=[],lf=G.lf,v=new V3(),
     add=(L,mx,s)=>{for(let i=0;i<L.pos.length;i+=3){v.set(L.pos[i]*s,L.pos[i+1]*s,L.pos[i+2]*s).applyMatrix4(mx);pos.push(v.x,v.y,v.z);col.push(L.col[i],L.col[i+1],L.col[i+2]);}},

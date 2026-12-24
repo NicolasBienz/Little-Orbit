@@ -13,6 +13,7 @@
   src/js/*.js        game code, joined in name order into one module (they share one scope) -> game.js
   models/*.glb       3D models (those listed in models/ORDER)
   models/far/*.bin   whole worlds as seen from far away, packed (13ok, tools/far)
+  models/deco/*      single statues (12o2), fetched when wanted; *_full = too big for claude.ai, left out of --artifact
   images/*.webp      pictures (playstyle badges ps_*, skill pictures pk_*; imgUri in 12zs)
   sounds/*.mp3       sound effects and music (see sounds/README.md)
   fonts/             *.css is used as it is; any other *.woff2 (variable weight) becomes an @font-face named after the file
@@ -29,9 +30,12 @@ PACK = 2.5 * 1048576   # bytes of files in a pack, before base64
 
 models = [p('models', n + '.glb') for n in read(p('models/ORDER')).split()]
 files = {}
-for kind, fs in (('model', models), ('img', glob.glob(p('images', '*.webp'))), ('far', glob.glob(p('models', 'far', '*.bin'))), ('food', glob.glob(p('models', 'food', '*.glb'))), ('snd', glob.glob(p('sounds', '*.mp3')))):
+for kind, fs in (('model', models), ('img', glob.glob(p('images', '*.webp'))), ('far', glob.glob(p('models', 'far', '*.bin'))), ('food', glob.glob(p('models', 'food', '*.glb'))), ('deco', glob.glob(p('models', 'deco', '*'))), ('snd', glob.glob(p('sounds', '*.mp3')))):
     for f in fs if kind == 'model' else sorted(fs):
         files[f'{kind}/{stem(f)}'] = [rel(f), os.path.getsize(f)]
+
+if artifact:   # claude.ai has room for 64 MiB in all: the full-size copies stay out (the game hides what needs them)
+    files = {k: v for k, v in files.items() if not (k.startswith('deco/') and k.endswith('_full'))}
 
 packs = {}
 if artifact:
