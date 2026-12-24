@@ -10,7 +10,7 @@ for(const[k]of INV)profile.res[k]=profile.res[k]||0;
 const ICON={sticks:'🥢',pebbles:'🪨',leaves:'🍃',rope:'🧶',axe:'🪓',pickaxe:'⛏️',hammer:'🔨',spear:'🔱',hoverboard:'🛹',appleseed:'🌱',hoe:'🪏',fabricator:'⚙️',computer:'💻',wood:'🪵',stone:'🧱',food:'🍎'};
 const HOT_ORDER=['axe','pickaxe','spear','hoverboard','hoe','hammer','rope','food','appleseed','wood','stone','sticks','pebbles','leaves','computer','fabricator'];
 if(!Array.isArray(profile.hot)||profile.hot.length!==6)profile.hot=[null,null,null,null,null,null];profile.hotSel=profile.hotSel||0;
-const heldItem=()=>{if(PET&&PET.carry||RSL&&RSL.carry)return null;/* a plate of his restaurant (13n5f3) *//* your arms are full (12q5) */const k=profile.hot[profile.hotSel||0];return k&&(profile.res[k]||0)>0?k:null;};
+const heldItem=()=>{if(PIPJ&&PIPJ.on)return'pipjob';/* a job on Pip's farm (13t2) */if(PET&&PET.carry||RSL&&RSL.carry)return null;/* a plate of his restaurant (13n5f3) *//* your arms are full (12q5) */const k=profile.hot[profile.hotSel||0];return k&&(profile.res[k]||0)>0?k:null;};
 /* tools you get go straight into an empty slot. Anything else stays in the bag (the user's rule): it only comes here when the bag has no room
    left, or when you put it here yourself. Used-up things leave their slot */
 var HOT_TOOLS=new Set(['axe','pickaxe','drill','spear','hoverboard','hoe','hammer']);
@@ -243,7 +243,7 @@ function takeoff(W){if(fp)exitFP(true);const cp=camera.position.clone();startInt
   I.flame.userData.keep=1;swapMyRocket(I.rk);I.rk.position.y=W.ly;I.ast.visible=false;W.o.visible=false;
   I.g.position.copy(W.P.clone().multiplyScalar(R));const q0=poseAt(W.P,W.f);I.g.quaternion.copy(q0);I.cp=cp;
   I.takeoff={t:0,W,q0,dir:basisAt(W.P)[1].clone()};document.body.classList.add('rkTrans');$('introCap').textContent='';}
-$('mainMenu').onclick=goMainMenu;
+$('mainMenu').onclick=()=>goMainMenu();
 function tiCredOpen(){const r=$('tiCredits').querySelector('.tiRoll');r.style.animation='none';void r.offsetWidth;r.style.animation='';$('tiCredits').hidden=false;}
 function tiCredClose(){$('tiCredits').hidden=true;if(!$('title').hidden)$('tiPlay').focus();}
 $('tiPlay').onclick=playFromTitle;$('tiSet').onclick=()=>{$('title').hidden=true;openMenu('set');$('menuX').textContent='Back';$('unstuck').hidden=true;$('mainMenu').hidden=true;};$('tiChar').onclick=()=>{$('title').hidden=true;CUST.menu=1;custTabs();document.querySelectorAll('.cuTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab==='char'));custOpen();showChar();};$('tiCred').onclick=tiCredOpen;

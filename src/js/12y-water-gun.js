@@ -43,7 +43,7 @@ const WG_K={up:[[0,0],[.13,.64],[.21,.60],[.50,-.13],[.72,.045],[.88,-.012],[1,0
   back:[[0,0],[.10,.062],[.20,.052],[.50,-.014],[.74,.004],[1,0]],rise:[[0,0],[.17,.026],[.55,-.012],[.78,.004],[1,0]],len:[[0,1],[.06,.78],[.19,1.09],[.36,.96],[.58,1.025],[.80,.995],[1,1]],
   th:[[0,0],[.06,1],[.27,1],[.56,-.12],[.74,.04],[1,0]],arm:[[0,0],[.20,.055],[.58,-.022],[.80,.007],[1,0]],fl:[[0,0],[.03,1],[.20,0]]},WG_REST=9;
 /* the shot, s seconds after it was fired: how far each part is from its rest. Whole movement: wgLen() seconds */
-const wgCool=()=>wgSk('w1')?.32:.48,wgLen=()=>wgCool();
+const wgCool=()=>(wgSk('w1')?.32:.48)*(MZRD.on?MZRN.cool():1),wgLen=()=>wgCool();
 function wgShot(s){const t=Math.max(0,s)/wgLen(),o={};for(const k in WG_K)o[k]=t>=1?(k==='len'?1:0):wgKey(WG_K[k],t);return o;}
 /* is it up, and may it stay up? */
 const wgShown=()=>WGUN.out>.02||WGUN.up||WGUN.idle<0;
@@ -156,8 +156,9 @@ function wgTick(dt){
       const h=WGUN.rc.intersectObjects([groups.walls,groups.items,groups.floors],true).find(h=>h.object.visible);if(h){let n=h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld):up;if(n.dot(WGUN.rc.ray.direction)>0)n.negate();hit={p:h.point,n};}}}
     if(!hit&&O.wet){const sg=p.clone().sub(O.prev),l=sg.length(),q=l>1e-4?atlRay(O.prev,sg.divideScalar(l),l+.05):1e9;if(q<l+.05)hit={p:O.prev.clone().addScaledVector(sg,q),n:sg.clone().negate()};else if(p.length()<ATL_R-atlDepth(up)+.05)hit={p:p.clone(),n:up.clone()};}
     if(!hit&&MAG.on){/* the walls of Lumbra's houses and towers */const sg=p.clone().sub(O.prev),l=sg.length(),q=l>1e-4?magRay(O.prev,sg.divideScalar(l),l+.05):1e9;if(q<l+.05)hit={p:O.prev.clone().addScaledVector(sg,q),n:sg.clone().negate()};}
+    if(!hit&&MZRD.on)hit=MZRorb(O,p);
     if(!hit&&!O.wet){const d=up,gh=Math.max(groundH(d),poolTop(d)??-.35);if(p.length()<R+gh+.05)hit={p:d.clone().multiplyScalar(R+gh),n:d.clone()};}
-    if(hit||O.t>3){if(hit){const dmg=WATER_DMG*(wgSk('w4')?1.5:1)*(wgSk('w5')?2:1)*buffMul('dmg');wgSplash(hit.p,hit.n,!!hit.foe||wgSk('w3'));if(hit.foe&&hit.foe.hit)try{hit.foe.hit({dmg,p:hit.p,dir:O.vel.clone().normalize()});}catch(e){console.warn(e);}
+    if(hit||O.t>3){if(hit){const dmg=WATER_DMG*(wgSk('w4')?1.5:1)*(wgSk('w5')?2:1)*buffMul('dmg')*(O.mz||1);wgSplash(hit.p,hit.n,!!hit.foe||wgSk('w3'));if(hit.foe&&hit.foe.hit)try{hit.foe.hit({dmg,orb:O,p:hit.p,dir:O.vel.clone().normalize()});}catch(e){console.warn(e);}
         /* Big splash: everyone else within 2 m gets half */
         if(wgSk('w3'))for(const E of ENEMIES.slice()){if(E===hit.foe||!E.hit||hit.foe&&E.grp&&E.grp===hit.foe.grp)continue;/* not the other parts of the one it hit */const q=E.pos();if(q.distanceTo(hit.p)<2+(E.r||.5)*.5)try{E.hit({dmg:dmg*.5,p:hit.p,dir:q.clone().sub(hit.p).normalize()});}catch(e){}}}
       O.g.removeFromParent();WGUN.orbs.splice(i,1);}}

@@ -3,7 +3,8 @@
    bm(BM.brick, 0xb5533c): the pattern (BM) and its colour. The patterns (bricks, boards, tiles, cloth, marble...) are drawn in the shader from the place on the face in metres.
    A place is a chunk C: C.a outside, C.i inside (K.in(f), only drawn when you're near), C.g glass (K.gl(f)), and a plainer copy C.l for far off and the shadows (K.lo). */
 var BM={paint:0,plaster:1,planks:2,wood:3,brick:4,rtile:5,floor:6,ctile:7,metal:8,brass:9,dglass:10,glow:11,fabric:12,satin:13,leaf:14,ashlar:15,pave:16,marble:17,carpet:18,sign:19,grass:20,dirt:21,water:22,straw:23,rock:24,plush:25,neon:26,room:27,clay:28,food:29,flame:30,paper:31,
- crystal:32,scale:33,bark:34,cap:35,wax:36,rune:37,robe:38,soot:39,wing:40,pages:41,text:42,leather:43,dome:44,skin:45,moon:46,ink:47,stained:48,hide:49,gill:50,lampion:51};/* the last row: Lumbra's (13o) */
+ crystal:32,scale:33,bark:34,cap:35,wax:36,rune:37,robe:38,soot:39,wing:40,pages:41,text:42,leather:43,dome:44,skin:45,moon:46,ink:47,stained:48,hide:49,gill:50,lampion:51,
+ plate:52,corr:53,hazard:54,tread:55};/* the third row: Lumbra's (13o), the last: Mecharis' (13r): riveted sheets, corrugated iron, warning stripes, chequer plate or (worn) a grating */
 const bm=(m,c)=>m+(c&0xffffff)*64;
 /* a mesh growing, with paint: position, normal, [red, green, blue, shade], [pattern, tone, wear, -], place on the pattern (1/256 m) */
 function bkBuf(){let cap=4096,ic=8192;const B={uv:1,u0:0,u1:0,P:new Float32Array(cap*3),N:new Int8Array(cap*4),C:new Uint8Array(cap*4),M:new Uint8Array(cap*4),U:new Int16Array(cap*2),I:new Uint32Array(ic),n:0,k:0};const TY=[['P',Float32Array,3],['N',Int8Array,4],['C',Uint8Array,4],['M',Uint8Array,4],['U',Int16Array,2]];
@@ -42,6 +43,9 @@ const BK_FS=`uniform highp sampler3D uN3;uniform sampler2D uAtl;uniform float uB
   if(m==24)return .10*(B3(w,.9,0.).r-.5)+.05*smoothstep(.0,.14,B3(w,.8,2.).g)+.03*(B3(w,3.3,1.).r-.5);
   if(m==25)return .012*(B3(w,22.,0.).r-.5);
   if(m==29)return .012*(B3(w,9.,0.).r-.5)+.010*smoothstep(0.,.2,B3(w,6.,2.).g);
+  if(m==52){vec2 b=bCell(vec2(u.x+.6*mod(floor(u.y/.9),2.),u.y),vec2(1.2,.9));vec2 g=abs(fract(u/.15)-.5)*.15;vec2 f=mod(vec2(u.x+.6*mod(floor(u.y/.9),2.),u.y),vec2(1.2,.9)),e=min(f,vec2(1.2,.9)-f);float d=min(length(vec2(e.x-.055,g.y)),length(vec2(g.x,e.y-.055)));return .007*smoothstep(.0,.008,b.x)+.010*smoothstep(.022,.008,d)+.003*(B3(w,1.6,0.).r-.5);}
+  if(m==53)return .030*(.5+.5*sin(u.x*41.9));
+  if(m==55){vec2 v=u/.13,f=fract(v)-.5;if(mod(floor(v.x)+floor(v.y),2.)>.5)f=f.yx;return .004*smoothstep(.03,-.03,length(vec2(f.x,max(0.,abs(f.y)-.22)))-.10);}
   if(m==20)return .035*(B3(w,7.,0.).r-.5);
   if(m==21)return .030*(B3(w,2.2,0.).r-.5)+.010*(B3(w,12.,0.).r-.5);
   return 0.;}
@@ -82,7 +86,7 @@ const BK_FS=`uniform highp sampler3D uN3;uniform sampler2D uAtl;uniform float uB
   else if(m==23){c*=.55+.80*B3(vec3(u.x*9.,u.y*1.4,t*9.),1.,0.).r;c*=.78+.35*fract(u.y/.26);bBp=1.;bRo=.95;}
   else if(m==24){vec4 k=B3(w,.8,2.);c*=(.70+.5*n)*(.82+.3*k.b);c*=1.-.45*smoothstep(.07,.015,k.g)*nm;bBp=1.;bRo=.9;}
   else if(m==25){c*=.86+.26*B3(w,16.,0.).r;bBp=1.;bRo=.98;}
-  else if(m==27){/* a furnished room behind the window, worked out in the glass: vBu runs from the window's middle, tone picks the room, wear how wide it is */vec3 V=normalize(vAw-cameraPosition),N=normalize(vBn),U=normalize(vAw),T=normalize(cross(U,N));U=cross(N,T);vec3 d=vec3(dot(V,T),dot(V,U),dot(V,-N));vec3 o=vec3(u.x,u.y,0.),S=vec3(1.7+wr*1.5,1.45,3.4);if(d.z<.02)d.z=.02;
+  else if(m==27){/* a furnished room behind the window, worked out in the glass: vBu runs from the window's middle, tone picks the room, wear how wide it is */vec3 V=normalize(vAw-cameraPosition),N=normalize(vBn);/* from the hotel's first floor (13n6c) you look out through it */if(abs(uRh[1].z-3.1)<.01&&dot(V,N)>0.)discard;vec3 U=normalize(vAw),T=normalize(cross(U,N));U=cross(N,T);vec3 d=vec3(dot(V,T),dot(V,U),dot(V,-N));vec3 o=vec3(u.x,u.y,0.),S=vec3(1.7+wr*1.5,1.45,3.4);if(d.z<.02)d.z=.02;
    vec3 a=(sign(d)*S-o)/d;a.z=S.z/d.z;float k=min(a.x,min(a.y,a.z));vec3 p=o+d*k;float h=bh1(floor(t*255.+.5)+3.),h2=bh1(floor(t*255.+.5)+11.);vec3 wl=mix(mix(vec3(.62,.40,.30),vec3(.30,.44,.42),step(.35,h)),vec3(.66,.58,.38),step(.7,h));vec3 q;
    if(k==a.y)q=d.y<0.?vec3(.30,.16,.08)*(.8+.3*step(.5,fract(p.x*2.))):vec3(.72,.68,.60);else{float s=k==a.z?p.x:p.z;q=wl*(.92+.10*step(.5,fract(s*3.)));q=mix(q,vec3(.80,.74,.62),step(p.y,-.55));q=mix(q,wl*.4,step(abs(p.y+.55),.03));if(k==a.z){vec2 f=abs(p.xy-vec2(.55*(h2-.5),.45));if(f.x<.36&&f.y<.26)q=f.x<.31&&f.y<.21?mix(vec3(.20,.45,.60),vec3(.85,.60,.25),smoothstep(-.1,.2,p.y-.45+.1*sin(p.x*9.))):vec3(.45,.30,.10);}}
    /* the bed, its headboard, a lamp on a table */{vec3 bmn=vec3(-1.1+h2*.8,-S.y,1.5),bmx=bmn+vec3(1.5,.62,1.9);vec3 t0=(bmn-o)/d,t1=(bmx-o)/d,mi=min(t0,t1),ma=max(t0,t1);float e=max(mi.x,max(mi.y,mi.z)),f=min(ma.x,min(ma.y,ma.z));if(e<f&&e>0.&&e<k){k=e;p=o+d*e;q=p.y>bmx.y-.02?(p.z>2.75?vec3(.92,.90,.84):mix(vec3(.62,.12,.14),vec3(.16,.30,.52),step(.5,h2))):vec3(.80,.76,.68);}
@@ -117,7 +121,12 @@ const BK_FS=`uniform highp sampler3D uN3;uniform sampler2D uAtl;uniform float uB
     float p=smoothstep(fu*.6,-fu*.6,d)*(1.-smoothstep(.30,.95,fu))*pl,rib=mix(1.,smoothstep(.52,.30,abs(g.y)),pl*(1.-smoothstep(.4,1.2,fu)));vec3 ink=hh<.34?vec3(.012,.17,.21):hh<.67?vec3(.30,.012,.12):vec3(.10,.03,.24);
     float wv=.5+.5*sin(uLb.z-s*.42),rn=pow(.5+.5*sin(uBT*4.6-s*1.25),7.),lm=uLb.x*(1.-uLb.y+uLb.y*wv)+uLb.w*rn;c*=.86+.22*n;vec3 pc=c;c=mix(c,ink,p*.9)*(.86+.14*rib);
     bEm=(pc*vec3(1.15,.72,.40)+pc*pc*.5)*lm*(.30+.70*rib)*(1.-.85*p)*mix(1.2,.45,fr)*(.30+.32*uNt)*(.75+.40*B3(w,2.6,4.).r);bRo=.66;}
-   else if(m==49){/* hide, warty */vec4 k=B3(w,6.5,3.);c*=.70+.5*B3(w,2.3,0.).r;c=mix(c,c*1.55,smoothstep(.03,-.03,k.a-.30)*nm*.8);bBp=1.;bRo=.46;}}
+   else if(m==49){/* hide, warty */vec4 k=B3(w,6.5,3.);c*=.70+.5*B3(w,2.3,0.).r;c=mix(c,c*1.55,smoothstep(.03,-.03,k.a-.30)*nm*.8);bBp=1.;bRo=.46;}
+   else if(m==52){/* sheets with rivets; worn: rust runs down from the joints */vec2 q=vec2(u.x+.6*mod(floor(u.y/.9),2.),u.y),b=bCell(q,vec2(1.2,.9)),f=mod(q,vec2(1.2,.9)),e=min(f,vec2(1.2,.9)-f),g=abs(fract(u/.15)-.5)*.15;float d=min(length(vec2(e.x-.055,g.y)),length(vec2(g.x,e.y-.055)));c*=(.84+.28*b.y)*(.88+.22*n);c*=1.-.60*bLine(b.x,.005,fw)*nm;c*=1.+.35*smoothstep(.024,.012,d)*nr;c*=1.-.4*smoothstep(.012,.0,abs(d-.027))*nr;
+    float rs=wr*smoothstep(.42,.72,.55*B3(vec3(w.x*1.4,w.y*1.4,w.z*1.4),1.,4.).r+.5*n2+.18*(1.-e.y/.45));c=mix(c,mix(vec3(.15,.045,.014),vec3(.34,.13,.04),B3(w,5.,0.).r),clamp(rs*1.3,0.,.9));bMe=.55*(1.-rs);bRo=mix(.40,.88,rs);bBp=1.;}
+   else if(m==53){c*=(.70+.36*(.5+.5*sin(u.x*41.9)))*(.86+.26*n);c=mix(c,vec3(.27,.10,.035)*(.6+.8*n),smoothstep(.45,.75,B3(w,.9,4.).r)*wr);c*=1.-.45*bLine(abs(fract(u.y/1.7)-.5)*1.7,.012,fw)*nm;bRo=.6;bMe=.3;bBp=1.;}
+   else if(m==54){float s=fract((u.x+u.y)/.44);c=mix(c,vec3(.020,.020,.024),smoothstep(fw*2.,-fw*2.,abs(s-.5)-.25));c*=.86+.2*n;bRo=.55;}
+   else if(m==55){vec2 v=u/.13,f=fract(v)-.5;if(mod(floor(v.x)+floor(v.y),2.)>.5)f=f.yx;float d=length(vec2(f.x,max(0.,abs(f.y)-.22)))-.10;c*=(.82+.3*n)*(1.+.40*smoothstep(.05,-.05,d)*nr);if(wr>.5){vec2 k=abs(fract(u/.12)-.5);float h=max(k.x*.55,k.y);c*=mix(.62,mix(.10,1.,smoothstep(.36,.40,h)),nm);}bRo=.42;bMe=.55;bBp=1.;}}
   c*=mix(.34,1.,vBc.a);bEm*=mix(.6,1.,vBc.a);return c;}`;
 /* room i (0, 1): its frame, half width and depth, height; h under 6 m = the front corners are round (r 3) */
 function bkRoomLight(i,F,hx,hz,h,R0){const U=bkMat().userData.U;U.uRc.value[i].copy(F.o).normalize();U.uRx.value[i].copy(F.x);U.uRz.value[i].copy(F.z);U.uRh.value[i].set(hx,hz,h,R0);}
@@ -129,7 +138,7 @@ function bkMat(){if(BK_MAT)return BK_MAT;const m=BK_MAT=new THREE.MeshStandardMa
 #ifdef USE_INSTANCING
 ph=instanceMatrix[3].x*.31+instanceMatrix[3].z*.27;
 #endif
-transformed+=vec3(sin(uBT*1.1+position.x*.6+ph),.35*sin(uBT*1.7+position.z+ph),cos(uBT*.9+position.z*.7+ph))*.14*k*k;}else if(mt>11.5&&mt<12.5&&aM.w>.5){/* flags, awnings' edges */float k=aM.w/255.;transformed+=normal*sin(uBT*3.1+position.x*2.3+position.y*1.7+position.z*1.9)*.16*k;}}
+transformed+=vec3(sin(uBT*1.1+position.x*.6+ph),.35*sin(uBT*1.7+position.z+ph),cos(uBT*.9+position.z*.7+ph))*.14*k*k;}else if(mt>11.5&&mt<12.5&&aM.w>.5){/* flags, awnings' edges */float k=aM.w/255.;transformed+=normal*sin(uBT*3.1+position.x*2.3+position.y*1.7+position.z*1.9)*.16*k;}else if((mt>7.5&&mt<9.5||mt>51.5)&&aM.w>39.){/* a pipe something runs through: it bulges where that is (K.hose, 13r1) */float k=(aM.w-40.)/215.,q=fract(aU.x/256./11.-uBT*.22);transformed+=normal*k*(exp(-pow((q-.5)*9.,2.))*.9+exp(-pow((q-.36)*14.,2.))*.35);}}
       vBc=aC;vBm=aM;vBu=aU;
 #ifdef USE_INSTANCING
 vAw=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
