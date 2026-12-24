@@ -1,0 +1,4 @@
+/* the same diner far away: its numbers against evenings.js, and what stops it */
+(()=>{const O=[],one={cook:1,waiter:1,cashier:1,dish:1};const T=(n,st,s,o,f)=>{START(st,o);const w=rslSave();w.hist=Array(20).fill(3.6);f&&f(w);rslStop();const c=state.credits,h0=flight;flight={};try{for(let i=0;i<s*4;i++)awTick(.25);}finally{flight=h0;}const d=rslSave().day;O.push(n+': '+JSON.stringify(d)+' earned '+(state.credits-c)+' ready '+JSON.stringify(rslPlates(rslSave(),null)));};
+T('one each',one,600);T('full',{cook:2,waiter:2,cashier:1,dish:1},900);T('ready plates',{waiter:1,cashier:1,dish:1},600,{food:0,plates:{f_burger:12,f_roast:12}});T('nothing left',one,600,{food:0,plates:{f_burger:3}});T('no waiter',{cook:1,cashier:1,dish:1},600);T('closed',one,600,{},w=>{w.open=0;});
+START(one);rslStop();const c=state.credits;for(let i=0;i<400;i++)awTick(.25);O.push('on the planet itself, not twice: '+(state.credits-c));return O.join('\n')})()

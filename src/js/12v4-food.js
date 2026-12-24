@@ -45,28 +45,29 @@ var FOOD_SRC={fwheat:'harvest wheat',fcorn:'harvest corn',fegg:'from chickens',f
   fpumpkin:'harvest pumpkins',fapple:'pick apples',fpotato:'harvest potatoes',fstraw:'harvest strawberries',ftomato:'harvest tomatoes',fpepper:'harvest peppers',flettuce:'harvest lettuce',fonion:'harvest onions',fbanana:'pick bananas',fcocoa:'pick cocoa',fchoc:'made from cocoa'};
 Object.assign(RES1,{fegg:'egg',ftomato:'tomato',fonion:'red onion',fspring:'spring onion',flime:'lime',favocado:'avocado',fplantain:'green plantain',fprawn:'prawn',fpotato:'potato',fcarrot:'carrot',fpepper:'red pepper',fstraw:'strawberry',fapple:'apple',fbanana:'banana',fcocoa:'cocoa pod'});
 var foodPlate=k=>PLATES[k]||null,foodIs=k=>!!(PLATES[k]||FOOD_ING[k]);
+/* (the user's rule: a higher Food level has the better buffs. dishBuff, 13n5f2, puts a number on them: level 1 under 50, level 2 from 53, level 3 from 70; keep it so) */
 Object.assign(BUFFS,{
   fdash:{n:'Burrito power',good:1,t:240,speed:1.15,d:'You move 15% faster'},
-  fmight:{n:'Bolón strength',good:1,t:240,dmg:1.5,d:'Your swings and water shots hit half as hard again'},
-  fwarm:{n:'Warm inside',good:1,t:240,take:.75,d:'You take a quarter less damage'},
-  flucky:{n:'Lucky slice',good:1,t:120,loot:2,d:'Chests and bosses give twice as much'},
-  fhearty:{n:'Hearty meal',good:1,t:300,hp:30,d:'30 more health while it lasts'},
-  flight:{n:'Light as rice',good:1,t:240,jump:1.2,speed:1.08,d:'You jump higher and move a little faster'},
-  fcool:{n:'Cool as lime',good:1,t:240,notice:.6,d:'Enemies notice you from less far away'},
+  fmight:{n:'Bolón strength',good:1,t:240,dmg:1.3,d:'Your swings and water shots hit harder'},
+  fwarm:{n:'Warm inside',good:1,t:240,take:.7,d:'You take a third less damage'},
+  flucky:{n:'Lucky slice',good:1,t:240,loot:2,d:'Chests and bosses give twice as much'},
+  fhearty:{n:'Hearty meal',good:1,t:300,hp:50,take:.9,d:'50 more health while it lasts, and you take less damage'},
+  flight:{n:'Light as rice',good:1,t:240,jump:1.3,speed:1.2,d:'You jump a lot higher and move faster'},
+  fcool:{n:'Cool as lime',good:1,t:240,notice:.3,speed:1.1,d:'Enemies hardly notice you, and you move faster'},
   fpop:{n:'Popping',good:1,t:180,jump:1.3,d:'You jump a lot higher'},
   fsunny:{n:'Sunny start',good:1,t:240,hp:15,speed:1.08,d:'15 more health, and you move a little faster'},
   ffresh:{n:'Fresh from the garden',good:1,t:300,hp:20,speed:1.06,d:'20 more health, and you move a little faster'},
   fstack:{n:'Full stack',good:1,t:240,speed:1.12,jump:1.08,d:'You move faster and jump a little higher'},
   fbig:{n:'Big bite',good:1,t:240,dmg:1.3,hp:15,d:'You hit harder, and have 15 more health'},
   fsalty:{n:'Salty sailor',good:1,t:240,dmg:1.15,jump:1.15,d:'You hit a little harder and jump higher'},
-  flong:{n:'Never-ending noodle',good:1,t:600,speed:1.1,d:'You move faster, for a long time'},
-  fgooey:{n:'Gooey armour',good:1,t:300,take:.8,d:'You take a fifth less damage'},
-  fspook:{n:'Pumpkin shadow',good:1,t:240,notice:.5,d:'Enemies notice you from half as far'},
+  flong:{n:'Never-ending noodle',good:1,t:600,speed:1.15,d:'You move faster, for a long time'},
+  fgooey:{n:'Gooey armour',good:1,t:300,take:.74,d:'You take a quarter less damage'},
+  fspook:{n:'Pumpkin shadow',good:1,t:240,notice:.45,hp:15,d:'Enemies notice you from half as far, and you have 15 more health'},
   ffire:{n:'Off the grill',good:1,t:180,dmg:1.6,d:'You hit a lot harder'},
-  fhomey:{n:'Taste of home',good:1,t:300,take:.85,hp:15,d:'You take less damage and have 15 more health'},
-  fkeen:{n:'Keen eyes',good:1,t:240,notice:.75,dmg:1.2,d:'You hit harder, and enemies notice you later'},
-  fcrunch:{n:'Crunch time',good:1,t:240,speed:1.15,dmg:1.1,d:'You move faster and hit a little harder'},
-  fsugar:{n:'Sugar rush',good:1,t:120,speed:1.3,jump:1.1,d:'You move a lot faster'},
+  fhomey:{n:'Taste of home',good:1,t:300,take:.85,hp:20,d:'You take less damage and have 20 more health'},
+  fkeen:{n:'Keen eyes',good:1,t:240,notice:.6,dmg:1.4,d:'You hit a lot harder, and enemies notice you later'},
+  fcrunch:{n:'Crunch time',good:1,t:240,speed:1.2,dmg:1.3,d:'You move faster and hit harder'},
+  fsugar:{n:'Sugar rush',good:1,t:240,speed:1.3,jump:1.1,d:'You move a lot faster'},
   ffeast:{n:'Feast',good:1,t:480,hp:50,dmg:1.25,d:'50 more health, and you hit harder'}});
 Object.assign(BUFF_ART,{
   fdash:'<path d="M8 20 5.500 15.500 15 5.500c3-2.500 7.500 1.500 5.500 5Z"/><path d="m5.500 15.500 4.800 4.800M12 23h9M15 19.500h8" fill="none"/>',

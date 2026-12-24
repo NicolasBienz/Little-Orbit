@@ -1,6 +1,8 @@
-(()=>{const O=[];const fresh=()=>{rslStop();delete profile.rst;for(const k in FOOD_ING)profile.res[k]=400;state.credits=1000;fp.p.copy(L_(-6,-6,0).normalize());rstDev('tst');let n=0;while(RSL.job&&n++<900)rslTick(.05);for(const r in window.STF0)rslSave().staff[r]=STF0[r];rslOpenSet(true);rslStaff();};
-const sm=()=>{const d=rslSave().day;return JSON.stringify(d)+' cred '+state.credits+' stars '+rslStars().toFixed(1)+' plates '+RSL.V.st.plates+'/'+RSL.V.st.dirty+' jobs '+RSL.V.jobs.length+' ppl '+RSL.L.length+' trips '+RSL.ch.n+' TL '+TL.splice(0).slice(0,4).join('/');};
-const T=(n,st,s)=>{window.STF0=st;fresh();const t=performance.now();RUN(s,.05);O.push(n+': '+sm()+' '+((performance.now()-t)/(s*20)).toFixed(2)+'ms/f');};
-T('nobody',{},420);T('full',{cook:2,waiter:2,cashier:1,dish:1},900);T('one each',{cook:1,waiter:1,cashier:1,dish:1},900);
-/* food runs out */for(const k in FOOD_ING)profile.res[k]=3;RUN(200);O.push('short: '+sm()+' bare '+RSL.V.bare);const left=Object.keys(FOOD_ING).filter(k=>profile.res[k]<0);O.push('neg '+left);
+/* window.EV = which part: 0 nobody and one of each · 1 full staff · 2 only plates cooked ahead, no cook · 3 the food runs out */
+(()=>{const O=[];const sm=()=>{const d=rslSave().day;return JSON.stringify(d)+' cred '+state.credits+' stars '+rslStars().toFixed(1)+' clean/dirty '+RSL.V.st.plates+'/'+RSL.V.st.dirty+' jobs '+RSL.V.jobs.length+' trips '+RSL.ch.n+' begun '+RSL.bt.length+' ready '+JSON.stringify(rslPlates());};
+const T=(n,st,s,o)=>{START(st,o);const t=performance.now();RUN(s);O.push(n+': '+sm()+' '+((performance.now()-t)/(s*20)).toFixed(2)+'ms/f');};const one={cook:1,waiter:1,cashier:1,dish:1},E=window.EV||0;
+if(E===0){T('nobody',{},300);T('one each',one,600);}
+if(E===1)T('full',{cook:2,waiter:2,cashier:1,dish:1},900);
+if(E===2){T('ready plates',{waiter:1,cashier:1,dish:1},600,{food:0,plates:{f_burger:12,f_roast:12}});}
+if(E===3){T('short',one,500,{food:4});const neg=[];for(const id of rslSave().k.fids)for(const q of frOf(id).s)if(q&&!(frAll(q)>0))neg.push(q.k);O.push('neg '+neg+' bare '+RSL.V.bare);}
 return O.join('\n')})()
