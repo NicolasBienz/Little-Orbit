@@ -263,15 +263,15 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleA
     g.rotation.set(air&&st.vy>0?Math.PI:sp>.05?ls*.6:0,0,air?sx*-.5:sx*-.15+(sp>.05?0:.06*Math.sin(T.t*2+i)));if(z>0){g.rotation.x*=1-z;g.rotation.z=g.rotation.z*(1-z)-sx*1.2*z;}}}
 
 /* ---------- settings (kept in this browser) and the Esc menu ---------- */
-const SET=Object.assign({vol:70,music:100,sfx:100,npc:100,foe:100,rck:100,res:100,bri:100,shake:true,lamp:true,lotcam:true,fps:false,fov:72,sens:100,hex:false},(()=>{try{return STORE.get(KEY+'-settings',{});}catch(e){return{};}})());
+const SET=Object.assign({vol:70,music:100,sfx:100,npc:100,foe:100,rck:100,wx:100,res:100,bri:100,shake:true,lamp:true,lotcam:true,fps:false,fov:72,sens:100,hex:false},(()=>{try{return STORE.get(KEY+'-settings',{});}catch(e){return{};}})());
 if(SET.fovLot==null)SET.fovLot=SET.fov;
 /* walking field of view: one for the open, curved ground and one for standing on a lot; the view blends between them */
 const fpFovNow=()=>fp&&fp.onLot?SET.fovLot:SET.fov;
 function saveSet(){try{STORE.set(KEY+'-settings',SET);}catch(e){}}
-var SET_VOLS=[['vol','Vol'],['music','Mus'],['sfx','Sfx'],['npc','Npc'],['foe','Foe'],['rck','Rck']];
+var SET_VOLS=[['vol','Vol'],['music','Mus'],['sfx','Sfx'],['npc','Npc'],['foe','Foe'],['rck','Rck'],['wx','Wx']];
 function showSet(){$('sHex').checked=!!SET.hex;for(const[k,id]of SET_VOLS){$('s'+id).value=SET[k];$('o'+id).textContent=SET[k]+'%';}$('sView').value=SET.view==='third'||SET.view==='front'?SET.view:'';$('sShake').checked=SET.shake!==false;$('sLamp').checked=SET.lamp!==false;$('sFps').checked=!!SET.fps;$('sRes').value=SET.res;$('oRes').textContent=SET.res+'%';$('sBri').value=SET.bri;$('oBri').textContent=SET.bri+'%';$('sFov').value=SET.fov;$('oFov').textContent=SET.fov+'°';$('sFovL').value=SET.fovLot;$('oFovL').textContent=SET.fovLot+'°';$('sSens').value=SET.sens;$('oSens').textContent=(SET.sens/100).toFixed(2)+'×';}
 /* the volumes: everything, and each kind of sound on top of it (each its own gain, see audio() in 10). Moving one plays a little of what it changes */
-for(const[k,id]of SET_VOLS)$('s'+id).oninput=e=>{SET[k]=+e.target.value;saveSet();showSet();setVols();const n=performance.now();if(n-(showSet.t||0)<220)return;showSet.t=n;try{if(k==='npc')sfx('alien');else if(k==='foe')busIn('foe',()=>sample('impact-medium-soft',{rate:.6,g:.8}));else if(k==='rck')busIn('rck',()=>noise(.35,260,.8,.4));else if(k!=='music')sample('impact-light-soft',{g:.8});}catch(err){}};
+for(const[k,id]of SET_VOLS)$('s'+id).oninput=e=>{SET[k]=+e.target.value;saveSet();showSet();setVols();const n=performance.now();if(n-(showSet.t||0)<220)return;showSet.t=n;try{if(k==='npc')sfx('alien');else if(k==='foe')busIn('foe',()=>sample('impact-medium-soft',{rate:.6,g:.8}));else if(k==='rck')busIn('rck',()=>noise(.35,260,.8,.4));else if(k==='wx'){if(!WSN['wx-rain'])busIn('wx',()=>sample('wx-rain',{g:.06,dur:1.2}));}else if(k!=='music')sample('impact-light-soft',{g:.8});}catch(err){}};
 $('sView').onchange=e=>{SET.view=e.target.value;saveSet();if(fp){fp.tp=!!SET.view;fp.front=SET.view==='front';}};
 $('sShake').onchange=e=>{SET.shake=e.target.checked;saveSet();};$('sLamp').onchange=e=>{SET.lamp=e.target.checked;saveSet();};
 $('sFps').onchange=e=>{SET.fps=e.target.checked;saveSet();};

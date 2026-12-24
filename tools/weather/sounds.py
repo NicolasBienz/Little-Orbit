@@ -1,5 +1,5 @@
-"""The weather's sounds (13e4), made from the game's own recordings (sounds/, CC0) and shaped noise; no scipy needed.
-python3 tools/weather/sounds.py [out folder]      rain: some 1500 single drips and splashes over a soft hiss · wind: noise through moving bands, with gusts · thunder: a slam and deep impacts, slowed down, rolling away
+"""The weather's sounds (13e4). Rain and thunder are real recordings (rec/, all CC0, see rec/README.md); wind and snow are made from the game's own sounds (sounds/, CC0) and shaped noise; no scipy needed.
+python3 tools/weather/sounds.py [out folder]      wx-rain: soft rain, out of doors · wx-pour: a downpour, laid over it when it rains hard · wx-thunder1, 2 close, 3, 4 far off · wind: noise through moving bands, with gusts
 snow: a shoe pressing into it, from grains of paper and cloth"""
 import os,subprocess,sys,tempfile,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__));SRC=os.path.join(HERE,'..','..','sounds');OUT=sys.argv[1] if len(sys.argv)>1 else SRC;FS=44100;rng=np.random.default_rng(7)
@@ -25,17 +25,48 @@ def save(n,x,peak=.8,rate='64k',sr=32000):
 # everything below is made on a ring (what runs over the end comes in at the beginning), so the loops have no seam
 def ring(y,x,at):
     i=(int(at)+np.arange(len(x)))%len(y);np.add.at(y,i,x)
-n=int(7.5*FS);y=np.zeros(n);D=[rd('props-drip'),rd('props-splash')];parts=[]
-for d in D:
-    e=np.abs(d);k=int(.004*FS);e=np.convolve(e,np.ones(k)/k,'same');pk=np.argsort(-e)
-    for p in pk:
-        if all(abs(p-q)>.05*FS for _,q in parts) and e[p]>.12*e.max():parts.append((d,p))
-        if len(parts)>9:break
-grains=[fade(d[max(0,p-int(.004*FS)):p+int(.055*FS)],.001,.035) for d,p in parts]
-for i in range(1500):
-    g=grains[rng.integers(len(grains))];k=rng.uniform(1.1,3.2);z=pitch(g,k);z=filt(np.pad(z,(0,400)),500 if k<1.6 else 900,9500);ring(y,z*rng.uniform(.10,1)**2.2*.9,rng.uniform(0,n))
-for i in range(26):ring(y,pitch(grains[rng.integers(len(grains))],rng.uniform(.75,1.05))*rng.uniform(.25,.5),rng.uniform(0,n))
-h=rng.standard_normal(n);hs=filt(h,1500,7500,.8);bd=filt(rng.standard_normal(n),220,900,.8);y=y/y.std()+hs/hs.std()*.62*(.8+.4*slow(n,1.2))+bd/bd.std()*.30*(.7+.6*slow(n,.8));save('wx-rain',np.tanh(y/y.std()*.32),.7)
+# ---- rain and thunder: real recordings, all CC0 (rec/, listed there); nothing drips or splashes on its own (the user's rule: realistic rain, and quiet)
+def rec(n):
+    b=subprocess.run(['ffmpeg','-v','error','-i',f'{HERE}/rec/{n}.ogg','-f','f32le','-ac','1','-ar',str(FS),'-'],capture_output=True,check=True).stdout;return np.frombuffer(b,'<f4').astype(float)
+def nrm(x):return x/np.sqrt(np.mean(x*x))
+def even(y,win=.6):
+    """the slow ups and downs taken out"""
+    w=int(win*FS);k=np.hanning(w);k/=k.sum();e=np.sqrt(np.convolve(np.concatenate([y[-w:]**2,y**2,y[:w]**2]),k,'same')[w:-w]);return y*(e.mean()/e)**.8
+def calm(x,k=2.4):
+    """single loud drops pulled down to the level of the rain round them, in four bands, so nothing pumps"""
+    out=np.zeros(len(x))
+    for lo,hi in((0,600),(600,2000),(2000,6000),(6000,1e9)):
+        b=filt(x,lo,hi);w=int(.004*FS);e=np.sqrt(np.convolve(b*b,np.ones(w)/w,'same')+1e-12);W=int(.5*FS);at=np.arange(0,len(e),2000);m=np.interp(np.arange(len(e)),at,[np.median(e[max(0,i-W):i+W:40]) for i in at])
+        h=np.hanning(80);out+=b*np.convolve(np.minimum(1,k*m/e)**.8,h/h.sum(),'same')
+    return out
+def weave(x,sec,seg=(1.3,2.4),fd=.45):
+    """one long even piece of rain out of stretches of a recording, laid over each other with equal-power fades on a ring: no seam, and nothing you hear come back"""
+    n=int(sec*FS);y=np.zeros(n);F=int(fd*FS);t=np.linspace(0,np.pi/2,F);L=[];at=0;last=None
+    while sum(L)<sec-1.2:L.append(rng.uniform(*seg))
+    for l in L:
+        m=int(l*sec/sum(L)*FS)+F
+        for _ in range(60):
+            i=rng.integers(0,len(x)-m)
+            if last is None or abs(i-last)>.9*FS:break
+        last=i;s=x[i:i+m].copy();s[:F]*=np.sin(t);s[-F:]*=np.cos(t);ring(y,s,at);at+=m-F
+    return y
+def put(n,x,rms,rate='64k',sr=32000):
+    """by loudness, not by peak: the few highest peaks are rounded off"""
+    x=nrm(x)*rms;a=np.abs(x);x=np.where(a>.55,np.sign(x)*(.55+.33*np.tanh((a-.55)/.33)),x);save(n,x,np.abs(x).max(),rate,sr)
+rain=lambda n:nrm(calm(rec(n)[int(.03*FS):-int(.03*FS)]))
+put('wx-rain',filt(nrm(even(weave(rain('rain-soft'),14)))+.42*nrm(even(weave(rain('rain-woods'),14))),90,12500,.5),.14)
+put('wx-pour',filt(nrm(even(weave(rain('rain-heavy'),12)))+.5*nrm(even(weave(rain('rain-steady'),12))),70,9000,.6),.14)
+def verb(x,sec,dark):
+    m=int(sec*FS);h=filt(rng.standard_normal(m),40,dark,.6)*np.exp(-4.6*np.arange(m)/m);N=len(x)+m;return np.fft.irfft(np.fft.rfft(x,N)*np.fft.rfft(h/np.sqrt((h**2).sum()),N),N)
+def roll(x,a,b,sec,dark,hold,wet,lo=32,hi=5000):
+    """a stretch (a..b s) of a recorded thunder; from `hold` on it dies away, and what the recording cuts off goes on rolling in the hills"""
+    s=x[int(a*FS):int(b*FS)].copy();k=int(.02*FS);s[:k]*=np.linspace(0,1,k);n=len(s);t=np.arange(n)/FS;T=b-a;s*=np.cos(np.clip((t-hold)/(T-hold),0,1)*np.pi/2)**1.2;z=verb(s,sec-T*.5,dark);m=int(sec*FS);y=np.zeros(m);y[:min(m,n)]=s[:m]
+    z=np.pad(z[:m],(0,max(0,m-len(z))));y+=wet*z*np.sqrt(np.mean(s*s)/np.mean(z[:n]**2));f=int(1.2*FS);y[-f:]*=np.cos(np.linspace(0,np.pi/2,f))**2;return filt(y,lo,hi,.5)
+# 1, 2 close by (a crack; a long one with many strokes), 3, 4 far off
+put('wx-thunder1',roll(rec('thunder-crack'),1.12,5.0,6.4,700,1.4,.55),.062)
+put('wx-thunder2',roll(rec('thunder-long'),3.72,12.6,9.4,500,4.6,.25),.13)
+put('wx-thunder3',roll(rec('thunder-far1'),.35,4.6,7.0,420,2.2,.8),.066)
+put('wx-thunder4',roll(rec('thunder-far2'),.7,5.0,7.0,260,2.6,.8),.13)
 # wind: three bands that swell on their own, a faint whistle in the gusts
 n=int(11*FS);G=slow(n,.55)**1.4;w=np.zeros(n)
 for lo,hi,a,hz in((70,240,1.0,.5),(220,620,.85,.8),(550,1500,.42,1.3),(1300,3600,.12,2.0)):
@@ -43,19 +74,6 @@ for lo,hi,a,hz in((70,240,1.0,.5),(220,620,.85,.8),(550,1500,.42,1.3),(1300,3600
 for f0 in(430,655):
     X=np.fft.rfft(rng.standard_normal(n));f=np.fft.rfftfreq(n,1/FS);b=np.fft.irfft(X*np.exp(-((f-f0)/22)**2),n);w+=b/b.std()*.17*np.clip(G-.45,0,1)*1.7*slow(n,.7)
 save('wx-wind',w,.72,'56k',24000)
-# thunder
-def verb(x,sec,dark):
-    m=int(sec*FS);h=filt(rng.standard_normal(m),40,dark,.6)*np.exp(-4.6*np.arange(m)/m);N=len(x)+m;return np.fft.irfft(np.fft.rfft(x,N)*np.fft.rfft(h/np.sqrt((h**2).sum()),N),N)
-S,B,I,H=rd('cinematic-slam-massive'),rd('bass-rumble-short'),rd('impact-deep-hard'),rd('impact-heavy-soft')
-for k,(sec,cr,rate) in enumerate(((4.6,1.,.62),(5.2,.25,.5),(3.9,.6,.7)),1):
-    n=int(sec*FS);x=np.zeros(n)
-    def put(s,at,g):
-        i=int(at*FS);m=min(len(s),n-i);x[i:i+m]+=s[:m]*g
-    if cr>.5:
-        for j in range(16):put(filt(pitch(I,rng.uniform(.9,1.9)),300,4200),.02+.05*j*rng.uniform(.5,1.4),cr*.40*rng.uniform(.3,1)*np.exp(-j*.12))   # the crack
-    put(pitch(S,rate),.05,1.)
-    for j in range(13):at=.2+(sec-1.7)*(j/13)**1.15+rng.uniform(0,.2);put(filt(pitch(B if j%2 else H,rng.uniform(.32,.6)),30,rng.uniform(240,700)),at,rng.uniform(.35,.95)*np.exp(-at*.55)*1.3)
-    rm=filt(rng.standard_normal(n),35,190,.6);t=np.arange(n)/FS;x+=rm/rm.std()*.13*np.exp(-t*.75)*np.clip(t/.15,0,1)*(.4+1.2*slow(n,5));z=verb(x,2.0,1300)[:n];x=x/np.abs(x).max()+.75*z/np.abs(z).max();md=filt(x,130,1500,.6);x=.30*x/x.std()+1.0*md/md.std();x=x/np.abs(x).max()*1.6;save(f'wx-thunder{k}',fade(np.tanh(x*1.5),.004,1.2),.88,'48k',22050)
 # a step in the snow: it squeaks and crumbles as the weight comes on
 P,F=rd('foley-paper-slide'),rd('foley-fabric-slide')
 for k in range(4):

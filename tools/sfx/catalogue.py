@@ -180,4 +180,12 @@ CAT=[
 ('12-lumbra','music-boss','Music: the fight with the Snuffer.',28.4,[[0,"{const U=MSC.boss,N=mNotes('boss'),sp=60/U.bpm,g=actx.createGain();g.gain.value=U.vol||1.4;g.connect(musGain);const w=actx.createGain();w.gain.value=.5;g.connect(w);w.connect(mRoom());for(const n of N)mNote(n[1],n[2],{t:n[0]*sp+.05,d:n[3]*sp,v:n[4],to:g});}"]]),
 ('12-lumbra','music-truth','Music: the truth, and the four chains.',50.5,[[0,"{const U=MSC.truth,N=mNotes('truth'),sp=60/U.bpm,g=actx.createGain();g.gain.value=U.vol||1.4;g.connect(musGain);const w=actx.createGain();w.gain.value=.5;g.connect(w);w.connect(mRoom());for(const n of N)mNote(n[1],n[2],{t:n[0]*sp+.05,d:n[3]*sp,v:n[4],to:g});}"]]),
 ('12-lumbra','music-dawn','Music: the first morning in a hundred years, and Farolito.',75.5,[[0,"{const U=MSC.dawn,N=mNotes('dawn'),sp=60/U.bpm,g=actx.createGain();g.gain.value=U.vol||1.4;g.connect(musGain);const w=actx.createGain();w.gain.value=.5;g.connect(w);w.connect(mRoom());for(const n of N)mNote(n[1],n[2],{t:n[0]*sp+.05,d:n[3]*sp,v:n[4],to:g});}"]]),
+('13-weather','rain','Rain (soft; a drizzle is quieter still).',14.0,[[0,"sample('wx-rain',{})"]]),
+('13-weather','downpour','A storm: this lies over the rain.',12.0,[[0,"sample('wx-pour',{})"]]),
+('13-weather','thunder-close-1','Thunder close by.',6.6,[[0,"sample('wx-thunder1',{})"]]),
+('13-weather','thunder-close-2','Thunder close by, many strokes.',9.6,[[0,"sample('wx-thunder2',{})"]]),
+('13-weather','thunder-far-1','Thunder far off.',7.2,[[0,"sample('wx-thunder3',{})"]]),
+('13-weather','thunder-far-2','Thunder far off, deeper.',7.2,[[0,"sample('wx-thunder4',{})"]]),
+('13-weather','wind','Wind.',11.0,[[0,"sample('wx-wind',{})"]]),
+('13-weather','steps-in-snow','Walking in snow.',3.2,[[0,"[0,1,2,3,1,0].forEach((k,i)=>sample('wx-snow'+(k+1),{at:i*.5}))"]]),
 ]
