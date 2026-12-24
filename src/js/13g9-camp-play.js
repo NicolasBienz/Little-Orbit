@@ -29,7 +29,7 @@ Object.assign(PW.IC,{mcgear:MC_IC.gear,mcgeode:MC_IC.geode,mcdrill:MC_IC.drill,m
 /* ---- goods the bag didn't know ---- */
 var MC_GOOD={};
 function mcGood(k,o){MC_GOOD[k]=o;if(!INV.some(x=>x[0]===k))INV.push([k,o.n]);if(!HOT_ORDER.includes(k))HOT_ORDER.push(k);if(!RESN[k])RESN[k]=o.pl||o.n.toLowerCase()+'s';if(!RES1[k])RES1[k]=o.n.toLowerCase();if(ITEM_WORTH[k]==null)ITEM_WORTH[k]=o.w||1;if(!ICON[k])ICON[k]=o.ic;if(profile.res[k]==null)profile.res[k]=0;}
-for(const k in MC_ORES){const q=MC_ORES[k];mcGood(k,{n:q.n,pl:q.n.toLowerCase(),w:q.worth,ic:(q.gem?MC_IC.gem:MC_IC.ore)(mcHex(q.col)),sh:q.gem?'gem':'ore',c:new THREE.Color(q.col).getHex()});if(q.gem)mcGood('cut_'+k,{n:'Cut '+q.n.toLowerCase(),pl:'cut '+q.n.toLowerCase()+'s',w:Math.round(q.worth*2.3),ic:MC_IC.cut(mcHex(q.col)),sh:'cut',c:new THREE.Color(q.col).getHex()});}
+for(const k in MC_ORES){const q=MC_ORES[k];mcGood(k,{n:q.n,pl:q.n.toLowerCase(),w:q.worth,ic:(q.gem?MC_IC.gem:MC_IC.ore)(mcHex(q.col)),sh:q.gem?'gem':'ore',c:new THREE.Color(q.col).getHex()});if(q.gem)mcGood('cut_'+k,{n:'Cut '+q.n.toLowerCase(),pl:'cut '+q.n.toLowerCase().replace(/s$|y$/,m=>m==='y'?'ie':'')+'s',w:Math.round(q.worth*2.3),ic:MC_IC.cut(mcHex(q.col)),sh:'cut',c:new THREE.Color(q.col).getHex()});}
 for(const k in MC_BARS)mcGood(k,{n:MC_BARS[k].n,w:MC_BARS[k].w,ic:MC_IC.bar(mcHex(MC_BARS[k].c)),sh:'bar',c:MC_BARS[k].c});
 mcGood('mgear',{n:'Gear',w:110,ic:MC_IC.gear,sh:'gear',c:0xc08a4a});mcGood('geode',{n:'Geode',w:55,ic:MC_IC.geode,sh:'geode',c:0x8a7a72});
 {const l0=lhMake;lhMake=function(k){const o=MC_GOOD[k];if(!o)return l0(k);const r0=l0(k);if(r0)return r0;const g=new THREE.Group(),m=(geo,c,x=0,y=0,z=0)=>{const q=new THREE.Mesh(geo,toonMat(c));q.position.set(x,y,z);q.castShadow=true;g.add(q);return q;};
@@ -39,7 +39,7 @@ mcGood('mgear',{n:'Gear',w:110,ic:MC_IC.gear,sh:'gear',c:0xc08a4a});mcGood('geod
   else{m(new THREE.IcosahedronGeometry(.16,1),o.sh==='geode'?o.c:0x8d8494);if(o.sh!=='geode')for(let i=0;i<5;i++){const a=i*1.9;m(new THREE.IcosahedronGeometry(.055,0),o.c,Math.cos(a)*.12,.09*Math.sin(i*2.3),Math.sin(a)*.12);}}
   return g;};}
 /* ---- what can be had: by the pick and by how deep the drill has gone ---- */
-const mcOpenLv=()=>{const d=mcS().drill|0;return CREATIVE||d>=10?4:d>=6?3:d>=3?2:1;},mcCan=k=>(MC_ORES[k].lv||1)<=mcOpenLv()&&(MC_PICK[k]||0)<=Math.max(PW.up('mining','pick'),PW.up('mining','drill')-1);
+const mcOpenLv=()=>{const d=mcS().drill|0;return CREATIVE||d>=10?4:d>=6?3:d>=3?2:1;},mcCan=k=>(MC_ORES[k].lv||1)<=mcOpenLv()&&(MC_PICK[k]||0)<=Math.max(PW.up('mining','pick'),PW.up('mining','drill')+1);
 const mcOreList=f=>Object.keys(MC_ORES).filter(k=>mcCan(k)&&(!f||f(MC_ORES[k],k))),mcBarList=()=>Object.keys(MC_BARS).filter(k=>PW.rank('mining')>=MC_BARS[k].r&&Object.keys(MC_BARS[k].from).every(mcCan)),mcW=k=>MC_GOOD[k].w;
 const mcRnd=(r,L)=>L[Math.floor(r()*L.length)%L.length],mcRound=n=>n<20?Math.max(2,Math.round(n)):Math.round(n/5)*5;
 /* a bigger share of the pay for what you hand over: what it would have brought, and the work */
@@ -48,8 +48,8 @@ const mcCount=(k,min)=>mcRound(PW.fair('mining',min).cr*.55/mcW(k));
 /* ================= the career ================= */
 const mcStage=n=>({ok:S=>(S.drill|0)>=n,needs:S=>[[`Great Drill: ${MC_DSTG[n].n}`,(S.drill|0)>=n]]});
 PW.def('mining',{name:'Nugget Hollow',job:'Miner',acc:'#ffb23e',dark:'#4a2a1c',builds:1,star:7000,
- ranks:[{n:'Trainee',gets:['Copper bars']},{n:'Mucker',gets:['Iron bars','Gears'],pay:{cr:200}},{n:'Hewer',gets:['Gem wheel','First claim'],pay:{res:{geode:2}}},{n:'Blaster',gets:['Steel bars','Dynamite'],pay:{cr:900},...mcStage(1)},{n:'Smelter',gets:['Silver bars','Second claim'],pay:{res:{geode:3}}},
-  {n:'Shift boss',gets:['Gold bars','Big orders'],pay:{cr:3000},...mcStage(3)},{n:'Gem master',gets:['Third claim'],pay:{res:{geode:5}}},{n:'Surveyor',gets:['Self-running furnace'],pay:{cr:8000},...mcStage(5)},{n:'Overseer',gets:['Fourth claim'],pay:{cr:12000}},{n:'Mine Baron',gets:['Top prices'],pay:{cr:30000,res:{geode:10}},...mcStage(7)}],
+ ranks:[{n:'Trainee',gets:['Copper bars']},{n:'Mucker',gets:['Iron bars','Gears'],pay:{cr:200}},{n:'Hewer',gets:['Gem wheel'],pay:{res:{geode:2}}},{n:'Blaster',gets:['Steel bars'],pay:{cr:900},...mcStage(1)},{n:'Smelter',gets:['Silver bars'],pay:{res:{geode:3}}},
+  {n:'Shift boss',gets:['Gold bars','Big orders'],pay:{cr:3000},...mcStage(3)},{n:'Gem master',gets:[],pay:{res:{geode:5}}},{n:'Surveyor',gets:['Self-running furnace'],pay:{cr:8000},...mcStage(5)},{n:'Overseer',gets:[],pay:{cr:12000}},{n:'Mine Baron',gets:['Top prices'],pay:{cr:30000,res:{geode:10}},...mcStage(7)}],
  onRank(r){mcCheer();},
  board:{who:"Mortimer's board",slots:5,take:3,tpl:[
   {id:'first',to:1,w:3,make:(r)=>({t:'Copper for the kettle',ic:'copper',need:{copper:6},pay:{cr:320,pts:30}}),on:S=>!S.fst,start:(c,S)=>{S.fst=1;}},
@@ -61,26 +61,23 @@ PW.def('mining',{name:'Nugget Hollow',job:'Miner',acc:'#ffb23e',dark:'#4a2a1c',b
   {id:'rush',r:2,w:1.6,make(r,k){const o=mcRnd(r,mcOreList()),n=Math.min(40,mcCount(o,3));return{t:`Rush: ${n} ${RESN[o]}`,ic:'time',need:{[o]:n},secs:300,pay:mcOrd(o,n,5,1.45)};}},
   {id:'big',r:6,w:.7,make(r,k){const b=mcRnd(r,mcBarList().slice(-2)),n=30+Math.floor(r()*5)*5;return{t:`Big order: ${n} ${RESN[b]}`,ic:'crate',need:{[b]:n,mgear:8},pay:{cr:Math.round((mcW(b)*n*1.5+mcW('mgear')*12+PW.fair('mining',12).cr)/100)*100,pts:PW.fair('mining',34).pts,res:{geode:4}}};}},
   {id:'perf',w:1.4,make(r,k){const n=2+(k>4?1:0);return{t:`${n} perfect pours`,ic:'mcfire',key:'perfect',n,pay:PW.fair('mining',2.5*n)};}},
-  {id:'crack',r:2,w:1,make(r,k){const n=2+Math.floor(r()*2);return{t:`Crack ${n} geodes`,ic:'geode',key:'geodes',n,pay:PW.fair('mining',2*n)};}},
+  {id:'crack',r:2,w:1,on:()=>(profile.res.geode||0)>1||PW.rank('mining')>=3,make(r,k){const n=2+Math.floor(r()*2);return{t:`Crack ${n} geodes`,ic:'geode',key:'geodes',n,pay:PW.fair('mining',2*n)};}},
   {id:'shine',r:3,w:1.2,make(r,k){const n=2+Math.floor(r()*2);return{t:`${n} perfect cuts`,ic:'cut_crystal',key:'percut',n,pay:PW.fair('mining',2*n)};}},
   {id:'dig',w:3,on:()=>mcDeep,make(r,k){const n=mcRound(20+k*5+r()*15);return{t:`Dig ${n} pieces of ore`,ic:'pickaxe',key:'ore',n,pay:PW.fair('mining',4)};}},
   {id:'clean',w:2,on:()=>mcDeep,make(r,k){const n=8+k*2;return{t:`${n} clean strikes`,ic:'star',key:'clean',n,pay:PW.fair('mining',3)};}},
   {id:'veins',w:2,on:()=>mcDeep,make(r,k){const n=3+Math.floor(k/2);return{t:`Work out ${n} veins`,ic:'mcdrill',key:'veins',n,pay:PW.fair('mining',4.5)};}},
-  {id:'blast',r:4,w:1.3,on:()=>mcDeep,make(r,k){const n=2+Math.floor(r()*2);return{t:`${n} blasts`,ic:'mcdyn',key:'blasts',n,pay:PW.fair('mining',4)};}},
-  {id:'finds',r:2,w:1,on:()=>mcDeep,make(r,k){return{t:'Bring up a find',ic:'mcbone',key:'finds',n:1,pay:PW.fair('mining',5)};}},
+  {id:'blast',r:4,w:1.3,on:()=>PW.n('mining','blasts')>0,make(r,k){const n=2+Math.floor(r()*2);return{t:`${n} blasts`,ic:'mcdyn',key:'blasts',n,pay:PW.fair('mining',4)};}},
+  {id:'finds',r:2,w:1,on:()=>PW.n('mining','finds')>0,make(r,k){return{t:'Bring up a find',ic:'mcbone',key:'finds',n:1,pay:PW.fair('mining',5)};}},
   {id:'carts',r:3,w:1,on:()=>mcDeep,make(r,k){const n=1+(k>5?1:0);return{t:n>1?`${n} full carts`:'A full cart',ic:'crate',key:'carts',n,pay:PW.fair('mining',4.5*n)};}}]},
  ups:[{id:'pick',n:'Pickaxe',ic:'pickaxe',lv:[{t:'Copper, iron'},{t:'Silver, gold',cr:500,need:{bcopper:4}},{t:'Sapphire',cr:3000,need:{biron:8,mgear:2},r:3},{t:'Ruby, emerald',cr:9000,need:{bsteel:8,bsilver:3},r:5},{t:'Diamond',cr:26000,need:{bsteel:12,bgold:6},r:7},{t:'Starstone',cr:60000,need:{bgold:10,cut_diamond:3},r:9}]},
   {id:'pack',n:'Backpack',ic:'mcpack',lv:[{t:'30 ore'},{t:'45 ore',cr:350},{t:'60 ore',cr:1500,need:{biron:4},r:2},{t:'80 ore',cr:5000,need:{bsteel:4},r:4},{t:'100 ore',cr:14000,need:{bsteel:8,bsilver:4},r:6},{t:'130 ore',cr:36000,need:{bgold:6},r:8}]},
   {id:'lamp',n:'Lamp',ic:'mclamp',lv:[{t:'9 m'},{t:'12 m',cr:300,need:{bcopper:2}},{t:'15 m',cr:1800,need:{bcopper:6},r:3},{t:'19 m',cr:7000,need:{bsilver:3},r:5},{t:'24 m',cr:25000,need:{bsilver:6,cut_crystal:4},r:7}]},
   {id:'drill',n:'Hand drill',ic:'drill',lv:[{t:'Normal'},{t:'12% faster',cr:900,need:{mgear:2},r:2},{t:'24% faster',cr:4000,need:{mgear:4,bsteel:3},r:4},{t:'36% faster',cr:13000,need:{mgear:6,bsteel:8},r:6},{t:'48% faster',cr:40000,need:{mgear:10,bgold:4},r:8}]},
-  {id:'helmet',n:'Helmet',ic:'mchelm',lv:[{t:'No protection'},{t:'40% less from rocks',cr:600,need:{biron:3},r:2},{t:'70% less from rocks',cr:4500,need:{bsteel:5},r:4},{t:'90% less from rocks',cr:16000,need:{bsteel:8,bgold:3},r:7}]},
-  {id:'boots',n:'Boots',ic:'mcboots',lv:[{t:'Normal'},{t:'30% less from falls and lava',cr:700,need:{biron:3},r:2},{t:'55% less from falls and lava',cr:6000,need:{bsteel:6},r:5},{t:'80% less from falls and lava',cr:22000,need:{bsteel:10,bgold:3},r:7}]},
-  {id:'dyn',n:'Dynamite',ic:'mcdyn',lv:[{t:'3 sticks',},{t:'5 sticks',cr:3500,r:4},{t:'8 sticks',cr:11000,r:6},{t:'12 sticks',cr:30000,r:8}]},
   {id:'cruc',n:'Crucible',ic:'mcfire',lv:[{t:'4 bars'},{t:'6 bars',cr:1200,need:{biron:4},r:2},{t:'9 bars',cr:8000,need:{bsteel:8,mgear:4},r:5},{t:'12 bars',cr:28000,need:{bsteel:14,mgear:8},r:7}]},
   {id:'auto',n:'Self-running furnace',ic:'mcfire',lv:[{t:'Not built'},{t:'A bar every 40 s',cr:20000,need:{bsteel:10,mgear:10},r:8},{t:'A bar every 25 s',cr:38000,need:{bgold:6,mgear:12},r:9},{t:'A bar every 15 s',cr:75000,need:{bgold:10,mgear:16,cut_emerald:4},r:10}]},
   {id:'wheel',n:'Gem wheel',ic:'cut_crystal',lv:[{t:'Normal'},{t:'Steadier',cr:2500,need:{bcopper:6,mgear:2},r:3},{t:'Very steady',cr:15000,need:{bsilver:6,mgear:6},r:6}]}],
  shop:{sell:[],buy:[{k:'coal',n:10,p:85},{k:'geode',n:1,p:420,r:3},{item:'mlantern',p:260},{item:'mrocks',p:180},{item:'mcart',p:900,r:2},{item:'mentrance',p:1800,r:4}]},
- stats:[...(mcDeep?[{t:'Ore dug',key:'ore'}]:[]),{t:'Bars',key:'bars'},{t:'Perfect pours',key:'perfect'},{t:'Gems cut',key:'cuts'},{t:'Geodes',key:'geodes'},{t:'Sold',key:'sold'}],
+ stats:[{t:'Ore dug',key:'ore'},{t:'Bars',key:'bars'},{t:'Perfect pours',key:'perfect'},{t:'Gems cut',key:'cuts'},{t:'Geodes',key:'geodes'},{t:'Sold',key:'sold'}],
  tabs:[{id:'smelt',n:'Smelter',live:1,html:S=>mcSmeltTab(S),click:(f,a,S)=>mcSmeltPress(f,a,S)},{id:'drill',n:'Great Drill',html:S=>mcDrillTab(S),click:(f,a,S)=>{if(f==='mcrep')mcDrillPay();}}]});
 /* what Penny buys: all that you have or once had */
 function mcSellList(){const S=mcS(),seen=S.seen||(S.seen={}),L=[];for(const k in MC_GOOD){if((profile.res[k]||0)>0)seen[k]=1;if(seen[k])L.push({k,p:()=>Math.round(mcW(k)*(PW.rank('mining')>=10&&!CREATIVE?1.15:1)*10)/10});}L.sort((a,b)=>(profile.res[b.k]>0)-(profile.res[a.k]>0)||mcW(a.k)-mcW(b.k));return L;}
@@ -124,7 +121,7 @@ function mcTalk(N){if(!N||N.gone)return;const S=mcS(),D=MC_SAY[N.id]||MC_SAY._,A
  if(rdy){const k=Object.keys(q.need)[0],h=CREATIVE||(profile.res[k]||0)>=q.need[k];if(h)A.push([`Here: ${q.need[k]} ${RESN[k]}`,()=>{if(!mcPay({need:q.need})){N.tk=null;return;}f[id]=Date.now();S.fr=S.fr||{};const n=S.fr[id]=Math.min(5,(S.fr[id]||0)+1),P=PW.fair('mining',1.6);mcGet({cr:P.cr,pts:P.pts});PW.count('mining','favours');bolShot('bol-cheer',N.p,20,.2,1.3);
     let end=null;if(n===5&&!(S.gift||(S.gift={}))[id]){S.gift[id]=1;const G=MC_GIFT[id]||{res:{geode:3}};end=()=>{mcGet(G);PW.card({t:N.n,n:'Best friends',sub:'5 of 5 hearts',ic:'mcheart',acc:'#ff9ab0',gets:mcSays(G)});};}
     N.re={act:'cheer',t:1.6};say([q.ty+' '+(n<5?`(${n} of 5 hearts)`:'You\'re family now.')],[['Any time',()=>{N.tk=null;if(end)end();}]]);}]);L.push(`${q.t}. ${q.need[k]} ${RESN[k]}?`);}
- const at={foreman:['Contracts',()=>mcOpen('contracts')],assayer:['Sell and buy',()=>mcOpen('shop')],smith:['Workshop',()=>mcOpen('ups')],cole:['Smelt something',()=>mcOpen('smelt')],cook:['A bowl of stew',()=>mcStew()],curator:['Collection',()=>mcOpen('album')],tilda:['The Great Drill',()=>mcOpen('drill',{far:1})],grandpa:['Tell me a story',()=>mcTale(N)],soapy:['A hot bath',()=>mcBathe()]}[id];
+ const at={foreman:['Contracts',()=>mcOpen('contracts')],assayer:['Sell and buy',()=>mcOpen('shop')],smith:['Workshop',()=>mcOpen('ups')],cole:['Smelt something',()=>mcOpen('smelt')],cook:['A bowl of stew',()=>mcStew()],curator:['Collection',()=>mcOpen('album')],tilda:['The Great Drill',()=>mcOpen('drill',{far:1})],grandpa:['Tell me a story',()=>mcTale(N)],soapy:typeof mcBathe==='function'?['A hot bath',()=>mcBathe()]:null}[id];
  if(at&&at[1])A.push([at[0],go(at[1])]);A.push(bye);say(L,A);}
 const MC_GIFT={foreman:{item:{mcart:1}},assayer:{res:{cut_crystal:4}},smith:{res:{mgear:4}},cole:{res:{bsteel:6}},cook:{res:{food:20}},curator:{res:{geode:4}},grandpa:{res:{gold:12}},tilda:{res:{mgear:5}},soapy:{res:{geode:2}}};
 const mcSays=o=>{const L=[];if(o.cr&&!CREATIVE)L.push('₵'+fmt(o.cr));for(const k in o.res||{})L.push(o.res[k]+' '+RESN[k]);for(const t in o.item||{})L.push(ITEM_BY[t].name);return L;};

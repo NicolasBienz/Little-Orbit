@@ -52,7 +52,7 @@ MC_BUILD.push(function*(){MCD.M=MC.M;mcDrillYaw();
   yield*mcDrillBuild(Math.max(0,Math.min(10,mcS().drill|0)));});
 const ir0=()=>cM(MCC.ir);
 /* where the career's data is kept: the planet kit when it's there */
-const mcK=()=>typeof PW!=='undefined'?PW:MNPW,mcS=()=>mcK().S('mining');
+const mcK=()=>PW,mcS=()=>mcK().S('mining');
 /* ---- every frame: turning, thumping, steam ---- */
 const _mcdQ=new THREE.Quaternion(),_mcdY=new THREE.Vector3(0,1,0),_mcdZ=new THREE.Vector3(0,0,1);
 MC.anim.length;MC.dtick=(t,dt)=>{const P=MCD.P;if(!P.str)return;const w=MCD.n>=1&&(mcPart()==='work'||MCD.run>0),v=MCD.run>0?9:w?(MCD.n>=3?1.5:.35):0;MCD.v+=(v-MCD.v)*Math.min(1,dt*1.2);MCD.spin+=MCD.v*dt;const s=P.str;if(s.visible){s.quaternion.copy(s.userData.q0).multiply(_mcdQ.setFromAxisAngle(_mcdY,-MCD.spin));s.position.copy(s.userData.p0).addScaledVector(s.userData.up,MCD.dy+(MCD.n>=3?.25*Math.sin(t*.8)*Math.min(1,MCD.v):0));}

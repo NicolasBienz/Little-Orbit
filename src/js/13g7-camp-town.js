@@ -2,13 +2,14 @@
    its roof, K.oil a lantern, K.barrel, K.pick... Every house looks at the middle of the square (mcFace); in its own metres the front is at +z. Places people use: K.spot, see MC.sp (13g6). */
 const MCC={dk:0x4a3020,wd:0x8a5a34,oc:0xc9923f,tn:0xa8432c,gr:0x2f5a48,cr:0xf0e2c0,ir:0x3a3f44,st:0x8f7a68,bl:0x3f6f86};
 /* the camp's own additions to the kit */
+const mcBeam=K=>{K.beamP=(p,q,s,id,s2=s)=>K.tube([p,q],[[s*.7,s2*.7]],4,id,{caps:1,fn:()=>1});};
 function mcKit(K,C){const lo=K.lo;if(K.house)return K;
   /* corrugated iron between four corners (a b along the eave, d c along the ridge) */
   K.tin=(a,b,c,d,id,{p=.19,h=.028}={})=>{if(lo){K.patch(a,b,c,d,id);return;}const V=(q,s)=>[q[0]-s[0],q[1]-s[1],q[2]-s[2]],u=V(b,a),w=Math.hypot(...u),e=u.map(q=>q/w),v=V(d,a),L=Math.hypot(...v);let n=[e[1]*v[2]-e[2]*v[1],e[2]*v[0]-e[0]*v[2],e[0]*v[1]-e[1]*v[0]];const l=1/Math.hypot(...n);n=n.map(q=>q*l);
     const N=Math.round(w/p)*4,m=Math.max(1,Math.ceil(L/2.3)),R0=[];K.wear(.55);for(let j=0;j<=m;j++){const r=[];for(let i=0;i<=N;i++){const s=i/N,t=j/m,f=i/4*Math.PI*2,k=Math.sin(f)*h,q=Math.cos(f)*.75,P=[0,1,2].map(z=>(a[z]*(1-s)+b[z]*s)*(1-t)+(d[z]*(1-s)+c[z]*s)*t+n[z]*k);r.push(K.V(P[0],P[1],P[2],n[0]-e[0]*q,n[1]-e[1]*q,n[2]-e[2]*q,id,.80+.20*Math.sin(f)));}R0.push(r);}K.wear(0);
     for(let j=0;j<m;j++)for(let i=0;i<N;i++)K.Q(R0[j][i],R0[j][i+1],R0[j+1][i+1],R0[j+1][i]);};
   /* a square beam from p to q */
-  K.beamP=(p,q,s,id,s2=s)=>K.tube([p,q],[[s*.7,s2*.7]],4,id,{caps:1,fn:()=>1});
+  mcBeam(K);
   /* an oil lantern hanging at (x, y, z) from h above it; lights up */
   K.oil=(x,y,z,{h=.4,pw=0}={})=>K.at(x,y,z,0,()=>{const m=cM(0x2c3034);if(h)K.tube([[0,.30,0],[0,.30+h,0]],.010,3,m,{caps:0});K.lathe([[.085,-.02],[.10,0],[.075,.04]],lo?5:9,m,{cap:0});K.lathe([[.060,.04],[.085,.12],[.055,.21]],lo?5:9,cG(0xffc873),{cap:0});K.lathe([[.10,.21],[.105,.225],[.05,.28],[.035,.32],[.01,.33]],lo?5:9,m,{cap:0});if(!lo)for(let i=0;i<4;i++){const a=i*Math.PI/2;K.tube([[Math.cos(a)*.09,.01,Math.sin(a)*.09],[Math.cos(a)*.105,.12,Math.sin(a)*.105],[Math.cos(a)*.09,.22,Math.sin(a)*.09]],.006,3,m,{caps:0});}
     const w=K.wp(0,-.12,0);if(pw)w.pw=pw;if(!lo)C.lamps.push(w);});
@@ -42,7 +43,7 @@ function mcKit(K,C){const lo=K.lo;if(K.house)return K;
   /* a railway cart, its wheels on y 0, standing along z; f: what's in it */
   K.cart=(f,id=bm(BM.metal,0x6a5a4c))=>{K.wear(.7);const q=(y,a,b)=>[[-a,y,b],[a,y,b],[a,y,-b],[-a,y,-b]],A=q(.24,.30,.42),B=q(.78,.44,.62);for(let i=0;i<4;i++){const j=(i+1)%4;K.face([A[i],A[j],B[j],B[i]],id);K.face([B[i],B[j],A[j],A[i]].map(p=>[p[0]*.93,p[1],p[2]*.93]),id,.6);}K.face([A[3],A[2],A[1],A[0]],id);K.wear(0);const r=cM(0x2c3034);for(const s of[1,-1]){K.bar(.96,.05,.05,r,{y:.76,z:s*.62,b:.01});K.at(s*.44,.76,0,Math.PI/2,()=>K.bar(1.28,.05,.05,r,{b:.01}));for(const z of[-.28,.28]){K.push();K.mv(s*.30,.15,z);K.rz(Math.PI/2);K.lathe([[.15,-.03],[.17,-.025],[.17,.025],[.03,.03]],lo?7:14,r);K.pop();}}K.box(.5,.06,1.0,cW(0x5a3a22),{y:.18,bot:1});if(f)f();};
   return K;}
-{const e0=bkExt;bkExt=function(K,C){e0(K,C);if(C.x!=null||C.mc)mcKit(K,C);return K;};}
+{const e0=bkExt;bkExt=function(K,C){e0(K,C);if(!K.beamP)mcBeam(K);/* the mine below draws with it too */if(C.x!=null||C.mc)mcKit(K,C);return K;};}
 /* moving things with the camp's kit */
 {const p0=mcProp;mcProp=function(f,o){return p0(K=>{mcKit(K,K.C);f(K);},o);};}
 /* ---- signs ---- */
