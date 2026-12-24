@@ -95,6 +95,8 @@ const INK_GL=`
  float inkT(vec2 u,float t,float px){float wb=.02*sin(u.y*3.1+u.x*1.7)+.012*sin(u.x*9.3+u.y*5.);vec2 q=vec2(u.x+u.y*.55,u.y-u.x*.42)+wb;float a=iL(q.x,clamp((.80-t)*1.25,0.,.92),px),b=iL(q.y+7.3,clamp((.42-t)*1.7,0.,.80),px);
   float k=max(a,b);k=mix(k,1.,smoothstep(.17,.07,t));float sc=iL(q.x*1.0+.37,.10*smoothstep(.0,.10,t),px);return mix(k,k*(1.-sc),smoothstep(.17,.10,t));}
  const vec3 INKC=vec3(.010),PAPC=vec3(.80);
+ /* the tone t as an engraver's wash with lines over it; from far (px metres a pixel) the lines melt into the wash */
+ vec3 inkC(vec2 u,float t,float px){float k=inkT(u,t,px),w=.05+.95*smoothstep(.03,.80,t),fa=smoothstep(.008,.045,px);return mix(INKC,PAPC,mix(mix(mix(w,1.,.30),w*.16,k),w,fa*.72));}
 `;
 /* ---- the ground ---- */
 var INK_GM=null;
@@ -119,32 +121,36 @@ function inkGround(){if(INK_GM)return INK_GM;const src=planetMat.fragmentShader,
   else if(pave<0.){/* pavement: big slabs, worn */vec4 s=P3(vP,.85,5.);a=.60+.16*(s.b-.5)*nm;k=smoothstep(.035+px,.012,s.g)*.8*nm;w=.35;float kb=smoothstep(.26+px,.26-px,road);a=mix(a,1.05,kb);k=mix(k,0.,kb);k=max(k,ed(road-.27,.022,px)*.9);k=max(k,ed(road,.03,px));}
   else{/* earth: paper with tufts of ink */float tf=smoothstep(.62,.80,c2.b)*(1.-blank);a=.86-.20*smoothstep(.45,.75,c2.r);float s=smoothstep(.055,.02,c1.g)*step(.80,fract(c1.b*7.))*nr;k=s*(1.-blank)*.9+tf*.25*nr*smoothstep(.5,.2,c1.r);k=max(k,ed(pave,.03,px));}
   /* light */float lm=T.a*uNi,ll=dot(lampL(vW,tn),vec3(.33))*.9;float t=mix(.30+.75*d,.24+.14*blank+.16*max(dot(tn,normalize(vec3(.3,.9,.2))),0.)*blank,uNi)+lm*.95+ll;t=a*t;
-  float ink=max(inkT(u,t,px),k*(.25+.75*smoothstep(.0,.5,t)));
+  vec3 col=mix(inkC(u,t,px),INKC,k*(.25+.75*smoothstep(.0,.5,t)));
   /* on the wet stones the lamps stand on their heads: long broken streaks */
   if(w>0.&&uNi>.05){vec3 V=normalize(vW-cameraPosition);float gz=1.-abs(dot(V,n));vec3 sd=normalize(cross(V,n)),up=cross(sd,V);float bu=(c1.b-.5)*mix(.0,.055,nm)+(c1.r-.5)*.02,q=0.;
    for(int i=0;i<14;i++){if(i>=uIn)break;vec3 l=uIl[i].xyz-vW;l-=2.*dot(l,n)*n;float D=length(l);if(D>34.)continue;l/=D;float h=dot(l,sd)+bu,v=dot(l,up)+(c1.b-.5)*.10;q+=smoothstep(.055,.012,abs(h)*(1.+D*.05))*smoothstep(.34,.05,abs(v))*smoothstep(34.,14.,D)*step(0.,dot(l,V));}
-   q*=smoothstep(.25,.85,gz)*mix(.55,smoothstep(.03,.10,c1.g),nr)*w*uNi;ink*=1.-smoothstep(.22,.55,q);}
-  vec3 col=mix(PAPC*(.93+.07*c2.r),INKC,ink);
+   q*=smoothstep(.25,.85,gz)*mix(.55,smoothstep(.03,.10,c1.g),nr)*w*uNi;col=mix(col,PAPC,smoothstep(.22,.55,q));}
   /* the edge of the water */col=mix(col,INKC,smoothstep(.0,-.10,wd));col=mix(col,INKC,ed(wd-.02,.06,px));
-  vec4 pth=vec4(0.);vec3 pno=tn;float pgd=0.;if(uPOn>.5){pth=pathAt(vP,vW,n,tn,dFdx(vP),dFdy(vP),px,pno,pgd);float g=dot(pth.rgb,vec3(.3,.59,.11));col=mix(col,mix(PAPC,INKC,inkT(u,clamp(g*2.4,0.,1.)*mix(1.,.5,uNi)+lm,px)),pth.a);}
+  vec4 pth=vec4(0.);vec3 pno=tn;float pgd=0.;if(uPOn>.5){pth=pathAt(vP,vW,n,tn,dFdx(vP),dFdy(vP),px,pno,pgd);float g=dot(pth.rgb,vec3(.3,.59,.11));col=mix(col,inkC(u,clamp(g*2.4,0.,1.)*mix(1.,.5,uNi)+lm,px),pth.a);}
   gl_FragColor=vec4(col,wd<.45?.98:1.);}`});
   INK_GM.uniforms.uPgc={value:inkP(INK_PG.x,INK_PG.z)};return INK_GM;}
 function inkUpload(U,main){inkLots();U.uHt.value=inkField(main?288:112).texture();U.uN3.value=mineN3();U.uHN.value=0;U.uTN.value=0;if(!main){for(const k in IKW.U)U[k]={value:IKW.U[k].value};U.uIn={value:0};U.uPgc={value:inkP(INK_PG.x,INK_PG.z)};U.uHi={value:inkField2(112).texture()};}else IKW.U.uHi.value=inkField2(288).texture();}
 /* ---- what's built: the kit's patterns (13n1) as a drawing ---- */
 var INK_M=null,INK_GLS=null;
-function inkStuff(){if(INK_M)return INK_M;const b=bkMat(),m=INK_M=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:THREE.DoubleSide});m.shadowSide=THREE.DoubleSide;m.envMapIntensity=0;m.userData.envSet=1;m.userData.U=b.userData.U;
-  m.onBeforeCompile=sh=>{b.onBeforeCompile(sh);Object.assign(sh.uniforms,IKW.U,{uHt:planetMat.uniforms.uHt});
-    sh.fragmentShader=INK_GL+'uniform samplerCube uHt;uniform float uNi,uIR,uInkT;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`#include <opaque_fragment>
+function inkStuff(room){if(!room&&INK_M)return INK_M;const b=bkMat(),m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:THREE.DoubleSide});if(!room)INK_M=m;m.shadowSide=THREE.DoubleSide;m.envMapIntensity=0;m.userData.envSet=1;m.userData.U=b.userData.U;
+  m.onBeforeCompile=sh=>{b.onBeforeCompile(sh);Object.assign(sh.uniforms,IKW.U,{uHt:planetMat.uniforms.uHt},room||{});
+    sh.fragmentShader=INK_GL+'uniform samplerCube uHt;uniform float uNi,uIR,uInkT;\n'+(room?'uniform vec4 uRl[10];uniform int uRn;uniform vec3 uWc,uWx,uWy,uWd;\n':'')+sh.fragmentShader.replace('#include <opaque_fragment>',`#include <opaque_fragment>
      {vec3 nW=normalize(vBn)*(gl_FrontFacing?1.:-1.),dn=normalize(vAw);vec2 u=vBu/256.;float px=max(length(fwidth(vAw))*.75,1e-5),y=length(vAw)-uIR;
-      float al=dot(diffuseColor.rgb,vec3(.3,.59,.11));al=pow(clamp(al,0.,1.),.62);float li=dot(reflectedLight.directDiffuse,vec3(.3,.59,.11))/max(dot(diffuseColor.rgb,vec3(.3,.59,.11)),.03);
-      vec4 T=texture(uHt,normalize(vAw+nW*1.3));float lm=T.a*uNi*(1.-smoothstep(2.6,6.2,y-T.r))*(.62+.38*max(0.,1.-abs(dot(nW,dn))));
-      float amb=mix(.34+.10*dot(nW,dn),.24+.13*dot(nW,normalize(vec3(.5,.6,.3))),uNi);float t=al*(amb+lm*.95+min(li*.85,1.1));float em=dot(bEm,vec3(.33));
-      float ink=inkT(u,t,px);vec3 c=mix(PAPC,INKC,ink);c=mix(c,PAPC*1.25,smoothstep(.10,.45,em));gl_FragColor.rgb=c;}`);};
-  m.customProgramCacheKey=()=>'ink1';return m;}
+      float al=dot(diffuseColor.rgb,vec3(.3,.59,.11));al=pow(clamp(al,0.,1.),.62);float li=dot(reflectedLight.directDiffuse,vec3(.3,.59,.11))/max(dot(diffuseColor.rgb,vec3(.3,.59,.11)),.03);float em=dot(bEm,vec3(.33)),t;
+      `+(room?`/* a room has its own lamps (uRl: place, reach; a reach below 0 is a bare bulb, else a shade that throws a pool downwards) and one window the street's light falls through in stripes */
+      float L=.30+.10*dot(nW,dn);for(int i=0;i<10;i++){if(i>=uRn)break;vec3 l=uRl[i].xyz-vAw;float D=length(l),r=abs(uRl[i].w);l/=max(D,.01);float k=max(0.,1.-D/r);k*=k*2.4;k*=.30+.80*max(dot(nW,l),0.);if(uRl[i].w>0.)k*=.16+.95*smoothstep(.40,.50,dot(l,dn));L+=k;}
+      vec3 wn=cross(uWx,uWy);float wd=dot(uWd,wn);if(abs(wd)>1e-5&&uNi>.02){float s=dot(vAw-uWc,wn)/wd;if(s>.05){vec3 p=vAw-uWd*s-uWc;float a=dot(p,uWx)/dot(uWx,uWx),c=dot(p,uWy)/dot(uWy,uWy),e=fwidth(c)*7.+.01,q=abs(fract(c*7.)-.5);L+=.95*uNi*smoothstep(1.02,.98,abs(a))*smoothstep(1.02,.98,abs(c))*smoothstep(.24-e,.24+e,q)*step(.05,dot(nW,-uWd))*smoothstep(11.,4.,s);}}
+      t=al*(L+min(li*.5,.7));`:`vec4 T=texture(uHt,normalize(vAw+nW*1.3));float lm=T.a*uNi*(1.-smoothstep(2.6,6.2,y-T.r))*(.62+.38*max(0.,1.-abs(dot(nW,dn))));
+      float amb=mix(.34+.10*dot(nW,dn),.24+.13*dot(nW,normalize(vec3(.5,.6,.3))),uNi);t=al*(amb+lm*.95+min(li*.85,1.1));`)+`
+      vec3 c=inkC(u,t,px);c=mix(c,PAPC*1.25,smoothstep(.10,.45,em));gl_FragColor.rgb=c;}`);};
+  const key=room?'ink2r':'ink2';m.customProgramCacheKey=()=>key;return m;}
+/* a room's own paint: its lamps C.il [{p, r}] (K.lit) and the window C.wn {c, x, y, d} */
+function inkRoomStuff(C){const L=C.il||[],V=()=>new THREE.Vector3(),U={uRl:{value:[...Array(10)].map((_,i)=>L[i]?new THREE.Vector4(L[i].p.x,L[i].p.y,L[i].p.z,L[i].r):new THREE.Vector4())},uRn:{value:Math.min(10,L.length)},uWc:{value:C.wn?C.wn.c:V()},uWx:{value:C.wn?C.wn.x:V()},uWy:{value:C.wn?C.wn.y:V()},uWd:{value:C.wn?C.wn.d:V()}};if(L.length>10)console.warn('ink: '+C.id+' has '+L.length+' lamps');return C.rm=inkStuff(U);}
 function inkGlass(){return bkGlass();}
 /* ---- being there ---- */
 function inkG(){if(!IKW.g){IKW.g=new THREE.Group();IKW.g.name='inkwell';IKW.g.visible=false;scene.add(IKW.g);}return IKW.g;}
-function inkEnter(on){inkG().visible=on;planet.material=on?inkGround():planetMat;if(on){inkUpload(planetMat.uniforms,true);if(!LND.on)inkWork();}else IKW.near.n=-1;if(typeof inkGo2==='function')inkGo2(on);}
+function inkEnter(on){inkG().visible=on;planet.material=on?inkGround():planetMat;if(on){inkUpload(planetMat.uniforms,true);if(!LND.on)inkWork();}else IKW.near.n=-1;farBlur.uniforms.uNoir.value=on?2:theme==='noir'?1:0;if(typeof inkGo2==='function')inkGo2(on);}
 /* everything heavy, a few milliseconds a frame on the way there (ms left out: all of it now) */
 function inkWork(ms){if(IKW.done)return;const J=IKW.job||(IKW.job=(function*(){inkLots();yield;yield*inkField().fill();inkField().texture();yield;yield*inkField2().fill();inkField2().texture();mineN3();yield;bkAtlas();yield;if(typeof inkBuild==='function')yield*inkBuild();if(typeof inkPeople==='function')yield*inkPeople();})());
   const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){IKW.done=true;if(ms!=null)gpuAsk(inkG());break;}}
@@ -161,9 +167,10 @@ function inkChunk(o){return{a:bkBuf(),i:bkBuf(),g:bkBuf(),l:bkBuf(),lamps:[],...
 /* f(K,C) draws one structure at a frame, once in full and once plain (K.lo). K.spot(key,x,y,z,yaw) notes a place people use: C.sp[key] {p,f} */
 function*inkMake(id,F,o,f){const C=inkChunk({id,sp:{},F,...o}),r0=INK_R+(o.y??0);for(const lo of[0,1]){if(lo&&o.nolo)continue;const K=bkExt(atlBuild(0,0,0,0,o.seed||7,{frame:F,r0,buf:lo?C.l:C.a,lo:!!lo,st:IKW.ST,nosolid:!!lo}),C);
     K.spot=(k,x,y,z,a=0,e={})=>{if(lo)return null;const p=K.wp(x,y,z),q=K.wp(x+Math.sin(a)*.3,y,z+Math.cos(a)*.3).sub(p).normalize(),s={k,p,f:q,at:id,...e};let kk=k,n=1;while(C.sp[kk])kk=k+(++n);C.sp[kk]=s;s.key=kk;return s;};
+    K.lit=(x,y,z,r=5)=>{if(!lo)(C.il||(C.il=[])).push({p:K.wp(x,y,z),r});};
     const r=f(K,C);if(r&&r.next)yield*r;yield;}yield*inkFlush(C);return C;}
 function*inkFlush(C){const g=inkG(),mk=(b,m,sh)=>{const G=b.geo();if(!G)return null;const o=new THREE.Mesh(G,m);o.raycast=()=>{};o.matrixAutoUpdate=false;o.receiveShadow=!sh;o.castShadow=!!sh;o.userData.lsw=LIT.sw;g.add(o);return o;};
-  C.ma=mk(C.a,inkStuff());yield;C.mi=mk(C.i,inkStuff());yield;C.mg=mk(C.g,inkGlass());if(C.mg){C.mg.renderOrder=2;C.mg.castShadow=false;}C.ml=mk(C.l,inkStuff());if(C.ml){C.ms=new THREE.Mesh(C.ml.geometry,inkStuff());C.ms.raycast=()=>{};C.ms.matrixAutoUpdate=false;C.ms.castShadow=true;C.ms.userData.lsw=LIT.sw;C.ms.layers.set(2);sun.shadow.camera.layers.enable(2);g.add(C.ms);}
+  C.ma=mk(C.a,inkStuff());yield;C.mi=mk(C.i,C.il?inkRoomStuff(C):inkStuff());yield;C.mg=mk(C.g,inkGlass());if(C.mg){C.mg.renderOrder=2;C.mg.castShadow=false;}C.ml=mk(C.l,inkStuff());if(C.ml){C.ms=new THREE.Mesh(C.ml.geometry,inkStuff());C.ms.raycast=()=>{};C.ms.matrixAutoUpdate=false;C.ms.castShadow=true;C.ms.userData.lsw=LIT.sw;C.ms.layers.set(2);sun.shadow.camera.layers.enable(2);g.add(C.ms);}
   const bs=(C.ma||C.ml||C.mi)?.geometry.boundingSphere;if(bs){C.c=bs.center.clone();C.r=bs.radius;}else{C.c=new THREE.Vector3();C.r=0;}C.tri=[C.a.k/3,C.i.k/3,C.g.k/3,C.l.k/3].map(Math.round);C.a=C.i=C.g=C.l=null;IKW.CH.push(C);yield;}
 function inkCull(){const c=camera.position,cl=c.length(),q=SET.gfx,k=q==='low'?.62:q==='medium'?1:1.35,ha=Math.acos(Math.min(1,INK_R/Math.max(INK_R+.01,cl))),hi=cl>INK_R+45;
   for(const C of IKW.CH){const d=c.distanceTo(C.c)-C.r,ang=c.angleTo(C.c),top=C.top||20,vis=ang<ha+Math.acos(INK_R/(INK_R+top))+C.r/INK_R+.05,near=vis&&d<(C.nr||26)*k&&!hi;if(C.ma)C.ma.visible=near||vis&&!C.ml;if(C.ml)C.ml.visible=vis&&!near;if(C.mi)C.mi.visible=vis&&d<(C.ni||10)*k;if(C.mg)C.mg.visible=near;if(C.ms)C.ms.visible=vis&&d<60&&IKW.night<.95;C.near=near;}}
