@@ -47,7 +47,7 @@ function*miniRest(st,face,out){const back=o=>{if(miniFacing(o,face))return false
   for(const rec of Object.values(st.walls||{})){back(makeWall(rec));if(++n%3===0)yield;}
   for(const rec of Object.values(st.floors||{})){back(makeFloor(rec));if(++n%3===0)yield;}
   for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;if(rec.p&&!rec.lot){const d=new V3(...rec.p);if(!(d.lengthSq()>0)||d.normalize().dot(face)>MINI_CULL+.05)continue;}
-    try{STY.thin=1;let o;try{o=makeItem(rec);}finally{STY.thin=0;}if(back(o)&&o.userData.anim)out.anims.push(o);}catch(e){}if(++n%2===0)yield;}
+    try{const o=miniItem(rec);if(back(o)&&o.userData.anim)out.anims.push(o);}catch(e){}if(++n%2===0)yield;}
   if(st.npcs)for(const[id,nn]of Object.entries(st.npcs)){const d=new V3(...nn.p).normalize();if(d.dot(face)>=MINI_CULL)continue;const f=flatNpc(id);f.position.copy(d).multiplyScalar(R+.02);const fw=new V3(...nn.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));out.g.add(f);yield;}}
 function*prepJob(id){if(id==='home'&&profile.homeBoom)return;if(!minis.has(id))for(const _ of refreshMiniJob())yield;const m=minis.get(id);if(!m)return;const g=m.g,U=g.userData,st=m.st;
   /* its far side, or all of it if nobody has got round to it yet (orbTick, 13d, leaves it alone meanwhile) */

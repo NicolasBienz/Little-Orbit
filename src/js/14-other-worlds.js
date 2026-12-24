@@ -84,13 +84,24 @@ function miniAim(){const m=minis.get('pip')||minis.get('home')||[...minis.values
 const MINI_CULL=-.45,MINI_UP=new V3(0,1,0);
 function miniFacing(o,face=MINI_UP){try{const c=new THREE.Box3().setFromObject(o).getCenter(new V3());return c.lengthSq()<1e-6||c.normalize().dot(face)>MINI_CULL;}catch(e){return true;}}
 /* the things standing on a far-off world (walls, floors, items, people), made a few at a time: run inside miniCtx */
+/* a thing for a far-off copy: its thin version (12w8b), and every shape over MINI_TRIS triangles with its corners melted together on a grid of 1/MINI_CELL of its size (5 to 12 cm).
+   Corners only melt with others of the same colour (pal: the spot in the small picture a shape takes its colours from, 13zx-bath and -neon) that face about the same way. One light shape per shape, kept as long as that is */
+var MINI_TRIS=250,MINI_CELL=18,MINI_LOW=new WeakMap();
+function miniLow(ge,pal){let g=MINI_LOW.get(ge);if(g)return g;g=ge;const P=ge.attributes.position,N=ge.attributes.normal,C=ge.attributes.color,T=pal&&ge.attributes.uv,I=ge.index,n=P?P.count:0,m=I?I.count:n;
+  if(m>MINI_TRIS*3&&!ge.groups.length&&!Object.keys(ge.morphAttributes).length&&!Object.values(ge.attributes).some(a=>a.isInstancedBufferAttribute)){if(!ge.boundingBox)ge.computeBoundingBox();const b=ge.boundingBox,sz=b.getSize(new V3()),c=Math.max(Math.min(.12,Math.max(.05,Math.max(sz.x,sz.y,sz.z)/MINI_CELL)),Math.max(sz.x,sz.y,sz.z)/500),at=new Map(),to=new Uint32Array(n),src=[],ps=[],cn=[];
+    for(let i=0;i<n;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);let f=0;if(N){f=1+Math.round(N.getX(i)*1.4)+1+3*(Math.round(N.getY(i)*1.4)+1)+9*(Math.round(N.getZ(i)*1.4)+1);}
+      const k=Math.floor((x-b.min.x)/c)+512*(Math.floor((y-b.min.y)/c)+512*(Math.floor((z-b.min.z)/c)+512*(f+32*(C?Math.round(C.getX(i)*7)+8*Math.round(C.getY(i)*7)+64*Math.round(C.getZ(i)*7):0)+4096*(T?(Math.floor(T.getX(i)*32)&31)+32*(Math.floor(T.getY(i)*32)&31):0))));let j=at.get(k);if(j===undefined){j=src.length;at.set(k,j);src.push(i);ps.push(0,0,0);cn.push(0);}to[i]=j;ps[j*3]+=x;ps[j*3+1]+=y;ps[j*3+2]+=z;cn[j]++;}
+    const J=[],seen=new Set(),q=src.length;for(let i=0;i<m;i+=3){const a=to[I?I.getX(i):i],d=to[I?I.getX(i+1):i+1],e=to[I?I.getX(i+2):i+2];if(a===d||d===e||a===e)continue;const lo=Math.min(a,d,e),hi=Math.max(a,d,e),k=lo+q*(a+d+e-lo-hi+q*hi);if(seen.has(k))continue;seen.add(k);J.push(a,d,e);}
+    if(J.length&&J.length<m*.8){g=new THREE.BufferGeometry();for(const[k,A]of Object.entries(ge.attributes)){const s=A.itemSize,d=new Float32Array(q*s);for(let j=0;j<q;j++)for(let r=0;r<s;r++)d[j*s+r]=k==='position'?ps[j*3+r]/cn[j]:A.getComponent(src[j],r);g.setAttribute(k,new THREE.BufferAttribute(d,s));}g.setIndex(J);g.computeBoundingSphere();g.computeBoundingBox();}}
+  MINI_LOW.set(ge,g);return g;}
+function miniItem(rec){let o;STY.thin=1;try{o=makeItem(rec);}finally{STY.thin=0;}o.traverse(m=>{if(m.isMesh&&m.geometry&&!Array.isArray(m.material))m.geometry=miniLow(m.geometry,/^(bxpal|nx_)/.test(m.material.name));});return o;}
 function* miniContent(st,face,cull,out){const Rf=(st.size||20)/2,keep=o=>{if(!cull||miniFacing(o,face)){out.g.add(o);return true;}return false;};let n=0;
   for(const rec of Object.values(st.walls||{})){keep(makeWall(rec));if(++n%12===0)yield;}
   for(const rec of Object.values(st.floors||{})){keep(makeFloor(rec));if(++n%12===0)yield;}
   /* your rocket is never in a far-off copy: you're in it, and seeing it parked there before you land gives the game away */
   for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;
     if(cull&&rec.p&&!rec.lot){const d=new V3(...rec.p);if(d.lengthSq()>0&&d.normalize().dot(face)<MINI_CULL)continue;}   // never made at all
-    try{STY.thin=1;let o;try{o=makeItem(rec);}finally{STY.thin=0;}if(keep(o)&&o.userData.anim)out.anims.push(o);}catch(e){}if(++n%12===0)yield;}
+    try{const o=miniItem(rec);if(keep(o)&&o.userData.anim)out.anims.push(o);}catch(e){}if(++n%2===0)yield;}
   if(st.npcs)for(const[id,nn]of Object.entries(st.npcs)){const d=new V3(...nn.p);if(cull&&d.clone().normalize().dot(face)<MINI_CULL)continue;const f=flatNpc(id);f.position.copy(d).multiplyScalar(Rf+.02);const fw=new V3(...nn.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));out.g.add(f);}}
 /* run fn as if the far-off world st were the one you're on (its size, its state, its lots) */
 function miniCtx(st,lf,fn){const sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};try{R=(st.size||20)/2;state=st;cutaway=false;showAll=true;LF.clear();for(const[k,v]of lf)LF.set(k,v);return fn();}
