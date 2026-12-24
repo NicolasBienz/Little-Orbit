@@ -189,5 +189,5 @@
 
 <script>
 <!--@loader--></script>
-<script type="module">ASSET.start().then(()=>import("./game.js").catch(e=>{if(!/fetch|load/i.test(e.message))e.inGame=1;throw e;})).then(()=>ASSET.rest(),ASSET.fail);</script>
+<script type="module">ASSET.start().then(()=>ASSET.code().catch(e=>{if(!/fetch|load/i.test(e.message))e.inGame=1;throw e;})).then(()=>ASSET.rest(),ASSET.fail);</script>
 </body></html>
