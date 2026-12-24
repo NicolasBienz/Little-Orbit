@@ -1,0 +1,5 @@
+/* one attack of hands of size z: BATS(z) starts it, BATP(d,o) = a picture d seconds from the moment it lands. o.eye: from the player's eyes, else from the side */
+(()=>{window.BATS=(z,t0=30,up)=>{const B=BOSS;if(!up)BAT(0,24);$('menuWrap').hidden=true;BFIGHT(t0);VIT.inv=1.1;for(const q of B.hands)if(q.a&&q.a.k!=='beat')q.a=null;
+ let t=0,H=[];while(t<12){VIT.inv=1.1;$('menuWrap').hidden=true;ZEN.t=0;BHS.pack=B.hands.filter(q=>q.z===z).map(q=>q.i).concat(B.hands.filter(q=>q.z!==z&&q.z<4).map(q=>q.i));BSTEP(1/30);t+=1/30;H=B.hands.filter(q=>q.a&&q.a.k===z);if(H.length)break;}
+ if(!H.length)return'none';window.BA=H[0].a;return t.toFixed(1)+'s: '+B.hands.filter(q=>q.a&&q.a.k!=='beat').map(q=>'size '+q.z+' lands in '+(q.a.Tb-BEAT.t).toFixed(2)).join(', ');};
+ window.BATP=(d,o={})=>{const a=BA,T=a.Tb+d-BEAT.t;$('menuWrap').hidden=true;ZEN.t=0;if(T>0)BSTEP(T,1/60);VIT.inv=1.1;const m=bhMe();const e=o.eye?[m.x,m.z,m.y+1.7]:[a.x+(o.sx||13),a.z+(o.sz||3),o.sy||4],tt=o.eye?[a.x,a.z,2.5]:[a.x,a.z,2.6];return BPIC(e,tt,o.f||62,o.w||480,o.h||300);};return'ok';})()
