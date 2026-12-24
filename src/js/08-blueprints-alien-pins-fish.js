@@ -271,7 +271,7 @@ $('pinsList').addEventListener('click',e=>{const b=e.target.closest('[data-a]'),
   if(a==='icon'||a==='col'){rebuildPins();commit();renderPins();$('pinHud').innerHTML='';$('mmPins').innerHTML='';}});
 $('pinsList').addEventListener('input',e=>{if(e.target.dataset.a!=='name')return;const row=e.target.closest('.pinRow'),q=allPins().find(x=>x.id===row.dataset.id);if(q){q.name=e.target.value.trim()||'Pin';commit();$('pinHud').innerHTML='';}});
 function makePin(pn){const g=new THREE.Group(),red=std(new THREE.Color(pinCol(pn)).getHex(),.4,0),wh=std(0xffffff,.5,0);
-  if(pn.icon){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='46px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(pn.icon,32,36);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.setScalar(.6);sp.position.y=1.75;g.add(sp);}
+  if(pn.icon){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='46px "Orbit Icons",serif';x.textAlign='center';x.textBaseline='middle';x.fillText(pn.icon,32,36);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.setScalar(.6);sp.position.y=1.75;g.add(sp);}
   const head=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),red);head.position.y=1.15;g.add(head);
   const dot=new THREE.Mesh(new THREE.SphereGeometry(.08,10,8),wh);dot.position.set(0,1.18,.16);g.add(dot);
   const tip=new THREE.Mesh(new THREE.ConeGeometry(.16,.9,12),red);tip.rotation.x=Math.PI;tip.position.y=.6;g.add(tip);
