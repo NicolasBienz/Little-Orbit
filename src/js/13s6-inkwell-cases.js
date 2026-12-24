@@ -19,8 +19,8 @@ const pick=(r,L)=>L[Math.floor(r()*L.length)],mix=(r,L)=>{L=L.slice();for(let i=
 /* cast: {id: {at place, print, hand, clean: never a suspect}} */
 INRC.make=(seed,rank=1,cast,o={})=>{for(let q=0;q<4000;q++){const C=one(seed+q*7919,rank,cast,o);if(C&&!INRC.check(C)){C.seed=seed;return C;}}return null;};
 function one(seed,rk,cast,o){const r=INRC.rnd(seed),ids=Object.keys(cast),keep={};for(const i of ids)keep[cast[i].at]=keep[cast[i].at]||i;
- const at=o.at||pick(r,Object.keys(INRC.OB).filter(p=>keep[p]&&!(o.not||[]).includes(p)));const v=keep[at];if(!v)return null;
- const n=o.n||(rk<2?3:rk<5?4:5),pool=mix(r,ids.filter(i=>i!==v&&!cast[i].clean));if(pool.length<n)return null;const cul=pool[0],sus=pool.slice(0,n),inn=sus.slice(1),by=mix(r,ids.filter(i=>!sus.includes(i)&&i!==v));
+ const at=o.at||pick(r,Object.keys(INRC.OB).filter(p=>keep[p]&&!(o.not||[]).includes(p)));const v=o.v||keep[at];if(!v)return null;
+ const n=o.n||(rk<2?3:rk<5?4:5),pool=mix(r,ids.filter(i=>i!==v&&!cast[i].clean));if(o.cul){const j=pool.indexOf(o.cul);if(j>=0)pool.splice(j,1);pool.unshift(o.cul);}if(pool.length<n)return null;const cul=pool[0],sus=pool.slice(0,n),inn=sus.slice(1),by=mix(r,ids.filter(i=>!sus.includes(i)&&i!==v));
  /* traces: people keep their fingers and their better hand, shoes and pockets change from case to case */
  const T=rk<2?['sole','print']:rk<4?mix(r,['sole','print','hand']).slice(0,2).concat('carry'):['sole','print','hand','carry'],X={},S={};
  for(const i of sus)X[i]={sole:pick(r,TR.sole),print:cast[i].print,hand:cast[i].hand,carry:pick(r,TR.carry)};
@@ -31,7 +31,7 @@ function one(seed,rk,cast,o){const r=INRC.rnd(seed),ids=Object.keys(cast),keep={
  const say=(i,ok)=>{const k=w();if(!k)return false;al[i]={pl:cast[k].at,w:k,ok,why:ok?null:pick(r,['closed','notseen','other'])};return true;};if(!say(cul,0))return null;
  const L=mix(r,inn),sh=rk>=3?1:0;L.forEach((i,j)=>{if(j<sh){if(!say(i,0))return;const y=w();if(y)sec[i]={k:pick(r,INRC.SEC),y};}else if(j<sh+Math.max(1,Math.floor((n-1)/2)))say(i,1);else al[i]={pl:null,w:null,ok:null,why:pick(r,['bed','walk','radio'])};});
  for(const i of sus)if(!al[i])return null;for(const i of inn)if(al[i].ok===0&&!sec[i])return null;
- /* motives: his own, and a couple of others who'd have had a reason too */const mk=mix(r,INRC.MOT),mot={},tell=mix(r,ids.filter(i=>i!==cul));let m=0;for(const i of[cul,...mix(r,inn).slice(0,rk<2?1:2)])mot[i]={k:mk[m++],g:tell.find(g=>g!==i&&!Object.values(mot).some(q=>q.g===g))};
+ /* motives: his own, and a couple of others who'd have had a reason too */const mk=mix(r,INRC.MOT),mot={},tell=mix(r,ids.filter(i=>i!==cul));let m=0;if(o.mot){mk.splice(mk.indexOf(o.mot),1);mk.unshift(o.mot);}for(const i of[cul,...mix(r,inn).slice(0,rk<2?1:2)])mot[i]={k:mk[m++],g:tell.find(g=>g!==i&&!Object.values(mot).some(q=>q.g===g))};
  const doc={pl:cast[cul].at===at?cast[mot[cul].g].at:cast[cul].at,k:mot[cul].k};
  return{seed,rk,at,v,ob:o.ob||pick(r,INRC.OB[at]),h:8+Math.floor(r()*4),how:pick(r,INRC.HOW),cul,sus:mix(r,sus),T,S,X,al,sec,mot,doc,late,own};}
 /* everything there is to learn */
