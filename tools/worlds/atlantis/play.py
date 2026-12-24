@@ -13,7 +13,7 @@ ev=lambda c:post('/eval',c).decode()
 run=lambda s:['js','PLAYT+=%f;NODRAW(%d,.04);0'%(s,max(1,round(s/.04)))]
 K={'w':'KeyW','a':'KeyA','s':'KeyS','d':'KeyD','space':'Space','c':'KeyC','shift':'ShiftLeft'}
 if sys.argv[3]=='start':
-    for f in('tools/headless/vclock.js','tools/headless/plock.js','tools/worlds/atlantis/hand.js'):print(ev(open(f).read()))
+    for f in('tools/headless/vclock.js','tools/headless/plock.js','tools/worlds/atlantis/hand.js','tools/worlds/atlantis/hut.js'):print(ev(open(f).read()))
     print(ev('window.PLAYT=0;window.TLN=TL.length;window.__r0=renderer.render;1'));sys.argv[3:]=['wait:.5']
 ev('if(!window.__rr){window.__rr=renderer.render;renderer.render=(s,c)=>{s.updateMatrixWorld();if(c&&!c.parent)c.updateMatrixWorld();};}1')
 do([run(.25)])
