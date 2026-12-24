@@ -425,13 +425,9 @@ function parkMake(rec){const g=new THREE.Group(),Rr=rec?.R||R,drop=(x,z)=>-(x*x+
   /* landing plates: a raised octagon of steel with a glowing ring, and a service post at the walkway end with the bay's number light */
   PARK_BAYS.forEach(([x,z],i)=>{const p=at(new THREE.Mesh(PARK_OCT,PARK_PAD_M),x,z,.1);p.scale.set(1.62,.06,1.62);
     const r=at(new THREE.Mesh(PARK_RING,i===0?NEON_M[3]:NEON_M[2]),x,z,.135);r.scale.set(1.5,1,1.5);
-    const inward=z>0?-1:1,pz=z+inward*2.05,px=x+1.6;if(typeof parkDress==='function'){parkDress(at,'post',px,pz,inward>0?0:Math.PI,i,st);return;}/* 13zx-shops */const post=at(new THREE.Mesh(BOX,POLE_M),px,pz,.65);post.scale.set(.32,1.3,.32);
-    const cap=at(new THREE.Mesh(BOX,FRAME_M),px,pz,1.34);cap.scale.set(.42,.08,.42);const lamp=at(new THREE.Mesh(BOX,i===0?NEON_M[3]:NEON_M[0]),px,pz+inward*.165,1.05);lamp.scale.set(.22,.3,.02);
-    const hose=at(new THREE.Mesh(new THREE.TorusGeometry(.16,.035,5,12,Math.PI*1.4),RAIL_M),px+.17,pz,.55);hose.rotation.y=Math.PI/2;});
+    const inward=z>0?-1:1,pz=z+inward*2.05,px=x+1.6;parkDress(at,'post',px,pz,inward>0?0:Math.PI,i,st);});/* 13zx-shops */
   /* lamp posts along the walkways: a pole, an arm over the path and a glowing head */
-  for(let x=-W2+4;x<W2-2;x+=8)for(const[z,sd]of[[-1.35,1],[1.35,-1],[6.95,-1],[-6.95,1]]){if(Math.abs(z)>6&&((x/8|0)%2))continue;if(typeof parkDress==='function'){parkDress(at,'lamp',x,z,sd>0?0:Math.PI,1,st);continue;}
-    const pl=at(new THREE.Mesh(CYL,POLE_M),x,z,2.4);pl.scale.set(.07,4.8,.07);const arm=at(new THREE.Mesh(BOX,POLE_M),x,z+sd*.45,4.75);arm.scale.set(.07,.07,.9);
-    const hd=at(new THREE.Mesh(BOX,FRAME_M),x,z+sd*.9,4.7);hd.scale.set(.34,.12,.5);const lt=at(new THREE.Mesh(BOX,NEON_M[2]),x,z+sd*.9,4.63);lt.scale.set(.28,.03,.42);}
+  for(let x=-W2+4;x<W2-2;x+=8)for(const[z,sd]of[[-1.35,1],[1.35,-1],[6.95,-1],[-6.95,1]]){if(Math.abs(z)>6&&((x/8|0)%2))continue;parkDress(at,'lamp',x,z,sd>0?0:Math.PI,1,st);}
   /* the gate over the main walkway, at the -x end */
   {const x=-W2-.6;for(const z of[-1.9,1.9]){const c=at(new THREE.Mesh(BOX,FRAME_M),x,z,2.6);c.scale.set(.6,5.2,.6);const n=at(new THREE.Mesh(BOX,NEON_M[1]),x+.31,z,2.6);n.scale.set(.03,5,.12);}
     const b=at(new THREE.Mesh(BOX,FRAME_M),x,0,5.6);b.scale.set(.7,1.3,5.2);for(const sd of[1,-1]){const p=at(new THREE.Mesh(PLANE1,parkGateMat()),x+sd*.36,0,5.6);p.scale.set(4.9,.77,1);p.rotateY(sd>0?Math.PI/2:-Math.PI/2);}
@@ -469,18 +465,9 @@ const CITY_ITEMS=[
   /* a tower round a plaza: rec.h height, rec.w/rec.d size, rec.v colours, rec.scr screens, rec.blade a sign */
   {id:'ctower',name:'Tower',cat:'city',th:'desert',city:1,price:0,make(rec){/* drawn with the rest of the skyline (skyGroup), instanced */return new THREE.Group();}},
   /* a giant billboard on a truss tower */
-  {id:'cboard',name:'Billboard',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group(),w=rec?.w||10,h=rec?.h||5.6,y=rec?.by||6;
-    for(const x of[-w*.3,w*.3]){bx(g,.5,y,.5,POLE_M,x,y/2,-.4);for(let k=0;k<Math.floor(y/1.5);k++){const b=bx(g,.06,1.9,.06,POLE_M,x,k*1.5+.75,-.4);b.rotation.z=k%2?.7:-.7;}const kk=new THREE.Mesh(BOX,CITY_INK);kk.scale.set(.62,y,.62);kk.position.set(x,y/2,-.4);g.add(kk);}
-    cityScreen(g,w,h,rec?.ad||0,0,y+h/2,0,0);return cityMerge(g);}},
+  {id:'cboard',name:'Billboard',cat:'city',th:'desert',city:1,price:0,make:LATER},
   /* a hologram sign in front of an empty lot: its size and price, glowing */
-  {id:'csale',name:'For sale sign',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group();cy(g,.06,1.3,POLE_M,0,.65,0);
-    const key=`${rec?.w||3}x${rec?.hh||3}x${rec?.price||0}`;let sm=SALE_M.get(key);if(!sm){
-    const c=cityCv(256,160,(x,w,h)=>{x.fillStyle='rgba(6,20,26,.92)';x.fillRect(0,0,w,h);x.strokeStyle='#3cff9a';x.lineWidth=6;x.strokeRect(5,5,w-10,h-10);
-      x.fillStyle='#3cff9a';x.font='900 36px system-ui';x.textAlign='center';x.fillText('FOR SALE',w/2,50);x.fillStyle='#fff';x.font='800 26px system-ui';
-      x.fillText(`${rec?.w||3} × ${rec?.hh||3} lot · ₵${fmt(rec?.price||0)}`,w/2,92);x.fillStyle='#ffd84a';x.font='700 20px system-ui';x.fillText('right click to buy',w/2,130);});
-    /* readable from both sides (a double-sided plane would show it mirrored from behind); one picture per size, shared */sm=new THREE.MeshBasicMaterial({map:cityTex(c),toneMapped:false,transparent:true,opacity:.95});SALE_M.set(key,sm);}
-    for(const r of[0,Math.PI]){const p=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1),sm);p.position.set(0,1.75,r?-.045:.005);p.rotation.y=r;g.add(p);}
-    const k=new THREE.Mesh(BOX,CITY_INK);k.scale.set(1.66,1.06,.03);k.position.set(0,1.75,-.02);g.add(k);return cityMerge(g);}},
+  {id:'csale',name:'For sale sign',cat:'city',th:'desert',city:1,price:0,make:LATER},
   /* the rocket car park downtown */
   {id:'cpark',name:'Rocket car park',cat:'city',th:'desert',city:1,price:0,make(rec){return parkMake(rec);}},
   /* (old saves only: the desert's cacti) */
@@ -656,57 +643,17 @@ function storeLotOwned(){if(storeHere())return!!storeMine();return!!profile.stor
 
 /* ---------- the Neon City branch of the skill tree (K): things from the market planet to build at home. LED light bars
    and arches, a vending machine (earns a little), LED screens playing the city's adverts, elevated highway sections and a
-   ramp, and a store front (earns the most), the furthest out. Built here because they use the city's own materials ---------- */
-var XSHOP_N=['NOODLES','24/7','RAMEN','PARTS','ARCADE','SUSHI','BAR','TECH'],XSHOP_C=['#ff3fb8','#19f0ff','#ffc84a','#3cff9a','#9a6bff','#ff7a2a'];
-const glowM=c=>{const m=new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(2.2),toneMapped:false});return m;};
-var XVEND_TX=null;
-function xvendTex(){if(XVEND_TX)return XVEND_TX;const c=cityCv(256,512,(x,w,h)=>{x.fillStyle='#0c1424';x.fillRect(0,0,w,h);x.fillStyle='#19f0ff';x.fillRect(0,0,w,64);x.fillStyle='#04121a';x.font='900 40px system-ui';x.textAlign='center';x.fillText('COLA',w/2,46);
-    const cols=['#ff3a2e','#3cff9a','#ffc84a','#ff3fb8','#7fd6ff'];for(let r=0;r<5;r++){x.fillStyle='rgba(180,220,255,.14)';x.fillRect(12,80+r*72,w-24,62);for(let k=0;k<5;k++){x.fillStyle=cols[(r+k)%5];x.beginPath();x.roundRect(22+k*44,88+r*72,30,48,6);x.fill();x.fillStyle='rgba(255,255,255,.5)';x.fillRect(27+k*44,92+r*72,5,38);}
-      x.fillStyle='#e8f6ff';x.fillRect(12,140+r*72,w-24,4);}});XVEND_TX=cityTex(c);return XVEND_TX;}
-var XHWY_TX=null;
-function xhwyTex(){if(XHWY_TX)return XHWY_TX;const c=cityCv(256,512,(x,w,h)=>{x.fillStyle='#24262b';x.fillRect(0,0,w,h);for(let i=0;i<4000;i++){x.fillStyle=Math.random()<.5?'#33363c':'#18191c';x.globalAlpha=.3;x.fillRect(Math.random()*w,Math.random()*h,2,2);}x.globalAlpha=1;
-    x.fillStyle='#e8e4d8';x.fillRect(14,0,6,h);x.fillRect(w-20,0,6,h);x.fillStyle='#ffc84a';for(let y=0;y<h;y+=64)x.fillRect(w/2-4,y,8,36);});XHWY_TX=cityTex(c);XHWY_TX.wrapT=THREE.RepeatWrapping;return XHWY_TX;}
-var XSHOP_TX={};
-function xshopTex(i){const k=i%XSHOP_N.length;if(XSHOP_TX[k])return XSHOP_TX[k];const col=XSHOP_C[k%XSHOP_C.length];const c=cityCv(512,384,(x,w,h)=>{
-    const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffe2b0');g.addColorStop(1,'#b8662a');x.fillStyle=g;x.fillRect(0,0,w,h);
-    /* shelves and goods inside */for(let r=0;r<3;r++){x.fillStyle='#5a3a22';x.fillRect(0,90+r*90,w,8);for(let s=0;s<14;s++){x.fillStyle=XSHOP_C[(s+r+k)%XSHOP_C.length];x.fillRect(10+s*36,62+r*90,24,28);}}
-    x.fillStyle='rgba(0,0,0,.55)';x.fillRect(300,170,40,140);x.beginPath();x.arc(320,160,18,0,7);x.fill();/* the shopkeeper */
-    x.fillStyle='rgba(255,255,255,.15)';x.beginPath();x.moveTo(0,h);x.lineTo(120,0);x.lineTo(180,0);x.lineTo(60,h);x.fill();x.strokeStyle='#0b0d14';x.lineWidth=10;x.strokeRect(0,0,w,h);x.beginPath();x.moveTo(w*.62,0);x.lineTo(w*.62,h);x.stroke();});
-  const s=cityCv(512,96,(x,w,h)=>{x.fillStyle='#0a0b12';x.fillRect(0,0,w,h);x.strokeStyle=col;x.lineWidth=5;x.shadowColor=col;x.shadowBlur=14;x.strokeRect(8,8,w-16,h-16);x.fillStyle=col;x.font='900 58px system-ui';x.textAlign='center';x.fillText(XSHOP_N[k],w/2,70);x.shadowBlur=0;x.fillStyle='rgba(255,255,255,.6)';x.fillText(XSHOP_N[k],w/2,70);});
-  return XSHOP_TX[k]={win:cityTex(c),sign:cityTex(s),col};}
+   ramp, and a store front (earns the most), the furthest out. The rows only: they are drawn in 13zx-city and
+   13zx-shops, the shop counters, billboards and sale signs too ---------- */
 const XITEMS=[
-  {id:'xled',name:'LED light bar',cat:'home',th:'earth',price:120,skill:'x1',colors:NEONC,make(rec){const g=new THREE.Group(),m=glowM(col(rec,NEONC));cy(g,.16,.08,FRAME_M,0,.04,0);bx(g,.14,2.3,.14,FRAME_M,0,1.2,0);
-    bx(g,.06,2.1,.03,m,0,1.2,.085);bx(g,.06,2.1,.03,m,0,1.2,-.085);sp(g,m,0,2.4,0,.09);cy(g,.12,.06,POLE_M,0,2.32,0);return g;}},
-  {id:'xledarch',name:'LED arch',cat:'home',th:'earth',price:260,skill:'x1',colors:NEONC,make(rec){const g=new THREE.Group(),m=glowM(col(rec,NEONC));
-    for(let i=0;i<=12;i++){const a=i/12*Math.PI,x0=Math.cos(a)*1.1,y0=Math.sin(a)*1.6+.15;const s=bx(g,.12,.4,.12,FRAME_M,x0,y0,0);s.rotation.z=a;const l=bx(g,.05,.36,.05,m,x0*1.06,y0*1.02+.0,.0);l.rotation.z=a;}
-    for(const sx of[-1,1])bx(g,.3,.15,.3,POLE_M,sx*1.1,.075,0);return g;}},
-  {id:'xvend',name:'Vending machine',cat:'home',th:'earth',price:420,skill:'x2',machine:1,grow:30,value:3,make(){const g=new THREE.Group();bx(g,.9,1.95,.7,std(0x1b2130,.35,.6),0,.975,0);
-    const f=new THREE.Mesh(PLANE1,new THREE.MeshStandardMaterial({map:xvendTex(),emissiveMap:xvendTex(),emissive:0xffffff,emissiveIntensity:1.1,roughness:.2}));f.scale.set(.62,1.5,1);f.position.set(-.08,1.12,.352);g.add(f);
-    bx(g,.66,1.56,.04,std(0xbfe8ff,.05,.2),-.08,1.12,.37).material.transparent=true;bx(g,.2,1.2,.05,FRAME_M,.32,1.2,.36);bx(g,.12,.18,.02,glowM('#3cff9a'),.32,1.45,.39);
-    bx(g,.1,.04,.02,std(0x888888,.3,.9),.32,1.2,.39);bx(g,.56,.2,.06,std(0x0a0c12,.4,.6),-.08,.22,.37);bx(g,.92,.08,.72,glowM('#19f0ff'),0,1.98,0);bx(g,.9,.06,.06,glowM('#ff3fb8'),0,.04,.35);
-    const k=new THREE.Mesh(BOX,CITY_INK);k.scale.set(.96,2.02,.76);k.position.y=.99;g.add(k);return g;}},
-  {id:'xscreen',name:'LED screen',cat:'home',th:'earth',price:900,skill:'x3',make(rec){const g=new THREE.Group(),ad=((rec&&rec.seed)||Math.floor(Math.random()*1e4))%ADS.length;if(rec&&rec.seed==null)rec.seed=ad;
-    for(const sx of[-1,1]){bx(g,.16,2.6,.16,POLE_M,sx*1.3,1.3,-.25);bx(g,.5,.1,.5,FRAME_M,sx*1.3,.05,-.25);}const s=cityScreen(g,3.2,1.8,ad,0,2.5,0,0);adObj(ad).home=1;return g;}},
-  {id:'xwscreen',name:'Portrait screen',cat:'home',th:'earth',price:600,skill:'x3',make(rec){const g=new THREE.Group(),ad=((rec&&rec.seed)||Math.floor(Math.random()*1e4))%ADSP.length;if(rec&&rec.seed==null)rec.seed=ad;
-    bx(g,.8,.08,.5,FRAME_M,0,.04,0);bx(g,.12,.6,.12,POLE_M,0,.3,-.05);cityScreen(g,1,1.8,ad,0,1.55,0,0,true);adObj(ad,true).home=1;return g;}},
-  {id:'xhwy',name:'Highway section',cat:'home',th:'earth',price:1200,skill:'x4',quarter:1,make(){const g=new THREE.Group(),L=4,W=3,H=3;
-    const deck=new THREE.Mesh(BOX,[CONC_M,CONC_M,new THREE.MeshStandardMaterial({map:xhwyTex(),roughness:.85}),CONC_M,CONC_M,CONC_M]);deck.scale.set(W,.35,L);deck.position.y=H;g.add(deck);
-    for(const z of[-L/2+.6,L/2-.6]){bx(g,.7,H-.2,.7,CONC_M,0,(H-.2)/2,z);bx(g,2.6,.35,.8,CONC_M,0,H-.3,z);}
-    for(const sx of[-1,1]){bx(g,.14,.55,L,CONC_M,sx*(W/2-.07),H+.45,0);bx(g,.06,.06,L,glowM('#19f0ff'),sx*(W/2-.15),H+.6,0);
-      cy(g,.05,2.4,POLE_M,sx*(W/2-.1),H+1.4,0);bx(g,.7,.06,.06,POLE_M,sx*(W/2-.4),H+2.6,0);bx(g,.4,.06,.18,glowM('#ffc84a'),sx*(W/2-.65),H+2.56,0);}
-    return g;}},
-  {id:'xhwyramp',name:'Highway ramp',cat:'home',th:'earth',price:1400,skill:'x4',quarter:1,make(){const g=new THREE.Group(),L=6,W=3,H=3,a=Math.atan2(H,L);
-    const deck=new THREE.Mesh(BOX,[CONC_M,CONC_M,new THREE.MeshStandardMaterial({map:xhwyTex(),roughness:.85}),CONC_M,CONC_M,CONC_M]);deck.scale.set(W,.35,Math.hypot(L,H));deck.position.set(0,H/2,0);deck.rotation.x=a;g.add(deck);
-    bx(g,2.6,H*.45,.8,CONC_M,0,H*.22,-L/4);for(const sx of[-1,1]){const r=bx(g,.14,.55,Math.hypot(L,H),CONC_M,sx*(W/2-.07),H/2+.4,0);r.rotation.x=a;const n=bx(g,.06,.06,Math.hypot(L,H),glowM('#ff3fb8'),sx*(W/2-.15),H/2+.55,0);n.rotation.x=a;}return g;}},
-  {id:'xshop',name:'Store front',cat:'home',th:'earth',price:2500,skill:'x5',machine:1,grow:30,value:20,make(rec){const g=new THREE.Group(),i=((rec&&rec.seed)||Math.floor(Math.random()*1e4));if(rec&&rec.seed==null)rec.seed=i;const T2=xshopTex(i),W=3.8,D=2,H=3.2;
-    bx(g,W,H,D,std(0x2b2e36,.7,.3),0,H/2,0);bx(g,W+.2,.3,D+.2,FRAME_M,0,H+.15,0);bx(g,W,.12,D,ROOF_M,0,H+.31,0);
-    const win=new THREE.Mesh(PLANE1,new THREE.MeshStandardMaterial({map:T2.win,emissiveMap:T2.win,emissive:0xffffff,emissiveIntensity:.9,roughness:.15}));win.scale.set(W-.5,1.9,1);win.position.set(0,1.25,D/2+.01);g.add(win);
-    bx(g,W-.4,.1,.12,FRAME_M,0,.25,D/2+.05);bx(g,.1,2.05,.1,FRAME_M,-W/2+.2,1.25,D/2+.05);bx(g,.1,2.05,.1,FRAME_M,W/2-.2,1.25,D/2+.05);
-    const sg=new THREE.Mesh(PLANE1,new THREE.MeshBasicMaterial({map:T2.sign,toneMapped:false}));sg.material.color.setScalar(1.5);sg.scale.set(W-.4,.68,1);sg.position.set(0,2.72,D/2+.08);g.add(sg);bx(g,W-.25,.8,.1,FRAME_M,0,2.72,D/2+.02);
-    /* a striped awning */for(let k=0;k<8;k++){const s=bx(g,(W-.2)/8,.05,.9,k%2?std(0xf2f2ee,.8,0):new THREE.MeshStandardMaterial({color:new THREE.Color(T2.col),roughness:.7}),-W/2+.1+(k+.5)*(W-.2)/8,2.28,D/2+.42);s.rotation.x=.35;}
-    bx(g,W-.2,.06,.06,glowM(T2.col),0,2.18,D/2+.85);for(const sx of[-1,1])bx(g,.08,H,.08,glowM(T2.col),sx*(W/2+.04),H/2,D/2+.04);
-    for(let k=0;k<2;k++){bx(g,.9,.5,.5,ROOF_M,-.8+k*1.4,H+.6,-.2);cy(g,.18,.05,FRAME_M,-.8+k*1.4,H+.87,-.2);}
-    const ink=new THREE.Mesh(BOX,CITY_INK);ink.scale.set(W+.08,H+.08,D+.08);ink.position.y=H/2;g.add(ink);return g;}}];
+  {id:'xled',name:'LED light bar',cat:'home',th:'earth',price:120,skill:'x1',colors:NEONC,make:LATER},
+  {id:'xledarch',name:'LED arch',cat:'home',th:'earth',price:260,skill:'x1',colors:NEONC,make:LATER},
+  {id:'xvend',name:'Vending machine',cat:'home',th:'earth',price:420,skill:'x2',machine:1,grow:30,value:3,make:LATER},
+  {id:'xscreen',name:'LED screen',cat:'home',th:'earth',price:900,skill:'x3',make:LATER},
+  {id:'xwscreen',name:'Portrait screen',cat:'home',th:'earth',price:600,skill:'x3',make:LATER},
+  {id:'xhwy',name:'Highway section',cat:'home',th:'earth',price:1200,skill:'x4',quarter:1,make:LATER},
+  {id:'xhwyramp',name:'Highway ramp',cat:'home',th:'earth',price:1400,skill:'x4',quarter:1,make:LATER},
+  {id:'xshop',name:'Store front',cat:'home',th:'earth',price:2500,skill:'x5',machine:1,grow:30,value:20,make:LATER}];
 for(const x of XITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{xled:.25,xledarch:.6,xvend:.55,xscreen:.9,xwscreen:.4,xhwy:1.4,xhwyramp:1.6,xshop:1.6});
 SKILL_TREES.push({id:'city',name:'Neon City',col:'#ff3fb8',nodes:[
   {id:'x1',name:'Master builder',cost:1,items:[],icon:'brick',desc:'Building gives you twice the XP',got:'Building gives twice the XP'},
@@ -748,20 +695,8 @@ function mshopKeeper(si,g){const S=MSHOPS[si%MSHOPS.length],h=new THREE.Group();
           #include <dithering_fragment>`);};
         mt.customProgramCacheKey=()=>pk+'|tint'+si;MSHOP_SKIN[key]=mt;}o.material=mt;});h.add(c);});
   return h;}
-function mshopSignTex(si){const S=MSHOPS[si%MSHOPS.length];const c=cityCv(512,128,(x,w,h)=>{x.fillStyle='#0a0810';x.fillRect(0,0,w,h);x.strokeStyle=S.c;x.lineWidth=6;x.shadowColor=S.c;x.shadowBlur=14;x.strokeRect(8,8,w-16,h-16);
-  x.font='64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.shadowBlur=0;x.fillText(S.i,64,68);
-  const T=S.n.toUpperCase();let fs=44;x.font=`900 ${fs}px system-ui`;while(x.measureText(T).width>370&&fs>18){fs-=2;x.font=`900 ${fs}px system-ui`;}x.fillStyle=S.c;x.shadowBlur=14;x.fillText(T,300,68);x.shadowBlur=0;x.fillStyle='rgba(255,255,255,.55)';x.fillText(T,300,68);});return cityTex(c);}
-var MSHOP_SIGN={};
-{const def={id:'cshop',name:'Shop counter',cat:'city',th:'desert',city:1,price:0,make(rec){const si=(rec&&rec.shop)||0,S=MSHOPS[si%MSHOPS.length],g=new THREE.Group(),neon=new THREE.MeshBasicMaterial({color:new THREE.Color(S.c).multiplyScalar(2.2),toneMapped:false});
-    bx(g,2.8,.85,.7,std(0x3a3550,.55,.3),0,.425,.35);bx(g,2.9,.08,.8,std(0x5a5468,.3,.5),0,.89,.35);bx(g,2.8,.06,.04,neon,0,.8,.72);bx(g,2.8,.04,.04,neon,0,.06,.72);
-    for(let i=0;i<4;i++)bx(g,.6,.5,.02,std(new THREE.Color(S.c).multiplyScalar(.35).getHex(),.7,.1),-1.05+i*.7,.42,.71);
-    /* goods on the counter */for(let i=0;i<5;i++){const c=new THREE.Color(S.c).offsetHSL(i*.07,0,(i%2)*.1);bx(g,.22,.16+(i%3)*.08,.2,std(c.getHex(),.6,.1),[-1.15,-.8,.8,1.15,-.45][i],1.01+(i%3)*.04,.55);}
-    for(const sx of[-1,1])cy(g,.05,3,POLE_M,sx*1.4,1.5,.65);bx(g,3.1,.12,1.2,std(0x23262e,.6,.4),0,3.02,.15);bx(g,3.1,.05,.05,neon,0,2.95,.75);
-    const sm=MSHOP_SIGN[si]||(MSHOP_SIGN[si]=new THREE.MeshBasicMaterial({map:mshopSignTex(si),toneMapped:false}));sm.color.setScalar(1.4);const sg=new THREE.Mesh(PLANE1,sm);sg.scale.set(2.6,.65,1);sg.position.set(0,2.55,.76);g.add(sg);
-    const st=cityMerge(g),keep=new THREE.Group();keep.add(st);const k=mshopKeeper(si,keep);k.position.set(0,.95,-.2);k.rotation.y=Math.PI;
-    keep.userData.anim=t=>{const show=camera.position.distanceTo(keep.getWorldPosition(_mshV))<45;k.visible=show;if(show){k.position.y=.97+.05*Math.sin(t*2.2+si);k.rotation.y=Math.PI+.25*Math.sin(t*.7+si*1.7);}};return keep;}};
+{const def={id:'cshop',name:'Shop counter',cat:'city',th:'desert',city:1,price:0,make:LATER};
   ITEMS.push(def);ITEM_BY.cshop=def;RAD.cshop=1.3;}
-var _mshV=new V3();
 /* every plaza tower gets a shop in front of its ground floor, the kinds taking turns */
 function storeShops(st){if(!st||st.shopsV===1)return st;let i=0,keep=R;R=(st.size||STORE_SIZE)/2;
   try{const tw=Object.entries(st.items).filter(([,x])=>x.type==='ctower');for(const[k,t]of tw){const p=new V3(...t.p).normalize(),f=new V3(...t.f);f.addScaledVector(p,-f.dot(p)).normalize();

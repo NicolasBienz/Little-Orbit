@@ -38,7 +38,7 @@ const mat=c=>std(c,.85,0);
 const glow=(c,i=2.2)=>new THREE.MeshStandardMaterial({color:0,emissive:c,emissiveIntensity:i,roughness:.4});
 const addM=(c,v)=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(v),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
 const DARK=std(0x1a1c24),DARK2=std(0x2a2e3a,.35,.7),BLACK=std(0x07070a,.3,.2);
-const G_CY=glow(0x19f0ff),G_PK=glow(0xff2fb4),G_GR=glow(0x3dff8a),G_OR=glow(0xff9a3c,3);
+const G_CY=glow(0x19f0ff),G_GR=glow(0x3dff8a);
 const WOOD=mat(0x8a5a32),WOOD_D=mat(0x5a3a22),SOIL=mat(0x5a3a24),SOIL_D=mat(0x3e2716),LEAF=mat(0x3f8f2f),LEAF_D=mat(0x2f6f22),
   STONE=mat(0x8a8680),IRON=std(0x333333,.5,.6),WHITE=mat(0xf2efe6),RED=mat(0xa83a2a),STRAW=mat(0xd9b54a),ORANGE=mat(0xe0782a),YEL=mat(0xf0c838),WATER=std(0x3a7fb0,.1,.2);
 function bx(g,w,h,d,m,x=0,y=0,z=0){const o=new THREE.Mesh(BOX,m);o.scale.set(w,h,d);o.position.set(x,y,z);g.add(o);return o;}
@@ -401,6 +401,8 @@ const NGLOW=new THREE.MeshBasicMaterial({color:0xfffdf2});
 const INKM=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{w:{value:.022}},vertexShader:`uniform float w;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);mv.xyz+=n*w*min(1.,-mv.z*.35+.4);gl_Position=projectionMatrix*mv;}`,fragmentShader:`void main(){gl_FragColor=vec4(.02,.02,.02,1.);}`});
 function inkOut(g){const add=[];g.traverse(m=>{if(m.isMesh&&!m.userData.ink&&m.material!==NGLOW)add.push(m);});for(const m of add){const s=new THREE.Mesh(m.geometry,INKM);s.userData.ink=1;s.raycast=()=>{};m.add(s);}return g;}
 const ncyl=(g,m,r1,r2,h,x=0,y=0,z=0,seg=14)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m);o.position.set(x,y,z);g.add(o);return o;};
+/* a thing drawn in a later file (12w8b's styled() puts its make there) */
+const LATER=()=>new THREE.Group();
 const ITEMS=[
  {id:'nstairs',name:'Ink staircase',cat:'stairs',th:'noir',price:300,stairs:true,make(){const g=new THREE.Group();steps(g,NL,NK);bx(g,.05,3,.05,NK,-.5,1.5,-.9);bx(g,.05,3,.05,NK,.5,1.5,-.9);return inkOut(g);}},
  {id:'ndesk',name:'Detective desk',cat:'home',th:'noir',price:180,make(){const g=new THREE.Group();bx(g,1.5,.08,.75,ND,0,.78,0);bx(g,.45,.74,.7,NM,-.5,.37,0);bx(g,.06,.74,.06,NK,.68,.37,.3);bx(g,.06,.74,.06,NK,.68,.37,-.3);
@@ -549,35 +551,17 @@ const ITEMS=[
    for(const[x,y,z,s]of[[0,.35,0,.6],[.45,.22,.2,.35],[-.35,.2,-.25,.32]]){const o=new THREE.Mesh(rockGeo(s,x*5+y*3+z),m);o.position.set(x,y,z);o.rotation.set(x*3,z*5,y*2);rk.add(o);}g.add(rk);
    g.userData.anim=()=>{const p=growP(rec,120);rk.scale.setScalar(.2+.8*p);};g.userData.anim(0);return g;}},
  {id:'neonstairs',name:'Neon stairs',cat:'stairs',th:'cyber',price:900,stairs:true,make(){const g=new THREE.Group();steps(g,DARK2,G_CY);return g;}},
- /* neon city */
- {id:'vend',name:'Snack vendor',cat:'neon',th:'cyber',price:650,make(){const g=new THREE.Group();bx(g,.95,2.05,.75,DARK2,0,1.025,0);
-   bx(g,.6,1.25,.03,new THREE.MeshStandardMaterial({color:0,emissive:0xff2fb4,emissiveMap:TEX.led,emissiveIntensity:2}),-.1,1.25,.38);
-   bx(g,.12,1.5,.03,G_CY,.36,1.15,.38);bx(g,.55,.16,.05,BLACK,-.1,.35,.38);bx(g,.97,.05,.77,G_CY,0,2.04,0);return g;}},
- {id:'sign',name:'Neon sign',cat:'neon',th:'cyber',price:420,make(){const g=new THREE.Group();cy(g,.05,2.4,DARK2,0,1.2,0);cy(g,.2,.08,DARK,0,.04,0);
-   const m=new THREE.MeshStandardMaterial({color:0,emissive:0xffffff,emissiveMap:TEX.sign,emissiveIntensity:2.2});bx(g,1.5,.62,.1,m,0,2.6,0);
-   const ph=Math.random()*9;g.userData.anim=t=>{m.emissiveIntensity=((t*1.3+ph)%6)<.15?.25:2.2;};return g;}},
- {id:'pod',name:'Sleep pod',cat:'neon',th:'cyber',price:1800,colors:NEONC,make(rec){const g=new THREE.Group();bx(g,1.75,.36,.95,DARK2,0,.18,0);
-   const c=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.9,6,16),new THREE.MeshStandardMaterial({color:0x55e0ff,transparent:true,opacity:.35,roughness:.08,metalness:.9}));c.rotation.z=Math.PI/2;c.position.y=.78;g.add(c);
-   bx(g,1.77,.04,.97,tint(rec,NEONC,c=>glow(c)),0,.37,0);bx(g,.3,.12,.5,std(0xff2fb4,.8,.1),-.55,.44,0);return g;}},
- {id:'desk',name:'Hacker desk',cat:'neon',th:'cyber',price:900,make(){const g=new THREE.Group();bx(g,1.5,.06,.72,DARK2,0,.76,0);bx(g,.06,.76,.66,DARK,-.7,.38,0);bx(g,.06,.76,.66,DARK,.7,.38,0);
-   bx(g,.9,.5,.03,new THREE.MeshStandardMaterial({color:0,emissive:0x3dff8a,emissiveMap:TEX.term,emissiveIntensity:1.8}),0,1.2,-.22);bx(g,.06,.2,.06,DARK,0,.88,-.25);
-   bx(g,.55,.02,.16,glow(0x19f0ff,1),0,.8,.08);cy(g,.24,.06,std(0x2b1838,.9,.05),0,.48,.62);cy(g,.04,.45,DARK,0,.24,.62);return g;}},
- {id:'plant',name:'Holo plant',cat:'neon',th:'cyber',price:260,colors:NEONG,make(rec){const g=new THREE.Group();const p=new THREE.Mesh(new THREE.CylinderGeometry(.28,.2,.45,16),DARK2);p.position.y=.225;g.add(p);ring(g,.28,.025,G_PK,.45);
-   const l=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,1),new THREE.MeshBasicMaterial({color:new THREE.Color(col(rec,NEONG)).multiplyScalar(1.8),wireframe:true}));l.position.y=1;g.add(l);
-   const ph=Math.random()*6;g.userData.anim=t=>{l.rotation.y=t*.5+ph;l.position.y=1+.05*Math.sin(t*2+ph);};return g;}},
- {id:'lamp',name:'Street lamp',cat:'neon',th:'cyber',price:380,make(){const g=new THREE.Group();cy(g,.18,.15,DARK,0,.075,0);cy(g,.06,3.6,DARK2,0,1.8,0);bx(g,.8,.06,.06,DARK2,.38,3.58,0);bx(g,.42,.07,.26,G_OR,.72,3.52,0);
-   return g;}},/* its light on the ground is real light now (13e), not a painted disc */
- {id:'sofa',name:'Lounge sofa',cat:'neon',th:'cyber',price:1100,colors:NEON,make(rec){const g=new THREE.Group(),f=std(0x2b1838,.9,.05);bx(g,1.7,.42,.85,f,0,.21,0);bx(g,1.7,.55,.22,f,0,.62,-.32);bx(g,.2,.6,.85,f,-.75,.3,0);bx(g,.2,.6,.85,f,.75,.3,0);
-   bx(g,1.72,.03,.87,tint(rec,NEON,c=>glow(c)),0,.43,0);const c=std(0x3a2050,.9,.05);bx(g,.62,.12,.6,c,-.33,.48,.05);bx(g,.62,.12,.6,c,.33,.48,.05);return g;}},
- {id:'rack',name:'Server rack',cat:'neon',th:'cyber',price:1500,make(){const g=new THREE.Group();bx(g,.85,2.15,.8,DARK,0,1.075,0);
-   const m=new THREE.MeshStandardMaterial({color:0,emissive:0xffffff,emissiveMap:TEX.led,emissiveIntensity:1.6});bx(g,.68,1.9,.02,m,0,1.08,.41);bx(g,.87,.04,.82,G_CY,0,2.16,0);
-   const ph=Math.random()*6;g.userData.anim=t=>{m.emissiveIntensity=1.3+.5*Math.sin(t*6+ph);};return g;}},
- {id:'holo',name:'Hologram',cat:'neon',th:'cyber',price:2400,colors:NEONC,make(rec){const g=new THREE.Group();cy(g,.55,.18,DARK2,0,.09,0);ring(g,.5,.03,G_CY,.19);
-   const c=new THREE.Mesh(new THREE.ConeGeometry(.55,1.5,32,1,true),addM(col(rec,NEONC),.35));c.material.side=THREE.DoubleSide;c.rotation.x=Math.PI;c.position.y=.95;g.add(c);
-   const k=new THREE.Mesh(new THREE.TorusKnotGeometry(.26,.07,80,10),addM(col(rec,NEONC),1.6));k.position.y=1.3;g.add(k);
-   g.userData.anim=t=>{k.rotation.y=t*.9;k.rotation.x=Math.sin(t*.7)*.4;k.position.y=1.3+.06*Math.sin(t*1.7);};return g;}},
- {id:'palm',name:'Neon palm',cat:'neon',th:'cyber',price:550,colors:NEON,make(rec){const g=new THREE.Group(),gm=tint(rec,NEON,c=>glow(c));cy(g,.12,2.8,DARK2,0,1.4,0);[.5,1.1,1.7,2.3].forEach(y=>ring(g,.14,.025,gm,y));
-   for(let k=0;k<7;k++){const a=k/7*Math.PI*2,o=bx(g,1.3,.04,.16,gm,Math.cos(a)*.6,2.6,-Math.sin(a)*.6);o.rotation.set(0,a,-.45);}return g;}},
+ /* neon city: the rows only, they are drawn in 13zx-neon */
+ {id:'vend',name:'Snack vendor',cat:'neon',th:'cyber',price:650,make:LATER},
+ {id:'sign',name:'Neon sign',cat:'neon',th:'cyber',price:420,make:LATER},
+ {id:'pod',name:'Sleep pod',cat:'neon',th:'cyber',price:1800,colors:NEONC,make:LATER},
+ {id:'desk',name:'Hacker desk',cat:'neon',th:'cyber',price:900,make:LATER},
+ {id:'plant',name:'Holo plant',cat:'neon',th:'cyber',price:260,colors:NEONG,make:LATER},
+ {id:'lamp',name:'Street lamp',cat:'neon',th:'cyber',price:380,make:LATER},/* its light on the ground is real light (13e) */
+ {id:'sofa',name:'Lounge sofa',cat:'neon',th:'cyber',price:1100,colors:NEON,make:LATER},
+ {id:'rack',name:'Server rack',cat:'neon',th:'cyber',price:1500,make:LATER},
+ {id:'holo',name:'Hologram',cat:'neon',th:'cyber',price:2400,colors:NEONC,make:LATER},
+ {id:'palm',name:'Neon palm',cat:'neon',th:'cyber',price:550,colors:NEON,make:LATER},
 ];
 const ITEM_BY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 

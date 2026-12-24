@@ -178,7 +178,7 @@ ITEM_BY.csale.make=rec=>{const g=new THREE.Group(),w=rec?.w||3,h=rec?.hh||3,pr=r
  {const D=new THREE.LOD();for(const far of[0,1]){const A=new THREE.Group();for(const{g:ge,m}of once('sale',SALE)){const k=new THREE.Mesh(far?NX.low(ge,.06):ge,m);k.userData.noShadow=1;k.receiveShadow=true;if(far)k.raycast=()=>{};A.add(k);}D.addLevel(A,far*18);}g.add(D);}const f=BK.face||(BK.face=(()=>{const a=new THREE.PlaneGeometry(1.60,1.0),b=a.clone().rotateY(PI);a.translate(0,1.75,.0285);b.translate(0,1.75,-.0285);return mergeGeometries([a,b]);})());g.add(new THREE.Mesh(f,sm));return g;};
 }
 /* light versions for far off, for everything of this group */
-NX.lod(['vend','sign','pod','desk','plant','lamp','sofa','rack','holo','palm','xled','xledarch','xvend','xscreen','xwscreen']);NX.lod(['xhwy','xhwyramp'],{cell:.10,far:32});NX.lod(['xshop','cshop'],{cell:.06});
+NX.lod(['plant','xled'],{cell:.018});NX.lod(['vend','sign','pod','desk','lamp','sofa','rack','holo','palm','xledarch','xvend','xscreen','xwscreen']);NX.lod(['xhwy','xhwyramp'],{cell:.10,far:32});NX.lod(['xshop','cshop'],{cell:.06});
 /* the visitors' parked rockets: the light version from 45 m on (full detail 200 m away was a third of all this planet's triangles) */
 {const pa=parkAnim,v=new V3(),near=(o,on)=>{let L=o.userData.nxL;if(!L){L=[];o.traverse(q=>{if(q.isMesh&&!q.isSkinnedMesh&&!q.isInstancedMesh&&(q.geometry.index?q.geometry.index.count:q.geometry.attributes.position.count)>900){q.updateWorldMatrix(true,false);const s=q.getWorldScale(v).x||1;L.push([q,q.geometry,s]);}});Object.defineProperty(o.userData,'nxL',{value:L,enumerable:false,configurable:true});o.userData.nxN=1;}
   if(o.userData.nxN===on)return;o.userData.nxN=on;for(const[q,g,s]of L)q.geometry=on?g:NX.low(g,.10/s);};
