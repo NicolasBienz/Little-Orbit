@@ -32,11 +32,12 @@ function MZRcarve(st,C){
  /* the small ones, at dead ends: single chests, and vaults behind a cracked wall */
  if(plan){const E=[],used=Object.values(st.items).filter(i=>i.p&&i.type!=='mzsafe').map(i=>new V(...i.p));for(let c=0;c<G.C;c++){if(of.has(c)||safe.has(c)||boss.has(c))continue;const o=[0,1,2,3].filter(k=>open.has(mzEdge(c,G.nb[c*4+k])));if(o.length===1&&!of.has(G.nb[c*4+o[0]]))E.push([c,G.nb[c*4+o[0]]]);}
   for(const t in KD)if(KD[t].end)for(let i=0;i<KD[t].n;i++)for(let k=0;k<260&&E.length;k++){const[c,n]=E[Math.floor(rnd()*E.length)],o=mzCellDir(c,new V()),l=m(o,land);if(l<24||(i<1&&l>70&&k<150)||used.some(p=>m(p,o)<(k<150?24:14)))continue;used.push(o);st.mzRm.push({t,c:[c],q:[[c,n]],s:Math.floor(rnd()*1e6),x:{},e:1});break;}}
- for(const r of st.mzRm)if(r.e){claim(r);if(KD[r.t]&&KD[r.t].crack&&!r.x.o)open.delete(mzEdge(...r.q[0]));}
- C.rooms=of;MZRM.cd.set(st.mazeSeed,of);if(MZRM.cd.size>4)MZRM.cd.delete(MZRM.cd.keys().next().value);}
+ const crk=new Set();for(const r of st.mzRm)if(r.e){claim(r);if(KD[r.t]&&KD[r.t].crack&&!r.x.o){const e=mzEdge(...r.q[0]);open.delete(e);crk.add(e);}}
+ C.rooms=of;of.crk=crk;MZRM.cd.set(st.mazeSeed,of);if(MZRM.cd.size>4)MZRM.cd.delete(MZRM.cd.keys().next().value);}
 /* asked by 13zx-maze when it lays the walls: is this cell in a room (wide floor, an arch at its doors)? is this side one of their doors? */
 function MZRMcell(st,c){const m=MZRM.cd.get(st.mazeSeed),r=m&&m.get(c);return!!r&&!r.e;}
 /* a room with a floor of its own: no old slabs there */function MZRMown(st,c){const m=MZRM.cd.get(st.mazeSeed),r=m&&m.get(c);return!!r&&!!(MZRM.K[r.t]&&MZRM.K[r.t].floor);}
+/* a cracked wall: 13h9e draws it and breaks it, nobody else puts one there */function MZRMcrk(st,e){const m=MZRM.cd.get(st.mazeSeed);return!!m&&!!m.crk&&m.crk.has(e);}
 function MZRMany(st,c){const m=MZRM.cd.get(st.mazeSeed);return!!m&&m.has(c);}
 {
 const V3=THREE.Vector3,PI=Math.PI,_a=new V3(),_b=new V3(),_c=new V3(),X=MZRM,at=(...a)=>MZRN.at_(...a),snd=(n,g=.5,o={})=>{try{sample(n,{g,...o});}catch(e){}};X.snd=snd;
@@ -45,7 +46,7 @@ const nogo=st=>{const s=new Set();for(const r of st.mzRm||[])if(!r.e&&!(X.K[r.t]
 /* ================= shapes: flat, bent when made ================= */
 const SH=X.SH={};X.shape=(k,f)=>{SH[k]=f;};
 const bend=g=>{const P=g.attributes.position,n=P.count,r=[];const Q=g.attributes.normal,v=new V3(),u=new V3(),q=new THREE.Quaternion(),up=new V3(0,1,0);for(let i=0;i<n;i++){v.set(P.getX(i),0,P.getZ(i));const y=P.getY(i);v.y=R0;u.copy(v).normalize();P.setXYZ(i,u.x*(R0+y),u.y*(R0+y)-R0,u.z*(R0+y));if(!Q.isInterleavedBufferAttribute){q.setFromUnitVectors(up,u);v.set(Q.getX(i),Q.getY(i),Q.getZ(i)).applyQuaternion(q);Q.setXYZ(i,v.x,v.y,v.z);}}g.boundingSphere=null;g.boundingBox=null;g.computeBoundingSphere();return g;},R0=100;
-const geo=X.geo=k=>{const g=zxGeo('mzs|'+k,SH[k]);if(!g.userData.bent){g.userData.bent=1;bend(g);}return g;};
+const geo=X.geo=k=>{const g=zxGeo('mzs|'+k,SH[k]);if(!g.userData.bent){g.userData.bent=1;bend(g);if(k==='goo'){/* soft waves instead of flat squares */const P=g.attributes.position,N=g.attributes.normal;for(let i=0;i<P.count;i++){if(Math.abs(N.getY(i))<.8||P.getY(i)>.33)continue;const x=P.getX(i),z=P.getZ(i),s=Math.sign(N.getY(i)),a=.16*Math.sin(z*1.9+x*.6),b=.16*Math.sin(x*1.7-z*.8),l=Math.hypot(a,1,b);N.setXYZ(i,s*a/l,s/l,s*b/l);}}}return g;};
 const mesh=X.mesh=(k,plain)=>{const g=geo(k),m=plain?zxMesh(g):zxInked(g);m.castShadow=false;m.traverse(o=>{if(o.isMesh)o.castShadow=false;});return m;};
 {const j0=MZRN.jobs;MZRN.jobs=L=>{if(j0)j0(L);for(const k in SH)L.push(()=>zxSmooth(geo(k)));};}
 /* ================= the gate of a lair, and the house over it ================= */
@@ -56,7 +57,7 @@ MZRN.shape('shouse',K=>{const S=()=>bm(BM.rock,K.pick(MZX_ST)),L=5.4;for(let j=0
 /* ================= a room comes and goes ================= */
 const frame=r=>{const o=new V3();for(const c of r.c)o.add(mzCellDir(c,_a));o.normalize();const[a,b]=r.q[0],S=MZRN.side(a,mzSideTo(a,b)),z=S.z.clone().addScaledVector(o,-S.z.dot(o)).normalize(),x=new V3().crossVectors(o,z);let hx=0,hz=0;const G=mzGrid(),s=new Set(r.c);for(const c of r.c)for(let k=0;k<4;k++)if(!s.has(G.nb[c*4+k]))for(const P of G.cor[c*4+k]){_a.copy(P).multiplyScalar(R0/P.dot(o));hx=Math.max(hx,Math.abs(_a.dot(x)));hz=Math.max(hz,Math.abs(_a.dot(z)));}return{W:{o,x,z},hx,hz};};
 const loc=X.loc=(Q,p,out={})=>{const d=p.dot(Q.W.o),k=R0/d;out.x=p.dot(Q.W.x)*k;out.z=p.dot(Q.W.z)*k;return out;};
-function make(r){const D=X.K[r.t];if(!D)return null;const F=frame(r),Q={r,D,...F,g:new THREE.Group(),q:[],th:[],sol:[],en:[],pl:[],lamps:[],gates:[],t:0,in:false,near:99,d:F.W.o.clone(),st:state};scene.add(Q.g);
+function make(r){const D=X.K[r.t];if(!D)return null;const F=frame(r),Q={r,D,...F,g:new THREE.Group(),q:[],th:[],sol:[],en:[],pl:[],lamps:[],gates:[],t:0,in:false,near:99,d:F.W.o.clone(),ws:state};scene.add(Q.g);
  Q.step=f=>{Q.q.push(f);};
  Q.put=(k,x=0,z=0,o={})=>{const m=(o.g||(SH[k]?mesh:MZRN.mesh))(k,o.plain);MZRN.set(m,Q.W,x,z,o.y||0,o.a||0);if(o.s)m.scale.setScalar(o.s);Q.g.add(m);return m;};
  Q.so=(x,z,rr,h=2)=>{const e=new THREE.Object3D();e.position.copy(MZRN.at(Q.W,x,z));Q.sol.push({g:e,r:rr,h});MZRN.solids.push(Q.sol[Q.sol.length-1]);return Q.sol[Q.sol.length-1];};
@@ -83,7 +84,7 @@ X.loot=(tier=0,k=1)=>{const r=Math.random,x=(typeof buffMul==='function'?buffMul
  /* now and then a whole weapon (13zx-weapons) */if(typeof WPN!=='undefined'&&WPN.drop&&r()<[.03,.09,.28][tier]){try{const id=WPN.drop('maze',tier);if(id)o[id]=1;}catch(e){}}return o;};
 X.give=(o,p,name='Chest')=>{const u=p.clone().normalize();for(let i=0;i<14;i++)MZRN.bit('gold',p,.10+.05*Math.random(),u,2.6);snd('ck-clink',.5);if(CREATIVE&&o.credits){o={...o};delete o.credits;}lootGive(o);lootCard(name,o,40);xpGain(40);PW.count('maze','schests');};
 /* ================= every frame ================= */
-const drop=Q=>{try{Q.D.off&&Q.D.off(Q);}catch(e){console.error(e);}for(const t of Q.th)t.off();for(const s of Q.sol.slice())Q.unso(s);for(const e of Q.en.slice())Q.unhit(e);for(const p of Q.pl){const i=X.plats.indexOf(p);if(i>=0)X.plats.splice(i,1);}for(const l of Q.lamps){const i=MZX.lamps.indexOf(l);if(i>=0)MZX.lamps.splice(i,1);}for(const g of Q.gates){if(!g.open&&MZ.open&&Q.st===state&&!MZRD.on)MZ.open.add(g.e);if(g.box.parent)g.box.parent.remove(g.box);}scene.remove(Q.g);Q.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData.own&&o.geometry)o.geometry.dispose();});};
+const drop=Q=>{if(X.dropped)X.dropped(Q);try{Q.D.off&&Q.D.off(Q);}catch(e){console.error(e);}for(const t of Q.th)t.off();for(const s of Q.sol.slice())Q.unso(s);for(const e of Q.en.slice())Q.unhit(e);for(const p of Q.pl){const i=X.plats.indexOf(p);if(i>=0)X.plats.splice(i,1);}for(const l of Q.lamps){const i=MZX.lamps.indexOf(l);if(i>=0)MZX.lamps.splice(i,1);}for(const g of Q.gates){if(!g.open&&MZ.open&&Q.ws===state&&!MZRD.on)MZ.open.add(g.e);if(g.box.parent)g.box.parent.remove(g.box);}scene.remove(Q.g);Q.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData.own&&o.geometry)o.geometry.dispose();});};
 X.off=()=>{for(const Q of X.on)drop(Q);X.on=[];};
 const _l={};let wait=0;
 X.tick=dt=>{if(X.sv>0&&(X.sv-=dt)<=0)try{save();}catch(e){}if(!MZ.on||!state.maze||MZRD.on||!fp){if(X.on.length)X.off();if(!MZ.on)X.st=null;return;}
