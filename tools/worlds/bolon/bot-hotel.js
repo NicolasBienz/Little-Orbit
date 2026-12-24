@@ -1,5 +1,5 @@
 /* The bot (bot.js, load it first) learns the hotel: BSHIFT('hoport'|'hohouse'|'hodesk'|'hoserv'|'hoboss',{lv,sk,skill,ev}). It walks straight through walls: this tests the work, not the way. */
-(()=>{BHF.ride=up=>{const s=up?BOL.spots.hotel.find(s=>s.k==='lift1'):BOL.spots.hotel.find(s=>s.k==='lift');fp.p.copy(s.p).normalize();fp.y=s.p.length()-R;};
+(()=>{if(!window.KEYS)BHF.ride=up=>{const s=up?BOL.spots.hotel.find(s=>s.k==="lift1"):BOL.spots.hotel.find(s=>s.k==="lift");fp.p.copy(s.p).normalize();fp.y=s.p.length()-R;};
 const best=M=>M.slice().sort((a,b)=>(b.hurry||0)-(a.hurry||0))[0];
 BBOT.hoport=(S,M)=>{const x=S.x,me=x.B.filter(b=>b.st==='me'),up=BHF.isUp(),ev=M.filter(m=>m.ev);if(ev.length)return ev.find(m=>m.put)||ev[0];const loose=M.find(m=>m.t==='Restless case'&&m.a==='Catch it');if(loose)return loose;const lift=M.find(m=>m.lift!=null),full=me.length>=2;
   if(!up){const cab=M.find(m=>m.cab);if(cab)return cab;const g=M.filter(m=>m.d&&m.a==='Pick it up');if(!full&&g.length)return best(g);return lift;}
