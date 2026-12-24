@@ -53,7 +53,7 @@ num('burp',{cls:'smg',open:{bolt:.058},need:{iron:20,wood:8},price:4200,rank:2,d
 /* The Wasp: tiny and nervous. A flick of the wrist throws the magazine out, the gun turns once round his finger, the next one goes up through the grip */
 {const A=T(1.75,{gun:'0 O|.12 -.02,.06,.02,16,-10,-20|.24 -.02,.09,.03,26,14,44 in|.36 -.02,.09,.02,24,-6,-24|.42 -.03,.10,.02,30,-6,-30|.96 -.03,.10,.02,30,-6,-30|1.06 -.03,.115,.02,33,-6,-27|1.18 -.03,.10,.02,28,-6,-28|1.42 0,.02,0,5,0,3|1.75 O',
    L:'0 fore grip|.16 .12,-.08,.10 open|.40 pouch two|.62 mag two|.96 mag two|1.10 .05,-.12,0 open|1.34 fore open|1.44 fore grip|1.75 fore grip',
-   mag:'0 0|.20 0|.24 0,-.02,0|.40 .10,-.36,.02,0,10,-90 lin|.46 .16,-.62,.02,0,20,-160 lin|.47 off|.50 .15,-.29,-.06,-20,0,-20|.66 .04,-.16,0|.94 0,-.012,0|1.0 0 in',body:'0 0|.2 6,3,0,0,-8,6|.7 4,0,0,0,-16,6|1.1 2,0,0,0,-12,4|1.75 0'},'.22 magout|.44 drop|1.0 slap|1.42 grab');
+   mag:'0 0|.20 0|.24 0,-.02,0|.40 .10,-.36,.02,0,10,-90 lin|.46 .16,-.62,.02,0,20,-160 lin|.47 off|.50 .15,-.29,-.06,-20,0,-20|.66 .04,-.16,0|.94 0,-.012,0|1.0 0 in',body:'0 0|.2 6,3,0,0,-8,6|.7 4,0,0,0,-16,6|1.1 2,0,0,0,-12,4|1.75 0'},'.22 magout|.44 drop|1.0 magin|1.0 slap|1.42 grab');
 const spin='0 O|.10 0,.03,0,10,0,-6|.20 0,.05,0,-110,0,0 lin|.30 0,.05,0,-230,0,0 lin|.42 0,.04,0,-366,0,0|.50 0,.02,0,-356,0,0';
 num('wasp',{cls:'smg',open:{bolt:.040},need:{iron:14,copper:4},price:3600,rank:1,dmg:.5,rate:18,auto:1,mag:24,ammo:'light',load:'mag',reach:[14,30],spread:{hip:3.4,aim:2.0,move:1.3},
   kick:{up:.62,side:.75,back:.014,settle:.13,pattern:[[1,.4],[1,.9],[.7,-.6],[.6,-1],[.6,.8],[.5,1],[.5,-.9]]},aim:{fov:58},slow:1,fire:shot(.0555,{bolt:.040},{stock:'0 0|.02 1.6|.05 0'}),last:last(.0555,{bolt:.040}),reload:A,
