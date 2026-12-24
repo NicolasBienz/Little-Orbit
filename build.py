@@ -88,6 +88,69 @@ def flag_pictures():
             json.dump(now, f, indent=1, sort_keys=True)
 
 
+WORDS = {'return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'instanceof', 'else', 'do', 'yield', 'await'}
+
+
+def slim(s):
+    """the code without its comments, for the copies that go online: a line stays on its line, so an error's line number still fits. tools/check_slim.mjs compares the two, piece by piece"""
+    out, i, n, last, deep = [], 0, len(s), '', []   # last: the last thing that wasn't space, to tell a pattern /x/ from a division; deep: open braces, None where a `${ began
+    token = re.compile(r'[A-Za-z_$\u00a1-\uffff][\w$\u00a1-\uffff]*|\d[\w.]*|\s+|.', re.S)
+    pattern = re.compile(r'/(?:[^/\\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/[a-z]*')
+    text = {q: re.compile(q + r'(?:[^\\%s]|\\.)*' % q + q, re.S) for q in '\'"'}
+
+    def template(i):   # from just after ` or } to just after the next ` or ${
+        j = i
+        while s[j] != '`' and s[j:j + 2] != '${':
+            j += 2 if s[j] == '\\' else 1
+        return (j + 1, False) if s[j] == '`' else (j + 2, True)
+    while i < n:
+        c = s[i]
+        if c == '/' and s[i + 1] == '/':
+            i = s.find('\n', i)
+            if i < 0:
+                break
+            while out and out[-1].isspace() and '\n' not in out[-1]:
+                out.pop()
+            continue
+        if c == '/' and s[i + 1] == '*':
+            j = s.index('*/', i) + 2
+            lines = s.count('\n', i, j)
+            out.append('\n' * lines if lines else ' ' if (out and (out[-1][-1:].isalnum() or out[-1][-1:] in '_$+-/')) else '')
+            i = j
+            continue
+        if c in text:
+            m = text[c].match(s, i)
+            i, last = m.end(), 'x'
+            out.append(m.group())
+            continue
+        if c == '`' or (c == '}' and deep and deep[-1] is None):
+            if c == '}':
+                deep.pop()
+            j, more = template(i + 1)
+            if more:
+                deep.append(None)
+            out.append(s[i:j])
+            i, last = j, '(' if more else 'x'
+            continue
+        if c == '/' and (not last or last in WORDS or not (last[-1].isalnum() or last[-1] in '_$)]}')):
+            m = pattern.match(s, i)
+            if m:
+                out.append(m.group())
+                i, last = m.end(), 'x'
+                continue
+        m = token.match(s, i)
+        t = m.group()
+        i = m.end()
+        if t == '{':
+            deep.append('{')
+        elif t == '}' and deep:
+            deep.pop()
+        out.append(t)
+        if not t.isspace():
+            last = t
+    return ''.join(out)
+
+
 flag_pictures()
 models = [p('models', n + '.glb') for n in read(p('models/ORDER')).split()]
 files = {}
@@ -119,6 +182,8 @@ for f in fonts:
         fontcss += '@font-face{font-family:"%s";src:url(%s) format("woff2");font-weight:300 700;font-display:block}\n' % (stem(f), rel(f))
 css = fontcss + ''.join(read(f) for f in sorted(glob.glob(p('src/css/*.css'))))
 js = ''.join(read(f) for f in sorted(glob.glob(p('src/js/*.js'))))
+if release or artifact:
+    js = slim(js)
 loader = read(p('src/loader.js'))
 
 

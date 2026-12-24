@@ -16,7 +16,7 @@ A Sims-like building game on a tiny spherical planet, in a 1930s rubber-hose car
   Pictures: `images/*.webp` (playstyle badges `ps_*`, Exploration skill pictures `pk_*`, rendered in `blender/playstyles`; item icons `ic_*`; Diary portraits `dc_*`), `imgUri(name)`. A new file is picked up by the build.
 - Saved data goes only through `STORE` (00; never localStorage directly): `STORE.get/set/text/put`. A desktop version puts save files behind it with `window.orbitSaves`. Never rename a save key.
 - Nothing may be loaded from another site: three.js is in `vendor/three` (r160, the addons used; a new addon must be copied there), the menu font in `fonts/`.
-- The artifact holds 64 MiB in all, at most 256 files a publish; build.py prints the size and stops if there are too many files.
+- The artifact holds 64 MiB in all, at most 256 files a publish; build.py prints the size and stops if there are too many files. The copies that go online carry no comments (`slim` in build.py); after `--artifact` run `node tools/check_slim.mjs game.js dist-artifact/game.js` (same code, token by token).
 - After building: `node --check` on a **.mjs** copy (`/tmp/m.mjs`; on game.js itself it misses errors), test in headless Chromium, `python3 build.py --artifact`, then republish the artifact with publish_files (every file in `dist-artifact/`, `mode:"replace"`;
   get its live version with get_artifact; it may be shared, so pass shared_live as it says) and push.
 - When telling the user, say "updated the artifact", not "published".
