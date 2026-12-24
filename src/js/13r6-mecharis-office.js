@@ -5,7 +5,7 @@ var MCO={t:0,s:null,fine:0,jam:new Map(),n:0,aw:0,cards:[]},MCF_AWARD=[[5,300,40
 /* ================= once a second: how is it going ================= */
 MCO.scan=()=>{const M=[],need={},short={},over={};for(const N of FAC.nodes.values())if(MCM[N.rec.type]&&FAC_KINDS[N.kind])M.push(N);let e=0;for(const N of M){const rc=facRec(N.kind,N.rec),sp=mcfOc()&&N.rec.oc||1;e+=N.R.use||0;for(const t in rc.need)need[t]=(need[t]||0)+mcfPer(rc,rc.need[t])*sp;}
   /* missing: a machine waits for it, and more is wanted than there is */for(const N of M)if(N.R.why&&(N.R.use||0)<.93)for(const t of N.R.why){const g=mcfPerMin('m',t)+mcfPerMin('l',t);short[t]=Math.max(short[t]||0,need[t]-g);}
-  for(const N of M)if(N.R.st===3&&(N.R.use||0)<.85){const t=facGood(facRec(N.kind,N.rec));over[t]=(over[t]||0)+1;}for(const l of mcfS().ln)if(l.full)over[MCD[l.n].g]=(over[MCD[l.n].g]||0)+1;
+  for(const N of M)if(N.R.st===3&&(N.R.use||0)<.85){const t=facGood(facRec(N.kind,N.rec));over[t]=(over[t]||0)+1;}for(const l of mcfS().ln)if(l.full)over[MCFD[l.n].g]=(over[MCFD[l.n].g]||0)+1;
   return MCO.s={M,eff:M.length?e/M.length:0,need,short,over};};
 /* stars: how busy, and that there's something to be busy with */
 MCO.stars=s=>{if(!s||!s.M.length)return 0;const e=s.eff*(MCFX.pw.trip>0?0:1),k=[.4,.6,.78,.9,.97].filter(x=>e>=x).length;return Math.min(k,s.M.length<2?2:s.M.length<4?3:s.M.length<5?4:5);};
@@ -46,8 +46,8 @@ function mcfCardAt(i){const[,w]=MCF_CARDS[i],n=MCF_CARDS.slice(0,i).filter(c=>c[
 MCO.card=i=>{const id=MCF_CARDS[i][0],S=mcfS(),r=MCF_ALT.find(q=>q.id===id);if(!r||S.cards[id])return;S.cards[id]=1;PW.found('mecharis','c_'+id);PW.pts('mecharis',60);PW.save();sample('paper-rustle-soft',{g:.6});PW.card({t:'Punched card',n:FAC_GOODS[facGood(r)].n,ic:ICON[facGood(r)],rows:Object.entries(r.need).map(([t,n])=>[FAC_GOODS[t].n,mcfN(mcfPer(r,n))]).concat([['Makes',mcfN(mcfPer(r))+' a minute']]),big:1});const m=MCO.cards[i];if(m){m.g.visible=false;m.s.off();}};
 function mcfCardMesh(stand){const G=new THREE.Group(),M=c=>new THREE.MeshToonMaterial({color:c}),add=(g,c,y,z=0,rx=0)=>{const m=new THREE.Mesh(g,M(c));m.position.set(0,y,z);m.rotation.x=rx;m.castShadow=true;m.raycast=()=>{};G.add(m);return m;};if(stand){add(new THREE.CylinderGeometry(.16,.22,.12,14),0x3a3f4a,.06);add(new THREE.CylinderGeometry(.05,.06,.9,10),0xc98a3a,.55);add(new THREE.BoxGeometry(.56,.05,.40),0x5a3420,1.02,0,.5);}
   const c=document.createElement('canvas');c.width=256;c.height=160;const x=c.getContext('2d');x.fillStyle='#f6e2b0';x.fillRect(0,0,256,160);x.strokeStyle='#14112b';x.lineWidth=8;x.strokeRect(4,4,248,152);x.fillStyle='#14112b';for(let j=0;j<5;j++)for(let i=0;i<11;i++)if((i*7+j*5+i*j)%3)x.fillRect(22+i*20,24+j*24,10,15);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const f=new THREE.Mesh(new THREE.BoxGeometry(.46,.29,.015),[0,0,0,0,1,1].map(k=>k?new THREE.MeshToonMaterial({map:t,emissive:0x5a4a20}):M(0xe8d090)));f.raycast=()=>{};f.position.y=stand?1.42:.34;f.rotation.x=-.25;G.add(f);G.userData.f=f;G.userData.y=f.position.y;return G;}
-MCO.lay=()=>{for(const m of MCO.cards)if(m){MCW.g.remove(m.g);m.s.off();}MCO.cards=MCF_CARDS.map((q,i)=>{if(mcfS().cards[q[0]])return null;const A=mcfCardAt(i);if(!A)return null;const g=mcfCardMesh(A.stand),u=A.p.clone().normalize();g.position.copy(A.p);g.quaternion.setFromUnitVectors(new V3(0,1,0),u);MCW.g.add(g);return{g,at:A.p,s:PW.spot('mecharis',{at:()=>_mcA.copy(A.p).addScaledVector(u,1.1),r:2.6,t:'Punched card',a:'Take it',use:()=>MCO.card(i)})};});};
-var _mcA=new THREE.Vector3();
+MCO.lay=()=>{for(const m of MCO.cards)if(m){MCFW.g.remove(m.g);m.s.off();}MCO.cards=MCF_CARDS.map((q,i)=>{if(mcfS().cards[q[0]])return null;const A=mcfCardAt(i);if(!A)return null;const g=mcfCardMesh(A.stand),u=A.p.clone().normalize();g.position.copy(A.p);g.quaternion.setFromUnitVectors(new V3(0,1,0),u);MCFW.g.add(g);return{g,at:A.p,s:PW.spot('mecharis',{at:()=>_moA.copy(A.p).addScaledVector(u,1.1),r:2.6,t:'Punched card',a:'Take it',use:()=>MCO.card(i)})};});};
+var _moA=new THREE.Vector3();
 /* ================= the first steps ================= */
 function mcfFirst(){if(!mcfS().own.length)mcfBuy(MCF_FIRST);}
 {const nodes=k=>[...FAC.nodes.values()].filter(N=>N.kind===k),S=()=>mcfS(),on=()=>mcfS().own.length>0||PW.n('mecharis','firstjob')>0||!MCO.jobs,ever=(k,f)=>()=>{const q=S().best;if(q['g_'+k])return true;if(f()){q['g_'+k]=1;return true;}return false;},joined=()=>nodes('smelt').some(N=>N.fed);
@@ -61,7 +61,7 @@ MCO.goals=[{id:'plot',t:'Take your plot on the works',s:'The sign with YOUR PLOT
  {id:'sell',t:'Belt the bars into a Sell box',s:'Click the Smelter, then the Sell box',on,done:()=>PW.n('mecharis','sold')>0||MCFX.sold>0,pts:20},
  {id:'bolt',t:'Turn bars into bolts',s:'With a Press between Smelter and Sell box',on:()=>on()&&mcfRank()>=2,done:()=>!!S().made.bolts,pts:30},
  {id:'prod',t:'Look at your rates',s:'Tab or the board · Production',on:()=>on()&&mcfRank()>=2,done:ever('prod',()=>MCO.saw)},
- {id:'copper',t:'Bring in copper',on:()=>on()&&mcfRank()>=2,done:()=>S().ln.some(l=>l.f&&MCD[l.n].g==='copper'),pts:40},
+ {id:'copper',t:'Bring in copper',on:()=>on()&&mcfRank()>=2,done:()=>S().ln.some(l=>l.f&&MCFD[l.n].g==='copper'),pts:40},
  {id:'plot2',t:'Buy a second plot',on:()=>on()&&mcfRank()>=3,done:()=>S().own.length>1,pts:40},
  {id:'coal',t:'Run a Steam engine on coal',on:()=>on()&&mcfRank()>=3,done:ever('coal',()=>nodes('steam').some(N=>N.R.burn>0)),pts:60},
  {id:'perfect',t:'A perfect line',s:'5 machines, 5 minutes at 100 %',on:()=>on()&&mcfRank()>=3,done:()=>(S().best.aw||0)>0,pts:80},
@@ -69,9 +69,9 @@ MCO.goals=[{id:'plot',t:'Take your plot on the works',s:'The sign with YOUR PLOT
 PW.goal('mecharis',MCO.goals);
 /* an arrow to where the next step is */
 MCO.next=()=>{const g=PW.S('mecharis').k?.g||{};for(const q of MCO.goals){if(g[q.id])continue;if(!q.on())continue;return q.id;}return null;};
-const pt=(d,h=2.2)=>d.clone().multiplyScalar(R+mecH(d)+h);MCO.marks=()=>{const L=[],c='#ffd84a',C=MCW.carry;if(C){for(const N of nodes('gate')){const p=mcfTop(N,2.5);if(p)L.push({at:p,ic:MCD[C.n].g,c:'#6fd37a',edge:1,far:900});}return L;}const n=MCO.next();if(n==='plot'&&!S().own.length)L.push({at:pt(mcfPlotD(MCF_FIRST),2.6),ic:'hand',c,edge:1,far:900});
-  if(n==='ex'){let b=null,bd=9;for(const id in MCD)if(MCD[id].g==='iron'){const d=mcfDir(MCD[id]),q=d.distanceTo(fp.p)-(MCD[id].k==='r'?.05:0);if(q<bd){bd=q;b=d;}}if(b)L.push({at:pt(b),ic:'iron',c,edge:1,far:900});}
-  if(n==='line'){const id=Object.keys(S().ex).find(k=>k.startsWith('iron')&&!mcfLn(k));if(id)L.push({at:pt(mcfDir(MCD[id]),4),ic:'iron',c,edge:1,far:900});}
+const pt=(d,h=2.2)=>d.clone().multiplyScalar(R+mecH(d)+h);MCO.marks=()=>{const L=[],c='#ffd84a',C=MCFW.carry;if(C){for(const N of nodes('gate')){const p=mcfTop(N,2.5);if(p)L.push({at:p,ic:MCFD[C.n].g,c:'#6fd37a',edge:1,far:900});}return L;}const n=MCO.next();if(n==='plot'&&!S().own.length)L.push({at:pt(mcfPlotD(MCF_FIRST),2.6),ic:'hand',c,edge:1,far:900});
+  if(n==='ex'){let b=null,bd=9;for(const id in MCFD)if(MCFD[id].g==='iron'){const d=mcfDir(MCFD[id]),q=d.distanceTo(fp.p)-(MCFD[id].k==='r'?.05:0);if(q<bd){bd=q;b=d;}}if(b)L.push({at:pt(b),ic:'iron',c,edge:1,far:900});}
+  if(n==='line'){const id=Object.keys(S().ex).find(k=>k.startsWith('iron')&&!mcfLn(k));if(id)L.push({at:pt(mcfDir(MCFD[id]),4),ic:'iron',c,edge:1,far:900});}
   /* a machine that stands still because of electricity */if(MCFX.pw.trip>0)for(const N of nodes('board')){const p=mcfTop(N,2.4);if(p)L.push({at:p,ic:PW.IC.up,c:'#ff8a72',edge:1,far:900});}
   if(MCFX.pw.have<MCFX.pw.need*.02+.01)for(const N of nodes('spr')){const p=mcfTop(N,1.9);if(p){L.push({at:p,ic:'time',c:'#ff8a72',far:60});break;}}return L;};
 PW.mark('mecharis',()=>MCO.marks());}
@@ -85,7 +85,7 @@ MCO.back=()=>{const S=mcfS(),A=S.aw;if(!A||!A.r||!A.t)return;const all=(Date.now
   for(const t in A.r.sh){let n=Math.floor(A.r.sh[t]*m);if(n>0){let a=0;try{a=typeof mcrTake==='function'?(mcrTake('clock',t,n)|0)||(mcrTake('ship',t,n)|0):0;}catch(e){}if(a>0)got.push([FAC_GOODS[t].n+' sent',fmt(a)]);}}
   c=Math.round(c);if(c&&!CREATIVE){state.credits+=c;$('credits').textContent='₵ '+fmt(state.credits);}if(c)rows.push(['Sold','₵'+fmt(c)]);rows.push(...got.slice(0,5));saveProfile();save();if(rows.length)PW.card({t:'While you were away',n:m>=60?`${Math.floor(m/60)} h ${Math.round(m%60)} min of work`:`${Math.round(m)} min of work`,ic:'time',rows,secs:6});};
 MCFX.come=()=>{MCFX.B=[mcfNew()];MCFX.ev={};MCO.fine=0;MCO.wait=2;MCO.laid=0;};
-MCFX.go=()=>{try{MCO.mark();}catch(e){console.error(e);}for(const m of MCO.cards)if(m){MCW.g.remove(m.g);m.s.off();}MCO.cards=[];};
-MEC_TK.push((dt,t)=>{if(!MCW.g||!profile)return;if(MCO.wait>0&&fp&&!fp.inRocket&&!flight){MCO.wait-=dt;if(MCO.wait<=0)MCO.back();}if(!(MCO.wait>0))MCO.tick(dt);if(!MCO.laid&&MEC.spots){MCO.laid=1;MCO.lay();}for(const m of MCO.cards)if(m&&m.g.visible){const f=m.g.userData.f;f.position.y=m.g.userData.y+.05*Math.sin(t*2);f.rotation.y=t*.9;}const o=PW.opened&&PW.opened();if(o)MCO.saw=1;});
+MCFX.go=()=>{try{MCO.mark();}catch(e){console.error(e);}for(const m of MCO.cards)if(m){MCFW.g.remove(m.g);m.s.off();}MCO.cards=[];};
+MEC_TK.push((dt,t)=>{if(!MCFW.g||!profile)return;if(MCO.wait>0&&fp&&!fp.inRocket&&!flight){MCO.wait-=dt;if(MCO.wait<=0)MCO.back();}if(!(MCO.wait>0))MCO.tick(dt);if(!MCO.laid&&MEC.spots){MCO.laid=1;MCO.lay();}for(const m of MCO.cards)if(m&&m.g.visible){const f=m.g.userData.f;f.position.y=m.g.userData.y+.05*Math.sin(t*2);f.rotation.y=t*.9;}const o=PW.opened&&PW.opened();if(o)MCO.saw=1;});
 /* a Dispatch needs somebody who takes its parcels (the robots' file, 13r9) */
 if(typeof mcrWant!=='function')ITEM_BY.mship.no=1;

@@ -121,9 +121,9 @@ const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null
  /* the occlusion, blurred over 3×3 half-resolution texels, keeping to texels at about the same depth */
  float aoAt(vec2 uv,float z){float s=0.,w=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 o=vec2(float(i),float(j))*uAOTx;float a=texture2D(tAO,uv+o).r,zz=dist(uv+o);float ww=exp(-abs(zz-z)/(z*.04+.04));s+=a*ww;w+=ww;}return s/max(w,1e-4);}
  /* the noir look (only on the noir planet): grey ink-on-paper tones, bold black lines wherever depth jumps (silhouettes), film grain, a soft vignette */
- vec4 noir(vec4 c,float z){vec2 px=1.4/uRes;float e=0.,el=0.,g0=lum(c.rgb),zc=min(z,9000.);
+ vec4 noir(vec4 c,float z){vec2 px=(uNoir>1.5?.9+1.5*smoothstep(26.,3.,z):1.4)/uRes;float e=0.,el=0.,g0=lum(c.rgb),zc=min(z,9000.);
   for(int i=0;i<4;i++){vec2 o=i==0?vec2(px.x,0.):i==1?vec2(-px.x,0.):i==2?vec2(0.,px.y):vec2(0.,-px.y);float zz=min(dist(vUv+o),9000.);e=max(e,abs(zz-zc)/max(min(zc,zz),.4));el=max(el,abs(lum(texture2D(tDiffuse,vUv+o).rgb)-g0));}
-  float edge=max(smoothstep(.08,.2,e),smoothstep(.22,.4,el)*.7);float g=smoothstep(.04,.9,g0);g=floor(g*5.+.5)/5.*.35+g*.65;g=mix(g,.03,edge);
+  float edge=max(smoothstep(.08,.2,e),smoothstep(.22,.4,el)*(uNoir>1.5?0.:.7));if(uNoir>1.5)edge*=1.-smoothstep(.86,.97,g0);float g=smoothstep(.04,.9,g0);if(uNoir<1.5)g=floor(g*5.+.5)/5.*.35+g*.65;else{g=g0*1.12;g*=1.+.018*sin(uT*37.)*sin(uT*11.);}g=mix(g,.03,edge);
   float n=fract(sin(dot(vUv*uRes+uT*61.,vec2(12.9898,78.233)))*43758.5453);g+=(n-.5)*.05;vec2 v=vUv-.5;g*=1.-.45*dot(v,v)*1.6;return vec4(vec3(g)*vec3(1.,.985,.95),c.a);}
  void main(){vec4 c=texture2D(tDiffuse,vUv);float z=dist(vUv);if(!(c.r+c.g+c.b<1e5))c.rgb=vec3(0.);/* a broken pixel would spread through the glow */
   if(!(uOn<.5||z<uStart||z>2500.)){float r=clamp((z-uStart)/uSpan,0.,1.)*uMax;vec4 acc=c;float w=1.;

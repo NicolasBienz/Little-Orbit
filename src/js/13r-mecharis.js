@@ -66,6 +66,7 @@ function mecRaw(x,y,z){const N=MEC_N||(MEC_N=mineNoise(MEC_SEED)),d=_mcD.set(x,y
   for(const id of MEC_ID){const S=MEC_AT[id];if(d.dot(mecFrame(id).o)>(S.cp||(S.cp=Math.cos((S.r+1)/MEC_R))))pv=Math.max(pv,mSS(S.r+.4,S.r-.4,d.angleTo(mecFrame(id).o)*MEC_R));}
   /* oil in the hollows */const o=N(px*.028+40,py*.028,pz*.028),ol=mSS(.30,.42,o)*(1-fl)*mSS(.9,.6,y);h=h*(1-fl)+(-.0)*fl;if(ol>0){h=h*(1-ol)+(-2.0)*ol;pit=ol*.5;}
   h=h*(1-gk)+gh*gk;
+  /* the works' building field (13r4): a true plane .6 m under the ball in its middle, 27 m to each side, then a gentle slope */if(d.y>.93){const q=(MEC_R-.6)/d.y,e=Math.hypot(Math.max(0,Math.abs(d.x*q)-27),Math.max(0,Math.abs(d.z*q)-27)),k=mSS(20,0,e);if(k>0)h=h*(1-k)+(q-MEC_R)*k;}
   for(const C of mecCans()){if(d.dot(C.o)<C.cr)continue;const[s,u]=mecCanD(C,d),e=C.grin?Math.sqrt(Math.max(0,1-(2*u-1)**2)):mSS(0,.10,u)*mSS(1,.90,u),w=C.w*(C.grin?.25+.75*e:.55+.45*e);if(s<w+4.4){if(e>.05)pit=Math.max(pit,.55*mSS(w+4.4,w+2.2,s));const k=mSS(w+1.6,w-1.6,s)*(C.grin?Math.min(1,e*2):e);if(k>0){h=h*(1-k)+(-C.dp*e)*k;pit=Math.max(pit,.5+.5*k);pv*=1-k;}}}
   return[h,pv,pit,.5+.5*N(px*.035+31,py*.035,pz*.035)+far*.15];}
 var MEC_FL={},MEC_IX=null;
@@ -184,7 +185,7 @@ function mecCull(){const c=camera.position,cl=c.length(),q=SET.gfx,k=q==='low'?.
   for(const C of MEC.CH){const d=c.distanceTo(C.c)-C.r,top=C.top||24,vis=c.angleTo(C.c)<ha+Math.acos(MEC_R/(MEC_R+top))+C.r/MEC_R+.05&&(!C.see||d<C.see*k),near=vis&&d<(C.nr||34)*k&&!hi;if(C.ma)C.ma.visible=near||vis&&!C.ml;if(C.ml)C.ml.visible=vis&&!near;if(C.mi)C.mi.visible=vis&&d<(C.ni||15)*k;if(C.mg)C.mg.visible=near;if(C.ms)C.ms.visible=vis&&d<70;C.near=near;C.vis=vis;}}
 /* ---- walking about in it ---- floors, stairs and walls are the solid boxes the kit noted down */
 function mecHere(p){const N=MEC.near;if(N.p.distanceToSquared(p)>9||N.n!==MEC.ST.length){N.p.copy(p);N.n=MEC.ST.length;N.L=atlNear(p,14,MEC.ST);}return N.L;}
-{const g0=groundH;groundH=function(d){if(!MEC.on)return g0(d);const n=d.lengthSq()>.999&&d.lengthSq()<1.001?d:_bq.clone().copy(d).normalize();return g0(n)+mecField().at(n);};}
+{const g0=groundH;groundH=function(d){if(!MEC.on||!state.mecV)return g0(d);const n=d.lengthSq()>.999&&d.lengthSq()<1.001?d:_bq.clone().copy(d).normalize();return g0(n)+mecField().at(n);};}
 {const g0=fpGround;fpGround=function(d,y=Infinity,tol=.42){const h=g0(d,y,tol);if(!MEC.on||y>1e8)return h;return Math.max(h,bkFloor(d,y,mecHere(_bd.copy(d).multiplyScalar(R+Math.max(-25,Math.min(70,y)))),tol+.05));};}
 {const c0=cavePen;cavePen=function(d,y){if(!MEC.on||y==null||y<-1e8)return c0(d,y);_bd.copy(d).multiplyScalar((R+y)/d.length());return bkPen(d,y,mecHere(_bd));};}
 function mecRay(o,dir,len){return bkRay(o,dir,len,mecHere(o));}
