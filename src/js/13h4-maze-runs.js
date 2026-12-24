@@ -42,7 +42,7 @@ function gen1(seed,d,f){const G=mzGrid(),rnd=mzRand((seed^(d*2654435761))>>>0);f
   const m=(n-1)/2,far=(r,q)=>(a,b)=>Math.hypot(a-(r.a+(r.w-1)/2),b-(r.b+(r.h-1)/2))>=q;
   const st=place('start',2,2,(a,b)=>Math.max(Math.abs(a-m),Math.abs(b-m))>n*.28);if(!st)return null;
   const hw=2,ht=place('hatch',hw,hw,far(st,n*.62));if(!ht)return null;
-  let hall=null;if(guard){hall=place('guard',Math.min(4,n-4),Math.min(4,n-4),far(st,n*.34))||place('guard',3,3);if(!hall)return null;}else if(d>=2&&rnd()<.72)hall=place('ambush',3,3,far(st,n*.3));
+  let hall=null;if(guard){hall=place('guard',Math.min(4,n-4),Math.min(4,n-4),far(st,n*.34))||place('guard',3,3);if(!hall)return null;}else if(d>=4&&(seed>>>5)%5<2){/* a mini boss lives here (13h9c) */F.mini=1;hall=place('ambush',4,4,far(st,n*.3))||place('ambush',3,3);}else if(d>=2&&rnd()<.72)hall=place('ambush',3,3,far(st,n*.3));
   const kinds=['riddle','shrine','store','riddle','shrine','store'];for(let i=kinds.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[kinds[i],kinds[j]]=[kinds[j],kinds[i]];}if(d===1)kinds[0]='riddle';const side=n<8?1:n<10?2:n<12?3:4;let ks=[...new Set(kinds)];for(let i=0;i<side;i++)place(ks[i%ks.length],2,rnd()<.4&&n>9?3:2);
   /* the corridors: a walk through every cell that's no room */
   const cor=[...F.cells].filter(c=>!room.has(c));if(!cor.length)return null;const seen=new Set(),nb=(c,s)=>{const q=G.nb[c*4+s];return F.cells.has(q)?q:-1;};{const c0=pick(cor),K=[c0];seen.add(c0);while(K.length){const c=K[K.length-1],o=[];for(let s=0;s<4;s++){const q=nb(c,s);if(q>=0&&!room.has(q)&&!seen.has(q))o.push(q);}if(!o.length){K.pop();continue;}
