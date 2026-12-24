@@ -87,8 +87,8 @@ addEventListener('keydown',e=>{if(e.code!=='KeyO'||e.repeat||!fp||dlg||mousePane
 function ogScooting(){return!!fp&&!!fp.swim&&heldItem()==='dvscooter'&&!ZEN.k&&!NEED.trip&&!VIT.use;}
 {const f0=fpStep;fpStep=function(dt,fw,st){OG.fw=fw;OG.hz=true;try{return f0(dt,fw,st);}finally{OG.hz=false;}};
  const s0=swimV;swimV=function(){const e1=skillHas('e1')?1.5:1,fw=OG.hz?OG.fw>0:keys.has('KeyW')||keys.has('ArrowUp');
-  if(OG.sc>.01&&fw){const v=OGV.scoot/1.7,b=1.75;return(b+(v-b)*OG.sc)/(OG.hz?e1/(e1>1?1.12:1):1);}
-  let v=s0();if(profile.armor)return v;const W=ogSet();v*=W.feet==='dvflippers'?OGV.fin1:W.feet==='dvracers'?OGV.fin2:1;v*=W.body==='dvswim'?OGV.swim:W.body==='dvsuit'?OGV.suit:1;
+  let v=s0();const W=ogSet(),ar=!!profile.armor;if(OG.sc>.01&&fw){/* never slower than he'd be by himself, fins and all */const own=ar?v:v*(W.feet==='dvflippers'?OGV.fin1:W.feet==='dvracers'?OGV.fin2:1)*(W.body==='dvswim'?OGV.swim:W.body==='dvsuit'?OGV.suit:1),q=Math.max(OGV.scoot/1.7/(OG.hz?e1/(e1>1?1.12:1):1),Math.min(own*1.05,OG.hz?OGV.max/(1.7*e1):9)),b=1.75/(OG.hz?e1:1);return b+(q-b)*OG.sc;}
+  if(ar)return v;v*=W.feet==='dvflippers'?OGV.fin1:W.feet==='dvracers'?OGV.fin2:1;v*=W.body==='dvswim'?OGV.swim:W.body==='dvsuit'?OGV.suit:1;
   if(OG.hz)return Math.min(v,Math.max(5.2,OGV.max/(1.7*e1*buffMul('speed'))));
   if(W.belt==='dvweights'&&(keys.has('ControlLeft')||keys.has('ControlRight')||fw&&fp&&fp.pitch<-.25))v*=OGV.dive;return v;};
  const b0=buffMul;buffMul=function(k){let v=b0(k);if(k==='take'&&OG.un&&!profile.armor){const W=ogSet();if(W.body==='dvsuit')v*=OGV.suitTake;if(W.head==='dvbrass')v*=OGV.brassTake;}else if(k==='speed'&&fp&&fp.lead)v*=OG.un?.9:OGV.boots;return v;};
