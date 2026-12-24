@@ -1,7 +1,7 @@
 /* ---------- shotguns, marksman rifles, sniper rifles: the drawing board (13zx-guns-c) ----------
    The tools' kit (13zx-tools) with what guns need. A gun's own measures: metres, the grip (where his right fist closes) at the origin, +z the way it shoots, +y up, +x to his left.
      GC.def(id, B => {...})   B.part(name, [pivot], K => {...}, parent, {show, mv, rot}) a piece that moves by itself (drawn in the gun's measures all the same; how: MV) · B.pt(name, x, y, z, [direction], part) a point · B.hand(name, [x,y,z], thumb, fingers, r, part) a place for a hand
-     GC.draw(id, K) draws it into the engine's kit (13zx-guns-0kit); every gun here gives it to GUN.add as its make.
+     GC.draw(id, K) draws it into the engine's kit (13zx-guns-0kit); 13zx-guns-c8 gives it to GUN.add as its make.
    K on top of the tools' kit: K.turn (turned round the bore), K.brl (a barrel with a real hole), K.side (a plate cut from its side view [[z,y]...]), K.sweep (a stock: [z, y, half width, half height, squareness]...), K.strip (guards, slings), K.scrw, K.pin, K.helix, K.trig, K.shot (rounds) */
 {
 const P=(...a)=>tkP(...a),PI=Math.PI,S=Math.sin,C=Math.cos;
@@ -47,11 +47,11 @@ GC.ext=(K,q=1)=>{const few=n=>Math.max(5,Math.round(n*q)),far=q<.6;K.q=q;
 const MV={brl:{rot:[1,0,0]},lever:{rot:[-1,0,0]},hammer:{rot:[-1,0,0]},ham1:{rot:[-1,0,0]},ham2:{rot:[-1,0,0]},cock:{rot:[-1,0,0]},friz:{rot:[1,0,0]},peep:{rot:[-1,0,0]},trigger:{rot:[1,0,0]},trigger2:{rot:[1,0,0]},rot:{rot:[1,0,0]},key:{rot:[1,0,0]},block:{mv:[0,-1,0]},rod:{mv:[0,0,1]},mag:{mv:[0,-1,0]},clip:{mv:[0,1,0]},legL:{rot:[1,.24,0]},legR:{rot:[1,-.24,0]}};
 GC.D=GC.D||{};
 /* draws gun id into the engine's kit */
-GC.draw=(id,K)=>{if(!M.hole)fin();GC.ext(K,K.near?1:.3);let tr=0;const B={q:K.q,M,K,part(n,at,f,on,o={}){if(!K.near&&/^(sh\d|car\d|key|rot|sp\d|peep|friz)$/.test(n)&&!o.show)return;const w={at,...(MV[n]||{mv:[0,0,-1]}),...o};if(on)w.on=on;if(n==='body')f(K);else K.part(n,w,()=>f(K));},
+GC.draw=(id,K)=>{if(!M.hole)fin();GC.ext(K,K.near?1:.3);let tr=0;const B={q:K.q,M,K,part(n,at,f,on,o={}){if(!K.near&&/^(sh\d|car\d|key|rot|sp\d|peep|friz)$/.test(n)&&!o.show)return;const w={at,...(MV[n]||{mv:[0,0,-1]}),...o};if(on)w.on=on;if(w.show){const s0=w.show;w.show=(k,g)=>!!(g&&g.tr&&g.tr.k&&g.tr.k[n])||s0(k,g);}if(n==='body')f(K);else K.part(n,w,()=>f(K));},
     pt(n,x,y,z,d,on){const f=()=>K.at(n,x,y,z,d||undefined);on&&on!=='body'?K.part(on,null,f):f();},
     /* a place for a hand: the middle of the thing, his thumb's side, the way his fingers point, how thick it is */hand(n,p,u,f,r,on){const g=()=>K.hand(n,p,u,f,{r});on&&on!=='body'?K.part(on,null,g):g();}};
   K.trig=(z,y,mat=M.steel,s=1)=>K.part(tr++?'trigger2':'trigger',{at:[0,y,z],rot:[1,0,0]},()=>K.tube([[0,y,z-.002*s],[0,y-.012*s,z+.002*s],[0,y-.024*s,z+.001*s],[0,y-.034*s,z+.008*s]],u=>[.0052*s,(.0055-.002*u)*s],K.near?8:4,mat,{n:K.near?8:2,cap:1}));
   GC.D[id](B);return K;};
-GC.def=(id,f)=>{GC.D[id]=f;if(typeof GK!=='undefined'){GK.geo.delete(id);GK.geo.delete(id+'~');if(!GUN.L[id])GK.extra[id]={make:K=>GC.draw(id,K)};}};
+GC.def=(id,f)=>{GC.D[id]=f;if(typeof GK!=='undefined')for(const k of['gc_'+id,'gc_'+id+'~'])GK.geo.delete(k);};
 }
 'gc';
