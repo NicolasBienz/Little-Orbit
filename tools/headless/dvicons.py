@@ -10,7 +10,7 @@ for _ in range(60):
     r=ev('DVIC.ready()')
     if r.strip('" \n')=='':break
     time.sleep(1)
-keys=a or json.loads(ev('DVIC.keys'));L=[]
+keys=a or json.loads(ev('JSON.stringify(DVIC.keys)'));L=[]
 for i in range(0,len(keys),4):
     r=ev('DVIC(%s)'%json.dumps(keys[i:i+4]));r=json.loads(r)
     if isinstance(r,str):r=json.loads(r)
