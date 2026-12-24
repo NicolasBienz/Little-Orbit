@@ -71,7 +71,9 @@ PW.post=(t,n=1,w)=>{const D=W[w||here()],h=here();if(h==='nhome'||h==='home'||D&
 function give(o,w,p){if(!o)return;if(o.cr&&!CREATIVE){state.credits=(state.credits||0)+o.cr;if(p)PW.float(p,'+'+cr(o.cr));wallet();}let bag=0;for(const k in o.res||{}){profile.res[k]=(profile.res[k]||0)+o.res[k];bag=1;}if(bag){PW.save();try{renderInv();hotSig='';renderHot();}catch(e){}}for(const t in o.item||{})PW.post(t,o.item[t],w);if(o.pts&&w)PW.pts(w,o.pts,o.cr?null:p);}
 PW.give=give;const wallet=()=>{const c=$('credits');if(c&&!crFree())c.textContent='₵ '+fmt(state.credits||0);};
 const nm=k=>k in ITEM_BY&&!INV.find(x=>x[0]===k)?ITEM_BY[k].name:nameOf(k);
-const says=o=>{const L=[];if(!o)return L;if(o.cr&&!CREATIVE)L.push(cr(o.cr));for(const k in o.res||{})L.push(`${num(o.res[k])} ${nm(k)}`);for(const t in o.item||{})L.push((o.item[t]>1?o.item[t]+' ':'')+nm(t));return L;};
+/* 4 gears, 2 iron bars: things you count get an s */
+PW.many=(n,s)=>n>1&&/(bar|gear|geode)$/i.test(s)?s+'s':s;
+const says=o=>{const L=[];if(!o)return L;if(o.cr&&!CREATIVE)L.push(cr(o.cr));for(const k in o.res||{})L.push(`${num(o.res[k])} ${PW.many(o.res[k],nm(k))}`);for(const t in o.item||{})L.push((o.item[t]>1?o.item[t]+' ':'')+nm(t));return L;};
 PW.ic=x=>{if(typeof x==='function')x=x();if(!x)return IC.paper;if(x[0]==='<')return x;if(IC[x])return IC[x];if(ICON[x])return ICON[x];const t=ITEM_BY[x];return t&&t.icon?`<img src="${t.icon}" alt="">`:IC.crate;};
 /* ================= contracts ================= */
 const tpl=(w,id)=>{const D=W[w];return D&&D.board?D.board.tpl.find(t=>t.id===id):null;};
@@ -137,11 +139,13 @@ function press(e){const b=e.target.closest('[data-f]'),w=PWP.w;if(!b||b.disabled
   else if(f==='pw-up'){const u=D.ups.find(u=>u.id===arg),l=PW.up(w,arg),q=u&&u.lv[l+1];if(q&&pays(q)&&(q.r||1)<=PW.rank(w)&&!CREATIVE){charge(q);S.k.u[arg]=l+1;PW.count(w,'ups');PW.card({t:'Workshop',n:u.n,gets:[q.t],ic:PW.ic(u.ic),acc:D.acc});if(u.got)u.got(l+1,S);try{sample('mechanical-ratchet-heavy',{g:.5});}catch(x){}}}
   else{const t=D.tabs.find(t=>t.id===PWP.tab);if(t&&t.click){try{t.click(f,arg,S,b);}catch(x){console.error(x);}}}
   paint();}
-addEventListener('keydown',e=>{const k=$('pwPick');if(k&&!k.hidden){const n=/^(Digit|Numpad)([1-4])$/.exec(e.code);if(n){e.preventDefault();e.stopImmediatePropagation();pickDo(+n[2]-1);}else if(['Escape','KeyE','KeyI','Tab','KeyK','KeyJ','KeyB'].includes(e.code)&&e.code!=='Tab'){e.preventDefault();e.stopImmediatePropagation();}return;}
-  if(PWP.w&&['Escape','KeyE','KeyI'].includes(e.code)&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement&&document.activeElement.tagName||'')){e.preventDefault();e.stopImmediatePropagation();PW.close();}},true);
+addEventListener('keydown',e=>{const k=$('pwPick');if(k&&!k.hidden){const n=/^(Digit|Numpad)([1-4])$/.exec(e.code);if(n){e.preventDefault();e.stopImmediatePropagation();pickDo(+n[2]-1);}else if(['Escape','KeyE','KeyI','Tab','KeyK','KeyJ','KeyB'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();if(e.code==='Escape')pickNo();}return;}
+  if(PWP.w&&['Escape','KeyE','KeyI','Tab'].includes(e.code)&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement&&document.activeElement.tagName||'')){e.preventDefault();e.stopImmediatePropagation();PW.close();}},true);
 /* ================= choose one of a few ================= */
 let pk=null;function pickDo(i){if(!pk||!pk.cards[i]||performance.now()-pk.t0<350)return;const f=pk.f;pk=null;shut($('pwPick'));try{sample('mechanical-latch-heavy',{g:.4});}catch(e){}f(i);}
-PW.pick=(o,f)=>{let el=$('pwPick');if(!el){el=document.createElement('div');el.id='pwPick';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.tabIndex=-1;document.body.appendChild(el);el.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)pickDo(+b.dataset.i);});}
+/* o.esc: a choice he may leave (Escape or a click beside the cards); f isn't called then */
+function pickNo(){if(!pk||!pk.esc||performance.now()-pk.t0<350)return;pk=null;shut($('pwPick'));}
+PW.pick=(o,f)=>{let el=$('pwPick');if(!el){el=document.createElement('div');el.id='pwPick';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.tabIndex=-1;document.body.appendChild(el);el.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)pickDo(+b.dataset.i);else pickNo();});}
   pk={...o,f,t0:performance.now()};el.style.setProperty('--acc',o.acc||(W[here()]||{}).acc||'#ffd84a');el.innerHTML=`<h2>${esc(o.t)}</h2><div>${o.cards.map((c,i)=>`<button data-i="${i}" style="--i:${i};${c.c?`--c:${c.c}`:''}"><kbd>${i+1}</kbd><i>${PW.ic(c.ic)}</i><b>${esc(c.n)}</b>${(c.rows||[]).map(r=>`<span>${esc(r)}</span>`).join('')}${c.tag?`<small>${esc(c.tag)}</small>`:''}</button>`).join('')}</div>`;el.hidden=false;free();el.focus();try{sample('shimmer-short-soft',{g:.5});}catch(e){}};
 /* ================= cards ================= */
 const CQ=[];let cOn=0;
