@@ -494,16 +494,26 @@ function uploadWater(){const W=state.water||{lakes:[],rivers:[]},U=planetMat.uni
   let n=0;for(const rv of W.rivers){const P=riverPts(rv);if(n+P.length+1>MAXRV)break;U.uRv.value[n++].set(...P.c,-(P.length*10+P.r));for(const q of P)U.uRv.value[n++].set(q[0],q[1],q[2],q[3]/R);}U.uRN.value=n;}
 /* the planet's triangles are up to .55 m wide on a big planet: along the shores each is cut in four (and its neighbours to match), twice, so the banks and the water's
    edge are smooth lines. Only this world's own ground; the far copies keep the plain ball. Called when the water or the planet's size changed (rebuild, 04) */
-const SHORE_G={key:'',geo:null};
-function shoreMesh(){const W=state.water,big=R<200&&W&&!W.sea&&!state.bolV&&!state.magV&&W.lakes.length+W.rivers.length>0,key=big?R+JSON.stringify([W.lakes,W.rivers]):'';
-  if(key===SHORE_G.key){if(key)planet.geometry=SHORE_G.geo;return;}
-  const old=SHORE_G.geo;SHORE_G.key=key;SHORE_G.geo=null;if(!key){planet.geometry=planetGeo(R);if(old)old.dispose();return;}
-  let p=planetSoup(R),out,lo=-1.2,hi=.3;const v=new V3();let lx=9e9,ly=0,lz=0,ld=0;
+const SHORE_G={key:'',geo:null,pre:null,it:null,ik:''};
+/* what decides the shape: the planet's size, its water, and how round the joins are (waterFit) */
+function shoreKey(st,Rf){const W=st.water;return Rf<200&&W&&!W.sea&&!st.bolV&&!st.magV&&W.lakes.length+W.rivers.length>0?Rf+JSON.stringify([W.lakes,W.rivers,WATER_K.get(W)||1]):'';}
+function shoreMesh(){const key=shoreKey(state,R),old=SHORE_G.geo;if(key===SHORE_G.key){if(key)planet.geometry=old;return;}
+  const pre=SHORE_G.pre,mine=key&&pre&&pre.key===key;SHORE_G.key=key;SHORE_G.geo=null;
+  if(!key)planet.geometry=planetGeo(R);else if(mine){SHORE_G.geo=planet.geometry=pre.geo;SHORE_G.pre=null;}
+  /* arriving somewhere and not ready: the plain ball, until the landing has it (shoreWork) */else if(typeof LND!=='undefined'&&LND&&LND.defer){planet.geometry=planetGeo(R);SHORE_G.key='?';}
+  else{const it=shoreJob(state.water,R);for(;;){const r=it.next();if(r.done){SHORE_G.geo=planet.geometry=r.value;break;}}}
+  if(old)old.dispose();}
+/* seconds of work on a big planet: a little a frame, on the way there (worldWork, 13pa) and while landing. True when it's there */
+function shoreWork(st,ms){const Rf=(st.size||20)/2,key=shoreKey(st,Rf),G=SHORE_G,t=performance.now(),here=st===state;if(!key||G.key===key||G.pre&&G.pre.key===key){if(here&&G.key==='?')shoreMesh();return true;}
+  if(!here&&WU.uCof.value>.5)return true;/* Bolon's pond has other rules: once you've left */if(!G.it||G.ik!==key){G.it=shoreJob(st.water,Rf);G.ik=key;}
+  let r;miniCtx(st,[],()=>{do r=G.it.next();while(!r.done&&performance.now()-t<ms);});if(!r.done)return false;
+  if(G.pre)G.pre.geo.dispose();G.pre={key,geo:r.value};G.it=null;if(here)shoreMesh();return true;}
+function*shoreJob(W,R){let p=planetSoup(R),out,lo=-1.2,hi=.3;const v=new V3();let lx=9e9,ly=0,lz=0,ld=0;
   /* near the shore? A spot far from it answers for those round it */
-  const near=(x,y,z)=>{const g=Math.sqrt((x-lx)*(x-lx)+(y-ly)*(y-ly)+(z-lz)*(z-lz))*1.7;if(ld-g>hi||ld+g<lo)return false;v.set(x,y,z).normalize();ld=waterDist(v);lx=x;ly=y;lz=z;return ld<hi&&ld>lo;};
+  const near=(x,y,z)=>{const g=Math.sqrt((x-lx)*(x-lx)+(y-ly)*(y-ly)+(z-lz)*(z-lz))*1.7;if(ld-g>hi||ld+g<lo)return false;v.set(x,y,z).normalize();ld=waterDist(v,W);lx=x;ly=y;lz=z;return ld<hi&&ld>lo;};
   const M=[0,0,0,0,0,0,0,0,0],mid=(o,a,b,k)=>{for(let c=0;c<3;c++)M[k*3+c]=(p[o+a*3+c]+p[o+b*3+c])*.5;return near(M[k*3],M[k*3+1],M[k*3+2]);};
-  for(let go=2;go--;p=out,lo=-.6,hi=.1){out=[];lx=9e9;ld=0;for(let o=0;o<p.length;o+=9){const e=[mid(o,0,1,0),mid(o,1,2,1),mid(o,2,0,2)],n=e[0]+e[1]+e[2],V=k=>out.push(p[o+k*3],p[o+k*3+1],p[o+k*3+2]),N=k=>out.push(M[k*3],M[k*3+1],M[k*3+2]);
+  for(let go=2;go--;p=out,lo=-.6,hi=.1){out=[];lx=9e9;ld=0;for(let o=0;o<p.length;o+=9){if(o%5400===0)yield;const e=[mid(o,0,1,0),mid(o,1,2,1),mid(o,2,0,2)],n=e[0]+e[1]+e[2],V=k=>out.push(p[o+k*3],p[o+k*3+1],p[o+k*3+2]),N=k=>out.push(M[k*3],M[k*3+1],M[k*3+2]);
     if(!n){V(0);V(1);V(2);}else if(n===3){V(0);N(0);N(2);N(0);V(1);N(1);N(2);N(1);V(2);N(0);N(1);N(2);}
     else if(n===1){const k=e.indexOf(true),a=k,b=(k+1)%3,c=(k+2)%3;V(a);N(k);V(c);N(k);V(b);V(c);}
     else{const k=e.indexOf(false),a=k,b=(k+1)%3,c=(k+2)%3;/* edge a-b is whole */V(c);N(c);N(b);V(a);V(b);N(b);V(a);N(b);N(c);}}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(out,3));g.boundingSphere=new THREE.Sphere(new V3(),R*1.4);SHORE_G.geo=planet.geometry=g;if(old)old.dispose();}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(out,3));g.boundingSphere=new THREE.Sphere(new V3(),R*1.4);return g;}
