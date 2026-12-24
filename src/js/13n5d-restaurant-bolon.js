@@ -5,7 +5,7 @@
 var RSB_ME={me:1,p:new THREE.Vector3(),f:new THREE.Vector3(0,0,1)};
 function rsbPlace(){const S=(k,f)=>BOL.spots.food.filter(s=>s.k===k&&(!f||f(s))),one=k=>S(k)[0],P=k=>S(k).map(s=>s.p),g=one('gpick'),ck=S('rcook');for(const c of ck)if(c.out)c.pass={p:g.p,f:g.f,put:P('gput')};
   const h=one('rhatch'),st=one('rstack');h.put=P('rput');h.back=one('rback');st.put=one('rstackput').p;for(const s of S('seat'))s.tp=s.tp||rsAt(s.p,s.f,0,.44,.30);
-  const V={id:'food',at:'food',R:BOL_R,root:bolG(),seats:S('seat'),till:one('till'),queue:S('queue').sort((a,b)=>a.n-b.n),hatch:h,cook:ck,sink:one('rsink'),sinkPut:one('rsinkput').p,stack:st,rest:S('rrest'),door:one('rdoor'),owner:one('rowner'),board:one('rmenu').p,plates:26,menu:null,
+  const V={id:'food',at:'food',R:BOL_R,root:bolG(),seats:S('seat'),till:one('till'),queue:S('queue').sort((a,b)=>a.n-b.n),hatch:h,cook:ck,sink:one('rsink'),drop:one('rdrop'),sinkPut:one('rsinkput').p,stack:st,rest:S('rrest'),door:one('rdoor'),owner:one('rowner'),board:one('rmenu').p,plates:26,menu:null,
     open:()=>{const c=bolClock()[0];return c>.01&&c<.67;},quiet:()=>!!BOL.warm,has:N=>PPL.L.includes(N),hand:rsbHand,on:rsbOn};return V;}
 /* the staff, made like everybody else (13n5b) and hired */
 function rsbOpen(){if(!BOL.spots.food)return;const V=BOL.rst=rstNew(rsbPlace()),wh=0xfdfaf2,mk=(role,s,look,cols,o={})=>{const N=pplLook(pplNew({}));Object.assign(N,{staff:1,on:true,at:'food',sp:1.6,lat:0,kid:0},look,o);N.sc=pR(1.0,1.08);cols.forEach((c,i)=>{if(c!=null)N.cols[i]=c;});N.p.copy(s.p);N.f.copy(s.f);N.ft=s.f;N.y=s.p.length()-BOL_R;STF.push(N);return rstHire(V,N,role);},ck=V.cook.filter(c=>!c.out),out=V.cook.find(c=>c.out);
@@ -17,7 +17,7 @@ function rsbOpen(){if(!BOL.spots.food)return;const V=BOL.rst=rstNew(rsbPlace()),
 {const s0=bolStaff;bolStaff=function(){const r=s0();rsbOpen();return r;};}
 {const s0=bolSpawn;bolSpawn=function(day){if(BOL.rst)rstDay(BOL.rst);return s0(day);};}
 {const p0=pplAll;pplAll=function(dt,t){const V=BOL.rst;if(V&&BOL.spots.food)rstTick(V,dt,t);p0(dt,t);const M=MGR.find(m=>m.mgr==='food');if(V&&M){/* the manager's own habits (looking at you, waving, 13n5) only while she has nothing to do */M.f0=M.f;M.busy=!!(M.J||M.cmd&&M.cmd.go);if(M.busy){M.hi=t;M.sv=M.sv||{f:new THREE.Vector3()};M.sv.f.copy(M.f);M.sv.pose=M.pose;M.sv.hold=M.hold;}if(dlg&&dlg.id==='bol_food')M.hold2=t+.3;}if(V)rsbBoardTick(V,dt);};}
-{const d0=pplDraw;pplDraw=function(dt,t){const M=BOL.rst&&MGR.find(m=>m.mgr==='food');if(M&&M.busy&&M.sv&&!(dlg&&dlg.id==='bol_food')){M.f.copy(M.sv.f);M.pose=M.sv.pose;M.hold=M.sv.hold;}return d0(dt,t);};}
+{const d0=pplDraw;pplDraw=function(dt,t){const M=BOL.rst&&MGR.find(m=>m.mgr==='food');if(M&&M.busy&&M.sv&&!(dlg&&dlg.id==='bol_food')){M.f.copy(M.sv.f);M.pose=M.sv.pose;M.hold=M.sv.hold;}d0(dt,t);if(BOL.rst){BOL.rst.late=1;rstLate(BOL.rst);}};}
 {const l0=bolLeave;bolLeave=function(){l0();const V=BOL.rst;if(V&&V.me)rsbShiftEnd();};}
 /* a visitor has a meal here */
 function*dayFood(N){const V=BOL.rst;if(!V)return;if(V.Q.length>=V.queue.length){/* a long line: a look round first */const s=spotFree('food','seat',s=>s.t>=10);if(s)yield*gSit(N,s,pR(8,14),'sit');}yield*rstVisit(V,N);}
