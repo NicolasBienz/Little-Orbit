@@ -50,7 +50,7 @@ class GState{constructor(own){this.own=own;this.id=null;this.D=null;this.n=0;thi
  snd(n,g=1,rate=1,at=0){gsnd(this,n,g,rate,at);}}
 const G=GUN.S=new GState(true);
 const names=g=>g.D.tracks||g.D;
-const trackOf=(g,kind)=>{const D=names(g);if(kind==='rs'||kind==='ro'||kind==='re'){const R=D.reload;return kind==='rs'&&g.n<=0&&R.first||R[{rs:'start',ro:'one',re:'end'}[kind]];}if(kind==='fan')return D.fanTr;if(kind==='empty')return D.empty||D.reload;if(kind==='last')return D.last||D.fire;if(kind==='idle'){const I=D.idle;return Array.isArray(I)?I[g.ii%I.length]:I;}return D[kind]||DEF[kind];};
+const trackOf=(g,kind)=>{const D=names(g);if(kind==='rs'||kind==='ro'||kind==='re'){const R=D.reload;const q=kind==='rs'&&g.n<=0&&R.first||R[{rs:'start',ro:'one',re:'end'}[kind]];return typeof q==='function'?q(g):q;/* a function: another track for every place that's filled */}if(kind==='fan')return D.fanTr;if(kind==='empty')return D.empty||D.reload;if(kind==='last')return D.last||D.fire;if(kind==='idle'){const I=D.idle;return Array.isArray(I)?I[g.ii%I.length]:I;}return D[kind]||DEF[kind];};
 /* what every gun does if it has nothing of its own */
 const DEF={draw:{d:.42,k:{gun:[[0,[0,-.22,-.05,-50,10,-20]],[.30,[0,.012,0,4,0,0],'out'],[.42,Z6]]}},away:{d:.18,k:{gun:[[.18,[0,-.24,-.05,-45,8,-10],'in']]}},dry:{d:.16,k:{},ev:[[0,'snd:click']]},fire:{d:.12,k:{}},look:{d:2.6,k:{gun:[[.5,[.06,.03,-.02,14,58,-18]],[1.2,[.06,.03,-.02,18,64,-26]],[1.7,[-.02,.04,-.02,20,-46,30]],[2.2,[-.02,.04,-.02,22,-50,34]],[2.6,Z6]]}}};
 const start=(g,kind,o={})=>{const tr=trackOf(g,kind);if(!tr)return false;snap(g,o.mix??(kind==='fire'||kind==='last'||kind==='fan'?.03:.10));g.kind=kind;g.tr=tr;g.t=0;g.ei=0;return true;};
@@ -91,7 +91,7 @@ const putHand=(X,H,k)=>{X.set(H.v);const s=X.left?-1:1;X.g.scale.setScalar(k);X.
 const offset=(g,fpv,out)=>{const k=g.tr&&g.tr.k;six(k&&k.gun,g.t,_six);const mk=g.mix>0?ss(0,1,g.mix):0;for(let i=0;i<6;i++)out[i]=mixN(_six[i],g.off0[i],mk);(g.offN||(g.offN=new Float32Array(6))).set(out);const q=1-g.aim*.78,a=g.amp*q,s=Math.sin(g.ph),c=Math.cos(g.ph*2),r=g.run;
   out[2]-=g.b;out[3]+=g.u;out[1]+=.0016*Math.sin(g.T*1.7)*q;out[3]+=.35*Math.sin(g.T*1.7+.6)*q;out[4]+=.25*Math.sin(g.T*.9)*q;
   if(fpv){out[0]+=a*(.009+.012*r)*s;out[1]+=-a*(.005+.007*r)*Math.abs(s);out[5]+=a*(1.6+3*r)*s;out[3]+=a*(.8+2*r)*c;out[4]+=g.sx*q;out[3]+=g.sy*q;out[0]+=g.sx*.0016*q;out[1]+=g.sy*.0012*q;}
-  else{out[1]+=a*.010*c;out[3]+=a*2.5*c;}return out;};
+  else{/* a track's own `tp:[left,up,ahead]`: that much further from his body in third person while it lasts */const w=g.tr&&g.tr.tp;if(w){const e=ss(0,.35,g.t)*(1-ss(g.tr.d-.5,g.tr.d-.05,g.t));out[0]+=w[0]*e;out[1]+=w[1]*e;out[2]+=w[2]*e;}out[1]+=a*.010*c;out[3]+=a*2.5*c;}return out;};
 
 /* ================= first person ================= */
 const VM=GUN.VM={g:null,H:null,arm:null,it:{},id:null},RYPI=Q().setFromAxisAngle(YY,PI),aimQ={};
@@ -278,8 +278,8 @@ addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat&&myId()&&!dlg&&!e.c
 
 /* ================= in the bag and the crafting menu ================= */
 GUN.onAdd=(id,D,nw)=>{delete D._h;if(aimQ[id])delete aimQ[id];if(!nw)return;ICON[id]=`<img class="icf" src="${ASSET.uri('ic_'+id)}" alt="" draggable="false">`;if(!INV.find(x=>x[0]===id))INV.push([id,D.n]);HOT_ORDER.push(id);HOT_TOOLS.add(id);profile.res[id]=profile.res[id]||0;RESN[id]=D.n.toLowerCase();ITEM_WORTH[id]=Math.round((D.price||600)*.3);
-  if(D.need)RECIPES.push({id,name:D.n,need:D.need,one:1,quick:1,sec:'guns',gcls:D.cls,grank:D.rank||1});CRAFT_STAT[id]=()=>{const d=GUN.L[id],f=x=>+x.toFixed(1);return[f(d.dmg*(d.pellets||1))+' damage',f(d.rate)+' a second',d.mag+' rounds',f(reloadTime(d))+' s to reload',(d.reach?d.reach[0]:30)+' m reach'];};};
-const reloadTime=GUN.reloadTime=d=>{const T=d.tracks||d,r=T.reload;if(!r)return 0;return r.one?(r.first?r.first.d-r.one.d:r.start.d)+r.one.d*Math.ceil(d.mag/(d.per||1))+r.end.d:(T.empty||r).d;};
+  if(D.need)RECIPES.push({id,name:D.n,need:D.need,one:1,quick:1,sec:'guns',gcls:D.cls,grank:D.rank||1});CRAFT_STAT[id]=()=>{const d=GUN.L[id],f=x=>+x.toFixed(1);return[f(d.dmg*(d.pellets||1))+' damage',f(d.rate)+' a second',d.mag+(d.mag===1?' round':' rounds'),f(reloadTime(d))+' s to reload',(d.reach?d.reach[0]:30)+' m reach'];};};
+const reloadTime=GUN.reloadTime=d=>{const T=d.tracks||d,r=T.reload;if(!r)return 0;const one=typeof r.one==='function'?r.one({D:d,n:0}):r.one;return one?(r.first?r.first.d-one.d:r.start.d)+one.d*Math.ceil(d.mag/(d.per||1))+r.end.d:(T.empty||r).d;};
 for(const k in AMMO){const[key,n,many,need,pr]=AMMO[k];if(!INV.find(x=>x[0]===key))INV.push([key,n]);HOT_ORDER.push(key);profile.res[key]=profile.res[key]||0;RESN[key]=n.toLowerCase();ITEM_WORTH[key]=1;ICON[key]=ICON[key]||`<img class="icf" src="${ASSET.uri('ic_'+key)}" alt="" draggable="false">`;RECIPES.push({id:key,name:n,need,quick:1,sec:'guns',n:many,gcls:'ammo'});CRAFT_STAT[key]=()=>[many+' at a time'];}
 CRAFT_SECS.splice(1,0,['guns','Firearms','#8fb4ff','<path d="M3.500 9h19v4.500H14l-1.200 3h-3L8.500 23H4l1.600-7.500L3.500 13.500Z"/><path d="M14 13.500c0 2-.6 3-1.500 3" fill="none"/>']);
 {const d=$('craftTabs');if(d&&!d.querySelector('[data-s="guns"]')){const[id,n,col,art]=CRAFT_SECS[1],b=document.createElement('button');b.dataset.s=id;b.title=n;b.setAttribute('aria-label',n);b.style.setProperty('--c',col);b.innerHTML=secSvg(art);d.insertBefore(b,d.children[2]||null);}}
