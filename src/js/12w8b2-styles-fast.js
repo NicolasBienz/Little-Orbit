@@ -10,7 +10,7 @@
      What after() adds or paints with its own material (lamp shades, flames, cloths) stays as it is.
    · Things that stand still aren't worked out again every frame (matrixWorldAutoUpdate), moving parts sleep when they're out of sight or further than STY.sleep m. */
 var SLW={slw:1},SL={on:0,end:0,memo:null,i:0,hit:0,n:0,in:0,rc:0,rnd:null},styRec=new WeakMap(),STYL=new Set();
-Object.assign(STY,{jobs:[],by:new Map(),async:0,sleep:25,wait:new Map(),ms:4,px:2,px2:1.7,all:1});
+Object.assign(STY,{jobs:[],by:new Map(),async:0,sleep:25,wait:new Map(),ms:4,bold:.062,px:2,px2:1.7,all:1});
 /* ================= in slices ================= */
 {const cop=v=>v&&v.isBufferGeometry?new THREE.BufferGeometry().copy(v):Array.isArray(v)?v.map(cop):v&&typeof v.clone==='function'?v.clone():ArrayBuffer.isView(v)?v.slice():v;
  /* n makes something and changes nothing else: remembered while a drawing is made in slices */
@@ -58,10 +58,12 @@ const styAvgC=new WeakMap();
 /* a picture's middle colour, as three numbers of light, the way the graphics card gets it: light added up, not the numbers on the screen (hatching came out too dark). null: can't be read */
 const LIN=Float32Array.from({length:256},(_,i)=>{const v=i/255;return v<.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);});
 function styMean(im){if(!im||!im.width)return null;let d,n;if(im.data){if(im.data.length!==im.width*im.height*4||im.data.BYTES_PER_ELEMENT>1)return null;d=im.data;n=im.width*im.height;}else{const w=Math.min(512,im.width),h=Math.min(512,im.height),x=(STY.avX||(STY.avX=cv(512,512,()=>{}))).getContext('2d',{willReadFrequently:true});try{x.clearRect(0,0,w,h);x.drawImage(im,0,0);}catch(e){return null;}d=x.getImageData(0,0,w,h).data;n=w*h;}
-  const st=n>4096?7:1,s=[0,0,0];let c=0;for(let i=0;i<n;i+=st){s[0]+=LIN[d[i*4]];s[1]+=LIN[d[i*4+1]];s[2]+=LIN[d[i*4+2]];c++;}return s.map(v=>v/c);}
-function styAvg(m){let e=styAvgC.get(m);if(e)return e;const c=m.color.clone();if(m.map){const id=m.name.slice(4),f=DFIN[id];if(f&&f.ramp&&!(DGR[f.g]&&DGR[f.g].d))return null;if(FINQ.some(q=>q.id===id))return null;const s=styMean(m.map.image);if(!s)return null;c.r*=s[0];c.g*=s[1];c.b*=s[2];}
+  const st=n>4096?7:1,s=[0,0,0];let c=0;for(let i=0;i<n;i+=st){s[0]+=LIN[d[i*4]];s[1]+=LIN[d[i*4+1]];s[2]+=LIN[d[i*4+2]];c++;}s.bold=0;
+  /* a pattern so bold that one colour won't do, even from far (tiles, checks): how much an eighth of the picture differs from the next */{const w=im.width,B=new Float32Array(256),N=new Float32Array(256),W=Math.min(512,w),H=Math.min(512,im.height);if(!im.data&&w>=128){for(let y=2;y<H;y+=4)for(let x=2;x<W;x+=4){const i=(y*W+x)*4,b=(y*16/H|0)*16+(x*16/W|0);B[b]+=d[i]*.3+d[i+1]*.6+d[i+2]*.1;N[b]++;}let m=0,q=0;for(let i=0;i<256;i++){B[i]/=N[i]||1;m+=B[i]/256;}for(let i=0;i<256;i++)q+=(B[i]-m)**2/256;s.bold=Math.sqrt(q)/255;}}
+  const o=s.map(v=>v/c);o.bold=s.bold;return o;}
+function styAvg(m){let e=styAvgC.get(m),bold=0;if(e)return e;const c=m.color.clone();if(m.map){const id=m.name.slice(4),f=DFIN[id];if(f&&f.ramp&&!(DGR[f.g]&&DGR[f.g].d))return null;if(FINQ.some(q=>q.id===id))return null;const s=styMean(m.map.image);if(!s)return null;c.r*=s[0];c.g*=s[1];c.b*=s[2];bold=s.bold;}
   let g=0;if(m.emissive&&m.emissiveIntensity&&m.emissive.getHex()){const k=m.emissive.clone().multiplyScalar(m.emissiveIntensity/4);if(m.emissiveMap){const s=styMean(m.emissiveMap.image);if(!s)return null;k.r*=s[0];k.g*=s[1];k.b*=s[2];}k.r=Math.min(1,k.r);k.g=Math.min(1,k.g);k.b=Math.min(1,k.b);g=k.getHex();}
-  e=[c.getHex(),m.roughness??1,m.metalness??0,g];styAvgC.set(m,e);return e;}
+  e=[c.getHex(),m.roughness??1,m.metalness??0,g];e.keep=bold>STY.bold||!!g;styAvgC.set(m,e);return e;}
 /* ================= light shapes ================= */
 const plainM=m=>!m.userData.slot&&m.type==='MeshStandardMaterial'&&!m.map&&!m.normalMap&&!m.roughnessMap&&!m.metalnessMap&&!m.transparent&&!m.vertexColors&&m.side===THREE.FrontSide&&!(m.alphaTest>0)&&(!m.emissive||!m.emissive.getHex()||!m.emissiveIntensity)&&!m.flatShading&&!Object.prototype.hasOwnProperty.call(m,'onBeforeCompile'),
  /* small pictures of plain colours (dabs, pxpal): the colour of each point is known */tileM=m=>!m.userData.slot&&m.type==='MeshStandardMaterial'&&m.map&&m.map.magFilter===THREE.NearestFilter&&m.map.image&&m.map.image.getContext&&!m.transparent&&!Object.prototype.hasOwnProperty.call(m,'onBeforeCompile'),
@@ -120,7 +122,7 @@ function*styLite(p){const B=new THREE.Box3(),q=new THREE.Box3();for(const[g]of p
 const styShM=new THREE.MeshBasicMaterial({color:0});styShM.name='sty_shadow';
 /* a thing that now stands in the world */
 function styReg(o){const r=styRec.get(o);if(!r)return;const p=r.p,U=o.userData;r.lv=0;r.far=null;r.pos=null;STYL.add(r);if(!p.lo)styJob('lo|'+p.k,()=>styLite(p),3,0);
-  /* what after() changed keeps its full shape; the rest may be swapped */for(const e of r.near)e.ok=e.o.parent&&e.o.material===e.m&&e.o.castShadow!==undefined&&Object.keys(e.o.geometry.attributes).every(k=>k==='position'||k==='normal'||k==='uv'||k==='color'&&e.m.vertexColors);
+  /* what after() changed keeps its full shape; the rest may be swapped */for(const e of r.near)e.ok=e.o.parent&&e.o.material===e.m&&/* a finish with a shader of its own (magic light, gems, wax) or seen through */!(e.p&&(e.m.transparent||Object.prototype.hasOwnProperty.call(e.m,'onBeforeCompile')))&&e.o.castShadow!==undefined&&Object.keys(e.o.geometry.attributes).every(k=>k==='position'||k==='normal'||k==='uv'||k==='color'&&e.m.vertexColors);
   const st=r.st,a0=U.anim;if(a0&&!st.awake&&!r.def.sty.awake){U.anim=t=>{if(r.up)a0(t);};r.up=1;}r.an=!!a0;/* its footprint, for the first time something is put down beside it */const rec=state.items[U.key];if(rec&&rec.lot){const ck=rec.type+'|'+styKey(rec);if(!FOOT_C[ck])styJob('foot|'+ck,function*(){footBox(rec);},3,0);}}
 const styRay=function(a,b){if(this.visible)THREE.Mesh.prototype.raycast.call(this,a,b);};
 /* its light shapes: made the first time they're wanted */
@@ -132,7 +134,7 @@ function styFar(r){const lo=r.p.lo,F=r.far={a:[],b:[],sh:[]},add=(to,x,l,k,w=k)=
 /* the far shape's colours for this look (null: a finish isn't painted yet) */
 const styUV=new WeakMap();function styTint(e,l){const g=e.g,t=g.userData.tag,mi=g.userData.mi,C=mi.map(i=>{const n=l[i];return n?styAvg(n.o.material):null;});if(e.one.some(i=>!l[i]||!styAvg(l[i].o.material)))return null;const u0=g.attributes.uv,k=C.map(c=>c?c.join():'').join('|');let M=styUV.get(g);if(!M)styUV.set(g,M=new Map());let G=M.get(k);if(G)return G;
   const u=new Float32Array(u0.array);let any=0;for(let i=0;i<t.length;i++)if(u[i*2]<0){const c=C[t[i]],w=palAt(...c);u[i*2]=w[0];u[i*2+1]=w[1];any=1;}if(!any){M.set(k,g);return g;}G=new THREE.BufferGeometry();G.setAttribute('position',g.attributes.position);G.setAttribute('normal',g.attributes.normal);G.setAttribute('uv',new THREE.BufferAttribute(u,2));G.setIndex(g.index);G.boundingSphere=g.boundingSphere;G.boundingBox=g.boundingBox;if(M.size>40)M.clear();M.set(k,G);return G;}
-function styLv(r,v){const F=r.far;if(v===2)for(const f of F.b)if(f.e.pal&&f.e.one){const g=styTint(f.e,f.l);if(!g){v=1;break;}f.m.geometry=g;f.ms=f.e.one.map(i=>f.l[i].o.material);}if(v===r.lv)return;r.lv=v;
+function styLv(r,v){const F=r.far;if(v===2&&r.fine)v=1;if(v===2)for(const f of F.b)if(f.e.pal&&f.e.one){const g=styTint(f.e,f.l);if(!g){v=1;break;}/* light and bold patterns: the finer shape from far too */if(f.e.one.some(i=>styAvg(f.l[i].o.material).keep)){r.fine=1;v=1;break;}f.m.geometry=g;f.ms=f.e.one.map(i=>f.l[i].o.material);}if(v===r.lv)return;r.lv=v;
   for(const n of r.near)if(n.ok){if(v){if(n.o.layers.mask)n.mask=n.o.layers.mask;n.o.layers.mask=0;if(n.k)n.k.layers.mask=0;}else{n.o.layers.mask=n.mask;if(n.k)n.k.layers.mask=n.mask;}}if(r.D)r.D.visible=!v;for(const f of F.a)f.m.visible=v===1;for(const f of F.b)f.m.visible=v===2;for(const s of F.sh)s.geometry=s.userData.s2[v?1:0];}
 const _sfF=new THREE.Frustum(),_sfM=new THREE.Matrix4(),_sfS=new THREE.Sphere(),_sfV=new V3();
 function styLod(){const e=camera.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],low=SET.gfx==='low',px=canvas.height/(2*Math.tan(camera.fov*Math.PI/360)),k1=low?STY.px*1.7:STY.px,k2=low?STY.px2*1.7:STY.px2,sl=low?STY.sleep*.6:STY.sleep;_sfF.setFromProjectionMatrix(_sfM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
