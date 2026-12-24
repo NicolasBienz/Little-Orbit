@@ -94,10 +94,11 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     else if(fp.sit&&fp.sit.bed){if(fp.tp)eye.addScaledVector(U,-.4);else eye.addScaledVector(U,-.62).addScaledVector(fp.sit.f,-.5);}
     /* riding a wall: the camera steps out from it so he isn't squeezed against the edge of the picture; through his own eyes, the view leans out with him */
     if(WRA.k>0&&WRA.n&&!fp.inRocket){const k=Math.min(1,WRA.k);if(fp.tp)eye.addScaledVector(WRA.n,.6*k).addScaledVector(U,-.3*k);else{eye.addScaledVector(WRA.n,.2*k).addScaledVector(U,-.14*k);UT=U.clone().applyAxisAngle(look,(WRA.sg||1)*-.1*k);}}
+    /* a gun in his hands: over his right shoulder, nearer while he aims (13zx-guns-1) */if(fp.tp&&!fp.front&&GUN.sh>.01)eye.addScaledVector(new V3().crossVectors(fh,U).normalize(),GUN.sh);
     tpEye.copy(eye);
     if(fp.emote!=null){const fwd=fh.clone(),k=Math.min(1,fp.emote*4,(2.45-fp.emote)*4),back=eye.clone().addScaledVector(look,-3.4).addScaledVector(U,.45),front=eye.clone().addScaledVector(fwd,1.55).addScaledVector(U,-.15);
       camera.position.copy(back.lerp(front,k*k*(3-2*k)));camera.up.copy(U);camera.lookAt(eye.clone().addScaledVector(U,-.28));}
-    else if(fp.tp){/* from behind, or (fp.front) out in front looking back at your face; looking up or down swings it round you */const cp=fp.front&&!fp.inRocket?eye.clone().addScaledVector(fh,3*Math.cos(fp.pitch)).addScaledVector(U,.3-3*Math.sin(fp.pitch)):eye.clone().addScaledVector(look,-3.4).addScaledVector(U,.45),cd=cp.clone().normalize(),minH=R+(ATL.on?groundH(cd):Math.max(groundH(cd),-.35))+.35;if(cp.length()<minH&&!(MW.on&&MW.inT))cp.setLength(minH);
+    else if(fp.tp){/* from behind, or (fp.front) out in front looking back at your face; looking up or down swings it round you */const cp=fp.front&&!fp.inRocket?eye.clone().addScaledVector(fh,3*Math.cos(fp.pitch)).addScaledVector(U,.3-3*Math.sin(fp.pitch)):eye.clone().addScaledVector(look,-3.4+GUN.near).addScaledVector(U,.45-GUN.near*.2),cd=cp.clone().normalize(),minH=R+(ATL.on?groundH(cd):Math.max(groundH(cd),-.35))+.35;if(cp.length()<minH&&!(MW.on&&MW.inT))cp.setLength(minH);
       /* keep the camera on your side of walls, floors, connectors and sky bridges. Cast both ways: one-sided panels
          (a connector's roof seen from below) only register from their front, so the reverse ray catches those */{const dir=cp.clone().sub(eye),len=dir.length();dir.divideScalar(len);
         const okH=h=>h.object.visible&&!h.object.userData.bpMesh&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.6),tg=[groups.walls,groups.floors,fillG,skyG,CAVE.g,typeof MW!=='undefined'&&MW.on?MW.g:null,typeof MZ!=='undefined'&&MZ.on?MZ.wg:null].filter(Boolean);
@@ -543,7 +544,7 @@ function cancelMove(){const m=moving;moving=null;if(!m)return;state.items[m.key]
 function sizeRow(rec){const SO=SIZE_OPT[rec.type];return(SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&STATUES.has(rec.type)&&!PLN.top.has(rec.type)?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:'')+hangRow(rec);}
 /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
      3 times as tall as you; lamps only between sizes a real lamp could be (the user's rule: no giant lamps) */
-function sizeWire(sel,rec){hangWire(sel);if(SIZE_OPT[rec.type]&&$('stSz')){const SO=SIZE_OPT[rec.type],sl=$('stSz'),tx=()=>{$('stSzT').textContent=SO.h?`· ${(SO.h*rec.sz).toFixed(2)} m tall`:`· ${Math.round(SO.w*rec.sz*100)} cm across`;};rec.sz=rec.sz||1;tx();
+function sizeWire(sel,rec){hangWire(sel);if(SIZE_OPT[rec.type]&&$('stSz')){const SO=SIZE_OPT[rec.type],sl=$('stSz'),tx=()=>{$('stSzT').textContent=SO.h?`· ${((SO.hBy?SO.hBy(rec):SO.h)*rec.sz).toFixed(2)} m tall`:`· ${Math.round(SO.w*rec.sz*100)} cm across`;};rec.sz=rec.sz||1;tx();sl._tx=()=>{rec=state.items[sel.key]||rec;rec.sz=rec.sz||1;tx();};/* its look changed: its height may too */
     let on=0;sl.oninput=()=>{rec=state.items[sel.key]||rec;if(!on){on=1;begin();}let v=+sl.value;
       /* growing into something else stops at the biggest size that still fits */
       if(!rec.y&&v>rec.sz&&!freeOkSz(sel.key,rec,v)){let lo=rec.sz,hi=v;for(let k=0;k<12;k++){const m=(lo+hi)/2;if(freeOkSz(sel.key,rec,m))lo=m;else hi=m;}v=Math.floor(lo*100)/100;sl.value=v;if(!rec.fullT||Date.now()-rec.fullT>1500){toast(`No room to make it any bigger · ${freeWhy||'something'} is in the way`);}}
@@ -717,7 +718,7 @@ $('pop').addEventListener('click',e=>{
   if(p==='cancelbp'){begin();del(sel.kind,sel.key);toast('Blueprint removed · materials you added are back in your inventory',true);return;}
   if(p==='store'){begin();del(sel.kind,sel.key);toast(`${def.name} put in storage`,true);}
   else if(p==='sell'){const half=Math.floor(def.price*(sel.kind==='items'?beltUnits(state.items[sel.key]):1)/2)+(sel.kind==='items'?sofaExtra(state.items[sel.key]):0),was=sel.kind==='items'&&state.items[sel.key],tops=was?topsOn(sel.key,was):[];begin();changed();if(SOFA.sel===sel.key)sofaDeselect();
-    if(sel.kind==='items'){delete state.items[sel.key];removeObj('items',sel.key);if(facHubs[def.fac])facHeal(was);topsDrop(tops);}else{if(sel.kind==='windows')delete state.windows[sel.key];else delete state.doors[sel.key];wallRedraw(sel.key);}
+    if(sel.kind==='items'){delete state.items[sel.key];removeObj('items',sel.key);if(facThru(def.fac))facHeal(was);topsDrop(tops);}else{if(sel.kind==='windows')delete state.windows[sel.key];else delete state.doors[sel.key];wallRedraw(sel.key);}
     const got=ncbGone(def.id)?0:half;/* it came with the first plot of the city (13c3) */state.credits+=got;commit();toast(got||CREATIVE?`Sold ${def.name} · +₵${fmt(got)}`:`${def.name} is gone · it came with the house, ₵0`,true);}
 });
 

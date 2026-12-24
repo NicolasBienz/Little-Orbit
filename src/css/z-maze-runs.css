@@ -52,7 +52,12 @@
 #mzrBar[hidden]{display:none}
 #mzrBar i{display:block;height:16px;margin-top:4px;background:#14112b;border:3px solid #14112b;border-radius:10px;overflow:hidden}
 #mzrBar u{display:block;height:100%;background:#b06aff;border-radius:7px;transition:width .15s}
-/* the guardian's bar up: relics and messages make room for it */
+#mzrPan .mu{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#mzrPan .mu div{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;min-height:104px;background:#3a3164;border:3px solid #14112b;border-radius:12px;overflow:hidden;font-size:15px;line-height:1.2;text-align:center}
+#mzrPan .mu svg{width:100%;aspect-ratio:1.75;display:block;background:#1c1736}
+#mzrPan .mu span{padding:0 8px 9px}
+#mzrPan .mu i{font:700 30px Fredoka,sans-serif;color:#6a5fa8}
+body:has(#mzrPan:not([hidden])) #pwCard{opacity:0!important}/* the guardian's bar up: relics and messages make room for it */
 body:has(#mzrBar:not([hidden])) #mzrHud .rel{margin-top:52px}
 body:has(#mzrBar:not([hidden])) #toast{top:150px}
 #mzrPan .mu{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
