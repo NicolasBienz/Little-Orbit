@@ -8,7 +8,7 @@ var MCM={msmelt:{k:'smelt',r:1,p:400,u:1,n:'Smelter'},mpress:{k:'press',r:2,p:70
 var MCM_K={};for(const id in MCM)MCM_K[MCM[id].k]=id;
 var mcfOc=()=>CREATIVE||DEV_BUILD||mcfRank()>=6,mcfWind=()=>240+60*PWU('wind'),MCF_COAL=15;
 for(const id in MCM){const m=MCM[id];ITEMS.push({id,name:m.n,cat:'home',th:'earth',price:m.p,mcr:m.r,mcOn:m.on,fac:m.k,quarter:1,make:LATER});ITEM_BY[id]=ITEMS[ITEMS.length-1];if(m.u)PWR_USE[id]=m.u;FAC_ASK[m.k]=m.k==='board'?2.2:2.8;}
-/* the build menu */BROOMS.factory.unshift(['mcmake','Mecharis',['msmelt','mpress','massem','mrefine','mbench','mgate','mship']]);{const r=BROOMS.factory.find(q=>q[0]==='fpower');r[2]=['mspring','msteam','mfly','mcoil','mboard',...r[2]];}
+/* the build menu */BROOMS.factory.unshift(['mcmake','Works',['msmelt','mpress','massem','mrefine','mbench','mgate','mship']]);{const r=BROOMS.factory.find(q=>q[0]==='fpower');r[2]=['mspring','msteam','mfly','mcoil','mboard',...r[2]];}
 /* two thumps, a pause: 0..1 */
 function mcfBeat(t){const q=t/2.6%1;return q<.5?Math.max(0,Math.sin(q/.16*Math.PI))*(q<.16?1:q<.34?0:0)+(q>.2&&q<.36?.7*Math.sin((q-.2)/.16*Math.PI):0):0;}
 /* ================= electricity ================= */
