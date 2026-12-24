@@ -301,7 +301,7 @@ function updateHover(){if(drag?.type==='pipe')return;
       const fit=top?{ok:true,why:'',f:footRect(full)}:lotFits(P.F,full,moving?.key,{cut:SN?.cut?.k});
       let bad=!fit.ok||poor||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;if(storeBlocks(P.lot)){bad=true;why='notyours';}if(def.freeOnly){bad=true;why='freeonly';}/* the desert city: only your own lot */
       /* a statue that's been made big also needs room up to the ceiling */
-      if(itemType==='statue'&&!top&&sz>1&&!freeOkSz(moving?.key||'~',full,sz)){bad=true;why=why||freeWhy;}
+      if(STATUES.has(itemType)&&!top&&sz>1&&!freeOkSz(moving?.key||'~',full,sz)){bad=true;why=why||freeWhy;}
       hover={rec,bad,top,why,cut:SN?.cut,say:fit.say};
       clearGhost();const o=def.fac?ghostReal(def.make({...(moving?.rec||{}),...full}),bad):placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(top?{y:top}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(def.sty?.place?def.sty.place(rec,full):{})},def.chim&&!moving&&sz===1?chimStart(full):sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rr);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
     hl.visible=false;let dir=lvl?null:pickSphere();const sz=moving?moving.rec.sz||1:lookSz(itemType),tT=!lvl&&onTopOk(itemType,sz)?tableAimOut():null;if(tT)dir=tT.dir;if(!dir){hideAll();hover=null;return;}
@@ -540,7 +540,7 @@ function startMove(key){const rec=state.items[key];if(!rec)return;if(rec.bp?.ali
   setHint();toast(`Moving ${def.name} · let go or click where it should go · right click turns it · Esc cancels`,true);}
 function cancelMove(){const m=moving;moving=null;if(!m)return;state.items[m.key]=m.rec;addObj('items',m.key,m.rec);for(const k of m.tops||[])if(objs.items.get(k))objs.items.get(k).visible=true;}
 /* its size slider, for types in SIZE_OPT */
-function sizeRow(rec){const SO=SIZE_OPT[rec.type];return(SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&rec.type==='statue'?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:'')+hangRow(rec);}
+function sizeRow(rec){const SO=SIZE_OPT[rec.type];return(SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&STATUES.has(rec.type)?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:'')+hangRow(rec);}
 /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
      3 times as tall as you; lamps only between sizes a real lamp could be (the user's rule: no giant lamps) */
 function sizeWire(sel,rec){hangWire(sel);if(SIZE_OPT[rec.type]&&$('stSz')){const SO=SIZE_OPT[rec.type],sl=$('stSz'),tx=()=>{$('stSzT').textContent=SO.h?`· ${(SO.h*rec.sz).toFixed(2)} m tall`:`· ${Math.round(SO.w*rec.sz*100)} cm across`;};rec.sz=rec.sz||1;tx();
@@ -571,7 +571,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   else if(sel.kind==='items'&&COMFORT[rec.type]){$('popB').innerHTML=bedPop(rec);bedWire(sel,def);}
   else if(sel.kind==='items'&&def.fac&&facCfg(rec)){$('popB').innerHTML=facCfg(rec);facPopWire(sel);}
   else if(sel.kind==='items'&&def.fpop)$('popB').innerHTML=sizeRow(rec)+finPop(rec,def);
-  else $('popB').innerHTML=sizeRow(rec);
+  else $('popB').innerHTML=sizeRow(rec)+(def.skins?skinPop(rec,def):'');
   sizeWire(sel,rec);
   /* Sims style: storage and sell are little icons floating over the thing (objIconsTick keeps them there); the menu itself
      only opens when there's something else in it (colours, a size slider, a note) */
@@ -698,6 +698,7 @@ $('pop').addEventListener('click',e=>{
   if(popSel.kind==='sel'){if(b.dataset.p==='copy'&&selArea){const c=makeClip(selArea);if(!c.lots.length&&!c.items.length){toast('Nothing in that area to copy');}else{clip=c;try{STORE.set(CKEY,clip);}catch(err){}toast('Copied · choose Paste in any world',true);renderTray();}}
     selArea=null;foot.visible=false;selBoxShow(null);closePop();return;}const sel=popSel,I=popInfo(sel);if(!I)return closePop();const{rec,def}=I;
   if(b.dataset.p==='bprint'){closePop();bprCopy(sel.key);return;}
+  if(b.dataset.skin!=null){skinPopClick(sel,b);return;}
   if(b.dataset.df){(sel.kind==='items'?finPopClick:doorPopClick)(sel,b);return;}
   if(b.dataset.bd)return;/* a bed's size (bedWire, 12q62): the menu stays open */
   if(b.dataset.rs||b.dataset.rm||b.dataset.rf)return;/* a roof's shape, tiles, turning (roofWire, 12w2): it stays open too */

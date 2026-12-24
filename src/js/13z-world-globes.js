@@ -35,7 +35,7 @@ function* glbMeltJob(root,K=6){root.updateMatrixWorld(true);const inv=root.matri
       if(q[0]===q[1]||q[1]===q[2]||q[0]===q[2])continue;const s=[...q].sort((a,b)=>a-b),key=s[0]*1e8+s[1]*1e4+s[2];if(tri.has(key))continue;tri.add(key);out.push(q);}}
   const pos=[],col=[];for(const q of out)for(const i of q){const a=A[i],w=1/a[6];pos.push(a[0]*w,a[1]*w,a[2]*w);col.push(a[3]*w,a[4]*w,a[5]*w);}
   return{pos,col,size,h:box.max.y};}
-const glbKey=rec=>rec.type+'|'+(rec.color??'')+'|'+(rec.type==='roof'?JSON.stringify([rec.shape,rec.mat,rec.ht,rec.cv,rec.ov,rec.rw,rec.rd,rec.cut,rec.trim]):JSON.stringify([rec.lk,rec.sz,rec.pk,rec.len,rec.path,rec.rh,rec.td,rec.wy,rec.type==='wplant'?rec.v:0]));
+const glbKey=rec=>rec.type+'|'+(rec.color??'')+'|'+(rec.type==='roof'?JSON.stringify([rec.shape,rec.mat,rec.ht,rec.cv,rec.ov,rec.rw,rec.rd,rec.cut,rec.trim]):JSON.stringify([rec.lk,rec.skin,rec.sz,rec.pk,rec.len,rec.path,rec.rh,rec.td,rec.wy,rec.type==='wplant'?rec.v:0]));
 function glbLite(rec,K){const it=glbLiteJob(rec,K);for(;;){const r=it.next();if(r.done)return r.value;}}
 function* glbLiteJob(rec,K,ctx=f=>f()){const k=glbKey(rec);let L=GLB.lite.get(k);if(L)return L;
   if(rec.type==='cpark')L=glbPark();else try{const o=ctx(()=>{STY.thin=1;try{return ITEM_BY[rec.type].make(rec);}finally{STY.thin=0;}});yield;L=yield* glbMeltJob(o,K);}catch(e){L={pos:[],col:[],size:0,h:0};}GLB.lite.set(k,L);return L;}
