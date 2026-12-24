@@ -19,8 +19,11 @@ const OG_VS=`
 #ifdef FIN
  {bool rt=aSide<0.;vec2 d=rt?vec2(-.774,.633):vec2(.449,.893),A=rt?vec2(-.126,-.095):vec2(.067,-.028);float w=max(0.,dot(transformed.xz-A,d)-.10),fx=rt?uFx.x:uFx.y;transformed.y+=fx*w*w*2.7+.35*fx*w;transformed.xz-=d*abs(fx)*w*w*.8;}
 #endif
+#ifdef BAG
+ transformed+=normal*uInf*.026;/* full of air: thick all round */
+#endif
 #ifdef INFL
- {float a=1.-pow(clamp(abs(position.y-.46)/.13,0.,1.),2.);vec2 c=vec2(-.030,-.045),q=transformed.xz-c;transformed.xz=c+q*(1.+(uInf*.58-.05)*a);transformed.y+=(transformed.y-.46)*uInf*.24;transformed.x+=sign(q.x)*uInf*.022*a;}
+ {float a=1.-pow(clamp(abs(position.y-.46)/.13,0.,1.),2.);vec2 c=vec2(-.030,-.045),q=transformed.xz-c;transformed.xz=c+q*(1.+(uInf*.26-.05)*a);transformed.y+=(transformed.y-.46)*uInf*.10;transformed.x+=sign(q.x)*uInf*.022*a;}
 #endif
  transformed=uPc+(transformed-uPc)*uPk;
 `;
@@ -82,7 +85,7 @@ function ogPiece(T,sl,k,col){const D=OGD[k],Ps=[];for(const n of D.m){const P=og
   const df=sl==='feet'&&k!=='dvboots'?{FIN:1}:sl==='face'||sl==='mouth'?{TILT:1}:sl==='lamp'?{GROW:1}:{};
   for(const P of Ps)for(const n in P){const r=/_reg$/.test(n)?null:OG_RIDE[n[2]],f=n[0];if(!r){if(/_reg$/.test(n)){/* the mouthpiece: in his mouth, and hanging on his chest */const A=new THREE.Matrix4().makeRotationY(-.096).setPosition(OG_MO),B=new THREE.Matrix4().compose(new THREE.Vector3(-.085,.455,.092),new THREE.Quaternion().setFromEuler(new THREE.Euler(1.05,-.25,.12)),new THREE.Vector3(1,1,1));
         for(const[w,M,rr]of[['in',A,[7,0]],['out',B,[8,0]]]){const g=ogRideGeo(P[n],rr,M,w);const a=ogAdd(T,G,g.i,ogWornMat(U,'i',G.X),1),b=ogAdd(T,G,g.g,ogWornMat(U,f,G.X));(G[w]=G[w]||[]).push(a,b);}}continue;}
-    const g=ogRideGeo(P[n],r),d=f==='v'||n[2]==='V'?{...df,INFL:1}:df;if(f!=='g'&&f!=='x')ogAdd(T,G,g.i,ogWornMat(U,'i',G.X,d),1);ogAdd(T,G,g.g,ogWornMat(U,f==='v'?'m':f,G.X,d),0,f==='x'||f==='g');}
+    const g=ogRideGeo(P[n],r),d=f==='v'?{...df,INFL:1,BAG:1}:n[2]==='V'?{...df,INFL:1}:df;if(f!=='g'&&f!=='x')ogAdd(T,G,g.i,ogWornMat(U,'i',G.X,d),1);ogAdd(T,G,g.g,ogWornMat(U,f==='v'?'m':f,G.X,d),0,f==='x'||f==='g');}
   if(sl==='back')G.h=ogHoses(T,G,k);return G;}
 function ogDress(T,st){if(!T.little)return;const own=T===TOON.av||T===TOON.inv,D=st.dive!==undefined?st.dive:own&&!(st.armor!==undefined?st.armor:profile.armor)?{slots:ogSet(),col:profile.dvCol||{}}:null,W=D&&D.slots||{},S=T.og||(T.og={});
   const sig=own&&st.dive===undefined?(D?'v'+OG.ver:'-'):D?JSON.stringify(D):'-';
@@ -220,8 +223,8 @@ function ogVMTick(dt,held){const V=OGVM,want=OG_FP[held]?held:null;if(!V.g&&!wan
 /* the diving suit's sleeves on his arms */
 {const c0=fpArmCol;fpArmCol=function(){return ogAct('dvsuit')?ogCol('dvsuit')[1]:c0();};}
 /* the rim of a mask or a helmet round the view */
-const OG_RIM={mask:'<path fill-rule="evenodd" d="M-400-400H2000V1300H-400ZM290 95C420 40 640 52 800 60c160-8 380-20 510 35 95 42 120 170 108 330-14 190-95 330-260 372-150 38-240-25-292-98-26-36-66-36-92 0-52 73-142 136-292 98-165-42-246-182-260-372-12-160 13-288 108-330Z" fill="#16202c"/><path d="M290 95C420 40 640 52 800 60c160-8 380-20 510 35 95 42 120 170 108 330-14 190-95 330-260 372-150 38-240-25-292-98-26-36-66-36-92 0-52 73-142 136-292 98-165-42-246-182-260-372-12-160 13-288 108-330Z" fill="none" stroke="#ff8a2e" stroke-width="26"/><path d="M306 112C430 60 640 72 800 80c160-8 370-20 494 32" fill="none" stroke="#ffd9a8" stroke-width="7" opacity=".8"/>',
-  brass:'<path fill-rule="evenodd" d="M-400-400H2000V1300H-400ZM800 18a590 432 0 1 0 1 0Z" fill="#8a5a1c"/><path d="M800 18a590 432 0 1 0 1 0Z" fill="none" stroke="#e8ab3e" stroke-width="44"/><path d="M800 40a565 410 0 1 0 1 0Z" fill="none" stroke="#5b3910" stroke-width="9"/><path d="M330 205A590 432 0 0 1 640 38" fill="none" stroke="#fff0c0" stroke-width="12" stroke-linecap="round"/>'};
+const OG_RIM={mask:'<path fill-rule="evenodd" d="M-400-400H2000V1300H-400ZM290 95C420 40 640 52 800 60c160-8 380-20 510 35 95 42 120 170 108 330-14 190-95 330-260 372-150 38-240-25-292-98-26-36-66-36-92 0-52 73-142 136-292 98-165-42-246-182-260-372-12-160 13-288 108-330Z" fill="#16202c" fill-opacity=".8"/><path d="M290 95C420 40 640 52 800 60c160-8 380-20 510 35 95 42 120 170 108 330-14 190-95 330-260 372-150 38-240-25-292-98-26-36-66-36-92 0-52 73-142 136-292 98-165-42-246-182-260-372-12-160 13-288 108-330Z" fill="none" stroke="#ff8a2e" stroke-width="26"/><path d="M306 112C430 60 640 72 800 80c160-8 370-20 494 32" fill="none" stroke="#ffd9a8" stroke-width="7" opacity=".8"/>',
+  brass:'<path fill-rule="evenodd" d="M-400-400H2000V1300H-400ZM800 18a590 432 0 1 0 1 0Z" fill="#6b4413" fill-opacity=".86"/><path d="M800 18a590 432 0 1 0 1 0Z" fill="none" stroke="#e8ab3e" stroke-width="44"/><path d="M800 40a565 410 0 1 0 1 0Z" fill="none" stroke="#5b3910" stroke-width="9"/><path d="M330 205A590 432 0 0 1 640 38" fill="none" stroke="#fff0c0" stroke-width="12" stroke-linecap="round"/>'};
 function ogRim(){let el=$('ogRim');const W=ogSet(),on=!!fp&&!fp.tp&&!profile.armor&&!fp.inRocket&&!flight&&!scope&&!fp.dive&&!fp.hs&&!VIT.down&&!intro&&!CIN.on,k=!on?'':W.head==='dvbrass'?'brass':W.head==='dvbubble'?'bubble':W.face==='dvmask'&&OG.un?'mask':'';if(k===OG.rim)return;OG.rim=k;if(!el){if(!k)return;el=document.createElement('div');el.id='ogRim';el.setAttribute('aria-hidden','true');document.body.appendChild(el);}
   if(k&&el.dataset.k!==k){el.dataset.k=k;el.innerHTML=k==='bubble'?'<i></i><b></b>':`<svg viewBox="0 0 1600 900" preserveAspectRatio="none"><g transform="${k==='mask'?'translate(800 452) scale(1.2 1.075) translate(-800 -468)':'translate(800 450) scale(1.22 1.16) translate(-800 -450)'}">${OG_RIM[k]}</g></svg><b></b>`;}el.className=k?'on '+k:'';}
 /* ---- every frame ---- */
