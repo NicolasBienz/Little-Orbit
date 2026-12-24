@@ -1,0 +1,6 @@
+/* a machine put on a belt cuts it in two and works in the middle; taken away the belt is whole again */
+TEST_((is,log)=>{const S=n=>(n+.5)/3,box=(t,x,y,o)=>PUT(t,S(x),S(y),0,o),runs=()=>Object.values(state.items).filter(r=>r.type==='fbelt').length,len=()=>Object.values(state.items).filter(r=>r.type==='fbelt').reduce((a,r)=>a+beltShape(r).L,0),mach=()=>Object.keys(state.items).find(k=>state.items[k].type==='ffab');
+CLR_();box('floader',4,10,{res:'wood'});box('fsell',28,10);DONE();TAKE_('fbelt');CK_(5,10);CK_(28,10);KEY_('Escape');const L0=len();is('one belt',runs(),1);
+TAKE_('ffab');MV(17,10);is('it goes there',[hover&&!hover.bad,!!(hover&&hover.cut)],[true,true]);CK_(17,10);KEY_('Escape');FAC.dirty=true;facFrame(.05);is('two belts now',runs(),2);is('both joined to it',LINKS_().sort(),L=>{log(L.join(' '));return L.filter(x=>/fab/.test(x)).length===2;});
+profile.res.wood=500;const c0=state.credits;RUN_(900);is('it works there: planks are sold',state.credits>c0,true);log(JSON.stringify([...FAC.nodes.values()].map(N=>[N.kind,N.rec.res,N.R.inv,N.R.out,N.lanes.map(l=>l.items.length+(l.to?'>':'x')),N.R.why])));
+del('items',mach());FAC.dirty=true;facFrame(.05);is('taken away: one belt again',runs(),1);is('as long as before',Math.abs(len()-L0)<.03,true);});
