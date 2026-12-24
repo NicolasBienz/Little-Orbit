@@ -37,6 +37,7 @@ rslUse=()=>{const o=rslReach();if(!o)return false;if(o.k==='till'){rslOpen();ret
   if(o.put){const r=done(j);if(r)toast('No room at the hatch');else{const k=RSL.carry.k;RSL.carry=null;if(k==='serve')xpGain(2);}return true;}
   if(o.run){RSL.run=RSL.run.filter(r=>r!==o.run);kit(o.run.c,0);if(done(j)){RSL.carry={k:'cook',id:o.id,job:j};snd('foley-glass-slide',{g:.4,rate:1.2});}return true;}
   if(!take(j)){toast('Somebody else is on it');return true;}
+  if(PLATES[o.id])try{foodGet(o.id.slice(2));}catch(e){}/* its plate for his hands */
   if(o.k==='cook'){RSL.run.push({j,c:j.stn,t:0,T:Math.max(4,Math.min(10,j.secs||6))});snd(j.stn.st==='micro'?'ck-timer':'ck-knob',{g:.45});xpGain(2);return true;}
   if(o.k==='serve'){if(done(j)){RSL.carry={k:'serve',id:o.id,job:j};snd('foley-glass-slide',{g:.4,rate:1.2});}return true;}
   if(o.k==='clear'){const s=j.T.s.find(q=>q.dirt&&q.pl&&!q.who),id=s&&s.pl.id0;if(done(j))RSL.carry={k:'clear',id:id||'f_salad',job:j};return true;}

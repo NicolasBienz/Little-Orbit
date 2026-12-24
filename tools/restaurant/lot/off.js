@@ -1,0 +1,11 @@
+(()=>{const O=[],ok=(n,c)=>O.push((c?'ok   ':'FAIL ')+n);
+ok('off at start',!RST_LOT&&!RSL.on&&!RSL.V&&!RSL.C&&!RSL.root);ok('nothing in the page',!$('rstMk')&&!$('rstPan'));
+delete profile.rst;/* (whole frames change needs, the diary, the fridge's id: the game's own) */const h0=JSON.stringify(profile),it=JSON.stringify(state.items),cr=state.credits;for(let i=0;i<200;i++)bolTick(.05);
+ok('profile and world the same',h0===JSON.stringify(profile)&&it===JSON.stringify(state.items)&&cr===state.credits);STEP(20,.05);ok('no save key',!profile.rst);ok('still off',!RSL.on&&!RSL.V&&!$('rstMk'));ok('no root',!scene.children.some(c=>c.name==='rst'));ok('hands free',heldItem()===null||typeof heldItem()==='string');ok('rslReach not asked',rslReach()===null);
+/* start and stop, three times: nothing left */const n0=scene.children.length,L0=PPL.L,r0=PPL.root,tex0=PPL.tex;const run=()=>{rstDev('tst');let n=0;while(RSL.job&&n++<900)rslTick(.05);for(const r in RSL_WAGE)rslSave().staff[r]=1;rslOpenSet(true);rslStaff();for(let i=0;i<2400;i++)rslTick(.05);STEP(2,.05);const s=rslSave().day.served;rslStop();STEP(2,.05);return s;};
+run();const m1={...renderer.info.memory};const s=run();const m2={...renderer.info.memory};run();const m3={...renderer.info.memory};ok('served '+s,s>0);ok('scene as before',scene.children.length===n0);ok('Bolon people untouched',PPL.L===L0&&PPL.root===r0&&PPL.tex===tex0);O.push('memory '+[m1,m2,m3].map(m=>m.geometries+'g '+m.textures+'t').join(' | '));ok('no marks',[...document.querySelectorAll('#rstMk .mk')].every(e=>e.style.display==='none'));
+/* another planet under it */rstDev('tst');let n=0;while(RSL.job&&n++<900)rslTick(.05);const st=RSL.st;RSL.st={};rslTick(.05);ok('stops when the planet changes',!RSL.on);
+/* save and back */const j=JSON.parse(JSON.stringify(profile.rst));ok('saved '+JSON.stringify(j).slice(0,260),!!j.nhome.staff);
+/* switched on: from the save, by itself */RST_LOT=true;for(let i=0;i<400&&!(RSL.ready&&!RSL.job);i++)bolTick(.05);ok('on: starts from the save, open and staffed',RSL.ready&&rslSave().open&&RSL.V.staff.length===4);
+rslStop();delete profile.rst;fp.p.copy(L_(8,8,0).normalize());for(let i=0;i<100;i++)bolTick(.05);ok('on: no counter, no restaurant',!RSL.on&&!profile.rst);
+RST_LOT=false;return O.join('\n')})()
