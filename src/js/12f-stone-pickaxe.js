@@ -1,31 +1,7 @@
-/* ---------- the stone pickaxe: modelled in Blender (blender/make_pickaxe.py -> models/pickaxe.glb) ----------
-   Same recipe as the axe (12c): a branch haft split at the top, rope lashed below, across and above, but the stone is a
-   long knapped spike, point forward and drooping toward the hand. The haft, twig and rope borrow the axe's materials
-   (the file ships without those textures). Model axes: haft +Y, point +X.
+/* ---------- the pickaxe ----------
+   What it looks like is 13zx-tools. Model axes: haft +Y, point +X.
    Mining: swing it down at a boulder; sparks and grit fly, cracks spread from the bite, and the third blow splits it apart. */
 var PICK={tpl:null,vm:null,tp:null,mine:null,cracks:new Map(),fx:[]};
-{const fb=ASSET.bytes('model/pickaxe');
-  if(fb){ASSET.free('model/pickaxe');
-    const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);
-    ld.parse(fb,'',gl=>{const sc=gl.scene;
-      sc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;const m=o.material;if(m)m.envMapIntensity=.6;}});
-      const rope=sc.getObjectByName('Rope'),root=rope.parent,piv=new THREE.Group();piv.name='RopePivot';root.add(piv);piv.add(rope);
-      PICK.raw=sc;pickWait();},err=>console.warn('pickaxe',err));}}
-/* wait for the axe too: its bark, end grain and rope materials dress the pickaxe */
-function pickWait(){if(!PICK.raw)return;if(!AXE.tpl){setTimeout(pickWait,200);return;}
-  /* the handle, twig and rope are the axe's: each part takes the material of the axe part with the same name (matching
-     by material name had given the end grain and the rope the bark, which made the pickaxe look darker) */
-  const sc=PICK.raw,byMesh={};AXE.tpl.traverse(o=>{if(o.isMesh&&o.material)byMesh[o.name]=o;});
-  sc.traverse(o=>{if(!o.isMesh||!o.material||o.name==='StoneHead')return;const m=byMesh[o.name];if(!m)return;o.material=m.material;
-    /* the handle (and the twig on it) is the axe's very own mesh, same size and place, so it looks exactly the same */
-    if(/^(Handle|Twig)_/.test(o.name)){o.geometry=m.geometry;o.position.copy(m.position);o.quaternion.copy(m.quaternion);o.scale.copy(m.scale);}});
-  PICK.tpl=sc;pickReady();}
-function pickReady(){
-  const g=toolVM.pickaxe;g.clear();g.scale.setScalar(1);g.rotation.set(0,0,0);const a=axeClone(false,PICK.tpl);a.scale.setScalar(.6);g.add(a);PICK.vm=g;
-  a.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.depthWrite=true;}});g.userData.bend=toolBend(a);
-  PICK.tp=axeClone(false,PICK.tpl);PICK.tp.scale.setScalar(1.05);PICK.tp.visible=false;
-  toolInk(PICK.tp);}
-
 /* ---------- poses (see 12c): over the right shoulder, then diagonally down to the left, point first ---------- */
 const PICK_VM={idle:vk([.14,-.2,-.4],[.55,.75,-.38],[-.75,.5,-.3]),   // held across the body: handle from the bottom middle up to the top right
   up:sk(56,64,[.21,-.13,-.37],PK_DIR),cock:sk(78,66,[.25,-.10,-.36],PK_DIR),hit:sk(-5,12,[.02,-.15,-.37],PK_DIR),thru:sk(-70,4,[-.25,-.19,-.35],PK_DIR),back:sk(24,40,[.11,-.18,-.37],PK_DIR),
