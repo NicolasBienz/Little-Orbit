@@ -41,7 +41,7 @@ r('snack','Packed lunch',0,3,n=>`+${20*n} health at every hatch`,'<path d="M5 14
 /* --- getting about --- */
 r('boots','Seven-league boots',0,4,n=>`+${10*n}% speed`,boot+'<path d="M3.500 11h4M3.500 15h4" stroke="#fff"/>');
 r('spring','Spring shoes',0,2,n=>`+${30*n}% jump`,'<path d="M8 23l12-3-12-3 12-3-12-3" fill="none" stroke-width="2.600" stroke="#fff"/><path d="M7 9.500h14L18 5h-8Z" fill="#5ad88a"/>');
-r('soft','Felt slippers',0,3,n=>`Heard from ${Math.round(100-100*Math.pow(.7,n))}% less far`,'<path d="M5 20c0-8 3-10 7-10 1 5 10 3 11 10Z" fill="#b06aff"/><circle cx="14" cy="12" r="2.500"/>');
+r('soft','Felt slippers',0,3,n=>`Heard ${Math.round(100-100*Math.pow(.7,n))}% less far`,'<path d="M5 20c0-8 3-10 7-10 1 5 10 3 11 10Z" fill="#b06aff"/><circle cx="14" cy="12" r="2.500"/>');
 r('lamp','Bright lantern',0,2,n=>`Small ones flee within ${3+n*1.5} m`,'<path d="M10 9h8l1.500 12h-11Z" fill="#ffe08a"/><path d="M9 9l5-5 5 5Z" fill="#c98a4a"/><path d="M7.500 21h13v2.500h-13Z" fill="#c98a4a"/>');
 r('eye','Third eye',0,1,()=>'Warns you who\'s coming, and from where',eye);
 /* --- finding things --- */
