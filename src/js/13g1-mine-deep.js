@@ -9,7 +9,9 @@
      Heart    r 9.5-20.5 m from the planet's middle   diamond, starstone: a ball you walk all the way round inside a geode
    mnSegs(M,x,y,z) = the passages near a point (a table of 8 m cells), mnMore = shaft and Heart; both are read by mineCave (13g), so walking, bumping, the mesh and the camera agree.
    Meshes: L1 with the landing; the others a slice a frame (mnWork) once the Great Drill has opened them (mnOpen), and only the level you're on is in the scene (mnShow). MN.lv = where you are (0 up top … 4 the Heart). */
-var MN={on:false,lv:0,g:[],job:null,ready:[0,1,0,0,0],glow:[],test:-1,T:0,st:null};
+var MN={on_:false,lv:0,g:[],job:null,ready:[0,1,0,0,0],glow:[],test:-1,T:0,st:null};
+/* on: the world you're on right now is the one built here (the moment another world is loaded it's false, before any tick has cleared up) */
+Object.defineProperty(MN,'on',{get:()=>!!MN.on_&&MN.st===state});
 const MN_WAT=34.6,MN_LAV=46,MN_CORE=9.5,MN_SKY=20.5,MN_SR=2.3,MN_NAME=['','Level 1','Level 2','Level 3','The Heart'],MN_NEED=[0,0,3,6,10],MN_FL=[0,20,32,43.6,60.5];
 const MN_U={uMnH:{value:0},uMnB:{value:0}};
 /* the planet kit's things for this world. MN.tu = {pick:5, …} stands in for the workshop's levels in a test */
@@ -48,7 +50,7 @@ function mnMore(M,x,y,z,rp,D,N){const c=M.shaft.c,al=x*c[0]+y*c[1]+z*c[2];if(al>
 /* which level a height belongs to */
 const mnLvOf=y=>y>-1.2?0:y>-26.2?1:y>-38.3?2:y>-48.4?3:4;
 /* the water's height where you are, under the ground (-1e4: none) */
-function mnSurf(p,y){return state.mine.shaft&&y!=null&&mnLvOf(y+1)===2&&!(MN.ax&&p.dot(MN.ax)>.998*p.length())?-MN_WAT:-1e4;}
+function mnSurf(p,y){return MN.on&&y!=null&&mnLvOf(y+1)===2&&!(MN.ax&&p.dot(MN.ax)>.998*p.length())?-MN_WAT:-1e4;}
 /* march from p along unit d till rock: true if it hit (out = the place) */
 function mnHit(M,p,d,max,out){let t=.05;for(let i=0;i<120&&t<max;i++){const x=p.x+d.x*t,y=p.y+d.y*t,z=p.z+d.z*t,f=mineFree(M,x,y,z);if(f<.03){out.set(x,y,z);return true;}t+=Math.max(.06,f*.7);}return false;}
 const mnGrad=(M,p,o,h=.35)=>o.set(mineFree(M,p.x+h,p.y,p.z)-mineFree(M,p.x-h,p.y,p.z),mineFree(M,p.x,p.y+h,p.z)-mineFree(M,p.x,p.y-h,p.z),mineFree(M,p.x,p.y,p.z+h)-mineFree(M,p.x,p.y,p.z-h)).normalize();
@@ -190,10 +192,10 @@ function mineOnWay2(X,p,m){for(const w of X.ways||[])for(const q of w.P){const l
 /* ================= coming and going ================= */
 function mnOpen(i){return i<=1||(MN.test>=0?MN.test:CREATIVE?10:MN.drill||0)>=MN_NEED[i];}
 function mnDrop(o){if(!o)return;o.traverse(q=>{if(q.geometry&&!q.geometry.userData.shared)q.geometry.dispose();if(q.isInstancedMesh)q.dispose();});if(o.parent)o.parent.remove(o);}
-function mnReset(){for(const g of MN.g)mnDrop(g);MN.g=[];MN.glow=[];MN.job=null;MN.ready=[0,1,0,0,0];MN.on=!!(MW.on&&state.mine.shaft);MN.st=MN.on?state:null;MN.lv=0;MN.shown=-1;if(!MN.on)return;MN.drillT=0;MN.L=mnLv(state.mine);MN.ax=new THREE.Vector3(...state.mine.shaft.c);for(const f of MN_ENTER)f();}
+function mnReset(){MN.nr=[];MN.nrG=null;for(const g of MN.g)mnDrop(g);MN.g=[];MN.glow=[];MN.job=null;MN.ready=[0,1,0,0,0];MN.on_=!!(MW.on&&state&&state.mine&&state.mine.shaft);MN.st=MN.on_?state:null;MN.lv=0;MN.shown=-1;if(!MN.on)return;MN.drillT=0;MN.L=mnLv(state.mine);MN.ax=new THREE.Vector3(...state.mine.shaft.c);for(const f of MN_ENTER)f();}
 /* what the other files want done on arrival, every frame, on leaving */
 var MN_ENTER=[],MN_TICK=[],MN_LEAVE=[];
-function mnOff(){for(const f of MN_LEAVE)try{f();}catch(e){console.error(e);}mnReset();planet.visible=true;}
+function mnOff(){for(const f of MN_LEAVE)try{f();}catch(e){console.error(e);}mnReset();planet.visible=water.visible=true;}
 /* build on: the levels that are open, ms milliseconds of it */
 function mnWork(ms){const t=performance.now();do{if(!MN.job){const i=[2,3,4].find(k=>!MN.ready[k]&&mnOpen(k));if(!i)return true;MN.job={i,it:mnBuild(state,i)};}const r=MN.job.it.next();if(r.done){MN.g[MN.job.i]=r.value;MN.ready[MN.job.i]=1;for(const f of MN_BUILT)f(MN.job.i,r.value);MN.job=null;MN.shown=-1;}}while(performance.now()-t<ms);return false;}
 var MN_BUILT=[];
