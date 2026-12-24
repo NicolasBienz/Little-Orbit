@@ -164,3 +164,18 @@ for(const[id,name,c]of[['pantile','Pantiles',0xb9502c],['glazed','Glazed temple 
 for(const r of ROOF_MATS)if(!pics[r.id])FINQ.push({id:'pic '+r.id,go:picJob(r.id)});
 Object.assign(RFM,{_:{V,cl1,fr,mod,lerp,capMat,NZ,dtx}});for(const k of Object.keys(_rfP))delete _rfP[k];
 }
+/* one click on a building that isn't a plain rectangle (L, T, U, cross...): the biggest rectangle gets the main roof, what's left gets wings, whose ridges run into the main one as far as
+   they need to meet it. S = the tiles [i,j]. Round shapes, buildings with diagonal walls and very ragged ones get one roof over everything, as before. */
+function roofWings(lot,l,S){const s=ROOF_BY[ROOF.shape]||ROOFS[0],xs=S.map(c=>c[0]),ys=S.map(c=>c[1]),box=()=>[roofRect(lot,l,Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys))],K=(i,j)=>i+','+j;
+  if(s.ring===2)return box();if(l>0){const n={};for(const c of roomTris(lot,l-1)){const k=c.slice(0,c.lastIndexOf(','));n[k]=(n[k]||0)+1;}if(S.some(c=>{const q=n[K(...c)];return q&&q<4;}))return box();}
+  const left=new Set(S.map(c=>K(...c))),R=[];
+  while(left.size){if(R.length===6)return box();let best=null;for(const k of left){const[i,j]=k.split(',').map(Number);let w=99;for(let h=1;left.has(K(i,j+h-1));h++){let n=0;while(n<w&&left.has(K(i+n,j+h-1)))n++;w=n;const v=w*h+.01*Math.min(w,h);if(!best||v>best.v)best={v,x0:i,y0:j,x1:i+w,y1:j+h};}}
+    for(let i=best.x0;i<best.x1;i++)for(let j=best.y0;j<best.y1;j++)left.delete(K(i,j));R.push(best);}
+  const out=[];for(const r of R){let w=r.x1-r.x0,h=r.y1-r.y0;r.al=w>=h?0:1;/* its ridge along x (0) or y (1) */let e=null;
+    if(!s.flat)for(const m of out.map(q=>q.r)){/* the side it touches a bigger one with */const ox=Math.min(r.x1,m.x1)-Math.max(r.x0,m.x0),oy=Math.min(r.y1,m.y1)-Math.max(r.y0,m.y0),ax=oy>0&&(r.x0===m.x1||r.x1===m.x0)?0:ox>0&&(r.y0===m.y1||r.y1===m.y0)?1:-1;if(ax<0||m.al===ax)continue;
+      const wr=ax?w:h,wm=m.al?m.x1-m.x0:m.y1-m.y0,full=(ax?ox:oy)>=wr;if(wr<=wm&&full&&(!e||wm>e.wm))e={m,ax,wr,wm};}
+    const q={x0:r.x0,x1:r.x1,y0:r.y0,y1:r.y1};if(e){r.al=e.ax;const d=s.ridge===1?0:Math.min(e.wm,s.ring?e.wr:e.wr/2);if(e.ax){if(r.y0===e.m.y1)q.y0-=d;else q.y1+=d;}else{if(r.x0===e.m.x1)q.x0-=d;else q.x1+=d;}}
+    w=q.x1-q.x0;h=q.y1-q.y0;const rec=roofRect(lot,l,r.x0,r.y0,r.x1-1,r.y1-1);rec.gx=(q.x0+q.x1)/2;rec.gy=(q.y0+q.y1)/2;rec.rot=r.al?0:1;rec.rw=r.al?w:h;rec.rd=r.al?h:w;[rec.i,rec.j]=tileOf(LF.get(lot),[rec.gx,rec.gy]);delete rec.ht;rec.ht=roofDims(rec).ht;
+    if(e&&!s.ring){const m=e.m,d=e.ax?(r.y0===m.y1||r.y1===m.y0?Math.abs(h-(r.y1-r.y0)):0):Math.abs(w-(r.x1-r.x0)),end=e.ax?(r.y0===m.y1?-1:1):(r.x0===m.x1?-1:1),lo=e.ax?r.x0===m.x0:r.y0===m.y0,hi=e.ax?r.x1===m.x1:r.y1===m.y1;/* rot 0: its x along the lot's; rot 1: its x runs against the lot's y */const sd=e.ax?(lo?1:0)+(hi?2:0):(lo?2:0)+(hi?1:0);if(d&&sd)rec.cut=[end,d*T,sd];}
+    out.push({r,rec});}
+  return out.map(o=>o.rec);}
