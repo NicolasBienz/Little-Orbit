@@ -1464,6 +1464,12 @@ body:not(.fp) #lotB,body.invopen #lotB,body.scoping #lotB,body.diving #lotB,body
 #mzrBar[hidden]{display:none}
 #mzrBar i{display:block;height:16px;margin-top:4px;background:#14112b;border:3px solid #14112b;border-radius:10px;overflow:hidden}
 #mzrBar u{display:block;height:100%;background:#b06aff;border-radius:7px;transition:width .15s}
+#mzrPan .mu{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#mzrPan .mu div{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;min-height:104px;background:#3a3164;border:3px solid #14112b;border-radius:12px;overflow:hidden;font-size:15px;line-height:1.2;text-align:center}
+#mzrPan .mu svg{width:100%;aspect-ratio:1.75;display:block;background:#1c1736}
+#mzrPan .mu span{padding:0 8px 9px}
+#mzrPan .mu i{font:700 30px Fredoka,sans-serif;color:#6a5fa8}
+body:has(#mzrPan:not([hidden])) #pwCard{opacity:0!important}
 /* the panels of Mecharis' machines and its production page (13r5, 13r6) */
 .facPanel .mcL{display:inline-block;width:16px;height:16px;border-radius:50%;border:2.5px solid #0c0914;margin-left:10px;vertical-align:-2px}
 .facPanel .mcS{font:600 16px Fredoka,system-ui,sans-serif;opacity:1;margin:0 0 8px}
@@ -1807,6 +1813,11 @@ body:not(.fp) #wzHud,body.invopen #wzHud,body.flying #wzHud,body.inrocket #wzHud
 .lxst{display:inline-flex;gap:1px}.lxst svg{width:21px;height:21px}.lxst path{fill:#cfc4b0;stroke:#14112b;stroke-width:2}.lxst .on path{fill:#ffcf3a}
 body.luxblind #luxH svg{visibility:hidden}body.luxow::after{content:'';position:fixed;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 90px 30px rgba(120,60,220,.75)}
 @media(max-width:760px){.lxsc{grid-template-columns:1fr}}
+/* the lost spell, wild magic (13os) */
+.lxls{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:center}.lxls>svg{width:300px;max-width:100%}.lxls text{font:700 19px Fredoka,sans-serif}.lxls text.b{font-size:42px;fill:#fff}.lxls text.s{font-size:19px;fill:#d8c8ff}
+.lxls ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}.lxls li{display:flex;align-items:center;gap:8px;min-height:40px;padding:3px 8px;border:3px solid #14112b;border-radius:12px;background:#b7a8d8;color:#14112b}.lxls li.ok{background:#fff1c4}.lxls li i{flex:none;width:28px;height:28px;border-radius:50%;background:#2a1d52;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:15px;overflow:hidden}.lxls li.ok i{background:#ffcf3a;color:#14112b}.lxls li b{flex:1;font-size:15px;line-height:1.15}.lxls li em{font-style:normal;font-size:14px;white-space:nowrap}.lxls li>svg{width:22px;height:22px}.lxls li.big{grid-column:1/-1}
+body.luxwild::before{content:'';position:fixed;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 80px 14px rgba(255,130,220,.38);animation:luxw 2.4s ease-in-out infinite alternate}@keyframes luxw{to{box-shadow:inset 0 0 80px 14px rgba(110,200,255,.42)}}
+@media(max-width:760px){.lxls{grid-template-columns:1fr}.lxls ul{grid-template-columns:1fr}}
 /* ---------- Lumbra ---------- */
 #sootV{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;background:radial-gradient(circle at 32% 38%,rgba(14,10,20,.96) 0 9%,transparent 17%),radial-gradient(circle at 68% 30%,rgba(14,10,20,.94) 0 7%,transparent 14%),radial-gradient(circle at 58% 66%,rgba(14,10,20,.95) 0 12%,transparent 22%),radial-gradient(circle at 22% 76%,rgba(14,10,20,.94) 0 8%,transparent 16%),radial-gradient(circle at 84% 72%,rgba(14,10,20,.94) 0 10%,transparent 18%)}
 #sootV.on{animation:soot 2.4s ease-out}@keyframes soot{0%{opacity:0;transform:scale(1.4)}6%{opacity:1;transform:scale(1)}55%{opacity:.85}100%{opacity:0;transform:scale(1.03) translateY(3%)}}

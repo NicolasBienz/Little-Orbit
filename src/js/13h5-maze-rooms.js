@@ -120,7 +120,7 @@ MZRN.rooms=F=>{doors(F);const g=G();
    else if(P.k==='explorer'&&MZRN.explorer)MZRN.explorer(P,F);}
   for(const Rm of F.rooms){const W=mid(Rm);if(Rm.t==='riddle')[echo,heads,liars][Rm.sub](Rm,W,F);else if(Rm.t==='shrine')shrine(Rm,W,F);else if(Rm.t==='store'){chest(Rm.cells[0],F,{W,tier:2,a:Math.random()*6});urns({c:Rm.cells[0],n:3,a:.1},F);urns({c:Rm.cells[Rm.cells.length-1],n:3,a:.6},F);}}
   if(F.hall)HALL={R:F.hall,W:mid(F.hall),st:0};
-  if(F.merchant&&MZRN.merchant)MZRN.merchant(F);};
+  if(MZRN.mural)MZRN.mural(F);if(F.merchant&&MZRN.merchant)MZRN.merchant(F);};
 /* ---- urns: break them ---- */
 function urns(P,F){const W=MZRN.fr(P.c),q=P.a*6.283;for(let i=0;i<P.n;i++){/* in a corner of the cell */const x=(Math.cos(q)>0?1:-1)*(1.75-.62*(i%2)),z=(Math.sin(q)>0?1:-1)*(1.75-.62*(i>>1)-.1*i),m=mesh('urn');MZRN.set(m,W,x,z,0,i*2+P.a*9);m.scale.setScalar(.9+.35*((i*7+3)%5)/5);G().add(m);const live={g:m};LIVE.push(live);const u={p:m.position.clone().setLength(R+.4),dead:false,hit(){if(u.dead)return;u.dead=true;u.gone();MZRN.count('urns');m.visible=false;live.off=1;const up=u.p.clone().normalize();for(let k=0;k<9;k++)MZRN.bit('clay',u.p,.10+.12*Math.random(),up,2.4);at('ck-crack',u.p,{g:.9,rate:.8+Math.random()*.4});MZRN.noise&&MZRN.noise(u.p,9);if(Math.random()<.5)MZRN.give({credits:Math.max(1,Math.round((4+2.2*F.d)*rr(.6,1.4)*mul()))},u.p);else if(Math.random()<.16&&profile.hp<hpMax()){heal(8);}},gone(){const k=ENEMIES.indexOf(u.en);if(k>=0)ENEMIES.splice(k,1);}};u.en={r:.36,pos:()=>u.p.clone(),hit:u.hit};ENEMIES.push(u.en);URN.push(u);}}
 /* ================= traps ================= */
@@ -158,7 +158,7 @@ function hallTick(dt){const H=HALL,F=MZRD.F;if(!H||!fp||VIT.down)return;const gr
    H.st=2;grate(true);MZRN.count(F.guard?'guardians':'halls');F.doors.forEach(D=>{if(D.k==='guard')MZRN.door(D.i,true);});snd('lum-gliss',{g:.5,rate:.8});const C=chest(F.hall.cells[0],F,{W:H.W,tier:F.guard?2:1,key:F.hall.prize==='key'});MZRN.bit('gold',C.p,.1,H.W.o,2);if(MZRN.onHall)MZRN.onHall(F);}}
 MZRN.hall=()=>HALL;
 /* what hits you down here grows with the depth */
-MZRN.dmg=n=>n*(1+.045*(MZRD.F.d-1));
+MZRN.dmg=n=>n*(.72+.062*(MZRD.F.d-1));
 let slow=0;
 MZRN.roomsTick=dt=>{const F=MZRD.F;if(!F||!fp)return;hallTick(dt);const cp=camera.position;slow-=dt;const look=slow<=0;if(look)slow=.2;
   for(const L of LIVE){if(look){const q=L.g.position.distanceTo(cp);L.v=q<40&&!L.off;if(!L.off)L.g.visible=L.v;/* the outline only near by */if(L.i==null){L.i=[];L.g.traverse(o=>{if(o.userData.ink&&o.material&&o.material.side===THREE.BackSide)L.i.push(o);});}const n=q<15;for(const o of L.i)o.visible=n;}if(L.tick&&(L.v||L.always))L.tick(dt);}
