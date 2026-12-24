@@ -98,7 +98,7 @@ var SPLAT_TEX=null;function splatTex(){if(SPLAT_TEX)return SPLAT_TEX;const c=doc
   x.fillStyle='#0b2340';for(const[r,s]of[[50,1],[41,0]]){x.beginPath();for(let i=0;i<=16;i++){const a=i/16*Math.PI*2,q=r*(1+.16*Math.sin(i*2.7+1)*(i%2?1:-.4));x.lineTo(Math.cos(a)*q,Math.sin(a)*q);}x.closePath();if(s)x.fill();else{x.globalCompositeOperation='destination-out';x.fill();x.globalCompositeOperation='source-over';}}
   x.fillStyle='#3aa6f2';x.beginPath();for(let i=0;i<=16;i++){const a=i/16*Math.PI*2,q=46*(1+.13*Math.sin(i*2.7+1)*(i%2?1:-.4));x.lineTo(Math.cos(a)*q,Math.sin(a)*q);}x.arc(0,0,40,0,Math.PI*2,true);x.fill();
   SPLAT_TEX=new THREE.CanvasTexture(c);SPLAT_TEX.colorSpace=THREE.SRGBColorSpace;return SPLAT_TEX;}
-function wgCanShoot(){return !!fp&&!fp.inRocket&&!fp.dive&&!fp.hs&&!fp.sit?.bath&&!flight&&!scope&&!dlg&&!(ZEN&&ZEN.k>0)&&$('inv').hidden;}
+function wgCanShoot(){return !!fp&&!(PHU&&PHU.X)&&!fp.inRocket&&!fp.dive&&!fp.hs&&!fp.sit?.bath&&!flight&&!scope&&!dlg&&!(ZEN&&ZEN.k>0)&&$('inv').hidden;}
 /* the left button with nothing in hand (leftUse, 06c); held down it keeps firing */
 function wgHold(){WGUN.hold=WGUN.q=true;}/* wgTick fires as soon as the hand is up and the last shot has run its course */
 function wgRelease(){WGUN.hold=false;}
