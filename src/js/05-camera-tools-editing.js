@@ -200,6 +200,9 @@ function pickSphere(){const o=ray.ray.origin,d=ray.ray.direction,b=o.dot(d),c=o.
 function groundT(){let sk=0;for(const F of LF.values())sk=Math.max(sk,(F.s||0)+(F.pit||0));const rr=R-sk-.1,o=ray.ray.origin,d=ray.ray.direction,b=o.dot(d),c=o.dot(o)-rr*rr,disc=b*b-c;if(disc<0)return Infinity;const t=-b-Math.sqrt(disc);return t>0?t:Infinity;}
 function pickLot(){const h=ray.intersectObjects(picks.children.filter(m=>m.userData.l===lvl),false)[0];if(!h||!h.uv||h.distance>groundT()+1.5)return null;const lot=h.object.userData.lot;return{lot,F:LF.get(lot),gi:h.uv.x,gj:h.uv.y};}
 function pickObj(list,maxD=Infinity){const gT=Math.min(groundT()+.3,maxD);for(const h of ray.intersectObjects(list,true)){if(h.distance>gT)break;let a=h.object;while(a&&!a.userData.kind)a=a.parent;if(a&&a.userData.l===lvl)return a;}return null;}
+/* the fence the mouse is over, taken as one closed face: the ray slips between its bars and would mean the ground behind. ev(t) = that spot on it */
+function fenceAt(){let b=null;const gT=groundT()+.3,D=ray.ray.direction,O=ray.ray.origin,n=new V3(),q=new V3();for(const[k,w]of Object.entries(state.walls)){if((w.l||0)!==lvl||!isFence(w))continue;const o=objs.walls.get(k),F=LF.get(w.lot);if(!o||!F)continue;const y=(w.l||0)*WALL_H+lvWallBase(w),A=wallP(w,0),B=wallP(w,1),a=lp(F,A[0],A[1],y),e=lp(F,B[0],B[1],y).sub(a),u=F.c,L=e.lengthSq();n.crossVectors(e,u);const dn=D.dot(n);if(Math.abs(dn)<1e-6)continue;
+    const d=q.copy(a).sub(O).dot(n)/dn;if(d<=0||d>gT||(b&&d>=b.distance))continue;q.copy(D).multiplyScalar(d).add(O).sub(a);const t=q.dot(e)/L,h=q.dot(u);if(t<0||t>1||h<0||h>FENCE_H)continue;b={distance:d,o,p:q.clone().add(a)};}return b;}
 function ripeAt(maxD){const o=pickObj([groups.items],maxD);if(!o)return null;const rec=state.items[o.userData.key],def=rec&&ITEM_BY[rec.type];
   return def&&!rec.bp&&def.grow&&growP(rec,def.grow)>=1?{rec,def,key:o.userData.key}:null;}
 const isNatural=o=>{const r=o?.userData.kind==='items'&&state.items[o.userData.key];return!!r&&((ITEM_BY[r.type]?.cat==='wild'&&!r.placed)||r.type==='wreck');};
@@ -223,7 +226,7 @@ function updateHover(){if(drag?.type==='pipe')return;
     else if(skyFrom){const D=doorInfo(skyFrom);if(D){const m=new THREE.Mesh(new THREE.TorusGeometry(.55,.06,8,24),ghostOk);m.position.copy(D.p).addScaledVector(D.dir,.05);m.quaternion.setFromUnitVectors(new V3(0,0,1),D.dir);m.userData.disp=1;ghost.add(m);}}
     return;}
   if(tool==='delete'){
-    hl.visible=marker.visible=foot.visible=false;let o=pickObj([groups.items,groups.walls,groups.floors]);if(isNatural(o)&&!canClear(o))o=null;
+    hl.visible=marker.visible=foot.visible=false;let o=pickObj([groups.items,groups.walls,groups.floors]);if(!o||o.userData.kind==='floors')o=fenceAt()?.o||o;if(isNatural(o)&&!canClear(o))o=null;
     /* one press only deletes one kind of thing: taking a door out must not take the wall that comes back behind it a moment later */
     if(o&&drag?.type==='del'){/* this runs every frame: a click must not go on through to what stands behind, so the mouse has to move on before the next one goes */if(drag.at&&Math.hypot(pointer.x-drag.at.x,pointer.y-drag.at.y)<9)return;drag.at={x:pointer.x,y:pointer.y};
       const kd=isNatural(o)?'wild':o.userData.kind,D=drag.kind||(drag.kind=kd);if(kd===D)del(o.userData.kind,o.userData.key);else if(D==='walls'&&(kd==='doors'||kd==='windows'))del('walls',o.userData.key);return;}
@@ -272,7 +275,7 @@ function updateHover(){if(drag?.type==='pipe')return;
   }
   if(tool==='door'||tool==='window'){
     /* pointing straight at a wall picks that wall; otherwise the grid edge nearest the mouse */
-    const isW=tool==='window',ty=isW?windowType:doorType,wo=pickObj([groups.walls]),wr=wo&&state.walls[wo.userData.key];
+    const isW=tool==='window',ty=isW?windowType:doorType,wo=pickObj([groups.walls])||(isW?null:fenceAt()?.o),wr=wo&&state.walls[wo.userData.key];
     if(!P&&!wr){hideAll();hover=null;return;}
     const e=wr?{lot:wr.lot,i:wr.i,j:wr.j,d:wr.d,l:wr.l||0}:nearestEdge(P),key=wk(e.lot,e.i,e.j,e.d,e.l);if(!isW){doorHover(P,wo,wr,wr||state.walls[key]||e,key);return;}const k='w'+key+ty;if(k===hoverKey)return;hoverKey=k;hl.visible=false;
     const fn=isFence(state.walls[key]),bad=!state.walls[key]||fn||state.windows?.[key]?.type===ty||(doorsOn(key)||[]).some(q=>!q.own);hover={key,bad};
@@ -342,7 +345,7 @@ function growLot(id,col){const L=state.lots[id],F=LF.get(id);if(!L||!F)return;
   if(!lotValid(rec,id))return toast('Not enough room to grow this lot');if(matHave('stone')<cost)return toast(`That needs ${cost} stone · you have ${matHave('stone')}`);
   begin();changed();lotChange(L,rec);state.lots[id]=rec;rebuild();commit();toast(`Lot is now ${w} × ${h}`,true);}
 /* ---------- Sims-style wall editing: with Select on, drag a wall to slide the whole straight wall, or drag one of its ends to make it longer or shorter ---------- */
-function pickWall(){const gT=groundT()+.3;for(const h of ray.intersectObjects([groups.walls],true)){if(h.distance>gT)break;let a=h.object;while(a&&a.userData.kind!=='walls')a=a.parent;if(a&&(a.userData.l||0)===lvl)return a;}return null;}
+function pickWall(){const gT=groundT()+.3;for(const h of ray.intersectObjects([groups.walls],true)){if(h.distance>gT)break;let a=h.object;while(a&&a.userData.kind!=='walls')a=a.parent;if(a&&(a.userData.l||0)===lvl)return a;}return fenceAt()?.o||null;}
 function wallCursor(){const wo=pickWall();if(!wo)return'';const r=wallRun(wo.userData.key),g=r&&gridAt(r.lot);if(!g)return'';const par=runPar(r,g);return par-r.a<.4||r.b-par<.4?'ew-resize':'move';}
 function wallRun(key){const w=state.walls[key];if(!w)return null;const d=w.d||0,line=d===0?w.j:d===1?w.i:d===2?w.j-w.i:w.j+w.i,par=d===1?w.j:w.i,l=w.l||0;
   const r={lot:w.lot,d,l,line,a:par,b:par+1},has=q=>!!state.walls[segKey(runSeg(r,line,q))];while(has(r.a-1))r.a--;while(has(r.b))r.b++;return r;}
