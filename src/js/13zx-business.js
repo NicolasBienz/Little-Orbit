@@ -2,7 +2,7 @@
    mgdiner, mghotel, mgzoo: the first style is the one of 13zx-bolon (the Blender model), the others are drawn here with 13zx-0machkit's Z. A counter keeps its room (2 m wide, guests at +z, whoever serves at -z, its top about 1 m up:
    13n5f stands people by its footprint). 13zx-business2: the buildings and the rides, drawn with Bolon's kit.
    BZ.add(id, styles) puts styles behind the first. Helpers: txt (letters bent from tube), stool, till, bell, case_ (a glass case), post, sign, key, bag; the penguins are 13zx-creatures3's (mgHerd), PNG = how they walk, slide and swim. */
-var BZ={add(id,L,o={}){const S=ITEM_BY[id].sty;zxStyled(id,{...S,...o,styles:[S.styles[0],...L]});}};
+globalThis.BZ={add(id,L,o={}){const S=ITEM_BY[id].sty;zxStyled(id,{...S,...o,styles:[S.styles[0],...L]});}};
 {const PI=Math.PI,TAU=PI*2,S=SHP,V=(x,y,z)=>new THREE.Vector3(x,y,z),GL=()=>dMat('g_clear'),
 /* ---- helpers ---- */
 /* a wall round an outline, its profile from the foot up */
