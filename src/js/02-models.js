@@ -447,9 +447,9 @@ const ITEMS=[
    const sh=tint(rec,SHIRT);bx(g,.5,.6,.25,sh,0,1.3,0);bx(g,1,.15,.2,sh,0,1.42,0);sp(g,STRAW,0,1.8,0,.18);cn(g,mat(0x6b4a2e),0,2.05,0,.22,.3);bx(g,.5,.03,.5,mat(0x6b4a2e),0,1.92,0);return g;}},
  {id:'hay',name:'Hay bale',cat:'farm',th:'earth',price:40,make(){const g=new THREE.Group();cy(g,.42,1.1,STRAW,0,.42,0).rotation.z=Math.PI/2;for(const x of[-.25,.25]){const b=ring(g,.43,.02,WOOD_D,.42);b.rotation.set(0,Math.PI/2,0);b.position.x=x;}return g;}},
  /* home */
- {id:'bed',name:'Wooden bed',cat:'home',th:'earth',price:300,colors:FABRIC,make(rec){const g=new THREE.Group();woodModel('bed',g,{BedWood:0x8a5a32,Mattress:mat(0xeee8dc),Pillow:mat(0xf8f4ec),Blanket:tint(rec,FABRIC)});return g;}},
- {id:'chair',name:'Farm chair',cat:'home',th:'earth',price:60,colors:WOODS,make(rec){const g=new THREE.Group();woodModel('chair',g,{Chair:col(rec,WOODS)});return g;}},
- {id:'table',name:'Farm table',cat:'home',th:'earth',price:140,colors:WOODS,make(rec){const g=new THREE.Group();woodModel('table',g,{Table:col(rec,WOODS)});
+ {id:'bed',name:'Bed',cat:'home',th:'earth',price:300,colors:FABRIC,make(rec){const g=new THREE.Group();woodModel('bed',g,{BedWood:0x8a5a32,Mattress:mat(0xeee8dc),Pillow:mat(0xf8f4ec),Blanket:tint(rec,FABRIC)});return g;}},
+ {id:'chair',name:'Chair',cat:'home',th:'earth',price:60,colors:WOODS,make(rec){const g=new THREE.Group();woodModel('chair',g,{Chair:col(rec,WOODS)});return g;}},
+ {id:'table',name:'Table',cat:'home',th:'earth',price:140,colors:WOODS,make(rec){const g=new THREE.Group();woodModel('table',g,{Table:col(rec,WOODS)});
    cy(g,.06,.12,mat(0xd8d0c0),.3,.85,.1);sp(g,RED,-.25,.87,-.1,.08);return g;}},
  {id:'bench',name:'Bench',cat:'home',th:'earth',price:80,colors:WOODS,make(rec){const g=new THREE.Group(),w=tint(rec,WOODS);bx(g,1.5,.08,.45,w,0,.45,0);bx(g,1.5,.3,.06,w,0,.78,-.2);for(const x of[-.65,.65]){bx(g,.08,.45,.4,WOOD_D,x,.22,0);bx(g,.06,.4,.06,WOOD_D,x,.65,-.2);}return g;}},
  {id:'barrel',name:'Barrel',cat:'home',th:'earth',price:50,colors:WOODS,make(rec){const g=new THREE.Group();cy(g,.35,.9,tint(rec,WOODS),0,.45,0);ring(g,.36,.02,IRON,.15);ring(g,.36,.02,IRON,.75);return g;}},

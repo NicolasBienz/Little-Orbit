@@ -174,15 +174,19 @@ DK.vine=(K,g,pts,n,r,ms,sz=.036)=>{const C=new THREE.CatmullRomCurve3(pts),L=C.g
 DK.CYL=CYL_;DK.LAT=LAT;DK.V=V;DK.geo=geo;}
 
 /* ---- building a type once: everything a leaf or the frame is made of, merged per material ---- */
-function doorBake(root,gs=1){root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),by=new Map(),M=new THREE.Matrix4();root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry.clone();if(!g.index){const n=g.attributes.position.count,I=[];for(let i=0;i<n;i++)I.push(i);g.setIndex(I);}M.multiplyMatrices(inv,o.matrixWorld);g.applyMatrix4(M);if(M.determinant()<0){const X=g.index.array;for(let i=0;i<X.length;i+=3){const t=X[i];X[i]=X[i+1];X[i+1]=t;}}
+/* (in steps: doorPiece one mesh into by, doorMerge one material's pieces; the styles do them a few milliseconds a frame, 12w8b2). BAKE_PRE: f(mesh) before it's taken */
+var BAKE_PRE=[];const _bkM=new THREE.Matrix4();
+function doorPiece(o,inv,by,gs=1){for(const f of BAKE_PRE)f(o);{const M=_bkM;const g=o.geometry.clone();if(!g.index){const n=g.attributes.position.count,I=[];for(let i=0;i<n;i++)I.push(i);g.setIndex(I);}M.multiplyMatrices(inv,o.matrixWorld);g.applyMatrix4(M);if(M.determinant()<0){const X=g.index.array;for(let i=0;i<X.length;i+=3){const t=X[i];X[i]=X[i+1];X[i+1]=t;}}
     for(const n of Object.keys(g.attributes))if(!['position','normal','uv'].includes(n))g.deleteAttribute(n);
     /* wood grain from where each point really is, in metres (0.6 x 1.8 m a picture), offset per piece of wood */
     const gr=o.userData.gr,wood=o.material.map&&o.material.name.startsWith('fin_');if(o.material.userData.iso&&gr!=='u'&&gr!=='w'&&!g.userData.uvok)triUV(g,gr==='h'?0:gr==='z'?2:1,...(wood?o.userData.off:[0,0]));else if(!g.attributes.uv||(gr!=='u'&&!g.userData.uvok)){const P=g.attributes.position,N=g.attributes.normal,n=P.count,U=new Float32Array(n*2),G=gr==='h'?0:gr==='z'?2:1,[ou,ov]=wood?o.userData.off:[0,0];
       for(let i=0;i<n;i++){const p=[P.getX(i),P.getY(i),P.getZ(i)],a=Math.abs(N.getX(i)),b=Math.abs(N.getY(i)),c=Math.abs(N.getZ(i)),ax=a>b?(a>c?0:2):(b>c?1:2);let u,v;if(gr==='w'){U[i*2]=.5+(ax===0?p[2]:p[0])/2;U[i*2+1]=ax===1?.5+p[2]:p[1]/3;continue;}if(ax===G){u=p[(ax+1)%3];v=p[(ax+2)%3]*.3;}else{u=p[3-ax-G]+(ax===0?.11:N.getZ(i)<0?.23:0);v=p[G];}U[i*2]=u/.6*gs+ou;U[i*2+1]=v/1.8*gs+ov;}g.setAttribute('uv',new THREE.BufferAttribute(U,2));}
     /* finer grain for small things (12w8b) */else if(gs!==1&&wood&&!o.material.userData.iso&&gr!=='u'){const U=g.attributes.uv;for(let i=0;i<U.count;i++)U.setXY(i,U.getX(i)*gs,U.getY(i)*gs);}
     /* a finer pattern on this one piece (us) */if(o.userData.us&&gr!=='u'){const U=g.attributes.uv,k=o.userData.us;for(let i=0;i<U.count;i++)U.setXY(i,U.getX(i)*k,U.getY(i)*k);}
-    (by.get(o.material)||by.set(o.material,[]).get(o.material)).push(g);});
-  return[...by].map(([m,l])=>{const g=l.length>1?mergeGeometries(l):l[0];g.computeBoundingSphere();g.computeBoundingBox();return[g,m];});}
+    (by.get(o.material)||by.set(o.material,[]).get(o.material)).push(g);}}
+/* sv: where each piece starts (its first vertex), for the light shapes */
+function doorMerge(m,l){const g=l.length>1?mergeGeometries(l):l[0],sv=new Uint32Array(l.length);let n=0;l.forEach((q,i)=>{sv[i]=n;n+=q.attributes.position.count;});g.computeBoundingSphere();g.computeBoundingBox();Object.defineProperty(g.userData,'sv',{value:sv,enumerable:false,configurable:true});return[g,m];}
+function doorBake(root,gs=1){root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),by=new Map(),L=[];root.traverse(o=>{if(o.isMesh)L.push(o);});for(const o of L)doorPiece(o,inv,by,gs);return[...by].map(([m,l])=>doorMerge(m,l));}
 /* the finishes a door is really in */
 function doorSel(def,rec={}){const fins=doorFins(def);let fin=fins.includes(rec.fin)?rec.fin:null;if(!fin&&rec.color!=null&&!rec.fin){/* doors from before finishes existed had a plain colour: the nearest one */const c=new THREE.Color(rec.color);let b=9;for(const id of fins){const f=DFIN[id],q=new THREE.Color(f.ramp?f.ramp[1]:f.c),d=Math.hypot(c.r-q.r,c.g-q.g,c.b-q.b);if(d<b){b=d;fin=id;}}}
   fin=fin||def.fd||fins[0];const fr=DFIN[rec.fr]?rec.fr:def.fr&&def.fr!=='same'?def.fr:fin;return{fin,fr,hw:DFIN[rec.hw]?rec.hw:def.hw||'steel',gl:DGLASS[rec.gl]?rec.gl:def.gl||'clear'};}

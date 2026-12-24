@@ -11,6 +11,7 @@ function landWorld(st,k){LND.q=[];LND.defer=true;try{enterWorld(st,k);}finally{L
 function landInside(){Object.assign(LND,{on:true,ph:'build',n:LND.q.length,k:0,t:0,it:null,shown:0,settle:0,said:0});LND.mats.clear();LND.tex=[];
   try{enterRocketNow();}catch(e){console.error(e);}if(!rkInside){landFinish();return false;}landDust();renderCock();return true;}
 function landOne(){const[kind,key]=LND.q.shift(),rec=state[kind]&&state[kind][key];if(!rec||objs[kind].has(key)||kind==='items'&&!ITEM_BY[rec.type]||rec.lot&&!LF.has(rec.lot))return;
+  /* a shape in styles nobody has made yet (12w8b2): the others go first */if(kind==='items'&&LND.on&&!styReady(rec,1)){LND.q.push([kind,key]);styWork(6);return;}
   try{addObj(kind,key,rec);}catch(e){console.warn('landing',key,e);}const o=objs[kind].get(key);if(o)o.traverse(m=>{for(const x of Array.isArray(m.material)?m.material:m.material?[m.material]:[])if(!LND.mats.has(x)){LND.mats.add(x);LND.fresh.push(m);}});}
 /* everything still waiting, now (leaving for the menu, or no cockpit) */
 function landFinish(){if(!LND.on&&!LND.q.length)return;LND.fresh=[];if(state===LND.st){while(LND.q.length)landOne();landBuilt();try{refreshMini();}catch(e){}}LND.q=[];LND.on=false;LND.ph='';LND.it=null;if(LND.dust)LND.dust.visible=false;}
