@@ -20,10 +20,14 @@ const OG_VS=`
  {bool rt=aSide<0.;vec2 d=rt?vec2(-.774,.633):vec2(.449,.893),A=rt?vec2(-.126,-.095):vec2(.067,-.028);float w=max(0.,dot(transformed.xz-A,d)-.10),fx=rt?uFx.x:uFx.y;transformed.y+=fx*w*w*2.7+.35*fx*w;transformed.xz-=d*abs(fx)*w*w*.8;}
 #endif
 #ifdef BAG
- transformed+=normal*uInf*.026;/* full of air: thick all round */
+ transformed+=normal*uInf*.018;/* full of air: thick all round */
 #endif
 #ifdef INFL
- {float a=1.-pow(clamp(abs(position.y-.46)/.13,0.,1.),2.);vec2 c=vec2(-.030,-.045),q=transformed.xz-c;transformed.xz=c+q*(1.+(uInf*.26-.05)*a);transformed.y+=(transformed.y-.46)*uInf*.10;transformed.x+=sign(q.x)*uInf*.022*a;}
+ {float a=1.-pow(clamp(abs(position.y-.46)/.13,0.,1.),2.);vec2 c=vec2(-.030,-.045),q=transformed.xz-c;transformed.xz=c+q*(1.+(uInf*.26-.05)*a);transformed.y+=(transformed.y-.46)*uInf*.10;transformed.x+=sign(q.x)*uInf*.022*a;
+#ifndef BAG
+ transformed.xz+=normalize(q+vec2(0.,1e-4))*uInf*.017*a;/* what hangs on the bag */
+#endif
+ }
 #endif
  transformed=uPc+(transformed-uPc)*uPk;
 `;
@@ -215,7 +219,7 @@ function ogVMSetup(){if(OGVM.g)return true;if(!DRILL.fist||typeof drawnMat!=='fu
 {const u0=useVMTick;useVMTick=function(dt,held){u0(dt,held);ogVMTick(dt,held);};}
 function ogVMTick(dt,held){const V=OGVM,want=OG_FP[held]?held:null;if(!V.g&&!want)return;if(!ogVMSetup())return;const ok=!!fp&&!fp.tp&&!fp.inRocket&&!flight&&!scope&&!fp.dive&&!fp.hs&&!VIT.down&&!VIT.use&&!fp.sit&&!ATL.ride;const k=ok?want:null;if(V.k!==k&&V.e<.03){V.k=k;}V.e+=((V.k===k&&k?1:0)-V.e)*Math.min(1,dt*11);if(V.e<.02&&!k)V.k=null;const K=V.k;V.g.visible=!!K&&V.e>.01;if(!V.g.visible)return;
   if(!V.it[K]){const m=ogHeldModel(K);if(!m){V.g.visible=false;return;}m.traverse(o=>{o.frustumCulled=false;});const P=new THREE.Group();P.userData.vmThing=1;P.add(m);V.it[K]=P;V.g.add(P);P.userData.m=m;}for(const q in V.it)V.it[q].visible=q===K;ARM_M.uniforms.uCol.value.set(fpArmCol());
-  const D=OG_FP[K],P=V.it[K],X=ogUse(K)||{},t=OG.T,mv=fp&&(OG.fw||0)!==0?1:0,wk=.007*mv*Math.sin(t*(fp.swim?3.2:9)),bob=.0045*Math.sin(t*2.1),p=new THREE.Vector3(...D.p);if(D.use)p.lerp(_ogA.set(...D.use),X.k||0);p.y+=bob+wk-.40*(1-V.e);p.x+=.5*wk;const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(D.e[0],D.e[1]+Math.PI,D.e[2],'YXZ'));
+  const D=OG_FP[K],P=V.it[K],X=ogUse(K)||{},t=OG.T,mv=fp&&(OG.fw||0)!==0?1:0,wk=.007*mv*Math.sin(t*(fp&&fp.swim?3.2:9)),bob=.0045*Math.sin(t*2.1),p=new THREE.Vector3(...D.p);if(D.use)p.lerp(_ogA.set(...D.use),X.k||0);p.y+=bob+wk-.40*(1-V.e);p.x+=.5*wk;const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(D.e[0],D.e[1]+Math.PI,D.e[2],'YXZ'));
   if(K==='dvscooter'){const g=OG.sc;p.z+=.05*g;p.x+=.0022*g*Math.sin(t*63);p.y+=.0022*g*Math.sin(t*57)-.015*g;q.premultiply(new THREE.Quaternion().setFromAxisAngle(LA.X,-.05*g));}if(X.kick){p.z+=.075*X.kick;q.premultiply(new THREE.Quaternion().setFromAxisAngle(LA.X,.16*X.kick));}if(X.sway){p.x+=.09*Math.sin(X.sway)*(X.k||0);q.premultiply(new THREE.Quaternion().setFromAxisAngle(LA.Y,-.6*Math.sin(X.sway)*(X.k||0)));}
   P.position.copy(p);P.quaternion.copy(q);P.scale.setScalar(D.s);ogToolTick(P.userData.m,K,dt,X,true);
   /* seen from behind, his right hand is on the model's right, which is its -x side */
