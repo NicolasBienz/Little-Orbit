@@ -6,9 +6,10 @@
    ASSET.load(k)    a promise of its bytes; goes ahead of whatever is being fetched in the background
    ASSET.free(k)    let its bytes go once they've been used
    ASSET.uri(n)     picture n as a data: address, for <img> and CSS ('' if there's no such picture); works from any file, however early (imgUri in 12zs is the same)
+   ASSET.code()     runs the game's own code: game.js beside the page or, on claude.ai where room is short, 'code/game' out of a pack (unpacked here, then handed to the browser as a module)
    ASSET.rest()     quietly fetches the others in the background (not the ones in LATER: big and only wanted in one place) */
 window.ASSET=(()=>{
-  const LIST=/*@list*/{}/*list@*/,BOOT=['model','img'],LATER=/^snd\/music-(boss|berg)|^img\/fl_(?!icons)/,AT_ONCE=8;
+  const LIST=/*@list*/{}/*list@*/,BOOT=['code','model','img'],LATER=/^snd\/music-(boss|berg)|^img\/fl_(?!icons)/,AT_ONCE=8;
   const got={},jobs={},uris={},used={},queue=[];let busy=0,sum=0,done=0;
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)),boot=()=>document.getElementById('boot');
   /* on claude.ai (build.py --artifact) models, pictures and sounds come in packs: json files of {'kind/name': base85} (models gzipped first: LIST's third number is 2), because .glb files aren't served there */
@@ -31,6 +32,10 @@ window.ASSET=(()=>{
     async start(){const must=Object.keys(LIST).filter(k=>BOOT.includes(kind(k))&&!/^img\/(pt_|fs_|fl_(?!icons))/.test(k)/* the paths' pictures can come later (12w8), a floor's when it's first seen (01c) */);for(const k of must)sum+=LIST[k][1];const text=boot().textContent;
       const font=Promise.race([Promise.all([document.fonts.load('600 16px Fredoka'),document.fonts.load('16px "Orbit Icons"','📍')]).catch(()=>{}),sleep(4000)]);
       await Promise.all(must.map(k=>load(k,1).then(()=>{done+=LIST[k][1];const b=boot();if(b)b.textContent=text+' '+Math.floor(done/sum*100)+'%';})));await font;},
+    async code(){const k='code/game';if(!LIST[k])return import('./game.js');const b=got[k]||await load(k);free(k);const u=URL.createObjectURL(new Blob([b],{type:'text/javascript'}));
+      try{return await import(u);}catch(e){if(!/module/i.test(e.message)||!/fetch|load|import/i.test(e.message))throw e;/* a page that may not run code from a blob: the same as a script of the page itself */
+        return new Promise((ok,no)=>{const s=document.createElement('script'),end=f=>x=>{removeEventListener('error',bad);f(x);},bad=end(x=>no(x.error||new Error(x.message)));ASSET.ran=end(ok);addEventListener('error',bad);s.type='module';s.textContent=new TextDecoder().decode(b)+'\n;ASSET.ran();';document.head.append(s);});}
+      finally{URL.revokeObjectURL(u);}},
     rest(){for(const k in LIST)if(!LATER.test(k)&&!got[k]&&!jobs[k]&&!used[k]/* what the start has read already isn't fetched again */)load(k,1).catch(e=>console.warn(e.message));},
     fail(e){console.error(e);ASSET.failed=e;const b=boot();if(b)b.textContent=e.inGame?'Something went wrong while starting Little Orbit. Reload the page to try again. ('+e.message+')':location.protocol==='file:'?'Little Orbit can’t start from a double-clicked file. Run “python3 -m http.server” in its folder and open localhost:8000':'Little Orbit couldn’t load. Check your connection and reload the page.';}};
 })();
