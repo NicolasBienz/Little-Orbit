@@ -185,7 +185,7 @@ function mecCull(){const c=camera.position,cl=c.length(),q=SET.gfx,k=q==='low'?.
   for(const C of MEC.CH){const d=c.distanceTo(C.c)-C.r,top=C.top||24,vis=c.angleTo(C.c)<ha+Math.acos(MEC_R/(MEC_R+top))+C.r/MEC_R+.05&&(!C.see||d<C.see*k),near=vis&&d<(C.nr||34)*k&&!hi;if(C.ma)C.ma.visible=near||vis&&!C.ml;if(C.ml)C.ml.visible=vis&&!near;if(C.mi)C.mi.visible=vis&&d<(C.ni||15)*k;if(C.mg)C.mg.visible=near;if(C.ms)C.ms.visible=vis&&d<70;C.near=near;C.vis=vis;}}
 /* ---- walking about in it ---- floors, stairs and walls are the solid boxes the kit noted down */
 function mecHere(p){const N=MEC.near;if(N.p.distanceToSquared(p)>9||N.n!==MEC.ST.length){N.p.copy(p);N.n=MEC.ST.length;N.L=atlNear(p,14,MEC.ST);}return N.L;}
-{const g0=groundH;groundH=function(d){if(!MEC.on)return g0(d);const n=d.lengthSq()>.999&&d.lengthSq()<1.001?d:_bq.clone().copy(d).normalize();return g0(n)+mecField().at(n);};}
+{const g0=groundH;groundH=function(d){if(!MEC.on||!state.mecV)return g0(d);const n=d.lengthSq()>.999&&d.lengthSq()<1.001?d:_bq.clone().copy(d).normalize();return g0(n)+mecField().at(n);};}
 {const g0=fpGround;fpGround=function(d,y=Infinity,tol=.42){const h=g0(d,y,tol);if(!MEC.on||y>1e8)return h;return Math.max(h,bkFloor(d,y,mecHere(_bd.copy(d).multiplyScalar(R+Math.max(-25,Math.min(70,y)))),tol+.05));};}
 {const c0=cavePen;cavePen=function(d,y){if(!MEC.on||y==null||y<-1e8)return c0(d,y);_bd.copy(d).multiplyScalar((R+y)/d.length());return bkPen(d,y,mecHere(_bd));};}
 function mecRay(o,dir,len){return bkRay(o,dir,len,mecHere(o));}
