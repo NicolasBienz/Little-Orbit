@@ -17192,7 +17192,7 @@ function supTip(){const rc='<kbd class="rc" aria-label="Right click"></kbd>',A=s
 /* ---------- the planet kit: careers, contracts, shops, workshops, collections, talk, marks and goals, the same on every planet ----------
    A planet calls PW.def(world,{...}) once, at the top level of its file. More calls for the same world are merged (lists by id), so several files can add to it.
      name   what the panel is called (else the world's name) · job 'Miner' · acc the planet's colour · dark the panel's dark colour (else worked out)
-     ranks  [{n:'Digger', at:150 (career points; else PW.AT), gets:['Steel pick'] short texts on the card, pay:{cr,res,item}}] · star points per star after the last rank · onRank(rank)
+     ranks  [{n:'Digger', at:150 (career points; else PW.AT), gets:['Steel pick'] short texts on the card, pay:{cr,res,item}, ok:S=>bool a condition besides the points (never ask PW.rank in it), needs:S=>[['3 places at level 2',done]] what the Career page says of it}] · star points per star after the last rank · onRank(rank)
      builds 1 = the player builds on this planet: things bought or won go to the storage here (else to the storage of his own planet, on his next visit)
      board  {who:'Foreman', slots:4 offers, take:3 at a time, tpl:[...]}   a template: {id, r, to (ranks it's offered at), w weight, on(S), make(rnd,rank)=>contract, start(c,S), end(c,S), fail(c,S), prog(c,S)=>[have,need]}
             a contract (it's saved: plain data only) {t title, ic, need:{iron:40} handed in at the panel  or  key:'felled', n:12 a counter that has to go up by n, pay:{cr,pts,res,item}, secs time limit}
@@ -17244,13 +17244,16 @@ PW.every=(w,key,secs)=>{const E=K(w).e,t=Date.now();if(E[key]&&t-E[key]<secs*100
 PW.time=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 /* ================= career ================= */
 const at=(D,i)=>D.ranks[i]&&D.ranks[i].at!=null?D.ranks[i].at:i<10?PW.AT[i]:22000+(i-9)*8000;
-PW.rank=w=>{const D=W[w];if(!D)return 1;const n=D.ranks.length;if(CREATIVE)return n;const p=K(w).p;let r=1;while(r<n&&p>=at(D,r))r++;return r;};
-PW.star=w=>{const D=W[w];return D&&!CREATIVE?Math.max(0,Math.floor((K(w).p-at(D,D.ranks.length-1))/D.star)):0;};
+const opens=(D,i)=>{const q=D.ranks[i];if(!q.ok)return true;try{return !!q.ok(PW.S(D.w));}catch(e){return false;}};
+PW.rank=w=>{const D=W[w];if(!D)return 1;const n=D.ranks.length;if(CREATIVE)return n;const k=K(w);let r=Math.min(n,k.r||1);while(r<n&&k.p>=at(D,r)&&opens(D,r))r++;return r;};/* k.r: the rank he has had his card for; it's never taken away */
+PW.star=w=>{const D=W[w];return D&&!CREATIVE&&PW.rank(w)>=D.ranks.length?Math.max(0,Math.floor((K(w).p-at(D,D.ranks.length-1))/D.star)):0;};
 /* how far to the next rank (or star): [have, need] */
 const far=w=>{const D=W[w],r=PW.rank(w),p=K(w).p;if(r<D.ranks.length)return[p-at(D,r-1),at(D,r)-at(D,r-1)];const q=p-at(D,r-1);return[q%D.star,D.star];};
-PW.pts=(w,n,p)=>{const D=W[w];if(!D||CREATIVE||!(n>0))return;n=Math.max(1,Math.round(n));const r0=PW.rank(w),s0=PW.star(w);K(w).p+=n;PW.save();if(p)PW.float(p,'+'+num(n),'pt');const r=PW.rank(w),s=PW.star(w);
+PW.pts=(w,n,p)=>{const D=W[w];if(!D||CREATIVE||!(n>0))return;n=Math.max(1,Math.round(n));K(w).p+=n;PW.save();if(p)PW.float(p,'+'+num(n),'pt');check(w);QST.t=0;};
+/* a new rank or star? (after points, and now and then: a rank can also wait for its condition) */
+const check=w=>{const D=W[w],k=K(w),r0=k.r||1,s0=k.st||0,r=PW.rank(w),s=PW.star(w);if(CREATIVE||r<=r0&&s<=s0)return;k.r=r;k.st=s;PW.save();QST.t=0;
   for(let i=r0;i<r;i++){const q=D.ranks[i];give(q.pay,w);PW.card({t:`${D.job||PW.name(w)} · rank ${i+1}`,n:q.n,gets:[...(q.gets||[]),...says(q.pay)],ic:IC.medal,acc:D.acc,big:1});if(D.onRank)try{D.onRank(i+1);}catch(e){console.error(e);}}
-  if(s>s0)PW.card({t:D.ranks[D.ranks.length-1].n,n:`Star ${s}`,ic:IC.star,acc:D.acc,big:1});QST.t=0;};
+  if(s>s0)PW.card({t:D.ranks[D.ranks.length-1].n,n:`Star ${s}`,ic:IC.star,acc:D.acc,big:1});};
 PW.count=(w,key,n=1)=>{const c=K(w).c;c[key]=(c[key]||0)+n;PW.save();return c[key];};PW.n=(w,key)=>K(w).c[key]||0;
 PW.name=w=>(W[w]&&W[w].name)||worldName(w);
 PW.fair=(w,min=5)=>{const r=PW.rank(w)-1,D=W[w],n=Math.max(1,(D?D.ranks.length:10)-1),c=100*Math.pow(10,r/n)*min,q=c>2e3?100:c>500?50:10;return{cr:Math.round(c/q)*q,pts:Math.max(5,Math.round(c/7.5/5)*5)};};
@@ -17298,11 +17301,12 @@ const chip=(ic,t,c='')=>`<span class="pwC ${c}">${ic?`<i>${ic}</i>`:''}${esc(t)}
 const payChips=o=>{let h='';if(!o)return h;if(o.cr&&!CREATIVE)h+=chip('',cr(o.cr),'cr');if(o.pts&&!CREATIVE)h+=chip(IC.star,num(o.pts));for(const k in o.res||{})h+=chip(PW.ic(k),`${num(o.res[k])} ${nm(k)}`);for(const t in o.item||{})h+=chip(PW.ic(t),(o.item[t]>1?o.item[t]+' ':'')+nm(t));return h;};
 const costChips=q=>{let h='';const c=q.p||q.cr||0;if(c&&!CREATIVE)h+=chip('',cr(c),(state.credits||0)<c?'no':'cr');if(!CREATIVE)for(const k in q.need||{})h+=chip(PW.ic(k),`${num(Math.min(profile.res[k]||0,q.need[k]))} / ${num(q.need[k])}`,(profile.res[k]||0)<q.need[k]?'no':'');return h;};
 const btn=(f,t,o={})=>`<button data-f="${f}" class="${o.c||''}" ${o.off?'disabled':''} ${o.l?`aria-label="${esc(o.l)}"`:''}>${t}</button>`;PW.btn=btn;PW.chip=chip;PW.bar=bar;PW.payChips=payChips;PW.costChips=costChips;
+const wants=(q,w)=>{let L=[];try{L=q.needs(PW.S(w))||[];}catch(e){}return L.map(x=>Array.isArray(x)?chip(x[1]?IC.ok:IC.lock,x[0],x[1]?'':'nd'):chip(IC.lock,x,'nd')).join('');};
 const cat={contracts(w,D){const B=K(w).b,F=PWP.far,row=(c,mine)=>{const q=mine?PW.prog(w,c):null,rd=mine&&c.need&&q[0]>=q[1];
       const nd=c.need&&!mine?Object.keys(c.need).map(k=>chip(PW.ic(k),`${num(c.need[k])} ${nm(k)}`,'nd')).join(''):'';
       return`<li class="${rd?'rd':''}"><i class="pwI">${PW.ic(c.ic)}</i><div><b>${esc(c.t)}</b><p>${nd}${payChips(c.pay)}${c.secs?chip(IC.time,PW.time(mine?c.left:c.secs),mine&&c.left<30?'no':''):''}</p>${mine?bar(q[0],q[1]):''}</div><nav>${mine?(c.need?btn('pw-in:'+c.id,'Hand in',{off:F||!q[0],c:'go'}):'')+btn('pw-drop:'+c.id,PWP.arg==='d'+c.id?'Sure?':'Give up',{c:'sm'}):btn('pw-take:'+c.id,'Take',{off:F||B.got.length>=D.board.take,c:'go'})+btn('pw-toss:'+c.id,IC.x,{off:F,c:'ix',l:'Not this one'})}</nav></li>`;};
     return`<div class="pw2"><section><h3>Yours <small>${B.got.length} / ${D.board.take}</small></h3><ul>${B.got.map(c=>row(c,1)).join('')||'<li class="none">None yet</li>'}</ul></section><section><h3>${esc(D.board.who)}</h3><ul>${B.off.map(c=>row(c)).join('')||'<li class="none">Come back in a minute</li>'}</ul></section></div>`;},
-  career(w,D){const r=PW.rank(w),n=D.ranks.length,L=D.ranks.map((q,i)=>`<li class="${i+1<r||CREATIVE?'got':i+1===r?'now':'lk'}"><i class="pwR">${i+1}</i><div><b>${esc(q.n)}</b>${(q.gets||[]).length||q.pay?`<p>${(q.gets||[]).map(g=>chip('',g)).join('')}${payChips(q.pay)}</p>`:''}${i+1===r&&!CREATIVE&&r<n?bar(...far(w)):''}</div>${i+1<r||CREATIVE?`<i class="pwI">${IC.ok}</i>`:i+1>r?`<small>${num(at(D,i))}</small>`:''}</li>`);
+  career(w,D){const r=PW.rank(w),n=D.ranks.length,L=D.ranks.map((q,i)=>`<li class="${i+1<r||CREATIVE?'got':i+1===r?'now':'lk'}"><i class="pwR">${i+1}</i><div><b>${esc(q.n)}</b>${(q.gets||[]).length||q.pay?`<p>${(q.gets||[]).map(g=>chip('',g)).join('')}${payChips(q.pay)}</p>`:''}${i+1>r&&q.needs?`<p>${wants(q,w)}</p>`:''}${i+1===r&&!CREATIVE&&r<n?bar(...far(w)):''}</div>${i+1<r||CREATIVE?`<i class="pwI">${IC.ok}</i>`:i+1>r?`<small>${num(at(D,i))}</small>`:''}</li>`);
     if(r>=n&&!CREATIVE)L.push(`<li class="now"><i class="pwR">${IC.star}</i><div><b>${PW.star(w)} star${PW.star(w)===1?'':'s'}</b>${bar(...far(w))}</div></li>`);
     const st=[...(D.stats||[]),{t:'Contracts',key:'contracts'}].filter(q=>q.key!=='contracts'||D.board).map(q=>`<div><b>${num(q.v?q.v(PW.S(w)):PW.n(w,q.key))}</b><small>${esc(q.t)}</small></div>`).join('');return`<div class="pwSt">${st}</div><ol class="pwL">${L.join('')}</ol>`;},
   shop(w,D){const F=PWP.far,r=PW.rank(w),lk=q=>(q.r||1)>r,sell=(D.shop.sell||[]).map((q,i)=>{const[p,a]=sellP(w,q),h=profile.res[q.k]||0;return`<li class="${lk(q)?'lk':''}"><i class="pwI">${PW.ic(q.k)}</i><div><b>${esc(nm(q.k))}</b><p>${chip('',num(h)+' in your bag')}</p></div><strong>${CREATIVE?'':cr(p)}${a?`<i>${a>0?IC.up:IC.down}</i>`:''}</strong><nav>${lk(q)?chip(IC.lock,'Rank '+q.r):btn(`pw-sell:${i},1`,'1',{off:F||h<1})+btn(`pw-sell:${i},10`,'10',{off:F||h<10})+btn(`pw-sell:${i},0`,'All',{off:F||h<1,c:'go'})}</nav></li>`;});
@@ -17375,15 +17379,15 @@ let hudS='';PW.hud=o=>{let el=$('pwHud');if(!o){if(el&&!el.hidden){el.hidden=tru
 /* ================= the page in the Tab menu ================= */
 {const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.p='career';b.setAttribute('aria-selected','false');b.textContent='🧰 Careers';$('pinTabs').querySelector('[data-p=quest]').after(b);const f0=pinTab;
  pinTab=function(p){const r=f0.apply(this,arguments);let el=$('pwCar');b.hidden=!Object.values(W).some(D=>D.job);if(p==='career'){if(!el){el=document.createElement('div');el.id='pwCar';$('pinMain').before(el);el.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;togglePins();PW.open(b.dataset.w,null,{far:1});});}
-     const L=Object.values(W).filter(D=>D.job&&WORLDS[D.w]);L.sort((a,b)=>(b.w===here())-(a.w===here())||PW.rank(b.w)-PW.rank(a.w));el.innerHTML=`<ul>${L.map(D=>{const w=D.w,v=CREATIVE||profile.visited&&profile.visited[w]||here()===w,r=PW.rank(w);return`<li class="${v?'':'lk'} ${here()===w?'now':''}" style="--acc:${D.acc}"><i>${v?r:IC.lock}</i><div><b>${esc(D.job)}</b><span>${esc(worldName(w))}${v?' · '+esc(D.ranks[r-1].n):''}${PW.star(w)?` · ${PW.star(w)} stars`:''}</span>${v&&!CREATIVE?bar(...far(w)):''}</div>${here()===w?`<button data-w="${w}">Open</button>`:''}</li>`;}).join('')}</ul>`;}if(el)el.hidden=p!=='career';return r;};}
+     const L=Object.values(W).filter(D=>D.job&&WORLDS[D.w]);L.sort((a,b)=>(b.w===here())-(a.w===here())||PW.rank(b.w)-PW.rank(a.w));el.innerHTML=`<ul>${L.map(D=>{const w=D.w,v=CREATIVE||been(w)||here()===w,r=PW.rank(w);return`<li class="${v?'':'lk'} ${here()===w?'now':''}" style="--acc:${D.acc}"><i>${v?r:IC.lock}</i><div><b>${esc(D.job)}</b><span>${esc(worldName(w))}${v?' · '+esc(D.ranks[r-1].n):''}${PW.star(w)?` · ${PW.star(w)} stars`:''}</span>${v&&!CREATIVE?bar(...far(w)):''}</div>${here()===w?`<button data-w="${w}">Open</button>`:''}</li>`;}).join('')}</ul>`;}if(el)el.hidden=p!=='career';return r;};}
 /* ================= every frame ================= */
 let T1=0,T2=0;
 PW.tick=dt=>{if(!profile||!state)return;if(dirty&&performance.now()-dirty>3000)flush();const w=here(),D=W[w];marks(D);T1+=dt;T2+=dt;if(T1>.25){const d=T1;T1=0;if(D&&live()&&!CIN.on){const G=K(w).b.got;if(G.length){const run=!mousePanel()&&$('menuWrap').hidden!==false&&!dlg;for(const c of[...G]){if(c.left!=null&&run){c.left-=d;if(c.left<=0){drop(w,c,1);continue;}}if(!c.need&&full(w,c))finish(w,c);}}}}
-  if(T2>.5){T2=0;if(D&&live())boardTick(w);if(PWP.w){const t=W[PWP.w].tabs.find(t=>t.id===PWP.tab);if(!live())PW.close();else if(!t||t.live)paint();}
+  if(T2>.5){T2=0;if(D&&live()){boardTick(w);check(w);}if(PWP.w){const t=W[PWP.w].tabs.find(t=>t.id===PWP.tab);if(!live())PW.close();else if(!t||t.live)paint();}
     /* things won or bought elsewhere arrive at home */if(profile.pwBox&&(w==='nhome'||w==='home')&&live()&&!fp.inRocket){const B=profile.pwBox;let n=0;for(const t in B)if(ITEM_BY[t]){stash(t,B[t]);n+=B[t];}delete profile.pwBox;PW.save();if(n){try{save();renderTray();}catch(e){}toast(`${n} thing${n>1?'s':''} arrived in your storage`,true);}}}
   if(PWP.w&&!live())PW.close();};
 /* for tests: a rank on a planet, or everything of it forgotten (rank 0) */
-PW.dev=(w,r)=>{if(!r){delete profile.pw[w];return 0;}K(w).p=at(W[w],Math.min(r,W[w].ranks.length)-1);PW.save();return PW.rank(w);};
+PW.dev=(w,r)=>{if(!r){delete profile.pw[w];return 0;}const k=K(w);r=Math.min(r,W[w].ranks.length);k.p=at(W[w],r-1);k.r=r;k.st=0;PW.save();return PW.rank(w);};
 }
 /* ---------- loop ---------- */
 /* the things standing on the planet are built at the very end (14), when every file has given them their shapes. titleWalk: whole walls, as you see them walking (BLT, 04) */
