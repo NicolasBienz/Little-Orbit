@@ -51,7 +51,7 @@ one finished, tested piece after the other, saving after each. At the end play i
 
 ## The planet kit: `src/js/12zw-planet-kit.js` (its header is the manual)
 
-So that all planets feel like one game, these come from the kit, in your planet's colour. It's in the lead's branch now (`sync.sh`); its header lists everything, also what came later: `PW.fair(w,minutes)` (what work is worth at the player's rank), `PW.pick` (choose one of up to four cards), `PW.hud` (a strip at the top for something running, with a clock), `PW.give`, `PW.post`, result cards with rows and stars. To see it all on any planet: `r.sh file tools/worlds/kit.js`, then `r.sh eval 'PWDEMO()'`.
+So that all planets feel like one game, these come from the kit, in your planet's colour. It's in the lead's branch now (`sync.sh`); its header lists everything, also what came later: `PW.fair(w,minutes)` (what work is worth at the player's rank), `PW.pick` (choose one of up to four cards), `PW.hud` (a strip at the top for something running, with a clock), `PW.give`, `PW.post`, result cards with rows and stars, and ranks that ask for something besides points (`ok`, `needs`). To see it all on any planet: `r.sh file tools/worlds/kit.js`, then `r.sh eval 'PWDEMO()'`.
 
     PW.def('mining',{job:'Miner',acc:'#ff8a3c',ranks:[{n:'Trainee'},{n:'Digger',at:150,gets:['Steel pick','Level −1']},…],star:3000,board:{…},shop:{…},ups:[…],album:[…],tabs:[…]})
     PW.S(w)                your planet's saved object (yours to fill; the kit keeps its own things in it under k)      PW.save()   after a change worth keeping
@@ -90,5 +90,7 @@ left by rocket and come back (a real flight: `tools/lead/rfly.sh`); with a fresh
 1. After your plan: five lines, what you'll build. Don't wait for an answer.
 2. Each time a big piece is finished, tested and saved: what it does, so the lead can merge it. The lead merges often: keep your branch working at every save.
 3. At the end: what the player can do now from landing to the last rank, hooks in shared files, lines for CLAUDE.md, what you couldn't check, ideas left over. Then stay available for corrections.
+
+Save and report often: the account's weekly limit can stop every session at any moment (until Monday 17:00 UTC), and what isn't on your branch then isn't in the game. So always finish one thing a player can use before you begin the next, the most fun first.
 
 Also when something shared is broken. Answers from the lead arrive as messages.
