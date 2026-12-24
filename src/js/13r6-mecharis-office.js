@@ -86,3 +86,5 @@ MCO.back=()=>{const S=mcfS(),A=S.aw;if(!A||!A.r||!A.t)return;const all=(Date.now
 MCFX.come=()=>{MCFX.B=[mcfNew()];MCFX.ev={};MCO.fine=0;MCO.wait=2;MCO.laid=0;};
 MCFX.go=()=>{try{MCO.mark();}catch(e){console.error(e);}for(const m of MCO.cards)if(m){MCW.g.remove(m.g);m.s.off();}MCO.cards=[];};
 MEC_TK.push((dt,t)=>{if(!MCW.g||!profile)return;if(MCO.wait>0&&fp&&!fp.inRocket&&!flight){MCO.wait-=dt;if(MCO.wait<=0)MCO.back();}if(!(MCO.wait>0))MCO.tick(dt);if(!MCO.laid&&MEC.spots){MCO.laid=1;MCO.lay();}for(const m of MCO.cards)if(m&&m.g.visible){const f=m.g.userData.f;f.position.y=m.g.userData.y+.05*Math.sin(t*2);f.rotation.y=t*.9;}const o=PW.opened&&PW.opened();if(o)MCO.saw=1;});
+/* a Dispatch needs somebody who takes its parcels (the robots' file, 13r9) */
+if(typeof mcrWant!=='function')ITEM_BY.mship.hide=1;
