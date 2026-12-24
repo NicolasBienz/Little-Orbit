@@ -9,7 +9,7 @@
 var WZ={Q:[],L:{},on(e,f){(WZ.L[e]=WZ.L[e]||[]).push(f);},emit(e,...a){for(const f of WZ.L[e]||[])try{f(...a);}catch(x){console.warn('war',e,x);}},t:0,say:0,pk:[],mark:[],me:null,C:null,vol:0,near:0,seen:0};
 /* health, damage by role */
 const WZN={hop:[5,9],vet:[8,11],swd:[6,11],lite:[3.5,7],bow:[3.5,8],bear:[6,6],drm:[5,5],cap:[15,14],fat:[13,15],rec:[8,0]};
-const wzHpK=lv=>1+.22*(lv-1),wzDmgK=lv=>1+.12*(lv-1);
+const wzHpK=lv=>1+.22*(lv-1),wzDmgK=lv=>1+.075*(lv-1);
 function wzGate(inS){WZ.emit('gate',inS);}
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),S=Math.sin,TAU=Math.PI*2,_a=V(),_b=V(),_c=V(),_d=V(),_e=V(),_u=V(),_x=V(),_z=V(),_n=V(),_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=V(),_Y=V(0,1,0),rnd=(a=1,b=0)=>b+Math.random()*(a-b),pick=L=>L[Math.floor(Math.random()*L.length)];
