@@ -54,12 +54,12 @@ const ncbLots=()=>Object.keys(state.lots||{}).filter(k=>state.lots[k].owner==='y
 /* ---- buying a plot ---- */
 const NCB_FULL=()=>{const r=ncbRank();return r>=9?8:r>=7?7:r>=6?6:r>=5?5:r>=4?4:r>=3?3:2;};
 function ncbRank(){try{if(typeof PW!=='undefined'&&PW.rank)return Math.max(1,PW.rank('store')||1);}catch(e){}return 1;}
-const ncbPrice=p=>Math.round(p.price*(ncbRank()>=8&&p.price>200?.85:1)/10)*10;
+const ncbLater=p=>p.id==='a'&&!crFree()&&state.credits<ncbPrice(p),ncbPrice=p=>Math.round(p.price*(ncbRank()>=8&&p.price>200?.85:1)/10)*10;
 /* which rank opens a plot: the first two at once, then one a rank */
 const NCB_PR={a:1,b:1,c:2,d:3,e:4,f:5,g:6,h:7};
 function ncbLotRec(p){const F=ncbFr(p.x,p.z);return{c:F.o.toArray(),ex:F.x.toArray(),w:p.w,h:p.h,price:p.price,owner:'you',ncb:p.id};}
 function ncbBuy(id){const p=ncbPlots().find(q=>q.id===id);if(!p||ncbOwned(id))return false;if(ncbRank()<NCB_PR[id]&&!CREATIVE){toast(`Rank ${NCB_PR[id]} opens this plot`);return false;}
-  if(!ncbPay(-ncbPrice(p)))return false;const k=ncbLot(id);storeBypass=true;try{state.lots[k]=ncbLotRec(p);if(p.flat)ncbFlat(k);rebuild();commit();}finally{storeBypass=false;dnaNoUndo();storeLen=0;}
+  /* the first plot can be paid later, out of the first grant (13c6) */if(ncbLater(p))ncbS().debt=ncbPrice(p);else if(!ncbPay(-ncbPrice(p)))return false;const k=ncbLot(id);storeBypass=true;try{state.lots[k]=ncbLotRec(p);if(p.flat){ncbFlat(k);ncbS().vp=null;/* what stands there now earns no grant (13c6) */}rebuild();commit();}finally{storeBypass=false;dnaNoUndo();storeLen=0;}
   try{xpGain(15);}catch(e){}ncbSfx('stamp');NCB.dirty=1;ncbBoxes();try{ncbOnBuy(p,k);}catch(e){console.error(e);}return true;}
 var ncbOnBuy=()=>{},ncbSfx=()=>{};
 /* the first plot's house: your flat on the left (bed, shower, toilet, something to cook on), an empty flat with its bathroom done on the right, a hall between them. What's missing in the second one lies in the storage */
