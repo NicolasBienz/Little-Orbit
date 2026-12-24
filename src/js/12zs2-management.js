@@ -1,5 +1,5 @@
-/* ---------- the Management branch (profession Manager): places that serve others ----------
-   Park, Store, Restaurant, Hotel, Zoo: k1..k5 in the skill tree. The parks are decoration; the businesses (machine:1) earn
+/* ---------- the Food and Management branches (profession Manager) ----------
+   Food level 1..3 (fd1..fd3); Store, Restaurant, Hotel, Zoo: k2..k5 in the skill tree. The parks are decoration; the businesses (machine:1) earn
    by themselves through autoHarvest (12v), like the Factory's machines. Models: blender/machines/make_manage.py ->
    models/m_fount|picnic|stall|diner|hotel|zoo, shown by machineModel (12zs). Build menu tab 'Management' */
 for(const n of['m_fount','m_picnic','m_stall','m_diner','m_hotel','m_zoo'])loadModel(n,n+'.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(!o.isMesh)return;o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();
@@ -24,12 +24,16 @@ const MG_ITEMS=[
     g.userData.anim=t=>{['PenA','PenB','PenC'].forEach((n,i)=>{const X=P[n];if(!X)return;const u=t+i*1.7,go=Math.sin(u*.55)>-.25?1:.15,h=Math.max(0,1-Math.abs(((u*.31)%1)-.5)*14);X.w.quaternion.setFromAxisAngle(_mgY,.35*Math.sin(u*.7+i));X.w.rotateZ(.13*go*Math.sin(u*5));X.w.position.copy(X.p);X.w.position.y+=.14*h+.012*go*Math.abs(Math.sin(u*5));});};return g;}}];
 var _mgY=new V3(0,1,0);
 for(const x of MG_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{mgfount:1,mgpicnic:.95,mgstall:.95,mgdiner:1.1,mghotel:1.2,mgzoo:1.45});
-SKILL_TREES.push({id:'manage',name:'Management',col:'#5fd08a',nodes:[
-  {id:'k1',name:'Home cooking',cost:1,items:[],icon:'cook',desc:'You learn to cook burritos, popcorn, omelettes and garden salad',got:'You can now cook burritos, popcorn, omelettes and garden salad'},
-  {id:'k2',name:'Store',cost:1,items:['mgstall'],desc:'A market stall that sells fruit: ₵6 every 30 s. You also learn to cook bolón mixto, pancakes, cheeseburgers and fish & chips',got:'you can now cook bolón mixto, pancakes, cheeseburgers and fish & chips'},
-  {id:'k3',name:'Restaurant',cost:2,items:['mgdiner'],desc:'A diner counter with stools: serves ₵12 of food every 30 s. You also learn to cook ramen, pizza, spaghetti, fondue and pumpkin soup',got:'you can now cook ramen, pizza, spaghetti, fondue and pumpkin soup'},
-  {id:'k4',name:'Hotel',cost:2,items:['mghotel'],desc:'A front desk with a room key for every guest: ₵16 every 30 s. You also learn to cook lasagna, sushi, kebabs, apple pie and carrot cake',got:'you can now cook lasagna, sushi, kebabs, apple pie and carrot cake'},
-  {id:'k5',name:'Zoo',cost:3,items:['mgzoo'],desc:'A penguin enclosure people pay to see: ₵28 every 30 s. You also learn to cook ceviche, churros, banana splits and whole roasted turkey',got:'you can now cook ceviche, churros, banana splits and whole roasted turkey'}]});
-{const T=SKILL_TREES[SKILL_TREES.length-1];T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});}
+/* Food (the Manager's branch): each level teaches dishes (PLATES in 12v4). Management runs between it and Neon City, open from the first skill of either; whoever has Food whole has it too, and it shares Food's free points */
+SKILL_TREES.push({id:'food',name:'Food',col:'#ff9a5a',nodes:[
+  {id:'fd1',name:'Food level 1',cost:1,items:[],icon:'cook1',desc:'You learn to cook burritos, popcorn, omelettes, garden salad, bolón mixto, pancakes, cheeseburgers and fish & chips',got:'You can now cook 8 dishes: burritos, popcorn, omelettes, garden salad, bolón mixto, pancakes, cheeseburgers and fish & chips'},
+  {id:'fd2',name:'Food level 2',cost:1,items:[],icon:'cook2',desc:'You learn to cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs and apple pie',got:'You can now cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs and apple pie'},
+  {id:'fd3',name:'Food level 3',cost:1,items:[],icon:'cook3',desc:'You learn to cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey',got:'You can now cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey'}]},
+ {id:'manage',name:'Management',col:'#5fd08a',between:['fd1','x1'],mix:['food'],pool:'food',nodes:[
+  {id:'k2',name:'Store',cost:1,items:['mgstall'],prevAny:['fd1','x1'],desc:'A market stall that sells fruit: ₵6 every 30 s'},
+  {id:'k3',name:'Restaurant',cost:1,items:['mgdiner'],desc:'A diner counter with stools: serves ₵12 of food every 30 s'},
+  {id:'k4',name:'Hotel',cost:1,items:['mghotel'],desc:'A front desk with a room key for every guest: ₵16 every 30 s'},
+  {id:'k5',name:'Zoo',cost:1,items:['mgzoo'],desc:'A penguin enclosure people pay to see: ₵28 every 30 s'}]});
+for(const T of SKILL_TREES.slice(-2)){T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});}
 BCATS.push(['manage','Management']);BROOMS.manage=[['mgpark','Park',['mgfount','mgpicnic']],['mgbiz','Businesses',['mgstall','mgdiner','mghotel','mgzoo']]];BEMPTY.manage='Unlock Management builds in the skill tree: press K';
 setTimeout(()=>{for(const x of MG_ITEMS)try{iconFor(x);}catch(e){}},0);

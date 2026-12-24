@@ -1,4 +1,4 @@
-/* ---------- Supply: crates & sacks, water pipes & the gauge panel, small conveyor belts (skills f1, f2, fs: the branch between Factory and Management, 12zs) ----------
+/* ---------- Supply: crates & sacks, water pipes & the gauge panel, small conveyor belts (skills f1, f2, fs: the branch between Factory and Food, 12zs) ----------
    The user's rules:
    · Ingredients in a crate ('fcrate') and seeds in sacks ('fpallet') never go bad. They work like the fridge, without electricity: 12v5 (FR_BOX) keeps the contents, only the models are here.
    · Pipes ('fwpipe', drag to lay a run of them) and a gauge panel ('fgauge', the water main) bring water to WATER_USE: washstand, toilet, bathtub, shower. Without water those still work, but then not again for

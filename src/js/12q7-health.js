@@ -34,7 +34,7 @@ var BUFFS={
 function buffTimed(){return profile.buffs||(profile.buffs={});}
 const buffName=id=>{const n=BUFFS[id].n;return typeof n==="function"?n():n;};
 function buffOn(id){return(buffTimed()[id]||0)>0;}
-function buffAdd(id,secs){const B=BUFFS[id];if(!B)return;const T=buffTimed(),was=hpMax();T[id]=Math.max(T[id]||0,(secs||B.t)*(B.good&&skillHas('g1')?1.5:1));if(B.hp){profile.hp=Math.min(hpMax(),hpNow()+Math.max(0,hpMax()-was));}saveProfile();VIT.sig='';}
+function buffAdd(id,secs){const B=BUFFS[id];if(!B)return;const T=buffTimed(),was=hpMax();T[id]=Math.max(T[id]||0,(secs||B.t));if(B.hp){profile.hp=Math.min(hpMax(),hpNow()+Math.max(0,hpMax()-was));}saveProfile();VIT.sig='';}
 /* the same food over and over (the user's rule): every 5 in a row fill you 25% less than the last lot, up to level 5 (.75^5 = 24%); anything else to eat clears it.
    Everything he eats goes through foodFill(id, how much it fills); profile.ate {id, n in a row} */
 function foodLv(){const a=profile.ate;return a?Math.min(5,Math.floor(a.n/5)):0;}
@@ -55,7 +55,7 @@ function heal(n){const a=hpNow();profile.hp=Math.min(hpMax(),a+n);const g=Math.r
 /* something hits you. Returns whether it did (not while you're down, in the rocket, or just hit) */
 function hurt(dmg,o={}){if(!fp||VIT.down||VIT.inv>0||flight||fp.inRocket||intro)return false;
   if(compShield())return false;/* the alien at your side takes it (12q5b) */
-  const d=Math.max(1,Math.round(dmg*buffMul('take')*(skillHas('g3')?.85:1)));profile.hp=Math.max(0,hpNow()-d);VIT.inv=o.inv||.55;VIT.wait=10;VIT.shake=Math.min(1,.35+d/40);VIT.sig='';needHurt(o.big);hpPop('-'+d,false);
+  const d=Math.max(1,Math.round(dmg*buffMul('take')));profile.hp=Math.max(0,hpNow()-d);VIT.inv=o.inv||.55;VIT.wait=10;VIT.shake=Math.min(1,.35+d/40);VIT.sig='';needHurt(o.big);hpPop('-'+d,false);
   const v=$('hurtV');if(v){v.classList.remove('on');void v.offsetWidth;v.style.setProperty('--h',Math.min(.9,.35+d/60));v.classList.add('on');}
   try{tone(230-Math.min(90,d*2),110,.16,'sawtooth',.09);noise(.12,420,.9,.35,'lowpass');sample('impact-medium-soft',{g:.7,rate:1.05+Math.random()*.2});}catch(e){}
   if(profile.hp<=0){saveProfile();if(typeof bossMe==='function'&&state.maze&&BOSS.live&&bossInRoom())bossKO();else hpDown();}
@@ -74,6 +74,10 @@ function hpDownTick(dt){const D=VIT.down;D.t+=dt;const el=$('iris'),t=D.t;el.hid
 {const p0=playerIgnored;playerIgnored=function(){return p0()||!!VIT.down||VIT.inv>1.2;};}
 /* ---- using things ---- */
 var USE={potion:{dur:1.25,at:.5,n:'Healing potion'},vigor:{dur:1.25,at:.5,n:'Extra health potion'},adrenaline:{dur:1.15,at:.45,n:'Adrenaline'},bandage:{dur:10,at:9.8,n:'Bandage'}},POTION_HP=60,BANDAGE_HP=45;
+/* the potions of level 2 and 3 (skills gp2, gp3): each gives a buff. c the drink's colour, c2 its skin; bottles in 13zx-tools5, pictures images/ic_<id>.webp */
+var VPOT={pswift:{n:'Swift potion',skill:'gp2',buff:'swift',c:'#28c4ee',c2:'#c8f6ff',need:{leaves:6,copper:2,crystal:1},worth:180},pmoon:{n:'Moon potion',skill:'gp2',buff:'moonlegs',c:'#8f86f0',c2:'#e4e0ff',need:{leaves:6,crystal:2},worth:200},
+  pmight:{n:'Might potion',skill:'gp3',buff:'might',c:'#f0641e',c2:'#ffd0a0',need:{food:4,iron:3,crystal:2},worth:320},pstone:{n:'Stone potion',skill:'gp3',buff:'stoneskin',c:'#8c98a4',c2:'#dfe6ec',need:{stone:12,iron:2,crystal:2},worth:320},pluck:{n:'Lucky potion',skill:'gp3',buff:'lucky',c:'#3fc25a',c2:'#d2ffb8',need:{gold:3,crystal:3},worth:420}};
+for(const k in VPOT)USE[k]={dur:1.25,at:.5,n:VPOT[k].n};
 function useItem(k){if(!fp||fp.inRocket||flight||VIT.down||NEED.trip)return false;if(k==='food')return needEat();if(typeof ARMORS!=='undefined'&&ARMORS[k]){armorWear(k);return true;}
   const U=USE[k];if(!U||!((profile.res[k]||0)>0))return false;if(VIT.use)return true;
   if((k==='potion'||k==='bandage')&&hpNow()>=hpMax()){toast('You\'re already at full health',true);return true;}
@@ -87,6 +91,7 @@ function useTick(dt){const X=VIT.use;if(!X)return;if(!fp||fp.inRocket||flight||V
     const q=Math.floor(X.t/.9);if(q!==X.s.q){X.s.q=q;try{noise(.22,2600,1.2,.05,'bandpass');}catch(e){}}}
   X.t+=dt;const U=USE[X.k];if(!X.done&&X.t>=U.at){X.done=1;profile.res[X.k]=Math.max(0,(profile.res[X.k]||0)-1);
     if(X.k==='potion'){heal(POTION_HP);usePuff('#ff6a7a');}else if(X.k==='vigor'){buffAdd('vigor');usePuff('#ffd24a');toast('+50 health for 3 minutes',true);}
+    else if(VPOT[X.k]){const V=VPOT[X.k],B=BUFFS[V.buff];buffAdd(V.buff);usePuff(V.c);toast(`${B.n} · ${buffStat(V.buff)[0]}`,true);}
     else if(X.k==='bandage'){heal(BANDAGE_HP);profile.bandT=120;toast('All wrapped up',true);}
     else if(X.k==='adrenaline'){buffAdd('adrenaline');NEED.st=staMax();NEED.tired=false;usePuff('#ffe14a');toast('⚡ Adrenaline! For one minute nothing slows you down',true);try{for(let i=0;i<5;i++){tone(66,48,.12,'sine',.3,.1+i*.42);tone(60,44,.12,'sine',.24,.24+i*.42);}}catch(e){}const v=$('adrV');if(v){v.classList.remove('on');void v.offsetWidth;v.classList.add('on');}}
     try{if(X.k!=='bandage')[660,880,1320].forEach((f,i)=>tone(f,f,.12,'triangle',.07,i*.06));}catch(e){}saveProfile();hotSig='';renderHot();try{renderInv();}catch(e){}}
@@ -141,6 +146,7 @@ RECIPES.push({id:'bandage',name:'Bandages (2)',n:2,quick:1,need:{leaves:4,rope:1
   {id:'adrenaline',name:'Adrenaline',quick:1,need:{iron:1,crystal:1,food:2},note:'For 1 minute: running and swinging cost nothing, debuffs are ignored, and you move 20% faster'},
   {id:'potion',name:'Healing potion',quick:1,skill:'gp',need:{leaves:4,food:3,crystal:1},note:'Heals 60 health at once'},
   {id:'vigor',name:'Extra health potion',quick:1,skill:'gp',need:{food:6,crystal:2,gold:1},note:'50 more health for 3 minutes'});
+for(const k in VPOT){const V=VPOT[k];ICON[k]=IVI(flask(V.c,''));if(!INV.find(x=>x[0]===k))INV.push([k,V.n]);HOT_ORDER.push(k);profile.res[k]=profile.res[k]||0;ITEM_WORTH[k]=V.worth;RESN[k]=V.n.toLowerCase();RECIPES.push({id:k,name:V.n,quick:1,skill:V.skill,need:V.need,note:BUFFS[V.buff].d});}
 /* the four suits of armour (12s4) */
 Object.assign(ICON,{arstone:IVI('<path d="M7 12c0-5 4-8.500 9-8.500s9 3.500 9 8.500v5l-3 1.500-1.500-3-1.500 3-1.500-3-1.500 3-1.500-3-1.500 3-1.500-3L10 18.500 7 17Z" fill="#efe4c8"/><path d="M7 11C3 10 1.500 6.500 2.500 2.500 4 6 6.500 7 9 7.500ZM25 11c4-1 5.500-4.500 4.500-8.500C28 6 25.500 7 23 7.500Z" fill="#c4ae80"/><circle cx="12" cy="11" r="1.900" fill="#14112b" stroke="none"/><circle cx="20" cy="11" r="1.900" fill="#14112b" stroke="none"/><path d="M8 22h16l1.500 7H6.500Z" fill="#d98a3a"/>'),
   arcartoon:IVI('<path d="M5 12h20v5c0 4-4 6-10 6S5 21 5 17Z" fill="#d9803f" transform="translate(0 -4)"/><path d="M25 9.500h6" stroke-width="4"/><path d="M4 8.500h22" stroke-width="3.500" stroke="#a85a26"/><path d="M8.500 21h15l1.500 4.500-1.500 4.500h-15L7 25.500Z" fill="#b77a42"/><path d="M7.200 25.500h17.600"/>'),
