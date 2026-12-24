@@ -270,7 +270,7 @@ function snapMini(m){for(const _ of snapJob(m,1e9));}
 function*snapJob(m,N=SNAP_N){const g=m.g,U=g.userData,cont=U.cont;g.removeFromParent();g.updateMatrixWorld(true);
   if(!m.layered){g.traverse(x=>x.layers.enable(SCOPE_L));m.layered=1;}
   /* frame the planet itself plus what stands on it (the planet mesh's own bounds are far too loose: its shader places the ground) */
-  if(!m.sph){let far=0;for(const o of g.children)far=Math.max(far,o.position.length());m.sph={center:new V3(),radius:Math.max(U.R+(m.st&&m.st.sky?62:m.st&&m.st.mine?16:farTop(m.st)),far)+4.5};/* the city planet's towers stand up to ~60 m */}
+  if(!m.sph){let far=0;for(const o of g.children)far=Math.max(far,o.position.length());m.sph={center:new V3(),radius:Math.max(U.R+(m.st&&m.st.sky?62:m.st&&m.st.mine?23:farTop(m.st)),far)+4.5};/* the city planet's towers stand up to ~60 m */}
   const rb=m.sph.radius,c=g.position.clone().add(m.sph.center),dir=g.position.clone().negate().normalize();
   const oc=new THREE.OrthographicCamera(-rb,rb,rb,-rb,.1,rb*8);oc.position.copy(c).addScaledVector(dir,rb*3);
   {const u=orbUp();oc.up.copy(Math.abs(dir.dot(u))>.97?orbUp2():u);}oc.lookAt(c);oc.layers.set(SCOPE_L);oc.updateMatrixWorld();

@@ -1497,19 +1497,29 @@ function uploadWater(){const W=state.water||{lakes:[],rivers:[]},U=planetMat.uni
   let n=0;for(const rv of W.rivers){const P=riverPts(rv);if(n+P.length+1>MAXRV)break;U.uRv.value[n++].set(...P.c,-(P.length*10+P.r));for(const q of P)U.uRv.value[n++].set(q[0],q[1],q[2],q[3]/R);}U.uRN.value=n;}
 /* the planet's triangles are up to .55 m wide on a big planet: along the shores each is cut in four (and its neighbours to match), twice, so the banks and the water's
    edge are smooth lines. Only this world's own ground; the far copies keep the plain ball. Called when the water or the planet's size changed (rebuild, 04) */
-const SHORE_G={key:'',geo:null};
-function shoreMesh(){const W=state.water,big=R<200&&W&&!W.sea&&!state.bolV&&!state.magV&&W.lakes.length+W.rivers.length>0,key=big?R+JSON.stringify([W.lakes,W.rivers]):'';
-  if(key===SHORE_G.key){if(key)planet.geometry=SHORE_G.geo;return;}
-  const old=SHORE_G.geo;SHORE_G.key=key;SHORE_G.geo=null;if(!key){planet.geometry=planetGeo(R);if(old)old.dispose();return;}
-  let p=planetSoup(R),out,lo=-1.2,hi=.3;const v=new V3();let lx=9e9,ly=0,lz=0,ld=0;
+const SHORE_G={key:'',geo:null,pre:null,it:null,ik:''};
+/* what decides the shape: the planet's size, its water, and how round the joins are (waterFit) */
+function shoreKey(st,Rf){const W=st.water;return Rf<200&&W&&!W.sea&&!st.bolV&&!st.magV&&W.lakes.length+W.rivers.length>0?Rf+JSON.stringify([W.lakes,W.rivers,WATER_K.get(W)||1]):'';}
+function shoreMesh(){const key=shoreKey(state,R),old=SHORE_G.geo;if(key===SHORE_G.key){if(key)planet.geometry=old;return;}
+  const pre=SHORE_G.pre,mine=key&&pre&&pre.key===key;SHORE_G.key=key;SHORE_G.geo=null;
+  if(!key)planet.geometry=planetGeo(R);else if(mine){SHORE_G.geo=planet.geometry=pre.geo;SHORE_G.pre=null;}
+  /* arriving somewhere and not ready: the plain ball, until the landing has it (shoreWork) */else if(typeof LND!=='undefined'&&LND&&LND.defer){planet.geometry=planetGeo(R);SHORE_G.key='?';}
+  else{const it=shoreJob(state.water,R);for(;;){const r=it.next();if(r.done){SHORE_G.geo=planet.geometry=r.value;break;}}}
+  if(old)old.dispose();}
+/* seconds of work on a big planet: a little a frame, on the way there (worldWork, 13pa) and while landing. True when it's there */
+function shoreWork(st,ms){const Rf=(st.size||20)/2,key=shoreKey(st,Rf),G=SHORE_G,t=performance.now(),here=st===state;if(!key||G.key===key||G.pre&&G.pre.key===key){if(here&&G.key==='?')shoreMesh();return true;}
+  if(!here&&WU.uCof.value>.5)return true;/* Bolon's pond has other rules: once you've left */if(!G.it||G.ik!==key){G.it=shoreJob(st.water,Rf);G.ik=key;}
+  let r;miniCtx(st,[],()=>{do r=G.it.next();while(!r.done&&performance.now()-t<ms);});if(!r.done)return false;
+  if(G.pre)G.pre.geo.dispose();G.pre={key,geo:r.value};G.it=null;if(here)shoreMesh();return true;}
+function*shoreJob(W,R){let p=planetSoup(R),out,lo=-1.2,hi=.3;const v=new V3();let lx=9e9,ly=0,lz=0,ld=0;
   /* near the shore? A spot far from it answers for those round it */
-  const near=(x,y,z)=>{const g=Math.sqrt((x-lx)*(x-lx)+(y-ly)*(y-ly)+(z-lz)*(z-lz))*1.7;if(ld-g>hi||ld+g<lo)return false;v.set(x,y,z).normalize();ld=waterDist(v);lx=x;ly=y;lz=z;return ld<hi&&ld>lo;};
+  const near=(x,y,z)=>{const g=Math.sqrt((x-lx)*(x-lx)+(y-ly)*(y-ly)+(z-lz)*(z-lz))*1.7;if(ld-g>hi||ld+g<lo)return false;v.set(x,y,z).normalize();ld=waterDist(v,W);lx=x;ly=y;lz=z;return ld<hi&&ld>lo;};
   const M=[0,0,0,0,0,0,0,0,0],mid=(o,a,b,k)=>{for(let c=0;c<3;c++)M[k*3+c]=(p[o+a*3+c]+p[o+b*3+c])*.5;return near(M[k*3],M[k*3+1],M[k*3+2]);};
-  for(let go=2;go--;p=out,lo=-.6,hi=.1){out=[];lx=9e9;ld=0;for(let o=0;o<p.length;o+=9){const e=[mid(o,0,1,0),mid(o,1,2,1),mid(o,2,0,2)],n=e[0]+e[1]+e[2],V=k=>out.push(p[o+k*3],p[o+k*3+1],p[o+k*3+2]),N=k=>out.push(M[k*3],M[k*3+1],M[k*3+2]);
+  for(let go=2;go--;p=out,lo=-.6,hi=.1){out=[];lx=9e9;ld=0;for(let o=0;o<p.length;o+=9){if(o%5400===0)yield;const e=[mid(o,0,1,0),mid(o,1,2,1),mid(o,2,0,2)],n=e[0]+e[1]+e[2],V=k=>out.push(p[o+k*3],p[o+k*3+1],p[o+k*3+2]),N=k=>out.push(M[k*3],M[k*3+1],M[k*3+2]);
     if(!n){V(0);V(1);V(2);}else if(n===3){V(0);N(0);N(2);N(0);V(1);N(1);N(2);N(1);V(2);N(0);N(1);N(2);}
     else if(n===1){const k=e.indexOf(true),a=k,b=(k+1)%3,c=(k+2)%3;V(a);N(k);V(c);N(k);V(b);V(c);}
     else{const k=e.indexOf(false),a=k,b=(k+1)%3,c=(k+2)%3;/* edge a-b is whole */V(c);N(c);N(b);V(a);V(b);N(b);V(a);N(b);N(c);}}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(out,3));g.boundingSphere=new THREE.Sphere(new V3(),R*1.4);SHORE_G.geo=planet.geometry=g;if(old)old.dispose();}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(out,3));g.boundingSphere=new THREE.Sphere(new V3(),R*1.4);return g;}
 /* ---------- world state ---------- */
 let cutaway=true,showAll=false,viewMode='down',lvl=0,theme='',curR=0;
 /* how the world that's standing was made. BLT.walk: whole walls, every storey, as you see it walking. Behind the title it's made that way from the start (titleWalk, 13-loop), so nothing has
@@ -17378,7 +17388,7 @@ function bergHud(q){let e=$('bergHud');const P=BERG.P,on=!!q&&q.r<BG_LAKE+7&&fp&
   const s=bergSum(),deck=P.up==='deck',k=deck?P.left/BG_PARTY:s.s/BG_NEED,sig=[deck,bgTime(deck?P.left:s.s),s.on].join();if(e.hidden)e.hidden=false;if(e._s===sig)return;e._s=sig;e.classList.toggle('deck',deck);e.classList.toggle('go',!deck&&s.on>0);e.children[0].textContent=deck?'Iceberg party':'Iceberg';e.querySelector('i').style.width=(100*k).toFixed(2)+'%';e.children[2].textContent=deck?`Turns back in ${bgTime(P.left)}`:`${bgTime(s.s)} of 60:00 drilled`+(s.on?` · ${s.on} drilling`:'');}
 /* ---- every frame in the city ---- */
 function bergLeave(){if(!BERG.f)return;bergStop();BERG.f=null;BERG.for=null;BERG.fl=null;BERG.dance=false;BERG.on=false;BERG.camOut=null;BERG.live=0;BERG.oth={};BERG.party=0;planetMat.uniforms.uBg.value.w=0;bergListen(false);bergMusStop(.5);if(BGV)BGV.g.visible=false;if(SMP.buf['music-berg']){delete SMP.buf['music-berg'];delete SMP.wait['music-berg'];}const e=$('bergHud');if(e)e.hidden=true;}
-function bergTick(dt){if(!bergHere()||!MODEL.iceberg||!MODEL.bergdeck){bergLeave();return;}
+function bergTick(dt){if(LND.on&&LND.t<.3)return;/* the skyline is being put up in those frames */if(!bergHere()||!MODEL.iceberg||!MODEL.bergdeck){bergLeave();return;}
   if(BERG.for!==state){const j=JSON.stringify(state.berg);if(BERG.f)bergLeave();BERG.f=bgFrame(state.berg);BERG.for=state;if(BGV&&BGV.id!==j){scene.remove(BGV.g);BGV=null;}if(!BGV){BGV=bergBuild(BERG.f);BGV.id=j;}BERG.g=BGV.g;}
   const S=bergLoad(),V=BGV,P=BERG.P=bergPhase(),F=BERG.f;if(BERG.seen!==S.n){BERG.seen=S.n;if(V.holes){for(const h of V.holes)h.removeFromParent();V.holes=[];}}
   bergListen(true);const near=camera.position.distanceTo(F.c.clone().multiplyScalar(R));BERG.on=near<170;V.g.visible=BERG.on;BERG.pose=bergPose(P);if(!BERG.on){if(BERG.dr)bergStop();bergMusic();bergHud(null);planetMat.uniforms.uBg.value.w=0;return;}
@@ -25027,7 +25037,7 @@ function landInside(){Object.assign(LND,{on:true,ph:'world',n:LND.q.length,k:0,t
 function landOne(){const[kind,key]=LND.q.shift(),rec=state[kind]&&state[kind][key];if(!rec||objs[kind].has(key)||kind==='items'&&!ITEM_BY[rec.type]||rec.lot&&!LF.has(rec.lot))return;
   try{addObj(kind,key,rec);}catch(e){console.warn('landing',key,e);}gpuAsk(objs[kind].get(key));}
 /* everything still waiting, now (leaving for the menu, or no cockpit) */
-function landFinish(){if(!LND.on&&!LND.q.length)return;landShowAll();if(state===LND.st){if(MW.it)mineBuild();worldWork(here(),state);while(LND.q.length)landOne();landBuilt();try{refreshMini();}catch(e){}}LND.q=[];LND.on=false;LND.ph='';LND.it=null;if(LND.dust)LND.dust.visible=false;}
+function landFinish(){if(!LND.on&&!LND.q.length)return;landShowAll();if(state===LND.st){if(SHORE_G.key==='?')shoreMesh();if(MW.it)mineBuild();worldWork(here(),state);while(LND.q.length)landOne();landBuilt();try{refreshMini();}catch(e){}}LND.q=[];LND.on=false;LND.ph='';LND.it=null;if(LND.dust)LND.dust.visible=false;}
 function landBuilt(){DMV=(DMV||0)+1;roomCache=new Map();ROOM.dirty=1;ROOM.ver++;try{lampLook();}catch(e){}try{applyLevel();}catch(e){}}
 const LND_PART={world:[0,.30],build:[.30,.65],sky:[.65,.78],gpu:[.78,.97],show:[.97,1]};
 /* the world's own heavy part; true when it's there */
@@ -25141,7 +25151,7 @@ function*prepJob(id){if(id==='home'&&profile.homeBoom)return;if(!minis.has(id)||
   for(const q of minis.values()){if(!q.g.userData.lazy)yield*flyList(q.g,q.g.userData.cont.children,q.g.userData.R);yield*flyBalls(q.g,q.g.userData.R);}yield*flyBalls(null,R);
   PREP.here=null;const all=[];for(const k of['lots','walls','floors','items'])all.push(...objs[k].values());const H={};yield*flyList({userData:H,matrixWorld:new THREE.Matrix4()},all,R);PREP.here=H.fl;PREP.st=state;}
 /* a world's own heavy part, a few milliseconds of it: while you're on your way there, and at the landing (13p). True: all done */
-function worldWork(id,st,ms){if(id==='atlantis'){atlWork(ms);return ATL.done;}if(id==='bolon'){bolWork(ms);return BOL.done;}if(id==='magic'){magWork(ms);return MAG.done;}
+function worldWork(id,st,ms){/* its shores first (03): any world with lakes */if(st&&ms!==undefined&&!shoreWork(st,ms))return false;if(id==='atlantis'){atlWork(ms);return ATL.done;}if(id==='bolon'){bolWork(ms);return BOL.done;}if(id==='magic'){magWork(ms);return MAG.done;}
   if(id==='mining'&&st&&st.mine){const M=st.mine;if(!M.st)Object.defineProperty(M,'st',{value:st,enumerable:false,configurable:true});return!!mineWork(st,ms);}return true;}
 /* ================= in flight ================= */
 var FLY={f:null,px:1.7,k:900,on:false,frz:null,an:null};
@@ -25212,6 +25222,7 @@ function miniReady(m){if(m.ok)return true;if(m.g.userData.lazy||ORB.rb&&ORB.rb.m
 function readyTick(){const t0=performance.now(),used=()=>performance.now()-t0;if(FLY.on&&!flight)flyEnd();
   if(PREP.it){do{let d=true;try{d=PREP.it.next().done;}catch(e){console.warn('launch',e);}if(d){PREP.it=null;break;}}while(used()<4);}
   /* the world you're on your way to: a little of it each frame from the launch on (in flight its own tick does it) */
+  if(flight&&flight.dst&&!flight.debris&&used()<4)shoreWork(flight.dst,3);
   if(PREP.id&&!flight&&rkInside&&ENG.cine){const m=minis.get(PREP.id);if(m&&used()<5)worldWork(PREP.id,m.st,3);}
   if(intro)titleTick();else if(!flight&&!LND.on&&!(fp&&fp.dive)&&clock.elapsedTime>1){/* you were quicker, or there was no title: the rest of the sky, now that you stand there */if(!TRD.it&&!MINI_ST)TRD.it=refreshMiniJob();
     /* it takes turns with the things that go on them (orbTick, 13d) */TRD.odd=!TRD.odd;if(TRD.it&&(TRD.odd||!ORB.rb)){let r;try{r=TRD.it.next();}catch(e){r={done:true};}if(r.done)TRD.it=null;}}
@@ -31821,11 +31832,12 @@ function rockMatOf(kind){if(ROCK_M[kind])return ROCK_M[kind];const T=ROCKS[kind]
 const INK_N=new THREE.ShaderMaterial({side:THREE.BackSide,vertexShader:'attribute vec4 color;attribute vec4 aS;varying vec3 vC;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float w=clamp(-mv.z*.0014,.0020,.012)*step(aS.x,150.);mv.xyz+=normalize(normalMatrix*normal)*w;mv.z-=w*.6;vC=color.rgb;gl_Position=projectionMatrix*mv;}',fragmentShader:'varying vec3 vC;void main(){gl_FragColor=vec4(vC*.10+vec3(.006,.005,.004),1.);}'});
 /* ---- a natural thing in the world: one shape at a time, picked by how near you are ---- D: {geo(q, stage) → shape, mat, stage(p) → [stage, size], far [near, mid] metres, key for its outline}. One draw, one more for the ink when near */
 const _np=new THREE.Vector3();
-function natThing(rec,D){const g=new THREE.Group(),m=new THREE.Mesh(D.geo(D.first??0,D.stage(growP(rec,D.grow||60))[0]),D.mat);m.castShadow=m.receiveShadow=true;g.add(m);let ink=null;if(!(rec&&rec.bp)){ink=new THREE.Mesh(m.geometry,D.ink||INK_N);ink.userData.ink=1;ink.castShadow=false;ink.raycast=()=>{};m.add(ink);}if(D.turn)m.rotation.y=D.turn;if(D.depth)m.customDepthMaterial=D.depth;
+/* on a far-off copy of a world (STY.thin) it's always the far shape. A new shape takes a few milliseconds to make: a few of them a frame, the others keep the one they have a moment longer */
+function natThing(rec,D){const thin=typeof STY!=='undefined'&&!!STY.thin,g=new THREE.Group(),m=new THREE.Mesh(D.geo(thin?2:D.first??0,D.stage(growP(rec,D.grow||60))[0]),D.mat);m.castShadow=m.receiveShadow=true;g.add(m);let ink=null;if(!(rec&&rec.bp)&&!thin){ink=new THREE.Mesh(m.geometry,D.ink||INK_N);ink.userData.ink=1;ink.castShadow=false;ink.raycast=()=>{};m.add(ink);}if(D.turn)m.rotation.y=D.turn;if(D.depth)m.customDepthMaterial=D.depth;
   const A={k:null,q:-1,nx:0,D,m,ink,sz:1};Object.defineProperty(g.userData,'nat',{value:A,enumerable:false,writable:true,configurable:true});g.userData.hk=D.key||'';
   const turn=(t,first)=>{if(!first&&t<A.nx&&A.nx-t<3)return;const[k,s]=D.stage(growP(rec,D.grow||60));let r=g;while(r.parent)r=r.parent;let d=0;if(r===scene){g.getWorldPosition(_np);d=_np.distanceTo(NAT.eye||camera.position)/(g.scale.x||1)/(GFX.q==='low'?.6:GFX.q==='medium'?.85:GFX.q==='ultra'?1.4:1);}
-    const F=D.far,q=NAT.QF??(first&&r!==scene?(D.first??0):d<F[0]*(A.q===0?1.1:1)?0:d<F[1]*(A.q===1?1.1:1)?1:2);A.nx=t+(q<2?.15:.45)*(1+.4*Math.abs(Math.sin(_np.x*7)));
-    if(q!==A.q||k!==A.k){A.q=q;A.k=k;m.visible=k!=null;if(k!=null){m.geometry=D.geo(q,k);if(ink)ink.geometry=m.geometry;}}if(ink)ink.visible=d<(D.inkD||9);if(s!==A.sz){A.sz=s;m.scale.setScalar(s);}if(D.also)D.also(A,t);};
+    const F=D.far,q=thin?2:NAT.QF??(first&&r!==scene?(D.first??0):d<F[0]*(A.q===0?1.1:1)?0:d<F[1]*(A.q===1?1.1:1)?1:2);A.nx=t+(q<2?.15:.45)*(1+.4*Math.abs(Math.sin(_np.x*7)));
+    if(q!==A.q||k!==A.k){let t0=0;if(!first){if(NAT.fr!==t){NAT.fr=t;NAT.ms=0;}if(NAT.ms>3){A.nx=0;return;}t0=performance.now();}A.q=q;A.k=k;m.visible=k!=null;if(k!=null){m.geometry=D.geo(q,k);if(ink)ink.geometry=m.geometry;}if(t0)NAT.ms+=performance.now()-t0;}if(ink)ink.visible=d<(D.inkD||9);if(s!==A.sz){A.sz=s;m.scale.setScalar(s);}if(D.also)D.also(A,t);};
   g.userData.anim=t=>turn(t);turn(0,1);return g;}
 Object.assign(NAT,{ROCKS,rockOf,seed:natSeed,rockMat:rockMatOf,ink:INK_N,thing:natThing,geo:new Map()});
 NAT.cached=(k,f)=>{let g=NAT.geo.get(k);if(!g){NAT.geo.set(k,g=f());}return g;};
@@ -36931,7 +36943,7 @@ function snapMini(m){for(const _ of snapJob(m,1e9));}
 function*snapJob(m,N=SNAP_N){const g=m.g,U=g.userData,cont=U.cont;g.removeFromParent();g.updateMatrixWorld(true);
   if(!m.layered){g.traverse(x=>x.layers.enable(SCOPE_L));m.layered=1;}
   /* frame the planet itself plus what stands on it (the planet mesh's own bounds are far too loose: its shader places the ground) */
-  if(!m.sph){let far=0;for(const o of g.children)far=Math.max(far,o.position.length());m.sph={center:new V3(),radius:Math.max(U.R+(m.st&&m.st.sky?62:m.st&&m.st.mine?16:farTop(m.st)),far)+4.5};/* the city planet's towers stand up to ~60 m */}
+  if(!m.sph){let far=0;for(const o of g.children)far=Math.max(far,o.position.length());m.sph={center:new V3(),radius:Math.max(U.R+(m.st&&m.st.sky?62:m.st&&m.st.mine?23:farTop(m.st)),far)+4.5};/* the city planet's towers stand up to ~60 m */}
   const rb=m.sph.radius,c=g.position.clone().add(m.sph.center),dir=g.position.clone().negate().normalize();
   const oc=new THREE.OrthographicCamera(-rb,rb,rb,-rb,.1,rb*8);oc.position.copy(c).addScaledVector(dir,rb*3);
   {const u=orbUp();oc.up.copy(Math.abs(dir.dot(u))>.97?orbUp2():u);}oc.lookAt(c);oc.layers.set(SCOPE_L);oc.updateMatrixWorld();
