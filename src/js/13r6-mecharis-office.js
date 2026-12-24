@@ -57,7 +57,7 @@ MCO.goals=[{id:'plot',t:'Take your plot on the works',s:'The sign with YOUR PLOT
  {id:'line',t:'Bring the iron in',s:'Take the belt’s end at the extractor, walk to the Intake',on,done:ever('line',()=>S().ln.some(l=>l.to[0]==='g')),pts:20},
  {id:'pow',t:'Put up a Mainspring motor and wind it',s:'It gives the machines electricity',on,done:ever('pow',()=>nodes('spr').some(N=>N.rec.wu>Date.now()))},
  {id:'smelt',t:'Belt the iron into a Smelter',s:'Belt in hand: click the Intake, then the Smelter',on,done:ever('smelt',joined)},
- {id:'bar',t:'Make 10 iron bars',on,n:()=>[Math.min(10,(S().tot.ibar||0)+(MCFX.ev.ibar||0)),10],done:()=>(S().tot.ibar||0)+(MCFX.ev.ibar||0)>=10,pts:25},
+ {id:'bar',t:'Make 5 iron bars',/* a Smelter holds 8 until something takes them */on,n:()=>[Math.min(5,(S().tot.ibar||0)+(MCFX.ev.ibar||0)),5],done:()=>(S().tot.ibar||0)+(MCFX.ev.ibar||0)>=5,pts:25},
  {id:'sell',t:'Belt the bars into a Sell box',s:'Click the Smelter, then the Sell box',on,done:()=>PW.n('mecharis','sold')>0||MCFX.sold>0,pts:20},
  {id:'bolt',t:'Turn bars into bolts',s:'With a Press between Smelter and Sell box',on:()=>on()&&mcfRank()>=2,done:()=>!!S().made.bolts,pts:30},
  {id:'prod',t:'Look at your rates',s:'Tab or the board · Production',on:()=>on()&&mcfRank()>=2,done:ever('prod',()=>MCO.saw)},
