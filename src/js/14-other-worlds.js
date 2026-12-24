@@ -124,7 +124,7 @@ function buildMini(st,cull=true,face=MINI_UP,lazy=false){const g=new THREE.Group
   g.userData.R=Rf;g.userData.anims=anims;g.userData.culled=cull;return g;}
 function refreshMini(){for(const _ of refreshMiniJob(false));}
 /* the same one world at a time (landing, 13p) */
-/* a newer one puts an end to it; MINI_ST = the world whose sky they were made for */var MINI_JOB=0,MINI_ST=null;
+/* a newer one puts an end to it; MINI_ST = the world whose sky they were made for */var MINI_GAP=0,MINI_JOB=0,MINI_ST=null;
 function* refreshMiniJob(lazy=true){const job=++MINI_JOB;MINI_ST=state;miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);if(m.imp)scene.remove(m.imp);}minis.clear();const cur=here();
   for(const id of['home',...Object.keys(WORLDS)]){if(id===cur||(id==='home'&&profile.homeBoom))continue;try{const st=loadWorld(id);if(!st)continue;const pos=posOf(id),q=orbSpin(id),face=pos.clone().negate().normalize().applyQuaternion(q.clone().invert());
     const g=buildMini(st,true,face,lazy);g.position.copy(pos);g.quaternion.copy(q);scene.add(g);const m={id,g,st,npc:null,snapT:1e9};
@@ -234,11 +234,11 @@ function closeDlg(){twStop();dlg=null;const el=$('dlg');if(el)el.hidden=true;}
 /* each world's snapshot is retaken every MINI_EVERY seconds (their own timers, so not all at once) */
 var MINI_EVERY=45,miniWait=1e9,miniWasReal=false;const IMP_RES=512;
 function friendStep(dt){const t=clock.elapsedTime;const real=!!scope||!!flight;if(miniWasReal&&!real)for(const m of minis.values())m.snapT=1e9;miniWasReal=real;
-  const T=orbNow(),busy=landingNow();let shot=false;if(!busy)orbTick();orbLinesTick();
+  const T=orbNow(),busy=landingNow();/* pictures a few frames apart */let shot=MINI_GAP>0;if(shot)MINI_GAP--;if(!busy)orbTick();orbLinesTick();
   for(const m of minis.values()){if(flyCopy(m,t))continue;/* in flight they hold still (13pa) */const g=m.g,U2=g.userData.U;/* where it is on its orbit, how it's turned on its axis */g.position.copy(posOf(m.id));g.quaternion.copy(orbSpin(m.id,T));if(m.imp)impPose(m);
     m.snapT=(m.snapT??1e9)+dt;/* one picture a frame at most, and only when all of it is on the graphics card (miniReady, 13pa) */const tick=real||m.snapT>=MINI_EVERY&&!busy&&!shot&&miniReady(m),mdt=real?dt:Math.min(m.snapT,5);if(tick&&!real)m.snapT=Math.random()*3;
     if(real){if(g.parent!==scene)scene.add(g);if(m.imp)m.imp.visible=false;}
-    else{if(m.imp)m.imp.visible=true;if(!tick){if(g.parent===scene)scene.remove(g);continue;}shot=true;}
+    else{if(m.imp)m.imp.visible=true;if(!tick){if(g.parent===scene)scene.remove(g);continue;}shot=true;MINI_GAP=6;}
     if(!tick&&real)continue;
     if(U2){U2.uTime.value=WU.uTime.value;g.updateMatrixWorld(true);U2.uLight.value.copy(sunBall.position).sub(g.position).applyQuaternion(g.quaternion.clone().invert()).normalize();}
     for(const o of g.userData.anims)o.userData.anim(t);if(m.npc)placeNpc(m.npc,g.userData.R,()=>.02,mdt);

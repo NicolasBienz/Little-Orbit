@@ -1,0 +1,2 @@
+/* in the middle of laying a belt, for a picture of the page: LAY_(0) laying, LAY_(1) too steep, LAY_(2) a lift in hand, LAY_(3) the menu of a placed belt */
+window.LAY_=n=>{CLR_();BT.h=0;btReset();if(n===2){TAKE_('flift');MV(9,10);}else{TAKE_('fbelt');CK_(4,4);CK_(4,9);if(n===1){WH_(4,9,-100);WH_(4,9,-100);WH_(4,9,-100);MV(6,9);}else MV(11,12);if(n===3){CK_(11,12);KEY_('Enter');setTool('look');STEP(1);const o=objs.items.get(Object.keys(state.items).find(k=>state.items[k].path)),p=SQS(9,12);openPop(o,p[0],p[1]);}}STEP(1);return HINT();};

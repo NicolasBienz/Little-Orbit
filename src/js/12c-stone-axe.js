@@ -79,7 +79,7 @@ const SW_TW={idle:0,up:-.62,cock:-1,hit:.34,thru:1.05,back:.1},SW_LN={idle:0,up:
 /* where the tool is at time t of a swing, for a set of keys; out.A, out.B, out.k name the keys it is between. The cartoon part: out.sx
    (longer the way it's moving), out.sy (along the handle), out.bend (the handle bending: 1 = the head trailing as far as it goes, -1 = whipped
    ahead), out.wob (stuck: radians the handle swings about the head), out.cr (crouched, 0..1, below 0 = stretched up), out.shv (shiver) */
-function axePose(K,t,out,stuck){const T0=CH.wind,T1=CH.up,T2=T1+CH.swing,S=K.s;let A='idle',B='idle',k=0,sz=null;out.jit=0;out.sx=out.sy=1;out.bend=out.wob=out.cr=out.shv=0;
+function axePose(K,t,out,stuck){if(K.fn)return K.fn(K,t,out);/* the hammer, hoe and spear: 13zx-toolswing */const T0=CH.wind,T1=CH.up,T2=T1+CH.swing,S=K.s;let A='idle',B='idle',k=0,sz=null;out.jit=0;out.sx=out.sy=1;out.bend=out.wob=out.cr=out.shv=0;
   if(t==null||t>=CH.dur){out.p.copy(K.idle.p);out.q.copy(K.idle.q);out.tw=out.ln=0;out.s=S?S.idle:1;out.A=out.B='idle';out.k=0;return out;}
   if(t<T0){const u=t/T0;B='up';k=ease(Math.pow(u,.85));sz=backOut(Math.min(1,u/.8));out.bend=-.75*Math.sin(Math.PI*Math.pow(u,.8));out.cr=k*.8;out.sy=1-.07*k;}
   else if(t<T1){const u=(t-T0)/(T1-T0);A='up';B='cock';k=easeOut(u);out.shv=Math.sin(t*150)*u;out.bend=.22*u+.1*out.shv;out.cr=.8+.2*u;out.sy=.93-.03*u;out.sx=1+.04*u;}
@@ -115,7 +115,7 @@ function toolBend(root,B={value:0}){const inv=new THREE.Matrix4();root.updateWor
 const TOOL_INK_B=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.0055},uB:{value:0},uBM:{value:null},uBI:{value:null}},
   vertexShader:BEND_GLSL+`attribute float iw;uniform float uW;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(toolBent(position+normalize(normal)*uW*iw),1.);}`,fragmentShader:`void main(){gl_FragColor=vec4(.02,.015,.012,1.);}`});
 /* a point on the handle's line at height y (tool space), bent */
-function bentPt(y,b,out){const h=Math.max(0,y-BEND_Y0)/(BEND_Y1-BEND_Y0);return out.set(-b*BEND_X*h*h,y-Math.abs(b)*BEND_X*h*h*.24,0);}
+function bentPt(y,b,out){const h=Math.max(0,y-BEND_Y0)/(BEND_Y1-BEND_Y0),c=Math.min(h,1.15);return out.set(-b*BEND_X*(c*c+2*c*(h-c)),y-Math.abs(b)*BEND_X*h*c*.24,0);}
 
 /* ---------- the smear: where the head has just been, drawn as one cream swoosh with two loose strokes beside it ----------
    Flat ribbons that always face you, thickest at the head and running out to nothing. smearSet(g, points (head first), eye, half width); in
@@ -135,7 +135,7 @@ function smearSet(g,pts,eye,W,inkW=0,back=.05){if(!pts||pts.length<3){g.visible=
         P.setXYZ(j++,p.x+sd.x*(c+w),p.y+sd.y*(c+w),p.z+sd.z*(c+w));P.setXYZ(j++,p.x+sd.x*(c-w),p.y+sd.y*(c-w),p.z+sd.z*(c-w));}
     P.needsUpdate=true;}}
 /* the stretch of time (in the swing) the smear covers now, or null: its tail catches the head up once the stroke is over */
-function smearSpan(t,stuck){const T1=CH.up,T2=T1+CH.swing,end=stuck?T2:T2+CH.thru*.75,a=Math.max(T1+.03,t-.062),b=Math.min(t,end);return b-a>(t>end?.024:.006)?[b,a]:null;}
+function smearSpan(t,stuck,K){const T1=K&&K.s0||CH.up,T2=K&&K.s1||T1+CH.swing,end=K&&K.s2||(stuck?T2:T2+CH.thru*.75),a=Math.max(T1+.03,t-.062),b=Math.min(t,end);return b-a>(t>end?.024:.006)?[b,a]:null;}
 
 /* called every frame from spearUpdate with what you're holding in first person */
 function axeVM(dt,held){AXE.shake*=Math.pow(.0005,dt);swKick.t+=dt;if(VMSM.g)VMSM.g.visible=false;const g=AXE.vm;if(!g)return;
@@ -151,8 +151,8 @@ function toolVMPose(g,C,K){const t=C&&!C.tp?C.t:null,stuck=C&&C.stuck,P=vmFit(ax
   if(P.wob||(stuck&&P.A==='hit'&&P.B==='hit')){/* the head stays where it bit; the handle and the hands swing about it */const at=_hv[0].set(0,.36*.6*K.s.hit,0).applyQuaternion(P.q).add(P.p);P.q.multiply(_wq.setFromAxisAngle(_zx,P.wob));P.p.add(at.sub(toolHeadAt(P,.36,_hv[1])));}
   g.position.copy(P.p);g.position.y+=bob+P.shv*.0035;g.position.x+=P.shv*.004;g.quaternion.copy(P.q);g.scale.set(P.s*P.sx,P.s*P.sy,P.s);
   if(g.userData.bend)g.userData.bend.value=P.bend;
-  if(!VMSM.g){VMSM.g=smearMake(false);vmCam.add(VMSM.g);}VMSM.on=true;const sp=t==null?null:smearSpan(t,stuck);if(!sp){VMSM.g.visible=false;return;}
-  const pts=[];for(let i=0;i<=12;i++)pts.push(toolHeadAt(vmFit(axePose(K,sp[0]+(sp[1]-sp[0])*i/12,_ps,false),K),.36,new V3()));smearSet(VMSM.g,pts,_hv[2].set(0,0,0),.075);}
+  if(!VMSM.g){VMSM.g=smearMake(false);vmCam.add(VMSM.g);}VMSM.on=true;const sp=t==null?null:smearSpan(t,stuck,K);if(!sp){VMSM.g.visible=false;return;}
+  const pts=[];for(let i=0;i<=12;i++)pts.push(toolHeadAt(vmFit(axePose(K,sp[0]+(sp[1]-sp[0])*i/12,_ps,false),K),K.hd||.36,new V3()));smearSet(VMSM.g,pts,_hv[2].set(0,0,0),.075*(K.sw||1));}
 var VMSM={g:null,on:false};
 
 
