@@ -33,6 +33,11 @@ function beltFits(F,rec,self){const S=beltShape(rec),f=footRect(rec);if(S.bad||!
     const g=footRect(r),y0=lotY(r);if(beltHitsRect(S,P,g.x0*T,g.x1*T,g.y0*T,g.y1*T,y0,y0+facTall(r)))return no('the '+(d.name||r.type).toLowerCase());}
   return{ok:true,why:'',f};}
 
+/* the ground was raised or lowered (hs0: the heights before): a run goes along with it when all the ground under it did; else it stays as high as it was, on longer or shorter legs */
+function beltsLevel(lot,hs0){const F=LF.get(lot),L=state.lots[lot];if(!F)return;const h0=(i,j)=>hs0[i+','+j]||0,h1=(i,j)=>(L.hs&&L.hs[i+','+j])||0;for(const r of Object.values(state.items)){if(r.lot!==lot||(r.l||0)||!r.path||ITEM_BY[r.type]?.fac!=='line')continue;const d=h1(r.i,r.j)-h0(r.i,r.j),c=itemC(r);let same=true;for(const p of beltShape(r).p){const q=facLot(r,p[0],0,p[2],c,0),i=cl(Math.floor(q[0]/T),0,F.w-1),j=cl(Math.floor(q[1]/T),0,F.h-1);if(Math.abs(h1(i,j)-h0(i,j)-d)>1e-6){same=false;break;}}
+   if(!same&&d)r.path={...r.path,P:r.path.P.map(p=>[p[0],p[1],Math.round((p[2]-d)*1e4)/1e4])};}}
+/* a lot that grows on its first side renumbers everything on it: what's on the belts moves along */
+{const s0=shiftLot;shiftLot=function(id,di,dj){if(!di&&!dj)return s0(id,di,dj);const L=[];for(const N of FAC.nodes.values())if(N.lot===id){const C=facLift(N.k);if(!C)continue;const n={...N.rec,i:N.rec.i+di,j:N.rec.j+dj};if(n.gx!=null){n.gx+=di;n.gy+=dj;}L.push([itemKeyFor(n),C]);}const r=s0(id,di,dj);for(const[k,C]of L)facCarry(k,C);FAC.dirty=true;return r;};}
 /* a lot can't be made smaller under a belt */
 {const s0=stripEmpty;stripEmpty=function(id,side,k){if(!s0(id,side,k))return false;if(k>=0)return true;const L=state.lots[id],n=-k;for(const r of Object.values(state.items)){if(r.lot!==id||ITEM_BY[r.type]?.fac!=='line'||!r.path)continue;const c=itemC(r);for(const p of beltShape(r).p){const q=facLot(r,p[0],p[1],p[2],c,0),x=q[0]/T,y=q[1]/T;if(side==='px'?x>L.w-n+.01:side==='nx'?x<n-.01:side==='pz'?y>L.h-n+.01:y<n-.01)return false;}}return true;};}
 /* ================= where the mouse is ================= */
