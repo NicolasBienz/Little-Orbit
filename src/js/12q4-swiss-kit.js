@@ -4,14 +4,7 @@
    on the marmot sets him free: he jumps out and lives on that planet, wandering about and yodelling now and then. There is only
    ever one marmot (profile.marmot {w: world, p: where}); once he's out, every kit has an empty spot. He's in the Diary ---------- */
 const SWK={w:.5,h:.5,d:.15,y:1.5,back:-1+.08+.005,open:null,regrow:3600000};
-function swissKitMake(rec){const g=new THREE.Group(),z=SWK.back,red=toonMat('#d6202a');
-  const box=new THREE.Mesh(new THREE.BoxGeometry(SWK.w,SWK.h,SWK.d),red);box.position.set(0,SWK.y,z+SWK.d/2);g.add(box);
-  const lid=new THREE.Mesh(new THREE.BoxGeometry(SWK.w*.94,SWK.h*.94,.02),toonMat('#e3252f'));lid.position.set(0,SWK.y,z+SWK.d+.01);g.add(lid);
-  /* the white cross of the Swiss flag: arms 1/6 longer than they are wide */
-  const W=toonMat('#ffffff'),a=SWK.w*.16,l=SWK.w*.53;for(const[sx,sy]of[[l,a],[a,l]]){const c=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,.012),W);c.position.set(0,SWK.y,z+SWK.d+.026);g.add(c);}
-  const hd=new THREE.Mesh(new THREE.BoxGeometry(.03,.09,.03),toonMat('#e9e4da'));hd.position.set(SWK.w*.42,SWK.y,z+SWK.d+.035);g.add(hd);
-  inkOut(g);g.traverse(o=>{if(o.isMesh)o.castShadow=false;});return g;}
-ITEMS.push({id:'swisskit',name:'First aid kit',cat:'home',th:'earth',price:120,wall:1,make:swissKitMake});ITEM_BY.swisskit=ITEMS[ITEMS.length-1];
+ITEMS.push({id:'swisskit',name:'First aid kit',cat:'home',th:'earth',price:120,wall:1});ITEM_BY.swisskit=ITEMS[ITEMS.length-1];
 {const b=BROOMS.house.find(r=>r[0]==='bathroom');if(b)b[2].push('swisskit');}
 function swissNear(){if(!fp||!state)return null;const me=fp.p.clone().multiplyScalar(R+fp.h);let best=null,bd=2.3;
   for(const[k,rec]of Object.entries(state.items))if(rec.type==='swisskit'){const o=objs.items.get(k);if(!o)continue;const d=o.localToWorld(new V3(0,SWK.y,SWK.back+.1)).distanceTo(me);if(d<bd){bd=d;best=k;}}return best;}

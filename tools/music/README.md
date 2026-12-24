@@ -11,15 +11,18 @@ The loop is 36 bars of 3/4 at 84 bpm (77.14 s); the reverb tail is folded onto t
 
 ## Boss fight (boss_rock.py → sounds/music-boss.mp3)
 
-Hard rock in E minor, 152 bpm, a guitar solo from start to finish, played note by note from recorded instruments (all CC0, Karoryfer Samples):
+Hard rock in E minor, 152 bpm. The boss himself is the beat: his hands slap the stone floor (`SLAPS` in the script, the only place where the beat is written; the kit only hits where a slap is). 4 bars of
+slaps alone, 4 with one guitar, then the band and the solo. Played note by note from recorded instruments (all CC0, Karoryfer Samples):
 
     mkdir /tmp/smp; cd /tmp/smp
     for r in black-and-green-guitars growlybass big-rusty-drums; do git clone --depth 1 --no-checkout https://github.com/sfzinstruments/karoryfer.$r.git $r; (cd $r; echo "* -text" > .git/info/attributes; git checkout HEAD -- .); done
     pip install numba pyloudnorm soundfile scipy
-    python3 tools/music/boss_rock.py /tmp/smp /tmp/boss.wav        # LEVELS=1 prints the balance; a 3rd argument of d b r l f solos drums, bass, rhythm, lead, effects
-    ffmpeg -i /tmp/boss.wav -b:a 192k sounds/music-boss.mp3
+    python3 tools/music/boss_rock.py /tmp/smp /tmp/boss.wav        # LEVELS=1 prints the balance; a 3rd argument of s d b r l f solos slaps, drums, bass, rhythm, lead, effects
+    ffmpeg -i /tmp/boss.wav -b:a 192k sounds/music-boss.mp3; ffmpeg -i /tmp/boss-end.wav -b:a 192k sounds/music-boss-end.mp3
+    python3 tools/music/check_score.py sounds/music-boss.mp3       # every slap against the table (must be within 5 ms); `... music-boss-end.mp3 end`
 
-(The `-text` line matters: without it git changes bytes inside the WAVs.) 4 bars of intro, then a 36-bar loop; the printed LOOP times go into `BMUS_LOOP` in src/js/13l-boss-music.js.
+(The `-text` line matters: without it git changes bytes inside the WAVs.) 8 bars of intro, then a 36-bar loop. The script also writes src/js/13k9-boss-score.js (every slap's time, hand and strength, and the loop points): the hands and the player read it,
+so always render the song and commit both together. Keep the file under 1.9 MB.
 
 ## The iceberg party
 

@@ -50,24 +50,8 @@ function drillVMPose(g,dt,K){const D=g.userData,t=performance.now()/1000,mv=fp&&
     uvArm(i,H,new V3(s*.36,-.44,.36),false,D.arm);}}
 var H2=Math.PI/2;
 /* ---- mineral veins: a rocky outcrop with chunks of its mineral, smaller while it grows back ---- */
-/* shared: the four rock shapes and one material per mineral; each vein's chunks are merged into one mesh (and the flecks into
-   another), so a vein is 6 meshes, not 30 (there are ~80 on the planet) */
-var VEIN_ROCK=null,VEIN_M={};
-function veinMats(min){if(VEIN_M[min])return VEIN_M[min];const D=MINERALS[min];
-  return VEIN_M[min]={ore:min==='crystal'?new THREE.MeshToonMaterial({color:new THREE.Color(D.col),emissive:new THREE.Color(D.col).multiplyScalar(.45),gradientMap:toonGrad}):toonMat(D.col),fleck:toonMat(D.fleck)};}
-function veinMake(rec){const g=new THREE.Group(),min=MINERALS[rec?.min]?rec.min:'iron',VM=veinMats(min);let s=(rec?.p?Math.abs(rec.p[0]*9973+rec.p[1]*7919)|0:7)+3;const r=()=>(s=(s*16807)%2147483647)/2147483647;
-  if(!VEIN_ROCK)VEIN_ROCK={geo:[[.5,1],[.32,2],[.3,3],[.25,4]].map(([sc,sd])=>rockGeo(sc,sd)),m:[toonMat('#7d7468'),toonMat('#655d53')]};
-  [[0,.3,0],[.35,.18,.15],[-.3,.16,-.2],[.05,.12,.38]].forEach(([x,y,z],i)=>{const o=new THREE.Mesh(VEIN_ROCK.geo[i],VEIN_ROCK.m[(r()*2)|0]);o.position.set(x,y,z);o.rotation.set(r()*3,r()*3,r()*3);g.add(o);});
-  const parts=[],flecks=[],m4=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new V3(0,1,0);
-  for(let i=0;i<12;i++){const a=i*2.4+r()*.4,el=-.05+(i/11)*1.35+r()*.1,rr=.5+r()*.06,p=new V3(Math.cos(a)*Math.cos(el)*rr,.22+Math.sin(el)*rr*.85,Math.sin(a)*Math.cos(el)*rr);
-    let geo,sc;if(min==='crystal'){geo=new THREE.OctahedronGeometry(.09+r()*.06,0);sc=new V3(.6,2.2,.6);}else if(min==='gold'){geo=new THREE.DodecahedronGeometry(.06+r()*.04,0);sc=new V3(1,1,1);}else{geo=new THREE.DodecahedronGeometry(.075+r()*.045,0);sc=new V3(1.3,.75,1.1);}
-    q.setFromUnitVectors(Y,p.clone().sub(new V3(0,.22,0)).normalize());parts.push(geo.applyMatrix4(m4.compose(p,q,sc)));
-    if(min!=='crystal'&&i%2===0){const f=new THREE.TetrahedronGeometry(.04,0);flecks.push(f.applyMatrix4(m4.compose(p.clone().multiplyScalar(1.1),q,new V3(1,1,1))));}}
-  const ore=new THREE.Group();g.add(ore);const og=mergeGeometries(parts);og.computeVertexNormals();{const m=new THREE.Mesh(og,VM.ore);m.userData.own=1;ore.add(m);}parts.forEach(x=>x.dispose());
-  if(flecks.length){const fg=mergeGeometries(flecks);fg.computeVertexNormals();{const m=new THREE.Mesh(fg,VM.fleck);m.userData.own=1;ore.add(m);}flecks.forEach(x=>x.dispose());}
-  inkOut(g);grower(g,rec,ITEM_BY.mvein.grow,1.15,p=>{ore.scale.setScalar(.15+.85*p);});return g;}
 var DRILL_ITEMS=[
-  {id:'mvein',name:'Mineral vein',cat:'wild',th:'earth',price:0,plant:1,grow:240,value:2,crop:'minerals',make:veinMake},
+  {id:'mvein',name:'Mineral vein',cat:'wild',th:'earth',price:0,plant:1,grow:240,value:2,crop:'minerals'},
   {id:'mdrillbox',name:'Drill crate',cat:'wild',th:'earth',price:0,make(rec){const g=new THREE.Group(),W=toonMat('#a8743e'),WD=toonMat('#7a5028'),MT=toonMat('#9aa2ac');
     bx(g,.9,.5,.55,W,0,.25,0);for(const y of[.08,.42])bx(g,.92,.07,.57,WD,0,y,0);for(const x of[-.44,.44])for(const z of[-.27,.27])bx(g,.06,.52,.06,MT,x,.26,z);
     const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#1c1c20';x.font='900 52px Fredoka,system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('DRILL',146,58);x.lineWidth=5;x.strokeStyle='#1c1c20';x.lineJoin=x.lineCap='round';x.fillStyle='#ffcf1c';x.beginPath();x.moveTo(18,46);x.lineTo(62,46);x.moveTo(40,72);x.lineTo(40,90);x.stroke();x.beginPath();x.moveTo(26,30);x.lineTo(54,30);x.lineTo(50,72);x.lineTo(30,72);x.closePath();x.fill();x.stroke();x.fillStyle='#1c1c20';x.beginPath();x.moveTo(32,86);x.lineTo(48,86);x.lineTo(40,98);x.fill();x.font='600 22px Fredoka,system-ui';x.fillText('⚠ MINING CO.',146,104);
