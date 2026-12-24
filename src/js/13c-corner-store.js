@@ -630,11 +630,11 @@ function storeCheck(){if(!storeHere()||storeBypass){storeLen=undoStack.length;re
 function storeSignNear(){if(!storeHere()||!fp)return false;let best=null,bd=3.2;
   for(const[k,it]of Object.entries(state.items)){if(it.type!=='csale')continue;const d=new V3(...it.p).distanceTo(fp.p)*R;if(d<bd){bd=d;best=[k,it];}}
   if(!best)return false;const[k,it]=best,L=state.lots[it.sale];if(!L){return false;}
-  const mine=Object.keys(state.lots).find(k=>state.lots[k].owner==='you'&&!state.lots[k].ncb&&!state.lots[k].com);/* the district's plots and commissions don't count (13c3) */if(mine){toast(`You already own a lot here · one each (yours is the ${state.lots[mine].w} × ${state.lots[mine].h})`);return true;}
+  const mine=Object.keys(state.lots).find(k=>state.lots[k].owner==='you'&&!state.lots[k].ncb&&!state.lots[k].com);/* the district's plots and commissions don't count (13c3) */if(mine&&!ncbKey()/* the city key, 13c9 */){toast(`You already own a lot here · one each (yours is the ${state.lots[mine].w} × ${state.lots[mine].h})`);return true;}
   try{document.exitPointerLock();}catch(e){}
   $('buyTxt').innerHTML=`A <b>${L.w} × ${L.h}</b> lot (${L.w*L.h} tiles) for <b>₵${fmt(L.price)}</b>.<br>You can own one lot on this planet, and build your store on it.`;
   $('buyLot').hidden=false;$('buyYes').onclick=()=>{$('buyLot').hidden=true;storeBuy(it.sale,k);try{lockPointer();}catch(e){}};$('buyNo').onclick=()=>{$('buyLot').hidden=true;try{lockPointer();}catch(e){}};$('buyYes').focus();return true;}
-function storeBuy(lid,signKey){const L=state.lots[lid];if(!L||L.owner||Object.values(state.lots).some(q=>q.owner==='you'&&!q.ncb&&!q.com))return;
+function storeBuy(lid,signKey){const L=state.lots[lid];if(!L||L.owner||!ncbKey()&&Object.values(state.lots).some(q=>q.owner==='you'&&!q.ncb&&!q.com))return;
   if(!crFree()&&state.credits<L.price)return toast(`Not enough credits · this lot costs ₵${fmt(L.price)}`);
   storeBypass=true;try{begin();changed();if(!crFree())state.credits-=L.price;L.owner='you';delete L.sale;delete state.items[signKey];removeObj('items',signKey);profile.storeLot=lid;saveProfile();try{xpGain(20);}catch(e){}rebuild();commit();}finally{storeBypass=false;storeLen=undoStack.length;}
   try{[523,659,784,1046].forEach((f,i)=>tone(f,f,.14,'square',.05,i*.09));}catch(e){}toast(`The ${L.w} × ${L.h} lot is yours! Press B to build your store on it`,true);}
