@@ -77,6 +77,10 @@ MCO.goals=[{id:'plot',t:'Take your plot on the works',s:'The sign with YOUR PLOT
  {id:'perfect',t:'A perfect line',s:'5 machines, 5 minutes at 100 %',on:()=>on()&&mcfRank()>=3,done:()=>(S().best.aw||0)>0,pts:80},
  {id:'rank',t:()=>`Rank ${Math.min(10,mcfRank()+1)}`,s:()=>{const r=mcfRank()+1,L=[...Object.keys(MCM).filter(k=>MCM[k].r===r&&!ITEM_BY[k].no&&!ITEM_BY[k].hide).map(k=>MCM[k].n),...Object.keys(MCF_GOODS).filter(k=>MCF_GOODS[k].r===r&&FAC_GOODS[k]).map(k=>FAC_GOODS[k].n)];return'Opens: '+L.slice(0,5).join(', ');},on,done:()=>mcfRank()>=10}];
 PW.goal('mecharis',MCO.goals);
+/* while you build the kit shows no goals, and that's where most first steps are: the same card, top right. A step done in there is ticked and the next one comes; the points are given when you walk again */
+{let t0=0,was='';const G=()=>{const g=PW.S('mecharis').k?.g||{};for(const q of MCO.goals)if(!g[q.id]&&q.on()&&!q.done())return q;return null;},V=v=>typeof v==='function'?v():v||'';
+MEC_TK.push(dt=>{if((t0-=dt)>0)return;t0=.4;let el=$('mcfGoal');const q=!fp&&!flight&&mcfOn()&&S().own.length?G():null;if(!q){if(el&&!el.hidden){el.hidden=true;was='';}return;}if(!el){was='';el=document.createElement('div');el.id='mcfGoal';el.setAttribute('role','status');document.body.appendChild(el);}
+ const n=q.n&&q.n(),h=`<b>${esc(V(q.t))}</b>${q.s?`<small>${esc(V(q.s))}</small>`:''}${n?`<em><u style="width:${100*n[0]/n[1]}%"></u></em>`:''}`;if(h!==was){const nw=was&&was.split('</b>')[0]!==h.split('</b>')[0];was=h;el.innerHTML=h;if(nw){el.classList.remove('nw');void el.offsetWidth;el.classList.add('nw');sample('mechanical-latch-light',{g:.35,rate:1.3});}}el.hidden=false;});}
 /* an arrow to where the next step is */
 MCO.next=()=>{const g=PW.S('mecharis').k?.g||{};for(const q of MCO.goals){if(g[q.id])continue;if(!q.on())continue;return q.id;}return null;};
 const pt=(d,h=2.2)=>d.clone().multiplyScalar(R+mecH(d)+h);MCO.marks=()=>{const L=[],c='#ffd84a',C=MCFW.carry;if(C){for(const N of nodes('gate')){const p=mcfTop(N,2.5);if(p)L.push({at:p,ic:MCFD[C.n].g,c:'#6fd37a',edge:1,far:900});}return L;}const n=MCO.next();if(n==='plot'&&!S().own.length)L.push({at:pt(mcfPlotD(MCF_FIRST),2.6),ic:'hand',c,edge:1,far:900});
@@ -95,7 +99,7 @@ MCO.back=()=>{const S=mcfS(),A=S.aw;if(!A||!A.r||!A.t)return;const all=(Date.now
   for(const t in A.r.sh){let n=Math.floor(A.r.sh[t]*m);if(n>0){let a=0;try{a=typeof mcrTake==='function'?(mcrTake('clock',t,n)|0)||(mcrTake('ship',t,n)|0):0;}catch(e){}if(a>0)got.push([FAC_GOODS[t].n+' sent',fmt(a)]);}}}finally{PW.card=c0;}
   c=Math.round(c);if(c&&!CREATIVE){state.credits+=c;$('credits').textContent='₵ '+fmt(state.credits);}if(c)rows.push(['Sold','₵'+fmt(c)]);rows.push(...got.slice(0,5));if(ran)rows.push(['Motor','ran down']);saveProfile();save();if(rows.length)PW.card({t:'While you were away',n:m>=60?`${Math.floor(m/60)} h ${Math.round(m%60)} min of work`:`${Math.round(m)} min of work`,ic:'time',rows,secs:6});held.forEach(PW.card);};
 MCFX.come=()=>{MCFX.B=[mcfNew()];MCFX.ev={};MCO.fine=0;MCO.wait=2;MCO.laid=0;};
-MCFX.go=()=>{try{MCO.mark();}catch(e){console.error(e);}for(const m of MCO.cards)if(m){MCFW.g.remove(m.g);m.s.off();}MCO.cards=[];};
+MCFX.go=()=>{const ge=$('mcfGoal');if(ge)ge.remove();try{MCO.mark();}catch(e){console.error(e);}for(const m of MCO.cards)if(m){MCFW.g.remove(m.g);m.s.off();}MCO.cards=[];};
 MEC_TK.push((dt,t)=>{if(!MCFW.g||!profile)return;if(MCO.wait>0&&fp&&!fp.inRocket&&!flight&&!fp.dive&&!fp.hs&&!CIN.on&&!landHeld()){MCO.wait-=dt;if(MCO.wait<=0)MCO.back();}if(!(MCO.wait>0))MCO.tick(dt);if(!MCO.laid&&MEC.spots){MCO.laid=1;MCO.lay();}for(const m of MCO.cards)if(m&&m.g.visible){const f=m.g.userData.f;f.position.y=m.g.userData.y+.05*Math.sin(t*2);f.rotation.y=t*.9;}const o=PW.opened&&PW.opened();if(o)MCO.saw=1;});
 /* a Dispatch needs somebody who takes its parcels (the robots' file, 13r9) */
 if(typeof mcrWant!=='function')ITEM_BY.mship.no=1;
