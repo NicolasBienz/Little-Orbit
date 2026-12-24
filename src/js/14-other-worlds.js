@@ -9,7 +9,7 @@ function makeFriendWorld(){const s=starter(24,'earth',true);s.name=FRIEND.planet
   const W=(i,j,d,t)=>{const k=wk('home',i,j,d,0);if(s.walls[k]&&!s.doors[k])s.windows[k]={type:t};};
   W(0,0,0,'cottagewin');W(2,0,0,'cottagewin');W(0,1,1,'porthole');W(3,0,1,'smallwin');W(0,2,0,'widewin');W(2,2,0,'widewin');
   for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(s.floors[fk('home',i,j,0)])s.floors[fk('home',i,j,0)].style=j<2?'terra':'cobble';return s;}
-function noirState(){let st=null;try{st=fixUp(STORE.get(NKEY));}catch(e){}if(!st||!st.noirV){st=makeNoirWorld();try{STORE.set(NKEY,st);}catch(e){}}return st;}
+function noirState(){let st=null;try{st=fixUp(STORE.get(NKEY));}catch(e){}if(!st||!st.noirV)st=makeNoirWorld();if(!(st.noirV>=2)){st=inkUp(st);/* the town (13s) */try{STORE.set(NKEY,st);}catch(e){}}return st;}
 /* Inkwell: a corner of a black-and-white cartoon town. A detective's office, lamp posts, a hydrant, bare ink trees,
    and an alley wall by the lake where Slim waits for whoever splashes down */
 function makeNoirWorld(){const size=26,s={v:2,noirV:1,size,theme:'noir',name:'Inkwell',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{}},keep=R;R=size/2;
@@ -47,7 +47,7 @@ const WORLDS={pip:{name:FRIEND.planet,pos:MINI_POS,req:1,key:FKEY,load:friendSta
   maze:{name:'The Maze',pos:MAZE_POS,req:1,key:MZKEY,load:mazeState,dur:18},   /* The Maze (13h): made anew after every visit */
   atlantis:{name:'Atlantis',pos:ATL_POS,req:1,key:ATL_KEY,load:atlState,dur:16},   /* the drowned city (13m) */
   magic:{name:'Lumbra',pos:MAG_POS,req:1,key:MAG_KEY,load:magState,dur:14},   /* where night never ends (13o) */
-  bolon:{name:'Bolon',pos:BOL_POS,req:1,key:BOL_KEY,load:bolState,dur:14},   /* the bolón mixto (13n) */
+  bolon:{name:'Bolon',pos:BOL_POS,req:1,key:BOL_KEY,load:bolState,dur:14},mecharis:{name:'Mecharis',pos:MEC_POS,req:1,key:MEC_KEY,load:mecState,dur:15},   /* the bolón mixto (13n) */
   mining:{name:'Mining facilities',pos:MINING_POS,req:1,key:MKEY,load:miningState,dur:14}};/* hills and caves (13g) *//* Sparta (13f): made anew on every visit *//* the desert city (13c), open to everyone */
 /* ---- your new home: a planet made to order with the rocket's planet scanner (from rocket level 1, while you have no home yet; how big depends on the level, see maxPlanet) ---- */
 const HKEY='neon-orbit-newhome-v1';
@@ -95,7 +95,7 @@ function miniLow(ge,pal){let g=MINI_LOW.get(ge);if(g)return g;g=ge;const P=ge.at
     if(J.length&&J.length<m*.8){g=new THREE.BufferGeometry();for(const[k,A]of Object.entries(ge.attributes)){const s=A.itemSize,d=new Float32Array(q*s);for(let j=0;j<q;j++)for(let r=0;r<s;r++)d[j*s+r]=k==='position'?ps[j*3+r]/cn[j]:A.getComponent(src[j],r);g.setAttribute(k,new THREE.BufferAttribute(d,s));}g.setIndex(J);g.computeBoundingSphere();g.computeBoundingBox();}}
   MINI_LOW.set(ge,g);return g;}
 function miniItem(rec){let o;STY.thin=1;try{o=makeItem(rec);}finally{STY.thin=0;}o.traverse(m=>{if(m.isMesh&&m.geometry&&!Array.isArray(m.material))m.geometry=miniLow(m.geometry,/^(bxpal|nx_)/.test(m.material.name));});return o;}
-function* miniContent(st,face,cull,out,every=3){const Rf=(st.size||20)/2,keep=o=>{if(!cull||miniFacing(o,face)){out.g.add(o);return true;}return false;};let n=0;
+function* miniContent(st,face,cull,out,every=3){if(st.pipV)yield*pipFar(out);/* 13t */const Rf=(st.size||20)/2,keep=o=>{if(!cull||miniFacing(o,face)){out.g.add(o);return true;}return false;};let n=0;
   for(const rec of Object.values(st.walls||{})){keep(makeWall(rec));if(++n%every===0)yield;}
   for(const rec of Object.values(st.floors||{})){keep(makeFloor(rec));if(++n%every===0)yield;}
   /* your rocket is never in a far-off copy: you're in it, and seeing it parked there before you land gives the game away */
@@ -118,13 +118,13 @@ function* miniLotsJob(st,built,ctx){const th=st.theme||'earth',top=[],side=[],Rm
 /* the ground and the water of a world's copy, on a ball of shape geo (inside miniCtx or buildMini: LF and R are that world's) */
 function miniGround(g,st,Rf,built,geo){
     /* the same ground and water shading as the real planet, with this world's lakes and lots: what you see from afar is what you land on */
-    const U2=THREE.UniformsUtils.clone(WU);for(const k in WU){const v=WU[k].value;if(v&&v.isTexture)U2[k].value=v;else if(Array.isArray(v))U2[k].value=v.map(x=>x&&x.clone?x.clone():x);}U2.uShOn={value:0};U2.uLmN={value:0};U2.uShMap={value:null};U2.uDry={value:st.sparta?1:0};U2.uMine={value:st.mine?1:0};U2.uSeaL={value:new Float32Array(4)};U2.uCau={value:[SEA.tex]};if(st.mine)mineUpload(st,U2,Rf);else{U2.uHN.value=0;U2.uTN.value=0;}atlUpload(st,U2,false);pathMini(st,U2);if(st.bolV)bolUpload(U2,false);if(st.magV)magUpload(U2,false);U2.uCof={value:st.bolV?1:0};
+    const U2=THREE.UniformsUtils.clone(WU);for(const k in WU){const v=WU[k].value;if(v&&v.isTexture)U2[k].value=v;else if(Array.isArray(v))U2[k].value=v.map(x=>x&&x.clone?x.clone():x);}U2.uShOn={value:0};U2.uLmN={value:0};U2.uShMap={value:null};U2.uDry={value:st.sparta?1:0};U2.uMine={value:st.mine?1:0};U2.uSeaL={value:new Float32Array(4)};U2.uCau={value:[SEA.tex]};if(st.mine)mineUpload(st,U2,Rf);else{U2.uHN.value=0;U2.uTN.value=0;}atlUpload(st,U2,false);pathMini(st,U2);if(st.bolV)bolUpload(U2,false);if(st.magV)magUpload(U2,false);if(st.mecV)mecUpload(U2,false);if(st.inkV)inkUpload(U2,false);U2.uCof={value:st.bolV?1:0};
     const realU=planetMat.uniforms,fsE=[...fillShapes];fillShapes.clear();planetMat.uniforms=U2;LOT_PICK=[...built].map(id=>LF.get(id));try{uploadWater();uploadLots();}finally{LOT_PICK=null;planetMat.uniforms=realU;for(const[k,v]of fsE)fillShapes.set(k,v);}
-    U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;U2.uDesert.value=st.theme==='desert'?1:0;const pm=(st.bolV?bolGround():st.magV?magGround():planetMat).clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;/* it does count in its picture's alpha: Atlantis' sea was cut off at the edge of the land under it */wm.blendSrcAlpha=THREE.OneFactor;wm.blendDstAlpha=THREE.OneMinusSrcAlphaFactor;
+    U2.uEarth.value=(st.theme||'earth')==='cyber'?0:1;U2.uNoir.value=st.theme==='noir'?1:0;U2.uDesert.value=st.theme==='desert'?1:0;const pm=(st.bolV?bolGround():st.magV?magGround():st.mecV?mecGround():st.inkV?inkGround():planetMat).clone();pm.uniforms=U2;const wm=waterMat.clone();wm.uniforms=U2;/* it does count in its picture's alpha: Atlantis' sea was cut off at the edge of the land under it */wm.blendSrcAlpha=THREE.OneFactor;wm.blendDstAlpha=THREE.OneMinusSrcAlphaFactor;
     g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;}
 /* lazy: only the ground now, what stands on it later, a few things a frame (orbTick) */
 /* the shape of the land of the worlds that have their own (their Upload would work it out all at once), about 4 ms at a time */
-function* miniField(st){const L=st.mine||st.bolV||st.magV||st.water&&st.water.sea?[()=>mineN3Job()]:[];if(st.water&&st.water.sea)L.push(()=>atlField(96).fill());if(st.bolV)L.push(()=>bolField(112).fill());if(st.magV)L.push(()=>magField(112).fill());
+function* miniField(st){const L=st.mine||st.bolV||st.magV||st.mecV||st.inkV||st.water&&st.water.sea?[()=>mineN3Job()]:[];if(st.water&&st.water.sea)L.push(()=>atlField(96).fill());if(st.bolV)L.push(()=>bolField(112).fill());if(st.magV)L.push(()=>magField(112).fill());if(st.mecV)L.push(()=>mecField(112).fill(),()=>mecIdx().fill());if(st.inkV)L.push(function*(){inkLots();inkLampIndex();yield*inkField(112).fill();yield*inkField2(112).fill();});
   if(st.mine){if(!st.mine.st)Object.defineProperty(st.mine,'st',{value:st,enumerable:false,configurable:true});L.push(()=>mineFill(mineField(st,80)));}
   let t=performance.now();for(const f of L)for(const _ of f())if(performance.now()-t>4){yield;t=performance.now();}}
 /* a step at a time (buildMiniJob, for a sky made while you stand there), or all at once */
@@ -214,8 +214,8 @@ function noirStep(dt){if(!flats)return;const me=fp?fp.p.clone().multiplyScalar(R
     else if(profile.noirIntro&&g.userData.id==='slim')T_.rotation.y=Math.PI/2;
     if(g.userData.id==='slim'){g.userData.sm=(g.userData.sm||0)+dt;if(g.userData.sm>.5){g.userData.sm=0;smokePuff(g);}}}
   stepSmoke(dt);
-  if(!profile.noirIntro&&fp&&flats.slim&&!dlg){const s=flats.slim.position,dd=fp.p.angleTo(flats.slim.userData.d)*R;
-    if(dd>16){const ax=new V3().crossVectors(fp.p,flats.slim.userData.d).normalize();fp.p.applyAxisAngle(ax,(dd-16)/R).normalize();if(!noirStep.t||Date.now()-noirStep.t>4000){noirStep.t=Date.now();bubble('slim','Hey! Over here first, pal.');}}}}
+  if(!profile.noirIntro&&fp&&flats.slim&&!dlg){const s=flats.slim.position,dd=fp.p.angleTo(flats.slim.userData.d)*R,far=state.inkV?45:16;/* the big town: you land further off */
+    if(dd>far){const ax=new V3().crossVectors(fp.p,flats.slim.userData.d).normalize();fp.p.applyAxisAngle(ax,(dd-far)/R).normalize();if(!noirStep.t||Date.now()-noirStep.t>4000){noirStep.t=Date.now();bubble('slim','Hey! Over here first, pal.');}}}}
 const smoke=[];const SMOKE_M=new THREE.MeshBasicMaterial({color:0xf4f1ea,transparent:true,opacity:.8,depthWrite:false});
 function smokePuff(g){const T_=g.userData.turn,h=g.userData.h,p=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),SMOKE_M.clone());const loc=new V3((340-256)/512*h/2*1.0,(1024-330)/1024*h,0.02);
   p.position.copy(T_.localToWorld(loc));p.userData={up:g.userData.d.clone(),t:0};scene.add(p);smoke.push(p);}
@@ -239,10 +239,10 @@ function twFinish(){if(!TW.timer)return;clearTimeout(TW.timer);TW.timer=0;if(TW.
 function twStop(){if(TW.timer)clearTimeout(TW.timer);TW.timer=0;TW.done=null;}
 const DLG_PITCH={slim:300,newsie:620,pip:560,You:420};
 function showDlg(){$('dlgName').textContent=dlg.name;typeLine($('dlgText'),dlg.lines[dlg.i],null,DLG_PITCH[dlg.id]||480);$('dlgHint').textContent=dlg.i<dlg.lines.length-1||dlg.intro?'Click or right click to continue':'Click or right click to close';}
-function advanceDlg(){if(!dlg)return;if(twBusy()){twFinish();return;}dlg.i++;if(dlg.i<dlg.lines.length){showDlg();try{tone(330,300,.08,'triangle',.05);}catch(e){}return;}
+function advanceDlg(){if(!dlg||dlg.spun&&dlg.intro/* he's still turning: a click now lost the whole welcome */)return;if(twBusy()){twFinish();return;}dlg.i++;if(dlg.i<dlg.lines.length){showDlg();try{tone(330,300,.08,'triangle',.05);}catch(e){}return;}
   if(dlg.intro&&dlg.id==='slim'&&!dlg.spun){/* the reveal: a quick quarter turn with a paper "fwip", and he's a line */dlg.spun=1;const g=flats.slim;g.userData.spin=0;$('dlg').hidden=true;
     try{noise(.18,4200,1.5,.25,'bandpass');tone(900,1600,.12,'sine',.06,.05);}catch(e){}
-    setTimeout(()=>{profile.noirIntro=1;saveProfile();dlg.lines=[SLIM_AFTER];dlg.i=0;dlg.intro=false;$('dlg').hidden=false;showDlg();},1100);return;}
+    setTimeout(()=>{profile.noirIntro=1;saveProfile();if(!dlg)return;dlg.lines=[SLIM_AFTER];dlg.i=0;dlg.intro=false;$('dlg').hidden=false;showDlg();},1100);return;}
   closeDlg();if(profile.noirIntro&&!advanceDlg.free){advanceDlg.free=1;toast('Inkwell is yours to explore',true);}}
 function closeDlg(){twStop();dlg=null;const el=$('dlg');if(el)el.hidden=true;}
 /* friends' planets seen in the sky only catch up every 2 minutes; through the telescope they're live.
@@ -432,7 +432,7 @@ const STORY_WORLDS=[
   {id:'atlantis',name:'Atlantis',c:['#5ff0d6','#145a78'],blurb:'One small island, and under the waves around it a whole drowned city. Big things swim there.',live:true},
   {id:'bolon',name:'Bolon',c:['#f0b04a','#7a3a12'],blurb:'A bolón mixto the size of a planet, with cheese and chicharrón. Five managers run a restaurant, a hotel, a store, a zoo and a theme park there, and teach you the trade.',live:true},
   {id:'magic',name:'Lumbra',c:['#8a6bff','#1a0f3a'],blurb:'A world where night never ends. Its four towers have gone dark, and the candle people who live there have been waiting a hundred years for a lamplighter.',live:true},
-  {id:'mecharis',name:'Mecharis',c:['#c8d0d8','#3a4450'],blurb:'A planet of machines: gears, pipes and robots that never stop working.'},
+  {id:'mecharis',name:'Mecharis',c:['#c8d0d8','#3a4450'],blurb:'A planet of machines: gears, pipes and robots that never stop working.',live:true},
   {id:'mining',name:'Mining facilities',c:['#ff8a3c','#3a2a1e'],blurb:'A rocky world of hills, with caves running underneath them and crystals glowing in the dark.',live:true},
   {id:'forest',name:'Forbidden Forest',c:['#4ad06a','#102a18'],blurb:'Giant dark trees and glowing eyes in the shadows. Nobody who goes in says much about it.'},
   {id:'sparta',name:'War Zone',c:['#9aa0b0','#2a2433'],blurb:'Distress call detected',live:true},

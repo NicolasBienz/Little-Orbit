@@ -21,8 +21,8 @@ var GFX={q:'high',P:null};
 var LIT={th:null,base:null,hemi:null,pool:[],env:null,envUp:new THREE.Vector3(),envT:-99,envDay:-1,pm:null,envScene:null,envMat:null,sweepT:0,lampT:0,lamps:[],
   exp:1,expT:1,lumRT:null,lumBuf:null,lumQ:null,lumN:0,dayK:1,up:new THREE.Vector3(0,1,0)};
 /* sky above / ground below for the bounce light and the reflections, per planet look */
-var LIT_GROUND={earth:0x3d6a28,desert:0x24232c,cyber:0x141226,noir:0xbdbab2,bolon:0x93714a,magic:0x4a4a78};
-/* the light that comes up off the ground: grass green, city grey, fried plantain... */function litGround(){return typeof BOL!=='undefined'&&BOL.on?LIT_GROUND.bolon:typeof MAG!=='undefined'&&MAG.on?LIT_GROUND.magic:LIT_GROUND[theme]||LIT_GROUND.earth;}
+var LIT_GROUND={earth:0x3d6a28,desert:0x24232c,cyber:0x141226,noir:0xbdbab2,bolon:0x93714a,magic:0x4a4a78,mecharis:0x6a5a44};
+/* the light that comes up off the ground: grass green, city grey, fried plantain... */function litGround(){return typeof BOL!=='undefined'&&BOL.on?LIT_GROUND.bolon:typeof MAG!=='undefined'&&MAG.on?LIT_GROUND.magic:typeof MEC!=='undefined'&&MEC.on?LIT_GROUND.mecharis:LIT_GROUND[theme]||LIT_GROUND.earth;}
 var LIT_HEMI={earth:[.85,.55],desert:[.75,.45],cyber:[.65,.4],noir:[.9,.6]};/* [hemisphere strength, how much of the old flat ambient stays] */
 function gfxLoad(){try{const q=(typeof SET!=='undefined'&&SET.gfx)||'high';GFX.q=GFX_Q[q]?q:'high';}catch(e){GFX.q='high';}GFX.P=GFX_Q[GFX.q];}
 gfxLoad();
@@ -87,7 +87,7 @@ function litLamps(dt){const P=GFX.P,t=performance.now()/1000;if(t-LIT.lampT>.5){
     if(state&&state.items&&typeof objs!=='undefined')for(const[k,it]of Object.entries(state.items)){const L=MW.on&&it.type==='mlantern'?LIT_MINE:styLampOf(it);if(!L)continue;const o=objs.items.get(k);if(!o||!o.visible)continue;const Q=ROOM.lamps.get(k);if(Q&&!Q.on)continue;
       const w=new THREE.Vector3();o.getWorldPosition(w);const d=w.distanceTo(cp);if(d>40)continue;{const sz=it.sz||1,hh=ITEM_BY[it.type]?.ceil?WALL_H-(WALL_H-L[3])*sz:L[3]*sz;w.addScaledVector(w.clone().normalize(),hh);if(L[5])w.add(new THREE.Vector3(L[5],0,0).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion())));}   /* resized lamps: the light moves with the bulb */list.push({w,d,L,k,Q,gid:Q?Q.gid:0});}
     if(MW.on)for(const g of MW.glow){const d=g.w.distanceTo(cp);if(d<26)list.push({w:g.w,d:d+4,L:g.L,k:g.k});}/* glowing mushrooms in the mine */
-    if(BOL.on&&typeof bolLamps==='function')bolLamps(cp,list);if(MAG.on)magLamps(cp,list);potLamps(cp,list);if(ATL.on)atlLamps(cp,list);/* crystals and braziers of the drowned city, your diving lamp */
+    if(BOL.on&&typeof bolLamps==='function')bolLamps(cp,list);if(MAG.on)magLamps(cp,list);if(MEC.on)mecLamps(cp,list);if(IKW.on)inkLamps(cp,list);potLamps(cp,list);if(ATL.on)atlLamps(cp,list);/* crystals and braziers of the drowned city, your diving lamp */
     /* lamps in the room you're in first, then the nearest */const me=fp&&RM.b[0]?roomAt(_rmB.copy(fp.p).multiplyScalar(R+(fp.y||0)+1)):null,mg=me?me.gid:0;for(const q of list){q.q=q.d;if(RM.b[0]&&q.gid!==undefined&&q.gid!==mg)q.q+=q.gid?14*(1-(ROOM.conn.get(q.gid<mg?q.gid*1000+mg:mg*1000+q.gid)||0)):4;}
     list.sort((a,b)=>a.q-b.q);LIT.lamps=list.slice(0,P.lamps);}
   const night=Math.max(.35+.65*(1-LIT.dayK),MW.deep||0,ATL.under?.8:0);
@@ -159,7 +159,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   F.uSunUV.value.set(sp.x*.5+.5,sp.y*.5+.5,vis?1:0);F.uShaftK.value=(theme==='noir'?0:theme==='earth'?.5:.38)*dayK*(inSpace?.3:1);F.uShaftC.value.copy(sun.color).multiplyScalar(.6);
   F.uAOStr.value=theme==='noir'?.5:theme==='earth'?.85:.8;F.uAOR.value=theme==='desert'?1.1:.75;
   /* exposure: ease towards the target */
-  if(LIT.avg){/* the frame is measured before tone mapping, so the reading doesn't depend on the exposure itself */const key=MW.on?.155:ATL.under?.088:LIT_KEY[theme]||.15;const r=Math.pow(key/Math.max(LIT.avg,1e-4),.5);LIT.expT=B.exp*Math.min(1+.35*LIT.dayK+.15,Math.max(ATL.under?.5:.7,r));}
+  if(LIT.avg){/* the frame is measured before tone mapping, so the reading doesn't depend on the exposure itself */const key=MW.on?.155:ATL.under?.088:(LIT_KEY[theme]||.15)*(MEC.on&&MEC.dim?1-.72*MEC.dim:1);const r=Math.pow(key/Math.max(LIT.avg,1e-4),.5);LIT.expT=B.exp*Math.min(1+.35*LIT.dayK+.15,Math.max(ATL.under?.5:.7,r));}if(IKW.on)LIT.expT=1;/* ink is drawn as it should look (13s) */
   LIT.exp+=(LIT.expT-LIT.exp)*Math.min(1,dt*1.2);renderer.toneMappingExposure=LIT.exp*Math.max(.5,Math.min(1.6,(SET.bri||100)/100));HERO.value=.62/Math.max(.35,LIT.exp);/* the least light Little ever gets (12s) */}
 /* ---- city towers' shadows: the skyline is drawn as a few huge instanced batches (a sixth of the planet each), far too much
    to draw again into the shadow map every frame. Instead plain boxes the size of each tower near you cast the shadows; they

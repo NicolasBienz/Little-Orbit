@@ -12,7 +12,9 @@ function gntNew(kind,dir,dep,o={}){const I=GNT_IN[kind],G={kind,I,L:GNT_SP[kind]
 /* at home: in open water, over the ground there and out of the walls */
 function gntPlace(G){const L=G.L,D=atlDepth(G.home);G.p.copy(G.home).multiplyScalar(ATL_R-Math.max(G.I.dm+1,Math.min(G.dep,D-G.I.hm-L*.25)));const N=atlNear(G.p,L+4);seaFree(G.p,L*.3+.6,N);G.lt=0;G.Ln=N;G.kF=-99;}
 /* ---- you, as they see you ---- */
-function gntMe(){if(!fp||!ATL.on||fp.inRocket||flight||VIT.down||playerIgnored()||!fp.swim||-fp.y<2)return null;const s=Math.acos(Math.max(-1,Math.min(1,fp.p.y)))*ATL_R;if(s<46)return null;return _me.copy(fp.p).multiplyScalar(R+fp.y+.9);}
+/* how far round the island they leave you alone: 46 m, and as far as the bottom of the Grand Stair for a new explorer (rank 1 and 2, 13m9) */
+function gntPeace(){return typeof PW!=='undefined'&&!CREATIVE&&PW.rank('atlantis')<3?78:46;}
+function gntMe(){if(!fp||!ATL.on||fp.inRocket||flight||VIT.down||playerIgnored()||!fp.swim||-fp.y<2)return null;const s=Math.acos(Math.max(-1,Math.min(1,fp.p.y)))*ATL_R;if(s<gntPeace())return null;return _me.copy(fp.p).multiplyScalar(R+fp.y+.9);}
 const _me=new THREE.Vector3();
 /* can it see you? nothing solid between */
 function gntSees(G,me){const t=GNT.t;if(t<(G.st||0))return G.sees;G.st=t+.35;_gA.copy(me).sub(G.p);const l=_gA.length();_gA.divideScalar(l||1);G.sees=!(atlRay(me,_gB.copy(_gA).negate(),Math.max(.2,l-G.L*.3))<1e9);return G.sees;}

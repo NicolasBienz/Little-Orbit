@@ -1,0 +1,4 @@
+/* walks from the jetty's beach end up the steps to the Commodore, on the jetty and back: how high he stands in each place, metres over the deck */
+window.WALK=()=>{const o=[],h=()=>+(fp.y-(ATXC.r0-R)).toFixed(2),at=(x,z)=>{const d=atxCP(x,z).normalize();fp.p.copy(d);fp.y=ATL_R-atlDepth(d)-R+.2;fp.vy=0;RUNQ(.6);},rr=[];
+ at(2.6,7.5);o.push(['beach',h()]);for(const z of[5.2,4.4,3.6,2.4,.2])o.push([z,GO(atxCP(2.6,z).normalize(),.35,8,false),h()]);LOOKAT(atxCP(ATXB.x,ATXB.z,1.3));RUNQ(.2);const q=atlReach();o.push(q&&q.t);
+ GO(atxCP(2.6,2.4).normalize(),.35,8,false);GO(atxCP(2.6,6).normalize(),.4,10,false);o.push(['down',h()]);{const d=seaXZ(9.2,15);fp.p.copy(d);fp.y=ATL_R-atlDepth(d)-R+.2;RUNQ(.5);GO(seaXZ(9.2,25.5),.5,20,false);const u=fp.p;o.push(['jetty end z',+(Math.acos(u.y)*ATL_R).toFixed(1),h()]);}return JSON.stringify(o);};1;

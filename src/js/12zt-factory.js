@@ -24,7 +24,11 @@ var FAC_RECIPES=[{id:'planks',name:'Planks',need:{wood:1},n:2,time:2,note:'1 woo
 var COMB_RECIPES=[{id:'chips',name:'Chips',need:{metal:1,plastic:1},n:1,time:3},{id:'toys',name:'Toys',need:{plastic:2,planks:1},n:1,time:3},{id:'chairs',name:'Chairs',need:{planks:2,bolts:2},n:1,time:3},
   {id:'lamps',name:'Light bulbs',need:{glass:1,metal:1},n:1,time:3},{id:'motors',name:'Motors',need:{metal:2,bolts:2},n:1,time:4},{id:'robots',name:'Robots',need:{chips:1,motors:1},n:1,time:6}];
 const FAC_REC_BY={},COMB_BY={};FAC_RECIPES.forEach(r=>FAC_REC_BY[r.id]=r);COMB_RECIPES.forEach(r=>COMB_BY[r.id]=r);
-const facMakes=k=>k==='fab'||k==='comb',facRec=(kind,rec)=>kind==='comb'?COMB_BY[rec.recipe]||COMB_BY.chips:FAC_REC_BY[rec.recipe]||FAC_REC_BY.planks,facNoun=(k,n)=>n+' '+(n===1&&RES1[k]||RESN[k]||k),facNote=r=>Object.entries(r.need).map(([k,v])=>facNoun(k,v)).join(' + ')+' → '+facNoun(r.id,r.n);
+/* every kind of machine that makes something: L its recipes (r.g = the good that comes out, else its id; r.ok() may it be chosen yet), by them by id. A new one: a row here, facItem or beltItem with fac:its kind.
+   Kinds that do something else have a row in FAC_HOOK: {src:1 belts may start at it, take(M,t,does,f) as facTake, step(N,R,dt,give), cargo(N) back to the bag}. facRate(N) = how fast it works (1; 0 stands still), facPrice(t,N) what a Sell box pays,
+   facEv(what,N,good,n): 'made' 'used' 'sold' 'store' 'load' are told to it, if there is one (13r4) */
+var FAC_KINDS={fab:{L:FAC_RECIPES,by:FAC_REC_BY},comb:{L:COMB_RECIPES,by:COMB_BY}},FAC_HOOK={},facEv=null,facRate=N=>1,facPrice=(t,N)=>FAC_GOODS[t]?.w||itemWorth(t);
+const facMakes=k=>!!FAC_KINDS[k],facGood=r=>r.g||r.id,facRec=(kind,rec)=>{const K=FAC_KINDS[kind]||FAC_KINDS.fab;return K.by[rec.recipe]||K.L[0];},facList=k=>FAC_KINDS[k].L.filter(r=>!r.ok||r.ok()),facNoun=(k,n)=>n+' '+(n===1&&RES1[k]||RESN[k]||k),facNote=r=>Object.entries(r.need).map(([k,v])=>facNoun(k,v)).join(' + ')+' → '+facNoun(facGood(r),r.n);
 /* the products join the inventory, each with a drawn icon */
 {const D={planks:'<path fill="#d9a35e" d="m4 20 17-9 7 3-17 10Z"/><path fill="#b87f42" d="m4 20 7 4v3l-7-4ZM11 24l17-10v3L11 27Z"/><path fill="#e8bd7c" d="m4 13 17-9 7 3-17 10Z"/><path fill="#b87f42" d="m4 13 7 4v3l-7-4ZM11 17 28 7v3L11 20Z"/>',
   bricks:'<path fill="#d9583c" d="M3 18h12v8H3ZM17 18h12v8H17ZM10 8h12v8H10Z"/><path fill="none" d="M6 21h4M20 21h4M13 11h4" stroke="#ffb59c"/>',
@@ -67,7 +71,7 @@ for(const x of FAC_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}
   add({id:'f7',name:'Fabricator',cost:1,items:['ffab','fcomb'],desc:'The Fabricator turns one material into another: planks, bricks, bolts, glass, metal, plastic. The Combiner takes two belts and makes two materials into chips, toys, chairs, light bulbs, motors and robots'});}
 BROOMS.factory.push(['flogi','Belts & machines',['fbelt','fturnl','fturnr','fsplit2','fsplit3','frampu','frampd','floader','fsell','fstore','ffab','fcomb']]);
 /* the recipe's icon floating over a fabricator */
-function facIcon(g,rec,R){const id=facRec(ITEM_BY[rec.type].fac,rec).id;R.icon=id;let s=g.userData.iconS;if(!s){s=new THREE.Sprite(new THREE.SpriteMaterial({depthWrite:false}));s.scale.set(.45,.45,1);s.position.set(0,ITEM_BY[rec.type].fac==='comb'?2.35:2.95,0);g.add(s);g.userData.iconS=s;}
+function facIcon(g,rec,R){const rc=facRec(ITEM_BY[rec.type].fac,rec),id=facGood(rc);R.icon=rc.id;let s=g.userData.iconS;if(!s){s=new THREE.Sprite(new THREE.SpriteMaterial({depthWrite:false}));s.scale.set(.45,.45,1);s.position.set(0,ITEM_BY[rec.type].fac==='comb'?2.35:2.95,0);g.add(s);g.userData.iconS=s;}
   const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle='rgba(255,250,235,.92)';x.beginPath();x.arc(48,48,44,0,7);x.fill();x.lineWidth=5;x.strokeStyle='#202024';x.stroke();
   s.material.map?.dispose();const t=s.material.map=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;s.material.needsUpdate=true;
   const im=new Image();im.onload=()=>{x.drawImage(im,18,18,60,60);t.needsUpdate=true;};im.src=/<img/.test(ICON[id])?/src="([^"]+)"/.exec(ICON[id])[1]:'data:image/svg+xml,'+encodeURIComponent(ICON[id].replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"'));}
@@ -93,7 +97,7 @@ const _fq2=new THREE.Quaternion(),_fx=new V3(1,0,0),_fm=new THREE.Matrix4(),_fq=
 const FAC_ASK={fab:2.1,comb:2.3,loader:1.4,buf:2.1,smart:1.2,merge:1.2};/* how near you have to be, m */
 function facNear(){if(!fp||fp.inRocket||!avatar)return null;let best=null,bd=1e9;const P=avatar.position;
   for(const N of FAC.nodes.values()){const r=FAC_ASK[N.kind];if(!r)continue;const o=objs.items.get(N.k);if(!o)continue;o.getWorldPosition(_fp);if(N.lanes.length)_fp.addScaledVector(fp.p,beltBase(N.rec));const d=_fp.distanceTo(P);if(d>=r)continue;
-    /* the one you look at comes first */const q=d-1.5*Math.max(0,_fp.sub(P).normalize().dot(fp.f));if(q<bd){bd=q;best=N;}}return best;}
+    /* the one you look at comes first */const lk=_fp.sub(P).normalize().dot(fp.f),q=d-1.5*Math.max(0,lk)-(lk>.9?2:0);if(q<bd){bd=q;best=N;}}return best;}
 function facTip(N){const k=(t)=>`<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${t}</span></div>`,n=ITEM_BY[N.rec.type].name;
   if(facMakes(N.kind))return`<b>${n}</b> · making ${facRec(N.kind,N.rec).name.toLowerCase()}`+k('Choose what it makes');
   if(N.kind==='loader')return`<b>${n}</b> · ${N.fed?'loading what comes in':'loading '+(FAC_GOODS[N.rec.res]||FAC_GOODS.stone).n.toLowerCase()}`+k('Choose what it loads');
@@ -106,8 +110,10 @@ function facPanel(){let el=$('facPanel');if(!el){el=document.createElement('div'
       else if(e.target.closest('[data-x]'))facClose();});
     el.addEventListener('change',e=>{const M=FAC.open,s=e.target.closest('select[data-i]');if(!M||!s)return;const f=[...(M.rec.fl||['any','any','any'])];f[+s.dataset.i]=s.value;M.rec.fl=f;try{commit();}catch(e){}});}return el;}
 function facOpen(N){try{document.exitPointerLock();}catch(e){}const el=facPanel();FAC.open=N;const R=N.R,X='<button data-x="1" class="x">Close</button>',name=ITEM_BY[N.rec.type].name;
-  if(facMakes(N.kind)){const C=N.kind==='comb',rc=facRec(N.kind,N.rec),cur=rc.id;
-    el.innerHTML=`<h3>${name}</h3>`+(C?COMB_RECIPES:FAC_RECIPES).map(r=>`<button data-f="${r.id}" class="${r.id===cur?'on':''}"><span class="fi">${ICON[r.id]}</span><b>${r.name}</b><small>${facNote(r)} · ${r.time} s · worth ₵${FAC_GOODS[r.id].w} each</small></button>`).join('')+
+  if(FAC_KINDS[N.kind]?.open)return FAC_KINDS[N.kind].open(N,el);
+  if(FAC_HOOK[N.kind]?.open)return FAC_HOOK[N.kind].open(N,el);
+  if(facMakes(N.kind)){const rc=facRec(N.kind,N.rec),cur=rc.id;
+    el.innerHTML=`<h3>${name}</h3>`+facList(N.kind).map(r=>`<button data-f="${r.id}" class="${r.id===cur?'on':''}"><span class="fi">${ICON[facGood(r)]}</span><b>${r.name}</b><small>${facNote(r)} · ${r.time} s · worth ₵${FAC_GOODS[facGood(r)].w} each</small></button>`).join('')+
       `<p class="st">${R.busy>0?'Working…':'Waiting for '+Object.entries(rc.need).map(([k,v])=>facNoun(k,v)).join(' + ')} · inside: ${Object.entries(R.inv).filter(([,v])=>v).map(([k,v])=>facNoun(k,v)).join(', ')||'nothing yet'} · ready: ${R.out}</p>${X}`;}
   else if(N.kind==='buf'){const q=R.q||[],c={};for(const t of q)c[t]=(c[t]||0)+1;el.innerHTML=`<h3>${name} · ${q.length} of ${FAC_BUF}</h3><div class="fbar"><i style="width:${q.length/FAC_BUF*100}%"></i></div><div class="fcq">${Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<span title="${FAC_GOODS[t].n}">${ICON[t]||''}<b>${n}</b></span>`).join('')||'<small>Nothing in it yet</small>'}</div>${q.length?'<button data-take="1" class="x">Take it all</button> ':''}${X}`;}
   else if(N.kind==='smart')el.innerHTML=`<h3>${name}</h3>`+[['Left',0],['Ahead',1],['Right',2]].map(([n,i])=>`<label class="fcr"><span>${n}</span><select data-i="${i}">${smartOpts((N.rec.fl||[])[i]||'any')}</select></label>`).join('')+X;
