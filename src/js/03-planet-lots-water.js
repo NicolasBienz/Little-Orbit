@@ -342,7 +342,7 @@ function updateSky(t){
     const zf=(maxDist()-cam.dist)/(maxDist()-6),op=fp||intro?1:zf<=.25?1:zf>=.5?.15:1-(zf-.25)/.25*.85;
     for(const cm of[cloudMat,cloudInk]){const tr=op<1;cm.opacity=op;if(cm.transparent!==tr){cm.transparent=tr;cm.depthWrite=!tr;cm.needsUpdate=true;}}
     const cnt=[0,0,0];cloudList.forEach((c,i)=>{const z=(.45+R*.035)*c.s,{p}=orbit(c,t,R+6.5+R*.25*c.alt);
-      const fd=Math.min(1,Math.max(0,(dummy.position.distanceTo(camera.position)-1.6*z)/(2*z)))*(typeof BOSS!=='undefined'&&BOSS.live&&!BOSS.gone&&BOSS.C&&p.dot(BOSS.C)>Math.cos((BOSS_ROOM+16)/R)?0:1);   /* none drift through the Red Monster's hall (13i) */dummy.scale.set(1.45*z*fd,1.3*z*fd,1.2*z*fd);dummy.updateMatrix();
+      const fd=Math.min(1,Math.max(0,(dummy.position.distanceTo(camera.position)-1.6*z)/(2*z)))*(MEC.on&&p.dot(mecFrame('clock').o)>.965?0:1)*(typeof BOSS!=='undefined'&&BOSS.live&&!BOSS.gone&&BOSS.C&&p.dot(BOSS.C)>Math.cos((BOSS_ROOM+16)/R)?0:1);   /* none drift through the Red Monster's hall (13i) */dummy.scale.set(1.45*z*fd,1.3*z*fd,1.2*z*fd);dummy.updateMatrix();
       const v=i%3,I=CLOUD_IM[v];if(cnt[v]<8){I.body.setMatrixAt(cnt[v],dummy.matrix);I.ink.setMatrixAt(cnt[v],dummy.matrix);cnt[v]++;}});
     CLOUD_IM.forEach((I,v)=>{I.body.count=I.ink.count=cnt[v];I.body.instanceMatrix.needsUpdate=I.ink.instanceMatrix.needsUpdate=true;});}
 }
