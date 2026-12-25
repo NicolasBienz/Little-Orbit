@@ -1,4 +1,5 @@
 # the player's diner by hand, alone or with a few workers (real mouse and keys, player's browser at 8772): python3 hand.py [seconds] [staff json] [bag]
+# PLAN=1: from a bare room and ₵1,000 to five stars, buying what he can pay for (plan.js); MAXT = real seconds at most
 # needs a new game at home with tools/items/lot.js and house.js loaded, then tools/bolon/play/pl.js, start.js. Looks where the marks are, walks round things as the guests do, right click, picks Cook in the menu, plays on.
 import sys,os,json,time
 sys.path.insert(0,os.path.join(os.path.dirname(__file__),'../../bolon/play'))
@@ -27,7 +28,14 @@ def look(js):
     a=json.loads(ev('''JSON.stringify((()=>{const m=%s,u=fp.p,e=camera.position,v=m.clone().sub(e),h=v.dot(u),f=v.clone().addScaledVector(u,-h),d=f.length();f.normalize();const r=new THREE.Vector3().crossVectors(fp.f,u);const c=camera.getWorldDirection(new THREE.Vector3());return[Math.atan2(f.dot(r),f.dot(fp.f))*57.3,(Math.asin(c.dot(u))-Math.atan2(h,d))*57.3]})())'''%js));turn(a[0],a[1]);step(1)
 def lock():
     if ev('!document.pointerLockElement&&!mousePanel()&&!dlg')=='true':do([['move',640,300],['down'],['up']]);ev('document.pointerLockElement||lockPointer();1');step(1)
-while T<SECS and time.time()-t0<1500:
+PLAN=os.environ.get('PLAN')
+if PLAN:print(ev(open(os.path.join(os.path.dirname(__file__),'plan.js')).read()),flush=True)
+MAXT=float(os.environ.get('MAXT','1500'))
+while T<SECS and time.time()-t0<MAXT:
+    if PLAN:
+        o=ev('PLANNER(%g)'%T)
+        if o.strip():print(o,flush=True)
+        if o.startswith('FIVE') or 'EXC' in o[:9]:break
     s=S()
     if s.get('dlg'):did['dlg']=did.get('dlg',0)+1;rc();adv(.4);continue
     if s.get('hs'):adv(1);did['film s']=did.get('film s',0)+1;continue
@@ -52,3 +60,7 @@ while T<SECS and time.time()-t0<1500:
 s=S();print('T',round(T),'did',did,'missed',miss);print(json.dumps(s['d']),s['s'],s['cr'])
 for l in log[:int(os.environ.get('LOG','14'))]:print(l)
 print(ev('(window.__err||[]).slice(-3)+""'))
+if PLAN:
+    import base64
+    for i in range(int(ev('PICS.length'))):
+        n,d=json.loads(ev('JSON.stringify(PICS[%d])'%i));open('/tmp/diner-%d-%s.jpg'%(i,n.replace(' ','-')),'wb').write(base64.b64decode(d.split(',')[1]));print('picture',i,n)

@@ -193,7 +193,7 @@ WPN.fpTick=(dt,id)=>fpTick(dt,id);const fpTick=(dt,id)=>{const W=id&&WPN.W[id];i
 const can=()=>fp&&!fp.inRocket&&!fp.dive&&!fp.sit&&!fp.hs&&!fp.board&&!fp.swim&&!fp.wr&&!fp.roll&&!flight&&!scope&&!dlg&&!NEED.trip&&!VIT.down&&!VIT.use;
 WPN.can=can;
 const airH=()=>fp.y!=null?fp.y-groundH(_p[10].copy(fp.p).normalize()):0;
-const cost=v=>{if(NEED.st==null)NEED.st=staMax();if(NEED.st<Math.min(8/3,v/3))return needSwing();staUse(v*(skillHas('m2')?.5:1));return true;};
+const cost=v=>{if(NEED.st==null)NEED.st=staMax();if(NEED.st<Math.min(8/3,v/3))return needSwing();staUse(v*(skillHas('m2')?SKX.swing:1));return true;};
 const snap=(W,A,out)=>{/* the pose right now, to start the next one from */const c=fp.tp&&TOON.av&&TOON.av.wp&&TOON.av.wp.cx||VM.cx||{t:0,ph:0,amp:0,run:0,air:0};carryV(W,c,_car);if(A&&A.at)poseAt(W,A.at,A.t,A.from,_car,out,A);else out.set(_car);out[F.bn]=0;out[F.sy]=out[F.sx]=1;return out;};
 const FR=[new Float32Array(N),new Float32Array(N)];let fri=0;
 const _fw=V(),_up=V(),_a=V(),_b=V(),_c=V(),_d=V(),_e=V();

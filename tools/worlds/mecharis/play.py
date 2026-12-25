@@ -1,4 +1,4 @@
-"""Plays the works of Mecharis like a person, with real mouse buttons and keys:  play.py WEBPORT minutes out.txt [rank to stop at]
+"""Plays the works of Mecharis like a person, with real mouse buttons and keys:  play.py WEBPORT minutes out.txt [rank to stop at] [a save to go on from: out-rN.json, written at every new rank]
    (WEBPORT: the players' copy: DEV=0 python3 tools/test_build.py . /tmp/t3). play.js = its legs and eyes; the plan (which machine where, in small squares of a plot) is at the end. Every click has a person's delay; time is the game's own.
    out.txt: a diary, with a line every five minutes; pictures out-N.jpg."""
 import sys,json,os,time,re,random
@@ -8,15 +8,23 @@ P=sync_playwright().start();B=P.chromium.launch(executable_path='/opt/pw-browser
 F=open(OUT,'w');say=lambda s:(F.write(str(s)+'\n'),F.flush());rnd=random.Random(5)
 G.on('pageerror',lambda e:say('ERROR '+str(e)[:300]));G.on('console',lambda m:m.type=='error' and '404' not in m.text and 'icon ' not in m.text[:6] and say('ERROR '+m.text[:300]))
 G.add_init_script("localStorage.setItem('neon-orbit-save-v3-settings',JSON.stringify({gfx:'low'}));window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),400)")
+SAVE=json.load(open(sys.argv[5])) if len(sys.argv)>5 else None
+if SAVE:G.add_init_script("(()=>{const d="+json.dumps(SAVE['ls'])+";if(!sessionStorage.getItem('rst')){for(const k in d)localStorage.setItem(k,d[k]);sessionStorage.setItem('rst',1);}})()")
 G.goto(f'http://localhost:{WEB}/index.html',timeout=180000,wait_until='domcontentloaded');G.wait_for_function('window.__t&&!window.modelsPending',timeout=170000)
 ev=lambda s:G.evaluate('__t.evalT('+json.dumps(s)+')')
 ev("window.requestAnimationFrame=()=>0;window.__mc=miniContent;miniContent=function*(){};SET.vol=0;window.TL=[];window.STEP=(n,dt=.05)=>{for(let i=0;i<n;i++){clock.getDelta=()=>dt;clock.elapsedTime+=dt;frame();}};0")
 for f in['tools/headless/vclock.js','tools/headless/plock.js','tools/worlds/go.js','tools/worlds/mecharis/fac.js']:ev(open(ROOT+'/'+f).read())
-say(ev("MCFW.free=0;profile.homeBoom=1;(profile.visited||(profile.visited={})).nhome=1;GOTO('mecharis',{fresh:1})+(()=>{const l=new V3(...state.landing);TPME(l.clone().applyAxisAngle(basisAt(l)[0],2.6/R).normalize(),{at:mcrFolk.rivett?mcrFolk.rivett.p.clone():l.clone().multiplyScalar(R+1)});return ''})()+' credits '+state.credits+' dev '+DEV_BUILD+' creative '+CREATIVE"));say(ev(open(H+'/play.js').read()))
+say(ev("MCFW.free=0;profile.homeBoom=1;(profile.visited||(profile.visited={})).nhome=1;GOTO('mecharis'"+("" if SAVE else ",{fresh:1}")+")+(()=>{const l=new V3(...state.landing);TPME(l.clone().applyAxisAngle(basisAt(l)[0],2.6/R).normalize(),{at:mcrFolk.rivett?mcrFolk.rivett.p.clone():l.clone().multiplyScalar(R+1)});return ''})()+' credits '+state.credits+' dev '+DEV_BUILD+' creative '+CREATIVE"));say(ev(open(H+'/play.js').read()))
 M,K=G.mouse,G.keyboard;T=0;W0=time.time();pic=300;last=''
 class Over(Exception):pass
 def shot(n):
     ev('STEP(1,.02)');G.screenshot(path=OUT.replace('.txt','')+f'-{n}.jpg',type='jpeg',quality=70)
+RK=[0]
+def keep(n):
+    """the save and what the plan knows, to go on from later"""
+    ev('save();saveProfile();PW.save();STORE.set(MEC_KEY,state);0');time.sleep(1.2);g=globals()
+    d={'ls':json.loads(G.evaluate('JSON.stringify(localStorage)')),'T':T,'plan':{k:(sorted(g[k]) if isinstance(g[k],set) else g[k]) for k in('SPR','STORED','MADE','SLOTS','CELLS','RAW','SOLD','SOUT','OUTS') if k in g},'left':len(g.get('STEPS',[]))}
+    json.dump(d,open(OUT.replace('.txt','')+f'-{n}.json','w'))
 def go(o,secs):
     """runs until it's done or the time is up; presses the keys it asks for"""
     global T,pic,last
@@ -25,6 +33,8 @@ def go(o,secs):
         r=json.loads(ev(f'PMW({json.dumps(o)},{max(.05,min(12,end-T))})'));T=r['t'];last=r['tip']
         for e in r['e']:say(e)
         for k,c in r['o']:(K.down if k=='kd' else K.up)(c)
+        rk=int(ev("PW.rank('mecharis')"))
+        if rk!=RK[0]:RK[0]=rk;keep(f'r{rk}')
         if T>=pic:
             shot(int(pic/60));pic+=300
             say(f'--- {T/60:.0f} min, {time.time()-W0:.0f}s real · '+ev("JSON.stringify({rank:PW.rank('mecharis'),pts:Math.round(PW.S('mecharis').k.p),cr:Math.round(state.credits),inc:MAN.inc.slice(-5),eff:MCO.s?Math.round(MCO.s.eff*100):0,neck:MCO.s&&MCO.s.neck?MCO.s.neck.t:'',pw:[Math.round(MCFX.pw.need),Math.round(MCFX.pw.have)],bag:Object.fromEntries(Object.entries(profile.res).filter(q=>MCF_GOODS[q[0]]&&q[1]>0))})"))
@@ -88,7 +98,9 @@ def pick(shelf,thing):
             continue
         if not L['b']:css('#beltBack');wait(.8)
         elif 'Factory' not in L['p']:css('#tabs [data-tab="factory"]',0) or click(480,473);wait(.8)
-        else:M.move(640,600);M.wheel(0,300);wait(.8)
+        else:
+            a,b=(1000,500) if tries%4<2 else (300,1000)
+            M.move(a,600);M.down();go({'talk':1},.1);M.move((a+b)/2,600);go({'talk':1},.1);M.move(b,600);go({'talk':1},.1);M.up();wait(1)
     say(f'{T/60:5.1f}m NOT IN THE MENU: {thing} (sees {L})');shot(f'menu{int(T)}');return False
 def px(i,j):
     """where a tile is on the page; behind the menus or off the page: moves the view there first"""
@@ -113,6 +125,12 @@ def belt(*p):
         if ev('Object.keys(state.items).length')==n:say(f'{T/60:5.1f}m CAN’T BELT {p}: {s}');shot(f'belt{int(T)}');K.press('Escape');wait(.3);return False
     say(f"{T/60:5.1f}m belt · ₵{ev('Math.round(state.credits)')}");K.press('Escape');wait(.3);return True
 exec(open(H+'/plan.py').read())
+if SAVE:
+    for k,v in SAVE['plan'].items():
+        v=[tuple(q) if isinstance(q,list) else q for q in v];globals()[k]=set(v) if isinstance(globals()[k],set) else v
+    T=SAVE['T'];ev(f'MAN.t={T};MAN.w={T}+60;MAN.lcr=state.credits;MAN.lr=PW.rank("mecharis");0');pic=(int(T/300)+1)*300;STEPS=STEPS[len(STEPS)-SAVE['left']:];RK[0]=int(ev("PW.rank('mecharis')"))
+    for n in json.loads(ev('JSON.stringify(mcfS().own)')):
+        if n!=7 and not any(q in SLOTS or any(abs(q[0]-c[1])+abs(q[1]-c[2])<.1 for c in CELLS) for q in slots(n)):SLOTS.extend(slots(n))
 try:main()
 except Over:pass
 except Exception as e:

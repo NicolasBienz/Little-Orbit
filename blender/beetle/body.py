@@ -71,14 +71,14 @@ def hoodside(n=20):
     l = np.linspace(0, .7, 3000); return np.linspace(0, l[np.abs(FR.e(l)[:, 2]-1.24).argmin()], n)
 def make_nose():
     I, _ = bonnet_line(5, 44, -GAP); i0 = int(np.argmin(np.abs(I[:, 0]-.335))); I = I[i0:]; I[-1] = [HTIP+GAP, 0]
-    lw = np.linspace(I[0, 0], FR.L, 60); out = np.r_[np.stack([lw, 0*lw+1.03], 1), np.stack([np.full(12, FR.L), np.linspace(1.03, 0, 12)], 1)]; O = along(out*[1, .3], len(I))/[1, .3]; O[-1, 1] = 0
-    s = np.array([0, .12, .3, .55, .8, 1]); D = rowsof(I, O, s); P = FR.P(D)
-    # its outer edge lies on the wing's inner line
-    th = np.radians(np.linspace(-8, 104, 400)); w = WFr.at(th, 0*th)-WFr.nor(th, 0*th+.02)*.003; ok = O[:, 1] > .9
-    for c in np.nonzero(ok)[0]:
-        d = ((w-P[-1, c])**2).sum(1); k = int(d.argmin())
-        if 0 < k < 399: P[:, c] += (w[k]-P[-1, c])[None]*smooth(0, 1, s)[:, None]*smooth(1.08, 1.22, P[-1, c, 2])
-    N = FR.N(D); panel(BODY, 'paint', P, N, 'a', deep=.012); lip(BODY, 'paint', P[-1][~ok], N[-1][~ok], P[-2][~ok], deep=.03)
+    # its outer line: under the side's edge, then the wing's inner line, then the apron's lower edge. Q its points, u[c] the one that belongs to column c: straight across, evenly spread
+    l = np.linspace(I[0, 0], .7, 200); a = FR.P(np.stack([l, 0*l+1.03], 1)); th = np.radians(np.linspace(104, -8, 600)); w = WFr.at(th, 0*th)-WFr.nor(th, 0*th+.02)*.003; t = np.linspace(1, 0, 60); Q = along(np.r_[a[a[:, 2] < 1.10], w[(w[:, 2] > 1.20) & (w[:, 1] > .264)], FR.P(np.stack([0*t+FR.L, t], 1))], 2400)
+    A = FR.P(I); n = len(I); T = unit(np.gradient(Q, axis=0)); h = np.linalg.norm(Q[1]-Q[0]); u = np.linspace(0, 2399, n)
+    for _ in range(3000): k = np.round(u).astype(int); f = ((A-Q[k])*T[k]).sum(1)/h; u[1:-1] += np.clip(.06*f[1:-1]+.45*(u[:-2]+u[2:]-2*u[1:-1]), -40, 40); u = np.clip(np.maximum.accumulate(u), 0, 2399)
+    k = int(np.linalg.norm(Q-V(.300, .264, 1.617), axis=1).argmin()); u[np.abs(u-k).argmin()] = k; Q = Q[np.round(u).astype(int)]; low = u >= k      # one column runs to the corner beside the wing's foot
+    g = np.stack(np.meshgrid(np.linspace(I[0, 0], FR.L, 700), np.linspace(0, 1.03, 260), indexing='ij'), -1).reshape(-1, 2); G = FR.P(g); O = np.array([g[((G-q)**2).sum(1).argmin()] for q in Q]); O[-1, 1] = 0
+    s = np.array([0, .12, .3, .55, .8, 1]); D = rowsof(I, O, s); P = FR.P(D); P = P+(Q-P[-1])[None]*smooth(0, 1, s)[:, None, None]; P[:, -1, 0] = 0
+    N = FR.N(D); g = gnorm(P); g = g*np.sign((g*N).sum(-1).mean()); N = unit(mix(N, g, smooth(.9995, .985, (g*N).sum(-1))[..., None])); N[:, -1, 0] = 0; panel(BODY, 'paint', P, N, 'a', deep=.012); lip(BODY, 'paint', P[-1][low], N[-1][low], P[-2][low], deep=.03)
     # beside the bonnet, from its round back corner to the nose: the gap is the same all along. Its outer points are the side's own, behind the corner the scuttle's
     c, _ = bonnet_line(24, 240, -GAP); lh = hoodside(); lh = lh[1:][lh[1:] < I[0, 0]-.012]; o = np.r_[[[0, .8], [0, .9], [0, 1.]], np.stack([lh, 0*lh+1], 1), [[I[0, 0], 1.]]]; q = np.r_[c[0, 0], .0039, .0139, o[3:, 0]]; D = rowsof(np.stack([q, np.interp(q, c[:, 0], c[:, 1])], 1), o, [0, .5, 1])
     P, N = FR.P(D), FR.N(D); g = gnorm(P); g = g*np.sign((g*N).sum(-1).mean()); bad = (g*N).sum(-1) < .9; bad[:, 0] = False; N[bad] = g[bad]; N[-1, :3] = TP.N(o[:3]); N[:, 0] = N[-1, 0]; panel(BODY, 'paint', P, N, 'a', deep=.012)
@@ -258,7 +258,8 @@ def disc(o, n, r, k=20):
 def make_lamps():
     # headlamps: a broad round ring, a black gasket, bowl, bulb, ribbed glass
     o = LAMP; r = LR; lathe('lf0', 'chrome', [(r*.95, -.085), (r*1.02, -.036), (r*1.010, -.020), (r*.965, -.006), (r*.90, .003), (r*.84, .0035), (r*.785, -.003), (r*.770, -.016)], o, (0, 0, 1), 32)
-    lathe('lf0', 'black', [(r*.772, -.004), (r*.755, .0005), (r*.735, -.003), (r*.73, -.012)], o, (0, 0, 1), 28); lathe(BODY, 'bowl', [(0, -.060), (r*.25, -.056), (r*.50, -.042), (r*.68, -.022), (r*.83, -.013)][::-1], o, (0, 0, 1), 24); lathe('lf0', 'lens', [(r*.745, -.006), (r*.68, .006), (r*.50, .014), (r*.26, .019), (0, .0205)], o, (0, 0, 1), 28); ball('lf0', 'bulb', .015, o+V(0, 0, -.036), 10, 6)
+    lathe('lf0', 'black', [(r*.772, -.004), (r*.755, .0005), (r*.735, -.003), (r*.73, -.012)], o, (0, 0, 1), 28); lathe(BODY, 'bowl', [(0, -.060), (r*.25, -.056), (r*.50, -.042), (r*.68, -.022), (r*.83, -.013)][::-1], o, (0, 0, 1), 24); lathe('lf0', 'lens', [(r*.745, -.006), (r*.68, .006), (r*.50, .014), (r*.26, .019), (0, .0205)], o, (0, 0, 1), 28); ball('lf0', 'bulb', .011, o+V(0, 0, -.044), 8, 5)
+    lathe(BODY, 'dark~in', [(0, -.138), (r*.55, -.132), (r*.90, -.112), (r*1.03, -.088), (r*1.03, -.048)], o, (0, 0, 1), 18)      # the bowl behind it, seen from under the wing
     # the lights on top of the front wings
     th = np.radians(81.); p, n = WFr.at(th, .085), WFr.nor(th, .085); indic(p, n)
 def egg(part, mat, o, f, s, n_, rows, lod=None):
