@@ -1,6 +1,6 @@
 /* ---------- Atlantis, the explorer's planet (13m9a): what everything of it stands on ----------
    All names start with ATX / atx. The files: 13m9a this · 13m9b the camp and Commodore Blubb · 13m9c chart, journal, pictures · 13m9d, 13m9e the city's 17 machines · 13m9f treasure and Pico the dolphin ·
-   13m9h the gate and the star whale · 13m9g the pilot fish (help when stuck) · 13m9j Granny Moss, the turtle · 13m9k currents and storms · 13m9l the submarine · 13m9i career, contracts, shop, quests (PW.def).
+   13m9h the gate and the star whale · 13m9g the pilot fish (help when stuck) · 13m9j Granny Moss, the turtle · 13m9k currents and storms · 13m9l the submarine (13m9m him in it, 13m9n sailing, 13m9o your companion, 13m9p how you get her, 13m9q the big animals that come and her sounds) · 13m9i career, contracts, shop, quests (PW.def).
    Saved in PW.S('atlantis') = atxS(): m {machine id: when it was solved}, seed, map (squares he has been in), seen {place id: 1}, note {animal: bits}, pic {animal: stars}, rel [relics], gate ... Nothing of it is in the world's own save.
    A machine (atxM(id, {...})): n name of its quarter, q [u, v, r] the part of the city that lights up when it runs, at [u, v, yaw, w, d, y] where it stands (its own metres: x, y up, z in front), hint what the Commodore says,
      st(K, m) what stands still (drawn into the city's own meshes, solid with K.cb / K.cc), mk(m) makes what moves, tk(m, dt, t) every frame while you're within 60 m, sp: what can be used [{p point, r reach, t name, s what the click does, f()}].

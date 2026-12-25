@@ -113,8 +113,8 @@ function makeWall(rec,gm){
   const part=(t0,t1,y0,y1,th,m)=>{if(LOGW){if(m===M.body){rects.push([t0,t1,L+y0,L+y1]);return;}if(m===M.bot)return;if(m===M.top&&y0>=h-.08)return;}const o=new THREE.Mesh(wallGeo(F,rec,t0,t1,L+y0,L+y1,th,th/2+.01),m);o.userData.own=1;g.add(o);};
   /* windows and doors cut their openings out of it: [t0, t1, y0, y1]. Cut-away walls stay low; only door openings show in them. A door may belong to a neighbouring piece (12w4) */
   const DH=(!gm&&doorsOn(key)||[]).map(q=>[q.t0,q.t1,0,Math.min(q.h,h)]),HO=[...DH,...(!gm&&!low?winHoles(rec):[])];
-  /* the storey above lies 4 cm higher than the wall is tall: a strip along the top closes the gap (daylight came in all round a dark room) */
-  if(!gm&&!low&&!rec.h){const o=new THREE.Mesh(wallGeo(F,rec,0,1,L+h-.05,L+h+.044,.19,.1),M.top||M.body);o.userData.own=1;g.add(o);}
+  /* the storey above lies 4 cm higher than the wall is tall: a strip along the top closes the gap (inside the floor, 6 mm under its top, or it drew a line across the floor upstairs) (daylight came in all round a dark room) */
+  if(!gm&&!low&&!rec.h){const o=new THREE.Mesh(wallGeo(F,rec,0,1,L+h-.05,L+h+.034,.19,.1),M.top||M.body);o.userData.own=1;g.add(o);}
   if(HO.length){const ts=[...new Set([0,1,...HO.flatMap(q=>[q[0],q[1]])])].sort((a,b)=>a-b);
     for(let k=0;k+1<ts.length;k++){const a=ts[k],b=ts[k+1];if(b-a<1e-4)continue;let y=0,dr=false;for(const q of HO.filter(q=>q[0]<(a+b)/2&&q[1]>(a+b)/2).sort((p,q)=>p[2]-q[2])){if(q[2]>y)part(a,b,y,q[2],.16,M.body);if(!q[2])dr=true;y=Math.max(y,q[3]);}if(y<h-1e-3)part(a,b,y,h,.16,M.body);if(!dr)part(a,b,.01,.11,.2,M.bot);if(!dr||!low)part(a,b,h-.07,h,.2,M.top);}
     const win=state.windows?.[key];if(win&&!DH.length&&!low&&WIN_BY[win.type])g.add(makeWindow(rec,win.type,key,win,M.body));
@@ -183,6 +183,12 @@ function rebuild(kinds=['lots','walls','floors','items']){DMV=(DMV||0)+1;wlRenew
   for(const k of kinds){for(const key of[...objs[k].keys()])removeObj(k,key);
     for(const[key,rec]of Object.entries(state[k])){if(k==='items'&&!ITEM_BY[rec.type])continue;if(rec.lot&&!LF.has(rec.lot))continue;addObj(k,key,rec);}}
   rebuildPicks();if(selLot)showArrows();rebuildSky();rebuildFills();hexRefresh();if(kinds.includes('walls')&&kinds.includes('floors')){BLT.st=state;BLT.walk=showAll&&!cutaway;}else if(!showAll||cutaway)BLT.walk=false;}
+/* from walking to building, to the raised view and back (after cutaway, showAll, viewMode, lvl have changed): nothing about the planet itself is different, so only the walls that stand cut in one view and whole in the other are made anew, the rest is shown or hidden.
+   A full rebuild() when this world hasn't had one yet, or something is still being built */
+function viewSwitch(){if(BLT.st!==state||bpAny()||WL.mini||typeof LND==='object'&&LND.defer)return rebuild();rebuildPins();
+  for(const kind of['lots','walls','floors','items']){const O=objs[kind];for(const k of[...O.keys()])if(!state[kind][k])removeObj(kind,k);
+    for(const k in state[kind]){const r=state[kind][k];if(kind==='items'&&!ITEM_BY[r.type]||r.lot&&!LF.has(r.lot))continue;const o=O.get(k);if(o&&(kind!=='walls'||!!o.userData.cutLow===!!wallCut(r))){const U=o.userData;U.hzOff=0;o.visible=!U.ncbFar&&(showAll||(U.l||0)<=lvl);continue;}if(o)removeObj(kind,k);addObj(kind,k,r);}}
+  /* the neighbours of a wall that was only cut are the same as before */WL.v=DMV;rebuildPicks();if(selLot)showArrows();if(state.fills&&Object.keys(state.fills).length)rebuildFills();hexRefresh();BLT.walk=showAll&&!cutaway;try{lampLook();}catch(e){}}
 const wallRec=w=>state.walls[wk(w.lot,w.i,w.j,w.d,w.l)];
 /* an upper-level wall needs a wall right below it, or a floor tile below on either side of it */
 /* a wall upstairs needs a wall under it, or a floor: the one it stands on or the one a storey down. A curve stands on the same curve whatever its design (they're cut into pieces of different lengths) */

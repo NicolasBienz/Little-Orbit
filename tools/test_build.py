@@ -14,6 +14,9 @@ for d in('models','images','sounds','fonts','vendor'):
     os.symlink(os.path.join(SRC,d),l)
 shutil.copyfile(os.path.join(SRC,'index.html'),os.path.join(OUT,'index.html'))
 ART=os.path.isdir(os.path.join(SRC,'packs'))
+# the plain test copy has every model before it starts, so tests may use them at once; LATE=1: as players get it (most come when they're asked for, 02-models.js). A copy of dist-artifact always as players get it
+if not ART and not os.environ.get('LATE'):
+    f=os.path.join(OUT,'index.html');h=open(f,encoding='utf-8').read();assert h.count('"^code/|')==1;open(f,'w',encoding='utf-8').write(h.replace('"^code/|','"^code/|^model/|'))
 if ART:
     P=os.path.join(OUT,'packs');shutil.rmtree(P,ignore_errors=True);os.makedirs(P)
     for f in os.listdir(os.path.join(SRC,'packs')):
@@ -22,6 +25,10 @@ if ART:
     s=subprocess.run(['node','-e',"const fs=require('fs'),h=fs.readFileSync(process.argv[1]+'/index.html','utf8'),i=h.indexOf('const DIG=');process.stdout.write(require('zlib').gunzipSync(new Function(h.slice(i,h.indexOf('async function unpack',i))+'return bin;')()(JSON.parse(fs.readFileSync(process.argv[1]+'/packs/code.json','utf8'))['code/game'])))",SRC],capture_output=True,check=True).stdout.decode()
 else:s=open(os.path.join(SRC,'game.js')).read()
 if SRC==REPO:open('/tmp/m.mjs','w').write(s)
+# save.sh and sync.sh put game.js back to the last committed one: a copy made after that would test the game WITHOUT your changes
+if os.path.samefile(SRC,REPO):
+    import glob
+    if ''.join(open(f,encoding='utf8').read() for f in sorted(glob.glob(os.path.join(REPO,'src/js/*.js')))) not in s:sys.exit('test_build: game.js is not built from src/js as it is now: run python3 build.py first')
 a="$('boot').remove();frame();"
 assert a in s,'frame-start anchor not found'
 # the test copy has endless credits, every skill and every world (DEV=0: the game as players get it)

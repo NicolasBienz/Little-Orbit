@@ -122,6 +122,27 @@ def roofs():
     for n in range(max(len(S),len(M))):
         s,m=S[n%len(S)],M[n%len(M)];clean();house();ev("setLvl(1,true);doAct('rf:%s');doAct('rfm:%s');if(tool!=='roof')doAct('tool:roof');STEP(2);1"%(s,m));step('roof %s %s'%(s,m),lambda:click(5,3.5,3),{'items':1,'credits':'?'},True);ev("setLvl(0,true);1")
 PT['roofs']=roofs
+def roofwall():
+    clean();house();ev("setLvl(1,true);doAct('rf:gable');doAct('rfm:clay');if(tool!=='roof')doAct('tool:roof');STEP(2);1");click(5,3.5,3);ev("setTool('pick');cuzSet(true);STEP(2);1")
+    q=J("JSON.stringify(BMO(Object.keys(state.items).find(k=>state.items[k].type==='roof')))")
+    if not q:print('BAD roof wall: the roof is nowhere to click');return
+    do(['move',*q],['down'],['up']);ev('STEP(2)');n=J("document.querySelectorAll('#rfWal button').length") or 0;ok=0;w=[]
+    if not n:bad.append('roofwall');print('BAD roof wall: no row',ev("[tool,popSel&&popSel.key,CUZ.on,$('pop').hidden].join()"));return
+    for i in range(n):
+        ev("(()=>{const b=document.querySelectorAll('#rfWal button')[%d];b.id='rfw_t';b.scrollIntoView({block:'nearest',inline:'nearest'});return 1})()"%i);press('#rfw_t');r=J("JSON.stringify([$('rfw_t').dataset.rw,Object.values(state.items).find(r=>r.type==='roof').wl||'',$('rfw_t').classList.contains('on')])")
+        ev("$('rfw_t').id='';STEP(2);1");ok+=r[0]==r[1] and r[2]
+        if not(r[0]==r[1] and r[2]):w.append(r[0])
+    print('roof wall: %d of %d buttons'%(ok,n),'not:'+','.join(w) if w else '');ev("cuzSet(false);setLvl(0,true);1")
+PT['roofwall']=roofwall
+def pipes():
+    clean();ev("state.water={lakes:[],rivers:[],v:6};doAct('item:fwpipe');STEP(3);1")
+    a,b,c=J("JSON.stringify([BMP(2.5,4.5),BMP(5.5,4.5),BMP(7.5,4.5)])");n0=J("state.credits");do(['move',*a],['down'],['move',*b,6],['move',*c,6],['up']);ev('STEP(3)')
+    print('pipes dragged on the lot: ',ev("JSON.stringify(Object.values(state.items).filter(r=>r.type==='fwpipe').map(r=>[r.gx??r.i,r.gy??r.j]))"),'paid',n0-J("state.credits"),ev('BMT()'))
+    do(['move',*b],['down','right'],['up','right']);ev('STEP(2)');print('   right click takes one out:',ev("Object.values(state.items).filter(r=>r.type==='fwpipe').length+' left'"))
+    do(['key','Control+z']);print('   undo:',ev("Object.values(state.items).filter(r=>r.type==='fwpipe').length+''"))
+    ev("BMV(5,5,{off:20});doAct('item:fwpipe');STEP(3);1");a,b=J("JSON.stringify([[-14,0],[-14,8]].map(q=>{const v=lp(LF.get('tst'),q[1]/2+3,q[0]/2+14,0).normalize().multiplyScalar(R).project(camera);return[Math.round((v.x+1)/2*innerWidth),Math.round((1-v.y)/2*innerHeight)];}))")
+    do(['move',640,330],['down'],['move',700,300,6],['move',760,280,6],['up']);ev('STEP(3)');print('pipes dragged over open ground:',ev("JSON.stringify(Object.values(state.items).filter(r=>r.type==='fwline').map(r=>+r.len.toFixed(1)))"),ev('BMT()'))
+PT['pipes']=pipes
 def connect():
     for fl in('oak','fcarr'):
         two();ev("floorStyle='%s';doAct('tool:connect');STEP(1);1"%fl)

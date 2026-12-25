@@ -9,7 +9,7 @@ function bhClap(me,A){const B=BOSS,S=BHST;if(B.t<(S.clapT||0)&&S.clapT-B.t<20||B
     const ld=BHC.LEAD*bhTempo()*(up?1.1:1),Tb=BEAT.on?beatMain(BEAT.t+ld):BEAT.t+ld;/* not with another blow: there must always be a way out */if(B.hands.some(h=>h.a&&h.a.k!=='beat'&&h.a.Tb>Tb-.6))return false;const /* one left and one right of where you look, so you see them both */vx=fp.f.dot(B.X),vz=fp.f.dot(B.F),yaw=Math.atan2(-vz,vx);
     /* which one goes left: the nearer way for both */const o=(a.L.x-me.x)*Math.sin(yaw)+(a.L.z-me.z)*Math.cos(yaw),q=(b.L.x-me.x)*Math.sin(yaw)+(b.L.z-me.z)*Math.cos(yaw);if(o<q)[a,b]=[b,a];
     const pr={x:me.x,z:me.z,ty:up?me.y:0,yaw,done:0,up:up?1:0};[a,b].forEach((h,i)=>bhStart(h,{k:'clap',Tb,lead:Tb-BEAT.t,x:me.x,z:me.z,ty:pr.ty,dr:.12*(1-.25*A),H:0,yaw,sd:i?-1:1,pr,hold:.42*(1-.4*A),n:1,rad:bhHalf(z)*.75,len:0,up:pr.up}));
-    S.clapT=B.t+(8-4.5*A)*(.8+.5*Math.random());bossSnd('wind');try{busIn('foe',()=>sample('whoosh-medium-hard',{g:.6,rate:.55}));}catch(e){}return true;}
+    S.clapT=B.t+(8-3*A)*(.8+.5*Math.random());bossSnd('wind');try{busIn('foe',()=>sample('whoosh-medium-hard',{g:.6,rate:.55}));}catch(e){}return true;}
   return false;}
 function bhClapPose(h,a,K,o){const sm=bossSm,bt=BEAT.t,N=a.Tb-bt,s0=a.s0,p=a.pr,Kp=K.open,Sc=h.S*K[h.own].half/Kp.half,hf=bhHalf(h.z),u=Math.max(0,Math.min(1,1-(N-a.dr)/Math.max(.01,a.L-a.dr))),e=sm(0,.55,u),me=bhMe();
   /* they go where you go, a little behind, and then no more */if(a.sd>0&&N>BHC.LOCK&&me&&p.t!==bt){const dt=Math.min(.1,Math.max(0,bt-(p.t??bt))),k=1-Math.exp(-dt*7);p.t=bt;p.x+=(me.x-p.x)*k;p.z+=(me.z-p.z)*k;if(p.up&&me.y>1.2)p.ty+=(me.y-p.ty)*k;

@@ -1,6 +1,6 @@
 /* ---------- cooking a whole batch (12v8c) ----------
    The user's rules: you cook one plate by hand (12v8), and the rest of the batch is simply there with it: one plate on the station with a number over it. Right click takes one, left click takes all; both go in the bag, and from there in a fridge, as one stack.
-   How many: the − 1 + row under the dish in the crafting menu (KCB.n, at most KCB.MAX, never more than there are ingredients for). It starts at 1, in a diner's kitchen (KCB.shop, 13n5f2) at as many as you can. One plate made at home goes straight into the bag, as ever.
+   How many: the − 1 + row under the dish in the crafting menu (KCB.n, at most KCB.MAX, never more than there are ingredients for). It starts at 1, in a diner's kitchen (KCB.shop, 13n5f2) at as many as you can without using up what other guests ordered (KCB.keep). One plate made at home goes straight into the bag, as ever.
    What stands there is NOT in the item: the station's record only has an id (rec.ks), the plates are profile.stacks[id] = {w world, at, on 0, s:[{k, b:[[how many, ms left]]}], p [x,y,z in the station's own space]}, the way a fridge keeps its food (12v5). So undo, moving or selling can't copy or lose
    them: is the station gone, they're back in the bag. They go off like food in the bag.
    stkPut(rec,k,n,p) adds (another dish there goes to the bag first) · stkOf(rec) → F or null · stkTake(F,n) → into the bag · stkOut(F) one out of it for the diner's staff. */
@@ -8,7 +8,7 @@ var KCB={MAX:8,n:{},shop:()=>false,M:new Map(),miss:{}},stkOf=rec=>rec&&rec.ks&&
 {
 const each=c=>Object.entries(c.need),most=c=>{if(CREATIVE)return KCB.MAX;let n=KCB.MAX;for(const[k,v]of each(c))n=Math.min(n,Math.floor((profile.res[k]||0)/v));return Math.max(0,n);};
 const stNow=id=>{const s=KC_OF[id],N=s&&kcNear(s);return N||null;},shop=id=>{const N=stNow(id);return!!N&&KCB.shop(N);};
-KCB.many=c=>{const m=Math.max(1,most(c)),n=KCB.n[c.id];return Math.min(m,n||(shop(c.id)?m:1));};
+KCB.many=c=>{const m=Math.max(1,most(c)),n=KCB.n[c.id];return Math.min(m,n||(shop(c.id)?Math.min(m,KCB.keep?KCB.keep(c.id):m):1));};
 const isDish=c=>!!(c&&KC_OF[c.id]);
 /* ================= how many, in the crafting menu ================= */
 {const f0=craftFill;craftFill=function(c){f0(c);let e=$('kcN');if(!isDish(c)||craftLocked(c)){if(e)e.hidden=true;return;}if(!e){e=document.createElement('div');e.id='kcN';e.setAttribute('role','group');e.setAttribute('aria-label','How many plates');$('invItemCraft').before(e);e.addEventListener('click',q=>{const b=q.target.closest('button'),r=RECIPES.find(x=>x.id===IVP.k);if(!b||!r)return;KCB.n[r.id]=Math.max(1,Math.min(Math.max(1,most(r)),KCB.many(r)+ +b.dataset.d));sfx('pick');craftFill(r);});}
