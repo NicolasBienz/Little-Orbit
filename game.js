@@ -14319,7 +14319,7 @@ function styTo(def,L,s){const S=def.sty,A=styRows(def,S.by[L.s]),N={s};for(const
 /* tells shapes apart (finishes don't change them) */
 function styKey(rec,L){const d=ITEM_BY[rec.type],S=d&&d.sty;if(!S)return'';const st=L?S.by[L.s]:styOf(rec),f=st.key||S.key,O=styRows(d,st).filter(r=>r[4]&&!r[5]/* [key, label, {..}, usual, 1]: a choice that leaves the shape alone (what a fountain plays) */);if(!f&&!O.length)return st.id;L=L||styLook(d,rec);return st.id+O.map(r=>'.'+L[r[0]]).join('')+(f?'|'+f(rec,L):'');}
 /* styles from another planet: once you've been there; car:[place on Bolon, level] = once you've got that far in your career there (13n5g) */
-const styCar=st=>!st.car||CREATIVE||typeof BRC!=='undefined'&&!!BRC&&BRC.lv(st.car[0])>=st.car[1],styOpen=st=>(!st.from||been(st.from))&&styCar(st),styWhy=st=>st.car&&!styCar(st)?`Bolon ${st.car[0]} level ${st.car[1]}`:`land on ${worldName(st.from)} first`;
+const styCar=st=>!st.car||CREATIVE||typeof BRC!=='undefined'&&!!BRC&&BRC.lv(st.car[0])>=st.car[1],styOpen=st=>(!st.from||been(st.from))&&styCar(st)&&(!st.cl||clLic(st.cl)),/* cl:n = a milestone of the Diary (13zy-diary-prizes) */styWhy=st=>st.cl&&!clLic(st.cl)?`find ${DCP.need(st.cl)} things (Diary)`:st.car&&!styCar(st)?`Bolon ${st.car[0]} level ${st.car[1]}`:`land on ${worldName(st.from)} first`;
 /* the look you chose last, for the next one you put down */
 function styLast(def){const h=lookTake(def.id);if(h&&h.o)return styLook(def,{type:def.id,...h.o});const k=profile&&profile.looks&&profile.looks[def.id],L=styLook(def,k?{type:def.id,lk:k}:null);return styOpen(def.sty.by[L.s])?L:styLook(def,null);}
 function styKeep(def,L){if(STY.take&&STY.take.t===def.id&&!popSel)STY.take.o=null;const k=styPack(def,L),o={...(profile.looks||{})};if(k)o[def.id]=k;else delete o[def.id];profile.looks=o;clearTimeout(STY.sv);STY.sv=setTimeout(()=>{try{saveProfile();}catch(e){}},700);}
@@ -37900,7 +37900,7 @@ DISH_ACT.f_humita=K=>{const P=pot(K,0xbfe4f5,0xeaf8ff,4.6),bw=K.put(KT.bowlB(K),
    Every manager gives you a trial shift (BJOBS: carry something from here to there, three times). Do it and you hold the licence: that business's buildings and things turn up in
    your build menu, in the Management tab, for your own planets (x.lic, profile.bolM[id].st: 0 not met, 1 on trial, 2 licensed). Afterwards you can take shifts for money. */
 function bolM(id){const M=profile.bolM=profile.bolM||{};return M[id]||(M[id]={st:0,n:0,done:0});}
-const bolLic=id=>CREATIVE||(id==='fran'?BRC.rank()>=7:/^mg\d$/.test(id)?magLic(+id[2]):!!(profile.bolM&&profile.bolM[id]&&profile.bolM[id].st>=2));
+const bolLic=id=>CREATIVE||(/^cl\d$/.test(id)?clLic(+id[2]):id==='fran'?BRC.rank()>=7:/^mg\d$/.test(id)?magLic(+id[2]):!!(profile.bolM&&profile.bolM[id]&&profile.bolM[id].st>=2));
 /* ================= getting on, sitting down ================= BOL.ride: {o: a seat that moves} or {s: a chair} */
 const _rP=new THREE.Vector3(),_rQ=new THREE.Quaternion(),_rS=new THREE.Vector3(),_rF=new THREE.Vector3(),_rU=new THREE.Vector3(),_rM=new THREE.Matrix4();
 function bolBoard(R){const i=freeSeat(R,0);if(i<0||R.st!=='load'||R.k>.07){toast(R.st==='load'&&i<0?'It\'s full · wait for the next round':'Wait for it to stop, then hop on');return;}R.who[i]={me:1};R.t=Math.min(R.t,R.id==='wheel'?3:4.5);BOL.ride={R,i,o:R.seats[i],n:R.n,yaw:0,t:0};fp.sit={key:'bol',f:fp.f.clone(),hy:fp.y,x:0,zo:0,bol:1};fp.vy=0;fp.pitch=0;fp.swim=false;try{sample('mechanical-latch-heavy',{g:.4,rate:1.1});}catch(e){}toast(`${R.n} · hold on tight!`,true);const D=profile.bolR=profile.bolR||{};D[R.id]=1;if(Object.keys(D).length>=RIDES.length)achieve('bolrides');bolPay({p:_rP.copy(fp.p).multiplyScalar(R+fp.y),on:false},'park',0);}
@@ -44992,11 +44992,15 @@ const MCORD=[
 /* the rate orders' clock: runs while the goods come fast enough, and slowly runs back when they don't */
 MCRTK.push((dt)=>{for(const c of PW.active('mecharis'))if(c.rate){const q=mcfRate(c.g)>=c.rate*.97;c.x=Math.max(0,(c.x||0)+(q?dt:-dt*.25));}});
 const MCGETS=[['Smelter','Iron','Belts'],['Press','Copper and coal','Steam engine','Rush orders'],['Assembler','Sand','Lanterns','Fast belts','Full holds'],['Steel','Springs','Pipes','Clocks'],['Refinery','Oil','Rubber and plastic','Cable'],['Circuit boards','Frames','Dynamos','Overclocking'],['Pistons','Quartz','Express belts'],['Clockmaker’s bench','Engines','Hearts'],['Thinking boxes','Star eyes','Heartbeat coil'],['Mainsprings','Dream drums','Little suns']];
-PW.def('mecharis',{name:'Mecharis',job:'Automator',acc:MCACC,builds:1,ranks:['Oil Boy','Bolt Turner','Belt Runner','Gear Smith','Line Boss','Foreman','Engineer','Clockmaker','Works Director','Master of Machines'].map((n,i)=>({n,gets:MCGETS[i],...(i?{pay:{cr:[0,300,600,1000,1800,3000,5000,8000,12000,20000][i]}}:{})})),star:6000,
+/* the points a rank takes, and how many kinds of goods you must have made (ore doesn't count): with points alone a works that makes nothing but iron bars went from rank 5 to 8 in three quarters of an hour. Always fewer kinds than the ranks before open (5, 8, 12, 16, 19, 21, 23, 25), so there's a choice. A rank once had is never taken away (12zw) */
+const MCAT=[0,120,400,1000,2100,4400,8500,15000,25000,39000],MCKIN=[0,0,3,5,8,11,14,17,19,21],mcrKinds=()=>{let n=0;for(const g in mcfS().made)if(MCF_GOODS[g]&&MCF_GOODS[g].tier)n++;return n;};
+PW.def('mecharis',{name:'Mecharis',job:'Automator',acc:MCACC,builds:1,ranks:['Oil Boy','Bolt Turner','Belt Runner','Gear Smith','Line Boss','Foreman','Engineer','Clockmaker','Works Director','Master of Machines'].map((n,i)=>({n,at:MCAT[i],gets:MCGETS[i],...(MCKIN[i]?{ok:()=>mcrKinds()>=MCKIN[i],needs:()=>[[`${MCKIN[i]} kinds of goods made · you: ${Math.min(MCKIN[i],mcrKinds())}`,mcrKinds()>=MCKIN[i]]]}:{}),...(i?{pay:{cr:[0,300,600,1000,1800,3000,5000,8000,12000,20000][i]}}:{})})),star:6000,
  onRank(){mcrOn('rank');},board:{who:'Mr. Rivett',hand:'To Mr. Rivett',slots:5,take:3,tpl:MCORD},
  stats:[{t:'Goods shipped',key:'shipped'},{t:'Given to the Clockwork',key:'clockin'},{t:'Goods sold',key:'sold'},{t:'Friends made',key:'met'},{t:'Favours done',key:'favours'}],
  tabs:[{id:'clock',n:'Great Clockwork',live:1,html(S){const p=S.phase||0,q=MCF_PHASES[p],c=S.cin||{},near=mcrAtHatch();if(!q)return'<section class="mcrC"><h3>Awake</h3><p class="mcrDots">'+mcrDots(10)+'</p></section>';const full=mcrFull();
   return`<section class="mcrC"><h3>Phase ${p+1} of 10</h3><p class="mcrDots">${mcrDots(p)}</p><ul>${Object.keys(q.need).map(k=>{const n=q.need[k],h=Math.min(n,c[k]||0),b=CREATIVE?n-h:Math.min(n-h,profile.res[k]||0),lk=!mcrOpenK(k);return`<li class="${h>=n?'rd':''}"><i class="pwI">${PW.ic(k)}</i><div><b>${esc(FAC_GOODS[k].n)}</b><p>${lk?PW.chip(PW.IC.lock,'Rank '+MCF_GOODS[k].r):h<n&&b>0&&!CREATIVE?PW.chip('',b+' in your bag'):''}</p><div class="mcrBar"><u style="width:${(100*h/n).toFixed(1)}%"></u><em>${h} / ${n}</em></div></div></li>`;}).join('')}</ul>${full?`<p class="mcrGo">${p===9?'Wind the key at the back':'Pull the lever'}</p>`:PW.btn('give','Hand it over',{c:'go',off:!near||!mcrHas('clock')})}</section>`;},click(f,a,S,el){if(f==='give'){const n=mcrGive('clock');if(n){mcrGulp();}else toast('You have none of it with you');}}}]});
+/* points enough but too few kinds of goods: said once a rank, and again after a quarter of an hour */
+{let t0=9,rk=0,at=0;MCRTK.push(dt=>{if((t0-=dt)>0)return;t0=9;if(CREATIVE||!fp||CIN.on)return;const r=PW.rank('mecharis'),n=MCKIN[r]-mcrKinds();if(r>9||!(n>0)||PW.S('mecharis').k.p<MCAT[r])return;const now=performance.now();if(rk===r&&now-at<9e5)return;rk=r;at=now;toast(`Rank ${r+1} is close: make ${n} more ${n===1?'kind':'kinds'} of goods`,true,6000);});}
 const mcrDots=p=>Array.from({length:10},(_,i)=>`<i class="${i<p?'on':i===p?'nx':''}">${i+1}</i>`).join('');
 /* ================= the places where goods go in ================= */
 var MCH=null;
@@ -69166,8 +69170,7 @@ const wPic=DCO.wPic=w=>{const p=diaryPic('p',{id:w});return p?`<img src="${p.url
 DCO.left=()=>{const o=DCO.sum(),row=(id,ic,nm,n,m)=>`<button class="dkR${DCO.w===id?' on':''}${n>=m&&m?' full':''}" data-k="${id}"><span>${ic}</span><b>${esc(nm)}</b>${bar(n,m)}<em>${n} / ${m}</em></button>`;
   return`<h2>Collections</h2><p class="dCount">Found ${o.n} of ${o.m}</p><div class="dkL">${row('all',I.all,'Everything',o.n,o.m)}${o.W.map(q=>row(q.w,wPic(q.w),DCO.name(q.w),q.n,q.m)).join('')}</div>`;};
 DCO.right=()=>{const o=DCO.sum();if(DCO.w==='all'){const S=o.S,sn=s=>DIARY_SEC.find(x=>x.id===s).name,N=DCO.next();
-    return`<div class="dkT"><b>${pc(o.n,o.m)}%</b>${bar(o.n,o.m)}<em>${o.n} / ${o.m}</em></div>${DCO.miles?DCO.miles():''}<div class="dkS">${Object.keys(S).map(s=>`<button data-go="${s}"><b>${s==='ach'?'Achievements':sn(s)}</b><em>${S[s][0]} / ${S[s][1]}</em></button>`).join('')}</div>
-    ${N.length?`<h4>Nearly full</h4><div class="dkN">${N.map(g=>{const x=g.L.find(q=>!q.got);return`<button data-k="${g.w}"><span class="dkM">${icon(x.ic)}</span><b>${esc(g.g)}</b><small>${esc(DCO.name(g.w))}</small><em>${g.m-g.n} missing</em></button>`;}).join('')}</div>`:''}`;}
+    return`<div class="dkT"><b>${pc(o.n,o.m)}%</b>${bar(o.n,o.m)}<em>${o.n} / ${o.m}</em></div>${N.length?`<h4>Nearly full</h4><div class="dkN">${N.map(g=>{const x=g.L.find(q=>!q.got);return`<button data-k="${g.w}"><span class="dkM">${icon(x.ic)}</span><b>${esc(g.g)}</b><small>${esc(DCO.name(g.w))}</small><em>${g.m-g.n} missing</em></button>`;}).join('')}</div>`:''}<div class="dkS">${Object.keys(S).map(s=>`<button data-go="${s}"><b>${s==='ach'?'Achievements':sn(s)}</b><em>${S[s][0]} / ${S[s][1]}</em></button>`).join('')}</div>${DCO.miles?DCO.miles():''}`;}
   const q=o.W.find(x=>x.w===DCO.w)||o.W[0],d=PW.W[q.w],b=!!(stat()[q.w]&&stat()[q.w].k);
   return`<div class="dkH">${wPic(q.w)}<div><h3>${esc(DCO.name(q.w))}</h3>${d&&b&&!CREATIVE?`<small>${esc(d.job||'Career')} · ${esc(d.ranks[PW.rank(q.w)-1].n)} · rank ${PW.rank(q.w)} / ${d.ranks.length}</small>`:''}${bar(q.n,q.m)}<em>${q.n} / ${q.m}</em></div></div>
   ${q.G.map(g=>`<section class="dkG${g.n>=g.m?' full':''}"><h4>${esc(g.g)} <em>${g.n} / ${g.m}</em></h4><div>${g.L.map(x=>`<span class="${x.got?'got':x.part?'part':''}${x.r?' rare':''}"><i>${icon(x.ic)}</i><small>${x.got||x.part?esc(x.n):'???'}</small></span>`).join('')}</div></section>`).join('')}`;};
@@ -69224,8 +69227,12 @@ DIARY_SEC.splice(1,0,{id:'h',name:'People',icon:ic,col:'#c4587a'});DY.sel.h=0;
 document.querySelector('#diary .dMarks button[data-s="p"]').insertAdjacentHTML('afterend',`<button data-s="h" style="--c:#c4587a" title="People"><span>${ic}</span><b>People</b></button>`);
 /* weapons, guns, ammunition: their pictures from the bag */
 const ico=id=>new Promise(ok=>ASSET.when('ic_'+id,u=>{if(!u)return ok(null);const m=new Image();m.onload=()=>ok(diaryCanvas(x=>{const k=236/Math.max(m.width,m.height);x.drawImage(m,128-m.width*k/2,128-m.height*k/2,m.width*k,m.height*k);}));m.onerror=()=>ok(null);m.src=u;}));
-const p0=diaryPic;diaryPic=function(s,e){if(s==='t'&&!tkDiary(e.id)&&ASSET.has('img/ic_'+e.id)){const k='t:'+e.id;if(DY.pics[k])return Object.assign({k},DY.pics[k]);diaryQueue(k,()=>ico(e.id));return{k,url:DIARY_BLANK,dark:DIARY_BLANK,pending:1};}
-  if(s!=='h'&&s!=='c')return p0(s,e);if(typeof e.draw!=='function')return p0('c',e);const k='c:'+e.id;return Object.assign({k},DY.pics[k]||(DY.pics[k]=diaryPicOf(e.draw())));};
+/* nothing is drawn while the page opens: a tool's model is built in the queue (12t, one at a time), what can't be held shows its picture from the bag; portraits and drawn faces come 5 ms at a time */
+const PQ=[],PK=new Set();let pt=0;const pump=()=>{pt=0;const t=performance.now();while(PQ.length&&performance.now()-t<5){const[k,f]=PQ.shift();PK.delete(k);let P=null;try{P=DY.pics[k]=diaryPicOf(f());}catch(e){console.warn('diary picture',k,e);continue;}for(const im of document.querySelectorAll('#diary img[data-pk="'+k+'"]'))im.src=im.dataset.dk==='1'?P.dark:P.url;}if(PQ.length)pt=setTimeout(pump,16);};
+const wait=k=>({k,url:DIARY_BLANK,dark:DIARY_BLANK,pending:1}),armour=id=>/^ar[a-z]/.test(id);
+const p0=diaryPic;diaryPic=function(s,e){if(s==='t'&&!OGD[e.id]){const k='t:'+e.id;if(DY.pics[k])return Object.assign({k},DY.pics[k]);const pic=ASSET.has('img/ic_'+e.id);
+    diaryQueue(k,()=>{if(pic&&armour(e.id))return ico(e.id);const m=tkDiary(e.id);return m?diaryShot(m,m.userData.dv||{yaw:.9,roll:-.75,pitch:.05}):pic?ico(e.id):null;});return wait(k);}
+  if(s!=='h'&&s!=='c')return p0(s,e);if(typeof e.draw!=='function')return p0('c',e);const k='c:'+e.id;if(DY.pics[k])return Object.assign({k},DY.pics[k]);if(!PK.has(k)){PK.add(k);PQ.push([k,e.draw]);if(!pt)pt=setTimeout(pump,16);}return wait(k);};
 const mine=()=>DY.sec==='h'||DY.sec==='c',r0=diaryRender,q0=diaryRight;
 diaryRender=function(turn){if(!mine()&&DY.sec!=='t')return r0(turn);const s=DY.sec,L=diaryList(s),d=diaryData()[s],sec=DIARY_SEC.find(x=>x.id===s),l=$('dLeft'),y=l.scrollTop;DY.sel[s]=Math.min(DY.sel[s],L.length-1);
   document.querySelectorAll('#diary .dMarks button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));let h=`<h2>${sec.name}</h2><p class="dCount">Found ${L.filter(e=>d[e.id]).length} of ${L.length}</p>`,w='';
@@ -69239,6 +69246,209 @@ diaryRight=function(){if(!mine())return q0();const s=DY.sec,e=diaryList(s)[DY.se
 DCF.tick=dt=>{if((DCF.t-=dt)>0)return;DCF.t=.5;if(!fp||!state||flight||dlg&&!/^bol_|^mec_/.test(dlg.id||'')||fp.inRocket||CIN.on)return;const w=here()==='home'?'nhome':here(),f=DCF.at[w];if(!f)return;const d=diaryData().c,me=_dfA.copy(fp.p).multiplyScalar(R+(fp.y||0)+1);let id=null;
   f((q,p,a,r)=>{if(!id&&q&&!d[q]&&p.distanceTo(me)<5+r*2.2&&DCF.def[w].some(e=>e.id===q))id=q;});if(!id)return;d[id]=Date.now();DCO.ct=0;saveProfile();DCF.t=2;const e=DCF.def[w].find(q=>q.id===id);if(!$('diary').hidden)diaryRender();toast(`📔 New in your Diary: ${e.n} · press J`);};
 const _dfA=new V3(),t0=diaryTick;diaryTick=function(dt){t0(dt);safe(DCF.tick,dt);};
+}
+/* ---------- what collecting is good for (13zy-diary-prizes) ----------
+   Achievements for all that came after the first planets, and milestones for everything found (DCO.sum().n, 13zy-diary-all).
+   An achievement = a row in A: [id, name, what to do, picture, test()]: the test reads what the save holds anyway, so whoever did it before the achievement existed has it at once. Looked at every 5 s, one after the other, never in Creative
+   mode; three or more at one time (an old save) are told in one message. A picture = a file of images/ ('dc_hen', 'ic_axe') or 'k:storm' = a drawing of DCO.IC or PW.IC; fetched only when it's shown.
+   A milestone = a row in DCP.M: [things found (0 = all), title for the profile, what it opens]. profile.diary.ms {n: when}. An item with lic:'cl2' (clLic) or a style with cl:2 opens with milestone 2; profile.card.title = the title you show (0 none). */
+function clLic(n){const m=profile.diary&&profile.diary.ms;return CREATIVE||!!(m&&m[n]);}
+var DCP={M:[[25,'Magpie',['Trophy cabinet']],[75,'Collector',['Orbit globe']],[150,'Curator',['Museum case']],[250,'Walking Encyclopedia',['Planet mobile']],[400,'Completionist',['Brass globe','Starry mobile']],[0,'Has Everything, Wants More',['Golden cabinet','Golden globe','Golden mobile']]],i:0,t:3,mt:6};
+{const c=(w,k)=>+((PW.S(w).k.c||{})[k]||0),top=w=>PW.rank(w)>=10,rk=w=>PW.rank(w),dk=p=>{const k=diaryData().k||{};let n=0;for(const q in k)if(q.startsWith(p))n++;return n;},beat=w=>!!(profile.beat&&profile.beat[w]),d=()=>diaryData(),
+ seen=L=>{const D=d().c;return L.filter(e=>D[e.id]).length;},own=()=>{const T=d().t;return[Object.keys(WPN.W).concat(Object.keys(GUN.L)).filter(k=>T[k]).length,Object.keys(WPN.W).concat(Object.keys(GUN.L)).length];},
+ full=(w,g)=>{const q=DCO.groups(w).find(x=>x.g===g);return!!q&&q.m>0&&q.n>=q.m;},car=()=>Object.keys(PW.W),be=w=>{const n=PW.W[w].ranks[9].n;return'Become '+(/^[AEIOU]/.test(n)?'an ':'a ')+n;};
+const A=[
+ /* home */
+ ['hoboom','Home, shattered home','Lose your first planet in style','ic_rkfour',()=>!!profile.homeBoom],
+ ['rk10','Cup holders included','Get your rocket to level 10','ic_motors',()=>(profile.level||0)>=MAXLEVEL],
+ ['yodel','Free yodel','Let the marmot out of the first-aid kit','ic_fcheese',()=>!!profile.marmot],
+ ['dishall','Too many cooks, one hat','Make every dish','ic_f_spaghetti',()=>dk('dish:')>=Object.keys(PLATES).length],
+ ['potall','Shaken, stirred, on fire','Brew every potion of your own','ic_vigor',()=>dk('pot:')>=Object.keys(VPOT).length],
+ ['seedsp','Straight-S student','Grow an S+ seed','ic_seedbag',()=>dk('seed:')>0],
+ ['vivaldi','Vivaldi was right','Be at home in all four seasons','k:autumn',()=>['spring','summer','autumn','winter'].every(k=>DCO.has('sky:'+k))],
+ ['weather','Under the weather','Stand in every kind of weather at home','k:storm',()=>['rain','storm','snow','fog','wind'].every(k=>DCO.has('sky:'+k))],
+ ['diner50','Table for fifty','Serve 50 guests in your own diner','ic_f_burger',()=>Object.values(profile.rst||{}).some(S=>S&&S.tot&&S.tot.served>=50)],
+ ['lap','Are we there yet?','Drive a lap in your own car','ic_beetle',()=>Object.keys(profile.laps||{}).length>0],
+ ['armed','Dressed for a picnic','Own ten weapons','ic_flamberge',()=>own()[0]>=10],
+ ['armall','The museum would like a word','Own every weapon there is','ic_ksword',()=>{const o=own();return o[0]>=o[1];}],
+ /* who you met */
+ ['folk25','People person','Meet 25 people','dc_mn_cook',()=>seen(DCF.people())>=25],
+ ['folkall','You know everyone','Meet everybody there is','dc_me_rivett',()=>{const L=DCF.people();return seen(L)>=L.length;}],
+ ['zoo','They were here first','See every creature there is','dc_bo_capybara',()=>{const L=diaryCreatures();return seen(L)>=L.length;}],
+ /* the mine */
+ ['mnboom','It was open anyway','Set off 25 blasts in the mine','dc_mn_cole',()=>c('mining','blasts')>=25],
+ ['mnheart','Heart of stone','Drill down to the Heart','ic_drill',()=>(PW.S('mining').drill||0)>=10],
+ ['mntop','Baron of the basement',0,'dc_mn_foreman',()=>top('mining'),'mining'],
+ /* the War Zone */
+ ['spko','Nobody hurt, everybody wet','Soak 100 soldiers','dc_sp_soldier',()=>c('sparta','ko')>=100],
+ ['spchamp','Former champion','Beat the Champion','dc_sp_champ',()=>beat('sparta')],
+ ['spfront','Seven out of seven','Win every place on the front','dc_sp_gig',()=>Object.keys(PW.S('sparta').k.c||{}).filter(k=>/^w_/.test(k)).length>=7],
+ ['sptop','Little big general',0,'dc_sp_gen',()=>top('sparta'),'sparta'],
+ /* the Maze */
+ ['mzmimic','That chest bit first','Beat a chest with teeth','dc_mz_purple',()=>c('maze','mimics')>0],
+ ['mzred','The drummer quit','Beat the Red Monster','dc_mz_red',()=>beat('maze')],
+ ['mzdeep','How deep? Yes.','Reach depth 10 below the Hatch','dc_mz_tuva',()=>(MZRN.S().best||0)>=10],
+ ['mztop','I know a short cut',0,'dc_mz_mungo',()=>top('maze'),'maze'],
+ /* the city */
+ ['stmove','There goes the neighbourhood','Get somebody to move in','dc_st_alien',()=>c('store','moved')>0],
+ ['stland','You can see it from here','Finish the Landmark','k:crate',()=>full('store','The Landmark')],
+ ['sttop','Skyline with a signature',0,'dc_st_mo',()=>top('store'),'store'],
+ /* Bolon */
+ ['boshift','Employee of the minute','Work a shift on Bolon','dc_bo_hotel',()=>c('bolon','shifts')>0],
+ ['bofive','Would fry again','Work ten five-star shifts','dc_bo_food',()=>c('bolon','five')>=10],
+ ['botop','The big plantain',0,'dc_bo_park',()=>top('bolon'),'bolon'],
+ /* Lumbra */
+ ['mgcast','It was like that already','Cast 100 spells','ic_prayo',()=>c('magic','cast')>=100],
+ ['mgduel','Mind the eyebrows','Win a duel','ic_luhat',()=>c('magic','duel')>0],
+ ['mgtop','Archmage, size S',0,'dc_lila',()=>top('magic'),'magic'],
+ /* Mecharis */
+ ['mefirst','Cogito ergo cog','Put up a machine on Mecharis','ic_robots',()=>c('mecharis','machines')>0],
+ ['meclock','Quality time','Wind Sprocket up','dc_me_sprocket',()=>c('mecharis','wound')>0],
+ ['mederby','Faster than its own wheels','Win the Derby','dc_me_penny',()=>c('mecharis','derby')>0],
+ ['metop','All the right bolts',0,'dc_me_rivett',()=>top('mecharis'),'mecharis'],
+ /* Inkwell */
+ ['nkcase','A dark and inky night','Close a case in Inkwell','k:q',()=>c('noir','solved')>0],
+ ['nkfare','Follow that car!','Drive a fare through Inkwell','ic_beetle',()=>c('noir','fares')>0],
+ ['nkmag','One for sorrow','Catch the Magpie','dc_nk_cat',()=>c('noir','chases')>0],
+ ['nktop','Read all over',0,'k:paper',()=>top('noir'),'noir'],
+ /* Pip's farm */
+ ['pieggs','Which came first?','Collect 100 eggs with Pip','dc_hen',()=>c('pip','eggs')>=100],
+ ['piturnip','It was this big','Pull out a giant turnip','dc_bull',()=>c('pip','turnip')>0],
+ ['pitop','Outstanding in the field',0,'dc_cow',()=>top('pip'),'pip'],
+ /* Atlantis (more in 13m*) */
+ ['attop','Gills not included',0,'dc_at_blubb',()=>top('atlantis'),'atlantis'],
+ /* all of them */
+ ['jack','Jack of all planets','Reach rank 3 in every career','k:medal',()=>car().every(w=>rk(w)>=3)],
+ ['master','Ten jobs, no sleep','Reach the top of every career','k:star',()=>car().every(top)]];
+const img=p=>p.startsWith('k:')?`<span class="achI">${DCO.IC[p.slice(2)]||PW.IC[p.slice(2)]}</span>`:`<img class="achI" src="${ASSET.uri(p)}" alt="" draggable="false">`;
+for(const[id,name,desc,pic,ok,w]of A){const a={id,name,desc:desc||be(w),ok};Object.defineProperty(a,'icon',{get:()=>img(pic),enumerable:true});ACH.push(a);ACH_BY[id]=a;}
+/* Creative earns nothing */
+{const a0=achieve;achieve=function(id){return CREATIVE?false:a0(id);};}
+/* one look a frame, a round every 5 s; what a round finds is told together */
+const L=ACH.filter(a=>a.ok);let got=[];
+DCP.round=()=>{const G=got;got=[];if(!G.length)return;if(G.length<3){for(const a of G)achieve(a.id);return;}
+  profile.ach=profile.ach||{};const t=Date.now();for(const a of G)profile.ach[a.id]=t;DCO.ct=0;saveProfile();achPop({icon:img('k:medal'),name:G.length+' at once',desc:'For what you have already done'});if(!$('achList').hidden)renderAch();};
+/* ---- milestones ---- */
+DCP.need=i=>DCP.M[i-1][0]||DCO.sum().m;
+DCP.ms=()=>{if(ACH_ON||ACHQ.length)return;/* one message at a time */const D=diaryData(),S=D.ms||(D.ms={}),n=DCO.sum().n,N=[];for(let i=1;i<=DCP.M.length;i++)if(!S[i]&&n>=DCP.need(i)){S[i]=Date.now();N.push(i);}if(!N.length)return;
+  const c=profCard(),b=N[N.length-1];if(!c.title||c.title===b-N.length)c.title=b;saveProfile();try{profPushSoon();}catch(e){}
+  const items=ITEMS.filter(x=>N.some(i=>x.lic==='cl'+i));for(const x of items)try{iconFor(x);}catch(e){}
+  PW.card({t:DCP.M[b-1][1],n:n+' things found',sub:'Title for your profile',gets:N.flatMap(i=>DCP.M[i-1][2]),ic:PW.IC.medal,acc:'#c9a2f2',secs:9,big:1});};
+DCP.tick=dt=>{if(CREATIVE||!fp||!state||!profile||flight||intro||CIN.on)return;if(DCP.i<L.length){const a=L[DCP.i++];if(!achGot(a.id))try{if(a.ok())got.push(a);}catch(e){if(!a.err){a.err=1;console.error('achievement',a.id,e);}}if(DCP.i===L.length)DCP.round();return;}
+  if((DCP.mt-=dt)<0){DCP.mt=10;DCP.ms();return;}if((DCP.t-=dt)<0){DCP.t=5;DCP.i=0;}};
+DCO.miles=()=>{const S=diaryData().ms||{},n=DCO.sum().n;return`<div class="dkMi">${DCP.M.map((m,i)=>{const ok=!!S[i+1],q=DCP.need(i+1);return`<div class="${ok?'got':''}"><b>${q}</b><span><strong>${esc(m[1])}</strong><small>${m[2].map(esc).join(', ')}</small></span><i>${ok?PW.IC.ok:PW.IC.lock}</i></div>`;}).join('')}</div>`;};
+/* ---- the title on your profile ---- */
+DCP.title=n=>DCP.M[n-1]?DCP.M[n-1][1]:'';
+{const p0=profPublic,c0=profClean,r0=profRender,k0=profClick;
+ profPublic=function(){const o=p0(),n=profCard().title|0;if(n&&!CREATIVE&&clLic(n))o.ti=n;return o;};
+ profClean=function(d,id){const o=c0(d,id);if(o&&d.ti>=1&&d.ti<=DCP.M.length)o.ti=Math.round(d.ti);return o;};
+ profRender=function(el,P){r0(el,P);if(P.ti){const s=el.querySelector('.pfHead small');if(s)s.insertAdjacentHTML('beforebegin',`<em class="pfTi">${esc(DCP.title(P.ti))}</em>`);}
+  const S=diaryData().ms||{},H=Object.keys(S).map(Number),e=P.me&&!CREATIVE&&H.length&&el.querySelector('.pfEdit .pfNote');if(e)e.insertAdjacentHTML('beforebegin',`<div class="pfRow"><span>Title</span><div class="pfTools"><button data-pti="0" aria-pressed="${!P.ti}">None</button>${H.map(i=>`<button data-pti="${i}" aria-pressed="${P.ti===i}">${esc(DCP.title(i))}</button>`).join('')}</div></div>`);};
+ /* before the page's own listener, which reads the button first */
+ addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pti]');if(!b)return;const el=b.closest('.pf');if(!el||!el._prof||!el._prof.me)return;profCard().title=+b.dataset.pti||0;sfx('pick');saveProfile();profPushSoon();profRender(el,profMine());},true);}
+const t0=diaryTick;diaryTick=function(dt){t0(dt);safe(DCP.tick,dt);};
+}
+/* ---------- the prizes for collecting (13zy-diary-things) ----------
+   House → Decorations, opened by the milestones of 13zy-diary-prizes (lic:'cl1'...; cl:3 on a style): 'dtrophy' a cabinet with a cup for every planet, 'dglobe' a globe with a rocket round it, 'dmobile' the planets on threads.
+   The cups show what you've found: none under 33 %, bronze, silver from 66 %, gold for all of it; the big one on top when nothing is missing in the whole game. DTR.cups = '0123...' in DCO.order(), worked out with the milestones (every 10 s), never while
+   drawing; when it changes, the cabinets that stand are drawn again. Right click: the cabinet opens the Diary's collections, globe and mobile get a push.
+   DTR.planet(Z,w,r) draws a small planet w round the origin: each has its own look, for whoever needs one. */
+var DTR={cups:'',push:null};
+{const PI=Math.PI,TAU=PI*2,T=['dtrophy','dglobe','dmobile'];
+const add=(id,name,price,rad,lic)=>{const it={id,name,cat:'home',th:'earth',price,make:LATER,lic};ITEMS.push(it);ITEM_BY[id]=it;RAD[id]=rad;BPCOST[id]={wood:4,iron:2};};
+add('dtrophy','Trophy cabinet',600,.7,'cl1');add('dglobe','Orbit globe',500,.5,'cl2');add('dmobile','Planet mobile',700,.6,'cl4');
+/* ================= small planets ================= */
+/* a (round) and b (up) say where on a ball */
+const dir=(a,b)=>[Math.cos(b)*Math.sin(a),Math.sin(b),Math.cos(b)*Math.cos(a)];
+const out=(Z,r,a,b,f)=>{/* f draws standing on the ball, up = +y */const d=dir(a,b),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(...d)),e=new THREE.Euler().setFromQuaternion(q);const g=Z.K.grp(Z.G,d[0]*r,d[1]*r,d[2]*r,e.x,e.y,e.z),G=Z.G,F=Z.f;Z.G=g;Z.f=g;try{f();}finally{Z.G=G;Z.f=F;}};
+/* a patch that lies on the ball, a wavy cap: s its size, k how far it stands out */
+const patch=(Z,r,a,b,s,m,k=1)=>out(Z,0,a,b,()=>{const g=new THREE.SphereGeometry(r*1.012*k,r<.1?10:16,2,0,TAU,0,s),P=g.attributes.position,v=new THREE.Vector3();for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);const t=Math.atan2(v.z,v.x),q=Math.acos(Math.min(1,v.y/(r*1.012*k))),e=q*(1+.16*Math.sin(t*3+a*5)+.10*Math.sin(t*5+b*9));v.set(Math.sin(e)*Math.cos(t),Math.cos(e),Math.sin(e)*Math.sin(t)).multiplyScalar(r*1.012*k*(q>s*.9?.992/k:1));P.setXYZ(i,v.x,v.y,v.z);}g.computeVertexNormals();Z.put(g,m);});
+const ball=(Z,r,c)=>Z.sp(r,Z.c(c),0,0,0,null,{n:r<.05?14:r<.1?18:26}),spread=(n,f)=>{for(let i=0;i<n;i++){const y=1-2*(i+.5)/n;f(i*2.399,Math.asin(y),i);}};
+const tree=(Z,r,c)=>{Z.cy(r*.022,r*.12,Z.c(0x7a5230),0,r*.06,0,{n:6});Z.sp(r*.075,Z.c(c),0,r*.16,0,[1,1.15,1],{n:8});};
+const PL={
+ nhome(Z,r){ball(Z,r,0x5fae4a);spread(7,(a,b,i)=>patch(Z,r,a,b*.8,[.42,.30,.36][i%3],Z.g(i%2?0x3f9fd0:0x4aa8d8),.99));spread(9,(a,b)=>out(Z,r,a+.9,b*.9,()=>tree(Z,r,0x3f8a3a)));out(Z,r,.3,.55,()=>{Z.b(r*.20,r*.14,r*.16,Z.c(0xf0dcb0),0,r*.07,0,{b:r*.01});Z.cy(r*.17,r*.12,Z.c(0xd8553a),0,r*.20,0,{r2:0,n:4,ry:PI/4});});},
+ pip(Z,r){ball(Z,r,0x9ac04a);for(let i=0;i<5;i++)patch(Z,r,-.7+i*.42,-.12,.17,Z.c(i%2?0xe0b83a:0x7a5230));spread(6,(a,b)=>out(Z,r,a+2,b,()=>tree(Z,r,0x5f9a35)));out(Z,r,.2,.62,()=>{Z.b(r*.26,r*.18,r*.20,Z.c(0xc8402e),0,r*.09,0,{b:r*.01});Z.pl([[-r*.16,0],[r*.16,0],[0,r*.13]],r*.24,Z.c(0xf4ead4),0,r*.18,0,{b:0});});},
+ noir(Z,r){ball(Z,r,0xe8e4da);spread(9,(a,b,i)=>patch(Z,r,a,b,.24,Z.c(i%2?0x2a2a2e:0x8a8a8c)));spread(8,(a,b,i)=>out(Z,r,a+.6,b*.7,()=>{const h=r*(.16+.05*(i%3));Z.b(r*.11,h,r*.11,Z.c(i%2?0x1c1c20:0x55555a),0,h/2,0,{b:0});}));},
+ mining(Z,r){ball(Z,r,0xb87442);spread(9,(a,b,i)=>out(Z,r,a,b,()=>Z.cy(r*.20,r*.14,Z.c(i%2?0x96582e:0xcf8a50),0,r*.03,0,{r2:r*.08,n:7})));spread(6,(a,b,i)=>out(Z,r,a+1.3,b*.8,()=>{for(let k=0;k<3;k++)Z.cy(r*.035,r*.17,Z.g([0x6fd8e8,0xc88af0,0xffd25a][i%3]),(k-1)*r*.05,r*.06,0,{r2:0,n:6,rz:(1-k)*.35});}));},
+ sparta(Z,r){ball(Z,r,0xd8b478);spread(8,(a,b,i)=>patch(Z,r,a,b,.24,Z.c(i%2?0xc49a5c:0xe6c894)));for(const s of[-1,1])for(let i=0;i<3;i++)out(Z,r,.2+s*.22,.15+i*.30,()=>{Z.cy(r*.035,r*.20,Z.c(0xf4ecdc),0,r*.10,0,{n:10});Z.b(r*.10,r*.025,r*.10,Z.c(0xfffaf0),0,r*.21,0,{b:0});});out(Z,r,.2,.45,()=>{Z.cy(r*.008,r*.34,Z.ir,0,r*.17,0,{n:6});Z.b(r*.16,r*.10,r*.008,Z.c(0xc8322a),r*.085,r*.28,0,{b:0});});},
+ store(Z,r){ball(Z,r,0x2a2740);spread(26,(a,b,i)=>out(Z,r,a,b,()=>{const h=r*(.12+.07*(i*7%4));Z.b(r*.12,h,r*.12,Z.c([0x4a4668,0x5a3f78,0x34506e][i%3]),0,h/2,0,{b:0});Z.b(r*.124,r*.02,r*.124,Z.e([0xff4fa8,0x4fe0ff,0xffd24a][i%3]),0,h*.8,0,{b:0});}));},
+ maze(Z,r){ball(Z,r,0x7a6e8c);for(let k=0;k<5;k++){const b=-1+k*.5,n=Math.max(4,Math.round(9*Math.cos(b)));for(let i=0;i<n;i++)if((i*5+k*3)%4)out(Z,r,i/n*TAU+k,b,()=>Z.b(r*.34,r*.11,r*.05,Z.c(k%2?0x5a4f70:0x978aac),0,r*.05,0,{b:r*.008,ry:(i+k)%2?0:PI/2}));}patch(Z,r,.2,.35,.16,Z.g(0x9a4fd0));},
+ atlantis(Z,r){ball(Z,r,0x2f8fb8);spread(10,(a,b,i)=>patch(Z,r,a,b,.20,Z.g(i%2?0x46aacb:0x277ca8)));out(Z,r,.2,.85,()=>{Z.cy(r*.32,r*.10,Z.c(0xf0dca0),0,0,0,{r2:r*.24,n:18});Z.sp(r*.16,Z.c(0x66b04a),0,r*.05,0,[1,.6,1],{n:10});tree(Z,r*1.2,0x3f9a4a);});for(let i=0;i<4;i++)out(Z,r,-.7+i*.5,-.25,()=>Z.cy(r*.03,r*.16,Z.c(0xe8f0ea),0,r*.06,0,{n:8}));},
+ bolon(Z,r){ball(Z,r,0xe0a33a);spread(16,(a,b,i)=>patch(Z,r,a,b,[.18,.13,.22][i%3],Z.c([0xc47f26,0xf0c25a,0xa8641c][i%3])));spread(7,(a,b)=>patch(Z,r,a+.8,b,.12,Z.g(0xffe9a8),1.05));out(Z,r,.2,.6,()=>{Z.put(new THREE.TorusGeometry(r*.17,r*.014,r<.1?4:6,r<.1?12:22),Z.c(0xd8402e),0,r*.21,0);for(let i=0;i<8;i++){const a=i/8*TAU;Z.sp(r*.03,Z.c([0x3f8fd8,0xffffff][i%2]),Math.cos(a)*r*.17,r*.21+Math.sin(a)*r*.17,0,null,{n:7});}for(const s of[-1,1])Z.tb([s*r*.10,0,0],[0,r*.21,0],r*.014,Z.ir);});},
+ magic(Z,r){ball(Z,r,0x2c2f6a);spread(9,(a,b,i)=>patch(Z,r,a,b,.22,Z.c(i%2?0x3c4a8c:0x24305c)));out(Z,r,.2,.75,()=>{Z.la([[0,0],[r*.12,0],[r*.10,r*.10],[r*.085,r*.34],[r*.06,r*.38],[0,r*.37]],Z.c(0xf6ecd2),0,0,0,{n:14});Z.sp(r*.05,Z.e(0xffc04a),0,r*.45,0,[.8,1.7,.8],{n:8});});spread(4,(a,b)=>out(Z,r,a+1,b*.5,()=>{Z.cy(r*.045,r*.20,Z.c(0x8a86a8),0,r*.10,0,{n:8});Z.cy(r*.07,r*.12,Z.c(0x7a3f9a),0,r*.26,0,{r2:0,n:8});Z.sp(r*.022,Z.e(0xffd88a),0,r*.17,r*.045,null,{n:6});}));},
+ mecharis(Z,r){ball(Z,r,0x7c858c);for(const b of[-.5,0,.5])Z.put(new THREE.TorusGeometry(r*Math.cos(b)*1.004,r*.022,r<.1?4:5,r<.1?18:30),Z.br,0,Math.sin(b)*r,0,{rx:PI/2});spread(12,(a,b,i)=>out(Z,r,a,b,()=>i%3?Z.cy(r*.06,r*.05,Z.co,0,r*.02,0,{n:8}):Z.at(0,r*.05,0,0,()=>Z.gear(r*.17,r*.05,r<.1?6:9,Z.br,0,0,0,{holes:0}),-PI/2)));for(const a of[-.4,.7])out(Z,r,a,.7,()=>{Z.cy(r*.045,r*.28,Z.c(0xb8503a),0,r*.14,0,{r2:r*.035,n:10});Z.sp(r*.06,Z.c(0xf0ece4),r*.03,r*.33,0,null,{n:8});});}};
+/* a planet is drawn once a size and kept, one piece a colour: the drawing of a cabinet or a mobile starts again in every slice (12w8b2), eleven planets each time were most of it */
+const KEPT=new Map();
+DTR.planet=(Z,w,r)=>{const k=w+'|'+r;let L=KEPT.get(k);if(!L){const G=Z.G,F=Z.f,on=SL.in,g=new THREE.Group();Z.G=Z.f=g;SL.in=1;/* not part of the slices' own memory */try{PL[w](Z,r);}finally{Z.G=G;Z.f=F;SL.in=on;}
+   g.updateMatrixWorld(true);const by=new Map();g.traverse(o=>{if(!o.isMesh)return;const a=o.geometry,q=new THREE.BufferGeometry();for(const n of['position','normal'])q.setAttribute(n,a.attributes[n].clone());const n=a.attributes.position.count;q.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));q.setIndex(a.index?Array.from(a.index.array):Array.from({length:n},(_,i)=>i));q.applyMatrix4(o.matrixWorld);if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(q);});
+   L=[...by].map(([m,l])=>[l.length>1?mergeGeometries(l):l[0],m]);KEPT.set(k,L);SL.n++;}
+ for(const[g,m]of L)Z.put(g.clone(),m);};
+/* the little rocket: nose up, h tall, feet at the origin */
+const rocket=(Z,h)=>{Z.la([[0,.10],[.13,.10],[.17,.20],[.185,.42],[.15,.66],[.08,.86],[0,1]].map(p=>[p[0]*h,p[1]*h]),Z.c(0xf2ecdc),0,0,0,{n:16});Z.la([[.105,.80],[.06,.915],[0,1.02]].map(p=>[p[0]*h,p[1]*h]),Z.g(0xe04838),0,0,0,{n:16});Z.cy(.055*h,.03*h,Z.g(0x5fc4e8),0,.55*h,.168*h,{d:'z',n:12});Z.put(new THREE.TorusGeometry(.06*h,.014*h,6,16),Z.br,0,.55*h,.178*h);
+  Z.ring(3,(c,s,a)=>Z.pl([[.12,.34],[.33,.02],[.30,-.04],[.12,.12]].map(p=>[p[0]*h,p[1]*h]),.03*h,Z.g(0xe04838),0,0,0,{ry:-a,b:0}),PI/2);Z.cy(.09*h,.08*h,Z.ir,0,.07*h,0,{r2:.07*h,n:12});};
+/* ================= the cabinet ================= */
+const ME=['bronze','silver','gold'],MC=[0xb8743a,0xd3dae2,0xffc83a];
+/* a cup h tall with its planet standing over it; t 1 bronze 2 silver 3 gold, 0 = only its plinth waiting */
+const cup=(Z,t,w,h,i)=>{const wood=Z.c(0x3a2418),m=Z.m(MC[t-1]||0);Z.b(.105,.026,.105,wood,0,.013,0,{b:.004});Z.b(.085,.018,.085,wood,0,.035,0,{b:.003});Z.b(.052,.014,.003,Z.m(t?MC[t-1]:0x6a5a48),0,.014,.0535,{b:.001});if(!t)return;
+  const H=h-.044,s=H/.17;Z.at(0,.044,0,0,()=>{Z.la([[0,0],[.034,0],[.036,.004],[.030,.010],[.014,.016],[.008,.026],[.007,.040],[.012,.045],[.012,.050],[.007,.055],[.010,.064],[.030,.078],[.045,.098],[.050,.122],[.052,.140],[.055,.142],[.0545,.147],[.050,.146],[.046,.122],[.040,.100],[.020,.086],[0,.084]].map(p=>[p[0]*s,p[1]*s]),m,0,0,0,{n:18});
+    const K3=t===1?[[.046,.128],[.070,.130],[.072,.104],[.040,.088]]:t===2?[[.048,.134],[.074,.142],[.082,.112],[.062,.092],[.038,.088]]:[[.050,.136],[.072,.154],[.090,.136],[.080,.104],[.052,.100],[.036,.086]];for(const q of[-1,1])Z.rd(K3.map(p=>[q*p[0]*s,p[1]*s,0]),.0042*s,m,{n:11,s:6});
+    if(t>1)Z.la([[.0515,-.004],[.0545,-.003],[.0545,.003],[.0515,.004]].map(p=>[p[0]*s*.985,p[1]*s]),Z.m(t===3?0xd3dae2:0xffc83a),0,.126*s,0,{n:18});if(t===3)Z.ring(8,(c,z)=>Z.sp(.0055*s,Z.g(0xe04858),c*.046*s,.108*s,z*.046*s,null,{n:6}));
+    Z.at(0,.166*s,0,-.25+i*.7,()=>DTR.planet(Z,w,.036*s),.12);});};
+const shelfCups=(Z,rec,L,Y)=>{const O=DCO.order(),C=rec&&L.cups!=null?L.cups:'32132132132*',N=[4,4,3];let i=0;N.forEach((n,r)=>{for(let q=0;q<n;q++,i++){const w=O[i];if(!w)continue;Z.at((q-(n-1)/2)*(n===3?.33:.262),Y[r],.02,0,()=>cup(Z,+C[i]||0,w,.235,i));}});return C.includes('*');};
+/* the great cup: everything found */
+const great=(Z,y)=>Z.at(0,y,0,0,()=>{const g=Z.m(0xffc83a);Z.b(.20,.05,.17,Z.c(0x3a2418),0,.025,0,{b:.008});Z.at(0,.05,0,0,()=>{Z.la([[0,0],[.07,0],[.074,.008],[.060,.020],[.024,.034],[.016,.060],[.024,.072],[.016,.084],[.030,.104],[.078,.130],[.098,.175],[.104,.225],[.110,.230],[.108,.240],[.098,.236],[.086,.180],[.05,.14],[0,.135]],g,0,0,0,{n:36});for(const q of[-1,1])Z.rd([[q*.098,.215,0],[q*.145,.250,0],[q*.175,.215,0],[q*.150,.160,0],[q*.095,.150,0],[q*.066,.124,0]],.008,g,{n:24,s:9});Z.ring(12,(c,z)=>Z.sp(.008,Z.g(0x4fb8e8),c*.101,.200,z*.101,null,{n:7}));
+  Z.at(.0,.225,0,.5,()=>rocket(Z,.26),0,.12);Z.ring(9,(c,z,a,i)=>{const s=.022;Z.pl([0,1,2,3,4,5,6,7,8,9].map(k=>{const t=PI/2+k*PI/5,r=k%2?s*.45:s;return[Math.cos(t)*r,Math.sin(t)*r];}),.006,g,c*.13,.33+.05*(i%2),z*.13,{b:.001,ry:-a+PI/2});});});});
+/* a laurel wreath with a star, for the front */
+const laurel=(Z,x,y,z,m,s=1)=>Z.at(x,y,z,0,()=>{for(const q of[-1,1])for(let i=0;i<7;i++){const a=-1.25+i*.40,r=.070*s;Z.sp(.017*s,m,q*Math.cos(a)*r,Math.sin(a)*r,0,[.42,1,.35],{n:8,rz:q*(a+.45)});}Z.pl([0,1,2,3,4,5,6,7,8,9].map(k=>{const t=PI/2+k*PI/5,r=(k%2?.016:.036)*s;return[Math.cos(t)*r,Math.sin(t)*r];}),.010*s,m,0,.004,0,{b:.002});});
+const glass=()=>dMat('g_clear');
+zxStyled('dtrophy',{near:14,ink:.004,sz:[.7,1.3,{h:1.85}],look(rec,L){L.cups=DTR.cups;return L;},key:(rec,L)=>L.cups,styles:[
+ {id:'wood',name:'Trophy cabinet',fins:[['a','Wood','WF,PF','walnut'],['c','Back','FAB,PF','vred'],['h','Metal','MET,MEX','brass']],build(K,L,rec,Z){const w=1.16,d=.34;
+   /* a cupboard below, three shelves above */Z.b(w+.04,.07,d+.02,K.a,0,.035,0,{b:.010});for(const s of[-1,1]){Z.b(.045,1.60,d,K.a,s*(w/2-.022),.87,0,{b:.008});Z.la([[0,0],[.022,0],[.024,.02],[.015,.05],[.018,.40],[.018,.72],[.015,1.05],[.024,1.08],[.022,1.10],[0,1.10]],K.a,s*(w/2-.022),.56,d/2+.004,{n:14});}
+   Z.b(w-.09,1.02,.014,K.c,0,1.16,-d/2+.016,{b:.002});Z.b(w-.09,.50,.014,K.a,0,.32,-d/2+.012,{b:.002});for(const y of[.56,.93,1.30])Z.b(w-.08,.026,d-.03,K.a,0,y,0,{b:.006});for(const y of[.93,1.30])Z.b(w-.09,.012,.008,K.h,0,y,d/2-.013,{b:.002});
+   Z.b(w+.02,.030,d+.03,K.a,0,.605,.004,{b:.008});for(const s of[-1,1]){const x=s*.262;Z.b(.515,.455,.022,K.a,x,.322,d/2-.012,{b:.006});for(const q of[-1,1]){Z.b(.060,.40,.012,K.a,x+q*.215,.322,d/2+.003,{b:.004});Z.b(.49,.055,.012,K.a,x,.322+q*.185,d/2+.003,{b:.004});}Z.la([[0,0],[.010,0],[.010,.010],[.018,.018],[.018,.028],[0,.034]],K.h,s*.045,.33,d/2+.008,{d:'z',n:16});laurel(Z,x,.322,d/2+.006,K.h,.95);for(const y of[.16,.48])Z.cy(.007,.05,K.h,s*.518,y,d/2+.004,{n:8});}
+   /* cornice with a pediment */Z.b(w+.05,.030,d+.03,K.a,0,1.655,.005,{b:.008});Z.b(w+.10,.040,d+.06,K.a,0,1.690,.010,{b:.014});for(let i=0;i<17;i++)Z.b(.030,.022,.018,K.a,(i-8)*.066,1.632,d/2+.010,{b:.003});Z.pl([[-.44,0],[.44,0],[.36,.045],[.16,.10],[.10,.165],[0,.19],[-.10,.165],[-.16,.10],[-.36,.045]],.032,K.a,0,1.708,d/2-.02,{b:.006});laurel(Z,0,1.795,d/2+.002,K.h,.92);
+   if(shelfCups(Z,rec,L,[1.313,.943,.620]))great(Z,1.71);}},
+ {id:'case',name:'Museum case',cl:3,fins:[['a','Frame','MET,MEX,WF','brass'],['b','Base','WF,PF,ENA','burg'],['h','Shelves','WF,PF','walnut']],build(K,L,rec,Z){const w=1.20,d=.38;Z.b(w+.02,.10,d+.02,Z.dk,0,.05,0,{b:.008});Z.b(w,.40,d,K.b,0,.29,0,{b:.010});for(let i=0;i<3;i++){const x=(i-1)*.385;for(const s of[-1,1]){Z.b(.34,.010,.008,K.a,x,.29+s*.145,d/2+.003,{b:.002});Z.b(.010,.30,.008,K.a,x+s*.165,.29,d/2+.003,{b:.002});}laurel(Z,x,.29,d/2+.005,K.a,.98);}Z.b(w+.04,.030,d+.04,K.a,0,.505,0,{b:.008});
+   for(const a of[-1,1])for(const b of[-1,1]){Z.b(.022,1.16,.022,K.a,a*(w/2-.012),1.10,b*(d/2-.012),{b:.004});Z.sp(.022,K.a,a*(w/2-.012),1.735,b*(d/2-.012));}Z.b(w+.03,.036,d+.03,K.a,0,1.695,0,{b:.010});for(const y of[.88,1.25])Z.b(w-.05,.016,d-.05,K.h,0,y,0,{b:.004});Z.b(w-.05,.012,d-.05,K.h,0,.526,0,{b:.003});for(const y of[.862,1.232,1.670])Z.b(w-.12,.010,.012,Z.e(0xffe6b0),0,y,d/2-.045,{b:.002});
+   Z.b(w-.046,1.15,.003,glass(),0,1.10,d/2-.010,{b:0});for(const s of[-1,1])Z.b(.003,1.15,d-.046,glass(),s*(w/2-.010),1.10,0,{b:0});Z.b(.030,.070,.014,K.a,.0,1.10,d/2-.003,{b:.004});
+   if(shelfCups(Z,rec,L,[1.260,.890,.534]))great(Z,1.713);}},
+ {id:'gold',name:'Golden cabinet',cl:6,fins:[['h','Gold','MET,MEX','gold'],['c','Velvet','FAB,PF','burg']],build(K,L,rec,Z){const w=1.18,d=.34,G=K.h;/* lion's feet, a shell on top, cloth inside */for(const a of[-1,1])for(const b of[-1,1]){Z.sp(.040,G,a*(w/2-.05),.036,b*(d/2-.05));Z.rd([[a*(w/2-.05),.05,b*(d/2-.05)],[a*(w/2-.02),.09,b*(d/2-.03)],[a*(w/2-.06),.15,b*(d/2-.06)]],.026,G,{n:12,s:9});}Z.b(w,.06,d,G,0,.16,0,{b:.014});
+   Z.b(w-.06,1.44,.016,K.c,0,.93,-d/2+.018,{b:.002});for(const s of[-1,1]){Z.b(.034,1.44,d-.02,G,s*(w/2-.020),.91,0,{b:.008});Z.la([[0,0],[.034,0],[.034,.03],[.024,.05],[.026,.40],[.026,1.02],[.024,1.36],[.036,1.40],[.036,1.44],[0,1.44]],G,s*(w/2-.020),.19,d/2,{n:18});Z.rd(Array.from({length:49},(_,i)=>{const t=i/48,a=t*TAU*4;return[s*(w/2-.020)+Math.cos(a)*.028,.26+t*1.24,d/2+Math.sin(a)*.028];}),.0065,G,{n:120,s:6});}
+   for(const y of[.40,.78,1.16])Z.b(w-.06,.028,d-.03,G,0,y,0,{b:.008});for(const y of[.40,.78,1.16])for(let i=0;i<14;i++)Z.sp(.0085,G,(i-6.5)*.078,y-.022,d/2-.018,null,{n:7});Z.b(w-.08,.18,.02,G,0,.285,d/2-.03,{b:.006});laurel(Z,0,.285,d/2-.014,Z.c(0x8a1f3a),1);for(const s of[-1,1])Z.rd([[s*.12,.285,d/2-.018],[s*.24,.330,d/2-.014],[s*.34,.285,d/2-.014],[s*.44,.250,d/2-.014],[s*.50,.300,d/2-.016]],.008,Z.c(0x8a1f3a),{n:26,s:7});
+   Z.b(w+.05,.050,d+.05,G,0,1.655,0,{b:.016});for(let i=0;i<9;i++){const a=(i-4)*.33;Z.sp(.045,G,Math.sin(a)*.115,1.70+Math.cos(a)*.115,d/2-.02,[.42,1.9,.5],{n:10,rz:-a});}Z.sp(.040,G,0,1.705,d/2);for(const s of[-1,1])Z.rd([[s*.13,1.69,d/2-.02],[s*.26,1.745,d/2-.02],[s*.40,1.70,d/2-.02],[s*.46,1.735,d/2-.02],[s*.42,1.765,d/2-.02]],.014,G,{n:30,s:9});
+   if(shelfCups(Z,rec,L,[1.175,.795,.415]))great(Z,1.68);}}]});
+/* ================= the globe ================= */
+const an=(P,rec)=>{const S={v:.35,a:0,t:-1};return t=>{const dt=S.t<0?0:Math.min(.1,Math.max(0,t-S.t));S.t=t;if(DTR.push&&DTR.push===rec){S.v=9;DTR.push=null;}S.v+=(.35-S.v)*Math.min(1,dt*.55);S.a+=S.v*dt;if(P.world)P.world.rotation.y=S.a;if(P.orb)P.orb.rotation.y=-S.a*1.7;if(P.top)P.top.rotation.y=S.a*.5;};};
+const track=(Z,r,m)=>{/* the ring round it with a rocket on it */Z.part('orb',0,0,0,()=>{Z.put(new THREE.TorusGeometry(r,.0045,6,72),m,0,0,0,{rx:PI/2});Z.at(r,0,0,0,()=>rocket(Z,.13),-PI/2,0);Z.sp(.020,Z.c(0xd8d2c4),-r,0,0);Z.sp(.006,Z.c(0xb0a898),-r+.012,.010,.010);},'tilt');};
+const meridian=(Z,r,m)=>{Z.put(new THREE.TorusGeometry(r,.012,8,64),m,0,0,0,{});for(const s of[-1,1]){Z.cy(.012,.05,m,0,s*(r-.012),0,{n:12});Z.sp(.018,m,0,s*(r+.018),0);}for(let i=0;i<24;i++){const a=i/24*TAU;Z.f&&Z.b(.003,.012,.026,Z.dk,Math.cos(a)*r,Math.sin(a)*r,0,{rz:a+PI/2,b:0});}};
+const globe=(K,L,Z,y,r,m)=>{const w={nhome:'nhome',bolon:'bolon',atlantis:'atlantis',mining:'mining',magic:'magic',mecharis:'mecharis',store:'store'}[L.t]||'nhome';const q=Z.part('tilt',0,y,0,()=>{});q.rotation.z=-.40;Z.part('world',0,0,0,()=>DTR.planet(Z,w,r),'tilt');return w;};
+const WL={nhome:'New Home',bolon:'Bolon',atlantis:'Atlantis',mining:'Mining facilities',magic:'Lumbra',mecharis:'Mecharis',store:'The city'},tr=['t','Planet',WL,'nhome'];
+zxStyled('dglobe',{near:14,ink:.006,sz:[.6,1.5,{h:1.05}],anim:an,styles:[
+ {id:'wood',name:'Library globe',fins:[['a','Wood','WF,PF','walnut'],['h','Metal','MET,MEX','brass'],tr],build(K,L,rec,Z){const y=.70,r=.235;/* three turned legs, a wooden horizon ring */Z.ring(3,(c,s,a)=>{Z.at(c*.235,0,s*.235,-a,()=>{Z.la([[0,0],[.016,0],[.020,.012],[.015,.030],[.021,.050],[.027,.16],[.022,.28],[.016,.32],[.026,.335],[.026,.35],[.017,.365],[.020,.46],[.024,.60],[.018,.64],[.028,.66],[.028,.685],[0,.685]],K.a,0,0,0,{n:18});},0,0);Z.tb([c*.23,.20,s*.23],[0,.17,0],.013,K.a);},PI/6);Z.la([[0,-.03],[.030,-.03],[.040,-.01],[.040,.01],[.026,.03],[0,.045]],K.a,0,.17,0,{n:20});
+   Z.la([[.272,.0],[.325,.0],[.332,.008],[.328,.020],[.318,.026],[.272,.026]],K.a,0,y-.013,0,{n:56});Z.la([[.272,.026],[.276,.029],[.312,.029],[.316,.026]],K.h,0,y-.013,0,{n:56});for(let i=0;i<36;i++){const a=i/36*TAU;Z.b(.003,.002,i%3?.012:.024,Z.dk,Math.cos(a)*.296,y+.0165,Math.sin(a)*.296,{ry:-a+PI/2,b:0});}
+   globe(K,L,Z,y,r,K.h);Z.at(0,y,0,0,()=>meridian(Z,.262,K.h),0,-.40);Z.tb([0,.21,0],[0,y-.272,0],.012,K.h);track(Z,.315+.045,K.h);}},
+ {id:'brass',name:'Brass globe',cl:5,fins:[['h','Metal','MET,MEX','brass'],['b','Base','WF,PF,ENA','ebon'],tr],build(K,L,rec,Z){const y=.70,r=.205,m=K.h;/* on a claw of cogs: wheels turn the orbit */Z.la([[0,0],[.21,0],[.225,.015],[.215,.040],[.17,.055],[.16,.075],[0,.080]],K.b,0,0,0,{n:40});Z.la([[.165,.072],[.178,.078],[.172,.090],[0,.092]],m,0,0,0,{n:40});Z.la([[0,.09],[.05,.09],[.055,.10],[.030,.13],[.020,.20],[.030,.215],[.030,.23],[.018,.245],[.018,.34],[.034,.36],[.030,.385],[0,.39]],m,0,0,0,{n:24});
+   for(const[x,z,q,n]of[[.085,.03,.062,14],[-.06,.075,.050,12],[-.05,-.08,.070,16]]){Z.cy(.007,.10,m,x,.135,z,{n:8});Z.at(x,.155,z,.2*n,()=>Z.gear(q,.012,n,n===12?Z.co:m,0,0,0),PI/2);}Z.rd([[0,.38,0],[.13,.40,0],[.255,.50,0],[.290,.64,0]],.013,m,{n:26,s:10});Z.rd([[0,.38,0],[-.13,.40,0],[-.255,.50,0],[-.290,.64,0]],.013,m,{n:26,s:10});
+   globe(K,L,Z,y,r,m);Z.at(0,y,0,0,()=>{meridian(Z,.245,m);Z.put(new THREE.TorusGeometry(.285,.010,8,64),m,0,0,0,{rx:PI/2});Z.put(new THREE.TorusGeometry(.268,.007,8,60),Z.co,0,0,0,{ry:PI/2});},0,-.40);for(const s of[-1,1])Z.sp(.022,m,s*.288,.655,0);track(Z,.345,m);}},
+ {id:'gold',name:'Golden globe',cl:6,fins:[['h','Gold','MET,MEX','gold'],['b','Stone','ENA,STO,PF','engrn'],tr],build(K,L,rec,Z){const y=.74,r=.215,m=K.h;/* three rockets carry it */Z.la([[0,0],[.23,0],[.24,.012],[.235,.05],[.215,.062],[0,.062]],K.b,0,0,0,{n:44});Z.la([[.20,.058],[.222,.066],[.210,.082],[0,.084]],m,0,0,0,{n:44});Z.ring(3,(c,s,a)=>Z.at(c*.125,.08,s*.125,-a,()=>{Z.la([[0,.05],[.034,.05],[.042,.09],[.046,.16],[.036,.25],[.018,.32],[0,.355]],m,0,0,0,{n:18});Z.ring(3,(p,q,b)=>Z.pl([[.030,.12],[.075,.0],[.030,.045]],.010,m,0,0,0,{ry:-b,b:.001}));Z.cy(.014,.010,Z.g(0x5fc4e8),.044,.19,0,{d:'x',n:12});},0,0));Z.la([[0,.41],[.05,.41],[.15,.44],[.162,.455],[.150,.462],[.05,.436],[0,.43]],m,0,0,0,{n:36});for(let i=0;i<3;i++){const a=i/3*TAU+.5;Z.rd([[Math.cos(a)*.145,.455,Math.sin(a)*.145],[Math.cos(a)*.20,.50,Math.sin(a)*.20],[Math.cos(a)*.215,.56,Math.sin(a)*.215]],.010,m,{n:14,s:8});}
+   globe(K,L,Z,y,r,m);Z.at(0,y,0,0,()=>meridian(Z,.245,m),0,-.40);Z.ring(12,(c,s,a,i)=>Z.sp(.012,Z.g([0xe04858,0x4fb8e8,0x5fd08a][i%3]),c*.226,.056,s*.226,null,{n:8}));track(Z,.325,m);}}]});
+/* ================= the mobile ================= */
+/* from a tall stand hangs a bar with a wheel; eleven planets on threads, each its own height */
+const hang=(Z,m,y0,o={})=>{const O=DCO.order();Z.part('top',o.x||0,y0,0,()=>{Z.sp(.030,o.sun?Z.e(0xffc84a):m,0,-.02,0,null,{n:14});if(o.sun)Z.ring(10,(c,s,a)=>Z.cy(.007,.05,m,c*.050,-.02,s*.050,{r2:.001,n:6,rz:-PI/2,ry:-a}));
+  Z.put(new THREE.TorusGeometry(.42,.008,8,60),m,0,0,0,{rx:PI/2});Z.put(new THREE.TorusGeometry(.21,.007,8,40),m,0,.02,0,{rx:PI/2});Z.ring(4,(c,s)=>{Z.tb([0,.012,0],[c*.42,0,s*.42],.006,m);},.3);Z.ring(4,(c,s)=>Z.tb([0,.16,0],[c*.42,0,s*.42],.0016,Z.c(0xe8dcc0)),.3);
+  O.forEach((w,i)=>{const inr=i%3===1,n=inr?4:7,k=inr?(i-1)/3:i-Math.floor((i+1)/3),a=k/n*TAU+(inr?.5:0),q=inr?.21:.42,l=.20+.36*((i*5)%11)/10+(inr?.12:0),r=[.075,.055,.050,.062,.070,.066,.058,.064,.056,.060,.064][i],x=Math.cos(a)*q,z=Math.sin(a)*q;Z.tb([x,inr?.02:0,z],[x,-l+r,z],.0014,Z.c(0xe8dcc0));Z.cy(.007,.010,m,x,-l+r*1.02+.004,z,{n:8});Z.at(x,-l,z,i,()=>DTR.planet(Z,w,r));if(o.star)Z.pl([0,1,2,3,4,5,6,7,8,9].map(e=>{const t=PI/2+e*PI/5,g=e%2?.009:.020;return[Math.cos(t)*g,Math.sin(t)*g];}),.005,Z.e(0xffe28a),x,-l-r-.05,z,{b:0,ry:i}),Z.tb([x,-l-r,z],[x,-l-r-.03,z],.0012,Z.c(0xe8dcc0));});
+  Z.tb([0,0,0],[0,.30,0],.0025,Z.c(0xe8dcc0));});};
+zxStyled('dmobile',{near:14,ink:0,sz:[.6,1.4,{h:2.1}],anim:an,styles:[
+ {id:'crook',name:'Planet mobile',fins:[['a','Wood','WF,PF','oak'],['h','Metal','MET,MEX','brass']],build(K,L,rec,Z){const x=-.50;/* a bent wooden crook on a round foot */Z.la([[0,0],[.20,0],[.215,.012],[.205,.035],[.10,.055],[.045,.085],[.030,.12],[0,.12]],K.a,x,0,0,{n:40});Z.rd([[x,.10,0],[x,.70,0],[x+.005,1.40,0],[x+.03,1.80,0],[x+.17,2.06,0],[x+.38,2.09,0],[x+.50,2.02,0]],u=>.026-.010*u,K.a,{n:60,s:12});for(const y of[.14,.75,1.45])Z.la([[.018,-.018],[.030,-.014],[.030,.014],[.018,.018]],K.h,x+(y>1?.006:0),y,0,{n:20});Z.sp(.022,K.h,x+.50,2.015,0);Z.put(new THREE.TorusGeometry(.014,.003,6,16),K.h,x+.50,1.985,0);hang(Z,K.h,1.68);}},
+ {id:'starry',name:'Starry mobile',cl:5,fins:[['h','Metal','MET,MEX','chrome'],['b','Foot','ENA,PF,STO','navy']],build(K,L,rec,Z){const m=K.h;/* a crescent moon holds it */Z.la([[0,0],[.22,0],[.235,.014],[.225,.036],[.12,.06],[.05,.07],[0,.075]],K.b,0,0,-.10,{n:44});for(let i=0;i<14;i++){const a=i*2.4,q=.08+.12*(i%3)/2;Z.sp(.006,Z.e(0xffe9a8),Math.cos(a)*q,.058-.13*Math.max(0,q-.1),-.10+Math.sin(a)*q,null,{n:6});}const M=[],N=26,at=(i,k)=>{const u=i/N,a=-PI/2+u*PI*1.15,w=.006+.13*Math.sin(PI*Math.min(1,.10+.90*u))**.7,q=.98-k*w;return[-Math.cos(a)*q,1.05+Math.sin(a)*q];};for(let i=0;i<=N;i++)M.push(at(i,0));for(let i=N;i>=0;i--)M.push(at(i,1));Z.pl(M.map(p=>[p[0]*.62,p[1]]),.045,m,0,.0,-.10,{b:.006});
+   Z.rd([[.13,1.985,-.10],[.10,2.03,-.06],[.02,2.03,-.01],[0,2.0,0]],.010,m,{n:14,s:8});for(const[px,py,s]of[[-.50,.55,.05],[-.60,1.20,.07],[-.40,1.72,.05]])Z.pl([0,1,2,3,4,5,6,7,8,9].map(e=>{const t=PI/2+e*PI/5,g=e%2?s*.45:s;return[Math.cos(t)*g,Math.sin(t)*g];}),.014,Z.e(0xffe28a),px,py,-.065,{b:.002,rz:.2});hang(Z,m,1.70,{star:1});}},
+ {id:'gold',name:'Golden mobile',cl:6,fins:[['h','Gold','MET,MEX','gold'],['b','Foot','ENA,STO,PF','engrn']],build(K,L,rec,Z){const m=K.h;/* an arch on two columns with the sun in the middle */for(const s of[-1,1]){Z.la([[0,0],[.10,0],[.105,.02],[.09,.045],[.07,.055],[0,.06]],K.b,s*.62,0,0,{n:28});Z.la([[0,.055],[.055,.055],[.058,.075],[.032,.10],[.026,.15],[.026,.80],[.030,1.18],[.050,1.21],[.055,1.25],[.040,1.27],[0,1.27]],m,s*.62,0,0,{n:22});Z.rd(Array.from({length:61},(_,i)=>{const t=i/60,a=s*t*TAU*5;return[s*.62+Math.cos(a)*.027,.16+t*1.0,Math.sin(a)*.027];}),.006,m,{n:150,s:6});}
+   Z.rd(Array.from({length:25},(_,i)=>{const a=PI*i/24;return[Math.cos(a)*.62,1.27+Math.sin(a)*.76,0];}),.024,m,{n:70,s:12});Z.rd(Array.from({length:25},(_,i)=>{const a=PI*i/24;return[Math.cos(a)*.56,1.27+Math.sin(a)*.70,0];}),.009,m,{n:60,s:8});for(let i=1;i<12;i++){const a=PI*i/12;Z.sp(i===6?.034:.017,i===6?Z.g(0xe04858):m,Math.cos(a)*.62,1.27+Math.sin(a)*.76,.022);}Z.tb([0,1.98,0],[0,2.0,0],.012,m);hang(Z,m,1.68,{sun:1});}}]});
+/* ================= what they do ================= */
+/* which cups are there: with the milestones; the cabinets that stand are drawn again when one is new */
+DTR.count=()=>{const o=DCO.sum(),c=o.W.map(q=>{const p=q.m?q.n/q.m:0;return p>=1?3:p>=.66?2:p>=.33?1:0;}).join('')+(o.n>=o.m?'*':'');if(c===DTR.cups)return;const was=DTR.cups;DTR.cups=c;if(!was&&!state)return;for(const k in state.items){const r=state.items[k];if(r.type==='dtrophy'&&objs.items.get(k)){removeObj('items',k);addObj('items',k,r);}}try{iconFor(ITEM_BY.dtrophy);}catch(e){}};
+{const m0=DCP.ms;DCP.ms=()=>{m0();DTR.count();};}
+{const f0=fpInteract;fpInteract=function(how){if(how!=='click'&&fp&&!dlg&&!fp.sit&&!fp.inRocket&&!mousePanel()){const A=useAim(),k=A&&A.type;if(k==='dtrophy'){openDiary();DY.sec='k';diaryRender(true);return;}if(k==='dglobe'||k==='dmobile'){DTR.push=state.items[A.key];try{sample('mechanical-ratchet-heavy',{g:.12,rate:1.6,dur:.25});}catch(e){}return;}}return f0(how);};}
 }
 /* ---------- the factory drawn together (13zy) ----------
    Machines and belts of a kind share their shapes and materials, so what looks the same is drawn in one go: while the scene is being drawn (scene.onBeforeRender ... onAfterRender) every solid mesh of everything in FAC.nodes (and FBT.also) hands its place to one InstancedMesh a shape + material,
@@ -69859,7 +70069,7 @@ const tick=dt=>{if(!fp||fp.inRocket){if(TRN.S.size){for(const Q of TRN.S.values(
    put its function in the list below. The signs of things that had none are here too: seats and the jukebox (end of the file). */
 var useAim,useSmall;
 {/* how near those have to be */const RN={jukebox:1.8,swisskit:2.6,lucauld:1.9,mdrillbox:2,phone:1.8},_uP=new THREE.Vector3(),_uQ=new THREE.Vector3();let at=-9,last=null;const usable=(r,k)=>{const d=ITEM_BY[r.type];if(!d||r.bp)return false;
-  return!!(NEED_USE[r.type]||typeof opnHas==='function'&&opnHas(k)||stySeat(r)||r.type==='chair'||r.type==='sofa2'||(LAMP_AUTO.has(r.type)&&ROOM.lamps.has(k))||FR_BOX[r.type]||kcOfType(r.type)||['phone','jukebox','swisskit','lucauld','beetle','gcabinet','telescope','wreck','dnalab','mdrillbox','wpnrack','wpnstand'].includes(r.type)||d.grow&&growP(r,d.grow)>=1);};
+  return!!(NEED_USE[r.type]||typeof opnHas==='function'&&opnHas(k)||stySeat(r)||r.type==='chair'||r.type==='sofa2'||(LAMP_AUTO.has(r.type)&&ROOM.lamps.has(k))||FR_BOX[r.type]||kcOfType(r.type)||['phone','jukebox','swisskit','lucauld','beetle','gcabinet','telescope','wreck','dnalab','mdrillbox','wpnrack','wpnstand','dtrophy','dglobe','dmobile'].includes(r.type)||d.grow&&growP(r,d.grow)>=1);};
  useAim=(fresh=0)=>{const n=useAim.f;if(!fresh&&n-at<5)return last;at=n;last=null;if(!fp||fp.inRocket)return null;const f0=ray.far;ray.far=Math.min(f0,LOTCAM.on?9:8);
   try{aimCenter();const o=pickObj([groups.walls,groups.items],3.3);if(o){if(o.userData.kind==='doors')last={key:o.userData.key,door:1};else{const k=o.userData.key,r=o.userData.kind==='walls'?null:state.items[k];if(r&&usable(r,k)&&!(RN[r.type]&&o.getWorldPosition(_uP).distanceTo(_uQ.copy(fp.p).multiplyScalar(R+(fp.y||0)))>RN[r.type]))last={key:k,type:r.type};}}}finally{ray.far=f0;}return last;};
  useAim.f=0;/* counts frames (pokeTick) */
