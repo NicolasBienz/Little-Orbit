@@ -106,6 +106,8 @@ def grow():
     if pw[1]+2>pw[0] and c>=2400:
         if 'coal' not in RAW:raw('coal');return 'ore coal'
         power();return 'power'
+    for g in sorted(STORED,key=lambda g:-ev(f"FAC_GOODS['{g}'].w")):
+        if g not in SOLD and bag(g)>150 and c>=300:outlet(g);return 'outlet '+g
     want=[]
     for r in sorted(R,key=lambda r:(r['r'],r['t'])):
         if r['g'] not in have:want.append((0,r))
@@ -122,8 +124,6 @@ def grow():
         if miss:continue
         if c>=KIND[r['k']][1]+150*len(r['need'])+520:cell(r['k'],r['id'],r['need'],r['g']);return 'cell '+r['g']
         return None
-    for g in sorted(STORED,key=lambda g:-ev(f"FAC_GOODS['{g}'].w")):
-        if g not in SOLD and bag(g)>90 and c>=500:outlet(g);return 'outlet '+g
     r=max((r for r in R),key=lambda r:r['w'],default=None)
     if r and c>=4*KIND[r['k']][1]+2000:cell(r['k'],r['id'],r['need'],r['g']);return 'more '+r['g']
     return None
