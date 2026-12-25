@@ -17,9 +17,9 @@ def drip(x0, y0, L, w):
 
 @wl('wconc', 3)
 def _():   # cast between rough boards: their grain, their joints with a rib of leaked concrete, holes of the ties
-    P = planks(18, 1.8, .004, 5, widths=[1, 1.15, .9, 1.05, .85, 1.1, 1, .95, 1.2, .9, 1.05, 1, 1.1, .9, 1, .85, 1.1, .95]); wd, wh, wr = wood(P, ('#c9c4ba', '#8e8980', '#6d6860'), tone=.10, ring=1.5, knots=.45, contrast=1.1, pore=.35)
-    gy = wd.mean(-1); gy = gy / gy.mean() - 1; n = per(3, 1, 6, .55); fi = per(150, 3, 3) - .5; c = mix(col('#b4b0a9'), col('#8f8d8a'), st(.28, .72, n)); c = mix(c, col('#c6c1b7'), st(.55, .8, per(4, 14, 5)) * .5); c = mul(c, 1 + .42 * gy + .10 * fi); c = mul(c, .94 + .12 * P.a(3))
-    e = np.exp(-(np.maximum(P.d, 0) / .006) ** 2); rib = st(.45, .62, per(9, 5, 3)); c = mul(c, 1 - .30 * e); c = mix(c, col('#d2cdc3'), st(.0015, -.001, P.d) * rib * .8)
+    P = planks(12, 2.4, .004, 5, widths=[1.2, .9, 1.1, 1.3, .8, 1.1, 1, 1.25, .85, 1.05, 1.2, .95]); wd, wh, wr = wood(P, ('#c9c4ba', '#8e8980', '#6d6860'), tone=.10, ring=1.5, knots=.45, contrast=1.1, pore=.35)
+    gy = wd.mean(-1); gy = gy / gy.mean() - 1; n = per(3, 1, 6, .55); fi = per(150, 3, 3) - .5; c = mix(col('#a09789'), col('#7a736b'), st(.28, .72, n)); c = mix(c, col('#b3a996'), st(.55, .8, per(4, 14, 5)) * .5); c = mul(c, 1 + .11 * gy + .13 * fi); c = mul(c, .94 + .12 * P.a(3))
+    e = np.exp(-(np.maximum(P.d, 0) / .006) ** 2); rib = st(.45, .62, per(9, 5, 3)); c = mul(c, 1 - .30 * e); c = mix(c, col('#bbb2a2'), st(.0015, -.001, P.d) * rib * .8)
     g = rng(12); po = np.zeros((N, N), f32)
     for i in range(420):   # air bubbles, thickest just under a joint
         x, y, r = g.random() * 3, g.random() * 3, .0035 + .010 * g.random() ** 4; q = int(r * 1.6 / 3 * N) + 2; ii = (int(x / 3 * N) + np.arange(-q, q)) % N; jj = (int(y / 3 * N) + np.arange(-q, q)) % N; X, Y_ = np.meshgrid(np.arange(-q, q) * 3 / N, np.arange(-q, q) * 3 / N); ix = np.ix_(jj, ii); po[ix] = np.maximum(po[ix], st(r * 1.1, r * .8, np.hypot(X, Y_ * g.uniform(.9, 1.4))))
@@ -36,20 +36,20 @@ def _():   # metre and a half wide tiles of dark stone, veins of copper and chal
     P = Pieces()
     for j in range(4):
         for i in range(2): P.rect((i + .5 + .5 * (j % 2)) * 1.5, (j + .5) * .75, 1.4955, .7455, rk=600)
-    u, v = W.X, W.Y; t = 2 * np.pi / 3; w1 = per(3, 1, 6) - .5; w2 = per(3, 2, 6) - .5; cl_ = per(2, 3, 6, .55); c = mix(col('#34383f'), col('#1f2227'), st(.3, .7, cl_)); c = mix(c, col('#46505a'), st(.58, .82, per(4, 4, 5)) * .45)
+    u, v = W.X, W.Y; t = 2 * np.pi / 3; w1 = per(3, 1, 6) - .5; w2 = per(3, 2, 6) - .5; cl_ = per(2, 3, 6, .55); c = mix(col('#4f4c4a'), col('#37363a'), st(.3, .7, cl_)); c = mix(c, col('#6b655f'), st(.58, .82, per(4, 4, 5)) * .5)
     ve = 0
     for q, (k, m, wd, cc, a) in enumerate(((1, -2, .010, '#c98a5a', .95), (2, -3, .005, '#d9d2c6', .75), (3, -1, .004, '#c98a5a', .65), (1, 3, .0035, '#d9d2c6', .5))):
-        f = np.abs(np.sin((k * u + m * v) * t / 2 * 2 / 2 * 1. + 5.2 * w1 + (3 + q) * w2 + q * 1.7)); th = wd * (2 + 9 * per(5, 20 + q, 3) ** 2); r = np.exp(-(f / (th * 3)) ** 2) * st(.30, .55, per(4, 30 + q, 3)); r = np.maximum(r, .28 * np.exp(-(f / (th * 16)) ** 2) * st(.35, .6, per(4, 30 + q, 3))); c = mix(c, col(cc), cl(r * a)); ve = np.maximum(ve, r * a)
+        f = np.abs(np.sin((k * u + m * v) * t / 2 * 2 / 2 * 1. + 5.2 * w1 + (3 + q) * w2 + q * 1.7)); th = wd * (1.2 + 5 * per(5, 20 + q, 3) ** 2); r = np.exp(-(f / (th * 3)) ** 2) * st(.30, .55, per(4, 30 + q, 3)); r = np.maximum(r, .07 * np.exp(-(f / (th * 12)) ** 2) * st(.35, .6, per(4, 30 + q, 3))); c = mix(c, col(cc), cl(r * a)); ve = np.maximum(ve, r * a)
     c = mul(c, .90 + .20 * P.a(3)); c = speck(c, .07, 300); m = st(-.0008, .0008, P.d); c = ink(c, P, .004, .35); c = mix(col('#0f1012'), c, m); h = np.where(P.d < 0, -.004, bevel(P, .006, .0035)) + .0004 * ve; return c, h, mix(.9, .30 + .16 * (cl_ - .5) - .08 * ve, m)
 
 
 @wl('wcort', 3)
 def _():   # weathering steel: deep orange rust in clouds, darker where water ran, scale that flakes
-    n = per(3, 1, 7, .58); f = per(24, 2, 5, .6); g = per(110, 3, 2); c = mix(col('#b3592a'), col('#7a3419'), st(.30, .68, n)); c = mix(c, col('#d98a45'), st(.56, .80, per(5, 4, 6, .6)) * .75); c = mix(c, col('#4b2118'), st(.58, .78, per(6, 5, 6, .6)) * .7); c = mul(c, .78 + .28 * f + .20 * g)
+    n = per(3, 1, 7, .58); f = per(24, 2, 5, .6); g = per(110, 3, 2); c = mix(col('#b3592a'), col('#8a4526'), st(.30, .68, n)); c = mix(c, col('#d98a45'), st(.56, .80, per(5, 4, 6, .6)) * .75); c = mix(c, col('#4b2118'), st(.58, .78, per(6, 5, 6, .6)) * .7); c = mul(c, .78 + .28 * f + .20 * g)
     ru = per(60, 7, 3, .5, fy=2); c = mix(c, col('#53261a'), st(.58, .82, ru) * .40); c = mix(c, col('#e6a05a'), st(.70, .90, per(44, 8, 3, .5, fy=2)) * .45)
     s = 0
     for i in range(12): s = np.maximum(s, drip(.13 + (i % 6) * .5 + .24 * (i % 2), 2.95 if i < 6 else 1.48, .5 + .06 * (i * 7 % 6), .016))
-    c = mix(c, col('#3f1b12'), s * .65); fl = st(.60, .64, per(16, 9, 5, .6)); c = mix(c, c * .72, fl); c = mul(c, 1 + .20 * (st(.565, .60, per(16, 9, 5, .6)) - fl)); lo = st(.4, 0, Y() + .2 * (per(6, 11, 4) - .5)); c = mix(c, col('#46221a'), lo * .55)
+    c = mix(c, col('#3f1b12'), s * .65); fl = st(.67, .71, per(16, 9, 5, .6)); c = mix(c, c * .80, fl); c = mul(c, 1 + .20 * (st(.635, .67, per(16, 9, 5, .6)) - fl)); lo = st(.4, 0, Y() + .2 * (per(6, 11, 4) - .5)); c = mix(c, col('#46221a'), lo * .55)
     return c, .0010 * f + .0007 * g - .0009 * fl, .82 - .10 * st(.6, .8, n)
 
 
@@ -95,10 +95,32 @@ def make(n):
     p = f'{ROOT}/images/wl_{n}'; print(n, pack(I(c), p + '.webp', kb[0]), pack(I(nn).resize((512, 512), Image.LANCZOS), p + '_n.webp', kb[1]), pack(I(g), p + '_g.webp', kb[2]) if g is not None else '', flush=True)
 
 
+def far():   # slats and padding seen from far away: what the kit draws as shapes near by, flat (the same measures as in 12wb-walls-modern.js)
+    from PIL import ImageDraw, ImageFilter
+    import random
+    q = 400; R = random.Random(5); W = 3; im = Image.new('RGB', (W * q, 3 * q), '#24211f'); d = ImageDraw.Draw(im)
+    for i in range(36):
+        x = (i / 12 + .017) * q; w = .049 * q; c = R.choice(['#b8834f', '#ad7843', '#bf8e59', '#a4703c']); d.rectangle([x, 0, x + w, 3 * q], fill=c); d.rectangle([x + w * .82, 0, x + w, 3 * q], fill='#7d5230'); d.rectangle([x, 0, x + w * .12, 3 * q], fill='#cfa271')
+    print('wslts far', pack(im.resize((512, 512), Image.LANCZOS), f'{ROOT}/images/wl_wslts_far.webp', 14))
+    W = 4; im = Image.new('RGB', (W * q, 3 * q), '#5e2d22'); d = ImageDraw.Draw(im); C = ['#bf6b4c', '#b56045', '#c87858']; k = lambda c, m: tuple(min(255, int(int(c[i:i + 2], 16) * m)) for i in (1, 3, 5))
+    def pad(a, b, y0, y1, c):   # y up, softly rounded
+        for n, m in ((0, .62), (.012, .80), (.028, .94), (.05, 1.02)): d.rounded_rectangle([(a + .004 + n) * q, (3 - y1 + .004 + n) * q, (b - .004 - n) * q, (3 - y0 - .004 - n) * q], .03 * q, fill=k(c, m))
+    for i in range(16): pad(i * .25, i * .25 + .25, .31, 1.62, R.choice(C))
+    h = (2.945 - 1.648) / 2
+    for j in range(2):
+        for i in range(6):
+            a = i * 2 / 3; y = 1.648 + (j + .5) * h; pad(a, a + 2 / 3, y - h / 2, y + h / 2, '#d9a05c' if (i * 2 + j * 3) % 7 == 3 else R.choice(C))
+            for u in (-1, 1):
+                for v in (-1, 1): X, Z = (a + 1 / 3 + u * .125) * q, (3 - y + v * .125) * q; d.ellipse([X - 12, Z - 12, X + 12, Z + 12], fill='#5e2d22'); d.ellipse([X - 8, Z - 8, X + 8, Z + 8], fill='#d0a14c')
+    print('wupho far', pack(im.filter(ImageFilter.GaussianBlur(2)).resize((512, 384), Image.LANCZOS), f'{ROOT}/images/wl_wupho_far.webp', 14))
+
+
 if __name__ == '__main__':
     A = sys.argv[1:]; out = None
     if '--sheet' in A: i = A.index('--sheet'); out = A[i + 1]; del A[i:i + 2]
     L = A or list(WL)
+    if 'far' in L or not A: far()
+    L = [n for n in L if n != 'far']
     for n in L: make(n)
     if out:
         s = 640; im = Image.new('RGB', (min(3, len(L)) * s, -(-len(L) // 3) * s))
