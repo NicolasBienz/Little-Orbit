@@ -141,7 +141,7 @@ function mzDrop(E){const W=E.wl;if(!W)return;E.wl=null;E.wt=1.5;E.tail=null;E.j=
   E.drop={t:0,T:.16+Math.sqrt(2*y/15),y,P};E.mode='drop';try{noise(.25,600,.5,.05,'bandpass');}catch(e){}}
 /* a monster reaches you */
 function mzBonk(E,kind){if(!fp||E.dead||!mzSees(E))return;/* never through a wall (the user's rule) */if(E.hall){/* in his hall: one blow at a time, whoever it's from */if(BOSS.inv>0||BOSS.held)return;BOSS.inv=1.1;}const me=fp.p,away=me.clone().sub(E.p);away.addScaledVector(me,-away.dot(me));if(away.lengthSq()<1e-8)away.copy(E.h);away.normalize();
-  const ax=new THREE.Vector3().crossVectors(me,away).normalize();for(let k=0;k<6;k++){const np=me.clone().applyAxisAngle(ax,.5/R).normalize();if(mazePen(np)>0)break;me.copy(np);}fp.vy=Math.max(fp.vy||0,4.4);hurt((kind==='Sting'?16:kind==='Leap'?18:12)*(E.hall?E.dmg:1));
+  const ax=new THREE.Vector3().crossVectors(me,away).normalize();for(let k=0;k<6;k++){const np=me.clone().applyAxisAngle(ax,.5/R).normalize();if(mazePen(np)>0)break;me.copy(np);}fp.vy=Math.max(fp.vy||0,4.4);hurt((kind==="Sting"?16:kind==="Leap"?18:12)*(E.hall?E.dmg:mzNew()?.6:1));
   try{tone(kind==='Sting'?900:160,kind==='Sting'?300:70,.22,'sawtooth',.08);noise(.2,kind==='Sting'?2400:500,.5,.06,'bandpass');}catch(e){}if(!MZRD.on)toast(kind==='Sting'?'☠️ Stung!':kind==='Leap'?'💥 It landed on you!':'💢 Bitten!');}
 function mazeTick(dt){const on=!!(state&&state.maze);
   if(on&&(!MZ.on||MZ.lastBuild!==state)){MZ.on=true;mzBuild(state);MZ.chest=false;MZ.inSafe=null;setTimeout(()=>{if(MZ.on&&!MZRD.on)toast('Something purple moves along these walls… and the tallest ones, a quarter of the way round, hide something much bigger',true);},1600);}
@@ -149,6 +149,7 @@ function mazeTick(dt){const on=!!(state&&state.maze);
   if(!on)return;
   try{bossTick(dt);}catch(e){if(!window._bossErr){window._bossErr=1;console.error(e);}}
   if(MZ_TPL&&!MZRD.on&&!MZ.mons.length&&!MZ.respawn.length){for(let i=0;i<MZ_N_MON;i++)mzSpawnOne(false);for(let i=0;i<MZ_N_WALL;i++)mzSpawnOne(true);}
+  mzRanks();
   const now=performance.now()/1000,me=fp&&!fp.inRocket?fp.p.clone().normalize():null,cam=camera.position,meCell=me?mzCellOf(me):-1;
   const meSafe=me?MZ.safe.has(meCell):true;if(me&&!MZRD.on&&MZ.inSafe!==null&&meSafe!==MZ.inSafe)toast(meSafe?'🛡️ The clearing · nothing follows you in here':'🌀 Into the maze · stay out of reach of the purple things');if(me)MZ.inSafe=meSafe;
   while(MZ.respawn.length&&MZ.respawn[0]<now&&MZ_TPL){MZ.respawn.shift();mzSpawnOne(Math.random()<.25);}
@@ -168,11 +169,11 @@ function mazeTick(dt){const on=!!(state&&state.maze);
     else if(hunt&&dme<(E.hall?99:(E.mad>0?26:17)*needNotice())){E.mad=Math.max(0,(E.mad||0)-dt);E.mode='chase';
       const direct=dme<7&&mzLine(E.p,me);let tgt=null;
       if(direct)tgt=me;else if(E.hall)tgt=bossHallWay(E,me);else{const n=mzNext(E.cell,meCell,Math.round(14*needNotice()));if(n>=0)tgt=mzCellDir(n);else E.mode='wander';}
-      if(tgt){const t=tgt.clone().addScaledVector(E.p,-tgt.dot(E.p));if(t.lengthSq()>1e-10)E.h.lerp(t.normalize(),Math.min(1,dt*7)).normalize();speed=(dme>MZ_MS*.95?3.9:0)*mzPace(E);}
+      if(tgt){const t=tgt.clone().addScaledVector(E.p,-tgt.dot(E.p));if(t.lengthSq()>1e-10)E.h.lerp(t.normalize(),Math.min(1,dt*7)).normalize();speed=(dme>MZ_MS*.95&&!mzHold(E,dme)?3.9:0)*mzPace(E);}
       const ln=dme<13&&mzLine(E.p,me),legs=mzLegsLeft(E);
       if(E.wl&&(E.wl.go||E.wl.c!=null)){/* going over: nothing else */}
       else if(E.wl&&E.wl.a>.9){/* off the wall, at you */if(ln&&dme>1.8&&dme<10.5&&now>E.jumpT&&Math.random()<dt*2.2&&mzSees(E)){mzStart(E,'jump');speed=0;}else if(dme<2.2)E.wl.T=0;else if(ln&&mzHas(E,'tail')&&dme>3&&dme<8&&now>(E.stT||0)&&Math.random()<dt*.5&&mzSees(E)){mzStart(E,'sting');speed=0;}}
-      else if(dme<MZ_MS*1.05&&now>E.atkT&&!E.wl&&mzSees(E)){E.hitDone=false;E.clipT=0;E.mode='attack';E.atk='Bite';mzPlay(E,'Bite',{once:true,fade:.12});speed=0;}
+      else if(dme<MZ_MS*1.05&&now>E.atkT&&!E.wl&&mzSees(E)&&mzTurn(E)){E.hitDone=false;E.clipT=0;E.mode='attack';E.atk='Bite';mzPlay(E,'Bite',{once:true,fade:.12});speed=0;}
       else if(ln&&!E.wl&&mzHas(E,'tail')&&dme>2.6&&dme<8.4&&now>E.atkT&&now>(E.stT||0)&&Math.random()<dt*1.1){mzStart(E,'sting');speed=0;}
       else if(ln&&legs>=3&&!E.wl&&dme>4&&dme<12.5&&now>E.jumpT&&Math.random()<dt*1.2){mzStart(E,'jump');speed=0;}}
     else{if(E.mode==='chase')E.mode='wander';
