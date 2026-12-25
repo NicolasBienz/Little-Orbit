@@ -53086,7 +53086,7 @@ FNT.W=fntW;
 /* ================= hung on a thing ================= */
 const m4=new C.Matrix4(),v3=new V3(),v4=new V3(),PI1=1/PI;
 /* the numbers of the fountain that's about to be drawn */
-function set(o,cam,m){const S=o.userData.S,env=S.shot?FNT.day:FNT.env,w=o.matrixWorld,s=w.getMaxScaleOnAxis(),O=S.O;m4.copy(w).invert();U.uCam.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(m4);U.uLd.value.copy(env.sun).transformDirection(m4);U.uW.value.copy(env.wind).transformDirection(m4).multiplyScalar(env.wk*(S.cov?.15:1));
+function set(o,cam,m,out){const S=o.userData.S,env=out?FNT.belt:S.shot?FNT.day:FNT.env,w=o.matrixWorld,s=w.getMaxScaleOnAxis(),O=S.O;m4.copy(w).invert();U.uCam.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(m4);U.uLd.value.copy(env.sun).transformDirection(m4);U.uW.value.copy(env.wind).transformDirection(m4).multiplyScalar(env.wk*(S.cov?.15:1));
  const T=U.uS.value=Math.sqrt(s);U.uOn.value.set(S.on?1:0,S.t0/T);U.uSh.value=S.show;U.uNj.value=O.nj;U.uIce.value=S.ice?1:0;U.uBnd.value=S.bend*s;U.uTi.value.copy(S.tint);U.uFl.value.copy(S.floor);const k=S.cov?.5:1;U.uSu.value.copy(env.su).multiplyScalar(k*k);U.uSk.value.copy(env.sk).multiplyScalar(k);U.uGr.value.copy(env.gr).multiplyScalar(k);U.uBk.value.copy(env.bk).multiplyScalar(k);
  const l=S.lamp,n=env.night;U.uLm.value.set(l==='off'?0:l==='rain'?2:l==='slow'?3:1,(.02+.98*Math.max(n,S.cov?.5:0))*(S.on?1:.35),O.lay,1.1/Math.max(.5,O.top));if(FNT.LAMP[l])U.uLc.value.setRGB(...FNT.LAMP[l]);
  if(m===FNT.M.pool){U.uIn.value=O.imp.length;O.imp.forEach((q,i)=>{U.uIa.value[i].set(q[0],q[1],q[2],q[3]);U.uIb.value[i].set(q[4],q[5],q[6],0);});for(let i=0;i<8;i++){const q=O.lamps[i];q?U.uLp.value[i].set(...q):U.uLp.value[i].w=0;}U.uCo.value.copy(S.coin);}
@@ -53094,6 +53094,7 @@ function set(o,cam,m){const S=o.userData.S,env=S.shot?FNT.day:FNT.env,w=o.matrix
  m.uniformsNeedUpdate=true;}
 FNT.env={sun:new V3(.4,.8,.3),wind:new V3(1,0,0),wk:.5,su:new C.Color(3,2.8,2.5),sk:new C.Color(.55,.62,.7),gr:new C.Color(.12,.2,.08),bk:new C.Color(.35,.6,.9),night:0};
 FNT.day={...FNT.env,wk:.2,su:new C.Color(.95,.90,.82),sk:new C.Color(.42,.47,.55),bk:new C.Color(.45,.68,.95)};/* for the pictures on the buttons */
+FNT.belt={...FNT.day,su:new C.Color(.60,.56,.50),sk:new C.Color(.27,.33,.41)};
 /* light, wind and clock of this moment, once a frame */
 FNT.tick=t=>{U.uT.value=(t+(FNT.skip||0))%3600;const E=FNT.env;E.sun.copy(sunDir).normalize();E.su.copy(sun.color).multiplyScalar(sun.intensity*PI1);const h=LIT.hemi;if(h){E.sk.copy(h.color).multiplyScalar(h.intensity*PI1).add(tc.copy(amb.color).multiplyScalar(amb.intensity*PI1));E.gr.copy(h.groundColor).multiplyScalar(h.intensity*PI1*.8);}if(scene.background&&scene.background.isColor)E.bk.copy(scene.background);E.night=1-LIT.dayK;
  if(typeof WX!=='undefined'&&WX.wd){E.wind.copy(WX.wd);E.wk=.35+.5*(WX.wind||1);}
@@ -53101,7 +53102,7 @@ FNT.tick=t=>{U.uT.value=(t+(FNT.skip||0))%3600;const E=FNT.env;E.sun.copy(sunDir
 const tc=new C.Color();
 /* the water of a model: called from a style's after() */
 FNT.mount=(g,O,o)=>{const S={O,on:o.on!==0,t0:-99,show:o.show||0,ice:o.ice||0,bend:o.bend||0,tint:new C.Color(o.tint??0x4fa8b4),floor:new C.Color(o.floor??0xb5a68c),lamp:o.lamp||'off',cov:0,few:0,coin:new C.Vector4(0,0,-99,0),stp:Array.from({length:4},()=>new C.Vector4(0,0,-99,0)),aim:new V3(0,0,0),M:[]};
- for(const[k,ro]of[['pool',0],['film',2],['drop',3]]){if(!O[k])continue;const m=new C.Mesh(O[k],FNT.M[k]);m.renderOrder=ro;m.userData={S,noShadow:1,fnt:k,noSnap:1};m.castShadow=m.receiveShadow=false;m.raycast=()=>{};m.onBeforeRender=(r,sc,cam)=>set(m,cam,FNT.M[k]);g.add(m);S.M.push(m);}g.userData.fnt=S;return S;};
+ for(const[k,ro]of[['pool',0],['film',2],['drop',3]]){if(!O[k])continue;const m=new C.Mesh(O[k],FNT.M[k]);m.renderOrder=ro;m.userData={S,noShadow:1,fnt:k,noSnap:1};m.castShadow=m.receiveShadow=false;m.raycast=()=>{};m.onBeforeRender=(r,sc,cam)=>{/* the build belt and other pictures have a renderer of their own, see-through and with no exposure: the day's light there, and the water counts in the picture's alpha (in the world that is a mark, 00) */const out=r!==renderer,M=FNT.M[k];if(M.transparent){M.blendSrcAlpha=out?C.OneFactor:C.ZeroFactor;M.blendDstAlpha=out?C.OneMinusSrcAlphaFactor:C.OneFactor;}set(m,cam,M,out);};g.add(m);S.M.push(m);}g.userData.fnt=S;return S;};
 }
 function fntFrame(dt,t){try{FNT.tick(t);if(FNT.play)FNT.play(dt,t);}catch(e){if(!FNT.err){FNT.err=1;console.error(e);}}}
 /* ---------- the fountains (room "Fountains", build menu → House) ----------

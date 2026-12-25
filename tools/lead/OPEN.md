@@ -36,8 +36,7 @@ When a line is done: take it out here, and out of the branch's own file.
 
 - Lumbra's last film: the sunrise looks pale in test pictures.
 - The room panel lies over the build tabs at 1280x720 (in work with the diner; the Customize panel is fine).
-- A hedge on a strip one tile wide sticks through the fence; the fountains' water is burnt out white on the build belt.
-- A window on a lower storey can't be clicked from a higher level; the lot tool is put away after one lot.
+- A hedge on a strip one tile wide sticks through the fence.
 - Ammunition: snipers find more than they fire.
 - Mecharis: orders pay far more than the market with two or three cheap goods.
 - The mine: rank 7 pays half of what ranks 6 and 8 pay, the top 590 a minute (goal 1,000).
