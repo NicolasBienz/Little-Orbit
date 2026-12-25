@@ -3,7 +3,7 @@
 const WZ_SHOP={can:[[0,1],[900,2],[7000,5]],hose:[[1400,2],[6000,4],[24000,7]],balloon:[[2600,3],[9000,5],[30000,8]],bubble:[[5200,4],[14000,6],[36000,8]],bucket:[[9000,5],[20000,7],[48000,9]],hydrant:[[26000,7],[45000,9],[80000,10]]};
 const WZ_LVT={can:['9 drops','+25% damage','12 drops'],hose:['14 shots a second','+25% damage','Double stream'],balloon:['2 bounces','Bigger splash','4 bounces'],bubble:['Floats 4 s','+25% damage','Through everybody'],bucket:['3.4 m splash','4 m splash','+50% damage'],hydrant:['15 m jet','+25% damage','+50% damage']};
 {
-const ic=k=>()=>wzIc(k),fair=(m,k=1)=>{const p=PW.fair('sparta',m);return{cr:Math.round(p.cr*k/10)*10,pts:Math.round(p.pts*k)};},cnt=(r,a,b)=>a+Math.floor(r()*(b-a+1)),A=fmt;
+const ic=k=>()=>wzIc(k),fair=(m,k=1)=>{const p=PW.fair('sparta',m);return{cr:Math.round(p.cr*k*1.5/10)*10,pts:Math.round(p.pts*k*1.5)};},cnt=(r,a,b)=>a+Math.floor(r()*(b-a+1)),A=fmt;
 const up=(id)=>PW.up('sparta',id);
 const TRN=m=>[0,600,1800,5000,14000][wzMenLv(m)]||0;/* what the next level of a recruit costs */
 PW.def('sparta',{job:'Soldier',acc:'#e8583c',star:9000,
@@ -32,7 +32,7 @@ var WZ_CANT=svg('<path d="M12 6V3h8v3"/><path d="M7 14c0-5 4-8 9-8s9 3 9 8v7c0 5
 window.wzGive=(k,l)=>{const S=wzS();S.own[k]=l;wzSave();if(l===1){WZG.sel=k;WZG.last=k;WZG.drawn=true;WZG.tank=wzMax();}PW.card({t:l>1?'Better weapon':'New weapon',n:WZW[k].n,gets:[WZ_LVT[k][l-1],...(l===1&&k==='can'?['Q: change weapon']:[])],ic:WZ_IC[k],big:l===1});try{sample('mechanical-ratchet-heavy',{g:.5});}catch(e){}PW.paint();};
 /* what counts */
 const T={cl:0,q:0};
-WZ.on('down',(E,o)=>{if(!SP.live)return;PW.count('sparta','ko');if(o&&o.spot==='plume')PW.count('sparta','plume');if(E.role==='cap')PW.count('sparta','cap');if(++T.cl>=10){T.cl=0;PW.count('sparta','clean');if(PW.n('sparta','clean')>=3)PW.found('sparta','m6');}PW.pts('sparta',(E.role==='cap'?4:2)*(1+.12*((E.lv||1)-1)));const n=PW.n('sparta','ko');if(n>=1)PW.found('sparta','m1');if(E.alt>1.2)PW.found('sparta','m8');if(PW.n('sparta','plume')>=25)PW.found('sparta','m5');});
+WZ.on('down',(E,o)=>{if(!SP.live)return;PW.count('sparta','ko');if(o&&o.spot==='plume')PW.count('sparta','plume');if(E.role==='cap')PW.count('sparta','cap');if(++T.cl>=10){T.cl=0;PW.count('sparta','clean');if(PW.n('sparta','clean')>=3)PW.found('sparta','m6');}PW.pts('sparta',(E.role==='cap'?4:2)*(1+.12*((E.lv||1)-1))*wzRk());const n=PW.n('sparta','ko');if(n>=1)PW.found('sparta','m1');if(E.alt>1.2)PW.found('sparta','m8');if(PW.n('sparta','plume')>=25)PW.found('sparta','m5');});
 WZ.on('thing',E=>{if(E.role==='cat'||E.role==='chariot'||E.role==='ele')PW.count('sparta','big');if(E.role==='ele'||E.role==='chariot'||E.role==='cat')PW.pts('sparta',12*(1+.1*E.lv));});
 WZ.on('hurt',()=>{T.cl=0;T.h=0;});WZ.on('arrow',()=>{if(PW.count('sparta','arrow')>=20)PW.found('sparta','m7');});
 WZ.on('combo',n=>{const S=PW.S('sparta');if(n>(S.bc||0))S.bc=n;PW.count('sparta','cb'+n);if(n===3)PW.found('sparta','m2');if(n===10)PW.found('sparta','m3');if(n===20)PW.found('sparta','m4');});
