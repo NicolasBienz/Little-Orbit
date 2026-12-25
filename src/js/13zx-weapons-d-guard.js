@@ -33,6 +33,7 @@ const spark=par=>{const c=WPN.chest(V()).addScaledVector(_f.copy(fp.f).normalize
 const isUp=()=>GRD.on&&WPN.A&&WPN.A.kind==='guard'&&WPN.A.id===mine();
 /* → 0 it isn't stopped · 1 blocked · 2 parried */
 const meet=(X,E)=>{if(!isUp()||VIT.inv>0||VIT.down||E&&!front(E))return 0;const par=GRD.t<GRD.WIN&&GRD.fresh;if(!par){if((NEED.st??staMax())<3)return 0;staUse(9);}GRD.kick=1;GRD.n++;WPN.A.stop=par?.07:.03;spark(par);if(par){GRD.p++;GRD.rip=GRD.RIP;GRD.t=0;/* two at once: the second one too */VIT.inv=.3;if(X)GRD.q.push([X,E]);}else if(X&&X.hitMe===1)X.hitMe=2;return par?2:1;};
+GRD.meet=meet;/* for whoever strikes without hurting (13zy-training) */
 {const b0=mzBonk;mzBonk=function(E,kd){if(E&&!E.dead&&fp&&mzSees(E)){const r=meet(E,{pos:()=>mzWorld(E)});if(r===2)return;if(r){GRD.pass=1;try{return b0(E,kd);}finally{GRD.pass=0;}}}return b0(E,kd);};}
 {const b0=Foe.prototype.bite;Foe.prototype.bite=function(){const r=meet(this,{pos:()=>this.mid()});if(r===2)return;if(r){GRD.pass=1;try{return b0.call(this);}finally{GRD.pass=0;}}return b0.call(this);};}
 {const b0=spBonk;spBonk=function(E,me){const r=meet(null,{pos:()=>E.p});if(r===2){/* the Champion: no other blow for a while, he goes back a step */SP.hitT=performance.now()/1000+1.6;_a.copy(E.p).addScaledVector(fp.p,-E.p.dot(fp.p));if(_a.lengthSq()>1e-9)spMove(E,_a.normalize(),.9);return;}if(r){GRD.pass=1;try{return b0(E,me);}finally{GRD.pass=0;}}return b0(E,me);};}
