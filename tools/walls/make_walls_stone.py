@@ -44,7 +44,10 @@ def moss(c, h, k, col1='#6f8a3c', col2='#98ab52', s=11):
 
 @wl('wfield')
 def _():   # fieldstone: greys and warm greys, big ones at the foot, pale lime between, moss low down
-    P = stones(9, 5, .86, .020, 55, wob=.012, pad=.05); c = pick(P, ('#8d8a84', '#a19b90', '#77756f', '#b0a58f', '#8a7f72', '#6e7074', '#98917f')); c = mul(c, .84 + .3 * P.a(4)); c, n, f = rock(P, c, 7, .5)
+    P = stones(9, 5, .86, .020, 55, wob=.012, pad=.05)
+    x = 0; G = rng(77); w = (per(9, 41, 3) - .5) * .03; e = W.Y > H - .56 + .05 * np.sin(W.X * 2 * np.pi / 3 * 4); P.d[e] = -9.; ws = np.array([.62, .80, .52, .60, .46]); ws = ws / ws.sum() * H      # the big ones he started with
+    for q in ws: P.poly([(x + .012, H - .50 + G.uniform(-.05, .04)), (x + q * .5, H - .56 + G.uniform(-.03, .03)), (x + q - .012, H - .50 + G.uniform(-.05, .04)), (x + q - .012, H - .01), (x + .012, H - .01)], rk=30, wob=w); LAY.setdefault('wfield', []).append([round(x + q / 2, 3), .27, round(q, 3), .5]); x += q
+    c = pick(P, ('#8d8a84', '#a19b90', '#77756f', '#b0a58f', '#8a7f72', '#6e7074', '#98917f')); c = mul(c, .84 + .3 * P.a(4)); c, n, f = rock(P, c, 7, .5)
     band = nz(P.u * 4 + P.a(6) * 50, P.v * 26, 6); c = mix(c, mul(c, .74), st(.62, .72, band) * (P.a(7) > .6)); D = dome(P, .085); h = .040 * D + .006 * (n - .5); c = mul(c, .72 + .36 * D); m = st(-.002, .004, P.d)
     g = mul(flat('#cbbf a6'.replace(' ', '')), .80 + .3 * per(50, 3, 4)); c, h, r = mix(g, c, m), mix(.004 * per(40, 4, 3), h, m), mix(.95, .80 + .1 * n, m); c = edge(c, P, h); c = mul(c, 1 - .35 * np.exp(-(P.d / .010) ** 2)); c, h, k = moss(c, h, .95 * low(.95, .1) + .35 * (1 - m)); return c, h, mix(r, .95, k)
 
@@ -70,16 +73,16 @@ def bricks(nx, ny, gap, name, bond='flemish', wob=.0016, rk=160):
 
 @wl('wbrik')
 def _():   # red brick, stretchers and headers in turn, some fired dark
-    P = bricks(8, 30, .014, 'wbrik'); c = pick(P, ('#a94f36', '#b85b3e', '#9a4430', '#c06a48', '#8c3d2e', '#b0573a')); dk = (P.K() == 1) & (P.a(5) > .62); c = mix(c, col('#5b3a38'), dk * .8); c = mul(c, .86 + .28 * P.a(4)); c, n, f = rock(P, c, 14, .40)
-    D = dome(P, .012); pit = st(.70, .80, nz(P.u * 60 + P.a(6) * 50, P.v * 60, 9)); h = .010 * D * (.7 + .5 * P.a(7)) - .002 * pit + .002 * (n - .5); c = mul(c, (.82 + .22 * D) * (1 - .25 * pit)); c = mix(c, col('#e0c3a8'), st(.60, .74, fb(P.u * 12 + P.a(8) * 90, P.v * 22, 12, 4)) * .30)
+    P = bricks(8, 25, .016, 'wbrik'); c = pick(P, ('#a94f36', '#b85b3e', '#9a4430', '#c06a48', '#8c3d2e', '#b0573a')); dk = (P.K() == 1) & (P.a(5) > .62); c = mix(c, col('#5b3a38'), dk * .8); c = mul(c, .86 + .28 * P.a(4)); c, n, f = rock(P, c, 14, .40)
+    D = dome(P, .012); pit = st(.86, .93, nz(P.u * 60 + P.a(6) * 50, P.v * 60, 9)); h = .010 * D * (.7 + .5 * P.a(7)) - .002 * pit + .002 * (n - .5); c = mul(c, (.82 + .22 * D) * (1 - .25 * pit)); c = mix(c, col('#e0c3a8'), st(.60, .74, fb(P.u * 12 + P.a(8) * 90, P.v * 22, 12, 4)) * .30)
     m = st(-.001, .0015, P.d); g = mul(flat('#cdbfa8'), .80 + .30 * per(60, 3, 4)); c, h, r = mix(g, c, m), mix(.001 * per(90, 4, 2), h, m), mix(.95, .82 + .1 * n, m); c = edge(c, P, h, li=.12, da=.16); c = mul(c, 1 - .22 * np.exp(-(P.d / .004) ** 2)); c = mix(c, col('#efe6d6'), .35 * st(.55, .75, per(9, 23, 5)) * low(.7, .05)); return c, h, r
 
 
 @wl('wbrkw')
 def _():   # a loft: old brick painted white many times over, worn through here and there
-    P = bricks(6, 27, .016, 'wbrkw', 'run', .0022, 130); n0 = fb(P.u * 12 + P.a(1) * 90, P.v * 12 + P.a(2) * 90, 5, 5); D = dome(P, .016); w = cl(per(7, 31, 5) * .62 + .25 * n0 + .16 * P.a(5)); off = st(.60, .645, w + .10 * low(.5, .0) + .05 * D)
+    P = bricks(9, 24, .018, 'wbrkw', 'run', .0022, 130); n0 = fb(P.u * 12 + P.a(1) * 90, P.v * 12 + P.a(2) * 90, 5, 5); D = dome(P, .016); w = cl(per(7, 31, 5) * .62 + .25 * n0 + .16 * P.a(5)); off = st(.63, .675, w + .10 * low(.5, .0) + .05 * D)
     red = mul(pick(P, ('#a4553d', '#8f4633', '#b06a4c')), .8 + .4 * n0); wh = mul(flat('#ece8df'), .93 + .08 * n0 + .06 * (P.a(4) - .5)); m = st(-.002, .003, P.d); wh = mul(wh, .84 + .16 * D); wh = mix(mul(flat('#d8d2c5'), .95), wh, m); base = mix(mul(flat('#a89a86'), .8 + .3 * per(60, 3, 3)), red, m)
-    rim = np.exp(-((w + .10 * low(.5, .0) + .05 * D - .60) / .012) ** 2); c = mix(wh, base, off); c = mul(c, 1 - .22 * rim * (1 - off)); h = mix(0, .011 * D * (.7 + .5 * P.a(7)), m) + .0016 * (1 - off) + .0008 * nz(W.X * 0 + per(120, 8, 2) * 9, per(60, 9, 2) * 9, 3); drip = st(.70, .78, per(40, 25, 2, fy=2)) * .0012; c = edge(c, P, h, li=.05, da=.14); return c, h + drip, mix(.50, .88, off)
+    rim = np.exp(-((w + .10 * low(.5, .0) + .05 * D - .63) / .012) ** 2); c = mix(wh, base, off); c = mul(c, 1 - .22 * rim * (1 - off)); h = mix(0, .011 * D * (.7 + .5 * P.a(7)), m) + .0016 * (1 - off) + .0008 * nz(W.X * 0 + per(120, 8, 2) * 9, per(60, 9, 2) * 9, 3); drip = st(.70, .78, per(40, 25, 2, fy=2)) * .0012; c = edge(c, P, h, li=.05, da=.14); return c, h + drip, mix(.50, .88, off)
 
 
 @wl('wslat')
@@ -93,8 +96,8 @@ def _():   # thin strips of slate stacked dry, no two as deep
 
 @wl('wmarb', 74, 62)
 def _():   # tall slabs of white marble, their veins mirrored from one to the next, and a dark green one below the rail
-    x = W.X; k = np.floor(x / .75).astype(int); fx = np.abs(((x / .75) % 2) - 1) * .75; X0, Y0 = W.X, W.Y; W.X = fx.astype(f32) + 3; c, v = marble(None, '#f1eee8', [('#8b8f98', .85, .8), ('#c4a878', .55, 1.4), ('#b9bcc2', .6, 2.2)], 1.25, .62, 8, '#dedcd8')
-    g, vg = marble(None, '#1d4637', [('#cfe0cf', .9, 1.), ('#5f967a', .8, 2.2)], 1.7, .8, 9, '#2c6650'); W.X, W.Y = X0, Y0; yy = H - W.Y; lo = st(.905, .900, yy); c = mix(c, g, lo); d = np.minimum((x % .75), .75 - (x % .75)); d = np.minimum(d, np.abs(yy - .90)); d = np.minimum(d, np.minimum(np.abs(yy), np.abs(H - yy)) + .01)
+    x = W.X; k = np.floor(x / .75).astype(int); fx = np.abs(((x / .75) % 2) - 1) * .75; X0, Y0 = W.X, W.Y; W.X = fx.astype(f32) + 3; c, v = marble(None, '#f1eee8', [('#7f848e', .95, .7), ('#c4a878', .7, 1.1), ('#a9adb5', .7, 1.9)], 1.5, .34, 7, '#dedcd8')
+    g, vg = marble(None, '#1d4637', [('#a9c9b4', .55, .9), ('#4c8468', .8, 2.), ('#123327', .8, 1.5)], 2.0, .36, 8, '#2c6650'); W.X, W.Y = X0, Y0; yy = H - W.Y; lo = st(.905, .900, yy); c = mix(c, g, lo); d = np.minimum((x % .75), .75 - (x % .75)); d = np.minimum(d, np.abs(yy - .90)); d = np.minimum(d, np.minimum(np.abs(yy), np.abs(H - yy)) + .01)
     m = st(.004, .0055, d); bv = st(.0055, .013, d); c = mul(c, 1 + .10 * (1 - bv) * m); c = mix(mul(flat('#c79a45'), .85 + .3 * nz(W.X * 200, W.Y * 14, 4)), c, m); return c, .004 * bv * m + .001 * (1 - m), mix(.30, .16 + .05 * v, m)
 
 
@@ -109,18 +112,19 @@ def _():   # clay smoothed on by hand, washed a warm pink; a patch has come off 
 
 
 @wl('wmine')
-def _():   # rock hewn out with picks, seams of copper and iron in it
-    P = stones(5, 8, .95, .0, 18, wob=.05, pad=.05); tx, ty = P.a(1) - .5, P.a(2) - .5; pl = (P.u * tx + P.v * ty) * .22 + P.a(3) * .05; Q = stones(13, 12, .95, .0, 30, wob=.03, pad=.03); p2 = (Q.u * (Q.a(1) - .5) + Q.v * (Q.a(2) - .5)) * .20 + Q.a(3) * .012; n = per(7, 5, 6); h = pl + p2 + .010 * n
-    c = mix(col('#6a5a4e'), col('#8d7a68'), cl(.5 * P.a(4) + .3 * Q.a(4) + .5 * (n - .2))); c = mul(c, .84 + .3 * n); d1 = np.exp(-(P.d / .012) ** 2); d2 = np.exp(-(Q.d / .006) ** 2); c = mul(c, 1 - .5 * d1 - .22 * d2); h = h - .014 * d1 - .004 * d2
+def _():   # rock hewn out with picks: it breaks off in steps and slanting faces; a thin seam of copper in it
+    P = stones(6, 8, .95, .0, 0, wob=.03, pad=.05); tx, ty = (P.a(1) - .5) * 2, (P.a(2) - .5) * 2; ou, ov = P.a(5) * 60, P.a(6) * 60; n = fb(P.u * 4 + ou, P.v * 7 + ov, 5, 5); pl = (P.u * tx + P.v * ty) * .10 + P.a(3) * .05
+    q = pl * 26 + n * 4.5 + .35 * per(9, 6, 4); fl_ = np.floor(q); e = q - fl_; k = nz(fl_ * 7.31 + ou, fl_ * 3.17 + ov, 9); h = pl * .5 + .016 * fl_ * .8 + .014 * st(.80, 1, e) + .004 * n; h = blur(h, .0025)      # steps
+    c = mix(col('#65564b'), col('#94806c'), cl(.55 * k + .5 * (n - .1))); c = mul(c, .84 + .30 * n + .06 * (nz(P.u * 120 + ou, P.v * 120, 3) - .5)); d1 = np.exp(-(P.d / .009) ** 2); c = mul(c, 1 - .42 * d1); c = mul(c, 1 + .24 * st(.80, .97, e)); c = mul(c, 1 - .34 * st(.10, .0, e)); h = h - .010 * d1
     G = rng(31); pk = Pieces(.02)
     for _ in range(80): x, y = G.random(2) * 3; L = G.uniform(.05, .11); pk.shape(x, y, L * 1.1, lambda u, v, L=L: np.minimum(.007 * (1 - (u / L) ** 2) - np.abs(v), .02), ang=G.uniform(.9, 1.4))
     mk = st(0, .003, pk.d); c = mix(c, col('#b8a48c'), mk * .55); h = h - .008 * mk
-    s = np.abs((per(2, 21, 4) - .5) * 1.0 + .18 * (per(1, 22, 2) - .5)); vein = st(.020, .012, s) * st(.35, .55, per(12, 23, 3)); og = nz(per(50, 24, 2) * 30, per(60, 25, 2) * 30, 4); c = mix(c, mix(col('#c8743a'), col('#f0b070'), og), vein * .92); h = h + .010 * vein * og; c = edge(c, P, blur(h, .002), li=.24, da=.24); return c, h * .5, mix(.88, .40, vein)
+    s = np.abs(((W.Y - .9 - .30 * np.sin(W.X * 2 * np.pi / 3) - .7 * (per(3, 21, 4) - .5) + .75) % 1.5) - .75); vein = st(0, .010, .045 * per(5, 22, 3) - s) * st(.36, .50, per(14, 23, 3)); og = nz(per(50, 24, 2) * 30, per(60, 25, 2) * 30, 4); c = mix(c, mix(col('#c8743a'), col('#f0b070'), og), vein * .92); h = h + .010 * vein * og; c = edge(c, P, blur(h, .002), li=.24, da=.24); return c, h * .5, mix(.88, .40, vein)
 
 
 @wl('wspar')
 def _():   # sun-bleached limestone in even courses, a painted key pattern round the top, a red foot
-    yy = H - W.Y; ys = [0, .24, .66, 1.12, 1.58, 2.04, 2.50, 3.]; P = courses(ys, lambda j, g: [1, 1, 1] if j != 1 else [1.], 6, .010, 90, .003, 'wspar', .1667); c = pick(P, ('#e2d3b2', '#d8c6a2', '#eadcc0', '#d2be98')); c, n, f = rock(P, c, 5, .30); D = dome(P, .016); pit = st(.68, .78, nz(P.u * 30 + P.a(6) * 50, P.v * 44, 9)) * st(.4, .6, n); h = .012 * D - .005 * pit; c = mul(c, (.86 + .16 * D) * (1 - .22 * pit))
+    yy = H - W.Y; ys = [0, .24, .66, 1.12, 1.58, 2.04, 2.50, 3.]; P = courses(ys, lambda j, g: [1, 1, 1] if j != 1 else [1.], 6, .010, 90, .003, 'wspar', .1667); c = pick(P, ('#e2d3b2', '#d8c6a2', '#eadcc0', '#d2be98')); c, n, f = rock(P, c, 5, .30); D = dome(P, .016); pit = st(.80, .88, nz(P.u * 30 + P.a(6) * 50, P.v * 44, 9)) * st(.45, .62, n); h = .012 * D - .005 * pit; c = mul(c, (.86 + .16 * D) * (1 - .22 * pit))
     m = st(-.001, .002, P.d); c, h = mix(mul(flat('#a58f6a'), .9 + .2 * per(40, 3, 3)), c, m), mix(0., h, m); c = edge(c, P, h, li=.1, da=.16)
     wear = st(.66, .58, per(20, 17, 5) + .1 * per(70, 18, 2)); red = mul(flat('#a5392a'), .84 + .3 * per(12, 6, 4)); blk = mul(flat('#2c2622'), .9 + .3 * per(12, 6, 4)); f0 = st(2.335, 2.345, yy) * st(2.765, 2.755, yy); c = mix(c, red, f0 * wear)
     t = .25; x = (W.X % t) / t * 8; y = (yy - 2.40) / .30 * 7; X, Y = np.floor(x).astype(int), np.floor(y).astype(int); K = ['11111111', '00000001', '01111101', '01000101', '01011101', '01000001', '11111111'][::-1]; key = np.array([[int(v) for v in r] for r in K]); ins = (y >= 0) & (y < 7); kk = np.where(ins, key[np.clip(Y, 0, 6), np.clip(X, 0, 7)], 0).astype(f32); kk = cl(blur(kk, .0022) * 2 - .5)
