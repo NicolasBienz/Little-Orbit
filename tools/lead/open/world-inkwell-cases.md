@@ -6,7 +6,8 @@
 - Letter keys (06b `keysFirst`, `keysHold(on, but)`): song, show, roof chase, mine work, Bolon's shifts, cab with a fare (N stays), submarine under way, War Zone shooting ranges, Lumbra's lessons and duels. Each tried with key presses of 15 letters.
 - 84 greetings, nobody the same twice in an evening. Stake-outs (13s9j) and surprises (13s9i) also in Creative.
 
-The gate (16 worlds) last passed at d3a291df. It has NOT been run on the two commits after it (966f0221 letter keys, 0719a72b 13s9k): lint and build are ok there. Run `sh tools/lead/gate.sh` before merging.
+0719a72b is merged and online according to the lead. My own last gate run was at d3a291df; I did not run it on 966f0221 or 0719a72b (lint and build ok).
+The lead put keysHold into 13g9b and 13n5g too: look for a second such line there after merging. Two do no harm, one is enough.
 
 ## HALF DONE
 1. Five stars in the cab by hand (13zy-inkwell-taxi.js, no change made to it).
@@ -17,6 +18,7 @@ The gate (16 worlds) last passed at d3a291df. It has NOT been run on the two com
 2. The playtaxi helper sits down before the cab's model has arrived (`TGO` says "real false"; a picture shows hands and no car). Not checked: whether a player can do that too with a right click (`carNear`, 13zy-car-drive.js:88).
 
 ## NOT STARTED
+- Inkwell as a stranger from the first evening to rank 5 with minutes: where does nothing new come for more than about 8 minutes?
 - Letter keys in the puzzles, Mecharis (its derby runs through `MCG.on`, so it should be covered, not tried) and the Maze's music, dice and library rooms.
 - The War Zone arena and missions keep their menus on purpose (you need the bag).
 - Lines for CLAUDE.md about 13s9k: its header is the manual.
