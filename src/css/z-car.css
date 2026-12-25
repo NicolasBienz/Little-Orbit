@@ -11,3 +11,12 @@ body.incar #carHud.on{display:block}
 body.incar #cross{display:none}
 #carHud .kn,#carHud .gr{contain:strict}
 #carHud .kn{height:24px}
+#carLap{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:14px;padding:7px 18px;background:#fff6e0;border:3px solid #141a2b;border-radius:14px;box-shadow:0 4px 0 #141a2b;color:#141a2b;font:600 16px Fredoka,sans-serif;pointer-events:none;white-space:nowrap}
+body.incar #carLap.on{display:flex}
+#carLap b{font-size:27px;font-weight:700;min-width:80px;font-variant-numeric:tabular-nums}
+#carPop{position:fixed;top:21%;left:50%;transform:translateX(-50%);z-index:6;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;font-family:Fredoka,sans-serif}
+#carPop .cp{display:flex;flex-direction:column;align-items:center;animation:carPop 2.1s both;color:#fff6e0}
+#carPop b{font-size:46px;line-height:1;font-weight:700;paint-order:stroke;-webkit-text-stroke:9px #141a2b}
+#carPop .best b{color:#ffd34d}
+#carPop span{font-size:19px;font-weight:600;paint-order:stroke;-webkit-text-stroke:6px #141a2b;white-space:nowrap}
+@keyframes carPop{0%{transform:scale(.2) rotate(-7deg);opacity:0}9%{transform:scale(1.22,.86) rotate(2deg);opacity:1}15%{transform:scale(.93,1.08)}21%,78%{transform:none;opacity:1}100%{transform:translateY(-26px) scale(.9);opacity:0}}
