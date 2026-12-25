@@ -3,7 +3,7 @@
    The lost spell: 12 pages (LXPGS: {id, n what for, d progress [have, need] or at() a place in the world}); each lights a rune of the dark ring over the Great Candle (luxRing). All twelve and the last rank: the great casting at the foot of the candle (LXGC), the film, the spell 'always'.
    Your tower (LXTT, PW workshop 'tower' lv 0..5) is one structure of the kit, built again when it grows; its bed, tub, sink... are the game's own things (state.items 'lxt_*'), so 12q6 and 12q61 work as at home */
 const _lxZ0=new THREE.Vector3();
-const lxBusy=()=>!MAG.on||!MAG.done||!fp||flight||fp.inRocket||CIN.on||BOS.on||VIT.down||magPro().st<2||magPro().st===4||LSN.on||LSN.ex||LXDU.on||LXGC.on||DRG.on;
+const lxBusy=()=>!MAG.on||!MAG.done||!fp||flight||fp.inRocket||CIN.on||BOS.on||VIT.down||magPro().st<2||magPro().st===4||LSN.on||LSN.ex||LXDU.on||LXGC.on||DRG.on||lxEvents();
 const nearSite=()=>['villa','flor','tinta','hora','astro'].map(k=>[k,magOffR(k,fp.p)]).sort((a,b)=>a[1]-b[1])[0][0];
 /* ================= rifts ================= */
 const LXRF={on:null,wait:150,K:['hollin','polilla','libro','nadie','gargola']};

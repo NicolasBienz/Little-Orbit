@@ -15,7 +15,8 @@ const BROOMS={
   mining:[],factory:[],magic:[]};
 const BEMPTY={mining:'Nothing to build for mining yet.',factory:'Nothing to build for factories yet.',magic:'Nothing magical to build yet.',cartoon:'Fly to Inkwell to unlock the cartoon builds.'};
 const STYLE_TOOLS=new Set(['lot','wall','floor','roof','skybridge','level']);
-const BCORE=[['lot','Lot'],['wall','Walls'],['fence','Fences'],['floor','Floor'],['roof','Roof'],['level','Raise & lower'],['skybridge','Sky bridge'],['connect','Connector'],['path','Paths'],['drain','Remove water'],['select','Copy area'],['prints','Blueprints']];
+/* ~doors, ~windows, ~stairs: rooms of House that belong to building a house as well: a click opens them, Back comes back here */
+const BCORE=[['lot','Lot'],['wall','Walls'],['~doors','Doors'],['~windows','Windows'],['floor','Floor'],['~stairs','Stairs'],['roof','Roof'],['fence','Fences'],['level','Raise & lower'],['skybridge','Sky bridge'],['connect','Connector'],['path','Paths'],['drain','Remove water'],['select','Copy area'],['prints','Blueprints']];
 const BGLYPH={skybridge:'⌒',connect:'⧉',drain:'≋',select:'◌',prints:'▦',paste:'⎘'};
 
 /* ---- what is on the belt right now ---- */
@@ -57,7 +58,7 @@ function beltList(){const B=BELT;
   if(B.cat==='structure'){B.path='Structure';
     const wi=iconUrl(WALL_BY[BELT.lastW||'log']?.icon)||iconUrl(WALLS.find(avail)?.icon),fi=(FLOOR_BY_ID?.[floorStyle]||FLOORS.find(avail))?.icon;
     const icon={lot:lotIcon[lotSize]||lotIcon[4],wall:wi,floor:fi,path:pathIcon()},css={wall:WALL_BY[BELT.lastW||'log']?.icon};
-    return[...BCORE,...(clip?[['paste','Paste']]:[])].map(([id,n])=>({key:'tool:'+id,act:'tool:'+id,toolId:id,name:n,price:STYLE_TOOLS.has(id)||id==='fence'?'Styles ›':'',icon:icon[id],css:css[id],glyph:BGLYPH[id],on:tool===id,...(id==='fence'?{model:()=>fenceModel(BELT.lastF||'fpicket'),on:beltFence()}:id==='wall'?{on:tool==='wall'&&!isFence({style:wallStyle})}:id==='level'?{model:()=>lvModel(LV_OPTS[1])}:id==='roof'?{model:()=>roofModel({shape:ROOF.shape,rw:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined})}:{})}));}
+    return[...BCORE,...(clip?[['paste','Paste']]:[])].map(([id,n])=>{if(id[0]==='~'){const r=beltRooms('house').find(r=>r.id===id.slice(1)),f=r&&r.list[0].x;return r?{key:'jump:'+r.id,act:'jump:'+r.id,name:n,price:'Styles ›',model:()=>f.make(f.sty?styNew(f):undefined),jump:r.id,on:id==='~doors'?tool==='door'&&!beltFence():id==='~windows'&&tool==='window'}:null;}return({key:'tool:'+id,act:'tool:'+id,toolId:id,name:n,price:STYLE_TOOLS.has(id)||id==='fence'?'Styles ›':'',icon:icon[id],css:css[id],glyph:BGLYPH[id],on:tool===id,...(id==='fence'?{model:()=>fenceModel(BELT.lastF||'fpicket'),on:beltFence()}:id==='wall'?{on:tool==='wall'&&!isFence({style:wallStyle})}:id==='level'?{model:()=>lvModel(LV_OPTS[1])}:id==='roof'?{model:()=>roofModel({shape:ROOF.shape,rw:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined})}:{})});}).filter(Boolean);}
   const rooms=beltRooms(B.cat),name=BCATS.find(c=>c[0]===B.cat)[1];
   const R0=B.room&&rooms.find(r=>r.id===B.room);if(B.room&&!R0)B.room=null;
   if(!B.room){B.path=name;return rooms.map(r=>{const f=r.list[0].x;return{key:'room:'+r.id,act:'room:'+r.id,name:r.name,price:`${r.list.length} ${r.list.length===1?'thing':'things'}`,model:()=>f.make(f.sty?styNew(f):undefined),room:true,on:false};});}
@@ -117,11 +118,11 @@ function makeSlot(e,i){const G=BELT.G,g=new THREE.Group();g.position.set(slotX(i
 function beltRender(){if(!BELT)return;const B=BELT;
   /* category tabs */
   const sc=Object.values(state.storage||{}).reduce((a,b)=>a+b,0);
-  const tabs=BCATS.map(([id,n])=>`<button data-cat="${id}" class="${B.cat===id&&(B.view==='cat'||id==='structure')?'on':''}" role="tab">${n}</button>`).join('')+`<button data-cat="storage" class="store${B.cat==='storage'&&B.view==='cat'?' on':''}">Storage${sc?` (${sc})`:''}</button>`;
+  const tabs=BCATS.map(([id,n])=>`<button data-cat="${id}" class="${(B.home&&B.cat==='house'?B.home:B.cat)===id&&(B.view==='cat'||id==='structure')?'on':''}" role="tab">${n}</button>`).join('')+`<button data-cat="storage" class="store${B.cat==='storage'&&B.view==='cat'?' on':''}">Storage${sc?` (${sc})`:''}</button>`;
   if($('bcatBtns').innerHTML!==tabs)$('bcatBtns').innerHTML=tabs;
   /* options and breadcrumb */
   if(B.view==='tool'&&!STYLE_TOOLS.has(tool)&&!beltFence())B.view='cat';
-  const opts=tool==='lot'?`<button data-act="snap:1" class="${lotSnap?'on':''}">${LOT_SNAP_T[lotSnap||'']}</button>`:tool==='roof'?ROOF_MATS.map(m=>`<button data-act="rfm:${m.id}" class="rfm ${ROOF.mat===m.id?'on':''}" title="${esc(m.name)}" aria-label="${esc(m.name)}" style="background-image:url(${roofPic(m.id)})"></button>`).join(''):'';if($('beltOpts').innerHTML!==opts)$('beltOpts').innerHTML=opts;
+  const opts=tool==='lot'?`<button data-act="snap:1" class="${lotSnap?'on':''}">${LOT_SNAP_T[lotSnap||'']}</button>`:tool==='roof'?ROOF_MATS.map(m=>`<button data-act="rfm:${m.id}" class="rfm ${ROOF.mat===m.id?'on':''}" title="${esc(m.name)}" aria-label="${esc(m.name)}" style="background-image:url(${roofPic(m.id)})"></button>`).join(''):tool==='wall'&&B.view==='tool'&&!beltFence()?wallOpts():'';if($('beltOpts').innerHTML!==opts)$('beltOpts').innerHTML=opts;
   if(!B.G)return;
   const list=beltList(),key=B.view+'|'+B.cat+'|'+(B.room||'')+'|'+(B.sub||'')+'|'+(B.fs||'')+'|'+list.map(e=>e.key).join(',');
   $('beltPath').textContent=B.path||'';$('beltBack').hidden=!(B.room||B.view==='tool');
@@ -160,14 +161,15 @@ function beltLoop(){requestAnimationFrame(beltLoop);const B=BELT;if(!B||!B.G)ret
 function beltHit(ev){const G=BELT.G,rc=G.cv.getBoundingClientRect();G.ptr.set((ev.clientX-rc.left)/rc.width*2-1,-(ev.clientY-rc.top)/rc.height*2+1);G.ray.setFromCamera(G.ptr,G.cam);
   const h=G.ray.intersectObjects(BELT.slots.map(s=>s.pick),false)[0];return h?h.object.userData.slot:null;}
 function beltPick(s){const e=s.e;
+  if(e.jump){setTool('look');BELT.cat='house';BELT.room=e.jump;BELT.sub=null;BELT.home='structure';BELT.view='cat';renderTray();return;}
   if(e.room){BELT.room=e.act.split(':')[1];BELT.sub=null;beltRender();return;}if(e.dset){BELT.sub=e.dset;beltRender();return;}if(e.fset){BELT.fs=e.fset;beltRender();return;}
   if(e.toolId){const was=tool===e.toolId;BELT.cat='structure';doAct(e.act);BELT.view=(!was&&STYLE_TOOLS.has(e.toolId))||(e.toolId==='fence'&&beltFence())?'tool':'cat';renderTray();return;}
   /* another look of the same thing from the storage: that one instead */if(e.take&&!e.on&&tool==='item'&&itemType===e.take.t)setTool('look');STY.take=e.take||null;doAct(e.act);renderTray();}
 function beltSetup(){BELT={cat:'structure',room:null,view:'cat',slots:[],leaving:[],off:0,vel:0,key:'',G:null,hover:null,drag:null,enter:null,path:''};
   BELT.G=beltInit();
-  $('bcats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;BELT.cat=b.dataset.cat;BELT.room=null;BELT.view='cat';
+  $('bcats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;BELT.cat=b.dataset.cat;BELT.room=null;BELT.home=null;BELT.view='cat';
     if(tool==='item'||tool==='door'||tool==='window'||STYLE_TOOLS.has(tool))setTool('look');renderTray();canvas.focus();});
-  $('beltBack').onclick=()=>{if(BELT.view==='tool'&&(tool==='floor'||tool==='wall')&&BELT.fs)BELT.fs=null;else if(BELT.view==='tool'){if(tool==='door'&&beltFence())setTool('look');BELT.view='cat';}else if(BELT.sub)BELT.sub=null;else BELT.room=null;renderTray();canvas.focus();};
+  $('beltBack').onclick=()=>{if(BELT.view==='tool'&&tool==='floor'&&BELT.fs)BELT.fs=null;else if(BELT.view==='tool'){if(tool==='door'&&beltFence())setTool('look');BELT.view='cat';}else if(BELT.sub)BELT.sub=null;else{BELT.room=null;if(BELT.home){BELT.cat=BELT.home;BELT.home=null;if(tool==='door'||tool==='window'||tool==='item')setTool('look');}}renderTray();canvas.focus();};
   $('beltOpts').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){doAct(b.dataset.act);renderTray();}});
   $('beltLabels').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){doAct(b.dataset.act);renderTray();}});
   const cv=$('beltCv');if(!BELT.G){cv.hidden=true;return;}
