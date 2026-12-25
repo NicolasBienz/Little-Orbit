@@ -467,7 +467,7 @@ body.alscene #bpTip,body.alscene #aBub,body.alscene #cross{display:none}
 body.quit #c{visibility:hidden}
 
 /* floating object icons (storage, sell) over a selected thing */
-#objIcons{position:fixed;z-index:30;display:flex;gap:8px;transform:translate(-50%,-100%);pointer-events:auto}
+#objIcons{user-select:none;-webkit-user-select:none;position:fixed;z-index:30;display:flex;gap:8px;transform:translate(-50%,-100%);pointer-events:auto}
 #objIcons[hidden]{display:none!important}
 /* the height of the thing for a wall in your hand (hangTick, 12w-lot-grid) */
 #hangTag{position:fixed;z-index:29;transform:translate(0,-50%);pointer-events:none;padding:3px 9px;border-radius:10px;border:2px solid rgba(255,255,255,.8);background:rgba(20,28,44,.88);color:#ffe9a0;font-weight:700;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
