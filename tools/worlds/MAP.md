@@ -32,7 +32,7 @@ A new kind of machine: `FAC_KINDS`, `FAC_HOOK`, `facRate`, `facPrice`, `facEv`, 
   Mini bosses `MBS` (13h10a header = manual; a boss = `MBS.D[id]`: body, rig, poses, moves): king, bones, cook, nest, boxer; `MBS.make(id,{c,r,f,lv,g})` → {start,tick,dead,remove}; the chest with teeth 13h10b; hooks into the Maze 13h9z. A tail strike needs `B.ts` 2.5-3 while it hits.
 
 **Atlantis** (`atlantis`) · 13m9* `ATX`: a core (`ATX.sp` things to use, `ATX.F` build steps during the flight, `ATX.tick`), b camp and Commodore Blubb (`atxFloor` = deck and jetty), c chart, journal, pictures, d/e the 17 machines (`S.m[id]`), f treasure and Pico, h gate and star whale (`ATXW`, not in `GNT.list`), i career.
-What stands in the camp is in `ATXC.items`, each made once during the flight, or arriving stutters. Tests: re.sh, then all.sh, `CAR() WALK() TRE() PIC() GAT() RID()`.
+What stands in the camp is in `ATXC.items`, each made once during the flight, or arriving stutters. Tests: re.sh, then all.sh, `CAR() WALK() TRE() PIC() GAT() RIDW()`.
   Pilot fish that shows the way: `ATX_NEXT[id](m)` (13m9g).
 
 **Lumbra** (`magic`) · 13om-13os `LUX`/`lux*`: wand (keys R and G), spells by drawing, three classes, star map (13op), career and orders (13oq), school and duels (13or), rifts, storms, the lost spell, your own tower (13os).
