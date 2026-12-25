@@ -1,0 +1,11 @@
+/* the Maze: CRITICAL and the mark at the crosshair (13zx-maze-marks) */
+.mzCr{position:fixed;left:0;top:0;width:210px;height:60px;pointer-events:none;z-index:4;display:none;will-change:transform}
+.mzCr svg{width:100%;height:100%;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#mzMk{position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;z-index:4;opacity:0}
+#mzMk svg{width:100%;height:100%;overflow:visible;fill:none;stroke-linecap:round}
+#mzMk .o{stroke:#17101c;stroke-width:6.4}#mzMk .i{stroke:#fff;stroke-width:3}
+#mzMk.crit .i{stroke:#ffd0c4}
+#mzMk.kill .o{stroke-width:9}#mzMk.kill .i{stroke:#ff2f3a;stroke-width:5}
+#mzMk.on{animation:mzMk .2s ease-out}#mzMk.kill{animation:mzMkK .5s ease-out}
+@keyframes mzMk{0%{opacity:1;transform:scale(1.25)}40%{opacity:1;transform:scale(.9)}100%{opacity:0;transform:scale(1)}}
+@keyframes mzMkK{0%{opacity:1;transform:scale(2.1) rotate(12deg)}22%{opacity:1;transform:scale(1.1)}36%{transform:scale(1.35)}60%{opacity:1;transform:scale(1.25)}100%{opacity:0;transform:scale(1.5)}}

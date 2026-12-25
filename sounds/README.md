@@ -8,7 +8,7 @@ Made by `tools/bolon/sounds.py` from CC0 recordings:
   cheering and clapping crowd 2, Diesel Truck Idling Front, car-horn, Between two wagons on a train in Argentina, general birdsong, crow (two), sheep pasture, Pouring Into Glass, Sip of coffee, Crickets and Other Insects,
   fireworks exploding 1, Fireworks - explode and fizz.
 - `pno-*` upright piano and `org-*` organ (sampled by Simon Dalzell, Ivy Audio) from the VSCO 2 Community Edition (https://github.com/sgossner/VSCO-2-CE).
-`atl-*` (Atlantis) are made by `tools/atlantis/voices.py`.
+`atl-*` (Atlantis) are made by `tools/atlantis/voices.py`. `spr-*` (shark spray): `tools/atlantis/spray_sounds.py`, sources in `spray_sounds.md`.
 
 ## Lumbra (lum-*)
 

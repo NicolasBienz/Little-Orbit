@@ -1,6 +1,6 @@
 """Pictures of the Beetle while it's being drawn (Cycles, processor only): make_beetle.py --view out.jpg shot [size samples]. shot: a name from SHOTS, or 'ex,ey,ez,tx,ty,tz,fov'"""
 import numpy as np, math, json, os
-COL = dict(plateF=(.8, .8, .78), plateR=(.8, .8, .78), bowl=(.8, .82, .83), bulb=(1, .9, .6), badge=(.1, .12, .2), carpet=(.03, .03, .032), piping=(.02, .018, .016), mirror=(.6, .7, .75), dial=(.02, .02, .02), paint=(.86, .16, .008), wing=(.86, .16, .008), black=(.012, .012, .013), dark=(.02, .02, .022), chrome=(.86, .87, .88), glass=(.75, .85, .85), rubber=(.018, .018, .019), tyre=(.022, .022, .022), rim=(.02, .02, .021), leather=(.03, .024, .02), cloth=(.42, .38, .30), lens=(.95, .95, .92), amber=(.85, .32, .02), red=(.6, .02, .015), white=(.85, .85, .85), metal=(.35, .35, .36), cream=(.8, .72, .5), plate=(.8, .8, .78))
+COL = dict(inpaint=(.80, .14, .008), card=(.03, .024, .02), plateF=(.8, .8, .78), plateR=(.8, .8, .78), bowl=(.8, .82, .83), bulb=(1, .9, .6), badge=(.1, .12, .2), carpet=(.03, .03, .032), piping=(.02, .018, .016), mirror=(.6, .7, .75), dial=(.02, .02, .02), paint=(.86, .16, .008), wing=(.86, .16, .008), black=(.012, .012, .013), dark=(.02, .02, .022), chrome=(.86, .87, .88), glass=(.75, .85, .85), rubber=(.018, .018, .019), tyre=(.022, .022, .022), rim=(.02, .02, .021), leather=(.03, .024, .02), cloth=(.42, .38, .30), lens=(.95, .95, .92), amber=(.85, .32, .02), red=(.6, .02, .015), white=(.85, .85, .85), metal=(.35, .35, .36), cream=(.8, .72, .5), plate=(.8, .8, .78))
 SHOTS = dict(front=(2.6, 1.2, 4.2, 0, .62, .2, 34), side=(6.2, .95, -.05, 0, .66, -.05, 36), back=(2.6, 1.35, -4.4, 0, .62, -.3, 34), nose=(0, .9, 5.6, 0, .66, 0, 24), tail=(0, 1.0, -6.0, 0, .66, 0, 24), top=(0, 7.5, -.05, 0, 0, -.05, 34), wingf=(1.7, .95, 2.7, .55, .6, 1.2, 38), low=(2.2, .28, 3.4, 0, .55, .4, 40), hoodc=(.9, 1.5, 2.6, .1, .75, 1.2, 40), backc=(1.0, 1.35, -3.2, .15, .75, -1.3, 40), eye=(.33, 1.17, -.16, .25, .95, 1.2, 82), inside=(-.1, 1.12, -.95, .1, .85, .6, 80))
 def place(part):
     I = np.eye(3)
@@ -21,8 +21,7 @@ def main(B, argv):
         if env == 'zebra' and n in ('paint', 'wing'): b.inputs['Metallic'].default_value = 1; b.inputs['Roughness'].default_value = 0; b.inputs['Base Color'].default_value = (.9, .9, .9, 1); b.inputs['Coat Weight'].default_value = 0
         return m
     for (part, mt, lod), L in B.m.items():
-        if lod != int(os.environ.get('LOD', 0)): continue
-        P, N, T, S = B.join((part, mt, lod)); M = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))   # y up -> z up: (x, y, z) -> (x, -z, y)
+        P, N, T, S = B.join((part, mt, lod)); mt = mt.split('~')[0]; M = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))   # y up -> z up: (x, y, z) -> (x, -z, y)
         Q = place(part)
         for mir, (R, o) in [(k, x) for x in Q for k in ((1, -1) if part.endswith('|m') or part in ('doorL', 'lf0', 'si0', 'lr0', 'si2', 'rv0', 'wh') else (1,))]:
             P_, N_ = P@R.T+o, N@R.T; p = np.stack([P_[:, 0]*mir, -P_[:, 2], P_[:, 1]], 1); n = np.stack([N_[:, 0]*mir, -N_[:, 2], N_[:, 1]], 1); t = T if mir > 0 else T[:, ::-1]; me = bpy.data.meshes.new(part); me.from_pydata(p.tolist(), [], t.tolist()); me.polygons.foreach_set('use_smooth', [True]*len(me.polygons)); me.materials.append(mat(mt)); me.update()

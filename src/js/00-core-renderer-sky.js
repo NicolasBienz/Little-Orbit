@@ -12,6 +12,14 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 {
 /* floating pictures (sprites) are never aimed at: a raycaster without a camera crashed on them (the icon over a Fabricator) */
 THREE.Sprite.prototype.raycast=()=>{};
+/* A copy of a thing (clone) takes along only the plain part of its notes (userData). three.js writes all of it out as text and reads it back, other things in there and their pictures included: megabytes for a fridge, and an error for a chicken or a
+   fountain (their notes point back at themselves), which stopped the whole game as soon as the Destroy tool touched one */
+{let n=0;const P=(v,up)=>{if(v===null||typeof v!=='object')return typeof v==='function'||typeof v==='symbol'?undefined:v;if(ArrayBuffer.isView(v)||++n>20000)return v;if(v.isVector3||v.isVector2||v.isVector4||v.isQuaternion||v.isColor||v.isEuler||v.isMatrix4||v.isMatrix3||v.isBox3)return v.clone();
+  const A=Array.isArray(v);if(!A){const p=Object.getPrototypeOf(v);if(p!==Object.prototype&&p!==null)return undefined;}if(up.length>8||up.includes(v))return undefined;up.push(v);let o;if(A){o=new Array(v.length);for(let i=0;i<v.length;i++){const q=P(v[i],up);o[i]=q===undefined?null:q;}}
+  else{o={};for(const k in v){const q=P(v[k],up);if(q!==undefined)o[k]=q;}}up.pop();return o;};
+ for(const C of[THREE.Object3D,THREE.Material,THREE.Texture]){const f=C.prototype.copy;C.prototype.copy=function(s,...a){const u=s.userData;s.userData={};try{f.call(this,s,...a);}finally{s.userData=u;}n=0;this.userData=u?P(u,[]):{};return this;};}}
+/* One thing that goes wrong must never stop the game: every part of a frame (13) runs through this. An error is told once, the rest goes on */
+var FERR=new Map();function safe(f,...a){try{return f(...a);}catch(e){const k=f.name||String(f).slice(0,80),n=(FERR.get(k)||0)+1;FERR.set(k,n);if(n===1)console.error(k,e);}}
 const V3=THREE.Vector3;
 let R=10;const WALL_H=3;
 /* ---------- the save store: the only place that reads or writes saved data ----------
@@ -71,7 +79,8 @@ if(renderer.capabilities.isWebGL2){const C=THREE.ShaderChunk,rep=(k,a,b)=>{if(!C
 uniform vec4 uRmA[16];uniform vec4 uRmB;uniform highp sampler2D uRmT[1];float rmId=0.;
 vec3 rmLook(vec3 P){for(int i=0;i<4;i++){if(float(i)>=uRmB.x)break;vec4 a=uRmA[i*4],b=uRmA[i*4+1],c=uRmA[i*4+2],d=uRmA[i*4+3];vec3 q=P-a.xyz*a.w;float Y=dot(q,a.xyz);vec2 S=vec2(b.w,c.w),g=vec2(dot(q,b.xyz),dot(q,c.xyz))*1.5+S*.5;float l=max(0.,floor((Y-.06)/3.));
   if(g.x<=0.||g.y<=0.||g.x>=S.x||g.y>=S.y||Y<-3.||l>=d.z)continue;ivec2 o=ivec2(d.xy)+ivec2(0,int(l)*int(S.y)),k=ivec2(g);vec4 t=texelFetch(uRmT[0],o+k,0);
-  /* a diagonal wall through this square: the other half belongs to the square beside it */if(t.a>.2){vec2 f=fract(g);if(t.a<.7?f.x>f.y:f.x+f.y<1.){int kx=k.x+(t.a<.7?1:-1);if(kx>=0&&kx<int(S.x))t=texelFetch(uRmT[0],o+ivec2(kx,k.y),0);}}
+  /* a diagonal wall through this square: the other half belongs to the square beside it */float ta=floor(t.a*255.+.5);if(ta==128.||ta==255.){vec2 f=fract(g);if(ta<200.?f.x>f.y:f.x+f.y<1.){int kx=k.x+(ta<200.?1:-1);if(kx>=0&&kx<int(S.x))t=texelFetch(uRmT[0],o+ivec2(kx,k.y),0);}}
+  /* a curved wall through it: the line it takes and which square has the other side are in row 247 (12wa3 cvSquares) */else if(ta>.5){vec4 z=floor(texelFetch(uRmT[0],ivec2(int(ta),247),0)*255.+.5);if(dot(fract(g)-.5,(z.xy-128.)/127.)>z.z/255.)t=texelFetch(uRmT[0],o+k+ivec2(int(mod(z.w,3.))-1,int(z.w/3.)-1),0);}
   /* smoothed over the squares of the same room */vec2 h=g-.5,s=vec2(0.);ivec2 m=ivec2(floor(h));h-=floor(h);float W=0.;for(int j=0;j<4;j++){int jx=j-(j/2)*2,jy=j/2;ivec2 e=m+ivec2(jx,jy);if(e.x<0||e.y<0||e.x>=int(S.x)||e.y>=int(S.y))continue;vec4 u=texelFetch(uRmT[0],o+e,0);if(abs(u.b-t.b)>.002)continue;float z=(jx==1?h.x:1.-h.x)*(jy==1?h.y:1.-h.y);W+=z;s+=u.rg*z;}
   s=W>.05?s/W:t.rg;rmId=floor(t.b*255.+.5);return vec3(s,rmId>.5?1.:0.);}return vec3(1.,0.,0.);}
 #if NUM_POINT_LIGHTS > 0
