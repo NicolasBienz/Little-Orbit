@@ -163,6 +163,7 @@ const world=(o,d,far)=>{RC.ray.origin.copy(o);RC.ray.direction.copy(d);RC.near=0
   if(n<s0-.01){wall.hit={wall:1};wall.d=n;wall.p.copy(o).addScaledVector(d,n);wall.n.copy(d).negate();return wall;}
   /* hills the plain ball doesn't know */if(!h||h.object===planet)for(let s=2,l0=1;s<Math.min(n+30,90);s+=2){_a.copy(o).addScaledVector(d,s);const l=_a.length(),y=l-R-groundH(_u.copy(_a).divideScalar(l));if(y<0){const k=l0/(l0-y);n=s-2+2*k;wall.hit={ground:1};wall.d=n;wall.p.copy(o).addScaledVector(d,n);wall.n.copy(_u);return wall;}l0=y;}
   if(h){wall.hit=h;wall.d=h.distance;wall.p.copy(h.point);if(h.face){wall.n.copy(h.face.normal);if(h.object.isInstancedMesh&&h.instanceId!=null){h.object.getMatrixAt(h.instanceId,_m);wall.n.transformDirection(_m);}wall.n.transformDirection(h.object.matrixWorld);if(wall.n.dot(d)>0)wall.n.negate();}else wall.n.copy(d).negate();if(h.object===planet)wall.n.copy(h.point).normalize();}return wall;};
+GUN.world=world;/* the ray through walls, floors, things and ground: {d,hit,p,n} */
 /* dir spread by deg */
 const spreadDir=(d,deg,out)=>{const r=Math.sqrt(Math.random())*deg*D2,a=Math.random()*2*PI;_u.set(0,1,0);if(Math.abs(d.y)>.9)_u.set(1,0,0);_c.crossVectors(d,_u).normalize();_u.crossVectors(_c,d);return out.copy(d).addScaledVector(_c,Math.cos(a)*r).addScaledVector(_u,Math.sin(a)*r).normalize();};
 /* the Red Monster's eyes: a bullet bounces off and the lids snap shut for a moment (only blows hurt them) */

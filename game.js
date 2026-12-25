@@ -51188,6 +51188,7 @@ const world=(o,d,far)=>{RC.ray.origin.copy(o);RC.ray.direction.copy(d);RC.near=0
   if(n<s0-.01){wall.hit={wall:1};wall.d=n;wall.p.copy(o).addScaledVector(d,n);wall.n.copy(d).negate();return wall;}
   /* hills the plain ball doesn't know */if(!h||h.object===planet)for(let s=2,l0=1;s<Math.min(n+30,90);s+=2){_a.copy(o).addScaledVector(d,s);const l=_a.length(),y=l-R-groundH(_u.copy(_a).divideScalar(l));if(y<0){const k=l0/(l0-y);n=s-2+2*k;wall.hit={ground:1};wall.d=n;wall.p.copy(o).addScaledVector(d,n);wall.n.copy(_u);return wall;}l0=y;}
   if(h){wall.hit=h;wall.d=h.distance;wall.p.copy(h.point);if(h.face){wall.n.copy(h.face.normal);if(h.object.isInstancedMesh&&h.instanceId!=null){h.object.getMatrixAt(h.instanceId,_m);wall.n.transformDirection(_m);}wall.n.transformDirection(h.object.matrixWorld);if(wall.n.dot(d)>0)wall.n.negate();}else wall.n.copy(d).negate();if(h.object===planet)wall.n.copy(h.point).normalize();}return wall;};
+GUN.world=world;/* the ray through walls, floors, things and ground: {d,hit,p,n} */
 /* dir spread by deg */
 const spreadDir=(d,deg,out)=>{const r=Math.sqrt(Math.random())*deg*D2,a=Math.random()*2*PI;_u.set(0,1,0);if(Math.abs(d.y)>.9)_u.set(1,0,0);_c.crossVectors(d,_u).normalize();_u.crossVectors(_c,d);return out.copy(d).addScaledVector(_c,Math.cos(a)*r).addScaledVector(_u,Math.sin(a)*r).normalize();};
 /* the Red Monster's eyes: a bullet bounces off and the lids snap shut for a moment (only blows hurt them) */
@@ -51644,7 +51645,7 @@ GUN.add('cannon',{n:'Pocket cannon',cls:'pistol',need:{iron:12,copper:8,wood:4},
  draw:{d:.62,k:{hammer:[[0,0],[.44,0],[.54,42],[.62,42]],gun:[[0,[.04,-.26,-.08,-60,10,10]],[.32,[0,.02,0,16,0,0],'out'],[.46,[0,-.006,0,-5,0,0]],[.62,Z6]]},ev:[[0,g=>{g.ball=0;}],[.52,'snd:click:1:.8']]},
  look:{d:3.4,k:{hammer:[[0,42],[3.4,42]],gun:[[.5,[.07,.07,-.02,12,62,-10]],[1.1,[.07,.072,-.02,16,68,-16]],[1.6,[-.03,.08,-.02,16,-56,18]],[2.1,[-.03,.082,-.02,20,-62,22]],[2.45,[0,.03,-.04,20,10,0]],[2.6,[0,.045,-.04,22,10,0]],[2.75,[0,.028,-.04,20,10,0]],[3.4,Z6]]}},
  idle:[{d:1.7,k:{hammer:[[0,42],[1.7,42]],gun:[[.35,[0,-.03,0,-8,0,0]],[.55,[0,.02,0,6,0,0],'out'],[.9,[0,-.02,0,-5,0,0]],[1.7,Z6]],body:[[.35,{cr:.25,hp:.1}],[.55,{}],[.9,{cr:.15}],[1.7,{}]]}},{d:1.6,k:{hammer:[[0,42],[1.6,42]],gun:[[.4,[.03,.03,.0,54,14,-10]],[1.1,[.03,.032,.0,56,14,-10]],[1.6,Z6]]},ev:[[.6,'puff'],[.75,'puff'],[.9,'puff']]}],
- snd:{shot:[['gc-blun',.9,.86],['gc-boom',.55,.72]]}});
+ snd:{shot:[['gc-blun',.78,.86],['gc-boom',.48,.72]]}});
 
 /* ================= Ace up the sleeve ================= two short fat barrels, one above the other, small enough for a cuff. It shoots out of his sleeve on its own; the barrels tip up on the hinge at the top and two rounds go in */
 const HG=[0,.0640,.0240],OY=[.0540,.0340];
@@ -52233,7 +52234,7 @@ num('burp',{cls:'smg',open:{bolt:.058},need:{iron:20,wood:8},price:4200,rank:2,d
    L:'0 fore grip|.16 .12,-.08,.10 open|.40 pouch two|.62 mag two|.96 mag two|1.10 .05,-.12,0 open|1.34 fore open|1.44 fore grip|1.75 fore grip',
    mag:'0 0|.20 0|.24 0,-.02,0|.40 .10,-.36,.02,0,10,-90 lin|.46 .16,-.62,.02,0,20,-160 lin|.47 off|.50 .15,-.29,-.06,-20,0,-20|.66 .04,-.16,0|.94 0,-.012,0|1.0 0 in',body:'0 0|.2 6,3,0,0,-8,6|.7 4,0,0,0,-16,6|1.1 2,0,0,0,-12,4|1.75 0'},'.22 magout|.44 drop|1.0 magin|1.0 slap|1.42 grab');
 const spin='0 O|.10 0,.03,0,10,0,-6|.20 0,.05,0,-110,0,0 lin|.30 0,.05,0,-230,0,0 lin|.42 0,.04,0,-366,0,0|.50 0,.02,0,-356,0,0';
-num('wasp',{cls:'smg',open:{bolt:.040},need:{iron:14,copper:4},price:3600,rank:1,dmg:.5,rate:18,auto:1,mag:24,ammo:'light',load:'mag',reach:[14,30],spread:{hip:3.4,aim:2.0,move:1.3},
+num('wasp',{cls:'smg',open:{bolt:.040},need:{iron:14,copper:4},price:3600,rank:1,dmg:.62,rate:18,auto:1,mag:24,ammo:'light',load:'mag',reach:[14,30],spread:{hip:3.4,aim:2.0,move:1.3},
   kick:{up:.62,side:.75,back:.014,settle:.13,pattern:[[1,.4],[1,.9],[.7,-.6],[.6,-1],[.6,.8],[.5,1],[.5,-.9]]},aim:{fov:58},slow:1,fire:shot(.0555,{bolt:.040},{stock:'0 0|.02 1.6|.05 0'}),last:last(.0555,{bolt:.040}),reload:A,
   empty:T.on(A,1.12,2.35,{gun:'1.20 S|1.42 -.045,.095,0,16,-18,-26|1.52 -.045,.10,.05,8,-18,-24|1.9 0,.01,0,3,0,1|2.35 O',L:'1.10 .05,-.12,0 open|1.26 bolt grip|1.44 bolt grip|1.53 bolt open|1.84 fore open|1.96 fore grip|2.35 fore grip',bolt:'0 .040|1.28 .040|1.40 .048|1.45 .048|1.49 0 in',body:'1.4 6,0,0,0,-12,8|2.35 0'},'1.34 boltback|1.49 boltin|1.94 grab'),
   look:T(3.4,{gun:'0 O|.4 -.02,.10,.06,16,-40,-20|1.0 -.02,.10,.06,16,-36,-18|1.4 0,.08,.02,10,0,0|1.55 0,.10,.02,-120,0,0 lin|1.70 0,.10,.02,-260,0,0 lin|1.85 0,.10,.02,-400,0,0 lin|2.02 0,.10,.02,-560,0,0 lin|2.22 0,.08,.02,-726,0,0|2.4 0,.06,.02,-714,0,0|3.0 0,0,0,-720,0,0',L:'0 fore grip|.3 fore grip|.5 .16,.02,.10 open|2.4 .14,-.04,.12 open|2.8 fore grip|3.4 fore grip',R:'0 grip trigger|1.3 grip trigger|1.45 grip pinch|2.2 grip pinch|2.35 grip trigger|3.4 grip trigger',body:'0 0|.5 6,0,0,0,-14,8|1.6 0,3,0,0,-14,0|3.4 0'},'1.5 whirl|1.85 whirl|2.3 grab'),
