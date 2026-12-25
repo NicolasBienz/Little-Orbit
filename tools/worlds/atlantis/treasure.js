@@ -1,4 +1,4 @@
-/* the treasure and Pico, played: needs solve.js (PUTAT, USEQ, NODRAW). TRE() = bottle, map, dig, crate, crane, pearl; PIC() = the net, then a tow to a machine */
+/* the treasure and Pico, played: needs solve.js (PUTAT, USEQ, NODRAW). TRE() = bottle, map, dig, crate, crane, pearl; window.PIC() = the net, then a tow to a machine */
 window.SPT=(p,l=1.7)=>{const u=p.clone().normalize(),x=new THREE.Vector3(0,0,1).cross(u).normalize();PUTAT(p,p.clone().addScaledVector(x,l));ATX.rf=-1;const q=atlReach();return q&&q.t;};
 window.TRE=()=>{const o=[],S=PW.S('atlantis'),T=ATX_T,n=()=>Object.keys(PW.S('atlantis').k.a).length;S.jr=1;S.tmap=null;S.bt=0;S.cr={};S.land=0;T.bs=null;ATX.fr=(ATX.fr|31)-24;const run=s=>NODRAW(Math.ceil(s/.05),.05);camera.position.copy(T.bp);run(2);
  fp.p.copy(T.bp).normalize();run(2);o.push(['bottle',T.bo.visible,+(ATL_R-T.bp.length()).toFixed(2),SPT(T.bp)]);atlUse();PW.close();o.push(['map',S.tmap,+atlDepth(atlDir(S.tmap.u,S.tmap.v)).toFixed(1)]);

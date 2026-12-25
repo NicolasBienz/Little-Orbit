@@ -27,3 +27,10 @@ function walPan(){let el=$('walPan');const w=!fp&&tool==='pick'&&selWall?state.w
   el.innerHTML=(fc?'':row('Height','h',h))+(cw||!w&&WSZ.curve?'':fc?'':row('Length','len',WSZ.len))+(w?'':cvShapeRow())+(cw||!w&&WSZ.curve?cvBendRow(bd):'');el.classList.add('on');}
 {const r0=renderTray;renderTray=function(){const r=r0.apply(this,arguments);try{walPan();}catch(e){console.error('walPan',e);}return r;};
  const s0=selectWall;selectWall=function(){s0.apply(this,arguments);walPan();};const d0=deselectWall;deselectWall=function(){d0.apply(this,arguments);walPan();};const t0=setTool;setTool=function(){const r=t0.apply(this,arguments);walPan();return r;};}
+/* ---- small things stand on low walls as they do on tables (what may: onTopOk, 12v7). rec.y = the wall's height, rec.wt 1 = on a wall; gone or another height, and they go to the storage ---- */
+/* the spot on top of a low wall the mouse points at: {c, top}, in steps of a sixth of a square */
+function wallTopAim(P,l){let b=null,bd=1e9;for(const w of Object.values(state.walls)){if(w.lot!==P.lot||(w.l||0)!==l||!w.h||w.bp||isFence(w))continue;const h=wallH(w),q=rayLot(P.F,l*WALL_H+h);if(!q)continue;const[t,o]=wallLocal(w,q[0]/3,q[1]/3),n=Math.max(1,Math.round(wallLen(w)*6));if(t<-.04||t>1.04||Math.abs(o)>.13)continue;const d=Math.abs(o)-h;if(d<bd){bd=d;b={c:wallP(w,cl(Math.round(t*n),0,n)/n),top:h};}}return b;}
+/* something else on the wall too close to c */
+const wallTopBusy=(P,l,c,self)=>Object.entries(state.items).some(([k,it])=>it.wt&&k!==self&&it.lot===P.lot&&(it.l||0)===l&&Math.hypot(it.gx-c[0],it.gy-c[1])<.24);
+function wallTopsCheck(){let W=null;const L=[];for(const[k,it]of Object.entries(state.items||{})){if(!it.wt)continue;W=W||Object.values(state.walls).filter(w=>w.h);if(!W.some(w=>{if(w.lot!==it.lot||(w.l||0)!==(it.l||0)||Math.abs(wallH(w)-it.y)>.02)return false;const[t,o]=wallLocal(w,it.gx,it.gy);return t>-.02&&t<1.02&&Math.abs(o)<.02;}))L.push(k);}if(L.length)topsDrop(L);}
+{const c0=commit;commit=function(){try{if(state)wallTopsCheck();}catch(e){console.error('wallTops',e);}return c0.apply(this,arguments);};}
