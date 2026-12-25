@@ -38,7 +38,6 @@ function mcgEnd(){const G=MCG.on;if(!G)return;MCG.on=null;for(const k in MCG.P)M
 {const o0=hsObj;hsObj=function(H){return H.k==='mc'?H.o:o0(H);};const c0=hsCam;hsCam=function(H,dt,...a){if(H.k!=='mc')return c0(H,dt,...a);const G=MCG.on;if(!G)return;HS.film=1;const c=G.cam||[[1.7,1.5,-1.5],[0,.8,.5],50],e=c[0].isVector3?c[0]:G.w(...c[0]),l=c[1].isVector3?c[1]:G.w(...c[1]);if(G.cut){G.cut=0;G.ce=e.clone();G.cl=l.clone();}if(!G.ce){G.ce=camera.position.clone();G.cl=camera.position.clone().add(camera.getWorldDirection(new V3()).multiplyScalar(2));}const k=1-Math.exp(-dt*4.5);G.ce.lerp(e,k);G.cl.lerp(l,k);camera.position.copy(G.ce);camera.up.copy(G.s.U);camera.lookAt(G.cl);const f=c[2]||50;camera.fov+=(f-camera.fov)*k;camera.updateProjectionMatrix();tpEye.copy(G.cl);};
  const s0=hsStop;hsStop=function(){const G=MCG.on;s0();if(G){MCG.on=null;for(const k in MCG.P)MCG.P[k].visible=false;mcgUI(null);document.body.classList.remove('mcgame');if(G.done)G.done(G.res);}};
  const dn=e=>{if(!MCG.on||dlg||mousePanel()||$('pwPick')&&!$('pwPick').hidden)return;if(e.type==='mousedown'&&e.button!==0||e.type==='keydown'&&e.code!=='Space'&&e.code!=='Escape')return;e.preventDefault();e.stopImmediatePropagation();if(e.code==='Escape'){if(MCG.on.quit)MCG.on.quit();mcgEnd();return;}if(e.repeat)return;MCG.on.hold=true;MCG.on.n++;},up=e=>{if(MCG.on&&(e.type==='mouseup'||e.code==='Space'))MCG.on.hold=false;};
- keysHold(()=>!!MCG.on);/* a slip beside Space opens no menu */
  addEventListener('mousedown',dn,true);addEventListener('keydown',dn,true);addEventListener('mouseup',up,true);addEventListener('keyup',up,true);addEventListener('blur',()=>{if(MCG.on)MCG.on.hold=false;});}
 const mcgH=(p,o={})=>({w:1,p,pole:new V3(1,-.4,-.4),palm:new V3(0,-1,.2),...o});
 function*mcgWait(G,T,f){for(let t=0;t<T;){const dt=yield;t+=dt;if(f)f(Math.min(1,t/T),dt);}}
@@ -96,3 +95,5 @@ function cmpFlames(dt){const s=mcSpot('furnace');if(!s||!s.p||!MC.g)return;let g
     mcgFr(s);g.position.copy(mcgW(s,0,.885,1.255));g.quaternion.copy(s.Q);scene.add(g);}
   g.visible=true;const t=MC.t;CMPFL.s=(CMPFL.s??.6)+(Math.min(1.35,CMPFL.h)-(CMPFL.s??.6))*Math.min(1,dt*5);if(!MCG.on)CMPFL.h=.6;for(const m of g.children){const q=m.userData.q,f=m.userData.f,w=.5+.5*Math.sin(t*f*2.1+q[0]*9),y=Math.min(q[2]*.58*CMPFL.s*(.82+.30*w),.52-Math.abs(q[0])*.5);m.scale.set(q[1]*(1.12-.2*w),Math.max(.05,y),1);m.rotation.z=.10*Math.sin(t*f*1.3+q[0]*5);}}
 {const t0=mcTick;let bad=0;mcTick=function(dt){t0(dt);if(MC.on&&MC.done)try{cmpFlames(dt);}catch(e){if(!bad){bad=1;console.error('flames',e);}}else if(CMPFL.g)CMPFL.g.visible=false;};}
+/* against the clock: a slip onto a menu key does nothing (06b) */
+keysHold(()=>!!MCG.on);

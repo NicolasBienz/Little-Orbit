@@ -2,6 +2,7 @@
      BENCH.house(n)        a two-storey house on the test lot with about 60 things in styles (n: how many of them; 0 = the empty lot)
      BENCH.views()         numbers of the five views: draws and triangles of the whole frame, of the sun's shadow pass alone, JS ms a frame (without and with the drawing calls)
      BENCH.mem()           shapes, pictures and their size
+     BENCH.load()          only the last of these: the home as it is drawn anew with every shape forgotten
      BENCH.pauses()        the longest single pause while a thing is put down, a style changes, the panel opens, a saved home loads (every shape forgotten first)
      BENCH.all()           everything, as text
    The shadow map is small here (SwiftShader), the numbers don't depend on its size, but on the size of the window: how much detail a thing in styles is drawn with goes by pixels. So views() wants r.sh size 1920,1080 (bench.sh does it). */
@@ -35,6 +36,7 @@ B.whos=()=>{const o={};for(const k in B.V){B.V[k]();B.settle();STEP(3,.05);o[k]=
 /* id: only that thing's shapes */B.cold=id=>{if(id){for(const k of[...STY.geo.keys()])if(k.startsWith(id+'|'))STY.geo.delete(k);for(const k in FOOT_C)if(k.startsWith(id+'|'))delete FOOT_C[k];return;}STY.geo.clear();if(STY.jobs){STY.jobs.length=0;STY.by.clear();STY.wait.clear();}for(const k in FOOT_C)delete FOOT_C[k];};
 const quiet=f=>{const R0=renderer.render;renderer.render=()=>{};try{return f();}finally{renderer.render=R0;}};
 const run=(name,f,n=700)=>quiet(()=>{const a=performance.now();f();const first=performance.now()-a;let m=0,late=0,tot=0;let k=0;const D=[];for(let i=0;i<n;i++){const b=performance.now();STEP(1,.016);const d=performance.now()-b;D.push(d);if(d>8)late++;tot+=d;k++;if(i>60&&!(STY.jobs&&STY.jobs.length)&&!STY.want.length&&!FINQ.length)break;}D.sort((a,b)=>b-a);m=D[0];return{at:+first.toFixed(1),longest:+Math.max(first,m).toFixed(1),third:+D[2].toFixed(1),framesOver12:D.filter(d=>d>12).length,frames:k,mean:+(tot/k).toFixed(1)};});
+B.load=()=>{B.cold();return run('',()=>{rebuild();commit();},1500);};
 B.pauses=()=>{/* the first icon of a visit builds the icon light and its shaders, whatever it shows: not counted */iconPic(()=>ITEM_BY.barrel.make({type:'barrel'}));const o={};if(fp)exitFP();B.over(16);const add=(id,s)=>{const k=PUT(id,.6,8,0,{lk:{s},ben:1});addObj('items',k,state.items[k]);commit();return k;},rm=k=>{removeObj('items',k);delete state.items[k];commit();};
  for(const[id,s]of[['bed','iron'],['sofa2','chester'],['statue','whale'],['chair','wing'],['flowers','roses']]){if(!ITEM_BY[id]?.sty)continue;B.cold(id);let k;o['place '+id+' '+s]=run('',()=>{k=add(id,s);});rm(k);}
  {const k=add('chair','farm');B.settle();B.cold('chair');o['change style chair → throne']=run('',()=>{const o2=objs.items.get(k);openPop(o2,400,200);const b=$('popS').querySelector('[data-df="s:throne"]');styPopClick({kind:'items',key:k},b);});rm(k);closePop();}
