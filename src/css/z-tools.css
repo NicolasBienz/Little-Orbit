@@ -8,7 +8,9 @@
 #tkRow small{position:absolute;inset:auto 0 0 0;padding:1px 2px 2px;background:rgba(8,10,20,.72);color:#e6ebf7;font:600 10px/1.05 Fredoka,system-ui;text-align:center}
 .ivR:has(#invItem.tkOn:not([hidden])) .ivYou{display:none}#invItem.tkOn:not([hidden]){aspect-ratio:auto;flex:1;min-height:0}#invItem.tkOn #invItemPic{min-height:120px}
 /* the hoverboard's upgrades, under its looks (13zy-parts-board) */
-#hbRow{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 10px 0}#hbRow[hidden]{display:none}
-#hbRow button{display:grid;justify-items:center;align-content:center;gap:1px;min-width:0;padding:4px 2px 3px;border-radius:9px;border:2px solid rgba(255,255,255,.14);background:#2b3658;color:#e6ebf7;cursor:pointer}
-#hbRow button:hover{border-color:rgba(0,229,255,.6)}#hbRow button:focus-visible{outline:2px solid #fff;outline-offset:1px}#hbRow button[aria-pressed="true"]{border-color:var(--cy);background:#35507a}
-#hbRow svg{width:26px;height:26px}#hbRow small{font:600 10.5px/1.1 Fredoka,system-ui;text-align:center}#hbRow .no{background:#1c2236}#hbRow .no svg{filter:grayscale(1) brightness(.6);opacity:.75}#hbRow .no small{color:#9aa6c4}
+#hbRow,/* the hoverboard's upgrades, under its looks (13zy-parts-board) */
+#drRow{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 10px 0}#hbRow[hidden],#drRow[hidden]{display:none}
+#hbRow button,#drRow button{display:grid;justify-items:center;align-content:center;gap:1px;min-width:0;padding:4px 2px 3px;border-radius:9px;border:2px solid rgba(255,255,255,.14);background:#2b3658;color:#e6ebf7;cursor:pointer}
+#hbRow button:hover,#drRow button:hover{border-color:rgba(0,229,255,.6)}#hbRow button:focus-visible,#drRow button:focus-visible{outline:2px solid #fff;outline-offset:1px}#hbRow button[aria-pressed="true"],#drRow button[aria-pressed="true"]{border-color:var(--cy);background:#35507a}
+#hbRow svg,#drRow svg{width:26px;height:26px}#hbRow small,#drRow small{font:600 10.5px/1.1 Fredoka,system-ui;text-align:center}#hbRow .no,#drRow .no{background:#1c2236}#hbRow .no svg,#drRow .no svg{filter:grayscale(1) brightness(.6);opacity:.75}#hbRow .no small,#drRow .no small{color:#9aa6c4}
+#drRow{grid-template-columns:repeat(3,1fr)}

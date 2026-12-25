@@ -22,7 +22,7 @@ var walledAim=()=>false;/* a wall (no fence) nearer than anything else you aim a
  const T={stick:['Stick','Pick up'],pebble:['Small rock','Pick up'],pine:['Tree','Pick leaves'],boulder:['Boulder','']},learnt=()=>CREATIVE||(profile.res.axe||0)>0&&(profile.res.pickaxe||0)>0;
  const u0=updateBpTip0;let was='';updateBpTip0=function(el){
   if(!learnt()&&!fp.inRocket&&!fp.sit&&!LOTCAM.on){aimCenter();const r=!bpAt(5)&&ripeAt(4.5),t=r&&T[r.rec.type];
-   if(t){const hx=heldItem(),a=r.rec.type==='pine'&&hx==='axe'?'Chop':r.rec.type==='boulder'?(profile.res.pickaxe>0?'Break':''):t[1],h=`<b>${t[0]}</b>`+(a?`<div class="keys"><span>${a==='Chop'||a==='Break'?LMB_ICON:'<kbd class="rc" aria-label="Right click"></kbd>'}${a}</span></div>`:'<div class="keys"><span>Needs a pickaxe</span></div>');
+   if(t){const hx=heldItem(),a=r.rec.type==='pine'&&(hx==='axe'||hx==='chainsaw')?'Chop':r.rec.type==='boulder'?(profile.res.pickaxe>0?'Break':''):t[1],h=`<b>${t[0]}</b>`+(a?`<div class="keys"><span>${a==='Chop'||a==='Break'?LMB_ICON:'<kbd class="rc" aria-label="Right click"></kbd>'}${a}</span></div>`:'<div class="keys"><span>Needs a pickaxe</span></div>');
     if(was!==h||!el.querySelector('.keys')||el.innerHTML!==h){el.innerHTML=h;was=h;}el.classList.add('on');return;}}
   return u0(el);};}
 /* ---- a new player hears one thing at a time ---- */

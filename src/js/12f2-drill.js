@@ -74,7 +74,7 @@ const DRILL_T=2.1;
 function drillStart(x){if(DRILL.on)return true;
   /* still in the bag (the hotbar was full): it swaps places with something on the hotbar that isn't a tool */
   if(!profile.hot.includes('drill')){const junk=k=>!k||!['axe','pickaxe','spear','hoverboard','hoe','hammer','drill'].includes(k);let i=profile.hot.findIndex(k=>!k);if(i<0&&junk(profile.hot[profile.hotSel||0]))i=profile.hotSel||0;if(i<0)i=profile.hot.findIndex(junk);if(i<0)i=5;profile.hot[i]='drill';hotSync();bagSync();hotSig='';renderHot();}
-  hotUse('drill');const C=DRILL.on={t:0,x,rec:x.rec,key:x.key,min:MINERALS[x.rec.min]?x.rec.min:'iron',dur:DRILL_T,face:0};
+  hotUse('drill');const C=DRILL.on={t:0,x,rec:x.rec,key:x.key,min:MINERALS[x.rec.min]?x.rec.min:'iron',dur:DRILL_T/drBite(),face:0};
   const o=objs.items.get(C.key);if(o&&fp)drillStepUp(C,o.getWorldPosition(new V3()),1.15);
   return true;}
 /* on foot he turns to what he drills and steps up to it (as far as `gap` metres), so the chisel comes down where it should */
