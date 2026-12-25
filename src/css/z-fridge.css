@@ -23,3 +23,5 @@ body:has(#frPan:not([hidden])) #bpTip{display:none}
 #frPan .frW{background:linear-gradient(180deg,#d9a261,#9a6433)}#frPan .frW .frIn{background:#6b4423}#frPan .frW .frIn.on{background:linear-gradient(180deg,#fff3d2,#f0d79c)}#frPan .frW .frP{background:#fff3d2}#frPan .frW .frIn .frS::after{background:#b5793f}
 #bpTip small:has(>svg){display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;margin-top:3px}#bpTip small>svg{width:16px;height:16px;flex:none}#bpTip .pwOff{color:#ffb3a6}#bpTip .pwOff svg{color:#6b6880}
 #bpTip .wtOn svg,#bpTip.frT .wtOn svg,.wtP .wtOn svg{color:#4fb8ff}.wtP{margin:0 0 6px}.wtP small{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mut)}.wtP svg{width:18px;height:18px;flex:none;color:#6b6880}
+/* the car's boot: out with the picnic basket (13zy-car-picnic) */
+#frPan .frPic{align-self:flex-start;padding:9px 18px;font-size:17px;background:#ffd83a;border:3px solid #14112b;border-radius:15px;box-shadow:0 3px 0 #14112b}#frPan .frPic:hover{filter:brightness(1.06)}#frPan .frPic:active{transform:translateY(2px);box-shadow:0 1px 0 #14112b}

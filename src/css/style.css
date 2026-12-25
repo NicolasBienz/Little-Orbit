@@ -6,7 +6,16 @@ button:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
 .panel{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:10px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-#boot{position:fixed;inset:0;display:grid;place-items:center;color:var(--cy);font-size:18px;z-index:9;background:var(--bg)}
+#boot{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:20px;padding:24px;text-align:center;color:#fff;font:600 20px var(--cartoon);z-index:9;
+  background:radial-gradient(1.6px 1.6px at 14% 22%,#fff 60%,transparent 70%),radial-gradient(1.3px 1.3px at 31% 71%,#cfe9ff 60%,transparent 70%),radial-gradient(1.6px 1.6px at 72% 18%,#fff 60%,transparent 70%),radial-gradient(1.3px 1.3px at 86% 62%,#ffd9f4 60%,transparent 70%),radial-gradient(1.2px 1.2px at 57% 86%,#fff 60%,transparent 70%),radial-gradient(1.2px 1.2px at 44% 12%,#fff 60%,transparent 70%),radial-gradient(90% 90% at 50% 50%,#22305a,#0d1024)}
+#boot p{margin:0;max-width:34em}
+/* the loading bar: --p = how much of the start's bytes is here (loader.js), shown when it takes longer than 2 seconds. What moves by itself runs on the graphics card, so it goes on while the code is being read */
+#boot .lb{--p:0;position:relative;width:min(320px,70vw);height:14px;border:3px solid #14112b;border-radius:9px;background:#191a45;box-shadow:0 3px 0 #14112b;opacity:0;animation:lbIn .3s 2s forwards}
+#boot .lb i{position:absolute;inset:0;border-radius:5px;overflow:hidden;clip-path:inset(0 calc(100% - var(--p)*1%) 0 0 round 5px);background:linear-gradient(#ffe08a 35%,#ffb52e 36%);transition:clip-path .25s linear}
+#boot .lb i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%);animation:lbGo 1.6s linear infinite}
+#boot .lb svg{position:absolute;left:calc(var(--p)*1%);top:50%;width:50px;height:34px;margin:-17px 0 0 -14px;transition:left .25s linear}
+@keyframes lbIn{to{opacity:1}}
+@keyframes lbGo{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 #top{position:fixed;top:0;left:12px;right:12px;display:flex;justify-content:center;pointer-events:none;z-index:2}
 #top>*{pointer-events:auto}

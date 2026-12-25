@@ -30,7 +30,7 @@ const pose=(T,P)=>{const U=T.U,S=LITTLE.S,M=T.mov;M.updateMatrix();inside(T,P);_
  if(P.mouth!=null){if(T.carMo==null)T.carMo=U.uMouth.value;U.uMouth.value=P.mouth;}else if(T.carMo!=null){U.uMouth.value=T.carMo;T.carMo=null;}
  U.uWl.value=1;
  for(let li=0;li<2;li++){const F=P.feet[li],s=li?1:-1,H=LW.hip[li],N=dirM(_a.copy(F.n)),t=dirM(_b.copy(F.t));t.addScaledVector(N,-t.dot(N)).normalize();
-  const A=toM(_c.copy(F.b)).addScaledVector(N,.105).addScaledVector(t,-LW.BALL),HA=_d.copy(A).sub(H),l=HA.length(),dir=_e.copy(HA).multiplyScalar(1/Math.max(l,1e-4)),kn=_f.set(s*(F.out??.35),1,.35);kn.addScaledVector(dir,-kn.dot(dir)).normalize();
+  const A=toM(_c.copy(F.b)).addScaledVector(N,.105).addScaledVector(t,-LW.BALL),HA=_d.copy(A).sub(H),l=HA.length(),dir=_e.copy(HA).multiplyScalar(1/Math.max(l,1e-4)),kn=_f.set(s*(F.out??.35),F.ku??1,F.kz??.35)/* ku, kz: how much the knee goes up and forward */;kn.addScaledVector(dir,-kn.dot(dir)).normalize();
   const bend=.92*Math.sqrt(Math.max(0,.205*.205-l*l))+(F.bend??.10),l3=Math.max(l/3,.05);
   U.uLg.value[li*3].copy(A);U.uLg.value[li*3+1].copy(H).addScaledVector(HA,.36).addScaledVector(kn,bend*1.2);U.uLg.value[li*3+2].copy(A).addScaledVector(N,l3).addScaledVector(kn,bend*.5);const q=lwTurn(LW.toe[li],N,t,_q);U.uLq.value[li].set(q.x,q.y,q.z,q.w);}
  /* the arms: from his shoulders as they are now to the glove's cuff */
@@ -45,9 +45,9 @@ const pose=(T,P)=>{const U=T.U,S=LITTLE.S,M=T.mov;M.updateMatrix();inside(T,P);_
 /* ---- the hat against the roof ---- told by how high its top would be */
 const hatH=new THREE.Box3(),hatTop=T=>{const k=T.head.children.length+'|'+(T.cfg?.hat||'')+(TOON.cfg.hat||'');if(T.carHk!==k){T.carHk=k;let y=0;T.head.updateMatrixWorld(true);_m.copy(T.head.matrixWorld).invert();T.head.traverse(o=>{if(!o.isMesh||!o.visible||!o.geometry)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();hatH.copy(o.geometry.boundingBox).applyMatrix4(_m1.multiplyMatrices(_m,o.matrixWorld));if(isFinite(hatH.max.y))y=Math.max(y,hatH.max.y);});T.carHt=y;}return T.carHt;};
 const hatBack=T=>{if(T.carHs){T.head.scale.y=T.carHs;T.head.scale.x=T.carHx;T.head.scale.z=T.carHz;T.carHs=0;T.head.position.sub(T.carHp);}};
-const hat=(T,P)=>{hatBack(T);const w=under(P),K=hatOf(T);if(!K||w<=0)return;const h=T.head,s0=h.scale.y,top=hatTop(T);if(top<=0)return;
+const hat=(T,P)=>{hatBack(T);const w=under(P),K=hatOf(T);if(!K)return;const h=T.head;/* beside the open door a wide brim is already narrow */if(w<=0){const g=K[3]?Math.min(1,P.open||0)*ss(1.75,1.35,Math.abs(P.hip[0])):0;if(g>0){const n=1+(K[3]-1)*g;T.carHs=h.scale.y;T.carHx=h.scale.x;T.carHz=h.scale.z;h.scale.x*=n;h.scale.z*=n;(T.carHp||(T.carHp=V())).set(0,0,0);}return;}const s0=h.scale.y,top=hatTop(T);if(top<=0)return;
  _a.set(0,1,0).applyQuaternion(h.quaternion);_b.copy(h.position).addScaledVector(_a,K[0]*s0);_c.copy(_b).applyQuaternion(P.q).add(P.o);const room=roofAt(P)-_c.y-(P.press||0)*.5,need=(top-K[0])*s0;if(need<=room&&!K[3])return;
- const k=1+(cl(room/need,K[1],1)-1)*w;T.carHs=s0;T.carHx=h.scale.x;T.carHz=h.scale.z;h.scale.y=s0*k;if(K[3]){const n=1+(K[3]-1)*w;h.scale.x*=n;h.scale.z*=n;}(T.carHp||(T.carHp=V())).copy(_a).multiplyScalar(K[0]*s0*(1-k));h.position.add(T.carHp);};
+ const k=1+(cl(room/need,K[1],1)-1)*w;T.carHs=s0;T.carHx=h.scale.x;T.carHz=h.scale.z;h.scale.y=s0*k;if(K[3]){const n=1+(K[3]-1)*Math.max(w,Math.min(1,P.open||0));h.scale.x*=n;h.scale.z*=n;}(T.carHp||(T.carHp=V())).copy(_a).multiplyScalar(K[0]*s0*(1-k));h.position.add(T.carHp);};
 /* ================= the driver ================= */
 const SW=CARM.sw,AX=V(...SW.ax).normalize(),LX=V(1,0,0),UPW=V(0,-AX.z,AX.y),WC=V(...SW.p),TURN=4.4;
 /* a spot on the wheel's rim, a from its top (+ towards his right), and which way the rim runs there (upwards for a hand at its side) */
