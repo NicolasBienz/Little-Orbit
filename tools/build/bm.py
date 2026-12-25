@@ -35,6 +35,7 @@ def test(id):
                 k=ev("BMK('b');Object.keys(state.items).find(k=>!JSON.parse(BMSN.a)[0][k])")
                 do(['key','Control+z']);same('a','undo of placing');do(['key','Control+y']);same('b','redo of placing')
                 ev("setTool('pick');STEP(2);1");q=J("JSON.stringify(BMO(%s))"%json.dumps(k))
+                if not q:ev("BMV(5,5,{d:9});STEP(12);1");q=J("JSON.stringify(BMO(%s))"%json.dumps(k))# small: from nearer
                 if exp('nowhere to click it',q):
                     click(*q);i=info();exp('click does not select',i['pop']==k,i['pop'])
                     # turn: right button held
