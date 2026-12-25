@@ -3,7 +3,7 @@
    Every manager gives you a trial shift (BJOBS: carry something from here to there, three times). Do it and you hold the licence: that business's buildings and things turn up in
    your build menu, in the Management tab, for your own planets (x.lic, profile.bolM[id].st: 0 not met, 1 on trial, 2 licensed). Afterwards you can take shifts for money. */
 function bolM(id){const M=profile.bolM=profile.bolM||{};return M[id]||(M[id]={st:0,n:0,done:0});}
-const bolLic=id=>CREATIVE||(id==='fran'?BRC.rank()>=7:/^mg\d$/.test(id)?magLic(+id[2]):!!(profile.bolM&&profile.bolM[id]&&profile.bolM[id].st>=2));
+const bolLic=id=>CREATIVE||(/^cl\d$/.test(id)?clLic(+id[2]):id==='fran'?BRC.rank()>=7:/^mg\d$/.test(id)?magLic(+id[2]):!!(profile.bolM&&profile.bolM[id]&&profile.bolM[id].st>=2));
 /* ================= getting on, sitting down ================= BOL.ride: {o: a seat that moves} or {s: a chair} */
 const _rP=new THREE.Vector3(),_rQ=new THREE.Quaternion(),_rS=new THREE.Vector3(),_rF=new THREE.Vector3(),_rU=new THREE.Vector3(),_rM=new THREE.Matrix4();
 function bolBoard(R){const i=freeSeat(R,0);if(i<0||R.st!=='load'||R.k>.07){toast(R.st==='load'&&i<0?'It\'s full · wait for the next round':'Wait for it to stop, then hop on');return;}R.who[i]={me:1};R.t=Math.min(R.t,R.id==='wheel'?3:4.5);BOL.ride={R,i,o:R.seats[i],n:R.n,yaw:0,t:0};fp.sit={key:'bol',f:fp.f.clone(),hy:fp.y,x:0,zo:0,bol:1};fp.vy=0;fp.pitch=0;fp.swim=false;try{sample('mechanical-latch-heavy',{g:.4,rate:1.1});}catch(e){}toast(`${R.n} · hold on tight!`,true);const D=profile.bolR=profile.bolR||{};D[R.id]=1;if(Object.keys(D).length>=RIDES.length)achieve('bolrides');bolPay({p:_rP.copy(fp.p).multiplyScalar(R+fp.y),on:false},'park',0);}

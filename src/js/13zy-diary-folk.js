@@ -42,8 +42,12 @@ DIARY_SEC.splice(1,0,{id:'h',name:'People',icon:ic,col:'#c4587a'});DY.sel.h=0;
 document.querySelector('#diary .dMarks button[data-s="p"]').insertAdjacentHTML('afterend',`<button data-s="h" style="--c:#c4587a" title="People"><span>${ic}</span><b>People</b></button>`);
 /* weapons, guns, ammunition: their pictures from the bag */
 const ico=id=>new Promise(ok=>ASSET.when('ic_'+id,u=>{if(!u)return ok(null);const m=new Image();m.onload=()=>ok(diaryCanvas(x=>{const k=236/Math.max(m.width,m.height);x.drawImage(m,128-m.width*k/2,128-m.height*k/2,m.width*k,m.height*k);}));m.onerror=()=>ok(null);m.src=u;}));
-const p0=diaryPic;diaryPic=function(s,e){if(s==='t'&&!tkDiary(e.id)&&ASSET.has('img/ic_'+e.id)){const k='t:'+e.id;if(DY.pics[k])return Object.assign({k},DY.pics[k]);diaryQueue(k,()=>ico(e.id));return{k,url:DIARY_BLANK,dark:DIARY_BLANK,pending:1};}
-  if(s!=='h'&&s!=='c')return p0(s,e);if(typeof e.draw!=='function')return p0('c',e);const k='c:'+e.id;return Object.assign({k},DY.pics[k]||(DY.pics[k]=diaryPicOf(e.draw())));};
+/* nothing is drawn while the page opens: a tool's model is built in the queue (12t, one at a time), what can't be held shows its picture from the bag; portraits and drawn faces come 5 ms at a time */
+const PQ=[],PK=new Set();let pt=0;const pump=()=>{pt=0;const t=performance.now();while(PQ.length&&performance.now()-t<5){const[k,f]=PQ.shift();PK.delete(k);let P=null;try{P=DY.pics[k]=diaryPicOf(f());}catch(e){console.warn('diary picture',k,e);continue;}for(const im of document.querySelectorAll('#diary img[data-pk="'+k+'"]'))im.src=im.dataset.dk==='1'?P.dark:P.url;}if(PQ.length)pt=setTimeout(pump,16);};
+const wait=k=>({k,url:DIARY_BLANK,dark:DIARY_BLANK,pending:1}),armour=id=>/^ar[a-z]/.test(id);
+const p0=diaryPic;diaryPic=function(s,e){if(s==='t'&&!OGD[e.id]){const k='t:'+e.id;if(DY.pics[k])return Object.assign({k},DY.pics[k]);const pic=ASSET.has('img/ic_'+e.id);
+    diaryQueue(k,()=>{if(pic&&armour(e.id))return ico(e.id);const m=tkDiary(e.id);return m?diaryShot(m,m.userData.dv||{yaw:.9,roll:-.75,pitch:.05}):pic?ico(e.id):null;});return wait(k);}
+  if(s!=='h'&&s!=='c')return p0(s,e);if(typeof e.draw!=='function')return p0('c',e);const k='c:'+e.id;if(DY.pics[k])return Object.assign({k},DY.pics[k]);if(!PK.has(k)){PK.add(k);PQ.push([k,e.draw]);if(!pt)pt=setTimeout(pump,16);}return wait(k);};
 const mine=()=>DY.sec==='h'||DY.sec==='c',r0=diaryRender,q0=diaryRight;
 diaryRender=function(turn){if(!mine()&&DY.sec!=='t')return r0(turn);const s=DY.sec,L=diaryList(s),d=diaryData()[s],sec=DIARY_SEC.find(x=>x.id===s),l=$('dLeft'),y=l.scrollTop;DY.sel[s]=Math.min(DY.sel[s],L.length-1);
   document.querySelectorAll('#diary .dMarks button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));let h=`<h2>${sec.name}</h2><p class="dCount">Found ${L.filter(e=>d[e.id]).length} of ${L.length}</p>`,w='';
