@@ -71,7 +71,7 @@ def make_lining():
     D, I, O = ringD(QWO, [yw(np.linspace(ze, a, 8)), seg([a, YW(a)], [a, gutz(a)], n=5), along(g, 14)], [0, .15, .5, 1]); P = sideP(D)-sideN(D)*np.array([.012, .017, .026, .030])[:, None, None]; k = np.arange(len(O)) >= 11; k[-1] = False; P[-1][k] = welt(O[k, 0]); fr = np.abs(O[:, 0]-a) < 1e-6; P[-1][fr] = sideP(O[fr])-sideN(O[fr])*RIM; skin(BODY, 'cloth', P, inward(P, sideN(D)))
     h = dense(QWO); rubber_in(BODY, sideP(h), sideN(h), sideP(QWO.mean(0)), True)
     # a soft welt along the gutter, over the doors too
-    z = np.linspace(.455, -1.16, 20); w = welt(z); tube(BODY, 'cloth', w, .0085, 5, cap=False)
+    z = np.r_[.455, .43, .40, .36, .30, np.linspace(.23, -1.16, 17)]; w = welt(z); s = smooth(.28, .42, z); w[:, 0] -= .009*s; tube(BODY, 'cloth', w, .0085-.0055*s, 5, cap=False)      # thin and further in at the pillar's foot, or it peeps out beside the door
     # below the waist: a card, bulging over the wheel
     z = np.r_[a, a-.010, np.linspace(a-.07, -.78, 4), -.82, -.86, -.92, -1.10, -1.31]; y = np.array([.30, .36, .47, .56, .60, .64, .68, .72, .80, .85, .862]); D = np.stack(np.meshgrid(z, y, indexing='ij'), -1); w = YW(z); D[:, -1, 1] = w+.010; D[:, -2, 1] = w+.006; D[:, -3, 1] = np.minimum(D[:, -3, 1], w-.03); d = mix(RIM, .047, smooth(0, .03, a-D[..., 0])); d[:, -1] = .022; arch = (1-smooth(.795, .852, D[..., 1]))*(1-smooth(-.86, -.80, D[..., 0]));      # it stands in the car as a box beside the bench
     X = side(D[..., 0], D[..., 1])-d; X = X-np.maximum(X-.540, 0)*arch; P = np.stack([X, D[..., 1], D[..., 0]], -1); skin(BODY, 'card', P, inward(P, sideN(D)))
@@ -117,7 +117,9 @@ def dashn(x, y): h = .004; n = np.cross(dashf(x, y+h, 0)-dashf(x, y-h, 0), dashf
 def make_dash():
     p = 'body'; x = np.sort(np.r_[-DX[:0:-1], DX, .075, -.075, .225, -.225, .375, -.375, .51, -.51])
     P = np.array([[[a, y, zc(a)+z] for z, y in zip(FZ, FY)] for a in x]); N = gnorm(P); N = N*np.sign(-N[..., 2].sum()); skin(p, 'paint', P, N)
-    top = [(-.030, .9625), (-.0375, .966), (-.041, .976), (-.036, .990), (-.020, 1.000), (.010, 1.005), (.045, 1.012)]; P = np.array([[[a, y, zc(a)+z] for z, y in top] for a in x]); N = gnorm(P); N = N*np.sign((N*V(0, .7, -.7)).sum()); skin(p, 'pad', P, N)
+    top = [(-.030, .9625), (-.0375, .966), (-.041, .976), (-.036, .990), (-.020, 1.000), (.010, 1.005), (.045, 1.012)]; P = np.array([[[a, y, zc(a)+z] for z, y in top] for a in x])
+    for i, a in enumerate(x): l = np.linspace(0, .30, 90); q = TP.at(l, TP.t(l, abs(a))); q = q[np.argsort(q[:, 2])]; P[i, -3:, 1] = np.minimum(P[i, -3:, 1], np.interp(P[i, -3:, 2], q[:, 2], q[:, 1])-[.008, .009, .010])      # it ends under the steel before the windscreen
+    N = gnorm(P); N = N*np.sign((N*V(0, .7, -.7)).sum()); skin(p, 'pad', P, N)
     n = V(0, 0, -1)
     # a chrome line along its lower edge
     a = dashf(x, 0*x+.793, 0*x); skin(p, 'chrome', np.array([a+V(0, -.004, .001), a+n*.0032, a+V(0, .004, .001)]), np.array([np.repeat(unit(V(0, s, -1))[None], len(x), 0) for s in (-.9, 0, .9)]))
