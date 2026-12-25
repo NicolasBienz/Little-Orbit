@@ -106,3 +106,5 @@ PW.def(LXWD,{tabs:[{id:'school',n:'School',html(){const r=PW.rank(LXWD),S=lsS(),
  stats:[{t:'Lessons',key:'lesson'},{t:'Duels won',key:'duel'}]});
 {const on=()=>MAG.on&&MAG.done&&luxHas()&&!BOS.on&&!LSN.on&&!LXDU.on;PW.spot(LXWD,{id:'school',at:()=>LXYD.bp,r:3.2,t:'School of Magic',a:'Look',on,use(){PW.open(LXWD,'school');}});PW.spot(LXWD,{id:'scope',at:()=>LXYD.tp,r:2.2,t:'Star map',a:'Look',on,use(){luxStars();}});PW.spot(LXWD,{id:'dress',at:()=>LXYD.mp,r:2.2,t:()=>luxCls()?'Class: '+LXCL[luxCls()].n:'Class',a:'Change',on:()=>on()&&luxLit()>0,use(){luxClassPan();}});
  PW.goal(LXWD,[{id:'school',t:'Pass a lesson',s:'The yard beside the Library',on:()=>luxHas()&&PW.n(LXWD,'contracts')>0,done:()=>Object.keys(lsS().ls).length>0,pts:20,cr:300},{id:'duel',t:'Win a duel',s:'At the school',on:()=>Object.keys(lsS().ls).length>0,done:()=>PW.n(LXWD,'duel')>0,pts:30,cr:500}]);}
+/* against the clock: a slip onto a menu key does nothing (06b) */
+keysHold(()=>!!(LXDU.on||LSN.on));

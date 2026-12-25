@@ -72,7 +72,7 @@ const BEINGS=()=>{L.length=0;const on=o=>o&&o.visible&&o.parent;
  if(alienP&&alien&&alien.visible&&PET.carry!=='alien'&&!compWith('alien'))add1('alien',alienP,d=>{alienP.copy(d);SQ.dart=null;SQ.mode='stand';SQ.t=1.4;SQ.last=null;},alien);
  if(MONKEY.p&&on(MONKEY.g))add1('monkey',MONKEY.p,d=>{MONKEY.p.copy(d);MONKEY.walk=false;MONKEY.t=2.2;},MONKEY.g);
  if(typeof PIPY!=='undefined'&&PIP.on&&PIPY.P)add1('pip',PIPY.d,d=>PIPY.d.copy(d),PIPY.P.g);if(typeof PIPV!=='undefined'&&PIPV.on&&PIPV.P)add1('pipv',PIPV.d,d=>PIPV.d.copy(d),PIPV.P.g);
- const folk=S=>{for(const N of S)if(N.p&&(N.on===undefined||N.on)&&!N.seat)add1(N,N.p,d=>{const l=N.p.length();N.p.copy(d).multiplyScalar(l>2?l:1);},null);};if(BOL.on)folk(PPL.L);else if(NCP.on)folk(NCP.L);return L;};
+ const folk=S=>{for(const N of S)if(N.p&&(N.on===undefined||N.on)&&!N.seat)add1(N,N.p,d=>{const l=N.p.length();N.p.copy(d).multiplyScalar(l>2?l:1);},null);};if(BOL.on)folk(PPL.L);else if(NCP.on)folk(NCP.L);/* what crosses the road (13zy-car-scenic) */if(CAR.walk)for(const D of CAR.walk)add1(D,D.p,D.set,D.o);return L;};
 const free=d=>waterDist(d)>.35&&Math.abs(gy(d)-CAR.y)<1.2&&!(CAR.api.near(()=>fpBlocked(d,gy(d)))>0);
 const at=(x,z,o)=>CAR.api.dirAt(x,z,o);
 const jump=(B,to,h,T)=>{HOP.set(B.k,{t:0,T,a:B.p.clone().normalize(),b:to.clone(),h,o:B.o});if(B.o&&hearK(B.o.position,14)>.02)busIn('npc',()=>sample(h>1?'whoosh-medium-soft':'whoosh-fast-soft',{g:.16,rate:1.2+Math.random()*.3}));};
@@ -80,7 +80,9 @@ let hc=0;const hopLook=dt=>{if(!own()||CAR.wet>.5)return;const v=CAR.v,sp=Math.a
  for(const B of BEINGS()){if(HOP.has(B.k))continue;_a.copy(B.p).normalize();const c=_a.dot(A.U);if(c<.6)continue;_b.copy(_a).multiplyScalar(R/c).addScaledVector(A.U,-R);const z=_b.dot(A.F)*s;if(z<-1.9||z>reach)continue;const x=_b.dot(A.X)-.5*kap*z*z*s;if(Math.abs(x)>1.12)continue;
   const side=Math.sign(x)||1,z0=_b.dot(A.F);let ok=0;for(const[q,e]of[[side,1.75],[side,2.4],[-side,1.75],[-side,2.4]]){at(q*e+.5*kap*z*z*s,z0+s*.35,_c);if(free(_c)){jump(B,_c,q===side?.55:.95,.42);ok=1;break;}}
   if(!ok){/* no room beside it: over the top */for(const e of[-3.2,-4.2,-5.4]){at(0,s*e,_c);if(free(_c)){jump(B,_c,2.5,.8);ok=1;break;}}if(!ok)jump(B,_a,2.6,Math.max(.8,3.6/sp));}}};
-const hopTick=dt=>{if(!HOP.size)return;const S=BEINGS();for(const[k,H]of HOP){const B=S.find(b=>b.k===k);H.t+=dt;const u=Math.min(1,H.t/H.T);if(B){_a.copy(H.a).lerp(H.b,u*(2-u)).normalize();B.set(_a);}if(!B||u>=1)HOP.delete(k);else H.lift=H.h*4*u*(1-u);}};
+const hopTick=dt=>{if(!HOP.size)return;const S=BEINGS();for(const[k,H]of HOP){const B=S.find(b=>b.k===k);H.t+=dt;const u=Math.min(1,H.t/H.T);if(B){_a.copy(H.a).lerp(H.b,u*(2-u)).normalize();B.set(_a);}if(!B||u>=1){HOP.delete(k);if(k.hopY)k.hopY=0;}else{H.lift=H.h*4*u*(1-u);if(typeof k==='object')k.hopY=H.lift;}}};
+/* people (Bolon, the city) share one drawing: their height goes into their own row's matrix */
+{const m0=pplMat;pplMat=function(N){const m=m0(N);if(N.hopY>0){_up.copy(N.p).normalize().multiplyScalar(N.hopY);m.elements[12]+=_up.x;m.elements[13]+=_up.y;m.elements[14]+=_up.z;}return m;};}
 const liftAll=()=>{for(const H of HOP.values())if(H.o&&H.lift>0)H.o.position.addScaledVector(_up.copy(H.o.position).normalize(),H.lift);};
 /* ================= the horn ================= */
 let hq=0;const animalOf=o=>{const u=o.userData;return u.an||u.A||null;};

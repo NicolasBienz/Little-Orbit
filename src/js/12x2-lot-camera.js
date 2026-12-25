@@ -8,10 +8,10 @@ function lotCamWanted(){return SET.lotcam!==false&&!!fp&&!!fp.tp&&!fp.front&&LOT
 function lotStorey(){try{const F=fpLotUp();if(!F)return lvl;const L=lotAt(F,fp.p,fp.y);return L?storeyOf(L.H):lvl;}catch(e){return lvl;}}
 function lotCamEnter(){LOTCAM.on=true;LOTCAM.dir=fp.f.clone();/* the view keeps its heading across the switch, both ways, so the key you're holding goes on meaning the same way */LOTCAM.saved={cutaway,showAll,viewMode,lvl};
   if(document.pointerLockElement)try{document.exitPointerLock();}catch(e){}
-  cutaway=true;viewMode='up';showAll=false;lvl=lotStorey();rebuild();document.body.classList.add('lotcam');
+  cutaway=true;viewMode='up';showAll=false;lvl=lotStorey();viewSwitch();document.body.classList.add('lotcam');
   if(!LOTCAM.seen&&!profile.lotCamSeen){LOTCAM.seen=true;profile.lotCamSeen=1;saveProfile();toast('On a lot the camera rises: hold the right mouse button to turn it, wheel to zoom, WASD to walk · L turns this view off',true);}}
 function lotCamLeave(relock=true){if(!LOTCAM.on)return;LOTCAM.on=false;if(fp&&!fp.inRocket&&!fp.sit&&!fp.hs&&!flight)fp.f.copy(lotCamFwd(fp.up||fp.p));const S=LOTCAM.saved||{};cutaway=false;showAll=true;viewMode=S.viewMode||viewMode;lvl=S.lvl??lvl;LOTCAM.drag=null;
-  document.body.classList.remove('lotcam');rebuild();if(relock&&fp&&!fp.inRocket)try{lockPointer();}catch(e){}}
+  document.body.classList.remove('lotcam');viewSwitch();if(relock&&fp&&!fp.inRocket)try{lockPointer();}catch(e){}}
 /* every frame, before walking: switch on or off, follow your storey.
    Stepping on or off a lot only counts once it has lasted LOT_WAIT seconds (the user's rule): at the edge the view would flip back and forth */
 const LOT_WAIT=3;
@@ -29,7 +29,7 @@ function lotCamWalk(dt,fw,st){if(!LOTCAM.on||!fp||fp.sit||fp.roll)return false;c
   fpStep(dt,1,0);return true;}
 /* called by the walking camera (05) after it has placed the normal camera: blend toward the lot camera */
 function lotCam(U,eye,dt){if(!(LOTCAM.k>0)||!fp)return;const k=LOTCAM.k,e=k*k*(3-2*k),cf=lotCamFwd(U);
-  const t=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,.9);if(!LOTCAM.tgt)LOTCAM.tgt=t.clone();LOTCAM.tgt.lerp(t,Math.min(1,dt*7));if(LOTCAM.tgt.distanceTo(t)>6)LOTCAM.tgt.copy(t);
+  const t=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,.9);if(!LOTCAM.tgt)LOTCAM.tgt=t.clone();LOTCAM.tgt.lerp(t,Math.min(1,dt*7));if(!(LOTCAM.tgt.distanceTo(t)<=6))LOTCAM.tgt.copy(t);/* written this way round so that a broken number heals too */
   const p=LOTCAM.pitch,d=LOTCAM.dist,cp=LOTCAM.tgt.clone().addScaledVector(cf,-Math.cos(p)*d).addScaledVector(U,Math.sin(p)*d);
   const p0=camera.position.clone(),q0=camera.quaternion.clone();camera.position.copy(cp);camera.up.copy(U);camera.lookAt(LOTCAM.tgt);const q1=camera.quaternion.clone();
   camera.position.lerpVectors(p0,cp,e);camera.quaternion.copy(q0).slerp(q1,e);}

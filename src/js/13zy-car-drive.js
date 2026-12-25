@@ -23,18 +23,24 @@ const dirAt=(x,z,o)=>o.copy(U).multiplyScalar(R+CAR.y).addScaledVector(X,x).addS
 const NR={p:V(),t:-9,i:-1,d:-1,st:null,items:{},walls:{},dm:null};
 const nearWork=()=>{const t=performance.now()/1000;if(NR.st===state&&NR.i===ITMV&&NR.d===(typeof DMV==='undefined'?0:DMV)&&t-NR.t<1.5&&NR.p.distanceTo(CAR.p)*R<4)return;NR.st=state;NR.i=ITMV;NR.d=typeof DMV==='undefined'?0:DMV;NR.t=t;NR.p.copy(CAR.p);NR.items={};NR.walls={};NR.dm=null;
  const me=_a.copy(CAR.p).multiplyScalar(R+CAR.y);for(const k in state.items){const r=state.items[k];if(k===CAR.me)continue;const o=objs.items.get(k);let d;if(o)d=o.position.distanceTo(me);else if(r.p)d=_b.set(r.p[0],r.p[1],r.p[2]).multiplyScalar(R).distanceTo(me);else continue;if(d<15+(r.len||0)*2+(BR[r.type]?25:0))NR.items[k]=r;}
- for(const k in state.walls){const w=state.walls[k],Q=LF.get(w.lot);if(!Q)continue;if(lp(Q,...wallP(w,.5),0).distanceTo(me)<14)NR.walls[k]=w;}};
+ for(const k in state.walls){const w=state.walls[k],Q=LF.get(w.lot);if(!Q)continue;if(lp(Q,...wallP(w,.5),0).distanceTo(me)<14)NR.walls[k]=w;}loadNear();};
 const near=f=>{nearWork();bridgeItems();/* that list is kept for a while: never made from the short one */const i=state.items,w=state.walls,D=DMAP;state.items=NR.items;CAR.all=CAR.all||i;state.walls=NR.walls;DMAP=NR.dm;/* the list of doors goes by which walls there are */try{return f();}finally{NR.dm=DMAP;DMAP=D;state.items=i;state.walls=w;if(CAR.all===i)CAR.all=null;}};
 /* the ground under a point of the car, in metres above its own flat plane at R */
 const groundAt=(x,z)=>{const d=dirAt(x,z,_d),y=CAR.y+z*CAR.th+x*CAR.ph,h=fpGround(d,y,.36);return(R+h)*d.dot(U)-R;};
 /* how deep a point is in something: walls, things, a step too high to climb */
 const penAt=(x,z)=>{const d=dirAt(x,z,_d),y=CAR.y+z*CAR.th+x*CAR.ph,l=(R+y)/Math.max(.2,d.dot(U))-R;let p=fpBlocked(d,l+.12);if(p>0)return p;/* a step only stops the end that leads */if(Math.abs(z)<.9||z*CAR.v<0&&Math.abs(CAR.v)>.3)return 0;const r=groundH(d)-l-.42-.6*Math.max(0,Math.abs(z)-1.2);return r>0?.04+Math.min(.25,r*.5):0;};
+/* what it carries on its roof stands higher than its walls do: [x, z, height] of its corners, against the leaves of low trees (the body itself drives under all of them) */
+const LOAD={bag:[[.38,.05,1.86],[-.38,.05,1.86],[.38,-.75,1.86],[-.38,-.75,1.86]],surf:[[0,.80,1.80],[.26,.1,1.83],[-.26,.1,1.83],[.24,-.8,1.83],[-.24,-.8,1.83],[0,-1.40,1.80]],taxi:[[.30,-.35,1.62],[-.30,-.35,1.62]],rack:[[.45,.1,1.56],[-.45,.1,1.56],[.45,-.8,1.56],[-.45,-.8,1.56]]};
+const CRN=[],_im=new THREE.Matrix4();let LD=null,LH=0,LE=null;
+const loadNear=()=>{CRN.length=0;const r=CAR.on&&CAR.on.rec,k=r&&styLook(ITEM_BY.beetle,r).r;LD=LOAD[k]||null;if(LD&&typeof CTW!=='undefined'&&CTW&&CT_T)for(const i in NR.items)if(NR.items[i].type==='pine'){const e=CTW.L.get(i);if(e&&e.sz)CRN.push({e,I:_im.copy(e.M).invert().clone()});}};
+const loadPen=(x,z)=>{_p3.copy(U).multiplyScalar(R+CAR.y+LH+z*CAR.th+x*CAR.ph).addScaledVector(X,x).addScaledVector(F,z);let m=0;for(const C of CRN){const e=C.e;if(e.at.distanceToSquared(_p3)>25)continue;_q3.copy(_p3).applyMatrix4(C.I);for(const c of CT_T[e.s.v].clumps){const l=Math.hypot((_q3.x-c[0])/c[3],(_q3.y-c[1])/c[4],(_q3.z-c[2])/c[5]);if(l<1){const p=(1-l)*c[4]*e.sz;if(p>m){m=p;LE=e;}}}}return m;},_p3=V(),_q3=V();
+const loadBump=()=>{if(!LD||!CRN.length)return;for(let it=0;it<2;it++){let b=null,bp=.01;for(const q of LD){LH=q[2];const p=loadPen(q[0],q[1]);if(p>bp){bp=p;b=q;}}if(!b)return;LH=b[2];loadPen(b[0],b[1]);const e=LE,k=Math.min(1,Math.abs(CAR.v)/6);bump(b,bp,loadPen);if(e&&k>.06&&!(CTU.uCT.value-e.ts<.8)){e.ts=CTU.uCT.value;ctShake(e,.4+.6*k,CAR.f);ctRustle(e,.6+.4*k);ctShed(e,Math.round(4+9*k));}}};
 const surfAt=()=>MW.on&&MW.inT?mnSurf(CAR.p,CAR.y):poolTop(CAR.p)??(waterDist(CAR.p)>.8||lvDry(CAR.p)?-1e4:-.35);
 /* a move along the planet by x to its left and z ahead */
 const go=(x,z)=>{const L=Math.hypot(x,z);if(L<1e-7)return;_a.copy(F).multiplyScalar(z).addScaledVector(X,x);_b.crossVectors(U,_a).normalize();_q.setFromAxisAngle(_b,L/(R+CAR.y));CAR.p.applyQuaternion(_q).normalize();CAR.f.applyQuaternion(_q);frame();};
 const turn=a=>{CAR.f.applyAxisAngle(U,a);frame();};
 /* a bump: out of it, off it, and round */
-const bump=(q,p)=>{const[x,z]=q,e=.07,gx=penAt(x+e,z)-penAt(x-e,z),gz=penAt(x,z+e)-penAt(x,z-e);let nx=-gx,nz=-gz,l=Math.hypot(nx,nz);if(l<1e-5){nx=-x;nz=-z;l=Math.hypot(nx,nz);}nx/=l;nz/=l;go(nx*Math.min(p,.12),nz*Math.min(p,.12));
+const bump=(q,p,pen=penAt)=>{const[x,z]=q,e=.07,gx=pen(x+e,z)-pen(x-e,z),gz=pen(x,z+e)-pen(x,z-e);let nx=-gx,nz=-gz,l=Math.hypot(nx,nz);if(l<1e-5){nx=-x;nz=-z;l=Math.hypot(nx,nz);}nx/=l;nz/=l;go(nx*Math.min(p,.12),nz*Math.min(p,.12));
  const vx=CAR.u+CAR.w*z,vz=CAR.v-CAR.w*x,vn=vx*nx+vz*nz;if(vn<0){const arm=z*nx-x*nz,j=-vn*(vn<-2?1.38:1.02)/(1+arm*arm/1.5);CAR.u+=j*nx;CAR.v+=j*nz;CAR.w=cl(CAR.w+j*arm/1.5,-3,3);const k=clamp1((-vn-.8)/9);if(k>0&&CAR.hit.t>.12){CAR.hit={t:0,k,side:nx,n:(CAR.hit.n||0)+1};CAR.vy+=k*1.5;CAR.vt+=-nz*k*-2.4;CAR.vp+=nx*k*2;bang(x,z,k);}}};
 const bang=(x,z,k)=>{const w=dirAt(x*1.45,z*1.1,V()).multiplyScalar(R+CAR.y+.5);for(let i=0;i<3+k*4;i++)lwPuff(w,U,_a.copy(X).multiplyScalar((Math.random()-.5)*4).addScaledVector(F,(Math.random()-.5)*4).clone(),.10+k*.10);};
 /* ---- one step ---- */
@@ -59,7 +65,7 @@ const step=(dt,I)=>{const top=carTop(),wetD=surfAt()-near(()=>groundH(CAR.p)),de
  if(sp>top*1.08)CAR.v*=1-dt;
  turn(dw);go(CAR.u*dt,CAR.v*dt);
  /* bumps */
- const all=(CAR.rn=(CAR.rn||0)+1)%3===0||Math.abs(CAR.v)<1||CAR.hit.t<.5;/* the end that leads every step, the rest every third */near(()=>{let left=0;for(let it=0;it<3;it++){let b=null,bp=1e-3;for(const q of RING){if(!all&&q[1]*CAR.v<.9)continue;const p=penAt(q[0],q[1]);if(p>bp){bp=p;b=q;}}left=b?bp:0;if(!b)break;bump(b,bp);}CAR.jam=left>.03?(CAR.jam||0)+dt:0;});
+ const all=(CAR.rn=(CAR.rn||0)+1)%3===0||Math.abs(CAR.v)<1||CAR.hit.t<.5;/* the end that leads every step, the rest every third */near(()=>{let left=0;for(let it=0;it<3;it++){let b=null,bp=1e-3;for(const q of RING){if(!all&&q[1]*CAR.v<.9)continue;const p=penAt(q[0],q[1]);if(p>bp){bp=p;b=q;}}left=b?bp:0;if(!b)break;bump(b,bp);}CAR.jam=left>.03?(CAR.jam||0)+dt:0;loadBump();});
  corner(dt,I);
  /* the body: gravity less what the speed round the ball takes off it, the springs, squat and dive, leaning out of bends */
  const acc=(CAR.v-v0)/dt;CAR.vy+=(Fz-g+Math.min(g*.55,CAR.v*CAR.v/R))*dt;CAR.vt+=(Mt/1.05+cl(acc,-14,8)*.62*grip-CAR.vt*(n?1.2:.5)-(n?0:CAR.th*1.5))*dt;CAR.vp+=(Mp/.52+cl(CAR.v*CAR.w,-12,12)*1.05*grip-CAR.vp*(n?1.2:.5)-(n?0:CAR.ph*1.5))*dt;

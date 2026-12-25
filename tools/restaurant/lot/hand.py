@@ -5,7 +5,7 @@ sys.path.insert(0,os.path.join(os.path.dirname(__file__),'../../bolon/play'))
 from pd import *
 SECS=float(sys.argv[1]) if len(sys.argv)>1 else 300;STAFF=sys.argv[2] if len(sys.argv)>2 else '{}';BAG=sys.argv[3] if len(sys.argv)>3 else '30'
 do([['move',640,300]])
-print(ev('START(%s,{food:0,bag:%s})'%(STAFF,BAG)))
+print(ev('START(%s,{food:%s,bag:%s})'%(STAFF,'60' if 'cook' in STAFF else '0',BAG)))
 print(ev('''fp.tp=false;window.DNW=q=>{const V=RSL.V,p=q.q||q.p,w=V.way({p:fp.p.clone().multiplyScalar(R+fp.y)},{p});return w.map(a=>a[0].toArray())};
 window.DNT=()=>{const P=['serve','give','calm','order','fetch','cook','clear','wash','greet','talk'],L=(RSL.todo||[]).slice().sort((a,b)=>P.indexOf(a.k)-P.indexOf(b.k));return L};
 window.DNS=()=>{const o=rslReach(),t=$('bpTip');return JSON.stringify({act:!!RSL.act,car:RSL.carry&&RSL.carry.k,hs:fp.hs&&fp.hs.k,dlg:!!dlg,inv:mousePanel(),r:o&&o.k,L:DNT().map(o=>[o.k,o.id||'']),d:rslSave().day,s:rslStars(),cr:state.credits,t:t&&t.classList.contains('on')?t.innerText.replace(/\\n+/g,' · '):''})};1'''))

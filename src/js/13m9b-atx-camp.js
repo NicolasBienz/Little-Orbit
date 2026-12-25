@@ -83,7 +83,7 @@ function atxBlubbTick(dt,t){const P=ATXC.P,B=ATXB,sw=atxS().swim;if(!P)return;co
   P.step(Math.min(dt,.05));}
 const VOICE_ON=()=>dlg&&(performance.now()-(ATXC.vt||0))/1000<Math.min(3.4,(dlg.lines[dlg.i]||'').length*.05);
 /* ---- a conversation ---- lines, then answers [[text, fn]...]; done() when it closes without one */
-function atxSay(lines,ans){openDlg('bol_atx','Commodore Blubb',lines);DLG_PITCH.bol_atx=0;dlg.atx=1;dlg.ans=ans||null;const e=$('dlg');e.classList.add('low','pw');e.style.setProperty('--acc','#2fc4c0');bolAnsShow();}
+var atxSay=function(lines,ans){openDlg('bol_atx','Commodore Blubb',lines);DLG_PITCH.bol_atx=0;dlg.atx=1;dlg.ans=ans||null;const e=$('dlg');e.classList.add('low','pw');e.style.setProperty('--acc','#2fc4c0');bolAnsShow();}
 {const s0=showDlg;showDlg=function(){s0();if(dlg&&dlg.id==='bol_atx'){ATXC.vt=performance.now();magVoice('blubb',Math.min(3.4,(dlg.lines[dlg.i]||'').length*.05));}};}
 /* ---- the flag, the game's own things, solid Blubb ---- */
 ATX.F.push(function*(G){atxCF();atxBlubbMake(G);yield;const m=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide,map:atxFlagTex()});m.onBeforeCompile=sh=>{sh.uniforms.uT=ATXC.uT=ATXC.uT||{value:0};sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position;{float k=position.x/1.3;transformed.z+=k*.16*sin(position.x*5.-uT*5.);transformed.y-=.10*k*k+.02*k*sin(uT*3.);}');};const f=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.85,14,2).translate(.65,0,0),m);f.castShadow=true;f.raycast=()=>{};atxStand(f,atxCF(),ATXC.r0,-4.2,4.1,3.1,.6);f.userData.lsw=1e9;G.add(f);ATXC.flag=f;yield;
