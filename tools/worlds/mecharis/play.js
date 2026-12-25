@@ -8,7 +8,7 @@ const aim=(d,dt)=>{v.copy(d).addScaledVector(fp.p,-d.dot(fp.p));if(v.lengthSq()<
 /* up and down: to the thing's middle, a metre up */
 const tilt=(d,dt)=>{camera.getWorldDirection(u);v.copy(d).multiplyScalar(R+mecH(d)+1).sub(camera.position).normalize();const a=Math.asin(Math.max(-1,Math.min(1,v.dot(fp.p))))-Math.asin(Math.max(-1,Math.min(1,u.dot(fp.p))));look(0,-Math.max(-2.5,Math.min(2.5,a*5))*dt/(.0025*SET.sens/100));return a;};
 window.PMW=(o,secs,dt=.05)=>{const T=M.t+secs,out=[],key=(k,on)=>{if(!!M.keys[k]===!!on)return;M.keys[k]=on;out.push([on?'kd':'ku',k]);},stop=()=>{for(const k of['w','Shift','a','d'])key(k,0);},f=o.d?eval('()=>('+o.d+')'):null,r0=renderer.render;renderer.render=()=>{};let done='';
- try{while(!out.length&&!done){if(M.t>=T){done='time';stop();break;}STEP(1,dt);M.t+=dt;if(M.t>=M.w){M.w+=60;M.inc.push(Math.round(state.credits-M.lcr));M.lcr=state.credits;}
+ try{while(!out.length&&!done){if(M.t>=T){done='time';stop();break;}STEP(1,dt);M.t+=dt;/* the build menu runs on a loop of its own */if(!fp&&BELT&&BELT.G&&BELT.slots){const g=BELT.G.r;if(!g.nod){g.nod=1;g.render=(s,c)=>{s.updateMatrixWorld();c.updateMatrixWorld();};}beltLast=performance.now()-50;beltLoop();}if(M.t>=M.w){M.w+=60;M.inc.push(Math.round(state.credits-M.lcr));M.lcr=state.credits;}
    const r=PW.rank('mecharis');if(r!==M.lr){M.lr=r;L(`### RANK ${r} ₵${Math.round(state.credits)}`);}const g=(fp?$('pwHud')?.textContent:$('mcfGoal')?.textContent)||'';if(g&&g.split('·')[0]!==M.gt){M.gt=g.split('·')[0];L('SEES '+g.slice(0,120));}
    if(CIN.on){stop();if(!M.film)L('a film');M.film=1;continue;}if(M.film){M.film=0;L('film over');}
    if(dlg&&!o.talk){stop();done='talk';break;}if(!f)continue;if(!fp){done='no fp';break;}

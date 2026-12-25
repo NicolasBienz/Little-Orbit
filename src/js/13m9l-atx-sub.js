@@ -5,7 +5,7 @@
 var ASB={G:null,p:new THREE.Vector3(),q:new THREE.Quaternion(),P:{},L:{},lv:'',dev:0,put:0,arm:[0,0,0,0,.25],lamp:0,peri:0,hatch:0,rud:0,elev:0,yoke:0,lev:0,ned:[0,0,0],spin:0,rpm:0,bob:0,inside:0};
 /* the mooring: beside the jetty, its nose to the open sea [x, z on the island, yaw]; how deep it lies: its middle over the water */
 const SUB_AT=[12.35,25.6,.16],SUB_FL=-.12,SUB_NEAR=17,SUB_MID=46,SUB_FAR=150;
-const subGot=()=>atxS().sub===9||CREATIVE,subHere=()=>!!(ATL.on&&ATX.made&&(ASB.dev||subGot()||atxS().sub>0));
+const subGot=()=>atxS().sub===9||CREATIVE,subHere=()=>!!(ATL.on&&ATX.made&&1);
 function subDev(on=1){ASB.dev=on?1:0;ASB.put=0;return on?'at the jetty':'gone';}
 const _suA=new THREE.Vector3(),_suB=new THREE.Vector3(),_suC=new THREE.Vector3(),_suD=new THREE.Vector3(),_suQ=new THREE.Quaternion(),_suQ2=new THREE.Quaternion(),_suM=new THREE.Matrix4();
 /* a place on the boat → the world, and back */
