@@ -43,7 +43,7 @@ def bake(rays=44, near=.42):
                 far /= rays; hid /= rays; c = sum(t.ray_cast(Vector(X[j]+n*.004+V(0, .012, 0)), Vector(u), 3.)[3] is not None for u in sky); v = seen[key] = (np.clip(1-1.05*hid, .12, 1)*(.60+.40*min(1, far/.42)), 1. if c > 3 or k[0] == 'wh' else 0.)
             o[j] = v
         if flat: o[:, 0] = 1
-        if k[1].split('~')[0] in ('paint', 'wing'): w = ((X-X*[0, 0, .6]-V(0, .7, 0))*M).sum(1) > 0; o[w, 0] = 1-(1-o[w, 0])*.30      # big smooth skins, few points: the game's own shading does it there
+        if k[1].split('~')[0] in ('paint', 'wing'): w = ((X-X*[0, 0, .6]-V(0, .7, 0))*M).sum(1) > 0; o[w, 0] = 1-(1-o[w, 0])*.30; o[w, 1] = 0      # big smooth skins, few points: the game's own shading does it there
         if k[1] == 'cloth': o[:, 0] = np.maximum(o[:, 0], .58)      # its edges lie behind one another: no smudges there
         o[:, 0] *= S; out[k] = o
     return out
