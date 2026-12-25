@@ -1,0 +1,23 @@
+/* The Red Monster fought with real mouse and keys (hand.py sends them). HAND(o) = a person: BBOT's head (boss.js) on hands that can only move a mouse and press keys. Nothing is placed, aimed or hit by the script:
+   the view turns by mouse movement at most .turn radians a second, the sword swings by a left click, purple ones near by are hit the same way. HT() = one frame: runs the game, answers with what the hands do next. */
+(()=>{window.HAND=(o={})=>{const W=window.HW={dx:0,dy:0,ev:[],t:0,o,log:[],deaths:0,k:new Set()},turn=o.turn||7,px=1/(.0025*SET.sens/100),dt=1/30;
+  const key=(c,on)=>{if(on!==W.k.has(c)){on?W.k.add(c):W.k.delete(c);W.ev.push([on?'hold':'let',c]);}},tap=c=>{W.ev.push(['hold',c]);W.tap=c;};
+  const yaw=d=>{const v=d.clone().addScaledVector(fp.p,-d.dot(fp.p));if(v.lengthSq()<1e-9)return 0;v.normalize();return Math.atan2(new V3().crossVectors(fp.f,v).dot(fp.p),fp.f.dot(v));},cl=(v,m)=>Math.max(-m,Math.min(m,v));
+  const AIM=(d,_,k=6)=>{const a=yaw(d);W.dx=-cl(a*Math.min(k,10)*dt,turn*dt)*px;if(!W.eye)W.dy=cl((fp.pitch-(o.pitch??.05))*5*dt,2*dt)*px;return a;};
+  /* looks at a point; true once the crosshair is on it */
+  const LOOKAT=p=>{const e=camera.getWorldPosition(new V3()),v=p.clone().sub(e).normalize(),a=yaw(v),q=Math.asin(cl(v.dot(fp.p),1))-fp.pitch;W.dx=-cl(a*9*dt,turn*dt)*px;W.dy=-cl(q*9*dt,turn*dt)*px;W.eye=1;return Math.abs(a)<.09&&Math.abs(q)<.09;};
+  const click=()=>{W.ev.push(['down']);W.up=1;};
+  let s=BBOT.toString();const sub=(a,b)=>{if(!s.includes(a))throw new Error('hand.js: '+a.slice(0,60));s=s.split(a).join(b);};
+  s=s.replace(/^\(([^]*?)\)=>\{/,'function*($1){');sub("K=(c,on)=>{if(on&&!keys.has(c))DOWN(c);if(!on&&keys.has(c))window.UP(c);}","K=key");sub("DOWN('Space');window.UP('Space')","tap('Space')");
+  sub("if(b.d-b.r<3.3&&t-last>.7){last=t;LOOKAT(b.w);STEP(1,dt);BOSS.tries=(BOSS.tries||0)+1;fpInteract('click');}","if(b.d-b.r<3.6&&LOOKAT(b.w)&&t-last>.7){last=t;click();}");
+  sub("if(BEAT.test!=null&&BEAT.on)BEAT.test+=dt;","");s=s.replace(/STEP\(1,dt\);/g,'yield t;');s=s.replace("renderer.render=()=>{};const H=","const H=");
+  /* purple ones within reach are hit with the sword, not wished away */
+  s=s.replace(/if\(!o\.still&&\(kt-=dt\)<=0\)\{/,"if(false){");s=s.replace("const me=bhMe();if(!me)break;","const me=bhMe();if(!me){yield t;continue;}{const m=!fp.jy&&!BOSS.standOn&&MZ.mons.find(E=>E.hall&&!E.dead&&!E.ent&&E.near<3.2);if(m){K('KeyW',false);if(LOOKAT(mzWorld(m).clone().addScaledVector(fp.p,.5))&&t-last>.5){last=t;click();}yield t;continue;}}");
+  W.g=eval('('+s+')')(o.secs||240,{dodge:1,react:.25,see:.85,...o});return'ok';};
+window.HT=()=>{const W=HW,S=()=>({shut:BOSS.eyes.filter(e=>e.shut).length,hp:Math.round(profile.hp),y:+fp.y.toFixed(1),noSJ:+(BOSS.noSJ||0).toFixed(1),mode:BOSS.mode,mons:MZ.mons.filter(e=>e.hall&&!e.dead).length,on:BOSS.standOn?BOSS.standOn.i:-1});
+  W.dx=W.dy=W.eye=0;W.ev=[];if(W.tap){W.ev.push(['let',W.tap]);W.tap=0;}if(W.up){W.ev.push(['up']);W.up=0;}
+  if(BEAT.test!=null&&BEAT.on)BEAT.test+=1/30;const hp0=profile.hp,sh0=S().shut;RSTEP(1,1/30);W.t+=1/30;const n=S(),why=BOSS.whyT!=null&&BOSS.t-BOSS.whyT<.2?BOSS.why:'';
+  if(profile.hp<hp0-.5)W.log.push([+W.t.toFixed(1),'hit -'+(hp0-profile.hp).toFixed(0),why,JSON.stringify(n)].join(' '));if(n.shut!==sh0)W.log.push(W.t.toFixed(1)+' EYE '+n.shut+' '+JSON.stringify(n));
+  let r;try{r=W.g.next();}catch(e){return JSON.stringify({end:'ERR '+e.message,log:W.log});}
+  if(r.done||BOSS.dead||VIT.down||n.mode==='sleep'&&W.t>8)return JSON.stringify({end:r.done?'time':BOSS.dead?'WON':VIT.down?'fainted':'asleep',t:+W.t.toFixed(1),n,log:W.log,bot:r.value});
+  return JSON.stringify({dx:Math.round(W.dx),dy:Math.round(W.dy),ev:W.ev});};return'ok';})()
