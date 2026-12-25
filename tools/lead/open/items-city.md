@@ -1,9 +1,9 @@
 # Corner Store city (branch claude/items-city): where it stands, 25 Dec
 
 ## FINISHED (gate of all planets OK on ad939a6a; later commits only tried on the city)
-- Income: bot about 190 a minute at rank 3, 870-1,050 at rank 8. Evening card with a client for next time (13c9b).
+- Income: bot 68-275 a minute at ranks 1-3 (about 190 on average), 550-1,050 at ranks 8-9. Evening card with a client for next time (13c9b).
 - Drawing with all 8 plots built: Low 590-700 draws, Medium 830-980 (13c8b; small addition WL.far in 12wa-walls).
-- A car drives through the district, traffic light, signs (13c9c, header = manual; test NCR.go('mint')).
+- A car drives through the district, traffic light, signs (13c9c, header = manual; test NCR.go()).
 - Festival plays Bolon's fairground organ (tunePlay 'rueda', recorded samples).
 - Tower at rank 7: built by the bot, all 7 points ticked, handed over.
 - Old save: `sh tools/saves/half-store.sh SAVE.json eb68248`: finished commission hands over, the open one keeps its list, plot 1 stays yours.
@@ -28,7 +28,7 @@
 ## FAULTS YOU KNOW OF
 - Contracts taken before c.nv=2 aren't charged for unspent materials at all (on purpose, in the player's favour).
 - An old open commission may show a lower value than before (walls cost nothing now).
-- The bot can't finish "glass" (no Neon wall thing) or always "caps" (2 Fifties things); "castle" and "twins" were never finished by it. Looks like the bot, not proven.
+- The bot fails some commissions that ask for 2 things in a style ("glass", "castle", "caps", sometimes "twins"): it finds 0 or 1 that fit. Looks like the bot; not proven that a player always can.
 
 ## FOR CLAUDE.md
 - 13c7b list and labels in build mode, NCB.weak(u). 13c9b LIFE = calls, inspections, festival, evening card; a call = a row in CALL; LIFE.go('leak'|'fuse'|'parcel'|'lamp'|'insp'|'fest').
