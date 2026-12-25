@@ -1,5 +1,5 @@
 /* AUD(dt,to): play the day from sunrise to clock `to` and count what's wrong */
-window.AUD=(dt=.05,to=.72,o={})=>{renderer.render=()=>{};const S0={};const T0=new Date();let t=performance.now()/1000;const q=bolClock()[0];profile.skyT=(profile.skyT||0)+((.0005-q+1)%1)*dayLen();BOL.warm=null;BOL.off=0;bolSpawn(bolClock()[1]);
+window.AUD=(dt=.05,to=.72,o={})=>{renderer.render=()=>{};const S0={};const T0=new Date();let t=performance.now()/1000;/* on arrival the day so far is still being played, with the clock behind */BOL.warm=null;BOL.off=0;const q=bolClock()[0];profile.skyT=(profile.skyT||0)+((.0005-q+1)%1)*dayLen();BOL.warm=null;BOL.off=0;bolSpawn(bolClock()[1]);
  const L=dayLen(),n=Math.round(to*L/dt),r={dt,ov:0,ovW:0,out:0,stuck:0,pt:0,off:{},ovk:{},poses:{},sec:0,err:0},st=new Map(),key=N=>(N.mgr||(N.staff?'staff':'vis'))+(N.pose)+'@'+N.at;
  const base=t;BOL.off=0;for(let i=0;i<n;i++){BOL.off=i*dt;t=base+i*dt;if((BOL.off%1)<dt)chivaTick(bolClock()[0],t);if(i%Math.max(1,Math.round(.4/dt))===0)bolRides(Math.max(dt,.4),t);chivaTick(bolClock()[0],t);pplAll(dt,t);
   if(i%Math.max(1,Math.round(1/dt))===0){r.sec++;const A=PPL.L.filter(N=>N.on);r.pt+=A.length;for(const N of A){r.poses[N.pose]=(r.poses[N.pose]||0)+1;}

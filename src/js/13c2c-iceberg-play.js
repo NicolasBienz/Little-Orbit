@@ -85,7 +85,9 @@ function bergHud(q){let e=$('bergHud');const P=BERG.P,on=!!q&&q.r<BG_LAKE+7&&fp&
 /* ---- every frame in the city ---- */
 function bergLeave(){if(!BERG.f)return;bergStop();BERG.f=null;BERG.for=null;BERG.fl=null;BERG.dance=false;BERG.on=false;BERG.camOut=null;BERG.live=0;BERG.oth={};BERG.party=0;planetMat.uniforms.uBg.value.w=0;bergListen(false);bergMusStop(.5);if(BGV)BGV.g.visible=false;if(SMP.buf['music-berg']){delete SMP.buf['music-berg'];delete SMP.wait['music-berg'];}const e=$('bergHud');if(e)e.hidden=true;}
 function bergTick(dt){if(LND.on&&LND.t<.3)return;/* the skyline is being put up in those frames */if(!bergHere()||!MODEL.iceberg||!MODEL.bergdeck){bergLeave();return;}
-  if(BERG.for!==state){const j=JSON.stringify(state.berg);if(BERG.f)bergLeave();BERG.f=bgFrame(state.berg);BERG.for=state;if(BGV&&BGV.id!==j){scene.remove(BGV.g);BGV=null;}if(!BGV){BGV=bergBuild(BERG.f);BGV.id=j;}BERG.g=BGV.g;}
+  if(BERG.for!==state){const j=JSON.stringify(state.berg);if(BERG.f)bergLeave();if(BGV&&BGV.id!==j){scene.remove(BGV.g);BGV=null;}
+    /* the first time: over several frames; until it's all there the lake is just a lake */if(!BGV){if(!BERG.job||BERG.job.id!==j)BERG.job={id:j,it:bergBuild(bgFrame(state.berg))};const t0=performance.now();do{const r=BERG.job.it.next();if(r.done){BGV=r.value;BGV.id=j;BERG.job=null;}}while(!BGV&&performance.now()-t0<5);if(!BGV)return;}
+    BERG.f=bgFrame(state.berg);BERG.for=state;BERG.g=BGV.g;}
   const S=bergLoad(),V=BGV,P=BERG.P=bergPhase(),F=BERG.f;if(BERG.seen!==S.n){BERG.seen=S.n;if(V.holes){for(const h of V.holes)h.removeFromParent();V.holes=[];}}
   bergListen(true);const near=camera.position.distanceTo(F.c.clone().multiplyScalar(R));BERG.on=near<170;V.g.visible=BERG.on;BERG.pose=bergPose(P);if(!BERG.on){if(BERG.dr)bergStop();bergMusic();bergHud(null);planetMat.uniforms.uBg.value.w=0;return;}
   const q=fp&&!flight?bergXZ(fp.p):null;
