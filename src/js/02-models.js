@@ -153,11 +153,18 @@ function rkTwo(mdl){const h=mdl&&mdl.getObjectByName('Hull');if(!h)return false;
    MODEL_OF: which models a kind of thing needs besides its def.model, so that they can be asked for before it's made (modelsFor(state)). MODEL_AT: a planet's own, asked for on the way there */
 var MLATE={},modelMiss={n:0},_mThen=[];
 var MODEL_OF={jukebox:['jukebox'],statue:['statue'],sofa2:['sofa_stretch'],painting1:['painting1'],gtree:['tree'],cow:['an_cow'],bull:['an_bull'],turkey:['an_turkey'],beehive:['an_hive'],fridge:['m_fridge'],hmill:['m_mill'],dnalab:['m_lab'],swisskit:['swisskit','marmot'],
-  mdrill:['m_drill'],fwind:['m_wind'],fcoalgen:['m_gen'],mgfount:['m_fount'],mgpicnic:['m_picnic'],mgstall:['m_stall'],mgdiner:['m_diner'],mghotel:['m_hotel'],mgzoo:['m_zoo'],mdrillbox:['drill']},MODEL_AT={maze:['monster','redboss'],store:['iceberg','bergdeck','alien'],nhome:['monkey']};
+  mdrill:['m_drill'],fwind:['m_wind'],fcoalgen:['m_gen'],mgfount:['m_fount'],mgpicnic:['m_picnic'],mgstall:['m_stall'],mgdiner:['m_diner'],mghotel:['m_hotel'],mgzoo:['m_zoo'],mdrillbox:['drill'],floader:['m_loader'],fsell:['m_sell'],fstore:['m_store'],ffab:['m_fab'],fcomb:['m_comb'],cshop:['alien']},MODEL_AT={maze:['monster','redboss'],store:['iceberg','bergdeck','alien'],nhome:['monkey']};
 function modelAsk(...L){let ok=true;for(const n of L){const m=MLATE[n];if(!m)continue;ok=false;modelMiss.n++;if(!m.on){m.on=1;window.modelsPending=(window.modelsPending||0)+1;m.go();}}return ok;}
 function modelThen(f){if(window.modelsPending)_mThen.push(f);else f();}
 function modelIn(){if(window.modelsPending||!_mThen.length)return;setTimeout(()=>{if(window.modelsPending)return;for(const f of _mThen.splice(0))try{f();}catch(e){console.error(e);}},0);}
-function modelsFor(st){for(const t of new Set(Object.values(st&&st.items||{}).map(r=>r.type))){const d=ITEM_BY[t];if(!d)continue;if(d.model)modelAsk(d.model);if(MODEL_OF[t])modelAsk(...MODEL_OF[t]);if(MLATE['crop_'+t])modelAsk('crop_soil','crop_'+t);}}
+function modelsOf(t){const d=ITEM_BY[t];return d?modelAsk(...(d.model?[d.model]:[]),...(MODEL_OF[t]||[]),...(MLATE['crop_'+t]?['crop_soil','crop_'+t]:[])):true;}
+function modelsFor(st){for(const t of new Set(Object.values(st&&st.items||{}).map(r=>r.type)))modelsOf(t);}
+/* what is about to be put down (one thing in the hand, or all of a blueprint) must be there with its true shape and size: until then nothing is in the hand and a small sign says why; false while it waits. Asked again and again by updateHover (05) */
+var handWait={on:false,k:''};
+function modelsHand(types){let ok=true;const miss=[];if(Object.keys(MLATE).length||window.modelsPending)for(const t of new Set(types)){const d=ITEM_BY[t];if(!d||modelsOf(t)&&!modelBusy(t))continue;ok=false;miss.push(d.name);}
+  if(ok){handSign('');return true;}handSign(miss.length>1?'Fetching your things…':`Fetching the ${miss[0].toLowerCase()}…`);if(!handWait.on){handWait.on=true;modelThen(()=>{handWait.on=false;handSign('');hoverKey='~';try{updateHover();}catch(e){}});}return false;}
+const modelBusy=t=>{const d=ITEM_BY[t];return[d.model,...(MODEL_OF[t]||[]),...(ASSET.has('model/crop_'+t)?['crop_soil','crop_'+t]:[])].some(n=>n&&!MODEL[n]);};
+function handSign(s){if(s===handWait.k)return;handWait.k=s;saveNote(s);}
 /* true while something asked for is still on its way; it says so on the screen */
 function modelHold(){const h=!!window.modelsPending;if(h!==!!modelHold.on){modelHold.on=h;clearTimeout(modelHold.t);if(h)modelHold.t=setTimeout(()=>saveNote('Checking if O2 levels are safe…'),600);else saveNote('');}return h;}
 function useModel(name,cb){if(MODEL[name])cb(MODEL[name]);else{if(!MLATE[name])modelMiss.n++;/* here, but still being read */(modelWait[name]=modelWait[name]||[]).push(cb);}}

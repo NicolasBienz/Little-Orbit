@@ -68,7 +68,7 @@ function menu(id,line){const S=INR.S(),p=INR.P(id),C=INR.role()==='detective'?S.
   if(id!==C.cul||C.sus.length>1)A.push(['Ask about somebody',()=>who(id)]);}
  for(const f of INR.extra)for(const a of f(id)||[])A.push(a);
  const L=T.chat[id]||['Evening.'],day=INR.day();if(p.day!==day&&line==null){p.day=day;p.n=(p.n||0)+1;PW.count('noir','talked');if(p.t>-40)INR.trust(id,p.n<8?2:1);p.line=L[p.n===1?0:1+(day+id.length)%(L.length-1)];INR.save();}
- A.push(['So long',()=>{}]);if(A.length>9)A.splice(8,A.length-9);INR.say(id,line||(p.day===day&&p.line&&p.seen!==day?(p.seen=day,p.line):greet(id)),A);}
+ A.push(['So long',()=>{}]);if(A.length>9)A.splice(8,A.length-9);INR.say(id,line||INR.hello?.(id)||(p.day===day&&p.line&&p.seen!==day?(p.seen=day,p.line):greet(id)),A);}
 INR.menu=menu;
 /* how somebody says hello, by tone and by what they think of you: 0 cold, 1 plain, 2 warm. Nobody says what somebody else has said the same evening; one person keeps their line all evening (S.gr = {d day, u:{id: line}}) */
 const HI={
