@@ -7,6 +7,5 @@ Open:
 - ten minutes of play with each gun in the War Zone and the Maze, both views
 - how a friend's gun looks (`st.gunfire`, `remote` in 13zx-guns-1)
 - cans and bottles to shoot at
-- lmgsix costs about .62 ms a frame (limit .4)
 - 1.5-1.8 cm of air at fiddler `lid`, lmgbelt/lmgwater `top`, gc_blun `bell`
-- the biggest sniper on his back brushes his heel
+- the biggest sniper on his back still touches his heel slightly at the top of a stride
