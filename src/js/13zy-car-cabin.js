@@ -66,7 +66,7 @@ carWheelMan=dt=>{const Q0=CAR.on,D=CARF.D||(CARF.D=newD()),P=D.P,C=Q0&&Q0.C;D.t+
  for(let i=0;i<2;i++){const h=D.h[i],s=i?-1:1,o=D.h[1-i];let a=h.a-w;const home=s*HOME;
   if(h.hop>=1){const e=a-home,far=Math.abs(e)>1.05,calm=Math.abs(dw)<.4&&Math.abs(e)>.10;if((far||calm)&&o.hop>=1&&!(i===0&&(gk>0||rev>.3))){h.hop=0;h.a0=h.a;h.d=far?.17:.26;h.to=home-(far?Math.sign(e)*.62:0)+(far?lead*-1:0);}}
   if(h.hop<1){h.hop=Math.min(1,h.hop+dt/h.d);const k=ss(0,1,h.hop);h.a=h.a0+(h.to+w-h.a0)*k;}
-  a=h.a-w;const H=P.hands[i],lift=h.hop<1?Math.sin(PI*h.hop):0;carRim(a,H.p,H.u);H.p.addScaledVector(AX,.012+.075*lift);
+  a=h.a-w;const H=P.hands[i],lift=h.hop<1?Math.sin(PI*h.hop):0;carRim(a,H.p,H.u);H.p.addScaledVector(AX,.012+.075*lift);H.p.x=Math.min(H.p.x,.468);/* the window is right beside the rim */
   /* the fingers go over the rim and away from him, a little towards the middle */_a.copy(WC).sub(H.p).normalize();H.f.copy(AX).negate().multiplyScalar(.92).addScaledVector(_a,-.10).addScaledVector(H.u,.20).normalize();H.v=gripAt(lift);H.pole.set((i?1:-1)*.75,-.85,-.10);}
  /* the right hand to the gear stick */
  if(gk>.001||D.gkOn){const H=P.hands[0];D.gkOn=gk>.001;carKnob(C,_a);_a.y-=.004;const k=ss(0,1,gk),arc=Math.sin(PI*k)*.07;H.p.lerp(_a,k);H.p.y+=arc;H.u.lerp(_b.set(.15,.30,.95),k).normalize();H.f.lerp(_b.set(.35,-.55,.75),k).normalize();H.v=k>.98?KNOB:mixV(GRIP,KNOB,k);H.pole.lerp(_b.set(-.5,-.7,-.5),k);}
