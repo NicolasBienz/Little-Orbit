@@ -130,13 +130,15 @@ function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((
   const mv=new V3().addScaledVector(fp.f,fw).addScaledVector(right,st).normalize().multiplyScalar(sp);
   const tryMove=m=>{if(m.lengthSq()<1e-10)return false;const q=new THREE.Quaternion().setFromAxisAngle(new V3().crossVectors(fp.p,m).normalize(),m.length()/R),np=fp.p.clone().applyQuaternion(q).normalize();
     if(fpCross(fp.p,np,fp.y))return false;
-    const pn=fpBlocked(np,fp.y);if(pn>0){const pc=fpBlocked(fp.p,fp.y);if(!(pc>0&&pn<pc-1e-5))return false;}if(fp.y<-.2){const ah=np.clone().applyAxisAngle(new V3().crossVectors(fp.p,m).normalize(),.3/R).normalize(),rise=Math.max(groundH(np),groundH(ah))-fp.y;if(rise>.42)return false;}fp.p.copy(np);fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return true;};
+    const pn=fpBlocked(np,fp.y);if(pn>0){const pc=fpBlocked(fp.p,fp.y);if(!(pc>0&&pn<pc-1e-5))return false;}if(fp.y<-.2){const ah=np.clone().applyAxisAngle(new V3().crossVectors(fp.p,m).normalize(),.3/R).normalize(),rise=Math.max(groundH(np),groundH(ah))-fp.y;if(rise>.42&&(ATL.on||MW.on||bankWall(fp.p,ah)))return false;}fp.p.copy(np);fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return true;};
   if(tryMove(mv))return;
   /* walked into something: slide along it instead of stopping. Which side is open comes from how deep you'd be a little to
      each side of where the step lands; the step turns toward that side just enough to get by, and keeps the part of its
      length that runs that way (cos of the turn): look past it and you slip round it, look straight at it and you stop */
   if(fpSlide(mv,right,tryMove))return;
   if(!tryMove(fp.f.clone().multiplyScalar(mv.dot(fp.f))))tryMove(right.clone().multiplyScalar(mv.dot(right)));}
+/* between two spots .3 m apart: does the ground jump up like a wall (a pool's side, a cliff)? A lake's own bank may be steep on a small planet: it's a slope, and you must be able to get out of the water */
+function bankWall(a,b){let h=groundH(a);const v=new V3();for(let i=1;i<=6;i++){const g=groundH(v.copy(a).lerp(b,i/6).normalize());if(g-h>.2)return true;h=g;}return false;}
 function fpSlide(mv,right,tryMove){const L=mv.length();if(L<1e-6)return false;const at=v=>fp.p.clone().applyAxisAngle(new V3().crossVectors(fp.p,v).normalize(),v.length()/R).normalize();
   const base=mv.clone().setLength(Math.max(L,.12)),pr=fpBlocked(at(base.clone().addScaledVector(right,.09)),fp.y),pl=fpBlocked(at(base.clone().addScaledVector(right,-.09)),fp.y);
   if(Math.abs(pr-pl)<.004)return false;const sg=pr<pl?-1:1;
