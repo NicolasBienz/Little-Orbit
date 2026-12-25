@@ -99,7 +99,7 @@ window.wzAim=(range=45,cone=.10)=>{const A=A_,rc=WGUN.rc;ndc.set(0,0);rc.setFrom
   A.dir.copy(A.tgt).sub(A.from);A.dist=A.dir.length();A.dir.divideScalar(A.dist||1);return A;};
 /* ================= everything that flies ================= */
 const POOL=[];
-const shot=window.wzShot=o=>{const p=POOL.pop()||{p:V(),v:V(),q:V()};p.k='drop';p.g=5;p.r=.06;p.dmg=0;p.t=0;p.T=2;p.b=0;p.R=0;p.w=null;p.kb=0;p.max=1e9;p.gone=0;p.foe=null;p.hitS=null;p.c=0xffffff;p.trail=0;p.no=null;p.by=0;/* used again and again: nothing of the last one may stay (an arrow's place in ENEMIES least of all) */p.api=p.tick=p.E=p.F=p.land=p.dir=null;p.shot=p.stuck=p.kid=p.pierce=0;Object.assign(p,o,{p:p.p.copy(o.p),v:p.v.copy(o.v),q:p.q.copy(o.p)});WZP.L.push(p);return p;};
+const shot=window.wzShot=o=>{const p=POOL.pop()||{p:V(),v:V(),q:V()};p.k='drop';p.g=5;p.r=.06;p.dmg=0;p.t=0;p.T=2;p.b=0;p.R=0;p.w=null;p.kb=0;p.max=1e9;p.gone=0;p.foe=null;p.hitS=null;p.c=0xffffff;p.trail=0;p.no=null;p.by=0;/* used again and again: nothing of the last one may stay (an arrow's place in ENEMIES least of all) */p.api=p.tick=p.E=p.F=p.land=p.dir=null;p.q0=null;p.shot=p.stuck=p.kid=p.pierce=p.back=0;Object.assign(p,o,{p:p.p.copy(o.p),v:p.v.copy(o.v),q:p.q.copy(o.p)});WZP.L.push(p);return p;};
 /* solid things on the way: the ground and what stands on it */
 const solid=(p,rad)=>{const l=p.length();_u.copy(p).divideScalar(l);const y=l-R,g=groundH(_u);if(y<g+rad)return g>-.3||y<-.35?1:0;if(y<7&&fpBlocked(_u,y)>0)return 2;return 0;};
 /* the first enemy a step from a to b meets */

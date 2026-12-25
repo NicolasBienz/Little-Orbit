@@ -35,7 +35,7 @@ def bake(rays=44, near=.42):
     def tree(ok, clear=('glass', 'lens')):
         A, T, o = [], [], 0
         for k in B.m:
-            if k[1].split('~')[0] in clear or k[1].endswith('~fine') or not ok(k[0]): continue      # small things would leave blotches on the big plain parts behind them
+            if k[1].split('~')[0] in clear or k[1].endswith(('~fine', '~soft')) or not ok(k[0]): continue      # small things would leave blotches on the big plain parts behind them
             P, _, t, _ = B.join(k)
             for R, q, m in copies(k[0]): X = P@R.T+q; X = X*[-1, 1, 1] if m else X; A.append(X); T.append(t+o); o += len(X)
         return BVHTree.FromPolygons(np.concatenate(A).tolist(), np.concatenate(T).tolist(), all_triangles=True)

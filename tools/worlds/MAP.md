@@ -9,6 +9,7 @@ All that a planet's game keeps is in `PW.S('<id>')` (= `profile.pw[id]`), unless
  
 · the camp 13g6-13g9e, prefix CMP (older names `MC`, `mc*`): people, hand jobs, the Great Drill, museum (`cmpFind(kind)` = a find from the deep mine), claims, treasure maps, events, Chip the canary. Counters: ore, ore_<id>, veins, clean, blasts, finds, carts, deep.
   13g9g the small map down there and the marks. `hurt` and `renderMap` are wrapped in it.
+- 13g9j Boris (`BOR`), the worm who comes out of the wall on Levels 1-3 from rank 2, looks into the lift on the first ride down to a level (`BOR.ride`, called from 13g3) and eats ore out of your pack · 13g9k cave-ins (`MNK`): shut in with 75 s of air. Both wait for each other and for 13g9h's stuck miners.
 
 **Mecharis** (`mecharis`) · land 13r-13r3b `MEC` (names `MECC`...), kit 13r1 · factory 13r4-13r6 + 13zx-mecharis `MCF` (`MCFX.pw` power, `MCF_REC` recipes) · robots 13r7-13r9d `MCR` (people, story, ships, the Clockwork, the derby). `PW.S('mecharis').phase` 0..10; `mcrWant/mcrTake/mcrHatches` = what the robots want at the dock.
 A new kind of machine: `FAC_KINDS`, `FAC_HOOK`, `facRate`, `facPrice`, `facEv`, `facGood`, `facList` (comment above them in 12zt). 13r4 goods, recipes, market (`MCF_REC`, `MCF_GOODS`, `MCF_CAP`) · 13r5 machines and electricity (`MCM`) · 13r5b plots, deposits, long belts (`MCFW`, `MCFD`) · 13r6 rates, awards, cards, goals, what it earned while you were away (`MCO`). Tests: tools/worlds/mecharis (fac.js first, then recipes, events, trip, big, dispatch).
@@ -31,7 +32,7 @@ A new kind of machine: `FAC_KINDS`, `FAC_HOOK`, `facRate`, `facPrice`, `facEv`, 
   Mini bosses `MBS` (13h10a header = manual; a boss = `MBS.D[id]`: body, rig, poses, moves): king, bones, cook, nest, boxer; `MBS.make(id,{c,r,f,lv,g})` → {start,tick,dead,remove}; the chest with teeth 13h10b; hooks into the Maze 13h9z. A tail strike needs `B.ts` 2.5-3 while it hits.
 
 **Atlantis** (`atlantis`) · 13m9* `ATX`: a core (`ATX.sp` things to use, `ATX.F` build steps during the flight, `ATX.tick`), b camp and Commodore Blubb (`atxFloor` = deck and jetty), c chart, journal, pictures, d/e the 17 machines (`S.m[id]`), f treasure and Pico, h gate and star whale (`ATXW`, not in `GNT.list`), i career.
-What stands in the camp is in `ATXC.items`, each made once during the flight, or arriving stutters. Tests: re.sh, then all.sh, `CAR() WALK() TRE() PIC() GAT() RID()`.
+What stands in the camp is in `ATXC.items`, each made once during the flight, or arriving stutters. Tests: re.sh, then all.sh, `CAR() WALK() TRE() PIC() GAT() RIDW()`.
   Pilot fish that shows the way: `ATX_NEXT[id](m)` (13m9g).
 
 **Lumbra** (`magic`) · 13om-13os `LUX`/`lux*`: wand (keys R and G), spells by drawing, three classes, star map (13op), career and orders (13oq), school and duels (13or), rifts, storms, the lost spell, your own tower (13os).

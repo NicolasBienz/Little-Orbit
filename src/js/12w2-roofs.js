@@ -60,7 +60,11 @@ function roofBuild(rec0){const L=[rec0,...(hover&&hover.rec===rec0&&hover.more||
   state.items[key]=rec;}rebuild();commit();toast('Roof built · Customize (top bar) changes its shape, height, curve and tiles',true);}
 /* picking the Roof tool takes you up above the highest walls, if you're still down among them */
 /* the Roof tool goes up to the storey the roof stands on, and back to where you were as soon as you take something else in hand (a bed bought after the roof belongs downstairs), unless you went to another storey yourself */
-{let back=null;const s0=setTool;setTool=function(t){const r=s0.apply(this,arguments);if(t==='roof'&&state){let m=-1;for(const w of Object.values(state.walls))m=Math.max(m,w.l||0);if(m>=lvl){back={from:lvl,to:m+1,st:state};setLvl(m+1);}}
+/* "the highest walls" are those of the lot in the middle of the picture, then of the one whose top is under the mouse (roofFollow, from the hover): next to a tall house a small one got its roof up in the air */
+var roofFollow=()=>{};
+{let back=null;const tops=()=>{const M=new Map();for(const w of Object.values(state.walls))if(!isFence(w)&&!w.bp){let q=M.get(w.lot);if(!q)M.set(w.lot,q={m:0,a:1e9,b:1e9,c:-1e9,d:-1e9});q.m=Math.max(q.m,(w.l||0)+1);q.a=Math.min(q.a,w.i);q.b=Math.min(q.b,w.j);q.c=Math.max(q.c,w.i);q.d=Math.max(q.d,w.j);}return M;};
+roofFollow=()=>{if(!back||back.st!==state||lvl!==back.to||drag)return;let b=0,bt=1e9;for(const[id,q]of tops()){const F=LF.get(id),n=F&&F.c,k=n?ray.ray.direction.dot(n):0;if(!(k<-1e-4))continue;const t=(R-(F.s||0)+q.m*WALL_H-ray.ray.origin.dot(n))/k;if(t<0||t>=bt)continue;const p=ray.ray.at(t,new V3());const x=p.dot(F.ex)/T+F.w/2,y=p.dot(F.ez)/T+F.h/2;if(x>q.a-.5&&x<q.c+1&&y>q.b-.5&&y<q.d+1){bt=t;b=q.m;}}if(b&&b!==lvl){back.to=b;setLvl(b);}};
+const s0=setTool;setTool=function(t){const r=s0.apply(this,arguments);if(t==='roof'&&state){let m=0,bd=-2;for(const[id,h]of tops()){const F=LF.get(id),d=F?F.c.dot(cam.f):-2;if(d>bd){bd=d;m=h.m;}}if(m>=lvl&&m){back={from:lvl,to:m,st:state};setLvl(m);}}
  else if(back&&!['pick','look','delete'].includes(t)){if(back.st===state&&lvl===back.to)setLvl(back.from);back=null;}return r;};}
 /* ---- its panel ---- */
 /* the row Wall: only for a roof that makes one */

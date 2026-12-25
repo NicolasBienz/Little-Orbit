@@ -21,7 +21,7 @@ function profOwns(k){return (profile.res[k]||0)>0;}
 function profTool(){const k=profCard().tool;return k&&PROF_TOOLS.includes(k)&&profOwns(k)?k:null;}
 function profLook(){const C=TOON.cfg,o={};for(const k of['pupil','hair','dj','top','hat','cloth','model','lskin','lshoe','hatCol','hatDes','mouth','leye'])if(C[k]!=null)o[k]=C[k];return o;}
 /* what your friends see (no name: theirs come from their accounts) */
-function profPublic(){const c=profCard(),ach={};for(const a of ACH)if(achGot(a.id))ach[a.id]=+profile.ach[a.id]||1;
+function profPublic(){const c=profCard(),ach={};for(const a of achList())if(achGot(a.id))ach[a.id]=+profile.ach[a.id]||1;
   return{v:1,lv:xpLevel(profile.xp||0).L,rkl:profile.level||0,styles:psStyles(),look:profLook(),rk:rkLook(),kind:rkFixedKind(),bg:profBgId(c.bg),tool:profTool(),pin:c.pin&&achGot(c.pin)?c.pin:null,ach};}
 function profMine(){return{...profPublic(),id:uid||'me',me:1};}
 async function profPush(){if(CREATIVE||!cloud||!uid||!cloudReady||PROF.busy||PROF.fails>4)return;let d;try{d=profPublic();}catch(e){return;}const js=JSON.stringify(d);if(js===PROF.last)return;
@@ -34,7 +34,7 @@ function profClean(d,id){if(!d||typeof d!=='object')return null;const hex=v=>typ
   const L=d.look&&typeof d.look==='object'?d.look:{},look={model:'little'};for(const k of['pupil','dj','top','hat','hatDes','mouth','leye'])if(word(L[k]))look[k]=L[k];for(const k of['hair','cloth','lskin','lshoe','hatCol'])if(hex(L[k]))look[k]=L[k];
   const K=d.rk&&typeof d.rk==='object'?d.rk:{},kinds=['patched','intact','big'],rk={model:kinds.includes(K.model)?K.model:null,body:hex(K.body),paint:hex(K.paint),fin:['matte','metal','gloss'].includes(K.fin)?K.fin:'matte',
     wings:word(K.wings)||'classic',win:word(K.win)||'classic',ant:word(K.ant)||'classic',st:(Array.isArray(K.st)?K.st:[]).slice(0,RK_STK_MAX).filter(q=>q&&RK_STK.includes(q.k)).map(q=>({k:q.k,a:num(q.a,-7,7,0),y:num(q.y,0,4,1),s:num(q.s,.08,.6,.16)}))};
-  const ach={};if(d.ach&&typeof d.ach==='object')for(const a of ACH)if(d.ach[a.id])ach[a.id]=num(d.ach[a.id],0,1e13,1);
+  const ach={};if(d.ach&&typeof d.ach==='object')for(const a of achList())if(d.ach[a.id])ach[a.id]=num(d.ach[a.id],0,1e13,1);
   return{id:String(id||''),lv:Math.round(num(d.lv,1,999,1)),rkl:Math.round(num(d.rkl,0,99,0)),styles:(Array.isArray(d.styles)?d.styles:[]).filter(s=>PS_BY[s]).slice(0,2),look,rk,kind:kinds.includes(d.kind)?d.kind:'intact',
     bg:profBgId(d.bg),tool:PROF_TOOLS.includes(d.tool)?d.tool:null,pin:ACH_BY[d.pin]&&ach[d.pin]?d.pin:null,ach,t:num(d.t,0,1e13,0)};}
 /* Pip, the farmer next door (14), has a page too */
@@ -82,7 +82,7 @@ function profAchHTML(P){const me=profile.ach||{},them=P.ach||{},mine=!!P.me,n=o=
   let h=mine?`<p class="pfSum">${n(me)} of ${ACH.length} unlocked · pin one to show it on your profile</p>`
     :`<p class="pfSum"><b>${nm}</b> ${n(them)} of ${ACH.length} · <b>You</b> ${n(me)} of ${ACH.length}</p>`;
   h+=`<div class="pfAr pfHd"><span></span><span></span>${mine?'<b>You</b><span></span>':`<b>${nm}</b><b>You</b>`}</div>`;
-  for(const a of ACH){const got=mine?me[a.id]:them[a.id]||me[a.id];
+  for(const a of achList()){const got=mine?me[a.id]:them[a.id]||me[a.id];
     h+=`<div class="pfAr${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div class="pfAt"><b>${esc(a.name)}</b>${a.desc?`<span>${esc(a.desc)}</span>`:''}</div>${mine?cell(me,a):cell(them,a)+cell(me,a)}`
       +(mine?(me[a.id]?`<button class="pfPinB${pin===a.id?' on':''}" data-ppin="${a.id}" aria-pressed="${pin===a.id}">${pin===a.id?'📌 Pinned':'📌 Pin'}</button>`:'<span></span>'):'')+'</div>';}
   return h;}

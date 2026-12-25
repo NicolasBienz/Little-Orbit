@@ -11,7 +11,7 @@
 {
 const V=()=>new THREE.Vector3(),D=Math.PI/180,cl=(x,a,b)=>x<a?a:x>b?b:x,F=WPN.F,YY=new THREE.Vector3(0,1,0),GEO=new Map();
 /* several drawn shapes as one: each point knows its piece */
-const weld=(key,L)=>{key+=WPN.hot||'';let g=GEO.get(key);if(g)return g;const out={};for(const w of['g','k']){let nv=0,ni=0;for(const x of L){nv+=x.G[w].attributes.position.count;ni+=x.G[w].index.count;}const A={},ix=new Uint16Array(ni),B=new Uint16Array(nv);let v0=0,i0=0;
+const weld=(key,L)=>{key+=(WPN.hot||'')+(WPL.cur&&WPL.cur.L?'~'+WPL.cur.L.id:'');let g=GEO.get(key);if(g)return g;const out={};for(const w of['g','k']){let nv=0,ni=0;for(const x of L){nv+=x.G[w].attributes.position.count;ni+=x.G[w].index.count;}const A={},ix=new Uint16Array(ni),B=new Uint16Array(nv);let v0=0,i0=0;
   for(const x of L){const G=x.G[w],n=G.attributes.position.count;for(const k in G.attributes){const a=G.attributes[k],q=A[k]||(A[k]=new THREE.BufferAttribute(new a.array.constructor(nv*a.itemSize),a.itemSize,a.normalized));q.array.set(a.array,v0*a.itemSize);}for(let i=0;i<G.index.count;i++)ix[i0+i]=G.index.array[i]+v0;
     const P=A.position.array;for(let i=0;i<n;i++){const j=(v0+i)*3;if(x.by){const[b,y]=x.by(P[j+1]);B[v0+i]=b;P[j+1]-=y;}else B[v0+i]=x.b;}v0+=n;i0+=G.index.count;}out[w]={A,ix:new THREE.BufferAttribute(ix,1),B};}
   GEO.set(key,out);return out;};
@@ -53,7 +53,7 @@ class Rope{
   const p=this.p,n=this.n,inn=p[Math.max(0,o.in??n-1)];if(!g){g=this.tg=T.make(!!c.T);if(!c.T)g.children[0].userData.maskM=TO.mS;this.g.add(g);}
   const tn=(A.t||0);if(!H.length||tn>H[0].t+1e-4){const x=H.length>9?H.pop():{a:V(),b:V(),t:0};x.a.copy(inn);x.b.copy(p[n]);if(o.out)x.b.addScaledVector(_a.subVectors(p[n],p[n-1]).normalize(),o.out*ws);x.t=tn;H.unshift(x);}while(H.length>2&&H[0].t-H[H.length-1].t>(o.len||.09))H.pop();if(H.length<2){g.visible=false;return;}
   const N=T.N,{A:PA,B:PB}=g.userData,at4=(k,i)=>H[cl(i,0,H.length-1)][k];for(let i=0;i<=N;i++){const u=i/N*(H.length-1),j=Math.min(H.length-2,Math.floor(u)),q=u-j;for(const[k,O]of[['a',PA],['b',PB]]){const a=at4(k,j-1),b=at4(k,j),d=at4(k,j+1),e=at4(k,j+2),out=O[i];for(const x of['x','y','z'])out[x]=.5*(2*b[x]+(d[x]-a[x])*q+(2*a[x]-5*b[x]+4*d[x]-e[x])*q*q+(3*b[x]-a[x]-3*d[x]+e[x])*q*q*q);out.applyMatrix4(_i);}}
-  T.set(g,{trail:o},_c.setFromMatrixPosition((c.T?camera:vmCam).matrixWorld).applyMatrix4(_i),(o.sm||.045)/ws*(c.T?1.6:.55),c.T?.013/ws:0);}
+  T.set(g,{id:W.id,trail:o},_c.setFromMatrixPosition((c.T?camera:vmCam).matrixWorld).applyMatrix4(_i),(o.sm||.045)/ws*(c.T?1.6:.55),c.T?.013/ws:0);}
 }
 WPN.rope=(key,o)=>(g,near,fp)=>new Rope(g,key,o,near,fp?1:0);
 /* to be called from W.draws: the shape that's shown now */

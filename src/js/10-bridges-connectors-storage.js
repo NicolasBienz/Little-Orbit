@@ -329,15 +329,15 @@ for(const id of['rinvList','rinvBag']){const g=$(id);
   g.addEventListener('contextmenu',e=>{e.preventDefault();const sl=e.target.closest('.slot');stClick(g.dataset.w,sl?.dataset.k||null,true);});}
 const FOOD={wheat:1,carrot:1,corn:2,pumpkin:3,potato:2,strawberry:1,tomato:2,pepper:2,lettuce:1,onion:1,apple:2,banana:3,cocoa:2,cow:2,bull:4,turkey:3,beehive:1,chicken:1};
 function harvest(x){const d=x.def,R_=profile.res,now=Date.now(),t=x.rec.type;
-  if(t==='stick'||t==='pebble'){sfx('pick');const n2=skillHas('m1')?2:1;R_[t==='stick'?'sticks':'pebbles']+=n2;x.rec.t0=now;saveProfile();save();renderInv();toast(t==='stick'?`+${n2} stick${n2>1?'s':''}`:`+${n2} small rock${n2>1?'s':''}`,true);return;}
+  if(t==='stick'||t==='pebble'){sfx('pick');const n2=skillHas('m1')?SKX.gather:1;R_[t==='stick'?'sticks':'pebbles']+=n2;x.rec.t0=now;saveProfile();save();renderInv();toast(t==='stick'?`+${n2} stick${n2>1?'s':''}`:`+${n2} small rock${n2>1?'s':''}`,true);return;}
   if(t==='pine'){/* the axe only when it's already in his hand; anything else picks leaves (the user's rule: right click on a tree never swaps what you hold) */const ax=R_.axe>0&&heldItem()==='axe';if(ax&&AXE.tpl&&fp&&toolSwing('axe',x))return;if(ax){hotUse('axe');spearThrust=.35;sfx('chop');R_.wood+=d.value;R_.leaves++;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} wood`,true);return;}
     if(now-(x.rec.lt||0)<15000)return toast('No leaves left within reach · they grow back soon'+(R_.axe>0?'':' · an axe would fell the tree'));
-    sfx('leaf');const nl=skillHas('m1')?4:2;R_.leaves+=nl;x.rec.lt=now;saveProfile();save();renderInv();toast(`+${nl} leaves`+(R_.axe>0?'':' · you need an axe to chop trees'),true);return;}
+    sfx('leaf');const nl=2*(skillHas('m1')?SKX.gather:1);R_.leaves+=nl;x.rec.lt=now;saveProfile();save();renderInv();toast(`+${nl} leaves`+(R_.axe>0?'':' · you need an axe to chop trees'),true);return;}
   if(t==='mvein'){if(!R_.drill)return toast('Mineral vein · you need a drill to get the ore out (you can craft one: I)');drillStart(x);return;}
   if(t==='boulder'){if(!R_.pickaxe)return toast('You need a pickaxe to break boulders · try picking up small rocks');if(PICK.tpl&&fp&&toolSwing('pickaxe',x))return;hotUse('pickaxe');spearThrust=.35;sfx('mine');R_.stone+=d.value;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} stone`,true);return;}
   if(d.res){R_[d.res]+=d.value;saveProfile();x.rec.t0=now;save();toast(`+${d.value} ${d.res}`,true);return;}
   if(!cropHarvest(x.key,true))sfx('pick');let got;if(!SEED_T[t]){state.credits+=cropPays(x.rec,d);R_.food+=FOOD[t]||1;got=`+₵${cropPays(x.rec,d)} · +${FOOD[t]||1} food${foodYield(t,1)}`;}else if(x.rec.inv)got=cropBag(x.rec,1);else{const m=cropPays(x.rec,d);state.credits+=m;got=`+₵${m}`;}
-  saveProfile();x.rec.t0=Date.now();commit();toast(`${got} · ${d.crop}`,true);}
+  try{xpGain(xpGrown(d,1));}catch(e){}saveProfile();x.rec.t0=Date.now();commit();toast(`${got} · ${d.crop}`,true);}
 /* wild pines and boulders scattered over dry land, kept clear of water and builds */
 /* the market planet is a city: nothing wild grows or lies about there */
 function noNature(st){return !!(st&&st.storeV);}

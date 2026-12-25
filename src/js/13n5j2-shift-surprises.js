@@ -16,7 +16,7 @@ const put=(p,f)=>{const c=cake(),u=p.clone().normalize(),z=f.clone().addScaledVe
 BSU.L.bday={n:'A birthday',for:['waiter','lead'],lv:0,
  can:S=>(S.x.G||[]).find(g=>(g.st==='eat'||g.st==='wait'&&g.t<g.pat*.4)&&g.L.every(u=>u.sat)&&!g.ev),
  start(S,e){e.g=this.can(S);e.u=e.g.L[e.g.L.length-1];e.st='hatch';e.lit=1;e.out=0;e.q=V().slots.length-1;snd('props-shop-bell',{g:.4,rate:.8});say(e.u.reg?e.u.reg.n:'Guest','Psst! It\'s a birthday at our table!');},
- tick(S,e,dt){const x=S.x,c=cake(),v=V(),t=(e.T=(e.T||0)+dt);if(e.st!=='sing'&&(e.g.st==='out'||!x.G.includes(e.g))){if(e.st==='carry')BRR.hands(null);x.cake=0;c.G.visible=false;e.done=1;return;}if(e.st!=='sing'&&(e.g.st==='bill'||e.g.st==='eat'))e.g.t=Math.min(e.g.t,e.g.st==='eat'?(e.g.eT||13)*.75:e.g.pat*.3);
+ tick(S,e,dt){const x=S.x,c=cake(),v=V(),t=(e.T=(e.T||0)+dt);if(e.st!=='sing'&&(e.g.st==='out'||!x.G.includes(e.g)||t>80)){if(t>80&&e.g.st!=='out')BRC.float(up(e.u.N.p,1.2),'No cake...','bad');if(e.st==='carry')BRR.hands(null);x.cake=0;c.G.visible=false;e.done=1;return;}if(e.st!=='sing'&&(e.g.st==='bill'||e.g.st==='eat'))e.g.t=Math.min(e.g.t,e.g.st==='eat'?(e.g.eT||13)*.75:e.g.pat*.3);
   c.f.visible=!!e.lit;c.f.scale.set(1,1+.16*Math.sin(t*19),1);c.f.rotation.z=.12*Math.sin(t*11);
   if(e.st==='hatch')put(v.hatch.put[v.hatch.put.length-1],v.hatch.f);
   else if(e.st==='carry'){const[p,f]=rsbHand(RSB_ME);put(up(p,.035),f);const m=me(),sp=e.lp?m.distanceTo(e.lp)/Math.max(dt,.001):0;e.lp=m;e.w=Math.max(0,Math.min(1,(e.w||0)+dt*(sp>3.7?2.6:-1.5)));if(e.lit){c.f.rotation.z+=e.w*.9;c.f.scale.y*=1-e.w*.5;if(e.w>=1){e.lit=0;e.out++;snd('lum-hiss',{g:.25,rate:1.6});BRC.float(null,'The candle went out','bad');}}}
@@ -67,12 +67,14 @@ for(const[id,n,tip]of[['pig','The piggy bank',18],['bird','A parrot in line',18]
 /* ---- which, and when ---- */
 const pickS=S=>{const s=BRC.S().sur||{},L=Object.entries(BSU.L).filter(([k,d])=>d.for.includes(S.id)&&d.lv<=S.lv);if(BSU.next&&BSU.L[BSU.next])return BSU.next;L.sort((a,b)=>(s[a[0]]||0)-(s[b[0]]||0)||Math.random()-.5);return L.length?L[0][0]:null;};
 const run=(S,f,...a)=>{const e=S.su;if(!e||e.done)return;try{return BSU.L[e.id][f](S,e,...a);}catch(x){e.done=1;console.error(x);try{BSU.L[e.id].end(S,e);}catch(y){}}};
-for(const id of['waiter','cook','dish','lead','till']){const D=BRC.D[id];if(!D)continue;const{start:s0,tick:t0,marks:m0,use:u0,end:e0}=D;/* the till has no marks */
- D.start=function(S){s0.call(this,S);const n=Object.values(BRC.S().n||{}).reduce((a,b)=>a+b,0);S.sn=!S.ev&&(n>0||BSU.next)?pickS(S):null;if(S.sn){const q=BSU.L[S.sn].at||[38,85];S.sa=BSU.next?2:rnd(...q);}};
+/* BSU.wrap(shift id): that shift gets surprises too (the hotel's and the store's: 13n6l, m) */BSU.done=done;BSU.sv=sv;BSU.say=say;
+BSU.wrap=id=>{const D=BRC.D[id];if(!D)return;const{start:s0,tick:t0,marks:m0,use:u0,end:e0}=D;/* the till has no marks */
+ D.start=function(S){s0.call(this,S);const n=BRC.of(D.at).reduce((a,d)=>a+(BRC.S().n[d.id]||0),0);S.sn=!S.ev&&(n>0||BSU.next)?pickS(S):null;if(S.sn){const q=BSU.L[S.sn].at||[38,85];S.sa=BSU.next?2:rnd(...q);}};
  D.tick=function(S,dt,t){t0.call(this,S,dt,t);if(S.sn&&!S.su&&S.t>S.sa&&S.left>45&&!S.ask&&!S.vb&&BSU.L[S.sn].can(S)){S.su={id:S.sn};try{BSU.L[S.sn].start(S,S.su);}catch(x){S.su.done=1;console.error(x);}}run(S,'tick',dt);if(S.su&&S.su.done&&!S.su.off){S.su.off=1;BSU.L[S.su.id].end(S,S.su);if(S.lv>=5&&!S.s2&&!BSU.next){S.s2=1;const k=pickS(S);if(k&&k!==S.sn&&id!=='dish'){S.sn=k;S.su=null;S.sa=S.t+25;}}}};
  D.marks=function(S){const M=m0?m0.call(this,S):[];return(S.x.cake?M.filter(m=>!m.a||m.d&&m.d.o||id==='lead'):M).concat(run(S,'marks')||[]);};
  D.use=function(S,m){if(m.sur)run(S,'use',m);else u0.call(this,S,m);};
- D.end=function(S){if(S.su&&!S.su.off){S.su.off=1;try{BSU.L[S.su.id].end(S,S.su);}catch(x){console.error(x);}}e0.call(this,S);};}
+ D.end=function(S){if(S.su&&!S.su.off){S.su.off=1;try{BSU.L[S.su.id].end(S,S.su);}catch(x){console.error(x);}}e0.call(this,S);};};
+for(const id of['waiter','cook','dish','lead','till'])BSU.wrap(id);
 }
 /* ---------- the exam: an evening alone (13n5j2) ----------
    From Partner (level 4): nobody else works. Three tables of two come one after the other, the four other owners among them: take the order, cook it, carry it out, bring the bill, clear. It's the waiter's and the cook's shift in one S.x (their own marks, use and tick):
@@ -90,7 +92,8 @@ BRC.def({id:'exam',at:'food',n:'The exam: alone in the house',ic:BRC.ICP.star,lv
  tick(S,dt,t){const x=S.x;/* the next table: when its time has come, or sooner when everybody here has something to eat */if(x.wv<3&&S.t>1&&(S.t>[1,70,150][x.wv]||x.T.length<2&&x.G.every(g=>g.st!=='come'&&g.st!=='order'))&&S.left>60){const L=x.L[x.wv],g=BRR.group(S,{n:2,reg:L[0],pat:230,dress:(N,i)=>{if(i){const l=L[1].l;for(const k of['hair','fl','kid','fem','hat'])if(l[k]!=null)N[k]=l[k];l.cols.forEach((c,j)=>N.cols[j]=c);}}});if(g){g.L[1].reg=L[1];g.L[1].d=L[1].d;g.chat=0;x.wv++;}}
   x.nx=1e9;C.tick(S,dt,t);x.nx=1e9;W.tick(S,dt,t);for(const k of x.T)if(k.gu.g.st==='out'){if(k.on)k.on.o=null;x.T=x.T.filter(e=>e!==k);}
   if(x.wv>=3&&!x.dirty&&x.G.every(g=>g.st==='out'&&!g.dirt)&&S.left>2)S.T=S.t+2;},
- end(S){const st=BRC.stars(S),s=BRC.S();if(st>=3&&!s.gold){s.gold=1;S.news=(S.news||[]).concat([['Golden apron','Tips +20% at the restaurant']]);}for(const d of S.x.tr)if(d.h)d.h.free();S.x.tr=[];C.end(S);}});
-const V=()=>BOL.rst,t0=BRC.tip;BRC.tip=(S,c,p)=>t0(S,S&&S.at==='food'&&(CREATIVE||BRC.S().gold)?c*1.2:c,p);
+ end(S){BRC.prize(S,'at the restaurant');for(const d of S.x.tr)if(d.h)d.h.free();S.x.tr=[];C.end(S);}});
+const V=()=>BOL.rst,t0=BRC.tip;/* the prizes of the exams: BRC.GOLD[place] = where it's noted (BRC.S()[key]), its name, the exam, the thing for home */BRC.GOLD={food:['gold','Golden apron','exam','bgapron']};BRC.gold=at=>{const g=BRC.GOLD[at];return!!g&&(CREATIVE||!!BRC.S()[g[0]]);};BRC.tip=(S,c,p)=>t0(S,S&&BRC.gold(S.at)?c*1.2:c,p);
+/* an exam passed: the prize once, and the thing for home once (also to whoever passed before there was one) */BRC.prize=(S,n)=>{const g=BRC.GOLD[S.at],s=BRC.S();if(BRC.stars(S)<3)return;if(!s[g[0]]){s[g[0]]=1;S.news=(S.news||[]).concat([[g[1],CREATIVE?'':`Tips +20% ${n}`]]);}if(!s[g[0]+'I']&&ITEM_BY[g[3]]){s[g[0]+'I']=1;PW.post(g[3],1);S.news=(S.news||[]).concat([[ITEM_BY[g[3]].name,'In your storage at home']]);}};
 BRC.perk({at:'food',lv:5,t:'Two surprises in an evening'});
 }
