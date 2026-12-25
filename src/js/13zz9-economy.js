@@ -43,10 +43,11 @@ var WKB={};{const rate=p=>100*Math.pow(10,Math.max(0,Math.min(1,Math.log(p/180)/
   set=(r,w)=>{const n=r.n||1,m=mats(r.need),c=Math.max(m*1.15+30,w);ITEM_WORTH[r.id]=Math.round(c/n>=100?Math.round(c/n/10)*10:c/n);const t=Math.round((c-m)/rate(c)*60);if(t>=60)WKB[r.id]=t;};
  const P1={mg:['sframe','mplate'],bazooka:['hydcyl','sframe'],sniper:['pscreen','mplate'],marksman:['mplate','pscreen'],rifle:['mplate','sframe'],smg:['mplate','sframe'],shotgun:['mplate','sframe']};
  for(const r of RECIPES){if(r.sec==='guns'&&r.gcls!=='ammo'){const p=GUN.L[r.id]?.price||600,q=p*.3,w=q<=1000?q:1000*Math.pow(q/1000,.74),L=P1[r.gcls]||['mplate','sframe'],n=r.id==='gc_huge'?3:q>=12000?3:q>=5000?2:q>=2700?1:0;if(n)r.need={...r.need,[L[0]]:n>1&&r.id!=='gc_huge'?n-1:n,...(n>1&&r.id!=='gc_huge'?{[L[1]]:1}:{})};set(r,w);}
-  else if(r.gcls==='ammo')ITEM_WORTH[r.id]=Math.max(1,Math.round(mats(r.need)*1.2/(r.n||1)));
+  else if(r.gcls==='ammo')ITEM_WORTH[r.id]=Math.round(mats(r.need)*110/(r.n||1))/100;
   else if(r.sec==='weapons'){const w=(ITEM_WORTH[r.id]||200)*(r.n||1);set(r,mats(r.need)+.8*Math.max(150,w));}
   else if(ARMORS[r.id])set(r,mats(r.need)+.35*(ITEM_WORTH[r.id]||400));
   else if(r.sec==='gadgets'||['drbit','drmotor','drmagnet','chainsaw','grapple'].includes(r.id))ITEM_WORTH[r.id]=Math.round(mats(r.need)*1.15/(r.n||1)/10)*10||1;
+  /* diving gear is made in no time: it sells for little more than what's in it */else if(OGD[r.id])ITEM_WORTH[r.id]=Math.max(1,Math.round(mats(r.need)*1.15/(r.n||1)));
   else if(r.id==='pmight'||r.id==='pstone')ITEM_WORTH[r.id]=330;}
  for(const k of['pswift','pmoon','pmight','pstone','pluck','vigor','adrenaline']){const r=rec(k);if(r)WKB[k]=Math.max(60,Math.round((itemWorth(k)-mats(r.need))/200*60));}
  /* Lumbra's: the more towers it takes, the dearer; brewing takes its time */
@@ -61,15 +62,16 @@ function wkTick(dt){const Q=profile.wkq;if(!Q||!Q.length)return;const q=Q[0],a=q
  const b0=brewDo;brewDo=function(k){const P=MPOT[k];if(!wkOn(k)||!have(P.need))return b0(k);if(!wkPut(k,1))return;b0(k);profile.res[k]=Math.max(0,(profile.res[k]||0)-1);saveProfile();try{hotSig='';renderHot();}catch(e){}brewRender();toast(`${P.n} is brewing · ${wkTime(Math.ceil(wkQ().reduce((a,q)=>a+q[2],0)))}`,true);};}
 /* ================= the shopkeepers buy and swap ================= shpFull ₵ of one good at the full price, then down to 30% over as much again; an hour brings it back */
 var SHW={tab:'buy',pick:null};
-const SHP_MARG=1.2,SHP_LOW=.3,shpFull=k=>Math.max(3*itemWorth(k),WPN.W[k]||GUN.L[k]||ARMORS[k]?4000:/^p|potion|vigor|adrenaline/.test(k)&&shpAt(k)===5?WKB[k]?4000:1500:12000);
+const SHP_MARG=1.2,SHP_LOW=.3,shpFull=k=>PLATES[k]?6000:Math.max(3*itemWorth(k),WPN.W[k]||GUN.L[k]||ARMORS[k]?4000:/^p|potion|vigor|adrenaline|bandage/.test(k)&&shpAt(k)===5?WKB[k]?4000:1500:12000);
 /* whose goods these are (index in MSHOPS) */
 function shpAt(k){if(MC_GOOD[k]||ORE_PC[k]||k==='gold'||k==='crystal'||k==='starmetal')return 3;if(FOOD_ING[k]||PLATES[k]||/^f_/.test(k)||k==='food'||k==='appleseed')return 1;if(VPOT[k]||typeof MPOT!=='undefined'&&(MPOT[k]||MING[k])||['potion','vigor','adrenaline','bandage','mzamber'].includes(k))return 5;
   if(WPN.W[k]||GUN.L[k]||ARMORS[k]||/^am_/.test(k)||/^dv/.test(k)||['axe','pickaxe','hammer','spear','hoe','chainsaw','grapple','jetpack','scanner'].includes(k))return 7;if(['wood','stone','sticks','pebbles','leaves','rope'].includes(k)||/^sea|^pearl$/.test(k))return 0;return FAC_GOODS[k]?4:-1;}
 const SHP_NO=new Set(['fspoiled','carkey','luxwand','drill','hoverboard','computer','fabricator','phone']),shpBuys=k=>!SHP_NO.has(k)&&shpAt(k)>=0&&itemWorth(k)>0;
-const shpSold=k=>{const M=ECO().m,b=M[k];if(!b)return 0;const F=2*shpFull(k),v=b[0]-F*Math.max(0,Date.now()-b[1])/36e5;return v>0?v:0;};
+/* cooked food counts as one good: many dishes don't sell for more than one */
+const shpKey=k=>PLATES[k]?'_plates':k,shpSold=k=>{const M=ECO().m,b=M[shpKey(k)];if(!b)return 0;const F=2*shpFull(k),v=b[0]-F*Math.max(0,Date.now()-b[1])/36e5;return v>0?v:0;};
 /* what n of k bring here, one after the other as the price falls: [₵, price of the first] */
 function shpQuote(k,n,si=MSH.si){const w=itemWorth(k)*(shpAt(k)===si?1:.8),F=shpFull(k),at=s=>s<=F?1:Math.max(SHP_LOW,1-(1-SHP_LOW)*(s-F)/F);let s=shpSold(k),v=0,L=n;const st=Math.max(1,Math.ceil(n/200));while(L>0){const q=Math.min(st,L);v+=w*q*at(s+itemWorth(k)*q/2);s+=itemWorth(k)*q;L-=q;}return[Math.floor(v+1e-6),w*at(shpSold(k)),s];}
-const shpTake=(k,n)=>{ECO().m[k]=[shpQuote(k,n)[2],Date.now()];needPay({[k]:n});},shpName=k=>INV.find(x=>x[0]===k)?.[1]||k,shpCity=()=>typeof MSH.si==='number',shpRe=()=>{saveProfile();try{renderInv();hotSig='';renderHot();}catch(e){}const c=$('credits');if(c&&!crFree())c.textContent='₵ '+fmt(state.credits);mshopRender();};
+const shpTake=(k,n)=>{ECO().m[shpKey(k)]=[shpQuote(k,n)[2],Date.now()];needPay({[k]:n});},shpName=k=>INV.find(x=>x[0]===k)?.[1]||k,shpCity=()=>typeof MSH.si==='number',shpRe=()=>{saveProfile();try{renderInv();hotSig='';renderHot();}catch(e){}const c=$('credits');if(c&&!crFree())c.textContent='₵ '+fmt(state.credits);mshopRender();};
 function shpSell(k,n){n=Math.min(n||1e9,profile.res[k]||0);if(CREATIVE||!(n>0)||!shpBuys(k))return;const v=shpQuote(k,n)[0];if(!(v>0))return toast('Too few to be worth anything');shpTake(k,n);state.credits+=v;try{save();sample('props-shop-bell',{g:.3});}catch(e){}toast(`Sold ${fmt(n)} × ${shpName(k)} · +₵${fmt(v)}`,true);shpRe();}
 /* what one of g counts for in a swap: its price here without the fifth on top */
 const shpVal=g=>Math.max(itemWorth(g),mshopResPrice(g)/SHP_MARG);
