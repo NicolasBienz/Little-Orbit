@@ -223,6 +223,8 @@ function doorWhy(w,key,def,x,ig){const T1=doorT1(w),c=.5+x/T1,hw=(def.w||1)/2/T1
 /* where a door goes with the mouse at t (0..1) along wall piece key: the middle of the piece, or the joint with its neighbour (kept on the piece before the joint) */
 function doorSpot(w,key,def,t){const T1=doorT1(w),L=[],add=(k,x,d)=>{const r=state.walls[k];if(r)L.push({key:k,x,w:r,d,why:doorWhy(r,k,def,x)});};add(key,0,Math.abs(t-.5));if(state.walls[wallStep(w,1)])add(key,T1/2,Math.abs(t-1));if(state.walls[wallStep(w,-1)])add(wallStep(w,-1),T1/2,Math.abs(t));
   L.sort((a,b)=>a.d-b.d);const best=L[0];if(best&&best.why&&best.d>.18){const o=L.find(q=>!q.why);if(o)return o;}return best;}
+/* a door over a deep pit, or against raised ground: not without steps there (a tile beside a door can't be lowered either, 12w3) */
+function doorPit(w,def){if(def.gate||w.l)return'';for(const[i,j]of lvSides(w)){const h=lvAt(w.lot,i,j);if(!h||Object.values(state.items).some(t=>t.lot===w.lot&&!t.l&&t.i===i&&t.j===j&&(t.type==='steps'||ITEM_BY[t.type]?.stairs)))continue;if(h<-.6)return'The ground is too low beside it · put steps there first';if(h>.3)return'The ground is too high beside it';}return'';}
 /* doors that lost part of their wall go to the storage */
 function doorsFix(){let n=0;for(const k of Object.keys(state.doors)){const w=state.walls[k],d=state.doors[k];if(w&&!(w.h&&!isFence(w))&&!doorSpanBroken(w,k,d))continue;if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[k];n++;if(w)wallRedraw(k);}if(n)toast(`${n===1?'A door':n+' doors'} went to your storage`,true);return n;}
 function doorSpanBroken(w,k,d){const q=doorSpan(w,d);if(DOOR_BY[d.type]&&isFence(w)!==!!DOOR_BY[d.type].gate)return true;for(let i=Math.floor(q.c-q.hw+1e-4);i<=Math.ceil(q.c+q.hw-1e-4)-1;i++)if(i&&!state.walls[wallStep(w,i)])return true;return false;}
@@ -240,7 +242,7 @@ var DCUTM=new Map();function doorCutM(m){if(m.side===THREE.DoubleSide)return m;l
 var DOOR_LAST={};/* the finishes last chosen for each kind, used for the next one */
 function doorHover(P,wo,wr,e,key){const def=DOOR_BY[doorType],w=state.walls[key],F=LF.get(e.lot);if(!def||!F){hideAll();hover=null;return;}let gi=P&&P.gi,gj=P&&P.gj;
   if(wo){const f=isFence(wr)&&fenceAt(),p=f&&f.o===wo?f.p:ray.intersectObject(wo,true)[0]?.point;if(p){gi=p.dot(F.ex)/T+F.w/2;gj=p.dot(F.ez)/T+F.h/2;}}
-  const S=w?doorSpot(w,key,def,wallLocal(w,gi,gj)[0]):null,k='d'+(S?S.key+'|'+S.x:key)+doorType+(S?S.why:'')+JSON.stringify(DOOR_LAST[doorType]||0);if(k===hoverKey)return;hoverKey=k;hl.visible=false;const why=S?S.why:def.gate?'Gates go in a fence':'Doors go in a wall';hover={key:S?S.key:key,x:S?S.x:0,bad:!!why,why};
+  const S=w?doorSpot(w,key,def,wallLocal(w,gi,gj)[0]):null,k='d'+(S?S.key+'|'+S.x:key)+doorType+(S?S.why:'')+JSON.stringify(DOOR_LAST[doorType]||0);if(k===hoverKey)return;hoverKey=k;hl.visible=false;const why=S?S.why||doorPit(S.w,def):def.gate?'Gates go in a fence':'Doors go in a wall';hover={key:S?S.key:key,x:S?S.x:0,bad:!!why,why};
   clearGhost();const r=S?S.w:e,dg=ghostReal(makeDoor({...r,style:r.style},doorType,WALL_H,null,{...DOOR_LAST[doorType],x:S?S.x:0,turn:S&&!def.open&&doorOut(r)<0?1:0}),!!why);
   /* the leaf sits inside the thicker wall: draw the preview on top, or the wall hides it */
   dg.traverse(m=>{if(!m.isMesh)return;const f=x=>{const c=x.clone();c.onBeforeCompile=x.onBeforeCompile;c.customProgramCacheKey=x.customProgramCacheKey;c.polygonOffset=true;c.polygonOffsetFactor=-60;c.polygonOffsetUnits=-400;return c;};m.material=Array.isArray(m.material)?m.material.map(f):f(m.material);});
