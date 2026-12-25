@@ -21,7 +21,7 @@
   fonts/             *.css is used as it is; any other *.woff2 (variable weight) becomes an @font-face named after the file
   vendor/three/      three.js r160
 """
-import glob, gzip, hashlib, json, os, re, shutil, struct, sys, tempfile, unicodedata
+import base64, glob, gzip, hashlib, json, os, re, shutil, struct, sys, tempfile, unicodedata
 here = os.path.dirname(os.path.abspath(__file__))
 p = lambda *a: os.path.join(here, *a)
 read = lambda f: open(f, encoding='utf-8').read()
@@ -55,8 +55,13 @@ LETTERS = [chr(c) for c in range(32, 127) if chr(c) not in '"\\']   # what a JSO
 PAIRS = [c for c in map(chr, range(0xA1, 0x800)) if unicodedata.is_normalized('NFC', c) and (unicodedata.category(c) not in ('Cc', 'Cf', 'Mn', 'Me') or c > '\u0362' and c not in '\u0653\u0654' and unicodedata.combining(c) == 230)][:10322 - len(LETTERS) ** 2]
 
 
+DENSE = False   # True: packs in `text`'s denser writing (4% smaller, letters beyond ASCII). Never tried on claude.ai itself: if it changed one of those letters the game wouldn't start. False = base85, which has always worked there
+
+
 def text(raw):
     """bytes as text for a JSON file, 6 bytes of text for 5 (base85: 5 for 4). A digit is two one-byte letters or one two-byte letter: 10322 of them, so three hold 40 bits. The first letter: how many bytes to leave off at the end. Undone by `bin` in loader.js"""
+    if not DENSE:
+        return base64.b85encode(raw).decode()
     unit = [a + b for a in LETTERS for b in LETTERS] + PAIRS
     left, n = -len(raw) % 5, len(unit)
     raw += bytes(left)
@@ -321,7 +326,7 @@ def put(s, old, new):
 loader = put(loader, '/*@list*/{}/*list@*/', json.dumps(files, separators=(',', ':')))
 P = [ord(c) for c in PAIRS]   # in the page as [from, how many, ...]
 runs = [i for i in range(len(P)) if not i or P[i] != P[i - 1] + 1] + [len(P)]
-loader = put(loader, '/*@pairs*/[]/*pairs@*/', json.dumps([x for i, j in zip(runs, runs[1:]) for x in (P[i], j - i)] if artifact else [], separators=(',', ':')))
+loader = put(loader, '/*@pairs*/[]/*pairs@*/', json.dumps([x for i, j in zip(runs, runs[1:]) for x in (P[i], j - i)] if artifact and DENSE else [], separators=(',', ':')))
 page = put(put(read(p('src/page.html')), '<!--@css-->', '<style>\n' + css + '</style>'), '<!--@loader-->', loader)
 out = p('dist-artifact') if artifact else p('dist') if release else here
 if out != here:
