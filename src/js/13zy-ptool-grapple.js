@@ -44,8 +44,10 @@ GRP.fire=()=>{const c=WPN.cam(),me=chest(V());let w=null;try{w=GUN.world(c.o,c.d
   const up=_u.copy(GRP.a).normalize(),h=GRP.a.length()-R-groundH(up),d=GRP.a.distanceTo(me);GRP.ok=!!(w&&w.hit&&d<=GRP.R&&d>1.6&&!(!GRP.tr&&GRP.n.dot(up)>.72&&GRP.a.length()<R+fp.y+1.2)&&!((state.maze||MZ.on)&&h>JET.MAZE));GRP.hit=!!(w&&w.hit&&d<=GRP.R);if(d>GRP.R)GRP.a.sub(me).setLength(GRP.R).add(me);
   GRP.m='fly';GRP.t=0;GRP.p.copy(muz(V()));GRP.D=GRP.p.distanceTo(GRP.a);WPN.snd('wp-whip1',{g:.6,rate:1.1});WPN.snd('car-spring',{g:.4,rate:1.5,dur:.4});WPN.snd('mechanical-latch-heavy',{g:.45,rate:1.4});WPN.shake(.4);WPN.bits('puff',GRP.p.clone(),3,{spd:1.2,size:.07,up:.5,c:'#f3ede2'});};
 const ahead=f=>{const q=_a.copy(fp.p).addScaledVector(f,.55/R).normalize();return fpBlocked(q.clone(),fp.y)>fpBlocked(fp.p,fp.y)+1e-4||fpCross(fp.p,q.clone(),fp.y);};
+/* in the Maze he never rises past JET.MAZE metres: no more speed upward than what ends there */
+const cap=dt=>{if(!(state.maze||MZ.on)||fp.vy<=0)return;const g=14*FPG.g,l=Math.sqrt(2*g*Math.max(0,JET.MAZE-.1-(fp.y-groundH(fp.p))))+g*dt;if(fp.vy>l)fp.vy=l;};
 /* it lets go: hop = with a jump over the edge */
-GRP.off=hop=>{if(!GRP.m)return;if(GRP.m==='pull'&&fp){const f=_f.copy(GRP.a).addScaledVector(fp.p,-GRP.a.dot(fp.p));if(hop){fp.vy=Math.max(Math.min(fp.vy,6),4.6);fp.kick=f.lengthSq()>1e-4?f.normalize().multiplyScalar(4.2).clone():null;}fp.dj=0;}GRP.m='back';GRP.t=0;GRP.D=1;if(WPN.A&&WPN.A.id==='grapple')WPN.start('gx',{face:WPN.A.face||0});WPN.snd('mechanical-latch-heavy',{g:.4,rate:1.1});};
+GRP.off=hop=>{if(!GRP.m)return;if(GRP.m==='pull'&&fp){const f=_f.copy(GRP.a).addScaledVector(fp.p,-GRP.a.dot(fp.p));if(hop){fp.vy=Math.max(Math.min(fp.vy,6),4.6);fp.kick=f.lengthSq()>1e-4?f.normalize().multiplyScalar(4.2).clone():null;}fp.dj=0;cap(0);}GRP.m='back';GRP.t=0;GRP.D=1;if(WPN.A&&WPN.A.id==='grapple')WPN.start('gx',{face:WPN.A.face||0});WPN.snd('mechanical-latch-heavy',{g:.4,rate:1.1});};
 /* where the rope leaves the barrel, in the world */
 const muz=o=>{const g=GRP.gm;if(g&&fp){o.set(MX,BY,0);if(GRP.fpv&&!fp.tp){g.updateWorldMatrix(true,false);o.applyMatrix4(g.matrixWorld);vmCam.updateMatrixWorld();o.applyMatrix4(_mi.copy(vmCam.matrixWorld).invert());const d=Math.max(.25,-o.z);o.applyMatrix4(vmCam.projectionMatrix);o.z=.5;o.unproject(camera).sub(camera.position).normalize();return o.multiplyScalar(d*1.15).add(camera.position);}if(fp.tp&&!GRP.fpv){g.updateWorldMatrix(true,false);return o.applyMatrix4(g.matrixWorld);}}return chest(o);},_mi=new THREE.Matrix4();
 /* ---- the rope and the hook out there ---- */
@@ -68,7 +70,7 @@ const step=dt=>{const G=GRP;if(!G.m){if(W3)W3.G.visible=false;/* never left stan
     G.tk=(G.tk||0)-dt;if(G.tk<=0){G.tk=.21;WPN.snd('gd-motor',{g:.34,rate:1.5+.5*k,off:.2+Math.random(),dur:.26});WPN.snd('mechanical-ratchet-heavy',{g:.20,rate:2.1+.6*k,off:.05,dur:.18});}
     if(!fp.tp&&Math.random()<dt*16)WPN.shake(.08,Math.random()<.5?1:-1);
     /* there: the wall ends a little higher? then up and over it */const f=tf.lengthSq()>.02?_f.copy(tf).normalize():_f.copy(flat);if(G.m==='pull'&&(d<1.45||G.cl)){if(!G.cl)G.cl=.001;G.cl+=dt;const wall=ahead(f);if(!wall||G.tr)G.off(1);else if(above<-2.3||G.cl>.75||Math.abs(G.n.dot(up))>.8)G.off(0);else if(!JET.rock(dt))fp.vy=6.5+14*FPG.g*dt;}
-    else if(G.m==='pull'&&(stuck&&above<-1.9||G.st>1.8||G.t>G.d0/5+1.8))G.off(above>-2.2);}}
+    else if(G.m==='pull'&&(stuck&&above<-1.9||G.st>1.8||G.t>G.d0/5+1.8))G.off(above>-2.2);if(G.m==='pull')cap(dt);}}
   if(G.m)rope(muz(V()),G.p,wv,G.t);};
 WPN.L.push(dt=>{try{step(dt);}catch(e){if(!GRP.err){GRP.err=e;console.error(e);}GRP.m=null;}});
 }
