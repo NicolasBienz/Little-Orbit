@@ -105,14 +105,15 @@ function diaryPlanetPhoto(id){try{if(id==='home'&&profile.homeBoom){return typeo
 const DIARY_BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 function diaryPicOf(cv,photo){/* a photo is only ever shown once it's found: no dark copy to make */if(photo){const u=cv.toDataURL('image/webp',.86);return{url:u,dark:u,t:Date.now()};}return{url:cv.toDataURL(),dark:diaryCanvas(x=>{x.drawImage(cv,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#2b2018';x.fillRect(0,0,256,256);}).toDataURL(),t:Date.now()};}
 function diaryQueue(k,make){DY.qk=DY.qk||new Set();DY.q=DY.q||[];if(DY.qk.has(k))return;DY.qk.add(k);DY.q.push([k,make]);diaryPump();}
-function diaryPump(){if(DY.pt)return;const next=()=>{DY.pt=DY.q.length?setTimeout(run,$('diary').hidden?400:90):null;},run=()=>{const job=DY.q.shift();if(!job){DY.pt=null;return;}const[k,make]=job;let r=null;try{r=make();}catch(err){console.warn('diary picture',k,err);}
+function diaryPump(){if(DY.pt)return;const next=()=>{DY.pt=DY.q.length?setTimeout(run,$('diary').hidden?400:90):null;},run=()=>{const job=DY.q.shift();if(!job){DY.pt=null;return;}const[k,make]=job;let r=null;const ms=modelMiss.n;try{r=make();}catch(err){if(ms===modelMiss.n)console.warn('diary picture',k,err);}
+    /* its model isn't here yet (02): again when it is */if(ms!==modelMiss.n){DY.qk.delete(k);modelThen(()=>diaryQueue(k,make));next();return;}
     Promise.resolve(r).then(cv=>{DY.qk.delete(k);if(cv){const pid=/^p:(.+):photo$/.exec(k),P=DY.pics[k]=diaryPicOf(cv,!!pid);if(pid)diaryKeep(pid[1],P.url);document.querySelectorAll('#diary img[data-pk]').forEach(im=>{if(im.dataset.pk===k)im.src=im.dataset.dk==='1'?P.dark:P.url;});}next();},()=>{DY.qk.delete(k);next();});};DY.pt=setTimeout(run,260);}
 function diaryPic(s,e){const photo=s==='p'&&!!diaryData().p[e.id],k=s+':'+e.id+(photo?':photo':'');if(DY.pics[k])return Object.assign({k},DY.pics[k]);let cv=null,make=null;
   try{if(s==='p'){if(photo)make=()=>diaryPlanetPhoto(e.id);const dk='p:'+e.id;if(!DY.pics[dk])DY.pics[dk]=diaryPicOf(diaryPlanetPic(e.id));if(make){const kept=DPHOTO.saved[e.id];if(kept)DY.pics[k]={url:kept,dark:kept,t:0};else diaryQueue(k,make);return Object.assign({k},DY.pics[k]||DY.pics[dk]);}return Object.assign({k:dk},DY.pics[dk]);}
-    else if(s==='c'){if(e.mk)make=()=>diaryShot(e.mk(),{yaw:e.yaw??.45});else if(e.model&&MODEL[e.model])make=()=>diaryShot(MODEL[e.model],{yaw:e.id==='fish'?1.1:.45});
+    else if(s==='c'){if(e.mk)make=()=>diaryShot(e.mk(),{yaw:e.yaw??.45});else if(e.model)make=()=>diaryShot(MODEL[e.model],{yaw:e.id==='fish'?1.1:.45});
       else if(e.draw==='slim'||e.draw==='newsie'){const im=flatTex(e.draw).image;cv=diaryCanvas(x=>{const k2=236/im.height;x.drawImage(im,128-im.width*k2/2,10,im.width*k2,im.height*k2);});}
       else if(e.draw==='pip')cv=diaryCanvas(x=>{x.font='170px "Orbit Icons",serif';x.textAlign='center';x.textBaseline='middle';x.fillText(FRIEND.emoji,128,140);});}
-    else if(s==='r'){const m=MODEL['rocket_'+e.id];if(m)make=()=>diaryShot(m,{yaw:.6,pitch:.12});}
+    else if(s==='r')make=()=>diaryShot(MODEL['rocket_'+e.id],{yaw:.6,pitch:.12});
     else{const src=tkDiary(e.id);
       if(src)make=()=>diaryShot(src,src.userData.dv||{yaw:.9,roll:-.75,pitch:.05});
       else cv=diaryCanvas(x=>{/* a coil of rope */x.strokeStyle='#a07a3e';x.lineWidth=14;for(let i=0;i<4;i++){x.beginPath();x.ellipse(128,150-i*16,84-i*6,40-i*3,0,0,7);x.stroke();}x.strokeStyle='#5a3f1c';x.lineWidth=3;for(let i=0;i<4;i++){x.beginPath();x.ellipse(128,150-i*16,84-i*6,40-i*3,0,0,7);x.stroke();}});}

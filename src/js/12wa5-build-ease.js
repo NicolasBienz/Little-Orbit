@@ -40,7 +40,7 @@ function walHand(w){const cur=WALL_BY[wlNow(w?w.style:wallStyle)];if(!cur||w||is
 /* ---- beside the mouse while you draw: how many pieces, and what they cost ---- */
 function walTag(txt,no){let e=EASE.tag;if(!txt||!pointer){if(e)e.hidden=true;return;}if(!e){e=EASE.tag=document.createElement('div');e.id='walTag';e.setAttribute('role','status');$('dock').parentNode.appendChild(e);}e.hidden=false;if(e._t!==txt){e._t=txt;e.textContent=txt;}e.classList.toggle('no',!!no);e.style.left=Math.min(innerWidth-150,pointer.x+20)+'px';e.style.top=Math.max(52,pointer.y-38)+'px';}
 /* the wall tool's sections, always one click away beside the belt */
-const WALL_SHORT={wood:'Wood',stone:'Stone',mod:'Modern',metal:'Metal',toon:'Cartoon',old:'Classics'};
+const WALL_SHORT={wood:'Wood',stone:'Stone',mod:'Modern',metal:'Metal',toon:'Fantasy',old:'Classics'};
 function wallOpts(){const S=wallSets();if(S.length<2)return'';const c=BELT.fs||'w:'+(S.find(q=>q[2].some(x=>x.id===wallStyle))||S[0])[0];return S.map(([id])=>`<button data-act="wset:${id}" class="${c==='w:'+id?'on':''}">${WALL_SHORT[id]||id}</button>`).join('');}
 /* ---- building is quick in a big house: only what really changed is made again ----
    houseRedo() instead of rebuild() after a change to walls, floors, doors or windows: every wall and floor tile carries a line of text that says all its look depends on (its own record, openings, corners, neighbours,
@@ -70,3 +70,14 @@ function houseMark(ms=1e9){const t=performance.now();let M=null;for(const[kind,s
 function houseSwap(o){const same=k=>JSON.stringify(o[k]??null)===JSON.stringify(state[k]??null);if(!Object.keys({...o,...state}).every(k=>['walls','floors','doors','windows','credits','savedAt','storage','stLk','stDna'].includes(k)||same(k)))return rebuild();
   state.items=o.items;state.lots=o.lots;for(const k of['walls','floors'])for(const[q,r]of Object.entries(state[k])){const w=o[k][q];if(w&&JSON.stringify(w)===JSON.stringify(r))state[k][q]=w;}
   LF.clear();for(const[id,r]of Object.entries(state.lots))LF.set(id,prepLot(r));houseRedo();if(selLot)showArrows();}
+/* walls taken away: a floor they alone carried goes with them (it would hang in the sky). W = the walls that went. A floor stays while a wall, stairs or a pillar still stands under some part of it, or anything
+   stands on it. Belongs to the same undo step. Gives back how many tiles went */
+function airFloors(W){let n=0;const at=w=>{const S=new Set();for(const t of[.02,.25,.5,.75,.98]){const p=wallP(w,t);for(const a of[-.03,.03])for(const b of[-.03,.03])S.add(Math.floor(p[0]+a)+','+Math.floor(p[1]+b));}return S;},G=new Map();
+  for(const w of W)if(!isFence(w)){const k=w.lot+'|'+((w.l||0)+1);G.set(k,[...(G.get(k)||[]),w]);}
+  const PI=new Set((BROOMS.house.find(r=>r[0]==='pillars')||[,,[]])[2]);
+  for(const[q,L]of G){const[lot,ls]=q.split('|'),l=+ls,T=new Map();for(const[k,f]of Object.entries(state.floors))if(f.lot===lot&&(f.l||0)===l&&!f.ceil)T.set(f.i+','+f.j,k);if(!T.size||Object.values(state.fills||{}).some(f=>(f.a?.lot===lot||f.b?.lot===lot)&&(f.levels||[]).includes(l)))continue;
+    const held=new Set();for(const w of Object.values(state.walls))if(w.lot===lot&&((w.l||0)===l||(w.l||0)===l-1&&!isFence(w)&&!w.h))for(const c of at(w))held.add(c);
+    for(const r of Object.values(state.items))if(r.lot===lot&&((r.l||0)===l||(r.l||0)===l-1&&(isStair(r)||PI.has(r.type)))){const f=footRect(r);for(let i=Math.floor(f.x0+.01);i<f.x1-.01;i++)for(let j=Math.floor(f.y0+.01);j<f.y1-.01;j++)held.add(i+','+j);}
+    const seen=new Set();for(const w of L)for(const s of at(w)){if(!T.has(s)||seen.has(s))continue;const g=[s];let ok=false;seen.add(s);for(let h=0;h<g.length;h++){const[i,j]=g[h].split(',').map(Number);if(held.has(g[h]))ok=true;for(const c of[[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){const k=c+'';if(T.has(k)&&!seen.has(k)){seen.add(k);g.push(k);}}}
+      if(!ok)for(const c of g){const k=T.get(c),f=state.floors[k];if(f.bp)bpRefund(f.bp);else state.credits+=priceOf('floors',f);delete state.floors[k];n++;}}}
+  return n;}
