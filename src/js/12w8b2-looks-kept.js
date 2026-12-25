@@ -3,7 +3,7 @@
    the oldest first (never more than there are; the rest look the usual way). The Storage tab has a card for each look (`lookCards`); picking one sets STY.take = {t type, o its look (null: you chose
    another in the panel), use which one leaves the storage}, and the next one you put down is that one (`lookOut`). Both are in `state`, so undo and redo bring them back.
    On a table: what stands on a thing (key + '|t', or out in the open within its reach) goes with it when it's moved or turned (`topsCarry`) and to the storage when it's sold or put away (`topsDrop`) */
-const LOOK_F=['lk','sz','color','fin','hw'];
+const LOOK_F=['lk','sz','color','fin','hw','cu'];
 function lookOf(rec){const o={};for(const f of LOOK_F)if(rec[f]!=null&&!(f==='sz'&&rec.sz===1))o[f]=rec[f];return Object.keys(o).length?o:null;}
 const lookEq=(a,b)=>LOOK_F.every(f=>JSON.stringify(a&&a[f]||null)===JSON.stringify(b&&b[f]||null));
 /* one goes in */
@@ -18,9 +18,9 @@ function lookGone(t,o){const n=stored(t),L=lookList(t,n+1),i=o?L.findIndex(q=>lo
 const lookTake=t=>STY.take&&STY.take.t===t&&!moving&&stored(t)>0?STY.take:null;
 const lookSz=t=>lookTake(t)?.use?.sz||1;
 /* how the thing in your hand will look, for things without styles */
-function lookHand(t){const k=lookTake(t),o={};if(k&&k.use)for(const f of['color','fin','hw'])if(k.use[f]!=null)o[f]=k.use[f];return o;}
+function lookHand(t){const k=lookTake(t),o={};if(k&&k.use)for(const f of['color','fin','hw','cu'])if(k.use[f]!=null)o[f]=k.use[f];return o;}
 /* it's put down (rec already has its style): the rest of its look, and it's out of the storage */
-function lookOut(rec){const t=rec.type,k=STY.take&&STY.take.t===t?STY.take:null,u=k&&k.use;if(u){if(u.sz)rec.sz=u.sz;if(k.o)for(const f of['color','fin','hw'])if(u[f]!=null&&!(f==='color'&&rec.lk))rec[f]=u[f];}
+function lookOut(rec){const t=rec.type,k=STY.take&&STY.take.t===t?STY.take:null,u=k&&k.use;if(u){if(u.sz)rec.sz=u.sz;if(k.o)for(const f of['color','fin','hw','cu'])if(u[f]!=null&&!(f==='color'&&rec.lk))rec[f]=u[f];}
   lookGone(t,k?u:lookList(t,stored(t)+1).find(o=>lookEq({lk:o.lk},{lk:rec.lk}))||null);
   if(k){const C=lookCards(t),n=C.find(c=>lookEq(c.o,u))||C[0];STY.take=n?{t,o:n.o||{},use:n.o}:null;}}
 
