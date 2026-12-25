@@ -1,3 +1,10 @@
+# claude/weapons-blades (W1): newest first
+
+## SHIELDS AND ARMOUR (finished, pushed)
+- shround, shriot, shtower, shenergy (13zx-weapons-b5-shields, looks in -l5, guard in d-guard); arplate, arcarbon, arpower (13zx-tools9b-suits, effects in 13zx-weapons-l6-suits).
+- Not tried: the sounds by ear, the Red Monster with a shield, a real soldier's arrow (only `GRD.missile` by hand), the raised view of lots, two players online, the suits together with every weapon.
+- The suits have one look each, like the older four.
+
 # claude/weapons-blades (W1): THE START (a faster start of the online copy)
 
 ## FINISHED (pushed, last code commit 85e1f1c0)
