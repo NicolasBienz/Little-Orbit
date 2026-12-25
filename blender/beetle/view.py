@@ -21,8 +21,7 @@ def main(B, argv):
         if env == 'zebra' and n in ('paint', 'wing'): b.inputs['Metallic'].default_value = 1; b.inputs['Roughness'].default_value = 0; b.inputs['Base Color'].default_value = (.9, .9, .9, 1); b.inputs['Coat Weight'].default_value = 0
         return m
     for (part, mt, lod), L in B.m.items():
-        if lod != int(os.environ.get('LOD', 0)): continue
-        P, N, T, S = B.join((part, mt, lod)); M = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))   # y up -> z up: (x, y, z) -> (x, -z, y)
+        P, N, T, S = B.join((part, mt, lod)); mt = mt.split('~')[0]; M = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))   # y up -> z up: (x, y, z) -> (x, -z, y)
         Q = place(part)
         for mir, (R, o) in [(k, x) for x in Q for k in ((1, -1) if part.endswith('|m') or part in ('doorL', 'lf0', 'si0', 'lr0', 'si2', 'rv0', 'wh') else (1,))]:
             P_, N_ = P@R.T+o, N@R.T; p = np.stack([P_[:, 0]*mir, -P_[:, 2], P_[:, 1]], 1); n = np.stack([N_[:, 0]*mir, -N_[:, 2], N_[:, 1]], 1); t = T if mir > 0 else T[:, ::-1]; me = bpy.data.meshes.new(part); me.from_pydata(p.tolist(), [], t.tolist()); me.polygons.foreach_set('use_smooth', [True]*len(me.polygons)); me.materials.append(mat(mt)); me.update()

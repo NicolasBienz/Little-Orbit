@@ -202,7 +202,7 @@ class Boss{
  fall(dir){this.hp=0;this.aimOn(false);this.st='die';this.A=null;try{needKill(1);xpKill(160);}catch(e){}this.D.die(this,dir);}
  /* ---- every frame ---- */
  start(){this.on=1;this.bar=1;if(this.B){this.D.enter(this);this.aimOn(true);}else this.late=1;}
- tick(dt){dt=Math.min(dt,.05);this.clk+=dt;if(!this.B){if(!MBS.work(this.id,4))return;this.build();if(this.late){this.late=0;this.start();}}
+ tick(dt){if(this.off)return;dt=Math.min(dt,.05);this.clk+=dt;if(!this.B){if(!MBS.work(this.id,4))return;this.build();if(this.late){this.late=0;this.start();}}
   const D=this.D;this.t+=dt;this.imm-=dt;this.poise=Math.max(0,this.poise-dt*2.2);this.arm=Math.min(this.max*.08,(this.arm??99)+dt*this.max/62*(this.isOpen()?1.6:1));this.fl=Math.max(0,(this.fl||0)-dt*7);
   const me=this.me(),ign=!me||typeof playerIgnored==='function'&&playerIgnored();let tg,gait=null,V=null;
   if(this.jp){const j=this.jp;j.t+=dt;const k=Math.min(1,j.t/j.T);this.p.copy(j.a).applyAxisAngle(j.ax,j.g*k).normalize();this.h.addScaledVector(this.p,-this.h.dot(this.p)).normalize();this.y=4*j.h*k*(1-k)+j.y0*(1-k);if(k>=1){this.jp=null;this.y=0;this.vy=0;this.sit=0;j.f&&j.f();}}
@@ -241,7 +241,7 @@ class Boss{
  /* the tail: a chain in the world, each joint after its place on the curve, the end the laziest */
  tail(dt){const D=this.D.tail,n=D.n,T=this.T,B=this.B,k0=this.P[33],t=this.clk;for(let i=0;i<=n;i++){const u=i/n,a=D.at(u,k0,t,this),g=(D.world?tw(B,D,a,u):B.at('Hip',a)).applyMatrix4(this.mw);if(this.hold&&i&&!D.world)g.copy(T[0]).sub(_b.copy(this.h).multiplyScalar(u*this.D.tail.L)).addScaledVector(_x.crossVectors(this.p,this.h),Math.sin(u*4)*.5).setLength(R+.3);if(i===0||!this.T0){T[i].copy(g);continue;}const v=this.Tv[i],w=mix(20,8.5,u)*(this.ts||1);v.addScaledVector(_a.copy(g).sub(T[i]),w*w*dt).multiplyScalar(Math.exp(-1.15*w*dt));T[i].addScaledVector(v,dt);const l=T[i].length();if(l<R+.12)T[i].multiplyScalar((R+.12)/l);}this.T0=1;
   const Q=T.map(p=>p.clone().applyMatrix4(this.iw)),pole=new V3(0,0,1);for(let i=0;i<n;i++)B.aim('T'+i,_x.set(...D.at0(i+1,n)).clone(),new V3(1,0,0),Q[i],Q[i+1],_z.set(1,0,0).clone());}
- remove(){this.aimOn(false);this.bar=0;const i=MBS.live.indexOf(this);if(i>=0)MBS.live.splice(i,1);if(this.root.parent)this.root.parent.remove(this.root);if(this.sk)this.sk.dispose();this.D.gone&&this.D.gone(this);}}
+ remove(){this.off=1;this.aimOn(false);this.bar=0;const i=MBS.live.indexOf(this);if(i>=0)MBS.live.splice(i,1);if(this.root.parent)this.root.parent.remove(this.root);if(this.sk)this.sk.dispose();this.D.gone&&this.D.gone(this);}}
 MBS.Boss=Boss;MBS.Bod=Bod;MBS.elbow=elbow;MBS.toRig=(B,sk)=>{const O=sk.boneMatrices,W=B.W;for(let i=0;i<W.length;i++)O.set(W[i].elements,i*16);sk.boneTexture.needsUpdate=true;};
 MBS.make=(id,o)=>new Boss(MBS.D[id]?id:'king',o);
 Object.defineProperty(MBS,'kinds',{configurable:true,get:()=>Object.keys(MBS.D).filter(id=>!MBS.D[id].hid).map(id=>({id,name:MBS.D[id].name}))});
