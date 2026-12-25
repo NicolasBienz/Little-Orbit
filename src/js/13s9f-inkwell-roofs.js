@@ -136,4 +136,6 @@ INR.extra.push(id=>{if(id!=='grubb'||!when())return null;const m=M(),i=Math.min(
 {const s0=INR.solved;let due=0;INR.solved=(C,who,full)=>{s0?.(C,who,full);if(C.sty==null&&when()&&M().n>0&&PW.rnd('roof'+INR.day()+C.at)()<.35)due=1;};INR.tick.push(()=>{if(!due||dlg||mousePanel()||S().stq||INRX.R)return;due=0;INR.say('grubb',['!shock It was on my desk! A second ago! The window’s open and there’s a FEATHER on my desk!'],[['“Up I go.”',()=>go()],['“Let it go, Inspector.”',()=>{}]]);});}
 {const o0=INRX.start;INRX.start=(lv,o={})=>{const d=o.done;return o0(lv,{...o,done:ok=>{d?.(ok);if(ok){const i=Math.min(4,M().n-1);setTimeout(()=>{if(INR.on()&&!dlg)toast('The Magpie: '+END[i].map(l=>l.replace(/^!\w+ /,'')).join(' '),true,9000);},2600);}}});};}
 {const f=m=>({...PW.fair('noir',m)}),any=()=>!!INR.role();PW.def('noir',{board:{tpl:[{id:'roofs',on:any,r:2,w:2,make:()=>({t:'Catch the Magpie',ic:'star',key:'chases',n:1,pay:f(4)})},{id:'silver',on:any,r:2,make:()=>({t:'Pick up 25 pieces of silver on the roofs',ic:'star',key:'silver',n:25,pay:f(3)})}]},stats:[{t:'Magpie caught',key:'chases'}]});}
+/* a slip beside W mustn't open a menu in the middle of a chase */
+keysHold(()=>!!INRX.R);
 }

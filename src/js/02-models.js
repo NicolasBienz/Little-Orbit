@@ -476,8 +476,8 @@ const WINDOWS=[
    const top=new THREE.Mesh(new THREE.CircleGeometry(r,16,0,Math.PI),STAINED[2]);top.position.y=1.1;g.add(top);
    for(let j=1;j<4;j++)bx(g,.8,.025,.04,lead,0,j*.275,0);bx(g,.025,1.5,.04,lead,0,.75,0);for(const s of[-1,1])bx(g,.06,1.1,.2,std(0x8a8478,.8,0),s*.4,.55,0);
    const a=new THREE.Mesh(new THREE.TorusGeometry(.4,.04,8,18,Math.PI),std(0x8a8478,.8,0));a.position.y=1.1;g.add(a);bx(g,.94,.05,.3,std(0x8a8478,.8,0),0,-.03,0);return g;}},
- {id:'nblindwin',name:'Venetian blinds',th:'noir',price:120,w:1.2,y0:.9,h:1.3,make(){const g=new THREE.Group();winPane(g,GLASS,1.2,1.3,0,.65);winFrame(g,NK,1.2,1.3,.08);
-   for(let k=0;k<9;k++){const sl=bx(g,1.16,.045,.06,NW,0,.95+k*.04,.04);sl.rotation.x=.5;}bx(g,1.2,.06,.08,NK,0,1.33,.04);bx(g,.01,.9,.01,NK,.5,.85,.06);return inkOut(g);}},
+ {id:'nblindwin',name:'Venetian blinds',th:'noir',price:120,w:1.2,y0:.9,h:1.3,make(){const g=new THREE.Group();winFrame(g,NK,1.2,1.3,.08);
+   for(let k=0;k<9;k++){const sl=bx(g,1.16,.045,.06,NW,0,.95+k*.04,.04);sl.rotation.x=.5;}bx(g,1.2,.06,.08,NK,0,1.33,.04);bx(g,.01,.9,.01,NK,.5,.85,.06);inkOut(g);/* the glass after the ink: an inked pane was a black board from inside */winPane(g,GLASS,1.2,1.3,0,.65);return g;}},
  {id:'neonwin',name:'Neon window',th:'cyber',price:200,w:1.4,y0:.9,h:1.1,colors:NEON,make(rec){const g=new THREE.Group(),gm=tint(rec,NEON,c=>glow(c));winPane(g,GLASS,1.4,1.1,0,.55);winFrame(g,DARK2,1.4,1.1,.08);
    for(const y of[.04,1.06])bx(g,1.4,.025,.21,gm,0,y,0);for(const s of[-1,1])bx(g,.025,1.1,.21,gm,s*.66,.55,0);return g;}},
  {id:'slitwin',name:'Visor slit',th:'cyber',price:180,w:1.8,y0:1.5,h:.35,colors:NEON,make(rec){const g=new THREE.Group();winPane(g,GLASS,1.8,.35,0,.175);winFrame(g,DARK2,1.8,.35,.06);bx(g,1.8,.02,.22,tint(rec,NEON,c=>glow(c)),0,-.01,0);return g;}},
