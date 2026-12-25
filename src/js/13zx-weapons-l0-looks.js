@@ -23,12 +23,16 @@ dress('wax',{open:rk('magic',4),why:'Lumbra rank 4',trail:'#ffd98a',map:{blade:P
 dress('coral',{open:rk('atlantis',4),why:'Atlantis rank 4',trail:'#a8fff0',map:{blade:P('bone','#f2e4d6',.9,.1),metal:P('coral','#e0605a',0,.3),gold:P('gold','#e6c26a',.7),hide:P('rope','#3c8a86',0,.2),wood:P('bark','#8a7360',0,.3),cloth:P('cloth','#1f9a94',0,.4),gem:P('bone','#fff6ee',1,.5),body:P('coral','#ef7a62',0,.6)}});
 dress('toy',{open:rk('bolon',4),why:'Bolon rank 4',trail:'#ffe95c',map:{blade:P('paint','#ffd23c',0,.2),metal:P('paint','#2f7fe0',0,.3),gold:P('paint','#ff5a4a',0,.4),hide:P('rubber','#37b56a',0,.1),wood:P('paint','#ff8f3a',0,.3),cloth:P('cloth','#ff5a4a',0,.3),gem:P('paint','#ffffff',0,.6),body:P('paint','#46b8f0',0,.7)}});
 /* ================= shapes to put on them ================= */
-const hw=(B,s)=>{const t=B.tip??.16,q=s>1-t?(s-1+t)/t:0;return B.w(s)*(q>0?Math.max(.012,Math.sqrt(Math.max(0,1-Math.pow(q,B.tp||1.7)))):1);},cx=(B,s)=>B.c?B.c(s):0,by=(B,s)=>B.y0+(B.y1-B.y0)*s,ht=(B,s)=>B.th*(1-.35*s)*(s>1-(B.tip??.16)?.62:1);
+const hw=(B,s)=>{const t=B.tip??.16,q=s>1-t?(s-1+t)/t:0;return B.w(s)*(q>0?Math.max(.012,Math.sqrt(Math.max(0,1-Math.pow(q,B.tp||1.7)))):1);},cx=(B,s)=>{const t=B.tip??.16,q=B.off&&s>1-t?(s-1+t)/t:0;return(B.c?B.c(s):0)+(q>0?B.off(q)*B.w(s):0);},by=(B,s)=>B.y0+(B.y1-B.y0)*s,ht=(B,s)=>B.th*(1-.35*s)*(s>1-(B.tip??.16)?.62:1);
 const FX=WPL.fx={hw,cx,by,ht,
  /* a point on a round thing: height, angle (0 = +x, PI/2 = +z), out → [point, direction out] */
  on:(V,y,a,o=0)=>{const[x,z]=V.r(y);return[[(V.x||0)+C(a)*(x+o),y,(V.z||0)+S(a)*(z+o)],[C(a)/x,0,S(a)/z]];},
  /* light along both edges of a blade */
  edges:(K,near,B,m,r=.0026)=>{const n=near?22:7;for(const s of[1,-1]){const L=[];for(let i=0;i<=n;i++){const q=.01+.985*i/n;L.push([cx(B,q)+s*hw(B,q)*.985,by(B,q),0]);}K.tube(L,r,near?6:4,m,{n:near?44:9,ink:0});}},
+ /* one edge only (e 1 or -1), or a line inside the blade (e between), lifted off it by out on face z */
+ side:(K,near,B,e,m,r=.0026,s0=.01,s1=.995,z=0)=>{const n=near?22:7,L=[];for(let i=0;i<=n;i++){const q=s0+(s1-s0)*i/n;L.push([cx(B,q)+e*hw(B,q)*.985,by(B,q),z?z*(ht(B,q)*.96+.0005):0]);}K.tube(L,r,near?6:4,m,{n:near?44:9,ink:0});},
+ /* the outline of a curved one-edged blade (BL.kat) */
+ kat:o=>({y0:o.y0,y1:o.y1,w:s=>o.w*(1-.22*s),c:s=>o.sori*(1-(2*s-1)*(2*s-1)),th:o.th||.0085,tip:o.tip||.085,tp:1.5,off:q=>-Math.pow(q,1.8)*.72}),
  /* a line of marks up the middle of a blade, on both faces: f(i,side) draws one lying flat, +y up the blade, +z out */
  up:(K,B,s0,s1,n,f,out=0)=>{for(const z of[1,-1])for(let i=0;i<n;i++){const s=s0+(s1-s0)*(n>1?i/(n-1):0);K.at(cx(B,s),by(B,s),z*(ht(B,s)*.92+out),()=>f(i,z,hw(B,s)),0,z>0?0:PI,0);}},
  star:(K,r,m,d=.003)=>K.cut([...Array(10)].map((_,k)=>{const a=PI/2+k*PI/5,q=k%2?r*.45:r;return[C(a)*q,S(a)*q];}),d,m,{ink:0}),
@@ -61,8 +65,11 @@ const FX=WPL.fx={hw,cx,by,ht,
  laurel:(K,near,at,n,l,m,rz=0)=>{for(let i=0;i<(near?n:Math.ceil(n/2));i++){const p=at(near?i:i*2),k=l*(1-.45*i/n);for(const s of[1,-1])K.at(...p,()=>K.at(0,k*.62,0,()=>K.ball(k*.62,m,{seg:near?8:4,lat:near?6:3,sx:.36,sz:.16,ink:0}),0,0,0),0,0,rz-s*.62);}},
  /* a round shield with the Spartans' letter, facing +y */
  shield:(K,near,r,a,b)=>{K.lathe([[r,0],[r,r*.12],[r*.84,r*.20],[r*.80,r*.14],[r*.40,r*.24]],near?26:9,a,{dome:.10});if(near){const y=r*.27;for(const s of[1,-1])K.tube([[0,y,-r*.52],[s*r*.42,y-.0006,r*.42]],r*.085,5,b,{n:1,ink:0});K.round(12,()=>K.at(r*.92,r*.17,0,()=>K.ball(r*.055,b,{seg:6,lat:4,ink:0})));}}};
+/* paints the looks share */
+WPL.P={FL:P('coral','#f0705e',0,.2),FL2:P('coral','#ffb0a0',0,.4),SHELL:P('bone','#ffe1cf',1,.3),SAND:P('bone','#d9c4a4',.4,.6),PRL:P('gold','#fff4ec',1),INK:P('paint','#141211'),PAP:P('paint','#f6f2e8'),WAX:P('skin','#f8e6b6'),BRZ:P('bronze','#e8b25c',1),SHB:P('bronze','#c88d3e',.9),SHR:P('enamel','#8e1518',.02),RED:P('cloth','#b01e22'),CY:P('glow','#35e8ff',.7),PK:P('glow','#ff3fb4',.8),YE:P('glow','#ffe14a',.7),IC:P('crystal','#7df3ff',.9,.5),VI:P('crystal','#b58bff',.8,.3),HAIR:P('fur','#a01a20')};
 /* ================= one look of one weapon ================= */
 WPL.add=(id,look,name,o={})=>{const W=WPN.W[id],d=D[look];if(!TGL.T[id]){tkDef(id,'base',W.n,null,'#5a4030',()=>{});if(!TK_LOOKS.includes(id)){TK_LOOKS.push(id);PROF_TOOLS.push(id);PROF_TOOL_NAME[id]=W.n;Object.defineProperty(ICON,id,{configurable:true,enumerable:true,get:()=>tkIcon(id),set(){}});}}
+  if(W.draws&&!W.lkd){W.lkd=1;const d0=W.draws;W.draws=c=>{const u=c.g&&c.g.userData,g=u&&(u.near||c.g),w=g&&g.userData.lk;return WPL.as(id,()=>d0.call(W,c),w&&w!=='base'?tkOf(id,w):null);};}
   const kd={...d.map,...(o.map||{})};tkDef(id,look,name,null,'#5a4030',()=>{},{open:d.open,why:d.why,trail:o.trail||d.trail,more:o.more,paint:kd});for(const M of[WPN.GEO,WPB.geo])for(const k of[...M.keys()])if(k.endsWith('~'+id+look))M.delete(k);};
 /* a kit whose paints are changed on the way in */
 const dressed=(K,L)=>{const raw=K.raw,vc=new Map();let on=1;const to=m=>{/* eyes and mouths stay black and white */if(m.m===0){const l=lum(m.c);if(l<.12||l>.92)return m;}const q=L.paint[role(m)];return q===null?null:q?{...q,t:m.t||q.t,_:1}:m;};
@@ -74,6 +81,8 @@ const lookNow=id=>{const L=TGL.T[id]&&WPL.of(id);return L&&L!=='base'?tkOf(id,L)
 {const g0=WPN.geo;WPN.geo=(key,f)=>{const c=WPL.cur;if(!c||!c.L)return g0(key,f);return g0(key+'~'+c.id+c.L.id,K=>{dressed(K,c.L);f(K);if(c.L.more){const q=key.startsWith(c.id)?key.slice(c.id.length+1):key;K.plain(()=>c.L.more(K,c.near,/^[01]$/.test(q)?'body':q,c.side));}});};
  const b0=wpbGeo;wpbGeo=(id,near,part)=>{const c=WPL.cur;if(!c||!c.L)return b0(id,near,part);const k=id+':'+(near?1:0)+':'+part+'~'+c.id+c.L.id;let G=WPB.geo.get(k);if(!G){const K=dressed(tkKit(id.length*71+id.charCodeAt(0)),c.L);WPB.d[id].d(K,!!near,part);if(c.L.more)K.plain(()=>c.L.more(K,near?1:0,part,c.side));G=K.done();WPB.geo.set(k,G);}return G;};window.wpbGeo=wpbGeo;
  const m0=WPN.model;WPN.model=(id,near=1,own=0,side=0)=>{const c0=WPL.cur,L=lookNow(id);WPL.cur=L?{id,L,near:near?1:0,side}:null;try{const g=m0(id,near,own,side);g.userData.lk=L?L.id:'base';return g;}finally{WPL.cur=c0;}};}
+/* f run as if this weapon's look were being drawn: for what is made later (sheaths, chains, what flies) */
+WPL.as=(id,f,L=lookNow(id))=>{const c0=WPL.cur;WPL.cur=L?{id,L,near:1,side:0}:null;try{return f();}finally{WPL.cur=c0;}};
 WPL.tint=W=>{const L=lookNow(W.id);return L&&L.trail;};
 /* ================= in the hand ================= the model is made again when the look changes */
 {const t0=WPN.fpTick;WPL.fp=id=>{const V=WPN.VM,I=id&&V.it[id];if(I&&I.g.userData.lk!==(lookNow(id)||{id:'base'}).id){for(const g of[I.g,I.g2])if(g)g.removeFromParent();delete V.it[id];V.id=null;}};WPN.fpTick=(dt,id)=>{WPL.fp(id);return t0(dt,id);};}

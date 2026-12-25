@@ -1,7 +1,7 @@
 /* ---------- looks of the first five (13zx-weapons-l0-looks.js is the manual): knight's sword, dual daggers, boxing gloves, cartoon bat, mace ---------- */
 {
 const P=tkP,F=WPL.fx,PI=Math.PI,C=Math.cos,S=Math.sin,A=WPL.add,ss=WPN.BL.ss;
-const FL=P('coral','#f0705e',0,.2),FL2=P('coral','#ffb0a0',0,.4),SHELL=P('bone','#ffe1cf',1,.3),SAND=P('bone','#d9c4a4',.4,.6),PRL=P('gold','#fff4ec',1),INK=P('paint','#141211'),PAP=P('paint','#f6f2e8'),WAX=P('skin','#f8e6b6'),BRZ=P('bronze','#e8b25c',1),RED=P('cloth','#b01e22'),CY=P('glow','#35e8ff',.7),PK=P('glow','#ff3fb4',.8),YE=P('glow','#ffe14a',.7),IC=P('crystal','#7df3ff',.9,.5),VI=P('crystal','#b58bff',.8,.3),HAIR=P('fur','#a01a20');
+const{FL,FL2,SHELL,SAND,PRL,INK,PAP,WAX,BRZ,RED,CY,PK,YE,IC,VI,HAIR}=WPL.P;
 /* ================= the knight's sword ================= */
 const B={y0:.082,y1:.785,w:s=>.0400-.0115*s,th:.0088,tip:.13,tp:1.35};
 A('ksword','bronze','Bronze',{map:{cloth:P('fur','#a8181f',0,.2)},more(K,near,part){if(part!=='body')return;for(const z of[1,-1])K.along([0,.066,z*.017],[0,0,z],()=>F.shield(K,near,.036,P('bronze','#c88d3e',.9),P('enamel','#8e1518',.02)));
