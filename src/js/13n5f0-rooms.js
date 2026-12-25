@@ -7,7 +7,7 @@ var rmTri,rmCells,rmDiner,rmLot,rmMid,rmOpen,rmClose,rmSet,rmPaint,RM_PAN=null;
 {
 rmTri=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),a=x-i-.5,b=y-j-.5;return i+','+j+','+(Math.abs(a)>Math.abs(b)?a>0?1:3:b<0?0:2);};
 /* like roomTris, but one room */
-rmCells=(lot,x,y)=>{const F=LF.get(lot);if(!F||x<0||y<0||x>=F.w||y>=F.h)return null;const W=new Set();for(const w of Object.values(state.walls))if(w.lot===lot&&!w.l&&!w.bp&&!isFence(w))W.add((w.d||0)+'|'+w.i+'|'+w.j);
+rmCells=(lot,x,y)=>{const F=LF.get(lot);if(!F||x<0||y<0||x>=F.w||y>=F.h)return null;const W=new Set();for(const w of Object.values(state.walls))if(w.lot===lot&&!w.l&&!w.bp&&wallShut(w))W.add((w.d||0)+'|'+w.i+'|'+w.j);
   const s=rmTri(x,y),S=new Set([s]),q=[s],go=k=>{if(!S.has(k)){S.add(k);q.push(k);}};while(q.length){const[i,j,t]=q.pop().split(',').map(Number),c=i+','+j+',';if(!W.has('2|'+i+'|'+j))go(c+(3-t));if(!W.has('3|'+i+'|'+(j+1)))go(c+(t^1));
     const[di,dj,key]=t===0?[0,-1,'0|'+i+'|'+j]:t===1?[1,0,'1|'+(i+1)+'|'+j]:t===2?[0,1,'0|'+i+'|'+(j+1)]:[-1,0,'1|'+i+'|'+j];if(W.has(key))continue;const a=i+di,b=j+dj;if(a<0||b<0||a>=F.w||b>=F.h)return null;go(a+','+b+','+((t+2)&3));}return S;};
 rmMid=S=>{let x=0,y=0,n=0;for(const c of S){const[i,j,t]=c.split(',').map(Number);x+=i+.5+(t===1?.33:t===3?-.33:0);y+=j+.5+(t===2?.33:t===0?-.33:0);n++;}x/=n;y/=n;/* an L: the nearest bit of the room itself */if(!S.has(rmTri(x,y))){let b=1e9,B=null;for(const c of S){const[i,j]=c.split(',').map(Number),d=Math.hypot(i+.5-x,j+.5-y);if(d<b){b=d;B=[i+.5,j+.5];}}if(B)return B;}return[x,y];};
