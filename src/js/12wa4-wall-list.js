@@ -2,7 +2,7 @@
    WALL_SETS (12wa) = the sections. A card's picture is images/wi_<id>.webp, a photograph of the real wall (python3 tools/walls/icons.py PORT [id ...]); without one the card shows the wall's plain colour.
    WL_OLD: Plank wall, Fieldstone and Timber frame were too simple (the user's words): once their successor exists they leave the list, and whatever was built with them is built with it: old saves, blueprints,
    houses the game lays out itself. wlRenew(st) does that for anything with walls and connectors in it; rebuild and makeWall go through it too, so nothing slips past. */
-var WL_OLD={plank:'wship',stone:'wfield',tudor:'wtimb'};
+var WL_OLD={plank:'wplnk',stone:'wfield',tudor:'wtimb'};
 function wlNow(id){const n=WL_OLD[id];return n&&typeof WL!=='undefined'&&WL&&WL.by[n]?n:id;}
 function wlRenew(st){if(!st||typeof WL==='undefined'||!WL)return st;for(const w of Object.values(st.walls||{}))if(w&&WL_OLD[w.style])w.style=wlNow(w.style);for(const f of Object.values(st.fills||{}))if(f&&WL_OLD[f.wall])f.wall=wlNow(f.wall);return st;}
 const wallIcon=def=>{const u=ASSET.uri('wi_'+def.id);return u?`background-image:url(${u})`:`background:${def.col}`;};
